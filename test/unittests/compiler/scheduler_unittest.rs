@@ -4,195 +4,161 @@
 //
 // From test/unittests/compiler/scheduler-unittest.cc
 
-use crate::copies::lib::__ostream::basic_ostream::ostream;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_34b5_534b5, __Cr_unique_ptr_7c19_c7c19, __Cr_unique_ptr_c8ee_cc8ee, __Cr_unique_ptr_d5a1_1d5a1,
-    make_unique_T_712, unique_ptr_0297, unique_ptr_0f08, unique_ptr_10b0, unique_ptr_1a54, unique_ptr_237c,
-    unique_ptr_3f2d, unique_ptr_4797, unique_ptr_6737, unique_ptr_971a, unique_ptr_9b86, unique_ptr_a4e4,
-    unique_ptr_c5aa, unique_ptr_c95a, unique_ptr_cfaf, unique_ptr_d153, unique_ptr_e7bd, unique_ptr_fd0b,
+use crate::lib::memory::{
+    UniquePtrSchedulerTestBranchHintFalseTest, UniquePtrSchedulerTestBranchHintTrueTest,
+    UniquePtrSchedulerTestBuildScheduleEmptyTest, UniquePtrSchedulerTestBuildScheduleOneParameterTest,
+    UniquePtrSchedulerTestCallExceptionTest, UniquePtrSchedulerTestFloatingDeadDiamond1Test,
+    UniquePtrSchedulerTestFloatingDeadDiamond2Test, UniquePtrSchedulerTestFloatingDiamond1Test,
+    UniquePtrSchedulerTestFloatingDiamond2Test, UniquePtrSchedulerTestFloatingDiamond3Test,
+    UniquePtrSchedulerTestFloatingSwitchTest, UniquePtrSchedulerTestLoopedFloatingDiamond1Test,
+    UniquePtrSchedulerTestLoopedFloatingDiamond2Test, UniquePtrSchedulerTestLoopedFloatingDiamond3Test,
+    UniquePtrSchedulerTestNestedFloatingDiamondWithChainTest, UniquePtrSchedulerTestNestedFloatingDiamondWithLoopTest,
+    UniquePtrSchedulerTestNestedFloatingDiamondsTest, UniquePtrSchedulerTestPhisPushedDownToDifferentBranchesTest,
+    UniquePtrSchedulerTestSwitchTest, UniquePtrSchedulerTestTailCallTest, UniquePtrSchedulerTestTerminateTest,
+    allocator, make_unique,
 };
-use crate::lib::__ostream::basic_ostream::{endl_i8_char_traits_i8, op_shl_StdoutStream_Schedule_0};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::basic_string;
+use crate::lib::ostream::{basic_ostream, shl_4};
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::flags::Flags;
-use crate::src::base::macros::Use;
+use crate::src::base::macros::{Use, use_2};
 use crate::src::builtins::profile_data_reader::ProfileDataFromFile;
-use crate::src::codegen::machine_type::machine_representation;
+use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::codegen::tick_counter::TickCounter;
-use crate::src::common::globals::branch_hint;
+use crate::src::common::globals::BranchHint;
 use crate::src::compiler::access_builder::AccessBuilder;
-use crate::src::compiler::common_operator::{CommonOperatorBuilder, branch_semantics};
+use crate::src::compiler::common_operator::{BranchSemantics, CommonOperatorBuilder};
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::js_operator::JSOperatorBuilder;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_origin_table::NodeOriginTable;
-use crate::src::compiler::opcodes::IrOpcode;
-use crate::src::compiler::operator::Operator;
-use crate::src::compiler::schedule::{BasicBlock, Schedule};
-use crate::src::compiler::scheduler::Scheduler;
+use crate::src::compiler::opcodes::IrOpcodeValue;
+use crate::src::compiler::operator::{Operator, OperatorProperty};
+use crate::src::compiler::schedule::{BasicBlock, BasicBlockControl, Schedule};
+use crate::src::compiler::scheduler::{Scheduler, SchedulerFlag};
 use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::compiler::turbofan_graph_visualizer::AsJSON_TFGraph_ref;
+use crate::src::compiler::turbofan_graph_visualizer::{GraphAsJSON, as_json_tf_graph};
 use crate::src::compiler::verifier::ScheduleVerifier;
-use crate::src::flags::flags::v8_flags;
+use crate::src::copies::lib::ostream::endl;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone_containers::ZoneVector;
-use crate::test_::unittests::copies::lib::__ostream::basic_ostream::op_shl_StdoutStream_GraphAsJSON_0;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperGE_i32_i32;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_SchedulerTest;
-use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ge_i32;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_scheduler_test;
+use crate::test_::unittests::test_utils::WithZoneMixinTestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    get_bool_assertion_failure_message, make_and_register_test_info,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SchedulerTest {
-    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-    pub tick_counter_: TickCounter,
-    pub graph_: TFGraph,
-    pub common_: CommonOperatorBuilder,
-    pub simplified_: SimplifiedOperatorBuilder,
-    pub js_: JSOperatorBuilder,
+    pub base: WithZoneMixinTestWithIsolate,
+    pub tick_counter: TickCounter,
+    pub graph: TFGraph,
+    pub common: CommonOperatorBuilder,
+    pub simplified: SimplifiedOperatorBuilder,
+    pub js: JSOperatorBuilder,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest),
-    pub delete: unsafe fn(*mut SchedulerTest),
-    pub SetUp: unsafe fn(*mut SchedulerTest),
-    pub TearDown: unsafe fn(*mut SchedulerTest),
-    pub TestBody: unsafe fn(*mut SchedulerTest),
-    pub Setup: unsafe fn(*mut SchedulerTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_VTABLE: rt::Const<(rt::VTable<SchedulerTest_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SchedulerTest_vtable {
-        destroy: SchedulerTest::dtor,
-        delete: |p0| unsafe {
-            SchedulerTest::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
 
 impl SchedulerTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+    pub unsafe fn destroy(this: *mut Self) {
+        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        *(this as *mut *const rt::Table) = &raw const SCHEDULER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).tick_counter = TickCounter::new();
+        TFGraph::construct(
+            &raw mut (*this).graph,
+            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+        );
+        CommonOperatorBuilder::construct(
+            &raw mut (*this).common,
+            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+        );
+        SimplifiedOperatorBuilder::construct(
+            &raw mut (*this).simplified,
+            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+        );
+        JSOperatorBuilder::construct(
+            &raw mut (*this).js,
+            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
         );
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-        );
-        *(this as *mut *const rt::Table) = &raw const SchedulerTest_VTABLE.0.0.slots as *const rt::Table;
-        (*this).tick_counter_ = TickCounter::new();
-        TFGraph::ctor(
-            &raw mut (*this).graph_,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-        );
-        CommonOperatorBuilder::ctor(
-            &raw mut (*this).common_,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-        );
-        SimplifiedOperatorBuilder::ctor(
-            &raw mut (*this).simplified_,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-        );
-        JSOperatorBuilder::ctor(
-            &raw mut (*this).js_,
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ComputeAndVerifySchedule(this: *mut Self, expected: usize) -> *mut Schedule {
-        if (*v8_flags.p()).trace_turbo.to_bool() {
-            rt::local!(table, SourcePositionTable);
-            SourcePositionTable::ctor(table, Self::graph(this));
-            rt::local!(table2, NodeOriginTable);
-            NodeOriginTable::ctor_TFGraph_ptr(table2, Self::graph(this));
+    pub unsafe fn compute_and_verify_schedule(this: *mut Self, expected: usize) -> *mut Schedule {
+        if (*V8_FLAGS.p()).trace_turbo.to_bool() {
+            rt::local!(table = SourcePositionTable::construct(Self::graph(this)));
+            rt::local!(table2 = NodeOriginTable::construct(Self::graph(this)));
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                op_shl_StdoutStream_GraphAsJSON_0(t_1.live(), &AsJSON_TFGraph_ref(Self::graph(this), table, table2));
-            }
-        }
-        let schedule = Scheduler::ComputeSchedule(
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
-            Self::graph(this),
-            <Flags<u32>>::base_new_T_a7beb(Scheduler::kSplitNodes),
-            Self::tick_counter(this),
-            std::ptr::null::<ProfileDataFromFile>(),
-        );
-        if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
-            {
-                rt::temp!(t_2, StdoutStream);
-                StdoutStream::ctor(t_2.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_Schedule_0(t_2.live(), schedule) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                shl_4::<StdoutStream, *const GraphAsJSON>(
+                    t.live(),
+                    &as_json_tf_graph(Self::graph(this), table, table2),
                 );
             }
         }
-        ScheduleVerifier::Run(schedule);
+        let schedule = Scheduler::compute_schedule(
+            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+            Self::graph(this),
+            <Flags<SchedulerFlag, u32>>::from_flag_scheduler_flag(SchedulerFlag::SplitNodes),
+            Self::tick_counter(this),
+            std::ptr::null::<ProfileDataFromFile>(),
+        );
+        if (*V8_FLAGS.p()).trace_turbo_scheduler.to_bool() {
+            {
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_4::<StdoutStream, *const Schedule>(t.live(), schedule) as *mut basic_ostream,
+                    Some(endl),
+                );
+            }
+        }
+        ScheduleVerifier::run(schedule);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"expected".as_ptr(),
                 c"GetScheduledNodeCount(schedule)".as_ptr(),
                 &raw const expected,
-                &Self::GetScheduledNodeCount(this, schedule),
+                &Self::get_scheduled_node_count(this, schedule),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_3, Message);
-                    rt::temp!(t_5, AssertHelper);
-                    Message::ctor(t_3.p());
-                    let a_4 = t_3.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_5.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                         50,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_5.live(), a_4);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -200,15 +166,15 @@ impl SchedulerTest {
     }
 
     #[inline]
-    pub unsafe fn GetScheduledNodeCount(this: *mut Self, schedule: *const Schedule) -> usize {
+    pub unsafe fn get_scheduled_node_count(this: *mut Self, schedule: *const Schedule) -> usize {
         let mut node_count: usize = 0;
-        let range_1 = Schedule::rpo_order_const(schedule);
+        let range = Schedule::rpo_order_const(schedule);
         for block in rt::values(
-            ZoneVector::<*mut BasicBlock>::begin_const(range_1),
-            ZoneVector::<*mut BasicBlock>::end_const(range_1),
+            ZoneVector::<*mut BasicBlock>::begin_const(range),
+            ZoneVector::<*mut BasicBlock>::end_const(range),
         ) {
-            node_count = node_count.wrapping_add(BasicBlock::NodeCount(block));
-            if BasicBlock::control(block) != BasicBlock::kNone {
+            node_count = node_count.wrapping_add(BasicBlock::node_count(block));
+            if !matches!(BasicBlock::control(block), BasicBlockControl::None) {
                 node_count = node_count.wrapping_add(1);
             }
         }
@@ -216,25 +182,52 @@ impl SchedulerTest {
     }
 
     #[inline]
-    pub unsafe fn graph(this: *mut Self) -> *mut TFGraph { &raw mut (*this).graph_ }
+    pub unsafe fn graph(this: *mut Self) -> *mut TFGraph { &raw mut (*this).graph }
 
     #[inline]
-    pub unsafe fn common(this: *mut Self) -> *mut CommonOperatorBuilder { &raw mut (*this).common_ }
+    pub unsafe fn common(this: *mut Self) -> *mut CommonOperatorBuilder { &raw mut (*this).common }
 
     #[inline]
-    pub unsafe fn simplified(this: *mut Self) -> *mut SimplifiedOperatorBuilder { &raw mut (*this).simplified_ }
+    pub unsafe fn simplified(this: *mut Self) -> *mut SimplifiedOperatorBuilder { &raw mut (*this).simplified }
 
     #[inline]
-    pub unsafe fn tick_counter(this: *mut Self) -> *mut TickCounter { &raw mut (*this).tick_counter_ }
+    pub unsafe fn tick_counter(this: *mut Self) -> *mut TickCounter { &raw mut (*this).tick_counter }
 }
 
-pub static kHeapConstant: rt::Late<Operator> = rt::Late::zeroed();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTest),
+    pub delete: unsafe fn(*mut SchedulerTest),
+    pub set_up: unsafe fn(*mut SchedulerTest),
+    pub tear_down: unsafe fn(*mut SchedulerTest),
+    pub test_body: unsafe fn(*mut SchedulerTest),
+    pub setup: unsafe fn(*mut SchedulerTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
 
-pub unsafe fn start_kHeapConstant() {
-    Operator::ctor(
-        kHeapConstant.start(),
-        IrOpcode::kHeapConstant as u16,
-        <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
+pub static SCHEDULER_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerTestVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: SchedulerTestVtable {
+        destroy: SchedulerTest::destroy,
+        delete: |p0| unsafe {
+            SchedulerTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub static HEAP_CONSTANT: rt::Late<Operator> = rt::Late::zeroed();
+
+pub unsafe fn start_heap_constant() {
+    Operator::construct(
+        HEAP_CONSTANT.start(),
+        IrOpcodeValue::HeapConstant as u16,
+        <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Pure),
         c"HeapConstant".as_ptr(),
         0,
         0,
@@ -245,13 +238,13 @@ pub unsafe fn start_kHeapConstant() {
     );
 }
 
-pub static kIntAdd: rt::Late<Operator> = rt::Late::zeroed();
+pub static INT_ADD: rt::Late<Operator> = rt::Late::zeroed();
 
-pub unsafe fn start_kIntAdd() {
-    Operator::ctor(
-        kIntAdd.start(),
-        IrOpcode::kInt32Add as u16,
-        <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
+pub unsafe fn start_int_add() {
+    Operator::construct(
+        INT_ADD.start(),
+        IrOpcodeValue::Int32Add as u16,
+        <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Pure),
         c"Int32Add".as_ptr(),
         2,
         0,
@@ -262,13 +255,13 @@ pub unsafe fn start_kIntAdd() {
     );
 }
 
-pub static kMockCall: rt::Late<Operator> = rt::Late::zeroed();
+pub static MOCK_CALL: rt::Late<Operator> = rt::Late::zeroed();
 
-pub unsafe fn start_kMockCall() {
-    Operator::ctor(
-        kMockCall.start(),
-        IrOpcode::kCall as u16,
-        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+pub unsafe fn start_mock_call() {
+    Operator::construct(
+        MOCK_CALL.start(),
+        IrOpcodeValue::Call as u16,
+        <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
         c"MockCall".as_ptr(),
         0,
         0,
@@ -279,13 +272,13 @@ pub unsafe fn start_kMockCall() {
     );
 }
 
-pub static kMockTailCall: rt::Late<Operator> = rt::Late::zeroed();
+pub static MOCK_TAIL_CALL: rt::Late<Operator> = rt::Late::zeroed();
 
-pub unsafe fn start_kMockTailCall() {
-    Operator::ctor(
-        kMockTailCall.start(),
-        IrOpcode::kTailCall as u16,
-        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+pub unsafe fn start_mock_tail_call() {
+    Operator::construct(
+        MOCK_TAIL_CALL.start(),
+        IrOpcodeValue::TailCall as u16,
+        <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
         c"MockTailCall".as_ptr(),
         1,
         1,
@@ -298,94 +291,56 @@ pub unsafe fn start_kMockTailCall() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_BuildScheduleEmpty_Test {
+pub struct SchedulerTestBuildScheduleEmptyTest {
     pub base: SchedulerTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_BuildScheduleEmpty_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_BuildScheduleEmpty_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_BuildScheduleEmpty_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_BuildScheduleEmpty_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_BuildScheduleEmpty_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_BuildScheduleEmpty_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_BuildScheduleEmpty_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_BuildScheduleEmpty_Test_VTABLE: rt::Const<(
-    rt::VTable<SchedulerTest_BuildScheduleEmpty_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SchedulerTest_BuildScheduleEmpty_Test_vtable {
-        destroy: SchedulerTest_BuildScheduleEmpty_Test::dtor,
-        delete: |p0| unsafe {
-            SchedulerTest_BuildScheduleEmpty_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_BuildScheduleEmpty_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl SchedulerTest_BuildScheduleEmpty_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_BuildScheduleEmpty_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        TFGraph::SetStart(
+impl SchedulerTestBuildScheduleEmptyTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        TFGraph::set_start(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            TFGraph::NewNode(
+            TFGraph::new_node_2(
                 SchedulerTest::graph(this as *mut SchedulerTest),
-                CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 0),
+                CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 0),
             ),
         );
-        TFGraph::SetEnd(
+        TFGraph::set_end(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 SchedulerTest::graph(this as *mut SchedulerTest),
-                CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+                CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
                 TFGraph::start(SchedulerTest::graph(this as *mut SchedulerTest)),
             ),
         );
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<*mut Schedule>(&mut Scheduler::ComputeSchedule(
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
+        use_2!(Use::new::<*mut Schedule>(&mut Scheduler::compute_schedule(
+            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
             SchedulerTest::graph(this as *mut SchedulerTest),
-            <Flags<u32>>::base_new_T_a7beb(Scheduler::kNoFlags),
+            <Flags<SchedulerFlag, u32>>::from_flag_scheduler_flag(SchedulerFlag::NoFlags),
             SchedulerTest::tick_counter(this as *mut SchedulerTest),
-            std::ptr::null::<ProfileDataFromFile>(),
-        ))];
+            std::ptr::null::<ProfileDataFromFile>()
+        )));
     }
 }
 
-pub static SchedulerTest_BuildScheduleEmpty_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_BuildScheduleEmpty_Test_test_info_() {
-    *SchedulerTest_BuildScheduleEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0f08);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSchedulerTestBuildScheduleEmptyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"BuildScheduleEmpty".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -396,143 +351,137 @@ pub unsafe fn start_SchedulerTest_BuildScheduleEmpty_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_SchedulerTest(),
-            SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 92,
             ),
-            SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 92,
             ),
-            unique_ptr_0f08::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<SchedulerTest_BuildScheduleEmpty_Test>>(TestFactoryImpl::<
-                        SchedulerTest_BuildScheduleEmpty_Test,
-                    >::internal_new_d316b(
-                    ));
+            UniquePtrSchedulerTestBuildScheduleEmptyTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestBuildScheduleEmptyTest>>(TestFactoryImplVtable::<SchedulerTestBuildScheduleEmptyTest>::new_scheduler_test_build_schedule_empty_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SchedulerTest_BuildScheduleEmpty_Test {
+impl SchedulerTestBuildScheduleEmptyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_BUILD_SCHEDULE_EMPTY_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_BuildScheduleOneParameter_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestBuildScheduleEmptyTestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestBuildScheduleEmptyTest),
+    pub delete: unsafe fn(*mut SchedulerTestBuildScheduleEmptyTest),
+    pub set_up: unsafe fn(*mut SchedulerTestBuildScheduleEmptyTest),
+    pub tear_down: unsafe fn(*mut SchedulerTestBuildScheduleEmptyTest),
+    pub test_body: unsafe fn(*mut SchedulerTestBuildScheduleEmptyTest),
+    pub setup: unsafe fn(*mut SchedulerTestBuildScheduleEmptyTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_BuildScheduleOneParameter_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_BuildScheduleOneParameter_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_BuildScheduleOneParameter_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_BuildScheduleOneParameter_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_BuildScheduleOneParameter_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_BuildScheduleOneParameter_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_BuildScheduleOneParameter_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_BuildScheduleOneParameter_Test_VTABLE: rt::Const<(
-    rt::VTable<SchedulerTest_BuildScheduleOneParameter_Test_vtable>,
+pub static SCHEDULER_TEST_BUILD_SCHEDULE_EMPTY_TEST_VTABLE: rt::Const<(
+    rt::VTable<SchedulerTestBuildScheduleEmptyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SchedulerTest_BuildScheduleOneParameter_Test_vtable {
-        destroy: SchedulerTest_BuildScheduleOneParameter_Test::dtor,
+    slots: SchedulerTestBuildScheduleEmptyTestVtable {
+        destroy: SchedulerTestBuildScheduleEmptyTest::destroy,
         delete: |p0| unsafe {
-            SchedulerTest_BuildScheduleOneParameter_Test::dtor(p0);
+            SchedulerTestBuildScheduleEmptyTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_BuildScheduleOneParameter_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SchedulerTestBuildScheduleEmptyTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SchedulerTest_BuildScheduleOneParameter_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_BuildScheduleOneParameter_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestBuildScheduleOneParameterTest {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        TFGraph::SetStart(
+impl SchedulerTestBuildScheduleOneParameterTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        TFGraph::set_start(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            TFGraph::NewNode(
+            TFGraph::new_node_2(
                 SchedulerTest::graph(this as *mut SchedulerTest),
-                CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 0),
+                CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 0),
             ),
         );
-        let p1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let p1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             TFGraph::start(SchedulerTest::graph(this as *mut SchedulerTest)),
         );
-        let zero = TFGraph::NewNode(
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             p1,
             TFGraph::start(SchedulerTest::graph(this as *mut SchedulerTest)),
             TFGraph::start(SchedulerTest::graph(this as *mut SchedulerTest)),
         );
-        TFGraph::SetEnd(
+        TFGraph::set_end(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 SchedulerTest::graph(this as *mut SchedulerTest),
-                CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+                CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
                 ret_,
             ),
         );
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<*mut Schedule>(&mut Scheduler::ComputeSchedule(
-            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
-            ),
+        use_2!(Use::new::<*mut Schedule>(&mut Scheduler::compute_schedule(
+            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
             SchedulerTest::graph(this as *mut SchedulerTest),
-            <Flags<u32>>::base_new_T_a7beb(Scheduler::kNoFlags),
+            <Flags<SchedulerFlag, u32>>::from_flag_scheduler_flag(SchedulerFlag::NoFlags),
             SchedulerTest::tick_counter(this as *mut SchedulerTest),
-            std::ptr::null::<ProfileDataFromFile>(),
-        ))];
+            std::ptr::null::<ProfileDataFromFile>()
+        )));
     }
 }
 
-pub static SchedulerTest_BuildScheduleOneParameter_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_BUILD_SCHEDULE_ONE_PARAMETER_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_BuildScheduleOneParameter_Test_test_info_() {
-    *SchedulerTest_BuildScheduleOneParameter_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_scheduler_test_build_schedule_one_parameter_test_test_info() {
+    *SCHEDULER_TEST_BUILD_SCHEDULE_ONE_PARAMETER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6737);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSchedulerTestBuildScheduleOneParameterTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"BuildScheduleOneParameter".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -543,45 +492,79 @@ pub unsafe fn start_SchedulerTest_BuildScheduleOneParameter_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_SchedulerTest(),
-            SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 100,
             ),
-            SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 100,
             ),
-            unique_ptr_6737::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_BuildScheduleOneParameter_Test>>(
-                    TestFactoryImpl::<SchedulerTest_BuildScheduleOneParameter_Test>::internal_new_fa83b(),
-                );
+            UniquePtrSchedulerTestBuildScheduleOneParameterTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestBuildScheduleOneParameterTest>>(TestFactoryImplVtable::<SchedulerTestBuildScheduleOneParameterTest>::new_scheduler_test_build_schedule_one_parameter_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SchedulerTest_BuildScheduleOneParameter_Test {
+impl SchedulerTestBuildScheduleOneParameterTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_BUILD_SCHEDULE_ONE_PARAMETER_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
-pub unsafe fn CreateDiamond(graph: *mut TFGraph, common: *mut CommonOperatorBuilder, cond: *mut Node) -> *mut Node {
-    let tv = TFGraph::NewNode(graph, CommonOperatorBuilder::Int32Constant(common, 6));
-    let fv = TFGraph::NewNode(graph, CommonOperatorBuilder::Int32Constant(common, 7));
-    let br = TFGraph::NewNode_Node_ptr_Node_ptr(
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestBuildScheduleOneParameterTestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestBuildScheduleOneParameterTest),
+    pub delete: unsafe fn(*mut SchedulerTestBuildScheduleOneParameterTest),
+    pub set_up: unsafe fn(*mut SchedulerTestBuildScheduleOneParameterTest),
+    pub tear_down: unsafe fn(*mut SchedulerTestBuildScheduleOneParameterTest),
+    pub test_body: unsafe fn(*mut SchedulerTestBuildScheduleOneParameterTest),
+    pub setup: unsafe fn(*mut SchedulerTestBuildScheduleOneParameterTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SCHEDULER_TEST_BUILD_SCHEDULE_ONE_PARAMETER_TEST_VTABLE: rt::Const<(
+    rt::VTable<SchedulerTestBuildScheduleOneParameterTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: SchedulerTestBuildScheduleOneParameterTestVtable {
+        destroy: SchedulerTestBuildScheduleOneParameterTest::destroy,
+        delete: |p0| unsafe {
+            SchedulerTestBuildScheduleOneParameterTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SchedulerTestBuildScheduleOneParameterTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub unsafe fn create_diamond(graph: *mut TFGraph, common: *mut CommonOperatorBuilder, cond: *mut Node) -> *mut Node {
+    let tv = TFGraph::new_node_2(graph, CommonOperatorBuilder::int32_constant(common, 6));
+    let fv = TFGraph::new_node_2(graph, CommonOperatorBuilder::int32_constant(common, 7));
+    let br = TFGraph::new_node_node_operator_node(
         graph,
-        CommonOperatorBuilder::Branch(common, branch_hint::kNone, branch_semantics::kUnspecified),
+        CommonOperatorBuilder::branch(common, BranchHint::None, BranchSemantics::Unspecified),
         cond,
         TFGraph::start(graph),
     );
-    let t = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, CommonOperatorBuilder::IfTrue(common), br);
-    let f = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, CommonOperatorBuilder::IfFalse(common), br);
-    let m = TFGraph::NewNode_Node_ptr_Node_ptr(graph, CommonOperatorBuilder::Merge(common, 2), t, f);
-    let phi = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+    let t = TFGraph::new_node_operator_node(graph, CommonOperatorBuilder::if_true(common), br);
+    let f = TFGraph::new_node_operator_node(graph, CommonOperatorBuilder::if_false(common), br);
+    let m = TFGraph::new_node_node_operator_node(graph, CommonOperatorBuilder::merge(common, 2), t, f);
+    let phi = TFGraph::new_node_node_node_operator_3(
         graph,
-        CommonOperatorBuilder::Phi(common, machine_representation::kTagged, 2),
+        CommonOperatorBuilder::phi(common, MachineRepresentation::Tagged, 2),
         tv,
         fv,
         m,
@@ -591,108 +574,72 @@ pub unsafe fn CreateDiamond(graph: *mut TFGraph, common: *mut CommonOperatorBuil
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_FloatingDiamond1_Test {
+pub struct SchedulerTestFloatingDiamond1Test {
     pub base: SchedulerTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_FloatingDiamond1_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_FloatingDiamond1_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_FloatingDiamond1_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_FloatingDiamond1_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_FloatingDiamond1_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_FloatingDiamond1_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_FloatingDiamond1_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_FloatingDiamond1_Test_VTABLE: rt::Const<(
-    rt::VTable<SchedulerTest_FloatingDiamond1_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SchedulerTest_FloatingDiamond1_Test_vtable {
-        destroy: SchedulerTest_FloatingDiamond1_Test::dtor,
-        delete: |p0| unsafe {
-            SchedulerTest_FloatingDiamond1_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_FloatingDiamond1_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl SchedulerTest_FloatingDiamond1_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_FloatingDiamond1_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestFloatingDiamond1Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 1),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let d1 = CreateDiamond(
+        let d1 = create_diamond(
             SchedulerTest::graph(this as *mut SchedulerTest),
             SchedulerTest::common(this as *mut SchedulerTest),
             p0,
         );
-        let zero = TFGraph::NewNode(
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             d1,
             start,
             start,
         );
-        let end = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let end = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
             ret_,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 14);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 14);
     }
 }
 
-pub static SchedulerTest_FloatingDiamond1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_FLOATING_DIAMOND1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_FloatingDiamond1_Test_test_info_() {
-    *SchedulerTest_FloatingDiamond1_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_scheduler_test_floating_diamond1_test_test_info() {
+    *SCHEDULER_TEST_FLOATING_DIAMOND1_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_7c19_c7c19);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSchedulerTestFloatingDiamond1Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FloatingDiamond1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -703,499 +650,489 @@ pub unsafe fn start_SchedulerTest_FloatingDiamond1_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_SchedulerTest(),
-            SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 132,
             ),
-            SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 132,
             ),
-            __Cr_unique_ptr_7c19_c7c19::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<SchedulerTest_FloatingDiamond1_Test>>(TestFactoryImpl::<
-                        SchedulerTest_FloatingDiamond1_Test,
-                    >::internal_new_9b157(
-                    ));
+            UniquePtrSchedulerTestFloatingDiamond1Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestFloatingDiamond1Test>>(TestFactoryImplVtable::<SchedulerTestFloatingDiamond1Test>::new_scheduler_test_floating_diamond1_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SchedulerTest_FloatingDiamond1_Test {
+impl SchedulerTestFloatingDiamond1Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_FLOATING_DIAMOND1_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_FloatingDeadDiamond1_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestFloatingDiamond1TestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestFloatingDiamond1Test),
+    pub delete: unsafe fn(*mut SchedulerTestFloatingDiamond1Test),
+    pub set_up: unsafe fn(*mut SchedulerTestFloatingDiamond1Test),
+    pub tear_down: unsafe fn(*mut SchedulerTestFloatingDiamond1Test),
+    pub test_body: unsafe fn(*mut SchedulerTestFloatingDiamond1Test),
+    pub setup: unsafe fn(*mut SchedulerTestFloatingDiamond1Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_FloatingDeadDiamond1_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_FloatingDeadDiamond1_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_FloatingDeadDiamond1_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_FloatingDeadDiamond1_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_FloatingDeadDiamond1_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_FloatingDeadDiamond1_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_FloatingDeadDiamond1_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_FloatingDeadDiamond1_Test_VTABLE: rt::Const<(
-    rt::VTable<SchedulerTest_FloatingDeadDiamond1_Test_vtable>,
+pub static SCHEDULER_TEST_FLOATING_DIAMOND1_TEST_VTABLE: rt::Const<(
+    rt::VTable<SchedulerTestFloatingDiamond1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SchedulerTest_FloatingDeadDiamond1_Test_vtable {
-        destroy: SchedulerTest_FloatingDeadDiamond1_Test::dtor,
+    slots: SchedulerTestFloatingDiamond1TestVtable {
+        destroy: SchedulerTestFloatingDiamond1Test::destroy,
         delete: |p0| unsafe {
-            SchedulerTest_FloatingDeadDiamond1_Test::dtor(p0);
+            SchedulerTestFloatingDiamond1Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_FloatingDeadDiamond1_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SchedulerTestFloatingDiamond1Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SchedulerTest_FloatingDeadDiamond1_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_FloatingDeadDiamond1_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestFloatingDeadDiamond1Test {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestFloatingDeadDiamond1Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 1),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        CreateDiamond(
+        create_diamond(
             SchedulerTest::graph(this as *mut SchedulerTest),
             SchedulerTest::common(this as *mut SchedulerTest),
             p0,
         );
-        let zero = TFGraph::NewNode(
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             p0,
             start,
             start,
         );
-        let end = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let end = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
             ret_,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 5);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 5);
     }
 }
 
-pub static SchedulerTest_FloatingDeadDiamond1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_FLOATING_DEAD_DIAMOND1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_FloatingDeadDiamond1_Test_test_info_() {
-    *SchedulerTest_FloatingDeadDiamond1_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_1a54);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"FloatingDeadDiamond1".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        147,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_SchedulerTest(),
-                SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+pub unsafe fn start_scheduler_test_floating_dead_diamond1_test_test_info() {
+    *SCHEDULER_TEST_FLOATING_DEAD_DIAMOND1_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrSchedulerTestFloatingDeadDiamond1Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"FloatingDeadDiamond1".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     147,
-                ),
-                SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                    147,
-                ),
-                unique_ptr_1a54::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_FloatingDeadDiamond1_Test>>(
-                        TestFactoryImpl::<SchedulerTest_FloatingDeadDiamond1_Test>::internal_new_3e8ce(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                147,
+            ),
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                147,
+            ),
+            UniquePtrSchedulerTestFloatingDeadDiamond1Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestFloatingDeadDiamond1Test>>(TestFactoryImplVtable::<SchedulerTestFloatingDeadDiamond1Test>::new_scheduler_test_floating_dead_diamond1_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl SchedulerTest_FloatingDeadDiamond1_Test {
+impl SchedulerTestFloatingDeadDiamond1Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_FLOATING_DEAD_DIAMOND1_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_FloatingDeadDiamond2_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestFloatingDeadDiamond1TestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestFloatingDeadDiamond1Test),
+    pub delete: unsafe fn(*mut SchedulerTestFloatingDeadDiamond1Test),
+    pub set_up: unsafe fn(*mut SchedulerTestFloatingDeadDiamond1Test),
+    pub tear_down: unsafe fn(*mut SchedulerTestFloatingDeadDiamond1Test),
+    pub test_body: unsafe fn(*mut SchedulerTestFloatingDeadDiamond1Test),
+    pub setup: unsafe fn(*mut SchedulerTestFloatingDeadDiamond1Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_FloatingDeadDiamond2_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_FloatingDeadDiamond2_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_FloatingDeadDiamond2_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_FloatingDeadDiamond2_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_FloatingDeadDiamond2_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_FloatingDeadDiamond2_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_FloatingDeadDiamond2_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_FloatingDeadDiamond2_Test_VTABLE: rt::Const<(
-    rt::VTable<SchedulerTest_FloatingDeadDiamond2_Test_vtable>,
+pub static SCHEDULER_TEST_FLOATING_DEAD_DIAMOND1_TEST_VTABLE: rt::Const<(
+    rt::VTable<SchedulerTestFloatingDeadDiamond1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SchedulerTest_FloatingDeadDiamond2_Test_vtable {
-        destroy: SchedulerTest_FloatingDeadDiamond2_Test::dtor,
+    slots: SchedulerTestFloatingDeadDiamond1TestVtable {
+        destroy: SchedulerTestFloatingDeadDiamond1Test::destroy,
         delete: |p0| unsafe {
-            SchedulerTest_FloatingDeadDiamond2_Test::dtor(p0);
+            SchedulerTestFloatingDeadDiamond1Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_FloatingDeadDiamond2_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SchedulerTestFloatingDeadDiamond1Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SchedulerTest_FloatingDeadDiamond2_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_FloatingDeadDiamond2_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestFloatingDeadDiamond2Test {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl SchedulerTestFloatingDeadDiamond2Test {
+    pub unsafe fn test_body(this: *mut Self) {
         let g = SchedulerTest::graph(this as *mut SchedulerTest);
         let start =
-            TFGraph::NewNode(g, CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 1));
-        TFGraph::SetStart(g, start);
-        let n1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_2(g, CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 1));
+        TFGraph::set_start(g, start);
+        let n1 = TFGraph::new_node_operator_node(
             g,
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 1,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let n2 = TFGraph::new_node_node_operator_node(
             g,
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             n1,
             start,
         );
-        let n3 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let n3 = TFGraph::new_node_operator_node(
             g,
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             n2,
         );
-        let n4 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let n4 = TFGraph::new_node_operator_node(
             g,
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             n2,
         );
-        let n5 = TFGraph::NewNode(
+        let n5 = TFGraph::new_node_2(
             g,
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), -100),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), -100),
         );
-        let zero = TFGraph::NewNode(
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let n6 = TFGraph::NewNode_Node_ptr_7d0a(
+        let n6 = TFGraph::new_node_node_node_node_16(
             g,
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             n5,
             start,
             n4,
         );
-        let n7 = TFGraph::NewNode(
+        let n7 = TFGraph::new_node_2(
             g,
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let n8 = TFGraph::NewNode_Node_ptr_7d0a(
+        let n8 = TFGraph::new_node_node_node_node_16(
             g,
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             n7,
             start,
             n3,
         );
-        let n9 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let n9 = TFGraph::new_node_node_operator_node(
             g,
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 2),
             n6,
             n8,
         );
         // Dead nodes
-        let n10 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let n10 = TFGraph::new_node_node_operator_node(
             g,
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             n1,
             n3,
         );
-        let n11 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let n11 = TFGraph::new_node_operator_node(
             g,
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             n10,
         );
-        let n12 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let n12 = TFGraph::new_node_operator_node(
             g,
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             n10,
         );
-        let n13 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let n13 = TFGraph::new_node_node_operator_node(
             g,
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
             n11,
             n12,
         );
-        TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        TFGraph::new_node_node_node_operator_3(
             g,
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kWord32,
+                MachineRepresentation::Word32,
                 2,
             ),
             n1,
             n7,
             n13,
         );
-        TFGraph::SetEnd(g, n9);
-        SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 11);
+        TFGraph::set_end(g, n9);
+        SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 11);
     }
 }
 
-pub static SchedulerTest_FloatingDeadDiamond2_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_FLOATING_DEAD_DIAMOND2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_FloatingDeadDiamond2_Test_test_info_() {
-    *SchedulerTest_FloatingDeadDiamond2_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_a4e4);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"FloatingDeadDiamond2".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        163,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_SchedulerTest(),
-                SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+pub unsafe fn start_scheduler_test_floating_dead_diamond2_test_test_info() {
+    *SCHEDULER_TEST_FLOATING_DEAD_DIAMOND2_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrSchedulerTestFloatingDeadDiamond2Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"FloatingDeadDiamond2".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     163,
-                ),
-                SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                    163,
-                ),
-                unique_ptr_a4e4::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_FloatingDeadDiamond2_Test>>(
-                        TestFactoryImpl::<SchedulerTest_FloatingDeadDiamond2_Test>::internal_new_f36e9(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                163,
+            ),
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                163,
+            ),
+            UniquePtrSchedulerTestFloatingDeadDiamond2Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestFloatingDeadDiamond2Test>>(TestFactoryImplVtable::<SchedulerTestFloatingDeadDiamond2Test>::new_scheduler_test_floating_dead_diamond2_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl SchedulerTest_FloatingDeadDiamond2_Test {
+impl SchedulerTestFloatingDeadDiamond2Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_FLOATING_DEAD_DIAMOND2_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_FloatingDiamond2_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestFloatingDeadDiamond2TestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestFloatingDeadDiamond2Test),
+    pub delete: unsafe fn(*mut SchedulerTestFloatingDeadDiamond2Test),
+    pub set_up: unsafe fn(*mut SchedulerTestFloatingDeadDiamond2Test),
+    pub tear_down: unsafe fn(*mut SchedulerTestFloatingDeadDiamond2Test),
+    pub test_body: unsafe fn(*mut SchedulerTestFloatingDeadDiamond2Test),
+    pub setup: unsafe fn(*mut SchedulerTestFloatingDeadDiamond2Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_FloatingDiamond2_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_FloatingDiamond2_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_FloatingDiamond2_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_FloatingDiamond2_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_FloatingDiamond2_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_FloatingDiamond2_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_FloatingDiamond2_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_FloatingDiamond2_Test_VTABLE: rt::Const<(
-    rt::VTable<SchedulerTest_FloatingDiamond2_Test_vtable>,
+pub static SCHEDULER_TEST_FLOATING_DEAD_DIAMOND2_TEST_VTABLE: rt::Const<(
+    rt::VTable<SchedulerTestFloatingDeadDiamond2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SchedulerTest_FloatingDiamond2_Test_vtable {
-        destroy: SchedulerTest_FloatingDiamond2_Test::dtor,
+    slots: SchedulerTestFloatingDeadDiamond2TestVtable {
+        destroy: SchedulerTestFloatingDeadDiamond2Test::destroy,
         delete: |p0| unsafe {
-            SchedulerTest_FloatingDiamond2_Test::dtor(p0);
+            SchedulerTestFloatingDeadDiamond2Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_FloatingDiamond2_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SchedulerTestFloatingDeadDiamond2Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SchedulerTest_FloatingDiamond2_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_FloatingDiamond2_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestFloatingDiamond2Test {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestFloatingDiamond2Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 2),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let p1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let p1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 1,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let d1 = CreateDiamond(
+        let d1 = create_diamond(
             SchedulerTest::graph(this as *mut SchedulerTest),
             SchedulerTest::common(this as *mut SchedulerTest),
             p0,
         );
-        let d2 = CreateDiamond(
+        let d2 = create_diamond(
             SchedulerTest::graph(this as *mut SchedulerTest),
             SchedulerTest::common(this as *mut SchedulerTest),
             p1,
         );
         let add =
-            TFGraph::NewNode_Node_ptr_Node_ptr(SchedulerTest::graph(this as *mut SchedulerTest), kIntAdd.p(), d1, d2);
-        let zero = TFGraph::NewNode(
+            TFGraph::new_node_node_operator_node(SchedulerTest::graph(this as *mut SchedulerTest), INT_ADD.p(), d1, d2);
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             add,
             start,
             start,
         );
-        let end = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let end = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
             ret_,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 25);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 25);
     }
 }
 
-pub static SchedulerTest_FloatingDiamond2_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_FLOATING_DIAMOND2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_FloatingDiamond2_Test_test_info_() {
-    *SchedulerTest_FloatingDiamond2_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_scheduler_test_floating_diamond2_test_test_info() {
+    *SCHEDULER_TEST_FLOATING_DIAMOND2_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_cfaf);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSchedulerTestFloatingDiamond2Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FloatingDiamond2".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1206,157 +1143,153 @@ pub unsafe fn start_SchedulerTest_FloatingDiamond2_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_SchedulerTest(),
-            SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 195,
             ),
-            SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 195,
             ),
-            unique_ptr_cfaf::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<SchedulerTest_FloatingDiamond2_Test>>(TestFactoryImpl::<
-                        SchedulerTest_FloatingDiamond2_Test,
-                    >::internal_new_8772c(
-                    ));
+            UniquePtrSchedulerTestFloatingDiamond2Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestFloatingDiamond2Test>>(TestFactoryImplVtable::<SchedulerTestFloatingDiamond2Test>::new_scheduler_test_floating_diamond2_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SchedulerTest_FloatingDiamond2_Test {
+impl SchedulerTestFloatingDiamond2Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_FLOATING_DIAMOND2_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_FloatingDiamond3_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestFloatingDiamond2TestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestFloatingDiamond2Test),
+    pub delete: unsafe fn(*mut SchedulerTestFloatingDiamond2Test),
+    pub set_up: unsafe fn(*mut SchedulerTestFloatingDiamond2Test),
+    pub tear_down: unsafe fn(*mut SchedulerTestFloatingDiamond2Test),
+    pub test_body: unsafe fn(*mut SchedulerTestFloatingDiamond2Test),
+    pub setup: unsafe fn(*mut SchedulerTestFloatingDiamond2Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_FloatingDiamond3_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_FloatingDiamond3_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_FloatingDiamond3_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_FloatingDiamond3_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_FloatingDiamond3_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_FloatingDiamond3_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_FloatingDiamond3_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_FloatingDiamond3_Test_VTABLE: rt::Const<(
-    rt::VTable<SchedulerTest_FloatingDiamond3_Test_vtable>,
+pub static SCHEDULER_TEST_FLOATING_DIAMOND2_TEST_VTABLE: rt::Const<(
+    rt::VTable<SchedulerTestFloatingDiamond2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SchedulerTest_FloatingDiamond3_Test_vtable {
-        destroy: SchedulerTest_FloatingDiamond3_Test::dtor,
+    slots: SchedulerTestFloatingDiamond2TestVtable {
+        destroy: SchedulerTestFloatingDiamond2Test::destroy,
         delete: |p0| unsafe {
-            SchedulerTest_FloatingDiamond3_Test::dtor(p0);
+            SchedulerTestFloatingDiamond2Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_FloatingDiamond3_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SchedulerTestFloatingDiamond2Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SchedulerTest_FloatingDiamond3_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_FloatingDiamond3_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestFloatingDiamond3Test {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestFloatingDiamond3Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 2),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let p1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let p1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 1,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let d1 = CreateDiamond(
+        let d1 = create_diamond(
             SchedulerTest::graph(this as *mut SchedulerTest),
             SchedulerTest::common(this as *mut SchedulerTest),
             p0,
         );
-        let d2 = CreateDiamond(
+        let d2 = create_diamond(
             SchedulerTest::graph(this as *mut SchedulerTest),
             SchedulerTest::common(this as *mut SchedulerTest),
             p1,
         );
         let add =
-            TFGraph::NewNode_Node_ptr_Node_ptr(SchedulerTest::graph(this as *mut SchedulerTest), kIntAdd.p(), d1, d2);
-        let d3 = CreateDiamond(
+            TFGraph::new_node_node_operator_node(SchedulerTest::graph(this as *mut SchedulerTest), INT_ADD.p(), d1, d2);
+        let d3 = create_diamond(
             SchedulerTest::graph(this as *mut SchedulerTest),
             SchedulerTest::common(this as *mut SchedulerTest),
             add,
         );
-        let zero = TFGraph::NewNode(
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             d3,
             start,
             start,
         );
-        let end = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let end = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
             ret_,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 34);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 34);
     }
 }
 
-pub static SchedulerTest_FloatingDiamond3_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_FLOATING_DIAMOND3_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_FloatingDiamond3_Test_test_info_() {
-    *SchedulerTest_FloatingDiamond3_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_scheduler_test_floating_diamond3_test_test_info() {
+    *SCHEDULER_TEST_FLOATING_DIAMOND3_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_c8ee_cc8ee);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSchedulerTestFloatingDiamond3Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FloatingDiamond3".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1367,537 +1300,530 @@ pub unsafe fn start_SchedulerTest_FloatingDiamond3_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_SchedulerTest(),
-            SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 214,
             ),
-            SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 214,
             ),
-            __Cr_unique_ptr_c8ee_cc8ee::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<SchedulerTest_FloatingDiamond3_Test>>(TestFactoryImpl::<
-                        SchedulerTest_FloatingDiamond3_Test,
-                    >::internal_new_fe592(
-                    ));
+            UniquePtrSchedulerTestFloatingDiamond3Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestFloatingDiamond3Test>>(TestFactoryImplVtable::<SchedulerTestFloatingDiamond3Test>::new_scheduler_test_floating_diamond3_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SchedulerTest_FloatingDiamond3_Test {
+impl SchedulerTestFloatingDiamond3Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_FLOATING_DIAMOND3_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_NestedFloatingDiamonds_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestFloatingDiamond3TestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestFloatingDiamond3Test),
+    pub delete: unsafe fn(*mut SchedulerTestFloatingDiamond3Test),
+    pub set_up: unsafe fn(*mut SchedulerTestFloatingDiamond3Test),
+    pub tear_down: unsafe fn(*mut SchedulerTestFloatingDiamond3Test),
+    pub test_body: unsafe fn(*mut SchedulerTestFloatingDiamond3Test),
+    pub setup: unsafe fn(*mut SchedulerTestFloatingDiamond3Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_NestedFloatingDiamonds_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_NestedFloatingDiamonds_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_NestedFloatingDiamonds_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_NestedFloatingDiamonds_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_NestedFloatingDiamonds_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_NestedFloatingDiamonds_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_NestedFloatingDiamonds_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_NestedFloatingDiamonds_Test_VTABLE: rt::Const<(
-    rt::VTable<SchedulerTest_NestedFloatingDiamonds_Test_vtable>,
+pub static SCHEDULER_TEST_FLOATING_DIAMOND3_TEST_VTABLE: rt::Const<(
+    rt::VTable<SchedulerTestFloatingDiamond3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SchedulerTest_NestedFloatingDiamonds_Test_vtable {
-        destroy: SchedulerTest_NestedFloatingDiamonds_Test::dtor,
+    slots: SchedulerTestFloatingDiamond3TestVtable {
+        destroy: SchedulerTestFloatingDiamond3Test::destroy,
         delete: |p0| unsafe {
-            SchedulerTest_NestedFloatingDiamonds_Test::dtor(p0);
+            SchedulerTestFloatingDiamond3Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_NestedFloatingDiamonds_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SchedulerTestFloatingDiamond3Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SchedulerTest_NestedFloatingDiamonds_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_NestedFloatingDiamonds_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestNestedFloatingDiamondsTest {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestNestedFloatingDiamondsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 2),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let fv = TFGraph::NewNode(
+        let fv = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 7),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 7),
         );
-        let br = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let br = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             p0,
             TFGraph::start(SchedulerTest::graph(this as *mut SchedulerTest)),
         );
-        let t = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        let f = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        let map = TFGraph::NewNode_Node_ptr_7d0a(
+        let map = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            SimplifiedOperatorBuilder::LoadElement(
+            SimplifiedOperatorBuilder::load_element(
                 SchedulerTest::simplified(this as *mut SchedulerTest),
-                &AccessBuilder::ForFixedArrayElement(),
+                &AccessBuilder::for_fixed_array_element(),
             ),
             p0,
             p0,
             start,
             f,
         );
-        let br1 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let br1 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             map,
             TFGraph::start(SchedulerTest::graph(this as *mut SchedulerTest)),
         );
-        let t1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             br1,
         );
-        let f1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             br1,
         );
-        let m1 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let m1 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
             t1,
             f1,
         );
-        let ttrue = TFGraph::NewNode(
+        let ttrue = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 1),
         );
-        let ffalse = TFGraph::NewNode(
+        let ffalse = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let phi1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let phi1 = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             ttrue,
             ffalse,
             m1,
         );
-        let m = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let m = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
             t,
             f,
         );
-        let phi = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let phi = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             fv,
             phi1,
             m,
         );
-        let ephi1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let ephi1 = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::EffectPhi(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::effect_phi(SchedulerTest::common(this as *mut SchedulerTest), 2),
             start,
             map,
             m,
         );
-        let zero = TFGraph::NewNode(
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             phi,
             ephi1,
             start,
         );
-        let end = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let end = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
             ret_,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 24);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 24);
     }
 }
 
-pub static SchedulerTest_NestedFloatingDiamonds_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_NESTED_FLOATING_DIAMONDS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_NestedFloatingDiamonds_Test_test_info_() {
-    *SchedulerTest_NestedFloatingDiamonds_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_4797);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"NestedFloatingDiamonds".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        234,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_SchedulerTest(),
-                SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+pub unsafe fn start_scheduler_test_nested_floating_diamonds_test_test_info() {
+    *SCHEDULER_TEST_NESTED_FLOATING_DIAMONDS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrSchedulerTestNestedFloatingDiamondsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"NestedFloatingDiamonds".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     234,
-                ),
-                SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                    234,
-                ),
-                unique_ptr_4797::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_NestedFloatingDiamonds_Test>>(
-                        TestFactoryImpl::<SchedulerTest_NestedFloatingDiamonds_Test>::internal_new_53221(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                234,
+            ),
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                234,
+            ),
+            UniquePtrSchedulerTestNestedFloatingDiamondsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestNestedFloatingDiamondsTest>>(TestFactoryImplVtable::<SchedulerTestNestedFloatingDiamondsTest>::new_scheduler_test_nested_floating_diamonds_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl SchedulerTest_NestedFloatingDiamonds_Test {
+impl SchedulerTestNestedFloatingDiamondsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_NESTED_FLOATING_DIAMONDS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_NestedFloatingDiamondWithChain_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestNestedFloatingDiamondsTestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestNestedFloatingDiamondsTest),
+    pub delete: unsafe fn(*mut SchedulerTestNestedFloatingDiamondsTest),
+    pub set_up: unsafe fn(*mut SchedulerTestNestedFloatingDiamondsTest),
+    pub tear_down: unsafe fn(*mut SchedulerTestNestedFloatingDiamondsTest),
+    pub test_body: unsafe fn(*mut SchedulerTestNestedFloatingDiamondsTest),
+    pub setup: unsafe fn(*mut SchedulerTestNestedFloatingDiamondsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_NestedFloatingDiamondWithChain_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_NestedFloatingDiamondWithChain_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_NestedFloatingDiamondWithChain_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_NestedFloatingDiamondWithChain_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_NestedFloatingDiamondWithChain_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_NestedFloatingDiamondWithChain_Test),
-    pub Setup:
-        unsafe fn(*mut SchedulerTest_NestedFloatingDiamondWithChain_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_NestedFloatingDiamondWithChain_Test_VTABLE: rt::Const<(
-    rt::VTable<SchedulerTest_NestedFloatingDiamondWithChain_Test_vtable>,
+pub static SCHEDULER_TEST_NESTED_FLOATING_DIAMONDS_TEST_VTABLE: rt::Const<(
+    rt::VTable<SchedulerTestNestedFloatingDiamondsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SchedulerTest_NestedFloatingDiamondWithChain_Test_vtable {
-        destroy: SchedulerTest_NestedFloatingDiamondWithChain_Test::dtor,
+    slots: SchedulerTestNestedFloatingDiamondsTestVtable {
+        destroy: SchedulerTestNestedFloatingDiamondsTest::destroy,
         delete: |p0| unsafe {
-            SchedulerTest_NestedFloatingDiamondWithChain_Test::dtor(p0);
+            SchedulerTestNestedFloatingDiamondsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_NestedFloatingDiamondWithChain_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SchedulerTestNestedFloatingDiamondsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SchedulerTest_NestedFloatingDiamondWithChain_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_NestedFloatingDiamondWithChain_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestNestedFloatingDiamondWithChainTest {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestNestedFloatingDiamondWithChainTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 2),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let p1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let p1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 1,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let c = TFGraph::NewNode(
+        let c = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 7),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 7),
         );
-        let brA1 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let br_a1 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             p0,
             TFGraph::start(SchedulerTest::graph(this as *mut SchedulerTest)),
         );
-        let tA1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t_a1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
-            brA1,
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
+            br_a1,
         );
-        let fA1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f_a1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
-            brA1,
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
+            br_a1,
         );
-        let mA1 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let m_a1 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
-            tA1,
-            fA1,
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            t_a1,
+            f_a1,
         );
-        let phiA1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let phi_a1 = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             p0,
             p1,
-            mA1,
+            m_a1,
         );
-        let brB1 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let br_b1 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             p1,
             TFGraph::start(SchedulerTest::graph(this as *mut SchedulerTest)),
         );
-        let tB1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t_b1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
-            brB1,
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
+            br_b1,
         );
-        let fB1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f_b1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
-            brB1,
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
+            br_b1,
         );
-        let mB1 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let m_b1 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
-            tB1,
-            fB1,
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            t_b1,
+            f_b1,
         );
-        let phiB1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let phi_b1 = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             p0,
             p1,
-            mB1,
+            m_b1,
         );
-        let brA2 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let br_a2 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
-            phiB1,
-            mA1,
+            phi_b1,
+            m_a1,
         );
-        let tA2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t_a2 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
-            brA2,
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
+            br_a2,
         );
-        let fA2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f_a2 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
-            brA2,
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
+            br_a2,
         );
-        let mA2 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let m_a2 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
-            tA2,
-            fA2,
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            t_a2,
+            f_a2,
         );
-        let phiA2 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let phi_a2 = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
-            phiB1,
+            phi_b1,
             c,
-            mA2,
+            m_a2,
         );
-        let brB2 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let br_b2 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
-            phiA1,
-            mB1,
+            phi_a1,
+            m_b1,
         );
-        let tB2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t_b2 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
-            brB2,
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
+            br_b2,
         );
-        let fB2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f_b2 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
-            brB2,
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
+            br_b2,
         );
-        let mB2 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let m_b2 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
-            tB2,
-            fB2,
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            t_b2,
+            f_b2,
         );
-        let phiB2 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let phi_b2 = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
-            phiA1,
+            phi_a1,
             c,
-            mB2,
+            m_b2,
         );
-        let add = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let add = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            kIntAdd.p(),
-            phiA2,
-            phiB2,
+            INT_ADD.p(),
+            phi_a2,
+            phi_b2,
         );
-        let zero = TFGraph::NewNode(
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             add,
             start,
             start,
         );
-        let end = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let end = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
             ret_,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 37);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 37);
     }
 }
 
-pub static SchedulerTest_NestedFloatingDiamondWithChain_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_NESTED_FLOATING_DIAMOND_WITH_CHAIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_NestedFloatingDiamondWithChain_Test_test_info_() {
-    *SchedulerTest_NestedFloatingDiamondWithChain_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_scheduler_test_nested_floating_diamond_with_chain_test_test_info() {
+    *SCHEDULER_TEST_NESTED_FLOATING_DIAMOND_WITH_CHAIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_34b5_534b5);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSchedulerTestNestedFloatingDiamondWithChainTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NestedFloatingDiamondWithChain".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1908,212 +1834,214 @@ pub unsafe fn start_SchedulerTest_NestedFloatingDiamondWithChain_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_SchedulerTest(),
-            SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 273,
             ),
-            SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 273,
             ),
-            __Cr_unique_ptr_34b5_534b5::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_NestedFloatingDiamondWithChain_Test>>(
-                    TestFactoryImpl::<SchedulerTest_NestedFloatingDiamondWithChain_Test>::internal_new_2edfe(),
-                );
+            UniquePtrSchedulerTestNestedFloatingDiamondWithChainTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestNestedFloatingDiamondWithChainTest>>(TestFactoryImplVtable::<SchedulerTestNestedFloatingDiamondWithChainTest>::new_scheduler_test_nested_floating_diamond_with_chain_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SchedulerTest_NestedFloatingDiamondWithChain_Test {
+impl SchedulerTestNestedFloatingDiamondWithChainTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_NESTED_FLOATING_DIAMOND_WITH_CHAIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_NestedFloatingDiamondWithLoop_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestNestedFloatingDiamondWithChainTestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestNestedFloatingDiamondWithChainTest),
+    pub delete: unsafe fn(*mut SchedulerTestNestedFloatingDiamondWithChainTest),
+    pub set_up: unsafe fn(*mut SchedulerTestNestedFloatingDiamondWithChainTest),
+    pub tear_down: unsafe fn(*mut SchedulerTestNestedFloatingDiamondWithChainTest),
+    pub test_body: unsafe fn(*mut SchedulerTestNestedFloatingDiamondWithChainTest),
+    pub setup: unsafe fn(*mut SchedulerTestNestedFloatingDiamondWithChainTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_NestedFloatingDiamondWithLoop_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_NestedFloatingDiamondWithLoop_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_NestedFloatingDiamondWithLoop_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_NestedFloatingDiamondWithLoop_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_NestedFloatingDiamondWithLoop_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_NestedFloatingDiamondWithLoop_Test),
-    pub Setup:
-        unsafe fn(*mut SchedulerTest_NestedFloatingDiamondWithLoop_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_NestedFloatingDiamondWithLoop_Test_VTABLE: rt::Const<(
-    rt::VTable<SchedulerTest_NestedFloatingDiamondWithLoop_Test_vtable>,
+pub static SCHEDULER_TEST_NESTED_FLOATING_DIAMOND_WITH_CHAIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<SchedulerTestNestedFloatingDiamondWithChainTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SchedulerTest_NestedFloatingDiamondWithLoop_Test_vtable {
-        destroy: SchedulerTest_NestedFloatingDiamondWithLoop_Test::dtor,
+    slots: SchedulerTestNestedFloatingDiamondWithChainTestVtable {
+        destroy: SchedulerTestNestedFloatingDiamondWithChainTest::destroy,
         delete: |p0| unsafe {
-            SchedulerTest_NestedFloatingDiamondWithLoop_Test::dtor(p0);
+            SchedulerTestNestedFloatingDiamondWithChainTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_NestedFloatingDiamondWithLoop_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SchedulerTestNestedFloatingDiamondWithChainTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SchedulerTest_NestedFloatingDiamondWithLoop_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_NestedFloatingDiamondWithLoop_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestNestedFloatingDiamondWithLoopTest {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestNestedFloatingDiamondWithLoopTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 2),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let fv = TFGraph::NewNode(
+        let fv = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 7),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 7),
         );
-        let br = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let br = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             p0,
             TFGraph::start(SchedulerTest::graph(this as *mut SchedulerTest)),
         );
-        let t = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        let f = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        let loop_ = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let loop_ = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Loop(SchedulerTest::common(this as *mut SchedulerTest), 2, &FeedbackSource::new()),
+            CommonOperatorBuilder::loop_(SchedulerTest::common(this as *mut SchedulerTest), 2, &FeedbackSource::new()),
             f,
             start,
         );
-        let ind = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let ind = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             p0,
             p0,
             loop_,
         );
-        let add =
-            TFGraph::NewNode_Node_ptr_Node_ptr(SchedulerTest::graph(this as *mut SchedulerTest), kIntAdd.p(), ind, fv);
-        let br1 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let add = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            INT_ADD.p(),
+            ind,
+            fv,
+        );
+        let br1 = TFGraph::new_node_node_operator_node(
+            SchedulerTest::graph(this as *mut SchedulerTest),
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             add,
             loop_,
         );
-        let t1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             br1,
         );
-        let f1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             br1,
         );
-        Node::ReplaceInput(loop_, 1, t1); // close loop.
-        Node::ReplaceInput(ind, 1, ind); // close induction variable.
-        let m = TFGraph::NewNode_Node_ptr_Node_ptr(
+        Node::replace_input(loop_, 1, t1); // close loop.
+        Node::replace_input(ind, 1, ind); // close induction variable.
+        let m = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
             t,
             f1,
         );
-        let phi = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let phi = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             fv,
             ind,
             m,
         );
-        let zero = TFGraph::NewNode(
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             phi,
             start,
             start,
         );
-        let end = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let end = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
             ret_,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 21);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 21);
     }
 }
 
-pub static SchedulerTest_NestedFloatingDiamondWithLoop_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_NESTED_FLOATING_DIAMOND_WITH_LOOP_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_NestedFloatingDiamondWithLoop_Test_test_info_() {
-    *SchedulerTest_NestedFloatingDiamondWithLoop_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_scheduler_test_nested_floating_diamond_with_loop_test_test_info() {
+    *SCHEDULER_TEST_NESTED_FLOATING_DIAMOND_WITH_LOOP_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c95a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSchedulerTestNestedFloatingDiamondWithLoopTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NestedFloatingDiamondWithLoop".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2124,103 +2052,101 @@ pub unsafe fn start_SchedulerTest_NestedFloatingDiamondWithLoop_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_SchedulerTest(),
-            SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 320,
             ),
-            SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 320,
             ),
-            unique_ptr_c95a::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_NestedFloatingDiamondWithLoop_Test>>(
-                    TestFactoryImpl::<SchedulerTest_NestedFloatingDiamondWithLoop_Test>::internal_new_f4716(),
-                );
+            UniquePtrSchedulerTestNestedFloatingDiamondWithLoopTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestNestedFloatingDiamondWithLoopTest>>(TestFactoryImplVtable::<SchedulerTestNestedFloatingDiamondWithLoopTest>::new_scheduler_test_nested_floating_diamond_with_loop_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SchedulerTest_NestedFloatingDiamondWithLoop_Test {
+impl SchedulerTestNestedFloatingDiamondWithLoopTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_NESTED_FLOATING_DIAMOND_WITH_LOOP_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_LoopedFloatingDiamond1_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestNestedFloatingDiamondWithLoopTestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestNestedFloatingDiamondWithLoopTest),
+    pub delete: unsafe fn(*mut SchedulerTestNestedFloatingDiamondWithLoopTest),
+    pub set_up: unsafe fn(*mut SchedulerTestNestedFloatingDiamondWithLoopTest),
+    pub tear_down: unsafe fn(*mut SchedulerTestNestedFloatingDiamondWithLoopTest),
+    pub test_body: unsafe fn(*mut SchedulerTestNestedFloatingDiamondWithLoopTest),
+    pub setup: unsafe fn(*mut SchedulerTestNestedFloatingDiamondWithLoopTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_LoopedFloatingDiamond1_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond1_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond1_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond1_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond1_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond1_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond1_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_LoopedFloatingDiamond1_Test_VTABLE: rt::Const<(
-    rt::VTable<SchedulerTest_LoopedFloatingDiamond1_Test_vtable>,
+pub static SCHEDULER_TEST_NESTED_FLOATING_DIAMOND_WITH_LOOP_TEST_VTABLE: rt::Const<(
+    rt::VTable<SchedulerTestNestedFloatingDiamondWithLoopTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SchedulerTest_LoopedFloatingDiamond1_Test_vtable {
-        destroy: SchedulerTest_LoopedFloatingDiamond1_Test::dtor,
+    slots: SchedulerTestNestedFloatingDiamondWithLoopTestVtable {
+        destroy: SchedulerTestNestedFloatingDiamondWithLoopTest::destroy,
         delete: |p0| unsafe {
-            SchedulerTest_LoopedFloatingDiamond1_Test::dtor(p0);
+            SchedulerTestNestedFloatingDiamondWithLoopTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_LoopedFloatingDiamond1_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SchedulerTestNestedFloatingDiamondWithLoopTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SchedulerTest_LoopedFloatingDiamond1_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_LoopedFloatingDiamond1_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestLoopedFloatingDiamond1Test {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestLoopedFloatingDiamond1Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 2),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let c = TFGraph::NewNode(
+        let c = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 7),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 7),
         );
-        let loop_ = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let loop_ = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Loop(SchedulerTest::common(this as *mut SchedulerTest), 2, &FeedbackSource::new()),
+            CommonOperatorBuilder::loop_(SchedulerTest::common(this as *mut SchedulerTest), 2, &FeedbackSource::new()),
             start,
             start,
         );
-        let ind = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let ind = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             p0,
@@ -2228,837 +2154,831 @@ impl SchedulerTest_LoopedFloatingDiamond1_Test {
             loop_,
         );
         let add =
-            TFGraph::NewNode_Node_ptr_Node_ptr(SchedulerTest::graph(this as *mut SchedulerTest), kIntAdd.p(), ind, c);
-        let br = TFGraph::NewNode_Node_ptr_Node_ptr(
+            TFGraph::new_node_node_operator_node(SchedulerTest::graph(this as *mut SchedulerTest), INT_ADD.p(), ind, c);
+        let br = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             add,
             loop_,
         );
-        let t = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        let f = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        let br1 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let br1 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             p0,
             TFGraph::start(SchedulerTest::graph(this as *mut SchedulerTest)),
         );
-        let t1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             br1,
         );
-        let f1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             br1,
         );
-        let m1 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let m1 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
             t1,
             f1,
         );
-        let phi1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let phi1 = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             add,
             p0,
             m1,
         );
-        Node::ReplaceInput(loop_, 1, t); // close loop.
-        Node::ReplaceInput(ind, 1, phi1); // close induction variable.
-        let zero = TFGraph::NewNode(
+        Node::replace_input(loop_, 1, t); // close loop.
+        Node::replace_input(ind, 1, phi1); // close induction variable.
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             ind,
             start,
             f,
         );
-        let end = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let end = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 2),
             ret_,
             f,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 21);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 21);
     }
 }
 
-pub static SchedulerTest_LoopedFloatingDiamond1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_LoopedFloatingDiamond1_Test_test_info_() {
-    *SchedulerTest_LoopedFloatingDiamond1_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_971a);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"LoopedFloatingDiamond1".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        357,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_SchedulerTest(),
-                SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+pub unsafe fn start_scheduler_test_looped_floating_diamond1_test_test_info() {
+    *SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND1_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrSchedulerTestLoopedFloatingDiamond1Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"LoopedFloatingDiamond1".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     357,
-                ),
-                SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                    357,
-                ),
-                unique_ptr_971a::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_LoopedFloatingDiamond1_Test>>(
-                        TestFactoryImpl::<SchedulerTest_LoopedFloatingDiamond1_Test>::internal_new_4989d(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                357,
+            ),
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                357,
+            ),
+            UniquePtrSchedulerTestLoopedFloatingDiamond1Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestLoopedFloatingDiamond1Test>>(TestFactoryImplVtable::<SchedulerTestLoopedFloatingDiamond1Test>::new_scheduler_test_looped_floating_diamond1_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl SchedulerTest_LoopedFloatingDiamond1_Test {
+impl SchedulerTestLoopedFloatingDiamond1Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND1_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_LoopedFloatingDiamond2_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestLoopedFloatingDiamond1TestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond1Test),
+    pub delete: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond1Test),
+    pub set_up: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond1Test),
+    pub tear_down: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond1Test),
+    pub test_body: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond1Test),
+    pub setup: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond1Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_LoopedFloatingDiamond2_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond2_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond2_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond2_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond2_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond2_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond2_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_LoopedFloatingDiamond2_Test_VTABLE: rt::Const<(
-    rt::VTable<SchedulerTest_LoopedFloatingDiamond2_Test_vtable>,
+pub static SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND1_TEST_VTABLE: rt::Const<(
+    rt::VTable<SchedulerTestLoopedFloatingDiamond1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SchedulerTest_LoopedFloatingDiamond2_Test_vtable {
-        destroy: SchedulerTest_LoopedFloatingDiamond2_Test::dtor,
+    slots: SchedulerTestLoopedFloatingDiamond1TestVtable {
+        destroy: SchedulerTestLoopedFloatingDiamond1Test::destroy,
         delete: |p0| unsafe {
-            SchedulerTest_LoopedFloatingDiamond2_Test::dtor(p0);
+            SchedulerTestLoopedFloatingDiamond1Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_LoopedFloatingDiamond2_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SchedulerTestLoopedFloatingDiamond1Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SchedulerTest_LoopedFloatingDiamond2_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_LoopedFloatingDiamond2_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestLoopedFloatingDiamond2Test {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestLoopedFloatingDiamond2Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 2),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let c = TFGraph::NewNode(
+        let c = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 7),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 7),
         );
-        let loop_ = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let loop_ = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Loop(SchedulerTest::common(this as *mut SchedulerTest), 2, &FeedbackSource::new()),
+            CommonOperatorBuilder::loop_(SchedulerTest::common(this as *mut SchedulerTest), 2, &FeedbackSource::new()),
             start,
             start,
         );
-        let ind = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let ind = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             p0,
             p0,
             loop_,
         );
-        let br1 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let br1 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             p0,
             TFGraph::start(SchedulerTest::graph(this as *mut SchedulerTest)),
         );
-        let t1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             br1,
         );
-        let f1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             br1,
         );
-        let m1 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let m1 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
             t1,
             f1,
         );
-        let phi1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let phi1 = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             c,
             ind,
             m1,
         );
-        let add = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let add = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            kIntAdd.p(),
+            INT_ADD.p(),
             ind,
             phi1,
         );
-        let br = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let br = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             add,
             loop_,
         );
-        let t = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        let f = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        Node::ReplaceInput(loop_, 1, t); // close loop.
-        Node::ReplaceInput(ind, 1, add); // close induction variable.
-        let zero = TFGraph::NewNode(
+        Node::replace_input(loop_, 1, t); // close loop.
+        Node::replace_input(ind, 1, add); // close induction variable.
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             ind,
             start,
             f,
         );
-        let end = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let end = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 2),
             ret_,
             f,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 21);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 21);
     }
 }
 
-pub static SchedulerTest_LoopedFloatingDiamond2_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_LoopedFloatingDiamond2_Test_test_info_() {
-    *SchedulerTest_LoopedFloatingDiamond2_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_237c);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"LoopedFloatingDiamond2".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        393,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_SchedulerTest(),
-                SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+pub unsafe fn start_scheduler_test_looped_floating_diamond2_test_test_info() {
+    *SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND2_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrSchedulerTestLoopedFloatingDiamond2Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"LoopedFloatingDiamond2".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     393,
-                ),
-                SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                    393,
-                ),
-                unique_ptr_237c::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_LoopedFloatingDiamond2_Test>>(
-                        TestFactoryImpl::<SchedulerTest_LoopedFloatingDiamond2_Test>::internal_new_815e2(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                393,
+            ),
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                393,
+            ),
+            UniquePtrSchedulerTestLoopedFloatingDiamond2Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestLoopedFloatingDiamond2Test>>(TestFactoryImplVtable::<SchedulerTestLoopedFloatingDiamond2Test>::new_scheduler_test_looped_floating_diamond2_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl SchedulerTest_LoopedFloatingDiamond2_Test {
+impl SchedulerTestLoopedFloatingDiamond2Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND2_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_LoopedFloatingDiamond3_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestLoopedFloatingDiamond2TestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond2Test),
+    pub delete: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond2Test),
+    pub set_up: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond2Test),
+    pub tear_down: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond2Test),
+    pub test_body: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond2Test),
+    pub setup: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond2Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_LoopedFloatingDiamond3_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond3_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond3_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond3_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond3_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond3_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_LoopedFloatingDiamond3_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_LoopedFloatingDiamond3_Test_VTABLE: rt::Const<(
-    rt::VTable<SchedulerTest_LoopedFloatingDiamond3_Test_vtable>,
+pub static SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND2_TEST_VTABLE: rt::Const<(
+    rt::VTable<SchedulerTestLoopedFloatingDiamond2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SchedulerTest_LoopedFloatingDiamond3_Test_vtable {
-        destroy: SchedulerTest_LoopedFloatingDiamond3_Test::dtor,
+    slots: SchedulerTestLoopedFloatingDiamond2TestVtable {
+        destroy: SchedulerTestLoopedFloatingDiamond2Test::destroy,
         delete: |p0| unsafe {
-            SchedulerTest_LoopedFloatingDiamond3_Test::dtor(p0);
+            SchedulerTestLoopedFloatingDiamond2Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_LoopedFloatingDiamond3_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SchedulerTestLoopedFloatingDiamond2Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SchedulerTest_LoopedFloatingDiamond3_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_LoopedFloatingDiamond3_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestLoopedFloatingDiamond3Test {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestLoopedFloatingDiamond3Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 2),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let c = TFGraph::NewNode(
+        let c = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 7),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 7),
         );
-        let loop_ = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let loop_ = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Loop(SchedulerTest::common(this as *mut SchedulerTest), 2, &FeedbackSource::new()),
+            CommonOperatorBuilder::loop_(SchedulerTest::common(this as *mut SchedulerTest), 2, &FeedbackSource::new()),
             start,
             start,
         );
-        let ind = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let ind = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             p0,
             p0,
             loop_,
         );
-        let br1 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let br1 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             p0,
             TFGraph::start(SchedulerTest::graph(this as *mut SchedulerTest)),
         );
-        let t1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             br1,
         );
-        let f1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             br1,
         );
-        let loop1 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let loop1 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Loop(SchedulerTest::common(this as *mut SchedulerTest), 2, &FeedbackSource::new()),
+            CommonOperatorBuilder::loop_(SchedulerTest::common(this as *mut SchedulerTest), 2, &FeedbackSource::new()),
             t1,
             start,
         );
-        let ind1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let ind1 = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             p0,
             p0,
             loop_,
         );
-        let add1 =
-            TFGraph::NewNode_Node_ptr_Node_ptr(SchedulerTest::graph(this as *mut SchedulerTest), kIntAdd.p(), ind1, c);
-        let br2 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let add1 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            INT_ADD.p(),
+            ind1,
+            c,
+        );
+        let br2 = TFGraph::new_node_node_operator_node(
+            SchedulerTest::graph(this as *mut SchedulerTest),
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             add1,
             loop1,
         );
-        let t2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t2 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             br2,
         );
-        let f2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f2 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             br2,
         );
-        Node::ReplaceInput(loop1, 1, t2); // close inner loop.
-        Node::ReplaceInput(ind1, 1, ind1); // close inner induction variable.
-        let m1 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        Node::replace_input(loop1, 1, t2); // close inner loop.
+        Node::replace_input(ind1, 1, ind1); // close inner induction variable.
+        let m1 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
             f1,
             f2,
         );
-        let phi1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let phi1 = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             c,
             ind1,
             m1,
         );
-        let add = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let add = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            kIntAdd.p(),
+            INT_ADD.p(),
             ind,
             phi1,
         );
-        let br = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let br = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             add,
             loop_,
         );
-        let t = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        let f = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        Node::ReplaceInput(loop_, 1, t); // close loop.
-        Node::ReplaceInput(ind, 1, add); // close induction variable.
-        let zero = TFGraph::NewNode(
+        Node::replace_input(loop_, 1, t); // close loop.
+        Node::replace_input(ind, 1, add); // close induction variable.
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             ind,
             start,
             f,
         );
-        let end = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let end = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 2),
             ret_,
             f,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 29);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 29);
     }
 }
 
-pub static SchedulerTest_LoopedFloatingDiamond3_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND3_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_LoopedFloatingDiamond3_Test_test_info_() {
-    *SchedulerTest_LoopedFloatingDiamond3_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_3f2d);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"LoopedFloatingDiamond3".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        430,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_SchedulerTest(),
-                SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+pub unsafe fn start_scheduler_test_looped_floating_diamond3_test_test_info() {
+    *SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND3_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrSchedulerTestLoopedFloatingDiamond3Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"LoopedFloatingDiamond3".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     430,
-                ),
-                SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                    430,
-                ),
-                unique_ptr_3f2d::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_LoopedFloatingDiamond3_Test>>(
-                        TestFactoryImpl::<SchedulerTest_LoopedFloatingDiamond3_Test>::internal_new_24e32(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                430,
+            ),
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                430,
+            ),
+            UniquePtrSchedulerTestLoopedFloatingDiamond3Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestLoopedFloatingDiamond3Test>>(TestFactoryImplVtable::<SchedulerTestLoopedFloatingDiamond3Test>::new_scheduler_test_looped_floating_diamond3_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl SchedulerTest_LoopedFloatingDiamond3_Test {
+impl SchedulerTestLoopedFloatingDiamond3Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND3_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_PhisPushedDownToDifferentBranches_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestLoopedFloatingDiamond3TestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond3Test),
+    pub delete: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond3Test),
+    pub set_up: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond3Test),
+    pub tear_down: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond3Test),
+    pub test_body: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond3Test),
+    pub setup: unsafe fn(*mut SchedulerTestLoopedFloatingDiamond3Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_PhisPushedDownToDifferentBranches_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_PhisPushedDownToDifferentBranches_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_PhisPushedDownToDifferentBranches_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_PhisPushedDownToDifferentBranches_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_PhisPushedDownToDifferentBranches_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_PhisPushedDownToDifferentBranches_Test),
-    pub Setup:
-        unsafe fn(*mut SchedulerTest_PhisPushedDownToDifferentBranches_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_PhisPushedDownToDifferentBranches_Test_VTABLE: rt::Const<(
-    rt::VTable<SchedulerTest_PhisPushedDownToDifferentBranches_Test_vtable>,
+pub static SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND3_TEST_VTABLE: rt::Const<(
+    rt::VTable<SchedulerTestLoopedFloatingDiamond3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SchedulerTest_PhisPushedDownToDifferentBranches_Test_vtable {
-        destroy: SchedulerTest_PhisPushedDownToDifferentBranches_Test::dtor,
+    slots: SchedulerTestLoopedFloatingDiamond3TestVtable {
+        destroy: SchedulerTestLoopedFloatingDiamond3Test::destroy,
         delete: |p0| unsafe {
-            SchedulerTest_PhisPushedDownToDifferentBranches_Test::dtor(p0);
+            SchedulerTestLoopedFloatingDiamond3Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_PhisPushedDownToDifferentBranches_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SchedulerTestLoopedFloatingDiamond3Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SchedulerTest_PhisPushedDownToDifferentBranches_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_PhisPushedDownToDifferentBranches_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestPhisPushedDownToDifferentBranchesTest {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestPhisPushedDownToDifferentBranchesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 2),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let p1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let p1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 1,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let v1 = TFGraph::NewNode(
+        let v1 = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 1),
         );
-        let v2 = TFGraph::NewNode(
+        let v2 = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 2),
         );
-        let v3 = TFGraph::NewNode(
+        let v3 = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 3),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 3),
         );
-        let v4 = TFGraph::NewNode(
+        let v4 = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 4),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 4),
         );
-        let br = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let br = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             p0,
             TFGraph::start(SchedulerTest::graph(this as *mut SchedulerTest)),
         );
-        let t = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        let f = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        let m = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let m = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
             t,
             f,
         );
-        let phi = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let phi = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             v1,
             v2,
             m,
         );
-        let phi2 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let phi2 = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             v3,
             v4,
             m,
         );
-        let br2 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let br2 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kNone,
-                branch_semantics::kUnspecified,
+                BranchHint::None,
+                BranchSemantics::Unspecified,
             ),
             p1,
             TFGraph::start(SchedulerTest::graph(this as *mut SchedulerTest)),
         );
-        let t2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t2 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             br2,
         );
-        let f2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f2 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             br2,
         );
-        let m2 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let m2 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
             t2,
             f2,
         );
-        let phi3 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let phi3 = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             phi,
             phi2,
             m2,
         );
-        let zero = TFGraph::NewNode(
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             phi3,
             start,
             start,
         );
-        let end = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let end = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
             ret_,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 25);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 25);
     }
 }
 
-pub static SchedulerTest_PhisPushedDownToDifferentBranches_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static SCHEDULER_TEST_PHIS_PUSHED_DOWN_TO_DIFFERENT_BRANCHES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_PhisPushedDownToDifferentBranches_Test_test_info_() {
-    *SchedulerTest_PhisPushedDownToDifferentBranches_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_scheduler_test_phis_pushed_down_to_different_branches_test_test_info() {
+    *SCHEDULER_TEST_PHIS_PUSHED_DOWN_TO_DIFFERENT_BRANCHES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9b86);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSchedulerTestPhisPushedDownToDifferentBranchesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"PhisPushedDownToDifferentBranches".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3069,177 +2989,177 @@ pub unsafe fn start_SchedulerTest_PhisPushedDownToDifferentBranches_Test_test_in
                 );
                 t_2.live()
             },
-            GetTypeId_SchedulerTest(),
-            SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 480,
             ),
-            SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 480,
             ),
-            unique_ptr_9b86::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_PhisPushedDownToDifferentBranches_Test>>(
-                    TestFactoryImpl::<SchedulerTest_PhisPushedDownToDifferentBranches_Test>::internal_new_ed7ad(),
-                );
+            UniquePtrSchedulerTestPhisPushedDownToDifferentBranchesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestPhisPushedDownToDifferentBranchesTest>>(TestFactoryImplVtable::<SchedulerTestPhisPushedDownToDifferentBranchesTest>::new_scheduler_test_phis_pushed_down_to_different_branches_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SchedulerTest_PhisPushedDownToDifferentBranches_Test {
+impl SchedulerTestPhisPushedDownToDifferentBranchesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_PHIS_PUSHED_DOWN_TO_DIFFERENT_BRANCHES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_BranchHintTrue_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestPhisPushedDownToDifferentBranchesTestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestPhisPushedDownToDifferentBranchesTest),
+    pub delete: unsafe fn(*mut SchedulerTestPhisPushedDownToDifferentBranchesTest),
+    pub set_up: unsafe fn(*mut SchedulerTestPhisPushedDownToDifferentBranchesTest),
+    pub tear_down: unsafe fn(*mut SchedulerTestPhisPushedDownToDifferentBranchesTest),
+    pub test_body: unsafe fn(*mut SchedulerTestPhisPushedDownToDifferentBranchesTest),
+    pub setup: unsafe fn(*mut SchedulerTestPhisPushedDownToDifferentBranchesTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_BranchHintTrue_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_BranchHintTrue_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_BranchHintTrue_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_BranchHintTrue_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_BranchHintTrue_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_BranchHintTrue_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_BranchHintTrue_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_BranchHintTrue_Test_VTABLE: rt::Const<
-    (rt::VTable<SchedulerTest_BranchHintTrue_Test_vtable>,),
-> = rt::Const::new((rt::VTable {
+pub static SCHEDULER_TEST_PHIS_PUSHED_DOWN_TO_DIFFERENT_BRANCHES_TEST_VTABLE: rt::Const<(
+    rt::VTable<SchedulerTestPhisPushedDownToDifferentBranchesTestVtable>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SchedulerTest_BranchHintTrue_Test_vtable {
-        destroy: SchedulerTest_BranchHintTrue_Test::dtor,
+    slots: SchedulerTestPhisPushedDownToDifferentBranchesTestVtable {
+        destroy: SchedulerTestPhisPushedDownToDifferentBranchesTest::destroy,
         delete: |p0| unsafe {
-            SchedulerTest_BranchHintTrue_Test::dtor(p0);
+            SchedulerTestPhisPushedDownToDifferentBranchesTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_BranchHintTrue_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SchedulerTestPhisPushedDownToDifferentBranchesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SchedulerTest_BranchHintTrue_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_BranchHintTrue_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestBranchHintTrueTest {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestBranchHintTrueTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 1),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let tv = TFGraph::NewNode(
+        let tv = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 6),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 6),
         );
-        let fv = TFGraph::NewNode(
+        let fv = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 7),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 7),
         );
-        let br = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let br = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kTrue,
-                branch_semantics::kUnspecified,
+                BranchHint::True,
+                BranchSemantics::Unspecified,
             ),
             p0,
             start,
         );
-        let t = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        let f = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        let m = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let m = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
             t,
             f,
         );
-        let phi = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let phi = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             tv,
             fv,
             m,
         );
-        let zero = TFGraph::NewNode(
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             phi,
             start,
             start,
         );
-        let end = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let end = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
             ret_,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        let schedule = SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 14);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        let schedule = SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 14);
         // Make sure the false block is marked as deferred.
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BasicBlock::deferred(Schedule::block(schedule, t))),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(BasicBlock::deferred(Schedule::block(schedule, t))),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
+                    rt::temp!(t_2, Message);
                     rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t_2.p());
+                    let a = t_2.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            __size_: 51,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         538,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
+                            get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"schedule->block(t)->deferred()".as_ptr(),
@@ -3249,69 +3169,71 @@ impl SchedulerTest_BranchHintTrue_Test {
                             t_4.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BasicBlock::deferred(Schedule::block(schedule, f))),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(BasicBlock::deferred(Schedule::block(schedule, f))),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t_2, Message);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_4, AssertHelper);
+                    Message::construct(t_2.p());
+                    let a = t_2.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_4.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         539,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_3.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"schedule->block(f)->deferred()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_3.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_4.live(), a);
                 }
             }
         }
     }
 }
 
-pub static SchedulerTest_BranchHintTrue_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_BRANCH_HINT_TRUE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_BranchHintTrue_Test_test_info_() {
-    *SchedulerTest_BranchHintTrue_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_scheduler_test_branch_hint_true_test_test_info() {
+    *SCHEDULER_TEST_BRANCH_HINT_TRUE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_fd0b);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSchedulerTestBranchHintTrueTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"BranchHintTrue".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3322,178 +3244,180 @@ pub unsafe fn start_SchedulerTest_BranchHintTrue_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_SchedulerTest(),
-            SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 517,
             ),
-            SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 517,
             ),
-            unique_ptr_fd0b::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_BranchHintTrue_Test>>(TestFactoryImpl::<
-                    SchedulerTest_BranchHintTrue_Test,
-                >::internal_new_13653(
-                ));
+            UniquePtrSchedulerTestBranchHintTrueTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestBranchHintTrueTest>>(
+                    TestFactoryImplVtable::<SchedulerTestBranchHintTrueTest>::new_scheduler_test_branch_hint_true_test(
+                    ),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SchedulerTest_BranchHintTrue_Test {
+impl SchedulerTestBranchHintTrueTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_BRANCH_HINT_TRUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_BranchHintFalse_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestBranchHintTrueTestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestBranchHintTrueTest),
+    pub delete: unsafe fn(*mut SchedulerTestBranchHintTrueTest),
+    pub set_up: unsafe fn(*mut SchedulerTestBranchHintTrueTest),
+    pub tear_down: unsafe fn(*mut SchedulerTestBranchHintTrueTest),
+    pub test_body: unsafe fn(*mut SchedulerTestBranchHintTrueTest),
+    pub setup: unsafe fn(*mut SchedulerTestBranchHintTrueTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_BranchHintFalse_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_BranchHintFalse_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_BranchHintFalse_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_BranchHintFalse_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_BranchHintFalse_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_BranchHintFalse_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_BranchHintFalse_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_BranchHintFalse_Test_VTABLE: rt::Const<(
-    rt::VTable<SchedulerTest_BranchHintFalse_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
+pub static SCHEDULER_TEST_BRANCH_HINT_TRUE_TEST_VTABLE: rt::Const<
+    (rt::VTable<SchedulerTestBranchHintTrueTestVtable>,),
+> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SchedulerTest_BranchHintFalse_Test_vtable {
-        destroy: SchedulerTest_BranchHintFalse_Test::dtor,
+    slots: SchedulerTestBranchHintTrueTestVtable {
+        destroy: SchedulerTestBranchHintTrueTest::destroy,
         delete: |p0| unsafe {
-            SchedulerTest_BranchHintFalse_Test::dtor(p0);
+            SchedulerTestBranchHintTrueTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_BranchHintFalse_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SchedulerTestBranchHintTrueTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl SchedulerTest_BranchHintFalse_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_BranchHintFalse_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestBranchHintFalseTest {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestBranchHintFalseTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 1),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let tv = TFGraph::NewNode(
+        let tv = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 6),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 6),
         );
-        let fv = TFGraph::NewNode(
+        let fv = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 7),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 7),
         );
-        let br = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let br = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Branch(
+            CommonOperatorBuilder::branch(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                branch_hint::kFalse,
-                branch_semantics::kUnspecified,
+                BranchHint::False,
+                BranchSemantics::Unspecified,
             ),
             p0,
             start,
         );
-        let t = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let t = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfTrue(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_true(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        let f = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let f = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_false(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        let m = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let m = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
             t,
             f,
         );
-        let phi = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let phi = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             tv,
             fv,
             m,
         );
-        let zero = TFGraph::NewNode(
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             phi,
             start,
             start,
         );
-        let end = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let end = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
             ret_,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        let schedule = SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 14);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        let schedule = SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 14);
         // Make sure the true block is marked as deferred.
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BasicBlock::deferred(Schedule::block(schedule, t))),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(BasicBlock::deferred(Schedule::block(schedule, t))),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
+                    rt::temp!(t_2, Message);
                     rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t_2.p());
+                    let a = t_2.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            __size_: 51,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         564,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
+                            get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"schedule->block(t)->deferred()".as_ptr(),
@@ -3503,69 +3427,71 @@ impl SchedulerTest_BranchHintFalse_Test {
                             t_4.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BasicBlock::deferred(Schedule::block(schedule, f))),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(BasicBlock::deferred(Schedule::block(schedule, f))),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t_2, Message);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_4, AssertHelper);
+                    Message::construct(t_2.p());
+                    let a = t_2.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_4.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         565,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_3.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"schedule->block(f)->deferred()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_8.live()
+                            t_3.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_4.live(), a);
                 }
             }
         }
     }
 }
 
-pub static SchedulerTest_BranchHintFalse_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_BRANCH_HINT_FALSE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_BranchHintFalse_Test_test_info_() {
-    *SchedulerTest_BranchHintFalse_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_scheduler_test_branch_hint_false_test_test_info() {
+    *SCHEDULER_TEST_BRANCH_HINT_FALSE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_10b0);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSchedulerTestBranchHintFalseTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"BranchHintFalse".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3576,333 +3502,332 @@ pub unsafe fn start_SchedulerTest_BranchHintFalse_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_SchedulerTest(),
-            SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 543,
             ),
-            SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 543,
             ),
-            unique_ptr_10b0::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_BranchHintFalse_Test>>(TestFactoryImpl::<
-                    SchedulerTest_BranchHintFalse_Test,
-                >::internal_new_3d6bc(
-                ));
+            UniquePtrSchedulerTestBranchHintFalseTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestBranchHintFalseTest>>(TestFactoryImplVtable::<SchedulerTestBranchHintFalseTest>::new_scheduler_test_branch_hint_false_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SchedulerTest_BranchHintFalse_Test {
+impl SchedulerTestBranchHintFalseTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_BRANCH_HINT_FALSE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_CallException_Test {
+pub struct SchedulerTestBranchHintFalseTestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestBranchHintFalseTest),
+    pub delete: unsafe fn(*mut SchedulerTestBranchHintFalseTest),
+    pub set_up: unsafe fn(*mut SchedulerTestBranchHintFalseTest),
+    pub tear_down: unsafe fn(*mut SchedulerTestBranchHintFalseTest),
+    pub test_body: unsafe fn(*mut SchedulerTestBranchHintFalseTest),
+    pub setup: unsafe fn(*mut SchedulerTestBranchHintFalseTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SCHEDULER_TEST_BRANCH_HINT_FALSE_TEST_VTABLE: rt::Const<(
+    rt::VTable<SchedulerTestBranchHintFalseTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: SchedulerTestBranchHintFalseTestVtable {
+        destroy: SchedulerTestBranchHintFalseTest::destroy,
+        delete: |p0| unsafe {
+            SchedulerTestBranchHintFalseTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: SchedulerTestBranchHintFalseTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestCallExceptionTest {
     pub base: SchedulerTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_CallException_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_CallException_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_CallException_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_CallException_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_CallException_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_CallException_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_CallException_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_CallException_Test_VTABLE: rt::Const<(rt::VTable<SchedulerTest_CallException_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: SchedulerTest_CallException_Test_vtable {
-            destroy: SchedulerTest_CallException_Test::dtor,
-            delete: |p0| unsafe {
-                SchedulerTest_CallException_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: SchedulerTest_CallException_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl SchedulerTest_CallException_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_CallException_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestCallExceptionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 1),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let c1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let c1 =
+            TFGraph::new_node_operator_node(SchedulerTest::graph(this as *mut SchedulerTest), MOCK_CALL.p(), start);
+        let ok1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            kMockCall.p(),
-            start,
-        );
-        let ok1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-            SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfSuccess(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_success(SchedulerTest::common(this as *mut SchedulerTest)),
             c1,
         );
-        let ex1 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let ex1 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfException(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_exception(SchedulerTest::common(this as *mut SchedulerTest)),
             c1,
             c1,
         );
-        let c2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let c2 = TFGraph::new_node_operator_node(SchedulerTest::graph(this as *mut SchedulerTest), MOCK_CALL.p(), ok1);
+        let ok2 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            kMockCall.p(),
-            ok1,
-        );
-        let ok2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-            SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfSuccess(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_success(SchedulerTest::common(this as *mut SchedulerTest)),
             c2,
         );
-        let ex2 = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let ex2 = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfException(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::if_exception(SchedulerTest::common(this as *mut SchedulerTest)),
             c2,
             c2,
         );
-        let hdl = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let hdl = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
             ex1,
             ex2,
         );
-        let m = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let m = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
             ok2,
             hdl,
         );
-        let phi = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let phi = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kTagged,
+                MachineRepresentation::Tagged,
                 2,
             ),
             c2,
             p0,
             m,
         );
-        let zero = TFGraph::NewNode(
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             phi,
             start,
             m,
         );
-        let end = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let end = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
             ret_,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        let schedule = SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 18);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        let schedule = SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 18);
         // Make sure the exception blocks as well as the handler are deferred.
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BasicBlock::deferred(Schedule::block(schedule, ex1))),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(BasicBlock::deferred(Schedule::block(schedule, ex1))),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            __size_: 51,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         592,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"schedule->block(ex1)->deferred()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BasicBlock::deferred(Schedule::block(schedule, ex2))),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(BasicBlock::deferred(Schedule::block(schedule, ex2))),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         593,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"schedule->block(ex2)->deferred()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BasicBlock::deferred(Schedule::block(schedule, hdl))),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(BasicBlock::deferred(Schedule::block(schedule, hdl))),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_12, basic_string<i8>);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_11.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         594,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_12.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"schedule->block(hdl)->deferred()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_12.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(BasicBlock::deferred(Schedule::block(schedule, m))),
-                expected_result: false,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(BasicBlock::deferred(Schedule::block(schedule, m))),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_16, basic_string<i8>);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            __size_: 51,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                            __size: 51,
                             _of: std::marker::PhantomData,
                         },
                         595,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_16.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"schedule->block(m)->deferred()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_16.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static SchedulerTest_CallException_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_CALL_EXCEPTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_CallException_Test_test_info_() {
-    *SchedulerTest_CallException_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_scheduler_test_call_exception_test_test_info() {
+    *SCHEDULER_TEST_CALL_EXCEPTION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d153);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSchedulerTestCallExceptionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CallException".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3913,259 +3838,260 @@ pub unsafe fn start_SchedulerTest_CallException_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_SchedulerTest(),
-            SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 569,
             ),
-            SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 569,
             ),
-            unique_ptr_d153::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_CallException_Test>>(TestFactoryImpl::<
-                    SchedulerTest_CallException_Test,
-                >::internal_new_682cf(
-                ));
+            UniquePtrSchedulerTestCallExceptionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestCallExceptionTest>>(
+                    TestFactoryImplVtable::<SchedulerTestCallExceptionTest>::new_scheduler_test_call_exception_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SchedulerTest_CallException_Test {
+impl SchedulerTestCallExceptionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_CALL_EXCEPTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_TailCall_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestCallExceptionTestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestCallExceptionTest),
+    pub delete: unsafe fn(*mut SchedulerTestCallExceptionTest),
+    pub set_up: unsafe fn(*mut SchedulerTestCallExceptionTest),
+    pub tear_down: unsafe fn(*mut SchedulerTestCallExceptionTest),
+    pub test_body: unsafe fn(*mut SchedulerTestCallExceptionTest),
+    pub setup: unsafe fn(*mut SchedulerTestCallExceptionTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_TailCall_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_TailCall_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_TailCall_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_TailCall_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_TailCall_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_TailCall_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_TailCall_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_TailCall_Test_VTABLE: rt::Const<(rt::VTable<SchedulerTest_TailCall_Test_vtable>,)> =
+pub static SCHEDULER_TEST_CALL_EXCEPTION_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerTestCallExceptionTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: SchedulerTest_TailCall_Test_vtable {
-            destroy: SchedulerTest_TailCall_Test::dtor,
+        slots: SchedulerTestCallExceptionTestVtable {
+            destroy: SchedulerTestCallExceptionTest::destroy,
             delete: |p0| unsafe {
-                SchedulerTest_TailCall_Test::dtor(p0);
+                SchedulerTestCallExceptionTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: SchedulerTest_TailCall_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: SchedulerTestCallExceptionTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl SchedulerTest_TailCall_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) = &raw const SchedulerTest_TailCall_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestTailCallTest {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestTailCallTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 1),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let call = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let call = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            kMockTailCall.p(),
+            MOCK_TAIL_CALL.p(),
             p0,
             start,
             start,
         );
-        let end = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let end = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
             call,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 4);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 4);
     }
 }
 
-pub static SchedulerTest_TailCall_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_TAIL_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_TailCall_Test_test_info_() {
-    *SchedulerTest_TailCall_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e7bd);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TailCall".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+pub unsafe fn start_scheduler_test_tail_call_test_test_info() {
+    *SCHEDULER_TEST_TAIL_CALL_TEST_TEST_INFO.start() =
+        {
+            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, UniquePtrSchedulerTestTailCallTest);
+            <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            make_and_register_test_info(
+                t.live(),
+                c"TailCall".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::construct(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::construct_with_s(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        599,
+                    );
+                    t_2.live()
+                },
+                get_type_id_scheduler_test(),
+                SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
+                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                     599,
-                );
-                t_2.live()
-            },
-            GetTypeId_SchedulerTest(),
-            SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                599,
-            ),
-            SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                599,
-            ),
-            unique_ptr_e7bd::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_TailCall_Test>>(TestFactoryImpl::<
-                    SchedulerTest_TailCall_Test,
-                >::internal_new_3210a(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
+                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                    599,
+                ),
+                UniquePtrSchedulerTestTailCallTest::release({
+                    *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestTailCallTest>>(
+                        TestFactoryImplVtable::<SchedulerTestTailCallTest>::new_scheduler_test_tail_call_test(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
-impl SchedulerTest_TailCall_Test {
+impl SchedulerTestTailCallTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_TAIL_CALL_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_Switch_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestTailCallTestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestTailCallTest),
+    pub delete: unsafe fn(*mut SchedulerTestTailCallTest),
+    pub set_up: unsafe fn(*mut SchedulerTestTailCallTest),
+    pub tear_down: unsafe fn(*mut SchedulerTestTailCallTest),
+    pub test_body: unsafe fn(*mut SchedulerTestTailCallTest),
+    pub setup: unsafe fn(*mut SchedulerTestTailCallTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_Switch_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_Switch_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_Switch_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_Switch_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_Switch_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_Switch_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_Switch_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_Switch_Test_VTABLE: rt::Const<(rt::VTable<SchedulerTest_Switch_Test_vtable>,)> =
+pub static SCHEDULER_TEST_TAIL_CALL_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerTestTailCallTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: SchedulerTest_Switch_Test_vtable {
-            destroy: SchedulerTest_Switch_Test::dtor,
+        slots: SchedulerTestTailCallTestVtable {
+            destroy: SchedulerTestTailCallTest::destroy,
             delete: |p0| unsafe {
-                SchedulerTest_Switch_Test::dtor(p0);
+                SchedulerTestTailCallTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: SchedulerTest_Switch_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: SchedulerTestTailCallTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl SchedulerTest_Switch_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) = &raw const SchedulerTest_Switch_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestSwitchTest {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestSwitchTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 1),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let sw = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let sw = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Switch(SchedulerTest::common(this as *mut SchedulerTest), 3),
+            CommonOperatorBuilder::switch(SchedulerTest::common(this as *mut SchedulerTest), 3),
             p0,
             start,
         );
-        let c0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let c0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfValue(SchedulerTest::common(this as *mut SchedulerTest), 0, 0, branch_hint::kNone),
+            CommonOperatorBuilder::if_value(SchedulerTest::common(this as *mut SchedulerTest), 0, 0, BranchHint::None),
             sw,
         );
-        let v0 = TFGraph::NewNode(
+        let v0 = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 11),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 11),
         );
-        let c1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let c1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfValue(SchedulerTest::common(this as *mut SchedulerTest), 1, 0, branch_hint::kNone),
+            CommonOperatorBuilder::if_value(SchedulerTest::common(this as *mut SchedulerTest), 1, 0, BranchHint::None),
             sw,
         );
-        let v1 = TFGraph::NewNode(
+        let v1 = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 22),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 22),
         );
-        let d = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let d = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfDefault(SchedulerTest::common(this as *mut SchedulerTest), branch_hint::kNone),
+            CommonOperatorBuilder::if_default(SchedulerTest::common(this as *mut SchedulerTest), BranchHint::None),
             sw,
         );
-        let vd = TFGraph::NewNode(
+        let vd = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 33),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 33),
         );
-        let m = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let m = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 3),
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 3),
             c0,
             c1,
             d,
         );
-        let phi = TFGraph::NewNode_Node_ptr_7d0a(
+        let phi = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kWord32,
+                MachineRepresentation::Word32,
                 3,
             ),
             v0,
@@ -4173,47 +4099,47 @@ impl SchedulerTest_Switch_Test {
             vd,
             m,
         );
-        let zero = TFGraph::NewNode(
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             phi,
             start,
             m,
         );
-        let end = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let end = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
             ret_,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 17);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 17);
     }
 }
 
-pub static SchedulerTest_Switch_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_SWITCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_Switch_Test_test_info_() {
-    *SchedulerTest_Switch_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_scheduler_test_switch_test_test_info() {
+    *SCHEDULER_TEST_SWITCH_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_d5a1_1d5a1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSchedulerTestSwitchTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Switch".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4224,134 +4150,133 @@ pub unsafe fn start_SchedulerTest_Switch_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_SchedulerTest(),
-            SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 613,
             ),
-            SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 613,
             ),
-            __Cr_unique_ptr_d5a1_1d5a1::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_Switch_Test>>(TestFactoryImpl::<
-                    SchedulerTest_Switch_Test,
-                >::internal_new_dec9f(
-                ));
+            UniquePtrSchedulerTestSwitchTest::release({
+                *t_4.p() =
+                    make_unique::<TestFactoryImplVtable<SchedulerTestSwitchTest>>(TestFactoryImplVtable::<
+                        SchedulerTestSwitchTest,
+                    >::new_scheduler_test_switch_test(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SchedulerTest_Switch_Test {
+impl SchedulerTestSwitchTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) = &raw const SCHEDULER_TEST_SWITCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_FloatingSwitch_Test {
+pub struct SchedulerTestSwitchTestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestSwitchTest),
+    pub delete: unsafe fn(*mut SchedulerTestSwitchTest),
+    pub set_up: unsafe fn(*mut SchedulerTestSwitchTest),
+    pub tear_down: unsafe fn(*mut SchedulerTestSwitchTest),
+    pub test_body: unsafe fn(*mut SchedulerTestSwitchTest),
+    pub setup: unsafe fn(*mut SchedulerTestSwitchTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SCHEDULER_TEST_SWITCH_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerTestSwitchTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: SchedulerTestSwitchTestVtable {
+            destroy: SchedulerTestSwitchTest::destroy,
+            delete: |p0| unsafe {
+                SchedulerTestSwitchTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: SchedulerTestSwitchTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestFloatingSwitchTest {
     pub base: SchedulerTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_FloatingSwitch_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_FloatingSwitch_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_FloatingSwitch_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_FloatingSwitch_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_FloatingSwitch_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_FloatingSwitch_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_FloatingSwitch_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_FloatingSwitch_Test_VTABLE: rt::Const<
-    (rt::VTable<SchedulerTest_FloatingSwitch_Test_vtable>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SchedulerTest_FloatingSwitch_Test_vtable {
-        destroy: SchedulerTest_FloatingSwitch_Test::dtor,
-        delete: |p0| unsafe {
-            SchedulerTest_FloatingSwitch_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: SchedulerTest_FloatingSwitch_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl SchedulerTest_FloatingSwitch_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SchedulerTest_FloatingSwitch_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestFloatingSwitchTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 1),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let p0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let p0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Parameter(
+            CommonOperatorBuilder::parameter(
                 SchedulerTest::common(this as *mut SchedulerTest),
                 0,
                 std::ptr::null::<i8>(),
             ),
             start,
         );
-        let sw = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let sw = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Switch(SchedulerTest::common(this as *mut SchedulerTest), 3),
+            CommonOperatorBuilder::switch(SchedulerTest::common(this as *mut SchedulerTest), 3),
             p0,
             start,
         );
-        let c0 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let c0 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfValue(SchedulerTest::common(this as *mut SchedulerTest), 0, 0, branch_hint::kNone),
+            CommonOperatorBuilder::if_value(SchedulerTest::common(this as *mut SchedulerTest), 0, 0, BranchHint::None),
             sw,
         );
-        let v0 = TFGraph::NewNode(
+        let v0 = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 11),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 11),
         );
-        let c1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let c1 = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfValue(SchedulerTest::common(this as *mut SchedulerTest), 1, 0, branch_hint::kNone),
+            CommonOperatorBuilder::if_value(SchedulerTest::common(this as *mut SchedulerTest), 1, 0, BranchHint::None),
             sw,
         );
-        let v1 = TFGraph::NewNode(
+        let v1 = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 22),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 22),
         );
-        let d = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let d = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::IfDefault(SchedulerTest::common(this as *mut SchedulerTest), branch_hint::kNone),
+            CommonOperatorBuilder::if_default(SchedulerTest::common(this as *mut SchedulerTest), BranchHint::None),
             sw,
         );
-        let vd = TFGraph::NewNode(
+        let vd = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 33),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 33),
         );
-        let m = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        let m = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 3),
+            CommonOperatorBuilder::merge(SchedulerTest::common(this as *mut SchedulerTest), 3),
             c0,
             c1,
             d,
         );
-        let phi = TFGraph::NewNode_Node_ptr_7d0a(
+        let phi = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Phi(
+            CommonOperatorBuilder::phi(
                 SchedulerTest::common(this as *mut SchedulerTest),
-                machine_representation::kWord32,
+                MachineRepresentation::Word32,
                 3,
             ),
             v0,
@@ -4359,47 +4284,47 @@ impl SchedulerTest_FloatingSwitch_Test {
             vd,
             m,
         );
-        let zero = TFGraph::NewNode(
+        let zero = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
+            CommonOperatorBuilder::int32_constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
         );
-        let ret_ = TFGraph::NewNode_Node_ptr_7d0a(
+        let ret_ = TFGraph::new_node_node_node_node_16(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Return(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::return_(SchedulerTest::common(this as *mut SchedulerTest), 1),
             zero,
             phi,
             start,
             start,
         );
-        let end = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let end = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
             ret_,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 17);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 17);
     }
 }
 
-pub static SchedulerTest_FloatingSwitch_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_FLOATING_SWITCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_FloatingSwitch_Test_test_info_() {
-    *SchedulerTest_FloatingSwitch_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_scheduler_test_floating_switch_test_test_info() {
+    *SCHEDULER_TEST_FLOATING_SWITCH_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c5aa);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrSchedulerTestFloatingSwitchTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FloatingSwitch".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4410,110 +4335,110 @@ pub unsafe fn start_SchedulerTest_FloatingSwitch_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_SchedulerTest(),
-            SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 638,
             ),
-            SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 638,
             ),
-            unique_ptr_c5aa::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_FloatingSwitch_Test>>(TestFactoryImpl::<
-                    SchedulerTest_FloatingSwitch_Test,
-                >::internal_new_0590d(
-                ));
+            UniquePtrSchedulerTestFloatingSwitchTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestFloatingSwitchTest>>(
+                    TestFactoryImplVtable::<SchedulerTestFloatingSwitchTest>::new_scheduler_test_floating_switch_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl SchedulerTest_FloatingSwitch_Test {
+impl SchedulerTestFloatingSwitchTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_FLOATING_SWITCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SchedulerTest_Terminate_Test {
-    pub base: SchedulerTest,
+pub struct SchedulerTestFloatingSwitchTestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestFloatingSwitchTest),
+    pub delete: unsafe fn(*mut SchedulerTestFloatingSwitchTest),
+    pub set_up: unsafe fn(*mut SchedulerTestFloatingSwitchTest),
+    pub tear_down: unsafe fn(*mut SchedulerTestFloatingSwitchTest),
+    pub test_body: unsafe fn(*mut SchedulerTestFloatingSwitchTest),
+    pub setup: unsafe fn(*mut SchedulerTestFloatingSwitchTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SchedulerTest_Terminate_Test_vtable {
-    pub destroy: unsafe fn(*mut SchedulerTest_Terminate_Test),
-    pub delete: unsafe fn(*mut SchedulerTest_Terminate_Test),
-    pub SetUp: unsafe fn(*mut SchedulerTest_Terminate_Test),
-    pub TearDown: unsafe fn(*mut SchedulerTest_Terminate_Test),
-    pub TestBody: unsafe fn(*mut SchedulerTest_Terminate_Test),
-    pub Setup: unsafe fn(*mut SchedulerTest_Terminate_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static SchedulerTest_Terminate_Test_VTABLE: rt::Const<(rt::VTable<SchedulerTest_Terminate_Test_vtable>,)> =
+pub static SCHEDULER_TEST_FLOATING_SWITCH_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerTestFloatingSwitchTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: SchedulerTest_Terminate_Test_vtable {
-            destroy: SchedulerTest_Terminate_Test::dtor,
+        slots: SchedulerTestFloatingSwitchTestVtable {
+            destroy: SchedulerTestFloatingSwitchTest::destroy,
             delete: |p0| unsafe {
-                SchedulerTest_Terminate_Test::dtor(p0);
+                SchedulerTestFloatingSwitchTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: SchedulerTest_Terminate_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: SchedulerTestFloatingSwitchTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl SchedulerTest_Terminate_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        SchedulerTest::ctor(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) = &raw const SchedulerTest_Terminate_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestTerminateTest {
+    pub base: SchedulerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let start = TFGraph::NewNode(
+impl SchedulerTestTerminateTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let start = TFGraph::new_node_2(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Start(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::start(SchedulerTest::common(this as *mut SchedulerTest), 1),
         );
-        TFGraph::SetStart(SchedulerTest::graph(this as *mut SchedulerTest), start);
-        let loop_ = TFGraph::NewNode_Node_ptr_Node_ptr(
+        TFGraph::set_start(SchedulerTest::graph(this as *mut SchedulerTest), start);
+        let loop_ = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Loop(SchedulerTest::common(this as *mut SchedulerTest), 2, &FeedbackSource::new()),
+            CommonOperatorBuilder::loop_(SchedulerTest::common(this as *mut SchedulerTest), 2, &FeedbackSource::new()),
             start,
             start,
         );
-        Node::ReplaceInput(loop_, 1, loop_); // self loop, NTL.
-        let effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        Node::replace_input(loop_, 1, loop_); // self loop, NTL.
+        let effect = TFGraph::new_node_node_node_operator_3(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::EffectPhi(SchedulerTest::common(this as *mut SchedulerTest), 2),
+            CommonOperatorBuilder::effect_phi(SchedulerTest::common(this as *mut SchedulerTest), 2),
             start,
             start,
             loop_,
         );
-        Node::ReplaceInput(effect, 1, effect); // self loop.
-        let terminate = TFGraph::NewNode_Node_ptr_Node_ptr(
+        Node::replace_input(effect, 1, effect); // self loop.
+        let terminate = TFGraph::new_node_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::Terminate(SchedulerTest::common(this as *mut SchedulerTest)),
+            CommonOperatorBuilder::terminate(SchedulerTest::common(this as *mut SchedulerTest)),
             effect,
             loop_,
         );
-        let end = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+        let end = TFGraph::new_node_operator_node(
             SchedulerTest::graph(this as *mut SchedulerTest),
-            CommonOperatorBuilder::End(SchedulerTest::common(this as *mut SchedulerTest), 1),
+            CommonOperatorBuilder::end(SchedulerTest::common(this as *mut SchedulerTest), 1),
             terminate,
         );
-        TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
-        let schedule = SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 6);
+        TFGraph::set_end(SchedulerTest::graph(this as *mut SchedulerTest), end);
+        let schedule = SchedulerTest::compute_and_verify_schedule(this as *mut SchedulerTest, 6);
         let block = Schedule::block(schedule, loop_);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<BasicBlock>(
+            EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
                 &raw mut gtest_ar,
                 c"block".as_ptr(),
                 c"schedule->block(effect)".as_ptr(),
@@ -4523,101 +4448,136 @@ impl SchedulerTest_Terminate_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                         679,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_i32_i32(
+            cmp_helper_ge_i32(
                 &raw mut gtest_ar,
                 c"block->rpo_number()".as_ptr(),
                 c"0".as_ptr(),
                 &BasicBlock::rpo_number(block),
                 &0,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                         680,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static SchedulerTest_Terminate_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULER_TEST_TERMINATE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_SchedulerTest_Terminate_Test_test_info_() {
-    *SchedulerTest_Terminate_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0297);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Terminate".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+pub unsafe fn start_scheduler_test_terminate_test_test_info() {
+    *SCHEDULER_TEST_TERMINATE_TEST_TEST_INFO.start() =
+        {
+            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, UniquePtrSchedulerTestTerminateTest);
+            <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            make_and_register_test_info(
+                t.live(),
+                c"Terminate".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::construct(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::construct_with_s(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        663,
+                    );
+                    t_2.live()
+                },
+                get_type_id_scheduler_test(),
+                SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
+                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                     663,
-                );
-                t_2.live()
-            },
-            GetTypeId_SchedulerTest(),
-            SuiteApiResolver::<SchedulerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                663,
-            ),
-            SuiteApiResolver::<SchedulerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                663,
-            ),
-            unique_ptr_0297::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SchedulerTest_Terminate_Test>>(TestFactoryImpl::<
-                    SchedulerTest_Terminate_Test,
-                >::internal_new_6ae44(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
+                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                    663,
+                ),
+                UniquePtrSchedulerTestTerminateTest::release({
+                    *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestTerminateTest>>(
+                        TestFactoryImplVtable::<SchedulerTestTerminateTest>::new_scheduler_test_terminate_test(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
-impl SchedulerTest_Terminate_Test {
+impl SchedulerTestTerminateTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SchedulerTest::dtor(this as *mut SchedulerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        SchedulerTest::construct(this as *mut SchedulerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCHEDULER_TEST_TERMINATE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SchedulerTest::destroy(this as *mut SchedulerTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SchedulerTestTerminateTestVtable {
+    pub destroy: unsafe fn(*mut SchedulerTestTerminateTest),
+    pub delete: unsafe fn(*mut SchedulerTestTerminateTest),
+    pub set_up: unsafe fn(*mut SchedulerTestTerminateTest),
+    pub tear_down: unsafe fn(*mut SchedulerTestTerminateTest),
+    pub test_body: unsafe fn(*mut SchedulerTestTerminateTest),
+    pub setup: unsafe fn(*mut SchedulerTestTerminateTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SCHEDULER_TEST_TERMINATE_TEST_VTABLE: rt::Const<(rt::VTable<SchedulerTestTerminateTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: SchedulerTestTerminateTestVtable {
+            destroy: SchedulerTestTerminateTest::destroy,
+            delete: |p0| unsafe {
+                SchedulerTestTerminateTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: SchedulerTestTerminateTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));

@@ -5,34 +5,29 @@
 // From test/unittests/run-all-unittests.cc
 
 use crate::imports::{
-    ParseCommandLine, __errno_location, _exit, close, dup2, fcntl_c695b, fflush, fork, getpgrp, getpid, kill,
-    open64_a3272, pipe, stderr, stdout, strcmp, waitpid, write,
+    __errno_location, _exit_2, close, dup2, fcntl_2, fflush, fork, getpgrp, getpid, kill, open64, parse_command_line,
+    pipe, stderr, stdout, strcmp, waitpid, write,
 };
+use crate::include::v8_platform;
 use crate::include::v8_initialization::V8;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::vector_i8_ptr;
-use crate::lib::string::{
-    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
-};
+use crate::lib::string::{CharTraitsI8, add_move_move, add_move_str, add_str_move, basic_string};
 use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::VectorI8PtrAllocator;
 use crate::lib::x86_64_linux_gnu::bits::poll2::poll;
-use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
+use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
 use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
+use crate::src::base::logging::{check, check_eq, check_ge, check_ne};
 use crate::src::base::page_allocator::PageAllocator;
-use crate::src::copies::base::logging::{CmpGEImpl_i32_i32, CmpNEImpl_i32_i32};
-use crate::src::heap::cppgc_internal::platform::{InitializeProcess, ShutdownProcess};
-use crate::third_party::fuzztest::src::fuzztest::init_fuzztest::InitFuzzTest;
-use crate::third_party::googletest::src::googlemock::src::gmock::InitGoogleMock_i32_ptr_i8_ptr_ptr;
+use crate::src::heap::cppgc_internal::platform::{initialize_process, shutdown_process};
+use crate::third_party::fuzztest::src::fuzztest::init_fuzztest::init_fuzz_test;
+use crate::third_party::googletest::src::googlemock::src::gmock::init_google_mock_with_argc;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AddGlobalTestEnvironment, Environment, Environment_Setup_should_be_spelled_SetUp, RUN_ALL_TESTS,
+    Environment, EnvironmentSetupShouldBeSpelledSetUp, add_global_test_environment, run_all_tests,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{FLAGS_gtest_catch_exceptions, FLAGS_gtest_filter};
-use crate::third_party::googletest::src::googletest::src::gtest_death_test::FLAGS_gtest_death_test_style;
-use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_usize};
+use crate::third_party::googletest::src::googletest::src::gtest::{FLAGS_GTEST_CATCH_EXCEPTIONS, FLAGS_GTEST_FILTER};
+use crate::third_party::googletest::src::googletest::src::gtest_death_test::FLAGS_GTEST_DEATH_TEST_STYLE;
+use crate::third_party::libc__::src::src::string::{to_string, to_string_usize};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -40,57 +35,57 @@ pub struct CppGCEnvironment {
     pub base: Environment,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CppGCEnvironment_vtable {
-    pub destroy: unsafe fn(*mut CppGCEnvironment),
-    pub delete: unsafe fn(*mut CppGCEnvironment),
-    pub SetUp: unsafe fn(*mut CppGCEnvironment),
-    pub TearDown: unsafe fn(*mut CppGCEnvironment),
-    pub Setup: unsafe fn(*mut CppGCEnvironment) -> *mut Environment_Setup_should_be_spelled_SetUp,
-}
-
-pub static CppGCEnvironment_VTABLE: rt::Const<(rt::VTable<CppGCEnvironment_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CppGCEnvironment_vtable {
-        destroy: CppGCEnvironment::dtor,
-        delete: |p0| unsafe {
-            CppGCEnvironment::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: CppGCEnvironment::SetUp,
-        TearDown: CppGCEnvironment::TearDown,
-        Setup: |p0| unsafe { Environment::Setup(p0 as *mut Environment) },
-    },
-},));
-
 impl CppGCEnvironment {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Environment::new() };
-        this.base.vptr = &raw const CppGCEnvironment_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = &raw const CPP_GC_ENVIRONMENT_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Environment::dtor(this as *mut Environment); }
+    pub unsafe fn destroy(this: *mut Self) { Environment::destroy(this as *mut Environment); }
 
     #[inline]
-    pub unsafe fn SetUp(this: *mut Self) {
+    pub unsafe fn set_up(this: *mut Self) {
         // Initialize the process for cppgc with an arbitrary page allocator. This
         // has to survive as long as the process, so it's ok to leak the allocator
         // here.
-        let p_1 = rt::operator_new(size_of::<PageAllocator>()) as *mut PageAllocator;
-        PageAllocator::ctor(p_1);
-        InitializeProcess(p_1 as *mut crate::include::v8_platform::PageAllocator, 0);
+        let p = rt::operator_new(size_of::<PageAllocator>()) as *mut PageAllocator;
+        PageAllocator::construct(p);
+        initialize_process(p as *mut v8_platform::PageAllocator, 0);
     }
 
     #[inline]
-    pub unsafe fn TearDown(this: *mut Self) { ShutdownProcess(); }
+    pub unsafe fn tear_down(this: *mut Self) { shutdown_process(); }
 }
 
-pub unsafe fn ExtractForkServerFlag(argc: *mut i32, argv: *mut *mut i8) -> bool {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CppGCEnvironmentVtable {
+    pub destroy: unsafe fn(*mut CppGCEnvironment),
+    pub delete: unsafe fn(*mut CppGCEnvironment),
+    pub set_up: unsafe fn(*mut CppGCEnvironment),
+    pub tear_down: unsafe fn(*mut CppGCEnvironment),
+    pub setup: unsafe fn(*mut CppGCEnvironment) -> *mut EnvironmentSetupShouldBeSpelledSetUp,
+}
+
+pub static CPP_GC_ENVIRONMENT_VTABLE: rt::Const<(rt::VTable<CppGCEnvironmentVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CppGCEnvironmentVtable {
+        destroy: CppGCEnvironment::destroy,
+        delete: |p0| unsafe {
+            CppGCEnvironment::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: CppGCEnvironment::set_up,
+        tear_down: CppGCEnvironment::tear_down,
+        setup: |p0| unsafe { Environment::setup(p0 as *mut Environment) },
+    },
+},));
+
+pub unsafe fn extract_fork_server_flag(argc: *mut i32, argv: *mut *mut i8) -> bool {
     if *argc <= 1 {
         return false;
     }
@@ -101,9 +96,9 @@ pub unsafe fn ExtractForkServerFlag(argc: *mut i32, argv: *mut *mut i8) -> bool 
         if strcmp(*argv.offset(read_idx as isize), c"--fork-server".as_ptr()) == 0 {
             found = true;
         } else {
-            let v_1 = write_idx;
-            write_idx = v_1.wrapping_add(1);
-            *argv.offset(v_1 as isize) = *argv.offset(read_idx as isize);
+            let v = write_idx;
+            write_idx = v.wrapping_add(1);
+            *argv.offset(v as isize) = *argv.offset(read_idx as isize);
         }
         read_idx += 1;
     }
@@ -112,7 +107,7 @@ pub unsafe fn ExtractForkServerFlag(argc: *mut i32, argv: *mut *mut i8) -> bool 
     found
 }
 
-pub unsafe fn WriteAll(fd: i32, data: *const rt::c_void, len: usize) -> bool {
+pub unsafe fn write_all(fd: i32, data: *const rt::c_void, len: usize) -> bool {
     let mut ptr = data as *const i8;
     let mut remaining = len;
     while remaining > 0 {
@@ -129,7 +124,7 @@ pub unsafe fn WriteAll(fd: i32, data: *const rt::c_void, len: usize) -> bool {
     true
 }
 
-pub unsafe fn ReadLine(fd: i32, line: *mut basic_string<i8>) -> bool {
+pub unsafe fn read_line(fd: i32, line: *mut basic_string<i8>) -> bool {
     <basic_string<i8>>::clear(line);
     let mut ch: i8 = 0;
     loop {
@@ -150,7 +145,7 @@ pub unsafe fn ReadLine(fd: i32, line: *mut basic_string<i8>) -> bool {
     }
 }
 
-pub unsafe fn DrainPipes(
+pub unsafe fn drain_pipes(
     ctrl_fd: i32,
     out_fd: i32,
     err_fd: i32,
@@ -186,11 +181,7 @@ pub unsafe fn DrainPipes(
                 size_of::<[i8; 4096]>(),
             );
             if n > 0 {
-                <basic_string<i8>>::append_i8_ptr_usize(
-                    if i == 0 { out_str } else { err_str },
-                    buf as *const i8,
-                    n as usize,
-                );
+                <basic_string<i8>>::append_with_n(if i == 0 { out_str } else { err_str }, buf as *const i8, n as usize);
             } else if n == 0 || *__errno_location() != 4 {
                 (*(&raw mut fds as *mut pollfd).offset(i as isize)).fd = -1;
                 open_fds = open_fds.wrapping_sub(1);
@@ -211,67 +202,51 @@ pub unsafe fn DrainPipes(
 ///   activity or EOF on the control pipe while a child is running indicates
 ///   that the parent testrunner aborted or died and makes the server kill
 ///   the child and exit without a response (hence e.g.
-///   "echo Foo.Bar | v8_unittests --fork-server" produces no output).
-pub unsafe fn RunForkServer() -> i32 {
+///   "echo Foo.bar | v8_unittests --fork-server" produces no output).
+pub unsafe fn run_fork_server() -> i32 {
     fflush(*stdout.p());
     fflush(*stderr.p());
-    let ctrl_in_fd = fcntl_c695b(0, 1030, 0);
-    let ctrl_out_fd = fcntl_c695b(1, 1030, 0);
-    let _cmp = CmpGEImpl_i32_i32(ctrl_in_fd, 0);
-    rt::check!(_cmp, V8_Fatal, c"ctrl_in_fd >= 0");
-    let _cmp = CmpGEImpl_i32_i32(ctrl_out_fd, 0);
-    rt::check!(_cmp, V8_Fatal, c"ctrl_out_fd >= 0");
-    let devnull = open64_a3272(c"/dev/null".as_ptr(), 2);
-    let _cmp = CmpGEImpl_i32_i32(devnull, 0);
-    rt::check!(_cmp, V8_Fatal, c"devnull >= 0");
-    let _cmp = CmpNEImpl_i32_i32(dup2(devnull, 0), -1);
-    rt::check!(_cmp, V8_Fatal, c"dup2(devnull, 0) != -1");
-    let _cmp = CmpNEImpl_i32_i32(dup2(devnull, 1), -1);
-    rt::check!(_cmp, V8_Fatal, c"dup2(devnull, 1) != -1");
+    let ctrl_in_fd = fcntl_2(0, 1030, 0);
+    let ctrl_out_fd = fcntl_2(1, 1030, 0);
+    check_ge!(ctrl_in_fd, 0, c"ctrl_in_fd >= 0");
+    check_ge!(ctrl_out_fd, 0, c"ctrl_out_fd >= 0");
+    let devnull = open64(c"/dev/null".as_ptr(), 2);
+    check_ge!(devnull, 0, c"devnull >= 0");
+    check_ne!(dup2(devnull, 0), -1, c"dup2(devnull, 0) != -1");
+    check_ne!(dup2(devnull, 1), -1, c"dup2(devnull, 1) != -1");
     close(devnull);
-    rt::local!(test_filter, basic_string<i8>);
-    <basic_string<i8>>::ctor(test_filter);
-    let _test_filter = rt::guard(test_filter);
-    while ReadLine(ctrl_in_fd, test_filter) {
-        if <basic_string<i8>>::__Cr_empty_const_672c8(test_filter) {
+    rt::object!(basic_string<i8>, test_filter = <basic_string<i8>>::construct());
+    while read_line(ctrl_in_fd, test_filter) {
+        if <basic_string<i8>>::empty(test_filter) {
             continue;
         }
         let mut out_pipe = rt::room!([i32; 2]);
         let mut err_pipe = rt::room!([i32; 2]);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(pipe(&raw mut out_pipe as *mut i32), 0);
-        rt::check!(_cmp, V8_Fatal, c"pipe(out_pipe) == 0");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(pipe(&raw mut err_pipe as *mut i32), 0);
-        rt::check!(_cmp, V8_Fatal, c"pipe(err_pipe) == 0");
+        check_eq!(pipe(&raw mut out_pipe as *mut i32), 0, c"pipe(out_pipe) == 0");
+        check_eq!(pipe(&raw mut err_pipe as *mut i32), 0, c"pipe(err_pipe) == 0");
         let pid = fork();
-        let _cmp = CmpGEImpl_i32_i32(pid, 0);
-        rt::check!(_cmp, V8_Fatal, c"pid >= 0");
+        check_ge!(pid, 0, c"pid >= 0");
         if pid == 0 {
             close(ctrl_in_fd);
             close(ctrl_out_fd);
             close(out_pipe[0]);
             close(err_pipe[0]);
-            let _cmp = CmpNEImpl_i32_i32(dup2(out_pipe[1], 1), -1);
-            rt::check!(_cmp, V8_Fatal, c"dup2(out_pipe[1], 1) != -1");
-            let _cmp = CmpNEImpl_i32_i32(dup2(err_pipe[1], 2), -1);
-            rt::check!(_cmp, V8_Fatal, c"dup2(err_pipe[1], 2) != -1");
+            check_ne!(dup2(out_pipe[1], 1), -1, c"dup2(out_pipe[1], 1) != -1");
+            check_ne!(dup2(err_pipe[1], 2), -1, c"dup2(err_pipe[1], 2) != -1");
             close(out_pipe[1]);
             close(err_pipe[1]);
-            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_filter.p(), test_filter);
-            let ret_ = RUN_ALL_TESTS();
+            <basic_string<i8>>::assign_str_str_2(FLAGS_GTEST_FILTER.p(), test_filter);
+            let ret_ = run_all_tests();
             // Flush all open FILE* streams before LSan, which calls _exit() on leaks.
-            fflush(std::ptr::null_mut::<_IO_FILE>());
+            fflush(std::ptr::null_mut::<IOFILE>());
             // Skip static destructors in the disposable child process.
-            _exit(ret_);
+            _exit_2(ret_);
         }
         close(out_pipe[1]);
         close(err_pipe[1]);
-        rt::local!(stdout_data, basic_string<i8>);
-        <basic_string<i8>>::ctor(stdout_data);
-        let _stdout_data = rt::guard(stdout_data);
-        rt::local!(stderr_data, basic_string<i8>);
-        <basic_string<i8>>::ctor(stderr_data);
-        let _stderr_data = rt::guard(stderr_data);
-        let parent_alive = DrainPipes(ctrl_in_fd, out_pipe[0], err_pipe[0], stdout_data, stderr_data);
+        rt::object!(basic_string<i8>, stdout_data = <basic_string<i8>>::construct());
+        rt::object!(basic_string<i8>, stderr_data = <basic_string<i8>>::construct());
+        let parent_alive = drain_pipes(ctrl_in_fd, out_pipe[0], err_pipe[0], stdout_data, stderr_data);
         close(out_pipe[0]);
         close(err_pipe[0]);
         if !parent_alive {
@@ -304,29 +279,29 @@ pub unsafe fn RunForkServer() -> i32 {
         }
         let mut header = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t, basic_string<i8>);
             rt::temp!(t_5, basic_string<i8>);
             rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
             rt::temp!(t_8, basic_string<i8>);
-            rt::temp!(t_1, basic_string<i8>);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-                t_1.p(),
+            add_move_move(
+                t_8.p(),
                 {
-                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                    add_move_str(
                         t_2.p(),
                         {
-                            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
+                            add_move_move(
                                 t_3.p(),
                                 {
-                                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                                    add_move_str(
                                         t_4.p(),
                                         {
-                                            op_add_i8_char_traits_i8_allocator_i8_3740(t_5.p(), c"RES ".as_ptr(), {
-                                                to_string_i32(t_6.p(), exit_code);
-                                                t_6.live()
+                                            add_str_move(t_5.p(), c"RES ".as_ptr(), {
+                                                to_string(t.p(), exit_code);
+                                                t.live()
                                             });
                                             t_5.live()
                                         },
@@ -335,8 +310,8 @@ pub unsafe fn RunForkServer() -> i32 {
                                     t_4.live()
                                 },
                                 {
-                                    to_string_usize(t_7.p(), <basic_string<i8>>::__Cr_size_const_a6eef(stdout_data));
-                                    t_7.live()
+                                    to_string_usize(t_6.p(), <basic_string<i8>>::size(stdout_data));
+                                    t_6.live()
                                 },
                             );
                             t_3.live()
@@ -346,25 +321,25 @@ pub unsafe fn RunForkServer() -> i32 {
                     t_2.live()
                 },
                 {
-                    to_string_usize(t_8.p(), <basic_string<i8>>::__Cr_size_const_a6eef(stderr_data));
-                    t_8.live()
+                    to_string_usize(t_7.p(), <basic_string<i8>>::size(stderr_data));
+                    t_7.live()
                 },
             );
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut header, t_1.live(), c"\n".as_ptr());
+            add_move_str(&raw mut header, t_8.live(), c"\n".as_ptr());
         }
         let _header = rt::guard(&raw mut header);
-        if !WriteAll(
+        if !write_all(
             ctrl_out_fd,
-            <basic_string<i8>>::__Cr_data_2ff9e(&raw mut header) as *const rt::c_void,
-            <basic_string<i8>>::__Cr_size_const_a6eef(&raw const header),
-        ) || !WriteAll(
+            <basic_string<i8>>::data_mut(&raw mut header) as *const rt::c_void,
+            <basic_string<i8>>::size(&raw const header),
+        ) || !write_all(
             ctrl_out_fd,
-            <basic_string<i8>>::__Cr_data_2ff9e(stdout_data) as *const rt::c_void,
-            <basic_string<i8>>::__Cr_size_const_a6eef(stdout_data),
-        ) || !WriteAll(
+            <basic_string<i8>>::data_mut(stdout_data) as *const rt::c_void,
+            <basic_string<i8>>::size(stdout_data),
+        ) || !write_all(
             ctrl_out_fd,
-            <basic_string<i8>>::__Cr_data_2ff9e(stderr_data) as *const rt::c_void,
-            <basic_string<i8>>::__Cr_size_const_a6eef(stderr_data),
+            <basic_string<i8>>::data_mut(stderr_data) as *const rt::c_void,
+            <basic_string<i8>>::size(stderr_data),
         ) {
             break;
         }
@@ -374,37 +349,36 @@ pub unsafe fn RunForkServer() -> i32 {
     // The server itself never ran a test, so skip static destructors and
     // sanitizer exit hooks (e.g. LSan). Children run their own LSan check
     // before calling _exit().
-    _exit(0)
+    _exit_2(0)
 }
 
 pub unsafe fn main_(mut argc: i32, mut argv: *mut *mut i8) -> i32 {
-    // Strip --fork-server before InitGoogleMock records argv for death tests.
-    let use_fork_server = ExtractForkServerFlag(&raw mut argc, argv);
+    // Strip --fork-server before init_google_mock records argv for death tests.
+    let use_fork_server = extract_fork_server_flag(&raw mut argc, argv);
     // Don't catch SEH exceptions and continue as the following tests might hang
     // in an broken environment on windows.
-    *FLAGS_gtest_catch_exceptions.p() = false;
+    *FLAGS_GTEST_CATCH_EXCEPTIONS.p() = false;
     // Most V8 unit-tests are multi-threaded, so enable thread-safe death-tests.
-    <basic_string<i8>>::op_assign_i8_ptr(FLAGS_gtest_death_test_style.p(), c"threadsafe".as_ptr());
-    InitGoogleMock_i32_ptr_i8_ptr_ptr(&raw mut argc, argv);
-    AddGlobalTestEnvironment(rt::new_at(
+    <basic_string<i8>>::assign_str_2(FLAGS_GTEST_DEATH_TEST_STYLE.p(), c"threadsafe".as_ptr());
+    init_google_mock_with_argc(&raw mut argc, argv);
+    add_global_test_environment(rt::new_at(
         rt::operator_new(size_of::<CppGCEnvironment>()) as *mut CppGCEnvironment,
         CppGCEnvironment::new(),
     ) as *mut Environment);
-    V8::SetFlagsFromCommandLine(&raw mut argc, argv, true);
-    V8::InitializeExternalStartupData(*argv.add(0));
-    rt::check!(
-        V8::InitializeICUDefaultLocation(*argv.add(0), std::ptr::null::<i8>()),
-        V8_Fatal,
+    V8::set_flags_from_command_line(&raw mut argc, argv, true);
+    V8::initialize_external_startup_data(*argv.add(0));
+    check!(
+        V8::initialize_icu_default_location(*argv.add(0), std::ptr::null::<i8>()),
         c"v8::V8::InitializeICUDefaultLocation(argv[0])"
     );
     {
-        rt::temp!(t_2, vector_i8_ptr);
-        ParseCommandLine(t_2.p(), argc, argv);
-        t_2.live();
+        rt::temp!(t, VectorI8PtrAllocator);
+        parse_command_line(t.p(), argc, argv);
+        t.live();
     }
-    InitFuzzTest(&raw mut argc, &raw mut argv, basic_string_view::<i8, char_traits_i8>::new());
+    init_fuzz_test(&raw mut argc, &raw mut argv, basic_string_view::<i8, CharTraitsI8>::new());
     if use_fork_server {
-        return RunForkServer();
+        return run_fork_server();
     }
-    RUN_ALL_TESTS()
+    run_all_tests()
 }

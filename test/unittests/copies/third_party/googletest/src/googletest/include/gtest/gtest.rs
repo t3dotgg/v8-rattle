@@ -29,285 +29,210 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::include::cppgc::internal::caged_heap_local_data::AgeTable_Age;
+use crate::include::cppgc::heap_statistics::DetailLevel;
+use crate::include::cppgc::internal::caged_heap_local_data::AgeTableAge;
 use crate::include::cppgc::internal::gc_info::GCInfo;
-use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
+use crate::include::cppgc::internal::member_storage::RawPointer;
+use crate::include::cppgc::internal::pointer_policies::{DijkstraWriteBarrierPolicy, StrongPersistentPolicy};
+use crate::include::cppgc::internal::write_barrier::WriteBarrierType;
 use crate::include::cppgc::member::{
-    BasicMember_CompactableGCed_9dbc, BasicMember_const_GCed_a77d, MemberWithCustomBarrier,
+    BasicMemberCompactableGCed, BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy, eq_member,
 };
 use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::sentinel_pointer::SentinelPointer;
 use crate::include::cppgc::visitor::Visitor;
-use crate::include::v8_isolate::Isolate_Priority;
+use crate::include::v8_callbacks::CrashKeySize;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_maybe::Maybe;
+use crate::include::v8_microtask::MicrotasksPolicy;
 use crate::include::v8_object::Object;
+use crate::include::v8_platform::PagePermissions;
+use crate::include::v8_promise::PromiseState;
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_traced_handle::{TracedReference, TracedReferenceBase};
 use crate::include::v8_unwinder::MemoryRange;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7, atomic_usize};
-use crate::lib::__compare::ordering::{
-    _CmpUnspecifiedParam, __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4,
-    __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143, __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185,
-    op_ge, op_ge_strong_ordering, op_le,
+use crate::lib::string;
+use crate::lib::atomic::{AtomicBaseJobState, AtomicBaseUsize, AtomicUsize, atomic};
+use crate::lib::compare::{
+    CmpUnspecifiedParam, ge, ge_cmp_unspecified_param, gt_strong_ordering_2, le_2, le_cmp_unspecified_param,
+    lt_strong_ordering_2,
 };
-use crate::lib::__filesystem::path::path;
-use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::shared_ptr::{__Cr_op_eq_T_mutrtcvoid_1005_9a7e5, shared_ptr};
-use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, unique_ptr_PropertyIterator, unique_ptr_i32};
-use crate::lib::__optional::comparison::{
-    __Cr_op_eq_T_T_206_3472d, __Cr_op_eq_T_T_206_ee55d, __Cr_op_eq_T_nullopt_t_129_c3e91,
-    __Cr_op_eq_T_nullopt_t_129_e9f71,
-};
-use crate::lib::__optional::nullopt_t::nullopt_t;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_string};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_op_eq_T_T_441_422bd, pair};
-use crate::lib::__vector::comparison::op_eq_string_allocator_string;
-use crate::lib::__vector::vector::{
-    vector_BigO, vector_JsType, vector_SnapshotScopeId, vector_Tagged_Object, vector_pair_i32_i32, vector_string,
-    vector_u16,
-};
-use crate::lib::array::{__Cr_array_b7f31, op_eq};
+use crate::lib::filesystem::path;
 use crate::lib::ios::ios_base;
-use crate::lib::map::map_i32_i32;
-use crate::lib::set::{set_i32, set_usize, set_void_ptr};
-use crate::lib::span::{__Cr_span_af3c9, span_const_i32_3};
-use crate::lib::sstream::stringstream;
-use crate::lib::string::{
-    basic_string, op_eq_i8_char_traits_i8_allocator_i8, op_eq_i8_char_traits_i8_allocator_i8_string_ref,
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
+use crate::lib::map::{MapI32I32PairAllocator, eq_map};
+use crate::lib::memory::{
+    UniquePtrI32, UniquePtrPropertyIterator, allocator, default_delete, eq_unique_ptr, eq_x_const, shared_ptr,
 };
-use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
-use crate::lib::tuple::{
-    tuple_ParameterType_i32, tuple_ValueType_SharedFlag, tuple_ValueType_bool_SharedFlag, tuple_bool_bool, tuple_ce01,
-    tuple_d5eb, tuple_i32_TestCaseData,
-};
+use crate::lib::optional::{OptionalStringBasicString, eq_x, nullopt_t, optional};
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::span::{SpanI32_3, span};
+use crate::lib::sstream::basic_stringstream;
+use crate::lib::string::{CharTraitsI8, basic_string, eq_str};
+use crate::lib::string_view::{basic_string_view, eq};
+use crate::lib::tree::TreeNodeI32I32;
+use crate::lib::tuple::{TupleBoolValueType, TupleMachineRepresentationTuple, TupleSharedFlagStrongAliasValueType, tuple_2};
+use crate::lib::vector::{VectorStringAllocator, VectorWasmType};
 use crate::opaque::{GCEpochTag, StrongMemberTag};
+use crate::src::base::unique_array;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::division_by_constant::MagicNumbersForDivision;
 use crate::src::base::flags::Flags;
-use crate::src::base::platform::platform::{Stack_StackSlot, op_eq_mutrtcvoid};
+use crate::src::base::platform::platform;
+use crate::src::base::platform::platform::StackSlot;
 use crate::src::base::platform::time::{ThreadTicks, Time, TimeDelta, TimeTicks};
-use crate::src::base::small_map::SmallMap_16a0_iterator;
+use crate::src::base::small_map::SmallMapIteratorI8;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::threaded_list::ThreadedListBase_Iterator_;
-use crate::src::base::unique_array::{UniqueArray, op_eq_const_i32};
-use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
+use crate::src::base::threaded_list::ThreadedListBaseIterator;
+use crate::src::base::unique_array::{UniqueArray, eq_span};
+use crate::src::base::vector::{ConstVector, Vector};
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
+use crate::src::codegen::x64::assembler_x64::RoundingMode;
 use crate::src::common::globals::{
-    AllocationSpace, BranchHint, ExtendedMapKind, LanguageMode, ParseRestriction, RequestedGCKind, ScopeType,
-    VariableAllocationInfo,
+    AllocationSpace, BranchHint, ExtendedMapKind, InlineCacheState, LanguageMode, ParseRestriction, ScopeType,
+    VariableAllocationInfo, VariableLocation, VariableMode,
 };
-use crate::src::compiler::backend::instruction::InstructionOperand_Kind;
-use crate::src::compiler::backend::instruction_codes::{AddressingMode, ArchOpcode, FlagsCondition, FlagsMode};
-use crate::src::compiler::common_operator::{
-    DeoptimizeParameters, IfValueParameters, op_eq_DeoptimizeParameters, op_eq_IfValueParameters_ref,
-    op_ne_DeoptimizeParameters,
+use crate::src::compiler::{common_operator, frame_states, wasm_compiler_definitions};
+use crate::src::compiler::backend::instruction::InstructionOperandKind;
+use crate::src::compiler::backend::instruction_codes::{
+    AddressingMode, ArchOpcode, FlagsCondition, FlagsMode, LaneSize, RecordWriteMode, VectorLength,
 };
-use crate::src::compiler::frame_states::{FrameStateInfo, op_ne};
-use crate::src::compiler::machine_operator::{StoreRepresentation, op_eq_StoreRepresentation};
-use crate::src::compiler::node::{Node_Inputs_const_iterator, Node_Uses_const_iterator};
-use crate::src::compiler::opcodes::IrOpcode_Value;
-use crate::src::compiler::operator::Operator_Property;
-use crate::src::compiler::simplified_operator::{ElementAccess, NumberOperationHint, op_eq_ElementAccess_ref};
+use crate::src::compiler::backend::simd_shuffle::CanonicalShuffle;
+use crate::src::compiler::common_operator::DeoptimizeParameters;
+use crate::src::compiler::frame_states::FrameStateInfo;
+use crate::src::compiler::node::{InputsConstIterator, UsesConstIterator};
+use crate::src::compiler::node_matchers::DisplacementMode;
+use crate::src::compiler::opcodes::IrOpcodeValue;
+use crate::src::compiler::operator::OperatorProperty;
+use crate::src::compiler::simplified_operator::{ElementAccess, NumberOperationHint};
+use crate::src::compiler::turboshaft::representations;
 use crate::src::compiler::turboshaft::index::{BlockIndex, OpIndex};
-use crate::src::compiler::turboshaft::operations::{ChangeOp, ComparisonOp_Kind, LoadOp, LoadOp_Kind, Operation};
-use crate::src::compiler::turboshaft::representations::{
-    MemoryRepresentation, RegisterRepresentation, op_eq_MaybeRegisterRepresentation,
+use crate::src::compiler::turboshaft::operations::{
+    ChangeOp, ComparisonOpKind, ConstantOpKind, LoadOp, LoadOpKind, Operation,
 };
-use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTableKey_i32_NoKeyData, SnapshotTable_Snapshot};
-use crate::src::compiler::turboshaft::types::WordType;
+use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
+use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTableKeyNoKeyData, SnapshotTableSnapshot};
 use crate::src::compiler::wasm_compiler_definitions::WasmTypeCheckConfig;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
-use crate::src::compiler_dispatcher::lazy_compile_dispatcher::LazyCompileDispatcher_Job_State;
-use crate::src::copies::lib::__optional::comparison::op_eq_i32_i32_0;
+use crate::src::compiler_dispatcher::lazy_compile_dispatcher::JobState;
+use crate::src::copies::lib::vector;
 use crate::src::debug::debug_interface::PropertyIterator;
-use crate::src::diagnostics::eh_frame::EhFrameConstants_DwarfEncodingSpecifiers;
+use crate::src::diagnostics::eh_frame::{DwarfEncodingSpecifiers, DwarfOpcodes};
 use crate::src::flags::flags::FlagValue;
-use crate::src::heap::cppgc_internal::heap_page::BasePage;
+use crate::src::heap::memory_reducer::MemoryReducerId;
 use crate::src::interpreter::bytecode_operands::OperandScale;
 use crate::src::interpreter::bytecodes::Bytecode;
-use crate::src::maglev::hamt::HAMT_Iterator_;
-use crate::src::maglev::maglev_kna_map::{
-    KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator, KnaMap_i32_KnaMap_i32_i32_4_4_iterator,
-};
+use crate::src::maglev::maglev_kna_map::{KnaMapConstIteratorI32KnaMap, KnaMapIteratorI32I32KnaMap};
 use crate::src::objects::elements_kind::ElementsKind;
-use crate::src::objects::fixed_array::WeakArrayList;
 use crate::src::objects::function_syntax_kind::FunctionSyntaxKind;
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::map::Map;
-use crate::src::objects::scope_info::ScopeInfo_Flags;
+use crate::src::objects::scope_info::ScopeInfoFlags;
+use crate::src::objects::script::CompilationKind;
 use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_MaybeObject, Tagged_Number, Tagged_Object, Tagged_ReadOnly_Map,
-    Tagged_ReadOnly_WeakArrayList, Tagged_Smi, internal_Tagged_c3d49,
+    Tagged, TaggedHeapObject, TaggedMapReadOnly, TaggedMaybeObject, TaggedNumber, TaggedObject, TaggedSmi,
+    TaggedWeakArrayListReadOnly,
 };
-use crate::src::runtime::runtime::Runtime_FunctionId;
-use crate::src::sandbox::segmented_table::SegmentedTableBase_SegmentBase;
+use crate::src::profiler::heap_snapshot_generator::{HeapEntryType, HeapGraphEdgeType};
+use crate::src::runtime::runtime::FunctionId;
+use crate::src::sandbox::segmented_table::SegmentedTableBaseSegmentBase;
+use crate::src::tasks::cancelable_task::TryAbortResult;
+use crate::src::torque::ls::message::DiagnosticSeverity;
 use crate::src::torque::source_positions::{LineAndColumn, SourcePosition};
 use crate::src::wasm::baseline::liftoff_register::LiftoffRegList;
 use crate::src::wasm::value_type::{
     CanonicalTypeIndex, GenericKind, HeapType, IndependentHeapType, IndependentValueType, ValueType,
 };
-use crate::src::wasm::wasm_module::{AddressType, CallTarget, WasmModule};
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
-use crate::test_::shared::copies::src::base::strong_alias::op_cmp;
+use crate::src::wasm::wasm_module::{AddressType, CallTarget, WasmDebugSymbolsType, WasmModule};
+use crate::test_::shared::copies::src::base::strong_alias;
 use crate::test_::unittests::base::atomic_utils_unittest::TestFlag;
-use crate::test_::unittests::base::doubly_threaded_list_unittest::{
-    DoublyThreadedListTest_BasicTest_Test_TestBody_Elem, DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem,
-};
-use crate::test_::unittests::base::small_vector_unittest::NonTrivial_i32;
-use crate::test_::unittests::base::threaded_list_unittest::{ThreadedListTestNode, ThreadedListTestNode_OtherTraits};
+use crate::test_::unittests::base::flags_unittest::{Flag1, Option_};
+use crate::test_::unittests::base::threaded_list_unittest::{OtherTraits, ThreadedListTestNode};
+use crate::test_::unittests::compiler::js_operator_unittest;
 use crate::test_::unittests::compiler::common_operator_unittest::SharedOperator;
+use crate::test_::unittests::compiler::regalloc::register_allocator_unittest::ParameterType;
 use crate::test_::unittests::compiler::simplified_operator_unittest::PureOperator;
 use crate::test_::unittests::compiler::turboshaft::loop_unrolling_analyzer_unittest::{BoundedLoop, BoundedPartialLoop};
-use crate::test_::unittests::compiler::turboshaft::turboshaft_typer_unittest::{Slices, op_le_Word32Type, op_le_Word64Type};
 use crate::test_::unittests::compiler::x64::turboshaft_instruction_selector_x64_unittest::{
-    AddOrSub128, ArchShuffle, BinaryOperation, LoadWithToInt64Extension, MachInst2, MemoryAccess, OverflowBinopOp,
+    AddOrSub128, ArchShuffle, BinaryOperation, LoadWithToInt64Extension, MachInst, MemoryAccess, OverflowBinopOp,
     ShuffleWithZeroInput, SwizzleConstants,
 };
+use crate::test_::unittests::copies::include::v8_traced_handle;
 use crate::test_::unittests::copies::include::cppgc::member::{
-    op_eq_CompactableGCed_c2e9, op_eq_CompactableGCed_e623, op_eq_GCed_8c60, op_ne_CompactableGCed_3237,
+    eq_compactable_g_ced, eq_sentinel_pointer, ne_compactable_g_ced,
 };
-use crate::test_::unittests::copies::include::cppgc::persistent::op_eq_SuperClass_2751;
-use crate::test_::unittests::copies::include::v8_traced_handle::{op_eq_Object, op_ne_Object};
-use crate::test_::unittests::copies::lib::__optional::comparison::{op_eq_u32_usize_0, op_eq_usize_usize_0};
-use crate::test_::unittests::copies::lib::__utility::pair::op_eq_u32_u8_u32_u8;
-use crate::test_::unittests::copies::lib::__vector::comparison::{
-    op_eq_Tagged_Object_6db0, op_eq_pair_i32_i32_4880, op_eq_u8_allocator_u8,
-};
-use crate::test_::unittests::copies::lib::map::op_eq_i32_i32_less_i32_721c;
-use crate::test_::unittests::copies::lib::set::{
-    op_eq_i32_less_i32_allocator_i32, op_eq_usize_less_usize_allocator_usize, op_eq_void_ptr_1aea,
-};
-use crate::test_::unittests::copies::src::base::platform::platform::op_cmp_void_ptr;
-use crate::test_::unittests::copies::src::base::unique_array::{op_eq_const_u8, op_eq_i32};
+use crate::test_::unittests::copies::include::v8_traced_handle::ne;
+use crate::test_::unittests::copies::lib::optional::eq_usize_2;
+use crate::test_::unittests::copies::src::base::platform::platform::cmp;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    FormatForComparisonFailureMessage_13c6, FormatForComparisonFailureMessage_1514,
-    FormatForComparisonFailureMessage_1e19, FormatForComparisonFailureMessage_291f,
-    FormatForComparisonFailureMessage_2a47, FormatForComparisonFailureMessage_3e2f,
-    FormatForComparisonFailureMessage_48f6, FormatForComparisonFailureMessage_4e03,
-    FormatForComparisonFailureMessage_642b, FormatForComparisonFailureMessage_8f32,
-    FormatForComparisonFailureMessage_9e73, FormatForComparisonFailureMessage_AddressRegion_AddressRegion,
-    FormatForComparisonFailureMessage_AddressingMode_AddressingMode,
-    FormatForComparisonFailureMessage_AllocationSpace_AllocationSpace,
-    FormatForComparisonFailureMessage_ArchOpcode_ArchOpcode, FormatForComparisonFailureMessage_BlockIndex_BlockIndex,
-    FormatForComparisonFailureMessage_BranchHint_BranchHint, FormatForComparisonFailureMessage_Bytecode_Bytecode,
-    FormatForComparisonFailureMessage_ElementAccess_ElementAccess,
-    FormatForComparisonFailureMessage_ElementsKind_ElementsKind,
-    FormatForComparisonFailureMessage_ExtendedMapKind_ExtendedMapKind,
-    FormatForComparisonFailureMessage_FlagValue_u32_f64,
-    FormatForComparisonFailureMessage_FlagsCondition_FlagsCondition,
-    FormatForComparisonFailureMessage_FlagsMode_FlagsMode, FormatForComparisonFailureMessage_Flags_Flags,
-    FormatForComparisonFailureMessage_Foo_ptr_const_void_ptr,
-    FormatForComparisonFailureMessage_FrameStateInfo_FrameStateInfo,
-    FormatForComparisonFailureMessage_FunctionId_FunctionId,
-    FormatForComparisonFailureMessage_GCInfo_array_GCInfo_array,
-    FormatForComparisonFailureMessage_IndependentHeapType_ValueType,
-    FormatForComparisonFailureMessage_IndependentValueType_ValueType,
-    FormatForComparisonFailureMessage_InstanceType_InstanceType, FormatForComparisonFailureMessage_Kind_Kind,
-    FormatForComparisonFailureMessage_LanguageMode_LanguageMode,
-    FormatForComparisonFailureMessage_LiftoffRegList_LiftoffRegList,
-    FormatForComparisonFailureMessage_MachineType_MachineType, FormatForComparisonFailureMessage_OpIndex_OpIndex,
-    FormatForComparisonFailureMessage_OperandScale_OperandScale,
-    FormatForComparisonFailureMessage_ParseRestriction_05d9, FormatForComparisonFailureMessage_SourceLocation_bool,
-    FormatForComparisonFailureMessage_SourcePosition_SourcePosition,
-    FormatForComparisonFailureMessage_Tagged_Number_Tagged_Smi, FormatForComparisonFailureMessage_Time_Time,
-    FormatForComparisonFailureMessage_Vector_const_i8_Vector_const_i8,
-    FormatForComparisonFailureMessage_Vector_const_u8_5174, FormatForComparisonFailureMessage_WriteBarrierKind_bf48,
-    FormatForComparisonFailureMessage_a025, FormatForComparisonFailureMessage_ae45,
-    FormatForComparisonFailureMessage_array_i8_4_array_i8_4, FormatForComparisonFailureMessage_atomic_usize_u32,
-    FormatForComparisonFailureMessage_b6cb, FormatForComparisonFailureMessage_b8b7,
-    FormatForComparisonFailureMessage_bd9f, FormatForComparisonFailureMessage_bdee,
-    FormatForComparisonFailureMessage_c16e, FormatForComparisonFailureMessage_ca34,
-    FormatForComparisonFailureMessage_cf66, FormatForComparisonFailureMessage_const_i8_ptr_string,
-    FormatForComparisonFailureMessage_d485, FormatForComparisonFailureMessage_dcaa,
-    FormatForComparisonFailureMessage_e082, FormatForComparisonFailureMessage_e184,
-    FormatForComparisonFailureMessage_fn_fn, FormatForComparisonFailureMessage_i64_i64,
-    FormatForComparisonFailureMessage_i8_ptr_string, FormatForComparisonFailureMessage_map_i32_i32_map_i32_i32,
-    FormatForComparisonFailureMessage_optional_i32_i32, FormatForComparisonFailureMessage_optional_string_nullopt_t,
-    FormatForComparisonFailureMessage_pair_u32_u8_pair_u32_u8, FormatForComparisonFailureMessage_set_i32_set_i32,
-    FormatForComparisonFailureMessage_set_usize_set_usize, FormatForComparisonFailureMessage_set_void_ptr_set_void_ptr,
-    FormatForComparisonFailureMessage_u32_u32, FormatForComparisonFailureMessage_u64_u64,
-    FormatForComparisonFailureMessage_unique_ptr_i32_mutrtcvoid, FormatForComparisonFailureMessage_usize_usize,
-    FormatForComparisonFailureMessage_vector_string_vector_string,
-    FormatForComparisonFailureMessage_vector_u16_vector_u16, FormatForComparisonFailureMessage_vector_u32_vector_u32,
-    FormatForComparisonFailureMessage_vector_u8_vector_u8,
+    format_for_comparison_failure_message_dwarf_encoding_specifiers, format_for_comparison_failure_message_fn,
+    format_for_comparison_failure_message_i32, format_for_comparison_failure_message_wasm_module,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_GTest_TestAdaptor;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_g_test_test_adaptor;
 use crate::test_::unittests::execution::microtask_queue_unittest::MicrotaskQueueTestConfig;
 use crate::test_::unittests::flags::flag_definitions_unittest::FlagAndName;
 use crate::test_::unittests::heap::cppgc::allocation_unittest::LargeSampledObject;
 use crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed;
+use crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed;
 use crate::test_::unittests::heap::cppgc::heap_unittest::Foo;
-use crate::test_::unittests::heap::cppgc::member_unittest::{CustomWriteBarrierPolicy, GCed};
-use crate::test_::unittests::heap::cppgc::workloads_unittest::{SubClass, SuperClass};
-use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::{SnapshotScopeId, SnapshotSourceScopeData};
+use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest;
+use crate::test_::unittests::interpreter::source_positions_unittest::TestCaseData;
+use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::SnapshotSourceScopeData;
 use crate::test_::unittests::wasm::trap_handler_native_unittest::TrapHandlerStyle;
 use crate::test_::unittests::wasm::wasm_usecounters::CompileType;
+use crate::test_::unittests::zone::zone_compact_set_unittest;
 use crate::test_::unittests::zone::zone_compact_set_unittest::HandleLike;
 use crate::third_party::fuzztest::src::fuzztest::internal::googletest_adaptor::{
-    GTest_TestAdaptor, RegisterFuzzTestAsGTest_Lambda,
+    GTestTestAdaptor, RegisterFuzzTestAsGTestClosure,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::{gtest, gtest_printers};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    CmpHelperEQ_void_ptr_void_ptr, CmpHelperOpFailure_isize_i32, CmpHelperOpFailure_void_ptr_ref, EqHelper,
-    RegisterTest_FactoryImpl, RegisterTest_FactoryImpl_vtable, ScopedTrace, Test, TestInfo, TestWithParam_vtable,
-    WithParamInterface, WithParamInterface_vtable, internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_16eff,
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_46ce9, internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967,
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_f29ab, internal_CmpHelperEQ_i8_ptr_i8_ptr_T_T_1396_85e77,
-    internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_1df3b,
-    internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851,
-    internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_mutrtcvoid_ref_i8_ptr_1448_85ef3,
+    EqHelper, FactoryImpl, FactoryImplVtable, ScopedTrace, Test, TestInfo, TestWithParam, TestWithParam_2,
+    WithParamInterface, WithParamInterfaceBool, WithParamInterfaceI32, WithParamInterfaceMachineRepresentation,
+    WithParamInterfaceParameterType, WithParamInterfaceVtableBool, WithParamInterfaceVtableI32,
+    WithParamInterfaceVtableMachineRepresentation, WithParamInterfaceVtableParameterType, WithParamInterface_2,
+    cmp_helper_eq_failure, cmp_helper_eq_failure_2, cmp_helper_eq_failure_3, cmp_helper_eq_failure_4,
+    cmp_helper_eq_failure_5, cmp_helper_eq_failure_6, cmp_helper_eq_failure_7, cmp_helper_eq_failure_f64_2,
+    cmp_helper_eq_failure_i32, cmp_helper_eq_failure_magic_numbers_for_division, cmp_helper_eq_failure_ptr_ptr,
+    cmp_helper_eq_failure_sentinel_pointer, cmp_helper_eq_failure_string, cmp_helper_eq_failure_u8,
+    cmp_helper_eq_failure_u8_2, cmp_helper_op_failure, cmp_helper_op_failure_2, cmp_helper_op_failure_3,
+    cmp_helper_op_failure_4, cmp_helper_op_failure_5, cmp_helper_op_failure_6, cmp_helper_op_failure_ptr_ptr,
+    cmp_helper_op_failure_unique_ptr, cmp_helper_op_failure_void,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    FormatForComparisonFailureMessage_Flags_Property_u8_ref, FormatForComparisonFailureMessage_ScopeType_ref,
-    FormatForComparisonFailureMessage_StackSlot_ref, FormatForComparisonFailureMessage_Tagged_Object_ref,
-    FormatForComparisonFailureMessage_Tagged_Smi_ref, FormatForComparisonFailureMessage_ValueType_ref,
-    FormatForComparisonFailureMessage_Value_ref, FormatForComparisonFailureMessage_Vector_const_i32_ref,
-    FormatForComparisonFailureMessage_Vector_i32_ref, FormatForComparisonFailureMessage_bool_ref,
-    FormatForComparisonFailureMessage_f64_ref, FormatForComparisonFailureMessage_fn_ref_T_465,
-    FormatForComparisonFailureMessage_fn_ref_fn_ref_465, FormatForComparisonFailureMessage_i16_ref,
-    FormatForComparisonFailureMessage_i32_array_ref, FormatForComparisonFailureMessage_i32_ref,
-    FormatForComparisonFailureMessage_i8_array_ref_T_465,
-    FormatForComparisonFailureMessage_i8_array_ref_string_ref_465,
-    FormatForComparisonFailureMessage_mutrtcvoid_ref_T_465, FormatForComparisonFailureMessage_nullopt_t_ref,
-    FormatForComparisonFailureMessage_optional_usize_ref, FormatForComparisonFailureMessage_string_ref,
-    FormatForComparisonFailureMessage_string_view_ref, FormatForComparisonFailureMessage_u16_ref,
-    FormatForComparisonFailureMessage_u32_ref, FormatForComparisonFailureMessage_u8_array_ref,
-    FormatForComparisonFailureMessage_u8_ref, FormatForComparisonFailureMessage_usize_ref,
-    internal_FormatForComparisonFailureMessage_T_T_465_1868b, internal_FormatForComparisonFailureMessage_T_T_465_1f887,
-    internal_FormatForComparisonFailureMessage_T_T_465_22d15, internal_FormatForComparisonFailureMessage_T_T_465_2a659,
-    internal_FormatForComparisonFailureMessage_T_T_465_3bfab, internal_FormatForComparisonFailureMessage_T_T_465_403c5,
-    internal_FormatForComparisonFailureMessage_T_T_465_7fbcb, internal_FormatForComparisonFailureMessage_T_T_465_cbf3d,
-    internal_FormatForComparisonFailureMessage_T_T_465_d78c5, internal_FormatForComparisonFailureMessage_T_T_465_d99df,
-    internal_FormatForComparisonFailureMessage_T_T_465_e151d, internal_FormatForComparisonFailureMessage_T_T_465_fae6f,
-    internal_FormatForComparisonFailureMessage_i8_ptr_ref_T_465_bb7e1,
-    internal_FormatForComparisonFailureMessage_i8_ptr_ref_T_465_f6457,
-    internal_FormatForComparisonFailureMessage_i8_ref_T_465_3d12b,
-    internal_FormatForComparisonFailureMessage_i8_ref_T_465_f8613,
-    internal_FormatForComparisonFailureMessage_u8_ptr_ref_T_465_15985,
-    internal_FormatForComparisonFailureMessage_u8_ptr_ref_T_465_b0d85,
-    internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_6328f,
-    internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_82807,
+    FormatForComparison, FormatForComparisonI8Ptr, FormatForComparisonI8PtrString, FormatForComparisonStr,
+    FormatForComparisonStrString, FormatForComparisonStrStringView, UniversalPrinter, UniversalPrinterNulloptT,
+    format_for_comparison_failure_message, format_for_comparison_failure_message_3,
+    format_for_comparison_failure_message_4, format_for_comparison_failure_message_5,
+    format_for_comparison_failure_message_6, format_for_comparison_failure_message_9,
+    format_for_comparison_failure_message_bool, format_for_comparison_failure_message_f64,
+    format_for_comparison_failure_message_i8, format_for_comparison_failure_message_i8_2,
+    format_for_comparison_failure_message_i8_array, format_for_comparison_failure_message_mutrtcvoid,
+    format_for_comparison_failure_message_object, format_for_comparison_failure_message_optional,
+    format_for_comparison_failure_message_smi, format_for_comparison_failure_message_stack_slot,
+    format_for_comparison_failure_message_str, format_for_comparison_failure_message_string,
+    format_for_comparison_failure_message_string_view, format_for_comparison_failure_message_u8,
+    format_for_comparison_failure_message_u8_array, format_for_comparison_failure_message_u8_ptr,
+    format_for_comparison_failure_message_void, format_for_comparison_failure_message_void_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, FloatingPoint, SuiteApiResolver, TestFactoryBase,
+    CodeLocation, FloatingPoint, SuiteApiResolver, TestFactoryBase, get_type_id_test,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{GTEST_FATAL, GTestLog};
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{GTestLog, GTestLogSeverity};
 use crate::third_party::googletest::src::googletest::src::gtest::{
-    EqFailure, IsTrue, MakeAndRegisterTestInfo, StringStreamToString,
+    eq_failure, is_true, make_and_register_test_info, string_stream_to_string,
 };
-use crate::third_party::googletest::src::googletest::src::gtest_assertion_result::{AssertionFailure, AssertionSuccess};
+use crate::third_party::googletest::src::googletest::src::gtest_assertion_result::{assertion_failure, assertion_success};
+use crate::third_party::inspector_protocol::crdtp::cbor::CBORTokenTag;
+use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchCode;
 use rt::offset_of;
 
 /// Separate the error generating code from the code path to reduce the stack
-/// frame size of CmpHelperEQ. This helps reduce the overhead of some sanitizers
+/// frame size of cmp_helper_eq. This helps reduce the overhead of some sanitizers
 /// when calling EXPECT_* in a tight loop.
-pub unsafe fn CmpHelperEQFailure_bool_i32(
+pub unsafe fn cmp_helper_eq_failure_i32_bool(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -315,16 +240,16 @@ pub unsafe fn CmpHelperEQFailure_bool_i32(
     rhs: *const i32,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_bool_ref::<i32>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_bool::<i32>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_i32_ref::<bool>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_6::<i32, bool>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -332,7 +257,7 @@ pub unsafe fn CmpHelperEQFailure_bool_i32(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_bool_SourceLocation(
+pub unsafe fn cmp_helper_eq_failure_source_location(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -340,16 +265,16 @@ pub unsafe fn CmpHelperEQFailure_bool_SourceLocation(
     rhs: *const SourceLocation,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_bool_ref::<SourceLocation>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_bool::<SourceLocation>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_SourceLocation_bool(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_3::<SourceLocation, bool, UniversalPrinter>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -357,32 +282,7 @@ pub unsafe fn CmpHelperEQFailure_bool_SourceLocation(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_i8_ptr_i8_ptr(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *mut i8,
-    rhs: *const *mut i8,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_i8_ptr_ref_T_465_bb7e1::<i8>(t_1.p(), *lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                internal_FormatForComparisonFailureMessage_i8_ptr_ref_T_465_bb7e1::<i8>(t_2.p(), *rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn internal_CmpHelperEQFailure_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1379_eaa29(
+pub unsafe fn cmp_helper_eq_failure_i8_i8(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -390,16 +290,16 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1379
     rhs: *const i8,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_i8_ref_T_465_f8613::<i8>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_i8::<i8>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                internal_FormatForComparisonFailureMessage_i8_ref_T_465_f8613::<i8>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_i8::<i8>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -407,7 +307,7 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1379
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_i8_array_const_i8_ptr(
+pub unsafe fn cmp_helper_eq_failure_str_i8(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -415,197 +315,22 @@ pub unsafe fn CmpHelperEQFailure_i8_array_const_i8_ptr(
     rhs: *const *const i8,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_i8_array_ref_T_465::<1, *const i8>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                internal_FormatForComparisonFailureMessage_i8_ptr_ref_T_465_f6457::<[i8; 1]>(t_2.p(), *rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_const_i8_ptr_const_i8_ptr(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const i8,
-    rhs: *const *const i8,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_i8_ptr_ref_T_465_f6457::<*const i8>(t_1.p(), *lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                internal_FormatForComparisonFailureMessage_i8_ptr_ref_T_465_f6457::<*const i8>(t_2.p(), *rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_const_i8_ptr_string(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const i8,
-    rhs: *const basic_string<i8>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_const_i8_ptr_string(t_1.p(), *lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_string_ref::<*const i8>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_const_i8_ptr_string_view(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const i8,
-    rhs: *const basic_string_view<i8, char_traits_i8>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_i8_ptr_ref_T_465_f6457::<basic_string_view<i8, char_traits_i8>>(
-            t_1.p(),
-            *lhs,
+        format_for_comparison_failure_message_i8_array::<1, *const i8, FormatForComparisonStr<*const i8>>(
+            t.p(),
+            lhs,
             rhs,
         );
-        EqFailure(
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_string_view_ref::<*const i8>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_const_i32_ptr_i32_array(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const i32,
-    rhs: *const [i32; 3],
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_T_T_465_1868b::<i32, [i32; 3]>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_i32_array_ref::<*const i32>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_const_u8_ptr_const_u8_ptr(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const u8,
-    rhs: *const *const u8,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_u8_ptr_ref_T_465_15985::<*const u8>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                internal_FormatForComparisonFailureMessage_u8_ptr_ref_T_465_15985::<*const u8>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_const_u8_ptr_u8_ptr(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const u8,
-    rhs: *const *mut u8,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_u8_ptr_ref_T_465_15985::<*mut u8>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                internal_FormatForComparisonFailureMessage_u8_ptr_ref_T_465_b0d85::<*const u8>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_const_void_ptr_const_void_ptr(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const rt::c_void,
-    rhs: *const *const rt::c_void,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_82807::<*const rt::c_void>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_82807::<*const rt::c_void>(
+                format_for_comparison_failure_message::<*const i8, *const [i8; 1], FormatForComparisonStr<[i8; 1]>, ()>(
                     t_2.p(),
-                    rhs,
+                    *rhs,
                     lhs,
                 );
                 t_2.live()
@@ -615,24 +340,133 @@ pub unsafe fn CmpHelperEQFailure_const_void_ptr_const_void_ptr(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_const_void_ptr_StackSlot(
+pub unsafe fn cmp_helper_eq_failure_string_str(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const *const i8,
+    rhs: *const basic_string<i8>,
+) {
+    {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        format_for_comparison_failure_message::<*const i8, *const basic_string<i8>, FormatForComparisonStrString, ()>(
+            t.p(),
+            *lhs,
+            rhs,
+        );
+        eq_failure(
+            ret,
+            lhs_expression,
+            rhs_expression,
+            t.live(),
+            {
+                format_for_comparison_failure_message_string::<*const i8>(t_2.p(), rhs, lhs);
+                t_2.live()
+            },
+            false,
+        );
+    }
+}
+
+pub unsafe fn cmp_helper_eq_failure_string_view(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const *const i8,
+    rhs: *const basic_string_view<i8, CharTraitsI8>,
+) {
+    {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        format_for_comparison_failure_message::<
+            *const i8,
+            *const basic_string_view<i8, CharTraitsI8>,
+            FormatForComparisonStrStringView,
+            (),
+        >(t.p(), *lhs, rhs);
+        eq_failure(
+            ret,
+            lhs_expression,
+            rhs_expression,
+            t.live(),
+            {
+                format_for_comparison_failure_message_string_view::<*const i8>(t_2.p(), rhs, lhs);
+                t_2.live()
+            },
+            false,
+        );
+    }
+}
+
+pub unsafe fn cmp_helper_eq_failure_str_str(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const *const u8,
+    rhs: *const *const u8,
+) {
+    {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        format_for_comparison_failure_message_str::<*const u8>(t.p(), lhs, rhs);
+        eq_failure(
+            ret,
+            lhs_expression,
+            rhs_expression,
+            t.live(),
+            {
+                format_for_comparison_failure_message_str::<*const u8>(t_2.p(), rhs, lhs);
+                t_2.live()
+            },
+            false,
+        );
+    }
+}
+
+pub unsafe fn cmp_helper_eq_failure_u8_ptr_str(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const *const u8,
+    rhs: *const *mut u8,
+) {
+    {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        format_for_comparison_failure_message_str::<*mut u8>(t.p(), lhs, rhs);
+        eq_failure(
+            ret,
+            lhs_expression,
+            rhs_expression,
+            t.live(),
+            {
+                format_for_comparison_failure_message_u8_ptr::<*const u8>(t_2.p(), rhs, lhs);
+                t_2.live()
+            },
+            false,
+        );
+    }
+}
+
+pub unsafe fn cmp_helper_eq_failure_void_void(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const *const rt::c_void,
-    rhs: *const Stack_StackSlot,
+    rhs: *const *const rt::c_void,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_82807::<Stack_StackSlot>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_void::<*const rt::c_void>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_StackSlot_ref::<*const rt::c_void>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_void::<*const rt::c_void>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -640,27 +474,58 @@ pub unsafe fn CmpHelperEQFailure_const_void_ptr_StackSlot(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_15e2(
+pub unsafe fn cmp_helper_eq_failure_stack_slot(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const *const rt::c_void,
+    rhs: *const StackSlot,
+) {
+    {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        format_for_comparison_failure_message_void::<StackSlot>(t.p(), lhs, rhs);
+        eq_failure(
+            ret,
+            lhs_expression,
+            rhs_expression,
+            t.live(),
+            {
+                format_for_comparison_failure_message_stack_slot::<*const rt::c_void>(t_2.p(), rhs, lhs);
+                t_2.live()
+            },
+            false,
+        );
+    }
+}
+
+pub unsafe fn cmp_helper_eq_failure_compactable_g_ced_basic_member(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const *mut CompactableGCed,
-    rhs: *const BasicMember_CompactableGCed_9dbc,
+    rhs: *const BasicMemberCompactableGCed,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_T_T_465_403c5::<
+        format_for_comparison_failure_message::<
+            *const *mut CompactableGCed,
+            *const BasicMemberCompactableGCed,
+            FormatForComparison,
             CompactableGCed,
-            *const BasicMember_CompactableGCed_9dbc,
-        >(t_1.p(), lhs, rhs);
-        EqFailure(
+        >(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_642b(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_5::<
+                    BasicMemberCompactableGCed,
+                    *const *mut CompactableGCed,
+                    UniversalPrinter,
+                >(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -668,7 +533,7 @@ pub unsafe fn CmpHelperEQFailure_15e2(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_Foo_ptr_const_void_ptr(
+pub unsafe fn cmp_helper_eq_failure_void_foo(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -676,16 +541,16 @@ pub unsafe fn CmpHelperEQFailure_Foo_ptr_const_void_ptr(
     rhs: *const *const rt::c_void,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Foo_ptr_const_void_ptr(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_4::<*mut Foo, *const rt::c_void>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_82807::<*mut Foo>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_void::<*mut Foo>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -693,26 +558,32 @@ pub unsafe fn CmpHelperEQFailure_Foo_ptr_const_void_ptr(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_d93b(
+pub unsafe fn cmp_helper_eq_failure_compactable_g_ced_ptr(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const BasicMember_CompactableGCed_9dbc,
+    lhs: *const BasicMemberCompactableGCed,
     rhs: *const *mut CompactableGCed,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_642b(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_5::<
+            BasicMemberCompactableGCed,
+            *const *mut CompactableGCed,
+            UniversalPrinter,
+        >(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                internal_FormatForComparisonFailureMessage_T_T_465_403c5::<
+                format_for_comparison_failure_message::<
+                    *const *mut CompactableGCed,
+                    *const BasicMemberCompactableGCed,
+                    FormatForComparison,
                     CompactableGCed,
-                    *const BasicMember_CompactableGCed_9dbc,
                 >(t_2.p(), rhs, lhs);
                 t_2.live()
             },
@@ -721,141 +592,7 @@ pub unsafe fn CmpHelperEQFailure_d93b(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_cf07(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const BasicPersistent<SuperClass, StrongPersistentPolicy>,
-    rhs: *const BasicPersistent<SubClass, StrongPersistentPolicy>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_c16e(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_2a47(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_SentinelPointer_0fbd(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const SentinelPointer,
-    rhs: *const MemberWithCustomBarrier,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_T_T_465_2a659::<SentinelPointer, MemberWithCustomBarrier>(
-            t_1.p(),
-            lhs,
-            rhs,
-        );
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                internal_FormatForComparisonFailureMessage_T_T_465_7fbcb::<
-                    GCed,
-                    StrongMemberTag,
-                    CustomWriteBarrierPolicy,
-                    SentinelPointer,
-                >(t_2.p(), rhs, *lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_i32_ptr_i32_array(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *mut i32,
-    rhs: *const [i32; 3],
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_T_T_465_403c5::<i32, *const [i32; 3]>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_i32_array_ref::<*mut i32>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_i32_f64(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i32,
-    rhs: *const f64,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_i32_ref::<f64>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_f64_ref::<i32>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_i32_i16(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i32,
-    rhs: *const i16,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_i32_ref::<i16>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_i16_ref::<i32>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_i32_i8(
+pub unsafe fn cmp_helper_eq_failure_i8_i32(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -863,16 +600,16 @@ pub unsafe fn CmpHelperEQFailure_i32_i8(
     rhs: *const i8,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_i32_ref::<i8>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_6::<i32, i8>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                internal_FormatForComparisonFailureMessage_i8_ref_T_465_3d12b::<i32>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_i8_2::<i32>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -880,24 +617,24 @@ pub unsafe fn CmpHelperEQFailure_i32_i8(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_i32_optional_i32(
+pub unsafe fn cmp_helper_eq_failure_memory_reducer_id(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const i32,
-    rhs: *const __Cr_optional_15d95<i32>,
+    rhs: *const MemoryReducerId,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_i32_ref::<__Cr_optional_15d95<i32>>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_6::<i32, MemoryReducerId>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_optional_i32_i32(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_3::<MemoryReducerId, i32, UniversalPrinter>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -905,24 +642,24 @@ pub unsafe fn CmpHelperEQFailure_i32_optional_i32(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_i32_u8(
+pub unsafe fn cmp_helper_eq_failure_diagnostic_severity(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const i32,
-    rhs: *const u8,
+    rhs: *const DiagnosticSeverity,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_i32_ref::<u8>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_6::<i32, DiagnosticSeverity>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_u8_ref::<i32>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_9::<i32>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -930,132 +667,7 @@ pub unsafe fn CmpHelperEQFailure_i32_u8(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_i32_u16(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i32,
-    rhs: *const u16,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_i32_ref::<u16>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_u16_ref::<i32>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_i64_i64(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i64,
-    rhs: *const i64,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_i64_i64(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_i64_i64(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_isize_u32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const isize,
-    rhs: *const u32,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_T_T_465_3bfab::<u32>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_u32_ref::<isize>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_i16_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i16,
-    rhs: *const i32,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_i16_ref::<i32>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_i32_ref::<i16>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_i16_i16(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i16,
-    rhs: *const i16,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_i16_ref::<i16>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_i16_ref::<i16>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_i8_i32(
+pub unsafe fn cmp_helper_eq_failure_i32_i8(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -1063,16 +675,16 @@ pub unsafe fn CmpHelperEQFailure_i8_i32(
     rhs: *const i32,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_i8_ref_T_465_3d12b::<i32>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_i8_2::<i32>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_i32_ref::<i8>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_6::<i32, i8>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1080,7 +692,7 @@ pub unsafe fn CmpHelperEQFailure_i8_i32(
     }
 }
 
-pub unsafe fn internal_CmpHelperEQFailure_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1379_103f9(
+pub unsafe fn cmp_helper_eq_failure_i8_i8_2(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -1088,16 +700,16 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1379
     rhs: *const i8,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_i8_ref_T_465_3d12b::<i8>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_i8_2::<i8>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                internal_FormatForComparisonFailureMessage_i8_ref_T_465_3d12b::<i8>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_i8_2::<i8>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1105,74 +717,28 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1379
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_array_i8_4_array_i8_4(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const __Cr_array_b7f31<i8, 4>,
-    rhs: *const __Cr_array_b7f31<i8, 4>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_array_i8_4_array_i8_4(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_array_i8_4_array_i8_4(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_map_i32_i32_map_i32_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const map_i32_i32,
-    rhs: *const map_i32_i32,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_map_i32_i32_map_i32_i32(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_map_i32_i32_map_i32_i32(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_nullopt_t_optional_usize(
+pub unsafe fn cmp_helper_eq_failure_usize_optional(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const nullopt_t,
-    rhs: *const __Cr_optional_15d95<usize>,
+    rhs: *const optional<usize>,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_nullopt_t_ref::<__Cr_optional_15d95<usize>>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_3::<nullopt_t, optional<usize>, UniversalPrinterNulloptT>(
+            t.p(),
+            lhs,
+            rhs,
+        );
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_optional_usize_ref::<nullopt_t>(t_2.p(), rhs, *lhs);
+                format_for_comparison_failure_message_optional::<usize, nullopt_t>(t_2.p(), rhs, *lhs);
                 t_2.live()
             },
             false,
@@ -1180,24 +746,28 @@ pub unsafe fn CmpHelperEQFailure_nullopt_t_optional_usize(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_optional_string_nullopt_t(
+pub unsafe fn cmp_helper_eq_failure_nullopt_t(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const optional_string,
+    lhs: *const optional<usize>,
     rhs: *const nullopt_t,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_optional_string_nullopt_t(t_1.p(), lhs, *rhs);
-        EqFailure(
+        format_for_comparison_failure_message_optional::<usize, nullopt_t>(t.p(), lhs, *rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_nullopt_t_ref::<optional_string>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_3::<nullopt_t, optional<usize>, UniversalPrinterNulloptT>(
+                    t_2.p(),
+                    rhs,
+                    lhs,
+                );
                 t_2.live()
             },
             false,
@@ -1205,49 +775,24 @@ pub unsafe fn CmpHelperEQFailure_optional_string_nullopt_t(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_optional_usize_nullopt_t(
+pub unsafe fn cmp_helper_eq_failure_usize(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const __Cr_optional_15d95<usize>,
-    rhs: *const nullopt_t,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_optional_usize_ref::<nullopt_t>(t_1.p(), lhs, *rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_nullopt_t_ref::<__Cr_optional_15d95<usize>>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_optional_usize_usize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const __Cr_optional_15d95<usize>,
+    lhs: *const optional<usize>,
     rhs: *const usize,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_optional_usize_ref::<*const usize>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_optional::<usize, *const usize>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_usize_ref::<__Cr_optional_15d95<usize>>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_6::<usize, optional<usize>>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1255,207 +800,7 @@ pub unsafe fn CmpHelperEQFailure_optional_usize_usize(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_2a65(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const __Cr_optional_15d95<u8>,
-    rhs: *const nullopt_t,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_T_T_465_d78c5::<RequestedGCKind, nullopt_t>(t_1.p(), lhs, *rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_nullopt_t_ref::<__Cr_optional_15d95<u8>>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_pair_u32_u8_pair_u32_u8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const pair<u32, u8>,
-    rhs: *const pair<u32, u8>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_pair_u32_u8_pair_u32_u8(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_pair_u32_u8_pair_u32_u8(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_87fa(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const pair<i32, i32>,
-    rhs: *const pair<i32, i32>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_ae45(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_ae45(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_set_i32_set_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const set_i32,
-    rhs: *const set_i32,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_set_i32_set_i32(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_set_i32_set_i32(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_set_usize_set_usize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const set_usize,
-    rhs: *const set_usize,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_set_usize_set_usize(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_set_usize_set_usize(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_set_void_ptr_set_void_ptr(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const set_void_ptr,
-    rhs: *const set_void_ptr,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_set_void_ptr_set_void_ptr(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_set_void_ptr_set_void_ptr(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_string_i8_ptr(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const basic_string<i8>,
-    rhs: *const *mut i8,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_string_ref::<*mut i8>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_i8_ptr_string(t_2.p(), *rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_string_const_i8_ptr(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const basic_string<i8>,
-    rhs: *const *const i8,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_string_ref::<*const i8>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_const_i8_ptr_string(t_2.p(), *rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_string_string(
+pub unsafe fn cmp_helper_eq_failure_string_string(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -1463,16 +808,16 @@ pub unsafe fn CmpHelperEQFailure_string_string(
     rhs: *const basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_string_ref::<basic_string<i8>>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_string::<basic_string<i8>>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_string_ref::<basic_string<i8>>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_string::<basic_string<i8>>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1480,28 +825,28 @@ pub unsafe fn CmpHelperEQFailure_string_string(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_string_view_i8_array(
+pub unsafe fn cmp_helper_eq_failure_i8_array(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const basic_string_view<i8, char_traits_i8>,
+    lhs: *const basic_string_view<i8, CharTraitsI8>,
     rhs: *const [i8; 16],
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_string_view_ref::<[i8; 16]>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_string_view::<[i8; 16]>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_i8_array_ref_T_465::<16, basic_string_view<i8, char_traits_i8>>(
-                    t_2.p(),
-                    rhs,
-                    lhs,
-                );
+                format_for_comparison_failure_message_i8_array::<
+                    16,
+                    basic_string_view<i8, CharTraitsI8>,
+                    FormatForComparisonStrStringView,
+                >(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1509,182 +854,7 @@ pub unsafe fn CmpHelperEQFailure_string_view_i8_array(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_ca15(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const vector_pair_i32_i32,
-    rhs: *const vector_pair_i32_i32,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_13c6(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_13c6(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_vector_string_vector_string(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const vector_string,
-    rhs: *const vector_string,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_vector_string_vector_string(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_vector_string_vector_string(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_vector_u8_vector_u8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const vector_JsType,
-    rhs: *const vector_JsType,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_vector_u8_vector_u8(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_vector_u8_vector_u8(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_vector_u32_vector_u32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const vector_BigO,
-    rhs: *const vector_BigO,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_vector_u32_vector_u32(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_vector_u32_vector_u32(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_vector_u16_vector_u16(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const vector_u16,
-    rhs: *const vector_u16,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_vector_u16_vector_u16(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_vector_u16_vector_u16(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_31df(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const vector_SnapshotScopeId,
-    rhs: *const vector_SnapshotScopeId,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_1e19(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_1e19(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_ae46(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const vector_Tagged_Object,
-    rhs: *const vector_Tagged_Object,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_9e73(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_9e73(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_u8_ptr_const_u8_ptr(
+pub unsafe fn cmp_helper_eq_failure_str_u8(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -1692,16 +862,16 @@ pub unsafe fn CmpHelperEQFailure_u8_ptr_const_u8_ptr(
     rhs: *const *const u8,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_u8_ptr_ref_T_465_b0d85::<*const u8>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_u8_ptr::<*const u8>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                internal_FormatForComparisonFailureMessage_u8_ptr_ref_T_465_15985::<*mut u8>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_str::<*mut u8>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1709,7 +879,7 @@ pub unsafe fn CmpHelperEQFailure_u8_ptr_const_u8_ptr(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_u8_ptr_mutrtcvoid(
+pub unsafe fn cmp_helper_eq_failure_mutrtcvoid(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -1717,16 +887,16 @@ pub unsafe fn CmpHelperEQFailure_u8_ptr_mutrtcvoid(
     rhs: *const *mut rt::c_void,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_u8_ptr_ref_T_465_b0d85::<*mut rt::c_void>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_u8_ptr::<*mut rt::c_void>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_mutrtcvoid_ref_T_465::<*mut u8>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_mutrtcvoid::<*mut u8>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1734,7 +904,7 @@ pub unsafe fn CmpHelperEQFailure_u8_ptr_mutrtcvoid(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_u8_ptr_u8_ptr(
+pub unsafe fn cmp_helper_eq_failure_u8_ptr_u8_ptr(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -1742,16 +912,16 @@ pub unsafe fn CmpHelperEQFailure_u8_ptr_u8_ptr(
     rhs: *const *mut u8,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_u8_ptr_ref_T_465_b0d85::<*mut u8>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_u8_ptr::<*mut u8>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                internal_FormatForComparisonFailureMessage_u8_ptr_ref_T_465_b0d85::<*mut u8>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_u8_ptr::<*mut u8>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1759,32 +929,7 @@ pub unsafe fn CmpHelperEQFailure_u8_ptr_u8_ptr(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_u8_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u8,
-    rhs: *const i32,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_u8_ref::<i32>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_i32_ref::<u8>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_u8_u8(
+pub unsafe fn cmp_helper_eq_failure_u8_u8(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -1792,16 +937,16 @@ pub unsafe fn CmpHelperEQFailure_u8_u8(
     rhs: *const u8,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_u8_ref::<u8>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_u8::<u8>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_u8_ref::<u8>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_u8::<u8>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1809,57 +954,7 @@ pub unsafe fn CmpHelperEQFailure_u8_u8(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_u8_u32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u8,
-    rhs: *const u32,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_u8_ref::<u32>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_u32_ref::<u8>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_u8_usize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u8,
-    rhs: *const usize,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_u8_ref::<usize>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_usize_ref::<u8>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_u8_array_u8_ptr(
+pub unsafe fn cmp_helper_eq_failure_u8_ptr_u8_array(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -1867,16 +962,16 @@ pub unsafe fn CmpHelperEQFailure_u8_array_u8_ptr(
     rhs: *const *mut u8,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_u8_array_ref::<17, *mut u8>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_u8_array::<17, *mut u8>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                internal_FormatForComparisonFailureMessage_u8_ptr_ref_T_465_b0d85::<[u8; 17]>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_u8_ptr::<[u8; 17]>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1884,24 +979,24 @@ pub unsafe fn CmpHelperEQFailure_u8_array_u8_ptr(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_u32_f64(
+pub unsafe fn cmp_helper_eq_failure_usize_atomic(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const u32,
-    rhs: *const f64,
+    rhs: *const AtomicUsize,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_u32_ref::<f64>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_6::<u32, AtomicUsize>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_f64_ref::<u32>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_5::<AtomicUsize, *const u32, UniversalPrinter>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1909,353 +1004,24 @@ pub unsafe fn CmpHelperEQFailure_u32_f64(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_u32_isize(
+pub unsafe fn cmp_helper_eq_failure_void_stack_slot(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const u32,
-    rhs: *const isize,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_u32_ref::<isize>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                internal_FormatForComparisonFailureMessage_T_T_465_3bfab::<u32>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_u32_atomic_usize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u32,
-    rhs: *const atomic_usize,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_u32_ref::<atomic_usize>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_atomic_usize_u32(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_u32_optional_usize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u32,
-    rhs: *const __Cr_optional_15d95<usize>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_u32_ref::<__Cr_optional_15d95<usize>>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_optional_usize_ref::<*const u32>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_u32_u8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u32,
-    rhs: *const u8,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_u32_ref::<u8>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_u8_ref::<u32>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_u64_u64(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u64,
-    rhs: *const u64,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_u64_u64(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_u64_u64(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_usize_u8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const usize,
-    rhs: *const u8,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_usize_ref::<u8>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_u8_ref::<usize>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_u16_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u16,
-    rhs: *const i32,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_u16_ref::<i32>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_i32_ref::<u16>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_u16_u32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u16,
-    rhs: *const u32,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_u16_ref::<u32>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_u32_ref::<u16>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_u16_u16(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u16,
-    rhs: *const u16,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_u16_ref::<u16>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_u16_ref::<u16>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_AddressRegion_AddressRegion(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const AddressRegion,
-    rhs: *const AddressRegion,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_AddressRegion_AddressRegion(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_AddressRegion_AddressRegion(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_d2cc(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Flags<u8>,
-    rhs: *const Flags<u8>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Flags_Property_u8_ref::<Flags<u8>>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_Flags_Property_u8_ref::<Flags<u8>>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_f606(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const MagicNumbersForDivision<u32>,
-    rhs: *const MagicNumbersForDivision<u32>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_e184(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_e184(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_5e50(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const MagicNumbersForDivision<usize>,
-    rhs: *const MagicNumbersForDivision<usize>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_cf66(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_cf66(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_StackSlot_const_void_ptr(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Stack_StackSlot,
+    lhs: *const StackSlot,
     rhs: *const *const rt::c_void,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_StackSlot_ref::<*const rt::c_void>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_stack_slot::<*const rt::c_void>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_82807::<Stack_StackSlot>(
-                    t_2.p(),
-                    rhs,
-                    lhs,
-                );
+                format_for_comparison_failure_message_void::<StackSlot>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -2263,252 +1029,24 @@ pub unsafe fn CmpHelperEQFailure_StackSlot_const_void_ptr(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_Time_Time(
+pub unsafe fn cmp_helper_eq_failure_u8_dwarf_encoding_specifiers(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const Time,
-    rhs: *const Time,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Time_Time(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_Time_Time(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_Vector_const_i8_Vector_const_i8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const base_Vector_d161b<i8>,
-    rhs: *const base_Vector_d161b<i8>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Vector_const_i8_Vector_const_i8(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_Vector_const_i8_Vector_const_i8(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_Vector_const_i32_b66c(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const base_Vector_d161b<i32>,
-    rhs: *const base_Vector_d161b<i32>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Vector_const_i32_ref::<base_Vector_d161b<i32>>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_Vector_const_i32_ref::<base_Vector_d161b<i32>>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_Vector_const_u8_2e6c(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const base_Vector_d161b<u8>,
-    rhs: *const UniqueArray<u8, *const u8>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Vector_const_u8_5174(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                internal_FormatForComparisonFailureMessage_T_T_465_2a659::<
-                    UniqueArray<u8, *const u8>,
-                    base_Vector_d161b<u8>,
-                >(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_Vector_i32_Vector_const_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const base_Vector_02473<i32>,
-    rhs: *const base_Vector_d161b<i32>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Vector_i32_ref::<base_Vector_d161b<i32>>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_Vector_const_i32_ref::<base_Vector_02473<i32>>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_Vector_i32_Vector_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const base_Vector_02473<i32>,
-    rhs: *const base_Vector_02473<i32>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Vector_i32_ref::<base_Vector_02473<i32>>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_Vector_i32_ref::<base_Vector_02473<i32>>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_AllocationSpace_AllocationSpace(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const AllocationSpace,
-    rhs: *const AllocationSpace,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_AllocationSpace_AllocationSpace(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_AllocationSpace_AllocationSpace(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_875f(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const AtomicMemoryOrder,
-    rhs: *const AtomicMemoryOrder,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_bdee(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_bdee(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_BranchHint_BranchHint(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const BranchHint,
-    rhs: *const BranchHint,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_BranchHint_BranchHint(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_BranchHint_BranchHint(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_DwarfEncodingSpecifiers_u8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const EhFrameConstants_DwarfEncodingSpecifiers,
+    lhs: *const DwarfEncodingSpecifiers,
     rhs: *const u8,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_T_T_465_e151d::<u8>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_dwarf_encoding_specifiers(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_u8_ref::<EhFrameConstants_DwarfEncodingSpecifiers>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_u8::<DwarfEncodingSpecifiers>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -2516,57 +1054,7 @@ pub unsafe fn CmpHelperEQFailure_DwarfEncodingSpecifiers_u8(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_ElementsKind_ElementsKind(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ElementsKind,
-    rhs: *const ElementsKind,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_ElementsKind_ElementsKind(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_ElementsKind_ElementsKind(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_ExtendedMapKind_ExtendedMapKind(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ExtendedMapKind,
-    rhs: *const ExtendedMapKind,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_ExtendedMapKind_ExtendedMapKind(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_ExtendedMapKind_ExtendedMapKind(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_FlagValue_u32_f64(
+pub unsafe fn cmp_helper_eq_failure_f64(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -2574,16 +1062,16 @@ pub unsafe fn CmpHelperEQFailure_FlagValue_u32_f64(
     rhs: *const f64,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_FlagValue_u32_f64(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_3::<FlagValue<u32>, f64, UniversalPrinter>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_f64_ref::<FlagValue<u32>>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_f64::<FlagValue<u32>>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -2591,24 +1079,24 @@ pub unsafe fn CmpHelperEQFailure_FlagValue_u32_f64(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_b5ed(
+pub unsafe fn cmp_helper_eq_failure_object_object(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const FunctionSyntaxKind,
-    rhs: *const FunctionSyntaxKind,
+    lhs: *const TaggedObject,
+    rhs: *const TaggedObject,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_ca34(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_object::<TaggedObject>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_ca34(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_object::<TaggedObject>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -2616,24 +1104,24 @@ pub unsafe fn CmpHelperEQFailure_b5ed(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_InstanceType_InstanceType(
+pub unsafe fn cmp_helper_eq_failure_smi_object(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const InstanceType,
-    rhs: *const InstanceType,
+    lhs: *const TaggedObject,
+    rhs: *const TaggedSmi,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_InstanceType_InstanceType(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_object::<TaggedSmi>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_InstanceType_InstanceType(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_smi::<TaggedObject>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -2641,1158 +1129,105 @@ pub unsafe fn CmpHelperEQFailure_InstanceType_InstanceType(
     }
 }
 
-pub unsafe fn CmpHelperEQFailure_LanguageMode_LanguageMode(
+pub unsafe fn cmp_helper_eq_failure_object_weak_array_list(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const LanguageMode,
-    rhs: *const LanguageMode,
+    lhs: *const TaggedWeakArrayListReadOnly,
+    rhs: *const TaggedObject,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_LanguageMode_LanguageMode(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_LanguageMode_LanguageMode(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_349c(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const MachineRepresentation,
-    rhs: *const MachineRepresentation,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_291f(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_291f(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_MachineType_MachineType(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const MachineType,
-    rhs: *const MachineType,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_MachineType_MachineType(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_MachineType_MachineType(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_ParseRestriction_7801(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ParseRestriction,
-    rhs: *const ParseRestriction,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_ParseRestriction_05d9(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_ParseRestriction_05d9(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_FunctionId_FunctionId(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Runtime_FunctionId,
-    rhs: *const Runtime_FunctionId,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_FunctionId_FunctionId(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_FunctionId_FunctionId(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_Flags_Flags(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ScopeInfo_Flags,
-    rhs: *const ScopeInfo_Flags,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Flags_Flags(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_Flags_Flags(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_ScopeType_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ScopeType,
-    rhs: *const i32,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_ScopeType_ref::<i32>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_i32_ref::<ScopeType>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_ScopeType_ScopeType(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ScopeType,
-    rhs: *const ScopeType,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_ScopeType_ref::<ScopeType>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_ScopeType_ref::<ScopeType>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_eb4a(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Tagged_HeapObject,
-    rhs: *const Tagged_HeapObject,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_8f32(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_8f32(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_Tagged_Map_Tagged_ReadOnly_Map(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const internal_Tagged_c3d49<Map>,
-    rhs: *const Tagged_ReadOnly_Map,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_T_T_465_22d15::<Map, Tagged_ReadOnly_Map>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                internal_FormatForComparisonFailureMessage_T_T_465_cbf3d::<Map, internal_Tagged_c3d49<Map>>(
-                    t_2.p(),
-                    rhs,
-                    lhs,
-                );
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_Tagged_Object_Tagged_Object(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Tagged_Object,
-    rhs: *const Tagged_Object,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Tagged_Object_ref::<Tagged_Object>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_Tagged_Object_ref::<Tagged_Object>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_Tagged_Object_Tagged_Smi(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Tagged_Object,
-    rhs: *const Tagged_Smi,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Tagged_Object_ref::<Tagged_Smi>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_Tagged_Smi_ref::<Tagged_Object>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_2272(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Tagged_ReadOnly_WeakArrayList,
-    rhs: *const Tagged_Object,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_T_T_465_cbf3d::<WeakArrayList, Tagged_Object>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_Tagged_Object_ref::<Tagged_ReadOnly_WeakArrayList>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_Tagged_Smi_Tagged_Smi(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Tagged_Smi,
-    rhs: *const Tagged_Smi,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Tagged_Smi_ref::<Tagged_Smi>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_Tagged_Smi_ref::<Tagged_Smi>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_Tagged_Smi_Tagged_Number(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Tagged_Smi,
-    rhs: *const Tagged_Number,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Tagged_Smi_ref::<Tagged_Number>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_Tagged_Number_Tagged_Smi(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_c9c7(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const VariableAllocationInfo,
-    rhs: *const VariableAllocationInfo,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_b6cb(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_b6cb(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_AddressingMode_AddressingMode(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const AddressingMode,
-    rhs: *const AddressingMode,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_AddressingMode_AddressingMode(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_AddressingMode_AddressingMode(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_ArchOpcode_ArchOpcode(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ArchOpcode,
-    rhs: *const ArchOpcode,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_ArchOpcode_ArchOpcode(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_ArchOpcode_ArchOpcode(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_9998(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const DeoptimizeParameters,
-    rhs: *const DeoptimizeParameters,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_3e2f(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_3e2f(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_ElementAccess_ElementAccess(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ElementAccess,
-    rhs: *const ElementAccess,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_ElementAccess_ElementAccess(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_ElementAccess_ElementAccess(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_FlagsCondition_FlagsCondition(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const FlagsCondition,
-    rhs: *const FlagsCondition,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_FlagsCondition_FlagsCondition(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_FlagsCondition_FlagsCondition(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_FlagsMode_FlagsMode(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const FlagsMode,
-    rhs: *const FlagsMode,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_FlagsMode_FlagsMode(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_FlagsMode_FlagsMode(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_FrameStateInfo_FrameStateInfo(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const FrameStateInfo,
-    rhs: *const FrameStateInfo,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_FrameStateInfo_FrameStateInfo(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_FrameStateInfo_FrameStateInfo(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_1489(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const IfValueParameters,
-    rhs: *const IfValueParameters,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_b8b7(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_b8b7(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_Value_u16(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const IrOpcode_Value,
-    rhs: *const u16,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Value_ref::<u16>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_u16_ref::<IrOpcode_Value>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_Value_Value(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const IrOpcode_Value,
-    rhs: *const IrOpcode_Value,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Value_ref::<IrOpcode_Value>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_Value_ref::<IrOpcode_Value>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_1b7e(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const NumberOperationHint,
-    rhs: *const NumberOperationHint,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_d485(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_d485(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_Property_Flags_Property_u8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Operator_Property,
-    rhs: *const Flags<u8>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_T_T_465_e151d::<Flags<u8>>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_Flags_Property_u8_ref::<Operator_Property>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_7f0f(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const StoreRepresentation,
-    rhs: *const StoreRepresentation,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_48f6(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_48f6(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_5947(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const WasmTypeCheckConfig,
-    rhs: *const WasmTypeCheckConfig,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_dcaa(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_dcaa(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_WriteBarrierKind_3172(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const WriteBarrierKind,
-    rhs: *const WriteBarrierKind,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_WriteBarrierKind_bf48(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_WriteBarrierKind_bf48(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_BlockIndex_BlockIndex(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const BlockIndex,
-    rhs: *const BlockIndex,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_BlockIndex_BlockIndex(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_BlockIndex_BlockIndex(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_Kind_Kind(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ComparisonOp_Kind,
-    rhs: *const ComparisonOp_Kind,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Kind_Kind(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_Kind_Kind(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_e54d(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const MemoryRepresentation,
-    rhs: *const MemoryRepresentation,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_bd9f(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_bd9f(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_OpIndex_OpIndex(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const OpIndex,
-    rhs: *const OpIndex,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_OpIndex_OpIndex(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_OpIndex_OpIndex(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_a383(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const RegisterRepresentation,
-    rhs: *const RegisterRepresentation,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_1514(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_1514(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_Bytecode_Bytecode(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Bytecode,
-    rhs: *const Bytecode,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_Bytecode_Bytecode(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_Bytecode_Bytecode(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_OperandScale_OperandScale(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const OperandScale,
-    rhs: *const OperandScale,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_OperandScale_OperandScale(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_OperandScale_OperandScale(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_SourcePosition_SourcePosition(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const SourcePosition,
-    rhs: *const SourcePosition,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_SourcePosition_SourcePosition(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_SourcePosition_SourcePosition(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_030d(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const CanonicalTypeIndex,
-    rhs: *const CanonicalTypeIndex,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_e082(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_e082(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_IndependentHeapType_ValueType(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const IndependentHeapType,
-    rhs: *const ValueType,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_IndependentHeapType_ValueType(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_ValueType_ref::<IndependentHeapType>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_IndependentValueType_ValueType(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const IndependentValueType,
-    rhs: *const ValueType,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_IndependentValueType_ValueType(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_ValueType_ref::<IndependentValueType>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_LiftoffRegList_LiftoffRegList(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const LiftoffRegList,
-    rhs: *const LiftoffRegList,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_LiftoffRegList_LiftoffRegList(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_LiftoffRegList_LiftoffRegList(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_ValueType_IndependentHeapType(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ValueType,
-    rhs: *const IndependentHeapType,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_ValueType_ref::<IndependentHeapType>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_IndependentHeapType_ValueType(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_ValueType_ValueType(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ValueType,
-    rhs: *const ValueType,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_ValueType_ref::<ValueType>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_ValueType_ref::<ValueType>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn internal_CmpHelperEQFailure_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1379_a9d05(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
-    rhs: *const Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_fn_ref_fn_ref_465::<*const Option<unsafe fn(*mut Visitor, *const rt::c_void)>>(
-            t_1.p(),
+        format_for_comparison_failure_message_3::<TaggedWeakArrayListReadOnly, TaggedObject, UniversalPrinter>(
+            t.p(),
             lhs,
             rhs,
         );
-        EqFailure(
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                FormatForComparisonFailureMessage_fn_ref_fn_ref_465::<
-                    *const Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
+                format_for_comparison_failure_message_object::<TaggedWeakArrayListReadOnly>(t_2.p(), rhs, lhs);
+                t_2.live()
+            },
+            false,
+        );
+    }
+}
+
+pub unsafe fn cmp_helper_eq_failure_smi_smi(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const TaggedSmi,
+    rhs: *const TaggedSmi,
+) {
+    {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        format_for_comparison_failure_message_smi::<TaggedSmi>(t.p(), lhs, rhs);
+        eq_failure(
+            ret,
+            lhs_expression,
+            rhs_expression,
+            t.live(),
+            {
+                format_for_comparison_failure_message_smi::<TaggedSmi>(t_2.p(), rhs, lhs);
+                t_2.live()
+            },
+            false,
+        );
+    }
+}
+
+pub unsafe fn cmp_helper_eq_failure_number(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const TaggedSmi,
+    rhs: *const TaggedNumber,
+) {
+    {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        format_for_comparison_failure_message_smi::<TaggedNumber>(t.p(), lhs, rhs);
+        eq_failure(
+            ret,
+            lhs_expression,
+            rhs_expression,
+            t.live(),
+            {
+                format_for_comparison_failure_message_3::<TaggedNumber, TaggedSmi, UniversalPrinter>(t_2.p(), rhs, lhs);
+                t_2.live()
+            },
+            false,
+        );
+    }
+}
+
+pub unsafe fn cmp_helper_eq_failure_fn(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
+    rhs: *const Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
+) {
+    {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        format_for_comparison_failure_message_fn(t.p(), lhs, rhs);
+        eq_failure(
+            ret,
+            lhs_expression,
+            rhs_expression,
+            t.live(),
+            {
+                gtest_printers::format_for_comparison_failure_message_fn::<
+                    unsafe fn(*mut Visitor, *const rt::c_void),
+                    Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
                 >(t_2.p(), rhs, lhs);
                 t_2.live()
             },
@@ -3801,61 +1236,7 @@ pub unsafe fn internal_CmpHelperEQFailure_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1379
     }
 }
 
-pub unsafe fn internal_CmpHelperEQFailure_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1379_bcbbd(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Option<unsafe fn(*mut rt::c_void)>,
-    rhs: *const Option<unsafe fn(*mut rt::c_void)>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_fn_ref_T_465::<Option<unsafe fn(*mut rt::c_void)>>(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_fn_ref_T_465::<Option<unsafe fn(*mut rt::c_void)>>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn internal_CmpHelperEQFailure_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1379_90330(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
-    rhs: *const Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
-) {
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        FormatForComparisonFailureMessage_fn_fn(t_1.p(), lhs, rhs);
-        EqFailure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t_1.live(),
-            {
-                FormatForComparisonFailureMessage_fn_ref_fn_ref_465::<Option<unsafe fn(*mut Visitor, *const rt::c_void)>>(
-                    t_2.p(),
-                    rhs,
-                    lhs,
-                );
-                t_2.live()
-            },
-            false,
-        );
-    }
-}
-
-pub unsafe fn CmpHelperEQFailure_void_ptr_const_void_ptr(
+pub unsafe fn cmp_helper_eq_failure_void_void_2(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -3863,20 +1244,16 @@ pub unsafe fn CmpHelperEQFailure_void_ptr_const_void_ptr(
     rhs: *const *const rt::c_void,
 ) {
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_6328f::<*const rt::c_void>(t_1.p(), lhs, rhs);
-        EqFailure(
+        format_for_comparison_failure_message_void_2::<*const rt::c_void>(t.p(), lhs, rhs);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_82807::<*mut rt::c_void>(
-                    t_2.p(),
-                    rhs,
-                    lhs,
-                );
+                format_for_comparison_failure_message_void::<*mut rt::c_void>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -3885,41 +1262,7 @@ pub unsafe fn CmpHelperEQFailure_void_ptr_const_void_ptr(
 }
 
 /// The helper function for {ASSERT|EXPECT}_EQ.
-pub unsafe fn internal_CmpHelperEQ_Elem_Elem_i8_ptr_i8_ptr_Elem_ref_Elem_ref_1396_5b558(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem,
-    rhs: *const DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem,
-) {
-    if DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem::op_eq(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<
-        DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem,
-        DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem,
-    >(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn internal_CmpHelperEQ_Elem_Elem_i8_ptr_i8_ptr_Elem_ref_Elem_ref_1396_914a0(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const DoublyThreadedListTest_BasicTest_Test_TestBody_Elem,
-    rhs: *const DoublyThreadedListTest_BasicTest_Test_TestBody_Elem,
-) {
-    if DoublyThreadedListTest_BasicTest_Test_TestBody_Elem::op_eq(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<
-        DoublyThreadedListTest_BasicTest_Test_TestBody_Elem,
-        DoublyThreadedListTest_BasicTest_Test_TestBody_Elem,
-    >(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_bool_i32(
+pub unsafe fn cmp_helper_eq_bool_i32(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -3927,13 +1270,13 @@ pub unsafe fn CmpHelperEQ_bool_i32(
     rhs: *const i32,
 ) {
     if *lhs as i32 == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_bool_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_i32_bool(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_bool_SourceLocation(
+pub unsafe fn cmp_helper_eq_bool_source_location(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -3941,13 +1284,13 @@ pub unsafe fn CmpHelperEQ_bool_SourceLocation(
     rhs: *const SourceLocation,
 ) {
     if *lhs == (*rhs).to_bool() {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_bool_SourceLocation(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_source_location(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_i8_ptr_i8_ptr(
+pub unsafe fn cmp_helper_eq_i8_ptr(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -3955,24 +1298,10 @@ pub unsafe fn CmpHelperEQ_i8_ptr_i8_ptr(
     rhs: *const *mut i8,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_i8_ptr_i8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn internal_CmpHelperEQ_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1396_af2eb(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i8,
-    rhs: *const i8,
-) {
-    if *lhs == *rhs {
-        AssertionSuccess(ret);
-        return;
-    }
-    internal_CmpHelperEQFailure_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1379_eaa29(
+    cmp_helper_eq_failure_2::<*mut i8, FormatForComparisonI8Ptr<*mut i8>>(
         ret,
         lhs_expression,
         rhs_expression,
@@ -3981,7 +1310,21 @@ pub unsafe fn internal_CmpHelperEQ_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1396_af2eb(
     );
 }
 
-pub unsafe fn CmpHelperEQ_i8_array_const_i8_ptr(
+pub unsafe fn cmp_helper_eq_i8_i8(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const i8,
+    rhs: *const i8,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_i8_i8(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_i8_array(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -3989,13 +1332,13 @@ pub unsafe fn CmpHelperEQ_i8_array_const_i8_ptr(
     rhs: *const *const i8,
 ) {
     if lhs as *const i8 == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_i8_array_const_i8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_str_i8(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_const_i8_ptr_const_i8_ptr(
+pub unsafe fn cmp_helper_eq_str_str(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4003,41 +1346,47 @@ pub unsafe fn CmpHelperEQ_const_i8_ptr_const_i8_ptr(
     rhs: *const *const i8,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_const_i8_ptr_const_i8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_2::<*const i8, FormatForComparisonStr<*const i8>>(
+        ret,
+        lhs_expression,
+        rhs_expression,
+        lhs,
+        rhs,
+    );
 }
 
-pub unsafe fn CmpHelperEQ_const_i8_ptr_string(
+pub unsafe fn cmp_helper_eq_str_string(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const *const i8,
     rhs: *const basic_string<i8>,
 ) {
-    if op_eq_i8_char_traits_i8_allocator_i8(rhs, *lhs) {
-        AssertionSuccess(ret);
+    if eq_str(rhs, *lhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_const_i8_ptr_string(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_string_str(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_const_i8_ptr_string_view(
+pub unsafe fn cmp_helper_eq_str_string_view(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const *const i8,
-    rhs: *const basic_string_view<i8, char_traits_i8>,
+    rhs: *const basic_string_view<i8, CharTraitsI8>,
 ) {
-    if op_eq_i8_char_traits_i8_1(*rhs, basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*lhs)) {
-        AssertionSuccess(ret);
+    if eq(*rhs, basic_string_view::<i8, CharTraitsI8>::from_s(*lhs)) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_const_i8_ptr_string_view(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_string_view(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_const_i32_ptr_i32_array(
+pub unsafe fn cmp_helper_eq_i32_ptr(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4045,13 +1394,13 @@ pub unsafe fn CmpHelperEQ_const_i32_ptr_i32_array(
     rhs: *const [i32; 3],
 ) {
     if *lhs == rhs as *const i32 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_const_i32_ptr_i32_array(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_i32::<*const i32>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_const_u8_ptr_const_u8_ptr(
+pub unsafe fn cmp_helper_eq_str_str_2(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4059,13 +1408,13 @@ pub unsafe fn CmpHelperEQ_const_u8_ptr_const_u8_ptr(
     rhs: *const *const u8,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_const_u8_ptr_const_u8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_str_str(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_const_u8_ptr_u8_ptr(
+pub unsafe fn cmp_helper_eq_str_u8(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4073,13 +1422,13 @@ pub unsafe fn CmpHelperEQ_const_u8_ptr_u8_ptr(
     rhs: *const *mut u8,
 ) {
     if *lhs == *rhs as *const u8 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_const_u8_ptr_u8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_u8_ptr_str(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_const_LoadOp_ptr_Operation_ptr(
+pub unsafe fn cmp_helper_eq_load_op(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4087,10 +1436,10 @@ pub unsafe fn CmpHelperEQ_const_LoadOp_ptr_Operation_ptr(
     rhs: *const *mut Operation,
 ) {
     if &raw const (**lhs).base.base == *rhs as *const Operation {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_16eff::<LoadOp, Operation>(
+    cmp_helper_eq_failure_ptr_ptr::<*const LoadOp, *mut Operation, LoadOp, Operation>(
         ret,
         lhs_expression,
         rhs_expression,
@@ -4099,7 +1448,7 @@ pub unsafe fn CmpHelperEQ_const_LoadOp_ptr_Operation_ptr(
     );
 }
 
-pub unsafe fn CmpHelperEQ_const_void_ptr_const_void_ptr(
+pub unsafe fn cmp_helper_eq_void_void(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4107,41 +1456,55 @@ pub unsafe fn CmpHelperEQ_const_void_ptr_const_void_ptr(
     rhs: *const *const rt::c_void,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_const_void_ptr_const_void_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_void_void(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_const_void_ptr_StackSlot(
+pub unsafe fn cmp_helper_eq_void_stack_slot(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const *const rt::c_void,
-    rhs: *const Stack_StackSlot,
+    rhs: *const StackSlot,
 ) {
     if *lhs == (*rhs).to_void_ptr() as *const rt::c_void {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_const_void_ptr_StackSlot(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_stack_slot(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_89b0(
+pub unsafe fn cmp_helper_eq_detail_level(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const DetailLevel,
+    rhs: *const DetailLevel,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_3::<DetailLevel, DetailLevel>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_compactable_g_ced_ptr(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const *mut CompactableGCed,
-    rhs: *const BasicMember_CompactableGCed_9dbc,
+    rhs: *const BasicMemberCompactableGCed,
 ) {
-    if op_eq_CompactableGCed_e623(*lhs, rhs) {
-        AssertionSuccess(ret);
+    if eq_compactable_g_ced(*lhs, rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_15e2(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_compactable_g_ced_basic_member(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_Foo_ptr_const_void_ptr(
+pub unsafe fn cmp_helper_eq_foo(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4149,55 +1512,75 @@ pub unsafe fn CmpHelperEQ_Foo_ptr_const_void_ptr(
     rhs: *const *const rt::c_void,
 ) {
     if rt::load_volatile::<*mut Foo>(lhs) as *const rt::c_void == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_Foo_ptr_const_void_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_void_foo(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_4971(
+pub unsafe fn cmp_helper_eq_age_table_age(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const BasicMember_CompactableGCed_9dbc,
+    lhs: *const AgeTableAge,
+    rhs: *const AgeTableAge,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure::<AgeTableAge, AgeTableAge>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_compactable_g_ced_basic_member(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const BasicMemberCompactableGCed,
     rhs: *const *mut CompactableGCed,
 ) {
-    if op_eq_CompactableGCed_c2e9(lhs, *rhs) {
-        AssertionSuccess(ret);
+    if eq_member::<CompactableGCed, StrongMemberTag, DijkstraWriteBarrierPolicy, RawPointer>(lhs, *rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_d93b(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_compactable_g_ced_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_2513(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const BasicPersistent<SuperClass, StrongPersistentPolicy>,
-    rhs: *const BasicPersistent<SubClass, StrongPersistentPolicy>,
-) {
-    if op_eq_SuperClass_2751(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_cf07(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_SentinelPointer_28ed(
+pub unsafe fn cmp_helper_eq_sentinel_pointer(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const SentinelPointer,
-    rhs: *const MemberWithCustomBarrier,
+    rhs: *const BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy,
 ) {
-    if op_eq_GCed_8c60(*lhs, rhs) {
-        AssertionSuccess(ret);
+    if eq_sentinel_pointer(*lhs, rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_SentinelPointer_0fbd(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_sentinel_pointer::<BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy>(
+        ret,
+        lhs_expression,
+        rhs_expression,
+        lhs,
+        rhs,
+    );
 }
 
-pub unsafe fn CmpHelperEQ_i32_ptr_i32_array(
+pub unsafe fn cmp_helper_eq_write_barrier_type(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const WriteBarrierType,
+    rhs: *const WriteBarrierType,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure::<WriteBarrierType, WriteBarrierType>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_i32_ptr_2(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4205,13 +1588,13 @@ pub unsafe fn CmpHelperEQ_i32_ptr_i32_array(
     rhs: *const [i32; 3],
 ) {
     if *lhs as *const i32 == rhs as *const i32 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_i32_ptr_i32_array(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_i32::<*mut i32>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_i32_f64(
+pub unsafe fn cmp_helper_eq_i32_f64(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4219,13 +1602,13 @@ pub unsafe fn CmpHelperEQ_i32_f64(
     rhs: *const f64,
 ) {
     if *lhs as f64 == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_i32_f64(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_f64_2::<i32>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_i32_i16(
+pub unsafe fn cmp_helper_eq_i32_i16(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4233,13 +1616,13 @@ pub unsafe fn CmpHelperEQ_i32_i16(
     rhs: *const i16,
 ) {
     if *lhs == *rhs as i32 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_i32_i16(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_5::<i32, i16>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_i32_i8(
+pub unsafe fn cmp_helper_eq_i32_i8(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4247,27 +1630,13 @@ pub unsafe fn CmpHelperEQ_i32_i8(
     rhs: *const i8,
 ) {
     if *lhs == *rhs as i32 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_i32_i8(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_i8_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_i32_optional_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i32,
-    rhs: *const __Cr_optional_15d95<i32>,
-) {
-    if op_eq_i32_i32_0(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_i32_optional_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_i32_u8(
+pub unsafe fn cmp_helper_eq_i32_u8(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4275,13 +1644,13 @@ pub unsafe fn CmpHelperEQ_i32_u8(
     rhs: *const u8,
 ) {
     if *lhs == *rhs as i32 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_i32_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_u8_2::<i32>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_i32_u16(
+pub unsafe fn cmp_helper_eq_i32_u16(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4289,13 +1658,41 @@ pub unsafe fn CmpHelperEQ_i32_u16(
     rhs: *const u16,
 ) {
     if *lhs == *rhs as i32 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_i32_u16(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_5::<i32, u16>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_i64_i64(
+pub unsafe fn cmp_helper_eq_i32_memory_reducer_id(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const i32,
+    rhs: *const MemoryReducerId,
+) {
+    if *lhs == *rhs as i32 {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_memory_reducer_id(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_i32_diagnostic_severity(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const i32,
+    rhs: *const DiagnosticSeverity,
+) {
+    if *lhs == *rhs as i32 {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_diagnostic_severity(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_i64(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4303,13 +1700,13 @@ pub unsafe fn CmpHelperEQ_i64_i64(
     rhs: *const i64,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_i64_i64(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_5::<i64, i64>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_isize_u32(
+pub unsafe fn cmp_helper_eq_isize(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4317,13 +1714,13 @@ pub unsafe fn CmpHelperEQ_isize_u32(
     rhs: *const u32,
 ) {
     if *lhs == *rhs as isize {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_isize_u32(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_5::<isize, u32>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_i16_i32(
+pub unsafe fn cmp_helper_eq_i16_i32(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4331,13 +1728,13 @@ pub unsafe fn CmpHelperEQ_i16_i32(
     rhs: *const i32,
 ) {
     if *lhs as i32 == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_i16_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_5::<i16, i32>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_i16_i16(
+pub unsafe fn cmp_helper_eq_i16_i16(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4345,13 +1742,13 @@ pub unsafe fn CmpHelperEQ_i16_i16(
     rhs: *const i16,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_i16_i16(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_5::<i16, i16>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_i8_i32(
+pub unsafe fn cmp_helper_eq_i8_i32(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4359,13 +1756,13 @@ pub unsafe fn CmpHelperEQ_i8_i32(
     rhs: *const i32,
 ) {
     if *lhs as i32 == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_i8_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_i32_i8(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn internal_CmpHelperEQ_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1396_a5260(
+pub unsafe fn cmp_helper_eq_i8_i8_2(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4373,10 +1770,24 @@ pub unsafe fn internal_CmpHelperEQ_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1396_a5260(
     rhs: *const i8,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1379_103f9(
+    cmp_helper_eq_failure_i8_i8_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_job_state(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const atomic<JobState, AtomicBaseJobState>,
+    rhs: *const JobState,
+) {
+    if AtomicBaseJobState::to_job_state(lhs as *const AtomicBaseJobState) == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure::<atomic<JobState, AtomicBaseJobState>, JobState>(
         ret,
         lhs_expression,
         rhs_expression,
@@ -4385,32 +1796,18 @@ pub unsafe fn internal_CmpHelperEQ_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1396_a5260(
     );
 }
 
-pub unsafe fn CmpHelperEQ_array_i8_4_array_i8_4(
+pub unsafe fn cmp_helper_eq_i32_map(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const __Cr_array_b7f31<i8, 4>,
-    rhs: *const __Cr_array_b7f31<i8, 4>,
+    lhs: *const MapI32I32PairAllocator,
+    rhs: *const MapI32I32PairAllocator,
 ) {
-    if op_eq::<i8, 4>(lhs, rhs) {
-        AssertionSuccess(ret);
+    if eq_map::<MapI32I32PairAllocator, i32, i32, TreeNodeI32I32>(lhs, rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_array_i8_4_array_i8_4(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_atomic_State_State(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const __Cr_atomic_d82f7<i32>,
-    rhs: *const LazyCompileDispatcher_Job_State,
-) {
-    if <__Cr___atomic_base_65f19<i32>>::to_State(lhs as *const __Cr___atomic_base_65f19<i32>) == *rhs {
-        AssertionSuccess(ret);
-        return;
-    }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<__Cr_atomic_d82f7<i32>, LazyCompileDispatcher_Job_State>(
+    cmp_helper_eq_failure_4::<MapI32I32PairAllocator, MapI32I32PairAllocator>(
         ret,
         lhs_expression,
         rhs_expression,
@@ -4419,376 +1816,151 @@ pub unsafe fn CmpHelperEQ_atomic_State_State(
     );
 }
 
-pub unsafe fn CmpHelperEQ_map_i32_i32_map_i32_i32(
+pub unsafe fn cmp_helper_eq_string_optional(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const map_i32_i32,
-    rhs: *const map_i32_i32,
-) {
-    if op_eq_i32_i32_less_i32_721c(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_map_i32_i32_map_i32_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_nullopt_t_optional_usize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const nullopt_t,
-    rhs: *const __Cr_optional_15d95<usize>,
-) {
-    if __Cr_op_eq_T_nullopt_t_129_c3e91::<usize>(*rhs, *lhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_nullopt_t_optional_usize(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_optional_string_nullopt_t(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const optional_string,
+    lhs: *const OptionalStringBasicString,
     rhs: *const nullopt_t,
 ) {
-    if __Cr_op_eq_T_nullopt_t_129_e9f71::<basic_string<i8>>(lhs, *rhs) {
-        AssertionSuccess(ret);
+    if eq_x::<OptionalStringBasicString>(lhs, *rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_optional_string_nullopt_t(ret, lhs_expression, rhs_expression, lhs, rhs);
+    gtest::cmp_helper_eq_failure_nullopt_t::<OptionalStringBasicString>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_optional_usize_nullopt_t(
+pub unsafe fn cmp_helper_eq_usize_optional(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const __Cr_optional_15d95<usize>,
-    rhs: *const nullopt_t,
-) {
-    if __Cr_op_eq_T_nullopt_t_129_c3e91::<usize>(*lhs, *rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_optional_usize_nullopt_t(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_optional_usize_usize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const __Cr_optional_15d95<usize>,
+    lhs: *const optional<usize>,
     rhs: *const usize,
 ) {
-    if op_eq_usize_usize_0(lhs, rhs) {
-        AssertionSuccess(ret);
+    if eq_usize_2(lhs, rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_optional_usize_usize(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_usize(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_optional_Priority_Priority(
+pub unsafe fn cmp_helper_eq_i32_span(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const __Cr_optional_15d95<i32>,
-    rhs: *const Isolate_Priority,
-) {
-    if __Cr_op_eq_T_T_206_3472d(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_46ce9::<Isolate_Priority>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
-}
-
-pub unsafe fn CmpHelperEQ_7c28(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const __Cr_optional_15d95<u8>,
-    rhs: *const nullopt_t,
-) {
-    if __Cr_op_eq_T_nullopt_t_129_c3e91::<RequestedGCKind>(*lhs, *rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_2a65(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_1dcb(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const __Cr_optional_15d95<u8>,
-    rhs: *const RequestedGCKind,
-) {
-    if __Cr_op_eq_T_T_206_ee55d(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_46ce9::<RequestedGCKind>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
-}
-
-pub unsafe fn CmpHelperEQ_pair_u32_u8_pair_u32_u8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const pair<u32, u8>,
-    rhs: *const pair<u32, u8>,
-) {
-    if op_eq_u32_u8_u32_u8(*lhs, *rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_pair_u32_u8_pair_u32_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_5bd0(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const pair<i32, i32>,
-    rhs: *const pair<i32, i32>,
-) {
-    if __Cr_op_eq_T_T_441_422bd(*lhs, *rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_87fa(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_set_i32_set_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const set_i32,
-    rhs: *const set_i32,
-) {
-    if op_eq_i32_less_i32_allocator_i32(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_set_i32_set_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_set_usize_set_usize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const set_usize,
-    rhs: *const set_usize,
-) {
-    if op_eq_usize_less_usize_allocator_usize(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_set_usize_set_usize(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_set_void_ptr_set_void_ptr(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const set_void_ptr,
-    rhs: *const set_void_ptr,
-) {
-    if op_eq_void_ptr_1aea(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_set_void_ptr_set_void_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_span_const_i32_3_UniqueArray_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const span_const_i32_3,
+    lhs: *const SpanI32_3,
     rhs: *const UniqueArray<i32>,
 ) {
-    if op_eq_i32(rhs, __Cr_span_af3c9::<i32, *const i32>::__Cr_new_T_468_d3d23(*lhs)) {
-        AssertionSuccess(ret);
+    if eq_span::<i32, *mut i32>(rhs, span::<i32, *const i32>::from_span_3(*lhs)) {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<span_const_i32_3, UniqueArray<i32>>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure::<SpanI32_3, UniqueArray<i32>>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_string_i8_ptr(
+pub unsafe fn cmp_helper_eq_string_basic_string_i8(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const basic_string<i8>,
     rhs: *const *mut i8,
 ) {
-    if op_eq_i8_char_traits_i8_allocator_i8(lhs, *rhs) {
-        AssertionSuccess(ret);
+    if eq_str(lhs, *rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_string_i8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_string::<*mut i8, FormatForComparisonI8PtrString>(
+        ret,
+        lhs_expression,
+        rhs_expression,
+        lhs,
+        rhs,
+    );
 }
 
-pub unsafe fn CmpHelperEQ_string_const_i8_ptr(
+pub unsafe fn cmp_helper_eq_string_basic_string_str(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const basic_string<i8>,
     rhs: *const *const i8,
 ) {
-    if op_eq_i8_char_traits_i8_allocator_i8(lhs, *rhs) {
-        AssertionSuccess(ret);
+    if eq_str(lhs, *rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_string_const_i8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_string::<*const i8, FormatForComparisonStrString>(
+        ret,
+        lhs_expression,
+        rhs_expression,
+        lhs,
+        rhs,
+    );
 }
 
-pub unsafe fn CmpHelperEQ_string_string(
+pub unsafe fn cmp_helper_eq_string_basic_string_string(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const basic_string<i8>,
     rhs: *const basic_string<i8>,
 ) {
-    if op_eq_i8_char_traits_i8_allocator_i8_string_ref(lhs, rhs) {
-        AssertionSuccess(ret);
+    if string::eq(lhs, rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_string_string(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_string_string(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_string_view_i8_array(
+pub unsafe fn cmp_helper_eq_string_view(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const basic_string_view<i8, char_traits_i8>,
+    lhs: *const basic_string_view<i8, CharTraitsI8>,
     rhs: *const [i8; 16],
 ) {
-    if op_eq_i8_char_traits_i8_1(*lhs, basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(rhs as *const i8))
-    {
-        AssertionSuccess(ret);
+    if eq(*lhs, basic_string_view::<i8, CharTraitsI8>::from_s(rhs as *const i8)) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_string_view_i8_array(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_i8_array(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_1174(
+pub unsafe fn cmp_helper_eq_string_vector(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const vector_pair_i32_i32,
-    rhs: *const vector_pair_i32_i32,
+    lhs: *const VectorStringAllocator,
+    rhs: *const VectorStringAllocator,
 ) {
-    if op_eq_pair_i32_i32_4880(lhs, rhs) {
-        AssertionSuccess(ret);
+    if vector::eq(lhs, rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_ca15(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4::<VectorStringAllocator, VectorStringAllocator>(
+        ret,
+        lhs_expression,
+        rhs_expression,
+        lhs,
+        rhs,
+    );
 }
 
-pub unsafe fn CmpHelperEQ_vector_string_vector_string(
+pub unsafe fn cmp_helper_eq_u8_vector_2(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const vector_string,
-    rhs: *const vector_string,
+    lhs: *const VectorWasmType,
+    rhs: *const VectorWasmType,
 ) {
-    if op_eq_string_allocator_string(lhs, rhs) {
-        AssertionSuccess(ret);
+    if crate::test_::unittests::copies::lib::vector::eq(lhs, rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_vector_string_vector_string(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4::<VectorWasmType, VectorWasmType>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_vector_u8_vector_u8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const vector_JsType,
-    rhs: *const vector_JsType,
-) {
-    if op_eq_u8_allocator_u8(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_vector_u8_vector_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_vector_u32_vector_u32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const vector_BigO,
-    rhs: *const vector_BigO,
-) {
-    if crate::lib::__vector::comparison::op_eq::<u32>(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_vector_u32_vector_u32(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_vector_u16_vector_u16(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const vector_u16,
-    rhs: *const vector_u16,
-) {
-    if crate::lib::__vector::comparison::op_eq::<u16>(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_vector_u16_vector_u16(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_d803(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const vector_SnapshotScopeId,
-    rhs: *const vector_SnapshotScopeId,
-) {
-    if crate::lib::__vector::comparison::op_eq::<SnapshotScopeId>(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_31df(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_d059(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const vector_Tagged_Object,
-    rhs: *const vector_Tagged_Object,
-) {
-    if op_eq_Tagged_Object_6db0(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_ae46(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_u8_ptr_const_u8_ptr(
+pub unsafe fn cmp_helper_eq_u8_ptr_str(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4796,13 +1968,13 @@ pub unsafe fn CmpHelperEQ_u8_ptr_const_u8_ptr(
     rhs: *const *const u8,
 ) {
     if *lhs as *const u8 == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_u8_ptr_const_u8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_str_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_u8_ptr_mutrtcvoid(
+pub unsafe fn cmp_helper_eq_u8_ptr_mutrtcvoid(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4810,13 +1982,13 @@ pub unsafe fn CmpHelperEQ_u8_ptr_mutrtcvoid(
     rhs: *const *mut rt::c_void,
 ) {
     if (*lhs).is_null() {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_u8_ptr_mutrtcvoid(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_mutrtcvoid(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_u8_ptr_u8_ptr(
+pub unsafe fn cmp_helper_eq_u8_ptr_u8(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4824,13 +1996,13 @@ pub unsafe fn CmpHelperEQ_u8_ptr_u8_ptr(
     rhs: *const *mut u8,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_u8_ptr_u8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_u8_ptr_u8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_u8_i32(
+pub unsafe fn cmp_helper_eq_u8_i32(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4838,13 +2010,13 @@ pub unsafe fn CmpHelperEQ_u8_i32(
     rhs: *const i32,
 ) {
     if *lhs as i32 == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_u8_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_u8::<i32>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_u8_u8(
+pub unsafe fn cmp_helper_eq_u8_u8(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4852,13 +2024,13 @@ pub unsafe fn CmpHelperEQ_u8_u8(
     rhs: *const u8,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_u8_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_u8_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_u8_u32(
+pub unsafe fn cmp_helper_eq_u8_u32(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4866,13 +2038,13 @@ pub unsafe fn CmpHelperEQ_u8_u32(
     rhs: *const u32,
 ) {
     if *lhs as u32 == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_u8_u32(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_u8::<u32>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_u8_usize(
+pub unsafe fn cmp_helper_eq_u8_usize(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4880,13 +2052,13 @@ pub unsafe fn CmpHelperEQ_u8_usize(
     rhs: *const usize,
 ) {
     if *lhs as usize == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_u8_usize(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_u8::<usize>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_u8_array_u8_ptr(
+pub unsafe fn cmp_helper_eq_u8_array(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4894,13 +2066,13 @@ pub unsafe fn CmpHelperEQ_u8_array_u8_ptr(
     rhs: *const *mut u8,
 ) {
     if lhs as *const u8 == *rhs as *const u8 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_u8_array_u8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_u8_ptr_u8_array(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_u32_f64(
+pub unsafe fn cmp_helper_eq_u32_f64(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4908,13 +2080,13 @@ pub unsafe fn CmpHelperEQ_u32_f64(
     rhs: *const f64,
 ) {
     if *lhs as f64 == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_u32_f64(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_f64_2::<u32>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_u32_isize(
+pub unsafe fn cmp_helper_eq_u32_isize(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4922,41 +2094,27 @@ pub unsafe fn CmpHelperEQ_u32_isize(
     rhs: *const isize,
 ) {
     if *lhs as isize == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_u32_isize(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_5::<u32, isize>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_u32_atomic_usize(
+pub unsafe fn cmp_helper_eq_u32_usize(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const u32,
-    rhs: *const atomic_usize,
+    rhs: *const AtomicUsize,
 ) {
-    if *lhs as usize == <__Cr___atomic_base_65f19<usize>>::to_usize(rhs as *const __Cr___atomic_base_65f19<usize>) {
-        AssertionSuccess(ret);
+    if *lhs as usize == AtomicBaseUsize::to_usize(rhs as *const AtomicBaseUsize) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_u32_atomic_usize(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_usize_atomic(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_u32_optional_usize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u32,
-    rhs: *const __Cr_optional_15d95<usize>,
-) {
-    if op_eq_u32_usize_0(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_u32_optional_usize(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_u32_u8(
+pub unsafe fn cmp_helper_eq_u32_u8(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4964,13 +2122,13 @@ pub unsafe fn CmpHelperEQ_u32_u8(
     rhs: *const u8,
 ) {
     if *lhs == *rhs as u32 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_u32_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_u8_2::<u32>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_u64_u64(
+pub unsafe fn cmp_helper_eq_u64(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4978,13 +2136,13 @@ pub unsafe fn CmpHelperEQ_u64_u64(
     rhs: *const u64,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_u64_u64(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_5::<u64, u64>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_usize_u8(
+pub unsafe fn cmp_helper_eq_usize(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -4992,13 +2150,13 @@ pub unsafe fn CmpHelperEQ_usize_u8(
     rhs: *const u8,
 ) {
     if *lhs == *rhs as usize {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_usize_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_u8_2::<usize>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_u16_i32(
+pub unsafe fn cmp_helper_eq_u16_i32(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5006,13 +2164,13 @@ pub unsafe fn CmpHelperEQ_u16_i32(
     rhs: *const i32,
 ) {
     if *lhs as i32 == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_u16_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_5::<u16, i32>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_u16_u32(
+pub unsafe fn cmp_helper_eq_u16_u32(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5020,13 +2178,13 @@ pub unsafe fn CmpHelperEQ_u16_u32(
     rhs: *const u32,
 ) {
     if *lhs as u32 == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_u16_u32(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_5::<u16, u32>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_u16_u16(
+pub unsafe fn cmp_helper_eq_u16_u16(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5034,324 +2192,294 @@ pub unsafe fn CmpHelperEQ_u16_u16(
     rhs: *const u16,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_u16_u16(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_5::<u16, u16>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_Maybe_bool_Maybe_bool(
+pub unsafe fn cmp_helper_eq_crash_key_size(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const Maybe<bool>,
-    rhs: *const Maybe<bool>,
+    lhs: *const CrashKeySize,
+    rhs: *const CrashKeySize,
 ) {
-    if Maybe::<bool>::op_eq_Maybe_bool_ref(lhs, rhs) {
-        AssertionSuccess(ret);
+    if *lhs == *rhs {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<Maybe<bool>, Maybe<bool>>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure::<CrashKeySize, CrashKeySize>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_TracedReferenceBase_Local_Object(
+pub unsafe fn cmp_helper_eq_microtasks_policy(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const MicrotasksPolicy,
+    rhs: *const MicrotasksPolicy,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure::<MicrotasksPolicy, MicrotasksPolicy>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_page_permissions(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const PagePermissions,
+    rhs: *const PagePermissions,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure::<PagePermissions, PagePermissions>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_promise_state(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const PromiseState,
+    rhs: *const PromiseState,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_3::<PromiseState, PromiseState>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_traced_reference_base(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const TracedReferenceBase,
     rhs: *const Local<Object>,
 ) {
-    if op_eq_Object(*lhs, rhs) {
-        AssertionSuccess(ret);
+    if v8_traced_handle::eq(*lhs, rhs) {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<TracedReferenceBase, Local<Object>>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure::<TracedReferenceBase, Local<Object>>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_NonTrivial_i32_NonTrivial_i32(
+pub unsafe fn cmp_helper_eq_flag1(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const NonTrivial_i32,
-    rhs: *const NonTrivial_i32,
+    lhs: *const Flag1,
+    rhs: *const i32,
 ) {
-    if crate::test_::unittests::base::small_vector_unittest::op_eq(lhs, rhs) {
-        AssertionSuccess(ret);
+    if *lhs as i32 == *rhs {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<NonTrivial_i32, NonTrivial_i32>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure_7::<Flag1, i32>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_AddressRegion_AddressRegion(
+pub unsafe fn cmp_helper_eq_test_flag(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const TestFlag,
+    rhs: *const TestFlag,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_3::<TestFlag, TestFlag>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_option(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const Option_,
+    rhs: *const i32,
+) {
+    if *lhs as i32 == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_7::<Option_, i32>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_address_region(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const AddressRegion,
     rhs: *const AddressRegion,
 ) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_AddressRegion_AddressRegion(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<AddressRegion, AddressRegion>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_cceb(
+pub unsafe fn cmp_helper_eq_operator_property_flags(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const Flags<u8>,
-    rhs: *const Flags<u8>,
+    lhs: *const Flags<OperatorProperty, u8>,
+    rhs: *const Flags<OperatorProperty, u8>,
 ) {
-    if (*lhs).base_op_eq_T_const_291fb(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_d2cc(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<Flags<OperatorProperty, u8>, Flags<OperatorProperty, u8>>(
+        ret,
+        lhs_expression,
+        rhs_expression,
+        lhs,
+        rhs,
+    );
 }
 
-pub unsafe fn CmpHelperEQ_2e04(
+pub unsafe fn cmp_helper_eq_u32_magic_numbers_for_division(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const MagicNumbersForDivision<u32>,
     rhs: *const MagicNumbersForDivision<u32>,
 ) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_f606(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_magic_numbers_for_division::<u32>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_78e2(
+pub unsafe fn cmp_helper_eq_usize_magic_numbers_for_division(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const MagicNumbersForDivision<usize>,
     rhs: *const MagicNumbersForDivision<usize>,
 ) {
-    if (*lhs).op_eq_MagicNumbersForDivision_usize_ref(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_5e50(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_magic_numbers_for_division::<usize>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_iterator_iterator(
+pub unsafe fn cmp_helper_eq_small_map_iterator(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const SmallMap_16a0_iterator,
-    rhs: *const SmallMap_16a0_iterator,
+    lhs: *const SmallMapIteratorI8,
+    rhs: *const SmallMapIteratorI8,
 ) {
-    if SmallMap_16a0_iterator::base_op_eq_iterator_ref_const_0f9bf(lhs, *rhs) {
-        AssertionSuccess(ret);
+    if SmallMapIteratorI8::eq_string(lhs, *rhs) {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<SmallMap_16a0_iterator, SmallMap_16a0_iterator>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure::<SmallMapIteratorI8, SmallMapIteratorI8>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_StackSlot_const_void_ptr(
+pub unsafe fn cmp_helper_eq_stack_slot(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const Stack_StackSlot,
+    lhs: *const StackSlot,
     rhs: *const *const rt::c_void,
 ) {
     if (*lhs).to_void_ptr() as *const rt::c_void == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_StackSlot_const_void_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_void_stack_slot(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn internal_CmpHelperEQ_Iterator__Iterator__i8_ptr_i8_ptr_Iterator__ref_Iterator__ref_1396_32b95(
+pub unsafe fn cmp_helper_eq_threaded_list_base_iterator(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const ThreadedListBase_Iterator_<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>,
-    rhs: *const ThreadedListBase_Iterator_<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>,
+    lhs: *const ThreadedListBaseIterator<ThreadedListTestNode, OtherTraits>,
+    rhs: *const ThreadedListBaseIterator<ThreadedListTestNode, OtherTraits>,
 ) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<
-        ThreadedListBase_Iterator_<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>,
-        ThreadedListBase_Iterator_<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>,
+    cmp_helper_eq_failure::<
+        ThreadedListBaseIterator<ThreadedListTestNode, OtherTraits>,
+        ThreadedListBaseIterator<ThreadedListTestNode, OtherTraits>,
     >(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_Time_Time(
+pub unsafe fn cmp_helper_eq_time(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const Time,
     rhs: *const Time,
 ) {
-    if (*lhs).base.op_eq((*rhs).base) {
-        AssertionSuccess(ret);
+    if (*lhs).base.eq((*rhs).base) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_Time_Time(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4::<Time, Time>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_37d1(
+pub unsafe fn cmp_helper_eq_u8_vector(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const UniqueArray<i32, *const i32>,
-    rhs: *const span_const_i32_3,
-) {
-    if op_eq_const_i32(lhs, __Cr_span_af3c9::<i32, *const i32>::__Cr_new_T_468_d3d23(*rhs)) {
-        AssertionSuccess(ret);
-        return;
-    }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<UniqueArray<i32, *const i32>, span_const_i32_3>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
-}
-
-pub unsafe fn CmpHelperEQ_UniqueArray_i32_span_const_i32_3(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const UniqueArray<i32>,
-    rhs: *const span_const_i32_3,
-) {
-    if op_eq_i32(lhs, __Cr_span_af3c9::<i32, *const i32>::__Cr_new_T_468_d3d23(*rhs)) {
-        AssertionSuccess(ret);
-        return;
-    }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<UniqueArray<i32>, span_const_i32_3>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
-}
-
-pub unsafe fn CmpHelperEQ_UniqueArray_i32_UniqueArray_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const UniqueArray<i32>,
-    rhs: *const UniqueArray<i32>,
-) {
-    if crate::src::base::unique_array::op_eq::<i32>(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<UniqueArray<i32>, UniqueArray<i32>>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
-}
-
-pub unsafe fn CmpHelperEQ_Vector_const_i8_Vector_const_i8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const base_Vector_d161b<i8>,
-    rhs: *const base_Vector_d161b<i8>,
-) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_Vector_const_i8_Vector_const_i8(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_Vector_const_i32_972f(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const base_Vector_d161b<i32>,
-    rhs: *const base_Vector_d161b<i32>,
-) {
-    if (*lhs).op_eq_Vector_const_i32_ref(*rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_Vector_const_i32_b66c(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_Vector_const_u8_820c(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const base_Vector_d161b<u8>,
+    lhs: *const ConstVector<u8>,
     rhs: *const UniqueArray<u8, *const u8>,
 ) {
-    if op_eq_const_u8(rhs, __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_465_dbea9(*lhs)) {
-        AssertionSuccess(ret);
+    if eq_span::<u8, *const u8>(rhs, span::<u8, *const u8>::from_r_2(*lhs)) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_Vector_const_u8_2e6c(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_6::<ConstVector<u8>, UniqueArray<u8, *const u8>, UniversalPrinter>(
+        ret,
+        lhs_expression,
+        rhs_expression,
+        lhs,
+        rhs,
+    );
 }
 
-pub unsafe fn CmpHelperEQ_Vector_i32_Vector_const_i32(
+pub unsafe fn cmp_helper_eq_i32_vector(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const base_Vector_02473<i32>,
-    rhs: *const base_Vector_d161b<i32>,
+    lhs: *const Vector<i32>,
+    rhs: *const ConstVector<i32>,
 ) {
-    if (*lhs).op_eq_i32(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq_2(*rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_Vector_i32_Vector_const_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4::<Vector<i32>, ConstVector<i32>>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_Vector_i32_Vector_i32(
+pub unsafe fn cmp_helper_eq_i32_vector_2(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const base_Vector_02473<i32>,
-    rhs: *const base_Vector_02473<i32>,
+    lhs: *const Vector<i32>,
+    rhs: *const Vector<i32>,
 ) {
-    if (*lhs).base_op_eq_T_const_c8ab9(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_Vector_i32_Vector_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4::<Vector<i32>, Vector<i32>>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_AllocationSpace_AllocationSpace(
+pub unsafe fn cmp_helper_eq_allocation_space(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5359,13 +2487,13 @@ pub unsafe fn CmpHelperEQ_AllocationSpace_AllocationSpace(
     rhs: *const AllocationSpace,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_AllocationSpace_AllocationSpace(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<AllocationSpace, AllocationSpace>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_52d8(
+pub unsafe fn cmp_helper_eq_atomic_memory_order(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5373,13 +2501,13 @@ pub unsafe fn CmpHelperEQ_52d8(
     rhs: *const AtomicMemoryOrder,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_875f(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<AtomicMemoryOrder, AtomicMemoryOrder>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_BranchHint_BranchHint(
+pub unsafe fn cmp_helper_eq_branch_hint(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5387,27 +2515,41 @@ pub unsafe fn CmpHelperEQ_BranchHint_BranchHint(
     rhs: *const BranchHint,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_BranchHint_BranchHint(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<BranchHint, BranchHint>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_DwarfEncodingSpecifiers_u8(
+pub unsafe fn cmp_helper_eq_dwarf_encoding_specifiers(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const EhFrameConstants_DwarfEncodingSpecifiers,
+    lhs: *const DwarfEncodingSpecifiers,
     rhs: *const u8,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_DwarfEncodingSpecifiers_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_u8_dwarf_encoding_specifiers(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_ElementsKind_ElementsKind(
+pub unsafe fn cmp_helper_eq_dwarf_opcodes(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const DwarfOpcodes,
+    rhs: *const DwarfOpcodes,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure::<DwarfOpcodes, DwarfOpcodes>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_elements_kind(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5415,13 +2557,13 @@ pub unsafe fn CmpHelperEQ_ElementsKind_ElementsKind(
     rhs: *const ElementsKind,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_ElementsKind_ElementsKind(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<ElementsKind, ElementsKind>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_ExtendedMapKind_ExtendedMapKind(
+pub unsafe fn cmp_helper_eq_extended_map_kind(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5429,13 +2571,13 @@ pub unsafe fn CmpHelperEQ_ExtendedMapKind_ExtendedMapKind(
     rhs: *const ExtendedMapKind,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_ExtendedMapKind_ExtendedMapKind(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<ExtendedMapKind, ExtendedMapKind>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_FlagValue_u32_f64(
+pub unsafe fn cmp_helper_eq_u32_flag_value(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5443,13 +2585,13 @@ pub unsafe fn CmpHelperEQ_FlagValue_u32_f64(
     rhs: *const f64,
 ) {
     if (*lhs).to_u32() as f64 == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_FlagValue_u32_f64(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_f64(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_4435(
+pub unsafe fn cmp_helper_eq_function_syntax_kind(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5457,33 +2599,69 @@ pub unsafe fn CmpHelperEQ_4435(
     rhs: *const FunctionSyntaxKind,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_b5ed(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<FunctionSyntaxKind, FunctionSyntaxKind>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_HandleLike_HandleLike(
+pub unsafe fn cmp_helper_eq_handle_like(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const HandleLike,
     rhs: *const HandleLike,
 ) {
-    if crate::test_::unittests::zone::zone_compact_set_unittest::op_eq(*lhs, *rhs) {
-        AssertionSuccess(ret);
+    if zone_compact_set_unittest::eq(*lhs, *rhs) {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<HandleLike, HandleLike>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure::<HandleLike, HandleLike>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_InstanceType_InstanceType(
+pub unsafe fn cmp_helper_eq_heap_entry_type(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const HeapEntryType,
+    rhs: *const HeapEntryType,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_3::<HeapEntryType, HeapEntryType>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_heap_graph_edge_type(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const HeapGraphEdgeType,
+    rhs: *const HeapGraphEdgeType,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_3::<HeapGraphEdgeType, HeapGraphEdgeType>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_inline_cache_state(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const InlineCacheState,
+    rhs: *const InlineCacheState,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure::<InlineCacheState, InlineCacheState>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_instance_type(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5491,13 +2669,13 @@ pub unsafe fn CmpHelperEQ_InstanceType_InstanceType(
     rhs: *const InstanceType,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_InstanceType_InstanceType(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<InstanceType, InstanceType>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_LanguageMode_LanguageMode(
+pub unsafe fn cmp_helper_eq_language_mode(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5505,13 +2683,13 @@ pub unsafe fn CmpHelperEQ_LanguageMode_LanguageMode(
     rhs: *const LanguageMode,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_LanguageMode_LanguageMode(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<LanguageMode, LanguageMode>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_2c4c(
+pub unsafe fn cmp_helper_eq_machine_representation(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5519,13 +2697,19 @@ pub unsafe fn CmpHelperEQ_2c4c(
     rhs: *const MachineRepresentation,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_349c(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<MachineRepresentation, MachineRepresentation>(
+        ret,
+        lhs_expression,
+        rhs_expression,
+        lhs,
+        rhs,
+    );
 }
 
-pub unsafe fn CmpHelperEQ_MachineType_MachineType(
+pub unsafe fn cmp_helper_eq_machine_type(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5533,13 +2717,27 @@ pub unsafe fn CmpHelperEQ_MachineType_MachineType(
     rhs: *const MachineType,
 ) {
     if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_MachineType_MachineType(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<MachineType, MachineType>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_ParseRestriction_3f59(
+pub unsafe fn cmp_helper_eq_memory_reducer_id(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const MemoryReducerId,
+    rhs: *const MemoryReducerId,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_3::<MemoryReducerId, MemoryReducerId>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_parse_restriction(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5547,41 +2745,55 @@ pub unsafe fn CmpHelperEQ_ParseRestriction_3f59(
     rhs: *const ParseRestriction,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_ParseRestriction_7801(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<ParseRestriction, ParseRestriction>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_FunctionId_FunctionId(
+pub unsafe fn cmp_helper_eq_rounding_mode(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const Runtime_FunctionId,
-    rhs: *const Runtime_FunctionId,
+    lhs: *const RoundingMode,
+    rhs: *const i32,
+) {
+    if *lhs as i32 == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_7::<RoundingMode, i32>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_function_id(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const FunctionId,
+    rhs: *const FunctionId,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_FunctionId_FunctionId(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<FunctionId, FunctionId>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_Flags_Flags(
+pub unsafe fn cmp_helper_eq_scope_info_flags(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const ScopeInfo_Flags,
-    rhs: *const ScopeInfo_Flags,
+    lhs: *const ScopeInfoFlags,
+    rhs: *const ScopeInfoFlags,
 ) {
     if (*lhs).base.to_u32() == (*rhs).base.to_u32() {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_Flags_Flags(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<ScopeInfoFlags, ScopeInfoFlags>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_ScopeType_i32(
+pub unsafe fn cmp_helper_eq_scope_type_i32(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5589,13 +2801,13 @@ pub unsafe fn CmpHelperEQ_ScopeType_i32(
     rhs: *const i32,
 ) {
     if *lhs as i32 == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_ScopeType_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_7::<ScopeType, i32>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_ScopeType_ScopeType(
+pub unsafe fn cmp_helper_eq_scope_type_scope_type(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5603,139 +2815,38 @@ pub unsafe fn CmpHelperEQ_ScopeType_ScopeType(
     rhs: *const ScopeType,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_ScopeType_ScopeType(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<ScopeType, ScopeType>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_SegmentBase_SegmentBase(
+pub unsafe fn cmp_helper_eq_compilation_kind(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const SegmentedTableBase_SegmentBase,
-    rhs: *const SegmentedTableBase_SegmentBase,
+    lhs: *const CompilationKind,
+    rhs: *const CompilationKind,
 ) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if *lhs == *rhs {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<
-        SegmentedTableBase_SegmentBase,
-        SegmentedTableBase_SegmentBase,
-    >(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure::<CompilationKind, CompilationKind>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_6ce2(
+pub unsafe fn cmp_helper_eq_segment_base(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const Tagged_HeapObject,
-    rhs: *const Tagged_HeapObject,
+    lhs: *const SegmentedTableBaseSegmentBase,
+    rhs: *const SegmentedTableBaseSegmentBase,
 ) {
-    if (*lhs).base.op_eq::<1>((*rhs).base) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_eb4a(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_Tagged_Map_Tagged_ReadOnly_Map(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const internal_Tagged_c3d49<Map>,
-    rhs: *const Tagged_ReadOnly_Map,
-) {
-    if (*lhs).base.base.op_eq::<1>((*rhs).base.base.base) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_Tagged_Map_Tagged_ReadOnly_Map(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_Tagged_Object_Tagged_Object(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Tagged_Object,
-    rhs: *const Tagged_Object,
-) {
-    if (*lhs).base.op_eq::<1>((*rhs).base) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_Tagged_Object_Tagged_Object(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_Tagged_Object_Tagged_Smi(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Tagged_Object,
-    rhs: *const Tagged_Smi,
-) {
-    if (*lhs).base.op_eq::<1>((*rhs).base) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_Tagged_Object_Tagged_Smi(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_7707(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Tagged_ReadOnly_WeakArrayList,
-    rhs: *const Tagged_Object,
-) {
-    if (*lhs).base.base.base.op_eq::<1>((*rhs).base) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_2272(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_Tagged_Smi_Tagged_Smi(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Tagged_Smi,
-    rhs: *const Tagged_Smi,
-) {
-    if (*lhs).base.op_eq::<1>((*rhs).base) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_Tagged_Smi_Tagged_Smi(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_Tagged_Smi_Tagged_Number(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Tagged_Smi,
-    rhs: *const Tagged_Number,
-) {
-    if (*lhs).base.op_eq::<1>((*rhs).base.base) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_Tagged_Smi_Tagged_Number(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_36d4(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Tagged_MaybeObject,
-    rhs: *const Tagged_MaybeObject,
-) {
-    if (*lhs).base.op_eq::<0>((*rhs).base) {
-        AssertionSuccess(ret);
-        return;
-    }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<Tagged_MaybeObject, Tagged_MaybeObject>(
+    cmp_helper_eq_failure::<SegmentedTableBaseSegmentBase, SegmentedTableBaseSegmentBase>(
         ret,
         lhs_expression,
         rhs_expression,
@@ -5744,7 +2855,133 @@ pub unsafe fn CmpHelperEQ_36d4(
     );
 }
 
-pub unsafe fn CmpHelperEQ_6fda(
+pub unsafe fn cmp_helper_eq_heap_object(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const TaggedHeapObject,
+    rhs: *const TaggedHeapObject,
+) {
+    if (*lhs).base.eq((*rhs).base) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_3::<TaggedHeapObject, TaggedHeapObject>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_map(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const Tagged<Map>,
+    rhs: *const TaggedMapReadOnly,
+) {
+    if (*lhs).base.base.eq((*rhs).base.base.base) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_3::<Tagged<Map>, TaggedMapReadOnly>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_object_object(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const TaggedObject,
+    rhs: *const TaggedObject,
+) {
+    if (*lhs).base.eq((*rhs).base) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_object_object(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_object_smi(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const TaggedObject,
+    rhs: *const TaggedSmi,
+) {
+    if (*lhs).base.eq((*rhs).base) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_smi_object(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_weak_array_list(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const TaggedWeakArrayListReadOnly,
+    rhs: *const TaggedObject,
+) {
+    if (*lhs).base.base.base.eq((*rhs).base) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_object_weak_array_list(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_smi_smi(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const TaggedSmi,
+    rhs: *const TaggedSmi,
+) {
+    if (*lhs).base.eq((*rhs).base) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_smi_smi(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_smi_number(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const TaggedSmi,
+    rhs: *const TaggedNumber,
+) {
+    if (*lhs).base.eq((*rhs).base.base) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_number(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_maybe_object(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const TaggedMaybeObject,
+    rhs: *const TaggedMaybeObject,
+) {
+    if (*lhs).base.eq((*rhs).base) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure::<TaggedMaybeObject, TaggedMaybeObject>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_try_abort_result(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const TryAbortResult,
+    rhs: *const TryAbortResult,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure::<TryAbortResult, TryAbortResult>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_variable_allocation_info(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5752,13 +2989,47 @@ pub unsafe fn CmpHelperEQ_6fda(
     rhs: *const VariableAllocationInfo,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_c9c7(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<VariableAllocationInfo, VariableAllocationInfo>(
+        ret,
+        lhs_expression,
+        rhs_expression,
+        lhs,
+        rhs,
+    );
 }
 
-pub unsafe fn CmpHelperEQ_AddressingMode_AddressingMode(
+pub unsafe fn cmp_helper_eq_variable_location(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const VariableLocation,
+    rhs: *const VariableLocation,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_3::<VariableLocation, VariableLocation>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_variable_mode(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const VariableMode,
+    rhs: *const VariableMode,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure::<VariableMode, VariableMode>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_addressing_mode(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5766,13 +3037,13 @@ pub unsafe fn CmpHelperEQ_AddressingMode_AddressingMode(
     rhs: *const AddressingMode,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_AddressingMode_AddressingMode(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4::<AddressingMode, AddressingMode>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_ArchOpcode_ArchOpcode(
+pub unsafe fn cmp_helper_eq_arch_opcode(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5780,41 +3051,27 @@ pub unsafe fn CmpHelperEQ_ArchOpcode_ArchOpcode(
     rhs: *const ArchOpcode,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_ArchOpcode_ArchOpcode(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4::<ArchOpcode, ArchOpcode>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_73f5(
+pub unsafe fn cmp_helper_eq_displacement_mode(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const DeoptimizeParameters,
-    rhs: *const DeoptimizeParameters,
+    lhs: *const DisplacementMode,
+    rhs: *const DisplacementMode,
 ) {
-    if op_eq_DeoptimizeParameters(*lhs, *rhs) {
-        AssertionSuccess(ret);
+    if *lhs == *rhs {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_9998(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<DisplacementMode, DisplacementMode>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_ElementAccess_ElementAccess(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ElementAccess,
-    rhs: *const ElementAccess,
-) {
-    if op_eq_ElementAccess_ref(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_ElementAccess_ElementAccess(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_FlagsCondition_FlagsCondition(
+pub unsafe fn cmp_helper_eq_flags_condition(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5822,13 +3079,13 @@ pub unsafe fn CmpHelperEQ_FlagsCondition_FlagsCondition(
     rhs: *const FlagsCondition,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_FlagsCondition_FlagsCondition(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4::<FlagsCondition, FlagsCondition>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_FlagsMode_FlagsMode(
+pub unsafe fn cmp_helper_eq_flags_mode(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5836,109 +3093,103 @@ pub unsafe fn CmpHelperEQ_FlagsMode_FlagsMode(
     rhs: *const FlagsMode,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_FlagsMode_FlagsMode(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4::<FlagsMode, FlagsMode>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_FrameStateInfo_FrameStateInfo(
+pub unsafe fn cmp_helper_eq_instruction_operand_kind(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const FrameStateInfo,
-    rhs: *const FrameStateInfo,
+    lhs: *const InstructionOperandKind,
+    rhs: *const InstructionOperandKind,
 ) {
-    if crate::src::compiler::frame_states::op_eq(lhs, rhs) {
-        AssertionSuccess(ret);
+    if *lhs == *rhs {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_FrameStateInfo_FrameStateInfo(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<InstructionOperandKind, InstructionOperandKind>(
+        ret,
+        lhs_expression,
+        rhs_expression,
+        lhs,
+        rhs,
+    );
 }
 
-pub unsafe fn CmpHelperEQ_e2ba(
+pub unsafe fn cmp_helper_eq_ir_opcode_value_u16(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const IfValueParameters,
-    rhs: *const IfValueParameters,
-) {
-    if op_eq_IfValueParameters_ref(lhs, rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    CmpHelperEQFailure_1489(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_Value_u16(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const IrOpcode_Value,
+    lhs: *const IrOpcodeValue,
     rhs: *const u16,
 ) {
     if *lhs as i32 == *rhs as i32 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_Value_u16(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_7::<IrOpcodeValue, u16>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_Value_Value(
+pub unsafe fn cmp_helper_eq_ir_opcode_value_ir_opcode_value(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const IrOpcode_Value,
-    rhs: *const IrOpcode_Value,
+    lhs: *const IrOpcodeValue,
+    rhs: *const IrOpcodeValue,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_Value_Value(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<IrOpcodeValue, IrOpcodeValue>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn internal_CmpHelperEQ_const_iterator_const_iterator_i8_ptr_i8_ptr_const_iterator_ref_const_iterator_9229a(
+pub unsafe fn cmp_helper_eq_lane_size(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const Node_Inputs_const_iterator,
-    rhs: *const Node_Inputs_const_iterator,
+    lhs: *const LaneSize,
+    rhs: *const LaneSize,
 ) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if *lhs == *rhs {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<Node_Inputs_const_iterator, Node_Inputs_const_iterator>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure::<LaneSize, LaneSize>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn internal_CmpHelperEQ_const_iterator_const_iterator_i8_ptr_i8_ptr_const_iterator_ref_const_iterator_02123(
+pub unsafe fn cmp_helper_eq_const_iterator(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const Node_Uses_const_iterator,
-    rhs: *const Node_Uses_const_iterator,
+    lhs: *const InputsConstIterator,
+    rhs: *const InputsConstIterator,
 ) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<Node_Uses_const_iterator, Node_Uses_const_iterator>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure::<InputsConstIterator, InputsConstIterator>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_4e93(
+pub unsafe fn cmp_helper_eq_const_iterator_2(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const UsesConstIterator,
+    rhs: *const UsesConstIterator,
+) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure::<UsesConstIterator, UsesConstIterator>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_number_operation_hint(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -5946,55 +3197,75 @@ pub unsafe fn CmpHelperEQ_4e93(
     rhs: *const NumberOperationHint,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_1b7e(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<NumberOperationHint, NumberOperationHint>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_Property_Flags_Property_u8(
+pub unsafe fn cmp_helper_eq_operator_property(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const Operator_Property,
-    rhs: *const Flags<u8>,
+    lhs: *const OperatorProperty,
+    rhs: *const Flags<OperatorProperty, u8>,
 ) {
-    if (*rhs).base_op_eq_T_const_847c7(*lhs) {
-        AssertionSuccess(ret);
+    if (*rhs).eq_3(*lhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_Property_Flags_Property_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<OperatorProperty, Flags<OperatorProperty, u8>>(
+        ret,
+        lhs_expression,
+        rhs_expression,
+        lhs,
+        rhs,
+    );
 }
 
-pub unsafe fn CmpHelperEQ_2392(
+pub unsafe fn cmp_helper_eq_record_write_mode(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const StoreRepresentation,
-    rhs: *const StoreRepresentation,
+    lhs: *const RecordWriteMode,
+    rhs: *const RecordWriteMode,
 ) {
-    if op_eq_StoreRepresentation(*lhs, *rhs) {
-        AssertionSuccess(ret);
+    if *lhs == *rhs {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_7f0f(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure::<RecordWriteMode, RecordWriteMode>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_9a52(
+pub unsafe fn cmp_helper_eq_canonical_shuffle(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const WasmTypeCheckConfig,
-    rhs: *const WasmTypeCheckConfig,
+    lhs: *const CanonicalShuffle,
+    rhs: *const CanonicalShuffle,
 ) {
-    if crate::src::compiler::wasm_compiler_definitions::op_eq(*lhs, *rhs) {
-        AssertionSuccess(ret);
+    if *lhs == *rhs {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_5947(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure::<CanonicalShuffle, CanonicalShuffle>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_WriteBarrierKind_26a0(
+pub unsafe fn cmp_helper_eq_vector_length(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const VectorLength,
+    rhs: *const VectorLength,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure::<VectorLength, VectorLength>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_write_barrier_kind(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -6002,89 +3273,83 @@ pub unsafe fn CmpHelperEQ_WriteBarrierKind_26a0(
     rhs: *const WriteBarrierKind,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_WriteBarrierKind_3172(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<WriteBarrierKind, WriteBarrierKind>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_BlockIndex_BlockIndex(
+pub unsafe fn cmp_helper_eq_block_index(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const BlockIndex,
     rhs: *const BlockIndex,
 ) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_BlockIndex_BlockIndex(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<BlockIndex, BlockIndex>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn internal_CmpHelperEQ_Kind_Kind_i8_ptr_i8_ptr_Kind_ref_Kind_ref_1396_546b1(
+pub unsafe fn cmp_helper_eq_comparison_op_kind(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const ComparisonOp_Kind,
-    rhs: *const ComparisonOp_Kind,
+    lhs: *const ComparisonOpKind,
+    rhs: *const ComparisonOpKind,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_Kind_Kind(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<ComparisonOpKind, ComparisonOpKind>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn internal_CmpHelperEQ_Kind_Kind_i8_ptr_i8_ptr_Kind_ref_Kind_ref_1396_5c419(
+pub unsafe fn cmp_helper_eq_constant_op_kind(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const LoadOp_Kind,
-    rhs: *const LoadOp_Kind,
+    lhs: *const ConstantOpKind,
+    rhs: *const ConstantOpKind,
 ) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if *lhs == *rhs {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<LoadOp_Kind, LoadOp_Kind>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure::<ConstantOpKind, ConstantOpKind>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_9707(
+pub unsafe fn cmp_helper_eq_load_op_kind(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const MemoryRepresentation,
-    rhs: *const MemoryRepresentation,
+    lhs: *const LoadOpKind,
+    rhs: *const LoadOpKind,
 ) {
-    if crate::src::compiler::turboshaft::representations::op_eq(*lhs, *rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_e54d(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure::<LoadOpKind, LoadOpKind>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_OpIndex_OpIndex(
+pub unsafe fn cmp_helper_eq_op_index(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const OpIndex,
     rhs: *const OpIndex,
 ) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_OpIndex_OpIndex(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<OpIndex, OpIndex>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_Operation_ptr_const_ChangeOp_ptr(
+pub unsafe fn cmp_helper_eq_operation_change_op(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -6092,10 +3357,10 @@ pub unsafe fn CmpHelperEQ_Operation_ptr_const_ChangeOp_ptr(
     rhs: *const *const ChangeOp,
 ) {
     if *lhs as *const Operation == &raw const (**rhs).base.base.base {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_f29ab::<Operation, ChangeOp>(
+    cmp_helper_eq_failure_ptr_ptr::<*mut Operation, *const ChangeOp, Operation, ChangeOp>(
         ret,
         lhs_expression,
         rhs_expression,
@@ -6104,7 +3369,7 @@ pub unsafe fn CmpHelperEQ_Operation_ptr_const_ChangeOp_ptr(
     );
 }
 
-pub unsafe fn CmpHelperEQ_Operation_ptr_const_LoadOp_ptr(
+pub unsafe fn cmp_helper_eq_operation_load_op(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -6112,10 +3377,10 @@ pub unsafe fn CmpHelperEQ_Operation_ptr_const_LoadOp_ptr(
     rhs: *const *const LoadOp,
 ) {
     if *lhs as *const Operation == &raw const (**rhs).base.base {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_f29ab::<Operation, LoadOp>(
+    cmp_helper_eq_failure_ptr_ptr::<*mut Operation, *const LoadOp, Operation, LoadOp>(
         ret,
         lhs_expression,
         rhs_expression,
@@ -6124,32 +3389,18 @@ pub unsafe fn CmpHelperEQ_Operation_ptr_const_LoadOp_ptr(
     );
 }
 
-pub unsafe fn CmpHelperEQ_86b7(
+pub unsafe fn cmp_helper_eq_register_representation(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const RegisterRepresentation,
     rhs: *const RegisterRepresentation,
 ) {
-    if op_eq_MaybeRegisterRepresentation((*lhs).base, (*rhs).base) {
-        AssertionSuccess(ret);
+    if representations::eq((*lhs).base, (*rhs).base) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_a383(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_Snapshot_Snapshot(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const SnapshotTable_Snapshot<i32>,
-    rhs: *const SnapshotTable_Snapshot<i32>,
-) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<SnapshotTable_Snapshot<i32>, SnapshotTable_Snapshot<i32>>(
+    cmp_helper_eq_failure_3::<RegisterRepresentation, RegisterRepresentation>(
         ret,
         lhs_expression,
         rhs_expression,
@@ -6158,24 +3409,47 @@ pub unsafe fn CmpHelperEQ_Snapshot_Snapshot(
     );
 }
 
-pub unsafe fn CmpHelperEQ_cca3(
+pub unsafe fn cmp_helper_eq_snapshot_table_snapshot(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const SnapshotTableKey_i32_NoKeyData,
-    rhs: *const SnapshotTableKey_i32_NoKeyData,
+    lhs: *const SnapshotTableSnapshot<i32>,
+    rhs: *const SnapshotTableSnapshot<i32>,
 ) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<
-        SnapshotTableKey_i32_NoKeyData,
-        SnapshotTableKey_i32_NoKeyData,
-    >(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure::<SnapshotTableSnapshot<i32>, SnapshotTableSnapshot<i32>>(
+        ret,
+        lhs_expression,
+        rhs_expression,
+        lhs,
+        rhs,
+    );
 }
 
-pub unsafe fn CmpHelperEQ_Bytecode_Bytecode(
+pub unsafe fn cmp_helper_eq_i32_snapshot_table_key(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const SnapshotTableKeyNoKeyData,
+    rhs: *const SnapshotTableKeyNoKeyData,
+) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure::<SnapshotTableKeyNoKeyData, SnapshotTableKeyNoKeyData>(
+        ret,
+        lhs_expression,
+        rhs_expression,
+        lhs,
+        rhs,
+    );
+}
+
+pub unsafe fn cmp_helper_eq_bytecode(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -6183,13 +3457,13 @@ pub unsafe fn CmpHelperEQ_Bytecode_Bytecode(
     rhs: *const Bytecode,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_Bytecode_Bytecode(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4::<Bytecode, Bytecode>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_OperandScale_OperandScale(
+pub unsafe fn cmp_helper_eq_operand_scale(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -6197,24 +3471,24 @@ pub unsafe fn CmpHelperEQ_OperandScale_OperandScale(
     rhs: *const OperandScale,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_OperandScale_OperandScale(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4::<OperandScale, OperandScale>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn internal_CmpHelperEQ_Iterator__Iterator__i8_ptr_i8_ptr_Iterator__ref_Iterator__ref_1396_6d2be(
+pub unsafe fn cmp_helper_eq_kna_map_iterator(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const HAMT_Iterator_<i32, i32>,
-    rhs: *const HAMT_Iterator_<i32, i32>,
+    lhs: *const KnaMapIteratorI32I32KnaMap,
+    rhs: *const KnaMapConstIteratorI32KnaMap,
 ) {
-    if HAMT_Iterator_::<i32, i32>::op_eq(lhs, rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq::<5>(rhs) {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<HAMT_Iterator_<i32, i32>, HAMT_Iterator_<i32, i32>>(
+    cmp_helper_eq_failure::<KnaMapIteratorI32I32KnaMap, KnaMapConstIteratorI32KnaMap>(
         ret,
         lhs_expression,
         rhs_expression,
@@ -6223,92 +3497,63 @@ pub unsafe fn internal_CmpHelperEQ_Iterator__Iterator__i8_ptr_i8_ptr_Iterator__r
     );
 }
 
-pub unsafe fn CmpHelperEQ_iterator_const_iterator(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const KnaMap_i32_KnaMap_i32_i32_4_4_iterator,
-    rhs: *const KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator,
-) {
-    if (*lhs).op_eq::<5>(rhs) {
-        AssertionSuccess(ret);
-        return;
-    }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<
-        KnaMap_i32_KnaMap_i32_i32_4_4_iterator,
-        KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator,
-    >(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn CmpHelperEQ_LineAndColumn_LineAndColumn(
+pub unsafe fn cmp_helper_eq_line_and_column(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const LineAndColumn,
     rhs: *const LineAndColumn,
 ) {
-    if (*lhs).op_eq(rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(rhs) {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<LineAndColumn, LineAndColumn>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure::<LineAndColumn, LineAndColumn>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_SourcePosition_SourcePosition(
+pub unsafe fn cmp_helper_eq_source_position(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const SourcePosition,
     rhs: *const SourcePosition,
 ) {
-    if SourcePosition::op_eq(lhs, rhs) {
-        AssertionSuccess(ret);
+    if SourcePosition::eq(lhs, rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_SourcePosition_SourcePosition(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_4::<SourcePosition, SourcePosition>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_CallTarget_CallTarget(
+pub unsafe fn cmp_helper_eq_call_target(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const CallTarget,
     rhs: *const CallTarget,
 ) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<CallTarget, CallTarget>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure::<CallTarget, CallTarget>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_a67c(
+pub unsafe fn cmp_helper_eq_canonical_type_index(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const CanonicalTypeIndex,
     rhs: *const CanonicalTypeIndex,
 ) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_030d(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<CanonicalTypeIndex, CanonicalTypeIndex>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_GenericKind_GenericKind(
+pub unsafe fn cmp_helper_eq_generic_kind(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -6316,120 +3561,108 @@ pub unsafe fn CmpHelperEQ_GenericKind_GenericKind(
     rhs: *const GenericKind,
 ) {
     if *lhs == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<GenericKind, GenericKind>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure::<GenericKind, GenericKind>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_HeapType_HeapType(
+pub unsafe fn cmp_helper_eq_heap_type(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const HeapType,
     rhs: *const HeapType,
 ) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967::<HeapType, HeapType>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure::<HeapType, HeapType>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_IndependentHeapType_ValueType(
+pub unsafe fn cmp_helper_eq_independent_heap_type(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const IndependentHeapType,
     rhs: *const ValueType,
 ) {
-    if (*lhs).base.op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).base.eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_IndependentHeapType_ValueType(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<IndependentHeapType, ValueType>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_IndependentValueType_ValueType(
+pub unsafe fn cmp_helper_eq_independent_value_type(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const IndependentValueType,
     rhs: *const ValueType,
 ) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_IndependentValueType_ValueType(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<IndependentValueType, ValueType>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_LiftoffRegList_LiftoffRegList(
+pub unsafe fn cmp_helper_eq_liftoff_reg_list(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const LiftoffRegList,
     rhs: *const LiftoffRegList,
 ) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_LiftoffRegList_LiftoffRegList(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<LiftoffRegList, LiftoffRegList>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_ValueType_IndependentHeapType(
+pub unsafe fn cmp_helper_eq_value_type_independent_heap_type(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const ValueType,
     rhs: *const IndependentHeapType,
 ) {
-    if (*rhs).base.op_eq(*lhs) {
-        AssertionSuccess(ret);
+    if (*rhs).base.eq(*lhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_ValueType_IndependentHeapType(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<ValueType, IndependentHeapType>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_ValueType_ValueType(
+pub unsafe fn cmp_helper_eq_value_type_value_type(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const ValueType,
     rhs: *const ValueType,
 ) {
-    if (*lhs).op_eq(*rhs) {
-        AssertionSuccess(ret);
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_ValueType_ValueType(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3::<ValueType, ValueType>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn internal_CmpHelperEQ_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1396_dc3b9(
+pub unsafe fn cmp_helper_eq_wasm_debug_symbols_type(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
-    rhs: *const Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
+    lhs: *const WasmDebugSymbolsType,
+    rhs: *const WasmDebugSymbolsType,
 ) {
-    if rt::fn_address(*lhs) == rt::fn_address(*rhs) {
-        AssertionSuccess(ret);
+    if *lhs == *rhs {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1379_a9d05(
+    cmp_helper_eq_failure_3::<WasmDebugSymbolsType, WasmDebugSymbolsType>(
         ret,
         lhs_expression,
         rhs_expression,
@@ -6438,27 +3671,35 @@ pub unsafe fn internal_CmpHelperEQ_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1396_dc3b9(
     );
 }
 
-pub unsafe fn internal_CmpHelperEQ_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1396_84122(
+pub unsafe fn cmp_helper_eq_dispatch_code(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const Option<unsafe fn(*mut rt::c_void)>,
-    rhs: *const Option<unsafe fn(*mut rt::c_void)>,
+    lhs: *const DispatchCode,
+    rhs: *const DispatchCode,
 ) {
-    if rt::fn_address(*lhs) == rt::fn_address(*rhs) {
-        AssertionSuccess(ret);
+    if *lhs == *rhs {
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1379_bcbbd(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure::<DispatchCode, DispatchCode>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn internal_CmpHelperEQ_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1396_4567f(
+pub unsafe fn cmp_helper_eq_cbor_token_tag(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const CBORTokenTag,
+    rhs: *const CBORTokenTag,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure::<CBORTokenTag, CBORTokenTag>(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_fn(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -6466,19 +3707,13 @@ pub unsafe fn internal_CmpHelperEQ_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1396_4567f(
     rhs: *const Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
 ) {
     if rt::fn_address(lhs) == rt::fn_address(*rhs) {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    internal_CmpHelperEQFailure_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1379_90330(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure_fn(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn CmpHelperEQ_void_ptr_const_void_ptr(
+pub unsafe fn cmp_helper_eq_void_void_2(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -6486,1980 +3721,313 @@ pub unsafe fn CmpHelperEQ_void_ptr_const_void_ptr(
     rhs: *const *const rt::c_void,
 ) {
     if *lhs as *const rt::c_void == *rhs {
-        AssertionSuccess(ret);
+        assertion_success(ret);
         return;
     }
-    CmpHelperEQFailure_void_ptr_const_void_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_void_void_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 impl EqHelper {
     /// This templatized version is for the general case.
     #[inline]
-    pub unsafe fn internal_Compare_Elem_Elem_i8_ptr_i8_ptr_Elem_ref_Elem_ref_1415_0a83e(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem,
-        rhs: *const DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem,
-    ) {
-        internal_CmpHelperEQ_Elem_Elem_i8_ptr_i8_ptr_Elem_ref_Elem_ref_1396_5b558(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            lhs,
-            rhs,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_Compare_Elem_Elem_i8_ptr_i8_ptr_Elem_ref_Elem_ref_1415_f5f9f(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const DoublyThreadedListTest_BasicTest_Test_TestBody_Elem,
-        rhs: *const DoublyThreadedListTest_BasicTest_Test_TestBody_Elem,
-    ) {
-        internal_CmpHelperEQ_Elem_Elem_i8_ptr_i8_ptr_Elem_ref_Elem_ref_1396_914a0(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            lhs,
-            rhs,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Compare_bool_i32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const bool,
-        rhs: *const i32,
-    ) {
-        CmpHelperEQ_bool_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_bool_SourceLocation(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const bool,
-        rhs: *const SourceLocation,
-    ) {
-        CmpHelperEQ_bool_SourceLocation(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_i8_ptr_i8_ptr(
+    pub unsafe fn compare_i8_ptr(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const *mut i8,
         rhs: *const *mut i8,
     ) {
-        CmpHelperEQ_i8_ptr_i8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_i8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_f8d31(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const i8,
-        rhs: *const i8,
-    ) {
-        internal_CmpHelperEQ_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1396_af2eb(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            lhs,
-            rhs,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Compare_i8_array_const_i8_ptr(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const [i8; 1],
-        rhs: *const *const i8,
-    ) {
-        CmpHelperEQ_i8_array_const_i8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_const_i8_ptr_const_i8_ptr(
+    pub unsafe fn compare_str_str(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const *const i8,
         rhs: *const *const i8,
     ) {
-        CmpHelperEQ_const_i8_ptr_const_i8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_str_str(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_const_i8_ptr_string(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const *const i8,
-        rhs: *const basic_string<i8>,
-    ) {
-        CmpHelperEQ_const_i8_ptr_string(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_const_i8_ptr_string_view(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const *const i8,
-        rhs: *const basic_string_view<i8, char_traits_i8>,
-    ) {
-        CmpHelperEQ_const_i8_ptr_string_view(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_const_i32_ptr_i32_array(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const *const i32,
-        rhs: *const [i32; 3],
-    ) {
-        CmpHelperEQ_const_i32_ptr_i32_array(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_const_u8_ptr_const_u8_ptr(
+    pub unsafe fn compare_str_str_2(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const *const u8,
         rhs: *const *const u8,
     ) {
-        CmpHelperEQ_const_u8_ptr_const_u8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_str_str_2(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_const_u8_ptr_u8_ptr(
+    pub unsafe fn compare_str_u8(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const *const u8,
         rhs: *const *mut u8,
     ) {
-        CmpHelperEQ_const_u8_ptr_u8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_str_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_const_LoadOp_ptr_Operation_ptr(
+    pub unsafe fn compare_load_op(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const *const LoadOp,
         rhs: *const *mut Operation,
     ) {
-        CmpHelperEQ_const_LoadOp_ptr_Operation_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_load_op(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_const_void_ptr_const_void_ptr(
+    pub unsafe fn compare_void_void(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const *const rt::c_void,
         rhs: *const *const rt::c_void,
     ) {
-        CmpHelperEQ_const_void_ptr_const_void_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_void_void(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_const_void_ptr_StackSlot(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const *const rt::c_void,
-        rhs: *const Stack_StackSlot,
-    ) {
-        CmpHelperEQ_const_void_ptr_StackSlot(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_1444(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const *mut CompactableGCed,
-        rhs: *const BasicMember_CompactableGCed_9dbc,
-    ) {
-        CmpHelperEQ_89b0(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Foo_ptr_const_void_ptr(
+    pub unsafe fn compare_foo(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const *mut Foo,
         rhs: *const *const rt::c_void,
     ) {
-        CmpHelperEQ_Foo_ptr_const_void_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_foo(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_85d0(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const BasicMember_CompactableGCed_9dbc,
-        rhs: *const *mut CompactableGCed,
-    ) {
-        CmpHelperEQ_4971(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_dd46(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const BasicPersistent<SuperClass, StrongPersistentPolicy>,
-        rhs: *const BasicPersistent<SubClass, StrongPersistentPolicy>,
-    ) {
-        CmpHelperEQ_2513(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_SentinelPointer_fe06(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const SentinelPointer,
-        rhs: *const MemberWithCustomBarrier,
-    ) {
-        CmpHelperEQ_SentinelPointer_28ed(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_i32_ptr_i32_array(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const *mut i32,
-        rhs: *const [i32; 3],
-    ) {
-        CmpHelperEQ_i32_ptr_i32_array(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_i32_f64(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const i32,
-        rhs: *const f64,
-    ) {
-        CmpHelperEQ_i32_f64(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_i32_i16(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const i32,
-        rhs: *const i16,
-    ) {
-        CmpHelperEQ_i32_i16(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn internal_Compare_i32_i8_i8_ptr_i8_ptr_i32_ref_i8_ref_1415_128fc(
+    pub unsafe fn compare_i32(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const i32,
         rhs: *const i8,
     ) {
-        CmpHelperEQ_i32_i8(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_i32_i8(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_i32_optional_i32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const i32,
-        rhs: *const __Cr_optional_15d95<i32>,
-    ) {
-        CmpHelperEQ_i32_optional_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_i32_u8(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const i32,
-        rhs: *const u8,
-    ) {
-        CmpHelperEQ_i32_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_i32_u16(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const i32,
-        rhs: *const u16,
-    ) {
-        CmpHelperEQ_i32_u16(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_i64_i64(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const i64,
-        rhs: *const i64,
-    ) {
-        CmpHelperEQ_i64_i64(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_isize_u32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const isize,
-        rhs: *const u32,
-    ) {
-        CmpHelperEQ_isize_u32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_i16_i32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const i16,
-        rhs: *const i32,
-    ) {
-        CmpHelperEQ_i16_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_i16_i16(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const i16,
-        rhs: *const i16,
-    ) {
-        CmpHelperEQ_i16_i16(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_i8_i32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const i8,
-        rhs: *const i32,
-    ) {
-        CmpHelperEQ_i8_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+    pub unsafe fn compare_i8(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const i8,
         rhs: *const i8,
     ) {
-        internal_CmpHelperEQ_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1396_a5260(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            lhs,
-            rhs,
-        );
+        cmp_helper_eq_i8_i8_2(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_array_i8_4_array_i8_4(
+    pub unsafe fn compare_usize(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
-        lhs: *const __Cr_array_b7f31<i8, 4>,
-        rhs: *const __Cr_array_b7f31<i8, 4>,
-    ) {
-        CmpHelperEQ_array_i8_4_array_i8_4(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_atomic_State_State(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const __Cr_atomic_d82f7<i32>,
-        rhs: *const LazyCompileDispatcher_Job_State,
-    ) {
-        CmpHelperEQ_atomic_State_State(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_map_i32_i32_map_i32_i32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const map_i32_i32,
-        rhs: *const map_i32_i32,
-    ) {
-        CmpHelperEQ_map_i32_i32_map_i32_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_nullopt_t_optional_usize(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const nullopt_t,
-        rhs: *const __Cr_optional_15d95<usize>,
-    ) {
-        CmpHelperEQ_nullopt_t_optional_usize(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_optional_string_nullopt_t(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const optional_string,
-        rhs: *const nullopt_t,
-    ) {
-        CmpHelperEQ_optional_string_nullopt_t(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_optional_usize_nullopt_t(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const __Cr_optional_15d95<usize>,
-        rhs: *const nullopt_t,
-    ) {
-        CmpHelperEQ_optional_usize_nullopt_t(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_optional_usize_usize(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const __Cr_optional_15d95<usize>,
+        lhs: *const optional<usize>,
         rhs: *const usize,
     ) {
-        CmpHelperEQ_optional_usize_usize(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_usize_optional(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_optional_Priority_Priority(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const __Cr_optional_15d95<i32>,
-        rhs: *const Isolate_Priority,
-    ) {
-        CmpHelperEQ_optional_Priority_Priority(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_1f82(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const __Cr_optional_15d95<u8>,
-        rhs: *const nullopt_t,
-    ) {
-        CmpHelperEQ_7c28(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_4d5e(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const __Cr_optional_15d95<u8>,
-        rhs: *const RequestedGCKind,
-    ) {
-        CmpHelperEQ_1dcb(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_pair_u32_u8_pair_u32_u8(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const pair<u32, u8>,
-        rhs: *const pair<u32, u8>,
-    ) {
-        CmpHelperEQ_pair_u32_u8_pair_u32_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_0cfc(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const pair<i32, i32>,
-        rhs: *const pair<i32, i32>,
-    ) {
-        CmpHelperEQ_5bd0(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_set_i32_set_i32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const set_i32,
-        rhs: *const set_i32,
-    ) {
-        CmpHelperEQ_set_i32_set_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_set_usize_set_usize(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const set_usize,
-        rhs: *const set_usize,
-    ) {
-        CmpHelperEQ_set_usize_set_usize(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_set_void_ptr_set_void_ptr(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const set_void_ptr,
-        rhs: *const set_void_ptr,
-    ) {
-        CmpHelperEQ_set_void_ptr_set_void_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_span_const_i32_3_UniqueArray_i32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const span_const_i32_3,
-        rhs: *const UniqueArray<i32>,
-    ) {
-        CmpHelperEQ_span_const_i32_3_UniqueArray_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_string_i8_ptr(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const basic_string<i8>,
-        rhs: *const *mut i8,
-    ) {
-        CmpHelperEQ_string_i8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_string_const_i8_ptr(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const basic_string<i8>,
-        rhs: *const *const i8,
-    ) {
-        CmpHelperEQ_string_const_i8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_string_string(
+    pub unsafe fn compare_string_basic_string(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const basic_string<i8>,
         rhs: *const basic_string<i8>,
     ) {
-        CmpHelperEQ_string_string(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_string_basic_string_string(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_string_view_i8_array(
+    pub unsafe fn compare_string_vector(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
-        lhs: *const basic_string_view<i8, char_traits_i8>,
-        rhs: *const [i8; 16],
+        lhs: *const VectorStringAllocator,
+        rhs: *const VectorStringAllocator,
     ) {
-        CmpHelperEQ_string_view_i8_array(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_string_vector(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_4cf9(
+    pub unsafe fn compare_u8_vector(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
-        lhs: *const vector_pair_i32_i32,
-        rhs: *const vector_pair_i32_i32,
+        lhs: *const VectorWasmType,
+        rhs: *const VectorWasmType,
     ) {
-        CmpHelperEQ_1174(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_u8_vector_2(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_vector_string_vector_string(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const vector_string,
-        rhs: *const vector_string,
-    ) {
-        CmpHelperEQ_vector_string_vector_string(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_vector_u8_vector_u8(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const vector_JsType,
-        rhs: *const vector_JsType,
-    ) {
-        CmpHelperEQ_vector_u8_vector_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_vector_u32_vector_u32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const vector_BigO,
-        rhs: *const vector_BigO,
-    ) {
-        CmpHelperEQ_vector_u32_vector_u32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_vector_u16_vector_u16(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const vector_u16,
-        rhs: *const vector_u16,
-    ) {
-        CmpHelperEQ_vector_u16_vector_u16(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_03de(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const vector_SnapshotScopeId,
-        rhs: *const vector_SnapshotScopeId,
-    ) {
-        CmpHelperEQ_d803(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_cf4b(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const vector_Tagged_Object,
-        rhs: *const vector_Tagged_Object,
-    ) {
-        CmpHelperEQ_d059(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_u8_ptr_const_u8_ptr(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const *mut u8,
-        rhs: *const *const u8,
-    ) {
-        CmpHelperEQ_u8_ptr_const_u8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_u8_ptr_mutrtcvoid(
+    pub unsafe fn compare_u8_ptr_mutrtcvoid(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const *mut u8,
         rhs: *const *mut rt::c_void,
     ) {
-        CmpHelperEQ_u8_ptr_mutrtcvoid(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_u8_ptr_mutrtcvoid(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_u8_ptr_u8_ptr(
+    pub unsafe fn compare_u8_ptr_u8(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const *mut u8,
         rhs: *const *mut u8,
     ) {
-        CmpHelperEQ_u8_ptr_u8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_u8_ptr_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_u8_i32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const u8,
-        rhs: *const i32,
-    ) {
-        CmpHelperEQ_u8_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_u8_u8(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const u8,
-        rhs: *const u8,
-    ) {
-        CmpHelperEQ_u8_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_u8_u32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const u8,
-        rhs: *const u32,
-    ) {
-        CmpHelperEQ_u8_u32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_u8_usize(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const u8,
-        rhs: *const usize,
-    ) {
-        CmpHelperEQ_u8_usize(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_u8_array_u8_ptr(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const [u8; 17],
-        rhs: *const *mut u8,
-    ) {
-        CmpHelperEQ_u8_array_u8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_u32_f64(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const u32,
-        rhs: *const f64,
-    ) {
-        CmpHelperEQ_u32_f64(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_u32_isize(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const u32,
-        rhs: *const isize,
-    ) {
-        CmpHelperEQ_u32_isize(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_u32_atomic_usize(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const u32,
-        rhs: *const atomic_usize,
-    ) {
-        CmpHelperEQ_u32_atomic_usize(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_u32_optional_usize(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const u32,
-        rhs: *const __Cr_optional_15d95<usize>,
-    ) {
-        CmpHelperEQ_u32_optional_usize(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_u32_u8(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const u32,
-        rhs: *const u8,
-    ) {
-        CmpHelperEQ_u32_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_u64_u64(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const u64,
-        rhs: *const u64,
-    ) {
-        CmpHelperEQ_u64_u64(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_usize_u8(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const usize,
-        rhs: *const u8,
-    ) {
-        CmpHelperEQ_usize_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_u16_i32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const u16,
-        rhs: *const i32,
-    ) {
-        CmpHelperEQ_u16_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_u16_u32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const u16,
-        rhs: *const u32,
-    ) {
-        CmpHelperEQ_u16_u32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_u16_u16(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const u16,
-        rhs: *const u16,
-    ) {
-        CmpHelperEQ_u16_u16(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Maybe_bool_Maybe_bool(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Maybe<bool>,
-        rhs: *const Maybe<bool>,
-    ) {
-        CmpHelperEQ_Maybe_bool_Maybe_bool(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_TracedReferenceBase_Local_Object(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const TracedReferenceBase,
-        rhs: *const Local<Object>,
-    ) {
-        CmpHelperEQ_TracedReferenceBase_Local_Object(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_NonTrivial_i32_NonTrivial_i32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const NonTrivial_i32,
-        rhs: *const NonTrivial_i32,
-    ) {
-        CmpHelperEQ_NonTrivial_i32_NonTrivial_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_TestFlag_TestFlag(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const TestFlag,
-        rhs: *const TestFlag,
-    ) {
-        internal_CmpHelperEQ_i8_ptr_i8_ptr_T_T_1396_85e77(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_AddressRegion_AddressRegion(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const AddressRegion,
-        rhs: *const AddressRegion,
-    ) {
-        CmpHelperEQ_AddressRegion_AddressRegion(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_a4d6(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Flags<u8>,
-        rhs: *const Flags<u8>,
-    ) {
-        CmpHelperEQ_cceb(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_6cd0(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const MagicNumbersForDivision<u32>,
-        rhs: *const MagicNumbersForDivision<u32>,
-    ) {
-        CmpHelperEQ_2e04(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_c2de(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const MagicNumbersForDivision<usize>,
-        rhs: *const MagicNumbersForDivision<usize>,
-    ) {
-        CmpHelperEQ_78e2(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_iterator_iterator(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const SmallMap_16a0_iterator,
-        rhs: *const SmallMap_16a0_iterator,
-    ) {
-        CmpHelperEQ_iterator_iterator(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_StackSlot_const_void_ptr(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Stack_StackSlot,
-        rhs: *const *const rt::c_void,
-    ) {
-        CmpHelperEQ_StackSlot_const_void_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn internal_Compare_Iterator__Iterator__i8_ptr_i8_ptr_Iterator__ref_Iterator__ref_1415_04098(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const ThreadedListBase_Iterator_<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>,
-        rhs: *const ThreadedListBase_Iterator_<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>,
-    ) {
-        internal_CmpHelperEQ_Iterator__Iterator__i8_ptr_i8_ptr_Iterator__ref_Iterator__ref_1396_32b95(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            lhs,
-            rhs,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Time_Time(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Time,
-        rhs: *const Time,
-    ) {
-        CmpHelperEQ_Time_Time(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_92ad(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const UniqueArray<i32, *const i32>,
-        rhs: *const span_const_i32_3,
-    ) {
-        CmpHelperEQ_37d1(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_UniqueArray_i32_span_const_i32_3(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const UniqueArray<i32>,
-        rhs: *const span_const_i32_3,
-    ) {
-        CmpHelperEQ_UniqueArray_i32_span_const_i32_3(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_UniqueArray_i32_UniqueArray_i32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const UniqueArray<i32>,
-        rhs: *const UniqueArray<i32>,
-    ) {
-        CmpHelperEQ_UniqueArray_i32_UniqueArray_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Vector_const_i8_Vector_const_i8(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const base_Vector_d161b<i8>,
-        rhs: *const base_Vector_d161b<i8>,
-    ) {
-        CmpHelperEQ_Vector_const_i8_Vector_const_i8(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Vector_const_i32_5de5(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const base_Vector_d161b<i32>,
-        rhs: *const base_Vector_d161b<i32>,
-    ) {
-        CmpHelperEQ_Vector_const_i32_972f(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Vector_const_u8_9ef1(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const base_Vector_d161b<u8>,
-        rhs: *const UniqueArray<u8, *const u8>,
-    ) {
-        CmpHelperEQ_Vector_const_u8_820c(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Vector_i32_Vector_const_i32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const base_Vector_02473<i32>,
-        rhs: *const base_Vector_d161b<i32>,
-    ) {
-        CmpHelperEQ_Vector_i32_Vector_const_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Vector_i32_Vector_i32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const base_Vector_02473<i32>,
-        rhs: *const base_Vector_02473<i32>,
-    ) {
-        CmpHelperEQ_Vector_i32_Vector_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_AllocationSpace_AllocationSpace(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const AllocationSpace,
-        rhs: *const AllocationSpace,
-    ) {
-        CmpHelperEQ_AllocationSpace_AllocationSpace(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_1eff(
+    pub unsafe fn compare_atomic_memory_order(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const AtomicMemoryOrder,
         rhs: *const AtomicMemoryOrder,
     ) {
-        CmpHelperEQ_52d8(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_atomic_memory_order(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_BranchHint_BranchHint(
+    pub unsafe fn compare_dwarf_encoding_specifiers(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
-        lhs: *const BranchHint,
-        rhs: *const BranchHint,
-    ) {
-        CmpHelperEQ_BranchHint_BranchHint(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_DwarfEncodingSpecifiers_u8(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const EhFrameConstants_DwarfEncodingSpecifiers,
+        lhs: *const DwarfEncodingSpecifiers,
         rhs: *const u8,
     ) {
-        CmpHelperEQ_DwarfEncodingSpecifiers_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_dwarf_encoding_specifiers(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_ElementsKind_ElementsKind(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const ElementsKind,
-        rhs: *const ElementsKind,
-    ) {
-        CmpHelperEQ_ElementsKind_ElementsKind(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_ExtendedMapKind_ExtendedMapKind(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const ExtendedMapKind,
-        rhs: *const ExtendedMapKind,
-    ) {
-        CmpHelperEQ_ExtendedMapKind_ExtendedMapKind(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_FlagValue_u32_f64(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const FlagValue<u32>,
-        rhs: *const f64,
-    ) {
-        CmpHelperEQ_FlagValue_u32_f64(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_11ad(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const FunctionSyntaxKind,
-        rhs: *const FunctionSyntaxKind,
-    ) {
-        CmpHelperEQ_4435(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_HandleLike_HandleLike(
+    pub unsafe fn compare_handle_like(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const HandleLike,
         rhs: *const HandleLike,
     ) {
-        CmpHelperEQ_HandleLike_HandleLike(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_handle_like(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_InstanceType_InstanceType(
+    pub unsafe fn compare_instance_type(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const InstanceType,
         rhs: *const InstanceType,
     ) {
-        CmpHelperEQ_InstanceType_InstanceType(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_instance_type(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_LanguageMode_LanguageMode(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const LanguageMode,
-        rhs: *const LanguageMode,
-    ) {
-        CmpHelperEQ_LanguageMode_LanguageMode(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_fcee(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const MachineRepresentation,
-        rhs: *const MachineRepresentation,
-    ) {
-        CmpHelperEQ_2c4c(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_MachineType_MachineType(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const MachineType,
-        rhs: *const MachineType,
-    ) {
-        CmpHelperEQ_MachineType_MachineType(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_ParseRestriction_9a17(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const ParseRestriction,
-        rhs: *const ParseRestriction,
-    ) {
-        CmpHelperEQ_ParseRestriction_3f59(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_FunctionId_FunctionId(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Runtime_FunctionId,
-        rhs: *const Runtime_FunctionId,
-    ) {
-        CmpHelperEQ_FunctionId_FunctionId(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Flags_Flags(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const ScopeInfo_Flags,
-        rhs: *const ScopeInfo_Flags,
-    ) {
-        CmpHelperEQ_Flags_Flags(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_ScopeType_i32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const ScopeType,
-        rhs: *const i32,
-    ) {
-        CmpHelperEQ_ScopeType_i32(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_ScopeType_ScopeType(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const ScopeType,
-        rhs: *const ScopeType,
-    ) {
-        CmpHelperEQ_ScopeType_ScopeType(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_SegmentBase_SegmentBase(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const SegmentedTableBase_SegmentBase,
-        rhs: *const SegmentedTableBase_SegmentBase,
-    ) {
-        CmpHelperEQ_SegmentBase_SegmentBase(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_227b(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Tagged_HeapObject,
-        rhs: *const Tagged_HeapObject,
-    ) {
-        CmpHelperEQ_6ce2(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Tagged_Map_Tagged_ReadOnly_Map(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const internal_Tagged_c3d49<Map>,
-        rhs: *const Tagged_ReadOnly_Map,
-    ) {
-        CmpHelperEQ_Tagged_Map_Tagged_ReadOnly_Map(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Tagged_Object_Tagged_Object(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Tagged_Object,
-        rhs: *const Tagged_Object,
-    ) {
-        CmpHelperEQ_Tagged_Object_Tagged_Object(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Tagged_Object_Tagged_Smi(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Tagged_Object,
-        rhs: *const Tagged_Smi,
-    ) {
-        CmpHelperEQ_Tagged_Object_Tagged_Smi(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_70ad(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Tagged_ReadOnly_WeakArrayList,
-        rhs: *const Tagged_Object,
-    ) {
-        CmpHelperEQ_7707(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Tagged_Smi_Tagged_Smi(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Tagged_Smi,
-        rhs: *const Tagged_Smi,
-    ) {
-        CmpHelperEQ_Tagged_Smi_Tagged_Smi(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Tagged_Smi_Tagged_Number(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Tagged_Smi,
-        rhs: *const Tagged_Number,
-    ) {
-        CmpHelperEQ_Tagged_Smi_Tagged_Number(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_59ad(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Tagged_MaybeObject,
-        rhs: *const Tagged_MaybeObject,
-    ) {
-        CmpHelperEQ_36d4(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_e798(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const VariableAllocationInfo,
-        rhs: *const VariableAllocationInfo,
-    ) {
-        CmpHelperEQ_6fda(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_AddressingMode_AddressingMode(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const AddressingMode,
-        rhs: *const AddressingMode,
-    ) {
-        CmpHelperEQ_AddressingMode_AddressingMode(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_ArchOpcode_ArchOpcode(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const ArchOpcode,
-        rhs: *const ArchOpcode,
-    ) {
-        CmpHelperEQ_ArchOpcode_ArchOpcode(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_ed47(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const DeoptimizeParameters,
-        rhs: *const DeoptimizeParameters,
-    ) {
-        CmpHelperEQ_73f5(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_ElementAccess_ElementAccess(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const ElementAccess,
-        rhs: *const ElementAccess,
-    ) {
-        CmpHelperEQ_ElementAccess_ElementAccess(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_FlagsCondition_FlagsCondition(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const FlagsCondition,
-        rhs: *const FlagsCondition,
-    ) {
-        CmpHelperEQ_FlagsCondition_FlagsCondition(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_FlagsMode_FlagsMode(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const FlagsMode,
-        rhs: *const FlagsMode,
-    ) {
-        CmpHelperEQ_FlagsMode_FlagsMode(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_FrameStateInfo_FrameStateInfo(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const FrameStateInfo,
-        rhs: *const FrameStateInfo,
-    ) {
-        CmpHelperEQ_FrameStateInfo_FrameStateInfo(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_cb43(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const IfValueParameters,
-        rhs: *const IfValueParameters,
-    ) {
-        CmpHelperEQ_e2ba(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Value_u16(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const IrOpcode_Value,
-        rhs: *const u16,
-    ) {
-        CmpHelperEQ_Value_u16(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Value_Value(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const IrOpcode_Value,
-        rhs: *const IrOpcode_Value,
-    ) {
-        CmpHelperEQ_Value_Value(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn internal_Compare_const_iterator_const_iterator_i8_ptr_i8_ptr_const_iterator_ref_const_iterator_d932c(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Node_Inputs_const_iterator,
-        rhs: *const Node_Inputs_const_iterator,
-    ) {
-        internal_CmpHelperEQ_const_iterator_const_iterator_i8_ptr_i8_ptr_const_iterator_ref_const_iterator_9229a(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            lhs,
-            rhs,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_Compare_const_iterator_const_iterator_i8_ptr_i8_ptr_const_iterator_ref_const_iterator_abbf3(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Node_Uses_const_iterator,
-        rhs: *const Node_Uses_const_iterator,
-    ) {
-        internal_CmpHelperEQ_const_iterator_const_iterator_i8_ptr_i8_ptr_const_iterator_ref_const_iterator_02123(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            lhs,
-            rhs,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Compare_1264(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const NumberOperationHint,
-        rhs: *const NumberOperationHint,
-    ) {
-        CmpHelperEQ_4e93(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Property_Flags_Property_u8(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Operator_Property,
-        rhs: *const Flags<u8>,
-    ) {
-        CmpHelperEQ_Property_Flags_Property_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_ddd9(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const StoreRepresentation,
-        rhs: *const StoreRepresentation,
-    ) {
-        CmpHelperEQ_2392(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_37ff(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const WasmTypeCheckConfig,
-        rhs: *const WasmTypeCheckConfig,
-    ) {
-        CmpHelperEQ_9a52(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_WriteBarrierKind_44fc(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const WriteBarrierKind,
-        rhs: *const WriteBarrierKind,
-    ) {
-        CmpHelperEQ_WriteBarrierKind_26a0(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_BlockIndex_BlockIndex(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const BlockIndex,
-        rhs: *const BlockIndex,
-    ) {
-        CmpHelperEQ_BlockIndex_BlockIndex(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn internal_Compare_Kind_Kind_i8_ptr_i8_ptr_Kind_ref_Kind_ref_1415_3694e(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const ComparisonOp_Kind,
-        rhs: *const ComparisonOp_Kind,
-    ) {
-        internal_CmpHelperEQ_Kind_Kind_i8_ptr_i8_ptr_Kind_ref_Kind_ref_1396_546b1(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            lhs,
-            rhs,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_Compare_Kind_Kind_i8_ptr_i8_ptr_Kind_ref_Kind_ref_1415_e126b(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const LoadOp_Kind,
-        rhs: *const LoadOp_Kind,
-    ) {
-        internal_CmpHelperEQ_Kind_Kind_i8_ptr_i8_ptr_Kind_ref_Kind_ref_1396_5c419(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            lhs,
-            rhs,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Compare_1a44(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const MemoryRepresentation,
-        rhs: *const MemoryRepresentation,
-    ) {
-        CmpHelperEQ_9707(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_OpIndex_OpIndex(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const OpIndex,
-        rhs: *const OpIndex,
-    ) {
-        CmpHelperEQ_OpIndex_OpIndex(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Operation_ptr_const_ChangeOp_ptr(
+    pub unsafe fn compare_operation_change_op(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const *mut Operation,
         rhs: *const *const ChangeOp,
     ) {
-        CmpHelperEQ_Operation_ptr_const_ChangeOp_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_operation_change_op(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_Operation_ptr_const_LoadOp_ptr(
+    pub unsafe fn compare_operation_load_op(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const *mut Operation,
         rhs: *const *const LoadOp,
     ) {
-        CmpHelperEQ_Operation_ptr_const_LoadOp_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_operation_load_op(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_00a6(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const RegisterRepresentation,
-        rhs: *const RegisterRepresentation,
-    ) {
-        CmpHelperEQ_86b7(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Snapshot_Snapshot(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const SnapshotTable_Snapshot<i32>,
-        rhs: *const SnapshotTable_Snapshot<i32>,
-    ) {
-        CmpHelperEQ_Snapshot_Snapshot(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_5151(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const SnapshotTableKey_i32_NoKeyData,
-        rhs: *const SnapshotTableKey_i32_NoKeyData,
-    ) {
-        CmpHelperEQ_cca3(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_Bytecode_Bytecode(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Bytecode,
-        rhs: *const Bytecode,
-    ) {
-        CmpHelperEQ_Bytecode_Bytecode(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_OperandScale_OperandScale(
+    pub unsafe fn compare_operand_scale(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const OperandScale,
         rhs: *const OperandScale,
     ) {
-        CmpHelperEQ_OperandScale_OperandScale(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_operand_scale(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn internal_Compare_Iterator__Iterator__i8_ptr_i8_ptr_Iterator__ref_Iterator__ref_1415_eb0cf(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const HAMT_Iterator_<i32, i32>,
-        rhs: *const HAMT_Iterator_<i32, i32>,
-    ) {
-        internal_CmpHelperEQ_Iterator__Iterator__i8_ptr_i8_ptr_Iterator__ref_Iterator__ref_1396_6d2be(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            lhs,
-            rhs,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Compare_iterator_const_iterator(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const KnaMap_i32_KnaMap_i32_i32_4_4_iterator,
-        rhs: *const KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator,
-    ) {
-        CmpHelperEQ_iterator_const_iterator(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_LineAndColumn_LineAndColumn(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const LineAndColumn,
-        rhs: *const LineAndColumn,
-    ) {
-        CmpHelperEQ_LineAndColumn_LineAndColumn(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_SourcePosition_SourcePosition(
+    pub unsafe fn compare_source_position(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const SourcePosition,
         rhs: *const SourcePosition,
     ) {
-        CmpHelperEQ_SourcePosition_SourcePosition(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_source_position(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_CallTarget_CallTarget(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const CallTarget,
-        rhs: *const CallTarget,
-    ) {
-        CmpHelperEQ_CallTarget_CallTarget(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_d429(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const CanonicalTypeIndex,
-        rhs: *const CanonicalTypeIndex,
-    ) {
-        CmpHelperEQ_a67c(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_GenericKind_GenericKind(
+    pub unsafe fn compare_generic_kind(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const GenericKind,
         rhs: *const GenericKind,
     ) {
-        CmpHelperEQ_GenericKind_GenericKind(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_generic_kind(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_HeapType_HeapType(
+    pub unsafe fn compare_dispatch_code(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
-        lhs: *const HeapType,
-        rhs: *const HeapType,
+        lhs: *const DispatchCode,
+        rhs: *const DispatchCode,
     ) {
-        CmpHelperEQ_HeapType_HeapType(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_dispatch_code(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_IndependentHeapType_ValueType(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const IndependentHeapType,
-        rhs: *const ValueType,
-    ) {
-        CmpHelperEQ_IndependentHeapType_ValueType(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_IndependentValueType_ValueType(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const IndependentValueType,
-        rhs: *const ValueType,
-    ) {
-        CmpHelperEQ_IndependentValueType_ValueType(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_LiftoffRegList_LiftoffRegList(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const LiftoffRegList,
-        rhs: *const LiftoffRegList,
-    ) {
-        CmpHelperEQ_LiftoffRegList_LiftoffRegList(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_ValueType_IndependentHeapType(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const ValueType,
-        rhs: *const IndependentHeapType,
-    ) {
-        CmpHelperEQ_ValueType_IndependentHeapType(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn Compare_ValueType_ValueType(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const ValueType,
-        rhs: *const ValueType,
-    ) {
-        CmpHelperEQ_ValueType_ValueType(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn internal_Compare_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1415_f413b(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
-        rhs: *const Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
-    ) {
-        internal_CmpHelperEQ_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1396_dc3b9(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            lhs,
-            rhs,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_Compare_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1415_637aa(
+    pub unsafe fn compare_fn(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
         rhs: *const Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
     ) {
-        internal_CmpHelperEQ_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1396_4567f(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            lhs,
-            rhs,
-        );
+        cmp_helper_eq_fn(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_void_ptr_const_void_ptr(
+    pub unsafe fn compare_void_void_2(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const *mut rt::c_void,
         rhs: *const *const rt::c_void,
     ) {
-        CmpHelperEQ_void_ptr_const_void_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_void_void_2(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_const_u8(
+    pub unsafe fn compare_mutrtcvoid_u8_const(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
@@ -8467,17 +4035,11 @@ impl EqHelper {
         rhs: *const u8,
     ) {
         // We already know that 'lhs' is a null pointer.
-        CmpHelperEQ_const_u8_ptr_const_u8_ptr(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            &std::ptr::null::<u8>(),
-            &raw const rhs,
-        );
+        cmp_helper_eq_str_str_2(ret, lhs_expression, rhs_expression, &std::ptr::null::<u8>(), &raw const rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_u8(
+    pub unsafe fn compare_mutrtcvoid_u8(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
@@ -8485,11 +4047,11 @@ impl EqHelper {
         rhs: *mut u8,
     ) {
         // We already know that 'lhs' is a null pointer.
-        CmpHelperEQ_u8_ptr_u8_ptr(ret, lhs_expression, rhs_expression, &std::ptr::null_mut::<u8>(), &raw const rhs);
+        cmp_helper_eq_u8_ptr_u8(ret, lhs_expression, rhs_expression, &std::ptr::null_mut::<u8>(), &raw const rhs);
     }
 
     #[inline]
-    pub unsafe fn Compare_fn(
+    pub unsafe fn compare_mutrtcvoid_fn(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
@@ -8497,7 +4059,7 @@ impl EqHelper {
         rhs: Option<unsafe fn(*mut rt::c_void)>,
     ) {
         // We already know that 'lhs' is a null pointer.
-        internal_CmpHelperEQ_fn_fn_i8_ptr_i8_ptr_fn_ref_fn_ref_1396_84122(
+        gtest::cmp_helper_eq_fn::<unsafe fn(*mut rt::c_void)>(
             ret,
             lhs_expression,
             rhs_expression,
@@ -8507,7 +4069,7 @@ impl EqHelper {
     }
 
     #[inline]
-    pub unsafe fn Compare_void(
+    pub unsafe fn compare_mutrtcvoid_void(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
@@ -8515,7 +4077,7 @@ impl EqHelper {
         rhs: *mut rt::c_void,
     ) {
         // We already know that 'lhs' is a null pointer.
-        CmpHelperEQ_void_ptr_void_ptr(
+        gtest::cmp_helper_eq_void_void(
             ret,
             lhs_expression,
             rhs_expression,
@@ -8528,7 +4090,7 @@ impl EqHelper {
 /// Separate the error generating code from the code path to reduce the stack
 /// frame size of CmpHelperOP. This helps reduce the overhead of some sanitizers
 /// when calling EXPECT_OP in a tight loop.
-pub unsafe fn CmpHelperOpFailure_bool_bool(
+pub unsafe fn cmp_helper_op_failure_bool(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -8537,23 +4099,23 @@ pub unsafe fn CmpHelperOpFailure_bool_bool(
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -8569,14 +4131,14 @@ pub unsafe fn CmpHelperOpFailure_bool_bool(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            FormatForComparisonFailureMessage_bool_ref::<bool>(t_2.p(), val1, val2);
+                            format_for_comparison_failure_message_bool::<bool>(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    FormatForComparisonFailureMessage_bool_ref::<bool>(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_bool::<bool>(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -8584,67 +4146,7 @@ pub unsafe fn CmpHelperOpFailure_bool_bool(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_i8_ptr_i8_ptr(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut i8,
-    val2: *const *mut i8,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            internal_FormatForComparisonFailureMessage_i8_ptr_ref_T_465_bb7e1::<i8>(
-                                t_2.p(),
-                                *val1,
-                                val2,
-                            );
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    internal_FormatForComparisonFailureMessage_i8_ptr_ref_T_465_bb7e1::<i8>(t_3.p(), *val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_i8_array_string(
+pub unsafe fn cmp_helper_op_failure_string(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -8653,23 +4155,23 @@ pub unsafe fn CmpHelperOpFailure_i8_array_string(
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -8685,129 +4187,10 @@ pub unsafe fn CmpHelperOpFailure_i8_array_string(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            FormatForComparisonFailureMessage_i8_array_ref_string_ref_465::<15>(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_string_ref::<[i8; 15]>(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_const_i8_ptr_const_i8_ptr(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *const i8,
-    val2: *const *const i8,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            internal_FormatForComparisonFailureMessage_i8_ptr_ref_T_465_f6457::<*const i8>(
-                                t_2.p(),
-                                *val1,
-                                val2,
-                            );
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    internal_FormatForComparisonFailureMessage_i8_ptr_ref_T_465_f6457::<*const i8>(
-                        t_3.p(),
-                        *val2,
-                        val1,
-                    );
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_33c7(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *const SnapshotSourceScopeData,
-    val2: *const *const SnapshotSourceScopeData,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            internal_FormatForComparisonFailureMessage_T_T_465_1868b::<
-                                SnapshotSourceScopeData,
-                                *const SnapshotSourceScopeData,
+                            format_for_comparison_failure_message_i8_array::<
+                                15,
+                                basic_string<i8>,
+                                FormatForComparisonStrString,
                             >(t_2.p(), val1, val2);
                             t_2.live()
                         },
@@ -8815,10 +4198,7 @@ pub unsafe fn CmpHelperOpFailure_33c7(
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    internal_FormatForComparisonFailureMessage_T_T_465_1868b::<
-                        SnapshotSourceScopeData,
-                        *const SnapshotSourceScopeData,
-                    >(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_string::<[i8; 15]>(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -8826,7 +4206,7 @@ pub unsafe fn CmpHelperOpFailure_33c7(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_const_void_ptr_const_void_ptr(
+pub unsafe fn cmp_helper_op_failure_void_void(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -8835,23 +4215,23 @@ pub unsafe fn CmpHelperOpFailure_const_void_ptr_const_void_ptr(
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -8867,22 +4247,14 @@ pub unsafe fn CmpHelperOpFailure_const_void_ptr_const_void_ptr(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_82807::<*const rt::c_void>(
-                                t_2.p(),
-                                val1,
-                                val2,
-                            );
+                            format_for_comparison_failure_message_void::<*const rt::c_void>(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_82807::<*const rt::c_void>(
-                        t_3.p(),
-                        val2,
-                        val1,
-                    );
+                    format_for_comparison_failure_message_void::<*const rt::c_void>(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -8890,32 +4262,32 @@ pub unsafe fn CmpHelperOpFailure_const_void_ptr_const_void_ptr(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_const_void_ptr_StackSlot(
+pub unsafe fn cmp_helper_op_failure_stack_slot_void(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
     val1: *const *const rt::c_void,
-    val2: *const Stack_StackSlot,
+    val2: *const StackSlot,
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -8931,18 +4303,14 @@ pub unsafe fn CmpHelperOpFailure_const_void_ptr_StackSlot(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_82807::<Stack_StackSlot>(
-                                t_2.p(),
-                                val1,
-                                val2,
-                            );
+                            format_for_comparison_failure_message_void::<StackSlot>(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    FormatForComparisonFailureMessage_StackSlot_ref::<*const rt::c_void>(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_stack_slot::<*const rt::c_void>(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -8950,32 +4318,32 @@ pub unsafe fn CmpHelperOpFailure_const_void_ptr_StackSlot(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_d84e(
+pub unsafe fn cmp_helper_op_failure_compactable_g_ced(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
     val1: *const *mut CompactableGCed,
-    val2: *const BasicMember_CompactableGCed_9dbc,
+    val2: *const BasicMemberCompactableGCed,
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -8991,9 +4359,11 @@ pub unsafe fn CmpHelperOpFailure_d84e(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            internal_FormatForComparisonFailureMessage_T_T_465_403c5::<
+                            format_for_comparison_failure_message::<
+                                *const *mut CompactableGCed,
+                                *const BasicMemberCompactableGCed,
+                                FormatForComparison,
                                 CompactableGCed,
-                                *const BasicMember_CompactableGCed_9dbc,
                             >(t_2.p(), val1, val2);
                             t_2.live()
                         },
@@ -9001,67 +4371,10 @@ pub unsafe fn CmpHelperOpFailure_d84e(
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    FormatForComparisonFailureMessage_642b(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_GCed_ptr_const_void_ptr(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed,
-    val2: *const *const rt::c_void,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            internal_FormatForComparisonFailureMessage_T_T_465_403c5::<
-                                crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed,
-                                *const *const rt::c_void,
-                            >(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_82807::<
-                        *mut crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed,
+                    format_for_comparison_failure_message_5::<
+                        BasicMemberCompactableGCed,
+                        *const *mut CompactableGCed,
+                        UniversalPrinter,
                     >(t_3.p(), val2, val1);
                     t_3.live()
                 },
@@ -9070,7 +4383,68 @@ pub unsafe fn CmpHelperOpFailure_GCed_ptr_const_void_ptr(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_GCInfo_array_GCInfo_array(
+pub unsafe fn cmp_helper_op_failure_void_g_ced(
+    ret: *mut AssertionResult,
+    expr1: *const i8,
+    expr2: *const i8,
+    val1: *const *mut GCed,
+    val2: *const *const rt::c_void,
+    op: *const i8,
+) {
+    {
+        rt::temp!(t, AssertionResult);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
+            ret,
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
+                                                    rt::literal(b"Expected: (\0"),
+                                                ),
+                                                &raw const expr1,
+                                            ),
+                                            rt::literal(b") \0"),
+                                        ),
+                                        &raw const op,
+                                    ),
+                                    rt::literal(b" (\0"),
+                                ),
+                                &raw const expr2,
+                            ),
+                            rt::literal(b"), actual: \0"),
+                        ),
+                        {
+                            format_for_comparison_failure_message::<
+                                *const *mut GCed,
+                                *const *const rt::c_void,
+                                FormatForComparison,
+                                GCed,
+                            >(t_2.p(), val1, val2);
+                            t_2.live()
+                        },
+                    ),
+                    rt::literal(b" vs \0"),
+                ),
+                {
+                    format_for_comparison_failure_message_void::<*mut GCed>(t_3.p(), val2, val1);
+                    t_3.live()
+                },
+            ),
+        );
+    }
+}
+
+pub unsafe fn cmp_helper_op_failure_gc_info(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -9079,23 +4453,23 @@ pub unsafe fn CmpHelperOpFailure_GCInfo_array_GCInfo_array(
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -9111,14 +4485,14 @@ pub unsafe fn CmpHelperOpFailure_GCInfo_array_GCInfo_array(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            FormatForComparisonFailureMessage_GCInfo_array_GCInfo_array(t_2.p(), val1, val2);
+                            format_for_comparison_failure_message_4::<[GCInfo; 0], [GCInfo; 0]>(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    FormatForComparisonFailureMessage_GCInfo_array_GCInfo_array(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_4::<[GCInfo; 0], [GCInfo; 0]>(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -9126,7 +4500,7 @@ pub unsafe fn CmpHelperOpFailure_GCInfo_array_GCInfo_array(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_f64_f64(
+pub unsafe fn cmp_helper_op_failure_f64_f64(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -9135,23 +4509,23 @@ pub unsafe fn CmpHelperOpFailure_f64_f64(
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -9167,14 +4541,14 @@ pub unsafe fn CmpHelperOpFailure_f64_f64(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            FormatForComparisonFailureMessage_f64_ref::<f64>(t_2.p(), val1, val2);
+                            format_for_comparison_failure_message_f64::<f64>(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    FormatForComparisonFailureMessage_f64_ref::<f64>(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_f64::<f64>(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -9182,175 +4556,7 @@ pub unsafe fn CmpHelperOpFailure_f64_f64(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_i32_i32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const i32,
-    val2: *const i32,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_i32_ref::<i32>(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_i32_ref::<i32>(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_i32_isize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const i32,
-    val2: *const isize,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_i32_ref::<isize>(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    internal_FormatForComparisonFailureMessage_T_T_465_3bfab::<i32>(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_isize_isize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const isize,
-    val2: *const isize,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            internal_FormatForComparisonFailureMessage_T_T_465_3bfab::<isize>(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    internal_FormatForComparisonFailureMessage_T_T_465_3bfab::<isize>(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_mutrtcvoid_i8_ptr(
+pub unsafe fn cmp_helper_op_failure_i8_ptr(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -9359,23 +4565,23 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_i8_ptr(
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -9391,18 +4597,19 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_i8_ptr(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            FormatForComparisonFailureMessage_mutrtcvoid_ref_T_465::<*mut i8>(t_2.p(), val1, val2);
+                            format_for_comparison_failure_message_mutrtcvoid::<*mut i8>(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    internal_FormatForComparisonFailureMessage_i8_ptr_ref_T_465_bb7e1::<rt::c_void>(
-                        t_3.p(),
-                        *val2,
-                        val1,
-                    );
+                    format_for_comparison_failure_message::<
+                        *mut i8,
+                        *const *mut rt::c_void,
+                        FormatForComparisonI8Ptr<*mut rt::c_void>,
+                        (),
+                    >(t_3.p(), *val2, val1);
                     t_3.live()
                 },
             ),
@@ -9410,7 +4617,7 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_i8_ptr(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_mutrtcvoid_67aa(
+pub unsafe fn cmp_helper_op_failure_large_sampled_object(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -9419,23 +4626,23 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_67aa(
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -9451,7 +4658,7 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_67aa(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            FormatForComparisonFailureMessage_mutrtcvoid_ref_T_465::<
+                            format_for_comparison_failure_message_mutrtcvoid::<
                                 BasicPersistent<LargeSampledObject, StrongPersistentPolicy>,
                             >(t_2.p(), val1, val2);
                             t_2.live()
@@ -9460,7 +4667,11 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_67aa(
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    FormatForComparisonFailureMessage_4e03(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_5::<
+                        BasicPersistent<LargeSampledObject, StrongPersistentPolicy>,
+                        *const *mut rt::c_void,
+                        UniversalPrinter,
+                    >(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -9468,7 +4679,7 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_67aa(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_mutrtcvoid_02be(
+pub unsafe fn cmp_helper_op_failure_wasm_module(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -9477,23 +4688,23 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_02be(
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -9509,65 +4720,7 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_02be(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            FormatForComparisonFailureMessage_mutrtcvoid_ref_T_465::<
-                                shared_ptr<WasmModule, *const WasmModule>,
-                            >(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_a025(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_mutrtcvoid_unique_ptr_i32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut rt::c_void,
-    val2: *const unique_ptr_i32,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_mutrtcvoid_ref_T_465::<unique_ptr_i32>(
+                            format_for_comparison_failure_message_mutrtcvoid::<shared_ptr<WasmModule, *const WasmModule>>(
                                 t_2.p(),
                                 val1,
                                 val2,
@@ -9578,7 +4731,7 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_unique_ptr_i32(
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    FormatForComparisonFailureMessage_unique_ptr_i32_mutrtcvoid(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_wasm_module(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -9586,7 +4739,63 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_unique_ptr_i32(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_mutrtcvoid_u8_ptr(
+pub unsafe fn cmp_helper_op_failure_i32_unique_ptr(
+    ret: *mut AssertionResult,
+    expr1: *const i8,
+    expr2: *const i8,
+    val1: *const *mut rt::c_void,
+    val2: *const UniquePtrI32,
+    op: *const i8,
+) {
+    {
+        rt::temp!(t, AssertionResult);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
+            ret,
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
+                                                    rt::literal(b"Expected: (\0"),
+                                                ),
+                                                &raw const expr1,
+                                            ),
+                                            rt::literal(b") \0"),
+                                        ),
+                                        &raw const op,
+                                    ),
+                                    rt::literal(b" (\0"),
+                                ),
+                                &raw const expr2,
+                            ),
+                            rt::literal(b"), actual: \0"),
+                        ),
+                        {
+                            format_for_comparison_failure_message_mutrtcvoid::<UniquePtrI32>(t_2.p(), val1, val2);
+                            t_2.live()
+                        },
+                    ),
+                    rt::literal(b" vs \0"),
+                ),
+                {
+                    format_for_comparison_failure_message_i32(t_3.p(), val2, val1);
+                    t_3.live()
+                },
+            ),
+        );
+    }
+}
+
+pub unsafe fn cmp_helper_op_failure_u8_mutrtcvoid(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -9595,23 +4804,23 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_u8_ptr(
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -9627,18 +4836,14 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_u8_ptr(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            FormatForComparisonFailureMessage_mutrtcvoid_ref_T_465::<*mut u8>(t_2.p(), val1, val2);
+                            format_for_comparison_failure_message_mutrtcvoid::<*mut u8>(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    internal_FormatForComparisonFailureMessage_u8_ptr_ref_T_465_b0d85::<*mut rt::c_void>(
-                        t_3.p(),
-                        val2,
-                        val1,
-                    );
+                    format_for_comparison_failure_message_u8_ptr::<*mut rt::c_void>(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -9646,32 +4851,32 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_u8_ptr(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_mutrtcvoid_StackSlot(
+pub unsafe fn cmp_helper_op_failure_stack_slot_mutrtcvoid(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
     val1: *const *mut rt::c_void,
-    val2: *const Stack_StackSlot,
+    val2: *const StackSlot,
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -9687,18 +4892,14 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_StackSlot(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            FormatForComparisonFailureMessage_mutrtcvoid_ref_T_465::<Stack_StackSlot>(
-                                t_2.p(),
-                                val1,
-                                val2,
-                            );
+                            format_for_comparison_failure_message_mutrtcvoid::<StackSlot>(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    FormatForComparisonFailureMessage_StackSlot_ref::<*mut rt::c_void>(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_stack_slot::<*mut rt::c_void>(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -9706,7 +4907,7 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_StackSlot(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_mutrtcvoid_fn(
+pub unsafe fn cmp_helper_op_failure_fn(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -9715,23 +4916,23 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_fn(
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -9747,7 +4948,7 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_fn(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            FormatForComparisonFailureMessage_mutrtcvoid_ref_T_465::<Option<unsafe fn(*mut rt::c_void)>>(
+                            format_for_comparison_failure_message_mutrtcvoid::<Option<unsafe fn(*mut rt::c_void)>>(
                                 t_2.p(),
                                 val1,
                                 val2,
@@ -9758,7 +4959,10 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_fn(
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    FormatForComparisonFailureMessage_fn_ref_T_465::<*mut rt::c_void>(t_3.p(), val2, val1);
+                    gtest_printers::format_for_comparison_failure_message_fn::<
+                        unsafe fn(*mut rt::c_void),
+                        *const *mut rt::c_void,
+                    >(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -9766,7 +4970,7 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_fn(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_mutrtcvoid_void_ptr(
+pub unsafe fn cmp_helper_op_failure_void_mutrtcvoid(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -9775,23 +4979,23 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_void_ptr(
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -9807,22 +5011,14 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_void_ptr(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            FormatForComparisonFailureMessage_mutrtcvoid_ref_T_465::<*mut rt::c_void>(
-                                t_2.p(),
-                                val1,
-                                val2,
-                            );
+                            format_for_comparison_failure_message_mutrtcvoid::<*mut rt::c_void>(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_6328f::<*mut rt::c_void>(
-                        t_3.p(),
-                        val2,
-                        val1,
-                    );
+                    format_for_comparison_failure_message_void_2::<*mut rt::c_void>(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -9830,7 +5026,7 @@ pub unsafe fn CmpHelperOpFailure_mutrtcvoid_void_ptr(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_string_i8_array(
+pub unsafe fn cmp_helper_op_failure_i8_array(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -9839,23 +5035,23 @@ pub unsafe fn CmpHelperOpFailure_string_i8_array(
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -9871,14 +5067,18 @@ pub unsafe fn CmpHelperOpFailure_string_i8_array(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            FormatForComparisonFailureMessage_string_ref::<[i8; 3]>(t_2.p(), val1, val2);
+                            format_for_comparison_failure_message_string::<[i8; 3]>(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    FormatForComparisonFailureMessage_i8_array_ref_string_ref_465::<3>(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_i8_array::<3, basic_string<i8>, FormatForComparisonStrString>(
+                        t_3.p(),
+                        val2,
+                        val1,
+                    );
                     t_3.live()
                 },
             ),
@@ -9886,7 +5086,7 @@ pub unsafe fn CmpHelperOpFailure_string_i8_array(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_u8_ptr_u8_ptr(
+pub unsafe fn cmp_helper_op_failure_u8_u8(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -9895,23 +5095,23 @@ pub unsafe fn CmpHelperOpFailure_u8_ptr_u8_ptr(
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -9927,18 +5127,14 @@ pub unsafe fn CmpHelperOpFailure_u8_ptr_u8_ptr(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            internal_FormatForComparisonFailureMessage_u8_ptr_ref_T_465_b0d85::<*mut u8>(
-                                t_2.p(),
-                                val1,
-                                val2,
-                            );
+                            format_for_comparison_failure_message_u8_ptr::<*mut u8>(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    internal_FormatForComparisonFailureMessage_u8_ptr_ref_T_465_b0d85::<*mut u8>(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_u8_ptr::<*mut u8>(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -9946,7 +5142,7 @@ pub unsafe fn CmpHelperOpFailure_u8_ptr_u8_ptr(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_u8_i32(
+pub unsafe fn cmp_helper_op_failure_i32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -9955,23 +5151,23 @@ pub unsafe fn CmpHelperOpFailure_u8_i32(
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -9987,14 +5183,14 @@ pub unsafe fn CmpHelperOpFailure_u8_i32(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            FormatForComparisonFailureMessage_u8_ref::<i32>(t_2.p(), val1, val2);
+                            format_for_comparison_failure_message_u8::<i32>(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    FormatForComparisonFailureMessage_i32_ref::<u8>(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_6::<i32, u8>(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -10002,231 +5198,7 @@ pub unsafe fn CmpHelperOpFailure_u8_i32(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_u32_isize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u32,
-    val2: *const isize,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_u32_ref::<isize>(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    internal_FormatForComparisonFailureMessage_T_T_465_3bfab::<u32>(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn internal_CmpHelperOpFailure_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_i8_ptr_1448_8972a(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u32,
-    val2: *const u32,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_u32_ref::<u32>(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_u32_ref::<u32>(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_u32_usize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u32,
-    val2: *const usize,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_u32_ref::<usize>(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_usize_ref::<u32>(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn internal_CmpHelperOpFailure_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_i8_ptr_1448_4348f(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u32,
-    val2: *const u32,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_u32_ref::<u32>(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_u32_u32(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_usize_f64(
+pub unsafe fn cmp_helper_op_failure_f64_usize(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -10235,23 +5207,23 @@ pub unsafe fn CmpHelperOpFailure_usize_f64(
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -10267,14 +5239,14 @@ pub unsafe fn CmpHelperOpFailure_usize_f64(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            FormatForComparisonFailureMessage_usize_ref::<f64>(t_2.p(), val1, val2);
+                            format_for_comparison_failure_message_6::<usize, f64>(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    FormatForComparisonFailureMessage_f64_ref::<usize>(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_f64::<usize>(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -10282,1056 +5254,32 @@ pub unsafe fn CmpHelperOpFailure_usize_f64(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_usize_u32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const usize,
-    val2: *const u32,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_usize_ref::<u32>(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_u32_ref::<usize>(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn internal_CmpHelperOpFailure_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_i8_ptr_1448_31b8d(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const usize,
-    val2: *const usize,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_usize_ref::<usize>(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_usize_ref::<usize>(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn internal_CmpHelperOpFailure_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_i8_ptr_1448_114fc(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const usize,
-    val2: *const usize,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_usize_ref::<usize>(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_usize_usize(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_u16_u32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u16,
-    val2: *const u32,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_u16_ref::<u32>(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_u32_ref::<u16>(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_u16_usize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u16,
-    val2: *const usize,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_u16_ref::<usize>(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_usize_ref::<u16>(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_u16_u16(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u16,
-    val2: *const u16,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_u16_ref::<u16>(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_u16_ref::<u16>(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_Flags1_Flags1(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const Flags<u32>,
-    val2: *const Flags<u32>,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            internal_FormatForComparisonFailureMessage_T_T_465_1f887(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    internal_FormatForComparisonFailureMessage_T_T_465_1f887(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_GCEpoch_GCEpoch(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const StrongAlias<GCEpochTag, u32>,
-    val2: *const StrongAlias<GCEpochTag, u32>,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            internal_FormatForComparisonFailureMessage_T_T_465_fae6f::<GCEpochTag>(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    internal_FormatForComparisonFailureMessage_T_T_465_fae6f::<GCEpochTag>(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_Time_Time(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const Time,
-    val2: *const Time,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_Time_Time(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_Time_Time(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_InstanceType_InstanceType(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const InstanceType,
-    val2: *const InstanceType,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_InstanceType_InstanceType(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_InstanceType_InstanceType(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_de49(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const Tagged_HeapObject,
-    val2: *const Tagged_HeapObject,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_8f32(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_8f32(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_Tagged_Map_Tagged_ReadOnly_Map(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const internal_Tagged_c3d49<Map>,
-    val2: *const Tagged_ReadOnly_Map,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            internal_FormatForComparisonFailureMessage_T_T_465_22d15::<Map, Tagged_ReadOnly_Map>(
-                                t_2.p(),
-                                val1,
-                                val2,
-                            );
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    internal_FormatForComparisonFailureMessage_T_T_465_cbf3d::<Map, internal_Tagged_c3d49<Map>>(
-                        t_3.p(),
-                        val2,
-                        val1,
-                    );
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_AddressingMode_AddressingMode(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const AddressingMode,
-    val2: *const AddressingMode,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_AddressingMode_AddressingMode(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_AddressingMode_AddressingMode(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_1154(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const DeoptimizeParameters,
-    val2: *const DeoptimizeParameters,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_3e2f(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_3e2f(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_FrameStateInfo_FrameStateInfo(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const FrameStateInfo,
-    val2: *const FrameStateInfo,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_FrameStateInfo_FrameStateInfo(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_FrameStateInfo_FrameStateInfo(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_Kind_Kind(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const InstructionOperand_Kind,
-    val2: *const InstructionOperand_Kind,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            internal_FormatForComparisonFailureMessage_T_T_465_d99df::<InstructionOperand_Kind>(
-                                t_2.p(),
-                                val1,
-                                val2,
-                            );
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    internal_FormatForComparisonFailureMessage_T_T_465_d99df::<InstructionOperand_Kind>(
-                        t_3.p(),
-                        val2,
-                        val1,
-                    );
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_b195(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const WasmTypeCheckConfig,
-    val2: *const WasmTypeCheckConfig,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_dcaa(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_dcaa(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_BlockIndex_BlockIndex(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const BlockIndex,
-    val2: *const BlockIndex,
-    op: *const i8,
-) {
-    {
-        rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
-            ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            FormatForComparisonFailureMessage_BlockIndex_BlockIndex(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    FormatForComparisonFailureMessage_BlockIndex_BlockIndex(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperOpFailure_void_ptr_StackSlot(
+pub unsafe fn cmp_helper_op_failure_stack_slot_void_2(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
     val1: *const *mut rt::c_void,
-    val2: *const Stack_StackSlot,
+    val2: *const StackSlot,
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -11347,18 +5295,14 @@ pub unsafe fn CmpHelperOpFailure_void_ptr_StackSlot(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_6328f::<Stack_StackSlot>(
-                                t_2.p(),
-                                val1,
-                                val2,
-                            );
+                            format_for_comparison_failure_message_void_2::<StackSlot>(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    FormatForComparisonFailureMessage_StackSlot_ref::<*mut rt::c_void>(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_stack_slot::<*mut rt::c_void>(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -11366,7 +5310,7 @@ pub unsafe fn CmpHelperOpFailure_void_ptr_StackSlot(
     }
 }
 
-pub unsafe fn CmpHelperOpFailure_void_ptr_void_ptr(
+pub unsafe fn cmp_helper_op_failure_void_void_2(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11375,23 +5319,23 @@ pub unsafe fn CmpHelperOpFailure_void_ptr_void_ptr(
     op: *const i8,
 ) {
     {
-        rt::temp!(t_1, AssertionResult);
+        rt::temp!(t, AssertionResult);
         rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(
             ret,
-            AssertionResult::op_shl_string(
-                AssertionResult::op_shl::<5>(
-                    AssertionResult::op_shl_string(
-                        AssertionResult::op_shl::<12>(
-                            AssertionResult::op_shl_const_i8_ptr(
-                                AssertionResult::op_shl::<3>(
-                                    AssertionResult::op_shl_const_i8_ptr(
-                                        AssertionResult::op_shl::<3>(
-                                            AssertionResult::op_shl_const_i8_ptr(
-                                                AssertionResult::op_shl::<12>(
-                                                    t_1.live(),
+            AssertionResult::shl::<basic_string<i8>>(
+                AssertionResult::shl::<[i8; 5]>(
+                    AssertionResult::shl::<basic_string<i8>>(
+                        AssertionResult::shl::<[i8; 12]>(
+                            AssertionResult::shl_str(
+                                AssertionResult::shl::<[i8; 3]>(
+                                    AssertionResult::shl_str(
+                                        AssertionResult::shl::<[i8; 3]>(
+                                            AssertionResult::shl_str(
+                                                AssertionResult::shl::<[i8; 12]>(
+                                                    t.live(),
                                                     rt::literal(b"Expected: (\0"),
                                                 ),
                                                 &raw const expr1,
@@ -11407,22 +5351,14 @@ pub unsafe fn CmpHelperOpFailure_void_ptr_void_ptr(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_6328f::<*mut rt::c_void>(
-                                t_2.p(),
-                                val1,
-                                val2,
-                            );
+                            format_for_comparison_failure_message_void_2::<*mut rt::c_void>(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_6328f::<*mut rt::c_void>(
-                        t_3.p(),
-                        val2,
-                        val1,
-                    );
+                    format_for_comparison_failure_message_void_2::<*mut rt::c_void>(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -11433,7 +5369,7 @@ pub unsafe fn CmpHelperOpFailure_void_ptr_void_ptr(
 // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
 /// Implements the helper function for {ASSERT|EXPECT}_NE
-pub unsafe fn CmpHelperNE_bool_bool(
+pub unsafe fn cmp_helper_ne_bool(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11444,13 +5380,13 @@ pub unsafe fn CmpHelperNE_bool_bool(
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_bool_bool(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_bool(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_i8_ptr_i8_ptr(
+pub unsafe fn cmp_helper_ne_i8_ptr_i8(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11461,13 +5397,20 @@ pub unsafe fn CmpHelperNE_i8_ptr_i8_ptr(
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_i8_ptr_i8_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_2::<*mut i8, FormatForComparisonI8Ptr<*mut i8>>(
+            ret,
+            expr1,
+            expr2,
+            val1,
+            val2,
+            c"!=".as_ptr(),
+        );
     }
 }
 
-pub unsafe fn CmpHelperNE_i8_array_string(
+pub unsafe fn cmp_helper_ne_string(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11477,14 +5420,14 @@ pub unsafe fn CmpHelperNE_i8_array_string(
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !op_eq_i8_char_traits_i8_allocator_i8(val2, val1 as *const i8) {
-        AssertionSuccess(ret);
+    if !eq_str(val2, val1 as *const i8) {
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_i8_array_string(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_string(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_const_i8_ptr_const_i8_ptr(
+pub unsafe fn cmp_helper_ne_str(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11495,13 +5438,20 @@ pub unsafe fn CmpHelperNE_const_i8_ptr_const_i8_ptr(
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_const_i8_ptr_const_i8_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_2::<*const i8, FormatForComparisonStr<*const i8>>(
+            ret,
+            expr1,
+            expr2,
+            val1,
+            val2,
+            c"!=".as_ptr(),
+        );
     }
 }
 
-pub unsafe fn CmpHelperNE_0f38(
+pub unsafe fn cmp_helper_ne_snapshot_source_scope_data(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11512,60 +5462,9 @@ pub unsafe fn CmpHelperNE_0f38(
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_33c7(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
-    }
-}
-
-pub unsafe fn CmpHelperNE_9ec6(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut CompactableGCed,
-    val2: *const BasicMember_CompactableGCed_9dbc,
-) {
-    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
-
-    // Implements the helper function for {ASSERT|EXPECT}_NE
-    if op_ne_CompactableGCed_3237(*val1, val2) {
-        AssertionSuccess(ret);
-    } else {
-        CmpHelperOpFailure_d84e(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
-    }
-}
-
-pub unsafe fn CmpHelperNE_GCed_ptr_const_void_ptr(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed,
-    val2: *const *const rt::c_void,
-) {
-    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
-
-    // Implements the helper function for {ASSERT|EXPECT}_NE
-    if *val1 as *const rt::c_void != *val2 {
-        AssertionSuccess(ret);
-    } else {
-        CmpHelperOpFailure_GCed_ptr_const_void_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
-    }
-}
-
-pub unsafe fn CmpHelperNE_Age_Age(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const AgeTable_Age,
-    val2: *const AgeTable_Age,
-) {
-    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
-
-    // Implements the helper function for {ASSERT|EXPECT}_NE
-    if *val1 != *val2 {
-        AssertionSuccess(ret);
-    } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<AgeTable_Age, AgeTable_Age>(
+        cmp_helper_op_failure_ptr_ptr::<*const SnapshotSourceScopeData, SnapshotSourceScopeData>(
             ret,
             expr1,
             expr2,
@@ -11576,7 +5475,58 @@ pub unsafe fn CmpHelperNE_Age_Age(
     }
 }
 
-pub unsafe fn CmpHelperNE_i32_i32(
+pub unsafe fn cmp_helper_ne_compactable_g_ced_2(
+    ret: *mut AssertionResult,
+    expr1: *const i8,
+    expr2: *const i8,
+    val1: *const *mut CompactableGCed,
+    val2: *const BasicMemberCompactableGCed,
+) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
+    if ne_compactable_g_ced(*val1, val2) {
+        assertion_success(ret);
+    } else {
+        cmp_helper_op_failure_compactable_g_ced(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+    }
+}
+
+pub unsafe fn cmp_helper_ne_void(
+    ret: *mut AssertionResult,
+    expr1: *const i8,
+    expr2: *const i8,
+    val1: *const *mut GCed,
+    val2: *const *const rt::c_void,
+) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
+    if *val1 as *const rt::c_void != *val2 {
+        assertion_success(ret);
+    } else {
+        cmp_helper_op_failure_void_g_ced(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+    }
+}
+
+pub unsafe fn cmp_helper_ne_age_table_age(
+    ret: *mut AssertionResult,
+    expr1: *const i8,
+    expr2: *const i8,
+    val1: *const AgeTableAge,
+    val2: *const AgeTableAge,
+) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
+    if *val1 != *val2 {
+        assertion_success(ret);
+    } else {
+        cmp_helper_op_failure_3::<AgeTableAge, AgeTableAge>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+    }
+}
+
+pub unsafe fn cmp_helper_ne_i32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11587,13 +5537,13 @@ pub unsafe fn CmpHelperNE_i32_i32(
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_i32_i32(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure::<i32, i32>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_isize_isize(
+pub unsafe fn cmp_helper_ne_isize(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11604,53 +5554,13 @@ pub unsafe fn CmpHelperNE_isize_isize(
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_isize_isize(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure::<isize, isize>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_a86c(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const __wrap_iter<*const BasicMember_const_GCed_a77d>,
-    val2: *const __wrap_iter<*const BasicMember_const_GCed_a77d>,
-) {
-    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
-
-    // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !__Cr_op_eq_T_T_1f82b::<BasicMember_const_GCed_a77d>(*val1, *val2) {
-        AssertionSuccess(ret);
-    } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<
-            __wrap_iter<*const BasicMember_const_GCed_a77d>,
-            __wrap_iter<*const BasicMember_const_GCed_a77d>,
-        >(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
-    }
-}
-
-pub unsafe fn CmpHelperNE_c566(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const __wrap_iter<*mut *mut BasePage>,
-    val2: *const __wrap_iter<*mut *mut BasePage>,
-) {
-    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
-
-    // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !__Cr_op_eq_T_T_bc68b::<*mut BasePage>(*val1, *val2) {
-        AssertionSuccess(ret);
-    } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<
-            __wrap_iter<*mut *mut BasePage>,
-            __wrap_iter<*mut *mut BasePage>,
-        >(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
-    }
-}
-
-pub unsafe fn CmpHelperNE_a1e1(
+pub unsafe fn cmp_helper_ne_memory_range(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11660,37 +5570,45 @@ pub unsafe fn CmpHelperNE_a1e1(
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !__Cr_op_eq_T_T_bc68b::<MemoryRange>(*val1, *val2) {
-        AssertionSuccess(ret);
+    if !eq_wrap_iter::<MemoryRange>(*val1, *val2) {
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<
-            __wrap_iter<*mut MemoryRange>,
-            __wrap_iter<*mut MemoryRange>,
-        >(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_3::<__wrap_iter<*mut MemoryRange>, __wrap_iter<*mut MemoryRange>>(
+            ret,
+            expr1,
+            expr2,
+            val1,
+            val2,
+            c"!=".as_ptr(),
+        );
     }
 }
 
-pub unsafe fn CmpHelperNE_atomic_State_State(
+pub unsafe fn cmp_helper_ne_job_state(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
-    val1: *const __Cr_atomic_d82f7<i32>,
-    val2: *const LazyCompileDispatcher_Job_State,
+    val1: *const atomic<JobState, AtomicBaseJobState>,
+    val2: *const JobState,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if <__Cr___atomic_base_65f19<i32>>::to_State(val1 as *const __Cr___atomic_base_65f19<i32>) != *val2 {
-        AssertionSuccess(ret);
+    if AtomicBaseJobState::to_job_state(val1 as *const AtomicBaseJobState) != *val2 {
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<
-            __Cr_atomic_d82f7<i32>,
-            LazyCompileDispatcher_Job_State,
-        >(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_3::<atomic<JobState, AtomicBaseJobState>, JobState>(
+            ret,
+            expr1,
+            expr2,
+            val1,
+            val2,
+            c"!=".as_ptr(),
+        );
     }
 }
 
-pub unsafe fn CmpHelperNE_mutrtcvoid_i8_ptr(
+pub unsafe fn cmp_helper_ne_i8_ptr_mutrtcvoid(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11701,13 +5619,13 @@ pub unsafe fn CmpHelperNE_mutrtcvoid_i8_ptr(
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if !(*val2).is_null() {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_mutrtcvoid_i8_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_i8_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_mutrtcvoid_20eb(
+pub unsafe fn cmp_helper_ne_large_sampled_object(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11717,14 +5635,14 @@ pub unsafe fn CmpHelperNE_mutrtcvoid_20eb(
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !BasicPersistent::<LargeSampledObject, StrongPersistentPolicy>::to_LargeSampledObject_ptr(val2).is_null() {
-        AssertionSuccess(ret);
+    if !BasicPersistent::<LargeSampledObject, StrongPersistentPolicy>::to_large_sampled_object_ptr(val2).is_null() {
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_mutrtcvoid_67aa(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_large_sampled_object(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_mutrtcvoid_9b64(
+pub unsafe fn cmp_helper_ne_wasm_module(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11734,34 +5652,31 @@ pub unsafe fn CmpHelperNE_mutrtcvoid_9b64(
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !__Cr_op_eq_T_mutrtcvoid_1005_9a7e5::<WasmModule>(*val2, std::ptr::null_mut::<rt::c_void>()) {
-        AssertionSuccess(ret);
+    if !eq_x_const::<WasmModule>(*val2, std::ptr::null_mut::<rt::c_void>()) {
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_mutrtcvoid_02be(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_wasm_module(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_mutrtcvoid_unique_ptr_i32(
+pub unsafe fn cmp_helper_ne_i32_unique_ptr(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
     val1: *const *mut rt::c_void,
-    val2: *const unique_ptr_i32,
+    val2: *const UniquePtrI32,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !crate::lib::__memory::unique_ptr::op_eq::<i32, __Cr_default_delete_b7b17<i32>>(
-        *val2,
-        std::ptr::null_mut::<rt::c_void>(),
-    ) {
-        AssertionSuccess(ret);
+    if !eq_unique_ptr::<i32, default_delete<i32>>(*val2, std::ptr::null_mut::<rt::c_void>()) {
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_mutrtcvoid_unique_ptr_i32(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_i32_unique_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_mutrtcvoid_u8_ptr(
+pub unsafe fn cmp_helper_ne_u8_mutrtcvoid(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11772,30 +5687,30 @@ pub unsafe fn CmpHelperNE_mutrtcvoid_u8_ptr(
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if !(*val2).is_null() {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_mutrtcvoid_u8_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_u8_mutrtcvoid(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_mutrtcvoid_StackSlot(
+pub unsafe fn cmp_helper_ne_stack_slot(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
     val1: *const *mut rt::c_void,
-    val2: *const Stack_StackSlot,
+    val2: *const StackSlot,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !op_eq_mutrtcvoid(*val2, std::ptr::null_mut::<rt::c_void>()) {
-        AssertionSuccess(ret);
+    if !platform::eq(*val2, std::ptr::null_mut::<rt::c_void>()) {
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_mutrtcvoid_StackSlot(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_stack_slot_mutrtcvoid(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_mutrtcvoid_fn(
+pub unsafe fn cmp_helper_ne_fn(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11806,13 +5721,13 @@ pub unsafe fn CmpHelperNE_mutrtcvoid_fn(
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if !(*val2).is_none() {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_mutrtcvoid_fn(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_fn(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_mutrtcvoid_void_ptr(
+pub unsafe fn cmp_helper_ne_void_mutrtcvoid(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11823,13 +5738,13 @@ pub unsafe fn CmpHelperNE_mutrtcvoid_void_ptr(
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if !(*val2).is_null() {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_mutrtcvoid_void_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_void_mutrtcvoid(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_string_i8_array(
+pub unsafe fn cmp_helper_ne_i8_array(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11839,37 +5754,38 @@ pub unsafe fn CmpHelperNE_string_i8_array(
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !op_eq_i8_char_traits_i8_allocator_i8(val1, val2 as *const i8) {
-        AssertionSuccess(ret);
+    if !eq_str(val1, val2 as *const i8) {
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_string_i8_array(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_i8_array(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_b86a(
+pub unsafe fn cmp_helper_ne_mutrtcvoid(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
-    val1: *const unique_ptr_PropertyIterator,
+    val1: *const UniquePtrPropertyIterator,
     val2: *const *mut rt::c_void,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !crate::lib::__memory::unique_ptr::op_eq::<PropertyIterator, __Cr_default_delete_b7b17<PropertyIterator>>(
-        *val1,
-        std::ptr::null_mut::<rt::c_void>(),
-    ) {
-        AssertionSuccess(ret);
+    if !eq_unique_ptr::<PropertyIterator, default_delete<PropertyIterator>>(*val1, std::ptr::null_mut::<rt::c_void>()) {
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_mutrtcvoid_ref_i8_ptr_1448_85ef3::<
-            PropertyIterator,
-            __Cr_default_delete_b7b17<PropertyIterator>,
-        >(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_unique_ptr::<PropertyIterator, default_delete<PropertyIterator>>(
+            ret,
+            expr1,
+            expr2,
+            val1,
+            val2,
+            c"!=".as_ptr(),
+        );
     }
 }
 
-pub unsafe fn CmpHelperNE_u8_ptr_u8_ptr(
+pub unsafe fn cmp_helper_ne_u8_u8(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11880,13 +5796,13 @@ pub unsafe fn CmpHelperNE_u8_ptr_u8_ptr(
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_u8_ptr_u8_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_u8_u8(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_54916(
+pub unsafe fn cmp_helper_ne_u32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11897,20 +5813,13 @@ pub unsafe fn internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_54
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_i8_ptr_1448_8972a(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c"!=".as_ptr(),
-        );
+        cmp_helper_op_failure::<u32, u32>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_u32_usize(
+pub unsafe fn cmp_helper_ne_usize_u32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11921,13 +5830,13 @@ pub unsafe fn CmpHelperNE_u32_usize(
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 as usize != *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_u32_usize(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure::<u32, usize>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_ee5d4(
+pub unsafe fn cmp_helper_ne_u32_2(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11938,20 +5847,13 @@ pub unsafe fn internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_ee
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != rt::load_volatile(val2) {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_i8_ptr_1448_4348f(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c"!=".as_ptr(),
-        );
+        cmp_helper_op_failure_4::<u32>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_usize_u32(
+pub unsafe fn cmp_helper_ne_u32_3(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11962,13 +5864,13 @@ pub unsafe fn CmpHelperNE_usize_u32(
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 as usize {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_usize_u32(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure::<usize, u32>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_f75db(
+pub unsafe fn cmp_helper_ne_usize(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -11979,20 +5881,13 @@ pub unsafe fn internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_i8_ptr_1448_31b8d(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c"!=".as_ptr(),
-        );
+        cmp_helper_op_failure::<usize, usize>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_3c4d1(
+pub unsafe fn cmp_helper_ne_usize_usize(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12003,20 +5898,13 @@ pub unsafe fn internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != rt::load_volatile(val2) {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_i8_ptr_1448_114fc(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c"!=".as_ptr(),
-        );
+        cmp_helper_op_failure_4::<usize>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_u16_u16(
+pub unsafe fn cmp_helper_ne_u16(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12027,13 +5915,13 @@ pub unsafe fn CmpHelperNE_u16_u16(
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_u16_u16(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure::<u16, u16>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_3244(
+pub unsafe fn cmp_helper_ne_object(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12043,10 +5931,10 @@ pub unsafe fn CmpHelperNE_3244(
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if op_ne_Object((*val1).base.base, val2) {
-        AssertionSuccess(ret);
+    if ne((*val1).base.base, val2) {
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<TracedReference<Object>, Local<Object>>(
+        cmp_helper_op_failure_3::<TracedReference<Object>, Local<Object>>(
             ret,
             expr1,
             expr2,
@@ -12057,24 +5945,24 @@ pub unsafe fn CmpHelperNE_3244(
     }
 }
 
-pub unsafe fn CmpHelperNE_Flags1_Flags1(
+pub unsafe fn cmp_helper_ne_flags1(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
-    val1: *const Flags<u32>,
-    val2: *const Flags<u32>,
+    val1: *const Flags<Flag1, u32>,
+    val2: *const Flags<Flag1, u32>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if (*val1).op_ne_Flags1_ref(*val2) {
-        AssertionSuccess(ret);
+    if (*val1).ne(*val2) {
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_Flags1_Flags1(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_5::<Flags<Flag1, u32>, Flags<Flag1, u32>>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_TimeDelta_TimeDelta(
+pub unsafe fn cmp_helper_ne_time_delta(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12084,21 +5972,14 @@ pub unsafe fn CmpHelperNE_TimeDelta_TimeDelta(
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !(*val1).op_eq(*val2) {
-        AssertionSuccess(ret);
+    if !(*val1).eq(*val2) {
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<TimeDelta, TimeDelta>(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c"!=".as_ptr(),
-        );
+        cmp_helper_op_failure_3::<TimeDelta, TimeDelta>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_UniqueArray_i32_UniqueArray_i32(
+pub unsafe fn cmp_helper_ne_i32_unique_array(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12108,10 +5989,27 @@ pub unsafe fn CmpHelperNE_UniqueArray_i32_UniqueArray_i32(
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !crate::src::base::unique_array::op_eq::<i32>(val1, val2) {
-        AssertionSuccess(ret);
+    if !unique_array::eq::<i32>(val1, val2) {
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<UniqueArray<i32>, UniqueArray<i32>>(
+        cmp_helper_op_failure_3::<UniqueArray<i32>, UniqueArray<i32>>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+    }
+}
+
+pub unsafe fn cmp_helper_ne_segment_base(
+    ret: *mut AssertionResult,
+    expr1: *const i8,
+    expr2: *const i8,
+    val1: *const SegmentedTableBaseSegmentBase,
+    val2: *const SegmentedTableBaseSegmentBase,
+) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
+    if (*val1).ne(*val2) {
+        assertion_success(ret);
+    } else {
+        cmp_helper_op_failure_3::<SegmentedTableBaseSegmentBase, SegmentedTableBaseSegmentBase>(
             ret,
             expr1,
             expr2,
@@ -12122,61 +6020,41 @@ pub unsafe fn CmpHelperNE_UniqueArray_i32_UniqueArray_i32(
     }
 }
 
-pub unsafe fn CmpHelperNE_SegmentBase_SegmentBase(
+pub unsafe fn cmp_helper_ne_heap_object(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
-    val1: *const SegmentedTableBase_SegmentBase,
-    val2: *const SegmentedTableBase_SegmentBase,
+    val1: *const TaggedHeapObject,
+    val2: *const TaggedHeapObject,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if (*val1).op_ne(*val2) {
-        AssertionSuccess(ret);
+    if (*val1).base.ne((*val2).base) {
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<
-            SegmentedTableBase_SegmentBase,
-            SegmentedTableBase_SegmentBase,
-        >(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_5::<TaggedHeapObject, TaggedHeapObject>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_a7b1(
+pub unsafe fn cmp_helper_ne_map(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
-    val1: *const Tagged_HeapObject,
-    val2: *const Tagged_HeapObject,
+    val1: *const Tagged<Map>,
+    val2: *const TaggedMapReadOnly,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if (*val1).base.op_ne::<1>((*val2).base) {
-        AssertionSuccess(ret);
+    if (*val1).base.base.ne((*val2).base.base.base) {
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_de49(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_5::<Tagged<Map>, TaggedMapReadOnly>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_Tagged_Map_Tagged_ReadOnly_Map(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const internal_Tagged_c3d49<Map>,
-    val2: *const Tagged_ReadOnly_Map,
-) {
-    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
-
-    // Implements the helper function for {ASSERT|EXPECT}_NE
-    if (*val1).base.base.op_ne::<1>((*val2).base.base.base) {
-        AssertionSuccess(ret);
-    } else {
-        CmpHelperOpFailure_Tagged_Map_Tagged_ReadOnly_Map(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
-    }
-}
-
-pub unsafe fn CmpHelperNE_AddressingMode_AddressingMode(
+pub unsafe fn cmp_helper_ne_addressing_mode(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12187,13 +6065,13 @@ pub unsafe fn CmpHelperNE_AddressingMode_AddressingMode(
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_AddressingMode_AddressingMode(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_6::<AddressingMode, AddressingMode>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_1823(
+pub unsafe fn cmp_helper_ne_deoptimize_parameters(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12203,14 +6081,21 @@ pub unsafe fn CmpHelperNE_1823(
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if op_ne_DeoptimizeParameters(*val1, *val2) {
-        AssertionSuccess(ret);
+    if common_operator::ne(*val1, *val2) {
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_1154(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_6::<DeoptimizeParameters, DeoptimizeParameters>(
+            ret,
+            expr1,
+            expr2,
+            val1,
+            val2,
+            c"!=".as_ptr(),
+        );
     }
 }
 
-pub unsafe fn CmpHelperNE_FrameStateInfo_FrameStateInfo(
+pub unsafe fn cmp_helper_ne_frame_state_info(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12220,31 +6105,38 @@ pub unsafe fn CmpHelperNE_FrameStateInfo_FrameStateInfo(
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if op_ne(val1, val2) {
-        AssertionSuccess(ret);
+    if frame_states::ne(val1, val2) {
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_FrameStateInfo_FrameStateInfo(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_6::<FrameStateInfo, FrameStateInfo>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_Kind_Kind(
+pub unsafe fn cmp_helper_ne_instruction_operand_kind(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
-    val1: *const InstructionOperand_Kind,
-    val2: *const InstructionOperand_Kind,
+    val1: *const InstructionOperandKind,
+    val2: *const InstructionOperandKind,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_Kind_Kind(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_5::<InstructionOperandKind, InstructionOperandKind>(
+            ret,
+            expr1,
+            expr2,
+            val1,
+            val2,
+            c"!=".as_ptr(),
+        );
     }
 }
 
-pub unsafe fn CmpHelperNE_fcc2(
+pub unsafe fn cmp_helper_ne_wasm_type_check_config(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12254,14 +6146,21 @@ pub unsafe fn CmpHelperNE_fcc2(
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !crate::src::compiler::wasm_compiler_definitions::op_eq(*val1, *val2) {
-        AssertionSuccess(ret);
+    if !wasm_compiler_definitions::eq(*val1, *val2) {
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_b195(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_6::<WasmTypeCheckConfig, WasmTypeCheckConfig>(
+            ret,
+            expr1,
+            expr2,
+            val1,
+            val2,
+            c"!=".as_ptr(),
+        );
     }
 }
 
-pub unsafe fn CmpHelperNE_BlockIndex_BlockIndex(
+pub unsafe fn cmp_helper_ne_block_index(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12271,53 +6170,62 @@ pub unsafe fn CmpHelperNE_BlockIndex_BlockIndex(
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if (*val1).op_ne(*val2) {
-        AssertionSuccess(ret);
+    if (*val1).ne(*val2) {
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_BlockIndex_BlockIndex(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_5::<BlockIndex, BlockIndex>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperNE_iterator_const_iterator(
+pub unsafe fn cmp_helper_ne_const_iterator(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
-    val1: *const KnaMap_i32_KnaMap_i32_i32_4_4_iterator,
-    val2: *const KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator,
+    val1: *const KnaMapIteratorI32I32KnaMap,
+    val2: *const KnaMapConstIteratorI32KnaMap,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if (*val1).op_ne::<5>(val2) {
-        AssertionSuccess(ret);
+    if (*val1).ne::<5>(val2) {
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<
-            KnaMap_i32_KnaMap_i32_i32_4_4_iterator,
-            KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator,
-        >(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_3::<KnaMapIteratorI32I32KnaMap, KnaMapConstIteratorI32KnaMap>(
+            ret,
+            expr1,
+            expr2,
+            val1,
+            val2,
+            c"!=".as_ptr(),
+        );
     }
 }
 
-pub unsafe fn CmpHelperNE_void_ptr_CompactableGCed_ptr(
+pub unsafe fn cmp_helper_ne_compactable_g_ced(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
     val1: *const *mut rt::c_void,
-    val2: *const *mut crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed,
+    val2: *const *mut unified_heap_snapshot_unittest::CompactableGCed,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 as *mut rt::c_void {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_void_ptr_ref::<
-            crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed,
-        >(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_void::<unified_heap_snapshot_unittest::CompactableGCed>(
+            ret,
+            expr1,
+            expr2,
+            val1,
+            val2,
+            c"!=".as_ptr(),
+        );
     }
 }
 
-pub unsafe fn CmpHelperNE_void_ptr_void_ptr(
+pub unsafe fn cmp_helper_ne_void_void(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12328,14 +6236,14 @@ pub unsafe fn CmpHelperNE_void_ptr_void_ptr(
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_void_ptr_void_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_void_void_2(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
 /// Implements the helper function for {ASSERT|EXPECT}_LE
-pub unsafe fn CmpHelperLE_f64_f64(
+pub unsafe fn cmp_helper_le_f64(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12344,13 +6252,13 @@ pub unsafe fn CmpHelperLE_f64_f64(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_f64_f64(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure_f64_f64(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLE_i32_i32(
+pub unsafe fn cmp_helper_le_i32_i32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12359,13 +6267,13 @@ pub unsafe fn CmpHelperLE_i32_i32(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_i32_i32(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure::<i32, i32>(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLE_i32_isize(
+pub unsafe fn cmp_helper_le_i32_isize(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12374,13 +6282,13 @@ pub unsafe fn CmpHelperLE_i32_isize(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 as isize <= *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_i32_isize(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure::<i32, isize>(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLE_u8_i32(
+pub unsafe fn cmp_helper_le_u8(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12389,13 +6297,13 @@ pub unsafe fn CmpHelperLE_u8_i32(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 as i32 <= *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_u8_i32(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure_i32(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLE_u32_u32(
+pub unsafe fn cmp_helper_le_u32_u32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12404,20 +6312,13 @@ pub unsafe fn CmpHelperLE_u32_u32(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_i8_ptr_1448_8972a(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c"<=".as_ptr(),
-        );
+        cmp_helper_op_failure::<u32, u32>(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLE_u32_usize(
+pub unsafe fn cmp_helper_le_u32_usize(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12426,13 +6327,13 @@ pub unsafe fn CmpHelperLE_u32_usize(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 as usize <= *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_u32_usize(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure::<u32, usize>(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLE_usize_usize(
+pub unsafe fn cmp_helper_le_usize(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12441,20 +6342,13 @@ pub unsafe fn CmpHelperLE_usize_usize(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_i8_ptr_1448_31b8d(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c"<=".as_ptr(),
-        );
+        cmp_helper_op_failure::<usize, usize>(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLE_u16_usize(
+pub unsafe fn cmp_helper_le_u16_usize(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12463,13 +6357,13 @@ pub unsafe fn CmpHelperLE_u16_usize(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 as usize <= *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_u16_usize(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure::<u16, usize>(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLE_u16_u16(
+pub unsafe fn cmp_helper_le_u16_u16(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12478,13 +6372,13 @@ pub unsafe fn CmpHelperLE_u16_u16(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_u16_u16(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure::<u16, u16>(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLE_TimeDelta_TimeDelta(
+pub unsafe fn cmp_helper_le_time_delta(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12492,22 +6386,14 @@ pub unsafe fn CmpHelperLE_TimeDelta_TimeDelta(
     val2: *const TimeDelta,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
-    if __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143((*val1).op_cmp(*val2), _CmpUnspecifiedParam { _empty: 0 })
-    {
-        AssertionSuccess(ret);
+    if le_2((*val1).cmp(*val2), CmpUnspecifiedParam { _empty: 0 }) {
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<TimeDelta, TimeDelta>(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c"<=".as_ptr(),
-        );
+        cmp_helper_op_failure_3::<TimeDelta, TimeDelta>(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLE_InstanceType_InstanceType(
+pub unsafe fn cmp_helper_le_instance_type(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12516,73 +6402,29 @@ pub unsafe fn CmpHelperLE_InstanceType_InstanceType(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_InstanceType_InstanceType(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure_5::<InstanceType, InstanceType>(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLE_Slices_Word32Type_Word32Type(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const Slices<WordType<32>>,
-    val2: *const WordType<32>,
-) {
-    // Implements the helper function for {ASSERT|EXPECT}_LE
-    if op_le_Word32Type(val1, val2) {
-        AssertionSuccess(ret);
-    } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_1df3b::<32>(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c"<=".as_ptr(),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperLE_Slices_Word64Type_Word64Type(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const Slices<WordType<64>>,
-    val2: *const WordType<64>,
-) {
-    // Implements the helper function for {ASSERT|EXPECT}_LE
-    if op_le_Word64Type(val1, val2) {
-        AssertionSuccess(ret);
-    } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_1df3b::<64>(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c"<=".as_ptr(),
-        );
-    }
-}
-
-pub unsafe fn CmpHelperLE_void_ptr_StackSlot(
+pub unsafe fn cmp_helper_le_void(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
     val1: *const *mut rt::c_void,
-    val2: *const Stack_StackSlot,
+    val2: *const StackSlot,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
-    if op_le(_CmpUnspecifiedParam { _empty: 0 }, op_cmp_void_ptr(*val2, *val1)) {
-        AssertionSuccess(ret);
+    if le_cmp_unspecified_param(CmpUnspecifiedParam { _empty: 0 }, cmp(*val2, *val1)) {
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_void_ptr_StackSlot(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure_stack_slot_void_2(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
     }
 }
 
 /// Implements the helper function for {ASSERT|EXPECT}_LT
-pub unsafe fn CmpHelperLT_const_void_ptr_const_void_ptr(
+pub unsafe fn cmp_helper_lt_void(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12591,28 +6433,28 @@ pub unsafe fn CmpHelperLT_const_void_ptr_const_void_ptr(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_const_void_ptr_const_void_ptr(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure_void_void(ret, expr1, expr2, val1, val2, c"<".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLT_const_void_ptr_StackSlot(
+pub unsafe fn cmp_helper_lt_stack_slot(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
     val1: *const *const rt::c_void,
-    val2: *const Stack_StackSlot,
+    val2: *const StackSlot,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < (*val2).to_void_ptr() as *const rt::c_void {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_const_void_ptr_StackSlot(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure_stack_slot_void(ret, expr1, expr2, val1, val2, c"<".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLT_GCInfo_array_GCInfo_array(
+pub unsafe fn cmp_helper_lt_gc_info(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12621,13 +6463,13 @@ pub unsafe fn CmpHelperLT_GCInfo_array_GCInfo_array(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if (val1 as *const GCInfo) < val2 as *const GCInfo {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_GCInfo_array_GCInfo_array(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure_gc_info(ret, expr1, expr2, val1, val2, c"<".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLT_f64_f64(
+pub unsafe fn cmp_helper_lt_f64(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12636,13 +6478,13 @@ pub unsafe fn CmpHelperLT_f64_f64(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_f64_f64(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure_f64_f64(ret, expr1, expr2, val1, val2, c"<".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLT_i32_i32(
+pub unsafe fn cmp_helper_lt_i32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12651,13 +6493,13 @@ pub unsafe fn CmpHelperLT_i32_i32(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_i32_i32(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure::<i32, i32>(ret, expr1, expr2, val1, val2, c"<".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLT_i32_isize(
+pub unsafe fn cmp_helper_lt_isize_i32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12666,13 +6508,13 @@ pub unsafe fn CmpHelperLT_i32_isize(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if (*val1 as isize) < *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_i32_isize(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure::<i32, isize>(ret, expr1, expr2, val1, val2, c"<".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLT_isize_isize(
+pub unsafe fn cmp_helper_lt_isize_isize(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12681,13 +6523,13 @@ pub unsafe fn CmpHelperLT_isize_isize(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_isize_isize(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure::<isize, isize>(ret, expr1, expr2, val1, val2, c"<".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLT_u32_isize(
+pub unsafe fn cmp_helper_lt_isize_u32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12696,13 +6538,13 @@ pub unsafe fn CmpHelperLT_u32_isize(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if (*val1 as isize) < *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_u32_isize(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure::<u32, isize>(ret, expr1, expr2, val1, val2, c"<".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLT_u32_u32(
+pub unsafe fn cmp_helper_lt_u32_u32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12711,20 +6553,13 @@ pub unsafe fn CmpHelperLT_u32_u32(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_i8_ptr_1448_8972a(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c"<".as_ptr(),
-        );
+        cmp_helper_op_failure::<u32, u32>(ret, expr1, expr2, val1, val2, c"<".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLT_u32_usize(
+pub unsafe fn cmp_helper_lt_usize_u32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12733,13 +6568,13 @@ pub unsafe fn CmpHelperLT_u32_usize(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if (*val1 as usize) < *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_u32_usize(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure::<u32, usize>(ret, expr1, expr2, val1, val2, c"<".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLT_usize_u32(
+pub unsafe fn cmp_helper_lt_u32_usize(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12748,13 +6583,13 @@ pub unsafe fn CmpHelperLT_usize_u32(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 as usize {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_usize_u32(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure::<usize, u32>(ret, expr1, expr2, val1, val2, c"<".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLT_usize_usize(
+pub unsafe fn cmp_helper_lt_usize_usize(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12763,20 +6598,13 @@ pub unsafe fn CmpHelperLT_usize_usize(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_i8_ptr_1448_31b8d(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c"<".as_ptr(),
-        );
+        cmp_helper_op_failure::<usize, usize>(ret, expr1, expr2, val1, val2, c"<".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperLT_TimeDelta_TimeDelta(
+pub unsafe fn cmp_helper_lt_time_delta(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12784,11 +6612,25 @@ pub unsafe fn CmpHelperLT_TimeDelta_TimeDelta(
     val2: *const TimeDelta,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
-    if __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185((*val1).op_cmp(*val2), _CmpUnspecifiedParam { _empty: 0 })
-    {
-        AssertionSuccess(ret);
+    if lt_strong_ordering_2((*val1).cmp(*val2), CmpUnspecifiedParam { _empty: 0 }) {
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<TimeDelta, TimeDelta>(
+        cmp_helper_op_failure_3::<TimeDelta, TimeDelta>(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+    }
+}
+
+pub unsafe fn cmp_helper_lt_segment_base(
+    ret: *mut AssertionResult,
+    expr1: *const i8,
+    expr2: *const i8,
+    val1: *const SegmentedTableBaseSegmentBase,
+    val2: *const SegmentedTableBaseSegmentBase,
+) {
+    // Implements the helper function for {ASSERT|EXPECT}_LT
+    if (*val1).lt(*val2) {
+        assertion_success(ret);
+    } else {
+        cmp_helper_op_failure_3::<SegmentedTableBaseSegmentBase, SegmentedTableBaseSegmentBase>(
             ret,
             expr1,
             expr2,
@@ -12799,26 +6641,8 @@ pub unsafe fn CmpHelperLT_TimeDelta_TimeDelta(
     }
 }
 
-pub unsafe fn CmpHelperLT_SegmentBase_SegmentBase(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const SegmentedTableBase_SegmentBase,
-    val2: *const SegmentedTableBase_SegmentBase,
-) {
-    // Implements the helper function for {ASSERT|EXPECT}_LT
-    if (*val1).op_lt(*val2) {
-        AssertionSuccess(ret);
-    } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<
-            SegmentedTableBase_SegmentBase,
-            SegmentedTableBase_SegmentBase,
-        >(ret, expr1, expr2, val1, val2, c"<".as_ptr());
-    }
-}
-
 /// Implements the helper function for {ASSERT|EXPECT}_GE
-pub unsafe fn CmpHelperGE_f64_f64(
+pub unsafe fn cmp_helper_ge_f64(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12827,13 +6651,13 @@ pub unsafe fn CmpHelperGE_f64_f64(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_f64_f64(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure_f64_f64(ret, expr1, expr2, val1, val2, c">=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGE_i32_i32(
+pub unsafe fn cmp_helper_ge_i32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12842,13 +6666,13 @@ pub unsafe fn CmpHelperGE_i32_i32(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_i32_i32(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure::<i32, i32>(ret, expr1, expr2, val1, val2, c">=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGE_isize_i32(
+pub unsafe fn cmp_helper_ge_isize(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12857,13 +6681,13 @@ pub unsafe fn CmpHelperGE_isize_i32(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 as isize {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_isize_i32(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure::<isize, i32>(ret, expr1, expr2, val1, val2, c">=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGE_u8_i32(
+pub unsafe fn cmp_helper_ge_u8(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12872,13 +6696,13 @@ pub unsafe fn CmpHelperGE_u8_i32(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 as i32 >= *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_u8_i32(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure_i32(ret, expr1, expr2, val1, val2, c">=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGE_u32_u32(
+pub unsafe fn cmp_helper_ge_u32_u32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12887,20 +6711,13 @@ pub unsafe fn CmpHelperGE_u32_u32(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_i8_ptr_1448_8972a(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c">=".as_ptr(),
-        );
+        cmp_helper_op_failure::<u32, u32>(ret, expr1, expr2, val1, val2, c">=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGE_u32_usize(
+pub unsafe fn cmp_helper_ge_u32_usize(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12909,13 +6726,13 @@ pub unsafe fn CmpHelperGE_u32_usize(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 as usize >= *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_u32_usize(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure::<u32, usize>(ret, expr1, expr2, val1, val2, c">=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGE_usize_u32(
+pub unsafe fn cmp_helper_ge_usize_u32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12924,13 +6741,13 @@ pub unsafe fn CmpHelperGE_usize_u32(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 as usize {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_usize_u32(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure::<usize, u32>(ret, expr1, expr2, val1, val2, c">=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGE_usize_usize(
+pub unsafe fn cmp_helper_ge_usize_usize(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12939,20 +6756,13 @@ pub unsafe fn CmpHelperGE_usize_usize(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_i8_ptr_1448_31b8d(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c">=".as_ptr(),
-        );
+        cmp_helper_op_failure::<usize, usize>(ret, expr1, expr2, val1, val2, c">=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGE_TimeDelta_TimeDelta(
+pub unsafe fn cmp_helper_ge_time_delta(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12960,21 +6770,14 @@ pub unsafe fn CmpHelperGE_TimeDelta_TimeDelta(
     val2: *const TimeDelta,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
-    if op_ge_strong_ordering((*val1).op_cmp(*val2), _CmpUnspecifiedParam { _empty: 0 }) {
-        AssertionSuccess(ret);
+    if ge((*val1).cmp(*val2), CmpUnspecifiedParam { _empty: 0 }) {
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<TimeDelta, TimeDelta>(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c">=".as_ptr(),
-        );
+        cmp_helper_op_failure_3::<TimeDelta, TimeDelta>(ret, expr1, expr2, val1, val2, c">=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGE_TimeTicks_TimeTicks(
+pub unsafe fn cmp_helper_ge_time_ticks(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -12982,52 +6785,45 @@ pub unsafe fn CmpHelperGE_TimeTicks_TimeTicks(
     val2: *const TimeTicks,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
-    if op_ge_strong_ordering((*val1).base.op_cmp((*val2).base), _CmpUnspecifiedParam { _empty: 0 }) {
-        AssertionSuccess(ret);
+    if ge((*val1).base.cmp((*val2).base), CmpUnspecifiedParam { _empty: 0 }) {
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<TimeTicks, TimeTicks>(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c">=".as_ptr(),
-        );
+        cmp_helper_op_failure_3::<TimeTicks, TimeTicks>(ret, expr1, expr2, val1, val2, c">=".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGE_void_ptr_StackSlot(
+pub unsafe fn cmp_helper_ge_void(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
     val1: *const *mut rt::c_void,
-    val2: *const Stack_StackSlot,
+    val2: *const StackSlot,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
-    if op_ge(_CmpUnspecifiedParam { _empty: 0 }, op_cmp_void_ptr(*val2, *val1)) {
-        AssertionSuccess(ret);
+    if ge_cmp_unspecified_param(CmpUnspecifiedParam { _empty: 0 }, cmp(*val2, *val1)) {
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_void_ptr_StackSlot(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure_stack_slot_void_2(ret, expr1, expr2, val1, val2, c">=".as_ptr());
     }
 }
 
 /// Implements the helper function for {ASSERT|EXPECT}_GT
-pub unsafe fn CmpHelperGT_const_void_ptr_StackSlot(
+pub unsafe fn cmp_helper_gt_stack_slot(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
     val1: *const *const rt::c_void,
-    val2: *const Stack_StackSlot,
+    val2: *const StackSlot,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > (*val2).to_void_ptr() as *const rt::c_void {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_const_void_ptr_StackSlot(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure_stack_slot_void(ret, expr1, expr2, val1, val2, c">".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGT_f64_f64(
+pub unsafe fn cmp_helper_gt_f64(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -13036,13 +6832,13 @@ pub unsafe fn CmpHelperGT_f64_f64(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_f64_f64(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure_f64_f64(ret, expr1, expr2, val1, val2, c">".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGT_i32_i32(
+pub unsafe fn cmp_helper_gt_i32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -13051,13 +6847,13 @@ pub unsafe fn CmpHelperGT_i32_i32(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_i32_i32(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure::<i32, i32>(ret, expr1, expr2, val1, val2, c">".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGT_isize_i32(
+pub unsafe fn cmp_helper_gt_isize_i32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -13066,13 +6862,13 @@ pub unsafe fn CmpHelperGT_isize_i32(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 as isize {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_isize_i32(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure::<isize, i32>(ret, expr1, expr2, val1, val2, c">".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGT_isize_isize(
+pub unsafe fn cmp_helper_gt_isize_isize(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -13081,13 +6877,13 @@ pub unsafe fn CmpHelperGT_isize_isize(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_isize_isize(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure::<isize, isize>(ret, expr1, expr2, val1, val2, c">".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGT_u32_u32(
+pub unsafe fn cmp_helper_gt_u32_2(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -13096,20 +6892,13 @@ pub unsafe fn CmpHelperGT_u32_u32(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_i8_ptr_1448_8972a(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c">".as_ptr(),
-        );
+        cmp_helper_op_failure::<u32, u32>(ret, expr1, expr2, val1, val2, c">".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGT_usize_f64(
+pub unsafe fn cmp_helper_gt_usize_f64(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -13118,13 +6907,13 @@ pub unsafe fn CmpHelperGT_usize_f64(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 as f64 > *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_usize_f64(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure_f64_usize(ret, expr1, expr2, val1, val2, c">".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGT_usize_u32(
+pub unsafe fn cmp_helper_gt_usize_u32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -13133,13 +6922,13 @@ pub unsafe fn CmpHelperGT_usize_u32(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 as usize {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_usize_u32(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure::<usize, u32>(ret, expr1, expr2, val1, val2, c">".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGT_usize_usize(
+pub unsafe fn cmp_helper_gt_usize_usize(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -13148,20 +6937,13 @@ pub unsafe fn CmpHelperGT_usize_usize(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_i8_ptr_1448_31b8d(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c">".as_ptr(),
-        );
+        cmp_helper_op_failure::<usize, usize>(ret, expr1, expr2, val1, val2, c">".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGT_u16_u32(
+pub unsafe fn cmp_helper_gt_u32(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -13170,13 +6952,13 @@ pub unsafe fn CmpHelperGT_u16_u32(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 as u32 > *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_u16_u32(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure::<u16, u32>(ret, expr1, expr2, val1, val2, c">".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGT_u16_u16(
+pub unsafe fn cmp_helper_gt_u16(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -13185,13 +6967,13 @@ pub unsafe fn CmpHelperGT_u16_u16(
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
-        AssertionSuccess(ret);
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_u16_u16(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure::<u16, u16>(ret, expr1, expr2, val1, val2, c">".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGT_GCEpoch_GCEpoch(
+pub unsafe fn cmp_helper_gt_gc_epoch(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -13199,14 +6981,21 @@ pub unsafe fn CmpHelperGT_GCEpoch_GCEpoch(
     val2: *const StrongAlias<GCEpochTag, u32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
-    if __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4(op_cmp(*val1, *val2), _CmpUnspecifiedParam { _empty: 0 }) {
-        AssertionSuccess(ret);
+    if gt_strong_ordering_2(strong_alias::cmp(*val1, *val2), CmpUnspecifiedParam { _empty: 0 }) {
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_GCEpoch_GCEpoch(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure_6::<StrongAlias<GCEpochTag, u32>, StrongAlias<GCEpochTag, u32>>(
+            ret,
+            expr1,
+            expr2,
+            val1,
+            val2,
+            c">".as_ptr(),
+        );
     }
 }
 
-pub unsafe fn CmpHelperGT_ThreadTicks_ThreadTicks(
+pub unsafe fn cmp_helper_gt_thread_ticks(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -13214,24 +7003,14 @@ pub unsafe fn CmpHelperGT_ThreadTicks_ThreadTicks(
     val2: *const ThreadTicks,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
-    if __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4(
-        (*val1).base.op_cmp((*val2).base),
-        _CmpUnspecifiedParam { _empty: 0 },
-    ) {
-        AssertionSuccess(ret);
+    if gt_strong_ordering_2((*val1).base.cmp((*val2).base), CmpUnspecifiedParam { _empty: 0 }) {
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<ThreadTicks, ThreadTicks>(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c">".as_ptr(),
-        );
+        cmp_helper_op_failure_3::<ThreadTicks, ThreadTicks>(ret, expr1, expr2, val1, val2, c">".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGT_Time_Time(
+pub unsafe fn cmp_helper_gt_time(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -13239,17 +7018,14 @@ pub unsafe fn CmpHelperGT_Time_Time(
     val2: *const Time,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
-    if __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4(
-        (*val1).base.op_cmp((*val2).base),
-        _CmpUnspecifiedParam { _empty: 0 },
-    ) {
-        AssertionSuccess(ret);
+    if gt_strong_ordering_2((*val1).base.cmp((*val2).base), CmpUnspecifiedParam { _empty: 0 }) {
+        assertion_success(ret);
     } else {
-        CmpHelperOpFailure_Time_Time(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure_6::<Time, Time>(ret, expr1, expr2, val1, val2, c">".as_ptr());
     }
 }
 
-pub unsafe fn CmpHelperGT_TimeDelta_TimeDelta(
+pub unsafe fn cmp_helper_gt_time_delta(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -13257,18 +7033,10 @@ pub unsafe fn CmpHelperGT_TimeDelta_TimeDelta(
     val2: *const TimeDelta,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
-    if __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4((*val1).op_cmp(*val2), _CmpUnspecifiedParam { _empty: 0 })
-    {
-        AssertionSuccess(ret);
+    if gt_strong_ordering_2((*val1).cmp(*val2), CmpUnspecifiedParam { _empty: 0 }) {
+        assertion_success(ret);
     } else {
-        internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851::<TimeDelta, TimeDelta>(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c">".as_ptr(),
-        );
+        cmp_helper_op_failure_3::<TimeDelta, TimeDelta>(ret, expr1, expr2, val1, val2, c">".as_ptr());
     }
 }
 
@@ -13279,7 +7047,7 @@ pub unsafe fn CmpHelperGT_TimeDelta_TimeDelta(
 ///   RawType: the raw floating-point type (either float or double)
 ///
 /// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
-pub unsafe fn CmpHelperFloatingPointEQ_f32(
+pub unsafe fn cmp_helper_floating_point_eq(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -13288,35 +7056,1306 @@ pub unsafe fn CmpHelperFloatingPointEQ_f32(
 ) {
     let lhs = <FloatingPoint<f32>>::new(lhs_value);
     let rhs = <FloatingPoint<f32>>::new(rhs_value);
-    if lhs.AlmostEquals(&raw const rhs) {
-        AssertionSuccess(ret);
+    if lhs.almost_equals(&raw const rhs) {
+        assertion_success(ret);
         return;
     }
-    rt::local!(lhs_ss, stringstream);
-    stringstream::ctor(lhs_ss);
-    let _lhs_ss = rt::guard(lhs_ss);
-    ios_base::precision_isize(rt::virtual_base::<stringstream, ios_base>(lhs_ss, -3), (6i32 + 2) as isize);
-    ostream::op_shl_f32((lhs_ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, lhs_value);
-    rt::local!(rhs_ss, stringstream);
-    stringstream::ctor(rhs_ss);
-    let _rhs_ss = rt::guard(rhs_ss);
-    ios_base::precision_isize(rt::virtual_base::<stringstream, ios_base>(rhs_ss, -3), (6i32 + 2) as isize);
-    ostream::op_shl_f32((rhs_ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, rhs_value);
+    rt::object!(lhs_ss = basic_stringstream::construct());
+    ios_base::precision_with_prec(rt::virtual_base::<basic_stringstream, ios_base>(lhs_ss, -3), (6i32 + 2) as isize);
+    basic_ostream::shl_f32(
+        (lhs_ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+        lhs_value,
+    );
+    rt::object!(rhs_ss = basic_stringstream::construct());
+    ios_base::precision_with_prec(rt::virtual_base::<basic_stringstream, ios_base>(rhs_ss, -3), (6i32 + 2) as isize);
+    basic_ostream::shl_f32(
+        (rhs_ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+        rhs_value,
+    );
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        StringStreamToString(t_1.p(), lhs_ss);
-        EqFailure(
+        string_stream_to_string(t.p(), lhs_ss);
+        eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
-            t_1.live(),
+            t.live(),
             {
-                StringStreamToString(t_2.p(), rhs_ss);
+                string_stream_to_string(t_2.p(), rhs_ss);
                 t_2.live()
             },
             false,
         );
+    }
+}
+
+impl WithParamInterface_2<i32> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_I32_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    /// The current parameter value. Is also available in the test fixture's
+    /// constructor.
+    #[inline]
+    pub unsafe fn get_param() -> *const i32 {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_I32.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_I32.p()
+    }
+
+    /// Sets parameter value. The caller is responsible for making sure the value
+    /// remains alive and unchanged throughout the current test.
+    #[inline]
+    pub unsafe fn set_param(parameter: *const i32) { *WITH_PARAM_INTERFACE_PARAMETER_I32.p() = parameter; }
+}
+
+impl WithParamInterface_2<path> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_PATH_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const path {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_PATH.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_PATH.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const path) { *WITH_PARAM_INTERFACE_PARAMETER_PATH.p() = parameter; }
+}
+
+impl WithParamInterfaceBool {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_BOOL_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const tuple_2<bool, bool> {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_BOOL.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_BOOL.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const tuple_2<bool, bool>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_BOOL.p() = parameter;
+    }
+}
+
+impl WithParamInterfaceI32 {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_I32_2_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const tuple_2<i32, TestCaseData> {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_I32_TUPLE.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_I32_TUPLE.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const tuple_2<i32, TestCaseData>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_I32_TUPLE.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<TupleMachineRepresentationTuple> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_MACHINE_REPRESENTATION_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const TupleMachineRepresentationTuple {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const TupleMachineRepresentationTuple) {
+        *WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION.p() = parameter;
+    }
+}
+
+impl WithParamInterfaceMachineRepresentation {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_MACHINE_REPRESENTATION_2_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const tuple_2<MachineRepresentation, MachineType> {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION_2.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION_2.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const tuple_2<MachineRepresentation, MachineType>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION_2.p() = parameter;
+    }
+}
+
+impl WithParamInterfaceParameterType {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_PARAMETER_TYPE_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const tuple_2<ParameterType, i32> {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_PARAMETER_TYPE.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_PARAMETER_TYPE.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const tuple_2<ParameterType, i32>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_PARAMETER_TYPE.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<TupleBoolValueType> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_VALUE_TYPE_BOOL_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const TupleBoolValueType {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const TupleBoolValueType) {
+        *WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<TupleSharedFlagStrongAliasValueType> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_VALUE_TYPE_SHARED_FLAG_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const TupleSharedFlagStrongAliasValueType {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE_2.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE_2.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const TupleSharedFlagStrongAliasValueType) {
+        *WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE_2.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<FlagAndName> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_FLAG_AND_NAME_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const FlagAndName {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_FLAG_AND_NAME.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_FLAG_AND_NAME.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const FlagAndName) {
+        *WITH_PARAM_INTERFACE_PARAMETER_FLAG_AND_NAME.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<MachineType> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_MACHINE_TYPE_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const MachineType {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_MACHINE_TYPE.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_MACHINE_TYPE.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const MachineType) {
+        *WITH_PARAM_INTERFACE_PARAMETER_MACHINE_TYPE.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<MicrotaskQueueTestConfig> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_MICROTASK_QUEUE_TEST_CONFIG_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const MicrotaskQueueTestConfig {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_MICROTASK_QUEUE_TEST_CONFIG.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_MICROTASK_QUEUE_TEST_CONFIG.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const MicrotaskQueueTestConfig) {
+        *WITH_PARAM_INTERFACE_PARAMETER_MICROTASK_QUEUE_TEST_CONFIG.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<FunctionId> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_FUNCTION_ID_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const FunctionId {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_FUNCTION_ID.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_FUNCTION_ID.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const FunctionId) {
+        *WITH_PARAM_INTERFACE_PARAMETER_FUNCTION_ID.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<ElementAccess> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_ELEMENT_ACCESS_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const ElementAccess {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_ELEMENT_ACCESS.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_ELEMENT_ACCESS.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const ElementAccess) {
+        *WITH_PARAM_INTERFACE_PARAMETER_ELEMENT_ACCESS.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<SharedOperator> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_SHARED_OPERATOR_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const SharedOperator {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const SharedOperator) {
+        *WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<js_operator_unittest::SharedOperator> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_SHARED_OPERATOR_2_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const js_operator_unittest::SharedOperator {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR_2.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR_2.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const js_operator_unittest::SharedOperator) {
+        *WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR_2.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<PureOperator> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_PURE_OPERATOR_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const PureOperator {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_PURE_OPERATOR.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_PURE_OPERATOR.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const PureOperator) {
+        *WITH_PARAM_INTERFACE_PARAMETER_PURE_OPERATOR.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<BinaryOperation> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_BINARY_OPERATION_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const BinaryOperation {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_BINARY_OPERATION.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_BINARY_OPERATION.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const BinaryOperation) {
+        *WITH_PARAM_INTERFACE_PARAMETER_BINARY_OPERATION.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<LoadWithToInt64Extension> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_LOAD_WITH_TO_INT64_EXTENSION_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const LoadWithToInt64Extension {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_LOAD_WITH_TO_INT64_EXTENSION.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_LOAD_WITH_TO_INT64_EXTENSION.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const LoadWithToInt64Extension) {
+        *WITH_PARAM_INTERFACE_PARAMETER_LOAD_WITH_TO_INT64_EXTENSION.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<MachInst> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_MACH_INST2_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const MachInst {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_MACH_INST2.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_MACH_INST2.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const MachInst) { *WITH_PARAM_INTERFACE_PARAMETER_MACH_INST2.p() = parameter; }
+}
+
+impl WithParamInterface_2<MemoryAccess> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_MEMORY_ACCESS_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const MemoryAccess {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_MEMORY_ACCESS.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_MEMORY_ACCESS.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const MemoryAccess) {
+        *WITH_PARAM_INTERFACE_PARAMETER_MEMORY_ACCESS.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<AddOrSub128> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_ADD_OR_SUB128_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const AddOrSub128 {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_ADD_OR_SUB128.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_ADD_OR_SUB128.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const AddOrSub128) {
+        *WITH_PARAM_INTERFACE_PARAMETER_ADD_OR_SUB128.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<ArchShuffle> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_ARCH_SHUFFLE_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const ArchShuffle {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_ARCH_SHUFFLE.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_ARCH_SHUFFLE.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const ArchShuffle) {
+        *WITH_PARAM_INTERFACE_PARAMETER_ARCH_SHUFFLE.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<BoundedLoop> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_BOUNDED_LOOP_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const BoundedLoop {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_LOOP.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_LOOP.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const BoundedLoop) {
+        *WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_LOOP.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<BoundedPartialLoop> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_BOUNDED_PARTIAL_LOOP_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const BoundedPartialLoop {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_PARTIAL_LOOP.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_PARTIAL_LOOP.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const BoundedPartialLoop) {
+        *WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_PARTIAL_LOOP.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<OverflowBinopOp> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_OVERFLOW_BINOP_OP_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const OverflowBinopOp {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_OVERFLOW_BINOP_OP.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_OVERFLOW_BINOP_OP.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const OverflowBinopOp) {
+        *WITH_PARAM_INTERFACE_PARAMETER_OVERFLOW_BINOP_OP.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<ShuffleWithZeroInput> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_SHUFFLE_WITH_ZERO_INPUT_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const ShuffleWithZeroInput {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_SHUFFLE_WITH_ZERO_INPUT.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_SHUFFLE_WITH_ZERO_INPUT.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const ShuffleWithZeroInput) {
+        *WITH_PARAM_INTERFACE_PARAMETER_SHUFFLE_WITH_ZERO_INPUT.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<SwizzleConstants> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_SWIZZLE_CONSTANTS_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const SwizzleConstants {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_SWIZZLE_CONSTANTS.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_SWIZZLE_CONSTANTS.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const SwizzleConstants) {
+        *WITH_PARAM_INTERFACE_PARAMETER_SWIZZLE_CONSTANTS.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<AddressType> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_ADDRESS_TYPE_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const AddressType {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_ADDRESS_TYPE.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_ADDRESS_TYPE.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const AddressType) {
+        *WITH_PARAM_INTERFACE_PARAMETER_ADDRESS_TYPE.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<CompileType> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_COMPILE_TYPE_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const CompileType {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_COMPILE_TYPE.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_COMPILE_TYPE.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const CompileType) {
+        *WITH_PARAM_INTERFACE_PARAMETER_COMPILE_TYPE.p() = parameter;
+    }
+}
+
+impl WithParamInterface_2<TrapHandlerStyle> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            vptr: &raw const WITH_PARAM_INTERFACE_TRAP_HANDLER_STYLE_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn get_param() -> *const TrapHandlerStyle {
+        if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_TRAP_HANDLER_STYLE.p()).is_null()) {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
+                    1711,
+                );
+                print_str(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
+                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
+                    ),
+                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
+                );
+            }
+        }
+        *WITH_PARAM_INTERFACE_PARAMETER_TRAP_HANDLER_STYLE.p()
+    }
+
+    #[inline]
+    pub unsafe fn set_param(parameter: *const TrapHandlerStyle) {
+        *WITH_PARAM_INTERFACE_PARAMETER_TRAP_HANDLER_STYLE.p() = parameter;
     }
 }
 
@@ -13330,7 +8369,7 @@ pub unsafe fn CmpHelperFloatingPointEQ_f32(
 // the GetParam() method.
 //
 // Use it with one of the parameter generator defining functions, like Range(),
-// Values(), ValuesIn(), Bool(), Combine(), and ConvertGenerator<T>().
+// Values(), values_in(), bool(), Combine(), and ConvertGenerator<T>().
 //
 // class FooTest : public ::testing::TestWithParam<int> {
 //  protected:
@@ -13340,10 +8379,10 @@ pub unsafe fn CmpHelperFloatingPointEQ_f32(
 //   ~FooTest() override {
 //     // Can use GetParam() here.
 //   }
-//   void SetUp() override {
+//   void set_up() override {
 //     // Can use GetParam() here.
 //   }
-//   void TearDown override {
+//   void tear_down override {
 //     // Can use GetParam() here.
 //   }
 // };
@@ -13354,2185 +8393,731 @@ pub unsafe fn CmpHelperFloatingPointEQ_f32(
 // }
 // INSTANTIATE_TEST_SUITE_P(OneToTenRange, FooTest, ::testing::Range(1, 10));
 
-pub static WithParamInterface_i32_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<i32>>,)> =
+pub static WITH_PARAM_INTERFACE_I32_VTABLE: rt::Const<(rt::VTable<WithParamInterface<i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<i32> {
-            destroy: WithParamInterface::<i32>::testing_dtor_5c19b,
+        slots: WithParamInterface::<i32> {
+            destroy: WithParamInterface_2::<i32>::destroy,
             delete: |p0| unsafe {
-                WithParamInterface::<i32>::testing_dtor_5c19b(p0);
+                WithParamInterface_2::<i32>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl WithParamInterface<i32> {
-    #[inline]
-    pub unsafe fn testing_new_3ddaa() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_i32_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_cc475() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_FunctionId_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_new_6c52f() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_TrapHandlerStyle_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_5c19b(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_dtor_8e138(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_dtor_fe9c4(this: *mut Self) {}
-
-    /// The current parameter value. Is also available in the test fixture's
-    /// constructor.
-    #[inline]
-    pub unsafe fn testing_GetParam_f0e00() -> *const i32 {
-        if !IsTrue(!(*WithParamInterface_i32_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_i32_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn testing_GetParam_c392f() -> *const Runtime_FunctionId {
-        if !IsTrue(!(*WithParamInterface_FunctionId_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_FunctionId_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn testing_GetParam_6e697() -> *const TrapHandlerStyle {
-        if !IsTrue(!(*WithParamInterface_TrapHandlerStyle_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_TrapHandlerStyle_parameter_.p()
-    }
-
-    /// Sets parameter value. The caller is responsible for making sure the value
-    /// remains alive and unchanged throughout the current test.
-    #[inline]
-    pub unsafe fn SetParam(parameter: *const i32) { *WithParamInterface_i32_parameter_.p() = parameter; }
-
-    #[inline]
-    pub unsafe fn SetParam_FunctionId_ptr(parameter: *const Runtime_FunctionId) {
-        *WithParamInterface_FunctionId_parameter_.p() = parameter;
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_TrapHandlerStyle_ptr(parameter: *const TrapHandlerStyle) {
-        *WithParamInterface_TrapHandlerStyle_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_path_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<path>>,)> =
+pub static WITH_PARAM_INTERFACE_PATH_VTABLE: rt::Const<(rt::VTable<WithParamInterface<path>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<path> {
-            destroy: WithParamInterface::<path>::testing_dtor_558e7,
+        slots: WithParamInterface::<path> {
+            destroy: WithParamInterface_2::<path>::destroy,
             delete: |p0| unsafe {
-                WithParamInterface::<path>::testing_dtor_558e7(p0);
+                WithParamInterface_2::<path>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl WithParamInterface<path> {
-    #[inline]
-    pub unsafe fn testing_new_bc44a() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_path_VTABLE.0.0.slots as *const rt::Table,
+pub static WITH_PARAM_INTERFACE_BOOL_VTABLE: rt::Const<(rt::VTable<WithParamInterfaceVtableBool>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithParamInterfaceVtableBool {
+            destroy: WithParamInterfaceBool::destroy,
+            delete: |p0| unsafe {
+                WithParamInterfaceBool::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
             _of: std::marker::PhantomData,
-        }
-    }
+        },
+    },));
 
-    #[inline]
-    pub unsafe fn testing_dtor_558e7(this: *mut Self) {}
+pub static WITH_PARAM_INTERFACE_I32_2_VTABLE: rt::Const<(rt::VTable<WithParamInterfaceVtableI32>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithParamInterfaceVtableI32 {
+            destroy: WithParamInterfaceI32::destroy,
+            delete: |p0| unsafe {
+                WithParamInterfaceI32::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
 
-    #[inline]
-    pub unsafe fn testing_GetParam_b2c23() -> *const path {
-        if !IsTrue(!(*WithParamInterface_path_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_path_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_path_ptr(parameter: *const path) { *WithParamInterface_path_parameter_.p() = parameter; }
-}
-
-pub static WithParamInterface_tuple_bool_bool_VTABLE: rt::Const<(
-    rt::VTable<WithParamInterface_vtable<tuple_bool_bool>>,
+pub static WITH_PARAM_INTERFACE_MACHINE_REPRESENTATION_VTABLE: rt::Const<(
+    rt::VTable<WithParamInterface<TupleMachineRepresentationTuple>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithParamInterface_vtable::<tuple_bool_bool> {
-        destroy: WithParamInterface::<tuple_bool_bool>::testing_dtor_0cdae,
+    slots: WithParamInterface::<TupleMachineRepresentationTuple> {
+        destroy: WithParamInterface_2::<TupleMachineRepresentationTuple>::destroy,
         delete: |p0| unsafe {
-            WithParamInterface::<tuple_bool_bool>::testing_dtor_0cdae(p0);
+            WithParamInterface_2::<TupleMachineRepresentationTuple>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl WithParamInterface<tuple_bool_bool> {
-    #[inline]
-    pub unsafe fn testing_new_8e985() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_tuple_bool_bool_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_0cdae(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_80a33() -> *const tuple_bool_bool {
-        if !IsTrue(!(*WithParamInterface_tuple_bool_bool_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_tuple_bool_bool_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_tuple_bool_bool_ptr(parameter: *const tuple_bool_bool) {
-        *WithParamInterface_tuple_bool_bool_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_tuple_i32_TestCaseData_VTABLE: rt::Const<(
-    rt::VTable<WithParamInterface_vtable<tuple_i32_TestCaseData>>,
+pub static WITH_PARAM_INTERFACE_MACHINE_REPRESENTATION_2_VTABLE: rt::Const<(
+    rt::VTable<WithParamInterfaceVtableMachineRepresentation>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithParamInterface_vtable::<tuple_i32_TestCaseData> {
-        destroy: WithParamInterface::<tuple_i32_TestCaseData>::testing_dtor_d4495,
+    slots: WithParamInterfaceVtableMachineRepresentation {
+        destroy: WithParamInterfaceMachineRepresentation::destroy,
         delete: |p0| unsafe {
-            WithParamInterface::<tuple_i32_TestCaseData>::testing_dtor_d4495(p0);
+            WithParamInterfaceMachineRepresentation::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl WithParamInterface<tuple_i32_TestCaseData> {
-    #[inline]
-    pub unsafe fn testing_new_55fe0() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_tuple_i32_TestCaseData_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_d4495(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_84335() -> *const tuple_i32_TestCaseData {
-        if !IsTrue(!(*WithParamInterface_tuple_i32_TestCaseData_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_tuple_i32_TestCaseData_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_tuple_i32_TestCaseData_ptr(parameter: *const tuple_i32_TestCaseData) {
-        *WithParamInterface_tuple_i32_TestCaseData_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_0b51_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<tuple_d5eb>>,)> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_TYPE_VTABLE: rt::Const<(rt::VTable<WithParamInterfaceVtableParameterType>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<tuple_d5eb> {
-            destroy: WithParamInterface::<tuple_d5eb>::testing_dtor_ce820,
+        slots: WithParamInterfaceVtableParameterType {
+            destroy: WithParamInterfaceParameterType::destroy,
             delete: |p0| unsafe {
-                WithParamInterface::<tuple_d5eb>::testing_dtor_ce820(p0);
+                WithParamInterfaceParameterType::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl WithParamInterface<tuple_d5eb> {
-    #[inline]
-    pub unsafe fn testing_new_75e57() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_0b51_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_ce820(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_9adea() -> *const tuple_d5eb {
-        if !IsTrue(!(*WithParamInterface_0b51_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_0b51_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_tuple_d5eb_ptr(parameter: *const tuple_d5eb) {
-        *WithParamInterface_0b51_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_3ae1_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<tuple_ce01>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<tuple_ce01> {
-            destroy: WithParamInterface::<tuple_ce01>::testing_dtor_1a074,
-            delete: |p0| unsafe {
-                WithParamInterface::<tuple_ce01>::testing_dtor_1a074(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl WithParamInterface<tuple_ce01> {
-    #[inline]
-    pub unsafe fn testing_new_582bb() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_3ae1_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_1a074(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_ab83f() -> *const tuple_ce01 {
-        if !IsTrue(!(*WithParamInterface_3ae1_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_3ae1_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_tuple_ce01_ptr(parameter: *const tuple_ce01) {
-        *WithParamInterface_3ae1_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_tuple_ParameterType_i32_VTABLE: rt::Const<(
-    rt::VTable<WithParamInterface_vtable<tuple_ParameterType_i32>>,
+pub static WITH_PARAM_INTERFACE_VALUE_TYPE_BOOL_VTABLE: rt::Const<(
+    rt::VTable<WithParamInterface<TupleBoolValueType>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithParamInterface_vtable::<tuple_ParameterType_i32> {
-        destroy: WithParamInterface::<tuple_ParameterType_i32>::testing_dtor_81c3a,
+    slots: WithParamInterface::<TupleBoolValueType> {
+        destroy: WithParamInterface_2::<TupleBoolValueType>::destroy,
         delete: |p0| unsafe {
-            WithParamInterface::<tuple_ParameterType_i32>::testing_dtor_81c3a(p0);
+            WithParamInterface_2::<TupleBoolValueType>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl WithParamInterface<tuple_ParameterType_i32> {
-    #[inline]
-    pub unsafe fn testing_new_bed13() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_tuple_ParameterType_i32_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_81c3a(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_2f15b() -> *const tuple_ParameterType_i32 {
-        if !IsTrue(!(*WithParamInterface_tuple_ParameterType_i32_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_tuple_ParameterType_i32_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_tuple_ParameterType_i32_ptr(parameter: *const tuple_ParameterType_i32) {
-        *WithParamInterface_tuple_ParameterType_i32_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_tuple_ValueType_bool_SharedFlag_VTABLE: rt::Const<(
-    rt::VTable<WithParamInterface_vtable<tuple_ValueType_bool_SharedFlag>>,
+pub static WITH_PARAM_INTERFACE_VALUE_TYPE_SHARED_FLAG_VTABLE: rt::Const<(
+    rt::VTable<WithParamInterface<TupleSharedFlagStrongAliasValueType>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithParamInterface_vtable::<tuple_ValueType_bool_SharedFlag> {
-        destroy: WithParamInterface::<tuple_ValueType_bool_SharedFlag>::testing_dtor_49829,
+    slots: WithParamInterface::<TupleSharedFlagStrongAliasValueType> {
+        destroy: WithParamInterface_2::<TupleSharedFlagStrongAliasValueType>::destroy,
         delete: |p0| unsafe {
-            WithParamInterface::<tuple_ValueType_bool_SharedFlag>::testing_dtor_49829(p0);
+            WithParamInterface_2::<TupleSharedFlagStrongAliasValueType>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl WithParamInterface<tuple_ValueType_bool_SharedFlag> {
-    #[inline]
-    pub unsafe fn testing_new_6a904() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_tuple_ValueType_bool_SharedFlag_VTABLE.0.0.slots as *const rt::Table,
+pub static WITH_PARAM_INTERFACE_FLAG_AND_NAME_VTABLE: rt::Const<(rt::VTable<WithParamInterface<FlagAndName>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithParamInterface::<FlagAndName> {
+            destroy: WithParamInterface_2::<FlagAndName>::destroy,
+            delete: |p0| unsafe {
+                WithParamInterface_2::<FlagAndName>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
             _of: std::marker::PhantomData,
-        }
-    }
+        },
+    },));
 
-    #[inline]
-    pub unsafe fn testing_dtor_49829(this: *mut Self) {}
+pub static WITH_PARAM_INTERFACE_MACHINE_TYPE_VTABLE: rt::Const<(rt::VTable<WithParamInterface<MachineType>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithParamInterface::<MachineType> {
+            destroy: WithParamInterface_2::<MachineType>::destroy,
+            delete: |p0| unsafe {
+                WithParamInterface_2::<MachineType>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
 
-    #[inline]
-    pub unsafe fn testing_GetParam_686a5() -> *const tuple_ValueType_bool_SharedFlag {
-        if !IsTrue(!(*WithParamInterface_tuple_ValueType_bool_SharedFlag_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_tuple_ValueType_bool_SharedFlag_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_tuple_ValueType_bool_SharedFlag_ptr(parameter: *const tuple_ValueType_bool_SharedFlag) {
-        *WithParamInterface_tuple_ValueType_bool_SharedFlag_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_tuple_ValueType_SharedFlag_VTABLE: rt::Const<(
-    rt::VTable<WithParamInterface_vtable<tuple_ValueType_SharedFlag>>,
+pub static WITH_PARAM_INTERFACE_MICROTASK_QUEUE_TEST_CONFIG_VTABLE: rt::Const<(
+    rt::VTable<WithParamInterface<MicrotaskQueueTestConfig>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithParamInterface_vtable::<tuple_ValueType_SharedFlag> {
-        destroy: WithParamInterface::<tuple_ValueType_SharedFlag>::testing_dtor_abbdc,
+    slots: WithParamInterface::<MicrotaskQueueTestConfig> {
+        destroy: WithParamInterface_2::<MicrotaskQueueTestConfig>::destroy,
         delete: |p0| unsafe {
-            WithParamInterface::<tuple_ValueType_SharedFlag>::testing_dtor_abbdc(p0);
+            WithParamInterface_2::<MicrotaskQueueTestConfig>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl WithParamInterface<tuple_ValueType_SharedFlag> {
-    #[inline]
-    pub unsafe fn testing_new_1e096() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_tuple_ValueType_SharedFlag_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_abbdc(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_dd133() -> *const tuple_ValueType_SharedFlag {
-        if !IsTrue(!(*WithParamInterface_tuple_ValueType_SharedFlag_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_tuple_ValueType_SharedFlag_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_tuple_ValueType_SharedFlag_ptr(parameter: *const tuple_ValueType_SharedFlag) {
-        *WithParamInterface_tuple_ValueType_SharedFlag_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_FlagAndName_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<FlagAndName>>,)> =
+pub static WITH_PARAM_INTERFACE_FUNCTION_ID_VTABLE: rt::Const<(rt::VTable<WithParamInterface<FunctionId>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<FlagAndName> {
-            destroy: WithParamInterface::<FlagAndName>::testing_dtor_31b15,
+        slots: WithParamInterface::<FunctionId> {
+            destroy: WithParamInterface_2::<FunctionId>::destroy,
             delete: |p0| unsafe {
-                WithParamInterface::<FlagAndName>::testing_dtor_31b15(p0);
+                WithParamInterface_2::<FunctionId>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl WithParamInterface<FlagAndName> {
-    #[inline]
-    pub unsafe fn testing_new_4f85e() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_FlagAndName_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_31b15(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_97cbe() -> *const FlagAndName {
-        if !IsTrue(!(*WithParamInterface_FlagAndName_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_FlagAndName_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_FlagAndName_ptr(parameter: *const FlagAndName) {
-        *WithParamInterface_FlagAndName_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_MachineType_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<MachineType>>,)> =
+pub static WITH_PARAM_INTERFACE_ELEMENT_ACCESS_VTABLE: rt::Const<(rt::VTable<WithParamInterface<ElementAccess>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<MachineType> {
-            destroy: WithParamInterface::<MachineType>::testing_dtor_498c5,
+        slots: WithParamInterface::<ElementAccess> {
+            destroy: WithParamInterface_2::<ElementAccess>::destroy,
             delete: |p0| unsafe {
-                WithParamInterface::<MachineType>::testing_dtor_498c5(p0);
+                WithParamInterface_2::<ElementAccess>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl WithParamInterface<MachineType> {
-    #[inline]
-    pub unsafe fn testing_new_ce5b4() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_MachineType_VTABLE.0.0.slots as *const rt::Table,
+pub static WITH_PARAM_INTERFACE_SHARED_OPERATOR_VTABLE: rt::Const<(rt::VTable<WithParamInterface<SharedOperator>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithParamInterface::<SharedOperator> {
+            destroy: WithParamInterface_2::<SharedOperator>::destroy,
+            delete: |p0| unsafe {
+                WithParamInterface_2::<SharedOperator>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
             _of: std::marker::PhantomData,
-        }
-    }
+        },
+    },));
 
-    #[inline]
-    pub unsafe fn testing_dtor_498c5(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_59c3a() -> *const MachineType {
-        if !IsTrue(!(*WithParamInterface_MachineType_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_MachineType_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_MachineType_ptr(parameter: *const MachineType) {
-        *WithParamInterface_MachineType_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_MicrotaskQueueTestConfig_VTABLE: rt::Const<(
-    rt::VTable<WithParamInterface_vtable<MicrotaskQueueTestConfig>>,
+pub static WITH_PARAM_INTERFACE_SHARED_OPERATOR_2_VTABLE: rt::Const<(
+    rt::VTable<WithParamInterface<js_operator_unittest::SharedOperator>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithParamInterface_vtable::<MicrotaskQueueTestConfig> {
-        destroy: WithParamInterface::<MicrotaskQueueTestConfig>::testing_dtor_55d5a,
+    slots: WithParamInterface::<js_operator_unittest::SharedOperator> {
+        destroy: WithParamInterface_2::<js_operator_unittest::SharedOperator>::destroy,
         delete: |p0| unsafe {
-            WithParamInterface::<MicrotaskQueueTestConfig>::testing_dtor_55d5a(p0);
+            WithParamInterface_2::<js_operator_unittest::SharedOperator>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl WithParamInterface<MicrotaskQueueTestConfig> {
-    #[inline]
-    pub unsafe fn testing_new_92380() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_MicrotaskQueueTestConfig_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_55d5a(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_8a41f() -> *const MicrotaskQueueTestConfig {
-        if !IsTrue(!(*WithParamInterface_MicrotaskQueueTestConfig_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_MicrotaskQueueTestConfig_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_MicrotaskQueueTestConfig_ptr(parameter: *const MicrotaskQueueTestConfig) {
-        *WithParamInterface_MicrotaskQueueTestConfig_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_FunctionId_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<i32>>,)> =
+pub static WITH_PARAM_INTERFACE_PURE_OPERATOR_VTABLE: rt::Const<(rt::VTable<WithParamInterface<PureOperator>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<i32> {
-            destroy: WithParamInterface::<i32>::testing_dtor_8e138,
+        slots: WithParamInterface::<PureOperator> {
+            destroy: WithParamInterface_2::<PureOperator>::destroy,
             delete: |p0| unsafe {
-                WithParamInterface::<i32>::testing_dtor_8e138(p0);
+                WithParamInterface_2::<PureOperator>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-pub static WithParamInterface_ElementAccess_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<ElementAccess>>,)> =
+pub static WITH_PARAM_INTERFACE_BINARY_OPERATION_VTABLE: rt::Const<(rt::VTable<WithParamInterface<BinaryOperation>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<ElementAccess> {
-            destroy: WithParamInterface::<ElementAccess>::testing_dtor_57210,
+        slots: WithParamInterface::<BinaryOperation> {
+            destroy: WithParamInterface_2::<BinaryOperation>::destroy,
             delete: |p0| unsafe {
-                WithParamInterface::<ElementAccess>::testing_dtor_57210(p0);
+                WithParamInterface_2::<BinaryOperation>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl WithParamInterface<ElementAccess> {
-    #[inline]
-    pub unsafe fn testing_new_71ff4() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_ElementAccess_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_57210(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_f18ec() -> *const ElementAccess {
-        if !IsTrue(!(*WithParamInterface_ElementAccess_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_ElementAccess_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_ElementAccess_ptr(parameter: *const ElementAccess) {
-        *WithParamInterface_ElementAccess_parameter_.p() = parameter;
-    }
-}
-
-pub static testing_WithParamInterface_SharedOperator_VTABLE_e162a: rt::Const<(
-    rt::VTable<WithParamInterface_vtable<SharedOperator>>,
+pub static WITH_PARAM_INTERFACE_LOAD_WITH_TO_INT64_EXTENSION_VTABLE: rt::Const<(
+    rt::VTable<WithParamInterface<LoadWithToInt64Extension>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithParamInterface_vtable::<SharedOperator> {
-        destroy: WithParamInterface::<SharedOperator>::testing_dtor_423c8,
+    slots: WithParamInterface::<LoadWithToInt64Extension> {
+        destroy: WithParamInterface_2::<LoadWithToInt64Extension>::destroy,
         delete: |p0| unsafe {
-            WithParamInterface::<SharedOperator>::testing_dtor_423c8(p0);
+            WithParamInterface_2::<LoadWithToInt64Extension>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl WithParamInterface<SharedOperator> {
-    #[inline]
-    pub unsafe fn testing_new_b049b() -> Self {
-        Self {
-            vptr: &raw const testing_WithParamInterface_SharedOperator_VTABLE_e162a.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_423c8(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_9189c() -> *const SharedOperator {
-        if !IsTrue(!(*testing_WithParamInterface_SharedOperator_parameter__ba242.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *testing_WithParamInterface_SharedOperator_parameter__ba242.p()
-    }
-
-    #[inline]
-    pub unsafe fn testing_SetParam_SharedOperator_ptr_28c01(parameter: *const SharedOperator) {
-        *testing_WithParamInterface_SharedOperator_parameter__ba242.p() = parameter;
-    }
-}
-
-pub static testing_WithParamInterface_SharedOperator_VTABLE_d1d6e: rt::Const<(
-    rt::VTable<WithParamInterface_vtable<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>>,
-)> = rt::Const::new(
-    (
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: std::ptr::null(),
-            slots:
-                WithParamInterface_vtable::<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator> {
-                    destroy: WithParamInterface::<
-                        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-                    >::testing_dtor_4febb,
-                    delete: |p0| unsafe {
-                        WithParamInterface::<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>::testing_dtor_4febb(p0);
-                        rt::operator_delete(p0 as *mut rt::c_void);
-                    },
-                    _of: std::marker::PhantomData,
-                },
-        },
-    ),
-);
-
-impl WithParamInterface<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator> {
-    #[inline]
-    pub unsafe fn testing_new_5cde6() -> Self {
-        Self {
-            vptr: &raw const testing_WithParamInterface_SharedOperator_VTABLE_d1d6e.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_4febb(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_03f1b()
-    -> *const crate::test_::unittests::compiler::js_operator_unittest::SharedOperator {
-        if !IsTrue(!(*testing_WithParamInterface_SharedOperator_parameter__90d60.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *testing_WithParamInterface_SharedOperator_parameter__90d60.p()
-    }
-
-    #[inline]
-    pub unsafe fn testing_SetParam_SharedOperator_ptr_0628c(
-        parameter: *const crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-    ) {
-        *testing_WithParamInterface_SharedOperator_parameter__90d60.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_PureOperator_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<PureOperator>>,)> =
+pub static WITH_PARAM_INTERFACE_MACH_INST2_VTABLE: rt::Const<(rt::VTable<WithParamInterface<MachInst>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<PureOperator> {
-            destroy: WithParamInterface::<PureOperator>::testing_dtor_fb2c8,
+        slots: WithParamInterface::<MachInst> {
+            destroy: WithParamInterface_2::<MachInst>::destroy,
             delete: |p0| unsafe {
-                WithParamInterface::<PureOperator>::testing_dtor_fb2c8(p0);
+                WithParamInterface_2::<MachInst>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl WithParamInterface<PureOperator> {
-    #[inline]
-    pub unsafe fn testing_new_41b53() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_PureOperator_VTABLE.0.0.slots as *const rt::Table,
+pub static WITH_PARAM_INTERFACE_MEMORY_ACCESS_VTABLE: rt::Const<(rt::VTable<WithParamInterface<MemoryAccess>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithParamInterface::<MemoryAccess> {
+            destroy: WithParamInterface_2::<MemoryAccess>::destroy,
+            delete: |p0| unsafe {
+                WithParamInterface_2::<MemoryAccess>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
             _of: std::marker::PhantomData,
-        }
-    }
+        },
+    },));
 
-    #[inline]
-    pub unsafe fn testing_dtor_fb2c8(this: *mut Self) {}
+pub static WITH_PARAM_INTERFACE_ADD_OR_SUB128_VTABLE: rt::Const<(rt::VTable<WithParamInterface<AddOrSub128>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithParamInterface::<AddOrSub128> {
+            destroy: WithParamInterface_2::<AddOrSub128>::destroy,
+            delete: |p0| unsafe {
+                WithParamInterface_2::<AddOrSub128>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
 
-    #[inline]
-    pub unsafe fn testing_GetParam_388ec() -> *const PureOperator {
-        if !IsTrue(!(*WithParamInterface_PureOperator_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_PureOperator_parameter_.p()
-    }
+pub static WITH_PARAM_INTERFACE_ARCH_SHUFFLE_VTABLE: rt::Const<(rt::VTable<WithParamInterface<ArchShuffle>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithParamInterface::<ArchShuffle> {
+            destroy: WithParamInterface_2::<ArchShuffle>::destroy,
+            delete: |p0| unsafe {
+                WithParamInterface_2::<ArchShuffle>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
 
-    #[inline]
-    pub unsafe fn SetParam_PureOperator_ptr(parameter: *const PureOperator) {
-        *WithParamInterface_PureOperator_parameter_.p() = parameter;
-    }
-}
+pub static WITH_PARAM_INTERFACE_BOUNDED_LOOP_VTABLE: rt::Const<(rt::VTable<WithParamInterface<BoundedLoop>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithParamInterface::<BoundedLoop> {
+            destroy: WithParamInterface_2::<BoundedLoop>::destroy,
+            delete: |p0| unsafe {
+                WithParamInterface_2::<BoundedLoop>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
 
-pub static WithParamInterface_BinaryOperation_VTABLE: rt::Const<(
-    rt::VTable<WithParamInterface_vtable<BinaryOperation>>,
+pub static WITH_PARAM_INTERFACE_BOUNDED_PARTIAL_LOOP_VTABLE: rt::Const<(
+    rt::VTable<WithParamInterface<BoundedPartialLoop>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithParamInterface_vtable::<BinaryOperation> {
-        destroy: WithParamInterface::<BinaryOperation>::testing_dtor_2df8d,
+    slots: WithParamInterface::<BoundedPartialLoop> {
+        destroy: WithParamInterface_2::<BoundedPartialLoop>::destroy,
         delete: |p0| unsafe {
-            WithParamInterface::<BinaryOperation>::testing_dtor_2df8d(p0);
+            WithParamInterface_2::<BoundedPartialLoop>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl WithParamInterface<BinaryOperation> {
-    #[inline]
-    pub unsafe fn testing_new_2529f() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_BinaryOperation_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_2df8d(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_51a16() -> *const BinaryOperation {
-        if !IsTrue(!(*WithParamInterface_BinaryOperation_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_BinaryOperation_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_BinaryOperation_ptr(parameter: *const BinaryOperation) {
-        *WithParamInterface_BinaryOperation_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_LoadWithToInt64Extension_VTABLE: rt::Const<(
-    rt::VTable<WithParamInterface_vtable<LoadWithToInt64Extension>>,
-)> = rt::Const::new((rt::VTable {
+pub static WITH_PARAM_INTERFACE_OVERFLOW_BINOP_OP_VTABLE: rt::Const<
+    (rt::VTable<WithParamInterface<OverflowBinopOp>>,),
+> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithParamInterface_vtable::<LoadWithToInt64Extension> {
-        destroy: WithParamInterface::<LoadWithToInt64Extension>::testing_dtor_9a816,
+    slots: WithParamInterface::<OverflowBinopOp> {
+        destroy: WithParamInterface_2::<OverflowBinopOp>::destroy,
         delete: |p0| unsafe {
-            WithParamInterface::<LoadWithToInt64Extension>::testing_dtor_9a816(p0);
+            WithParamInterface_2::<OverflowBinopOp>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl WithParamInterface<LoadWithToInt64Extension> {
-    #[inline]
-    pub unsafe fn testing_new_e0f99() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_LoadWithToInt64Extension_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_9a816(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_790c6() -> *const LoadWithToInt64Extension {
-        if !IsTrue(!(*WithParamInterface_LoadWithToInt64Extension_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_LoadWithToInt64Extension_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_LoadWithToInt64Extension_ptr(parameter: *const LoadWithToInt64Extension) {
-        *WithParamInterface_LoadWithToInt64Extension_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_MachInst2_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<MachInst2>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<MachInst2> {
-            destroy: WithParamInterface::<MachInst2>::testing_dtor_95ad1,
-            delete: |p0| unsafe {
-                WithParamInterface::<MachInst2>::testing_dtor_95ad1(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl WithParamInterface<MachInst2> {
-    #[inline]
-    pub unsafe fn testing_new_94f4d() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_MachInst2_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_95ad1(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_6f299() -> *const MachInst2 {
-        if !IsTrue(!(*WithParamInterface_MachInst2_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_MachInst2_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_MachInst2_ptr(parameter: *const MachInst2) {
-        *WithParamInterface_MachInst2_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_MemoryAccess_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<MemoryAccess>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<MemoryAccess> {
-            destroy: WithParamInterface::<MemoryAccess>::testing_dtor_1ea98,
-            delete: |p0| unsafe {
-                WithParamInterface::<MemoryAccess>::testing_dtor_1ea98(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl WithParamInterface<MemoryAccess> {
-    #[inline]
-    pub unsafe fn testing_new_39a72() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_MemoryAccess_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_1ea98(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_eb0a1() -> *const MemoryAccess {
-        if !IsTrue(!(*WithParamInterface_MemoryAccess_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_MemoryAccess_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_MemoryAccess_ptr(parameter: *const MemoryAccess) {
-        *WithParamInterface_MemoryAccess_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_AddOrSub128_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<AddOrSub128>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<AddOrSub128> {
-            destroy: WithParamInterface::<AddOrSub128>::testing_dtor_6304a,
-            delete: |p0| unsafe {
-                WithParamInterface::<AddOrSub128>::testing_dtor_6304a(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl WithParamInterface<AddOrSub128> {
-    #[inline]
-    pub unsafe fn testing_new_866f4() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_AddOrSub128_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_6304a(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_60aca() -> *const AddOrSub128 {
-        if !IsTrue(!(*WithParamInterface_AddOrSub128_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_AddOrSub128_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_AddOrSub128_ptr(parameter: *const AddOrSub128) {
-        *WithParamInterface_AddOrSub128_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_ArchShuffle_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<ArchShuffle>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<ArchShuffle> {
-            destroy: WithParamInterface::<ArchShuffle>::testing_dtor_435cd,
-            delete: |p0| unsafe {
-                WithParamInterface::<ArchShuffle>::testing_dtor_435cd(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl WithParamInterface<ArchShuffle> {
-    #[inline]
-    pub unsafe fn testing_new_0f4cd() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_ArchShuffle_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_435cd(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_30018() -> *const ArchShuffle {
-        if !IsTrue(!(*WithParamInterface_ArchShuffle_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_ArchShuffle_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_ArchShuffle_ptr(parameter: *const ArchShuffle) {
-        *WithParamInterface_ArchShuffle_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_BoundedLoop_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<BoundedLoop>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<BoundedLoop> {
-            destroy: WithParamInterface::<BoundedLoop>::testing_dtor_46039,
-            delete: |p0| unsafe {
-                WithParamInterface::<BoundedLoop>::testing_dtor_46039(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl WithParamInterface<BoundedLoop> {
-    #[inline]
-    pub unsafe fn testing_new_b8ee8() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_BoundedLoop_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_46039(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_75e51() -> *const BoundedLoop {
-        if !IsTrue(!(*WithParamInterface_BoundedLoop_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_BoundedLoop_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_BoundedLoop_ptr(parameter: *const BoundedLoop) {
-        *WithParamInterface_BoundedLoop_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_BoundedPartialLoop_VTABLE: rt::Const<(
-    rt::VTable<WithParamInterface_vtable<BoundedPartialLoop>>,
+pub static WITH_PARAM_INTERFACE_SHUFFLE_WITH_ZERO_INPUT_VTABLE: rt::Const<(
+    rt::VTable<WithParamInterface<ShuffleWithZeroInput>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithParamInterface_vtable::<BoundedPartialLoop> {
-        destroy: WithParamInterface::<BoundedPartialLoop>::testing_dtor_24bca,
+    slots: WithParamInterface::<ShuffleWithZeroInput> {
+        destroy: WithParamInterface_2::<ShuffleWithZeroInput>::destroy,
         delete: |p0| unsafe {
-            WithParamInterface::<BoundedPartialLoop>::testing_dtor_24bca(p0);
+            WithParamInterface_2::<ShuffleWithZeroInput>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl WithParamInterface<BoundedPartialLoop> {
-    #[inline]
-    pub unsafe fn testing_new_5217f() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_BoundedPartialLoop_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_24bca(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_3ab6c() -> *const BoundedPartialLoop {
-        if !IsTrue(!(*WithParamInterface_BoundedPartialLoop_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_BoundedPartialLoop_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_BoundedPartialLoop_ptr(parameter: *const BoundedPartialLoop) {
-        *WithParamInterface_BoundedPartialLoop_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_OverflowBinopOp_VTABLE: rt::Const<(
-    rt::VTable<WithParamInterface_vtable<OverflowBinopOp>>,
+pub static WITH_PARAM_INTERFACE_SWIZZLE_CONSTANTS_VTABLE: rt::Const<(
+    rt::VTable<WithParamInterface<SwizzleConstants>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithParamInterface_vtable::<OverflowBinopOp> {
-        destroy: WithParamInterface::<OverflowBinopOp>::testing_dtor_008b4,
+    slots: WithParamInterface::<SwizzleConstants> {
+        destroy: WithParamInterface_2::<SwizzleConstants>::destroy,
         delete: |p0| unsafe {
-            WithParamInterface::<OverflowBinopOp>::testing_dtor_008b4(p0);
+            WithParamInterface_2::<SwizzleConstants>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl WithParamInterface<OverflowBinopOp> {
-    #[inline]
-    pub unsafe fn testing_new_fbe36() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_OverflowBinopOp_VTABLE.0.0.slots as *const rt::Table,
+pub static WITH_PARAM_INTERFACE_ADDRESS_TYPE_VTABLE: rt::Const<(rt::VTable<WithParamInterface<AddressType>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithParamInterface::<AddressType> {
+            destroy: WithParamInterface_2::<AddressType>::destroy,
+            delete: |p0| unsafe {
+                WithParamInterface_2::<AddressType>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
             _of: std::marker::PhantomData,
-        }
-    }
+        },
+    },));
 
-    #[inline]
-    pub unsafe fn testing_dtor_008b4(this: *mut Self) {}
+pub static WITH_PARAM_INTERFACE_COMPILE_TYPE_VTABLE: rt::Const<(rt::VTable<WithParamInterface<CompileType>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithParamInterface::<CompileType> {
+            destroy: WithParamInterface_2::<CompileType>::destroy,
+            delete: |p0| unsafe {
+                WithParamInterface_2::<CompileType>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
 
-    #[inline]
-    pub unsafe fn testing_GetParam_1644f() -> *const OverflowBinopOp {
-        if !IsTrue(!(*WithParamInterface_OverflowBinopOp_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_OverflowBinopOp_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_OverflowBinopOp_ptr(parameter: *const OverflowBinopOp) {
-        *WithParamInterface_OverflowBinopOp_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_ShuffleWithZeroInput_VTABLE: rt::Const<(
-    rt::VTable<WithParamInterface_vtable<ShuffleWithZeroInput>>,
+pub static WITH_PARAM_INTERFACE_TRAP_HANDLER_STYLE_VTABLE: rt::Const<(
+    rt::VTable<WithParamInterface<TrapHandlerStyle>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithParamInterface_vtable::<ShuffleWithZeroInput> {
-        destroy: WithParamInterface::<ShuffleWithZeroInput>::testing_dtor_ae585,
+    slots: WithParamInterface::<TrapHandlerStyle> {
+        destroy: WithParamInterface_2::<TrapHandlerStyle>::destroy,
         delete: |p0| unsafe {
-            WithParamInterface::<ShuffleWithZeroInput>::testing_dtor_ae585(p0);
+            WithParamInterface_2::<TrapHandlerStyle>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl WithParamInterface<ShuffleWithZeroInput> {
-    #[inline]
-    pub unsafe fn testing_new_4ce6e() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_ShuffleWithZeroInput_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
+pub static WITH_PARAM_INTERFACE_PARAMETER_I32: rt::Global<*const i32> = rt::Global::new(std::ptr::null::<i32>());
 
-    #[inline]
-    pub unsafe fn testing_dtor_ae585(this: *mut Self) {}
+pub static WITH_PARAM_INTERFACE_PARAMETER_PATH: rt::Global<*const path> = rt::Global::new(std::ptr::null::<path>());
 
-    #[inline]
-    pub unsafe fn testing_GetParam_2cb78() -> *const ShuffleWithZeroInput {
-        if !IsTrue(!(*WithParamInterface_ShuffleWithZeroInput_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_ShuffleWithZeroInput_parameter_.p()
-    }
+pub static WITH_PARAM_INTERFACE_PARAMETER_BOOL: rt::Global<*const tuple_2<bool, bool>> =
+    rt::Global::new(std::ptr::null::<tuple_2<bool, bool>>());
 
-    #[inline]
-    pub unsafe fn SetParam_ShuffleWithZeroInput_ptr(parameter: *const ShuffleWithZeroInput) {
-        *WithParamInterface_ShuffleWithZeroInput_parameter_.p() = parameter;
-    }
-}
+pub static WITH_PARAM_INTERFACE_PARAMETER_I32_TUPLE: rt::Global<*const tuple_2<i32, TestCaseData>> =
+    rt::Global::new(std::ptr::null::<tuple_2<i32, TestCaseData>>());
 
-pub static WithParamInterface_SwizzleConstants_VTABLE: rt::Const<(
-    rt::VTable<WithParamInterface_vtable<SwizzleConstants>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithParamInterface_vtable::<SwizzleConstants> {
-        destroy: WithParamInterface::<SwizzleConstants>::testing_dtor_65b7d,
-        delete: |p0| unsafe {
-            WithParamInterface::<SwizzleConstants>::testing_dtor_65b7d(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
+pub static WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION: rt::Global<*const TupleMachineRepresentationTuple> =
+    rt::Global::new(std::ptr::null::<TupleMachineRepresentationTuple>());
 
-impl WithParamInterface<SwizzleConstants> {
-    #[inline]
-    pub unsafe fn testing_new_3bb0c() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_SwizzleConstants_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
+pub static WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION_2: rt::Global<
+    *const tuple_2<MachineRepresentation, MachineType>,
+> = rt::Global::new(std::ptr::null::<tuple_2<MachineRepresentation, MachineType>>());
 
-    #[inline]
-    pub unsafe fn testing_dtor_65b7d(this: *mut Self) {}
+pub static WITH_PARAM_INTERFACE_PARAMETER_PARAMETER_TYPE: rt::Global<*const tuple_2<ParameterType, i32>> =
+    rt::Global::new(std::ptr::null::<tuple_2<ParameterType, i32>>());
 
-    #[inline]
-    pub unsafe fn testing_GetParam_26b85() -> *const SwizzleConstants {
-        if !IsTrue(!(*WithParamInterface_SwizzleConstants_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_SwizzleConstants_parameter_.p()
-    }
+pub static WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE: rt::Global<*const TupleBoolValueType> =
+    rt::Global::new(std::ptr::null::<TupleBoolValueType>());
 
-    #[inline]
-    pub unsafe fn SetParam_SwizzleConstants_ptr(parameter: *const SwizzleConstants) {
-        *WithParamInterface_SwizzleConstants_parameter_.p() = parameter;
-    }
-}
+pub static WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE_2: rt::Global<*const TupleSharedFlagStrongAliasValueType> =
+    rt::Global::new(std::ptr::null::<TupleSharedFlagStrongAliasValueType>());
 
-pub static WithParamInterface_AddressType_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<AddressType>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<AddressType> {
-            destroy: WithParamInterface::<AddressType>::testing_dtor_015ca,
-            delete: |p0| unsafe {
-                WithParamInterface::<AddressType>::testing_dtor_015ca(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl WithParamInterface<AddressType> {
-    #[inline]
-    pub unsafe fn testing_new_7c895() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_AddressType_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_015ca(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_d6368() -> *const AddressType {
-        if !IsTrue(!(*WithParamInterface_AddressType_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_AddressType_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_AddressType_ptr(parameter: *const AddressType) {
-        *WithParamInterface_AddressType_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_CompileType_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<CompileType>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<CompileType> {
-            destroy: WithParamInterface::<CompileType>::testing_dtor_41dc4,
-            delete: |p0| unsafe {
-                WithParamInterface::<CompileType>::testing_dtor_41dc4(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl WithParamInterface<CompileType> {
-    #[inline]
-    pub unsafe fn testing_new_3fd73() -> Self {
-        Self {
-            vptr: &raw const WithParamInterface_CompileType_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn testing_dtor_41dc4(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn testing_GetParam_18024() -> *const CompileType {
-        if !IsTrue(!(*WithParamInterface_CompileType_parameter_.p()).is_null()) {
-            {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"Condition parameter_ != nullptr failed. ".as_ptr(),
-                        ),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
-        }
-        *WithParamInterface_CompileType_parameter_.p()
-    }
-
-    #[inline]
-    pub unsafe fn SetParam_CompileType_ptr(parameter: *const CompileType) {
-        *WithParamInterface_CompileType_parameter_.p() = parameter;
-    }
-}
-
-pub static WithParamInterface_TrapHandlerStyle_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<i32>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<i32> {
-            destroy: WithParamInterface::<i32>::testing_dtor_fe9c4,
-            delete: |p0| unsafe {
-                WithParamInterface::<i32>::testing_dtor_fe9c4(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-pub static WithParamInterface_i32_parameter_: rt::Global<*const i32> = rt::Global::new(std::ptr::null::<i32>());
-
-pub static WithParamInterface_path_parameter_: rt::Global<*const path> = rt::Global::new(std::ptr::null::<path>());
-
-pub static WithParamInterface_tuple_bool_bool_parameter_: rt::Global<*const tuple_bool_bool> =
-    rt::Global::new(std::ptr::null::<tuple_bool_bool>());
-
-pub static WithParamInterface_tuple_i32_TestCaseData_parameter_: rt::Global<*const tuple_i32_TestCaseData> =
-    rt::Global::new(std::ptr::null::<tuple_i32_TestCaseData>());
-
-pub static WithParamInterface_0b51_parameter_: rt::Global<*const tuple_d5eb> =
-    rt::Global::new(std::ptr::null::<tuple_d5eb>());
-
-pub static WithParamInterface_3ae1_parameter_: rt::Global<*const tuple_ce01> =
-    rt::Global::new(std::ptr::null::<tuple_ce01>());
-
-pub static WithParamInterface_tuple_ParameterType_i32_parameter_: rt::Global<*const tuple_ParameterType_i32> =
-    rt::Global::new(std::ptr::null::<tuple_ParameterType_i32>());
-
-pub static WithParamInterface_tuple_ValueType_bool_SharedFlag_parameter_: rt::Global<
-    *const tuple_ValueType_bool_SharedFlag,
-> = rt::Global::new(std::ptr::null::<tuple_ValueType_bool_SharedFlag>());
-
-pub static WithParamInterface_tuple_ValueType_SharedFlag_parameter_: rt::Global<*const tuple_ValueType_SharedFlag> =
-    rt::Global::new(std::ptr::null::<tuple_ValueType_SharedFlag>());
-
-pub static WithParamInterface_FlagAndName_parameter_: rt::Global<*const FlagAndName> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_FLAG_AND_NAME: rt::Global<*const FlagAndName> =
     rt::Global::new(std::ptr::null::<FlagAndName>());
 
-pub static WithParamInterface_MachineType_parameter_: rt::Global<*const MachineType> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_MACHINE_TYPE: rt::Global<*const MachineType> =
     rt::Global::new(std::ptr::null::<MachineType>());
 
-pub static WithParamInterface_MicrotaskQueueTestConfig_parameter_: rt::Global<*const MicrotaskQueueTestConfig> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_MICROTASK_QUEUE_TEST_CONFIG: rt::Global<*const MicrotaskQueueTestConfig> =
     rt::Global::new(std::ptr::null::<MicrotaskQueueTestConfig>());
 
-pub static WithParamInterface_FunctionId_parameter_: rt::Global<*const Runtime_FunctionId> =
-    rt::Global::new(std::ptr::null::<Runtime_FunctionId>());
+pub static WITH_PARAM_INTERFACE_PARAMETER_FUNCTION_ID: rt::Global<*const FunctionId> =
+    rt::Global::new(std::ptr::null::<FunctionId>());
 
-pub static WithParamInterface_ElementAccess_parameter_: rt::Global<*const ElementAccess> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_ELEMENT_ACCESS: rt::Global<*const ElementAccess> =
     rt::Global::new(std::ptr::null::<ElementAccess>());
 
-pub static testing_WithParamInterface_SharedOperator_parameter__ba242: rt::Global<*const SharedOperator> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR: rt::Global<*const SharedOperator> =
     rt::Global::new(std::ptr::null::<SharedOperator>());
 
-pub static testing_WithParamInterface_SharedOperator_parameter__90d60: rt::Global<
-    *const crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-> = rt::Global::new(std::ptr::null::<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>());
+pub static WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR_2: rt::Global<*const js_operator_unittest::SharedOperator> =
+    rt::Global::new(std::ptr::null::<js_operator_unittest::SharedOperator>());
 
-pub static WithParamInterface_PureOperator_parameter_: rt::Global<*const PureOperator> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_PURE_OPERATOR: rt::Global<*const PureOperator> =
     rt::Global::new(std::ptr::null::<PureOperator>());
 
-pub static WithParamInterface_BinaryOperation_parameter_: rt::Global<*const BinaryOperation> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_BINARY_OPERATION: rt::Global<*const BinaryOperation> =
     rt::Global::new(std::ptr::null::<BinaryOperation>());
 
-pub static WithParamInterface_LoadWithToInt64Extension_parameter_: rt::Global<*const LoadWithToInt64Extension> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_LOAD_WITH_TO_INT64_EXTENSION: rt::Global<*const LoadWithToInt64Extension> =
     rt::Global::new(std::ptr::null::<LoadWithToInt64Extension>());
 
-pub static WithParamInterface_MachInst2_parameter_: rt::Global<*const MachInst2> =
-    rt::Global::new(std::ptr::null::<MachInst2>());
+pub static WITH_PARAM_INTERFACE_PARAMETER_MACH_INST2: rt::Global<*const MachInst> =
+    rt::Global::new(std::ptr::null::<MachInst>());
 
-pub static WithParamInterface_MemoryAccess_parameter_: rt::Global<*const MemoryAccess> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_MEMORY_ACCESS: rt::Global<*const MemoryAccess> =
     rt::Global::new(std::ptr::null::<MemoryAccess>());
 
-pub static WithParamInterface_AddOrSub128_parameter_: rt::Global<*const AddOrSub128> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_ADD_OR_SUB128: rt::Global<*const AddOrSub128> =
     rt::Global::new(std::ptr::null::<AddOrSub128>());
 
-pub static WithParamInterface_ArchShuffle_parameter_: rt::Global<*const ArchShuffle> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_ARCH_SHUFFLE: rt::Global<*const ArchShuffle> =
     rt::Global::new(std::ptr::null::<ArchShuffle>());
 
-pub static WithParamInterface_BoundedLoop_parameter_: rt::Global<*const BoundedLoop> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_LOOP: rt::Global<*const BoundedLoop> =
     rt::Global::new(std::ptr::null::<BoundedLoop>());
 
-pub static WithParamInterface_BoundedPartialLoop_parameter_: rt::Global<*const BoundedPartialLoop> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_PARTIAL_LOOP: rt::Global<*const BoundedPartialLoop> =
     rt::Global::new(std::ptr::null::<BoundedPartialLoop>());
 
-pub static WithParamInterface_OverflowBinopOp_parameter_: rt::Global<*const OverflowBinopOp> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_OVERFLOW_BINOP_OP: rt::Global<*const OverflowBinopOp> =
     rt::Global::new(std::ptr::null::<OverflowBinopOp>());
 
-pub static WithParamInterface_ShuffleWithZeroInput_parameter_: rt::Global<*const ShuffleWithZeroInput> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_SHUFFLE_WITH_ZERO_INPUT: rt::Global<*const ShuffleWithZeroInput> =
     rt::Global::new(std::ptr::null::<ShuffleWithZeroInput>());
 
-pub static WithParamInterface_SwizzleConstants_parameter_: rt::Global<*const SwizzleConstants> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_SWIZZLE_CONSTANTS: rt::Global<*const SwizzleConstants> =
     rt::Global::new(std::ptr::null::<SwizzleConstants>());
 
-pub static WithParamInterface_AddressType_parameter_: rt::Global<*const AddressType> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_ADDRESS_TYPE: rt::Global<*const AddressType> =
     rt::Global::new(std::ptr::null::<AddressType>());
 
-pub static WithParamInterface_CompileType_parameter_: rt::Global<*const CompileType> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_COMPILE_TYPE: rt::Global<*const CompileType> =
     rt::Global::new(std::ptr::null::<CompileType>());
 
-pub static WithParamInterface_TrapHandlerStyle_parameter_: rt::Global<*const TrapHandlerStyle> =
+pub static WITH_PARAM_INTERFACE_PARAMETER_TRAP_HANDLER_STYLE: rt::Global<*const TrapHandlerStyle> =
     rt::Global::new(std::ptr::null::<TrapHandlerStyle>());
+
+impl TestWithParam<i32> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base_with_param_interface = WithParamInterface_2::<i32>::new();
+        (*this).base_test.vptr = &raw const TEST_WITH_PARAM_I32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base_with_param_interface.vptr = &raw const TEST_WITH_PARAM_I32_VTABLE.0.1.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithParamInterface_2::<i32>::destroy(&raw mut (*this).base_with_param_interface);
+        Test::destroy(this as *mut Test);
+    }
+}
+
+impl TestWithParam<TupleBoolValueType> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base_with_param_interface = WithParamInterface_2::<TupleBoolValueType>::new();
+        (*this).base_test.vptr = &raw const TEST_WITH_PARAM_VALUE_TYPE_BOOL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base_with_param_interface.vptr =
+            &raw const TEST_WITH_PARAM_VALUE_TYPE_BOOL_VTABLE.0.1.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithParamInterface_2::<TupleBoolValueType>::destroy(&raw mut (*this).base_with_param_interface);
+        Test::destroy(this as *mut Test);
+    }
+}
+
+impl TestWithParam<TupleSharedFlagStrongAliasValueType> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base_with_param_interface = WithParamInterface_2::<TupleSharedFlagStrongAliasValueType>::new();
+        (*this).base_test.vptr = &raw const TEST_WITH_PARAM_VALUE_TYPE_SHARED_FLAG_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base_with_param_interface.vptr =
+            &raw const TEST_WITH_PARAM_VALUE_TYPE_SHARED_FLAG_VTABLE.0.1.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithParamInterface_2::<TupleSharedFlagStrongAliasValueType>::destroy(
+            &raw mut (*this).base_with_param_interface,
+        );
+        Test::destroy(this as *mut Test);
+    }
+}
+
+impl TestWithParam<FlagAndName> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base_with_param_interface = WithParamInterface_2::<FlagAndName>::new();
+        (*this).base_test.vptr = &raw const TEST_WITH_PARAM_FLAG_AND_NAME_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base_with_param_interface.vptr =
+            &raw const TEST_WITH_PARAM_FLAG_AND_NAME_VTABLE.0.1.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithParamInterface_2::<FlagAndName>::destroy(&raw mut (*this).base_with_param_interface);
+        Test::destroy(this as *mut Test);
+    }
+}
+
+impl TestWithParam<AddressType> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base_with_param_interface = WithParamInterface_2::<AddressType>::new();
+        (*this).base_test.vptr = &raw const TEST_WITH_PARAM_ADDRESS_TYPE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base_with_param_interface.vptr =
+            &raw const TEST_WITH_PARAM_ADDRESS_TYPE_VTABLE.0.1.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithParamInterface_2::<AddressType>::destroy(&raw mut (*this).base_with_param_interface);
+        Test::destroy(this as *mut Test);
+    }
+}
+
+impl TestWithParam<CompileType> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base_with_param_interface = WithParamInterface_2::<CompileType>::new();
+        (*this).base_test.vptr = &raw const TEST_WITH_PARAM_COMPILE_TYPE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base_with_param_interface.vptr =
+            &raw const TEST_WITH_PARAM_COMPILE_TYPE_VTABLE.0.1.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithParamInterface_2::<CompileType>::destroy(&raw mut (*this).base_with_param_interface);
+        Test::destroy(this as *mut Test);
+    }
+}
 
 // Most value-parameterized classes can ignore the existence of
 // WithParamInterface, and can just inherit from ::testing::TestWithParam.
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestWithParam_i32 {
-    pub base_Test: Test,
-    pub base_WithParamInterface_i32: WithParamInterface<i32>,
-}
-
-pub static TestWithParam_i32_VTABLE: rt::Const<(
-    rt::VTable<TestWithParam_vtable<i32, TestWithParam_i32>>,
-    rt::VTable<WithParamInterface_vtable<i32>>,
+pub static TEST_WITH_PARAM_I32_VTABLE: rt::Const<(
+    rt::VTable<TestWithParam_2<i32>>,
+    rt::VTable<WithParamInterface<i32>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TestWithParam_vtable::<i32, TestWithParam_i32> {
-            destroy: TestWithParam_i32::dtor,
+        slots: TestWithParam_2::<i32> {
+            destroy: TestWithParam::<i32>::destroy,
             delete: |p0| unsafe {
-                TestWithParam_i32::dtor(p0);
+                TestWithParam::<i32>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
             _of: std::marker::PhantomData,
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(TestWithParam_i32, base_WithParamInterface_i32) as isize),
+        offset_to_top: -(offset_of!(TestWithParam<i32>, base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<i32> {
+        slots: WithParamInterface::<i32> {
             destroy: |p0| unsafe {
-                TestWithParam_i32::dtor((p0 as *mut u8).sub(offset_of!(TestWithParam_i32, base_WithParamInterface_i32))
-                    as *mut TestWithParam_i32)
-            },
-            delete: |p0| unsafe {
-                TestWithParam_i32::dtor(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam_i32, base_WithParamInterface_i32))
-                        as *mut TestWithParam_i32,
-                );
-                rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam_i32, base_WithParamInterface_i32)) as *mut rt::c_void
-                );
-            },
-            _of: std::marker::PhantomData,
-        },
-    },
-));
-
-impl TestWithParam_i32 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base_WithParamInterface_i32 = WithParamInterface::<i32>::testing_new_3ddaa();
-        (*this).base_Test.vptr = &raw const TestWithParam_i32_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_WithParamInterface_i32.vptr = &raw const TestWithParam_i32_VTABLE.0.1.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithParamInterface::<i32>::testing_dtor_5c19b(&raw mut (*this).base_WithParamInterface_i32);
-        Test::dtor(this as *mut Test);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestWithParam_tuple_ValueType_bool_SharedFlag {
-    pub base_Test: Test,
-    pub base_WithParamInterface_tuple_ValueType_bool_SharedFlag: WithParamInterface<tuple_ValueType_bool_SharedFlag>,
-}
-
-pub static TestWithParam_tuple_ValueType_bool_SharedFlag_VTABLE: rt::Const<(
-    rt::VTable<TestWithParam_vtable<tuple_ValueType_bool_SharedFlag, TestWithParam_tuple_ValueType_bool_SharedFlag>>,
-    rt::VTable<WithParamInterface_vtable<tuple_ValueType_bool_SharedFlag>>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestWithParam_vtable::<tuple_ValueType_bool_SharedFlag, TestWithParam_tuple_ValueType_bool_SharedFlag> {
-            destroy: TestWithParam_tuple_ValueType_bool_SharedFlag::dtor,
-            delete: |p0| unsafe {
-                TestWithParam_tuple_ValueType_bool_SharedFlag::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },
-    rt::VTable {
-        offset_to_top: -(offset_of!(
-            TestWithParam_tuple_ValueType_bool_SharedFlag,
-            base_WithParamInterface_tuple_ValueType_bool_SharedFlag
-        ) as isize),
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<tuple_ValueType_bool_SharedFlag> {
-            destroy: |p0| unsafe {
-                TestWithParam_tuple_ValueType_bool_SharedFlag::dtor((p0 as *mut u8).sub(offset_of!(
-                    TestWithParam_tuple_ValueType_bool_SharedFlag,
-                    base_WithParamInterface_tuple_ValueType_bool_SharedFlag
-                ))
-                    as *mut TestWithParam_tuple_ValueType_bool_SharedFlag)
-            },
-            delete: |p0| unsafe {
-                TestWithParam_tuple_ValueType_bool_SharedFlag::dtor((p0 as *mut u8).sub(offset_of!(
-                    TestWithParam_tuple_ValueType_bool_SharedFlag,
-                    base_WithParamInterface_tuple_ValueType_bool_SharedFlag
-                ))
-                    as *mut TestWithParam_tuple_ValueType_bool_SharedFlag);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    TestWithParam_tuple_ValueType_bool_SharedFlag,
-                    base_WithParamInterface_tuple_ValueType_bool_SharedFlag
-                )) as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },
-));
-
-impl TestWithParam_tuple_ValueType_bool_SharedFlag {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base_WithParamInterface_tuple_ValueType_bool_SharedFlag =
-            WithParamInterface::<tuple_ValueType_bool_SharedFlag>::testing_new_6a904();
-        (*this).base_Test.vptr =
-            &raw const TestWithParam_tuple_ValueType_bool_SharedFlag_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_WithParamInterface_tuple_ValueType_bool_SharedFlag.vptr =
-            &raw const TestWithParam_tuple_ValueType_bool_SharedFlag_VTABLE.0.1.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithParamInterface::<tuple_ValueType_bool_SharedFlag>::testing_dtor_49829(
-            &raw mut (*this).base_WithParamInterface_tuple_ValueType_bool_SharedFlag,
-        );
-        Test::dtor(this as *mut Test);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestWithParam_tuple_ValueType_SharedFlag {
-    pub base_Test: Test,
-    pub base_WithParamInterface_tuple_ValueType_SharedFlag: WithParamInterface<tuple_ValueType_SharedFlag>,
-}
-
-pub static TestWithParam_tuple_ValueType_SharedFlag_VTABLE: rt::Const<(
-    rt::VTable<TestWithParam_vtable<tuple_ValueType_SharedFlag, TestWithParam_tuple_ValueType_SharedFlag>>,
-    rt::VTable<WithParamInterface_vtable<tuple_ValueType_SharedFlag>>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestWithParam_vtable::<tuple_ValueType_SharedFlag, TestWithParam_tuple_ValueType_SharedFlag> {
-            destroy: TestWithParam_tuple_ValueType_SharedFlag::dtor,
-            delete: |p0| unsafe {
-                TestWithParam_tuple_ValueType_SharedFlag::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },
-    rt::VTable {
-        offset_to_top: -(offset_of!(
-            TestWithParam_tuple_ValueType_SharedFlag,
-            base_WithParamInterface_tuple_ValueType_SharedFlag
-        ) as isize),
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<tuple_ValueType_SharedFlag> {
-            destroy: |p0| unsafe {
-                TestWithParam_tuple_ValueType_SharedFlag::dtor((p0 as *mut u8).sub(offset_of!(
-                    TestWithParam_tuple_ValueType_SharedFlag,
-                    base_WithParamInterface_tuple_ValueType_SharedFlag
-                ))
-                    as *mut TestWithParam_tuple_ValueType_SharedFlag)
-            },
-            delete: |p0| unsafe {
-                TestWithParam_tuple_ValueType_SharedFlag::dtor((p0 as *mut u8).sub(offset_of!(
-                    TestWithParam_tuple_ValueType_SharedFlag,
-                    base_WithParamInterface_tuple_ValueType_SharedFlag
-                ))
-                    as *mut TestWithParam_tuple_ValueType_SharedFlag);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    TestWithParam_tuple_ValueType_SharedFlag,
-                    base_WithParamInterface_tuple_ValueType_SharedFlag
-                )) as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },
-));
-
-impl TestWithParam_tuple_ValueType_SharedFlag {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base_WithParamInterface_tuple_ValueType_SharedFlag =
-            WithParamInterface::<tuple_ValueType_SharedFlag>::testing_new_1e096();
-        (*this).base_Test.vptr =
-            &raw const TestWithParam_tuple_ValueType_SharedFlag_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_WithParamInterface_tuple_ValueType_SharedFlag.vptr =
-            &raw const TestWithParam_tuple_ValueType_SharedFlag_VTABLE.0.1.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithParamInterface::<tuple_ValueType_SharedFlag>::testing_dtor_abbdc(
-            &raw mut (*this).base_WithParamInterface_tuple_ValueType_SharedFlag,
-        );
-        Test::dtor(this as *mut Test);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestWithParam_FlagAndName {
-    pub base_Test: Test,
-    pub base_WithParamInterface_FlagAndName: WithParamInterface<FlagAndName>,
-}
-
-pub static TestWithParam_FlagAndName_VTABLE: rt::Const<(
-    rt::VTable<TestWithParam_vtable<FlagAndName, TestWithParam_FlagAndName>>,
-    rt::VTable<WithParamInterface_vtable<FlagAndName>>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestWithParam_vtable::<FlagAndName, TestWithParam_FlagAndName> {
-            destroy: TestWithParam_FlagAndName::dtor,
-            delete: |p0| unsafe {
-                TestWithParam_FlagAndName::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },
-    rt::VTable {
-        offset_to_top: -(offset_of!(TestWithParam_FlagAndName, base_WithParamInterface_FlagAndName) as isize),
-        type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<FlagAndName> {
-            destroy: |p0| unsafe {
-                TestWithParam_FlagAndName::dtor(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam_FlagAndName, base_WithParamInterface_FlagAndName))
-                        as *mut TestWithParam_FlagAndName,
+                TestWithParam::<i32>::destroy(
+                    (p0 as *mut u8).sub(offset_of!(TestWithParam<i32>, base_with_param_interface))
+                        as *mut TestWithParam<i32>,
                 )
             },
             delete: |p0| unsafe {
-                TestWithParam_FlagAndName::dtor(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam_FlagAndName, base_WithParamInterface_FlagAndName))
-                        as *mut TestWithParam_FlagAndName,
+                TestWithParam::<i32>::destroy(
+                    (p0 as *mut u8).sub(offset_of!(TestWithParam<i32>, base_with_param_interface))
+                        as *mut TestWithParam<i32>,
                 );
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam_FlagAndName, base_WithParamInterface_FlagAndName))
+                    (p0 as *mut u8).sub(offset_of!(TestWithParam<i32>, base_with_param_interface)) as *mut rt::c_void
+                );
+            },
+            _of: std::marker::PhantomData,
+        },
+    },
+));
+
+pub static TEST_WITH_PARAM_VALUE_TYPE_BOOL_VTABLE: rt::Const<(
+    rt::VTable<TestWithParam_2<TupleBoolValueType>>,
+    rt::VTable<WithParamInterface<TupleBoolValueType>>,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestWithParam_2::<TupleBoolValueType> {
+            destroy: TestWithParam::<TupleBoolValueType>::destroy,
+            delete: |p0| unsafe {
+                TestWithParam::<TupleBoolValueType>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(TestWithParam<TupleBoolValueType>, base_with_param_interface) as isize),
+        type_info: std::ptr::null(),
+        slots: WithParamInterface::<TupleBoolValueType> {
+            destroy: |p0| unsafe {
+                TestWithParam::<TupleBoolValueType>::destroy(
+                    (p0 as *mut u8).sub(offset_of!(TestWithParam<TupleBoolValueType>, base_with_param_interface))
+                        as *mut TestWithParam<TupleBoolValueType>,
+                )
+            },
+            delete: |p0| unsafe {
+                TestWithParam::<TupleBoolValueType>::destroy(
+                    (p0 as *mut u8).sub(offset_of!(TestWithParam<TupleBoolValueType>, base_with_param_interface))
+                        as *mut TestWithParam<TupleBoolValueType>,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(TestWithParam<TupleBoolValueType>, base_with_param_interface))
                         as *mut rt::c_void,
                 );
             },
@@ -15541,67 +9126,47 @@ pub static TestWithParam_FlagAndName_VTABLE: rt::Const<(
     },
 ));
 
-impl TestWithParam_FlagAndName {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base_WithParamInterface_FlagAndName = WithParamInterface::<FlagAndName>::testing_new_4f85e();
-        (*this).base_Test.vptr = &raw const TestWithParam_FlagAndName_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_WithParamInterface_FlagAndName.vptr =
-            &raw const TestWithParam_FlagAndName_VTABLE.0.1.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithParamInterface::<FlagAndName>::testing_dtor_31b15(&raw mut (*this).base_WithParamInterface_FlagAndName);
-        Test::dtor(this as *mut Test);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestWithParam_AddressType {
-    pub base_Test: Test,
-    pub base_WithParamInterface_AddressType: WithParamInterface<AddressType>,
-}
-
-pub static TestWithParam_AddressType_VTABLE: rt::Const<(
-    rt::VTable<TestWithParam_vtable<AddressType, TestWithParam_AddressType>>,
-    rt::VTable<WithParamInterface_vtable<AddressType>>,
+pub static TEST_WITH_PARAM_VALUE_TYPE_SHARED_FLAG_VTABLE: rt::Const<(
+    rt::VTable<TestWithParam_2<TupleSharedFlagStrongAliasValueType>>,
+    rt::VTable<WithParamInterface<TupleSharedFlagStrongAliasValueType>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TestWithParam_vtable::<AddressType, TestWithParam_AddressType> {
-            destroy: TestWithParam_AddressType::dtor,
+        slots: TestWithParam_2::<TupleSharedFlagStrongAliasValueType> {
+            destroy: TestWithParam::<TupleSharedFlagStrongAliasValueType>::destroy,
             delete: |p0| unsafe {
-                TestWithParam_AddressType::dtor(p0);
+                TestWithParam::<TupleSharedFlagStrongAliasValueType>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
             _of: std::marker::PhantomData,
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(TestWithParam_AddressType, base_WithParamInterface_AddressType) as isize),
+        offset_to_top: -(offset_of!(TestWithParam<TupleSharedFlagStrongAliasValueType>, base_with_param_interface)
+            as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<AddressType> {
+        slots: WithParamInterface::<TupleSharedFlagStrongAliasValueType> {
             destroy: |p0| unsafe {
-                TestWithParam_AddressType::dtor(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam_AddressType, base_WithParamInterface_AddressType))
-                        as *mut TestWithParam_AddressType,
+                TestWithParam::<TupleSharedFlagStrongAliasValueType>::destroy(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(TestWithParam<TupleSharedFlagStrongAliasValueType>, base_with_param_interface))
+                        as *mut TestWithParam<TupleSharedFlagStrongAliasValueType>,
                 )
             },
             delete: |p0| unsafe {
-                TestWithParam_AddressType::dtor(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam_AddressType, base_WithParamInterface_AddressType))
-                        as *mut TestWithParam_AddressType,
+                TestWithParam::<TupleSharedFlagStrongAliasValueType>::destroy(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(TestWithParam<TupleSharedFlagStrongAliasValueType>, base_with_param_interface))
+                        as *mut TestWithParam<TupleSharedFlagStrongAliasValueType>,
                 );
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam_AddressType, base_WithParamInterface_AddressType))
+                    (p0 as *mut u8)
+                        .sub(offset_of!(TestWithParam<TupleSharedFlagStrongAliasValueType>, base_with_param_interface))
                         as *mut rt::c_void,
                 );
             },
@@ -15610,67 +9175,43 @@ pub static TestWithParam_AddressType_VTABLE: rt::Const<(
     },
 ));
 
-impl TestWithParam_AddressType {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base_WithParamInterface_AddressType = WithParamInterface::<AddressType>::testing_new_7c895();
-        (*this).base_Test.vptr = &raw const TestWithParam_AddressType_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_WithParamInterface_AddressType.vptr =
-            &raw const TestWithParam_AddressType_VTABLE.0.1.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithParamInterface::<AddressType>::testing_dtor_015ca(&raw mut (*this).base_WithParamInterface_AddressType);
-        Test::dtor(this as *mut Test);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestWithParam_CompileType {
-    pub base_Test: Test,
-    pub base_WithParamInterface_CompileType: WithParamInterface<CompileType>,
-}
-
-pub static TestWithParam_CompileType_VTABLE: rt::Const<(
-    rt::VTable<TestWithParam_vtable<CompileType, TestWithParam_CompileType>>,
-    rt::VTable<WithParamInterface_vtable<CompileType>>,
+pub static TEST_WITH_PARAM_FLAG_AND_NAME_VTABLE: rt::Const<(
+    rt::VTable<TestWithParam_2<FlagAndName>>,
+    rt::VTable<WithParamInterface<FlagAndName>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TestWithParam_vtable::<CompileType, TestWithParam_CompileType> {
-            destroy: TestWithParam_CompileType::dtor,
+        slots: TestWithParam_2::<FlagAndName> {
+            destroy: TestWithParam::<FlagAndName>::destroy,
             delete: |p0| unsafe {
-                TestWithParam_CompileType::dtor(p0);
+                TestWithParam::<FlagAndName>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
             _of: std::marker::PhantomData,
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(TestWithParam_CompileType, base_WithParamInterface_CompileType) as isize),
+        offset_to_top: -(offset_of!(TestWithParam<FlagAndName>, base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface_vtable::<CompileType> {
+        slots: WithParamInterface::<FlagAndName> {
             destroy: |p0| unsafe {
-                TestWithParam_CompileType::dtor(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam_CompileType, base_WithParamInterface_CompileType))
-                        as *mut TestWithParam_CompileType,
+                TestWithParam::<FlagAndName>::destroy(
+                    (p0 as *mut u8).sub(offset_of!(TestWithParam<FlagAndName>, base_with_param_interface))
+                        as *mut TestWithParam<FlagAndName>,
                 )
             },
             delete: |p0| unsafe {
-                TestWithParam_CompileType::dtor(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam_CompileType, base_WithParamInterface_CompileType))
-                        as *mut TestWithParam_CompileType,
+                TestWithParam::<FlagAndName>::destroy(
+                    (p0 as *mut u8).sub(offset_of!(TestWithParam<FlagAndName>, base_with_param_interface))
+                        as *mut TestWithParam<FlagAndName>,
                 );
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam_CompileType, base_WithParamInterface_CompileType))
+                    (p0 as *mut u8).sub(offset_of!(TestWithParam<FlagAndName>, base_with_param_interface))
                         as *mut rt::c_void,
                 );
             },
@@ -15679,22 +9220,95 @@ pub static TestWithParam_CompileType_VTABLE: rt::Const<(
     },
 ));
 
-impl TestWithParam_CompileType {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base_WithParamInterface_CompileType = WithParamInterface::<CompileType>::testing_new_3fd73();
-        (*this).base_Test.vptr = &raw const TestWithParam_CompileType_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_WithParamInterface_CompileType.vptr =
-            &raw const TestWithParam_CompileType_VTABLE.0.1.slots as *const rt::Table;
-    }
+pub static TEST_WITH_PARAM_ADDRESS_TYPE_VTABLE: rt::Const<(
+    rt::VTable<TestWithParam_2<AddressType>>,
+    rt::VTable<WithParamInterface<AddressType>>,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestWithParam_2::<AddressType> {
+            destroy: TestWithParam::<AddressType>::destroy,
+            delete: |p0| unsafe {
+                TestWithParam::<AddressType>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(TestWithParam<AddressType>, base_with_param_interface) as isize),
+        type_info: std::ptr::null(),
+        slots: WithParamInterface::<AddressType> {
+            destroy: |p0| unsafe {
+                TestWithParam::<AddressType>::destroy(
+                    (p0 as *mut u8).sub(offset_of!(TestWithParam<AddressType>, base_with_param_interface))
+                        as *mut TestWithParam<AddressType>,
+                )
+            },
+            delete: |p0| unsafe {
+                TestWithParam::<AddressType>::destroy(
+                    (p0 as *mut u8).sub(offset_of!(TestWithParam<AddressType>, base_with_param_interface))
+                        as *mut TestWithParam<AddressType>,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(TestWithParam<AddressType>, base_with_param_interface))
+                        as *mut rt::c_void,
+                );
+            },
+            _of: std::marker::PhantomData,
+        },
+    },
+));
 
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithParamInterface::<CompileType>::testing_dtor_41dc4(&raw mut (*this).base_WithParamInterface_CompileType);
-        Test::dtor(this as *mut Test);
-    }
-}
+pub static TEST_WITH_PARAM_COMPILE_TYPE_VTABLE: rt::Const<(
+    rt::VTable<TestWithParam_2<CompileType>>,
+    rt::VTable<WithParamInterface<CompileType>>,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestWithParam_2::<CompileType> {
+            destroy: TestWithParam::<CompileType>::destroy,
+            delete: |p0| unsafe {
+                TestWithParam::<CompileType>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(TestWithParam<CompileType>, base_with_param_interface) as isize),
+        type_info: std::ptr::null(),
+        slots: WithParamInterface::<CompileType> {
+            destroy: |p0| unsafe {
+                TestWithParam::<CompileType>::destroy(
+                    (p0 as *mut u8).sub(offset_of!(TestWithParam<CompileType>, base_with_param_interface))
+                        as *mut TestWithParam<CompileType>,
+                )
+            },
+            delete: |p0| unsafe {
+                TestWithParam::<CompileType>::destroy(
+                    (p0 as *mut u8).sub(offset_of!(TestWithParam<CompileType>, base_with_param_interface))
+                        as *mut TestWithParam<CompileType>,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(TestWithParam<CompileType>, base_with_param_interface))
+                        as *mut rt::c_void,
+                );
+            },
+            _of: std::marker::PhantomData,
+        },
+    },
+));
 
 impl ScopedTrace {
     // The c'tor pushes the given source file location and message onto
@@ -15703,40 +9317,40 @@ impl ScopedTrace {
     /// Template version. Uses Message() to convert the values into strings.
     /// Slow, but flexible.
     #[inline]
-    pub unsafe fn ctor_i32(this: *mut Self, file: *const i8, line: i32, message: *const i32) {
+    pub unsafe fn construct_i32(this: *mut Self, file: *const i8, line: i32, message: *const i32) {
         {
-            rt::temp!(t_2, Message);
-            rt::temp!(t_1, basic_string<i8>);
-            Message::GetString(
-                t_1.p(),
-                Message::op_shl_i32(
+            rt::temp!(t, Message);
+            rt::temp!(t_2, basic_string<i8>);
+            Message::get_string(
+                t_2.p(),
+                Message::shl::<i32>(
                     {
-                        Message::ctor(t_2.p());
-                        t_2.live()
+                        Message::construct(t.p());
+                        t.live()
                     },
                     *message,
                 ),
             );
-            Self::PushTrace(this, file, line, t_1.live());
+            Self::push_trace(this, file, line, t_2.live());
         }
     }
 
     #[inline]
-    pub unsafe fn ctor_Message(this: *mut Self, file: *const i8, line: i32, message: *const Message) {
+    pub unsafe fn construct_message(this: *mut Self, file: *const i8, line: i32, message: *const Message) {
         {
-            rt::temp!(t_2, Message);
-            rt::temp!(t_1, basic_string<i8>);
-            Message::GetString(
-                t_1.p(),
-                Message::op_shl_Message(
+            rt::temp!(t, Message);
+            rt::temp!(t_2, basic_string<i8>);
+            Message::get_string(
+                t_2.p(),
+                Message::shl_3::<*const Message>(
                     {
-                        Message::ctor(t_2.p());
-                        t_2.live()
+                        Message::construct(t.p());
+                        t.live()
                     },
                     message,
                 ),
             );
-            Self::PushTrace(this, file, line, t_1.live());
+            Self::push_trace(this, file, line, t_2.live());
         }
     }
 }
@@ -15755,7 +9369,7 @@ impl ScopedTrace {
 /// fixture type. This is checked at runtime.
 ///
 /// The framework will infer the fixture class from the factory and will call
-/// the `SetUpTestSuite` and `TearDownTestSuite` for it.
+/// the `set_up_test_suite` and `tear_down_test_suite` for it.
 ///
 /// Must be called before `RUN_ALL_TESTS()` is invoked, otherwise behavior is
 /// undefined.
@@ -15765,19 +9379,19 @@ impl ScopedTrace {
 /// class MyFixture : public ::testing::Test {
 ///  public:
 ///   // All of these optional, just like in regular macro usage.
-///   static void SetUpTestSuite() { ... }
-///   static void TearDownTestSuite() { ... }
-///   void SetUp() override { ... }
-///   void TearDown() override { ... }
+///   static void set_up_test_suite() { ... }
+///   static void tear_down_test_suite() { ... }
+///   void set_up() override { ... }
+///   void tear_down() override { ... }
 /// };
 ///
 /// class MyTest : public MyFixture {
 ///  public:
-///   explicit MyTest(int data) : data_(data) {}
-///   void TestBody() override { ... }
+///   explicit MyTest(int data) : data(data) {}
+///   void test_body() override { ... }
 ///
 ///  private:
-///   int data_;
+///   int data;
 /// };
 ///
 /// void RegisterMyTests(const std::vector<int>& values) {
@@ -15799,176 +9413,159 @@ impl ScopedTrace {
 ///   return RUN_ALL_TESTS();
 /// }
 ///
-pub unsafe fn testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_f4fc3(
+pub unsafe fn register_test(
     test_suite_name: *const i8,
     test_name: *const i8,
     type_param: *const i8,
     value_param: *const i8,
     file: *const i8,
     line: i32,
-    factory: *mut RegisterFuzzTestAsGTest_Lambda<Test>,
+    factory: *mut RegisterFuzzTestAsGTestClosure<Test>,
 ) -> *mut TestInfo {
-    rt::temp!(t_1, basic_string<i8>);
+    rt::temp!(t, basic_string<i8>);
     rt::temp!(t_3, basic_string<i8>);
     rt::temp!(t_2, CodeLocation);
-    rt::temp!(t_5, RegisterFuzzTestAsGTest_Lambda<Test>);
-    <basic_string<i8>>::ctor_0(t_1.p(), test_suite_name, rt::zeroed!(allocator<i8>));
-    MakeAndRegisterTestInfo(
-        t_1.live(),
+    rt::temp!(t_4, RegisterFuzzTestAsGTestClosure<Test>);
+    <basic_string<i8>>::construct_with_s(t.p(), test_suite_name, rt::zeroed!(allocator<i8>));
+    make_and_register_test_info(
+        t.live(),
         test_name,
         type_param,
         value_param,
         {
-            CodeLocation::ctor_string(
+            CodeLocation::construct(
                 t_2.p(),
                 {
-                    <basic_string<i8>>::ctor_0(t_3.p(), file, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::construct_with_s(t_3.p(), file, rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 line,
             );
             t_2.live()
         },
-        GetTypeId_Test(),
-        SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(file, line),
-        SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(file, line),
+        get_type_id_test(),
+        SuiteApiResolver::<Test>::get_set_up_case_or_suite(file, line),
+        SuiteApiResolver::<Test>::get_tear_down_case_or_suite(file, line),
         {
-            let p_4 = rt::operator_new(size_of::<RegisterTest_FactoryImpl<RegisterFuzzTestAsGTest_Lambda<Test>>>())
-                as *mut RegisterTest_FactoryImpl<RegisterFuzzTestAsGTest_Lambda<Test>>;
-            RegisterFuzzTestAsGTest_Lambda::<Test>::ctor(t_5.p(), factory);
-            RegisterTest_FactoryImpl::<RegisterFuzzTestAsGTest_Lambda<Test>>::testing_ctor_Lambda_96ed9(
-                p_4,
-                t_5.live(),
-            );
-            p_4
+            let p = rt::operator_new(size_of::<FactoryImpl<RegisterFuzzTestAsGTestClosure<Test>>>())
+                as *mut FactoryImpl<RegisterFuzzTestAsGTestClosure<Test>>;
+            RegisterFuzzTestAsGTestClosure::<Test>::construct_move(t_4.p(), factory);
+            FactoryImpl::<RegisterFuzzTestAsGTestClosure<Test>>::construct(p, t_4.live());
+            p
         } as *mut TestFactoryBase,
     )
 }
 
-pub unsafe fn testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_aca53(
+pub unsafe fn register_test_2(
     test_suite_name: *const i8,
     test_name: *const i8,
     type_param: *const i8,
     value_param: *const i8,
     file: *const i8,
     line: i32,
-    factory: *mut RegisterFuzzTestAsGTest_Lambda<GTest_TestAdaptor>,
+    factory: *mut RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>,
 ) -> *mut TestInfo {
-    rt::temp!(t_1, basic_string<i8>);
+    rt::temp!(t, basic_string<i8>);
     rt::temp!(t_3, basic_string<i8>);
     rt::temp!(t_2, CodeLocation);
-    rt::temp!(t_5, RegisterFuzzTestAsGTest_Lambda<GTest_TestAdaptor>);
-    <basic_string<i8>>::ctor_0(t_1.p(), test_suite_name, rt::zeroed!(allocator<i8>));
-    MakeAndRegisterTestInfo(
-        t_1.live(),
+    rt::temp!(t_4, RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>);
+    <basic_string<i8>>::construct_with_s(t.p(), test_suite_name, rt::zeroed!(allocator<i8>));
+    make_and_register_test_info(
+        t.live(),
         test_name,
         type_param,
         value_param,
         {
-            CodeLocation::ctor_string(
+            CodeLocation::construct(
                 t_2.p(),
                 {
-                    <basic_string<i8>>::ctor_0(t_3.p(), file, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::construct_with_s(t_3.p(), file, rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 line,
             );
             t_2.live()
         },
-        GetTypeId_GTest_TestAdaptor(),
-        SuiteApiResolver::<GTest_TestAdaptor>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_d8328(file, line),
-        SuiteApiResolver::<GTest_TestAdaptor>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_fd071(file, line),
+        get_type_id_g_test_test_adaptor(),
+        SuiteApiResolver::<GTestTestAdaptor>::get_set_up_case_or_suite_g_test_test_adaptor(file, line),
+        SuiteApiResolver::<GTestTestAdaptor>::get_tear_down_case_or_suite_g_test_test_adaptor(file, line),
         {
-            let p_4 = rt::operator_new(size_of::<
-                RegisterTest_FactoryImpl<RegisterFuzzTestAsGTest_Lambda<GTest_TestAdaptor>>,
-            >())
-                as *mut RegisterTest_FactoryImpl<RegisterFuzzTestAsGTest_Lambda<GTest_TestAdaptor>>;
-            RegisterFuzzTestAsGTest_Lambda::<GTest_TestAdaptor>::ctor(t_5.p(), factory);
-            RegisterTest_FactoryImpl::<RegisterFuzzTestAsGTest_Lambda<GTest_TestAdaptor>>::testing_ctor_Lambda_f2e41(
-                p_4,
-                t_5.live(),
-            );
-            p_4
+            let p = rt::operator_new(size_of::<FactoryImpl<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>>>())
+                as *mut FactoryImpl<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>>;
+            RegisterFuzzTestAsGTestClosure::<GTestTestAdaptor>::construct_move(t_4.p(), factory);
+            FactoryImpl::<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>>::construct(p, t_4.live());
+            p
         } as *mut TestFactoryBase,
     )
 }
 
-pub static testing_RegisterTest_Lambda_FactoryImpl_VTABLE_2318_83bc4: rt::Const<(
-    rt::VTable<RegisterTest_FactoryImpl_vtable<RegisterFuzzTestAsGTest_Lambda<Test>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: RegisterTest_FactoryImpl_vtable::<RegisterFuzzTestAsGTest_Lambda<Test>> {
-        destroy: RegisterTest_FactoryImpl::<RegisterFuzzTestAsGTest_Lambda<Test>>::testing_dtor_22e0f,
-        delete: |p0| unsafe {
-            RegisterTest_FactoryImpl::<RegisterFuzzTestAsGTest_Lambda<Test>>::testing_dtor_22e0f(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        CreateTest: RegisterTest_FactoryImpl::<RegisterFuzzTestAsGTest_Lambda<Test>>::testing_CreateTest_9db0e,
-    },
-},));
-
-pub static testing_RegisterTest_Lambda_FactoryImpl_VTABLE_2318_6df44: rt::Const<(
-    rt::VTable<RegisterTest_FactoryImpl_vtable<RegisterFuzzTestAsGTest_Lambda<GTest_TestAdaptor>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: RegisterTest_FactoryImpl_vtable::<RegisterFuzzTestAsGTest_Lambda<GTest_TestAdaptor>> {
-        destroy: RegisterTest_FactoryImpl::<RegisterFuzzTestAsGTest_Lambda<GTest_TestAdaptor>>::testing_dtor_c075e,
-        delete: |p0| unsafe {
-            RegisterTest_FactoryImpl::<RegisterFuzzTestAsGTest_Lambda<GTest_TestAdaptor>>::testing_dtor_c075e(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        CreateTest:
-            RegisterTest_FactoryImpl::<RegisterFuzzTestAsGTest_Lambda<GTest_TestAdaptor>>::testing_CreateTest_f6063,
-    },
-},));
-
-impl RegisterTest_FactoryImpl<RegisterFuzzTestAsGTest_Lambda<GTest_TestAdaptor>> {
+impl FactoryImpl<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>> {
     #[inline]
-    pub unsafe fn testing_dtor_c075e(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const testing_RegisterTest_Lambda_FactoryImpl_VTABLE_2318_6df44.0.0.slots as *const rt::Table;
-        RegisterFuzzTestAsGTest_Lambda::<GTest_TestAdaptor>::dtor(&raw mut (*this).factory_);
-        TestFactoryBase::dtor(this as *mut TestFactoryBase);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const FACTORY_IMPL_2_VTABLE.0.0.slots as *const rt::Table;
+        RegisterFuzzTestAsGTestClosure::<GTestTestAdaptor>::destroy(&raw mut (*this).factory);
+        TestFactoryBase::destroy(this as *mut TestFactoryBase);
     }
 
     #[inline]
-    pub unsafe fn testing_ctor_Lambda_f2e41(
-        this: *mut Self,
-        f: *mut RegisterFuzzTestAsGTest_Lambda<GTest_TestAdaptor>,
-    ) {
+    pub unsafe fn construct(this: *mut Self, f: *mut RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>) {
         *(this as *mut TestFactoryBase) = TestFactoryBase::new();
-        (*this).base.vptr =
-            &raw const testing_RegisterTest_Lambda_FactoryImpl_VTABLE_2318_6df44.0.0.slots as *const rt::Table;
-        RegisterFuzzTestAsGTest_Lambda::<GTest_TestAdaptor>::ctor(&raw mut (*this).factory_, f);
+        (*this).base.vptr = &raw const FACTORY_IMPL_2_VTABLE.0.0.slots as *const rt::Table;
+        RegisterFuzzTestAsGTestClosure::<GTestTestAdaptor>::construct_move(&raw mut (*this).factory, f);
     }
 
     #[inline]
-    pub unsafe fn testing_CreateTest_f6063(this: *mut Self) -> *mut Test {
-        RegisterFuzzTestAsGTest_Lambda::<GTest_TestAdaptor>::local_call_35eea(&raw mut (*this).factory_) as *mut Test
+    pub unsafe fn create_test(this: *mut Self) -> *mut Test {
+        RegisterFuzzTestAsGTestClosure::<GTestTestAdaptor>::call(&raw mut (*this).factory) as *mut Test
     }
 }
 
-impl RegisterTest_FactoryImpl<RegisterFuzzTestAsGTest_Lambda<Test>> {
+impl FactoryImpl<RegisterFuzzTestAsGTestClosure<Test>> {
     #[inline]
-    pub unsafe fn testing_dtor_22e0f(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const testing_RegisterTest_Lambda_FactoryImpl_VTABLE_2318_83bc4.0.0.slots as *const rt::Table;
-        RegisterFuzzTestAsGTest_Lambda::<Test>::dtor(&raw mut (*this).factory_);
-        TestFactoryBase::dtor(this as *mut TestFactoryBase);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const FACTORY_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        RegisterFuzzTestAsGTestClosure::<Test>::destroy(&raw mut (*this).factory);
+        TestFactoryBase::destroy(this as *mut TestFactoryBase);
     }
 
     #[inline]
-    pub unsafe fn testing_ctor_Lambda_96ed9(this: *mut Self, f: *mut RegisterFuzzTestAsGTest_Lambda<Test>) {
+    pub unsafe fn construct(this: *mut Self, f: *mut RegisterFuzzTestAsGTestClosure<Test>) {
         *(this as *mut TestFactoryBase) = TestFactoryBase::new();
-        (*this).base.vptr =
-            &raw const testing_RegisterTest_Lambda_FactoryImpl_VTABLE_2318_83bc4.0.0.slots as *const rt::Table;
-        RegisterFuzzTestAsGTest_Lambda::<Test>::ctor(&raw mut (*this).factory_, f);
+        (*this).base.vptr = &raw const FACTORY_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        RegisterFuzzTestAsGTestClosure::<Test>::construct_move(&raw mut (*this).factory, f);
     }
 
     #[inline]
-    pub unsafe fn testing_CreateTest_9db0e(this: *mut Self) -> *mut Test {
-        RegisterFuzzTestAsGTest_Lambda::<Test>::local_call_c6fff(&raw mut (*this).factory_)
+    pub unsafe fn create_test(this: *mut Self) -> *mut Test {
+        RegisterFuzzTestAsGTestClosure::<Test>::call(&raw mut (*this).factory)
     }
 }
+
+pub static FACTORY_IMPL_VTABLE: rt::Const<(rt::VTable<FactoryImplVtable<RegisterFuzzTestAsGTestClosure<Test>>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: FactoryImplVtable::<RegisterFuzzTestAsGTestClosure<Test>> {
+            destroy: FactoryImpl::<RegisterFuzzTestAsGTestClosure<Test>>::destroy,
+            delete: |p0| unsafe {
+                FactoryImpl::<RegisterFuzzTestAsGTestClosure<Test>>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            create_test: FactoryImpl::<RegisterFuzzTestAsGTestClosure<Test>>::create_test,
+        },
+    },));
+
+pub static FACTORY_IMPL_2_VTABLE: rt::Const<(
+    rt::VTable<FactoryImplVtable<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: FactoryImplVtable::<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>> {
+        destroy: FactoryImpl::<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>>::destroy,
+        delete: |p0| unsafe {
+            FactoryImpl::<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        create_test: FactoryImpl::<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>>::create_test,
+    },
+},));

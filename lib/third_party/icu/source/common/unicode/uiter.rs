@@ -86,14 +86,14 @@ pub struct UCharIterator {
     /// *
     /// (protected) Used by UTF-8 iterators and possibly others.
     /// @stable ICU 2.1
-    pub reservedField: i32,
+    pub reserved_field: i32,
     /// *
     /// (public) Returns the current position or the
     /// start or limit index of the iteration range.
     ///
     /// @see UCharIteratorGetIndex
     /// @stable ICU 2.1
-    pub getIndex: Option<unsafe extern "C" fn(*mut UCharIterator, UCharIteratorOrigin) -> i32>,
+    pub get_index: Option<unsafe extern "C" fn(*mut UCharIterator, UCharIteratorOrigin) -> i32>,
     /// *
     /// (public) Moves the current position relative to the start or limit of the
     /// iteration range, or relative to the current position itself.
@@ -109,13 +109,13 @@ pub struct UCharIterator {
     ///
     /// @see UCharIteratorHasNext
     /// @stable ICU 2.1
-    pub hasNext: Option<unsafe extern "C" fn(*mut UCharIterator) -> i8>,
+    pub has_next: Option<unsafe extern "C" fn(*mut UCharIterator) -> i8>,
     /// *
     /// (public) Check if previous() can still return another code unit.
     ///
     /// @see UCharIteratorHasPrevious
     /// @stable ICU 2.1
-    pub hasPrevious: Option<unsafe extern "C" fn(*mut UCharIterator) -> i8>,
+    pub has_previous: Option<unsafe extern "C" fn(*mut UCharIterator) -> i8>,
     /// *
     /// (public) Return the code unit at the current position,
     /// or U_SENTINEL if there is none (index is at the limit).
@@ -144,14 +144,14 @@ pub struct UCharIterator {
     ///
     /// @see UCharIteratorReserved
     /// @stable ICU 2.1
-    pub reservedFn: Option<unsafe extern "C" fn(*mut UCharIterator, i32) -> i32>,
+    pub reserved_fn: Option<unsafe extern "C" fn(*mut UCharIterator, i32) -> i32>,
     /// *
     /// (public) Return the state of the iterator, to be restored later with setState().
     /// This function pointer is NULL if the iterator does not implement it.
     ///
     /// @see UCharIteratorGet
     /// @stable ICU 2.6
-    pub getState: Option<unsafe extern "C" fn(*const UCharIterator) -> u32>,
+    pub get_state: Option<unsafe extern "C" fn(*const UCharIterator) -> u32>,
     /// *
     /// (public) Restore the iterator state from the state word from a call
     /// to getState().
@@ -159,5 +159,5 @@ pub struct UCharIterator {
     ///
     /// @see UCharIteratorSet
     /// @stable ICU 2.6
-    pub setState: Option<unsafe extern "C" fn(*mut UCharIterator, u32, *mut UErrorCode)>,
+    pub set_state: Option<unsafe extern "C" fn(*mut UCharIterator, u32, *mut UErrorCode)>,
 }

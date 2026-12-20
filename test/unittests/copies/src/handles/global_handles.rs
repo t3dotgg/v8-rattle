@@ -4,23 +4,22 @@
 //
 // From src/handles/global-handles-inl.h
 
-use crate::include::v8_source_location::SourceLocation;
 use crate::src::handles::global_handles::GlobalHandles;
 use crate::src::handles::handles::Handle;
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d4b93;
+use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object};
+use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
 
 impl GlobalHandles {
     // Include the non-inl header before the rest of the headers.
 
     #[inline]
-    pub unsafe fn Create_HeapObject(this: *mut Self, value: Tagged_HeapObject) -> Handle<HeapObject> {
+    pub unsafe fn create_heap_object(this: *mut Self, value: TaggedHeapObject) -> Handle<HeapObject> {
         // The compiler should only pick this method if T is not Object.
-        internal_Cast_T_SourceLocation_520_d4b93::<Object, HeapObject>(
-            Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base)),
-            SourceLocation::CurrentIfDebug(),
-        )
+        cast::<Handle<Object>, Handle<HeapObject>, HeapObject, Object>(Self::create_object(
+            this,
+            TaggedObject::from_tagged_impl(value.base),
+        ))
     }
 }

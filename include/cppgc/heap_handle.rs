@@ -9,21 +9,21 @@
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapHandle {
-    pub is_incremental_marking_in_progress_: bool,
-    pub is_young_generation_enabled_: bool,
+    pub is_incremental_marking_in_progress: bool,
+    pub is_young_generation_enabled: bool,
 }
 
 impl HeapHandle {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { is_incremental_marking_in_progress_: false, is_young_generation_enabled_: false }
+        Self { is_incremental_marking_in_progress: false, is_young_generation_enabled: false }
     }
 
     #[inline(always)]
     pub unsafe fn is_incremental_marking_in_progress(this: *const Self) -> bool {
-        (*this).is_incremental_marking_in_progress_
+        (*this).is_incremental_marking_in_progress
     }
 
     #[inline(always)]
-    pub unsafe fn is_young_generation_enabled(this: *const Self) -> bool { (*this).is_young_generation_enabled_ }
+    pub unsafe fn is_young_generation_enabled(this: *const Self) -> bool { (*this).is_young_generation_enabled }
 }

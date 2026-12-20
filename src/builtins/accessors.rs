@@ -5,113 +5,124 @@
 // From src/builtins/accessors.cc, src/builtins/accessors.h
 
 use crate::instance_types;
+use crate::include::{v8_object, v8_primitive};
 use crate::include::v8_data::Data;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo, ReturnValue};
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_maybe::Maybe;
-use crate::include::v8_object::side_effect_type;
+use crate::include::v8_object::SideEffectType;
 use crate::include::v8_primitive::Boolean;
-use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
 use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
-use crate::src::base::small_vector::base_SmallVector_fb147;
+use crate::src::base::logging::{check, fatal, unreachable, v8_fatal};
+use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::globals::{AllocationHint, allocation_type, is_strict};
-use crate::src::common::message_template::message_template;
+use crate::src::common::globals::{AllocationHint, AllocationType, is_strict};
+use crate::src::common::message_template::MessageTemplate;
+use crate::src::copies::base::logging::cmp_eq_impl_lookup_iterator_state;
 use crate::src::deoptimizer::translated_state::{
-    TranslatedFrame, TranslatedFrame_iterator, TranslatedState, TranslatedValue,
+    TranslatedFrame, TranslatedFrameIterator, TranslatedState, TranslatedValue,
 };
 use crate::src::execution::frames::{
-    CommonFrameWithJSLinkage, CommonFrameWithJSLinkage_vtable, FrameSummaries, FrameSummary,
-    FrameSummary_JavaScriptFrameSummary, JavaScriptFrame, JavaScriptStackFrameIterator, StackFrame,
+    CommonFrameWithJSLinkage, CommonFrameWithJSLinkageVtable, FrameSummaries, FrameSummary, JavaScriptFrame,
+    JavaScriptFrameSummary, JavaScriptStackFrameIterator, StackFrame,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::{ErrorUtils, MessageLocation};
-use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
-use crate::src::heap::factory::{Factory, Factory_JSFunctionBuilder};
+use crate::src::heap::factory::{Factory, JSFunctionBuilder};
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::ic::handler_configuration::LoadHandler;
 use crate::src::objects::api_callbacks::AccessorInfo;
-use crate::src::objects::casting::{
-    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d1ea1,
-    internal_Cast_T_SourceLocation_520_d4b93, internal_Cast_Tagged_Object_SourceLocation_520_19179,
-};
+use crate::src::objects::casting::cast;
 use crate::src::objects::code::Code;
-use crate::src::objects::code_kind::CodeKindCanDeoptimize;
+use crate::src::objects::code_kind::code_kind_can_deoptimize;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::ClosureFeedbackCellArray;
-use crate::src::objects::field_index::{FieldIndex, FieldIndex_Encoding};
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
+use crate::src::objects::field_index::{FieldIndex, FieldIndexEncoding};
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::heap_number::HeapNumber;
-use crate::src::objects::heap_object::{HeapObject, IsJSObject_Tagged_HeapObject};
+use crate::src::objects::heap_object::{HeapObject, is_js_object_heap_object};
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::{JSBoundFunction, JSFunction, JSWrappedFunction};
 use crate::src::objects::js_objects::{JSObject, JSPrimitiveWrapper, JSReceiver};
 use crate::src::objects::literal_objects::{ObjectBoilerplateDescription, PrototypeSharedClosureInfo};
-use crate::src::objects::lookup::{LookupIterator, PropertyKey};
+use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration, LookupIteratorState, PropertyKey};
 use crate::src::objects::map::Map;
 use crate::src::objects::module::JSModuleNamespace;
-use crate::src::objects::name::{Name, Symbol};
-use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
-use crate::src::objects::oddball::{Null, Undefined};
-use crate::src::objects::oddball_predicates::IsTheHole;
+use crate::src::objects::name::Name;
+use crate::src::objects::objects::{Object, WriteBarrierMode};
+use crate::src::objects::oddball_predicates::is_the_hole_object;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
-use crate::src::objects::union::{JSAny, internal_Union_e13b5};
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::objects::union::UnionHeapNumberBigInt;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use rt::offset_of;
 
+// Accessors contains all predefined proxy accessors.
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Accessors {
+    pub _empty: u8,
+}
+
 impl Accessors {
-    pub unsafe fn MakeAccessor(
+    pub unsafe fn reconfigure_to_data_property_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
+        Self::reconfigure_to_data_property(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+    }
+
+    pub const ACCESSOR_INFO_COUNT: i32 = 13;
+
+    pub const ACCESSOR_GETTER_COUNT: i32 = 0;
+
+    pub const ACCESSOR_SETTER_COUNT: i32 = 5;
+
+    pub const ACCESSOR_CALLBACK_COUNT: i32 = 2;
+
+    pub unsafe fn make_accessor(
         isolate: *mut Isolate,
         mut name_for_cpu_profiler: DirectHandle<Name>,
         getter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>)>,
         mut setter: Option<unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>)>,
     ) -> DirectHandle<AccessorInfo> {
         let factory = Isolate::factory(isolate);
-        name_for_cpu_profiler = Factory::InternalizeName_Name_DirectHandle_Name(factory, name_for_cpu_profiler);
-        let info = Factory::NewAccessorInfo(factory);
-        let raw = info.internal_op_deref_const_6bcd5();
-        AccessorInfo::set_is_sloppy(raw.op_arrow(), false);
-        AccessorInfo::set_replace_on_access(raw.op_arrow(), false);
-        AccessorInfo::set_getter_side_effect_type(raw.op_arrow(), side_effect_type::kHasSideEffect);
-        AccessorInfo::set_setter_side_effect_type(raw.op_arrow(), side_effect_type::kHasSideEffect);
-        AccessorInfo::set_name(
-            raw.op_arrow(),
-            name_for_cpu_profiler.internal_op_deref_const_6bcd5(),
-            UPDATE_WRITE_BARRIER,
-        );
-        AccessorInfo::set_getter(raw.op_arrow(), IsolateForSandbox::new_Isolate(isolate), rt::fn_address(getter));
+        name_for_cpu_profiler = Factory::internalize_name_name_2(factory, name_for_cpu_profiler);
+        let info = Factory::new_accessor_info(factory);
+        let raw = info.deref();
+        AccessorInfo::set_is_sloppy(raw.arrow(), false);
+        AccessorInfo::set_replace_on_access(raw.arrow(), false);
+        AccessorInfo::set_getter_side_effect_type(raw.arrow(), SideEffectType::HasSideEffect);
+        AccessorInfo::set_setter_side_effect_type(raw.arrow(), SideEffectType::HasSideEffect);
+        AccessorInfo::set_name(raw.arrow(), name_for_cpu_profiler.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        AccessorInfo::set_getter(raw.arrow(), IsolateForSandbox::new::<Isolate>(isolate), rt::fn_address(getter));
         if setter.is_none() {
-            setter = Some(Self::ReconfigureToDataProperty_plain);
+            setter = Some(Self::reconfigure_to_data_property_plain);
         }
-        AccessorInfo::set_setter(raw.op_arrow(), IsolateForSandbox::new_Isolate(isolate), rt::fn_address(setter));
+        AccessorInfo::set_setter(raw.arrow(), IsolateForSandbox::new::<Isolate>(isolate), rt::fn_address(setter));
         info
     }
 }
 
 #[inline(always)]
-pub unsafe fn CheckForName(
+pub unsafe fn check_for_name(
     isolate: *mut Isolate,
     name: DirectHandle<Name>,
-    property_name: DirectHandle<String_>,
+    property_name: DirectHandle<String>,
     offset: i32,
-    encoding: FieldIndex_Encoding,
+    encoding: FieldIndexEncoding,
     index: *mut FieldIndex,
 ) -> bool {
-    if Name::Equals_Isolate_ptr(isolate, name, DirectHandle::<Name>::new_T_669::<String_>(property_name)) {
-        *index = FieldIndex::ForInObjectOffset(offset, encoding);
+    if Name::equals_isolate(isolate, name, DirectHandle::<Name>::from_direct_handle(property_name)) {
+        *index = FieldIndex::for_in_object_offset(offset, encoding);
         return true;
     }
     false
@@ -122,32 +133,31 @@ impl Accessors {
     /// If true, the matching FieldIndex is returned through |field_index|.
     /// Returns true for properties that are accessors to object fields.
     /// If true, *object_offset contains offset of object field.
-    pub unsafe fn IsJSObjectFieldAccessor(
+    pub unsafe fn is_js_object_field_accessor(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
         name: DirectHandle<Name>,
         index: *mut FieldIndex,
         fake_descriptor_index: *mut InternalIndex,
     ) -> bool {
-        if Map::is_dictionary_map(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+        if Map::is_dictionary_map(map.arrow().arrow().arrow()) {
             // There are not descriptors in a dictionary mode map.
             return false;
         }
-        match Map::instance_type(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+        match Map::instance_type(map.arrow().arrow().arrow()) {
             instance_types::JS_ARRAY_TYPE => {
                 if !fake_descriptor_index.is_null() {
-                    *fake_descriptor_index = InternalIndex::new(LoadHandler::kArrayLengthFieldDescriptorIndex as usize);
+                    *fake_descriptor_index =
+                        InternalIndex::new(LoadHandler::ARRAY_LENGTH_FIELD_DESCRIPTOR_INDEX as usize);
                 }
-                CheckForName(
+                check_for_name(
                     isolate,
                     name,
-                    DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                        FactoryBase::<Factory>::internal_length_string_e82f3(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                        ),
-                    ),
-                    offset_of!(JSArray, length_) as i32,
-                    FieldIndex::kTagged,
+                    DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    )),
+                    offset_of!(JSArray, length) as i32,
+                    FieldIndexEncoding::Tagged,
                     index,
                 )
             }
@@ -155,7 +165,7 @@ impl Accessors {
         }
     }
 
-    pub unsafe fn ReplaceAccessorWithDataProperty(
+    pub unsafe fn replace_accessor_with_data_property(
         isolate: *mut Isolate,
         holder: DirectHandle<JSObject>,
         name: DirectHandle<Name>,
@@ -163,65 +173,51 @@ impl Accessors {
     ) -> MaybeDirectHandle<Object> {
         rt::local!(it, LookupIterator);
         {
-            rt::local!(t_1, PropertyKey);
-            LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
+            rt::local!(t, PropertyKey);
+            LookupIterator::construct_with_key_and_lookup_start_object(
                 it,
                 isolate,
-                DirectHandle::<JSAny>::new_T_669::<JSObject>(holder),
+                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(holder),
                 *{
-                    PropertyKey::ctor_DirectHandle(t_1, isolate, name);
-                    t_1
+                    PropertyKey::construct_direct_handle(t, isolate, name);
+                    t
                 },
-                DirectHandle::<JSAny>::new_T_669::<JSObject>(holder),
-                LookupIterator::OWN_SKIP_INTERCEPTOR,
+                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(holder),
+                LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR,
             );
         }
         // Skip any access checks we might hit. This accessor should never hit in a
         // situation where the caller does not have access.
-        while LookupIterator::state(it) == LookupIterator::ACCESS_CHECK {
-            rt::check!(LookupIterator::HasAccess(it), V8_Fatal, c"it.HasAccess()");
-            LookupIterator::Next(it);
+        while matches!(LookupIterator::state(it), LookupIteratorState::ACCESS_CHECK) {
+            check!(LookupIterator::has_access(it), c"it.HasAccess()");
+            LookupIterator::next(it);
         }
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(LookupIterator::ACCESSOR, LookupIterator::state(it));
-        rt::check!(_cmp, V8_Fatal, c"LookupIterator::ACCESSOR == it.state()");
-        LookupIterator::ReconfigureDataProperty(it, value, LookupIterator::property_attributes(it));
-        MaybeDirectHandle::<Object>::new_T_259::<Object>(value)
+        let _cmp = cmp_eq_impl_lookup_iterator_state(LookupIteratorState::ACCESSOR, LookupIterator::state(it));
+        rt::check!(_cmp, v8_fatal, c"LookupIterator::ACCESSOR == it.state()");
+        LookupIterator::reconfigure_data_property(it, value, LookupIterator::property_attributes(it));
+        MaybeDirectHandle::from_direct_handle(value)
     }
 
     ///
-    /// Accessors::ReconfigureToDataProperty
+    /// Accessors::reconfigure_to_data_property
     ///
-    pub unsafe fn ReconfigureToDataProperty(
-        key: Local<crate::include::v8_primitive::Name>,
+    pub unsafe fn reconfigure_to_data_property(
+        key: Local<v8_primitive::Name>,
         val: Local<Value>,
         info: *const PropertyCallbackInfo<Boolean>,
     ) {
-        let isolate = PropertyCallbackInfo::<Boolean>::GetIsolate::<
-            { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
+        let isolate = PropertyCallbackInfo::<Boolean>::get_isolate(info) as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let holder = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
-            Utils::OpenDirectHandle_Object_ptr(
-                Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Boolean>::Holder::<
-                    { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kHolderIndex },
-                >(info)),
-                false,
-            ),
-            SourceLocation::CurrentIfDebug(),
+        let holder = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
+                &PropertyCallbackInfo::<Boolean>::holder(info),
+            )),
         );
-        let name = Utils::OpenDirectHandle_Name_ptr(
-            Local::<crate::include::v8_primitive::Name>::op_deref(&raw const key),
-            false,
-        );
-        let value = Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const val) as *const Data, false);
-        let result = Self::ReplaceAccessorWithDataProperty(isolate, holder, name, value);
+        let name = Utils::open_direct_handle_name(Local::<v8_primitive::Name>::deref(&raw const key));
+        let value = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const val) as *const Data);
+        let result = Self::replace_accessor_with_data_property(isolate, holder, name, value);
         if !result.is_null() {
-            ReturnValue::<Boolean>::Set_bool(
-                &mut PropertyCallbackInfo::<Boolean>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kReturnValueIndex },
-                >(info),
-                true,
-            );
+            ReturnValue::<Boolean>::set_bool(&mut PropertyCallbackInfo::<Boolean>::get_return_value(info), true);
         }
     }
 
@@ -229,137 +225,96 @@ impl Accessors {
     // Accessors::ArgumentsIterator
     //
 
-    pub unsafe fn ArgumentsIteratorGetter(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) {
-        let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
+    pub unsafe fn arguments_iterator_getter(name: Local<v8_primitive::Name>, info: *const PropertyCallbackInfo<Value>) {
+        let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let result = Tagged_Object::new_TaggedImpl_1_usize(
-            Context::array_values_iterator(
-                Isolate::native_context(isolate).internal_op_arrow_const_e867b().op_arrow() as *const Context
-            )
-            .base
-            .base,
+        let result = TaggedObject::from_tagged_impl(
+            Context::array_values_iterator(Isolate::native_context(isolate).arrow().arrow() as *const Context)
+                .base
+                .base,
         );
-        ReturnValue::<Value>::Set_T::<Value>(
-            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            Utils::ToLocal_DirectHandle_Object(DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(result, isolate)),
+        ReturnValue::<Value>::set_local::<Value>(
+            &mut PropertyCallbackInfo::<Value>::get_return_value(info),
+            Utils::to_local_object(DirectHandle::<Object>::with_object_object(result, isolate)),
         );
     }
 
-    pub unsafe fn ArgumentsIteratorGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::ArgumentsIteratorGetter(rt::same_bytes(p0), p1)
+    pub unsafe fn arguments_iterator_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+        Self::arguments_iterator_getter(rt::same_bytes(p0), p1)
     }
 
-    pub unsafe fn MakeArgumentsIteratorInfo(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
-        let name = DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
-            FactoryBase::<Factory>::internal_iterator_symbol_b0d00(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        );
-        Self::MakeAccessor(isolate, name, Some(Self::ArgumentsIteratorGetter_plain), None)
+    pub unsafe fn make_arguments_iterator_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
+        let name = DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::iterator_symbol(Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>));
+        Self::make_accessor(isolate, name, Some(Self::arguments_iterator_getter_plain), None)
     }
 
     //
-    // Accessors::ArrayLength
+    // Accessors::array_length
     //
 
-    pub unsafe fn ArrayLengthGetter(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) {
-        let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
+    pub unsafe fn array_length_getter(name: Local<v8_primitive::Name>, info: *const PropertyCallbackInfo<Value>) {
+        let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let holder = internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSArray>(
-            Utils::OpenDirectHandle_Object_ptr(
-                Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Value>::Holder::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-                >(info)),
-                false,
-            )
-            .internal_op_deref_const_6bcd5(),
-            SourceLocation::CurrentIfDebug(),
+        let holder = cast::<Tagged<JSReceiver>, Tagged<JSArray>, JSArray, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
+                &PropertyCallbackInfo::<Value>::holder(info),
+            ))
+            .deref(),
         );
-        let result = JSArray::length(holder.op_arrow()).base;
-        ReturnValue::<Value>::Set_T::<Value>(
-            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            Utils::ToLocal_DirectHandle_Object(DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(result, isolate)),
+        let result = JSArray::length(holder.arrow()).base;
+        ReturnValue::<Value>::set_local::<Value>(
+            &mut PropertyCallbackInfo::<Value>::get_return_value(info),
+            Utils::to_local_object(DirectHandle::<Object>::with_object_object(result, isolate)),
         );
     }
 
-    pub unsafe fn ArrayLengthGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::ArrayLengthGetter(rt::same_bytes(p0), p1)
+    pub unsafe fn array_length_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+        Self::array_length_getter(rt::same_bytes(p0), p1)
     }
 
-    pub unsafe fn ArrayLengthSetter(
-        name: Local<crate::include::v8_primitive::Name>,
+    pub unsafe fn array_length_setter(
+        name: Local<v8_primitive::Name>,
         val: Local<Value>,
         info: *const PropertyCallbackInfo<Boolean>,
     ) {
-        let isolate = PropertyCallbackInfo::<Boolean>::GetIsolate::<
-            { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
+        let isolate = PropertyCallbackInfo::<Boolean>::get_isolate(info) as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let object = Utils::OpenDirectHandle_Object_ptr(
-            Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Boolean>::Holder::<
-                { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kHolderIndex },
-            >(info)),
-            false,
-        );
-        let array =
-            internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSArray>(object, SourceLocation::CurrentIfDebug());
-        let length_obj =
-            Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const val) as *const Data, false);
-        let was_readonly = JSArray::HasReadOnlyLength(array);
+        let object = Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(&PropertyCallbackInfo::<
+            Boolean,
+        >::holder(info)));
+        let array = cast::<DirectHandle<JSReceiver>, DirectHandle<JSArray>, JSArray, JSReceiver>(object);
+        let length_obj = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const val) as *const Data);
+        let was_readonly = JSArray::has_read_only_length(array);
         let mut length: u32 = 0;
-        if !JSArray::AnythingToArrayLength(isolate, length_obj, &raw mut length) {
+        if !JSArray::anything_to_array_length(isolate, length_obj, &raw mut length) {
             return;
         }
-        if !was_readonly && JSArray::HasReadOnlyLength(array) {
-            // AnythingToArrayLength() may have called setter re-entrantly and modified
+        if !was_readonly && JSArray::has_read_only_length(array) {
+            // anything_to_array_length() may have called setter re-entrantly and modified
             // its property descriptor. Don't perform this check if "length" was
             // previously readonly, as this may have been called during
-            // DefineOwnPropertyIgnoreAttributes().
-            if length as f64
-                == Object::NumberValue_Tagged_Number(JSArray::length(
-                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                ))
-            {
-                ReturnValue::<Boolean>::Set_bool(
-                    &mut PropertyCallbackInfo::<Boolean>::GetReturnValue::<
-                        { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kReturnValueIndex },
-                    >(info),
-                    true,
-                );
-            } else if PropertyCallbackInfo::<Boolean>::v8_ShouldThrowOnError_const_7bdd9::<
-                { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kShouldThrowOnErrorIndex },
-                { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
+            // define_own_property_ignore_attributes().
+            if length as f64 == Object::number_value(JSArray::length(array.arrow().arrow().arrow())) {
+                ReturnValue::<Boolean>::set_bool(&mut PropertyCallbackInfo::<Boolean>::get_return_value(info), true);
+            } else if PropertyCallbackInfo::<Boolean>::should_throw_on_error::<
+                { PropertyCallbackInfo::<Boolean>::SHOULD_THROW_ON_ERROR_INDEX },
             >(info)
             {
                 let factory = Isolate::factory(isolate);
-                Isolate::Throw(
+                Isolate::throw(
                     isolate,
-                    Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError_DirectHandle_Name::<JSReceiver>(
+                    TaggedObject::from_tagged_impl(
+                        Factory::new_type_error_with_args_and_args_and_args::<JSReceiver>(
                             factory,
-                            message_template::kStrictReadOnlyProperty,
-                            Utils::OpenDirectHandle_Name_ptr(
-                                Local::<crate::include::v8_primitive::Name>::op_deref(&raw const name),
-                                false,
-                            ),
-                            Object::TypeOf(isolate, DirectHandle::<Object>::new_T_669::<JSReceiver>(object)),
+                            MessageTemplate::StrictReadOnlyProperty,
+                            Utils::open_direct_handle_name(Local::<v8_primitive::Name>::deref(&raw const name)),
+                            Object::type_of(isolate, DirectHandle::<Object>::from_direct_handle_js_receiver(object)),
                             object,
                         )
-                        .internal_op_deref_const_a21ff()
+                        .deref()
                         .base
                         .base,
                     ),
@@ -367,53 +322,40 @@ impl Accessors {
                     false,
                 );
             } else {
-                ReturnValue::<Boolean>::Set_bool(
-                    &mut PropertyCallbackInfo::<Boolean>::GetReturnValue::<
-                        { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kReturnValueIndex },
-                    >(info),
-                    false,
-                );
+                ReturnValue::<Boolean>::set_bool(&mut PropertyCallbackInfo::<Boolean>::get_return_value(info), false);
             }
             return;
         }
-        if JSArray::SetLength(isolate, array, length).v8_IsNothing_const_179c1() {
+        if JSArray::set_length_isolate(isolate, array, length).is_nothing() {
             // TODO(victorgomes): AccessorNameBooleanSetterCallback does not handle
             // exceptions.
-            V8_Fatal(c"Fatal JavaScript invalid array length %u".as_ptr(), rt::va!(length));
+            fatal!(c"Fatal JavaScript invalid array length %u".as_ptr(), length);
         }
         let mut actual_new_len: u32 = 0;
-        rt::check!(
-            Object::ToArrayLength(
-                JSArray::length(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-                &raw mut actual_new_len
-            ),
-            V8_Fatal,
+        check!(
+            Object::to_array_length(JSArray::length(array.arrow().arrow().arrow()).base, &raw mut actual_new_len),
             c"Object::ToArrayLength(array->length(), &actual_new_len)"
         );
         // Fail if there were non-deletable elements.
         if actual_new_len != length {
-            if PropertyCallbackInfo::<Boolean>::v8_ShouldThrowOnError_const_7bdd9::<
-                { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kShouldThrowOnErrorIndex },
-                { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
+            if PropertyCallbackInfo::<Boolean>::should_throw_on_error::<
+                { PropertyCallbackInfo::<Boolean>::SHOULD_THROW_ON_ERROR_INDEX },
             >(info)
             {
                 let factory = Isolate::factory(isolate);
-                Isolate::Throw(
+                Isolate::throw(
                     isolate,
-                    Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::internal_NewTypeError_MessageTemplate_T_T_1094_12479::<
-                            internal_Union_e13b5<Smi, HeapNumber>,
-                            JSArray,
-                        >(
+                    TaggedObject::from_tagged_impl(
+                        Factory::new_type_error_with_args_and_args_js_array(
                             factory,
-                            message_template::kStrictCannotDeleteProperty,
-                            FactoryBase::<Factory>::NewNumberFromUint::<0>(
+                            MessageTemplate::StrictCannotDeleteProperty,
+                            FactoryBase::<Factory>::new_number_from_uint::<Isolate, { AllocationType::Young as u8 }>(
                                 factory as *mut FactoryBase<Factory>,
                                 actual_new_len.wrapping_sub(1),
                             ),
                             array,
                         )
-                        .internal_op_deref_const_a21ff()
+                        .deref()
                         .base
                         .base,
                     ),
@@ -421,37 +363,25 @@ impl Accessors {
                     false,
                 );
             } else {
-                ReturnValue::<Boolean>::Set_bool(
-                    &mut PropertyCallbackInfo::<Boolean>::GetReturnValue::<
-                        { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kReturnValueIndex },
-                    >(info),
-                    false,
-                );
+                ReturnValue::<Boolean>::set_bool(&mut PropertyCallbackInfo::<Boolean>::get_return_value(info), false);
             }
         } else {
-            ReturnValue::<Boolean>::Set_bool(
-                &mut PropertyCallbackInfo::<Boolean>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kReturnValueIndex },
-                >(info),
-                true,
-            );
+            ReturnValue::<Boolean>::set_bool(&mut PropertyCallbackInfo::<Boolean>::get_return_value(info), true);
         }
     }
 
-    pub unsafe fn ArrayLengthSetter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
-        Self::ArrayLengthSetter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+    pub unsafe fn array_length_setter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
+        Self::array_length_setter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
     }
 
-    pub unsafe fn MakeArrayLengthInfo(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
-        Self::MakeAccessor(
+    pub unsafe fn make_array_length_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
+        Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_length_string_e82f3(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            Some(Self::ArrayLengthGetter_plain),
-            Some(Self::ArrayLengthSetter_plain),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            Some(Self::array_length_getter_plain),
+            Some(Self::array_length_setter_plain),
         )
     }
 
@@ -459,89 +389,72 @@ impl Accessors {
     // Accessors::ModuleNamespaceEntry
     //
 
-    pub unsafe fn ModuleNamespaceEntryGetter(
-        name: Local<crate::include::v8_primitive::Name>,
+    pub unsafe fn module_namespace_entry_getter(
+        name: Local<v8_primitive::Name>,
         info: *const PropertyCallbackInfo<Value>,
     ) {
-        let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
+        let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let holder = internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSModuleNamespace>(
-            Utils::OpenDirectHandle_Object_ptr(
-                Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Value>::Holder::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-                >(info)),
-                false,
-            )
-            .internal_op_deref_const_6bcd5(),
-            SourceLocation::CurrentIfDebug(),
+        let holder = cast::<Tagged<JSReceiver>, Tagged<JSModuleNamespace>, JSModuleNamespace, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
+                &PropertyCallbackInfo::<Value>::holder(info),
+            ))
+            .deref(),
         );
         let mut result = DirectHandle::<Object>::new();
-        if JSModuleNamespace::GetExport(
-            holder.op_arrow(),
+        if JSModuleNamespace::get_export(
+            holder.arrow(),
             isolate,
-            internal_Cast_T_SourceLocation_520_cef79::<Name, String_>(
-                Utils::OpenDirectHandle_Name_ptr(
-                    Local::<crate::include::v8_primitive::Name>::op_deref(&raw const name),
-                    false,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            ),
+            cast::<DirectHandle<Name>, DirectHandle<String>, String, Name>(Utils::open_direct_handle_name(Local::<
+                v8_primitive::Name,
+            >::deref(
+                &raw const name,
+            ))),
         )
-        .internal_ToHandle_T_const_282_87837(&raw mut result)
+        .to_handle(&raw mut result)
         {
-            ReturnValue::<Value>::Set_T::<Value>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_Object(result),
+            ReturnValue::<Value>::set_local::<Value>(
+                &mut PropertyCallbackInfo::<Value>::get_return_value(info),
+                Utils::to_local_object(result),
             );
         }
     }
 
-    pub unsafe fn ModuleNamespaceEntryGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::ModuleNamespaceEntryGetter(rt::same_bytes(p0), p1)
+    pub unsafe fn module_namespace_entry_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+        Self::module_namespace_entry_getter(rt::same_bytes(p0), p1)
     }
 
-    pub unsafe fn ModuleNamespaceEntrySetter(
-        name: Local<crate::include::v8_primitive::Name>,
+    pub unsafe fn module_namespace_entry_setter(
+        name: Local<v8_primitive::Name>,
         val: Local<Value>,
         info: *const PropertyCallbackInfo<Boolean>,
     ) {
-        let isolate = PropertyCallbackInfo::<Boolean>::GetIsolate::<
-            { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
+        let isolate = PropertyCallbackInfo::<Boolean>::get_isolate(info) as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
         let factory = Isolate::factory(isolate);
-        let holder = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSModuleNamespace>(
-            Utils::OpenDirectHandle_Object_ptr(
-                Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Boolean>::Holder::<
-                    { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kHolderIndex },
-                >(info)),
-                false,
-            ),
-            SourceLocation::CurrentIfDebug(),
+        let holder = cast::<DirectHandle<JSReceiver>, DirectHandle<JSModuleNamespace>, JSModuleNamespace, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
+                &PropertyCallbackInfo::<Boolean>::holder(info),
+            )),
         );
-        if PropertyCallbackInfo::<Boolean>::v8_ShouldThrowOnError_const_7bdd9::<
-            { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kShouldThrowOnErrorIndex },
-            { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
+        if PropertyCallbackInfo::<Boolean>::should_throw_on_error::<
+            { PropertyCallbackInfo::<Boolean>::SHOULD_THROW_ON_ERROR_INDEX },
         >(info)
         {
-            Isolate::Throw(
+            Isolate::throw(
                 isolate,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError_DirectHandle_Name::<JSModuleNamespace>(
+                TaggedObject::from_tagged_impl(
+                    Factory::new_type_error_with_args_and_args_and_args::<JSModuleNamespace>(
                         factory,
-                        message_template::kStrictReadOnlyProperty,
-                        Utils::OpenDirectHandle_Name_ptr(
-                            Local::<crate::include::v8_primitive::Name>::op_deref(&raw const name),
-                            false,
+                        MessageTemplate::StrictReadOnlyProperty,
+                        Utils::open_direct_handle_name(Local::<v8_primitive::Name>::deref(&raw const name)),
+                        Object::type_of(
+                            isolate,
+                            DirectHandle::<Object>::from_direct_handle_js_module_namespace(holder),
                         ),
-                        Object::TypeOf(isolate, DirectHandle::<Object>::new_T_669::<JSModuleNamespace>(holder)),
                         holder,
                     )
-                    .internal_op_deref_const_a21ff()
+                    .deref()
                     .base
                     .base,
                 ),
@@ -549,29 +462,22 @@ impl Accessors {
                 false,
             );
         } else {
-            ReturnValue::<Boolean>::Set_bool(
-                &mut PropertyCallbackInfo::<Boolean>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kReturnValueIndex },
-                >(info),
-                false,
-            );
+            ReturnValue::<Boolean>::set_bool(&mut PropertyCallbackInfo::<Boolean>::get_return_value(info), false);
         }
     }
 
-    pub unsafe fn ModuleNamespaceEntrySetter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
-        Self::ModuleNamespaceEntrySetter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+    pub unsafe fn module_namespace_entry_setter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
+        Self::module_namespace_entry_setter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
     }
 
-    pub unsafe fn MakeModuleNamespaceEntryInfo(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
-        Self::MakeAccessor(
+    pub unsafe fn make_module_namespace_entry_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
+        Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_empty_string_2ea47(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            Some(Self::ModuleNamespaceEntryGetter_plain),
-            Some(Self::ModuleNamespaceEntrySetter_plain),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            Some(Self::module_namespace_entry_getter_plain),
+            Some(Self::module_namespace_entry_setter_plain),
         )
     }
 
@@ -579,52 +485,33 @@ impl Accessors {
     // Accessors::StringLength
     //
 
-    pub unsafe fn StringLengthGetter(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) {
-        PropertyCallbackInfo::<Value>::GetIsolate::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
+    pub unsafe fn string_length_getter(name: Local<v8_primitive::Name>, info: *const PropertyCallbackInfo<Value>) {
+        PropertyCallbackInfo::<Value>::get_isolate(info);
         let value = JSPrimitiveWrapper::value(
-            internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSPrimitiveWrapper>(
-                Utils::OpenDirectHandle_Object_ptr(
-                    Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Value>::Holder::<
-                        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-                    >(info)),
-                    false,
-                )
-                .internal_op_deref_const_6bcd5(),
-                SourceLocation::CurrentIfDebug(),
+            cast::<Tagged<JSReceiver>, Tagged<JSPrimitiveWrapper>, JSPrimitiveWrapper, JSReceiver>(
+                Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
+                    &PropertyCallbackInfo::<Value>::holder(info),
+                ))
+                .deref(),
             )
-            .op_arrow(),
+            .arrow(),
         )
         .base;
-        let length = String_::length(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(value, SourceLocation::CurrentIfDebug())
-                .op_arrow(),
-        ) as i32;
-        ReturnValue::<Value>::Set_i32(
-            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            length,
-        );
+        let length = String::length(cast::<TaggedObject, Tagged<String>, String, Object>(value).arrow()) as i32;
+        ReturnValue::<Value>::set_i32(&mut PropertyCallbackInfo::<Value>::get_return_value(info), length);
     }
 
-    pub unsafe fn StringLengthGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::StringLengthGetter(rt::same_bytes(p0), p1)
+    pub unsafe fn string_length_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+        Self::string_length_getter(rt::same_bytes(p0), p1)
     }
 
-    pub unsafe fn MakeStringLengthInfo(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
-        Self::MakeAccessor(
+    pub unsafe fn make_string_length_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
+        Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_length_string_e82f3(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            Some(Self::StringLengthGetter_plain),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            Some(Self::string_length_getter_plain),
             None,
         )
     }
@@ -633,78 +520,54 @@ impl Accessors {
     // Accessors::FunctionPrototype
     //
 
-    pub unsafe fn FunctionPrototypeGetter(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) {
-        let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
+    pub unsafe fn function_prototype_getter(name: Local<v8_primitive::Name>, info: *const PropertyCallbackInfo<Value>) {
+        let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let function = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
-            Utils::OpenDirectHandle_Object_ptr(
-                Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Value>::Holder::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-                >(info)),
-                false,
-            ),
-            SourceLocation::CurrentIfDebug(),
+        let function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
+                &PropertyCallbackInfo::<Value>::holder(info),
+            )),
         );
-        let result = JSFunction::GetFunctionPrototype(isolate, function);
-        ReturnValue::<Value>::Set_T::<Value>(
-            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            Utils::ToLocal_DirectHandle_Object(result),
+        let result = JSFunction::get_function_prototype(isolate, function);
+        ReturnValue::<Value>::set_local::<Value>(
+            &mut PropertyCallbackInfo::<Value>::get_return_value(info),
+            Utils::to_local_object(result),
         );
     }
 
-    pub unsafe fn FunctionPrototypeGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::FunctionPrototypeGetter(rt::same_bytes(p0), p1)
+    pub unsafe fn function_prototype_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+        Self::function_prototype_getter(rt::same_bytes(p0), p1)
     }
 
-    pub unsafe fn FunctionPrototypeSetter(
-        name: Local<crate::include::v8_primitive::Name>,
+    pub unsafe fn function_prototype_setter(
+        name: Local<v8_primitive::Name>,
         val: Local<Value>,
         info: *const PropertyCallbackInfo<Boolean>,
     ) {
-        let isolate = PropertyCallbackInfo::<Boolean>::GetIsolate::<
-            { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
+        let isolate = PropertyCallbackInfo::<Boolean>::get_isolate(info) as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let value = Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const val) as *const Data, false);
-        let object = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
-            Utils::OpenDirectHandle_Object_ptr(
-                Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Boolean>::Holder::<
-                    { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kHolderIndex },
-                >(info)),
-                false,
-            ),
-            SourceLocation::CurrentIfDebug(),
+        let value = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const val) as *const Data);
+        let object = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
+                &PropertyCallbackInfo::<Boolean>::holder(info),
+            )),
         );
-        JSFunction::SetPrototype(isolate, object, value);
-        ReturnValue::<Boolean>::Set_bool(
-            &mut PropertyCallbackInfo::<Boolean>::GetReturnValue::<
-                { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kReturnValueIndex },
-            >(info),
-            true,
-        );
+        JSFunction::set_prototype(isolate, object, value);
+        ReturnValue::<Boolean>::set_bool(&mut PropertyCallbackInfo::<Boolean>::get_return_value(info), true);
     }
 
-    pub unsafe fn FunctionPrototypeSetter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
-        Self::FunctionPrototypeSetter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+    pub unsafe fn function_prototype_setter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
+        Self::function_prototype_setter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
     }
 
-    pub unsafe fn MakeFunctionPrototypeInfo(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
-        Self::MakeAccessor(
+    pub unsafe fn make_function_prototype_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
+        Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_prototype_string_dca74(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            Some(Self::FunctionPrototypeGetter_plain),
-            Some(Self::FunctionPrototypeSetter_plain),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::prototype_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            Some(Self::function_prototype_getter_plain),
+            Some(Self::function_prototype_setter_plain),
         )
     }
 
@@ -712,93 +575,63 @@ impl Accessors {
     // Accessors::FunctionLength
     //
 
-    pub unsafe fn FunctionLengthGetter(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) {
-        PropertyCallbackInfo::<Value>::GetIsolate::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let function = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
-            Utils::OpenDirectHandle_Object_ptr(
-                Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Value>::Holder::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-                >(info)),
-                false,
-            ),
-            SourceLocation::CurrentIfDebug(),
+    pub unsafe fn function_length_getter(name: Local<v8_primitive::Name>, info: *const PropertyCallbackInfo<Value>) {
+        PropertyCallbackInfo::<Value>::get_isolate(info);
+        let function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
+                &PropertyCallbackInfo::<Value>::holder(info),
+            )),
         );
-        let length = JSFunction::length(function.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        ReturnValue::<Value>::Set_u32(
-            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            length,
-        );
+        let length = JSFunction::length(function.arrow().arrow().arrow());
+        ReturnValue::<Value>::set_u32(&mut PropertyCallbackInfo::<Value>::get_return_value(info), length);
     }
 
-    pub unsafe fn FunctionLengthGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::FunctionLengthGetter(rt::same_bytes(p0), p1)
+    pub unsafe fn function_length_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+        Self::function_length_getter(rt::same_bytes(p0), p1)
     }
 
-    pub unsafe fn MakeFunctionLengthInfo(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
-        Self::MakeAccessor(
+    pub unsafe fn make_function_length_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
+        Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_length_string_e82f3(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            Some(Self::FunctionLengthGetter_plain),
-            Some(Self::ReconfigureToDataProperty_plain),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            Some(Self::function_length_getter_plain),
+            Some(Self::reconfigure_to_data_property_plain),
         )
     }
 
     //
-    // Accessors::FunctionName
+    // Accessors::function_name
     //
 
-    pub unsafe fn FunctionNameGetter(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) {
-        let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
+    pub unsafe fn function_name_getter(name: Local<v8_primitive::Name>, info: *const PropertyCallbackInfo<Value>) {
+        let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let function = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
-            Utils::OpenDirectHandle_Object_ptr(
-                Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Value>::Holder::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-                >(info)),
-                false,
-            ),
-            SourceLocation::CurrentIfDebug(),
+        let function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
+                &PropertyCallbackInfo::<Value>::holder(info),
+            )),
         );
-        let result =
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(JSFunction::GetName(isolate, function));
-        ReturnValue::<Value>::Set_T::<Value>(
-            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            Utils::ToLocal_DirectHandle_Object(result),
+        let result = DirectHandle::<Object>::from_handle_string(JSFunction::get_name(isolate, function));
+        ReturnValue::<Value>::set_local::<Value>(
+            &mut PropertyCallbackInfo::<Value>::get_return_value(info),
+            Utils::to_local_object(result),
         );
     }
 
-    pub unsafe fn FunctionNameGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::FunctionNameGetter(rt::same_bytes(p0), p1)
+    pub unsafe fn function_name_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+        Self::function_name_getter(rt::same_bytes(p0), p1)
     }
 
-    pub unsafe fn MakeFunctionNameInfo(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
-        Self::MakeAccessor(
+    pub unsafe fn make_function_name_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
+        Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_name_string_1aaa9(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            Some(Self::FunctionNameGetter_plain),
-            Some(Self::ReconfigureToDataProperty_plain),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::name_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            Some(Self::function_name_getter_plain),
+            Some(Self::reconfigure_to_data_property_plain),
         )
     }
 }
@@ -807,76 +640,66 @@ impl Accessors {
 // Accessors::FunctionArguments
 //
 
-pub unsafe fn ArgumentsFromDeoptInfo(frame: *mut JavaScriptFrame, inlined_frame_index: i32) -> Handle<JSObject> {
+pub unsafe fn arguments_from_deopt_info(frame: *mut JavaScriptFrame, inlined_frame_index: i32) -> Handle<JSObject> {
     let isolate = StackFrame::isolate(frame as *const StackFrame);
     let factory = Isolate::factory(isolate);
-    rt::local!(translated_values, TranslatedState);
-    TranslatedState::ctor_JavaScriptFrame_ptr(translated_values, frame);
-    let _translated_values = rt::guard(translated_values);
-    TranslatedState::Prepare(translated_values, StackFrame::fp(frame as *const StackFrame));
+    rt::object!(translated_values = TranslatedState::construct_with_frame(frame));
+    TranslatedState::prepare(translated_values, StackFrame::fp(frame as *const StackFrame));
     let mut argument_count: i32 = 0;
-    let translated_frame = TranslatedState::GetArgumentsInfoFromJSFrameIndex(
+    let translated_frame = TranslatedState::get_arguments_info_from_js_frame_index(
         translated_values,
         inlined_frame_index,
         &raw mut argument_count,
     );
     let mut iter = TranslatedFrame::begin(translated_frame);
     // Materialize the function.
-    let mut should_deoptimize =
-        TranslatedValue::IsMaterializedObject(TranslatedFrame_iterator::op_arrow(&raw mut iter));
-    let function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-        Object,
-        JSFunction,
-    >(
-        TranslatedValue::GetValue(TranslatedFrame_iterator::op_arrow(&raw mut iter)),
-        SourceLocation::CurrentIfDebug(),
-    ));
-    TranslatedFrame_iterator::op_post_inc(&raw mut iter, 0);
+    let mut should_deoptimize = TranslatedValue::is_materialized_object(TranslatedFrameIterator::arrow(&raw mut iter));
+    let function =
+        DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
+            TranslatedValue::get_value(TranslatedFrameIterator::arrow(&raw mut iter)),
+        ));
+    TranslatedFrameIterator::post_inc(&raw mut iter, 0);
     // Skip the receiver.
-    TranslatedFrame_iterator::op_post_inc(&raw mut iter, 0);
+    TranslatedFrameIterator::post_inc(&raw mut iter, 0);
     argument_count = argument_count.wrapping_sub(1);
-    let arguments = Factory::NewArgumentsObject(factory, function, argument_count);
-    let array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-            factory as *mut FactoryBase<Factory>,
-            argument_count as u32,
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        ),
-    );
+    let arguments = Factory::new_arguments_object(factory, function, argument_count);
+    let array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        factory as *mut FactoryBase<Factory>,
+        argument_count as u32,
+        AllocationType::Young,
+        AllocationHint::new(),
+    ));
     let mut i: i32 = 0;
     while i < argument_count {
         // If we materialize any object, we should deoptimize the frame because we
         // might alias an object that was eliminated by escape analysis.
-        should_deoptimize = should_deoptimize
-            || TranslatedValue::IsMaterializedObject(TranslatedFrame_iterator::op_arrow(&raw mut iter));
-        let value = DirectHandle::<Object>::internal_new_T_674_f08ef(TranslatedValue::GetValue(
-            TranslatedFrame_iterator::op_arrow(&raw mut iter),
-        ));
-        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+        should_deoptimize =
+            should_deoptimize || TranslatedValue::is_materialized_object(TranslatedFrameIterator::arrow(&raw mut iter));
+        let value = DirectHandle::<Object>::from_handle(TranslatedValue::get_value(TranslatedFrameIterator::arrow(
+            &raw mut iter,
+        )));
+        <TaggedArrayBase<FixedArray, Object>>::set_value(
+            array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i as u32,
-            value.internal_op_deref_const_1a7e3(),
-            kDefaultMode,
+            value.deref_object(),
+            DEFAULT_MODE,
         );
-        TranslatedFrame_iterator::op_post_inc(&raw mut iter, 0);
+        TranslatedFrameIterator::post_inc(&raw mut iter, 0);
         i += 1;
     }
     JSObject::set_elements(
-        arguments.internal_op_arrow_const_e867b().op_arrow(),
-        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
-            array.internal_op_deref_const_6bcd5(),
-        ),
-        UPDATE_WRITE_BARRIER,
+        arguments.arrow().arrow(),
+        <Tagged<FixedArrayBase>>::from_tagged::<FixedArray>(array.deref()),
+        WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     if should_deoptimize {
-        TranslatedState::StoreMaterializedValuesAndDeopt(translated_values, frame);
+        TranslatedState::store_materialized_values_and_deopt(translated_values, frame);
     }
     // Return the freshly allocated arguments object.
     arguments
 }
 
-pub unsafe fn GetFrameArguments(
+pub unsafe fn get_frame_arguments(
     isolate: *mut Isolate,
     it: *mut JavaScriptStackFrameIterator,
     function_index: i32,
@@ -887,75 +710,64 @@ pub unsafe fn GetFrameArguments(
         // correct number of arguments and no allocated arguments object, so
         // we can construct a fresh one by interpreting the function's
         // deoptimization input data.
-        return ArgumentsFromDeoptInfo(frame, function_index);
+        return self::arguments_from_deopt_info(frame, function_index);
     }
     // Construct an arguments object mirror for the right frame and the underlying
     // function.
-    let length: u32 = JavaScriptFrame::GetActualArgumentCount(frame);
-    let function =
-        DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(JavaScriptFrame::function(frame), isolate);
-    let arguments = Factory::NewArgumentsObject(Isolate::factory(isolate), function, length as i32);
-    let array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            length,
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        ),
-    );
+    let length: u32 = JavaScriptFrame::get_actual_argument_count(frame);
+    let function = DirectHandle::<JSFunction>::with_object(JavaScriptFrame::function(frame), isolate);
+    let arguments = Factory::new_arguments_object(Isolate::factory(isolate), function, length as i32);
+    let array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        length,
+        AllocationType::Young,
+        AllocationHint::new(),
+    ));
     // Copy the parameters to the arguments object.
     for i in 0..length {
-        let mut value: Tagged_Object =
-            CommonFrameWithJSLinkage::GetParameter(frame as *const CommonFrameWithJSLinkage, i as i32);
-        if IsTheHole(value) {
+        let mut value: TaggedObject =
+            CommonFrameWithJSLinkage::get_parameter(frame as *const CommonFrameWithJSLinkage, i as i32);
+        if is_the_hole_object(value) {
             // Generators currently use holes as dummy arguments when resuming.  We
             // must not leak those.
-            Tagged_Object::op_assign(
-                &raw mut value,
-                ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
-            );
+            TaggedObject::assign(&raw mut value, ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
         }
-        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+        <TaggedArrayBase<FixedArray, Object>>::set_value(
+            array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i,
             value,
-            kDefaultMode,
+            DEFAULT_MODE,
         );
     }
     JSObject::set_elements(
-        arguments.internal_op_arrow_const_e867b().op_arrow(),
-        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
-            array.internal_op_deref_const_6bcd5(),
-        ),
-        UPDATE_WRITE_BARRIER,
+        arguments.arrow().arrow(),
+        <Tagged<FixedArrayBase>>::from_tagged::<FixedArray>(array.deref()),
+        WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     // For optimized functions, the frame arguments may be outdated, so we should
     // update them with the deopt info, while keeping the length and extra
     // arguments from the actual frame.
-    if CodeKindCanDeoptimize(Code::kind(StackFrame::LookupCode(frame as *const StackFrame).op_arrow())) && length > 0 {
+    if code_kind_can_deoptimize(Code::kind(StackFrame::lookup_code(frame as *const StackFrame).arrow())) && length > 0 {
         let arguments_from_deopt_info =
-            DirectHandle::<JSObject>::internal_new_T_674_f08ef(ArgumentsFromDeoptInfo(frame, function_index));
-        let elements_from_deopt_info = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
-            internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
-                JSObject::elements(arguments_from_deopt_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                SourceLocation::CurrentIfDebug(),
-            ),
+            DirectHandle::<JSObject>::from_handle(self::arguments_from_deopt_info(frame, function_index));
+        let elements_from_deopt_info = DirectHandle::<FixedArray>::with_object(
+            cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(JSObject::elements(
+                arguments_from_deopt_info.arrow().arrow().arrow(),
+            )),
             isolate,
         );
-        let common_length =
-            length.min(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-                elements_from_deopt_info.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
-            )));
+        let common_length = length.min(*StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            elements_from_deopt_info.arrow().arrow().arrow() as *const FixedArrayBase,
+        )));
         for i in 0..common_length {
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    elements_from_deopt_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
+                <TaggedArrayBase<FixedArray, Object>>::get(
+                    elements_from_deopt_info.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
-                kDefaultMode,
+                DEFAULT_MODE,
             );
         }
     }
@@ -967,14 +779,13 @@ impl Accessors {
     /// Accessor function called directly from the runtime system. Returns the
     /// newly materialized arguments object for the given {frame}. Note that for
     /// optimized frames it is possible to specify an {inlined_jsframe_index}.
-    pub unsafe fn FunctionGetArguments(frame: *mut JavaScriptFrame, inlined_jsframe_index: i32) -> Handle<JSObject> {
+    pub unsafe fn function_get_arguments(frame: *mut JavaScriptFrame, inlined_jsframe_index: i32) -> Handle<JSObject> {
         let isolate = StackFrame::isolate(frame as *const StackFrame);
         let requested_frame_fp = StackFrame::fp(frame as *const StackFrame);
         // Forward a frame iterator to the requested frame. This is needed because we
         // potentially need for advance it to the inlined arguments frame later.
         {
-            rt::local!(it, JavaScriptStackFrameIterator);
-            JavaScriptStackFrameIterator::ctor(it, isolate);
+            rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
             while !JavaScriptStackFrameIterator::done(it) {
                 'next: {
                     if StackFrame::fp(JavaScriptStackFrameIterator::frame(it) as *const StackFrame)
@@ -982,24 +793,21 @@ impl Accessors {
                     {
                         break 'next;
                     }
-                    return GetFrameArguments(isolate, it, inlined_jsframe_index);
+                    return get_frame_arguments(isolate, it, inlined_jsframe_index);
                 }
-                JavaScriptStackFrameIterator::Advance(it);
+                JavaScriptStackFrameIterator::advance(it);
             }
         }
         // Requested frame not found.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 }
 
 #[inline]
-pub unsafe fn AllowAccessToFunction(
-    current_context: internal_Tagged_c3d49<Context>,
-    function: internal_Tagged_c3d49<JSFunction>,
-) -> bool {
-    NativeContext::HasSameSecurityTokenAs(
-        Context::native_context(current_context.op_arrow()).op_arrow(),
-        Context::native_context(JSFunction::context(function.op_arrow()).op_arrow()),
+pub unsafe fn allow_access_to_function(current_context: Tagged<Context>, function: Tagged<JSFunction>) -> bool {
+    NativeContext::has_same_security_token_as(
+        Context::native_context(current_context.arrow()).arrow(),
+        Context::native_context(JSFunction::context(function.arrow()).arrow()),
     )
 }
 
@@ -1007,65 +815,51 @@ impl Accessors {
     /// Used to implement legacy .arguments and .caller.
     ///
     /// TODO(https://crbug.com/414525205): Move these out of accessors.
-    pub unsafe fn GetLegacyFunctionArguments(
+    pub unsafe fn get_legacy_function_arguments(
         isolate: *mut Isolate,
         function: DirectHandle<JSFunction>,
     ) -> DirectHandle<Object> {
-        let null_value = DirectHandle::<Object>::internal_new_T_674_84c5b::<Null>(
-            FactoryBase::<Factory>::internal_null_value_df4cf(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        );
+        let null_value = DirectHandle::<Object>::from_handle_null(FactoryBase::<Factory>::null_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        ));
         // Don't return arguments from another security context.
-        if !AllowAccessToFunction(Isolate::context(isolate), function.internal_op_deref_const_6bcd5()) {
+        if !allow_access_to_function(Isolate::context(isolate), function.deref()) {
             return null_value;
         }
-        if !SharedFunctionInfo::native(
-            JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-        ) {
+        if !SharedFunctionInfo::native(JSFunction::shared(function.arrow().arrow().arrow()).arrow()) {
             // Find the top invocation of the function by traversing frames.
             {
-                rt::local!(it, JavaScriptStackFrameIterator);
-                JavaScriptStackFrameIterator::ctor(it, isolate);
+                rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
                 while !JavaScriptStackFrameIterator::done(it) {
                     {
                         let frame = JavaScriptStackFrameIterator::frame(it);
                         rt::local!(summaries, FrameSummaries);
-                        ((**(frame as *const *const CommonFrameWithJSLinkage_vtable)).Summarize)(
+                        ((**(frame as *const *const CommonFrameWithJSLinkageVtable)).summarize)(
                             summaries,
                             frame as *const CommonFrameWithJSLinkage,
-                            rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
+                            rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::from_move(true)),
                         );
                         let _summaries = rt::guard(summaries);
                         let mut i = FrameSummaries::size(summaries).wrapping_sub(1);
                         while i >= 0 {
-                            let frame_function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(
-                                FrameSummary_JavaScriptFrameSummary::function(FrameSummary::AsJavaScript(
-                                    <base_SmallVector_fb147<FrameSummary, 3>>::op_index(
+                            let frame_function =
+                                DirectHandle::<JSFunction>::from_handle(JavaScriptFrameSummary::function(
+                                    FrameSummary::as_java_script(<SmallVector<FrameSummary, 3>>::index(
                                         &raw mut (*summaries).frames,
                                         i as usize,
-                                    ),
-                                )),
-                            );
+                                    )),
+                                ));
                             // Don't cross origins boundary we are not allowed to access.
-                            if !AllowAccessToFunction(
-                                Isolate::context(isolate),
-                                frame_function.internal_op_deref_const_6bcd5(),
-                            ) {
+                            if !allow_access_to_function(Isolate::context(isolate), frame_function.deref()) {
                                 return null_value;
                             }
-                            if frame_function
-                                .internal_op_deref_const_6bcd5()
-                                .base
-                                .base
-                                .op_eq::<1>(function.internal_op_deref_const_6bcd5().base.base)
-                            {
-                                return DirectHandle::<Object>::internal_new_T_674_84c5b::<JSObject>(
-                                    GetFrameArguments(isolate, it, i),
-                                );
+                            if frame_function.deref().base.base.eq(function.deref().base.base) {
+                                return DirectHandle::from_handle_js_object(get_frame_arguments(isolate, it, i));
                             }
                             i -= 1;
                         }
                     }
-                    JavaScriptStackFrameIterator::Advance(it);
+                    JavaScriptStackFrameIterator::advance(it);
                 }
             }
         }
@@ -1080,41 +874,36 @@ impl Accessors {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameFunctionIterator {
-    pub isolate_: *mut Isolate,
-    pub function_: DirectHandle<JSFunction>,
-    pub frame_iterator_: JavaScriptStackFrameIterator,
-    pub summaries_: FrameSummaries,
-    pub inlined_frame_index_: i32,
-}
-
-impl rt::Destroy for FrameFunctionIterator {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut FrameFunctionIterator) { FrameFunctionIterator::dtor(this) }
+    pub isolate: *mut Isolate,
+    pub function: DirectHandle<JSFunction>,
+    pub frame_iterator: JavaScriptStackFrameIterator,
+    pub summaries: FrameSummaries,
+    pub inlined_frame_index: i32,
 }
 
 impl FrameFunctionIterator {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { FrameSummaries::dtor(&raw mut (*this).summaries_); }
+    pub unsafe fn destroy(this: *mut Self) { FrameSummaries::destroy(&raw mut (*this).summaries); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate_ = isolate;
-        (*this).function_ = DirectHandle::<JSFunction>::new();
-        JavaScriptStackFrameIterator::ctor(&raw mut (*this).frame_iterator_, isolate);
-        FrameSummaries::ctor(&raw mut (*this).summaries_);
-        (*this).inlined_frame_index_ = -1;
-        Self::GetFrames(this);
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
+        (*this).isolate = isolate;
+        (*this).function = DirectHandle::<JSFunction>::new();
+        JavaScriptStackFrameIterator::construct(&raw mut (*this).frame_iterator, isolate);
+        FrameSummaries::construct(&raw mut (*this).summaries);
+        (*this).inlined_frame_index = -1;
+        Self::get_frames(this);
     }
 
     /// Iterate through functions until the first occurrence of 'function'.
     /// Returns true if one is found, and false if the iterator ends before.
     #[inline]
-    pub unsafe fn Find(this: *mut Self, function: DirectHandle<JSFunction>) -> bool {
+    pub unsafe fn find(this: *mut Self, function: DirectHandle<JSFunction>) -> bool {
         loop {
-            if !Self::next(this).internal_ToHandle_T_const_282_87837(&raw mut (*this).function_) {
+            if !Self::next(this).to_handle(&raw mut (*this).function) {
                 return false;
             }
-            if (*this).function_.is_identical_to_711::<JSFunction>(function) {
+            if (*this).function.is_identical_to_direct_handle::<JSFunction>(function) {
                 break;
             }
         }
@@ -1126,18 +915,17 @@ impl FrameFunctionIterator {
     /// "native" (not defined in user-provided scripts, but directly exposed).
     /// Returns true if one is found, and false if the iterator ends before.
     #[inline]
-    pub unsafe fn FindNextNonTopLevelNativeOrUserJavaScript(this: *mut Self) -> bool {
+    pub unsafe fn find_next_non_top_level_native_or_user_java_script(this: *mut Self) -> bool {
         loop {
-            if !Self::next(this).internal_ToHandle_T_const_282_87837(&raw mut (*this).function_) {
+            if !Self::next(this).to_handle(&raw mut (*this).function) {
                 return false;
             }
-            if !(SharedFunctionInfo::is_toplevel(
-                JSFunction::shared((*this).function_.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-            ) || (!SharedFunctionInfo::native(
-                JSFunction::shared((*this).function_.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-            ) && !SharedFunctionInfo::IsUserJavaScript(
-                JSFunction::shared((*this).function_.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-            ))) {
+            if !(SharedFunctionInfo::is_toplevel(JSFunction::shared((*this).function.arrow().arrow().arrow()).arrow())
+                || (!SharedFunctionInfo::native(JSFunction::shared((*this).function.arrow().arrow().arrow()).arrow())
+                    && !SharedFunctionInfo::is_user_java_script(
+                        JSFunction::shared((*this).function.arrow().arrow().arrow()).arrow(),
+                    )))
+            {
                 break;
             }
         }
@@ -1150,142 +938,135 @@ impl FrameFunctionIterator {
     /// the value to JavaScript. Make sure to store the materialized value and
     /// trigger a deoptimization of the underlying frame.
     #[inline]
-    pub unsafe fn MaterializeFunction(this: *mut Self) -> DirectHandle<JSFunction> {
-        if (*this).inlined_frame_index_ == 0 {
-            return (*this).function_;
+    pub unsafe fn materialize_function(this: *mut Self) -> DirectHandle<JSFunction> {
+        if (*this).inlined_frame_index == 0 {
+            return (*this).function;
         }
-        let frame = JavaScriptStackFrameIterator::frame(&raw const (*this).frame_iterator_);
-        rt::local!(translated_values, TranslatedState);
-        TranslatedState::ctor_JavaScriptFrame_ptr(translated_values, frame);
-        let _translated_values = rt::guard(translated_values);
-        TranslatedState::Prepare(translated_values, StackFrame::fp(frame as *const StackFrame));
+        let frame = JavaScriptStackFrameIterator::frame(&raw const (*this).frame_iterator);
+        rt::object!(translated_values = TranslatedState::construct_with_frame(frame));
+        TranslatedState::prepare(translated_values, StackFrame::fp(frame as *const StackFrame));
         let translated_frame =
-            TranslatedState::GetFrameFromJSFrameIndex(translated_values, (*this).inlined_frame_index_);
+            TranslatedState::get_frame_from_js_frame_index(translated_values, (*this).inlined_frame_index);
         let mut iter = TranslatedFrame::begin(translated_frame);
         // First value is the function.
-        let should_deoptimize =
-            TranslatedValue::IsMaterializedObject(TranslatedFrame_iterator::op_arrow(&raw mut iter));
-        let value = DirectHandle::<Object>::internal_new_T_674_f08ef(TranslatedValue::GetValue(
-            TranslatedFrame_iterator::op_arrow(&raw mut iter),
-        ));
+        let should_deoptimize = TranslatedValue::is_materialized_object(TranslatedFrameIterator::arrow(&raw mut iter));
+        let value = DirectHandle::<Object>::from_handle(TranslatedValue::get_value(TranslatedFrameIterator::arrow(
+            &raw mut iter,
+        )));
         if should_deoptimize {
-            TranslatedState::StoreMaterializedValuesAndDeopt(translated_values, frame);
+            TranslatedState::store_materialized_values_and_deopt(translated_values, frame);
         }
-        internal_Cast_T_SourceLocation_520_cef79::<Object, JSFunction>(value, SourceLocation::CurrentIfDebug())
+        cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(value)
     }
 
     #[inline]
     pub unsafe fn next(this: *mut Self) -> MaybeDirectHandle<JSFunction> {
         loop {
-            if (*this).inlined_frame_index_ <= 0 {
-                if !JavaScriptStackFrameIterator::done(&raw const (*this).frame_iterator_) {
-                    JavaScriptStackFrameIterator::Advance(&raw mut (*this).frame_iterator_);
-                    <base_SmallVector_fb147<FrameSummary, 3>>::base_clear_d3e4b(&raw mut (*this).summaries_.frames);
-                    (*this).inlined_frame_index_ = -1;
-                    Self::GetFrames(this);
+            if (*this).inlined_frame_index <= 0 {
+                if !JavaScriptStackFrameIterator::done(&raw const (*this).frame_iterator) {
+                    JavaScriptStackFrameIterator::advance(&raw mut (*this).frame_iterator);
+                    <SmallVector<FrameSummary, 3>>::clear_2(&raw mut (*this).summaries.frames);
+                    (*this).inlined_frame_index = -1;
+                    Self::get_frames(this);
                 }
-                if (*this).inlined_frame_index_ == -1 {
-                    return MaybeDirectHandle::<JSFunction>::new();
+                if (*this).inlined_frame_index == -1 {
+                    return MaybeDirectHandle::new();
                 }
             }
-            (*this).inlined_frame_index_ = (*this).inlined_frame_index_.wrapping_sub(1);
-            let next_function =
-                DirectHandle::<JSFunction>::internal_new_T_674_f08ef(FrameSummary_JavaScriptFrameSummary::function(
-                    FrameSummary::AsJavaScript(<base_SmallVector_fb147<FrameSummary, 3>>::op_index(
-                        &raw mut (*this).summaries_.frames,
-                        (*this).inlined_frame_index_ as usize,
-                    )),
-                ));
+            (*this).inlined_frame_index = (*this).inlined_frame_index.wrapping_sub(1);
+            let next_function = DirectHandle::<JSFunction>::from_handle(JavaScriptFrameSummary::function(
+                FrameSummary::as_java_script(<SmallVector<FrameSummary, 3>>::index(
+                    &raw mut (*this).summaries.frames,
+                    (*this).inlined_frame_index as usize,
+                )),
+            ));
             // Don't cross origins boundary we are not allowed to access.
-            if !AllowAccessToFunction(Isolate::context((*this).isolate_), next_function.internal_op_deref_const_6bcd5())
-            {
-                return MaybeDirectHandle::<JSFunction>::new();
+            if !allow_access_to_function(Isolate::context((*this).isolate), next_function.deref()) {
+                return MaybeDirectHandle::new();
             }
-            return MaybeDirectHandle::<JSFunction>::new_T_259::<JSFunction>(next_function);
+            return MaybeDirectHandle::from_direct_handle(next_function);
         }
     }
 
     #[inline]
-    pub unsafe fn GetFrames(this: *mut Self) {
-        if JavaScriptStackFrameIterator::done(&raw const (*this).frame_iterator_) {
+    pub unsafe fn get_frames(this: *mut Self) {
+        if JavaScriptStackFrameIterator::done(&raw const (*this).frame_iterator) {
             return;
         }
-        let frame = JavaScriptStackFrameIterator::frame(&raw const (*this).frame_iterator_);
+        let frame = JavaScriptStackFrameIterator::frame(&raw const (*this).frame_iterator);
         {
-            rt::temp!(t_1, FrameSummaries);
-            ((**(frame as *const *const CommonFrameWithJSLinkage_vtable)).Summarize)(
-                t_1.p(),
+            rt::temp!(t, FrameSummaries);
+            ((**(frame as *const *const CommonFrameWithJSLinkageVtable)).summarize)(
+                t.p(),
                 frame as *const CommonFrameWithJSLinkage,
-                rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
+                rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::from_move(true)),
             );
-            FrameSummaries::op_assign(&raw mut (*this).summaries_, t_1.live());
+            FrameSummaries::assign_move(&raw mut (*this).summaries, t.live());
         }
-        if FrameSummaries::size(&raw const (*this).summaries_) == 0 {
+        if FrameSummaries::size(&raw const (*this).summaries) == 0 {
             // We skip method wrappers from summaries and stack traces, because
             // they are not interesting.
             return;
         }
-        (*this).inlined_frame_index_ = FrameSummaries::size(&raw const (*this).summaries_);
+        (*this).inlined_frame_index = FrameSummaries::size(&raw const (*this).summaries);
     }
 }
 
-pub unsafe fn FindCaller(isolate: *mut Isolate, function: DirectHandle<JSFunction>) -> MaybeDirectHandle<JSFunction> {
-    rt::local!(it, FrameFunctionIterator);
-    FrameFunctionIterator::ctor(it, isolate);
-    let _it = rt::guard(it);
-    if SharedFunctionInfo::native(
-        JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-    ) {
-        return MaybeDirectHandle::<JSFunction>::new();
+impl rt::Destroy for FrameFunctionIterator {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut FrameFunctionIterator) { FrameFunctionIterator::destroy(this) }
+}
+
+pub unsafe fn find_caller(isolate: *mut Isolate, function: DirectHandle<JSFunction>) -> MaybeDirectHandle<JSFunction> {
+    rt::object!(it = FrameFunctionIterator::construct(isolate));
+    if SharedFunctionInfo::native(JSFunction::shared(function.arrow().arrow().arrow()).arrow()) {
+        return MaybeDirectHandle::new();
     }
     // Find the function from the frames. Return null in case no frame
     // corresponding to the given function was found.
-    if !FrameFunctionIterator::Find(it, function) {
-        return MaybeDirectHandle::<JSFunction>::new();
+    if !FrameFunctionIterator::find(it, function) {
+        return MaybeDirectHandle::new();
     }
     // Find previously called non-toplevel function that is also a user-land
     // JavaScript function (or the entry point into native JavaScript builtins
     // in case such a builtin was the caller).
-    if !FrameFunctionIterator::FindNextNonTopLevelNativeOrUserJavaScript(it) {
-        return MaybeDirectHandle::<JSFunction>::new();
+    if !FrameFunctionIterator::find_next_non_top_level_native_or_user_java_script(it) {
+        return MaybeDirectHandle::new();
     }
     // Materialize the function that the iterator is currently sitting on. Note
     // that this might trigger deoptimization in case the function was actually
     // materialized. Identity of the function must be preserved because we are
     // going to return it to JavaScript after this point.
-    let caller = FrameFunctionIterator::MaterializeFunction(it);
+    let caller = FrameFunctionIterator::materialize_function(it);
     // Censor if the caller is not a sloppy mode function.
     // Change from ES5, which used to throw, see:
     // https://bugs.ecmascript.org/show_bug.cgi?id=310
-    if is_strict(SharedFunctionInfo::language_mode(
-        JSFunction::shared(caller.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-    )) {
-        return MaybeDirectHandle::<JSFunction>::new();
+    if is_strict(SharedFunctionInfo::language_mode(JSFunction::shared(caller.arrow().arrow().arrow()).arrow())) {
+        return MaybeDirectHandle::new();
     }
     // Don't cross origins boundary we are not allowed to access.
-    if !AllowAccessToFunction(Isolate::context(isolate), caller.internal_op_deref_const_6bcd5()) {
-        return MaybeDirectHandle::<JSFunction>::new();
+    if !allow_access_to_function(Isolate::context(isolate), caller.deref()) {
+        return MaybeDirectHandle::new();
     }
-    MaybeDirectHandle::<JSFunction>::new_T_259::<JSFunction>(caller)
+    MaybeDirectHandle::from_direct_handle(caller)
 }
 
 impl Accessors {
-    pub unsafe fn GetLegacyFunctionCaller(
+    pub unsafe fn get_legacy_function_caller(
         isolate: *mut Isolate,
         function: DirectHandle<JSFunction>,
     ) -> DirectHandle<Object> {
-        let maybe_caller = FindCaller(isolate, function);
+        let maybe_caller = find_caller(isolate, function);
         let mut caller = DirectHandle::<JSFunction>::new();
         // We don't support caller access with correctness fuzzing.
-        let result: DirectHandle<Object> = if !(*v8_flags.p()).correctness_fuzzer_suppressions.to_bool()
-            && maybe_caller.internal_ToHandle_T_const_282_87837(&raw mut caller)
-        {
-            DirectHandle::<Object>::new_T_669::<JSFunction>(caller)
-        } else {
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            ))
-        };
+        let result: DirectHandle<Object> =
+            if !(*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() && maybe_caller.to_handle(&raw mut caller) {
+                DirectHandle::<Object>::from_direct_handle_js_function(caller)
+            } else {
+                DirectHandle::<Object>::from_handle_null(FactoryBase::<Factory>::null_value(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                ))
+            };
         result
     }
 
@@ -1293,48 +1074,35 @@ impl Accessors {
     // Accessors::BoundFunctionLength
     //
 
-    pub unsafe fn BoundFunctionLengthGetter(
-        name: Local<crate::include::v8_primitive::Name>,
+    pub unsafe fn bound_function_length_getter(
+        name: Local<v8_primitive::Name>,
         info: *const PropertyCallbackInfo<Value>,
     ) {
-        let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
-        let function = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSBoundFunction>(
-            Utils::OpenDirectHandle_Object_ptr(
-                Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Value>::Holder::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-                >(info)),
-                false,
-            ),
-            SourceLocation::CurrentIfDebug(),
+        let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
+        let function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSBoundFunction>, JSBoundFunction, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
+                &PropertyCallbackInfo::<Value>::holder(info),
+            )),
         );
         let mut length: u32 = 0;
-        if !Maybe::<u32>::v8_To_T_const_78c1d(&JSBoundFunction::GetLength(isolate, function), &raw mut length) {
+        if !Maybe::<u32>::to(&JSBoundFunction::get_length(isolate, function), &raw mut length) {
             return;
         }
-        ReturnValue::<Value>::Set_u32(
-            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            length,
-        );
+        ReturnValue::<Value>::set_u32(&mut PropertyCallbackInfo::<Value>::get_return_value(info), length);
     }
 
-    pub unsafe fn BoundFunctionLengthGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::BoundFunctionLengthGetter(rt::same_bytes(p0), p1)
+    pub unsafe fn bound_function_length_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+        Self::bound_function_length_getter(rt::same_bytes(p0), p1)
     }
 
-    pub unsafe fn MakeBoundFunctionLengthInfo(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
-        Self::MakeAccessor(
+    pub unsafe fn make_bound_function_length_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
+        Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_length_string_e82f3(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            Some(Self::BoundFunctionLengthGetter_plain),
-            Some(Self::ReconfigureToDataProperty_plain),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            Some(Self::bound_function_length_getter_plain),
+            Some(Self::reconfigure_to_data_property_plain),
         )
     }
 
@@ -1342,49 +1110,39 @@ impl Accessors {
     // Accessors::BoundFunctionName
     //
 
-    pub unsafe fn BoundFunctionNameGetter(
-        name: Local<crate::include::v8_primitive::Name>,
+    pub unsafe fn bound_function_name_getter(
+        name: Local<v8_primitive::Name>,
         info: *const PropertyCallbackInfo<Value>,
     ) {
-        let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
+        let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let function = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSBoundFunction>(
-            Utils::OpenDirectHandle_Object_ptr(
-                Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Value>::Holder::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-                >(info)),
-                false,
-            ),
-            SourceLocation::CurrentIfDebug(),
+        let function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSBoundFunction>, JSBoundFunction, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
+                &PropertyCallbackInfo::<Value>::holder(info),
+            )),
         );
         let mut result = DirectHandle::<Object>::new();
-        if !JSBoundFunction::GetName(isolate, function).internal_ToHandle_T_const_35_89ab9::<Object>(&raw mut result) {
+        if !JSBoundFunction::get_name(isolate, function).to_handle_direct_handle_2::<Object>(&raw mut result) {
             return;
         }
-        ReturnValue::<Value>::Set_T::<Value>(
-            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            Utils::ToLocal_DirectHandle_Object(result),
+        ReturnValue::<Value>::set_local::<Value>(
+            &mut PropertyCallbackInfo::<Value>::get_return_value(info),
+            Utils::to_local_object(result),
         );
     }
 
-    pub unsafe fn BoundFunctionNameGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::BoundFunctionNameGetter(rt::same_bytes(p0), p1)
+    pub unsafe fn bound_function_name_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+        Self::bound_function_name_getter(rt::same_bytes(p0), p1)
     }
 
-    pub unsafe fn MakeBoundFunctionNameInfo(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
-        Self::MakeAccessor(
+    pub unsafe fn make_bound_function_name_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
+        Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_name_string_1aaa9(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            Some(Self::BoundFunctionNameGetter_plain),
-            Some(Self::ReconfigureToDataProperty_plain),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::name_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            Some(Self::bound_function_name_getter_plain),
+            Some(Self::reconfigure_to_data_property_plain),
         )
     }
 
@@ -1392,48 +1150,35 @@ impl Accessors {
     // Accessors::WrappedFunctionLength
     //
 
-    pub unsafe fn WrappedFunctionLengthGetter(
-        name: Local<crate::include::v8_primitive::Name>,
+    pub unsafe fn wrapped_function_length_getter(
+        name: Local<v8_primitive::Name>,
         info: *const PropertyCallbackInfo<Value>,
     ) {
-        let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
-        let function = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSWrappedFunction>(
-            Utils::OpenDirectHandle_Object_ptr(
-                Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Value>::Holder::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-                >(info)),
-                false,
-            ),
-            SourceLocation::CurrentIfDebug(),
+        let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
+        let function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSWrappedFunction>, JSWrappedFunction, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
+                &PropertyCallbackInfo::<Value>::holder(info),
+            )),
         );
         let mut length: u32 = 0;
-        if !Maybe::<u32>::v8_To_T_const_78c1d(&JSWrappedFunction::GetLength(isolate, function), &raw mut length) {
+        if !Maybe::<u32>::to(&JSWrappedFunction::get_length(isolate, function), &raw mut length) {
             return;
         }
-        ReturnValue::<Value>::Set_u32(
-            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            length,
-        );
+        ReturnValue::<Value>::set_u32(&mut PropertyCallbackInfo::<Value>::get_return_value(info), length);
     }
 
-    pub unsafe fn WrappedFunctionLengthGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::WrappedFunctionLengthGetter(rt::same_bytes(p0), p1)
+    pub unsafe fn wrapped_function_length_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+        Self::wrapped_function_length_getter(rt::same_bytes(p0), p1)
     }
 
-    pub unsafe fn MakeWrappedFunctionLengthInfo(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
-        Self::MakeAccessor(
+    pub unsafe fn make_wrapped_function_length_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
+        Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_length_string_e82f3(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            Some(Self::WrappedFunctionLengthGetter_plain),
-            Some(Self::ReconfigureToDataProperty_plain),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            Some(Self::wrapped_function_length_getter_plain),
+            Some(Self::reconfigure_to_data_property_plain),
         )
     }
 
@@ -1441,117 +1186,92 @@ impl Accessors {
     // Accessors::InstantiateLazyFunction
     //
 
-    pub unsafe fn InstantiateLazyClosureGetter(
-        name: Local<crate::include::v8_primitive::Name>,
+    pub unsafe fn instantiate_lazy_closure_getter(
+        name: Local<v8_primitive::Name>,
         info: *const PropertyCallbackInfo<Value>,
     ) {
-        let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
+        let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let holder = Utils::OpenDirectHandle_Object_ptr(
-            Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Value>::Holder::<
-                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            >(info)),
-            false,
-        );
-        let property_name = Utils::OpenDirectHandle_Name_ptr(
-            Local::<crate::include::v8_primitive::Name>::op_deref(&raw const name),
-            false,
-        );
-        let mut infos = <internal_Tagged_c3d49<PrototypeSharedClosureInfo>>::new();
-        if !Map::TryGetPrototypeSharedClosureInfo(
-            HeapObject::map(holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                .op_arrow(),
+        let holder = Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
+            &PropertyCallbackInfo::<Value>::holder(info),
+        ));
+        let property_name = Utils::open_direct_handle_name(Local::<v8_primitive::Name>::deref(&raw const name));
+        let mut infos = <Tagged<PrototypeSharedClosureInfo>>::new();
+        if !Map::try_get_prototype_shared_closure_info(
+            HeapObject::map(holder.arrow().arrow().arrow() as *const HeapObject).arrow(),
             &raw mut infos,
         ) {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
-        let description = DirectHandle::<ObjectBoilerplateDescription>::internal_new_T_Isolate_ptr_439a9(
-            PrototypeSharedClosureInfo::boilerplate_description(infos.op_arrow()),
+        let description = DirectHandle::<ObjectBoilerplateDescription>::with_object(
+            PrototypeSharedClosureInfo::boilerplate_description(infos.arrow()),
             isolate,
         );
         let mut sfi = DirectHandle::<SharedFunctionInfo>::new();
         let mut found = false;
-        let properties_count = ObjectBoilerplateDescription::boilerplate_properties_count(
-            description.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        );
+        let properties_count =
+            ObjectBoilerplateDescription::boilerplate_properties_count(description.arrow().arrow().arrow());
         for i in 0..properties_count {
-            if ObjectBoilerplateDescription::name(description.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i)
+            if ObjectBoilerplateDescription::name(description.arrow().arrow().arrow(), i)
                 .base
                 .base
-                .op_eq::<1>(property_name.internal_op_deref_const_6bcd5().base.base)
+                .eq(property_name.deref().base.base)
             {
-                let value = ObjectBoilerplateDescription::value(
-                    description.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    i,
-                );
-                sfi = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<SharedFunctionInfo>(
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<SharedFunctionInfo>(
-                        value,
-                        SourceLocation::CurrentIfDebug(),
-                    ),
+                let value = ObjectBoilerplateDescription::value(description.arrow().arrow().arrow(), i);
+                sfi = direct_handle_tagged::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(
+                    cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(value),
                     isolate,
                 );
                 found = true;
                 break;
             }
         }
-        rt::check!(found, V8_Fatal, c"found");
-        let feedback_cell = DirectHandle::<FeedbackCell>::internal_new_T_Isolate_ptr_439a9(
-            <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::internal_get_u32_const_9340b(
-                PrototypeSharedClosureInfo::closure_feedback_cell_array(infos.op_arrow()).op_arrow()
+        check!(found, c"found");
+        let feedback_cell = DirectHandle::<FeedbackCell>::with_object(
+            <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_u32(
+                PrototypeSharedClosureInfo::closure_feedback_cell_array(infos.arrow()).arrow()
                     as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
-                SharedFunctionInfo::feedback_slot(sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as u32,
+                SharedFunctionInfo::feedback_slot(sfi.arrow().arrow().arrow()) as u32,
             ),
             isolate,
         );
         let value: DirectHandle<JSFunction> = {
-            rt::local!(t_1, Factory_JSFunctionBuilder);
-            Factory_JSFunctionBuilder::ctor(
-                t_1,
-                isolate,
-                sfi,
-                internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Context>(
-                    PrototypeSharedClosureInfo::context(infos.op_arrow()),
+            rt::local!(
+                t = JSFunctionBuilder::construct(
                     isolate,
-                ),
+                    sfi,
+                    direct_handle_tagged::<Tagged<Context>, Context>(
+                        PrototypeSharedClosureInfo::context(infos.arrow()),
+                        isolate
+                    )
+                )
             );
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(
-                Factory_JSFunctionBuilder::set_allocation_type(
-                    Factory_JSFunctionBuilder::set_feedback_cell(t_1, feedback_cell),
-                    allocation_type::kYoung,
-                ),
-            ))
+            DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(JSFunctionBuilder::set_allocation_type(
+                JSFunctionBuilder::set_feedback_cell(t, feedback_cell),
+                AllocationType::Young,
+            )))
         };
-        ReturnValue::<Value>::Set_T::<Function>(
-            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            Utils::ToLocal_DirectHandle_JSFunction(value),
+        ReturnValue::<Value>::set_local::<Function>(
+            &mut PropertyCallbackInfo::<Value>::get_return_value(info),
+            Utils::to_local_js_function(value),
         );
     }
 
-    pub unsafe fn InstantiateLazyClosureGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::InstantiateLazyClosureGetter(rt::same_bytes(p0), p1)
+    pub unsafe fn instantiate_lazy_closure_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+        Self::instantiate_lazy_closure_getter(rt::same_bytes(p0), p1)
     }
 
-    pub unsafe fn MakeInstantiateLazyClosureInfo(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
-        let info = Self::MakeAccessor(
+    pub unsafe fn make_instantiate_lazy_closure_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
+        let info = Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_empty_string_2ea47(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            Some(Self::InstantiateLazyClosureGetter_plain),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            Some(Self::instantiate_lazy_closure_getter_plain),
             None,
         );
-        AccessorInfo::set_getter_side_effect_type(
-            info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            side_effect_type::kHasNoSideEffect,
-        );
-        AccessorInfo::set_replace_on_access(info.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
+        AccessorInfo::set_getter_side_effect_type(info.arrow().arrow().arrow(), SideEffectType::HasNoSideEffect);
+        AccessorInfo::set_replace_on_access(info.arrow().arrow().arrow(), true);
         info
     }
 
@@ -1559,26 +1279,18 @@ impl Accessors {
     // Accessors::ValueUnavailable
     //
 
-    pub unsafe fn ValueUnavailableGetter(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) {
-        let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
+    pub unsafe fn value_unavailable_getter(name: Local<v8_primitive::Name>, info: *const PropertyCallbackInfo<Value>) {
+        let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        Isolate::Throw(
+        Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewReferenceError_MessageTemplate_T_1091_d8bc3::<Name>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_reference_error_with_args::<DirectHandle<Name>, Name>(
                     Isolate::factory(isolate),
-                    message_template::kAccessedUnavailableVariable,
-                    Utils::OpenDirectHandle_Name_ptr(
-                        Local::<crate::include::v8_primitive::Name>::op_deref(&raw const name),
-                        false,
-                    ),
+                    MessageTemplate::AccessedUnavailableVariable,
+                    Utils::open_direct_handle_name(Local::<v8_primitive::Name>::deref(&raw const name)),
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -1587,31 +1299,26 @@ impl Accessors {
         );
     }
 
-    pub unsafe fn ValueUnavailableGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::ValueUnavailableGetter(rt::same_bytes(p0), p1)
+    pub unsafe fn value_unavailable_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+        Self::value_unavailable_getter(rt::same_bytes(p0), p1)
     }
 
-    pub unsafe fn ValueUnavailableSetter(
-        name: Local<crate::include::v8_primitive::Name>,
+    pub unsafe fn value_unavailable_setter(
+        name: Local<v8_primitive::Name>,
         val: Local<Value>,
         info: *const PropertyCallbackInfo<Boolean>,
     ) {
-        let isolate = PropertyCallbackInfo::<Boolean>::GetIsolate::<
-            { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
+        let isolate = PropertyCallbackInfo::<Boolean>::get_isolate(info) as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        Isolate::Throw(
+        Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewReferenceError_MessageTemplate_T_1091_d8bc3::<Name>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_reference_error_with_args::<DirectHandle<Name>, Name>(
                     Isolate::factory(isolate),
-                    message_template::kAccessedUnavailableVariable,
-                    Utils::OpenDirectHandle_Name_ptr(
-                        Local::<crate::include::v8_primitive::Name>::op_deref(&raw const name),
-                        false,
-                    ),
+                    MessageTemplate::AccessedUnavailableVariable,
+                    Utils::open_direct_handle_name(Local::<v8_primitive::Name>::deref(&raw const name)),
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -1620,20 +1327,18 @@ impl Accessors {
         );
     }
 
-    pub unsafe fn ValueUnavailableSetter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
-        Self::ValueUnavailableSetter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+    pub unsafe fn value_unavailable_setter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
+        Self::value_unavailable_setter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
     }
 
-    pub unsafe fn MakeValueUnavailableInfo(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
-        Self::MakeAccessor(
+    pub unsafe fn make_value_unavailable_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
+        Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_empty_string_2ea47(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            Some(Self::ValueUnavailableGetter_plain),
-            Some(Self::ValueUnavailableSetter_plain),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            Some(Self::value_unavailable_getter_plain),
+            Some(Self::value_unavailable_setter_plain),
         )
     }
 
@@ -1641,50 +1346,39 @@ impl Accessors {
     // Accessors::WrappedFunctionName
     //
 
-    pub unsafe fn WrappedFunctionNameGetter(
-        name: Local<crate::include::v8_primitive::Name>,
+    pub unsafe fn wrapped_function_name_getter(
+        name: Local<v8_primitive::Name>,
         info: *const PropertyCallbackInfo<Value>,
     ) {
-        let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
+        let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let function = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSWrappedFunction>(
-            Utils::OpenDirectHandle_Object_ptr(
-                Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Value>::Holder::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-                >(info)),
-                false,
-            ),
-            SourceLocation::CurrentIfDebug(),
+        let function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSWrappedFunction>, JSWrappedFunction, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
+                &PropertyCallbackInfo::<Value>::holder(info),
+            )),
         );
         let mut result = DirectHandle::<Object>::new();
-        if !JSWrappedFunction::GetName(isolate, function).internal_ToHandle_T_const_35_89ab9::<Object>(&raw mut result)
-        {
+        if !JSWrappedFunction::get_name(isolate, function).to_handle_direct_handle_2::<Object>(&raw mut result) {
             return;
         }
-        ReturnValue::<Value>::Set_T::<Value>(
-            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            Utils::ToLocal_DirectHandle_Object(result),
+        ReturnValue::<Value>::set_local::<Value>(
+            &mut PropertyCallbackInfo::<Value>::get_return_value(info),
+            Utils::to_local_object(result),
         );
     }
 
-    pub unsafe fn WrappedFunctionNameGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
-        Self::WrappedFunctionNameGetter(rt::same_bytes(p0), p1)
+    pub unsafe fn wrapped_function_name_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+        Self::wrapped_function_name_getter(rt::same_bytes(p0), p1)
     }
 
-    pub unsafe fn MakeWrappedFunctionNameInfo(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
-        Self::MakeAccessor(
+    pub unsafe fn make_wrapped_function_name_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
+        Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_name_string_1aaa9(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
-            Some(Self::WrappedFunctionNameGetter_plain),
-            Some(Self::ReconfigureToDataProperty_plain),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::name_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            Some(Self::wrapped_function_name_getter_plain),
+            Some(Self::reconfigure_to_data_property_plain),
         )
     }
 
@@ -1692,98 +1386,45 @@ impl Accessors {
     // Accessors::ErrorStack
     //
 
-    pub unsafe fn ErrorStackGetter(info: *const FunctionCallbackInfo<Value>) {
-        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
+    pub unsafe fn error_stack_getter(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut formatted_stack = DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
-            FactoryBase::<Factory>::internal_undefined_value_cd139(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
+        let mut formatted_stack = DirectHandle::<Object>::from_handle_undefined(
+            FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         );
-        let maybe_error_object = Utils::OpenDirectHandle_Object_ptr(
-            Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-            >(info)),
-            false,
-        );
-        if IsJSObject_Tagged_HeapObject(maybe_error_object.internal_op_deref_const_6bcd5().base) {
-            if !ErrorUtils::GetFormattedStack(
+        let maybe_error_object = Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
+            &FunctionCallbackInfo::<Value>::this_(info),
+        ));
+        if is_js_object_heap_object(maybe_error_object.deref().base) {
+            if !ErrorUtils::get_formatted_stack(
                 isolate,
-                internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
-                    maybe_error_object,
-                    SourceLocation::CurrentIfDebug(),
-                ),
+                cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(maybe_error_object),
             )
-            .internal_ToHandle_T_const_282_87837(&raw mut formatted_stack)
+            .to_handle(&raw mut formatted_stack)
             {
                 return;
             }
         }
-        let result = Utils::ToLocal_DirectHandle_Object(formatted_stack);
-        rt::check!(
-            Data::IsValue(Local::<Value>::op_arrow(&raw const result) as *const Data),
-            V8_Fatal,
-            c"result->IsValue()"
-        );
-        ReturnValue::<Value>::Set_T::<Value>(
-            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            result,
-        );
+        let result = Utils::to_local_object(formatted_stack);
+        check!(Data::is_value(Local::<Value>::arrow(&raw const result) as *const Data), c"result->IsValue()");
+        ReturnValue::<Value>::set_local::<Value>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), result);
     }
 
-    pub unsafe fn ErrorStackSetter(info: *const FunctionCallbackInfo<Value>) {
-        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
+    pub unsafe fn error_stack_setter(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let maybe_error_object = Utils::OpenDirectHandle_Object_ptr(
-            Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
-            >(info)),
-            false,
-        );
-        if IsJSObject_Tagged_HeapObject(maybe_error_object.internal_op_deref_const_6bcd5().base) {
-            let value = FunctionCallbackInfo::<Value>::op_index::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info, 0);
-            ErrorUtils::SetFormattedStack(
+        let maybe_error_object = Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
+            &FunctionCallbackInfo::<Value>::this_(info),
+        ));
+        if is_js_object_heap_object(maybe_error_object.deref().base) {
+            let value = FunctionCallbackInfo::<Value>::index(info, 0);
+            ErrorUtils::set_formatted_stack(
                 isolate,
-                internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
-                    maybe_error_object,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-                internal_Cast_T_SourceLocation_520_cef79::<Object, JSAny>(
-                    Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const value) as *const Data, false),
-                    SourceLocation::CurrentIfDebug(),
+                cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(maybe_error_object),
+                cast::<DirectHandle<Object>, DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
+                    Utils::open_direct_handle_data(Local::<Value>::deref(&raw const value) as *const Data),
                 ),
             );
         }
     }
-}
-
-// Accessors contains all predefined proxy accessors.
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Accessors {
-    pub _empty: u8,
-}
-
-impl Accessors {
-    pub unsafe fn ReconfigureToDataProperty_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
-        Self::ReconfigureToDataProperty(rt::same_bytes(p0), rt::same_bytes(p1), p2)
-    }
-
-    pub const kAccessorInfoCount: i32 = 13;
-
-    pub const kAccessorGetterCount: i32 = 0;
-
-    pub const kAccessorSetterCount: i32 = 5;
-
-    pub const kAccessorCallbackCount: i32 = 2;
 }

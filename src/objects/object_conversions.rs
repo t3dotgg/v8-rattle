@@ -4,77 +4,57 @@
 //
 // From src/objects/object-conversions-inl.h
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::src::common::globals::kMaxUInt32;
-use crate::src::numbers::conversions::DoubleToUint32IfEqualToSelf;
-use crate::src::objects::casting::{
-    internal_Cast_Tagged_Object_SourceLocation_520_19179, internal_UncheckedCast_T_244_43efd,
-    internal_UncheckedCast_T_244_581f7, internal_UncheckedCast_T_244_e8afd,
-    internal_UncheckedCast_Tagged_Object_244_822fb, internal_UncheckedCast_Tagged_Smi_244_27123,
-};
+use crate::src::common::globals::MAX_UINT32;
+use crate::src::numbers::conversions::double_to_uint32_if_equal_to_self;
+use crate::src::objects::casting::{cast, unchecked_cast, unchecked_cast_2, unchecked_cast_smi, unchecked_cast_union_2};
 use crate::src::objects::heap_number::HeapNumber;
-use crate::src::objects::heap_object::IsHeapNumber;
-use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
+use crate::src::objects::heap_object::is_heap_number;
+use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_Number, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
-use crate::src::objects::union::internal_Union_e13b5;
+use crate::src::objects::tagged::{Tagged, TaggedNumber, TaggedObject, TaggedSmi};
+use crate::src::objects::union::Union;
 
 impl Object {
     /// Extract the double value of a Number (Smi or HeapNumber).
     #[inline]
-    pub unsafe fn NumberValue_Tagged_Number(obj: Tagged_Number) -> f64 {
-        if IsSmi_Tagged_Object(obj.base) {
-            return internal_UncheckedCast_T_244_581f7::<internal_Union_e13b5<Smi, HeapNumber>>(obj).value() as f64;
+    pub unsafe fn number_value(obj: TaggedNumber) -> f64 {
+        if is_smi_object(obj.base) {
+            return unchecked_cast_union_2::<Union<Smi, HeapNumber>, TaggedSmi>(obj).value() as f64;
         }
-        HeapNumber::value(
-            internal_UncheckedCast_T_244_43efd::<internal_Union_e13b5<Smi, HeapNumber>, HeapNumber>(obj).op_arrow(),
-        )
+        HeapNumber::value(unchecked_cast_union_2::<Union<Smi, HeapNumber>, Tagged<HeapNumber>>(obj).arrow())
     }
 
     /// TODO(leszeks): Remove in favour of Tagged<Number>
     /// static
     #[inline]
-    pub unsafe fn NumberValue_Tagged_Object(obj: Tagged_Object) -> f64 {
-        Self::NumberValue_Tagged_Number(internal_UncheckedCast_Tagged_Object_244_822fb::<
-            internal_Union_e13b5<Smi, HeapNumber>,
-        >(obj))
+    pub unsafe fn number_value_object(obj: TaggedObject) -> f64 {
+        Self::number_value(unchecked_cast::<TaggedNumber>(obj))
     }
 
     #[inline]
-    pub unsafe fn NumberValue_Tagged_HeapNumber(obj: internal_Tagged_c3d49<HeapNumber>) -> f64 {
-        Self::NumberValue_Tagged_Number(internal_UncheckedCast_T_244_e8afd::<
-            HeapNumber,
-            internal_Union_e13b5<Smi, HeapNumber>,
-        >(obj))
+    pub unsafe fn number_value_heap_number(obj: Tagged<HeapNumber>) -> f64 {
+        Self::number_value(unchecked_cast_2::<HeapNumber, TaggedNumber>(obj))
     }
 
     #[inline]
-    pub unsafe fn NumberValue(obj: Tagged_Smi) -> f64 {
-        Self::NumberValue_Tagged_Number(internal_UncheckedCast_Tagged_Smi_244_27123::<
-            internal_Union_e13b5<Smi, HeapNumber>,
-        >(obj))
+    pub unsafe fn number_value_smi(obj: TaggedSmi) -> f64 {
+        Self::number_value(unchecked_cast_smi::<TaggedNumber>(obj))
     }
 
     #[inline]
-    pub unsafe fn ToUint32(obj: Tagged_Object, value: *mut u32) -> bool {
-        if IsSmi_Tagged_Object(obj) {
-            let num = Smi::ToInt(obj);
+    pub unsafe fn to_uint32(obj: TaggedObject, value: *mut u32) -> bool {
+        if is_smi_object(obj) {
+            let num = Smi::to_int(obj);
             if num < 0 {
                 return false;
             }
             *value = num as u32;
             return true;
         }
-        if IsHeapNumber(obj) {
-            let num = HeapNumber::value(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<HeapNumber>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-            );
-            return DoubleToUint32IfEqualToSelf(num, value);
+        if is_heap_number(obj) {
+            let num = HeapNumber::value(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Self>(obj).arrow());
+            return double_to_uint32_if_equal_to_self(num, value);
         }
         false
     }
@@ -82,36 +62,30 @@ impl Object {
     /// Tries to convert an object to an array length. Returns true and sets the
     /// output parameter if it succeeds.
     #[inline]
-    pub unsafe fn ToArrayLength(obj: Tagged_Object, index: *mut u32) -> bool { Self::ToUint32(obj, index) }
+    pub unsafe fn to_array_length(obj: TaggedObject, index: *mut u32) -> bool { Self::to_uint32(obj, index) }
 
     /// Tries to convert an object to an array index. Returns true and sets the
-    /// output parameter if it succeeds. Equivalent to ToArrayLength, but does not
+    /// output parameter if it succeeds. Equivalent to to_array_length, but does not
     /// allow kMaxUInt32.
     #[inline]
-    pub unsafe fn ToArrayIndex(obj: Tagged_Object, index: *mut u32) -> bool {
-        Self::ToUint32(obj, index) && *index != kMaxUInt32
+    pub unsafe fn to_array_index(obj: TaggedObject, index: *mut u32) -> bool {
+        Self::to_uint32(obj, index) && *index != MAX_UINT32
     }
 
     /// Tries to convert an object to an index (in the range 0..size_t::max).
     /// Returns true and sets the output parameter if it succeeds.
     #[inline]
-    pub unsafe fn ToIntegerIndex(obj: Tagged_Object, index: *mut usize) -> bool {
-        if IsSmi_Tagged_Object(obj) {
-            let num = Smi::ToInt(obj);
+    pub unsafe fn to_integer_index(obj: TaggedObject, index: *mut usize) -> bool {
+        if is_smi_object(obj) {
+            let num = Smi::to_int(obj);
             if num < 0 {
                 return false;
             }
             *index = num as usize;
             return true;
         }
-        if IsHeapNumber(obj) {
-            let num = HeapNumber::value(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<HeapNumber>(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-            );
+        if is_heap_number(obj) {
+            let num = HeapNumber::value(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Self>(obj).arrow());
             if !(num >= 0.0) {
                 // Negation to catch NaNs.
                 return false;

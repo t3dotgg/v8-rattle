@@ -27,70 +27,17 @@
 //
 // From test/cctest/print-extension.cc, test/cctest/print-extension.h
 
+use crate::experimental::redline::base::json_parser::Construct;
 use crate::include::v8_data::Data;
 use crate::include::v8_extension::Extension;
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local};
-use crate::include::v8_object::side_effect_type;
-use crate::include::v8_primitive::{String_, String__Utf8Value};
-use crate::include::v8_template::{FunctionTemplate, Signature, constructor_behavior};
+use crate::include::v8_object::SideEffectType;
+use crate::include::v8_primitive::{String, Utf8Value};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
 use crate::include::v8_value::Value;
-
-impl PrintExtension {
-    pub unsafe fn GetNativeFunctionTemplate(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        str_: Local<String_>,
-    ) -> Local<FunctionTemplate> {
-        FunctionTemplate::New(
-            isolate,
-            Some(Self::Print),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
-            0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
-            std::ptr::null::<CFunction>(),
-            0,
-            0,
-            0,
-        )
-    }
-
-    pub unsafe fn Print(info: *const FunctionCallbackInfo<Value>) {
-        let mut i: i32 = 0;
-        while i < FunctionCallbackInfo::<Value>::Length(info) {
-            {
-                if i != 0 {
-                    rt::printf(c" ".as_ptr(), rt::va!());
-                }
-                let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo::<Value>::GetIsolate::<
-                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                >(info)));
-                rt::local!(str_, String__Utf8Value);
-                String__Utf8Value::ctor(
-                    str_,
-                    FunctionCallbackInfo::<Value>::GetIsolate::<
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                    >(info),
-                    FunctionCallbackInfo::<Value>::op_index::<
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                    >(info, i),
-                );
-                let _str = rt::guard(str_);
-                if String__Utf8Value::op_deref(str_).is_null() {
-                    return;
-                }
-                rt::printf(c"%s".as_ptr(), rt::va!(String__Utf8Value::op_deref(str_)));
-            }
-            i += 1;
-        }
-        rt::printf(c"\n".as_ptr(), rt::va!());
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -98,36 +45,13 @@ pub struct PrintExtension {
     pub base: Extension,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PrintExtension_vtable {
-    pub destroy: unsafe fn(*mut PrintExtension),
-    pub delete: unsafe fn(*mut PrintExtension),
-    pub GetNativeFunctionTemplate: unsafe fn(*mut PrintExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
-}
-
-pub static PrintExtension_VTABLE: rt::Const<(rt::VTable<PrintExtension_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: PrintExtension_vtable {
-        destroy: PrintExtension::dtor,
-        delete: |p0| unsafe {
-            PrintExtension::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        GetNativeFunctionTemplate: |p0, p1, p2| unsafe {
-            PrintExtension::GetNativeFunctionTemplate(p0, p1, rt::same_bytes(p2))
-        },
-    },
-},));
-
 impl PrintExtension {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Extension::dtor(this as *mut Extension); }
+    pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Extension::ctor(
+    pub unsafe fn construct(this: *mut Self) {
+        Extension::construct(
             this as *mut Extension,
             c"v8/print".as_ptr(),
             c"native function print();".as_ptr(),
@@ -135,6 +59,80 @@ impl PrintExtension {
             std::ptr::null_mut::<*const i8>(),
             -1,
         );
-        (*this).base.vptr = &raw const PrintExtension_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = &raw const PRINT_EXTENSION_VTABLE.0.0.slots as *const rt::Table;
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PrintExtensionVtable {
+    pub destroy: unsafe fn(*mut PrintExtension),
+    pub delete: unsafe fn(*mut PrintExtension),
+    pub get_native_function_template: unsafe fn(*mut PrintExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
+}
+
+pub static PRINT_EXTENSION_VTABLE: rt::Const<(rt::VTable<PrintExtensionVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: PrintExtensionVtable {
+        destroy: PrintExtension::destroy,
+        delete: |p0| unsafe {
+            PrintExtension::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        get_native_function_template: |p0, p1, p2| unsafe {
+            PrintExtension::get_native_function_template(p0, p1, rt::same_bytes(p2))
+        },
+    },
+},));
+
+impl Construct for PrintExtension {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { PrintExtension::construct(this) }
+}
+
+impl PrintExtension {
+    pub unsafe fn get_native_function_template(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        str_: Local<String>,
+    ) -> Local<FunctionTemplate> {
+        FunctionTemplate::make(
+            isolate,
+            Some(Self::print),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
+            0,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
+            std::ptr::null::<CFunction>(),
+            0,
+            0,
+            0,
+        )
+    }
+
+    pub unsafe fn print(info: *const FunctionCallbackInfo<Value>) {
+        let mut i: i32 = 0;
+        while i < FunctionCallbackInfo::<Value>::length(info) {
+            {
+                if i != 0 {
+                    rt::printf(c" ".as_ptr(), rt::va!());
+                }
+                let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo::<Value>::get_isolate(info)));
+                rt::object!(
+                    str_ = Utf8Value::construct(
+                        FunctionCallbackInfo::<Value>::get_isolate(info),
+                        FunctionCallbackInfo::<Value>::index(info, i)
+                    )
+                );
+                if Utf8Value::deref(str_).is_null() {
+                    return;
+                }
+                rt::printf(c"%s".as_ptr(), rt::va!(Utf8Value::deref(str_)));
+            }
+            i += 1;
+        }
+        rt::printf(c"\n".as_ptr(), rt::va!());
     }
 }

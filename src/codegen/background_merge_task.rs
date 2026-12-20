@@ -4,11 +4,9 @@
 //
 // From src/codegen/background-merge-task.h
 
-use crate::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
-use crate::lib::__vector::vector::{
-    vector_Handle_ScopeInfo, vector_Handle_SharedFunctionInfo, vector_NewCompiledDataForCachedSfi,
-};
-use crate::lib::unordered_set::unordered_set_i32;
+use crate::lib::memory::UniquePtrPersistentHandles;
+use crate::lib::unordered_set::UnorderedSetI32EqualTo;
+use crate::lib::vector::{VectorNewCompiledDataForCachedSfi, VectorScopeInfo, VectorSharedFunctionInfoHandleAllocator};
 use crate::src::handles::handles::Handle;
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::objects::script::Script;
@@ -20,57 +18,46 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BackgroundMergeTask {
-    pub persistent_handles_: unique_ptr_PersistentHandles,
+    pub persistent_handles: UniquePtrPersistentHandles,
     // Data from main thread:
-    pub cached_script_: MaybeHandle<Script>,
+    pub cached_script: MaybeHandle<Script>,
     // Data from background thread:
     /// The top-level SharedFunctionInfo from the cached script, if one existed,
     /// just to keep it alive.
-    pub toplevel_sfi_from_cached_script_: MaybeHandle<SharedFunctionInfo>,
+    pub toplevel_sfi_from_cached_script: MaybeHandle<SharedFunctionInfo>,
     /// New SharedFunctionInfos which are used because there was no corresponding
     /// SharedFunctionInfo in the cached script. The main thread must:
     /// 1. Check whether the cached script gained corresponding SharedFunctionInfos
     ///    for any of these, and if so, redo the merge.
     /// 2. Update the cached script's infos list to refer to these.
-    pub used_new_sfis_: vector_Handle_SharedFunctionInfo,
-    pub used_new_scope_infos_: vector_Handle_ScopeInfo,
-    pub new_compiled_data_for_cached_sfis_: vector_NewCompiledDataForCachedSfi,
-    pub sfis_without_scope_info_: unordered_set_i32,
-    pub state_: BackgroundMergeTask_State,
-}
-
-impl rt::Destroy for BackgroundMergeTask {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut BackgroundMergeTask) { BackgroundMergeTask::dtor(this) }
+    pub used_new_sfis: VectorSharedFunctionInfoHandleAllocator,
+    pub used_new_scope_infos: VectorScopeInfo,
+    pub new_compiled_data_for_cached_sfis: VectorNewCompiledDataForCachedSfi,
+    pub sfis_without_scope_info: UnorderedSetI32EqualTo,
+    pub state: BackgroundMergeTaskState,
 }
 
 impl BackgroundMergeTask {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).persistent_handles_ = unique_ptr_PersistentHandles::new_157();
-        (*this).cached_script_ = MaybeHandle::<Script>::new();
-        (*this).toplevel_sfi_from_cached_script_ = MaybeHandle::<SharedFunctionInfo>::new();
-        (*this).used_new_sfis_ = vector_Handle_SharedFunctionInfo::new();
-        (*this).used_new_scope_infos_ = vector_Handle_ScopeInfo::new();
-        (*this).new_compiled_data_for_cached_sfis_ = vector_NewCompiledDataForCachedSfi::new();
-        (*this).sfis_without_scope_info_ = unordered_set_i32::new();
-        (*this).state_ = Self::kNotStarted;
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).persistent_handles = UniquePtrPersistentHandles::new();
+        (*this).cached_script = MaybeHandle::<Script>::new();
+        (*this).toplevel_sfi_from_cached_script = MaybeHandle::<SharedFunctionInfo>::new();
+        (*this).used_new_sfis = VectorSharedFunctionInfoHandleAllocator::new();
+        (*this).used_new_scope_infos = VectorScopeInfo::new();
+        (*this).new_compiled_data_for_cached_sfis = VectorNewCompiledDataForCachedSfi::new();
+        (*this).sfis_without_scope_info = UnorderedSetI32EqualTo::new();
+        (*this).state = BackgroundMergeTaskState::NotStarted;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        unordered_set_i32::__Cr_dtor_eee2f(&raw mut (*this).sfis_without_scope_info_);
-        vector_NewCompiledDataForCachedSfi::__Cr_dtor_6810b(&raw mut (*this).new_compiled_data_for_cached_sfis_);
-        vector_Handle_ScopeInfo::__Cr_dtor_6810b(&raw mut (*this).used_new_scope_infos_);
-        vector_Handle_SharedFunctionInfo::__Cr_dtor_6810b(&raw mut (*this).used_new_sfis_);
-        unique_ptr_PersistentHandles::__Cr_dtor_6d1e6(&raw mut (*this).persistent_handles_);
+    pub unsafe fn destroy(this: *mut Self) {
+        UnorderedSetI32EqualTo::destroy(&raw mut (*this).sfis_without_scope_info);
+        VectorNewCompiledDataForCachedSfi::destroy(&raw mut (*this).new_compiled_data_for_cached_sfis);
+        VectorScopeInfo::destroy(&raw mut (*this).used_new_scope_infos);
+        VectorSharedFunctionInfoHandleAllocator::destroy(&raw mut (*this).used_new_sfis);
+        UniquePtrPersistentHandles::destroy_2::<()>(&raw mut (*this).persistent_handles);
     }
-
-    #[inline]
-    pub unsafe fn HasPendingBackgroundWork(this: *const Self) -> bool { (*this).state_ == Self::kPendingBackgroundWork }
-
-    #[inline]
-    pub unsafe fn HasPendingForegroundWork(this: *const Self) -> bool { (*this).state_ == Self::kPendingForegroundWork }
 }
 
 /// SharedFunctionInfos from the cached script which were not compiled, with
@@ -80,15 +67,33 @@ impl BackgroundMergeTask {
 /// from the cached script.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BackgroundMergeTask_NewCompiledDataForCachedSfi {
+pub struct NewCompiledDataForCachedSfi {
     pub cached_sfi: Handle<SharedFunctionInfo>,
     pub new_sfi: Handle<SharedFunctionInfo>,
 }
 
-pub type BackgroundMergeTask_State = u32;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BackgroundMergeTaskState {
+    NotStarted,
+    PendingBackgroundWork,
+    PendingForegroundWork,
+    Done,
+}
+
 impl BackgroundMergeTask {
-    pub const kNotStarted: BackgroundMergeTask_State = 0;
-    pub const kPendingBackgroundWork: BackgroundMergeTask_State = 1;
-    pub const kPendingForegroundWork: BackgroundMergeTask_State = 2;
-    pub const kDone: BackgroundMergeTask_State = 3;
+    #[inline]
+    pub unsafe fn has_pending_background_work(this: *const Self) -> bool {
+        matches!((*this).state, BackgroundMergeTaskState::PendingBackgroundWork)
+    }
+
+    #[inline]
+    pub unsafe fn has_pending_foreground_work(this: *const Self) -> bool {
+        matches!((*this).state, BackgroundMergeTaskState::PendingForegroundWork)
+    }
+}
+
+impl rt::Destroy for BackgroundMergeTask {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut BackgroundMergeTask) { BackgroundMergeTask::destroy(this) }
 }

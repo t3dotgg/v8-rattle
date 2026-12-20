@@ -4,14 +4,13 @@
 //
 // From src/codegen/x64/macro-assembler-x64.h
 
-use crate::src::base::bit_field::{BitField_CodeKind_0_4, BitField_FunctionKind_0_5, base_kShift_185f4};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitFieldCodeKind, BitFieldFunctionKind0};
 
-pub const MacroAssembler_DecodeField_BitField_FunctionKind_0_5_shift: i32 = base_kShift_185f4;
+pub const DECODE_FIELD_SHIFT_FUNCTION_KIND: i32 = BIT_FIELD_SHIFT_0;
 
-pub const MacroAssembler_DecodeField_BitField_CodeKind_0_4_shift: i32 = base_kShift_185f4;
+pub const DECODE_FIELD_SHIFT_CODE_KIND: i32 = BIT_FIELD_SHIFT_0;
 
-pub const MacroAssembler_DecodeField_BitField_CodeKind_0_4_mask: i32 =
-    (BitField_CodeKind_0_4::base_kMask_1c511 >> base_kShift_185f4) as i32;
+pub const DECODE_FIELD_MASK_CODE_KIND: i32 = (BitFieldCodeKind::MASK_CODE_KIND >> BIT_FIELD_SHIFT_0) as i32;
 
-pub const MacroAssembler_DecodeField_BitField_FunctionKind_0_5_mask: i32 =
-    (BitField_FunctionKind_0_5::base_kMask_ab845 >> base_kShift_185f4) as i32;
+pub const DECODE_FIELD_MASK_FUNCTION_KIND: i32 =
+    (BitFieldFunctionKind0::MASK_FUNCTION_KIND >> BIT_FIELD_SHIFT_0) as i32;

@@ -4,8 +4,8 @@
 //
 // From src/base/discriminated-union.h
 
-use crate::src::maglev::maglev_ir::DeoptFrame_FrameType;
-use crate::src::snapshot::serializer_deserializer::SerializerDeserializer_ExternalReferenceKind;
+use crate::src::maglev::maglev_ir::FrameType;
+use crate::src::snapshot::serializer_deserializer::ExternalReferenceKind;
 
 /// A variant-like discriminated union type, which takes a discriminating enum
 /// and a set of types. The enum must have as many elements as the number of
@@ -31,51 +31,51 @@ use crate::src::snapshot::serializer_deserializer::SerializerDeserializer_Extern
 ///     }
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DiscriminatedUnion_f0d8 {
-    pub data_: [i8; 7],
-    pub tag_: u8,
+pub struct DiscriminatedUnionExternalReferenceKind {
+    pub data: [i8; 7],
+    pub tag: u8,
 }
 
 #[repr(C, align(8))]
 #[derive(Clone, Copy)]
-pub struct DiscriminatedUnion_FrameType_93eb {
-    pub data_: [i8; 48],
-    pub tag_: u8,
+pub struct DiscriminatedUnionFrameType {
+    pub data: [i8; 48],
+    pub tag: u8,
 }
 
-impl DiscriminatedUnion_f0d8 {
+impl DiscriminatedUnionExternalReferenceKind {
     /// Construct with known type.
     #[inline]
-    pub unsafe fn ctor<T: Copy, const N: usize>(this: *mut Self, data: T) {
+    pub unsafe fn construct<T: Copy, const N: usize>(this: *mut Self, data: T) {
         let index = N;
-        (*this).tag_ = index as u8;
-        rt::new_at(&raw mut (*this).data_ as *mut T, data);
+        (*this).tag = index as u8;
+        rt::new_at(&raw mut (*this).data as *mut T, data);
     }
 
     #[inline]
-    pub unsafe fn tag(self) -> SerializerDeserializer_ExternalReferenceKind { self.tag_ }
+    pub unsafe fn tag(self) -> ExternalReferenceKind { ExternalReferenceKind::external_reference_kind(self.tag) }
 
     /// Get union member by tag.
     #[inline]
-    pub unsafe fn get<T: Copy>(this: *mut Self) -> *mut T { &raw mut (*this).data_ as *mut T }
+    pub unsafe fn get<T: Copy>(this: *mut Self) -> *mut T { &raw mut (*this).data as *mut T }
 }
 
-impl DiscriminatedUnion_FrameType_93eb {
+impl DiscriminatedUnionFrameType {
     #[inline]
-    pub unsafe fn ctor<T: Copy, const N: usize>(this: *mut Self, data: *mut T) {
+    pub unsafe fn construct<T: Copy, const N: usize>(this: *mut Self, data: *mut T) {
         let index = N;
-        (*this).tag_ = index as u8;
-        rt::new_at(&raw mut (*this).data_ as *mut T, *data);
+        (*this).tag = index as u8;
+        rt::new_at(&raw mut (*this).data as *mut T, *data);
     }
 
     #[inline]
-    pub unsafe fn tag(this: *const Self) -> DeoptFrame_FrameType { (*this).tag_ as DeoptFrame_FrameType }
+    pub unsafe fn tag(this: *const Self) -> FrameType { FrameType::frame_type((*this).tag as i32) }
 
     /// Get union member by type.
     #[inline]
-    pub unsafe fn get_const<T: Copy>(this: *const Self) -> *const T { &raw const (*this).data_ as *const T }
+    pub unsafe fn get<T: Copy>(this: *const Self) -> *const T { &raw const (*this).data as *const T }
 
     /// Get union member by type.
     #[inline]
-    pub unsafe fn get<T: Copy>(this: *mut Self) -> *mut T { &raw mut (*this).data_ as *mut T }
+    pub unsafe fn get_mut<T: Copy>(this: *mut Self) -> *mut T { &raw mut (*this).data as *mut T }
 }

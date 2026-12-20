@@ -159,7 +159,7 @@ impl perf_event_attr {
     #[inline(always)]
     pub unsafe fn kprobe_addr(&self) -> *mut u64 { &raw const self.bp_len as *mut u64 }
 
-    /// for perf_[k,u]probe
+    /// for perf[k,u]probe
     #[inline(always)]
     pub unsafe fn probe_offset(&self) -> *mut u64 { &raw const self.bp_len as *mut u64 }
 

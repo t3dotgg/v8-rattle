@@ -17,7 +17,7 @@
 //
 // From third_party/icu/source/i18n/unicode/fpositer.h
 
-use crate::imports::icu_78_dtor_dc434;
+use crate::imports::destroy_22;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::opaque::UVector32;
 
@@ -35,5 +35,5 @@ pub struct FieldPositionIterator {
 
 impl rt::Destroy for FieldPositionIterator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FieldPositionIterator) { icu_78_dtor_dc434(this) }
+    unsafe fn destroy(this: *mut FieldPositionIterator) { destroy_22(this) }
 }

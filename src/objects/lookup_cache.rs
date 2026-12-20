@@ -6,61 +6,8 @@
 
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
-use crate::src::objects::tagged::internal_Tagged_c3d49;
+use crate::src::objects::tagged::Tagged;
 use rt::offset_of;
-
-impl DescriptorLookupCache {
-    /// Every unique name knows its hash, so nothing has to be called here. The caller, a loop without calls, needs that.
-    #[inline(always)]
-    pub unsafe fn Hash(source: internal_Tagged_c3d49<Map>, name: internal_Tagged_c3d49<Name>) -> i32 {
-        let (source, name) = (
-            rt::bit_cast::<internal_Tagged_c3d49<Map>, usize>(source) as u32,
-            rt::bit_cast::<internal_Tagged_c3d49<Name>, usize>(name),
-        );
-        let field = *(name.wrapping_add(const { core::mem::offset_of!(Name, raw_hash_field_) } - TAG) as *const u32);
-        ((source >> 2 ^ field >> 2) & (Self::kLength as u32).wrapping_sub(1)) as i32
-    }
-
-    /// Lookup descriptor index for (map, name).
-    /// If absent, kAbsent is returned.
-    #[inline]
-    pub unsafe fn Lookup(
-        this: *mut Self,
-        source: internal_Tagged_c3d49<Map>,
-        name: internal_Tagged_c3d49<Name>,
-    ) -> i32 {
-        let index = Self::Hash(source, name);
-        let key = (&raw mut (*this).keys_ as *mut DescriptorLookupCache_Key).offset(index as isize);
-        // Pointers in the table might be stale, so use SafeEquals.
-        if (*key).source.base.base.SafeEquals_1(source.base.base) && (*key).name.base.base.SafeEquals_1(name.base.base)
-        {
-            return *(&raw mut (*this).results_ as *mut i32).offset(index as isize);
-        }
-        Self::kAbsent
-    }
-
-    /// Update an element in the cache.
-    #[inline]
-    pub unsafe fn Update(
-        this: *mut Self,
-        source: internal_Tagged_c3d49<Map>,
-        name: internal_Tagged_c3d49<Name>,
-        result: i32,
-    ) {
-        let index = Self::Hash(source, name);
-        let key = (&raw mut (*this).keys_ as *mut DescriptorLookupCache_Key).offset(index as isize);
-        (*key).source = source;
-        (*key).name = name;
-        *(&raw mut (*this).results_ as *mut i32).offset(index as isize) = result;
-    }
-
-    pub unsafe fn Clear(this: *mut Self) {
-        for index in 0..Self::kLength {
-            (*(&raw mut (*this).keys_ as *mut DescriptorLookupCache_Key).offset(index as isize)).source =
-                <internal_Tagged_c3d49<Map>>::new();
-        }
-    }
-}
 
 /// Cache for mapping (map, property name) into descriptor index.
 /// The cache contains both positive and negative results.
@@ -69,43 +16,81 @@ impl DescriptorLookupCache {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DescriptorLookupCache {
-    pub keys_: [DescriptorLookupCache_Key; DescriptorLookupCache::kLength as usize],
-    pub results_: [i32; DescriptorLookupCache::kLength as usize],
-}
-
-impl DescriptorLookupCache {
-    pub const kAbsent: i32 = -2;
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        rt::construct_array(
-            &raw mut (*this).keys_ as *mut DescriptorLookupCache_Key,
-            rt::len(&raw const (*this).keys_),
-            |e_1| *e_1 = DescriptorLookupCache_Key::new(),
-        );
-        for i in 0..Self::kLength {
-            (*(&raw mut (*this).keys_ as *mut DescriptorLookupCache_Key).offset(i as isize)).source =
-                <internal_Tagged_c3d49<Map>>::new();
-            (*(&raw mut (*this).keys_ as *mut DescriptorLookupCache_Key).offset(i as isize)).name =
-                <internal_Tagged_c3d49<Name>>::new();
-            *(&raw mut (*this).results_ as *mut i32).offset(i as isize) = Self::kAbsent;
-        }
-    }
-
-    pub const kLength: i32 = 64;
+    pub keys: [DescriptorLookupCacheKey; DescriptorLookupCache::LENGTH as usize],
+    pub results: [i32; DescriptorLookupCache::LENGTH as usize],
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DescriptorLookupCache_Key {
-    pub source: internal_Tagged_c3d49<Map>,
-    pub name: internal_Tagged_c3d49<Name>,
+pub struct DescriptorLookupCacheKey {
+    pub source: Tagged<Map>,
+    pub name: Tagged<Name>,
 }
 
-impl DescriptorLookupCache_Key {
+impl DescriptorLookupCache {
+    pub const ABSENT: i32 = -2;
+
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { source: <internal_Tagged_c3d49<Map>>::new(), name: <internal_Tagged_c3d49<Name>>::new() }
+    pub unsafe fn construct(this: *mut Self) {
+        rt::construct_array(
+            &raw mut (*this).keys as *mut DescriptorLookupCacheKey,
+            rt::len(&raw const (*this).keys),
+            |e_1| *e_1 = DescriptorLookupCacheKey::new(),
+        );
+        for i in 0..Self::LENGTH {
+            (*(&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(i as isize)).source =
+                <Tagged<Map>>::new();
+            (*(&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(i as isize)).name = <Tagged<Name>>::new();
+            *(&raw mut (*this).results as *mut i32).offset(i as isize) = Self::ABSENT;
+        }
+    }
+
+    pub const LENGTH: i32 = 64;
+}
+
+impl DescriptorLookupCacheKey {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { source: <Tagged<Map>>::new(), name: <Tagged<Name>>::new() } }
+}
+
+impl DescriptorLookupCache {
+    /// Every unique name knows its hash, so nothing has to be called here. The caller, a loop without calls, needs that.
+    #[inline(always)]
+    pub unsafe fn hash(source: Tagged<Map>, name: Tagged<Name>) -> i32 {
+        let (source, name) =
+            (rt::bit_cast::<Tagged<Map>, usize>(source) as u32, rt::bit_cast::<Tagged<Name>, usize>(name));
+        let field = *(name.wrapping_add(const { core::mem::offset_of!(Name, raw_hash_field) } - TAG) as *const u32);
+        ((source >> 2 ^ field >> 2) & (Self::LENGTH as u32).wrapping_sub(1)) as i32
+    }
+
+    /// Lookup descriptor index for (map, name).
+    /// If absent, ABSENT is returned.
+    #[inline]
+    pub unsafe fn lookup(this: *mut Self, source: Tagged<Map>, name: Tagged<Name>) -> i32 {
+        let index = Self::hash(source, name);
+        let key = (&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(index as isize);
+        // Pointers in the table might be stale, so use safe_equals.
+        if (*key).source.base.base.safe_equals(source.base.base) && (*key).name.base.base.safe_equals(name.base.base) {
+            return *(&raw mut (*this).results as *mut i32).offset(index as isize);
+        }
+        Self::ABSENT
+    }
+
+    /// Update an element in the cache.
+    #[inline]
+    pub unsafe fn update(this: *mut Self, source: Tagged<Map>, name: Tagged<Name>, result: i32) {
+        let index = Self::hash(source, name);
+        let key = (&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(index as isize);
+        (*key).source = source;
+        (*key).name = name;
+        *(&raw mut (*this).results as *mut i32).offset(index as isize) = result;
+    }
+
+    pub unsafe fn clear(this: *mut Self) {
+        for index in 0..Self::LENGTH {
+            (*(&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(index as isize)).source =
+                <Tagged<Map>>::new();
+        }
     }
 }
 

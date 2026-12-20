@@ -9,5 +9,5 @@ use crate::test_::common::collector::Collector;
 impl Collector<i8> {
     /// Total number of elements added to collector so far.
     #[inline]
-    pub unsafe fn size(this: *mut Self) -> i32 { (*this).size_ }
+    pub unsafe fn size(this: *mut Self) -> i32 { (*this).size }
 }

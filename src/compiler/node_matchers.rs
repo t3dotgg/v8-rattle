@@ -5,298 +5,263 @@
 //
 // From src/compiler/node-matchers.cc, src/compiler/node-matchers.h
 
-use crate::lib::__math::traits::{isnan, isnormal_f64};
-use crate::lib::__utility::swap::__Cr_swap_T_T_41_32cc5;
-use crate::src::base::bits::IsPowerOfTwo_usize;
-use crate::src::base::bounds::{IsInRange_isize_isize, base_IsInRange_T_T_T_20_45e13};
-use crate::src::base::flags::{Flags, base_op_or_T_T_62dcf};
-use crate::src::base::logging::V8_Fatal;
+use crate::experimental::fuzztests::modules_fuzztest::AssignMove;
+use crate::experimental::redline::fast::scope;
+use crate::lib::math::{isnan, isnormal_f64};
+use crate::lib::utility::swap_ref_3;
+use crate::src::base::flags;
+use crate::src::base::bits::is_power_of_two_usize;
+use crate::src::base::bounds::{is_in_range, is_in_range_isize};
+use crate::src::base::flags::Flags;
+use crate::src::base::logging::check;
 use crate::src::base::numbers::double::Double;
-use crate::src::codegen::external_reference::{ExternalReference, op_eq};
+use crate::src::codegen::external_reference::{ExternalReference, eq};
+use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::compiler::heap_refs::HeapObjectRef;
-use crate::src::compiler::js_heap_broker::{JSHeapBroker, MakeRefAssumeMemoryFence_HeapObject};
-use crate::src::compiler::node::{Node, Node_UseEdges_iterator, Node_Uses_const_iterator};
+use crate::src::compiler::js_heap_broker::{JSHeapBroker, make_ref_assume_memory_fence_handle_heap_object};
+use crate::src::compiler::node::{Node, UseEdgesIterator, UsesConstIterator};
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
+use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
 use crate::src::compiler::operator::{
-    OpEqualTo_f32, OpEqualTo_f64, OpHash_f32, OpHash_f64, OpParameter, Operator, Operator_Property,
-    compiler_OpEqualTo_47585, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5, compiler_OpHash_e91c9,
+    OpEqualTo, OpEqualToF32, OpEqualToF64, OpEqualToHandle, OpHash, OpHashF32, OpHashF64, OpHashHandle, Operator,
+    OperatorProperty, op_parameter,
 };
-use crate::src::copies::lib::__math::traits::{signbit_void, signbit_void_f64};
-use crate::src::copies::lib::__utility::swap::{swap_Float32Matcher, swap_Float64Matcher, swap_HeapObjectMatcher};
+use crate::src::copies::lib::math::{signbit, signbit_f64};
 use crate::src::handles::handles::Handle;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::utils::boxed_float::Float64;
-
-impl NodeMatcher {
-    pub unsafe fn IsComparison(this: *const Self) -> bool { IrOpcode::IsComparisonOpcode((*this).opcode()) }
-}
-
-impl BranchMatcher {
-    pub unsafe fn ctor(this: *mut Self, branch: *mut Node) {
-        *(this as *mut NodeMatcher) = NodeMatcher::new(branch);
-        (*this).if_true_ = std::ptr::null_mut::<Node>();
-        (*this).if_false_ = std::ptr::null_mut::<Node>();
-        if Node::opcode(branch) != IrOpcode::kBranch {
-            return;
-        }
-        let range_1 = Node::uses(branch);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let use_ = begin_1.op_deref();
-            if Node::opcode(use_) == IrOpcode::kIfTrue {
-                (*this).if_true_ = use_;
-            } else if Node::opcode(use_) == IrOpcode::kIfFalse {
-                (*this).if_false_ = use_;
-            }
-            Node_Uses_const_iterator::op_inc(&raw mut begin_1);
-        }
-    }
-}
-
-impl DiamondMatcher {
-    pub unsafe fn ctor(this: *mut Self, merge: *mut Node) {
-        *(this as *mut NodeMatcher) = NodeMatcher::new(merge);
-        (*this).branch_ = std::ptr::null_mut::<Node>();
-        (*this).if_true_ = std::ptr::null_mut::<Node>();
-        (*this).if_false_ = std::ptr::null_mut::<Node>();
-        if Node::InputCount(merge) != 2 {
-            return;
-        }
-        if Node::opcode(merge) != IrOpcode::kMerge {
-            return;
-        }
-        let input0 = Node::InputAt(merge, 0);
-        if Node::InputCount(input0) != 1 {
-            return;
-        }
-        let input1 = Node::InputAt(merge, 1);
-        if Node::InputCount(input1) != 1 {
-            return;
-        }
-        let branch = Node::InputAt(input0, 0);
-        if branch != Node::InputAt(input1, 0) {
-            return;
-        }
-        if Node::opcode(branch) != IrOpcode::kBranch {
-            return;
-        }
-        if Node::opcode(input0) == IrOpcode::kIfTrue && Node::opcode(input1) == IrOpcode::kIfFalse {
-            (*this).branch_ = branch;
-            (*this).if_true_ = input0;
-            (*this).if_false_ = input1;
-        } else if Node::opcode(input0) == IrOpcode::kIfFalse && Node::opcode(input1) == IrOpcode::kIfTrue {
-            (*this).branch_ = branch;
-            (*this).if_true_ = input1;
-            (*this).if_false_ = input0;
-        }
-    }
-}
 
 /// A pattern matcher for nodes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeMatcher {
-    pub node_: *mut Node,
+    pub node: *mut Node,
 }
 
 impl NodeMatcher {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
+    pub unsafe fn new(node: *mut Node) -> Self { Self { node } }
 
     #[inline]
-    pub unsafe fn node(self) -> *mut Node { self.node_ }
+    pub unsafe fn node(self) -> *mut Node { self.node }
 
     #[inline]
     pub unsafe fn op(self) -> *const Operator { Node::op(self.node()) }
 
     #[inline]
-    pub unsafe fn opcode(self) -> IrOpcode_Value { Node::opcode(self.node()) }
+    pub unsafe fn opcode(self) -> IrOpcodeValue { Node::opcode(self.node()) }
 
     #[inline]
-    pub unsafe fn HasProperty(self, property: Operator_Property) -> bool { Operator::HasProperty(self.op(), property) }
+    pub unsafe fn has_property(self, property: OperatorProperty) -> bool { Operator::has_property(self.op(), property) }
 
     #[inline]
-    pub unsafe fn InputAt(self, index: i32) -> *mut Node { Node::InputAt(self.node(), index) }
+    pub unsafe fn input_at(self, index: i32) -> *mut Node { Node::input_at(self.node(), index) }
 
     #[inline]
-    pub unsafe fn Equals(self, node: *const Node) -> bool { self.node_ as *const Node == node }
+    pub unsafe fn equals(self, node: *const Node) -> bool { self.node as *const Node == node }
 
     #[inline]
-    pub unsafe fn IsAllocate(self) -> bool { self.opcode() == IrOpcode::kAllocate }
+    pub unsafe fn is_allocate(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Allocate) }
 
     #[inline]
-    pub unsafe fn IsBitcastTaggedToWordForTagAndSmiBits(self) -> bool {
-        self.opcode() == IrOpcode::kBitcastTaggedToWordForTagAndSmiBits
+    pub unsafe fn is_bitcast_tagged_to_word_for_tag_and_smi_bits(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::BitcastTaggedToWordForTagAndSmiBits)
     }
 
     #[inline]
-    pub unsafe fn IsBitcastWordToTaggedSigned(self) -> bool { self.opcode() == IrOpcode::kBitcastWordToTaggedSigned }
-
-    #[inline]
-    pub unsafe fn IsBooleanNot(self) -> bool { self.opcode() == IrOpcode::kBooleanNot }
-
-    #[inline]
-    pub unsafe fn IsChangeBitToTagged(self) -> bool { self.opcode() == IrOpcode::kChangeBitToTagged }
-
-    #[inline]
-    pub unsafe fn IsChangeFloat32ToFloat64(self) -> bool { self.opcode() == IrOpcode::kChangeFloat32ToFloat64 }
-
-    #[inline]
-    pub unsafe fn IsChangeFloat64OrUndefinedToTagged(self) -> bool {
-        self.opcode() == IrOpcode::kChangeFloat64OrUndefinedToTagged
+    pub unsafe fn is_bitcast_word_to_tagged_signed(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::BitcastWordToTaggedSigned)
     }
 
     #[inline]
-    pub unsafe fn IsChangeFloat64ToInt64(self) -> bool { self.opcode() == IrOpcode::kChangeFloat64ToInt64 }
+    pub unsafe fn is_boolean_not(self) -> bool { matches!(self.opcode(), IrOpcodeValue::BooleanNot) }
 
     #[inline]
-    pub unsafe fn IsChangeFloat64ToTagged(self) -> bool { self.opcode() == IrOpcode::kChangeFloat64ToTagged }
+    pub unsafe fn is_change_bit_to_tagged(self) -> bool { matches!(self.opcode(), IrOpcodeValue::ChangeBitToTagged) }
 
     #[inline]
-    pub unsafe fn IsChangeFloat64ToTaggedPointer(self) -> bool {
-        self.opcode() == IrOpcode::kChangeFloat64ToTaggedPointer
+    pub unsafe fn is_change_float32_to_float64(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::ChangeFloat32ToFloat64)
     }
 
     #[inline]
-    pub unsafe fn IsChangeInt31ToTaggedSigned(self) -> bool { self.opcode() == IrOpcode::kChangeInt31ToTaggedSigned }
-
-    #[inline]
-    pub unsafe fn IsChangeInt32ToFloat64(self) -> bool { self.opcode() == IrOpcode::kChangeInt32ToFloat64 }
-
-    #[inline]
-    pub unsafe fn IsChangeInt32ToInt64(self) -> bool { self.opcode() == IrOpcode::kChangeInt32ToInt64 }
-
-    #[inline]
-    pub unsafe fn IsChangeInt32ToTagged(self) -> bool { self.opcode() == IrOpcode::kChangeInt32ToTagged }
-
-    #[inline]
-    pub unsafe fn IsChangeInt64ToFloat64(self) -> bool { self.opcode() == IrOpcode::kChangeInt64ToFloat64 }
-
-    #[inline]
-    pub unsafe fn IsChangeTaggedSignedToInt32(self) -> bool { self.opcode() == IrOpcode::kChangeTaggedSignedToInt32 }
-
-    #[inline]
-    pub unsafe fn IsChangeTaggedToBit(self) -> bool { self.opcode() == IrOpcode::kChangeTaggedToBit }
-
-    #[inline]
-    pub unsafe fn IsChangeTaggedToTaggedPointer(self) -> bool {
-        self.opcode() == IrOpcode::kChangeTaggedToTaggedPointer
+    pub unsafe fn is_change_float64_or_undefined_to_tagged(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::ChangeFloat64OrUndefinedToTagged)
     }
 
     #[inline]
-    pub unsafe fn IsChangeTaggedToTaggedSigned(self) -> bool { self.opcode() == IrOpcode::kChangeTaggedToTaggedSigned }
+    pub unsafe fn is_change_float64_to_int64(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::ChangeFloat64ToInt64)
+    }
 
     #[inline]
-    pub unsafe fn IsChangeUint32ToFloat64(self) -> bool { self.opcode() == IrOpcode::kChangeUint32ToFloat64 }
+    pub unsafe fn is_change_float64_to_tagged(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::ChangeFloat64ToTagged)
+    }
 
     #[inline]
-    pub unsafe fn IsChangeUint32ToTagged(self) -> bool { self.opcode() == IrOpcode::kChangeUint32ToTagged }
+    pub unsafe fn is_change_float64_to_tagged_pointer(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::ChangeFloat64ToTaggedPointer)
+    }
 
     #[inline]
-    pub unsafe fn IsChangeUint32ToUint64(self) -> bool { self.opcode() == IrOpcode::kChangeUint32ToUint64 }
+    pub unsafe fn is_change_int31_to_tagged_signed(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::ChangeInt31ToTaggedSigned)
+    }
 
     #[inline]
-    pub unsafe fn IsCheckClosure(self) -> bool { self.opcode() == IrOpcode::kCheckClosure }
+    pub unsafe fn is_change_int32_to_float64(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::ChangeInt32ToFloat64)
+    }
 
     #[inline]
-    pub unsafe fn IsCheckHeapObject(self) -> bool { self.opcode() == IrOpcode::kCheckHeapObject }
+    pub unsafe fn is_change_int32_to_int64(self) -> bool { matches!(self.opcode(), IrOpcodeValue::ChangeInt32ToInt64) }
 
     #[inline]
-    pub unsafe fn IsCheckSmi(self) -> bool { self.opcode() == IrOpcode::kCheckSmi }
+    pub unsafe fn is_change_int32_to_tagged(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::ChangeInt32ToTagged)
+    }
 
     #[inline]
-    pub unsafe fn IsFloat32RoundDown(self) -> bool { self.opcode() == IrOpcode::kFloat32RoundDown }
+    pub unsafe fn is_change_int64_to_float64(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::ChangeInt64ToFloat64)
+    }
 
     #[inline]
-    pub unsafe fn IsFloat64RoundDown(self) -> bool { self.opcode() == IrOpcode::kFloat64RoundDown }
+    pub unsafe fn is_change_tagged_signed_to_int32(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::ChangeTaggedSignedToInt32)
+    }
 
     #[inline]
-    pub unsafe fn IsHeapConstant(self) -> bool { self.opcode() == IrOpcode::kHeapConstant }
+    pub unsafe fn is_change_tagged_to_bit(self) -> bool { matches!(self.opcode(), IrOpcodeValue::ChangeTaggedToBit) }
 
     #[inline]
-    pub unsafe fn IsInt32Add(self) -> bool { self.opcode() == IrOpcode::kInt32Add }
+    pub unsafe fn is_change_tagged_to_tagged_pointer(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::ChangeTaggedToTaggedPointer)
+    }
 
     #[inline]
-    pub unsafe fn IsInt32Constant(self) -> bool { self.opcode() == IrOpcode::kInt32Constant }
+    pub unsafe fn is_change_tagged_to_tagged_signed(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::ChangeTaggedToTaggedSigned)
+    }
 
     #[inline]
-    pub unsafe fn IsInt32Mul(self) -> bool { self.opcode() == IrOpcode::kInt32Mul }
+    pub unsafe fn is_change_uint32_to_float64(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::ChangeUint32ToFloat64)
+    }
 
     #[inline]
-    pub unsafe fn IsInt32Sub(self) -> bool { self.opcode() == IrOpcode::kInt32Sub }
+    pub unsafe fn is_change_uint32_to_tagged(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::ChangeUint32ToTagged)
+    }
 
     #[inline]
-    pub unsafe fn IsInt64Add(self) -> bool { self.opcode() == IrOpcode::kInt64Add }
+    pub unsafe fn is_change_uint32_to_uint64(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::ChangeUint32ToUint64)
+    }
 
     #[inline]
-    pub unsafe fn IsInt64Constant(self) -> bool { self.opcode() == IrOpcode::kInt64Constant }
+    pub unsafe fn is_check_closure(self) -> bool { matches!(self.opcode(), IrOpcodeValue::CheckClosure) }
 
     #[inline]
-    pub unsafe fn IsInt64Mul(self) -> bool { self.opcode() == IrOpcode::kInt64Mul }
+    pub unsafe fn is_check_heap_object(self) -> bool { matches!(self.opcode(), IrOpcodeValue::CheckHeapObject) }
 
     #[inline]
-    pub unsafe fn IsInt64Sub(self) -> bool { self.opcode() == IrOpcode::kInt64Sub }
+    pub unsafe fn is_check_smi(self) -> bool { matches!(self.opcode(), IrOpcodeValue::CheckSmi) }
 
     #[inline]
-    pub unsafe fn IsJSCreate(self) -> bool { self.opcode() == IrOpcode::kJSCreate }
+    pub unsafe fn is_float32_round_down(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Float32RoundDown) }
 
     #[inline]
-    pub unsafe fn IsJSCreateClosure(self) -> bool { self.opcode() == IrOpcode::kJSCreateClosure }
+    pub unsafe fn is_float64_round_down(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Float64RoundDown) }
 
     #[inline]
-    pub unsafe fn IsLoad(self) -> bool { self.opcode() == IrOpcode::kLoad }
+    pub unsafe fn is_heap_constant(self) -> bool { matches!(self.opcode(), IrOpcodeValue::HeapConstant) }
 
     #[inline]
-    pub unsafe fn IsPhi(self) -> bool { self.opcode() == IrOpcode::kPhi }
+    pub unsafe fn is_int32_add(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Int32Add) }
 
     #[inline]
-    pub unsafe fn IsStore(self) -> bool { self.opcode() == IrOpcode::kStore }
+    pub unsafe fn is_int32_constant(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Int32Constant) }
 
     #[inline]
-    pub unsafe fn IsTruncateInt64ToInt32(self) -> bool { self.opcode() == IrOpcode::kTruncateInt64ToInt32 }
+    pub unsafe fn is_int32_mul(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Int32Mul) }
 
     #[inline]
-    pub unsafe fn IsWord32And(self) -> bool { self.opcode() == IrOpcode::kWord32And }
+    pub unsafe fn is_int32_sub(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Int32Sub) }
 
     #[inline]
-    pub unsafe fn IsWord32Equal(self) -> bool { self.opcode() == IrOpcode::kWord32Equal }
+    pub unsafe fn is_int64_add(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Int64Add) }
 
     #[inline]
-    pub unsafe fn IsWord32Or(self) -> bool { self.opcode() == IrOpcode::kWord32Or }
+    pub unsafe fn is_int64_constant(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Int64Constant) }
 
     #[inline]
-    pub unsafe fn IsWord32Sar(self) -> bool { self.opcode() == IrOpcode::kWord32Sar }
+    pub unsafe fn is_int64_mul(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Int64Mul) }
 
     #[inline]
-    pub unsafe fn IsWord32Shl(self) -> bool { self.opcode() == IrOpcode::kWord32Shl }
+    pub unsafe fn is_int64_sub(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Int64Sub) }
 
     #[inline]
-    pub unsafe fn IsWord32Shr(self) -> bool { self.opcode() == IrOpcode::kWord32Shr }
+    pub unsafe fn is_js_create(self) -> bool { matches!(self.opcode(), IrOpcodeValue::JSCreate) }
 
     #[inline]
-    pub unsafe fn IsWord32Xor(self) -> bool { self.opcode() == IrOpcode::kWord32Xor }
+    pub unsafe fn is_js_create_closure(self) -> bool { matches!(self.opcode(), IrOpcodeValue::JSCreateClosure) }
 
     #[inline]
-    pub unsafe fn IsWord64And(self) -> bool { self.opcode() == IrOpcode::kWord64And }
+    pub unsafe fn is_load(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Load) }
 
     #[inline]
-    pub unsafe fn IsWord64Sar(self) -> bool { self.opcode() == IrOpcode::kWord64Sar }
+    pub unsafe fn is_phi(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Phi) }
 
     #[inline]
-    pub unsafe fn IsWord64Shl(self) -> bool { self.opcode() == IrOpcode::kWord64Shl }
+    pub unsafe fn is_store(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Store) }
 
     #[inline]
-    pub unsafe fn IsWord64Shr(self) -> bool { self.opcode() == IrOpcode::kWord64Shr }
+    pub unsafe fn is_truncate_int64_to_int32(self) -> bool {
+        matches!(self.opcode(), IrOpcodeValue::TruncateInt64ToInt32)
+    }
 
     #[inline]
-    pub unsafe fn IsWord64Xor(self) -> bool { self.opcode() == IrOpcode::kWord64Xor }
+    pub unsafe fn is_word32_and(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Word32And) }
+
+    #[inline]
+    pub unsafe fn is_word32_equal(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Word32Equal) }
+
+    #[inline]
+    pub unsafe fn is_word32_or(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Word32Or) }
+
+    #[inline]
+    pub unsafe fn is_word32_sar(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Word32Sar) }
+
+    #[inline]
+    pub unsafe fn is_word32_shl(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Word32Shl) }
+
+    #[inline]
+    pub unsafe fn is_word32_shr(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Word32Shr) }
+
+    #[inline]
+    pub unsafe fn is_word32_xor(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Word32Xor) }
+
+    #[inline]
+    pub unsafe fn is_word64_and(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Word64And) }
+
+    #[inline]
+    pub unsafe fn is_word64_sar(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Word64Sar) }
+
+    #[inline]
+    pub unsafe fn is_word64_shl(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Word64Shl) }
+
+    #[inline]
+    pub unsafe fn is_word64_shr(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Word64Shr) }
+
+    #[inline]
+    pub unsafe fn is_word64_xor(self) -> bool { matches!(self.opcode(), IrOpcodeValue::Word64Xor) }
 }
 
 #[inline]
-pub unsafe fn SkipValueIdentities(mut node: *mut Node) -> *mut Node {
-    while NodeProperties::IsValueIdentity(node, &raw mut node) {}
+pub unsafe fn skip_value_identities(mut node: *mut Node) -> *mut Node {
+    while NodeProperties::is_value_identity(node, &raw mut node) {}
     node
 }
 
@@ -308,265 +273,284 @@ pub unsafe fn SkipValueIdentities(mut node: *mut Node) -> *mut Node {
 /// match value constants but delay reducing the node until a later phase.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ValueMatcher<T, const kOpcode: u32> {
+pub struct ValueMatcher<T, const OPCODE: u32> {
     pub base: NodeMatcher,
-    pub resolved_value_: T,
-    pub has_resolved_value_: bool,
+    pub resolved_value: T,
+    pub has_resolved_value: bool,
 }
 
-impl<T: Copy, const kOpcode: u32> ValueMatcher<T, kOpcode> {
+impl<T: Copy, const OPCODE: u32> ValueMatcher<T, OPCODE> {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
         *(this as *mut NodeMatcher) = (*p1).base;
-        (*this).resolved_value_ = (*p1).resolved_value_;
-        (*this).has_resolved_value_ = (*p1).has_resolved_value_;
+        (*this).resolved_value = (*p1).resolved_value;
+        (*this).has_resolved_value = (*p1).has_resolved_value;
         this
     }
 
     #[inline]
-    pub unsafe fn compiler_HasResolvedValue_const_eb855(this: *const Self) -> bool { (*this).has_resolved_value_ }
-
-    #[inline]
-    pub unsafe fn compiler_HasResolvedValue_const_a8ed3(self) -> bool { self.has_resolved_value_ }
-
-    #[inline]
-    pub unsafe fn compiler_ResolvedValue_const_3004d(this: *const Self) -> *const T {
-        rt::check!(Self::compiler_HasResolvedValue_const_eb855(this), V8_Fatal, c"HasResolvedValue()");
-        &raw const (*this).resolved_value_
-    }
-
-    #[inline]
-    pub unsafe fn compiler_ResolvedValue_const_d18cd(this: *const Self) -> *const T {
-        rt::check!((*this).compiler_HasResolvedValue_const_a8ed3(), V8_Fatal, c"HasResolvedValue()");
-        &raw const (*this).resolved_value_
-    }
-}
-
-pub type ValueMatcher_Handle_HeapObject_25 = ValueMatcher<Handle<HeapObject>, 25>;
-
-impl ValueMatcher<f64, 23> {
-    #[inline]
-    pub unsafe fn compiler_new_Node_ptr_038a6(mut node: *mut Node) -> Self {
-        let mut this = Self { base: NodeMatcher::new(node), resolved_value_: 0.0, has_resolved_value_: false };
-        node = SkipValueIdentities(node);
-        this.has_resolved_value_ = Node::opcode(node) == 23;
-        if this.has_resolved_value_ {
-            this.resolved_value_ = *OpParameter::<f64, OpEqualTo_f64, OpHash_f64>(Node::op(node));
-        }
-        this
-    }
-}
-
-impl ValueMatcher<f32, 30> {
-    #[inline]
-    pub unsafe fn compiler_new_Node_ptr_efc80(mut node: *mut Node) -> Self {
-        let mut this = Self { base: NodeMatcher::new(node), resolved_value_: 0.0, has_resolved_value_: false };
-        node = SkipValueIdentities(node);
-        this.has_resolved_value_ = Node::opcode(node) == 30;
-        if this.has_resolved_value_ {
-            this.resolved_value_ = *OpParameter::<f32, OpEqualTo_f32, OpHash_f32>(Node::op(node));
-        }
-        this
-    }
-}
-
-impl ValueMatcher<i32, 27> {
-    #[inline]
-    pub unsafe fn compiler_new_Node_ptr_a4f9d(mut node: *mut Node) -> Self {
-        let mut this = Self { base: NodeMatcher::new(node), resolved_value_: 0, has_resolved_value_: false };
-        node = SkipValueIdentities(node);
-        this.has_resolved_value_ = Node::opcode(node) == 27;
-        if this.has_resolved_value_ {
-            this.resolved_value_ =
-                *OpParameter::<i32, compiler_OpEqualTo_686cf<i32>, compiler_OpHash_b52b5<i32>>(Node::op(node));
-        }
-        this
-    }
-}
-
-impl ValueMatcher<ExternalReference, 22> {
-    #[inline]
-    pub unsafe fn compiler_new_Node_ptr_356ac(mut node: *mut Node) -> Self {
-        let mut this = Self {
-            base: NodeMatcher::new(node),
-            resolved_value_: ExternalReference::new(),
-            has_resolved_value_: false,
-        };
-        node = SkipValueIdentities(node);
-        this.has_resolved_value_ = Node::opcode(node) == 22;
-        if this.has_resolved_value_ {
-            this.resolved_value_ = *OpParameter::<
-                ExternalReference,
-                compiler_OpEqualTo_686cf<ExternalReference>,
-                compiler_OpHash_b52b5<ExternalReference>,
-            >(Node::op(node));
-        }
-        this
-    }
-}
-
-impl ValueMatcher<Float64, 31> {
-    #[inline]
-    pub unsafe fn compiler_new_Node_ptr_b1b3c(mut node: *mut Node) -> Self {
+    pub unsafe fn new<U: Copy, V: Copy>(mut node: *mut Node) -> Self
+    where
+        T: scope::New,
+    {
         let mut this =
-            Self { base: NodeMatcher::new(node), resolved_value_: Float64::new(), has_resolved_value_: false };
-        node = SkipValueIdentities(node);
-        this.has_resolved_value_ = Node::opcode(node) == 31;
-        if this.has_resolved_value_ {
-            this.resolved_value_ =
-                *OpParameter::<Float64, compiler_OpEqualTo_686cf<Float64>, compiler_OpHash_b52b5<Float64>>(Node::op(
-                    node,
-                ));
+            Self { base: NodeMatcher::new(node), resolved_value: <T as scope::New>::new(), has_resolved_value: false };
+        node = skip_value_identities(node);
+        this.has_resolved_value = Node::opcode(node) as u32 == OPCODE;
+        if this.has_resolved_value {
+            this.resolved_value = *op_parameter::<T, U, V>(Node::op(node));
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn has_resolved_value(this: *const Self) -> bool { (*this).has_resolved_value }
+
+    #[inline]
+    pub unsafe fn has_resolved_value_2(self) -> bool { self.has_resolved_value }
+
+    #[inline]
+    pub unsafe fn resolved_value(this: *const Self) -> *const T {
+        check!(Self::has_resolved_value(this), c"HasResolvedValue()");
+        &raw const (*this).resolved_value
+    }
+
+    #[inline]
+    pub unsafe fn resolved_value_2(this: *const Self) -> *const T {
+        check!((*this).has_resolved_value_2(), c"HasResolvedValue()");
+        &raw const (*this).resolved_value
+    }
+}
+
+pub type ValueMatcherHeapObject = ValueMatcher<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>;
+
+impl ValueMatcher<f64, { IrOpcodeValue::NumberConstant as u32 }> {
+    #[inline]
+    pub unsafe fn from_f64(mut node: *mut Node) -> Self {
+        let mut this = Self { base: NodeMatcher::new(node), resolved_value: 0.0, has_resolved_value: false };
+        node = skip_value_identities(node);
+        this.has_resolved_value = matches!(Node::opcode(node), IrOpcodeValue::NumberConstant);
+        if this.has_resolved_value {
+            this.resolved_value = *op_parameter::<f64, OpEqualToF64, OpHashF64>(Node::op(node));
         }
         this
     }
 }
 
-impl ValueMatcher_Handle_HeapObject_25 {
+impl ValueMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }> {
     #[inline]
-    pub unsafe fn compiler_new_Node_ptr_293c8(mut node: *mut Node) -> Self {
-        let mut this = Self {
-            base: NodeMatcher::new(node),
-            resolved_value_: Handle::<HeapObject>::new(),
-            has_resolved_value_: false,
-        };
-        node = SkipValueIdentities(node);
-        this.has_resolved_value_ = Node::opcode(node) == 25;
-        if this.has_resolved_value_ {
-            this.resolved_value_ = *OpParameter::<
-                Handle<HeapObject>,
-                compiler_OpEqualTo_47585<Handle<HeapObject>>,
-                compiler_OpHash_e91c9<Handle<HeapObject>>,
-            >(Node::op(node));
+    pub unsafe fn from_f32(mut node: *mut Node) -> Self {
+        let mut this = Self { base: NodeMatcher::new(node), resolved_value: 0.0, has_resolved_value: false };
+        node = skip_value_identities(node);
+        this.has_resolved_value = matches!(Node::opcode(node), IrOpcodeValue::Float32Constant);
+        if this.has_resolved_value {
+            this.resolved_value = *op_parameter::<f32, OpEqualToF32, OpHashF32>(Node::op(node));
         }
         this
     }
 }
 
-impl ValueMatcher<u32, 27> {
+impl ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }> {
     #[inline]
-    pub unsafe fn compiler_new_Node_ptr_6c79d(mut node: *mut Node) -> Self {
-        let mut this = Self { base: NodeMatcher::new(node), resolved_value_: 0, has_resolved_value_: false };
-        node = SkipValueIdentities(node);
-        this.has_resolved_value_ = Node::opcode(node) == IrOpcode::kInt32Constant;
-        if this.has_resolved_value_ {
-            this.resolved_value_ =
-                *OpParameter::<i32, compiler_OpEqualTo_686cf<i32>, compiler_OpHash_b52b5<i32>>(Node::op(node)) as u32;
+    pub unsafe fn from_i32(mut node: *mut Node) -> Self {
+        let mut this = Self { base: NodeMatcher::new(node), resolved_value: 0, has_resolved_value: false };
+        node = skip_value_identities(node);
+        this.has_resolved_value = matches!(Node::opcode(node), IrOpcodeValue::Int32Constant);
+        if this.has_resolved_value {
+            this.resolved_value = *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(Node::op(node));
         }
         this
     }
 }
 
-impl ValueMatcher<isize, 28> {
+pub trait New_4: Sized {
+    unsafe fn new(node: *mut Node) -> Self;
+}
+
+pub trait New: Sized {
+    unsafe fn new(node: *mut Node) -> Self;
+}
+
+impl New_4 for ValueMatcher<f64, { IrOpcodeValue::NumberConstant as u32 }> {
+    #[inline(always)]
+    unsafe fn new(node: *mut Node) -> Self {
+        ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::from_f64(node)
+    }
+}
+
+impl New_4 for ValueMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }> {
+    #[inline(always)]
+    unsafe fn new(node: *mut Node) -> Self {
+        ValueMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::from_f32(node)
+    }
+}
+
+impl New for ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }> {
+    #[inline(always)]
+    unsafe fn new(node: *mut Node) -> Self {
+        ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::from_i32(node)
+    }
+}
+
+impl ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }> {
     #[inline]
-    pub unsafe fn compiler_new_Node_ptr_d3290(mut node: *mut Node) -> Self {
-        let mut this = Self { base: NodeMatcher::new(node), resolved_value_: 0, has_resolved_value_: false };
-        node = SkipValueIdentities(node);
-        if Node::opcode(node) == IrOpcode::kInt32Constant {
-            this.resolved_value_ =
-                *OpParameter::<i32, compiler_OpEqualTo_686cf<i32>, compiler_OpHash_b52b5<i32>>(Node::op(node)) as isize;
-            this.has_resolved_value_ = true;
-        } else if Node::opcode(node) == IrOpcode::kInt64Constant {
-            this.resolved_value_ =
-                *OpParameter::<isize, compiler_OpEqualTo_686cf<isize>, compiler_OpHash_b52b5<isize>>(Node::op(node));
-            this.has_resolved_value_ = true;
+    pub unsafe fn new_2(mut node: *mut Node) -> Self {
+        let mut this = Self { base: NodeMatcher::new(node), resolved_value: 0, has_resolved_value: false };
+        node = skip_value_identities(node);
+        this.has_resolved_value = matches!(Node::opcode(node), IrOpcodeValue::Int32Constant);
+        if this.has_resolved_value {
+            this.resolved_value = *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(Node::op(node)) as u32;
         }
         this
     }
 }
 
-impl ValueMatcher<usize, 28> {
+impl New for ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }> {
+    #[inline(always)]
+    unsafe fn new(node: *mut Node) -> Self { ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::new_2(node) }
+}
+
+impl ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }> {
     #[inline]
-    pub unsafe fn compiler_new_Node_ptr_e384c(mut node: *mut Node) -> Self {
-        let mut this = Self { base: NodeMatcher::new(node), resolved_value_: 0, has_resolved_value_: false };
-        node = SkipValueIdentities(node);
-        if Node::opcode(node) == IrOpcode::kInt32Constant {
-            this.resolved_value_ =
-                *OpParameter::<i32, compiler_OpEqualTo_686cf<i32>, compiler_OpHash_b52b5<i32>>(Node::op(node)) as u32
-                    as usize;
-            this.has_resolved_value_ = true;
-        } else if Node::opcode(node) == IrOpcode::kInt64Constant {
-            this.resolved_value_ =
-                *OpParameter::<isize, compiler_OpEqualTo_686cf<isize>, compiler_OpHash_b52b5<isize>>(Node::op(node))
-                    as usize;
-            this.has_resolved_value_ = true;
+    pub unsafe fn new_2(mut node: *mut Node) -> Self {
+        let mut this = Self { base: NodeMatcher::new(node), resolved_value: 0, has_resolved_value: false };
+        node = skip_value_identities(node);
+        if matches!(Node::opcode(node), IrOpcodeValue::Int32Constant) {
+            this.resolved_value = *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(Node::op(node)) as isize;
+            this.has_resolved_value = true;
+        } else if matches!(Node::opcode(node), IrOpcodeValue::Int64Constant) {
+            this.resolved_value = *op_parameter::<isize, OpEqualTo<isize>, OpHash<isize>>(Node::op(node));
+            this.has_resolved_value = true;
         }
         this
+    }
+}
+
+impl New for ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }> {
+    #[inline(always)]
+    unsafe fn new(node: *mut Node) -> Self {
+        ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::new_2(node)
+    }
+}
+
+impl ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }> {
+    #[inline]
+    pub unsafe fn new_2(mut node: *mut Node) -> Self {
+        let mut this = Self { base: NodeMatcher::new(node), resolved_value: 0, has_resolved_value: false };
+        node = skip_value_identities(node);
+        if matches!(Node::opcode(node), IrOpcodeValue::Int32Constant) {
+            this.resolved_value = *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(Node::op(node)) as u32 as usize;
+            this.has_resolved_value = true;
+        } else if matches!(Node::opcode(node), IrOpcodeValue::Int64Constant) {
+            this.resolved_value = *op_parameter::<isize, OpEqualTo<isize>, OpHash<isize>>(Node::op(node)) as usize;
+            this.has_resolved_value = true;
+        }
+        this
+    }
+}
+
+impl New for ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }> {
+    #[inline(always)]
+    unsafe fn new(node: *mut Node) -> Self {
+        ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::new_2(node)
     }
 }
 
 /// A pattern matcher for integer constants.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IntMatcher<T, const kOpcode: u32> {
-    pub base: ValueMatcher<T, kOpcode>,
+pub struct IntMatcher<T, const OPCODE: u32> {
+    pub base: ValueMatcher<T, OPCODE>,
 }
 
-impl<T: Copy, const kOpcode: u32> IntMatcher<T, kOpcode> {
+impl<T: Copy, const OPCODE: u32> IntMatcher<T, OPCODE> {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        ValueMatcher::<T, kOpcode>::op_assign(
-            this as *mut ValueMatcher<T, kOpcode>,
-            p1 as *mut ValueMatcher<T, kOpcode>,
+    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
+        ValueMatcher::<T, OPCODE>::assign_move(
+            this as *mut ValueMatcher<T, OPCODE>,
+            p1 as *mut ValueMatcher<T, OPCODE>,
         );
         this
     }
+
+    #[inline]
+    pub unsafe fn new(node: *mut Node) -> Self
+    where
+        ValueMatcher<T, OPCODE>: New,
+    {
+        Self { base: <ValueMatcher<T, OPCODE> as New>::new(node) }
+    }
 }
 
-impl IntMatcher<i32, 27> {
+impl<T: Copy, const OPCODE: u32> AssignMove<*mut IntMatcher<T, OPCODE>, (), ()> for IntMatcher<T, OPCODE> {
+    #[inline(always)]
+    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
+        IntMatcher::<T, OPCODE>::assign_move(this, p1)
+    }
+}
+
+impl IntMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }> {
     #[inline]
-    pub unsafe fn compiler_new_Node_ptr_ebc54(node: *mut Node) -> Self {
-        Self { base: ValueMatcher::<i32, 27>::compiler_new_Node_ptr_a4f9d(node) }
+    pub unsafe fn is(this: *const Self, value: *const i32) -> bool {
+        (*this).base.has_resolved_value_2()
+            && *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
+                this as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+            ) == *value
     }
 
     #[inline]
-    pub unsafe fn Is(this: *const Self, value: *const i32) -> bool {
-        (*this).base.compiler_HasResolvedValue_const_a8ed3()
-            && *ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(this as *const ValueMatcher<i32, 27>)
-                == *value
-    }
-
-    #[inline]
-    pub unsafe fn IsInRange(this: *const Self, low: *const i32, high: *const i32) -> bool {
-        (*this).base.compiler_HasResolvedValue_const_a8ed3()
-            && base_IsInRange_T_T_T_20_45e13(
-                *ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(this as *const ValueMatcher<i32, 27>),
+    pub unsafe fn is_in_range(this: *const Self, low: *const i32, high: *const i32) -> bool {
+        (*this).base.has_resolved_value_2()
+            && is_in_range(
+                *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
+                    this as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                ),
                 *low,
                 *high,
             )
     }
 
     #[inline]
-    pub unsafe fn IsMultipleOf(this: *const Self, n: i32) -> bool {
-        (*this).base.compiler_HasResolvedValue_const_a8ed3()
+    pub unsafe fn is_multiple_of(this: *const Self, n: i32) -> bool {
+        (*this).base.has_resolved_value_2()
             && rt::rem(
-                *ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(this as *const ValueMatcher<i32, 27>),
+                *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
+                    this as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+                ),
                 n,
             ) == 0
     }
 
     #[inline]
-    pub unsafe fn compiler_IsPowerOf2_const_c08d4(this: *const Self) -> bool {
-        (*this).base.compiler_HasResolvedValue_const_a8ed3()
-            && *ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(this as *const ValueMatcher<i32, 27>) > 0
-            && (*ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(this as *const ValueMatcher<i32, 27>)
-                & (*ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(this as *const ValueMatcher<i32, 27>))
-                    .wrapping_sub(1))
+    pub unsafe fn is_power_of2(this: *const Self) -> bool {
+        (*this).base.has_resolved_value_2()
+            && *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
+                this as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+            ) > 0
+            && (*ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
+                this as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+            ) & (*ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
+                this as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+            ))
+            .wrapping_sub(1))
                 == 0
     }
 
     #[inline]
-    pub unsafe fn compiler_IsNegativePowerOf2_const_7de7b(this: *const Self) -> bool {
-        (*this).base.compiler_HasResolvedValue_const_a8ed3()
-            && *ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(this as *const ValueMatcher<i32, 27>) < 0
-            && (*ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(this as *const ValueMatcher<i32, 27>)
-                == i32::MIN
-                || ((*ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(
-                    this as *const ValueMatcher<i32, 27>,
+    pub unsafe fn is_negative_power_of2(this: *const Self) -> bool {
+        (*this).base.has_resolved_value_2()
+            && *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
+                this as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+            ) < 0
+            && (*ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
+                this as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+            ) == i32::MIN
+                || ((*ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
+                    this as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 ))
                 .wrapping_neg()
-                    & (*ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(
-                        this as *const ValueMatcher<i32, 27>,
+                    & (*ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
+                        this as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                     ))
                     .wrapping_neg()
                     .wrapping_sub(1))
@@ -574,70 +558,81 @@ impl IntMatcher<i32, 27> {
     }
 
     #[inline]
-    pub unsafe fn IsNegative(this: *const Self) -> bool {
-        (*this).base.compiler_HasResolvedValue_const_a8ed3()
-            && *ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(this as *const ValueMatcher<i32, 27>) < 0
+    pub unsafe fn is_negative(this: *const Self) -> bool {
+        (*this).base.has_resolved_value_2()
+            && *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
+                this as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
+            ) < 0
     }
 }
 
-impl IntMatcher<isize, 28> {
+impl IntMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }> {
     #[inline]
-    pub unsafe fn compiler_new_Node_ptr_407c1(node: *mut Node) -> Self {
-        Self { base: ValueMatcher::<isize, 28>::compiler_new_Node_ptr_d3290(node) }
+    pub unsafe fn is(this: *const Self, value: *const isize) -> bool {
+        ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
+            this as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+        ) && *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
+            this as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+        ) == *value
     }
 
     #[inline]
-    pub unsafe fn Is_isize_ref(this: *const Self, value: *const isize) -> bool {
-        ValueMatcher::<isize, 28>::compiler_HasResolvedValue_const_eb855(this as *const ValueMatcher<isize, 28>)
-            && *ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(this as *const ValueMatcher<isize, 28>)
-                == *value
+    pub unsafe fn is_in_range(this: *const Self, low: *const isize, high: *const isize) -> bool {
+        ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
+            this as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+        ) && is_in_range_isize(
+            *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
+                this as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+            ),
+            *low,
+            *high,
+        )
     }
 
     #[inline]
-    pub unsafe fn IsInRange_isize_ref(this: *const Self, low: *const isize, high: *const isize) -> bool {
-        ValueMatcher::<isize, 28>::compiler_HasResolvedValue_const_eb855(this as *const ValueMatcher<isize, 28>)
-            && IsInRange_isize_isize(
-                *ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(this as *const ValueMatcher<isize, 28>),
-                *low,
-                *high,
-            )
+    pub unsafe fn is_multiple_of(this: *const Self, n: isize) -> bool {
+        ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
+            this as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+        ) && rt::rem(
+            *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
+                this as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+            ),
+            n,
+        ) == 0
     }
 
     #[inline]
-    pub unsafe fn IsMultipleOf_isize(this: *const Self, n: isize) -> bool {
-        ValueMatcher::<isize, 28>::compiler_HasResolvedValue_const_eb855(this as *const ValueMatcher<isize, 28>)
-            && rt::rem(
-                *ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(this as *const ValueMatcher<isize, 28>),
-                n,
-            ) == 0
-    }
-
-    #[inline]
-    pub unsafe fn compiler_IsPowerOf2_const_31202(this: *const Self) -> bool {
-        ValueMatcher::<isize, 28>::compiler_HasResolvedValue_const_eb855(this as *const ValueMatcher<isize, 28>)
-            && *ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(this as *const ValueMatcher<isize, 28>)
-                > 0
-            && (*ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(this as *const ValueMatcher<isize, 28>)
-                & (*ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(
-                    this as *const ValueMatcher<isize, 28>,
-                ))
-                .wrapping_sub(1))
+    pub unsafe fn is_power_of2(this: *const Self) -> bool {
+        ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
+            this as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+        ) && *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
+            this as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+        ) > 0
+            && (*ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
+                this as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+            ) & (*ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
+                this as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+            ))
+            .wrapping_sub(1))
                 == 0
     }
 
     #[inline]
-    pub unsafe fn compiler_IsNegativePowerOf2_const_bb7fa(this: *const Self) -> bool {
-        ValueMatcher::<isize, 28>::compiler_HasResolvedValue_const_eb855(this as *const ValueMatcher<isize, 28>)
-            && *ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(this as *const ValueMatcher<isize, 28>)
-                < 0
-            && (*ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(this as *const ValueMatcher<isize, 28>)
-                == isize::MIN
-                || ((*ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(
-                    this as *const ValueMatcher<isize, 28>,
+    pub unsafe fn is_negative_power_of2(this: *const Self) -> bool {
+        ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
+            this as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+        ) && *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
+            this as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+        ) < 0
+            && (*ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
+                this as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
+            ) == isize::MIN
+                || ((*ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
+                    this as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 ))
                 .wrapping_neg()
-                    & (*ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(
-                        this as *const ValueMatcher<isize, 28>,
+                    & (*ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
+                        this as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                     ))
                     .wrapping_neg()
                     .wrapping_sub(1))
@@ -645,263 +640,326 @@ impl IntMatcher<isize, 28> {
     }
 }
 
-impl IntMatcher<u32, 27> {
+impl IntMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }> {
     #[inline]
-    pub unsafe fn compiler_new_Node_ptr_d60cc(node: *mut Node) -> Self {
-        Self { base: ValueMatcher::<u32, 27>::compiler_new_Node_ptr_6c79d(node) }
-    }
-
-    #[inline]
-    pub unsafe fn Is_u32_ref(this: *const Self, value: *const u32) -> bool {
-        (*this).base.compiler_HasResolvedValue_const_a8ed3()
-            && *ValueMatcher::<u32, 27>::compiler_ResolvedValue_const_d18cd(this as *const ValueMatcher<u32, 27>)
-                == *value
+    pub unsafe fn is(this: *const Self, value: *const u32) -> bool {
+        (*this).base.has_resolved_value_2()
+            && *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
+                this as *const ValueMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>,
+            ) == *value
     }
 }
 
-impl IntMatcher<usize, 28> {
+impl IntMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }> {
     #[inline]
-    pub unsafe fn compiler_new_Node_ptr_dacc9(node: *mut Node) -> Self {
-        Self { base: ValueMatcher::<usize, 28>::compiler_new_Node_ptr_e384c(node) }
+    pub unsafe fn is(this: *const Self, value: *const usize) -> bool {
+        ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
+            this as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
+        ) && *ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
+            this as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>,
+        ) == *value
     }
+}
 
-    #[inline]
-    pub unsafe fn Is_usize_ref(this: *const Self, value: *const usize) -> bool {
-        ValueMatcher::<usize, 28>::compiler_HasResolvedValue_const_eb855(this as *const ValueMatcher<usize, 28>)
-            && *ValueMatcher::<usize, 28>::compiler_ResolvedValue_const_3004d(this as *const ValueMatcher<usize, 28>)
-                == *value
-    }
+pub trait New_2: Sized {
+    unsafe fn new(node: *mut Node) -> Self;
+}
+
+impl<T: Copy, const OPCODE: u32> New_2 for IntMatcher<T, OPCODE>
+where
+    ValueMatcher<T, OPCODE>: New,
+{
+    #[inline(always)]
+    unsafe fn new(node: *mut Node) -> Self { IntMatcher::<T, OPCODE>::new(node) }
 }
 
 /// A pattern matcher for floating point constants.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FloatMatcher<T, const kOpcode: u32> {
-    pub base: ValueMatcher<T, kOpcode>,
+pub struct FloatMatcher<T, const OPCODE: u32> {
+    pub base: ValueMatcher<T, OPCODE>,
 }
 
-impl FloatMatcher<f32, 30> {
+impl FloatMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }> {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        ValueMatcher::<f32, 30>::op_assign(this as *mut ValueMatcher<f32, 30>, p1 as *mut ValueMatcher<f32, 30>);
+    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
+        ValueMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::assign_move(
+            this as *mut ValueMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }>,
+            p1 as *mut ValueMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }>,
+        );
         this
     }
 
     #[inline]
-    pub unsafe fn compiler_new_Node_ptr_b32af(node: *mut Node) -> Self {
-        Self { base: ValueMatcher::<f32, 30>::compiler_new_Node_ptr_efc80(node) }
+    pub unsafe fn is(this: *const Self, value: *const f32) -> bool {
+        (*this).base.has_resolved_value_2()
+            && *ValueMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::resolved_value_2(
+                this as *const ValueMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }>,
+            ) == *value
     }
 
     #[inline]
-    pub unsafe fn Is(this: *const Self, value: *const f32) -> bool {
-        (*this).base.compiler_HasResolvedValue_const_a8ed3()
-            && *ValueMatcher::<f32, 30>::compiler_ResolvedValue_const_d18cd(this as *const ValueMatcher<f32, 30>)
-                == *value
-    }
-
-    #[inline]
-    pub unsafe fn IsMinusZero(this: *const Self) -> bool {
-        Self::Is(this, &(0.0f64 as f32))
-            && signbit_void(*ValueMatcher::<f32, 30>::compiler_ResolvedValue_const_d18cd(
-                this as *const ValueMatcher<f32, 30>,
+    pub unsafe fn is_minus_zero(this: *const Self) -> bool {
+        Self::is(this, &(0.0f64 as f32))
+            && signbit(*ValueMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::resolved_value_2(
+                this as *const ValueMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }>,
             ))
     }
 
     #[inline]
-    pub unsafe fn IsNaN(this: *const Self) -> bool {
-        (*this).base.compiler_HasResolvedValue_const_a8ed3()
-            && isnan(*ValueMatcher::<f32, 30>::compiler_ResolvedValue_const_d18cd(this as *const ValueMatcher<f32, 30>))
+    pub unsafe fn is_nan(this: *const Self) -> bool {
+        (*this).base.has_resolved_value_2()
+            && isnan(*ValueMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::resolved_value_2(
+                this as *const ValueMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }>,
+            ))
     }
 
     #[inline]
-    pub unsafe fn IsZero(this: *const Self) -> bool {
-        Self::Is(this, &(0.0f64 as f32))
-            && !signbit_void(*ValueMatcher::<f32, 30>::compiler_ResolvedValue_const_d18cd(
-                this as *const ValueMatcher<f32, 30>,
+    pub unsafe fn is_zero(this: *const Self) -> bool {
+        Self::is(this, &(0.0f64 as f32))
+            && !signbit(*ValueMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::resolved_value_2(
+                this as *const ValueMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }>,
             ))
     }
 }
 
-impl FloatMatcher<f64, 23> {
+impl AssignMove<*mut FloatMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }>, (), ()>
+    for FloatMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }>
+{
+    #[inline(always)]
+    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
+        FloatMatcher::<f32, { IrOpcodeValue::Float32Constant as u32 }>::assign_move(this, p1)
+    }
+}
+
+impl<T: Copy, const OPCODE: u32> FloatMatcher<T, OPCODE> {
     #[inline]
-    pub unsafe fn compiler_new_Node_ptr_1260b(node: *mut Node) -> Self {
-        Self { base: ValueMatcher::<f64, 23>::compiler_new_Node_ptr_038a6(node) }
+    pub unsafe fn new(node: *mut Node) -> Self
+    where
+        ValueMatcher<T, OPCODE>: New_4,
+    {
+        Self { base: <ValueMatcher<T, OPCODE> as New_4>::new(node) }
+    }
+}
+
+impl FloatMatcher<f64, { IrOpcodeValue::NumberConstant as u32 }> {
+    #[inline]
+    pub unsafe fn is(this: *const Self, value: *const f64) -> bool {
+        ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::has_resolved_value(
+            this as *const ValueMatcher<f64, { IrOpcodeValue::NumberConstant as u32 }>,
+        ) && *ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::resolved_value(
+            this as *const ValueMatcher<f64, { IrOpcodeValue::NumberConstant as u32 }>,
+        ) == *value
     }
 
     #[inline]
-    pub unsafe fn Is_f64_ref(this: *const Self, value: *const f64) -> bool {
-        ValueMatcher::<f64, 23>::compiler_HasResolvedValue_const_eb855(this as *const ValueMatcher<f64, 23>)
-            && *ValueMatcher::<f64, 23>::compiler_ResolvedValue_const_3004d(this as *const ValueMatcher<f64, 23>)
-                == *value
+    pub unsafe fn is_in_range(this: *const Self, low: *const f64, high: *const f64) -> bool {
+        ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::has_resolved_value(
+            this as *const ValueMatcher<f64, { IrOpcodeValue::NumberConstant as u32 }>,
+        ) && *low
+            <= *ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::resolved_value(
+                this as *const ValueMatcher<f64, { IrOpcodeValue::NumberConstant as u32 }>,
+            )
+            && *ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::resolved_value(
+                this as *const ValueMatcher<f64, { IrOpcodeValue::NumberConstant as u32 }>,
+            ) <= *high
     }
 
     #[inline]
-    pub unsafe fn IsInRange(this: *const Self, low: *const f64, high: *const f64) -> bool {
-        ValueMatcher::<f64, 23>::compiler_HasResolvedValue_const_eb855(this as *const ValueMatcher<f64, 23>)
-            && *low
-                <= *ValueMatcher::<f64, 23>::compiler_ResolvedValue_const_3004d(this as *const ValueMatcher<f64, 23>)
-            && *ValueMatcher::<f64, 23>::compiler_ResolvedValue_const_3004d(this as *const ValueMatcher<f64, 23>)
-                <= *high
+    pub unsafe fn is_integer(this: *const Self) -> bool {
+        ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::has_resolved_value(
+            this as *const ValueMatcher<f64, { IrOpcodeValue::NumberConstant as u32 }>,
+        ) && rt::math::nearbyint(*ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::resolved_value(
+            this as *const ValueMatcher<f64, { IrOpcodeValue::NumberConstant as u32 }>,
+        )) == *ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::resolved_value(
+            this as *const ValueMatcher<f64, { IrOpcodeValue::NumberConstant as u32 }>,
+        )
     }
+}
 
-    #[inline]
-    pub unsafe fn IsInteger(this: *const Self) -> bool {
-        ValueMatcher::<f64, 23>::compiler_HasResolvedValue_const_eb855(this as *const ValueMatcher<f64, 23>)
-            && rt::math::nearbyint(*ValueMatcher::<f64, 23>::compiler_ResolvedValue_const_3004d(
-                this as *const ValueMatcher<f64, 23>,
-            )) == *ValueMatcher::<f64, 23>::compiler_ResolvedValue_const_3004d(this as *const ValueMatcher<f64, 23>)
-    }
+impl<T: Copy, const OPCODE: u32> New_2 for FloatMatcher<T, OPCODE>
+where
+    ValueMatcher<T, OPCODE>: New_4,
+{
+    #[inline(always)]
+    unsafe fn new(node: *mut Node) -> Self { FloatMatcher::<T, OPCODE>::new(node) }
 }
 
 /// A pattern matcher for floating point constants.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Float64Matcher {
-    pub base: ValueMatcher<Float64, 31>,
+pub struct BoxedFloatMatcher {
+    pub base: ValueMatcher<Float64, { IrOpcodeValue::Float64Constant as u32 }>,
 }
 
-impl Float64Matcher {
+impl BoxedFloatMatcher {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        ValueMatcher::<Float64, 31>::op_assign(
-            this as *mut ValueMatcher<Float64, 31>,
-            p1 as *mut ValueMatcher<Float64, 31>,
+    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
+        ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::assign_move(
+            this as *mut ValueMatcher<Float64, { IrOpcodeValue::Float64Constant as u32 }>,
+            p1 as *mut ValueMatcher<Float64, { IrOpcodeValue::Float64Constant as u32 }>,
         );
         this
     }
 
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self {
-        Self { base: ValueMatcher::<Float64, 31>::compiler_new_Node_ptr_b1b3c(node) }
+        Self {
+            base: ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::new::<
+                OpEqualTo<Float64>,
+                OpHash<Float64>,
+            >(node),
+        }
     }
 
     #[inline]
-    pub unsafe fn ScalarValue(this: *const Self) -> f64 {
-        Float64::get_scalar(ValueMatcher::<Float64, 31>::compiler_ResolvedValue_const_3004d(
-            this as *const ValueMatcher<Float64, 31>,
+    pub unsafe fn scalar_value(this: *const Self) -> f64 {
+        Float64::get_scalar(ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::resolved_value(
+            this as *const ValueMatcher<Float64, { IrOpcodeValue::Float64Constant as u32 }>,
         ))
     }
 
     #[inline]
-    pub unsafe fn Is(this: *const Self, value: *const f64) -> bool {
-        // Compare double with ScalarValue so that we get IEEE comparison semantics.
-        ValueMatcher::<Float64, 31>::compiler_HasResolvedValue_const_eb855(this as *const ValueMatcher<Float64, 31>)
-            && Self::ScalarValue(this) == *value
+    pub unsafe fn is(this: *const Self, value: *const f64) -> bool {
+        // Compare double with scalar_value so that we get IEEE comparison semantics.
+        ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
+            this as *const ValueMatcher<Float64, { IrOpcodeValue::Float64Constant as u32 }>,
+        ) && Self::scalar_value(this) == *value
     }
 
     #[inline]
-    pub unsafe fn IsMinusZero(this: *const Self) -> bool {
-        Self::Is(this, &0.0) && signbit_void_f64(Self::ScalarValue(this))
+    pub unsafe fn is_minus_zero(this: *const Self) -> bool {
+        Self::is(this, &0.0) && signbit_f64(Self::scalar_value(this))
     }
 
     #[inline]
-    pub unsafe fn IsNaN(this: *const Self) -> bool {
-        ValueMatcher::<Float64, 31>::compiler_HasResolvedValue_const_eb855(this as *const ValueMatcher<Float64, 31>)
-            && Float64::is_nan(ValueMatcher::<Float64, 31>::compiler_ResolvedValue_const_3004d(
-                this as *const ValueMatcher<Float64, 31>,
-            ))
+    pub unsafe fn is_nan(this: *const Self) -> bool {
+        ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
+            this as *const ValueMatcher<Float64, { IrOpcodeValue::Float64Constant as u32 }>,
+        ) && Float64::is_nan(ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::resolved_value(
+            this as *const ValueMatcher<Float64, { IrOpcodeValue::Float64Constant as u32 }>,
+        ))
     }
 
     #[inline]
-    pub unsafe fn IsZero(this: *const Self) -> bool {
-        Self::Is(this, &0.0) && !signbit_void_f64(Self::ScalarValue(this))
+    pub unsafe fn is_zero(this: *const Self) -> bool { Self::is(this, &0.0) && !signbit_f64(Self::scalar_value(this)) }
+
+    #[inline]
+    pub unsafe fn is_normal(this: *const Self) -> bool {
+        ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
+            this as *const ValueMatcher<Float64, { IrOpcodeValue::Float64Constant as u32 }>,
+        ) && isnormal_f64(Self::scalar_value(this))
     }
 
     #[inline]
-    pub unsafe fn IsNormal(this: *const Self) -> bool {
-        ValueMatcher::<Float64, 31>::compiler_HasResolvedValue_const_eb855(this as *const ValueMatcher<Float64, 31>)
-            && isnormal_f64(Self::ScalarValue(this))
-    }
-
-    #[inline]
-    pub unsafe fn IsPositiveOrNegativePowerOf2(this: *const Self) -> bool {
-        if !ValueMatcher::<Float64, 31>::compiler_HasResolvedValue_const_eb855(this as *const ValueMatcher<Float64, 31>)
-            || Self::ScalarValue(this) == 0.0
+    pub unsafe fn is_positive_or_negative_power_of2(this: *const Self) -> bool {
+        if !ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
+            this as *const ValueMatcher<Float64, { IrOpcodeValue::Float64Constant as u32 }>,
+        ) || Self::scalar_value(this) == 0.0
         {
             return false;
         }
-        let value = Double::new_usize(
-            (*ValueMatcher::<Float64, 31>::compiler_ResolvedValue_const_3004d(
-                this as *const ValueMatcher<Float64, 31>,
+        let value = Double::from_usize(
+            (*ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::resolved_value(
+                this as *const ValueMatcher<Float64, { IrOpcodeValue::Float64Constant as u32 }>,
             ))
             .get_bits(),
         );
-        !value.IsInfinite() && IsPowerOfTwo_usize(value.Significand())
+        !value.is_infinite() && is_power_of_two_usize(value.significand())
     }
+}
+
+impl AssignMove<*mut BoxedFloatMatcher, (), ()> for BoxedFloatMatcher {
+    #[inline(always)]
+    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self { BoxedFloatMatcher::assign_move(this, p1) }
+}
+
+impl New_2 for BoxedFloatMatcher {
+    #[inline(always)]
+    unsafe fn new(node: *mut Node) -> Self { BoxedFloatMatcher::new(node) }
 }
 
 /// A pattern matcher for heap object constants.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapObjectMatcher {
-    pub base: ValueMatcher_Handle_HeapObject_25,
+pub struct HeapObjectMatcherImpl {
+    pub base: ValueMatcherHeapObject,
 }
 
-impl HeapObjectMatcher {
+impl HeapObjectMatcherImpl {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        ValueMatcher_Handle_HeapObject_25::op_assign(
-            this as *mut ValueMatcher_Handle_HeapObject_25,
-            p1 as *mut ValueMatcher_Handle_HeapObject_25,
-        );
+    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
+        ValueMatcherHeapObject::assign_move(this as *mut ValueMatcherHeapObject, p1 as *mut ValueMatcherHeapObject);
         this
     }
 
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self {
-        Self { base: ValueMatcher_Handle_HeapObject_25::compiler_new_Node_ptr_293c8(node) }
+        Self {
+            base: ValueMatcherHeapObject::new::<OpEqualToHandle<Handle<HeapObject>>, OpHashHandle<Handle<HeapObject>>>(
+                node,
+            ),
+        }
     }
 
     #[inline]
-    pub unsafe fn Is(this: *const Self, value: *const Handle<HeapObject>) -> bool {
-        ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(
-            this as *const ValueMatcher_Handle_HeapObject_25,
-        ) && (*ValueMatcher_Handle_HeapObject_25::compiler_ResolvedValue_const_3004d(
-            this as *const ValueMatcher_Handle_HeapObject_25,
-        ))
-        .base
-        .address()
-            == (*value).base.address()
+    pub unsafe fn is(this: *const Self, value: *const Handle<HeapObject>) -> bool {
+        ValueMatcherHeapObject::has_resolved_value(this as *const ValueMatcherHeapObject)
+            && (*ValueMatcherHeapObject::resolved_value(this as *const ValueMatcherHeapObject)).base.address()
+                == (*value).base.address()
     }
 
     #[inline]
-    pub unsafe fn Ref(this: *const Self, broker: *mut JSHeapBroker) -> HeapObjectRef {
-        // TODO(jgruber,chromium:1209798): Using kAssumeMemoryFence works around
+    pub unsafe fn ref_(this: *const Self, broker: *mut JSHeapBroker) -> HeapObjectRef {
+        // TODO(jgruber,chromium:1209798): Using ASSUME_MEMORY_FENCE works around
         // the fact that the graph stores handles (and not refs). The assumption is
         // that any handle inserted into the graph is safe to read; but we don't
         // preserve the reason why it is safe to read. Thus we must over-approximate
         // here and assume the existence of a memory fence. In the future, we should
         // consider having the graph store ObjectRefs or ObjectData pointer instead,
         // which would make new ref construction here unnecessary.
-        MakeRefAssumeMemoryFence_HeapObject(
+        make_ref_assume_memory_fence_handle_heap_object(
             broker,
-            *ValueMatcher_Handle_HeapObject_25::compiler_ResolvedValue_const_3004d(
-                this as *const ValueMatcher_Handle_HeapObject_25,
-            ),
+            *ValueMatcherHeapObject::resolved_value(this as *const ValueMatcherHeapObject),
         )
     }
+}
+
+impl AssignMove<*mut HeapObjectMatcherImpl, (), ()> for HeapObjectMatcherImpl {
+    #[inline(always)]
+    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self { HeapObjectMatcherImpl::assign_move(this, p1) }
+}
+
+impl New_2 for HeapObjectMatcherImpl {
+    #[inline(always)]
+    unsafe fn new(node: *mut Node) -> Self { HeapObjectMatcherImpl::new(node) }
 }
 
 /// A pattern matcher for external reference constants.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalReferenceMatcher {
-    pub base: ValueMatcher<ExternalReference, 22>,
+    pub base: ValueMatcher<ExternalReference, { IrOpcodeValue::ExternalConstant as u32 }>,
 }
 
 impl ExternalReferenceMatcher {
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self {
-        Self { base: ValueMatcher::<ExternalReference, 22>::compiler_new_Node_ptr_356ac(node) }
+        Self {
+            base: ValueMatcher::<ExternalReference, { IrOpcodeValue::ExternalConstant as u32 }>::new::<
+                OpEqualTo<ExternalReference>,
+                OpHash<ExternalReference>,
+            >(node),
+        }
     }
 
     #[inline]
-    pub unsafe fn Is(this: *const Self, value: *const ExternalReference) -> bool {
-        ValueMatcher::<ExternalReference, 22>::compiler_HasResolvedValue_const_eb855(
-            this as *const ValueMatcher<ExternalReference, 22>,
-        ) && op_eq(
-            *ValueMatcher::<ExternalReference, 22>::compiler_ResolvedValue_const_3004d(
-                this as *const ValueMatcher<ExternalReference, 22>,
+    pub unsafe fn is(this: *const Self, value: *const ExternalReference) -> bool {
+        ValueMatcher::<ExternalReference, { IrOpcodeValue::ExternalConstant as u32 }>::has_resolved_value(
+            this as *const ValueMatcher<ExternalReference, { IrOpcodeValue::ExternalConstant as u32 }>,
+        ) && eq(
+            *ValueMatcher::<ExternalReference, { IrOpcodeValue::ExternalConstant as u32 }>::resolved_value(
+                this as *const ValueMatcher<ExternalReference, { IrOpcodeValue::ExternalConstant as u32 }>,
             ),
             *value,
         )
@@ -915,322 +973,335 @@ impl ExternalReferenceMatcher {
 #[derive(Clone, Copy)]
 pub struct BinopMatcher<Left, const REP: u8> {
     pub base: NodeMatcher,
-    pub left_: Left,
-    pub right_: Left,
+    pub left: Left,
+    pub right: Left,
 }
 
-pub type Float32BinopMatcher = BinopMatcher<FloatMatcher<f32, 30>, 17>;
+pub type BinopMatcherFloat32Matcher = BinopMatcher<
+    FloatMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }>,
+    { MachineRepresentation::Float32 as u8 },
+>;
 
-pub type Int32BinopMatcher = BinopMatcher<IntMatcher<i32, 27>, 4>;
+pub type BinopMatcherInt32Matcher =
+    BinopMatcher<IntMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>, { MachineRepresentation::Word32 as u8 }>;
 
-pub type Int64BinopMatcher = BinopMatcher<IntMatcher<isize, 28>, 5>;
+pub type BinopMatcherInt64Matcher =
+    BinopMatcher<IntMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>, { MachineRepresentation::Word64 as u8 }>;
 
-pub type Uint32BinopMatcher = BinopMatcher<IntMatcher<u32, 27>, 4>;
+pub type BinopMatcherUint32Matcher =
+    BinopMatcher<IntMatcher<u32, { IrOpcodeValue::Int32Constant as u32 }>, { MachineRepresentation::Word32 as u8 }>;
 
-pub type Uint64BinopMatcher = BinopMatcher<IntMatcher<usize, 28>, 5>;
-
-impl BinopMatcher<Float64Matcher, 18> {
-    #[inline]
-    pub unsafe fn compiler_ctor_Node_ptr_074c4(this: *mut Self, node: *mut Node) {
-        *(this as *mut NodeMatcher) = NodeMatcher::new(node);
-        (*this).left_ = Float64Matcher::new((*this).base.InputAt(0));
-        (*this).right_ = Float64Matcher::new((*this).base.InputAt(1));
-        if (*this).base.HasProperty(Operator::kCommutative) {
-            Self::compiler_PutConstantOnRight_07e8f(this);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn compiler_SwapInputs_a209e(this: *mut Self) {
-        swap_Float64Matcher(&raw mut (*this).left_, &raw mut (*this).right_);
-        // TODO(turbofan): This modification should notify the reducers using
-        // BinopMatcher. Alternatively, all reducers (especially value numbering)
-        // could ignore the ordering for commutative binops.
-        Node::ReplaceInput((*this).base.node(), 0, (*Self::left(this)).base.base.node());
-        Node::ReplaceInput((*this).base.node(), 1, (*Self::right(this)).base.base.node());
-    }
-
-    #[inline]
-    pub unsafe fn compiler_PutConstantOnRight_07e8f(this: *mut Self) {
-        if ValueMatcher::<Float64, 31>::compiler_HasResolvedValue_const_eb855(
-            Self::left(this) as *const ValueMatcher<Float64, 31>
-        ) && !ValueMatcher::<Float64, 31>::compiler_HasResolvedValue_const_eb855(
-            Self::right(this) as *const ValueMatcher<Float64, 31>
-        ) {
-            Self::compiler_SwapInputs_a209e(this);
-        }
-    }
-}
-
-impl Float32BinopMatcher {
-    #[inline]
-    pub unsafe fn compiler_ctor_Node_ptr_b6581(this: *mut Self, node: *mut Node) {
-        *(this as *mut NodeMatcher) = NodeMatcher::new(node);
-        (*this).left_ = FloatMatcher::<f32, 30>::compiler_new_Node_ptr_b32af((*this).base.InputAt(0));
-        (*this).right_ = FloatMatcher::<f32, 30>::compiler_new_Node_ptr_b32af((*this).base.InputAt(1));
-        if (*this).base.HasProperty(Operator::kCommutative) {
-            Self::compiler_PutConstantOnRight_5c0b1(this);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn compiler_IsFoldable_const_f8079(this: *const Self) -> bool {
-        (*Self::left(this)).base.compiler_HasResolvedValue_const_a8ed3()
-            && (*Self::right(this)).base.compiler_HasResolvedValue_const_a8ed3()
-    }
-
-    #[inline]
-    pub unsafe fn compiler_SwapInputs_b4895(this: *mut Self) {
-        swap_Float32Matcher(&raw mut (*this).left_, &raw mut (*this).right_);
-        // TODO(turbofan): This modification should notify the reducers using
-        // BinopMatcher. Alternatively, all reducers (especially value numbering)
-        // could ignore the ordering for commutative binops.
-        Node::ReplaceInput((*this).base.node(), 0, (*Self::left(this)).base.base.node());
-        Node::ReplaceInput((*this).base.node(), 1, (*Self::right(this)).base.base.node());
-    }
-
-    #[inline]
-    pub unsafe fn compiler_PutConstantOnRight_5c0b1(this: *mut Self) {
-        if (*Self::left(this)).base.compiler_HasResolvedValue_const_a8ed3()
-            && !(*Self::right(this)).base.compiler_HasResolvedValue_const_a8ed3()
-        {
-            Self::compiler_SwapInputs_b4895(this);
-        }
-    }
-}
-
-impl BinopMatcher<HeapObjectMatcher, 9> {
-    #[inline]
-    pub unsafe fn compiler_ctor_Node_ptr_03fa5(this: *mut Self, node: *mut Node) {
-        *(this as *mut NodeMatcher) = NodeMatcher::new(node);
-        (*this).left_ = HeapObjectMatcher::new((*this).base.InputAt(0));
-        (*this).right_ = HeapObjectMatcher::new((*this).base.InputAt(1));
-        if (*this).base.HasProperty(Operator::kCommutative) {
-            Self::compiler_PutConstantOnRight_35dee(this);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn compiler_SwapInputs_d1796(this: *mut Self) {
-        swap_HeapObjectMatcher(&raw mut (*this).left_, &raw mut (*this).right_);
-        // TODO(turbofan): This modification should notify the reducers using
-        // BinopMatcher. Alternatively, all reducers (especially value numbering)
-        // could ignore the ordering for commutative binops.
-        Node::ReplaceInput((*this).base.node(), 0, (*Self::left(this)).base.base.node());
-        Node::ReplaceInput((*this).base.node(), 1, (*Self::right(this)).base.base.node());
-    }
-
-    #[inline]
-    pub unsafe fn compiler_PutConstantOnRight_35dee(this: *mut Self) {
-        if ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(
-            Self::left(this) as *const ValueMatcher_Handle_HeapObject_25
-        ) && !ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(
-            Self::right(this) as *const ValueMatcher_Handle_HeapObject_25
-        ) {
-            Self::compiler_SwapInputs_d1796(this);
-        }
-    }
-}
-
-impl Int32BinopMatcher {
-    #[inline]
-    pub unsafe fn compiler_ctor_Node_ptr_49410(this: *mut Self, node: *mut Node) {
-        *(this as *mut NodeMatcher) = NodeMatcher::new(node);
-        (*this).left_ = IntMatcher::<i32, 27>::compiler_new_Node_ptr_ebc54((*this).base.InputAt(0));
-        (*this).right_ = IntMatcher::<i32, 27>::compiler_new_Node_ptr_ebc54((*this).base.InputAt(1));
-        if (*this).base.HasProperty(Operator::kCommutative) {
-            Self::compiler_PutConstantOnRight_58d97(this);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn compiler_ctor_Node_ptr_bool_ef23e(this: *mut Self, node: *mut Node, allow_input_swap: bool) {
-        *(this as *mut NodeMatcher) = NodeMatcher::new(node);
-        (*this).left_ = IntMatcher::<i32, 27>::compiler_new_Node_ptr_ebc54((*this).base.InputAt(0));
-        (*this).right_ = IntMatcher::<i32, 27>::compiler_new_Node_ptr_ebc54((*this).base.InputAt(1));
-        if allow_input_swap {
-            Self::compiler_PutConstantOnRight_58d97(this);
-        }
-    }
-}
-
-impl Int64BinopMatcher {
-    #[inline]
-    pub unsafe fn compiler_ctor_Node_ptr_0a5ae(this: *mut Self, node: *mut Node) {
-        *(this as *mut NodeMatcher) = NodeMatcher::new(node);
-        (*this).left_ = IntMatcher::<isize, 28>::compiler_new_Node_ptr_407c1((*this).base.InputAt(0));
-        (*this).right_ = IntMatcher::<isize, 28>::compiler_new_Node_ptr_407c1((*this).base.InputAt(1));
-        if (*this).base.HasProperty(Operator::kCommutative) {
-            Self::compiler_PutConstantOnRight_c9c93(this);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn compiler_ctor_Node_ptr_bool_21689(this: *mut Self, node: *mut Node, allow_input_swap: bool) {
-        *(this as *mut NodeMatcher) = NodeMatcher::new(node);
-        (*this).left_ = IntMatcher::<isize, 28>::compiler_new_Node_ptr_407c1((*this).base.InputAt(0));
-        (*this).right_ = IntMatcher::<isize, 28>::compiler_new_Node_ptr_407c1((*this).base.InputAt(1));
-        if allow_input_swap {
-            Self::compiler_PutConstantOnRight_c9c93(this);
-        }
-    }
-}
-
-impl Uint32BinopMatcher {
-    #[inline]
-    pub unsafe fn compiler_ctor_Node_ptr_09780(this: *mut Self, node: *mut Node) {
-        *(this as *mut NodeMatcher) = NodeMatcher::new(node);
-        (*this).left_ = IntMatcher::<u32, 27>::compiler_new_Node_ptr_d60cc((*this).base.InputAt(0));
-        (*this).right_ = IntMatcher::<u32, 27>::compiler_new_Node_ptr_d60cc((*this).base.InputAt(1));
-        if (*this).base.HasProperty(Operator::kCommutative) {
-            Self::compiler_PutConstantOnRight_58d97(this);
-        }
-    }
-}
-
-impl Uint64BinopMatcher {
-    #[inline]
-    pub unsafe fn compiler_ctor_Node_ptr_5a392(this: *mut Self, node: *mut Node) {
-        *(this as *mut NodeMatcher) = NodeMatcher::new(node);
-        (*this).left_ = IntMatcher::<usize, 28>::compiler_new_Node_ptr_dacc9((*this).base.InputAt(0));
-        (*this).right_ = IntMatcher::<usize, 28>::compiler_new_Node_ptr_dacc9((*this).base.InputAt(1));
-        if (*this).base.HasProperty(Operator::kCommutative) {
-            Self::compiler_PutConstantOnRight_c9c93(this);
-        }
-    }
-}
+pub type BinopMatcherUint64Matcher =
+    BinopMatcher<IntMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>, { MachineRepresentation::Word64 as u8 }>;
 
 impl<Left: Copy, const REP: u8> BinopMatcher<Left, REP> {
     #[inline]
-    pub unsafe fn left(this: *const Self) -> *const Left { &raw const (*this).left_ }
-
-    #[inline]
-    pub unsafe fn right(this: *const Self) -> *const Left { &raw const (*this).right_ }
-
-    #[inline]
-    pub unsafe fn compiler_IsFoldable_const_8dc67<T: Copy, const N: u32>(this: *const Self) -> bool {
-        ValueMatcher::<T, N>::compiler_HasResolvedValue_const_eb855(Self::left(this) as *const ValueMatcher<T, N>)
-            && ValueMatcher::<T, N>::compiler_HasResolvedValue_const_eb855(
-                Self::right(this) as *const ValueMatcher<T, N>
-            )
-    }
-}
-
-impl<T: Copy> BinopMatcher<IntMatcher<T, 27>, 4> {
-    #[inline]
-    pub unsafe fn compiler_IsFoldable_const_60931(this: *const Self) -> bool {
-        (*Self::left(this)).base.compiler_HasResolvedValue_const_a8ed3()
-            && (*Self::right(this)).base.compiler_HasResolvedValue_const_a8ed3()
+    pub unsafe fn construct(this: *mut Self, node: *mut Node)
+    where
+        Left: New_2,
+        Self: PutConstantOnRight,
+    {
+        *(this as *mut NodeMatcher) = NodeMatcher::new(node);
+        (*this).left = <Left as New_2>::new((*this).base.input_at(0));
+        (*this).right = <Left as New_2>::new((*this).base.input_at(1));
+        if (*this).base.has_property(OperatorProperty::Commutative) {
+            <Self as PutConstantOnRight>::put_constant_on_right(this);
+        }
     }
 
     #[inline]
-    pub unsafe fn compiler_PutConstantOnRight_58d97(this: *mut Self) {
-        if (*Self::left(this)).base.compiler_HasResolvedValue_const_a8ed3()
-            && !(*Self::right(this)).base.compiler_HasResolvedValue_const_a8ed3()
+    pub unsafe fn left(this: *const Self) -> *const Left { &raw const (*this).left }
+
+    #[inline]
+    pub unsafe fn right(this: *const Self) -> *const Left { &raw const (*this).right }
+
+    #[inline]
+    pub unsafe fn put_constant_on_right<T: Copy, const N: u32>(this: *mut Self)
+    where
+        Self: SwapInputs,
+    {
+        if ValueMatcher::<T, N>::has_resolved_value(Self::left(this) as *const ValueMatcher<T, N>)
+            && !ValueMatcher::<T, N>::has_resolved_value(Self::right(this) as *const ValueMatcher<T, N>)
         {
-            Self::compiler_SwapInputs_26f4d(this);
+            <Self as SwapInputs>::swap_inputs(this);
         }
     }
 }
 
 impl<T: Copy, const N: u32, const REP: u8> BinopMatcher<IntMatcher<T, N>, REP> {
     #[inline]
-    pub unsafe fn LeftEqualsRight(this: *const Self) -> bool {
+    pub unsafe fn construct_with_allow_input_swap(this: *mut Self, node: *mut Node, allow_input_swap: bool)
+    where
+        ValueMatcher<T, N>: New,
+        Self: PutConstantOnRight,
+    {
+        *(this as *mut NodeMatcher) = NodeMatcher::new(node);
+        (*this).left = IntMatcher::<T, N>::new((*this).base.input_at(0));
+        (*this).right = IntMatcher::<T, N>::new((*this).base.input_at(1));
+        if allow_input_swap {
+            <Self as PutConstantOnRight>::put_constant_on_right(this);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn left_equals_right(this: *const Self) -> bool {
         (*Self::left(this)).base.base.node() == (*Self::right(this)).base.base.node()
     }
 
     #[inline]
-    pub unsafe fn OwnsInput(this: *mut Self, input: *mut Node) -> bool {
-        let range_1 = Node::uses(input);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let use_ = begin_1.op_deref();
+    pub unsafe fn owns_input(this: *mut Self, input: *mut Node) -> bool {
+        let range = Node::uses(input);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let use_ = begin.deref();
             if use_ != (*this).base.node() {
                 return false;
             }
-            Node_Uses_const_iterator::op_inc(&raw mut begin_1);
+            UsesConstIterator::inc(&raw mut begin);
         }
         true
     }
 
     #[inline]
-    pub unsafe fn compiler_SwapInputs_26f4d(this: *mut Self) {
-        __Cr_swap_T_T_41_32cc5::<T, N>(&raw mut (*this).left_, &raw mut (*this).right_);
+    pub unsafe fn swap_inputs(this: *mut Self) {
+        swap_ref_3::<IntMatcher<T, N>>(&raw mut (*this).left, &raw mut (*this).right);
         // TODO(turbofan): This modification should notify the reducers using
         // BinopMatcher. Alternatively, all reducers (especially value numbering)
         // could ignore the ordering for commutative binops.
-        Node::ReplaceInput((*this).base.node(), 0, (*Self::left(this)).base.base.node());
-        Node::ReplaceInput((*this).base.node(), 1, (*Self::right(this)).base.base.node());
+        Node::replace_input((*this).base.node(), 0, (*Self::left(this)).base.base.node());
+        Node::replace_input((*this).base.node(), 1, (*Self::right(this)).base.base.node());
     }
 }
 
-impl<T: Copy> BinopMatcher<IntMatcher<T, 28>, 5> {
+impl BinopMatcher<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }> {
     #[inline]
-    pub unsafe fn compiler_PutConstantOnRight_c9c93(this: *mut Self) {
-        if ValueMatcher::<T, 28>::compiler_HasResolvedValue_const_eb855(Self::left(this) as *const ValueMatcher<T, 28>)
-            && !ValueMatcher::<T, 28>::compiler_HasResolvedValue_const_eb855(
-                Self::right(this) as *const ValueMatcher<T, 28>
-            )
-        {
-            Self::compiler_SwapInputs_26f4d(this);
+    pub unsafe fn is_foldable_float64_matcher(this: *const Self) -> bool {
+        ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
+            Self::left(this) as *const ValueMatcher<Float64, { IrOpcodeValue::Float64Constant as u32 }>
+        ) && ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(
+            Self::right(this) as *const ValueMatcher<Float64, { IrOpcodeValue::Float64Constant as u32 }>
+        )
+    }
+
+    #[inline]
+    pub unsafe fn swap_inputs_float64_matcher(this: *mut Self) {
+        swap_ref_3::<BoxedFloatMatcher>(&raw mut (*this).left, &raw mut (*this).right);
+        // TODO(turbofan): This modification should notify the reducers using
+        // BinopMatcher. Alternatively, all reducers (especially value numbering)
+        // could ignore the ordering for commutative binops.
+        Node::replace_input((*this).base.node(), 0, (*Self::left(this)).base.base.node());
+        Node::replace_input((*this).base.node(), 1, (*Self::right(this)).base.base.node());
+    }
+}
+
+impl BinopMatcherFloat32Matcher {
+    #[inline]
+    pub unsafe fn is_foldable_float32_matcher(this: *const Self) -> bool {
+        (*Self::left(this)).base.has_resolved_value_2() && (*Self::right(this)).base.has_resolved_value_2()
+    }
+
+    #[inline]
+    pub unsafe fn swap_inputs_float32_matcher(this: *mut Self) {
+        swap_ref_3::<FloatMatcher<f32, { IrOpcodeValue::Float32Constant as u32 }>>(
+            &raw mut (*this).left,
+            &raw mut (*this).right,
+        );
+        // TODO(turbofan): This modification should notify the reducers using
+        // BinopMatcher. Alternatively, all reducers (especially value numbering)
+        // could ignore the ordering for commutative binops.
+        Node::replace_input((*this).base.node(), 0, (*Self::left(this)).base.base.node());
+        Node::replace_input((*this).base.node(), 1, (*Self::right(this)).base.base.node());
+    }
+
+    #[inline]
+    pub unsafe fn put_constant_on_right_float32_matcher(this: *mut Self) {
+        if (*Self::left(this)).base.has_resolved_value_2() && !(*Self::right(this)).base.has_resolved_value_2() {
+            Self::swap_inputs_float32_matcher(this);
         }
+    }
+}
+
+impl<T: Copy>
+    BinopMatcher<IntMatcher<T, { IrOpcodeValue::Int32Constant as u32 }>, { MachineRepresentation::Word32 as u8 }>
+{
+    #[inline]
+    pub unsafe fn is_foldable(this: *const Self) -> bool {
+        (*Self::left(this)).base.has_resolved_value_2() && (*Self::right(this)).base.has_resolved_value_2()
+    }
+
+    #[inline]
+    pub unsafe fn put_constant_on_right_2(this: *mut Self) {
+        if (*Self::left(this)).base.has_resolved_value_2() && !(*Self::right(this)).base.has_resolved_value_2() {
+            Self::swap_inputs(this);
+        }
+    }
+}
+
+impl BinopMatcherInt64Matcher {
+    #[inline]
+    pub unsafe fn is_foldable_int64_matcher(this: *const Self) -> bool {
+        ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
+            Self::left(this) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>
+        ) && ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
+            Self::right(this) as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>
+        )
+    }
+}
+
+impl BinopMatcherUint64Matcher {
+    #[inline]
+    pub unsafe fn is_foldable_uint64_matcher(this: *const Self) -> bool {
+        ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
+            Self::left(this) as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>
+        ) && ValueMatcher::<usize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
+            Self::right(this) as *const ValueMatcher<usize, { IrOpcodeValue::Int64Constant as u32 }>
+        )
+    }
+}
+
+impl BinopMatcher<HeapObjectMatcherImpl, { MachineRepresentation::Tagged as u8 }> {
+    #[inline]
+    pub unsafe fn swap_inputs_heap_object_matcher(this: *mut Self) {
+        swap_ref_3::<HeapObjectMatcherImpl>(&raw mut (*this).left, &raw mut (*this).right);
+        // TODO(turbofan): This modification should notify the reducers using
+        // BinopMatcher. Alternatively, all reducers (especially value numbering)
+        // could ignore the ordering for commutative binops.
+        Node::replace_input((*this).base.node(), 0, (*Self::left(this)).base.base.node());
+        Node::replace_input((*this).base.node(), 1, (*Self::right(this)).base.base.node());
+    }
+}
+
+pub trait SwapInputs: Sized {
+    unsafe fn swap_inputs(this: *mut Self);
+}
+
+impl SwapInputs for BinopMatcher<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }> {
+    #[inline(always)]
+    unsafe fn swap_inputs(this: *mut Self) {
+        BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::swap_inputs_float64_matcher(this)
+    }
+}
+
+impl SwapInputs for BinopMatcher<HeapObjectMatcherImpl, { MachineRepresentation::Tagged as u8 }> {
+    #[inline(always)]
+    unsafe fn swap_inputs(this: *mut Self) {
+        BinopMatcher::<HeapObjectMatcherImpl, { MachineRepresentation::Tagged as u8 }>::swap_inputs_heap_object_matcher(
+            this,
+        )
+    }
+}
+
+impl<T: Copy, const N: u32, const REP: u8> SwapInputs for BinopMatcher<IntMatcher<T, N>, REP> {
+    #[inline(always)]
+    unsafe fn swap_inputs(this: *mut Self) { BinopMatcher::<IntMatcher<T, N>, REP>::swap_inputs(this) }
+}
+
+pub trait PutConstantOnRight: Sized {
+    unsafe fn put_constant_on_right(this: *mut Self);
+}
+
+impl PutConstantOnRight for BinopMatcher<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }> {
+    #[inline(always)]
+    unsafe fn put_constant_on_right(this: *mut Self) {
+        BinopMatcher::<BoxedFloatMatcher, { MachineRepresentation::Float64 as u8 }>::put_constant_on_right::<
+            Float64,
+            { IrOpcodeValue::Float64Constant as u32 },
+        >(this)
+    }
+}
+
+impl PutConstantOnRight for BinopMatcher<HeapObjectMatcherImpl, { MachineRepresentation::Tagged as u8 }> {
+    #[inline(always)]
+    unsafe fn put_constant_on_right(this: *mut Self) {
+        BinopMatcher::<HeapObjectMatcherImpl, { MachineRepresentation::Tagged as u8 }>::put_constant_on_right::<
+            Handle<HeapObject>,
+            { IrOpcodeValue::HeapConstant as u32 },
+        >(this)
+    }
+}
+
+impl<T: Copy> PutConstantOnRight
+    for BinopMatcher<IntMatcher<T, { IrOpcodeValue::Int64Constant as u32 }>, { MachineRepresentation::Word64 as u8 }>
+{
+    #[inline(always)]
+    unsafe fn put_constant_on_right(this: *mut Self) {
+        BinopMatcher::<IntMatcher<T, { IrOpcodeValue::Int64Constant as u32 }>, { MachineRepresentation::Word64 as u8 }>::put_constant_on_right::<T, { IrOpcodeValue::Int64Constant as u32 }>(this)
+    }
+}
+
+impl PutConstantOnRight for BinopMatcherFloat32Matcher {
+    #[inline(always)]
+    unsafe fn put_constant_on_right(this: *mut Self) {
+        BinopMatcherFloat32Matcher::put_constant_on_right_float32_matcher(this)
+    }
+}
+
+impl<T: Copy> PutConstantOnRight
+    for BinopMatcher<IntMatcher<T, { IrOpcodeValue::Int32Constant as u32 }>, { MachineRepresentation::Word32 as u8 }>
+{
+    #[inline(always)]
+    unsafe fn put_constant_on_right(this: *mut Self) {
+        BinopMatcher::<IntMatcher<T, { IrOpcodeValue::Int32Constant as u32 }>, { MachineRepresentation::Word32 as u8 }>::put_constant_on_right_2(this)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScaleMatcher<BinopMatcher, const kMulOpcode: u32, const kShiftOpcode: u32> {
-    pub scale_: i32,
-    pub power_of_two_plus_one_: bool,
+pub struct ScaleMatcher<BinopMatcher, const MUL_OPCODE: u32, const SHIFT_OPCODE: u32> {
+    pub scale: i32,
+    pub power_of_two_plus_one: bool,
     pub _of: std::marker::PhantomData<BinopMatcher>,
 }
 
-pub type Int32ScaleMatcher = ScaleMatcher<Int32BinopMatcher, 410, 401>;
+pub type ScaleMatcherInt32BinopMatcher =
+    ScaleMatcher<BinopMatcherInt32Matcher, { IrOpcodeValue::Int32Mul as u32 }, { IrOpcodeValue::Word32Shl as u32 }>;
 
-pub type Int64ScaleMatcher = ScaleMatcher<Int64BinopMatcher, 432, 421>;
+pub type ScaleMatcherInt64BinopMatcher =
+    ScaleMatcher<BinopMatcherInt64Matcher, { IrOpcodeValue::Int64Mul as u32 }, { IrOpcodeValue::Word64Shl as u32 }>;
 
-impl Int32ScaleMatcher {
+impl ScaleMatcherInt32BinopMatcher {
     #[inline]
-    pub unsafe fn compiler_new_Node_ptr_bool_4e613(node: *mut Node, allow_power_of_two_plus_one: bool) -> Self {
-        let mut this = Self { scale_: -1, power_of_two_plus_one_: false, _of: std::marker::PhantomData };
-        if Node::InputCount(node) < 2 {
+    pub unsafe fn new(node: *mut Node, allow_power_of_two_plus_one: bool) -> Self {
+        let mut this = Self { scale: -1, power_of_two_plus_one: false, _of: std::marker::PhantomData };
+        if Node::input_count(node) < 2 {
             return this;
         }
-        rt::local!(m, Int32BinopMatcher);
-        Int32BinopMatcher::compiler_ctor_Node_ptr_49410(m, node);
-        if Node::opcode(node) == 401 {
-            if (*Int32BinopMatcher::right(m)).base.compiler_HasResolvedValue_const_a8ed3() {
-                let value = *ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(
-                    Int32BinopMatcher::right(m) as *const ValueMatcher<i32, 27>
+        rt::local!(m = BinopMatcherInt32Matcher::construct(node));
+        if matches!(Node::opcode(node), IrOpcodeValue::Word32Shl) {
+            if (*BinopMatcherInt32Matcher::right(m)).base.has_resolved_value_2() {
+                let value = *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
+                    BinopMatcherInt32Matcher::right(m)
+                        as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 );
                 if value >= 0 && value <= 3 {
-                    this.scale_ = value;
+                    this.scale = value;
                 }
             }
-        } else if Node::opcode(node) == 410 {
-            if (*Int32BinopMatcher::right(m)).base.compiler_HasResolvedValue_const_a8ed3() {
-                let value = *ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(
-                    Int32BinopMatcher::right(m) as *const ValueMatcher<i32, 27>
+        } else if matches!(Node::opcode(node), IrOpcodeValue::Int32Mul) {
+            if (*BinopMatcherInt32Matcher::right(m)).base.has_resolved_value_2() {
+                let value = *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(
+                    BinopMatcherInt32Matcher::right(m)
+                        as *const ValueMatcher<i32, { IrOpcodeValue::Int32Constant as u32 }>,
                 );
                 if value == 1 {
-                    this.scale_ = 0;
+                    this.scale = 0;
                 } else if value == 2 {
-                    this.scale_ = 1;
+                    this.scale = 1;
                 } else if value == 4 {
-                    this.scale_ = 2;
+                    this.scale = 2;
                 } else if value == 8 {
-                    this.scale_ = 3;
+                    this.scale = 3;
                 } else if allow_power_of_two_plus_one {
                     if value == 3 {
-                        this.scale_ = 1;
-                        this.power_of_two_plus_one_ = true;
+                        this.scale = 1;
+                        this.power_of_two_plus_one = true;
                     } else if value == 5 {
-                        this.scale_ = 2;
-                        this.power_of_two_plus_one_ = true;
+                        this.scale = 2;
+                        this.power_of_two_plus_one = true;
                     } else if value == 9 {
-                        this.scale_ = 3;
-                        this.power_of_two_plus_one_ = true;
+                        this.scale = 3;
+                        this.power_of_two_plus_one = true;
                     }
                 }
             }
@@ -1239,51 +1310,54 @@ impl Int32ScaleMatcher {
     }
 }
 
-impl Int64ScaleMatcher {
+impl ScaleMatcherInt64BinopMatcher {
     #[inline]
-    pub unsafe fn compiler_new_Node_ptr_bool_23edf(node: *mut Node, allow_power_of_two_plus_one: bool) -> Self {
-        let mut this = Self { scale_: -1, power_of_two_plus_one_: false, _of: std::marker::PhantomData };
-        if Node::InputCount(node) < 2 {
+    pub unsafe fn new(node: *mut Node, allow_power_of_two_plus_one: bool) -> Self {
+        let mut this = Self { scale: -1, power_of_two_plus_one: false, _of: std::marker::PhantomData };
+        if Node::input_count(node) < 2 {
             return this;
         }
-        rt::local!(m, Int64BinopMatcher);
-        Int64BinopMatcher::compiler_ctor_Node_ptr_0a5ae(m, node);
-        if Node::opcode(node) == 421 {
-            if ValueMatcher::<isize, 28>::compiler_HasResolvedValue_const_eb855(
-                Int64BinopMatcher::right(m) as *const ValueMatcher<isize, 28>
+        rt::local!(m = BinopMatcherInt64Matcher::construct(node));
+        if matches!(Node::opcode(node), IrOpcodeValue::Word64Shl) {
+            if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
+                BinopMatcherInt64Matcher::right(m)
+                    as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
             ) {
-                let value = *ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(
-                    Int64BinopMatcher::right(m) as *const ValueMatcher<isize, 28>
+                let value = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
+                    BinopMatcherInt64Matcher::right(m)
+                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 );
                 if value >= 0 && value <= 3 {
-                    this.scale_ = value as i32;
+                    this.scale = value as i32;
                 }
             }
-        } else if Node::opcode(node) == 432 {
-            if ValueMatcher::<isize, 28>::compiler_HasResolvedValue_const_eb855(
-                Int64BinopMatcher::right(m) as *const ValueMatcher<isize, 28>
+        } else if matches!(Node::opcode(node), IrOpcodeValue::Int64Mul) {
+            if ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(
+                BinopMatcherInt64Matcher::right(m)
+                    as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
             ) {
-                let value = *ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(
-                    Int64BinopMatcher::right(m) as *const ValueMatcher<isize, 28>
+                let value = *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(
+                    BinopMatcherInt64Matcher::right(m)
+                        as *const ValueMatcher<isize, { IrOpcodeValue::Int64Constant as u32 }>,
                 );
                 if value == 1 {
-                    this.scale_ = 0;
+                    this.scale = 0;
                 } else if value == 2 {
-                    this.scale_ = 1;
+                    this.scale = 1;
                 } else if value == 4 {
-                    this.scale_ = 2;
+                    this.scale = 2;
                 } else if value == 8 {
-                    this.scale_ = 3;
+                    this.scale = 3;
                 } else if allow_power_of_two_plus_one {
                     if value == 3 {
-                        this.scale_ = 1;
-                        this.power_of_two_plus_one_ = true;
+                        this.scale = 1;
+                        this.power_of_two_plus_one = true;
                     } else if value == 5 {
-                        this.scale_ = 2;
-                        this.power_of_two_plus_one_ = true;
+                        this.scale = 2;
+                        this.power_of_two_plus_one = true;
                     } else if value == 9 {
-                        this.scale_ = 3;
-                        this.power_of_two_plus_one_ = true;
+                        this.scale = 3;
+                        this.power_of_two_plus_one = true;
                     }
                 }
             }
@@ -1292,171 +1366,132 @@ impl Int64ScaleMatcher {
     }
 }
 
-impl<T: Copy, const N: u32, const M: u8, const kMulOpcode: u32, const kShiftOpcode: u32>
-    ScaleMatcher<BinopMatcher<IntMatcher<T, N>, M>, kMulOpcode, kShiftOpcode>
+impl<T: Copy, const N: u32, const M: u8, const MUL_OPCODE: u32, const SHIFT_OPCODE: u32>
+    ScaleMatcher<BinopMatcher<IntMatcher<T, N>, M>, MUL_OPCODE, SHIFT_OPCODE>
 {
     #[inline]
-    pub unsafe fn matches(self) -> bool { self.scale_ != -1 }
+    pub unsafe fn matches(self) -> bool { self.scale != -1 }
 
     #[inline]
-    pub unsafe fn scale(self) -> i32 { self.scale_ }
+    pub unsafe fn scale(self) -> i32 { self.scale }
 
     #[inline]
-    pub unsafe fn power_of_two_plus_one(self) -> bool { self.power_of_two_plus_one_ }
+    pub unsafe fn power_of_two_plus_one(self) -> bool { self.power_of_two_plus_one }
+}
+
+pub trait New_3: Sized {
+    unsafe fn new(node: *mut Node, allow_power_of_two_plus_one: bool) -> Self;
+}
+
+impl New_3 for ScaleMatcherInt32BinopMatcher {
+    #[inline(always)]
+    unsafe fn new(node: *mut Node, allow_power_of_two_plus_one: bool) -> Self {
+        ScaleMatcherInt32BinopMatcher::new(node, allow_power_of_two_plus_one)
+    }
+}
+
+impl New_3 for ScaleMatcherInt64BinopMatcher {
+    #[inline(always)]
+    unsafe fn new(node: *mut Node, allow_power_of_two_plus_one: bool) -> Self {
+        ScaleMatcherInt64BinopMatcher::new(node, allow_power_of_two_plus_one)
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AddMatcher<
     BinopMatcher,
-    const AddOpcode: u32,
-    const SubOpcode: u32,
-    const kMulOpcode: u32,
-    const kShiftOpcode: u32,
+    const ADD_OPCODE: u32,
+    const SUB_OPCODE: u32,
+    const MUL_OPCODE: u32,
+    const SHIFT_OPCODE: u32,
 > {
     pub base: BinopMatcher,
-    pub scale_: i32,
-    pub power_of_two_plus_one_: bool,
+    pub scale: i32,
+    pub power_of_two_plus_one: bool,
 }
 
-pub type Int32AddMatcher = AddMatcher<Int32BinopMatcher, 406, 408, 410, 401>;
+pub type AddMatcherInt32BinopMatcher = AddMatcher<
+    BinopMatcherInt32Matcher,
+    { IrOpcodeValue::Int32Add as u32 },
+    { IrOpcodeValue::Int32Sub as u32 },
+    { IrOpcodeValue::Int32Mul as u32 },
+    { IrOpcodeValue::Word32Shl as u32 },
+>;
 
-pub type Int64AddMatcher = AddMatcher<Int64BinopMatcher, 428, 430, 432, 421>;
+pub type AddMatcherInt64BinopMatcher = AddMatcher<
+    BinopMatcherInt64Matcher,
+    { IrOpcodeValue::Int64Add as u32 },
+    { IrOpcodeValue::Int64Sub as u32 },
+    { IrOpcodeValue::Int64Mul as u32 },
+    { IrOpcodeValue::Word64Shl as u32 },
+>;
 
-impl Int32AddMatcher {
-    pub const compiler_kAddOpcode_ae579: IrOpcode_Value = 406;
+impl AddMatcherInt32BinopMatcher {
+    pub const ADD_OPCODE: IrOpcodeValue = IrOpcodeValue::Int32Add;
 
-    pub const compiler_kSubOpcode_6c937: IrOpcode_Value = 408;
-
-    #[inline]
-    pub unsafe fn compiler_ctor_Node_ptr_0f267(this: *mut Self, node: *mut Node) {
-        Int32BinopMatcher::compiler_ctor_Node_ptr_bool_ef23e(
-            this as *mut Int32BinopMatcher,
-            node,
-            Operator::HasProperty(Node::op(node), Operator::kCommutative),
-        );
-        (*this).scale_ = -1;
-        (*this).power_of_two_plus_one_ = false;
-        Self::compiler_Initialize_Node_ptr_bool_05314(
-            this,
-            node,
-            Operator::HasProperty(Node::op(node), Operator::kCommutative),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn compiler_Initialize_Node_ptr_bool_05314(this: *mut Self, node: *mut Node, allow_input_swap: bool) {
-        let left_matcher = Int32ScaleMatcher::compiler_new_Node_ptr_bool_4e613(
-            (*Int32BinopMatcher::left(this as *const Int32BinopMatcher)).base.base.node(),
-            true,
-        );
-        if left_matcher.matches() {
-            (*this).scale_ = left_matcher.scale();
-            (*this).power_of_two_plus_one_ = left_matcher.power_of_two_plus_one();
-            return;
-        }
-        if !allow_input_swap {
-            return;
-        }
-        let right_matcher = Int32ScaleMatcher::compiler_new_Node_ptr_bool_4e613(
-            (*Int32BinopMatcher::right(this as *const Int32BinopMatcher)).base.base.node(),
-            true,
-        );
-        if right_matcher.matches() {
-            (*this).scale_ = right_matcher.scale();
-            (*this).power_of_two_plus_one_ = right_matcher.power_of_two_plus_one();
-            Int32BinopMatcher::compiler_SwapInputs_26f4d(this as *mut Int32BinopMatcher);
-            return;
-        }
-        if (*Int32BinopMatcher::left(this as *const Int32BinopMatcher)).base.base.opcode()
-            != Self::compiler_kSubOpcode_6c937
-            && (*Int32BinopMatcher::left(this as *const Int32BinopMatcher)).base.base.opcode()
-                != Self::compiler_kAddOpcode_ae579
-            && ((*Int32BinopMatcher::right(this as *const Int32BinopMatcher)).base.base.opcode()
-                == Self::compiler_kAddOpcode_ae579
-                || (*Int32BinopMatcher::right(this as *const Int32BinopMatcher)).base.base.opcode()
-                    == Self::compiler_kSubOpcode_6c937)
-        {
-            Int32BinopMatcher::compiler_SwapInputs_26f4d(this as *mut Int32BinopMatcher);
-        }
-    }
+    pub const SUB_OPCODE: IrOpcodeValue = IrOpcodeValue::Int32Sub;
 }
 
-impl Int64AddMatcher {
-    pub const compiler_kAddOpcode_8405a: IrOpcode_Value = 428;
+impl AddMatcherInt64BinopMatcher {
+    pub const ADD_OPCODE: IrOpcodeValue = IrOpcodeValue::Int64Add;
 
-    pub const compiler_kSubOpcode_c4a0a: IrOpcode_Value = 430;
-
-    #[inline]
-    pub unsafe fn compiler_ctor_Node_ptr_095cf(this: *mut Self, node: *mut Node) {
-        Int64BinopMatcher::compiler_ctor_Node_ptr_bool_21689(
-            this as *mut Int64BinopMatcher,
-            node,
-            Operator::HasProperty(Node::op(node), Operator::kCommutative),
-        );
-        (*this).scale_ = -1;
-        (*this).power_of_two_plus_one_ = false;
-        Self::compiler_Initialize_Node_ptr_bool_df973(
-            this,
-            node,
-            Operator::HasProperty(Node::op(node), Operator::kCommutative),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn compiler_Initialize_Node_ptr_bool_df973(this: *mut Self, node: *mut Node, allow_input_swap: bool) {
-        let left_matcher = Int64ScaleMatcher::compiler_new_Node_ptr_bool_23edf(
-            (*Int64BinopMatcher::left(this as *const Int64BinopMatcher)).base.base.node(),
-            true,
-        );
-        if left_matcher.matches() {
-            (*this).scale_ = left_matcher.scale();
-            (*this).power_of_two_plus_one_ = left_matcher.power_of_two_plus_one();
-            return;
-        }
-        if !allow_input_swap {
-            return;
-        }
-        let right_matcher = Int64ScaleMatcher::compiler_new_Node_ptr_bool_23edf(
-            (*Int64BinopMatcher::right(this as *const Int64BinopMatcher)).base.base.node(),
-            true,
-        );
-        if right_matcher.matches() {
-            (*this).scale_ = right_matcher.scale();
-            (*this).power_of_two_plus_one_ = right_matcher.power_of_two_plus_one();
-            Int64BinopMatcher::compiler_SwapInputs_26f4d(this as *mut Int64BinopMatcher);
-            return;
-        }
-        if (*Int64BinopMatcher::left(this as *const Int64BinopMatcher)).base.base.opcode()
-            != Self::compiler_kSubOpcode_c4a0a
-            && (*Int64BinopMatcher::left(this as *const Int64BinopMatcher)).base.base.opcode()
-                != Self::compiler_kAddOpcode_8405a
-            && ((*Int64BinopMatcher::right(this as *const Int64BinopMatcher)).base.base.opcode()
-                == Self::compiler_kAddOpcode_8405a
-                || (*Int64BinopMatcher::right(this as *const Int64BinopMatcher)).base.base.opcode()
-                    == Self::compiler_kSubOpcode_c4a0a)
-        {
-            Int64BinopMatcher::compiler_SwapInputs_26f4d(this as *mut Int64BinopMatcher);
-        }
-    }
+    pub const SUB_OPCODE: IrOpcodeValue = IrOpcodeValue::Int64Sub;
 }
 
 impl<
     T: Copy,
     const N: u32,
     const M: u8,
-    const AddOpcode: u32,
-    const SubOpcode: u32,
-    const kMulOpcode: u32,
-    const kShiftOpcode: u32,
-> AddMatcher<BinopMatcher<IntMatcher<T, N>, M>, AddOpcode, SubOpcode, kMulOpcode, kShiftOpcode>
+    const ADD_OPCODE: u32,
+    const SUB_OPCODE: u32,
+    const MUL_OPCODE: u32,
+    const SHIFT_OPCODE: u32,
+> AddMatcher<BinopMatcher<IntMatcher<T, N>, M>, ADD_OPCODE, SUB_OPCODE, MUL_OPCODE, SHIFT_OPCODE>
 {
     #[inline]
-    pub unsafe fn HasIndexInput(this: *const Self) -> bool { (*this).scale_ != -1 }
+    pub unsafe fn construct_with_allow_input_swap<const K: u32, const L: u32>(
+        this: *mut Self,
+        node: *mut Node,
+        allow_input_swap: bool,
+    ) where
+        ValueMatcher<T, N>: New,
+        BinopMatcher<IntMatcher<T, N>, M>: PutConstantOnRight,
+        ScaleMatcher<BinopMatcher<IntMatcher<T, N>, M>, MUL_OPCODE, SHIFT_OPCODE>: New_3,
+    {
+        BinopMatcher::<IntMatcher<T, N>, M>::construct_with_allow_input_swap(
+            this as *mut BinopMatcher<IntMatcher<T, N>, M>,
+            node,
+            allow_input_swap,
+        );
+        (*this).scale = -1;
+        (*this).power_of_two_plus_one = false;
+        Self::initialize::<K, L>(this, node, allow_input_swap);
+    }
 
     #[inline]
-    pub unsafe fn IndexInput(this: *const Self) -> *mut Node {
-        Node::InputAt(
+    pub unsafe fn construct<const K: u32, const L: u32>(this: *mut Self, node: *mut Node)
+    where
+        ValueMatcher<T, N>: New,
+        BinopMatcher<IntMatcher<T, N>, M>: PutConstantOnRight,
+        ScaleMatcher<BinopMatcher<IntMatcher<T, N>, M>, MUL_OPCODE, SHIFT_OPCODE>: New_3,
+    {
+        BinopMatcher::<IntMatcher<T, N>, M>::construct_with_allow_input_swap(
+            this as *mut BinopMatcher<IntMatcher<T, N>, M>,
+            node,
+            Operator::has_property(Node::op(node), OperatorProperty::Commutative),
+        );
+        (*this).scale = -1;
+        (*this).power_of_two_plus_one = false;
+        Self::initialize::<K, L>(this, node, Operator::has_property(Node::op(node), OperatorProperty::Commutative));
+    }
+
+    #[inline]
+    pub unsafe fn has_index_input(this: *const Self) -> bool { (*this).scale != -1 }
+
+    #[inline]
+    pub unsafe fn index_input(this: *const Self) -> *mut Node {
+        Node::input_at(
             (*BinopMatcher::<IntMatcher<T, N>, M>::left(this as *const BinopMatcher<IntMatcher<T, N>, M>))
                 .base
                 .base
@@ -1466,97 +1501,189 @@ impl<
     }
 
     #[inline]
-    pub unsafe fn scale(this: *const Self) -> i32 { (*this).scale_ }
+    pub unsafe fn scale(this: *const Self) -> i32 { (*this).scale }
 
     #[inline]
-    pub unsafe fn power_of_two_plus_one(this: *const Self) -> bool { (*this).power_of_two_plus_one_ }
+    pub unsafe fn power_of_two_plus_one(this: *const Self) -> bool { (*this).power_of_two_plus_one }
+
+    #[inline]
+    pub unsafe fn initialize<const K: u32, const L: u32>(this: *mut Self, node: *mut Node, allow_input_swap: bool)
+    where
+        ScaleMatcher<BinopMatcher<IntMatcher<T, N>, M>, MUL_OPCODE, SHIFT_OPCODE>: New_3,
+    {
+        let left_matcher = <ScaleMatcher<BinopMatcher<IntMatcher<T, N>, M>, MUL_OPCODE, SHIFT_OPCODE> as New_3>::new(
+            (*BinopMatcher::<IntMatcher<T, N>, M>::left(this as *const BinopMatcher<IntMatcher<T, N>, M>))
+                .base
+                .base
+                .node(),
+            true,
+        );
+        if left_matcher.matches() {
+            (*this).scale = left_matcher.scale();
+            (*this).power_of_two_plus_one = left_matcher.power_of_two_plus_one();
+            return;
+        }
+        if !allow_input_swap {
+            return;
+        }
+        let right_matcher = <ScaleMatcher<BinopMatcher<IntMatcher<T, N>, M>, MUL_OPCODE, SHIFT_OPCODE> as New_3>::new(
+            (*BinopMatcher::<IntMatcher<T, N>, M>::right(this as *const BinopMatcher<IntMatcher<T, N>, M>))
+                .base
+                .base
+                .node(),
+            true,
+        );
+        if right_matcher.matches() {
+            (*this).scale = right_matcher.scale();
+            (*this).power_of_two_plus_one = right_matcher.power_of_two_plus_one();
+            BinopMatcher::<IntMatcher<T, N>, M>::swap_inputs(this as *mut BinopMatcher<IntMatcher<T, N>, M>);
+            return;
+        }
+        if (*BinopMatcher::<IntMatcher<T, N>, M>::left(this as *const BinopMatcher<IntMatcher<T, N>, M>))
+            .base
+            .base
+            .opcode()
+            != IrOpcodeValue::value(K)
+            && (*BinopMatcher::<IntMatcher<T, N>, M>::left(this as *const BinopMatcher<IntMatcher<T, N>, M>))
+                .base
+                .base
+                .opcode()
+                != IrOpcodeValue::value(L)
+            && ((*BinopMatcher::<IntMatcher<T, N>, M>::right(this as *const BinopMatcher<IntMatcher<T, N>, M>))
+                .base
+                .base
+                .opcode()
+                == IrOpcodeValue::value(L)
+                || (*BinopMatcher::<IntMatcher<T, N>, M>::right(this as *const BinopMatcher<IntMatcher<T, N>, M>))
+                    .base
+                    .base
+                    .opcode()
+                    == IrOpcodeValue::value(K))
+        {
+            BinopMatcher::<IntMatcher<T, N>, M>::swap_inputs(this as *mut BinopMatcher<IntMatcher<T, N>, M>);
+        }
+    }
 }
 
-pub type DisplacementMode = u32;
-pub const kPositiveDisplacement: DisplacementMode = 0;
-pub const kNegativeDisplacement: DisplacementMode = 1;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum DisplacementMode {
+    PositiveDisplacement,
+    NegativeDisplacement,
+}
 
-pub type AddressOption = u8;
-pub mod address_option {
-    pub const kAllowNone: u8 = 0;
-    pub const kAllowInputSwap: u8 = 1 << 0;
-    pub const kAllowScale: u8 = 1 << 1;
-    pub const kAllowAll: u8 = kAllowInputSwap | kAllowScale;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AddressOption {
+    AllowNone = 0,
+    AllowInputSwap = 1 << 0,
+    AllowScale = 1 << 1,
+    AllowAll,
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn op_or(lhs: AddressOption, rhs: AddressOption) -> Flags<u8> {
-    base_op_or_T_T_62dcf(<Flags<u8>>::base_new_T_a7beb(lhs), rhs)
+pub unsafe fn bitor(lhs: AddressOption, rhs: AddressOption) -> Flags<AddressOption, u8> {
+    flags::bitor::<AddressOption, u8>(<Flags<AddressOption, u8>>::from_flag_address_option(lhs), rhs)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BaseWithIndexAndDisplacementMatcher<AddMatcher> {
-    pub matches_: bool,
-    pub index_: *mut Node,
-    pub scale_: i32,
-    pub base_: *mut Node,
-    pub displacement_: *mut Node,
-    pub displacement_mode_: DisplacementMode,
+    pub matches: bool,
+    pub index: *mut Node,
+    pub scale: i32,
+    pub base: *mut Node,
+    pub displacement: *mut Node,
+    pub displacement_mode: DisplacementMode,
     pub _of: std::marker::PhantomData<AddMatcher>,
 }
 
 impl<T: Copy, const N: u32, const M: u8, const K: u32, const L: u32, const N2: u32, const N2_2: u32>
     BaseWithIndexAndDisplacementMatcher<AddMatcher<BinopMatcher<IntMatcher<T, N>, M>, K, L, N2, N2_2>>
 {
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn matches(this: *const Self) -> bool { (*this).matches_ }
+    pub unsafe fn new(node: *mut Node) -> Self
+    where
+        Self: Initialize,
+    {
+        let mut this = Self {
+            matches: false,
+            index: std::ptr::null_mut::<Node>(),
+            scale: 0,
+            base: std::ptr::null_mut::<Node>(),
+            displacement: std::ptr::null_mut::<Node>(),
+            displacement_mode: DisplacementMode::PositiveDisplacement,
+            _of: std::marker::PhantomData,
+        };
+        <Self as Initialize>::initialize(
+            &raw mut this,
+            node,
+            bitor(
+                AddressOption::AllowScale,
+                if Operator::has_property(Node::op(node), OperatorProperty::Commutative) {
+                    AddressOption::AllowInputSwap
+                } else {
+                    AddressOption::AllowNone
+                },
+            ),
+        );
+        this
+    }
 
     #[inline]
-    pub unsafe fn index(this: *const Self) -> *mut Node { (*this).index_ }
+    pub unsafe fn matches(this: *const Self) -> bool { (*this).matches }
 
     #[inline]
-    pub unsafe fn scale(this: *const Self) -> i32 { (*this).scale_ }
+    pub unsafe fn index(this: *const Self) -> *mut Node { (*this).index }
 
     #[inline]
-    pub unsafe fn base(this: *const Self) -> *mut Node { (*this).base_ }
+    pub unsafe fn scale(this: *const Self) -> i32 { (*this).scale }
 
     #[inline]
-    pub unsafe fn displacement(this: *const Self) -> *mut Node { (*this).displacement_ }
+    pub unsafe fn base(this: *const Self) -> *mut Node { (*this).base }
 
     #[inline]
-    pub unsafe fn displacement_mode(this: *const Self) -> DisplacementMode { (*this).displacement_mode_ }
+    pub unsafe fn displacement(this: *const Self) -> *mut Node { (*this).displacement }
+
+    #[inline]
+    pub unsafe fn displacement_mode(this: *const Self) -> DisplacementMode { (*this).displacement_mode }
 
     /// Warning: When {node} is used by a Add/Sub instruction, this function does
     /// not guarantee the Add/Sub will be part of a addressing operand.
     #[inline]
-    pub unsafe fn OwnedByAddressingOperand(node: *mut Node) -> bool {
-        let range_1 = Node::use_edges(node);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let use_ = begin_1.op_deref();
+    pub unsafe fn owned_by_addressing_operand(node: *mut Node) -> bool {
+        let range = Node::use_edges(node);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let use_ = begin.deref();
             let from = use_.from();
             match Node::opcode(from) {
-                IrOpcode::kLoad
-                | IrOpcode::kLoadImmutable
-                | IrOpcode::kTrappingLoad
-                | IrOpcode::kLoadTrapOnNull
-                | IrOpcode::kInt32Add
-                | IrOpcode::kInt64Add => {
+                IrOpcodeValue::Load
+                | IrOpcodeValue::LoadImmutable
+                | IrOpcodeValue::TrappingLoad
+                | IrOpcodeValue::LoadTrapOnNull
+                | IrOpcodeValue::Int32Add
+                | IrOpcodeValue::Int64Add => {
                     // Skip addressing uses.
                 }
-                IrOpcode::kInt32Sub => {
+                IrOpcodeValue::Int32Sub => {
                     // If the subtrahend is not a constant, it is not an addressing use.
-                    if Node::opcode(Node::InputAt(from, 1)) != IrOpcode::kInt32Constant {
+                    if !matches!(Node::opcode(Node::input_at(from, 1)), IrOpcodeValue::Int32Constant) {
                         return false;
                     }
                 }
-                IrOpcode::kInt64Sub => {
+                IrOpcodeValue::Int64Sub => {
                     // If the subtrahend is not a constant, it is not an addressing use.
-                    if Node::opcode(Node::InputAt(from, 1)) != IrOpcode::kInt64Constant {
+                    if !matches!(Node::opcode(Node::input_at(from, 1)), IrOpcodeValue::Int64Constant) {
                         return false;
                     }
                 }
-                IrOpcode::kStore | IrOpcode::kTrappingStore | IrOpcode::kStoreTrapOnNull => {
+                IrOpcodeValue::Store | IrOpcodeValue::TrappingStore | IrOpcodeValue::StoreTrapOnNull => {
                     // If the stored value is this node, it is not an addressing use.
-                    if Node::InputAt(from, 2) == node {
+                    if Node::input_at(from, 2) == node {
                         return false;
                     }
                 }
@@ -1565,9 +1692,29 @@ impl<T: Copy, const N: u32, const M: u8, const K: u32, const L: u32, const N2: u
                     return false;
                 }
             }
-            Node_UseEdges_iterator::op_inc(&raw mut begin_1);
+            UseEdgesIterator::inc(&raw mut begin);
         }
         true
+    }
+}
+
+pub trait Initialize: Sized {
+    unsafe fn initialize(this: *mut Self, node: *mut Node, options: Flags<AddressOption, u8>);
+}
+
+#[cfg(feature = "unittests")]
+impl Initialize for BaseWithIndexAndDisplacementMatcher<AddMatcherInt32BinopMatcher> {
+    #[inline(always)]
+    unsafe fn initialize(this: *mut Self, node: *mut Node, options: Flags<AddressOption, u8>) {
+        BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::initialize(this, node, options)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl Initialize for BaseWithIndexAndDisplacementMatcher<AddMatcherInt64BinopMatcher> {
+    #[inline(always)]
+    unsafe fn initialize(this: *mut Self, node: *mut Node, options: Flags<AddressOption, u8>) {
+        BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::initialize(this, node, options)
     }
 }
 
@@ -1575,46 +1722,116 @@ impl<T: Copy, const N: u32, const M: u8, const K: u32, const L: u32, const N2: u
 #[derive(Clone, Copy)]
 pub struct BranchMatcher {
     pub base: NodeMatcher,
-    pub if_true_: *mut Node,
-    pub if_false_: *mut Node,
+    pub if_true: *mut Node,
+    pub if_false: *mut Node,
 }
 
 impl BranchMatcher {
     #[inline]
-    pub unsafe fn Matched(this: *const Self) -> bool { !(*this).if_true_.is_null() && !(*this).if_false_.is_null() }
+    pub unsafe fn matched(this: *const Self) -> bool { !(*this).if_true.is_null() && !(*this).if_false.is_null() }
 
     #[inline]
-    pub unsafe fn Branch(this: *const Self) -> *mut Node { (*this).base.node() }
+    pub unsafe fn branch(this: *const Self) -> *mut Node { (*this).base.node() }
 
     #[inline]
-    pub unsafe fn IfTrue(this: *const Self) -> *mut Node { (*this).if_true_ }
+    pub unsafe fn if_true(this: *const Self) -> *mut Node { (*this).if_true }
 
     #[inline]
-    pub unsafe fn IfFalse(this: *const Self) -> *mut Node { (*this).if_false_ }
+    pub unsafe fn if_false(this: *const Self) -> *mut Node { (*this).if_false }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DiamondMatcher {
     pub base: NodeMatcher,
-    pub branch_: *mut Node,
-    pub if_true_: *mut Node,
-    pub if_false_: *mut Node,
+    pub branch: *mut Node,
+    pub if_true: *mut Node,
+    pub if_false: *mut Node,
 }
 
 impl DiamondMatcher {
     #[inline]
-    pub unsafe fn Matched(this: *const Self) -> bool { !(*this).branch_.is_null() }
+    pub unsafe fn matched(this: *const Self) -> bool { !(*this).branch.is_null() }
 
     #[inline]
-    pub unsafe fn Branch(this: *const Self) -> *mut Node { (*this).branch_ }
+    pub unsafe fn branch(this: *const Self) -> *mut Node { (*this).branch }
 
     #[inline]
-    pub unsafe fn IfTrue(this: *const Self) -> *mut Node { (*this).if_true_ }
+    pub unsafe fn if_true(this: *const Self) -> *mut Node { (*this).if_true }
 
     #[inline]
-    pub unsafe fn IfFalse(this: *const Self) -> *mut Node { (*this).if_false_ }
+    pub unsafe fn if_false(this: *const Self) -> *mut Node { (*this).if_false }
 
     #[inline]
-    pub unsafe fn Merge(this: *const Self) -> *mut Node { (*this).base.node() }
+    pub unsafe fn merge(this: *const Self) -> *mut Node { (*this).base.node() }
+}
+
+impl NodeMatcher {
+    pub unsafe fn is_comparison(this: *const Self) -> bool { IrOpcode::is_comparison_opcode((*this).opcode()) }
+}
+
+impl BranchMatcher {
+    pub unsafe fn construct(this: *mut Self, branch: *mut Node) {
+        *(this as *mut NodeMatcher) = NodeMatcher::new(branch);
+        (*this).if_true = std::ptr::null_mut::<Node>();
+        (*this).if_false = std::ptr::null_mut::<Node>();
+        if !matches!(Node::opcode(branch), IrOpcodeValue::Branch) {
+            return;
+        }
+        let range = Node::uses(branch);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let use_ = begin.deref();
+            if matches!(Node::opcode(use_), IrOpcodeValue::IfTrue) {
+                (*this).if_true = use_;
+            } else if matches!(Node::opcode(use_), IrOpcodeValue::IfFalse) {
+                (*this).if_false = use_;
+            }
+            UsesConstIterator::inc(&raw mut begin);
+        }
+    }
+}
+
+impl DiamondMatcher {
+    pub unsafe fn construct(this: *mut Self, merge: *mut Node) {
+        *(this as *mut NodeMatcher) = NodeMatcher::new(merge);
+        (*this).branch = std::ptr::null_mut::<Node>();
+        (*this).if_true = std::ptr::null_mut::<Node>();
+        (*this).if_false = std::ptr::null_mut::<Node>();
+        if Node::input_count(merge) != 2 {
+            return;
+        }
+        if !matches!(Node::opcode(merge), IrOpcodeValue::Merge) {
+            return;
+        }
+        let input0 = Node::input_at(merge, 0);
+        if Node::input_count(input0) != 1 {
+            return;
+        }
+        let input1 = Node::input_at(merge, 1);
+        if Node::input_count(input1) != 1 {
+            return;
+        }
+        let branch = Node::input_at(input0, 0);
+        if branch != Node::input_at(input1, 0) {
+            return;
+        }
+        if !matches!(Node::opcode(branch), IrOpcodeValue::Branch) {
+            return;
+        }
+        if matches!(Node::opcode(input0), IrOpcodeValue::IfTrue)
+            && matches!(Node::opcode(input1), IrOpcodeValue::IfFalse)
+        {
+            (*this).branch = branch;
+            (*this).if_true = input0;
+            (*this).if_false = input1;
+        } else if matches!(Node::opcode(input0), IrOpcodeValue::IfFalse)
+            && matches!(Node::opcode(input1), IrOpcodeValue::IfTrue)
+        {
+            (*this).branch = branch;
+            (*this).if_true = input1;
+            (*this).if_false = input0;
+        }
+    }
 }

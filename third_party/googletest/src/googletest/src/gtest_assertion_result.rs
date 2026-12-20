@@ -29,9 +29,9 @@
 //
 // From third_party/googletest/src/googletest/src/gtest-assertion-result.cc
 
-use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, op_eq, swap, unique_ptr_string};
-use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::memory::{UniquePtrStringBasicString, default_delete, eq_unique_ptr, swap};
 use crate::lib::string::basic_string;
+use crate::lib::utility::swap_ref;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 
@@ -44,16 +44,16 @@ impl AssertionResult {
     /// Used in EXPECT_TRUE/FALSE(assertion_result).
     /// AssertionResult constructors.
     /// Used in EXPECT_TRUE/FALSE(assertion_result).
-    pub unsafe fn ctor(this: *mut Self, other: *const Self) {
-        (*this).success_ = (*other).success_;
-        (*this).message_ = unique_ptr_string::new_165(
-            if !op_eq::<basic_string<i8>, __Cr_default_delete_b7b17<basic_string<i8>>>(
-                (*other).message_,
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        (*this).success = (*other).success;
+        (*this).message = UniquePtrStringBasicString::with_p(
+            if !eq_unique_ptr::<basic_string<i8>, default_delete<basic_string<i8>>>(
+                (*other).message,
                 std::ptr::null_mut::<rt::c_void>(),
             ) {
-                let p_1 = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
-                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(p_1, (*other).message_.op_deref());
-                p_1
+                let p = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
+                <basic_string<i8>>::construct_copy(p, (*other).message.deref());
+                p
             } else {
                 std::ptr::null_mut::<basic_string<i8>>()
             },
@@ -63,36 +63,36 @@ impl AssertionResult {
     /// Swap the contents of this AssertionResult with other.
     /// Swaps two AssertionResults.
     pub unsafe fn swap(this: *mut Self, other: *mut Self) {
-        __Cr_swap_T_T_41_4e003::<bool>(&raw mut (*this).success_, &raw mut (*other).success_);
-        swap::<basic_string<i8>>(&raw mut (*this).message_, &raw mut (*other).message_);
+        swap_ref::<bool>(&raw mut (*this).success, &raw mut (*other).success);
+        swap::<basic_string<i8>>(&raw mut (*this).message, &raw mut (*other).message);
     }
 
     /// Returns the assertion's negation. Used with EXPECT/ASSERT_FALSE.
-    pub unsafe fn op_lnot(ret: *mut Self, this: *const Self) {
-        *ret = Self::new_bool_0(!(*this).success_);
+    pub unsafe fn not(ret: *mut Self, this: *const Self) {
+        *ret = Self::from_bool(!(*this).success);
         let _negation = rt::guard(ret);
-        if !op_eq::<basic_string<i8>, __Cr_default_delete_b7b17<basic_string<i8>>>(
-            (*this).message_,
+        if !eq_unique_ptr::<basic_string<i8>, default_delete<basic_string<i8>>>(
+            (*this).message,
             std::ptr::null_mut::<rt::c_void>(),
         ) {
-            Self::op_shl_string(ret, (*this).message_.op_deref());
+            Self::shl::<basic_string<i8>>(ret, (*this).message.deref());
         }
         core::mem::forget(_negation);
     }
 }
 
 /// Makes a successful assertion result.
-pub unsafe fn AssertionSuccess(ret: *mut AssertionResult) { *ret = AssertionResult::new_bool_0(true); }
+pub unsafe fn assertion_success(ret: *mut AssertionResult) { *ret = AssertionResult::from_bool(true); }
 
 /// Makes a failed assertion result.
-pub unsafe fn AssertionFailure(ret: *mut AssertionResult) { *ret = AssertionResult::new_bool_0(false); }
+pub unsafe fn assertion_failure(ret: *mut AssertionResult) { *ret = AssertionResult::from_bool(false); }
 
 /// Makes a failed assertion result with the given failure message.
-/// Deprecated; use AssertionFailure() << message.
-pub unsafe fn AssertionFailure_Message_ref(ret: *mut AssertionResult, message: *const Message) {
+/// Deprecated; use assertion_failure() << message.
+pub unsafe fn assertion_failure_with_message(ret: *mut AssertionResult, message: *const Message) {
     {
-        rt::temp!(t_1, AssertionResult);
-        AssertionFailure(t_1.p());
-        AssertionResult::ctor(ret, AssertionResult::op_shl_Message(t_1.live(), message));
+        rt::temp!(t, AssertionResult);
+        assertion_failure(t.p());
+        AssertionResult::construct_copy(ret, AssertionResult::shl_2::<Message>(t.live(), message));
     }
 }

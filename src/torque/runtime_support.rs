@@ -6,4 +6,4 @@
 
 /// Utility for extracting the underlying type of an enum, returns the type
 /// itself if not an enum.
-pub unsafe fn CastToUnderlyingTypeIfEnum<T: Copy>(x: T) -> T { x }
+pub unsafe fn cast_to_underlying_type_if_enum<T: Copy>(x: T) -> T { x }

@@ -10,12 +10,12 @@
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct NumberPair_f64 {
+pub struct NumberPair {
     pub lo: f64,
     pub hi: f64,
 }
 
-impl NumberPair_f64 {
+impl NumberPair {
     #[inline]
     pub unsafe fn new() -> Self { Self { lo: 0.0, hi: 0.0 } }
 }

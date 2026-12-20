@@ -12,17 +12,6 @@ pub struct V8 {
     pub _empty: u8,
 }
 
-impl V8 {
-    /// *
-    /// Initializes V8. This function needs to be called before the first Isolate
-    /// is created. It always returns true.
-    #[inline(always)]
-    pub unsafe fn Initialize() -> bool {
-        let kBuildConfiguration: i32 = 7;
-        Self::Initialize_i32(kBuildConfiguration)
-    }
-}
-
 /// *
 /// The mode the V8 sandbox operates in.
 ///
@@ -30,40 +19,54 @@ impl V8 {
 /// numeric values should never be reused. If you add new items here, update
 /// V8SandboxMode in tools/metrics/histograms/metadata/v8/enums.xml in
 /// Chromium.
-pub type V8_SandboxMode = u8;
-pub mod v8_sandbox_mode {
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SandboxMode {
     /// *
     /// The sandbox is configured securely with a full reservation and an
     /// inaccessible Smi address range.
-    pub const kSecure: u8 = 0;
+    Secure = 0,
     /// *
     /// The sandbox is configured insecurely without a known reason.
-    pub const kInsecure: u8 = 1;
+    Insecure = 1,
     /// *
     /// The sandbox is partially reserved, but the Smi address range is
     /// inaccessible.
-    pub const kInsecurePartialReservationSmiInaccessible: u8 = 2;
+    InsecurePartialReservationSmiInaccessible = 2,
     /// *
     /// The sandbox is fully reserved, but the Smi address range is accessible.
-    pub const kInsecureFullReservationSmiAccessible: u8 = 3;
+    InsecureFullReservationSmiAccessible = 3,
     /// *
     /// The sandbox is partially reserved and the Smi address range is
     /// accessible.
-    pub const kInsecurePartialReservationSmiAccessible: u8 = 4;
-    pub const kMaxValue: u8 = kInsecurePartialReservationSmiAccessible;
+    InsecurePartialReservationSmiAccessible = 4,
 }
 
-pub type V8_WasmMemoryType = i32;
-pub mod v8_wasm_memory_type {
-    pub const kMemory32: i32 = 0;
-    pub const kMemory64: i32 = 1;
+impl SandboxMode {
+    pub const MaxValue: Self = Self::InsecurePartialReservationSmiAccessible;
 }
 
-pub type V8_BuildConfigurationFeatures = u32;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum WasmMemoryType {
+    Memory32,
+    Memory64,
+}
+
+pub type BuildConfigurationFeatures = u32;
 impl V8 {
-    pub const kPointerCompression: V8_BuildConfigurationFeatures = 1 << 0;
-    pub const k31BitSmis: V8_BuildConfigurationFeatures = 1 << 1;
-    pub const kSandbox: V8_BuildConfigurationFeatures = 1 << 2;
-    pub const kTargetOsIsAndroid: V8_BuildConfigurationFeatures = 1 << 3;
-    pub const kEnableChecks: V8_BuildConfigurationFeatures = 1 << 4;
+    pub const POINTER_COMPRESSION: BuildConfigurationFeatures = 1 << 0;
+    pub const _31_BIT_SMIS: BuildConfigurationFeatures = 1 << 1;
+    pub const SANDBOX: BuildConfigurationFeatures = 1 << 2;
+    pub const TARGET_OS_IS_ANDROID: BuildConfigurationFeatures = 1 << 3;
+    pub const ENABLE_CHECKS: BuildConfigurationFeatures = 1 << 4;
+
+    /// *
+    /// Initializes V8. This function needs to be called before the first Isolate
+    /// is created. It always returns true.
+    #[inline(always)]
+    pub unsafe fn initialize() -> bool {
+        let build_configuration: i32 = 7;
+        Self::initialize_with_build_config(build_configuration)
+    }
 }

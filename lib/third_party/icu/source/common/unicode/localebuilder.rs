@@ -3,7 +3,7 @@
 //
 // From third_party/icu/source/common/unicode/localebuilder.h
 
-use crate::imports::icu_78_dtor_f008f;
+use crate::imports::destroy_6;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
@@ -50,17 +50,17 @@ use crate::opaque::FixedString;
 #[derive(Clone, Copy)]
 pub struct LocaleBuilder {
     pub base: UObject,
-    pub status_: UErrorCode,
-    pub language_: [i8; 9],
-    pub script_: [i8; 5],
-    pub region_: [i8; 4],
+    pub status: UErrorCode,
+    pub language: [i8; 9],
+    pub script: [i8; 5],
+    pub region: [i8; 4],
     /// Pointer not object so we need not #include internal fixedstring.h.
-    pub variant_: *mut FixedString,
+    pub variant: *mut FixedString,
     /// Pointer not object. Storage for all other fields.
-    pub extensions_: *mut Locale,
+    pub extensions: *mut Locale,
 }
 
 impl rt::Destroy for LocaleBuilder {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LocaleBuilder) { icu_78_dtor_f008f(this) }
+    unsafe fn destroy(this: *mut LocaleBuilder) { destroy_6(this) }
 }

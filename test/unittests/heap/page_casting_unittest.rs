@@ -4,809 +4,262 @@
 //
 // From test/unittests/heap/page-casting-unittest.cc
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_a88e_fa88e, make_unique_T_712, unique_ptr_7502, unique_ptr_7ae0, unique_ptr_c63f,
+use crate::lib::memory::{
+    UniquePtrPageCastingTestNewSpacePageTest, UniquePtrPageCastingTestNullCastsTest,
+    UniquePtrPageCastingTestOldSpacePageTest, UniquePtrPageCastingTestReadOnlyPageTest, allocator, make_unique,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::heap::Heap;
-use crate::src::heap::large_page::LargePage;
+use crate::src::heap::large_page::{AllowFrom, CastTraitsLargePage, LargePage};
 use crate::src::heap::memory_chunk::MemoryChunk;
-use crate::src::heap::mutable_page::MutablePage;
-use crate::src::heap::normal_page::NormalPage;
+use crate::src::heap::mutable_page::{CastTraitsMutablePage, MutablePage};
+use crate::src::heap::normal_page::{CastTraitsNormalPage, NormalPage};
 use crate::src::heap::paged_spaces::PagedSpaceBase;
-use crate::src::heap::read_only_spaces::{ReadOnlyPage, ReadOnlySpace};
-use crate::src::heap::spaces::{Space, Space_vtable};
+use crate::src::heap::read_only_spaces::{CastTraitsReadOnlyPage, ReadOnlyPage, ReadOnlySpace};
+use crate::src::heap::spaces::{Space, SpaceVtable};
 use crate::src::objects::casting::{
-    SbxCast_LargePage_BasePage, SbxCast_MutablePage_BasePage, SbxCast_NormalPage_BasePage,
-    SbxCast_const_MutablePage_const_BasePage, TryCast_LargePage_BasePage, TryCast_MutablePage_BasePage,
-    internal_Is_BasePage_ptr_237_04d71, internal_Is_BasePage_ptr_237_089b7, internal_Is_BasePage_ptr_237_4429b,
-    internal_Is_BasePage_ptr_237_4530b, internal_Is_BasePage_ref_227_3a6e3, internal_Is_BasePage_ref_227_64c2d,
-    internal_Is_BasePage_ref_227_6d2e5, internal_Is_BasePage_ref_227_b7f29,
+    checked_cast_2, checked_cast_3, checked_cast_base_page, checked_cast_base_page_2, checked_cast_base_page_const,
+    checked_cast_const, is_base_page_2, is_ref, sbx_cast_2, sbx_cast_3, sbx_cast_const, sbx_cast_ptr,
+    sbx_cast_ptr_base_page, sbx_cast_ptr_base_page_const, try_cast_base_page, try_cast_base_page_const_base_page,
+    try_cast_base_page_const_base_page_const, try_cast_ptr, try_cast_ptr_2, try_cast_ptr_const,
 };
-use crate::test_::unittests::copies::src::objects::casting::{
-    CheckedCast_LargePage_BasePage, CheckedCast_MutablePage_BasePage, CheckedCast_MutablePage_BasePage_BasePage_ref,
-    CheckedCast_NormalPage_BasePage, CheckedCast_NormalPage_BasePage_BasePage_ref, CheckedCast_ReadOnlyPage_BasePage,
-    CheckedCast_ReadOnlyPage_BasePage_BasePage_ref, CheckedCast_aa13, CheckedCast_const_LargePage_BasePage,
-    CheckedCast_const_LargePage_const_BasePage, CheckedCast_const_MutablePage_BasePage,
-    CheckedCast_const_MutablePage_BasePage_BasePage_ref, CheckedCast_const_MutablePage_const_BasePage,
-    CheckedCast_const_MutablePage_const_BasePage_BasePage_ref, CheckedCast_const_NormalPage_BasePage,
-    CheckedCast_const_NormalPage_BasePage_BasePage_ref, CheckedCast_const_NormalPage_const_BasePage,
-    CheckedCast_const_NormalPage_const_BasePage_BasePage_ref, CheckedCast_const_ReadOnlyPage_BasePage,
-    CheckedCast_const_ReadOnlyPage_BasePage_BasePage_ref, CheckedCast_efea, SbxCast_1c84,
-    SbxCast_ReadOnlyPage_BasePage, SbxCast_ReadOnlyPage_BasePage_BasePage_ref, SbxCast_a0d8,
-    SbxCast_const_LargePage_BasePage, SbxCast_const_LargePage_const_BasePage, SbxCast_const_MutablePage_BasePage,
-    SbxCast_const_MutablePage_BasePage_BasePage_ref, SbxCast_const_NormalPage_BasePage,
-    SbxCast_const_NormalPage_BasePage_BasePage_ref, SbxCast_const_NormalPage_const_BasePage,
-    SbxCast_const_NormalPage_const_BasePage_BasePage_ref, SbxCast_const_ReadOnlyPage_BasePage,
-    SbxCast_const_ReadOnlyPage_BasePage_BasePage_ref, TryCast_210f, TryCast_95b6, TryCast_NormalPage_BasePage,
-    TryCast_NormalPage_BasePage_BasePage_ref, TryCast_ReadOnlyPage_BasePage,
-    TryCast_ReadOnlyPage_BasePage_BasePage_ref, TryCast_const_LargePage_BasePage,
-    TryCast_const_LargePage_BasePage_BasePage_ref, TryCast_const_LargePage_const_BasePage,
-    TryCast_const_LargePage_const_BasePage_BasePage_ref, TryCast_const_MutablePage_BasePage,
-    TryCast_const_MutablePage_BasePage_BasePage_ref, TryCast_const_MutablePage_const_BasePage,
-    TryCast_const_MutablePage_const_BasePage_BasePage_ref, TryCast_const_NormalPage_BasePage,
-    TryCast_const_NormalPage_BasePage_BasePage_ref, TryCast_const_NormalPage_const_BasePage,
-    TryCast_const_NormalPage_const_BasePage_BasePage_ref, TryCast_const_ReadOnlyPage_BasePage,
-    TryCast_const_ReadOnlyPage_BasePage_BasePage_ref,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
+use crate::test_::unittests::test_utils::{
+    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+    WithIsolateScopeMixinVtable,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_true,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    get_bool_assertion_failure_message, make_and_register_test_info,
+};
 
-pub unsafe fn CheckNullCasts_LargePage() {
+pub unsafe fn check_null_casts<T: Copy, PageType: Copy>()
+where
+    T: AllowFrom,
+{
     let base_page_ptr: *mut BasePage = std::ptr::null_mut::<BasePage>();
     let const_base_page_ptr = base_page_ptr as *const BasePage;
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4530b(base_page_ptr)),
-            expected_result: false,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(is_base_page_2::<T>(base_page_ptr)),
+                expected_result: false
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
                     t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
                         _of: std::marker::PhantomData,
                     },
                     20,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"Is<PageType>(base_page_ptr)".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_4.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4530b(base_page_ptr)),
-            expected_result: false,
-        };
-        let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_5, Message);
-                rt::temp!(t_8, basic_string<i8>);
-                rt::temp!(t_7, AssertHelper);
-                Message::ctor(t_5.p());
-                let a_6 = t_5.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_7.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    21,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_8.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ptr)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_8.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_7.live(), a_6);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(is_base_page_2::<T>(base_page_ptr)),
+                expected_result: false
             }
-        }
-    }
-    let mut out_ro_page = std::ptr::null_mut::<LargePage>();
-    let mut const_out_ro_page = std::ptr::null::<LargePage>();
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_LargePage_BasePage(
-                base_page_ptr,
-                &raw mut out_ro_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_9, Message);
-                rt::temp!(t_12, basic_string<i8>);
-                rt::temp!(t_11, AssertHelper);
-                Message::ctor(t_9.p());
-                let a_10 = t_9.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_11.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    24,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_12.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ptr, &out_ro_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_12.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_11.live(), a_10);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_LargePage_BasePage(
-                base_page_ptr,
-                &raw mut const_out_ro_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_13, Message);
-                rt::temp!(t_16, basic_string<i8>);
-                rt::temp!(t_15, AssertHelper);
-                Message::ctor(t_13.p());
-                let a_14 = t_13.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_15.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    25,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_16.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ptr, &const_out_ro_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_16.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_15.live(), a_14);
-            }
-        }
-    }
-    SbxCast_LargePage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    SbxCast_const_LargePage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    SbxCast_const_LargePage_const_BasePage(const_base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_LargePage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_LargePage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_LargePage_const_BasePage(const_base_page_ptr, SourceLocation::CurrentIfDebug());
-}
-
-pub unsafe fn CheckNullCasts_MutablePage() {
-    let base_page_ptr: *mut BasePage = std::ptr::null_mut::<BasePage>();
-    let const_base_page_ptr = base_page_ptr as *const BasePage;
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_04d71(base_page_ptr)),
-            expected_result: false,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
                     t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    20,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ptr)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_4.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_04d71(base_page_ptr)),
-            expected_result: false,
-        };
-        let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_5, Message);
-                rt::temp!(t_8, basic_string<i8>);
-                rt::temp!(t_7, AssertHelper);
-                Message::ctor(t_5.p());
-                let a_6 = t_5.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_7.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
                         _of: std::marker::PhantomData,
                     },
                     21,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_8.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"Is<const PageType>(base_page_ptr)".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_8.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_7.live(), a_6);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
-    let mut out_ro_page = std::ptr::null_mut::<MutablePage>();
-    let mut const_out_ro_page = std::ptr::null::<MutablePage>();
+    let mut out_ro_page = std::ptr::null_mut::<PageType>();
+    let mut const_out_ro_page = std::ptr::null::<PageType>();
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_MutablePage_BasePage(
-                base_page_ptr,
-                &raw mut out_ro_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_9, Message);
-                rt::temp!(t_12, basic_string<i8>);
-                rt::temp!(t_11, AssertHelper);
-                Message::ctor(t_9.p());
-                let a_10 = t_9.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_11.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    24,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_12.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ptr, &out_ro_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_12.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_11.live(), a_10);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(try_cast_base_page::<PageType, T>(
+                    base_page_ptr,
+                    &raw mut out_ro_page
+                )),
+                expected_result: false
             }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_MutablePage_BasePage(
-                base_page_ptr,
-                &raw mut const_out_ro_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_13, Message);
-                rt::temp!(t_16, basic_string<i8>);
-                rt::temp!(t_15, AssertHelper);
-                Message::ctor(t_13.p());
-                let a_14 = t_13.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_15.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    25,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_16.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ptr, &const_out_ro_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_16.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_15.live(), a_14);
-            }
-        }
-    }
-    SbxCast_MutablePage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    SbxCast_const_MutablePage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    SbxCast_const_MutablePage_const_BasePage(const_base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_MutablePage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_MutablePage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_MutablePage_const_BasePage(const_base_page_ptr, SourceLocation::CurrentIfDebug());
-}
-
-pub unsafe fn CheckNullCasts_NormalPage() {
-    let base_page_ptr: *mut BasePage = std::ptr::null_mut::<BasePage>();
-    let const_base_page_ptr = base_page_ptr as *const BasePage;
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4429b(base_page_ptr)),
-            expected_result: false,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
                     t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    20,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ptr)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_4.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4429b(base_page_ptr)),
-            expected_result: false,
-        };
-        let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_5, Message);
-                rt::temp!(t_8, basic_string<i8>);
-                rt::temp!(t_7, AssertHelper);
-                Message::ctor(t_5.p());
-                let a_6 = t_5.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_7.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    21,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_8.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ptr)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_8.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_7.live(), a_6);
-            }
-        }
-    }
-    let mut out_ro_page = std::ptr::null_mut::<NormalPage>();
-    let mut const_out_ro_page = std::ptr::null::<NormalPage>();
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_NormalPage_BasePage(
-                base_page_ptr,
-                &raw mut out_ro_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_9, Message);
-                rt::temp!(t_12, basic_string<i8>);
-                rt::temp!(t_11, AssertHelper);
-                Message::ctor(t_9.p());
-                let a_10 = t_9.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_11.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
                         _of: std::marker::PhantomData,
                     },
                     24,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_12.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"TryCast<PageType>(base_page_ptr, &out_ro_page)".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_12.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_11.live(), a_10);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_NormalPage_BasePage(
-                base_page_ptr,
-                &raw mut const_out_ro_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_13, Message);
-                rt::temp!(t_16, basic_string<i8>);
-                rt::temp!(t_15, AssertHelper);
-                Message::ctor(t_13.p());
-                let a_14 = t_13.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_15.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    25,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_16.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ptr, &const_out_ro_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_16.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_15.live(), a_14);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(try_cast_base_page_const_base_page::<PageType, T>(
+                    base_page_ptr,
+                    &raw mut const_out_ro_page
+                )),
+                expected_result: false
             }
-        }
-    }
-    SbxCast_NormalPage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    SbxCast_const_NormalPage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    SbxCast_const_NormalPage_const_BasePage(const_base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_NormalPage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_NormalPage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_NormalPage_const_BasePage(const_base_page_ptr, SourceLocation::CurrentIfDebug());
-}
-
-pub unsafe fn CheckNullCasts_ReadOnlyPage() {
-    let base_page_ptr: *mut BasePage = std::ptr::null_mut::<BasePage>();
-    let const_base_page_ptr = base_page_ptr as *const BasePage;
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_089b7(base_page_ptr)),
-            expected_result: false,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
                     t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    20,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ptr)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_4.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_089b7(base_page_ptr)),
-            expected_result: false,
-        };
-        let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_5, Message);
-                rt::temp!(t_8, basic_string<i8>);
-                rt::temp!(t_7, AssertHelper);
-                Message::ctor(t_5.p());
-                let a_6 = t_5.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_7.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    21,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_8.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ptr)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_8.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_7.live(), a_6);
-            }
-        }
-    }
-    let mut out_ro_page = std::ptr::null_mut::<ReadOnlyPage>();
-    let mut const_out_ro_page = std::ptr::null::<ReadOnlyPage>();
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_ReadOnlyPage_BasePage(
-                base_page_ptr,
-                &raw mut out_ro_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_9, Message);
-                rt::temp!(t_12, basic_string<i8>);
-                rt::temp!(t_11, AssertHelper);
-                Message::ctor(t_9.p());
-                let a_10 = t_9.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_11.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    24,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_12.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ptr, &out_ro_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_12.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_11.live(), a_10);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_ReadOnlyPage_BasePage(
-                base_page_ptr,
-                &raw mut const_out_ro_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_13, Message);
-                rt::temp!(t_16, basic_string<i8>);
-                rt::temp!(t_15, AssertHelper);
-                Message::ctor(t_13.p());
-                let a_14 = t_13.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_15.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
                         _of: std::marker::PhantomData,
                     },
                     25,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_16.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"TryCast<const PageType>(base_page_ptr, &const_out_ro_page)".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_16.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_15.live(), a_14);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
-    SbxCast_ReadOnlyPage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    SbxCast_const_ReadOnlyPage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    SbxCast_1c84(const_base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_ReadOnlyPage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_ReadOnlyPage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_aa13(const_base_page_ptr, SourceLocation::CurrentIfDebug());
+    sbx_cast_ptr::<BasePage, PageType, T>(base_page_ptr);
+    sbx_cast_ptr_base_page::<PageType, T>(base_page_ptr);
+    sbx_cast_ptr_base_page_const::<PageType, T>(const_base_page_ptr);
+    checked_cast_base_page_2::<PageType, T>(base_page_ptr);
+    checked_cast_base_page_const::<PageType, T>(base_page_ptr);
+    checked_cast_base_page::<PageType, T>(const_base_page_ptr);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PageCastingTest_NullCasts_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct PageCastingTestNullCastsTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PageCastingTest_NullCasts_Test_vtable {
-    pub destroy: unsafe fn(*mut PageCastingTest_NullCasts_Test),
-    pub delete: unsafe fn(*mut PageCastingTest_NullCasts_Test),
-    pub SetUp: unsafe fn(*mut PageCastingTest_NullCasts_Test),
-    pub TearDown: unsafe fn(*mut PageCastingTest_NullCasts_Test),
-    pub TestBody: unsafe fn(*mut PageCastingTest_NullCasts_Test),
-    pub Setup: unsafe fn(*mut PageCastingTest_NullCasts_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static PageCastingTest_NullCasts_Test_VTABLE: rt::Const<(rt::VTable<PageCastingTest_NullCasts_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: PageCastingTest_NullCasts_Test_vtable {
-            destroy: PageCastingTest_NullCasts_Test::dtor,
-            delete: |p0| unsafe {
-                PageCastingTest_NullCasts_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: PageCastingTest_NullCasts_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl PageCastingTest_NullCasts_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const PageCastingTest_NullCasts_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        CheckNullCasts_ReadOnlyPage();
-        CheckNullCasts_MutablePage();
-        CheckNullCasts_NormalPage();
-        CheckNullCasts_LargePage();
+impl PageCastingTestNullCastsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        check_null_casts::<CastTraitsReadOnlyPage, ReadOnlyPage>();
+        check_null_casts::<CastTraitsMutablePage, MutablePage>();
+        check_null_casts::<CastTraitsNormalPage, NormalPage>();
+        check_null_casts::<CastTraitsLargePage, LargePage>();
     }
 }
 
-pub static PageCastingTest_NullCasts_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_PageCastingTest_NullCasts_Test_test_info_() {
-    *PageCastingTest_NullCasts_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_7ae0);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrPageCastingTestNullCastsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NullCasts".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -817,2690 +270,854 @@ pub unsafe fn start_PageCastingTest_NullCasts_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 37,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 37,
             ),
-            unique_ptr_7ae0::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PageCastingTest_NullCasts_Test>>(TestFactoryImpl::<
-                    PageCastingTest_NullCasts_Test,
-                >::internal_new_02d18(
-                ));
+            UniquePtrPageCastingTestNullCastsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<PageCastingTestNullCastsTest>>(
+                    TestFactoryImplVtable::<PageCastingTestNullCastsTest>::new_page_casting_test_null_casts_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl PageCastingTest_NullCasts_Test {
+impl PageCastingTestNullCastsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
-pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
-    let const_base_page_ptr = base_page_ptr as *const BasePage;
-    let base_page_ref = base_page_ptr;
-    let const_base_page_ref = const_base_page_ptr;
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_04d71(base_page_ptr)),
-            expected_result: true,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    51,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ptr)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_4.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_64c2d(base_page_ref)),
-            expected_result: true,
-        };
-        let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_5, Message);
-                rt::temp!(t_8, basic_string<i8>);
-                rt::temp!(t_7, AssertHelper);
-                Message::ctor(t_5.p());
-                let a_6 = t_5.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_7.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    52,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_8.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ref)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_8.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_7.live(), a_6);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_04d71(base_page_ptr)),
-            expected_result: true,
-        };
-        let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_9, Message);
-                rt::temp!(t_12, basic_string<i8>);
-                rt::temp!(t_11, AssertHelper);
-                Message::ctor(t_9.p());
-                let a_10 = t_9.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_11.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    53,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_12.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ptr)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_12.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_11.live(), a_10);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_64c2d(base_page_ref)),
-            expected_result: true,
-        };
-        let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_13, Message);
-                rt::temp!(t_16, basic_string<i8>);
-                rt::temp!(t_15, AssertHelper);
-                Message::ctor(t_13.p());
-                let a_14 = t_13.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_15.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    54,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_16.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ref)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_16.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_15.live(), a_14);
-            }
-        }
-    }
-    let mut out_ro_page = std::ptr::null_mut::<MutablePage>();
-    let mut const_out_ro_page = std::ptr::null::<MutablePage>();
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_MutablePage_BasePage(
-                base_page_ptr,
-                &raw mut out_ro_page,
-            )),
-            expected_result: true,
-        };
-        let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_17, Message);
-                rt::temp!(t_20, basic_string<i8>);
-                rt::temp!(t_19, AssertHelper);
-                Message::ctor(t_17.p());
-                let a_18 = t_17.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_19.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    57,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_20.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ptr, &out_ro_page)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_20.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_19.live(), a_18);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(
-                crate::test_::unittests::copies::src::objects::casting::TryCast_MutablePage_BasePage(
-                    base_page_ref,
-                    &raw mut out_ro_page,
-                ),
-            ),
-            expected_result: true,
-        };
-        let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_21, Message);
-                rt::temp!(t_24, basic_string<i8>);
-                rt::temp!(t_23, AssertHelper);
-                Message::ctor(t_21.p());
-                let a_22 = t_21.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_23.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    58,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_24.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ref, &out_ro_page)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_24.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_23.live(), a_22);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_MutablePage_BasePage(
-                base_page_ptr,
-                &raw mut const_out_ro_page,
-            )),
-            expected_result: true,
-        };
-        let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_25, Message);
-                rt::temp!(t_28, basic_string<i8>);
-                rt::temp!(t_27, AssertHelper);
-                Message::ctor(t_25.p());
-                let a_26 = t_25.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_27.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    59,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_28.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ptr, &const_out_ro_page)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_28.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_27.live(), a_26);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_MutablePage_BasePage_BasePage_ref(
-                base_page_ref,
-                &raw mut const_out_ro_page,
-            )),
-            expected_result: true,
-        };
-        let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_29, Message);
-                rt::temp!(t_32, basic_string<i8>);
-                rt::temp!(t_31, AssertHelper);
-                Message::ctor(t_29.p());
-                let a_30 = t_29.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_31.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    60,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_32.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ref, &const_out_ro_page)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_32.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_31.live(), a_30);
-            }
-        }
-    }
-    SbxCast_MutablePage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    SbxCast_const_MutablePage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    SbxCast_const_MutablePage_const_BasePage(const_base_page_ptr, SourceLocation::CurrentIfDebug());
-    crate::test_::unittests::copies::src::objects::casting::SbxCast_MutablePage_BasePage(
-        base_page_ref,
-        SourceLocation::CurrentIfDebug(),
-    );
-    SbxCast_const_MutablePage_BasePage_BasePage_ref(base_page_ref, SourceLocation::CurrentIfDebug());
-    crate::test_::unittests::copies::src::objects::casting::SbxCast_const_MutablePage_const_BasePage(
-        const_base_page_ref,
-        SourceLocation::CurrentIfDebug(),
-    );
-    CheckedCast_MutablePage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_MutablePage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_MutablePage_const_BasePage(const_base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_MutablePage_BasePage_BasePage_ref(base_page_ref, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_MutablePage_BasePage_BasePage_ref(base_page_ref, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_MutablePage_const_BasePage_BasePage_ref(const_base_page_ref, SourceLocation::CurrentIfDebug());
-}
-
-pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
-    let const_base_page_ptr = base_page_ptr as *const BasePage;
-    let base_page_ref = base_page_ptr;
-    let const_base_page_ref = const_base_page_ptr;
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4429b(base_page_ptr)),
-            expected_result: true,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    51,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ptr)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_4.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_3a6e3(base_page_ref)),
-            expected_result: true,
-        };
-        let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_5, Message);
-                rt::temp!(t_8, basic_string<i8>);
-                rt::temp!(t_7, AssertHelper);
-                Message::ctor(t_5.p());
-                let a_6 = t_5.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_7.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    52,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_8.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ref)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_8.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_7.live(), a_6);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4429b(base_page_ptr)),
-            expected_result: true,
-        };
-        let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_9, Message);
-                rt::temp!(t_12, basic_string<i8>);
-                rt::temp!(t_11, AssertHelper);
-                Message::ctor(t_9.p());
-                let a_10 = t_9.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_11.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    53,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_12.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ptr)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_12.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_11.live(), a_10);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_3a6e3(base_page_ref)),
-            expected_result: true,
-        };
-        let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_13, Message);
-                rt::temp!(t_16, basic_string<i8>);
-                rt::temp!(t_15, AssertHelper);
-                Message::ctor(t_13.p());
-                let a_14 = t_13.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_15.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    54,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_16.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ref)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_16.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_15.live(), a_14);
-            }
-        }
-    }
-    let mut out_ro_page = std::ptr::null_mut::<NormalPage>();
-    let mut const_out_ro_page = std::ptr::null::<NormalPage>();
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_NormalPage_BasePage(
-                base_page_ptr,
-                &raw mut out_ro_page,
-            )),
-            expected_result: true,
-        };
-        let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_17, Message);
-                rt::temp!(t_20, basic_string<i8>);
-                rt::temp!(t_19, AssertHelper);
-                Message::ctor(t_17.p());
-                let a_18 = t_17.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_19.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    57,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_20.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ptr, &out_ro_page)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_20.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_19.live(), a_18);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_NormalPage_BasePage_BasePage_ref(
-                base_page_ref,
-                &raw mut out_ro_page,
-            )),
-            expected_result: true,
-        };
-        let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_21, Message);
-                rt::temp!(t_24, basic_string<i8>);
-                rt::temp!(t_23, AssertHelper);
-                Message::ctor(t_21.p());
-                let a_22 = t_21.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_23.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    58,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_24.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ref, &out_ro_page)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_24.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_23.live(), a_22);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_NormalPage_BasePage(
-                base_page_ptr,
-                &raw mut const_out_ro_page,
-            )),
-            expected_result: true,
-        };
-        let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_25, Message);
-                rt::temp!(t_28, basic_string<i8>);
-                rt::temp!(t_27, AssertHelper);
-                Message::ctor(t_25.p());
-                let a_26 = t_25.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_27.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    59,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_28.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ptr, &const_out_ro_page)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_28.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_27.live(), a_26);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_NormalPage_BasePage_BasePage_ref(
-                base_page_ref,
-                &raw mut const_out_ro_page,
-            )),
-            expected_result: true,
-        };
-        let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_29, Message);
-                rt::temp!(t_32, basic_string<i8>);
-                rt::temp!(t_31, AssertHelper);
-                Message::ctor(t_29.p());
-                let a_30 = t_29.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_31.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    60,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_32.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ref, &const_out_ro_page)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_32.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_31.live(), a_30);
-            }
-        }
-    }
-    SbxCast_NormalPage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    SbxCast_const_NormalPage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    SbxCast_const_NormalPage_const_BasePage(const_base_page_ptr, SourceLocation::CurrentIfDebug());
-    crate::test_::unittests::copies::src::objects::casting::SbxCast_NormalPage_BasePage(
-        base_page_ref,
-        SourceLocation::CurrentIfDebug(),
-    );
-    SbxCast_const_NormalPage_BasePage_BasePage_ref(base_page_ref, SourceLocation::CurrentIfDebug());
-    SbxCast_const_NormalPage_const_BasePage_BasePage_ref(const_base_page_ref, SourceLocation::CurrentIfDebug());
-    CheckedCast_NormalPage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_NormalPage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_NormalPage_const_BasePage(const_base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_NormalPage_BasePage_BasePage_ref(base_page_ref, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_NormalPage_BasePage_BasePage_ref(base_page_ref, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_NormalPage_const_BasePage_BasePage_ref(const_base_page_ref, SourceLocation::CurrentIfDebug());
-}
-
-pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
-    let const_base_page_ptr = base_page_ptr as *const BasePage;
-    let base_page_ref = base_page_ptr;
-    let const_base_page_ref = const_base_page_ptr;
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_089b7(base_page_ptr)),
-            expected_result: true,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    51,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ptr)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_4.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_b7f29(base_page_ref)),
-            expected_result: true,
-        };
-        let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_5, Message);
-                rt::temp!(t_8, basic_string<i8>);
-                rt::temp!(t_7, AssertHelper);
-                Message::ctor(t_5.p());
-                let a_6 = t_5.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_7.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    52,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_8.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ref)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_8.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_7.live(), a_6);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_089b7(base_page_ptr)),
-            expected_result: true,
-        };
-        let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_9, Message);
-                rt::temp!(t_12, basic_string<i8>);
-                rt::temp!(t_11, AssertHelper);
-                Message::ctor(t_9.p());
-                let a_10 = t_9.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_11.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    53,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_12.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ptr)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_12.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_11.live(), a_10);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_b7f29(base_page_ref)),
-            expected_result: true,
-        };
-        let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_13, Message);
-                rt::temp!(t_16, basic_string<i8>);
-                rt::temp!(t_15, AssertHelper);
-                Message::ctor(t_13.p());
-                let a_14 = t_13.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_15.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    54,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_16.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ref)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_16.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_15.live(), a_14);
-            }
-        }
-    }
-    let mut out_ro_page = std::ptr::null_mut::<ReadOnlyPage>();
-    let mut const_out_ro_page = std::ptr::null::<ReadOnlyPage>();
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_ReadOnlyPage_BasePage(
-                base_page_ptr,
-                &raw mut out_ro_page,
-            )),
-            expected_result: true,
-        };
-        let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_17, Message);
-                rt::temp!(t_20, basic_string<i8>);
-                rt::temp!(t_19, AssertHelper);
-                Message::ctor(t_17.p());
-                let a_18 = t_17.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_19.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    57,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_20.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ptr, &out_ro_page)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_20.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_19.live(), a_18);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_ReadOnlyPage_BasePage_BasePage_ref(
-                base_page_ref,
-                &raw mut out_ro_page,
-            )),
-            expected_result: true,
-        };
-        let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_21, Message);
-                rt::temp!(t_24, basic_string<i8>);
-                rt::temp!(t_23, AssertHelper);
-                Message::ctor(t_21.p());
-                let a_22 = t_21.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_23.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    58,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_24.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ref, &out_ro_page)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_24.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_23.live(), a_22);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_ReadOnlyPage_BasePage(
-                base_page_ptr,
-                &raw mut const_out_ro_page,
-            )),
-            expected_result: true,
-        };
-        let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_25, Message);
-                rt::temp!(t_28, basic_string<i8>);
-                rt::temp!(t_27, AssertHelper);
-                Message::ctor(t_25.p());
-                let a_26 = t_25.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_27.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    59,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_28.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ptr, &const_out_ro_page)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_28.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_27.live(), a_26);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_ReadOnlyPage_BasePage_BasePage_ref(
-                base_page_ref,
-                &raw mut const_out_ro_page,
-            )),
-            expected_result: true,
-        };
-        let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_29, Message);
-                rt::temp!(t_32, basic_string<i8>);
-                rt::temp!(t_31, AssertHelper);
-                Message::ctor(t_29.p());
-                let a_30 = t_29.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_31.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    60,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_32.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ref, &const_out_ro_page)".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_32.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_31.live(), a_30);
-            }
-        }
-    }
-    SbxCast_ReadOnlyPage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    SbxCast_const_ReadOnlyPage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    SbxCast_1c84(const_base_page_ptr, SourceLocation::CurrentIfDebug());
-    SbxCast_ReadOnlyPage_BasePage_BasePage_ref(base_page_ref, SourceLocation::CurrentIfDebug());
-    SbxCast_const_ReadOnlyPage_BasePage_BasePage_ref(base_page_ref, SourceLocation::CurrentIfDebug());
-    SbxCast_a0d8(const_base_page_ref, SourceLocation::CurrentIfDebug());
-    CheckedCast_ReadOnlyPage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_ReadOnlyPage_BasePage(base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_aa13(const_base_page_ptr, SourceLocation::CurrentIfDebug());
-    CheckedCast_ReadOnlyPage_BasePage_BasePage_ref(base_page_ref, SourceLocation::CurrentIfDebug());
-    CheckedCast_const_ReadOnlyPage_BasePage_BasePage_ref(base_page_ref, SourceLocation::CurrentIfDebug());
-    CheckedCast_efea(const_base_page_ref, SourceLocation::CurrentIfDebug());
-}
-
-pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
-    let const_base_page_ptr = base_page_ptr as *const BasePage;
-    let base_page_ref = base_page_ptr;
-    let const_base_page_ref = const_base_page_ptr;
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4530b(base_page_ptr)),
-            expected_result: false,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    88,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ptr)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_4.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_6d2e5(base_page_ref)),
-            expected_result: false,
-        };
-        let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_5, Message);
-                rt::temp!(t_8, basic_string<i8>);
-                rt::temp!(t_7, AssertHelper);
-                Message::ctor(t_5.p());
-                let a_6 = t_5.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_7.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    89,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_8.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ref)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_8.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_7.live(), a_6);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4530b(base_page_ptr)),
-            expected_result: false,
-        };
-        let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_9, Message);
-                rt::temp!(t_12, basic_string<i8>);
-                rt::temp!(t_11, AssertHelper);
-                Message::ctor(t_9.p());
-                let a_10 = t_9.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_11.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    90,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_12.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ptr)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_12.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_11.live(), a_10);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_6d2e5(base_page_ref)),
-            expected_result: false,
-        };
-        let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_13, Message);
-                rt::temp!(t_16, basic_string<i8>);
-                rt::temp!(t_15, AssertHelper);
-                Message::ctor(t_13.p());
-                let a_14 = t_13.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_15.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    91,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_16.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ref)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_16.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_15.live(), a_14);
-            }
-        }
-    }
-    let mut out_normal_page = std::ptr::null_mut::<LargePage>();
-    let mut const_out_normal_page = std::ptr::null::<LargePage>();
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_LargePage_BasePage(
-                base_page_ptr,
-                &raw mut out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_17, Message);
-                rt::temp!(t_20, basic_string<i8>);
-                rt::temp!(t_19, AssertHelper);
-                Message::ctor(t_17.p());
-                let a_18 = t_17.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_19.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    94,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_20.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ptr, &out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_20.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_19.live(), a_18);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(
-                crate::test_::unittests::copies::src::objects::casting::TryCast_LargePage_BasePage(
-                    base_page_ref,
-                    &raw mut out_normal_page,
-                ),
-            ),
-            expected_result: false,
-        };
-        let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_21, Message);
-                rt::temp!(t_24, basic_string<i8>);
-                rt::temp!(t_23, AssertHelper);
-                Message::ctor(t_21.p());
-                let a_22 = t_21.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_23.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    95,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_24.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ref, &out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_24.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_23.live(), a_22);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_LargePage_BasePage(
-                base_page_ptr,
-                &raw mut const_out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_25, Message);
-                rt::temp!(t_28, basic_string<i8>);
-                rt::temp!(t_27, AssertHelper);
-                Message::ctor(t_25.p());
-                let a_26 = t_25.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_27.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    96,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_28.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ptr, &const_out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_28.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_27.live(), a_26);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_LargePage_BasePage_BasePage_ref(
-                base_page_ref,
-                &raw mut const_out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_29, Message);
-                rt::temp!(t_32, basic_string<i8>);
-                rt::temp!(t_31, AssertHelper);
-                Message::ctor(t_29.p());
-                let a_30 = t_29.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_31.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    97,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_32.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ref, &const_out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_32.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_31.live(), a_30);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_LargePage_const_BasePage(
-                const_base_page_ptr,
-                &raw mut const_out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_33, Message);
-                rt::temp!(t_36, basic_string<i8>);
-                rt::temp!(t_35, AssertHelper);
-                Message::ctor(t_33.p());
-                let a_34 = t_33.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_35.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    99,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_36.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(const_base_page_ptr, &const_out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_36.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_35.live(), a_34);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_LargePage_const_BasePage_BasePage_ref(
-                const_base_page_ref,
-                &raw mut const_out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_37, Message);
-                rt::temp!(t_40, basic_string<i8>);
-                rt::temp!(t_39, AssertHelper);
-                Message::ctor(t_37.p());
-                let a_38 = t_37.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_39.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    101,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_40.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(const_base_page_ref, &const_out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_40.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_39.live(), a_38);
-            }
-        }
-    }
-}
-
-pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
-    let const_base_page_ptr = base_page_ptr as *const BasePage;
-    let base_page_ref = base_page_ptr;
-    let const_base_page_ref = const_base_page_ptr;
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_04d71(base_page_ptr)),
-            expected_result: false,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    88,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ptr)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_4.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_64c2d(base_page_ref)),
-            expected_result: false,
-        };
-        let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_5, Message);
-                rt::temp!(t_8, basic_string<i8>);
-                rt::temp!(t_7, AssertHelper);
-                Message::ctor(t_5.p());
-                let a_6 = t_5.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_7.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    89,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_8.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ref)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_8.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_7.live(), a_6);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_04d71(base_page_ptr)),
-            expected_result: false,
-        };
-        let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_9, Message);
-                rt::temp!(t_12, basic_string<i8>);
-                rt::temp!(t_11, AssertHelper);
-                Message::ctor(t_9.p());
-                let a_10 = t_9.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_11.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    90,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_12.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ptr)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_12.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_11.live(), a_10);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_64c2d(base_page_ref)),
-            expected_result: false,
-        };
-        let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_13, Message);
-                rt::temp!(t_16, basic_string<i8>);
-                rt::temp!(t_15, AssertHelper);
-                Message::ctor(t_13.p());
-                let a_14 = t_13.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_15.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    91,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_16.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ref)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_16.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_15.live(), a_14);
-            }
-        }
-    }
-    let mut out_normal_page = std::ptr::null_mut::<MutablePage>();
-    let mut const_out_normal_page = std::ptr::null::<MutablePage>();
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_MutablePage_BasePage(
-                base_page_ptr,
-                &raw mut out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_17, Message);
-                rt::temp!(t_20, basic_string<i8>);
-                rt::temp!(t_19, AssertHelper);
-                Message::ctor(t_17.p());
-                let a_18 = t_17.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_19.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    94,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_20.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ptr, &out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_20.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_19.live(), a_18);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(
-                crate::test_::unittests::copies::src::objects::casting::TryCast_MutablePage_BasePage(
-                    base_page_ref,
-                    &raw mut out_normal_page,
-                ),
-            ),
-            expected_result: false,
-        };
-        let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_21, Message);
-                rt::temp!(t_24, basic_string<i8>);
-                rt::temp!(t_23, AssertHelper);
-                Message::ctor(t_21.p());
-                let a_22 = t_21.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_23.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    95,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_24.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ref, &out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_24.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_23.live(), a_22);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_MutablePage_BasePage(
-                base_page_ptr,
-                &raw mut const_out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_25, Message);
-                rt::temp!(t_28, basic_string<i8>);
-                rt::temp!(t_27, AssertHelper);
-                Message::ctor(t_25.p());
-                let a_26 = t_25.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_27.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    96,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_28.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ptr, &const_out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_28.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_27.live(), a_26);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_MutablePage_BasePage_BasePage_ref(
-                base_page_ref,
-                &raw mut const_out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_29, Message);
-                rt::temp!(t_32, basic_string<i8>);
-                rt::temp!(t_31, AssertHelper);
-                Message::ctor(t_29.p());
-                let a_30 = t_29.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_31.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    97,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_32.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ref, &const_out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_32.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_31.live(), a_30);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_MutablePage_const_BasePage(
-                const_base_page_ptr,
-                &raw mut const_out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_33, Message);
-                rt::temp!(t_36, basic_string<i8>);
-                rt::temp!(t_35, AssertHelper);
-                Message::ctor(t_33.p());
-                let a_34 = t_33.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_35.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    99,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_36.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(const_base_page_ptr, &const_out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_36.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_35.live(), a_34);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_MutablePage_const_BasePage_BasePage_ref(
-                const_base_page_ref,
-                &raw mut const_out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_37, Message);
-                rt::temp!(t_40, basic_string<i8>);
-                rt::temp!(t_39, AssertHelper);
-                Message::ctor(t_37.p());
-                let a_38 = t_37.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_39.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    101,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_40.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(const_base_page_ref, &const_out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_40.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_39.live(), a_38);
-            }
-        }
-    }
-}
-
-pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
-    let const_base_page_ptr = base_page_ptr as *const BasePage;
-    let base_page_ref = base_page_ptr;
-    let const_base_page_ref = const_base_page_ptr;
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4429b(base_page_ptr)),
-            expected_result: false,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    88,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ptr)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_4.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_3a6e3(base_page_ref)),
-            expected_result: false,
-        };
-        let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_5, Message);
-                rt::temp!(t_8, basic_string<i8>);
-                rt::temp!(t_7, AssertHelper);
-                Message::ctor(t_5.p());
-                let a_6 = t_5.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_7.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    89,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_8.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ref)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_8.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_7.live(), a_6);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4429b(base_page_ptr)),
-            expected_result: false,
-        };
-        let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_9, Message);
-                rt::temp!(t_12, basic_string<i8>);
-                rt::temp!(t_11, AssertHelper);
-                Message::ctor(t_9.p());
-                let a_10 = t_9.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_11.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    90,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_12.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ptr)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_12.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_11.live(), a_10);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_3a6e3(base_page_ref)),
-            expected_result: false,
-        };
-        let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_13, Message);
-                rt::temp!(t_16, basic_string<i8>);
-                rt::temp!(t_15, AssertHelper);
-                Message::ctor(t_13.p());
-                let a_14 = t_13.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_15.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    91,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_16.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ref)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_16.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_15.live(), a_14);
-            }
-        }
-    }
-    let mut out_normal_page = std::ptr::null_mut::<NormalPage>();
-    let mut const_out_normal_page = std::ptr::null::<NormalPage>();
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_NormalPage_BasePage(
-                base_page_ptr,
-                &raw mut out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_17, Message);
-                rt::temp!(t_20, basic_string<i8>);
-                rt::temp!(t_19, AssertHelper);
-                Message::ctor(t_17.p());
-                let a_18 = t_17.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_19.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    94,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_20.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ptr, &out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_20.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_19.live(), a_18);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_NormalPage_BasePage_BasePage_ref(
-                base_page_ref,
-                &raw mut out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_21, Message);
-                rt::temp!(t_24, basic_string<i8>);
-                rt::temp!(t_23, AssertHelper);
-                Message::ctor(t_21.p());
-                let a_22 = t_21.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_23.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    95,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_24.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ref, &out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_24.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_23.live(), a_22);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_NormalPage_BasePage(
-                base_page_ptr,
-                &raw mut const_out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_25, Message);
-                rt::temp!(t_28, basic_string<i8>);
-                rt::temp!(t_27, AssertHelper);
-                Message::ctor(t_25.p());
-                let a_26 = t_25.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_27.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    96,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_28.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ptr, &const_out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_28.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_27.live(), a_26);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_NormalPage_BasePage_BasePage_ref(
-                base_page_ref,
-                &raw mut const_out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_29, Message);
-                rt::temp!(t_32, basic_string<i8>);
-                rt::temp!(t_31, AssertHelper);
-                Message::ctor(t_29.p());
-                let a_30 = t_29.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_31.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    97,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_32.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ref, &const_out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_32.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_31.live(), a_30);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_NormalPage_const_BasePage(
-                const_base_page_ptr,
-                &raw mut const_out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_33, Message);
-                rt::temp!(t_36, basic_string<i8>);
-                rt::temp!(t_35, AssertHelper);
-                Message::ctor(t_33.p());
-                let a_34 = t_33.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_35.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    99,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_36.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(const_base_page_ptr, &const_out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_36.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_35.live(), a_34);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_NormalPage_const_BasePage_BasePage_ref(
-                const_base_page_ref,
-                &raw mut const_out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_37, Message);
-                rt::temp!(t_40, basic_string<i8>);
-                rt::temp!(t_39, AssertHelper);
-                Message::ctor(t_37.p());
-                let a_38 = t_37.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_39.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    101,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_40.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(const_base_page_ref, &const_out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_40.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_39.live(), a_38);
-            }
-        }
-    }
-}
-
-pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
-    let const_base_page_ptr = base_page_ptr as *const BasePage;
-    let base_page_ref = base_page_ptr;
-    let const_base_page_ref = const_base_page_ptr;
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_089b7(base_page_ptr)),
-            expected_result: false,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_3.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    88,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ptr)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_4.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_3.live(), a_2);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_b7f29(base_page_ref)),
-            expected_result: false,
-        };
-        let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_5, Message);
-                rt::temp!(t_8, basic_string<i8>);
-                rt::temp!(t_7, AssertHelper);
-                Message::ctor(t_5.p());
-                let a_6 = t_5.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_7.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    89,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_8.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<PageType>(base_page_ref)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_8.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_7.live(), a_6);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_089b7(base_page_ptr)),
-            expected_result: false,
-        };
-        let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_9, Message);
-                rt::temp!(t_12, basic_string<i8>);
-                rt::temp!(t_11, AssertHelper);
-                Message::ctor(t_9.p());
-                let a_10 = t_9.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_11.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    90,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_12.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ptr)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_12.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_11.live(), a_10);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_b7f29(base_page_ref)),
-            expected_result: false,
-        };
-        let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_13, Message);
-                rt::temp!(t_16, basic_string<i8>);
-                rt::temp!(t_15, AssertHelper);
-                Message::ctor(t_13.p());
-                let a_14 = t_13.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_15.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    91,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_16.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"Is<const PageType>(base_page_ref)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_16.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_15.live(), a_14);
-            }
-        }
-    }
-    let mut out_normal_page = std::ptr::null_mut::<ReadOnlyPage>();
-    let mut const_out_normal_page = std::ptr::null::<ReadOnlyPage>();
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_ReadOnlyPage_BasePage(
-                base_page_ptr,
-                &raw mut out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_17, Message);
-                rt::temp!(t_20, basic_string<i8>);
-                rt::temp!(t_19, AssertHelper);
-                Message::ctor(t_17.p());
-                let a_18 = t_17.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_19.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    94,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_20.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ptr, &out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_20.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_19.live(), a_18);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_ReadOnlyPage_BasePage_BasePage_ref(
-                base_page_ref,
-                &raw mut out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_21, Message);
-                rt::temp!(t_24, basic_string<i8>);
-                rt::temp!(t_23, AssertHelper);
-                Message::ctor(t_21.p());
-                let a_22 = t_21.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_23.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    95,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_24.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<PageType>(base_page_ref, &out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_24.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_23.live(), a_22);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_ReadOnlyPage_BasePage(
-                base_page_ptr,
-                &raw mut const_out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_25, Message);
-                rt::temp!(t_28, basic_string<i8>);
-                rt::temp!(t_27, AssertHelper);
-                Message::ctor(t_25.p());
-                let a_26 = t_25.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_27.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    96,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_28.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ptr, &const_out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_28.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_27.live(), a_26);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_const_ReadOnlyPage_BasePage_BasePage_ref(
-                base_page_ref,
-                &raw mut const_out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_29, Message);
-                rt::temp!(t_32, basic_string<i8>);
-                rt::temp!(t_31, AssertHelper);
-                Message::ctor(t_29.p());
-                let a_30 = t_29.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_31.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    97,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_32.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(base_page_ref, &const_out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_32.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_31.live(), a_30);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_210f(
-                const_base_page_ptr,
-                &raw mut const_out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_33, Message);
-                rt::temp!(t_36, basic_string<i8>);
-                rt::temp!(t_35, AssertHelper);
-                Message::ctor(t_33.p());
-                let a_34 = t_33.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_35.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    99,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_36.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(const_base_page_ptr, &const_out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_36.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_35.live(), a_34);
-            }
-        }
-    }
-    {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(TryCast_95b6(
-                const_base_page_ref,
-                &raw mut const_out_normal_page,
-            )),
-            expected_result: false,
-        };
-        let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t_37, Message);
-                rt::temp!(t_40, basic_string<i8>);
-                rt::temp!(t_39, AssertHelper);
-                Message::ctor(t_37.p());
-                let a_38 = t_37.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_39.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                        __size_: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                    101,
-                    <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_40.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"TryCast<const PageType>(const_base_page_ref, &const_out_normal_page)".as_ptr(),
-                            c"true".as_ptr(),
-                            c"false".as_ptr(),
-                        );
-                        t_40.live()
-                    }),
-                );
-                AssertHelper::op_assign(t_39.live(), a_38);
-            }
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PageCastingTest_ReadOnlyPage_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PageCastingTest_ReadOnlyPage_Test_vtable {
-    pub destroy: unsafe fn(*mut PageCastingTest_ReadOnlyPage_Test),
-    pub delete: unsafe fn(*mut PageCastingTest_ReadOnlyPage_Test),
-    pub SetUp: unsafe fn(*mut PageCastingTest_ReadOnlyPage_Test),
-    pub TearDown: unsafe fn(*mut PageCastingTest_ReadOnlyPage_Test),
-    pub TestBody: unsafe fn(*mut PageCastingTest_ReadOnlyPage_Test),
-    pub Setup: unsafe fn(*mut PageCastingTest_ReadOnlyPage_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static PageCastingTest_ReadOnlyPage_Test_VTABLE: rt::Const<
-    (rt::VTable<PageCastingTest_ReadOnlyPage_Test_vtable>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: PageCastingTest_ReadOnlyPage_Test_vtable {
-        destroy: PageCastingTest_ReadOnlyPage_Test::dtor,
-        delete: |p0| unsafe {
-            PageCastingTest_ReadOnlyPage_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: PageCastingTest_ReadOnlyPage_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl PageCastingTest_ReadOnlyPage_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const PageCastingTest_ReadOnlyPage_Test_VTABLE.0.0.slots as *const rt::Table;
+            &raw const PAGE_CASTING_TEST_NULL_CASTS_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let heap = Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let base_page_ptr = MemoryChunk::Metadata(MemoryChunk::FromAddress(ReadOnlySpace::FirstPageAddress(
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PageCastingTestNullCastsTestVtable {
+    pub destroy: unsafe fn(*mut PageCastingTestNullCastsTest),
+    pub delete: unsafe fn(*mut PageCastingTestNullCastsTest),
+    pub set_up: unsafe fn(*mut PageCastingTestNullCastsTest),
+    pub tear_down: unsafe fn(*mut PageCastingTestNullCastsTest),
+    pub test_body: unsafe fn(*mut PageCastingTestNullCastsTest),
+    pub setup: unsafe fn(*mut PageCastingTestNullCastsTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static PAGE_CASTING_TEST_NULL_CASTS_TEST_VTABLE: rt::Const<(rt::VTable<PageCastingTestNullCastsTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: PageCastingTestNullCastsTestVtable {
+            destroy: PageCastingTestNullCastsTest::destroy,
+            delete: |p0| unsafe {
+                PageCastingTestNullCastsTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: PageCastingTestNullCastsTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+pub unsafe fn expect_allowed_cast<T: Copy, PageType: Copy>(base_page_ptr: *mut BasePage)
+where
+    T: AllowFrom,
+{
+    let const_base_page_ptr = base_page_ptr as *const BasePage;
+    let base_page_ref = base_page_ptr;
+    let const_base_page_ref = const_base_page_ptr;
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(is_base_page_2::<T>(base_page_ptr)),
+                expected_result: true
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    51,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"Is<PageType>(base_page_ptr)".as_ptr(),
+                            c"false".as_ptr(),
+                            c"true".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(is_ref::<BasePage, PageType, T>(base_page_ref)),
+                expected_result: true
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    52,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"Is<PageType>(base_page_ref)".as_ptr(),
+                            c"false".as_ptr(),
+                            c"true".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(is_base_page_2::<T>(base_page_ptr)),
+                expected_result: true
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    53,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"Is<const PageType>(base_page_ptr)".as_ptr(),
+                            c"false".as_ptr(),
+                            c"true".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(is_ref::<BasePage, PageType, T>(base_page_ref)),
+                expected_result: true
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    54,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"Is<const PageType>(base_page_ref)".as_ptr(),
+                            c"false".as_ptr(),
+                            c"true".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+    let mut out_ro_page = std::ptr::null_mut::<PageType>();
+    let mut const_out_ro_page = std::ptr::null::<PageType>();
+    expect_true!(
+        try_cast_base_page::<PageType, T>(base_page_ptr, &raw mut out_ro_page),
+        c"../../test/unittests/heap/page-casting-unittest.cc",
+        c"TryCast<PageType>(base_page_ptr, &out_ro_page)"
+    );
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(try_cast_ptr_2::<PageType, T>(
+                    base_page_ref,
+                    &raw mut out_ro_page
+                )),
+                expected_result: true
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    58,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"TryCast<PageType>(base_page_ref, &out_ro_page)".as_ptr(),
+                            c"false".as_ptr(),
+                            c"true".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(try_cast_base_page_const_base_page::<PageType, T>(
+                    base_page_ptr,
+                    &raw mut const_out_ro_page
+                )),
+                expected_result: true
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    59,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"TryCast<const PageType>(base_page_ptr, &const_out_ro_page)".as_ptr(),
+                            c"false".as_ptr(),
+                            c"true".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(try_cast_ptr::<PageType, T>(
+                    base_page_ref,
+                    &raw mut const_out_ro_page
+                )),
+                expected_result: true
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    60,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"TryCast<const PageType>(base_page_ref, &const_out_ro_page)".as_ptr(),
+                            c"false".as_ptr(),
+                            c"true".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+    sbx_cast_ptr::<BasePage, PageType, T>(base_page_ptr);
+    sbx_cast_ptr_base_page::<PageType, T>(base_page_ptr);
+    sbx_cast_ptr_base_page_const::<PageType, T>(const_base_page_ptr);
+    sbx_cast_3::<PageType, T>(base_page_ref);
+    sbx_cast_const::<PageType, T>(base_page_ref);
+    sbx_cast_2::<PageType, T>(const_base_page_ref);
+    checked_cast_base_page_2::<PageType, T>(base_page_ptr);
+    checked_cast_base_page_const::<PageType, T>(base_page_ptr);
+    checked_cast_base_page::<PageType, T>(const_base_page_ptr);
+    checked_cast_3::<PageType, T>(base_page_ref);
+    checked_cast_const::<PageType, T>(base_page_ref);
+    checked_cast_2::<PageType, T>(const_base_page_ref);
+}
+
+pub unsafe fn expect_prohibited_cast<T: Copy, PageType: Copy>(base_page_ptr: *mut BasePage)
+where
+    T: AllowFrom,
+{
+    let const_base_page_ptr = base_page_ptr as *const BasePage;
+    let base_page_ref = base_page_ptr;
+    let const_base_page_ref = const_base_page_ptr;
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(is_base_page_2::<T>(base_page_ptr)),
+                expected_result: false
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    88,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"Is<PageType>(base_page_ptr)".as_ptr(),
+                            c"true".as_ptr(),
+                            c"false".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(is_ref::<BasePage, PageType, T>(base_page_ref)),
+                expected_result: false
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    89,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"Is<PageType>(base_page_ref)".as_ptr(),
+                            c"true".as_ptr(),
+                            c"false".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(is_base_page_2::<T>(base_page_ptr)),
+                expected_result: false
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    90,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"Is<const PageType>(base_page_ptr)".as_ptr(),
+                            c"true".as_ptr(),
+                            c"false".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(is_ref::<BasePage, PageType, T>(base_page_ref)),
+                expected_result: false
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    91,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"Is<const PageType>(base_page_ref)".as_ptr(),
+                            c"true".as_ptr(),
+                            c"false".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+    let mut out_normal_page = std::ptr::null_mut::<PageType>();
+    let mut const_out_normal_page = std::ptr::null::<PageType>();
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(try_cast_base_page::<PageType, T>(
+                    base_page_ptr,
+                    &raw mut out_normal_page
+                )),
+                expected_result: false
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    94,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"TryCast<PageType>(base_page_ptr, &out_normal_page)".as_ptr(),
+                            c"true".as_ptr(),
+                            c"false".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(try_cast_ptr_2::<PageType, T>(
+                    base_page_ref,
+                    &raw mut out_normal_page
+                )),
+                expected_result: false
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    95,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"TryCast<PageType>(base_page_ref, &out_normal_page)".as_ptr(),
+                            c"true".as_ptr(),
+                            c"false".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(try_cast_base_page_const_base_page::<PageType, T>(
+                    base_page_ptr,
+                    &raw mut const_out_normal_page
+                )),
+                expected_result: false
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    96,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"TryCast<const PageType>(base_page_ptr, &const_out_normal_page)".as_ptr(),
+                            c"true".as_ptr(),
+                            c"false".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(try_cast_ptr::<PageType, T>(
+                    base_page_ref,
+                    &raw mut const_out_normal_page
+                )),
+                expected_result: false
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    97,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"TryCast<const PageType>(base_page_ref, &const_out_normal_page)".as_ptr(),
+                            c"true".as_ptr(),
+                            c"false".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(try_cast_base_page_const_base_page_const::<PageType, T>(
+                    const_base_page_ptr,
+                    &raw mut const_out_normal_page
+                )),
+                expected_result: false
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    99,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"TryCast<const PageType>(const_base_page_ptr, &const_out_normal_page)".as_ptr(),
+                            c"true".as_ptr(),
+                            c"false".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+    {
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(try_cast_ptr_const::<PageType, T>(
+                    const_base_page_ref,
+                    &raw mut const_out_normal_page
+                )),
+                expected_result: false
+            }
+        );
+        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
+                        __size: 50,
+                        _of: std::marker::PhantomData,
+                    },
+                    101,
+                    <basic_string<i8>>::to_string_view({
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
+                            &raw const gtest_are_.assertion_result,
+                            c"TryCast<const PageType>(const_base_page_ref, &const_out_normal_page)".as_ptr(),
+                            c"true".as_ptr(),
+                            c"false".as_ptr(),
+                        );
+                        t_2.live()
+                    }),
+                );
+                AssertHelper::assign(t_3.live(), a);
+            }
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PageCastingTestReadOnlyPageTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl PageCastingTestReadOnlyPageTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let heap = Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        ));
+        let base_page_ptr = MemoryChunk::metadata(MemoryChunk::from_address(ReadOnlySpace::first_page_address(
             Heap::read_only_space(heap),
         )));
-        ExpectAllowedCast_ReadOnlyPage(base_page_ptr);
-        ExpectProhibitedCast_MutablePage(base_page_ptr);
-        ExpectProhibitedCast_NormalPage(base_page_ptr);
-        ExpectProhibitedCast_LargePage(base_page_ptr);
+        expect_allowed_cast::<CastTraitsReadOnlyPage, ReadOnlyPage>(base_page_ptr);
+        expect_prohibited_cast::<CastTraitsMutablePage, MutablePage>(base_page_ptr);
+        expect_prohibited_cast::<CastTraitsNormalPage, NormalPage>(base_page_ptr);
+        expect_prohibited_cast::<CastTraitsLargePage, LargePage>(base_page_ptr);
     }
 }
 
-pub static PageCastingTest_ReadOnlyPage_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PAGE_CASTING_TEST_READ_ONLY_PAGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_PageCastingTest_ReadOnlyPage_Test_test_info_() {
-    *PageCastingTest_ReadOnlyPage_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_page_casting_test_read_only_page_test_test_info() {
+    *PAGE_CASTING_TEST_READ_ONLY_PAGE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_a88e_fa88e);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrPageCastingTestReadOnlyPageTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ReadOnlyPage".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3511,109 +1128,129 @@ pub unsafe fn start_PageCastingTest_ReadOnlyPage_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 104,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 104,
             ),
-            __Cr_unique_ptr_a88e_fa88e::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PageCastingTest_ReadOnlyPage_Test>>(TestFactoryImpl::<
-                    PageCastingTest_ReadOnlyPage_Test,
-                >::internal_new_b77ca(
-                ));
+            UniquePtrPageCastingTestReadOnlyPageTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<PageCastingTestReadOnlyPageTest>>(
+                    TestFactoryImplVtable::<PageCastingTestReadOnlyPageTest>::new_page_casting_test_read_only_page_test(
+                    ),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl PageCastingTest_ReadOnlyPage_Test {
+impl PageCastingTestReadOnlyPageTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const PAGE_CASTING_TEST_READ_ONLY_PAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PageCastingTest_NewSpacePage_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct PageCastingTestReadOnlyPageTestVtable {
+    pub destroy: unsafe fn(*mut PageCastingTestReadOnlyPageTest),
+    pub delete: unsafe fn(*mut PageCastingTestReadOnlyPageTest),
+    pub set_up: unsafe fn(*mut PageCastingTestReadOnlyPageTest),
+    pub tear_down: unsafe fn(*mut PageCastingTestReadOnlyPageTest),
+    pub test_body: unsafe fn(*mut PageCastingTestReadOnlyPageTest),
+    pub setup: unsafe fn(*mut PageCastingTestReadOnlyPageTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PageCastingTest_NewSpacePage_Test_vtable {
-    pub destroy: unsafe fn(*mut PageCastingTest_NewSpacePage_Test),
-    pub delete: unsafe fn(*mut PageCastingTest_NewSpacePage_Test),
-    pub SetUp: unsafe fn(*mut PageCastingTest_NewSpacePage_Test),
-    pub TearDown: unsafe fn(*mut PageCastingTest_NewSpacePage_Test),
-    pub TestBody: unsafe fn(*mut PageCastingTest_NewSpacePage_Test),
-    pub Setup: unsafe fn(*mut PageCastingTest_NewSpacePage_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static PageCastingTest_NewSpacePage_Test_VTABLE: rt::Const<
-    (rt::VTable<PageCastingTest_NewSpacePage_Test_vtable>,),
-> = rt::Const::new((rt::VTable {
+pub static PAGE_CASTING_TEST_READ_ONLY_PAGE_TEST_VTABLE: rt::Const<(
+    rt::VTable<PageCastingTestReadOnlyPageTestVtable>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: PageCastingTest_NewSpacePage_Test_vtable {
-        destroy: PageCastingTest_NewSpacePage_Test::dtor,
+    slots: PageCastingTestReadOnlyPageTestVtable {
+        destroy: PageCastingTestReadOnlyPageTest::destroy,
         delete: |p0| unsafe {
-            PageCastingTest_NewSpacePage_Test::dtor(p0);
+            PageCastingTestReadOnlyPageTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: PageCastingTest_NewSpacePage_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: PageCastingTestReadOnlyPageTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl PageCastingTest_NewSpacePage_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const PageCastingTest_NewSpacePage_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PageCastingTestNewSpacePageTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let heap = Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+impl PageCastingTestNewSpacePageTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let heap = Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        ));
         if Heap::new_space(heap).is_null() {
             return;
         }
-        let this_1 = Heap::new_space(heap) as *mut Space;
-        let base_page_ptr = ((**(this_1 as *const *const Space_vtable)).first_page)(this_1) as *mut BasePage;
-        ExpectProhibitedCast_ReadOnlyPage(base_page_ptr);
-        ExpectAllowedCast_MutablePage(base_page_ptr);
-        ExpectAllowedCast_NormalPage(base_page_ptr);
-        ExpectProhibitedCast_LargePage(base_page_ptr);
+        let object = Heap::new_space(heap) as *mut Space;
+        let base_page_ptr = ((**(object as *const *const SpaceVtable)).first_page)(object) as *mut BasePage;
+        expect_prohibited_cast::<CastTraitsReadOnlyPage, ReadOnlyPage>(base_page_ptr);
+        expect_allowed_cast::<CastTraitsMutablePage, MutablePage>(base_page_ptr);
+        expect_allowed_cast::<CastTraitsNormalPage, NormalPage>(base_page_ptr);
+        expect_prohibited_cast::<CastTraitsLargePage, LargePage>(base_page_ptr);
     }
 }
 
-pub static PageCastingTest_NewSpacePage_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PAGE_CASTING_TEST_NEW_SPACE_PAGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_PageCastingTest_NewSpacePage_Test_test_info_() {
-    *PageCastingTest_NewSpacePage_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_page_casting_test_new_space_page_test_test_info() {
+    *PAGE_CASTING_TEST_NEW_SPACE_PAGE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_7502);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrPageCastingTestNewSpacePageTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NewSpacePage".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3624,106 +1261,126 @@ pub unsafe fn start_PageCastingTest_NewSpacePage_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 115,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 115,
             ),
-            unique_ptr_7502::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PageCastingTest_NewSpacePage_Test>>(TestFactoryImpl::<
-                    PageCastingTest_NewSpacePage_Test,
-                >::internal_new_ec5dd(
-                ));
+            UniquePtrPageCastingTestNewSpacePageTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<PageCastingTestNewSpacePageTest>>(
+                    TestFactoryImplVtable::<PageCastingTestNewSpacePageTest>::new_page_casting_test_new_space_page_test(
+                    ),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl PageCastingTest_NewSpacePage_Test {
+impl PageCastingTestNewSpacePageTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const PAGE_CASTING_TEST_NEW_SPACE_PAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PageCastingTest_OldSpacePage_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct PageCastingTestNewSpacePageTestVtable {
+    pub destroy: unsafe fn(*mut PageCastingTestNewSpacePageTest),
+    pub delete: unsafe fn(*mut PageCastingTestNewSpacePageTest),
+    pub set_up: unsafe fn(*mut PageCastingTestNewSpacePageTest),
+    pub tear_down: unsafe fn(*mut PageCastingTestNewSpacePageTest),
+    pub test_body: unsafe fn(*mut PageCastingTestNewSpacePageTest),
+    pub setup: unsafe fn(*mut PageCastingTestNewSpacePageTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PageCastingTest_OldSpacePage_Test_vtable {
-    pub destroy: unsafe fn(*mut PageCastingTest_OldSpacePage_Test),
-    pub delete: unsafe fn(*mut PageCastingTest_OldSpacePage_Test),
-    pub SetUp: unsafe fn(*mut PageCastingTest_OldSpacePage_Test),
-    pub TearDown: unsafe fn(*mut PageCastingTest_OldSpacePage_Test),
-    pub TestBody: unsafe fn(*mut PageCastingTest_OldSpacePage_Test),
-    pub Setup: unsafe fn(*mut PageCastingTest_OldSpacePage_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static PageCastingTest_OldSpacePage_Test_VTABLE: rt::Const<
-    (rt::VTable<PageCastingTest_OldSpacePage_Test_vtable>,),
-> = rt::Const::new((rt::VTable {
+pub static PAGE_CASTING_TEST_NEW_SPACE_PAGE_TEST_VTABLE: rt::Const<(
+    rt::VTable<PageCastingTestNewSpacePageTestVtable>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: PageCastingTest_OldSpacePage_Test_vtable {
-        destroy: PageCastingTest_OldSpacePage_Test::dtor,
+    slots: PageCastingTestNewSpacePageTestVtable {
+        destroy: PageCastingTestNewSpacePageTest::destroy,
         delete: |p0| unsafe {
-            PageCastingTest_OldSpacePage_Test::dtor(p0);
+            PageCastingTestNewSpacePageTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: PageCastingTest_OldSpacePage_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: PageCastingTestNewSpacePageTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl PageCastingTest_OldSpacePage_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const PageCastingTest_OldSpacePage_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PageCastingTestOldSpacePageTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let heap = Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let this_1 = Heap::old_space(heap) as *mut PagedSpaceBase;
-        let base_page_ptr = PagedSpaceBase::first_page(this_1) as *mut BasePage;
-        ExpectProhibitedCast_ReadOnlyPage(base_page_ptr);
-        ExpectAllowedCast_MutablePage(base_page_ptr);
-        ExpectAllowedCast_NormalPage(base_page_ptr);
-        ExpectProhibitedCast_LargePage(base_page_ptr);
+impl PageCastingTestOldSpacePageTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let heap = Isolate::heap(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        ));
+        let object = Heap::old_space(heap) as *mut PagedSpaceBase;
+        let base_page_ptr = PagedSpaceBase::first_page(object) as *mut BasePage;
+        expect_prohibited_cast::<CastTraitsReadOnlyPage, ReadOnlyPage>(base_page_ptr);
+        expect_allowed_cast::<CastTraitsMutablePage, MutablePage>(base_page_ptr);
+        expect_allowed_cast::<CastTraitsNormalPage, NormalPage>(base_page_ptr);
+        expect_prohibited_cast::<CastTraitsLargePage, LargePage>(base_page_ptr);
     }
 }
 
-pub static PageCastingTest_OldSpacePage_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PAGE_CASTING_TEST_OLD_SPACE_PAGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_PageCastingTest_OldSpacePage_Test_test_info_() {
-    *PageCastingTest_OldSpacePage_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_page_casting_test_old_space_page_test_test_info() {
+    *PAGE_CASTING_TEST_OLD_SPACE_PAGE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c63f);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrPageCastingTestOldSpacePageTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"OldSpacePage".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3734,29 +1391,77 @@ pub unsafe fn start_PageCastingTest_OldSpacePage_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 127,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 127,
             ),
-            unique_ptr_c63f::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PageCastingTest_OldSpacePage_Test>>(TestFactoryImpl::<
-                    PageCastingTest_OldSpacePage_Test,
-                >::internal_new_a98fb(
-                ));
+            UniquePtrPageCastingTestOldSpacePageTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<PageCastingTestOldSpacePageTest>>(
+                    TestFactoryImplVtable::<PageCastingTestOldSpacePageTest>::new_page_casting_test_old_space_page_test(
+                    ),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl PageCastingTest_OldSpacePage_Test {
+impl PageCastingTestOldSpacePageTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const PAGE_CASTING_TEST_OLD_SPACE_PAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PageCastingTestOldSpacePageTestVtable {
+    pub destroy: unsafe fn(*mut PageCastingTestOldSpacePageTest),
+    pub delete: unsafe fn(*mut PageCastingTestOldSpacePageTest),
+    pub set_up: unsafe fn(*mut PageCastingTestOldSpacePageTest),
+    pub tear_down: unsafe fn(*mut PageCastingTestOldSpacePageTest),
+    pub test_body: unsafe fn(*mut PageCastingTestOldSpacePageTest),
+    pub setup: unsafe fn(*mut PageCastingTestOldSpacePageTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static PAGE_CASTING_TEST_OLD_SPACE_PAGE_TEST_VTABLE: rt::Const<(
+    rt::VTable<PageCastingTestOldSpacePageTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: PageCastingTestOldSpacePageTestVtable {
+        destroy: PageCastingTestOldSpacePageTest::destroy,
+        delete: |p0| unsafe {
+            PageCastingTestOldSpacePageTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: PageCastingTestOldSpacePageTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

@@ -6,73 +6,69 @@
 
 use crate::builtin_definitions::builtin;
 use crate::include::v8_fast_api_calls::{
-    CFunctionInfo, CTypeInfo_Type, FastApiCallbackOptions, c_type_info_flags, c_type_info_type,
+    CFunctionInfo, CTypeInfoFlags, CTypeInfoType, FastApiCallbackOptions, c_type_info_type,
 };
-use crate::lib::__functional::function::{
-    __Cr_function_703b7, __Cr_function_7c2b3, __Cr_function_fn_0bbaf, __Cr_function_fn_1025d, __policy_storage,
-};
+use crate::lib::array::{Array0, Array0_2, array};
+use crate::lib::functional::{__policy_storage, function, function_2, function_65, function_66};
 use crate::opaque::LazyDeoptOnThrowTag;
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::unreachable;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::codegen::cpu_features::{CpuFeatures, SSE4_2};
-use crate::src::codegen::external_reference::ExternalReference;
-use crate::src::codegen::machine_type::{MachineType, machine_representation};
-use crate::src::codegen::signature::SignatureBuilder_MachineSignature_MachineType;
-use crate::src::compiler::graph_assembler::{GraphAssembler, GraphAssemblerLabel_0, GraphAssemblerLabel_1};
+use crate::src::codegen::cpu_features::{CpuFeature, CpuFeatures};
+use crate::src::codegen::external_reference::{ExternalReference, ExternalReferenceType};
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
+use crate::src::codegen::signature::SignatureBuilderMachineSignature;
+use crate::src::compiler::graph_assembler::{GraphAssembler, GraphAssemblerLabel, GraphAssemblerLabel0};
 use crate::src::compiler::heap_refs::{CFunctionInfoWithDetails, FunctionTemplateInfoRef};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
-use crate::src::compiler::linkage::{CallDescriptor, Linkage};
+use crate::src::compiler::linkage::{CallDescriptor, CallDescriptorFlag, Linkage};
 use crate::src::compiler::machine_operator::StoreRepresentation;
 use crate::src::compiler::node::Node;
-use crate::src::compiler::operator::Operator;
+use crate::src::compiler::operator::OperatorProperty;
 use crate::src::compiler::simplified_operator::FastApiCallFunction;
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::compiler::write_barrier_kind::kNoWriteBarrier;
+use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
-use crate::src::execution::isolate_data_fields::isolate_field_id;
-use crate::src::flags::flags::v8_flags;
-use crate::src::objects::elements_kind::{
-    BIGINT64_ELEMENTS, BIGUINT64_ELEMENTS, ElementsKind, FLOAT32_ELEMENTS, FLOAT64_ELEMENTS, INT32_ELEMENTS,
-    UINT32_ELEMENTS, UINT8_ELEMENTS,
-};
-use crate::src::roots::roots::root_index;
-use crate::src::runtime::runtime::Runtime;
+use crate::src::execution::isolate_data_fields::IsolateFieldId;
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::objects::elements_kind::ElementsKind;
+use crate::src::roots::roots::RootIndex;
+use crate::src::runtime::runtime::{FunctionId, Runtime};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
 
-pub unsafe fn GetTypedArrayElementsKind(type_: CTypeInfo_Type) -> ElementsKind {
+pub unsafe fn get_typed_array_elements_kind(type_: CTypeInfoType) -> ElementsKind {
     match type_ {
-        c_type_info_type::kUint8 => return UINT8_ELEMENTS,
-        c_type_info_type::kInt32 => return INT32_ELEMENTS,
-        c_type_info_type::kUint32 => return UINT32_ELEMENTS,
-        c_type_info_type::kInt64 => return BIGINT64_ELEMENTS,
-        c_type_info_type::kUint64 => return BIGUINT64_ELEMENTS,
-        c_type_info_type::kFloat32 => return FLOAT32_ELEMENTS,
-        c_type_info_type::kFloat64 => return FLOAT64_ELEMENTS,
-        c_type_info_type::kVoid
-        | c_type_info_type::kSeqOneByteString
-        | c_type_info_type::kBool
-        | c_type_info_type::kPointer
-        | c_type_info_type::kV8Value
-        | c_type_info_type::kApiObject
-        | c_type_info_type::kAny => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+        c_type_info_type::UINT8 => return ElementsKind::UINT8_ELEMENTS,
+        c_type_info_type::INT32 => return ElementsKind::INT32_ELEMENTS,
+        c_type_info_type::UINT32 => return ElementsKind::UINT32_ELEMENTS,
+        c_type_info_type::INT64 => return ElementsKind::BIGINT64_ELEMENTS,
+        c_type_info_type::UINT64 => return ElementsKind::BIGUINT64_ELEMENTS,
+        c_type_info_type::FLOAT32 => return ElementsKind::FLOAT32_ELEMENTS,
+        c_type_info_type::FLOAT64 => return ElementsKind::FLOAT64_ELEMENTS,
+        c_type_info_type::VOID
+        | c_type_info_type::SEQ_ONE_BYTE_STRING
+        | c_type_info_type::BOOL
+        | c_type_info_type::POINTER
+        | c_type_info_type::V8_VALUE
+        | c_type_info_type::API_OBJECT
+        | c_type_info_type::ANY => {
+            unreachable!();
         }
         _ => {}
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
+    unreachable!()
 }
 
-pub unsafe fn CanOptimizeFastSignature(c_signature: *const CFunctionInfo) -> bool {
+pub unsafe fn can_optimize_fast_signature(c_signature: *const CFunctionInfo) -> bool {
     let mut i: u32 = 0;
-    while i < (*c_signature).ArgumentCount() {
+    while i < (*c_signature).argument_count() {
         // Clamp lowering in FastApiCallLoweringReducer uses rounding.
-        let flags = (*CFunctionInfo::ArgumentInfo(c_signature, i)).GetFlags();
-        if (flags & c_type_info_flags::kClampBit) != 0 {
-            return CpuFeatures::IsSupported(SSE4_2);
+        let flags = (*CFunctionInfo::argument_info(c_signature, i)).get_flags() as u8;
+        if (flags as i32 & CTypeInfoFlags::ClampBit as i32) != 0 {
+            return CpuFeatures::is_supported(CpuFeature::SSE4_2);
         }
         i = i.wrapping_add(1);
     }
@@ -82,13 +78,13 @@ pub unsafe fn CanOptimizeFastSignature(c_signature: *const CFunctionInfo) -> boo
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastApiCallBuilder {
-    pub isolate_: *mut Isolate,
-    pub graph_: *mut TFGraph,
-    pub graph_assembler_: *mut GraphAssembler,
-    pub get_parameter_: *const __Cr_function_fn_0bbaf,
-    pub convert_return_value_: *const __Cr_function_fn_1025d,
-    pub initialize_options_: *const __Cr_function_703b7<*const __policy_storage, *mut Node>,
-    pub generate_slow_api_call_: *const __Cr_function_7c2b3<*mut Node>,
+    pub isolate: *mut Isolate,
+    pub graph: *mut TFGraph,
+    pub graph_assembler: *mut GraphAssembler,
+    pub get_parameter: *const function_66,
+    pub convert_return_value: *const function_65,
+    pub initialize_options: *const function<*const __policy_storage, *mut Node>,
+    pub generate_slow_api_call: *const function_2<*mut Node>,
 }
 
 impl FastApiCallBuilder {
@@ -97,29 +93,29 @@ impl FastApiCallBuilder {
         isolate: *mut Isolate,
         graph: *mut TFGraph,
         graph_assembler: *mut GraphAssembler,
-        get_parameter: *const __Cr_function_fn_0bbaf,
-        convert_return_value: *const __Cr_function_fn_1025d,
-        initialize_options: *const __Cr_function_703b7<*const __policy_storage, *mut Node>,
-        generate_slow_api_call: *const __Cr_function_7c2b3<*mut Node>,
+        get_parameter: *const function_66,
+        convert_return_value: *const function_65,
+        initialize_options: *const function<*const __policy_storage, *mut Node>,
+        generate_slow_api_call: *const function_2<*mut Node>,
     ) -> Self {
         Self {
-            isolate_: isolate,
-            graph_: graph,
-            graph_assembler_: graph_assembler,
-            get_parameter_: get_parameter,
-            convert_return_value_: convert_return_value,
-            initialize_options_: initialize_options,
-            generate_slow_api_call_: generate_slow_api_call,
+            isolate,
+            graph,
+            graph_assembler,
+            get_parameter,
+            convert_return_value,
+            initialize_options,
+            generate_slow_api_call,
         }
     }
 
     #[inline]
-    pub unsafe fn graph(this: *const Self) -> *mut TFGraph { (*this).graph_ }
+    pub unsafe fn graph(this: *const Self) -> *mut TFGraph { (*this).graph }
 
     #[inline]
-    pub unsafe fn gasm(this: *const Self) -> *mut GraphAssembler { (*this).graph_assembler_ }
+    pub unsafe fn gasm(this: *const Self) -> *mut GraphAssembler { (*this).graph_assembler }
 
-    pub unsafe fn WrapFastCall(
+    pub unsafe fn wrap_fast_call(
         this: *mut Self,
         call_descriptor: *const CallDescriptor,
         inputs_size: i32,
@@ -130,107 +126,105 @@ impl FastApiCallBuilder {
         stack_slot: *mut Node,
     ) -> *mut Node {
         // CPU profiler support
-        let target_address = GraphAssembler::IsolateField(Self::gasm(this), isolate_field_id::kFastApiCallTarget);
-        GraphAssembler::Store(
+        let target_address = GraphAssembler::isolate_field(Self::gasm(this), IsolateFieldId::FastApiCallTarget);
+        GraphAssembler::store_i32(
             Self::gasm(this),
-            StoreRepresentation::new(MachineType::PointerRepresentation(), kNoWriteBarrier),
+            StoreRepresentation::new(MachineType::PointerRepresentation(), WriteBarrierKind::NoWriteBarrier),
             target_address,
             0,
-            GraphAssembler::BitcastTaggedToWord(Self::gasm(this), target),
+            GraphAssembler::bitcast_tagged_to_word(Self::gasm(this), target),
         );
         // Update effect and control
         if !stack_slot.is_null() {
             *inputs.offset(c_arg_count.wrapping_add(1) as isize) = stack_slot;
             *inputs.offset(c_arg_count.wrapping_add(2) as isize) =
-                GraphAssembler::effect(Self::gasm(this)).base.to_Node_ptr();
+                GraphAssembler::effect(Self::gasm(this)).base.to_node_ptr();
             *inputs.offset(c_arg_count.wrapping_add(3) as isize) =
-                GraphAssembler::control(Self::gasm(this)).base.to_Node_ptr();
+                GraphAssembler::control(Self::gasm(this)).base.to_node_ptr();
         } else {
             *inputs.offset(c_arg_count.wrapping_add(1) as isize) =
-                GraphAssembler::effect(Self::gasm(this)).base.to_Node_ptr();
+                GraphAssembler::effect(Self::gasm(this)).base.to_node_ptr();
             *inputs.offset(c_arg_count.wrapping_add(2) as isize) =
-                GraphAssembler::control(Self::gasm(this)).base.to_Node_ptr();
+                GraphAssembler::control(Self::gasm(this)).base.to_node_ptr();
         }
         // Create the fast call
-        let call = GraphAssembler::Call_CallDescriptor_ptr(Self::gasm(this), call_descriptor, inputs_size, inputs)
-            .to_Node_ptr();
+        let call = GraphAssembler::call_i32(Self::gasm(this), call_descriptor, inputs_size, inputs).to_node_ptr();
         // Reset the CPU profiler target address.
-        GraphAssembler::Store(
+        GraphAssembler::store_i32(
             Self::gasm(this),
-            StoreRepresentation::new(MachineType::PointerRepresentation(), kNoWriteBarrier),
+            StoreRepresentation::new(MachineType::PointerRepresentation(), WriteBarrierKind::NoWriteBarrier),
             target_address,
             0,
-            GraphAssembler::IntPtrConstant(Self::gasm(this), 0),
+            GraphAssembler::int_ptr_constant(Self::gasm(this), 0),
         );
         call
     }
 
-    pub unsafe fn PropagateException(this: *mut Self) {
-        let fun_id = Runtime::kPropagateException;
-        let fun = Runtime::FunctionForId(fun_id);
-        let call_descriptor = Linkage::GetRuntimeCallDescriptor(
+    pub unsafe fn propagate_exception(this: *mut Self) {
+        let fun_id = FunctionId::PropagateException;
+        let fun = Runtime::function_for_id(fun_id);
+        let call_descriptor = Linkage::get_runtime_call_descriptor(
             TFGraph::zone(Self::graph(this)),
             fun_id,
             (*fun).nargs as i32,
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
-            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags),
+            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
         );
         // The CEntryStub is loaded from the IsolateRoot so that generated code is
         // Isolate independent. At the moment this is only done for CEntryStub(1).
-        let isolate_root = GraphAssembler::LoadRootRegister(Self::gasm(this));
+        let isolate_root = GraphAssembler::load_root_register(Self::gasm(this));
         let centry_id = builtin::WasmCEntry;
-        let builtin_slot_offset = IsolateData::BuiltinSlotOffset(centry_id);
+        let builtin_slot_offset = IsolateData::builtin_slot_offset(centry_id);
         let centry_stub =
-            GraphAssembler::Load(Self::gasm(this), MachineType::Pointer(), isolate_root, builtin_slot_offset);
+            GraphAssembler::load_i32(Self::gasm(this), MachineType::Pointer(), isolate_root, builtin_slot_offset);
         rt::local!(inputs, [*mut Node; 6]);
         let mut count: i32 = 0;
-        let v_1 = count;
-        count = v_1.wrapping_add(1);
-        *(inputs as *mut *mut Node).offset(v_1 as isize) = centry_stub;
+        let v = count;
+        count = v.wrapping_add(1);
+        *(inputs as *mut *mut Node).offset(v as isize) = centry_stub;
         *(inputs as *mut *mut Node).offset({
             let v_2 = count;
             count = v_2.wrapping_add(1);
             v_2
-        } as isize) = GraphAssembler::ExternalConstant(Self::gasm(this), ExternalReference::Create(fun_id));
+        } as isize) =
+            GraphAssembler::external_constant(Self::gasm(this), ExternalReference::create_function_id(fun_id));
         *(inputs as *mut *mut Node).offset({
-            let v_3 = count;
-            count = v_3.wrapping_add(1);
-            v_3
-        } as isize) = GraphAssembler::Int32Constant(Self::gasm(this), (*fun).nargs as i32);
+            let v_2 = count;
+            count = v_2.wrapping_add(1);
+            v_2
+        } as isize) = GraphAssembler::int32_constant(Self::gasm(this), (*fun).nargs as i32);
         *(inputs as *mut *mut Node).offset({
-            let v_4 = count;
-            count = v_4.wrapping_add(1);
-            v_4
-        } as isize) = GraphAssembler::IntPtrConstant(Self::gasm(this), 0);
-        let v_5 = count;
-        count = v_5.wrapping_add(1);
-        *(inputs as *mut *mut Node).offset(v_5 as isize) = GraphAssembler::effect(Self::gasm(this)).base.to_Node_ptr();
-        let v_6 = count;
-        count = v_6.wrapping_add(1);
-        *(inputs as *mut *mut Node).offset(v_6 as isize) = GraphAssembler::control(Self::gasm(this)).base.to_Node_ptr();
-        GraphAssembler::Call_CallDescriptor_ptr(Self::gasm(this), call_descriptor, count, inputs as *mut *mut Node);
+            let v_2 = count;
+            count = v_2.wrapping_add(1);
+            v_2
+        } as isize) = GraphAssembler::int_ptr_constant(Self::gasm(this), 0);
+        let v_2 = count;
+        count = v_2.wrapping_add(1);
+        *(inputs as *mut *mut Node).offset(v_2 as isize) = GraphAssembler::effect(Self::gasm(this)).base.to_node_ptr();
+        let v_3 = count;
+        count = v_3.wrapping_add(1);
+        *(inputs as *mut *mut Node).offset(v_3 as isize) = GraphAssembler::control(Self::gasm(this)).base.to_node_ptr();
+        GraphAssembler::call_i32(Self::gasm(this), call_descriptor, count, inputs as *mut *mut Node);
     }
 
-    pub unsafe fn Build(this: *mut Self, c_function: FastApiCallFunction, data_argument: *mut Node) -> *mut Node {
+    pub unsafe fn build(this: *mut Self, c_function: FastApiCallFunction, data_argument: *mut Node) -> *mut Node {
         let c_signature = c_function.signature;
-        let c_arg_count = (*c_signature).ArgumentCount() as i32;
+        let c_arg_count = (*c_signature).argument_count() as i32;
         // Hint to fast path.
-        rt::local!(if_success, GraphAssemblerLabel_0);
-        GraphAssembler::MakeLabel(if_success, Self::gasm(this));
-        rt::local!(if_error, GraphAssemblerLabel_0);
-        GraphAssembler::MakeDeferredLabel(if_error, Self::gasm(this));
+        rt::local!(GraphAssemblerLabel0, if_success = GraphAssembler::make_label(Self::gasm(this)));
+        rt::local!(GraphAssemblerLabel0, if_error = GraphAssembler::make_deferred_label(Self::gasm(this)));
         // Generate fast call.
 
-        let kFastTargetAddressInputIndex: i32 = 0;
-        let kFastTargetAddressInputCount: i32 = 1;
-        let kEffectAndControlInputCount: i32 = 2;
-        let extra_input_count = kEffectAndControlInputCount + if (*c_signature).HasOptions() { 1 } else { 0 };
-        let inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
+        let fast_target_address_input_index: i32 = 0;
+        let fast_target_address_input_count: i32 = 1;
+        let effect_and_control_input_count: i32 = 2;
+        let extra_input_count = effect_and_control_input_count + if (*c_signature).has_options() { 1 } else { 0 };
+        let inputs = Zone::allocate_array::<*mut Node>(
             TFGraph::zone(Self::graph(this)),
-            kFastTargetAddressInputCount.wrapping_add(c_arg_count).wrapping_add(extra_input_count) as usize,
+            fast_target_address_input_count.wrapping_add(c_arg_count).wrapping_add(extra_input_count) as usize,
         );
-        let ref_type = ExternalReference::FAST_C_CALL;
+        let ref_type = ExternalReferenceType::FAST_C_CALL;
         // The inputs to {Call} node for the fast call look like:
         // [fast callee, receiver, ... C arguments, [optional Options], effect,
         //  control].
@@ -240,63 +234,60 @@ impl FastApiCallBuilder {
         // address associated to the first and only element in the c_functions vector.
         // If there are multiple overloads the value of this input will be set later
         // with a Phi node created by AdaptOverloadedFastCallArgument.
-        *inputs.offset(kFastTargetAddressInputIndex as isize) = GraphAssembler::ExternalConstant(
+        *inputs.offset(fast_target_address_input_index as isize) = GraphAssembler::external_constant(
             Self::gasm(this),
-            ExternalReference::Create_usize(c_function.address, ref_type),
+            ExternalReference::create_usize(c_function.address, ref_type),
         );
         for i in 0..c_arg_count {
-            *inputs.offset((i + kFastTargetAddressInputCount) as isize) =
-                __Cr_function_fn_0bbaf::__Cr_call_T_T_const_041fd((*this).get_parameter_, i, if_error);
+            *inputs.offset((i + fast_target_address_input_count) as isize) =
+                function_66::call_2((*this).get_parameter, i, if_error);
         }
-        let mut builder = SignatureBuilder_MachineSignature_MachineType::new(
+        let mut builder = SignatureBuilderMachineSignature::new(
             TFGraph::zone(Self::graph(this)),
             1,
-            c_arg_count.wrapping_add(if (*c_signature).HasOptions() { 1 } else { 0 }) as usize,
+            c_arg_count.wrapping_add(if (*c_signature).has_options() { 1 } else { 0 }) as usize,
         );
-        let return_type = MachineType::TypeForCType(*CFunctionInfo::ReturnInfo(c_signature));
-        SignatureBuilder_MachineSignature_MachineType::AddReturn(&raw mut builder, return_type);
+        let return_type = MachineType::TypeForCType(*CFunctionInfo::return_info(c_signature));
+        SignatureBuilderMachineSignature::add_return(&raw mut builder, return_type);
         for i in 0..c_arg_count {
-            let type_ = *CFunctionInfo::ArgumentInfo(c_signature, i as u32);
+            let type_ = *CFunctionInfo::argument_info(c_signature, i as u32);
             let machine_type = MachineType::TypeForCType(type_);
-            SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, machine_type);
+            SignatureBuilderMachineSignature::add_param(&raw mut builder, machine_type);
         }
         let mut stack_slot: *mut Node = std::ptr::null_mut::<Node>();
-        if (*c_signature).HasOptions() {
-            let kAlign = align_of::<FastApiCallbackOptions>() as i32;
-            let kSize = size_of::<FastApiCallbackOptions>() as i32;
+        if (*c_signature).has_options() {
+            let align = align_of::<FastApiCallbackOptions>() as i32;
+            let size = size_of::<FastApiCallbackOptions>() as i32;
             // If this check fails, you've probably added new fields to
             // v8::FastApiCallbackOptions, which means you'll need to write code
             // that initializes and reads from them too.
-            stack_slot = GraphAssembler::StackSlot(Self::gasm(this), kSize, kAlign, false).to_Node_ptr();
-            GraphAssembler::Store(
+            stack_slot = GraphAssembler::stack_slot(Self::gasm(this), size, align, false).to_node_ptr();
+            GraphAssembler::store_i32(
                 Self::gasm(this),
-                StoreRepresentation::new(MachineType::PointerRepresentation(), kNoWriteBarrier),
+                StoreRepresentation::new(MachineType::PointerRepresentation(), WriteBarrierKind::NoWriteBarrier),
                 stack_slot,
                 offset_of!(FastApiCallbackOptions, isolate) as i32,
-                GraphAssembler::ExternalConstant(Self::gasm(this), ExternalReference::isolate_address()),
+                GraphAssembler::external_constant(Self::gasm(this), ExternalReference::isolate_address()),
             );
-            let data_argument_to_pass = GraphAssembler::AdaptLocalArgument(Self::gasm(this), data_argument);
-            let data_offset = offset_of!(FastApiCallbackOptions, data_) as i32;
-            GraphAssembler::Store(
+            let data_argument_to_pass = GraphAssembler::adapt_local_argument(Self::gasm(this), data_argument);
+            let data_offset = offset_of!(FastApiCallbackOptions, data) as i32;
+            GraphAssembler::store_i32(
                 Self::gasm(this),
-                StoreRepresentation::new(MachineType::PointerRepresentation(), kNoWriteBarrier),
+                StoreRepresentation::new(MachineType::PointerRepresentation(), WriteBarrierKind::NoWriteBarrier),
                 stack_slot,
                 data_offset,
                 data_argument_to_pass,
             );
-            __Cr_function_703b7::<*const __policy_storage, *mut Node>::__Cr_call_T_const_fdabb(
-                (*this).initialize_options_,
-                stack_slot,
-            );
-            SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, MachineType::Pointer()); // stack_slot
+            function::<*const __policy_storage, *mut Node>::call_3((*this).initialize_options, stack_slot);
+            SignatureBuilderMachineSignature::add_param(&raw mut builder, MachineType::Pointer()); // stack_slot
         }
-        let call_descriptor = Linkage::GetSimplifiedCDescriptor(
+        let call_descriptor = Linkage::get_simplified_c_descriptor(
             TFGraph::zone(Self::graph(this)),
-            SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder),
-            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
+            SignatureBuilderMachineSignature::get(&raw const builder),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags),
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoThrow),
         );
-        let c_call_result = Self::WrapFastCall(
+        let c_call_result = Self::wrap_fast_call(
             this,
             call_descriptor,
             c_arg_count.wrapping_add(extra_input_count).wrapping_add(1),
@@ -306,70 +297,70 @@ impl FastApiCallBuilder {
             c_arg_count,
             stack_slot,
         );
-        let exception = GraphAssembler::Load(
+        let exception = GraphAssembler::load_i32(
             Self::gasm(this),
             MachineType::IntPtr(),
-            GraphAssembler::IsolateField(Self::gasm(this), isolate_field_id::kException),
+            GraphAssembler::isolate_field(Self::gasm(this), IsolateFieldId::Exception),
             0,
         );
-        let the_hole = GraphAssembler::Load(
+        let the_hole = GraphAssembler::load_i32(
             Self::gasm(this),
             MachineType::IntPtr(),
-            GraphAssembler::LoadRootRegister(Self::gasm(this)),
-            IsolateData::root_slot_offset(root_index::kTheHoleValue),
+            GraphAssembler::load_root_register(Self::gasm(this)),
+            IsolateData::root_slot_offset(RootIndex::TheHoleValue),
         );
-        rt::local!(throw_label, GraphAssemblerLabel_0);
-        GraphAssembler::MakeDeferredLabel(throw_label, Self::gasm(this));
-        rt::local!(done, GraphAssemblerLabel_0);
-        GraphAssembler::MakeLabel(done, Self::gasm(this));
-        GraphAssembler::GotoIfNot(
+        rt::local!(GraphAssemblerLabel0, throw_label = GraphAssembler::make_deferred_label(Self::gasm(this)));
+        rt::local!(GraphAssemblerLabel0, done = GraphAssembler::make_label(Self::gasm(this)));
+        GraphAssembler::goto_if_not_node(
             Self::gasm(this),
-            GraphAssembler::IntPtrEqual(Self::gasm(this), exception, the_hole),
+            GraphAssembler::int_ptr_equal(Self::gasm(this), exception, the_hole),
             throw_label,
         );
-        GraphAssembler::Goto(Self::gasm(this), done);
-        GraphAssembler::Bind_0(Self::gasm(this), throw_label);
-        Self::PropagateException(this);
-        GraphAssembler::Unreachable(Self::gasm(this));
-        GraphAssembler::Bind_0(Self::gasm(this), done);
-        let fast_call_result = __Cr_function_fn_1025d::__Cr_call_T_T_const_041fd(
-            (*this).convert_return_value_,
-            c_signature,
-            c_call_result,
-        );
-        let mut merge = rt::room!(GraphAssemblerLabel_1);
-        GraphAssembler::MakeLabel_MachineRepresentation(
+        GraphAssembler::goto_graph_assembler_label(Self::gasm(this), done);
+        GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(Self::gasm(this), throw_label);
+        Self::propagate_exception(this);
+        GraphAssembler::unreachable(Self::gasm(this));
+        GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(Self::gasm(this), done);
+        let fast_call_result = function_65::call_2((*this).convert_return_value, c_signature, c_call_result);
+        let mut merge = rt::room!(GraphAssemblerLabel<1>);
+        GraphAssembler::make_label_machine_representation(
             &raw mut merge,
             Self::gasm(this),
-            machine_representation::kTagged,
+            MachineRepresentation::Tagged,
         );
-        GraphAssembler::Goto(Self::gasm(this), if_success);
+        GraphAssembler::goto_graph_assembler_label(Self::gasm(this), if_success);
         // We need to generate a fallback (both fast and slow call) in case
         // the generated code might fail, in case e.g. a Smi was passed where
         // a JSObject was expected and an error must be thrown
-        if GraphAssemblerLabel_0::IsUsed(if_error) {
+        if GraphAssemblerLabel0::is_used(if_error) {
             // Generate direct slow call.
-            GraphAssembler::Bind_0(Self::gasm(this), if_error);
-            let slow_call_result = __Cr_function_7c2b3::<*mut Node>::call((*this).generate_slow_api_call_);
-            GraphAssembler::Goto_Node_ptr(Self::gasm(this), &raw mut merge, slow_call_result);
+            GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(
+                Self::gasm(this),
+                if_error,
+            );
+            let slow_call_result = function_2::<*mut Node>::call((*this).generate_slow_api_call);
+            GraphAssembler::goto::<*mut Node>(Self::gasm(this), &raw mut merge, slow_call_result);
         }
-        GraphAssembler::Bind_0(Self::gasm(this), if_success);
-        GraphAssembler::Goto_Node_ptr(Self::gasm(this), &raw mut merge, fast_call_result);
-        GraphAssembler::Bind::<1>(Self::gasm(this), &raw mut merge);
-        GraphAssemblerLabel_1::compiler_PhiAt_usize_f98d5(&raw mut merge, 0)
+        GraphAssembler::bind::<0, Array0_2<*mut Node>, Array0<MachineRepresentation, 1>>(Self::gasm(this), if_success);
+        GraphAssembler::goto::<*mut Node>(Self::gasm(this), &raw mut merge, fast_call_result);
+        GraphAssembler::bind::<1, array<*mut Node, 1>, array<MachineRepresentation, 1>>(
+            Self::gasm(this),
+            &raw mut merge,
+        );
+        <GraphAssemblerLabel<1>>::phi_at_2(&raw mut merge, 0)
     }
 }
 
-pub unsafe fn BuildFastApiCall(
+pub unsafe fn build_fast_api_call(
     isolate: *mut Isolate,
     graph: *mut TFGraph,
     graph_assembler: *mut GraphAssembler,
     c_function: FastApiCallFunction,
     data_argument: *mut Node,
-    get_parameter: *const __Cr_function_fn_0bbaf,
-    convert_return_value: *const __Cr_function_fn_1025d,
-    initialize_options: *const __Cr_function_703b7<*const __policy_storage, *mut Node>,
-    generate_slow_api_call: *const __Cr_function_7c2b3<*mut Node>,
+    get_parameter: *const function_66,
+    convert_return_value: *const function_65,
+    initialize_options: *const function<*const __policy_storage, *mut Node>,
+    generate_slow_api_call: *const function_2<*mut Node>,
 ) -> *mut Node {
     let mut builder = FastApiCallBuilder::new(
         isolate,
@@ -380,28 +371,30 @@ pub unsafe fn BuildFastApiCall(
         initialize_options,
         generate_slow_api_call,
     );
-    FastApiCallBuilder::Build(&raw mut builder, c_function, data_argument)
+    FastApiCallBuilder::build(&raw mut builder, c_function, data_argument)
 }
 
-pub unsafe fn GetFastApiCallTarget(
+pub unsafe fn get_fast_api_call_target(
     broker: *mut JSHeapBroker,
     function_template_info: FunctionTemplateInfoRef,
     arg_count: usize,
 ) -> FastApiCallFunction {
-    if !(*v8_flags.p()).turbo_fast_api_calls.to_bool() {
+    if !(*V8_FLAGS.p()).turbo_fast_api_calls.to_bool() {
         return FastApiCallFunction { address: 0, signature: std::ptr::null::<CFunctionInfo>() };
     }
-    rt::local!(overloads, ZoneVector<CFunctionInfoWithDetails>);
-    FunctionTemplateInfoRef::c_functions_with_signatures(overloads, &raw const function_template_info, broker);
+    rt::local!(
+        ZoneVector<CFunctionInfoWithDetails>,
+        overloads = FunctionTemplateInfoRef::c_functions_with_signatures(&raw const function_template_info, broker)
+    );
     let overloads_count = ZoneVector::<CFunctionInfoWithDetails>::size(overloads);
     // Only considers entries whose type list length matches arg_count.
     for i in 0..overloads_count {
-        let c_signature = (*ZoneVector::<CFunctionInfoWithDetails>::op_index_const(overloads, i)).signature;
-        let len = (*c_signature).ArgumentCount().wrapping_sub(GetFastApiCallTarget_kReceiver as u32) as usize;
-        let optimize_to_fast_call = len == arg_count && CanOptimizeFastSignature(c_signature);
+        let c_signature = (*ZoneVector::<CFunctionInfoWithDetails>::index_const(overloads, i)).signature;
+        let len = (*c_signature).argument_count().wrapping_sub(GET_FAST_API_CALL_TARGET_RECEIVER as u32) as usize;
+        let optimize_to_fast_call = len == arg_count && can_optimize_fast_signature(c_signature);
         if optimize_to_fast_call {
             return FastApiCallFunction {
-                address: (*ZoneVector::<CFunctionInfoWithDetails>::op_index_const(overloads, i)).address,
+                address: (*ZoneVector::<CFunctionInfoWithDetails>::index_const(overloads, i)).address,
                 signature: c_signature,
             };
         }
@@ -409,4 +402,4 @@ pub unsafe fn GetFastApiCallTarget(
     FastApiCallFunction { address: 0, signature: std::ptr::null::<CFunctionInfo>() }
 }
 
-pub const GetFastApiCallTarget_kReceiver: i32 = 1;
+pub const GET_FAST_API_CALL_TARGET_RECEIVER: i32 = 1;

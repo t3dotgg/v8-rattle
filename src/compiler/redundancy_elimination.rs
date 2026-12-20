@@ -4,155 +4,245 @@
 //
 // From src/compiler/redundancy-elimination.cc, src/compiler/redundancy-elimination.h
 
-use crate::src::base::flags::base_op_and_T_T_da37f;
-use crate::src::compiler::common_operator::TypeGuardTypeOf;
-use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducer_Editor, Reducer, Reduction};
+use crate::src::base::flags::bitand_4;
+use crate::src::compiler::common_operator::type_guard_type_of;
+use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::machine_operator::MachineOperatorBuilder;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::IrOpcode;
+use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::simplified_operator::{
-    CheckBoundsParameters, CheckBoundsParametersOf, CheckMinusZeroParameters, CheckMinusZeroParametersOf,
-    CheckTaggedInputParameters, CheckTaggedInputParametersOf, NumberOperationHintOf, check_bounds_flag,
-    check_tagged_input_mode, number_operation_hint,
+    CheckBoundsFlag, CheckBoundsParameters, CheckMinusZeroParameters, CheckTaggedInputMode, CheckTaggedInputParameters,
+    NumberOperationHint, check_bounds_flag, check_bounds_parameters_of, check_minus_zero_parameters_of,
+    check_tagged_input_parameters_of, number_operation_hint_of,
 };
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RedundancyElimination {
+    pub base: AdvancedReducer,
+    pub node_checks: PathChecksForEffectNodes,
+    pub jsgraph: *mut JSGraph,
+    pub zone: *mut Zone,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RedundancyEliminationCheck {
+    pub node: *mut Node,
+    pub next: *mut RedundancyEliminationCheck,
+}
+
+impl RedundancyEliminationCheck {
+    #[inline]
+    pub unsafe fn new(node: *mut Node, next: *mut Self) -> Self { Self { node, next } }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EffectPathChecks {
+    /// We keep track of the list length so that we can find the longest
+    /// common tail easily.
+    pub head: *mut RedundancyEliminationCheck,
+    pub size: usize,
+}
+
+impl EffectPathChecks {
+    #[inline]
+    pub unsafe fn new(head: *mut RedundancyEliminationCheck, size: usize) -> Self { Self { head, size } }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PathChecksForEffectNodes {
+    pub info_for_node: ZoneVector<*const EffectPathChecks>,
+}
+
+impl PathChecksForEffectNodes {
+    #[inline]
+    pub unsafe fn new(zone: *mut Zone) -> Self {
+        Self { info_for_node: ZoneVector::<*const EffectPathChecks>::new(zone) }
+    }
+}
+
 impl RedundancyElimination {
-    pub unsafe fn ctor(this: *mut Self, editor: *mut AdvancedReducer_Editor, jsgraph: *mut JSGraph, zone: *mut Zone) {
+    #[inline]
+    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"RedundancyElimination".as_ptr() }
+
+    #[inline]
+    pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RedundancyEliminationVtable {
+    pub destroy: unsafe fn(*mut RedundancyElimination),
+    pub delete: unsafe fn(*mut RedundancyElimination),
+    pub reducer_name: unsafe fn(*const RedundancyElimination) -> *const i8,
+    pub finalize: unsafe fn(*mut RedundancyElimination),
+    pub reduce: unsafe fn(*mut RedundancyElimination, *mut Node) -> Reduction,
+}
+
+impl rt::Destroy for RedundancyElimination {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut RedundancyElimination) { RedundancyElimination::destroy(this) }
+}
+
+pub static REDUNDANCY_ELIMINATION_VTABLE: rt::Const<(rt::VTable<RedundancyEliminationVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: RedundancyEliminationVtable {
+            destroy: RedundancyElimination::destroy,
+            delete: |p0| unsafe {
+                RedundancyElimination::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            reducer_name: RedundancyElimination::reducer_name,
+            finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
+            reduce: RedundancyElimination::reduce,
+        },
+    },));
+
+impl RedundancyElimination {
+    pub unsafe fn construct(
+        this: *mut Self,
+        editor: *mut AdvancedReducerEditor,
+        jsgraph: *mut JSGraph,
+        zone: *mut Zone,
+    ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const RedundancyElimination_VTABLE.0.0.slots as *const rt::Table;
-        (*this).node_checks_ = RedundancyElimination_PathChecksForEffectNodes::new(zone);
-        (*this).jsgraph_ = jsgraph;
-        (*this).zone_ = zone;
+        (*this).base.base.vptr = &raw const REDUNDANCY_ELIMINATION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).node_checks = PathChecksForEffectNodes::new(zone);
+        (*this).jsgraph = jsgraph;
+        (*this).zone = zone;
     }
 
-    pub unsafe fn dtor(this: *mut Self) { AdvancedReducer::dtor(this as *mut AdvancedReducer); }
+    pub unsafe fn destroy(this: *mut Self) { AdvancedReducer::destroy(this as *mut AdvancedReducer); }
 
-    pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        if !RedundancyElimination_PathChecksForEffectNodes::Get(&raw const (*this).node_checks_, node).is_null() {
-            return Reducer::NoChange();
+    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
+        if !PathChecksForEffectNodes::get(&raw const (*this).node_checks, node).is_null() {
+            return Reducer::no_change();
         }
         match Node::opcode(node) {
             // These are not really check nodes, but behave the same in that they can be
             // folded together if repeated with identical inputs.
-            IrOpcode::kCheckBigInt
-            | IrOpcode::kCheckedBigIntToBigInt64
-            | IrOpcode::kCheckBounds
-            | IrOpcode::kCheckClosure
-            | IrOpcode::kCheckEqualsInternalizedString
-            | IrOpcode::kCheckEqualsSymbol
-            | IrOpcode::kCheckFloat64Hole
-            | IrOpcode::kCheckHeapObject
-            | IrOpcode::kCheckIf
-            | IrOpcode::kCheckInternalizedString
-            | IrOpcode::kCheckNotTaggedHole
-            | IrOpcode::kCheckNumber
-            | IrOpcode::kCheckNumberFitsInt32
-            | IrOpcode::kCheckReceiver
-            | IrOpcode::kCheckReceiverOrNullOrUndefined
-            | IrOpcode::kCheckSmi
-            | IrOpcode::kCheckString
-            | IrOpcode::kCheckStringOrStringWrapper
-            | IrOpcode::kCheckSymbol
-            | IrOpcode::kTypeGuard
-            | IrOpcode::kStringCharCodeAt
-            | IrOpcode::kStringCodePointAt
-            | IrOpcode::kStringFromCodePointAt
-            | IrOpcode::kStringSubstring
-            | IrOpcode::kCheckedInt32Add
-            | IrOpcode::kCheckedInt32Sub
-            | IrOpcode::kCheckedInt32Div
-            | IrOpcode::kCheckedInt32Mod
-            | IrOpcode::kCheckedUint32Div
-            | IrOpcode::kCheckedUint32Mod
-            | IrOpcode::kCheckedInt32Mul
-            | IrOpcode::kCheckedInt64Add
-            | IrOpcode::kCheckedAdditiveSafeIntegerAdd
-            | IrOpcode::kCheckedAdditiveSafeIntegerSub
-            | IrOpcode::kCheckedInt64Sub
-            | IrOpcode::kCheckedInt64Mul
-            | IrOpcode::kCheckedInt64Div
-            | IrOpcode::kCheckedInt64Mod
-            | IrOpcode::kCheckedInt32ToTaggedSigned
-            | IrOpcode::kCheckedInt64ToInt32
-            | IrOpcode::kCheckedInt64ToAdditiveSafeInteger
-            | IrOpcode::kCheckedInt64ToTaggedSigned
-            | IrOpcode::kCheckedUint32Bounds
-            | IrOpcode::kCheckedUint32ToInt32
-            | IrOpcode::kCheckedUint32ToTaggedSigned
-            | IrOpcode::kCheckedUint64Bounds
-            | IrOpcode::kCheckedUint64ToInt32
-            | IrOpcode::kCheckedUint64ToInt64
-            | IrOpcode::kCheckedUint64ToTaggedSigned
-            | IrOpcode::kCheckedFloat64ToInt32
-            | IrOpcode::kCheckedFloat64ToInt64
-            | IrOpcode::kCheckedInt32ToUint64
-            | IrOpcode::kCheckedInt64ToUint64
-            | IrOpcode::kCheckedFloat64ToUint64
-            | IrOpcode::kCheckedFloat64ToAdditiveSafeInteger
-            | IrOpcode::kCheckedTaggedSignedToInt32
-            | IrOpcode::kCheckedTaggedToInt32
-            | IrOpcode::kCheckedTaggedToArrayIndex
-            | IrOpcode::kCheckedTruncateTaggedToWord32
-            | IrOpcode::kCheckedTaggedToFloat64
-            | IrOpcode::kCheckedTaggedToAdditiveSafeInteger
-            | IrOpcode::kCheckedTaggedToInt64
-            | IrOpcode::kCheckedTaggedToUint64
-            | IrOpcode::kCheckedTaggedToTaggedSigned
-            | IrOpcode::kCheckedTaggedToTaggedPointer
-            | IrOpcode::kBigIntAdd
-            | IrOpcode::kBigIntSubtract
-            | IrOpcode::kBigIntMultiply
-            | IrOpcode::kBigIntDivide
-            | IrOpcode::kBigIntModulus
-            | IrOpcode::kBigIntBitwiseAnd
-            | IrOpcode::kBigIntBitwiseOr
-            | IrOpcode::kBigIntBitwiseXor
-            | IrOpcode::kBigIntShiftLeft
-            | IrOpcode::kBigIntShiftRight => return Self::ReduceCheckNode(this, node),
-            IrOpcode::kSpeculativeNumberEqual
-            | IrOpcode::kSpeculativeNumberLessThan
-            | IrOpcode::kSpeculativeNumberLessThanOrEqual => {
-                return Self::ReduceSpeculativeNumberComparison(this, node);
+            IrOpcodeValue::CheckBigInt
+            | IrOpcodeValue::CheckedBigIntToBigInt64
+            | IrOpcodeValue::CheckBounds
+            | IrOpcodeValue::CheckClosure
+            | IrOpcodeValue::CheckEqualsInternalizedString
+            | IrOpcodeValue::CheckEqualsSymbol
+            | IrOpcodeValue::CheckFloat64Hole
+            | IrOpcodeValue::CheckHeapObject
+            | IrOpcodeValue::CheckIf
+            | IrOpcodeValue::CheckInternalizedString
+            | IrOpcodeValue::CheckNotTaggedHole
+            | IrOpcodeValue::CheckNumber
+            | IrOpcodeValue::CheckNumberFitsInt32
+            | IrOpcodeValue::CheckReceiver
+            | IrOpcodeValue::CheckReceiverOrNullOrUndefined
+            | IrOpcodeValue::CheckSmi
+            | IrOpcodeValue::CheckString
+            | IrOpcodeValue::CheckStringOrStringWrapper
+            | IrOpcodeValue::CheckSymbol
+            | IrOpcodeValue::TypeGuard
+            | IrOpcodeValue::StringCharCodeAt
+            | IrOpcodeValue::StringCodePointAt
+            | IrOpcodeValue::StringFromCodePointAt
+            | IrOpcodeValue::StringSubstring
+            | IrOpcodeValue::CheckedInt32Add
+            | IrOpcodeValue::CheckedInt32Sub
+            | IrOpcodeValue::CheckedInt32Div
+            | IrOpcodeValue::CheckedInt32Mod
+            | IrOpcodeValue::CheckedUint32Div
+            | IrOpcodeValue::CheckedUint32Mod
+            | IrOpcodeValue::CheckedInt32Mul
+            | IrOpcodeValue::CheckedInt64Add
+            | IrOpcodeValue::CheckedAdditiveSafeIntegerAdd
+            | IrOpcodeValue::CheckedAdditiveSafeIntegerSub
+            | IrOpcodeValue::CheckedInt64Sub
+            | IrOpcodeValue::CheckedInt64Mul
+            | IrOpcodeValue::CheckedInt64Div
+            | IrOpcodeValue::CheckedInt64Mod
+            | IrOpcodeValue::CheckedInt32ToTaggedSigned
+            | IrOpcodeValue::CheckedInt64ToInt32
+            | IrOpcodeValue::CheckedInt64ToAdditiveSafeInteger
+            | IrOpcodeValue::CheckedInt64ToTaggedSigned
+            | IrOpcodeValue::CheckedUint32Bounds
+            | IrOpcodeValue::CheckedUint32ToInt32
+            | IrOpcodeValue::CheckedUint32ToTaggedSigned
+            | IrOpcodeValue::CheckedUint64Bounds
+            | IrOpcodeValue::CheckedUint64ToInt32
+            | IrOpcodeValue::CheckedUint64ToInt64
+            | IrOpcodeValue::CheckedUint64ToTaggedSigned
+            | IrOpcodeValue::CheckedFloat64ToInt32
+            | IrOpcodeValue::CheckedFloat64ToInt64
+            | IrOpcodeValue::CheckedInt32ToUint64
+            | IrOpcodeValue::CheckedInt64ToUint64
+            | IrOpcodeValue::CheckedFloat64ToUint64
+            | IrOpcodeValue::CheckedFloat64ToAdditiveSafeInteger
+            | IrOpcodeValue::CheckedTaggedSignedToInt32
+            | IrOpcodeValue::CheckedTaggedToInt32
+            | IrOpcodeValue::CheckedTaggedToArrayIndex
+            | IrOpcodeValue::CheckedTruncateTaggedToWord32
+            | IrOpcodeValue::CheckedTaggedToFloat64
+            | IrOpcodeValue::CheckedTaggedToAdditiveSafeInteger
+            | IrOpcodeValue::CheckedTaggedToInt64
+            | IrOpcodeValue::CheckedTaggedToUint64
+            | IrOpcodeValue::CheckedTaggedToTaggedSigned
+            | IrOpcodeValue::CheckedTaggedToTaggedPointer
+            | IrOpcodeValue::BigIntAdd
+            | IrOpcodeValue::BigIntSubtract
+            | IrOpcodeValue::BigIntMultiply
+            | IrOpcodeValue::BigIntDivide
+            | IrOpcodeValue::BigIntModulus
+            | IrOpcodeValue::BigIntBitwiseAnd
+            | IrOpcodeValue::BigIntBitwiseOr
+            | IrOpcodeValue::BigIntBitwiseXor
+            | IrOpcodeValue::BigIntShiftLeft
+            | IrOpcodeValue::BigIntShiftRight => return Self::reduce_check_node(this, node),
+            IrOpcodeValue::SpeculativeNumberEqual
+            | IrOpcodeValue::SpeculativeNumberLessThan
+            | IrOpcodeValue::SpeculativeNumberLessThanOrEqual => {
+                return Self::reduce_speculative_number_comparison(this, node);
             }
-            IrOpcode::kSpeculativeNumberAdd
-            | IrOpcode::kSpeculativeNumberSubtract
-            | IrOpcode::kSpeculativeAdditiveSafeIntegerAdd
-            | IrOpcode::kSpeculativeAdditiveSafeIntegerSubtract
-            | IrOpcode::kSpeculativeSmallIntegerAdd
-            | IrOpcode::kSpeculativeSmallIntegerSubtract
-            | IrOpcode::kSpeculativeToNumber => return Self::ReduceSpeculativeNumberOperation(this, node),
-            IrOpcode::kEffectPhi => return Self::ReduceEffectPhi(this, node),
-            IrOpcode::kDead => {}
-            IrOpcode::kStart => return Self::ReduceStart(this, node),
-            _ => return Self::ReduceOtherNode(this, node),
+            IrOpcodeValue::SpeculativeNumberAdd
+            | IrOpcodeValue::SpeculativeNumberSubtract
+            | IrOpcodeValue::SpeculativeAdditiveSafeIntegerAdd
+            | IrOpcodeValue::SpeculativeAdditiveSafeIntegerSubtract
+            | IrOpcodeValue::SpeculativeSmallIntegerAdd
+            | IrOpcodeValue::SpeculativeSmallIntegerSubtract
+            | IrOpcodeValue::SpeculativeToNumber => return Self::reduce_speculative_number_operation(this, node),
+            IrOpcodeValue::EffectPhi => return Self::reduce_effect_phi(this, node),
+            IrOpcodeValue::Dead => {}
+            IrOpcodeValue::Start => return Self::reduce_start(this, node),
+            _ => return Self::reduce_other_node(this, node),
         }
-        Reducer::NoChange()
+        Reducer::no_change()
     }
 }
 
-impl RedundancyElimination_EffectPathChecks {
-    pub unsafe fn Copy_(zone: *mut Zone, checks: *const Self) -> *mut Self {
-        Zone::internal_New_T_102_41a51::<Self>(zone, *checks)
+impl EffectPathChecks {
+    pub unsafe fn copy(zone: *mut Zone, checks: *const Self) -> *mut Self { Zone::make::<Self>(zone, *checks) }
+
+    pub unsafe fn empty(zone: *mut Zone) -> *const Self {
+        Zone::make::<Self>(zone, Self::new(std::ptr::null_mut::<RedundancyEliminationCheck>(), 0))
     }
 
-    pub unsafe fn Empty(zone: *mut Zone) -> *const Self {
-        Zone::internal_New_T_102_41a51::<Self>(zone, Self::new(std::ptr::null_mut::<RedundancyElimination_Check>(), 0))
-    }
-
-    pub unsafe fn Equals(this: *const Self, that: *const Self) -> bool {
-        if (*this).size_ != (*that).size_ {
+    pub unsafe fn equals(this: *const Self, that: *const Self) -> bool {
+        if (*this).size != (*that).size {
             return false;
         }
-        let mut this_head = (*this).head_;
-        let mut that_head = (*that).head_;
+        let mut this_head = (*this).head;
+        let mut that_head = (*that).head;
         while this_head != that_head {
             if (*this_head).node != (*that_head).node {
                 return false;
@@ -163,224 +253,230 @@ impl RedundancyElimination_EffectPathChecks {
         true
     }
 
-    pub unsafe fn Merge(this: *mut Self, that: *const Self) {
+    pub unsafe fn merge(this: *mut Self, that: *const Self) {
         // Change the current check list to a longest common tail of this check
         // list and the other list.
 
         // First, we throw away the prefix of the longer list, so that
         // we have lists of the same length.
-        let mut that_head = (*that).head_;
-        let mut that_size = (*that).size_;
-        while that_size > (*this).size_ {
+        let mut that_head = (*that).head;
+        let mut that_size = (*that).size;
+        while that_size > (*this).size {
             that_head = (*that_head).next;
             that_size -= 1;
         }
-        while (*this).size_ > that_size {
-            (*this).head_ = (*(*this).head_).next;
-            (*this).size_ = (*this).size_.wrapping_sub(1);
+        while (*this).size > that_size {
+            (*this).head = (*(*this).head).next;
+            (*this).size = (*this).size.wrapping_sub(1);
         }
         // Then we go through both lists in lock-step until we find
         // the common tail.
-        while (*this).head_ != that_head {
-            (*this).size_ = (*this).size_.wrapping_sub(1);
-            (*this).head_ = (*(*this).head_).next;
+        while (*this).head != that_head {
+            (*this).size = (*this).size.wrapping_sub(1);
+            (*this).head = (*(*this).head).next;
             that_head = (*that_head).next;
         }
     }
 
-    pub unsafe fn AddCheck(this: *const Self, zone: *mut Zone, node: *mut Node) -> *const Self {
-        let head = Zone::internal_New_T_102_41a51::<RedundancyElimination_Check>(
-            zone,
-            RedundancyElimination_Check::new(node, (*this).head_),
-        );
-        Zone::internal_New_T_102_41a51::<Self>(zone, Self::new(head, (*this).size_.wrapping_add(1)))
+    pub unsafe fn add_check(this: *const Self, zone: *mut Zone, node: *mut Node) -> *const Self {
+        let head = Zone::make::<RedundancyEliminationCheck>(zone, RedundancyEliminationCheck::new(node, (*this).head));
+        Zone::make::<Self>(zone, Self::new(head, (*this).size.wrapping_add(1)))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Subsumption {
-    pub kind_: Subsumption_Kind,
-    pub conversion_op_: *const Operator,
+    pub kind: SubsumptionKind,
+    pub conversion_op: *const Operator,
 }
 
-pub type Subsumption_Kind = i32;
-pub mod subsumption_kind {
-    pub const kNone: i32 = 0;
-    pub const kImplicit: i32 = 1;
-    pub const kWithConversion: i32 = 2;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SubsumptionKind {
+    None,
+    Implicit,
+    WithConversion,
 }
 
 impl Subsumption {
     #[inline]
-    pub unsafe fn None_() -> Self { Self::new(subsumption_kind::kNone, std::ptr::null::<Operator>()) }
+    pub unsafe fn none() -> Self { Self::new(SubsumptionKind::None, std::ptr::null::<Operator>()) }
 
     #[inline]
-    pub unsafe fn Implicit() -> Self { Self::new(subsumption_kind::kImplicit, std::ptr::null::<Operator>()) }
+    pub unsafe fn implicit() -> Self { Self::new(SubsumptionKind::Implicit, std::ptr::null::<Operator>()) }
 
     #[inline]
-    pub unsafe fn WithConversion(conversion_op: *const Operator) -> Self {
-        Self::new(subsumption_kind::kWithConversion, conversion_op)
+    pub unsafe fn with_conversion(conversion_op: *const Operator) -> Self {
+        Self::new(SubsumptionKind::WithConversion, conversion_op)
     }
 
     #[inline]
-    pub unsafe fn IsNone(self) -> bool { self.kind_ == subsumption_kind::kNone }
+    pub unsafe fn is_none(self) -> bool { matches!(self.kind, SubsumptionKind::None) }
 
     #[inline]
-    pub unsafe fn IsWithConversion(self) -> bool { self.kind_ == subsumption_kind::kWithConversion }
+    pub unsafe fn is_with_conversion(self) -> bool { matches!(self.kind, SubsumptionKind::WithConversion) }
 
     #[inline]
-    pub unsafe fn conversion_operator(self) -> *const Operator { self.conversion_op_ }
+    pub unsafe fn conversion_operator(self) -> *const Operator { self.conversion_op }
 
     #[inline]
-    pub unsafe fn new(kind: Subsumption_Kind, conversion_op: *const Operator) -> Self {
-        Self { kind_: kind, conversion_op_: conversion_op }
-    }
+    pub unsafe fn new(kind: SubsumptionKind, conversion_op: *const Operator) -> Self { Self { kind, conversion_op } }
 }
 
 /// Does check {a} subsume check {b}?
-pub unsafe fn CheckSubsumes(a: *const Node, b: *const Node, machine: *mut MachineOperatorBuilder) -> Subsumption {
-    let mut subsumption = Subsumption::Implicit();
+pub unsafe fn check_subsumes(a: *const Node, b: *const Node, machine: *mut MachineOperatorBuilder) -> Subsumption {
+    let mut subsumption = Subsumption::implicit();
     if Node::op(a) != Node::op(b) {
-        if Node::opcode(a) == IrOpcode::kCheckInternalizedString && Node::opcode(b) == IrOpcode::kCheckString {
-            // CheckInternalizedString(node) implies CheckString(node)
-        } else if Node::opcode(a) == IrOpcode::kCheckString && Node::opcode(b) == IrOpcode::kCheckStringOrStringWrapper
+        if matches!(Node::opcode(a), IrOpcodeValue::CheckInternalizedString)
+            && matches!(Node::opcode(b), IrOpcodeValue::CheckString)
+        {
+            // check_internalized_string(node) implies CheckString(node)
+        } else if matches!(Node::opcode(a), IrOpcodeValue::CheckString)
+            && matches!(Node::opcode(b), IrOpcodeValue::CheckStringOrStringWrapper)
         {
             // CheckString(node) implies CheckStringOrStringWrapper(node)
-        } else if Node::opcode(a) == IrOpcode::kCheckInternalizedString
-            && Node::opcode(b) == IrOpcode::kCheckStringOrStringWrapper
+        } else if matches!(Node::opcode(a), IrOpcodeValue::CheckInternalizedString)
+            && matches!(Node::opcode(b), IrOpcodeValue::CheckStringOrStringWrapper)
         {
             // CheckInteralizedString(node) implies CheckStringOrStringWrapper(node)
-        } else if Node::opcode(a) == IrOpcode::kCheckSmi && Node::opcode(b) == IrOpcode::kCheckNumber {
+        } else if matches!(Node::opcode(a), IrOpcodeValue::CheckSmi)
+            && matches!(Node::opcode(b), IrOpcodeValue::CheckNumber)
+        {
             // CheckSmi(node) implies CheckNumber(node)
-        } else if Node::opcode(a) == IrOpcode::kCheckSmi && Node::opcode(b) == IrOpcode::kCheckNumberFitsInt32 {
-            // CheckSmi(node) implies CheckNumberFitsInt32(node)
-        } else if Node::opcode(a) == IrOpcode::kCheckNumberFitsInt32 && Node::opcode(b) == IrOpcode::kCheckNumber {
-            // CheckNumberFitsInt32(node) implies CheckNumber(node)
-        } else if Node::opcode(a) == IrOpcode::kCheckedTaggedSignedToInt32
-            && Node::opcode(b) == IrOpcode::kCheckedTaggedToInt32
+        } else if matches!(Node::opcode(a), IrOpcodeValue::CheckSmi)
+            && matches!(Node::opcode(b), IrOpcodeValue::CheckNumberFitsInt32)
         {
-            // CheckedTaggedSignedToInt32(node) implies CheckedTaggedToInt32(node)
-        } else if Node::opcode(a) == IrOpcode::kCheckedTaggedSignedToInt32
-            && Node::opcode(b) == IrOpcode::kCheckedTaggedToArrayIndex
+            // CheckSmi(node) implies check_number_fits_int32(node)
+        } else if matches!(Node::opcode(a), IrOpcodeValue::CheckNumberFitsInt32)
+            && matches!(Node::opcode(b), IrOpcodeValue::CheckNumber)
         {
-            // CheckedTaggedSignedToInt32(node) implies
-            // CheckedTaggedToArrayIndex(node)
-            if MachineOperatorBuilder::Is64(machine) {
+            // check_number_fits_int32(node) implies CheckNumber(node)
+        } else if matches!(Node::opcode(a), IrOpcodeValue::CheckedTaggedSignedToInt32)
+            && matches!(Node::opcode(b), IrOpcodeValue::CheckedTaggedToInt32)
+        {
+            // checked_tagged_signed_to_int32(node) implies checked_tagged_to_int32(node)
+        } else if matches!(Node::opcode(a), IrOpcodeValue::CheckedTaggedSignedToInt32)
+            && matches!(Node::opcode(b), IrOpcodeValue::CheckedTaggedToArrayIndex)
+        {
+            // checked_tagged_signed_to_int32(node) implies
+            // checked_tagged_to_array_index(node)
+            if MachineOperatorBuilder::is64(machine) {
                 // On 64 bit architectures, ArrayIndex is 64 bit.
-                subsumption = Subsumption::WithConversion(MachineOperatorBuilder::ChangeInt32ToInt64(machine));
+                subsumption = Subsumption::with_conversion(MachineOperatorBuilder::change_int32_to_int64(machine));
             }
-        } else if Node::opcode(a) == IrOpcode::kCheckedTaggedToInt32
-            && Node::opcode(b) == IrOpcode::kCheckedTaggedToArrayIndex
+        } else if matches!(Node::opcode(a), IrOpcodeValue::CheckedTaggedToInt32)
+            && matches!(Node::opcode(b), IrOpcodeValue::CheckedTaggedToArrayIndex)
         {
-            // CheckedTaggedToInt32(node) implies CheckedTaggedToArrayIndex(node)
-            if MachineOperatorBuilder::Is64(machine) {
+            // checked_tagged_to_int32(node) implies checked_tagged_to_array_index(node)
+            if MachineOperatorBuilder::is64(machine) {
                 // On 64 bit architectures, ArrayIndex is 64 bit.
-                subsumption = Subsumption::WithConversion(MachineOperatorBuilder::ChangeInt32ToInt64(machine));
+                subsumption = Subsumption::with_conversion(MachineOperatorBuilder::change_int32_to_int64(machine));
             }
-        } else if Node::opcode(a) == IrOpcode::kCheckReceiver
-            && Node::opcode(b) == IrOpcode::kCheckReceiverOrNullOrUndefined
+        } else if matches!(Node::opcode(a), IrOpcodeValue::CheckReceiver)
+            && matches!(Node::opcode(b), IrOpcodeValue::CheckReceiverOrNullOrUndefined)
         {
-            // CheckReceiver(node) implies CheckReceiverOrNullOrUndefined(node)
+            // check_receiver(node) implies check_receiver_or_null_or_undefined(node)
         } else if Node::opcode(a) != Node::opcode(b) {
-            return Subsumption::None_();
+            return Subsumption::none();
         } else {
             match Node::opcode(a) {
-                IrOpcode::kCheckBounds
-                | IrOpcode::kCheckSmi
-                | IrOpcode::kCheckString
-                | IrOpcode::kCheckStringOrStringWrapper
-                | IrOpcode::kCheckNumber
-                | IrOpcode::kCheckNumberFitsInt32
-                | IrOpcode::kCheckBigInt
-                | IrOpcode::kCheckedBigIntToBigInt64 => {}
-                IrOpcode::kTypeGuard => {
-                    let at = TypeGuardTypeOf(Node::op(a));
-                    let bt = TypeGuardTypeOf(Node::op(b));
+                IrOpcodeValue::CheckBounds
+                | IrOpcodeValue::CheckSmi
+                | IrOpcodeValue::CheckString
+                | IrOpcodeValue::CheckStringOrStringWrapper
+                | IrOpcodeValue::CheckNumber
+                | IrOpcodeValue::CheckNumberFitsInt32
+                | IrOpcodeValue::CheckBigInt
+                | IrOpcodeValue::CheckedBigIntToBigInt64 => {}
+                IrOpcodeValue::TypeGuard => {
+                    let at = type_guard_type_of(Node::op(a));
+                    let bt = type_guard_type_of(Node::op(b));
                     // {a}.type has to be narrower than (or equal to) {b}.type for
                     // {b}.type to be a redundant check.
-                    if !Type::Is(&raw const at, bt) {
-                        return Subsumption::None_();
+                    if !Type::is(&raw const at, bt) {
+                        return Subsumption::none();
                     }
                 }
-                IrOpcode::kCheckedInt32ToTaggedSigned
-                | IrOpcode::kCheckedInt32ToUint64
-                | IrOpcode::kCheckedInt64ToUint64
-                | IrOpcode::kCheckedInt64ToInt32
-                | IrOpcode::kCheckedInt64ToAdditiveSafeInteger
-                | IrOpcode::kCheckedInt64ToTaggedSigned
-                | IrOpcode::kCheckedTaggedSignedToInt32
-                | IrOpcode::kCheckedTaggedToTaggedPointer
-                | IrOpcode::kCheckedTaggedToTaggedSigned
-                | IrOpcode::kCheckedTaggedToArrayIndex
-                | IrOpcode::kCheckedUint32Bounds
-                | IrOpcode::kCheckedUint32ToInt32
-                | IrOpcode::kCheckedUint32ToTaggedSigned
-                | IrOpcode::kCheckedUint64Bounds
-                | IrOpcode::kCheckedUint64ToInt32
-                | IrOpcode::kCheckedUint64ToTaggedSigned => {}
-                IrOpcode::kCheckedFloat64ToInt32
-                | IrOpcode::kCheckedFloat64ToAdditiveSafeInteger
-                | IrOpcode::kCheckedFloat64ToInt64
-                | IrOpcode::kCheckedTaggedToInt32
-                | IrOpcode::kCheckedTaggedToAdditiveSafeInteger
-                | IrOpcode::kCheckedTaggedToInt64 => {
-                    let ap = CheckMinusZeroParametersOf(Node::op(a));
-                    let bp = CheckMinusZeroParametersOf(Node::op(b));
+                IrOpcodeValue::CheckedInt32ToTaggedSigned
+                | IrOpcodeValue::CheckedInt32ToUint64
+                | IrOpcodeValue::CheckedInt64ToUint64
+                | IrOpcodeValue::CheckedInt64ToInt32
+                | IrOpcodeValue::CheckedInt64ToAdditiveSafeInteger
+                | IrOpcodeValue::CheckedInt64ToTaggedSigned
+                | IrOpcodeValue::CheckedTaggedSignedToInt32
+                | IrOpcodeValue::CheckedTaggedToTaggedPointer
+                | IrOpcodeValue::CheckedTaggedToTaggedSigned
+                | IrOpcodeValue::CheckedTaggedToArrayIndex
+                | IrOpcodeValue::CheckedUint32Bounds
+                | IrOpcodeValue::CheckedUint32ToInt32
+                | IrOpcodeValue::CheckedUint32ToTaggedSigned
+                | IrOpcodeValue::CheckedUint64Bounds
+                | IrOpcodeValue::CheckedUint64ToInt32
+                | IrOpcodeValue::CheckedUint64ToTaggedSigned => {}
+                IrOpcodeValue::CheckedFloat64ToInt32
+                | IrOpcodeValue::CheckedFloat64ToAdditiveSafeInteger
+                | IrOpcodeValue::CheckedFloat64ToInt64
+                | IrOpcodeValue::CheckedTaggedToInt32
+                | IrOpcodeValue::CheckedTaggedToAdditiveSafeInteger
+                | IrOpcodeValue::CheckedTaggedToInt64 => {
+                    let ap = check_minus_zero_parameters_of(Node::op(a));
+                    let bp = check_minus_zero_parameters_of(Node::op(b));
                     if CheckMinusZeroParameters::mode(ap) != CheckMinusZeroParameters::mode(bp) {
-                        return Subsumption::None_();
+                        return Subsumption::none();
                     }
                 }
-                IrOpcode::kCheckedTaggedToFloat64 | IrOpcode::kCheckedTruncateTaggedToWord32 => {
-                    let ap = CheckTaggedInputParametersOf(Node::op(a));
-                    let bp = CheckTaggedInputParametersOf(Node::op(b));
+                IrOpcodeValue::CheckedTaggedToFloat64 | IrOpcodeValue::CheckedTruncateTaggedToWord32 => {
+                    let ap = check_tagged_input_parameters_of(Node::op(a));
+                    let bp = check_tagged_input_parameters_of(Node::op(b));
                     // {a} subsumes {b} if the modes are either the same, or {a} is
                     // a stricter check.
-                    const { assert!(check_tagged_input_mode::kAdditiveSafeInteger as i32 == 0) };
-                    const { assert!(check_tagged_input_mode::kNumber as i32 == 1) };
-                    const { assert!(check_tagged_input_mode::kNumberOrBoolean as i32 == 2) };
-                    const { assert!(check_tagged_input_mode::kNumberOrOddball as i32 == 3) };
-                    if CheckTaggedInputParameters::mode(ap) > CheckTaggedInputParameters::mode(bp) {
-                        return Subsumption::None_();
+                    const { assert!(CheckTaggedInputMode::AdditiveSafeInteger as i32 == 0) };
+                    const { assert!(CheckTaggedInputMode::Number as i32 == 1) };
+                    const { assert!(CheckTaggedInputMode::NumberOrBoolean as i32 == 2) };
+                    const { assert!(CheckTaggedInputMode::NumberOrOddball as i32 == 3) };
+                    if CheckTaggedInputParameters::mode(ap) as i32 > CheckTaggedInputParameters::mode(bp) as i32 {
+                        return Subsumption::none();
                     }
                 }
-                _ => return Subsumption::None_(),
+                _ => return Subsumption::none(),
             }
         }
     }
-    let mut i = Operator::ValueInputCount(Node::op(a));
+    let mut i = Operator::value_input_count(Node::op(a));
     while {
         i = i.wrapping_sub(1);
         i
     } >= 0
     {
-        if Node::InputAt(a, i) != Node::InputAt(b, i) {
-            return Subsumption::None_();
+        if Node::input_at(a, i) != Node::input_at(b, i) {
+            return Subsumption::none();
         }
     }
     subsumption
 }
 
-pub unsafe fn TypeSubsumes(node: *mut Node, replacement: *mut Node) -> bool {
-    if !NodeProperties::IsTyped(node) || !NodeProperties::IsTyped(replacement) {
+pub unsafe fn type_subsumes(node: *mut Node, replacement: *mut Node) -> bool {
+    if !NodeProperties::is_typed(node) || !NodeProperties::is_typed(replacement) {
         // If either node is untyped, we are running during an untyped optimization
         // phase, and replacement is OK.
         return true;
     }
-    let node_type = NodeProperties::GetType(node);
-    let replacement_type = NodeProperties::GetType(replacement);
-    Type::Is(&raw const replacement_type, node_type)
+    let node_type = NodeProperties::get_type(node);
+    let replacement_type = NodeProperties::get_type(replacement);
+    Type::is(&raw const replacement_type, node_type)
 }
 
-impl RedundancyElimination_EffectPathChecks {
-    pub unsafe fn LookupCheck(this: *const Self, node: *mut Node, jsgraph: *mut JSGraph) -> *mut Node {
-        let mut check = (*this).head_ as *const RedundancyElimination_Check;
+impl EffectPathChecks {
+    pub unsafe fn lookup_check(this: *const Self, node: *mut Node, jsgraph: *mut JSGraph) -> *mut Node {
+        let mut check = (*this).head as *const RedundancyEliminationCheck;
         while !check.is_null() {
-            let subsumption = CheckSubsumes((*check).node, node, MachineGraph::machine(jsgraph as *const MachineGraph));
-            if !subsumption.IsNone() && TypeSubsumes(node, (*check).node) {
+            let subsumption =
+                check_subsumes((*check).node, node, MachineGraph::machine(jsgraph as *const MachineGraph));
+            if !subsumption.is_none() && type_subsumes(node, (*check).node) {
                 let mut result = (*check).node;
-                if subsumption.IsWithConversion() {
-                    result = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+                if subsumption.is_with_conversion() {
+                    result = TFGraph::new_node_operator_node(
                         MachineGraph::graph(jsgraph as *const MachineGraph),
                         subsumption.conversion_operator(),
                         result,
@@ -393,17 +489,17 @@ impl RedundancyElimination_EffectPathChecks {
         std::ptr::null_mut::<Node>()
     }
 
-    pub unsafe fn LookupBoundsCheckFor(this: *const Self, node: *mut Node) -> *mut Node {
-        let mut check = (*this).head_ as *const RedundancyElimination_Check;
+    pub unsafe fn lookup_bounds_check_for(this: *const Self, node: *mut Node) -> *mut Node {
+        let mut check = (*this).head as *const RedundancyEliminationCheck;
         while !check.is_null() {
-            if Node::opcode((*check).node) == IrOpcode::kCheckBounds
-                && Node::InputAt((*check).node, 0) == node
-                && TypeSubsumes(node, (*check).node)
-                && base_op_and_T_T_da37f(
-                    CheckBoundsParameters::flags(CheckBoundsParametersOf(Node::op((*check).node))),
-                    check_bounds_flag::kConvertStringAndMinusZero,
+            if matches!(Node::opcode((*check).node), IrOpcodeValue::CheckBounds)
+                && Node::input_at((*check).node, 0) == node
+                && type_subsumes(node, (*check).node)
+                && bitand_4::<CheckBoundsFlag, u8>(
+                    CheckBoundsParameters::flags(check_bounds_parameters_of(Node::op((*check).node))),
+                    check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO,
                 )
-                .base_op_lnot_const_f94f3()
+                .not()
             {
                 return (*check).node;
             }
@@ -413,306 +509,205 @@ impl RedundancyElimination_EffectPathChecks {
     }
 }
 
-impl RedundancyElimination_PathChecksForEffectNodes {
-    pub unsafe fn Get(this: *const Self, node: *mut Node) -> *const RedundancyElimination_EffectPathChecks {
+impl PathChecksForEffectNodes {
+    pub unsafe fn get(this: *const Self, node: *mut Node) -> *const EffectPathChecks {
         let id = Node::id(node) as usize;
-        if id < ZoneVector::<*const RedundancyElimination_EffectPathChecks>::size(&raw const (*this).info_for_node_) {
-            return *ZoneVector::<*const RedundancyElimination_EffectPathChecks>::op_index_const(
-                &raw const (*this).info_for_node_,
-                id,
-            );
+        if id < ZoneVector::<*const EffectPathChecks>::size(&raw const (*this).info_for_node) {
+            return *ZoneVector::<*const EffectPathChecks>::index_const(&raw const (*this).info_for_node, id);
         }
-        std::ptr::null::<RedundancyElimination_EffectPathChecks>()
+        std::ptr::null::<EffectPathChecks>()
     }
 
-    pub unsafe fn Set(this: *mut Self, node: *mut Node, checks: *const RedundancyElimination_EffectPathChecks) {
+    pub unsafe fn set(this: *mut Self, node: *mut Node, checks: *const EffectPathChecks) {
         let id = Node::id(node) as usize;
-        if id >= ZoneVector::<*const RedundancyElimination_EffectPathChecks>::size(&raw const (*this).info_for_node_) {
-            ZoneVector::<*const RedundancyElimination_EffectPathChecks>::internal_resize_usize_T_6a373(
-                &raw mut (*this).info_for_node_,
+        if id >= ZoneVector::<*const EffectPathChecks>::size(&raw const (*this).info_for_node) {
+            ZoneVector::<*const EffectPathChecks>::resize_with_value(
+                &raw mut (*this).info_for_node,
                 id + 1,
-                &std::ptr::null::<RedundancyElimination_EffectPathChecks>(),
+                &std::ptr::null::<EffectPathChecks>(),
             );
         }
-        *ZoneVector::<*const RedundancyElimination_EffectPathChecks>::op_index(&raw mut (*this).info_for_node_, id) =
-            checks;
+        *ZoneVector::<*const EffectPathChecks>::index(&raw mut (*this).info_for_node, id) = checks;
     }
 }
 
 impl RedundancyElimination {
-    pub unsafe fn ReduceCheckNode(this: *mut Self, node: *mut Node) -> Reduction {
-        let effect = NodeProperties::GetEffectInput(node, 0);
-        let checks = RedundancyElimination_PathChecksForEffectNodes::Get(&raw const (*this).node_checks_, effect);
+    pub unsafe fn reduce_check_node(this: *mut Self, node: *mut Node) -> Reduction {
+        let effect = NodeProperties::get_effect_input(node, 0);
+        let checks = PathChecksForEffectNodes::get(&raw const (*this).node_checks, effect);
         // If we do not know anything about the predecessor, do not propagate just yet
         // because we will have to recompute anyway once we compute the predecessor.
         if checks.is_null() {
-            return Reducer::NoChange();
+            return Reducer::no_change();
         }
         // See if we have another check that dominates us.
-        let check = RedundancyElimination_EffectPathChecks::LookupCheck(checks, node, (*this).jsgraph_);
+        let check = EffectPathChecks::lookup_check(checks, node, (*this).jsgraph);
         if !check.is_null() {
-            AdvancedReducer::ReplaceWithValue(
+            AdvancedReducer::replace_with_value(
                 this as *mut AdvancedReducer,
                 node,
                 check,
                 std::ptr::null_mut::<Node>(),
                 std::ptr::null_mut::<Node>(),
             );
-            return AdvancedReducer::Replace(check);
+            return AdvancedReducer::replace(check);
         }
         // Learn from this check.
-        Self::UpdateChecks(this, node, RedundancyElimination_EffectPathChecks::AddCheck(checks, Self::zone(this), node))
+        Self::update_checks(this, node, EffectPathChecks::add_check(checks, Self::zone(this), node))
     }
 
-    pub unsafe fn ReduceEffectPhi(this: *mut Self, node: *mut Node) -> Reduction {
-        let control = NodeProperties::GetControlInput(node, 0);
-        if Node::opcode(control) == IrOpcode::kLoop {
+    pub unsafe fn reduce_effect_phi(this: *mut Self, node: *mut Node) -> Reduction {
+        let control = NodeProperties::get_control_input(node, 0);
+        if matches!(Node::opcode(control), IrOpcodeValue::Loop) {
             // Here we rely on having only reducible loops:
             // The loop entry edge always dominates the header, so we can just use
             // the information from the loop entry edge.
-            return Self::TakeChecksFromFirstEffect(this, node);
+            return Self::take_checks_from_first_effect(this, node);
         }
         // Shortcut for the case when we do not know anything about some input.
-        let input_count = Operator::EffectInputCount(Node::op(node));
+        let input_count = Operator::effect_input_count(Node::op(node));
         for i in 0..input_count {
-            let effect = NodeProperties::GetEffectInput(node, i);
-            if RedundancyElimination_PathChecksForEffectNodes::Get(&raw const (*this).node_checks_, effect).is_null() {
-                return Reducer::NoChange();
+            let effect = NodeProperties::get_effect_input(node, i);
+            if PathChecksForEffectNodes::get(&raw const (*this).node_checks, effect).is_null() {
+                return Reducer::no_change();
             }
         }
         // Make a copy of the first input's checks and merge with the checks
         // from other inputs.
-        let checks = RedundancyElimination_EffectPathChecks::Copy_(
+        let checks = EffectPathChecks::copy(
             Self::zone(this),
-            RedundancyElimination_PathChecksForEffectNodes::Get(
-                &raw const (*this).node_checks_,
-                NodeProperties::GetEffectInput(node, 0),
-            ),
+            PathChecksForEffectNodes::get(&raw const (*this).node_checks, NodeProperties::get_effect_input(node, 0)),
         );
         for i in 1..input_count {
-            let input = NodeProperties::GetEffectInput(node, i);
-            RedundancyElimination_EffectPathChecks::Merge(
-                checks,
-                RedundancyElimination_PathChecksForEffectNodes::Get(&raw const (*this).node_checks_, input),
-            );
+            let input = NodeProperties::get_effect_input(node, i);
+            EffectPathChecks::merge(checks, PathChecksForEffectNodes::get(&raw const (*this).node_checks, input));
         }
-        Self::UpdateChecks(this, node, checks)
+        Self::update_checks(this, node, checks)
     }
 
-    pub unsafe fn ReduceSpeculativeNumberComparison(this: *mut Self, node: *mut Node) -> Reduction {
-        let hint = NumberOperationHintOf(Node::op(node));
-        let first = NodeProperties::GetValueInput(node, 0);
-        let first_type = NodeProperties::GetType(first);
-        let second = NodeProperties::GetValueInput(node, 1);
-        let second_type = NodeProperties::GetType(second);
-        let effect = NodeProperties::GetEffectInput(node, 0);
-        let checks = RedundancyElimination_PathChecksForEffectNodes::Get(&raw const (*this).node_checks_, effect);
+    pub unsafe fn reduce_speculative_number_comparison(this: *mut Self, node: *mut Node) -> Reduction {
+        let hint = number_operation_hint_of(Node::op(node));
+        let first = NodeProperties::get_value_input(node, 0);
+        let first_type = NodeProperties::get_type(first);
+        let second = NodeProperties::get_value_input(node, 1);
+        let second_type = NodeProperties::get_type(second);
+        let effect = NodeProperties::get_effect_input(node, 0);
+        let checks = PathChecksForEffectNodes::get(&raw const (*this).node_checks, effect);
         // If we do not know anything about the predecessor, do not propagate just yet
         // because we will have to recompute anyway once we compute the predecessor.
         if checks.is_null() {
-            return Reducer::NoChange();
+            return Reducer::no_change();
         }
         // Avoid the potentially expensive lookups below if the {node}
         // has seen non-Smi inputs in the past, which is a clear signal
         // that the comparison is probably not performed on a value that
         // already passed an array bounds check.
-        if hint == number_operation_hint::kSignedSmall {
+        if matches!(hint, NumberOperationHint::SignedSmall) {
             // Don't bother trying to find a CheckBounds for the {first} input
-            // if it's type is already in UnsignedSmall range, since the bounds
+            // if it's type is already in unsigned_small range, since the bounds
             // check is only going to narrow that range further, but the result
             // is not going to make the representation selection any better.
-            if !Type::Is(&raw const first_type, Type::UnsignedSmall()) {
-                let check = RedundancyElimination_EffectPathChecks::LookupBoundsCheckFor(checks, first);
+            if !Type::is(&raw const first_type, Type::unsigned_small()) {
+                let check = EffectPathChecks::lookup_bounds_check_for(checks, first);
                 if !check.is_null() {
-                    if !Type::Is(&raw const first_type, NodeProperties::GetType(check)) {
+                    if !Type::is(&raw const first_type, NodeProperties::get_type(check)) {
                         // Replace the {first} input with the {check}. This is safe,
                         // despite the fact that {check} can truncate -0 to 0, because
                         // the regular Number comparisons in JavaScript also identify
                         // 0 and -0 (unlike special comparisons as Object.is).
-                        NodeProperties::ReplaceValueInput(node, check, 0);
-                        return Reducer::Changed(node).FollowedBy(Self::ReduceSpeculativeNumberComparison(this, node));
+                        NodeProperties::replace_value_input(node, check, 0);
+                        return Reducer::changed(node)
+                            .followed_by(Self::reduce_speculative_number_comparison(this, node));
                     }
                 }
             }
             // Don't bother trying to find a CheckBounds for the {second} input
-            // if it's type is already in UnsignedSmall range, since the bounds
+            // if it's type is already in unsigned_small range, since the bounds
             // check is only going to narrow that range further, but the result
             // is not going to make the representation selection any better.
-            if !Type::Is(&raw const second_type, Type::UnsignedSmall()) {
-                let check = RedundancyElimination_EffectPathChecks::LookupBoundsCheckFor(checks, second);
+            if !Type::is(&raw const second_type, Type::unsigned_small()) {
+                let check = EffectPathChecks::lookup_bounds_check_for(checks, second);
                 if !check.is_null() {
-                    if !Type::Is(&raw const second_type, NodeProperties::GetType(check)) {
+                    if !Type::is(&raw const second_type, NodeProperties::get_type(check)) {
                         // Replace the {second} input with the {check}. This is safe,
                         // despite the fact that {check} can truncate -0 to 0, because
                         // the regular Number comparisons in JavaScript also identify
                         // 0 and -0 (unlike special comparisons as Object.is).
-                        NodeProperties::ReplaceValueInput(node, check, 1);
-                        return Reducer::Changed(node).FollowedBy(Self::ReduceSpeculativeNumberComparison(this, node));
+                        NodeProperties::replace_value_input(node, check, 1);
+                        return Reducer::changed(node)
+                            .followed_by(Self::reduce_speculative_number_comparison(this, node));
                     }
                 }
             }
         }
-        Self::UpdateChecks(this, node, checks)
+        Self::update_checks(this, node, checks)
     }
 
-    pub unsafe fn ReduceSpeculativeNumberOperation(this: *mut Self, node: *mut Node) -> Reduction {
-        let first = NodeProperties::GetValueInput(node, 0);
-        let effect = NodeProperties::GetEffectInput(node, 0);
-        let checks = RedundancyElimination_PathChecksForEffectNodes::Get(&raw const (*this).node_checks_, effect);
+    pub unsafe fn reduce_speculative_number_operation(this: *mut Self, node: *mut Node) -> Reduction {
+        let first = NodeProperties::get_value_input(node, 0);
+        let effect = NodeProperties::get_effect_input(node, 0);
+        let checks = PathChecksForEffectNodes::get(&raw const (*this).node_checks, effect);
         // If we do not know anything about the predecessor, do not propagate just yet
         // because we will have to recompute anyway once we compute the predecessor.
         if checks.is_null() {
-            return Reducer::NoChange();
+            return Reducer::no_change();
         }
         // Check if there's a CheckBounds operation on {first}
         // in the graph already, which we might be able to
         // reuse here to improve the representation selection
         // for the {node} later on.
-        let check = RedundancyElimination_EffectPathChecks::LookupBoundsCheckFor(checks, first);
+        let check = EffectPathChecks::lookup_bounds_check_for(checks, first);
         if !check.is_null() {
             // Only use the bounds {check} if its type is better
             // than the type of the {first} node, otherwise we
             // would end up replacing NumberConstant inputs with
             // CheckBounds operations, which is kind of pointless.
-            if !Type::Is(&NodeProperties::GetType(first), NodeProperties::GetType(check)) {
-                NodeProperties::ReplaceValueInput(node, check, 0);
+            if !Type::is(&NodeProperties::get_type(first), NodeProperties::get_type(check)) {
+                NodeProperties::replace_value_input(node, check, 0);
             }
         }
-        Self::UpdateChecks(this, node, checks)
+        Self::update_checks(this, node, checks)
     }
 
-    pub unsafe fn ReduceStart(this: *mut Self, node: *mut Node) -> Reduction {
-        Self::UpdateChecks(this, node, RedundancyElimination_EffectPathChecks::Empty(Self::zone(this)))
+    pub unsafe fn reduce_start(this: *mut Self, node: *mut Node) -> Reduction {
+        Self::update_checks(this, node, EffectPathChecks::empty(Self::zone(this)))
     }
 
-    pub unsafe fn ReduceOtherNode(this: *mut Self, node: *mut Node) -> Reduction {
-        if Operator::EffectInputCount(Node::op(node)) == 1 {
-            if Operator::EffectOutputCount(Node::op(node)) == 1 {
-                return Self::TakeChecksFromFirstEffect(this, node);
+    pub unsafe fn reduce_other_node(this: *mut Self, node: *mut Node) -> Reduction {
+        if Operator::effect_input_count(Node::op(node)) == 1 {
+            if Operator::effect_output_count(Node::op(node)) == 1 {
+                return Self::take_checks_from_first_effect(this, node);
             } else {
                 // Effect terminators should be handled specially.
-                return Reducer::NoChange();
+                return Reducer::no_change();
             }
         }
-        Reducer::NoChange()
+        Reducer::no_change()
     }
 
-    pub unsafe fn TakeChecksFromFirstEffect(this: *mut Self, node: *mut Node) -> Reduction {
-        let effect = NodeProperties::GetEffectInput(node, 0);
-        let checks = RedundancyElimination_PathChecksForEffectNodes::Get(&raw const (*this).node_checks_, effect);
+    pub unsafe fn take_checks_from_first_effect(this: *mut Self, node: *mut Node) -> Reduction {
+        let effect = NodeProperties::get_effect_input(node, 0);
+        let checks = PathChecksForEffectNodes::get(&raw const (*this).node_checks, effect);
         // If we do not know anything about the predecessor, do not propagate just yet
         // because we will have to recompute anyway once we compute the predecessor.
         if checks.is_null() {
-            return Reducer::NoChange();
+            return Reducer::no_change();
         }
         // We just propagate the information from the effect input (ideally,
         // we would only revisit effect uses if there is change).
-        Self::UpdateChecks(this, node, checks)
+        Self::update_checks(this, node, checks)
     }
 
-    pub unsafe fn UpdateChecks(
-        this: *mut Self,
-        node: *mut Node,
-        checks: *const RedundancyElimination_EffectPathChecks,
-    ) -> Reduction {
-        let original = RedundancyElimination_PathChecksForEffectNodes::Get(&raw const (*this).node_checks_, node);
+    pub unsafe fn update_checks(this: *mut Self, node: *mut Node, checks: *const EffectPathChecks) -> Reduction {
+        let original = PathChecksForEffectNodes::get(&raw const (*this).node_checks, node);
         // Only signal that the {node} has Changed, if the information about {checks}
         // has changed wrt. the {original}.
         if checks != original {
-            if original.is_null() || !RedundancyElimination_EffectPathChecks::Equals(checks, original) {
-                RedundancyElimination_PathChecksForEffectNodes::Set(&raw mut (*this).node_checks_, node, checks);
-                return Reducer::Changed(node);
+            if original.is_null() || !EffectPathChecks::equals(checks, original) {
+                PathChecksForEffectNodes::set(&raw mut (*this).node_checks, node, checks);
+                return Reducer::changed(node);
             }
         }
-        Reducer::NoChange()
+        Reducer::no_change()
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RedundancyElimination {
-    pub base: AdvancedReducer,
-    pub node_checks_: RedundancyElimination_PathChecksForEffectNodes,
-    pub jsgraph_: *mut JSGraph,
-    pub zone_: *mut Zone,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RedundancyElimination_vtable {
-    pub destroy: unsafe fn(*mut RedundancyElimination),
-    pub delete: unsafe fn(*mut RedundancyElimination),
-    pub reducer_name: unsafe fn(*const RedundancyElimination) -> *const i8,
-    pub Finalize: unsafe fn(*mut RedundancyElimination),
-    pub Reduce: unsafe fn(*mut RedundancyElimination, *mut Node) -> Reduction,
-}
-
-impl rt::Destroy for RedundancyElimination {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut RedundancyElimination) { RedundancyElimination::dtor(this) }
-}
-
-pub static RedundancyElimination_VTABLE: rt::Const<(rt::VTable<RedundancyElimination_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: RedundancyElimination_vtable {
-            destroy: RedundancyElimination::dtor,
-            delete: |p0| unsafe {
-                RedundancyElimination::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            reducer_name: RedundancyElimination::reducer_name,
-            Finalize: |p0| unsafe { Reducer::Finalize(p0 as *mut Reducer) },
-            Reduce: RedundancyElimination::Reduce,
-        },
-    },));
-
-impl RedundancyElimination {
-    #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"RedundancyElimination".as_ptr() }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RedundancyElimination_Check {
-    pub node: *mut Node,
-    pub next: *mut RedundancyElimination_Check,
-}
-
-impl RedundancyElimination_Check {
-    #[inline]
-    pub unsafe fn new(node: *mut Node, next: *mut Self) -> Self { Self { node, next } }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RedundancyElimination_EffectPathChecks {
-    /// We keep track of the list length so that we can find the longest
-    /// common tail easily.
-    pub head_: *mut RedundancyElimination_Check,
-    pub size_: usize,
-}
-
-impl RedundancyElimination_EffectPathChecks {
-    #[inline]
-    pub unsafe fn new(head: *mut RedundancyElimination_Check, size: usize) -> Self { Self { head_: head, size_: size } }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RedundancyElimination_PathChecksForEffectNodes {
-    pub info_for_node_: ZoneVector<*const RedundancyElimination_EffectPathChecks>,
-}
-
-impl RedundancyElimination_PathChecksForEffectNodes {
-    #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self {
-        Self { info_for_node_: ZoneVector::<*const RedundancyElimination_EffectPathChecks>::new(zone) }
-    }
-}
-
-impl RedundancyElimination {
-    #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone_ }
 }

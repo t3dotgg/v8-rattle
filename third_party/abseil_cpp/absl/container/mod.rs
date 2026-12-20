@@ -2,9 +2,7 @@
 pub mod btree_map;
 #[cfg(feature = "unittests")]
 pub mod fixed_array;
-#[cfg(feature = "v8")]
 pub mod flat_hash_map;
-#[cfg(feature = "v8")]
 pub mod flat_hash_set;
 pub mod inlined_vector;
 pub mod internal;

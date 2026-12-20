@@ -5,7 +5,7 @@
   --profile FILE    how often each part of the code ran in a training (default: tools/profile/profile.txt; `no`: optimize without). The compiler optimizes by it,
                     and tools/layout puts the code into the order in which it runs. Not with --dev
   --count WHAT      programs that count how often each part of them runs, for a new profile: `blocks` by a compiler with counters ($RATTLE_COUNTING, default:
-                    ~/rattle/counting), or `order` for tools/layout. Into out/count-WHAT
+                    ~/rattle/counting), `order` for tools/layout, or `builtins` with a counter in each block of V8's builtins. Into out/count-WHAT
   --frames          also writes tools/profile/frames.txt: what lies in the frame of each function of d8. tools/layout then takes the bytes out that nobody uses, so that
                     functions that call themselves come as deep as V8's in C++. It is right only for just this machine code, and any other build leaves it unread. It
                     is from a compiler that is Rattle's own but tells what it does (tools/frames/make.sh; $RATTLE_RECORDING, default: ~/rattle/recording)
@@ -92,6 +92,7 @@ class Build:
         self.work = f'{self.out}/work'
         self.crate, self.third, self.tools, self.together = f'{self.work}/crate', f'{self.work}/third_party', f'{self.work}/tools', f'{self.out}/{f"count-{self.count}" if self.count else self.how}'
         self.profile = None if options.dev or options.profile == 'no' else os.path.abspath(options.profile or f'{source}/tools/profile/profile.txt')
+        self.builtins = f'{self.work}/count-builtins' if self.count == 'builtins' else self.work  # where mksnapshot puts their machine code and the snapshot
         self.threads = options.j or os.cpu_count()
         self.rattle = os.path.abspath(os.path.expanduser(options.rattle))
         self.counting = os.path.abspath(os.path.expanduser(os.environ.get('RATTLE_COUNTING', '~/rattle/counting')))
@@ -99,7 +100,7 @@ class Build:
         self.clang = os.path.abspath(options.clang) if options.clang else os.path.dirname(os.path.dirname(os.path.realpath(shutil.which('clang') or 'clang')))
         with open(f'{source}/build.json') as f:
             self.plan = json.load(f)
-        for it in f'{self.work}/log', self.tools, self.together:
+        for it in f'{self.work}/log', self.tools, self.together, self.builtins:
             os.makedirs(it, exist_ok=True)
         self.lock = open(f'{self.work}/lock', 'w')
         fcntl.flock(self.lock, fcntl.LOCK_EX)  # until this process ends
@@ -304,17 +305,20 @@ class Build:
     def program(self, name, how, to):
         """Makes a program, or finds that it is as it should be, and puts it into the folder `to`. Gives its path."""
         count = self.count if to == self.together else None
+        way = f'count-{count}' if count else how
+        if count == 'builtins':
+            count = None  # all of our own code is as always
         is_library = name.endswith('.so')
-        features, way, rt = self.plan['programs'][name], f'count-{count}' if count else how, self.rt(how, is_library)
-        at, checked = f'{self.work}/{way}/{name}', f'{self.work}/{how}/{name}/v8.rtb'
-        for it in at, os.path.dirname(checked):
+        features, by, rt = self.plan['programs'][name], f'count-{count}' if count else how, self.rt(how, is_library)
+        at, code, checked = f'{self.work}/{way}/{name}', f'{self.work}/{by}/{name}', f'{self.work}/{how}/{name}/v8.rtb'
+        for it in at, code, os.path.dirname(checked):
             os.makedirs(it, exist_ok=True)
-        builtins = f'{self.work}/embedded.S' if name in self.plan['with builtins'] and not is_library else f'{source}/src/snapshot/embedded/embedded-empty.S'
+        builtins = f'{self.builtins}/embedded.S' if name in self.plan['with builtins'] and not is_library else f'{source}/src/snapshot/embedded/embedded-empty.S'
         by_profile = how == 'release' and self.profile is not None
         by_order = by_profile and count != 'blocks'
         compiler = self.counting if count == 'blocks' else self.rattle
         pointers = f'{source}/tools/pointers.py'
-        objects, laid, frames = [f'{at}/v8.rts'] + ([f'{it}.rts' for it in [rt, *self.library]] if how == 'dev' else []), f'{at}/laid.rts', f'{source}/tools/profile/frames.txt'
+        objects, laid, frames = [f'{code}/v8.rts'] + ([f'{it}.rts' for it in [rt, *self.library]] if how == 'dev' else []), f'{at}/laid.rts', f'{source}/tools/profile/frames.txt'
 
         def bodies():
             self.compile('bodies', 'v8', *(word for it in ('rattle', *features) for word in ('--feature', f'v8/{it}')), *(['--no-debug-assertions', 'v8'] if how == 'release' else []),
@@ -383,7 +387,7 @@ class Build:
             return f'{os.path.getsize(f"{at}/{name}") / 1e6:.0f} MB; {said}'
 
         self.step(f'{how}/{name}/bodies', [*self.code(features), f'{rt}.rti', f'{self.rattle}/build/rattle', ' '.join(features)], bodies, [checked])
-        self.step(f'{way}/{name}/machine code', [checked, f'{rt}.rtb', f'{compiler}/build/rattle', *([self.counts] if by_profile else [])], machine_code, [objects[0]])
+        self.step(f'{by}/{name}/machine code', [checked, f'{rt}.rtb', f'{compiler}/build/rattle', *([self.counts] if by_profile else [])], machine_code, [objects[0]])
         self.step(f'{way}/{name}/image', [*objects, *self.objects, builtins, f'{source}/rt/native', f'{source}/natives.c', f'by {self.clang}', *self.plan['link']], image, [f'{at}/image'])
         if by_order:
             if self.options.frames and name == 'd8' and not count:
@@ -459,15 +463,19 @@ class Build:
 
     def snapshot(self):
         """The builtins' machine code and the heap of a new context."""
-        mksnapshot = self.tool('mksnapshot')
+        mksnapshot, arguments = self.tool('mksnapshot'), [it.replace('$SOURCE', source) for it in self.plan['mksnapshot']]
+        if self.count == 'builtins':  # what V8's BUILD.gn does with v8_enable_builtins_profiling
+            at = arguments.index('--turbo-profiling-input')
+            arguments[at:at + 2] = ['--turbo-profiling']
+            arguments.remove('--reorder-builtins')
 
-        roots, of_source = f'{self.work}/static_roots.rs', f'{source}/{self.plan["lists"]["static_roots.rs"]}'
+        roots, of_source = f'{self.builtins}/static_roots.rs', f'{source}/{self.plan["lists"]["static_roots.rs"]}'
 
         def work():
             if os.path.exists(roots):
                 os.remove(roots)
             try:
-                said = self.run([mksnapshot, *(it.replace('$SOURCE', source) for it in self.plan['mksnapshot'])], cwd=self.work)
+                said = self.run([mksnapshot, *arguments], cwd=self.builtins)
             except Failed:
                 if not self.options.renew or self.roots_are_right:
                     raise
@@ -488,7 +496,8 @@ class Build:
             changed = sorted(set(re.findall(r'Rejected profile data for (\S+) due', said)))
             return f'{len(changed)} builtins have changed since their profile was made (README.md): {", ".join(changed)}'[:300] if changed else ''
 
-        self.step('snapshot', [mksnapshot, f'{source}/tools/builtins-pgo', ' '.join(self.plan['mksnapshot'])], work, [f'{self.work}/embedded.S', f'{self.work}/snapshot_blob.bin', roots])
+        self.step('count-builtins/snapshot' if self.count == 'builtins' else 'snapshot', [mksnapshot, f'{source}/tools/builtins-pgo', ' '.join(arguments)], work,
+                  [f'{self.builtins}/embedded.S', f'{self.builtins}/snapshot_blob.bin', roots])
         self.listed(roots, 'the read-only heap has other objects')
 
     def all(self, programs):
@@ -498,7 +507,7 @@ class Build:
         for it in self.tools, self.together:  # each program looks for it in its own folder
             shutil.copy2(f'{source}/third_party/icu/common/icudtl.dat', f'{it}/icudtl.dat')
         write(f'{self.together}/v8_build_config.json', json.dumps(self.plan['configuration'], indent=1))
-        made = [f'{self.work}/embedded.S', f'{self.work}/snapshot_blob.bin']
+        made = [f'{self.builtins}/embedded.S', f'{self.builtins}/snapshot_blob.bin']
         if self.options.keep_builtins and all(map(os.path.exists, made)):
             print(f'The builtins and the snapshot are of {time.ctime(os.path.getmtime(made[1]))}')
         elif any(it not in self.plan['early'] for it in programs):
@@ -521,7 +530,7 @@ def arguments(words=None):
     p.add_argument('--out')
     p.add_argument('--dev', action='store_true')
     p.add_argument('--profile')
-    p.add_argument('--count', choices=['blocks', 'order'])
+    p.add_argument('--count', choices=['blocks', 'order', 'builtins'])
     p.add_argument('--frames', action='store_true')
     p.add_argument('--renew', action='store_true')
     p.add_argument('--keep-builtins', action='store_true')

@@ -5,43 +5,24 @@
 //
 // From src/objects/property-details-inl.h, src/objects/property-details.h
 
-use crate::include::v8_object::{DontDelete, DontEnum, None_, ReadOnly};
+use crate::include::v8_object;
 use crate::src::base::bit_field::{
-    BitField_Display_5_1, BitField_DisposableStackState_0_1, BitField_PropertyAttributes_2_3,
-    BitField_PropertyCellType_5_3, BitField_bool_30_1, BitField_u16_19_11, BitField_u32_6_3, BitField_u32_8_23,
-    BitField_u32_9_10, DisposeHintBit, base_kShift_185f4, base_kShift_1b599, base_kShift_20d63, base_kShift_2d3a5,
-    base_kShift_41d33, base_kShift_55e82, base_kShift_aba77, base_kShift_e82a8, base_kShift_ef6c2,
+    BIT_FIELD_SHIFT_19, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_30, BIT_FIELD_SHIFT_6, BIT_FIELD_SHIFT_8, BIT_FIELD_SHIFT_9,
+    BitFieldBool30, BitFieldPropertyAttributes, BitFieldPropertyCellType, BitFieldPropertyConstness1,
+    BitFieldPropertyKind, BitFieldPropertyLocation, BitFieldU16_19, BitFieldU32_6_3, BitFieldU32_8_23,
+    BitFieldU32_9_10,
 };
-use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::{kBitsPerByte, kTaggedSize};
+use crate::src::base::logging::unreachable;
+use crate::src::common::globals::{BITS_PER_BYTE, TAGGED_SIZE};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::Tagged_Smi;
-
-impl PropertyDetails {
-    // Include the non-inl header before the rest of the headers.
-
-    /// Conversion for storing details as Object.
-    #[inline]
-    pub unsafe fn new_Tagged_Smi(smi: Tagged_Smi) -> Self { Self { value_: smi.value() as u32 } }
-
-    #[inline]
-    pub unsafe fn AsSmi(self) -> Tagged_Smi {
-        // Ensure the upper 2 bits have the same value by sign extending it. This is
-        // necessary to be able to use the 31st bit of the property details.
-        let value = (self.value_ << 1) as i32;
-        Smi::FromInt(value >> 1)
-    }
-
-    #[inline]
-    pub unsafe fn field_width_in_words(self) -> i32 { 1 }
-}
+use crate::src::objects::tagged::TaggedSmi;
 
 /// ES6 6.1.7.1
 pub type PropertyAttributes = u32;
-pub const NONE: PropertyAttributes = None_;
-pub const READ_ONLY: PropertyAttributes = ReadOnly;
-pub const DONT_ENUM: PropertyAttributes = DontEnum;
-pub const DONT_DELETE: PropertyAttributes = DontDelete;
+pub const NONE: PropertyAttributes = v8_object::NONE;
+pub const READ_ONLY: PropertyAttributes = v8_object::READ_ONLY;
+pub const DONT_ENUM: PropertyAttributes = v8_object::DONT_ENUM;
+pub const DONT_DELETE: PropertyAttributes = v8_object::DONT_DELETE;
 pub const ALL_ATTRIBUTES_MASK: PropertyAttributes = READ_ONLY | DONT_ENUM | DONT_DELETE;
 pub const SEALED: PropertyAttributes = DONT_DELETE;
 pub const FROZEN: PropertyAttributes = SEALED | READ_ONLY;
@@ -49,7 +30,7 @@ pub const FROZEN: PropertyAttributes = SEALED | READ_ONLY;
 pub const ABSENT: PropertyAttributes = 64;
 
 #[inline(always)]
-pub unsafe fn PropertyAttributesFromInt(value: i32) -> PropertyAttributes { value as PropertyAttributes }
+pub unsafe fn property_attributes_from_int(value: i32) -> PropertyAttributes { value as PropertyAttributes }
 
 pub type PropertyFilter = u32;
 pub const ALL_PROPERTIES: PropertyFilter = 0;
@@ -72,114 +53,158 @@ const _: () = assert!(ONLY_CONFIGURABLE as i32 == DONT_DELETE as i32);
 
 const _: () = assert!(((SKIP_STRINGS as i32 | SKIP_SYMBOLS as i32) & ALL_ATTRIBUTES_MASK as i32) == 0);
 
-const _: () = assert!(ALL_PROPERTIES as i32 == crate::include::v8_object::ALL_PROPERTIES as i32);
+const _: () = assert!(ALL_PROPERTIES as i32 == v8_object::ALL_PROPERTIES as i32);
 
-const _: () = assert!(ONLY_WRITABLE as i32 == crate::include::v8_object::ONLY_WRITABLE as i32);
+const _: () = assert!(ONLY_WRITABLE as i32 == v8_object::ONLY_WRITABLE as i32);
 
-const _: () = assert!(ONLY_ENUMERABLE as i32 == crate::include::v8_object::ONLY_ENUMERABLE as i32);
+const _: () = assert!(ONLY_ENUMERABLE as i32 == v8_object::ONLY_ENUMERABLE as i32);
 
-const _: () = assert!(ONLY_CONFIGURABLE as i32 == crate::include::v8_object::ONLY_CONFIGURABLE as i32);
+const _: () = assert!(ONLY_CONFIGURABLE as i32 == v8_object::ONLY_CONFIGURABLE as i32);
 
-const _: () = assert!(SKIP_STRINGS as i32 == crate::include::v8_object::SKIP_STRINGS as i32);
+const _: () = assert!(SKIP_STRINGS as i32 == v8_object::SKIP_STRINGS as i32);
 
-const _: () = assert!(SKIP_SYMBOLS as i32 == crate::include::v8_object::SKIP_SYMBOLS as i32);
+const _: () = assert!(SKIP_SYMBOLS as i32 == v8_object::SKIP_SYMBOLS as i32);
 
-/// Order of kinds is significant.
-/// Must fit in the BitField PropertyDetails::KindField.
-pub type PropertyKind = i32;
-pub mod property_kind {
-    pub const kData: i32 = 0;
-    pub const kAccessor: i32 = 1;
+impl PropertyKind {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn property_kind(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
-/// Order of modes is significant.
-/// Must fit in the BitField PropertyDetails::LocationField.
-pub type PropertyLocation = i32;
-pub mod property_location {
-    pub const kField: i32 = 0;
-    pub const kDescriptor: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PropertyKind {
+    Data = 0,
+    Accessor = 1,
 }
 
-/// Order of modes is significant.
-/// Must fit in the BitField PropertyDetails::ConstnessField.
-pub type PropertyConstness = i32;
-pub mod property_constness {
-    pub const kMutable: i32 = 0;
-    pub const kConst: i32 = 1;
+impl PropertyLocation {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn property_location(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PropertyLocation {
+    Field = 0,
+    Descriptor = 1,
+}
+
+impl PropertyConstness {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn property_constness(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PropertyConstness {
+    Mutable = 0,
+    Const = 1,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Representation {
-    pub kind_: i8,
+    pub kind: i8,
 }
 // Make sure kind fits in int8.
-const _: () = assert!(Representation::kNumRepresentations as i32 <= 1 << kBitsPerByte);
+const _: () = assert!(RepresentationKind::NumRepresentations as i32 <= 1 << BITS_PER_BYTE);
 
-pub type Representation_Kind = u32;
-impl Representation {
-    pub const kNone: Representation_Kind = 0;
-    pub const kSmi: Representation_Kind = 1;
-    pub const kDouble: Representation_Kind = 2;
-    pub const kHeapObject: Representation_Kind = 3;
-    pub const kTagged: Representation_Kind = 4;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum RepresentationKind {
+    None,
+    Smi,
+    Double,
+    HeapObject,
+    Tagged,
     /// This representation is used for WasmObject fields and basically means
     /// that the actual field type information must be taken from the Wasm RTT
     /// associated with the map.
-    pub const kWasmValue: Representation_Kind = 5;
-    pub const kNumRepresentations: Representation_Kind = 6;
+    WasmValue,
+    NumRepresentations,
+}
+
+impl RepresentationKind {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn kind(number: u32) -> Self {
+        if !matches!(number, 0..=6) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl Representation {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { kind: RepresentationKind::None as i8 } }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { kind_: Self::kNone as i8 } }
+    pub unsafe fn none() -> Self { Self::with_k(RepresentationKind::None) }
 
     #[inline]
-    pub unsafe fn None_() -> Self { Self::new_Kind(Self::kNone) }
+    pub unsafe fn tagged() -> Self { Self::with_k(RepresentationKind::Tagged) }
 
     #[inline]
-    pub unsafe fn Tagged() -> Self { Self::new_Kind(Self::kTagged) }
+    pub unsafe fn smi() -> Self { Self::with_k(RepresentationKind::Smi) }
 
     #[inline]
-    pub unsafe fn Smi() -> Self { Self::new_Kind(Self::kSmi) }
+    pub unsafe fn double() -> Self { Self::with_k(RepresentationKind::Double) }
 
     #[inline]
-    pub unsafe fn Double() -> Self { Self::new_Kind(Self::kDouble) }
+    pub unsafe fn heap_object() -> Self { Self::with_k(RepresentationKind::HeapObject) }
 
     #[inline]
-    pub unsafe fn HeapObject() -> Self { Self::new_Kind(Self::kHeapObject) }
+    pub unsafe fn wasm_value() -> Self { Self::with_k(RepresentationKind::WasmValue) }
 
     #[inline]
-    pub unsafe fn WasmValue() -> Self { Self::new_Kind(Self::kWasmValue) }
+    pub unsafe fn from_kind(kind: RepresentationKind) -> Self { Self::with_k(kind) }
 
     #[inline]
-    pub unsafe fn FromKind(kind: Representation_Kind) -> Self { Self::new_Kind(kind) }
-
-    #[inline]
-    pub unsafe fn Equals(self, other: Self) -> bool { self.kind_ == other.kind_ }
+    pub unsafe fn equals(self, other: Self) -> bool { self.kind == other.kind }
 
     /// Returns true if a change from this representation to a more general one
     /// might cause a map deprecation.
     #[inline]
-    pub unsafe fn MightCauseMapDeprecation(self) -> bool {
+    pub unsafe fn might_cause_map_deprecation(self) -> bool {
         // HeapObject to tagged representation change can be done in-place.
         // Boxed double to tagged transition is always done in-place.
         // Note that WasmValue is not supposed to be changed at all (the only
         // representation it fits into is WasmValue), so for the sake of predicate
         // correctness we treat it as in-place "changeable".
-        if self.IsTagged() || self.IsHeapObject() || self.IsDouble() || self.IsWasmValue() {
+        if self.is_tagged() || self.is_heap_object() || self.is_double() || self.is_wasm_value() {
             return false;
         }
         // None to double and smi to double representation changes require
         // deprecation, because doubles might require box allocation, see
-        // CanBeInPlaceChangedTo().
+        // can_be_in_place_changed_to().
         true
     }
 
     #[inline]
-    pub unsafe fn CanBeInPlaceChangedTo(self, other: Self) -> bool {
-        if self.Equals(other) {
+    pub unsafe fn can_be_in_place_changed_to(self, other: Self) -> bool {
+        if self.equals(other) {
             return true;
         }
-        if self.IsWasmValue() || other.IsWasmValue() {
+        if self.is_wasm_value() || other.is_wasm_value() {
             return false;
         }
         // If it's just a representation generalization case (i.e. property kind and
@@ -187,10 +212,10 @@ impl Representation {
         // but double without any modification to the object, because the default
         // uninitialized value for representation None can be overwritten by both
         // smi and tagged values. Doubles, however, would require a box allocation.
-        if self.IsNone() {
-            return !other.IsDouble();
+        if self.is_none() {
+            return !other.is_double();
         }
-        if !other.IsTagged() {
+        if !other.is_tagged() {
             return false;
         }
         true
@@ -200,27 +225,27 @@ impl Representation {
     /// changed to in-place. If an in-place representation change is not allowed,
     /// then this will return the current representation.
     #[inline]
-    pub unsafe fn MostGenericInPlaceChange(self) -> Self {
-        if self.IsWasmValue() {
-            return Self::WasmValue();
+    pub unsafe fn most_generic_in_place_change(self) -> Self {
+        if self.is_wasm_value() {
+            return Self::wasm_value();
         }
-        Self::Tagged()
+        Self::tagged()
     }
 
     #[inline]
     pub unsafe fn is_more_general_than(self, other: *const Self) -> bool {
-        if self.IsWasmValue() {
+        if self.is_wasm_value() {
             return false;
         }
-        if self.IsHeapObject() {
-            return (*other).IsNone();
+        if self.is_heap_object() {
+            return (*other).is_none();
         }
-        self.kind_ > (*other).kind_
+        self.kind > (*other).kind
     }
 
     #[inline]
     pub unsafe fn fits_into(this: *const Self, other: Self) -> bool {
-        other.is_more_general_than(this) || other.Equals(*this)
+        other.is_more_general_than(this) || other.equals(*this)
     }
 
     #[inline]
@@ -231,78 +256,93 @@ impl Representation {
         if other.is_more_general_than(this) {
             return other;
         }
-        Self::Tagged()
+        Self::tagged()
     }
 
     #[inline]
-    pub unsafe fn kind(self) -> Representation_Kind { self.kind_ as Representation_Kind }
+    pub unsafe fn kind(self) -> RepresentationKind { RepresentationKind::kind(self.kind as u32) }
 
     #[inline]
-    pub unsafe fn IsNone(self) -> bool { self.kind_ as i32 == Self::kNone as i32 }
+    pub unsafe fn is_none(self) -> bool { self.kind as i32 == RepresentationKind::None as i32 }
 
     #[inline]
-    pub unsafe fn IsWasmValue(self) -> bool { self.kind_ as i32 == Self::kWasmValue as i32 }
+    pub unsafe fn is_wasm_value(self) -> bool { self.kind as i32 == RepresentationKind::WasmValue as i32 }
 
     #[inline]
-    pub unsafe fn IsTagged(self) -> bool { self.kind_ as i32 == Self::kTagged as i32 }
+    pub unsafe fn is_tagged(self) -> bool { self.kind as i32 == RepresentationKind::Tagged as i32 }
 
     #[inline]
-    pub unsafe fn IsSmi(self) -> bool { self.kind_ as i32 == Self::kSmi as i32 }
+    pub unsafe fn is_smi(self) -> bool { self.kind as i32 == RepresentationKind::Smi as i32 }
 
     #[inline]
-    pub unsafe fn IsDouble(self) -> bool { self.kind_ as i32 == Self::kDouble as i32 }
+    pub unsafe fn is_double(self) -> bool { self.kind as i32 == RepresentationKind::Double as i32 }
 
     #[inline]
-    pub unsafe fn IsHeapObject(self) -> bool { self.kind_ as i32 == Self::kHeapObject as i32 }
+    pub unsafe fn is_heap_object(self) -> bool { self.kind as i32 == RepresentationKind::HeapObject as i32 }
 
     #[inline]
-    pub unsafe fn Mnemonic(self) -> *const i8 {
-        match self.kind_ as Representation_Kind {
-            Self::kNone => return c"v".as_ptr(),
-            Self::kTagged => return c"t".as_ptr(),
-            Self::kSmi => return c"s".as_ptr(),
-            Self::kDouble => return c"d".as_ptr(),
-            Self::kHeapObject => return c"h".as_ptr(),
-            Self::kWasmValue => return c"w".as_ptr(),
+    pub unsafe fn mnemonic(self) -> *const i8 {
+        match self.kind {
+            0 /* kNone */ => return c"v".as_ptr(),
+            4 /* kTagged */ => return c"t".as_ptr(),
+            1 /* kSmi */ => return c"s".as_ptr(),
+            2 /* kDouble */ => return c"d".as_ptr(),
+            3 /* kHeapObject */ => return c"h".as_ptr(),
+            5 /* kWasmValue */ => return c"w".as_ptr(),
             _ => {}
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
     #[inline]
-    pub unsafe fn new_Kind(k: Representation_Kind) -> Self { Self { kind_: k as i8 } }
+    pub unsafe fn with_k(k: RepresentationKind) -> Self { Self { kind: k as i8 } }
 }
 
-pub const kDescriptorIndexBitCount: i32 = 10;
+pub const DESCRIPTOR_INDEX_BIT_COUNT: i32 = 10;
 
 /// The maximum bits to describe the first offset of the first field in an
 /// object. Limits the space available for the header and the embedder fields.
-pub const kFirstInobjectPropertyOffsetBitCount: i32 = 8;
+pub const FIRST_INOBJECT_PROPERTY_OFFSET_BIT_COUNT: i32 = 8;
 
 /// The maximum number of descriptors we want in a descriptor array.  It should
 /// fit in a page and also the following should hold:
-/// kMaxNumberOfDescriptors + kFieldsAdded <= PropertyArray::kMaxLength.
-pub const kMaxNumberOfDescriptors: i32 = (1 << kDescriptorIndexBitCount) - 4;
+/// MAX_NUMBER_OF_DESCRIPTORS + FIELDS_ADDED <= PropertyArray::kMaxLength.
+pub const MAX_NUMBER_OF_DESCRIPTORS: i32 = (1 << DESCRIPTOR_INDEX_BIT_COUNT) - 4;
 
-pub const kInvalidEnumCacheSentinel: i32 = (1 << kDescriptorIndexBitCount) - 1;
+pub const INVALID_ENUM_CACHE_SENTINEL: i32 = (1 << DESCRIPTOR_INDEX_BIT_COUNT) - 1;
 
 /// A PropertyCell's property details contains a cell type that is meaningful if
 /// the cell is still valid (does not hold the hole).
-pub type PropertyCellType = i32;
-pub mod property_cell_type {
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PropertyCellType {
     /// Cell will no longer be tracked as constant.
-    pub const kMutable: i32 = 0;
+    Mutable,
     /// The PREMONOMORPHIC of property cells.
-    pub const kUndefined: i32 = 1;
+    Undefined,
     /// Cell has been assigned only once.
-    pub const kConstant: i32 = 2;
+    Constant,
     /// Cell has been assigned only one type.
-    pub const kConstantType: i32 = 3;
+    ConstantType,
     /// Temporary value indicating an ongoing property cell state transition. Only
     /// observable by a background thread.
-    pub const kInTransition: i32 = 4;
+    InTransition,
+}
+
+impl PropertyCellType {
     /// Value for dictionaries not holding cells, must be 0:
-    pub const kNoCell: i32 = kMutable;
+    pub const NoCell: Self = Self::Mutable;
+}
+
+impl PropertyCellType {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn property_cell_type(number: i32) -> Self {
+        if !matches!(number, 0..=4) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 #[repr(C)]
@@ -317,21 +357,21 @@ pub struct FieldStorageLocation {
 impl FieldStorageLocation {
     /// We don't have OFFSET_OF_DATA_START(PropertyArray) here so hard-code
     /// the value 2 (map + length). This is asserted elsewhere.
-    pub const kFirstOutOfObjectOffsetInWords: u16 = 2;
+    pub const FIRST_OUT_OF_OBJECT_OFFSET_IN_WORDS: u16 = 2;
 
     #[inline]
-    pub unsafe fn First(in_object_start_in_words: u8, instance_size_in_words: i32) -> Self {
+    pub unsafe fn first(in_object_start_in_words: u8, instance_size_in_words: i32) -> Self {
         // If there is any room in the object, the first field is an in-object
         // field, otherwise it's out-of-object.
         if (in_object_start_in_words as i32) < instance_size_in_words {
             Self { offset_in_words: in_object_start_in_words as u16, is_in_object: true }
         } else {
-            Self { offset_in_words: Self::kFirstOutOfObjectOffsetInWords, is_in_object: false }
+            Self { offset_in_words: Self::FIRST_OUT_OF_OBJECT_OFFSET_IN_WORDS, is_in_object: false }
         }
     }
 
     #[inline]
-    pub unsafe fn Next(self, instance_size_in_words: i32, field_width_in_words: i32) -> Self {
+    pub unsafe fn next(self, instance_size_in_words: i32, field_width_in_words: i32) -> Self {
         let next_offset_in_words = self.offset_in_words.wrapping_add(field_width_in_words as u16);
         if !self.is_in_object {
             return Self { offset_in_words: next_offset_in_words, is_in_object: false };
@@ -339,7 +379,7 @@ impl FieldStorageLocation {
         if next_offset_in_words as i32 == instance_size_in_words {
             // The next property would overflow the in-object fields so it has to
             // move out-of-object.
-            return Self { offset_in_words: Self::kFirstOutOfObjectOffsetInWords, is_in_object: false };
+            return Self { offset_in_words: Self::FIRST_OUT_OF_OBJECT_OFFSET_IN_WORDS, is_in_object: false };
         }
         Self { offset_in_words: next_offset_in_words, is_in_object: true }
     }
@@ -350,57 +390,62 @@ impl FieldStorageLocation {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PropertyDetails {
-    pub value_: u32,
+    pub value: u32,
 }
 
+pub type PropertyDetailsPrintMode = i32;
 impl PropertyDetails {
+    pub const PRINT_ATTRIBUTES: PropertyDetailsPrintMode = 1 << 0;
+    pub const PRINT_OFFSET_IN_WORDS: PropertyDetailsPrintMode = 1 << 1;
+    pub const PRINT_REPRESENTATION: PropertyDetailsPrintMode = 1 << 2;
+    pub const PRINT_POINTER: PropertyDetailsPrintMode = 1 << 3;
+    pub const FOR_PROPERTIES: PropertyDetailsPrintMode = Self::PRINT_OFFSET_IN_WORDS | Self::PRINT_ATTRIBUTES;
+    pub const FOR_TRANSITIONS: PropertyDetailsPrintMode = Self::PRINT_ATTRIBUTES;
+    pub const PRINT_FULL: PropertyDetailsPrintMode = -1;
+
     /// Property details for global dictionary properties.
     #[inline]
-    pub unsafe fn new_PropertyKind_PropertyAttributes_PropertyCellTyp(
+    pub unsafe fn with_kind(
         kind: PropertyKind,
         attributes: PropertyAttributes,
         cell_type: PropertyCellType,
         dictionary_index: i32,
     ) -> Self {
         Self {
-            value_: BitField_DisposableStackState_0_1::base_encode_T_645d9::<{ base_kShift_185f4 }>(kind)
-                | BitField_Display_5_1::base_encode_T_645d9::<{ base_kShift_aba77 }>(property_location::kField)
-                | BitField_PropertyAttributes_2_3::base_encode_T_ab1f7::<{ base_kShift_e82a8 }>(attributes)
-                | DisposeHintBit::base_encode_T_645d9::<{ base_kShift_41d33 }>(property_constness::kMutable)
-                | BitField_u32_8_23::base_encode_u32_83011::<
-                    { BitField_u32_8_23::base_kMax_feedb },
-                    { base_kShift_20d63 },
-                >(dictionary_index as u32)
-                | BitField_PropertyCellType_5_3::base_encode_T_645d9::<{ base_kShift_aba77 }>(cell_type),
+            value: BitFieldPropertyKind::encode_property_kind(kind)
+                | BitFieldPropertyLocation::encode_property_location(PropertyLocation::Field)
+                | BitFieldPropertyAttributes::encode_property_attributes::<{ BIT_FIELD_SHIFT_2 }>(attributes)
+                | BitFieldPropertyConstness1::encode_property_constness(PropertyConstness::Mutable)
+                | BitFieldU32_8_23::encode_u32::<{ BitFieldU32_8_23::MAX }, { BIT_FIELD_SHIFT_8 }>(
+                    dictionary_index as u32,
+                )
+                | BitFieldPropertyCellType::encode_property_cell_type(cell_type),
         }
     }
 
     /// Property details for dictionary mode properties/elements.
     #[inline]
-    pub unsafe fn new_PropertyKind_PropertyAttributes_PropertyConstne(
+    pub unsafe fn with_kind_and_constness(
         kind: PropertyKind,
         attributes: PropertyAttributes,
         constness: PropertyConstness,
         dictionary_index: i32,
     ) -> Self {
         Self {
-            value_: BitField_DisposableStackState_0_1::base_encode_T_645d9::<{ base_kShift_185f4 }>(kind)
-                | BitField_Display_5_1::base_encode_T_645d9::<{ base_kShift_aba77 }>(property_location::kField)
-                | BitField_PropertyAttributes_2_3::base_encode_T_ab1f7::<{ base_kShift_e82a8 }>(attributes)
-                | DisposeHintBit::base_encode_T_645d9::<{ base_kShift_41d33 }>(constness)
-                | BitField_u32_8_23::base_encode_u32_83011::<
-                    { BitField_u32_8_23::base_kMax_feedb },
-                    { base_kShift_20d63 },
-                >(dictionary_index as u32)
-                | BitField_PropertyCellType_5_3::base_encode_T_645d9::<{ base_kShift_aba77 }>(
-                    property_cell_type::kNoCell,
-                ),
+            value: BitFieldPropertyKind::encode_property_kind(kind)
+                | BitFieldPropertyLocation::encode_property_location(PropertyLocation::Field)
+                | BitFieldPropertyAttributes::encode_property_attributes::<{ BIT_FIELD_SHIFT_2 }>(attributes)
+                | BitFieldPropertyConstness1::encode_property_constness(constness)
+                | BitFieldU32_8_23::encode_u32::<{ BitFieldU32_8_23::MAX }, { BIT_FIELD_SHIFT_8 }>(
+                    dictionary_index as u32,
+                )
+                | BitFieldPropertyCellType::encode_property_cell_type(PropertyCellType::NoCell),
         }
     }
 
     /// Property details for fast mode properties.
     #[inline]
-    pub unsafe fn internal_new_PropertyKind_PropertyAttributes_PropertyLocatio_a1a6b(
+    pub unsafe fn with_kind_and_location_and_field_offset(
         kind: PropertyKind,
         attributes: PropertyAttributes,
         location: PropertyLocation,
@@ -410,22 +455,22 @@ impl PropertyDetails {
         in_object: bool,
     ) -> Self {
         Self {
-            value_: BitField_DisposableStackState_0_1::base_encode_T_645d9::<{ base_kShift_185f4 }>(kind)
-                | BitField_PropertyAttributes_2_3::base_encode_T_ab1f7::<{ base_kShift_e82a8 }>(attributes)
-                | BitField_Display_5_1::base_encode_T_645d9::<{ base_kShift_aba77 }>(location)
-                | DisposeHintBit::base_encode_T_645d9::<{ base_kShift_41d33 }>(constness)
-                | BitField_u32_6_3::base_encode_u32_83011::<{ BitField_u32_6_3::base_kMax_af863 }, { base_kShift_1b599 }>(
-                    Self::EncodeRepresentation(representation) as u32,
+            value: BitFieldPropertyKind::encode_property_kind(kind)
+                | BitFieldPropertyAttributes::encode_property_attributes::<{ BIT_FIELD_SHIFT_2 }>(attributes)
+                | BitFieldPropertyLocation::encode_property_location(location)
+                | BitFieldPropertyConstness1::encode_property_constness(constness)
+                | BitFieldU32_6_3::encode_u32::<{ BitFieldU32_6_3::MAX }, { BIT_FIELD_SHIFT_6 }>(
+                    Self::encode_representation(representation) as u32,
                 )
-                | BitField_u16_19_11::base_encode_u16_e51be((field_offset / kTaggedSize) as u16)
-                | BitField_bool_30_1::base_encode_bool_2f93b::<{ base_kShift_ef6c2 }>(in_object),
+                | BitFieldU16_19::encode_u16((field_offset / TAGGED_SIZE) as u16)
+                | BitFieldBool30::encode_bool::<{ BIT_FIELD_SHIFT_30 }>(in_object),
         }
     }
 
     /// Property details describing a fast mode property without specifying its
     /// actual index.
     #[inline]
-    pub unsafe fn internal_new_PropertyKind_PropertyAttributes_PropertyLocatio_79c96(
+    pub unsafe fn with_kind_and_location(
         kind: PropertyKind,
         attributes: PropertyAttributes,
         location: PropertyLocation,
@@ -433,290 +478,270 @@ impl PropertyDetails {
         representation: Representation,
     ) -> Self {
         Self {
-            value_: BitField_DisposableStackState_0_1::base_encode_T_645d9::<{ base_kShift_185f4 }>(kind)
-                | BitField_PropertyAttributes_2_3::base_encode_T_ab1f7::<{ base_kShift_e82a8 }>(attributes)
-                | BitField_Display_5_1::base_encode_T_645d9::<{ base_kShift_aba77 }>(location)
-                | DisposeHintBit::base_encode_T_645d9::<{ base_kShift_41d33 }>(constness)
-                | BitField_u32_6_3::base_encode_u32_83011::<{ BitField_u32_6_3::base_kMax_af863 }, { base_kShift_1b599 }>(
-                    Self::EncodeRepresentation(representation) as u32,
+            value: BitFieldPropertyKind::encode_property_kind(kind)
+                | BitFieldPropertyAttributes::encode_property_attributes::<{ BIT_FIELD_SHIFT_2 }>(attributes)
+                | BitFieldPropertyLocation::encode_property_location(location)
+                | BitFieldPropertyConstness1::encode_property_constness(constness)
+                | BitFieldU32_6_3::encode_u32::<{ BitFieldU32_6_3::MAX }, { BIT_FIELD_SHIFT_6 }>(
+                    Self::encode_representation(representation) as u32,
                 ),
         }
     }
 
     #[inline]
-    pub unsafe fn Empty(cell_type: PropertyCellType) -> Self {
-        Self::new_PropertyKind_PropertyAttributes_PropertyCellTyp(property_kind::kData, NONE, cell_type, 0)
-    }
+    pub unsafe fn empty(cell_type: PropertyCellType) -> Self { Self::with_kind(PropertyKind::Data, NONE, cell_type, 0) }
 
     #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.value_ == other.value_ }
+    pub unsafe fn eq(self, other: Self) -> bool { self.value == other.value }
 
     #[inline]
-    pub unsafe fn op_ne(self, other: Self) -> bool { self.value_ != other.value_ }
+    pub unsafe fn ne(self, other: Self) -> bool { self.value != other.value }
 
     #[inline]
     pub unsafe fn pointer(self) -> i32 {
-        BitField_u32_9_10::base_decode_u32_f0a0f::<{ BitField_u32_9_10::base_kMask_a5a8c }, { base_kShift_2d3a5 }>(
-            self.value_,
-        ) as i32
+        BitFieldU32_9_10::decode_u32_3::<{ BitFieldU32_9_10::MASK_U32 }, { BIT_FIELD_SHIFT_9 }>(self.value) as i32
     }
 
     #[inline]
-    pub unsafe fn set_pointer(self, i: i32) -> Self { Self::new_i32_i32(self.value_ as i32, i) }
+    pub unsafe fn set_pointer(self, i: i32) -> Self { Self::new_i32(self.value as i32, i) }
 
     #[inline]
     pub unsafe fn set_cell_type(self, type_: PropertyCellType) -> Self {
         let mut details = self;
-        details.value_ = BitField_PropertyCellType_5_3::base_update_u32_T_5b0e5::<
-            { BitField_PropertyCellType_5_3::base_kMask_e4e00 },
-            { base_kShift_aba77 },
-        >(details.value_, type_);
+        details.value = BitFieldPropertyCellType::update::<{ BitFieldPropertyCellType::MASK_PROPERTY_CELL_TYPE }, 0, 0>(
+            details.value,
+            type_,
+        );
         details
     }
 
     #[inline]
     pub unsafe fn set_index(self, index: i32) -> Self {
         let mut details = self;
-        details.value_ = BitField_u32_8_23::update_u32_u32::<
-            { BitField_u32_8_23::base_kMask_250bf },
-            { BitField_u32_8_23::base_kMax_feedb },
-            { base_kShift_20d63 },
-        >(details.value_, index as u32);
+        details.value = BitFieldU32_8_23::update_u32_u32::<
+            { BitFieldU32_8_23::MASK_U32 },
+            { BitFieldU32_8_23::MAX },
+            { BIT_FIELD_SHIFT_8 },
+        >(details.value, index as u32);
         details
     }
 
     #[inline]
-    pub unsafe fn CanSetIndex(index: i32) -> bool {
-        BitField_u32_8_23::base_is_valid_u32_68029::<{ BitField_u32_8_23::base_kMax_feedb }>(index as u32)
+    pub unsafe fn can_set_index(index: i32) -> bool {
+        BitFieldU32_8_23::is_valid::<{ BitFieldU32_8_23::MAX }>(index as u32)
     }
 
     #[inline]
-    pub unsafe fn CopyWithRepresentation(self, representation: Representation) -> Self {
-        Self::new_i32_Representation(self.value_ as i32, representation)
+    pub unsafe fn copy_with_representation(self, representation: Representation) -> Self {
+        Self::new_i32_with_representation(self.value as i32, representation)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn CopyWithConstness(self, constness: PropertyConstness) -> Self {
-        Self::new_i32_PropertyConstness(self.value_ as i32, constness)
+    pub unsafe fn copy_with_constness(self, constness: PropertyConstness) -> Self {
+        Self::new_i32_with_constness(self.value as i32, constness)
     }
 
     #[inline]
-    pub unsafe fn CopyAddAttributes(self, mut new_attributes: PropertyAttributes) -> Self {
+    pub unsafe fn copy_add_attributes(self, mut new_attributes: PropertyAttributes) -> Self {
         new_attributes = self.attributes() | new_attributes;
-        Self::new_i32_PropertyAttributes(self.value_ as i32, new_attributes)
+        Self::new_i32_with_attributes(self.value as i32, new_attributes)
     }
 
     #[inline]
-    pub unsafe fn EncodeRepresentation(representation: Representation) -> u8 { representation.kind() as u8 }
+    pub unsafe fn encode_representation(representation: Representation) -> u8 { representation.kind() as u8 }
 
     #[inline]
-    pub unsafe fn DecodeRepresentation(bits: u32) -> Representation { Representation::FromKind(bits) }
-
-    #[inline]
-    pub unsafe fn kind(self) -> PropertyKind {
-        BitField_DisposableStackState_0_1::base_decode_u32_94e85::<
-            { BitField_DisposableStackState_0_1::base_kMask_b80cf },
-            { base_kShift_185f4 },
-        >(self.value_)
+    pub unsafe fn decode_representation(bits: u32) -> Representation {
+        Representation::from_kind(RepresentationKind::kind(bits))
     }
 
     #[inline]
-    pub unsafe fn location(self) -> PropertyLocation {
-        BitField_Display_5_1::base_decode_u32_94e85::<{ BitField_Display_5_1::base_kMask_75b76 }, { base_kShift_aba77 }>(
-            self.value_,
-        )
-    }
+    pub unsafe fn kind(self) -> PropertyKind { BitFieldPropertyKind::decode_property_kind(self.value) }
+
+    #[inline]
+    pub unsafe fn location(self) -> PropertyLocation { BitFieldPropertyLocation::decode_property_location(self.value) }
 
     #[inline]
     pub unsafe fn constness(self) -> PropertyConstness {
-        DisposeHintBit::base_decode_u32_94e85::<{ DisposeHintBit::base_kMask_dbedb }, { base_kShift_41d33 }>(
-            self.value_,
-        )
+        BitFieldPropertyConstness1::decode_property_constness(self.value)
     }
 
     #[inline]
     pub unsafe fn attributes(self) -> PropertyAttributes {
-        BitField_PropertyAttributes_2_3::base_decode_u32_f0a0f::<
-            { BitField_PropertyAttributes_2_3::base_kMask_b9724 },
-            { base_kShift_e82a8 },
-        >(self.value_)
+        BitFieldPropertyAttributes::decode_u32_3::<
+            { BitFieldPropertyAttributes::MASK_PROPERTY_ATTRIBUTES },
+            { BIT_FIELD_SHIFT_2 },
+        >(self.value)
     }
 
     #[inline]
-    pub unsafe fn HasKindAndAttributes(this: *mut Self, kind: PropertyKind, attributes: PropertyAttributes) -> bool {
-        ((*this).value_
-            & (BitField_DisposableStackState_0_1::base_kMask_b80cf | BitField_PropertyAttributes_2_3::base_kMask_b9724))
-            == (BitField_DisposableStackState_0_1::base_encode_T_645d9::<{ base_kShift_185f4 }>(kind)
-                | BitField_PropertyAttributes_2_3::base_encode_T_ab1f7::<{ base_kShift_e82a8 }>(attributes))
+    pub unsafe fn has_kind_and_attributes(this: *mut Self, kind: PropertyKind, attributes: PropertyAttributes) -> bool {
+        ((*this).value
+            & (BitFieldPropertyKind::MASK_PROPERTY_KIND | BitFieldPropertyAttributes::MASK_PROPERTY_ATTRIBUTES))
+            == (BitFieldPropertyKind::encode_property_kind(kind)
+                | BitFieldPropertyAttributes::encode_property_attributes::<{ BIT_FIELD_SHIFT_2 }>(attributes))
     }
 
     #[inline]
     pub unsafe fn dictionary_index(self) -> i32 {
-        BitField_u32_8_23::base_decode_u32_f0a0f::<{ BitField_u32_8_23::base_kMask_250bf }, { base_kShift_20d63 }>(
-            self.value_,
-        ) as i32
+        BitFieldU32_8_23::decode_u32_3::<{ BitFieldU32_8_23::MASK_U32 }, { BIT_FIELD_SHIFT_8 }>(self.value) as i32
     }
 
     #[inline]
     pub unsafe fn representation(self) -> Representation {
-        Self::DecodeRepresentation(BitField_u32_6_3::base_decode_u32_f0a0f::<
-            { BitField_u32_6_3::base_kMask_9ccf6 },
-            { base_kShift_1b599 },
-        >(self.value_))
-    }
-
-    #[inline]
-    pub unsafe fn field_offset(self) -> u16 {
-        BitField_u16_19_11::base_decode_u32_0ffa9::<{ BitField_u16_19_11::base_kMask_0e0d5 }, { base_kShift_55e82 }>(
-            self.value_,
+        Self::decode_representation(
+            BitFieldU32_6_3::decode_u32_3::<{ BitFieldU32_6_3::MASK_U32 }, { BIT_FIELD_SHIFT_6 }>(self.value),
         )
     }
 
     #[inline]
-    pub unsafe fn IsValidIndex(index: i32) -> bool {
-        BitField_u32_8_23::base_is_valid_u32_68029::<{ BitField_u32_8_23::base_kMax_feedb }>(index as u32)
+    pub unsafe fn field_offset(self) -> u16 {
+        BitFieldU16_19::decode_u32_5::<{ BitFieldU16_19::MASK_U16 }, { BIT_FIELD_SHIFT_19 }>(self.value)
     }
 
     #[inline]
-    pub unsafe fn IsReadOnly(self) -> bool { (self.attributes() & READ_ONLY) != 0 }
+    pub unsafe fn is_valid_index(index: i32) -> bool {
+        BitFieldU32_8_23::is_valid::<{ BitFieldU32_8_23::MAX }>(index as u32)
+    }
 
     #[inline]
-    pub unsafe fn IsConfigurable(self) -> bool { (self.attributes() & DONT_DELETE) == 0 }
+    pub unsafe fn is_read_only(self) -> bool { (self.attributes() & READ_ONLY) != 0 }
 
     #[inline]
-    pub unsafe fn IsDontEnum(self) -> bool { (self.attributes() & DONT_ENUM) != 0 }
+    pub unsafe fn is_configurable(self) -> bool { (self.attributes() & DONT_DELETE) == 0 }
 
     #[inline]
-    pub unsafe fn IsEnumerable(self) -> bool { !self.IsDontEnum() }
+    pub unsafe fn is_dont_enum(self) -> bool { (self.attributes() & DONT_ENUM) != 0 }
+
+    #[inline]
+    pub unsafe fn is_enumerable(self) -> bool { !self.is_dont_enum() }
 
     #[inline]
     pub unsafe fn cell_type(self) -> PropertyCellType {
-        BitField_PropertyCellType_5_3::base_decode_u32_94e85::<
-            { BitField_PropertyCellType_5_3::base_kMask_e4e00 },
-            { base_kShift_aba77 },
-        >(self.value_)
+        BitFieldPropertyCellType::decode_property_cell_type(self.value)
     }
 
     #[inline]
-    pub unsafe fn is_in_object(self) -> bool {
-        BitField_bool_30_1::base_decode_u32_37bc9::<{ BitField_bool_30_1::base_kMask_4f662 }>(self.value_)
-    }
+    pub unsafe fn is_in_object(self) -> bool { BitFieldBool30::decode::<{ BitFieldBool30::MASK_BOOL }>(self.value) }
 
     #[inline]
     pub unsafe fn storage_location(self) -> FieldStorageLocation {
         FieldStorageLocation { offset_in_words: self.field_offset(), is_in_object: self.is_in_object() }
     }
 
-    pub const kAttributesReadOnlyMask: i32 = (READ_ONLY as i32) << base_kShift_e82a8;
+    pub const ATTRIBUTES_READ_ONLY_MASK: i32 = (READ_ONLY as i32) << BIT_FIELD_SHIFT_2;
 
-    pub const kAttributesDontDeleteMask: i32 = (DONT_DELETE as i32) << base_kShift_e82a8;
+    pub const ATTRIBUTES_DONT_DELETE_MASK: i32 = (DONT_DELETE as i32) << BIT_FIELD_SHIFT_2;
 
-    pub const kAttributesDontEnumMask: i32 = (DONT_ENUM as i32) << base_kShift_e82a8;
+    pub const ATTRIBUTES_DONT_ENUM_MASK: i32 = (DONT_ENUM as i32) << BIT_FIELD_SHIFT_2;
 
-    pub const kInitialIndex: i32 = 1;
+    pub const INITIAL_INDEX: i32 = 1;
 
-    pub const kConstIfDictConstnessTracking: PropertyConstness = property_constness::kMutable;
-}
-
-pub type PropertyDetails_PrintMode = i32;
-impl PropertyDetails {
-    pub const kPrintAttributes: PropertyDetails_PrintMode = 1 << 0;
-    pub const kPrintOffsetInWords: PropertyDetails_PrintMode = 1 << 1;
-    pub const kPrintRepresentation: PropertyDetails_PrintMode = 1 << 2;
-    pub const kPrintPointer: PropertyDetails_PrintMode = 1 << 3;
-    pub const kForProperties: PropertyDetails_PrintMode = Self::kPrintOffsetInWords | Self::kPrintAttributes;
-    pub const kForTransitions: PropertyDetails_PrintMode = Self::kPrintAttributes;
-    pub const kPrintFull: PropertyDetails_PrintMode = -1;
+    pub const CONST_IF_DICT_CONSTNESS_TRACKING: PropertyConstness = PropertyConstness::Mutable;
 
     /// Encodes those property details for non-global dictionary properties
     /// with an enumeration index of 0 as a single byte.
     #[inline]
-    pub unsafe fn ToByte(this: *mut Self) -> u8 {
+    pub unsafe fn to_byte(this: *mut Self) -> u8 {
         // We only care about the value of KindField, ConstnessField, and
         // AttributesField. We've statically asserted earlier that these fields fit
         // into a byte together.
 
-        const { assert!(property_location::kField == 0) };
-        const { assert!(property_cell_type::kNoCell == 0) };
+        const { assert!(PropertyLocation::Field as i32 == 0) };
+        const { assert!(PropertyCellType::NoCell as i32 == 0) };
         // Only to be used when the enum index isn't actually maintained
         // by the PropertyDetails:
-        (*this).value_ as u8
+        (*this).value as u8
     }
 
-    /// Only to be used for bytes obtained by ToByte. In particular, only used for
+    /// Only to be used for bytes obtained by to_byte. In particular, only used for
     /// non-global dictionary properties.
     #[inline]
-    pub unsafe fn FromByte(encoded_details: u8) -> Self {
+    pub unsafe fn from_byte(encoded_details: u8) -> Self {
         // The 0-extension to 32bit sets PropertyLocation to kField,
-        // PropertyCellType to kNoCell, and enumeration index to 0, as intended.
+        // PropertyCellType to NoCell, and enumeration index to 0, as intended.
         // Everything else is obtained from |encoded_details|.
         let details = Self::new(encoded_details as u32);
         details
     }
 
     #[inline]
-    pub unsafe fn new_i32_i32(value: i32, pointer: i32) -> Self {
+    pub unsafe fn new_i32(value: i32, pointer: i32) -> Self {
         Self {
-            value_: BitField_u32_9_10::update_u32_u32::<
-                { BitField_u32_9_10::base_kMask_a5a8c },
-                { BitField_u32_9_10::base_kMax_b1160 },
-                { base_kShift_2d3a5 },
+            value: BitFieldU32_9_10::update_u32_u32::<
+                { BitFieldU32_9_10::MASK_U32 },
+                { BitFieldU32_9_10::MAX },
+                { BIT_FIELD_SHIFT_9 },
             >(value as u32, pointer as u32),
         }
     }
 
     #[inline]
-    pub unsafe fn new_i32_Representation(value: i32, representation: Representation) -> Self {
+    pub unsafe fn new_i32_with_representation(value: i32, representation: Representation) -> Self {
         Self {
-            value_: BitField_u32_6_3::update_u32_u32::<
-                { BitField_u32_6_3::base_kMask_9ccf6 },
-                { BitField_u32_6_3::base_kMax_af863 },
-                { base_kShift_1b599 },
-            >(value as u32, Self::EncodeRepresentation(representation) as u32),
+            value: BitFieldU32_6_3::update_u32_u32::<
+                { BitFieldU32_6_3::MASK_U32 },
+                { BitFieldU32_6_3::MAX },
+                { BIT_FIELD_SHIFT_6 },
+            >(value as u32, Self::encode_representation(representation) as u32),
         }
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn new_i32_PropertyConstness(value: i32, constness: PropertyConstness) -> Self {
-        Self {
-            value_: DisposeHintBit::base_update_u32_T_5b0e5::<
-                { DisposeHintBit::base_kMask_dbedb },
-                { base_kShift_41d33 },
-            >(value as u32, constness),
-        }
+    pub unsafe fn new_i32_with_constness(value: i32, constness: PropertyConstness) -> Self {
+        Self { value: BitFieldPropertyConstness1::update_property_constness(value as u32, constness) }
     }
 
     #[inline]
-    pub unsafe fn new_i32_PropertyAttributes(value: i32, attributes: PropertyAttributes) -> Self {
+    pub unsafe fn new_i32_with_attributes(value: i32, attributes: PropertyAttributes) -> Self {
         Self {
-            value_: BitField_PropertyAttributes_2_3::base_update_u32_T_9f03b::<
-                { BitField_PropertyAttributes_2_3::base_kMask_b9724 },
-                { base_kShift_e82a8 },
+            value: BitFieldPropertyAttributes::update_u32_property_attributes::<
+                { BitFieldPropertyAttributes::MASK_PROPERTY_ATTRIBUTES },
+                { BIT_FIELD_SHIFT_2 },
             >(value as u32, attributes),
         }
     }
 
     #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
+    pub unsafe fn new(value: u32) -> Self { Self { value } }
 }
 
-/// kField location is more general than kDescriptor, kDescriptor generalizes
+/// kField location is more general than Descriptor, Descriptor generalizes
 /// only to itself.
 #[inline]
-pub unsafe fn IsGeneralizableTo(a: PropertyLocation, b: PropertyLocation) -> bool {
-    b == property_location::kField || a == property_location::kDescriptor
+pub unsafe fn is_generalizable_to(a: PropertyLocation, b: PropertyLocation) -> bool {
+    matches!(b, PropertyLocation::Field) || matches!(a, PropertyLocation::Descriptor)
 }
 
 /// PropertyConstness::kMutable constness is more general than
 /// VariableMode::kConst, VariableMode::kConst generalizes only to itself.
 #[inline]
-pub unsafe fn IsGeneralizableTo_PropertyConstness(a: PropertyConstness, b: PropertyConstness) -> bool {
-    b == property_constness::kMutable || a == property_constness::kConst
+pub unsafe fn is_generalizable_to_property_constness(a: PropertyConstness, b: PropertyConstness) -> bool {
+    matches!(b, PropertyConstness::Mutable) || matches!(a, PropertyConstness::Const)
 }
 
 #[inline]
-pub unsafe fn GeneralizeConstness(a: PropertyConstness, b: PropertyConstness) -> PropertyConstness {
-    if a == property_constness::kMutable { property_constness::kMutable } else { b }
+pub unsafe fn generalize_constness(a: PropertyConstness, b: PropertyConstness) -> PropertyConstness {
+    if matches!(a, PropertyConstness::Mutable) { PropertyConstness::Mutable } else { b }
+}
+
+impl PropertyDetails {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Conversion for storing details as Object.
+    #[inline]
+    pub unsafe fn from_smi(smi: TaggedSmi) -> Self { Self { value: smi.value() as u32 } }
+
+    #[inline]
+    pub unsafe fn as_smi(self) -> TaggedSmi {
+        // Ensure the upper 2 bits have the same value by sign extending it. This is
+        // necessary to be able to use the 31st bit of the property details.
+        let value = (self.value << 1) as i32;
+        Smi::from_int(value >> 1)
+    }
+
+    #[inline]
+    pub unsafe fn field_width_in_words(self) -> i32 { 1 }
 }

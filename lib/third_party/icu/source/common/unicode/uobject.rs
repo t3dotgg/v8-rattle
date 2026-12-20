@@ -19,7 +19,7 @@
 // From third_party/icu/source/common/unicode/uobject.h
 
 #[cfg(feature = "v8")]
-use crate::imports::UObject_VTABLE;
+use crate::imports::u_object_vtable;
 
 /// *
 /// UMemory is the common ICU base class.
@@ -65,5 +65,5 @@ pub struct UObject {
 impl UObject {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: (UObject_VTABLE.p() as *const usize).add(2) as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: (u_object_vtable.p() as *const usize).add(2) as *const rt::Table } }
 }

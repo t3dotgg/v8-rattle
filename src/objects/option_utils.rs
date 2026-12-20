@@ -4,299 +4,56 @@
 //
 // From src/objects/option-utils.cc, src/objects/option-utils.h
 
+use crate::experimental::redline::fast::scope::New;
 use crate::include::v8_maybe::{
-    Maybe, Maybe_string_view, Nothing_ArithmeticOverflow, Nothing_Disambiguation, Nothing_DisplayCalendar,
-    Nothing_DisplayOffset, Nothing_DisplayTimeZone, Nothing_OffsetDisambiguation, Nothing_RoundingMode,
-    Nothing_TransitionDirection, Nothing_optional_Value, Nothing_string_view, kNullMaybe, v8_Just_T_140_d378b,
-    v8_Just_T_148_b0ff5, v8_Nothing_135_38e2d, v8_Nothing_135_f3b17,
+    Maybe, MaybeStringView, NULL_MAYBE, just, just_move, nothing, nothing_case_first, nothing_compact_display,
+    nothing_currency_display, nothing_currency_sign, nothing_date_time_style, nothing_field_style,
+    nothing_format_matcher_option, nothing_hour_cycle, nothing_intl_notation, nothing_js_display_names_fallback,
+    nothing_js_display_names_style, nothing_js_duration_format_display, nothing_js_duration_format_style,
+    nothing_js_list_format_style, nothing_js_list_format_type, nothing_js_plural_rules_type,
+    nothing_js_relative_time_format_numeric, nothing_js_segmenter_granularity, nothing_language_display,
+    nothing_make_type, nothing_matcher_option, nothing_rounding_mode, nothing_rounding_priority, nothing_sensitivity,
+    nothing_sign_display, nothing_style, nothing_style_2, nothing_trailing_zero_display, nothing_type,
+    nothing_unit_display, nothing_unit_value, nothing_usage,
 };
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_string_view, optional_string_view};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::span::{__Cr_span_af3c9, span_const_optional_Value, span_const_string_view};
+use crate::lib::optional::{OptionalStorageBaseStringView, OptionalStringView, optional};
+use crate::lib::span::{SpanStringViewBasicStringViewConst, SpanUnitValue, span};
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ArithmeticOverflow::temporal_rs_ArithmeticOverflow;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Disambiguation::temporal_rs_Disambiguation;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::DisplayCalendar::temporal_rs_DisplayCalendar;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::DisplayOffset::temporal_rs_DisplayOffset;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::DisplayTimeZone::temporal_rs_DisplayTimeZone;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::OffsetDisambiguation::temporal_rs_OffsetDisambiguation;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::RoundingMode::temporal_rs_RoundingMode;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TransitionDirection::temporal_rs_TransitionDirection;
-use crate::src::common::globals::allocation_type;
-use crate::src::common::message_template::message_template;
-use crate::src::execution::isolate::Isolate;
+use crate::src::common::globals::AllocationType;
+use crate::src::common::message_template::MessageTemplate;
+use crate::src::execution::isolate::{
+    Isolate, assign_return_on_exception_2, assign_return_on_exception_3, maybe_return, throw_new_error_return_value,
+};
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{DirectHandle, DirectHandle_Number};
+use crate::src::handles::handles::{DirectHandle, DirectHandleHeapNumber};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::numbers::conversions::FastD2I;
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
-use crate::src::objects::heap_object::IsJSReceiver;
-use crate::src::objects::js_date_time_format::FormatMatcherOption;
-use crate::src::objects::js_number_format::UseGrouping;
+use crate::src::numbers::conversions::fast_d2_i;
+use crate::src::objects::js_relative_time_format;
+use crate::src::objects::casting::cast;
+use crate::src::objects::heap_object::is_js_receiver;
+use crate::src::objects::intl_objects::{
+    CompactDisplay, IntlNotation, IntlRoundingMode, MatcherOption, RoundingPriority, TrailingZeroDisplay,
+};
+use crate::src::objects::js_break_iterator::MakeType;
+use crate::src::objects::js_collator::{CaseFirst, Sensitivity, Usage};
+use crate::src::objects::js_date_time_format::{DateTimeStyle, FormatMatcherOption, HourCycle};
+use crate::src::objects::js_display_names::{JSDisplayNamesFallback, JSDisplayNamesStyle, LanguageDisplay, Type};
+use crate::src::objects::js_duration_format::{FieldStyle, JSDurationFormatDisplay, JSDurationFormatStyle};
+use crate::src::objects::js_list_format::{JSListFormatStyle, JSListFormatType};
+use crate::src::objects::js_number_format::{CurrencyDisplay, CurrencySign, SignDisplay, Style, UnitDisplay, UseGrouping};
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::js_plural_rules::JSPluralRulesType;
+use crate::src::objects::js_relative_time_format::JSRelativeTimeFormatNumeric;
+use crate::src::objects::js_segmenter::JSSegmenterGranularity;
 use crate::src::objects::name::Name;
-use crate::src::objects::objects::{IsNaN, Object};
-use crate::src::objects::oddball_predicates::{IsTrue, IsUndefined};
-use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::Tagged_Object;
-use crate::src::objects::union::JSAny;
-
-/// https://tc39.es/ecma262/#sec-getoptionsobject
-/// https://tc39.es/ecma402/#sec-getoptionsobject
-pub unsafe fn GetOptionsObject(
-    isolate: *mut Isolate,
-    options: DirectHandle<Object>,
-    method_name: *const i8,
-) -> MaybeDirectHandle<JSReceiver> {
-    // 1. If options is undefined, then
-    if IsUndefined(options.internal_op_deref_const_1a7e3()) {
-        // a. Return ! ObjectCreate(null).
-        return MaybeDirectHandle::<JSReceiver>::new_T_263::<JSObject>(Factory::NewJSObjectWithNullProto(
-            Isolate::factory(isolate),
-        ));
-    }
-    // 2. If Type(options) is Object, then
-    if IsJSReceiver(options.internal_op_deref_const_1a7e3()) {
-        // a. Return options.
-        return MaybeDirectHandle::<JSReceiver>::new_T_259::<JSReceiver>(internal_Cast_T_SourceLocation_520_cef79::<
-            Object,
-            JSReceiver,
-        >(
-            options, SourceLocation::CurrentIfDebug()
-        ));
-    }
-    // 3. Throw a TypeError exception.
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate), message_template::kInvalidArgument)
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    );
-    MaybeDirectHandle::<JSReceiver>::new_NullMaybeType(kNullMaybe)
-}
-
-/// https://tc39.es/ecma402/#sec-coerceoptionstoobject
-pub unsafe fn CoerceOptionsToObject(
-    isolate: *mut Isolate,
-    mut options: DirectHandle<Object>,
-    method_name: *const i8,
-) -> MaybeDirectHandle<JSReceiver> {
-    // 1. If options is undefined, then
-    if IsUndefined(options.internal_op_deref_const_1a7e3()) {
-        // a. Return ! ObjectCreate(null).
-        return MaybeDirectHandle::<JSReceiver>::new_T_263::<JSObject>(Factory::NewJSObjectWithNullProto(
-            Isolate::factory(isolate),
-        ));
-    }
-    // 2. Return ? ToObject(options).
-    if !Object::ToObject_Object_DirectHandle(isolate, options, method_name)
-        .internal_To_T_const_289_76f8d::<Object>(&raw mut options)
-    {
-        return MaybeDirectHandle::<JSReceiver>::new_NullMaybeType(kNullMaybe);
-    }
-    MaybeDirectHandle::<JSReceiver>::new_T_259::<JSReceiver>(internal_Cast_T_SourceLocation_520_cef79::<
-        Object,
-        JSReceiver,
-    >(options, SourceLocation::CurrentIfDebug()))
-}
-
-pub unsafe fn GetStringOption(
-    isolate: *mut Isolate,
-    options: DirectHandle<JSReceiver>,
-    property: DirectHandle<String_>,
-    method_name: *const i8,
-    result: *mut DirectHandle<String_>,
-) -> Maybe<bool> {
-    // 1. Let value be ? Get(options, property).
-    let mut value = DirectHandle::<Object>::new();
-    if !Object::GetPropertyOrElement_DirectHandle_Name(
-        isolate,
-        DirectHandle::<JSAny>::new_T_669::<JSReceiver>(options),
-        DirectHandle::<Name>::new_T_669::<String_>(property),
-    )
-    .internal_To_T_const_85_50569(&raw mut value)
-    {
-        return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
-    }
-    if IsUndefined(value.internal_op_deref_const_1a7e3()) {
-        return v8_Just_T_148_b0ff5::<bool>(false);
-    }
-    // 2. c. Let value be ? ToString(value).
-    let mut value_str = DirectHandle::<String_>::new();
-    if !Object::ToString_Object_DirectHandle(isolate, value).internal_To_T_const_289_0bbc7(&raw mut value_str) {
-        return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
-    }
-    // 2. d. if values is not undefined, then
-    // Skip: this overload is only for when values is undefined
-
-    // 2. e. return value
-    *result = value_str;
-    v8_Just_T_148_b0ff5::<bool>(true)
-}
-
-pub unsafe fn GetBoolOption(
-    isolate: *mut Isolate,
-    options: DirectHandle<JSReceiver>,
-    property: DirectHandle<String_>,
-    method_name: *const i8,
-    result: *mut bool,
-) -> Maybe<bool> {
-    // 1. Let value be ? Get(options, property).
-    let mut value = DirectHandle::<Object>::new();
-    if !Object::GetPropertyOrElement_DirectHandle_Name(
-        isolate,
-        DirectHandle::<JSAny>::new_T_669::<JSReceiver>(options),
-        DirectHandle::<Name>::new_T_669::<String_>(property),
-    )
-    .internal_To_T_const_85_50569(&raw mut value)
-    {
-        return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
-    }
-    // 2. If value is not undefined, then
-    if !IsUndefined(value.internal_op_deref_const_1a7e3()) {
-        // 2. b. i. Let value be ToBoolean(value).
-        *result = Object::BooleanValue::<Isolate>(value.internal_op_deref_const_1a7e3(), isolate);
-        // 2. e. return value
-        return v8_Just_T_148_b0ff5::<bool>(true);
-    }
-    v8_Just_T_148_b0ff5::<bool>(false)
-}
-
-/// https://tc39.es/ecma402/#sec-defaultnumberoption
-pub unsafe fn DefaultNumberOption(
-    isolate: *mut Isolate,
-    value: DirectHandle<Object>,
-    min: i32,
-    max: i32,
-    fallback: i32,
-    property: DirectHandle<String_>,
-) -> Maybe<i32> {
-    // 2. Else, return fallback.
-    if IsUndefined(value.internal_op_deref_const_1a7e3()) {
-        return v8_Just_T_140_d378b::<i32>(fallback);
-    }
-    // 1. If value is not undefined, then
-    // a. Let value be ? ToNumber(value).
-    let mut value_num = DirectHandle_Number::new();
-    if !Object::ToNumber_Object_DirectHandle(isolate, value).internal_To_T_const_289_0bbc7(&raw mut value_num) {
-        return Maybe::<i32>::v8_new_NullMaybeType_bc55d(kNullMaybe);
-    }
-    // b. If value is NaN or less than minimum or greater than maximum, throw a
-    // RangeError exception.
-    if IsNaN(value_num.internal_op_deref_const_8c205().base)
-        || Object::NumberValue_Tagged_Number(value_num.internal_op_deref_const_8c205()) < min as f64
-        || Object::NumberValue_Tagged_Number(value_num.internal_op_deref_const_8c205()) > max as f64
-    {
-        Isolate::Throw(
-            isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewRangeError_MessageTemplate_T_1090_42837::<String_>(
-                    Isolate::factory(isolate),
-                    message_template::kPropertyValueOutOfRange,
-                    property,
-                )
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
-        return Maybe::<i32>::v8_new_NullMaybeType_bc55d(kNullMaybe);
-    }
-    // The max and min arguments are integers and the above check makes
-    // sure that we are within the integer range making this double to
-    // int conversion safe.
-    //
-    // c. Return floor(value).
-    v8_Just_T_148_b0ff5::<i32>(FastD2I(rt::math::floor(Object::NumberValue_Tagged_Number(
-        value_num.internal_op_deref_const_8c205(),
-    ))))
-}
-
-/// https://tc39.es/ecma402/#sec-getnumberoption
-pub unsafe fn GetNumberOption(
-    isolate: *mut Isolate,
-    options: DirectHandle<JSReceiver>,
-    property: DirectHandle<String_>,
-    min: i32,
-    max: i32,
-    fallback: i32,
-) -> Maybe<i32> {
-    // 1. Let value be ? Get(options, property).
-    let mut value = DirectHandle::<Object>::new();
-    if !JSReceiver::GetProperty_DirectHandle_Name(
-        isolate,
-        options,
-        DirectHandle::<Name>::new_T_669::<String_>(property),
-    )
-    .internal_To_T_const_85_50569(&raw mut value)
-    {
-        return Maybe::<i32>::v8_new_NullMaybeType_bc55d(kNullMaybe);
-    }
-    // Return ? DefaultNumberOption(value, minimum, maximum, fallback).
-    DefaultNumberOption(isolate, value, min, max, fallback, property)
-}
-
-/// https://tc39.es/ecma262/#sec-getoption while type is "number"
-pub unsafe fn GetNumberOptionAsDouble(
-    isolate: *mut Isolate,
-    options: DirectHandle<JSReceiver>,
-    property: DirectHandle<String_>,
-    default_value: f64,
-) -> Maybe<f64> {
-    // 1. Let value be ? Get(options, property).
-    let mut value = DirectHandle::<Object>::new();
-    if !JSReceiver::GetProperty_DirectHandle_Name(
-        isolate,
-        options,
-        DirectHandle::<Name>::new_T_669::<String_>(property),
-    )
-    .internal_To_T_const_85_50569(&raw mut value)
-    {
-        return Maybe::<f64>::v8_new_NullMaybeType_8307c(kNullMaybe);
-    }
-    // 2. If value is undefined, then
-    if IsUndefined(value.internal_op_deref_const_1a7e3()) {
-        // b. Return default.
-        return v8_Just_T_140_d378b::<f64>(default_value);
-    }
-    // 4. Else if type is "number", then
-    // a. Set value to ? ToNumber(value).
-    let mut value_num = DirectHandle_Number::new();
-    if !Object::ToNumber_Object_DirectHandle(isolate, value).internal_To_T_const_289_0bbc7(&raw mut value_num) {
-        return Maybe::<f64>::v8_new_NullMaybeType_8307c(kNullMaybe);
-    }
-    // b. If value is NaN, throw a RangeError exception.
-    if IsNaN(value_num.internal_op_deref_const_8c205().base) {
-        Isolate::Throw(
-            isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewRangeError_MessageTemplate_T_1090_42837::<String_>(
-                    Isolate::factory(isolate),
-                    message_template::kPropertyValueOutOfRange,
-                    property,
-                )
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
-        return Maybe::<f64>::v8_new_NullMaybeType_8307c(kNullMaybe);
-    }
-    // 7. Return value.
-    v8_Just_T_148_b0ff5::<f64>(Object::NumberValue_Tagged_Number(value_num.internal_op_deref_const_8c205()))
-}
+use crate::src::objects::objects::{Object, is_nan};
+use crate::src::objects::oddball_predicates::{is_true_object, is_undefined_object};
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::TaggedObject;
+use crate::src::objects::union::UnionHeapNumberBigInt;
 
 /// ECMA402 9.2.10. GetOption( options, property, type, values, fallback)
 /// https://tc39.es/ecma402/#sec-getoption and
@@ -314,1033 +71,2060 @@ pub unsafe fn GetNumberOptionAsDouble(
 /// in the str_values. If the option does not contains name,
 /// default_value will be return. If default_value is not set, fallback
 /// is treated as REQUIRED and this will error when a value cannot be matched.
-pub unsafe fn GetStringOption_span_const_string_view(
+pub unsafe fn get_string_option_string_view_make_type(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
-    property: DirectHandle<String_>,
+    property: DirectHandle<String>,
     method_name: *const i8,
-    str_values: span_const_string_view,
-    enum_values: __Cr_span_af3c9<i32, *const i32>,
-    mut default_value: __Cr_optional_15d95<i32>,
-) -> Maybe<i32> {
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<MakeType, *const MakeType>,
+    mut default_value: optional<MakeType>,
+) -> Maybe<MakeType> {
     // 1. Let value be ? Get(options, property).
     // 2. c. Let value be ? ToString(value).
 
-    let mut found_string = DirectHandle::<String_>::new();
-    let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
-    if found.v8_IsEmpty_const_ccf13() {
-        return v8_Nothing_135_38e2d();
-    }
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_make_type());
     // 2. d. if values is not undefined, then
 
-    if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
+    if Maybe::<bool>::from_just(&raw const found) {
         for i in 0..str_values.size() {
-            if String_::IsEqualTo_0(
-                found_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                *str_values.__Cr_op_index_usize_const_0f167(i),
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
                 isolate,
             ) {
-                return v8_Just_T_140_d378b::<i32>(*enum_values.__Cr_op_index_usize_const_0f167(i));
+                return just::<MakeType>(*enum_values.index(i));
             }
         }
-    } else if default_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+    } else if default_value.base.base.base.base.base.has_value() {
         // 2. If value is undefined, then
         // a. If default is required, throw a RangeError exception.
         // (done in branch below)
         // b. Return default.
-        return v8_Just_T_140_d378b::<i32>(*__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut default_value));
+        return just::<MakeType>(*optional::<MakeType>::value_mut(&raw mut default_value));
     }
     // For the error
     if found_string.is_null() {
-        found_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_undefined_string_21d3e(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         );
     }
     // 2. d. i. If values does not contain an element equal to value,
-    // throw a RangeError exception.
-    let method_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            method_name,
-            allocation_type::kYoung,
-        ),
-    );
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate),
-                message_template::kValueOutOfRange,
-                found_string,
-                method_str,
-                property,
-            )
-            .internal_op_deref_const_a21ff()
-            .base
-            .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    );
-    v8_Nothing_135_38e2d()
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_make_type(), isolate, found_string, method_str, property);
 }
 
-pub unsafe fn GetStringOption_optional_Value(
+pub unsafe fn get_string_option_string_view_unit_value(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
-    property: DirectHandle<String_>,
+    property: DirectHandle<String>,
     method_name: *const i8,
-    str_values: span_const_string_view,
-    enum_values: span_const_optional_Value,
-    mut default_value: __Cr_optional_15d95<__Cr_optional_15d95<u32>>,
-) -> Maybe<__Cr_optional_15d95<u32>> {
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: SpanUnitValue,
+    mut default_value: optional<optional<u32>>,
+) -> Maybe<optional<u32>> {
     // 1. Let value be ? Get(options, property).
     // 2. c. Let value be ? ToString(value).
 
-    let mut found_string = DirectHandle::<String_>::new();
-    let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
-    if found.v8_IsEmpty_const_ccf13() {
-        return Nothing_optional_Value();
-    }
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_unit_value());
     // 2. d. if values is not undefined, then
 
-    if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
+    if Maybe::<bool>::from_just(&raw const found) {
         for i in 0..str_values.size() {
-            if String_::IsEqualTo_0(
-                found_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                *str_values.__Cr_op_index_usize_const_0f167(i),
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
                 isolate,
             ) {
-                return v8_Just_T_140_d378b::<__Cr_optional_15d95<u32>>(
-                    *enum_values.__Cr_op_index_usize_const_0f167(i),
-                );
+                return just::<optional<u32>>(*enum_values.index(i));
             }
         }
-    } else if default_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+    } else if default_value.base.base.base.base.base.has_value() {
         // 2. If value is undefined, then
         // a. If default is required, throw a RangeError exception.
         // (done in branch below)
         // b. Return default.
-        return v8_Just_T_140_d378b::<__Cr_optional_15d95<u32>>(
-            *__Cr_optional_15d95::<__Cr_optional_15d95<u32>>::__Cr_value_f7c19(&raw mut default_value),
-        );
+        return just::<optional<u32>>(*optional::<optional<u32>>::value_mut(&raw mut default_value));
     }
     // For the error
     if found_string.is_null() {
-        found_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_undefined_string_21d3e(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         );
     }
     // 2. d. i. If values does not contain an element equal to value,
-    // throw a RangeError exception.
-    let method_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            method_name,
-            allocation_type::kYoung,
-        ),
-    );
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate),
-                message_template::kValueOutOfRange,
-                found_string,
-                method_str,
-                property,
-            )
-            .internal_op_deref_const_a21ff()
-            .base
-            .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    );
-    Nothing_optional_Value()
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_unit_value(), isolate, found_string, method_str, property);
 }
 
-pub unsafe fn GetStringOption_string_view(
+pub unsafe fn get_string_option_string_view_string_view(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
-    property: DirectHandle<String_>,
+    property: DirectHandle<String>,
     method_name: *const i8,
-    str_values: span_const_string_view,
-    enum_values: span_const_string_view,
-    mut default_value: optional_string_view,
-) -> Maybe_string_view {
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: SpanStringViewBasicStringViewConst,
+    mut default_value: OptionalStringView,
+) -> MaybeStringView {
     // 1. Let value be ? Get(options, property).
     // 2. c. Let value be ? ToString(value).
 
-    let mut found_string = DirectHandle::<String_>::new();
-    let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
-    if found.v8_IsEmpty_const_ccf13() {
-        return Nothing_string_view();
-    }
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing::<basic_string_view<i8, CharTraitsI8>>());
     // 2. d. if values is not undefined, then
 
-    if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
+    if Maybe::<bool>::from_just(&raw const found) {
         for i in 0..str_values.size() {
-            if String_::IsEqualTo_0(
-                found_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                *str_values.__Cr_op_index_usize_const_0f167(i),
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
                 isolate,
             ) {
-                return v8_Just_T_140_d378b::<basic_string_view<i8, char_traits_i8>>(
-                    *enum_values.__Cr_op_index_usize_const_0f167(i),
-                );
+                return just::<basic_string_view<i8, CharTraitsI8>>(*enum_values.index(i));
             }
         }
-    } else if __optional_storage_base_string_view::__Cr_has_value_const_8f61d(
-        &raw const default_value.base.base.base.base.base,
-    ) {
+    } else if OptionalStorageBaseStringView::has_value_3(&raw const default_value.base.base.base.base.base) {
         // 2. If value is undefined, then
         // a. If default is required, throw a RangeError exception.
         // (done in branch below)
         // b. Return default.
-        return v8_Just_T_140_d378b::<basic_string_view<i8, char_traits_i8>>(*optional_string_view::__Cr_value_8f9cf(
+        return just::<basic_string_view<i8, CharTraitsI8>>(*OptionalStringView::value_mut_2(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(
+        nothing::<basic_string_view<i8, CharTraitsI8>>(),
+        isolate,
+        found_string,
+        method_str,
+        property
+    );
+}
+
+pub unsafe fn get_string_option_string_view<T: Copy>(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<T, *const T>,
+    mut default_value: optional<T>,
+) -> Maybe<T>
+where
+    T: New,
+{
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing::<T>());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<T>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<T>(*optional::<T>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing::<T>(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_case_first(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<CaseFirst, *const CaseFirst>,
+    mut default_value: optional<CaseFirst>,
+) -> Maybe<CaseFirst> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_case_first());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<CaseFirst>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<CaseFirst>(*optional::<CaseFirst>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_case_first(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_currency_display(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<CurrencyDisplay, *const CurrencyDisplay>,
+    mut default_value: optional<CurrencyDisplay>,
+) -> Maybe<CurrencyDisplay> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_currency_display());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<CurrencyDisplay>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<CurrencyDisplay>(*optional::<CurrencyDisplay>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_currency_display(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_currency_sign(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<CurrencySign, *const CurrencySign>,
+    mut default_value: optional<CurrencySign>,
+) -> Maybe<CurrencySign> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_currency_sign());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<CurrencySign>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<CurrencySign>(*optional::<CurrencySign>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_currency_sign(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_sensitivity(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<Sensitivity, *const Sensitivity>,
+    mut default_value: optional<Sensitivity>,
+) -> Maybe<Sensitivity> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_sensitivity());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<Sensitivity>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<Sensitivity>(*optional::<Sensitivity>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_sensitivity(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_sign_display(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<SignDisplay, *const SignDisplay>,
+    mut default_value: optional<SignDisplay>,
+) -> Maybe<SignDisplay> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_sign_display());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<SignDisplay>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<SignDisplay>(*optional::<SignDisplay>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_sign_display(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_style(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<Style, *const Style>,
+    mut default_value: optional<Style>,
+) -> Maybe<Style> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_style_2());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<Style>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<Style>(*optional::<Style>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_style_2(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_style_2(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<js_relative_time_format::Style, *const js_relative_time_format::Style>,
+    mut default_value: optional<js_relative_time_format::Style>,
+) -> Maybe<js_relative_time_format::Style> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_style());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<js_relative_time_format::Style>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<js_relative_time_format::Style>(*optional::<js_relative_time_format::Style>::value_mut(
             &raw mut default_value,
         ));
     }
     // For the error
     if found_string.is_null() {
-        found_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_undefined_string_21d3e(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         );
     }
     // 2. d. i. If values does not contain an element equal to value,
-    // throw a RangeError exception.
-    let method_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            method_name,
-            allocation_type::kYoung,
-        ),
-    );
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate),
-                message_template::kValueOutOfRange,
-                found_string,
-                method_str,
-                property,
-            )
-            .internal_op_deref_const_a21ff()
-            .base
-            .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    );
-    Nothing_string_view()
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_style(), isolate, found_string, method_str, property);
 }
 
-pub unsafe fn GetStringOption_ArithmeticOverflow(
+pub unsafe fn get_string_option_string_view_type(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
-    property: DirectHandle<String_>,
+    property: DirectHandle<String>,
     method_name: *const i8,
-    str_values: span_const_string_view,
-    enum_values: __Cr_span_af3c9<temporal_rs_ArithmeticOverflow, *const temporal_rs_ArithmeticOverflow>,
-    mut default_value: __Cr_optional_15d95<temporal_rs_ArithmeticOverflow>,
-) -> Maybe<temporal_rs_ArithmeticOverflow> {
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<Type, *const Type>,
+    mut default_value: optional<Type>,
+) -> Maybe<Type> {
     // 1. Let value be ? Get(options, property).
     // 2. c. Let value be ? ToString(value).
 
-    let mut found_string = DirectHandle::<String_>::new();
-    let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
-    if found.v8_IsEmpty_const_ccf13() {
-        return Nothing_ArithmeticOverflow();
-    }
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_type());
     // 2. d. if values is not undefined, then
 
-    if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
+    if Maybe::<bool>::from_just(&raw const found) {
         for i in 0..str_values.size() {
-            if String_::IsEqualTo_0(
-                found_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                *str_values.__Cr_op_index_usize_const_0f167(i),
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
                 isolate,
             ) {
-                return v8_Just_T_140_d378b::<temporal_rs_ArithmeticOverflow>(
-                    *enum_values.__Cr_op_index_usize_const_0f167(i),
-                );
+                return just::<Type>(*enum_values.index(i));
             }
         }
-    } else if default_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+    } else if default_value.base.base.base.base.base.has_value() {
         // 2. If value is undefined, then
         // a. If default is required, throw a RangeError exception.
         // (done in branch below)
         // b. Return default.
-        return v8_Just_T_140_d378b::<temporal_rs_ArithmeticOverflow>(*__Cr_optional_15d95::<
-            temporal_rs_ArithmeticOverflow,
-        >::__Cr_value_f7c19(
-            &raw mut default_value
-        ));
+        return just::<Type>(*optional::<Type>::value_mut(&raw mut default_value));
     }
     // For the error
     if found_string.is_null() {
-        found_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_undefined_string_21d3e(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         );
     }
     // 2. d. i. If values does not contain an element equal to value,
-    // throw a RangeError exception.
-    let method_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            method_name,
-            allocation_type::kYoung,
-        ),
-    );
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate),
-                message_template::kValueOutOfRange,
-                found_string,
-                method_str,
-                property,
-            )
-            .internal_op_deref_const_a21ff()
-            .base
-            .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    );
-    Nothing_ArithmeticOverflow()
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_type(), isolate, found_string, method_str, property);
 }
 
-pub unsafe fn GetStringOption_Disambiguation(
+pub unsafe fn get_string_option_string_view_unit_display(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
-    property: DirectHandle<String_>,
+    property: DirectHandle<String>,
     method_name: *const i8,
-    str_values: span_const_string_view,
-    enum_values: __Cr_span_af3c9<temporal_rs_Disambiguation, *const temporal_rs_Disambiguation>,
-    mut default_value: __Cr_optional_15d95<temporal_rs_Disambiguation>,
-) -> Maybe<temporal_rs_Disambiguation> {
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<UnitDisplay, *const UnitDisplay>,
+    mut default_value: optional<UnitDisplay>,
+) -> Maybe<UnitDisplay> {
     // 1. Let value be ? Get(options, property).
     // 2. c. Let value be ? ToString(value).
 
-    let mut found_string = DirectHandle::<String_>::new();
-    let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
-    if found.v8_IsEmpty_const_ccf13() {
-        return Nothing_Disambiguation();
-    }
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_unit_display());
     // 2. d. if values is not undefined, then
 
-    if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
+    if Maybe::<bool>::from_just(&raw const found) {
         for i in 0..str_values.size() {
-            if String_::IsEqualTo_0(
-                found_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                *str_values.__Cr_op_index_usize_const_0f167(i),
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
                 isolate,
             ) {
-                return v8_Just_T_140_d378b::<temporal_rs_Disambiguation>(
-                    *enum_values.__Cr_op_index_usize_const_0f167(i),
-                );
+                return just::<UnitDisplay>(*enum_values.index(i));
             }
         }
-    } else if default_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+    } else if default_value.base.base.base.base.base.has_value() {
         // 2. If value is undefined, then
         // a. If default is required, throw a RangeError exception.
         // (done in branch below)
         // b. Return default.
-        return v8_Just_T_140_d378b::<temporal_rs_Disambiguation>(
-            *__Cr_optional_15d95::<temporal_rs_Disambiguation>::__Cr_value_f7c19(&raw mut default_value),
-        );
+        return just::<UnitDisplay>(*optional::<UnitDisplay>::value_mut(&raw mut default_value));
     }
     // For the error
     if found_string.is_null() {
-        found_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_undefined_string_21d3e(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         );
     }
     // 2. d. i. If values does not contain an element equal to value,
-    // throw a RangeError exception.
-    let method_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            method_name,
-            allocation_type::kYoung,
-        ),
-    );
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate),
-                message_template::kValueOutOfRange,
-                found_string,
-                method_str,
-                property,
-            )
-            .internal_op_deref_const_a21ff()
-            .base
-            .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    );
-    Nothing_Disambiguation()
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_unit_display(), isolate, found_string, method_str, property);
 }
 
-pub unsafe fn GetStringOption_DisplayCalendar(
+pub unsafe fn get_string_option_string_view_usage(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
-    property: DirectHandle<String_>,
+    property: DirectHandle<String>,
     method_name: *const i8,
-    str_values: span_const_string_view,
-    enum_values: __Cr_span_af3c9<temporal_rs_DisplayCalendar, *const temporal_rs_DisplayCalendar>,
-    mut default_value: __Cr_optional_15d95<temporal_rs_DisplayCalendar>,
-) -> Maybe<temporal_rs_DisplayCalendar> {
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<Usage, *const Usage>,
+    mut default_value: optional<Usage>,
+) -> Maybe<Usage> {
     // 1. Let value be ? Get(options, property).
     // 2. c. Let value be ? ToString(value).
 
-    let mut found_string = DirectHandle::<String_>::new();
-    let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
-    if found.v8_IsEmpty_const_ccf13() {
-        return Nothing_DisplayCalendar();
-    }
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_usage());
     // 2. d. if values is not undefined, then
 
-    if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
+    if Maybe::<bool>::from_just(&raw const found) {
         for i in 0..str_values.size() {
-            if String_::IsEqualTo_0(
-                found_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                *str_values.__Cr_op_index_usize_const_0f167(i),
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
                 isolate,
             ) {
-                return v8_Just_T_140_d378b::<temporal_rs_DisplayCalendar>(
-                    *enum_values.__Cr_op_index_usize_const_0f167(i),
-                );
+                return just::<Usage>(*enum_values.index(i));
             }
         }
-    } else if default_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+    } else if default_value.base.base.base.base.base.has_value() {
         // 2. If value is undefined, then
         // a. If default is required, throw a RangeError exception.
         // (done in branch below)
         // b. Return default.
-        return v8_Just_T_140_d378b::<temporal_rs_DisplayCalendar>(
-            *__Cr_optional_15d95::<temporal_rs_DisplayCalendar>::__Cr_value_f7c19(&raw mut default_value),
-        );
+        return just::<Usage>(*optional::<Usage>::value_mut(&raw mut default_value));
     }
     // For the error
     if found_string.is_null() {
-        found_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_undefined_string_21d3e(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         );
     }
     // 2. d. i. If values does not contain an element equal to value,
-    // throw a RangeError exception.
-    let method_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            method_name,
-            allocation_type::kYoung,
-        ),
-    );
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate),
-                message_template::kValueOutOfRange,
-                found_string,
-                method_str,
-                property,
-            )
-            .internal_op_deref_const_a21ff()
-            .base
-            .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    );
-    Nothing_DisplayCalendar()
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_usage(), isolate, found_string, method_str, property);
 }
 
-pub unsafe fn GetStringOption_DisplayOffset(
+pub unsafe fn get_string_option_string_view_format_matcher_option(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
-    property: DirectHandle<String_>,
+    property: DirectHandle<String>,
     method_name: *const i8,
-    str_values: span_const_string_view,
-    enum_values: __Cr_span_af3c9<temporal_rs_DisplayOffset, *const temporal_rs_DisplayOffset>,
-    mut default_value: __Cr_optional_15d95<temporal_rs_DisplayOffset>,
-) -> Maybe<temporal_rs_DisplayOffset> {
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<FormatMatcherOption, *const FormatMatcherOption>,
+    mut default_value: optional<FormatMatcherOption>,
+) -> Maybe<FormatMatcherOption> {
     // 1. Let value be ? Get(options, property).
     // 2. c. Let value be ? ToString(value).
 
-    let mut found_string = DirectHandle::<String_>::new();
-    let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
-    if found.v8_IsEmpty_const_ccf13() {
-        return Nothing_DisplayOffset();
-    }
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_format_matcher_option());
     // 2. d. if values is not undefined, then
 
-    if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
+    if Maybe::<bool>::from_just(&raw const found) {
         for i in 0..str_values.size() {
-            if String_::IsEqualTo_0(
-                found_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                *str_values.__Cr_op_index_usize_const_0f167(i),
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
                 isolate,
             ) {
-                return v8_Just_T_140_d378b::<temporal_rs_DisplayOffset>(
-                    *enum_values.__Cr_op_index_usize_const_0f167(i),
-                );
+                return just::<FormatMatcherOption>(*enum_values.index(i));
             }
         }
-    } else if default_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+    } else if default_value.base.base.base.base.base.has_value() {
         // 2. If value is undefined, then
         // a. If default is required, throw a RangeError exception.
         // (done in branch below)
         // b. Return default.
-        return v8_Just_T_140_d378b::<temporal_rs_DisplayOffset>(
-            *__Cr_optional_15d95::<temporal_rs_DisplayOffset>::__Cr_value_f7c19(&raw mut default_value),
-        );
+        return just::<FormatMatcherOption>(*optional::<FormatMatcherOption>::value_mut(&raw mut default_value));
     }
     // For the error
     if found_string.is_null() {
-        found_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_undefined_string_21d3e(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         );
     }
     // 2. d. i. If values does not contain an element equal to value,
-    // throw a RangeError exception.
-    let method_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            method_name,
-            allocation_type::kYoung,
-        ),
-    );
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate),
-                message_template::kValueOutOfRange,
-                found_string,
-                method_str,
-                property,
-            )
-            .internal_op_deref_const_a21ff()
-            .base
-            .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    );
-    Nothing_DisplayOffset()
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_format_matcher_option(), isolate, found_string, method_str, property);
 }
 
-pub unsafe fn GetStringOption_DisplayTimeZone(
+pub unsafe fn get_string_option_string_view_compact_display(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
-    property: DirectHandle<String_>,
+    property: DirectHandle<String>,
     method_name: *const i8,
-    str_values: span_const_string_view,
-    enum_values: __Cr_span_af3c9<temporal_rs_DisplayTimeZone, *const temporal_rs_DisplayTimeZone>,
-    mut default_value: __Cr_optional_15d95<temporal_rs_DisplayTimeZone>,
-) -> Maybe<temporal_rs_DisplayTimeZone> {
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<CompactDisplay, *const CompactDisplay>,
+    mut default_value: optional<CompactDisplay>,
+) -> Maybe<CompactDisplay> {
     // 1. Let value be ? Get(options, property).
     // 2. c. Let value be ? ToString(value).
 
-    let mut found_string = DirectHandle::<String_>::new();
-    let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
-    if found.v8_IsEmpty_const_ccf13() {
-        return Nothing_DisplayTimeZone();
-    }
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_compact_display());
     // 2. d. if values is not undefined, then
 
-    if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
+    if Maybe::<bool>::from_just(&raw const found) {
         for i in 0..str_values.size() {
-            if String_::IsEqualTo_0(
-                found_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                *str_values.__Cr_op_index_usize_const_0f167(i),
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
                 isolate,
             ) {
-                return v8_Just_T_140_d378b::<temporal_rs_DisplayTimeZone>(
-                    *enum_values.__Cr_op_index_usize_const_0f167(i),
-                );
+                return just::<CompactDisplay>(*enum_values.index(i));
             }
         }
-    } else if default_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+    } else if default_value.base.base.base.base.base.has_value() {
         // 2. If value is undefined, then
         // a. If default is required, throw a RangeError exception.
         // (done in branch below)
         // b. Return default.
-        return v8_Just_T_140_d378b::<temporal_rs_DisplayTimeZone>(
-            *__Cr_optional_15d95::<temporal_rs_DisplayTimeZone>::__Cr_value_f7c19(&raw mut default_value),
-        );
+        return just::<CompactDisplay>(*optional::<CompactDisplay>::value_mut(&raw mut default_value));
     }
     // For the error
     if found_string.is_null() {
-        found_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_undefined_string_21d3e(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         );
     }
     // 2. d. i. If values does not contain an element equal to value,
-    // throw a RangeError exception.
-    let method_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            method_name,
-            allocation_type::kYoung,
-        ),
-    );
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate),
-                message_template::kValueOutOfRange,
-                found_string,
-                method_str,
-                property,
-            )
-            .internal_op_deref_const_a21ff()
-            .base
-            .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    );
-    Nothing_DisplayTimeZone()
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_compact_display(), isolate, found_string, method_str, property);
 }
 
-pub unsafe fn GetStringOption_OffsetDisambiguation(
+pub unsafe fn get_string_option_string_view_matcher_option(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
-    property: DirectHandle<String_>,
+    property: DirectHandle<String>,
     method_name: *const i8,
-    str_values: span_const_string_view,
-    enum_values: __Cr_span_af3c9<temporal_rs_OffsetDisambiguation, *const temporal_rs_OffsetDisambiguation>,
-    mut default_value: __Cr_optional_15d95<temporal_rs_OffsetDisambiguation>,
-) -> Maybe<temporal_rs_OffsetDisambiguation> {
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<MatcherOption, *const MatcherOption>,
+    mut default_value: optional<MatcherOption>,
+) -> Maybe<MatcherOption> {
     // 1. Let value be ? Get(options, property).
     // 2. c. Let value be ? ToString(value).
 
-    let mut found_string = DirectHandle::<String_>::new();
-    let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
-    if found.v8_IsEmpty_const_ccf13() {
-        return Nothing_OffsetDisambiguation();
-    }
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_matcher_option());
     // 2. d. if values is not undefined, then
 
-    if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
+    if Maybe::<bool>::from_just(&raw const found) {
         for i in 0..str_values.size() {
-            if String_::IsEqualTo_0(
-                found_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                *str_values.__Cr_op_index_usize_const_0f167(i),
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
                 isolate,
             ) {
-                return v8_Just_T_140_d378b::<temporal_rs_OffsetDisambiguation>(
-                    *enum_values.__Cr_op_index_usize_const_0f167(i),
-                );
+                return just::<MatcherOption>(*enum_values.index(i));
             }
         }
-    } else if default_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+    } else if default_value.base.base.base.base.base.has_value() {
         // 2. If value is undefined, then
         // a. If default is required, throw a RangeError exception.
         // (done in branch below)
         // b. Return default.
-        return v8_Just_T_140_d378b::<temporal_rs_OffsetDisambiguation>(*__Cr_optional_15d95::<
-            temporal_rs_OffsetDisambiguation,
-        >::__Cr_value_f7c19(
-            &raw mut default_value
-        ));
+        return just::<MatcherOption>(*optional::<MatcherOption>::value_mut(&raw mut default_value));
     }
     // For the error
     if found_string.is_null() {
-        found_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_undefined_string_21d3e(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         );
     }
     // 2. d. i. If values does not contain an element equal to value,
-    // throw a RangeError exception.
-    let method_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            method_name,
-            allocation_type::kYoung,
-        ),
-    );
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate),
-                message_template::kValueOutOfRange,
-                found_string,
-                method_str,
-                property,
-            )
-            .internal_op_deref_const_a21ff()
-            .base
-            .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    );
-    Nothing_OffsetDisambiguation()
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_matcher_option(), isolate, found_string, method_str, property);
 }
 
-pub unsafe fn GetStringOption_RoundingMode(
+pub unsafe fn get_string_option_string_view_intl_notation(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
-    property: DirectHandle<String_>,
+    property: DirectHandle<String>,
     method_name: *const i8,
-    str_values: span_const_string_view,
-    enum_values: __Cr_span_af3c9<temporal_rs_RoundingMode, *const temporal_rs_RoundingMode>,
-    mut default_value: __Cr_optional_15d95<temporal_rs_RoundingMode>,
-) -> Maybe<temporal_rs_RoundingMode> {
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<IntlNotation, *const IntlNotation>,
+    mut default_value: optional<IntlNotation>,
+) -> Maybe<IntlNotation> {
     // 1. Let value be ? Get(options, property).
     // 2. c. Let value be ? ToString(value).
 
-    let mut found_string = DirectHandle::<String_>::new();
-    let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
-    if found.v8_IsEmpty_const_ccf13() {
-        return Nothing_RoundingMode();
-    }
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_intl_notation());
     // 2. d. if values is not undefined, then
 
-    if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
+    if Maybe::<bool>::from_just(&raw const found) {
         for i in 0..str_values.size() {
-            if String_::IsEqualTo_0(
-                found_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                *str_values.__Cr_op_index_usize_const_0f167(i),
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
                 isolate,
             ) {
-                return v8_Just_T_140_d378b::<temporal_rs_RoundingMode>(
-                    *enum_values.__Cr_op_index_usize_const_0f167(i),
-                );
+                return just::<IntlNotation>(*enum_values.index(i));
             }
         }
-    } else if default_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+    } else if default_value.base.base.base.base.base.has_value() {
         // 2. If value is undefined, then
         // a. If default is required, throw a RangeError exception.
         // (done in branch below)
         // b. Return default.
-        return v8_Just_T_140_d378b::<temporal_rs_RoundingMode>(
-            *__Cr_optional_15d95::<temporal_rs_RoundingMode>::__Cr_value_f7c19(&raw mut default_value),
-        );
+        return just::<IntlNotation>(*optional::<IntlNotation>::value_mut(&raw mut default_value));
     }
     // For the error
     if found_string.is_null() {
-        found_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_undefined_string_21d3e(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         );
     }
     // 2. d. i. If values does not contain an element equal to value,
-    // throw a RangeError exception.
-    let method_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            method_name,
-            allocation_type::kYoung,
-        ),
-    );
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate),
-                message_template::kValueOutOfRange,
-                found_string,
-                method_str,
-                property,
-            )
-            .internal_op_deref_const_a21ff()
-            .base
-            .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    );
-    Nothing_RoundingMode()
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_intl_notation(), isolate, found_string, method_str, property);
 }
 
-pub unsafe fn GetStringOption_TransitionDirection(
+pub unsafe fn get_string_option_string_view_rounding_mode(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
-    property: DirectHandle<String_>,
+    property: DirectHandle<String>,
     method_name: *const i8,
-    str_values: span_const_string_view,
-    enum_values: __Cr_span_af3c9<temporal_rs_TransitionDirection, *const temporal_rs_TransitionDirection>,
-    mut default_value: __Cr_optional_15d95<temporal_rs_TransitionDirection>,
-) -> Maybe<temporal_rs_TransitionDirection> {
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<IntlRoundingMode, *const IntlRoundingMode>,
+    mut default_value: optional<IntlRoundingMode>,
+) -> Maybe<IntlRoundingMode> {
     // 1. Let value be ? Get(options, property).
     // 2. c. Let value be ? ToString(value).
 
-    let mut found_string = DirectHandle::<String_>::new();
-    let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
-    if found.v8_IsEmpty_const_ccf13() {
-        return Nothing_TransitionDirection();
-    }
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_rounding_mode());
     // 2. d. if values is not undefined, then
 
-    if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
+    if Maybe::<bool>::from_just(&raw const found) {
         for i in 0..str_values.size() {
-            if String_::IsEqualTo_0(
-                found_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                *str_values.__Cr_op_index_usize_const_0f167(i),
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
                 isolate,
             ) {
-                return v8_Just_T_140_d378b::<temporal_rs_TransitionDirection>(
-                    *enum_values.__Cr_op_index_usize_const_0f167(i),
-                );
+                return just::<IntlRoundingMode>(*enum_values.index(i));
             }
         }
-    } else if default_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+    } else if default_value.base.base.base.base.base.has_value() {
         // 2. If value is undefined, then
         // a. If default is required, throw a RangeError exception.
         // (done in branch below)
         // b. Return default.
-        return v8_Just_T_140_d378b::<temporal_rs_TransitionDirection>(*__Cr_optional_15d95::<
-            temporal_rs_TransitionDirection,
-        >::__Cr_value_f7c19(
-            &raw mut default_value
-        ));
+        return just::<IntlRoundingMode>(*optional::<IntlRoundingMode>::value_mut(&raw mut default_value));
     }
     // For the error
     if found_string.is_null() {
-        found_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_undefined_string_21d3e(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         );
     }
     // 2. d. i. If values does not contain an element equal to value,
-    // throw a RangeError exception.
-    let method_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            method_name,
-            allocation_type::kYoung,
-        ),
-    );
-    Isolate::Throw(
-        isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate),
-                message_template::kValueOutOfRange,
-                found_string,
-                method_str,
-                property,
-            )
-            .internal_op_deref_const_a21ff()
-            .base
-            .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
-    );
-    Nothing_TransitionDirection()
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_rounding_mode(), isolate, found_string, method_str, property);
 }
 
-pub unsafe fn GetStringOption_FormatMatcherOption(
+pub unsafe fn get_string_option_string_view_rounding_priority(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
-    property: DirectHandle<String_>,
+    property: DirectHandle<String>,
     method_name: *const i8,
-    str_values: span_const_string_view,
-    enum_values: __Cr_span_af3c9<u32, *const u32>,
-    mut default_value: __Cr_optional_15d95<u32>,
-) -> Maybe<u32> {
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<RoundingPriority, *const RoundingPriority>,
+    mut default_value: optional<RoundingPriority>,
+) -> Maybe<RoundingPriority> {
     // 1. Let value be ? Get(options, property).
     // 2. c. Let value be ? ToString(value).
 
-    let mut found_string = DirectHandle::<String_>::new();
-    let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
-    if found.v8_IsEmpty_const_ccf13() {
-        return v8_Nothing_135_f3b17();
-    }
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_rounding_priority());
     // 2. d. if values is not undefined, then
 
-    if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
+    if Maybe::<bool>::from_just(&raw const found) {
         for i in 0..str_values.size() {
-            if String_::IsEqualTo_0(
-                found_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                *str_values.__Cr_op_index_usize_const_0f167(i),
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
                 isolate,
             ) {
-                return v8_Just_T_140_d378b::<FormatMatcherOption>(*enum_values.__Cr_op_index_usize_const_0f167(i));
+                return just::<RoundingPriority>(*enum_values.index(i));
             }
         }
-    } else if default_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
+    } else if default_value.base.base.base.base.base.has_value() {
         // 2. If value is undefined, then
         // a. If default is required, throw a RangeError exception.
         // (done in branch below)
         // b. Return default.
-        return v8_Just_T_140_d378b::<FormatMatcherOption>(*__Cr_optional_15d95::<u32>::__Cr_value_f7c19(
+        return just::<RoundingPriority>(*optional::<RoundingPriority>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_rounding_priority(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_trailing_zero_display(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<TrailingZeroDisplay, *const TrailingZeroDisplay>,
+    mut default_value: optional<TrailingZeroDisplay>,
+) -> Maybe<TrailingZeroDisplay> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_trailing_zero_display());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<TrailingZeroDisplay>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<TrailingZeroDisplay>(*optional::<TrailingZeroDisplay>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_trailing_zero_display(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_date_time_style(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<DateTimeStyle, *const DateTimeStyle>,
+    mut default_value: optional<DateTimeStyle>,
+) -> Maybe<DateTimeStyle> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_date_time_style());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<DateTimeStyle>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<DateTimeStyle>(*optional::<DateTimeStyle>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_date_time_style(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_hour_cycle(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<HourCycle, *const HourCycle>,
+    mut default_value: optional<HourCycle>,
+) -> Maybe<HourCycle> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_hour_cycle());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<HourCycle>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<HourCycle>(*optional::<HourCycle>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_hour_cycle(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_js_display_names_fallback(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<JSDisplayNamesFallback, *const JSDisplayNamesFallback>,
+    mut default_value: optional<JSDisplayNamesFallback>,
+) -> Maybe<JSDisplayNamesFallback> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_js_display_names_fallback());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<JSDisplayNamesFallback>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<JSDisplayNamesFallback>(*optional::<JSDisplayNamesFallback>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_js_display_names_fallback(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_language_display(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<LanguageDisplay, *const LanguageDisplay>,
+    mut default_value: optional<LanguageDisplay>,
+) -> Maybe<LanguageDisplay> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_language_display());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<LanguageDisplay>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<LanguageDisplay>(*optional::<LanguageDisplay>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_language_display(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_js_display_names_style(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<JSDisplayNamesStyle, *const JSDisplayNamesStyle>,
+    mut default_value: optional<JSDisplayNamesStyle>,
+) -> Maybe<JSDisplayNamesStyle> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_js_display_names_style());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<JSDisplayNamesStyle>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<JSDisplayNamesStyle>(*optional::<JSDisplayNamesStyle>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_js_display_names_style(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_js_duration_format_display(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<JSDurationFormatDisplay, *const JSDurationFormatDisplay>,
+    mut default_value: optional<JSDurationFormatDisplay>,
+) -> Maybe<JSDurationFormatDisplay> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_js_duration_format_display());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<JSDurationFormatDisplay>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<JSDurationFormatDisplay>(*optional::<JSDurationFormatDisplay>::value_mut(
             &raw mut default_value,
         ));
     }
     // For the error
     if found_string.is_null() {
-        found_string = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_undefined_string_21d3e(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         );
     }
     // 2. d. i. If values does not contain an element equal to value,
-    // throw a RangeError exception.
-    let method_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            method_name,
-            allocation_type::kYoung,
-        ),
-    );
-    Isolate::Throw(
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_js_duration_format_display(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_field_style(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<FieldStyle, *const FieldStyle>,
+    mut default_value: optional<FieldStyle>,
+) -> Maybe<FieldStyle> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_field_style());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<FieldStyle>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<FieldStyle>(*optional::<FieldStyle>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_field_style(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_js_duration_format_style(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<JSDurationFormatStyle, *const JSDurationFormatStyle>,
+    mut default_value: optional<JSDurationFormatStyle>,
+) -> Maybe<JSDurationFormatStyle> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_js_duration_format_style());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<JSDurationFormatStyle>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<JSDurationFormatStyle>(*optional::<JSDurationFormatStyle>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_js_duration_format_style(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_js_list_format_style(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<JSListFormatStyle, *const JSListFormatStyle>,
+    mut default_value: optional<JSListFormatStyle>,
+) -> Maybe<JSListFormatStyle> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_js_list_format_style());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<JSListFormatStyle>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<JSListFormatStyle>(*optional::<JSListFormatStyle>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_js_list_format_style(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_js_list_format_type(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<JSListFormatType, *const JSListFormatType>,
+    mut default_value: optional<JSListFormatType>,
+) -> Maybe<JSListFormatType> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_js_list_format_type());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<JSListFormatType>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<JSListFormatType>(*optional::<JSListFormatType>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_js_list_format_type(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_js_plural_rules_type(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<JSPluralRulesType, *const JSPluralRulesType>,
+    mut default_value: optional<JSPluralRulesType>,
+) -> Maybe<JSPluralRulesType> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_js_plural_rules_type());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<JSPluralRulesType>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<JSPluralRulesType>(*optional::<JSPluralRulesType>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_js_plural_rules_type(), isolate, found_string, method_str, property);
+}
+
+pub unsafe fn get_string_option_string_view_js_relative_time_format_numeric(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<JSRelativeTimeFormatNumeric, *const JSRelativeTimeFormatNumeric>,
+    mut default_value: optional<JSRelativeTimeFormatNumeric>,
+) -> Maybe<JSRelativeTimeFormatNumeric> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_js_relative_time_format_numeric());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<JSRelativeTimeFormatNumeric>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<JSRelativeTimeFormatNumeric>(*optional::<JSRelativeTimeFormatNumeric>::value_mut(
+            &raw mut default_value,
+        ));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(
+        nothing_js_relative_time_format_numeric(),
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate),
-                message_template::kValueOutOfRange,
-                found_string,
-                method_str,
-                property,
-            )
-            .internal_op_deref_const_a21ff()
-            .base
-            .base,
-        ),
-        std::ptr::null_mut::<MessageLocation>(),
-        false,
+        found_string,
+        method_str,
+        property
     );
-    v8_Nothing_135_f3b17()
+}
+
+pub unsafe fn get_string_option_string_view_js_segmenter_granularity(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<JSSegmenterGranularity, *const JSSegmenterGranularity>,
+    mut default_value: optional<JSSegmenterGranularity>,
+) -> Maybe<JSSegmenterGranularity> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
+    let mut found_string = DirectHandle::<String>::new();
+    let found = get_string_option(isolate, options, property, method_name, &raw mut found_string);
+    maybe_return!(found, nothing_js_segmenter_granularity());
+    // 2. d. if values is not undefined, then
+
+    if Maybe::<bool>::from_just(&raw const found) {
+        for i in 0..str_values.size() {
+            if String::is_equal_to_string_view_with_isolate(
+                found_string.arrow().arrow().arrow(),
+                *str_values.index(i),
+                isolate,
+            ) {
+                return just::<JSSegmenterGranularity>(*enum_values.index(i));
+            }
+        }
+    } else if default_value.base.base.base.base.base.has_value() {
+        // 2. If value is undefined, then
+        // a. If default is required, throw a RangeError exception.
+        // (done in branch below)
+        // b. Return default.
+        return just::<JSSegmenterGranularity>(*optional::<JSSegmenterGranularity>::value_mut(&raw mut default_value));
+    }
+    // For the error
+    if found_string.is_null() {
+        found_string = DirectHandle::<String>::from_handle_internalized_string(
+            FactoryBase::<Factory>::undefined_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+    }
+    // 2. d. i. If values does not contain an element equal to value,
+    // throw a range_error exception.
+    let method_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        method_name,
+        AllocationType::Young,
+    ));
+    throw_new_error_return_value!(nothing_js_segmenter_granularity(), isolate, found_string, method_str, property);
 }
 
 /// A helper template to get string from option into a enum.
 /// The enum in the enum_values is the corresponding value to the strings
 /// in the str_values. If the option does not contains name,
 /// default_value will be return.
-pub unsafe fn GetStringOrBooleanOption_UseGrouping(
+pub unsafe fn get_string_or_boolean_option(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
     property: *const i8,
     method: *const i8,
-    str_values: span_const_string_view,
-    enum_values: __Cr_span_af3c9<i32, *const i32>,
+    str_values: SpanStringViewBasicStringViewConst,
+    enum_values: span<UseGrouping, *const UseGrouping>,
     true_value: UseGrouping,
     false_value: UseGrouping,
     fallback_value: UseGrouping,
-) -> Maybe<i32> {
+) -> Maybe<UseGrouping> {
     let factory = Isolate::factory(isolate);
-    let property_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            factory as *mut FactoryBase<Factory>,
-            property,
-            allocation_type::kYoung,
-        ),
-    );
+    let property_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        factory as *mut FactoryBase<Factory>,
+        property,
+        AllocationType::Young,
+    ));
     // 1. Let value be ? Get(options, property).
     let mut value = DirectHandle::<Object>::new();
-    if !Object::GetPropertyOrElement_DirectHandle_Name(
+    if !Object::get_property_or_element(
         isolate,
-        DirectHandle::<JSAny>::new_T_669::<JSReceiver>(options),
-        DirectHandle::<Name>::new_T_669::<String_>(property_str),
+        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(options),
+        DirectHandle::<Name>::from_direct_handle(property_str),
     )
-    .internal_To_T_const_85_50569(&raw mut value)
+    .to_direct_handle(&raw mut value)
     {
-        return Maybe::<i32>::v8_new_NullMaybeType_bc55d(kNullMaybe);
+        return Maybe::<UseGrouping>::from_null_maybe_type_use_grouping(NULL_MAYBE);
     }
     // 2. If value is undefined, then return fallback.
-    if IsUndefined(value.internal_op_deref_const_1a7e3()) {
-        return v8_Just_T_140_d378b::<UseGrouping>(fallback_value);
+    if is_undefined_object(value.deref_object()) {
+        return just::<UseGrouping>(fallback_value);
     }
     // 3. If value is true, then return trueValue.
-    if IsTrue(value.internal_op_deref_const_1a7e3()) {
-        return v8_Just_T_140_d378b::<UseGrouping>(true_value);
+    if is_true_object(value.deref_object()) {
+        return just::<UseGrouping>(true_value);
     }
     // 4. Let valueBoolean be ToBoolean(value).
-    let valueBoolean = Object::BooleanValue::<Isolate>(value.internal_op_deref_const_1a7e3(), isolate);
+    let value_boolean = Object::boolean_value::<Isolate>(value.deref_object(), isolate);
     // 5. If valueBoolean is false, then return valueBoolean.
-    if !valueBoolean {
-        return v8_Just_T_140_d378b::<UseGrouping>(false_value);
+    if !value_boolean {
+        return just::<UseGrouping>(false_value);
     }
-    let mut value_str = DirectHandle::<String_>::new();
+    let mut value_str = DirectHandle::<String>::new();
     // 6. Let value be ? ToString(value).
-    if !Object::ToString_Object_DirectHandle(isolate, value).internal_To_T_const_289_0bbc7(&raw mut value_str) {
-        return Maybe::<i32>::v8_new_NullMaybeType_bc55d(kNullMaybe);
+    if !Object::to_string_object_direct_handle(isolate, value).to(&raw mut value_str) {
+        return Maybe::<UseGrouping>::from_null_maybe_type_use_grouping(NULL_MAYBE);
     }
     // 7. If value is *"true"* or *"false"*, return _fallback_.
-    if String_::Equals_Isolate_ptr(
+    if String::equals_isolate(
         isolate,
         value_str,
-        DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_true_string_f8266(factory as *mut FactoryBase<Factory>),
-        ),
-    ) || String_::Equals_Isolate_ptr(
+        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::true_string::<Isolate>(
+            factory as *mut FactoryBase<Factory>,
+        )),
+    ) || String::equals_isolate(
         isolate,
         value_str,
-        DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_false_string_6386e(factory as *mut FactoryBase<Factory>),
-        ),
+        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::false_string::<Isolate>(
+            factory as *mut FactoryBase<Factory>,
+        )),
     ) {
-        return v8_Just_T_140_d378b::<UseGrouping>(fallback_value);
+        return just::<UseGrouping>(fallback_value);
     }
     // 8. If values does not contain an element equal to _value_, throw a
-    // *RangeError* exception.
+    // *range_error* exception.
     // 9. Return value.
     for i in 0..str_values.size() {
-        if String_::IsEqualTo_0(
-            value_str.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            *str_values.__Cr_op_index_usize_const_0f167(i),
+        if String::is_equal_to_string_view_with_isolate(
+            value_str.arrow().arrow().arrow(),
+            *str_values.index(i),
             isolate,
         ) {
-            return v8_Just_T_140_d378b::<UseGrouping>(*enum_values.__Cr_op_index_usize_const_0f167(i));
+            return just::<UseGrouping>(*enum_values.index(i));
         }
     }
-    Isolate::Throw(
+    Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError_76d3(
+        TaggedObject::from_tagged_impl(
+            Factory::new_range_error_with_args_and_args_object(
                 Isolate::factory(isolate),
-                message_template::kValueOutOfRange,
+                MessageTemplate::ValueOutOfRange,
                 value,
-                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                FactoryBase::<Factory>::new_string_from_ascii_checked(
                     factory as *mut FactoryBase<Factory>,
                     method,
-                    allocation_type::kYoung,
+                    AllocationType::Young,
                 ),
                 property_str,
             )
-            .internal_op_deref_const_a21ff()
+            .deref()
             .base
             .base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
     );
-    Maybe::<i32>::v8_new_NullMaybeType_bc55d(kNullMaybe)
+    return Maybe::<UseGrouping>::from_null_maybe_type_use_grouping(NULL_MAYBE);
+}
+
+/// https://tc39.es/ecma262/#sec-getoptionsobject
+/// https://tc39.es/ecma402/#sec-getoptionsobject
+pub unsafe fn get_options_object(
+    isolate: *mut Isolate,
+    options: DirectHandle<Object>,
+    method_name: *const i8,
+) -> MaybeDirectHandle<JSReceiver> {
+    // 1. If options is undefined, then
+    if is_undefined_object(options.deref_object()) {
+        // a. Return ! ObjectCreate(null).
+        return MaybeDirectHandle::from_handle::<JSObject>(Factory::new_js_object_with_null_proto(Isolate::factory(
+            isolate,
+        )));
+    }
+    // 2. If Type(options) is Object, then
+    if is_js_receiver(options.deref_object()) {
+        // a. Return options.
+        return MaybeDirectHandle::from_direct_handle(cast::<
+            DirectHandle<Object>,
+            DirectHandle<JSReceiver>,
+            JSReceiver,
+            Object,
+        >(options));
+    }
+    // 3. Throw a TypeError exception.
+    Isolate::throw(
+        isolate,
+        TaggedObject::from_tagged_impl(
+            Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::InvalidArgument).deref().base.base,
+        ),
+        std::ptr::null_mut::<MessageLocation>(),
+        false,
+    );
+    return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+}
+
+/// https://tc39.es/ecma402/#sec-coerceoptionstoobject
+pub unsafe fn coerce_options_to_object(
+    isolate: *mut Isolate,
+    mut options: DirectHandle<Object>,
+    method_name: *const i8,
+) -> MaybeDirectHandle<JSReceiver> {
+    // 1. If options is undefined, then
+    if is_undefined_object(options.deref_object()) {
+        // a. Return ! ObjectCreate(null).
+        return MaybeDirectHandle::from_handle::<JSObject>(Factory::new_js_object_with_null_proto(Isolate::factory(
+            isolate,
+        )));
+    }
+    // 2. Return ? ToObject(options).
+    if !Object::to_object_object_direct_handle(isolate, options, method_name).to_object(&raw mut options) {
+        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+    }
+    MaybeDirectHandle::from_direct_handle(cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(
+        options,
+    ))
+}
+
+pub unsafe fn get_string_option(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    result: *mut DirectHandle<String>,
+) -> Maybe<bool> {
+    // 1. Let value be ? Get(options, property).
+    let mut value = DirectHandle::<Object>::new();
+    assign_return_on_exception_2!(
+        &raw mut value,
+        Object::get_property_or_element(
+            isolate,
+            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(options),
+            DirectHandle::<Name>::from_direct_handle(property)
+        )
+    );
+    if is_undefined_object(value.deref_object()) {
+        return just_move::<bool>(false);
+    }
+    // 2. c. Let value be ? ToString(value).
+    let mut value_str = DirectHandle::<String>::new();
+    assign_return_on_exception_3!(&raw mut value_str, Object::to_string_object_direct_handle(isolate, value));
+    // 2. d. if values is not undefined, then
+    // Skip: this overload is only for when values is undefined
+
+    // 2. e. return value
+    *result = value_str;
+    just_move::<bool>(true)
+}
+
+pub unsafe fn get_bool_option(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    method_name: *const i8,
+    result: *mut bool,
+) -> Maybe<bool> {
+    // 1. Let value be ? Get(options, property).
+    let mut value = DirectHandle::<Object>::new();
+    assign_return_on_exception_2!(
+        &raw mut value,
+        Object::get_property_or_element(
+            isolate,
+            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(options),
+            DirectHandle::<Name>::from_direct_handle(property)
+        )
+    );
+    // 2. If value is not undefined, then
+    if !is_undefined_object(value.deref_object()) {
+        // 2. b. i. Let value be ToBoolean(value).
+        *result = Object::boolean_value::<Isolate>(value.deref_object(), isolate);
+        // 2. e. return value
+        return just_move::<bool>(true);
+    }
+    just_move::<bool>(false)
+}
+
+/// https://tc39.es/ecma402/#sec-defaultnumberoption
+pub unsafe fn default_number_option(
+    isolate: *mut Isolate,
+    value: DirectHandle<Object>,
+    min: i32,
+    max: i32,
+    fallback: i32,
+    property: DirectHandle<String>,
+) -> Maybe<i32> {
+    // 2. Else, return fallback.
+    if is_undefined_object(value.deref_object()) {
+        return just::<i32>(fallback);
+    }
+    // 1. If value is not undefined, then
+    // a. Let value be ? ToNumber(value).
+    let mut value_num = DirectHandleHeapNumber::new();
+    if !Object::to_number_object_direct_handle(isolate, value).to(&raw mut value_num) {
+        return Maybe::<i32>::from_null_maybe_type_i32(NULL_MAYBE);
+    }
+    // b. If value is NaN or less than minimum or greater than maximum, throw a
+    // range_error exception.
+    if is_nan(value_num.deref_3().base)
+        || Object::number_value(value_num.deref_3()) < min as f64
+        || Object::number_value(value_num.deref_3()) > max as f64
+    {
+        Isolate::throw(
+            isolate,
+            TaggedObject::from_tagged_impl(
+                Factory::new_range_error_with_args::<String>(
+                    Isolate::factory(isolate),
+                    MessageTemplate::PropertyValueOutOfRange,
+                    property,
+                )
+                .deref()
+                .base
+                .base,
+            ),
+            std::ptr::null_mut::<MessageLocation>(),
+            false,
+        );
+        return Maybe::<i32>::from_null_maybe_type_i32(NULL_MAYBE);
+    }
+    // The max and min arguments are integers and the above check makes
+    // sure that we are within the integer range making this double to
+    // int conversion safe.
+    //
+    // c. Return floor(value).
+    just_move::<i32>(fast_d2_i(rt::math::floor(Object::number_value(value_num.deref_3()))))
+}
+
+/// https://tc39.es/ecma402/#sec-getnumberoption
+pub unsafe fn get_number_option(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    min: i32,
+    max: i32,
+    fallback: i32,
+) -> Maybe<i32> {
+    // 1. Let value be ? Get(options, property).
+    let mut value = DirectHandle::<Object>::new();
+    if !JSReceiver::get_property(isolate, options, DirectHandle::<Name>::from_direct_handle(property))
+        .to_direct_handle(&raw mut value)
+    {
+        return Maybe::<i32>::from_null_maybe_type_i32(NULL_MAYBE);
+    }
+    // Return ? DefaultNumberOption(value, minimum, maximum, fallback).
+    default_number_option(isolate, value, min, max, fallback, property)
+}
+
+/// https://tc39.es/ecma262/#sec-getoption while type is "number"
+pub unsafe fn get_number_option_as_double(
+    isolate: *mut Isolate,
+    options: DirectHandle<JSReceiver>,
+    property: DirectHandle<String>,
+    default_value: f64,
+) -> Maybe<f64> {
+    // 1. Let value be ? Get(options, property).
+    let mut value = DirectHandle::<Object>::new();
+    if !JSReceiver::get_property(isolate, options, DirectHandle::<Name>::from_direct_handle(property))
+        .to_direct_handle(&raw mut value)
+    {
+        return Maybe::<f64>::from_null_maybe_type_f64(NULL_MAYBE);
+    }
+    // 2. If value is undefined, then
+    if is_undefined_object(value.deref_object()) {
+        // b. Return default.
+        return just::<f64>(default_value);
+    }
+    // 4. Else if type is "number", then
+    // a. Set value to ? ToNumber(value).
+    let mut value_num = DirectHandleHeapNumber::new();
+    if !Object::to_number_object_direct_handle(isolate, value).to(&raw mut value_num) {
+        return Maybe::<f64>::from_null_maybe_type_f64(NULL_MAYBE);
+    }
+    // b. If value is NaN, throw a RangeError exception.
+    if is_nan(value_num.deref_3().base) {
+        Isolate::throw(
+            isolate,
+            TaggedObject::from_tagged_impl(
+                Factory::new_range_error_with_args::<String>(
+                    Isolate::factory(isolate),
+                    MessageTemplate::PropertyValueOutOfRange,
+                    property,
+                )
+                .deref()
+                .base
+                .base,
+            ),
+            std::ptr::null_mut::<MessageLocation>(),
+            false,
+        );
+        return Maybe::<f64>::from_null_maybe_type_f64(NULL_MAYBE);
+    }
+    // 7. Return value.
+    just_move::<f64>(Object::number_value(value_num.deref_3()))
 }

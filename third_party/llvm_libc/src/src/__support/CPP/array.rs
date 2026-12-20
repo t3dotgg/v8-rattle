@@ -11,37 +11,37 @@
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct array<const N: usize> {
-    pub Data: [usize; N],
+    pub data: [usize; N],
 }
 
 impl array<2> {
     #[inline]
-    pub unsafe fn front(this: *mut Self) -> *mut usize { &raw mut (*this).Data[0] }
+    pub unsafe fn front(this: *mut Self) -> *mut usize { &raw mut (*this).data[0] }
 
     #[inline]
-    pub unsafe fn front_const(this: *const Self) -> *const usize { &raw const (*this).Data[0] }
+    pub unsafe fn front_const(this: *const Self) -> *const usize { &raw const (*this).data[0] }
 
     #[inline]
-    pub unsafe fn back_const(this: *const Self) -> *const usize { &raw const (*this).Data[1] }
+    pub unsafe fn back_const(this: *const Self) -> *const usize { &raw const (*this).data[1] }
 }
 
 impl<const N: usize> array<N> {
     #[inline]
-    pub unsafe fn back<const M: usize>(this: *mut Self) -> *mut usize { &raw mut (*this).Data[M] }
+    pub unsafe fn back<const M: usize>(this: *mut Self) -> *mut usize { &raw mut (*this).data[M] }
 
     #[inline]
-    pub unsafe fn op_index(this: *mut Self, Index: usize) -> *mut usize {
-        (&raw mut (*this).Data as *mut usize).add(Index)
+    pub unsafe fn index(this: *mut Self, index: usize) -> *mut usize {
+        (&raw mut (*this).data as *mut usize).add(index)
     }
 
     #[inline]
-    pub unsafe fn op_index_const(this: *const Self, Index: usize) -> *const usize {
-        (&raw const (*this).Data as *const usize).add(Index)
+    pub unsafe fn index_const(this: *const Self, index: usize) -> *const usize {
+        (&raw const (*this).data as *const usize).add(index)
     }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> *const usize { &raw const (*this).Data as *const usize }
+    pub unsafe fn begin(this: *const Self) -> *const usize { &raw const (*this).data as *const usize }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> *const usize { (&raw const (*this).Data as *const usize).add(N) }
+    pub unsafe fn end(this: *const Self) -> *const usize { (&raw const (*this).data as *const usize).add(N) }
 }

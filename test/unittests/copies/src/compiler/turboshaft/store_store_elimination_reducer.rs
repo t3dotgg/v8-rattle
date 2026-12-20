@@ -4,92 +4,48 @@
 //
 // From src/compiler/turboshaft/store-store-elimination-reducer-inl.h
 
-use crate::lib::map::map_OpIndex_usize_9cb4;
-use crate::lib::set::set_OpIndex_c1e0;
+use crate::lib::map::MapUsizeOpIndex;
+use crate::lib::set::SetOpIndexZoneAllocator;
+use crate::src::base::template_meta_programming::list::list1;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, EmitProjectionReducer_89b7, GraphEmitter_95e7, ReducerBase,
+    AssemblerOpInterface, EmitProjectionReducerStoreStoreEliminationReducer, GraphEmitterStoreStoreEliminationReducer,
+    ReducerBase,
 };
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::index::OpIndex;
-use crate::src::compiler::turboshaft::operations::{LoadOp_Kind, StoreOp};
+use crate::src::compiler::turboshaft::operations::{LoadOpKind, StoreOp};
 use crate::src::compiler::turboshaft::representations::MemoryRepresentation;
-use crate::src::compiler::turboshaft::store_store_elimination_reducer::{
-    RedundantStoreAnalysis, StoreStoreEliminationReducer,
-};
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter_81df;
-use crate::src::compiler::turboshaft::utils::ShouldSkipOptimizationStep;
-use crate::src::compiler::write_barrier_kind::kNoWriteBarrier;
-use crate::src::sandbox::trusted_pointer_tag::kTrustedPointerNullTag;
-use crate::src::zone::zone_containers::{ZoneMap_OpIndex_usize, ZoneSet_OpIndex};
-use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::Assembler_GraphVisitor_79d5;
+use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreStoreEliminationReducer;
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapterStoreStoreEliminationReducer;
+use crate::src::compiler::turboshaft::utils::should_skip_optimization_step;
+use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
+use crate::src::sandbox::trusted_pointer_tag::TRUSTED_POINTER_NULL_TAG;
+use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::AssemblerStoreStoreEliminationReducer;
 
-impl StoreStoreEliminationReducer<EmitProjectionReducer_89b7> {
+impl StoreStoreEliminationReducer<EmitProjectionReducerStoreStoreEliminationReducer> {
     #[inline]
-    pub unsafe fn turboshaft_ctor_abdba(this: *mut Self) {
-        EmitProjectionReducer_89b7::turboshaft_ctor_36362(this as *mut EmitProjectionReducer_89b7);
-        RedundantStoreAnalysis::ctor(
-            &raw mut (*this).analysis_,
-            Assembler_GraphVisitor_79d5::input_graph(Self::Asm::<Assembler_GraphVisitor_79d5>(this)),
-            Assembler_GraphVisitor_79d5::phase_zone(Self::Asm::<Assembler_GraphVisitor_79d5>(this)),
-        );
-        ZoneSet_OpIndex::ctor(
-            &raw mut (*this).eliminable_stores_,
-            Assembler_GraphVisitor_79d5::phase_zone(Self::Asm::<Assembler_GraphVisitor_79d5>(this)),
-        );
-        ZoneMap_OpIndex_usize::ctor(
-            &raw mut (*this).mergeable_store_pairs_,
-            Assembler_GraphVisitor_79d5::phase_zone(Self::Asm::<Assembler_GraphVisitor_79d5>(this)),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_dtor_b199d(this: *mut Self) {
-        ZoneMap_OpIndex_usize::dtor(&raw mut (*this).mergeable_store_pairs_);
-        ZoneSet_OpIndex::internal_dtor_76297(&raw mut (*this).eliminable_stores_);
-        RedundantStoreAnalysis::dtor(&raw mut (*this).analysis_);
-        EmitProjectionReducer_89b7::turboshaft_dtor_1f635(this as *mut EmitProjectionReducer_89b7);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceInputGraphStore_OpIndex_StoreOp_ref_dc564(
-        this: *mut Self,
-        ig_index: OpIndex,
-        store: *const StoreOp,
-    ) -> OpIndex {
-        if ShouldSkipOptimizationStep() {
-            return UniformReducerAdapter_81df::turboshaft_ReduceInputGraphStore_OpIndex_StoreOp_ref_6c474(
-                this as *mut UniformReducerAdapter_81df,
-                ig_index,
-                store,
-            );
+    pub unsafe fn reduce_input_graph_store(this: *mut Self, ig_index: OpIndex, store: *const StoreOp) -> OpIndex {
+        if should_skip_optimization_step() {
+            return UniformReducerAdapterStoreStoreEliminationReducer::reduce_input_graph_store_3::<
+                AssemblerStoreStoreEliminationReducer,
+                list1,
+            >(this as *mut UniformReducerAdapterStoreStoreEliminationReducer, ig_index, store);
         }
-        if set_OpIndex_c1e0::count_OpIndex_ref(&raw const (*this).eliminable_stores_.base, &raw const ig_index) > 0 {
-            return OpIndex::Invalid();
-        } else if map_OpIndex_usize_9cb4::count(&raw const (*this).mergeable_store_pairs_.base, &raw const ig_index) > 0
-        {
-            let value = AssemblerOpInterface::<ReducerBase<GraphEmitter_95e7>>::turboshaft_Word64Constant_usize_87910(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_79d5>(this))
-                    .base_GraphVisitor_eef9
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                *map_OpIndex_usize_9cb4::op_index_OpIndex_ref(
-                    &raw mut (*this).mergeable_store_pairs_.base,
-                    &raw const ig_index,
-                ),
+        if SetOpIndexZoneAllocator::count::<()>(&raw const (*this).eliminable_stores.base, &raw const ig_index) > 0 {
+            return OpIndex::invalid();
+        } else if MapUsizeOpIndex::count(&raw const (*this).mergeable_store_pairs.base, &raw const ig_index) > 0 {
+            let value = AssemblerOpInterface::<ReducerBase<GraphEmitterStoreStoreEliminationReducer>>::word64_constant(
+                &raw mut (*Self::asm::<AssemblerStoreStoreEliminationReducer>(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterStoreStoreEliminationReducer>>,
+                *MapUsizeOpIndex::index(&raw mut (*this).mergeable_store_pairs.base, &raw const ig_index),
             )
             .base;
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_95e7>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_e7da2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_79d5>(this)).base_GraphVisitor_eef9.base.base.base.base.base.base.base, GraphVisitor::<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bd8fe(&raw mut (*Self::Asm::<Assembler_GraphVisitor_79d5>(this)).base_GraphVisitor_eef9, StoreOp::base(store), -1), value, LoadOp_Kind::TaggedBase(), MemoryRepresentation::Uint64(), kNoWriteBarrier, (*store).offset, false, kTrustedPointerNullTag);
-            return OpIndex::Invalid();
+            AssemblerOpInterface::<ReducerBase<GraphEmitterStoreStoreEliminationReducer>>::store(&raw mut (*Self::asm::<AssemblerStoreStoreEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterStoreStoreEliminationReducer>>, GraphVisitor::<StoreStoreEliminationReducer<EmitProjectionReducerStoreStoreEliminationReducer>>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_store_store_elimination_reducer_no_can_be_invalid(&raw mut (*Self::asm::<AssemblerStoreStoreEliminationReducer>(this)).base_reducer_stack, StoreOp::base(store), -1), value, LoadOpKind::tagged_base(), MemoryRepresentation::uint64(), WriteBarrierKind::NoWriteBarrier, (*store).offset, false, TRUSTED_POINTER_NULL_TAG);
+            return OpIndex::invalid();
         }
-        UniformReducerAdapter_81df::turboshaft_ReduceInputGraphStore_OpIndex_StoreOp_ref_6c474(
-            this as *mut UniformReducerAdapter_81df,
-            ig_index,
-            store,
-        )
+        UniformReducerAdapterStoreStoreEliminationReducer::reduce_input_graph_store_3::<
+            AssemblerStoreStoreEliminationReducer,
+            list1,
+        >(this as *mut UniformReducerAdapterStoreStoreEliminationReducer, ig_index, store)
     }
 }

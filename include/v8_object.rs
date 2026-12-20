@@ -13,11 +13,11 @@ use crate::include::v8_internal::{Internals, TagRange, ValueHelper};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_persistent_handle::PersistentBase;
-use crate::include::v8_sandbox::ReadCppHeapPointerField;
+use crate::include::v8_sandbox::read_cpp_heap_pointer_field;
 use crate::include::v8_value::Value;
-use crate::src::api::api::PropertyDescriptor_PrivateData;
+use crate::src::api::api::PropertyDescriptorPrivateData;
 
-pub const kEmbedderDataTypeTagDefault: u16 = 0;
+pub const EMBEDDER_DATA_TYPE_TAG_DEFAULT: u16 = 0;
 
 /// *
 /// A private symbol
@@ -59,30 +59,30 @@ pub struct Private {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PropertyDescriptor {
-    pub private_: *mut PropertyDescriptor_PrivateData,
-}
-
-impl rt::Destroy for PropertyDescriptor {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut PropertyDescriptor) { PropertyDescriptor::dtor(this) }
+    pub private: *mut PropertyDescriptorPrivateData,
 }
 
 impl PropertyDescriptor {
     #[inline]
-    pub unsafe fn get_private(this: *const Self) -> *mut PropertyDescriptor_PrivateData { (*this).private_ }
+    pub unsafe fn get_private(this: *const Self) -> *mut PropertyDescriptorPrivateData { (*this).private }
+}
+
+impl rt::Destroy for PropertyDescriptor {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut PropertyDescriptor) { PropertyDescriptor::destroy(this) }
 }
 
 /// *
 /// PropertyAttribute.
 pub type PropertyAttribute = u32;
 /// * None. *
-pub const None_: PropertyAttribute = 0;
+pub const NONE: PropertyAttribute = 0;
 /// * ReadOnly, i.e., not writable. *
-pub const ReadOnly: PropertyAttribute = 1 << 0;
-/// * DontEnum, i.e., not enumerable. *
-pub const DontEnum: PropertyAttribute = 1 << 1;
-/// * DontDelete, i.e., not configurable. *
-pub const DontDelete: PropertyAttribute = 1 << 2;
+pub const READ_ONLY: PropertyAttribute = 1 << 0;
+/// * DONT_ENUM, i.e., not enumerable. *
+pub const DONT_ENUM: PropertyAttribute = 1 << 1;
+/// * DONT_DELETE, i.e., not configurable. *
+pub const DONT_DELETE: PropertyAttribute = 1 << 2;
 
 /// *
 /// Property filter bits. They can be or'ed to build a composite filter.
@@ -103,50 +103,66 @@ pub const SKIP_SYMBOLS: PropertyFilter = 16;
 /// Callbacks that only cause side effects to the receiver are allowlisted if
 /// invoked on receiver objects that are created within the same debug-evaluate
 /// call, as these objects are temporary and the side effect does not escape.
-pub type SideEffectType = i32;
-pub mod side_effect_type {
-    pub const kHasSideEffect: i32 = 0;
-    pub const kHasNoSideEffect: i32 = 1;
-    pub const kHasSideEffectToReceiver: i32 = 2;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SideEffectType {
+    HasSideEffect,
+    HasNoSideEffect,
+    HasSideEffectToReceiver,
+}
+
+impl SideEffectType {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn side_effect_type(number: i32) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 /// *
 /// Keys/Properties filter enums:
 ///
-/// KeyCollectionMode limits the range of collected properties. kOwnOnly limits
+/// KeyCollectionMode limits the range of collected properties. OwnOnly limits
 /// the collected properties to the given Object only. kIncludesPrototypes will
 /// include all keys of the objects's prototype chain as well.
-pub type KeyCollectionMode = i32;
-pub mod key_collection_mode {
-    pub const kOwnOnly: i32 = 0;
-    pub const kIncludePrototypes: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum KeyCollectionMode {
+    OwnOnly,
+    IncludePrototypes,
 }
 
 /// *
 /// kIncludesIndices allows for integer indices to be collected, while
-/// kSkipIndices will exclude integer indices from being collected.
-pub type IndexFilter = i32;
-pub mod index_filter {
-    pub const kIncludeIndices: i32 = 0;
-    pub const kSkipIndices: i32 = 1;
+/// SkipIndices will exclude integer indices from being collected.
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IndexFilter {
+    IncludeIndices,
+    SkipIndices,
 }
 
 /// *
-/// kConvertToString will convert integer indices to strings.
-/// kKeepNumbers will return numbers for integer indices.
-pub type KeyConversionMode = i32;
-pub mod key_conversion_mode {
-    pub const kConvertToString: i32 = 0;
-    pub const kKeepNumbers: i32 = 1;
-    pub const kNoNumbers: i32 = 2;
+/// ConvertToString will convert integer indices to strings.
+/// KeepNumbers will return numbers for integer indices.
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum KeyConversionMode {
+    ConvertToString,
+    KeepNumbers,
+    NoNumbers,
 }
 
 /// *
 /// Integrity level for objects.
-pub type IntegrityLevel = i32;
-pub mod integrity_level {
-    pub const kFrozen: i32 = 0;
-    pub const kSealed: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IntegrityLevel {
+    Frozen,
+    Sealed,
 }
 
 /// *
@@ -157,21 +173,63 @@ pub struct Object {
     pub _empty: u8,
 }
 
+/// Type information for a Wrappable object that got wrapped with
+/// `v8::Object::wrap()`.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectWrapperTypeInfo {
+    pub type_id: i16,
+}
+
+/// v8::Object::Wrappable serves as the base class for all C++ objects that can
+/// be wrapped by a JavaScript object using `v8::Object::wrap()`.
+///
+/// Note that v8::Object::Wrappable` inherits from `NameProvider` and provides
+/// `get_wrapper_type_info` to allow subclasses to have smaller object sizes.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectWrappable {
+    pub base: NameProvider,
+}
+
+impl ObjectWrappable {
+    #[inline]
+    pub unsafe fn get_wrapper_type_info(this: *const Self) -> *const ObjectWrapperTypeInfo {
+        std::ptr::null::<ObjectWrapperTypeInfo>()
+    }
+
+    #[inline]
+    pub unsafe fn get_human_readable_name(this: *const Self) -> *const i8 { c"internal".as_ptr() }
+
+    #[inline]
+    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {}
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectWrappableVtable {
+    pub destroy: unsafe fn(*mut ObjectWrappable),
+    pub delete: unsafe fn(*mut ObjectWrappable),
+    pub get_human_readable_name: unsafe fn(*const ObjectWrappable) -> *const i8,
+    pub get_wrapper_type_info: unsafe fn(*const ObjectWrappable) -> *const ObjectWrapperTypeInfo,
+    pub trace: unsafe fn(*const ObjectWrappable, *mut Visitor),
+}
+
 impl Object {
     /// * Same as above, but works for PersistentBase.
     #[inline(always)]
-    pub unsafe fn InternalFieldCount_PersistentBase_Object_ref(object: *const PersistentBase<Self>) -> i32 {
-        Self::InternalFieldCount(IndirectHandleBase::value::<Self>(object as *const IndirectHandleBase))
+    pub unsafe fn internal_field_count_with_object(object: *const PersistentBase<Self>) -> i32 {
+        Self::internal_field_count(IndirectHandleBase::value::<Self>(object as *const IndirectHandleBase))
     }
 
     /// * Same as above, but works for PersistentBase.
     #[inline(always)]
-    pub unsafe fn GetAlignedPointerFromInternalField_PersistentBase_Object_ref(
+    pub unsafe fn get_aligned_pointer_from_internal_field_object(
         object: *const PersistentBase<Self>,
         index: i32,
         tag: u16,
     ) -> *mut rt::c_void {
-        Self::GetAlignedPointerFromInternalField(
+        Self::get_aligned_pointer_from_internal_field(
             IndirectHandleBase::value::<Self>(object as *const IndirectHandleBase),
             index,
             tag,
@@ -179,72 +237,32 @@ impl Object {
     }
 }
 
-/// Type information for a Wrappable object that got wrapped with
-/// `v8::Object::Wrap()`.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Object_WrapperTypeInfo {
-    pub type_id: i16,
-}
-
-/// v8::Object::Wrappable serves as the base class for all C++ objects that can
-/// be wrapped by a JavaScript object using `v8::Object::Wrap()`.
-///
-/// Note that v8::Object::Wrappable` inherits from `NameProvider` and provides
-/// `GetWrapperTypeInfo` to allow subclasses to have smaller object sizes.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Object_Wrappable {
-    pub base: NameProvider,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Object_Wrappable_vtable {
-    pub destroy: unsafe fn(*mut Object_Wrappable),
-    pub delete: unsafe fn(*mut Object_Wrappable),
-    pub GetHumanReadableName: unsafe fn(*const Object_Wrappable) -> *const i8,
-    pub GetWrapperTypeInfo: unsafe fn(*const Object_Wrappable) -> *const Object_WrapperTypeInfo,
-    pub Trace: unsafe fn(*const Object_Wrappable, *mut Visitor),
-}
-
-pub static Object_Wrappable_VTABLE: rt::Const<(rt::VTable<Object_Wrappable_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: Object_Wrappable_vtable {
-        destroy: Object_Wrappable::dtor,
-        delete: |p0| unsafe {
-            Object_Wrappable::dtor(p0);
-            GarbageCollected::<Object_Wrappable>::op_delete(p0 as *mut rt::c_void);
-        },
-        GetHumanReadableName: Object_Wrappable::GetHumanReadableName,
-        GetWrapperTypeInfo: Object_Wrappable::GetWrapperTypeInfo,
-        Trace: Object_Wrappable::Trace,
-    },
-},));
-
-impl Object_Wrappable {
+impl ObjectWrappable {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: NameProvider::new() };
-        this.base.vptr = &raw const Object_Wrappable_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = &raw const OBJECT_WRAPPABLE_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { NameProvider::dtor(this as *mut NameProvider); }
-
-    #[inline]
-    pub unsafe fn GetWrapperTypeInfo(this: *const Self) -> *const Object_WrapperTypeInfo {
-        std::ptr::null::<Object_WrapperTypeInfo>()
-    }
-
-    #[inline]
-    pub unsafe fn GetHumanReadableName(this: *const Self) -> *const i8 { c"internal".as_ptr() }
-
-    #[inline]
-    pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {}
+    pub unsafe fn destroy(this: *mut Self) { NameProvider::destroy(this as *mut NameProvider); }
 }
+
+pub static OBJECT_WRAPPABLE_VTABLE: rt::Const<(rt::VTable<ObjectWrappableVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ObjectWrappableVtable {
+        destroy: ObjectWrappable::destroy,
+        delete: |p0| unsafe {
+            ObjectWrappable::destroy(p0);
+            GarbageCollected::<ObjectWrappable>::operator_delete(p0 as *mut rt::c_void);
+        },
+        get_human_readable_name: ObjectWrappable::get_human_readable_name,
+        get_wrapper_type_info: ObjectWrappable::get_wrapper_type_info,
+        trace: ObjectWrappable::trace,
+    },
+},));
 
 impl Object {
     // --- Implementation ---
@@ -254,64 +272,64 @@ impl Object {
     /// To cast the return value into v8::Value subtypes, it needs to be
     /// casted to a v8::Value first. For example, to cast it into v8::External:
     ///
-    /// object->GetInternalField(index).As<v8::Value>().As<v8::External>();
+    /// object->get_internal_field(index).As<v8::Value>().As<v8::External>();
     ///
     /// The embedder should make sure that the internal field being retrieved
-    /// using this method has already been set with SetInternalField() before.
+    /// using this method has already been set with set_internal_field() before.
     #[inline(always)]
-    pub unsafe fn GetInternalField(this: *mut Self, index: i32) -> Local<Data> {
-        let obj = ValueHelper::ValueAsAddress::<Self>(this);
+    pub unsafe fn get_internal_field(this: *mut Self, index: i32) -> Local<Data> {
+        let obj = ValueHelper::value_as_address::<Self>(this);
         // Fast path: If the object is a plain JSObject, which is the common case, we
         // know where to find the internal fields and can return the value directly.
-        let instance_type = Internals::GetInstanceType(obj);
-        if Internals::CanHaveInternalField(instance_type) {
-            let offset = Internals::kJSAPIObjectWithEmbedderSlotsHeaderSize
-                .wrapping_add(Internals::kEmbedderDataSlotSize.wrapping_mul(index));
-            // The tagged payload lives in the low kTaggedSize half of the slot (at
-            // kTaggedPayloadOffset == 0). Read it as a 32-bit field so the correct half
+        let instance_type = Internals::get_instance_type(obj);
+        if Internals::can_have_internal_field(instance_type) {
+            let offset = Internals::JSAPI_OBJECT_WITH_EMBEDDER_SLOTS_HEADER_SIZE
+                .wrapping_add(Internals::EMBEDDER_DATA_SLOT_SIZE.wrapping_mul(index));
+            // The tagged payload lives in the low TAGGED_SIZE half of the slot (at
+            // TAGGED_PAYLOAD_OFFSET == 0). Read it as a 32-bit field so the correct half
             // is picked on both little and big endian targets. A full width read plus
             // truncation would return the CppHeap pointer half on big endian.
-            let compressed = Internals::ReadRawField::<u32>(obj, offset);
-            let value = Internals::DecompressTaggedField(obj, compressed);
-            let isolate = Internals::GetCurrentIsolate();
-            return Local::<Data>::New_usize(isolate, value);
+            let compressed = Internals::read_raw_field::<u32>(obj, offset);
+            let value = Internals::decompress_tagged_field(obj, compressed);
+            let isolate = Internals::get_current_isolate();
+            return Local::<Data>::make_usize(isolate, value);
         }
-        Self::SlowGetInternalField(this, index)
+        Self::slow_get_internal_field(this, index)
     }
 
     #[inline(always)]
-    pub unsafe fn GetAlignedPointerFromInternalField_Isolate_ptr(
+    pub unsafe fn get_aligned_pointer_from_internal_field_isolate(
         this: *mut Self,
         isolate: *mut Isolate,
         index: i32,
         tag: u16,
     ) -> *mut rt::c_void {
-        Self::SlowGetAlignedPointerFromInternalField_Isolate_ptr(this, isolate, index, tag)
+        Self::slow_get_aligned_pointer_from_internal_field_isolate(this, isolate, index, tag)
     }
 
     /// *
     /// Gets a 2-byte-aligned native pointer from an internal field. This field
-    /// must have been set by SetAlignedPointerInInternalField, everything else
+    /// must have been set by set_aligned_pointer_in_internal_field, everything else
     /// leads to undefined behavior.
     #[inline(always)]
-    pub unsafe fn GetAlignedPointerFromInternalField(this: *mut Self, index: i32, tag: u16) -> *mut rt::c_void {
-        Self::SlowGetAlignedPointerFromInternalField(this, index, tag)
+    pub unsafe fn get_aligned_pointer_from_internal_field(this: *mut Self, index: i32, tag: u16) -> *mut rt::c_void {
+        Self::slow_get_aligned_pointer_from_internal_field(this, index, tag)
     }
 
     /// *
     /// Unwraps a JS wrapper object.
     ///
     /// \param tag The tag for retrieving the wrappable instance. Must match the
-    /// tag that has been used for a previous `Wrap()` operation.
+    /// tag that has been used for a previous `wrap()` operation.
     /// \param isolate The Isolate for the `wrapper` object.
     /// \param wrapper The JS wrapper object that should be unwrapped.
     /// \returns the C++ wrappable instance, or nullptr if the JS object has never
     /// been wrapped.
     #[inline(always)]
-    pub unsafe fn Unwrap<T: Copy, const TAG: u16>(isolate: *mut Isolate, wrapper: *const Local<Self>) -> *mut T {
-        let tag_range = TagRange::new_T(TAG, TAG);
-        let obj = ValueHelper::ValueAsAddress::<Self>(Local::<Self>::op_deref(wrapper));
-        ReadCppHeapPointerField::<T>(isolate, obj, Internals::kJSObjectHeaderSize, tag_range)
+    pub unsafe fn unwrap<T: Copy, const TAG: u16>(isolate: *mut Isolate, wrapper: *const Local<Self>) -> *mut T {
+        let tag_range = TagRange::with_last(TAG, TAG);
+        let obj = ValueHelper::value_as_address::<Self>(Local::<Self>::deref(wrapper));
+        read_cpp_heap_pointer_field::<T>(isolate, obj, Internals::JS_OBJECT_HEADER_SIZE, tag_range)
     }
 
     /// *
@@ -323,15 +341,15 @@ impl Object {
     /// \param wrapper The JS wrapper object.
     /// \param wrappable The C++ object instance that is wrapped by the JS object.
     #[inline(always)]
-    pub unsafe fn Wrap_Local_Object_ref<const TAG: u16>(
+    pub unsafe fn wrap<const TAG: u16>(
         isolate: *mut Isolate,
         wrapper: *const Local<Self>,
-        wrappable: *mut Object_Wrappable,
+        wrappable: *mut ObjectWrappable,
     ) {
-        let obj = ValueHelper::ValueAsAddress::<Self>(Local::<Self>::op_deref(wrapper));
-        Self::Wrap(isolate, obj, TAG, wrappable as *mut rt::c_void);
+        let obj = ValueHelper::value_as_address::<Self>(Local::<Self>::deref(wrapper));
+        Self::wrap_usize(isolate, obj, TAG, wrappable as *mut rt::c_void);
     }
 
     #[inline(always)]
-    pub unsafe fn Cast(value: *mut Value) -> *mut Self { value as *mut Self }
+    pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
 }

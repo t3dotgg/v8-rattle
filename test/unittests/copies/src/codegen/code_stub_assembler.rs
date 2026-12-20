@@ -4,78 +4,70 @@
 //
 // From src/codegen/code-stub-assembler.h
 
-use crate::lib::__functional::function::__Cr_function_7c2b3;
+use crate::lib::functional::function_2;
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::tnode::{BoolT, TNode};
 use crate::test_::unittests::codegen::code_stub_assembler_unittest::{
-    CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_178,
-    CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_183,
-    CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_184,
+    CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_4,
+    CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_5,
+    CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_6,
 };
 
 impl CodeStubAssembler {
-    /// Variadic version of LogicalOr. Callable arguments are short-circuited.
+    /// Variadic version of logical_or. Callable arguments are short-circuited.
     #[inline]
-    pub unsafe fn LogicalAny_TNode_BoolT_Lambda_Lambda_Lambda(
+    pub unsafe fn logical_any_test_body_closure(
         this: *mut Self,
         first: TNode<BoolT>,
-        second: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_178,
-        rest: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_183,
-        rest_4: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_184,
+        second: *mut CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_6,
+        rest: *mut CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_5,
+        rest_4: *mut CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_4,
     ) -> TNode<BoolT> {
         let first_node = first;
         {
-            rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
-            Self::LogicalOr(this, first_node, {
-                __Cr_function_7c2b3::<TNode<BoolT>>::__Cr_ctor_Lambda_void_Lambda_647_5305c(
-                    t_1.p(),
-                    CodeStubAssembler_LogicalAny_TNode_BoolT_Lambda_Lambda_Lambda_Lambda {
-                        second,
-                        rest_1: rest,
-                        rest_2: rest_4,
-                        this_: this,
-                    },
+            rt::temp!(t, function_2<TNode<BoolT>>);
+            Self::logical_or(this, first_node, {
+                function_2::<TNode<BoolT>>::construct::<LogicalAnyClosureTestBodyClosure>(
+                    t.p(),
+                    LogicalAnyClosureTestBodyClosure { second, rest_1: rest, rest_2: rest_4, this_: this },
                 );
-                t_1.live()
+                t.live()
             })
         }
     }
 
     #[inline]
-    pub unsafe fn LogicalAny_TNode_BoolT_Lambda_Lambda(
+    pub unsafe fn logical_any_bool_t(
         this: *mut Self,
         first: TNode<BoolT>,
-        second: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_183,
-        rest: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_184,
+        second: *mut CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_5,
+        rest: *mut CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_4,
     ) -> TNode<BoolT> {
         let first_node = first;
         {
-            rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
-            Self::LogicalOr(this, first_node, {
-                __Cr_function_7c2b3::<TNode<BoolT>>::__Cr_ctor_Lambda_void_Lambda_647_80d6c(
-                    t_1.p(),
-                    CodeStubAssembler_LogicalAny_TNode_BoolT_Lambda_Lambda_Lambda { second, rest, this_: this },
+            rt::temp!(t, function_2<TNode<BoolT>>);
+            Self::logical_or(this, first_node, {
+                function_2::<TNode<BoolT>>::construct::<LogicalAnyClosureBoolT>(
+                    t.p(),
+                    LogicalAnyClosureBoolT { second, rest, this_: this },
                 );
-                t_1.live()
+                t.live()
             })
         }
     }
 
     #[inline]
-    pub unsafe fn LogicalAny_TNode_BoolT_Lambda(
+    pub unsafe fn logical_any_test_body_closure_move(
         this: *mut Self,
         first: TNode<BoolT>,
-        second: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_184,
+        second: *mut CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_4,
     ) -> TNode<BoolT> {
         let first_node = first;
         {
-            rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
-            Self::LogicalOr(this, first_node, {
-                __Cr_function_7c2b3::<TNode<BoolT>>::__Cr_ctor_Lambda_void_Lambda_647_6cc23(
-                    t_1.p(),
-                    CodeStubAssembler_LogicalAny_TNode_BoolT_Lambda_Lambda { second },
-                );
-                t_1.live()
+            rt::temp!(t, function_2<TNode<BoolT>>);
+            Self::logical_or(this, first_node, {
+                function_2::<TNode<BoolT>>::construct::<LogicalAnyClosure>(t.p(), LogicalAnyClosure { second });
+                t.live()
             })
         }
     }
@@ -83,53 +75,53 @@ impl CodeStubAssembler {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CodeStubAssembler_LogicalAny_TNode_BoolT_Lambda_Lambda {
-    pub second: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_184,
+pub struct LogicalAnyClosure {
+    pub second: *mut CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_4,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CodeStubAssembler_LogicalAny_TNode_BoolT_Lambda_Lambda_Lambda {
-    pub second: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_183,
-    pub rest: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_184,
+pub struct LogicalAnyClosureBoolT {
+    pub second: *mut CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_5,
+    pub rest: *mut CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_4,
     pub this_: *mut CodeStubAssembler,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CodeStubAssembler_LogicalAny_TNode_BoolT_Lambda_Lambda_Lambda_Lambda {
-    pub second: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_178,
-    pub rest_1: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_183,
-    pub rest_2: *mut CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_184,
+pub struct LogicalAnyClosureTestBodyClosure {
+    pub second: *mut CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_6,
+    pub rest_1: *mut CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_5,
+    pub rest_2: *mut CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_4,
     pub this_: *mut CodeStubAssembler,
 }
 
-impl CodeStubAssembler_LogicalAny_TNode_BoolT_Lambda_Lambda_Lambda_Lambda {
+impl LogicalAnyClosureTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<BoolT> {
-        CodeStubAssembler::LogicalAny_TNode_BoolT_Lambda_Lambda(
+        CodeStubAssembler::logical_any_bool_t(
             (*this).this_,
-            CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_178::call((*this).second),
+            CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_6::call((*this).second),
             (*this).rest_1,
             (*this).rest_2,
         )
     }
 }
 
-impl CodeStubAssembler_LogicalAny_TNode_BoolT_Lambda_Lambda_Lambda {
+impl LogicalAnyClosureBoolT {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<BoolT> {
-        CodeStubAssembler::LogicalAny_TNode_BoolT_Lambda(
+        CodeStubAssembler::logical_any_test_body_closure_move(
             (*this).this_,
-            CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_183::call((*this).second),
+            CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_5::call((*this).second),
             (*this).rest,
         )
     }
 }
 
-impl CodeStubAssembler_LogicalAny_TNode_BoolT_Lambda_Lambda {
+impl LogicalAnyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<BoolT> {
-        CodeStubAssemblerTest_ShortCircuitLogicalOps_Test_TestBody_Lambda_184::call((*this).second)
+        CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_4::call((*this).second)
     }
 }

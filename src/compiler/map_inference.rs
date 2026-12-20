@@ -4,375 +4,25 @@
 //
 // From src/compiler/map-inference.cc, src/compiler/map-inference.h
 
-use crate::lib::__algorithm::any_of::__Cr_any_of_const_iterator_Lambda_const_iterator_const_iterator_Lambda_35_80bc1;
-use crate::lib::__functional::function::__Cr_function_8eaa9;
+use crate::experimental::redline::commands::minimize_command::Call;
+use crate::lib::algorithm::{all_of_2, all_of_const_iterator};
+use crate::lib::functional::function_3;
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::check;
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::graph_reducer::{Reducer, Reduction};
-use crate::src::compiler::heap_refs::{MapRef, ObjectData, ObjectRef};
+use crate::src::compiler::heap_refs::{MapRef, ObjectRef};
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::{Control, Effect, Node};
-use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::simplified_operator::{SimplifiedOperatorBuilder, check_maps_flag};
+use crate::src::compiler::node_properties::{InferMapsResult, NodeProperties};
+use crate::src::compiler::simplified_operator::{CheckMapsFlag, SimplifiedOperatorBuilder};
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::lib::__algorithm::all_of::{
-    __Cr_all_of_const_iterator_Lambda_const_iterator_const_iterator_Lambda_39_0afc8,
-    __Cr_all_of_const_iterator_Lambda_const_iterator_const_iterator_Lambda_39_f6a61,
-};
-use crate::src::objects::instance_type::{InstanceType, IsJSReceiver_InstanceType, IsString_InstanceType};
-use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSet_MapRef_const_iterator};
-
-impl MapInference {
-    pub unsafe fn ctor(this: *mut Self, broker: *mut JSHeapBroker, object: *mut Node, effect: Effect) {
-        (*this).broker_ = broker;
-        (*this).object_ = object;
-        (*this).maps_ = ZoneCompactSet::<MapRef>::new();
-        let result = NodeProperties::InferMapsUnsafe((*this).broker_, (*this).object_, effect, &raw mut (*this).maps_);
-        (*this).maps_state_ = if result == NodeProperties::kUnreliableMaps {
-            Self::kUnreliableDontNeedGuard
-        } else {
-            Self::kReliableOrGuarded
-        };
-    }
-
-    /// The destructor checks that the information has been made reliable (if
-    /// necessary) and force-crashes if not.
-    pub unsafe fn dtor(this: *mut Self) {
-        rt::check!(Self::Safe(this), V8_Fatal, c"Safe()");
-    }
-
-    pub unsafe fn Safe(this: *const Self) -> bool { (*this).maps_state_ != Self::kUnreliableNeedGuard }
-
-    pub unsafe fn SetNeedGuardIfUnreliable(this: *mut Self) {
-        rt::check!(Self::HaveMaps(this), V8_Fatal, c"HaveMaps()");
-        if (*this).maps_state_ == Self::kUnreliableDontNeedGuard {
-            (*this).maps_state_ = Self::kUnreliableNeedGuard;
-        }
-    }
-
-    pub unsafe fn SetGuarded(this: *mut Self) { (*this).maps_state_ = Self::kReliableOrGuarded; }
-
-    /// Is there any information at all?
-    pub unsafe fn HaveMaps(this: *const Self) -> bool { !(*this).maps_.is_empty() }
-
-    /// These queries don't require a guard.
-    ///
-    pub unsafe fn AllOfInstanceTypesAreJSReceiver(this: *const Self) -> bool {
-        rt::temp!(t_1, __Cr_function_8eaa9<InstanceType>);
-        <__Cr_function_8eaa9<InstanceType>>::__Cr_ctor_fn_void_fn_647_62ca2(t_1.p(), Some(IsJSReceiver_InstanceType));
-        Self::AllOfInstanceTypesUnsafe(this, t_1.live())
-    }
-
-    /// Here, {type} must not be a String type.
-    pub unsafe fn AllOfInstanceTypesAre(this: *const Self, type_: InstanceType) -> bool {
-        rt::check!(!IsString_InstanceType(type_), V8_Fatal, c"!InstanceTypeChecker::IsString(type)");
-        {
-            rt::temp!(t_1, __Cr_function_8eaa9<InstanceType>);
-            <__Cr_function_8eaa9<InstanceType>>::__Cr_ctor_Lambda_void_Lambda_647_6e3d1(
-                t_1.p(),
-                MapInference_AllOfInstanceTypesAre_Lambda { type_ },
-            );
-            Self::AllOfInstanceTypesUnsafe(this, t_1.live())
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MapInference_AllOfInstanceTypesAre_Lambda {
-    pub type_: InstanceType,
-}
-
-impl MapInference_AllOfInstanceTypesAre_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, other: InstanceType) -> bool { (*this).type_ == other }
-}
-
-impl MapInference {
-    pub unsafe fn AnyOfInstanceTypesAre(this: *const Self, type_: InstanceType) -> bool {
-        rt::check!(!IsString_InstanceType(type_), V8_Fatal, c"!InstanceTypeChecker::IsString(type)");
-        {
-            rt::temp!(t_1, __Cr_function_8eaa9<InstanceType>);
-            <__Cr_function_8eaa9<InstanceType>>::__Cr_ctor_Lambda_void_Lambda_647_05d12(
-                t_1.p(),
-                MapInference_AnyOfInstanceTypesAre_Lambda { type_ },
-            );
-            Self::AnyOfInstanceTypesUnsafe(this, t_1.live())
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MapInference_AnyOfInstanceTypesAre_Lambda {
-    pub type_: InstanceType,
-}
-
-impl MapInference_AnyOfInstanceTypesAre_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, other: InstanceType) -> bool { (*this).type_ == other }
-}
-
-impl MapInference {
-    pub unsafe fn AllOfInstanceTypes(this: *mut Self, f: *mut __Cr_function_8eaa9<InstanceType>) -> bool {
-        Self::SetNeedGuardIfUnreliable(this);
-        Self::AllOfInstanceTypesUnsafe(
-            this,
-            &mut rt::scoped(<__Cr_function_8eaa9<InstanceType>>::__Cr_new_function_fn_ref_7d95f(f)).0,
-        )
-    }
-
-    pub unsafe fn AllOfInstanceTypesUnsafe(this: *const Self, f: *mut __Cr_function_8eaa9<InstanceType>) -> bool {
-        rt::check!(Self::HaveMaps(this), V8_Fatal, c"HaveMaps()");
-        let mut instance_type = MapInference_AllOfInstanceTypesUnsafe_Lambda {
-            f: <__Cr_function_8eaa9<InstanceType>>::__Cr_new_function_fn_ref_7d95f(f),
-        };
-        let _instance_type = rt::guard(&raw mut instance_type);
-        __Cr_all_of_const_iterator_Lambda_const_iterator_const_iterator_Lambda_39_f6a61(
-            ZoneCompactSet::<MapRef>::begin(&raw const (*this).maps_),
-            ZoneCompactSet::<MapRef>::end(&raw const (*this).maps_),
-            &mut rt::scoped(MapInference_AllOfInstanceTypesUnsafe_Lambda::new(&raw const instance_type)).0,
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MapInference_AllOfInstanceTypesUnsafe_Lambda {
-    pub f: __Cr_function_8eaa9<InstanceType>,
-}
-
-impl rt::Destroy for MapInference_AllOfInstanceTypesUnsafe_Lambda {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapInference_AllOfInstanceTypesUnsafe_Lambda) {
-        MapInference_AllOfInstanceTypesUnsafe_Lambda::dtor(this)
-    }
-}
-
-impl MapInference_AllOfInstanceTypesUnsafe_Lambda {
-    #[inline]
-    pub unsafe fn new(p1: *const Self) -> Self {
-        Self { f: <__Cr_function_8eaa9<InstanceType>>::__Cr_new_function_fn_ref_7d95f(&raw const (*p1).f) }
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, map: MapRef) -> bool {
-        <__Cr_function_8eaa9<InstanceType>>::__Cr_call_T_const_a7ced(
-            &raw const (*this).f,
-            MapRef::instance_type(&raw const map),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { <__Cr_function_8eaa9<InstanceType>>::__Cr_dtor_30049(&raw mut (*this).f); }
-}
-
-impl MapInference {
-    pub unsafe fn AnyOfInstanceTypesUnsafe(this: *const Self, f: *mut __Cr_function_8eaa9<InstanceType>) -> bool {
-        rt::check!(Self::HaveMaps(this), V8_Fatal, c"HaveMaps()");
-        let mut instance_type = MapInference_AnyOfInstanceTypesUnsafe_Lambda {
-            f: <__Cr_function_8eaa9<InstanceType>>::__Cr_new_function_fn_ref_7d95f(f),
-        };
-        let _instance_type = rt::guard(&raw mut instance_type);
-        __Cr_any_of_const_iterator_Lambda_const_iterator_const_iterator_Lambda_35_80bc1(
-            ZoneCompactSet::<MapRef>::begin(&raw const (*this).maps_),
-            ZoneCompactSet::<MapRef>::end(&raw const (*this).maps_),
-            &mut rt::scoped(MapInference_AnyOfInstanceTypesUnsafe_Lambda::new(&raw const instance_type)).0,
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MapInference_AnyOfInstanceTypesUnsafe_Lambda {
-    pub f: __Cr_function_8eaa9<InstanceType>,
-}
-
-impl rt::Destroy for MapInference_AnyOfInstanceTypesUnsafe_Lambda {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut MapInference_AnyOfInstanceTypesUnsafe_Lambda) {
-        MapInference_AnyOfInstanceTypesUnsafe_Lambda::dtor(this)
-    }
-}
-
-impl MapInference_AnyOfInstanceTypesUnsafe_Lambda {
-    #[inline]
-    pub unsafe fn new(p1: *const Self) -> Self {
-        Self { f: <__Cr_function_8eaa9<InstanceType>>::__Cr_new_function_fn_ref_7d95f(&raw const (*p1).f) }
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, map: MapRef) -> bool {
-        <__Cr_function_8eaa9<InstanceType>>::__Cr_call_T_const_a7ced(
-            &raw const (*this).f,
-            MapRef::instance_type(&raw const map),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { <__Cr_function_8eaa9<InstanceType>>::__Cr_dtor_30049(&raw mut (*this).f); }
-}
-
-impl MapInference {
-    /// These queries require a guard. (Even instance types are generally not
-    /// reliable because of how the representation of a string can change.)
-    pub unsafe fn GetMaps(this: *mut Self) -> *const ZoneCompactSet<MapRef> {
-        Self::SetNeedGuardIfUnreliable(this);
-        &raw const (*this).maps_
-    }
-
-    pub unsafe fn Is(this: *mut Self, expected_map: MapRef) -> bool {
-        if !Self::HaveMaps(this) {
-            return false;
-        }
-        if (*this).maps_.size::<ObjectData>() != 1 {
-            return false;
-        }
-        ObjectRef::equals(
-            &mut (*this).maps_.internal_at_usize_const_2c610(0) as *mut MapRef as *const ObjectRef,
-            expected_map.base.base,
-        )
-    }
-
-    /// Inserts map checks even if maps were already reliable.
-    pub unsafe fn InsertMapChecks(
-        this: *mut Self,
-        jsgraph: *mut JSGraph,
-        effect: *mut Effect,
-        control: Control,
-        feedback: *const FeedbackSource,
-    ) {
-        rt::check!(Self::HaveMaps(this), V8_Fatal, c"HaveMaps()");
-        rt::check!((*feedback).IsValid(), V8_Fatal, c"feedback.IsValid()");
-        Effect::op_assign(
-            effect,
-            TFGraph::NewNode_Node_ptr_Effect_Control(
-                MachineGraph::graph(jsgraph as *const MachineGraph),
-                SimplifiedOperatorBuilder::CheckMaps(
-                    JSGraph::simplified(jsgraph),
-                    <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kNone),
-                    (*this).maps_,
-                    feedback,
-                ),
-                (*this).object_,
-                *effect,
-                control,
-            ),
-        );
-        Self::SetGuarded(this);
-    }
-
-    /// These methods provide a guard.
-    ///
-    /// Returns true iff maps were already reliable or stability dependencies were
-    /// successfully recorded.
-    pub unsafe fn RelyOnMapsViaStability(this: *mut Self, dependencies: *mut CompilationDependencies) -> bool {
-        rt::check!(Self::HaveMaps(this), V8_Fatal, c"HaveMaps()");
-        Self::RelyOnMapsHelper(
-            this,
-            dependencies,
-            std::ptr::null_mut::<JSGraph>(),
-            std::ptr::null_mut::<Effect>(),
-            Control::new(std::ptr::null_mut::<Node>()),
-            &FeedbackSource::new(),
-        )
-    }
-
-    /// Records stability dependencies if possible, otherwise it inserts map
-    /// checks. Does nothing if maps were already reliable. Returns true iff
-    /// dependencies were taken.
-    pub unsafe fn RelyOnMapsPreferStability(
-        this: *mut Self,
-        dependencies: *mut CompilationDependencies,
-        jsgraph: *mut JSGraph,
-        effect: *mut Effect,
-        control: Control,
-        feedback: *const FeedbackSource,
-    ) -> bool {
-        rt::check!(Self::HaveMaps(this), V8_Fatal, c"HaveMaps()");
-        if Self::Safe(this) {
-            return false;
-        }
-        if Self::RelyOnMapsViaStability(this, dependencies) {
-            return true;
-        }
-        rt::check!(
-            Self::RelyOnMapsHelper(
-                this,
-                std::ptr::null_mut::<CompilationDependencies>(),
-                jsgraph,
-                effect,
-                control,
-                feedback
-            ),
-            V8_Fatal,
-            c"RelyOnMapsHelper(nullptr, jsgraph, effect, control, feedback)"
-        );
-        false
-    }
-
-    pub unsafe fn RelyOnMapsHelper(
-        this: *mut Self,
-        dependencies: *mut CompilationDependencies,
-        jsgraph: *mut JSGraph,
-        effect: *mut Effect,
-        control: Control,
-        feedback: *const FeedbackSource,
-    ) -> bool {
-        if Self::Safe(this) {
-            return true;
-        }
-        let is_stable = MapInference_RelyOnMapsHelper_Lambda { _empty: 0 };
-        if !dependencies.is_null()
-            && __Cr_all_of_const_iterator_Lambda_const_iterator_const_iterator_Lambda_39_0afc8(
-                ZoneCompactSet::<MapRef>::begin(&raw const (*this).maps_),
-                ZoneCompactSet::<MapRef>::end(&raw const (*this).maps_),
-                is_stable,
-            )
-        {
-            let mut begin_1 = ZoneCompactSet::<MapRef>::begin(&raw const (*this).maps_);
-            let end_1 = ZoneCompactSet::<MapRef>::end(&raw const (*this).maps_);
-            while begin_1.op_ne(end_1) {
-                let map = begin_1.op_deref();
-                CompilationDependencies::DependOnStableMap(dependencies, map);
-                ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
-            }
-            Self::SetGuarded(this);
-            true
-        } else if (*feedback).IsValid() {
-            Self::InsertMapChecks(this, jsgraph, effect, control, feedback);
-            true
-        } else {
-            false
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MapInference_RelyOnMapsHelper_Lambda {
-    pub _empty: u8,
-}
-
-impl MapInference_RelyOnMapsHelper_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, map: MapRef) -> bool { MapRef::is_stable(&raw const map) }
-}
-
-impl MapInference {
-    /// Internally marks the maps as reliable (thus bypassing the safety check) and
-    /// returns the NoChange reduction. USE THIS ONLY WHEN RETURNING, e.g.:
-    ///   if (foo) return inference.NoChange();
-    pub unsafe fn NoChange(this: *mut Self) -> Reduction {
-        Self::SetGuarded(this);
-        ZoneCompactSet::<MapRef>::clear(&raw mut (*this).maps_); // Just to make some CHECKs fail if {this} gets used after.
-        Reducer::NoChange()
-    }
-}
+use crate::src::copies::lib::algorithm::any_of_const_iterator;
+use crate::src::objects::instance_type::{InstanceType, is_js_receiver, is_string};
+use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSetConstIterator};
 
 /// The MapInference class provides access to the "inferred" maps of an
 /// {object}. This information can be either "reliable", meaning that the object
@@ -387,20 +37,382 @@ impl MapInference {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MapInference {
-    pub broker_: *mut JSHeapBroker,
-    pub object_: *mut Node,
-    pub maps_: ZoneCompactSet<MapRef>,
-    pub maps_state_: MapInference_Enum,
+    pub broker: *mut JSHeapBroker,
+    pub object: *mut Node,
+    pub maps: ZoneCompactSet<MapRef>,
+    pub maps_state: MapInferenceEnum,
+}
+
+pub type MapInferenceEnum = u32;
+impl MapInference {
+    pub const RELIABLE_OR_GUARDED: MapInferenceEnum = 0;
+    pub const UNRELIABLE_DONT_NEED_GUARD: MapInferenceEnum = 1;
+    pub const UNRELIABLE_NEED_GUARD: MapInferenceEnum = 2;
 }
 
 impl rt::Destroy for MapInference {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapInference) { MapInference::dtor(this) }
+    unsafe fn destroy(this: *mut MapInference) { MapInference::destroy(this) }
 }
 
-pub type MapInference_Enum = u32;
 impl MapInference {
-    pub const kReliableOrGuarded: MapInference_Enum = 0;
-    pub const kUnreliableDontNeedGuard: MapInference_Enum = 1;
-    pub const kUnreliableNeedGuard: MapInference_Enum = 2;
+    pub unsafe fn construct(this: *mut Self, broker: *mut JSHeapBroker, object: *mut Node, effect: Effect) {
+        (*this).broker = broker;
+        (*this).object = object;
+        (*this).maps = ZoneCompactSet::<MapRef>::new();
+        let result = NodeProperties::infer_maps_unsafe((*this).broker, (*this).object, effect, &raw mut (*this).maps);
+        (*this).maps_state = if matches!(result, InferMapsResult::UnreliableMaps) {
+            Self::UNRELIABLE_DONT_NEED_GUARD
+        } else {
+            Self::RELIABLE_OR_GUARDED
+        };
+    }
+
+    /// The destructor checks that the information has been made reliable (if
+    /// necessary) and force-crashes if not.
+    pub unsafe fn destroy(this: *mut Self) {
+        check!(Self::safe(this), c"Safe()");
+    }
+
+    pub unsafe fn safe(this: *const Self) -> bool { (*this).maps_state != Self::UNRELIABLE_NEED_GUARD }
+
+    pub unsafe fn set_need_guard_if_unreliable(this: *mut Self) {
+        check!(Self::have_maps(this), c"HaveMaps()");
+        if (*this).maps_state == Self::UNRELIABLE_DONT_NEED_GUARD {
+            (*this).maps_state = Self::UNRELIABLE_NEED_GUARD;
+        }
+    }
+
+    pub unsafe fn set_guarded(this: *mut Self) { (*this).maps_state = Self::RELIABLE_OR_GUARDED; }
+
+    /// Is there any information at all?
+    pub unsafe fn have_maps(this: *const Self) -> bool { !(*this).maps.is_empty() }
+
+    /// These queries don't require a guard.
+    ///
+    pub unsafe fn all_of_instance_types_are_js_receiver(this: *const Self) -> bool {
+        rt::temp!(t, function_3<InstanceType>);
+        <function_3<InstanceType>>::construct(t.p(), Some(is_js_receiver));
+        Self::all_of_instance_types_unsafe(this, t.live())
+    }
+
+    /// Here, {type} must not be a String type.
+    pub unsafe fn all_of_instance_types_are(this: *const Self, type_: InstanceType) -> bool {
+        check!(!is_string(type_), c"!InstanceTypeChecker::IsString(type)");
+        {
+            rt::temp!(t, function_3<InstanceType>);
+            <function_3<InstanceType>>::construct_2::<MapInferenceAllOfInstanceTypesAreClosure>(
+                t.p(),
+                MapInferenceAllOfInstanceTypesAreClosure { type_ },
+            );
+            Self::all_of_instance_types_unsafe(this, t.live())
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapInferenceAllOfInstanceTypesAreClosure {
+    pub type_: InstanceType,
+}
+
+impl MapInferenceAllOfInstanceTypesAreClosure {
+    #[inline]
+    pub unsafe fn call(this: *const Self, other: InstanceType) -> bool { (*this).type_ == other }
+}
+
+impl Call<InstanceType, bool, 0, (), 0> for MapInferenceAllOfInstanceTypesAreClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, other: InstanceType) -> bool {
+        MapInferenceAllOfInstanceTypesAreClosure::call(this, other)
+    }
+}
+
+impl MapInference {
+    pub unsafe fn any_of_instance_types_are(this: *const Self, type_: InstanceType) -> bool {
+        check!(!is_string(type_), c"!InstanceTypeChecker::IsString(type)");
+        {
+            rt::temp!(t, function_3<InstanceType>);
+            <function_3<InstanceType>>::construct_2::<AnyOfInstanceTypesAreClosure>(
+                t.p(),
+                AnyOfInstanceTypesAreClosure { type_ },
+            );
+            Self::any_of_instance_types_unsafe(this, t.live())
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AnyOfInstanceTypesAreClosure {
+    pub type_: InstanceType,
+}
+
+impl AnyOfInstanceTypesAreClosure {
+    #[inline]
+    pub unsafe fn call(this: *const Self, other: InstanceType) -> bool { (*this).type_ == other }
+}
+
+impl Call<InstanceType, bool, 0, (), 0> for AnyOfInstanceTypesAreClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, other: InstanceType) -> bool { AnyOfInstanceTypesAreClosure::call(this, other) }
+}
+
+impl MapInference {
+    pub unsafe fn all_of_instance_types(this: *mut Self, f: *mut function_3<InstanceType>) -> bool {
+        Self::set_need_guard_if_unreliable(this);
+        Self::all_of_instance_types_unsafe(this, &mut rt::scoped(<function_3<InstanceType>>::new_copy(f)).0)
+    }
+
+    pub unsafe fn all_of_instance_types_unsafe(this: *const Self, f: *mut function_3<InstanceType>) -> bool {
+        check!(Self::have_maps(this), c"HaveMaps()");
+        rt::scoped!(
+            MapInferenceAllOfInstanceTypesUnsafeClosure,
+            instance_type = MapInferenceAllOfInstanceTypesUnsafeClosure { f: <function_3<InstanceType>>::new_copy(f) }
+        );
+        all_of_const_iterator::<MapInferenceAllOfInstanceTypesUnsafeClosure>(
+            ZoneCompactSet::<MapRef>::begin(&raw const (*this).maps),
+            ZoneCompactSet::<MapRef>::end(&raw const (*this).maps),
+            &mut rt::scoped(MapInferenceAllOfInstanceTypesUnsafeClosure::new_copy(&raw const instance_type)).0,
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MapInferenceAllOfInstanceTypesUnsafeClosure {
+    pub f: function_3<InstanceType>,
+}
+
+impl MapInferenceAllOfInstanceTypesUnsafeClosure {
+    #[inline]
+    pub unsafe fn new_copy(p1: *const Self) -> Self {
+        Self { f: <function_3<InstanceType>>::new_copy(&raw const (*p1).f) }
+    }
+
+    #[inline]
+    pub unsafe fn call(this: *const Self, map: MapRef) -> bool {
+        <function_3<InstanceType>>::call(&raw const (*this).f, MapRef::instance_type(&raw const map))
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { <function_3<InstanceType>>::destroy(&raw mut (*this).f); }
+}
+
+impl rt::Destroy for MapInferenceAllOfInstanceTypesUnsafeClosure {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapInferenceAllOfInstanceTypesUnsafeClosure) {
+        MapInferenceAllOfInstanceTypesUnsafeClosure::destroy(this)
+    }
+}
+
+impl Call<MapRef, bool, 0, (), 0> for MapInferenceAllOfInstanceTypesUnsafeClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, map: MapRef) -> bool {
+        MapInferenceAllOfInstanceTypesUnsafeClosure::call(this, map)
+    }
+}
+
+impl MapInference {
+    pub unsafe fn any_of_instance_types_unsafe(this: *const Self, f: *mut function_3<InstanceType>) -> bool {
+        check!(Self::have_maps(this), c"HaveMaps()");
+        rt::scoped!(
+            AnyOfInstanceTypesUnsafeClosure,
+            instance_type = AnyOfInstanceTypesUnsafeClosure { f: <function_3<InstanceType>>::new_copy(f) }
+        );
+        any_of_const_iterator(
+            ZoneCompactSet::<MapRef>::begin(&raw const (*this).maps),
+            ZoneCompactSet::<MapRef>::end(&raw const (*this).maps),
+            &mut rt::scoped(AnyOfInstanceTypesUnsafeClosure::new_copy(&raw const instance_type)).0,
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AnyOfInstanceTypesUnsafeClosure {
+    pub f: function_3<InstanceType>,
+}
+
+impl AnyOfInstanceTypesUnsafeClosure {
+    #[inline]
+    pub unsafe fn new_copy(p1: *const Self) -> Self {
+        Self { f: <function_3<InstanceType>>::new_copy(&raw const (*p1).f) }
+    }
+
+    #[inline]
+    pub unsafe fn call(this: *const Self, map: MapRef) -> bool {
+        <function_3<InstanceType>>::call(&raw const (*this).f, MapRef::instance_type(&raw const map))
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { <function_3<InstanceType>>::destroy(&raw mut (*this).f); }
+}
+
+impl rt::Destroy for AnyOfInstanceTypesUnsafeClosure {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut AnyOfInstanceTypesUnsafeClosure) { AnyOfInstanceTypesUnsafeClosure::destroy(this) }
+}
+
+impl Call<MapRef, bool, 0, (), 0> for AnyOfInstanceTypesUnsafeClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, map: MapRef) -> bool { AnyOfInstanceTypesUnsafeClosure::call(this, map) }
+}
+
+impl MapInference {
+    /// These queries require a guard. (Even instance types are generally not
+    /// reliable because of how the representation of a string can change.)
+    pub unsafe fn get_maps(this: *mut Self) -> *const ZoneCompactSet<MapRef> {
+        Self::set_need_guard_if_unreliable(this);
+        &raw const (*this).maps
+    }
+
+    pub unsafe fn is(this: *mut Self, expected_map: MapRef) -> bool {
+        if !Self::have_maps(this) {
+            return false;
+        }
+        if (*this).maps.size() != 1 {
+            return false;
+        }
+        ObjectRef::equals(&mut (*this).maps.at(0) as *mut MapRef as *const ObjectRef, expected_map.base.base)
+    }
+
+    /// Inserts map checks even if maps were already reliable.
+    pub unsafe fn insert_map_checks(
+        this: *mut Self,
+        jsgraph: *mut JSGraph,
+        effect: *mut Effect,
+        control: Control,
+        feedback: *const FeedbackSource,
+    ) {
+        check!(Self::have_maps(this), c"HaveMaps()");
+        check!((*feedback).is_valid(), c"feedback.IsValid()");
+        Effect::assign(
+            effect,
+            TFGraph::new_node_effect_node_control(
+                MachineGraph::graph(jsgraph as *const MachineGraph),
+                SimplifiedOperatorBuilder::check_maps(
+                    JSGraph::simplified(jsgraph),
+                    <Flags<CheckMapsFlag, u8>>::from_flag_check_maps_flag(CheckMapsFlag::None),
+                    (*this).maps,
+                    feedback,
+                ),
+                (*this).object,
+                *effect,
+                control,
+            ),
+        );
+        Self::set_guarded(this);
+    }
+
+    /// These methods provide a guard.
+    ///
+    /// Returns true iff maps were already reliable or stability dependencies were
+    /// successfully recorded.
+    pub unsafe fn rely_on_maps_via_stability(this: *mut Self, dependencies: *mut CompilationDependencies) -> bool {
+        check!(Self::have_maps(this), c"HaveMaps()");
+        Self::rely_on_maps_helper(
+            this,
+            dependencies,
+            std::ptr::null_mut::<JSGraph>(),
+            std::ptr::null_mut::<Effect>(),
+            Control::new(std::ptr::null_mut::<Node>()),
+            &FeedbackSource::new(),
+        )
+    }
+
+    /// Records stability dependencies if possible, otherwise it inserts map
+    /// checks. Does nothing if maps were already reliable. Returns true iff
+    /// dependencies were taken.
+    pub unsafe fn rely_on_maps_prefer_stability(
+        this: *mut Self,
+        dependencies: *mut CompilationDependencies,
+        jsgraph: *mut JSGraph,
+        effect: *mut Effect,
+        control: Control,
+        feedback: *const FeedbackSource,
+    ) -> bool {
+        check!(Self::have_maps(this), c"HaveMaps()");
+        if Self::safe(this) {
+            return false;
+        }
+        if Self::rely_on_maps_via_stability(this, dependencies) {
+            return true;
+        }
+        check!(
+            Self::rely_on_maps_helper(
+                this,
+                std::ptr::null_mut::<CompilationDependencies>(),
+                jsgraph,
+                effect,
+                control,
+                feedback
+            ),
+            c"RelyOnMapsHelper(nullptr, jsgraph, effect, control, feedback)"
+        );
+        false
+    }
+
+    pub unsafe fn rely_on_maps_helper(
+        this: *mut Self,
+        dependencies: *mut CompilationDependencies,
+        jsgraph: *mut JSGraph,
+        effect: *mut Effect,
+        control: Control,
+        feedback: *const FeedbackSource,
+    ) -> bool {
+        if Self::safe(this) {
+            return true;
+        }
+        let is_stable = RelyOnMapsHelperClosure { _empty: 0 };
+        if !dependencies.is_null()
+            && all_of_2::<ZoneCompactSetConstIterator, RelyOnMapsHelperClosure>(
+                ZoneCompactSet::<MapRef>::begin(&raw const (*this).maps),
+                ZoneCompactSet::<MapRef>::end(&raw const (*this).maps),
+                is_stable,
+            )
+        {
+            let mut begin = ZoneCompactSet::<MapRef>::begin(&raw const (*this).maps);
+            let end = ZoneCompactSet::<MapRef>::end(&raw const (*this).maps);
+            while begin.ne(end) {
+                let map = begin.deref();
+                CompilationDependencies::depend_on_stable_map(dependencies, map);
+                ZoneCompactSetConstIterator::inc(&raw mut begin);
+            }
+            Self::set_guarded(this);
+            true
+        } else if (*feedback).is_valid() {
+            Self::insert_map_checks(this, jsgraph, effect, control, feedback);
+            true
+        } else {
+            false
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RelyOnMapsHelperClosure {
+    pub _empty: u8,
+}
+
+impl RelyOnMapsHelperClosure {
+    #[inline]
+    pub unsafe fn call(this: *const Self, map: MapRef) -> bool { MapRef::is_stable(&raw const map) }
+}
+
+impl Call<MapRef, bool, 0, (), 0> for RelyOnMapsHelperClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, map: MapRef) -> bool { RelyOnMapsHelperClosure::call(this, map) }
+}
+
+impl MapInference {
+    /// Internally marks the maps as reliable (thus bypassing the safety check) and
+    /// returns the no_change reduction. USE THIS ONLY WHEN RETURNING, e.g.:
+    ///   if (foo) return inference.no_change();
+    pub unsafe fn no_change(this: *mut Self) -> Reduction {
+        Self::set_guarded(this);
+        ZoneCompactSet::<MapRef>::clear(&raw mut (*this).maps); // Just to make some CHECKs fail if {this} gets used after.
+        Reducer::no_change()
+    }
 }

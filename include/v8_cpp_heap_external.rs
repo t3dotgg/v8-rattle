@@ -22,12 +22,12 @@ pub struct CppHeapExternal {
 
 impl CppHeapExternal {
     #[inline]
-    pub unsafe fn New<T: Copy>(isolate: *mut Isolate, value: *mut T, tag: CppHeapPointerTag) -> Local<Self> {
-        Self::NewImpl(isolate, value as *mut rt::c_void, tag)
+    pub unsafe fn make<T: Copy>(isolate: *mut Isolate, value: *mut T, tag: CppHeapPointerTag) -> Local<Self> {
+        Self::new_impl(isolate, value as *mut rt::c_void, tag)
     }
 
     #[inline]
-    pub unsafe fn Value<T: Copy>(this: *const Self, isolate: *mut Isolate, tag_range: TagRange) -> *mut T {
-        Self::ValueImpl(this, isolate, tag_range) as *mut T
+    pub unsafe fn value<T: Copy>(this: *const Self, isolate: *mut Isolate, tag_range: TagRange) -> *mut T {
+        Self::value_impl(this, isolate, tag_range) as *mut T
     }
 }

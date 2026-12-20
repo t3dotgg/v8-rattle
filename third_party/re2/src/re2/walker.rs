@@ -4,196 +4,207 @@
 //
 // From third_party/re2/src/re2/walker-inl.h
 
-use crate::imports::ctor_i8_ptr_i32_LogSeverity;
-use crate::lib::deque::__Cr_deque_04573;
-use crate::lib::stack::{
-    stack, stack_WalkState_Frag, stack_WalkState_Info_ptr, stack_WalkState_Regexp_ptr, stack_WalkState_bool,
-    stack_WalkState_i32,
-};
-use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
-use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
-use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
+use crate::imports::construct_with_file_and_severity;
+use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
+use crate::lib::absl::log::internal::log_message::LogMessage;
+use crate::lib::absl::log::internal::voidify::Voidify;
+use crate::lib::deque::deque;
+use crate::lib::stack::{StackBool, StackFrag, StackI32WalkStateDeque, StackPrefilterInfo, StackRegexp, stack};
 use crate::third_party::re2::src::re2::compile::{Compiler, Frag};
-use crate::third_party::re2::src::re2::prefilter::{Prefilter_Info, Prefilter_Info_Walker};
+use crate::third_party::re2::src::re2::prefilter::{InfoWalker, PrefilterInfo};
 use crate::third_party::re2::src::re2::regexp::Regexp;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Regexp_Walker_vtable<T> {
-    pub destroy: unsafe fn(*mut Regexp_Walker<T>),
-    pub delete: unsafe fn(*mut Regexp_Walker<T>),
-    pub PreVisit: unsafe fn(*mut Regexp_Walker<T>, *mut Regexp, T, *mut bool) -> T,
-    pub PostVisit: unsafe fn(*mut Regexp_Walker<T>, *mut Regexp, T, T, *mut T, i32) -> T,
-    pub Copy_: unsafe fn(*mut Regexp_Walker<T>, T) -> T,
-    pub ShortVisit: unsafe fn(*mut Regexp_Walker<T>, *mut Regexp, T) -> T,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Regexp_Walker<T> {
+pub struct RegexpWalker<T> {
     pub vptr: *const rt::Table,
     /// Walk state for the entire traversal.
-    pub stack_: stack<WalkState<T>, __Cr_deque_04573<WalkState<T>>>,
-    pub stopped_early_: bool,
-    pub max_visits_: i32,
+    pub stack: stack<WalkState<T>, deque<WalkState<T>>>,
+    pub stopped_early: bool,
+    pub max_visits: i32,
 }
 
-pub static Regexp_Walker_bool_VTABLE: rt::Const<(rt::VTable<Regexp_Walker_vtable<bool>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: Regexp_Walker_vtable::<bool> {
-            destroy: Regexp_Walker::<bool>::re2_dtor_50122,
-            delete: |p0| unsafe {
-                Regexp_Walker::<bool>::re2_dtor_50122(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            PreVisit: Regexp_Walker::<bool>::PreVisit_bool,
-            PostVisit: Regexp_Walker::<bool>::PostVisit_bool,
-            Copy_: Regexp_Walker::<bool>::Copy__bool,
-            ShortVisit: |p0, p1, p2| rt::pure_virtual(),
-        },
-    },));
-
-pub static Regexp_Walker_i32_VTABLE: rt::Const<(rt::VTable<Regexp_Walker_vtable<i32>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: Regexp_Walker_vtable::<i32> {
-            destroy: Regexp_Walker::<i32>::re2_dtor_bd4dd,
-            delete: |p0| unsafe {
-                Regexp_Walker::<i32>::re2_dtor_bd4dd(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            PreVisit: Regexp_Walker::<i32>::PreVisit,
-            PostVisit: Regexp_Walker::<i32>::PostVisit,
-            Copy_: Regexp_Walker::<i32>::Copy_,
-            ShortVisit: |p0, p1, p2| rt::pure_virtual(),
-        },
-    },));
-
-pub static Regexp_Walker_Frag_VTABLE: rt::Const<(rt::VTable<Regexp_Walker_vtable<Frag>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: Regexp_Walker_vtable::<Frag> {
-            destroy: Regexp_Walker::<Frag>::re2_dtor_304ca,
-            delete: |p0| unsafe {
-                Regexp_Walker::<Frag>::re2_dtor_304ca(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            PreVisit: Regexp_Walker::<Frag>::PreVisit_Frag,
-            PostVisit: Regexp_Walker::<Frag>::PostVisit_Frag,
-            Copy_: Regexp_Walker::<Frag>::Copy__Frag,
-            ShortVisit: |p0, p1, p2| rt::pure_virtual(),
-        },
-    },));
-
-pub static Regexp_Walker_Info_ptr_VTABLE: rt::Const<(rt::VTable<Regexp_Walker_vtable<*mut Prefilter_Info>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: Regexp_Walker_vtable::<*mut Prefilter_Info> {
-            destroy: Regexp_Walker::<*mut Prefilter_Info>::re2_dtor_a7e49,
-            delete: |p0| unsafe {
-                Regexp_Walker::<*mut Prefilter_Info>::re2_dtor_a7e49(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            PreVisit: Regexp_Walker::<*mut Prefilter_Info>::PreVisit_Info_ptr,
-            PostVisit: Regexp_Walker::<*mut Prefilter_Info>::PostVisit_Info_ptr,
-            Copy_: Regexp_Walker::<*mut Prefilter_Info>::Copy__Info_ptr,
-            ShortVisit: |p0, p1, p2| rt::pure_virtual(),
-        },
-    },));
-
-pub static Regexp_Walker_Regexp_ptr_VTABLE: rt::Const<(rt::VTable<Regexp_Walker_vtable<*mut Regexp>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: Regexp_Walker_vtable::<*mut Regexp> {
-            destroy: Regexp_Walker::<*mut Regexp>::re2_dtor_74ae8,
-            delete: |p0| unsafe {
-                Regexp_Walker::<*mut Regexp>::re2_dtor_74ae8(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            PreVisit: Regexp_Walker::<*mut Regexp>::PreVisit_Regexp_ptr,
-            PostVisit: Regexp_Walker::<*mut Regexp>::PostVisit_Regexp_ptr,
-            Copy_: Regexp_Walker::<*mut Regexp>::Copy__Regexp_ptr,
-            ShortVisit: |p0, p1, p2| rt::pure_virtual(),
-        },
-    },));
-
-impl<T: Copy> Regexp_Walker<T> {
+impl<T: Copy> RegexpWalker<T> {
     /// Returns whether walk was cut off.
     #[inline]
-    pub unsafe fn stopped_early(this: *mut Self) -> bool { (*this).stopped_early_ }
+    pub unsafe fn stopped_early(this: *mut Self) -> bool { (*this).stopped_early }
 
     /// Clears the stack.  Should never be necessary, since
     /// Walk always enters and exits with an empty stack.
     /// Logs DFATAL if stack is not already clear.
-    pub unsafe fn Reset<const N: usize>(this: *mut Self) {
-        if !stack::<WalkState<T>, __Cr_deque_04573<WalkState<T>>>::__Cr_empty_const_a3607(&raw const (*this).stack_) {
+    pub unsafe fn reset<const N: usize>(this: *mut Self) {
+        if !stack::<WalkState<T>, deque<WalkState<T>>>::empty(&raw const (*this).stack) {
             {
-                rt::temp!(t_1, LogMessage);
-                ctor_i8_ptr_i32_LogSeverity(
-                    t_1.p(),
+                rt::temp!(t, LogMessage);
+                construct_with_file_and_severity(
+                    t.p(),
                     c"../../third_party/re2/src/re2/walker-inl.h".as_ptr(),
                     151,
-                    kLogDebugFatal,
+                    LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<17>(
-                    LogMessage::InternalStream(t_1.live()),
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<17>(
+                    LogMessage::internal_stream(t.live()),
                     rt::literal(b"Stack not empty.\0"),
                 ));
             }
-            while !stack::<WalkState<T>, __Cr_deque_04573<WalkState<T>>>::__Cr_empty_const_a3607(
-                &raw const (*this).stack_,
-            ) {
-                if (*(*stack::<WalkState<T>, __Cr_deque_04573<WalkState<T>>>::__Cr_top_f4e57::<N>(
-                    &raw mut (*this).stack_,
-                ))
-                .re)
-                    .nsub_
-                    > 1
-                {
-                    let p_2 = (*stack::<WalkState<T>, __Cr_deque_04573<WalkState<T>>>::__Cr_top_f4e57::<N>(
-                        &raw mut (*this).stack_,
-                    ))
-                    .child_args;
-                    if !p_2.is_null() {
-                        rt::operator_delete(p_2 as *mut rt::c_void);
+            while !stack::<WalkState<T>, deque<WalkState<T>>>::empty(&raw const (*this).stack) {
+                if (*(*stack::<WalkState<T>, deque<WalkState<T>>>::top::<N>(&raw mut (*this).stack)).re).nsub > 1 {
+                    let p = (*stack::<WalkState<T>, deque<WalkState<T>>>::top::<N>(&raw mut (*this).stack)).child_args;
+                    if !p.is_null() {
+                        rt::operator_delete(p as *mut rt::c_void);
                     }
                 }
-                stack::<WalkState<T>, __Cr_deque_04573<WalkState<T>>>::__Cr_pop_60571::<N>(&raw mut (*this).stack_);
+                stack::<WalkState<T>, deque<WalkState<T>>>::pop_2::<N>(&raw mut (*this).stack);
             }
         }
     }
-}
 
-impl Regexp_Walker<bool> {
-    /// Virtual method called before visiting re's children.
-    /// PreVisit passes ownership of its return value to its caller.
-    /// The Arg* that PreVisit returns will be passed to PostVisit as pre_arg
-    /// and passed to the child PreVisits and PostVisits as parent_arg.
-    /// At the top-most Regexp, parent_arg is arg passed to walk.
-    /// If PreVisit sets *stop to true, the walk does not recurse
-    /// into the children.  Instead it behaves as though the return
-    /// value from PreVisit is the return value from PostVisit.
-    /// The default PreVisit returns parent_arg.
-    pub unsafe fn PreVisit_bool(this: *mut Self, re: *mut Regexp, parent_arg: bool, stop: *mut bool) -> bool {
-        parent_arg
+    /// Walks over a regular expression.
+    /// Top_arg is passed as parent_arg to pre_visit and post_visit of re.
+    /// Returns the T returned by post_visit on re.
+    pub unsafe fn walk(this: *mut Self, re: *mut Regexp, top_arg: T) -> T
+    where
+        Self: WalkInternal<T>,
+    {
+        // Without the exponential walking behavior,
+        // this budget should be more than enough for any
+        // regexp, and yet not enough to get us in trouble
+        // as far as CPU time.
+        (*this).max_visits = 1000000;
+        <Self as WalkInternal<T>>::walk_internal(this, re, top_arg, true)
     }
 
+    /// Like Walk, but doesn't use Copy.  This can lead to
+    /// exponential runtimes on cross-linked Regexps like the
+    /// ones generated by Simplify.  To help limit this,
+    /// at most max_visits nodes will be visited and then
+    /// the walk will be cut off early.
+    /// If the walk *is* cut off early, short_visit(re)
+    /// will be called on regexps that cannot be fully
+    /// visited rather than calling PreVisit/PostVisit.
+    pub unsafe fn walk_exponential(this: *mut Self, re: *mut Regexp, top_arg: T, max_visits: i32) -> T
+    where
+        Self: WalkInternal<T>,
+    {
+        (*this).max_visits = max_visits;
+        <Self as WalkInternal<T>>::walk_internal(this, re, top_arg, false)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RegexpWalker_2<T> {
+    pub destroy: unsafe fn(*mut RegexpWalker<T>),
+    pub delete: unsafe fn(*mut RegexpWalker<T>),
+    pub pre_visit: unsafe fn(*mut RegexpWalker<T>, *mut Regexp, T, *mut bool) -> T,
+    pub post_visit: unsafe fn(*mut RegexpWalker<T>, *mut Regexp, T, T, *mut T, i32) -> T,
+    pub copy: unsafe fn(*mut RegexpWalker<T>, T) -> T,
+    pub short_visit: unsafe fn(*mut RegexpWalker<T>, *mut Regexp, T) -> T,
+}
+
+pub static WALKER_BOOL_VTABLE: rt::Const<(rt::VTable<RegexpWalker_2<bool>>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RegexpWalker_2::<bool> {
+        destroy: RegexpWalker::<bool>::destroy,
+        delete: |p0| unsafe {
+            RegexpWalker::<bool>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        pre_visit: RegexpWalker::<bool>::pre_visit,
+        post_visit: RegexpWalker::<bool>::post_visit,
+        copy: RegexpWalker::<bool>::copy,
+        short_visit: |p0, p1, p2| rt::pure_virtual(),
+    },
+},));
+
+pub static WALKER_I32_VTABLE: rt::Const<(rt::VTable<RegexpWalker_2<i32>>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RegexpWalker_2::<i32> {
+        destroy: RegexpWalker::<i32>::destroy,
+        delete: |p0| unsafe {
+            RegexpWalker::<i32>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        pre_visit: RegexpWalker::<i32>::pre_visit,
+        post_visit: RegexpWalker::<i32>::post_visit,
+        copy: RegexpWalker::<i32>::copy,
+        short_visit: |p0, p1, p2| rt::pure_virtual(),
+    },
+},));
+
+pub static WALKER_FRAG_VTABLE: rt::Const<(rt::VTable<RegexpWalker_2<Frag>>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RegexpWalker_2::<Frag> {
+        destroy: RegexpWalker::<Frag>::destroy,
+        delete: |p0| unsafe {
+            RegexpWalker::<Frag>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        pre_visit: RegexpWalker::<Frag>::pre_visit,
+        post_visit: RegexpWalker::<Frag>::post_visit,
+        copy: RegexpWalker::<Frag>::copy,
+        short_visit: |p0, p1, p2| rt::pure_virtual(),
+    },
+},));
+
+pub static WALKER_PREFILTER_INFO_VTABLE: rt::Const<(rt::VTable<RegexpWalker_2<*mut PrefilterInfo>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: RegexpWalker_2::<*mut PrefilterInfo> {
+            destroy: RegexpWalker::<*mut PrefilterInfo>::destroy,
+            delete: |p0| unsafe {
+                RegexpWalker::<*mut PrefilterInfo>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            pre_visit: RegexpWalker::<*mut PrefilterInfo>::pre_visit,
+            post_visit: RegexpWalker::<*mut PrefilterInfo>::post_visit,
+            copy: RegexpWalker::<*mut PrefilterInfo>::copy,
+            short_visit: |p0, p1, p2| rt::pure_virtual(),
+        },
+    },));
+
+pub static WALKER_REGEXP_VTABLE: rt::Const<(rt::VTable<RegexpWalker_2<*mut Regexp>>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RegexpWalker_2::<*mut Regexp> {
+        destroy: RegexpWalker::<*mut Regexp>::destroy,
+        delete: |p0| unsafe {
+            RegexpWalker::<*mut Regexp>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        pre_visit: RegexpWalker::<*mut Regexp>::pre_visit,
+        post_visit: RegexpWalker::<*mut Regexp>::post_visit,
+        copy: RegexpWalker::<*mut Regexp>::copy,
+        short_visit: |p0, p1, p2| rt::pure_virtual(),
+    },
+},));
+
+impl RegexpWalker<bool> {
+    /// Virtual method called before visiting re's children.
+    /// pre_visit passes ownership of its return value to its caller.
+    /// The Arg* that pre_visit returns will be passed to post_visit as pre_arg
+    /// and passed to the child PreVisits and PostVisits as parent_arg.
+    /// At the top-most Regexp, parent_arg is arg passed to walk.
+    /// If pre_visit sets *stop to true, the walk does not recurse
+    /// into the children.  Instead it behaves as though the return
+    /// value from pre_visit is the return value from post_visit.
+    /// The default pre_visit returns parent_arg.
+    pub unsafe fn pre_visit(this: *mut Self, re: *mut Regexp, parent_arg: bool, stop: *mut bool) -> bool { parent_arg }
+
     /// Virtual method called after visiting re's children.
-    /// The pre_arg is the T that PreVisit returned.
+    /// The pre_arg is the T that pre_visit returned.
     /// The child_args is a vector of the T that the child PostVisits returned.
-    /// PostVisit takes ownership of pre_arg.
-    /// PostVisit takes ownership of the Ts
+    /// post_visit takes ownership of pre_arg.
+    /// post_visit takes ownership of the Ts
     /// in *child_args, but not the vector itself.
-    /// PostVisit passes ownership of its return value
+    /// post_visit passes ownership of its return value
     /// to its caller.
-    /// The default PostVisit simply returns pre_arg.
-    pub unsafe fn PostVisit_bool(
+    /// The default post_visit simply returns pre_arg.
+    pub unsafe fn post_visit(
         this: *mut Self,
         re: *mut Regexp,
         parent_arg: bool,
@@ -206,95 +217,88 @@ impl Regexp_Walker<bool> {
 
     /// Virtual method called to copy a T,
     /// when Walk notices that more than one child is the same re.
-    pub unsafe fn Copy__bool(this: *mut Self, arg: bool) -> bool { arg }
+    pub unsafe fn copy(this: *mut Self, arg: bool) -> bool { arg }
 
-    pub unsafe fn re2_ctor_aa911(this: *mut Self) {
-        (*this).vptr = &raw const Regexp_Walker_bool_VTABLE.0.0.slots as *const rt::Table;
-        (*this).stack_ = stack_WalkState_bool::new();
-        (*this).stopped_early_ = false;
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).vptr = &raw const WALKER_BOOL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).stack = StackBool::new();
+        (*this).stopped_early = false;
     }
 
-    pub unsafe fn re2_dtor_50122(this: *mut Self) {
-        (*this).vptr = &raw const Regexp_Walker_bool_VTABLE.0.0.slots as *const rt::Table;
-        Self::Reset::<21>(this);
-        stack_WalkState_bool::__Cr_dtor_1f129::<21, 21>(&raw mut (*this).stack_);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).vptr = &raw const WALKER_BOOL_VTABLE.0.0.slots as *const rt::Table;
+        Self::reset::<21>(this);
+        StackBool::destroy::<21, 21>(&raw mut (*this).stack);
     }
 
-    pub unsafe fn WalkInternal_bool(this: *mut Self, mut re: *mut Regexp, top_arg: bool, use_copy: bool) -> bool {
-        Self::Reset::<21>(this);
+    pub unsafe fn walk_internal(this: *mut Self, mut re: *mut Regexp, top_arg: bool, use_copy: bool) -> bool {
+        Self::reset::<21>(this);
         if re.is_null() {
             {
-                rt::temp!(t_1, LogMessage);
-                ctor_i8_ptr_i32_LogSeverity(
-                    t_1.p(),
+                rt::temp!(t, LogMessage);
+                construct_with_file_and_severity(
+                    t.p(),
                     c"../../third_party/re2/src/re2/walker-inl.h".as_ptr(),
                     165,
-                    kLogDebugFatal,
+                    LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<10>(
-                    LogMessage::InternalStream(t_1.live()),
-                    rt::literal(b"Walk NULL\0"),
-                ));
+                rt::zeroed!(Voidify)
+                    .and(LogMessage::shl_i8::<10>(LogMessage::internal_stream(t.live()), rt::literal(b"Walk NULL\0")));
             }
             return top_arg;
         }
-        stack_WalkState_bool::__Cr_push_T_28c6f::<21>(
-            &raw mut (*this).stack_,
+        StackBool::push_move_move_2::<*mut WalkState<bool>, 21>(
+            &raw mut (*this).stack,
             &mut WalkState::<bool>::new_bool(re, top_arg),
         );
         let mut s = std::ptr::null_mut::<WalkState<bool>>();
         'outer: loop {
             let mut t = false;
-            s = stack_WalkState_bool::__Cr_top_f4e57::<21>(&raw mut (*this).stack_);
+            s = StackBool::top::<21>(&raw mut (*this).stack);
             re = (*s).re;
-            let on_3 = (*s).n;
+            let on = (*s).n;
             'switch: {
-                if on_3 == -1 {
-                    (*this).max_visits_ = (*this).max_visits_.wrapping_sub(1);
-                    if (*this).max_visits_ < 0 {
-                        (*this).stopped_early_ = true;
-                        t = ((**(this as *const *const Regexp_Walker_vtable<bool>)).ShortVisit)(
-                            this,
-                            re,
-                            (*s).parent_arg,
-                        );
+                if on == -1 {
+                    (*this).max_visits = (*this).max_visits.wrapping_sub(1);
+                    if (*this).max_visits < 0 {
+                        (*this).stopped_early = true;
+                        t = ((**(this as *const *const RegexpWalker_2<bool>)).short_visit)(this, re, (*s).parent_arg);
                         break 'switch;
                     }
                     let mut stop = false;
-                    (*s).pre_arg = Self::PreVisit_bool(this, re, (*s).parent_arg, &raw mut stop);
+                    (*s).pre_arg = Self::pre_visit(this, re, (*s).parent_arg, &raw mut stop);
                     if stop {
                         t = (*s).pre_arg;
                         break 'switch;
                     }
                     (*s).n = 0;
                     (*s).child_args = std::ptr::null_mut::<bool>();
-                    if (*re).nsub_ == 1 {
+                    if (*re).nsub == 1 {
                         (*s).child_args = &raw mut (*s).child_arg;
-                    } else if (*re).nsub_ > 1 {
-                        (*s).child_args =
-                            rt::operator_new(rt::array_size::<bool>((*re).nsub_ as usize, 0)) as *mut bool;
+                    } else if (*re).nsub > 1 {
+                        (*s).child_args = rt::operator_new(rt::array_size::<bool>((*re).nsub as usize, 0)) as *mut bool;
                     }
                 }
-                if (*re).nsub_ > 0 {
+                if (*re).nsub > 0 {
                     let sub = Regexp::sub(re);
-                    if (*s).n < (*re).nsub_ as i32 {
+                    if (*s).n < (*re).nsub as i32 {
                         if use_copy
                             && (*s).n > 0
                             && *sub.offset((*s).n.wrapping_sub(1) as isize) == *sub.offset((*s).n as isize)
                         {
                             *(*s).child_args.offset((*s).n as isize) =
-                                Self::Copy__bool(this, *(*s).child_args.offset((*s).n.wrapping_sub(1) as isize));
+                                Self::copy(this, *(*s).child_args.offset((*s).n.wrapping_sub(1) as isize));
                             (*s).n = (*s).n.wrapping_add(1);
                         } else {
-                            stack_WalkState_bool::__Cr_push_T_28c6f::<21>(
-                                &raw mut (*this).stack_,
+                            StackBool::push_move_move_2::<*mut WalkState<bool>, 21>(
+                                &raw mut (*this).stack,
                                 &mut WalkState::<bool>::new_bool(*sub.offset((*s).n as isize), (*s).pre_arg),
                             );
                         }
                         continue 'outer;
                     }
                 }
-                t = ((**(this as *const *const Regexp_Walker_vtable<bool>)).PostVisit)(
+                t = ((**(this as *const *const RegexpWalker_2<bool>)).post_visit)(
                     this,
                     re,
                     (*s).parent_arg,
@@ -302,19 +306,19 @@ impl Regexp_Walker<bool> {
                     (*s).child_args,
                     (*s).n,
                 );
-                if (*re).nsub_ > 1 {
+                if (*re).nsub > 1 {
                     if !(*s).child_args.is_null() {
                         rt::operator_delete((*s).child_args as *mut rt::c_void);
                     }
                 }
             }
-            // We've finished stack_.top().
+            // We've finished stack.top().
             // Update next guy down.
-            stack_WalkState_bool::__Cr_pop_60571::<21>(&raw mut (*this).stack_);
-            if stack_WalkState_bool::__Cr_empty_const_a3607(&raw const (*this).stack_) {
+            StackBool::pop_2::<21>(&raw mut (*this).stack);
+            if StackBool::empty(&raw const (*this).stack) {
                 return t;
             }
-            s = stack_WalkState_bool::__Cr_top_f4e57::<21>(&raw mut (*this).stack_);
+            s = StackBool::top::<21>(&raw mut (*this).stack);
             if !(*s).child_args.is_null() {
                 *(*s).child_args.offset((*s).n as isize) = t;
             } else {
@@ -323,24 +327,12 @@ impl Regexp_Walker<bool> {
             (*s).n = (*s).n.wrapping_add(1);
         }
     }
-
-    /// Walks over a regular expression.
-    /// Top_arg is passed as parent_arg to PreVisit and PostVisit of re.
-    /// Returns the T returned by PostVisit on re.
-    pub unsafe fn Walk_bool(this: *mut Self, re: *mut Regexp, top_arg: bool) -> bool {
-        // Without the exponential walking behavior,
-        // this budget should be more than enough for any
-        // regexp, and yet not enough to get us in trouble
-        // as far as CPU time.
-        (*this).max_visits_ = 1000000;
-        Self::WalkInternal_bool(this, re, top_arg, true)
-    }
 }
 
-impl Regexp_Walker<i32> {
-    pub unsafe fn PreVisit(this: *mut Self, re: *mut Regexp, parent_arg: i32, stop: *mut bool) -> i32 { parent_arg }
+impl RegexpWalker<i32> {
+    pub unsafe fn pre_visit(this: *mut Self, re: *mut Regexp, parent_arg: i32, stop: *mut bool) -> i32 { parent_arg }
 
-    pub unsafe fn PostVisit(
+    pub unsafe fn post_visit(
         this: *mut Self,
         re: *mut Regexp,
         parent_arg: i32,
@@ -351,62 +343,56 @@ impl Regexp_Walker<i32> {
         pre_arg
     }
 
-    pub unsafe fn Copy_(this: *mut Self, arg: i32) -> i32 { arg }
+    pub unsafe fn copy(this: *mut Self, arg: i32) -> i32 { arg }
 
-    pub unsafe fn re2_ctor_af455(this: *mut Self) {
-        (*this).vptr = &raw const Regexp_Walker_i32_VTABLE.0.0.slots as *const rt::Table;
-        (*this).stack_ = stack_WalkState_i32::new();
-        (*this).stopped_early_ = false;
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).vptr = &raw const WALKER_I32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).stack = StackI32WalkStateDeque::new();
+        (*this).stopped_early = false;
     }
 
-    pub unsafe fn re2_dtor_bd4dd(this: *mut Self) {
-        (*this).vptr = &raw const Regexp_Walker_i32_VTABLE.0.0.slots as *const rt::Table;
-        Self::Reset::<16>(this);
-        stack_WalkState_i32::__Cr_dtor_1f129::<16, 16>(&raw mut (*this).stack_);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).vptr = &raw const WALKER_I32_VTABLE.0.0.slots as *const rt::Table;
+        Self::reset::<16>(this);
+        StackI32WalkStateDeque::destroy::<16, 16>(&raw mut (*this).stack);
     }
 
-    pub unsafe fn WalkInternal(this: *mut Self, mut re: *mut Regexp, top_arg: i32, use_copy: bool) -> i32 {
-        Self::Reset::<16>(this);
+    pub unsafe fn walk_internal(this: *mut Self, mut re: *mut Regexp, top_arg: i32, use_copy: bool) -> i32 {
+        Self::reset::<16>(this);
         if re.is_null() {
             {
-                rt::temp!(t_1, LogMessage);
-                ctor_i8_ptr_i32_LogSeverity(
-                    t_1.p(),
+                rt::temp!(t, LogMessage);
+                construct_with_file_and_severity(
+                    t.p(),
                     c"../../third_party/re2/src/re2/walker-inl.h".as_ptr(),
                     165,
-                    kLogDebugFatal,
+                    LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<10>(
-                    LogMessage::InternalStream(t_1.live()),
-                    rt::literal(b"Walk NULL\0"),
-                ));
+                rt::zeroed!(Voidify)
+                    .and(LogMessage::shl_i8::<10>(LogMessage::internal_stream(t.live()), rt::literal(b"Walk NULL\0")));
             }
             return top_arg;
         }
-        stack_WalkState_i32::__Cr_push_T_28c6f::<16>(
-            &raw mut (*this).stack_,
+        StackI32WalkStateDeque::push_move_move_2::<*mut WalkState<i32>, 16>(
+            &raw mut (*this).stack,
             &mut WalkState::<i32>::new_i32(re, top_arg),
         );
         let mut s = std::ptr::null_mut::<WalkState<i32>>();
         'outer: loop {
             let mut t: i32 = 0;
-            s = stack_WalkState_i32::__Cr_top_f4e57::<16>(&raw mut (*this).stack_);
+            s = StackI32WalkStateDeque::top::<16>(&raw mut (*this).stack);
             re = (*s).re;
-            let on_3 = (*s).n;
+            let on = (*s).n;
             'switch: {
-                if on_3 == -1 {
-                    (*this).max_visits_ = (*this).max_visits_.wrapping_sub(1);
-                    if (*this).max_visits_ < 0 {
-                        (*this).stopped_early_ = true;
-                        t = ((**(this as *const *const Regexp_Walker_vtable<i32>)).ShortVisit)(
-                            this,
-                            re,
-                            (*s).parent_arg,
-                        );
+                if on == -1 {
+                    (*this).max_visits = (*this).max_visits.wrapping_sub(1);
+                    if (*this).max_visits < 0 {
+                        (*this).stopped_early = true;
+                        t = ((**(this as *const *const RegexpWalker_2<i32>)).short_visit)(this, re, (*s).parent_arg);
                         break 'switch;
                     }
                     let mut stop = false;
-                    (*s).pre_arg = ((**(this as *const *const Regexp_Walker_vtable<i32>)).PreVisit)(
+                    (*s).pre_arg = ((**(this as *const *const RegexpWalker_2<i32>)).pre_visit)(
                         this,
                         re,
                         (*s).parent_arg,
@@ -418,32 +404,32 @@ impl Regexp_Walker<i32> {
                     }
                     (*s).n = 0;
                     (*s).child_args = std::ptr::null_mut::<i32>();
-                    if (*re).nsub_ == 1 {
+                    if (*re).nsub == 1 {
                         (*s).child_args = &raw mut (*s).child_arg;
-                    } else if (*re).nsub_ > 1 {
-                        (*s).child_args = rt::operator_new(rt::array_size::<i32>((*re).nsub_ as usize, 0)) as *mut i32;
+                    } else if (*re).nsub > 1 {
+                        (*s).child_args = rt::operator_new(rt::array_size::<i32>((*re).nsub as usize, 0)) as *mut i32;
                     }
                 }
-                if (*re).nsub_ > 0 {
+                if (*re).nsub > 0 {
                     let sub = Regexp::sub(re);
-                    if (*s).n < (*re).nsub_ as i32 {
+                    if (*s).n < (*re).nsub as i32 {
                         if use_copy
                             && (*s).n > 0
                             && *sub.offset((*s).n.wrapping_sub(1) as isize) == *sub.offset((*s).n as isize)
                         {
                             *(*s).child_args.offset((*s).n as isize) =
-                                Self::Copy_(this, *(*s).child_args.offset((*s).n.wrapping_sub(1) as isize));
+                                Self::copy(this, *(*s).child_args.offset((*s).n.wrapping_sub(1) as isize));
                             (*s).n = (*s).n.wrapping_add(1);
                         } else {
-                            stack_WalkState_i32::__Cr_push_T_28c6f::<16>(
-                                &raw mut (*this).stack_,
+                            StackI32WalkStateDeque::push_move_move_2::<*mut WalkState<i32>, 16>(
+                                &raw mut (*this).stack,
                                 &mut WalkState::<i32>::new_i32(*sub.offset((*s).n as isize), (*s).pre_arg),
                             );
                         }
                         continue 'outer;
                     }
                 }
-                t = ((**(this as *const *const Regexp_Walker_vtable<i32>)).PostVisit)(
+                t = ((**(this as *const *const RegexpWalker_2<i32>)).post_visit)(
                     this,
                     re,
                     (*s).parent_arg,
@@ -451,19 +437,19 @@ impl Regexp_Walker<i32> {
                     (*s).child_args,
                     (*s).n,
                 );
-                if (*re).nsub_ > 1 {
+                if (*re).nsub > 1 {
                     if !(*s).child_args.is_null() {
                         rt::operator_delete((*s).child_args as *mut rt::c_void);
                     }
                 }
             }
-            // We've finished stack_.top().
+            // We've finished stack.top().
             // Update next guy down.
-            stack_WalkState_i32::__Cr_pop_60571::<16>(&raw mut (*this).stack_);
-            if stack_WalkState_i32::__Cr_empty_const_a3607(&raw const (*this).stack_) {
+            StackI32WalkStateDeque::pop_2::<16>(&raw mut (*this).stack);
+            if StackI32WalkStateDeque::empty(&raw const (*this).stack) {
                 return t;
             }
-            s = stack_WalkState_i32::__Cr_top_f4e57::<16>(&raw mut (*this).stack_);
+            s = StackI32WalkStateDeque::top::<16>(&raw mut (*this).stack);
             if !(*s).child_args.is_null() {
                 *(*s).child_args.offset((*s).n as isize) = t;
             } else {
@@ -472,36 +458,12 @@ impl Regexp_Walker<i32> {
             (*s).n = (*s).n.wrapping_add(1);
         }
     }
-
-    pub unsafe fn Walk(this: *mut Self, re: *mut Regexp, top_arg: i32) -> i32 {
-        // Without the exponential walking behavior,
-        // this budget should be more than enough for any
-        // regexp, and yet not enough to get us in trouble
-        // as far as CPU time.
-        (*this).max_visits_ = 1000000;
-        Self::WalkInternal(this, re, top_arg, true)
-    }
-
-    /// Like Walk, but doesn't use Copy.  This can lead to
-    /// exponential runtimes on cross-linked Regexps like the
-    /// ones generated by Simplify.  To help limit this,
-    /// at most max_visits nodes will be visited and then
-    /// the walk will be cut off early.
-    /// If the walk *is* cut off early, ShortVisit(re)
-    /// will be called on regexps that cannot be fully
-    /// visited rather than calling PreVisit/PostVisit.
-    pub unsafe fn WalkExponential(this: *mut Self, re: *mut Regexp, top_arg: i32, max_visits: i32) -> i32 {
-        (*this).max_visits_ = max_visits;
-        Self::WalkInternal(this, re, top_arg, false)
-    }
 }
 
-impl Regexp_Walker<Frag> {
-    pub unsafe fn PreVisit_Frag(this: *mut Self, re: *mut Regexp, parent_arg: Frag, stop: *mut bool) -> Frag {
-        parent_arg
-    }
+impl RegexpWalker<Frag> {
+    pub unsafe fn pre_visit(this: *mut Self, re: *mut Regexp, parent_arg: Frag, stop: *mut bool) -> Frag { parent_arg }
 
-    pub unsafe fn PostVisit_Frag(
+    pub unsafe fn post_visit(
         this: *mut Self,
         re: *mut Regexp,
         parent_arg: Frag,
@@ -512,58 +474,56 @@ impl Regexp_Walker<Frag> {
         pre_arg
     }
 
-    pub unsafe fn Copy__Frag(this: *mut Self, arg: Frag) -> Frag { arg }
+    pub unsafe fn copy(this: *mut Self, arg: Frag) -> Frag { arg }
 
-    pub unsafe fn re2_ctor_240c1(this: *mut Self) {
-        (*this).vptr = &raw const Regexp_Walker_Frag_VTABLE.0.0.slots as *const rt::Table;
-        (*this).stack_ = stack_WalkState_Frag::new();
-        (*this).stopped_early_ = false;
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).vptr = &raw const WALKER_FRAG_VTABLE.0.0.slots as *const rt::Table;
+        (*this).stack = StackFrag::new();
+        (*this).stopped_early = false;
     }
 
-    pub unsafe fn re2_dtor_304ca(this: *mut Self) {
-        (*this).vptr = &raw const Regexp_Walker_Frag_VTABLE.0.0.slots as *const rt::Table;
-        Self::Reset::<7>(this);
-        stack_WalkState_Frag::__Cr_dtor_1f129::<7, 7>(&raw mut (*this).stack_);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).vptr = &raw const WALKER_FRAG_VTABLE.0.0.slots as *const rt::Table;
+        Self::reset::<7>(this);
+        StackFrag::destroy::<7, 7>(&raw mut (*this).stack);
     }
 
-    pub unsafe fn WalkInternal_Frag(this: *mut Self, mut re: *mut Regexp, top_arg: Frag, use_copy: bool) -> Frag {
-        Self::Reset::<7>(this);
+    pub unsafe fn walk_internal(this: *mut Self, mut re: *mut Regexp, top_arg: Frag, use_copy: bool) -> Frag {
+        Self::reset::<7>(this);
         if re.is_null() {
             {
-                rt::temp!(t_1, LogMessage);
-                ctor_i8_ptr_i32_LogSeverity(
-                    t_1.p(),
+                rt::temp!(t, LogMessage);
+                construct_with_file_and_severity(
+                    t.p(),
                     c"../../third_party/re2/src/re2/walker-inl.h".as_ptr(),
                     165,
-                    kLogDebugFatal,
+                    LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<10>(
-                    LogMessage::InternalStream(t_1.live()),
-                    rt::literal(b"Walk NULL\0"),
-                ));
+                rt::zeroed!(Voidify)
+                    .and(LogMessage::shl_i8::<10>(LogMessage::internal_stream(t.live()), rt::literal(b"Walk NULL\0")));
             }
             return top_arg;
         }
-        stack_WalkState_Frag::__Cr_push_T_28c6f::<7>(
-            &raw mut (*this).stack_,
-            &mut WalkState::<Frag>::new_Frag(re, top_arg),
+        StackFrag::push_move_move_2::<*mut WalkState<Frag>, 7>(
+            &raw mut (*this).stack,
+            &mut WalkState::<Frag>::new_frag(re, top_arg),
         );
         let mut s = std::ptr::null_mut::<WalkState<Frag>>();
         'outer: loop {
             let mut t = Frag::new();
-            s = stack_WalkState_Frag::__Cr_top_f4e57::<7>(&raw mut (*this).stack_);
+            s = StackFrag::top::<7>(&raw mut (*this).stack);
             re = (*s).re;
-            let on_6 = (*s).n;
+            let on = (*s).n;
             'switch: {
-                if on_6 == -1 {
-                    (*this).max_visits_ = (*this).max_visits_.wrapping_sub(1);
-                    if (*this).max_visits_ < 0 {
-                        (*this).stopped_early_ = true;
-                        t = Compiler::ShortVisit(this as *mut Compiler, re, (*s).parent_arg);
+                if on == -1 {
+                    (*this).max_visits = (*this).max_visits.wrapping_sub(1);
+                    if (*this).max_visits < 0 {
+                        (*this).stopped_early = true;
+                        t = Compiler::short_visit(this as *mut Compiler, re, (*s).parent_arg);
                         break 'switch;
                     }
                     let mut stop = false;
-                    (*s).pre_arg = ((**(this as *const *const Regexp_Walker_vtable<Frag>)).PreVisit)(
+                    (*s).pre_arg = ((**(this as *const *const RegexpWalker_2<Frag>)).pre_visit)(
                         this,
                         re,
                         (*s).parent_arg,
@@ -575,37 +535,37 @@ impl Regexp_Walker<Frag> {
                     }
                     (*s).n = 0;
                     (*s).child_args = std::ptr::null_mut::<Frag>();
-                    if (*re).nsub_ == 1 {
+                    if (*re).nsub == 1 {
                         (*s).child_args = &raw mut (*s).child_arg;
-                    } else if (*re).nsub_ > 1 {
-                        let p_2 = rt::operator_new(rt::array_size::<Frag>((*re).nsub_ as usize, 0)) as *mut Frag;
-                        rt::construct_array(p_2, (*re).nsub_ as usize, |e_3| *e_3 = Frag::new());
-                        (*s).child_args = p_2;
+                    } else if (*re).nsub > 1 {
+                        let p = rt::operator_new(rt::array_size::<Frag>((*re).nsub as usize, 0)) as *mut Frag;
+                        rt::construct_array(p, (*re).nsub as usize, |e_3| *e_3 = Frag::new());
+                        (*s).child_args = p;
                     }
                 }
-                if (*re).nsub_ > 0 {
+                if (*re).nsub > 0 {
                     let sub = Regexp::sub(re);
-                    if (*s).n < (*re).nsub_ as i32 {
+                    if (*s).n < (*re).nsub as i32 {
                         if use_copy
                             && (*s).n > 0
                             && *sub.offset((*s).n.wrapping_sub(1) as isize) == *sub.offset((*s).n as isize)
                         {
-                            let mut t_5: Frag = ((**(this as *const *const Regexp_Walker_vtable<Frag>)).Copy_)(
+                            let mut t_2: Frag = ((**(this as *const *const RegexpWalker_2<Frag>)).copy)(
                                 this,
                                 *(*s).child_args.offset((*s).n.wrapping_sub(1) as isize),
                             );
-                            Frag::re2_op_assign_Frag_ref_9403a((*s).child_args.offset((*s).n as isize), &raw mut t_5);
+                            Frag::assign_move((*s).child_args.offset((*s).n as isize), &raw mut t_2);
                             (*s).n = (*s).n.wrapping_add(1);
                         } else {
-                            stack_WalkState_Frag::__Cr_push_T_28c6f::<7>(
-                                &raw mut (*this).stack_,
-                                &mut WalkState::<Frag>::new_Frag(*sub.offset((*s).n as isize), (*s).pre_arg),
+                            StackFrag::push_move_move_2::<*mut WalkState<Frag>, 7>(
+                                &raw mut (*this).stack,
+                                &mut WalkState::<Frag>::new_frag(*sub.offset((*s).n as isize), (*s).pre_arg),
                             );
                         }
                         continue 'outer;
                     }
                 }
-                t = ((**(this as *const *const Regexp_Walker_vtable<Frag>)).PostVisit)(
+                t = ((**(this as *const *const RegexpWalker_2<Frag>)).post_visit)(
                     this,
                     re,
                     (*s).parent_arg,
@@ -613,146 +573,138 @@ impl Regexp_Walker<Frag> {
                     (*s).child_args,
                     (*s).n,
                 );
-                if (*re).nsub_ > 1 {
+                if (*re).nsub > 1 {
                     if !(*s).child_args.is_null() {
                         rt::operator_delete((*s).child_args as *mut rt::c_void);
                     }
                 }
             }
-            // We've finished stack_.top().
+            // We've finished stack.top().
             // Update next guy down.
-            stack_WalkState_Frag::__Cr_pop_60571::<7>(&raw mut (*this).stack_);
-            if stack_WalkState_Frag::__Cr_empty_const_a3607(&raw const (*this).stack_) {
+            StackFrag::pop_2::<7>(&raw mut (*this).stack);
+            if StackFrag::empty(&raw const (*this).stack) {
                 return t;
             }
-            s = stack_WalkState_Frag::__Cr_top_f4e57::<7>(&raw mut (*this).stack_);
+            s = StackFrag::top::<7>(&raw mut (*this).stack);
             if !(*s).child_args.is_null() {
-                Frag::re2_op_assign_Frag_ref_af5d4((*s).child_args.offset((*s).n as isize), &raw const t);
+                Frag::assign((*s).child_args.offset((*s).n as isize), &raw const t);
             } else {
                 (*s).child_arg = t;
             }
             (*s).n = (*s).n.wrapping_add(1);
         }
     }
-
-    pub unsafe fn WalkExponential_Frag(this: *mut Self, re: *mut Regexp, top_arg: Frag, max_visits: i32) -> Frag {
-        (*this).max_visits_ = max_visits;
-        Self::WalkInternal_Frag(this, re, top_arg, false)
-    }
 }
 
-impl Regexp_Walker<*mut Prefilter_Info> {
-    pub unsafe fn PreVisit_Info_ptr(
+impl RegexpWalker<*mut PrefilterInfo> {
+    pub unsafe fn pre_visit(
         this: *mut Self,
         re: *mut Regexp,
-        parent_arg: *mut Prefilter_Info,
+        parent_arg: *mut PrefilterInfo,
         stop: *mut bool,
-    ) -> *mut Prefilter_Info {
+    ) -> *mut PrefilterInfo {
         parent_arg
     }
 
-    pub unsafe fn PostVisit_Info_ptr(
+    pub unsafe fn post_visit(
         this: *mut Self,
         re: *mut Regexp,
-        parent_arg: *mut Prefilter_Info,
-        pre_arg: *mut Prefilter_Info,
-        child_args: *mut *mut Prefilter_Info,
+        parent_arg: *mut PrefilterInfo,
+        pre_arg: *mut PrefilterInfo,
+        child_args: *mut *mut PrefilterInfo,
         nchild_args: i32,
-    ) -> *mut Prefilter_Info {
+    ) -> *mut PrefilterInfo {
         pre_arg
     }
 
-    pub unsafe fn Copy__Info_ptr(this: *mut Self, arg: *mut Prefilter_Info) -> *mut Prefilter_Info { arg }
+    pub unsafe fn copy(this: *mut Self, arg: *mut PrefilterInfo) -> *mut PrefilterInfo { arg }
 
-    pub unsafe fn re2_ctor_75dab(this: *mut Self) {
-        (*this).vptr = &raw const Regexp_Walker_Info_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).stack_ = stack_WalkState_Info_ptr::new();
-        (*this).stopped_early_ = false;
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).vptr = &raw const WALKER_PREFILTER_INFO_VTABLE.0.0.slots as *const rt::Table;
+        (*this).stack = StackPrefilterInfo::new();
+        (*this).stopped_early = false;
     }
 
-    pub unsafe fn re2_dtor_a7e49(this: *mut Self) {
-        (*this).vptr = &raw const Regexp_Walker_Info_ptr_VTABLE.0.0.slots as *const rt::Table;
-        Self::Reset::<10>(this);
-        stack_WalkState_Info_ptr::__Cr_dtor_1f129::<10, 10>(&raw mut (*this).stack_);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).vptr = &raw const WALKER_PREFILTER_INFO_VTABLE.0.0.slots as *const rt::Table;
+        Self::reset::<10>(this);
+        StackPrefilterInfo::destroy::<10, 10>(&raw mut (*this).stack);
     }
 
-    pub unsafe fn WalkInternal_Info_ptr(
+    pub unsafe fn walk_internal(
         this: *mut Self,
         mut re: *mut Regexp,
-        top_arg: *mut Prefilter_Info,
+        top_arg: *mut PrefilterInfo,
         use_copy: bool,
-    ) -> *mut Prefilter_Info {
-        Self::Reset::<10>(this);
+    ) -> *mut PrefilterInfo {
+        Self::reset::<10>(this);
         if re.is_null() {
             {
-                rt::temp!(t_1, LogMessage);
-                ctor_i8_ptr_i32_LogSeverity(
-                    t_1.p(),
+                rt::temp!(t, LogMessage);
+                construct_with_file_and_severity(
+                    t.p(),
                     c"../../third_party/re2/src/re2/walker-inl.h".as_ptr(),
                     165,
-                    kLogDebugFatal,
+                    LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<10>(
-                    LogMessage::InternalStream(t_1.live()),
-                    rt::literal(b"Walk NULL\0"),
-                ));
+                rt::zeroed!(Voidify)
+                    .and(LogMessage::shl_i8::<10>(LogMessage::internal_stream(t.live()), rt::literal(b"Walk NULL\0")));
             }
             return top_arg;
         }
-        stack_WalkState_Info_ptr::__Cr_push_T_28c6f::<10>(
-            &raw mut (*this).stack_,
-            &mut WalkState::<*mut Prefilter_Info>::new(re, top_arg),
+        StackPrefilterInfo::push_move_move_2::<*mut WalkState<*mut PrefilterInfo>, 10>(
+            &raw mut (*this).stack,
+            &mut WalkState::<*mut PrefilterInfo>::new(re, top_arg),
         );
-        let mut s = std::ptr::null_mut::<WalkState<*mut Prefilter_Info>>();
+        let mut s = std::ptr::null_mut::<WalkState<*mut PrefilterInfo>>();
         'outer: loop {
-            let mut t = std::ptr::null_mut::<Prefilter_Info>();
-            s = stack_WalkState_Info_ptr::__Cr_top_f4e57::<10>(&raw mut (*this).stack_);
+            let mut t = std::ptr::null_mut::<PrefilterInfo>();
+            s = StackPrefilterInfo::top::<10>(&raw mut (*this).stack);
             re = (*s).re;
-            let on_3 = (*s).n;
+            let on = (*s).n;
             'switch: {
-                if on_3 == -1 {
-                    (*this).max_visits_ = (*this).max_visits_.wrapping_sub(1);
-                    if (*this).max_visits_ < 0 {
-                        (*this).stopped_early_ = true;
-                        t = Prefilter_Info_Walker::ShortVisit(this as *mut Prefilter_Info_Walker, re, (*s).parent_arg);
+                if on == -1 {
+                    (*this).max_visits = (*this).max_visits.wrapping_sub(1);
+                    if (*this).max_visits < 0 {
+                        (*this).stopped_early = true;
+                        t = InfoWalker::short_visit(this as *mut InfoWalker, re, (*s).parent_arg);
                         break 'switch;
                     }
                     let mut stop = false;
-                    (*s).pre_arg = Self::PreVisit_Info_ptr(this, re, (*s).parent_arg, &raw mut stop);
+                    (*s).pre_arg = Self::pre_visit(this, re, (*s).parent_arg, &raw mut stop);
                     if stop {
                         t = (*s).pre_arg;
                         break 'switch;
                     }
                     (*s).n = 0;
-                    (*s).child_args = std::ptr::null_mut::<*mut Prefilter_Info>();
-                    if (*re).nsub_ == 1 {
+                    (*s).child_args = std::ptr::null_mut::<*mut PrefilterInfo>();
+                    if (*re).nsub == 1 {
                         (*s).child_args = &raw mut (*s).child_arg;
-                    } else if (*re).nsub_ > 1 {
-                        (*s).child_args =
-                            rt::operator_new(rt::array_size::<*mut Prefilter_Info>((*re).nsub_ as usize, 0))
-                                as *mut *mut Prefilter_Info;
+                    } else if (*re).nsub > 1 {
+                        (*s).child_args = rt::operator_new(rt::array_size::<*mut PrefilterInfo>((*re).nsub as usize, 0))
+                            as *mut *mut PrefilterInfo;
                     }
                 }
-                if (*re).nsub_ > 0 {
+                if (*re).nsub > 0 {
                     let sub = Regexp::sub(re);
-                    if (*s).n < (*re).nsub_ as i32 {
+                    if (*s).n < (*re).nsub as i32 {
                         if use_copy
                             && (*s).n > 0
                             && *sub.offset((*s).n.wrapping_sub(1) as isize) == *sub.offset((*s).n as isize)
                         {
                             *(*s).child_args.offset((*s).n as isize) =
-                                Self::Copy__Info_ptr(this, *(*s).child_args.offset((*s).n.wrapping_sub(1) as isize));
+                                Self::copy(this, *(*s).child_args.offset((*s).n.wrapping_sub(1) as isize));
                             (*s).n = (*s).n.wrapping_add(1);
                         } else {
-                            stack_WalkState_Info_ptr::__Cr_push_T_28c6f::<10>(
-                                &raw mut (*this).stack_,
-                                &mut WalkState::<*mut Prefilter_Info>::new(*sub.offset((*s).n as isize), (*s).pre_arg),
+                            StackPrefilterInfo::push_move_move_2::<*mut WalkState<*mut PrefilterInfo>, 10>(
+                                &raw mut (*this).stack,
+                                &mut WalkState::<*mut PrefilterInfo>::new(*sub.offset((*s).n as isize), (*s).pre_arg),
                             );
                         }
                         continue 'outer;
                     }
                 }
-                t = ((**(this as *const *const Regexp_Walker_vtable<*mut Prefilter_Info>)).PostVisit)(
+                t = ((**(this as *const *const RegexpWalker_2<*mut PrefilterInfo>)).post_visit)(
                     this,
                     re,
                     (*s).parent_arg,
@@ -760,19 +712,19 @@ impl Regexp_Walker<*mut Prefilter_Info> {
                     (*s).child_args,
                     (*s).n,
                 );
-                if (*re).nsub_ > 1 {
+                if (*re).nsub > 1 {
                     if !(*s).child_args.is_null() {
                         rt::operator_delete((*s).child_args as *mut rt::c_void);
                     }
                 }
             }
-            // We've finished stack_.top().
+            // We've finished stack.top().
             // Update next guy down.
-            stack_WalkState_Info_ptr::__Cr_pop_60571::<10>(&raw mut (*this).stack_);
-            if stack_WalkState_Info_ptr::__Cr_empty_const_a3607(&raw const (*this).stack_) {
+            StackPrefilterInfo::pop_2::<10>(&raw mut (*this).stack);
+            if StackPrefilterInfo::empty(&raw const (*this).stack) {
                 return t;
             }
-            s = stack_WalkState_Info_ptr::__Cr_top_f4e57::<10>(&raw mut (*this).stack_);
+            s = StackPrefilterInfo::top::<10>(&raw mut (*this).stack);
             if !(*s).child_args.is_null() {
                 *(*s).child_args.offset((*s).n as isize) = t;
             } else {
@@ -781,29 +733,14 @@ impl Regexp_Walker<*mut Prefilter_Info> {
             (*s).n = (*s).n.wrapping_add(1);
         }
     }
-
-    pub unsafe fn WalkExponential_Info_ptr(
-        this: *mut Self,
-        re: *mut Regexp,
-        top_arg: *mut Prefilter_Info,
-        max_visits: i32,
-    ) -> *mut Prefilter_Info {
-        (*this).max_visits_ = max_visits;
-        Self::WalkInternal_Info_ptr(this, re, top_arg, false)
-    }
 }
 
-impl Regexp_Walker<*mut Regexp> {
-    pub unsafe fn PreVisit_Regexp_ptr(
-        this: *mut Self,
-        re: *mut Regexp,
-        parent_arg: *mut Regexp,
-        stop: *mut bool,
-    ) -> *mut Regexp {
+impl RegexpWalker<*mut Regexp> {
+    pub unsafe fn pre_visit(this: *mut Self, re: *mut Regexp, parent_arg: *mut Regexp, stop: *mut bool) -> *mut Regexp {
         parent_arg
     }
 
-    pub unsafe fn PostVisit_Regexp_ptr(
+    pub unsafe fn post_visit(
         this: *mut Self,
         re: *mut Regexp,
         parent_arg: *mut Regexp,
@@ -814,59 +751,57 @@ impl Regexp_Walker<*mut Regexp> {
         pre_arg
     }
 
-    pub unsafe fn Copy__Regexp_ptr(this: *mut Self, arg: *mut Regexp) -> *mut Regexp { arg }
+    pub unsafe fn copy(this: *mut Self, arg: *mut Regexp) -> *mut Regexp { arg }
 
-    pub unsafe fn re2_ctor_79bff(this: *mut Self) {
-        (*this).vptr = &raw const Regexp_Walker_Regexp_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).stack_ = stack_WalkState_Regexp_ptr::new();
-        (*this).stopped_early_ = false;
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).vptr = &raw const WALKER_REGEXP_VTABLE.0.0.slots as *const rt::Table;
+        (*this).stack = StackRegexp::new();
+        (*this).stopped_early = false;
     }
 
-    pub unsafe fn re2_dtor_74ae8(this: *mut Self) {
-        (*this).vptr = &raw const Regexp_Walker_Regexp_ptr_VTABLE.0.0.slots as *const rt::Table;
-        Self::Reset::<10>(this);
-        stack_WalkState_Regexp_ptr::__Cr_dtor_1f129::<10, 10>(&raw mut (*this).stack_);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).vptr = &raw const WALKER_REGEXP_VTABLE.0.0.slots as *const rt::Table;
+        Self::reset::<10>(this);
+        StackRegexp::destroy::<10, 10>(&raw mut (*this).stack);
     }
 
-    pub unsafe fn WalkInternal_Regexp_ptr(
+    pub unsafe fn walk_internal(
         this: *mut Self,
         mut re: *mut Regexp,
         top_arg: *mut Regexp,
         use_copy: bool,
     ) -> *mut Regexp {
-        Self::Reset::<10>(this);
+        Self::reset::<10>(this);
         if re.is_null() {
             {
-                rt::temp!(t_1, LogMessage);
-                ctor_i8_ptr_i32_LogSeverity(
-                    t_1.p(),
+                rt::temp!(t, LogMessage);
+                construct_with_file_and_severity(
+                    t.p(),
                     c"../../third_party/re2/src/re2/walker-inl.h".as_ptr(),
                     165,
-                    kLogDebugFatal,
+                    LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<10>(
-                    LogMessage::InternalStream(t_1.live()),
-                    rt::literal(b"Walk NULL\0"),
-                ));
+                rt::zeroed!(Voidify)
+                    .and(LogMessage::shl_i8::<10>(LogMessage::internal_stream(t.live()), rt::literal(b"Walk NULL\0")));
             }
             return top_arg;
         }
-        stack_WalkState_Regexp_ptr::__Cr_push_T_28c6f::<10>(
-            &raw mut (*this).stack_,
+        StackRegexp::push_move_move_2::<*mut WalkState<*mut Regexp>, 10>(
+            &raw mut (*this).stack,
             &mut WalkState::<*mut Regexp>::new(re, top_arg),
         );
         let mut s = std::ptr::null_mut::<WalkState<*mut Regexp>>();
         'outer: loop {
             let mut t = std::ptr::null_mut::<Regexp>();
-            s = stack_WalkState_Regexp_ptr::__Cr_top_f4e57::<10>(&raw mut (*this).stack_);
+            s = StackRegexp::top::<10>(&raw mut (*this).stack);
             re = (*s).re;
-            let on_3 = (*s).n;
+            let on = (*s).n;
             'switch: {
-                if on_3 == -1 {
-                    (*this).max_visits_ = (*this).max_visits_.wrapping_sub(1);
-                    if (*this).max_visits_ < 0 {
-                        (*this).stopped_early_ = true;
-                        t = ((**(this as *const *const Regexp_Walker_vtable<*mut Regexp>)).ShortVisit)(
+                if on == -1 {
+                    (*this).max_visits = (*this).max_visits.wrapping_sub(1);
+                    if (*this).max_visits < 0 {
+                        (*this).stopped_early = true;
+                        t = ((**(this as *const *const RegexpWalker_2<*mut Regexp>)).short_visit)(
                             this,
                             re,
                             (*s).parent_arg,
@@ -874,7 +809,7 @@ impl Regexp_Walker<*mut Regexp> {
                         break 'switch;
                     }
                     let mut stop = false;
-                    (*s).pre_arg = ((**(this as *const *const Regexp_Walker_vtable<*mut Regexp>)).PreVisit)(
+                    (*s).pre_arg = ((**(this as *const *const RegexpWalker_2<*mut Regexp>)).pre_visit)(
                         this,
                         re,
                         (*s).parent_arg,
@@ -886,36 +821,36 @@ impl Regexp_Walker<*mut Regexp> {
                     }
                     (*s).n = 0;
                     (*s).child_args = std::ptr::null_mut::<*mut Regexp>();
-                    if (*re).nsub_ == 1 {
+                    if (*re).nsub == 1 {
                         (*s).child_args = &raw mut (*s).child_arg;
-                    } else if (*re).nsub_ > 1 {
-                        (*s).child_args = rt::operator_new(rt::array_size::<*mut Regexp>((*re).nsub_ as usize, 0))
-                            as *mut *mut Regexp;
+                    } else if (*re).nsub > 1 {
+                        (*s).child_args =
+                            rt::operator_new(rt::array_size::<*mut Regexp>((*re).nsub as usize, 0)) as *mut *mut Regexp;
                     }
                 }
-                if (*re).nsub_ > 0 {
+                if (*re).nsub > 0 {
                     let sub = Regexp::sub(re);
-                    if (*s).n < (*re).nsub_ as i32 {
+                    if (*s).n < (*re).nsub as i32 {
                         if use_copy
                             && (*s).n > 0
                             && *sub.offset((*s).n.wrapping_sub(1) as isize) == *sub.offset((*s).n as isize)
                         {
                             *(*s).child_args.offset((*s).n as isize) =
-                                ((**(this as *const *const Regexp_Walker_vtable<*mut Regexp>)).Copy_)(
+                                ((**(this as *const *const RegexpWalker_2<*mut Regexp>)).copy)(
                                     this,
                                     *(*s).child_args.offset((*s).n.wrapping_sub(1) as isize),
                                 );
                             (*s).n = (*s).n.wrapping_add(1);
                         } else {
-                            stack_WalkState_Regexp_ptr::__Cr_push_T_28c6f::<10>(
-                                &raw mut (*this).stack_,
+                            StackRegexp::push_move_move_2::<*mut WalkState<*mut Regexp>, 10>(
+                                &raw mut (*this).stack,
                                 &mut WalkState::<*mut Regexp>::new(*sub.offset((*s).n as isize), (*s).pre_arg),
                             );
                         }
                         continue 'outer;
                     }
                 }
-                t = ((**(this as *const *const Regexp_Walker_vtable<*mut Regexp>)).PostVisit)(
+                t = ((**(this as *const *const RegexpWalker_2<*mut Regexp>)).post_visit)(
                     this,
                     re,
                     (*s).parent_arg,
@@ -923,19 +858,19 @@ impl Regexp_Walker<*mut Regexp> {
                     (*s).child_args,
                     (*s).n,
                 );
-                if (*re).nsub_ > 1 {
+                if (*re).nsub > 1 {
                     if !(*s).child_args.is_null() {
                         rt::operator_delete((*s).child_args as *mut rt::c_void);
                     }
                 }
             }
-            // We've finished stack_.top().
+            // We've finished stack.top().
             // Update next guy down.
-            stack_WalkState_Regexp_ptr::__Cr_pop_60571::<10>(&raw mut (*this).stack_);
-            if stack_WalkState_Regexp_ptr::__Cr_empty_const_a3607(&raw const (*this).stack_) {
+            StackRegexp::pop_2::<10>(&raw mut (*this).stack);
+            if StackRegexp::empty(&raw const (*this).stack) {
                 return t;
             }
-            s = stack_WalkState_Regexp_ptr::__Cr_top_f4e57::<10>(&raw mut (*this).stack_);
+            s = StackRegexp::top::<10>(&raw mut (*this).stack);
             if !(*s).child_args.is_null() {
                 *(*s).child_args.offset((*s).n as isize) = t;
             } else {
@@ -943,15 +878,6 @@ impl Regexp_Walker<*mut Regexp> {
             }
             (*s).n = (*s).n.wrapping_add(1);
         }
-    }
-
-    pub unsafe fn Walk_Regexp_ptr(this: *mut Self, re: *mut Regexp, top_arg: *mut Regexp) -> *mut Regexp {
-        // Without the exponential walking behavior,
-        // this budget should be more than enough for any
-        // regexp, and yet not enough to get us in trouble
-        // as far as CPU time.
-        (*this).max_visits_ = 1000000;
-        Self::WalkInternal_Regexp_ptr(this, re, top_arg, true)
     }
 }
 
@@ -961,7 +887,7 @@ impl Regexp_Walker<*mut Regexp> {
 pub struct WalkState<T> {
     /// The regexp
     pub re: *mut Regexp,
-    /// The index of the next child to process; -1 means need to PreVisit
+    /// The index of the next child to process; -1 means need to pre_visit
     pub n: i32,
     /// Accumulated arguments.
     pub parent_arg: T,
@@ -994,7 +920,7 @@ impl WalkState<i32> {
 
 impl WalkState<Frag> {
     #[inline]
-    pub unsafe fn new_Frag(re: *mut Regexp, parent: Frag) -> Self {
+    pub unsafe fn new_frag(re: *mut Regexp, parent: Frag) -> Self {
         Self {
             re,
             n: -1,
@@ -1017,5 +943,49 @@ impl<T: Copy> WalkState<*mut T> {
             child_arg: std::ptr::null_mut::<T>(),
             child_args: std::ptr::null_mut::<*mut T>(),
         }
+    }
+}
+
+pub trait WalkInternal<T>: Sized {
+    unsafe fn walk_internal(this: *mut Self, re: *mut Regexp, top_arg: T, use_copy: bool) -> T;
+}
+
+impl WalkInternal<bool> for RegexpWalker<bool> {
+    #[inline(always)]
+    unsafe fn walk_internal(this: *mut Self, re: *mut Regexp, top_arg: bool, use_copy: bool) -> bool {
+        RegexpWalker::<bool>::walk_internal(this, re, top_arg, use_copy)
+    }
+}
+
+impl WalkInternal<i32> for RegexpWalker<i32> {
+    #[inline(always)]
+    unsafe fn walk_internal(this: *mut Self, re: *mut Regexp, top_arg: i32, use_copy: bool) -> i32 {
+        RegexpWalker::<i32>::walk_internal(this, re, top_arg, use_copy)
+    }
+}
+
+impl WalkInternal<Frag> for RegexpWalker<Frag> {
+    #[inline(always)]
+    unsafe fn walk_internal(this: *mut Self, re: *mut Regexp, top_arg: Frag, use_copy: bool) -> Frag {
+        RegexpWalker::<Frag>::walk_internal(this, re, top_arg, use_copy)
+    }
+}
+
+impl WalkInternal<*mut PrefilterInfo> for RegexpWalker<*mut PrefilterInfo> {
+    #[inline(always)]
+    unsafe fn walk_internal(
+        this: *mut Self,
+        re: *mut Regexp,
+        top_arg: *mut PrefilterInfo,
+        use_copy: bool,
+    ) -> *mut PrefilterInfo {
+        RegexpWalker::<*mut PrefilterInfo>::walk_internal(this, re, top_arg, use_copy)
+    }
+}
+
+impl WalkInternal<*mut Regexp> for RegexpWalker<*mut Regexp> {
+    #[inline(always)]
+    unsafe fn walk_internal(this: *mut Self, re: *mut Regexp, top_arg: *mut Regexp, use_copy: bool) -> *mut Regexp {
+        RegexpWalker::<*mut Regexp>::walk_internal(this, re, top_arg, use_copy)
     }
 }

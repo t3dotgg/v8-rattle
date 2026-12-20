@@ -4,120 +4,155 @@
 //
 // From src/heap/concurrent-marking.cc, src/heap/concurrent-marking.h
 
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::base::json_parser::Construct;
 use crate::include::v8_internal::KB;
 use crate::include::v8_platform::{
-    JobDelegate, JobDelegate_vtable, JobHandle_vtable, JobTask, Platform, Platform_vtable, TaskPriority, task_priority,
+    JobDelegate, JobDelegateVtable, JobHandleVtable, JobTask, Platform, PlatformVtable, TaskPriority,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, atomic_i32, atomic_usize,
+use crate::lib::array::array;
+use crate::lib::atomic::{
+    AtomicBaseBool, AtomicBaseTrue, AtomicBaseUsize, AtomicI32, AtomicUsize, MEMORY_ORDER_RELAXED,
+    MEMORY_ORDER_SEQ_CST, atomic,
 };
-use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_seq_cst};
-use crate::lib::__functional::hash::__Cr_hash_1c9ed;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_JobTask_1a2db, make_unique_T_712, unique_ptr_JobHandle, unique_ptr_MinorMarkingState,
-    unique_ptr_TypedSlots,
+use crate::lib::functional::HashPtr;
+use crate::lib::memory::{
+    UniquePtrJobHandle, UniquePtrJobTask, UniquePtrJobTaskMajor, UniquePtrJobTaskMinor, UniquePtrMinorMarkingState,
+    UniquePtrTaskState, UniquePtrTypedSlots, make_unique, make_unique_2,
 };
-use crate::lib::__optional::comparison::__Cr_op_eq_T_T_206_3472d;
-use crate::lib::__optional::optional::{__Cr___optional_destruct_base_48189, __Cr_optional_15d95};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{vector_ContextWorklistPair, vector_unique_ptr_TaskState};
-use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::source_location::{
-    __Cr_source_location___impl_value_4f109, __Cr_source_location___impl_value_f3392, source_location,
-};
+use crate::lib::optional::{OptionalDestructBaseTrue, optional};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_454_VALUE, SOURCE_LOCATION_IMPL_97_VALUE, source_location};
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
-use crate::src::base::atomic_utils::AsAtomicImpl;
+use crate::lib::vector::{VectorContextWorklistPair, VectorTaskState};
+use crate::src::base::atomic_utils::{AsAtomicImpl, AsAtomicImplCastHelper};
 use crate::src::base::enum_set::EnumSet;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
+use crate::src::base::logging::check;
+use crate::src::base::synchronization_point_support::{SynchronizationPointSupport, synchronization_point};
 use crate::src::codegen::reloc_info::RelocInfo;
 use crate::src::common::globals::{
-    GarbageCollector, PtrComprCageBase, TrustedPointerMode, garbage_collector, kAcquireLoad, thread_kind,
+    ACQUIRE_LOAD, CodeFlushMode, GarbageCollector, PtrComprCageBase, ThreadKind, TrustedPointerMode,
 };
-use crate::src::copies::lib::__memory::unique_ptr::make_unique_TaskState_0;
+use crate::src::copies::lib::optional::eq_v_garbage_collector;
 use crate::src::execution::isolate::{Isolate, SetCurrentIsolateScope};
-use crate::src::flags::flags::v8_flags;
-use crate::src::heap::base::cached_unordered_map::CachedUnorderedMap_MutablePage_ptr_1ffc;
-use crate::src::heap::base::worklist::{Worklist, Worklist_Local};
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::heap::{collection_barrier, mark_compact};
+use crate::src::heap::base::cached_unordered_map::CachedUnorderedMapMutablePage;
+use crate::src::heap::base::worklist::{Worklist, WorklistLocal};
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::cppgc_js::cpp_heap::CppHeap;
-use crate::src::heap::gc_tracer::{GCTracer, GCTracer_Scope};
+use crate::src::heap::gc_tracer::{GCTracer, GCTracerScope, ScopeId};
 use crate::src::heap::heap::Heap;
-use crate::src::heap::heap_visitor::HeapVisitor;
+use crate::src::heap::heap_visitor::{HeapVisitorVtable, Visit};
 use crate::src::heap::mark_compact::MarkCompactCollector;
-use crate::src::heap::marking::MarkingHelper;
-use crate::src::heap::marking_visitor::{FullMarkingVisitorBase, MarkingVisitorBase};
-use crate::src::heap::marking_worklist::{MarkingWorklists, MarkingWorklists_Local};
+use crate::src::heap::marking::{MarkingHelper, WorklistTarget};
+use crate::src::heap::marking_visitor::{FullMarkingVisitorBaseVtable, MarkingVisitorBase};
+use crate::src::heap::marking_worklist::{MarkingWorklists, MarkingWorklistsLocal};
 use crate::src::heap::memory_measurement::{NativeContextInferrer, NativeContextStats};
 use crate::src::heap::minor_mark_sweep::{
     MinorMarkSweepCollector, YoungGenerationRememberedSetsMarkingWorklist,
-    YoungGenerationRememberedSetsMarkingWorklist_Local,
+    YoungGenerationRememberedSetsMarkingWorklistLocal,
 };
-use crate::src::heap::mutable_page::{MutablePage, hash_MutablePage_ptr};
-use crate::src::heap::pending_allocations::{YoungPendingAllocations, YoungPendingAllocations_Snapshot};
+use crate::src::heap::mutable_page::{CastTraitsMutablePage, HashMutablePage, MutablePage, RememberedSetType};
+use crate::src::heap::pending_allocations::{YoungPendingAllocations, YoungPendingAllocationsSnapshot};
 use crate::src::heap::remembered_set::RememberedSet;
 use crate::src::heap::slot_set::TypedSlots;
-use crate::src::heap::weak_object_worklists::{Ephemeron, WeakObjects, WeakObjects_Local};
-use crate::src::heap::young_generation_marking_visitor::YoungGenerationMarkingVisitor;
-use crate::src::init::v8::V8;
-use crate::src::objects::casting::SbxCast_MutablePage_BasePage;
-use crate::src::objects::compressed_slots::{
-    CompressedHeapObjectSlot, CompressedObjectSlot, OffHeapCompressedObjectSlot, ProtectedMaybeObjectSlot,
+use crate::src::heap::weak_object_worklists::{Ephemeron, WeakObjects, WeakObjectsLocal};
+use crate::src::heap::young_generation_marking_visitor::{
+    VisitObjectViaSlotInRememberedSet, YoungGenerationMarkingVisitationMode, YoungGenerationMarkingVisitorVtable,
 };
+use crate::src::init::v8::V8;
+use crate::src::objects::casting::sbx_cast_ptr;
+use crate::src::objects::compressed_slots::CompressedMaybeObjectSlot;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::instance_type::IsFreeSpaceOrFillerMap;
+use crate::src::objects::instance_type::is_free_space_or_filler_map;
 use crate::src::objects::instruction_stream::InstructionStream;
-use crate::src::objects::slots::{ExternalPointerSlot, TrustedPointerSlot};
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::slots::{ExternalPointerSlot, FullMaybeObjectSlot, TrustedPointerSlot};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
 use crate::src::objects::visitors::ObjectVisitor;
 use crate::src::utils::utils::TimedScope;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_ne_iterator_ref_iterator_ref_79a49, raw_hash_set_2e8c_iterator,
-};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{RawHashSetIteratorMutablePage, ne_2};
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ConcurrentMarking {
+    pub job_handle: UniquePtrJobHandle,
+    pub heap: *mut Heap,
+    pub garbage_collector: optional<GarbageCollector>,
+    pub marking_worklists: *mut MarkingWorklists,
+    pub weak_objects: *mut WeakObjects,
+    pub task_state: VectorTaskState,
+    pub total_marked_bytes: AtomicUsize,
+    pub another_ephemeron_iteration: atomic<bool, AtomicBaseBool>,
+    pub current_job_trace_id: optional<usize>,
+    pub minor_marking_state: UniquePtrMinorMarkingState,
+    pub estimate_concurrency: AtomicUsize,
+}
+
+impl ConcurrentMarking {
+    #[inline]
+    pub unsafe fn set_another_ephemeron_iteration(this: *mut Self, another_ephemeron_iteration: bool) {
+        AtomicBaseBool::store(
+            &raw mut (*this).another_ephemeron_iteration.base,
+            another_ephemeron_iteration,
+            MEMORY_ORDER_SEQ_CST,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn another_ephemeron_iteration(this: *mut Self) -> bool {
+        AtomicBaseBool::load(&raw const (*this).another_ephemeron_iteration.base, MEMORY_ORDER_SEQ_CST)
+    }
+
+    #[inline]
+    pub unsafe fn fetch_and_reset_concurrency_estimate(this: *mut Self) -> usize {
+        let estimate =
+            AtomicBaseUsize::exchange(&raw mut (*this).estimate_concurrency.base.base, 0, MEMORY_ORDER_RELAXED);
+        if estimate != 0 { estimate } else { 1 }
+    }
+}
 
 /// This class caches page live bytes during concurrent marking. This
-/// avoids costly CAS operations on MutablePage::live_byte_count_ for
+/// avoids costly CAS operations on MutablePage::live_byte_count for
 /// each traced object.
 ///
 /// Page live bytes are cached in a fixed-size hash map. In the case of
 /// collisions the existing entry is simply written back to
-/// MutablePage::live_byte_count_ with a CAS. Afterwards it can be
+/// MutablePage::live_byte_count with a CAS. Afterwards it can be
 /// replaced with the new entry.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryChunkLiveBytesMap {
-    pub map_: __Cr_array_b7f31<MemoryChunkLiveBytesMap_Entry, 32>,
-}
-
-impl MemoryChunkLiveBytesMap {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).map_ = __Cr_array_b7f31::<MemoryChunkLiveBytesMap_Entry, 32> {
-            __elems_: [MemoryChunkLiveBytesMap_Entry { page: std::ptr::null_mut::<MutablePage>(), live_bytes: 0 }; 32],
-        };
-    }
+    pub map: array<MemoryChunkLiveBytesMapEntry, 32>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemoryChunkLiveBytesMap_Entry {
+pub struct MemoryChunkLiveBytesMapEntry {
     pub page: *mut MutablePage,
     pub live_bytes: isize,
 }
 
 impl MemoryChunkLiveBytesMap {
-    pub const kTableSize: usize = 32;
-
     #[inline]
-    pub unsafe fn lookup_entry(this: *mut Self, page: *mut MutablePage) -> *mut MemoryChunkLiveBytesMap_Entry {
-        let hash = __Cr_hash_1c9ed::<*mut MutablePage> { _empty: 0, _of: std::marker::PhantomData }.call(page);
-        __Cr_array_b7f31::<MemoryChunkLiveBytesMap_Entry, 32>::op_index(&raw mut (*this).map_, hash % Self::kTableSize)
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).map = array::<MemoryChunkLiveBytesMapEntry, 32> {
+            __elems: [MemoryChunkLiveBytesMapEntry { page: std::ptr::null_mut::<MutablePage>(), live_bytes: 0 }; 32],
+        };
     }
 
-    pub unsafe fn Increment(this: *mut Self, page: *mut MutablePage, bytes: isize) {
+    pub const TABLE_SIZE: usize = 32;
+
+    #[inline]
+    pub unsafe fn lookup_entry(this: *mut Self, page: *mut MutablePage) -> *mut MemoryChunkLiveBytesMapEntry {
+        let hash = HashPtr::<*mut MutablePage> { _empty: 0, _of: std::marker::PhantomData }.call(page);
+        array::<MemoryChunkLiveBytesMapEntry, 32>::index(&raw mut (*this).map, hash % Self::TABLE_SIZE)
+    }
+
+    pub unsafe fn increment(this: *mut Self, page: *mut MutablePage, bytes: isize) {
         let entry = Self::lookup_entry(this, page);
         if (*entry).page == page {
             (*entry).live_bytes = (*entry).live_bytes.wrapping_add(bytes);
@@ -126,14 +161,14 @@ impl MemoryChunkLiveBytesMap {
             (*entry).live_bytes = bytes;
         } else {
             // Write back the existing entry.
-            MutablePage::IncrementLiveBytesAtomically((*entry).page, (*entry).live_bytes);
+            MutablePage::increment_live_bytes_atomically((*entry).page, (*entry).live_bytes);
             // Now just replace it with the new entry.
             (*entry).page = page;
             (*entry).live_bytes = bytes;
         }
     }
 
-    pub unsafe fn Erase(this: *mut Self, page: *mut MutablePage) {
+    pub unsafe fn erase(this: *mut Self, page: *mut MutablePage) {
         let entry = Self::lookup_entry(this, page);
         if (*entry).page == page {
             (*entry).page = std::ptr::null_mut::<MutablePage>();
@@ -141,13 +176,13 @@ impl MemoryChunkLiveBytesMap {
         }
     }
 
-    pub unsafe fn FlushAndClear(this: *mut Self) {
+    pub unsafe fn flush_and_clear(this: *mut Self) {
         for entry in rt::each(
-            __Cr_array_b7f31::<MemoryChunkLiveBytesMap_Entry, 32>::begin(&raw mut (*this).map_).__i_,
-            __Cr_array_b7f31::<MemoryChunkLiveBytesMap_Entry, 32>::end(&raw mut (*this).map_).__i_,
+            array::<MemoryChunkLiveBytesMapEntry, 32>::begin(&raw mut (*this).map).__i,
+            array::<MemoryChunkLiveBytesMapEntry, 32>::end(&raw mut (*this).map).__i,
         ) {
             if !(*entry).page.is_null() {
-                MutablePage::IncrementLiveBytesAtomically((*entry).page, (*entry).live_bytes);
+                MutablePage::increment_live_bytes_atomically((*entry).page, (*entry).live_bytes);
                 (*entry).page = std::ptr::null_mut::<MutablePage>();
                 (*entry).live_bytes = 0;
             }
@@ -158,180 +193,32 @@ impl MemoryChunkLiveBytesMap {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentMarkingVisitor {
-    pub base: FullMarkingVisitorBase<ConcurrentMarkingVisitor>,
-    pub memory_chunk_live_bytes_map_: *mut MemoryChunkLiveBytesMap,
-    pub memory_chunk_typed_slots_map_: *mut CachedUnorderedMap_MutablePage_ptr_1ffc,
+    pub base: FullMarkingVisitorBaseVtable<ConcurrentMarkingVisitor>,
+    pub memory_chunk_live_bytes_map: *mut MemoryChunkLiveBytesMap,
+    pub memory_chunk_typed_slots_map: *mut CachedUnorderedMapMutablePage,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConcurrentMarkingVisitor_vtable {
-    pub destroy: unsafe fn(*mut ConcurrentMarkingVisitor),
-    pub delete: unsafe fn(*mut ConcurrentMarkingVisitor),
-    pub VisitPointers: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize, usize),
-    pub VisitPointers_2: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize, usize),
-    pub VisitInstructionStreamPointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize),
-    pub VisitCustomWeakPointers: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize, usize),
-    pub VisitPointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize),
-    pub VisitPointer_2: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize),
-    pub VisitCustomWeakPointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize),
-    pub VisitEphemeron: unsafe fn(*mut ConcurrentMarkingVisitor, usize, i32, usize, usize),
-    pub VisitCodeTarget: unsafe fn(*mut ConcurrentMarkingVisitor, usize, *mut RelocInfo),
-    pub VisitEmbeddedPointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize, *mut RelocInfo),
-    pub VisitExternalReference: unsafe fn(*mut ConcurrentMarkingVisitor, usize, *mut RelocInfo),
-    pub VisitInternalReference: unsafe fn(*mut ConcurrentMarkingVisitor, usize, *mut RelocInfo),
-    pub VisitOffHeapTarget: unsafe fn(*mut ConcurrentMarkingVisitor, usize, *mut RelocInfo),
-    pub VisitExternalPointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize, ExternalPointerSlot),
-    pub VisitCppHeapPointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize),
-    pub VisitTrustedPointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize, TrustedPointerSlot, TrustedPointerMode),
-    pub VisitProtectedPointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize),
-    pub VisitProtectedPointer_2: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize),
-    pub VisitTrustedPointerTableEntry: unsafe fn(*mut ConcurrentMarkingVisitor, usize, TrustedPointerSlot),
-    pub VisitJSDispatchTableEntry: unsafe fn(*mut ConcurrentMarkingVisitor, usize, u32),
-    pub VisitJSDispatchTableEntry_2: unsafe fn(*mut ConcurrentMarkingVisitor, usize, u32),
-    pub VisitMapPointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize),
-}
-
-pub static ConcurrentMarkingVisitor_VTABLE: rt::Const<(rt::VTable<ConcurrentMarkingVisitor_vtable>,)> = rt::Const::new(
-    (rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ConcurrentMarkingVisitor_vtable {
-            destroy: ConcurrentMarkingVisitor::dtor,
-            delete: |p0| unsafe {
-                ConcurrentMarkingVisitor::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            VisitPointers: |p0, p1, p2, p3| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::internal_VisitPointers_Tagged_HeapObject_CompressedObjectSlot_Compress_daca6(p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>, rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
-            },
-            VisitPointers_2: |p0, p1, p2, p3| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::internal_VisitPointers_Tagged_HeapObject_CompressedMaybeObjectSlot_Com_19464(p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>, rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
-            },
-            VisitInstructionStreamPointer: |p0, p1, p2| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::internal_VisitInstructionStreamPointer_Tagged_Code_InstructionStreamSlot_df31a(p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            VisitCustomWeakPointers: |p0, p1, p2, p3| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::VisitCustomWeakPointers(
-                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                    rt::same_bytes(p3),
-                )
-            },
-            VisitPointer: |p0, p1, p2| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::internal_VisitPointer_Tagged_HeapObject_CompressedObjectSlot_d081e(p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            VisitPointer_2: |p0, p1, p2| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::internal_VisitPointer_Tagged_HeapObject_CompressedMaybeObjectSlot_4a481(p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            VisitCustomWeakPointer: |p0, p1, p2| unsafe {
-                ObjectVisitor::VisitCustomWeakPointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            VisitEphemeron: |p0, p1, p2, p3, p4| unsafe {
-                ObjectVisitor::VisitEphemeron(
-                    p0 as *mut ObjectVisitor,
-                    rt::same_bytes(p1),
-                    p2,
-                    rt::same_bytes(p3),
-                    rt::same_bytes(p4),
-                )
-            },
-            VisitCodeTarget: |p0, p1, p2| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::internal_VisitCodeTarget_Tagged_InstructionStream_RelocInfo_ptr_4d79a(p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>, rt::same_bytes(p1), p2)
-            },
-            VisitEmbeddedPointer: |p0, p1, p2| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::internal_VisitEmbeddedPointer_Tagged_InstructionStream_RelocInfo_ptr_1e1c8(p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>, rt::same_bytes(p1), p2)
-            },
-            VisitExternalReference: |p0, p1, p2| unsafe {
-                ObjectVisitor::VisitExternalReference(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
-            },
-            VisitInternalReference: |p0, p1, p2| unsafe {
-                ObjectVisitor::VisitInternalReference(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
-            },
-            VisitOffHeapTarget: |p0, p1, p2| unsafe {
-                ObjectVisitor::VisitOffHeapTarget(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
-            },
-            VisitExternalPointer: |p0, p1, p2| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::VisitExternalPointer(
-                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
-                    rt::same_bytes(p1),
-                    p2,
-                )
-            },
-            VisitCppHeapPointer: |p0, p1, p2| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::VisitCppHeapPointer(
-                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
-            },
-            VisitTrustedPointer: |p0, p1, p2, p3| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::VisitTrustedPointer(
-                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
-                    rt::same_bytes(p1),
-                    p2,
-                    p3,
-                )
-            },
-            VisitProtectedPointer: |p0, p1, p2| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::internal_VisitProtectedPointer_Tagged_TrustedObject_ProtectedPointerSlot_57fc5(p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            VisitProtectedPointer_2: |p0, p1, p2| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::internal_VisitProtectedPointer_Tagged_TrustedObject_ProtectedMaybeObjectSlot_73e97(p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-            VisitTrustedPointerTableEntry: |p0, p1, p2| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::VisitTrustedPointerTableEntry(
-                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
-                    rt::same_bytes(p1),
-                    p2,
-                )
-            },
-            VisitJSDispatchTableEntry: |p0, p1, p2| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::VisitJSDispatchTableEntry(
-                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
-            },
-            VisitJSDispatchTableEntry_2: |p0, p1, p2| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::VisitJSDispatchTableEntry_Tagged_InstructionStream(
-                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
-            },
-            VisitMapPointer: |p0, p1| unsafe {
-                MarkingVisitorBase::<ConcurrentMarkingVisitor>::internal_VisitMapPointer_Tagged_HeapObject_18680(
-                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
-                    rt::same_bytes(p1),
-                )
-            },
-        },
-    },),
-);
 
 impl ConcurrentMarkingVisitor {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        FullMarkingVisitorBase::<Self>::internal_dtor_5e056(this as *mut FullMarkingVisitorBase<Self>);
+    pub unsafe fn destroy(this: *mut Self) {
+        FullMarkingVisitorBaseVtable::<Self>::destroy(this as *mut FullMarkingVisitorBaseVtable<Self>);
     }
 
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
-        local_marking_worklists: *mut MarkingWorklists_Local,
-        local_weak_objects: *mut WeakObjects_Local,
+        local_marking_worklists: *mut MarkingWorklistsLocal,
+        local_weak_objects: *mut WeakObjectsLocal,
         heap: *mut Heap,
         mark_compact_epoch: u32,
-        code_flush_mode: EnumSet<i32>,
+        code_flush_mode: EnumSet<CodeFlushMode>,
         should_keep_ages_unchanged: bool,
         code_flushing_increase: u16,
         memory_chunk_live_bytes_map: *mut MemoryChunkLiveBytesMap,
-        memory_chunk_typed_slots_map: *mut CachedUnorderedMap_MutablePage_ptr_1ffc,
+        memory_chunk_typed_slots_map: *mut CachedUnorderedMapMutablePage,
     ) {
-        FullMarkingVisitorBase::<Self>::internal_ctor_Local_ptr_Local_ptr_Heap_ptr_u32_EnumSet_CodeFl_52936(
-            this as *mut FullMarkingVisitorBase<Self>,
+        FullMarkingVisitorBaseVtable::<Self>::construct(
+            this as *mut FullMarkingVisitorBaseVtable<Self>,
             local_marking_worklists,
             local_weak_objects,
             heap,
@@ -340,34 +227,36 @@ impl ConcurrentMarkingVisitor {
             should_keep_ages_unchanged,
             code_flushing_increase,
         );
-        *(this as *mut *const rt::Table) = &raw const ConcurrentMarkingVisitor_VTABLE.0.0.slots as *const rt::Table;
-        (*this).memory_chunk_live_bytes_map_ = memory_chunk_live_bytes_map;
-        (*this).memory_chunk_typed_slots_map_ = memory_chunk_typed_slots_map;
+        *(this as *mut *const rt::Table) = &raw const CONCURRENT_MARKING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).memory_chunk_live_bytes_map = memory_chunk_live_bytes_map;
+        (*this).memory_chunk_typed_slots_map = memory_chunk_typed_slots_map;
     }
 
     /// Implements ephemeron semantics: Marks value if key is already reachable.
     /// Returns true if value was actually marked.
     #[inline]
-    pub unsafe fn ProcessEphemeron(this: *mut Self, key: Tagged_HeapObject, value: Tagged_HeapObject) -> bool {
-        if (*FullMarkingVisitorBase::<Self>::marking_state(this as *const FullMarkingVisitorBase<Self>))
+    pub unsafe fn process_ephemeron(this: *mut Self, key: TaggedHeapObject, value: TaggedHeapObject) -> bool {
+        if (*FullMarkingVisitorBaseVtable::<Self>::marking_state(this as *const FullMarkingVisitorBaseVtable<Self>))
             .base
-            .internal_IsMarked_Tagged_HeapObject_const_70ed4(key)
+            .is_marked(key)
         {
-            let target_worklist = MarkingHelper::ShouldMarkObject((*this).base.base.heap_, value);
-            if MarkingVisitorBase::<Self>::MarkObject(
+            let target_worklist = MarkingHelper::should_mark_object((*this).base.base.heap, value);
+            if MarkingVisitorBase::<Self>::mark_object(
                 this as *mut MarkingVisitorBase<Self>,
                 key,
                 value,
-                *__Cr_optional_15d95::<u8>::__Cr_value_const_f94f7(&raw const target_worklist),
+                *optional::<WorklistTarget>::value(&raw const target_worklist),
             ) {
                 return true;
             }
-        } else if (*FullMarkingVisitorBase::<Self>::marking_state(this as *const FullMarkingVisitorBase<Self>))
-            .base
-            .internal_IsUnmarked_Tagged_HeapObject_const_18954(value)
+        } else if (*FullMarkingVisitorBaseVtable::<Self>::marking_state(
+            this as *const FullMarkingVisitorBaseVtable<Self>,
+        ))
+        .base
+        .is_unmarked(value)
         {
-            Worklist_Local::<Ephemeron, 64>::Push(
-                &raw mut (*(*this).base.base.local_weak_objects_).next_ephemerons_local,
+            WorklistLocal::<Ephemeron, 64>::push(
+                &raw mut (*(*this).base.base.local_weak_objects).next_ephemerons_local,
                 Ephemeron { key, value },
             );
         }
@@ -375,503 +264,689 @@ impl ConcurrentMarkingVisitor {
     }
 
     #[inline]
-    pub unsafe fn RecordSlot_CompressedHeapObjectSlot_0(
+    pub unsafe fn record_slot<TSlot: Copy, const RECORD_YOUNG: u8, const N: bool>(
         this: *mut Self,
-        object: Tagged_HeapObject,
-        slot: CompressedHeapObjectSlot,
-        target: Tagged_HeapObject,
-    ) {
-        MarkCompactCollector::RecordSlot_CompressedHeapObjectSlot_0_Tagged_HeapObject(object, slot, target);
+        object: TaggedHeapObject,
+        slot: TSlot,
+        target: TaggedHeapObject,
+    ) where
+        MarkCompactCollector: mark_compact::RecordSlot<TSlot, RECORD_YOUNG, N>,
+    {
+        MarkCompactCollector::record_slot::<TSlot, RECORD_YOUNG, N>(object, slot, target);
     }
 
     #[inline]
-    pub unsafe fn RecordSlot_CompressedObjectSlot_0(
-        this: *mut Self,
-        object: Tagged_HeapObject,
-        slot: CompressedObjectSlot,
-        target: Tagged_HeapObject,
-    ) {
-        MarkCompactCollector::RecordSlot_CompressedObjectSlot_0_Tagged_HeapObject(object, slot, target);
+    pub unsafe fn increment_live_bytes_cached(this: *mut Self, chunk: *mut MutablePage, by: isize) {
+        MemoryChunkLiveBytesMap::increment((*this).memory_chunk_live_bytes_map, chunk, by);
     }
 
     #[inline]
-    pub unsafe fn RecordSlot_CompressedObjectSlot_1(
+    pub unsafe fn record_reloc_slot(
         this: *mut Self,
-        object: Tagged_HeapObject,
-        slot: CompressedObjectSlot,
-        target: Tagged_HeapObject,
-    ) {
-        MarkCompactCollector::RecordSlot_CompressedObjectSlot_1_Tagged_HeapObject(object, slot, target);
-    }
-
-    #[inline]
-    pub unsafe fn RecordSlot_ProtectedMaybeObjectSlot_0(
-        this: *mut Self,
-        object: Tagged_HeapObject,
-        slot: ProtectedMaybeObjectSlot,
-        target: Tagged_HeapObject,
-    ) {
-        MarkCompactCollector::RecordSlot_ProtectedMaybeObjectSlot_0_Tagged_HeapObject(object, slot, target);
-    }
-
-    #[inline]
-    pub unsafe fn RecordSlot<T: Copy>(
-        this: *mut Self,
-        object: Tagged_HeapObject,
-        slot: OffHeapCompressedObjectSlot<T>,
-        target: Tagged_HeapObject,
-    ) {
-        MarkCompactCollector::RecordSlot_Tagged_HeapObject::<T>(object, slot, target);
-    }
-
-    #[inline]
-    pub unsafe fn IncrementLiveBytesCached(this: *mut Self, chunk: *mut MutablePage, by: isize) {
-        MemoryChunkLiveBytesMap::Increment((*this).memory_chunk_live_bytes_map_, chunk, by);
-    }
-
-    #[inline]
-    pub unsafe fn RecordRelocSlot(
-        this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream>,
+        host: Tagged<InstructionStream>,
         rinfo: *mut RelocInfo,
-        target: Tagged_HeapObject,
+        target: TaggedHeapObject,
     ) {
-        if !MarkCompactCollector::ShouldRecordRelocSlot(host, rinfo, target) {
+        if !MarkCompactCollector::should_record_reloc_slot(host, rinfo, target) {
             return;
         }
-        let info = MarkCompactCollector::ProcessRelocInfo(host, rinfo, target);
-        let typed_slots = CachedUnorderedMap_MutablePage_ptr_1ffc::op_index_MutablePage_ptr_ref(
-            (*this).memory_chunk_typed_slots_map_,
-            &raw const info.page_metadata,
-        );
+        let info = MarkCompactCollector::process_reloc_info(host, rinfo, target);
+        let typed_slots =
+            CachedUnorderedMapMutablePage::index((*this).memory_chunk_typed_slots_map, &raw const info.page_metadata);
         if !(*typed_slots).to_bool() {
-            unique_ptr_TypedSlots::reset_TypedSlots_ptr(
+            UniquePtrTypedSlots::reset_typed_slots(
                 typed_slots,
                 rt::new_at(rt::operator_new(size_of::<TypedSlots>()) as *mut TypedSlots, TypedSlots::new()),
             );
         }
-        TypedSlots::Insert((*typed_slots).op_arrow(), info.slot_type, info.offset);
+        TypedSlots::insert((*typed_slots).arrow(), info.slot_type, info.offset);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ConcurrentMarking_TaskState {
+pub struct ConcurrentMarkingVisitorVtable {
+    pub destroy: unsafe fn(*mut ConcurrentMarkingVisitor),
+    pub delete: unsafe fn(*mut ConcurrentMarkingVisitor),
+    pub visit_pointers: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize, usize),
+    pub visit_pointers_2: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize, usize),
+    pub visit_instruction_stream_pointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize),
+    pub visit_custom_weak_pointers: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize, usize),
+    pub visit_pointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize),
+    pub visit_pointer_2: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize),
+    pub visit_custom_weak_pointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize),
+    pub visit_ephemeron: unsafe fn(*mut ConcurrentMarkingVisitor, usize, i32, usize, usize),
+    pub visit_code_target: unsafe fn(*mut ConcurrentMarkingVisitor, usize, *mut RelocInfo),
+    pub visit_embedded_pointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize, *mut RelocInfo),
+    pub visit_external_reference: unsafe fn(*mut ConcurrentMarkingVisitor, usize, *mut RelocInfo),
+    pub visit_internal_reference: unsafe fn(*mut ConcurrentMarkingVisitor, usize, *mut RelocInfo),
+    pub visit_off_heap_target: unsafe fn(*mut ConcurrentMarkingVisitor, usize, *mut RelocInfo),
+    pub visit_external_pointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize, ExternalPointerSlot),
+    pub visit_cpp_heap_pointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize),
+    pub visit_trusted_pointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize, TrustedPointerSlot, i32),
+    pub visit_protected_pointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize),
+    pub visit_protected_pointer_2: unsafe fn(*mut ConcurrentMarkingVisitor, usize, usize),
+    pub visit_trusted_pointer_table_entry: unsafe fn(*mut ConcurrentMarkingVisitor, usize, TrustedPointerSlot),
+    pub visit_js_dispatch_table_entry: unsafe fn(*mut ConcurrentMarkingVisitor, usize, u32),
+    pub visit_js_dispatch_table_entry_2: unsafe fn(*mut ConcurrentMarkingVisitor, usize, u32),
+    pub visit_map_pointer: unsafe fn(*mut ConcurrentMarkingVisitor, usize),
+}
+
+pub static CONCURRENT_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<ConcurrentMarkingVisitorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ConcurrentMarkingVisitorVtable {
+            destroy: ConcurrentMarkingVisitor::destroy,
+            delete: |p0| unsafe {
+                ConcurrentMarkingVisitor::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            visit_pointers: |p0, p1, p2, p3| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_pointers(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                    rt::same_bytes(p3),
+                )
+            },
+            visit_pointers_2: |p0, p1, p2, p3| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_pointers_compressed_maybe_object_slot(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                    rt::same_bytes(p3),
+                )
+            },
+            visit_instruction_stream_pointer: |p0, p1, p2| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_instruction_stream_pointer(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                )
+            },
+            visit_custom_weak_pointers: |p0, p1, p2, p3| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_custom_weak_pointers(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                    rt::same_bytes(p3),
+                )
+            },
+            visit_pointer: |p0, p1, p2| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_pointer(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                )
+            },
+            visit_pointer_2: |p0, p1, p2| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_pointer_compressed_maybe_object_slot(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                )
+            },
+            visit_custom_weak_pointer: |p0, p1, p2| unsafe {
+                ObjectVisitor::visit_custom_weak_pointer(
+                    p0 as *mut ObjectVisitor,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                )
+            },
+            visit_ephemeron: |p0, p1, p2, p3, p4| unsafe {
+                ObjectVisitor::visit_ephemeron(
+                    p0 as *mut ObjectVisitor,
+                    rt::same_bytes(p1),
+                    p2,
+                    rt::same_bytes(p3),
+                    rt::same_bytes(p4),
+                )
+            },
+            visit_code_target: |p0, p1, p2| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_code_target(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                    p2,
+                )
+            },
+            visit_embedded_pointer: |p0, p1, p2| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_embedded_pointer(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                    p2,
+                )
+            },
+            visit_external_reference: |p0, p1, p2| unsafe {
+                ObjectVisitor::visit_external_reference(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+            },
+            visit_internal_reference: |p0, p1, p2| unsafe {
+                ObjectVisitor::visit_internal_reference(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+            },
+            visit_off_heap_target: |p0, p1, p2| unsafe {
+                ObjectVisitor::visit_off_heap_target(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+            },
+            visit_external_pointer: |p0, p1, p2| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_external_pointer(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                    p2,
+                )
+            },
+            visit_cpp_heap_pointer: |p0, p1, p2| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_cpp_heap_pointer(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                )
+            },
+            visit_trusted_pointer: |p0, p1, p2, p3| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_trusted_pointer(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                    p2,
+                    TrustedPointerMode::trusted_pointer_mode(p3),
+                )
+            },
+            visit_protected_pointer: |p0, p1, p2| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_protected_pointer(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                )
+            },
+            visit_protected_pointer_2: |p0, p1, p2| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_protected_pointer_protected_maybe_object_slot(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                )
+            },
+            visit_trusted_pointer_table_entry: |p0, p1, p2| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_trusted_pointer_table_entry(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                    p2,
+                )
+            },
+            visit_js_dispatch_table_entry: |p0, p1, p2| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_js_dispatch_table_entry(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                )
+            },
+            visit_js_dispatch_table_entry_2: |p0, p1, p2| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_js_dispatch_table_entry_instruction_stream(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                    rt::same_bytes(p2),
+                )
+            },
+            visit_map_pointer: |p0, p1| unsafe {
+                MarkingVisitorBase::<ConcurrentMarkingVisitor>::visit_map_pointer(
+                    p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
+                    rt::same_bytes(p1),
+                )
+            },
+        },
+    },));
+
+pub trait RecordSlot<TSlot, const RECORD_YOUNG: u8, const N: bool>: Sized {
+    unsafe fn record_slot(this: *mut Self, object: TaggedHeapObject, slot: TSlot, target: TaggedHeapObject);
+}
+
+impl<TSlot: Copy, const RECORD_YOUNG: u8, const N: bool> RecordSlot<TSlot, RECORD_YOUNG, N> for ConcurrentMarkingVisitor
+where
+    MarkCompactCollector: mark_compact::RecordSlot<TSlot, RECORD_YOUNG, N>,
+{
+    #[inline(always)]
+    unsafe fn record_slot(this: *mut Self, object: TaggedHeapObject, slot: TSlot, target: TaggedHeapObject) {
+        ConcurrentMarkingVisitor::record_slot::<TSlot, RECORD_YOUNG, N>(this, object, slot, target)
+    }
+}
+
+pub trait RecordRelocSlot: Sized {
+    unsafe fn record_reloc_slot(
+        this: *mut Self,
+        host: Tagged<InstructionStream>,
+        rinfo: *mut RelocInfo,
+        target: TaggedHeapObject,
+    );
+}
+
+impl RecordRelocSlot for ConcurrentMarkingVisitor {
+    #[inline(always)]
+    unsafe fn record_reloc_slot(
+        this: *mut Self,
+        host: Tagged<InstructionStream>,
+        rinfo: *mut RelocInfo,
+        target: TaggedHeapObject,
+    ) {
+        ConcurrentMarkingVisitor::record_reloc_slot(this, host, rinfo, target)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TaskState {
     pub marked_bytes: usize,
     pub memory_chunk_live_bytes_map: MemoryChunkLiveBytesMap,
-    pub memory_chunk_typed_slots_map: CachedUnorderedMap_MutablePage_ptr_1ffc,
+    pub memory_chunk_typed_slots_map: CachedUnorderedMapMutablePage,
     pub native_context_stats: NativeContextStats,
 }
 
-impl ConcurrentMarking_TaskState {
+impl TaskState {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn construct(this: *mut Self) {
         (*this).marked_bytes = 0;
-        MemoryChunkLiveBytesMap::ctor(&raw mut (*this).memory_chunk_live_bytes_map);
-        (*this).memory_chunk_typed_slots_map = CachedUnorderedMap_MutablePage_ptr_1ffc::new();
+        MemoryChunkLiveBytesMap::construct(&raw mut (*this).memory_chunk_live_bytes_map);
+        (*this).memory_chunk_typed_slots_map = CachedUnorderedMapMutablePage::new();
         (*this).native_context_stats = NativeContextStats::new();
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        NativeContextStats::dtor(&raw mut (*this).native_context_stats);
-        CachedUnorderedMap_MutablePage_ptr_1ffc::base_dtor_e9ad1(&raw mut (*this).memory_chunk_typed_slots_map);
+    pub unsafe fn destroy(this: *mut Self) {
+        NativeContextStats::destroy(&raw mut (*this).native_context_stats);
+        CachedUnorderedMapMutablePage::destroy(&raw mut (*this).memory_chunk_typed_slots_map);
     }
 }
 
+impl Construct for TaskState {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { TaskState::construct(this) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for TaskState {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { TaskState::destroy(this) }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ConcurrentMarking_JobTaskMajor {
+pub struct JobTaskMajor {
     pub base: JobTask,
-    pub concurrent_marking_: *mut ConcurrentMarking,
-    pub mark_compact_epoch_: u32,
-    pub code_flush_mode_: EnumSet<i32>,
-    pub should_keep_ages_unchanged_: bool,
-    pub trace_id_: usize,
+    pub concurrent_marking: *mut ConcurrentMarking,
+    pub mark_compact_epoch: u32,
+    pub code_flush_mode: EnumSet<CodeFlushMode>,
+    pub should_keep_ages_unchanged: bool,
+    pub trace_id: usize,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConcurrentMarking_JobTaskMajor_vtable {
-    pub destroy: unsafe fn(*mut ConcurrentMarking_JobTaskMajor),
-    pub delete: unsafe fn(*mut ConcurrentMarking_JobTaskMajor),
-    pub Run: unsafe fn(*mut ConcurrentMarking_JobTaskMajor, *mut JobDelegate),
-    pub GetMaxConcurrency: unsafe fn(*const ConcurrentMarking_JobTaskMajor, usize) -> usize,
-}
-
-pub static ConcurrentMarking_JobTaskMajor_VTABLE: rt::Const<(rt::VTable<ConcurrentMarking_JobTaskMajor_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ConcurrentMarking_JobTaskMajor_vtable {
-            destroy: ConcurrentMarking_JobTaskMajor::dtor,
-            delete: |p0| unsafe {
-                ConcurrentMarking_JobTaskMajor::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Run: ConcurrentMarking_JobTaskMajor::Run,
-            GetMaxConcurrency: ConcurrentMarking_JobTaskMajor::GetMaxConcurrency,
-        },
-    },));
-
-impl ConcurrentMarking_JobTaskMajor {
+impl JobTaskMajor {
     #[inline]
     pub unsafe fn new(
         concurrent_marking: *mut ConcurrentMarking,
         mark_compact_epoch: u32,
-        code_flush_mode: EnumSet<i32>,
+        code_flush_mode: EnumSet<CodeFlushMode>,
         should_keep_ages_unchanged: bool,
     ) -> Self {
         let mut this = Self {
             base: JobTask::new(),
-            concurrent_marking_: concurrent_marking,
-            mark_compact_epoch_: mark_compact_epoch,
-            code_flush_mode_: code_flush_mode,
-            should_keep_ages_unchanged_: should_keep_ages_unchanged,
-            trace_id_: concurrent_marking as usize
-                ^ GCTracer::CurrentEpoch(Heap::tracer((*concurrent_marking).heap_)) as usize,
+            concurrent_marking,
+            mark_compact_epoch,
+            code_flush_mode,
+            should_keep_ages_unchanged,
+            trace_id: concurrent_marking as usize
+                ^ GCTracer::current_epoch(Heap::tracer((*concurrent_marking).heap)) as usize,
         };
-        this.base.vptr = &raw const ConcurrentMarking_JobTaskMajor_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = &raw const JOB_TASK_MAJOR_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JobTask::dtor(this as *mut JobTask); }
+    pub unsafe fn destroy(this: *mut Self) { JobTask::destroy(this as *mut JobTask); }
 
     /// v8::JobTask overrides.
     #[inline]
-    pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
+    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
         // Set the current isolate such that trusted pointer tables etc are
         // available and the cage base is set correctly for multi-cage mode.
-        let _isolate_scope =
-            rt::scoped(SetCurrentIsolateScope::new(Heap::isolate((*(*this).concurrent_marking_).heap_)));
-        if ((**(delegate as *const *const JobDelegate_vtable)).IsJoiningThread)(delegate) {
+        let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new(Heap::isolate((*(*this).concurrent_marking).heap)));
+        if ((**(delegate as *const *const JobDelegateVtable)).is_joining_thread)(delegate) {
             // TRACE_GC is not needed here because the caller opens the right scope.
-            ConcurrentMarking::RunMajor(
-                (*this).concurrent_marking_,
+            ConcurrentMarking::run_major(
+                (*this).concurrent_marking,
                 delegate,
-                (*this).code_flush_mode_,
-                (*this).mark_compact_epoch_,
-                (*this).should_keep_ages_unchanged_,
+                (*this).code_flush_mode,
+                (*this).mark_compact_epoch,
+                (*this).should_keep_ages_unchanged,
             );
         } else {
-            let _gc_tracer_scope0 = rt::scoped(GCTracer_Scope::new(
-                Heap::tracer((*(*this).concurrent_marking_).heap_),
-                GCTracer_Scope::MC_BACKGROUND_MARKING,
-                thread_kind::kBackground,
+            let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
+                Heap::tracer((*(*this).concurrent_marking).heap),
+                ScopeId::MC_BACKGROUND_MARKING,
+                ThreadKind::Background,
             ));
-            ConcurrentMarking::RunMajor(
-                (*this).concurrent_marking_,
+            ConcurrentMarking::run_major(
+                (*this).concurrent_marking,
                 delegate,
-                (*this).code_flush_mode_,
-                (*this).mark_compact_epoch_,
-                (*this).should_keep_ages_unchanged_,
+                (*this).code_flush_mode,
+                (*this).mark_compact_epoch,
+                (*this).should_keep_ages_unchanged,
             );
         }
     }
 
     #[inline]
-    pub unsafe fn GetMaxConcurrency(this: *const Self, worker_count: usize) -> usize {
-        ConcurrentMarking::GetMajorMaxConcurrency((*this).concurrent_marking_, worker_count)
+    pub unsafe fn get_max_concurrency(this: *const Self, worker_count: usize) -> usize {
+        ConcurrentMarking::get_major_max_concurrency((*this).concurrent_marking, worker_count)
     }
 
     #[inline]
-    pub unsafe fn trace_id(this: *const Self) -> usize { (*this).trace_id_ }
+    pub unsafe fn trace_id(this: *const Self) -> usize { (*this).trace_id }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ConcurrentMarking_JobTaskMinor {
-    pub base: JobTask,
-    pub concurrent_marking_: *mut ConcurrentMarking,
-    pub trace_id_: usize,
+pub struct JobTaskMajorVtable {
+    pub destroy: unsafe fn(*mut JobTaskMajor),
+    pub delete: unsafe fn(*mut JobTaskMajor),
+    pub run: unsafe fn(*mut JobTaskMajor, *mut JobDelegate),
+    pub get_max_concurrency: unsafe fn(*const JobTaskMajor, usize) -> usize,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConcurrentMarking_JobTaskMinor_vtable {
-    pub destroy: unsafe fn(*mut ConcurrentMarking_JobTaskMinor),
-    pub delete: unsafe fn(*mut ConcurrentMarking_JobTaskMinor),
-    pub Run: unsafe fn(*mut ConcurrentMarking_JobTaskMinor, *mut JobDelegate),
-    pub GetMaxConcurrency: unsafe fn(*const ConcurrentMarking_JobTaskMinor, usize) -> usize,
-}
-
-pub static ConcurrentMarking_JobTaskMinor_VTABLE: rt::Const<(rt::VTable<ConcurrentMarking_JobTaskMinor_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ConcurrentMarking_JobTaskMinor_vtable {
-            destroy: ConcurrentMarking_JobTaskMinor::dtor,
-            delete: |p0| unsafe {
-                ConcurrentMarking_JobTaskMinor::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Run: ConcurrentMarking_JobTaskMinor::Run,
-            GetMaxConcurrency: ConcurrentMarking_JobTaskMinor::GetMaxConcurrency,
+pub static JOB_TASK_MAJOR_VTABLE: rt::Const<(rt::VTable<JobTaskMajorVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JobTaskMajorVtable {
+        destroy: JobTaskMajor::destroy,
+        delete: |p0| unsafe {
+            JobTaskMajor::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        run: JobTaskMajor::run,
+        get_max_concurrency: JobTaskMajor::get_max_concurrency,
+    },
+},));
 
-impl ConcurrentMarking_JobTaskMinor {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JobTaskMinor {
+    pub base: JobTask,
+    pub concurrent_marking: *mut ConcurrentMarking,
+    pub trace_id: usize,
+}
+
+impl JobTaskMinor {
     #[inline]
     pub unsafe fn new(concurrent_marking: *mut ConcurrentMarking) -> Self {
         let mut this = Self {
             base: JobTask::new(),
-            concurrent_marking_: concurrent_marking,
-            trace_id_: concurrent_marking as usize
-                ^ GCTracer::CurrentEpoch(Heap::tracer((*concurrent_marking).heap_)) as usize,
+            concurrent_marking,
+            trace_id: concurrent_marking as usize
+                ^ GCTracer::current_epoch(Heap::tracer((*concurrent_marking).heap)) as usize,
         };
-        this.base.vptr = &raw const ConcurrentMarking_JobTaskMinor_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = &raw const JOB_TASK_MINOR_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { JobTask::dtor(this as *mut JobTask); }
+    pub unsafe fn destroy(this: *mut Self) { JobTask::destroy(this as *mut JobTask); }
 
     /// v8::JobTask overrides.
     #[inline]
-    pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
+    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
         // Set the current isolate such that trusted pointer tables etc are
         // available and the cage base is set correctly for multi-cage mode.
-        let _isolate_scope =
-            rt::scoped(SetCurrentIsolateScope::new(Heap::isolate((*(*this).concurrent_marking_).heap_)));
-        if ((**(delegate as *const *const JobDelegate_vtable)).IsJoiningThread)(delegate) {
-            let _gc_tracer_scope1 = rt::scoped(GCTracer_Scope::new(
-                Heap::tracer((*(*this).concurrent_marking_).heap_),
-                GCTracer_Scope::MINOR_MS_MARK_PARALLEL,
-                thread_kind::kMain,
+        let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new(Heap::isolate((*(*this).concurrent_marking).heap)));
+        if ((**(delegate as *const *const JobDelegateVtable)).is_joining_thread)(delegate) {
+            let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
+                Heap::tracer((*(*this).concurrent_marking).heap),
+                ScopeId::MINOR_MS_MARK_PARALLEL,
+                ThreadKind::Main,
             ));
             // TRACE_GC is not needed here because the caller opens the right scope.
-            ConcurrentMarking::RunMinor((*this).concurrent_marking_, delegate);
+            ConcurrentMarking::run_minor((*this).concurrent_marking, delegate);
         } else {
-            let _gc_tracer_scope2 = rt::scoped(GCTracer_Scope::new(
-                Heap::tracer((*(*this).concurrent_marking_).heap_),
-                GCTracer_Scope::MINOR_MS_BACKGROUND_MARKING,
-                thread_kind::kBackground,
+            let _gc_tracer_scope_2 = rt::scoped(GCTracerScope::with_thread_kind(
+                Heap::tracer((*(*this).concurrent_marking).heap),
+                ScopeId::MINOR_MS_BACKGROUND_MARKING,
+                ThreadKind::Background,
             ));
-            ConcurrentMarking::RunMinor((*this).concurrent_marking_, delegate);
+            ConcurrentMarking::run_minor((*this).concurrent_marking, delegate);
         }
     }
 
     #[inline]
-    pub unsafe fn GetMaxConcurrency(this: *const Self, worker_count: usize) -> usize {
-        ConcurrentMarking::GetMinorMaxConcurrency((*this).concurrent_marking_, worker_count)
+    pub unsafe fn get_max_concurrency(this: *const Self, worker_count: usize) -> usize {
+        ConcurrentMarking::get_minor_max_concurrency((*this).concurrent_marking, worker_count)
     }
 
     #[inline]
-    pub unsafe fn trace_id(this: *const Self) -> usize { (*this).trace_id_ }
+    pub unsafe fn trace_id(this: *const Self) -> usize { (*this).trace_id }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ConcurrentMarking_MinorMarkingState {
-    pub active_markers_: atomic_i32,
+pub struct JobTaskMinorVtable {
+    pub destroy: unsafe fn(*mut JobTaskMinor),
+    pub delete: unsafe fn(*mut JobTaskMinor),
+    pub run: unsafe fn(*mut JobTaskMinor, *mut JobDelegate),
+    pub get_max_concurrency: unsafe fn(*const JobTaskMinor, usize) -> usize,
 }
 
-impl ConcurrentMarking_MinorMarkingState {
+pub static JOB_TASK_MINOR_VTABLE: rt::Const<(rt::VTable<JobTaskMinorVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JobTaskMinorVtable {
+        destroy: JobTaskMinor::destroy,
+        delete: |p0| unsafe {
+            JobTaskMinor::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        run: JobTaskMinor::run,
+        get_max_concurrency: JobTaskMinor::get_max_concurrency,
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MinorMarkingState {
+    pub active_markers: AtomicI32,
+}
+
+impl MinorMarkingState {
     #[inline]
-    pub unsafe fn new() -> Self { Self { active_markers_: atomic_i32::__Cr_new_T_c444d(0) } }
+    pub unsafe fn new() -> Self { Self { active_markers: AtomicI32::from_d(0) } }
 
     #[inline(always)]
-    pub unsafe fn MarkerStarted(this: *mut Self) {
-        __Cr___atomic_base_b8bb1::<i32>::fetch_add(&raw mut (*this).active_markers_.base, 1, memory_order_relaxed);
+    pub unsafe fn marker_started(this: *mut Self) {
+        AtomicBaseTrue::<i32>::fetch_add(&raw mut (*this).active_markers.base, 1, MEMORY_ORDER_RELAXED);
     }
 
     /// Returns true if all markers are done.
     #[inline(always)]
-    pub unsafe fn MarkerDone(this: *mut Self) -> bool {
-        __Cr___atomic_base_b8bb1::<i32>::fetch_sub(&raw mut (*this).active_markers_.base, 1, memory_order_relaxed) == 1
+    pub unsafe fn marker_done(this: *mut Self) -> bool {
+        AtomicBaseTrue::<i32>::fetch_sub(&raw mut (*this).active_markers.base, 1, MEMORY_ORDER_RELAXED) == 1
     }
 }
 
 impl ConcurrentMarking {
-    pub unsafe fn ctor(this: *mut Self, heap: *mut Heap, weak_objects: *mut WeakObjects) {
-        (*this).job_handle_ = unique_ptr_JobHandle::new_157();
-        (*this).heap_ = heap;
-        (*this).garbage_collector_ = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
-        (*this).weak_objects_ = weak_objects;
-        (*this).task_state_ = vector_unique_ptr_TaskState::new();
-        (*this).total_marked_bytes_ = atomic_usize::__Cr_new_T_c444d(0);
-        (*this).another_ephemeron_iteration_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
-        (*this).current_job_trace_id_ = __Cr_optional_15d95::<usize>::__Cr_new_2e22f();
-        (*this).minor_marking_state_ = unique_ptr_MinorMarkingState::new_157();
-        (*this).estimate_concurrency_ = atomic_usize::__Cr_new_T_c444d(0);
-        let max_tasks: u32 = if (*v8_flags.p()).concurrent_marking_max_worker_num.to_u32() == 0 {
-            let this_1 = V8::GetCurrentPlatform();
-            let num_threads: i32 = ((**(this_1 as *const *const Platform_vtable)).NumberOfWorkerThreads)(this_1);
+    pub unsafe fn construct(this: *mut Self, heap: *mut Heap, weak_objects: *mut WeakObjects) {
+        (*this).job_handle = UniquePtrJobHandle::new();
+        (*this).heap = heap;
+        (*this).garbage_collector = optional::<GarbageCollector>::new_garbage_collector();
+        (*this).weak_objects = weak_objects;
+        (*this).task_state = VectorTaskState::new();
+        (*this).total_marked_bytes = AtomicUsize::from_d(0);
+        (*this).another_ephemeron_iteration = atomic::<bool, AtomicBaseBool>::from_d(false);
+        (*this).current_job_trace_id = optional::<usize>::new_2();
+        (*this).minor_marking_state = UniquePtrMinorMarkingState::new();
+        (*this).estimate_concurrency = AtomicUsize::from_d(0);
+        let max_tasks: u32 = if (*V8_FLAGS.p()).concurrent_marking_max_worker_num.to_u32() == 0 {
+            let object = V8::get_current_platform();
+            let num_threads: i32 = ((**(object as *const *const PlatformVtable)).number_of_worker_threads)(object);
             num_threads as u32
         } else {
-            (*v8_flags.p()).concurrent_marking_max_worker_num.to_u32()
+            (*V8_FLAGS.p()).concurrent_marking_max_worker_num.to_u32()
         };
-        vector_unique_ptr_TaskState::__Cr_reserve_usize_4df19(
-            &raw mut (*this).task_state_,
-            max_tasks.wrapping_add(1) as usize,
-        );
+        VectorTaskState::reserve(&raw mut (*this).task_state, max_tasks.wrapping_add(1) as usize);
         let mut i: u32 = 0;
         while i <= max_tasks {
-            vector_unique_ptr_TaskState::__Cr_emplace_back_T_1091_e9251(
-                &raw mut (*this).task_state_,
-                &mut rt::scoped(make_unique_TaskState_0()).0,
+            VectorTaskState::emplace_back_13::<*mut UniquePtrTaskState>(
+                &raw mut (*this).task_state,
+                &mut rt::scoped(make_unique_2::<TaskState>()).0,
             );
             i = i.wrapping_add(1);
         }
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_MinorMarkingState::__Cr_dtor_e449d(&raw mut (*this).minor_marking_state_);
-        vector_unique_ptr_TaskState::__Cr_dtor_11022(&raw mut (*this).task_state_);
-        unique_ptr_JobHandle::__Cr_dtor_1a1d1(&raw mut (*this).job_handle_);
+    pub unsafe fn destroy(this: *mut Self) {
+        UniquePtrMinorMarkingState::destroy_3(&raw mut (*this).minor_marking_state);
+        VectorTaskState::destroy_12(&raw mut (*this).task_state);
+        UniquePtrJobHandle::destroy::<(), (), ()>(&raw mut (*this).job_handle);
     }
+}
 
-    pub unsafe fn RunMajor(
+impl Destroy<(), (), (), 0, 0, 0> for ConcurrentMarking {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ConcurrentMarking::destroy(this) }
+}
+
+impl ConcurrentMarking {
+    pub unsafe fn run_major(
         this: *mut Self,
         delegate: *mut JobDelegate,
-        code_flush_mode: EnumSet<i32>,
+        code_flush_mode: EnumSet<CodeFlushMode>,
         mark_compact_epoch: u32,
         should_keep_ages_unchanged: bool,
     ) {
-        let kBytesUntilInterruptCheck = (64 * KB) as usize;
-        let kObjectsUntilInterruptCheck: i32 = 1000;
-        let is_joining_thread: bool = ((**(delegate as *const *const JobDelegate_vtable)).IsJoiningThread)(delegate);
-        SynchronizationPointSupport::BlockIfRequested(
-            SynchronizationPointSupport::Get(),
-            if is_joining_thread {
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"ConcurrentMarkerMajorMainThread".as_ptr(),
-                    __size_: 31,
-                    _of: std::marker::PhantomData,
-                }
-            } else {
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"ConcurrentMarkerMajorBgThread".as_ptr(),
-                    __size_: 29,
-                    _of: std::marker::PhantomData,
-                }
-            },
+        let bytes_until_interrupt_check = (64 * KB) as usize;
+        let objects_until_interrupt_check: i32 = 1000;
+        let is_joining_thread: bool = ((**(delegate as *const *const JobDelegateVtable)).is_joining_thread)(delegate);
+        synchronization_point!(if is_joining_thread {
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"ConcurrentMarkerMajorMainThread".as_ptr(),
+                __size: 31,
+                _of: std::marker::PhantomData,
+            }
+        } else {
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"ConcurrentMarkerMajorBgThread".as_ptr(),
+                __size: 29,
+                _of: std::marker::PhantomData,
+            }
+        });
+        let task_id: u8 = ((**(delegate as *const *const JobDelegateVtable)).get_task_id)(delegate).wrapping_add(1);
+        let task_state = (*VectorTaskState::index(&raw mut (*this).task_state, task_id as usize)).get();
+        let cpp_heap = CppHeap::from(Heap::cpp_heap((*this).heap));
+        rt::object!(
+            local_marking_worklists = MarkingWorklistsLocal::construct(
+                (*this).marking_worklists,
+                CppHeap::create_cpp_marking_state(cpp_heap)
+            )
         );
-        let task_id: u8 = ((**(delegate as *const *const JobDelegate_vtable)).GetTaskId)(delegate).wrapping_add(1);
-        let task_state = (*vector_unique_ptr_TaskState::op_index(&raw mut (*this).task_state_, task_id as usize)).get();
-        let cpp_heap = CppHeap::From(Heap::cpp_heap((*this).heap_));
-        rt::local!(local_marking_worklists, MarkingWorklists_Local);
-        MarkingWorklists_Local::ctor(
-            local_marking_worklists,
-            (*this).marking_worklists_,
-            CppHeap::CreateCppMarkingState(cpp_heap),
-        );
-        let _local_marking_worklists = rt::guard(local_marking_worklists);
-        rt::local!(local_weak_objects, WeakObjects_Local);
-        WeakObjects_Local::ctor(local_weak_objects, (*this).weak_objects_);
-        let _local_weak_objects = rt::guard(local_weak_objects);
-        rt::local!(visitor, ConcurrentMarkingVisitor);
-        ConcurrentMarkingVisitor::ctor(
-            visitor,
-            local_marking_worklists,
-            local_weak_objects,
-            (*this).heap_,
-            mark_compact_epoch,
-            code_flush_mode,
-            should_keep_ages_unchanged,
-            GCTracer::CodeFlushingIncrease(Heap::tracer((*this).heap_)),
-            &raw mut (*task_state).memory_chunk_live_bytes_map,
-            &raw mut (*task_state).memory_chunk_typed_slots_map,
+        rt::object!(local_weak_objects = WeakObjectsLocal::construct((*this).weak_objects));
+        rt::local!(
+            visitor = ConcurrentMarkingVisitor::construct(
+                local_marking_worklists,
+                local_weak_objects,
+                (*this).heap,
+                mark_compact_epoch,
+                code_flush_mode,
+                should_keep_ages_unchanged,
+                GCTracer::code_flushing_increase(Heap::tracer((*this).heap)),
+                &raw mut (*task_state).memory_chunk_live_bytes_map,
+                &raw mut (*task_state).memory_chunk_typed_slots_map
+            )
         );
         let mut native_context_inferrer = rt::room!(NativeContextInferrer);
         let native_context_stats = &raw mut (*task_state).native_context_stats;
         let mut time_ms = 0.0f64;
         let mut marked_bytes: usize = 0;
-        let isolate = Heap::isolate((*this).heap_);
-        if (*v8_flags.p()).trace_concurrent_marking.to_bool() {
-            Isolate::PrintWithTimestamp(
+        let isolate = Heap::isolate((*this).heap);
+        if (*V8_FLAGS.p()).trace_concurrent_marking.to_bool() {
+            Isolate::print_with_timestamp(
                 isolate,
                 c"Starting major concurrent marking task %d\n".as_ptr(),
                 rt::va!(task_id as i32),
             );
         }
         let mut another_ephemeron_iteration = false;
-        let young_pending_allocations = Heap::young_pending_allocations((*this).heap_);
-        let mut young_pending_snapshot = YoungPendingAllocations_Snapshot::new();
+        let young_pending_allocations = Heap::young_pending_allocations((*this).heap);
+        let mut young_pending_snapshot = YoungPendingAllocationsSnapshot::new();
         {
             let _scope = rt::scoped(TimedScope::new(&raw mut time_ms));
             let mut ephemeron = Ephemeron::new();
-            while Worklist_Local::<Ephemeron, 64>::Pop(
+            while WorklistLocal::<Ephemeron, 64>::pop(
                 &raw mut (*local_weak_objects).current_ephemerons_local,
                 &raw mut ephemeron,
             ) {
-                if ConcurrentMarkingVisitor::ProcessEphemeron(visitor, ephemeron.key, ephemeron.value) {
+                if ConcurrentMarkingVisitor::process_ephemeron(visitor, ephemeron.key, ephemeron.value) {
                     another_ephemeron_iteration = true;
                 }
             }
-            let cage_base = PtrComprCageBase::new_Isolate_ptr(isolate);
-            let is_per_context_mode = MarkingWorklists_Local::IsPerContextMode(local_marking_worklists);
+            let cage_base = PtrComprCageBase::from_isolate(isolate);
+            let is_per_context_mode = MarkingWorklistsLocal::is_per_context_mode(local_marking_worklists);
             let mut done = false;
             while !done {
                 let mut current_marked_bytes: usize = 0;
                 let mut objects_processed: i32 = 0;
-                while current_marked_bytes < kBytesUntilInterruptCheck
-                    && objects_processed < kObjectsUntilInterruptCheck
+                while current_marked_bytes < bytes_until_interrupt_check
+                    && objects_processed < objects_until_interrupt_check
                 {
-                    let mut object = Tagged_HeapObject::new();
-                    if !MarkingWorklists_Local::Pop(local_marking_worklists, &raw mut object) {
+                    let mut object = TaggedHeapObject::new();
+                    if !MarkingWorklistsLocal::pop(local_marking_worklists, &raw mut object) {
                         done = true;
                         break;
                     }
-                    SynchronizationPointSupport::BlockIfRequested(
-                        SynchronizationPointSupport::Get(),
+                    SynchronizationPointSupport::block_if_requested(
+                        SynchronizationPointSupport::get(),
                         if is_joining_thread {
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"ConcurrentMarkerMajorPerItemMainThread".as_ptr(),
-                                __size_: 38,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"ConcurrentMarkerMajorPerItemMainThread".as_ptr(),
+                                __size: 38,
                                 _of: std::marker::PhantomData,
                             }
                         } else {
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"ConcurrentMarkerMajorPerItemBgThread".as_ptr(),
-                                __size_: 36,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"ConcurrentMarkerMajorPerItemBgThread".as_ptr(),
+                                __size: 36,
                                 _of: std::marker::PhantomData,
                             }
                         },
                     );
                     objects_processed += 1;
-                    YoungPendingAllocations::UpdateSnapshotIfOutdated(
+                    YoungPendingAllocations::update_snapshot_if_outdated(
                         young_pending_allocations,
                         &raw mut young_pending_snapshot,
                     );
                     let addr = object.address();
-                    if YoungPendingAllocations_Snapshot::Contains(&raw const young_pending_snapshot, addr) {
-                        MarkingWorklists_Local::PushOnHold(local_marking_worklists, object);
+                    if YoungPendingAllocationsSnapshot::contains(&raw const young_pending_snapshot, addr) {
+                        MarkingWorklistsLocal::push_on_hold(local_marking_worklists, object);
                     } else {
-                        let map = HeapObject::map_AcquireLoadTag(object.op_arrow(), kAcquireLoad);
+                        let map = HeapObject::map_with_tag(object.arrow(), ACQUIRE_LOAD);
                         // The marking worklist should never contain filler objects.
-                        rt::check!(!IsFreeSpaceOrFillerMap(map), V8_Fatal, c"!IsFreeSpaceOrFillerMap(map)");
+                        check!(!is_free_space_or_filler_map(map), c"!IsFreeSpaceOrFillerMap(map)");
                         if is_per_context_mode {
                             let mut context: usize = 0;
-                            if NativeContextInferrer::Infer(
+                            if NativeContextInferrer::infer(
                                 &raw mut native_context_inferrer,
                                 cage_base,
                                 map,
                                 object,
                                 &raw mut context,
                             ) {
-                                MarkingWorklists_Local::SwitchToContext(local_marking_worklists, context);
+                                MarkingWorklistsLocal::switch_to_context(local_marking_worklists, context);
                             }
                         }
-                        let visited_size =
-                            HeapVisitor::<ConcurrentMarkingVisitor>::internal_Visit_Tagged_Map_Tagged_HeapObject_3ee84(
-                                visitor as *mut HeapVisitor<ConcurrentMarkingVisitor>,
-                                map,
-                                object,
-                            );
-                        ConcurrentMarkingVisitor::IncrementLiveBytesCached(
+                        let visited_size = HeapVisitorVtable::<ConcurrentMarkingVisitor>::visit_map_(
+                            visitor as *mut HeapVisitorVtable<ConcurrentMarkingVisitor>,
+                            map,
+                            object,
+                        );
+                        ConcurrentMarkingVisitor::increment_live_bytes_cached(
                             visitor,
-                            SbxCast_MutablePage_BasePage(
-                                BasePage::FromHeapObject_Isolate_ptr(Heap::isolate((*this).heap_), object),
-                                SourceLocation::CurrentIfDebug(),
+                            sbx_cast_ptr::<BasePage, MutablePage, CastTraitsMutablePage>(
+                                BasePage::from_heap_object_isolate(Heap::isolate((*this).heap), object),
                             ),
                             visited_size as isize,
                         );
                         if is_per_context_mode {
-                            NativeContextStats::IncrementSize(
+                            NativeContextStats::increment_size(
                                 native_context_stats,
-                                MarkingWorklists_Local::Context(local_marking_worklists),
+                                MarkingWorklistsLocal::context(local_marking_worklists),
                                 map,
                                 object,
                                 visited_size,
@@ -884,29 +959,34 @@ impl ConcurrentMarking {
                     another_ephemeron_iteration = true;
                 }
                 marked_bytes = marked_bytes.wrapping_add(current_marked_bytes);
-                AsAtomicImpl::<isize>::Relaxed_Store_usize(&raw mut (*task_state).marked_bytes, marked_bytes);
-                if ((**(delegate as *const *const JobDelegate_vtable)).ShouldYield)(delegate) {
+                AsAtomicImpl::<isize>::relaxed_store::<usize, AsAtomicImplCastHelper<isize, usize>>(
+                    &raw mut (*task_state).marked_bytes,
+                    marked_bytes,
+                );
+                if ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate) {
                     break;
                 }
             }
-            rt::check!(
-                Worklist_Local::<Ephemeron, 64>::IsLocalEmpty(
+            check!(
+                WorklistLocal::<Ephemeron, 64>::is_local_empty(
                     &raw const (*local_weak_objects).current_ephemerons_local
                 ),
-                V8_Fatal,
                 c"local_weak_objects.current_ephemerons_local.IsLocalEmpty()"
             );
-            MarkingWorklists_Local::Publish(local_marking_worklists);
-            WeakObjects_Local::Publish(local_weak_objects);
-            AsAtomicImpl::<isize>::Relaxed_Store_usize(&raw mut (*task_state).marked_bytes, 0);
-            __Cr___atomic_base_b8bb1::<usize>::op_add_assign(&raw mut (*this).total_marked_bytes_.base, marked_bytes);
+            MarkingWorklistsLocal::publish(local_marking_worklists);
+            WeakObjectsLocal::publish(local_weak_objects);
+            AsAtomicImpl::<isize>::relaxed_store::<usize, AsAtomicImplCastHelper<isize, usize>>(
+                &raw mut (*task_state).marked_bytes,
+                0,
+            );
+            AtomicBaseTrue::<usize>::add_assign(&raw mut (*this).total_marked_bytes.base, marked_bytes);
             if another_ephemeron_iteration {
                 Self::set_another_ephemeron_iteration(this, true);
             }
         }
-        if (*v8_flags.p()).trace_concurrent_marking.to_bool() {
-            Isolate::PrintWithTimestamp(
-                Heap::isolate((*this).heap_),
+        if (*V8_FLAGS.p()).trace_concurrent_marking.to_bool() {
+            Isolate::print_with_timestamp(
+                Heap::isolate((*this).heap),
                 c"Major task %d concurrently marked %dKB in %.2fms\n".as_ptr(),
                 rt::va!(task_id as i32, (marked_bytes / KB as usize) as i32, time_ms),
             );
@@ -914,83 +994,102 @@ impl ConcurrentMarking {
     }
 
     #[inline(always)]
-    pub unsafe fn RunMinorImpl_1(this: *mut Self, delegate: *mut JobDelegate) -> usize {
-        let is_joining_thread: bool = ((**(delegate as *const *const JobDelegate_vtable)).IsJoiningThread)(delegate);
+    pub unsafe fn run_minor_impl<const MARKING_MODE: i32, const N: usize>(
+        this: *mut Self,
+        delegate: *mut JobDelegate,
+    ) -> usize
+    where
+        YoungGenerationMarkingVisitorVtable<MARKING_MODE>: rt::Destroy
+            + collection_barrier::Construct<Heap>
+            + VisitObjectViaSlotInRememberedSet<CompressedMaybeObjectSlot>
+            + VisitObjectViaSlotInRememberedSet<FullMaybeObjectSlot>,
+        HeapVisitorVtable<YoungGenerationMarkingVisitorVtable<MARKING_MODE>>: Visit,
+    {
+        let is_joining_thread: bool = ((**(delegate as *const *const JobDelegateVtable)).is_joining_thread)(delegate);
         let mut marked_bytes: usize = 0;
         let mut current_marked_bytes: usize = 0;
         let mut objects_processed: i32 = 0;
-        let young_pending_allocations = Heap::young_pending_allocations((*this).heap_);
-        let mut young_pending_snapshot = YoungPendingAllocations_Snapshot::new();
-        rt::local!(visitor, YoungGenerationMarkingVisitor<1>);
-        YoungGenerationMarkingVisitor::<1>::internal_ctor_Heap_ptr_13caa(visitor, (*this).heap_);
-        let _visitor = rt::guard(visitor);
-        let mut remembered_sets = YoungGenerationRememberedSetsMarkingWorklist_Local::new(
-            MinorMarkSweepCollector::remembered_sets_marking_handler(Heap::minor_mark_sweep_collector((*this).heap_)),
+        let young_pending_allocations = Heap::young_pending_allocations((*this).heap);
+        let mut young_pending_snapshot = YoungPendingAllocationsSnapshot::new();
+        rt::object!(
+            YoungGenerationMarkingVisitorVtable<MARKING_MODE>,
+            visitor =
+                <YoungGenerationMarkingVisitorVtable<MARKING_MODE> as collection_barrier::Construct<Heap>>::construct(
+                    (*this).heap
+                )
         );
-        let marking_worklists_local = YoungGenerationMarkingVisitor::<1>::marking_worklists_local(visitor);
-        let isolate = Heap::isolate((*this).heap_);
-        ConcurrentMarking_MinorMarkingState::MarkerStarted((*this).minor_marking_state_.op_arrow());
+        let mut remembered_sets = YoungGenerationRememberedSetsMarkingWorklistLocal::new(
+            MinorMarkSweepCollector::remembered_sets_marking_handler(Heap::minor_mark_sweep_collector((*this).heap)),
+        );
+        let marking_worklists_local =
+            YoungGenerationMarkingVisitorVtable::<MARKING_MODE>::marking_worklists_local(visitor);
+        let isolate = Heap::isolate((*this).heap);
+        MinorMarkingState::marker_started((*this).minor_marking_state.arrow());
         loop {
             {
-                if ((**(delegate as *const *const JobDelegate_vtable)).IsJoiningThread)(delegate) {
-                    MarkingWorklists_Local::MergeOnHold(marking_worklists_local);
+                if ((**(delegate as *const *const JobDelegateVtable)).is_joining_thread)(delegate) {
+                    MarkingWorklistsLocal::merge_on_hold(marking_worklists_local);
                 }
-                let mut heap_object = Tagged_HeapObject::new();
-                let _gc_tracer_scope3 = rt::scoped(GCTracer_Scope::new(
-                    Heap::tracer((*this).heap_),
-                    GCTracer_Scope::MINOR_MS_BACKGROUND_MARKING_CLOSURE,
-                    thread_kind::kBackground,
+                let mut heap_object = TaggedHeapObject::new();
+                let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
+                    Heap::tracer((*this).heap),
+                    ScopeId::MINOR_MS_BACKGROUND_MARKING_CLOSURE,
+                    ThreadKind::Background,
                 ));
-                while MarkingWorklists_Local::Pop(marking_worklists_local, &raw mut heap_object) {
-                    SynchronizationPointSupport::BlockIfRequested(
-                        SynchronizationPointSupport::Get(),
+                while MarkingWorklistsLocal::pop(marking_worklists_local, &raw mut heap_object) {
+                    SynchronizationPointSupport::block_if_requested(
+                        SynchronizationPointSupport::get(),
                         if is_joining_thread {
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"ConcurrentMarkerMinorPerItemMainThread".as_ptr(),
-                                __size_: 38,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"ConcurrentMarkerMinorPerItemMainThread".as_ptr(),
+                                __size: 38,
                                 _of: std::marker::PhantomData,
                             }
                         } else {
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"ConcurrentMarkerMinorPerItemBgThread".as_ptr(),
-                                __size_: 36,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"ConcurrentMarkerMinorPerItemBgThread".as_ptr(),
+                                __size: 36,
                                 _of: std::marker::PhantomData,
                             }
                         },
                     );
-                    YoungPendingAllocations::UpdateSnapshotIfOutdated(
+                    YoungPendingAllocations::update_snapshot_if_outdated(
                         young_pending_allocations,
                         &raw mut young_pending_snapshot,
                     );
-                    if YoungPendingAllocations_Snapshot::Contains(
+                    if YoungPendingAllocationsSnapshot::contains(
                         &raw const young_pending_snapshot,
-                        HeapObject::address(heap_object.op_arrow()),
+                        HeapObject::address(heap_object.arrow()),
                     ) {
-                        MarkingWorklists_Local::PushOnHold(
-                            YoungGenerationMarkingVisitor::<1>::marking_worklists_local(visitor),
+                        MarkingWorklistsLocal::push_on_hold(
+                            YoungGenerationMarkingVisitorVtable::<MARKING_MODE>::marking_worklists_local(visitor),
                             heap_object,
                         );
                     } else {
-                        let map = HeapObject::map(heap_object.op_arrow());
-                        let visited_size = HeapVisitor::<YoungGenerationMarkingVisitor<1>>::internal_Visit_Tagged_Map_Tagged_HeapObject_18c9d(visitor as *mut HeapVisitor<YoungGenerationMarkingVisitor<1>>, map, heap_object);
+                        let map = HeapObject::map(heap_object.arrow());
+                        let visited_size =
+                            <HeapVisitorVtable<YoungGenerationMarkingVisitorVtable<MARKING_MODE>> as Visit>::visit(
+                                visitor as *mut HeapVisitorVtable<YoungGenerationMarkingVisitorVtable<MARKING_MODE>>,
+                                map,
+                                heap_object,
+                            );
                         if visited_size != 0 {
                             current_marked_bytes = current_marked_bytes.wrapping_add(visited_size);
-                            YoungGenerationMarkingVisitor::<1>::IncrementLiveBytesCached::<
-                                { YoungGenerationMarkingVisitor::<1>::internal_kEntriesMask_98963 },
-                            >(
-                                visitor, MutablePage::FromHeapObject(isolate, heap_object), visited_size as isize
+                            YoungGenerationMarkingVisitorVtable::<MARKING_MODE>::increment_live_bytes_cached::<N>(
+                                visitor,
+                                MutablePage::from_heap_object(isolate, heap_object),
+                                visited_size as isize,
                             );
                         }
                     }
-                    if current_marked_bytes >= ConcurrentMarking_RunMinorImpl_kBytesUntilInterruptCheck || {
+                    if current_marked_bytes >= BYTES_UNTIL_INTERRUPT_CHECK || {
                         objects_processed = objects_processed.wrapping_add(1);
                         objects_processed
-                    }
-                        >= ConcurrentMarking_RunMinorImpl_kObjectsUntilInterruptCheck
+                    } >= OBJECTS_UNTIL_INTERRUPT_CHECK
                     {
                         marked_bytes = marked_bytes.wrapping_add(current_marked_bytes);
-                        if ((**(delegate as *const *const JobDelegate_vtable)).ShouldYield)(delegate) {
-                            ConcurrentMarking_MinorMarkingState::MarkerDone((*this).minor_marking_state_.op_arrow());
+                        if ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate) {
+                            MinorMarkingState::marker_done((*this).minor_marking_state.arrow());
                             return marked_bytes;
                         }
                         objects_processed = 0;
@@ -998,133 +1097,33 @@ impl ConcurrentMarking {
                     }
                 }
             }
-            if !YoungGenerationRememberedSetsMarkingWorklist_Local::ProcessNextItem_YoungGenerationMarkingVisitor_1(
+            if !YoungGenerationRememberedSetsMarkingWorklistLocal::process_next_item::<MARKING_MODE>(
                 &raw mut remembered_sets,
                 visitor,
             ) {
                 break;
             }
         }
-        if ConcurrentMarking_MinorMarkingState::MarkerDone((*this).minor_marking_state_.op_arrow()) {
+        if MinorMarkingState::marker_done((*this).minor_marking_state.arrow()) {
             // This is the last active marker and it ran out of work. Request GC
             // finalization.
-            MinorMarkSweepCollector::RequestGC(Heap::minor_mark_sweep_collector((*this).heap_));
-        }
-        marked_bytes.wrapping_add(current_marked_bytes)
-    }
-
-    #[inline(always)]
-    pub unsafe fn RunMinorImpl_0(this: *mut Self, delegate: *mut JobDelegate) -> usize {
-        let is_joining_thread: bool = ((**(delegate as *const *const JobDelegate_vtable)).IsJoiningThread)(delegate);
-        let mut marked_bytes: usize = 0;
-        let mut current_marked_bytes: usize = 0;
-        let mut objects_processed: i32 = 0;
-        let young_pending_allocations = Heap::young_pending_allocations((*this).heap_);
-        let mut young_pending_snapshot = YoungPendingAllocations_Snapshot::new();
-        rt::local!(visitor, YoungGenerationMarkingVisitor<0>);
-        YoungGenerationMarkingVisitor::<0>::internal_ctor_Heap_ptr_96bfe(visitor, (*this).heap_);
-        let _visitor = rt::guard(visitor);
-        let mut remembered_sets = YoungGenerationRememberedSetsMarkingWorklist_Local::new(
-            MinorMarkSweepCollector::remembered_sets_marking_handler(Heap::minor_mark_sweep_collector((*this).heap_)),
-        );
-        let marking_worklists_local = YoungGenerationMarkingVisitor::<0>::marking_worklists_local(visitor);
-        let isolate = Heap::isolate((*this).heap_);
-        ConcurrentMarking_MinorMarkingState::MarkerStarted((*this).minor_marking_state_.op_arrow());
-        loop {
-            {
-                if ((**(delegate as *const *const JobDelegate_vtable)).IsJoiningThread)(delegate) {
-                    MarkingWorklists_Local::MergeOnHold(marking_worklists_local);
-                }
-                let mut heap_object = Tagged_HeapObject::new();
-                let _gc_tracer_scope3 = rt::scoped(GCTracer_Scope::new(
-                    Heap::tracer((*this).heap_),
-                    GCTracer_Scope::MINOR_MS_BACKGROUND_MARKING_CLOSURE,
-                    thread_kind::kBackground,
-                ));
-                while MarkingWorklists_Local::Pop(marking_worklists_local, &raw mut heap_object) {
-                    SynchronizationPointSupport::BlockIfRequested(
-                        SynchronizationPointSupport::Get(),
-                        if is_joining_thread {
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"ConcurrentMarkerMinorPerItemMainThread".as_ptr(),
-                                __size_: 38,
-                                _of: std::marker::PhantomData,
-                            }
-                        } else {
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"ConcurrentMarkerMinorPerItemBgThread".as_ptr(),
-                                __size_: 36,
-                                _of: std::marker::PhantomData,
-                            }
-                        },
-                    );
-                    YoungPendingAllocations::UpdateSnapshotIfOutdated(
-                        young_pending_allocations,
-                        &raw mut young_pending_snapshot,
-                    );
-                    if YoungPendingAllocations_Snapshot::Contains(
-                        &raw const young_pending_snapshot,
-                        HeapObject::address(heap_object.op_arrow()),
-                    ) {
-                        MarkingWorklists_Local::PushOnHold(
-                            YoungGenerationMarkingVisitor::<0>::marking_worklists_local(visitor),
-                            heap_object,
-                        );
-                    } else {
-                        let map = HeapObject::map(heap_object.op_arrow());
-                        let visited_size = HeapVisitor::<YoungGenerationMarkingVisitor<0>>::internal_Visit_Tagged_Map_Tagged_HeapObject_481ad(visitor as *mut HeapVisitor<YoungGenerationMarkingVisitor<0>>, map, heap_object);
-                        if visited_size != 0 {
-                            current_marked_bytes = current_marked_bytes.wrapping_add(visited_size);
-                            YoungGenerationMarkingVisitor::<0>::IncrementLiveBytesCached::<
-                                { YoungGenerationMarkingVisitor::<0>::internal_kEntriesMask_92283 },
-                            >(
-                                visitor, MutablePage::FromHeapObject(isolate, heap_object), visited_size as isize
-                            );
-                        }
-                    }
-                    if current_marked_bytes >= ConcurrentMarking_RunMinorImpl_kBytesUntilInterruptCheck || {
-                        objects_processed = objects_processed.wrapping_add(1);
-                        objects_processed
-                    }
-                        >= ConcurrentMarking_RunMinorImpl_kObjectsUntilInterruptCheck
-                    {
-                        marked_bytes = marked_bytes.wrapping_add(current_marked_bytes);
-                        if ((**(delegate as *const *const JobDelegate_vtable)).ShouldYield)(delegate) {
-                            ConcurrentMarking_MinorMarkingState::MarkerDone((*this).minor_marking_state_.op_arrow());
-                            return marked_bytes;
-                        }
-                        objects_processed = 0;
-                        current_marked_bytes = 0;
-                    }
-                }
-            }
-            if !YoungGenerationRememberedSetsMarkingWorklist_Local::ProcessNextItem_YoungGenerationMarkingVisitor_0(
-                &raw mut remembered_sets,
-                visitor,
-            ) {
-                break;
-            }
-        }
-        if ConcurrentMarking_MinorMarkingState::MarkerDone((*this).minor_marking_state_.op_arrow()) {
-            // This is the last active marker and it ran out of work. Request GC
-            // finalization.
-            MinorMarkSweepCollector::RequestGC(Heap::minor_mark_sweep_collector((*this).heap_));
+            MinorMarkSweepCollector::request_gc(Heap::minor_mark_sweep_collector((*this).heap));
         }
         marked_bytes.wrapping_add(current_marked_bytes)
     }
 }
 
-pub const ConcurrentMarking_RunMinorImpl_kBytesUntilInterruptCheck: usize = (64 * KB) as usize;
+pub const BYTES_UNTIL_INTERRUPT_CHECK: usize = (64 * KB) as usize;
 
-pub const ConcurrentMarking_RunMinorImpl_kObjectsUntilInterruptCheck: i32 = 1000;
+pub const OBJECTS_UNTIL_INTERRUPT_CHECK: i32 = 1000;
 
 impl ConcurrentMarking {
-    pub unsafe fn RunMinor(this: *mut Self, delegate: *mut JobDelegate) {
-        let task_id: u8 = ((**(delegate as *const *const JobDelegate_vtable)).GetTaskId)(delegate).wrapping_add(1);
+    pub unsafe fn run_minor(this: *mut Self, delegate: *mut JobDelegate) {
+        let task_id: u8 = ((**(delegate as *const *const JobDelegateVtable)).get_task_id)(delegate).wrapping_add(1);
         let mut time_ms = 0.0f64;
-        let isolate = Heap::isolate((*this).heap_);
-        if (*v8_flags.p()).trace_concurrent_marking.to_bool() {
-            Isolate::PrintWithTimestamp(
+        let isolate = Heap::isolate((*this).heap);
+        if (*V8_FLAGS.p()).trace_concurrent_marking.to_bool() {
+            Isolate::print_with_timestamp(
                 isolate,
                 c"Starting minor concurrent marking task %d\n".as_ptr(),
                 rt::va!(task_id as i32),
@@ -1132,61 +1131,66 @@ impl ConcurrentMarking {
         }
         let marked_bytes: usize = {
             let _scope = rt::scoped(TimedScope::new(&raw mut time_ms));
-            if MinorMarkSweepCollector::is_in_atomic_pause(Heap::minor_mark_sweep_collector((*this).heap_)) {
+            if MinorMarkSweepCollector::is_in_atomic_pause(Heap::minor_mark_sweep_collector((*this).heap)) {
                 // This gets a lower bound for estimated concurrency as we may have marked
                 // most of the graph concurrently already and may not be using parallism
                 // as much.
-                __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
-                    &raw mut (*this).estimate_concurrency_.base,
-                    1,
-                    memory_order_relaxed,
-                );
-                Self::RunMinorImpl_0(this, delegate)
+                AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).estimate_concurrency.base, 1, MEMORY_ORDER_RELAXED);
+                Self::run_minor_impl::<
+                    { YoungGenerationMarkingVisitationMode::Parallel as i32 },
+                    {
+                        YoungGenerationMarkingVisitorVtable::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::ENTRIES_MASK
+                    },
+                >(this, delegate)
             } else {
-                Self::RunMinorImpl_1(this, delegate)
+                Self::run_minor_impl::<
+                    { YoungGenerationMarkingVisitationMode::Concurrent as i32 },
+                    {
+                        YoungGenerationMarkingVisitorVtable::<{ YoungGenerationMarkingVisitationMode::Concurrent as i32 }>::ENTRIES_MASK
+                    },
+                >(this, delegate)
             }
         };
-        if (*v8_flags.p()).trace_concurrent_marking.to_bool() {
-            Isolate::PrintWithTimestamp(
-                Heap::isolate((*this).heap_),
+        if (*V8_FLAGS.p()).trace_concurrent_marking.to_bool() {
+            Isolate::print_with_timestamp(
+                Heap::isolate((*this).heap),
                 c"Minor task %d concurrently marked %dKB in %.2fms\n".as_ptr(),
                 rt::va!(task_id as i32, (marked_bytes / KB as usize) as i32, time_ms),
             );
         }
     }
 
-    pub unsafe fn GetMajorMaxConcurrency(this: *mut Self, worker_count: usize) -> usize {
+    pub unsafe fn get_major_max_concurrency(this: *mut Self, worker_count: usize) -> usize {
         let mut marking_items =
-            Worklist::<Tagged_HeapObject, 64>::Size(MarkingWorklists::default_worklist((*this).marking_worklists_));
-        let range_1 = MarkingWorklists::context_worklists((*this).marking_worklists_);
-        for worklist in rt::each(
-            vector_ContextWorklistPair::begin_const(range_1).__i_,
-            vector_ContextWorklistPair::end_const(range_1).__i_,
-        ) {
+            Worklist::<TaggedHeapObject, 64>::size(MarkingWorklists::default_worklist((*this).marking_worklists));
+        let range = MarkingWorklists::context_worklists((*this).marking_worklists);
+        for worklist in
+            rt::each(VectorContextWorklistPair::begin_const(range).__i, VectorContextWorklistPair::end_const(range).__i)
+        {
             marking_items =
-                marking_items.wrapping_add(Worklist::<Tagged_HeapObject, 64>::Size((*worklist).worklist.op_arrow()));
+                marking_items.wrapping_add(Worklist::<TaggedHeapObject, 64>::size((*worklist).worklist.arrow()));
         }
         let work =
-            marking_items.max(Worklist::<Ephemeron, 64>::Size(&raw const (*(*this).weak_objects_).current_ephemerons));
+            marking_items.max(Worklist::<Ephemeron, 64>::size(&raw const (*(*this).weak_objects).current_ephemerons));
         let mut jobs = worker_count.wrapping_add(work);
-        jobs = vector_unique_ptr_TaskState::size(&raw const (*this).task_state_).wrapping_sub(1).min(jobs);
-        if Heap::ShouldOptimizeForBattery((*this).heap_) {
+        jobs = VectorTaskState::size(&raw const (*this).task_state).wrapping_sub(1).min(jobs);
+        if Heap::should_optimize_for_battery((*this).heap) {
             return jobs.min(1);
         }
         jobs
     }
 
-    pub unsafe fn GetMinorMaxConcurrency(this: *mut Self, worker_count: usize) -> usize {
+    pub unsafe fn get_minor_max_concurrency(this: *mut Self, worker_count: usize) -> usize {
         let marking_items =
-            Worklist::<Tagged_HeapObject, 64>::Size(MarkingWorklists::default_worklist((*this).marking_worklists_))
-                .wrapping_add(YoungGenerationRememberedSetsMarkingWorklist::RemainingRememberedSetsMarkingIteams(
+            Worklist::<TaggedHeapObject, 64>::size(MarkingWorklists::default_worklist((*this).marking_worklists))
+                .wrapping_add(YoungGenerationRememberedSetsMarkingWorklist::remaining_remembered_sets_marking_iteams(
                     MinorMarkSweepCollector::remembered_sets_marking_handler(Heap::minor_mark_sweep_collector(
-                        (*this).heap_,
+                        (*this).heap,
                     )),
                 ));
         let mut jobs = worker_count.wrapping_add(marking_items);
-        jobs = vector_unique_ptr_TaskState::size(&raw const (*this).task_state_).wrapping_sub(1).min(jobs);
-        if Heap::ShouldOptimizeForBattery((*this).heap_) {
+        jobs = VectorTaskState::size(&raw const (*this).task_state).wrapping_sub(1).min(jobs);
+        if Heap::should_optimize_for_battery((*this).heap) {
             return jobs.min(1);
         }
         jobs
@@ -1194,316 +1198,260 @@ impl ConcurrentMarking {
 
     /// Schedules asynchronous job to perform concurrent marking at |priority|.
     /// Objects in the heap should not be moved while these are active (can be
-    /// stopped safely via Stop() or PauseScope).
-    pub unsafe fn TryScheduleJob(this: *mut Self, garbage_collector: GarbageCollector, mut priority: TaskPriority) {
-        if garbage_collector == garbage_collector::MARK_COMPACTOR
-            && !MarkCompactCollector::UseBackgroundThreadsInCycle(Heap::mark_compact_collector((*this).heap_))
+    /// stopped safely via stop() or PauseScope).
+    pub unsafe fn try_schedule_job(this: *mut Self, garbage_collector: GarbageCollector, mut priority: TaskPriority) {
+        if matches!(garbage_collector, GarbageCollector::MARK_COMPACTOR)
+            && !MarkCompactCollector::use_background_threads_in_cycle(Heap::mark_compact_collector((*this).heap))
         {
             return;
         }
-        if garbage_collector == garbage_collector::MINOR_MARK_SWEEPER
-            && !MinorMarkSweepCollector::UseBackgroundThreadsInCycle(Heap::minor_mark_sweep_collector((*this).heap_))
+        if matches!(garbage_collector, GarbageCollector::MINOR_MARK_SWEEPER)
+            && !MinorMarkSweepCollector::use_background_threads_in_cycle(Heap::minor_mark_sweep_collector((*this).heap))
         {
             return;
         }
-        if (*v8_flags.p()).concurrent_marking_high_priority_threads.to_bool() {
-            priority = task_priority::kUserBlocking;
+        if (*V8_FLAGS.p()).concurrent_marking_high_priority_threads.to_bool() {
+            priority = TaskPriority::UserBlocking;
         }
-        (*this).garbage_collector_ = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(garbage_collector);
-        if garbage_collector == garbage_collector::MARK_COMPACTOR {
-            MarkingWorklists_Local::Publish(MarkCompactCollector::local_marking_worklists(
-                Heap::mark_compact_collector((*this).heap_),
+        (*this).garbage_collector = optional::<GarbageCollector>::from_v_ref(garbage_collector);
+        if matches!(garbage_collector, GarbageCollector::MARK_COMPACTOR) {
+            MarkingWorklistsLocal::publish(MarkCompactCollector::local_marking_worklists(
+                Heap::mark_compact_collector((*this).heap),
             ));
-            (*this).marking_worklists_ =
-                MarkCompactCollector::marking_worklists(Heap::mark_compact_collector((*this).heap_));
-            let mut job = make_unique_T_712::<ConcurrentMarking_JobTaskMajor>(ConcurrentMarking_JobTaskMajor::new(
-                this,
-                MarkCompactCollector::epoch(Heap::mark_compact_collector((*this).heap_)),
-                MarkCompactCollector::code_flush_mode(Heap::mark_compact_collector((*this).heap_)),
-                Heap::ShouldCurrentGCKeepAgesUnchanged((*this).heap_),
-            ));
-            let _job = rt::guard(&raw mut job);
-            __Cr_optional_15d95::<usize>::__Cr_emplace_T_467_7cb11(
-                &raw mut (*this).current_job_trace_id_,
-                &mut ConcurrentMarking_JobTaskMajor::trace_id(job.op_arrow()),
+            (*this).marking_worklists =
+                MarkCompactCollector::marking_worklists(Heap::mark_compact_collector((*this).heap));
+            rt::scoped!(
+                UniquePtrJobTaskMajor,
+                job = make_unique::<JobTaskMajor>(JobTaskMajor::new(
+                    this,
+                    MarkCompactCollector::epoch(Heap::mark_compact_collector((*this).heap)),
+                    MarkCompactCollector::code_flush_mode(Heap::mark_compact_collector((*this).heap)),
+                    Heap::should_current_gc_keep_ages_unchanged((*this).heap)
+                ))
             );
-            unique_ptr_JobHandle::op_assign_unique_ptr_JobHandle_ref(
-                &raw mut (*this).job_handle_,
-                &mut rt::scoped(Platform::PostJob(
-                    V8::GetCurrentPlatform(),
+            optional::<usize>::emplace(&raw mut (*this).current_job_trace_id, &mut JobTaskMajor::trace_id(job.arrow()));
+            UniquePtrJobHandle::assign_move::<(), ()>(
+                &raw mut (*this).job_handle,
+                &mut rt::scoped(Platform::post_job(
+                    V8::get_current_platform(),
                     priority,
-                    __Cr_unique_ptr_JobTask_1a2db::__Cr_new_T_192_5224d::<ConcurrentMarking_JobTaskMajor>(&raw mut job),
-                    SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4f109.p() }),
+                    UniquePtrJobTask::from_unique_ptr::<UniquePtrJobTaskMajor, JobTaskMajor>(&raw mut job),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_97_VALUE.p() }),
                 ))
                 .0,
             );
         } else {
-            unique_ptr_MinorMarkingState::__Cr_op_assign_T_93b4f(
-                &raw mut (*this).minor_marking_state_,
-                &mut rt::scoped(make_unique_T_712::<ConcurrentMarking_MinorMarkingState>(
-                    ConcurrentMarking_MinorMarkingState::new(),
-                ))
-                .0,
+            UniquePtrMinorMarkingState::assign_move_unique_ptr_move_2(
+                &raw mut (*this).minor_marking_state,
+                &mut rt::scoped(make_unique::<MinorMarkingState>(MinorMarkingState::new())).0,
             );
-            MarkingWorklists_Local::Publish(MinorMarkSweepCollector::local_marking_worklists(
-                Heap::minor_mark_sweep_collector((*this).heap_),
+            MarkingWorklistsLocal::publish(MinorMarkSweepCollector::local_marking_worklists(
+                Heap::minor_mark_sweep_collector((*this).heap),
             ));
-            (*this).marking_worklists_ =
-                MinorMarkSweepCollector::marking_worklists(Heap::minor_mark_sweep_collector((*this).heap_));
-            let mut job =
-                make_unique_T_712::<ConcurrentMarking_JobTaskMinor>(ConcurrentMarking_JobTaskMinor::new(this));
-            let _job_2 = rt::guard(&raw mut job);
-            __Cr_optional_15d95::<usize>::__Cr_emplace_T_467_7cb11(
-                &raw mut (*this).current_job_trace_id_,
-                &mut ConcurrentMarking_JobTaskMinor::trace_id(job.op_arrow()),
-            );
-            unique_ptr_JobHandle::op_assign_unique_ptr_JobHandle_ref(
-                &raw mut (*this).job_handle_,
-                &mut rt::scoped(Platform::PostJob(
-                    V8::GetCurrentPlatform(),
+            (*this).marking_worklists =
+                MinorMarkSweepCollector::marking_worklists(Heap::minor_mark_sweep_collector((*this).heap));
+            rt::scoped!(UniquePtrJobTaskMinor, job = make_unique::<JobTaskMinor>(JobTaskMinor::new(this)));
+            optional::<usize>::emplace(&raw mut (*this).current_job_trace_id, &mut JobTaskMinor::trace_id(job.arrow()));
+            UniquePtrJobHandle::assign_move::<(), ()>(
+                &raw mut (*this).job_handle,
+                &mut rt::scoped(Platform::post_job(
+                    V8::get_current_platform(),
                     priority,
-                    __Cr_unique_ptr_JobTask_1a2db::__Cr_new_T_192_5224d::<ConcurrentMarking_JobTaskMinor>(&raw mut job),
-                    SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f3392.p() }),
+                    UniquePtrJobTask::from_unique_ptr::<UniquePtrJobTaskMinor, JobTaskMinor>(&raw mut job),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_454_VALUE.p() }),
                 ))
                 .0,
             );
         }
     }
 
-    pub unsafe fn IsWorkLeft(this: *const Self) -> bool {
-        if __Cr_op_eq_T_T_206_3472d(&raw const (*this).garbage_collector_, &garbage_collector::MARK_COMPACTOR) {
-            return !MarkingWorklists::IsEmpty((*this).marking_worklists_)
-                || !Worklist::<Ephemeron, 64>::IsEmpty(&raw const (*(*this).weak_objects_).current_ephemerons);
+    pub unsafe fn is_work_left(this: *const Self) -> bool {
+        if eq_v_garbage_collector(&raw const (*this).garbage_collector, &GarbageCollector::MARK_COMPACTOR) {
+            return !MarkingWorklists::is_empty((*this).marking_worklists)
+                || !Worklist::<Ephemeron, 64>::is_empty(&raw const (*(*this).weak_objects).current_ephemerons);
         }
-        !Worklist::<Tagged_HeapObject, 64>::IsEmpty(MarkingWorklists::default_worklist((*this).marking_worklists_))
-            || YoungGenerationRememberedSetsMarkingWorklist::RemainingRememberedSetsMarkingIteams(
+        !Worklist::<TaggedHeapObject, 64>::is_empty(MarkingWorklists::default_worklist((*this).marking_worklists))
+            || YoungGenerationRememberedSetsMarkingWorklist::remaining_remembered_sets_marking_iteams(
                 MinorMarkSweepCollector::remembered_sets_marking_handler(Heap::minor_mark_sweep_collector(
-                    (*this).heap_,
+                    (*this).heap,
                 )),
             ) > 0
     }
 
     /// Schedules asynchronous job to perform concurrent marking at |priority| if
     /// not already running, otherwise adjusts the number of workers running job
-    /// and the priority if different from the default kUserVisible.
-    pub unsafe fn RescheduleJobIfNeeded(this: *mut Self, garbage_collector: GarbageCollector, priority: TaskPriority) {
-        if garbage_collector == garbage_collector::MARK_COMPACTOR
-            && !MarkCompactCollector::UseBackgroundThreadsInCycle(Heap::mark_compact_collector((*this).heap_))
+    /// and the priority if different from the default UserVisible.
+    pub unsafe fn reschedule_job_if_needed(
+        this: *mut Self,
+        garbage_collector: GarbageCollector,
+        priority: TaskPriority,
+    ) {
+        if matches!(garbage_collector, GarbageCollector::MARK_COMPACTOR)
+            && !MarkCompactCollector::use_background_threads_in_cycle(Heap::mark_compact_collector((*this).heap))
         {
             return;
         }
-        if garbage_collector == garbage_collector::MINOR_MARK_SWEEPER
-            && !MinorMarkSweepCollector::UseBackgroundThreadsInCycle(Heap::minor_mark_sweep_collector((*this).heap_))
+        if matches!(garbage_collector, GarbageCollector::MINOR_MARK_SWEEPER)
+            && !MinorMarkSweepCollector::use_background_threads_in_cycle(Heap::minor_mark_sweep_collector((*this).heap))
         {
             return;
         }
-        if Heap::IsTearingDown((*this).heap_) {
+        if Heap::is_tearing_down((*this).heap) {
             return;
         }
-        if Self::IsStopped(this) {
+        if Self::is_stopped(this) {
             // This DCHECK is for the case that concurrent marking was paused.
-            Self::TryScheduleJob(this, garbage_collector, priority);
+            Self::try_schedule_job(this, garbage_collector, priority);
         } else {
-            if garbage_collector == garbage_collector::MARK_COMPACTOR {
-                MarkingWorklists_Local::Publish(MarkCompactCollector::local_marking_worklists(
-                    Heap::mark_compact_collector((*this).heap_),
+            if matches!(garbage_collector, GarbageCollector::MARK_COMPACTOR) {
+                MarkingWorklistsLocal::publish(MarkCompactCollector::local_marking_worklists(
+                    Heap::mark_compact_collector((*this).heap),
                 ));
             } else {
-                MarkingWorklists_Local::Publish(MinorMarkSweepCollector::local_marking_worklists(
-                    Heap::minor_mark_sweep_collector((*this).heap_),
+                MarkingWorklistsLocal::publish(MinorMarkSweepCollector::local_marking_worklists(
+                    Heap::minor_mark_sweep_collector((*this).heap),
                 ));
             }
-            if !Self::IsWorkLeft(this) {
+            if !Self::is_work_left(this) {
                 return;
             }
-            if priority != task_priority::kUserVisible {
-                let this_1 = (*this).job_handle_.op_arrow();
-                ((**(this_1 as *const *const JobHandle_vtable)).UpdatePriority)(this_1, priority);
+            if !matches!(priority, TaskPriority::UserVisible) {
+                let object = (*this).job_handle.arrow();
+                ((**(object as *const *const JobHandleVtable)).update_priority)(object, priority as u8);
             }
-            let this_2 = (*this).job_handle_.op_arrow();
-            ((**(this_2 as *const *const JobHandle_vtable)).NotifyConcurrencyIncrease)(this_2);
+            let object = (*this).job_handle.arrow();
+            ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
         }
     }
 
     /// Waits for scheduled job to complete.
-    pub unsafe fn Join(this: *mut Self) {
-        if !(*this).job_handle_.to_bool()
+    pub unsafe fn join(this: *mut Self) {
+        if !(*this).job_handle.to_bool()
             || !{
-                let this_1 = (*this).job_handle_.op_arrow();
-                ((**(this_1 as *const *const JobHandle_vtable)).IsValid)(this_1)
+                let object = (*this).job_handle.arrow();
+                ((**(object as *const *const JobHandleVtable)).is_valid)(object)
             }
         {
             return;
         }
-        let this_2 = (*this).job_handle_.op_arrow();
-        ((**(this_2 as *const *const JobHandle_vtable)).Join)(this_2);
-        __Cr___optional_destruct_base_48189::<usize>::reset(
-            &raw mut (*this).current_job_trace_id_.base.base.base.base.base.base,
+        let object = (*this).job_handle.arrow();
+        ((**(object as *const *const JobHandleVtable)).join)(object);
+        OptionalDestructBaseTrue::<usize>::reset(&raw mut (*this).current_job_trace_id.base.base.base.base.base.base);
+        OptionalDestructBaseTrue::<GarbageCollector>::reset(
+            &raw mut (*this).garbage_collector.base.base.base.base.base.base,
         );
-        __Cr___optional_destruct_base_48189::<i32>::reset(
-            &raw mut (*this).garbage_collector_.base.base.base.base.base.base,
-        );
-        unique_ptr_MinorMarkingState::__Cr_reset_T_3fbf5(
-            &raw mut (*this).minor_marking_state_,
-            std::ptr::null_mut::<ConcurrentMarking_MinorMarkingState>(),
+        UniquePtrMinorMarkingState::reset_ptr(
+            &raw mut (*this).minor_marking_state,
+            std::ptr::null_mut::<MinorMarkingState>(),
         );
     }
 
     /// Joins scheduled job for testing.
-    pub unsafe fn JoinJobForTesting(this: *mut Self) {
-        if !(*this).job_handle_.to_bool()
+    pub unsafe fn join_job_for_testing(this: *mut Self) {
+        if !(*this).job_handle.to_bool()
             || !{
-                let this_1 = (*this).job_handle_.op_arrow();
-                ((**(this_1 as *const *const JobHandle_vtable)).IsValid)(this_1)
+                let object = (*this).job_handle.arrow();
+                ((**(object as *const *const JobHandleVtable)).is_valid)(object)
             }
         {
             return;
         }
-        let this_2 = (*this).job_handle_.op_arrow();
-        ((**(this_2 as *const *const JobHandle_vtable)).Join)(this_2);
+        let object = (*this).job_handle.arrow();
+        ((**(object as *const *const JobHandleVtable)).join)(object);
     }
 
     /// Preempts ongoing job ASAP. Returns true if concurrent marking was in
     /// progress, false otherwise.
-    pub unsafe fn Pause(this: *mut Self) -> bool {
-        if !(*this).job_handle_.to_bool()
+    pub unsafe fn pause(this: *mut Self) -> bool {
+        if !(*this).job_handle.to_bool()
             || !{
-                let this_1 = (*this).job_handle_.op_arrow();
-                ((**(this_1 as *const *const JobHandle_vtable)).IsValid)(this_1)
+                let object = (*this).job_handle.arrow();
+                ((**(object as *const *const JobHandleVtable)).is_valid)(object)
             }
         {
             return false;
         }
-        let this_2 = (*this).job_handle_.op_arrow();
-        ((**(this_2 as *const *const JobHandle_vtable)).Cancel)(this_2);
+        let object = (*this).job_handle.arrow();
+        ((**(object as *const *const JobHandleVtable)).cancel)(object);
         true
     }
 
     /// Checks if all threads are stopped.
-    pub unsafe fn IsStopped(this: *mut Self) -> bool {
-        if !(*v8_flags.p()).concurrent_marking.to_bool() && !(*v8_flags.p()).parallel_marking.to_bool() {
+    pub unsafe fn is_stopped(this: *mut Self) -> bool {
+        if !(*V8_FLAGS.p()).concurrent_marking.to_bool() && !(*V8_FLAGS.p()).parallel_marking.to_bool() {
             return true;
         }
-        !(*this).job_handle_.to_bool()
+        !(*this).job_handle.to_bool()
             || !{
-                let this_1 = (*this).job_handle_.op_arrow();
-                ((**(this_1 as *const *const JobHandle_vtable)).IsValid)(this_1)
+                let object = (*this).job_handle.arrow();
+                ((**(object as *const *const JobHandleVtable)).is_valid)(object)
             }
     }
 
-    pub unsafe fn Resume(this: *mut Self) {
-        Self::RescheduleJobIfNeeded(
+    pub unsafe fn resume(this: *mut Self) {
+        Self::reschedule_job_if_needed(
             this,
-            *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut (*this).garbage_collector_),
-            task_priority::kUserVisible,
+            *optional::<GarbageCollector>::value_mut(&raw mut (*this).garbage_collector),
+            TaskPriority::UserVisible,
         );
     }
 
     /// Flushes native context sizes to the given table of the main thread.
-    pub unsafe fn FlushNativeContexts(this: *mut Self, main_stats: *mut NativeContextStats) {
+    pub unsafe fn flush_native_contexts(this: *mut Self, main_stats: *mut NativeContextStats) {
         let mut i: usize = 1;
-        while i < vector_unique_ptr_TaskState::size(&raw const (*this).task_state_) {
-            NativeContextStats::Merge(
+        while i < VectorTaskState::size(&raw const (*this).task_state) {
+            NativeContextStats::merge(
                 main_stats,
-                &raw const (*(*vector_unique_ptr_TaskState::op_index(&raw mut (*this).task_state_, i)).op_arrow())
-                    .native_context_stats,
+                &raw const (*(*VectorTaskState::index(&raw mut (*this).task_state, i)).arrow()).native_context_stats,
             );
-            NativeContextStats::Clear(
-                &raw mut (*(*vector_unique_ptr_TaskState::op_index(&raw mut (*this).task_state_, i)).op_arrow())
-                    .native_context_stats,
+            NativeContextStats::clear(
+                &raw mut (*(*VectorTaskState::index(&raw mut (*this).task_state, i)).arrow()).native_context_stats,
             );
             i += 1;
         }
     }
 
     /// Flushes memory chunk data.
-    pub unsafe fn FlushMemoryChunkData(this: *mut Self) {
+    pub unsafe fn flush_memory_chunk_data(this: *mut Self) {
         for task_state in rt::each(
-            vector_unique_ptr_TaskState::begin(&raw mut (*this).task_state_).__i_,
-            vector_unique_ptr_TaskState::end(&raw mut (*this).task_state_).__i_,
+            VectorTaskState::begin(&raw mut (*this).task_state).__i,
+            VectorTaskState::end(&raw mut (*this).task_state).__i,
         ) {
-            MemoryChunkLiveBytesMap::FlushAndClear(&raw mut (*(*task_state).op_arrow()).memory_chunk_live_bytes_map);
-            let range_2 = &raw mut (*(*task_state).op_arrow()).memory_chunk_typed_slots_map;
-            let mut begin_2 = CachedUnorderedMap_MutablePage_ptr_1ffc::begin(range_2);
-            let end_2 = CachedUnorderedMap_MutablePage_ptr_1ffc::end(range_2);
-            while container_internal_op_ne_iterator_ref_iterator_ref_79a49::<
-                FlatHashMapPolicy<*mut MutablePage, unique_ptr_TypedSlots>,
-                hash_MutablePage_ptr,
-                map_slot_type<*mut MutablePage, unique_ptr_TypedSlots>,
-            >(&raw const begin_2, &raw const end_2)
+            MemoryChunkLiveBytesMap::flush_and_clear(&raw mut (*(*task_state).arrow()).memory_chunk_live_bytes_map);
+            let range = &raw mut (*(*task_state).arrow()).memory_chunk_typed_slots_map;
+            let mut begin = CachedUnorderedMapMutablePage::begin(range);
+            let end = CachedUnorderedMapMutablePage::end(range);
+            while ne_2::<
+                FlatHashMapPolicy<*mut MutablePage, UniquePtrTypedSlots>,
+                HashMutablePage,
+                map_slot_type<*mut MutablePage, UniquePtrTypedSlots>,
+            >(&raw const begin, &raw const end)
             {
-                let parts = raw_hash_set_2e8c_iterator::container_internal_op_deref_const_9abcb(&raw const begin_2);
+                let parts = RawHashSetIteratorMutablePage::deref(&raw const begin);
                 let page = &raw const (*parts).first;
                 let typed_slots = &raw mut (*parts).second;
-                RememberedSet::<2>::MergeTyped(*page, unique_ptr_TypedSlots::new(typed_slots));
-                raw_hash_set_2e8c_iterator::op_inc(&raw mut begin_2);
+                RememberedSet::<{ RememberedSetType::OLD_TO_OLD as u32 }>::merge_typed(
+                    *page,
+                    UniquePtrTypedSlots::new_move(typed_slots),
+                );
+                RawHashSetIteratorMutablePage::inc(&raw mut begin);
             }
-            CachedUnorderedMap_MutablePage_ptr_1ffc::clear(
-                &raw mut (*(*task_state).op_arrow()).memory_chunk_typed_slots_map,
-            );
-            (*(*task_state).op_arrow()).marked_bytes = 0;
+            CachedUnorderedMapMutablePage::clear(&raw mut (*(*task_state).arrow()).memory_chunk_typed_slots_map);
+            (*(*task_state).arrow()).marked_bytes = 0;
         }
-        atomic_usize::op_assign(&raw mut (*this).total_marked_bytes_, 0);
+        AtomicUsize::assign(&raw mut (*this).total_marked_bytes, 0);
     }
 
-    pub unsafe fn TotalMarkedBytes(this: *mut Self) -> usize {
+    pub unsafe fn total_marked_bytes(this: *mut Self) -> usize {
         let mut result: usize = 0;
         let mut i: usize = 1;
-        while i < vector_unique_ptr_TaskState::size(&raw const (*this).task_state_) {
-            result = result.wrapping_add(AsAtomicImpl::<isize>::Relaxed_Load_usize(
-                &raw mut (*(*vector_unique_ptr_TaskState::op_index(&raw mut (*this).task_state_, i)).op_arrow())
-                    .marked_bytes,
+        while i < VectorTaskState::size(&raw const (*this).task_state) {
+            result = result.wrapping_add(AsAtomicImpl::<isize>::relaxed_load_usize(
+                &raw mut (*(*VectorTaskState::index(&raw mut (*this).task_state, i)).arrow()).marked_bytes,
             ));
             i += 1;
         }
-        result = result.wrapping_add(<__Cr___atomic_base_65f19<usize>>::to_usize(
-            &raw const (*this).total_marked_bytes_.base.base,
-        ));
+        result = result.wrapping_add(AtomicBaseUsize::to_usize(&raw const (*this).total_marked_bytes.base.base));
         result
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConcurrentMarking {
-    pub job_handle_: unique_ptr_JobHandle,
-    pub heap_: *mut Heap,
-    pub garbage_collector_: __Cr_optional_15d95<i32>,
-    pub marking_worklists_: *mut MarkingWorklists,
-    pub weak_objects_: *mut WeakObjects,
-    pub task_state_: vector_unique_ptr_TaskState,
-    pub total_marked_bytes_: atomic_usize,
-    pub another_ephemeron_iteration_: __Cr_atomic_d82f7<bool>,
-    pub current_job_trace_id_: __Cr_optional_15d95<usize>,
-    pub minor_marking_state_: unique_ptr_MinorMarkingState,
-    pub estimate_concurrency_: atomic_usize,
-}
-
-impl ConcurrentMarking {
-    #[inline]
-    pub unsafe fn set_another_ephemeron_iteration(this: *mut Self, another_ephemeron_iteration: bool) {
-        <__Cr___atomic_base_65f19<bool>>::store(
-            &raw mut (*this).another_ephemeron_iteration_.base,
-            another_ephemeron_iteration,
-            memory_order_seq_cst,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn another_ephemeron_iteration(this: *mut Self) -> bool {
-        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).another_ephemeron_iteration_.base,
-            memory_order_seq_cst,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn FetchAndResetConcurrencyEstimate(this: *mut Self) -> usize {
-        let estimate = <__Cr___atomic_base_65f19<usize>>::exchange(
-            &raw mut (*this).estimate_concurrency_.base.base,
-            0,
-            memory_order_relaxed,
-        );
-        if estimate != 0 { estimate } else { 1 }
     }
 }

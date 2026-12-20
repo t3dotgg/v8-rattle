@@ -9,70 +9,82 @@
 //
 // From third_party/libc++/src/include/unordered_map
 
-use crate::include::v8_platform::TaskRunner;
-use crate::lib::__functional::hash::{__Cr___hash_impl_caa6d, __Cr___hash_impl_f4add, __Cr_hash_1c9ed, __Cr_hash_27b25};
-use crate::lib::__functional::operations::{
-    __Cr_equal_to_7c429, equal_to_pair_i32_i32, equal_to_pair_i32_i8, equal_to_pair_isize_i8, equal_to_string_view,
-};
-use crate::lib::__hash_table::{
-    __Cr___hash_table_761e3, __Cr_op_eq_T_T_1717d, __Cr_op_eq_T_T_6fbb5, __hash_const_iterator, __hash_iterator,
-    __hash_node, __hash_node_destructor, __hash_table_1c7b, __hash_table_67aa,
-};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::pointer_traits::pointer_traits;
-use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
-use crate::lib::__memory::unique_ptr::{
-    __Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, __Cr_unique_ptr_b539b, unique_ptr_i8_array,
-};
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{
-    pair, pair_const_pair_i32_i32_i32, pair_const_string_bool, pair_const_string_const_string, pair_const_string_f64,
-    pair_const_string_i32, pair_const_string_usize, pair_const_usize_string,
-};
-use crate::lib::__utility::piecewise_construct::piecewise_construct_;
-use crate::lib::__vector::vector::{
-    __Cr_vector_a38e9, vector_BigO, vector_ElementOfImplCorpusType, vector_i32, vector_pair_i32_i32,
-    vector_pair_usize_usize,
-};
-use crate::lib::set::set_i32;
-use crate::lib::stdexcept::__Cr___throw_out_of_range_i8_ptr_e8486;
-use crate::lib::string::{__string_hash_i8_allocator_i8, basic_string, hash_string};
-use crate::lib::string_view::{basic_string_view, hash_string_view};
-use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
-use crate::lib::unordered_set::unordered_set_i32;
-use crate::opaque::{JSDispatchHandleAliasTag, __hash_value_type};
-use crate::src::base::hashing::{hash, hash_pair_i32_i32, hash_pair_i32_i8, hash_pair_isize_i8};
-use crate::src::base::thread_id::ThreadId;
-use crate::src::common::globals::BranchHint;
-#[cfg(feature = "builtins")]
-use crate::lib::__utility::pair::pair_const_string_757d;
-#[cfg(feature = "cctest")]
-use crate::lib::__utility::pair::pair_const_string_CcTest_ptr;
-#[cfg(feature = "redline")]
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::experimental::redline::core_::builder::BindingInfo;
+use crate::experimental::redline::fast::scope;
+use crate::include::v8_platform::TaskRunner;
+use crate::lib::{functional, hash_table, memory, utility};
+use crate::lib::functional::{
+    EqualToI32I32, EqualToI32I8, EqualToIsize, EqualToStringView, HashPtr, __hash_impl, __hash_impl_2, equal_to,
+};
+use crate::lib::hash_table::{
+    Call, Call_2, Call_3, Clear, Construct, ConstructNode, ConstructNodeHash, Find, Find_2, Find_3, Find_4,
+    HashTableEmplaceUniqueClosure, HashTableEmplaceUniqueClosureTuple, HashTableEmplaceUniqueClosure_3,
+    HashTableEmplaceUniqueClosure_4, HashTableStringBasicStringString, Inc, New, NodeInsertUnique,
+    __hash_const_iterator, __hash_iterator, __hash_node, __hash_node_destructor, __hash_table,
+};
+use crate::lib::map::{Begin_2, End, New_2, Size};
+use crate::lib::memory::{
+    Construct_2, UniquePtrI8Array, allocator, allocator_traits, default_delete, pointer_traits, shared_ptr, unique_ptr,
+    unique_ptr_2, weak_ptr,
+};
+use crate::lib::optional::optional;
+use crate::lib::set::SetI32Allocator;
+use crate::lib::stdexcept::__throw_out_of_range_2;
+use crate::lib::string::{CharTraitsI8, HashString, __string_hash, basic_string};
+use crate::lib::string_view::{HashStringView, basic_string_view};
+use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_10, forward_as_tuple_2, tuple, tuple_2, tuple_5};
+use crate::lib::unordered_set::UnorderedSetI32EqualTo;
+use crate::lib::utility::{
+    PIECEWISE_CONSTRUCT_STATIC, PairI32ConstI32SmallVector, PairI32PairConstI32I32, PairStringBasicStringConstBool,
+    PairStringBasicStringConstF64, PairStringBasicStringConstI32,
+    PairStringBasicStringConstProfileDataFromFileInternal, PairStringBasicStringConstStringBasicStringConst,
+    PairStringBasicStringConstUsize, PairStringViewBasicStringViewConstBindingInfo, PairUsizeConstString, PriorityTag1,
+    TryKeyExtractionImpl, pair, piecewise_construct_t,
+};
+use crate::lib::vector::{
+    VectorElementOfImplCorpusTypeAllocator, VectorI32Allocator, VectorI32PairAllocatorI32, VectorU32Allocator,
+    VectorUsizePairAllocatorUsize, vector,
+};
+use crate::opaque::{JSDispatchHandleAliasTag, __hash_value_type};
+use crate::src::base::unique_array;
+use crate::src::base::hashing::{HashI32I32, HashI32I8, HashIsizeI8, HashValue, HashValue_2, hash};
+use crate::src::base::small_vector::SmallVector;
+use crate::src::base::thread_id::ThreadId;
+use crate::src::base::unique_array::UniqueArray;
+use crate::src::builtins::profile_data_reader::ProfileDataFromFileInternal;
+use crate::src::codegen::signature::{Eq, Signature};
+use crate::src::common::globals::BranchHint;
+use crate::src::compiler::common_operator;
+use crate::src::handles::handles::{Handle, HandleEqualTo, HandleHash};
+use crate::src::sandbox::segmented_table;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetI32Allocator;
+#[cfg(feature = "cctest")]
+use crate::lib::utility::PairStringBasicStringConstCcTest;
 #[cfg(feature = "redline")]
-use crate::experimental::redline::mutators::explore::Action;
-#[cfg(feature = "redline")]
-use crate::lib::__utility::pair::{pair_const_string_Action, pair_const_string_view_BindingInfo};
+use crate::lib::utility::PairStringBasicStringConstAction;
 #[cfg(feature = "shell")]
-use crate::lib::__utility::pair::{pair_b085, pair_const_Global_Module_string, pair_const_string_Counter_ptr};
+use crate::lib::utility::{PairModuleGlobalConst, PairStringBasicStringConstCounterPtr, PairTaskRunnerPtrConst};
 #[cfg(feature = "shell")]
-use crate::src::d8::d8::{Counter, ModuleEmbedderData_ModuleGlobalHash};
-#[cfg(feature = "shell")]
-use crate::src::d8::d8_platforms::DelayedTasksPlatform_DelayedTaskRunner;
+use crate::src::d8::d8_platforms::DelayedTaskRunner;
 #[cfg(feature = "testing")]
-use crate::lib::__utility::pair::pair_const_string_TestSuite_ptr;
+use crate::lib::utility::PairStringBasicStringConstTestSuite;
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::CallReaction;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestSuite;
 #[cfg(feature = "testing")]
-use crate::tools::wasm::module_inspector::InstructionStatistics_Entry;
+use crate::tools::wasm::module_inspector::InstructionStatisticsEntry;
 #[cfg(feature = "torque_base")]
-use crate::lib::__utility::pair::{pair_const_string_0af9, pair_const_string_5287, pair_const_string_b4f6};
+use crate::lib::set::SetSourcePosition;
 #[cfg(feature = "torque_base")]
-use crate::lib::__vector::vector::{vector_Declarable_ptr, vector_const_Type_ptr};
+use crate::lib::utility::{
+    PairStringBasicStringConstDeclarable, PairStringBasicStringConstLocalLabel,
+    PairStringBasicStringConstLocalValueBindingPtrOptional,
+};
 #[cfg(feature = "torque_base")]
-use crate::lib::set::set_SourcePosition;
+use crate::lib::vector::{VectorDeclarablePtrAllocator, VectorTypePtrAllocator};
 #[cfg(feature = "torque_base")]
 use crate::src::torque::ast::{Expression, Identifier};
 #[cfg(feature = "torque_base")]
@@ -84,83 +96,82 @@ use crate::src::torque::instance_type_generator::InstanceTypeTree;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::types::{ClassType, Field, Type};
 #[cfg(feature = "unittests")]
-use crate::lib::__memory::unique_ptr::unique_ptr_Entry;
+use crate::lib::memory::UniquePtrCrashKeyStoreEntry;
 #[cfg(feature = "unittests")]
-use crate::lib::__utility::pair::{pair_const_string_CachedKey, pair_const_string_unique_ptr_Entry};
+use crate::lib::utility::{PairStringBasicStringConstCachedKey, PairStringBasicStringConstCrashKeyStoreEntry};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::objects::swiss_name_dictionary_infra::CachedKey;
 #[cfg(feature = "v8")]
+use crate::experimental::redline::mutators::explore::Action;
+#[cfg(feature = "v8")]
 use crate::gen_::src::inspector::protocol::Runtime::PropertyPreview;
+#[cfg(feature = "v8")]
+use crate::include::{v8_script, v8_value};
 #[cfg(feature = "v8")]
 use crate::include::v8_context::Context;
 #[cfg(feature = "v8")]
 use crate::include::v8_persistent_handle::Global;
 #[cfg(feature = "v8")]
-use crate::lib::__functional::operations::equal_to_JSDispatchHandle;
+use crate::lib::functional::{EqualToJSDispatchHandle, EqualToValueNode};
 #[cfg(feature = "v8")]
-use crate::lib::__hash_table::{__Cr___hash_table_51e7d, __hash_table_485b};
+use crate::lib::hash_table::HashTableZoneAllocator;
 #[cfg(feature = "v8")]
-use crate::lib::__memory::unique_ptr::{
-    unique_ptr_4834, unique_ptr_AsyncCompileJob, unique_ptr_BytecodeSequenceNode, unique_ptr_DebugSideTable,
-    unique_ptr_Global_Script, unique_ptr_IsolateInfo, unique_ptr_NativeModuleInfo, unique_ptr_PageMemoryRegion,
-    unique_ptr_Sample, unique_ptr_TypedSlots, unique_ptr_V8ConsoleMessageStorage, unique_ptr_Value, unique_ptr_b4f2,
+use crate::lib::map::MapV8InspectorSessionImpl;
+#[cfg(feature = "v8")]
+use crate::lib::memory::{
+    UniquePtrAsyncCompileJob, UniquePtrBytecodeSequenceNode, UniquePtrDebugSideTable,
+    UniquePtrHeapObjectTaggedUnorderedSet, UniquePtrI32UnorderedMap, UniquePtrIsolateInfo, UniquePtrNativeModuleInfo,
+    UniquePtrPageMemoryRegion, UniquePtrSamplingHeapProfilerSample, UniquePtrScript, UniquePtrTypedSlots,
+    UniquePtrV8ConsoleMessageStorage, UniquePtrValue,
 };
 #[cfg(feature = "v8")]
-use crate::lib::__utility::pair::{
-    pair_0776, pair_0cf4, pair_1640, pair_3afd, pair_82de, pair_8c02, pair_90cb, pair_9265, pair_b12d,
-    pair_const_Handle_HeapObject_usize, pair_const_JSDispatchHandle_u32, pair_const_Node_ptr_e8ba,
-    pair_const_OpIndex_99ac, pair_const_OpIndex_dd4e, pair_const_RpoNumber_2ac4, pair_const_String16_041c,
-    pair_const_Tagged_Map_7408, pair_const_i32_3936, pair_const_i32_3b35, pair_const_i32_534b, pair_const_i32_5d17,
-    pair_const_i32_6dc7, pair_const_i32_71f1, pair_const_i32_Global_Value, pair_const_i32_Handle_Object,
-    pair_const_i32_Handle_ScopeInfo, pair_const_i32_SmallVector_i32_32, pair_const_i32_Tagged_ScopeInfo,
-    pair_const_i32_f71e, pair_const_pair_i32_i8_Node_ptr, pair_const_pair_isize_i8_Node_ptr,
-    pair_const_string_InstanceType, pair_const_string_vector_Flag_ptr, pair_const_u32_acfb, pair_const_usize_418c,
-    pair_const_usize_Global_Context, pair_const_void_ptr_43a2, pair_const_void_ptr_c98d, pair_d8d8,
+use crate::lib::utility::{
+    PairCachedStackFrameKeyConst, PairEphemeronHashTableTaggedConst, PairFunctionSigSignatureConst,
+    PairHeapObjectHandleConst, PairHeapObjectTaggedConstMap, PairI32ConstAsyncStackTrace, PairI32ConstInjectedScript,
+    PairI32ConstInspectedContext, PairI32ConstObject, PairI32ConstOpIndex_2, PairI32ConstScopeInfoHandle,
+    PairI32ConstScopeInfoTagged, PairI32ConstV8DebuggerBarrier, PairI32ConstValue, PairI32ConstValueNode,
+    PairI32ConstWasmWrapperHandle, PairI32PairConstNode, PairImportWrapperCacheKey, PairIsizePairConstNode,
+    PairJSDispatchHandleStrongAliasConst, PairMapTaggedConst, PairModuleHandleConst, PairNodePtrConst,
+    PairOpIndexConstPackNode, PairOpIndexConstShufflePackNode, PairRpoNumberConst, PairStackEntryWrapperCacheKey,
+    PairString16Const, PairStringBasicStringConstFlag, PairStringBasicStringConstInstanceType, PairStringHandleConst,
+    PairU32ConstCharacterRange, PairUsizeConstAsyncStackTrace, PairUsizeConstContext, PairValueNodePtrTupleConst,
+    PairVoidPtrConstAsyncStackTrace, PairVoidPtrConstBackingStore, PairWasmCodePtrConst,
 };
 #[cfg(feature = "v8")]
-use crate::lib::__vector::vector::{
-    ProfileStackTrace, vector_Flag_ptr, vector_GeneratorSplitEdge, vector_Sampler_ptr, vector_WasmCode_ptr,
-    vector_WeakScriptHandle, vector_const_NodeBase_ptr,
+use crate::lib::vector::{
+    VectorCodeEntryAndPosition, VectorFlagPtrAllocator, VectorGeneratorSplitEdge, VectorNodeBase, VectorSampler,
+    VectorWasmCodePtrAllocator, VectorWeakScriptHandle,
 };
-#[cfg(feature = "v8")]
-use crate::lib::map::map_i32_V8InspectorSessionImpl_ptr;
-#[cfg(feature = "v8")]
-use crate::lib::tuple::tuple_ValueNode_ptr_i32;
 #[cfg(feature = "v8")]
 use crate::src::ast::scopes::Scope;
 #[cfg(feature = "v8")]
 use crate::src::base::doubly_threaded_list::DoublyThreadedList;
 #[cfg(feature = "v8")]
-use crate::src::base::small_vector::base_SmallVector_fb147;
+use crate::src::base::hashing::HashValueNode;
 #[cfg(feature = "v8")]
-use crate::src::base::strong_alias::{StrongAlias, hash_JSDispatchHandle};
-#[cfg(feature = "v8")]
-use crate::src::base::unique_array::UniqueArray;
+use crate::src::base::strong_alias::{HashJSDispatchHandle, StrongAlias};
 #[cfg(feature = "v8")]
 use crate::src::builtins::builtins::Builtin;
 #[cfg(feature = "v8")]
-use crate::src::builtins::profile_data_reader::ProfileDataFromFileInternal;
-#[cfg(feature = "v8")]
-use crate::src::codegen::signature::Signature;
+use crate::src::compiler::escape_analysis;
 #[cfg(feature = "v8")]
 use crate::src::compiler::access_info::PropertyAccessInfo;
 #[cfg(feature = "v8")]
 use crate::src::compiler::backend::instruction::{Constant, RpoNumber};
 #[cfg(feature = "v8")]
-use crate::src::compiler::backend::instruction_scheduler::InstructionScheduler_ScheduleGraphNode;
+use crate::src::compiler::backend::instruction_scheduler::ScheduleGraphNode;
 #[cfg(feature = "v8")]
 use crate::src::compiler::backend::instruction_selector::{
-    InstructionSelector_CachedStateValues, InstructionSelector_FrameStateInput,
-    InstructionSelector_FrameStateInput_Equal, InstructionSelector_FrameStateInput_Hash,
+    CachedStateValues, FrameStateInput, FrameStateInputEqual, FrameStateInputHash,
 };
 #[cfg(feature = "v8")]
-use crate::src::compiler::backend::jump_threading::{GapJumpRecord_Record, GapJumpRecord_RpoNumberHash};
+use crate::src::compiler::backend::jump_threading::{GapJumpRecordRecord, RpoNumberHash};
 #[cfg(feature = "v8")]
-use crate::src::compiler::escape_analysis::VariableTracker_State;
+use crate::src::compiler::escape_analysis::VariableTrackerState;
 #[cfg(feature = "v8")]
-use crate::src::compiler::feedback_source::{FeedbackSource, FeedbackSource_Equal, FeedbackSource_Hash};
+use crate::src::compiler::feedback_source::{FeedbackSource, FeedbackSourceEqual, FeedbackSourceHash};
 #[cfg(feature = "v8")]
-use crate::src::compiler::js_heap_broker::{PropertyAccessTarget, PropertyAccessTarget_Equal, PropertyAccessTarget_Hash};
+use crate::src::compiler::js_heap_broker::{PropertyAccessTarget, PropertyAccessTargetEqual, PropertyAccessTargetHash};
 #[cfg(feature = "v8")]
 use crate::src::compiler::node::Node;
 #[cfg(feature = "v8")]
@@ -170,45 +181,45 @@ use crate::src::compiler::turboshaft::graph::Block;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index::OpIndex;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::loop_finder::LoopFinder_LoopInfo;
+use crate::src::compiler::turboshaft::loop_finder::LoopFinderLoopInfo;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::loop_unrolling_reducer::IterationCount;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::{LoadOp, Simd128ReplaceLaneOp};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::snapshot_table::{
-    NoKeyData, SnapshotTableKey, Variable, turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
+    NoKeyData, SnapshotTableKey, SnapshotTableKeyKeyDataOpIndex_2, SnapshotTableKeyVariableData,
 };
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::{BaseData, OffsetListTraits, WasmMemoryAddress};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::wasm_revec_reducer::{PackNode, ShufflePackNode};
 #[cfg(feature = "v8")]
-use crate::src::execution::isolate::{Isolate, Isolate_PerIsolateThreadData, Isolate_ThreadDataTable_Hasher};
+use crate::src::d8::d8::{Counter, ModuleGlobalHash};
 #[cfg(feature = "v8")]
-use crate::src::handles::handles::{Handle, Handle_FixedUInt16Array, Handle_equal_to, Handle_hash};
+use crate::src::execution::isolate::{Isolate, PerIsolateThreadData, ThreadDataTableHasher};
 #[cfg(feature = "v8")]
-use crate::src::heap::base_page::{BasePage, hash_BasePage_ptr};
+use crate::src::handles::handles::HandleByteArrayFixedUInt16Array;
+#[cfg(feature = "v8")]
+use crate::src::heap::base_page::{BasePage, HashBasePage};
 #[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::page_memory::PageMemoryRegion;
 #[cfg(feature = "v8")]
-use crate::src::heap::marking_worklist::MarkingWorklists_ContextHash;
+use crate::src::heap::marking_worklist::ContextHash;
 #[cfg(feature = "v8")]
-use crate::src::heap::memory_chunk::{MemoryChunk, hash_MemoryChunk_ptr};
+use crate::src::heap::memory_chunk::{HashMemoryChunk_2, MemoryChunk};
 #[cfg(feature = "v8")]
-use crate::src::heap::mutable_page::{MutablePage, hash_MutablePage_ptr};
+use crate::src::heap::mutable_page::{HashMutablePage, MutablePage};
 #[cfg(feature = "v8")]
-use crate::src::heap::object_stats::FieldStatsCollector_JSObjectFieldStats;
+use crate::src::heap::object_stats::JSObjectFieldStats;
 #[cfg(feature = "v8")]
 use crate::src::inspector::injected_script::InjectedScript;
 #[cfg(feature = "v8")]
 use crate::src::inspector::inspected_context::InspectedContext;
 #[cfg(feature = "v8")]
-use crate::src::inspector::string_16::{String16, hash_String16};
+use crate::src::inspector::string_16::{HashString16, String16};
 #[cfg(feature = "v8")]
-use crate::src::inspector::v8_debugger::{
-    V8Debugger_CachedStackFrameKey, V8Debugger_CachedStackFrameKey_Equal, V8Debugger_CachedStackFrameKey_Hash,
-};
+use crate::src::inspector::v8_debugger::{CachedStackFrameKey, CachedStackFrameKeyEqual, CachedStackFrameKeyHash};
 #[cfg(feature = "v8")]
 use crate::src::inspector::v8_debugger_agent_impl::V8DebuggerAgentImpl;
 #[cfg(feature = "v8")]
@@ -221,6 +232,8 @@ use crate::src::inspector::v8_debugger_script::V8DebuggerScript;
 use crate::src::inspector::v8_runtime_agent_impl::V8RuntimeAgentImpl;
 #[cfg(feature = "v8")]
 use crate::src::inspector::v8_stack_trace_impl::{AsyncStackTrace, StackFrame};
+#[cfg(feature = "v8")]
+use crate::src::maglev::maglev_ir;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 #[cfg(feature = "v8")]
@@ -238,25 +251,27 @@ use crate::src::objects::map::Map;
 #[cfg(feature = "v8")]
 use crate::src::objects::module::{Module, ModuleHandleEqual, ModuleHandleHash};
 #[cfg(feature = "v8")]
-use crate::src::objects::objects::{Object, Object_Hasher, Object_KeyEqualSafe};
+use crate::src::objects::objects::{KeyEqualSafe, Object, ObjectHasher};
 #[cfg(feature = "v8")]
 use crate::src::objects::scope_info::ScopeInfo;
 #[cfg(feature = "v8")]
+use crate::src::objects::script::ScriptType;
+#[cfg(feature = "v8")]
 use crate::src::objects::source_text_module::{StringHandleEqual, StringHandleHash, UnorderedStringSet};
 #[cfg(feature = "v8")]
-use crate::src::objects::string::String_;
+use crate::src::objects::string::String;
 #[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
 #[cfg(feature = "v8")]
-use crate::src::profiler::allocation_tracker::AllocationTracker_ScriptData;
+use crate::src::profiler::allocation_tracker::AllocationTrackerScriptData;
 #[cfg(feature = "v8")]
 use crate::src::profiler::cpu_profiler::CpuProfiler;
 #[cfg(feature = "v8")]
-use crate::src::profiler::heap_snapshot_generator::V8HeapExplorer_NativeContextTagInfo;
+use crate::src::profiler::heap_snapshot_generator::NativeContextTagInfo;
 #[cfg(feature = "v8")]
-use crate::src::profiler::profile_generator::{CodeEntryAndPosition, ProfileNode, ProfileNode_Equals, ProfileNode_Hasher};
+use crate::src::profiler::profile_generator::{CodeEntryAndPosition, ProfileNode, ProfileNodeEquals, ProfileNodeHasher};
 #[cfg(feature = "v8")]
-use crate::src::profiler::sampling_heap_profiler::SamplingHeapProfiler_Sample;
+use crate::src::profiler::sampling_heap_profiler::SamplingHeapProfilerSample;
 #[cfg(feature = "v8")]
 use crate::src::regexp::regexp_ast::CharacterRange;
 #[cfg(feature = "v8")]
@@ -276,27 +291,25 @@ use crate::src::wasm::value_type::{ModuleTypeIndex, ValueType};
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode};
 #[cfg(feature = "v8")]
-use crate::src::wasm::wasm_debug::DebugInfoImpl_PerIsolateDebugData;
+use crate::src::wasm::wasm_debug::PerIsolateDebugData;
 #[cfg(feature = "v8")]
-use crate::src::wasm::wasm_engine::{WasmEngine_IsolateInfo_CodeToLogPerModule, WasmGCForegroundTask};
+use crate::src::wasm::wasm_engine::{CodeToLogPerModule, WasmGCForegroundTask};
 #[cfg(feature = "v8")]
-use crate::src::wasm::wasm_import_wrapper_cache::{ImportWrapperCacheKey, ImportWrapperCacheKey_Hash};
+use crate::src::wasm::wasm_import_wrapper_cache::{ImportWrapperCacheKey, ImportWrapperCacheKeyHash};
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_module::FunctionTypeFeedback;
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 #[cfg(feature = "v8")]
-use crate::src::wasm::wasm_stack_wrapper_cache::{StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash};
+use crate::src::wasm::wasm_stack_wrapper_cache::{StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash};
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_allocator::ZoneAllocator;
 #[cfg(feature = "v8")]
-use crate::src::zone::zone_containers::{ZoneUnorderedSet_InlinedAllocation_ptr, ZoneVector};
+use crate::src::zone::zone_containers::{ZoneUnorderedSetInlinedAllocation, ZoneVector};
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_list::ZoneList;
-#[cfg(feature = "v8")]
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::flat_hash_set_i32_Hash_i32_e113;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -306,1236 +319,1120 @@ pub struct __unordered_map_hasher<_Key, _Cp, _Hash, _Pred> {
 }
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_const_Block_ptr_4467 = __unordered_map_hasher<
+pub type UnorderedMapHasherIterationCount = __unordered_map_hasher<
     *const Block,
     pair<*const Block, IterationCount>,
     hash<*const Block>,
-    __Cr_equal_to_7c429<*const Block>,
+    equal_to<*const Block>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_const_Block_ptr_9a24 = __unordered_map_hasher<
+pub type UnorderedMapHasherLoopInfo = __unordered_map_hasher<
     *const Block,
-    pair<*const Block, LoopFinder_LoopInfo>,
+    pair<*const Block, LoopFinderLoopInfo>,
     hash<*const Block>,
-    __Cr_equal_to_7c429<*const Block>,
+    equal_to<*const Block>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_const_LoadOp_ptr_5ce4 = __unordered_map_hasher<
+pub type UnorderedMapHasherSimd128ReplaceLaneOp = __unordered_map_hasher<
     *const LoadOp,
     pair<*const LoadOp, *const Simd128ReplaceLaneOp>,
     hash<*const LoadOp>,
-    __Cr_equal_to_7c429<*const LoadOp>,
+    equal_to<*const LoadOp>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_6aa1 = __unordered_map_hasher<
+pub type UnorderedMapHasherOpIndexSimd128ReplaceLaneOp = __unordered_map_hasher<
     *const Simd128ReplaceLaneOp,
     pair<*const Simd128ReplaceLaneOp, OpIndex>,
     hash<*const Simd128ReplaceLaneOp>,
-    __Cr_equal_to_7c429<*const Simd128ReplaceLaneOp>,
+    equal_to<*const Simd128ReplaceLaneOp>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_7fa9 = __unordered_map_hasher<
+pub type UnorderedMapHasherBasicBlockBasicBlock = __unordered_map_hasher<
     *const BasicBlock,
     pair<*const BasicBlock, *const BasicBlock>,
-    __Cr_hash_1c9ed<*const BasicBlock>,
-    __Cr_equal_to_7c429<*const BasicBlock>,
+    HashPtr<*const BasicBlock>,
+    equal_to<*const BasicBlock>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_80c7 = __unordered_map_hasher<
+pub type UnorderedMapHasherNodeBase = __unordered_map_hasher<
     *const BasicBlock,
-    pair<*const BasicBlock, vector_const_NodeBase_ptr>,
-    __Cr_hash_1c9ed<*const BasicBlock>,
-    __Cr_equal_to_7c429<*const BasicBlock>,
+    pair<*const BasicBlock, VectorNodeBase>,
+    HashPtr<*const BasicBlock>,
+    equal_to<*const BasicBlock>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_e928 = __unordered_map_hasher<
+pub type UnorderedMapHasherGeneratorSplitEdge = __unordered_map_hasher<
     *const BasicBlock,
-    pair<*const BasicBlock, vector_GeneratorSplitEdge>,
-    __Cr_hash_1c9ed<*const BasicBlock>,
-    __Cr_equal_to_7c429<*const BasicBlock>,
+    pair<*const BasicBlock, VectorGeneratorSplitEdge>,
+    HashPtr<*const BasicBlock>,
+    equal_to<*const BasicBlock>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_8870 = __unordered_map_hasher<
+pub type UnorderedMapHasherBlock = __unordered_map_hasher<
     *const BasicBlock,
     pair<*const BasicBlock, *mut Block>,
     hash<*const BasicBlock>,
-    __Cr_equal_to_7c429<*const BasicBlock>,
+    equal_to<*const BasicBlock>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_fc2a = __unordered_map_hasher<
+pub type UnorderedMapHasherI32DeoptFrame = __unordered_map_hasher<
     *const DeoptFrame,
     pair<*const DeoptFrame, i32>,
-    __Cr_hash_1c9ed<*const DeoptFrame>,
-    __Cr_equal_to_7c429<*const DeoptFrame>,
+    HashPtr<*const DeoptFrame>,
+    equal_to<*const DeoptFrame>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_7e08 = __unordered_map_hasher<
+pub type UnorderedMapHasherBasicBlockNodeBase = __unordered_map_hasher<
     *const NodeBase,
     pair<*const NodeBase, *const BasicBlock>,
-    __Cr_hash_1c9ed<*const NodeBase>,
-    __Cr_equal_to_7c429<*const NodeBase>,
+    HashPtr<*const NodeBase>,
+    equal_to<*const NodeBase>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_fba8 = __unordered_map_hasher<
+pub type UnorderedMapHasherOpIndexNodeBase = __unordered_map_hasher<
     *const NodeBase,
     pair<*const NodeBase, OpIndex>,
     hash<*const NodeBase>,
-    __Cr_equal_to_7c429<*const NodeBase>,
+    equal_to<*const NodeBase>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_78af = __unordered_map_hasher<
+pub type UnorderedMapHasherI32VirtualObject = __unordered_map_hasher<
     *const VirtualObject,
     pair<*const VirtualObject, i32>,
-    __Cr_hash_1c9ed<*const VirtualObject>,
-    __Cr_equal_to_7c429<*const VirtualObject>,
+    HashPtr<*const VirtualObject>,
+    equal_to<*const VirtualObject>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_hasher_12fa = __unordered_map_hasher<
+pub type UnorderedMapHasherInstanceTypeTree = __unordered_map_hasher<
     *const ClassType,
     pair<*const ClassType, *mut InstanceTypeTree>,
-    __Cr_hash_1c9ed<*const ClassType>,
-    __Cr_equal_to_7c429<*const ClassType>,
+    HashPtr<*const ClassType>,
+    equal_to<*const ClassType>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_hasher_de6b = __unordered_map_hasher<
+pub type UnorderedMapHasherUsizeDeclarable = __unordered_map_hasher<
     *const Declarable,
     pair<*const Declarable, usize>,
-    __Cr_hash_1c9ed<*const Declarable>,
-    __Cr_equal_to_7c429<*const Declarable>,
+    HashPtr<*const Declarable>,
+    equal_to<*const Declarable>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_hasher_70f9 = __unordered_map_hasher<
+pub type UnorderedMapHasherIdentifier = __unordered_map_hasher<
     *const Expression,
     pair<*const Expression, *const Identifier>,
-    __Cr_hash_1c9ed<*const Expression>,
-    __Cr_equal_to_7c429<*const Expression>,
+    HashPtr<*const Expression>,
+    equal_to<*const Expression>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_hasher_const_Field_ptr_1ba6 = __unordered_map_hasher<
+pub type UnorderedMapHasherSourcePosition = __unordered_map_hasher<
     *const Field,
-    pair<*const Field, set_SourcePosition>,
-    __Cr_hash_1c9ed<*const Field>,
-    __Cr_equal_to_7c429<*const Field>,
+    pair<*const Field, SetSourcePosition>,
+    HashPtr<*const Field>,
+    equal_to<*const Field>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_hasher_const_Field_ptr_3a25 = __unordered_map_hasher<
-    *const Field,
-    pair<*const Field, usize>,
-    __Cr_hash_1c9ed<*const Field>,
-    __Cr_equal_to_7c429<*const Field>,
->;
+pub type UnorderedMapHasherUsizeField =
+    __unordered_map_hasher<*const Field, pair<*const Field, usize>, HashPtr<*const Field>, equal_to<*const Field>>;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_hasher_const_Value_ptr_2b17 = __unordered_map_hasher<
-    *const Value,
-    pair<*const Value, usize>,
-    __Cr_hash_1c9ed<*const Value>,
-    __Cr_equal_to_7c429<*const Value>,
+pub type UnorderedMapHasherUsizeValue =
+    __unordered_map_hasher<*const Value, pair<*const Value, usize>, HashPtr<*const Value>, equal_to<*const Value>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapHasherDebugSideTable = __unordered_map_hasher<
+    *const WasmCode,
+    pair<*const WasmCode, UniquePtrDebugSideTable>,
+    HashPtr<*const WasmCode>,
+    equal_to<*const WasmCode>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_0900 = __unordered_map_hasher<
-    *const WasmCode,
-    pair<*const WasmCode, unique_ptr_DebugSideTable>,
-    __Cr_hash_1c9ed<*const WasmCode>,
-    __Cr_equal_to_7c429<*const WasmCode>,
->;
+pub type UnorderedMapHasherU8 =
+    __unordered_map_hasher<*const WasmCode, PairWasmCodePtrConst, HashPtr<*const WasmCode>, equal_to<*const WasmCode>>;
 
-#[cfg(feature = "v8")]
-pub type __unordered_map_hasher_136c = __unordered_map_hasher<
-    *const WasmCode,
-    pair_3afd,
-    __Cr_hash_1c9ed<*const WasmCode>,
-    __Cr_equal_to_7c429<*const WasmCode>,
->;
-
-pub type __unordered_map_hasher_const_void_ptr_31c9 = __unordered_map_hasher<
+pub type UnorderedMapHasherVoidPtrPtr = __unordered_map_hasher<
     *const rt::c_void,
     pair<*const rt::c_void, *mut *const rt::c_void>,
-    __Cr_hash_1c9ed<*const rt::c_void>,
-    __Cr_equal_to_7c429<*const rt::c_void>,
+    HashPtr<*const rt::c_void>,
+    equal_to<*const rt::c_void>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_const_void_ptr_f0dd = __unordered_map_hasher<
+pub type UnorderedMapHasherBackingStore = __unordered_map_hasher<
     *const rt::c_void,
-    pair_const_void_ptr_c98d,
-    __Cr_hash_1c9ed<*const rt::c_void>,
-    __Cr_equal_to_7c429<*const rt::c_void>,
+    PairVoidPtrConstBackingStore,
+    HashPtr<*const rt::c_void>,
+    equal_to<*const rt::c_void>,
 >;
 
-pub type __unordered_map_hasher_const_void_ptr_9143 = __unordered_map_hasher<
+pub type UnorderedMapHasherUsizeVoid = __unordered_map_hasher<
     *const rt::c_void,
     pair<*const rt::c_void, usize>,
-    __Cr_hash_1c9ed<*const rt::c_void>,
-    __Cr_equal_to_7c429<*const rt::c_void>,
+    HashPtr<*const rt::c_void>,
+    equal_to<*const rt::c_void>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_9ee1 = __unordered_map_hasher<
+pub type UnorderedMapHasherPageMemoryRegion = __unordered_map_hasher<
     *mut PageMemoryRegion,
-    pair<*mut PageMemoryRegion, unique_ptr_PageMemoryRegion>,
-    __Cr_hash_1c9ed<*mut PageMemoryRegion>,
-    __Cr_equal_to_7c429<*mut PageMemoryRegion>,
+    pair<*mut PageMemoryRegion, UniquePtrPageMemoryRegion>,
+    HashPtr<*mut PageMemoryRegion>,
+    equal_to<*mut PageMemoryRegion>,
 >;
 
-pub type __unordered_map_hasher_i32_59a3 =
-    __unordered_map_hasher<i32, pair<i32, i32>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherI32I32 = __unordered_map_hasher<i32, pair<i32, i32>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_102b = __unordered_map_hasher<
-    i32,
-    pair<i32, map_i32_V8InspectorSessionImpl_ptr>,
-    __Cr_hash_27b25<i32>,
-    __Cr_equal_to_7c429<i32>,
->;
+pub type UnorderedMapHasherI32Map =
+    __unordered_map_hasher<i32, pair<i32, MapV8InspectorSessionImpl>, functional::hash<i32>, equal_to<i32>>;
 
-pub type __unordered_map_hasher_i32_9a8e =
-    __unordered_map_hasher<i32, pair<i32, set_i32>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherBuiltin =
+    __unordered_map_hasher<i32, pair<i32, SetI32Allocator>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_8b7c =
-    __unordered_map_hasher<i32, pair_const_i32_f71e, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherWasmWrapperHandleSharedPtr =
+    __unordered_map_hasher<i32, PairI32ConstWasmWrapperHandle, functional::hash<i32>, equal_to<i32>>;
 
-impl<_Key: Copy, T: Copy>
-    __unordered_map_hasher<_Key, pair<_Key, T>, __Cr_hash_27b25<_Key>, __Cr_equal_to_7c429<_Key>>
-{
+impl<_Key: Copy, T: Copy> __unordered_map_hasher<_Key, pair<_Key, T>, functional::hash<_Key>, equal_to<_Key>> {
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        __Cr_hash_27b25::<_Key>::op_assign(
-            this as *mut __Cr_hash_27b25<_Key>,
-            __Cr_hash_27b25::<_Key> { _empty: 0, _of: std::marker::PhantomData },
+    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
+        functional::hash::<_Key>::assign_move(
+            this as *mut functional::hash<_Key>,
+            functional::hash::<_Key> { _empty: 0, _of: std::marker::PhantomData },
         );
         this
     }
 }
 
-#[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_30c1 =
-    __unordered_map_hasher<i32, pair_const_i32_3936, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub trait AssignMove: Sized {
+    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self;
+}
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_8475 =
-    __unordered_map_hasher<i32, pair_const_i32_6dc7, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherInjectedScript =
+    __unordered_map_hasher<i32, PairI32ConstInjectedScript, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_ca5f =
-    __unordered_map_hasher<i32, pair<i32, unique_ptr_b4f2>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherInspectedContext =
+    __unordered_map_hasher<i32, PairI32ConstInspectedContext, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_29ff = __unordered_map_hasher<
-    i32,
-    pair<i32, unique_ptr_V8ConsoleMessageStorage>,
-    __Cr_hash_27b25<i32>,
-    __Cr_equal_to_7c429<i32>,
->;
-
-pub type __unordered_map_hasher_i32_622a =
-    __unordered_map_hasher<i32, pair<i32, vector_i32>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherI32UnorderedMapUniquePtr =
+    __unordered_map_hasher<i32, pair<i32, UniquePtrI32UnorderedMap>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_422f =
-    __unordered_map_hasher<i32, pair<i32, ProfileStackTrace>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherV8ConsoleMessageStorage =
+    __unordered_map_hasher<i32, pair<i32, UniquePtrV8ConsoleMessageStorage>, functional::hash<i32>, equal_to<i32>>;
+
+pub type UnorderedMapHasherI32VectorI32 =
+    __unordered_map_hasher<i32, pair<i32, VectorI32Allocator>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_f9bc =
-    __unordered_map_hasher<i32, pair<i32, vector_Sampler_ptr>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherProfileStackTrace =
+    __unordered_map_hasher<i32, pair<i32, VectorCodeEntryAndPosition>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_963c =
-    __unordered_map_hasher<i32, pair_const_i32_3b35, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherSampler =
+    __unordered_map_hasher<i32, pair<i32, VectorSampler>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_fb37 =
-    __unordered_map_hasher<i32, pair_const_i32_534b, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
-
-pub type __unordered_map_hasher_i32_5ad8 =
-    __unordered_map_hasher<i32, pair<i32, usize>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherAsyncStackTraceI32 =
+    __unordered_map_hasher<i32, PairI32ConstAsyncStackTrace, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_91e3 =
-    __unordered_map_hasher<i32, pair_const_i32_Global_Value, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherV8DebuggerBarrier =
+    __unordered_map_hasher<i32, PairI32ConstV8DebuggerBarrier, functional::hash<i32>, equal_to<i32>>;
+
+pub type UnorderedMapHasherUsizeI32 =
+    __unordered_map_hasher<i32, pair<i32, usize>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_0654 =
-    __unordered_map_hasher<i32, pair_const_i32_71f1, hash<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherValueGlobal =
+    __unordered_map_hasher<i32, PairI32ConstValue, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_35a8 =
-    __unordered_map_hasher<i32, pair_const_i32_SmallVector_i32_32, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherOpIndexSnapshotTableKeyDoublyThreadedList =
+    __unordered_map_hasher<i32, PairI32ConstOpIndex_2, hash<i32>, equal_to<i32>>;
+
+pub type UnorderedMapHasherI32SmallVector =
+    __unordered_map_hasher<i32, PairI32ConstI32SmallVector, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_0767 = __unordered_map_hasher<
-    i32,
-    pair<i32, AllocationTracker_ScriptData>,
-    __Cr_hash_27b25<i32>,
-    __Cr_equal_to_7c429<i32>,
->;
+pub type UnorderedMapHasherScriptData =
+    __unordered_map_hasher<i32, pair<i32, AllocationTrackerScriptData>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_a838 =
-    __unordered_map_hasher<i32, pair_const_i32_Handle_Object, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherObject =
+    __unordered_map_hasher<i32, PairI32ConstObject, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_cf48 =
-    __unordered_map_hasher<i32, pair_const_i32_Handle_ScopeInfo, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherScopeInfoHandle =
+    __unordered_map_hasher<i32, PairI32ConstScopeInfoHandle, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_2a9e =
-    __unordered_map_hasher<i32, pair_const_i32_Tagged_ScopeInfo, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherScopeInfoTagged =
+    __unordered_map_hasher<i32, PairI32ConstScopeInfoTagged, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_ac80 =
-    __unordered_map_hasher<i32, pair<i32, Constant>, hash<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherConstant = __unordered_map_hasher<i32, pair<i32, Constant>, hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_2e91 = __unordered_map_hasher<
-    i32,
-    pair<i32, *mut InstructionScheduler_ScheduleGraphNode>,
-    hash<i32>,
-    __Cr_equal_to_7c429<i32>,
->;
+pub type UnorderedMapHasherScheduleGraphNode =
+    __unordered_map_hasher<i32, pair<i32, *mut ScheduleGraphNode>, hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_39ed =
-    __unordered_map_hasher<i32, pair<i32, *mut Node>, hash<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherNodePtrI32 = __unordered_map_hasher<i32, pair<i32, *mut Node>, hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_5fbc =
-    __unordered_map_hasher<i32, pair_const_i32_5d17, hash<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherValueNode = __unordered_map_hasher<i32, PairI32ConstValueNode, hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_4116 =
-    __unordered_map_hasher<i32, pair<i32, Variable>, hash<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherVariable =
+    __unordered_map_hasher<i32, pair<i32, SnapshotTableKeyVariableData>, hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_9a5e =
-    __unordered_map_hasher<i32, pair<i32, String16>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherString16 =
+    __unordered_map_hasher<i32, pair<i32, String16>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_i32_95f9 =
-    __unordered_map_hasher<i32, pair<i32, V8DebuggerId>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherV8DebuggerId =
+    __unordered_map_hasher<i32, pair<i32, V8DebuggerId>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_isize_bd83 =
-    __unordered_map_hasher<isize, pair<isize, *mut Node>, hash<isize>, __Cr_equal_to_7c429<isize>>;
+pub type UnorderedMapHasherNodePtrIsize =
+    __unordered_map_hasher<isize, pair<isize, *mut Node>, hash<isize>, equal_to<isize>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_pair_i32_i8_2d76 =
-    __unordered_map_hasher<pair<i32, i8>, pair_const_pair_i32_i8_Node_ptr, hash_pair_i32_i8, equal_to_pair_i32_i8>;
+pub type UnorderedMapHasherI8I32 = __unordered_map_hasher<pair<i32, i8>, PairI32PairConstNode, HashI32I8, EqualToI32I8>;
 
-pub type __unordered_map_hasher_pair_i32_i32_50b4 =
-    __unordered_map_hasher<pair<i32, i32>, pair_const_pair_i32_i32_i32, hash_pair_i32_i32, equal_to_pair_i32_i32>;
+pub type UnorderedMapHasherI32I32Pair =
+    __unordered_map_hasher<pair<i32, i32>, PairI32PairConstI32I32, HashI32I32, EqualToI32I32>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_pair_isize_i8_45d8 = __unordered_map_hasher<
-    pair<isize, i8>,
-    pair_const_pair_isize_i8_Node_ptr,
-    hash_pair_isize_i8,
-    equal_to_pair_isize_i8,
->;
+pub type UnorderedMapHasherI8Isize =
+    __unordered_map_hasher<pair<isize, i8>, PairIsizePairConstNode, HashIsizeI8, EqualToIsize>;
 
 #[cfg(feature = "cctest")]
-pub type __unordered_map_hasher_string_d1f4 = __unordered_map_hasher<
-    basic_string<i8>,
-    pair_const_string_CcTest_ptr,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
->;
+pub type UnorderedMapHasherI8CharTraitsCcTest =
+    __unordered_map_hasher<basic_string<i8>, PairStringBasicStringConstCcTest, HashString, equal_to<basic_string<i8>>>;
 
-pub type __unordered_map_hasher_string_1461 = __unordered_map_hasher<
-    basic_string<i8>,
-    pair_const_string_bool,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
->;
+pub type UnorderedMapHasherI8CharTraitsBool =
+    __unordered_map_hasher<basic_string<i8>, PairStringBasicStringConstBool, HashString, equal_to<basic_string<i8>>>;
 
-pub type __unordered_map_hasher_string_0b16 =
-    __unordered_map_hasher<basic_string<i8>, pair_const_string_f64, hash_string, __Cr_equal_to_7c429<basic_string<i8>>>;
+pub type UnorderedMapHasherI8CharTraitsF64 =
+    __unordered_map_hasher<basic_string<i8>, PairStringBasicStringConstF64, HashString, equal_to<basic_string<i8>>>;
 
-pub type __unordered_map_hasher_string_39bf =
-    __unordered_map_hasher<basic_string<i8>, pair_const_string_i32, hash_string, __Cr_equal_to_7c429<basic_string<i8>>>;
+pub type UnorderedMapHasherI8CharTraitsI32 =
+    __unordered_map_hasher<basic_string<i8>, PairStringBasicStringConstI32, HashString, equal_to<basic_string<i8>>>;
 
 #[cfg(feature = "redline")]
-pub type __unordered_map_hasher_string_3a30 = __unordered_map_hasher<
+pub type UnorderedMapHasherI8CharTraitsAction =
+    __unordered_map_hasher<basic_string<i8>, PairStringBasicStringConstAction, HashString, equal_to<basic_string<i8>>>;
+
+#[cfg(feature = "torque_base")]
+pub type UnorderedMapHasherI8CharTraitsLocalLabel = __unordered_map_hasher<
     basic_string<i8>,
-    pair_const_string_Action,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
+    PairStringBasicStringConstLocalLabel,
+    HashString,
+    equal_to<basic_string<i8>>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_hasher_string_1a24 = __unordered_map_hasher<
+pub type UnorderedMapHasherI8CharTraitsLocalValue = __unordered_map_hasher<
     basic_string<i8>,
-    pair_const_string_5287,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
+    PairStringBasicStringConstLocalValueBindingPtrOptional,
+    HashString,
+    equal_to<basic_string<i8>>,
 >;
 
-#[cfg(feature = "torque_base")]
-pub type __unordered_map_hasher_string_f69d = __unordered_map_hasher<
+pub type UnorderedMapHasherI8CharTraitsString = __unordered_map_hasher<
     basic_string<i8>,
-    pair_const_string_0af9,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
->;
-
-pub type __unordered_map_hasher_string_aebe = __unordered_map_hasher<
-    basic_string<i8>,
-    pair_const_string_const_string,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
+    PairStringBasicStringConstStringBasicStringConst,
+    HashString,
+    equal_to<basic_string<i8>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type __unordered_map_hasher_string_869c = __unordered_map_hasher<
+pub type UnorderedMapHasherI8CharTraitsCrashKeyStoreEntry = __unordered_map_hasher<
     basic_string<i8>,
-    pair_const_string_unique_ptr_Entry,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
+    PairStringBasicStringConstCrashKeyStoreEntry,
+    HashString,
+    equal_to<basic_string<i8>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_string_984e = __unordered_map_hasher<
-    basic_string<i8>,
-    pair_const_string_vector_Flag_ptr,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
->;
+pub type UnorderedMapHasherI8CharTraitsFlag =
+    __unordered_map_hasher<basic_string<i8>, PairStringBasicStringConstFlag, HashString, equal_to<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_hasher_string_9f9b = __unordered_map_hasher<
+pub type UnorderedMapHasherI8CharTraitsDeclarable = __unordered_map_hasher<
     basic_string<i8>,
-    pair_const_string_b4f6,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
+    PairStringBasicStringConstDeclarable,
+    HashString,
+    equal_to<basic_string<i8>>,
 >;
 
 #[cfg(feature = "testing")]
-pub type __unordered_map_hasher_string_3dee = __unordered_map_hasher<
+pub type UnorderedMapHasherI8CharTraitsTestSuite = __unordered_map_hasher<
     basic_string<i8>,
-    pair_const_string_TestSuite_ptr,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
+    PairStringBasicStringConstTestSuite,
+    HashString,
+    equal_to<basic_string<i8>>,
 >;
 
-pub type __unordered_map_hasher_string_3c4e = __unordered_map_hasher<
-    basic_string<i8>,
-    pair_const_string_usize,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
->;
+pub type UnorderedMapHasherI8CharTraitsUsize =
+    __unordered_map_hasher<basic_string<i8>, PairStringBasicStringConstUsize, HashString, equal_to<basic_string<i8>>>;
 
 #[cfg(feature = "shell")]
-pub type __unordered_map_hasher_string_0fd9 = __unordered_map_hasher<
+pub type UnorderedMapHasherI8CharTraitsCounter = __unordered_map_hasher<
     basic_string<i8>,
-    pair_const_string_Counter_ptr,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
+    PairStringBasicStringConstCounterPtr,
+    HashString,
+    equal_to<basic_string<i8>>,
 >;
 
-#[cfg(feature = "builtins")]
-pub type __unordered_map_hasher_string_9ce4 = __unordered_map_hasher<
+pub type UnorderedMapHasherI8CharTraitsProfileDataFromFileInternal = __unordered_map_hasher<
     basic_string<i8>,
-    pair_const_string_757d,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
+    PairStringBasicStringConstProfileDataFromFileInternal,
+    HashString,
+    equal_to<basic_string<i8>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_string_9185 = __unordered_map_hasher<
+pub type UnorderedMapHasherI8CharTraitsInstanceType = __unordered_map_hasher<
     basic_string<i8>,
-    pair_const_string_InstanceType,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
+    PairStringBasicStringConstInstanceType,
+    HashString,
+    equal_to<basic_string<i8>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type __unordered_map_hasher_string_027c = __unordered_map_hasher<
+pub type UnorderedMapHasherI8CharTraitsCachedKey = __unordered_map_hasher<
     basic_string<i8>,
-    pair_const_string_CachedKey,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
+    PairStringBasicStringConstCachedKey,
+    HashString,
+    equal_to<basic_string<i8>>,
 >;
 
-#[cfg(feature = "redline")]
-pub type __unordered_map_hasher_string_view_de01 = __unordered_map_hasher<
-    basic_string_view<i8, char_traits_i8>,
-    pair_const_string_view_BindingInfo,
-    hash_string_view,
-    equal_to_string_view,
+pub type UnorderedMapHasherI8CharTraitsStringView = __unordered_map_hasher<
+    basic_string_view<i8, CharTraitsI8>,
+    PairStringViewBasicStringViewConstBindingInfo,
+    HashStringView,
+    EqualToStringView,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_bce2 = __unordered_map_hasher<
-    tuple_ValueNode_ptr_i32,
-    pair<tuple_ValueNode_ptr_i32, *mut crate::src::maglev::maglev_ir::Node>,
-    hash<tuple_ValueNode_ptr_i32>,
-    __Cr_equal_to_7c429<tuple_ValueNode_ptr_i32>,
+pub type UnorderedMapHasherI32ValueNode =
+    __unordered_map_hasher<tuple_2<*mut ValueNode, i32>, PairValueNodePtrTupleConst, HashValueNode, EqualToValueNode>;
+
+#[cfg(feature = "torque_base")]
+pub type UnorderedMapHasherTypeType = __unordered_map_hasher<
+    VectorTypePtrAllocator,
+    pair<VectorTypePtrAllocator, *const Type>,
+    hash<VectorTypePtrAllocator>,
+    equal_to<VectorTypePtrAllocator>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_hasher_f8db = __unordered_map_hasher<
-    vector_const_Type_ptr,
-    pair<vector_const_Type_ptr, *const Type>,
-    hash<vector_const_Type_ptr>,
-    __Cr_equal_to_7c429<vector_const_Type_ptr>,
+pub type UnorderedMapHasherTypeCallable = __unordered_map_hasher<
+    VectorTypePtrAllocator,
+    pair<VectorTypePtrAllocator, *mut Callable>,
+    hash<VectorTypePtrAllocator>,
+    equal_to<VectorTypePtrAllocator>,
 >;
 
-#[cfg(feature = "torque_base")]
-pub type __unordered_map_hasher_3f56 = __unordered_map_hasher<
-    vector_const_Type_ptr,
-    pair<vector_const_Type_ptr, *mut Callable>,
-    hash<vector_const_Type_ptr>,
-    __Cr_equal_to_7c429<vector_const_Type_ptr>,
->;
+pub type UnorderedMapHasherI32U32 = __unordered_map_hasher<u32, pair<u32, i32>, functional::hash<u32>, equal_to<u32>>;
 
-pub type __unordered_map_hasher_u32_1154 =
-    __unordered_map_hasher<u32, pair<u32, i32>, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapHasherI32U32_2 = __unordered_map_hasher<u32, pair<u32, i32>, hash<u32>, equal_to<u32>>;
 
-pub type __unordered_map_hasher_u32_1db8 =
-    __unordered_map_hasher<u32, pair<u32, i32>, hash<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapHasherU32Vector =
+    __unordered_map_hasher<u32, pair<u32, VectorU32Allocator>, functional::hash<u32>, equal_to<u32>>;
 
-pub type __unordered_map_hasher_u32_8a22 =
-    __unordered_map_hasher<u32, pair<u32, vector_BigO>, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>;
-
-pub type __unordered_map_hasher_u32_1d84 = __unordered_map_hasher<
+pub type UnorderedMapHasherUsizeVectorU32 = __unordered_map_hasher<
     u32,
-    pair<u32, vector_ElementOfImplCorpusType>,
-    __Cr_hash_27b25<u32>,
-    __Cr_equal_to_7c429<u32>,
+    pair<u32, VectorElementOfImplCorpusTypeAllocator>,
+    functional::hash<u32>,
+    equal_to<u32>,
 >;
 
-pub type __unordered_map_hasher_u32_1c58 =
-    __unordered_map_hasher<u32, pair<u32, u32>, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapHasherU32U32 = __unordered_map_hasher<u32, pair<u32, u32>, functional::hash<u32>, equal_to<u32>>;
 
-pub type __unordered_map_hasher_u32_d6cc =
-    __unordered_map_hasher<u32, pair<u32, *mut usize>, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapHasherUsizePtr =
+    __unordered_map_hasher<u32, pair<u32, *mut usize>, functional::hash<u32>, equal_to<u32>>;
 
-pub type __unordered_map_hasher_u32_3dfb =
-    __unordered_map_hasher<u32, pair<u32, u8>, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_hasher_u32_e3c2 =
-    __unordered_map_hasher<u32, pair<u32, Handle_FixedUInt16Array>, hash<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapHasherBranchHint =
+    __unordered_map_hasher<u32, pair<u32, BranchHint>, functional::hash<u32>, equal_to<u32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_u32_3383 =
-    __unordered_map_hasher<u32, pair_const_u32_acfb, hash<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapHasherFixedUInt16Array =
+    __unordered_map_hasher<u32, pair<u32, HandleByteArrayFixedUInt16Array>, hash<u32>, equal_to<u32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_u32_5b1f =
-    __unordered_map_hasher<u32, pair<u32, VariableTracker_State>, hash<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapHasherCharacterRange =
+    __unordered_map_hasher<u32, PairU32ConstCharacterRange, hash<u32>, equal_to<u32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_u32_19d2 = __unordered_map_hasher<
-    u32,
-    pair<u32, *mut crate::src::compiler::escape_analysis::VirtualObject>,
-    hash<u32>,
-    __Cr_equal_to_7c429<u32>,
->;
+pub type UnorderedMapHasherVariableTrackerState =
+    __unordered_map_hasher<u32, pair<u32, VariableTrackerState>, hash<u32>, equal_to<u32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_u32_d650 =
-    __unordered_map_hasher<u32, pair<u32, BranchHintMap>, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapHasherVirtualObjectU32 =
+    __unordered_map_hasher<u32, pair<u32, *mut escape_analysis::VirtualObject>, hash<u32>, equal_to<u32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_u32_86d8 =
-    __unordered_map_hasher<u32, pair<u32, FunctionTypeFeedback>, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapHasherBranchHintMap =
+    __unordered_map_hasher<u32, pair<u32, BranchHintMap>, functional::hash<u32>, equal_to<u32>>;
 
-pub type __unordered_map_hasher_usize_394c =
-    __unordered_map_hasher<usize, pair<usize, *const u8>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+#[cfg(feature = "v8")]
+pub type UnorderedMapHasherFunctionTypeFeedback =
+    __unordered_map_hasher<u32, pair<u32, FunctionTypeFeedback>, functional::hash<u32>, equal_to<u32>>;
 
-pub type __unordered_map_hasher_usize_7de8 =
-    __unordered_map_hasher<usize, pair<usize, *const u16>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+pub type UnorderedMapHasherStr =
+    __unordered_map_hasher<usize, pair<usize, *const u8>, functional::hash<usize>, equal_to<usize>>;
 
-pub type __unordered_map_hasher_usize_07aa =
-    __unordered_map_hasher<usize, pair_const_usize_string, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+pub type UnorderedMapHasherU16 =
+    __unordered_map_hasher<usize, pair<usize, *const u16>, functional::hash<usize>, equal_to<usize>>;
 
-pub type __unordered_map_hasher_usize_187f =
-    __unordered_map_hasher<usize, pair<usize, unique_ptr_i8_array>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+pub type UnorderedMapHasherStringBasicString =
+    __unordered_map_hasher<usize, PairUsizeConstString, functional::hash<usize>, equal_to<usize>>;
 
-pub type __unordered_map_hasher_usize_e301 = __unordered_map_hasher<
+pub type UnorderedMapHasherI8ArrayUniquePtr =
+    __unordered_map_hasher<usize, pair<usize, UniquePtrI8Array>, functional::hash<usize>, equal_to<usize>>;
+
+pub type UnorderedMapHasherUsizeVectorUsize = __unordered_map_hasher<
     usize,
-    pair<usize, vector_ElementOfImplCorpusType>,
-    __Cr_hash_27b25<usize>,
-    __Cr_equal_to_7c429<usize>,
+    pair<usize, VectorElementOfImplCorpusTypeAllocator>,
+    functional::hash<usize>,
+    equal_to<usize>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_usize_77d7 =
-    __unordered_map_hasher<usize, pair_const_usize_418c, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+pub type UnorderedMapHasherAsyncStackTraceUsize =
+    __unordered_map_hasher<usize, PairUsizeConstAsyncStackTrace, functional::hash<usize>, equal_to<usize>>;
 
-pub type __unordered_map_hasher_usize_dac9 =
-    __unordered_map_hasher<usize, pair<usize, u32>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+#[cfg(feature = "testing")]
+pub type UnorderedMapHasherCallReaction =
+    __unordered_map_hasher<usize, pair<usize, CallReaction>, functional::hash<usize>, equal_to<usize>>;
 
-#[cfg(feature = "v8")]
-pub type __unordered_map_hasher_usize_0723 =
-    __unordered_map_hasher<usize, pair<usize, u32>, MarkingWorklists_ContextHash, __Cr_equal_to_7c429<usize>>;
-
-pub type __unordered_map_hasher_usize_4400 =
-    __unordered_map_hasher<usize, pair<usize, usize>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+pub type UnorderedMapHasherU32Usize =
+    __unordered_map_hasher<usize, pair<usize, u32>, functional::hash<usize>, equal_to<usize>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_usize_29c0 =
-    __unordered_map_hasher<usize, pair_const_usize_Global_Context, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+pub type UnorderedMapHasherU32ContextHash =
+    __unordered_map_hasher<usize, pair<usize, u32>, ContextHash, equal_to<usize>>;
+
+pub type UnorderedMapHasherUsizeUsize =
+    __unordered_map_hasher<usize, pair<usize, usize>, functional::hash<usize>, equal_to<usize>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_usize_60cd =
-    __unordered_map_hasher<usize, pair<usize, *mut Cancelable>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+pub type UnorderedMapHasherContext =
+    __unordered_map_hasher<usize, PairUsizeConstContext, functional::hash<usize>, equal_to<usize>>;
 
-pub type __unordered_map_hasher_usize_f6c2 =
-    __unordered_map_hasher<usize, pair<usize, *mut rt::c_void>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+#[cfg(feature = "v8")]
+pub type UnorderedMapHasherCancelable =
+    __unordered_map_hasher<usize, pair<usize, *mut Cancelable>, functional::hash<usize>, equal_to<usize>>;
+
+pub type UnorderedMapHasherVoidPtrUsize =
+    __unordered_map_hasher<usize, pair<usize, *mut rt::c_void>, functional::hash<usize>, equal_to<usize>>;
 
 #[cfg(feature = "shell")]
-pub type __unordered_map_hasher_TaskRunner_ptr_4e6a = __unordered_map_hasher<
+pub type UnorderedMapHasherDelayedTaskRunner = __unordered_map_hasher<
     *mut TaskRunner,
-    pair_b085,
-    __Cr_hash_1c9ed<*mut TaskRunner>,
-    __Cr_equal_to_7c429<*mut TaskRunner>,
+    PairTaskRunnerPtrConst,
+    HashPtr<*mut TaskRunner>,
+    equal_to<*mut TaskRunner>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_JSDispatchHandle_3688 = __unordered_map_hasher<
+pub type UnorderedMapHasherU32JSDispatchHandle = __unordered_map_hasher<
     StrongAlias<JSDispatchHandleAliasTag, u32>,
-    pair_const_JSDispatchHandle_u32,
-    hash_JSDispatchHandle,
-    equal_to_JSDispatchHandle,
+    PairJSDispatchHandleStrongAliasConst,
+    HashJSDispatchHandle,
+    EqualToJSDispatchHandle,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_ThreadId_2772 = __unordered_map_hasher<
+pub type UnorderedMapHasherPerIsolateThreadData = __unordered_map_hasher<
     ThreadId,
-    pair<ThreadId, *mut Isolate_PerIsolateThreadData>,
-    Isolate_ThreadDataTable_Hasher,
-    __Cr_equal_to_7c429<ThreadId>,
+    pair<ThreadId, *mut PerIsolateThreadData>,
+    ThreadDataTableHasher,
+    equal_to<ThreadId>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_BasePage_ptr_0b81 = __unordered_map_hasher<
+pub type UnorderedMapHasherHeapObjectTaggedUnorderedSetUniquePtr = __unordered_map_hasher<
     *mut BasePage,
-    pair<*mut BasePage, unique_ptr_4834>,
-    hash_BasePage_ptr,
-    __Cr_equal_to_7c429<*mut BasePage>,
+    pair<*mut BasePage, UniquePtrHeapObjectTaggedUnorderedSet>,
+    HashBasePage,
+    equal_to<*mut BasePage>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Builtin_4ae3 = __unordered_map_hasher<
-    Builtin,
-    pair<Builtin, unordered_map_i32_set_Builtin>,
-    __Cr_hash_27b25<i32>,
-    __Cr_equal_to_7c429<i32>,
->;
+pub type UnorderedMapHasherI32UnorderedMap =
+    __unordered_map_hasher<Builtin, pair<Builtin, UnorderedMapBuiltin>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Builtin_a018 =
-    __unordered_map_hasher<Builtin, pair<Builtin, CallProbabilities>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherCallProbabilities =
+    __unordered_map_hasher<Builtin, pair<Builtin, UnorderedMapCallProbability>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Builtin_857e =
-    __unordered_map_hasher<Builtin, pair<i32, u32>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherU32Builtin =
+    __unordered_map_hasher<Builtin, pair<i32, u32>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Builtin_fd0d =
-    __unordered_map_hasher<Builtin, pair<Builtin, CallProbability>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherCallProbability =
+    __unordered_map_hasher<Builtin, pair<Builtin, CallProbability>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Builtin_7d93 =
-    __unordered_map_hasher<Builtin, pair<Builtin, *mut Cluster>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapHasherCluster =
+    __unordered_map_hasher<Builtin, pair<Builtin, *mut Cluster>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_1da8 = __unordered_map_hasher<
+pub type UnorderedMapHasherProfileNode = __unordered_map_hasher<
     CodeEntryAndPosition,
     pair<CodeEntryAndPosition, *mut ProfileNode>,
-    ProfileNode_Hasher,
-    ProfileNode_Equals,
+    ProfileNodeHasher,
+    ProfileNodeEquals,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_d07f = __unordered_map_hasher<
+pub type UnorderedMapHasherHeapObjectHandleConst = __unordered_map_hasher<
     Handle<HeapObject>,
-    pair_const_Handle_HeapObject_usize,
-    Handle_hash<HeapObject>,
-    Handle_equal_to<HeapObject>,
+    PairHeapObjectHandleConst,
+    HandleHash<HeapObject>,
+    HandleEqualTo<HeapObject>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Handle_Module_341d =
-    __unordered_map_hasher<Handle<Module>, pair_0776, ModuleHandleHash, ModuleHandleEqual>;
+pub type UnorderedMapHasherModuleHandleConst =
+    __unordered_map_hasher<Handle<Module>, PairModuleHandleConst, ModuleHandleHash, ModuleHandleEqual>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Handle_String__a265 =
-    __unordered_map_hasher<Handle<String_>, pair_1640, StringHandleHash, StringHandleEqual>;
+pub type UnorderedMapHasherString =
+    __unordered_map_hasher<Handle<String>, PairStringHandleConst, StringHandleHash, StringHandleEqual>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_InstanceType_1afb = __unordered_map_hasher<
+pub type UnorderedMapHasherStringUnorderedMap = __unordered_map_hasher<
     InstanceType,
-    pair<InstanceType, unordered_map_string_i32>,
-    __Cr_hash_27b25<InstanceType>,
-    __Cr_equal_to_7c429<u16>,
+    pair<InstanceType, UnorderedMapI32String>,
+    functional::hash<InstanceType>,
+    equal_to<u16>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Isolate_ptr_87ac = __unordered_map_hasher<
+pub type UnorderedMapHasherIsolateInfo = __unordered_map_hasher<
     *mut Isolate,
-    pair<*mut Isolate, unique_ptr_IsolateInfo>,
-    __Cr_hash_1c9ed<*mut Isolate>,
-    __Cr_equal_to_7c429<*mut Isolate>,
+    pair<*mut Isolate, UniquePtrIsolateInfo>,
+    HashPtr<*mut Isolate>,
+    equal_to<*mut Isolate>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Isolate_ptr_1f5f = __unordered_map_hasher<
+pub type UnorderedMapHasherCpuProfiler = __unordered_map_hasher<
     *mut Isolate,
     pair<*mut Isolate, *mut CpuProfiler>,
-    __Cr_hash_1c9ed<*mut Isolate>,
-    __Cr_equal_to_7c429<*mut Isolate>,
+    HashPtr<*mut Isolate>,
+    equal_to<*mut Isolate>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Isolate_ptr_0507 = __unordered_map_hasher<
+pub type UnorderedMapHasherWasmGCForegroundTask = __unordered_map_hasher<
     *mut Isolate,
     pair<*mut Isolate, *mut WasmGCForegroundTask>,
-    __Cr_hash_1c9ed<*mut Isolate>,
-    __Cr_equal_to_7c429<*mut Isolate>,
+    HashPtr<*mut Isolate>,
+    equal_to<*mut Isolate>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Isolate_ptr_6c10 = __unordered_map_hasher<
+pub type UnorderedMapHasherPerIsolateDebugData = __unordered_map_hasher<
     *mut Isolate,
-    pair<*mut Isolate, DebugInfoImpl_PerIsolateDebugData>,
-    __Cr_hash_1c9ed<*mut Isolate>,
-    __Cr_equal_to_7c429<*mut Isolate>,
+    pair<*mut Isolate, PerIsolateDebugData>,
+    HashPtr<*mut Isolate>,
+    equal_to<*mut Isolate>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_MemoryChunk_ptr_7cc8 = __unordered_map_hasher<
+pub type UnorderedMapHasherUsizePairVector = __unordered_map_hasher<
     *mut MemoryChunk,
-    pair<*mut MemoryChunk, vector_pair_usize_usize>,
-    hash_MemoryChunk_ptr,
-    __Cr_equal_to_7c429<*mut MemoryChunk>,
+    pair<*mut MemoryChunk, VectorUsizePairAllocatorUsize>,
+    HashMemoryChunk_2,
+    equal_to<*mut MemoryChunk>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_MutablePage_ptr_b714 = __unordered_map_hasher<
+pub type UnorderedMapHasherIsize = __unordered_map_hasher<
     *mut MutablePage,
     pair<*mut MutablePage, isize>,
-    hash_MutablePage_ptr,
-    __Cr_equal_to_7c429<*mut MutablePage>,
+    HashMutablePage,
+    equal_to<*mut MutablePage>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_MutablePage_ptr_3bad = __unordered_map_hasher<
+pub type UnorderedMapHasherTypedSlots = __unordered_map_hasher<
     *mut MutablePage,
-    pair<*mut MutablePage, unique_ptr_TypedSlots>,
-    hash_MutablePage_ptr,
-    __Cr_equal_to_7c429<*mut MutablePage>,
+    pair<*mut MutablePage, UniquePtrTypedSlots>,
+    HashMutablePage,
+    equal_to<*mut MutablePage>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Sample_ptr_12c1 = __unordered_map_hasher<
-    *mut SamplingHeapProfiler_Sample,
-    pair<*mut SamplingHeapProfiler_Sample, unique_ptr_Sample>,
-    __Cr_hash_1c9ed<*mut SamplingHeapProfiler_Sample>,
-    __Cr_equal_to_7c429<*mut SamplingHeapProfiler_Sample>,
+pub type UnorderedMapHasherSamplingHeapProfilerSample = __unordered_map_hasher<
+    *mut SamplingHeapProfilerSample,
+    pair<*mut SamplingHeapProfilerSample, UniquePtrSamplingHeapProfilerSample>,
+    HashPtr<*mut SamplingHeapProfilerSample>,
+    equal_to<*mut SamplingHeapProfilerSample>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Scope_ptr_444e = __unordered_map_hasher<
-    *mut Scope,
-    pair<*mut Scope, i32>,
-    __Cr_hash_1c9ed<*mut Scope>,
-    __Cr_equal_to_7c429<*mut Scope>,
->;
+pub type UnorderedMapHasherI32Scope =
+    __unordered_map_hasher<*mut Scope, pair<*mut Scope, i32>, HashPtr<*mut Scope>, equal_to<*mut Scope>>;
+
+#[cfg(feature = "unittests")]
+pub type UnorderedMapHasherI32ScriptType =
+    __unordered_map_hasher<ScriptType, pair<ScriptType, i32>, functional::hash<ScriptType>, equal_to<ScriptType>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_FunctionSig_6a15 = __unordered_map_hasher<
+pub type UnorderedMapHasherFunctionSig = __unordered_map_hasher<
     Signature<ValueType>,
-    pair_82de,
+    PairFunctionSigSignatureConst,
     hash<Signature<ValueType>>,
-    __Cr_equal_to_7c429<Signature<ValueType>>,
+    equal_to<Signature<ValueType>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_f02d = __unordered_map_hasher<
-    internal_Tagged_c3d49<EphemeronHashTable>,
-    pair_0cf4,
-    Object_Hasher,
-    __Cr_equal_to_7c429<internal_Tagged_c3d49<EphemeronHashTable>>,
+pub type UnorderedMapHasherEphemeronHashTable = __unordered_map_hasher<
+    Tagged<EphemeronHashTable>,
+    PairEphemeronHashTableTaggedConst,
+    ObjectHasher,
+    equal_to<Tagged<EphemeronHashTable>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_e8fb =
-    __unordered_map_hasher<Tagged_HeapObject, pair<Tagged_HeapObject, *const i8>, Object_Hasher, Object_KeyEqualSafe>;
+pub type UnorderedMapHasherHeapObjectTaggedConstStr =
+    __unordered_map_hasher<TaggedHeapObject, pair<TaggedHeapObject, *const i8>, ObjectHasher, KeyEqualSafe>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_ad6b = __unordered_map_hasher<
-    Tagged_HeapObject,
-    pair<Tagged_HeapObject, Tagged_HeapObject>,
-    Object_Hasher,
-    Object_KeyEqualSafe,
+pub type UnorderedMapHasherHeapObjectTaggedConstHeapObject =
+    __unordered_map_hasher<TaggedHeapObject, pair<TaggedHeapObject, TaggedHeapObject>, ObjectHasher, KeyEqualSafe>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapHasherHeapObjectTaggedConstMap =
+    __unordered_map_hasher<TaggedHeapObject, PairHeapObjectTaggedConstMap, ObjectHasher, equal_to<TaggedHeapObject>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapHasherHeapObjectTaggedConstNativeContextTagInfo = __unordered_map_hasher<
+    TaggedHeapObject,
+    pair<TaggedHeapObject, NativeContextTagInfo>,
+    ObjectHasher,
+    equal_to<TaggedHeapObject>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_2c35 =
-    __unordered_map_hasher<Tagged_HeapObject, pair_b12d, Object_Hasher, __Cr_equal_to_7c429<Tagged_HeapObject>>;
+pub type UnorderedMapHasherMap =
+    __unordered_map_hasher<Tagged<Map>, PairMapTaggedConst, ObjectHasher, equal_to<Tagged<Map>>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_c9dc = __unordered_map_hasher<
-    Tagged_HeapObject,
-    pair<Tagged_HeapObject, V8HeapExplorer_NativeContextTagInfo>,
-    Object_Hasher,
-    __Cr_equal_to_7c429<Tagged_HeapObject>,
->;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Tagged_Map_ea88 = __unordered_map_hasher<
-    internal_Tagged_c3d49<Map>,
-    pair_const_Tagged_Map_7408,
-    Object_Hasher,
-    __Cr_equal_to_7c429<internal_Tagged_c3d49<Map>>,
->;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_hasher_FeedbackSource_a10a = __unordered_map_hasher<
+pub type UnorderedMapHasherProcessedFeedback = __unordered_map_hasher<
     FeedbackSource,
     pair<FeedbackSource, *const ProcessedFeedback>,
-    FeedbackSource_Hash,
-    FeedbackSource_Equal,
+    FeedbackSourceHash,
+    FeedbackSourceEqual,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_FrameStateInput_64b4 = __unordered_map_hasher<
-    InstructionSelector_FrameStateInput,
-    pair<InstructionSelector_FrameStateInput, *mut InstructionSelector_CachedStateValues>,
-    InstructionSelector_FrameStateInput_Hash,
-    InstructionSelector_FrameStateInput_Equal,
+pub type UnorderedMapHasherCachedStateValues = __unordered_map_hasher<
+    FrameStateInput,
+    pair<FrameStateInput, *mut CachedStateValues>,
+    FrameStateInputHash,
+    FrameStateInputEqual,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Node_ptr_965e =
-    __unordered_map_hasher<*mut Node, pair<*mut Node, bool>, hash<*mut Node>, __Cr_equal_to_7c429<*mut Node>>;
+pub type UnorderedMapHasherBool =
+    __unordered_map_hasher<*mut Node, pair<*mut Node, bool>, hash<*mut Node>, equal_to<*mut Node>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Node_ptr_9d70 =
-    __unordered_map_hasher<*mut Node, pair<*mut Node, i32>, hash<*mut Node>, __Cr_equal_to_7c429<*mut Node>>;
+pub type UnorderedMapHasherI32Node =
+    __unordered_map_hasher<*mut Node, pair<*mut Node, i32>, hash<*mut Node>, equal_to<*mut Node>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Node_ptr_db87 =
-    __unordered_map_hasher<*mut Node, pair_const_Node_ptr_e8ba, hash<*mut Node>, __Cr_equal_to_7c429<*mut Node>>;
+pub type UnorderedMapHasherNodePtrZoneVector =
+    __unordered_map_hasher<*mut Node, PairNodePtrConst, hash<*mut Node>, equal_to<*mut Node>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_6537 = __unordered_map_hasher<
+pub type UnorderedMapHasherPropertyAccessInfo = __unordered_map_hasher<
     PropertyAccessTarget,
     pair<PropertyAccessTarget, PropertyAccessInfo>,
-    PropertyAccessTarget_Hash,
-    PropertyAccessTarget_Equal,
+    PropertyAccessTargetHash,
+    PropertyAccessTargetEqual,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_RpoNumber_d1d5 = __unordered_map_hasher<
-    RpoNumber,
-    pair_const_RpoNumber_2ac4,
-    GapJumpRecord_RpoNumberHash,
-    __Cr_equal_to_7c429<RpoNumber>,
->;
+pub type UnorderedMapHasherGapJumpRecordRecord =
+    __unordered_map_hasher<RpoNumber, PairRpoNumberConst, RpoNumberHash, equal_to<RpoNumber>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_OpIndex_8716 =
-    __unordered_map_hasher<OpIndex, pair_const_OpIndex_99ac, hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>;
+pub type UnorderedMapHasherPackNodePtrZoneVector =
+    __unordered_map_hasher<OpIndex, PairOpIndexConstPackNode, hash<OpIndex>, equal_to<OpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_OpIndex_26e2 =
-    __unordered_map_hasher<OpIndex, pair_const_OpIndex_dd4e, hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>;
+pub type UnorderedMapHasherShufflePackNode =
+    __unordered_map_hasher<OpIndex, PairOpIndexConstShufflePackNode, hash<OpIndex>, equal_to<OpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_OpIndex_8a9a =
-    __unordered_map_hasher<OpIndex, pair<OpIndex, *mut PackNode>, hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>;
+pub type UnorderedMapHasherPackNodePtr =
+    __unordered_map_hasher<OpIndex, pair<OpIndex, *mut PackNode>, hash<OpIndex>, equal_to<OpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_OpIndex_8a5a =
-    __unordered_map_hasher<OpIndex, pair<OpIndex, BaseData>, hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>;
+pub type UnorderedMapHasherBaseData =
+    __unordered_map_hasher<OpIndex, pair<OpIndex, BaseData>, hash<OpIndex>, equal_to<OpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_OpIndex_a30a =
-    __unordered_map_hasher<OpIndex, pair<OpIndex, ValueType>, hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>;
+pub type UnorderedMapHasherValueType =
+    __unordered_map_hasher<OpIndex, pair<OpIndex, ValueType>, hash<OpIndex>, equal_to<OpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_25ee = __unordered_map_hasher<
+pub type UnorderedMapHasherOpIndexSnapshotTableKey = __unordered_map_hasher<
     WasmMemoryAddress,
-    pair<WasmMemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6>,
+    pair<WasmMemoryAddress, SnapshotTableKeyKeyDataOpIndex_2>,
     hash<WasmMemoryAddress>,
-    __Cr_equal_to_7c429<WasmMemoryAddress>,
+    equal_to<WasmMemoryAddress>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_eef7 = __unordered_map_hasher<
+pub type UnorderedMapHasherInlinedAllocation = __unordered_map_hasher<
     *mut InlinedAllocation,
-    pair<*mut InlinedAllocation, *mut ZoneUnorderedSet_InlinedAllocation_ptr>,
+    pair<*mut InlinedAllocation, *mut ZoneUnorderedSetInlinedAllocation>,
     hash<*mut InlinedAllocation>,
-    __Cr_equal_to_7c429<*mut InlinedAllocation>,
+    equal_to<*mut InlinedAllocation>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_ValueNode_ptr_e8c7 = __unordered_map_hasher<
+pub type UnorderedMapHasherVirtualObjectValueNode = __unordered_map_hasher<
     *mut ValueNode,
     pair<*mut ValueNode, *mut VirtualObject>,
-    __Cr_hash_1c9ed<*mut ValueNode>,
-    __Cr_equal_to_7c429<*mut ValueNode>,
+    HashPtr<*mut ValueNode>,
+    equal_to<*mut ValueNode>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_Bytecode_f19c = __unordered_map_hasher<
+pub type UnorderedMapHasherBytecodeSequenceNode = __unordered_map_hasher<
     Bytecode,
-    pair<Bytecode, unique_ptr_BytecodeSequenceNode>,
-    __Cr_hash_27b25<Bytecode>,
-    __Cr_equal_to_7c429<u8>,
+    pair<Bytecode, UniquePtrBytecodeSequenceNode>,
+    functional::hash<Bytecode>,
+    equal_to<Bytecode>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_hasher_Callable_ptr_2295 = __unordered_map_hasher<
-    *mut Callable,
-    pair<*mut Callable, usize>,
-    __Cr_hash_1c9ed<*mut Callable>,
-    __Cr_equal_to_7c429<*mut Callable>,
->;
+pub type UnorderedMapHasherUsizeCallable =
+    __unordered_map_hasher<*mut Callable, pair<*mut Callable, usize>, HashPtr<*mut Callable>, equal_to<*mut Callable>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_6eb7 = __unordered_map_hasher<
+pub type UnorderedMapHasherAsyncCompileJob = __unordered_map_hasher<
     *mut AsyncCompileJob,
-    pair<*mut AsyncCompileJob, unique_ptr_AsyncCompileJob>,
-    __Cr_hash_1c9ed<*mut AsyncCompileJob>,
-    __Cr_equal_to_7c429<*mut AsyncCompileJob>,
+    pair<*mut AsyncCompileJob, UniquePtrAsyncCompileJob>,
+    HashPtr<*mut AsyncCompileJob>,
+    equal_to<*mut AsyncCompileJob>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_6f92 = __unordered_map_hasher<
+pub type UnorderedMapHasherWasmWrapperHandleWeakPtrImportWrapperCacheKey = __unordered_map_hasher<
     ImportWrapperCacheKey,
-    pair_9265,
-    ImportWrapperCacheKey_Hash,
-    __Cr_equal_to_7c429<ImportWrapperCacheKey>,
+    PairImportWrapperCacheKey,
+    ImportWrapperCacheKeyHash,
+    equal_to<ImportWrapperCacheKey>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_NativeModule_ptr_bccf = __unordered_map_hasher<
+pub type UnorderedMapHasherNativeModuleInfo = __unordered_map_hasher<
     *mut NativeModule,
-    pair<*mut NativeModule, unique_ptr_NativeModuleInfo>,
-    __Cr_hash_1c9ed<*mut NativeModule>,
-    __Cr_equal_to_7c429<*mut NativeModule>,
+    pair<*mut NativeModule, UniquePtrNativeModuleInfo>,
+    HashPtr<*mut NativeModule>,
+    equal_to<*mut NativeModule>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_NativeModule_ptr_a311 = __unordered_map_hasher<
+pub type UnorderedMapHasherWeakScriptHandle = __unordered_map_hasher<
     *mut NativeModule,
-    pair<*mut NativeModule, vector_WeakScriptHandle>,
-    __Cr_hash_1c9ed<*mut NativeModule>,
-    __Cr_equal_to_7c429<*mut NativeModule>,
+    pair<*mut NativeModule, VectorWeakScriptHandle>,
+    HashPtr<*mut NativeModule>,
+    equal_to<*mut NativeModule>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_NativeModule_ptr_59dc = __unordered_map_hasher<
+pub type UnorderedMapHasherWasmCode = __unordered_map_hasher<
     *mut NativeModule,
-    pair<*mut NativeModule, vector_WasmCode_ptr>,
-    __Cr_hash_1c9ed<*mut NativeModule>,
-    __Cr_equal_to_7c429<*mut NativeModule>,
+    pair<*mut NativeModule, VectorWasmCodePtrAllocator>,
+    HashPtr<*mut NativeModule>,
+    equal_to<*mut NativeModule>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_NativeModule_ptr_26f3 = __unordered_map_hasher<
+pub type UnorderedMapHasherCodeToLogPerModule = __unordered_map_hasher<
     *mut NativeModule,
-    pair<*mut NativeModule, WasmEngine_IsolateInfo_CodeToLogPerModule>,
-    __Cr_hash_1c9ed<*mut NativeModule>,
-    __Cr_equal_to_7c429<*mut NativeModule>,
+    pair<*mut NativeModule, CodeToLogPerModule>,
+    HashPtr<*mut NativeModule>,
+    equal_to<*mut NativeModule>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_706e = __unordered_map_hasher<
+pub type UnorderedMapHasherWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey = __unordered_map_hasher<
     StackEntryWrapperCacheKey,
-    pair_90cb,
-    StackEntryWrapperCacheKey_Hash,
-    __Cr_equal_to_7c429<StackEntryWrapperCacheKey>,
+    PairStackEntryWrapperCacheKey,
+    StackEntryWrapperCacheKeyHash,
+    equal_to<StackEntryWrapperCacheKey>,
 >;
 
 #[cfg(feature = "testing")]
-pub type __unordered_map_hasher_WasmOpcode_dee7 = __unordered_map_hasher<
+pub type UnorderedMapHasherInstructionStatisticsEntry = __unordered_map_hasher<
     WasmOpcode,
-    pair<WasmOpcode, InstructionStatistics_Entry>,
-    __Cr_hash_27b25<u32>,
-    __Cr_equal_to_7c429<u32>,
+    pair<WasmOpcode, InstructionStatisticsEntry>,
+    functional::hash<u32>,
+    equal_to<u32>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_String16_06fd =
-    __unordered_map_hasher<String16, pair_const_String16_041c, hash_String16, __Cr_equal_to_7c429<String16>>;
+pub type UnorderedMapHasherV8DebuggerScript =
+    __unordered_map_hasher<String16, PairString16Const, HashString16, equal_to<String16>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_String16_942c = __unordered_map_hasher<
-    String16,
-    pair<String16, unique_ptr_Global_Script>,
-    hash_String16,
-    __Cr_equal_to_7c429<String16>,
+pub type UnorderedMapHasherScript =
+    __unordered_map_hasher<String16, pair<String16, UniquePtrScript>, HashString16, equal_to<String16>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapHasherValueUniquePtr =
+    __unordered_map_hasher<String16, pair<String16, UniquePtrValue>, HashString16, equal_to<String16>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapHasherI32UnorderedSet =
+    __unordered_map_hasher<String16, pair<String16, UnorderedSetI32EqualTo>, HashString16, equal_to<String16>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapHasherI32VectorString16 =
+    __unordered_map_hasher<String16, pair<String16, VectorI32Allocator>, HashString16, equal_to<String16>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapHasherI32PairVector =
+    __unordered_map_hasher<String16, pair<String16, VectorI32PairAllocatorI32>, HashString16, equal_to<String16>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapHasherPropertyPreview =
+    __unordered_map_hasher<String16, pair<String16, *mut PropertyPreview>, HashString16, equal_to<String16>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapHasherStackFrame = __unordered_map_hasher<
+    CachedStackFrameKey,
+    PairCachedStackFrameKeyConst,
+    CachedStackFrameKeyHash,
+    CachedStackFrameKeyEqual,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_String16_96fc =
-    __unordered_map_hasher<String16, pair<String16, unique_ptr_Value>, hash_String16, __Cr_equal_to_7c429<String16>>;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_hasher_String16_e2f0 =
-    __unordered_map_hasher<String16, pair<String16, unordered_set_i32>, hash_String16, __Cr_equal_to_7c429<String16>>;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_hasher_String16_f84a =
-    __unordered_map_hasher<String16, pair<String16, vector_i32>, hash_String16, __Cr_equal_to_7c429<String16>>;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_hasher_String16_cf84 =
-    __unordered_map_hasher<String16, pair<String16, vector_pair_i32_i32>, hash_String16, __Cr_equal_to_7c429<String16>>;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_hasher_String16_31cf = __unordered_map_hasher<
-    String16,
-    pair<String16, *mut PropertyPreview>,
-    hash_String16,
-    __Cr_equal_to_7c429<String16>,
->;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_hasher_a418 = __unordered_map_hasher<
-    V8Debugger_CachedStackFrameKey,
-    pair_d8d8,
-    V8Debugger_CachedStackFrameKey_Hash,
-    V8Debugger_CachedStackFrameKey_Equal,
->;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_hasher_1863 = __unordered_map_hasher<
+pub type UnorderedMapHasherI32V8DebuggerAgentImpl = __unordered_map_hasher<
     *mut V8DebuggerAgentImpl,
     pair<*mut V8DebuggerAgentImpl, i32>,
-    __Cr_hash_1c9ed<*mut V8DebuggerAgentImpl>,
-    __Cr_equal_to_7c429<*mut V8DebuggerAgentImpl>,
+    HashPtr<*mut V8DebuggerAgentImpl>,
+    equal_to<*mut V8DebuggerAgentImpl>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_e54a = __unordered_map_hasher<
+pub type UnorderedMapHasherI32V8RuntimeAgentImpl = __unordered_map_hasher<
     *mut V8RuntimeAgentImpl,
     pair<*mut V8RuntimeAgentImpl, i32>,
-    __Cr_hash_1c9ed<*mut V8RuntimeAgentImpl>,
-    __Cr_equal_to_7c429<*mut V8RuntimeAgentImpl>,
+    HashPtr<*mut V8RuntimeAgentImpl>,
+    equal_to<*mut V8RuntimeAgentImpl>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_void_ptr_3189 = __unordered_map_hasher<
+pub type UnorderedMapHasherAsyncStackTraceVoid = __unordered_map_hasher<
     *mut rt::c_void,
-    pair_const_void_ptr_43a2,
-    __Cr_hash_1c9ed<*mut rt::c_void>,
-    __Cr_equal_to_7c429<*mut rt::c_void>,
+    PairVoidPtrConstAsyncStackTrace,
+    HashPtr<*mut rt::c_void>,
+    equal_to<*mut rt::c_void>,
 >;
 
-pub type __unordered_map_hasher_void_ptr_f2fa = __unordered_map_hasher<
+pub type UnorderedMapHasherUsizeVoid_2 = __unordered_map_hasher<
     *mut rt::c_void,
     pair<*mut rt::c_void, usize>,
-    __Cr_hash_1c9ed<*mut rt::c_void>,
-    __Cr_equal_to_7c429<*mut rt::c_void>,
+    HashPtr<*mut rt::c_void>,
+    equal_to<*mut rt::c_void>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_hasher_void_ptr_b843 = __unordered_map_hasher<
+pub type UnorderedMapHasherSerializerReference = __unordered_map_hasher<
     *mut rt::c_void,
     pair<*mut rt::c_void, SerializerReference>,
-    __Cr_hash_1c9ed<*mut rt::c_void>,
-    __Cr_equal_to_7c429<*mut rt::c_void>,
+    HashPtr<*mut rt::c_void>,
+    equal_to<*mut rt::c_void>,
 >;
 
-pub type __unordered_map_hasher_void_ptr_6332 = __unordered_map_hasher<
+pub type UnorderedMapHasherVoidPtrVoid = __unordered_map_hasher<
     *mut rt::c_void,
     pair<*mut rt::c_void, *mut rt::c_void>,
-    __Cr_hash_1c9ed<*mut rt::c_void>,
-    __Cr_equal_to_7c429<*mut rt::c_void>,
+    HashPtr<*mut rt::c_void>,
+    equal_to<*mut rt::c_void>,
 >;
+
+impl<_Key: Copy, T: Copy> AssignMove
+    for __unordered_map_hasher<_Key, pair<_Key, T>, functional::hash<_Key>, equal_to<_Key>>
+{
+    #[inline(always)]
+    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
+        __unordered_map_hasher::<_Key, pair<_Key, T>, functional::hash<_Key>, equal_to<_Key>>::assign_move(this, p1)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl AssignMove for UnorderedMapHasherI32PairVector {
+    #[inline(always)]
+    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
+        UnorderedMapHasherI32PairVector::assign_move_string16(this, p1)
+    }
+}
 
 impl<_Key: Copy, T: Copy, _Hash: Copy, _Pred: Copy> __unordered_map_hasher<_Key, pair<_Key, T>, _Hash, _Pred> {
     #[inline]
     pub unsafe fn new() -> Self { Self { _empty: 0, _of: std::marker::PhantomData } }
 
     #[inline]
-    pub unsafe fn new_T(__h: _Hash) -> Self { Self { _empty: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn from_h(__h: _Hash) -> Self { Self { _empty: 0, _of: std::marker::PhantomData } }
 }
 
-impl<_Key: Copy, T: Copy>
-    __unordered_map_hasher<_Key, pair<_Key, T>, __Cr_hash_1c9ed<_Key>, __Cr_equal_to_7c429<_Key>>
-{
+impl<_Key: Copy, T: Copy> __unordered_map_hasher<_Key, pair<_Key, T>, HashPtr<_Key>, equal_to<_Key>> {
     #[inline]
-    pub unsafe fn __Cr_call_T_const_9fedb(self, __x: pair<_Key, T>) -> usize {
-        __Cr_hash_1c9ed::<_Key> { _empty: 0, _of: std::marker::PhantomData }.call(__x.first)
+    pub unsafe fn call(self, __x: pair<_Key, T>) -> usize {
+        HashPtr::<_Key> { _empty: 0, _of: std::marker::PhantomData }.call(__x.first)
     }
 
     #[inline]
-    pub unsafe fn __Cr_call_T_const_147dd(self, __x: _Key) -> usize {
-        __Cr_hash_1c9ed::<_Key> { _empty: 0, _of: std::marker::PhantomData }.call(__x)
+    pub unsafe fn call_x(self, __x: _Key) -> usize {
+        HashPtr::<_Key> { _empty: 0, _of: std::marker::PhantomData }.call(__x)
     }
 }
 
 impl<T: Copy>
-    __unordered_map_hasher<
-        basic_string<i8>,
-        pair<basic_string<i8>, T>,
-        hash_string,
-        __Cr_equal_to_7c429<basic_string<i8>>,
-    >
+    __unordered_map_hasher<basic_string<i8>, pair<basic_string<i8>, T>, HashString, equal_to<basic_string<i8>>>
 {
     #[inline]
-    pub unsafe fn __Cr_call_T_const_32ce1(self, __x: *const pair<basic_string<i8>, T>) -> usize {
-        __string_hash_i8_allocator_i8 { _empty: 0 }.call(&raw const (*__x).first)
+    pub unsafe fn call_string(self, __x: *const pair<basic_string<i8>, T>) -> usize {
+        __string_hash { _empty: 0 }.call(&raw const (*__x).first)
     }
 
     #[inline]
-    pub unsafe fn call_string_ref(self, __x: *const basic_string<i8>) -> usize {
-        __string_hash_i8_allocator_i8 { _empty: 0 }.call(__x)
-    }
+    pub unsafe fn call_x_string_2(self, __x: *const basic_string<i8>) -> usize { __string_hash { _empty: 0 }.call(__x) }
 }
 
-impl<T: Copy, U: Copy>
-    __unordered_map_hasher<*const T, pair<*const T, U>, hash<*const T>, __Cr_equal_to_7c429<*const T>>
-{
+impl<_Key: Copy, T: Copy> __unordered_map_hasher<_Key, pair<_Key, T>, hash<_Key>, equal_to<_Key>> {
     #[inline]
-    pub unsafe fn __Cr_call_T_const_263ef(self, __x: *const T) -> usize {
-        hash::<*const T> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_3fd89(__x)
+    pub unsafe fn call_x_ptr<U: Copy>(self, __x: _Key) -> usize
+    where
+        _Key: HashValue_2<U>,
+    {
+        hash::<_Key> { _empty: 0, _of: std::marker::PhantomData }.call_2::<U>(__x)
+    }
+
+    #[inline]
+    pub unsafe fn call_x_2(self, __x: _Key) -> usize
+    where
+        _Key: HashValue,
+    {
+        hash::<_Key> { _empty: 0, _of: std::marker::PhantomData }.call(__x)
+    }
+
+    #[inline]
+    pub unsafe fn call_x_3(self, __x: *const _Key) -> usize
+    where
+        *const _Key: common_operator::HashValue,
+    {
+        hash::<_Key> { _empty: 0, _of: std::marker::PhantomData }.call_4(__x)
     }
 }
 
-impl<T: Copy> __unordered_map_hasher<i32, pair<i32, T>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>> {
+impl<T: Copy> __unordered_map_hasher<i32, pair<i32, T>, functional::hash<i32>, equal_to<i32>> {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_call_i32_ref_const_0840f(self, __x: i32) -> usize {
-        __Cr___hash_impl_caa6d::<i32> { _empty: 0, _of: std::marker::PhantomData }.call_i32(__x)
+    pub unsafe fn call_x_i32(self, __x: i32) -> usize {
+        __hash_impl::<i32> { _empty: 0, _of: std::marker::PhantomData }.call(__x)
     }
+}
 
+impl<T: Copy> __unordered_map_hasher<i32, pair<i32, T>, hash<i32>, equal_to<i32>> {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_call_T_const_20293(self, __x: i32) -> usize {
-        __Cr___hash_impl_f4add::<i32> { _empty: 0, _of: std::marker::PhantomData }.__Cr_call_T_const_14ba7(__x)
+    pub unsafe fn call_x_i32_2(self, __x: i32) -> usize {
+        hash::<i32> { _empty: 0, _of: std::marker::PhantomData }.call_i32(__x)
     }
 }
 
-impl<T: Copy> __unordered_map_hasher<i32, pair<i32, T>, hash<i32>, __Cr_equal_to_7c429<i32>> {
+impl<T: Copy> __unordered_map_hasher<u32, pair<u32, T>, functional::hash<u32>, equal_to<u32>> {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_call_i32_ref_const_338dd(self, __x: i32) -> usize {
-        hash::<i32> { _empty: 0, _of: std::marker::PhantomData }.call_i32_ref(__x)
+    pub unsafe fn call_x_u32(self, __x: u32) -> usize {
+        __hash_impl::<u32> { _empty: 0, _of: std::marker::PhantomData }.call(__x)
     }
 }
 
-#[cfg(feature = "torque_base")]
-impl<T: Copy>
-    __unordered_map_hasher<
-        vector_const_Type_ptr,
-        pair<vector_const_Type_ptr, T>,
-        hash<vector_const_Type_ptr>,
-        __Cr_equal_to_7c429<vector_const_Type_ptr>,
-    >
-{
+impl<T: Copy> __unordered_map_hasher<usize, pair<usize, T>, functional::hash<usize>, equal_to<usize>> {
     #[inline]
-    pub unsafe fn call_vector_const_Type_ptr_ref(self, __x: *const vector_const_Type_ptr) -> usize {
-        hash::<vector_const_Type_ptr> { _empty: 0, _of: std::marker::PhantomData }.call_vector_const_Type_ptr_ref(__x)
+    pub unsafe fn call_x_usize(self, __x: usize) -> usize {
+        __hash_impl::<usize> { _empty: 0, _of: std::marker::PhantomData }.call(__x)
     }
 }
 
-impl<T: Copy> __unordered_map_hasher<u32, pair<u32, T>, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>> {
-    #[cfg(feature = "v8")]
+#[cfg(feature = "v8")]
+impl<T: Copy> __unordered_map_hasher<Builtin, pair<Builtin, T>, functional::hash<i32>, equal_to<i32>> {
     #[inline]
-    pub unsafe fn __Cr_call_u32_ref_const_0e87f(self, __x: u32) -> usize {
-        __Cr___hash_impl_caa6d::<u32> { _empty: 0, _of: std::marker::PhantomData }.call_u32(__x)
-    }
-}
-
-impl<T: Copy> __unordered_map_hasher<u32, pair<u32, T>, hash<u32>, __Cr_equal_to_7c429<u32>> {
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __Cr_call_u32_ref_const_774c1(self, __x: u32) -> usize {
-        hash::<u32> { _empty: 0, _of: std::marker::PhantomData }.call_u32_ref(__x)
-    }
-}
-
-impl<T: Copy> __unordered_map_hasher<usize, pair<usize, T>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>> {
-    #[inline]
-    pub unsafe fn __Cr_call_usize_ref_const_0a9e7(self, __x: usize) -> usize {
-        __Cr___hash_impl_caa6d::<usize> { _empty: 0, _of: std::marker::PhantomData }.call_usize(__x)
+    pub unsafe fn call_x_builtin(self, __x: Builtin) -> usize {
+        __hash_impl_2::<Builtin> { _empty: 0, _of: std::marker::PhantomData }.call(__x)
     }
 }
 
 #[cfg(feature = "v8")]
 impl<T: Copy>
-    __unordered_map_hasher<
-        *mut MutablePage,
-        pair<*mut MutablePage, T>,
-        hash_MutablePage_ptr,
-        __Cr_equal_to_7c429<*mut MutablePage>,
-    >
+    __unordered_map_hasher<*mut MutablePage, pair<*mut MutablePage, T>, HashMutablePage, equal_to<*mut MutablePage>>
 {
     #[inline]
-    pub unsafe fn call_MutablePage_ptr_ref(self, __x: *mut MutablePage) -> usize {
-        hash_BasePage_ptr { _empty: 0 }.call(__x as *mut BasePage)
+    pub unsafe fn call_x_mutable_page(self, __x: *mut MutablePage) -> usize {
+        HashBasePage { _empty: 0 }.call(__x as *mut BasePage)
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy>
-    __unordered_map_hasher<
-        internal_Tagged_c3d49<T>,
-        pair<internal_Tagged_c3d49<T>, U>,
-        Object_Hasher,
-        __Cr_equal_to_7c429<internal_Tagged_c3d49<T>>,
-    >
-{
+impl<T: Copy, U: Copy> __unordered_map_hasher<Tagged<T>, pair<Tagged<T>, U>, ObjectHasher, equal_to<Tagged<T>>> {
     #[inline]
-    pub unsafe fn __Cr_call_T_const_8bdb1(self, __x: internal_Tagged_c3d49<T>) -> usize {
-        Object_Hasher { _empty: 0 }.call(Tagged_Object::new_TaggedImpl_1_usize(__x.base.base))
+    pub unsafe fn call_x_tagged(self, __x: Tagged<T>) -> usize {
+        ObjectHasher { _empty: 0 }.call(TaggedObject::from_tagged_impl(__x.base.base))
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy, _Pred: Copy> __unordered_map_hasher<Tagged_HeapObject, pair<Tagged_HeapObject, T>, Object_Hasher, _Pred> {
+impl<T: Copy, _Pred: Copy> __unordered_map_hasher<TaggedHeapObject, pair<TaggedHeapObject, T>, ObjectHasher, _Pred> {
     #[inline]
-    pub unsafe fn call_Tagged_HeapObject_ref(self, __x: Tagged_HeapObject) -> usize {
-        Object_Hasher { _empty: 0 }.call(Tagged_Object::new_TaggedImpl_1_usize(__x.base))
-    }
-}
-
-impl<T: Copy, U: Copy> __unordered_map_hasher<*mut T, pair<*mut T, U>, hash<*mut T>, __Cr_equal_to_7c429<*mut T>> {
-    #[inline]
-    pub unsafe fn __Cr_call_T_const_00421(self, __x: *mut T) -> usize {
-        hash::<*mut T> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_2e019(__x)
+    pub unsafe fn call_x_heap_object_tagged(self, __x: TaggedHeapObject) -> usize {
+        ObjectHasher { _empty: 0 }.call(TaggedObject::from_tagged_impl(__x.base))
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> __unordered_map_hasher<OpIndex, pair<OpIndex, T>, hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>> {
+impl<T: Copy> __unordered_map_hasher<String16, pair<String16, T>, HashString16, equal_to<String16>> {
     #[inline]
-    pub unsafe fn call_OpIndex_ref(self, __x: OpIndex) -> usize {
-        hash::<OpIndex> { _empty: 0, _of: std::marker::PhantomData }.call_OpIndex_ref(__x)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> __unordered_map_hasher<String16, pair<String16, T>, hash_String16, __Cr_equal_to_7c429<String16>> {
-    #[inline]
-    pub unsafe fn call_String16_ref(self, __x: *const String16) -> usize { hash_String16 { _empty: 0 }.call(__x) }
+    pub unsafe fn call_x_string16(self, __x: *const String16) -> usize { HashString16 { _empty: 0 }.call(__x) }
 }
 
 #[repr(C)]
@@ -1546,1054 +1443,976 @@ pub struct __unordered_map_equal<_Key, _Cp, _Pred, _Hash> {
 }
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_const_Block_ptr_d77e = __unordered_map_equal<
+pub type UnorderedMapEqualIterationCount =
+    __unordered_map_equal<*const Block, pair<*const Block, IterationCount>, equal_to<*const Block>, hash<*const Block>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapEqualLoopInfo = __unordered_map_equal<
     *const Block,
-    pair<*const Block, IterationCount>,
-    __Cr_equal_to_7c429<*const Block>,
+    pair<*const Block, LoopFinderLoopInfo>,
+    equal_to<*const Block>,
     hash<*const Block>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_const_Block_ptr_0ea2 = __unordered_map_equal<
-    *const Block,
-    pair<*const Block, LoopFinder_LoopInfo>,
-    __Cr_equal_to_7c429<*const Block>,
-    hash<*const Block>,
->;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_equal_const_LoadOp_ptr_0977 = __unordered_map_equal<
+pub type UnorderedMapEqualSimd128ReplaceLaneOp = __unordered_map_equal<
     *const LoadOp,
     pair<*const LoadOp, *const Simd128ReplaceLaneOp>,
-    __Cr_equal_to_7c429<*const LoadOp>,
+    equal_to<*const LoadOp>,
     hash<*const LoadOp>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_986b = __unordered_map_equal<
+pub type UnorderedMapEqualOpIndexSimd128ReplaceLaneOp = __unordered_map_equal<
     *const Simd128ReplaceLaneOp,
     pair<*const Simd128ReplaceLaneOp, OpIndex>,
-    __Cr_equal_to_7c429<*const Simd128ReplaceLaneOp>,
+    equal_to<*const Simd128ReplaceLaneOp>,
     hash<*const Simd128ReplaceLaneOp>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_ac7a = __unordered_map_equal<
+pub type UnorderedMapEqualBasicBlockBasicBlock = __unordered_map_equal<
     *const BasicBlock,
     pair<*const BasicBlock, *const BasicBlock>,
-    __Cr_equal_to_7c429<*const BasicBlock>,
-    __Cr_hash_1c9ed<*const BasicBlock>,
+    equal_to<*const BasicBlock>,
+    HashPtr<*const BasicBlock>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_e538 = __unordered_map_equal<
+pub type UnorderedMapEqualNodeBase = __unordered_map_equal<
     *const BasicBlock,
-    pair<*const BasicBlock, vector_const_NodeBase_ptr>,
-    __Cr_equal_to_7c429<*const BasicBlock>,
-    __Cr_hash_1c9ed<*const BasicBlock>,
+    pair<*const BasicBlock, VectorNodeBase>,
+    equal_to<*const BasicBlock>,
+    HashPtr<*const BasicBlock>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_2897 = __unordered_map_equal<
+pub type UnorderedMapEqualGeneratorSplitEdge = __unordered_map_equal<
     *const BasicBlock,
-    pair<*const BasicBlock, vector_GeneratorSplitEdge>,
-    __Cr_equal_to_7c429<*const BasicBlock>,
-    __Cr_hash_1c9ed<*const BasicBlock>,
+    pair<*const BasicBlock, VectorGeneratorSplitEdge>,
+    equal_to<*const BasicBlock>,
+    HashPtr<*const BasicBlock>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_c0c0 = __unordered_map_equal<
+pub type UnorderedMapEqualBlock = __unordered_map_equal<
     *const BasicBlock,
     pair<*const BasicBlock, *mut Block>,
-    __Cr_equal_to_7c429<*const BasicBlock>,
+    equal_to<*const BasicBlock>,
     hash<*const BasicBlock>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_c6e1 = __unordered_map_equal<
+pub type UnorderedMapEqualI32DeoptFrame = __unordered_map_equal<
     *const DeoptFrame,
     pair<*const DeoptFrame, i32>,
-    __Cr_equal_to_7c429<*const DeoptFrame>,
-    __Cr_hash_1c9ed<*const DeoptFrame>,
+    equal_to<*const DeoptFrame>,
+    HashPtr<*const DeoptFrame>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_f08e = __unordered_map_equal<
+pub type UnorderedMapEqualBasicBlockNodeBase = __unordered_map_equal<
     *const NodeBase,
     pair<*const NodeBase, *const BasicBlock>,
-    __Cr_equal_to_7c429<*const NodeBase>,
-    __Cr_hash_1c9ed<*const NodeBase>,
+    equal_to<*const NodeBase>,
+    HashPtr<*const NodeBase>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_6aaf = __unordered_map_equal<
+pub type UnorderedMapEqualOpIndexNodeBase = __unordered_map_equal<
     *const NodeBase,
     pair<*const NodeBase, OpIndex>,
-    __Cr_equal_to_7c429<*const NodeBase>,
+    equal_to<*const NodeBase>,
     hash<*const NodeBase>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_aa65 = __unordered_map_equal<
+pub type UnorderedMapEqualI32VirtualObject = __unordered_map_equal<
     *const VirtualObject,
     pair<*const VirtualObject, i32>,
-    __Cr_equal_to_7c429<*const VirtualObject>,
-    __Cr_hash_1c9ed<*const VirtualObject>,
+    equal_to<*const VirtualObject>,
+    HashPtr<*const VirtualObject>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_equal_5ded = __unordered_map_equal<
+pub type UnorderedMapEqualInstanceTypeTree = __unordered_map_equal<
     *const ClassType,
     pair<*const ClassType, *mut InstanceTypeTree>,
-    __Cr_equal_to_7c429<*const ClassType>,
-    __Cr_hash_1c9ed<*const ClassType>,
+    equal_to<*const ClassType>,
+    HashPtr<*const ClassType>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_equal_bdea = __unordered_map_equal<
+pub type UnorderedMapEqualUsizeDeclarable = __unordered_map_equal<
     *const Declarable,
     pair<*const Declarable, usize>,
-    __Cr_equal_to_7c429<*const Declarable>,
-    __Cr_hash_1c9ed<*const Declarable>,
+    equal_to<*const Declarable>,
+    HashPtr<*const Declarable>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_equal_ea7d = __unordered_map_equal<
+pub type UnorderedMapEqualIdentifier = __unordered_map_equal<
     *const Expression,
     pair<*const Expression, *const Identifier>,
-    __Cr_equal_to_7c429<*const Expression>,
-    __Cr_hash_1c9ed<*const Expression>,
+    equal_to<*const Expression>,
+    HashPtr<*const Expression>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_equal_const_Field_ptr_e234 = __unordered_map_equal<
+pub type UnorderedMapEqualSourcePosition = __unordered_map_equal<
     *const Field,
-    pair<*const Field, set_SourcePosition>,
-    __Cr_equal_to_7c429<*const Field>,
-    __Cr_hash_1c9ed<*const Field>,
+    pair<*const Field, SetSourcePosition>,
+    equal_to<*const Field>,
+    HashPtr<*const Field>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_equal_const_Field_ptr_d8f8 = __unordered_map_equal<
-    *const Field,
-    pair<*const Field, usize>,
-    __Cr_equal_to_7c429<*const Field>,
-    __Cr_hash_1c9ed<*const Field>,
->;
+pub type UnorderedMapEqualUsizeField =
+    __unordered_map_equal<*const Field, pair<*const Field, usize>, equal_to<*const Field>, HashPtr<*const Field>>;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_equal_const_Value_ptr_fff4 = __unordered_map_equal<
-    *const Value,
-    pair<*const Value, usize>,
-    __Cr_equal_to_7c429<*const Value>,
-    __Cr_hash_1c9ed<*const Value>,
+pub type UnorderedMapEqualUsizeValue =
+    __unordered_map_equal<*const Value, pair<*const Value, usize>, equal_to<*const Value>, HashPtr<*const Value>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapEqualDebugSideTable = __unordered_map_equal<
+    *const WasmCode,
+    pair<*const WasmCode, UniquePtrDebugSideTable>,
+    equal_to<*const WasmCode>,
+    HashPtr<*const WasmCode>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_3423 = __unordered_map_equal<
-    *const WasmCode,
-    pair<*const WasmCode, unique_ptr_DebugSideTable>,
-    __Cr_equal_to_7c429<*const WasmCode>,
-    __Cr_hash_1c9ed<*const WasmCode>,
->;
+pub type UnorderedMapEqualU8 =
+    __unordered_map_equal<*const WasmCode, PairWasmCodePtrConst, equal_to<*const WasmCode>, HashPtr<*const WasmCode>>;
 
-#[cfg(feature = "v8")]
-pub type __unordered_map_equal_c30d = __unordered_map_equal<
-    *const WasmCode,
-    pair_3afd,
-    __Cr_equal_to_7c429<*const WasmCode>,
-    __Cr_hash_1c9ed<*const WasmCode>,
->;
-
-pub type __unordered_map_equal_const_void_ptr_4e1e = __unordered_map_equal<
+pub type UnorderedMapEqualVoidPtrPtr = __unordered_map_equal<
     *const rt::c_void,
     pair<*const rt::c_void, *mut *const rt::c_void>,
-    __Cr_equal_to_7c429<*const rt::c_void>,
-    __Cr_hash_1c9ed<*const rt::c_void>,
+    equal_to<*const rt::c_void>,
+    HashPtr<*const rt::c_void>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_const_void_ptr_6f25 = __unordered_map_equal<
+pub type UnorderedMapEqualBackingStore = __unordered_map_equal<
     *const rt::c_void,
-    pair_const_void_ptr_c98d,
-    __Cr_equal_to_7c429<*const rt::c_void>,
-    __Cr_hash_1c9ed<*const rt::c_void>,
+    PairVoidPtrConstBackingStore,
+    equal_to<*const rt::c_void>,
+    HashPtr<*const rt::c_void>,
 >;
 
-pub type __unordered_map_equal_const_void_ptr_1237 = __unordered_map_equal<
+pub type UnorderedMapEqualUsizeVoid = __unordered_map_equal<
     *const rt::c_void,
     pair<*const rt::c_void, usize>,
-    __Cr_equal_to_7c429<*const rt::c_void>,
-    __Cr_hash_1c9ed<*const rt::c_void>,
+    equal_to<*const rt::c_void>,
+    HashPtr<*const rt::c_void>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_39bf = __unordered_map_equal<
+pub type UnorderedMapEqualPageMemoryRegion = __unordered_map_equal<
     *mut PageMemoryRegion,
-    pair<*mut PageMemoryRegion, unique_ptr_PageMemoryRegion>,
-    __Cr_equal_to_7c429<*mut PageMemoryRegion>,
-    __Cr_hash_1c9ed<*mut PageMemoryRegion>,
+    pair<*mut PageMemoryRegion, UniquePtrPageMemoryRegion>,
+    equal_to<*mut PageMemoryRegion>,
+    HashPtr<*mut PageMemoryRegion>,
 >;
 
-pub type __unordered_map_equal_i32_7bb9 =
-    __unordered_map_equal<i32, pair<i32, i32>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualI32I32 = __unordered_map_equal<i32, pair<i32, i32>, equal_to<i32>, functional::hash<i32>>;
 
-impl<_Key: Copy, T: Copy, _Hash: Copy> __unordered_map_equal<_Key, pair<_Key, T>, __Cr_equal_to_7c429<_Key>, _Hash> {
+impl<_Key: Copy, T: Copy, _Hash: Copy> __unordered_map_equal<_Key, pair<_Key, T>, equal_to<_Key>, _Hash> {
     #[inline]
-    pub unsafe fn __Cr_op_assign_T_afc63(this: *mut Self, p1: *const Self) -> *mut Self {
-        __Cr_equal_to_7c429::<_Key>::__Cr_op_assign_T_a3001(
-            this as *mut __Cr_equal_to_7c429<_Key>,
-            __Cr_equal_to_7c429::<_Key> { _empty: 0, _of: std::marker::PhantomData },
+    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
+        equal_to::<_Key>::assign(
+            this as *mut equal_to<_Key>,
+            equal_to::<_Key> { _empty: 0, _of: std::marker::PhantomData },
         );
         this
     }
 
     #[inline]
-    pub unsafe fn __Cr_op_assign_T_fb8b1(this: *mut Self, p1: *mut Self) -> *mut Self {
-        __Cr_equal_to_7c429::<_Key>::__Cr_op_assign_T_7a8e3(
-            this as *mut __Cr_equal_to_7c429<_Key>,
-            __Cr_equal_to_7c429::<_Key> { _empty: 0, _of: std::marker::PhantomData },
+    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
+        equal_to::<_Key>::assign_move(
+            this as *mut equal_to<_Key>,
+            equal_to::<_Key> { _empty: 0, _of: std::marker::PhantomData },
         );
         this
+    }
+
+    #[inline]
+    pub unsafe fn call_y_pair_4(self, __x: *const pair<_Key, T>, __y: *const _Key) -> bool
+    where
+        _Key: Eq,
+    {
+        equal_to::<_Key> { _empty: 0, _of: std::marker::PhantomData }.call_7(&raw const (*__x).first, __y)
     }
 }
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_1584 = __unordered_map_equal<
-    i32,
-    pair<i32, map_i32_V8InspectorSessionImpl_ptr>,
-    __Cr_equal_to_7c429<i32>,
-    __Cr_hash_27b25<i32>,
->;
+pub type UnorderedMapEqualI32Map =
+    __unordered_map_equal<i32, pair<i32, MapV8InspectorSessionImpl>, equal_to<i32>, functional::hash<i32>>;
 
-pub type __unordered_map_equal_i32_2f79 =
-    __unordered_map_equal<i32, pair<i32, set_i32>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualBuiltin =
+    __unordered_map_equal<i32, pair<i32, SetI32Allocator>, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_c8e5 =
-    __unordered_map_equal<i32, pair_const_i32_f71e, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualWasmWrapperHandleSharedPtr =
+    __unordered_map_equal<i32, PairI32ConstWasmWrapperHandle, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_40ad =
-    __unordered_map_equal<i32, pair_const_i32_3936, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualInjectedScript =
+    __unordered_map_equal<i32, PairI32ConstInjectedScript, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_fb7d =
-    __unordered_map_equal<i32, pair_const_i32_6dc7, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualInspectedContext =
+    __unordered_map_equal<i32, PairI32ConstInspectedContext, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_a4c3 =
-    __unordered_map_equal<i32, pair<i32, unique_ptr_b4f2>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualI32UnorderedMapUniquePtr =
+    __unordered_map_equal<i32, pair<i32, UniquePtrI32UnorderedMap>, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_72e0 = __unordered_map_equal<
-    i32,
-    pair<i32, unique_ptr_V8ConsoleMessageStorage>,
-    __Cr_equal_to_7c429<i32>,
-    __Cr_hash_27b25<i32>,
->;
+pub type UnorderedMapEqualV8ConsoleMessageStorage =
+    __unordered_map_equal<i32, pair<i32, UniquePtrV8ConsoleMessageStorage>, equal_to<i32>, functional::hash<i32>>;
 
-pub type __unordered_map_equal_i32_ee41 =
-    __unordered_map_equal<i32, pair<i32, vector_i32>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualI32VectorI32 =
+    __unordered_map_equal<i32, pair<i32, VectorI32Allocator>, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_188f =
-    __unordered_map_equal<i32, pair<i32, ProfileStackTrace>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualProfileStackTrace =
+    __unordered_map_equal<i32, pair<i32, VectorCodeEntryAndPosition>, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_f3e0 =
-    __unordered_map_equal<i32, pair<i32, vector_Sampler_ptr>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualSampler =
+    __unordered_map_equal<i32, pair<i32, VectorSampler>, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_6a66 =
-    __unordered_map_equal<i32, pair_const_i32_3b35, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualAsyncStackTraceI32 =
+    __unordered_map_equal<i32, PairI32ConstAsyncStackTrace, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_0c2c =
-    __unordered_map_equal<i32, pair_const_i32_534b, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualV8DebuggerBarrier =
+    __unordered_map_equal<i32, PairI32ConstV8DebuggerBarrier, equal_to<i32>, functional::hash<i32>>;
 
-pub type __unordered_map_equal_i32_a888 =
-    __unordered_map_equal<i32, pair<i32, usize>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_b20f =
-    __unordered_map_equal<i32, pair_const_i32_Global_Value, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualUsizeI32 = __unordered_map_equal<i32, pair<i32, usize>, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_4ffd =
-    __unordered_map_equal<i32, pair_const_i32_71f1, __Cr_equal_to_7c429<i32>, hash<i32>>;
+pub type UnorderedMapEqualValueGlobal =
+    __unordered_map_equal<i32, PairI32ConstValue, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_592d =
-    __unordered_map_equal<i32, pair_const_i32_SmallVector_i32_32, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualOpIndexSnapshotTableKeyDoublyThreadedList =
+    __unordered_map_equal<i32, PairI32ConstOpIndex_2, equal_to<i32>, hash<i32>>;
+
+pub type UnorderedMapEqualI32SmallVector =
+    __unordered_map_equal<i32, PairI32ConstI32SmallVector, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_7335 =
-    __unordered_map_equal<i32, pair<i32, AllocationTracker_ScriptData>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualScriptData =
+    __unordered_map_equal<i32, pair<i32, AllocationTrackerScriptData>, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_2481 =
-    __unordered_map_equal<i32, pair_const_i32_Handle_Object, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualObject = __unordered_map_equal<i32, PairI32ConstObject, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_3e1d =
-    __unordered_map_equal<i32, pair_const_i32_Handle_ScopeInfo, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualScopeInfoHandle =
+    __unordered_map_equal<i32, PairI32ConstScopeInfoHandle, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_c415 =
-    __unordered_map_equal<i32, pair_const_i32_Tagged_ScopeInfo, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualScopeInfoTagged =
+    __unordered_map_equal<i32, PairI32ConstScopeInfoTagged, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_24c4 =
-    __unordered_map_equal<i32, pair<i32, Constant>, __Cr_equal_to_7c429<i32>, hash<i32>>;
+pub type UnorderedMapEqualConstant = __unordered_map_equal<i32, pair<i32, Constant>, equal_to<i32>, hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_5f5c = __unordered_map_equal<
-    i32,
-    pair<i32, *mut InstructionScheduler_ScheduleGraphNode>,
-    __Cr_equal_to_7c429<i32>,
-    hash<i32>,
->;
+pub type UnorderedMapEqualScheduleGraphNode =
+    __unordered_map_equal<i32, pair<i32, *mut ScheduleGraphNode>, equal_to<i32>, hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_195e =
-    __unordered_map_equal<i32, pair<i32, *mut Node>, __Cr_equal_to_7c429<i32>, hash<i32>>;
+pub type UnorderedMapEqualNodePtrI32 = __unordered_map_equal<i32, pair<i32, *mut Node>, equal_to<i32>, hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_fd9f =
-    __unordered_map_equal<i32, pair_const_i32_5d17, __Cr_equal_to_7c429<i32>, hash<i32>>;
+pub type UnorderedMapEqualValueNode = __unordered_map_equal<i32, PairI32ConstValueNode, equal_to<i32>, hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_e64a =
-    __unordered_map_equal<i32, pair<i32, Variable>, __Cr_equal_to_7c429<i32>, hash<i32>>;
+pub type UnorderedMapEqualVariable =
+    __unordered_map_equal<i32, pair<i32, SnapshotTableKeyVariableData>, equal_to<i32>, hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_5552 =
-    __unordered_map_equal<i32, pair<i32, String16>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualString16 =
+    __unordered_map_equal<i32, pair<i32, String16>, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_i32_f158 =
-    __unordered_map_equal<i32, pair<i32, V8DebuggerId>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualV8DebuggerId =
+    __unordered_map_equal<i32, pair<i32, V8DebuggerId>, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_isize_eb22 =
-    __unordered_map_equal<isize, pair<isize, *mut Node>, __Cr_equal_to_7c429<isize>, hash<isize>>;
+pub type UnorderedMapEqualNodePtrIsize =
+    __unordered_map_equal<isize, pair<isize, *mut Node>, equal_to<isize>, hash<isize>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_pair_i32_i8_6c51 =
-    __unordered_map_equal<pair<i32, i8>, pair_const_pair_i32_i8_Node_ptr, equal_to_pair_i32_i8, hash_pair_i32_i8>;
+pub type UnorderedMapEqualI8I32 = __unordered_map_equal<pair<i32, i8>, PairI32PairConstNode, EqualToI32I8, HashI32I8>;
 
-pub type __unordered_map_equal_pair_i32_i32_ae1e =
-    __unordered_map_equal<pair<i32, i32>, pair_const_pair_i32_i32_i32, equal_to_pair_i32_i32, hash_pair_i32_i32>;
+pub type UnorderedMapEqualI32I32Pair =
+    __unordered_map_equal<pair<i32, i32>, PairI32PairConstI32I32, EqualToI32I32, HashI32I32>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_pair_isize_i8_b10c = __unordered_map_equal<
-    pair<isize, i8>,
-    pair_const_pair_isize_i8_Node_ptr,
-    equal_to_pair_isize_i8,
-    hash_pair_isize_i8,
->;
+pub type UnorderedMapEqualI8Isize =
+    __unordered_map_equal<pair<isize, i8>, PairIsizePairConstNode, EqualToIsize, HashIsizeI8>;
 
 #[cfg(feature = "cctest")]
-pub type __unordered_map_equal_string_7a50 = __unordered_map_equal<
-    basic_string<i8>,
-    pair_const_string_CcTest_ptr,
-    __Cr_equal_to_7c429<basic_string<i8>>,
-    hash_string,
->;
+pub type UnorderedMapEqualI8CharTraitsCcTest =
+    __unordered_map_equal<basic_string<i8>, PairStringBasicStringConstCcTest, equal_to<basic_string<i8>>, HashString>;
 
-pub type __unordered_map_equal_string_7c9c =
-    __unordered_map_equal<basic_string<i8>, pair_const_string_bool, __Cr_equal_to_7c429<basic_string<i8>>, hash_string>;
+pub type UnorderedMapEqualI8CharTraitsBool =
+    __unordered_map_equal<basic_string<i8>, PairStringBasicStringConstBool, equal_to<basic_string<i8>>, HashString>;
 
-pub type __unordered_map_equal_string_5db8 =
-    __unordered_map_equal<basic_string<i8>, pair_const_string_f64, __Cr_equal_to_7c429<basic_string<i8>>, hash_string>;
+pub type UnorderedMapEqualI8CharTraitsF64 =
+    __unordered_map_equal<basic_string<i8>, PairStringBasicStringConstF64, equal_to<basic_string<i8>>, HashString>;
 
-pub type __unordered_map_equal_string_ed99 =
-    __unordered_map_equal<basic_string<i8>, pair_const_string_i32, __Cr_equal_to_7c429<basic_string<i8>>, hash_string>;
+pub type UnorderedMapEqualI8CharTraitsI32 =
+    __unordered_map_equal<basic_string<i8>, PairStringBasicStringConstI32, equal_to<basic_string<i8>>, HashString>;
 
 #[cfg(feature = "redline")]
-pub type __unordered_map_equal_string_7fdb = __unordered_map_equal<
+pub type UnorderedMapEqualI8CharTraitsAction =
+    __unordered_map_equal<basic_string<i8>, PairStringBasicStringConstAction, equal_to<basic_string<i8>>, HashString>;
+
+#[cfg(feature = "torque_base")]
+pub type UnorderedMapEqualI8CharTraitsLocalLabel = __unordered_map_equal<
     basic_string<i8>,
-    pair_const_string_Action,
-    __Cr_equal_to_7c429<basic_string<i8>>,
-    hash_string,
+    PairStringBasicStringConstLocalLabel,
+    equal_to<basic_string<i8>>,
+    HashString,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_equal_string_0676 =
-    __unordered_map_equal<basic_string<i8>, pair_const_string_5287, __Cr_equal_to_7c429<basic_string<i8>>, hash_string>;
-
-#[cfg(feature = "torque_base")]
-pub type __unordered_map_equal_string_b90f =
-    __unordered_map_equal<basic_string<i8>, pair_const_string_0af9, __Cr_equal_to_7c429<basic_string<i8>>, hash_string>;
-
-pub type __unordered_map_equal_string_4cc3 = __unordered_map_equal<
+pub type UnorderedMapEqualI8CharTraitsLocalValue = __unordered_map_equal<
     basic_string<i8>,
-    pair_const_string_const_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
-    hash_string,
+    PairStringBasicStringConstLocalValueBindingPtrOptional,
+    equal_to<basic_string<i8>>,
+    HashString,
+>;
+
+pub type UnorderedMapEqualI8CharTraitsString = __unordered_map_equal<
+    basic_string<i8>,
+    PairStringBasicStringConstStringBasicStringConst,
+    equal_to<basic_string<i8>>,
+    HashString,
 >;
 
 #[cfg(feature = "unittests")]
-pub type __unordered_map_equal_string_5433 = __unordered_map_equal<
+pub type UnorderedMapEqualI8CharTraitsCrashKeyStoreEntry = __unordered_map_equal<
     basic_string<i8>,
-    pair_const_string_unique_ptr_Entry,
-    __Cr_equal_to_7c429<basic_string<i8>>,
-    hash_string,
+    PairStringBasicStringConstCrashKeyStoreEntry,
+    equal_to<basic_string<i8>>,
+    HashString,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_string_c527 = __unordered_map_equal<
-    basic_string<i8>,
-    pair_const_string_vector_Flag_ptr,
-    __Cr_equal_to_7c429<basic_string<i8>>,
-    hash_string,
->;
+pub type UnorderedMapEqualI8CharTraitsFlag =
+    __unordered_map_equal<basic_string<i8>, PairStringBasicStringConstFlag, equal_to<basic_string<i8>>, HashString>;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_equal_string_7e8d =
-    __unordered_map_equal<basic_string<i8>, pair_const_string_b4f6, __Cr_equal_to_7c429<basic_string<i8>>, hash_string>;
+pub type UnorderedMapEqualI8CharTraitsDeclarable = __unordered_map_equal<
+    basic_string<i8>,
+    PairStringBasicStringConstDeclarable,
+    equal_to<basic_string<i8>>,
+    HashString,
+>;
 
 #[cfg(feature = "testing")]
-pub type __unordered_map_equal_string_3159 = __unordered_map_equal<
+pub type UnorderedMapEqualI8CharTraitsTestSuite = __unordered_map_equal<
     basic_string<i8>,
-    pair_const_string_TestSuite_ptr,
-    __Cr_equal_to_7c429<basic_string<i8>>,
-    hash_string,
+    PairStringBasicStringConstTestSuite,
+    equal_to<basic_string<i8>>,
+    HashString,
 >;
 
-pub type __unordered_map_equal_string_e87e = __unordered_map_equal<
-    basic_string<i8>,
-    pair_const_string_usize,
-    __Cr_equal_to_7c429<basic_string<i8>>,
-    hash_string,
->;
+pub type UnorderedMapEqualI8CharTraitsUsize =
+    __unordered_map_equal<basic_string<i8>, PairStringBasicStringConstUsize, equal_to<basic_string<i8>>, HashString>;
 
 #[cfg(feature = "shell")]
-pub type __unordered_map_equal_string_b7a6 = __unordered_map_equal<
+pub type UnorderedMapEqualI8CharTraitsCounter = __unordered_map_equal<
     basic_string<i8>,
-    pair_const_string_Counter_ptr,
-    __Cr_equal_to_7c429<basic_string<i8>>,
-    hash_string,
+    PairStringBasicStringConstCounterPtr,
+    equal_to<basic_string<i8>>,
+    HashString,
 >;
 
-#[cfg(feature = "builtins")]
-pub type __unordered_map_equal_string_29d0 =
-    __unordered_map_equal<basic_string<i8>, pair_const_string_757d, __Cr_equal_to_7c429<basic_string<i8>>, hash_string>;
+pub type UnorderedMapEqualI8CharTraitsProfileDataFromFileInternal = __unordered_map_equal<
+    basic_string<i8>,
+    PairStringBasicStringConstProfileDataFromFileInternal,
+    equal_to<basic_string<i8>>,
+    HashString,
+>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_string_b450 = __unordered_map_equal<
+pub type UnorderedMapEqualI8CharTraitsInstanceType = __unordered_map_equal<
     basic_string<i8>,
-    pair_const_string_InstanceType,
-    __Cr_equal_to_7c429<basic_string<i8>>,
-    hash_string,
+    PairStringBasicStringConstInstanceType,
+    equal_to<basic_string<i8>>,
+    HashString,
 >;
 
 #[cfg(feature = "unittests")]
-pub type __unordered_map_equal_string_c963 = __unordered_map_equal<
+pub type UnorderedMapEqualI8CharTraitsCachedKey = __unordered_map_equal<
     basic_string<i8>,
-    pair_const_string_CachedKey,
-    __Cr_equal_to_7c429<basic_string<i8>>,
-    hash_string,
+    PairStringBasicStringConstCachedKey,
+    equal_to<basic_string<i8>>,
+    HashString,
 >;
 
-#[cfg(feature = "redline")]
-pub type __unordered_map_equal_string_view_6a73 = __unordered_map_equal<
-    basic_string_view<i8, char_traits_i8>,
-    pair_const_string_view_BindingInfo,
-    equal_to_string_view,
-    hash_string_view,
+pub type UnorderedMapEqualI8CharTraitsStringView = __unordered_map_equal<
+    basic_string_view<i8, CharTraitsI8>,
+    PairStringViewBasicStringViewConstBindingInfo,
+    EqualToStringView,
+    HashStringView,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_00f9 = __unordered_map_equal<
-    tuple_ValueNode_ptr_i32,
-    pair<tuple_ValueNode_ptr_i32, *mut crate::src::maglev::maglev_ir::Node>,
-    __Cr_equal_to_7c429<tuple_ValueNode_ptr_i32>,
-    hash<tuple_ValueNode_ptr_i32>,
+pub type UnorderedMapEqualI32ValueNode =
+    __unordered_map_equal<tuple_2<*mut ValueNode, i32>, PairValueNodePtrTupleConst, EqualToValueNode, HashValueNode>;
+
+#[cfg(feature = "torque_base")]
+pub type UnorderedMapEqualTypeType = __unordered_map_equal<
+    VectorTypePtrAllocator,
+    pair<VectorTypePtrAllocator, *const Type>,
+    equal_to<VectorTypePtrAllocator>,
+    hash<VectorTypePtrAllocator>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_equal_3836 = __unordered_map_equal<
-    vector_const_Type_ptr,
-    pair<vector_const_Type_ptr, *const Type>,
-    __Cr_equal_to_7c429<vector_const_Type_ptr>,
-    hash<vector_const_Type_ptr>,
+pub type UnorderedMapEqualTypeCallable = __unordered_map_equal<
+    VectorTypePtrAllocator,
+    pair<VectorTypePtrAllocator, *mut Callable>,
+    equal_to<VectorTypePtrAllocator>,
+    hash<VectorTypePtrAllocator>,
 >;
 
-#[cfg(feature = "torque_base")]
-pub type __unordered_map_equal_b715 = __unordered_map_equal<
-    vector_const_Type_ptr,
-    pair<vector_const_Type_ptr, *mut Callable>,
-    __Cr_equal_to_7c429<vector_const_Type_ptr>,
-    hash<vector_const_Type_ptr>,
->;
+pub type UnorderedMapEqualI32U32 = __unordered_map_equal<u32, pair<u32, i32>, equal_to<u32>, functional::hash<u32>>;
 
-pub type __unordered_map_equal_u32_99e5 =
-    __unordered_map_equal<u32, pair<u32, i32>, __Cr_equal_to_7c429<u32>, __Cr_hash_27b25<u32>>;
+pub type UnorderedMapEqualI32U32_2 = __unordered_map_equal<u32, pair<u32, i32>, equal_to<u32>, hash<u32>>;
 
-pub type __unordered_map_equal_u32_e979 =
-    __unordered_map_equal<u32, pair<u32, i32>, __Cr_equal_to_7c429<u32>, hash<u32>>;
+pub type UnorderedMapEqualU32Vector =
+    __unordered_map_equal<u32, pair<u32, VectorU32Allocator>, equal_to<u32>, functional::hash<u32>>;
 
-pub type __unordered_map_equal_u32_011a =
-    __unordered_map_equal<u32, pair<u32, vector_BigO>, __Cr_equal_to_7c429<u32>, __Cr_hash_27b25<u32>>;
+pub type UnorderedMapEqualUsizeVectorU32 =
+    __unordered_map_equal<u32, pair<u32, VectorElementOfImplCorpusTypeAllocator>, equal_to<u32>, functional::hash<u32>>;
 
-pub type __unordered_map_equal_u32_6d13 = __unordered_map_equal<
-    u32,
-    pair<u32, vector_ElementOfImplCorpusType>,
-    __Cr_equal_to_7c429<u32>,
-    __Cr_hash_27b25<u32>,
->;
+pub type UnorderedMapEqualU32U32 = __unordered_map_equal<u32, pair<u32, u32>, equal_to<u32>, functional::hash<u32>>;
 
-pub type __unordered_map_equal_u32_d18a =
-    __unordered_map_equal<u32, pair<u32, u32>, __Cr_equal_to_7c429<u32>, __Cr_hash_27b25<u32>>;
+pub type UnorderedMapEqualUsizePtr =
+    __unordered_map_equal<u32, pair<u32, *mut usize>, equal_to<u32>, functional::hash<u32>>;
 
-pub type __unordered_map_equal_u32_10e4 =
-    __unordered_map_equal<u32, pair<u32, *mut usize>, __Cr_equal_to_7c429<u32>, __Cr_hash_27b25<u32>>;
-
-pub type __unordered_map_equal_u32_3617 =
-    __unordered_map_equal<u32, pair<u32, u8>, __Cr_equal_to_7c429<u32>, __Cr_hash_27b25<u32>>;
+pub type UnorderedMapEqualBranchHint =
+    __unordered_map_equal<u32, pair<u32, BranchHint>, equal_to<u32>, functional::hash<u32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_u32_5d0e =
-    __unordered_map_equal<u32, pair<u32, Handle_FixedUInt16Array>, __Cr_equal_to_7c429<u32>, hash<u32>>;
+pub type UnorderedMapEqualFixedUInt16Array =
+    __unordered_map_equal<u32, pair<u32, HandleByteArrayFixedUInt16Array>, equal_to<u32>, hash<u32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_u32_1243 =
-    __unordered_map_equal<u32, pair_const_u32_acfb, __Cr_equal_to_7c429<u32>, hash<u32>>;
+pub type UnorderedMapEqualCharacterRange =
+    __unordered_map_equal<u32, PairU32ConstCharacterRange, equal_to<u32>, hash<u32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_u32_eb88 =
-    __unordered_map_equal<u32, pair<u32, VariableTracker_State>, __Cr_equal_to_7c429<u32>, hash<u32>>;
+pub type UnorderedMapEqualVariableTrackerState =
+    __unordered_map_equal<u32, pair<u32, VariableTrackerState>, equal_to<u32>, hash<u32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_u32_e9e7 = __unordered_map_equal<
-    u32,
-    pair<u32, *mut crate::src::compiler::escape_analysis::VirtualObject>,
-    __Cr_equal_to_7c429<u32>,
-    hash<u32>,
->;
+pub type UnorderedMapEqualVirtualObjectU32 =
+    __unordered_map_equal<u32, pair<u32, *mut escape_analysis::VirtualObject>, equal_to<u32>, hash<u32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_u32_67ca =
-    __unordered_map_equal<u32, pair<u32, BranchHintMap>, __Cr_equal_to_7c429<u32>, __Cr_hash_27b25<u32>>;
+pub type UnorderedMapEqualBranchHintMap =
+    __unordered_map_equal<u32, pair<u32, BranchHintMap>, equal_to<u32>, functional::hash<u32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_u32_ccec =
-    __unordered_map_equal<u32, pair<u32, FunctionTypeFeedback>, __Cr_equal_to_7c429<u32>, __Cr_hash_27b25<u32>>;
+pub type UnorderedMapEqualFunctionTypeFeedback =
+    __unordered_map_equal<u32, pair<u32, FunctionTypeFeedback>, equal_to<u32>, functional::hash<u32>>;
 
-pub type __unordered_map_equal_usize_5baf =
-    __unordered_map_equal<usize, pair<usize, *const u8>, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>>;
+pub type UnorderedMapEqualStr =
+    __unordered_map_equal<usize, pair<usize, *const u8>, equal_to<usize>, functional::hash<usize>>;
 
-pub type __unordered_map_equal_usize_219e =
-    __unordered_map_equal<usize, pair<usize, *const u16>, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>>;
+pub type UnorderedMapEqualU16 =
+    __unordered_map_equal<usize, pair<usize, *const u16>, equal_to<usize>, functional::hash<usize>>;
 
-pub type __unordered_map_equal_usize_ad71 =
-    __unordered_map_equal<usize, pair_const_usize_string, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>>;
+pub type UnorderedMapEqualStringBasicString =
+    __unordered_map_equal<usize, PairUsizeConstString, equal_to<usize>, functional::hash<usize>>;
 
-pub type __unordered_map_equal_usize_d87c =
-    __unordered_map_equal<usize, pair<usize, unique_ptr_i8_array>, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>>;
+pub type UnorderedMapEqualI8ArrayUniquePtr =
+    __unordered_map_equal<usize, pair<usize, UniquePtrI8Array>, equal_to<usize>, functional::hash<usize>>;
 
-pub type __unordered_map_equal_usize_47fb = __unordered_map_equal<
+pub type UnorderedMapEqualUsizeVectorUsize = __unordered_map_equal<
     usize,
-    pair<usize, vector_ElementOfImplCorpusType>,
-    __Cr_equal_to_7c429<usize>,
-    __Cr_hash_27b25<usize>,
+    pair<usize, VectorElementOfImplCorpusTypeAllocator>,
+    equal_to<usize>,
+    functional::hash<usize>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_usize_867d =
-    __unordered_map_equal<usize, pair_const_usize_418c, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>>;
+pub type UnorderedMapEqualAsyncStackTraceUsize =
+    __unordered_map_equal<usize, PairUsizeConstAsyncStackTrace, equal_to<usize>, functional::hash<usize>>;
 
-pub type __unordered_map_equal_usize_9a7e =
-    __unordered_map_equal<usize, pair<usize, u32>, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>>;
+#[cfg(feature = "testing")]
+pub type UnorderedMapEqualCallReaction =
+    __unordered_map_equal<usize, pair<usize, CallReaction>, equal_to<usize>, functional::hash<usize>>;
 
-#[cfg(feature = "v8")]
-pub type __unordered_map_equal_usize_8da8 =
-    __unordered_map_equal<usize, pair<usize, u32>, __Cr_equal_to_7c429<usize>, MarkingWorklists_ContextHash>;
-
-pub type __unordered_map_equal_usize_b1d6 =
-    __unordered_map_equal<usize, pair<usize, usize>, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>>;
+pub type UnorderedMapEqualU32Usize =
+    __unordered_map_equal<usize, pair<usize, u32>, equal_to<usize>, functional::hash<usize>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_usize_906d =
-    __unordered_map_equal<usize, pair_const_usize_Global_Context, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>>;
+pub type UnorderedMapEqualU32ContextHash = __unordered_map_equal<usize, pair<usize, u32>, equal_to<usize>, ContextHash>;
+
+pub type UnorderedMapEqualUsizeUsize =
+    __unordered_map_equal<usize, pair<usize, usize>, equal_to<usize>, functional::hash<usize>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_usize_2e8b =
-    __unordered_map_equal<usize, pair<usize, *mut Cancelable>, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>>;
+pub type UnorderedMapEqualContext =
+    __unordered_map_equal<usize, PairUsizeConstContext, equal_to<usize>, functional::hash<usize>>;
 
-pub type __unordered_map_equal_usize_e620 =
-    __unordered_map_equal<usize, pair<usize, *mut rt::c_void>, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>>;
+#[cfg(feature = "v8")]
+pub type UnorderedMapEqualCancelable =
+    __unordered_map_equal<usize, pair<usize, *mut Cancelable>, equal_to<usize>, functional::hash<usize>>;
+
+pub type UnorderedMapEqualVoidPtrUsize =
+    __unordered_map_equal<usize, pair<usize, *mut rt::c_void>, equal_to<usize>, functional::hash<usize>>;
 
 #[cfg(feature = "shell")]
-pub type __unordered_map_equal_Global_Module_2dee = __unordered_map_equal<
-    Global<crate::include::v8_script::Module>,
-    pair_const_Global_Module_string,
-    __Cr_equal_to_7c429<Global<crate::include::v8_script::Module>>,
-    ModuleEmbedderData_ModuleGlobalHash,
+pub type UnorderedMapEqualModuleGlobalConst = __unordered_map_equal<
+    Global<v8_script::Module>,
+    PairModuleGlobalConst,
+    equal_to<Global<v8_script::Module>>,
+    ModuleGlobalHash,
 >;
 
 #[cfg(feature = "shell")]
-pub type __unordered_map_equal_TaskRunner_ptr_af27 = __unordered_map_equal<
-    *mut TaskRunner,
-    pair_b085,
-    __Cr_equal_to_7c429<*mut TaskRunner>,
-    __Cr_hash_1c9ed<*mut TaskRunner>,
->;
+pub type UnorderedMapEqualDelayedTaskRunner =
+    __unordered_map_equal<*mut TaskRunner, PairTaskRunnerPtrConst, equal_to<*mut TaskRunner>, HashPtr<*mut TaskRunner>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_JSDispatchHandle_bc35 = __unordered_map_equal<
+pub type UnorderedMapEqualU32JSDispatchHandle = __unordered_map_equal<
     StrongAlias<JSDispatchHandleAliasTag, u32>,
-    pair_const_JSDispatchHandle_u32,
-    equal_to_JSDispatchHandle,
-    hash_JSDispatchHandle,
+    PairJSDispatchHandleStrongAliasConst,
+    EqualToJSDispatchHandle,
+    HashJSDispatchHandle,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_ThreadId_f6be = __unordered_map_equal<
+pub type UnorderedMapEqualPerIsolateThreadData = __unordered_map_equal<
     ThreadId,
-    pair<ThreadId, *mut Isolate_PerIsolateThreadData>,
-    __Cr_equal_to_7c429<ThreadId>,
-    Isolate_ThreadDataTable_Hasher,
+    pair<ThreadId, *mut PerIsolateThreadData>,
+    equal_to<ThreadId>,
+    ThreadDataTableHasher,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_BasePage_ptr_03fe = __unordered_map_equal<
+pub type UnorderedMapEqualHeapObjectTaggedUnorderedSetUniquePtr = __unordered_map_equal<
     *mut BasePage,
-    pair<*mut BasePage, unique_ptr_4834>,
-    __Cr_equal_to_7c429<*mut BasePage>,
-    hash_BasePage_ptr,
+    pair<*mut BasePage, UniquePtrHeapObjectTaggedUnorderedSet>,
+    equal_to<*mut BasePage>,
+    HashBasePage,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Builtin_8819 = __unordered_map_equal<
-    Builtin,
-    pair<Builtin, unordered_map_i32_set_Builtin>,
-    __Cr_equal_to_7c429<i32>,
-    __Cr_hash_27b25<i32>,
->;
+pub type UnorderedMapEqualI32UnorderedMap =
+    __unordered_map_equal<Builtin, pair<Builtin, UnorderedMapBuiltin>, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Builtin_237f =
-    __unordered_map_equal<Builtin, pair<Builtin, CallProbabilities>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualCallProbabilities =
+    __unordered_map_equal<Builtin, pair<Builtin, UnorderedMapCallProbability>, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Builtin_cedc =
-    __unordered_map_equal<Builtin, pair<i32, u32>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualU32Builtin =
+    __unordered_map_equal<Builtin, pair<i32, u32>, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Builtin_26b1 =
-    __unordered_map_equal<Builtin, pair<Builtin, CallProbability>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualCallProbability =
+    __unordered_map_equal<Builtin, pair<Builtin, CallProbability>, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Builtin_43b4 =
-    __unordered_map_equal<Builtin, pair<Builtin, *mut Cluster>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>;
+pub type UnorderedMapEqualCluster =
+    __unordered_map_equal<Builtin, pair<Builtin, *mut Cluster>, equal_to<i32>, functional::hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_c0fd = __unordered_map_equal<
+pub type UnorderedMapEqualProfileNode = __unordered_map_equal<
     CodeEntryAndPosition,
     pair<CodeEntryAndPosition, *mut ProfileNode>,
-    ProfileNode_Equals,
-    ProfileNode_Hasher,
+    ProfileNodeEquals,
+    ProfileNodeHasher,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_ce95 = __unordered_map_equal<
+pub type UnorderedMapEqualHeapObjectHandleConst = __unordered_map_equal<
     Handle<HeapObject>,
-    pair_const_Handle_HeapObject_usize,
-    Handle_equal_to<HeapObject>,
-    Handle_hash<HeapObject>,
+    PairHeapObjectHandleConst,
+    HandleEqualTo<HeapObject>,
+    HandleHash<HeapObject>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Handle_Module_edde =
-    __unordered_map_equal<Handle<Module>, pair_0776, ModuleHandleEqual, ModuleHandleHash>;
+pub type UnorderedMapEqualModuleHandleConst =
+    __unordered_map_equal<Handle<Module>, PairModuleHandleConst, ModuleHandleEqual, ModuleHandleHash>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Handle_String__ee97 =
-    __unordered_map_equal<Handle<String_>, pair_1640, StringHandleEqual, StringHandleHash>;
+pub type UnorderedMapEqualString =
+    __unordered_map_equal<Handle<String>, PairStringHandleConst, StringHandleEqual, StringHandleHash>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_InstanceType_5065 = __unordered_map_equal<
+pub type UnorderedMapEqualStringUnorderedMap = __unordered_map_equal<
     InstanceType,
-    pair<InstanceType, unordered_map_string_i32>,
-    __Cr_equal_to_7c429<u16>,
-    __Cr_hash_27b25<InstanceType>,
+    pair<InstanceType, UnorderedMapI32String>,
+    equal_to<u16>,
+    functional::hash<InstanceType>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Isolate_ptr_06e4 = __unordered_map_equal<
+pub type UnorderedMapEqualIsolateInfo = __unordered_map_equal<
     *mut Isolate,
-    pair<*mut Isolate, unique_ptr_IsolateInfo>,
-    __Cr_equal_to_7c429<*mut Isolate>,
-    __Cr_hash_1c9ed<*mut Isolate>,
+    pair<*mut Isolate, UniquePtrIsolateInfo>,
+    equal_to<*mut Isolate>,
+    HashPtr<*mut Isolate>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Isolate_ptr_95fe = __unordered_map_equal<
+pub type UnorderedMapEqualCpuProfiler = __unordered_map_equal<
     *mut Isolate,
     pair<*mut Isolate, *mut CpuProfiler>,
-    __Cr_equal_to_7c429<*mut Isolate>,
-    __Cr_hash_1c9ed<*mut Isolate>,
+    equal_to<*mut Isolate>,
+    HashPtr<*mut Isolate>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Isolate_ptr_ec5a = __unordered_map_equal<
+pub type UnorderedMapEqualWasmGCForegroundTask = __unordered_map_equal<
     *mut Isolate,
     pair<*mut Isolate, *mut WasmGCForegroundTask>,
-    __Cr_equal_to_7c429<*mut Isolate>,
-    __Cr_hash_1c9ed<*mut Isolate>,
+    equal_to<*mut Isolate>,
+    HashPtr<*mut Isolate>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Isolate_ptr_a6b4 = __unordered_map_equal<
+pub type UnorderedMapEqualPerIsolateDebugData = __unordered_map_equal<
     *mut Isolate,
-    pair<*mut Isolate, DebugInfoImpl_PerIsolateDebugData>,
-    __Cr_equal_to_7c429<*mut Isolate>,
-    __Cr_hash_1c9ed<*mut Isolate>,
+    pair<*mut Isolate, PerIsolateDebugData>,
+    equal_to<*mut Isolate>,
+    HashPtr<*mut Isolate>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_MemoryChunk_ptr_5142 = __unordered_map_equal<
+pub type UnorderedMapEqualUsizePairVector = __unordered_map_equal<
     *mut MemoryChunk,
-    pair<*mut MemoryChunk, vector_pair_usize_usize>,
-    __Cr_equal_to_7c429<*mut MemoryChunk>,
-    hash_MemoryChunk_ptr,
+    pair<*mut MemoryChunk, VectorUsizePairAllocatorUsize>,
+    equal_to<*mut MemoryChunk>,
+    HashMemoryChunk_2,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_MutablePage_ptr_e5cd = __unordered_map_equal<
+pub type UnorderedMapEqualIsize =
+    __unordered_map_equal<*mut MutablePage, pair<*mut MutablePage, isize>, equal_to<*mut MutablePage>, HashMutablePage>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapEqualTypedSlots = __unordered_map_equal<
     *mut MutablePage,
-    pair<*mut MutablePage, isize>,
-    __Cr_equal_to_7c429<*mut MutablePage>,
-    hash_MutablePage_ptr,
+    pair<*mut MutablePage, UniquePtrTypedSlots>,
+    equal_to<*mut MutablePage>,
+    HashMutablePage,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_MutablePage_ptr_2bad = __unordered_map_equal<
-    *mut MutablePage,
-    pair<*mut MutablePage, unique_ptr_TypedSlots>,
-    __Cr_equal_to_7c429<*mut MutablePage>,
-    hash_MutablePage_ptr,
+pub type UnorderedMapEqualSamplingHeapProfilerSample = __unordered_map_equal<
+    *mut SamplingHeapProfilerSample,
+    pair<*mut SamplingHeapProfilerSample, UniquePtrSamplingHeapProfilerSample>,
+    equal_to<*mut SamplingHeapProfilerSample>,
+    HashPtr<*mut SamplingHeapProfilerSample>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Sample_ptr_597b = __unordered_map_equal<
-    *mut SamplingHeapProfiler_Sample,
-    pair<*mut SamplingHeapProfiler_Sample, unique_ptr_Sample>,
-    __Cr_equal_to_7c429<*mut SamplingHeapProfiler_Sample>,
-    __Cr_hash_1c9ed<*mut SamplingHeapProfiler_Sample>,
->;
+pub type UnorderedMapEqualI32Scope =
+    __unordered_map_equal<*mut Scope, pair<*mut Scope, i32>, equal_to<*mut Scope>, HashPtr<*mut Scope>>;
+
+#[cfg(feature = "unittests")]
+pub type UnorderedMapEqualI32ScriptType =
+    __unordered_map_equal<ScriptType, pair<ScriptType, i32>, equal_to<ScriptType>, functional::hash<ScriptType>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Scope_ptr_3bbd = __unordered_map_equal<
-    *mut Scope,
-    pair<*mut Scope, i32>,
-    __Cr_equal_to_7c429<*mut Scope>,
-    __Cr_hash_1c9ed<*mut Scope>,
->;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_equal_FunctionSig_5abb = __unordered_map_equal<
+pub type UnorderedMapEqualFunctionSig = __unordered_map_equal<
     Signature<ValueType>,
-    pair_82de,
-    __Cr_equal_to_7c429<Signature<ValueType>>,
+    PairFunctionSigSignatureConst,
+    equal_to<Signature<ValueType>>,
     hash<Signature<ValueType>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_8086 = __unordered_map_equal<
-    internal_Tagged_c3d49<EphemeronHashTable>,
-    pair_0cf4,
-    __Cr_equal_to_7c429<internal_Tagged_c3d49<EphemeronHashTable>>,
-    Object_Hasher,
+pub type UnorderedMapEqualEphemeronHashTable = __unordered_map_equal<
+    Tagged<EphemeronHashTable>,
+    PairEphemeronHashTableTaggedConst,
+    equal_to<Tagged<EphemeronHashTable>>,
+    ObjectHasher,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_c2fd =
-    __unordered_map_equal<Tagged_HeapObject, pair<Tagged_HeapObject, *const i8>, Object_KeyEqualSafe, Object_Hasher>;
+pub type UnorderedMapEqualHeapObjectTaggedConstStr =
+    __unordered_map_equal<TaggedHeapObject, pair<TaggedHeapObject, *const i8>, KeyEqualSafe, ObjectHasher>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_9fec = __unordered_map_equal<
-    Tagged_HeapObject,
-    pair<Tagged_HeapObject, Tagged_HeapObject>,
-    Object_KeyEqualSafe,
-    Object_Hasher,
+pub type UnorderedMapEqualHeapObjectTaggedConstHeapObject =
+    __unordered_map_equal<TaggedHeapObject, pair<TaggedHeapObject, TaggedHeapObject>, KeyEqualSafe, ObjectHasher>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapEqualHeapObjectTaggedConstMap =
+    __unordered_map_equal<TaggedHeapObject, PairHeapObjectTaggedConstMap, equal_to<TaggedHeapObject>, ObjectHasher>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapEqualHeapObjectTaggedConstNativeContextTagInfo = __unordered_map_equal<
+    TaggedHeapObject,
+    pair<TaggedHeapObject, NativeContextTagInfo>,
+    equal_to<TaggedHeapObject>,
+    ObjectHasher,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_a99a =
-    __unordered_map_equal<Tagged_HeapObject, pair_b12d, __Cr_equal_to_7c429<Tagged_HeapObject>, Object_Hasher>;
+pub type UnorderedMapEqualMap =
+    __unordered_map_equal<Tagged<Map>, PairMapTaggedConst, equal_to<Tagged<Map>>, ObjectHasher>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_6fa2 = __unordered_map_equal<
-    Tagged_HeapObject,
-    pair<Tagged_HeapObject, V8HeapExplorer_NativeContextTagInfo>,
-    __Cr_equal_to_7c429<Tagged_HeapObject>,
-    Object_Hasher,
->;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_equal_Tagged_Map_a5b8 = __unordered_map_equal<
-    internal_Tagged_c3d49<Map>,
-    pair_const_Tagged_Map_7408,
-    __Cr_equal_to_7c429<internal_Tagged_c3d49<Map>>,
-    Object_Hasher,
->;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_equal_FeedbackSource_654c = __unordered_map_equal<
+pub type UnorderedMapEqualProcessedFeedback = __unordered_map_equal<
     FeedbackSource,
     pair<FeedbackSource, *const ProcessedFeedback>,
-    FeedbackSource_Equal,
-    FeedbackSource_Hash,
+    FeedbackSourceEqual,
+    FeedbackSourceHash,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_FrameStateInput_1220 = __unordered_map_equal<
-    InstructionSelector_FrameStateInput,
-    pair<InstructionSelector_FrameStateInput, *mut InstructionSelector_CachedStateValues>,
-    InstructionSelector_FrameStateInput_Equal,
-    InstructionSelector_FrameStateInput_Hash,
+pub type UnorderedMapEqualCachedStateValues = __unordered_map_equal<
+    FrameStateInput,
+    pair<FrameStateInput, *mut CachedStateValues>,
+    FrameStateInputEqual,
+    FrameStateInputHash,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Node_ptr_3fcf =
-    __unordered_map_equal<*mut Node, pair<*mut Node, bool>, __Cr_equal_to_7c429<*mut Node>, hash<*mut Node>>;
+pub type UnorderedMapEqualBool =
+    __unordered_map_equal<*mut Node, pair<*mut Node, bool>, equal_to<*mut Node>, hash<*mut Node>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Node_ptr_9cc4 =
-    __unordered_map_equal<*mut Node, pair<*mut Node, i32>, __Cr_equal_to_7c429<*mut Node>, hash<*mut Node>>;
+pub type UnorderedMapEqualI32Node =
+    __unordered_map_equal<*mut Node, pair<*mut Node, i32>, equal_to<*mut Node>, hash<*mut Node>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Node_ptr_5bfc =
-    __unordered_map_equal<*mut Node, pair_const_Node_ptr_e8ba, __Cr_equal_to_7c429<*mut Node>, hash<*mut Node>>;
+pub type UnorderedMapEqualNodePtrZoneVector =
+    __unordered_map_equal<*mut Node, PairNodePtrConst, equal_to<*mut Node>, hash<*mut Node>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_5c4d = __unordered_map_equal<
+pub type UnorderedMapEqualPropertyAccessInfo = __unordered_map_equal<
     PropertyAccessTarget,
     pair<PropertyAccessTarget, PropertyAccessInfo>,
-    PropertyAccessTarget_Equal,
-    PropertyAccessTarget_Hash,
+    PropertyAccessTargetEqual,
+    PropertyAccessTargetHash,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_RpoNumber_cf4e = __unordered_map_equal<
-    RpoNumber,
-    pair_const_RpoNumber_2ac4,
-    __Cr_equal_to_7c429<RpoNumber>,
-    GapJumpRecord_RpoNumberHash,
->;
+pub type UnorderedMapEqualGapJumpRecordRecord =
+    __unordered_map_equal<RpoNumber, PairRpoNumberConst, equal_to<RpoNumber>, RpoNumberHash>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_OpIndex_dde8 =
-    __unordered_map_equal<OpIndex, pair_const_OpIndex_99ac, __Cr_equal_to_7c429<OpIndex>, hash<OpIndex>>;
+pub type UnorderedMapEqualPackNodePtrZoneVector =
+    __unordered_map_equal<OpIndex, PairOpIndexConstPackNode, equal_to<OpIndex>, hash<OpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_OpIndex_4d82 =
-    __unordered_map_equal<OpIndex, pair_const_OpIndex_dd4e, __Cr_equal_to_7c429<OpIndex>, hash<OpIndex>>;
+pub type UnorderedMapEqualShufflePackNode =
+    __unordered_map_equal<OpIndex, PairOpIndexConstShufflePackNode, equal_to<OpIndex>, hash<OpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_OpIndex_6705 =
-    __unordered_map_equal<OpIndex, pair<OpIndex, *mut PackNode>, __Cr_equal_to_7c429<OpIndex>, hash<OpIndex>>;
+pub type UnorderedMapEqualPackNodePtr =
+    __unordered_map_equal<OpIndex, pair<OpIndex, *mut PackNode>, equal_to<OpIndex>, hash<OpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_OpIndex_b622 =
-    __unordered_map_equal<OpIndex, pair<OpIndex, BaseData>, __Cr_equal_to_7c429<OpIndex>, hash<OpIndex>>;
+pub type UnorderedMapEqualBaseData =
+    __unordered_map_equal<OpIndex, pair<OpIndex, BaseData>, equal_to<OpIndex>, hash<OpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_OpIndex_bedd =
-    __unordered_map_equal<OpIndex, pair<OpIndex, ValueType>, __Cr_equal_to_7c429<OpIndex>, hash<OpIndex>>;
+pub type UnorderedMapEqualValueType =
+    __unordered_map_equal<OpIndex, pair<OpIndex, ValueType>, equal_to<OpIndex>, hash<OpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_53b6 = __unordered_map_equal<
+pub type UnorderedMapEqualOpIndexSnapshotTableKey = __unordered_map_equal<
     WasmMemoryAddress,
-    pair<WasmMemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6>,
-    __Cr_equal_to_7c429<WasmMemoryAddress>,
+    pair<WasmMemoryAddress, SnapshotTableKeyKeyDataOpIndex_2>,
+    equal_to<WasmMemoryAddress>,
     hash<WasmMemoryAddress>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_1372 = __unordered_map_equal<
+pub type UnorderedMapEqualInlinedAllocation = __unordered_map_equal<
     *mut InlinedAllocation,
-    pair<*mut InlinedAllocation, *mut ZoneUnorderedSet_InlinedAllocation_ptr>,
-    __Cr_equal_to_7c429<*mut InlinedAllocation>,
+    pair<*mut InlinedAllocation, *mut ZoneUnorderedSetInlinedAllocation>,
+    equal_to<*mut InlinedAllocation>,
     hash<*mut InlinedAllocation>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_ValueNode_ptr_b64c = __unordered_map_equal<
+pub type UnorderedMapEqualVirtualObjectValueNode = __unordered_map_equal<
     *mut ValueNode,
     pair<*mut ValueNode, *mut VirtualObject>,
-    __Cr_equal_to_7c429<*mut ValueNode>,
-    __Cr_hash_1c9ed<*mut ValueNode>,
+    equal_to<*mut ValueNode>,
+    HashPtr<*mut ValueNode>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_Bytecode_8636 = __unordered_map_equal<
+pub type UnorderedMapEqualBytecodeSequenceNode = __unordered_map_equal<
     Bytecode,
-    pair<Bytecode, unique_ptr_BytecodeSequenceNode>,
-    __Cr_equal_to_7c429<u8>,
-    __Cr_hash_27b25<Bytecode>,
+    pair<Bytecode, UniquePtrBytecodeSequenceNode>,
+    equal_to<Bytecode>,
+    functional::hash<Bytecode>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __unordered_map_equal_Callable_ptr_b6aa = __unordered_map_equal<
-    *mut Callable,
-    pair<*mut Callable, usize>,
-    __Cr_equal_to_7c429<*mut Callable>,
-    __Cr_hash_1c9ed<*mut Callable>,
->;
+pub type UnorderedMapEqualUsizeCallable =
+    __unordered_map_equal<*mut Callable, pair<*mut Callable, usize>, equal_to<*mut Callable>, HashPtr<*mut Callable>>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_f57b = __unordered_map_equal<
+pub type UnorderedMapEqualAsyncCompileJob = __unordered_map_equal<
     *mut AsyncCompileJob,
-    pair<*mut AsyncCompileJob, unique_ptr_AsyncCompileJob>,
-    __Cr_equal_to_7c429<*mut AsyncCompileJob>,
-    __Cr_hash_1c9ed<*mut AsyncCompileJob>,
+    pair<*mut AsyncCompileJob, UniquePtrAsyncCompileJob>,
+    equal_to<*mut AsyncCompileJob>,
+    HashPtr<*mut AsyncCompileJob>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_24bb = __unordered_map_equal<
+pub type UnorderedMapEqualWasmWrapperHandleWeakPtrImportWrapperCacheKey = __unordered_map_equal<
     ImportWrapperCacheKey,
-    pair_9265,
-    __Cr_equal_to_7c429<ImportWrapperCacheKey>,
-    ImportWrapperCacheKey_Hash,
+    PairImportWrapperCacheKey,
+    equal_to<ImportWrapperCacheKey>,
+    ImportWrapperCacheKeyHash,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_NativeModule_ptr_59c6 = __unordered_map_equal<
+pub type UnorderedMapEqualNativeModuleInfo = __unordered_map_equal<
     *mut NativeModule,
-    pair<*mut NativeModule, unique_ptr_NativeModuleInfo>,
-    __Cr_equal_to_7c429<*mut NativeModule>,
-    __Cr_hash_1c9ed<*mut NativeModule>,
+    pair<*mut NativeModule, UniquePtrNativeModuleInfo>,
+    equal_to<*mut NativeModule>,
+    HashPtr<*mut NativeModule>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_NativeModule_ptr_ca4b = __unordered_map_equal<
+pub type UnorderedMapEqualWeakScriptHandle = __unordered_map_equal<
     *mut NativeModule,
-    pair<*mut NativeModule, vector_WeakScriptHandle>,
-    __Cr_equal_to_7c429<*mut NativeModule>,
-    __Cr_hash_1c9ed<*mut NativeModule>,
+    pair<*mut NativeModule, VectorWeakScriptHandle>,
+    equal_to<*mut NativeModule>,
+    HashPtr<*mut NativeModule>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_NativeModule_ptr_46c4 = __unordered_map_equal<
+pub type UnorderedMapEqualWasmCode = __unordered_map_equal<
     *mut NativeModule,
-    pair<*mut NativeModule, vector_WasmCode_ptr>,
-    __Cr_equal_to_7c429<*mut NativeModule>,
-    __Cr_hash_1c9ed<*mut NativeModule>,
+    pair<*mut NativeModule, VectorWasmCodePtrAllocator>,
+    equal_to<*mut NativeModule>,
+    HashPtr<*mut NativeModule>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_NativeModule_ptr_8cfd = __unordered_map_equal<
+pub type UnorderedMapEqualCodeToLogPerModule = __unordered_map_equal<
     *mut NativeModule,
-    pair<*mut NativeModule, WasmEngine_IsolateInfo_CodeToLogPerModule>,
-    __Cr_equal_to_7c429<*mut NativeModule>,
-    __Cr_hash_1c9ed<*mut NativeModule>,
+    pair<*mut NativeModule, CodeToLogPerModule>,
+    equal_to<*mut NativeModule>,
+    HashPtr<*mut NativeModule>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_2779 = __unordered_map_equal<
+pub type UnorderedMapEqualWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey = __unordered_map_equal<
     StackEntryWrapperCacheKey,
-    pair_90cb,
-    __Cr_equal_to_7c429<StackEntryWrapperCacheKey>,
-    StackEntryWrapperCacheKey_Hash,
+    PairStackEntryWrapperCacheKey,
+    equal_to<StackEntryWrapperCacheKey>,
+    StackEntryWrapperCacheKeyHash,
 >;
 
 #[cfg(feature = "testing")]
-pub type __unordered_map_equal_WasmOpcode_6b85 = __unordered_map_equal<
+pub type UnorderedMapEqualInstructionStatisticsEntry = __unordered_map_equal<
     WasmOpcode,
-    pair<WasmOpcode, InstructionStatistics_Entry>,
-    __Cr_equal_to_7c429<u32>,
-    __Cr_hash_27b25<u32>,
+    pair<WasmOpcode, InstructionStatisticsEntry>,
+    equal_to<u32>,
+    functional::hash<u32>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_String16_6a25 =
-    __unordered_map_equal<String16, pair_const_String16_041c, __Cr_equal_to_7c429<String16>, hash_String16>;
+pub type UnorderedMapEqualV8DebuggerScript =
+    __unordered_map_equal<String16, PairString16Const, equal_to<String16>, HashString16>;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_String16_1dda = __unordered_map_equal<
-    String16,
-    pair<String16, unique_ptr_Global_Script>,
-    __Cr_equal_to_7c429<String16>,
-    hash_String16,
+pub type UnorderedMapEqualScript =
+    __unordered_map_equal<String16, pair<String16, UniquePtrScript>, equal_to<String16>, HashString16>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapEqualValueUniquePtr =
+    __unordered_map_equal<String16, pair<String16, UniquePtrValue>, equal_to<String16>, HashString16>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapEqualI32UnorderedSet =
+    __unordered_map_equal<String16, pair<String16, UnorderedSetI32EqualTo>, equal_to<String16>, HashString16>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapEqualI32VectorString16 =
+    __unordered_map_equal<String16, pair<String16, VectorI32Allocator>, equal_to<String16>, HashString16>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapEqualI32PairVector =
+    __unordered_map_equal<String16, pair<String16, VectorI32PairAllocatorI32>, equal_to<String16>, HashString16>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapEqualPropertyPreview =
+    __unordered_map_equal<String16, pair<String16, *mut PropertyPreview>, equal_to<String16>, HashString16>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapEqualStackFrame = __unordered_map_equal<
+    CachedStackFrameKey,
+    PairCachedStackFrameKeyConst,
+    CachedStackFrameKeyEqual,
+    CachedStackFrameKeyHash,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_String16_5698 =
-    __unordered_map_equal<String16, pair<String16, unique_ptr_Value>, __Cr_equal_to_7c429<String16>, hash_String16>;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_equal_String16_14c3 =
-    __unordered_map_equal<String16, pair<String16, unordered_set_i32>, __Cr_equal_to_7c429<String16>, hash_String16>;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_equal_String16_9ec0 =
-    __unordered_map_equal<String16, pair<String16, vector_i32>, __Cr_equal_to_7c429<String16>, hash_String16>;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_equal_String16_7d4d =
-    __unordered_map_equal<String16, pair<String16, vector_pair_i32_i32>, __Cr_equal_to_7c429<String16>, hash_String16>;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_equal_String16_bdd2 =
-    __unordered_map_equal<String16, pair<String16, *mut PropertyPreview>, __Cr_equal_to_7c429<String16>, hash_String16>;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_equal_e3c6 = __unordered_map_equal<
-    V8Debugger_CachedStackFrameKey,
-    pair_d8d8,
-    V8Debugger_CachedStackFrameKey_Equal,
-    V8Debugger_CachedStackFrameKey_Hash,
->;
-
-#[cfg(feature = "v8")]
-pub type __unordered_map_equal_35e1 = __unordered_map_equal<
+pub type UnorderedMapEqualI32V8DebuggerAgentImpl = __unordered_map_equal<
     *mut V8DebuggerAgentImpl,
     pair<*mut V8DebuggerAgentImpl, i32>,
-    __Cr_equal_to_7c429<*mut V8DebuggerAgentImpl>,
-    __Cr_hash_1c9ed<*mut V8DebuggerAgentImpl>,
+    equal_to<*mut V8DebuggerAgentImpl>,
+    HashPtr<*mut V8DebuggerAgentImpl>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_9cda = __unordered_map_equal<
+pub type UnorderedMapEqualI32V8RuntimeAgentImpl = __unordered_map_equal<
     *mut V8RuntimeAgentImpl,
     pair<*mut V8RuntimeAgentImpl, i32>,
-    __Cr_equal_to_7c429<*mut V8RuntimeAgentImpl>,
-    __Cr_hash_1c9ed<*mut V8RuntimeAgentImpl>,
+    equal_to<*mut V8RuntimeAgentImpl>,
+    HashPtr<*mut V8RuntimeAgentImpl>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_void_ptr_04d1 = __unordered_map_equal<
+pub type UnorderedMapEqualAsyncStackTraceVoid = __unordered_map_equal<
     *mut rt::c_void,
-    pair_const_void_ptr_43a2,
-    __Cr_equal_to_7c429<*mut rt::c_void>,
-    __Cr_hash_1c9ed<*mut rt::c_void>,
+    PairVoidPtrConstAsyncStackTrace,
+    equal_to<*mut rt::c_void>,
+    HashPtr<*mut rt::c_void>,
 >;
 
-pub type __unordered_map_equal_void_ptr_820f = __unordered_map_equal<
+pub type UnorderedMapEqualUsizeVoid_2 = __unordered_map_equal<
     *mut rt::c_void,
     pair<*mut rt::c_void, usize>,
-    __Cr_equal_to_7c429<*mut rt::c_void>,
-    __Cr_hash_1c9ed<*mut rt::c_void>,
+    equal_to<*mut rt::c_void>,
+    HashPtr<*mut rt::c_void>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __unordered_map_equal_void_ptr_0e93 = __unordered_map_equal<
+pub type UnorderedMapEqualSerializerReference = __unordered_map_equal<
     *mut rt::c_void,
     pair<*mut rt::c_void, SerializerReference>,
-    __Cr_equal_to_7c429<*mut rt::c_void>,
-    __Cr_hash_1c9ed<*mut rt::c_void>,
+    equal_to<*mut rt::c_void>,
+    HashPtr<*mut rt::c_void>,
 >;
 
-pub type __unordered_map_equal_void_ptr_df53 = __unordered_map_equal<
+pub type UnorderedMapEqualVoidPtrVoid = __unordered_map_equal<
     *mut rt::c_void,
     pair<*mut rt::c_void, *mut rt::c_void>,
-    __Cr_equal_to_7c429<*mut rt::c_void>,
-    __Cr_hash_1c9ed<*mut rt::c_void>,
+    equal_to<*mut rt::c_void>,
+    HashPtr<*mut rt::c_void>,
 >;
 
 impl<_Key: Copy, T: Copy, _Pred: Copy, _Hash: Copy> __unordered_map_equal<_Key, pair<_Key, T>, _Pred, _Hash> {
@@ -2601,210 +2420,226 @@ impl<_Key: Copy, T: Copy, _Pred: Copy, _Hash: Copy> __unordered_map_equal<_Key, 
     pub unsafe fn new() -> Self { Self { _empty: 0, _of: std::marker::PhantomData } }
 
     #[inline]
-    pub unsafe fn new_T(__p: _Pred) -> Self { Self { _empty: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn from_p(__p: _Pred) -> Self { Self { _empty: 0, _of: std::marker::PhantomData } }
 }
 
 impl<T: Copy>
-    __unordered_map_equal<
-        basic_string<i8>,
-        pair<basic_string<i8>, T>,
-        __Cr_equal_to_7c429<basic_string<i8>>,
-        hash_string,
-    >
+    __unordered_map_equal<basic_string<i8>, pair<basic_string<i8>, T>, equal_to<basic_string<i8>>, HashString>
 {
     #[inline]
-    pub unsafe fn __Cr_call_T_T_const_ab127(
-        self,
-        __x: *const pair<basic_string<i8>, T>,
-        __y: *const pair<basic_string<i8>, T>,
-    ) -> bool {
-        __Cr_equal_to_7c429::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData }
-            .call_string_ref(&raw const (*__x).first, &raw const (*__y).first)
+    pub unsafe fn call(self, __x: *const pair<basic_string<i8>, T>, __y: *const pair<basic_string<i8>, T>) -> bool {
+        equal_to::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData }
+            .call_string(&raw const (*__x).first, &raw const (*__y).first)
     }
 
     #[inline]
-    pub unsafe fn call_string_ref(self, __x: *const pair<basic_string<i8>, T>, __y: *const basic_string<i8>) -> bool {
-        __Cr_equal_to_7c429::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData }
-            .call_string_ref(&raw const (*__x).first, __y)
+    pub unsafe fn call_y_string_2(self, __x: *const pair<basic_string<i8>, T>, __y: *const basic_string<i8>) -> bool {
+        equal_to::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData }
+            .call_string(&raw const (*__x).first, __y)
     }
 }
 
-impl<T: Copy, U: Copy, _Hash: Copy>
-    __unordered_map_equal<*const T, pair<*const T, U>, __Cr_equal_to_7c429<*const T>, _Hash>
+impl<T: Copy, U: Copy, _Hash: Copy> __unordered_map_equal<*const T, pair<*const T, U>, equal_to<*const T>, _Hash> {
+    #[inline]
+    pub unsafe fn call_y_ptr_pair(self, __x: *const pair<*const T, U>, __y: *const T) -> bool {
+        equal_to::<*const T> { _empty: 0, _of: std::marker::PhantomData }.call_3((*__x).first, __y)
+    }
+
+    #[inline]
+    pub unsafe fn call_y_ptr_pair_2(self, __x: pair<*const T, U>, __y: *const T) -> bool {
+        equal_to::<*const T> { _empty: 0, _of: std::marker::PhantomData }.call_3(__x.first, __y)
+    }
+}
+
+impl<T: Copy, U: Copy, _Hash: Copy> __unordered_map_equal<*mut T, pair<*mut T, U>, equal_to<*mut T>, _Hash> {
+    #[inline]
+    pub unsafe fn call_y(self, __x: pair<*mut T, U>, __y: *mut T) -> bool {
+        equal_to::<*mut T> { _empty: 0, _of: std::marker::PhantomData }.call_ptr(__x.first, __y)
+    }
+
+    #[inline]
+    pub unsafe fn call_y_ptr_pair_3(self, __x: *const pair<*mut T, U>, __y: *mut T) -> bool {
+        equal_to::<*mut T> { _empty: 0, _of: std::marker::PhantomData }.call_ptr((*__x).first, __y)
+    }
+}
+
+impl<T: Copy, _Hash: Copy> __unordered_map_equal<i32, pair<i32, T>, equal_to<i32>, _Hash> {
+    #[inline]
+    pub unsafe fn call_y_pair(self, __x: pair<i32, T>, __y: i32) -> bool {
+        equal_to::<i32> { _empty: 0, _of: std::marker::PhantomData }.call_5(__x.first, __y)
+    }
+
+    #[inline]
+    pub unsafe fn call_y_pair_2(self, __x: *const pair<i32, T>, __y: i32) -> bool {
+        equal_to::<i32> { _empty: 0, _of: std::marker::PhantomData }.call_5((*__x).first, __y)
+    }
+}
+
+impl<T: Copy, U: Copy>
+    __unordered_map_equal<pair<i32, T>, pair<pair<i32, T>, U>, equal_to<pair<i32, T>>, hash<pair<i32, T>>>
 {
     #[inline]
-    pub unsafe fn __Cr_call_T_T_const_c13d9(self, __x: *const pair<*const T, U>, __y: *const T) -> bool {
-        __Cr_equal_to_7c429::<*const T> { _empty: 0, _of: std::marker::PhantomData }
-            .__Cr_call_T_T_const_1419d((*__x).first, __y)
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_call_T_T_const_de733(self, __x: pair<*const T, U>, __y: *const T) -> bool {
-        __Cr_equal_to_7c429::<*const T> { _empty: 0, _of: std::marker::PhantomData }
-            .__Cr_call_T_T_const_1419d(__x.first, __y)
-    }
-}
-
-impl<T: Copy, U: Copy, _Hash: Copy> __unordered_map_equal<*mut T, pair<*mut T, U>, __Cr_equal_to_7c429<*mut T>, _Hash> {
-    #[inline]
-    pub unsafe fn __Cr_call_T_T_const_84e71(self, __x: pair<*mut T, U>, __y: *mut T) -> bool {
-        __Cr_equal_to_7c429::<*mut T> { _empty: 0, _of: std::marker::PhantomData }
-            .__Cr_call_T_T_const_5f213(__x.first, __y)
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_call_T_T_const_5efcd(self, __x: *const pair<*mut T, U>, __y: *mut T) -> bool {
-        __Cr_equal_to_7c429::<*mut T> { _empty: 0, _of: std::marker::PhantomData }
-            .__Cr_call_T_T_const_5f213((*__x).first, __y)
-    }
-}
-
-impl<T: Copy, _Hash: Copy> __unordered_map_equal<i32, pair<i32, T>, __Cr_equal_to_7c429<i32>, _Hash> {
-    #[inline]
-    pub unsafe fn __Cr_call_T_T_const_69233(self, __x: pair<i32, T>, __y: i32) -> bool {
-        __Cr_equal_to_7c429::<i32> { _empty: 0, _of: std::marker::PhantomData }
-            .__Cr_call_T_T_const_d51b9(__x.first, __y)
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_call_T_T_const_5d297(self, __x: *const pair<i32, T>, __y: i32) -> bool {
-        __Cr_equal_to_7c429::<i32> { _empty: 0, _of: std::marker::PhantomData }
-            .__Cr_call_T_T_const_d51b9((*__x).first, __y)
+    pub unsafe fn call_y_i32(self, __x: pair<pair<i32, T>, U>, __y: pair<i32, T>) -> bool
+    where
+        pair<i32, T>: utility::Eq<i32, T>,
+    {
+        equal_to::<pair<i32, T>> { _empty: 0, _of: std::marker::PhantomData }.call_pair(__x.first, __y)
     }
 }
 
 #[cfg(feature = "torque_base")]
 impl<T: Copy>
     __unordered_map_equal<
-        vector_const_Type_ptr,
-        pair<vector_const_Type_ptr, T>,
-        __Cr_equal_to_7c429<vector_const_Type_ptr>,
-        hash<vector_const_Type_ptr>,
+        VectorTypePtrAllocator,
+        pair<VectorTypePtrAllocator, T>,
+        equal_to<VectorTypePtrAllocator>,
+        hash<VectorTypePtrAllocator>,
     >
 {
     #[inline]
-    pub unsafe fn call_vector_const_Type_ptr_ref(
+    pub unsafe fn call_y_type(
         self,
-        __x: *const pair<vector_const_Type_ptr, T>,
-        __y: *const vector_const_Type_ptr,
+        __x: *const pair<VectorTypePtrAllocator, T>,
+        __y: *const VectorTypePtrAllocator,
     ) -> bool {
-        __Cr_equal_to_7c429::<vector_const_Type_ptr> { _empty: 0, _of: std::marker::PhantomData }
-            .call_vector_const_Type_ptr_ref(&raw const (*__x).first, __y)
+        equal_to::<VectorTypePtrAllocator> { _empty: 0, _of: std::marker::PhantomData }
+            .call_type_ptr_vector(&raw const (*__x).first, __y)
     }
 }
 
-impl<T: Copy, _Hash: Copy> __unordered_map_equal<u32, pair<u32, T>, __Cr_equal_to_7c429<u32>, _Hash> {
+impl<T: Copy, _Hash: Copy> __unordered_map_equal<u32, pair<u32, T>, equal_to<u32>, _Hash> {
     #[inline]
-    pub unsafe fn __Cr_call_T_T_const_3a7cf(self, __x: pair<u32, T>, __y: u32) -> bool {
-        __Cr_equal_to_7c429::<u32> { _empty: 0, _of: std::marker::PhantomData }
-            .__Cr_call_T_T_const_93df7(__x.first, __y)
+    pub unsafe fn call_y_pair_3(self, __x: pair<u32, T>, __y: u32) -> bool {
+        equal_to::<u32> { _empty: 0, _of: std::marker::PhantomData }.call_5(__x.first, __y)
     }
 
     #[inline]
-    pub unsafe fn call_u32_ref(self, __x: *const pair<u32, T>, __y: u32) -> bool {
-        __Cr_equal_to_7c429::<u32> { _empty: 0, _of: std::marker::PhantomData }
-            .__Cr_call_T_T_const_93df7((*__x).first, __y)
+    pub unsafe fn call_y_u32(self, __x: *const pair<u32, T>, __y: u32) -> bool {
+        equal_to::<u32> { _empty: 0, _of: std::marker::PhantomData }.call_5((*__x).first, __y)
     }
 }
 
-impl<T: Copy, _Hash: Copy> __unordered_map_equal<usize, pair<usize, T>, __Cr_equal_to_7c429<usize>, _Hash> {
+impl<T: Copy, _Hash: Copy> __unordered_map_equal<usize, pair<usize, T>, equal_to<usize>, _Hash> {
     #[inline]
-    pub unsafe fn __Cr_call_T_usize_ref_const_a3099(self, __x: pair<usize, T>, __y: usize) -> bool {
-        __Cr_equal_to_7c429::<usize> { _empty: 0, _of: std::marker::PhantomData }.call_usize_ref(__x.first, __y)
+    pub unsafe fn call_y_usize(self, __x: pair<usize, T>, __y: usize) -> bool {
+        equal_to::<usize> { _empty: 0, _of: std::marker::PhantomData }.call_usize(__x.first, __y)
     }
 }
 
-impl<T: Copy> __unordered_map_equal<usize, pair<usize, T>, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>> {
+impl<T: Copy> __unordered_map_equal<usize, pair<usize, T>, equal_to<usize>, functional::hash<usize>> {
     #[inline]
-    pub unsafe fn __Cr_call_T_usize_ref_const_390fd(self, __x: *const pair<usize, T>, __y: usize) -> bool {
-        __Cr_equal_to_7c429::<usize> { _empty: 0, _of: std::marker::PhantomData }.call_usize_ref((*__x).first, __y)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> __unordered_map_equal<Tagged_HeapObject, pair<Tagged_HeapObject, T>, Object_KeyEqualSafe, Object_Hasher> {
-    #[inline]
-    pub unsafe fn call_Tagged_HeapObject_ref(self, __x: pair<Tagged_HeapObject, T>, __y: Tagged_HeapObject) -> bool {
-        Object_KeyEqualSafe { _empty: 0 }.call(
-            Tagged_Object::new_TaggedImpl_1_usize(__x.first.base),
-            Tagged_Object::new_TaggedImpl_1_usize(__y.base),
-        )
+    pub unsafe fn call_y_usize_2(self, __x: *const pair<usize, T>, __y: usize) -> bool {
+        equal_to::<usize> { _empty: 0, _of: std::marker::PhantomData }.call_usize((*__x).first, __y)
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> __unordered_map_equal<OpIndex, pair<OpIndex, T>, __Cr_equal_to_7c429<OpIndex>, hash<OpIndex>> {
+impl<T: Copy> __unordered_map_equal<TaggedHeapObject, pair<TaggedHeapObject, T>, KeyEqualSafe, ObjectHasher> {
     #[inline]
-    pub unsafe fn __Cr_call_T_OpIndex_ref_const_35469(self, __x: *const pair<OpIndex, T>, __y: OpIndex) -> bool {
-        __Cr_equal_to_7c429::<OpIndex> { _empty: 0, _of: std::marker::PhantomData }.call_OpIndex_ref((*__x).first, __y)
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_call_T_OpIndex_ref_const_dcefd(self, __x: pair<OpIndex, T>, __y: OpIndex) -> bool {
-        __Cr_equal_to_7c429::<OpIndex> { _empty: 0, _of: std::marker::PhantomData }.call_OpIndex_ref(__x.first, __y)
+    pub unsafe fn call_y_heap_object_tagged_pair(self, __x: pair<TaggedHeapObject, T>, __y: TaggedHeapObject) -> bool {
+        KeyEqualSafe { _empty: 0 }
+            .call(TaggedObject::from_tagged_impl(__x.first.base), TaggedObject::from_tagged_impl(__y.base))
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> __unordered_map_equal<String16, pair<String16, T>, __Cr_equal_to_7c429<String16>, hash_String16> {
+impl<T: Copy> __unordered_map_equal<OpIndex, pair<OpIndex, T>, equal_to<OpIndex>, hash<OpIndex>> {
     #[inline]
-    pub unsafe fn call_String16_ref(self, __x: *const pair<String16, T>, __y: *const String16) -> bool {
-        __Cr_equal_to_7c429::<String16> { _empty: 0, _of: std::marker::PhantomData }
-            .call_String16_ref(&raw const (*__x).first, __y)
+    pub unsafe fn call_y_op_index(self, __x: *const pair<OpIndex, T>, __y: OpIndex) -> bool {
+        equal_to::<OpIndex> { _empty: 0, _of: std::marker::PhantomData }.call_op_index((*__x).first, __y)
+    }
+
+    #[inline]
+    pub unsafe fn call_y_op_index_2(self, __x: pair<OpIndex, T>, __y: OpIndex) -> bool {
+        equal_to::<OpIndex> { _empty: 0, _of: std::marker::PhantomData }.call_op_index(__x.first, __y)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __hash_map_iterator<_HashIterator> {
-    pub __i_: _HashIterator,
+    pub __i: _HashIterator,
 }
 
 impl<T: Copy, U: Copy> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { __i_: __hash_iterator::<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>::new() }
+        Self { __i: __hash_iterator::<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>::new() }
     }
 
     #[inline]
-    pub unsafe fn new_T(__i: __hash_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>) -> Self {
-        Self { __i_: __i }
+    pub unsafe fn from___hash_value_type(
+        __i: __hash_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>,
+    ) -> Self {
+        Self { __i }
     }
 
     #[inline]
-    pub unsafe fn op_deref(self) -> *mut pair<T, U> { self.__i_.op_deref() }
+    pub unsafe fn deref(self) -> *mut pair<T, U> { self.__i.deref() }
 
     #[inline]
-    pub unsafe fn op_arrow(self) -> *mut pair<T, U> {
-        pointer_traits::<*mut pair<T, U>>::pointer_to(self.__i_.op_deref())
-    }
+    pub unsafe fn arrow(self) -> *mut pair<T, U> { pointer_traits::<*mut pair<T, U>>::pointer_to(self.__i.deref()) }
 
     #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        __hash_iterator::<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>::op_inc(&raw mut (*this).__i_);
+    pub unsafe fn inc(this: *mut Self) -> *mut Self {
+        __hash_iterator::<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>::inc(&raw mut (*this).__i);
         this
     }
 
     #[inline]
-    pub unsafe fn op_post_inc(this: *mut Self, p1: i32) -> Self {
+    pub unsafe fn post_inc(this: *mut Self, p1: i32) -> Self {
         let t = *this;
-        Self::op_inc(this);
+        Self::inc(this);
         t
     }
 }
 
 #[inline]
-pub unsafe fn __Cr_op_eq_T_T_95895<T: Copy, U: Copy>(
+pub unsafe fn eq<T: Copy, U: Copy>(
     __x: __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>,
     __y: __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>,
 ) -> bool {
-    __Cr_op_eq_T_T_1717d::<__hash_value_type<T, U>, pair<T, U>>(__x.__i_, __y.__i_)
+    hash_table::eq::<__hash_value_type<T, U>, pair<T, U>>(__x.__i, __y.__i)
+}
+
+impl<T: Copy, U: Copy> New_2
+    for __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>
+{
+    #[inline(always)]
+    unsafe fn new() -> Self {
+        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>::new()
+    }
+}
+
+impl<T: Copy, U: Copy> New<__hash_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>
+    for __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>
+{
+    #[inline(always)]
+    unsafe fn new(__i: __hash_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>) -> Self {
+        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>::from___hash_value_type(__i)
+    }
+}
+
+impl<T: Copy, U: Copy> Inc
+    for __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>
+{
+    #[inline(always)]
+    unsafe fn inc(this: *mut Self) -> *mut Self {
+        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>::inc(this)
+    }
+}
+
+impl<T: Copy, U: Copy> unique_array::Eq<__hash_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>
+    for __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>
+{
+    #[inline(always)]
+    unsafe fn eq(__x: Self, __y: Self) -> bool { eq::<T, U>(__x, __y) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __hash_map_const_iterator<_HashIterator> {
-    pub __i_: _HashIterator,
+    pub __i: _HashIterator,
 }
 
 impl<T: Copy, U: Copy>
@@ -2812,55 +2647,80 @@ impl<T: Copy, U: Copy>
 {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { __i_: __hash_const_iterator::<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>::new() }
+        Self { __i: __hash_const_iterator::<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>::new() }
     }
 
     #[inline]
-    pub unsafe fn __Cr_new_T_92fa9(
+    pub unsafe fn from___hash_value_type(
         __i: __hash_const_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>,
     ) -> Self {
-        Self { __i_: __i }
+        Self { __i }
     }
 
     #[inline]
-    pub unsafe fn __Cr_new_T_f60d3(
+    pub unsafe fn from___hash_value_type_hash_iterator(
         __i: __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>,
     ) -> Self {
         Self {
-            __i_: __hash_const_iterator::<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>::__Cr_new_T_f085d(
-                __i.__i_,
+            __i: __hash_const_iterator::<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>::from___hash_node(
+                __i.__i,
             ),
         }
     }
 
     #[inline]
-    pub unsafe fn op_deref(self) -> *const pair<T, U> { self.__i_.op_deref() }
+    pub unsafe fn deref(self) -> *const pair<T, U> { self.__i.deref() }
 
     #[inline]
-    pub unsafe fn op_arrow(self) -> *const pair<T, U> {
-        pointer_traits::<*const pair<T, U>>::pointer_to(self.__i_.op_deref())
-    }
+    pub unsafe fn arrow(self) -> *const pair<T, U> { pointer_traits::<*const pair<T, U>>::pointer_to(self.__i.deref()) }
 
     #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        __hash_const_iterator::<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>::op_inc(&raw mut (*this).__i_);
+    pub unsafe fn inc(this: *mut Self) -> *mut Self {
+        __hash_const_iterator::<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>::inc(&raw mut (*this).__i);
         this
     }
 }
 
 #[inline]
-pub unsafe fn __Cr_op_eq_T_T_7a4cb<T: Copy, U: Copy>(
+pub unsafe fn eq_hash_const_iterator<T: Copy, U: Copy>(
     __x: __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>,
     __y: __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>,
 ) -> bool {
-    __Cr_op_eq_T_T_6fbb5::<__hash_value_type<T, U>, pair<T, U>>(__x.__i_, __y.__i_)
+    hash_table::eq_hash_const_iterator::<__hash_value_type<T, U>, pair<T, U>>(__x.__i, __y.__i)
+}
+
+impl<T: Copy, U: Copy> scope::New
+    for __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>
+{
+    #[inline(always)]
+    unsafe fn new() -> Self {
+        __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>::new()
+    }
+}
+
+impl<T: Copy, U: Copy> segmented_table::Inc
+    for __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>
+{
+    #[inline(always)]
+    unsafe fn inc(this: *mut Self) -> *mut Self {
+        __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>::inc(
+            this,
+        )
+    }
+}
+
+impl<T: Copy, U: Copy> unique_array::Eq<__hash_const_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>
+    for __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>
+{
+    #[inline(always)]
+    unsafe fn eq(__x: Self, __y: Self) -> bool { eq_hash_const_iterator::<T, U>(__x, __y) }
 }
 
 #[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr_unordered_map_7b685<_Key, _Tp, _Hash, _Pred = __Cr_equal_to_7c429<_Key>> {
-    pub __table_: __Cr___hash_table_51e7d<
+pub struct UnorderedMapPairZoneAllocator<_Key, _Tp, _Hash, _Pred = equal_to<_Key>> {
+    pub __table: HashTableZoneAllocator<
         __hash_value_type<_Key, _Tp>,
         __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
         __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
@@ -2870,33 +2730,31 @@ pub struct __Cr_unordered_map_7b685<_Key, _Tp, _Hash, _Pred = __Cr_equal_to_7c42
 }
 
 #[cfg(feature = "v8")]
-pub type unordered_map_const_Block_ptr_edf5 =
-    __Cr_unordered_map_7b685<*const Block, IterationCount, hash<*const Block>>;
+pub type UnorderedMapIterationCount = UnorderedMapPairZoneAllocator<*const Block, IterationCount, hash<*const Block>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_const_Block_ptr_640b =
-    __Cr_unordered_map_7b685<*const Block, LoopFinder_LoopInfo, hash<*const Block>>;
+pub type UnorderedMapLoopInfo = UnorderedMapPairZoneAllocator<*const Block, LoopFinderLoopInfo, hash<*const Block>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_const_LoadOp_ptr_bb07 = __Cr_unordered_map_7b685<
+pub type UnorderedMapSimd128ReplaceLaneOp = UnorderedMapPairZoneAllocator<
     *const LoadOp,
     *const Simd128ReplaceLaneOp,
     hash<*const LoadOp>,
-    __Cr_equal_to_7c429<*const LoadOp>,
+    equal_to<*const LoadOp>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_ab8d = __Cr_unordered_map_7b685<
+pub type UnorderedMapOpIndexSimd128ReplaceLaneOp = UnorderedMapPairZoneAllocator<
     *const Simd128ReplaceLaneOp,
     OpIndex,
     hash<*const Simd128ReplaceLaneOp>,
-    __Cr_equal_to_7c429<*const Simd128ReplaceLaneOp>,
+    equal_to<*const Simd128ReplaceLaneOp>,
 >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr_unordered_map_1adad<_Key, _Tp, _Hash, _Pred> {
-    pub __table_: __Cr___hash_table_761e3<
+pub struct unordered_map<_Key, _Tp, _Hash, _Pred> {
+    pub __table: __hash_table<
         __hash_value_type<_Key, _Tp>,
         __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
         __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
@@ -2906,916 +2764,675 @@ pub struct __Cr_unordered_map_1adad<_Key, _Tp, _Hash, _Pred> {
 }
 
 #[cfg(feature = "v8")]
-pub type unordered_map_53e1 = __Cr_unordered_map_1adad<
-    *const BasicBlock,
-    *const BasicBlock,
-    __Cr_hash_1c9ed<*const BasicBlock>,
-    __Cr_equal_to_7c429<*const BasicBlock>,
->;
+pub type UnorderedMapBasicBlockBasicBlock =
+    unordered_map<*const BasicBlock, *const BasicBlock, HashPtr<*const BasicBlock>, equal_to<*const BasicBlock>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_3226 = __Cr_unordered_map_1adad<
-    *const BasicBlock,
-    vector_const_NodeBase_ptr,
-    __Cr_hash_1c9ed<*const BasicBlock>,
-    __Cr_equal_to_7c429<*const BasicBlock>,
->;
+pub type UnorderedMapNodeBase =
+    unordered_map<*const BasicBlock, VectorNodeBase, HashPtr<*const BasicBlock>, equal_to<*const BasicBlock>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_445e = __Cr_unordered_map_1adad<
-    *const BasicBlock,
-    vector_GeneratorSplitEdge,
-    __Cr_hash_1c9ed<*const BasicBlock>,
-    __Cr_equal_to_7c429<*const BasicBlock>,
->;
+pub type UnorderedMapGeneratorSplitEdge =
+    unordered_map<*const BasicBlock, VectorGeneratorSplitEdge, HashPtr<*const BasicBlock>, equal_to<*const BasicBlock>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_8680 = __Cr_unordered_map_7b685<
-    *const BasicBlock,
-    *mut Block,
-    hash<*const BasicBlock>,
-    __Cr_equal_to_7c429<*const BasicBlock>,
->;
+pub type UnorderedMapBlock =
+    UnorderedMapPairZoneAllocator<*const BasicBlock, *mut Block, hash<*const BasicBlock>, equal_to<*const BasicBlock>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_const_DeoptFrame_ptr_i32 = __Cr_unordered_map_1adad<
-    *const DeoptFrame,
-    i32,
-    __Cr_hash_1c9ed<*const DeoptFrame>,
-    __Cr_equal_to_7c429<*const DeoptFrame>,
->;
+pub type UnorderedMapI32DeoptFrame =
+    unordered_map<*const DeoptFrame, i32, HashPtr<*const DeoptFrame>, equal_to<*const DeoptFrame>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_b376 = __Cr_unordered_map_1adad<
-    *const NodeBase,
-    *const BasicBlock,
-    __Cr_hash_1c9ed<*const NodeBase>,
-    __Cr_equal_to_7c429<*const NodeBase>,
->;
+pub type UnorderedMapBasicBlockNodeBase =
+    unordered_map<*const NodeBase, *const BasicBlock, HashPtr<*const NodeBase>, equal_to<*const NodeBase>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_fc36 =
-    __Cr_unordered_map_7b685<*const NodeBase, OpIndex, hash<*const NodeBase>, __Cr_equal_to_7c429<*const NodeBase>>;
+pub type UnorderedMapOpIndexNodeBase =
+    UnorderedMapPairZoneAllocator<*const NodeBase, OpIndex, hash<*const NodeBase>, equal_to<*const NodeBase>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_const_VirtualObject_ptr_i32 = __Cr_unordered_map_1adad<
-    *const VirtualObject,
-    i32,
-    __Cr_hash_1c9ed<*const VirtualObject>,
-    __Cr_equal_to_7c429<*const VirtualObject>,
->;
+pub type UnorderedMapI32VirtualObject =
+    unordered_map<*const VirtualObject, i32, HashPtr<*const VirtualObject>, equal_to<*const VirtualObject>>;
 
 #[cfg(feature = "torque_base")]
-pub type unordered_map_1b46 = __Cr_unordered_map_1adad<
-    *const ClassType,
-    *mut InstanceTypeTree,
-    __Cr_hash_1c9ed<*const ClassType>,
-    __Cr_equal_to_7c429<*const ClassType>,
->;
+pub type UnorderedMapInstanceTypeTree =
+    unordered_map<*const ClassType, *mut InstanceTypeTree, HashPtr<*const ClassType>, equal_to<*const ClassType>>;
 
 #[cfg(feature = "torque_base")]
-pub type unordered_map_const_Declarable_ptr_usize = __Cr_unordered_map_1adad<
-    *const Declarable,
-    usize,
-    __Cr_hash_1c9ed<*const Declarable>,
-    __Cr_equal_to_7c429<*const Declarable>,
->;
+pub type UnorderedMapUsizeDeclarable =
+    unordered_map<*const Declarable, usize, HashPtr<*const Declarable>, equal_to<*const Declarable>>;
 
 #[cfg(feature = "torque_base")]
-pub type unordered_map_9a6c = __Cr_unordered_map_1adad<
-    *const Expression,
-    *const Identifier,
-    __Cr_hash_1c9ed<*const Expression>,
-    __Cr_equal_to_7c429<*const Expression>,
->;
+pub type UnorderedMapIdentifier =
+    unordered_map<*const Expression, *const Identifier, HashPtr<*const Expression>, equal_to<*const Expression>>;
 
 #[cfg(feature = "torque_base")]
-pub type unordered_map_const_Field_ptr_5242 = __Cr_unordered_map_1adad<
-    *const Field,
-    set_SourcePosition,
-    __Cr_hash_1c9ed<*const Field>,
-    __Cr_equal_to_7c429<*const Field>,
->;
+pub type UnorderedMapSourcePosition =
+    unordered_map<*const Field, SetSourcePosition, HashPtr<*const Field>, equal_to<*const Field>>;
 
 #[cfg(feature = "torque_base")]
-pub type unordered_map_const_Field_ptr_usize =
-    __Cr_unordered_map_1adad<*const Field, usize, __Cr_hash_1c9ed<*const Field>, __Cr_equal_to_7c429<*const Field>>;
+pub type UnorderedMapUsizeField = unordered_map<*const Field, usize, HashPtr<*const Field>, equal_to<*const Field>>;
 
 #[cfg(feature = "torque_base")]
-pub type unordered_map_const_Value_ptr_usize =
-    __Cr_unordered_map_1adad<*const Value, usize, __Cr_hash_1c9ed<*const Value>, __Cr_equal_to_7c429<*const Value>>;
+pub type UnorderedMapUsizeValue = unordered_map<*const Value, usize, HashPtr<*const Value>, equal_to<*const Value>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_9650 = __Cr_unordered_map_1adad<
-    *const WasmCode,
-    unique_ptr_DebugSideTable,
-    __Cr_hash_1c9ed<*const WasmCode>,
-    __Cr_equal_to_7c429<*const WasmCode>,
->;
+pub type UnorderedMapDebugSideTable =
+    unordered_map<*const WasmCode, UniquePtrDebugSideTable, HashPtr<*const WasmCode>, equal_to<*const WasmCode>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_dce0 = __Cr_unordered_map_1adad<
-    *const WasmCode,
-    UniqueArray<u8>,
-    __Cr_hash_1c9ed<*const WasmCode>,
-    __Cr_equal_to_7c429<*const WasmCode>,
->;
+pub type UnorderedMapU8 =
+    unordered_map<*const WasmCode, UniqueArray<u8>, HashPtr<*const WasmCode>, equal_to<*const WasmCode>>;
 
-pub type unordered_map_const_void_ptr_void_ptr_ptr = __Cr_unordered_map_1adad<
-    *const rt::c_void,
-    *mut *const rt::c_void,
-    __Cr_hash_1c9ed<*const rt::c_void>,
-    __Cr_equal_to_7c429<*const rt::c_void>,
->;
+pub type UnorderedMapVoidPtrPtr =
+    unordered_map<*const rt::c_void, *mut *const rt::c_void, HashPtr<*const rt::c_void>, equal_to<*const rt::c_void>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_const_void_ptr_605c = __Cr_unordered_map_1adad<
-    *const rt::c_void,
-    weak_ptr<BackingStore>,
-    __Cr_hash_1c9ed<*const rt::c_void>,
-    __Cr_equal_to_7c429<*const rt::c_void>,
->;
+pub type UnorderedMapBackingStore =
+    unordered_map<*const rt::c_void, weak_ptr<BackingStore>, HashPtr<*const rt::c_void>, equal_to<*const rt::c_void>>;
 
-pub type unordered_map_const_void_ptr_usize = __Cr_unordered_map_1adad<
-    *const rt::c_void,
-    usize,
-    __Cr_hash_1c9ed<*const rt::c_void>,
-    __Cr_equal_to_7c429<*const rt::c_void>,
->;
+pub type UnorderedMapUsizeVoid =
+    unordered_map<*const rt::c_void, usize, HashPtr<*const rt::c_void>, equal_to<*const rt::c_void>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_6e0e = __Cr_unordered_map_1adad<
+pub type UnorderedMapPageMemoryRegion = unordered_map<
     *mut PageMemoryRegion,
-    unique_ptr_PageMemoryRegion,
-    __Cr_hash_1c9ed<*mut PageMemoryRegion>,
-    __Cr_equal_to_7c429<*mut PageMemoryRegion>,
+    UniquePtrPageMemoryRegion,
+    HashPtr<*mut PageMemoryRegion>,
+    equal_to<*mut PageMemoryRegion>,
 >;
 
-pub type unordered_map_i32_i32 = __Cr_unordered_map_1adad<i32, i32, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapI32I32PairAllocator = unordered_map<i32, i32, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_8315 =
-    __Cr_unordered_map_1adad<i32, map_i32_V8InspectorSessionImpl_ptr, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapI32Map = unordered_map<i32, MapV8InspectorSessionImpl, functional::hash<i32>, equal_to<i32>>;
 
-pub type unordered_map_i32_set_Builtin =
-    __Cr_unordered_map_1adad<i32, set_i32, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapBuiltin = unordered_map<i32, SetI32Allocator, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_shared_ptr_WasmWrapperHandle =
-    __Cr_unordered_map_1adad<i32, shared_ptr<WasmWrapperHandle>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapWasmWrapperHandleSharedPtr =
+    unordered_map<i32, shared_ptr<WasmWrapperHandle>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_shared_ptr_InjectedScript =
-    __Cr_unordered_map_1adad<i32, shared_ptr<InjectedScript>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapInjectedScript =
+    unordered_map<i32, shared_ptr<InjectedScript>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_shared_ptr_InspectedContext =
-    __Cr_unordered_map_1adad<i32, shared_ptr<InspectedContext>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapInspectedContext =
+    unordered_map<i32, shared_ptr<InspectedContext>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_e97c =
-    __Cr_unordered_map_1adad<i32, unique_ptr_b4f2, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapI32UnorderedMapUniquePtr =
+    unordered_map<i32, UniquePtrI32UnorderedMap, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_8649 =
-    __Cr_unordered_map_1adad<i32, unique_ptr_V8ConsoleMessageStorage, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapV8ConsoleMessageStorage =
+    unordered_map<i32, UniquePtrV8ConsoleMessageStorage, functional::hash<i32>, equal_to<i32>>;
 
-pub type unordered_map_i32_vector_i32 =
-    __Cr_unordered_map_1adad<i32, vector_i32, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_i32_ProfileStackTrace =
-    __Cr_unordered_map_1adad<i32, ProfileStackTrace, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapI32VectorI32 = unordered_map<i32, VectorI32Allocator, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_vector_Sampler_ptr =
-    __Cr_unordered_map_1adad<i32, vector_Sampler_ptr, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapProfileStackTrace =
+    unordered_map<i32, VectorCodeEntryAndPosition, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_weak_ptr_AsyncStackTrace =
-    __Cr_unordered_map_1adad<i32, weak_ptr<AsyncStackTrace>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapSampler = unordered_map<i32, VectorSampler, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_weak_ptr_V8DebuggerBarrier =
-    __Cr_unordered_map_1adad<i32, weak_ptr<V8DebuggerBarrier>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
-
-pub type unordered_map_i32_usize = __Cr_unordered_map_1adad<i32, usize, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapAsyncStackTraceI32 =
+    unordered_map<i32, weak_ptr<AsyncStackTrace>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_Global_Value = __Cr_unordered_map_1adad<
+pub type UnorderedMapV8DebuggerBarrier =
+    unordered_map<i32, weak_ptr<V8DebuggerBarrier>, functional::hash<i32>, equal_to<i32>>;
+
+pub type UnorderedMapUsizeI32 = unordered_map<i32, usize, functional::hash<i32>, equal_to<i32>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapValueGlobal = unordered_map<i32, Global<v8_value::Value>, functional::hash<i32>, equal_to<i32>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapOpIndexSnapshotTableKeyDoublyThreadedList = UnorderedMapPairZoneAllocator<
     i32,
-    Global<crate::include::v8_value::Value>,
-    __Cr_hash_27b25<i32>,
-    __Cr_equal_to_7c429<i32>,
->;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_i32_a4c7 = __Cr_unordered_map_7b685<
-    i32,
-    DoublyThreadedList<turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6, OffsetListTraits>,
+    DoublyThreadedList<SnapshotTableKeyKeyDataOpIndex_2, OffsetListTraits>,
     hash<i32>,
 >;
 
-#[cfg(feature = "v8")]
-pub type unordered_map_i32_SmallVector_i32_32 =
-    __Cr_unordered_map_1adad<i32, base_SmallVector_fb147<i32, 32>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapI32SmallVector = unordered_map<i32, SmallVector<i32, 32>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_ScriptData =
-    __Cr_unordered_map_1adad<i32, AllocationTracker_ScriptData, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapScriptData = unordered_map<i32, AllocationTrackerScriptData, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_Handle_Object =
-    __Cr_unordered_map_1adad<i32, Handle<Object>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapObjectI32 = unordered_map<i32, Handle<Object>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_Handle_ScopeInfo =
-    __Cr_unordered_map_1adad<i32, Handle<ScopeInfo>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapScopeInfoHandle = unordered_map<i32, Handle<ScopeInfo>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_Tagged_ScopeInfo =
-    __Cr_unordered_map_1adad<i32, internal_Tagged_c3d49<ScopeInfo>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapScopeInfoTagged = unordered_map<i32, Tagged<ScopeInfo>, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_Constant_58c4 = __Cr_unordered_map_7b685<i32, Constant, hash<i32>>;
+pub type UnorderedMapConstant = UnorderedMapPairZoneAllocator<i32, Constant, hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_a718 = __Cr_unordered_map_7b685<i32, *mut InstructionScheduler_ScheduleGraphNode, hash<i32>>;
+pub type UnorderedMapScheduleGraphNode = UnorderedMapPairZoneAllocator<i32, *mut ScheduleGraphNode, hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_Node_ptr_6f58 = __Cr_unordered_map_7b685<i32, *mut Node, hash<i32>>;
+pub type UnorderedMapNodePtrI32 = UnorderedMapPairZoneAllocator<i32, *mut Node, hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_483c =
-    __Cr_unordered_map_7b685<i32, SnapshotTableKey<*const ValueNode, NoKeyData>, hash<i32>>;
+pub type UnorderedMapValueNode =
+    UnorderedMapPairZoneAllocator<i32, SnapshotTableKey<*const ValueNode, NoKeyData>, hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_Variable_3ca3 = __Cr_unordered_map_7b685<i32, Variable, hash<i32>>;
+pub type UnorderedMapVariable = UnorderedMapPairZoneAllocator<i32, SnapshotTableKeyVariableData, hash<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_String16 =
-    __Cr_unordered_map_1adad<i32, String16, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapString16 = unordered_map<i32, String16, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_i32_V8DebuggerId =
-    __Cr_unordered_map_1adad<i32, V8DebuggerId, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
+pub type UnorderedMapV8DebuggerId = unordered_map<i32, V8DebuggerId, functional::hash<i32>, equal_to<i32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_isize_Node_ptr_dfcb =
-    __Cr_unordered_map_7b685<isize, *mut Node, hash<isize>, __Cr_equal_to_7c429<isize>>;
+pub type UnorderedMapNodePtrIsize = UnorderedMapPairZoneAllocator<isize, *mut Node, hash<isize>, equal_to<isize>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_pair_i32_i8_0fc6 =
-    __Cr_unordered_map_7b685<pair<i32, i8>, *mut Node, hash_pair_i32_i8, equal_to_pair_i32_i8>;
+pub type UnorderedMapNodePtrI32Pair = UnorderedMapPairZoneAllocator<pair<i32, i8>, *mut Node, HashI32I8, EqualToI32I8>;
 
-pub type unordered_map_pair_i32_i32_i32_f161 =
-    __Cr_unordered_map_1adad<pair<i32, i32>, i32, hash_pair_i32_i32, equal_to_pair_i32_i32>;
+pub type UnorderedMapI32I32PairPairAllocator = unordered_map<pair<i32, i32>, i32, HashI32I32, EqualToI32I32>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_pair_isize_i8_38fc =
-    __Cr_unordered_map_7b685<pair<isize, i8>, *mut Node, hash_pair_isize_i8, equal_to_pair_isize_i8>;
+pub type UnorderedMapNodePtrIsizePair =
+    UnorderedMapPairZoneAllocator<pair<isize, i8>, *mut Node, HashIsizeI8, EqualToIsize>;
 
-pub type unordered_map_string_bool =
-    __Cr_unordered_map_1adad<basic_string<i8>, bool, hash_string, __Cr_equal_to_7c429<basic_string<i8>>>;
+pub type UnorderedMapBoolString = unordered_map<basic_string<i8>, bool, HashString, equal_to<basic_string<i8>>>;
 
-pub type unordered_map_string_f64 =
-    __Cr_unordered_map_1adad<basic_string<i8>, f64, hash_string, __Cr_equal_to_7c429<basic_string<i8>>>;
+pub type UnorderedMapF64 = unordered_map<basic_string<i8>, f64, HashString, equal_to<basic_string<i8>>>;
 
-pub type unordered_map_string_i32 =
-    __Cr_unordered_map_1adad<basic_string<i8>, i32, hash_string, __Cr_equal_to_7c429<basic_string<i8>>>;
+pub type UnorderedMapI32String = unordered_map<basic_string<i8>, i32, HashString, equal_to<basic_string<i8>>>;
 
 #[cfg(feature = "redline")]
-pub type unordered_map_string_Action =
-    __Cr_unordered_map_1adad<basic_string<i8>, Action, hash_string, __Cr_equal_to_7c429<basic_string<i8>>>;
+pub type UnorderedMapAction = unordered_map<basic_string<i8>, Action, HashString, equal_to<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
-pub type unordered_map_string_e2d2 = __Cr_unordered_map_1adad<
-    basic_string<i8>,
-    __Cr_optional_15d95<*mut Binding<LocalLabel>>,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
->;
+pub type UnorderedMapLocalLabel =
+    unordered_map<basic_string<i8>, optional<*mut Binding<LocalLabel>>, HashString, equal_to<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
-pub type unordered_map_string_06d4 = __Cr_unordered_map_1adad<
-    basic_string<i8>,
-    __Cr_optional_15d95<*mut Binding<LocalValue>>,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
->;
+pub type UnorderedMapLocalValue =
+    unordered_map<basic_string<i8>, optional<*mut Binding<LocalValue>>, HashString, equal_to<basic_string<i8>>>;
 
-pub type unordered_map_string_string =
-    __Cr_unordered_map_1adad<basic_string<i8>, basic_string<i8>, hash_string, __Cr_equal_to_7c429<basic_string<i8>>>;
-
-impl rt::Destroy for unordered_map_string_string {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unordered_map_string_string) { unordered_map_string_string::__Cr_dtor_17bd9(this) }
-}
+pub type UnorderedMapStringBasicStringString =
+    unordered_map<basic_string<i8>, basic_string<i8>, HashString, equal_to<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
-pub type unordered_map_string_unique_ptr_Entry =
-    __Cr_unordered_map_1adad<basic_string<i8>, unique_ptr_Entry, hash_string, __Cr_equal_to_7c429<basic_string<i8>>>;
+pub type UnorderedMapCrashKeyStoreEntry =
+    unordered_map<basic_string<i8>, UniquePtrCrashKeyStoreEntry, HashString, equal_to<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_string_vector_Flag_ptr =
-    __Cr_unordered_map_1adad<basic_string<i8>, vector_Flag_ptr, hash_string, __Cr_equal_to_7c429<basic_string<i8>>>;
+pub type UnorderedMapFlag =
+    unordered_map<basic_string<i8>, VectorFlagPtrAllocator, HashString, equal_to<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
-pub type unordered_map_string_vector_Declarable_ptr = __Cr_unordered_map_1adad<
-    basic_string<i8>,
-    vector_Declarable_ptr,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
->;
+pub type UnorderedMapDeclarable =
+    unordered_map<basic_string<i8>, VectorDeclarablePtrAllocator, HashString, equal_to<basic_string<i8>>>;
 
 #[cfg(feature = "testing")]
-pub type unordered_map_string_TestSuite_ptr =
-    __Cr_unordered_map_1adad<basic_string<i8>, *mut TestSuite, hash_string, __Cr_equal_to_7c429<basic_string<i8>>>;
+pub type UnorderedMapTestSuite =
+    unordered_map<basic_string<i8>, *mut TestSuite, HashString, equal_to<basic_string<i8>>>;
 
-pub type unordered_map_string_usize =
-    __Cr_unordered_map_1adad<basic_string<i8>, usize, hash_string, __Cr_equal_to_7c429<basic_string<i8>>>;
+pub type UnorderedMapUsizeString = unordered_map<basic_string<i8>, usize, HashString, equal_to<basic_string<i8>>>;
 
 #[cfg(feature = "shell")]
-pub type unordered_map_string_Counter_ptr =
-    __Cr_unordered_map_1adad<basic_string<i8>, *mut Counter, hash_string, __Cr_equal_to_7c429<basic_string<i8>>>;
+pub type UnorderedMapCounter = unordered_map<basic_string<i8>, *mut Counter, HashString, equal_to<basic_string<i8>>>;
 
-#[cfg(feature = "builtins")]
-pub type unordered_map_string_41e4 = __Cr_unordered_map_1adad<
-    basic_string<i8>,
-    ProfileDataFromFileInternal,
-    hash_string,
-    __Cr_equal_to_7c429<basic_string<i8>>,
->;
+pub type UnorderedMapProfileDataFromFileInternal =
+    unordered_map<basic_string<i8>, ProfileDataFromFileInternal, HashString, equal_to<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_string_InstanceType =
-    __Cr_unordered_map_1adad<basic_string<i8>, InstanceType, hash_string, __Cr_equal_to_7c429<basic_string<i8>>>;
+pub type UnorderedMapInstanceType =
+    unordered_map<basic_string<i8>, InstanceType, HashString, equal_to<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
-pub type KeyCache =
-    __Cr_unordered_map_1adad<basic_string<i8>, CachedKey, hash_string, __Cr_equal_to_7c429<basic_string<i8>>>;
+pub type UnorderedMapCachedKey = unordered_map<basic_string<i8>, CachedKey, HashString, equal_to<basic_string<i8>>>;
 
-#[cfg(feature = "redline")]
-pub type unordered_map_string_view_BindingInfo = __Cr_unordered_map_1adad<
-    basic_string_view<i8, char_traits_i8>,
-    BindingInfo,
-    hash_string_view,
-    equal_to_string_view,
->;
+pub type UnorderedMapBindingInfo =
+    unordered_map<basic_string_view<i8, CharTraitsI8>, BindingInfo, HashStringView, EqualToStringView>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_c5d1 = __Cr_unordered_map_7b685<
-    tuple_ValueNode_ptr_i32,
-    *mut crate::src::maglev::maglev_ir::Node,
-    hash<tuple_ValueNode_ptr_i32>,
->;
+pub type UnorderedMapNodePtrValueNode =
+    UnorderedMapPairZoneAllocator<tuple_2<*mut ValueNode, i32>, *mut maglev_ir::Node, HashValueNode>;
 
 #[cfg(feature = "torque_base")]
-pub type unordered_map_3528 = __Cr_unordered_map_1adad<
-    vector_const_Type_ptr,
-    *const Type,
-    hash<vector_const_Type_ptr>,
-    __Cr_equal_to_7c429<vector_const_Type_ptr>,
->;
+pub type UnorderedMapType =
+    unordered_map<VectorTypePtrAllocator, *const Type, hash<VectorTypePtrAllocator>, equal_to<VectorTypePtrAllocator>>;
 
 #[cfg(feature = "torque_base")]
-pub type unordered_map_2366 = __Cr_unordered_map_1adad<
-    vector_const_Type_ptr,
+pub type UnorderedMapCallable = unordered_map<
+    VectorTypePtrAllocator,
     *mut Callable,
-    hash<vector_const_Type_ptr>,
-    __Cr_equal_to_7c429<vector_const_Type_ptr>,
+    hash<VectorTypePtrAllocator>,
+    equal_to<VectorTypePtrAllocator>,
 >;
 
-pub type unordered_map_u32_i32 = __Cr_unordered_map_1adad<u32, i32, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapI32U32PairAllocator = unordered_map<u32, i32, functional::hash<u32>, equal_to<u32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_u32_i32_hash_u32_6d8c = __Cr_unordered_map_7b685<u32, i32, hash<u32>>;
+pub type UnorderedMapI32U32PairZoneAllocator = UnorderedMapPairZoneAllocator<u32, i32, hash<u32>>;
 
-pub type unordered_map_u32_vector_u32 =
-    __Cr_unordered_map_1adad<u32, vector_BigO, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapU32Vector = unordered_map<u32, VectorU32Allocator, functional::hash<u32>, equal_to<u32>>;
 
-pub type unordered_map_u32_vector_usize =
-    __Cr_unordered_map_1adad<u32, vector_ElementOfImplCorpusType, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapUsizeVectorU32 =
+    unordered_map<u32, VectorElementOfImplCorpusTypeAllocator, functional::hash<u32>, equal_to<u32>>;
 
-pub type unordered_map_u32_u32 = __Cr_unordered_map_1adad<u32, u32, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapU32U32 = unordered_map<u32, u32, functional::hash<u32>, equal_to<u32>>;
 
-pub type unordered_map_u32_usize_ptr =
-    __Cr_unordered_map_1adad<u32, *mut usize, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapUsizePtr = unordered_map<u32, *mut usize, functional::hash<u32>, equal_to<u32>>;
 
-pub type unordered_map_u32_BranchHint =
-    __Cr_unordered_map_1adad<u32, BranchHint, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapBranchHint = unordered_map<u32, BranchHint, functional::hash<u32>, equal_to<u32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_u32_cdc7 = __Cr_unordered_map_7b685<u32, Handle_FixedUInt16Array, hash<u32>>;
+pub type UnorderedMapFixedUInt16Array = UnorderedMapPairZoneAllocator<u32, HandleByteArrayFixedUInt16Array, hash<u32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_u32_5c9f = __Cr_unordered_map_7b685<u32, *mut ZoneList<CharacterRange>, hash<u32>>;
+pub type UnorderedMapCharacterRange = UnorderedMapPairZoneAllocator<u32, *mut ZoneList<CharacterRange>, hash<u32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_u32_State_c79a = __Cr_unordered_map_7b685<u32, VariableTracker_State, hash<u32>>;
+pub type UnorderedMapVariableTrackerState = UnorderedMapPairZoneAllocator<u32, VariableTrackerState, hash<u32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_u32_e1a2 =
-    __Cr_unordered_map_7b685<u32, *mut crate::src::compiler::escape_analysis::VirtualObject, hash<u32>>;
+pub type UnorderedMapVirtualObjectU32 =
+    UnorderedMapPairZoneAllocator<u32, *mut escape_analysis::VirtualObject, hash<u32>>;
 
 #[cfg(feature = "v8")]
-pub type BranchHintInfo = __Cr_unordered_map_1adad<u32, BranchHintMap, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapBranchHintMap = unordered_map<u32, BranchHintMap, functional::hash<u32>, equal_to<u32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_u32_FunctionTypeFeedback =
-    __Cr_unordered_map_1adad<u32, FunctionTypeFeedback, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapFunctionTypeFeedback =
+    unordered_map<u32, FunctionTypeFeedback, functional::hash<u32>, equal_to<u32>>;
 
-pub type unordered_map_usize_const_u8_ptr =
-    __Cr_unordered_map_1adad<usize, *const u8, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+pub type UnorderedMapStrUsize = unordered_map<usize, *const u8, functional::hash<usize>, equal_to<usize>>;
 
-pub type unordered_map_usize_const_u16_ptr =
-    __Cr_unordered_map_1adad<usize, *const u16, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+pub type UnorderedMapU16 = unordered_map<usize, *const u16, functional::hash<usize>, equal_to<usize>>;
 
-pub type unordered_map_usize_string =
-    __Cr_unordered_map_1adad<usize, basic_string<i8>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+pub type UnorderedMapStringBasicStringUsize =
+    unordered_map<usize, basic_string<i8>, functional::hash<usize>, equal_to<usize>>;
 
-pub type unordered_map_usize_unique_ptr_i8_array =
-    __Cr_unordered_map_1adad<usize, unique_ptr_i8_array, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+pub type UnorderedMapI8 = unordered_map<usize, UniquePtrI8Array, functional::hash<usize>, equal_to<usize>>;
 
-pub type unordered_map_usize_vector_usize =
-    __Cr_unordered_map_1adad<usize, vector_ElementOfImplCorpusType, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+pub type UnorderedMapUsizeVectorUsize =
+    unordered_map<usize, VectorElementOfImplCorpusTypeAllocator, functional::hash<usize>, equal_to<usize>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_usize_weak_ptr_AsyncStackTrace =
-    __Cr_unordered_map_1adad<usize, weak_ptr<AsyncStackTrace>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+pub type UnorderedMapAsyncStackTraceUsize =
+    unordered_map<usize, weak_ptr<AsyncStackTrace>, functional::hash<usize>, equal_to<usize>>;
 
-pub type unordered_map_usize_CallReaction =
-    __Cr_unordered_map_1adad<usize, u32, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+#[cfg(feature = "testing")]
+pub type UnorderedMapCallReaction = unordered_map<usize, CallReaction, functional::hash<usize>, equal_to<usize>>;
 
-#[cfg(feature = "v8")]
-pub type unordered_map_usize_u32_ContextHash =
-    __Cr_unordered_map_1adad<usize, u32, MarkingWorklists_ContextHash, __Cr_equal_to_7c429<usize>>;
-
-pub type unordered_map_usize_usize =
-    __Cr_unordered_map_1adad<usize, usize, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
-
-impl rt::Destroy for unordered_map_usize_usize {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unordered_map_usize_usize) { unordered_map_usize_usize::__Cr_dtor_a89c1(this) }
-}
+pub type UnorderedMapU32Usize = unordered_map<usize, u32, functional::hash<usize>, equal_to<usize>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_usize_Global_Context =
-    __Cr_unordered_map_1adad<usize, Global<Context>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+pub type UnorderedMapU32ContextHash = unordered_map<usize, u32, ContextHash, equal_to<usize>>;
+
+pub type UnorderedMapUsizeUsize = unordered_map<usize, usize, functional::hash<usize>, equal_to<usize>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_usize_Cancelable_ptr =
-    __Cr_unordered_map_1adad<usize, *mut Cancelable, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+pub type UnorderedMapContext = unordered_map<usize, Global<Context>, functional::hash<usize>, equal_to<usize>>;
 
-pub type unordered_map_usize_void_ptr =
-    __Cr_unordered_map_1adad<usize, *mut rt::c_void, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>;
+#[cfg(feature = "v8")]
+pub type UnorderedMapCancelable = unordered_map<usize, *mut Cancelable, functional::hash<usize>, equal_to<usize>>;
+
+pub type UnorderedMapVoidPtrUsize = unordered_map<usize, *mut rt::c_void, functional::hash<usize>, equal_to<usize>>;
 
 #[cfg(feature = "shell")]
-pub type unordered_map_TaskRunner_ptr_f88f = __Cr_unordered_map_1adad<
-    *mut TaskRunner,
-    weak_ptr<DelayedTasksPlatform_DelayedTaskRunner>,
-    __Cr_hash_1c9ed<*mut TaskRunner>,
-    __Cr_equal_to_7c429<*mut TaskRunner>,
+pub type UnorderedMapDelayedTaskRunner =
+    unordered_map<*mut TaskRunner, weak_ptr<DelayedTaskRunner>, HashPtr<*mut TaskRunner>, equal_to<*mut TaskRunner>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapU32JSDispatchHandle =
+    unordered_map<StrongAlias<JSDispatchHandleAliasTag, u32>, u32, HashJSDispatchHandle, EqualToJSDispatchHandle>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapPerIsolateThreadData =
+    unordered_map<ThreadId, *mut PerIsolateThreadData, ThreadDataTableHasher, equal_to<ThreadId>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapHeapObjectTaggedUnorderedSetUniquePtr =
+    unordered_map<*mut BasePage, UniquePtrHeapObjectTaggedUnorderedSet, HashBasePage, equal_to<*mut BasePage>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapI32UnorderedMap =
+    unordered_map<Builtin, UnorderedMapBuiltin, functional::hash<i32>, equal_to<i32>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapCallProbabilities =
+    unordered_map<Builtin, UnorderedMapCallProbability, functional::hash<i32>, equal_to<i32>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapU32Builtin = unordered_map<Builtin, u32, functional::hash<i32>, equal_to<i32>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapCallProbability = unordered_map<Builtin, CallProbability, functional::hash<i32>, equal_to<i32>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapCluster = unordered_map<Builtin, *mut Cluster, functional::hash<i32>, equal_to<i32>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapProfileNode =
+    unordered_map<CodeEntryAndPosition, *mut ProfileNode, ProfileNodeHasher, ProfileNodeEquals>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapUsizeHeapObject =
+    unordered_map<Handle<HeapObject>, usize, HandleHash<HeapObject>, HandleEqualTo<HeapObject>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapUnorderedStringSet =
+    UnorderedMapPairZoneAllocator<Handle<Module>, *mut UnorderedStringSet, ModuleHandleHash, ModuleHandleEqual>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapObjectString =
+    UnorderedMapPairZoneAllocator<Handle<String>, Handle<Object>, StringHandleHash, StringHandleEqual>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapStringUnorderedMap =
+    unordered_map<InstanceType, UnorderedMapI32String, functional::hash<InstanceType>, equal_to<u16>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapIsolateInfo =
+    unordered_map<*mut Isolate, UniquePtrIsolateInfo, HashPtr<*mut Isolate>, equal_to<*mut Isolate>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapWasmGCForegroundTask =
+    unordered_map<*mut Isolate, *mut WasmGCForegroundTask, HashPtr<*mut Isolate>, equal_to<*mut Isolate>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapPerIsolateDebugData =
+    unordered_map<*mut Isolate, PerIsolateDebugData, HashPtr<*mut Isolate>, equal_to<*mut Isolate>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapUsizePairVector =
+    unordered_map<*mut MemoryChunk, VectorUsizePairAllocatorUsize, HashMemoryChunk_2, equal_to<*mut MemoryChunk>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapIsize = unordered_map<*mut MutablePage, isize, HashMutablePage, equal_to<*mut MutablePage>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapTypedSlots =
+    unordered_map<*mut MutablePage, UniquePtrTypedSlots, HashMutablePage, equal_to<*mut MutablePage>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapSamplingHeapProfilerSample = unordered_map<
+    *mut SamplingHeapProfilerSample,
+    UniquePtrSamplingHeapProfilerSample,
+    HashPtr<*mut SamplingHeapProfilerSample>,
+    equal_to<*mut SamplingHeapProfilerSample>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_JSDispatchHandle_u32 = __Cr_unordered_map_1adad<
-    StrongAlias<JSDispatchHandleAliasTag, u32>,
-    u32,
-    hash_JSDispatchHandle,
-    equal_to_JSDispatchHandle,
->;
+pub type UnorderedMapI32Scope = unordered_map<*mut Scope, i32, HashPtr<*mut Scope>, equal_to<*mut Scope>>;
+
+#[cfg(feature = "unittests")]
+pub type UnorderedMapI32ScriptType = unordered_map<ScriptType, i32, functional::hash<ScriptType>, equal_to<ScriptType>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_ThreadId_76b7 = __Cr_unordered_map_1adad<
-    ThreadId,
-    *mut Isolate_PerIsolateThreadData,
-    Isolate_ThreadDataTable_Hasher,
-    __Cr_equal_to_7c429<ThreadId>,
->;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_BasePage_ptr_3855 =
-    __Cr_unordered_map_1adad<*mut BasePage, unique_ptr_4834, hash_BasePage_ptr, __Cr_equal_to_7c429<*mut BasePage>>;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_Builtin_f708 =
-    __Cr_unordered_map_1adad<Builtin, unordered_map_i32_set_Builtin, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_Builtin_CallProbabilities =
-    __Cr_unordered_map_1adad<Builtin, CallProbabilities, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_Builtin_u32 =
-    __Cr_unordered_map_1adad<Builtin, u32, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
-
-#[cfg(feature = "v8")]
-pub type CallProbabilities =
-    __Cr_unordered_map_1adad<Builtin, CallProbability, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_Builtin_Cluster_ptr =
-    __Cr_unordered_map_1adad<Builtin, *mut Cluster, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_9ed4 =
-    __Cr_unordered_map_1adad<CodeEntryAndPosition, *mut ProfileNode, ProfileNode_Hasher, ProfileNode_Equals>;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_0420 =
-    __Cr_unordered_map_1adad<Handle<HeapObject>, usize, Handle_hash<HeapObject>, Handle_equal_to<HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_Handle_Module_0548 =
-    __Cr_unordered_map_7b685<Handle<Module>, *mut UnorderedStringSet, ModuleHandleHash, ModuleHandleEqual>;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_Handle_String__9318 =
-    __Cr_unordered_map_7b685<Handle<String_>, Handle<Object>, StringHandleHash, StringHandleEqual>;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_InstanceType_fa78 = __Cr_unordered_map_1adad<
-    InstanceType,
-    unordered_map_string_i32,
-    __Cr_hash_27b25<InstanceType>,
-    __Cr_equal_to_7c429<u16>,
->;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_Isolate_ptr_ab09 = __Cr_unordered_map_1adad<
-    *mut Isolate,
-    unique_ptr_IsolateInfo,
-    __Cr_hash_1c9ed<*mut Isolate>,
-    __Cr_equal_to_7c429<*mut Isolate>,
->;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_Isolate_ptr_a0ef = __Cr_unordered_map_1adad<
-    *mut Isolate,
-    *mut WasmGCForegroundTask,
-    __Cr_hash_1c9ed<*mut Isolate>,
-    __Cr_equal_to_7c429<*mut Isolate>,
->;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_Isolate_ptr_PerIsolateDebugData = __Cr_unordered_map_1adad<
-    *mut Isolate,
-    DebugInfoImpl_PerIsolateDebugData,
-    __Cr_hash_1c9ed<*mut Isolate>,
-    __Cr_equal_to_7c429<*mut Isolate>,
->;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_MemoryChunk_ptr_0661 = __Cr_unordered_map_1adad<
-    *mut MemoryChunk,
-    vector_pair_usize_usize,
-    hash_MemoryChunk_ptr,
-    __Cr_equal_to_7c429<*mut MemoryChunk>,
->;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_MutablePage_ptr_55cf =
-    __Cr_unordered_map_1adad<*mut MutablePage, isize, hash_MutablePage_ptr, __Cr_equal_to_7c429<*mut MutablePage>>;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_MutablePage_ptr_d661 = __Cr_unordered_map_1adad<
-    *mut MutablePage,
-    unique_ptr_TypedSlots,
-    hash_MutablePage_ptr,
-    __Cr_equal_to_7c429<*mut MutablePage>,
->;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_Sample_ptr_unique_ptr_Sample = __Cr_unordered_map_1adad<
-    *mut SamplingHeapProfiler_Sample,
-    unique_ptr_Sample,
-    __Cr_hash_1c9ed<*mut SamplingHeapProfiler_Sample>,
-    __Cr_equal_to_7c429<*mut SamplingHeapProfiler_Sample>,
->;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_Scope_ptr_i32 =
-    __Cr_unordered_map_1adad<*mut Scope, i32, __Cr_hash_1c9ed<*mut Scope>, __Cr_equal_to_7c429<*mut Scope>>;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_FunctionSig_85d3 = __Cr_unordered_map_7b685<
+pub type UnorderedMapModuleTypeIndex = UnorderedMapPairZoneAllocator<
     Signature<ValueType>,
     ModuleTypeIndex,
     hash<Signature<ValueType>>,
-    __Cr_equal_to_7c429<Signature<ValueType>>,
+    equal_to<Signature<ValueType>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_5a3f = __Cr_unordered_map_1adad<
-    internal_Tagged_c3d49<EphemeronHashTable>,
-    flat_hash_set_i32_Hash_i32_e113,
-    Object_Hasher,
-    __Cr_equal_to_7c429<internal_Tagged_c3d49<EphemeronHashTable>>,
+pub type UnorderedMapI32FlatHashSet = unordered_map<
+    Tagged<EphemeronHashTable>,
+    FlatHashSetI32Allocator,
+    ObjectHasher,
+    equal_to<Tagged<EphemeronHashTable>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_bb03 =
-    __Cr_unordered_map_1adad<Tagged_HeapObject, *const i8, Object_Hasher, Object_KeyEqualSafe>;
+pub type UnorderedMapStrHeapObject = unordered_map<TaggedHeapObject, *const i8, ObjectHasher, KeyEqualSafe>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_b4e5 =
-    __Cr_unordered_map_1adad<Tagged_HeapObject, Tagged_HeapObject, Object_Hasher, Object_KeyEqualSafe>;
+pub type UnorderedMapHeapObjectTagged = unordered_map<TaggedHeapObject, TaggedHeapObject, ObjectHasher, KeyEqualSafe>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_9342 = __Cr_unordered_map_1adad<
-    Tagged_HeapObject,
-    internal_Tagged_c3d49<Map>,
-    Object_Hasher,
-    __Cr_equal_to_7c429<Tagged_HeapObject>,
->;
+pub type UnorderedMapMap = unordered_map<TaggedHeapObject, Tagged<Map>, ObjectHasher, equal_to<TaggedHeapObject>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_31e9 = __Cr_unordered_map_1adad<
-    Tagged_HeapObject,
-    V8HeapExplorer_NativeContextTagInfo,
-    Object_Hasher,
-    __Cr_equal_to_7c429<Tagged_HeapObject>,
->;
+pub type UnorderedMapNativeContextTagInfo =
+    unordered_map<TaggedHeapObject, NativeContextTagInfo, ObjectHasher, equal_to<TaggedHeapObject>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_Tagged_Map_b899 = __Cr_unordered_map_1adad<
-    internal_Tagged_c3d49<Map>,
-    FieldStatsCollector_JSObjectFieldStats,
-    Object_Hasher,
-    __Cr_equal_to_7c429<internal_Tagged_c3d49<Map>>,
->;
+pub type UnorderedMapJSObjectFieldStats =
+    unordered_map<Tagged<Map>, JSObjectFieldStats, ObjectHasher, equal_to<Tagged<Map>>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_FeedbackSource_0edb =
-    __Cr_unordered_map_7b685<FeedbackSource, *const ProcessedFeedback, FeedbackSource_Hash, FeedbackSource_Equal>;
+pub type UnorderedMapProcessedFeedback =
+    UnorderedMapPairZoneAllocator<FeedbackSource, *const ProcessedFeedback, FeedbackSourceHash, FeedbackSourceEqual>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_FrameStateInput_8047 = __Cr_unordered_map_7b685<
-    InstructionSelector_FrameStateInput,
-    *mut InstructionSelector_CachedStateValues,
-    InstructionSelector_FrameStateInput_Hash,
-    InstructionSelector_FrameStateInput_Equal,
->;
+pub type UnorderedMapCachedStateValues =
+    UnorderedMapPairZoneAllocator<FrameStateInput, *mut CachedStateValues, FrameStateInputHash, FrameStateInputEqual>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_Node_ptr_bool_2f43 =
-    __Cr_unordered_map_7b685<*mut Node, bool, hash<*mut Node>, __Cr_equal_to_7c429<*mut Node>>;
+pub type UnorderedMapBoolNode = UnorderedMapPairZoneAllocator<*mut Node, bool, hash<*mut Node>, equal_to<*mut Node>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_Node_ptr_i32_78a0 =
-    __Cr_unordered_map_7b685<*mut Node, i32, hash<*mut Node>, __Cr_equal_to_7c429<*mut Node>>;
+pub type UnorderedMapI32Node = UnorderedMapPairZoneAllocator<*mut Node, i32, hash<*mut Node>, equal_to<*mut Node>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_Node_ptr_6cb6 =
-    __Cr_unordered_map_7b685<*mut Node, ZoneVector<*mut Node>, hash<*mut Node>, __Cr_equal_to_7c429<*mut Node>>;
+pub type UnorderedMapNodePtrZoneVector =
+    UnorderedMapPairZoneAllocator<*mut Node, ZoneVector<*mut Node>, hash<*mut Node>, equal_to<*mut Node>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_e2e3 = __Cr_unordered_map_7b685<
+pub type UnorderedMapPropertyAccessInfo = UnorderedMapPairZoneAllocator<
     PropertyAccessTarget,
     PropertyAccessInfo,
-    PropertyAccessTarget_Hash,
-    PropertyAccessTarget_Equal,
+    PropertyAccessTargetHash,
+    PropertyAccessTargetEqual,
 >;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_RpoNumber_8105 = __Cr_unordered_map_7b685<
-    RpoNumber,
-    ZoneVector<GapJumpRecord_Record>,
-    GapJumpRecord_RpoNumberHash,
-    __Cr_equal_to_7c429<RpoNumber>,
->;
+pub type UnorderedMapGapJumpRecordRecord =
+    UnorderedMapPairZoneAllocator<RpoNumber, ZoneVector<GapJumpRecordRecord>, RpoNumberHash, equal_to<RpoNumber>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_OpIndex_a721 =
-    __Cr_unordered_map_7b685<OpIndex, ZoneVector<*mut PackNode>, hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>;
+pub type UnorderedMapPackNodePtrZoneVector =
+    UnorderedMapPairZoneAllocator<OpIndex, ZoneVector<*mut PackNode>, hash<OpIndex>, equal_to<OpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_OpIndex_88f0 =
-    __Cr_unordered_map_7b685<OpIndex, ZoneVector<*mut ShufflePackNode>, hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>;
+pub type UnorderedMapShufflePackNode =
+    UnorderedMapPairZoneAllocator<OpIndex, ZoneVector<*mut ShufflePackNode>, hash<OpIndex>, equal_to<OpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_OpIndex_17ef =
-    __Cr_unordered_map_7b685<OpIndex, *mut PackNode, hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>;
+pub type UnorderedMapPackNodePtr =
+    UnorderedMapPairZoneAllocator<OpIndex, *mut PackNode, hash<OpIndex>, equal_to<OpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_OpIndex_BaseData_1ecf =
-    __Cr_unordered_map_7b685<OpIndex, BaseData, hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>;
+pub type UnorderedMapBaseData = UnorderedMapPairZoneAllocator<OpIndex, BaseData, hash<OpIndex>, equal_to<OpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_OpIndex_5fec =
-    __Cr_unordered_map_7b685<OpIndex, ValueType, hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>;
+pub type UnorderedMapValueType = UnorderedMapPairZoneAllocator<OpIndex, ValueType, hash<OpIndex>, equal_to<OpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_58b8 = __Cr_unordered_map_7b685<
+pub type UnorderedMapOpIndexSnapshotTableKey = UnorderedMapPairZoneAllocator<
     WasmMemoryAddress,
-    turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
+    SnapshotTableKeyKeyDataOpIndex_2,
     hash<WasmMemoryAddress>,
-    __Cr_equal_to_7c429<WasmMemoryAddress>,
+    equal_to<WasmMemoryAddress>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_c887 = __Cr_unordered_map_7b685<
+pub type UnorderedMapInlinedAllocation = UnorderedMapPairZoneAllocator<
     *mut InlinedAllocation,
-    *mut ZoneUnorderedSet_InlinedAllocation_ptr,
+    *mut ZoneUnorderedSetInlinedAllocation,
     hash<*mut InlinedAllocation>,
-    __Cr_equal_to_7c429<*mut InlinedAllocation>,
+    equal_to<*mut InlinedAllocation>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_ValueNode_ptr_VirtualObject_ptr = __Cr_unordered_map_1adad<
-    *mut ValueNode,
-    *mut VirtualObject,
-    __Cr_hash_1c9ed<*mut ValueNode>,
-    __Cr_equal_to_7c429<*mut ValueNode>,
->;
+pub type UnorderedMapVirtualObjectValueNode =
+    unordered_map<*mut ValueNode, *mut VirtualObject, HashPtr<*mut ValueNode>, equal_to<*mut ValueNode>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_Bytecode_ba85 = __Cr_unordered_map_1adad<
-    Bytecode,
-    unique_ptr_BytecodeSequenceNode,
-    __Cr_hash_27b25<Bytecode>,
-    __Cr_equal_to_7c429<u8>,
->;
+pub type UnorderedMapBytecodeSequenceNode =
+    unordered_map<Bytecode, UniquePtrBytecodeSequenceNode, functional::hash<Bytecode>, equal_to<Bytecode>>;
 
 #[cfg(feature = "torque_base")]
-pub type unordered_map_Callable_ptr_usize =
-    __Cr_unordered_map_1adad<*mut Callable, usize, __Cr_hash_1c9ed<*mut Callable>, __Cr_equal_to_7c429<*mut Callable>>;
+pub type UnorderedMapUsizeCallable =
+    unordered_map<*mut Callable, usize, HashPtr<*mut Callable>, equal_to<*mut Callable>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_08be = __Cr_unordered_map_1adad<
+pub type UnorderedMapAsyncCompileJob = unordered_map<
     *mut AsyncCompileJob,
-    unique_ptr_AsyncCompileJob,
-    __Cr_hash_1c9ed<*mut AsyncCompileJob>,
-    __Cr_equal_to_7c429<*mut AsyncCompileJob>,
+    UniquePtrAsyncCompileJob,
+    HashPtr<*mut AsyncCompileJob>,
+    equal_to<*mut AsyncCompileJob>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_a457 = __Cr_unordered_map_1adad<
+pub type UnorderedMapWasmWrapperHandleWeakPtrImportWrapperCacheKey = unordered_map<
     ImportWrapperCacheKey,
     weak_ptr<WasmWrapperHandle>,
-    ImportWrapperCacheKey_Hash,
-    __Cr_equal_to_7c429<ImportWrapperCacheKey>,
+    ImportWrapperCacheKeyHash,
+    equal_to<ImportWrapperCacheKey>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_NativeModule_ptr_9eca = __Cr_unordered_map_1adad<
+pub type UnorderedMapNativeModuleInfo = unordered_map<
     *mut NativeModule,
-    unique_ptr_NativeModuleInfo,
-    __Cr_hash_1c9ed<*mut NativeModule>,
-    __Cr_equal_to_7c429<*mut NativeModule>,
+    UniquePtrNativeModuleInfo,
+    HashPtr<*mut NativeModule>,
+    equal_to<*mut NativeModule>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_NativeModule_ptr_c2ff = __Cr_unordered_map_1adad<
+pub type UnorderedMapWeakScriptHandle =
+    unordered_map<*mut NativeModule, VectorWeakScriptHandle, HashPtr<*mut NativeModule>, equal_to<*mut NativeModule>>;
+
+#[cfg(feature = "v8")]
+pub type UnorderedMapWasmCode = unordered_map<
     *mut NativeModule,
-    vector_WeakScriptHandle,
-    __Cr_hash_1c9ed<*mut NativeModule>,
-    __Cr_equal_to_7c429<*mut NativeModule>,
+    VectorWasmCodePtrAllocator,
+    HashPtr<*mut NativeModule>,
+    equal_to<*mut NativeModule>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_NativeModule_ptr_60a2 = __Cr_unordered_map_1adad<
-    *mut NativeModule,
-    vector_WasmCode_ptr,
-    __Cr_hash_1c9ed<*mut NativeModule>,
-    __Cr_equal_to_7c429<*mut NativeModule>,
->;
+pub type UnorderedMapCodeToLogPerModule =
+    unordered_map<*mut NativeModule, CodeToLogPerModule, HashPtr<*mut NativeModule>, equal_to<*mut NativeModule>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_NativeModule_ptr_b21d = __Cr_unordered_map_1adad<
-    *mut NativeModule,
-    WasmEngine_IsolateInfo_CodeToLogPerModule,
-    __Cr_hash_1c9ed<*mut NativeModule>,
-    __Cr_equal_to_7c429<*mut NativeModule>,
->;
-
-#[cfg(feature = "v8")]
-pub type unordered_map_8abc = __Cr_unordered_map_1adad<
+pub type UnorderedMapWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey = unordered_map<
     StackEntryWrapperCacheKey,
     weak_ptr<WasmWrapperHandle>,
-    StackEntryWrapperCacheKey_Hash,
-    __Cr_equal_to_7c429<StackEntryWrapperCacheKey>,
+    StackEntryWrapperCacheKeyHash,
+    equal_to<StackEntryWrapperCacheKey>,
 >;
 
 #[cfg(feature = "testing")]
-pub type unordered_map_WasmOpcode_Entry =
-    __Cr_unordered_map_1adad<WasmOpcode, InstructionStatistics_Entry, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>;
+pub type UnorderedMapInstructionStatisticsEntry =
+    unordered_map<WasmOpcode, InstructionStatisticsEntry, functional::hash<u32>, equal_to<u32>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_String16_4913 =
-    __Cr_unordered_map_1adad<String16, shared_ptr<V8DebuggerScript>, hash_String16, __Cr_equal_to_7c429<String16>>;
+pub type UnorderedMapV8DebuggerScript =
+    unordered_map<String16, shared_ptr<V8DebuggerScript>, HashString16, equal_to<String16>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_String16_ce82 =
-    __Cr_unordered_map_1adad<String16, unique_ptr_Global_Script, hash_String16, __Cr_equal_to_7c429<String16>>;
+pub type UnorderedMapScript = unordered_map<String16, UniquePtrScript, HashString16, equal_to<String16>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_String16_unique_ptr_Value =
-    __Cr_unordered_map_1adad<String16, unique_ptr_Value, hash_String16, __Cr_equal_to_7c429<String16>>;
+pub type UnorderedMapValueUniquePtr = unordered_map<String16, UniquePtrValue, HashString16, equal_to<String16>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_String16_unordered_set_i32 =
-    __Cr_unordered_map_1adad<String16, unordered_set_i32, hash_String16, __Cr_equal_to_7c429<String16>>;
+pub type UnorderedMapI32UnorderedSet =
+    unordered_map<String16, UnorderedSetI32EqualTo, HashString16, equal_to<String16>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_String16_vector_i32 =
-    __Cr_unordered_map_1adad<String16, vector_i32, hash_String16, __Cr_equal_to_7c429<String16>>;
+pub type UnorderedMapI32VectorString16 = unordered_map<String16, VectorI32Allocator, HashString16, equal_to<String16>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_String16_vector_pair_i32_i32 =
-    __Cr_unordered_map_1adad<String16, vector_pair_i32_i32, hash_String16, __Cr_equal_to_7c429<String16>>;
+pub type UnorderedMapI32PairVector =
+    unordered_map<String16, VectorI32PairAllocatorI32, HashString16, equal_to<String16>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_String16_PropertyPreview_ptr =
-    __Cr_unordered_map_1adad<String16, *mut PropertyPreview, hash_String16, __Cr_equal_to_7c429<String16>>;
+pub type UnorderedMapPropertyPreview = unordered_map<String16, *mut PropertyPreview, HashString16, equal_to<String16>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_b4ef = __Cr_unordered_map_1adad<
-    V8Debugger_CachedStackFrameKey,
-    weak_ptr<StackFrame>,
-    V8Debugger_CachedStackFrameKey_Hash,
-    V8Debugger_CachedStackFrameKey_Equal,
->;
+pub type UnorderedMapStackFrame =
+    unordered_map<CachedStackFrameKey, weak_ptr<StackFrame>, CachedStackFrameKeyHash, CachedStackFrameKeyEqual>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_V8DebuggerAgentImpl_ptr_i32 = __Cr_unordered_map_1adad<
-    *mut V8DebuggerAgentImpl,
-    i32,
-    __Cr_hash_1c9ed<*mut V8DebuggerAgentImpl>,
-    __Cr_equal_to_7c429<*mut V8DebuggerAgentImpl>,
->;
+pub type UnorderedMapI32V8DebuggerAgentImpl =
+    unordered_map<*mut V8DebuggerAgentImpl, i32, HashPtr<*mut V8DebuggerAgentImpl>, equal_to<*mut V8DebuggerAgentImpl>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_V8RuntimeAgentImpl_ptr_i32 = __Cr_unordered_map_1adad<
-    *mut V8RuntimeAgentImpl,
-    i32,
-    __Cr_hash_1c9ed<*mut V8RuntimeAgentImpl>,
-    __Cr_equal_to_7c429<*mut V8RuntimeAgentImpl>,
->;
+pub type UnorderedMapI32V8RuntimeAgentImpl =
+    unordered_map<*mut V8RuntimeAgentImpl, i32, HashPtr<*mut V8RuntimeAgentImpl>, equal_to<*mut V8RuntimeAgentImpl>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_void_ptr_c863 = __Cr_unordered_map_1adad<
-    *mut rt::c_void,
-    weak_ptr<AsyncStackTrace>,
-    __Cr_hash_1c9ed<*mut rt::c_void>,
-    __Cr_equal_to_7c429<*mut rt::c_void>,
->;
+pub type UnorderedMapAsyncStackTraceVoid =
+    unordered_map<*mut rt::c_void, weak_ptr<AsyncStackTrace>, HashPtr<*mut rt::c_void>, equal_to<*mut rt::c_void>>;
 
-pub type unordered_map_void_ptr_usize = __Cr_unordered_map_1adad<
-    *mut rt::c_void,
-    usize,
-    __Cr_hash_1c9ed<*mut rt::c_void>,
-    __Cr_equal_to_7c429<*mut rt::c_void>,
->;
+pub type UnorderedMapUsizeVoid_2 =
+    unordered_map<*mut rt::c_void, usize, HashPtr<*mut rt::c_void>, equal_to<*mut rt::c_void>>;
 
 #[cfg(feature = "v8")]
-pub type unordered_map_void_ptr_SerializerReference = __Cr_unordered_map_1adad<
-    *mut rt::c_void,
-    SerializerReference,
-    __Cr_hash_1c9ed<*mut rt::c_void>,
-    __Cr_equal_to_7c429<*mut rt::c_void>,
->;
+pub type UnorderedMapSerializerReference =
+    unordered_map<*mut rt::c_void, SerializerReference, HashPtr<*mut rt::c_void>, equal_to<*mut rt::c_void>>;
 
-pub type unordered_map_void_ptr_void_ptr = __Cr_unordered_map_1adad<
-    *mut rt::c_void,
-    *mut rt::c_void,
-    __Cr_hash_1c9ed<*mut rt::c_void>,
-    __Cr_equal_to_7c429<*mut rt::c_void>,
->;
+pub type UnorderedMapVoidPtrVoid =
+    unordered_map<*mut rt::c_void, *mut rt::c_void, HashPtr<*mut rt::c_void>, equal_to<*mut rt::c_void>>;
 
-impl<_Key: Copy, _Tp: Copy, _Hash: Copy, _Pred: Copy> __Cr_unordered_map_1adad<_Key, _Tp, _Hash, _Pred> {
+impl<_Key: Copy, _Tp: Copy, _Hash: Copy, _Pred: Copy> unordered_map<_Key, _Tp, _Hash, _Pred> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            __table_: __Cr___hash_table_761e3::<
+            __table: __hash_table::<
                 __hash_value_type<_Key, _Tp>,
                 __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
                 __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
                 pair<_Key, _Tp>,
-            >::__Cr_new_a63f9(),
+            >::new(),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn __Cr_dtor_0fbf7(this: *mut Self) {
-        __Cr___hash_table_761e3::<
+    pub unsafe fn destroy(this: *mut Self) {
+        __hash_table::<
             __hash_value_type<_Key, _Tp>,
             __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
             __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
             pair<_Key, _Tp>,
-        >::__Cr_dtor_008e3(&raw mut (*this).__table_);
+        >::destroy_2(&raw mut (*this).__table);
+    }
+
+    #[inline]
+    pub unsafe fn destroy_2(this: *mut Self)
+    where
+        _Tp: Destroy<(), (), (), 0, 0, 0>,
+    {
+        __hash_table::<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+            pair<_Key, _Tp>,
+        >::destroy_3(&raw mut (*this).__table);
     }
 
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool {
-        __Cr___hash_table_761e3::<
+        __hash_table::<
             __hash_value_type<_Key, _Tp>,
             __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
             __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
             pair<_Key, _Tp>,
-        >::size_const(&raw const (*this).__table_)
+        >::size_const(&raw const (*this).__table)
             == 0
     }
 
@@ -3823,28 +3440,14 @@ impl<_Key: Copy, _Tp: Copy, _Hash: Copy, _Pred: Copy> __Cr_unordered_map_1adad<_
     pub unsafe fn begin(
         this: *mut Self,
     ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>> {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>::new_T(
-            __Cr___hash_table_761e3::<
-                __hash_value_type<_Key, _Tp>,
-                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
-                __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
-                pair<_Key, _Tp>,
-            >::begin(&raw mut (*this).__table_),
-        )
+        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>::from___hash_value_type(__hash_table::<__hash_value_type<_Key, _Tp>, __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>, __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>, pair<_Key, _Tp>>::begin(&raw mut (*this).__table))
     }
 
     #[inline]
     pub unsafe fn end(
         this: *mut Self,
     ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>> {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>::new_T(
-            __Cr___hash_table_761e3::<
-                __hash_value_type<_Key, _Tp>,
-                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
-                __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
-                pair<_Key, _Tp>,
-            >::end(&raw mut (*this).__table_),
-        )
+        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>::from___hash_value_type(__hash_table::<__hash_value_type<_Key, _Tp>, __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>, __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>, pair<_Key, _Tp>>::end(&raw mut (*this).__table))
     }
 
     #[inline]
@@ -3854,12 +3457,12 @@ impl<_Key: Copy, _Tp: Copy, _Hash: Copy, _Pred: Copy> __Cr_unordered_map_1adad<_
     {
         __hash_map_const_iterator::<
             __hash_const_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::__Cr_new_T_92fa9(__Cr___hash_table_761e3::<
+        >::from___hash_value_type(__hash_table::<
             __hash_value_type<_Key, _Tp>,
             __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
             __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
             pair<_Key, _Tp>,
-        >::begin_const(&raw const (*this).__table_))
+        >::begin_const(&raw const (*this).__table))
     }
 
     #[inline]
@@ -3869,119 +3472,609 @@ impl<_Key: Copy, _Tp: Copy, _Hash: Copy, _Pred: Copy> __Cr_unordered_map_1adad<_
     {
         __hash_map_const_iterator::<
             __hash_const_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::__Cr_new_T_92fa9(__Cr___hash_table_761e3::<
+        >::from___hash_value_type(__hash_table::<
             __hash_value_type<_Key, _Tp>,
             __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
             __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
             pair<_Key, _Tp>,
-        >::end_const(&raw const (*this).__table_))
+        >::end_const(&raw const (*this).__table))
     }
 
     #[inline]
-    pub unsafe fn __Cr_erase_T_d10a5(
+    pub unsafe fn emplace<T: Copy, U: Copy, _Args0: Copy, _Args1: Copy>(
+        this: *mut Self,
+        __args: T,
+        __args_2: U,
+    ) -> pair<__hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>, bool>
+    where
+        PriorityTag1: TryKeyExtractionImpl<
+                HashTableEmplaceUniqueClosure_3<
+                    __hash_value_type<_Key, _Tp>,
+                    __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+                    __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+                    allocator<pair<_Key, _Tp>>,
+                    _Args0,
+                    _Args1,
+                    __hash_table<
+                        __hash_value_type<_Key, _Tp>,
+                        __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+                        __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+                        pair<_Key, _Tp>,
+                    >,
+                >,
+                HashTableEmplaceUniqueClosure_4<
+                    __hash_value_type<_Key, _Tp>,
+                    __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+                    __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+                    allocator<pair<_Key, _Tp>>,
+                    _Args0,
+                    _Args1,
+                    __hash_table<
+                        __hash_value_type<_Key, _Tp>,
+                        __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+                        __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+                        pair<_Key, _Tp>,
+                    >,
+                >,
+                T,
+                U,
+                __hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                _Key,
+                pair<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>, bool>,
+                _Args0,
+                _Args1,
+                (),
+                (),
+                (),
+                (),
+            >,
+    {
+        pair::<
+            __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+            bool,
+        >::from_pair_move::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>(
+            __hash_table::<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+                pair<_Key, _Tp>,
+            >::__emplace_unique_2::<T, U, _Args0, _Args1>(&raw mut (*this).__table, __args, __args_2),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn erase(
         this: *mut Self,
         __p: __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
     ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>
     where
-        __Cr_unique_ptr_b539b<
+        unique_ptr_2<
             __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>,
             __hash_node_destructor<allocator<__hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
         >: rt::Destroy,
     {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>::new_T(__Cr___hash_table_761e3::<__hash_value_type<_Key, _Tp>, __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>, __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>, pair<_Key, _Tp>>::__Cr_erase_T_4d0b1(&raw mut (*this).__table_, __hash_const_iterator::<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>::__Cr_new_T_f085d(__p.__i_)))
+        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>::from___hash_value_type(__hash_table::<__hash_value_type<_Key, _Tp>, __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>, __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>, pair<_Key, _Tp>>::erase(&raw mut (*this).__table, __hash_const_iterator::<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>::from___hash_node(__p.__i)))
+    }
+
+    #[inline]
+    pub unsafe fn find(
+        this: *mut Self,
+        __k: *const _Key,
+    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>
+    where
+        __hash_table<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+            pair<_Key, _Tp>,
+        >: Find<_Key, __hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+    {
+        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>::from___hash_value_type(<__hash_table<__hash_value_type<_Key, _Tp>, __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>, __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>, pair<_Key, _Tp>> as Find<_Key, __hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>::find(&raw mut (*this).__table, __k))
+    }
+
+    #[inline]
+    pub unsafe fn find_const(
+        this: *const Self,
+        __k: *const _Key,
+    ) -> __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>
+    where
+        __hash_table<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+            pair<_Key, _Tp>,
+        >: Find_2<_Key, __hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+    {
+        __hash_map_const_iterator::<
+            __hash_const_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >::from___hash_value_type(<__hash_table<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+            pair<_Key, _Tp>,
+        > as Find_2<_Key, __hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>::find(
+            &raw const (*this).__table, __k
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn count(this: *const Self, __k: *const _Key) -> usize
+    where
+        __hash_table<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+            pair<_Key, _Tp>,
+        >: Find_2<_Key, __hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+    {
+        __hash_table::<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+            pair<_Key, _Tp>,
+        >::__count_unique::<_Key>(&raw const (*this).__table, __k)
+    }
+
+    pub unsafe fn index(this: *mut Self, __k: *const _Key) -> *mut _Tp
+    where
+        HashTableEmplaceUniqueClosureTuple<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+            allocator<pair<_Key, _Tp>>,
+            tuple<*const _Key>,
+            tuple_5,
+            __hash_table<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+                pair<_Key, _Tp>,
+            >,
+        >: Call_2<
+                _Key,
+                *const piecewise_construct_t,
+                *const _Key,
+                *mut tuple_5,
+                __hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                (),
+                (),
+                (),
+            >,
+    {
+        &raw mut (*__hash_table::<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+            pair<_Key, _Tp>,
+        >::__emplace_unique_tuple::<*const _Key, tuple_5>(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_10::<*const _Key>(__k),
+            &mut forward_as_tuple_2(),
+        )
+        .first
+        .arrow())
+        .second
+    }
+
+    pub unsafe fn index_move(this: *mut Self, __k: *mut _Key) -> *mut _Tp
+    where
+        HashTableEmplaceUniqueClosureTuple<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+            allocator<pair<_Key, _Tp>>,
+            tuple<*mut _Key>,
+            tuple_5,
+            __hash_table<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+                pair<_Key, _Tp>,
+            >,
+        >: Call_2<
+                _Key,
+                *const piecewise_construct_t,
+                *mut _Key,
+                *mut tuple_5,
+                __hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                (),
+                (),
+                (),
+            >,
+    {
+        &raw mut (*__hash_table::<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+            pair<_Key, _Tp>,
+        >::__emplace_unique_tuple::<*mut _Key, tuple_5>(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple::<*mut _Key>(__k),
+            &mut forward_as_tuple_2(),
+        )
+        .first
+        .arrow())
+        .second
     }
 }
 
-impl<_Key: Copy, _Tp: Copy, _Hash: Copy> __Cr_unordered_map_1adad<_Key, _Tp, _Hash, __Cr_equal_to_7c429<_Key>> {
+impl<_Key: Copy, _Tp: Copy, _Hash: Copy> unordered_map<_Key, _Tp, _Hash, equal_to<_Key>> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, __u: *mut Self) {
-        __Cr___hash_table_761e3::<
+    pub unsafe fn construct_move(this: *mut Self, __u: *mut Self) {
+        __hash_table::<
             __hash_value_type<_Key, _Tp>,
-            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, __Cr_equal_to_7c429<_Key>>,
-            __unordered_map_equal<_Key, pair<_Key, _Tp>, __Cr_equal_to_7c429<_Key>, _Hash>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
             pair<_Key, _Tp>,
-        >::__Cr_ctor_T_df087(&raw mut (*this).__table_, &raw mut (*__u).__table_);
+        >::construct_move(&raw mut (*this).__table, &raw mut (*__u).__table);
     }
 
     #[inline]
-    pub unsafe fn __Cr_dtor_a89c1(this: *mut Self) {
-        __Cr___hash_table_761e3::<
+    pub unsafe fn destroy_3(this: *mut Self) {
+        __hash_table::<
             __hash_value_type<_Key, _Tp>,
-            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, __Cr_equal_to_7c429<_Key>>,
-            __unordered_map_equal<_Key, pair<_Key, _Tp>, __Cr_equal_to_7c429<_Key>, _Hash>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
             pair<_Key, _Tp>,
-        >::__Cr_dtor_cc257(&raw mut (*this).__table_);
+        >::destroy(&raw mut (*this).__table);
+    }
+
+    #[inline]
+    pub unsafe fn destroy_6(this: *mut Self)
+    where
+        _Key: Destroy<(), (), (), 0, 0, 0>,
+    {
+        __hash_table::<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+            pair<_Key, _Tp>,
+        >::destroy_6(&raw mut (*this).__table);
+    }
+
+    #[inline]
+    pub unsafe fn destroy_7(this: *mut Self)
+    where
+        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Key: Destroy<(), (), (), 0, 0, 0>,
+    {
+        __hash_table::<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+            pair<_Key, _Tp>,
+        >::destroy_7(&raw mut (*this).__table);
+    }
+
+    #[inline]
+    pub unsafe fn assign_move(this: *mut Self, __u: *mut Self) -> *mut Self
+    where
+        __hash_table<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+            pair<_Key, _Tp>,
+        >: Clear,
+        __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>: AssignMove,
+    {
+        __hash_table::<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+            pair<_Key, _Tp>,
+        >::assign_move(&raw mut (*this).__table, &raw mut (*__u).__table);
+        this
     }
 
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize {
-        __Cr___hash_table_761e3::<
+        __hash_table::<
             __hash_value_type<_Key, _Tp>,
-            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, __Cr_equal_to_7c429<_Key>>,
-            __unordered_map_equal<_Key, pair<_Key, _Tp>, __Cr_equal_to_7c429<_Key>, _Hash>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
             pair<_Key, _Tp>,
-        >::size_const(&raw const (*this).__table_)
+        >::size_const(&raw const (*this).__table)
     }
 
     #[inline]
-    pub unsafe fn __Cr_clear_8a585(this: *mut Self) {
-        __Cr___hash_table_761e3::<
+    pub unsafe fn insert_move(
+        this: *mut Self,
+        __x: *mut pair<_Key, _Tp>,
+    ) -> pair<__hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>, bool>
+    where
+        HashTableEmplaceUniqueClosure<
             __hash_value_type<_Key, _Tp>,
-            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, __Cr_equal_to_7c429<_Key>>,
-            __unordered_map_equal<_Key, pair<_Key, _Tp>, __Cr_equal_to_7c429<_Key>, _Hash>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+            allocator<pair<_Key, _Tp>>,
             pair<_Key, _Tp>,
-        >::__Cr_clear_2d6c5(&raw mut (*this).__table_);
+            __hash_table<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+                pair<_Key, _Tp>,
+            >,
+        >: Call<
+                _Key,
+                *mut pair<_Key, _Tp>,
+                __hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                (),
+                (),
+                (),
+            >,
+    {
+        pair::<
+            __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+            bool,
+        >::from_pair_move::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>(
+            __hash_table::<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+                pair<_Key, _Tp>,
+            >::__emplace_unique::<*mut pair<_Key, _Tp>, pair<_Key, _Tp>, _Key>(
+                &raw mut (*this).__table, __x
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn insert_x(
+        this: *mut Self,
+        __x: *mut pair<_Key, _Tp>,
+    ) -> pair<__hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>, bool>
+    where
+        HashTableEmplaceUniqueClosure<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+            allocator<pair<_Key, _Tp>>,
+            pair<_Key, _Tp>,
+            __hash_table<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+                pair<_Key, _Tp>,
+            >,
+        >: Call<
+                _Key,
+                *mut pair<_Key, _Tp>,
+                __hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                (),
+                (),
+                (),
+            >,
+    {
+        pair::<
+            __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+            bool,
+        >::from_pair_move::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>(
+            __hash_table::<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+                pair<_Key, _Tp>,
+            >::__emplace_unique::<*mut pair<_Key, _Tp>, pair<_Key, _Tp>, _Key>(
+                &raw mut (*this).__table, __x
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn insert_hash_value_type_2(
+        this: *mut Self,
+        p1: __hash_map_const_iterator<
+            __hash_const_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >,
+        __x: *mut pair<_Key, _Tp>,
+    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>
+    where
+        HashTableEmplaceUniqueClosure<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+            allocator<pair<_Key, _Tp>>,
+            pair<_Key, _Tp>,
+            __hash_table<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+                pair<_Key, _Tp>,
+            >,
+        >: Call<
+                _Key,
+                *mut pair<_Key, _Tp>,
+                __hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                (),
+                (),
+                (),
+            >,
+    {
+        Self::insert_x(this, __x).first
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn emplace_move<_Args0: Copy, _Args1: Copy>(
+        this: *mut Self,
+        __args: _Args0,
+        __args_2: *mut _Args1,
+    ) -> pair<__hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>, bool>
+    where
+        unique_ptr_2<
+            __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            __hash_node_destructor<allocator<__hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+        >: rt::Destroy,
+        __hash_table<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+            pair<_Key, _Tp>,
+        >: ConstructNode<_Args0, *mut _Args1, __hash_value_type<_Key, _Tp>, _Key, _Tp, _Args0, _Args1>
+            + NodeInsertUnique<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+    {
+        pair::<
+            __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+            bool,
+        >::from_pair_move::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>(
+            __hash_table::<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+                pair<_Key, _Tp>,
+            >::__emplace_unique_move::<_Args0, _Args1>(&raw mut (*this).__table, __args, __args_2),
+        )
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn emplace_move_2<_Args0: Copy, _Args1: Copy>(
+        this: *mut Self,
+        __args: *mut _Args0,
+        __args_2: *mut _Tp,
+    ) -> pair<__hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>, bool>
+    where
+        unique_ptr_2<
+            __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            __hash_node_destructor<allocator<__hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+        >: rt::Destroy,
+        __hash_table<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+            pair<_Key, _Tp>,
+        >: ConstructNode<_Args0, _Tp, __hash_value_type<_Key, _Tp>, _Key, _Tp, _Args0, _Args1>
+            + NodeInsertUnique<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+    {
+        pair::<
+            __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+            bool,
+        >::from_pair_move::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>(
+            __hash_table::<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+                pair<_Key, _Tp>,
+            >::__emplace_unique_3::<_Args0, _Args0, _Args1>(&raw mut (*this).__table, __args, __args_2),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn erase_k(this: *mut Self, __k: *const _Key) -> usize
+    where
+        unique_ptr_2<
+            __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+            __hash_node_destructor<allocator<__hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+        >: rt::Destroy,
+        __hash_table<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+            pair<_Key, _Tp>,
+        >: Find<_Key, __hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+    {
+        __hash_table::<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+            pair<_Key, _Tp>,
+        >::__erase_unique::<_Key>(&raw mut (*this).__table, __k)
+    }
+
+    #[inline]
+    pub unsafe fn clear(this: *mut Self)
+    where
+        __hash_table<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+            pair<_Key, _Tp>,
+        >: Clear,
+    {
+        <__hash_table<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+            pair<_Key, _Tp>,
+        > as Clear>::clear(&raw mut (*this).__table);
+    }
+
+    #[inline]
+    pub unsafe fn clear_2(this: *mut Self) {
+        __hash_table::<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+            pair<_Key, _Tp>,
+        >::clear_2(&raw mut (*this).__table);
+    }
+
+    #[inline]
+    pub unsafe fn contains(this: *const Self, __k: *const _Key) -> bool
+    where
+        __hash_table<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+            pair<_Key, _Tp>,
+        >: Find_2<_Key, __hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+    {
+        !eq_hash_const_iterator::<_Key, _Tp>(Self::find_const(this, __k), Self::end_const(this))
+    }
+
+    pub unsafe fn at(this: *mut Self, __k: *const _Key) -> *mut _Tp
+    where
+        __hash_table<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, _Hash>,
+            pair<_Key, _Tp>,
+        >: Find<_Key, __hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+    {
+        let i = Self::find(this, __k);
+        if eq::<_Key, _Tp>(i, Self::end(this)) {
+            __throw_out_of_range_2(c"unordered_map::at: key not found".as_ptr());
+        }
+        &raw mut (*i.arrow()).second
     }
 }
 
 #[cfg(feature = "v8")]
-impl<_Key: Copy, _Tp: Copy, _Hash: Copy, _Pred: Copy> __Cr_unordered_map_7b685<_Key, _Tp, _Hash, _Pred> {
+impl<_Key: Copy, _Tp: Copy, _Hash: Copy, _Pred: Copy> UnorderedMapPairZoneAllocator<_Key, _Tp, _Hash, _Pred> {
     #[inline]
-    pub unsafe fn __Cr_dtor_c6833(this: *mut Self) {
-        __Cr___hash_table_51e7d::<
+    pub unsafe fn destroy(this: *mut Self) {
+        HashTableZoneAllocator::<
             __hash_value_type<_Key, _Tp>,
             __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
             __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
             pair<_Key, _Tp>,
-        >::__Cr_dtor_e6f3b(&raw mut (*this).__table_);
+        >::destroy(&raw mut (*this).__table);
     }
 
     #[inline]
-    pub unsafe fn __Cr_dtor_77b65(this: *mut Self) {
-        __Cr___hash_table_51e7d::<
+    pub unsafe fn destroy_2(this: *mut Self) {
+        HashTableZoneAllocator::<
             __hash_value_type<_Key, _Tp>,
             __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
             __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
             pair<_Key, _Tp>,
-        >::__Cr_dtor_ed147(&raw mut (*this).__table_);
+        >::destroy_2(&raw mut (*this).__table);
     }
 
     #[inline]
     pub unsafe fn begin(
         this: *mut Self,
     ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>> {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>::new_T(
-            __Cr___hash_table_51e7d::<
-                __hash_value_type<_Key, _Tp>,
-                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
-                __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
-                pair<_Key, _Tp>,
-            >::begin(&raw mut (*this).__table_),
-        )
+        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>::from___hash_value_type(HashTableZoneAllocator::<__hash_value_type<_Key, _Tp>, __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>, __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>, pair<_Key, _Tp>>::begin(&raw mut (*this).__table))
     }
 
     #[inline]
     pub unsafe fn end(
         this: *mut Self,
     ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>> {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>::new_T(
-            __Cr___hash_table_51e7d::<
-                __hash_value_type<_Key, _Tp>,
-                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
-                __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
-                pair<_Key, _Tp>,
-            >::end(&raw mut (*this).__table_),
-        )
+        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>::from___hash_value_type(HashTableZoneAllocator::<__hash_value_type<_Key, _Tp>, __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>, __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>, pair<_Key, _Tp>>::end(&raw mut (*this).__table))
     }
 
     #[inline]
@@ -3991,429 +4084,334 @@ impl<_Key: Copy, _Tp: Copy, _Hash: Copy, _Pred: Copy> __Cr_unordered_map_7b685<_
     {
         __hash_map_const_iterator::<
             __hash_const_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::__Cr_new_T_92fa9(__Cr___hash_table_51e7d::<
+        >::from___hash_value_type(HashTableZoneAllocator::<
             __hash_value_type<_Key, _Tp>,
             __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
             __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
             pair<_Key, _Tp>,
-        >::end_const(&raw const (*this).__table_))
+        >::end_const(&raw const (*this).__table))
+    }
+
+    #[inline]
+    pub unsafe fn insert(
+        this: *mut Self,
+        __x: *mut pair<_Key, _Tp>,
+    ) -> pair<__hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>, bool>
+    where
+        HashTableEmplaceUniqueClosure<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            pair<_Key, _Tp>,
+            HashTableZoneAllocator<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+                pair<_Key, _Tp>,
+            >,
+        >: Call<
+                _Key,
+                *mut pair<_Key, _Tp>,
+                __hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                (),
+                (),
+                (),
+            >,
+    {
+        pair::<
+            __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+            bool,
+        >::from_pair_move::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>(
+            HashTableZoneAllocator::<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+                pair<_Key, _Tp>,
+            >::__emplace_unique::<*mut pair<_Key, _Tp>, pair<_Key, _Tp>, _Key>(
+                &raw mut (*this).__table, __x
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn insert_pair<T: Copy>(
+        this: *mut Self,
+        __x: *mut pair<_Key, T>,
+    ) -> pair<__hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>, bool>
+    where
+        HashTableEmplaceUniqueClosure<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            pair<_Key, T>,
+            HashTableZoneAllocator<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+                pair<_Key, _Tp>,
+            >,
+        >: Call<
+                _Key,
+                *mut pair<_Key, T>,
+                __hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                (),
+                (),
+                (),
+            >,
+    {
+        pair::<
+            __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
+            bool,
+        >::from_pair_move::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>(
+            HashTableZoneAllocator::<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+                pair<_Key, _Tp>,
+            >::__emplace_unique::<*mut pair<_Key, T>, pair<_Key, T>, _Key>(&raw mut (*this).__table, __x),
+        )
     }
 
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        __Cr___hash_table_51e7d::<
+        HashTableZoneAllocator::<
             __hash_value_type<_Key, _Tp>,
             __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
             __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
             pair<_Key, _Tp>,
-        >::clear(&raw mut (*this).__table_);
+        >::clear(&raw mut (*this).__table);
     }
 
-    pub unsafe fn ctor_usize(
+    #[inline]
+    pub unsafe fn find(
+        this: *mut Self,
+        __k: *const _Key,
+    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>
+    where
+        HashTableZoneAllocator<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+            pair<_Key, _Tp>,
+        >: Find_4<_Key, _Tp>,
+    {
+        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>::from___hash_value_type(<HashTableZoneAllocator<__hash_value_type<_Key, _Tp>, __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>, __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>, pair<_Key, _Tp>> as Find_4<_Key, _Tp>>::find(&raw mut (*this).__table, __k))
+    }
+
+    #[inline]
+    pub unsafe fn find_const(
+        this: *const Self,
+        __k: *const _Key,
+    ) -> __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>
+    where
+        HashTableZoneAllocator<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+            pair<_Key, _Tp>,
+        >: Find_3<_Key, __hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>,
+    {
+        __hash_map_const_iterator::<
+            __hash_const_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+        >::from___hash_value_type(<HashTableZoneAllocator<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
+            pair<_Key, _Tp>,
+        > as Find_3<_Key, __hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>::find(
+            &raw const (*this).__table, __k
+        ))
+    }
+
+    pub unsafe fn construct(
         this: *mut Self,
         __n: usize,
         __hf: _Hash,
         __eql: _Pred,
         __a: ZoneAllocator<pair<_Key, _Tp>>,
     ) {
-        (*this).__table_ = __Cr___hash_table_51e7d::<
+        (*this).__table = HashTableZoneAllocator::<
             __hash_value_type<_Key, _Tp>,
             __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
             __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
             pair<_Key, _Tp>,
         >::new(
-            &__unordered_map_hasher::<_Key, pair<_Key, _Tp>, _Hash, _Pred>::new_T(__hf),
-            &__unordered_map_equal::<_Key, pair<_Key, _Tp>, _Pred, _Hash>::new_T(__eql),
+            &__unordered_map_hasher::<_Key, pair<_Key, _Tp>, _Hash, _Pred>::from_h(__hf),
+            &__unordered_map_equal::<_Key, pair<_Key, _Tp>, _Pred, _Hash>::from_p(__eql),
             &{ __a },
         );
-        __Cr___hash_table_51e7d::<
+        HashTableZoneAllocator::<
             __hash_value_type<_Key, _Tp>,
             __unordered_map_hasher<_Key, pair<_Key, _Tp>, _Hash, _Pred>,
             __unordered_map_equal<_Key, pair<_Key, _Tp>, _Pred, _Hash>,
             pair<_Key, _Tp>,
-        >::__rehash_unique(&raw mut (*this).__table_, __n);
+        >::__rehash_unique(&raw mut (*this).__table, __n);
     }
 }
 
-impl<_Key: Copy, T: Copy, _Hash: Copy>
-    __Cr_unordered_map_1adad<_Key, __Cr_vector_a38e9<T, allocator<T>>, _Hash, __Cr_equal_to_7c429<_Key>>
-{
+impl<_Key: Copy, T: Copy, _Hash: Copy> unordered_map<_Key, unique_ptr<T, default_delete<T>>, _Hash, equal_to<_Key>> {
     #[inline]
-    pub unsafe fn __Cr_dtor_9c003(this: *mut Self) {
-        __Cr___hash_table_761e3::<
-            __hash_value_type<_Key, __Cr_vector_a38e9<T, allocator<T>>>,
+    pub unsafe fn destroy_4(this: *mut Self)
+    where
+        T: Destroy<(), (), (), 0, 0, 0>,
+    {
+        __hash_table::<
+            __hash_value_type<_Key, unique_ptr<T, default_delete<T>>>,
+            __unordered_map_hasher<_Key, pair<_Key, unique_ptr<T, default_delete<T>>>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, unique_ptr<T, default_delete<T>>>, equal_to<_Key>, _Hash>,
+            pair<_Key, unique_ptr<T, default_delete<T>>>,
+        >::destroy_4(&raw mut (*this).__table);
+    }
+
+    #[inline]
+    pub unsafe fn destroy_8(this: *mut Self)
+    where
+        T: Destroy<(), (), (), 0, 0, 0>,
+        _Key: Destroy<(), (), (), 0, 0, 0>,
+    {
+        __hash_table::<
+            __hash_value_type<_Key, unique_ptr<T, default_delete<T>>>,
+            __unordered_map_hasher<_Key, pair<_Key, unique_ptr<T, default_delete<T>>>, _Hash, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, unique_ptr<T, default_delete<T>>>, equal_to<_Key>, _Hash>,
+            pair<_Key, unique_ptr<T, default_delete<T>>>,
+        >::destroy_8(&raw mut (*this).__table);
+    }
+}
+
+impl<_Tp: Copy> unordered_map<basic_string<i8>, _Tp, HashString, equal_to<basic_string<i8>>> {
+    #[inline]
+    pub unsafe fn destroy_5(this: *mut Self) {
+        __hash_table::<
+            __hash_value_type<basic_string<i8>, _Tp>,
             __unordered_map_hasher<
-                _Key,
-                pair<_Key, __Cr_vector_a38e9<T, allocator<T>>>,
-                _Hash,
-                __Cr_equal_to_7c429<_Key>,
+                basic_string<i8>,
+                pair<basic_string<i8>, _Tp>,
+                HashString,
+                equal_to<basic_string<i8>>,
             >,
             __unordered_map_equal<
-                _Key,
-                pair<_Key, __Cr_vector_a38e9<T, allocator<T>>>,
-                __Cr_equal_to_7c429<_Key>,
-                _Hash,
+                basic_string<i8>,
+                pair<basic_string<i8>, _Tp>,
+                equal_to<basic_string<i8>>,
+                HashString,
             >,
-            pair<_Key, __Cr_vector_a38e9<T, allocator<T>>>,
-        >::__Cr_dtor_1e3ff(&raw mut (*this).__table_);
+            pair<basic_string<i8>, _Tp>,
+        >::destroy_5(&raw mut (*this).__table);
     }
-}
 
-impl<T: Copy> __Cr_unordered_map_1adad<i32, shared_ptr<T>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>> {
     #[inline]
-    pub unsafe fn __Cr_dtor_30203(this: *mut Self) {
-        __Cr___hash_table_761e3::<
-            __hash_value_type<i32, shared_ptr<T>>,
-            __unordered_map_hasher<i32, pair<i32, shared_ptr<T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-            __unordered_map_equal<i32, pair<i32, shared_ptr<T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
-            pair<i32, shared_ptr<T>>,
-        >::__Cr_dtor_462e5(&raw mut (*this).__table_);
+    pub unsafe fn find_string(
+        this: *mut Self,
+        __k: *const basic_string<i8>,
+    ) -> __hash_map_iterator<
+        __hash_iterator<*mut __hash_node<__hash_value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>>,
+    > {
+        __hash_map_iterator::<
+            __hash_iterator<*mut __hash_node<__hash_value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>>,
+        >::from___hash_value_type(__hash_table::<
+            __hash_value_type<basic_string<i8>, _Tp>,
+            __unordered_map_hasher<
+                basic_string<i8>,
+                pair<basic_string<i8>, _Tp>,
+                HashString,
+                equal_to<basic_string<i8>>,
+            >,
+            __unordered_map_equal<
+                basic_string<i8>,
+                pair<basic_string<i8>, _Tp>,
+                equal_to<basic_string<i8>>,
+                HashString,
+            >,
+            pair<basic_string<i8>, _Tp>,
+        >::find_string(&raw mut (*this).__table, __k))
     }
 
-    #[cfg(feature = "v8")]
-    pub unsafe fn __Cr_op_index_i32_ref_40bc1(this: *mut Self, __k: *const i32) -> *mut shared_ptr<T>
+    #[cfg(feature = "torque_base")]
+    pub unsafe fn index_string(this: *mut Self, __k: *const basic_string<i8>) -> *mut _Tp
     where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>,
+        unique_ptr_2<
+            __hash_node<__hash_value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
             __hash_node_destructor<
-                allocator<__hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>>,
+                allocator<__hash_node<__hash_value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>>,
             >,
         >: rt::Destroy,
+        __hash_node<__hash_value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>: Construct<
+                *const basic_string<i8>,
+                allocator<__hash_node<__hash_value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>>,
+                tuple<*const basic_string<i8>>,
+            >,
     {
-        &raw mut (*__Cr___hash_table_761e3::<
-            __hash_value_type<i32, shared_ptr<T>>,
-            __unordered_map_hasher<i32, pair<i32, shared_ptr<T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-            __unordered_map_equal<i32, pair<i32, shared_ptr<T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
-            pair<i32, shared_ptr<T>>,
-        >::__Cr___emplace_unique_piecewise_construct_t_ref_tuple_i32_ref_ref_tup_04add(
-            &raw mut (*this).__table_,
-            piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const i32>(__k),
-            &mut forward_as_tuple(),
+        &raw mut (*__hash_table::<
+            __hash_value_type<basic_string<i8>, _Tp>,
+            __unordered_map_hasher<
+                basic_string<i8>,
+                pair<basic_string<i8>, _Tp>,
+                HashString,
+                equal_to<basic_string<i8>>,
+            >,
+            __unordered_map_equal<
+                basic_string<i8>,
+                pair<basic_string<i8>, _Tp>,
+                equal_to<basic_string<i8>>,
+                HashString,
+            >,
+            pair<basic_string<i8>, _Tp>,
+        >::__emplace_unique_string_tuple(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_10::<*const basic_string<i8>>(__k),
+            &mut forward_as_tuple_2(),
         )
         .first
-        .op_arrow())
+        .arrow())
         .second
     }
 }
 
-impl<_Key: Copy, T: Copy, _Hash: Copy, _Pred: Copy> __Cr_unordered_map_1adad<_Key, weak_ptr<T>, _Hash, _Pred> {
+impl UnorderedMapStringBasicStringString {
     #[inline]
-    pub unsafe fn __Cr_dtor_c5739(this: *mut Self) {
-        __Cr___hash_table_761e3::<
-            __hash_value_type<_Key, weak_ptr<T>>,
-            __unordered_map_hasher<_Key, pair<_Key, weak_ptr<T>>, _Hash, _Pred>,
-            __unordered_map_equal<_Key, pair<_Key, weak_ptr<T>>, _Pred, _Hash>,
-            pair<_Key, weak_ptr<T>>,
-        >::__Cr_dtor_06453(&raw mut (*this).__table_);
+    pub unsafe fn destroy_string(this: *mut Self) {
+        HashTableStringBasicStringString::destroy_string(&raw mut (*this).__table);
     }
-}
-
-#[cfg(feature = "v8")]
-impl<_Key: Copy, T: Copy> __Cr_unordered_map_1adad<_Key, Global<T>, __Cr_hash_27b25<_Key>, __Cr_equal_to_7c429<_Key>> {
-    #[inline]
-    pub unsafe fn __Cr_dtor_c2235(this: *mut Self) {
-        __Cr___hash_table_761e3::<
-            __hash_value_type<_Key, Global<T>>,
-            __unordered_map_hasher<_Key, pair<_Key, Global<T>>, __Cr_hash_27b25<_Key>, __Cr_equal_to_7c429<_Key>>,
-            __unordered_map_equal<_Key, pair<_Key, Global<T>>, __Cr_equal_to_7c429<_Key>, __Cr_hash_27b25<_Key>>,
-            pair<_Key, Global<T>>,
-        >::__Cr_dtor_7de29(&raw mut (*this).__table_);
-    }
-}
-
-impl<_Tp: Copy> __Cr_unordered_map_1adad<basic_string<i8>, _Tp, hash_string, __Cr_equal_to_7c429<basic_string<i8>>> {
-    #[inline]
-    pub unsafe fn __Cr_dtor_2e4bd(this: *mut Self) {
-        __Cr___hash_table_761e3::<
-            __hash_value_type<basic_string<i8>, _Tp>,
-            __unordered_map_hasher<
-                basic_string<i8>,
-                pair<basic_string<i8>, _Tp>,
-                hash_string,
-                __Cr_equal_to_7c429<basic_string<i8>>,
-            >,
-            __unordered_map_equal<
-                basic_string<i8>,
-                pair<basic_string<i8>, _Tp>,
-                __Cr_equal_to_7c429<basic_string<i8>>,
-                hash_string,
-            >,
-            pair<basic_string<i8>, _Tp>,
-        >::__Cr_dtor_06a49(&raw mut (*this).__table_);
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_dtor_6a15f(this: *mut Self) {
-        __Cr___hash_table_761e3::<
-            __hash_value_type<basic_string<i8>, _Tp>,
-            __unordered_map_hasher<
-                basic_string<i8>,
-                pair<basic_string<i8>, _Tp>,
-                hash_string,
-                __Cr_equal_to_7c429<basic_string<i8>>,
-            >,
-            __unordered_map_equal<
-                basic_string<i8>,
-                pair<basic_string<i8>, _Tp>,
-                __Cr_equal_to_7c429<basic_string<i8>>,
-                hash_string,
-            >,
-            pair<basic_string<i8>, _Tp>,
-        >::__Cr_dtor_a851b(&raw mut (*this).__table_);
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_find_string_ref_afbfb(
-        this: *mut Self,
-        __k: *const basic_string<i8>,
-    ) -> __hash_map_iterator<
-        __hash_iterator<*mut __hash_node<__hash_value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>>,
-    > {
-        __hash_map_iterator::<
-            __hash_iterator<*mut __hash_node<__hash_value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>>,
-        >::new_T(__Cr___hash_table_761e3::<
-            __hash_value_type<basic_string<i8>, _Tp>,
-            __unordered_map_hasher<
-                basic_string<i8>,
-                pair<basic_string<i8>, _Tp>,
-                hash_string,
-                __Cr_equal_to_7c429<basic_string<i8>>,
-            >,
-            __unordered_map_equal<
-                basic_string<i8>,
-                pair<basic_string<i8>, _Tp>,
-                __Cr_equal_to_7c429<basic_string<i8>>,
-                hash_string,
-            >,
-            pair<basic_string<i8>, _Tp>,
-        >::__Cr_find_string_ref_1792_a86a3(&raw mut (*this).__table_, __k))
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_find_string_ref_58c91(
-        this: *mut Self,
-        __k: *const basic_string<i8>,
-    ) -> __hash_map_iterator<
-        __hash_iterator<*mut __hash_node<__hash_value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>>,
-    > {
-        __hash_map_iterator::<
-            __hash_iterator<*mut __hash_node<__hash_value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>>,
-        >::new_T(__Cr___hash_table_761e3::<
-            __hash_value_type<basic_string<i8>, _Tp>,
-            __unordered_map_hasher<
-                basic_string<i8>,
-                pair<basic_string<i8>, _Tp>,
-                hash_string,
-                __Cr_equal_to_7c429<basic_string<i8>>,
-            >,
-            __unordered_map_equal<
-                basic_string<i8>,
-                pair<basic_string<i8>, _Tp>,
-                __Cr_equal_to_7c429<basic_string<i8>>,
-                hash_string,
-            >,
-            pair<basic_string<i8>, _Tp>,
-        >::__Cr_find_string_ref_1792_592f1(&raw mut (*this).__table_, __k))
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_find_string_ref_const_50d79(
-        this: *const Self,
-        __k: *const basic_string<i8>,
-    ) -> __hash_map_const_iterator<
-        __hash_const_iterator<*mut __hash_node<__hash_value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>>,
-    > {
-        __hash_map_const_iterator::<
-            __hash_const_iterator<
-                *mut __hash_node<__hash_value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
-            >,
-        >::__Cr_new_T_92fa9(__Cr___hash_table_761e3::<
-            __hash_value_type<basic_string<i8>, _Tp>,
-            __unordered_map_hasher<
-                basic_string<i8>,
-                pair<basic_string<i8>, _Tp>,
-                hash_string,
-                __Cr_equal_to_7c429<basic_string<i8>>,
-            >,
-            __unordered_map_equal<
-                basic_string<i8>,
-                pair<basic_string<i8>, _Tp>,
-                __Cr_equal_to_7c429<basic_string<i8>>,
-                hash_string,
-            >,
-            pair<basic_string<i8>, _Tp>,
-        >::find_string_ref_const_1813(&raw const (*this).__table_, __k))
-    }
-}
-
-impl unordered_map_string_string {
-    #[inline]
-    pub unsafe fn __Cr_dtor_17bd9(this: *mut Self) { __hash_table_67aa::__Cr_dtor_c44ca(&raw mut (*this).__table_); }
 }
 
 #[cfg(feature = "torque_base")]
 impl<_Tp: Copy>
-    __Cr_unordered_map_1adad<
-        vector_const_Type_ptr,
-        _Tp,
-        hash<vector_const_Type_ptr>,
-        __Cr_equal_to_7c429<vector_const_Type_ptr>,
-    >
+    unordered_map<VectorTypePtrAllocator, _Tp, hash<VectorTypePtrAllocator>, equal_to<VectorTypePtrAllocator>>
 {
     #[inline]
-    pub unsafe fn __Cr_dtor_bf5d3(this: *mut Self) {
-        __Cr___hash_table_761e3::<
-            __hash_value_type<vector_const_Type_ptr, _Tp>,
+    pub unsafe fn destroy_9(this: *mut Self) {
+        __hash_table::<
+            __hash_value_type<VectorTypePtrAllocator, _Tp>,
             __unordered_map_hasher<
-                vector_const_Type_ptr,
-                pair<vector_const_Type_ptr, _Tp>,
-                hash<vector_const_Type_ptr>,
-                __Cr_equal_to_7c429<vector_const_Type_ptr>,
+                VectorTypePtrAllocator,
+                pair<VectorTypePtrAllocator, _Tp>,
+                hash<VectorTypePtrAllocator>,
+                equal_to<VectorTypePtrAllocator>,
             >,
             __unordered_map_equal<
-                vector_const_Type_ptr,
-                pair<vector_const_Type_ptr, _Tp>,
-                __Cr_equal_to_7c429<vector_const_Type_ptr>,
-                hash<vector_const_Type_ptr>,
+                VectorTypePtrAllocator,
+                pair<VectorTypePtrAllocator, _Tp>,
+                equal_to<VectorTypePtrAllocator>,
+                hash<VectorTypePtrAllocator>,
             >,
-            pair<vector_const_Type_ptr, _Tp>,
-        >::__Cr_dtor_07d0d(&raw mut (*this).__table_);
-    }
-
-    #[inline]
-    pub unsafe fn find_vector_const_Type_ptr_ref(
-        this: *const Self,
-        __k: *const vector_const_Type_ptr,
-    ) -> __hash_map_const_iterator<
-        __hash_const_iterator<
-            *mut __hash_node<__hash_value_type<vector_const_Type_ptr, _Tp>, pair<vector_const_Type_ptr, _Tp>>,
-        >,
-    > {
-        __hash_map_const_iterator::<
-            __hash_const_iterator<
-                *mut __hash_node<__hash_value_type<vector_const_Type_ptr, _Tp>, pair<vector_const_Type_ptr, _Tp>>,
-            >,
-        >::__Cr_new_T_92fa9(__Cr___hash_table_761e3::<
-            __hash_value_type<vector_const_Type_ptr, _Tp>,
-            __unordered_map_hasher<
-                vector_const_Type_ptr,
-                pair<vector_const_Type_ptr, _Tp>,
-                hash<vector_const_Type_ptr>,
-                __Cr_equal_to_7c429<vector_const_Type_ptr>,
-            >,
-            __unordered_map_equal<
-                vector_const_Type_ptr,
-                pair<vector_const_Type_ptr, _Tp>,
-                __Cr_equal_to_7c429<vector_const_Type_ptr>,
-                hash<vector_const_Type_ptr>,
-            >,
-            pair<vector_const_Type_ptr, _Tp>,
-        >::find_vector_const_Type_ptr_ref(&raw const (*this).__table_, __k))
+            pair<VectorTypePtrAllocator, _Tp>,
+        >::destroy_9(&raw mut (*this).__table);
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy>
-    __Cr_unordered_map_1adad<String16, __Cr_vector_a38e9<T, allocator<T>>, hash_String16, __Cr_equal_to_7c429<String16>>
-{
-    #[inline]
-    pub unsafe fn __Cr_dtor_d7ded(this: *mut Self) {
-        __Cr___hash_table_761e3::<
-            __hash_value_type<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-            __unordered_map_hasher<
-                String16,
-                pair<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-                hash_String16,
-                __Cr_equal_to_7c429<String16>,
-            >,
-            __unordered_map_equal<
-                String16,
-                pair<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-                __Cr_equal_to_7c429<String16>,
-                hash_String16,
-            >,
-            pair<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-        >::__Cr_dtor_70bb1(&raw mut (*this).__table_);
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_clear_5b85d(this: *mut Self) {
-        __Cr___hash_table_761e3::<
-            __hash_value_type<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-            __unordered_map_hasher<
-                String16,
-                pair<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-                hash_String16,
-                __Cr_equal_to_7c429<String16>,
-            >,
-            __unordered_map_equal<
-                String16,
-                pair<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-                __Cr_equal_to_7c429<String16>,
-                hash_String16,
-            >,
-            pair<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-        >::__Cr_clear_b3df7(&raw mut (*this).__table_);
-    }
-
-    pub unsafe fn __Cr_op_index_String16_ref_d8241(
-        this: *mut Self,
-        __k: *const String16,
-    ) -> *mut __Cr_vector_a38e9<T, allocator<T>>
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<
-                __hash_value_type<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-                pair<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-            >,
-            __hash_node_destructor<
-                allocator<
-                    __hash_node<
-                        __hash_value_type<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-                        pair<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-                    >,
-                >,
-            >,
-        >: rt::Destroy,
-    {
-        &raw mut (*__Cr___hash_table_761e3::<
-            __hash_value_type<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-            __unordered_map_hasher<
-                String16,
-                pair<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-                hash_String16,
-                __Cr_equal_to_7c429<String16>,
-            >,
-            __unordered_map_equal<
-                String16,
-                pair<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-                __Cr_equal_to_7c429<String16>,
-                hash_String16,
-            >,
-            pair<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-        >::__Cr___emplace_unique_piecewise_construct_t_ref_tuple_String16_ref_re_e2973(
-            &raw mut (*this).__table_,
-            piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const String16>(__k),
-            &mut forward_as_tuple(),
-        )
-        .first
-        .op_arrow())
-        .second
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<_Key: Copy, _Tp: Copy> __Cr_unordered_map_7b685<_Key, _Tp, hash<_Key>, __Cr_equal_to_7c429<_Key>> {
+impl<_Key: Copy, _Tp: Copy> UnorderedMapPairZoneAllocator<_Key, _Tp, hash<_Key>, equal_to<_Key>> {
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool {
-        __Cr___hash_table_51e7d::<
+        HashTableZoneAllocator::<
             __hash_value_type<_Key, _Tp>,
-            __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, __Cr_equal_to_7c429<_Key>>,
-            __unordered_map_equal<_Key, pair<_Key, _Tp>, __Cr_equal_to_7c429<_Key>, hash<_Key>>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, hash<_Key>>,
             pair<_Key, _Tp>,
-        >::size_const(&raw const (*this).__table_)
+        >::size_const(&raw const (*this).__table)
             == 0
     }
 
@@ -4424,696 +4422,250 @@ impl<_Key: Copy, _Tp: Copy> __Cr_unordered_map_7b685<_Key, _Tp, hash<_Key>, __Cr
     {
         __hash_map_const_iterator::<
             __hash_const_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
-        >::__Cr_new_T_92fa9(__Cr___hash_table_51e7d::<
+        >::from___hash_value_type(HashTableZoneAllocator::<
             __hash_value_type<_Key, _Tp>,
-            __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, __Cr_equal_to_7c429<_Key>>,
-            __unordered_map_equal<_Key, pair<_Key, _Tp>, __Cr_equal_to_7c429<_Key>, hash<_Key>>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, hash<_Key>>,
             pair<_Key, _Tp>,
-        >::begin_const(&raw const (*this).__table_))
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<_Tp: Copy> __Cr_unordered_map_7b685<OpIndex, _Tp, hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>> {
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        __Cr___hash_table_51e7d::<
-            __hash_value_type<OpIndex, _Tp>,
-            __unordered_map_hasher<OpIndex, pair<OpIndex, _Tp>, hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>,
-            __unordered_map_equal<OpIndex, pair<OpIndex, _Tp>, __Cr_equal_to_7c429<OpIndex>, hash<OpIndex>>,
-            pair<OpIndex, _Tp>,
-        >::size_const(&raw const (*this).__table_)
+        >::begin_const(&raw const (*this).__table))
     }
 
     #[inline]
-    pub unsafe fn __Cr_find_OpIndex_ref_a1faf(
+    pub unsafe fn emplace<_Args0: Copy, _Args1: Copy>(
         this: *mut Self,
-        __k: *const OpIndex,
-    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<OpIndex, _Tp>, pair<OpIndex, _Tp>>>>
-    {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<OpIndex, _Tp>, pair<OpIndex, _Tp>>>>::new_T(__Cr___hash_table_51e7d::<__hash_value_type<OpIndex, _Tp>, __unordered_map_hasher<OpIndex, pair<OpIndex, _Tp>, hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>, __unordered_map_equal<OpIndex, pair<OpIndex, _Tp>, __Cr_equal_to_7c429<OpIndex>, hash<OpIndex>>, pair<OpIndex, _Tp>>::find_OpIndex_ref(&raw mut (*this).__table_, __k))
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<_Tp: Copy> __Cr_unordered_map_7b685<*const Block, _Tp, hash<*const Block>> {
-    #[inline]
-    pub unsafe fn __Cr_insert_T_cf27f(
-        this: *mut Self,
-        __x: *mut pair<*const Block, _Tp>,
-    ) -> pair<
-        __hash_map_iterator<
-            __hash_iterator<*mut __hash_node<__hash_value_type<*const Block, _Tp>, pair<*const Block, _Tp>>>,
-        >,
-        bool,
-    >
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<*const Block, _Tp>, pair<*const Block, _Tp>>,
-            __hash_node_destructor<
-                ZoneAllocator<__hash_node<__hash_value_type<*const Block, _Tp>, pair<*const Block, _Tp>>>,
-            >,
-        >: rt::Destroy,
-    {
-        pair::<
-            __hash_map_iterator<
-                __hash_iterator<*mut __hash_node<__hash_value_type<*const Block, _Tp>, pair<*const Block, _Tp>>>,
-            >,
-            bool,
-        >::__Cr_new_T_185_9f4a5(__Cr___hash_table_51e7d::<
-            __hash_value_type<*const Block, _Tp>,
-            __unordered_map_hasher<
-                *const Block,
-                pair<*const Block, _Tp>,
-                hash<*const Block>,
-                __Cr_equal_to_7c429<*const Block>,
-            >,
-            __unordered_map_equal<
-                *const Block,
-                pair<*const Block, _Tp>,
-                __Cr_equal_to_7c429<*const Block>,
-                hash<*const Block>,
-            >,
-            pair<*const Block, _Tp>,
-        >::__Cr___emplace_unique_T_790_3b9c9(&raw mut (*this).__table_, __x))
-    }
-
-    #[inline]
-    pub unsafe fn find_Block_ptr_ref(
-        this: *const Self,
-        __k: *const *const Block,
-    ) -> __hash_map_const_iterator<
-        __hash_const_iterator<*mut __hash_node<__hash_value_type<*const Block, _Tp>, pair<*const Block, _Tp>>>,
-    > {
-        __hash_map_const_iterator::<
-            __hash_const_iterator<*mut __hash_node<__hash_value_type<*const Block, _Tp>, pair<*const Block, _Tp>>>,
-        >::__Cr_new_T_92fa9(__Cr___hash_table_51e7d::<
-            __hash_value_type<*const Block, _Tp>,
-            __unordered_map_hasher<
-                *const Block,
-                pair<*const Block, _Tp>,
-                hash<*const Block>,
-                __Cr_equal_to_7c429<*const Block>,
-            >,
-            __unordered_map_equal<
-                *const Block,
-                pair<*const Block, _Tp>,
-                __Cr_equal_to_7c429<*const Block>,
-                hash<*const Block>,
-            >,
-            pair<*const Block, _Tp>,
-        >::find_Block_ptr_ref(&raw const (*this).__table_, __k))
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy, V: Copy> __Cr_unordered_map_7b685<i32, SnapshotTableKey<T, U, V>, hash<i32>> {
-    #[inline]
-    pub unsafe fn __Cr_insert_T_85e3b(
-        this: *mut Self,
-        __x: *mut pair<i32, SnapshotTableKey<T, U, V>>,
-    ) -> pair<
-        __hash_map_iterator<
-            __hash_iterator<
-                *mut __hash_node<
-                    __hash_value_type<i32, SnapshotTableKey<T, U, V>>,
-                    pair<i32, SnapshotTableKey<T, U, V>>,
-                >,
-            >,
-        >,
-        bool,
-    >
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<i32, SnapshotTableKey<T, U, V>>, pair<i32, SnapshotTableKey<T, U, V>>>,
-            __hash_node_destructor<
-                ZoneAllocator<
-                    __hash_node<
-                        __hash_value_type<i32, SnapshotTableKey<T, U, V>>,
-                        pair<i32, SnapshotTableKey<T, U, V>>,
-                    >,
-                >,
-            >,
-        >: rt::Destroy,
-    {
-        pair::<
-            __hash_map_iterator<
-                __hash_iterator<
-                    *mut __hash_node<
-                        __hash_value_type<i32, SnapshotTableKey<T, U, V>>,
-                        pair<i32, SnapshotTableKey<T, U, V>>,
-                    >,
-                >,
-            >,
-            bool,
-        >::__Cr_new_T_185_9f4a5(__Cr___hash_table_51e7d::<
-            __hash_value_type<i32, SnapshotTableKey<T, U, V>>,
-            __unordered_map_hasher<i32, pair<i32, SnapshotTableKey<T, U, V>>, hash<i32>, __Cr_equal_to_7c429<i32>>,
-            __unordered_map_equal<i32, pair<i32, SnapshotTableKey<T, U, V>>, __Cr_equal_to_7c429<i32>, hash<i32>>,
-            pair<i32, SnapshotTableKey<T, U, V>>,
-        >::__Cr___emplace_unique_T_790_c2d81(&raw mut (*this).__table_, __x))
-    }
-}
-
-impl<_Tp: Copy> __Cr_unordered_map_1adad<usize, _Tp, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>> {
-    #[inline]
-    pub unsafe fn __Cr_insert_T_c5501(
-        this: *mut Self,
-        __x: *mut pair<usize, _Tp>,
-    ) -> pair<
-        __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>>>,
-        bool,
-    >
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>,
-            __hash_node_destructor<allocator<__hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>>>,
-        >: rt::Destroy,
-    {
-        pair::<
-            __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>>>,
-            bool,
-        >::__Cr_new_T_185_9f4a5(__Cr___hash_table_761e3::<
-            __hash_value_type<usize, _Tp>,
-            __unordered_map_hasher<usize, pair<usize, _Tp>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>,
-            __unordered_map_equal<usize, pair<usize, _Tp>, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>>,
-            pair<usize, _Tp>,
-        >::__Cr___emplace_unique_T_790_6c18b(&raw mut (*this).__table_, __x))
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_usize_ref<_Args0: Copy>(
-        this: *mut Self,
-        __args: *mut usize,
+        __args: _Args0,
         __args_2: *mut _Tp,
-    ) -> pair<
-        __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>>>,
-        bool,
-    >
+    ) -> pair<__hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>, bool>
     where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>,
-            __hash_node_destructor<allocator<__hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>>>,
-        >: rt::Destroy,
+        PriorityTag1: TryKeyExtractionImpl<
+                HashTableEmplaceUniqueClosure_3<
+                    __hash_value_type<_Key, _Tp>,
+                    __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, equal_to<_Key>>,
+                    __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, hash<_Key>>,
+                    ZoneAllocator<pair<_Key, _Tp>>,
+                    _Args0,
+                    _Args1,
+                    HashTableZoneAllocator<
+                        __hash_value_type<_Key, _Tp>,
+                        __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, equal_to<_Key>>,
+                        __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, hash<_Key>>,
+                        pair<_Key, _Tp>,
+                    >,
+                >,
+                HashTableEmplaceUniqueClosure_4<
+                    __hash_value_type<_Key, _Tp>,
+                    __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, equal_to<_Key>>,
+                    __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, hash<_Key>>,
+                    ZoneAllocator<pair<_Key, _Tp>>,
+                    _Args0,
+                    _Args1,
+                    HashTableZoneAllocator<
+                        __hash_value_type<_Key, _Tp>,
+                        __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, equal_to<_Key>>,
+                        __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, hash<_Key>>,
+                        pair<_Key, _Tp>,
+                    >,
+                >,
+                _Args0,
+                *mut _Tp,
+                __hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                _Key,
+                pair<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>, bool>,
+                _Args0,
+                _Args1,
+                (),
+                (),
+                (),
+                (),
+            >,
     {
         pair::<
-            __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>>>,
+            __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
             bool,
-        >::__Cr_new_T_185_9f4a5(__Cr___hash_table_761e3::<
-            __hash_value_type<usize, _Tp>,
-            __unordered_map_hasher<usize, pair<usize, _Tp>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>,
-            __unordered_map_equal<usize, pair<usize, _Tp>, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>>,
-            pair<usize, _Tp>,
-        >::__emplace_unique_usize_ref_T_790::<_Args0>(
-            &raw mut (*this).__table_, __args, __args_2
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_erase_usize_ref_6d37f(this: *mut Self, __k: *const usize) -> usize
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>,
-            __hash_node_destructor<allocator<__hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>>>,
-        >: rt::Destroy,
-    {
-        __Cr___hash_table_761e3::<
-            __hash_value_type<usize, _Tp>,
-            __unordered_map_hasher<usize, pair<usize, _Tp>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>,
-            __unordered_map_equal<usize, pair<usize, _Tp>, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>>,
-            pair<usize, _Tp>,
-        >::__erase_unique_usize_ref(&raw mut (*this).__table_, __k)
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_find_usize_ref_ddded(
-        this: *mut Self,
-        __k: *const usize,
-    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>>> {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>>>::new_T(
-            __Cr___hash_table_761e3::<
-                __hash_value_type<usize, _Tp>,
-                __unordered_map_hasher<usize, pair<usize, _Tp>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>,
-                __unordered_map_equal<usize, pair<usize, _Tp>, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>>,
-                pair<usize, _Tp>,
-            >::__Cr_find_usize_ref_1792_f96d9(&raw mut (*this).__table_, __k),
+        >::from_pair_move::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>(
+            HashTableZoneAllocator::<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, equal_to<_Key>>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, hash<_Key>>,
+                pair<_Key, _Tp>,
+            >::__emplace_unique_2::<_Args0, _Tp, _Args1>(&raw mut (*this).__table, __args, __args_2),
         )
     }
 
     #[inline]
-    pub unsafe fn __Cr_find_usize_ref_d1561(
+    pub unsafe fn insert_or_assign<T: Copy>(
         this: *mut Self,
-        __k: *const usize,
-    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>>> {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>>>::new_T(
-            __Cr___hash_table_761e3::<
-                __hash_value_type<usize, _Tp>,
-                __unordered_map_hasher<usize, pair<usize, _Tp>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>,
-                __unordered_map_equal<usize, pair<usize, _Tp>, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>>,
-                pair<usize, _Tp>,
-            >::__Cr_find_usize_ref_1792_ad7cb(&raw mut (*this).__table_, __k),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn count_usize_ref(this: *const Self, __k: *const usize) -> usize {
-        __Cr___hash_table_761e3::<
-            __hash_value_type<usize, _Tp>,
-            __unordered_map_hasher<usize, pair<usize, _Tp>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>,
-            __unordered_map_equal<usize, pair<usize, _Tp>, __Cr_equal_to_7c429<usize>, __Cr_hash_27b25<usize>>,
-            pair<usize, _Tp>,
-        >::__count_unique_usize_ref(&raw const (*this).__table_, __k)
-    }
-}
-
-impl<T: Copy, _Tp: Copy> __Cr_unordered_map_1adad<*mut T, _Tp, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>> {
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __Cr_insert_T_04ffd(
-        this: *mut Self,
-        __x: *mut pair<*mut T, _Tp>,
-    ) -> pair<
-        __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>,
-        bool,
-    >
+        __k: *const _Key,
+        __v: *mut _Tp,
+    ) -> pair<__hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>, bool>
     where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>,
-            __hash_node_destructor<allocator<__hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>,
-        >: rt::Destroy,
+        HashTableEmplaceUniqueClosure_3<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, hash<_Key>>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            *const _Key,
+            *mut T,
+            HashTableZoneAllocator<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, equal_to<_Key>>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, hash<_Key>>,
+                pair<_Key, _Tp>,
+            >,
+        >: Call_3<
+                _Key,
+                *const _Key,
+                *mut _Tp,
+                __hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                (),
+                (),
+                (),
+                (),
+            >,
     {
-        pair::<
-            __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>,
+        let res = pair::<
+            __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
             bool,
-        >::__Cr_new_T_185_9f4a5(__Cr___hash_table_761e3::<
-            __hash_value_type<*mut T, _Tp>,
-            __unordered_map_hasher<*mut T, pair<*mut T, _Tp>, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
-            __unordered_map_equal<*mut T, pair<*mut T, _Tp>, __Cr_equal_to_7c429<*mut T>, __Cr_hash_1c9ed<*mut T>>,
-            pair<*mut T, _Tp>,
-        >::__Cr___emplace_unique_T_790_0b51f(&raw mut (*this).__table_, __x))
+        >::from_pair_move::<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>(
+            HashTableZoneAllocator::<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, equal_to<_Key>>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, hash<_Key>>,
+                pair<_Key, _Tp>,
+            >::__emplace_unique_2::<*const _Key, _Tp, *mut T>(&raw mut (*this).__table, __k, __v),
+        );
+        if !res.second {
+            (*res.first.arrow()).second = *__v;
+        }
+        res
     }
 
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __Cr_emplace_T_T_1090_45f15(
-        this: *mut Self,
-        __args: *mut *mut T,
-        __args_2: *mut _Tp,
-    ) -> pair<
-        __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>,
-        bool,
-    >
+    pub unsafe fn index(this: *mut Self, __k: *const _Key) -> *mut _Tp
     where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>,
-            __hash_node_destructor<allocator<__hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>,
-        >: rt::Destroy,
+        HashTableEmplaceUniqueClosureTuple<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, hash<_Key>>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            tuple<*const _Key>,
+            tuple_5,
+            HashTableZoneAllocator<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, equal_to<_Key>>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, hash<_Key>>,
+                pair<_Key, _Tp>,
+            >,
+        >: Call_2<
+                _Key,
+                *const piecewise_construct_t,
+                *const _Key,
+                *mut tuple_5,
+                __hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                (),
+                (),
+                (),
+            >,
     {
-        pair::<
-            __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>,
-            bool,
-        >::__Cr_new_T_185_9f4a5(__Cr___hash_table_761e3::<
-            __hash_value_type<*mut T, _Tp>,
-            __unordered_map_hasher<*mut T, pair<*mut T, _Tp>, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
-            __unordered_map_equal<*mut T, pair<*mut T, _Tp>, __Cr_equal_to_7c429<*mut T>, __Cr_hash_1c9ed<*mut T>>,
-            pair<*mut T, _Tp>,
-        >::__Cr___emplace_unique_T_T_790_bd8f3(
-            &raw mut (*this).__table_, __args, __args_2
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_erase_T_053dd(this: *mut Self, __k: *const *mut T) -> usize
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>,
-            __hash_node_destructor<allocator<__hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>,
-        >: rt::Destroy,
-    {
-        __Cr___hash_table_761e3::<
-            __hash_value_type<*mut T, _Tp>,
-            __unordered_map_hasher<*mut T, pair<*mut T, _Tp>, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
-            __unordered_map_equal<*mut T, pair<*mut T, _Tp>, __Cr_equal_to_7c429<*mut T>, __Cr_hash_1c9ed<*mut T>>,
-            pair<*mut T, _Tp>,
-        >::__Cr___erase_unique_T_1941_fa1b1(&raw mut (*this).__table_, __k)
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_erase_T_f8bb9(this: *mut Self, __k: *const *mut T) -> usize
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>,
-            __hash_node_destructor<allocator<__hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>,
-        >: rt::Destroy,
-    {
-        __Cr___hash_table_761e3::<
-            __hash_value_type<*mut T, _Tp>,
-            __unordered_map_hasher<*mut T, pair<*mut T, _Tp>, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
-            __unordered_map_equal<*mut T, pair<*mut T, _Tp>, __Cr_equal_to_7c429<*mut T>, __Cr_hash_1c9ed<*mut T>>,
-            pair<*mut T, _Tp>,
-        >::__Cr___erase_unique_T_1941_bd85f(&raw mut (*this).__table_, __k)
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_find_T_b8631(
-        this: *mut Self,
-        __k: *const *mut T,
-    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>> {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>::new_T(__Cr___hash_table_761e3::<__hash_value_type<*mut T, _Tp>, __unordered_map_hasher<*mut T, pair<*mut T, _Tp>, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>, __unordered_map_equal<*mut T, pair<*mut T, _Tp>, __Cr_equal_to_7c429<*mut T>, __Cr_hash_1c9ed<*mut T>>, pair<*mut T, _Tp>>::__Cr_find_T_1792_31391(&raw mut (*this).__table_, __k))
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_find_T_ce133(
-        this: *mut Self,
-        __k: *const *mut T,
-    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>> {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>::new_T(__Cr___hash_table_761e3::<__hash_value_type<*mut T, _Tp>, __unordered_map_hasher<*mut T, pair<*mut T, _Tp>, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>, __unordered_map_equal<*mut T, pair<*mut T, _Tp>, __Cr_equal_to_7c429<*mut T>, __Cr_hash_1c9ed<*mut T>>, pair<*mut T, _Tp>>::__Cr_find_T_1792_c26b9(&raw mut (*this).__table_, __k))
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_find_T_const_cec81(
-        this: *const Self,
-        __k: *const *mut T,
-    ) -> __hash_map_const_iterator<
-        __hash_const_iterator<*mut __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>,
-    > {
-        __hash_map_const_iterator::<
-            __hash_const_iterator<*mut __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>,
-        >::__Cr_new_T_92fa9(__Cr___hash_table_761e3::<
-            __hash_value_type<*mut T, _Tp>,
-            __unordered_map_hasher<*mut T, pair<*mut T, _Tp>, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
-            __unordered_map_equal<*mut T, pair<*mut T, _Tp>, __Cr_equal_to_7c429<*mut T>, __Cr_hash_1c9ed<*mut T>>,
-            pair<*mut T, _Tp>,
-        >::__Cr_find_T_const_1813_82c99(&raw const (*this).__table_, __k))
-    }
-}
-
-impl<T: Copy> __Cr_unordered_map_1adad<*const T, usize, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>> {
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn __Cr_insert_T_1080_4b4ab(
-        this: *mut Self,
-        __x: *mut pair<*const T, usize>,
-    ) -> pair<
-        __hash_map_iterator<
-            __hash_iterator<*mut __hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>>,
-        >,
-        bool,
-    >
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>,
-            __hash_node_destructor<allocator<__hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>>>,
-        >: rt::Destroy,
-    {
-        pair::<
-            __hash_map_iterator<
-                __hash_iterator<*mut __hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>>,
-            >,
-            bool,
-        >::__Cr_new_T_185_9f4a5(__Cr___hash_table_761e3::<
-            __hash_value_type<*const T, usize>,
-            __unordered_map_hasher<
-                *const T,
-                pair<*const T, usize>,
-                __Cr_hash_1c9ed<*const T>,
-                __Cr_equal_to_7c429<*const T>,
-            >,
-            __unordered_map_equal<
-                *const T,
-                pair<*const T, usize>,
-                __Cr_equal_to_7c429<*const T>,
-                __Cr_hash_1c9ed<*const T>,
-            >,
-            pair<*const T, usize>,
-        >::__Cr___emplace_unique_T_790_8260b(&raw mut (*this).__table_, __x))
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn insert_T_T_1085(
-        this: *mut Self,
-        p1: __hash_map_const_iterator<
-            __hash_const_iterator<*mut __hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>>,
-        >,
-        __x: *mut pair<*const T, usize>,
-    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>>>
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>,
-            __hash_node_destructor<allocator<__hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>>>,
-        >: rt::Destroy,
-    {
-        Self::__Cr_insert_T_1080_4b4ab(this, __x).first
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_find_T_57c8f(
-        this: *mut Self,
-        __k: *const *const T,
-    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>>>
-    {
-        __hash_map_iterator::<
-            __hash_iterator<*mut __hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>>,
-        >::new_T(__Cr___hash_table_761e3::<
-            __hash_value_type<*const T, usize>,
-            __unordered_map_hasher<
-                *const T,
-                pair<*const T, usize>,
-                __Cr_hash_1c9ed<*const T>,
-                __Cr_equal_to_7c429<*const T>,
-            >,
-            __unordered_map_equal<
-                *const T,
-                pair<*const T, usize>,
-                __Cr_equal_to_7c429<*const T>,
-                __Cr_hash_1c9ed<*const T>,
-            >,
-            pair<*const T, usize>,
-        >::__Cr_find_T_1792_e13f9(&raw mut (*this).__table_, __k))
-    }
-}
-
-impl<T: Copy>
-    __Cr_unordered_map_1adad<
-        i32,
-        __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-        __Cr_hash_27b25<i32>,
-        __Cr_equal_to_7c429<i32>,
-    >
-{
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __Cr_insert_T_1080_e4fbd(
-        this: *mut Self,
-        __x: *mut pair<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-    ) -> pair<
-        __hash_map_iterator<
-            __hash_iterator<
-                *mut __hash_node<
-                    __hash_value_type<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                    pair<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                >,
-            >,
-        >,
-        bool,
-    >
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<
-                __hash_value_type<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                pair<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            >,
-            __hash_node_destructor<
-                allocator<
-                    __hash_node<
-                        __hash_value_type<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                        pair<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                    >,
-                >,
-            >,
-        >: rt::Destroy,
-    {
-        pair::<
-            __hash_map_iterator<
-                __hash_iterator<
-                    *mut __hash_node<
-                        __hash_value_type<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                        pair<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                    >,
-                >,
-            >,
-            bool,
-        >::__Cr_new_T_185_9f4a5(__Cr___hash_table_761e3::<
-            __hash_value_type<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __unordered_map_hasher<
-                i32,
-                pair<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_hash_27b25<i32>,
-                __Cr_equal_to_7c429<i32>,
-            >,
-            __unordered_map_equal<
-                i32,
-                pair<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_equal_to_7c429<i32>,
-                __Cr_hash_27b25<i32>,
-            >,
-            pair<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-        >::__Cr___emplace_unique_T_790_e0ed3(&raw mut (*this).__table_, __x))
-    }
-}
-
-impl<T: Copy, U: Copy>
-    __Cr_unordered_map_1adad<
-        *mut T,
-        __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>,
-        __Cr_hash_1c9ed<*mut T>,
-        __Cr_equal_to_7c429<*mut T>,
-    >
-{
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __Cr_emplace_T_T_1090_7eeb5<V: Copy>(
-        this: *mut Self,
-        __args: *mut *mut T,
-        __args_2: *mut __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>,
-    ) -> pair<
-        __hash_map_iterator<
-            __hash_iterator<
-                *mut __hash_node<
-                    __hash_value_type<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-                    pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-                >,
-            >,
-        >,
-        bool,
-    >
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<
-                __hash_value_type<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-                pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-            >,
-            __hash_node_destructor<
-                allocator<
-                    __hash_node<
-                        __hash_value_type<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-                        pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-                    >,
-                >,
-            >,
-        >: rt::Destroy,
-    {
-        pair::<
-            __hash_map_iterator<
-                __hash_iterator<
-                    *mut __hash_node<
-                        __hash_value_type<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-                        pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-                    >,
-                >,
-            >,
-            bool,
-        >::__Cr_new_T_185_9f4a5(__Cr___hash_table_761e3::<
-            __hash_value_type<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-            __unordered_map_hasher<
-                *mut T,
-                pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-                __Cr_hash_1c9ed<*mut T>,
-                __Cr_equal_to_7c429<*mut T>,
-            >,
-            __unordered_map_equal<
-                *mut T,
-                pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-                __Cr_equal_to_7c429<*mut T>,
-                __Cr_hash_1c9ed<*mut T>,
-            >,
-            pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-        >::__Cr___emplace_unique_T_T_790_08993::<V>(
-            &raw mut (*this).__table_, __args, __args_2
-        ))
-    }
-
-    #[cfg(feature = "v8")]
-    pub unsafe fn __Cr_op_index_T_adba9(
-        this: *mut Self,
-        __k: *const *mut T,
-    ) -> *mut __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<
-                __hash_value_type<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-                pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-            >,
-            __hash_node_destructor<
-                allocator<
-                    __hash_node<
-                        __hash_value_type<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-                        pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-                    >,
-                >,
-            >,
-        >: rt::Destroy,
-    {
-        &raw mut (*__Cr___hash_table_761e3::<
-            __hash_value_type<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-            __unordered_map_hasher<
-                *mut T,
-                pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-                __Cr_hash_1c9ed<*mut T>,
-                __Cr_equal_to_7c429<*mut T>,
-            >,
-            __unordered_map_equal<
-                *mut T,
-                pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-                __Cr_equal_to_7c429<*mut T>,
-                __Cr_hash_1c9ed<*mut T>,
-            >,
-            pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-        >::__Cr___emplace_unique_piecewise_construct_t_ref_T_tuple_ref_790_b470b(
-            &raw mut (*this).__table_,
-            piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const *mut T>(__k),
-            &mut forward_as_tuple(),
+        &raw mut (*HashTableZoneAllocator::<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, hash<_Key>>,
+            pair<_Key, _Tp>,
+        >::__emplace_unique_tuple::<*const _Key>(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_10::<*const _Key>(__k),
+            &mut forward_as_tuple_2(),
         )
         .first
-        .op_arrow())
+        .arrow())
+        .second
+    }
+
+    pub unsafe fn index_move(this: *mut Self, __k: *mut _Key) -> *mut _Tp
+    where
+        HashTableEmplaceUniqueClosureTuple<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, hash<_Key>>,
+            ZoneAllocator<pair<_Key, _Tp>>,
+            tuple<*mut _Key>,
+            tuple_5,
+            HashTableZoneAllocator<
+                __hash_value_type<_Key, _Tp>,
+                __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, equal_to<_Key>>,
+                __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, hash<_Key>>,
+                pair<_Key, _Tp>,
+            >,
+        >: Call_2<
+                _Key,
+                *const piecewise_construct_t,
+                *mut _Key,
+                *mut tuple_5,
+                __hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
+                (),
+                (),
+                (),
+            >,
+    {
+        &raw mut (*HashTableZoneAllocator::<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, hash<_Key>, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, hash<_Key>>,
+            pair<_Key, _Tp>,
+        >::__emplace_unique_tuple::<*mut _Key>(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple::<*mut _Key>(__k),
+            &mut forward_as_tuple_2(),
+        )
+        .first
+        .arrow())
         .second
     }
 }
 
-impl<T: Copy>
-    __Cr_unordered_map_1adad<i32, __Cr_vector_a38e9<T, allocator<T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>
-{
+#[cfg(feature = "v8")]
+impl<_Tp: Copy> UnorderedMapPairZoneAllocator<OpIndex, _Tp, hash<OpIndex>, equal_to<OpIndex>> {
+    #[inline]
+    pub unsafe fn size(this: *const Self) -> usize {
+        HashTableZoneAllocator::<
+            __hash_value_type<OpIndex, _Tp>,
+            __unordered_map_hasher<OpIndex, pair<OpIndex, _Tp>, hash<OpIndex>, equal_to<OpIndex>>,
+            __unordered_map_equal<OpIndex, pair<OpIndex, _Tp>, equal_to<OpIndex>, hash<OpIndex>>,
+            pair<OpIndex, _Tp>,
+        >::size_const(&raw const (*this).__table)
+    }
+}
+
+impl<T: Copy> unordered_map<i32, unique_ptr<T, default_delete<T>>, functional::hash<i32>, equal_to<i32>> {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn emplace_i32_ref(
+    pub unsafe fn insert_x_i32(
         this: *mut Self,
-        __args: *mut i32,
-        __args_2: *mut __Cr_vector_a38e9<T, allocator<T>>,
+        __x: *mut pair<i32, unique_ptr<T, default_delete<T>>>,
     ) -> pair<
         __hash_map_iterator<
             __hash_iterator<
                 *mut __hash_node<
-                    __hash_value_type<i32, __Cr_vector_a38e9<T, allocator<T>>>,
-                    pair<i32, __Cr_vector_a38e9<T, allocator<T>>>,
+                    __hash_value_type<i32, unique_ptr<T, default_delete<T>>>,
+                    pair<i32, unique_ptr<T, default_delete<T>>>,
                 >,
             >,
         >,
         bool,
     >
     where
-        __Cr_unique_ptr_b539b<
+        unique_ptr_2<
             __hash_node<
-                __hash_value_type<i32, __Cr_vector_a38e9<T, allocator<T>>>,
-                pair<i32, __Cr_vector_a38e9<T, allocator<T>>>,
+                __hash_value_type<i32, unique_ptr<T, default_delete<T>>>,
+                pair<i32, unique_ptr<T, default_delete<T>>>,
             >,
             __hash_node_destructor<
                 allocator<
                     __hash_node<
-                        __hash_value_type<i32, __Cr_vector_a38e9<T, allocator<T>>>,
-                        pair<i32, __Cr_vector_a38e9<T, allocator<T>>>,
+                        __hash_value_type<i32, unique_ptr<T, default_delete<T>>>,
+                        pair<i32, unique_ptr<T, default_delete<T>>>,
                     >,
                 >,
             >,
@@ -5123,34 +4675,75 @@ impl<T: Copy>
             __hash_map_iterator<
                 __hash_iterator<
                     *mut __hash_node<
-                        __hash_value_type<i32, __Cr_vector_a38e9<T, allocator<T>>>,
-                        pair<i32, __Cr_vector_a38e9<T, allocator<T>>>,
+                        __hash_value_type<i32, unique_ptr<T, default_delete<T>>>,
+                        pair<i32, unique_ptr<T, default_delete<T>>>,
                     >,
                 >,
             >,
             bool,
-        >::__Cr_new_T_185_9f4a5(__Cr___hash_table_761e3::<
-            __hash_value_type<i32, __Cr_vector_a38e9<T, allocator<T>>>,
+        >::from_pair_move::<
+            __hash_iterator<
+                *mut __hash_node<
+                    __hash_value_type<i32, unique_ptr<T, default_delete<T>>>,
+                    pair<i32, unique_ptr<T, default_delete<T>>>,
+                >,
+            >,
+        >(__hash_table::<
+            __hash_value_type<i32, unique_ptr<T, default_delete<T>>>,
             __unordered_map_hasher<
                 i32,
-                pair<i32, __Cr_vector_a38e9<T, allocator<T>>>,
-                __Cr_hash_27b25<i32>,
-                __Cr_equal_to_7c429<i32>,
+                pair<i32, unique_ptr<T, default_delete<T>>>,
+                functional::hash<i32>,
+                equal_to<i32>,
             >,
             __unordered_map_equal<
                 i32,
-                pair<i32, __Cr_vector_a38e9<T, allocator<T>>>,
-                __Cr_equal_to_7c429<i32>,
-                __Cr_hash_27b25<i32>,
+                pair<i32, unique_ptr<T, default_delete<T>>>,
+                equal_to<i32>,
+                functional::hash<i32>,
             >,
-            pair<i32, __Cr_vector_a38e9<T, allocator<T>>>,
-        >::__emplace_unique_i32_ref_T_790(
-            &raw mut (*this).__table_, __args, __args_2
-        ))
+            pair<i32, unique_ptr<T, default_delete<T>>>,
+        >::__emplace_unique_i32_pair_move(&raw mut (*this).__table, __x))
     }
 }
 
-impl<_Tp: Copy> __Cr_unordered_map_1adad<u32, _Tp, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>> {
+#[cfg(feature = "v8")]
+impl<_Tp: Copy> UnorderedMapPairZoneAllocator<u32, _Tp, hash<u32>> {
+    #[inline]
+    pub unsafe fn insert_u32(
+        this: *mut Self,
+        p1: __hash_map_const_iterator<
+            __hash_const_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>,
+        >,
+        __x: *mut pair<u32, _Tp>,
+    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>
+    where
+        HashTableEmplaceUniqueClosure<
+            __hash_value_type<u32, _Tp>,
+            __unordered_map_hasher<u32, pair<u32, _Tp>, hash<u32>, equal_to<u32>>,
+            __unordered_map_equal<u32, pair<u32, _Tp>, equal_to<u32>, hash<u32>>,
+            ZoneAllocator<pair<u32, _Tp>>,
+            pair<u32, _Tp>,
+            HashTableZoneAllocator<
+                __hash_value_type<u32, _Tp>,
+                __unordered_map_hasher<u32, pair<u32, _Tp>, hash<u32>, equal_to<u32>>,
+                __unordered_map_equal<u32, pair<u32, _Tp>, equal_to<u32>, hash<u32>>,
+                pair<u32, _Tp>,
+            >,
+        >: Call<
+                u32,
+                *mut pair<u32, _Tp>,
+                __hash_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>,
+                (),
+                (),
+                (),
+            >,
+    {
+        Self::insert_pair::<_Tp>(this, __x).first
+    }
+}
+
+impl<_Tp: Copy> unordered_map<u32, _Tp, functional::hash<u32>, equal_to<u32>> {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn emplace_u32_ref(
@@ -5159,105 +4752,112 @@ impl<_Tp: Copy> __Cr_unordered_map_1adad<u32, _Tp, __Cr_hash_27b25<u32>, __Cr_eq
         __args_2: *mut _Tp,
     ) -> pair<__hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>, bool>
     where
-        __Cr_unique_ptr_b539b<
+        unique_ptr_2<
             __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>,
             __hash_node_destructor<allocator<__hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>,
         >: rt::Destroy,
-    {
-        pair::<__hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>, bool>::__Cr_new_T_185_9f4a5(__Cr___hash_table_761e3::<__hash_value_type<u32, _Tp>, __unordered_map_hasher<u32, pair<u32, _Tp>, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>, __unordered_map_equal<u32, pair<u32, _Tp>, __Cr_equal_to_7c429<u32>, __Cr_hash_27b25<u32>>, pair<u32, _Tp>>::__emplace_unique_u32_ref_T_790(&raw mut (*this).__table_, __args, __args_2))
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __Cr_find_u32_ref_a6db5(
-        this: *mut Self,
-        __k: *const u32,
-    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>> {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>::new_T(
-            __Cr___hash_table_761e3::<
-                __hash_value_type<u32, _Tp>,
-                __unordered_map_hasher<u32, pair<u32, _Tp>, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>,
-                __unordered_map_equal<u32, pair<u32, _Tp>, __Cr_equal_to_7c429<u32>, __Cr_hash_27b25<u32>>,
+        allocator_traits<allocator<__hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>: memory::Construct<
+                allocator<__hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>,
                 pair<u32, _Tp>,
-            >::find_u32_ref_1792(&raw mut (*this).__table_, __k),
+                u32,
+                *mut _Tp,
+                *mut u32,
+                _Tp,
+            >,
+    {
+        pair::<__hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>, bool>::from_pair_move::<__hash_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>(__hash_table::<__hash_value_type<u32, _Tp>, __unordered_map_hasher<u32, pair<u32, _Tp>, functional::hash<u32>, equal_to<u32>>, __unordered_map_equal<u32, pair<u32, _Tp>, equal_to<u32>, functional::hash<u32>>, pair<u32, _Tp>>::__emplace_unique_u32(&raw mut (*this).__table, __args, __args_2))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn find_const_u32(
+        this: *const Self,
+        __k: *const u32,
+    ) -> __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>
+    {
+        __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>::from___hash_value_type(__hash_table::<__hash_value_type<u32, _Tp>, __unordered_map_hasher<u32, pair<u32, _Tp>, functional::hash<u32>, equal_to<u32>>, __unordered_map_equal<u32, pair<u32, _Tp>, equal_to<u32>, functional::hash<u32>>, pair<u32, _Tp>>::find_const_u32(&raw const (*this).__table, __k))
+    }
+
+    #[cfg(feature = "redline")]
+    pub unsafe fn index_u32(this: *mut Self, __k: *const u32) -> *mut _Tp
+    where
+        unique_ptr_2<
+            __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>,
+            __hash_node_destructor<allocator<__hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>,
+        >: rt::Destroy,
+        allocator_traits<allocator<__hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>: Construct_2<
+                allocator<__hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>,
+                pair<u32, _Tp>,
+                piecewise_construct_t,
+                tuple<*const u32>,
+                tuple_5,
+                *const piecewise_construct_t,
+                tuple<*const u32>,
+                tuple_5,
+            >,
+    {
+        &raw mut (*__hash_table::<
+            __hash_value_type<u32, _Tp>,
+            __unordered_map_hasher<u32, pair<u32, _Tp>, functional::hash<u32>, equal_to<u32>>,
+            __unordered_map_equal<u32, pair<u32, _Tp>, equal_to<u32>, functional::hash<u32>>,
+            pair<u32, _Tp>,
+        >::__emplace_unique_u32_tuple(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_10::<*const u32>(__k),
+            &mut forward_as_tuple_2(),
         )
+        .first
+        .arrow())
+        .second
     }
 
     #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __Cr_find_u32_ref_const_95e81(
-        this: *const Self,
-        __k: *const u32,
-    ) -> __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>
-    {
-        __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>::__Cr_new_T_92fa9(__Cr___hash_table_761e3::<__hash_value_type<u32, _Tp>, __unordered_map_hasher<u32, pair<u32, _Tp>, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>, __unordered_map_equal<u32, pair<u32, _Tp>, __Cr_equal_to_7c429<u32>, __Cr_hash_27b25<u32>>, pair<u32, _Tp>>::__Cr_find_u32_ref_const_1813_d7d45(&raw const (*this).__table_, __k))
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __Cr_find_u32_ref_const_0d91d(
-        this: *const Self,
-        __k: *const u32,
-    ) -> __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>
-    {
-        __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>::__Cr_new_T_92fa9(__Cr___hash_table_761e3::<__hash_value_type<u32, _Tp>, __unordered_map_hasher<u32, pair<u32, _Tp>, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>, __unordered_map_equal<u32, pair<u32, _Tp>, __Cr_equal_to_7c429<u32>, __Cr_hash_27b25<u32>>, pair<u32, _Tp>>::__Cr_find_u32_ref_const_1813_fe9e9(&raw const (*this).__table_, __k))
-    }
-
-    #[cfg(feature = "v8")]
-    pub unsafe fn at_u32_ref(this: *const Self, __k: *const u32) -> *const _Tp {
-        let i = Self::__Cr_find_u32_ref_const_95e81(this, __k);
-        if __Cr_op_eq_T_T_7a4cb::<u32, _Tp>(i, Self::end_const(this)) {
-            __Cr___throw_out_of_range_i8_ptr_e8486(c"unordered_map::at: key not found".as_ptr());
+    pub unsafe fn at_const_u32(this: *const Self, __k: *const u32) -> *const _Tp {
+        let i = Self::find_const_u32(this, __k);
+        if eq_hash_const_iterator::<u32, _Tp>(i, Self::end_const(this)) {
+            __throw_out_of_range_2(c"unordered_map::at: key not found".as_ptr());
         }
-        &raw const (*i.op_arrow()).second
+        &raw const (*i.arrow()).second
     }
 }
 
 #[cfg(feature = "v8")]
 impl<T: Copy>
-    __Cr_unordered_map_1adad<
+    unordered_map<
         Builtin,
-        __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-        __Cr_hash_27b25<i32>,
-        __Cr_equal_to_7c429<i32>,
+        unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>,
+        functional::hash<i32>,
+        equal_to<i32>,
     >
 {
     #[inline]
-    pub unsafe fn emplace_Builtin_ref(
+    pub unsafe fn emplace_builtin_unordered_map(
         this: *mut Self,
         __args: *mut Builtin,
-        __args_2: *mut __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
+        __args_2: *mut unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>,
     ) -> pair<
         __hash_map_iterator<
             __hash_iterator<
                 *mut __hash_node<
-                    __hash_value_type<
-                        Builtin,
-                        __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-                    >,
-                    pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
+                    __hash_value_type<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+                    pair<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
                 >,
             >,
         >,
         bool,
     >
     where
-        __Cr_unique_ptr_b539b<
+        unique_ptr_2<
             __hash_node<
-                __hash_value_type<
-                    Builtin,
-                    __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-                >,
-                pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
+                __hash_value_type<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+                pair<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
             >,
             __hash_node_destructor<
                 allocator<
                     __hash_node<
-                        __hash_value_type<
-                            Builtin,
-                            __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-                        >,
-                        pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
+                        __hash_value_type<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+                        pair<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
                     >,
                 >,
             >,
@@ -5267,934 +4867,626 @@ impl<T: Copy>
             __hash_map_iterator<
                 __hash_iterator<
                     *mut __hash_node<
-                        __hash_value_type<
-                            Builtin,
-                            __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-                        >,
-                        pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
+                        __hash_value_type<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+                        pair<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
                     >,
                 >,
             >,
             bool,
-        >::__Cr_new_T_185_9f4a5(__Cr___hash_table_761e3::<
-            __hash_value_type<
-                Builtin,
-                __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
+        >::from_pair_move::<
+            __hash_iterator<
+                *mut __hash_node<
+                    __hash_value_type<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+                    pair<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+                >,
             >,
+        >(__hash_table::<
+            __hash_value_type<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
             __unordered_map_hasher<
                 Builtin,
-                pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
-                __Cr_hash_27b25<i32>,
-                __Cr_equal_to_7c429<i32>,
+                pair<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+                functional::hash<i32>,
+                equal_to<i32>,
             >,
             __unordered_map_equal<
                 Builtin,
-                pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
-                __Cr_equal_to_7c429<i32>,
-                __Cr_hash_27b25<i32>,
+                pair<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+                equal_to<i32>,
+                functional::hash<i32>,
             >,
-            pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
-        >::__emplace_unique_Builtin_ref_T_790(
-            &raw mut (*this).__table_, __args, __args_2
-        ))
+            pair<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+        >::__emplace_unique_unordered_map(&raw mut (*this).__table, __args, __args_2))
     }
 
     #[inline]
-    pub unsafe fn __Cr_find_Builtin_ref_d5327(
+    pub unsafe fn find_builtin(
         this: *mut Self,
         __k: *const Builtin,
     ) -> __hash_map_iterator<
         __hash_iterator<
             *mut __hash_node<
-                __hash_value_type<
-                    Builtin,
-                    __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-                >,
-                pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
+                __hash_value_type<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+                pair<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
             >,
         >,
     > {
         __hash_map_iterator::<
             __hash_iterator<
                 *mut __hash_node<
-                    __hash_value_type<
-                        Builtin,
-                        __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-                    >,
-                    pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
+                    __hash_value_type<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+                    pair<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
                 >,
             >,
-        >::new_T(__Cr___hash_table_761e3::<
-            __hash_value_type<
-                Builtin,
-                __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-            >,
+        >::from___hash_value_type(__hash_table::<
+            __hash_value_type<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
             __unordered_map_hasher<
                 Builtin,
-                pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
-                __Cr_hash_27b25<i32>,
-                __Cr_equal_to_7c429<i32>,
+                pair<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+                functional::hash<i32>,
+                equal_to<i32>,
             >,
             __unordered_map_equal<
                 Builtin,
-                pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
-                __Cr_equal_to_7c429<i32>,
-                __Cr_hash_27b25<i32>,
+                pair<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+                equal_to<i32>,
+                functional::hash<i32>,
             >,
-            pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
-        >::find_Builtin_ref_1792(&raw mut (*this).__table_, __k))
+            pair<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+        >::find_builtin(&raw mut (*this).__table, __k))
     }
 
     #[inline]
-    pub unsafe fn __Cr_count_Builtin_ref_const_80583(this: *const Self, __k: *const Builtin) -> usize {
-        __Cr___hash_table_761e3::<
-            __hash_value_type<
-                Builtin,
-                __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-            >,
+    pub unsafe fn count_builtin(this: *const Self, __k: *const Builtin) -> usize {
+        __hash_table::<
+            __hash_value_type<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
             __unordered_map_hasher<
                 Builtin,
-                pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
-                __Cr_hash_27b25<i32>,
-                __Cr_equal_to_7c429<i32>,
+                pair<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+                functional::hash<i32>,
+                equal_to<i32>,
             >,
             __unordered_map_equal<
                 Builtin,
-                pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
-                __Cr_equal_to_7c429<i32>,
-                __Cr_hash_27b25<i32>,
+                pair<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+                equal_to<i32>,
+                functional::hash<i32>,
             >,
-            pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
-        >::__Cr___count_unique_Builtin_ref_const_1999_d8441(&raw const (*this).__table_, __k)
+            pair<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>,
+        >::__count_unique_builtin(&raw const (*this).__table, __k)
     }
 
-    pub unsafe fn __Cr_at_Builtin_ref_ad42f(
+    pub unsafe fn at_builtin(
         this: *mut Self,
         __k: *const Builtin,
-    ) -> *mut __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>> {
-        let i = Self::__Cr_find_Builtin_ref_d5327(this, __k);
-        if __Cr_op_eq_T_T_95895::<
-            Builtin,
-            __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-        >(i, Self::end(this))
-        {
-            __Cr___throw_out_of_range_i8_ptr_e8486(c"unordered_map::at: key not found".as_ptr());
+    ) -> *mut unordered_map<i32, T, functional::hash<i32>, equal_to<i32>> {
+        let i = Self::find_builtin(this, __k);
+        if eq::<Builtin, unordered_map<i32, T, functional::hash<i32>, equal_to<i32>>>(i, Self::end(this)) {
+            __throw_out_of_range_2(c"unordered_map::at: key not found".as_ptr());
         }
-        &raw mut (*i.op_arrow()).second
+        &raw mut (*i.arrow()).second
     }
 }
 
 #[cfg(feature = "v8")]
-impl<_Tp: Copy> __Cr_unordered_map_1adad<Tagged_HeapObject, _Tp, Object_Hasher, Object_KeyEqualSafe> {
+impl<_Tp: Copy> unordered_map<Builtin, _Tp, functional::hash<i32>, equal_to<i32>> {
     #[inline]
-    pub unsafe fn emplace_Tagged_HeapObject_ref_T_1090<_Args0: Copy>(
+    pub unsafe fn emplace_builtin<T: Copy, U: Copy>(
         this: *mut Self,
-        __args: *mut Tagged_HeapObject,
-        __args_2: *mut _Tp,
+        __args: *mut Builtin,
+        __args_2: *mut T,
     ) -> pair<
-        __hash_map_iterator<
-            __hash_iterator<*mut __hash_node<__hash_value_type<Tagged_HeapObject, _Tp>, pair<Tagged_HeapObject, _Tp>>>,
-        >,
+        __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<Builtin, _Tp>, pair<Builtin, _Tp>>>>,
         bool,
     >
     where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<Tagged_HeapObject, _Tp>, pair<Tagged_HeapObject, _Tp>>,
-            __hash_node_destructor<
-                allocator<__hash_node<__hash_value_type<Tagged_HeapObject, _Tp>, pair<Tagged_HeapObject, _Tp>>>,
-            >,
+        unique_ptr_2<
+            __hash_node<__hash_value_type<Builtin, _Tp>, pair<Builtin, _Tp>>,
+            __hash_node_destructor<allocator<__hash_node<__hash_value_type<Builtin, _Tp>, pair<Builtin, _Tp>>>>,
         >: rt::Destroy,
+        allocator_traits<allocator<__hash_node<__hash_value_type<Builtin, _Tp>, pair<Builtin, _Tp>>>>:
+            memory::Construct<
+                    allocator<__hash_node<__hash_value_type<Builtin, _Tp>, pair<Builtin, _Tp>>>,
+                    pair<Builtin, _Tp>,
+                    Builtin,
+                    T,
+                    *mut Builtin,
+                    *mut U,
+                >,
     {
         pair::<
-            __hash_map_iterator<
-                __hash_iterator<
-                    *mut __hash_node<__hash_value_type<Tagged_HeapObject, _Tp>, pair<Tagged_HeapObject, _Tp>>,
-                >,
-            >,
+            __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<Builtin, _Tp>, pair<Builtin, _Tp>>>>,
             bool,
-        >::__Cr_new_T_185_9f4a5(__Cr___hash_table_761e3::<
-            __hash_value_type<Tagged_HeapObject, _Tp>,
-            __unordered_map_hasher<Tagged_HeapObject, pair<Tagged_HeapObject, _Tp>, Object_Hasher, Object_KeyEqualSafe>,
-            __unordered_map_equal<Tagged_HeapObject, pair<Tagged_HeapObject, _Tp>, Object_KeyEqualSafe, Object_Hasher>,
-            pair<Tagged_HeapObject, _Tp>,
-        >::__emplace_unique_Tagged_HeapObject_ref_T_790::<_Args0>(
-            &raw mut (*this).__table_, __args, __args_2
-        ))
-    }
-}
-
-#[cfg(feature = "v8")]
-impl unordered_map_31e9 {
-    #[inline]
-    pub unsafe fn emplace_Tagged_HeapObject_ref_NativeContextTagInfo_ref_<_Args0: Copy>(
-        this: *mut Self,
-        __args: *mut Tagged_HeapObject,
-        __args_2: *mut V8HeapExplorer_NativeContextTagInfo,
-    ) -> pair_8c02 {
-        pair_8c02::__Cr_new_T_185_9f4a5(
-            __hash_table_485b::__emplace_unique_Tagged_HeapObject_ref_NativeContextTagInfo_ref_::<_Args0>(
-                &raw mut (*this).__table_,
-                __args,
-                __args_2,
-            ),
+        >::from_pair_move::<__hash_iterator<*mut __hash_node<__hash_value_type<Builtin, _Tp>, pair<Builtin, _Tp>>>>(
+            __hash_table::<
+                __hash_value_type<Builtin, _Tp>,
+                __unordered_map_hasher<Builtin, pair<Builtin, _Tp>, functional::hash<i32>, equal_to<i32>>,
+                __unordered_map_equal<Builtin, pair<Builtin, _Tp>, equal_to<i32>, functional::hash<i32>>,
+                pair<Builtin, _Tp>,
+            >::__emplace_unique_builtin::<T, U>(&raw mut (*this).__table, __args, __args_2),
         )
     }
-}
 
-#[cfg(feature = "v8")]
-impl<T: Copy> __Cr_unordered_map_7b685<OpIndex, ZoneVector<*mut T>, hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>> {
     #[inline]
-    pub unsafe fn __Cr_emplace_OpIndex_ref_T_1090_77773(
-        this: *mut Self,
-        __args: *const OpIndex,
-        __args_2: *mut ZoneVector<*mut T>,
-    ) -> pair<
-        __hash_map_iterator<
-            __hash_iterator<
-                *mut __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
-            >,
-        >,
-        bool,
-    >
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
-            __hash_node_destructor<
-                ZoneAllocator<
-                    __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
-                >,
-            >,
-        >: rt::Destroy,
-    {
-        pair::<
-            __hash_map_iterator<
-                __hash_iterator<
-                    *mut __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
-                >,
-            >,
-            bool,
-        >::__Cr_new_T_185_9f4a5(__Cr___hash_table_51e7d::<
-            __hash_value_type<OpIndex, ZoneVector<*mut T>>,
-            __unordered_map_hasher<
-                OpIndex,
-                pair<OpIndex, ZoneVector<*mut T>>,
-                hash<OpIndex>,
-                __Cr_equal_to_7c429<OpIndex>,
-            >,
-            __unordered_map_equal<
-                OpIndex,
-                pair<OpIndex, ZoneVector<*mut T>>,
-                __Cr_equal_to_7c429<OpIndex>,
-                hash<OpIndex>,
-            >,
-            pair<OpIndex, ZoneVector<*mut T>>,
-        >::__Cr___emplace_unique_OpIndex_ref_T_790_50197(
-            &raw mut (*this).__table_, __args, __args_2
-        ))
+    pub unsafe fn count_builtin_2(this: *const Self, __k: *const Builtin) -> usize {
+        __hash_table::<
+            __hash_value_type<Builtin, _Tp>,
+            __unordered_map_hasher<Builtin, pair<Builtin, _Tp>, functional::hash<i32>, equal_to<i32>>,
+            __unordered_map_equal<Builtin, pair<Builtin, _Tp>, equal_to<i32>, functional::hash<i32>>,
+            pair<Builtin, _Tp>,
+        >::__count_unique_builtin_2(&raw const (*this).__table, __k)
     }
 
-    #[inline]
-    pub unsafe fn __Cr_emplace_OpIndex_ref_T_1090_84ab9(
-        this: *mut Self,
-        __args: *mut OpIndex,
-        __args_2: *mut ZoneVector<*mut T>,
-    ) -> pair<
-        __hash_map_iterator<
-            __hash_iterator<
-                *mut __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
-            >,
-        >,
-        bool,
-    >
+    pub unsafe fn index_builtin(this: *mut Self, __k: *const Builtin) -> *mut _Tp
     where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
-            __hash_node_destructor<
-                ZoneAllocator<
-                    __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
-                >,
-            >,
+        unique_ptr_2<
+            __hash_node<__hash_value_type<Builtin, _Tp>, pair<Builtin, _Tp>>,
+            __hash_node_destructor<allocator<__hash_node<__hash_value_type<Builtin, _Tp>, pair<Builtin, _Tp>>>>,
         >: rt::Destroy,
+        allocator_traits<allocator<__hash_node<__hash_value_type<Builtin, _Tp>, pair<Builtin, _Tp>>>>: Construct_2<
+                allocator<__hash_node<__hash_value_type<Builtin, _Tp>, pair<Builtin, _Tp>>>,
+                pair<Builtin, _Tp>,
+                piecewise_construct_t,
+                tuple<*const i32>,
+                tuple_5,
+                *const piecewise_construct_t,
+                tuple<*const i32>,
+                tuple_5,
+            >,
     {
-        pair::<
-            __hash_map_iterator<
-                __hash_iterator<
-                    *mut __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
-                >,
-            >,
-            bool,
-        >::__Cr_new_T_185_9f4a5(__Cr___hash_table_51e7d::<
-            __hash_value_type<OpIndex, ZoneVector<*mut T>>,
-            __unordered_map_hasher<
-                OpIndex,
-                pair<OpIndex, ZoneVector<*mut T>>,
-                hash<OpIndex>,
-                __Cr_equal_to_7c429<OpIndex>,
-            >,
-            __unordered_map_equal<
-                OpIndex,
-                pair<OpIndex, ZoneVector<*mut T>>,
-                __Cr_equal_to_7c429<OpIndex>,
-                hash<OpIndex>,
-            >,
-            pair<OpIndex, ZoneVector<*mut T>>,
-        >::__Cr___emplace_unique_OpIndex_ref_T_790_0f591(
-            &raw mut (*this).__table_, __args, __args_2
-        ))
+        &raw mut (*__hash_table::<
+            __hash_value_type<Builtin, _Tp>,
+            __unordered_map_hasher<Builtin, pair<Builtin, _Tp>, functional::hash<i32>, equal_to<i32>>,
+            __unordered_map_equal<Builtin, pair<Builtin, _Tp>, equal_to<i32>, functional::hash<i32>>,
+            pair<Builtin, _Tp>,
+        >::__emplace_unique_builtin_tuple(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_10::<*const Builtin>(__k),
+            &mut forward_as_tuple_2(),
+        )
+        .first
+        .arrow())
+        .second
     }
 }
 
-impl<_Tp: Copy> __Cr_unordered_map_1adad<i32, _Tp, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>> {
+impl<_Tp: Copy> unordered_map<i32, _Tp, functional::hash<i32>, equal_to<i32>> {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_erase_i32_ref_20905(this: *mut Self, __k: *const i32) -> usize
+    pub unsafe fn erase_k_i32(this: *mut Self, __k: *const i32) -> usize
     where
-        __Cr_unique_ptr_b539b<
+        unique_ptr_2<
             __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>,
             __hash_node_destructor<allocator<__hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>>,
         >: rt::Destroy,
     {
-        __Cr___hash_table_761e3::<
+        __hash_table::<
             __hash_value_type<i32, _Tp>,
-            __unordered_map_hasher<i32, pair<i32, _Tp>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-            __unordered_map_equal<i32, pair<i32, _Tp>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
+            __unordered_map_hasher<i32, pair<i32, _Tp>, functional::hash<i32>, equal_to<i32>>,
+            __unordered_map_equal<i32, pair<i32, _Tp>, equal_to<i32>, functional::hash<i32>>,
             pair<i32, _Tp>,
-        >::__Cr___erase_unique_i32_ref_1941_71ecf(&raw mut (*this).__table_, __k)
+        >::__erase_unique_i32(&raw mut (*this).__table, __k)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_erase_i32_ref_04f3d(this: *mut Self, __k: *const i32) -> usize
+    pub unsafe fn find_i32(
+        this: *mut Self,
+        __k: *const i32,
+    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>> {
+        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>>::from___hash_value_type(__hash_table::<__hash_value_type<i32, _Tp>, __unordered_map_hasher<i32, pair<i32, _Tp>, functional::hash<i32>, equal_to<i32>>, __unordered_map_equal<i32, pair<i32, _Tp>, equal_to<i32>, functional::hash<i32>>, pair<i32, _Tp>>::find_i32(&raw mut (*this).__table, __k))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn find_const_i32(
+        this: *const Self,
+        __k: *const i32,
+    ) -> __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>>
+    {
+        __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>>::from___hash_value_type(__hash_table::<__hash_value_type<i32, _Tp>, __unordered_map_hasher<i32, pair<i32, _Tp>, functional::hash<i32>, equal_to<i32>>, __unordered_map_equal<i32, pair<i32, _Tp>, equal_to<i32>, functional::hash<i32>>, pair<i32, _Tp>>::find_const_i32(&raw const (*this).__table, __k))
+    }
+
+    #[cfg(feature = "v8")]
+    pub unsafe fn index_i32(this: *mut Self, __k: *const i32) -> *mut _Tp
     where
-        __Cr_unique_ptr_b539b<
+        unique_ptr_2<
             __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>,
             __hash_node_destructor<allocator<__hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>>,
         >: rt::Destroy,
+        allocator_traits<allocator<__hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>>: Construct_2<
+                allocator<__hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>,
+                pair<i32, _Tp>,
+                piecewise_construct_t,
+                tuple<*const i32>,
+                tuple_5,
+                *const piecewise_construct_t,
+                tuple<*const i32>,
+                tuple_5,
+            >,
     {
-        __Cr___hash_table_761e3::<
+        &raw mut (*__hash_table::<
             __hash_value_type<i32, _Tp>,
-            __unordered_map_hasher<i32, pair<i32, _Tp>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-            __unordered_map_equal<i32, pair<i32, _Tp>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
+            __unordered_map_hasher<i32, pair<i32, _Tp>, functional::hash<i32>, equal_to<i32>>,
+            __unordered_map_equal<i32, pair<i32, _Tp>, equal_to<i32>, functional::hash<i32>>,
             pair<i32, _Tp>,
-        >::__Cr___erase_unique_i32_ref_1941_4368d(&raw mut (*this).__table_, __k)
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __Cr_find_i32_ref_d55e1(
-        this: *mut Self,
-        __k: *const i32,
-    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>> {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>>::new_T(
-            __Cr___hash_table_761e3::<
-                __hash_value_type<i32, _Tp>,
-                __unordered_map_hasher<i32, pair<i32, _Tp>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-                __unordered_map_equal<i32, pair<i32, _Tp>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
-                pair<i32, _Tp>,
-            >::__Cr_find_i32_ref_1792_5b317(&raw mut (*this).__table_, __k),
+        >::__emplace_unique_i32_tuple_piecewise_construct_t(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_10::<*const i32>(__k),
+            &mut forward_as_tuple_2(),
         )
+        .first
+        .arrow())
+        .second
     }
 
     #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __Cr_find_i32_ref_9cb8f(
-        this: *mut Self,
-        __k: *const i32,
-    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>> {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>>::new_T(
-            __Cr___hash_table_761e3::<
-                __hash_value_type<i32, _Tp>,
-                __unordered_map_hasher<i32, pair<i32, _Tp>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-                __unordered_map_equal<i32, pair<i32, _Tp>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
+    pub unsafe fn index_move_i32(this: *mut Self, __k: *mut i32) -> *mut _Tp
+    where
+        unique_ptr_2<
+            __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>,
+            __hash_node_destructor<allocator<__hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>>,
+        >: rt::Destroy,
+        allocator_traits<allocator<__hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>>: Construct_2<
+                allocator<__hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>,
                 pair<i32, _Tp>,
-            >::__Cr_find_i32_ref_1792_8569d(&raw mut (*this).__table_, __k),
+                piecewise_construct_t,
+                tuple<*mut i32>,
+                tuple_5,
+                *const piecewise_construct_t,
+                tuple<*mut i32>,
+                tuple_5,
+            >,
+    {
+        &raw mut (*__hash_table::<
+            __hash_value_type<i32, _Tp>,
+            __unordered_map_hasher<i32, pair<i32, _Tp>, functional::hash<i32>, equal_to<i32>>,
+            __unordered_map_equal<i32, pair<i32, _Tp>, equal_to<i32>, functional::hash<i32>>,
+            pair<i32, _Tp>,
+        >::__emplace_unique_i32_move_tuple(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple::<*mut i32>(__k),
+            &mut forward_as_tuple_2(),
         )
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __Cr_find_i32_ref_const_65ce9(
-        this: *const Self,
-        __k: *const i32,
-    ) -> __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>>
-    {
-        __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>>::__Cr_new_T_92fa9(__Cr___hash_table_761e3::<__hash_value_type<i32, _Tp>, __unordered_map_hasher<i32, pair<i32, _Tp>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>, __unordered_map_equal<i32, pair<i32, _Tp>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>, pair<i32, _Tp>>::__Cr_find_i32_ref_const_1813_52313(&raw const (*this).__table_, __k))
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __Cr_find_i32_ref_const_38bc7(
-        this: *const Self,
-        __k: *const i32,
-    ) -> __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>>
-    {
-        __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>>::__Cr_new_T_92fa9(__Cr___hash_table_761e3::<__hash_value_type<i32, _Tp>, __unordered_map_hasher<i32, pair<i32, _Tp>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>, __unordered_map_equal<i32, pair<i32, _Tp>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>, pair<i32, _Tp>>::__Cr_find_i32_ref_const_1813_a2f0f(&raw const (*this).__table_, __k))
+        .first
+        .arrow())
+        .second
     }
 }
 
-#[cfg(feature = "v8")]
-impl<_Tp: Copy> __Cr_unordered_map_1adad<String16, _Tp, hash_String16, __Cr_equal_to_7c429<String16>> {
+impl<T: Copy, _Tp: Copy> unordered_map<*mut T, _Tp, HashPtr<*mut T>, equal_to<*mut T>> {
     #[inline]
-    pub unsafe fn erase_String16_ref(this: *mut Self, __k: *const String16) -> usize
+    pub unsafe fn erase_k_ptr(this: *mut Self, __k: *const *mut T) -> usize
     where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<String16, _Tp>, pair<String16, _Tp>>,
-            __hash_node_destructor<allocator<__hash_node<__hash_value_type<String16, _Tp>, pair<String16, _Tp>>>>,
+        unique_ptr_2<
+            __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>,
+            __hash_node_destructor<allocator<__hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>,
         >: rt::Destroy,
     {
-        __Cr___hash_table_761e3::<
-            __hash_value_type<String16, _Tp>,
-            __unordered_map_hasher<String16, pair<String16, _Tp>, hash_String16, __Cr_equal_to_7c429<String16>>,
-            __unordered_map_equal<String16, pair<String16, _Tp>, __Cr_equal_to_7c429<String16>, hash_String16>,
-            pair<String16, _Tp>,
-        >::__erase_unique_String16_ref(&raw mut (*this).__table_, __k)
+        __hash_table::<
+            __hash_value_type<*mut T, _Tp>,
+            __unordered_map_hasher<*mut T, pair<*mut T, _Tp>, HashPtr<*mut T>, equal_to<*mut T>>,
+            __unordered_map_equal<*mut T, pair<*mut T, _Tp>, equal_to<*mut T>, HashPtr<*mut T>>,
+            pair<*mut T, _Tp>,
+        >::__erase_unique_ptr(&raw mut (*this).__table, __k)
     }
 
     #[inline]
-    pub unsafe fn find_String16_ref(
-        this: *mut Self,
-        __k: *const String16,
-    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<String16, _Tp>, pair<String16, _Tp>>>>
-    {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<String16, _Tp>, pair<String16, _Tp>>>>::new_T(__Cr___hash_table_761e3::<__hash_value_type<String16, _Tp>, __unordered_map_hasher<String16, pair<String16, _Tp>, hash_String16, __Cr_equal_to_7c429<String16>>, __unordered_map_equal<String16, pair<String16, _Tp>, __Cr_equal_to_7c429<String16>, hash_String16>, pair<String16, _Tp>>::find_String16_ref_1792(&raw mut (*this).__table_, __k))
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, _Tp: Copy> __Cr_unordered_map_7b685<*const T, _Tp, hash<*const T>, __Cr_equal_to_7c429<*const T>> {
-    #[inline]
-    pub unsafe fn __Cr_find_T_e29e3(
-        this: *mut Self,
-        __k: *const *const T,
-    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<*const T, _Tp>, pair<*const T, _Tp>>>>
-    {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<*const T, _Tp>, pair<*const T, _Tp>>>>::new_T(__Cr___hash_table_51e7d::<__hash_value_type<*const T, _Tp>, __unordered_map_hasher<*const T, pair<*const T, _Tp>, hash<*const T>, __Cr_equal_to_7c429<*const T>>, __unordered_map_equal<*const T, pair<*const T, _Tp>, __Cr_equal_to_7c429<*const T>, hash<*const T>>, pair<*const T, _Tp>>::__Cr_find_T_1792_8c143(&raw mut (*this).__table_, __k))
-    }
-}
-
-impl<T: Copy, _Tp: Copy>
-    __Cr_unordered_map_1adad<*const T, _Tp, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>
-{
-    #[inline]
-    pub unsafe fn __Cr_find_T_df6a7(
-        this: *mut Self,
-        __k: *const *const T,
-    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<*const T, _Tp>, pair<*const T, _Tp>>>>
-    {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<*const T, _Tp>, pair<*const T, _Tp>>>>::new_T(__Cr___hash_table_761e3::<__hash_value_type<*const T, _Tp>, __unordered_map_hasher<*const T, pair<*const T, _Tp>, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>, __unordered_map_equal<*const T, pair<*const T, _Tp>, __Cr_equal_to_7c429<*const T>, __Cr_hash_1c9ed<*const T>>, pair<*const T, _Tp>>::__Cr_find_T_1792_6357d(&raw mut (*this).__table_, __k))
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_find_T_d7085(
-        this: *mut Self,
-        __k: *const *const T,
-    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<*const T, _Tp>, pair<*const T, _Tp>>>>
-    {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<*const T, _Tp>, pair<*const T, _Tp>>>>::new_T(__Cr___hash_table_761e3::<__hash_value_type<*const T, _Tp>, __unordered_map_hasher<*const T, pair<*const T, _Tp>, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>, __unordered_map_equal<*const T, pair<*const T, _Tp>, __Cr_equal_to_7c429<*const T>, __Cr_hash_1c9ed<*const T>>, pair<*const T, _Tp>>::__Cr_find_T_1792_f71eb(&raw mut (*this).__table_, __k))
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_find_T_const_f1e15(
-        this: *const Self,
-        __k: *const *const T,
-    ) -> __hash_map_const_iterator<
-        __hash_const_iterator<*mut __hash_node<__hash_value_type<*const T, _Tp>, pair<*const T, _Tp>>>,
-    > {
-        __hash_map_const_iterator::<
-            __hash_const_iterator<*mut __hash_node<__hash_value_type<*const T, _Tp>, pair<*const T, _Tp>>>,
-        >::__Cr_new_T_92fa9(__Cr___hash_table_761e3::<
-            __hash_value_type<*const T, _Tp>,
-            __unordered_map_hasher<
-                *const T,
-                pair<*const T, _Tp>,
-                __Cr_hash_1c9ed<*const T>,
-                __Cr_equal_to_7c429<*const T>,
-            >,
-            __unordered_map_equal<
-                *const T,
-                pair<*const T, _Tp>,
-                __Cr_equal_to_7c429<*const T>,
-                __Cr_hash_1c9ed<*const T>,
-            >,
-            pair<*const T, _Tp>,
-        >::__Cr_find_T_const_1813_f263b(&raw const (*this).__table_, __k))
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<_Tp: Copy> __Cr_unordered_map_7b685<i32, _Tp, hash<i32>> {
-    #[inline]
-    pub unsafe fn __Cr_find_i32_ref_750c3(
-        this: *mut Self,
-        __k: *const i32,
-    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>> {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<i32, _Tp>, pair<i32, _Tp>>>>::new_T(
-            __Cr___hash_table_51e7d::<
-                __hash_value_type<i32, _Tp>,
-                __unordered_map_hasher<i32, pair<i32, _Tp>, hash<i32>, __Cr_equal_to_7c429<i32>>,
-                __unordered_map_equal<i32, pair<i32, _Tp>, __Cr_equal_to_7c429<i32>, hash<i32>>,
-                pair<i32, _Tp>,
-            >::find_i32_ref(&raw mut (*this).__table_, __k),
-        )
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<_Tp: Copy> __Cr_unordered_map_7b685<u32, _Tp, hash<u32>> {
-    #[inline]
-    pub unsafe fn __Cr_find_u32_ref_ded03(
-        this: *mut Self,
-        __k: *const u32,
-    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>> {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<u32, _Tp>, pair<u32, _Tp>>>>::new_T(
-            __Cr___hash_table_51e7d::<
-                __hash_value_type<u32, _Tp>,
-                __unordered_map_hasher<u32, pair<u32, _Tp>, hash<u32>, __Cr_equal_to_7c429<u32>>,
-                __unordered_map_equal<u32, pair<u32, _Tp>, __Cr_equal_to_7c429<u32>, hash<u32>>,
-                pair<u32, _Tp>,
-            >::find_u32_ref_1792(&raw mut (*this).__table_, __k),
-        )
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, _Tp: Copy> __Cr_unordered_map_7b685<*mut T, _Tp, hash<*mut T>, __Cr_equal_to_7c429<*mut T>> {
-    #[inline]
-    pub unsafe fn __Cr_find_T_88feb(
+    pub unsafe fn find_ptr_3(
         this: *mut Self,
         __k: *const *mut T,
     ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>> {
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>::new_T(__Cr___hash_table_51e7d::<__hash_value_type<*mut T, _Tp>, __unordered_map_hasher<*mut T, pair<*mut T, _Tp>, hash<*mut T>, __Cr_equal_to_7c429<*mut T>>, __unordered_map_equal<*mut T, pair<*mut T, _Tp>, __Cr_equal_to_7c429<*mut T>, hash<*mut T>>, pair<*mut T, _Tp>>::__Cr_find_T_1792_47945(&raw mut (*this).__table_, __k))
+        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>::from___hash_value_type(__hash_table::<__hash_value_type<*mut T, _Tp>, __unordered_map_hasher<*mut T, pair<*mut T, _Tp>, HashPtr<*mut T>, equal_to<*mut T>>, __unordered_map_equal<*mut T, pair<*mut T, _Tp>, equal_to<*mut T>, HashPtr<*mut T>>, pair<*mut T, _Tp>>::find_ptr_6(&raw mut (*this).__table, __k))
+    }
+
+    #[cfg(feature = "v8")]
+    pub unsafe fn index_ptr_3(this: *mut Self, __k: *const *mut T) -> *mut _Tp
+    where
+        unique_ptr_2<
+            __hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>,
+            __hash_node_destructor<allocator<__hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>,
+        >: rt::Destroy,
+        allocator_traits<allocator<__hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>: Construct_2<
+                allocator<__hash_node<__hash_value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>,
+                pair<*mut T, _Tp>,
+                piecewise_construct_t,
+                tuple<*const *mut T>,
+                tuple_5,
+                *const piecewise_construct_t,
+                tuple<*const *mut T>,
+                tuple_5,
+            >,
+    {
+        &raw mut (*__hash_table::<
+            __hash_value_type<*mut T, _Tp>,
+            __unordered_map_hasher<*mut T, pair<*mut T, _Tp>, HashPtr<*mut T>, equal_to<*mut T>>,
+            __unordered_map_equal<*mut T, pair<*mut T, _Tp>, equal_to<*mut T>, HashPtr<*mut T>>,
+            pair<*mut T, _Tp>,
+        >::__emplace_unique_ptr_tuple_3(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_10::<*const *mut T>(__k),
+            &mut forward_as_tuple_2(),
+        )
+        .first
+        .arrow())
+        .second
     }
 }
 
-#[cfg(feature = "v8")]
-impl<_Tp: Copy> __Cr_unordered_map_1adad<Builtin, _Tp, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>> {
+impl<T: Copy, _Tp: Copy> unordered_map<*const T, _Tp, HashPtr<*const T>, equal_to<*const T>> {
     #[inline]
-    pub unsafe fn __Cr_count_Builtin_ref_const_d731b(this: *const Self, __k: *const Builtin) -> usize {
-        __Cr___hash_table_761e3::<
-            __hash_value_type<Builtin, _Tp>,
-            __unordered_map_hasher<Builtin, pair<Builtin, _Tp>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-            __unordered_map_equal<Builtin, pair<Builtin, _Tp>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
-            pair<Builtin, _Tp>,
-        >::__Cr___count_unique_Builtin_ref_const_1999_aab1d(&raw const (*this).__table_, __k)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> __Cr_unordered_map_7b685<*const T, OpIndex, hash<*const T>, __Cr_equal_to_7c429<*const T>> {
-    pub unsafe fn op_index(this: *mut Self, __k: *const *const T) -> *mut OpIndex
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<*const T, OpIndex>, pair<*const T, OpIndex>>,
-            __hash_node_destructor<
-                ZoneAllocator<__hash_node<__hash_value_type<*const T, OpIndex>, pair<*const T, OpIndex>>>,
-            >,
-        >: rt::Destroy,
-    {
-        &raw mut (*__Cr___hash_table_51e7d::<
-            __hash_value_type<*const T, OpIndex>,
-            __unordered_map_hasher<*const T, pair<*const T, OpIndex>, hash<*const T>, __Cr_equal_to_7c429<*const T>>,
-            __unordered_map_equal<*const T, pair<*const T, OpIndex>, __Cr_equal_to_7c429<*const T>, hash<*const T>>,
-            pair<*const T, OpIndex>,
-        >::__emplace_unique_piecewise_construct_t_ref(
-            &raw mut (*this).__table_,
-            piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const *const T>(__k),
-            &mut forward_as_tuple(),
-        )
-        .first
-        .op_arrow())
-        .second
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy>
-    __Cr_unordered_map_1adad<*const T, *const BasicBlock, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>
-{
-    pub unsafe fn __Cr_op_index_T_dabe3(this: *mut Self, __k: *const *const T) -> *mut *const BasicBlock
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<*const T, *const BasicBlock>, pair<*const T, *const BasicBlock>>,
-            __hash_node_destructor<
-                allocator<
-                    __hash_node<__hash_value_type<*const T, *const BasicBlock>, pair<*const T, *const BasicBlock>>,
-                >,
-            >,
-        >: rt::Destroy,
-    {
-        &raw mut (*__Cr___hash_table_761e3::<
-            __hash_value_type<*const T, *const BasicBlock>,
-            __unordered_map_hasher<
-                *const T,
-                pair<*const T, *const BasicBlock>,
-                __Cr_hash_1c9ed<*const T>,
-                __Cr_equal_to_7c429<*const T>,
-            >,
-            __unordered_map_equal<
-                *const T,
-                pair<*const T, *const BasicBlock>,
-                __Cr_equal_to_7c429<*const T>,
-                __Cr_hash_1c9ed<*const T>,
-            >,
-            pair<*const T, *const BasicBlock>,
-        >::__Cr___emplace_unique_piecewise_construct_t_ref_T_tuple_ref_790_12265(
-            &raw mut (*this).__table_,
-            piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const *const T>(__k),
-            &mut forward_as_tuple(),
-        )
-        .first
-        .op_arrow())
-        .second
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy>
-    __Cr_unordered_map_1adad<
-        *const BasicBlock,
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __Cr_hash_1c9ed<*const BasicBlock>,
-        __Cr_equal_to_7c429<*const BasicBlock>,
-    >
-{
-    pub unsafe fn op_index_BasicBlock_ptr_ref(
+    pub unsafe fn find_ptr(
         this: *mut Self,
-        __k: *const *const BasicBlock,
-    ) -> *mut __Cr_vector_a38e9<T, allocator<T>>
+        __k: *const *const T,
+    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<*const T, _Tp>, pair<*const T, _Tp>>>>
+    {
+        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<*const T, _Tp>, pair<*const T, _Tp>>>>::from___hash_value_type(__hash_table::<__hash_value_type<*const T, _Tp>, __unordered_map_hasher<*const T, pair<*const T, _Tp>, HashPtr<*const T>, equal_to<*const T>>, __unordered_map_equal<*const T, pair<*const T, _Tp>, equal_to<*const T>, HashPtr<*const T>>, pair<*const T, _Tp>>::find_ptr_3(&raw mut (*this).__table, __k))
+    }
+
+    #[cfg(feature = "torque_base")]
+    pub unsafe fn index_ptr(this: *mut Self, __k: *const *const T) -> *mut _Tp
     where
-        __Cr_unique_ptr_b539b<
+        unique_ptr_2<
+            __hash_node<__hash_value_type<*const T, _Tp>, pair<*const T, _Tp>>,
+            __hash_node_destructor<allocator<__hash_node<__hash_value_type<*const T, _Tp>, pair<*const T, _Tp>>>>,
+        >: rt::Destroy,
+        __hash_node<__hash_value_type<*const T, _Tp>, pair<*const T, _Tp>>: Construct<
+                *const *const T,
+                allocator<__hash_node<__hash_value_type<*const T, _Tp>, pair<*const T, _Tp>>>,
+                tuple<*const *const T>,
+            >,
+    {
+        &raw mut (*__hash_table::<
+            __hash_value_type<*const T, _Tp>,
+            __unordered_map_hasher<*const T, pair<*const T, _Tp>, HashPtr<*const T>, equal_to<*const T>>,
+            __unordered_map_equal<*const T, pair<*const T, _Tp>, equal_to<*const T>, HashPtr<*const T>>,
+            pair<*const T, _Tp>,
+        >::__emplace_unique_ptr_tuple(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_10::<*const *const T>(__k),
+            &mut forward_as_tuple_2(),
+        )
+        .first
+        .arrow())
+        .second
+    }
+}
+
+impl<T: Copy> unordered_map<*const T, usize, HashPtr<*const T>, equal_to<*const T>> {
+    #[inline]
+    pub unsafe fn find_ptr_2(
+        this: *mut Self,
+        __k: *const *const T,
+    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>>>
+    {
+        __hash_map_iterator::<
+            __hash_iterator<*mut __hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>>,
+        >::from___hash_value_type(__hash_table::<
+            __hash_value_type<*const T, usize>,
+            __unordered_map_hasher<*const T, pair<*const T, usize>, HashPtr<*const T>, equal_to<*const T>>,
+            __unordered_map_equal<*const T, pair<*const T, usize>, equal_to<*const T>, HashPtr<*const T>>,
+            pair<*const T, usize>,
+        >::find_ptr_5(&raw mut (*this).__table, __k))
+    }
+}
+
+impl<_Tp: Copy> unordered_map<usize, _Tp, functional::hash<usize>, equal_to<usize>> {
+    #[inline]
+    pub unsafe fn find_usize(
+        this: *mut Self,
+        __k: *const usize,
+    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>>> {
+        __hash_map_iterator::<__hash_iterator<*mut __hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>>>::from___hash_value_type(__hash_table::<__hash_value_type<usize, _Tp>, __unordered_map_hasher<usize, pair<usize, _Tp>, functional::hash<usize>, equal_to<usize>>, __unordered_map_equal<usize, pair<usize, _Tp>, equal_to<usize>, functional::hash<usize>>, pair<usize, _Tp>>::find_usize_2(&raw mut (*this).__table, __k))
+    }
+
+    #[cfg(feature = "v8")]
+    pub unsafe fn index_usize(this: *mut Self, __k: *const usize) -> *mut _Tp
+    where
+        unique_ptr_2<
+            __hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>,
+            __hash_node_destructor<allocator<__hash_node<__hash_value_type<usize, _Tp>, pair<usize, _Tp>>>>,
+        >: rt::Destroy,
+        __hash_table<
+            __hash_value_type<usize, _Tp>,
+            __unordered_map_hasher<usize, pair<usize, _Tp>, functional::hash<usize>, equal_to<usize>>,
+            __unordered_map_equal<usize, pair<usize, _Tp>, equal_to<usize>, functional::hash<usize>>,
+            pair<usize, _Tp>,
+        >: ConstructNodeHash<*const usize, tuple_5, usize, _Tp, tuple<*const usize>>,
+    {
+        &raw mut (*__hash_table::<
+            __hash_value_type<usize, _Tp>,
+            __unordered_map_hasher<usize, pair<usize, _Tp>, functional::hash<usize>, equal_to<usize>>,
+            __unordered_map_equal<usize, pair<usize, _Tp>, equal_to<usize>, functional::hash<usize>>,
+            pair<usize, _Tp>,
+        >::__emplace_unique_usize_tuple_piecewise_construct_t(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_10::<*const usize>(__k),
+            &mut forward_as_tuple_2(),
+        )
+        .first
+        .arrow())
+        .second
+    }
+}
+
+impl rt::Destroy for UnorderedMapStringBasicStringString {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut UnorderedMapStringBasicStringString) {
+        UnorderedMapStringBasicStringString::destroy_string(this)
+    }
+}
+
+impl rt::Destroy for UnorderedMapUsizeUsize {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut UnorderedMapUsizeUsize) { UnorderedMapUsizeUsize::destroy_3(this) }
+}
+
+impl<_Key: Copy, _Tp: Copy, _Hash: Copy, _Pred: Copy> scope::New for unordered_map<_Key, _Tp, _Hash, _Pred> {
+    #[inline(always)]
+    unsafe fn new() -> Self { unordered_map::<_Key, _Tp, _Hash, _Pred>::new() }
+}
+
+impl<_Key: Copy, _Tp: Copy, _Hash: Copy>
+    ConstructCopy<*mut unordered_map<_Key, _Tp, _Hash, equal_to<_Key>>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for unordered_map<_Key, _Tp, _Hash, equal_to<_Key>>
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, __u: *mut Self) {
+        unordered_map::<_Key, _Tp, _Hash, equal_to<_Key>>::construct_move(this, __u)
+    }
+}
+
+impl<_Key: Copy, _Tp: Copy, _Hash: Copy, _Pred: Copy> Destroy<(), (), (), 0, 0, 0>
+    for unordered_map<_Key, _Tp, _Hash, _Pred>
+where
+    _Tp: Destroy<(), (), (), 0, 0, 0>,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { unordered_map::<_Key, _Tp, _Hash, _Pred>::destroy_2(this) }
+}
+
+impl<_Key: Copy, _Tp: Copy, _Hash: Copy> Size for unordered_map<_Key, _Tp, _Hash, equal_to<_Key>> {
+    #[inline(always)]
+    unsafe fn size(this: *const Self) -> usize { unordered_map::<_Key, _Tp, _Hash, equal_to<_Key>>::size(this) }
+}
+
+impl<_Key: Copy, _Tp: Copy, _Hash: Copy, _Pred: Copy>
+    Begin_2<__hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>>
+    for unordered_map<_Key, _Tp, _Hash, _Pred>
+{
+    #[inline(always)]
+    unsafe fn begin(
+        this: *mut Self,
+    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>> {
+        unordered_map::<_Key, _Tp, _Hash, _Pred>::begin(this)
+    }
+}
+
+impl<_Key: Copy, _Tp: Copy, _Hash: Copy, _Pred: Copy>
+    End<__hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>>>
+    for unordered_map<_Key, _Tp, _Hash, _Pred>
+{
+    #[inline(always)]
+    unsafe fn end(
+        this: *mut Self,
+    ) -> __hash_map_iterator<__hash_iterator<*mut __hash_node<__hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>>> {
+        unordered_map::<_Key, _Tp, _Hash, _Pred>::end(this)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy>
+    unordered_map<*const BasicBlock, vector<T, allocator<T>>, HashPtr<*const BasicBlock>, equal_to<*const BasicBlock>>
+{
+    pub unsafe fn index_basic_block(this: *mut Self, __k: *const *const BasicBlock) -> *mut vector<T, allocator<T>>
+    where
+        unique_ptr_2<
             __hash_node<
-                __hash_value_type<*const BasicBlock, __Cr_vector_a38e9<T, allocator<T>>>,
-                pair<*const BasicBlock, __Cr_vector_a38e9<T, allocator<T>>>,
+                __hash_value_type<*const BasicBlock, vector<T, allocator<T>>>,
+                pair<*const BasicBlock, vector<T, allocator<T>>>,
             >,
             __hash_node_destructor<
                 allocator<
                     __hash_node<
-                        __hash_value_type<*const BasicBlock, __Cr_vector_a38e9<T, allocator<T>>>,
-                        pair<*const BasicBlock, __Cr_vector_a38e9<T, allocator<T>>>,
+                        __hash_value_type<*const BasicBlock, vector<T, allocator<T>>>,
+                        pair<*const BasicBlock, vector<T, allocator<T>>>,
                     >,
                 >,
             >,
         >: rt::Destroy,
     {
-        &raw mut (*__Cr___hash_table_761e3::<
-            __hash_value_type<*const BasicBlock, __Cr_vector_a38e9<T, allocator<T>>>,
+        &raw mut (*__hash_table::<
+            __hash_value_type<*const BasicBlock, vector<T, allocator<T>>>,
             __unordered_map_hasher<
                 *const BasicBlock,
-                pair<*const BasicBlock, __Cr_vector_a38e9<T, allocator<T>>>,
-                __Cr_hash_1c9ed<*const BasicBlock>,
-                __Cr_equal_to_7c429<*const BasicBlock>,
+                pair<*const BasicBlock, vector<T, allocator<T>>>,
+                HashPtr<*const BasicBlock>,
+                equal_to<*const BasicBlock>,
             >,
             __unordered_map_equal<
                 *const BasicBlock,
-                pair<*const BasicBlock, __Cr_vector_a38e9<T, allocator<T>>>,
-                __Cr_equal_to_7c429<*const BasicBlock>,
-                __Cr_hash_1c9ed<*const BasicBlock>,
+                pair<*const BasicBlock, vector<T, allocator<T>>>,
+                equal_to<*const BasicBlock>,
+                HashPtr<*const BasicBlock>,
             >,
-            pair<*const BasicBlock, __Cr_vector_a38e9<T, allocator<T>>>,
-        >::__emplace_unique_piecewise_construct_t_ref_tuple_BasicBlock_ptr_(
-            &raw mut (*this).__table_,
-            piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const *const BasicBlock>(__k),
-            &mut forward_as_tuple(),
+            pair<*const BasicBlock, vector<T, allocator<T>>>,
+        >::__emplace_unique_basic_block(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_10::<*const *const BasicBlock>(__k),
+            &mut forward_as_tuple_2(),
         )
         .first
-        .op_arrow())
+        .arrow())
         .second
     }
 }
 
-impl<T: Copy> __Cr_unordered_map_1adad<*const T, i32, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>> {
+impl<T: Copy, U: Copy> unordered_map<*mut T, unique_ptr<U, default_delete<U>>, HashPtr<*mut T>, equal_to<*mut T>> {
     #[cfg(feature = "v8")]
-    pub unsafe fn __Cr_op_index_T_f7559(this: *mut Self, __k: *const *const T) -> *mut i32
+    pub unsafe fn index_ptr_2(this: *mut Self, __k: *const *mut T) -> *mut unique_ptr<U, default_delete<U>>
     where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<*const T, i32>, pair<*const T, i32>>,
-            __hash_node_destructor<allocator<__hash_node<__hash_value_type<*const T, i32>, pair<*const T, i32>>>>,
-        >: rt::Destroy,
-    {
-        &raw mut (*__Cr___hash_table_761e3::<
-            __hash_value_type<*const T, i32>,
-            __unordered_map_hasher<
-                *const T,
-                pair<*const T, i32>,
-                __Cr_hash_1c9ed<*const T>,
-                __Cr_equal_to_7c429<*const T>,
-            >,
-            __unordered_map_equal<
-                *const T,
-                pair<*const T, i32>,
-                __Cr_equal_to_7c429<*const T>,
-                __Cr_hash_1c9ed<*const T>,
-            >,
-            pair<*const T, i32>,
-        >::__Cr___emplace_unique_piecewise_construct_t_ref_T_tuple_ref_790_02451(
-            &raw mut (*this).__table_,
-            piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const *const T>(__k),
-            &mut forward_as_tuple(),
-        )
-        .first
-        .op_arrow())
-        .second
-    }
-}
-
-impl unordered_map_string_i32 {
-    #[cfg(feature = "v8")]
-    pub unsafe fn __Cr_op_index_string_ref_38967(this: *mut Self, __k: *const basic_string<i8>) -> *mut i32 {
-        &raw mut (*__hash_table_1c7b::__Cr___emplace_unique_piecewise_construct_t_ref_tuple_string_ref_ref__89291(
-            &raw mut (*this).__table_,
-            piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
-            &mut forward_as_tuple(),
-        )
-        .first
-        .op_arrow())
-        .second
-    }
-}
-
-#[cfg(feature = "torque_base")]
-impl<T: Copy>
-    __Cr_unordered_map_1adad<
-        basic_string<i8>,
-        __Cr_optional_15d95<*mut Binding<T>>,
-        hash_string,
-        __Cr_equal_to_7c429<basic_string<i8>>,
-    >
-{
-    pub unsafe fn __Cr_op_index_string_ref_adeb5(
-        this: *mut Self,
-        __k: *const basic_string<i8>,
-    ) -> *mut __Cr_optional_15d95<*mut Binding<T>>
-    where
-        __Cr_unique_ptr_b539b<
+        unique_ptr_2<
             __hash_node<
-                __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
-                pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+                __hash_value_type<*mut T, unique_ptr<U, default_delete<U>>>,
+                pair<*mut T, unique_ptr<U, default_delete<U>>>,
             >,
             __hash_node_destructor<
                 allocator<
                     __hash_node<
-                        __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
-                        pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+                        __hash_value_type<*mut T, unique_ptr<U, default_delete<U>>>,
+                        pair<*mut T, unique_ptr<U, default_delete<U>>>,
                     >,
                 >,
             >,
         >: rt::Destroy,
     {
-        &raw mut (*__Cr___hash_table_761e3::<
-            __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+        &raw mut (*__hash_table::<
+            __hash_value_type<*mut T, unique_ptr<U, default_delete<U>>>,
             __unordered_map_hasher<
-                basic_string<i8>,
-                pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
-                hash_string,
-                __Cr_equal_to_7c429<basic_string<i8>>,
+                *mut T,
+                pair<*mut T, unique_ptr<U, default_delete<U>>>,
+                HashPtr<*mut T>,
+                equal_to<*mut T>,
             >,
             __unordered_map_equal<
-                basic_string<i8>,
-                pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
-                __Cr_equal_to_7c429<basic_string<i8>>,
-                hash_string,
+                *mut T,
+                pair<*mut T, unique_ptr<U, default_delete<U>>>,
+                equal_to<*mut T>,
+                HashPtr<*mut T>,
             >,
-            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
-        >::__Cr___emplace_unique_piecewise_construct_t_ref_tuple_string_ref_ref__6a565(
-            &raw mut (*this).__table_,
-            piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
-            &mut forward_as_tuple(),
+            pair<*mut T, unique_ptr<U, default_delete<U>>>,
+        >::__emplace_unique_ptr_tuple_2(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_10::<*const *mut T>(__k),
+            &mut forward_as_tuple_2(),
         )
         .first
-        .op_arrow())
+        .arrow())
         .second
     }
 }
 
-impl<T: Copy>
-    __Cr_unordered_map_1adad<u32, __Cr_vector_a38e9<T, allocator<T>>, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>
-{
-    #[cfg(feature = "v8")]
-    pub unsafe fn __Cr_op_index_u32_ref_8cc31(
-        this: *mut Self,
-        __k: *const u32,
-    ) -> *mut __Cr_vector_a38e9<T, allocator<T>>
+impl<_Key: Copy, _Tp: Copy> unordered_map<_Key, _Tp, functional::hash<_Key>, equal_to<_Key>> {
+    pub unsafe fn at_const(this: *const Self, __k: *const _Key) -> *const _Tp
     where
-        __Cr_unique_ptr_b539b<
-            __hash_node<
-                __hash_value_type<u32, __Cr_vector_a38e9<T, allocator<T>>>,
-                pair<u32, __Cr_vector_a38e9<T, allocator<T>>>,
-            >,
-            __hash_node_destructor<
-                allocator<
-                    __hash_node<
-                        __hash_value_type<u32, __Cr_vector_a38e9<T, allocator<T>>>,
-                        pair<u32, __Cr_vector_a38e9<T, allocator<T>>>,
-                    >,
-                >,
-            >,
-        >: rt::Destroy,
+        __hash_table<
+            __hash_value_type<_Key, _Tp>,
+            __unordered_map_hasher<_Key, pair<_Key, _Tp>, functional::hash<_Key>, equal_to<_Key>>,
+            __unordered_map_equal<_Key, pair<_Key, _Tp>, equal_to<_Key>, functional::hash<_Key>>,
+            pair<_Key, _Tp>,
+        >: Find_2<_Key, __hash_value_type<_Key, _Tp>, pair<_Key, _Tp>>,
     {
-        &raw mut (*__Cr___hash_table_761e3::<
-            __hash_value_type<u32, __Cr_vector_a38e9<T, allocator<T>>>,
-            __unordered_map_hasher<
-                u32,
-                pair<u32, __Cr_vector_a38e9<T, allocator<T>>>,
-                __Cr_hash_27b25<u32>,
-                __Cr_equal_to_7c429<u32>,
-            >,
-            __unordered_map_equal<
-                u32,
-                pair<u32, __Cr_vector_a38e9<T, allocator<T>>>,
-                __Cr_equal_to_7c429<u32>,
-                __Cr_hash_27b25<u32>,
-            >,
-            pair<u32, __Cr_vector_a38e9<T, allocator<T>>>,
-        >::__emplace_unique_piecewise_construct_t_ref_tuple_u32_ref_ref_tup(
-            &raw mut (*this).__table_,
-            piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const u32>(__k),
-            &mut forward_as_tuple(),
-        )
-        .first
-        .op_arrow())
-        .second
-    }
-}
-
-impl<T: Copy, U: Copy> __Cr_unordered_map_1adad<*mut T, *mut U, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>> {
-    #[cfg(feature = "v8")]
-    pub unsafe fn __Cr_op_index_T_91e71(this: *mut Self, __k: *const *mut T) -> *mut *mut U
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<*mut T, *mut U>, pair<*mut T, *mut U>>,
-            __hash_node_destructor<allocator<__hash_node<__hash_value_type<*mut T, *mut U>, pair<*mut T, *mut U>>>>,
-        >: rt::Destroy,
-    {
-        &raw mut (*__Cr___hash_table_761e3::<
-            __hash_value_type<*mut T, *mut U>,
-            __unordered_map_hasher<*mut T, pair<*mut T, *mut U>, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
-            __unordered_map_equal<*mut T, pair<*mut T, *mut U>, __Cr_equal_to_7c429<*mut T>, __Cr_hash_1c9ed<*mut T>>,
-            pair<*mut T, *mut U>,
-        >::__Cr___emplace_unique_piecewise_construct_t_ref_T_tuple_ref_790_5bae9(
-            &raw mut (*this).__table_,
-            piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const *mut T>(__k),
-            &mut forward_as_tuple(),
-        )
-        .first
-        .op_arrow())
-        .second
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy>
-    __Cr_unordered_map_1adad<
-        String16,
-        __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-        hash_String16,
-        __Cr_equal_to_7c429<String16>,
-    >
-{
-    pub unsafe fn __Cr_op_index_String16_ref_6bd89(
-        this: *mut Self,
-        __k: *const String16,
-    ) -> *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<
-                __hash_value_type<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                pair<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            >,
-            __hash_node_destructor<
-                allocator<
-                    __hash_node<
-                        __hash_value_type<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                        pair<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                    >,
-                >,
-            >,
-        >: rt::Destroy,
-    {
-        &raw mut (*__Cr___hash_table_761e3::<
-            __hash_value_type<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __unordered_map_hasher<
-                String16,
-                pair<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                hash_String16,
-                __Cr_equal_to_7c429<String16>,
-            >,
-            __unordered_map_equal<
-                String16,
-                pair<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_equal_to_7c429<String16>,
-                hash_String16,
-            >,
-            pair<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-        >::__Cr___emplace_unique_piecewise_construct_t_ref_tuple_String16_ref_re_cc835(
-            &raw mut (*this).__table_,
-            piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const String16>(__k),
-            &mut forward_as_tuple(),
-        )
-        .first
-        .op_arrow())
-        .second
-    }
-}
-
-impl<T: Copy> __Cr_unordered_map_1adad<*mut T, i32, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>> {
-    #[cfg(feature = "v8")]
-    pub unsafe fn __Cr_op_index_T_60a4f(this: *mut Self, __k: *const *mut T) -> *mut i32
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<*mut T, i32>, pair<*mut T, i32>>,
-            __hash_node_destructor<allocator<__hash_node<__hash_value_type<*mut T, i32>, pair<*mut T, i32>>>>,
-        >: rt::Destroy,
-    {
-        &raw mut (*__Cr___hash_table_761e3::<
-            __hash_value_type<*mut T, i32>,
-            __unordered_map_hasher<*mut T, pair<*mut T, i32>, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
-            __unordered_map_equal<*mut T, pair<*mut T, i32>, __Cr_equal_to_7c429<*mut T>, __Cr_hash_1c9ed<*mut T>>,
-            pair<*mut T, i32>,
-        >::__Cr___emplace_unique_piecewise_construct_t_ref_T_tuple_ref_790_5cbd3(
-            &raw mut (*this).__table_,
-            piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const *mut T>(__k),
-            &mut forward_as_tuple(),
-        )
-        .first
-        .op_arrow())
-        .second
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> __Cr_unordered_map_1adad<i32, Handle<T>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>> {
-    pub unsafe fn __Cr_op_index_i32_ref_7e053(this: *mut Self, __k: *mut i32) -> *mut Handle<T>
-    where
-        __Cr_unique_ptr_b539b<
-            __hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>,
-            __hash_node_destructor<allocator<__hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>>>,
-        >: rt::Destroy,
-    {
-        &raw mut (*__Cr___hash_table_761e3::<
-            __hash_value_type<i32, Handle<T>>,
-            __unordered_map_hasher<i32, pair<i32, Handle<T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-            __unordered_map_equal<i32, pair<i32, Handle<T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
-            pair<i32, Handle<T>>,
-        >::__Cr___emplace_unique_piecewise_construct_t_ref_tuple_i32_ref_ref_tup_a7f4d(
-            &raw mut (*this).__table_,
-            piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_70407::<*mut i32>(__k),
-            &mut forward_as_tuple(),
-        )
-        .first
-        .op_arrow())
-        .second
+        let i = Self::find_const(this, __k);
+        if eq_hash_const_iterator::<_Key, _Tp>(i, Self::end_const(this)) {
+            __throw_out_of_range_2(c"unordered_map::at: key not found".as_ptr());
+        }
+        &raw const (*i.arrow()).second
     }
 }

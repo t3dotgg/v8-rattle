@@ -4,30 +4,31 @@
 //
 // From src/base/platform/memory.h
 
-use crate::src::base::logging::{CmpNEImpl_i32_usize, V8_Fatal};
+use crate::imports;
+use crate::src::base::logging::{cmp_ne_impl_i32_usize, v8_fatal};
 #[cfg(feature = "v8")]
-use crate::imports::{malloc_usable_size, posix_memalign};
+use crate::imports::posix_memalign;
 
 #[inline]
-pub unsafe fn Malloc(size: usize) -> *mut rt::c_void { rt::malloc(size) }
+pub unsafe fn malloc(size: usize) -> *mut rt::c_void { rt::malloc(size) }
 
 #[inline]
-pub unsafe fn Realloc(memory: *mut rt::c_void, size: usize) -> *mut rt::c_void {
+pub unsafe fn realloc(memory: *mut rt::c_void, size: usize) -> *mut rt::c_void {
     // The result of realloc with zero size is implementation dependent.
     // Disallow it.
-    let _cmp = CmpNEImpl_i32_usize(0, size);
-    rt::check!(_cmp, V8_Fatal, c"0 != size");
+    let _cmp = cmp_ne_impl_i32_usize(0, size);
+    rt::check!(_cmp, v8_fatal, c"0 != size");
     rt::realloc(memory, size)
 }
 
 #[inline]
-pub unsafe fn Free(memory: *mut rt::c_void) { rt::free(memory); }
+pub unsafe fn free(memory: *mut rt::c_void) { rt::free(memory); }
 
-/// Aligned allocation. Memory must be freed with `AlignedFree()` as not all
+/// Aligned allocation. Memory must be freed with `aligned_free()` as not all
 /// platforms support using general free for aligned allocations.
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn AlignedAlloc(size: usize, alignment: usize) -> *mut rt::c_void {
+pub unsafe fn aligned_alloc(size: usize, alignment: usize) -> *mut rt::c_void {
     let mut ptr = std::ptr::null_mut::<rt::c_void>();
     if posix_memalign(&raw mut ptr, alignment, size) != 0 {
         ptr = std::ptr::null_mut::<rt::c_void>();
@@ -36,18 +37,18 @@ pub unsafe fn AlignedAlloc(size: usize, alignment: usize) -> *mut rt::c_void {
 }
 
 #[inline]
-pub unsafe fn AlignedFree(ptr: *mut rt::c_void) {
+pub unsafe fn aligned_free(ptr: *mut rt::c_void) {
     // Using regular Free() is not correct in general. For most platforms,
     // including V8_LIBC_BIONIC, it is though.
-    Free(ptr);
+    free(ptr);
 }
 
 /// Note that the use of additional bytes that deviate from the original
-/// `Malloc()` request returned by `MallocUsableSize()` is not UBSan-safe. Use
-/// `AllocateAtLeast()` for a safe version.
+/// `malloc()` request returned by `malloc_usable_size()` is not UBSan-safe. Use
+/// `allocate_at_least()` for a safe version.
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn MallocUsableSize(ptr: *mut rt::c_void) -> usize { malloc_usable_size(ptr) }
+pub unsafe fn malloc_usable_size(ptr: *mut rt::c_void) -> usize { imports::malloc_usable_size(ptr) }
 
 /// Mimics C++23 `allocation_result`.
 #[repr(C)]

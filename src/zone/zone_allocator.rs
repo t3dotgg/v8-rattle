@@ -4,559 +4,548 @@
 //
 // From src/zone/zone-allocator.h
 
-use crate::lib::__hash_table::__hash_node;
-use crate::lib::__tree::__Cr___tree_node_c55ed;
-use crate::lib::__utility::pair::{
-    pair, pair_0776, pair_1640, pair_265f, pair_6a94, pair_71cf, pair_82de, pair_Node_ptr_ZoneCompactSet_MapRef,
-    pair_Node_ptr_b17a, pair_Node_ptr_d203, pair_a2f2, pair_const_MapRef_ZoneVector_MapRef, pair_const_Node_ptr_e8ba,
-    pair_const_OpIndex_99ac, pair_const_OpIndex_dd4e, pair_const_RpoNumber_2ac4, pair_const_Vector_const_u32_Tree_ptr,
-    pair_const_i32_5ad5, pair_const_i32_5d17, pair_const_i32_71f1, pair_const_i32_cecd,
-    pair_const_pair_i32_i8_Node_ptr, pair_const_pair_isize_i8_Node_ptr, pair_const_u32_4915, pair_const_u32_acfb,
-    pair_const_u32_e47d, pair_e2bc, pair_fa6c,
+use crate::experimental::fuzztests::modules_fuzztest::New;
+use crate::lib::hash_table::__hash_node;
+use crate::lib::tree::__tree_node;
+use crate::lib::tuple::{TupleI32Void, tuple_2};
+use crate::lib::utility::{
+    PairAstRawStringPtr, PairCapturePtrConst, PairFunctionSigSignatureConst, PairI32ConstI32ZoneMapPtr,
+    PairI32ConstNode, PairI32ConstOpIndex_2, PairI32ConstValueNode, PairI32PairConstNode,
+    PairInlinedAllocationPtrConst, PairIsizePairConstNode, PairMapRefConst, PairModuleHandleConst, PairNodePtr,
+    PairNodePtrConst, PairNodePtrFieldInfo, PairNodePtrFieldOrElementValue, PairNodePtrPairConstBranchCondition,
+    PairNodePtrPairConstNodeWithType, PairOpIndexConstPackNode, PairOpIndexConstShufflePackNode,
+    PairParallelMovePtrPairConst, PairRpoNumberConst, PairStringHandleConst, PairU32ConstCharacterRange,
+    PairU32ConstInliningTree, PairU32ConstNode, PairU32VectorConst, PairValueNodePtrTupleConst, pair,
 };
-use crate::lib::tuple::{tuple_SlotKind_i32_const_void_ptr, tuple_ValueNode_ptr_i32};
 use crate::opaque::{
-    __hash_value_type_FunctionSig_ModuleTypeIndex, __hash_value_type_Handle_Module_a137,
-    __hash_value_type_Handle_String__Handle_Object, __hash_value_type_Node_ptr_ZoneVector_Node_ptr,
-    __hash_value_type_OpIndex_6812, __hash_value_type_OpIndex_ZoneVector_PackNode_ptr,
-    __hash_value_type_RpoNumber_ZoneVector_Record, __hash_value_type_i32_948b, __hash_value_type_i32_f312,
-    __hash_value_type_pair_i32_i8_Node_ptr, __hash_value_type_pair_isize_i8_Node_ptr,
-    __hash_value_type_u32_ZoneList_CharacterRange_ptr, __value_type_5775, __value_type_9c3c,
-    __value_type_Capture_ptr_ZoneList_i32_ptr, __value_type_MapRef_ZoneVector_MapRef, __value_type_Node_ptr_1ca8,
-    __value_type_Node_ptr_ZoneCompactSet_MapRef, __value_type_Node_ptr_ZoneVector_Node_ptr, __value_type_Node_ptr_ebf7,
-    __value_type_Vector_const_u32_Tree_ptr, __value_type_a3a9, __value_type_bf72, __value_type_i32_216e,
-    __value_type_i32_47e8, __value_type_pair_Node_ptr_usize_NodeWithType, __value_type_u32_Vector_InliningTree_ptr,
-    __value_type_u32_f1ab,
+    HashValueTypeCharacterRange, HashValueTypeGapJumpRecordRecord, HashValueTypeModuleTypeIndex,
+    HashValueTypeNodePtrI32, HashValueTypeNodePtrIsize, HashValueTypeNodePtrValueNode, HashValueTypeNodePtrZoneVector,
+    HashValueTypeObjectString, HashValueTypeOpIndex, HashValueTypePackNode, HashValueTypeShufflePackNode,
+    HashValueTypeUnorderedStringSet, HashValueTypeValueNode, ValueTypeAstRawString, ValueTypeBranchCondition,
+    ValueTypeI32ZoneListPtr, ValueTypeI32ZoneMapPtr, ValueTypeInlinedAllocation, ValueTypeInliningTree,
+    ValueTypeInstructionOperand, ValueTypeMapRefZoneCompactSet, ValueTypeMapRefZoneVector,
+    ValueTypeNodePtrPersistentMapI32, ValueTypeNodePtrPersistentMapNodeFieldInfo,
+    ValueTypeNodePtrPersistentMapNodeFieldOrElementValue, ValueTypeNodePtrPersistentMapU32, ValueTypeNodePtrZoneVector,
+    ValueTypeNodeWithType, ValueTypeTree,
 };
 use crate::src::ast::ast_source_ranges::AstNodeSourceRanges;
 use crate::src::ast::ast_value_factory::AstRawString;
-use crate::src::ast::modules::{SourceTextModuleDescriptor_AstModuleRequest, SourceTextModuleDescriptor_Entry};
+use crate::src::ast::modules::{AstModuleRequest, SourceTextModuleDescriptorEntry};
 use crate::src::codegen::source_position::SourcePosition;
+use crate::src::common::code_memory_access;
+use crate::src::common::code_memory_access::{Allocate, Deallocate};
 use crate::src::compiler::access_info::PropertyAccessInfo;
 use crate::src::compiler::backend::instruction::{AllocatedOperand, Constant, Instruction, InstructionOperand, RpoNumber};
-use crate::src::compiler::backend::instruction_scheduler::InstructionScheduler_ScheduleGraphNode;
-use crate::src::compiler::backend::instruction_selector::{
-    InstructionSelector_CachedStateValues, InstructionSelector_FrameStateInput,
-};
-use crate::src::compiler::backend::move_optimizer::{MoveKey, MoveOptimizer_MigrateMoves_Dummy};
+use crate::src::compiler::backend::instruction_scheduler::ScheduleGraphNode;
+use crate::src::compiler::backend::instruction_selector::{CachedStateValues, FrameStateInput};
+use crate::src::compiler::backend::move_optimizer::{MigrateMovesDummy, MoveKey};
 use crate::src::compiler::backend::register_allocator::{
-    LinearScanAllocator_ChooseOneOfTwoPredecessorStates_Dummy,
-    LinearScanAllocator_ComputeStateFromManyPredecessors_Vote, LiveRange, RegisterAllocationData_PhiMapValue,
+    ChooseOneOfTwoPredecessorStatesDummy, ComputeStateFromManyPredecessorsVote, LiveRange, PhiMapValue,
     TopLevelLiveRange, UsePosition,
 };
 use crate::src::compiler::backend::register_allocator_verifier::{
-    Assessment, BlockAssessments, PendingAssessment, RegisterAllocatorVerifier_DelayedAssessments,
+    Assessment, BlockAssessments, DelayedAssessments, PendingAssessment,
 };
-use crate::src::compiler::bytecode_graph_builder::BytecodeGraphBuilder_Environment;
-use crate::src::compiler::code_assembler::CodeAssemblerVariable_Impl;
+use crate::src::compiler::bytecode_graph_builder::BytecodeGraphBuilderEnvironment;
+use crate::src::compiler::code_assembler::CodeAssemblerVariableImpl;
 use crate::src::compiler::compilation_dependencies::CompilationDependency;
-use crate::src::compiler::csa_load_elimination::CsaLoadElimination_FieldInfo;
-use crate::src::compiler::escape_analysis::{VariableTracker_State, VirtualObject};
+use crate::src::compiler::csa_load_elimination::CsaLoadEliminationFieldInfo;
+use crate::src::compiler::escape_analysis::{Variable, VariableTrackerState, VirtualObject};
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::heap_refs::HeapObjectRef;
 use crate::src::compiler::js_heap_broker::PropertyAccessTarget;
-use crate::src::compiler::js_inlining_heuristic::JSInliningHeuristic_Candidate;
-use crate::src::compiler::load_elimination::LoadElimination_FieldInfo;
+use crate::src::compiler::js_inlining_heuristic::JSInliningHeuristicCandidate;
+use crate::src::compiler::load_elimination::LoadEliminationFieldInfo;
 use crate::src::compiler::loop_variable_optimizer::InductionVariable;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_observer::NodeObservation;
 use crate::src::compiler::processed_feedback::ProcessedFeedback;
 use crate::src::compiler::schedule::BasicBlock;
+use crate::src::compiler::turboshaft::wasm_load_elimination_reducer;
 use crate::src::compiler::turboshaft::graph::Block;
 use crate::src::compiler::turboshaft::index::{BlockIndex, OpIndex};
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::{BaseData, KeyData, MemoryAddress};
-use crate::src::compiler::turboshaft::loop_finder::LoopFinder_LoopInfo;
+use crate::src::compiler::turboshaft::loop_finder::LoopFinderLoopInfo;
 use crate::src::compiler::turboshaft::loop_unrolling_reducer::IterationCount;
 use crate::src::compiler::turboshaft::operations::{AllocateOp, LoadOp, Operation, Simd128ReplaceLaneOp, VariableData};
 use crate::src::compiler::turboshaft::snapshot_table::{
-    Key, SnapshotTable_SnapshotData, Variable, turboshaft_SnapshotTableEntry_13633,
-    turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
+    SnapshotTableEntry, SnapshotTableKeyKeyDataOpIndex, SnapshotTableKeyKeyDataOpIndex_2, SnapshotTableKeyObjectField,
+    SnapshotTableKeyVariableData, SnapshotTableSnapshotData,
 };
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
-use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducer_6c3f_Deduplicator;
+use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducerDeduplicator;
 use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::WasmMemoryAddress;
 use crate::src::compiler::turboshaft::wasm_revec_reducer::PackNode;
-use crate::src::compiler::wasm_load_elimination::WasmLoadElimination_FieldOrElementValue;
-use crate::src::handles::handles::Handle_FixedUInt16Array;
+use crate::src::compiler::wasm_load_elimination::FieldOrElementValue;
+use crate::src::handles::handles::HandleByteArrayFixedUInt16Array;
+use crate::src::maglev::maglev_basic_block;
 use crate::src::maglev::maglev_compilation_unit::ContextScopeInfo;
-use crate::src::maglev::maglev_graph_builder::MaglevGraphBuilder_OsrPrewalk_OsrScopeState;
+use crate::src::maglev::maglev_graph_builder::OsrScopeState;
 use crate::src::maglev::maglev_ir::{
     Field, Float64Constant, HeapConstant, HoleyFloat64Constant, InlinedAllocation, Int32Constant, IntPtrConstant,
     LoadTaggedField, NodeBase, Phi, PropertyKey, RootConstant, SmiConstant, TaggedIndexConstant, TrustedConstant,
     Uint32Constant, ValueNode,
 };
-use crate::src::maglev::maglev_post_hoc_optimizations_processors::BoundsCheckEliminationProcessor_BoundsCheckInfo;
+use crate::src::maglev::maglev_post_hoc_optimizations_processors::BoundsCheckInfo;
 use crate::src::maglev::maglev_range::Range;
-use crate::src::maglev::turbolev_escape_analysis::ObjectField;
-use crate::src::objects::tagged::Tagged_Smi;
+use crate::src::maglev::turbolev_escape_analysis::{CandidateStatus, ObjectField};
+use crate::src::objects::tagged::TaggedSmi;
 use crate::src::roots::roots::RootIndex;
 use crate::src::wasm::baseline::liftoff_compiler::MovableLabel;
-use crate::src::wasm::turboshaft_graph_interface::TurboshaftGraphBuildingInterface_BlockPhis;
+use crate::src::wasm::turboshaft_graph_interface::BlockPhis;
 use crate::src::wasm::value_type::ValueType;
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::{ZoneUnorderedSet_InlinedAllocation_ptr, ZoneVector_pair_Phi_ptr_Key};
+use crate::src::zone::zone_containers::{ZoneUnorderedSetInlinedAllocation, ZoneVectorPhi};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::{
-    SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData, SnapshotTableTest_KeyData_Test_TestBody_Data,
+    SnapshotTableTestKeyDataTestTestBodyData, TestBodyKeyData,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneAllocator<T> {
-    pub zone_: *mut Zone,
+    pub zone: *mut Zone,
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type ZoneAllocator_8810 = ZoneAllocator<__hash_node<*const CompilationDependency, *const CompilationDependency>>;
+pub type ZoneAllocatorCompilationDependency =
+    ZoneAllocator<__hash_node<*const CompilationDependency, *const CompilationDependency>>;
 
-pub type ZoneAllocator_a6c9 = ZoneAllocator<__hash_node<*const Operation, *const Operation>>;
+pub type ZoneAllocatorOperation = ZoneAllocator<__hash_node<*const Operation, *const Operation>>;
 
-pub type ZoneAllocator_f9a1 = ZoneAllocator<__hash_node<__hash_value_type_i32_948b, pair_const_i32_71f1>>;
+pub type ZoneAllocatorI32HashValueTypeHashNodeOpIndex =
+    ZoneAllocator<__hash_node<HashValueTypeOpIndex, PairI32ConstOpIndex_2>>;
 
-pub type ZoneAllocator_e4fe = ZoneAllocator<__hash_node<__hash_value_type_i32_f312, pair_const_i32_5d17>>;
+pub type ZoneAllocatorI32HashValueTypeHashNodeValueNode =
+    ZoneAllocator<__hash_node<HashValueTypeValueNode, PairI32ConstValueNode>>;
 
-pub type ZoneAllocator_2a6a =
-    ZoneAllocator<__hash_node<__hash_value_type_pair_i32_i8_Node_ptr, pair_const_pair_i32_i8_Node_ptr>>;
+pub type ZoneAllocatorI32PairHashValueTypeHashNode =
+    ZoneAllocator<__hash_node<HashValueTypeNodePtrI32, PairI32PairConstNode>>;
 
-pub type ZoneAllocator_9d05 =
-    ZoneAllocator<__hash_node<__hash_value_type_pair_isize_i8_Node_ptr, pair_const_pair_isize_i8_Node_ptr>>;
+pub type ZoneAllocatorIsizePairHashValueTypeHashNode =
+    ZoneAllocator<__hash_node<HashValueTypeNodePtrIsize, PairIsizePairConstNode>>;
 
-pub type ZoneAllocator_65ab =
-    ZoneAllocator<__hash_node<__hash_value_type_u32_ZoneList_CharacterRange_ptr, pair_const_u32_acfb>>;
+pub type ZoneAllocatorValueNodePtrTupleHashValueTypeHashNode =
+    ZoneAllocator<__hash_node<HashValueTypeNodePtrValueNode, PairValueNodePtrTupleConst>>;
 
-pub type ZoneAllocator_722a = ZoneAllocator<__hash_node<__hash_value_type_Handle_Module_a137, pair_0776>>;
+pub type ZoneAllocatorU32HashValueTypeHashNode =
+    ZoneAllocator<__hash_node<HashValueTypeCharacterRange, PairU32ConstCharacterRange>>;
 
-pub type ZoneAllocator_19d4 = ZoneAllocator<__hash_node<__hash_value_type_Handle_String__Handle_Object, pair_1640>>;
+pub type ZoneAllocatorModule = ZoneAllocator<__hash_node<HashValueTypeUnorderedStringSet, PairModuleHandleConst>>;
 
-pub type ZoneAllocator_3017 = ZoneAllocator<__hash_node<__hash_value_type_FunctionSig_ModuleTypeIndex, pair_82de>>;
+pub type ZoneAllocatorString = ZoneAllocator<__hash_node<HashValueTypeObjectString, PairStringHandleConst>>;
 
-pub type ZoneAllocator_f300 =
-    ZoneAllocator<__hash_node<__hash_value_type_Node_ptr_ZoneVector_Node_ptr, pair_const_Node_ptr_e8ba>>;
+pub type ZoneAllocatorFunctionSig =
+    ZoneAllocator<__hash_node<HashValueTypeModuleTypeIndex, PairFunctionSigSignatureConst>>;
 
-pub type ZoneAllocator_0bbb =
-    ZoneAllocator<__hash_node<__hash_value_type_RpoNumber_ZoneVector_Record, pair_const_RpoNumber_2ac4>>;
+pub type ZoneAllocatorNodePtrHashValueTypeHashNode =
+    ZoneAllocator<__hash_node<HashValueTypeNodePtrZoneVector, PairNodePtrConst>>;
 
-pub type ZoneAllocator_1438 =
-    ZoneAllocator<__hash_node<__hash_value_type_OpIndex_ZoneVector_PackNode_ptr, pair_const_OpIndex_99ac>>;
+pub type ZoneAllocatorRpoNumberHashValueTypeHashNode =
+    ZoneAllocator<__hash_node<HashValueTypeGapJumpRecordRecord, PairRpoNumberConst>>;
 
-pub type ZoneAllocator_93a8 = ZoneAllocator<__hash_node<__hash_value_type_OpIndex_6812, pair_const_OpIndex_dd4e>>;
+pub type ZoneAllocatorOpIndexHashValueTypeHashNodePackNode =
+    ZoneAllocator<__hash_node<HashValueTypePackNode, PairOpIndexConstPackNode>>;
 
-pub type ZoneAllocator___hash_node_Node_ptr_void_ptr = ZoneAllocator<__hash_node<*mut Node, *mut Node>>;
+pub type ZoneAllocatorOpIndexHashValueTypeHashNodeShufflePackNode =
+    ZoneAllocator<__hash_node<HashValueTypeShufflePackNode, PairOpIndexConstShufflePackNode>>;
 
-pub type ZoneAllocator___hash_node_OpIndex_void_ptr = ZoneAllocator<__hash_node<OpIndex, OpIndex>>;
+pub type ZoneAllocatorNodePtrHashNode = ZoneAllocator<__hash_node<*mut Node, *mut Node>>;
 
-pub type ZoneAllocator_a534 = ZoneAllocator<__hash_node<*mut InlinedAllocation, *mut InlinedAllocation>>;
+pub type ZoneAllocatorOpIndexHashNode = ZoneAllocator<__hash_node<OpIndex, OpIndex>>;
 
-pub type ZoneAllocator_1edb = ZoneAllocator<
-    __Cr___tree_node_c55ed<
-        *const SourceTextModuleDescriptor_AstModuleRequest,
-        *const SourceTextModuleDescriptor_AstModuleRequest,
-    >,
->;
+pub type ZoneAllocatorInlinedAllocationPtrHashNode =
+    ZoneAllocator<__hash_node<*mut InlinedAllocation, *mut InlinedAllocation>>;
 
-pub type ZoneAllocator_1476 = ZoneAllocator<__Cr___tree_node_c55ed<*const Block, *const Block>>;
+pub type ZoneAllocatorAstModuleRequest = ZoneAllocator<__tree_node<*const AstModuleRequest, *const AstModuleRequest>>;
 
-pub type ZoneAllocator_d8d9 = ZoneAllocator<__Cr___tree_node_c55ed<__value_type_9c3c, pair_e2bc>>;
+pub type ZoneAllocatorBlockPtrTreeNode = ZoneAllocator<__tree_node<*const Block, *const Block>>;
 
-pub type ZoneAllocator_8638 = ZoneAllocator<__Cr___tree_node_c55ed<__value_type_i32_47e8, pair_const_i32_5ad5>>;
+pub type ZoneAllocatorAstRawStringPtrValueTypeTreeNode =
+    ZoneAllocator<__tree_node<ValueTypeAstRawString, PairAstRawStringPtr>>;
 
-pub type ZoneAllocator_3cfb = ZoneAllocator<__Cr___tree_node_c55ed<__value_type_i32_216e, pair_const_i32_cecd>>;
+pub type ZoneAllocatorI32ValueTypeTreeNodeI32 =
+    ZoneAllocator<__tree_node<ValueTypeI32ZoneMapPtr, PairI32ConstI32ZoneMapPtr>>;
 
-pub type ZoneAllocator_17cb = ZoneAllocator<__Cr___tree_node_c55ed<__value_type_a3a9, pair_265f>>;
+pub type ZoneAllocatorI32ValueTypeTreeNodeNode =
+    ZoneAllocator<__tree_node<ValueTypeNodePtrPersistentMapI32, PairI32ConstNode>>;
 
-pub type ZoneAllocator_a8b5 =
-    ZoneAllocator<__Cr___tree_node_c55ed<__value_type_pair_Node_ptr_usize_NodeWithType, pair_a2f2>>;
+pub type ZoneAllocatorNodePtrPairValueTypeTreeNodeBranchCondition =
+    ZoneAllocator<__tree_node<ValueTypeBranchCondition, PairNodePtrPairConstBranchCondition>>;
 
-pub type ZoneAllocator_1244 = ZoneAllocator<__Cr___tree_node_c55ed<__value_type_5775, pair_fa6c>>;
+pub type ZoneAllocatorNodePtrPairValueTypeTreeNodeNodeWithType =
+    ZoneAllocator<__tree_node<ValueTypeNodeWithType, PairNodePtrPairConstNodeWithType>>;
 
-pub type ZoneAllocator_7cd5 =
-    ZoneAllocator<__Cr___tree_node_c55ed<__value_type_u32_Vector_InliningTree_ptr, pair_const_u32_e47d>>;
+pub type ZoneAllocatorParallelMove =
+    ZoneAllocator<__tree_node<ValueTypeInstructionOperand, PairParallelMovePtrPairConst>>;
 
-pub type ZoneAllocator_87f0 = ZoneAllocator<__Cr___tree_node_c55ed<__value_type_u32_f1ab, pair_const_u32_4915>>;
+pub type ZoneAllocatorU32ValueTypeTreeNodeInliningTree =
+    ZoneAllocator<__tree_node<ValueTypeInliningTree, PairU32ConstInliningTree>>;
 
-pub type ZoneAllocator_2195 =
-    ZoneAllocator<__Cr___tree_node_c55ed<__value_type_Vector_const_u32_Tree_ptr, pair_const_Vector_const_u32_Tree_ptr>>;
+pub type ZoneAllocatorU32ValueTypeTreeNodeNode =
+    ZoneAllocator<__tree_node<ValueTypeNodePtrPersistentMapU32, PairU32ConstNode>>;
 
-pub type ZoneAllocator_256d =
-    ZoneAllocator<__Cr___tree_node_c55ed<__value_type_MapRef_ZoneVector_MapRef, pair_const_MapRef_ZoneVector_MapRef>>;
+pub type ZoneAllocatorU32VectorValueTypeTreeNode = ZoneAllocator<__tree_node<ValueTypeTree, PairU32VectorConst>>;
 
-pub type ZoneAllocator_92ec = ZoneAllocator<
-    __Cr___tree_node_c55ed<__value_type_Node_ptr_ZoneCompactSet_MapRef, pair_Node_ptr_ZoneCompactSet_MapRef>,
->;
+pub type ZoneAllocatorMapRef = ZoneAllocator<__tree_node<ValueTypeMapRefZoneVector, PairMapRefConst>>;
 
-pub type ZoneAllocator_db9e =
-    ZoneAllocator<__Cr___tree_node_c55ed<__value_type_Node_ptr_ZoneVector_Node_ptr, pair_const_Node_ptr_e8ba>>;
+pub type ZoneAllocatorNodePtrValueTypeTreeNodeMapRef =
+    ZoneAllocator<__tree_node<ValueTypeMapRefZoneCompactSet, PairNodePtr>>;
 
-pub type ZoneAllocator_beba = ZoneAllocator<__Cr___tree_node_c55ed<__value_type_Node_ptr_1ca8, pair_Node_ptr_b17a>>;
+pub type ZoneAllocatorNodePtrValueTypeTreeNodeNodePtrZoneVector =
+    ZoneAllocator<__tree_node<ValueTypeNodePtrZoneVector, PairNodePtrConst>>;
 
-pub type ZoneAllocator_5c99 = ZoneAllocator<__Cr___tree_node_c55ed<__value_type_Node_ptr_ebf7, pair_Node_ptr_d203>>;
+pub type ZoneAllocatorNodePtrValueTypeTreeNodeNodePtrPersistentMapFieldInfo =
+    ZoneAllocator<__tree_node<ValueTypeNodePtrPersistentMapNodeFieldInfo, PairNodePtrFieldInfo>>;
 
-pub type ZoneAllocator_0b7b = ZoneAllocator<__Cr___tree_node_c55ed<__value_type_bf72, pair_71cf>>;
+pub type ZoneAllocatorNodePtrValueTypeTreeNodeNodePtrPersistentMapFieldOrElementValue =
+    ZoneAllocator<__tree_node<ValueTypeNodePtrPersistentMapNodeFieldOrElementValue, PairNodePtrFieldOrElementValue>>;
 
-pub type ZoneAllocator_2b9a =
-    ZoneAllocator<__Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>>;
+pub type ZoneAllocatorInlinedAllocationPtrValueTypeTreeNode =
+    ZoneAllocator<__tree_node<ValueTypeInlinedAllocation, PairInlinedAllocationPtrConst>>;
 
-pub type ZoneAllocator_a2fb = ZoneAllocator<__Cr___tree_node_c55ed<tuple_ValueNode_ptr_i32, tuple_ValueNode_ptr_i32>>;
+pub type ZoneAllocatorCapture = ZoneAllocator<__tree_node<ValueTypeI32ZoneListPtr, PairCapturePtrConst>>;
 
-pub type ZoneAllocator___tree_node_Impl_ptr_void_ptr =
-    ZoneAllocator<__Cr___tree_node_c55ed<*mut CodeAssemblerVariable_Impl, *mut CodeAssemblerVariable_Impl>>;
+pub type ZoneAllocatorCodeAssemblerVariableImpl =
+    ZoneAllocator<__tree_node<*mut CodeAssemblerVariableImpl, *mut CodeAssemblerVariableImpl>>;
 
-pub type ZoneAllocator_ddaf = ZoneAllocator<__Cr___tree_node_c55ed<InstructionOperand, InstructionOperand>>;
+pub type ZoneAllocatorInstructionOperandTreeNode = ZoneAllocator<__tree_node<InstructionOperand, InstructionOperand>>;
 
-pub type ZoneAllocator___tree_node_Candidate_void_ptr =
-    ZoneAllocator<__Cr___tree_node_c55ed<JSInliningHeuristic_Candidate, JSInliningHeuristic_Candidate>>;
+pub type ZoneAllocatorJSInliningHeuristicCandidate =
+    ZoneAllocator<__tree_node<JSInliningHeuristicCandidate, JSInliningHeuristicCandidate>>;
 
-pub type ZoneAllocator_eed1 = ZoneAllocator<__Cr___tree_node_c55ed<*mut LiveRange, *mut LiveRange>>;
+pub type ZoneAllocatorLiveRange = ZoneAllocator<__tree_node<*mut LiveRange, *mut LiveRange>>;
 
-pub type ZoneAllocator___tree_node_Node_ptr_void_ptr = ZoneAllocator<__Cr___tree_node_c55ed<*mut Node, *mut Node>>;
+pub type ZoneAllocatorNodePtrTreeNode = ZoneAllocator<__tree_node<*mut Node, *mut Node>>;
 
-pub type ZoneAllocator_4ad9 = ZoneAllocator<__Cr___tree_node_c55ed<*mut InlinedAllocation, *mut InlinedAllocation>>;
+pub type ZoneAllocatorInlinedAllocationPtrTreeNode =
+    ZoneAllocator<__tree_node<*mut InlinedAllocation, *mut InlinedAllocation>>;
 
-pub type ZoneAllocator___tree_node_PropertyKey_void_ptr =
-    ZoneAllocator<__Cr___tree_node_c55ed<PropertyKey, PropertyKey>>;
+pub type ZoneAllocatorPropertyKey = ZoneAllocator<__tree_node<PropertyKey, PropertyKey>>;
 
-pub type ZoneAllocator_b107 = ZoneAllocator<__Cr___tree_node_c55ed<*mut ValueNode, *mut ValueNode>>;
+pub type ZoneAllocatorValueNodePtrTreeNode = ZoneAllocator<__tree_node<*mut ValueNode, *mut ValueNode>>;
 
-pub type ZoneAllocator_pair_const_f64_u32 = ZoneAllocator<pair<f64, u32>>;
+pub type ZoneAllocatorF64 = ZoneAllocator<pair<f64, u32>>;
 
-pub type ZoneAllocator_pair_const_i32_OsrScopeState =
-    ZoneAllocator<pair<i32, MaglevGraphBuilder_OsrPrewalk_OsrScopeState>>;
+pub type ZoneAllocatorI32PairOsrScopeState = ZoneAllocator<pair<i32, OsrScopeState>>;
 
-pub type ZoneAllocator_pair_const_i32_i32 = ZoneAllocator<pair<i32, i32>>;
+pub type ZoneAllocatorI32PairI32 = ZoneAllocator<pair<i32, i32>>;
 
-pub type ZoneAllocator_pair_const_i32_u32 = ZoneAllocator<pair<i32, u32>>;
+pub type ZoneAllocatorI32PairU32 = ZoneAllocator<pair<i32, u32>>;
 
-pub type ZoneAllocator_pair_const_i32_BasicBlock_ptr = ZoneAllocator<pair<i32, *mut BasicBlock>>;
+pub type ZoneAllocatorI32PairBasicBlock = ZoneAllocator<pair<i32, *mut BasicBlock>>;
 
-pub type ZoneAllocator_pair_const_i32_Environment_ptr = ZoneAllocator<pair<i32, *mut BytecodeGraphBuilder_Environment>>;
+pub type ZoneAllocatorI32PairBytecodeGraphBuilderEnvironment =
+    ZoneAllocator<pair<i32, *mut BytecodeGraphBuilderEnvironment>>;
 
-pub type ZoneAllocator_pair_const_i32_Constant = ZoneAllocator<pair<i32, Constant>>;
+pub type ZoneAllocatorI32PairConstant = ZoneAllocator<pair<i32, Constant>>;
 
-pub type ZoneAllocator_04bd = ZoneAllocator<pair<i32, *mut InductionVariable>>;
+pub type ZoneAllocatorI32PairInductionVariable = ZoneAllocator<pair<i32, *mut InductionVariable>>;
 
-pub type ZoneAllocator_b000 = ZoneAllocator<pair<i32, *mut InstructionScheduler_ScheduleGraphNode>>;
+pub type ZoneAllocatorI32PairScheduleGraphNode = ZoneAllocator<pair<i32, *mut ScheduleGraphNode>>;
 
-pub type ZoneAllocator_pair_const_i32_Node_ptr = ZoneAllocator<pair<i32, *mut Node>>;
+pub type ZoneAllocatorI32PairNode = ZoneAllocator<pair<i32, *mut Node>>;
 
-pub type ZoneAllocator_pair_const_i32_PhiMapValue_ptr =
-    ZoneAllocator<pair<i32, *mut RegisterAllocationData_PhiMapValue>>;
+pub type ZoneAllocatorI32PairPhiMapValue = ZoneAllocator<pair<i32, *mut PhiMapValue>>;
 
-pub type ZoneAllocator_pair_const_i32_Variable = ZoneAllocator<pair<i32, Variable>>;
+pub type ZoneAllocatorI32PairVariable = ZoneAllocator<pair<i32, SnapshotTableKeyVariableData>>;
 
-pub type ZoneAllocator_pair_const_i32_ContextScopeInfo = ZoneAllocator<pair<i32, ContextScopeInfo>>;
+pub type ZoneAllocatorI32PairContextScopeInfo = ZoneAllocator<pair<i32, ContextScopeInfo>>;
 
-pub type ZoneAllocator_pair_const_i32_Int32Constant_ptr = ZoneAllocator<pair<i32, *mut Int32Constant>>;
+pub type ZoneAllocatorI32PairInt32Constant = ZoneAllocator<pair<i32, *mut Int32Constant>>;
 
-pub type ZoneAllocator_pair_const_i32_SmiConstant_ptr = ZoneAllocator<pair<i32, *mut SmiConstant>>;
+pub type ZoneAllocatorI32PairSmiConstant = ZoneAllocator<pair<i32, *mut SmiConstant>>;
 
-pub type ZoneAllocator_a1d1 = ZoneAllocator<pair<i32, *mut TaggedIndexConstant>>;
+pub type ZoneAllocatorI32PairTaggedIndexConstant = ZoneAllocator<pair<i32, *mut TaggedIndexConstant>>;
 
-pub type ZoneAllocator_pair_const_isize_Node_ptr = ZoneAllocator<pair<isize, *mut Node>>;
+pub type ZoneAllocatorIsizePairNode = ZoneAllocator<pair<isize, *mut Node>>;
 
-pub type ZoneAllocator_808d = ZoneAllocator<pair<isize, *mut IntPtrConstant>>;
+pub type ZoneAllocatorIsizePairIntPtrConstant = ZoneAllocator<pair<isize, *mut IntPtrConstant>>;
 
-pub type ZoneAllocator_e599 = ZoneAllocator<pair<tuple_SlotKind_i32_const_void_ptr, i32>>;
+pub type ZoneAllocatorSlotKind = ZoneAllocator<pair<TupleI32Void, i32>>;
 
-pub type ZoneAllocator_5891 = ZoneAllocator<pair<tuple_ValueNode_ptr_i32, *mut crate::src::maglev::maglev_ir::Node>>;
+pub type ZoneAllocatorU32PairBool = ZoneAllocator<pair<u32, bool>>;
 
-pub type ZoneAllocator_pair_const_u32_bool = ZoneAllocator<pair<u32, bool>>;
+pub type ZoneAllocatorU32PairI32 = ZoneAllocator<pair<u32, i32>>;
 
-pub type ZoneAllocator_pair_const_u32_i32 = ZoneAllocator<pair<u32, i32>>;
+pub type ZoneAllocatorU32PairU32 = ZoneAllocator<pair<u32, u32>>;
 
-pub type ZoneAllocator_pair_const_u32_u32 = ZoneAllocator<pair<u32, u32>>;
+pub type ZoneAllocatorU32PairFixedUInt16Array = ZoneAllocator<pair<u32, HandleByteArrayFixedUInt16Array>>;
 
-pub type ZoneAllocator_d443 = ZoneAllocator<pair<u32, Handle_FixedUInt16Array>>;
+pub type ZoneAllocatorU32PairNodeObservation = ZoneAllocator<pair<u32, *mut NodeObservation>>;
 
-pub type ZoneAllocator_8b99 = ZoneAllocator<pair<u32, *mut NodeObservation>>;
+pub type ZoneAllocatorU32PairVariableTrackerState = ZoneAllocator<pair<u32, VariableTrackerState>>;
 
-pub type ZoneAllocator_pair_const_u32_State = ZoneAllocator<pair<u32, VariableTracker_State>>;
+pub type ZoneAllocatorU32PairVirtualObject = ZoneAllocator<pair<u32, *mut VirtualObject>>;
 
-pub type ZoneAllocator_pair_const_u32_VirtualObject_ptr = ZoneAllocator<pair<u32, *mut VirtualObject>>;
+pub type ZoneAllocatorU32PairUint32Constant = ZoneAllocator<pair<u32, *mut Uint32Constant>>;
 
-pub type ZoneAllocator_70a8 = ZoneAllocator<pair<u32, *mut Uint32Constant>>;
+pub type ZoneAllocatorU32PairMovableLabel = ZoneAllocator<pair<u32, MovableLabel>>;
 
-pub type ZoneAllocator_pair_const_u32_MovableLabel = ZoneAllocator<pair<u32, MovableLabel>>;
+pub type ZoneAllocatorUsizeFloat64Constant = ZoneAllocator<pair<usize, *mut Float64Constant>>;
 
-pub type ZoneAllocator_94c0 = ZoneAllocator<pair<usize, *mut Float64Constant>>;
+pub type ZoneAllocatorUsizeHeapConstant = ZoneAllocator<pair<usize, *mut HeapConstant>>;
 
-pub type ZoneAllocator_5099 = ZoneAllocator<pair<usize, *mut HeapConstant>>;
+pub type ZoneAllocatorUsizeHoleyFloat64Constant = ZoneAllocator<pair<usize, *mut HoleyFloat64Constant>>;
 
-pub type ZoneAllocator_9c54 = ZoneAllocator<pair<usize, *mut HoleyFloat64Constant>>;
+pub type ZoneAllocatorAstRawStringPtrPairSourceTextModuleDescriptorEntry =
+    ZoneAllocator<pair<*const AstRawString, *const SourceTextModuleDescriptorEntry>>;
 
-pub type ZoneAllocator_5c3c = ZoneAllocator<pair<*const AstRawString, *const SourceTextModuleDescriptor_Entry>>;
+pub type ZoneAllocatorAstRawStringPtrPairI32 = ZoneAllocator<pair<*const AstRawString, i32>>;
 
-pub type ZoneAllocator_pair_const_AstRawString_ptr_i32 = ZoneAllocator<pair<*const AstRawString, i32>>;
+pub type ZoneAllocatorAstRawStringPtrPairSourceTextModuleDescriptorEntry_2 =
+    ZoneAllocator<pair<*const AstRawString, *mut SourceTextModuleDescriptorEntry>>;
 
-pub type ZoneAllocator_523c = ZoneAllocator<pair<*const AstRawString, *mut SourceTextModuleDescriptor_Entry>>;
+pub type ZoneAllocatorRootIndex = ZoneAllocator<pair<RootIndex, *mut RootConstant>>;
 
-pub type ZoneAllocator_8e0b = ZoneAllocator<pair<RootIndex, *mut RootConstant>>;
+pub type ZoneAllocatorSmi = ZoneAllocator<pair<TaggedSmi, u32>>;
 
-pub type ZoneAllocator_pair_const_Tagged_Smi_u32 = ZoneAllocator<pair<Tagged_Smi, u32>>;
+pub type ZoneAllocatorMoveKeyMigrateMovesDummy = ZoneAllocator<pair<MoveKey, MigrateMovesDummy>>;
 
-pub type ZoneAllocator_pair_const_MoveKey_Dummy = ZoneAllocator<pair<MoveKey, MoveOptimizer_MigrateMoves_Dummy>>;
+pub type ZoneAllocatorMoveKeyUsize = ZoneAllocator<pair<MoveKey, usize>>;
 
-pub type ZoneAllocator_pair_const_MoveKey_usize = ZoneAllocator<pair<MoveKey, usize>>;
+pub type ZoneAllocatorFeedbackSource = ZoneAllocator<pair<FeedbackSource, *const ProcessedFeedback>>;
 
-pub type ZoneAllocator_85a7 = ZoneAllocator<pair<FeedbackSource, *const ProcessedFeedback>>;
+pub type ZoneAllocatorHeapObjectRefHeapConstant = ZoneAllocator<pair<HeapObjectRef, *mut HeapConstant>>;
 
-pub type ZoneAllocator_415e = ZoneAllocator<pair<HeapObjectRef, *mut HeapConstant>>;
+pub type ZoneAllocatorHeapObjectRefTrustedConstant = ZoneAllocator<pair<HeapObjectRef, *mut TrustedConstant>>;
 
-pub type ZoneAllocator_4765 = ZoneAllocator<pair<HeapObjectRef, *mut TrustedConstant>>;
+pub type ZoneAllocatorInstruction = ZoneAllocator<pair<*const Instruction, SourcePosition>>;
 
-pub type ZoneAllocator_3628 = ZoneAllocator<pair<*const Instruction, SourcePosition>>;
+pub type ZoneAllocatorInstructionOperandPairI32 = ZoneAllocator<pair<InstructionOperand, i32>>;
 
-pub type ZoneAllocator_c355 = ZoneAllocator<pair<InstructionOperand, i32>>;
+pub type ZoneAllocatorInstructionOperandPairAssessment = ZoneAllocator<pair<InstructionOperand, *mut Assessment>>;
 
-pub type ZoneAllocator_62fd = ZoneAllocator<pair<InstructionOperand, *mut Assessment>>;
+pub type ZoneAllocatorFrameStateInput = ZoneAllocator<pair<FrameStateInput, *mut CachedStateValues>>;
 
-pub type ZoneAllocator_f9ef =
-    ZoneAllocator<pair<InstructionSelector_FrameStateInput, *mut InstructionSelector_CachedStateValues>>;
+pub type ZoneAllocatorPendingAssessmentPtrPairPtr = ZoneAllocator<*mut pair<*const PendingAssessment, i32>>;
 
-pub type ZoneAllocator_355f = ZoneAllocator<*mut pair<*const PendingAssessment, i32>>;
+pub type ZoneAllocatorPendingAssessmentPtrPair = ZoneAllocator<pair<*const PendingAssessment, i32>>;
 
-pub type ZoneAllocator_ed19 = ZoneAllocator<pair<*const PendingAssessment, i32>>;
+pub type ZoneAllocatorPropertyAccessTarget = ZoneAllocator<pair<PropertyAccessTarget, PropertyAccessInfo>>;
 
-pub type ZoneAllocator_5c1b = ZoneAllocator<pair<PropertyAccessTarget, PropertyAccessInfo>>;
+pub type ZoneAllocatorRpoNumberPairBlockAssessments = ZoneAllocator<pair<RpoNumber, *mut BlockAssessments>>;
 
-pub type ZoneAllocator_3cb0 = ZoneAllocator<pair<RpoNumber, *mut BlockAssessments>>;
+pub type ZoneAllocatorRpoNumberPairDelayedAssessments = ZoneAllocator<pair<RpoNumber, *mut DelayedAssessments>>;
 
-pub type ZoneAllocator_8e37 = ZoneAllocator<pair<RpoNumber, *mut RegisterAllocatorVerifier_DelayedAssessments>>;
+pub type ZoneAllocatorVariable = ZoneAllocator<pair<Variable, *mut Node>>;
 
-pub type ZoneAllocator_pair_const_Variable_Node_ptr =
-    ZoneAllocator<pair<crate::src::compiler::escape_analysis::Variable, *mut Node>>;
+pub type ZoneAllocatorAllocateOpAllocateOp = ZoneAllocator<pair<*const AllocateOp, *const AllocateOp>>;
 
-pub type ZoneAllocator_6e76 = ZoneAllocator<pair<*const AllocateOp, *const AllocateOp>>;
+pub type ZoneAllocatorAllocateOpU32 = ZoneAllocator<pair<*const AllocateOp, u32>>;
 
-pub type ZoneAllocator_pair_const_AllocateOp_ptr_u32 = ZoneAllocator<pair<*const AllocateOp, u32>>;
+pub type ZoneAllocatorBlockPtrPairIterationCount = ZoneAllocator<pair<*const Block, IterationCount>>;
 
-pub type ZoneAllocator_7d2d = ZoneAllocator<pair<*const Block, IterationCount>>;
+pub type ZoneAllocatorBlockPtrPairLoopInfo = ZoneAllocator<pair<*const Block, LoopFinderLoopInfo>>;
 
-pub type ZoneAllocator_pair_const_Block_ptr_LoopInfo = ZoneAllocator<pair<*const Block, LoopFinder_LoopInfo>>;
+pub type ZoneAllocatorLoadOp = ZoneAllocator<pair<*const LoadOp, *const Simd128ReplaceLaneOp>>;
 
-pub type ZoneAllocator_819b = ZoneAllocator<pair<*const LoadOp, *const Simd128ReplaceLaneOp>>;
+pub type ZoneAllocatorMemoryAddress = ZoneAllocator<pair<MemoryAddress, SnapshotTableKeyKeyDataOpIndex>>;
 
-pub type ZoneAllocator_93c7 = ZoneAllocator<pair<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>>;
+pub type ZoneAllocatorOpIndexPairUsize = ZoneAllocator<pair<OpIndex, usize>>;
 
-pub type ZoneAllocator_pair_const_OpIndex_usize = ZoneAllocator<pair<OpIndex, usize>>;
+pub type ZoneAllocatorOpIndexPairBaseData = ZoneAllocator<pair<OpIndex, BaseData>>;
 
-pub type internal_ZoneAllocator_pair_const_OpIndex_BaseData_9e3c9 = ZoneAllocator<pair<OpIndex, BaseData>>;
+pub type ZoneAllocatorOpIndexPairBlockIndex = ZoneAllocator<pair<OpIndex, BlockIndex>>;
 
-pub type ZoneAllocator_pair_const_OpIndex_BlockIndex = ZoneAllocator<pair<OpIndex, BlockIndex>>;
+pub type ZoneAllocatorOpIndexPairPackNode = ZoneAllocator<pair<OpIndex, *mut PackNode>>;
 
-pub type ZoneAllocator_pair_const_OpIndex_PackNode_ptr = ZoneAllocator<pair<OpIndex, *mut PackNode>>;
+pub type ZoneAllocatorOpIndexPairStringEscapeAnalysisReducerDeduplicator =
+    ZoneAllocator<pair<OpIndex, *mut StringEscapeAnalysisReducerDeduplicator>>;
 
-pub type ZoneAllocator_3338 = ZoneAllocator<pair<OpIndex, *mut StringEscapeAnalysisReducer_6c3f_Deduplicator>>;
+pub type ZoneAllocatorOpIndexPairBaseData_2 = ZoneAllocator<pair<OpIndex, wasm_load_elimination_reducer::BaseData>>;
 
-pub type internal_ZoneAllocator_pair_const_OpIndex_BaseData_ca22f =
-    ZoneAllocator<pair<OpIndex, crate::src::compiler::turboshaft::wasm_load_elimination_reducer::BaseData>>;
+pub type ZoneAllocatorOpIndexPairValueType = ZoneAllocator<pair<OpIndex, ValueType>>;
 
-pub type ZoneAllocator_pair_const_OpIndex_ValueType = ZoneAllocator<pair<OpIndex, ValueType>>;
+pub type ZoneAllocatorSimd128ReplaceLaneOp = ZoneAllocator<pair<*const Simd128ReplaceLaneOp, OpIndex>>;
 
-pub type ZoneAllocator_8101 = ZoneAllocator<pair<*const Simd128ReplaceLaneOp, OpIndex>>;
+pub type ZoneAllocatorWasmMemoryAddress = ZoneAllocator<pair<WasmMemoryAddress, SnapshotTableKeyKeyDataOpIndex_2>>;
 
-pub type ZoneAllocator_2d93 = ZoneAllocator<pair<WasmMemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6>>;
+pub type ZoneAllocatorBasicBlockBasicBlock =
+    ZoneAllocator<pair<*const maglev_basic_block::BasicBlock, *const maglev_basic_block::BasicBlock>>;
 
-pub type ZoneAllocator_4cc7 = ZoneAllocator<
-    pair<
-        *const crate::src::maglev::maglev_basic_block::BasicBlock,
-        *const crate::src::maglev::maglev_basic_block::BasicBlock,
-    >,
->;
+pub type ZoneAllocatorBasicBlockBlock = ZoneAllocator<pair<*const maglev_basic_block::BasicBlock, *mut Block>>;
 
-pub type ZoneAllocator_7777 =
-    ZoneAllocator<pair<*const crate::src::maglev::maglev_basic_block::BasicBlock, *mut Block>>;
+pub type ZoneAllocatorNodeBase = ZoneAllocator<pair<*const NodeBase, OpIndex>>;
 
-pub type ZoneAllocator_pair_const_NodeBase_ptr_OpIndex = ZoneAllocator<pair<*const NodeBase, OpIndex>>;
+pub type ZoneAllocatorObjectField = ZoneAllocator<pair<ObjectField, SnapshotTableKeyObjectField>>;
 
-pub type ZoneAllocator_pair_const_ObjectField_Key = ZoneAllocator<pair<ObjectField, Key>>;
+pub type ZoneAllocatorZoneObject = ZoneAllocator<pair<*mut ZoneObject, *mut AstNodeSourceRanges>>;
 
-pub type ZoneAllocator_70c4 = ZoneAllocator<pair<*mut ZoneObject, *mut AstNodeSourceRanges>>;
+pub type ZoneAllocatorBasicBlockNode = ZoneAllocator<pair<*mut BasicBlock, *mut Node>>;
 
-pub type ZoneAllocator_6b34 = ZoneAllocator<pair<*mut BasicBlock, *mut Node>>;
+pub type ZoneAllocatorInstructionOperandPtrPair = ZoneAllocator<pair<*mut InstructionOperand, *mut UsePosition>>;
 
-pub type ZoneAllocator_fa75 = ZoneAllocator<pair<*mut InstructionOperand, *mut UsePosition>>;
+pub type ZoneAllocatorNodePtrPairBool = ZoneAllocator<pair<*mut Node, bool>>;
 
-pub type ZoneAllocator_pair_const_Node_ptr_bool = ZoneAllocator<pair<*mut Node, bool>>;
+pub type ZoneAllocatorNodePtrPairI32 = ZoneAllocator<pair<*mut Node, i32>>;
 
-pub type ZoneAllocator_pair_const_Node_ptr_i32 = ZoneAllocator<pair<*mut Node, i32>>;
+pub type ZoneAllocatorNodePtrPairFieldInfo = ZoneAllocator<pair<*mut Node, CsaLoadEliminationFieldInfo>>;
 
-pub type internal_ZoneAllocator_pair_const_Node_ptr_FieldInfo_3214d =
-    ZoneAllocator<pair<*mut Node, CsaLoadElimination_FieldInfo>>;
+pub type ZoneAllocatorNodePtrPairFieldInfo_2 = ZoneAllocator<pair<*mut Node, LoadEliminationFieldInfo>>;
 
-pub type internal_ZoneAllocator_pair_const_Node_ptr_FieldInfo_d0dfd =
-    ZoneAllocator<pair<*mut Node, LoadElimination_FieldInfo>>;
+pub type ZoneAllocatorNodePtrPairFieldOrElementValue = ZoneAllocator<pair<*mut Node, FieldOrElementValue>>;
 
-pub type ZoneAllocator_eaf6 = ZoneAllocator<pair<*mut Node, WasmLoadElimination_FieldOrElementValue>>;
+pub type ZoneAllocatorTopLevelLiveRangeChooseOneOfTwoPredecessorStatesDummy =
+    ZoneAllocator<pair<*mut TopLevelLiveRange, ChooseOneOfTwoPredecessorStatesDummy>>;
 
-pub type ZoneAllocator_6d3c =
-    ZoneAllocator<pair<*mut TopLevelLiveRange, LinearScanAllocator_ChooseOneOfTwoPredecessorStates_Dummy>>;
+pub type ZoneAllocatorTopLevelLiveRangeComputeStateFromManyPredecessorsVote =
+    ZoneAllocator<pair<*mut TopLevelLiveRange, ComputeStateFromManyPredecessorsVote>>;
 
-pub type ZoneAllocator_ff56 =
-    ZoneAllocator<pair<*mut TopLevelLiveRange, LinearScanAllocator_ComputeStateFromManyPredecessors_Vote>>;
+pub type ZoneAllocatorTopLevelLiveRangeI32 = ZoneAllocator<pair<*mut TopLevelLiveRange, i32>>;
 
-pub type ZoneAllocator_e7ae = ZoneAllocator<pair<*mut TopLevelLiveRange, i32>>;
+pub type ZoneAllocatorTopLevelLiveRangeAllocatedOperand =
+    ZoneAllocator<pair<*mut TopLevelLiveRange, *mut AllocatedOperand>>;
 
-pub type ZoneAllocator_b844 = ZoneAllocator<pair<*mut TopLevelLiveRange, *mut AllocatedOperand>>;
+pub type ZoneAllocatorBlockPtrPairBlockPhis = ZoneAllocator<pair<*mut Block, BlockPhis>>;
 
-pub type ZoneAllocator_pair_const_Block_ptr_BlockPhis =
-    ZoneAllocator<pair<*mut Block, TurboshaftGraphBuildingInterface_BlockPhis>>;
+pub type ZoneAllocatorBasicBlockPhi = ZoneAllocator<pair<*mut maglev_basic_block::BasicBlock, *mut ZoneVectorPhi>>;
 
-pub type ZoneAllocator_7189 =
-    ZoneAllocator<pair<*mut crate::src::maglev::maglev_basic_block::BasicBlock, *mut ZoneVector_pair_Phi_ptr_Key>>;
+pub type ZoneAllocatorBasicBlockBasicBlock_2 =
+    ZoneAllocator<pair<*mut maglev_basic_block::BasicBlock, *mut maglev_basic_block::BasicBlock>>;
 
-pub type ZoneAllocator_5449 = ZoneAllocator<
-    pair<
-        *mut crate::src::maglev::maglev_basic_block::BasicBlock,
-        *mut crate::src::maglev::maglev_basic_block::BasicBlock,
-    >,
->;
+pub type ZoneAllocatorInlinedAllocationPtrPairInlinedAllocation =
+    ZoneAllocator<pair<*mut InlinedAllocation, *mut ZoneUnorderedSetInlinedAllocation>>;
 
-pub type ZoneAllocator_3b55 = ZoneAllocator<pair<*mut InlinedAllocation, *mut ZoneUnorderedSet_InlinedAllocation_ptr>>;
+pub type ZoneAllocatorInlinedAllocationPtrPairBasicBlock =
+    ZoneAllocator<pair<*mut InlinedAllocation, *mut maglev_basic_block::BasicBlock>>;
 
-pub type ZoneAllocator_eebc =
-    ZoneAllocator<pair<*mut InlinedAllocation, *mut crate::src::maglev::maglev_basic_block::BasicBlock>>;
+pub type ZoneAllocatorInlinedAllocationPtrPairCandidateStatus =
+    ZoneAllocator<pair<*mut InlinedAllocation, CandidateStatus>>;
 
-pub type ZoneAllocator_1b93 = ZoneAllocator<pair<*mut InlinedAllocation, i32>>;
+pub type ZoneAllocatorLoadTaggedField = ZoneAllocator<pair<*mut LoadTaggedField, *mut ValueNode>>;
 
-pub type ZoneAllocator_2516 = ZoneAllocator<pair<*mut LoadTaggedField, *mut ValueNode>>;
+pub type ZoneAllocatorPhi = ZoneAllocator<pair<*mut Phi, *mut Phi>>;
 
-pub type ZoneAllocator_pair_const_Phi_ptr_Phi_ptr = ZoneAllocator<pair<*mut Phi, *mut Phi>>;
+pub type ZoneAllocatorValueNodePtrPairField = ZoneAllocator<pair<*mut ValueNode, Field>>;
 
-pub type ZoneAllocator_pair_ValueNode_ptr_Field = ZoneAllocator<pair<*mut ValueNode, Field>>;
+pub type ZoneAllocatorValueNodePtrPairIsize = ZoneAllocator<pair<*mut ValueNode, isize>>;
 
-pub type ZoneAllocator_pair_const_ValueNode_ptr_isize = ZoneAllocator<pair<*mut ValueNode, isize>>;
+pub type ZoneAllocatorValueNodePtrPairBasicBlock =
+    ZoneAllocator<pair<*mut ValueNode, *mut maglev_basic_block::BasicBlock>>;
 
-pub type ZoneAllocator_40c4 =
-    ZoneAllocator<pair<*mut ValueNode, *mut crate::src::maglev::maglev_basic_block::BasicBlock>>;
+pub type ZoneAllocatorValueNodePtrPairBoundsCheckInfo = ZoneAllocator<pair<*mut ValueNode, BoundsCheckInfo>>;
 
-pub type ZoneAllocator_039b = ZoneAllocator<pair<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo>>;
+pub type ZoneAllocatorValueNodePtrPairRange = ZoneAllocator<pair<*mut ValueNode, Range>>;
 
-pub type ZoneAllocator_pair_const_ValueNode_ptr_Range = ZoneAllocator<pair<*mut ValueNode, Range>>;
+pub type ZoneAllocatorValueNodePtrPairValueNode = ZoneAllocator<pair<*mut ValueNode, *mut ValueNode>>;
 
-pub type ZoneAllocator_3672 = ZoneAllocator<pair<*mut ValueNode, *mut ValueNode>>;
+pub type ZoneAllocatorValueNodePtrTuple = ZoneAllocator<tuple_2<*mut ValueNode, i32>>;
 
 #[cfg(feature = "unittests")]
-pub type internal_ZoneAllocator_SnapshotData_ptr_3273a = ZoneAllocator<
-    *mut SnapshotTable_SnapshotData<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
->;
+pub type ZoneAllocatorSnapshotDataPtr = ZoneAllocator<*mut SnapshotTableSnapshotData<bool, TestBodyKeyData>>;
 
 #[cfg(feature = "unittests")]
-pub type internal_ZoneAllocator_SnapshotData_4ea8c = ZoneAllocator<
-    SnapshotTable_SnapshotData<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
->;
+pub type ZoneAllocatorSnapshotData = ZoneAllocator<SnapshotTableSnapshotData<bool, TestBodyKeyData>>;
 
 #[cfg(feature = "unittests")]
-pub type internal_ZoneAllocator_SnapshotData_ptr_a532d =
-    ZoneAllocator<*mut SnapshotTable_SnapshotData<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>>;
+pub type ZoneAllocatorSnapshotDataPtr_2 =
+    ZoneAllocator<*mut SnapshotTableSnapshotData<i32, SnapshotTableTestKeyDataTestTestBodyData>>;
 
 #[cfg(feature = "unittests")]
-pub type internal_ZoneAllocator_SnapshotData_d3da9 =
-    ZoneAllocator<SnapshotTable_SnapshotData<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>>;
+pub type ZoneAllocatorSnapshotData_2 =
+    ZoneAllocator<SnapshotTableSnapshotData<i32, SnapshotTableTestKeyDataTestTestBodyData>>;
 
-pub type internal_ZoneAllocator_SnapshotData_ptr_83857 =
-    ZoneAllocator<*mut SnapshotTable_SnapshotData<OpIndex, KeyData>>;
+pub type ZoneAllocatorSnapshotDataPtr_3 = ZoneAllocator<*mut SnapshotTableSnapshotData<OpIndex, KeyData>>;
 
-pub type internal_ZoneAllocator_SnapshotData_e5487 = ZoneAllocator<SnapshotTable_SnapshotData<OpIndex, KeyData>>;
+pub type ZoneAllocatorSnapshotData_3 = ZoneAllocator<SnapshotTableSnapshotData<OpIndex, KeyData>>;
 
-pub type internal_ZoneAllocator_SnapshotData_ptr_58abb =
-    ZoneAllocator<*mut SnapshotTable_SnapshotData<OpIndex, VariableData>>;
+pub type ZoneAllocatorSnapshotDataPtr_4 = ZoneAllocator<*mut SnapshotTableSnapshotData<OpIndex, VariableData>>;
 
-pub type internal_ZoneAllocator_SnapshotData_7d3bd = ZoneAllocator<SnapshotTable_SnapshotData<OpIndex, VariableData>>;
+pub type ZoneAllocatorSnapshotData_4 = ZoneAllocator<SnapshotTableSnapshotData<OpIndex, VariableData>>;
 
-pub type internal_ZoneAllocator_SnapshotData_ptr_f5f0a = ZoneAllocator<
-    *mut SnapshotTable_SnapshotData<OpIndex, crate::src::compiler::turboshaft::wasm_load_elimination_reducer::KeyData>,
->;
+pub type ZoneAllocatorSnapshotDataPtr_5 =
+    ZoneAllocator<*mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>>;
 
-pub type internal_ZoneAllocator_SnapshotData_baff9 = ZoneAllocator<
-    SnapshotTable_SnapshotData<OpIndex, crate::src::compiler::turboshaft::wasm_load_elimination_reducer::KeyData>,
->;
+pub type ZoneAllocatorSnapshotData_5 =
+    ZoneAllocator<SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>>;
 
-pub type internal_ZoneAllocator_SnapshotData_ptr_e48c2 =
-    ZoneAllocator<*mut SnapshotTable_SnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
+pub type ZoneAllocatorSnapshotDataPtr_6 =
+    ZoneAllocator<*mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
 
-pub type internal_ZoneAllocator_SnapshotData_46821 =
-    ZoneAllocator<SnapshotTable_SnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
+pub type ZoneAllocatorSnapshotData_6 =
+    ZoneAllocator<SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
 
-pub type internal_ZoneAllocator_SnapshotData_ptr_1e1ee =
-    ZoneAllocator<*mut SnapshotTable_SnapshotData<*mut ValueNode, ObjectField>>;
+pub type ZoneAllocatorSnapshotDataPtr_7 = ZoneAllocator<*mut SnapshotTableSnapshotData<*mut ValueNode, ObjectField>>;
 
-pub type internal_ZoneAllocator_SnapshotData_3346e =
-    ZoneAllocator<SnapshotTable_SnapshotData<*mut ValueNode, ObjectField>>;
+pub type ZoneAllocatorSnapshotData_7 = ZoneAllocator<SnapshotTableSnapshotData<*mut ValueNode, ObjectField>>;
 
 #[cfg(feature = "unittests")]
-pub type ZoneAllocator_46c4 = ZoneAllocator<
-    *mut turboshaft_SnapshotTableEntry_13633<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
->;
+pub type ZoneAllocatorBoolSnapshotTableEntryPtr = ZoneAllocator<*mut SnapshotTableEntry<bool, TestBodyKeyData>>;
 
 #[cfg(feature = "unittests")]
-pub type ZoneAllocator_SnapshotTableEntry_bool_KeyData = ZoneAllocator<
-    turboshaft_SnapshotTableEntry_13633<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
->;
+pub type ZoneAllocatorBoolSnapshotTableEntry = ZoneAllocator<SnapshotTableEntry<bool, TestBodyKeyData>>;
 
 #[cfg(feature = "unittests")]
-pub type ZoneAllocator_SnapshotTableEntry_i32_Data_ptr =
-    ZoneAllocator<*mut turboshaft_SnapshotTableEntry_13633<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>>;
+pub type ZoneAllocatorI32SnapshotTableEntryPtr =
+    ZoneAllocator<*mut SnapshotTableEntry<i32, SnapshotTableTestKeyDataTestTestBodyData>>;
 
 #[cfg(feature = "unittests")]
-pub type ZoneAllocator_SnapshotTableEntry_i32_Data =
-    ZoneAllocator<turboshaft_SnapshotTableEntry_13633<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>>;
+pub type ZoneAllocatorI32SnapshotTableEntry =
+    ZoneAllocator<SnapshotTableEntry<i32, SnapshotTableTestKeyDataTestTestBodyData>>;
 
-pub type ZoneAllocator_6d49 = ZoneAllocator<*mut turboshaft_SnapshotTableEntry_13633<OpIndex, KeyData>>;
+pub type ZoneAllocatorOpIndexSnapshotTableEntryPtr = ZoneAllocator<*mut SnapshotTableEntry<OpIndex, KeyData>>;
 
-pub type ZoneAllocator_0392 = ZoneAllocator<turboshaft_SnapshotTableEntry_13633<OpIndex, KeyData>>;
+pub type ZoneAllocatorOpIndexSnapshotTableEntryKeyData = ZoneAllocator<SnapshotTableEntry<OpIndex, KeyData>>;
 
-pub type ZoneAllocator_47ce = ZoneAllocator<*mut turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>;
+pub type ZoneAllocatorOpIndexSnapshotTableEntryPtr_2 = ZoneAllocator<*mut SnapshotTableEntry<OpIndex, VariableData>>;
 
-pub type ZoneAllocator_8d8e = ZoneAllocator<turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>;
+pub type ZoneAllocatorOpIndexSnapshotTableEntryVariableData = ZoneAllocator<SnapshotTableEntry<OpIndex, VariableData>>;
 
-pub type ZoneAllocator_8c0e = ZoneAllocator<
-    *mut turboshaft_SnapshotTableEntry_13633<
-        OpIndex,
-        crate::src::compiler::turboshaft::wasm_load_elimination_reducer::KeyData,
-    >,
->;
+pub type ZoneAllocatorOpIndexSnapshotTableEntryPtr_3 =
+    ZoneAllocator<*mut SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>>;
 
-pub type ZoneAllocator_0fba = ZoneAllocator<
-    turboshaft_SnapshotTableEntry_13633<
-        OpIndex,
-        crate::src::compiler::turboshaft::wasm_load_elimination_reducer::KeyData,
-    >,
->;
+pub type ZoneAllocatorOpIndexSnapshotTableEntryKeyData_2 =
+    ZoneAllocator<SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>>;
 
-pub type ZoneAllocator_cf31 =
-    ZoneAllocator<*mut turboshaft_SnapshotTableEntry_13633<StoreObservability, MaybeRedundantStoresKeyData>>;
+pub type ZoneAllocatorStoreObservabilitySnapshotTableEntryPtr =
+    ZoneAllocator<*mut SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>>;
 
-pub type ZoneAllocator_5ca6 =
-    ZoneAllocator<turboshaft_SnapshotTableEntry_13633<StoreObservability, MaybeRedundantStoresKeyData>>;
+pub type ZoneAllocatorStoreObservabilitySnapshotTableEntry =
+    ZoneAllocator<SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>>;
 
-pub type ZoneAllocator_8b9d = ZoneAllocator<*mut turboshaft_SnapshotTableEntry_13633<*mut ValueNode, ObjectField>>;
+pub type ZoneAllocatorValueNodePtrSnapshotTableEntryPtr =
+    ZoneAllocator<*mut SnapshotTableEntry<*mut ValueNode, ObjectField>>;
 
-pub type ZoneAllocator_dcd0 = ZoneAllocator<turboshaft_SnapshotTableEntry_13633<*mut ValueNode, ObjectField>>;
+pub type ZoneAllocatorValueNodePtrSnapshotTableEntry = ZoneAllocator<SnapshotTableEntry<*mut ValueNode, ObjectField>>;
 
 impl<T: Copy> ZoneAllocator<T> {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self { Self { zone_: zone, _of: std::marker::PhantomData } }
+    pub unsafe fn new(zone: *mut Zone) -> Self { Self { zone, _of: std::marker::PhantomData } }
 
     #[inline]
-    pub unsafe fn new_T<U: Copy>(other: ZoneAllocator<U>) -> Self { Self::new(other.zone()) }
+    pub unsafe fn from_other<U: Copy>(other: ZoneAllocator<U>) -> Self { Self::new(other.zone()) }
 
     #[inline]
-    pub unsafe fn internal_allocate_usize_bbc71(this: *mut Self, length: usize) -> *mut T {
-        Zone::internal_AllocateArray_usize_115_76b27::<T>((*this).zone_, length)
-    }
+    pub unsafe fn allocate(this: *mut Self, length: usize) -> *mut T { Zone::allocate_array::<T>((*this).zone, length) }
 
     #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.zone_ == other.zone_ }
+    pub unsafe fn eq(self, other: Self) -> bool { self.zone == other.zone }
 
     #[inline]
-    pub unsafe fn zone(self) -> *mut Zone { self.zone_ }
+    pub unsafe fn zone(self) -> *mut Zone { self.zone }
 }
 
 impl ZoneAllocator<bool> {
     #[inline]
-    pub unsafe fn internal_allocate_usize_7ff92(this: *mut Self, length: usize) -> *mut bool {
-        Zone::internal_AllocateArray_usize_115_61ec7::<bool>((*this).zone_, length)
+    pub unsafe fn allocate_bool(this: *mut Self, length: usize) -> *mut bool {
+        Zone::allocate_array_2::<bool>((*this).zone, length)
     }
+}
+
+impl<T: Copy> New<*mut Zone, false, (), (), (), false> for ZoneAllocator<T> {
+    #[inline(always)]
+    unsafe fn new(zone: *mut Zone) -> Self { ZoneAllocator::<T>::new(zone) }
+}
+
+impl<U: Copy, T: Copy> code_memory_access::New<ZoneAllocator<U>, U> for ZoneAllocator<T> {
+    #[inline(always)]
+    unsafe fn new(other: ZoneAllocator<U>) -> Self { ZoneAllocator::<T>::from_other::<U>(other) }
+}
+
+impl<T: Copy> Allocate<T> for ZoneAllocator<T> {
+    #[inline(always)]
+    unsafe fn allocate(this: *mut Self, length: usize) -> *mut T { ZoneAllocator::<T>::allocate(this, length) }
 }
 
 /// A recycling zone allocator maintains a free list of deallocated chunks
@@ -567,134 +556,128 @@ impl ZoneAllocator<bool> {
 #[derive(Clone, Copy)]
 pub struct RecyclingZoneAllocator<T> {
     pub base: ZoneAllocator<T>,
-    pub free_list_: *mut RecyclingZoneAllocator_FreeBlock<T>,
+    pub free_list: *mut RecyclingZoneAllocatorFreeBlock<T>,
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type RecyclingZoneAllocator_9cb8 = RecyclingZoneAllocator<*mut pair<*const PendingAssessment, i32>>;
+pub type RecyclingZoneAllocatorPendingAssessmentPtrPairPtr =
+    RecyclingZoneAllocator<*mut pair<*const PendingAssessment, i32>>;
 
-pub type RecyclingZoneAllocator_120f = RecyclingZoneAllocator<pair<*const PendingAssessment, i32>>;
-
-#[cfg(feature = "unittests")]
-pub type internal_RecyclingZoneAllocator_SnapshotData_ptr_2a861 = RecyclingZoneAllocator<
-    *mut SnapshotTable_SnapshotData<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
->;
+pub type RecyclingZoneAllocatorPendingAssessmentPtrPair = RecyclingZoneAllocator<pair<*const PendingAssessment, i32>>;
 
 #[cfg(feature = "unittests")]
-pub type internal_RecyclingZoneAllocator_SnapshotData_afc60 = RecyclingZoneAllocator<
-    SnapshotTable_SnapshotData<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
->;
+pub type RecyclingZoneAllocatorSnapshotDataPtr =
+    RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<bool, TestBodyKeyData>>;
 
 #[cfg(feature = "unittests")]
-pub type internal_RecyclingZoneAllocator_SnapshotData_ptr_bb3a5 =
-    RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>>;
+pub type RecyclingZoneAllocatorSnapshotData = RecyclingZoneAllocator<SnapshotTableSnapshotData<bool, TestBodyKeyData>>;
 
 #[cfg(feature = "unittests")]
-pub type internal_RecyclingZoneAllocator_SnapshotData_c6dd6 =
-    RecyclingZoneAllocator<SnapshotTable_SnapshotData<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>>;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_ptr_24568 =
-    RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<OpIndex, KeyData>>;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_faffd =
-    RecyclingZoneAllocator<SnapshotTable_SnapshotData<OpIndex, KeyData>>;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_ptr_2f5c0 =
-    RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<OpIndex, VariableData>>;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_8f521 =
-    RecyclingZoneAllocator<SnapshotTable_SnapshotData<OpIndex, VariableData>>;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_ptr_6a9c1 = RecyclingZoneAllocator<
-    *mut SnapshotTable_SnapshotData<OpIndex, crate::src::compiler::turboshaft::wasm_load_elimination_reducer::KeyData>,
->;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_b67b5 = RecyclingZoneAllocator<
-    SnapshotTable_SnapshotData<OpIndex, crate::src::compiler::turboshaft::wasm_load_elimination_reducer::KeyData>,
->;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_ptr_9183e =
-    RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_de640 =
-    RecyclingZoneAllocator<SnapshotTable_SnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_ptr_26d2d =
-    RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<*mut ValueNode, ObjectField>>;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_79755 =
-    RecyclingZoneAllocator<SnapshotTable_SnapshotData<*mut ValueNode, ObjectField>>;
+pub type RecyclingZoneAllocatorSnapshotDataPtr_2 =
+    RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<i32, SnapshotTableTestKeyDataTestTestBodyData>>;
 
 #[cfg(feature = "unittests")]
-pub type RecyclingZoneAllocator_d769 = RecyclingZoneAllocator<
-    *mut turboshaft_SnapshotTableEntry_13633<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
->;
+pub type RecyclingZoneAllocatorSnapshotData_2 =
+    RecyclingZoneAllocator<SnapshotTableSnapshotData<i32, SnapshotTableTestKeyDataTestTestBodyData>>;
+
+pub type RecyclingZoneAllocatorSnapshotDataPtr_3 =
+    RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<OpIndex, KeyData>>;
+
+pub type RecyclingZoneAllocatorSnapshotData_3 = RecyclingZoneAllocator<SnapshotTableSnapshotData<OpIndex, KeyData>>;
+
+pub type RecyclingZoneAllocatorSnapshotDataPtr_4 =
+    RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<OpIndex, VariableData>>;
+
+pub type RecyclingZoneAllocatorSnapshotData_4 =
+    RecyclingZoneAllocator<SnapshotTableSnapshotData<OpIndex, VariableData>>;
+
+pub type RecyclingZoneAllocatorSnapshotDataPtr_5 =
+    RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>>;
+
+pub type RecyclingZoneAllocatorSnapshotData_5 =
+    RecyclingZoneAllocator<SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>>;
+
+pub type RecyclingZoneAllocatorSnapshotDataPtr_6 =
+    RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
+
+pub type RecyclingZoneAllocatorSnapshotData_6 =
+    RecyclingZoneAllocator<SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
+
+pub type RecyclingZoneAllocatorSnapshotDataPtr_7 =
+    RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<*mut ValueNode, ObjectField>>;
+
+pub type RecyclingZoneAllocatorSnapshotData_7 =
+    RecyclingZoneAllocator<SnapshotTableSnapshotData<*mut ValueNode, ObjectField>>;
 
 #[cfg(feature = "unittests")]
-pub type RecyclingZoneAllocator_SnapshotTableEntry_bool_KeyData = RecyclingZoneAllocator<
-    turboshaft_SnapshotTableEntry_13633<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
->;
+pub type RecyclingZoneAllocatorBoolSnapshotTableEntryPtr =
+    RecyclingZoneAllocator<*mut SnapshotTableEntry<bool, TestBodyKeyData>>;
 
 #[cfg(feature = "unittests")]
-pub type RecyclingZoneAllocator_SnapshotTableEntry_i32_Data_ptr =
-    RecyclingZoneAllocator<*mut turboshaft_SnapshotTableEntry_13633<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>>;
+pub type RecyclingZoneAllocatorBoolSnapshotTableEntry =
+    RecyclingZoneAllocator<SnapshotTableEntry<bool, TestBodyKeyData>>;
 
 #[cfg(feature = "unittests")]
-pub type RecyclingZoneAllocator_SnapshotTableEntry_i32_Data =
-    RecyclingZoneAllocator<turboshaft_SnapshotTableEntry_13633<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>>;
+pub type RecyclingZoneAllocatorI32SnapshotTableEntryPtr =
+    RecyclingZoneAllocator<*mut SnapshotTableEntry<i32, SnapshotTableTestKeyDataTestTestBodyData>>;
 
-pub type RecyclingZoneAllocator_7aae =
-    RecyclingZoneAllocator<*mut turboshaft_SnapshotTableEntry_13633<OpIndex, KeyData>>;
+#[cfg(feature = "unittests")]
+pub type RecyclingZoneAllocatorI32SnapshotTableEntry =
+    RecyclingZoneAllocator<SnapshotTableEntry<i32, SnapshotTableTestKeyDataTestTestBodyData>>;
 
-pub type RecyclingZoneAllocator_ba6a = RecyclingZoneAllocator<turboshaft_SnapshotTableEntry_13633<OpIndex, KeyData>>;
+pub type RecyclingZoneAllocatorOpIndexSnapshotTableEntryPtr =
+    RecyclingZoneAllocator<*mut SnapshotTableEntry<OpIndex, KeyData>>;
 
-pub type RecyclingZoneAllocator_e18e =
-    RecyclingZoneAllocator<*mut turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>;
+pub type RecyclingZoneAllocatorOpIndexSnapshotTableEntryKeyData =
+    RecyclingZoneAllocator<SnapshotTableEntry<OpIndex, KeyData>>;
 
-pub type RecyclingZoneAllocator_f1a1 =
-    RecyclingZoneAllocator<turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>;
+pub type RecyclingZoneAllocatorOpIndexSnapshotTableEntryPtr_2 =
+    RecyclingZoneAllocator<*mut SnapshotTableEntry<OpIndex, VariableData>>;
 
-pub type RecyclingZoneAllocator_c265 = RecyclingZoneAllocator<
-    *mut turboshaft_SnapshotTableEntry_13633<
-        OpIndex,
-        crate::src::compiler::turboshaft::wasm_load_elimination_reducer::KeyData,
-    >,
->;
+pub type RecyclingZoneAllocatorOpIndexSnapshotTableEntryVariableData =
+    RecyclingZoneAllocator<SnapshotTableEntry<OpIndex, VariableData>>;
 
-pub type RecyclingZoneAllocator_6d78 = RecyclingZoneAllocator<
-    turboshaft_SnapshotTableEntry_13633<
-        OpIndex,
-        crate::src::compiler::turboshaft::wasm_load_elimination_reducer::KeyData,
-    >,
->;
+pub type RecyclingZoneAllocatorOpIndexSnapshotTableEntryPtr_3 =
+    RecyclingZoneAllocator<*mut SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>>;
 
-pub type RecyclingZoneAllocator_5840 =
-    RecyclingZoneAllocator<*mut turboshaft_SnapshotTableEntry_13633<StoreObservability, MaybeRedundantStoresKeyData>>;
+pub type RecyclingZoneAllocatorOpIndexSnapshotTableEntryKeyData_2 =
+    RecyclingZoneAllocator<SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>>;
 
-pub type RecyclingZoneAllocator_60cc =
-    RecyclingZoneAllocator<turboshaft_SnapshotTableEntry_13633<StoreObservability, MaybeRedundantStoresKeyData>>;
+pub type RecyclingZoneAllocatorStoreObservabilitySnapshotTableEntryPtr =
+    RecyclingZoneAllocator<*mut SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>>;
 
-pub type RecyclingZoneAllocator_016b =
-    RecyclingZoneAllocator<*mut turboshaft_SnapshotTableEntry_13633<*mut ValueNode, ObjectField>>;
+pub type RecyclingZoneAllocatorStoreObservabilitySnapshotTableEntry =
+    RecyclingZoneAllocator<SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>>;
 
-pub type RecyclingZoneAllocator_f760 =
-    RecyclingZoneAllocator<turboshaft_SnapshotTableEntry_13633<*mut ValueNode, ObjectField>>;
+pub type RecyclingZoneAllocatorValueNodePtrSnapshotTableEntryPtr =
+    RecyclingZoneAllocator<*mut SnapshotTableEntry<*mut ValueNode, ObjectField>>;
+
+pub type RecyclingZoneAllocatorValueNodePtrSnapshotTableEntry =
+    RecyclingZoneAllocator<SnapshotTableEntry<*mut ValueNode, ObjectField>>;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RecyclingZoneAllocatorFreeBlock<T> {
+    pub next: *mut RecyclingZoneAllocatorFreeBlock<T>,
+    pub size: usize,
+    pub _of: std::marker::PhantomData<T>,
+}
 
 impl<T: Copy> RecyclingZoneAllocator<T> {
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self {
         Self {
             base: ZoneAllocator::<T>::new(zone),
-            free_list_: std::ptr::null_mut::<RecyclingZoneAllocator_FreeBlock<T>>(),
+            free_list: std::ptr::null_mut::<RecyclingZoneAllocatorFreeBlock<T>>(),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn new_T<U: Copy>(other: RecyclingZoneAllocator<U>) -> Self {
+    pub unsafe fn from_recycling_zone_allocator<U: Copy>(other: RecyclingZoneAllocator<U>) -> Self {
         Self {
-            base: ZoneAllocator::<T>::new_T::<U>(other.base),
-            free_list_: std::ptr::null_mut::<RecyclingZoneAllocator_FreeBlock<T>>(),
+            base: ZoneAllocator::<T>::from_other::<U>(other.base),
+            free_list: std::ptr::null_mut::<RecyclingZoneAllocatorFreeBlock<T>>(),
             _of: std::marker::PhantomData,
         }
     }
@@ -703,151 +686,147 @@ impl<T: Copy> RecyclingZoneAllocator<T> {
     pub unsafe fn allocate(this: *mut Self, n: usize) -> *mut T {
         // Only check top block in free list, since this will be equal to or larger
         // than the other blocks in the free list.
-        if !(*this).free_list_.is_null() && (*(*this).free_list_).size >= n {
-            let return_val = (*this).free_list_ as *mut T;
-            (*this).free_list_ = (*(*this).free_list_).next;
+        if !(*this).free_list.is_null() && (*(*this).free_list).size >= n {
+            let return_val = (*this).free_list as *mut T;
+            (*this).free_list = (*(*this).free_list).next;
             return return_val;
         }
-        ZoneAllocator::<T>::internal_allocate_usize_bbc71(this as *mut ZoneAllocator<T>, n)
+        ZoneAllocator::<T>::allocate(this as *mut ZoneAllocator<T>, n)
     }
 
     #[inline]
     pub unsafe fn deallocate(this: *mut Self, p: *mut T, n: usize) {
-        if size_of::<T>().wrapping_mul(n) < size_of::<RecyclingZoneAllocator_FreeBlock<T>>() {
+        if size_of::<T>().wrapping_mul(n) < size_of::<RecyclingZoneAllocatorFreeBlock<T>>() {
             return;
         }
         // Only add block to free_list if it is equal or larger than previous block
         // so that allocation stays O(1) only having to look at the top block.
-        if (*this).free_list_.is_null() || (*(*this).free_list_).size <= n {
+        if (*this).free_list.is_null() || (*(*this).free_list).size <= n {
             // Store the free-list within the block being deallocated.
-            let new_free_block = p as *mut RecyclingZoneAllocator_FreeBlock<T>;
+            let new_free_block = p as *mut RecyclingZoneAllocatorFreeBlock<T>;
             (*new_free_block).size = n;
-            (*new_free_block).next = (*this).free_list_;
-            (*this).free_list_ = new_free_block;
+            (*new_free_block).next = (*this).free_list;
+            (*this).free_list = new_free_block;
         }
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RecyclingZoneAllocator_FreeBlock<T> {
-    pub next: *mut RecyclingZoneAllocator_FreeBlock<T>,
-    pub size: usize,
-    pub _of: std::marker::PhantomData<T>,
+impl<T: Copy> New<*mut Zone, false, (), (), (), false> for RecyclingZoneAllocator<T> {
+    #[inline(always)]
+    unsafe fn new(zone: *mut Zone) -> Self { RecyclingZoneAllocator::<T>::new(zone) }
 }
 
-pub type RecyclingZoneAllocator_9cb8_FreeBlock =
-    RecyclingZoneAllocator_FreeBlock<*mut pair<*const PendingAssessment, i32>>;
+impl<U: Copy, T: Copy> code_memory_access::New<RecyclingZoneAllocator<U>, U> for RecyclingZoneAllocator<T> {
+    #[inline(always)]
+    unsafe fn new(other: RecyclingZoneAllocator<U>) -> Self {
+        RecyclingZoneAllocator::<T>::from_recycling_zone_allocator::<U>(other)
+    }
+}
 
-pub type RecyclingZoneAllocator_120f_FreeBlock = RecyclingZoneAllocator_FreeBlock<pair<*const PendingAssessment, i32>>;
+impl<T: Copy> Allocate<T> for RecyclingZoneAllocator<T> {
+    #[inline(always)]
+    unsafe fn allocate(this: *mut Self, n: usize) -> *mut T { RecyclingZoneAllocator::<T>::allocate(this, n) }
+}
 
-#[cfg(feature = "unittests")]
-pub type internal_RecyclingZoneAllocator_SnapshotData_ptr_FreeBlock_b519e = RecyclingZoneAllocator_FreeBlock<
-    *mut SnapshotTable_SnapshotData<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
->;
+impl<T: Copy> Deallocate<T> for RecyclingZoneAllocator<T> {
+    #[inline(always)]
+    unsafe fn deallocate(this: *mut Self, p: *mut T, n: usize) { RecyclingZoneAllocator::<T>::deallocate(this, p, n) }
+}
 
-#[cfg(feature = "unittests")]
-pub type internal_RecyclingZoneAllocator_SnapshotData_FreeBlock_1d722 = RecyclingZoneAllocator_FreeBlock<
-    SnapshotTable_SnapshotData<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
->;
+pub type RecyclingZoneAllocatorFreeBlockPendingAssessmentPtrPairPtr =
+    RecyclingZoneAllocatorFreeBlock<*mut pair<*const PendingAssessment, i32>>;
 
-#[cfg(feature = "unittests")]
-pub type internal_RecyclingZoneAllocator_SnapshotData_ptr_FreeBlock_000da = RecyclingZoneAllocator_FreeBlock<
-    *mut SnapshotTable_SnapshotData<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>,
->;
-
-#[cfg(feature = "unittests")]
-pub type internal_RecyclingZoneAllocator_SnapshotData_FreeBlock_0d662 =
-    RecyclingZoneAllocator_FreeBlock<SnapshotTable_SnapshotData<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>>;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_ptr_FreeBlock_9bc86 =
-    RecyclingZoneAllocator_FreeBlock<*mut SnapshotTable_SnapshotData<OpIndex, KeyData>>;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_FreeBlock_aafd4 =
-    RecyclingZoneAllocator_FreeBlock<SnapshotTable_SnapshotData<OpIndex, KeyData>>;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_ptr_FreeBlock_675d5 =
-    RecyclingZoneAllocator_FreeBlock<*mut SnapshotTable_SnapshotData<OpIndex, VariableData>>;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_FreeBlock_54f76 =
-    RecyclingZoneAllocator_FreeBlock<SnapshotTable_SnapshotData<OpIndex, VariableData>>;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_ptr_FreeBlock_95093 = RecyclingZoneAllocator_FreeBlock<
-    *mut SnapshotTable_SnapshotData<OpIndex, crate::src::compiler::turboshaft::wasm_load_elimination_reducer::KeyData>,
->;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_FreeBlock_5093e = RecyclingZoneAllocator_FreeBlock<
-    SnapshotTable_SnapshotData<OpIndex, crate::src::compiler::turboshaft::wasm_load_elimination_reducer::KeyData>,
->;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_ptr_FreeBlock_af658 =
-    RecyclingZoneAllocator_FreeBlock<*mut SnapshotTable_SnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_FreeBlock_d425d =
-    RecyclingZoneAllocator_FreeBlock<SnapshotTable_SnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_ptr_FreeBlock_13559 =
-    RecyclingZoneAllocator_FreeBlock<*mut SnapshotTable_SnapshotData<*mut ValueNode, ObjectField>>;
-
-pub type internal_RecyclingZoneAllocator_SnapshotData_FreeBlock_92d70 =
-    RecyclingZoneAllocator_FreeBlock<SnapshotTable_SnapshotData<*mut ValueNode, ObjectField>>;
+pub type RecyclingZoneAllocatorFreeBlockPendingAssessmentPtrPair =
+    RecyclingZoneAllocatorFreeBlock<pair<*const PendingAssessment, i32>>;
 
 #[cfg(feature = "unittests")]
-pub type RecyclingZoneAllocator_d769_FreeBlock = RecyclingZoneAllocator_FreeBlock<
-    *mut turboshaft_SnapshotTableEntry_13633<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
->;
+pub type RecyclingZoneAllocatorFreeBlockSnapshotDataPtr =
+    RecyclingZoneAllocatorFreeBlock<*mut SnapshotTableSnapshotData<bool, TestBodyKeyData>>;
 
 #[cfg(feature = "unittests")]
-pub type RecyclingZoneAllocator_SnapshotTableEntry_bool_KeyData_FreeBlock = RecyclingZoneAllocator_FreeBlock<
-    turboshaft_SnapshotTableEntry_13633<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
->;
+pub type RecyclingZoneAllocatorFreeBlockSnapshotData =
+    RecyclingZoneAllocatorFreeBlock<SnapshotTableSnapshotData<bool, TestBodyKeyData>>;
 
 #[cfg(feature = "unittests")]
-pub type RecyclingZoneAllocator_SnapshotTableEntry_i32_Data_ptr_FreeBlock = RecyclingZoneAllocator_FreeBlock<
-    *mut turboshaft_SnapshotTableEntry_13633<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>,
->;
+pub type RecyclingZoneAllocatorFreeBlockSnapshotDataPtr_2 =
+    RecyclingZoneAllocatorFreeBlock<*mut SnapshotTableSnapshotData<i32, SnapshotTableTestKeyDataTestTestBodyData>>;
 
 #[cfg(feature = "unittests")]
-pub type RecyclingZoneAllocator_SnapshotTableEntry_i32_Data_FreeBlock = RecyclingZoneAllocator_FreeBlock<
-    turboshaft_SnapshotTableEntry_13633<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>,
->;
+pub type RecyclingZoneAllocatorFreeBlockSnapshotData_2 =
+    RecyclingZoneAllocatorFreeBlock<SnapshotTableSnapshotData<i32, SnapshotTableTestKeyDataTestTestBodyData>>;
 
-pub type RecyclingZoneAllocator_7aae_FreeBlock =
-    RecyclingZoneAllocator_FreeBlock<*mut turboshaft_SnapshotTableEntry_13633<OpIndex, KeyData>>;
+pub type RecyclingZoneAllocatorFreeBlockSnapshotDataPtr_3 =
+    RecyclingZoneAllocatorFreeBlock<*mut SnapshotTableSnapshotData<OpIndex, KeyData>>;
 
-pub type RecyclingZoneAllocator_ba6a_FreeBlock =
-    RecyclingZoneAllocator_FreeBlock<turboshaft_SnapshotTableEntry_13633<OpIndex, KeyData>>;
+pub type RecyclingZoneAllocatorFreeBlockSnapshotData_3 =
+    RecyclingZoneAllocatorFreeBlock<SnapshotTableSnapshotData<OpIndex, KeyData>>;
 
-pub type RecyclingZoneAllocator_e18e_FreeBlock =
-    RecyclingZoneAllocator_FreeBlock<*mut turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>;
+pub type RecyclingZoneAllocatorFreeBlockSnapshotDataPtr_4 =
+    RecyclingZoneAllocatorFreeBlock<*mut SnapshotTableSnapshotData<OpIndex, VariableData>>;
 
-pub type RecyclingZoneAllocator_f1a1_FreeBlock =
-    RecyclingZoneAllocator_FreeBlock<turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>;
+pub type RecyclingZoneAllocatorFreeBlockSnapshotData_4 =
+    RecyclingZoneAllocatorFreeBlock<SnapshotTableSnapshotData<OpIndex, VariableData>>;
 
-pub type RecyclingZoneAllocator_c265_FreeBlock = RecyclingZoneAllocator_FreeBlock<
-    *mut turboshaft_SnapshotTableEntry_13633<
-        OpIndex,
-        crate::src::compiler::turboshaft::wasm_load_elimination_reducer::KeyData,
-    >,
->;
+pub type RecyclingZoneAllocatorFreeBlockSnapshotDataPtr_5 =
+    RecyclingZoneAllocatorFreeBlock<*mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>>;
 
-pub type RecyclingZoneAllocator_6d78_FreeBlock = RecyclingZoneAllocator_FreeBlock<
-    turboshaft_SnapshotTableEntry_13633<
-        OpIndex,
-        crate::src::compiler::turboshaft::wasm_load_elimination_reducer::KeyData,
-    >,
->;
+pub type RecyclingZoneAllocatorFreeBlockSnapshotData_5 =
+    RecyclingZoneAllocatorFreeBlock<SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>>;
 
-pub type RecyclingZoneAllocator_5840_FreeBlock = RecyclingZoneAllocator_FreeBlock<
-    *mut turboshaft_SnapshotTableEntry_13633<StoreObservability, MaybeRedundantStoresKeyData>,
->;
+pub type RecyclingZoneAllocatorFreeBlockSnapshotDataPtr_6 =
+    RecyclingZoneAllocatorFreeBlock<*mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
 
-pub type RecyclingZoneAllocator_60cc_FreeBlock = RecyclingZoneAllocator_FreeBlock<
-    turboshaft_SnapshotTableEntry_13633<StoreObservability, MaybeRedundantStoresKeyData>,
->;
+pub type RecyclingZoneAllocatorFreeBlockSnapshotData_6 =
+    RecyclingZoneAllocatorFreeBlock<SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
 
-pub type RecyclingZoneAllocator_016b_FreeBlock =
-    RecyclingZoneAllocator_FreeBlock<*mut turboshaft_SnapshotTableEntry_13633<*mut ValueNode, ObjectField>>;
+pub type RecyclingZoneAllocatorFreeBlockSnapshotDataPtr_7 =
+    RecyclingZoneAllocatorFreeBlock<*mut SnapshotTableSnapshotData<*mut ValueNode, ObjectField>>;
 
-pub type RecyclingZoneAllocator_f760_FreeBlock =
-    RecyclingZoneAllocator_FreeBlock<turboshaft_SnapshotTableEntry_13633<*mut ValueNode, ObjectField>>;
+pub type RecyclingZoneAllocatorFreeBlockSnapshotData_7 =
+    RecyclingZoneAllocatorFreeBlock<SnapshotTableSnapshotData<*mut ValueNode, ObjectField>>;
+
+#[cfg(feature = "unittests")]
+pub type RecyclingZoneAllocatorFreeBlockBoolSnapshotTableEntryPtr =
+    RecyclingZoneAllocatorFreeBlock<*mut SnapshotTableEntry<bool, TestBodyKeyData>>;
+
+#[cfg(feature = "unittests")]
+pub type RecyclingZoneAllocatorFreeBlockBoolSnapshotTableEntry =
+    RecyclingZoneAllocatorFreeBlock<SnapshotTableEntry<bool, TestBodyKeyData>>;
+
+#[cfg(feature = "unittests")]
+pub type RecyclingZoneAllocatorFreeBlockI32SnapshotTableEntryPtr =
+    RecyclingZoneAllocatorFreeBlock<*mut SnapshotTableEntry<i32, SnapshotTableTestKeyDataTestTestBodyData>>;
+
+#[cfg(feature = "unittests")]
+pub type RecyclingZoneAllocatorFreeBlockI32SnapshotTableEntry =
+    RecyclingZoneAllocatorFreeBlock<SnapshotTableEntry<i32, SnapshotTableTestKeyDataTestTestBodyData>>;
+
+pub type RecyclingZoneAllocatorFreeBlockOpIndexSnapshotTableEntryPtr =
+    RecyclingZoneAllocatorFreeBlock<*mut SnapshotTableEntry<OpIndex, KeyData>>;
+
+pub type RecyclingZoneAllocatorFreeBlockOpIndexSnapshotTableEntryKeyData =
+    RecyclingZoneAllocatorFreeBlock<SnapshotTableEntry<OpIndex, KeyData>>;
+
+pub type RecyclingZoneAllocatorFreeBlockOpIndexSnapshotTableEntryPtr_2 =
+    RecyclingZoneAllocatorFreeBlock<*mut SnapshotTableEntry<OpIndex, VariableData>>;
+
+pub type RecyclingZoneAllocatorFreeBlockOpIndexSnapshotTableEntryVariableData =
+    RecyclingZoneAllocatorFreeBlock<SnapshotTableEntry<OpIndex, VariableData>>;
+
+pub type RecyclingZoneAllocatorFreeBlockOpIndexSnapshotTableEntryPtr_3 =
+    RecyclingZoneAllocatorFreeBlock<*mut SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>>;
+
+pub type RecyclingZoneAllocatorFreeBlockOpIndexSnapshotTableEntryKeyData_2 =
+    RecyclingZoneAllocatorFreeBlock<SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>>;
+
+pub type RecyclingZoneAllocatorFreeBlockStoreObservabilitySnapshotTableEntryPtr =
+    RecyclingZoneAllocatorFreeBlock<*mut SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>>;
+
+pub type RecyclingZoneAllocatorFreeBlockStoreObservabilitySnapshotTableEntry =
+    RecyclingZoneAllocatorFreeBlock<SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>>;
+
+pub type RecyclingZoneAllocatorFreeBlockValueNodePtrSnapshotTableEntryPtr =
+    RecyclingZoneAllocatorFreeBlock<*mut SnapshotTableEntry<*mut ValueNode, ObjectField>>;
+
+pub type RecyclingZoneAllocatorFreeBlockValueNodePtrSnapshotTableEntry =
+    RecyclingZoneAllocatorFreeBlock<SnapshotTableEntry<*mut ValueNode, ObjectField>>;

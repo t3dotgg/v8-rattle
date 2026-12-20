@@ -5,39 +5,39 @@
 //
 // From third_party/jsoncpp/source/include/json/reader.h
 
-use crate::imports::Json_dtor_17501;
-use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Impl_1c7c5;
+use crate::imports::destroy_33;
 use crate::lib::json::value::Value;
+use crate::lib::memory::UniquePtrCharReaderImpl;
 use crate::lib::string::basic_string;
 
 /// * Interface for reading JSON from a char array.
 /// CharReader
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CharReader_vtable {
-    pub destroy: unsafe extern "C" fn(*mut CharReader),
-    pub delete: unsafe extern "C" fn(*mut CharReader),
-    pub parse: unsafe extern "C" fn(*mut CharReader, *const i8, *const i8, *mut Value, *mut basic_string<i8>) -> bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct CharReader {
     pub vptr: *const rt::Table,
-    pub _impl: __Cr_unique_ptr_Impl_1c7c5,
+    pub _impl: UniquePtrCharReaderImpl,
 }
 
 /// Factory
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CharReader_Factory {
+pub struct CharReaderFactory {
     pub vptr: *const rt::Table,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CharReader_Impl {
+pub struct CharReaderImpl {
     pub vptr: *const rt::Table,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CharReaderVtable {
+    pub destroy: unsafe extern "C" fn(*mut CharReader),
+    pub delete: unsafe extern "C" fn(*mut CharReader),
+    pub parse: unsafe extern "C" fn(*mut CharReader, *const i8, *const i8, *mut Value, *mut basic_string<i8>) -> bool,
 }
 
 /// * \brief Build a CharReader implementation.
@@ -54,7 +54,7 @@ pub struct CharReader_Impl {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CharReaderBuilder {
-    pub base: CharReader_Factory,
+    pub base: CharReaderFactory,
     /// Note: We use a Json::Value so that we can add data-members to this class
     /// without a major version bump.
     /// * Configuration of this builder.
@@ -95,13 +95,13 @@ pub struct CharReaderBuilder {
     ///  - If true, if the input starts with the Unicode byte order mark (BOM),
     ///    it is skipped.
     ///
-    /// You can examine `settings_` yourself to see the defaults. You can also
+    /// You can examine `settings` yourself to see the defaults. You can also
     /// write and read them just like any JSON Value.
     /// \sa setDefaults()
-    pub settings_: Value,
+    pub settings: Value,
 }
 
 impl rt::Destroy for CharReaderBuilder {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CharReaderBuilder) { Json_dtor_17501(this) }
+    unsafe fn destroy(this: *mut CharReaderBuilder) { destroy_33(this) }
 }

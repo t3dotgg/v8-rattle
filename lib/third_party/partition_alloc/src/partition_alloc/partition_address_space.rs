@@ -12,8 +12,8 @@ use crate::imports::zero_segment_size_;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PoolOffsetLookup {
-    pub base_address_: usize,
-    pub base_mask_: usize,
+    pub base_address: usize,
+    pub base_mask: usize,
 }
 
 /// Manages PartitionAlloc address space, which is split into pools.
@@ -26,5 +26,5 @@ pub struct PartitionAddressSpace {
 
 impl PartitionAddressSpace {
     #[inline(always)]
-    pub unsafe fn GetZeroSegmentSize() -> usize { *zero_segment_size_.p() }
+    pub unsafe fn get_zero_segment_size() -> usize { *zero_segment_size_.p() }
 }

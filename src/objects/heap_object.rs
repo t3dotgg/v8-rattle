@@ -4,2941 +4,148 @@
 //
 // From src/objects/heap-object-inl.h, src/objects/heap-object.h
 
-use crate::include::v8_internal::{Internals, kHeapObjectTag};
+use crate::include::v8_internal::{HEAP_OBJECT_TAG, Internals};
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::globals::{AcquireLoadTag, RelaxedLoadTag, kAcquireLoad, kRelaxedLoad};
-use crate::src::common::ptr_compr::{ReadMaybeUnalignedValue, WriteMaybeUnalignedValue};
-use crate::src::objects::casting::TryCast_HeapObject_Object_Tagged;
+use crate::src::common::globals::{ACQUIRE_LOAD, AcquireLoadTag, HeapObjectReferenceType, RELAXED_LOAD, RelaxedLoadTag};
+use crate::src::common::ptr_compr::{read_maybe_unaligned_value, write_maybe_unaligned_value};
+use crate::src::heap::heap_layout::AllowFrom;
+use crate::src::objects::instance_type;
+use crate::src::objects::casting::try_cast;
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::instance_type::{
+    is_abstract_code_map, is_accessor_info_map, is_accessor_pair_map, is_aliased_arguments_entry_map,
+    is_allocation_site_map, is_array_boilerplate_description_map, is_array_list_map, is_async_resume_task_map,
+    is_atom_regexp_data_map, is_bigint_map, is_byte_array_map, is_bytecode_array_map, is_bytecode_wrapper_map,
+    is_callable_js_function_map, is_callable_task_map, is_callback_task_map, is_cell_map, is_class_positions_map,
+    is_closure_feedback_cell_array_map, is_code_map, is_code_wrapper_map, is_cons_string_map, is_context_cell_map,
+    is_context_map_, is_cpp_gc_managed_base_map, is_cpp_heap_external_object_map, is_data_handler_map,
+    is_debug_info_map, is_descriptor_array_map, is_dictionary_template_info_map, is_embedder_data_array_map,
+    is_enum_cache_map, is_ephemeron_hash_table_map, is_error_stack_data_map, is_exposed_trusted_object_map,
+    is_external_string_map, is_feedback_cell_map, is_feedback_metadata_map, is_feedback_vector_map, is_filler_map,
+    is_fixed_array_base_map, is_fixed_array_exact_map, is_fixed_array_map, is_fixed_double_array_map, is_foreign_map,
+    is_free_space_map, is_function_template_info_map, is_function_template_rare_data_map, is_global_dictionary_map,
+    is_hash_table_map, is_heap_number_map_, is_hole_map, is_instruction_stream_map, is_interceptor_info_map,
+    is_internalized_string_map, is_interpreter_data_map, is_ir_regexp_data_map, is_js_api_object_map,
+    is_js_api_wrapper_object_map_, is_js_arguments_object_map_, is_js_array_buffer_map, is_js_array_buffer_view_map,
+    is_js_array_constructor_map, is_js_array_iterator_map, is_js_array_iterator_prototype_map, is_js_array_map_,
+    is_js_async_disposable_stack_map, is_js_async_function_object_map, is_js_async_generator_object_map,
+    is_js_bound_function_map, is_js_collator_map, is_js_collection_map, is_js_context_extension_object_map,
+    is_js_data_view_map, is_js_date_map, is_js_date_time_format_map, is_js_deferred_module_namespace_map,
+    is_js_display_names_map, is_js_disposable_stack_base_map, is_js_duration_format_map, is_js_error_map_,
+    is_js_external_object_map, is_js_finalization_registry_map, is_js_function_map,
+    is_js_function_or_bound_function_or_wrapped_function_map, is_js_function_with_prototype_map,
+    is_js_function_without_prototype_map_, is_js_generator_object_map, is_js_global_object_map_,
+    is_js_global_proxy_map_, is_js_iterator_prototype_map, is_js_list_format_map, is_js_locale_map,
+    is_js_map_iterator_map, is_js_map_iterator_prototype_map, is_js_map_map, is_js_message_object_map,
+    is_js_module_namespace_map_, is_js_number_format_map, is_js_object_exact_map, is_js_object_map_,
+    is_js_object_prototype_map, is_js_plural_rules_map, is_js_primitive_wrapper_map, is_js_promise_constructor_map,
+    is_js_promise_map, is_js_promise_prototype_map, is_js_proxy_map_, is_js_rab_gsab_data_view_map, is_js_raw_json_map,
+    is_js_receiver_map_, is_js_regexp_constructor_map, is_js_regexp_map, is_js_regexp_prototype_map,
+    is_js_relative_time_format_map, is_js_segment_iterator_map, is_js_segmenter_map, is_js_segments_map,
+    is_js_set_iterator_map, is_js_set_iterator_prototype_map, is_js_set_map, is_js_set_prototype_map,
+    is_js_set_value_iterator_map, is_js_shadow_realm_map, is_js_special_object_map, is_js_string_iterator_map,
+    is_js_string_iterator_prototype_map, is_js_sync_disposable_stack_map, is_js_temporal_duration_map,
+    is_js_temporal_instant_map, is_js_temporal_plain_date_map, is_js_temporal_plain_date_time_map,
+    is_js_temporal_plain_month_day_map, is_js_temporal_plain_time_map, is_js_temporal_plain_year_month_map,
+    is_js_temporal_zoned_date_time_map, is_js_typed_array_map_, is_js_typed_array_prototype_map,
+    is_js_weak_collection_map, is_js_weak_map_map, is_js_weak_ref_map, is_js_weak_set_map, is_js_wrapped_function_map,
+    is_jsv8_break_iterator_map, is_load_handler_map, is_map_map, is_module_map, is_module_request_map,
+    is_name_dictionary_map, is_name_map, is_name_to_index_hash_table_map, is_native_context_map,
+    is_number_dictionary_map, is_object_boilerplate_description_map, is_object_template_info_map, is_oddball_map,
+    is_ordered_hash_map_map, is_ordered_hash_set_map, is_ordered_name_dictionary_map, is_preparse_data_map,
+    is_primitive_heap_object_map, is_promise_capability_map, is_promise_fulfill_reaction_job_task_map,
+    is_promise_reaction_job_task_map, is_promise_reaction_map, is_promise_reject_reaction_job_task_map,
+    is_promise_resolve_thenable_job_task_map, is_property_array_map, is_property_cell_map, is_property_dictionary_map,
+    is_prototype_info_map, is_prototype_shared_closure_info_map, is_regexp_boilerplate_description_map,
+    is_regexp_data_map, is_regexp_data_wrapper_map, is_scope_info_map, is_script_context_table_map, is_script_map,
+    is_seq_string_map, is_shared_function_info_map, is_sliced_string_map, is_small_ordered_hash_map_map,
+    is_small_ordered_hash_set_map, is_small_ordered_name_dictionary_map, is_source_text_module_map,
+    is_stack_trace_info_map, is_store_handler_map, is_string_map_, is_symbol_map, is_synthetic_module_map,
+    is_template_info_map, is_template_object_description_map, is_thin_string_map, is_transition_array_map,
+    is_trusted_byte_array_map, is_trusted_fixed_array_map, is_trusted_object_map, is_tuple2_map,
+    is_typed_array_constructor_map, is_uncompiled_data_map, is_uncompiled_data_with_preparse_data_and_job_map,
+    is_uncompiled_data_with_preparse_data_map, is_uncompiled_data_without_preparse_data_map,
+    is_uncompiled_data_without_preparse_data_with_job_map, is_uninitialized_heap_number_map, is_wasm_array_map,
+    is_wasm_capi_function_data_map, is_wasm_continuation_object_map, is_wasm_custom_map_map_,
+    is_wasm_custom_map_wrapper_map, is_wasm_dispatch_table_map, is_wasm_exception_package_map,
+    is_wasm_exception_tag_map, is_wasm_exported_function_data_map, is_wasm_func_ref_map, is_wasm_function_data_map,
+    is_wasm_global_object_map, is_wasm_import_data_map, is_wasm_instance_object_map, is_wasm_memory_object_map,
+    is_wasm_module_object_map, is_wasm_object_map_, is_wasm_resume_data_map, is_wasm_string_view_iter_map,
+    is_wasm_struct_map, is_wasm_suspending_object_map, is_wasm_table_object_map, is_wasm_tag_object_map,
+    is_wasm_trusted_instance_data_map, is_wasm_type_info_map, is_wasm_value_object_map, is_weak_array_list_map,
+    is_weak_cell_map, is_weak_fixed_array_map, is_weak_homomorphic_fixed_array_map,
+};
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::map::Map;
 use crate::src::objects::map_word::MapWord;
-use crate::src::objects::object_predicates::{IsHeapObject, IsSmi_0_usize, IsSmi_Tagged_Object};
-use crate::src::objects::objects::WriteBarrierMode;
-use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49,
-};
+use crate::src::objects::object_predicates::{is_heap_object, is_smi, is_smi_object};
+use crate::src::objects::objects::{Object, WriteBarrierMode};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedMaybeObject, TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_field::{TaggedField, TaggedMember};
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::Union_Smi_b316;
+use crate::src::objects::union::UnionSwissNameDictionary;
 use crate::src::roots::roots::ReadOnlyRoots;
 use rt::offset_of;
 
-impl HeapObject {
-    // Include the non-inl header before the rest of the headers.
-
-    // Has to be the last include (doesn't have include guards):
-
-    /// During garbage collection, the map word of a heap object does not
-    /// necessarily contain a map pointer.
-    #[inline]
-    pub unsafe fn map_word_RelaxedLoadTag(this: *const Self, tag: RelaxedLoadTag) -> MapWord {
-        <TaggedField<MapWord>>::Relaxed_Load_Map_Word(Tagged_HeapObject::new_HeapObject_ptr(this))
-    }
-
-    /// Access the map word using acquire load and release store.
-    #[inline]
-    pub unsafe fn map_word(this: *const Self, tag: AcquireLoadTag) -> MapWord {
-        <TaggedField<MapWord>>::Acquire_Load_No_Unpack(Tagged_HeapObject::new_HeapObject_ptr(this), 0)
-    }
-
-    /// [map]: Contains a map which contains the object's reflective
-    /// information.
-    #[inline]
-    pub unsafe fn map(this: *const Self) -> internal_Tagged_c3d49<Map> {
-        Self::map_word_RelaxedLoadTag(this, kRelaxedLoad).ToMap()
-    }
-
-    /// Access the map using acquire load and release store.
-    #[inline]
-    pub unsafe fn map_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Map> {
-        Self::map_word(this, kAcquireLoad).ToMap()
-    }
-
-    /// Returns the heap object's size in bytes
-    #[inline]
-    pub unsafe fn Size(this: *const Self) -> i32 { Self::SizeFromMap(this, Self::map(this)) }
-
-    #[inline]
-    pub unsafe fn SafeSize(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
-        Self::SafeSizeFromMap(this, Self::map(this))
-    }
-}
-
-#[inline(always)]
-pub unsafe fn IsAbstractCode(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsAbstractCode(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsAccessorInfo(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsAccessorInfo_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsAccessorInfo_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsAccessorInfo(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsAccessorPair(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsAccessorPair_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsAccessorPair_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsAccessorPair(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsAliasedArgumentsEntry(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsAliasedArgumentsEntry_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsAliasedArgumentsEntry_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsAliasedArgumentsEntry(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsAllocationSite(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsAllocationSite_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsAllocationSite_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsAllocationSite(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsArrayBoilerplateDescription(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsArrayBoilerplateDescription_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsArrayBoilerplateDescription_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsArrayBoilerplateDescription(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsArrayList(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsArrayList(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsAsyncResumeTask(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsAsyncResumeTask_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsAsyncResumeTask_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsAsyncResumeTask(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsAtomRegExpData(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsAtomRegExpData(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsBigInt(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsBigInt_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsBigInt_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsBigInt(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsByteArray(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsByteArray_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsByteArray_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsByteArray(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsBytecodeArray(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsBytecodeArray_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsBytecodeArray_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsBytecodeArray(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsBytecodeWrapper(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsBytecodeWrapper_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsBytecodeWrapper_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsBytecodeWrapper(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsCallableJSFunction(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsCallableJSFunction_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsCallableJSFunction_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsCallableJSFunction(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsCallableTask(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsCallableTask(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsCallbackTask(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsCallbackTask_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsCallbackTask_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsCallbackTask(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsCell(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsCell_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsCell_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsCell(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsClassPositions(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsClassPositions_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsClassPositions_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsClassPositions(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsClosureFeedbackCellArray(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsClosureFeedbackCellArray(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsCode(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsCode_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsCode_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsCode(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsCodeWrapper(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsCodeWrapper_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsCodeWrapper_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsCodeWrapper(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsConsString(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsConsString(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsContext(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsContext_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsContext_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsContext(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsContextCell(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsContextCell_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsContextCell_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsContextCell(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsCppGCManagedBase(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsCppGCManagedBase_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsCppGCManagedBase_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsCppGCManagedBase(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsCppHeapExternalObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsCppHeapExternalObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsCppHeapExternalObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsCppHeapExternalObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsDataHandler(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsDataHandler_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsDataHandler_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsDataHandler(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsDebugInfo(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsDebugInfo(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsDescriptorArray(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsDescriptorArray_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsDescriptorArray_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsDescriptorArray(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsDictionaryTemplateInfo(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsDictionaryTemplateInfo_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsDictionaryTemplateInfo_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsDictionaryTemplateInfo(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsEmbedderDataArray(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsEmbedderDataArray(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsEnumCache(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsEnumCache(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsEphemeronHashTable(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsEphemeronHashTable(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsErrorStackData(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsErrorStackData_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsErrorStackData_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsErrorStackData(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsExposedTrustedObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsExposedTrustedObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsExternalOneByteString(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsExternalOneByteString_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsExternalOneByteString_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsExternalOneByteString(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsExternalString(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsExternalString_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsExternalString_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsExternalString(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsExternalTwoByteString(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsExternalTwoByteString_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsExternalTwoByteString_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsExternalTwoByteString(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsFeedbackCell(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsFeedbackCell_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsFeedbackCell_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsFeedbackCell(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsFeedbackMetadata(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsFeedbackMetadata(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsFeedbackVector(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsFeedbackVector_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsFeedbackVector_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsFeedbackVector(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsFiller(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsFiller(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsFixedArray(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsFixedArray_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsFixedArray_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsFixedArray(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsFixedArrayBase(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsFixedArrayBase_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsFixedArrayBase_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsFixedArrayBase(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsFixedArrayExact(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsFixedArrayExact_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsFixedArrayExact_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsFixedArrayExact(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsFixedDoubleArray(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsFixedDoubleArray_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsFixedDoubleArray_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsFixedDoubleArray(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsForeign(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsForeign_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsForeign_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsForeign(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsFreeSpace(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsFreeSpace(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsFreeSpaceOrFiller(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsFreeSpaceOrFiller(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsFunctionTemplateInfo(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsFunctionTemplateInfo_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsFunctionTemplateInfo_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsFunctionTemplateInfo(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsFunctionTemplateRareData(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsFunctionTemplateRareData_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsFunctionTemplateRareData_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsFunctionTemplateRareData(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsGlobalDictionary(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsGlobalDictionary(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsHashTable(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsHashTable(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsHeapNumber(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsHeapNumber_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsHeapNumber_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsHeapNumber(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsHole(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsHole(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsInstructionStream(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsInstructionStream(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsInterceptorInfo(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsInterceptorInfo(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsInternalizedString(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsInternalizedString_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsInternalizedString_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsInternalizedString(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsInterpreterData(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsInterpreterData_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsInterpreterData_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsInterpreterData(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsIrRegExpData(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsIrRegExpData(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSApiObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSApiObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSApiObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSApiObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSApiWrapperObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSApiWrapperObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSArgumentsObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSArgumentsObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSArgumentsObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSArgumentsObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSArray(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSArray_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSArray_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSArray(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSArrayBuffer(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSArrayBuffer_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSArrayBuffer_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSArrayBuffer(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSArrayBufferView(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSArrayBufferView_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSArrayBufferView_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSArrayBufferView(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSArrayConstructor(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSArrayConstructor(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSArrayIterator(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSArrayIterator(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSArrayIteratorPrototype(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSArrayIteratorPrototype(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSAsyncDisposableStack(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSAsyncDisposableStack_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSAsyncDisposableStack_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSAsyncDisposableStack(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSAsyncFunctionObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSAsyncFunctionObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSAsyncGeneratorObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSAsyncGeneratorObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSBoundFunction(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSBoundFunction_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSBoundFunction_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSBoundFunction(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSCollator(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSCollator_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSCollator_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSCollator(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSCollection(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSCollection(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSContextExtensionObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSContextExtensionObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSContextExtensionObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSContextExtensionObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSDataView(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSDataView_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSDataView_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSDataView(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSDate(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSDate_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSDate_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSDate(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSDateTimeFormat(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSDateTimeFormat_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSDateTimeFormat_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSDateTimeFormat(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSDeferredModuleNamespace(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSDeferredModuleNamespace_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSDeferredModuleNamespace_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSDeferredModuleNamespace(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSDisplayNames(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSDisplayNames_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSDisplayNames_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSDisplayNames(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSDisposableStackBase(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSDisposableStackBase(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSDurationFormat(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSDurationFormat_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSDurationFormat_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSDurationFormat(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSError(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSError_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSError_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSError(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSExternalObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSExternalObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSExternalObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSExternalObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSFinalizationRegistry(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSFinalizationRegistry_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSFinalizationRegistry_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSFinalizationRegistry(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSFunction(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSFunction_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSFunction_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSFunction(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSFunctionOrBoundFunctionOrWrappedFunction(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho)
-        && IsJSFunctionOrBoundFunctionOrWrappedFunction_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSFunctionOrBoundFunctionOrWrappedFunction_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSFunctionOrBoundFunctionOrWrappedFunction(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSFunctionWithPrototype(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSFunctionWithPrototype_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSFunctionWithPrototype_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSFunctionWithPrototype(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSFunctionWithoutPrototype(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSFunctionWithoutPrototype_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSFunctionWithoutPrototype_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSFunctionWithoutPrototype(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSGeneratorObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSGeneratorObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSGeneratorObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSGeneratorObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSGlobalObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSGlobalObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSGlobalObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSGlobalObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSGlobalProxy(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSGlobalProxy_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSGlobalProxy_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSGlobalProxy(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSIteratorPrototype(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSIteratorPrototype(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSListFormat(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSListFormat_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSListFormat_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSListFormat(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSLocale(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSLocale_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSLocale_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSLocale(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSMap(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSMap_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSMap_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSMap(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSMapIterator(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSMapIterator_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSMapIterator_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSMapIterator(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSMapIteratorPrototype(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSMapIteratorPrototype(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSMessageObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSMessageObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSMessageObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSMessageObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSModuleNamespace(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSModuleNamespace_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSModuleNamespace_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSModuleNamespace(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSNumberFormat(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSNumberFormat_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSNumberFormat_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSNumberFormat(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSObject(map_object)
+#[inline]
+pub unsafe fn eq(obj: *const HeapObject, ptr: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>) -> bool {
+    TaggedHeapObject::from_heap_object(obj).base.eq(ptr)
 }
 
 #[inline]
-pub unsafe fn IsJSObjectExact(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSObjectExact_Tagged_HeapObject(ho)
-}
-
-#[inline]
-pub unsafe fn IsJSObjectExact_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSObjectExact(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSObjectPrototype(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSObjectPrototype(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSPluralRules(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSPluralRules_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSPluralRules_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSPluralRules(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSPrimitiveWrapper(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSPrimitiveWrapper_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSPrimitiveWrapper_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSPrimitiveWrapper(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSPromise(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSPromise_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSPromise_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSPromise(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSPromiseConstructor(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSPromiseConstructor(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSPromisePrototype(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSPromisePrototype(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSProxy(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSProxy_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSProxy_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSProxy(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSRabGsabDataView(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSRabGsabDataView_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSRabGsabDataView_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSRabGsabDataView(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSRawJson(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSRawJson_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSRawJson_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSRawJson(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSReceiver(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSReceiver_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSReceiver_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSReceiver(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSRegExp(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSRegExp_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSRegExp_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSRegExp(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSRegExpConstructor(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSRegExpConstructor(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSRegExpPrototype(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSRegExpPrototype(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSRelativeTimeFormat(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSRelativeTimeFormat_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSRelativeTimeFormat_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSRelativeTimeFormat(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSSegmentIterator(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSSegmentIterator_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSSegmentIterator_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSSegmentIterator(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSSegmenter(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSSegmenter_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSSegmenter_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSSegmenter(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSSegments(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSSegments_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSSegments_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSSegments(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSSet(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSSet_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSSet_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSSet(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSSetIterator(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSSetIterator_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSSetIterator_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSSetIterator(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSSetIteratorPrototype(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSSetIteratorPrototype(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSSetPrototype(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSSetPrototype(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSSetValueIterator(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSSetValueIterator(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSShadowRealm(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSShadowRealm_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSShadowRealm_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSShadowRealm(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSSpecialObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSSpecialObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSStringIterator(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSStringIterator(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSStringIteratorPrototype(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSStringIteratorPrototype(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSSyncDisposableStack(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSSyncDisposableStack_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSSyncDisposableStack_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSSyncDisposableStack(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTemporalDuration(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSTemporalDuration_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTemporalDuration_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSTemporalDuration(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTemporalInstant(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSTemporalInstant_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTemporalInstant_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSTemporalInstant(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTemporalPlainDate(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSTemporalPlainDate_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTemporalPlainDate_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSTemporalPlainDate(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTemporalPlainDateTime(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSTemporalPlainDateTime_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTemporalPlainDateTime_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSTemporalPlainDateTime(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTemporalPlainMonthDay(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSTemporalPlainMonthDay_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTemporalPlainMonthDay_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSTemporalPlainMonthDay(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTemporalPlainTime(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSTemporalPlainTime_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTemporalPlainTime_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSTemporalPlainTime(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTemporalPlainYearMonth(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSTemporalPlainYearMonth_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTemporalPlainYearMonth_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSTemporalPlainYearMonth(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTemporalZonedDateTime(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSTemporalZonedDateTime_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTemporalZonedDateTime_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSTemporalZonedDateTime(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTypedArray(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSTypedArray_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTypedArray_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSTypedArray(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSTypedArrayPrototype(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSTypedArrayPrototype(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSV8BreakIterator(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSV8BreakIterator_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSV8BreakIterator_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSV8BreakIterator(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSWeakCollection(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSWeakCollection_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSWeakCollection_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSWeakCollection(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSWeakMap(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSWeakMap_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSWeakMap_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSWeakMap(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSWeakRef(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSWeakRef_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSWeakRef_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSWeakRef(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSWeakSet(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSWeakSet_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSWeakSet_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSWeakSet(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSWrappedFunction(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsJSWrappedFunction_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsJSWrappedFunction_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsJSWrappedFunction(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsLoadHandler(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsLoadHandler_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsLoadHandler_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsLoadHandler(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsMap(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsMap_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsMap_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsMap(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsModule(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsModule_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsModule_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsModule(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsModuleRequest(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsModuleRequest_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsModuleRequest_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsModuleRequest(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsName(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsName_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsName_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsName(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsNameDictionary(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsNameDictionary_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsNameDictionary_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsNameDictionary(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsNameToIndexHashTable(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsNameToIndexHashTable_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsNameToIndexHashTable_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsNameToIndexHashTable(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsNativeContext(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsNativeContext_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsNativeContext_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsNativeContext(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsNumberDictionary(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsNumberDictionary_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsNumberDictionary_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsNumberDictionary(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsObjectBoilerplateDescription(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsObjectBoilerplateDescription_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsObjectBoilerplateDescription_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsObjectBoilerplateDescription(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsObjectTemplateInfo(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsObjectTemplateInfo_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsObjectTemplateInfo_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsObjectTemplateInfo(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsOddball(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsOddball_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsOddball_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsOddball(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsOrderedHashMap(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsOrderedHashMap(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsOrderedHashSet(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsOrderedHashSet_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsOrderedHashSet_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsOrderedHashSet(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsOrderedNameDictionary(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsOrderedNameDictionary(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsPreparseData(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsPreparseData(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsPrimitiveHeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsPrimitiveHeapObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsPromiseCapability(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsPromiseCapability_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsPromiseCapability_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsPromiseCapability(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsPromiseFulfillReactionJobTask(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsPromiseFulfillReactionJobTask(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsPromiseReaction(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsPromiseReaction_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsPromiseReaction_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsPromiseReaction(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsPromiseReactionJobTask(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsPromiseReactionJobTask_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsPromiseReactionJobTask_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsPromiseReactionJobTask(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsPromiseRejectReactionJobTask(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsPromiseRejectReactionJobTask(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsPromiseResolveThenableJobTask(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsPromiseResolveThenableJobTask_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsPromiseResolveThenableJobTask_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsPromiseResolveThenableJobTask(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsPropertyArray(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsPropertyArray_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsPropertyArray_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsPropertyArray(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsPropertyCell(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsPropertyCell_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsPropertyCell_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsPropertyCell(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsPropertyDictionary(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsPropertyDictionary_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsPropertyDictionary_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsPropertyDictionary(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsPrototypeInfo(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsPrototypeInfo_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsPrototypeInfo_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsPrototypeInfo(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsPrototypeSharedClosureInfo(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsPrototypeSharedClosureInfo_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsPrototypeSharedClosureInfo_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsPrototypeSharedClosureInfo(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsRegExpBoilerplateDescription(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsRegExpBoilerplateDescription_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsRegExpBoilerplateDescription_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsRegExpBoilerplateDescription(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsRegExpData(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsRegExpData_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsRegExpData_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsRegExpData(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsRegExpDataWrapper(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsRegExpDataWrapper_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsRegExpDataWrapper_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsRegExpDataWrapper(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsScopeInfo(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsScopeInfo_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsScopeInfo_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsScopeInfo(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsScript(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsScript_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsScript_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsScript(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsScriptContextTable(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsScriptContextTable_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsScriptContextTable_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsScriptContextTable(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsSeqOneByteString(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsSeqOneByteString_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsSeqOneByteString_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsSeqOneByteString(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsSeqString(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsSeqString_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsSeqString_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsSeqString(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsSeqTwoByteString(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsSeqTwoByteString_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsSeqTwoByteString_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsSeqTwoByteString(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsSharedFunctionInfo(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsSharedFunctionInfo_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsSharedFunctionInfo_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsSharedFunctionInfo(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsSlicedString(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsSlicedString_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsSlicedString_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsSlicedString(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsSmallOrderedHashMap(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsSmallOrderedHashMap(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsSmallOrderedHashSet(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsSmallOrderedHashSet(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsSmallOrderedNameDictionary(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsSmallOrderedNameDictionary(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsSourceTextModule(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsSourceTextModule_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsSourceTextModule_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsSourceTextModule(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsStackTraceInfo(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsStackTraceInfo_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsStackTraceInfo_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsStackTraceInfo(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsStoreHandler(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsStoreHandler_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsStoreHandler_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsStoreHandler(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsString(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsString_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsString_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsString(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsSymbol(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsSymbol_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsSymbol_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsSymbol(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsSyntheticModule(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsSyntheticModule(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsTemplateInfo(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsTemplateInfo_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsTemplateInfo_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsTemplateInfo(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsTemplateObjectDescription(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsTemplateObjectDescription_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsTemplateObjectDescription_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsTemplateObjectDescription(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsThinString(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsThinString_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsThinString_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsThinString(map_object)
-}
-
-#[inline]
-pub unsafe fn IsThinString_Tagged_HeapObject_AcquireLoadTag(obj: Tagged_HeapObject, p2: AcquireLoadTag) -> bool {
-    let map_object = HeapObject::map_AcquireLoadTag(obj.op_arrow(), kAcquireLoad);
-    crate::src::objects::instance_type::IsThinString(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsTransitionArray(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsTransitionArray(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsTrustedByteArray(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsTrustedByteArray_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsTrustedByteArray_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsTrustedByteArray(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsTrustedFixedArray(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsTrustedFixedArray_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsTrustedFixedArray_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsTrustedFixedArray(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsTrustedObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsTrustedObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsTrustedObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsTrustedObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsTuple2(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsTuple2_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsTuple2_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsTuple2(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsTypedArrayConstructor(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsTypedArrayConstructor(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsUncompiledData(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsUncompiledData_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsUncompiledData_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsUncompiledData(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsUncompiledDataWithPreparseData(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsUncompiledDataWithPreparseData_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsUncompiledDataWithPreparseData_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsUncompiledDataWithPreparseData(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsUncompiledDataWithPreparseDataAndJob(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsUncompiledDataWithPreparseDataAndJob(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsUncompiledDataWithoutPreparseData(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsUncompiledDataWithoutPreparseData_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsUncompiledDataWithoutPreparseData_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsUncompiledDataWithoutPreparseData(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsUncompiledDataWithoutPreparseDataWithJob(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsUncompiledDataWithoutPreparseDataWithJob(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsUninitializedHeapNumber(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsUninitializedHeapNumber_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsUninitializedHeapNumber_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsUninitializedHeapNumber(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmArray(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmArray_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmArray_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmArray(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmCapiFunctionData(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmCapiFunctionData_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmCapiFunctionData_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmCapiFunctionData(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmContinuationObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmContinuationObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmContinuationObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmContinuationObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmCustomMap(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmCustomMap_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmCustomMap_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmCustomMap(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmCustomMapWrapper(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmCustomMapWrapper_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmCustomMapWrapper_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmCustomMapWrapper(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmDispatchTable(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmDispatchTable(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmExceptionPackage(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmExceptionPackage_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmExceptionPackage_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmExceptionPackage(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmExceptionTag(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmExceptionTag_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmExceptionTag_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmExceptionTag(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmExportedFunctionData(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmExportedFunctionData_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmExportedFunctionData_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmExportedFunctionData(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmFuncRef(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmFuncRef_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmFuncRef_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmFuncRef(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmFunctionData(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmFunctionData_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmFunctionData_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmFunctionData(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmGlobalObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmGlobalObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmGlobalObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmGlobalObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmImportData(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmImportData_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmImportData_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmImportData(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmInstanceObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmInstanceObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmInstanceObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmInstanceObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmMemoryObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmMemoryObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmMemoryObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmMemoryObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmModuleObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmModuleObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmModuleObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmModuleObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmResumeData(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmResumeData_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmResumeData_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmResumeData(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmStringViewIter(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmStringViewIter_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmStringViewIter_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmStringViewIter(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmStruct(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmStruct_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmStruct_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmStruct(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmSuspendingObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmSuspendingObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmSuspendingObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmSuspendingObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmTableObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmTableObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmTableObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmTableObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmTagObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmTagObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmTagObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmTagObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmTrustedInstanceData(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmTrustedInstanceData(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmTypeInfo(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmTypeInfo_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmTypeInfo_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmTypeInfo(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmValueObject(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmValueObject_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWasmValueObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWasmValueObject(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWeakArrayList(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWeakArrayList_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWeakArrayList_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWeakArrayList(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWeakCell(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWeakCell(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWeakFixedArray(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWeakFixedArray_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWeakFixedArray_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWeakFixedArray(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsWeakHomomorphicFixedArray(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWeakHomomorphicFixedArray_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsWeakHomomorphicFixedArray_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    let map_object = HeapObject::map(obj.op_arrow());
-    crate::src::objects::instance_type::IsWeakHomomorphicFixedArray(map_object)
-}
-
-#[inline(always)]
-pub unsafe fn IsDependentCode(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsDependentCode_Tagged_HeapObject(ho)
-}
-
-#[inline(always)]
-pub unsafe fn IsDependentCode_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    IsWeakArrayList_Tagged_HeapObject(obj)
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_ByteArray {
-    pub _empty: u8,
-}
-
-impl CastTraits_ByteArray {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_Object) -> bool { IsByteArray(value) }
-
-    #[inline]
-    pub unsafe fn AllowFrom_Tagged_HeapObject(value: Tagged_HeapObject) -> bool { IsByteArray_Tagged_HeapObject(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_ExternalOneByteString {
-    pub _empty: u8,
-}
-
-impl CastTraits_ExternalOneByteString {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_HeapObject) -> bool { IsExternalOneByteString_Tagged_HeapObject(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_ExternalString {
-    pub _empty: u8,
-}
-
-impl CastTraits_ExternalString {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_HeapObject) -> bool { IsExternalString_Tagged_HeapObject(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_FixedArray {
-    pub _empty: u8,
-}
-
-impl CastTraits_FixedArray {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_Object) -> bool { IsFixedArray(value) }
-
-    #[inline]
-    pub unsafe fn AllowFrom_Tagged_HeapObject(value: Tagged_HeapObject) -> bool {
-        IsFixedArray_Tagged_HeapObject(value)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_FreeSpace {
-    pub _empty: u8,
-}
-
-impl CastTraits_FreeSpace {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_HeapObject) -> bool { IsFreeSpace(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_HeapNumber {
-    pub _empty: u8,
-}
-
-impl CastTraits_HeapNumber {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_Object) -> bool { IsHeapNumber(value) }
-
-    #[inline]
-    pub unsafe fn AllowFrom_Tagged_HeapObject(value: Tagged_HeapObject) -> bool {
-        IsHeapNumber_Tagged_HeapObject(value)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_InternalizedString {
-    pub _empty: u8,
-}
-
-impl CastTraits_InternalizedString {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_Object) -> bool { IsInternalizedString(value) }
-
-    #[inline]
-    pub unsafe fn AllowFrom_Tagged_HeapObject(value: Tagged_HeapObject) -> bool {
-        IsInternalizedString_Tagged_HeapObject(value)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_JSProxy {
-    pub _empty: u8,
-}
-
-impl CastTraits_JSProxy {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_HeapObject) -> bool { IsJSProxy_Tagged_HeapObject(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_Map {
-    pub _empty: u8,
-}
-
-impl CastTraits_Map {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_Object) -> bool { IsMap(value) }
-
-    #[inline]
-    pub unsafe fn AllowFrom_Tagged_HeapObject(value: Tagged_HeapObject) -> bool { IsMap_Tagged_HeapObject(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_Name {
-    pub _empty: u8,
-}
-
-impl CastTraits_Name {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_HeapObject) -> bool { IsName_Tagged_HeapObject(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_ScopeInfo {
-    pub _empty: u8,
-}
-
-impl CastTraits_ScopeInfo {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_Object) -> bool { IsScopeInfo(value) }
-
-    #[inline]
-    pub unsafe fn AllowFrom_Tagged_HeapObject(value: Tagged_HeapObject) -> bool { IsScopeInfo_Tagged_HeapObject(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_SeqOneByteString {
-    pub _empty: u8,
-}
-
-impl CastTraits_SeqOneByteString {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_HeapObject) -> bool { IsSeqOneByteString_Tagged_HeapObject(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_SlicedString {
-    pub _empty: u8,
-}
-
-impl CastTraits_SlicedString {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_Object) -> bool { IsSlicedString(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_String_ {
-    pub _empty: u8,
-}
-
-impl CastTraits_String_ {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_Object) -> bool { IsString(value) }
-
-    #[inline]
-    pub unsafe fn AllowFrom_Tagged_HeapObject(value: Tagged_HeapObject) -> bool { IsString_Tagged_HeapObject(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_Symbol {
-    pub _empty: u8,
-}
-
-impl CastTraits_Symbol {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_Object) -> bool { IsSymbol(value) }
-
-    #[inline]
-    pub unsafe fn AllowFrom_Tagged_HeapObject(value: Tagged_HeapObject) -> bool { IsSymbol_Tagged_HeapObject(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_ThinString {
-    pub _empty: u8,
-}
-
-impl CastTraits_ThinString {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_HeapObject) -> bool { IsThinString_Tagged_HeapObject(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_AccessorPair {
-    pub _empty: u8,
-}
-
-impl CastTraits_AccessorPair {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_Object) -> bool { IsAccessorPair(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_ArrayBoilerplateDescription {
-    pub _empty: u8,
-}
-
-impl CastTraits_ArrayBoilerplateDescription {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_HeapObject) -> bool { IsArrayBoilerplateDescription_Tagged_HeapObject(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_PrototypeInfo {
-    pub _empty: u8,
-}
-
-impl CastTraits_PrototypeInfo {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_Object) -> bool { IsPrototypeInfo(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_PrototypeSharedClosureInfo {
-    pub _empty: u8,
-}
-
-impl CastTraits_PrototypeSharedClosureInfo {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_Object) -> bool { IsPrototypeSharedClosureInfo(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_RegExpDataWrapper {
-    pub _empty: u8,
-}
-
-impl CastTraits_RegExpDataWrapper {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_HeapObject) -> bool { IsRegExpDataWrapper_Tagged_HeapObject(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_Script {
-    pub _empty: u8,
-}
-
-impl CastTraits_Script {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_Object) -> bool { IsScript(value) }
-
-    #[inline]
-    pub unsafe fn AllowFrom_Tagged_HeapObject(value: Tagged_HeapObject) -> bool { IsScript_Tagged_HeapObject(value) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CastTraits_Tuple2 {
-    pub _empty: u8,
-}
-
-impl CastTraits_Tuple2 {
-    #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_Object) -> bool { IsTuple2(value) }
-
-    #[inline]
-    pub unsafe fn AllowFrom_Tagged_HeapObject(value: Tagged_HeapObject) -> bool { IsTuple2_Tagged_HeapObject(value) }
-}
-
-#[inline]
-pub unsafe fn IsJSError_HeapObject_ptr(obj: *const HeapObject) -> bool {
-    IsJSError_Tagged_HeapObject(Tagged_HeapObject::new_HeapObject_ptr(obj))
-}
-
-#[inline]
-pub unsafe fn op_eq(obj: *const HeapObject, ptr: TaggedImpl<1, usize>) -> bool {
-    Tagged_HeapObject::new_HeapObject_ptr(obj).base.op_eq::<1>(ptr)
-}
-
-#[inline]
-pub unsafe fn op_eq_TaggedImpl_1_usize(ptr: TaggedImpl<1, usize>, obj: *const HeapObject) -> bool {
-    ptr.op_eq::<1>(Tagged_HeapObject::new_HeapObject_ptr(obj).base)
+pub unsafe fn eq_tagged_impl(
+    ptr: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
+    obj: *const HeapObject,
+) -> bool {
+    ptr.eq(TaggedHeapObject::from_heap_object(obj).base)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationWitness {
-    pub object_: Tagged_HeapObject,
-    pub roots_: ReadOnlyRoots,
-    pub write_barrier_mode_: WriteBarrierMode,
+    pub object: TaggedHeapObject,
+    pub roots: ReadOnlyRoots,
+    pub write_barrier_mode: WriteBarrierMode,
 }
 
 impl AllocationWitness {
     #[inline]
-    pub unsafe fn object(this: *const Self) -> *mut HeapObject { (*this).object_.op_deref() }
+    pub unsafe fn object(this: *const Self) -> *mut HeapObject { (*this).object.deref() }
 
     #[inline]
-    pub unsafe fn roots(this: *const Self) -> ReadOnlyRoots { (*this).roots_ }
+    pub unsafe fn roots(this: *const Self) -> ReadOnlyRoots { (*this).roots }
 
     #[inline]
-    pub unsafe fn write_barrier_mode(this: *const Self) -> WriteBarrierMode { (*this).write_barrier_mode_ }
+    pub unsafe fn write_barrier_mode(this: *const Self) -> WriteBarrierMode { (*this).write_barrier_mode }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapObject {
-    pub map_: TaggedMember<Map>,
+    pub map: TaggedMember<Map>,
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum VerificationMode {
+    SafeMapTransition,
+    PotentialLayoutChange,
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum EmitWriteBarrier {
+    Yes,
+    No,
 }
 
 impl HeapObject {
     /// Converts an address to a HeapObject pointer.
     #[inline]
-    pub unsafe fn FromAddress(address: usize) -> Tagged_HeapObject {
-        Tagged_HeapObject::new_usize(address.wrapping_add(kHeapObjectTag as usize))
+    pub unsafe fn from_address(address: usize) -> TaggedHeapObject {
+        TaggedHeapObject::with_ptr(address.wrapping_add(HEAP_OBJECT_TAG as usize))
     }
 
     /// Returns the address of this HeapObject.
@@ -2948,69 +155,3278 @@ impl HeapObject {
     /// Compatibility with old code expecting HeapObject to be a tagged wrapper.
     /// TODO(leszeks): Remove this.
     #[inline]
-    pub unsafe fn ptr(this: *const Self) -> usize { Self::address(this).wrapping_add(kHeapObjectTag as usize) }
+    pub unsafe fn ptr(this: *const Self) -> usize { Self::address(this).wrapping_add(HEAP_OBJECT_TAG as usize) }
 
     #[inline]
-    pub unsafe fn ReadField<T: Copy>(this: *const Self, offset: usize) -> T {
-        ReadMaybeUnalignedValue::<T>(Self::field_address(this, offset))
+    pub unsafe fn read_field<T: Copy>(this: *const Self, offset: usize) -> T {
+        read_maybe_unaligned_value::<T>(Self::field_address(this, offset))
     }
 
     #[inline]
-    pub unsafe fn WriteField<T: Copy>(this: *const Self, offset: usize, value: T) {
-        WriteMaybeUnalignedValue::<T>(Self::field_address(this, offset), value);
+    pub unsafe fn write_field<T: Copy>(this: *const Self, offset: usize, value: T) {
+        write_maybe_unaligned_value::<T>(Self::field_address(this, offset), value);
     }
 
     /// Static overwrites of TaggedImpl's IsSmi/IsHeapObject, to avoid conflicts
-    /// with IsSmi(Tagged<HeapObject>) inside HeapObject subclasses' methods.
-    pub unsafe fn IsSmi<T: Copy>(obj: internal_Tagged_351e1<T, Tagged_Object>) -> bool { IsSmi_Tagged_Object(obj.base) }
+    /// with is_smi(Tagged<HeapObject>) inside HeapObject subclasses' methods.
+    pub unsafe fn is_smi<T: Copy>(obj: TaggedUnion<T, TaggedObject>) -> bool { is_smi_object(obj.base) }
 
     #[inline]
     pub unsafe fn field_address(this: *const Self, offset: usize) -> usize { Self::address(this).wrapping_add(offset) }
 }
 
-pub type HeapObject_VerificationMode = i32;
-pub mod heap_object_verification_mode {
-    pub const kSafeMapTransition: i32 = 0;
-    pub const kPotentialLayoutChange: i32 = 1;
-}
-
-pub type HeapObject_EmitWriteBarrier = i32;
-pub mod heap_object_emit_write_barrier {
-    pub const kYes: i32 = 0;
-    pub const kNo: i32 = 1;
+impl EmitWriteBarrier {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn emit_write_barrier(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 impl HeapObject {
     #[inline]
-    pub unsafe fn op_new(size: usize, witness: *const AllocationWitness) -> *mut rt::c_void {
+    pub unsafe fn operator_new(size: usize, witness: *const AllocationWitness) -> *mut rt::c_void {
         AllocationWitness::object(witness) as *mut rt::c_void
     }
 }
 
-const _: () = assert!(offset_of!(HeapObject, map_) == Internals::kHeapObjectMapOffset as usize);
+const _: () = assert!(offset_of!(HeapObject, map) == Internals::HEAP_OBJECT_MAP_OFFSET as usize);
 
 impl HeapObject {
-    pub unsafe fn IsSmi_Object(obj: Tagged_Object) -> bool { IsSmi_Tagged_Object(obj) }
+    pub unsafe fn is_smi_object(obj: TaggedObject) -> bool { is_smi_object(obj) }
 
-    pub unsafe fn IsSmi_MaybeObject(obj: Tagged_MaybeObject) -> bool { IsSmi_0_usize(obj.base) }
+    pub unsafe fn is_smi_maybe_object(obj: TaggedMaybeObject) -> bool { is_smi(obj.base) }
 
-    pub unsafe fn IsHeapObject_Object(obj: Tagged_Object) -> bool { IsHeapObject(obj) }
+    pub unsafe fn is_heap_object_object(obj: TaggedObject) -> bool { is_heap_object(obj) }
 
-    pub unsafe fn IsHeapObject_0a81(obj: internal_Tagged_351e1<Union_Smi_b316, Tagged_Object>) -> bool {
-        IsHeapObject(obj.base)
+    pub unsafe fn is_heap_object_smi(obj: TaggedUnion<UnionSwissNameDictionary, TaggedObject>) -> bool {
+        is_heap_object(obj.base)
     }
 }
 
-impl Tagged_HeapObject {
+impl TaggedHeapObject {
     /// Define Tagged<HeapObject> now that HeapObject exists.
     #[inline(always)]
-    pub unsafe fn op_deref(self) -> *mut HeapObject { self.ToRawPtr() }
+    pub unsafe fn deref(self) -> *mut HeapObject { self.to_raw_ptr() }
 
     #[inline(always)]
-    pub unsafe fn op_arrow(self) -> *mut HeapObject { self.ToRawPtr() }
+    pub unsafe fn arrow(self) -> *mut HeapObject { self.to_raw_ptr() }
 
     #[inline(always)]
-    pub unsafe fn ToRawPtr(self) -> *mut HeapObject { self.address() as *mut HeapObject }
+    pub unsafe fn to_raw_ptr(self) -> *mut HeapObject { self.address() as *mut HeapObject }
+}
+
+impl HeapObject {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// During garbage collection, the map word of a heap object does not
+    /// necessarily contain a map pointer.
+    #[inline]
+    pub unsafe fn map_word(this: *const Self, tag: RelaxedLoadTag) -> MapWord {
+        <TaggedField<MapWord>>::relaxed_load_map_word(TaggedHeapObject::from_heap_object(this))
+    }
+
+    /// Access the map word using acquire load and release store.
+    #[inline]
+    pub unsafe fn map_word_acquire_load_tag(this: *const Self, tag: AcquireLoadTag) -> MapWord {
+        <TaggedField<MapWord>>::acquire_load_no_unpack(TaggedHeapObject::from_heap_object(this), 0)
+    }
+
+    /// [map]: Contains a map which contains the object's reflective
+    /// information.
+    #[inline]
+    pub unsafe fn map(this: *const Self) -> Tagged<Map> { Self::map_word(this, RELAXED_LOAD).to_map() }
+
+    /// Access the map using acquire load and release store.
+    #[inline]
+    pub unsafe fn map_with_tag(this: *const Self, tag: AcquireLoadTag) -> Tagged<Map> {
+        Self::map_word_acquire_load_tag(this, ACQUIRE_LOAD).to_map()
+    }
+
+    /// Returns the heap object's size in bytes
+    #[inline]
+    pub unsafe fn size(this: *const Self) -> i32 { Self::size_from_map(this, Self::map(this)) }
+
+    #[inline]
+    pub unsafe fn safe_size(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
+        Self::safe_size_from_map(this, Self::map(this))
+    }
+}
+
+#[inline(always)]
+pub unsafe fn is_abstract_code(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_abstract_code_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_accessor_info(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_accessor_info_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_accessor_info_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_accessor_info_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_accessor_pair(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_accessor_pair_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_accessor_pair_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_accessor_pair_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_aliased_arguments_entry(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_aliased_arguments_entry_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_aliased_arguments_entry_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_aliased_arguments_entry_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_allocation_site(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_allocation_site_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_allocation_site_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_allocation_site_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_array_boilerplate_description(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_array_boilerplate_description_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_array_boilerplate_description_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_array_boilerplate_description_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_array_list(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_array_list_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_async_resume_task(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_async_resume_task_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_async_resume_task_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_async_resume_task_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_atom_regexp_data(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_atom_regexp_data_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_bigint(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_bigint_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_bigint_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_bigint_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_byte_array(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_byte_array_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_byte_array_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_byte_array_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_bytecode_array(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_bytecode_array_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_bytecode_array_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_bytecode_array_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_bytecode_wrapper(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_bytecode_wrapper_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_bytecode_wrapper_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_bytecode_wrapper_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_callable_js_function(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_callable_js_function_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_callable_js_function_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_callable_js_function_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_callable_task(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_callable_task_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_callback_task(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_callback_task_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_callback_task_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_callback_task_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_cell(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_cell_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_cell_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_cell_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_class_positions(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_class_positions_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_class_positions_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_class_positions_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_closure_feedback_cell_array(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_closure_feedback_cell_array_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_code(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_code_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_code_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_code_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_code_wrapper(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_code_wrapper_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_code_wrapper_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_code_wrapper_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_cons_string(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_cons_string_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_context(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_context_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_context_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_context_map_(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_context_cell(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_context_cell_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_context_cell_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_context_cell_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_cpp_gc_managed_base(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_cpp_gc_managed_base_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_cpp_gc_managed_base_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_cpp_gc_managed_base_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_cpp_heap_external_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_cpp_heap_external_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_cpp_heap_external_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_cpp_heap_external_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_data_handler(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_data_handler_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_data_handler_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_data_handler_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_debug_info(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_debug_info_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_descriptor_array(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_descriptor_array_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_descriptor_array_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_descriptor_array_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_dictionary_template_info(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_dictionary_template_info_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_dictionary_template_info_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_dictionary_template_info_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_embedder_data_array(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_embedder_data_array_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_enum_cache(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_enum_cache_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_ephemeron_hash_table(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_ephemeron_hash_table_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_error_stack_data(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_error_stack_data_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_error_stack_data_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_error_stack_data_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_exposed_trusted_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_exposed_trusted_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_external_one_byte_string(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_external_one_byte_string_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_external_one_byte_string_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    instance_type::is_external_one_byte_string(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_external_string(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_external_string_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_external_string_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_external_string_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_external_two_byte_string(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_external_two_byte_string_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_external_two_byte_string_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    instance_type::is_external_two_byte_string(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_feedback_cell(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_feedback_cell_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_feedback_cell_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_feedback_cell_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_feedback_metadata(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_feedback_metadata_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_feedback_vector(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_feedback_vector_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_feedback_vector_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_feedback_vector_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_filler(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_filler_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_fixed_array(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_fixed_array_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_fixed_array_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_fixed_array_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_fixed_array_base(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_fixed_array_base_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_fixed_array_base_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_fixed_array_base_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_fixed_array_exact(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_fixed_array_exact_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_fixed_array_exact_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_fixed_array_exact_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_fixed_double_array(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_fixed_double_array_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_fixed_double_array_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_fixed_double_array_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_foreign(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_foreign_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_foreign_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_foreign_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_free_space(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_free_space_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_free_space_or_filler(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    instance_type::is_free_space_or_filler(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_function_template_info(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_function_template_info_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_function_template_info_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_function_template_info_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_function_template_rare_data(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_function_template_rare_data_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_function_template_rare_data_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_function_template_rare_data_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_global_dictionary(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_global_dictionary_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_hash_table(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_hash_table_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_heap_number(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_heap_number_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_heap_number_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_heap_number_map_(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_hole(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_hole_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_instruction_stream(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_instruction_stream_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_interceptor_info(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_interceptor_info_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_internalized_string(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_internalized_string_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_internalized_string_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_internalized_string_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_interpreter_data(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_interpreter_data_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_interpreter_data_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_interpreter_data_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_ir_regexp_data(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_ir_regexp_data_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_api_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_api_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_api_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_api_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_api_wrapper_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_api_wrapper_object_map_(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_arguments_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_arguments_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_arguments_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_arguments_object_map_(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_array(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_array_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_array_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_array_map_(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_array_buffer(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_array_buffer_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_array_buffer_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_array_buffer_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_array_buffer_view(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_array_buffer_view_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_array_buffer_view_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_array_buffer_view_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_array_constructor(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_array_constructor_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_array_iterator(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_array_iterator_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_array_iterator_prototype(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_array_iterator_prototype_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_async_disposable_stack(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_async_disposable_stack_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_async_disposable_stack_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_async_disposable_stack_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_async_function_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_async_function_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_async_generator_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_async_generator_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_bound_function(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_bound_function_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_bound_function_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_bound_function_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_collator(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_collator_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_collator_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_collator_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_collection(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_collection_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_context_extension_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_context_extension_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_context_extension_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_context_extension_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_data_view(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_data_view_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_data_view_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_data_view_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_date(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_date_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_date_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_date_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_date_time_format(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_date_time_format_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_date_time_format_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_date_time_format_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_deferred_module_namespace(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_deferred_module_namespace_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_deferred_module_namespace_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_deferred_module_namespace_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_display_names(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_display_names_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_display_names_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_display_names_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_disposable_stack_base(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_disposable_stack_base_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_duration_format(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_duration_format_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_duration_format_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_duration_format_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_error(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_error_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_error_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_error_map_(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_external_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_external_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_external_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_external_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_finalization_registry(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_finalization_registry_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_finalization_registry_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_finalization_registry_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_function(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_function_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_function_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_function_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_function_or_bound_function_or_wrapped_function(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_function_or_bound_function_or_wrapped_function_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_function_or_bound_function_or_wrapped_function_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_function_or_bound_function_or_wrapped_function_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_function_with_prototype(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_function_with_prototype_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_function_with_prototype_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_function_with_prototype_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_function_without_prototype(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_function_without_prototype_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_function_without_prototype_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_function_without_prototype_map_(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_generator_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_generator_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_generator_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_generator_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_global_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_global_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_global_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_global_object_map_(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_global_proxy(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_global_proxy_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_global_proxy_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_global_proxy_map_(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_iterator_prototype(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_iterator_prototype_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_list_format(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_list_format_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_list_format_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_list_format_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_locale(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_locale_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_locale_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_locale_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_map(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_map_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_map_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_map_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_map_iterator(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_map_iterator_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_map_iterator_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_map_iterator_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_map_iterator_prototype(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_map_iterator_prototype_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_message_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_message_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_message_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_message_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_module_namespace(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_module_namespace_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_module_namespace_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_module_namespace_map_(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_number_format(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_number_format_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_number_format_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_number_format_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_object_map_(map_object)
+}
+
+#[inline]
+pub unsafe fn is_js_object_exact(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_object_exact_heap_object(ho)
+}
+
+#[inline]
+pub unsafe fn is_js_object_exact_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_object_exact_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_object_prototype(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_object_prototype_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_plural_rules(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_plural_rules_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_plural_rules_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_plural_rules_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_primitive_wrapper(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_primitive_wrapper_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_primitive_wrapper_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_primitive_wrapper_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_promise(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_promise_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_promise_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_promise_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_promise_constructor(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_promise_constructor_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_promise_prototype(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_promise_prototype_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_proxy(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_proxy_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_proxy_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_proxy_map_(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_rab_gsab_data_view(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_rab_gsab_data_view_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_rab_gsab_data_view_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_rab_gsab_data_view_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_raw_json(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_raw_json_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_raw_json_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_raw_json_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_receiver(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_receiver_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_receiver_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_receiver_map_(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_regexp(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_regexp_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_regexp_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_regexp_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_regexp_constructor(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_regexp_constructor_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_regexp_prototype(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_regexp_prototype_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_relative_time_format(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_relative_time_format_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_relative_time_format_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_relative_time_format_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_segment_iterator(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_segment_iterator_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_segment_iterator_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_segment_iterator_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_segmenter(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_segmenter_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_segmenter_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_segmenter_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_segments(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_segments_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_segments_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_segments_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_set(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_set_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_set_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_set_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_set_iterator(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_set_iterator_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_set_iterator_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_set_iterator_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_set_iterator_prototype(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_set_iterator_prototype_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_set_prototype(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_set_prototype_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_set_value_iterator(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_set_value_iterator_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_shadow_realm(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_shadow_realm_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_shadow_realm_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_shadow_realm_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_special_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_special_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_string_iterator(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_string_iterator_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_string_iterator_prototype(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_string_iterator_prototype_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_sync_disposable_stack(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_sync_disposable_stack_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_sync_disposable_stack_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_sync_disposable_stack_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_temporal_duration(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_temporal_duration_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_temporal_duration_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_temporal_duration_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_temporal_instant(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_temporal_instant_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_temporal_instant_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_temporal_instant_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_temporal_plain_date(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_temporal_plain_date_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_temporal_plain_date_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_temporal_plain_date_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_temporal_plain_date_time(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_temporal_plain_date_time_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_temporal_plain_date_time_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_temporal_plain_date_time_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_temporal_plain_month_day(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_temporal_plain_month_day_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_temporal_plain_month_day_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_temporal_plain_month_day_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_temporal_plain_time(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_temporal_plain_time_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_temporal_plain_time_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_temporal_plain_time_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_temporal_plain_year_month(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_temporal_plain_year_month_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_temporal_plain_year_month_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_temporal_plain_year_month_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_temporal_zoned_date_time(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_temporal_zoned_date_time_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_temporal_zoned_date_time_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_temporal_zoned_date_time_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_typed_array(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_typed_array_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_typed_array_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_typed_array_map_(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_typed_array_prototype(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_typed_array_prototype_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_jsv8_break_iterator(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_jsv8_break_iterator_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_jsv8_break_iterator_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_jsv8_break_iterator_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_weak_collection(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_weak_collection_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_weak_collection_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_weak_collection_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_weak_map(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_weak_map_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_weak_map_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_weak_map_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_weak_ref(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_weak_ref_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_weak_ref_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_weak_ref_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_weak_set(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_weak_set_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_weak_set_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_weak_set_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_wrapped_function(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_js_wrapped_function_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_js_wrapped_function_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_js_wrapped_function_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_load_handler(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_load_handler_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_load_handler_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_load_handler_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_map(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_map_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_map_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_map_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_module(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_module_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_module_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_module_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_module_request(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_module_request_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_module_request_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_module_request_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_name(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_name_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_name_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_name_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_name_dictionary(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_name_dictionary_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_name_dictionary_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_name_dictionary_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_name_to_index_hash_table(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_name_to_index_hash_table_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_name_to_index_hash_table_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_name_to_index_hash_table_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_native_context(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_native_context_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_native_context_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_native_context_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_number_dictionary(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_number_dictionary_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_number_dictionary_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_number_dictionary_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_object_boilerplate_description(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_object_boilerplate_description_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_object_boilerplate_description_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_object_boilerplate_description_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_object_template_info(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_object_template_info_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_object_template_info_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_object_template_info_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_oddball(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_oddball_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_oddball_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_oddball_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_ordered_hash_map(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_ordered_hash_map_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_ordered_hash_set(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_ordered_hash_set_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_ordered_hash_set_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_ordered_hash_set_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_ordered_name_dictionary(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_ordered_name_dictionary_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_preparse_data(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_preparse_data_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_primitive_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_primitive_heap_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_promise_capability(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_promise_capability_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_promise_capability_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_promise_capability_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_promise_fulfill_reaction_job_task(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_promise_fulfill_reaction_job_task_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_promise_reaction(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_promise_reaction_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_promise_reaction_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_promise_reaction_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_promise_reaction_job_task(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_promise_reaction_job_task_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_promise_reaction_job_task_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_promise_reaction_job_task_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_promise_reject_reaction_job_task(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_promise_reject_reaction_job_task_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_promise_resolve_thenable_job_task(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_promise_resolve_thenable_job_task_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_promise_resolve_thenable_job_task_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_promise_resolve_thenable_job_task_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_property_array(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_property_array_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_property_array_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_property_array_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_property_cell(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_property_cell_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_property_cell_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_property_cell_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_property_dictionary(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_property_dictionary_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_property_dictionary_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_property_dictionary_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_prototype_info(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_prototype_info_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_prototype_info_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_prototype_info_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_prototype_shared_closure_info(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_prototype_shared_closure_info_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_prototype_shared_closure_info_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_prototype_shared_closure_info_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_regexp_boilerplate_description(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_regexp_boilerplate_description_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_regexp_boilerplate_description_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_regexp_boilerplate_description_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_regexp_data(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_regexp_data_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_regexp_data_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_regexp_data_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_regexp_data_wrapper(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_regexp_data_wrapper_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_regexp_data_wrapper_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_regexp_data_wrapper_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_scope_info(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_scope_info_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_scope_info_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_scope_info_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_script(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_script_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_script_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_script_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_script_context_table(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_script_context_table_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_script_context_table_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_script_context_table_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_seq_one_byte_string(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_seq_one_byte_string_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_seq_one_byte_string_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    instance_type::is_seq_one_byte_string(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_seq_string(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_seq_string_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_seq_string_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_seq_string_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_seq_two_byte_string(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_seq_two_byte_string_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_seq_two_byte_string_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    instance_type::is_seq_two_byte_string(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_shared_function_info(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_shared_function_info_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_shared_function_info_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_shared_function_info_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_sliced_string(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_sliced_string_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_sliced_string_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_sliced_string_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_small_ordered_hash_map(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_small_ordered_hash_map_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_small_ordered_hash_set(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_small_ordered_hash_set_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_small_ordered_name_dictionary(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_small_ordered_name_dictionary_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_source_text_module(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_source_text_module_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_source_text_module_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_source_text_module_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_stack_trace_info(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_stack_trace_info_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_stack_trace_info_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_stack_trace_info_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_store_handler(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_store_handler_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_store_handler_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_store_handler_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_string(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_string_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_string_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_string_map_(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_symbol(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_symbol_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_symbol_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_symbol_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_synthetic_module(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_synthetic_module_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_template_info(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_template_info_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_template_info_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_template_info_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_template_object_description(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_template_object_description_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_template_object_description_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_template_object_description_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_thin_string(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_thin_string_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_thin_string_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_thin_string_map(map_object)
+}
+
+#[inline]
+pub unsafe fn is_thin_string_heap_object_with_acquire_load_tag(obj: TaggedHeapObject, p2: AcquireLoadTag) -> bool {
+    let map_object = HeapObject::map_with_tag(obj.arrow(), ACQUIRE_LOAD);
+    is_thin_string_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_transition_array(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_transition_array_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_trusted_byte_array(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_trusted_byte_array_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_trusted_byte_array_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_trusted_byte_array_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_trusted_fixed_array(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_trusted_fixed_array_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_trusted_fixed_array_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_trusted_fixed_array_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_trusted_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_trusted_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_trusted_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_trusted_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_tuple2(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_tuple2_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_tuple2_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_tuple2_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_typed_array_constructor(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_typed_array_constructor_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_uncompiled_data(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_uncompiled_data_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_uncompiled_data_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_uncompiled_data_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_uncompiled_data_with_preparse_data(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_uncompiled_data_with_preparse_data_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_uncompiled_data_with_preparse_data_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_uncompiled_data_with_preparse_data_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_uncompiled_data_with_preparse_data_and_job(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_uncompiled_data_with_preparse_data_and_job_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_uncompiled_data_without_preparse_data(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_uncompiled_data_without_preparse_data_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_uncompiled_data_without_preparse_data_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_uncompiled_data_without_preparse_data_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_uncompiled_data_without_preparse_data_with_job(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_uncompiled_data_without_preparse_data_with_job_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_uninitialized_heap_number(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_uninitialized_heap_number_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_uninitialized_heap_number_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_uninitialized_heap_number_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_array(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_array_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_array_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_array_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_capi_function_data(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_capi_function_data_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_capi_function_data_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_capi_function_data_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_continuation_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_continuation_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_continuation_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_continuation_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_custom_map(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_custom_map_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_custom_map_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_custom_map_map_(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_custom_map_wrapper(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_custom_map_wrapper_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_custom_map_wrapper_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_custom_map_wrapper_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_dispatch_table(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_dispatch_table_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_exception_package(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_exception_package_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_exception_package_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_exception_package_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_exception_tag(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_exception_tag_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_exception_tag_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_exception_tag_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_exported_function_data(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_exported_function_data_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_exported_function_data_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_exported_function_data_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_func_ref(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_func_ref_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_func_ref_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_func_ref_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_function_data(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_function_data_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_function_data_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_function_data_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_global_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_global_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_global_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_global_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_import_data(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_import_data_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_import_data_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_import_data_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_instance_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_instance_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_instance_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_instance_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_memory_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_memory_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_memory_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_memory_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_module_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_module_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_module_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_module_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_object_map_(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_resume_data(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_resume_data_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_resume_data_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_resume_data_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_string_view_iter(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_string_view_iter_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_string_view_iter_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_string_view_iter_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_struct(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_struct_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_struct_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_struct_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_suspending_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_suspending_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_suspending_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_suspending_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_table_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_table_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_table_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_table_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_tag_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_tag_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_tag_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_tag_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_trusted_instance_data(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_trusted_instance_data_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_type_info(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_type_info_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_type_info_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_type_info_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_value_object(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_value_object_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_wasm_value_object_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_wasm_value_object_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_weak_array_list(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_weak_array_list_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_weak_array_list_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_weak_array_list_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_weak_cell(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_weak_cell_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_weak_fixed_array(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_weak_fixed_array_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_weak_fixed_array_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_weak_fixed_array_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_weak_homomorphic_fixed_array(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_weak_homomorphic_fixed_array_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_weak_homomorphic_fixed_array_heap_object(obj: TaggedHeapObject) -> bool {
+    let map_object = HeapObject::map(obj.arrow());
+    is_weak_homomorphic_fixed_array_map(map_object)
+}
+
+#[inline(always)]
+pub unsafe fn is_dependent_code(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_dependent_code_heap_object(ho)
+}
+
+#[inline(always)]
+pub unsafe fn is_dependent_code_heap_object(obj: TaggedHeapObject) -> bool { is_weak_array_list_heap_object(obj) }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsByteArray {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedObject, ()> for CastTraitsByteArray {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsByteArray::allow_from(value) }
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsByteArray {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsByteArray::allow_from_heap_object(value) }
+}
+
+impl CastTraitsByteArray {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedObject) -> bool { is_byte_array(value) }
+
+    #[inline]
+    pub unsafe fn allow_from_heap_object(value: TaggedHeapObject) -> bool { is_byte_array_heap_object(value) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsExternalOneByteString {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsExternalOneByteString {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsExternalOneByteString::allow_from(value) }
+}
+
+impl CastTraitsExternalOneByteString {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedHeapObject) -> bool { is_external_one_byte_string_heap_object(value) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsExternalString {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsExternalString {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsExternalString::allow_from(value) }
+}
+
+impl CastTraitsExternalString {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedHeapObject) -> bool { is_external_string_heap_object(value) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsFixedArray {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedObject, ()> for CastTraitsFixedArray {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsFixedArray::allow_from(value) }
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsFixedArray {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsFixedArray::allow_from_heap_object(value) }
+}
+
+impl CastTraitsFixedArray {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedObject) -> bool { is_fixed_array(value) }
+
+    #[inline]
+    pub unsafe fn allow_from_heap_object(value: TaggedHeapObject) -> bool { is_fixed_array_heap_object(value) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsFreeSpace {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsFreeSpace {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsFreeSpace::allow_from(value) }
+}
+
+impl CastTraitsFreeSpace {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedHeapObject) -> bool { is_free_space(value) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsHeapNumber {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedObject, ()> for CastTraitsHeapNumber {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsHeapNumber::allow_from(value) }
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsHeapNumber {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsHeapNumber::allow_from_heap_object(value) }
+}
+
+impl CastTraitsHeapNumber {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedObject) -> bool { is_heap_number(value) }
+
+    #[inline]
+    pub unsafe fn allow_from_heap_object(value: TaggedHeapObject) -> bool { is_heap_number_heap_object(value) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsInternalizedString {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedObject, ()> for CastTraitsInternalizedString {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsInternalizedString::allow_from(value) }
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsInternalizedString {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool {
+        CastTraitsInternalizedString::allow_from_heap_object(value)
+    }
+}
+
+impl CastTraitsInternalizedString {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedObject) -> bool { is_internalized_string(value) }
+
+    #[inline]
+    pub unsafe fn allow_from_heap_object(value: TaggedHeapObject) -> bool { is_internalized_string_heap_object(value) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsJSProxy {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsJSProxy {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsJSProxy::allow_from(value) }
+}
+
+impl CastTraitsJSProxy {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedHeapObject) -> bool { is_js_proxy_heap_object(value) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsMap {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedObject, ()> for CastTraitsMap {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsMap::allow_from(value) }
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsMap {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsMap::allow_from_heap_object(value) }
+}
+
+impl CastTraitsMap {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedObject) -> bool { is_map(value) }
+
+    #[inline]
+    pub unsafe fn allow_from_heap_object(value: TaggedHeapObject) -> bool { is_map_heap_object(value) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsName {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsName {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsName::allow_from(value) }
+}
+
+impl CastTraitsName {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedHeapObject) -> bool { is_name_heap_object(value) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsScopeInfo {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedObject, ()> for CastTraitsScopeInfo {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsScopeInfo::allow_from(value) }
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsScopeInfo {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsScopeInfo::allow_from_heap_object(value) }
+}
+
+impl CastTraitsScopeInfo {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedObject) -> bool { is_scope_info(value) }
+
+    #[inline]
+    pub unsafe fn allow_from_heap_object(value: TaggedHeapObject) -> bool { is_scope_info_heap_object(value) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsSeqOneByteString {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsSeqOneByteString {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsSeqOneByteString::allow_from(value) }
+}
+
+impl CastTraitsSeqOneByteString {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedHeapObject) -> bool { is_seq_one_byte_string_heap_object(value) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsSlicedString {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedObject, ()> for CastTraitsSlicedString {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsSlicedString::allow_from(value) }
+}
+
+impl CastTraitsSlicedString {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedObject) -> bool { is_sliced_string(value) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsString {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedObject, ()> for CastTraitsString {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsString::allow_from(value) }
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsString {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsString::allow_from_heap_object(value) }
+}
+
+impl CastTraitsString {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedObject) -> bool { is_string(value) }
+
+    #[inline]
+    pub unsafe fn allow_from_heap_object(value: TaggedHeapObject) -> bool { is_string_heap_object(value) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsSymbol {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedObject, ()> for CastTraitsSymbol {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsSymbol::allow_from(value) }
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsSymbol {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsSymbol::allow_from_heap_object(value) }
+}
+
+impl CastTraitsSymbol {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedObject) -> bool { is_symbol(value) }
+
+    #[inline]
+    pub unsafe fn allow_from_heap_object(value: TaggedHeapObject) -> bool { is_symbol_heap_object(value) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsThinString {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsThinString {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsThinString::allow_from(value) }
+}
+
+impl CastTraitsThinString {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedHeapObject) -> bool { is_thin_string_heap_object(value) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsAccessorPair {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsArrayBoilerplateDescription {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsPrototypeInfo {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsPrototypeSharedClosureInfo {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsRegExpDataWrapper {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsScript {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsTuple2 {
+    pub _empty: u8,
+}
+
+impl AllowFrom<TaggedObject, ()> for CastTraitsAccessorPair {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsAccessorPair::allow_from(value) }
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsArrayBoilerplateDescription {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsArrayBoilerplateDescription::allow_from(value) }
+}
+
+impl AllowFrom<TaggedObject, ()> for CastTraitsPrototypeInfo {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsPrototypeInfo::allow_from(value) }
+}
+
+impl AllowFrom<TaggedObject, ()> for CastTraitsPrototypeSharedClosureInfo {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsPrototypeSharedClosureInfo::allow_from(value) }
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsRegExpDataWrapper {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsRegExpDataWrapper::allow_from(value) }
+}
+
+impl AllowFrom<TaggedObject, ()> for CastTraitsScript {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsScript::allow_from(value) }
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsScript {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsScript::allow_from_heap_object(value) }
+}
+
+impl AllowFrom<TaggedObject, ()> for CastTraitsTuple2 {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsTuple2::allow_from(value) }
+}
+
+impl AllowFrom<TaggedHeapObject, ()> for CastTraitsTuple2 {
+    #[inline(always)]
+    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsTuple2::allow_from_heap_object(value) }
+}
+
+impl CastTraitsAccessorPair {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedObject) -> bool { is_accessor_pair(value) }
+}
+
+impl CastTraitsArrayBoilerplateDescription {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedHeapObject) -> bool { is_array_boilerplate_description_heap_object(value) }
+}
+
+impl CastTraitsPrototypeInfo {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedObject) -> bool { is_prototype_info(value) }
+}
+
+impl CastTraitsPrototypeSharedClosureInfo {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedObject) -> bool { is_prototype_shared_closure_info(value) }
+}
+
+impl CastTraitsRegExpDataWrapper {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedHeapObject) -> bool { is_regexp_data_wrapper_heap_object(value) }
+}
+
+impl CastTraitsScript {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedObject) -> bool { is_script(value) }
+
+    #[inline]
+    pub unsafe fn allow_from_heap_object(value: TaggedHeapObject) -> bool { is_script_heap_object(value) }
+}
+
+impl CastTraitsTuple2 {
+    #[inline]
+    pub unsafe fn allow_from(value: TaggedObject) -> bool { is_tuple2(value) }
+
+    #[inline]
+    pub unsafe fn allow_from_heap_object(value: TaggedHeapObject) -> bool { is_tuple2_heap_object(value) }
+}
+
+#[inline]
+pub unsafe fn is_js_error_heap_object_ptr(obj: *const HeapObject) -> bool {
+    is_js_error_heap_object(TaggedHeapObject::from_heap_object(obj))
 }
 
 pub const TAG: usize = 1;
@@ -3019,21 +3435,21 @@ pub const TAG: usize = 1;
 pub const CAGE: usize = !0xffff_ffff;
 
 // Offsets of fields.
-pub const TYPE_AND_BITS: usize = core::mem::offset_of!(Map, instance_type_);
+pub const TYPE_AND_BITS: usize = core::mem::offset_of!(Map, instance_type);
 
-pub const BIT_FIELD_3: usize = core::mem::offset_of!(Map, bit_field3_);
+pub const BIT_FIELD_3: usize = core::mem::offset_of!(Map, bit_field3);
 
-pub const PROTOTYPE: usize = core::mem::offset_of!(Map, prototype_);
+pub const PROTOTYPE: usize = core::mem::offset_of!(Map, prototype);
 
-pub const DESCRIPTORS: usize = core::mem::offset_of!(Map, instance_descriptors_);
+pub const DESCRIPTORS: usize = core::mem::offset_of!(Map, instance_descriptors);
 
-pub const ENTRIES: usize = core::mem::offset_of!(DescriptorArray, flexible_array_member_data_);
+pub const ENTRIES: usize = core::mem::offset_of!(DescriptorArray, flexible_array_member_data);
 
-pub const PROPERTIES: usize = core::mem::offset_of!(JSReceiver, properties_or_hash_);
+pub const PROPERTIES: usize = core::mem::offset_of!(JSReceiver, properties_or_hash);
 
-pub const ELEMENTS: usize = core::mem::offset_of!(JSObject, elements_);
+pub const ELEMENTS: usize = core::mem::offset_of!(JSObject, elements);
 
-pub const LENGTH: usize = core::mem::offset_of!(FixedArrayBase, length_);
+pub const LENGTH: usize = core::mem::offset_of!(FixedArrayBase, length);
 
 /// The first element of an array.
 pub const FIRST: usize = size_of::<FixedArrayBase>();
@@ -3047,8 +3463,8 @@ pub const IS_DICTIONARY_MAP: u32 = 1 << 21;
 
 pub const KIND_SHIFT: u32 = 26;
 
-const kChecked: () =
-    assert!(size_of::<HeapObject>() == 4 && core::mem::offset_of!(Map, bit_field2_) == TYPE_AND_BITS + 3);
+const CHECKED: () =
+    assert!(size_of::<HeapObject>() == 4 && core::mem::offset_of!(Map, bit_field2) == TYPE_AND_BITS + 3);
 
 /// The 4 bytes at an offset of an object.
 #[inline(always)]

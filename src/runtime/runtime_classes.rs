@@ -4,148 +4,142 @@
 //
 // From src/runtime/runtime-classes.cc
 
-use crate::include::v8_maybe::{kNullMaybe, v8_Nothing_135_f3b17};
-use crate::include::v8_source_location::SourceLocation;
+use crate::include::v8_local_handle::New;
+use crate::include::v8_maybe::{NULL_MAYBE, nothing_should_throw};
 use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
-use crate::src::base::bit_field::{BitField_PromiseState_0_2, BitField_u32_2_29, base_kShift_185f4, base_kShift_e82a8};
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_2, BitFieldU32_2_29, BitFieldValueKind};
+use crate::src::base::logging::unreachable;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{
-    StoreOrigin, allocation_type, kRelaxedStore, kReleaseStore, kStartAtPrototype, kStartAtReceiver,
-    new_js_object_type, store_origin,
+    AllocationType, ArgumentsType, NewJSObjectType, RELAXED_STORE, RELEASE_STORE, StoreOrigin, WhereToStart,
 };
-use crate::src::common::message_template::{MessageTemplate, message_template};
-use crate::src::execution::arguments::{Arguments, Arguments_ChangeValueScope};
-use crate::src::execution::isolate::Isolate;
+use crate::src::common::message_template::MessageTemplate;
+use crate::src::execution::arguments::{Arguments, ChangeValueScope};
+use crate::src::execution::isolate::{
+    Isolate, assign_return_failure_on_exception, assign_return_on_exception, maybe_return, return_result_or_failure,
+};
 use crate::src::execution::messages::MessageLocation;
-use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandle_JSPrototype, Handle, HandleScope, internal_direct_handle_T_Isolate_ptr_140_6c2a3,
-    internal_direct_handle_T_Isolate_ptr_140_b792d,
-};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle, kNullMaybeHandle};
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::handles::handles::{DirectHandle, DirectHandleNullJSPrototype, Handle, HandleScope, direct_handle_tagged};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::{FactoryBase, number_cache_mode};
+use crate::src::heap::factory_base::{FactoryBase, NumberCacheMode};
 use crate::src::logging::log::V8FileLogger;
+use crate::src::objects::dictionary;
 use crate::src::objects::allocation_site::AllocationSite;
-use crate::src::objects::casting::{
-    Cast_Smi_Object_Tagged, TryCast_JSPrototype_Object_DirectHandle, internal_Cast_T_SourceLocation_520_cef79,
-    internal_Cast_T_SourceLocation_520_d4b93, internal_Cast_Tagged_Object_SourceLocation_520_19179,
-    internal_Cast_Tagged_Object_SourceLocation_520_b46eb,
-};
-use crate::src::objects::contexts::{Context, NativeContext};
+use crate::src::objects::casting::{CastTraitsImpl, cast, try_cast_object_direct_handle};
+use crate::src::objects::contexts::{Context, ContextField, NativeContext};
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::dictionary::{
-    Dictionary, NameDictionary, NameDictionaryShape, NumberDictionary, NumberDictionaryShape,
+    BaseNameDictionaryShape, GetMap, NameDictionary, NameDictionaryShape, NumberDictionary, NumberDictionaryBaseShape,
+    NumberDictionaryShape,
 };
-use crate::src::objects::elements_kind::DICTIONARY_ELEMENTS;
+use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::field_type::FieldType;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::hash_table::{HashTable, HashTableBase};
+use crate::src::objects::hash_table::{EntryToIndex, HashTable, HashTableBase};
 use crate::src::objects::heap_object::{
-    HeapObject, IsAccessorPair, IsDescriptorArray, IsJSFunction, IsJSReceiver, IsOddball,
+    HeapObject, is_accessor_pair, is_descriptor_array, is_js_function, is_js_receiver, is_oddball,
 };
-use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
+use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::literal_objects::ClassBoilerplate;
-use crate::src::objects::lookup::{LookupIterator, PropertyKey};
+use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration, PropertyKey};
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
-use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
-use crate::src::objects::objects::{IsAccessCheckNeeded_Tagged_HeapObject, IsConstructor, Object, UPDATE_WRITE_BARRIER};
-use crate::src::objects::oddball::Null;
-use crate::src::objects::oddball_predicates::{IsNull, IsTheHole};
+use crate::src::objects::object_predicates::is_smi_object;
+use crate::src::objects::objects::{
+    CastTraitsJSReceiver, Object, WriteBarrierMode, is_access_check_needed_heap_object, is_constructor,
+};
+use crate::src::objects::oddball::{CastTraitsNull, Null};
+use crate::src::objects::oddball_predicates::{is_null_object, is_the_hole_object};
 use crate::src::objects::property_array::PropertyArray;
-use crate::src::objects::property_details::{PropertyDetails, property_constness, property_kind, property_location};
-use crate::src::objects::prototype::PrototypeIterator;
+use crate::src::objects::property_details::{PropertyConstness, PropertyDetails, PropertyKind, PropertyLocation};
+use crate::src::objects::prototype::{PrototypeIterator, WhereToEnd};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, String_};
+use crate::src::objects::string::String;
 use crate::src::objects::struct_::AccessorPair;
-use crate::src::objects::tagged::{
-    Tagged_MaybeObject, Tagged_Object, Tagged_Smi, internal_Tagged_351e1, internal_Tagged_c3d49,
-};
+use crate::src::objects::tagged::{Tagged, TaggedJSPrototype, TaggedMaybeObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::union::{
-    JSAny, Union_JSReceiver_Map_Tuple2_TheHole, Union_Smi_b316, Union_e133, internal_Union_e13b5,
+    Union, UnionFixedArrayBaseSwissNameDictionary, UnionHeapNumberBigInt, UnionMapTheHole, UnionSwissNameDictionary,
 };
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime::Runtime;
 
-pub unsafe fn Runtime_ThrowUnsupportedSuperError(
+pub unsafe fn runtime_throw_unsupported_super_error(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowUnsupportedSuperError(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_unsupported_super_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowUnsupportedSuperError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_throw_unsupported_super_error_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::Throw(
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewReferenceError(Isolate::factory(isolate), message_template::kUnsupportedSuper)
-                .internal_op_deref_const_a21ff()
+        TaggedObject::from_tagged_impl(
+            Factory::new_reference_error(Isolate::factory(isolate), MessageTemplate::UnsupportedSuper)
+                .deref()
                 .base
                 .base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
-pub unsafe fn Runtime_ThrowConstructorNonCallableError(
+pub unsafe fn runtime_throw_constructor_non_callable_error(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowConstructorNonCallableError(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_constructor_non_callable_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowConstructorNonCallableError(
-    args: Arguments<0>,
+pub unsafe fn runtime_throw_constructor_non_callable_error_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let constructor = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.at::<JSFunction>(0));
-    let name = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
-        SharedFunctionInfo::Name(
-            JSFunction::shared(constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-        ),
+    let constructor = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
+    let name = DirectHandle::<String>::with_object(
+        SharedFunctionInfo::name(JSFunction::shared(constructor.arrow().arrow().arrow()).arrow()),
         isolate,
     );
-    let context = DirectHandle::<Context>::internal_new_T_Isolate_ptr_439a9(
-        <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(JSFunction::native_context(
-            constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+    let context = DirectHandle::<Context>::with_object(
+        <Tagged<Context>>::from_tagged::<NativeContext>(JSFunction::native_context(
+            constructor.arrow().arrow().arrow(),
         )),
         isolate,
     );
-    let realm_type_error_function = DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
-            Context::GetNoCell(
-                context.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                Context::TYPE_ERROR_FUNCTION_INDEX as i32,
-            ),
-            SourceLocation::CurrentIfDebug(),
-        ),
+    let realm_type_error_function = DirectHandle::<JSFunction>::with_object(
+        cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(Context::get_no_cell(
+            context.arrow().arrow().arrow(),
+            ContextField::TYPE_ERROR_FUNCTION_INDEX as i32,
+        )),
         isolate,
     );
-    if String_::length(name.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0 {
-        return Isolate::Throw(
+    if String::length(name.arrow().arrow().arrow()) == 0 {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewError_DirectHandle_JSFunction_MessageTemplate_1052(
+            TaggedObject::from_tagged_impl(
+                Factory::new_error_js_function_js_function(
                     Isolate::factory(isolate),
                     realm_type_error_function,
-                    message_template::kAnonymousConstructorNonCallable,
+                    MessageTemplate::AnonymousConstructorNonCallable,
                 )
-                .internal_op_deref_const_6bcd5()
+                .deref()
                 .base
                 .base,
             ),
@@ -153,149 +147,149 @@ pub unsafe fn __RT_impl_Runtime_ThrowConstructorNonCallableError(
             false,
         );
     }
-    Isolate::Throw(
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewError_DirectHandle_JSFunction_MessageTemplate_T_1052::<String_>(
+        TaggedObject::from_tagged_impl(
+            Factory::new_error_js_function::<DirectHandle<String>, String>(
                 Isolate::factory(isolate),
                 realm_type_error_function,
-                message_template::kConstructorNonCallable,
+                MessageTemplate::ConstructorNonCallable,
                 name,
             )
-            .internal_op_deref_const_6bcd5()
+            .deref()
             .base
             .base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
-pub unsafe fn Runtime_ThrowStaticPrototypeError(
+pub unsafe fn runtime_throw_static_prototype_error(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowStaticPrototypeError(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_static_prototype_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowStaticPrototypeError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_throw_static_prototype_error_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::Throw(
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate), message_template::kStaticPrototype)
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
+        TaggedObject::from_tagged_impl(
+            Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::StaticPrototype).deref().base.base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
-pub unsafe fn Runtime_ThrowSuperAlreadyCalledError(
+pub unsafe fn runtime_throw_super_already_called_error(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowSuperAlreadyCalledError(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_super_already_called_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowSuperAlreadyCalledError(
-    args: Arguments<0>,
+pub unsafe fn runtime_throw_super_already_called_error_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::Throw(
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewReferenceError(Isolate::factory(isolate), message_template::kSuperAlreadyCalled)
-                .internal_op_deref_const_a21ff()
+        TaggedObject::from_tagged_impl(
+            Factory::new_reference_error(Isolate::factory(isolate), MessageTemplate::SuperAlreadyCalled)
+                .deref()
                 .base
                 .base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
-pub unsafe fn Runtime_ThrowSuperNotCalled(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowSuperNotCalled(args, isolate).base.ptr()
+pub unsafe fn runtime_throw_super_not_called(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_super_not_called_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowSuperNotCalled(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_throw_super_not_called_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::Throw(
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewReferenceError(Isolate::factory(isolate), message_template::kSuperNotCalled)
-                .internal_op_deref_const_a21ff()
-                .base
-                .base,
+        TaggedObject::from_tagged_impl(
+            Factory::new_reference_error(Isolate::factory(isolate), MessageTemplate::SuperNotCalled).deref().base.base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
-pub unsafe fn ThrowNotSuperConstructor(
+pub unsafe fn throw_not_super_constructor(
     isolate: *mut Isolate,
     constructor: DirectHandle<Object>,
     function: DirectHandle<JSFunction>,
-) -> Tagged_Object {
-    let mut super_name: DirectHandle<String_> = if IsJSFunction(constructor.internal_op_deref_const_1a7e3()) {
-        internal_direct_handle_T_Isolate_ptr_140_6c2a3::<String_>(
-            SharedFunctionInfo::Name(
+) -> TaggedObject {
+    let mut super_name: DirectHandle<String> = if is_js_function(constructor.deref_object()) {
+        direct_handle_tagged::<Tagged<String>, String>(
+            SharedFunctionInfo::name(
                 JSFunction::shared(
-                    internal_Cast_T_SourceLocation_520_cef79::<Object, JSFunction>(
-                        constructor,
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow()
-                    .internal_op_arrow_const_e867b()
-                    .op_arrow(),
+                    cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(constructor)
+                        .arrow()
+                        .arrow()
+                        .arrow(),
                 )
-                .op_arrow(),
+                .arrow(),
             ),
             isolate,
         )
-    } else if IsOddball(constructor.internal_op_deref_const_1a7e3()) {
-        DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_null_string_26a5c(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        )
+    } else if is_oddball(constructor.deref_object()) {
+        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::null_string::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        ))
     } else {
-        Object::NoSideEffectsToString(isolate, constructor)
+        Object::no_side_effects_to_string(isolate, constructor)
     };
     // null constructor
-    if String_::length(super_name.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0 {
-        super_name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-            FactoryBase::<Factory>::internal_null_string_26a5c(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        );
+    if String::length(super_name.arrow().arrow().arrow()) == 0 {
+        super_name =
+            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::null_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            ));
     }
-    let function_name = Handle::<String_>::internal_new_T_Isolate_ptr_8d6f3(
-        SharedFunctionInfo::Name(
-            JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-        ),
+    let function_name = Handle::<String>::with_object(
+        SharedFunctionInfo::name(JSFunction::shared(function.arrow().arrow().arrow()).arrow()),
         isolate,
     );
     // anonymous class
-    if String_::length(function_name.internal_op_arrow_const_e867b().op_arrow()) == 0 {
-        return Isolate::Throw(
+    if String::length(function_name.arrow().arrow()) == 0 {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args::<DirectHandle<String>, String>(
                     Isolate::factory(isolate),
-                    message_template::kNotSuperConstructorAnonymousClass,
+                    MessageTemplate::NotSuperConstructorAnonymousClass,
                     super_name,
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -303,53 +297,70 @@ pub unsafe fn ThrowNotSuperConstructor(
             false,
         );
     }
-    Isolate::Throw(
+    return Isolate::throw(
         isolate,
-        Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError_9a41(
+        TaggedObject::from_tagged_impl(
+            Factory::new_type_error_with_args_and_args_string_string_direct_handle(
                 Isolate::factory(isolate),
-                message_template::kNotSuperConstructor,
+                MessageTemplate::NotSuperConstructor,
                 super_name,
                 function_name,
             )
-            .internal_op_deref_const_a21ff()
+            .deref()
             .base
             .base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
-    )
+    );
 }
 
-pub unsafe fn Runtime_ThrowNotSuperConstructor(
+pub unsafe fn runtime_throw_not_super_constructor(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_ThrowNotSuperConstructor(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_throw_not_super_constructor_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_ThrowNotSuperConstructor(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_throw_not_super_constructor_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let constructor = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
-    let function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.at::<JSFunction>(1));
-    ThrowNotSuperConstructor(isolate, constructor, function)
+    let constructor = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(1));
+    throw_not_super_constructor(isolate, constructor, function)
 }
 
-pub unsafe fn KeyToName_NameDictionary(isolate: *mut Isolate, key: Handle<Object>) -> Handle<Name> {
-    internal_Cast_T_SourceLocation_520_d4b93::<Object, Name>(key, SourceLocation::CurrentIfDebug())
+pub trait KeyToName<Dictionary>: Sized {
+    unsafe fn key_to_name(isolate: *mut Isolate, key: Handle<Object>) -> Handle<Name>;
 }
 
-pub unsafe fn KeyToName_NumberDictionary(isolate: *mut Isolate, key: Handle<Object>) -> Handle<Name> {
-    Handle::<Name>::new_T_172::<String_>(
-        FactoryBase::<Factory>::internal_NumberToString_DirectHandle_Object_NumberCacheMode_13b06(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            DirectHandle::<Object>::internal_new_T_674_f08ef(key),
-            number_cache_mode::kBoth,
-        ),
-    )
+pub unsafe fn key_to_name(isolate: *mut Isolate, key: Handle<Object>) -> Handle<Name> {
+    cast::<Handle<Object>, Handle<Name>, Name, Object>(key)
+}
+
+impl KeyToName<NameDictionary> for *mut Isolate {
+    #[inline(always)]
+    unsafe fn key_to_name(isolate: Self, key: Handle<Object>) -> Handle<Name> { key_to_name(isolate, key) }
+}
+
+pub unsafe fn key_to_name_number_dictionary(isolate: *mut Isolate, key: Handle<Object>) -> Handle<Name> {
+    Handle::from_handle::<String>(FactoryBase::<Factory>::number_to_string_with_number(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        DirectHandle::<Object>::from_handle(key),
+        NumberCacheMode::Both,
+    ))
+}
+
+impl KeyToName<NumberDictionary> for *mut Isolate {
+    #[inline(always)]
+    unsafe fn key_to_name(isolate: Self, key: Handle<Object>) -> Handle<Name> {
+        key_to_name_number_dictionary(isolate, key)
+    }
 }
 
 /// Gets |index|'th argument which may be a class constructor object, a class
@@ -358,714 +369,480 @@ pub unsafe fn KeyToName_NumberDictionary(isolate: *mut Isolate, key: Handle<Obje
 /// 1) set method's name to a concatenation of |name_prefix| and |key| if the
 ///    method's shared function info indicates that method does not have a
 ///    shared name.
-pub unsafe fn GetMethodAndSetName_NameDictionary(
+pub unsafe fn get_method_and_set_name<Dictionary: Copy>(
     isolate: *mut Isolate,
-    args: *mut Arguments<0>,
-    index: Tagged_Smi,
-    name_prefix: DirectHandle<String_>,
+    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
+    index: TaggedSmi,
+    name_prefix: DirectHandle<String>,
     key: Handle<Object>,
-) -> MaybeDirectHandle<Object> {
+) -> MaybeDirectHandle<Object>
+where
+    *mut Isolate: KeyToName<Dictionary>,
+{
     let int_index = index.value();
     // Class constructor and prototype values do not require post processing.
-    if int_index < ClassBoilerplate::kFirstDynamicArgumentIndex as i32 {
-        return MaybeDirectHandle::<Object>::new_T_263::<Object>((*args).at::<Object>(int_index));
+    if int_index < ClassBoilerplate::FIRST_DYNAMIC_ARGUMENT_INDEX as i32 {
+        return MaybeDirectHandle::from_handle::<Object>((*args).at::<Object>(int_index));
     }
-    let method = DirectHandle::<JSFunction>::internal_new_T_674_f08ef((*args).at::<JSFunction>(int_index));
-    if !SharedFunctionInfo::HasSharedName(
-        JSFunction::shared(method.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-    ) {
+    let method = DirectHandle::<JSFunction>::from_handle((*args).at::<JSFunction>(int_index));
+    if !SharedFunctionInfo::has_shared_name(JSFunction::shared(method.arrow().arrow().arrow()).arrow()) {
         // TODO(ishell): method does not have a shared name at this point only if
         // the key is a computed property name. However, the bytecode generator
         // explicitly generates ToName bytecodes to ensure that the computed
         // property name is properly converted to Name. So, we can actually be smart
         // here and avoid converting Smi keys back to Name.
-        let name = DirectHandle::<Name>::internal_new_T_674_f08ef(KeyToName_NameDictionary(isolate, key));
-        if !JSFunction::SetName(isolate, method, name, name_prefix) {
-            return MaybeDirectHandle::<Object>::new();
+        let name =
+            DirectHandle::<Name>::from_handle(<*mut Isolate as KeyToName<Dictionary>>::key_to_name(isolate, key));
+        if !JSFunction::set_name(isolate, method, name, name_prefix) {
+            return MaybeDirectHandle::new();
         }
     }
-    MaybeDirectHandle::<Object>::new_T_259::<JSFunction>(method)
-}
-
-pub unsafe fn GetMethodAndSetName_NumberDictionary(
-    isolate: *mut Isolate,
-    args: *mut Arguments<0>,
-    index: Tagged_Smi,
-    name_prefix: DirectHandle<String_>,
-    key: Handle<Object>,
-) -> MaybeDirectHandle<Object> {
-    let int_index = index.value();
-    // Class constructor and prototype values do not require post processing.
-    if int_index < ClassBoilerplate::kFirstDynamicArgumentIndex as i32 {
-        return MaybeDirectHandle::<Object>::new_T_263::<Object>((*args).at::<Object>(int_index));
-    }
-    let method = DirectHandle::<JSFunction>::internal_new_T_674_f08ef((*args).at::<JSFunction>(int_index));
-    if !SharedFunctionInfo::HasSharedName(
-        JSFunction::shared(method.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-    ) {
-        // TODO(ishell): method does not have a shared name at this point only if
-        // the key is a computed property name. However, the bytecode generator
-        // explicitly generates ToName bytecodes to ensure that the computed
-        // property name is properly converted to Name. So, we can actually be smart
-        // here and avoid converting Smi keys back to Name.
-        let name = DirectHandle::<Name>::internal_new_T_674_f08ef(KeyToName_NumberDictionary(isolate, key));
-        if !JSFunction::SetName(isolate, method, name, name_prefix) {
-            return MaybeDirectHandle::<Object>::new();
-        }
-    }
-    MaybeDirectHandle::<Object>::new_T_259::<JSFunction>(method)
+    MaybeDirectHandle::<Object>::from_direct_handle_js_function(method)
 }
 
 /// Gets |index|'th argument which may be a class constructor object, a class
 /// prototype object or a class method.
-/// This is a simplified version of GetMethodAndSetName()
+/// This is a simplified version of get_method_and_set_name()
 /// function above that is used when it's guaranteed that the method has
 /// shared name.
-pub unsafe fn GetMethodWithSharedName(
+pub unsafe fn get_method_with_shared_name(
     isolate: *mut Isolate,
-    args: *mut Arguments<0>,
-    index: Tagged_Object,
-) -> Tagged_Object {
-    let int_index = Smi::ToInt(index);
+    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
+    index: TaggedObject,
+) -> TaggedObject {
+    let int_index = Smi::to_int(index);
     // Class constructor and prototype values do not require post processing.
-    if int_index < ClassBoilerplate::kFirstDynamicArgumentIndex as i32 {
-        return (*args).op_index(int_index);
+    if int_index < ClassBoilerplate::FIRST_DYNAMIC_ARGUMENT_INDEX as i32 {
+        return (*args).index(int_index);
     }
-    let method = DirectHandle::<JSFunction>::internal_new_T_674_f08ef((*args).at::<JSFunction>(int_index));
-    Tagged_Object::new_TaggedImpl_1_usize(method.internal_op_deref_const_6bcd5().base.base)
+    let method = DirectHandle::<JSFunction>::from_handle((*args).at::<JSFunction>(int_index));
+    TaggedObject::from_tagged_impl(method.deref().base.base)
 }
 
-pub unsafe fn ShallowCopyDictionaryTemplate_NameDictionary(
+pub unsafe fn shallow_copy_dictionary_template<Dictionary: Copy, T: Copy, const N: i32>(
     isolate: *mut Isolate,
-    dictionary_template: DirectHandle<NameDictionary>,
-) -> Handle<NameDictionary> {
-    let dictionary = Dictionary::<NameDictionary, NameDictionaryShape>::ShallowCopy(
-        isolate,
-        dictionary_template,
-        allocation_type::kYoung,
-    );
+    dictionary_template: DirectHandle<Dictionary>,
+) -> Handle<Dictionary>
+where
+    DirectHandle<FixedArray>: New<DirectHandle<Dictionary>, Dictionary>,
+    Dictionary: GetMap,
+    HashTable<Dictionary, T>: EntryToIndex,
+{
+    let dictionary =
+        dictionary::Dictionary::<Dictionary, T>::shallow_copy(isolate, dictionary_template, AllocationType::Young);
     // Clone all AccessorPairs in the dictionary.
-    let mut range_1 =
-        HashTableBase::IterateEntries(dictionary.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase);
-    let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-    let end_1 = InternalIndex_Range::end(&raw mut range_1);
-    while begin_1.op_ne(end_1) {
-        let i = InternalIndex::op_deref(&raw mut begin_1);
-        let value = Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-            { NameDictionary::kEntryValueIndex },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-        >(
-            dictionary.internal_op_arrow_const_e867b().op_arrow()
-                as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+    let mut range = HashTableBase::iterate_entries(dictionary.arrow().arrow() as *const HashTableBase);
+    let mut begin = InternalIndexRange::begin(&raw mut range);
+    let end = InternalIndexRange::end(&raw mut range);
+    while begin.ne(end) {
+        let i = InternalIndex::deref(&raw mut begin);
+        let value = dictionary::Dictionary::<Dictionary, T>::value_at::<N>(
+            dictionary.arrow().arrow() as *mut dictionary::Dictionary<Dictionary, T>,
             i,
         );
-        if IsAccessorPair(value) {
-            let mut pair = DirectHandle::<AccessorPair>::internal_new_T_Isolate_ptr_439a9(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                    value,
-                    SourceLocation::CurrentIfDebug(),
-                ),
+        if is_accessor_pair(value) {
+            let mut pair = DirectHandle::<AccessorPair>::with_object(
+                cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(value),
                 isolate,
             );
-            pair = AccessorPair::Copy_(isolate, pair);
-            Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, i, Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base), UPDATE_WRITE_BARRIER);
+            pair = AccessorPair::copy(isolate, pair);
+            dictionary::Dictionary::<Dictionary, T>::value_at_put::<N>(
+                dictionary.arrow().arrow() as *mut dictionary::Dictionary<Dictionary, T>,
+                i,
+                TaggedObject::from_tagged_impl(pair.deref().base.base),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
+            );
         }
-        InternalIndex::op_inc(&raw mut begin_1);
+        InternalIndex::inc(&raw mut begin);
     }
     dictionary
 }
 
-pub unsafe fn ShallowCopyDictionaryTemplate_NumberDictionary(
+pub unsafe fn substitute_values<Dictionary: Copy, T: Copy, const N: i32>(
     isolate: *mut Isolate,
-    dictionary_template: DirectHandle<NumberDictionary>,
-) -> Handle<NumberDictionary> {
-    let dictionary = Dictionary::<NumberDictionary, NumberDictionaryShape>::ShallowCopy_DirectHandle_NumberDictionary(
-        isolate,
-        dictionary_template,
-        allocation_type::kYoung,
-    );
-    // Clone all AccessorPairs in the dictionary.
-    let mut range_1 =
-        HashTableBase::IterateEntries(dictionary.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase);
-    let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-    let end_1 = InternalIndex_Range::end(&raw mut range_1);
-    while begin_1.op_ne(end_1) {
-        let i = InternalIndex::op_deref(&raw mut begin_1);
-        let value = Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-            { NumberDictionary::kEntryValueIndex },
-            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-            { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-        >(
-            dictionary.internal_op_arrow_const_e867b().op_arrow()
-                as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
-            i,
-        );
-        if IsAccessorPair(value) {
-            let mut pair = DirectHandle::<AccessorPair>::internal_new_T_Isolate_ptr_439a9(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                    value,
-                    SourceLocation::CurrentIfDebug(),
-                ),
-                isolate,
-            );
-            pair = AccessorPair::Copy_(isolate, pair);
-            Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, i, Tagged_Object::new_TaggedImpl_1_usize(pair.internal_op_deref_const_6bcd5().base.base), UPDATE_WRITE_BARRIER);
-        }
-        InternalIndex::op_inc(&raw mut begin_1);
-    }
-    dictionary
-}
-
-pub unsafe fn SubstituteValues_NameDictionary(
-    isolate: *mut Isolate,
-    dictionary: DirectHandle<NameDictionary>,
-    args: *mut Arguments<0>,
-) -> bool {
+    dictionary: DirectHandle<Dictionary>,
+    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
+) -> bool
+where
+    HashTable<Dictionary, T>: EntryToIndex,
+    *mut Isolate: KeyToName<Dictionary>,
+{
     // Replace all indices with proper methods.
-    let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-    let mut range_1 = HashTableBase::IterateEntries(
-        dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
-    );
-    let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-    let end_1 = InternalIndex_Range::end(&raw mut range_1);
-    while begin_1.op_ne(end_1) {
+    let roots = ReadOnlyRoots::from_isolate(isolate);
+    let mut range = HashTableBase::iterate_entries(dictionary.arrow().arrow().arrow() as *const HashTableBase);
+    let mut begin = InternalIndexRange::begin(&raw mut range);
+    let end = InternalIndexRange::end(&raw mut range);
+    while begin.ne(end) {
         'next: {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
-            let maybe_key = HashTable::<NameDictionary, NameDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut HashTable<NameDictionary, NameDictionaryShape>,
+            let i = InternalIndex::deref(&raw mut begin);
+            let maybe_key = HashTable::<Dictionary, T>::key_at(
+                dictionary.arrow().arrow().arrow() as *mut HashTable<Dictionary, T>,
                 i,
             );
-            if !HashTable::<NameDictionary, NameDictionaryShape>::IsKey(roots, maybe_key) {
+            if !HashTable::<Dictionary, T>::is_key(roots, maybe_key) {
                 break 'next;
             }
-            let key = Handle::<Object>::new_Tagged_Object_Isolate_ptr(maybe_key, isolate);
-            let value = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
-                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-                    { NameDictionary::kEntryValueIndex },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                >(
-                    dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+            let key = Handle::<Object>::with_object_object(maybe_key, isolate);
+            let value = Handle::<Object>::with_object_object(
+                dictionary::Dictionary::<Dictionary, T>::value_at::<N>(
+                    dictionary.arrow().arrow().arrow() as *mut dictionary::Dictionary<Dictionary, T>,
                     i,
                 ),
                 isolate,
             );
-            if IsAccessorPair(value.internal_op_deref_const_2e33d()) {
-                let pair = internal_Cast_T_SourceLocation_520_d4b93::<Object, AccessorPair>(
-                    value,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let mut tmp = AccessorPair::getter(pair.internal_op_arrow_const_e867b().op_arrow());
-                if IsSmi_Tagged_Object(tmp) {
+            if is_accessor_pair(value.deref_object()) {
+                let pair = cast::<Handle<Object>, Handle<AccessorPair>, AccessorPair, Object>(value);
+                let mut tmp = AccessorPair::getter(pair.arrow().arrow());
+                if is_smi_object(tmp) {
                     let mut result = DirectHandle::<Object>::new();
-                    if !GetMethodAndSetName_NameDictionary(
+                    if !get_method_and_set_name::<Dictionary>(
                         isolate,
                         args,
-                        Cast_Smi_Object_Tagged(tmp, SourceLocation::CurrentIfDebug()),
-                        DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                            FactoryBase::<Factory>::internal_get_string_1626c(
-                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                            ),
-                        ),
+                        cast::<TaggedObject, TaggedSmi, Smi, Object>(tmp),
+                        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::get_string(
+                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        )),
                         key,
                     )
-                    .internal_To_T_const_289_0bbc7(&raw mut result)
+                    .to(&raw mut result)
                     {
                         return false;
                     }
                     AccessorPair::set_getter(
-                        pair.internal_op_arrow_const_e867b().op_arrow(),
-                        result.internal_op_deref_const_1a7e3(),
-                        UPDATE_WRITE_BARRIER,
+                        pair.arrow().arrow(),
+                        result.deref_object(),
+                        WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     );
                 }
-                tmp = AccessorPair::setter(pair.internal_op_arrow_const_e867b().op_arrow());
-                if IsSmi_Tagged_Object(tmp) {
+                tmp = AccessorPair::setter(pair.arrow().arrow());
+                if is_smi_object(tmp) {
                     let mut result = DirectHandle::<Object>::new();
-                    if !GetMethodAndSetName_NameDictionary(
+                    if !get_method_and_set_name::<Dictionary>(
                         isolate,
                         args,
-                        Cast_Smi_Object_Tagged(tmp, SourceLocation::CurrentIfDebug()),
-                        DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                            FactoryBase::<Factory>::internal_set_string_62e8c(
-                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                            ),
-                        ),
+                        cast::<TaggedObject, TaggedSmi, Smi, Object>(tmp),
+                        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::set_string_2(
+                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        )),
                         key,
                     )
-                    .internal_To_T_const_289_0bbc7(&raw mut result)
+                    .to(&raw mut result)
                     {
                         return false;
                     }
                     AccessorPair::set_setter(
-                        pair.internal_op_arrow_const_e867b().op_arrow(),
-                        result.internal_op_deref_const_1a7e3(),
-                        UPDATE_WRITE_BARRIER,
+                        pair.arrow().arrow(),
+                        result.deref_object(),
+                        WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     );
                 }
-            } else if IsSmi_Tagged_Object(value.internal_op_deref_const_2e33d()) {
+            } else if is_smi_object(value.deref_object()) {
                 let mut result = DirectHandle::<Object>::new();
-                if !GetMethodAndSetName_NameDictionary(
+                if !get_method_and_set_name::<Dictionary>(
                     isolate,
                     args,
-                    Cast_Smi_Object_Tagged(value.internal_op_deref_const_2e33d(), SourceLocation::CurrentIfDebug()),
-                    DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                        FactoryBase::<Factory>::internal_empty_string_2ea47(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                        ),
-                    ),
+                    cast::<TaggedObject, TaggedSmi, Smi, Object>(value.deref_object()),
+                    DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    )),
                     key,
                 )
-                .internal_To_T_const_289_0bbc7(&raw mut result)
+                .to(&raw mut result)
                 {
                     return false;
                 }
-                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NameDictionary::kEntryValueIndex }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, i, result.internal_op_deref_const_1a7e3(), UPDATE_WRITE_BARRIER);
-            }
-        }
-        InternalIndex::op_inc(&raw mut begin_1);
-    }
-    true
-}
-
-pub unsafe fn SubstituteValues_NumberDictionary(
-    isolate: *mut Isolate,
-    dictionary: DirectHandle<NumberDictionary>,
-    args: *mut Arguments<0>,
-) -> bool {
-    // Replace all indices with proper methods.
-    let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-    let mut range_1 = HashTableBase::IterateEntries(
-        dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
-    );
-    let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-    let end_1 = InternalIndex_Range::end(&raw mut range_1);
-    while begin_1.op_ne(end_1) {
-        'next: {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
-            let maybe_key = HashTable::<NumberDictionary, NumberDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
-                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-            >(
-                dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut HashTable<NumberDictionary, NumberDictionaryShape>,
-                i,
-            );
-            if !HashTable::<NumberDictionary, NumberDictionaryShape>::IsKey(roots, maybe_key) {
-                break 'next;
-            }
-            let key = Handle::<Object>::new_Tagged_Object_Isolate_ptr(maybe_key, isolate);
-            let value = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
-                Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-                    { NumberDictionary::kEntryValueIndex },
-                    { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
-                    { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
-                >(
-                    dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut Dictionary<NumberDictionary, NumberDictionaryShape>,
+                dictionary::Dictionary::<Dictionary, T>::value_at_put::<N>(
+                    dictionary.arrow().arrow().arrow() as *mut dictionary::Dictionary<Dictionary, T>,
                     i,
-                ),
-                isolate,
-            );
-            if IsAccessorPair(value.internal_op_deref_const_2e33d()) {
-                let pair = internal_Cast_T_SourceLocation_520_d4b93::<Object, AccessorPair>(
-                    value,
-                    SourceLocation::CurrentIfDebug(),
+                    result.deref_object(),
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
-                let mut tmp = AccessorPair::getter(pair.internal_op_arrow_const_e867b().op_arrow());
-                if IsSmi_Tagged_Object(tmp) {
-                    let mut result = DirectHandle::<Object>::new();
-                    if !GetMethodAndSetName_NumberDictionary(
-                        isolate,
-                        args,
-                        Cast_Smi_Object_Tagged(tmp, SourceLocation::CurrentIfDebug()),
-                        DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                            FactoryBase::<Factory>::internal_get_string_1626c(
-                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                            ),
-                        ),
-                        key,
-                    )
-                    .internal_To_T_const_289_0bbc7(&raw mut result)
-                    {
-                        return false;
-                    }
-                    AccessorPair::set_getter(
-                        pair.internal_op_arrow_const_e867b().op_arrow(),
-                        result.internal_op_deref_const_1a7e3(),
-                        UPDATE_WRITE_BARRIER,
-                    );
-                }
-                tmp = AccessorPair::setter(pair.internal_op_arrow_const_e867b().op_arrow());
-                if IsSmi_Tagged_Object(tmp) {
-                    let mut result = DirectHandle::<Object>::new();
-                    if !GetMethodAndSetName_NumberDictionary(
-                        isolate,
-                        args,
-                        Cast_Smi_Object_Tagged(tmp, SourceLocation::CurrentIfDebug()),
-                        DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                            FactoryBase::<Factory>::internal_set_string_62e8c(
-                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                            ),
-                        ),
-                        key,
-                    )
-                    .internal_To_T_const_289_0bbc7(&raw mut result)
-                    {
-                        return false;
-                    }
-                    AccessorPair::set_setter(
-                        pair.internal_op_arrow_const_e867b().op_arrow(),
-                        result.internal_op_deref_const_1a7e3(),
-                        UPDATE_WRITE_BARRIER,
-                    );
-                }
-            } else if IsSmi_Tagged_Object(value.internal_op_deref_const_2e33d()) {
-                let mut result = DirectHandle::<Object>::new();
-                if !GetMethodAndSetName_NumberDictionary(
-                    isolate,
-                    args,
-                    Cast_Smi_Object_Tagged(value.internal_op_deref_const_2e33d(), SourceLocation::CurrentIfDebug()),
-                    DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                        FactoryBase::<Factory>::internal_empty_string_2ea47(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                        ),
-                    ),
-                    key,
-                )
-                .internal_To_T_const_289_0bbc7(&raw mut result)
-                {
-                    return false;
-                }
-                Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_ValueAtPut_InternalIndex_Tagged_Object_WriteBarrierMode_61805::<{ NumberDictionary::kEntryValueIndex }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, i, result.internal_op_deref_const_1a7e3(), UPDATE_WRITE_BARRIER);
             }
         }
-        InternalIndex::op_inc(&raw mut begin_1);
+        InternalIndex::inc(&raw mut begin);
     }
     true
 }
 
-pub unsafe fn UpdateProtectors_NameDictionary(
+pub unsafe fn update_protectors(
     isolate: *mut Isolate,
     receiver: DirectHandle<JSObject>,
     properties_dictionary: DirectHandle<NameDictionary>,
 ) {
-    let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-    let mut range_1 = HashTableBase::IterateEntries(
-        properties_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase,
-    );
-    let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-    let end_1 = InternalIndex_Range::end(&raw mut range_1);
-    while begin_1.op_ne(end_1) {
+    let roots = ReadOnlyRoots::from_isolate(isolate);
+    let mut range =
+        HashTableBase::iterate_entries(properties_dictionary.arrow().arrow().arrow() as *const HashTableBase);
+    let mut begin = InternalIndexRange::begin(&raw mut range);
+    let end = InternalIndexRange::end(&raw mut range);
+    while begin.ne(end) {
         'next: {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
-            let maybe_key = HashTable::<NameDictionary, NameDictionaryShape>::internal_KeyAt_InternalIndex_11b59::<
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                properties_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut HashTable<NameDictionary, NameDictionaryShape>,
+            let i = InternalIndex::deref(&raw mut begin);
+            let maybe_key = HashTable::<NameDictionary, NameDictionaryShape>::key_at(
+                properties_dictionary.arrow().arrow().arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>,
                 i,
             );
-            if !HashTable::<NameDictionary, NameDictionaryShape>::IsKey(roots, maybe_key) {
+            if !HashTable::<NameDictionary, NameDictionaryShape>::is_key(roots, maybe_key) {
                 break 'next;
             }
-            let name = DirectHandle::<Name>::internal_new_T_Isolate_ptr_439a9(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
-                    maybe_key,
-                    SourceLocation::CurrentIfDebug(),
-                ),
+            let name =
+                DirectHandle::<Name>::with_object(cast::<TaggedObject, Tagged<Name>, Name, Object>(maybe_key), isolate);
+            LookupIterator::update_protector_isolate(
                 isolate,
-            );
-            LookupIterator::UpdateProtector_Isolate_ptr(
-                isolate,
-                DirectHandle::<JSAny>::new_T_669::<JSObject>(receiver),
+                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(receiver),
                 name,
                 MaybeDirectHandle::<Object>::new(),
                 MaybeDirectHandle::<Object>::new(),
             );
         }
-        InternalIndex::op_inc(&raw mut begin_1);
+        InternalIndex::inc(&raw mut begin);
     }
 }
 
-pub unsafe fn UpdateProtectors(
+pub unsafe fn update_protectors_descriptor_array(
     isolate: *mut Isolate,
     receiver: DirectHandle<JSObject>,
     properties_template: DirectHandle<DescriptorArray>,
 ) {
-    let nof_descriptors = DescriptorArray::number_of_descriptors(
-        properties_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-    ) as i32;
-    let mut range_1 = InternalIndex_Range::new(nof_descriptors as usize);
-    let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-    let end_1 = InternalIndex_Range::end(&raw mut range_1);
-    while begin_1.op_ne(end_1) {
-        let i = InternalIndex::op_deref(&raw mut begin_1);
-        let name = DirectHandle::<Name>::internal_new_T_Isolate_ptr_439a9(
-            DescriptorArray::GetKey(properties_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i),
+    let nof_descriptors = DescriptorArray::number_of_descriptors(properties_template.arrow().arrow().arrow()) as i32;
+    let mut range = InternalIndexRange::new(nof_descriptors as usize);
+    let mut begin = InternalIndexRange::begin(&raw mut range);
+    let end = InternalIndexRange::end(&raw mut range);
+    while begin.ne(end) {
+        let i = InternalIndex::deref(&raw mut begin);
+        let name = DirectHandle::<Name>::with_object(
+            DescriptorArray::get_key(properties_template.arrow().arrow().arrow(), i),
             isolate,
         );
-        LookupIterator::UpdateProtector_Isolate_ptr(
+        LookupIterator::update_protector_isolate(
             isolate,
-            DirectHandle::<JSAny>::new_T_669::<JSObject>(receiver),
+            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(receiver),
             name,
             MaybeDirectHandle::<Object>::new(),
             MaybeDirectHandle::<Object>::new(),
         );
-        InternalIndex::op_inc(&raw mut begin_1);
+        InternalIndex::inc(&raw mut begin);
     }
 }
 
-pub unsafe fn AddDescriptorsByTemplate(
+pub unsafe fn add_descriptors_by_template(
     isolate: *mut Isolate,
     map: DirectHandle<Map>,
     descriptors_template: DirectHandle<DescriptorArray>,
     elements_dictionary_template: DirectHandle<NumberDictionary>,
     receiver: DirectHandle<JSObject>,
-    args: *mut Arguments<0>,
+    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
 ) -> bool {
-    let nof_descriptors = DescriptorArray::number_of_descriptors(
-        descriptors_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-    ) as i32;
-    let descriptors = DirectHandle::<DescriptorArray>::internal_new_T_674_f08ef(DescriptorArray::Allocate_Isolate(
+    let nof_descriptors = DescriptorArray::number_of_descriptors(descriptors_template.arrow().arrow().arrow()) as i32;
+    let descriptors = DirectHandle::<DescriptorArray>::from_handle(DescriptorArray::allocate::<Isolate, Factory>(
         isolate,
         nof_descriptors,
         0,
-        allocation_type::kYoung,
+        AllocationType::Young,
     ));
     let elements_dictionary: DirectHandle<NumberDictionary> = if elements_dictionary_template
-        .internal_op_deref_const_6bcd5()
+        .deref()
         .base
         .base
-        .op_eq::<1>(ReadOnlyRoots::new_Isolate_ptr(isolate).empty_slow_element_dictionary().base.base.base)
+        .eq(ReadOnlyRoots::from_isolate(isolate).empty_slow_element_dictionary().base.base.base)
     {
         elements_dictionary_template
     } else {
-        DirectHandle::<NumberDictionary>::internal_new_T_674_f08ef(ShallowCopyDictionaryTemplate_NumberDictionary(
-            isolate,
-            elements_dictionary_template,
-        ))
+        DirectHandle::<NumberDictionary>::from_handle(shallow_copy_dictionary_template::<
+            NumberDictionary,
+            NumberDictionaryShape,
+            { NumberDictionary::ENTRY_VALUE_INDEX },
+        >(isolate, elements_dictionary_template))
     };
     // Count the number of properties that must be in the instance and
     // create the property array to hold the constants.
     let mut count: u32 = 0;
-    let mut range_1 = InternalIndex_Range::new(nof_descriptors as usize);
-    let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-    let end_1 = InternalIndex_Range::end(&raw mut range_1);
-    while begin_1.op_ne(end_1) {
-        let i = InternalIndex::op_deref(&raw mut begin_1);
-        let mut details =
-            DescriptorArray::GetDetails(descriptors_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i);
-        if details.location() == property_location::kDescriptor && details.kind() == property_kind::kData {
+    let mut range = InternalIndexRange::new(nof_descriptors as usize);
+    let mut begin = InternalIndexRange::begin(&raw mut range);
+    let end = InternalIndexRange::end(&raw mut range);
+    while begin.ne(end) {
+        let i = InternalIndex::deref(&raw mut begin);
+        let mut details = DescriptorArray::get_details(descriptors_template.arrow().arrow().arrow(), i);
+        if matches!(details.location(), PropertyLocation::Descriptor) && matches!(details.kind(), PropertyKind::Data) {
             count = count.wrapping_add(1);
         }
-        InternalIndex::op_inc(&raw mut begin_1);
+        InternalIndex::inc(&raw mut begin);
     }
-    let property_array = Factory::NewPropertyArray(Isolate::factory(isolate), count, allocation_type::kYoung);
+    let property_array = Factory::new_property_array(Isolate::factory(isolate), count, AllocationType::Young);
     // Read values from |descriptors_template| and store possibly post-processed
     // values into "instantiated" |descriptors| array.
     let mut field_index: i32 = 0;
-    let in_object_field_count = Map::GetInObjectProperties(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-    let mut range_2 = InternalIndex_Range::new(nof_descriptors as usize);
-    let mut begin_2 = InternalIndex_Range::begin(&raw mut range_2);
-    let end_2 = InternalIndex_Range::end(&raw mut range_2);
-    while begin_2.op_ne(end_2) {
-        let i = InternalIndex::op_deref(&raw mut begin_2);
-        let mut value = DescriptorArray::GetStrongValue(
-            descriptors_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            i,
-        );
-        if IsAccessorPair(value) {
-            let pair = AccessorPair::Copy_(
+    let in_object_field_count = Map::get_in_object_properties(map.arrow().arrow().arrow());
+    let mut range_2 = InternalIndexRange::new(nof_descriptors as usize);
+    let mut begin_2 = InternalIndexRange::begin(&raw mut range_2);
+    let end_2 = InternalIndexRange::end(&raw mut range_2);
+    while begin_2.ne(end_2) {
+        let i = InternalIndex::deref(&raw mut begin_2);
+        let mut value = DescriptorArray::get_strong_value(descriptors_template.arrow().arrow().arrow(), i);
+        if is_accessor_pair(value) {
+            let pair = AccessorPair::copy(
                 isolate,
-                internal_direct_handle_T_Isolate_ptr_140_6c2a3::<AccessorPair>(
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                        value,
-                        SourceLocation::CurrentIfDebug(),
-                    ),
+                direct_handle_tagged::<Tagged<AccessorPair>, AccessorPair>(
+                    cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(value),
                     isolate,
                 ),
             );
-            Tagged_Object::op_assign(&raw mut value, pair.internal_op_deref_const_6bcd5().base.base);
+            TaggedObject::assign(&raw mut value, pair.deref().base.base);
         }
-        let name =
-            DescriptorArray::GetKey(descriptors_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i);
+        let name = DescriptorArray::get_key(descriptors_template.arrow().arrow().arrow(), i);
         // TODO(v8:5799): consider adding a ClassBoilerplate flag
         // "has_interesting_properties".
-        if Name::IsInteresting(name.op_arrow(), isolate) {
-            Map::set_may_have_interesting_properties(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
+        if Name::is_interesting(name.arrow(), isolate) {
+            Map::set_may_have_interesting_properties(map.arrow().arrow().arrow(), true);
         }
-        let mut details =
-            DescriptorArray::GetDetails(descriptors_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i);
-        if details.location() == property_location::kDescriptor {
-            if details.kind() == property_kind::kData {
-                if IsSmi_Tagged_Object(value) {
-                    value = GetMethodWithSharedName(isolate, args, value);
+        let mut details = DescriptorArray::get_details(descriptors_template.arrow().arrow().arrow(), i);
+        if matches!(details.location(), PropertyLocation::Descriptor) {
+            if matches!(details.kind(), PropertyKind::Data) {
+                if is_smi_object(value) {
+                    value = get_method_with_shared_name(isolate, args, value);
                 }
-                details = details.CopyWithRepresentation(Object::OptimalRepresentation(value));
-            } else if IsAccessorPair(value) {
-                let pair = internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                    value,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let mut tmp = AccessorPair::getter(pair.op_arrow());
-                if IsSmi_Tagged_Object(tmp) {
+                details = details.copy_with_representation(Object::optimal_representation(value));
+            } else if is_accessor_pair(value) {
+                let pair = cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(value);
+                let mut tmp = AccessorPair::getter(pair.arrow());
+                if is_smi_object(tmp) {
                     AccessorPair::set_getter(
-                        pair.op_arrow(),
-                        GetMethodWithSharedName(isolate, args, tmp),
-                        UPDATE_WRITE_BARRIER,
+                        pair.arrow(),
+                        get_method_with_shared_name(isolate, args, tmp),
+                        WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     );
                 }
-                tmp = AccessorPair::setter(pair.op_arrow());
-                if IsSmi_Tagged_Object(tmp) {
+                tmp = AccessorPair::setter(pair.arrow());
+                if is_smi_object(tmp) {
                     AccessorPair::set_setter(
-                        pair.op_arrow(),
-                        GetMethodWithSharedName(isolate, args, tmp),
-                        UPDATE_WRITE_BARRIER,
+                        pair.arrow(),
+                        get_method_with_shared_name(isolate, args, tmp),
+                        WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     );
                 }
             }
         } else {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
-        if details.location() == property_location::kDescriptor && details.kind() == property_kind::kData {
+        if matches!(details.location(), PropertyLocation::Descriptor) && matches!(details.kind(), PropertyKind::Data) {
             let is_inobject = field_index < in_object_field_count;
             let field_offset: i32 = if is_inobject {
-                Map::GetInObjectPropertyOffset(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), field_index)
+                Map::get_in_object_property_offset(map.arrow().arrow().arrow(), field_index)
             } else {
-                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
+                <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(
                     field_index.wrapping_sub(in_object_field_count),
                 )
             };
-            details = PropertyDetails::internal_new_PropertyKind_PropertyAttributes_PropertyLocatio_a1a6b(
+            details = PropertyDetails::with_kind_and_location_and_field_offset(
                 details.kind(),
                 details.attributes(),
-                property_location::kField,
-                property_constness::kConst,
+                PropertyLocation::Field,
+                PropertyConstness::Const,
                 details.representation(),
                 field_offset,
                 is_inobject,
             )
             .set_pointer(details.pointer());
-            PropertyArray::set(
-                property_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                field_index,
-                value,
-            );
+            PropertyArray::set(property_array.arrow().arrow().arrow(), field_index, value);
             field_index = field_index.wrapping_add(1);
-            DescriptorArray::Set_Tagged_Name(
-                descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            DescriptorArray::set_name(
+                descriptors.arrow().arrow().arrow(),
                 i,
                 name,
-                Tagged_MaybeObject::new_FieldType(FieldType::Any()),
+                TaggedMaybeObject::from_tagged_field_type(FieldType::any()),
                 details,
             );
         } else {
-            DescriptorArray::Set_Tagged_Name(
-                descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            DescriptorArray::set_name(
+                descriptors.arrow().arrow().arrow(),
                 i,
                 name,
-                Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(value),
+                TaggedMaybeObject::from_tagged_object(value),
                 details,
             );
         }
-        InternalIndex::op_inc(&raw mut begin_2);
+        InternalIndex::inc(&raw mut begin_2);
     }
-    UpdateProtectors(isolate, receiver, descriptors_template);
-    Map::InitializeDescriptors(
-        map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        descriptors.internal_op_deref_const_6bcd5(),
-    );
-    if HashTableBase::NumberOfElements(
-        elements_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
-    ) > 0
-    {
-        if !SubstituteValues_NumberDictionary(isolate, elements_dictionary, args) {
+    update_protectors_descriptor_array(isolate, receiver, descriptors_template);
+    Map::initialize_descriptors(map.arrow().arrow().arrow(), descriptors.deref());
+    if HashTableBase::number_of_elements(elements_dictionary.arrow().arrow().arrow() as *const HashTableBase) > 0 {
+        if !substitute_values::<NumberDictionary, NumberDictionaryShape, { NumberDictionary::ENTRY_VALUE_INDEX }>(
+            isolate,
+            elements_dictionary,
+            args,
+        ) {
             return false;
         }
-        Map::set_elements_kind(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), DICTIONARY_ELEMENTS);
+        Map::set_elements_kind(map.arrow().arrow().arrow(), ElementsKind::DICTIONARY_ELEMENTS);
     }
     if count > 0 {
-        Map::SetOutOfObjectUnusedPropertyFields(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 0);
+        Map::set_out_of_object_unused_property_fields(map.arrow().arrow().arrow(), 0);
     }
     // Atomically commit the changes.
-    HeapObject::set_map_T_Tagged_Map_ReleaseStoreTag_34::<Isolate>(
-        receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HeapObject,
+    HeapObject::set_map_isolate::<Isolate>(
+        receiver.arrow().arrow().arrow() as *mut HeapObject,
         isolate,
-        map.internal_op_deref_const_6bcd5(),
-        kReleaseStore,
+        map.deref(),
+        RELEASE_STORE,
     );
-    if HashTableBase::NumberOfElements(
-        elements_dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
-    ) > 0
-    {
+    if HashTableBase::number_of_elements(elements_dictionary.arrow().arrow().arrow() as *const HashTableBase) > 0 {
         JSObject::set_elements(
-            receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<NumberDictionary>(
-                elements_dictionary.internal_op_deref_const_6bcd5(),
-            ),
-            UPDATE_WRITE_BARRIER,
+            receiver.arrow().arrow().arrow(),
+            <Tagged<FixedArrayBase>>::from_tagged::<NumberDictionary>(elements_dictionary.deref()),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
-    if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut PropertyArray::length(
-        property_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+    if *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut PropertyArray::length(
+        property_array.arrow().arrow().arrow(),
     )) > 0
     {
-        JSReceiver::SetProperties(
-            receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSReceiver,
-            <internal_Tagged_351e1<Union_e133>>::internal_new_T_674_418ab::<PropertyArray>(
-                property_array.internal_op_deref_const_6bcd5(),
-            ),
+        JSReceiver::set_properties(
+            receiver.arrow().arrow().arrow() as *mut JSReceiver,
+            <TaggedUnion<UnionFixedArrayBaseSwissNameDictionary>>::from_tagged::<PropertyArray>(property_array.deref()),
         );
     }
     true
 }
 
-pub unsafe fn AddDescriptorsByTemplate_NameDictionary(
+pub unsafe fn add_descriptors_by_template_name_dictionary(
     isolate: *mut Isolate,
     map: DirectHandle<Map>,
     properties_dictionary_template: DirectHandle<NameDictionary>,
     elements_dictionary_template: DirectHandle<NumberDictionary>,
     computed_properties: DirectHandle<FixedArray>,
     receiver: DirectHandle<JSObject>,
-    args: *mut Arguments<0>,
+    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
 ) -> bool {
-    let computed_properties_length =
-        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            computed_properties.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
-        ));
+    let computed_properties_length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        computed_properties.arrow().arrow().arrow() as *const FixedArrayBase,
+    ));
     // Shallow-copy properties template.
-    let properties_dictionary = ShallowCopyDictionaryTemplate_NameDictionary(isolate, properties_dictionary_template);
-    let elements_dictionary = ShallowCopyDictionaryTemplate_NumberDictionary(isolate, elements_dictionary_template);
+    let properties_dictionary = shallow_copy_dictionary_template::<
+        NameDictionary,
+        NameDictionaryShape,
+        { NameDictionary::ENTRY_VALUE_INDEX },
+    >(isolate, properties_dictionary_template);
+    let elements_dictionary = shallow_copy_dictionary_template::<
+        NumberDictionary,
+        NumberDictionaryShape,
+        { NumberDictionary::ENTRY_VALUE_INDEX },
+    >(isolate, elements_dictionary_template);
     // Merge computed properties with properties and elements dictionary
     // templates.
     for i in 0..computed_properties_length {
-        let flags = Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-            computed_properties.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *const TaggedArrayBase<FixedArray, Object>,
+        let flags = Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
+            computed_properties.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
             i,
         ));
-        let value_kind = BitField_PromiseState_0_2::base_decode_u32_f0a0f::<
-            { BitField_PromiseState_0_2::base_kMask_a891e },
-            { base_kShift_185f4 },
-        >(flags as u32);
-        let key_index = BitField_u32_2_29::base_decode_u32_f0a0f::<
-            { BitField_u32_2_29::base_kMask_80ef9 },
-            { base_kShift_e82a8 },
-        >(flags as u32) as i32;
-        let value = Smi::FromInt(key_index.wrapping_add(1)); // Value follows name.
+        let value_kind = BitFieldValueKind::decode_value_kind(flags as u32);
+        let key_index =
+            BitFieldU32_2_29::decode_u32_3::<{ BitFieldU32_2_29::MASK_U32 }, { BIT_FIELD_SHIFT_2 }>(flags as u32)
+                as i32;
+        let value = Smi::from_int(key_index.wrapping_add(1)); // Value follows name.
         let key = (*args).at::<Object>(key_index);
         let mut element: u32 = 0;
-        let mut name = internal_Cast_T_SourceLocation_520_d4b93::<Object, Name>(key, SourceLocation::CurrentIfDebug());
-        if Name::AsArrayIndex(name.internal_op_arrow_const_e867b().op_arrow(), &raw mut element) {
-            ClassBoilerplate::AddToElementsTemplate_Isolate(
+        let mut name = cast::<Handle<Object>, Handle<Name>, Name, Object>(key);
+        if Name::as_array_index(name.arrow().arrow(), &raw mut element) {
+            ClassBoilerplate::add_to_elements_template::<Isolate, NumberDictionaryBaseShape, Factory>(
                 isolate,
                 elements_dictionary,
                 element,
@@ -1074,8 +851,8 @@ pub unsafe fn AddDescriptorsByTemplate_NameDictionary(
                 value,
             );
         } else {
-            name = Factory::InternalizeName_Name(Isolate::factory(isolate), name);
-            ClassBoilerplate::AddToPropertiesTemplate_Isolate_NameDictionary(
+            name = Factory::internalize_name_name(Isolate::factory(isolate), name);
+            ClassBoilerplate::add_to_properties_template::<Isolate, NameDictionary, BaseNameDictionaryShape, Factory>(
                 isolate,
                 properties_dictionary,
                 name,
@@ -1083,172 +860,144 @@ pub unsafe fn AddDescriptorsByTemplate_NameDictionary(
                 value_kind,
                 value,
             );
-            if Name::IsInteresting(name.internal_op_arrow_const_e867b().op_arrow(), isolate) {
+            if Name::is_interesting(name.arrow().arrow(), isolate) {
                 // TODO(pthier): Add flags to swiss dictionaries.
-                NameDictionary::set_may_have_interesting_properties(
-                    properties_dictionary.internal_op_arrow_const_e867b().op_arrow(),
-                    true,
-                );
+                NameDictionary::set_may_have_interesting_properties(properties_dictionary.arrow().arrow(), true);
             }
         }
     }
     // Replace all indices with proper methods.
-    if !SubstituteValues_NameDictionary(
+    if !substitute_values::<NameDictionary, NameDictionaryShape, { NameDictionary::ENTRY_VALUE_INDEX }>(
         isolate,
-        DirectHandle::<NameDictionary>::internal_new_T_674_f08ef(properties_dictionary),
+        DirectHandle::<NameDictionary>::from_handle(properties_dictionary),
         args,
     ) {
         return false;
     }
-    UpdateProtectors_NameDictionary(
-        isolate,
-        receiver,
-        DirectHandle::<NameDictionary>::internal_new_T_674_f08ef(properties_dictionary),
-    );
-    if HashTableBase::NumberOfElements(
-        elements_dictionary.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
-    ) > 0
-    {
-        if !SubstituteValues_NumberDictionary(
+    update_protectors(isolate, receiver, DirectHandle::<NameDictionary>::from_handle(properties_dictionary));
+    if HashTableBase::number_of_elements(elements_dictionary.arrow().arrow() as *const HashTableBase) > 0 {
+        if !substitute_values::<NumberDictionary, NumberDictionaryShape, { NumberDictionary::ENTRY_VALUE_INDEX }>(
             isolate,
-            DirectHandle::<NumberDictionary>::internal_new_T_674_f08ef(elements_dictionary),
+            DirectHandle::<NumberDictionary>::from_handle(elements_dictionary),
             args,
         ) {
             return false;
         }
-        Map::set_elements_kind(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), DICTIONARY_ELEMENTS);
+        Map::set_elements_kind(map.arrow().arrow().arrow(), ElementsKind::DICTIONARY_ELEMENTS);
     }
     // Atomically commit the changes.
-    HeapObject::set_map_T_Tagged_Map_ReleaseStoreTag_34::<Isolate>(
-        receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HeapObject,
+    HeapObject::set_map_isolate::<Isolate>(
+        receiver.arrow().arrow().arrow() as *mut HeapObject,
         isolate,
-        map.internal_op_deref_const_6bcd5(),
-        kReleaseStore,
+        map.deref(),
+        RELEASE_STORE,
     );
-    JSReceiver::set_raw_properties_or_hash_RelaxedStoreTag(
-        receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSReceiver,
-        internal_Tagged_351e1::<Union_Smi_b316, Tagged_Object>::internal_new_T_674_97d97::<NameDictionary>(
-            properties_dictionary.internal_op_deref_const_a21ff(),
+    JSReceiver::set_raw_properties_or_hash_relaxed_store_tag(
+        receiver.arrow().arrow().arrow() as *mut JSReceiver,
+        TaggedUnion::<UnionSwissNameDictionary, TaggedObject>::from_tagged::<NameDictionary>(
+            properties_dictionary.deref(),
         ),
-        kRelaxedStore,
-        UPDATE_WRITE_BARRIER,
+        RELAXED_STORE,
+        WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
-    if HashTableBase::NumberOfElements(
-        elements_dictionary.internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
-    ) > 0
-    {
+    if HashTableBase::number_of_elements(elements_dictionary.arrow().arrow() as *const HashTableBase) > 0 {
         JSObject::set_elements(
-            receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<NumberDictionary>(
-                elements_dictionary.internal_op_deref_const_a21ff(),
-            ),
-            UPDATE_WRITE_BARRIER,
+            receiver.arrow().arrow().arrow(),
+            <Tagged<FixedArrayBase>>::from_tagged::<NumberDictionary>(elements_dictionary.deref()),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
     true
 }
 
-pub unsafe fn CreateClassPrototype(isolate: *mut Isolate) -> DirectHandle<JSObject> {
+pub unsafe fn create_class_prototype(isolate: *mut Isolate) -> DirectHandle<JSObject> {
     // For constant tracking we want to avoid the hassle of handling
     // in-object properties, so create a map with no in-object
     // properties.
 
     // TODO(ishell) Support caching of zero in-object properties map
-    // by ObjectLiteralMapFromCache().
-    let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Create(isolate, 0));
-    DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObjectFromMap(
+    // by object_literal_map_from_cache().
+    let map = DirectHandle::<Map>::from_handle(Map::create(isolate, 0));
+    DirectHandle::from_handle(Factory::new_js_object_from_map(
         Isolate::factory(isolate),
         map,
-        allocation_type::kYoung,
-        MaybeDirectHandle::<AllocationSite>::new_NullMaybeHandleType(kNullMaybeHandle),
-        new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+        AllocationType::Young,
+        MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+        NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     ))
 }
 
-pub unsafe fn InitClassPrototype(
+pub unsafe fn init_class_prototype(
     isolate: *mut Isolate,
     class_boilerplate: DirectHandle<ClassBoilerplate>,
     prototype: DirectHandle<JSObject>,
-    prototype_parent: DirectHandle_JSPrototype,
+    prototype_parent: DirectHandleNullJSPrototype,
     constructor: DirectHandle<JSFunction>,
-    args: *mut Arguments<0>,
+    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
 ) -> bool {
-    let mut map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-        HeapObject::map(prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
+    let mut map = DirectHandle::<Map>::with_object(
+        HeapObject::map(prototype.arrow().arrow().arrow() as *const HeapObject),
         isolate,
     );
-    map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::CopyDropDescriptors(isolate, map));
-    Map::set_is_prototype_map(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
-    Map::SetPrototype(isolate, map, prototype_parent, true);
-    Isolate::UpdateProtectorsOnSetPrototype(
+    map = DirectHandle::<Map>::from_handle(Map::copy_drop_descriptors(isolate, map));
+    Map::set_is_prototype_map(map.arrow().arrow().arrow(), true);
+    Map::set_prototype_isolate(isolate, map, prototype_parent, true);
+    Isolate::update_protectors_on_set_prototype(
         isolate,
         prototype,
-        DirectHandle::<Object>::new_T_669::<internal_Union_e13b5<JSReceiver, Null>>(prototype_parent),
+        DirectHandle::<Object>::from_direct_handle_js_prototype(prototype_parent),
     );
     JSFunction::set_prototype_or_initial_map(
-        constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        <internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole>>::internal_new_T_674_418ab::<JSObject>(
-            prototype.internal_op_deref_const_6bcd5(),
-        ),
-        kReleaseStore,
-        UPDATE_WRITE_BARRIER,
+        constructor.arrow().arrow().arrow(),
+        <TaggedUnion<UnionMapTheHole>>::from_tagged::<JSObject>(prototype.deref()),
+        RELEASE_STORE,
+        WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
-    Map::SetConstructor(
-        map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        Tagged_Object::new_TaggedImpl_1_usize(constructor.internal_op_deref_const_6bcd5().base.base),
-        UPDATE_WRITE_BARRIER,
+    Map::set_constructor(
+        map.arrow().arrow().arrow(),
+        TaggedObject::from_tagged_impl(constructor.deref().base.base),
+        WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
-    let computed_properties = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
-        ClassBoilerplate::instance_computed_properties(
-            class_boilerplate.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+    let computed_properties = DirectHandle::<FixedArray>::with_object(
+        ClassBoilerplate::instance_computed_properties(class_boilerplate.arrow().arrow().arrow()),
+        isolate,
+    );
+    let elements_dictionary_template = DirectHandle::<NumberDictionary>::with_object(
+        cast::<TaggedObject, Tagged<NumberDictionary>, NumberDictionary, Object>(
+            ClassBoilerplate::instance_elements_template(class_boilerplate.arrow().arrow().arrow()),
         ),
         isolate,
     );
-    let elements_dictionary_template = DirectHandle::<NumberDictionary>::internal_new_T_Isolate_ptr_439a9(
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<NumberDictionary>(
-            ClassBoilerplate::instance_elements_template(
-                class_boilerplate.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            ),
-            SourceLocation::CurrentIfDebug(),
-        ),
+    let properties_template = Handle::<Object>::with_object_object(
+        ClassBoilerplate::instance_properties_template(class_boilerplate.arrow().arrow().arrow()),
         isolate,
     );
-    let properties_template = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
-        ClassBoilerplate::instance_properties_template(
-            class_boilerplate.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        ),
-        isolate,
-    );
-    if IsDescriptorArray(properties_template.internal_op_deref_const_2e33d()) {
-        let descriptors_template = internal_Cast_T_SourceLocation_520_d4b93::<Object, DescriptorArray>(
-            properties_template,
-            SourceLocation::CurrentIfDebug(),
-        );
+    if is_descriptor_array(properties_template.deref_object()) {
+        let descriptors_template =
+            cast::<Handle<Object>, Handle<DescriptorArray>, DescriptorArray, Object>(properties_template);
         // The size of the prototype object is known at this point.
         // So we can create it now and then add the rest instance methods to the
         // map.
-        AddDescriptorsByTemplate(
+        add_descriptors_by_template(
             isolate,
             map,
-            DirectHandle::<DescriptorArray>::internal_new_T_674_f08ef(descriptors_template),
+            DirectHandle::<DescriptorArray>::from_handle(descriptors_template),
             elements_dictionary_template,
             prototype,
             args,
         )
     } else {
-        Map::set_is_dictionary_map(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
-        Map::set_is_migration_target(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), false);
-        Map::set_may_have_interesting_properties(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
-        Map::set_construction_counter(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), Map::kNoSlackTracking);
-        let properties_dictionary_template =
-            DirectHandle::<NameDictionary>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-                Object,
-                NameDictionary,
-            >(
-                properties_template,
-                SourceLocation::CurrentIfDebug(),
-            ));
-        AddDescriptorsByTemplate_NameDictionary(
+        Map::set_is_dictionary_map(map.arrow().arrow().arrow(), true);
+        Map::set_is_migration_target(map.arrow().arrow().arrow(), false);
+        Map::set_may_have_interesting_properties(map.arrow().arrow().arrow(), true);
+        Map::set_construction_counter(map.arrow().arrow().arrow(), Map::NO_SLACK_TRACKING);
+        let properties_dictionary_template = DirectHandle::<NameDictionary>::from_handle(cast::<
+            Handle<Object>,
+            Handle<NameDictionary>,
+            NameDictionary,
+            Object,
+        >(properties_template));
+        add_descriptors_by_template_name_dictionary(
             isolate,
             map,
             properties_dictionary_template,
@@ -1260,222 +1009,211 @@ pub unsafe fn InitClassPrototype(
     }
 }
 
-pub unsafe fn InitClassConstructor(
+pub unsafe fn init_class_constructor(
     isolate: *mut Isolate,
     class_boilerplate: DirectHandle<ClassBoilerplate>,
-    constructor_parent: DirectHandle_JSPrototype,
+    constructor_parent: DirectHandleNullJSPrototype,
     constructor: DirectHandle<JSFunction>,
-    args: *mut Arguments<0>,
+    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
 ) -> bool {
-    let mut map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-        HeapObject::map(constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
+    let mut map = DirectHandle::<Map>::with_object(
+        HeapObject::map(constructor.arrow().arrow().arrow() as *const HeapObject),
         isolate,
     );
-    map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::CopyDropDescriptors(isolate, map));
+    map = DirectHandle::<Map>::from_handle(Map::copy_drop_descriptors(isolate, map));
     if !constructor_parent.is_null() {
         // Set map's prototype without enabling prototype setup mode for superclass
         // because it does not make sense.
-        Map::SetPrototype(isolate, map, constructor_parent, false);
+        Map::set_prototype_isolate(isolate, map, constructor_parent, false);
         // Ensure that setup mode will never be enabled for superclass.
-        JSObject::MakePrototypesFast(
-            DirectHandle::<Object>::new_T_669::<internal_Union_e13b5<JSReceiver, Null>>(constructor_parent),
-            kStartAtReceiver,
+        JSObject::make_prototypes_fast(
+            DirectHandle::<Object>::from_direct_handle_js_prototype(constructor_parent),
+            WhereToStart::StartAtReceiver,
             isolate,
         );
     }
-    let elements_dictionary_template = DirectHandle::<NumberDictionary>::internal_new_T_Isolate_ptr_439a9(
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<NumberDictionary>(
-            ClassBoilerplate::static_elements_template(
-                class_boilerplate.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            ),
-            SourceLocation::CurrentIfDebug(),
+    let elements_dictionary_template = DirectHandle::<NumberDictionary>::with_object(
+        cast::<TaggedObject, Tagged<NumberDictionary>, NumberDictionary, Object>(
+            ClassBoilerplate::static_elements_template(class_boilerplate.arrow().arrow().arrow()),
         ),
         isolate,
     );
-    let computed_properties = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
-        ClassBoilerplate::static_computed_properties(
-            class_boilerplate.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        ),
+    let computed_properties = DirectHandle::<FixedArray>::with_object(
+        ClassBoilerplate::static_computed_properties(class_boilerplate.arrow().arrow().arrow()),
         isolate,
     );
-    let properties_template = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
-        ClassBoilerplate::static_properties_template(
-            class_boilerplate.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        ),
+    let properties_template = Handle::<Object>::with_object_object(
+        ClassBoilerplate::static_properties_template(class_boilerplate.arrow().arrow().arrow()),
         isolate,
     );
-    if IsDescriptorArray(properties_template.internal_op_deref_const_2e33d()) {
-        let descriptors_template = internal_Cast_T_SourceLocation_520_d4b93::<Object, DescriptorArray>(
-            properties_template,
-            SourceLocation::CurrentIfDebug(),
-        );
-        AddDescriptorsByTemplate(
+    if is_descriptor_array(properties_template.deref_object()) {
+        let descriptors_template =
+            cast::<Handle<Object>, Handle<DescriptorArray>, DescriptorArray, Object>(properties_template);
+        add_descriptors_by_template(
             isolate,
             map,
-            DirectHandle::<DescriptorArray>::internal_new_T_674_f08ef(descriptors_template),
+            DirectHandle::<DescriptorArray>::from_handle(descriptors_template),
             elements_dictionary_template,
-            DirectHandle::<JSObject>::new_T_669::<JSFunction>(constructor),
+            DirectHandle::<JSObject>::from_direct_handle_js_function(constructor),
             args,
         )
     } else {
-        Map::set_is_dictionary_map(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
-        Map::InitializeDescriptors(
-            map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            <internal_Tagged_c3d49<DescriptorArray>>::internal_new_T_768_ad19d::<DescriptorArray>(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).empty_descriptor_array(),
+        Map::set_is_dictionary_map(map.arrow().arrow().arrow(), true);
+        Map::initialize_descriptors(
+            map.arrow().arrow().arrow(),
+            <Tagged<DescriptorArray>>::from_tagged_read_only(
+                ReadOnlyRoots::from_isolate(isolate).empty_descriptor_array(),
             ),
         );
-        Map::set_is_migration_target(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), false);
-        Map::set_may_have_interesting_properties(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
-        Map::set_construction_counter(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), Map::kNoSlackTracking);
-        let properties_dictionary_template =
-            DirectHandle::<NameDictionary>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-                Object,
-                NameDictionary,
-            >(
-                properties_template,
-                SourceLocation::CurrentIfDebug(),
-            ));
-        AddDescriptorsByTemplate_NameDictionary(
+        Map::set_is_migration_target(map.arrow().arrow().arrow(), false);
+        Map::set_may_have_interesting_properties(map.arrow().arrow().arrow(), true);
+        Map::set_construction_counter(map.arrow().arrow().arrow(), Map::NO_SLACK_TRACKING);
+        let properties_dictionary_template = DirectHandle::<NameDictionary>::from_handle(cast::<
+            Handle<Object>,
+            Handle<NameDictionary>,
+            NameDictionary,
+            Object,
+        >(properties_template));
+        add_descriptors_by_template_name_dictionary(
             isolate,
             map,
             properties_dictionary_template,
             elements_dictionary_template,
             computed_properties,
-            DirectHandle::<JSObject>::new_T_669::<JSFunction>(constructor),
+            DirectHandle::<JSObject>::from_direct_handle_js_function(constructor),
             args,
         )
     }
 }
 
-pub unsafe fn DefineClass(
+pub unsafe fn define_class(
     isolate: *mut Isolate,
     class_boilerplate: DirectHandle<ClassBoilerplate>,
     super_class: DirectHandle<Object>,
     constructor: DirectHandle<JSFunction>,
-    args: *mut Arguments<0>,
+    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
 ) -> MaybeDirectHandle<Object> {
-    let mut prototype_parent = DirectHandle_JSPrototype::new();
-    let mut constructor_parent = DirectHandle_JSPrototype::new();
-    if IsTheHole(super_class.internal_op_deref_const_1a7e3()) {
+    let mut prototype_parent = DirectHandleNullJSPrototype::new();
+    let mut constructor_parent = DirectHandleNullJSPrototype::new();
+    if is_the_hole_object(super_class.deref_object()) {
         prototype_parent =
-            DirectHandle_JSPrototype::internal_new_T_674_84c5b::<JSObject>(Isolate::initial_object_prototype(isolate));
-    } else if IsNull(super_class.internal_op_deref_const_1a7e3()) {
-        prototype_parent = DirectHandle_JSPrototype::internal_new_T_674_84c5b::<Null>(
-            FactoryBase::<Factory>::internal_null_value_df4cf(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        );
-    } else if IsConstructor(super_class.internal_op_deref_const_1a7e3()) {
+            DirectHandleNullJSPrototype::from_handle_js_object(Isolate::initial_object_prototype(isolate));
+    } else if is_null_object(super_class.deref_object()) {
+        prototype_parent = DirectHandleNullJSPrototype::from_handle_null(FactoryBase::<Factory>::null_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        ));
+    } else if is_constructor(super_class.deref_object()) {
         let mut maybe_prototype_parent = DirectHandle::<Object>::new();
-        if !Runtime::GetObjectProperty(
+        if !Runtime::get_object_property(
             isolate,
-            internal_Cast_T_SourceLocation_520_cef79::<Object, JSAny>(super_class, SourceLocation::CurrentIfDebug()),
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_prototype_string_dca74(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
+            cast::<DirectHandle<Object>, DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
+                super_class,
             ),
-            DirectHandle::<JSAny>::new(),
+            DirectHandle::<Object>::from_handle_internalized_string(FactoryBase::<Factory>::prototype_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            DirectHandle::<UnionHeapNumberBigInt>::new(),
             std::ptr::null_mut::<bool>(),
         )
-        .internal_To_T_const_289_0bbc7(&raw mut maybe_prototype_parent)
+        .to(&raw mut maybe_prototype_parent)
         {
-            return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
+            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        if !TryCast_JSPrototype_Object_DirectHandle(maybe_prototype_parent, &raw mut prototype_parent) {
-            Isolate::Throw(
+        if !try_cast_object_direct_handle::<
+            Union<JSReceiver, Null>,
+            CastTraitsImpl<JSReceiver>,
+            CastTraitsJSReceiver,
+            CastTraitsImpl<Null>,
+            CastTraitsNull,
+        >(maybe_prototype_parent, &raw mut prototype_parent)
+        {
+            Isolate::throw(
                 isolate,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
+                TaggedObject::from_tagged_impl(
+                    Factory::new_type_error_with_args_object(
                         Isolate::factory(isolate),
-                        message_template::kPrototypeParentNotAnObject,
+                        MessageTemplate::PrototypeParentNotAnObject,
                         maybe_prototype_parent,
                     )
-                    .internal_op_deref_const_a21ff()
+                    .deref()
                     .base
                     .base,
                 ),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
+            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // Create new handle to avoid |constructor_parent| corruption because of
         // |super_class| handle value overwriting via storing to
-        // args[ClassBoilerplate::kPrototypeArgumentIndex] below.
-        constructor_parent = internal_direct_handle_T_Isolate_ptr_140_b792d::<internal_Union_e13b5<JSReceiver, Null>>(
-            internal_Cast_Tagged_Object_SourceLocation_520_b46eb::<internal_Union_e13b5<JSReceiver, Null>>(
-                super_class.internal_op_deref_const_1a7e3(),
-                SourceLocation::CurrentIfDebug(),
-            ),
+        // args[ClassBoilerplate::PROTOTYPE_ARGUMENT_INDEX] below.
+        constructor_parent = direct_handle_tagged::<TaggedJSPrototype, Union<JSReceiver, Null>>(
+            cast::<TaggedObject, TaggedJSPrototype, Union<JSReceiver, Null>, Object>(super_class.deref_object()),
             isolate,
         );
     } else {
-        Isolate::Throw(
+        Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args_object(
                     Isolate::factory(isolate),
-                    message_template::kExtendsValueNotConstructor,
+                    MessageTemplate::ExtendsValueNotConstructor,
                     super_class,
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
+        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
-    let prototype = CreateClassPrototype(isolate);
-    // Temporarily change ClassBoilerplate::kPrototypeArgumentIndex for the
+    let prototype = create_class_prototype(isolate);
+    // Temporarily change ClassBoilerplate::PROTOTYPE_ARGUMENT_INDEX for the
     // subsequent calls, but use a scope to make sure to change it back before
     // returning, to not corrupt the caller's argument frame (in particular, for
     // the interpreter, to not clobber the register frame).
-    let _set_prototype_value_scope = rt::scoped(Arguments_ChangeValueScope::<0>::new(
+    let _set_prototype_value_scope = rt::scoped(ChangeValueScope::<{ ArgumentsType::Runtime as i32 }>::new(
         isolate,
         args,
-        ClassBoilerplate::kPrototypeArgumentIndex as i32,
-        Tagged_Object::new_TaggedImpl_1_usize(prototype.internal_op_deref_const_6bcd5().base.base),
+        ClassBoilerplate::PROTOTYPE_ARGUMENT_INDEX as i32,
+        TaggedObject::from_tagged_impl(prototype.deref().base.base),
     ));
-    if !InitClassConstructor(isolate, class_boilerplate, constructor_parent, constructor, args)
-        || !InitClassPrototype(isolate, class_boilerplate, prototype, prototype_parent, constructor, args)
+    if !init_class_constructor(isolate, class_boilerplate, constructor_parent, constructor, args)
+        || !init_class_prototype(isolate, class_boilerplate, prototype, prototype_parent, constructor, args)
     {
-        return MaybeDirectHandle::<Object>::new();
+        return MaybeDirectHandle::new();
     }
-    if (*v8_flags.p()).log_maps.to_bool() {
+    if (*V8_FLAGS.p()).log_maps.to_bool() {
         let empty_map = DirectHandle::<Map>::new();
-        if (*v8_flags.p()).log.to_bool() {
-            V8FileLogger::MapEvent(
+        if (*V8_FLAGS.p()).log.to_bool() {
+            V8FileLogger::map_event(
                 Isolate::v8_file_logger(isolate),
                 c"InitialMap".as_ptr(),
                 empty_map,
-                internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Map>(
-                    HeapObject::map(
-                        constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-                    ),
+                direct_handle_tagged::<Tagged<Map>, Map>(
+                    HeapObject::map(constructor.arrow().arrow().arrow() as *const HeapObject),
                     isolate,
                 ),
                 c"init class constructor".as_ptr(),
-                DirectHandle::<HeapObject>::internal_new_T_674_84c5b::<String_>(SharedFunctionInfo::DebugName(
+                DirectHandle::<HeapObject>::from_handle_string(SharedFunctionInfo::debug_name(
                     isolate,
-                    internal_direct_handle_T_Isolate_ptr_140_6c2a3::<SharedFunctionInfo>(
-                        JSFunction::shared(constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                    direct_handle_tagged::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(
+                        JSFunction::shared(constructor.arrow().arrow().arrow()),
                         isolate,
                     ),
-                    StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true),
+                    StrongAlias::<AllowAllocationTag, bool>::from_move(true),
                 )),
             );
         }
-        if (*v8_flags.p()).log.to_bool() {
-            V8FileLogger::MapEvent(
+        if (*V8_FLAGS.p()).log.to_bool() {
+            V8FileLogger::map_event(
                 Isolate::v8_file_logger(isolate),
                 c"InitialMap".as_ptr(),
                 empty_map,
-                internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Map>(
-                    HeapObject::map(
-                        prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-                    ),
+                direct_handle_tagged::<Tagged<Map>, Map>(
+                    HeapObject::map(prototype.arrow().arrow().arrow() as *const HeapObject),
                     isolate,
                 ),
                 c"init class prototype".as_ptr(),
@@ -1483,286 +1221,261 @@ pub unsafe fn DefineClass(
             );
         }
     }
-    MaybeDirectHandle::<Object>::new_T_259::<JSObject>(prototype)
+    MaybeDirectHandle::from_direct_handle_js_object(prototype)
 }
 
-pub unsafe fn Runtime_DefineClass(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_DefineClass(args, isolate).base.ptr()
+pub unsafe fn runtime_define_class(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_define_class_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_DefineClass(mut args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_define_class_impl(
+    mut args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let class_boilerplate = DirectHandle::<ClassBoilerplate>::internal_new_T_674_f08ef(args.at::<ClassBoilerplate>(0));
-    let constructor = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.at::<JSFunction>(1));
-    let super_class = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
-    let mut result = DirectHandle::<Object>::new();
-    if !DefineClass(isolate, class_boilerplate, super_class, constructor, &raw mut args)
-        .internal_To_T_const_289_0bbc7(&raw mut result)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    result.internal_op_deref_const_1a7e3()
+    let class_boilerplate = DirectHandle::<ClassBoilerplate>::from_handle(args.at::<ClassBoilerplate>(0));
+    let constructor = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(1));
+    let super_class = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
+    return_result_or_failure!(
+        define_class(isolate, class_boilerplate, super_class, constructor, &raw mut args),
+        isolate
+    );
 }
 
-pub type SuperMode = i32;
-pub mod super_mode {
-    pub const kLoad: i32 = 0;
-    pub const kStore: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SuperMode {
+    Load,
+    Store,
 }
 
-pub unsafe fn GetSuperHolder(
+pub unsafe fn get_super_holder(
     isolate: *mut Isolate,
     home_object_proto: DirectHandle<Object>,
     mode: SuperMode,
     key: *mut PropertyKey,
 ) -> MaybeDirectHandle<JSReceiver> {
-    if !IsJSReceiver(home_object_proto.internal_op_deref_const_1a7e3()) {
-        let message: MessageTemplate = if mode == super_mode::kLoad {
-            message_template::kNonObjectPropertyLoadWithProperty
+    if !is_js_receiver(home_object_proto.deref_object()) {
+        let message: MessageTemplate = if matches!(mode, SuperMode::Load) {
+            MessageTemplate::NonObjectPropertyLoadWithProperty
         } else {
-            message_template::kNonObjectPropertyStoreWithProperty
+            MessageTemplate::NonObjectPropertyStoreWithProperty
         };
-        let name = PropertyKey::GetName(key, isolate);
-        Isolate::Throw(
+        let name = PropertyKey::get_name(key, isolate);
+        Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_MessageTemplate_DirectHandle_Object_T_1094::<Name>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args_and_args_direct_handle::<Name>(
                     Isolate::factory(isolate),
                     message,
                     home_object_proto,
                     name,
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return MaybeDirectHandle::<JSReceiver>::new_NullMaybeType(kNullMaybe);
+        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
-    MaybeDirectHandle::<JSReceiver>::new_T_259::<JSReceiver>(internal_Cast_T_SourceLocation_520_cef79::<
-        Object,
-        JSReceiver,
-    >(home_object_proto, SourceLocation::CurrentIfDebug()))
+    MaybeDirectHandle::from_direct_handle(cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(
+        home_object_proto,
+    ))
 }
 
-pub unsafe fn LoadFromSuper(
+pub unsafe fn load_from_super(
     isolate: *mut Isolate,
-    receiver: DirectHandle<JSAny>,
+    receiver: DirectHandle<UnionHeapNumberBigInt>,
     home_object_proto: DirectHandle<Object>,
     key: *mut PropertyKey,
 ) -> MaybeDirectHandle<Object> {
     let mut holder = DirectHandle::<JSReceiver>::new();
-    if !GetSuperHolder(isolate, home_object_proto, super_mode::kLoad, key)
-        .internal_To_T_const_289_0bbc7(&raw mut holder)
-    {
-        return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
+    if !get_super_holder(isolate, home_object_proto, SuperMode::Load, key).to(&raw mut holder) {
+        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
-    rt::local!(it, LookupIterator);
-    LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-        it,
-        isolate,
-        receiver,
-        *key,
-        DirectHandle::<JSAny>::new_T_669::<JSReceiver>(holder),
-        LookupIterator::DEFAULT,
+    rt::local!(
+        it = LookupIterator::construct_with_key_and_lookup_start_object(
+            isolate,
+            receiver,
+            *key,
+            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(holder),
+            LookupIteratorConfiguration::DEFAULT
+        )
     );
     let mut result = DirectHandle::<Object>::new();
-    if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut result) {
-        return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
-    }
-    MaybeDirectHandle::<Object>::new_T_259::<Object>(result)
+    assign_return_on_exception!(&raw mut result, Object::get_property(it, false));
+    MaybeDirectHandle::from_direct_handle(result)
 }
 
-pub unsafe fn GetHomeObjectPrototype(
+pub unsafe fn get_home_object_prototype(
     isolate: *mut Isolate,
     home_object: DirectHandle<JSObject>,
 ) -> MaybeDirectHandle<Object> {
-    if IsAccessCheckNeeded_Tagged_HeapObject(home_object.internal_op_deref_const_6bcd5().base)
-        && !Isolate::MayAccess(
+    if is_access_check_needed_heap_object(home_object.deref().base)
+        && !Isolate::may_access(
             isolate,
-            DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate)),
+            DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
             home_object,
         )
     {
-        if Isolate::ReportFailedAccessCheck(isolate, home_object).IsEmpty() {
-            return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
+        if Isolate::report_failed_access_check(isolate, home_object).is_empty() {
+            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        rt::fatal!(V8_Fatal, c"unreachable code");
+        unreachable!();
     }
-    rt::local!(iter, PrototypeIterator);
-    PrototypeIterator::ctor_DirectHandle_JSReceiver(
-        iter,
-        isolate,
-        DirectHandle::<JSReceiver>::new_T_669::<JSObject>(home_object),
-        kStartAtPrototype,
-        PrototypeIterator::END_AT_NULL,
+    rt::local!(
+        iter = PrototypeIterator::construct(
+            isolate,
+            DirectHandle::<JSReceiver>::from_direct_handle_js_object(home_object),
+            WhereToStart::StartAtPrototype,
+            WhereToEnd::END_AT_NULL
+        )
     );
-    MaybeDirectHandle::<Object>::new_T_259::<internal_Union_e13b5<JSReceiver, Null>>(
-        PrototypeIterator::GetCurrent_PrototypeIterator_ref::<internal_Union_e13b5<JSReceiver, Null>>(iter),
-    )
+    MaybeDirectHandle::<Object>::from_direct_handle_js_prototype(PrototypeIterator::get_current_with_iterator::<
+        Union<JSReceiver, Null>,
+    >(iter))
 }
 
-pub unsafe fn Runtime_LoadFromSuper(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_LoadFromSuper(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_LoadFromSuper(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let receiver = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0));
-    let home_object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(args.at::<JSObject>(1));
-    let name = DirectHandle::<Name>::internal_new_T_674_f08ef(args.at::<Name>(2));
-    let mut home_object_proto = DirectHandle::<Object>::new();
-    if !GetHomeObjectPrototype(isolate, home_object).internal_To_T_const_289_0bbc7(&raw mut home_object_proto) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    rt::local!(key, PropertyKey);
-    PropertyKey::ctor_DirectHandle(key, isolate, name);
-    let mut result = DirectHandle::<Object>::new();
-    if !LoadFromSuper(isolate, receiver, home_object_proto, key).internal_To_T_const_289_0bbc7(&raw mut result) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    result.internal_op_deref_const_1a7e3()
-}
-
-pub unsafe fn Runtime_LoadKeyedFromSuper(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_LoadKeyedFromSuper(args, isolate).base.ptr()
+pub unsafe fn runtime_load_from_super(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_load_from_super_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_LoadKeyedFromSuper(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_load_from_super_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let receiver = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0));
-    let home_object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(args.at::<JSObject>(1));
-    let key = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
+    let receiver = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0));
+    let home_object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(1));
+    let name = DirectHandle::<Name>::from_handle(args.at::<Name>(2));
     let mut home_object_proto = DirectHandle::<Object>::new();
-    if !GetHomeObjectPrototype(isolate, home_object).internal_To_T_const_289_0bbc7(&raw mut home_object_proto) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
+    assign_return_failure_on_exception!(
+        &raw mut home_object_proto,
+        get_home_object_prototype(isolate, home_object),
+        isolate
+    );
+    rt::local!(key = PropertyKey::construct_direct_handle(isolate, name));
+    return_result_or_failure!(load_from_super(isolate, receiver, home_object_proto, key), isolate);
+}
+
+pub unsafe fn runtime_load_keyed_from_super(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_load_keyed_from_super_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_load_keyed_from_super_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    let _scope = rt::scoped(HandleScope::new(isolate));
+    let receiver = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0));
+    let home_object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(1));
+    let key = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
+    let mut home_object_proto = DirectHandle::<Object>::new();
+    assign_return_failure_on_exception!(
+        &raw mut home_object_proto,
+        get_home_object_prototype(isolate, home_object),
+        isolate
+    );
     let mut success = false;
-    rt::local!(lookup_key, PropertyKey);
-    PropertyKey::ctor_Object_DirectHandle(lookup_key, isolate, key, &raw mut success);
+    rt::local!(lookup_key = PropertyKey::construct_with_success_direct_handle(isolate, key, &raw mut success));
     if !success {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    let mut result = DirectHandle::<Object>::new();
-    if !LoadFromSuper(isolate, receiver, home_object_proto, lookup_key).internal_To_T_const_289_0bbc7(&raw mut result) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    result.internal_op_deref_const_1a7e3()
+    return_result_or_failure!(load_from_super(isolate, receiver, home_object_proto, lookup_key), isolate);
 }
 
-pub unsafe fn StoreToSuper(
+pub unsafe fn store_to_super(
     isolate: *mut Isolate,
     home_object_proto: DirectHandle<Object>,
-    receiver: DirectHandle<JSAny>,
+    receiver: DirectHandle<UnionHeapNumberBigInt>,
     key: *mut PropertyKey,
     value: DirectHandle<Object>,
     store_origin: StoreOrigin,
 ) -> MaybeDirectHandle<Object> {
     let mut holder = DirectHandle::<JSReceiver>::new();
-    if !GetSuperHolder(isolate, home_object_proto, super_mode::kStore, key)
-        .internal_To_T_const_289_0bbc7(&raw mut holder)
-    {
-        return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
+    if !get_super_holder(isolate, home_object_proto, SuperMode::Store, key).to(&raw mut holder) {
+        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
-    rt::local!(it, LookupIterator);
-    LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__c02d8(
-        it,
-        isolate,
-        receiver,
-        *key,
-        DirectHandle::<JSAny>::new_T_669::<JSReceiver>(holder),
-        LookupIterator::DEFAULT,
+    rt::local!(
+        it = LookupIterator::construct_with_key_and_lookup_start_object(
+            isolate,
+            receiver,
+            *key,
+            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(holder),
+            LookupIteratorConfiguration::DEFAULT
+        )
     );
-    if Object::SetSuperProperty(it, value, store_origin, v8_Nothing_135_f3b17()).v8_IsEmpty_const_ccf13() {
-        return MaybeDirectHandle::<Object>::new();
-    }
-    MaybeDirectHandle::<Object>::new_T_259::<Object>(value)
+    maybe_return!(
+        Object::set_super_property(it, value, store_origin, nothing_should_throw()),
+        MaybeDirectHandle::<Object>::new()
+    );
+    MaybeDirectHandle::from_direct_handle(value)
 }
 
-pub unsafe fn Runtime_StoreToSuper(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StoreToSuper(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StoreToSuper(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let receiver = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0));
-    let home_object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(args.at::<JSObject>(1));
-    let name = DirectHandle::<Name>::internal_new_T_674_f08ef(args.at::<Name>(2));
-    let value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(3));
-    let mut home_object_proto = DirectHandle::<Object>::new();
-    if !GetHomeObjectPrototype(isolate, home_object).internal_To_T_const_289_0bbc7(&raw mut home_object_proto) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    rt::local!(key, PropertyKey);
-    PropertyKey::ctor_DirectHandle(key, isolate, name);
-    let mut result = DirectHandle::<Object>::new();
-    if !StoreToSuper(isolate, home_object_proto, receiver, key, value, store_origin::kNamed)
-        .internal_To_T_const_289_0bbc7(&raw mut result)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    result.internal_op_deref_const_1a7e3()
-}
-
-pub unsafe fn Runtime_StoreKeyedToSuper(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StoreKeyedToSuper(args, isolate).base.ptr()
+pub unsafe fn runtime_store_to_super(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_store_to_super_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StoreKeyedToSuper(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_store_to_super_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let receiver = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0));
-    let home_object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(args.at::<JSObject>(1));
-    let key = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
-    let value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(3));
+    let receiver = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0));
+    let home_object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(1));
+    let name = DirectHandle::<Name>::from_handle(args.at::<Name>(2));
+    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(3));
     let mut home_object_proto = DirectHandle::<Object>::new();
-    if !GetHomeObjectPrototype(isolate, home_object).internal_To_T_const_289_0bbc7(&raw mut home_object_proto) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
+    assign_return_failure_on_exception!(
+        &raw mut home_object_proto,
+        get_home_object_prototype(isolate, home_object),
+        isolate
+    );
+    rt::local!(key = PropertyKey::construct_direct_handle(isolate, name));
+    return_result_or_failure!(
+        store_to_super(isolate, home_object_proto, receiver, key, value, StoreOrigin::Named),
+        isolate
+    );
+}
+
+pub unsafe fn runtime_store_keyed_to_super(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_store_keyed_to_super_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_store_keyed_to_super_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    let _scope = rt::scoped(HandleScope::new(isolate));
+    let receiver = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0));
+    let home_object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(1));
+    let key = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
+    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(3));
+    let mut home_object_proto = DirectHandle::<Object>::new();
+    assign_return_failure_on_exception!(
+        &raw mut home_object_proto,
+        get_home_object_prototype(isolate, home_object),
+        isolate
+    );
     let mut success = false;
-    rt::local!(lookup_key, PropertyKey);
-    PropertyKey::ctor_Object_DirectHandle(lookup_key, isolate, key, &raw mut success);
+    rt::local!(lookup_key = PropertyKey::construct_with_success_direct_handle(isolate, key, &raw mut success));
     if !success {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    let mut result = DirectHandle::<Object>::new();
-    if !StoreToSuper(isolate, home_object_proto, receiver, lookup_key, value, store_origin::kMaybeKeyed)
-        .internal_To_T_const_289_0bbc7(&raw mut result)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    result.internal_op_deref_const_1a7e3()
+    return_result_or_failure!(
+        store_to_super(isolate, home_object_proto, receiver, lookup_key, value, StoreOrigin::MaybeKeyed),
+        isolate
+    );
 }

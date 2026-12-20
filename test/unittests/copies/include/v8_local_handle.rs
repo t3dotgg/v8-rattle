@@ -4,11 +4,42 @@
 //
 // From include/v8-local-handle.h
 
-use crate::include::v8_local_handle::LocalVector;
+use crate::include::v8_container::Map;
+use crate::include::v8_local_handle::{Local, LocalBase, LocalVector};
+use crate::include::v8_object::Object;
+use crate::include::v8_primitive::{Number, Uint32};
 use crate::include::v8_value::Value;
-use crate::lib::__vector::vector::vector_LocalUnchecked_Value;
+use crate::include::v8_wasm::WasmModuleObject;
+use crate::lib::vector::VectorValueLocalUncheckedAllocator;
+
+impl Local<Number> {
+    /// *
+    /// Cast a handle to a subclass, e.g. Local<Value> to Local<Object>.
+    /// This is only valid if the handle actually refers to a value of the
+    /// target type or if the handle is empty.
+    #[inline(always)]
+    pub unsafe fn cast_uint32(that: Local<Uint32>) -> Self {
+        Self::with_other(LocalBase::<Number>::from_local_base::<Uint32>(that.base))
+    }
+}
+
+impl Local<Object> {
+    #[inline(always)]
+    pub unsafe fn cast_map(that: Local<Map>) -> Self {
+        Self::with_other(LocalBase::<Object>::from_local_base::<Map>(that.base))
+    }
+
+    /// *
+    /// Calling this is equivalent to Local<S>::Cast().
+    /// In particular, this is only valid if the handle actually refers to a value
+    /// of the target type or if the handle is empty.
+    #[inline(always)]
+    pub unsafe fn as_wasm_module_object(self) -> Local<WasmModuleObject> {
+        Local::<WasmModuleObject>::cast_object(self)
+    }
+}
 
 impl LocalVector<Value> {
     #[inline]
-    pub unsafe fn clear(this: *mut Self) { vector_LocalUnchecked_Value::__Cr_clear_b473f(&raw mut (*this).backing_); }
+    pub unsafe fn clear(this: *mut Self) { VectorValueLocalUncheckedAllocator::clear(&raw mut (*this).backing); }
 }

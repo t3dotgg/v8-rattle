@@ -4,18 +4,66 @@
 //
 // From src/base/once.cc, src/base/once.h
 
+use crate::experimental::redline::commands::roundtrip_command::Call;
 use crate::imports::sched_yield;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_u8};
-use crate::lib::__atomic::memory_order::{memory_order_acq_rel, memory_order_acquire, memory_order_release};
-use crate::lib::__functional::function::__Cr_function_fn_d0930;
+use crate::lib::atomic::{AtomicBaseWaitState, AtomicU8, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELEASE};
+use crate::lib::functional::{Construct_6, __policy_func, __policy_storage, function_6};
+#[cfg(feature = "v8")]
+use crate::src::copies::base::once;
+#[cfg(feature = "v8")]
+use crate::src::copies::base::once::CallOnceClosureCodeRange;
 
-pub unsafe fn CallOnceImpl(once: *mut atomic_u8, init_func: *mut __Cr_function_fn_d0930) {
+pub type Enum = u8;
+pub const ONCE_STATE_UNINITIALIZED: Enum = 0;
+pub const ONCE_STATE_EXECUTING_FUNCTION: Enum = 1;
+pub const ONCE_STATE_DONE: Enum = 2;
+
+#[inline]
+pub unsafe fn call_once<T: Copy>(once: *mut AtomicU8, init_func: Option<unsafe fn(*mut T)>, args: *mut T)
+where
+    __policy_func<unsafe fn(*const __policy_storage)>: Construct_6<CallOnceClosure<*mut T>>,
+{
+    if AtomicBaseWaitState::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE) != ONCE_STATE_DONE {
+        {
+            rt::temp!(t, function_6);
+            function_6::construct::<CallOnceClosure<*mut T>>(t.p(), CallOnceClosure::<*mut T> { init_func, args });
+            call_once_impl(once, t.live());
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CallOnceClosure<Args0> {
+    pub init_func: Option<unsafe fn(Args0)>,
+    pub args: Args0,
+}
+
+impl<T: Copy> CallOnceClosure<*mut T> {
+    #[inline]
+    pub unsafe fn call(this: *const Self) { rt::known((*this).init_func)((*this).args); }
+}
+
+#[cfg(feature = "v8")]
+impl Call for once::CallOnceClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) { once::CallOnceClosure::call(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Call for CallOnceClosureCodeRange {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) { CallOnceClosureCodeRange::call(this) }
+}
+
+impl<T: Copy> Call for CallOnceClosure<*mut T> {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) { CallOnceClosure::<*mut T>::call(this) }
+}
+
+pub unsafe fn call_once_impl(once: *mut AtomicU8, init_func: *mut function_6) {
     // Fast path. The provided function was already executed.
-    if <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
-        &raw const (*once).base.base,
-        memory_order_acquire,
-    ) == ONCE_STATE_DONE
-    {
+    if AtomicBaseWaitState::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE) == ONCE_STATE_DONE {
         return;
     }
     // The function execution did not complete yet. The once object can be in one
@@ -26,64 +74,23 @@ pub unsafe fn CallOnceImpl(once: *mut atomic_u8, init_func: *mut __Cr_function_f
     // First, try to change the state from UNINITIALIZED to EXECUTING_FUNCTION
     // atomically.
     let mut expected = ONCE_STATE_UNINITIALIZED;
-    if <__Cr___atomic_base_65f19<u8>>::compare_exchange_strong(
+    if AtomicBaseWaitState::compare_exchange_strong(
         &raw mut (*once).base.base,
         &raw mut expected,
         ONCE_STATE_EXECUTING_FUNCTION,
-        memory_order_acq_rel,
+        MEMORY_ORDER_ACQ_REL,
     ) {
         // We are the first thread to call this function, so we have to call the
         // function.
-        __Cr_function_fn_d0930::call(init_func);
-        <__Cr___atomic_base_65f19<u8>>::store(&raw mut (*once).base.base, ONCE_STATE_DONE, memory_order_release);
+        function_6::call(init_func);
+        AtomicBaseWaitState::store(&raw mut (*once).base.base, ONCE_STATE_DONE, MEMORY_ORDER_RELEASE);
     } else {
         // Another thread has already started executing the function. We need to
         // wait until it completes the initialization.
-        while <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*once).base.base,
-            memory_order_acquire,
-        ) == ONCE_STATE_EXECUTING_FUNCTION
+        while AtomicBaseWaitState::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE)
+            == ONCE_STATE_EXECUTING_FUNCTION
         {
             sched_yield();
         }
     }
-}
-
-pub type Enum = u8;
-pub const ONCE_STATE_UNINITIALIZED: Enum = 0;
-pub const ONCE_STATE_EXECUTING_FUNCTION: Enum = 1;
-pub const ONCE_STATE_DONE: Enum = 2;
-
-#[inline]
-pub unsafe fn CallOnce_void_ptr(
-    once: *mut atomic_u8,
-    init_func: Option<unsafe fn(*mut rt::c_void)>,
-    args: *mut rt::c_void,
-) {
-    if <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
-        &raw const (*once).base.base,
-        memory_order_acquire,
-    ) != ONCE_STATE_DONE
-    {
-        {
-            rt::temp!(t_1, __Cr_function_fn_d0930);
-            __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_22cf9(
-                t_1.p(),
-                CallOnce_Lambda::<*mut rt::c_void> { init_func, args },
-            );
-            CallOnceImpl(once, t_1.live());
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CallOnce_Lambda<Args0> {
-    pub init_func: Option<unsafe fn(Args0)>,
-    pub args: Args0,
-}
-
-impl<T: Copy> CallOnce_Lambda<*mut T> {
-    #[inline]
-    pub unsafe fn call(this: *const Self) { rt::known((*this).init_func)((*this).args); }
 }

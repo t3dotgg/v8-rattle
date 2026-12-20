@@ -9,6 +9,6 @@
 //
 // From third_party/libc++/src/include/source_location
 
-use crate::lib::source_location::source_location___impl;
+use crate::lib::source_location::source_location_impl;
 
-pub static source_location___impl_value: rt::Const<source_location___impl> = rt::Const::new(source_location___impl { _M_file_name: c"../../test/unittests/heap/cppgc/test-platform.cc".as_ptr(), _M_function_name: c"virtual std::unique_ptr<cppgc::JobHandle> cppgc::internal::testing::TestPlatform::PostJob(cppgc::TaskPriority, std::unique_ptr<cppgc::JobTask>)".as_ptr(), _M_line: 23, _M_column: 24 });
+pub static SOURCE_LOCATION_IMPL_VALUE: rt::Const<source_location_impl> = rt::Const::new(source_location_impl { _m_file_name: c"../../test/unittests/heap/cppgc/test-platform.cc".as_ptr(), _m_function_name: c"virtual std::unique_ptr<cppgc::JobHandle> cppgc::internal::testing::TestPlatform::PostJob(cppgc::TaskPriority, std::unique_ptr<cppgc::JobTask>)".as_ptr(), _m_line: 23, _m_column: 24 });

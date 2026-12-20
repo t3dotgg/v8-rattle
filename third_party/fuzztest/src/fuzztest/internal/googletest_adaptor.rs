@@ -14,68 +14,512 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/googletest_adaptor.cc, third_party/fuzztest/src/fuzztest/internal/googletest_adaptor.h
 
-use crate::imports::{
-    StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref, abort, ctor_i8_ptr_i32_WarningTag, exit, getenv, op_shl_string_view,
-    stderr,
-};
-use crate::lib::__functional::function::__Cr_function_fn_d0930;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::unique_ptr_DeathTest;
-use crate::lib::__optional::optional::{__optional_storage_base_string, optional_string};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{vector_const_TestInfo_ptr, vector_string};
-use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
+use crate::experimental::redline::commands::roundtrip_command::Call;
+use crate::imports::{abort, construct_with_file_and_warning_tag, exit, getenv, shl_string_view, stderr, str_cat_with_c};
+use crate::lib::absl::functional::function_ref::FunctionRef;
+use crate::lib::absl::log::internal::log_message::LogMessage;
+use crate::lib::absl::log::internal::voidify::Voidify;
+use crate::lib::absl::strings::str_cat::AlphaNum;
+use crate::lib::functional::function_6;
+use crate::lib::memory::{UniquePtrDeathTest, UniquePtrFuzzTestFuzzer, allocator};
+use crate::lib::optional::{OptionalStorageBaseStringBasicString, OptionalStringBasicString};
+use crate::lib::string::{CharTraitsI8, basic_string, eq};
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef;
-use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
-use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
-use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::FormatSpecTemplate;
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_format::FPrintF;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_aca53,
-    testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_f4fc3,
-};
+use crate::lib::vector::{VectorStringAllocator, VectorTestInfoPtrAllocator};
+use crate::src::compiler::js_operator;
+use crate::test_::unittests::copies::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate;
+use crate::test_::unittests::copies::lib::absl::strings::str_format::f_print_f_io_file;
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::OperatorBase;
+use crate::third_party::abseil_cpp::absl::status::status::Status;
 use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
 use crate::third_party::fuzztest::src::fuzztest::internal::configuration::Configuration;
 use crate::third_party::fuzztest::src::fuzztest::internal::corpus_database::CorpusDatabase;
 use crate::third_party::fuzztest::src::fuzztest::internal::registry::{
-    ForEachTest, GetSetUpTestSuite, GetTearDownTestSuite,
+    for_each_test, get_set_up_test_suite, get_tear_down_test_suite,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{
-    FuzzTest, FuzzTestFuzzerImpl, RegressionTestNameForCrashingInput, Runtime, run_mode,
+    FuzzTest, FuzzTestFuzzerImpl, RunMode, Runtime, regression_test_name_for_crashing_input,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EmptyTestEventListener, Test, TestEventListeners, TestInfo, TestSuite,
-    Test_Setup_should_be_spelled_SetUp, UnitTest,
+    AssertHelper, EmptyTestEventListener, RegisterTest, Test, TestEventListeners, TestInfo,
+    TestSetupShouldBeSpelledSetUp, TestSuite, UnitTest,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_death_test::ExitedWithCode;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher_string_ref;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MatcherString;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::{TestPartResult, TestPartResultType};
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
+    DeathTest, DeathTestAbortReason, DeathTestVtable, ReturnSentinel, TestRole, make_death_test_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::ParameterizedTestSuiteRegistry;
-use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, GetBoolAssertionFailureMessage};
+use crate::third_party::googletest::src::googletest::src::gtest::{always_true, get_bool_assertion_failure_message};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
-    DeathTestImpl, ForkingDeathTest, InDeathTestChild,
+    DeathTestImpl, ForkingDeathTest, in_death_test_child,
 };
 
-impl GTest_TestAdaptor {
-    pub unsafe fn GetFuzzTestsInCurrentShard(ret: *mut vector_string, this: *const Self) {
-        *ret = vector_string::new();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GTestTestAdaptor {
+    pub base: Test,
+    pub test: *mut FuzzTest,
+    pub argc: *mut i32,
+    pub argv: *mut *mut *mut i8,
+    pub configuration: Configuration,
+}
+
+impl GTestTestAdaptor {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const G_TEST_TEST_ADAPTOR_VTABLE.0.0.slots as *const rt::Table;
+        Configuration::destroy(&raw mut (*this).configuration);
+        Test::destroy(this as *mut Test);
+    }
+
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        test: *mut FuzzTest,
+        argc: *mut i32,
+        argv: *mut *mut *mut i8,
+        configuration: *mut Configuration,
+    ) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const G_TEST_TEST_ADAPTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).test = test;
+        (*this).argc = argc;
+        (*this).argv = argv;
+        Configuration::construct_move(&raw mut (*this).configuration, configuration);
+    }
+
+    #[inline]
+    pub unsafe fn test_body(this: *mut Self) {
+        let mut jump: i32 = 0;
+        Test::record_property(
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"fuzz_test".as_ptr(),
+                __size: 9,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"true".as_ptr(),
+                __size: 4,
+                _of: std::marker::PhantomData,
+            },
+        );
+        rt::scoped!(UniquePtrFuzzTestFuzzer, test = FuzzTest::make((*this).test));
+        {
+            rt::temp!(t, VectorStringAllocator);
+            Self::get_fuzz_tests_in_current_shard(t.p(), this);
+            VectorStringAllocator::assign_move_move(
+                &raw mut (*this).configuration.fuzz_tests_in_current_shard,
+                t.live(),
+            );
+        }
+        // We replay a reproducer in the same process to help debugging when
+        // (1) we're replaying a single reproducer and (2) we're running locally.
+        let running_locally = getenv(c"FUZZTEST_RUNNING_UNDER_CI".as_ptr()).is_null();
+        (*this).configuration.replay_in_single_process = OptionalStorageBaseStringBasicString::has_value_2(
+            &raw const (*this).configuration.crashing_input_to_reproduce.base.base.base.base.base,
+        ) && UnitTest::test_to_run_count(UnitTest::get_instance())
+            == 1
+            && running_locally;
+        if matches!(Runtime::run_mode(Runtime::instance()), RunMode::UnitTest) {
+            // In "bug reproduction" mode, sometimes we need to reproduce multiple
+            // bugs, i.e., run multiple tests that lead to a crash.
+
+            // EXPECT_EXIT is required in the death-test subprocess, but in
+            // the subprocess there's only one test to run.
+            let needs_subprocess = OptionalStorageBaseStringBasicString::has_value_2(
+                &raw const (*this).configuration.crashing_input_to_reproduce.base.base.base.base.base,
+            ) && (!(*this).configuration.replay_in_single_process || in_death_test_child());
+            if needs_subprocess {
+                function_6::assign_move_test_body_closure(
+                    &raw mut (*this).configuration.preprocess_crash_reproducing,
+                    &mut GTestTestAdaptorTestBodyClosure { _empty: 0 },
+                );
+                // `run_in_unit_test_mode` is supposed to fail and we wish to show the
+                // failure to the user. Directly running the test would terminate the
+                // process and using `EXPECT_DEATH` causes the test to pass. We use
+                // `EXPECT_EXIT` so that the test exit unsuccessfully, meaning that the
+                // test below fails without terminating the process.
+
+                loop {
+                    if jump == 0 && always_true() {
+                        let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                        if {
+                            rt::temp!(t, MatcherString);
+                            !DeathTest::create(c"(test->RunInUnitTestMode(configuration_), void( R\"( FuzzTest failure! Please see 'actual message' below for the crash report. )\"), std::exit(0))".as_ptr(), {
+                                make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
+                                t.live()
+                            }, c"../../third_party/fuzztest/src/fuzztest/internal/googletest_adaptor.h".as_ptr(), 83, &raw mut gtest_dt)
+                        } {
+                            jump = 1;
+                            continue;
+                        }
+                        if !gtest_dt.is_null() {
+                            let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
+                            match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(
+                                gtest_dt,
+                            )) {
+                                TestRole::OVERSEE_TEST => {
+                                    if {
+                                        let mut t = rt::room!(ExitedWithCode);
+                                        !DeathTestImpl::passed(
+                                            gtest_dt as *mut DeathTestImpl,
+                                            ExitedWithCode::call(
+                                                {
+                                                    ExitedWithCode::construct(&raw mut t, 0);
+                                                    &raw mut t
+                                                },
+                                                ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest),
+                                            ),
+                                        )
+                                    } {
+                                        jump = 1;
+                                        continue;
+                                    }
+                                }
+                                TestRole::EXECUTE_TEST => {
+                                    let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
+                                    if always_true() {
+                                        let object = test.arrow();
+                                        FuzzTestFuzzerImpl::run_in_unit_test_mode(
+                                            object as *mut FuzzTestFuzzerImpl,
+                                            &raw const (*this).configuration,
+                                        );
+                                        exit(0);
+                                    }
+                                    DeathTestImpl::abort(
+                                        gtest_dt as *mut DeathTestImpl,
+                                        DeathTestAbortReason::TEST_DID_NOT_DIE,
+                                    );
+                                }
+                            }
+                        }
+                    } else {
+                        jump = 0;
+                        {
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
+                                c"../../third_party/fuzztest/src/fuzztest/internal/googletest_adaptor.h".as_ptr(),
+                                83,
+                                DeathTest::last_message(),
+                            );
+                            AssertHelper::assign(t_2.live(), a);
+                        }
+                    }
+                    break;
+                }
+            } else {
+                {
+                    let object = test.arrow();
+                    rt::scoped!(
+                        AssertionResultExpectation,
+                        gtest_are_ = AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(
+                                FuzzTestFuzzerImpl::run_in_unit_test_mode(
+                                    object as *mut FuzzTestFuzzerImpl,
+                                    &raw const (*this).configuration
+                                ) || Runtime::skipping_requested(Runtime::instance())
+                            ),
+                            expected_result: true
+                        }
+                    );
+                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                        {
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = Message::shl_i8_array::<83>(t.live(), rt::literal(b"Failure(s) found in the unit-test mode - please see the test log for more details.\0")) as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../third_party/fuzztest/src/fuzztest/internal/googletest_adaptor.h"
+                                        .as_ptr(),
+                                    __size: 69,
+                                    _of: std::marker::PhantomData,
+                                },
+                                89,
+                                <basic_string<i8>>::to_string_view({
+                                    get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"test->RunInUnitTestMode(configuration_) || Runtime::instance().skipping_requested()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
+                                    t_2.live()
+                                }),
+                            );
+                            AssertHelper::assign(t_3.live(), a);
+                        }
+                    }
+                }
+            }
+        } else {
+            // TODO(b/245753736): Consider using `tolerate_failure` when FuzzTest can
+            // tolerate crashes in fuzzing mode.
+            {
+                let object = test.arrow();
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(
+                            FuzzTestFuzzerImpl::run_in_fuzzing_mode(
+                                object as *mut FuzzTestFuzzerImpl,
+                                (*this).argc,
+                                (*this).argv,
+                                &raw const (*this).configuration
+                            ) || Runtime::skipping_requested(Runtime::instance())
+                        ),
+                        expected_result: true
+                    }
+                );
+                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                    {
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = Message::shl_i8_array::<81>(
+                            t.live(),
+                            rt::literal(
+                                b"Failure(s) found in the fuzzing mode - please see the test log for more details.\0",
+                            ),
+                        ) as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../third_party/fuzztest/src/fuzztest/internal/googletest_adaptor.h"
+                                    .as_ptr(),
+                                __size: 69,
+                                _of: std::marker::PhantomData,
+                            },
+                            97,
+                            <basic_string<i8>>::to_string_view({
+                                get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"test->RunInFuzzingMode(argc_, argv_, configuration_) || Runtime::instance().skipping_requested()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
+                                t_2.live()
+                            }),
+                        );
+                        AssertHelper::assign(t_3.live(), a);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GTestTestAdaptorTestBodyClosure {
+    pub _empty: u8,
+}
+
+impl GTestTestAdaptorTestBodyClosure {
+    #[inline]
+    pub unsafe fn call(this: *const Self) {
+        // EXPECT_EXIT disables event forwarding in gtest and as a result,
+        // EXPECT/ASSERT-s are disabled. Here, we overwrite this option.
+        TestEventListeners::suppress_event_forwarding(UnitTest::listeners(UnitTest::get_instance()), false);
+    }
+}
+
+impl GTestTestAdaptor {
+    #[inline]
+    pub unsafe fn set_up_test_suite() {
+        let set_up_test_suite = get_set_up_test_suite(basic_string_view::<i8, CharTraitsI8>::from_s(TestSuite::name(
+            UnitTest::current_test_suite(UnitTest::get_instance()),
+        )));
+        if !set_up_test_suite.is_none() {
+            rt::known(set_up_test_suite)();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn tear_down_test_suite() {
+        let tear_down_test_suite = get_tear_down_test_suite(basic_string_view::<i8, CharTraitsI8>::from_s(
+            TestSuite::name(UnitTest::current_test_suite(UnitTest::get_instance())),
+        ));
+        if !tear_down_test_suite.is_none() {
+            rt::known(tear_down_test_suite)();
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GTestTestAdaptorVtable {
+    pub destroy: unsafe fn(*mut GTestTestAdaptor),
+    pub delete: unsafe fn(*mut GTestTestAdaptor),
+    pub set_up: unsafe fn(*mut GTestTestAdaptor),
+    pub tear_down: unsafe fn(*mut GTestTestAdaptor),
+    pub test_body: unsafe fn(*mut GTestTestAdaptor),
+    pub setup: unsafe fn(*mut GTestTestAdaptor) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static G_TEST_TEST_ADAPTOR_VTABLE: rt::Const<(rt::VTable<GTestTestAdaptorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: GTestTestAdaptorVtable {
+            destroy: GTestTestAdaptor::destroy,
+            delete: |p0| unsafe {
+                GTestTestAdaptor::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: GTestTestAdaptor::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+impl Call for GTestTestAdaptorTestBodyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) { GTestTestAdaptorTestBodyClosure::call(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GTestEventListener {
+    pub base: EmptyTestEventListener,
+}
+
+impl GTestEventListener {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        let mut this = Self { base: EmptyTestEventListener::new() };
+        this.base.base.vptr = &raw const G_TEST_EVENT_LISTENER_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { EmptyTestEventListener::destroy(this as *mut EmptyTestEventListener); }
+
+    #[inline]
+    pub unsafe fn on_test_part_result(this: *mut Self, test_part_result: *const TestPartResult) {
+        if !TestPartResult::failed(test_part_result) {
+            return;
+        }
+        let runtime = Runtime::instance();
+        if !Runtime::reporter_enabled(runtime) {
+            return;
+        }
+        {
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(
+                t.p(),
+                c"GoogleTest assertion failure".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
+            Runtime::set_crash_type_if_unset(runtime, t.live());
+        }
+        if matches!(Runtime::run_mode(runtime), RunMode::Fuzz) {
+            if Runtime::should_terminate_on_non_fatal_failure(runtime) {
+                // The SIGABRT will trigger a report.
+                abort();
+            }
+        } else {
+            // Otherwise, we report it manually.
+            Runtime::print_report_on_default_sink(runtime);
+        }
+        Runtime::set_external_failure_detected(runtime, true);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GTestEventListenerVtable {
+    pub destroy: unsafe fn(*mut GTestEventListener),
+    pub delete: unsafe fn(*mut GTestEventListener),
+    pub on_test_program_start: unsafe fn(*mut GTestEventListener, *const UnitTest),
+    pub on_test_iteration_start: unsafe fn(*mut GTestEventListener, *const UnitTest, i32),
+    pub on_environments_set_up_start: unsafe fn(*mut GTestEventListener, *const UnitTest),
+    pub on_environments_set_up_end: unsafe fn(*mut GTestEventListener, *const UnitTest),
+    pub on_test_suite_start: unsafe fn(*mut GTestEventListener, *const TestSuite),
+    pub on_test_case_start: unsafe fn(*mut GTestEventListener, *const TestSuite),
+    pub on_test_start: unsafe fn(*mut GTestEventListener, *const TestInfo),
+    pub on_test_disabled: unsafe fn(*mut GTestEventListener, *const TestInfo),
+    pub on_test_part_result: unsafe fn(*mut GTestEventListener, *const TestPartResult),
+    pub on_test_end: unsafe fn(*mut GTestEventListener, *const TestInfo),
+    pub on_test_suite_end: unsafe fn(*mut GTestEventListener, *const TestSuite),
+    pub on_test_case_end: unsafe fn(*mut GTestEventListener, *const TestSuite),
+    pub on_environments_tear_down_start: unsafe fn(*mut GTestEventListener, *const UnitTest),
+    pub on_environments_tear_down_end: unsafe fn(*mut GTestEventListener, *const UnitTest),
+    pub on_test_iteration_end: unsafe fn(*mut GTestEventListener, *const UnitTest, i32),
+    pub on_test_program_end: unsafe fn(*mut GTestEventListener, *const UnitTest),
+}
+
+pub static G_TEST_EVENT_LISTENER_VTABLE: rt::Const<(rt::VTable<GTestEventListenerVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: GTestEventListenerVtable {
+            destroy: GTestEventListener::destroy,
+            delete: |p0| unsafe {
+                GTestEventListener::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            on_test_program_start: |p0, p1| unsafe {
+                EmptyTestEventListener::on_test_program_start(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_test_iteration_start: |p0, p1, p2| unsafe {
+                EmptyTestEventListener::on_test_iteration_start(p0 as *mut EmptyTestEventListener, p1, p2)
+            },
+            on_environments_set_up_start: |p0, p1| unsafe {
+                EmptyTestEventListener::on_environments_set_up_start(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_environments_set_up_end: |p0, p1| unsafe {
+                EmptyTestEventListener::on_environments_set_up_end(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_test_suite_start: |p0, p1| unsafe {
+                EmptyTestEventListener::on_test_suite_start(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_test_case_start: |p0, p1| unsafe {
+                EmptyTestEventListener::on_test_case_start(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_test_start: |p0, p1| unsafe {
+                EmptyTestEventListener::on_test_start(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_test_disabled: |p0, p1| unsafe {
+                EmptyTestEventListener::on_test_disabled(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_test_part_result: GTestEventListener::on_test_part_result,
+            on_test_end: |p0, p1| unsafe { EmptyTestEventListener::on_test_end(p0 as *mut EmptyTestEventListener, p1) },
+            on_test_suite_end: |p0, p1| unsafe {
+                EmptyTestEventListener::on_test_suite_end(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_test_case_end: |p0, p1| unsafe {
+                EmptyTestEventListener::on_test_case_end(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_environments_tear_down_start: |p0, p1| unsafe {
+                EmptyTestEventListener::on_environments_tear_down_start(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_environments_tear_down_end: |p0, p1| unsafe {
+                EmptyTestEventListener::on_environments_tear_down_end(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_test_iteration_end: |p0, p1, p2| unsafe {
+                EmptyTestEventListener::on_test_iteration_end(p0 as *mut EmptyTestEventListener, p1, p2)
+            },
+            on_test_program_end: |p0, p1| unsafe {
+                EmptyTestEventListener::on_test_program_end(p0 as *mut EmptyTestEventListener, p1)
+            },
+        },
+    },));
+
+impl GTestTestAdaptor {
+    pub unsafe fn get_fuzz_tests_in_current_shard(ret: *mut VectorStringAllocator, this: *const Self) {
+        *ret = VectorStringAllocator::new();
         let _result = rt::guard(ret);
         {
-            rt::local!(range_1, vector_const_TestInfo_ptr);
-            GetRegisteredTests(range_1);
-            let _range_1 = rt::guard(range_1);
+            rt::object!(VectorTestInfoPtrAllocator, range = get_registered_tests());
             for test in
-                rt::values(vector_const_TestInfo_ptr::begin(range_1).__i_, vector_const_TestInfo_ptr::end(range_1).__i_)
+                rt::values(VectorTestInfoPtrAllocator::begin(range).__i, VectorTestInfoPtrAllocator::end(range).__i)
             {
                 if !TestInfo::should_run(test) {
                     continue;
@@ -84,32 +528,32 @@ impl GTest_TestAdaptor {
                     continue;
                 }
                 for fuzztest in rt::each(
-                    vector_string::begin_const(&raw const (*this).configuration_.fuzz_tests).__i_,
-                    vector_string::end_const(&raw const (*this).configuration_.fuzz_tests).__i_,
+                    VectorStringAllocator::begin_const(&raw const (*this).configuration.fuzz_tests).__i,
+                    VectorStringAllocator::end_const(&raw const (*this).configuration.fuzz_tests).__i,
                 ) {
                     if {
+                        let mut t = rt::room!(AlphaNum);
                         let mut t_2 = rt::room!(AlphaNum);
                         let mut t_3 = rt::room!(AlphaNum);
-                        let mut t_4 = rt::room!(AlphaNum);
-                        rt::temp!(t_1, basic_string<i8>);
-                        StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
-                            t_1.p(),
+                        rt::temp!(t_4, basic_string<i8>);
+                        str_cat_with_c(
+                            t_4.p(),
                             {
-                                t_2 = AlphaNum::new(TestInfo::test_suite_name(test));
+                                t = AlphaNum::new(TestInfo::test_suite_name(test));
+                                &raw const t
+                            },
+                            {
+                                t_2 = AlphaNum::new(c".".as_ptr());
                                 &raw const t_2
                             },
                             {
-                                t_3 = AlphaNum::new(c".".as_ptr());
+                                t_3 = AlphaNum::new(TestInfo::name(test));
                                 &raw const t_3
                             },
-                            {
-                                t_4 = AlphaNum::new(TestInfo::name(test));
-                                &raw const t_4
-                            },
                         );
-                        op_eq_i8_char_traits_i8_allocator_i8_string_ref(fuzztest, t_1.live())
+                        eq(fuzztest, t_4.live())
                     } {
-                        vector_string::__Cr_push_back_string_ref_ccded(ret, fuzztest);
+                        VectorStringAllocator::push_back_string_basic_string_2(ret, fuzztest);
                         break;
                     }
                 }
@@ -119,58 +563,60 @@ impl GTest_TestAdaptor {
     }
 }
 
-pub unsafe fn RegisterFuzzTestAsGTest_GTest_TestAdaptor(
+pub unsafe fn register_fuzz_test_as_g_test<T: Copy>(
     argc: *mut i32,
     argv: *mut *mut *mut i8,
     test: *mut FuzzTest,
     configuration: *const Configuration,
-    crashing_input_path: basic_string_view<i8, char_traits_i8>,
-) {
-    rt::local!(fixture_factory, RegisterFuzzTestAsGTest_Lambda<GTest_TestAdaptor>);
+    crashing_input_path: basic_string_view<i8, CharTraitsI8>,
+) where
+    *const i8: RegisterTest<T, RegisterFuzzTestAsGTestClosure<T>>,
+{
+    rt::local!(fixture_factory, RegisterFuzzTestAsGTestClosure<T>);
     (*fixture_factory).argc = argc;
     (*fixture_factory).argv = argv;
     (*fixture_factory).test = test;
-    Configuration::internal_ctor_Configuration_ref_01bc5(&raw mut (*fixture_factory).configuration, configuration);
+    Configuration::construct_copy(&raw mut (*fixture_factory).configuration, configuration);
     let _fixture_factory = rt::guard(fixture_factory);
     if crashing_input_path.empty() {
         {
-            rt::temp!(t_1, RegisterFuzzTestAsGTest_Lambda<GTest_TestAdaptor>);
-            testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_aca53(
-                <basic_string<i8>>::__Cr_c_str_const_e0295(FuzzTest::suite_name(test)),
-                <basic_string<i8>>::__Cr_c_str_const_e0295(FuzzTest::test_name(test)),
+            rt::temp!(t, RegisterFuzzTestAsGTestClosure<T>);
+            <*const i8 as RegisterTest<T, RegisterFuzzTestAsGTestClosure<T>>>::register_test(
+                <basic_string<i8>>::c_str(FuzzTest::suite_name(test)),
+                <basic_string<i8>>::c_str(FuzzTest::test_name(test)),
                 std::ptr::null::<i8>(),
                 std::ptr::null::<i8>(),
-                <basic_string<i8>>::__Cr_c_str_const_e0295(FuzzTest::file(test)),
+                <basic_string<i8>>::c_str(FuzzTest::file(test)),
                 FuzzTest::line(test),
                 {
-                    RegisterFuzzTestAsGTest_Lambda::<GTest_TestAdaptor>::ctor(t_1.p(), fixture_factory);
-                    t_1.live()
+                    RegisterFuzzTestAsGTestClosure::<T>::construct_move(t.p(), fixture_factory);
+                    t.live()
                 },
             );
         }
         return;
     }
-    rt::local!(regression_test_name, StatusOr<basic_string<i8>>);
-    RegressionTestNameForCrashingInput(
-        regression_test_name,
-        <basic_string<i8>>::to_string_view(FuzzTest::test_name(test)),
-        crashing_input_path,
+    rt::object!(
+        StatusOr<basic_string<i8>>,
+        regression_test_name = regression_test_name_for_crashing_input(
+            <basic_string<i8>>::to_string_view(FuzzTest::test_name(test)),
+            crashing_input_path
+        )
     );
-    let _regression_test_name = rt::guard(regression_test_name);
-    if !<StatusOr<basic_string<i8>>>::absl_ok_const_2a577(regression_test_name) {
+    if !<StatusOr<basic_string<i8>>>::ok(regression_test_name) {
         {
-            rt::temp!(t_2, LogMessage);
-            ctor_i8_ptr_i32_WarningTag(
-                t_2.p(),
+            rt::temp!(t, LogMessage);
+            construct_with_file_and_warning_tag(
+                t.p(),
                 c"../../third_party/fuzztest/src/fuzztest/internal/googletest_adaptor.cc".as_ptr(),
                 63,
             );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_Status(
-                LogMessage::op_shl_i8_array_ref::<9>(
-                    LogMessage::op_shl_i8_array_ref::<45>(
-                        op_shl_string_view(
-                            LogMessage::op_shl_i8_array_ref::<55>(
-                                LogMessage::InternalStream(t_2.live()),
+            rt::zeroed!(Voidify).and(LogMessage::shl_v_2::<*const Status>(
+                LogMessage::shl_i8::<9>(
+                    LogMessage::shl_i8::<45>(
+                        shl_string_view(
+                            LogMessage::shl_i8::<55>(
+                                LogMessage::internal_stream(t.live()),
                                 rt::literal(b"Failed to get regression test name for crashing input \0"),
                             ),
                             crashing_input_path,
@@ -179,109 +625,25 @@ pub unsafe fn RegisterFuzzTestAsGTest_GTest_TestAdaptor(
                     ),
                     rt::literal(b"Status: \0"),
                 ),
-                <StatusOr<basic_string<i8>>>::status_const(regression_test_name),
+                <StatusOr<basic_string<i8>>>::status(regression_test_name),
             ));
         }
         return;
     }
     {
-        rt::temp!(t_3, RegisterFuzzTestAsGTest_Lambda<GTest_TestAdaptor>);
-        testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_aca53(
-            <basic_string<i8>>::__Cr_c_str_const_e0295(FuzzTest::suite_name(test)),
-            <basic_string<i8>>::__Cr_c_str_const_e0295(OperatorBase::<basic_string<i8>>::op_arrow_const(
+        rt::temp!(t, RegisterFuzzTestAsGTestClosure<T>);
+        <*const i8 as RegisterTest<T, RegisterFuzzTestAsGTestClosure<T>>>::register_test(
+            <basic_string<i8>>::c_str(FuzzTest::suite_name(test)),
+            <basic_string<i8>>::c_str(OperatorBase::<basic_string<i8>>::arrow(
                 regression_test_name as *const OperatorBase<basic_string<i8>>,
             )),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            <basic_string<i8>>::__Cr_c_str_const_e0295(FuzzTest::file(test)),
+            <basic_string<i8>>::c_str(FuzzTest::file(test)),
             FuzzTest::line(test),
             {
-                RegisterFuzzTestAsGTest_Lambda::<GTest_TestAdaptor>::ctor(t_3.p(), fixture_factory);
-                t_3.live()
-            },
-        );
-    }
-}
-
-pub unsafe fn RegisterFuzzTestAsGTest_Test(
-    argc: *mut i32,
-    argv: *mut *mut *mut i8,
-    test: *mut FuzzTest,
-    configuration: *const Configuration,
-    crashing_input_path: basic_string_view<i8, char_traits_i8>,
-) {
-    rt::local!(fixture_factory, RegisterFuzzTestAsGTest_Lambda<Test>);
-    (*fixture_factory).argc = argc;
-    (*fixture_factory).argv = argv;
-    (*fixture_factory).test = test;
-    Configuration::internal_ctor_Configuration_ref_01bc5(&raw mut (*fixture_factory).configuration, configuration);
-    let _fixture_factory = rt::guard(fixture_factory);
-    if crashing_input_path.empty() {
-        {
-            rt::temp!(t_1, RegisterFuzzTestAsGTest_Lambda<Test>);
-            testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_f4fc3(
-                <basic_string<i8>>::__Cr_c_str_const_e0295(FuzzTest::suite_name(test)),
-                <basic_string<i8>>::__Cr_c_str_const_e0295(FuzzTest::test_name(test)),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                <basic_string<i8>>::__Cr_c_str_const_e0295(FuzzTest::file(test)),
-                FuzzTest::line(test),
-                {
-                    RegisterFuzzTestAsGTest_Lambda::<Test>::ctor(t_1.p(), fixture_factory);
-                    t_1.live()
-                },
-            );
-        }
-        return;
-    }
-    rt::local!(regression_test_name, StatusOr<basic_string<i8>>);
-    RegressionTestNameForCrashingInput(
-        regression_test_name,
-        <basic_string<i8>>::to_string_view(FuzzTest::test_name(test)),
-        crashing_input_path,
-    );
-    let _regression_test_name = rt::guard(regression_test_name);
-    if !<StatusOr<basic_string<i8>>>::absl_ok_const_2a577(regression_test_name) {
-        {
-            rt::temp!(t_2, LogMessage);
-            ctor_i8_ptr_i32_WarningTag(
-                t_2.p(),
-                c"../../third_party/fuzztest/src/fuzztest/internal/googletest_adaptor.cc".as_ptr(),
-                63,
-            );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_Status(
-                LogMessage::op_shl_i8_array_ref::<9>(
-                    LogMessage::op_shl_i8_array_ref::<45>(
-                        op_shl_string_view(
-                            LogMessage::op_shl_i8_array_ref::<55>(
-                                LogMessage::InternalStream(t_2.live()),
-                                rt::literal(b"Failed to get regression test name for crashing input \0"),
-                            ),
-                            crashing_input_path,
-                        ),
-                        rt::literal(b". Not registering a regression test for it. \0"),
-                    ),
-                    rt::literal(b"Status: \0"),
-                ),
-                <StatusOr<basic_string<i8>>>::status_const(regression_test_name),
-            ));
-        }
-        return;
-    }
-    {
-        rt::temp!(t_3, RegisterFuzzTestAsGTest_Lambda<Test>);
-        testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_f4fc3(
-            <basic_string<i8>>::__Cr_c_str_const_e0295(FuzzTest::suite_name(test)),
-            <basic_string<i8>>::__Cr_c_str_const_e0295(OperatorBase::<basic_string<i8>>::op_arrow_const(
-                regression_test_name as *const OperatorBase<basic_string<i8>>,
-            )),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            <basic_string<i8>>::__Cr_c_str_const_e0295(FuzzTest::file(test)),
-            FuzzTest::line(test),
-            {
-                RegisterFuzzTestAsGTest_Lambda::<Test>::ctor(t_3.p(), fixture_factory);
-                t_3.live()
+                RegisterFuzzTestAsGTestClosure::<T>::construct_move(t.p(), fixture_factory);
+                t.live()
             },
         );
     }
@@ -289,7 +651,7 @@ pub unsafe fn RegisterFuzzTestAsGTest_Test(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegisterFuzzTestAsGTest_Lambda<T> {
+pub struct RegisterFuzzTestAsGTestClosure<T> {
     pub argc: *mut i32,
     pub argv: *mut *mut *mut i8,
     pub test: *mut FuzzTest,
@@ -297,85 +659,85 @@ pub struct RegisterFuzzTestAsGTest_Lambda<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl<T: Copy> rt::Destroy for RegisterFuzzTestAsGTest_Lambda<T> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut RegisterFuzzTestAsGTest_Lambda<T>) { RegisterFuzzTestAsGTest_Lambda::<T>::dtor(this) }
-}
-
-impl<T: Copy> RegisterFuzzTestAsGTest_Lambda<T> {
+impl<T: Copy> RegisterFuzzTestAsGTestClosure<T> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
         (*this).argc = (*p1).argc;
         (*this).argv = (*p1).argv;
         (*this).test = (*p1).test;
-        Configuration::internal_ctor_Configuration_ref_77277(
-            &raw mut (*this).configuration,
-            &raw mut (*p1).configuration,
-        );
+        Configuration::construct_move(&raw mut (*this).configuration, &raw mut (*p1).configuration);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Configuration::dtor(&raw mut (*this).configuration); }
+    pub unsafe fn destroy(this: *mut Self) { Configuration::destroy(&raw mut (*this).configuration); }
 }
 
-impl RegisterFuzzTestAsGTest_Lambda<Test> {
+impl RegisterFuzzTestAsGTestClosure<Test> {
     #[inline]
-    pub unsafe fn local_call_c6fff(this: *mut Self) -> *mut Test {
-        rt::temp!(t_2, Configuration);
-        let p_1 = rt::operator_new(size_of::<GTest_TestAdaptor>()) as *mut GTest_TestAdaptor;
-        GTest_TestAdaptor::ctor(p_1, (*this).test, (*this).argc, (*this).argv, {
-            Configuration::internal_ctor_Configuration_ref_77277(t_2.p(), &raw mut (*this).configuration);
-            t_2.live()
+    pub unsafe fn call(this: *mut Self) -> *mut Test {
+        rt::temp!(t, Configuration);
+        let p = rt::operator_new(size_of::<GTestTestAdaptor>()) as *mut GTestTestAdaptor;
+        GTestTestAdaptor::construct(p, (*this).test, (*this).argc, (*this).argv, {
+            Configuration::construct_move(t.p(), &raw mut (*this).configuration);
+            t.live()
         });
-        p_1 as *mut Test
+        p as *mut Test
     }
 }
 
-impl RegisterFuzzTestAsGTest_Lambda<GTest_TestAdaptor> {
+impl RegisterFuzzTestAsGTestClosure<GTestTestAdaptor> {
     #[inline]
-    pub unsafe fn local_call_35eea(this: *mut Self) -> *mut GTest_TestAdaptor {
-        rt::temp!(t_2, Configuration);
-        let p_1 = rt::operator_new(size_of::<GTest_TestAdaptor>()) as *mut GTest_TestAdaptor;
-        GTest_TestAdaptor::ctor(p_1, (*this).test, (*this).argc, (*this).argv, {
-            Configuration::internal_ctor_Configuration_ref_77277(t_2.p(), &raw mut (*this).configuration);
-            t_2.live()
+    pub unsafe fn call(this: *mut Self) -> *mut GTestTestAdaptor {
+        rt::temp!(t, Configuration);
+        let p = rt::operator_new(size_of::<GTestTestAdaptor>()) as *mut GTestTestAdaptor;
+        GTestTestAdaptor::construct(p, (*this).test, (*this).argc, (*this).argv, {
+            Configuration::construct_move(t.p(), &raw mut (*this).configuration);
+            t.live()
         });
-        p_1
+        p
     }
 }
 
-pub unsafe fn RegisterSeparateRegressionTestForEachCrashingInput_GTest_TestAdaptor(
+impl<T: Copy> rt::Destroy for RegisterFuzzTestAsGTestClosure<T> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut RegisterFuzzTestAsGTestClosure<T>) {
+        RegisterFuzzTestAsGTestClosure::<T>::destroy(this)
+    }
+}
+
+pub unsafe fn register_separate_regression_test_for_each_crashing_input<T: Copy>(
     argc: *mut i32,
     argv: *mut *mut *mut i8,
     test: *mut FuzzTest,
     configuration: *const Configuration,
-) {
+) where
+    *const i8: RegisterTest<T, RegisterFuzzTestAsGTestClosure<T>>,
+{
     if !(*configuration).reproduce_findings_as_separate_tests {
         return;
     }
-    rt::local!(corpus_database, CorpusDatabase);
-    CorpusDatabase::ctor(corpus_database, configuration);
-    let _corpus_database = rt::guard(corpus_database);
-    rt::local!(crash_inputs, vector_string);
+    rt::object!(corpus_database = CorpusDatabase::construct(configuration));
+    rt::local!(crash_inputs, VectorStringAllocator);
     {
-        rt::temp!(t_1, basic_string<i8>);
-        FuzzTest::full_name(t_1.p(), test);
-        CorpusDatabase::GetCrashingInputsIfAny(
+        rt::temp!(t, basic_string<i8>);
+        FuzzTest::full_name(t.p(), test);
+        CorpusDatabase::get_crashing_inputs_if_any(
             crash_inputs,
             corpus_database,
-            <basic_string<i8>>::to_string_view(t_1.live()),
+            <basic_string<i8>>::to_string_view(t.live()),
         );
     }
     let _crash_inputs = rt::guard(crash_inputs);
-    for input in rt::each(vector_string::begin_const(crash_inputs).__i_, vector_string::end_const(crash_inputs).__i_) {
-        rt::local!(updated_configuration, Configuration);
-        Configuration::internal_ctor_Configuration_ref_01bc5(updated_configuration, configuration);
-        let _updated_configuration = rt::guard(updated_configuration);
-        optional_string::__Cr_op_assign_string_ref_0_string_ref_444_8a336(
+    for input in rt::each(
+        VectorStringAllocator::begin_const(crash_inputs).__i,
+        VectorStringAllocator::end_const(crash_inputs).__i,
+    ) {
+        rt::object!(updated_configuration = Configuration::construct_copy(configuration));
+        OptionalStringBasicString::assign_v_string::<*const basic_string<i8>>(
             &raw mut (*updated_configuration).crashing_input_to_reproduce,
             input,
         );
-        RegisterFuzzTestAsGTest_GTest_TestAdaptor(
+        register_fuzz_test_as_g_test::<T>(
             argc,
             argv,
             test,
@@ -385,101 +747,43 @@ pub unsafe fn RegisterSeparateRegressionTestForEachCrashingInput_GTest_TestAdapt
     }
 }
 
-pub unsafe fn RegisterSeparateRegressionTestForEachCrashingInput_Test(
+pub unsafe fn register_tests<T: Copy>(
     argc: *mut i32,
     argv: *mut *mut *mut i8,
     test: *mut FuzzTest,
     configuration: *const Configuration,
-) {
-    if !(*configuration).reproduce_findings_as_separate_tests {
-        return;
-    }
-    rt::local!(corpus_database, CorpusDatabase);
-    CorpusDatabase::ctor(corpus_database, configuration);
-    let _corpus_database = rt::guard(corpus_database);
-    rt::local!(crash_inputs, vector_string);
-    {
-        rt::temp!(t_1, basic_string<i8>);
-        FuzzTest::full_name(t_1.p(), test);
-        CorpusDatabase::GetCrashingInputsIfAny(
-            crash_inputs,
-            corpus_database,
-            <basic_string<i8>>::to_string_view(t_1.live()),
-        );
-    }
-    let _crash_inputs = rt::guard(crash_inputs);
-    for input in rt::each(vector_string::begin_const(crash_inputs).__i_, vector_string::end_const(crash_inputs).__i_) {
-        rt::local!(updated_configuration, Configuration);
-        Configuration::internal_ctor_Configuration_ref_01bc5(updated_configuration, configuration);
-        let _updated_configuration = rt::guard(updated_configuration);
-        optional_string::__Cr_op_assign_string_ref_0_string_ref_444_8a336(
-            &raw mut (*updated_configuration).crashing_input_to_reproduce,
-            input,
-        );
-        RegisterFuzzTestAsGTest_Test(
-            argc,
-            argv,
-            test,
-            updated_configuration,
-            <basic_string<i8>>::to_string_view(input),
-        );
-    }
-}
-
-pub unsafe fn RegisterTests_GTest_TestAdaptor(
-    argc: *mut i32,
-    argv: *mut *mut *mut i8,
-    test: *mut FuzzTest,
-    configuration: *const Configuration,
-) {
-    RegisterFuzzTestAsGTest_GTest_TestAdaptor(
+) where
+    *const i8: RegisterTest<T, RegisterFuzzTestAsGTestClosure<T>>,
+{
+    register_fuzz_test_as_g_test::<T>(
         argc,
         argv,
         test,
         configuration,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: rt::EMPTY.as_ptr(),
-            __size_: 0,
-            _of: std::marker::PhantomData,
-        },
+        basic_string_view::<i8, CharTraitsI8> { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
     );
-    RegisterSeparateRegressionTestForEachCrashingInput_GTest_TestAdaptor(argc, argv, test, configuration);
-}
-
-pub unsafe fn RegisterTests_Test(
-    argc: *mut i32,
-    argv: *mut *mut *mut i8,
-    test: *mut FuzzTest,
-    configuration: *const Configuration,
-) {
-    RegisterFuzzTestAsGTest_Test(
-        argc,
-        argv,
-        test,
-        configuration,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: rt::EMPTY.as_ptr(),
-            __size_: 0,
-            _of: std::marker::PhantomData,
-        },
-    );
-    RegisterSeparateRegressionTestForEachCrashingInput_Test(argc, argv, test, configuration);
+    register_separate_regression_test_for_each_crashing_input::<T>(argc, argv, test, configuration);
 }
 
 /// Registers FUZZ_TEST as GoogleTest TEST-s.
-pub unsafe fn RegisterFuzzTestsAsGoogleTests(
+pub unsafe fn register_fuzz_tests_as_google_tests(
     mut argc: *mut i32,
     mut argv: *mut *mut *mut i8,
     configuration: *const Configuration,
 ) {
-    ForEachTest(FunctionRef::<unsafe fn(usize, *mut FuzzTest)>::absl_new_Lambda_void_Lambda_ref_111_ff247(
-        &mut RegisterFuzzTestsAsGoogleTests_Lambda { argc: &raw mut argc, argv: &raw mut argv, configuration },
-    ));
-    TestEventListeners::Append(
-        UnitTest::listeners(UnitTest::GetInstance()),
+    for_each_test(FunctionRef::<unsafe fn(usize, *mut FuzzTest)>::new::<
+        *mut RegisterFuzzTestsAsGoogleTestsClosure,
+        RegisterFuzzTestsAsGoogleTestsClosure,
+    >(&mut RegisterFuzzTestsAsGoogleTestsClosure {
+        argc: &raw mut argc,
+        argv: &raw mut argv,
+        configuration,
+    }));
+    TestEventListeners::append(
+        UnitTest::listeners(UnitTest::get_instance()),
         &raw mut (*rt::new_at(
-            rt::operator_new(size_of::<GTest_EventListener_cf9d>()) as *mut GTest_EventListener_cf9d,
-            GTest_EventListener_cf9d::new(),
+            rt::operator_new(size_of::<GTestEventListener>()) as *mut GTestEventListener,
+            GTestEventListener::new(),
         ))
         .base
         .base,
@@ -488,21 +792,26 @@ pub unsafe fn RegisterFuzzTestsAsGoogleTests(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegisterFuzzTestsAsGoogleTests_Lambda {
+pub struct RegisterFuzzTestsAsGoogleTestsClosure {
     pub argc: *mut *mut i32,
     pub argv: *mut *mut *mut *mut i8,
     pub configuration: *const Configuration,
 }
 
-impl RegisterFuzzTestsAsGoogleTests_Lambda {
+impl RegisterFuzzTestsAsGoogleTestsClosure {
     #[inline]
-    pub unsafe fn call_FuzzTest(this: *const Self, test: *mut FuzzTest) {
+    pub unsafe fn call(this: *const Self, test: *mut FuzzTest) {
         if FuzzTest::uses_fixture(test) {
-            RegisterTests_GTest_TestAdaptor(*(*this).argc, *(*this).argv, test, (*this).configuration);
+            register_tests::<GTestTestAdaptor>(*(*this).argc, *(*this).argv, test, (*this).configuration);
         } else {
-            RegisterTests_Test(*(*this).argc, *(*this).argv, test, (*this).configuration);
+            register_tests::<Test>(*(*this).argc, *(*this).argv, test, (*this).configuration);
         }
     }
+}
+
+impl js_operator::Call<*mut FuzzTest, FuzzTest, 0, 0, ()> for RegisterFuzzTestsAsGoogleTestsClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, test: *mut FuzzTest) { RegisterFuzzTestsAsGoogleTestsClosure::call(this, test) }
 }
 
 /// A singleton validator class with Run() called when GoogleTest begins to run
@@ -510,58 +819,54 @@ impl RegisterFuzzTestsAsGoogleTests_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuzzTestListingModeValidator {
-    pub listing_mode_: bool,
+    pub listing_mode: bool,
 }
 
 impl FuzzTestListingModeValidator {
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        if (*this).listing_mode_ {
-            // Since InitFuzzTest calls std::exit after listing the fuzz tests, we
-            // would not reach here if InitFuzzTest is called before.
-            FPrintF(*stderr.p(), &FormatSpecTemplate::new(c"[!] --list_fuzz_tests not handled by InitFuzzTest - fuzz tests would not be listed even if defined.\n".as_ptr()));
+    pub unsafe fn run(this: *mut Self) {
+        if (*this).listing_mode {
+            // Since init_fuzz_test calls std::exit after listing the fuzz tests, we
+            // would not reach here if init_fuzz_test is called before.
+            f_print_f_io_file(*stderr.p(), &FormatSpecTemplate::new(c"[!] --list_fuzz_tests not handled by InitFuzzTest - fuzz tests would not be listed even if defined.\n".as_ptr()));
             exit(0);
         }
     }
 
     #[inline]
-    pub unsafe fn set_listing_mode(this: *mut Self, listing_mode: bool) { (*this).listing_mode_ = listing_mode; }
+    pub unsafe fn set_listing_mode(this: *mut Self, listing_mode: bool) { (*this).listing_mode = listing_mode; }
 
     #[inline]
-    pub unsafe fn GetInstance() -> *mut Self {
-        if FuzzTestListingModeValidator_GetInstance_instance_guard.begin() {
-            *FuzzTestListingModeValidator_GetInstance_instance.p() =
-                FuzzTestListingModeValidator_GetInstance_Lambda::call(
-                    &FuzzTestListingModeValidator_GetInstance_Lambda { _empty: 0 },
-                );
-            FuzzTestListingModeValidator_GetInstance_instance_guard.end();
+    pub unsafe fn get_instance() -> *mut Self {
+        if GET_INSTANCE_INSTANCE_GUARD.begin() {
+            *GET_INSTANCE_INSTANCE.p() = GetInstanceClosure::call(&GetInstanceClosure { _empty: 0 });
+            GET_INSTANCE_INSTANCE_GUARD.end();
         }
-        *FuzzTestListingModeValidator_GetInstance_instance.p()
+        *GET_INSTANCE_INSTANCE.p()
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FuzzTestListingModeValidator_GetInstance_Lambda {
+pub struct GetInstanceClosure {
     pub _empty: u8,
 }
 
-impl FuzzTestListingModeValidator_GetInstance_Lambda {
+impl GetInstanceClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> *mut FuzzTestListingModeValidator {
-        FuzzTestListingModeValidator::RegisterGoogleTestListener(
-            FuzzTestListingModeValidator_GetInstance_Lambda_call_instance.p(),
+        FuzzTestListingModeValidator::register_google_test_listener(
+            FUZZ_TEST_LISTING_MODE_VALIDATOR_GET_INSTANCE_INSTANCE.p(),
         );
-        FuzzTestListingModeValidator_GetInstance_Lambda_call_instance.p()
+        FUZZ_TEST_LISTING_MODE_VALIDATOR_GET_INSTANCE_INSTANCE.p()
     }
 }
 
-pub static FuzzTestListingModeValidator_GetInstance_instance: rt::Global<*mut FuzzTestListingModeValidator> =
-    rt::Global::zeroed();
+pub static GET_INSTANCE_INSTANCE: rt::Global<*mut FuzzTestListingModeValidator> = rt::Global::zeroed();
 
-pub static FuzzTestListingModeValidator_GetInstance_instance_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static GET_INSTANCE_INSTANCE_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static FuzzTestListingModeValidator_GetInstance_Lambda_call_instance: rt::Global<FuzzTestListingModeValidator> =
+pub static FUZZ_TEST_LISTING_MODE_VALIDATOR_GET_INSTANCE_INSTANCE: rt::Global<FuzzTestListingModeValidator> =
     rt::Global::zeroed();
 
 /// The proxy GoogleTest listener that calls the validator, needed as a separate
@@ -570,108 +875,110 @@ pub static FuzzTestListingModeValidator_GetInstance_Lambda_call_instance: rt::Gl
 #[derive(Clone, Copy)]
 pub struct ValidatorProxyListener {
     pub base: EmptyTestEventListener,
-    pub validator_: *mut FuzzTestListingModeValidator,
+    pub validator: *mut FuzzTestListingModeValidator,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ValidatorProxyListener_vtable {
-    pub destroy: unsafe fn(*mut ValidatorProxyListener),
-    pub delete: unsafe fn(*mut ValidatorProxyListener),
-    pub OnTestProgramStart: unsafe fn(*mut ValidatorProxyListener, *const UnitTest),
-    pub OnTestIterationStart: unsafe fn(*mut ValidatorProxyListener, *const UnitTest, i32),
-    pub OnEnvironmentsSetUpStart: unsafe fn(*mut ValidatorProxyListener, *const UnitTest),
-    pub OnEnvironmentsSetUpEnd: unsafe fn(*mut ValidatorProxyListener, *const UnitTest),
-    pub OnTestSuiteStart: unsafe fn(*mut ValidatorProxyListener, *const TestSuite),
-    pub OnTestCaseStart: unsafe fn(*mut ValidatorProxyListener, *const TestSuite),
-    pub OnTestStart: unsafe fn(*mut ValidatorProxyListener, *const TestInfo),
-    pub OnTestDisabled: unsafe fn(*mut ValidatorProxyListener, *const TestInfo),
-    pub OnTestPartResult: unsafe fn(*mut ValidatorProxyListener, *const TestPartResult),
-    pub OnTestEnd: unsafe fn(*mut ValidatorProxyListener, *const TestInfo),
-    pub OnTestSuiteEnd: unsafe fn(*mut ValidatorProxyListener, *const TestSuite),
-    pub OnTestCaseEnd: unsafe fn(*mut ValidatorProxyListener, *const TestSuite),
-    pub OnEnvironmentsTearDownStart: unsafe fn(*mut ValidatorProxyListener, *const UnitTest),
-    pub OnEnvironmentsTearDownEnd: unsafe fn(*mut ValidatorProxyListener, *const UnitTest),
-    pub OnTestIterationEnd: unsafe fn(*mut ValidatorProxyListener, *const UnitTest, i32),
-    pub OnTestProgramEnd: unsafe fn(*mut ValidatorProxyListener, *const UnitTest),
-}
-
-pub static ValidatorProxyListener_VTABLE: rt::Const<(rt::VTable<ValidatorProxyListener_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ValidatorProxyListener_vtable {
-            destroy: ValidatorProxyListener::dtor,
-            delete: |p0| unsafe {
-                ValidatorProxyListener::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            OnTestProgramStart: ValidatorProxyListener::OnTestProgramStart,
-            OnTestIterationStart: |p0, p1, p2| unsafe {
-                EmptyTestEventListener::OnTestIterationStart(p0 as *mut EmptyTestEventListener, p1, p2)
-            },
-            OnEnvironmentsSetUpStart: |p0, p1| unsafe {
-                EmptyTestEventListener::OnEnvironmentsSetUpStart(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnEnvironmentsSetUpEnd: |p0, p1| unsafe {
-                EmptyTestEventListener::OnEnvironmentsSetUpEnd(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnTestSuiteStart: |p0, p1| unsafe {
-                EmptyTestEventListener::OnTestSuiteStart(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnTestCaseStart: |p0, p1| unsafe {
-                EmptyTestEventListener::OnTestCaseStart(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnTestStart: |p0, p1| unsafe { EmptyTestEventListener::OnTestStart(p0 as *mut EmptyTestEventListener, p1) },
-            OnTestDisabled: |p0, p1| unsafe {
-                EmptyTestEventListener::OnTestDisabled(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnTestPartResult: |p0, p1| unsafe {
-                EmptyTestEventListener::OnTestPartResult(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnTestEnd: |p0, p1| unsafe { EmptyTestEventListener::OnTestEnd(p0 as *mut EmptyTestEventListener, p1) },
-            OnTestSuiteEnd: |p0, p1| unsafe {
-                EmptyTestEventListener::OnTestSuiteEnd(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnTestCaseEnd: |p0, p1| unsafe {
-                EmptyTestEventListener::OnTestCaseEnd(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnEnvironmentsTearDownStart: |p0, p1| unsafe {
-                EmptyTestEventListener::OnEnvironmentsTearDownStart(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnEnvironmentsTearDownEnd: |p0, p1| unsafe {
-                EmptyTestEventListener::OnEnvironmentsTearDownEnd(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnTestIterationEnd: |p0, p1, p2| unsafe {
-                EmptyTestEventListener::OnTestIterationEnd(p0 as *mut EmptyTestEventListener, p1, p2)
-            },
-            OnTestProgramEnd: |p0, p1| unsafe {
-                EmptyTestEventListener::OnTestProgramEnd(p0 as *mut EmptyTestEventListener, p1)
-            },
-        },
-    },));
 
 impl ValidatorProxyListener {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { EmptyTestEventListener::dtor(this as *mut EmptyTestEventListener); }
+    pub unsafe fn destroy(this: *mut Self) { EmptyTestEventListener::destroy(this as *mut EmptyTestEventListener); }
 
     #[inline]
-    pub unsafe fn OnTestProgramStart(this: *mut Self, unit_test: *const UnitTest) {
-        FuzzTestListingModeValidator::Run((*this).validator_);
+    pub unsafe fn on_test_program_start(this: *mut Self, unit_test: *const UnitTest) {
+        FuzzTestListingModeValidator::run((*this).validator);
     }
 
     #[inline]
     pub unsafe fn new(validator: *mut FuzzTestListingModeValidator) -> Self {
-        let mut this = Self { base: EmptyTestEventListener::new(), validator_: validator };
-        this.base.base.vptr = &raw const ValidatorProxyListener_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: EmptyTestEventListener::new(), validator };
+        this.base.base.vptr = &raw const VALIDATOR_PROXY_LISTENER_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ValidatorProxyListenerVtable {
+    pub destroy: unsafe fn(*mut ValidatorProxyListener),
+    pub delete: unsafe fn(*mut ValidatorProxyListener),
+    pub on_test_program_start: unsafe fn(*mut ValidatorProxyListener, *const UnitTest),
+    pub on_test_iteration_start: unsafe fn(*mut ValidatorProxyListener, *const UnitTest, i32),
+    pub on_environments_set_up_start: unsafe fn(*mut ValidatorProxyListener, *const UnitTest),
+    pub on_environments_set_up_end: unsafe fn(*mut ValidatorProxyListener, *const UnitTest),
+    pub on_test_suite_start: unsafe fn(*mut ValidatorProxyListener, *const TestSuite),
+    pub on_test_case_start: unsafe fn(*mut ValidatorProxyListener, *const TestSuite),
+    pub on_test_start: unsafe fn(*mut ValidatorProxyListener, *const TestInfo),
+    pub on_test_disabled: unsafe fn(*mut ValidatorProxyListener, *const TestInfo),
+    pub on_test_part_result: unsafe fn(*mut ValidatorProxyListener, *const TestPartResult),
+    pub on_test_end: unsafe fn(*mut ValidatorProxyListener, *const TestInfo),
+    pub on_test_suite_end: unsafe fn(*mut ValidatorProxyListener, *const TestSuite),
+    pub on_test_case_end: unsafe fn(*mut ValidatorProxyListener, *const TestSuite),
+    pub on_environments_tear_down_start: unsafe fn(*mut ValidatorProxyListener, *const UnitTest),
+    pub on_environments_tear_down_end: unsafe fn(*mut ValidatorProxyListener, *const UnitTest),
+    pub on_test_iteration_end: unsafe fn(*mut ValidatorProxyListener, *const UnitTest, i32),
+    pub on_test_program_end: unsafe fn(*mut ValidatorProxyListener, *const UnitTest),
+}
+
+pub static VALIDATOR_PROXY_LISTENER_VTABLE: rt::Const<(rt::VTable<ValidatorProxyListenerVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ValidatorProxyListenerVtable {
+            destroy: ValidatorProxyListener::destroy,
+            delete: |p0| unsafe {
+                ValidatorProxyListener::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            on_test_program_start: ValidatorProxyListener::on_test_program_start,
+            on_test_iteration_start: |p0, p1, p2| unsafe {
+                EmptyTestEventListener::on_test_iteration_start(p0 as *mut EmptyTestEventListener, p1, p2)
+            },
+            on_environments_set_up_start: |p0, p1| unsafe {
+                EmptyTestEventListener::on_environments_set_up_start(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_environments_set_up_end: |p0, p1| unsafe {
+                EmptyTestEventListener::on_environments_set_up_end(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_test_suite_start: |p0, p1| unsafe {
+                EmptyTestEventListener::on_test_suite_start(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_test_case_start: |p0, p1| unsafe {
+                EmptyTestEventListener::on_test_case_start(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_test_start: |p0, p1| unsafe {
+                EmptyTestEventListener::on_test_start(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_test_disabled: |p0, p1| unsafe {
+                EmptyTestEventListener::on_test_disabled(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_test_part_result: |p0, p1| unsafe {
+                EmptyTestEventListener::on_test_part_result(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_test_end: |p0, p1| unsafe { EmptyTestEventListener::on_test_end(p0 as *mut EmptyTestEventListener, p1) },
+            on_test_suite_end: |p0, p1| unsafe {
+                EmptyTestEventListener::on_test_suite_end(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_test_case_end: |p0, p1| unsafe {
+                EmptyTestEventListener::on_test_case_end(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_environments_tear_down_start: |p0, p1| unsafe {
+                EmptyTestEventListener::on_environments_tear_down_start(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_environments_tear_down_end: |p0, p1| unsafe {
+                EmptyTestEventListener::on_environments_tear_down_end(p0 as *mut EmptyTestEventListener, p1)
+            },
+            on_test_iteration_end: |p0, p1, p2| unsafe {
+                EmptyTestEventListener::on_test_iteration_end(p0 as *mut EmptyTestEventListener, p1, p2)
+            },
+            on_test_program_end: |p0, p1| unsafe {
+                EmptyTestEventListener::on_test_program_end(p0 as *mut EmptyTestEventListener, p1)
+            },
+        },
+    },));
+
 impl FuzzTestListingModeValidator {
-    pub unsafe fn RegisterGoogleTestListener(this: *mut Self) {
-        TestEventListeners::Append(
-            UnitTest::listeners(UnitTest::GetInstance()),
+    pub unsafe fn register_google_test_listener(this: *mut Self) {
+        TestEventListeners::append(
+            UnitTest::listeners(UnitTest::get_instance()),
             &raw mut (*rt::new_at(
                 rt::operator_new(size_of::<ValidatorProxyListener>()) as *mut ValidatorProxyListener,
                 ValidatorProxyListener::new(this),
@@ -684,464 +991,29 @@ impl FuzzTestListingModeValidator {
 
 /// Set listing mode validator for GoogleTest to check that fuzz test listing was
 /// properly handled.
-pub unsafe fn SetFuzzTestListingModeValidatorForGoogleTest(listing_mode: bool) {
-    FuzzTestListingModeValidator::set_listing_mode(FuzzTestListingModeValidator::GetInstance(), listing_mode);
+pub unsafe fn set_fuzz_test_listing_mode_validator_for_google_test(listing_mode: bool) {
+    FuzzTestListingModeValidator::set_listing_mode(FuzzTestListingModeValidator::get_instance(), listing_mode);
 }
 
 /// Returns the list of registered tests.
-pub unsafe fn GetRegisteredTests(ret: *mut vector_const_TestInfo_ptr) {
-    *ret = vector_const_TestInfo_ptr::new();
+pub unsafe fn get_registered_tests(ret: *mut VectorTestInfoPtrAllocator) {
+    *ret = VectorTestInfoPtrAllocator::new();
     let _result = rt::guard(ret);
-    let unit_test = UnitTest::GetInstance();
+    let unit_test = UnitTest::get_instance();
     // TODO(b/416466508): Remove this call once the bug is fixed. This function is
     // internal to GoogleTest.
-    ParameterizedTestSuiteRegistry::RegisterTests(UnitTest::parameterized_test_registry(unit_test));
+    ParameterizedTestSuiteRegistry::register_tests(UnitTest::parameterized_test_registry(unit_test));
     let mut i: i32 = 0;
     while i < UnitTest::total_test_suite_count(unit_test) {
         let mut j: i32 = 0;
-        while j < TestSuite::total_test_count(UnitTest::GetTestSuite(unit_test, i)) {
-            vector_const_TestInfo_ptr::__Cr_push_back_T_780bf(
+        while j < TestSuite::total_test_count(UnitTest::get_test_suite(unit_test, i)) {
+            VectorTestInfoPtrAllocator::push_back_move_move(
                 ret,
-                TestSuite::GetTestInfo(UnitTest::GetTestSuite(unit_test, i), j),
+                TestSuite::get_test_info(UnitTest::get_test_suite(unit_test, i), j),
             );
             j += 1;
         }
         i += 1;
     }
     core::mem::forget(_result);
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GTest_TestAdaptor {
-    pub base: Test,
-    pub test_: *mut FuzzTest,
-    pub argc_: *mut i32,
-    pub argv_: *mut *mut *mut i8,
-    pub configuration_: Configuration,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GTest_TestAdaptor_vtable {
-    pub destroy: unsafe fn(*mut GTest_TestAdaptor),
-    pub delete: unsafe fn(*mut GTest_TestAdaptor),
-    pub SetUp: unsafe fn(*mut GTest_TestAdaptor),
-    pub TearDown: unsafe fn(*mut GTest_TestAdaptor),
-    pub TestBody: unsafe fn(*mut GTest_TestAdaptor),
-    pub Setup: unsafe fn(*mut GTest_TestAdaptor) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static GTest_TestAdaptor_VTABLE: rt::Const<(rt::VTable<GTest_TestAdaptor_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: GTest_TestAdaptor_vtable {
-            destroy: GTest_TestAdaptor::dtor,
-            delete: |p0| unsafe {
-                GTest_TestAdaptor::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: GTest_TestAdaptor::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl GTest_TestAdaptor {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const GTest_TestAdaptor_VTABLE.0.0.slots as *const rt::Table;
-        Configuration::dtor(&raw mut (*this).configuration_);
-        Test::dtor(this as *mut Test);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        test: *mut FuzzTest,
-        argc: *mut i32,
-        argv: *mut *mut *mut i8,
-        configuration: *mut Configuration,
-    ) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const GTest_TestAdaptor_VTABLE.0.0.slots as *const rt::Table;
-        (*this).test_ = test;
-        (*this).argc_ = argc;
-        (*this).argv_ = argv;
-        Configuration::internal_ctor_Configuration_ref_77277(&raw mut (*this).configuration_, configuration);
-    }
-
-    #[inline]
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut jump: i32 = 0;
-        Test::RecordProperty(
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"fuzz_test".as_ptr(),
-                __size_: 9,
-                _of: std::marker::PhantomData,
-            },
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"true".as_ptr(),
-                __size_: 4,
-                _of: std::marker::PhantomData,
-            },
-        );
-        let mut test = FuzzTest::make((*this).test_);
-        let _test = rt::guard(&raw mut test);
-        {
-            rt::temp!(t_1, vector_string);
-            Self::GetFuzzTestsInCurrentShard(t_1.p(), this);
-            vector_string::__Cr_op_assign_vector_string_ref_03688(
-                &raw mut (*this).configuration_.fuzz_tests_in_current_shard,
-                t_1.live(),
-            );
-        }
-        // We replay a reproducer in the same process to help debugging when
-        // (1) we're replaying a single reproducer and (2) we're running locally.
-        let running_locally = getenv(c"FUZZTEST_RUNNING_UNDER_CI".as_ptr()).is_null();
-        (*this).configuration_.replay_in_single_process = __optional_storage_base_string::__Cr_has_value_const_c7ad7(
-            &raw const (*this).configuration_.crashing_input_to_reproduce.base.base.base.base.base,
-        ) && UnitTest::test_to_run_count(UnitTest::GetInstance())
-            == 1
-            && running_locally;
-        if Runtime::run_mode(Runtime::instance()) == run_mode::kUnitTest {
-            // In "bug reproduction" mode, sometimes we need to reproduce multiple
-            // bugs, i.e., run multiple tests that lead to a crash.
-
-            // EXPECT_EXIT is required in the death-test subprocess, but in
-            // the subprocess there's only one test to run.
-            let needs_subprocess = __optional_storage_base_string::__Cr_has_value_const_c7ad7(
-                &raw const (*this).configuration_.crashing_input_to_reproduce.base.base.base.base.base,
-            ) && (!(*this).configuration_.replay_in_single_process || InDeathTestChild());
-            if needs_subprocess {
-                __Cr_function_fn_d0930::op_assign_Lambda_void(
-                    &raw mut (*this).configuration_.preprocess_crash_reproducing,
-                    &mut GTest_TestAdaptor_TestBody_Lambda { _empty: 0 },
-                );
-                // `RunInUnitTestMode` is supposed to fail and we wish to show the
-                // failure to the user. Directly running the test would terminate the
-                // process and using `EXPECT_DEATH` causes the test to pass. We use
-                // `EXPECT_EXIT` so that the test exit unsuccessfully, meaning that the
-                // test below fails without terminating the process.
-
-                loop {
-                    if jump == 0 && AlwaysTrue() {
-                        let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
-                        if {
-                            rt::temp!(t_2, Matcher_string_ref);
-                            !DeathTest::Create(c"(test->RunInUnitTestMode(configuration_), void( R\"( FuzzTest failure! Please see 'actual message' below for the crash report. )\"), std::exit(0))".as_ptr(), {
-                                MakeDeathTestMatcher(t_2.p(), rt::EMPTY.as_ptr());
-                                t_2.live()
-                            }, c"../../third_party/fuzztest/src/fuzztest/internal/googletest_adaptor.h".as_ptr(), 83, &raw mut gtest_dt)
-                        } {
-                            jump = 1;
-                            continue;
-                        }
-                        if !gtest_dt.is_null() {
-                            let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
-                            match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
-                                DeathTest::OVERSEE_TEST => {
-                                    if {
-                                        let mut t_3 = rt::room!(ExitedWithCode);
-                                        !DeathTestImpl::Passed(
-                                            gtest_dt as *mut DeathTestImpl,
-                                            ExitedWithCode::call(
-                                                {
-                                                    ExitedWithCode::ctor(&raw mut t_3, 0);
-                                                    &raw mut t_3
-                                                },
-                                                ForkingDeathTest::Wait(gtest_dt as *mut ForkingDeathTest),
-                                            ),
-                                        )
-                                    } {
-                                        jump = 1;
-                                        continue;
-                                    }
-                                }
-                                DeathTest::EXECUTE_TEST => {
-                                    let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
-                                    if AlwaysTrue() {
-                                        let this_4 = test.op_arrow();
-                                        FuzzTestFuzzerImpl::RunInUnitTestMode(
-                                            this_4 as *mut FuzzTestFuzzerImpl,
-                                            &raw const (*this).configuration_,
-                                        );
-                                        exit(0);
-                                    }
-                                    DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
-                                }
-                                _ => {}
-                            }
-                        }
-                    } else {
-                        jump = 0;
-                        {
-                            rt::temp!(t_5, Message);
-                            rt::temp!(t_7, AssertHelper);
-                            Message::ctor(t_5.p());
-                            let a_6 = t_5.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_7.p(),
-                                TestPartResult::kNonFatalFailure,
-                                c"../../third_party/fuzztest/src/fuzztest/internal/googletest_adaptor.h".as_ptr(),
-                                83,
-                                DeathTest::LastMessage(),
-                            );
-                            AssertHelper::op_assign(t_7.live(), a_6);
-                        }
-                    }
-                    break;
-                }
-            } else {
-                {
-                    let this_8 = test.op_arrow();
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(
-                            FuzzTestFuzzerImpl::RunInUnitTestMode(
-                                this_8 as *mut FuzzTestFuzzerImpl,
-                                &raw const (*this).configuration_,
-                            ) || Runtime::skipping_requested(Runtime::instance()),
-                        ),
-                        expected_result: true,
-                    };
-                    let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t_9, Message);
-                            rt::temp!(t_12, basic_string<i8>);
-                            rt::temp!(t_11, AssertHelper);
-                            Message::ctor(t_9.p());
-                            let a_10 = Message::op_shl_i8_array_ref::<83>(t_9.live(), rt::literal(b"Failure(s) found in the unit-test mode - please see the test log for more details.\0")) as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_11.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../third_party/fuzztest/src/fuzztest/internal/googletest_adaptor.h"
-                                        .as_ptr(),
-                                    __size_: 69,
-                                    _of: std::marker::PhantomData,
-                                },
-                                89,
-                                <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(t_12.p(), &raw const gtest_are_.assertion_result, c"test->RunInUnitTestMode(configuration_) || Runtime::instance().skipping_requested()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                                    t_12.live()
-                                }),
-                            );
-                            AssertHelper::op_assign(t_11.live(), a_10);
-                        }
-                    }
-                }
-            }
-        } else {
-            // TODO(b/245753736): Consider using `tolerate_failure` when FuzzTest can
-            // tolerate crashes in fuzzing mode.
-            {
-                let this_13 = test.op_arrow();
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(
-                        FuzzTestFuzzerImpl::RunInFuzzingMode(
-                            this_13 as *mut FuzzTestFuzzerImpl,
-                            (*this).argc_,
-                            (*this).argv_,
-                            &raw const (*this).configuration_,
-                        ) || Runtime::skipping_requested(Runtime::instance()),
-                    ),
-                    expected_result: true,
-                };
-                let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t_14, Message);
-                        rt::temp!(t_17, basic_string<i8>);
-                        rt::temp!(t_16, AssertHelper);
-                        Message::ctor(t_14.p());
-                        let a_15 = Message::op_shl_i8_array_ref::<81>(
-                            t_14.live(),
-                            rt::literal(
-                                b"Failure(s) found in the fuzzing mode - please see the test log for more details.\0",
-                            ),
-                        ) as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_16.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../third_party/fuzztest/src/fuzztest/internal/googletest_adaptor.h"
-                                    .as_ptr(),
-                                __size_: 69,
-                                _of: std::marker::PhantomData,
-                            },
-                            97,
-                            <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(t_17.p(), &raw const gtest_are_.assertion_result, c"test->RunInFuzzingMode(argc_, argv_, configuration_) || Runtime::instance().skipping_requested()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                                t_17.live()
-                            }),
-                        );
-                        AssertHelper::op_assign(t_16.live(), a_15);
-                    }
-                }
-            }
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GTest_TestAdaptor_TestBody_Lambda {
-    pub _empty: u8,
-}
-
-impl GTest_TestAdaptor_TestBody_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        // EXPECT_EXIT disables event forwarding in gtest and as a result,
-        // EXPECT/ASSERT-s are disabled. Here, we overwrite this option.
-        TestEventListeners::SuppressEventForwarding(UnitTest::listeners(UnitTest::GetInstance()), false);
-    }
-}
-
-impl GTest_TestAdaptor {
-    #[inline]
-    pub unsafe fn SetUpTestSuite() {
-        let set_up_test_suite = GetSetUpTestSuite(basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
-            TestSuite::name(UnitTest::current_test_suite(UnitTest::GetInstance())),
-        ));
-        if !set_up_test_suite.is_none() {
-            rt::known(set_up_test_suite)();
-        }
-    }
-
-    #[inline]
-    pub unsafe fn TearDownTestSuite() {
-        let tear_down_test_suite =
-            GetTearDownTestSuite(basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(TestSuite::name(
-                UnitTest::current_test_suite(UnitTest::GetInstance()),
-            )));
-        if !tear_down_test_suite.is_none() {
-            rt::known(tear_down_test_suite)();
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GTest_EventListener_cf9d {
-    pub base: EmptyTestEventListener,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GTest_EventListener_cf9d_vtable {
-    pub destroy: unsafe fn(*mut GTest_EventListener_cf9d),
-    pub delete: unsafe fn(*mut GTest_EventListener_cf9d),
-    pub OnTestProgramStart: unsafe fn(*mut GTest_EventListener_cf9d, *const UnitTest),
-    pub OnTestIterationStart: unsafe fn(*mut GTest_EventListener_cf9d, *const UnitTest, i32),
-    pub OnEnvironmentsSetUpStart: unsafe fn(*mut GTest_EventListener_cf9d, *const UnitTest),
-    pub OnEnvironmentsSetUpEnd: unsafe fn(*mut GTest_EventListener_cf9d, *const UnitTest),
-    pub OnTestSuiteStart: unsafe fn(*mut GTest_EventListener_cf9d, *const TestSuite),
-    pub OnTestCaseStart: unsafe fn(*mut GTest_EventListener_cf9d, *const TestSuite),
-    pub OnTestStart: unsafe fn(*mut GTest_EventListener_cf9d, *const TestInfo),
-    pub OnTestDisabled: unsafe fn(*mut GTest_EventListener_cf9d, *const TestInfo),
-    pub OnTestPartResult: unsafe fn(*mut GTest_EventListener_cf9d, *const TestPartResult),
-    pub OnTestEnd: unsafe fn(*mut GTest_EventListener_cf9d, *const TestInfo),
-    pub OnTestSuiteEnd: unsafe fn(*mut GTest_EventListener_cf9d, *const TestSuite),
-    pub OnTestCaseEnd: unsafe fn(*mut GTest_EventListener_cf9d, *const TestSuite),
-    pub OnEnvironmentsTearDownStart: unsafe fn(*mut GTest_EventListener_cf9d, *const UnitTest),
-    pub OnEnvironmentsTearDownEnd: unsafe fn(*mut GTest_EventListener_cf9d, *const UnitTest),
-    pub OnTestIterationEnd: unsafe fn(*mut GTest_EventListener_cf9d, *const UnitTest, i32),
-    pub OnTestProgramEnd: unsafe fn(*mut GTest_EventListener_cf9d, *const UnitTest),
-}
-
-pub static GTest_EventListener_cf9d_VTABLE: rt::Const<(rt::VTable<GTest_EventListener_cf9d_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: GTest_EventListener_cf9d_vtable {
-            destroy: GTest_EventListener_cf9d::dtor,
-            delete: |p0| unsafe {
-                GTest_EventListener_cf9d::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            OnTestProgramStart: |p0, p1| unsafe {
-                EmptyTestEventListener::OnTestProgramStart(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnTestIterationStart: |p0, p1, p2| unsafe {
-                EmptyTestEventListener::OnTestIterationStart(p0 as *mut EmptyTestEventListener, p1, p2)
-            },
-            OnEnvironmentsSetUpStart: |p0, p1| unsafe {
-                EmptyTestEventListener::OnEnvironmentsSetUpStart(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnEnvironmentsSetUpEnd: |p0, p1| unsafe {
-                EmptyTestEventListener::OnEnvironmentsSetUpEnd(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnTestSuiteStart: |p0, p1| unsafe {
-                EmptyTestEventListener::OnTestSuiteStart(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnTestCaseStart: |p0, p1| unsafe {
-                EmptyTestEventListener::OnTestCaseStart(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnTestStart: |p0, p1| unsafe { EmptyTestEventListener::OnTestStart(p0 as *mut EmptyTestEventListener, p1) },
-            OnTestDisabled: |p0, p1| unsafe {
-                EmptyTestEventListener::OnTestDisabled(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnTestPartResult: GTest_EventListener_cf9d::OnTestPartResult,
-            OnTestEnd: |p0, p1| unsafe { EmptyTestEventListener::OnTestEnd(p0 as *mut EmptyTestEventListener, p1) },
-            OnTestSuiteEnd: |p0, p1| unsafe {
-                EmptyTestEventListener::OnTestSuiteEnd(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnTestCaseEnd: |p0, p1| unsafe {
-                EmptyTestEventListener::OnTestCaseEnd(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnEnvironmentsTearDownStart: |p0, p1| unsafe {
-                EmptyTestEventListener::OnEnvironmentsTearDownStart(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnEnvironmentsTearDownEnd: |p0, p1| unsafe {
-                EmptyTestEventListener::OnEnvironmentsTearDownEnd(p0 as *mut EmptyTestEventListener, p1)
-            },
-            OnTestIterationEnd: |p0, p1, p2| unsafe {
-                EmptyTestEventListener::OnTestIterationEnd(p0 as *mut EmptyTestEventListener, p1, p2)
-            },
-            OnTestProgramEnd: |p0, p1| unsafe {
-                EmptyTestEventListener::OnTestProgramEnd(p0 as *mut EmptyTestEventListener, p1)
-            },
-        },
-    },));
-
-impl GTest_EventListener_cf9d {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self { base: EmptyTestEventListener::new() };
-        this.base.base.vptr = &raw const GTest_EventListener_cf9d_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { EmptyTestEventListener::dtor(this as *mut EmptyTestEventListener); }
-
-    #[inline]
-    pub unsafe fn OnTestPartResult(this: *mut Self, test_part_result: *const TestPartResult) {
-        if !TestPartResult::failed(test_part_result) {
-            return;
-        }
-        let runtime = Runtime::instance();
-        if !Runtime::reporter_enabled(runtime) {
-            return;
-        }
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"GoogleTest assertion failure".as_ptr(), rt::zeroed!(allocator<i8>));
-            Runtime::SetCrashTypeIfUnset(runtime, t_1.live());
-        }
-        if Runtime::run_mode(runtime) == run_mode::kFuzz {
-            if Runtime::should_terminate_on_non_fatal_failure(runtime) {
-                // The SIGABRT will trigger a report.
-                abort();
-            }
-        } else {
-            // Otherwise, we report it manually.
-            Runtime::PrintReportOnDefaultSink(runtime);
-        }
-        Runtime::SetExternalFailureDetected(runtime, true);
-    }
 }

@@ -4,73 +4,49 @@
 //
 // From test/unittests/codegen/code-layout-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_5c06_b5c06, __Cr_unique_ptr_8c9c_a8c9c, make_unique_T_712};
+use crate::lib::memory::{
+    UniquePtrCodeLayoutTestCodeLayoutWithUnwindingInfoTest, UniquePtrCodeLayoutTestCodeLayoutWithoutUnwindingInfoTest,
+    allocator, make_unique,
+};
 use crate::lib::string::basic_string;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
+use crate::src::base::logging::{check, check_eq};
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
-use crate::src::heap::factory::Factory_CodeBuilder;
+use crate::src::heap::factory::CodeBuilder;
 use crate::src::objects::code::Code;
-use crate::src::objects::code_kind::code_kind;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
+use crate::src::objects::code_kind::CodeKind;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
+use crate::test_::unittests::test_utils::{
+    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+    WithIsolateScopeMixinVtable,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test_vtable {
-    pub destroy: unsafe fn(*mut CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test),
-    pub delete: unsafe fn(*mut CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test),
-    pub SetUp: unsafe fn(*mut CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test),
-    pub TearDown: unsafe fn(*mut CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test),
-    pub TestBody: unsafe fn(*mut CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test),
-    pub Setup:
-        unsafe fn(*mut CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test_VTABLE: rt::Const<(
-    rt::VTable<CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test_vtable {
-        destroy: CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test::dtor,
-        delete: |p0| unsafe {
-            CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        // "Hello, World!" in ASCII, padded to kCodeAlignment.
+impl CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        // "Hello, World!" in ASCII, padded to CODE_ALIGNMENT.
         let mut buffer_array: [u8; 16] =
             [0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x2C, 0x20, 0x57, 0x6F, 0x72, 0x6C, 0x64, 0x21, 0xcc, 0xcc, 0xcc];
         let buffer = &raw mut buffer_array[0];
@@ -95,71 +71,52 @@ impl CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test {
         code_desc.unwinding_info_size = 0;
         code_desc.origin = std::ptr::null_mut::<Assembler>();
         let code: DirectHandle<Code> = {
-            rt::local!(t_1, Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(
-                t_1,
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                &raw const code_desc,
-                code_kind::FOR_TESTING,
-            );
-            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_1))
+            rt::local!(t = CodeBuilder::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), &raw const code_desc, CodeKind::FOR_TESTING));
+            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
         };
-        rt::check!(
-            !Code::has_unwinding_info(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"!code->has_unwinding_info()"
-        );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Code::instruction_size(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        check!(!Code::has_unwinding_info(code.arrow().arrow().arrow()), c"!code->has_unwinding_info()");
+        check_eq!(
+            Code::instruction_size(code.arrow().arrow().arrow()),
             buffer_size,
+            c"code->instruction_size() == buffer_size"
         );
-        rt::check!(_cmp, V8_Fatal, c"code->instruction_size() == buffer_size");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             0,
             rt::memcmp(
-                Code::instruction_start(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut rt::c_void,
+                Code::instruction_start(code.arrow().arrow().arrow()) as *mut rt::c_void,
                 buffer as *const rt::c_void,
-                buffer_size as usize,
+                buffer_size as usize
             ),
-        );
-        rt::check!(
-            _cmp,
-            V8_Fatal,
             c"0 == memcmp(reinterpret_cast<void*>(code->instruction_start()), buffer, buffer_size)"
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Code::instruction_end(code.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                .wrapping_sub(Code::instruction_start(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()))
-                as i32,
+        check_eq!(
+            Code::instruction_end(code.arrow().arrow().arrow())
+                .wrapping_sub(Code::instruction_start(code.arrow().arrow().arrow())) as i32,
             buffer_size,
-        );
-        rt::check!(
-            _cmp,
-            V8_Fatal,
             c"static_cast<int>(code->instruction_end() - code->instruction_start()) == buffer_size"
         );
     }
 }
 
-pub static CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test_test_info_() {
-    *CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_5c06_b5c06);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeLayoutTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrCodeLayoutTestCodeLayoutWithoutUnwindingInfoTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"CodeLayoutTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CodeLayoutWithoutUnwindingInfo".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -170,79 +127,96 @@ pub unsafe fn start_CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test_test_info
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(),
                 17,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(),
                 17,
             ),
-            __Cr_unique_ptr_5c06_b5c06::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test>>(
-                    TestFactoryImpl::<CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test>::internal_new_1ce5c(),
-                );
+            UniquePtrCodeLayoutTestCodeLayoutWithoutUnwindingInfoTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest>>(TestFactoryImplVtable::<CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest>::new_code_layout_test_code_layout_without_unwinding_info_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl CodeLayoutTest_CodeLayoutWithoutUnwindingInfo_Test {
+impl CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const CODE_LAYOUT_TEST_CODE_LAYOUT_WITHOUT_UNWINDING_INFO_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct CodeLayoutTestCodeLayoutWithoutUnwindingInfoTestVtable {
+    pub destroy: unsafe fn(*mut CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest),
+    pub delete: unsafe fn(*mut CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest),
+    pub set_up: unsafe fn(*mut CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest),
+    pub tear_down: unsafe fn(*mut CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest),
+    pub test_body: unsafe fn(*mut CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest),
+    pub setup: unsafe fn(*mut CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test_vtable {
-    pub destroy: unsafe fn(*mut CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test),
-    pub delete: unsafe fn(*mut CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test),
-    pub SetUp: unsafe fn(*mut CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test),
-    pub TearDown: unsafe fn(*mut CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test),
-    pub TestBody: unsafe fn(*mut CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test),
-    pub Setup:
-        unsafe fn(*mut CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test_VTABLE: rt::Const<(
-    rt::VTable<CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test_vtable>,
+pub static CODE_LAYOUT_TEST_CODE_LAYOUT_WITHOUT_UNWINDING_INFO_TEST_VTABLE: rt::Const<(
+    rt::VTable<CodeLayoutTestCodeLayoutWithoutUnwindingInfoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test_vtable {
-        destroy: CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test::dtor,
+    slots: CodeLayoutTestCodeLayoutWithoutUnwindingInfoTestVtable {
+        destroy: CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest::destroy,
         delete: |p0| unsafe {
-            CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test::dtor(p0);
+            CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: CodeLayoutTestCodeLayoutWithoutUnwindingInfoTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CodeLayoutTestCodeLayoutWithUnwindingInfoTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        // "Hello, World!" in ASCII, padded to kCodeAlignment.
+impl CodeLayoutTestCodeLayoutWithUnwindingInfoTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        // "Hello, World!" in ASCII, padded to CODE_ALIGNMENT.
         let mut buffer_array: [u8; 16] =
             [0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x2C, 0x20, 0x57, 0x6F, 0x72, 0x6C, 0x64, 0x21, 0xcc, 0xcc, 0xcc];
         // "JavaScript" in ASCII.
@@ -271,86 +245,62 @@ impl CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test {
         code_desc.unwinding_info_size = unwinding_info_size;
         code_desc.origin = std::ptr::null_mut::<Assembler>();
         let code: DirectHandle<Code> = {
-            rt::local!(t_1, Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(
-                t_1,
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                &raw const code_desc,
-                code_kind::FOR_TESTING,
-            );
-            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_1))
+            rt::local!(t = CodeBuilder::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), &raw const code_desc, CodeKind::FOR_TESTING));
+            DirectHandle::<Code>::from_handle(CodeBuilder::build(t))
         };
-        rt::check!(
-            Code::has_unwinding_info(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            V8_Fatal,
-            c"code->has_unwinding_info()"
-        );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Code::body_size(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        check!(Code::has_unwinding_info(code.arrow().arrow().arrow()), c"code->has_unwinding_info()");
+        check_eq!(
+            Code::body_size(code.arrow().arrow().arrow()),
             buffer_size + unwinding_info_size,
+            c"code->body_size() == buffer_size + unwinding_info_size"
         );
-        rt::check!(_cmp, V8_Fatal, c"code->body_size() == buffer_size + unwinding_info_size");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             0,
             rt::memcmp(
-                Code::instruction_start(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut rt::c_void,
+                Code::instruction_start(code.arrow().arrow().arrow()) as *mut rt::c_void,
                 buffer as *const rt::c_void,
-                buffer_size as usize,
+                buffer_size as usize
             ),
-        );
-        rt::check!(
-            _cmp,
-            V8_Fatal,
             c"0 == memcmp(reinterpret_cast<void*>(code->instruction_start()), buffer, buffer_size)"
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Code::unwinding_info_size(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        check_eq!(
+            Code::unwinding_info_size(code.arrow().arrow().arrow()),
             unwinding_info_size,
+            c"code->unwinding_info_size() == unwinding_info_size"
         );
-        rt::check!(_cmp, V8_Fatal, c"code->unwinding_info_size() == unwinding_info_size");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             rt::memcmp(
-                Code::unwinding_info_start(code.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                    as *mut rt::c_void,
+                Code::unwinding_info_start(code.arrow().arrow().arrow()) as *mut rt::c_void,
                 unwinding_info as *const rt::c_void,
-                unwinding_info_size as usize,
+                unwinding_info_size as usize
             ),
             0,
-        );
-        rt::check!(
-            _cmp,
-            V8_Fatal,
             c"memcmp(reinterpret_cast<void*>(code->unwinding_info_start()), unwinding_info, unwinding_info_size) == 0"
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Code::unwinding_info_end(code.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                .wrapping_sub(Code::instruction_start(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()))
-                as i32,
-            buffer_size + unwinding_info_size,
-        );
-        rt::check!(_cmp, V8_Fatal, c"static_cast<int>(code->unwinding_info_end() - code->instruction_start()) == buffer_size + unwinding_info_size");
+        check_eq!(Code::unwinding_info_end(code.arrow().arrow().arrow()).wrapping_sub(Code::instruction_start(code.arrow().arrow().arrow())) as i32, buffer_size + unwinding_info_size, c"static_cast<int>(code->unwinding_info_end() - code->instruction_start()) == buffer_size + unwinding_info_size");
     }
 }
 
-pub static CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static CODE_LAYOUT_TEST_CODE_LAYOUT_WITH_UNWINDING_INFO_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test_test_info_() {
-    *CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_code_layout_test_code_layout_with_unwinding_info_test_test_info() {
+    *CODE_LAYOUT_TEST_CODE_LAYOUT_WITH_UNWINDING_INFO_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_8c9c_a8c9c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeLayoutTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrCodeLayoutTestCodeLayoutWithUnwindingInfoTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"CodeLayoutTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CodeLayoutWithUnwindingInfo".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -361,28 +311,74 @@ pub unsafe fn start_CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(),
                 65,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/codegen/code-layout-unittest.cc".as_ptr(),
                 65,
             ),
-            __Cr_unique_ptr_8c9c_a8c9c::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test>>(
-                    TestFactoryImpl::<CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test>::internal_new_d91d8(),
-                );
+            UniquePtrCodeLayoutTestCodeLayoutWithUnwindingInfoTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeLayoutTestCodeLayoutWithUnwindingInfoTest>>(TestFactoryImplVtable::<CodeLayoutTestCodeLayoutWithUnwindingInfoTest>::new_code_layout_test_code_layout_with_unwinding_info_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl CodeLayoutTest_CodeLayoutWithUnwindingInfo_Test {
+impl CodeLayoutTestCodeLayoutWithUnwindingInfoTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const CODE_LAYOUT_TEST_CODE_LAYOUT_WITH_UNWINDING_INFO_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CodeLayoutTestCodeLayoutWithUnwindingInfoTestVtable {
+    pub destroy: unsafe fn(*mut CodeLayoutTestCodeLayoutWithUnwindingInfoTest),
+    pub delete: unsafe fn(*mut CodeLayoutTestCodeLayoutWithUnwindingInfoTest),
+    pub set_up: unsafe fn(*mut CodeLayoutTestCodeLayoutWithUnwindingInfoTest),
+    pub tear_down: unsafe fn(*mut CodeLayoutTestCodeLayoutWithUnwindingInfoTest),
+    pub test_body: unsafe fn(*mut CodeLayoutTestCodeLayoutWithUnwindingInfoTest),
+    pub setup: unsafe fn(*mut CodeLayoutTestCodeLayoutWithUnwindingInfoTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static CODE_LAYOUT_TEST_CODE_LAYOUT_WITH_UNWINDING_INFO_TEST_VTABLE: rt::Const<(
+    rt::VTable<CodeLayoutTestCodeLayoutWithUnwindingInfoTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CodeLayoutTestCodeLayoutWithUnwindingInfoTestVtable {
+        destroy: CodeLayoutTestCodeLayoutWithUnwindingInfoTest::destroy,
+        delete: |p0| unsafe {
+            CodeLayoutTestCodeLayoutWithUnwindingInfoTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: CodeLayoutTestCodeLayoutWithUnwindingInfoTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

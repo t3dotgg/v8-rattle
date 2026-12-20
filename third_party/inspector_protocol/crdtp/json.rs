@@ -4,27 +4,28 @@
 //
 // From third_party/inspector_protocol/crdtp/json.cc
 
-use crate::lib::__algorithm::all_of::all_of___wrap_iter_const_u8_ptr;
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::__math::traits::isfinite_f64;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::unique_ptr_ParserHandler;
-use crate::lib::__vector::vector::{vector_JsType, vector_u16};
-use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::stack::__Cr_stack_State_7d893;
+use crate::experimental::fuzztests::modules_fuzztest::New;
+use crate::experimental::redline::commands::minimize_command::Call;
+use crate::lib::algorithm::all_of_wrap_iter;
+use crate::lib::iterator::__wrap_iter;
+use crate::lib::math::isfinite_f64;
+use crate::lib::memory::{UniquePtrParserHandler, allocator};
+use crate::lib::span::span;
+use crate::lib::stack::StackState;
 use crate::lib::string::basic_string;
-use crate::third_party::inspector_protocol::crdtp::cbor::{NewCBOREncoder, ParseCBOR};
-use crate::third_party::inspector_protocol::crdtp::json_platform_v8::{DToStr, StrToD};
-use crate::third_party::inspector_protocol::crdtp::parser_handler::{ParserHandler, ParserHandler_vtable};
-use crate::third_party::inspector_protocol::crdtp::status::{Error, Status, error};
-use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_isize};
+use crate::lib::vector::{VectorU16Allocator, VectorWasmType};
+use crate::third_party::inspector_protocol::crdtp::cbor::{new_cbor_encoder, parse_cbor};
+use crate::third_party::inspector_protocol::crdtp::json_platform_v8::{d_to_str, str_to_d};
+use crate::third_party::inspector_protocol::crdtp::parser_handler::{ParserHandler, ParserHandlerVtable};
+use crate::third_party::inspector_protocol::crdtp::status::{Error, Status};
+use crate::third_party::libc__::src::src::string::{to_string, to_string_isize};
 
 // =============================================================================
-// json::NewJSONEncoder - for encoding streaming parser events as JSON
+// json::new_json_encoder - for encoding streaming parser events as JSON
 // =============================================================================
 
 /// Prints |value| to |out| with 4 hex digits, most significant chunk first.
-pub unsafe fn PrintHex_string(value: u16, out: *mut basic_string<i8>) {
+pub unsafe fn print_hex_string(value: u16, out: *mut basic_string<i8>) {
     let mut ii: i32 = 3;
     while ii >= 0 {
         let four_bits: i32 = 0xf & (value as i32).wrapping_shr(4i32.wrapping_mul(ii) as u32);
@@ -36,11 +37,11 @@ pub unsafe fn PrintHex_string(value: u16, out: *mut basic_string<i8>) {
     }
 }
 
-pub unsafe fn PrintHex_vector_u8(value: u16, out: *mut vector_JsType) {
+pub unsafe fn print_hex_u8(value: u16, out: *mut VectorWasmType) {
     let mut ii: i32 = 3;
     while ii >= 0 {
         let four_bits: i32 = 0xf & (value as i32).wrapping_shr(4i32.wrapping_mul(ii) as u32);
-        vector_JsType::__Cr_push_back_T_65ae3(
+        VectorWasmType::push_back_move_move_4(
             out,
             (four_bits + if four_bits <= 9 { b'0' as i32 } else { b'a' as i32 - 10 }) as u8,
         );
@@ -51,380 +52,338 @@ pub unsafe fn PrintHex_vector_u8(value: u16, out: *mut vector_JsType) {
 /// In the writer below, we maintain a stack of State instances.
 /// It is just enough to emit the appropriate delimiters and brackets
 /// in JSON.
-pub type Container = i32;
-pub mod container {
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Container {
     /// Used for the top-level, initial state.
-    pub const NONE: i32 = 0;
+    NONE,
     /// Inside a JSON object.
-    pub const MAP: i32 = 1;
+    MAP,
     /// Inside a JSON array.
-    pub const ARRAY: i32 = 2;
+    ARRAY,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct State {
-    pub container_: Container,
-    pub size_: i32,
+    pub container: Container,
+    pub size: i32,
 }
 
 impl State {
     #[inline]
-    pub unsafe fn new(container: Container) -> Self { Self { container_: container, size_: 0 } }
+    pub unsafe fn new(container: Container) -> Self { Self { container, size: 0 } }
 
     #[inline]
-    pub unsafe fn StartElement_vector_u8_ptr(this: *mut Self, out: *mut vector_JsType) {
-        Self::StartElementTmpl_vector_u8(this, out);
+    pub unsafe fn start_element(this: *mut Self, out: *mut VectorWasmType) { Self::start_element_tmpl_u8(this, out); }
+
+    #[inline]
+    pub unsafe fn start_element_string(this: *mut Self, out: *mut basic_string<i8>) {
+        Self::start_element_tmpl_string(this, out);
     }
 
     #[inline]
-    pub unsafe fn StartElement(this: *mut Self, out: *mut basic_string<i8>) {
-        Self::StartElementTmpl_string(this, out);
-    }
-
-    #[inline]
-    pub unsafe fn StartElementTmpl_string(this: *mut Self, out: *mut basic_string<i8>) {
-        if (*this).size_ != 0 {
-            let delim: i8 = if ((*this).size_ & 1) == 0 || (*this).container_ == container::ARRAY {
+    pub unsafe fn start_element_tmpl_string(this: *mut Self, out: *mut basic_string<i8>) {
+        if (*this).size != 0 {
+            let delim: i8 = if ((*this).size & 1) == 0 || matches!((*this).container, Container::ARRAY) {
                 b',' as i8
             } else {
                 b':' as i8
             };
             <basic_string<i8>>::push_back(out, delim);
         }
-        (*this).size_ = (*this).size_.wrapping_add(1);
+        (*this).size = (*this).size.wrapping_add(1);
     }
 
     #[inline]
-    pub unsafe fn StartElementTmpl_vector_u8(this: *mut Self, out: *mut vector_JsType) {
-        if (*this).size_ != 0 {
-            let delim: i8 = if ((*this).size_ & 1) == 0 || (*this).container_ == container::ARRAY {
+    pub unsafe fn start_element_tmpl_u8(this: *mut Self, out: *mut VectorWasmType) {
+        if (*this).size != 0 {
+            let delim: i8 = if ((*this).size & 1) == 0 || matches!((*this).container, Container::ARRAY) {
                 b',' as i8
             } else {
                 b':' as i8
             };
-            vector_JsType::__Cr_push_back_T_65ae3(out, delim as u8);
+            VectorWasmType::push_back_move_move_4(out, delim as u8);
         }
-        (*this).size_ = (*this).size_.wrapping_add(1);
+        (*this).size = (*this).size.wrapping_add(1);
     }
 }
 
-pub static kBase64Table: rt::Const<[i8; 65]> =
+impl New<Container, false, (), (), (), false> for State {
+    #[inline(always)]
+    unsafe fn new(container: Container) -> Self { State::new(container) }
+}
+
+pub static BASE64_TABLE: rt::Const<[i8; 65]> =
     rt::Const::new(rt::chars(b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"));
 
-pub unsafe fn Base64Encode_string(in_: *const __Cr_span_af3c9<u8, *const u8>, out: *mut basic_string<i8>) {
+pub unsafe fn base64_encode_string(in_: *const span<u8, *const u8>, out: *mut basic_string<i8>) {
     // The following three cases are based on the tables in the example
     // section in https://en.wikipedia.org/wiki/Base64. We process three
     // input bytes at a time, emitting 4 output bytes at a time.
     let mut ii: usize = 0;
     // While possible, process three input bytes.
     while ii.wrapping_add(3) <= (*in_).size() {
-        let twentyfour_bits = ((*(*in_).__Cr_op_index_usize_const_0f167(ii) as u32) << 16)
-            | ((*(*in_).__Cr_op_index_usize_const_0f167(ii.wrapping_add(1)) as u32) << 8)
-            | *(*in_).__Cr_op_index_usize_const_0f167(ii.wrapping_add(2)) as u32;
-        <basic_string<i8>>::push_back(out, *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize));
+        let twentyfour_bits = ((*(*in_).index(ii) as u32) << 16)
+            | ((*(*in_).index(ii.wrapping_add(1)) as u32) << 8)
+            | *(*in_).index(ii.wrapping_add(2)) as u32;
+        <basic_string<i8>>::push_back(out, *(BASE64_TABLE.p() as *const i8).offset((twentyfour_bits >> 18) as isize));
         <basic_string<i8>>::push_back(
             out,
-            *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize),
+            *(BASE64_TABLE.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize),
         );
         <basic_string<i8>>::push_back(
             out,
-            *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 6) & 0x3f) as isize),
+            *(BASE64_TABLE.p() as *const i8).offset(((twentyfour_bits >> 6) & 0x3f) as isize),
         );
-        <basic_string<i8>>::push_back(out, *(kBase64Table.p() as *const i8).offset((twentyfour_bits & 0x3f) as isize));
+        <basic_string<i8>>::push_back(out, *(BASE64_TABLE.p() as *const i8).offset((twentyfour_bits & 0x3f) as isize));
         ii = ii.wrapping_add(3);
     }
     if ii.wrapping_add(2) <= (*in_).size() {
         // Process two input bytes.
-        let twentyfour_bits = ((*(*in_).__Cr_op_index_usize_const_0f167(ii) as u32) << 16)
-            | ((*(*in_).__Cr_op_index_usize_const_0f167(ii.wrapping_add(1)) as u32) << 8);
-        <basic_string<i8>>::push_back(out, *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize));
+        let twentyfour_bits = ((*(*in_).index(ii) as u32) << 16) | ((*(*in_).index(ii.wrapping_add(1)) as u32) << 8);
+        <basic_string<i8>>::push_back(out, *(BASE64_TABLE.p() as *const i8).offset((twentyfour_bits >> 18) as isize));
         <basic_string<i8>>::push_back(
             out,
-            *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize),
+            *(BASE64_TABLE.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize),
         );
         <basic_string<i8>>::push_back(
             out,
-            *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 6) & 0x3f) as isize),
+            *(BASE64_TABLE.p() as *const i8).offset(((twentyfour_bits >> 6) & 0x3f) as isize),
         );
         <basic_string<i8>>::push_back(out, b'=' as i8); // Emit padding.
         return;
     }
     if ii.wrapping_add(1) <= (*in_).size() {
         // Process a single input byte.
-        let twentyfour_bits = (*(*in_).__Cr_op_index_usize_const_0f167(ii) as u32) << 16;
-        <basic_string<i8>>::push_back(out, *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize));
+        let twentyfour_bits = (*(*in_).index(ii) as u32) << 16;
+        <basic_string<i8>>::push_back(out, *(BASE64_TABLE.p() as *const i8).offset((twentyfour_bits >> 18) as isize));
         <basic_string<i8>>::push_back(
             out,
-            *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize),
+            *(BASE64_TABLE.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize),
         );
         <basic_string<i8>>::push_back(out, b'=' as i8); // Emit padding.
         <basic_string<i8>>::push_back(out, b'=' as i8); // Emit padding.
     }
 }
 
-pub unsafe fn Base64Encode_vector_u8(in_: *const __Cr_span_af3c9<u8, *const u8>, out: *mut vector_JsType) {
+pub unsafe fn base64_encode_u8(in_: *const span<u8, *const u8>, out: *mut VectorWasmType) {
     // The following three cases are based on the tables in the example
     // section in https://en.wikipedia.org/wiki/Base64. We process three
     // input bytes at a time, emitting 4 output bytes at a time.
     let mut ii: usize = 0;
     // While possible, process three input bytes.
     while ii.wrapping_add(3) <= (*in_).size() {
-        let twentyfour_bits = ((*(*in_).__Cr_op_index_usize_const_0f167(ii) as u32) << 16)
-            | ((*(*in_).__Cr_op_index_usize_const_0f167(ii.wrapping_add(1)) as u32) << 8)
-            | *(*in_).__Cr_op_index_usize_const_0f167(ii.wrapping_add(2)) as u32;
-        vector_JsType::__Cr_push_back_T_65ae3(
+        let twentyfour_bits = ((*(*in_).index(ii) as u32) << 16)
+            | ((*(*in_).index(ii.wrapping_add(1)) as u32) << 8)
+            | *(*in_).index(ii.wrapping_add(2)) as u32;
+        VectorWasmType::push_back_move_move_4(
             out,
-            *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize) as u8,
+            *(BASE64_TABLE.p() as *const i8).offset((twentyfour_bits >> 18) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_65ae3(
+        VectorWasmType::push_back_move_move_4(
             out,
-            *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize) as u8,
+            *(BASE64_TABLE.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_65ae3(
+        VectorWasmType::push_back_move_move_4(
             out,
-            *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 6) & 0x3f) as isize) as u8,
+            *(BASE64_TABLE.p() as *const i8).offset(((twentyfour_bits >> 6) & 0x3f) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_65ae3(
+        VectorWasmType::push_back_move_move_4(
             out,
-            *(kBase64Table.p() as *const i8).offset((twentyfour_bits & 0x3f) as isize) as u8,
+            *(BASE64_TABLE.p() as *const i8).offset((twentyfour_bits & 0x3f) as isize) as u8,
         );
         ii = ii.wrapping_add(3);
     }
     if ii.wrapping_add(2) <= (*in_).size() {
         // Process two input bytes.
-        let twentyfour_bits = ((*(*in_).__Cr_op_index_usize_const_0f167(ii) as u32) << 16)
-            | ((*(*in_).__Cr_op_index_usize_const_0f167(ii.wrapping_add(1)) as u32) << 8);
-        vector_JsType::__Cr_push_back_T_65ae3(
+        let twentyfour_bits = ((*(*in_).index(ii) as u32) << 16) | ((*(*in_).index(ii.wrapping_add(1)) as u32) << 8);
+        VectorWasmType::push_back_move_move_4(
             out,
-            *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize) as u8,
+            *(BASE64_TABLE.p() as *const i8).offset((twentyfour_bits >> 18) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_65ae3(
+        VectorWasmType::push_back_move_move_4(
             out,
-            *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize) as u8,
+            *(BASE64_TABLE.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_65ae3(
+        VectorWasmType::push_back_move_move_4(
             out,
-            *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 6) & 0x3f) as isize) as u8,
+            *(BASE64_TABLE.p() as *const i8).offset(((twentyfour_bits >> 6) & 0x3f) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_65ae3(out, b'='); // Emit padding.
+        VectorWasmType::push_back_move_move_4(out, b'='); // Emit padding.
         return;
     }
     if ii.wrapping_add(1) <= (*in_).size() {
         // Process a single input byte.
-        let twentyfour_bits = (*(*in_).__Cr_op_index_usize_const_0f167(ii) as u32) << 16;
-        vector_JsType::__Cr_push_back_T_65ae3(
+        let twentyfour_bits = (*(*in_).index(ii) as u32) << 16;
+        VectorWasmType::push_back_move_move_4(
             out,
-            *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize) as u8,
+            *(BASE64_TABLE.p() as *const i8).offset((twentyfour_bits >> 18) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_65ae3(
+        VectorWasmType::push_back_move_move_4(
             out,
-            *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize) as u8,
+            *(BASE64_TABLE.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_65ae3(out, b'='); // Emit padding.
-        vector_JsType::__Cr_push_back_T_65ae3(out, b'='); // Emit padding.
+        VectorWasmType::push_back_move_move_4(out, b'='); // Emit padding.
+        VectorWasmType::push_back_move_move_4(out, b'='); // Emit padding.
     }
 }
 
 /// Implements a handler for JSON parser events to emit a JSON string.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSONEncoder<C> {
+pub struct JSONEncoderVtable<C> {
     pub base: ParserHandler,
-    pub out_: *mut C,
-    pub status_: *mut Status,
-    pub state_: __Cr_stack_State_7d893,
+    pub out: *mut C,
+    pub status: *mut Status,
+    pub state: StackState,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSONEncoder_vtable<C> {
-    pub destroy: unsafe fn(*mut JSONEncoder<C>),
-    pub delete: unsafe fn(*mut JSONEncoder<C>),
-    pub HandleMapBegin: unsafe fn(*mut JSONEncoder<C>),
-    pub HandleMapEnd: unsafe fn(*mut JSONEncoder<C>),
-    pub HandleArrayBegin: unsafe fn(*mut JSONEncoder<C>),
-    pub HandleArrayEnd: unsafe fn(*mut JSONEncoder<C>),
-    pub HandleString8: unsafe fn(*mut JSONEncoder<C>, __Cr_span_af3c9<u8, *const u8>),
-    pub HandleString16: unsafe fn(*mut JSONEncoder<C>, __Cr_span_af3c9<u16, *const u16>),
-    pub HandleBinary: unsafe fn(*mut JSONEncoder<C>, __Cr_span_af3c9<u8, *const u8>),
-    pub HandleDouble: unsafe fn(*mut JSONEncoder<C>, f64),
-    pub HandleInt32: unsafe fn(*mut JSONEncoder<C>, i32),
-    pub HandleBool: unsafe fn(*mut JSONEncoder<C>, bool),
-    pub HandleNull: unsafe fn(*mut JSONEncoder<C>),
-    pub HandleError: unsafe fn(*mut JSONEncoder<C>, Status),
-}
-
-pub static JSONEncoder_string_VTABLE: rt::Const<(rt::VTable<JSONEncoder_vtable<basic_string<i8>>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: JSONEncoder_vtable::<basic_string<i8>> {
-            destroy: JSONEncoder::<basic_string<i8>>::local_dtor_8046e,
-            delete: |p0| unsafe {
-                JSONEncoder::<basic_string<i8>>::local_dtor_8046e(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            HandleMapBegin: JSONEncoder::<basic_string<i8>>::local_HandleMapBegin_46fe8,
-            HandleMapEnd: JSONEncoder::<basic_string<i8>>::local_HandleMapEnd_e76ce,
-            HandleArrayBegin: JSONEncoder::<basic_string<i8>>::local_HandleArrayBegin_ca6af,
-            HandleArrayEnd: JSONEncoder::<basic_string<i8>>::local_HandleArrayEnd_3ce88,
-            HandleString8: JSONEncoder::<basic_string<i8>>::local_HandleString8_span_const_u8_bd122,
-            HandleString16: JSONEncoder::<basic_string<i8>>::local_HandleString16_span_const_u16_0f61f,
-            HandleBinary: JSONEncoder::<basic_string<i8>>::local_HandleBinary_span_const_u8_8fbaf,
-            HandleDouble: JSONEncoder::<basic_string<i8>>::local_HandleDouble_f64_c8e31,
-            HandleInt32: JSONEncoder::<basic_string<i8>>::local_HandleInt32_i32_17e8b,
-            HandleBool: JSONEncoder::<basic_string<i8>>::local_HandleBool_bool_0ce82,
-            HandleNull: JSONEncoder::<basic_string<i8>>::local_HandleNull_e1362,
-            HandleError: JSONEncoder::<basic_string<i8>>::local_HandleError_Status_45627,
-        },
-    },));
-
-impl JSONEncoder<basic_string<i8>> {
+impl JSONEncoderVtable<basic_string<i8>> {
     #[inline]
-    pub unsafe fn local_dtor_8046e(this: *mut Self) {
-        (*this).base.vptr = &raw const JSONEncoder_string_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_stack_State_7d893::__Cr_dtor_1f129::<64, 64>(&raw mut (*this).state_);
-        ParserHandler::dtor(this as *mut ParserHandler);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const JSON_ENCODER_STRING_VTABLE.0.0.slots as *const rt::Table;
+        StackState::destroy::<64, 64>(&raw mut (*this).state);
+        ParserHandler::destroy(this as *mut ParserHandler);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, out: *mut basic_string<i8>, status: *mut Status) {
+    pub unsafe fn construct(this: *mut Self, out: *mut basic_string<i8>, status: *mut Status) {
         *(this as *mut ParserHandler) = ParserHandler::new();
-        (*this).base.vptr = &raw const JSONEncoder_string_VTABLE.0.0.slots as *const rt::Table;
-        (*this).out_ = out;
-        (*this).status_ = status;
-        (*this).state_ = __Cr_stack_State_7d893::new();
-        *(*this).status_ = Status::new();
-        __Cr_stack_State_7d893::emplace_Container(&raw mut (*this).state_, &mut container::NONE);
+        (*this).base.vptr = &raw const JSON_ENCODER_STRING_VTABLE.0.0.slots as *const rt::Table;
+        (*this).out = out;
+        (*this).status = status;
+        (*this).state = StackState::new();
+        *(*this).status = Status::new();
+        StackState::emplace(&raw mut (*this).state, &mut Container::NONE);
     }
 
     #[inline]
-    pub unsafe fn local_HandleMapBegin_46fe8(this: *mut Self) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_map_begin(this: *mut Self) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
-        __Cr_stack_State_7d893::emplace_Container(&raw mut (*this).state_, &mut container::MAP);
-        Self::local_Emit_i8_a8569(this, b'{' as i8);
+        State::start_element_string(StackState::top::<64>(&raw mut (*this).state), (*this).out);
+        StackState::emplace(&raw mut (*this).state, &mut Container::MAP);
+        Self::emit(this, b'{' as i8);
     }
 
     #[inline]
-    pub unsafe fn local_HandleMapEnd_e76ce(this: *mut Self) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_map_end(this: *mut Self) {
+        if !(*(*this).status).ok() {
             return;
         }
-        __Cr_stack_State_7d893::__Cr_pop_60571::<64>(&raw mut (*this).state_);
-        Self::local_Emit_i8_a8569(this, b'}' as i8);
+        StackState::pop_2::<64>(&raw mut (*this).state);
+        Self::emit(this, b'}' as i8);
     }
 
     #[inline]
-    pub unsafe fn local_HandleArrayBegin_ca6af(this: *mut Self) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_array_begin(this: *mut Self) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
-        __Cr_stack_State_7d893::emplace_Container(&raw mut (*this).state_, &mut container::ARRAY);
-        Self::local_Emit_i8_a8569(this, b'[' as i8);
+        State::start_element_string(StackState::top::<64>(&raw mut (*this).state), (*this).out);
+        StackState::emplace(&raw mut (*this).state, &mut Container::ARRAY);
+        Self::emit(this, b'[' as i8);
     }
 
     #[inline]
-    pub unsafe fn local_HandleArrayEnd_3ce88(this: *mut Self) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_array_end(this: *mut Self) {
+        if !(*(*this).status).ok() {
             return;
         }
-        __Cr_stack_State_7d893::__Cr_pop_60571::<64>(&raw mut (*this).state_);
-        Self::local_Emit_i8_a8569(this, b']' as i8);
+        StackState::pop_2::<64>(&raw mut (*this).state);
+        Self::emit(this, b']' as i8);
     }
 
     #[inline]
-    pub unsafe fn local_HandleString16_span_const_u16_0f61f(this: *mut Self, chars: __Cr_span_af3c9<u16, *const u16>) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_string16(this: *mut Self, chars: span<u16, *const u16>) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
-        Self::local_Emit_i8_a8569(this, b'"' as i8);
-        for ch in rt::values(chars.begin().__i_, chars.__Cr_end_const_2c54d().__i_) {
+        State::start_element_string(StackState::top::<64>(&raw mut (*this).state), (*this).out);
+        Self::emit(this, b'"' as i8);
+        for ch in rt::values(chars.begin().__i, chars.end().__i) {
             if ch == b'"' as u16 {
-                Self::local_Emit_i8_a8569(this, 92);
-                Self::local_Emit_i8_a8569(this, b'"' as i8);
+                Self::emit(this, 92);
+                Self::emit(this, b'"' as i8);
             } else if ch == 92 {
-                Self::local_Emit_i8_a8569(this, 92);
-                Self::local_Emit_i8_a8569(this, 92);
+                Self::emit(this, 92);
+                Self::emit(this, 92);
             } else if ch >= 32 && ch <= 127 {
-                Self::local_Emit_i8_a8569(this, ch as i8);
+                Self::emit(this, ch as i8);
             } else if ch == b'\n' as u16 {
-                Self::local_Emit_i8_a8569(this, 92);
-                Self::local_Emit_i8_a8569(this, b'n' as i8);
+                Self::emit(this, 92);
+                Self::emit(this, b'n' as i8);
             } else if ch == 13 {
-                Self::local_Emit_i8_a8569(this, 92);
-                Self::local_Emit_i8_a8569(this, b'r' as i8);
+                Self::emit(this, 92);
+                Self::emit(this, b'r' as i8);
             } else if ch == 9 {
-                Self::local_Emit_i8_a8569(this, 92);
-                Self::local_Emit_i8_a8569(this, b't' as i8);
+                Self::emit(this, 92);
+                Self::emit(this, b't' as i8);
             } else if ch == 8 {
-                Self::local_Emit_i8_a8569(this, 92);
-                Self::local_Emit_i8_a8569(this, b'b' as i8);
+                Self::emit(this, 92);
+                Self::emit(this, b'b' as i8);
             } else if ch == 12 {
-                Self::local_Emit_i8_a8569(this, 92);
-                Self::local_Emit_i8_a8569(this, b'f' as i8);
+                Self::emit(this, 92);
+                Self::emit(this, b'f' as i8);
             } else {
-                Self::local_Emit_i8_a8569(this, 92);
-                Self::local_Emit_i8_a8569(this, b'u' as i8);
-                PrintHex_string(ch, (*this).out_);
+                Self::emit(this, 92);
+                Self::emit(this, b'u' as i8);
+                print_hex_string(ch, (*this).out);
             }
         }
-        Self::local_Emit_i8_a8569(this, b'"' as i8);
+        Self::emit(this, b'"' as i8);
     }
 
     #[inline]
-    pub unsafe fn local_HandleString8_span_const_u8_bd122(this: *mut Self, chars: __Cr_span_af3c9<u8, *const u8>) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_string8(this: *mut Self, chars: span<u8, *const u8>) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
-        Self::local_Emit_i8_a8569(this, b'"' as i8);
+        State::start_element_string(StackState::top::<64>(&raw mut (*this).state), (*this).out);
+        Self::emit(this, b'"' as i8);
         // Fast path for input strings that can be emitted as-is.
-        if all_of___wrap_iter_const_u8_ptr::<basic_string<i8>>(
+        if all_of_wrap_iter::<u8, HandleString8Closure<basic_string<i8>>>(
             chars.begin(),
-            chars.__Cr_end_const_2c54d(),
-            JSONEncoder_HandleString8_Lambda::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData },
+            chars.end(),
+            HandleString8Closure::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData },
         ) {
-            Self::local_Emit_span_const_u8_ref_b2958(this, chars);
-            Self::local_Emit_i8_a8569(this, b'"' as i8);
+            Self::emit_u8(this, chars);
+            Self::emit(this, b'"' as i8);
             return;
         }
         let mut ii: usize = 0;
         while ii < chars.size() {
             'next: {
-                let mut c = *chars.__Cr_op_index_usize_const_0f167(ii);
+                let mut c = *chars.index(ii);
                 if c == b'"' {
-                    Self::local_Emit_i8_a8569(this, 92);
-                    Self::local_Emit_i8_a8569(this, b'"' as i8);
+                    Self::emit(this, 92);
+                    Self::emit(this, b'"' as i8);
                 } else if c == 92 {
-                    Self::local_Emit_i8_a8569(this, 92);
-                    Self::local_Emit_i8_a8569(this, 92);
+                    Self::emit(this, 92);
+                    Self::emit(this, 92);
                 } else if c >= 32 && c <= 127 {
-                    Self::local_Emit_i8_a8569(this, c as i8);
+                    Self::emit(this, c as i8);
                 } else if c == b'\n' {
-                    Self::local_Emit_i8_a8569(this, 92);
-                    Self::local_Emit_i8_a8569(this, b'n' as i8);
+                    Self::emit(this, 92);
+                    Self::emit(this, b'n' as i8);
                 } else if c == 13 {
-                    Self::local_Emit_i8_a8569(this, 92);
-                    Self::local_Emit_i8_a8569(this, b'r' as i8);
+                    Self::emit(this, 92);
+                    Self::emit(this, b'r' as i8);
                 } else if c == 9 {
-                    Self::local_Emit_i8_a8569(this, 92);
-                    Self::local_Emit_i8_a8569(this, b't' as i8);
+                    Self::emit(this, 92);
+                    Self::emit(this, b't' as i8);
                 } else if c == 8 {
-                    Self::local_Emit_i8_a8569(this, 92);
-                    Self::local_Emit_i8_a8569(this, b'b' as i8);
+                    Self::emit(this, 92);
+                    Self::emit(this, b'b' as i8);
                 } else if c == 12 {
-                    Self::local_Emit_i8_a8569(this, 92);
-                    Self::local_Emit_i8_a8569(this, b'f' as i8);
+                    Self::emit(this, 92);
+                    Self::emit(this, b'f' as i8);
                 } else if c < 32 {
-                    Self::local_Emit_i8_a8569(this, 92);
-                    Self::local_Emit_i8_a8569(this, b'u' as i8);
-                    PrintHex_string(c as u16, (*this).out_);
+                    Self::emit(this, 92);
+                    Self::emit(this, b'u' as i8);
+                    print_hex_string(c as u16, (*this).out);
                 } else {
                     // Inspect the leading byte to figure out how long the utf8
                     // byte sequence is; while doing this initialize |codepoint|
@@ -459,7 +418,7 @@ impl JSONEncoder<basic_string<i8>> {
                     let mut invalid_byte_seen = false;
                     while num_bytes_left > 0 {
                         ii = ii.wrapping_add(1);
-                        c = *chars.__Cr_op_index_usize_const_0f167(ii);
+                        c = *chars.index(ii);
                         num_bytes_left -= 1;
                         // Check the next byte is a continuation byte, that is 10xx xxxx.
                         if (c & 0xc0) != 0x80 {
@@ -484,339 +443,300 @@ impl JSONEncoder<basic_string<i8>> {
                     // using the math described at https://en.wikipedia.org/wiki/UTF-16,
                     // for either one or two 16 bit characters.
                     if codepoint <= 0xffff {
-                        Self::local_Emit_i8_array_ref_380_8eac7::<3>(this, rt::literal(b"\\u\0"));
-                        PrintHex_string(codepoint as u16, (*this).out_);
+                        Self::emit_array::<3>(this, rt::literal(b"\\u\0"));
+                        print_hex_string(codepoint as u16, (*this).out);
                         break 'next;
                     }
                     codepoint -= 0x10000;
                     // high surrogate
-                    Self::local_Emit_i8_array_ref_380_8eac7::<3>(this, rt::literal(b"\\u\0"));
-                    PrintHex_string(((codepoint >> 10) + 0xd800) as u16, (*this).out_);
+                    Self::emit_array::<3>(this, rt::literal(b"\\u\0"));
+                    print_hex_string(((codepoint >> 10) + 0xd800) as u16, (*this).out);
                     // low surrogate
-                    Self::local_Emit_i8_array_ref_380_8eac7::<3>(this, rt::literal(b"\\u\0"));
-                    PrintHex_string(((codepoint & 0x3ff) + 0xdc00) as u16, (*this).out_);
+                    Self::emit_array::<3>(this, rt::literal(b"\\u\0"));
+                    print_hex_string(((codepoint & 0x3ff) + 0xdc00) as u16, (*this).out);
                 }
             }
             ii = ii.wrapping_add(1);
         }
-        Self::local_Emit_i8_a8569(this, b'"' as i8);
+        Self::emit(this, b'"' as i8);
     }
 
     #[inline]
-    pub unsafe fn local_HandleBinary_span_const_u8_8fbaf(this: *mut Self, bytes: __Cr_span_af3c9<u8, *const u8>) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_binary(this: *mut Self, bytes: span<u8, *const u8>) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
-        Self::local_Emit_i8_a8569(this, b'"' as i8);
-        Base64Encode_string(&raw const bytes, (*this).out_);
-        Self::local_Emit_i8_a8569(this, b'"' as i8);
+        State::start_element_string(StackState::top::<64>(&raw mut (*this).state), (*this).out);
+        Self::emit(this, b'"' as i8);
+        base64_encode_string(&raw const bytes, (*this).out);
+        Self::emit(this, b'"' as i8);
     }
 
     #[inline]
-    pub unsafe fn local_HandleDouble_f64_c8e31(this: *mut Self, value: f64) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_double(this: *mut Self, value: f64) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
+        State::start_element_string(StackState::top::<64>(&raw mut (*this).state), (*this).out);
         // JSON cannot represent NaN or Infinity. So, for compatibility,
         // we behave like the JSON object in web browsers: emit 'null'.
         if !isfinite_f64(value) {
-            Self::local_Emit_i8_array_ref_380_8eac7::<5>(this, rt::literal(b"null\0"));
+            Self::emit_array::<5>(this, rt::literal(b"null\0"));
             return;
         }
         // If |value| is a scalar, emit it as an int. Taken from json_writer.cc in
         // Chromium.
         if value < isize::MAX as f64 && value >= isize::MIN as f64 && rt::math::floor(value) == value {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                to_string_isize(t_1.p(), rt::f64_to_isize(value));
-                Self::local_Emit_string_ref_d0b48(this, t_1.live());
+                rt::temp!(t, basic_string<i8>);
+                to_string_isize(t.p(), rt::f64_to_isize(value));
+                Self::emit_string(this, t.live());
             }
             return;
         }
-        rt::local!(str_value, basic_string<i8>);
-        DToStr(str_value, value);
-        let _str_value = rt::guard(str_value);
+        rt::object!(basic_string<i8>, str_value = d_to_str(value));
         // The following is somewhat paranoid, but also taken from json_writer.cc
         // in Chromium:
         // Ensure that the number has a .0 if there's no decimal or 'e'.  This
         // makes sure that when we read the JSON back, it's interpreted as a
         // real rather than an int.
         if <basic_string<i8>>::find_first_of(str_value, c".eE".as_ptr(), 0) == usize::MAX {
-            <basic_string<i8>>::append(str_value, c".0".as_ptr());
+            <basic_string<i8>>::append_i8(str_value, c".0".as_ptr());
         }
-        // DToStr may fail to emit a 0 before the decimal dot. E.g. this is
+        // d_to_str may fail to emit a 0 before the decimal dot. E.g. this is
         // the case in base::NumberToString in Chromium (which is based on
         // dmg_fp). So, much like
         // https://cs.chromium.org/chromium/src/base/json/json_writer.cc
         // we probe for this and emit the leading 0 anyway if necessary.
-        if *<basic_string<i8>>::__Cr_op_index_usize_7901d(str_value, 0) as u8 == b'.' {
-            Self::local_Emit_i8_a8569(this, b'0' as i8);
-            Self::local_Emit_string_ref_d0b48(this, str_value);
-        } else if *<basic_string<i8>>::__Cr_op_index_usize_7901d(str_value, 0) as u8 == b'-'
-            && *<basic_string<i8>>::__Cr_op_index_usize_7901d(str_value, 1) as u8 == b'.'
+        if *<basic_string<i8>>::index_mut(str_value, 0) as u8 == b'.' {
+            Self::emit(this, b'0' as i8);
+            Self::emit_string(this, str_value);
+        } else if *<basic_string<i8>>::index_mut(str_value, 0) as u8 == b'-'
+            && *<basic_string<i8>>::index_mut(str_value, 1) as u8 == b'.'
         {
-            Self::local_Emit_i8_array_ref_380_8eac7::<3>(this, rt::literal(b"-0\0"));
+            Self::emit_array::<3>(this, rt::literal(b"-0\0"));
             // Skip the '-' from the original string and emit the rest.
-            <basic_string<i8>>::insert___wrap_iter_i8_ptr_0(
-                (*this).out_,
-                __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end((*this).out_)),
-                <basic_string<i8>>::__Cr_begin_97e26(str_value).__Cr_op_add_isize_const_972f5(1),
+            <basic_string<i8>>::insert_str::<__wrap_iter<*mut i8>>(
+                (*this).out,
+                __wrap_iter::<*const i8>::from_ptr(<basic_string<i8>>::end((*this).out)),
+                <basic_string<i8>>::begin(str_value).add(1),
                 <basic_string<i8>>::end(str_value),
             );
         } else {
-            Self::local_Emit_string_ref_d0b48(this, str_value);
+            Self::emit_string(this, str_value);
         }
     }
 
     #[inline]
-    pub unsafe fn local_HandleInt32_i32_17e8b(this: *mut Self, value: i32) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_int32(this: *mut Self, value: i32) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
+        State::start_element_string(StackState::top::<64>(&raw mut (*this).state), (*this).out);
         {
-            rt::temp!(t_1, basic_string<i8>);
-            to_string_i32(t_1.p(), value);
-            Self::local_Emit_string_ref_d0b48(this, t_1.live());
+            rt::temp!(t, basic_string<i8>);
+            to_string(t.p(), value);
+            Self::emit_string(this, t.live());
         }
     }
 
     #[inline]
-    pub unsafe fn local_HandleBool_bool_0ce82(this: *mut Self, value: bool) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_bool(this: *mut Self, value: bool) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
+        State::start_element_string(StackState::top::<64>(&raw mut (*this).state), (*this).out);
         if value {
-            Self::local_Emit_i8_array_ref_380_8eac7::<5>(this, rt::literal(b"true\0"));
+            Self::emit_array::<5>(this, rt::literal(b"true\0"));
         } else {
-            Self::local_Emit_i8_array_ref_380_8eac7::<6>(this, rt::literal(b"false\0"));
+            Self::emit_array::<6>(this, rt::literal(b"false\0"));
         }
     }
 
     #[inline]
-    pub unsafe fn local_HandleNull_e1362(this: *mut Self) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_null(this: *mut Self) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
-        Self::local_Emit_i8_array_ref_380_8eac7::<5>(this, rt::literal(b"null\0"));
+        State::start_element_string(StackState::top::<64>(&raw mut (*this).state), (*this).out);
+        Self::emit_array::<5>(this, rt::literal(b"null\0"));
     }
 
     #[inline]
-    pub unsafe fn local_HandleError_Status_45627(this: *mut Self, error: Status) {
-        *(*this).status_ = error;
-        <basic_string<i8>>::clear((*this).out_);
+    pub unsafe fn handle_error(this: *mut Self, error: Status) {
+        *(*this).status = error;
+        <basic_string<i8>>::clear((*this).out);
     }
 
     #[inline]
-    pub unsafe fn local_Emit_i8_a8569(this: *mut Self, c: i8) { <basic_string<i8>>::push_back((*this).out_, c); }
+    pub unsafe fn emit(this: *mut Self, c: i8) { <basic_string<i8>>::push_back((*this).out, c); }
 
     #[inline]
-    pub unsafe fn local_Emit_string_ref_d0b48(this: *mut Self, str_: *const basic_string<i8>) {
-        <basic_string<i8>>::insert___wrap_iter_const_i8_ptr_0(
-            (*this).out_,
-            __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end((*this).out_)),
-            <basic_string<i8>>::__Cr_begin_const_a7072(str_),
-            <basic_string<i8>>::__Cr_end_const_83253(str_),
+    pub unsafe fn emit_string(this: *mut Self, str_: *const basic_string<i8>) {
+        <basic_string<i8>>::insert_str::<__wrap_iter<*const i8>>(
+            (*this).out,
+            __wrap_iter::<*const i8>::from_ptr(<basic_string<i8>>::end((*this).out)),
+            <basic_string<i8>>::begin_const(str_),
+            <basic_string<i8>>::end_const(str_),
         );
     }
 
     #[inline]
-    pub unsafe fn local_Emit_span_const_u8_ref_b2958(this: *mut Self, bytes: __Cr_span_af3c9<u8, *const u8>) {
-        <basic_string<i8>>::insert___wrap_iter_const_u8_ptr_0(
-            (*this).out_,
-            __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end((*this).out_)),
+    pub unsafe fn emit_u8(this: *mut Self, bytes: span<u8, *const u8>) {
+        <basic_string<i8>>::insert_str::<__wrap_iter<*const u8>>(
+            (*this).out,
+            __wrap_iter::<*const i8>::from_ptr(<basic_string<i8>>::end((*this).out)),
             bytes.begin(),
-            bytes.__Cr_end_const_2c54d(),
+            bytes.end(),
         );
     }
 }
 
-pub static JSONEncoder_vector_u8_VTABLE: rt::Const<(rt::VTable<JSONEncoder_vtable<vector_JsType>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: JSONEncoder_vtable::<vector_JsType> {
-            destroy: JSONEncoder::<vector_JsType>::local_dtor_d5101,
-            delete: |p0| unsafe {
-                JSONEncoder::<vector_JsType>::local_dtor_d5101(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            HandleMapBegin: JSONEncoder::<vector_JsType>::local_HandleMapBegin_a054e,
-            HandleMapEnd: JSONEncoder::<vector_JsType>::local_HandleMapEnd_2efab,
-            HandleArrayBegin: JSONEncoder::<vector_JsType>::local_HandleArrayBegin_9a31c,
-            HandleArrayEnd: JSONEncoder::<vector_JsType>::local_HandleArrayEnd_5517e,
-            HandleString8: JSONEncoder::<vector_JsType>::local_HandleString8_span_const_u8_3db8e,
-            HandleString16: JSONEncoder::<vector_JsType>::local_HandleString16_span_const_u16_43887,
-            HandleBinary: JSONEncoder::<vector_JsType>::local_HandleBinary_span_const_u8_c778c,
-            HandleDouble: JSONEncoder::<vector_JsType>::local_HandleDouble_f64_9ac69,
-            HandleInt32: JSONEncoder::<vector_JsType>::local_HandleInt32_i32_085e4,
-            HandleBool: JSONEncoder::<vector_JsType>::local_HandleBool_bool_840e4,
-            HandleNull: JSONEncoder::<vector_JsType>::local_HandleNull_2f8cd,
-            HandleError: JSONEncoder::<vector_JsType>::local_HandleError_Status_7f982,
-        },
-    },));
-
-impl JSONEncoder<vector_JsType> {
+impl JSONEncoderVtable<VectorWasmType> {
     #[inline]
-    pub unsafe fn local_dtor_d5101(this: *mut Self) {
-        (*this).base.vptr = &raw const JSONEncoder_vector_u8_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_stack_State_7d893::__Cr_dtor_1f129::<64, 64>(&raw mut (*this).state_);
-        ParserHandler::dtor(this as *mut ParserHandler);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const JSON_ENCODER_U8_VTABLE.0.0.slots as *const rt::Table;
+        StackState::destroy::<64, 64>(&raw mut (*this).state);
+        ParserHandler::destroy(this as *mut ParserHandler);
     }
 
     #[inline]
-    pub unsafe fn ctor_vector_u8_ptr(this: *mut Self, out: *mut vector_JsType, status: *mut Status) {
+    pub unsafe fn construct(this: *mut Self, out: *mut VectorWasmType, status: *mut Status) {
         *(this as *mut ParserHandler) = ParserHandler::new();
-        (*this).base.vptr = &raw const JSONEncoder_vector_u8_VTABLE.0.0.slots as *const rt::Table;
-        (*this).out_ = out;
-        (*this).status_ = status;
-        (*this).state_ = __Cr_stack_State_7d893::new();
-        *(*this).status_ = Status::new();
-        __Cr_stack_State_7d893::emplace_Container(&raw mut (*this).state_, &mut container::NONE);
+        (*this).base.vptr = &raw const JSON_ENCODER_U8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).out = out;
+        (*this).status = status;
+        (*this).state = StackState::new();
+        *(*this).status = Status::new();
+        StackState::emplace(&raw mut (*this).state, &mut Container::NONE);
     }
 
     #[inline]
-    pub unsafe fn local_HandleMapBegin_a054e(this: *mut Self) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_map_begin(this: *mut Self) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement_vector_u8_ptr(
-            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
-            (*this).out_,
-        );
-        __Cr_stack_State_7d893::emplace_Container(&raw mut (*this).state_, &mut container::MAP);
-        Self::local_Emit_i8_a15d7(this, b'{' as i8);
+        State::start_element(StackState::top::<64>(&raw mut (*this).state), (*this).out);
+        StackState::emplace(&raw mut (*this).state, &mut Container::MAP);
+        Self::emit(this, b'{' as i8);
     }
 
     #[inline]
-    pub unsafe fn local_HandleMapEnd_2efab(this: *mut Self) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_map_end(this: *mut Self) {
+        if !(*(*this).status).ok() {
             return;
         }
-        __Cr_stack_State_7d893::__Cr_pop_60571::<64>(&raw mut (*this).state_);
-        Self::local_Emit_i8_a15d7(this, b'}' as i8);
+        StackState::pop_2::<64>(&raw mut (*this).state);
+        Self::emit(this, b'}' as i8);
     }
 
     #[inline]
-    pub unsafe fn local_HandleArrayBegin_9a31c(this: *mut Self) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_array_begin(this: *mut Self) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement_vector_u8_ptr(
-            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
-            (*this).out_,
-        );
-        __Cr_stack_State_7d893::emplace_Container(&raw mut (*this).state_, &mut container::ARRAY);
-        Self::local_Emit_i8_a15d7(this, b'[' as i8);
+        State::start_element(StackState::top::<64>(&raw mut (*this).state), (*this).out);
+        StackState::emplace(&raw mut (*this).state, &mut Container::ARRAY);
+        Self::emit(this, b'[' as i8);
     }
 
     #[inline]
-    pub unsafe fn local_HandleArrayEnd_5517e(this: *mut Self) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_array_end(this: *mut Self) {
+        if !(*(*this).status).ok() {
             return;
         }
-        __Cr_stack_State_7d893::__Cr_pop_60571::<64>(&raw mut (*this).state_);
-        Self::local_Emit_i8_a15d7(this, b']' as i8);
+        StackState::pop_2::<64>(&raw mut (*this).state);
+        Self::emit(this, b']' as i8);
     }
 
     #[inline]
-    pub unsafe fn local_HandleString16_span_const_u16_43887(this: *mut Self, chars: __Cr_span_af3c9<u16, *const u16>) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_string16(this: *mut Self, chars: span<u16, *const u16>) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement_vector_u8_ptr(
-            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
-            (*this).out_,
-        );
-        Self::local_Emit_i8_a15d7(this, b'"' as i8);
-        for ch in rt::values(chars.begin().__i_, chars.__Cr_end_const_2c54d().__i_) {
+        State::start_element(StackState::top::<64>(&raw mut (*this).state), (*this).out);
+        Self::emit(this, b'"' as i8);
+        for ch in rt::values(chars.begin().__i, chars.end().__i) {
             if ch == b'"' as u16 {
-                Self::local_Emit_i8_a15d7(this, 92);
-                Self::local_Emit_i8_a15d7(this, b'"' as i8);
+                Self::emit(this, 92);
+                Self::emit(this, b'"' as i8);
             } else if ch == 92 {
-                Self::local_Emit_i8_a15d7(this, 92);
-                Self::local_Emit_i8_a15d7(this, 92);
+                Self::emit(this, 92);
+                Self::emit(this, 92);
             } else if ch >= 32 && ch <= 127 {
-                Self::local_Emit_i8_a15d7(this, ch as i8);
+                Self::emit(this, ch as i8);
             } else if ch == b'\n' as u16 {
-                Self::local_Emit_i8_a15d7(this, 92);
-                Self::local_Emit_i8_a15d7(this, b'n' as i8);
+                Self::emit(this, 92);
+                Self::emit(this, b'n' as i8);
             } else if ch == 13 {
-                Self::local_Emit_i8_a15d7(this, 92);
-                Self::local_Emit_i8_a15d7(this, b'r' as i8);
+                Self::emit(this, 92);
+                Self::emit(this, b'r' as i8);
             } else if ch == 9 {
-                Self::local_Emit_i8_a15d7(this, 92);
-                Self::local_Emit_i8_a15d7(this, b't' as i8);
+                Self::emit(this, 92);
+                Self::emit(this, b't' as i8);
             } else if ch == 8 {
-                Self::local_Emit_i8_a15d7(this, 92);
-                Self::local_Emit_i8_a15d7(this, b'b' as i8);
+                Self::emit(this, 92);
+                Self::emit(this, b'b' as i8);
             } else if ch == 12 {
-                Self::local_Emit_i8_a15d7(this, 92);
-                Self::local_Emit_i8_a15d7(this, b'f' as i8);
+                Self::emit(this, 92);
+                Self::emit(this, b'f' as i8);
             } else {
-                Self::local_Emit_i8_a15d7(this, 92);
-                Self::local_Emit_i8_a15d7(this, b'u' as i8);
-                PrintHex_vector_u8(ch, (*this).out_);
+                Self::emit(this, 92);
+                Self::emit(this, b'u' as i8);
+                print_hex_u8(ch, (*this).out);
             }
         }
-        Self::local_Emit_i8_a15d7(this, b'"' as i8);
+        Self::emit(this, b'"' as i8);
     }
 
     #[inline]
-    pub unsafe fn local_HandleString8_span_const_u8_3db8e(this: *mut Self, chars: __Cr_span_af3c9<u8, *const u8>) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_string8(this: *mut Self, chars: span<u8, *const u8>) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement_vector_u8_ptr(
-            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
-            (*this).out_,
-        );
-        Self::local_Emit_i8_a15d7(this, b'"' as i8);
+        State::start_element(StackState::top::<64>(&raw mut (*this).state), (*this).out);
+        Self::emit(this, b'"' as i8);
         // Fast path for input strings that can be emitted as-is.
-        if all_of___wrap_iter_const_u8_ptr::<vector_JsType>(
+        if all_of_wrap_iter::<u8, HandleString8Closure<VectorWasmType>>(
             chars.begin(),
-            chars.__Cr_end_const_2c54d(),
-            JSONEncoder_HandleString8_Lambda::<vector_JsType> { _empty: 0, _of: std::marker::PhantomData },
+            chars.end(),
+            HandleString8Closure::<VectorWasmType> { _empty: 0, _of: std::marker::PhantomData },
         ) {
-            Self::local_Emit_span_const_u8_ref_a0e27(this, chars);
-            Self::local_Emit_i8_a15d7(this, b'"' as i8);
+            Self::emit_u8(this, chars);
+            Self::emit(this, b'"' as i8);
             return;
         }
         let mut ii: usize = 0;
         while ii < chars.size() {
             'next: {
-                let mut c = *chars.__Cr_op_index_usize_const_0f167(ii);
+                let mut c = *chars.index(ii);
                 if c == b'"' {
-                    Self::local_Emit_i8_a15d7(this, 92);
-                    Self::local_Emit_i8_a15d7(this, b'"' as i8);
+                    Self::emit(this, 92);
+                    Self::emit(this, b'"' as i8);
                 } else if c == 92 {
-                    Self::local_Emit_i8_a15d7(this, 92);
-                    Self::local_Emit_i8_a15d7(this, 92);
+                    Self::emit(this, 92);
+                    Self::emit(this, 92);
                 } else if c >= 32 && c <= 127 {
-                    Self::local_Emit_i8_a15d7(this, c as i8);
+                    Self::emit(this, c as i8);
                 } else if c == b'\n' {
-                    Self::local_Emit_i8_a15d7(this, 92);
-                    Self::local_Emit_i8_a15d7(this, b'n' as i8);
+                    Self::emit(this, 92);
+                    Self::emit(this, b'n' as i8);
                 } else if c == 13 {
-                    Self::local_Emit_i8_a15d7(this, 92);
-                    Self::local_Emit_i8_a15d7(this, b'r' as i8);
+                    Self::emit(this, 92);
+                    Self::emit(this, b'r' as i8);
                 } else if c == 9 {
-                    Self::local_Emit_i8_a15d7(this, 92);
-                    Self::local_Emit_i8_a15d7(this, b't' as i8);
+                    Self::emit(this, 92);
+                    Self::emit(this, b't' as i8);
                 } else if c == 8 {
-                    Self::local_Emit_i8_a15d7(this, 92);
-                    Self::local_Emit_i8_a15d7(this, b'b' as i8);
+                    Self::emit(this, 92);
+                    Self::emit(this, b'b' as i8);
                 } else if c == 12 {
-                    Self::local_Emit_i8_a15d7(this, 92);
-                    Self::local_Emit_i8_a15d7(this, b'f' as i8);
+                    Self::emit(this, 92);
+                    Self::emit(this, b'f' as i8);
                 } else if c < 32 {
-                    Self::local_Emit_i8_a15d7(this, 92);
-                    Self::local_Emit_i8_a15d7(this, b'u' as i8);
-                    PrintHex_vector_u8(c as u16, (*this).out_);
+                    Self::emit(this, 92);
+                    Self::emit(this, b'u' as i8);
+                    print_hex_u8(c as u16, (*this).out);
                 } else {
                     // Inspect the leading byte to figure out how long the utf8
                     // byte sequence is; while doing this initialize |codepoint|
@@ -851,7 +771,7 @@ impl JSONEncoder<vector_JsType> {
                     let mut invalid_byte_seen = false;
                     while num_bytes_left > 0 {
                         ii = ii.wrapping_add(1);
-                        c = *chars.__Cr_op_index_usize_const_0f167(ii);
+                        c = *chars.index(ii);
                         num_bytes_left -= 1;
                         // Check the next byte is a continuation byte, that is 10xx xxxx.
                         if (c & 0xc0) != 0x80 {
@@ -876,910 +796,550 @@ impl JSONEncoder<vector_JsType> {
                     // using the math described at https://en.wikipedia.org/wiki/UTF-16,
                     // for either one or two 16 bit characters.
                     if codepoint <= 0xffff {
-                        Self::local_Emit_i8_array_ref_380_3cdc9::<3>(this, rt::literal(b"\\u\0"));
-                        PrintHex_vector_u8(codepoint as u16, (*this).out_);
+                        Self::emit_array::<3>(this, rt::literal(b"\\u\0"));
+                        print_hex_u8(codepoint as u16, (*this).out);
                         break 'next;
                     }
                     codepoint -= 0x10000;
                     // high surrogate
-                    Self::local_Emit_i8_array_ref_380_3cdc9::<3>(this, rt::literal(b"\\u\0"));
-                    PrintHex_vector_u8(((codepoint >> 10) + 0xd800) as u16, (*this).out_);
+                    Self::emit_array::<3>(this, rt::literal(b"\\u\0"));
+                    print_hex_u8(((codepoint >> 10) + 0xd800) as u16, (*this).out);
                     // low surrogate
-                    Self::local_Emit_i8_array_ref_380_3cdc9::<3>(this, rt::literal(b"\\u\0"));
-                    PrintHex_vector_u8(((codepoint & 0x3ff) + 0xdc00) as u16, (*this).out_);
+                    Self::emit_array::<3>(this, rt::literal(b"\\u\0"));
+                    print_hex_u8(((codepoint & 0x3ff) + 0xdc00) as u16, (*this).out);
                 }
             }
             ii = ii.wrapping_add(1);
         }
-        Self::local_Emit_i8_a15d7(this, b'"' as i8);
+        Self::emit(this, b'"' as i8);
     }
 
     #[inline]
-    pub unsafe fn local_HandleBinary_span_const_u8_c778c(this: *mut Self, bytes: __Cr_span_af3c9<u8, *const u8>) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_binary(this: *mut Self, bytes: span<u8, *const u8>) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement_vector_u8_ptr(
-            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
-            (*this).out_,
-        );
-        Self::local_Emit_i8_a15d7(this, b'"' as i8);
-        Base64Encode_vector_u8(&raw const bytes, (*this).out_);
-        Self::local_Emit_i8_a15d7(this, b'"' as i8);
+        State::start_element(StackState::top::<64>(&raw mut (*this).state), (*this).out);
+        Self::emit(this, b'"' as i8);
+        base64_encode_u8(&raw const bytes, (*this).out);
+        Self::emit(this, b'"' as i8);
     }
 
     #[inline]
-    pub unsafe fn local_HandleDouble_f64_9ac69(this: *mut Self, value: f64) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_double(this: *mut Self, value: f64) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement_vector_u8_ptr(
-            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
-            (*this).out_,
-        );
+        State::start_element(StackState::top::<64>(&raw mut (*this).state), (*this).out);
         // JSON cannot represent NaN or Infinity. So, for compatibility,
         // we behave like the JSON object in web browsers: emit 'null'.
         if !isfinite_f64(value) {
-            Self::local_Emit_i8_array_ref_380_3cdc9::<5>(this, rt::literal(b"null\0"));
+            Self::emit_array::<5>(this, rt::literal(b"null\0"));
             return;
         }
         // If |value| is a scalar, emit it as an int. Taken from json_writer.cc in
         // Chromium.
         if value < isize::MAX as f64 && value >= isize::MIN as f64 && rt::math::floor(value) == value {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                to_string_isize(t_1.p(), rt::f64_to_isize(value));
-                Self::local_Emit_string_ref_f1f5f(this, t_1.live());
+                rt::temp!(t, basic_string<i8>);
+                to_string_isize(t.p(), rt::f64_to_isize(value));
+                Self::emit_string(this, t.live());
             }
             return;
         }
-        rt::local!(str_value, basic_string<i8>);
-        DToStr(str_value, value);
-        let _str_value = rt::guard(str_value);
+        rt::object!(basic_string<i8>, str_value = d_to_str(value));
         // The following is somewhat paranoid, but also taken from json_writer.cc
         // in Chromium:
         // Ensure that the number has a .0 if there's no decimal or 'e'.  This
         // makes sure that when we read the JSON back, it's interpreted as a
         // real rather than an int.
         if <basic_string<i8>>::find_first_of(str_value, c".eE".as_ptr(), 0) == usize::MAX {
-            <basic_string<i8>>::append(str_value, c".0".as_ptr());
+            <basic_string<i8>>::append_i8(str_value, c".0".as_ptr());
         }
-        // DToStr may fail to emit a 0 before the decimal dot. E.g. this is
+        // d_to_str may fail to emit a 0 before the decimal dot. E.g. this is
         // the case in base::NumberToString in Chromium (which is based on
         // dmg_fp). So, much like
         // https://cs.chromium.org/chromium/src/base/json/json_writer.cc
         // we probe for this and emit the leading 0 anyway if necessary.
-        if *<basic_string<i8>>::__Cr_op_index_usize_7901d(str_value, 0) as u8 == b'.' {
-            Self::local_Emit_i8_a15d7(this, b'0' as i8);
-            Self::local_Emit_string_ref_f1f5f(this, str_value);
-        } else if *<basic_string<i8>>::__Cr_op_index_usize_7901d(str_value, 0) as u8 == b'-'
-            && *<basic_string<i8>>::__Cr_op_index_usize_7901d(str_value, 1) as u8 == b'.'
+        if *<basic_string<i8>>::index_mut(str_value, 0) as u8 == b'.' {
+            Self::emit(this, b'0' as i8);
+            Self::emit_string(this, str_value);
+        } else if *<basic_string<i8>>::index_mut(str_value, 0) as u8 == b'-'
+            && *<basic_string<i8>>::index_mut(str_value, 1) as u8 == b'.'
         {
-            Self::local_Emit_i8_array_ref_380_3cdc9::<3>(this, rt::literal(b"-0\0"));
+            Self::emit_array::<3>(this, rt::literal(b"-0\0"));
             // Skip the '-' from the original string and emit the rest.
-            vector_JsType::insert___wrap_iter_i8_ptr_0(
-                (*this).out_,
-                __wrap_iter::<*const u8>::new_T_56(vector_JsType::end((*this).out_)),
-                <basic_string<i8>>::__Cr_begin_97e26(str_value).__Cr_op_add_isize_const_972f5(1),
+            VectorWasmType::insert_with_last_i8_ptr___wrap_iter(
+                (*this).out,
+                __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end((*this).out)),
+                <basic_string<i8>>::begin(str_value).add(1),
                 <basic_string<i8>>::end(str_value),
             );
         } else {
-            Self::local_Emit_string_ref_f1f5f(this, str_value);
+            Self::emit_string(this, str_value);
         }
     }
 
     #[inline]
-    pub unsafe fn local_HandleInt32_i32_085e4(this: *mut Self, value: i32) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_int32(this: *mut Self, value: i32) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement_vector_u8_ptr(
-            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
-            (*this).out_,
-        );
+        State::start_element(StackState::top::<64>(&raw mut (*this).state), (*this).out);
         {
-            rt::temp!(t_1, basic_string<i8>);
-            to_string_i32(t_1.p(), value);
-            Self::local_Emit_string_ref_f1f5f(this, t_1.live());
+            rt::temp!(t, basic_string<i8>);
+            to_string(t.p(), value);
+            Self::emit_string(this, t.live());
         }
     }
 
     #[inline]
-    pub unsafe fn local_HandleBool_bool_840e4(this: *mut Self, value: bool) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_bool(this: *mut Self, value: bool) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement_vector_u8_ptr(
-            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
-            (*this).out_,
-        );
+        State::start_element(StackState::top::<64>(&raw mut (*this).state), (*this).out);
         if value {
-            Self::local_Emit_i8_array_ref_380_3cdc9::<5>(this, rt::literal(b"true\0"));
+            Self::emit_array::<5>(this, rt::literal(b"true\0"));
         } else {
-            Self::local_Emit_i8_array_ref_380_3cdc9::<6>(this, rt::literal(b"false\0"));
+            Self::emit_array::<6>(this, rt::literal(b"false\0"));
         }
     }
 
     #[inline]
-    pub unsafe fn local_HandleNull_2f8cd(this: *mut Self) {
-        if !(*(*this).status_).ok() {
+    pub unsafe fn handle_null(this: *mut Self) {
+        if !(*(*this).status).ok() {
             return;
         }
-        State::StartElement_vector_u8_ptr(
-            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
-            (*this).out_,
-        );
-        Self::local_Emit_i8_array_ref_380_3cdc9::<5>(this, rt::literal(b"null\0"));
+        State::start_element(StackState::top::<64>(&raw mut (*this).state), (*this).out);
+        Self::emit_array::<5>(this, rt::literal(b"null\0"));
     }
 
     #[inline]
-    pub unsafe fn local_HandleError_Status_7f982(this: *mut Self, error: Status) {
-        *(*this).status_ = error;
-        vector_JsType::__Cr_clear_b473f((*this).out_);
+    pub unsafe fn handle_error(this: *mut Self, error: Status) {
+        *(*this).status = error;
+        VectorWasmType::clear((*this).out);
     }
 
     #[inline]
-    pub unsafe fn local_Emit_i8_a15d7(this: *mut Self, c: i8) {
-        vector_JsType::__Cr_push_back_T_65ae3((*this).out_, c as u8);
-    }
+    pub unsafe fn emit(this: *mut Self, c: i8) { VectorWasmType::push_back_move_move_4((*this).out, c as u8); }
 
     #[inline]
-    pub unsafe fn local_Emit_string_ref_f1f5f(this: *mut Self, str_: *const basic_string<i8>) {
-        vector_JsType::insert___wrap_iter_const_i8_ptr_0(
-            (*this).out_,
-            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end((*this).out_)),
-            <basic_string<i8>>::__Cr_begin_const_a7072(str_),
-            <basic_string<i8>>::__Cr_end_const_83253(str_),
+    pub unsafe fn emit_string(this: *mut Self, str_: *const basic_string<i8>) {
+        VectorWasmType::insert_with_last_str___wrap_iter(
+            (*this).out,
+            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end((*this).out)),
+            <basic_string<i8>>::begin_const(str_),
+            <basic_string<i8>>::end_const(str_),
         );
     }
 
     #[inline]
-    pub unsafe fn local_Emit_span_const_u8_ref_a0e27(this: *mut Self, bytes: __Cr_span_af3c9<u8, *const u8>) {
-        vector_JsType::insert___wrap_iter_const_u8_ptr_0(
-            (*this).out_,
-            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end((*this).out_)),
+    pub unsafe fn emit_u8(this: *mut Self, bytes: span<u8, *const u8>) {
+        VectorWasmType::insert_with_last_str___wrap_iter_2(
+            (*this).out,
+            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end((*this).out)),
             bytes.begin(),
-            bytes.__Cr_end_const_2c54d(),
+            bytes.end(),
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSONEncoder_HandleString8_Lambda<C> {
+pub struct HandleString8Closure<C> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<C>,
 }
 
-impl<C: Copy> JSONEncoder_HandleString8_Lambda<C> {
+impl<C: Copy> HandleString8Closure<C> {
     #[inline]
     pub unsafe fn call(this: *const Self, c: u8) -> bool { c != b'"' && c != 92 && c >= 32 && c <= 127 }
 }
 
-impl JSONEncoder<basic_string<i8>> {
+impl JSONEncoderVtable<basic_string<i8>> {
     #[inline]
-    pub unsafe fn local_Emit_i8_array_ref_380_8eac7<const N: usize>(this: *mut Self, str_: *const [i8; N]) {
-        <basic_string<i8>>::insert_const_i8_ptr_0(
-            (*this).out_,
-            __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end((*this).out_)),
+    pub unsafe fn emit_array<const N: usize>(this: *mut Self, str_: *const [i8; N]) {
+        <basic_string<i8>>::insert_str::<*const i8>(
+            (*this).out,
+            __wrap_iter::<*const i8>::from_ptr(<basic_string<i8>>::end((*this).out)),
             str_ as *const i8,
             (str_ as *const i8).add(N).sub(1),
         );
     }
 }
 
-impl JSONEncoder<vector_JsType> {
+impl JSONEncoderVtable<VectorWasmType> {
     #[inline]
-    pub unsafe fn local_Emit_i8_array_ref_380_3cdc9<const N: usize>(this: *mut Self, str_: *const [i8; N]) {
-        vector_JsType::insert_const_i8_ptr_0(
-            (*this).out_,
-            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end((*this).out_)),
+    pub unsafe fn emit_array<const N: usize>(this: *mut Self, str_: *const [i8; N]) {
+        VectorWasmType::insert_with_last_str_u8(
+            (*this).out,
+            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end((*this).out)),
             str_ as *const i8,
             (str_ as *const i8).add(N).sub(1),
         );
     }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSONEncoderVtable_2<C> {
+    pub destroy: unsafe fn(*mut JSONEncoderVtable<C>),
+    pub delete: unsafe fn(*mut JSONEncoderVtable<C>),
+    pub handle_map_begin: unsafe fn(*mut JSONEncoderVtable<C>),
+    pub handle_map_end: unsafe fn(*mut JSONEncoderVtable<C>),
+    pub handle_array_begin: unsafe fn(*mut JSONEncoderVtable<C>),
+    pub handle_array_end: unsafe fn(*mut JSONEncoderVtable<C>),
+    pub handle_string8: unsafe fn(*mut JSONEncoderVtable<C>, span<u8, *const u8>),
+    pub handle_string16: unsafe fn(*mut JSONEncoderVtable<C>, span<u16, *const u16>),
+    pub handle_binary: unsafe fn(*mut JSONEncoderVtable<C>, span<u8, *const u8>),
+    pub handle_double: unsafe fn(*mut JSONEncoderVtable<C>, f64),
+    pub handle_int32: unsafe fn(*mut JSONEncoderVtable<C>, i32),
+    pub handle_bool: unsafe fn(*mut JSONEncoderVtable<C>, bool),
+    pub handle_null: unsafe fn(*mut JSONEncoderVtable<C>),
+    pub handle_error: unsafe fn(*mut JSONEncoderVtable<C>, Status),
+}
+
+pub static JSON_ENCODER_STRING_VTABLE: rt::Const<(rt::VTable<JSONEncoderVtable_2<basic_string<i8>>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: JSONEncoderVtable_2::<basic_string<i8>> {
+            destroy: JSONEncoderVtable::<basic_string<i8>>::destroy,
+            delete: |p0| unsafe {
+                JSONEncoderVtable::<basic_string<i8>>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            handle_map_begin: JSONEncoderVtable::<basic_string<i8>>::handle_map_begin,
+            handle_map_end: JSONEncoderVtable::<basic_string<i8>>::handle_map_end,
+            handle_array_begin: JSONEncoderVtable::<basic_string<i8>>::handle_array_begin,
+            handle_array_end: JSONEncoderVtable::<basic_string<i8>>::handle_array_end,
+            handle_string8: JSONEncoderVtable::<basic_string<i8>>::handle_string8,
+            handle_string16: JSONEncoderVtable::<basic_string<i8>>::handle_string16,
+            handle_binary: JSONEncoderVtable::<basic_string<i8>>::handle_binary,
+            handle_double: JSONEncoderVtable::<basic_string<i8>>::handle_double,
+            handle_int32: JSONEncoderVtable::<basic_string<i8>>::handle_int32,
+            handle_bool: JSONEncoderVtable::<basic_string<i8>>::handle_bool,
+            handle_null: JSONEncoderVtable::<basic_string<i8>>::handle_null,
+            handle_error: JSONEncoderVtable::<basic_string<i8>>::handle_error,
+        },
+    },));
+
+pub static JSON_ENCODER_U8_VTABLE: rt::Const<(rt::VTable<JSONEncoderVtable_2<VectorWasmType>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: JSONEncoderVtable_2::<VectorWasmType> {
+            destroy: JSONEncoderVtable::<VectorWasmType>::destroy,
+            delete: |p0| unsafe {
+                JSONEncoderVtable::<VectorWasmType>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            handle_map_begin: JSONEncoderVtable::<VectorWasmType>::handle_map_begin,
+            handle_map_end: JSONEncoderVtable::<VectorWasmType>::handle_map_end,
+            handle_array_begin: JSONEncoderVtable::<VectorWasmType>::handle_array_begin,
+            handle_array_end: JSONEncoderVtable::<VectorWasmType>::handle_array_end,
+            handle_string8: JSONEncoderVtable::<VectorWasmType>::handle_string8,
+            handle_string16: JSONEncoderVtable::<VectorWasmType>::handle_string16,
+            handle_binary: JSONEncoderVtable::<VectorWasmType>::handle_binary,
+            handle_double: JSONEncoderVtable::<VectorWasmType>::handle_double,
+            handle_int32: JSONEncoderVtable::<VectorWasmType>::handle_int32,
+            handle_bool: JSONEncoderVtable::<VectorWasmType>::handle_bool,
+            handle_null: JSONEncoderVtable::<VectorWasmType>::handle_null,
+            handle_error: JSONEncoderVtable::<VectorWasmType>::handle_error,
+        },
+    },));
+
+impl<C: Copy> Call<u8, bool, 0, (), 0> for HandleString8Closure<C> {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, c: u8) -> bool { HandleString8Closure::<C>::call(this, c) }
+}
+
+pub trait NewJsonEncoder: Sized {
+    unsafe fn new_json_encoder(out: Self, status: *mut Status) -> UniquePtrParserHandler;
 }
 
 // =============================================================================
-// json::NewJSONEncoder - for encoding streaming parser events as JSON
+// json::new_json_encoder - for encoding streaming parser events as JSON
 // =============================================================================
 
 /// Returns a handler object which will write ascii characters to |out|.
-/// |status->ok()| will be false iff the handler routine HandleError() is called.
+/// |status->ok()| will be false iff the handler routine handle_error() is called.
 /// In that case, we'll stop emitting output.
-/// Except for calling the HandleError routine at any time, the client
+/// Except for calling the handle_error routine at any time, the client
 /// code must call the Handle* methods in an order in which they'd occur
 /// in valid JSON; otherwise we may crash (the code uses assert).
-pub unsafe fn NewJSONEncoder_vector_u8_ptr(out: *mut vector_JsType, status: *mut Status) -> unique_ptr_ParserHandler {
-    let p_1 = rt::operator_new(size_of::<JSONEncoder<vector_JsType>>()) as *mut JSONEncoder<vector_JsType>;
-    JSONEncoder::<vector_JsType>::ctor_vector_u8_ptr(p_1, out, status);
-    unique_ptr_ParserHandler::new_165(p_1 as *mut ParserHandler)
+pub unsafe fn new_json_encoder(out: *mut VectorWasmType, status: *mut Status) -> UniquePtrParserHandler {
+    let p = rt::operator_new(size_of::<JSONEncoderVtable<VectorWasmType>>()) as *mut JSONEncoderVtable<VectorWasmType>;
+    JSONEncoderVtable::<VectorWasmType>::construct(p, out, status);
+    UniquePtrParserHandler::with_p(p as *mut ParserHandler)
 }
 
-pub unsafe fn NewJSONEncoder(out: *mut basic_string<i8>, status: *mut Status) -> unique_ptr_ParserHandler {
-    let p_1 = rt::operator_new(size_of::<JSONEncoder<basic_string<i8>>>()) as *mut JSONEncoder<basic_string<i8>>;
-    JSONEncoder::<basic_string<i8>>::ctor(p_1, out, status);
-    unique_ptr_ParserHandler::new_165(p_1 as *mut ParserHandler)
+impl NewJsonEncoder for *mut VectorWasmType {
+    #[inline(always)]
+    unsafe fn new_json_encoder(out: Self, status: *mut Status) -> UniquePtrParserHandler {
+        new_json_encoder(out, status)
+    }
+}
+
+pub unsafe fn new_json_encoder_string(out: *mut basic_string<i8>, status: *mut Status) -> UniquePtrParserHandler {
+    let p =
+        rt::operator_new(size_of::<JSONEncoderVtable<basic_string<i8>>>()) as *mut JSONEncoderVtable<basic_string<i8>>;
+    JSONEncoderVtable::<basic_string<i8>>::construct(p, out, status);
+    UniquePtrParserHandler::with_p(p as *mut ParserHandler)
+}
+
+impl NewJsonEncoder for *mut basic_string<i8> {
+    #[inline(always)]
+    unsafe fn new_json_encoder(out: Self, status: *mut Status) -> UniquePtrParserHandler {
+        new_json_encoder_string(out, status)
+    }
 }
 
 // =============================================================================
-// json::ParseJSON - for receiving streaming parser events for JSON.
+// json::parse_json - for receiving streaming parser events for JSON.
 // =============================================================================
 
-pub const kStackLimit: i32 = 300;
+pub const STACK_LIMIT: i32 = 300;
 
-pub type Token = u32;
-pub const ObjectBegin: Token = 0;
-pub const ObjectEnd: Token = 1;
-pub const ArrayBegin: Token = 2;
-pub const ArrayEnd: Token = 3;
-pub const StringLiteral: Token = 4;
-pub const Number: Token = 5;
-pub const BoolTrue: Token = 6;
-pub const BoolFalse: Token = 7;
-pub const NullToken: Token = 8;
-pub const ListSeparator: Token = 9;
-pub const ObjectPairSeparator: Token = 10;
-pub const InvalidToken: Token = 11;
-pub const NoInput: Token = 12;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Token {
+    ObjectBegin,
+    ObjectEnd,
+    ArrayBegin,
+    ArrayEnd,
+    StringLiteral,
+    Number,
+    BoolTrue,
+    BoolFalse,
+    NullToken,
+    ListSeparator,
+    ObjectPairSeparator,
+    InvalidToken,
+    NoInput,
+}
 
-pub static kNullString: rt::Const<*const i8> = rt::Const::new(c"null".as_ptr());
+pub static NULL_STRING: rt::Const<*const i8> = rt::Const::new(c"null".as_ptr());
 
-pub static kTrueString: rt::Const<*const i8> = rt::Const::new(c"true".as_ptr());
+pub static TRUE_STRING: rt::Const<*const i8> = rt::Const::new(c"true".as_ptr());
 
-pub static kFalseString: rt::Const<*const i8> = rt::Const::new(c"false".as_ptr());
+pub static FALSE_STRING: rt::Const<*const i8> = rt::Const::new(c"false".as_ptr());
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JsonParser<Char> {
-    pub start_pos_: *const Char,
-    pub error_: bool,
-    pub handler_: *mut ParserHandler,
+    pub start_pos: *const Char,
+    pub error: bool,
+    pub handler: *mut ParserHandler,
 }
 
 impl<Char: Copy> JsonParser<Char> {
     #[inline]
     pub unsafe fn new(handler: *mut ParserHandler) -> Self {
-        Self { start_pos_: std::ptr::null::<Char>(), error_: false, handler_: handler }
+        Self { start_pos: std::ptr::null::<Char>(), error: false, handler }
     }
 
     #[inline]
-    pub unsafe fn HandleError(this: *mut Self, error: Error, pos: *const Char) {
-        if !(*this).error_ {
-            ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleError)(
-                (*this).handler_,
-                Status::new_Error(error, rt::ptr_diff(pos, (*this).start_pos_) as usize),
-            );
-            (*this).error_ = true;
-        }
-    }
-}
-
-impl JsonParser<u8> {
-    #[inline]
-    pub unsafe fn Parse(this: *mut Self, start: *const u8, length: usize) {
-        (*this).start_pos_ = start;
+    pub unsafe fn parse(this: *mut Self, start: *const Char, length: usize)
+    where
+        Self: ParseToken<Char> + CharsToDouble<Char> + DecodeString<Char> + SkipWhitespaceAndComments<Char>,
+    {
+        (*this).start_pos = start;
         let end = start.add(length);
-        let mut tokenEnd: *const u8 = std::ptr::null::<u8>();
-        Self::ParseValue(this, start, end, &raw mut tokenEnd, 0);
-        if (*this).error_ {
+        let mut token_end: *const Char = std::ptr::null::<Char>();
+        Self::parse_value(this, start, end, &raw mut token_end, 0);
+        if (*this).error {
             return;
         }
-        if tokenEnd != end {
-            Self::HandleError(this, error::JSON_PARSER_UNPROCESSED_INPUT_REMAINS, tokenEnd);
+        if token_end != end {
+            Self::handle_error(this, Error::JSON_PARSER_UNPROCESSED_INPUT_REMAINS, token_end);
         }
     }
 
     #[inline]
-    pub unsafe fn CharsToDouble(this: *mut Self, chars: *const u8, length: usize, result: *mut f64) -> bool {
-        rt::local!(buffer, basic_string<i8>);
-        <basic_string<i8>>::ctor_i8_ptr(buffer, chars as *const i8, length, rt::zeroed!(allocator<i8>));
-        let _buffer = rt::guard(buffer);
-        StrToD(<basic_string<i8>>::__Cr_c_str_const_e0295(buffer), result)
-    }
-
-    #[inline]
-    pub unsafe fn ParseConstToken(
-        mut start: *const u8,
-        end: *const u8,
-        token_end: *mut *const u8,
-        mut token: *const i8,
-    ) -> bool {
-        // |token| is \0 terminated, it's one of the constants at top of the file.
-        while start < end
-            && *token != 0
-            && *{
-                let v_1 = start;
-                start = v_1.add(1);
-                v_1
-            } as i32
-                == *{
-                    let v_2 = token;
-                    token = v_2.add(1);
-                    v_2
-                } as i32
-        {}
-        if *token != 0 {
-            return false;
-        }
-        *token_end = start;
-        true
-    }
-
-    #[inline]
-    pub unsafe fn ReadInt(
-        mut start: *const u8,
-        end: *const u8,
-        token_end: *mut *const u8,
-        allow_leading_zeros: bool,
-    ) -> bool {
-        if start == end {
-            return false;
-        }
-        let has_leading_zero = b'0' == *start;
-        let mut length: i32 = 0;
-        while start < end && b'0' <= *start && *start <= b'9' {
-            start = start.add(1);
-            length = length.wrapping_add(1);
-        }
-        if length == 0 {
-            return false;
-        }
-        if !allow_leading_zeros && length > 1 && has_leading_zero {
-            return false;
-        }
-        *token_end = start;
-        true
-    }
-
-    #[inline]
-    pub unsafe fn ParseNumberToken(mut start: *const u8, end: *const u8, token_end: *mut *const u8) -> bool {
-        // We just grab the number here. We validate the size in DecodeNumber.
-        // According to RFC4627, a valid number is: [minus] int [frac] [exp]
-        if start == end {
-            return false;
-        }
-        let mut c = *start;
-        if b'-' == c {
-            start = start.add(1);
-        }
-        if !Self::ReadInt(start, end, &raw mut start, /* allow_leading_zeros= */ false) {
-            return false;
-        }
-        if start == end {
-            *token_end = start;
-            return true;
-        }
-        // Optional fraction part
-        c = *start;
-        if b'.' == c {
-            start = start.add(1);
-            if !Self::ReadInt(start, end, &raw mut start, /* allow_leading_zeros= */ true) {
-                return false;
-            }
-            if start == end {
-                *token_end = start;
-                return true;
-            }
-            c = *start;
-        }
-        // Optional exponent part
-        if b'e' == c || b'E' == c {
-            start = start.add(1);
-            if start == end {
-                return false;
-            }
-            c = *start;
-            if b'-' == c || b'+' == c {
-                start = start.add(1);
-                if start == end {
-                    return false;
-                }
-            }
-            if !Self::ReadInt(start, end, &raw mut start, /* allow_leading_zeros= */ true) {
-                return false;
-            }
-        }
-        *token_end = start;
-        true
-    }
-
-    #[inline]
-    pub unsafe fn ReadHexDigits(mut start: *const u8, end: *const u8, token_end: *mut *const u8, digits: i32) -> bool {
-        if rt::ptr_diff(end, start) < digits as isize {
-            return false;
-        }
-        for _ in 0..digits {
-            let c = *start;
-            start = start.add(1);
-            if !((b'0' <= c && c <= b'9') || (b'a' <= c && c <= b'f') || (b'A' <= c && c <= b'F')) {
-                return false;
-            }
-        }
-        *token_end = start;
-        true
-    }
-
-    #[inline]
-    pub unsafe fn ParseStringToken(mut start: *const u8, end: *const u8, token_end: *mut *const u8) -> bool {
-        while start < end {
-            let v_1 = start;
-            start = v_1.add(1);
-            let mut c = *v_1;
-            if 92 == c {
-                if start == end {
-                    return false;
-                }
-                let v_2 = start;
-                start = v_2.add(1);
-                c = *v_2;
-                // Make sure the escaped char is valid.
-                match c {
-                    b'x' => {
-                        if !Self::ReadHexDigits(start, end, &raw mut start, 2) {
-                            return false;
-                        }
-                    }
-                    b'u' => {
-                        if !Self::ReadHexDigits(start, end, &raw mut start, 4) {
-                            return false;
-                        }
-                    }
-                    b'\\' | b'/' | b'b' | b'f' | b'n' | b'r' | b't' | b'v' | b'"' => {}
-                    _ => return false,
-                }
-            } else if b'"' == c {
-                *token_end = start;
-                return true;
-            }
-        }
-        false
-    }
-
-    #[inline]
-    pub unsafe fn SkipComment(mut start: *const u8, end: *const u8, comment_end: *mut *const u8) -> bool {
-        if start == end {
-            return false;
-        }
-        if *start != b'/' || start.add(1) >= end {
-            return false;
-        }
-        start = start.add(1);
-        if *start == b'/' {
-            // Single line comment, read to newline.
-            start = start.add(1);
-            while start < end {
-                if *start == b'\n' || *start == 13 {
-                    *comment_end = start.add(1);
-                    return true;
-                }
-                start = start.add(1);
-            }
-            *comment_end = end;
-            // Comment reaches end-of-input, which is fine.
-            return true;
-        }
-        if *start == b'*' {
-            let mut previous: u8 = 0;
-            // Block comment, read until end marker.
-            start = start.add(1);
-            while start < end {
-                if previous == b'*' && *start == b'/' {
-                    *comment_end = start.add(1);
-                    return true;
-                }
-                previous = *start;
-                start = start.add(1);
-            }
-            // Block comment must close before end-of-input.
-            return false;
-        }
-        false
-    }
-
-    #[inline]
-    pub unsafe fn IsSpaceOrNewLine(c: u8) -> bool {
-        // \v = vertial tab; \f = form feed page break.
-        c == b' ' || c == b'\n' || c == 11 || c == 12 || c == 13 || c == 9
-    }
-
-    #[inline]
-    pub unsafe fn SkipWhitespaceAndComments(mut start: *const u8, end: *const u8, whitespace_end: *mut *const u8) {
-        while start < end {
-            if Self::IsSpaceOrNewLine(*start) {
-                start = start.add(1);
-            } else if *start == b'/' {
-                let mut comment_end: *const u8 = std::ptr::null::<u8>();
-                if !Self::SkipComment(start, end, &raw mut comment_end) {
-                    break;
-                }
-                start = comment_end;
-            } else {
-                break;
-            }
-        }
-        *whitespace_end = start;
-    }
-
-    #[inline]
-    pub unsafe fn ParseToken(
-        mut start: *const u8,
-        end: *const u8,
-        tokenStart: *mut *const u8,
-        token_end: *mut *const u8,
-    ) -> Token {
-        Self::SkipWhitespaceAndComments(start, end, tokenStart);
-        start = *tokenStart;
-        if start == end {
-            return NoInput;
-        }
-        match *start {
-            b'n' => {
-                if Self::ParseConstToken(start, end, token_end, *kNullString.p()) {
-                    return NullToken;
-                }
-            }
-            b't' => {
-                if Self::ParseConstToken(start, end, token_end, *kTrueString.p()) {
-                    return BoolTrue;
-                }
-            }
-            b'f' => {
-                if Self::ParseConstToken(start, end, token_end, *kFalseString.p()) {
-                    return BoolFalse;
-                }
-            }
-            b'[' => {
-                *token_end = start.add(1);
-                return ArrayBegin;
-            }
-            b']' => {
-                *token_end = start.add(1);
-                return ArrayEnd;
-            }
-            b',' => {
-                *token_end = start.add(1);
-                return ListSeparator;
-            }
-            b'{' => {
-                *token_end = start.add(1);
-                return ObjectBegin;
-            }
-            b'}' => {
-                *token_end = start.add(1);
-                return ObjectEnd;
-            }
-            b':' => {
-                *token_end = start.add(1);
-                return ObjectPairSeparator;
-            }
-            b'0' | b'1' | b'2' | b'3' | b'4' | b'5' | b'6' | b'7' | b'8' | b'9' | b'-' => {
-                if Self::ParseNumberToken(start, end, token_end) {
-                    return Number;
-                }
-            }
-            b'"' => {
-                if Self::ParseStringToken(start.add(1), end, token_end) {
-                    return StringLiteral;
-                }
-            }
-            _ => {}
-        }
-        InvalidToken
-    }
-
-    #[inline]
-    pub unsafe fn HexToInt(c: u8) -> i32 {
-        if b'0' <= c && c <= b'9' {
-            return c as i32 - b'0' as i32;
-        }
-        if b'A' <= c && c <= b'F' {
-            return c as i32 - b'A' as i32 + 10;
-        }
-        if b'a' <= c && c <= b'f' {
-            return c as i32 - b'a' as i32 + 10;
-        }
-        0
-    }
-
-    #[inline]
-    pub unsafe fn DecodeString(mut start: *const u8, end: *const u8, output: *mut vector_u16) -> bool {
-        if start == end {
-            return true;
-        }
-        if start > end {
-            return false;
-        }
-        vector_u16::__Cr_reserve_usize_4df19(output, rt::ptr_diff(end, start) as usize);
-        while start < end {
-            let mut c = *start as u16;
-            start = start.add(1);
-            // If the |Char| we're dealing with is really a byte, then
-            // we have utf8 here, and we need to check for multibyte characters
-            // and transcode them to utf16 (either one or two utf16 chars).
-            if size_of::<u8>() == size_of::<u8>() && c > 0x7f {
-                // Inspect the leading byte to figure out how long the utf8
-                // byte sequence is; while doing this initialize |codepoint|
-                // with the first few bits.
-                // See table in: https://en.wikipedia.org/wiki/UTF-8
-                // byte one is 110x xxxx -> 2 byte utf8 sequence
-                // byte one is 1110 xxxx -> 3 byte utf8 sequence
-                // byte one is 1111 0xxx -> 4 byte utf8 sequence
-                let mut codepoint: u32;
-                let mut num_bytes_left: i32;
-                if (c & 0xe0) == 0xc0 {
-                    // 2 byte utf8 sequence
-                    num_bytes_left = 1;
-                    codepoint = (c & 0x1f) as u32;
-                } else if (c & 0xf0) == 0xe0 {
-                    // 3 byte utf8 sequence
-                    num_bytes_left = 2;
-                    codepoint = (c & 0x0f) as u32;
-                } else if (c & 0xf8) == 0xf0 {
-                    // 4 byte utf8 sequence
-                    codepoint = (c & 7) as u32;
-                    num_bytes_left = 3;
-                } else {
-                    // invalid leading byte
-                    return false;
-                }
-                // If we have enough bytes in our inpput, decode the remaining ones
-                // belonging to this Unicode character into |codepoint|.
-                if start.offset(num_bytes_left as isize) > end {
-                    return false;
-                }
-                while num_bytes_left > 0 {
-                    c = *start as u16;
-                    start = start.add(1);
-                    num_bytes_left -= 1;
-                    // Check the next byte is a continuation byte, that is 10xx xxxx.
-                    if (c & 0xc0) != 0x80 {
-                        return false;
-                    }
-                    codepoint = (codepoint << 6) | (c & 0x3f) as u32;
-                }
-                // Disallow overlong encodings for ascii characters, as these
-                // would include " and other characters significant to JSON
-                // string termination / control.
-                if codepoint <= 0x7f {
-                    return false;
-                }
-                // Invalid in UTF8, and can't be represented in UTF16 anyway.
-                if codepoint > 0x10ffff {
-                    return false;
-                }
-                // So, now we transcode to UTF16,
-                // using the math described at https://en.wikipedia.org/wiki/UTF-16,
-                // for either one or two 16 bit characters.
-                if codepoint <= 0xffff {
-                    vector_u16::__Cr_push_back_T_780bf(output, codepoint as u16);
-                    continue;
-                }
-                codepoint -= 0x10000;
-                vector_u16::__Cr_push_back_T_780bf(output, ((codepoint >> 10) + 0xd800) as u16); // high surrogate
-                vector_u16::__Cr_push_back_T_780bf(output, ((codepoint & 0x3ff) + 0xdc00) as u16); // low surrogate
-                continue;
-            }
-            if 92 != c {
-                vector_u16::__Cr_push_back_T_7444b(output, c);
-                continue;
-            }
-            if start == end {
-                return false;
-            }
-            c = *start as u16;
-            start = start.add(1);
-            if c == b'x' as u16 {
-                // \x is not supported.
-                return false;
-            }
-            match c {
-                34 /* '"' */ | 47 /* '/' */ | 92 /* '\\' */ => {}
-                98 /* 'b' */ => {
-                    c = 8;
-                }
-                102 /* 'f' */ => {
-                    c = 12;
-                }
-                110 /* 'n' */ => {
-                    c = b'\n' as u16;
-                }
-                114 /* 'r' */ => {
-                    c = 13;
-                }
-                116 /* 't' */ => {
-                    c = 9;
-                }
-                118 /* 'v' */ => {
-                    c = 11;
-                }
-                117 /* 'u' */ => {
-                    c = (Self::HexToInt(*start) << 12).wrapping_add(Self::HexToInt(*start.add(1)) << 8).wrapping_add(Self::HexToInt(*start.add(2)) << 4).wrapping_add(Self::HexToInt(*start.add(3))) as u16;
-                    start = start.add(4);
-                }
-                _ => return false,
-            }
-            vector_u16::__Cr_push_back_T_7444b(output, c);
-        }
-        true
-    }
-
-    #[inline]
-    pub unsafe fn ParseValue(
+    pub unsafe fn parse_value(
         this: *mut Self,
-        mut start: *const u8,
-        end: *const u8,
-        value_token_end: *mut *const u8,
+        mut start: *const Char,
+        end: *const Char,
+        value_token_end: *mut *const Char,
         depth: i32,
-    ) {
-        if depth > kStackLimit {
-            Self::HandleError(this, error::JSON_PARSER_STACK_LIMIT_EXCEEDED, start);
+    ) where
+        Self: ParseToken<Char> + CharsToDouble<Char> + DecodeString<Char> + SkipWhitespaceAndComments<Char>,
+    {
+        if depth > STACK_LIMIT {
+            Self::handle_error(this, Error::JSON_PARSER_STACK_LIMIT_EXCEEDED, start);
             return;
         }
-        let mut token_start: *const u8 = std::ptr::null::<u8>();
-        let mut token_end: *const u8 = std::ptr::null::<u8>();
-        let mut token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
+        let mut token_start: *const Char = std::ptr::null::<Char>();
+        let mut token_end: *const Char = std::ptr::null::<Char>();
+        let mut token = <Self as ParseToken<Char>>::parse_token(start, end, &raw mut token_start, &raw mut token_end);
         match token {
-            NoInput => {
-                Self::HandleError(this, error::JSON_PARSER_NO_INPUT, token_start);
+            Token::NoInput => {
+                Self::handle_error(this, Error::JSON_PARSER_NO_INPUT, token_start);
                 return;
             }
-            InvalidToken => {
-                Self::HandleError(this, error::JSON_PARSER_INVALID_TOKEN, token_start);
+            Token::InvalidToken => {
+                Self::handle_error(this, Error::JSON_PARSER_INVALID_TOKEN, token_start);
                 return;
             }
-            NullToken => {
-                ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleNull)((*this).handler_);
+            Token::NullToken => {
+                ((**((*this).handler as *const *const ParserHandlerVtable)).handle_null)((*this).handler);
             }
-            BoolTrue => {
-                ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleBool)((*this).handler_, true);
+            Token::BoolTrue => {
+                ((**((*this).handler as *const *const ParserHandlerVtable)).handle_bool)((*this).handler, true);
             }
-            BoolFalse => {
-                ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleBool)((*this).handler_, false);
+            Token::BoolFalse => {
+                ((**((*this).handler as *const *const ParserHandlerVtable)).handle_bool)((*this).handler, false);
             }
-            Number => {
+            Token::Number => {
                 let mut value = 0.0f64;
-                if !Self::CharsToDouble(
+                if !<Self as CharsToDouble<Char>>::chars_to_double(
                     this,
                     token_start,
                     rt::ptr_diff(token_end, token_start) as usize,
                     &raw mut value,
                 ) {
-                    Self::HandleError(this, error::JSON_PARSER_INVALID_NUMBER, token_start);
+                    Self::handle_error(this, Error::JSON_PARSER_INVALID_NUMBER, token_start);
                     return;
                 }
                 if value >= i32::MIN as f64 && value <= i32::MAX as f64 && rt::f64_to_i32(value) as f64 == value {
-                    ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleInt32)(
-                        (*this).handler_,
+                    ((**((*this).handler as *const *const ParserHandlerVtable)).handle_int32)(
+                        (*this).handler,
                         rt::f64_to_i32(value),
                     );
                 } else {
-                    ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleDouble)(
-                        (*this).handler_,
-                        value,
-                    );
+                    ((**((*this).handler as *const *const ParserHandlerVtable)).handle_double)((*this).handler, value);
                 }
             }
-            StringLiteral => {
-                let mut value = vector_u16::new();
-                let _value = rt::guard(&raw mut value);
-                let ok = Self::DecodeString(token_start.add(1), token_end.sub(1), &raw mut value);
+            Token::StringLiteral => {
+                rt::scoped!(VectorU16Allocator, value = VectorU16Allocator::new());
+                let ok =
+                    <Self as DecodeString<Char>>::decode_string(token_start.add(1), token_end.sub(1), &raw mut value);
                 if !ok {
-                    Self::HandleError(this, error::JSON_PARSER_INVALID_STRING, token_start);
+                    Self::handle_error(this, Error::JSON_PARSER_INVALID_STRING, token_start);
                     return;
                 }
-                ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleString16)(
-                    (*this).handler_,
-                    __Cr_span_af3c9::<u16, *const u16>::__Cr_new_T_465_12c53(&raw mut value),
+                ((**((*this).handler as *const *const ParserHandlerVtable)).handle_string16)(
+                    (*this).handler,
+                    span::<u16, *const u16>::from_r_vector_ref(&raw mut value),
                 );
             }
-            ArrayBegin => {
-                ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleArrayBegin)((*this).handler_);
+            Token::ArrayBegin => {
+                ((**((*this).handler as *const *const ParserHandlerVtable)).handle_array_begin)((*this).handler);
                 start = token_end;
-                token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                while token != ArrayEnd {
-                    Self::ParseValue(this, start, end, &raw mut token_end, depth + 1);
-                    if (*this).error_ {
+                token = <Self as ParseToken<Char>>::parse_token(start, end, &raw mut token_start, &raw mut token_end);
+                while !matches!(token, Token::ArrayEnd) {
+                    Self::parse_value(this, start, end, &raw mut token_end, depth + 1);
+                    if (*this).error {
                         return;
                     }
                     // After a list value, we expect a comma or the end of the list.
                     start = token_end;
-                    token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                    if token == ListSeparator {
+                    token =
+                        <Self as ParseToken<Char>>::parse_token(start, end, &raw mut token_start, &raw mut token_end);
+                    if matches!(token, Token::ListSeparator) {
                         start = token_end;
-                        token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                        if token == ArrayEnd {
-                            Self::HandleError(this, error::JSON_PARSER_UNEXPECTED_ARRAY_END, token_start);
+                        token = <Self as ParseToken<Char>>::parse_token(
+                            start,
+                            end,
+                            &raw mut token_start,
+                            &raw mut token_end,
+                        );
+                        if matches!(token, Token::ArrayEnd) {
+                            Self::handle_error(this, Error::JSON_PARSER_UNEXPECTED_ARRAY_END, token_start);
                             return;
                         }
-                    } else if token != ArrayEnd {
+                    } else if !matches!(token, Token::ArrayEnd) {
                         // Unexpected value after list value. Bail out.
-                        Self::HandleError(this, error::JSON_PARSER_COMMA_OR_ARRAY_END_EXPECTED, token_start);
+                        Self::handle_error(this, Error::JSON_PARSER_COMMA_OR_ARRAY_END_EXPECTED, token_start);
                         return;
                     }
                 }
-                ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleArrayEnd)((*this).handler_);
+                ((**((*this).handler as *const *const ParserHandlerVtable)).handle_array_end)((*this).handler);
             }
-            ObjectBegin => {
-                ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleMapBegin)((*this).handler_);
+            Token::ObjectBegin => {
+                ((**((*this).handler as *const *const ParserHandlerVtable)).handle_map_begin)((*this).handler);
                 start = token_end;
-                token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                while token != ObjectEnd {
-                    if token != StringLiteral {
-                        Self::HandleError(this, error::JSON_PARSER_STRING_LITERAL_EXPECTED, token_start);
+                token = <Self as ParseToken<Char>>::parse_token(start, end, &raw mut token_start, &raw mut token_end);
+                while !matches!(token, Token::ObjectEnd) {
+                    if !matches!(token, Token::StringLiteral) {
+                        Self::handle_error(this, Error::JSON_PARSER_STRING_LITERAL_EXPECTED, token_start);
                         return;
                     }
-                    let mut key = vector_u16::new();
-                    let _key = rt::guard(&raw mut key);
-                    if !Self::DecodeString(token_start.add(1), token_end.sub(1), &raw mut key) {
-                        Self::HandleError(this, error::JSON_PARSER_INVALID_STRING, token_start);
+                    rt::scoped!(VectorU16Allocator, key = VectorU16Allocator::new());
+                    if !<Self as DecodeString<Char>>::decode_string(token_start.add(1), token_end.sub(1), &raw mut key)
+                    {
+                        Self::handle_error(this, Error::JSON_PARSER_INVALID_STRING, token_start);
                         return;
                     }
-                    ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleString16)(
-                        (*this).handler_,
-                        __Cr_span_af3c9::<u16, *const u16>::__Cr_new_T_465_12c53(&raw mut key),
+                    ((**((*this).handler as *const *const ParserHandlerVtable)).handle_string16)(
+                        (*this).handler,
+                        span::<u16, *const u16>::from_r_vector_ref(&raw mut key),
                     );
                     start = token_end;
-                    token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                    if token != ObjectPairSeparator {
-                        Self::HandleError(this, error::JSON_PARSER_COLON_EXPECTED, token_start);
+                    token =
+                        <Self as ParseToken<Char>>::parse_token(start, end, &raw mut token_start, &raw mut token_end);
+                    if !matches!(token, Token::ObjectPairSeparator) {
+                        Self::handle_error(this, Error::JSON_PARSER_COLON_EXPECTED, token_start);
                         return;
                     }
                     start = token_end;
-                    Self::ParseValue(this, start, end, &raw mut token_end, depth + 1);
-                    if (*this).error_ {
+                    Self::parse_value(this, start, end, &raw mut token_end, depth + 1);
+                    if (*this).error {
                         return;
                     }
                     start = token_end;
                     // After a key/value pair, we expect a comma or the end of the
                     // object.
-                    token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                    if token == ListSeparator {
+                    token =
+                        <Self as ParseToken<Char>>::parse_token(start, end, &raw mut token_start, &raw mut token_end);
+                    if matches!(token, Token::ListSeparator) {
                         start = token_end;
-                        token = Self::ParseToken(start, end, &raw mut token_start, &raw mut token_end);
-                        if token == ObjectEnd {
-                            Self::HandleError(this, error::JSON_PARSER_UNEXPECTED_MAP_END, token_start);
+                        token = <Self as ParseToken<Char>>::parse_token(
+                            start,
+                            end,
+                            &raw mut token_start,
+                            &raw mut token_end,
+                        );
+                        if matches!(token, Token::ObjectEnd) {
+                            Self::handle_error(this, Error::JSON_PARSER_UNEXPECTED_MAP_END, token_start);
                             return;
                         }
-                    } else if token != ObjectEnd {
+                    } else if !matches!(token, Token::ObjectEnd) {
                         // Unexpected value after last object value. Bail out.
-                        Self::HandleError(this, error::JSON_PARSER_COMMA_OR_MAP_END_EXPECTED, token_start);
+                        Self::handle_error(this, Error::JSON_PARSER_COMMA_OR_MAP_END_EXPECTED, token_start);
                         return;
                     }
                 }
-                ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleMapEnd)((*this).handler_);
+                ((**((*this).handler as *const *const ParserHandlerVtable)).handle_map_end)((*this).handler);
             }
             _ => {
                 // We got a token that's not a value.
-                Self::HandleError(this, error::JSON_PARSER_VALUE_EXPECTED, token_start);
+                Self::handle_error(this, Error::JSON_PARSER_VALUE_EXPECTED, token_start);
                 return;
             }
         }
-        Self::SkipWhitespaceAndComments(token_end, end, value_token_end);
+        <Self as SkipWhitespaceAndComments<Char>>::skip_whitespace_and_comments(token_end, end, value_token_end);
+    }
+
+    #[inline]
+    pub unsafe fn handle_error(this: *mut Self, error: Error, pos: *const Char) {
+        if !(*this).error {
+            ((**((*this).handler as *const *const ParserHandlerVtable)).handle_error)(
+                (*this).handler,
+                Status::with_error(error, rt::ptr_diff(pos, (*this).start_pos) as usize),
+            );
+            (*this).error = true;
+        }
     }
 }
 
 impl JsonParser<u16> {
     #[inline]
-    pub unsafe fn Parse_u16_ptr(this: *mut Self, start: *const u16, length: usize) {
-        (*this).start_pos_ = start;
-        let end = start.add(length);
-        let mut tokenEnd: *const u16 = std::ptr::null::<u16>();
-        Self::ParseValue_u16_ptr(this, start, end, &raw mut tokenEnd, 0);
-        if (*this).error_ {
-            return;
-        }
-        if tokenEnd != end {
-            Self::HandleError(this, error::JSON_PARSER_UNPROCESSED_INPUT_REMAINS, tokenEnd);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn CharsToDouble_u16_ptr(this: *mut Self, chars: *const u16, length: usize, result: *mut f64) -> bool {
-        rt::local!(buffer, basic_string<i8>);
-        <basic_string<i8>>::ctor(buffer);
-        let _buffer = rt::guard(buffer);
-        <basic_string<i8>>::__Cr_reserve_usize_7eeac(buffer, length.wrapping_add(1));
+    pub unsafe fn chars_to_double(this: *mut Self, chars: *const u16, length: usize, result: *mut f64) -> bool {
+        rt::object!(basic_string<i8>, buffer = <basic_string<i8>>::construct());
+        <basic_string<i8>>::reserve(buffer, length.wrapping_add(1));
         for ii in 0..length {
             let is_ascii = (*chars.add(ii) as i32 & !0x7F) == 0;
             if !is_ascii {
@@ -1787,11 +1347,11 @@ impl JsonParser<u16> {
             }
             <basic_string<i8>>::push_back(buffer, *chars.add(ii) as i8);
         }
-        StrToD(<basic_string<i8>>::__Cr_c_str_const_e0295(buffer), result)
+        str_to_d(<basic_string<i8>>::c_str(buffer), result)
     }
 
     #[inline]
-    pub unsafe fn ParseConstToken_u16_ptr(
+    pub unsafe fn parse_const_token(
         mut start: *const u16,
         end: *const u16,
         token_end: *mut *const u16,
@@ -1801,14 +1361,14 @@ impl JsonParser<u16> {
         while start < end
             && *token != 0
             && *{
-                let v_1 = start;
-                start = v_1.add(1);
-                v_1
+                let v = start;
+                start = v.add(1);
+                v
             } as i32
                 == *{
-                    let v_2 = token;
-                    token = v_2.add(1);
-                    v_2
+                    let v = token;
+                    token = v.add(1);
+                    v
                 } as i32
         {}
         if *token != 0 {
@@ -1819,7 +1379,7 @@ impl JsonParser<u16> {
     }
 
     #[inline]
-    pub unsafe fn ReadInt_u16_ptr(
+    pub unsafe fn read_int(
         mut start: *const u16,
         end: *const u16,
         token_end: *mut *const u16,
@@ -1845,7 +1405,7 @@ impl JsonParser<u16> {
     }
 
     #[inline]
-    pub unsafe fn ParseNumberToken_u16_ptr(mut start: *const u16, end: *const u16, token_end: *mut *const u16) -> bool {
+    pub unsafe fn parse_number_token(mut start: *const u16, end: *const u16, token_end: *mut *const u16) -> bool {
         // We just grab the number here. We validate the size in DecodeNumber.
         // According to RFC4627, a valid number is: [minus] int [frac] [exp]
         if start == end {
@@ -1855,7 +1415,7 @@ impl JsonParser<u16> {
         if b'-' as u16 == c {
             start = start.add(1);
         }
-        if !Self::ReadInt_u16_ptr(start, end, &raw mut start, /* allow_leading_zeros= */ false) {
+        if !Self::read_int(start, end, &raw mut start, /* allow_leading_zeros= */ false) {
             return false;
         }
         if start == end {
@@ -1866,7 +1426,7 @@ impl JsonParser<u16> {
         c = *start;
         if b'.' as u16 == c {
             start = start.add(1);
-            if !Self::ReadInt_u16_ptr(start, end, &raw mut start, /* allow_leading_zeros= */ true) {
+            if !Self::read_int(start, end, &raw mut start, /* allow_leading_zeros= */ true) {
                 return false;
             }
             if start == end {
@@ -1888,7 +1448,7 @@ impl JsonParser<u16> {
                     return false;
                 }
             }
-            if !Self::ReadInt_u16_ptr(start, end, &raw mut start, /* allow_leading_zeros= */ true) {
+            if !Self::read_int(start, end, &raw mut start, /* allow_leading_zeros= */ true) {
                 return false;
             }
         }
@@ -1897,7 +1457,7 @@ impl JsonParser<u16> {
     }
 
     #[inline]
-    pub unsafe fn ReadHexDigits_u16_ptr(
+    pub unsafe fn read_hex_digits(
         mut start: *const u16,
         end: *const u16,
         token_end: *mut *const u16,
@@ -1921,11 +1481,11 @@ impl JsonParser<u16> {
     }
 
     #[inline]
-    pub unsafe fn ParseStringToken_u16_ptr(mut start: *const u16, end: *const u16, token_end: *mut *const u16) -> bool {
+    pub unsafe fn parse_string_token(mut start: *const u16, end: *const u16, token_end: *mut *const u16) -> bool {
         while start < end {
-            let v_1 = start;
-            start = v_1.add(1);
-            let mut c = *v_1;
+            let v = start;
+            start = v.add(1);
+            let mut c = *v;
             if 92 == c {
                 if start == end {
                     return false;
@@ -1936,12 +1496,12 @@ impl JsonParser<u16> {
                 // Make sure the escaped char is valid.
                 match c {
                     120 /* 'x' */ => {
-                        if !Self::ReadHexDigits_u16_ptr(start, end, &raw mut start, 2) {
+                        if !Self::read_hex_digits(start, end, &raw mut start, 2) {
                             return false;
                         }
                     }
                     117 /* 'u' */ => {
-                        if !Self::ReadHexDigits_u16_ptr(start, end, &raw mut start, 4) {
+                        if !Self::read_hex_digits(start, end, &raw mut start, 4) {
                             return false;
                         }
                     }
@@ -1957,7 +1517,7 @@ impl JsonParser<u16> {
     }
 
     #[inline]
-    pub unsafe fn SkipComment_u16_ptr(mut start: *const u16, end: *const u16, comment_end: *mut *const u16) -> bool {
+    pub unsafe fn skip_comment(mut start: *const u16, end: *const u16, comment_end: *mut *const u16) -> bool {
         if start == end {
             return false;
         }
@@ -1998,23 +1558,23 @@ impl JsonParser<u16> {
     }
 
     #[inline]
-    pub unsafe fn IsSpaceOrNewLine_u16(c: u16) -> bool {
+    pub unsafe fn is_space_or_new_line(c: u16) -> bool {
         // \v = vertial tab; \f = form feed page break.
         c == b' ' as u16 || c == b'\n' as u16 || c == 11 || c == 12 || c == 13 || c == 9
     }
 
     #[inline]
-    pub unsafe fn SkipWhitespaceAndComments_u16_ptr(
+    pub unsafe fn skip_whitespace_and_comments(
         mut start: *const u16,
         end: *const u16,
         whitespace_end: *mut *const u16,
     ) {
         while start < end {
-            if Self::IsSpaceOrNewLine_u16(*start) {
+            if Self::is_space_or_new_line(*start) {
                 start = start.add(1);
             } else if *start == b'/' as u16 {
                 let mut comment_end: *const u16 = std::ptr::null::<u16>();
-                if !Self::SkipComment_u16_ptr(start, end, &raw mut comment_end) {
+                if !Self::skip_comment(start, end, &raw mut comment_end) {
                     break;
                 }
                 start = comment_end;
@@ -2026,74 +1586,74 @@ impl JsonParser<u16> {
     }
 
     #[inline]
-    pub unsafe fn ParseToken_u16_ptr(
+    pub unsafe fn parse_token(
         mut start: *const u16,
         end: *const u16,
-        tokenStart: *mut *const u16,
+        token_start: *mut *const u16,
         token_end: *mut *const u16,
     ) -> Token {
-        Self::SkipWhitespaceAndComments_u16_ptr(start, end, tokenStart);
-        start = *tokenStart;
+        Self::skip_whitespace_and_comments(start, end, token_start);
+        start = *token_start;
         if start == end {
-            return NoInput;
+            return Token::NoInput;
         }
         match *start {
             110 /* 'n' */ => {
-                if Self::ParseConstToken_u16_ptr(start, end, token_end, *kNullString.p()) {
-                    return NullToken;
+                if Self::parse_const_token(start, end, token_end, *NULL_STRING.p()) {
+                    return Token::NullToken;
                 }
             }
             116 /* 't' */ => {
-                if Self::ParseConstToken_u16_ptr(start, end, token_end, *kTrueString.p()) {
-                    return BoolTrue;
+                if Self::parse_const_token(start, end, token_end, *TRUE_STRING.p()) {
+                    return Token::BoolTrue;
                 }
             }
             102 /* 'f' */ => {
-                if Self::ParseConstToken_u16_ptr(start, end, token_end, *kFalseString.p()) {
-                    return BoolFalse;
+                if Self::parse_const_token(start, end, token_end, *FALSE_STRING.p()) {
+                    return Token::BoolFalse;
                 }
             }
             91 /* '[' */ => {
                 *token_end = start.add(1);
-                return ArrayBegin;
+                return Token::ArrayBegin;
             }
             93 /* ']' */ => {
                 *token_end = start.add(1);
-                return ArrayEnd;
+                return Token::ArrayEnd;
             }
             44 /* ',' */ => {
                 *token_end = start.add(1);
-                return ListSeparator;
+                return Token::ListSeparator;
             }
             123 /* '{' */ => {
                 *token_end = start.add(1);
-                return ObjectBegin;
+                return Token::ObjectBegin;
             }
             125 /* '}' */ => {
                 *token_end = start.add(1);
-                return ObjectEnd;
+                return Token::ObjectEnd;
             }
             58 /* ':' */ => {
                 *token_end = start.add(1);
-                return ObjectPairSeparator;
+                return Token::ObjectPairSeparator;
             }
             48 /* '0' */ | 49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */ | 45 /* '-' */ => {
-                if Self::ParseNumberToken_u16_ptr(start, end, token_end) {
-                    return Number;
+                if Self::parse_number_token(start, end, token_end) {
+                    return Token::Number;
                 }
             }
             34 /* '"' */ => {
-                if Self::ParseStringToken_u16_ptr(start.add(1), end, token_end) {
-                    return StringLiteral;
+                if Self::parse_string_token(start.add(1), end, token_end) {
+                    return Token::StringLiteral;
                 }
             }
             _ => {}
         }
-        InvalidToken
+        Token::InvalidToken
     }
 
     #[inline]
-    pub unsafe fn HexToInt_u16(c: u16) -> i32 {
+    pub unsafe fn hex_to_int(c: u16) -> i32 {
         if b'0' as u16 <= c && c <= b'9' as u16 {
             return c as i32 - b'0' as i32;
         }
@@ -2107,14 +1667,14 @@ impl JsonParser<u16> {
     }
 
     #[inline]
-    pub unsafe fn DecodeString_u16_ptr(mut start: *const u16, end: *const u16, output: *mut vector_u16) -> bool {
+    pub unsafe fn decode_string(mut start: *const u16, end: *const u16, output: *mut VectorU16Allocator) -> bool {
         if start == end {
             return true;
         }
         if start > end {
             return false;
         }
-        vector_u16::__Cr_reserve_usize_4df19(output, rt::ptr_diff(end, start) as usize);
+        VectorU16Allocator::reserve(output, rt::ptr_diff(end, start) as usize);
         while start < end {
             let mut c = *start;
             start = start.add(1);
@@ -2176,16 +1736,16 @@ impl JsonParser<u16> {
                 // using the math described at https://en.wikipedia.org/wiki/UTF-16,
                 // for either one or two 16 bit characters.
                 if codepoint <= 0xffff {
-                    vector_u16::__Cr_push_back_T_780bf(output, codepoint as u16);
+                    VectorU16Allocator::push_back_move_move(output, codepoint as u16);
                     continue;
                 }
                 codepoint -= 0x10000;
-                vector_u16::__Cr_push_back_T_780bf(output, ((codepoint >> 10) + 0xd800) as u16); // high surrogate
-                vector_u16::__Cr_push_back_T_780bf(output, ((codepoint & 0x3ff) + 0xdc00) as u16); // low surrogate
+                VectorU16Allocator::push_back_move_move(output, ((codepoint >> 10) + 0xd800) as u16); // high surrogate
+                VectorU16Allocator::push_back_move_move(output, ((codepoint & 0x3ff) + 0xdc00) as u16); // low surrogate
                 continue;
             }
             if 92 != c {
-                vector_u16::__Cr_push_back_T_7444b(output, c);
+                VectorU16Allocator::push_back(output, c);
                 continue;
             }
             if start == end {
@@ -2218,248 +1778,616 @@ impl JsonParser<u16> {
                     c = 11;
                 }
                 117 /* 'u' */ => {
-                    c = (Self::HexToInt_u16(*start) << 12).wrapping_add(Self::HexToInt_u16(*start.add(1)) << 8).wrapping_add(Self::HexToInt_u16(*start.add(2)) << 4).wrapping_add(Self::HexToInt_u16(*start.add(3))) as u16;
+                    c = (Self::hex_to_int(*start) << 12).wrapping_add(Self::hex_to_int(*start.add(1)) << 8).wrapping_add(Self::hex_to_int(*start.add(2)) << 4).wrapping_add(Self::hex_to_int(*start.add(3))) as u16;
                     start = start.add(4);
                 }
                 _ => return false,
             }
-            vector_u16::__Cr_push_back_T_7444b(output, c);
+            VectorU16Allocator::push_back(output, c);
         }
+        true
+    }
+}
+
+impl JsonParser<u8> {
+    #[inline]
+    pub unsafe fn chars_to_double_str(this: *mut Self, chars: *const u8, length: usize, result: *mut f64) -> bool {
+        rt::object!(
+            basic_string<i8>,
+            buffer = <basic_string<i8>>::construct_with_s_and_n(chars as *const i8, length, rt::zeroed!(allocator<i8>))
+        );
+        str_to_d(<basic_string<i8>>::c_str(buffer), result)
+    }
+
+    #[inline]
+    pub unsafe fn parse_const_token(
+        mut start: *const u8,
+        end: *const u8,
+        token_end: *mut *const u8,
+        mut token: *const i8,
+    ) -> bool {
+        // |token| is \0 terminated, it's one of the constants at top of the file.
+        while start < end
+            && *token != 0
+            && *{
+                let v = start;
+                start = v.add(1);
+                v
+            } as i32
+                == *{
+                    let v = token;
+                    token = v.add(1);
+                    v
+                } as i32
+        {}
+        if *token != 0 {
+            return false;
+        }
+        *token_end = start;
         true
     }
 
     #[inline]
-    pub unsafe fn ParseValue_u16_ptr(
-        this: *mut Self,
-        mut start: *const u16,
-        end: *const u16,
-        value_token_end: *mut *const u16,
-        depth: i32,
-    ) {
-        if depth > kStackLimit {
-            Self::HandleError(this, error::JSON_PARSER_STACK_LIMIT_EXCEEDED, start);
-            return;
+    pub unsafe fn read_int(
+        mut start: *const u8,
+        end: *const u8,
+        token_end: *mut *const u8,
+        allow_leading_zeros: bool,
+    ) -> bool {
+        if start == end {
+            return false;
         }
-        let mut token_start: *const u16 = std::ptr::null::<u16>();
-        let mut token_end: *const u16 = std::ptr::null::<u16>();
-        let mut token = Self::ParseToken_u16_ptr(start, end, &raw mut token_start, &raw mut token_end);
-        match token {
-            NoInput => {
-                Self::HandleError(this, error::JSON_PARSER_NO_INPUT, token_start);
-                return;
+        let has_leading_zero = b'0' == *start;
+        let mut length: i32 = 0;
+        while start < end && b'0' <= *start && *start <= b'9' {
+            start = start.add(1);
+            length = length.wrapping_add(1);
+        }
+        if length == 0 {
+            return false;
+        }
+        if !allow_leading_zeros && length > 1 && has_leading_zero {
+            return false;
+        }
+        *token_end = start;
+        true
+    }
+
+    #[inline]
+    pub unsafe fn parse_number_token(mut start: *const u8, end: *const u8, token_end: *mut *const u8) -> bool {
+        // We just grab the number here. We validate the size in DecodeNumber.
+        // According to RFC4627, a valid number is: [minus] int [frac] [exp]
+        if start == end {
+            return false;
+        }
+        let mut c = *start;
+        if b'-' == c {
+            start = start.add(1);
+        }
+        if !Self::read_int(start, end, &raw mut start, /* allow_leading_zeros= */ false) {
+            return false;
+        }
+        if start == end {
+            *token_end = start;
+            return true;
+        }
+        // Optional fraction part
+        c = *start;
+        if b'.' == c {
+            start = start.add(1);
+            if !Self::read_int(start, end, &raw mut start, /* allow_leading_zeros= */ true) {
+                return false;
             }
-            InvalidToken => {
-                Self::HandleError(this, error::JSON_PARSER_INVALID_TOKEN, token_start);
-                return;
+            if start == end {
+                *token_end = start;
+                return true;
             }
-            NullToken => {
-                ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleNull)((*this).handler_);
+            c = *start;
+        }
+        // Optional exponent part
+        if b'e' == c || b'E' == c {
+            start = start.add(1);
+            if start == end {
+                return false;
             }
-            BoolTrue => {
-                ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleBool)((*this).handler_, true);
-            }
-            BoolFalse => {
-                ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleBool)((*this).handler_, false);
-            }
-            Number => {
-                let mut value = 0.0f64;
-                if !Self::CharsToDouble_u16_ptr(
-                    this,
-                    token_start,
-                    rt::ptr_diff(token_end, token_start) as usize,
-                    &raw mut value,
-                ) {
-                    Self::HandleError(this, error::JSON_PARSER_INVALID_NUMBER, token_start);
-                    return;
+            c = *start;
+            if b'-' == c || b'+' == c {
+                start = start.add(1);
+                if start == end {
+                    return false;
                 }
-                if value >= i32::MIN as f64 && value <= i32::MAX as f64 && rt::f64_to_i32(value) as f64 == value {
-                    ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleInt32)(
-                        (*this).handler_,
-                        rt::f64_to_i32(value),
-                    );
+            }
+            if !Self::read_int(start, end, &raw mut start, /* allow_leading_zeros= */ true) {
+                return false;
+            }
+        }
+        *token_end = start;
+        true
+    }
+
+    #[inline]
+    pub unsafe fn read_hex_digits(
+        mut start: *const u8,
+        end: *const u8,
+        token_end: *mut *const u8,
+        digits: i32,
+    ) -> bool {
+        if rt::ptr_diff(end, start) < digits as isize {
+            return false;
+        }
+        for _ in 0..digits {
+            let c = *start;
+            start = start.add(1);
+            if !((b'0' <= c && c <= b'9') || (b'a' <= c && c <= b'f') || (b'A' <= c && c <= b'F')) {
+                return false;
+            }
+        }
+        *token_end = start;
+        true
+    }
+
+    #[inline]
+    pub unsafe fn parse_string_token(mut start: *const u8, end: *const u8, token_end: *mut *const u8) -> bool {
+        while start < end {
+            let v_3 = start;
+            start = v_3.add(1);
+            let mut c = *v_3;
+            if 92 == c {
+                if start == end {
+                    return false;
+                }
+                let v_2 = start;
+                start = v_2.add(1);
+                c = *v_2;
+                // Make sure the escaped char is valid.
+                match c {
+                    b'x' => {
+                        if !Self::read_hex_digits(start, end, &raw mut start, 2) {
+                            return false;
+                        }
+                    }
+                    b'u' => {
+                        if !Self::read_hex_digits(start, end, &raw mut start, 4) {
+                            return false;
+                        }
+                    }
+                    b'\\' | b'/' | b'b' | b'f' | b'n' | b'r' | b't' | b'v' | b'"' => {}
+                    _ => return false,
+                }
+            } else if b'"' == c {
+                *token_end = start;
+                return true;
+            }
+        }
+        false
+    }
+
+    #[inline]
+    pub unsafe fn skip_comment(mut start: *const u8, end: *const u8, comment_end: *mut *const u8) -> bool {
+        if start == end {
+            return false;
+        }
+        if *start != b'/' || start.add(1) >= end {
+            return false;
+        }
+        start = start.add(1);
+        if *start == b'/' {
+            // Single line comment, read to newline.
+            start = start.add(1);
+            while start < end {
+                if *start == b'\n' || *start == 13 {
+                    *comment_end = start.add(1);
+                    return true;
+                }
+                start = start.add(1);
+            }
+            *comment_end = end;
+            // Comment reaches end-of-input, which is fine.
+            return true;
+        }
+        if *start == b'*' {
+            let mut previous: u8 = 0;
+            // Block comment, read until end marker.
+            start = start.add(1);
+            while start < end {
+                if previous == b'*' && *start == b'/' {
+                    *comment_end = start.add(1);
+                    return true;
+                }
+                previous = *start;
+                start = start.add(1);
+            }
+            // Block comment must close before end-of-input.
+            return false;
+        }
+        false
+    }
+
+    #[inline]
+    pub unsafe fn is_space_or_new_line(c: u8) -> bool {
+        // \v = vertial tab; \f = form feed page break.
+        c == b' ' || c == b'\n' || c == 11 || c == 12 || c == 13 || c == 9
+    }
+
+    #[inline]
+    pub unsafe fn skip_whitespace_and_comments(mut start: *const u8, end: *const u8, whitespace_end: *mut *const u8) {
+        while start < end {
+            if Self::is_space_or_new_line(*start) {
+                start = start.add(1);
+            } else if *start == b'/' {
+                let mut comment_end: *const u8 = std::ptr::null::<u8>();
+                if !Self::skip_comment(start, end, &raw mut comment_end) {
+                    break;
+                }
+                start = comment_end;
+            } else {
+                break;
+            }
+        }
+        *whitespace_end = start;
+    }
+
+    #[inline]
+    pub unsafe fn parse_token(
+        mut start: *const u8,
+        end: *const u8,
+        token_start: *mut *const u8,
+        token_end: *mut *const u8,
+    ) -> Token {
+        Self::skip_whitespace_and_comments(start, end, token_start);
+        start = *token_start;
+        if start == end {
+            return Token::NoInput;
+        }
+        match *start {
+            b'n' => {
+                if Self::parse_const_token(start, end, token_end, *NULL_STRING.p()) {
+                    return Token::NullToken;
+                }
+            }
+            b't' => {
+                if Self::parse_const_token(start, end, token_end, *TRUE_STRING.p()) {
+                    return Token::BoolTrue;
+                }
+            }
+            b'f' => {
+                if Self::parse_const_token(start, end, token_end, *FALSE_STRING.p()) {
+                    return Token::BoolFalse;
+                }
+            }
+            b'[' => {
+                *token_end = start.add(1);
+                return Token::ArrayBegin;
+            }
+            b']' => {
+                *token_end = start.add(1);
+                return Token::ArrayEnd;
+            }
+            b',' => {
+                *token_end = start.add(1);
+                return Token::ListSeparator;
+            }
+            b'{' => {
+                *token_end = start.add(1);
+                return Token::ObjectBegin;
+            }
+            b'}' => {
+                *token_end = start.add(1);
+                return Token::ObjectEnd;
+            }
+            b':' => {
+                *token_end = start.add(1);
+                return Token::ObjectPairSeparator;
+            }
+            b'0' | b'1' | b'2' | b'3' | b'4' | b'5' | b'6' | b'7' | b'8' | b'9' | b'-' => {
+                if Self::parse_number_token(start, end, token_end) {
+                    return Token::Number;
+                }
+            }
+            b'"' => {
+                if Self::parse_string_token(start.add(1), end, token_end) {
+                    return Token::StringLiteral;
+                }
+            }
+            _ => {}
+        }
+        Token::InvalidToken
+    }
+
+    #[inline]
+    pub unsafe fn hex_to_int(c: u8) -> i32 {
+        if b'0' <= c && c <= b'9' {
+            return c as i32 - b'0' as i32;
+        }
+        if b'A' <= c && c <= b'F' {
+            return c as i32 - b'A' as i32 + 10;
+        }
+        if b'a' <= c && c <= b'f' {
+            return c as i32 - b'a' as i32 + 10;
+        }
+        0
+    }
+
+    #[inline]
+    pub unsafe fn decode_string(mut start: *const u8, end: *const u8, output: *mut VectorU16Allocator) -> bool {
+        if start == end {
+            return true;
+        }
+        if start > end {
+            return false;
+        }
+        VectorU16Allocator::reserve(output, rt::ptr_diff(end, start) as usize);
+        while start < end {
+            let mut c = *start as u16;
+            start = start.add(1);
+            // If the |Char| we're dealing with is really a byte, then
+            // we have utf8 here, and we need to check for multibyte characters
+            // and transcode them to utf16 (either one or two utf16 chars).
+            if size_of::<u8>() == size_of::<u8>() && c > 0x7f {
+                // Inspect the leading byte to figure out how long the utf8
+                // byte sequence is; while doing this initialize |codepoint|
+                // with the first few bits.
+                // See table in: https://en.wikipedia.org/wiki/UTF-8
+                // byte one is 110x xxxx -> 2 byte utf8 sequence
+                // byte one is 1110 xxxx -> 3 byte utf8 sequence
+                // byte one is 1111 0xxx -> 4 byte utf8 sequence
+                let mut codepoint: u32;
+                let mut num_bytes_left: i32;
+                if (c & 0xe0) == 0xc0 {
+                    // 2 byte utf8 sequence
+                    num_bytes_left = 1;
+                    codepoint = (c & 0x1f) as u32;
+                } else if (c & 0xf0) == 0xe0 {
+                    // 3 byte utf8 sequence
+                    num_bytes_left = 2;
+                    codepoint = (c & 0x0f) as u32;
+                } else if (c & 0xf8) == 0xf0 {
+                    // 4 byte utf8 sequence
+                    codepoint = (c & 7) as u32;
+                    num_bytes_left = 3;
                 } else {
-                    ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleDouble)(
-                        (*this).handler_,
-                        value,
-                    );
+                    // invalid leading byte
+                    return false;
                 }
-            }
-            StringLiteral => {
-                let mut value = vector_u16::new();
-                let _value = rt::guard(&raw mut value);
-                let ok = Self::DecodeString_u16_ptr(token_start.add(1), token_end.sub(1), &raw mut value);
-                if !ok {
-                    Self::HandleError(this, error::JSON_PARSER_INVALID_STRING, token_start);
-                    return;
+                // If we have enough bytes in our inpput, decode the remaining ones
+                // belonging to this Unicode character into |codepoint|.
+                if start.offset(num_bytes_left as isize) > end {
+                    return false;
                 }
-                ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleString16)(
-                    (*this).handler_,
-                    __Cr_span_af3c9::<u16, *const u16>::__Cr_new_T_465_12c53(&raw mut value),
-                );
-            }
-            ArrayBegin => {
-                ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleArrayBegin)((*this).handler_);
-                start = token_end;
-                token = Self::ParseToken_u16_ptr(start, end, &raw mut token_start, &raw mut token_end);
-                while token != ArrayEnd {
-                    Self::ParseValue_u16_ptr(this, start, end, &raw mut token_end, depth + 1);
-                    if (*this).error_ {
-                        return;
+                while num_bytes_left > 0 {
+                    c = *start as u16;
+                    start = start.add(1);
+                    num_bytes_left -= 1;
+                    // Check the next byte is a continuation byte, that is 10xx xxxx.
+                    if (c & 0xc0) != 0x80 {
+                        return false;
                     }
-                    // After a list value, we expect a comma or the end of the list.
-                    start = token_end;
-                    token = Self::ParseToken_u16_ptr(start, end, &raw mut token_start, &raw mut token_end);
-                    if token == ListSeparator {
-                        start = token_end;
-                        token = Self::ParseToken_u16_ptr(start, end, &raw mut token_start, &raw mut token_end);
-                        if token == ArrayEnd {
-                            Self::HandleError(this, error::JSON_PARSER_UNEXPECTED_ARRAY_END, token_start);
-                            return;
-                        }
-                    } else if token != ArrayEnd {
-                        // Unexpected value after list value. Bail out.
-                        Self::HandleError(this, error::JSON_PARSER_COMMA_OR_ARRAY_END_EXPECTED, token_start);
-                        return;
-                    }
+                    codepoint = (codepoint << 6) | (c & 0x3f) as u32;
                 }
-                ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleArrayEnd)((*this).handler_);
-            }
-            ObjectBegin => {
-                ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleMapBegin)((*this).handler_);
-                start = token_end;
-                token = Self::ParseToken_u16_ptr(start, end, &raw mut token_start, &raw mut token_end);
-                while token != ObjectEnd {
-                    if token != StringLiteral {
-                        Self::HandleError(this, error::JSON_PARSER_STRING_LITERAL_EXPECTED, token_start);
-                        return;
-                    }
-                    let mut key = vector_u16::new();
-                    let _key = rt::guard(&raw mut key);
-                    if !Self::DecodeString_u16_ptr(token_start.add(1), token_end.sub(1), &raw mut key) {
-                        Self::HandleError(this, error::JSON_PARSER_INVALID_STRING, token_start);
-                        return;
-                    }
-                    ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleString16)(
-                        (*this).handler_,
-                        __Cr_span_af3c9::<u16, *const u16>::__Cr_new_T_465_12c53(&raw mut key),
-                    );
-                    start = token_end;
-                    token = Self::ParseToken_u16_ptr(start, end, &raw mut token_start, &raw mut token_end);
-                    if token != ObjectPairSeparator {
-                        Self::HandleError(this, error::JSON_PARSER_COLON_EXPECTED, token_start);
-                        return;
-                    }
-                    start = token_end;
-                    Self::ParseValue_u16_ptr(this, start, end, &raw mut token_end, depth + 1);
-                    if (*this).error_ {
-                        return;
-                    }
-                    start = token_end;
-                    // After a key/value pair, we expect a comma or the end of the
-                    // object.
-                    token = Self::ParseToken_u16_ptr(start, end, &raw mut token_start, &raw mut token_end);
-                    if token == ListSeparator {
-                        start = token_end;
-                        token = Self::ParseToken_u16_ptr(start, end, &raw mut token_start, &raw mut token_end);
-                        if token == ObjectEnd {
-                            Self::HandleError(this, error::JSON_PARSER_UNEXPECTED_MAP_END, token_start);
-                            return;
-                        }
-                    } else if token != ObjectEnd {
-                        // Unexpected value after last object value. Bail out.
-                        Self::HandleError(this, error::JSON_PARSER_COMMA_OR_MAP_END_EXPECTED, token_start);
-                        return;
-                    }
+                // Disallow overlong encodings for ascii characters, as these
+                // would include " and other characters significant to JSON
+                // string termination / control.
+                if codepoint <= 0x7f {
+                    return false;
                 }
-                ((**((*this).handler_ as *const *const ParserHandler_vtable)).HandleMapEnd)((*this).handler_);
+                // Invalid in UTF8, and can't be represented in UTF16 anyway.
+                if codepoint > 0x10ffff {
+                    return false;
+                }
+                // So, now we transcode to UTF16,
+                // using the math described at https://en.wikipedia.org/wiki/UTF-16,
+                // for either one or two 16 bit characters.
+                if codepoint <= 0xffff {
+                    VectorU16Allocator::push_back_move_move(output, codepoint as u16);
+                    continue;
+                }
+                codepoint -= 0x10000;
+                VectorU16Allocator::push_back_move_move(output, ((codepoint >> 10) + 0xd800) as u16); // high surrogate
+                VectorU16Allocator::push_back_move_move(output, ((codepoint & 0x3ff) + 0xdc00) as u16); // low surrogate
+                continue;
             }
-            _ => {
-                // We got a token that's not a value.
-                Self::HandleError(this, error::JSON_PARSER_VALUE_EXPECTED, token_start);
-                return;
+            if 92 != c {
+                VectorU16Allocator::push_back(output, c);
+                continue;
             }
+            if start == end {
+                return false;
+            }
+            c = *start as u16;
+            start = start.add(1);
+            if c == b'x' as u16 {
+                // \x is not supported.
+                return false;
+            }
+            match c {
+                34 /* '"' */ | 47 /* '/' */ | 92 /* '\\' */ => {}
+                98 /* 'b' */ => {
+                    c = 8;
+                }
+                102 /* 'f' */ => {
+                    c = 12;
+                }
+                110 /* 'n' */ => {
+                    c = b'\n' as u16;
+                }
+                114 /* 'r' */ => {
+                    c = 13;
+                }
+                116 /* 't' */ => {
+                    c = 9;
+                }
+                118 /* 'v' */ => {
+                    c = 11;
+                }
+                117 /* 'u' */ => {
+                    c = (Self::hex_to_int(*start) << 12).wrapping_add(Self::hex_to_int(*start.add(1)) << 8).wrapping_add(Self::hex_to_int(*start.add(2)) << 4).wrapping_add(Self::hex_to_int(*start.add(3))) as u16;
+                    start = start.add(4);
+                }
+                _ => return false,
+            }
+            VectorU16Allocator::push_back(output, c);
         }
-        Self::SkipWhitespaceAndComments_u16_ptr(token_end, end, value_token_end);
+        true
     }
 }
 
+pub trait CharsToDouble<Char>: Sized {
+    unsafe fn chars_to_double(this: *mut Self, chars: *const Char, length: usize, result: *mut f64) -> bool;
+}
+
+impl CharsToDouble<u16> for JsonParser<u16> {
+    #[inline(always)]
+    unsafe fn chars_to_double(this: *mut Self, chars: *const u16, length: usize, result: *mut f64) -> bool {
+        JsonParser::<u16>::chars_to_double(this, chars, length, result)
+    }
+}
+
+impl CharsToDouble<u8> for JsonParser<u8> {
+    #[inline(always)]
+    unsafe fn chars_to_double(this: *mut Self, chars: *const u8, length: usize, result: *mut f64) -> bool {
+        JsonParser::<u8>::chars_to_double_str(this, chars, length, result)
+    }
+}
+
+pub trait SkipWhitespaceAndComments<Char>: Sized {
+    unsafe fn skip_whitespace_and_comments(start: *const Char, end: *const Char, whitespace_end: *mut *const Char);
+}
+
+impl SkipWhitespaceAndComments<u8> for JsonParser<u8> {
+    #[inline(always)]
+    unsafe fn skip_whitespace_and_comments(start: *const u8, end: *const u8, whitespace_end: *mut *const u8) {
+        JsonParser::<u8>::skip_whitespace_and_comments(start, end, whitespace_end)
+    }
+}
+
+impl SkipWhitespaceAndComments<u16> for JsonParser<u16> {
+    #[inline(always)]
+    unsafe fn skip_whitespace_and_comments(start: *const u16, end: *const u16, whitespace_end: *mut *const u16) {
+        JsonParser::<u16>::skip_whitespace_and_comments(start, end, whitespace_end)
+    }
+}
+
+pub trait ParseToken<Char>: Sized {
+    unsafe fn parse_token(
+        start: *const Char,
+        end: *const Char,
+        token_start: *mut *const Char,
+        token_end: *mut *const Char,
+    ) -> Token;
+}
+
+impl ParseToken<u8> for JsonParser<u8> {
+    #[inline(always)]
+    unsafe fn parse_token(
+        start: *const u8,
+        end: *const u8,
+        token_start: *mut *const u8,
+        token_end: *mut *const u8,
+    ) -> Token {
+        JsonParser::<u8>::parse_token(start, end, token_start, token_end)
+    }
+}
+
+impl ParseToken<u16> for JsonParser<u16> {
+    #[inline(always)]
+    unsafe fn parse_token(
+        start: *const u16,
+        end: *const u16,
+        token_start: *mut *const u16,
+        token_end: *mut *const u16,
+    ) -> Token {
+        JsonParser::<u16>::parse_token(start, end, token_start, token_end)
+    }
+}
+
+pub trait DecodeString<Char>: Sized {
+    unsafe fn decode_string(start: *const Char, end: *const Char, output: *mut VectorU16Allocator) -> bool;
+}
+
+impl DecodeString<u8> for JsonParser<u8> {
+    #[inline(always)]
+    unsafe fn decode_string(start: *const u8, end: *const u8, output: *mut VectorU16Allocator) -> bool {
+        JsonParser::<u8>::decode_string(start, end, output)
+    }
+}
+
+impl DecodeString<u16> for JsonParser<u16> {
+    #[inline(always)]
+    unsafe fn decode_string(start: *const u16, end: *const u16, output: *mut VectorU16Allocator) -> bool {
+        JsonParser::<u16>::decode_string(start, end, output)
+    }
+}
+
+pub trait ParseJson: Sized {
+    unsafe fn parse_json(chars: Self, handler: *mut ParserHandler);
+}
+
 // =============================================================================
-// json::ParseJSON - for receiving streaming parser events for JSON
+// json::parse_json - for receiving streaming parser events for JSON
 // =============================================================================
 
-pub unsafe fn ParseJSON(chars: __Cr_span_af3c9<u8, *const u8>, handler: *mut ParserHandler) {
+pub unsafe fn parse_json(chars: span<u8, *const u8>, handler: *mut ParserHandler) {
     let mut parser = JsonParser::<u8>::new(handler);
-    JsonParser::<u8>::Parse(&raw mut parser, chars.data(), chars.size());
+    JsonParser::<u8>::parse(&raw mut parser, chars.data(), chars.size());
 }
 
-pub unsafe fn ParseJSON_span_const_u16(chars: __Cr_span_af3c9<u16, *const u16>, handler: *mut ParserHandler) {
+impl ParseJson for span<u8, *const u8> {
+    #[inline(always)]
+    unsafe fn parse_json(chars: Self, handler: *mut ParserHandler) { parse_json(chars, handler) }
+}
+
+pub unsafe fn parse_json_u16(chars: span<u16, *const u16>, handler: *mut ParserHandler) {
     let mut parser = JsonParser::<u16>::new(handler);
-    JsonParser::<u16>::Parse_u16_ptr(&raw mut parser, chars.data(), chars.size());
+    JsonParser::<u16>::parse(&raw mut parser, chars.data(), chars.size());
+}
+
+impl ParseJson for span<u16, *const u16> {
+    #[inline(always)]
+    unsafe fn parse_json(chars: Self, handler: *mut ParserHandler) { parse_json_u16(chars, handler) }
 }
 
 /// =============================================================================
-/// json::ConvertCBORToJSON, json::ConvertJSONToCBOR - for transcoding
+/// json::convert_cbor_to_json, json::convert_json_to_cbor - for transcoding
 /// =============================================================================
-pub unsafe fn ConvertCBORToJSONTmpl_string(
-    cbor: __Cr_span_af3c9<u8, *const u8>,
-    json: *mut basic_string<i8>,
-) -> Status {
+pub unsafe fn convert_cbor_to_json_tmpl<C: Copy>(cbor: span<u8, *const u8>, json: *mut C) -> Status
+where
+    *mut C: NewJsonEncoder,
+{
     let mut status = Status::new();
-    let mut json_writer = NewJSONEncoder(json, &raw mut status);
-    let _json_writer = rt::guard(&raw mut json_writer);
-    ParseCBOR(cbor, json_writer.get());
+    rt::scoped!(
+        UniquePtrParserHandler,
+        json_writer = <*mut C as NewJsonEncoder>::new_json_encoder(json, &raw mut status)
+    );
+    parse_cbor(cbor, json_writer.get());
     status
 }
 
-pub unsafe fn ConvertCBORToJSONTmpl_vector_u8(
-    cbor: __Cr_span_af3c9<u8, *const u8>,
-    json: *mut vector_JsType,
-) -> Status {
-    let mut status = Status::new();
-    let mut json_writer = NewJSONEncoder_vector_u8_ptr(json, &raw mut status);
-    let _json_writer = rt::guard(&raw mut json_writer);
-    ParseCBOR(cbor, json_writer.get());
-    status
-}
-
-pub unsafe fn ConvertCBORToJSON_vector_u8_ptr(
-    cbor: __Cr_span_af3c9<u8, *const u8>,
-    json: *mut vector_JsType,
-) -> Status {
-    ConvertCBORToJSONTmpl_vector_u8(cbor, json)
+pub unsafe fn convert_cbor_to_json(cbor: span<u8, *const u8>, json: *mut VectorWasmType) -> Status {
+    convert_cbor_to_json_tmpl::<VectorWasmType>(cbor, json)
 }
 
 // =============================================================================
-// json::ConvertCBORToJSON, json::ConvertJSONToCBOR - for transcoding
+// json::convert_cbor_to_json, json::convert_json_to_cbor - for transcoding
 // =============================================================================
 
-pub unsafe fn ConvertCBORToJSON(cbor: __Cr_span_af3c9<u8, *const u8>, json: *mut basic_string<i8>) -> Status {
-    ConvertCBORToJSONTmpl_string(cbor, json)
+pub unsafe fn convert_cbor_to_json_string(cbor: span<u8, *const u8>, json: *mut basic_string<i8>) -> Status {
+    convert_cbor_to_json_tmpl::<basic_string<i8>>(cbor, json)
 }
 
-pub unsafe fn ConvertJSONToCBORTmpl_u8(json: __Cr_span_af3c9<u8, *const u8>, cbor: *mut vector_JsType) -> Status {
+pub unsafe fn convert_json_to_cbor_tmpl<T: Copy>(json: span<T, *const T>, cbor: *mut VectorWasmType) -> Status
+where
+    span<T, *const T>: ParseJson,
+{
     let mut status = Status::new();
-    let mut encoder = NewCBOREncoder(cbor, &raw mut status);
-    let _encoder = rt::guard(&raw mut encoder);
-    ParseJSON(json, encoder.get());
+    rt::scoped!(UniquePtrParserHandler, encoder = new_cbor_encoder(cbor, &raw mut status));
+    <span<T, *const T> as ParseJson>::parse_json(json, encoder.get());
     status
 }
 
-pub unsafe fn ConvertJSONToCBORTmpl_u16(json: __Cr_span_af3c9<u16, *const u16>, cbor: *mut vector_JsType) -> Status {
-    let mut status = Status::new();
-    let mut encoder = NewCBOREncoder(cbor, &raw mut status);
-    let _encoder = rt::guard(&raw mut encoder);
-    ParseJSON_span_const_u16(json, encoder.get());
-    status
+pub unsafe fn convert_json_to_cbor(json: span<u8, *const u8>, cbor: *mut VectorWasmType) -> Status {
+    convert_json_to_cbor_tmpl::<u8>(json, cbor)
 }
 
-pub unsafe fn ConvertJSONToCBOR(json: __Cr_span_af3c9<u8, *const u8>, cbor: *mut vector_JsType) -> Status {
-    ConvertJSONToCBORTmpl_u8(json, cbor)
-}
-
-pub unsafe fn ConvertJSONToCBOR_span_const_u16(
-    json: __Cr_span_af3c9<u16, *const u16>,
-    cbor: *mut vector_JsType,
-) -> Status {
-    ConvertJSONToCBORTmpl_u16(json, cbor)
+pub unsafe fn convert_json_to_cbor_u16(json: span<u16, *const u16>, cbor: *mut VectorWasmType) -> Status {
+    convert_json_to_cbor_tmpl::<u16>(json, cbor)
 }

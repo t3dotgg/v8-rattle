@@ -5,7 +5,7 @@
 // From include/v8-value.h
 
 use crate::include::v8_data::Data;
-use crate::include::v8_internal::{Internals, Internals_StaticReadOnlyRoot, ValueHelper};
+use crate::include::v8_internal::{Internals, StaticReadOnlyRoot, ValueHelper};
 use crate::include::v8_local_handle::Local;
 
 /// *
@@ -32,12 +32,12 @@ pub struct Value {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypecheckWitness {
-    pub cached_map_: Local<Data>,
+    pub cached_map: Local<Data>,
 }
 
 impl Value {
     #[inline(always)]
-    pub unsafe fn Cast_Data(value: *mut Data) -> *mut Self { value as *mut Self }
+    pub unsafe fn cast(value: *mut Data) -> *mut Self { value as *mut Self }
 
     /// *
     /// Returns true if this value is the undefined value.  See ECMA-262
@@ -45,11 +45,11 @@ impl Value {
     ///
     /// This is equivalent to `value === undefined` in JS.
     #[inline(always)]
-    pub unsafe fn IsUndefined(this: *const Self) -> bool { Self::QuickIsUndefined(this) }
+    pub unsafe fn is_undefined(this: *const Self) -> bool { Self::quick_is_undefined(this) }
 
     #[inline(always)]
-    pub unsafe fn QuickIsUndefined(this: *const Self) -> bool {
-        let obj = ValueHelper::ValueAsAddress::<Self>(this);
+    pub unsafe fn quick_is_undefined(this: *const Self) -> bool {
+        let obj = ValueHelper::value_as_address::<Self>(this);
         Internals::is_identical(obj, crate::static_roots::UndefinedValue)
     }
 
@@ -59,11 +59,11 @@ impl Value {
     ///
     /// This is equivalent to `value === null` in JS.
     #[inline(always)]
-    pub unsafe fn IsNull(this: *const Self) -> bool { Self::QuickIsNull(this) }
+    pub unsafe fn is_null(this: *const Self) -> bool { Self::quick_is_null(this) }
 
     #[inline(always)]
-    pub unsafe fn QuickIsNull(this: *const Self) -> bool {
-        let obj = ValueHelper::ValueAsAddress::<Self>(this);
+    pub unsafe fn quick_is_null(this: *const Self) -> bool {
+        let obj = ValueHelper::value_as_address::<Self>(this);
         Internals::is_identical(obj, crate::static_roots::NullValue)
     }
 
@@ -74,40 +74,40 @@ impl Value {
     ///
     /// This is equivalent to `value == null` in JS.
     #[inline(always)]
-    pub unsafe fn IsNullOrUndefined(this: *const Self) -> bool { Self::QuickIsNullOrUndefined(this) }
+    pub unsafe fn is_null_or_undefined(this: *const Self) -> bool { Self::quick_is_null_or_undefined(this) }
 
     #[inline(always)]
-    pub unsafe fn QuickIsNullOrUndefined(this: *const Self) -> bool {
-        Self::QuickIsNull(this) || Self::QuickIsUndefined(this)
+    pub unsafe fn quick_is_null_or_undefined(this: *const Self) -> bool {
+        Self::quick_is_null(this) || Self::quick_is_undefined(this)
     }
 
     /// *
     /// Returns true if this value is true.
     ///
-    /// This is not the same as `BooleanValue()`. The latter performs a
+    /// This is not the same as `boolean_value()`. The latter performs a
     /// conversion to boolean, i.e. the result of `Boolean(value)` in JS, whereas
     /// this checks `value === true`.
     #[inline(always)]
-    pub unsafe fn IsTrue(this: *const Self) -> bool { Self::QuickIsTrue(this) }
+    pub unsafe fn is_true(this: *const Self) -> bool { Self::quick_is_true(this) }
 
     #[inline(always)]
-    pub unsafe fn QuickIsTrue(this: *const Self) -> bool {
-        let obj = ValueHelper::ValueAsAddress::<Self>(this);
+    pub unsafe fn quick_is_true(this: *const Self) -> bool {
+        let obj = ValueHelper::value_as_address::<Self>(this);
         Internals::is_identical(obj, crate::static_roots::TrueValue)
     }
 
     /// *
     /// Returns true if this value is false.
     ///
-    /// This is not the same as `!BooleanValue()`. The latter performs a
+    /// This is not the same as `!boolean_value()`. The latter performs a
     /// conversion to boolean, i.e. the result of `!Boolean(value)` in JS, whereas
     /// this checks `value === false`.
     #[inline(always)]
-    pub unsafe fn IsFalse(this: *const Self) -> bool { Self::QuickIsFalse(this) }
+    pub unsafe fn is_false(this: *const Self) -> bool { Self::quick_is_false(this) }
 
     #[inline(always)]
-    pub unsafe fn QuickIsFalse(this: *const Self) -> bool {
-        let obj = ValueHelper::ValueAsAddress::<Self>(this);
+    pub unsafe fn quick_is_false(this: *const Self) -> bool {
+        let obj = ValueHelper::value_as_address::<Self>(this);
         Internals::is_identical(obj, crate::static_roots::FalseValue)
     }
 
@@ -117,17 +117,17 @@ impl Value {
     ///
     /// This is equivalent to `typeof value === 'string'` in JS.
     #[inline(always)]
-    pub unsafe fn IsString(this: *const Self) -> bool { Self::QuickIsString(this) }
+    pub unsafe fn is_string(this: *const Self) -> bool { Self::quick_is_string(this) }
 
     #[inline(always)]
-    pub unsafe fn QuickIsString(this: *const Self) -> bool {
-        let obj = ValueHelper::ValueAsAddress::<Self>(this);
-        if !Internals::HasHeapObjectTag(obj) {
+    pub unsafe fn quick_is_string(this: *const Self) -> bool {
+        let obj = ValueHelper::value_as_address::<Self>(this);
+        if !Internals::has_heap_object_tag(obj) {
             return false;
         }
-        Internals::CheckInstanceMapRange(
+        Internals::check_instance_map_range(
             obj,
-            Internals_StaticReadOnlyRoot::kStringMapLowerBound,
+            StaticReadOnlyRoot::STRING_MAP_LOWER_BOUND,
             crate::static_roots::ThinOneByteStringMap,
         )
     }
@@ -141,10 +141,10 @@ impl TypecheckWitness {
     /// it will then return {false} for any input.
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn Matches(this: *const Self, candidate: Local<Value>) -> bool {
-        let obj = ValueHelper::ValueAsAddress::<Value>(Local::<Value>::op_deref(&raw const candidate));
-        let obj_map = Internals::LoadMap(obj);
-        let cached = ValueHelper::ValueAsAddress::<Data>(Local::<Data>::op_deref(&raw const (*this).cached_map_));
+    pub unsafe fn matches(this: *const Self, candidate: Local<Value>) -> bool {
+        let obj = ValueHelper::value_as_address::<Value>(Local::<Value>::deref(&raw const candidate));
+        let obj_map = Internals::load_map(obj);
+        let cached = ValueHelper::value_as_address::<Data>(Local::<Data>::deref(&raw const (*this).cached_map));
         obj_map == cached
     }
 }

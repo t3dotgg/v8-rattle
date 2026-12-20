@@ -29,29 +29,29 @@ pub struct LocaleDisplayNames {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LocaleDisplayNames_vtable {
+pub struct LocaleDisplayNamesVtable {
     pub destroy: unsafe extern "C" fn(*mut LocaleDisplayNames),
     pub delete: unsafe extern "C" fn(*mut LocaleDisplayNames),
-    pub getDynamicClassID: unsafe extern "C" fn(*const LocaleDisplayNames) -> *mut rt::c_void,
-    pub getLocale: unsafe extern "C" fn(*const LocaleDisplayNames) -> *const Locale,
-    pub getDialectHandling: unsafe extern "C" fn(*const LocaleDisplayNames) -> UDialectHandling,
-    pub getContext: unsafe extern "C" fn(*const LocaleDisplayNames, UDisplayContextType) -> UDisplayContext,
-    pub localeDisplayName:
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const LocaleDisplayNames) -> *mut rt::c_void,
+    pub get_locale: unsafe extern "C" fn(*const LocaleDisplayNames) -> *const Locale,
+    pub get_dialect_handling: unsafe extern "C" fn(*const LocaleDisplayNames) -> UDialectHandling,
+    pub get_context: unsafe extern "C" fn(*const LocaleDisplayNames, UDisplayContextType) -> UDisplayContext,
+    pub locale_display_name:
         unsafe extern "C" fn(*const LocaleDisplayNames, *const Locale, *mut UnicodeString) -> *mut UnicodeString,
-    pub localeDisplayName_2:
+    pub locale_display_name_2:
         unsafe extern "C" fn(*const LocaleDisplayNames, *const i8, *mut UnicodeString) -> *mut UnicodeString,
-    pub languageDisplayName:
+    pub language_display_name:
         unsafe extern "C" fn(*const LocaleDisplayNames, *const i8, *mut UnicodeString) -> *mut UnicodeString,
-    pub scriptDisplayName:
+    pub script_display_name:
         unsafe extern "C" fn(*const LocaleDisplayNames, *const i8, *mut UnicodeString) -> *mut UnicodeString,
-    pub scriptDisplayName_2:
+    pub script_display_name_2:
         unsafe extern "C" fn(*const LocaleDisplayNames, UScriptCode, *mut UnicodeString) -> *mut UnicodeString,
-    pub regionDisplayName:
+    pub region_display_name:
         unsafe extern "C" fn(*const LocaleDisplayNames, *const i8, *mut UnicodeString) -> *mut UnicodeString,
-    pub variantDisplayName:
+    pub variant_display_name:
         unsafe extern "C" fn(*const LocaleDisplayNames, *const i8, *mut UnicodeString) -> *mut UnicodeString,
-    pub keyDisplayName:
+    pub key_display_name:
         unsafe extern "C" fn(*const LocaleDisplayNames, *const i8, *mut UnicodeString) -> *mut UnicodeString,
-    pub keyValueDisplayName:
+    pub key_value_display_name:
         unsafe extern "C" fn(*const LocaleDisplayNames, *const i8, *const i8, *mut UnicodeString) -> *mut UnicodeString,
 }

@@ -5,3269 +5,13 @@
 //
 // From src/wasm/wasm-opcodes-inl.h, src/wasm/wasm-opcodes.cc, src/wasm/wasm-opcodes.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::lib::array::__Cr_array_b7f31;
-use crate::src::base::logging::V8_Fatal;
+use crate::lib::array::array;
+use crate::lib::ostream::{basic_ostream, print_i8, print_str};
+use crate::src::base::logging::unreachable;
 use crate::src::codegen::signature::Signature;
 use crate::src::wasm::value_type::{
-    CanonicalSig, CanonicalValueType, ValueType, ValueTypeBase, generic_kind, kWasmS128, ref_type_kind,
+    CanonicalSig, CanonicalValueType, RefTypeKind, ValueType, ValueTypeBase, WASM_S128, generic_kind,
 };
-
-impl WasmOpcodes {
-    // Include the non-inl header before the rest of the headers.
-
-    #[inline]
-    pub unsafe fn OpcodeName(opcode: WasmOpcode) -> *const i8 {
-        match opcode {
-            kExprUnreachable => return c"unreachable".as_ptr(),
-            kExprNop => return c"nop".as_ptr(),
-            kExprBlock => return c"block".as_ptr(),
-            kExprLoop => return c"loop".as_ptr(),
-            kExprIf => return c"if".as_ptr(),
-            kExprElse => return c"else".as_ptr(),
-            kExprTry => return c"try".as_ptr(),
-            kExprCatch => return c"catch".as_ptr(),
-            kExprThrow => return c"throw".as_ptr(),
-            kExprRethrow => return c"rethrow".as_ptr(),
-            kExprTryTable => return c"try_table".as_ptr(),
-            kExprThrowRef => return c"throw_ref".as_ptr(),
-            kExprEnd => return c"end".as_ptr(),
-            kExprBr => return c"br".as_ptr(),
-            kExprBrIf => return c"br_if".as_ptr(),
-            kExprBrTable => return c"br_table".as_ptr(),
-            kExprReturn => return c"return".as_ptr(),
-            kExprDelegate => return c"delegate".as_ptr(),
-            kExprCatchAll => return c"catch_all".as_ptr(),
-            kExprBrOnNull => return c"br_on_null".as_ptr(),
-            kExprBrOnNonNull => return c"br_on_non_null".as_ptr(),
-            kExprNopForTestingUnsupportedInLiftoff => return c"nop_for_testing".as_ptr(),
-            kExprCallFunction => return c"call".as_ptr(),
-            kExprCallIndirect => return c"call_indirect".as_ptr(),
-            kExprReturnCall => return c"return_call".as_ptr(),
-            kExprReturnCallIndirect => return c"return_call_indirect".as_ptr(),
-            kExprCallRef => return c"call_ref".as_ptr(),
-            kExprReturnCallRef => return c"return_call_ref".as_ptr(),
-            kExprDrop => return c"drop".as_ptr(),
-            kExprSelect => return c"select".as_ptr(),
-            kExprSelectWithType => return c"select".as_ptr(),
-            kExprLocalGet => return c"local.get".as_ptr(),
-            kExprLocalSet => return c"local.set".as_ptr(),
-            kExprLocalTee => return c"local.tee".as_ptr(),
-            kExprGlobalGet => return c"global.get".as_ptr(),
-            kExprGlobalSet => return c"global.set".as_ptr(),
-            kExprTableGet => return c"table.get".as_ptr(),
-            kExprTableSet => return c"table.set".as_ptr(),
-            kExprI32Const => return c"i32.const".as_ptr(),
-            kExprI64Const => return c"i64.const".as_ptr(),
-            kExprF32Const => return c"f32.const".as_ptr(),
-            kExprF64Const => return c"f64.const".as_ptr(),
-            kExprRefNull => return c"ref.null".as_ptr(),
-            kExprRefIsNull => return c"ref.is_null".as_ptr(),
-            kExprRefFunc => return c"ref.func".as_ptr(),
-            kExprRefAsNonNull => return c"ref.as_non_null".as_ptr(),
-            kExprRefEq => return c"ref.eq".as_ptr(),
-            kExprI32Add => return c"i32.add".as_ptr(),
-            kExprI32Sub => return c"i32.sub".as_ptr(),
-            kExprI32Mul => return c"i32.mul".as_ptr(),
-            kExprI64Add => return c"i64.add".as_ptr(),
-            kExprI64Sub => return c"i64.sub".as_ptr(),
-            kExprI64Mul => return c"i64.mul".as_ptr(),
-            kExprI32Eqz => return c"i32.eqz".as_ptr(),
-            kExprI32Eq => return c"i32.eq".as_ptr(),
-            kExprI32Ne => return c"i32.ne".as_ptr(),
-            kExprI32LtS => return c"i32.lt_s".as_ptr(),
-            kExprI32LtU => return c"i32.lt_u".as_ptr(),
-            kExprI32GtS => return c"i32.gt_s".as_ptr(),
-            kExprI32GtU => return c"i32.gt_u".as_ptr(),
-            kExprI32LeS => return c"i32.le_s".as_ptr(),
-            kExprI32LeU => return c"i32.le_u".as_ptr(),
-            kExprI32GeS => return c"i32.ge_s".as_ptr(),
-            kExprI32GeU => return c"i32.ge_u".as_ptr(),
-            kExprI64Eqz => return c"i64.eqz".as_ptr(),
-            kExprI64Eq => return c"i64.eq".as_ptr(),
-            kExprI64Ne => return c"i64.ne".as_ptr(),
-            kExprI64LtS => return c"i64.lt_s".as_ptr(),
-            kExprI64LtU => return c"i64.lt_u".as_ptr(),
-            kExprI64GtS => return c"i64.gt_s".as_ptr(),
-            kExprI64GtU => return c"i64.gt_u".as_ptr(),
-            kExprI64LeS => return c"i64.le_s".as_ptr(),
-            kExprI64LeU => return c"i64.le_u".as_ptr(),
-            kExprI64GeS => return c"i64.ge_s".as_ptr(),
-            kExprI64GeU => return c"i64.ge_u".as_ptr(),
-            kExprF32Eq => return c"f32.eq".as_ptr(),
-            kExprF32Ne => return c"f32.ne".as_ptr(),
-            kExprF32Lt => return c"f32.lt".as_ptr(),
-            kExprF32Gt => return c"f32.gt".as_ptr(),
-            kExprF32Le => return c"f32.le".as_ptr(),
-            kExprF32Ge => return c"f32.ge".as_ptr(),
-            kExprF64Eq => return c"f64.eq".as_ptr(),
-            kExprF64Ne => return c"f64.ne".as_ptr(),
-            kExprF64Lt => return c"f64.lt".as_ptr(),
-            kExprF64Gt => return c"f64.gt".as_ptr(),
-            kExprF64Le => return c"f64.le".as_ptr(),
-            kExprF64Ge => return c"f64.ge".as_ptr(),
-            kExprI32Clz => return c"i32.clz".as_ptr(),
-            kExprI32Ctz => return c"i32.ctz".as_ptr(),
-            kExprI32Popcnt => return c"i32.popcnt".as_ptr(),
-            kExprI32DivS => return c"i32.div_s".as_ptr(),
-            kExprI32DivU => return c"i32.div_u".as_ptr(),
-            kExprI32RemS => return c"i32.rem_s".as_ptr(),
-            kExprI32RemU => return c"i32.rem_u".as_ptr(),
-            kExprI32And => return c"i32.and".as_ptr(),
-            kExprI32Ior => return c"i32.or".as_ptr(),
-            kExprI32Xor => return c"i32.xor".as_ptr(),
-            kExprI32Shl => return c"i32.shl".as_ptr(),
-            kExprI32ShrS => return c"i32.shr_s".as_ptr(),
-            kExprI32ShrU => return c"i32.shr_u".as_ptr(),
-            kExprI32Rol => return c"i32.rotl".as_ptr(),
-            kExprI32Ror => return c"i32.rotr".as_ptr(),
-            kExprI64Clz => return c"i64.clz".as_ptr(),
-            kExprI64Ctz => return c"i64.ctz".as_ptr(),
-            kExprI64Popcnt => return c"i64.popcnt".as_ptr(),
-            kExprI64DivS => return c"i64.div_s".as_ptr(),
-            kExprI64DivU => return c"i64.div_u".as_ptr(),
-            kExprI64RemS => return c"i64.rem_s".as_ptr(),
-            kExprI64RemU => return c"i64.rem_u".as_ptr(),
-            kExprI64And => return c"i64.and".as_ptr(),
-            kExprI64Ior => return c"i64.or".as_ptr(),
-            kExprI64Xor => return c"i64.xor".as_ptr(),
-            kExprI64Shl => return c"i64.shl".as_ptr(),
-            kExprI64ShrS => return c"i64.shr_s".as_ptr(),
-            kExprI64ShrU => return c"i64.shr_u".as_ptr(),
-            kExprI64Rol => return c"i64.rotl".as_ptr(),
-            kExprI64Ror => return c"i64.rotr".as_ptr(),
-            kExprF32Abs => return c"f32.abs".as_ptr(),
-            kExprF32Neg => return c"f32.neg".as_ptr(),
-            kExprF32Ceil => return c"f32.ceil".as_ptr(),
-            kExprF32Floor => return c"f32.floor".as_ptr(),
-            kExprF32Trunc => return c"f32.trunc".as_ptr(),
-            kExprF32NearestInt => return c"f32.nearest".as_ptr(),
-            kExprF32Sqrt => return c"f32.sqrt".as_ptr(),
-            kExprF32Add => return c"f32.add".as_ptr(),
-            kExprF32Sub => return c"f32.sub".as_ptr(),
-            kExprF32Mul => return c"f32.mul".as_ptr(),
-            kExprF32Div => return c"f32.div".as_ptr(),
-            kExprF32Min => return c"f32.min".as_ptr(),
-            kExprF32Max => return c"f32.max".as_ptr(),
-            kExprF32CopySign => return c"f32.copysign".as_ptr(),
-            kExprF64Abs => return c"f64.abs".as_ptr(),
-            kExprF64Neg => return c"f64.neg".as_ptr(),
-            kExprF64Ceil => return c"f64.ceil".as_ptr(),
-            kExprF64Floor => return c"f64.floor".as_ptr(),
-            kExprF64Trunc => return c"f64.trunc".as_ptr(),
-            kExprF64NearestInt => return c"f64.nearest".as_ptr(),
-            kExprF64Sqrt => return c"f64.sqrt".as_ptr(),
-            kExprF64Add => return c"f64.add".as_ptr(),
-            kExprF64Sub => return c"f64.sub".as_ptr(),
-            kExprF64Mul => return c"f64.mul".as_ptr(),
-            kExprF64Div => return c"f64.div".as_ptr(),
-            kExprF64Min => return c"f64.min".as_ptr(),
-            kExprF64Max => return c"f64.max".as_ptr(),
-            kExprF64CopySign => return c"f64.copysign".as_ptr(),
-            kExprI32ConvertI64 => return c"i32.wrap_i64".as_ptr(),
-            kExprI32SConvertF32 => return c"i32.trunc_f32_s".as_ptr(),
-            kExprI32UConvertF32 => return c"i32.trunc_f32_u".as_ptr(),
-            kExprI32SConvertF64 => return c"i32.trunc_f64_s".as_ptr(),
-            kExprI32UConvertF64 => return c"i32.trunc_f64_u".as_ptr(),
-            kExprI64SConvertI32 => return c"i64.extend_i32_s".as_ptr(),
-            kExprI64UConvertI32 => return c"i64.extend_i32_u".as_ptr(),
-            kExprI64SConvertF32 => return c"i64.trunc_f32_s".as_ptr(),
-            kExprI64UConvertF32 => return c"i64.trunc_f32_u".as_ptr(),
-            kExprI64SConvertF64 => return c"i64.trunc_f64_s".as_ptr(),
-            kExprI64UConvertF64 => return c"i64.trunc_f64_u".as_ptr(),
-            kExprF32SConvertI32 => return c"f32.convert_i32_s".as_ptr(),
-            kExprF32UConvertI32 => return c"f32.convert_i32_u".as_ptr(),
-            kExprF32SConvertI64 => return c"f32.convert_i64_s".as_ptr(),
-            kExprF32UConvertI64 => return c"f32.convert_i64_u".as_ptr(),
-            kExprF32ConvertF64 => return c"f32.demote_f64".as_ptr(),
-            kExprF64SConvertI32 => return c"f64.convert_i32_s".as_ptr(),
-            kExprF64UConvertI32 => return c"f64.convert_i32_u".as_ptr(),
-            kExprF64SConvertI64 => return c"f64.convert_i64_s".as_ptr(),
-            kExprF64UConvertI64 => return c"f64.convert_i64_u".as_ptr(),
-            kExprF64ConvertF32 => return c"f64.promote_f32".as_ptr(),
-            kExprI32ReinterpretF32 => return c"i32.reinterpret_f32".as_ptr(),
-            kExprI64ReinterpretF64 => return c"i64.reinterpret_f64".as_ptr(),
-            kExprF32ReinterpretI32 => return c"f32.reinterpret_i32".as_ptr(),
-            kExprF64ReinterpretI64 => return c"f64.reinterpret_i64".as_ptr(),
-            kExprI32StoreMem => return c"i32.store".as_ptr(),
-            kExprI64StoreMem => return c"i64.store".as_ptr(),
-            kExprF32StoreMem => return c"f32.store".as_ptr(),
-            kExprF64StoreMem => return c"f64.store".as_ptr(),
-            kExprI32StoreMem8 => return c"i32.store8".as_ptr(),
-            kExprI32StoreMem16 => return c"i32.store16".as_ptr(),
-            kExprI64StoreMem8 => return c"i64.store8".as_ptr(),
-            kExprI64StoreMem16 => return c"i64.store16".as_ptr(),
-            kExprI64StoreMem32 => return c"i64.store32".as_ptr(),
-            kExprF32StoreMemF16 => return c"f32.store_f16".as_ptr(),
-            kExprI32LoadMem => return c"i32.load".as_ptr(),
-            kExprI64LoadMem => return c"i64.load".as_ptr(),
-            kExprF32LoadMem => return c"f32.load".as_ptr(),
-            kExprF64LoadMem => return c"f64.load".as_ptr(),
-            kExprI32LoadMem8S => return c"i32.load8_s".as_ptr(),
-            kExprI32LoadMem8U => return c"i32.load8_u".as_ptr(),
-            kExprI32LoadMem16S => return c"i32.load16_s".as_ptr(),
-            kExprI32LoadMem16U => return c"i32.load16_u".as_ptr(),
-            kExprI64LoadMem8S => return c"i64.load8_s".as_ptr(),
-            kExprI64LoadMem8U => return c"i64.load8_u".as_ptr(),
-            kExprI64LoadMem16S => return c"i64.load16_s".as_ptr(),
-            kExprI64LoadMem16U => return c"i64.load16_u".as_ptr(),
-            kExprI64LoadMem32S => return c"i64.load32_s".as_ptr(),
-            kExprI64LoadMem32U => return c"i64.load32_u".as_ptr(),
-            kExprF32LoadMemF16 => return c"f32.load_f16".as_ptr(),
-            kExprMemorySize => return c"memory.size".as_ptr(),
-            kExprMemoryGrow => return c"memory.grow".as_ptr(),
-            kExprI8x16Swizzle => return c"i8x16.swizzle".as_ptr(),
-            kExprI8x16Splat => return c"i8x16.splat".as_ptr(),
-            kExprI16x8Splat => return c"i16x8.splat".as_ptr(),
-            kExprI32x4Splat => return c"i32x4.splat".as_ptr(),
-            kExprI64x2Splat => return c"i64x2.splat".as_ptr(),
-            kExprF32x4Splat => return c"f32x4.splat".as_ptr(),
-            kExprF64x2Splat => return c"f64x2.splat".as_ptr(),
-            kExprI8x16Eq => return c"i8x16.eq".as_ptr(),
-            kExprI8x16Ne => return c"i8x16.ne".as_ptr(),
-            kExprI8x16LtS => return c"i8x16.lt_s".as_ptr(),
-            kExprI8x16LtU => return c"i8x16.lt_u".as_ptr(),
-            kExprI8x16GtS => return c"i8x16.gt_s".as_ptr(),
-            kExprI8x16GtU => return c"i8x16.gt_u".as_ptr(),
-            kExprI8x16LeS => return c"i8x16.le_s".as_ptr(),
-            kExprI8x16LeU => return c"i8x16.le_u".as_ptr(),
-            kExprI8x16GeS => return c"i8x16.ge_s".as_ptr(),
-            kExprI8x16GeU => return c"i8x16.ge_u".as_ptr(),
-            kExprI16x8Eq => return c"i16x8.eq".as_ptr(),
-            kExprI16x8Ne => return c"i16x8.ne".as_ptr(),
-            kExprI16x8LtS => return c"i16x8.lt_s".as_ptr(),
-            kExprI16x8LtU => return c"i16x8.lt_u".as_ptr(),
-            kExprI16x8GtS => return c"i16x8.gt_s".as_ptr(),
-            kExprI16x8GtU => return c"i16x8.gt_u".as_ptr(),
-            kExprI16x8LeS => return c"i16x8.le_s".as_ptr(),
-            kExprI16x8LeU => return c"i16x8.le_u".as_ptr(),
-            kExprI16x8GeS => return c"i16x8.ge_s".as_ptr(),
-            kExprI16x8GeU => return c"i16x8.ge_u".as_ptr(),
-            kExprI32x4Eq => return c"i32x4.eq".as_ptr(),
-            kExprI32x4Ne => return c"i32x4.ne".as_ptr(),
-            kExprI32x4LtS => return c"i32x4.lt_s".as_ptr(),
-            kExprI32x4LtU => return c"i32x4.lt_u".as_ptr(),
-            kExprI32x4GtS => return c"i32x4.gt_s".as_ptr(),
-            kExprI32x4GtU => return c"i32x4.gt_u".as_ptr(),
-            kExprI32x4LeS => return c"i32x4.le_s".as_ptr(),
-            kExprI32x4LeU => return c"i32x4.le_u".as_ptr(),
-            kExprI32x4GeS => return c"i32x4.ge_s".as_ptr(),
-            kExprI32x4GeU => return c"i32x4.ge_u".as_ptr(),
-            kExprF32x4Eq => return c"f32x4.eq".as_ptr(),
-            kExprF32x4Ne => return c"f32x4.ne".as_ptr(),
-            kExprF32x4Lt => return c"f32x4.lt".as_ptr(),
-            kExprF32x4Gt => return c"f32x4.gt".as_ptr(),
-            kExprF32x4Le => return c"f32x4.le".as_ptr(),
-            kExprF32x4Ge => return c"f32x4.ge".as_ptr(),
-            kExprF64x2Eq => return c"f64x2.eq".as_ptr(),
-            kExprF64x2Ne => return c"f64x2.ne".as_ptr(),
-            kExprF64x2Lt => return c"f64x2.lt".as_ptr(),
-            kExprF64x2Gt => return c"f64x2.gt".as_ptr(),
-            kExprF64x2Le => return c"f64x2.le".as_ptr(),
-            kExprF64x2Ge => return c"f64x2.ge".as_ptr(),
-            kExprS128Not => return c"v128.not".as_ptr(),
-            kExprS128And => return c"v128.and".as_ptr(),
-            kExprS128AndNot => return c"v128.andnot".as_ptr(),
-            kExprS128Or => return c"v128.or".as_ptr(),
-            kExprS128Xor => return c"v128.xor".as_ptr(),
-            kExprS128Select => return c"v128.bitselect".as_ptr(),
-            kExprV128AnyTrue => return c"v128.any_true".as_ptr(),
-            kExprF32x4DemoteF64x2Zero => return c"f32x4.demote_f64x2_zero".as_ptr(),
-            kExprF64x2PromoteLowF32x4 => return c"f64x2.promote_low_f32x4".as_ptr(),
-            kExprI8x16Abs => return c"i8x16.abs".as_ptr(),
-            kExprI8x16Neg => return c"i8x16.neg".as_ptr(),
-            kExprI8x16Popcnt => return c"i8x16.popcnt".as_ptr(),
-            kExprI8x16AllTrue => return c"i8x16.all_true".as_ptr(),
-            kExprI8x16BitMask => return c"i8x16.bitmask".as_ptr(),
-            kExprI8x16SConvertI16x8 => return c"i8x16.narrow_i16x8_s".as_ptr(),
-            kExprI8x16UConvertI16x8 => return c"i8x16.narrow_i16x8_u".as_ptr(),
-            kExprF32x4Ceil => return c"f32x4.ceil".as_ptr(),
-            kExprF32x4Floor => return c"f32x4.floor".as_ptr(),
-            kExprF32x4Trunc => return c"f32x4.trunc".as_ptr(),
-            kExprF32x4NearestInt => return c"f32x4.nearest".as_ptr(),
-            kExprI8x16Shl => return c"i8x16.shl".as_ptr(),
-            kExprI8x16ShrS => return c"i8x16.shr_s".as_ptr(),
-            kExprI8x16ShrU => return c"i8x16.shr_u".as_ptr(),
-            kExprI8x16Add => return c"i8x16.add".as_ptr(),
-            kExprI8x16AddSatS => return c"i8x16.add_sat_s".as_ptr(),
-            kExprI8x16AddSatU => return c"i8x16.add_sat_u".as_ptr(),
-            kExprI8x16Sub => return c"i8x16.sub".as_ptr(),
-            kExprI8x16SubSatS => return c"i8x16.sub_sat_s".as_ptr(),
-            kExprI8x16SubSatU => return c"i8x16.sub_sat_u".as_ptr(),
-            kExprF64x2Ceil => return c"f64x2.ceil".as_ptr(),
-            kExprF64x2Floor => return c"f64x2.floor".as_ptr(),
-            kExprI8x16MinS => return c"i8x16.min_s".as_ptr(),
-            kExprI8x16MinU => return c"i8x16.min_u".as_ptr(),
-            kExprI8x16MaxS => return c"i8x16.max_s".as_ptr(),
-            kExprI8x16MaxU => return c"i8x16.max_u".as_ptr(),
-            kExprF64x2Trunc => return c"f64x2.trunc".as_ptr(),
-            kExprI8x16RoundingAverageU => return c"i8x16.avgr_u".as_ptr(),
-            kExprI16x8ExtAddPairwiseI8x16S => return c"i16x8.extadd_pairwise_i8x16_s".as_ptr(),
-            kExprI16x8ExtAddPairwiseI8x16U => return c"i16x8.extadd_pairwise_i8x16_u".as_ptr(),
-            kExprI32x4ExtAddPairwiseI16x8S => return c"i32x4.extadd_pairwise_i16x8_s".as_ptr(),
-            kExprI32x4ExtAddPairwiseI16x8U => return c"i32x4.extadd_pairwise_i16x8_u".as_ptr(),
-            kExprI16x8Abs => return c"i16x8.abs".as_ptr(),
-            kExprI16x8Neg => return c"i16x8.neg".as_ptr(),
-            kExprI16x8Q15MulRSatS => return c"i16x8.q15mulr_sat_s".as_ptr(),
-            kExprI16x8AllTrue => return c"i16x8.all_true".as_ptr(),
-            kExprI16x8BitMask => return c"i16x8.bitmask".as_ptr(),
-            kExprI16x8SConvertI32x4 => return c"i16x8.narrow_i32x4_s".as_ptr(),
-            kExprI16x8UConvertI32x4 => return c"i16x8.narrow_i32x4_u".as_ptr(),
-            kExprI16x8SConvertI8x16Low => return c"i16x8.extend_low_i8x16_s".as_ptr(),
-            kExprI16x8SConvertI8x16High => return c"i16x8.extend_high_i8x16_s".as_ptr(),
-            kExprI16x8UConvertI8x16Low => return c"i16x8.extend_low_i8x16_u".as_ptr(),
-            kExprI16x8UConvertI8x16High => return c"i16x8.extend_high_i8x16_u".as_ptr(),
-            kExprI16x8Shl => return c"i16x8.shl".as_ptr(),
-            kExprI16x8ShrS => return c"i16x8.shr_s".as_ptr(),
-            kExprI16x8ShrU => return c"i16x8.shr_u".as_ptr(),
-            kExprI16x8Add => return c"i16x8.add".as_ptr(),
-            kExprI16x8AddSatS => return c"i16x8.add_sat_s".as_ptr(),
-            kExprI16x8AddSatU => return c"i16x8.add_sat_u".as_ptr(),
-            kExprI16x8Sub => return c"i16x8.sub".as_ptr(),
-            kExprI16x8SubSatS => return c"i16x8.sub_sat_s".as_ptr(),
-            kExprI16x8SubSatU => return c"i16x8.sub_sat_u".as_ptr(),
-            kExprF64x2NearestInt => return c"f64x2.nearest".as_ptr(),
-            kExprI16x8Mul => return c"i16x8.mul".as_ptr(),
-            kExprI16x8MinS => return c"i16x8.min_s".as_ptr(),
-            kExprI16x8MinU => return c"i16x8.min_u".as_ptr(),
-            kExprI16x8MaxS => return c"i16x8.max_s".as_ptr(),
-            kExprI16x8MaxU => return c"i16x8.max_u".as_ptr(),
-            kExprI16x8RoundingAverageU => return c"i16x8.avgr_u".as_ptr(),
-            kExprI16x8ExtMulLowI8x16S => return c"i16x8.extmul_low_i8x16_s".as_ptr(),
-            kExprI16x8ExtMulHighI8x16S => return c"i16x8.extmul_high_i8x16_s".as_ptr(),
-            kExprI16x8ExtMulLowI8x16U => return c"i16x8.extmul_low_i8x16_u".as_ptr(),
-            kExprI16x8ExtMulHighI8x16U => return c"i16x8.extmul_high_i8x16_u".as_ptr(),
-            kExprI32x4Abs => return c"i32x4.abs".as_ptr(),
-            kExprI32x4Neg => return c"i32x4.neg".as_ptr(),
-            kExprI32x4AllTrue => return c"i32x4.all_true".as_ptr(),
-            kExprI32x4BitMask => return c"i32x4.bitmask".as_ptr(),
-            kExprI32x4SConvertI16x8Low => return c"i32x4.extend_low_i16x8_s".as_ptr(),
-            kExprI32x4SConvertI16x8High => return c"i32x4.extend_high_i16x8_s".as_ptr(),
-            kExprI32x4UConvertI16x8Low => return c"i32x4.extend_low_i16x8_u".as_ptr(),
-            kExprI32x4UConvertI16x8High => return c"i32x4.extend_high_i16x8_u".as_ptr(),
-            kExprI32x4Shl => return c"i32x4.shl".as_ptr(),
-            kExprI32x4ShrS => return c"i32x4.shr_s".as_ptr(),
-            kExprI32x4ShrU => return c"i32x4.shr_u".as_ptr(),
-            kExprI32x4Add => return c"i32x4.add".as_ptr(),
-            kExprI32x4Sub => return c"i32x4.sub".as_ptr(),
-            kExprI32x4Mul => return c"i32x4.mul".as_ptr(),
-            kExprI32x4MinS => return c"i32x4.min_s".as_ptr(),
-            kExprI32x4MinU => return c"i32x4.min_u".as_ptr(),
-            kExprI32x4MaxS => return c"i32x4.max_s".as_ptr(),
-            kExprI32x4MaxU => return c"i32x4.max_u".as_ptr(),
-            kExprI32x4DotI16x8S => return c"i32x4.dot_i16x8_s".as_ptr(),
-            kExprI32x4ExtMulLowI16x8S => return c"i32x4.extmul_low_i16x8_s".as_ptr(),
-            kExprI32x4ExtMulHighI16x8S => return c"i32x4.extmul_high_i16x8_s".as_ptr(),
-            kExprI32x4ExtMulLowI16x8U => return c"i32x4.extmul_low_i16x8_u".as_ptr(),
-            kExprI32x4ExtMulHighI16x8U => return c"i32x4.extmul_high_i16x8_u".as_ptr(),
-            kExprI64x2Abs => return c"i64x2.abs".as_ptr(),
-            kExprI64x2Neg => return c"i64x2.neg".as_ptr(),
-            kExprI64x2AllTrue => return c"i64x2.all_true".as_ptr(),
-            kExprI64x2BitMask => return c"i64x2.bitmask".as_ptr(),
-            kExprI64x2SConvertI32x4Low => return c"i64x2.extend_low_i32x4_s".as_ptr(),
-            kExprI64x2SConvertI32x4High => return c"i64x2.extend_high_i32x4_s".as_ptr(),
-            kExprI64x2UConvertI32x4Low => return c"i64x2.extend_low_i32x4_u".as_ptr(),
-            kExprI64x2UConvertI32x4High => return c"i64x2.extend_high_i32x4_u".as_ptr(),
-            kExprI64x2Shl => return c"i64x2.shl".as_ptr(),
-            kExprI64x2ShrS => return c"i64x2.shr_s".as_ptr(),
-            kExprI64x2ShrU => return c"i64x2.shr_u".as_ptr(),
-            kExprI64x2Add => return c"i64x2.add".as_ptr(),
-            kExprI64x2Sub => return c"i64x2.sub".as_ptr(),
-            kExprI64x2Mul => return c"i64x2.mul".as_ptr(),
-            kExprI64x2Eq => return c"i64x2.eq".as_ptr(),
-            kExprI64x2Ne => return c"i64x2.ne".as_ptr(),
-            kExprI64x2LtS => return c"i64x2.lt_s".as_ptr(),
-            kExprI64x2GtS => return c"i64x2.gt_s".as_ptr(),
-            kExprI64x2LeS => return c"i64x2.le_s".as_ptr(),
-            kExprI64x2GeS => return c"i64x2.ge_s".as_ptr(),
-            kExprI64x2ExtMulLowI32x4S => return c"i64x2.extmul_low_i32x4_s".as_ptr(),
-            kExprI64x2ExtMulHighI32x4S => return c"i64x2.extmul_high_i32x4_s".as_ptr(),
-            kExprI64x2ExtMulLowI32x4U => return c"i64x2.extmul_low_i32x4_u".as_ptr(),
-            kExprI64x2ExtMulHighI32x4U => return c"i64x2.extmul_high_i32x4_u".as_ptr(),
-            kExprF32x4Abs => return c"f32x4.abs".as_ptr(),
-            kExprF32x4Neg => return c"f32x4.neg".as_ptr(),
-            kExprF32x4Sqrt => return c"f32x4.sqrt".as_ptr(),
-            kExprF32x4Add => return c"f32x4.add".as_ptr(),
-            kExprF32x4Sub => return c"f32x4.sub".as_ptr(),
-            kExprF32x4Mul => return c"f32x4.mul".as_ptr(),
-            kExprF32x4Div => return c"f32x4.div".as_ptr(),
-            kExprF32x4Min => return c"f32x4.min".as_ptr(),
-            kExprF32x4Max => return c"f32x4.max".as_ptr(),
-            kExprF32x4Pmin => return c"f32x4.pmin".as_ptr(),
-            kExprF32x4Pmax => return c"f32x4.pmax".as_ptr(),
-            kExprF64x2Abs => return c"f64x2.abs".as_ptr(),
-            kExprF64x2Neg => return c"f64x2.neg".as_ptr(),
-            kExprF64x2Sqrt => return c"f64x2.sqrt".as_ptr(),
-            kExprF64x2Add => return c"f64x2.add".as_ptr(),
-            kExprF64x2Sub => return c"f64x2.sub".as_ptr(),
-            kExprF64x2Mul => return c"f64x2.mul".as_ptr(),
-            kExprF64x2Div => return c"f64x2.div".as_ptr(),
-            kExprF64x2Min => return c"f64x2.min".as_ptr(),
-            kExprF64x2Max => return c"f64x2.max".as_ptr(),
-            kExprF64x2Pmin => return c"f64x2.pmin".as_ptr(),
-            kExprF64x2Pmax => return c"f64x2.pmax".as_ptr(),
-            kExprI32x4SConvertF32x4 => return c"i32x4.trunc_sat_f32x4_s".as_ptr(),
-            kExprI32x4UConvertF32x4 => return c"i32x4.trunc_sat_f32x4_u".as_ptr(),
-            kExprF32x4SConvertI32x4 => return c"f32x4.convert_i32x4_s".as_ptr(),
-            kExprF32x4UConvertI32x4 => return c"f32x4.convert_i32x4_u".as_ptr(),
-            kExprI32x4TruncSatF64x2SZero => return c"i32x4.trunc_sat_f64x2_s_zero".as_ptr(),
-            kExprI32x4TruncSatF64x2UZero => return c"i32x4.trunc_sat_f64x2_u_zero".as_ptr(),
-            kExprF64x2ConvertLowI32x4S => return c"f64x2.convert_low_i32x4_s".as_ptr(),
-            kExprF64x2ConvertLowI32x4U => return c"f64x2.convert_low_i32x4_u".as_ptr(),
-            kExprI8x16RelaxedSwizzle => return c"i8x16.relaxed_swizzle".as_ptr(),
-            kExprI32x4RelaxedTruncF32x4S => return c"i32x4.relaxed_trunc_f32x4_s".as_ptr(),
-            kExprI32x4RelaxedTruncF32x4U => return c"i32x4.relaxed_trunc_f32x4_u".as_ptr(),
-            kExprI32x4RelaxedTruncF64x2SZero => return c"i32x4.relaxed_trunc_f64x2_s_zero".as_ptr(),
-            kExprI32x4RelaxedTruncF64x2UZero => return c"i32x4.relaxed_trunc_f64x2_u_zero".as_ptr(),
-            kExprF32x4Qfma => return c"f32x4.qfma".as_ptr(),
-            kExprF32x4Qfms => return c"f32x4.qfms".as_ptr(),
-            kExprF64x2Qfma => return c"f64x2.qfma".as_ptr(),
-            kExprF64x2Qfms => return c"f64x2.qfms".as_ptr(),
-            kExprI8x16RelaxedLaneSelect => return c"i8x16.relaxed_laneselect".as_ptr(),
-            kExprI16x8RelaxedLaneSelect => return c"i16x8.relaxed_laneselect".as_ptr(),
-            kExprI32x4RelaxedLaneSelect => return c"i32x4.relaxed_laneselect".as_ptr(),
-            kExprI64x2RelaxedLaneSelect => return c"i64x2.relaxed_laneselect".as_ptr(),
-            kExprF32x4RelaxedMin => return c"f32x4.relaxed_min".as_ptr(),
-            kExprF32x4RelaxedMax => return c"f32x4.relaxed_max".as_ptr(),
-            kExprF64x2RelaxedMin => return c"f64x2.relaxed_min".as_ptr(),
-            kExprF64x2RelaxedMax => return c"f64x2.relaxed_max".as_ptr(),
-            kExprI16x8RelaxedQ15MulRS => return c"i16x8.relaxed_q15mulr_s".as_ptr(),
-            kExprI16x8DotI8x16I7x16S => return c"i16x8.dot_i8x16_i7x16_s".as_ptr(),
-            kExprI32x4DotI8x16I7x16AddS => return c"i32x4.dot_i8x16_i7x16_add_s".as_ptr(),
-            kExprF16x8Splat => return c"f16x8.splat".as_ptr(),
-            kExprF16x8Abs => return c"f16x8.abs".as_ptr(),
-            kExprF16x8Neg => return c"f16x8.neg".as_ptr(),
-            kExprF16x8Sqrt => return c"f16x8.sqrt".as_ptr(),
-            kExprF16x8Ceil => return c"f16x8.ceil".as_ptr(),
-            kExprF16x8Floor => return c"f16x8.floor".as_ptr(),
-            kExprF16x8Trunc => return c"f16x8.trunc".as_ptr(),
-            kExprF16x8NearestInt => return c"f16x8.nearest".as_ptr(),
-            kExprF16x8Eq => return c"f16x8.eq".as_ptr(),
-            kExprF16x8Ne => return c"f16x8.ne".as_ptr(),
-            kExprF16x8Lt => return c"f16x8.lt".as_ptr(),
-            kExprF16x8Gt => return c"f16x8.gt".as_ptr(),
-            kExprF16x8Le => return c"f16x8.le".as_ptr(),
-            kExprF16x8Ge => return c"f16x8.ge".as_ptr(),
-            kExprF16x8Add => return c"f16x8.add".as_ptr(),
-            kExprF16x8Sub => return c"f16x8.sub".as_ptr(),
-            kExprF16x8Mul => return c"f16x8.mul".as_ptr(),
-            kExprF16x8Div => return c"f16x8.div".as_ptr(),
-            kExprF16x8Min => return c"f16x8.min".as_ptr(),
-            kExprF16x8Max => return c"f16x8.max".as_ptr(),
-            kExprF16x8Pmin => return c"f16x8.pmin".as_ptr(),
-            kExprF16x8Pmax => return c"f16x8.pmax".as_ptr(),
-            kExprI16x8SConvertF16x8 => return c"i16x8.trunc_sat_f16x8_s".as_ptr(),
-            kExprI16x8UConvertF16x8 => return c"i16x8.trunc_sat_f16x8_u".as_ptr(),
-            kExprF16x8SConvertI16x8 => return c"f16x8.convert_i16x8_s".as_ptr(),
-            kExprF16x8UConvertI16x8 => return c"f16x8.convert_i16x8_u".as_ptr(),
-            kExprF16x8DemoteF32x4Zero => return c"f16x8.demote_f32x4_zero".as_ptr(),
-            kExprF16x8DemoteF64x2Zero => return c"f16x8.demote_f64x2_zero".as_ptr(),
-            kExprF32x4PromoteLowF16x8 => return c"f32x4.promote_low_f16x8".as_ptr(),
-            kExprF16x8Qfma => return c"f16x8.madd".as_ptr(),
-            kExprF16x8Qfms => return c"f16x8.nmadd".as_ptr(),
-            kExprI8x16ExtractLaneS => return c"i8x16.extract_lane_s".as_ptr(),
-            kExprI8x16ExtractLaneU => return c"i8x16.extract_lane_u".as_ptr(),
-            kExprI16x8ExtractLaneS => return c"i16x8.extract_lane_s".as_ptr(),
-            kExprI16x8ExtractLaneU => return c"i16x8.extract_lane_u".as_ptr(),
-            kExprI32x4ExtractLane => return c"i32x4.extract_lane".as_ptr(),
-            kExprI64x2ExtractLane => return c"i64x2.extract_lane".as_ptr(),
-            kExprF32x4ExtractLane => return c"f32x4.extract_lane".as_ptr(),
-            kExprF64x2ExtractLane => return c"f64x2.extract_lane".as_ptr(),
-            kExprF16x8ExtractLane => return c"f16x8.extract_lane".as_ptr(),
-            kExprI8x16ReplaceLane => return c"i8x16.replace_lane".as_ptr(),
-            kExprI16x8ReplaceLane => return c"i16x8.replace_lane".as_ptr(),
-            kExprI32x4ReplaceLane => return c"i32x4.replace_lane".as_ptr(),
-            kExprI64x2ReplaceLane => return c"i64x2.replace_lane".as_ptr(),
-            kExprF32x4ReplaceLane => return c"f32x4.replace_lane".as_ptr(),
-            kExprF64x2ReplaceLane => return c"f64x2.replace_lane".as_ptr(),
-            kExprF16x8ReplaceLane => return c"f16x8.replace_lane".as_ptr(),
-            kExprI8x16Shuffle => return c"i8x16.shuffle".as_ptr(),
-            kExprS128LoadMem => return c"v128.load".as_ptr(),
-            kExprS128Load8x8S => return c"v128.load8x8_s".as_ptr(),
-            kExprS128Load8x8U => return c"v128.load8x8_u".as_ptr(),
-            kExprS128Load16x4S => return c"v128.load16x4_s".as_ptr(),
-            kExprS128Load16x4U => return c"v128.load16x4_u".as_ptr(),
-            kExprS128Load32x2S => return c"v128.load32x2_s".as_ptr(),
-            kExprS128Load32x2U => return c"v128.load32x2_u".as_ptr(),
-            kExprS128Load8Splat => return c"v128.load8_splat".as_ptr(),
-            kExprS128Load16Splat => return c"v128.load16_splat".as_ptr(),
-            kExprS128Load32Splat => return c"v128.load32_splat".as_ptr(),
-            kExprS128Load64Splat => return c"v128.load64_splat".as_ptr(),
-            kExprS128StoreMem => return c"v128.store".as_ptr(),
-            kExprS128Load32Zero => return c"v128.load32_zero".as_ptr(),
-            kExprS128Load64Zero => return c"v128.load64_zero".as_ptr(),
-            kExprS128Load8Lane => return c"v128.load8_lane".as_ptr(),
-            kExprS128Load16Lane => return c"v128.load16_lane".as_ptr(),
-            kExprS128Load32Lane => return c"v128.load32_lane".as_ptr(),
-            kExprS128Load64Lane => return c"v128.load64_lane".as_ptr(),
-            kExprS128Store8Lane => return c"v128.store8_lane".as_ptr(),
-            kExprS128Store16Lane => return c"v128.store16_lane".as_ptr(),
-            kExprS128Store32Lane => return c"v128.store32_lane".as_ptr(),
-            kExprS128Store64Lane => return c"v128.store64_lane".as_ptr(),
-            kExprS128Const => return c"v128.const".as_ptr(),
-            kExprAtomicNotify => return c"memory.atomic.notify".as_ptr(),
-            kExprI32AtomicWait => return c"memory.atomic.wait32".as_ptr(),
-            kExprI64AtomicWait => return c"memory.atomic.wait64".as_ptr(),
-            kExprI32AtomicLoad => return c"i32.atomic.load".as_ptr(),
-            kExprI64AtomicLoad => return c"i64.atomic.load".as_ptr(),
-            kExprI32AtomicLoad8U => return c"i32.atomic.load8_u".as_ptr(),
-            kExprI32AtomicLoad16U => return c"i32.atomic.load16_u".as_ptr(),
-            kExprI64AtomicLoad8U => return c"i64.atomic.load8_u".as_ptr(),
-            kExprI64AtomicLoad16U => return c"i64.atomic.load16_u".as_ptr(),
-            kExprI64AtomicLoad32U => return c"i64.atomic.load32_u".as_ptr(),
-            kExprI32AtomicStore => return c"i32.atomic.store".as_ptr(),
-            kExprI64AtomicStore => return c"i64.atomic.store".as_ptr(),
-            kExprI32AtomicStore8U => return c"i32.atomic.store8".as_ptr(),
-            kExprI32AtomicStore16U => return c"i32.atomic.store16".as_ptr(),
-            kExprI64AtomicStore8U => return c"i64.atomic.store8".as_ptr(),
-            kExprI64AtomicStore16U => return c"i64.atomic.store16".as_ptr(),
-            kExprI64AtomicStore32U => return c"i64.atomic.store32".as_ptr(),
-            kExprI32AtomicAdd => return c"i32.atomic.rmw.add".as_ptr(),
-            kExprI64AtomicAdd => return c"i64.atomic.rmw.add".as_ptr(),
-            kExprI32AtomicAdd8U => return c"i32.atomic.rmw8.add_u".as_ptr(),
-            kExprI32AtomicAdd16U => return c"i32.atomic.rmw16.add_u".as_ptr(),
-            kExprI64AtomicAdd8U => return c"i64.atomic.rmw8.add_u".as_ptr(),
-            kExprI64AtomicAdd16U => return c"i64.atomic.rmw16.add_u".as_ptr(),
-            kExprI64AtomicAdd32U => return c"i64.atomic.rmw32.add_u".as_ptr(),
-            kExprI32AtomicSub => return c"i32.atomic.rmw.sub".as_ptr(),
-            kExprI64AtomicSub => return c"i64.atomic.rmw.sub".as_ptr(),
-            kExprI32AtomicSub8U => return c"i32.atomic.rmw8.sub_u".as_ptr(),
-            kExprI32AtomicSub16U => return c"i32.atomic.rmw16.sub_u".as_ptr(),
-            kExprI64AtomicSub8U => return c"i64.atomic.rmw8.sub_u".as_ptr(),
-            kExprI64AtomicSub16U => return c"i64.atomic.rmw16.sub_u".as_ptr(),
-            kExprI64AtomicSub32U => return c"i64.atomic.rmw32.sub_u".as_ptr(),
-            kExprI32AtomicAnd => return c"i32.atomic.rmw.and".as_ptr(),
-            kExprI64AtomicAnd => return c"i64.atomic.rmw.and".as_ptr(),
-            kExprI32AtomicAnd8U => return c"i32.atomic.rmw8.and_u".as_ptr(),
-            kExprI32AtomicAnd16U => return c"i32.atomic.rmw16.and_u".as_ptr(),
-            kExprI64AtomicAnd8U => return c"i64.atomic.rmw8.and_u".as_ptr(),
-            kExprI64AtomicAnd16U => return c"i64.atomic.rmw16.and_u".as_ptr(),
-            kExprI64AtomicAnd32U => return c"i64.atomic.rmw32.and_u".as_ptr(),
-            kExprI32AtomicOr => return c"i32.atomic.rmw.or".as_ptr(),
-            kExprI64AtomicOr => return c"i64.atomic.rmw.or".as_ptr(),
-            kExprI32AtomicOr8U => return c"i32.atomic.rmw8.or_u".as_ptr(),
-            kExprI32AtomicOr16U => return c"i32.atomic.rmw16.or_u".as_ptr(),
-            kExprI64AtomicOr8U => return c"i64.atomic.rmw8.or_u".as_ptr(),
-            kExprI64AtomicOr16U => return c"i64.atomic.rmw16.or_u".as_ptr(),
-            kExprI64AtomicOr32U => return c"i64.atomic.rmw32.or_u".as_ptr(),
-            kExprI32AtomicXor => return c"i32.atomic.rmw.xor".as_ptr(),
-            kExprI64AtomicXor => return c"i64.atomic.rmw.xor".as_ptr(),
-            kExprI32AtomicXor8U => return c"i32.atomic.rmw8.xor_u".as_ptr(),
-            kExprI32AtomicXor16U => return c"i32.atomic.rmw16.xor_u".as_ptr(),
-            kExprI64AtomicXor8U => return c"i64.atomic.rmw8.xor_u".as_ptr(),
-            kExprI64AtomicXor16U => return c"i64.atomic.rmw16.xor_u".as_ptr(),
-            kExprI64AtomicXor32U => return c"i64.atomic.rmw32.xor_u".as_ptr(),
-            kExprI32AtomicExchange => return c"i32.atomic.rmw.xchg".as_ptr(),
-            kExprI64AtomicExchange => return c"i64.atomic.rmw.xchg".as_ptr(),
-            kExprI32AtomicExchange8U => return c"i32.atomic.rmw8.xchg_u".as_ptr(),
-            kExprI32AtomicExchange16U => return c"i32.atomic.rmw16.xchg_u".as_ptr(),
-            kExprI64AtomicExchange8U => return c"i64.atomic.rmw8.xchg_u".as_ptr(),
-            kExprI64AtomicExchange16U => return c"i64.atomic.rmw16.xchg_u".as_ptr(),
-            kExprI64AtomicExchange32U => return c"i64.atomic.rmw32.xchg_u".as_ptr(),
-            kExprI32AtomicCompareExchange => return c"i32.atomic.rmw.cmpxchg".as_ptr(),
-            kExprI64AtomicCompareExchange => return c"i64.atomic.rmw.cmpxchg".as_ptr(),
-            kExprI32AtomicCompareExchange8U => return c"i32.atomic.rmw8.cmpxchg_u".as_ptr(),
-            kExprI32AtomicCompareExchange16U => return c"i32.atomic.rmw16.cmpxchg_u".as_ptr(),
-            kExprI64AtomicCompareExchange8U => return c"i64.atomic.rmw8.cmpxchg_u".as_ptr(),
-            kExprI64AtomicCompareExchange16U => return c"i64.atomic.rmw16.cmpxchg_u".as_ptr(),
-            kExprI64AtomicCompareExchange32U => return c"i64.atomic.rmw32.cmpxchg_u".as_ptr(),
-            kExprAtomicFence => return c"atomic.fence".as_ptr(),
-            kExprI32SConvertSatF32 => return c"i32.trunc_sat_f32_s".as_ptr(),
-            kExprI32UConvertSatF32 => return c"i32.trunc_sat_f32_u".as_ptr(),
-            kExprI32SConvertSatF64 => return c"i32.trunc_sat_f64_s".as_ptr(),
-            kExprI32UConvertSatF64 => return c"i32.trunc_sat_f64_u".as_ptr(),
-            kExprI64SConvertSatF32 => return c"i64.trunc_sat_f32_s".as_ptr(),
-            kExprI64UConvertSatF32 => return c"i64.trunc_sat_f32_u".as_ptr(),
-            kExprI64SConvertSatF64 => return c"i64.trunc_sat_f64_s".as_ptr(),
-            kExprI64UConvertSatF64 => return c"i64.trunc_sat_f64_u".as_ptr(),
-            kExprDataDrop => return c"data.drop".as_ptr(),
-            kExprTableInit => return c"table.init".as_ptr(),
-            kExprElemDrop => return c"elem.drop".as_ptr(),
-            kExprTableCopy => return c"table.copy".as_ptr(),
-            kExprTableSize => return c"table.size".as_ptr(),
-            kExprI64Add128 => return c"i64.add128".as_ptr(),
-            kExprI64Sub128 => return c"i64.sub128".as_ptr(),
-            kExprI64MulWideS => return c"i64.mul_wide_s".as_ptr(),
-            kExprI64MulWideU => return c"i64.mul_wide_u".as_ptr(),
-            kExprMemoryInit => return c"memory.init".as_ptr(),
-            kExprMemoryCopy => return c"memory.copy".as_ptr(),
-            kExprMemoryFill => return c"memory.fill".as_ptr(),
-            kExprTableGrow => return c"table.grow".as_ptr(),
-            kExprTableFill => return c"table.fill".as_ptr(),
-            kExprStructNew => return c"struct.new".as_ptr(),
-            kExprStructNewDefault => return c"struct.new_default".as_ptr(),
-            kExprStructGet => return c"struct.get".as_ptr(),
-            kExprStructGetS => return c"struct.get_s".as_ptr(),
-            kExprStructGetU => return c"struct.get_u".as_ptr(),
-            kExprStructSet => return c"struct.set".as_ptr(),
-            kExprArrayNew => return c"array.new".as_ptr(),
-            kExprArrayNewDefault => return c"array.new_default".as_ptr(),
-            kExprArrayNewFixed => return c"array.new_fixed".as_ptr(),
-            kExprArrayNewData => return c"array.new_data".as_ptr(),
-            kExprArrayNewElem => return c"array.new_elem".as_ptr(),
-            kExprArrayGet => return c"array.get".as_ptr(),
-            kExprArrayGetS => return c"array.get_s".as_ptr(),
-            kExprArrayGetU => return c"array.get_u".as_ptr(),
-            kExprArraySet => return c"array.set".as_ptr(),
-            kExprArrayLen => return c"array.len".as_ptr(),
-            kExprArrayFill => return c"array.fill".as_ptr(),
-            kExprArrayCopy => return c"array.copy".as_ptr(),
-            kExprArrayInitData => return c"array.init_data".as_ptr(),
-            kExprArrayInitElem => return c"array.init_elem".as_ptr(),
-            kExprRefTest => return c"ref.test".as_ptr(),
-            kExprRefTestNull => return c"ref.test null".as_ptr(),
-            kExprRefCast => return c"ref.cast".as_ptr(),
-            kExprRefCastNull => return c"ref.cast null".as_ptr(),
-            kExprBrOnCast => return c"br_on_cast".as_ptr(),
-            kExprBrOnCastFail => return c"br_on_cast_fail".as_ptr(),
-            kExprAnyConvertExtern => return c"any.convert_extern".as_ptr(),
-            kExprExternConvertAny => return c"extern.convert_any".as_ptr(),
-            kExprRefI31 => return c"ref.i31".as_ptr(),
-            kExprI31GetS => return c"i31.get_s".as_ptr(),
-            kExprI31GetU => return c"i31.get_u".as_ptr(),
-            kExprRefI31Shared => return c"ref.i31_shared".as_ptr(),
-            kExprStructNewDesc => return c"struct.new_desc".as_ptr(),
-            kExprStructNewDefaultDesc => return c"struct.new_default_desc".as_ptr(),
-            kExprRefGetDesc => return c"ref.get_desc".as_ptr(),
-            kExprRefCastDescEq => return c"ref.cast_desc_eq".as_ptr(),
-            kExprRefCastDescEqNull => return c"ref.cast_desc_eq null".as_ptr(),
-            kExprBrOnCastDescEq => return c"br_on_cast_desc_eq".as_ptr(),
-            kExprBrOnCastDescEqFail => return c"br_on_cast_desc_eq_fail".as_ptr(),
-            kExprRefCastNop => return c"ref.cast_nop".as_ptr(),
-            kExprStringNewUtf8 => return c"string.new_utf8".as_ptr(),
-            kExprStringNewWtf16 => return c"string.new_wtf16".as_ptr(),
-            kExprStringConst => return c"string.const".as_ptr(),
-            kExprStringMeasureUtf8 => return c"string.measure_utf8".as_ptr(),
-            kExprStringMeasureWtf8 => return c"string.measure_wtf8".as_ptr(),
-            kExprStringMeasureWtf16 => return c"string.measure_wtf16".as_ptr(),
-            kExprStringEncodeUtf8 => return c"string.encode_utf8".as_ptr(),
-            kExprStringEncodeWtf16 => return c"string.encode_wtf16".as_ptr(),
-            kExprStringConcat => return c"string.concat".as_ptr(),
-            kExprStringEq => return c"string.eq".as_ptr(),
-            kExprStringIsUSVSequence => return c"string.is_usv_sequence".as_ptr(),
-            kExprStringNewLossyUtf8 => return c"string.new_lossy_utf8".as_ptr(),
-            kExprStringNewWtf8 => return c"string.new_wtf8".as_ptr(),
-            kExprStringEncodeLossyUtf8 => return c"string.encode_lossy_utf8".as_ptr(),
-            kExprStringEncodeWtf8 => return c"string.encode_wtf8".as_ptr(),
-            kExprStringNewUtf8Try => return c"string.new_utf8_try".as_ptr(),
-            kExprStringAsWtf8 => return c"string.as_wtf8".as_ptr(),
-            kExprStringViewWtf8Advance => return c"stringview_wtf8.advance".as_ptr(),
-            kExprStringViewWtf8EncodeUtf8 => return c"stringview_wtf8.encode_utf8".as_ptr(),
-            kExprStringViewWtf8Slice => return c"stringview_wtf8.slice".as_ptr(),
-            kExprStringViewWtf8EncodeLossyUtf8 => return c"stringview_wtf8.encode_lossy_utf8".as_ptr(),
-            kExprStringViewWtf8EncodeWtf8 => return c"stringview_wtf8.encode_wtf8".as_ptr(),
-            kExprStringAsWtf16 => return c"string.as_wtf16".as_ptr(),
-            kExprStringViewWtf16Length => return c"stringview_wtf16.length".as_ptr(),
-            kExprStringViewWtf16GetCodeunit => return c"stringview_wtf16.get_codeunit".as_ptr(),
-            kExprStringViewWtf16Encode => return c"stringview_wtf16.encode".as_ptr(),
-            kExprStringViewWtf16Slice => return c"stringview_wtf16.slice".as_ptr(),
-            kExprStringAsIter => return c"string.as_iter".as_ptr(),
-            kExprStringViewIterNext => return c"stringview_iter.next".as_ptr(),
-            kExprStringViewIterAdvance => return c"stringview_iter.advance".as_ptr(),
-            kExprStringViewIterRewind => return c"stringview_iter.rewind".as_ptr(),
-            kExprStringViewIterSlice => return c"stringview_iter.slice".as_ptr(),
-            kExprStringCompare => return c"string.compare".as_ptr(),
-            kExprStringFromCodePoint => return c"string.from_code_point".as_ptr(),
-            kExprStringHash => return c"string.hash".as_ptr(),
-            kExprStringNewUtf8Array => return c"string.new_utf8_array".as_ptr(),
-            kExprStringNewWtf16Array => return c"string.new_wtf16_array".as_ptr(),
-            kExprStringEncodeUtf8Array => return c"string.encode_utf8_array".as_ptr(),
-            kExprStringEncodeWtf16Array => return c"string.encode_wtf16_array".as_ptr(),
-            kExprStringNewLossyUtf8Array => return c"string.new_lossy_utf8_array".as_ptr(),
-            kExprStringNewWtf8Array => return c"string.new_wtf8_array".as_ptr(),
-            kExprStringEncodeLossyUtf8Array => return c"string.encode_lossy_utf8_array".as_ptr(),
-            kExprStringEncodeWtf8Array => return c"string.encode_wtf8_array".as_ptr(),
-            kExprStringNewUtf8ArrayTry => return c"string.new_utf8_array_try".as_ptr(),
-            kExprPause => return c"pause".as_ptr(),
-            kExprStructWait => return c"struct.wait".as_ptr(),
-            kExprWaitqueueNotify => return c"waitqueue.notify".as_ptr(),
-            kExprWaitqueueNew => return c"waitqueue.new".as_ptr(),
-            kExprArrayWait => return c"array.wait".as_ptr(),
-            kExprPublish => return c"publish".as_ptr(),
-            kExprStructAtomicGet => return c"struct.atomic.get".as_ptr(),
-            kExprStructAtomicGetS => return c"struct.atomic.get_s".as_ptr(),
-            kExprStructAtomicGetU => return c"struct.atomic.get_u".as_ptr(),
-            kExprStructAtomicSet => return c"struct.atomic.set".as_ptr(),
-            kExprStructAtomicAdd => return c"struct.atomic.rmw.add".as_ptr(),
-            kExprStructAtomicSub => return c"struct.atomic.rmw.sub".as_ptr(),
-            kExprStructAtomicAnd => return c"struct.atomic.rmw.and".as_ptr(),
-            kExprStructAtomicOr => return c"struct.atomic.rmw.or".as_ptr(),
-            kExprStructAtomicXor => return c"struct.atomic.rmw.xor".as_ptr(),
-            kExprStructAtomicExchange => return c"struct.atomic.rmw.xchg".as_ptr(),
-            kExprStructAtomicCompareExchange => return c"struct.atomic.rmw.cmpxchg".as_ptr(),
-            kExprArrayAtomicGet => return c"array.atomic.get".as_ptr(),
-            kExprArrayAtomicGetS => return c"array.atomic.get_s".as_ptr(),
-            kExprArrayAtomicGetU => return c"array.atomic.get_u".as_ptr(),
-            kExprArrayAtomicSet => return c"array.atomic.set".as_ptr(),
-            kExprArrayAtomicAdd => return c"array.atomic.rmw.add".as_ptr(),
-            kExprArrayAtomicSub => return c"array.atomic.rmw.sub".as_ptr(),
-            kExprArrayAtomicAnd => return c"array.atomic.rmw.and".as_ptr(),
-            kExprArrayAtomicOr => return c"array.atomic.rmw.or".as_ptr(),
-            kExprArrayAtomicXor => return c"array.atomic.rmw.xor".as_ptr(),
-            kExprArrayAtomicExchange => return c"array.atomic.rmw.xchg".as_ptr(),
-            kExprArrayAtomicCompareExchange => return c"array.atomic.rmw.cmpxchg".as_ptr(),
-            kExprI32SExtendI8 => return c"i32.extend8_s".as_ptr(),
-            kExprI32SExtendI16 => return c"i32.extend16_s".as_ptr(),
-            kExprI64SExtendI8 => return c"i64.extend8_s".as_ptr(),
-            kExprI64SExtendI16 => return c"i64.extend16_s".as_ptr(),
-            kExprI64SExtendI32 => return c"i64.extend32_s".as_ptr(),
-            kExprContNew => return c"cont.new".as_ptr(),
-            kExprContBind => return c"cont.bind".as_ptr(),
-            kExprSuspend => return c"suspend".as_ptr(),
-            kExprResume => return c"resume".as_ptr(),
-            kExprResumeThrow => return c"resume_throw".as_ptr(),
-            kExprResumeThrowRef => return c"resume_throw_ref".as_ptr(),
-            kExprSwitch => return c"switch".as_ptr(),
-            kNumericPrefix | kSimdPrefix | kAtomicPrefix | kGCPrefix => return c"unknown".as_ptr(),
-            _ => {}
-        }
-        // Even though the switch above handles all well-defined enum values,
-        // random modules (e.g. fuzzer generated) can call this function with
-        // random (invalid) opcodes. Handle those here:
-        c"invalid opcode".as_ptr()
-    }
-
-    #[inline]
-    pub unsafe fn IsPrefixOpcode(opcode: WasmOpcode) -> bool {
-        match opcode {
-            kGCPrefix | kNumericPrefix | kSimdPrefix | kAtomicPrefix => true,
-            _ => false,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn IsBreakable(opcode: WasmOpcode) -> bool {
-        match opcode {
-            kExprBlock | kExprTry | kExprCatch | kExprLoop | kExprElse => false,
-            _ => true,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn IsRelaxedSimdOpcode(opcode: WasmOpcode) -> bool {
-        // Relaxed SIMD opcodes have the SIMD prefix (0xfd) shifted by 12 bits, and
-        // nibble 3 must be 0x1. I.e. their encoded opcode is in [0xfd100, 0xfd1ff].
-        const { assert!(kSimdPrefix as i32 == 0xfd) };
-        (opcode & 0xfff00) == 0xfd100
-    }
-
-    #[inline]
-    pub unsafe fn IsFP16SimdOpcode(opcode: WasmOpcode) -> bool {
-        (opcode as i32 >= kExprF16x8Splat as i32 && opcode as i32 <= kExprF16x8ReplaceLane as i32)
-            || (opcode as i32 >= kExprF16x8Abs as i32 && opcode as i32 <= kExprF16x8Qfms as i32)
-    }
-
-    #[inline]
-    pub unsafe fn IsAtomicRmwOpcode(opcode: WasmOpcode) -> bool {
-        // Read-modify-write operations are the atomic binary operations
-        // (add, sub, and, or, xor, xchg) and compare-exchange.
-        opcode as i32 >= kExprI32AtomicAdd as i32 && opcode as i32 <= kExprI64AtomicCompareExchange32U as i32
-    }
-
-    /// Extract the prefix byte (or 0x00) from a {WasmOpcode}.
-    #[inline]
-    pub unsafe fn ExtractPrefix(opcode: WasmOpcode) -> u8 {
-        // See comment on {WasmOpcode} for the encoding.
-        (if opcode as i32 > 0xffff { opcode as i32 >> 12 } else { opcode as i32 >> 8 }) as u8
-    }
-}
-
-pub type WasmOpcodeSig = u8;
-pub const kSigEnum_None: WasmOpcodeSig = 0;
-pub const kSigEnum_s_s: WasmOpcodeSig = 1;
-pub const kSigEnum_s_f: WasmOpcodeSig = 2;
-pub const kSigEnum_s_d: WasmOpcodeSig = 3;
-pub const kSigEnum_s_ss: WasmOpcodeSig = 4;
-pub const kSigEnum_s_i: WasmOpcodeSig = 5;
-pub const kSigEnum_s_l: WasmOpcodeSig = 6;
-pub const kSigEnum_s_si: WasmOpcodeSig = 7;
-pub const kSigEnum_i_s: WasmOpcodeSig = 8;
-pub const kSigEnum_v_is: WasmOpcodeSig = 9;
-pub const kSigEnum_s_sss: WasmOpcodeSig = 10;
-pub const kSigEnum_s_is: WasmOpcodeSig = 11;
-pub const kSigEnum_d_d: WasmOpcodeSig = 12;
-pub const kSigEnum_d_dd: WasmOpcodeSig = 13;
-pub const kSigEnum_d_f: WasmOpcodeSig = 14;
-pub const kSigEnum_d_i: WasmOpcodeSig = 15;
-pub const kSigEnum_d_id: WasmOpcodeSig = 16;
-pub const kSigEnum_d_l: WasmOpcodeSig = 17;
-pub const kSigEnum_f_d: WasmOpcodeSig = 18;
-pub const kSigEnum_f_f: WasmOpcodeSig = 19;
-pub const kSigEnum_f_ff: WasmOpcodeSig = 20;
-pub const kSigEnum_f_i: WasmOpcodeSig = 21;
-pub const kSigEnum_f_if: WasmOpcodeSig = 22;
-pub const kSigEnum_f_l: WasmOpcodeSig = 23;
-pub const kSigEnum_i_a: WasmOpcodeSig = 24;
-pub const kSigEnum_i_ci: WasmOpcodeSig = 25;
-pub const kSigEnum_i_d: WasmOpcodeSig = 26;
-pub const kSigEnum_i_dd: WasmOpcodeSig = 27;
-pub const kSigEnum_i_f: WasmOpcodeSig = 28;
-pub const kSigEnum_i_ff: WasmOpcodeSig = 29;
-pub const kSigEnum_i_i: WasmOpcodeSig = 30;
-pub const kSigEnum_i_ii: WasmOpcodeSig = 31;
-pub const kSigEnum_i_iii: WasmOpcodeSig = 32;
-pub const kSigEnum_i_iil: WasmOpcodeSig = 33;
-pub const kSigEnum_i_ill: WasmOpcodeSig = 34;
-pub const kSigEnum_i_l: WasmOpcodeSig = 35;
-pub const kSigEnum_i_li: WasmOpcodeSig = 36;
-pub const kSigEnum_i_lii: WasmOpcodeSig = 37;
-pub const kSigEnum_i_lil: WasmOpcodeSig = 38;
-pub const kSigEnum_i_lll: WasmOpcodeSig = 39;
-pub const kSigEnum_i_ll: WasmOpcodeSig = 40;
-pub const kSigEnum_i_qq: WasmOpcodeSig = 41;
-pub const kSigEnum_i_v: WasmOpcodeSig = 42;
-pub const kSigEnum_l_d: WasmOpcodeSig = 43;
-pub const kSigEnum_l_f: WasmOpcodeSig = 44;
-pub const kSigEnum_l_i: WasmOpcodeSig = 45;
-pub const kSigEnum_l_il: WasmOpcodeSig = 46;
-pub const kSigEnum_l_ill: WasmOpcodeSig = 47;
-pub const kSigEnum_l_l: WasmOpcodeSig = 48;
-pub const kSigEnum_l_ll: WasmOpcodeSig = 49;
-pub const kSigEnum_l_lll: WasmOpcodeSig = 50;
-pub const kSigEnum_v_id: WasmOpcodeSig = 51;
-pub const kSigEnum_v_if: WasmOpcodeSig = 52;
-pub const kSigEnum_v_i: WasmOpcodeSig = 53;
-pub const kSigEnum_v_ii: WasmOpcodeSig = 54;
-pub const kSigEnum_v_iii: WasmOpcodeSig = 55;
-pub const kSigEnum_v_il: WasmOpcodeSig = 56;
-pub const kSigEnum_v_li: WasmOpcodeSig = 57;
-pub const kSigEnum_v_ll: WasmOpcodeSig = 58;
-pub const kSigEnum_v_v: WasmOpcodeSig = 59;
-
-pub static kSig_d_d: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_d_d.p() as *const ValueType,
-});
-
-pub static kSig_d_dd: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: kTypes_d_dd.p() as *const ValueType,
-});
-
-pub static kSig_d_f: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_d_f.p() as *const ValueType,
-});
-
-pub static kSig_d_i: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_d_i.p() as *const ValueType,
-});
-
-pub static kSig_d_id: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: kTypes_d_id.p() as *const ValueType,
-});
-
-pub static kSig_d_l: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_d_l.p() as *const ValueType,
-});
-
-pub static kSig_f_d: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_f_d.p() as *const ValueType,
-});
-
-pub static kSig_f_f: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_f_f.p() as *const ValueType,
-});
-
-pub static kSig_f_ff: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: kTypes_f_ff.p() as *const ValueType,
-});
-
-pub static kSig_f_i: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_f_i.p() as *const ValueType,
-});
-
-pub static kSig_f_if: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: kTypes_f_if.p() as *const ValueType,
-});
-
-pub static kSig_f_l: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_f_l.p() as *const ValueType,
-});
-
-pub static kSig_i_a: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_i_a.p() as *const ValueType,
-});
-
-pub static kSig_i_ci: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: kTypes_i_ci.p() as *const ValueType,
-});
-
-pub static kSig_i_d: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_i_d.p() as *const ValueType,
-});
-
-pub static kSig_i_dd: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: kTypes_i_dd.p() as *const ValueType,
-});
-
-pub static kSig_i_f: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_i_f.p() as *const ValueType,
-});
-
-pub static kSig_i_ff: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: kTypes_i_ff.p() as *const ValueType,
-});
-
-pub static kSig_i_i: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_i_i.p() as *const ValueType,
-});
-
-pub static kSig_i_ii: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: kTypes_i_ii.p() as *const ValueType,
-});
-
-pub static kSig_i_iii: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 3,
-    reps_: kTypes_i_iii.p() as *const ValueType,
-});
-
-pub static kSig_i_iil: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 3,
-    reps_: kTypes_i_iil.p() as *const ValueType,
-});
-
-pub static kSig_i_ill: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 3,
-    reps_: kTypes_i_ill.p() as *const ValueType,
-});
-
-pub static kSig_i_l: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_i_l.p() as *const ValueType,
-});
-
-pub static kSig_i_li: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: kTypes_i_li.p() as *const ValueType,
-});
-
-pub static kSig_i_lii: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 3,
-    reps_: kTypes_i_lii.p() as *const ValueType,
-});
-
-pub static kSig_i_lil: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 3,
-    reps_: kTypes_i_lil.p() as *const ValueType,
-});
-
-pub static kSig_i_ll: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: kTypes_i_ll.p() as *const ValueType,
-});
-
-pub static kSig_i_lll: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 3,
-    reps_: kTypes_i_lll.p() as *const ValueType,
-});
-
-pub static kSig_i_qq: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: kTypes_i_qq.p() as *const ValueType,
-});
-
-pub static kSig_i_s: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_i_s.p() as *const ValueType,
-});
-
-pub static kSig_i_v: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 0,
-    reps_: kTypes_i_v.p() as *const ValueType,
-});
-
-pub static kSig_l_d: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_l_d.p() as *const ValueType,
-});
-
-pub static kSig_l_f: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_l_f.p() as *const ValueType,
-});
-
-pub static kSig_l_i: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_l_i.p() as *const ValueType,
-});
-
-pub static kSig_l_il: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: kTypes_l_il.p() as *const ValueType,
-});
-
-pub static kSig_l_ill: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 3,
-    reps_: kTypes_l_ill.p() as *const ValueType,
-});
-
-pub static kSig_l_l: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_l_l.p() as *const ValueType,
-});
-
-pub static kSig_l_ll: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: kTypes_l_ll.p() as *const ValueType,
-});
-
-pub static kSig_l_lll: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 3,
-    reps_: kTypes_l_lll.p() as *const ValueType,
-});
-
-pub static kSig_s_d: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_s_d.p() as *const ValueType,
-});
-
-pub static kSig_s_f: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_s_f.p() as *const ValueType,
-});
-
-pub static kSig_s_i: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_s_i.p() as *const ValueType,
-});
-
-pub static kSig_s_is: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: kTypes_s_is.p() as *const ValueType,
-});
-
-pub static kSig_s_l: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_s_l.p() as *const ValueType,
-});
-
-pub static kSig_s_s: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 1,
-    reps_: kTypes_s_s.p() as *const ValueType,
-});
-
-pub static kSig_s_si: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: kTypes_s_si.p() as *const ValueType,
-});
-
-pub static kSig_s_ss: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 2,
-    reps_: kTypes_s_ss.p() as *const ValueType,
-});
-
-pub static kSig_s_sss: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count_: 1,
-    parameter_count_: 3,
-    reps_: kTypes_s_sss.p() as *const ValueType,
-});
-
-pub static kSig_v_i: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> { return_count_: 0, parameter_count_: 1, reps_: (kTypes_v_i.p() as *const ValueType).add(1) }
-});
-
-pub static kSig_v_id: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> {
-        return_count_: 0,
-        parameter_count_: 2,
-        reps_: (kTypes_v_id.p() as *const ValueType).add(1),
-    }
-});
-
-pub static kSig_v_if: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> {
-        return_count_: 0,
-        parameter_count_: 2,
-        reps_: (kTypes_v_if.p() as *const ValueType).add(1),
-    }
-});
-
-pub static kSig_v_ii: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> {
-        return_count_: 0,
-        parameter_count_: 2,
-        reps_: (kTypes_v_ii.p() as *const ValueType).add(1),
-    }
-});
-
-pub static kSig_v_iii: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> {
-        return_count_: 0,
-        parameter_count_: 3,
-        reps_: (kTypes_v_iii.p() as *const ValueType).add(1),
-    }
-});
-
-pub static kSig_v_il: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> {
-        return_count_: 0,
-        parameter_count_: 2,
-        reps_: (kTypes_v_il.p() as *const ValueType).add(1),
-    }
-});
-
-pub static kSig_v_is: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> {
-        return_count_: 0,
-        parameter_count_: 2,
-        reps_: (kTypes_v_is.p() as *const ValueType).add(1),
-    }
-});
-
-pub static kSig_v_li: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> {
-        return_count_: 0,
-        parameter_count_: 2,
-        reps_: (kTypes_v_li.p() as *const ValueType).add(1),
-    }
-});
-
-pub static kSig_v_ll: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> {
-        return_count_: 0,
-        parameter_count_: 2,
-        reps_: (kTypes_v_ll.p() as *const ValueType).add(1),
-    }
-});
-
-pub static kSig_v_v: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> { return_count_: 0, parameter_count_: 0, reps_: (kTypes_v_v.p() as *const ValueType).add(1) }
-});
-
-pub static kTypes_d_d: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-]);
-
-pub static kTypes_d_dd: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-]);
-
-pub static kTypes_d_f: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-]);
-
-pub static kTypes_d_i: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-]);
-
-pub static kTypes_d_id: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-]);
-
-pub static kTypes_d_l: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static kTypes_f_d: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-]);
-
-pub static kTypes_f_f: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-]);
-
-pub static kTypes_f_ff: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-]);
-
-pub static kTypes_f_i: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-]);
-
-pub static kTypes_f_if: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-]);
-
-pub static kTypes_f_l: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static kTypes_i_a: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 5653 } },
-]);
-
-pub static kTypes_i_ci: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 5189 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-]);
-
-pub static kTypes_i_d: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-]);
-
-pub static kTypes_i_dd: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-]);
-
-pub static kTypes_i_f: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-]);
-
-pub static kTypes_i_ff: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-]);
-
-pub static kTypes_i_i: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-]);
-
-pub static kTypes_i_ii: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-]);
-
-pub static kTypes_i_iii: rt::Const<[ValueType; 4]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-]);
-
-pub static kTypes_i_iil: rt::Const<[ValueType; 4]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static kTypes_i_ill: rt::Const<[ValueType; 4]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static kTypes_i_l: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static kTypes_i_li: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-]);
-
-pub static kTypes_i_lii: rt::Const<[ValueType; 4]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-]);
-
-pub static kTypes_i_lil: rt::Const<[ValueType; 4]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static kTypes_i_ll: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static kTypes_i_lll: rt::Const<[ValueType; 4]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static kTypes_i_qq: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 8213 } },
-    ValueType { base: ValueTypeBase { bit_field_: 8213 } },
-]);
-
-pub static kTypes_i_s: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-]);
-
-pub static kTypes_i_v: rt::Const<[ValueType; 1]> =
-    rt::Const::new([ValueType { base: ValueTypeBase { bit_field_: 11808 } }]);
-
-pub static kTypes_l_d: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-]);
-
-pub static kTypes_l_f: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-]);
-
-pub static kTypes_l_i: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-]);
-
-pub static kTypes_l_il: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static kTypes_l_ill: rt::Const<[ValueType; 4]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static kTypes_l_l: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static kTypes_l_ll: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static kTypes_l_lll: rt::Const<[ValueType; 4]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static kTypes_s_d: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-]);
-
-pub static kTypes_s_f: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-]);
-
-pub static kTypes_s_i: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-]);
-
-pub static kTypes_s_is: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-]);
-
-pub static kTypes_s_l: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static kTypes_s_s: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-]);
-
-pub static kTypes_s_si: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-]);
-
-pub static kTypes_s_ss: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-]);
-
-pub static kTypes_s_sss: rt::Const<[ValueType; 4]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-]);
-
-pub static kTypes_v_i: rt::Const<[ValueType; 2]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 2 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-]);
-
-pub static kTypes_v_id: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 2 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13344 } },
-]);
-
-pub static kTypes_v_if: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 2 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12832 } },
-]);
-
-pub static kTypes_v_ii: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 2 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-]);
-
-pub static kTypes_v_iii: rt::Const<[ValueType; 4]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 2 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-]);
-
-pub static kTypes_v_il: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 2 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static kTypes_v_is: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 2 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-    ValueType { base: ValueTypeBase { bit_field_: 13856 } },
-]);
-
-pub static kTypes_v_li: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 2 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 11808 } },
-]);
-
-pub static kTypes_v_ll: rt::Const<[ValueType; 3]> = rt::Const::new([
-    ValueType { base: ValueTypeBase { bit_field_: 2 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-    ValueType { base: ValueTypeBase { bit_field_: 12320 } },
-]);
-
-pub static kTypes_v_v: rt::Const<[ValueType; 1]> =
-    rt::Const::new([ValueType { base: ValueTypeBase { bit_field_: 2 } }]);
-
-pub static kCachedSigs: rt::Const<[*const Signature<ValueType>; 60]> = rt::Const::new([
-    std::ptr::null::<Signature<ValueType>>(),
-    kSig_s_s.p(),
-    kSig_s_f.p(),
-    kSig_s_d.p(),
-    kSig_s_ss.p(),
-    kSig_s_i.p(),
-    kSig_s_l.p(),
-    kSig_s_si.p(),
-    kSig_i_s.p(),
-    kSig_v_is.p(),
-    kSig_s_sss.p(),
-    kSig_s_is.p(),
-    kSig_d_d.p(),
-    kSig_d_dd.p(),
-    kSig_d_f.p(),
-    kSig_d_i.p(),
-    kSig_d_id.p(),
-    kSig_d_l.p(),
-    kSig_f_d.p(),
-    kSig_f_f.p(),
-    kSig_f_ff.p(),
-    kSig_f_i.p(),
-    kSig_f_if.p(),
-    kSig_f_l.p(),
-    kSig_i_a.p(),
-    kSig_i_ci.p(),
-    kSig_i_d.p(),
-    kSig_i_dd.p(),
-    kSig_i_f.p(),
-    kSig_i_ff.p(),
-    kSig_i_i.p(),
-    kSig_i_ii.p(),
-    kSig_i_iii.p(),
-    kSig_i_iil.p(),
-    kSig_i_ill.p(),
-    kSig_i_l.p(),
-    kSig_i_li.p(),
-    kSig_i_lii.p(),
-    kSig_i_lil.p(),
-    kSig_i_lll.p(),
-    kSig_i_ll.p(),
-    kSig_i_qq.p(),
-    kSig_i_v.p(),
-    kSig_l_d.p(),
-    kSig_l_f.p(),
-    kSig_l_i.p(),
-    kSig_l_il.p(),
-    kSig_l_ill.p(),
-    kSig_l_l.p(),
-    kSig_l_ll.p(),
-    kSig_l_lll.p(),
-    kSig_v_id.p(),
-    kSig_v_if.p(),
-    kSig_v_i.p(),
-    kSig_v_ii.p(),
-    kSig_v_iii.p(),
-    kSig_v_il.p(),
-    kSig_v_li.p(),
-    kSig_v_ll.p(),
-    kSig_v_v.p(),
-]);
-
-pub static kShortSigTable: rt::Const<__Cr_array_b7f31<u8, 256>> = rt::Const::new(__Cr_array_b7f31::<u8, 256> {
-    __elems_: [
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_i_i,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_l,
-        kSigEnum_i_ll,
-        kSigEnum_i_ll,
-        kSigEnum_i_ll,
-        kSigEnum_i_ll,
-        kSigEnum_i_ll,
-        kSigEnum_i_ll,
-        kSigEnum_i_ll,
-        kSigEnum_i_ll,
-        kSigEnum_i_ll,
-        kSigEnum_i_ll,
-        kSigEnum_i_ff,
-        kSigEnum_i_ff,
-        kSigEnum_i_ff,
-        kSigEnum_i_ff,
-        kSigEnum_i_ff,
-        kSigEnum_i_ff,
-        kSigEnum_i_dd,
-        kSigEnum_i_dd,
-        kSigEnum_i_dd,
-        kSigEnum_i_dd,
-        kSigEnum_i_dd,
-        kSigEnum_i_dd,
-        kSigEnum_i_i,
-        kSigEnum_i_i,
-        kSigEnum_i_i,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_l_l,
-        kSigEnum_l_l,
-        kSigEnum_l_l,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_f_f,
-        kSigEnum_f_f,
-        kSigEnum_f_f,
-        kSigEnum_f_f,
-        kSigEnum_f_f,
-        kSigEnum_f_f,
-        kSigEnum_f_f,
-        kSigEnum_f_ff,
-        kSigEnum_f_ff,
-        kSigEnum_f_ff,
-        kSigEnum_f_ff,
-        kSigEnum_f_ff,
-        kSigEnum_f_ff,
-        kSigEnum_f_ff,
-        kSigEnum_d_d,
-        kSigEnum_d_d,
-        kSigEnum_d_d,
-        kSigEnum_d_d,
-        kSigEnum_d_d,
-        kSigEnum_d_d,
-        kSigEnum_d_d,
-        kSigEnum_d_dd,
-        kSigEnum_d_dd,
-        kSigEnum_d_dd,
-        kSigEnum_d_dd,
-        kSigEnum_d_dd,
-        kSigEnum_d_dd,
-        kSigEnum_d_dd,
-        kSigEnum_i_l,
-        kSigEnum_i_f,
-        kSigEnum_i_f,
-        kSigEnum_i_d,
-        kSigEnum_i_d,
-        kSigEnum_l_i,
-        kSigEnum_l_i,
-        kSigEnum_l_f,
-        kSigEnum_l_f,
-        kSigEnum_l_d,
-        kSigEnum_l_d,
-        kSigEnum_f_i,
-        kSigEnum_f_i,
-        kSigEnum_f_l,
-        kSigEnum_f_l,
-        kSigEnum_f_d,
-        kSigEnum_d_i,
-        kSigEnum_d_i,
-        kSigEnum_d_l,
-        kSigEnum_d_l,
-        kSigEnum_d_f,
-        kSigEnum_i_f,
-        kSigEnum_l_d,
-        kSigEnum_f_i,
-        kSigEnum_d_l,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-    ],
-});
-
-pub static kSimdExprSigTable: rt::Const<__Cr_array_b7f31<u8, 256>> = rt::Const::new(__Cr_array_b7f31::<u8, 256> {
-    __elems_: [
-        kSigEnum_s_i,
-        kSigEnum_s_i,
-        kSigEnum_s_i,
-        kSigEnum_s_i,
-        kSigEnum_s_i,
-        kSigEnum_s_i,
-        kSigEnum_s_i,
-        kSigEnum_s_i,
-        kSigEnum_s_i,
-        kSigEnum_s_i,
-        kSigEnum_s_i,
-        kSigEnum_v_is,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_s_ss,
-        kSigEnum_s_i,
-        kSigEnum_s_i,
-        kSigEnum_s_i,
-        kSigEnum_s_l,
-        kSigEnum_s_f,
-        kSigEnum_s_d,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_s,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_sss,
-        kSigEnum_i_s,
-        kSigEnum_s_is,
-        kSigEnum_s_is,
-        kSigEnum_s_is,
-        kSigEnum_s_is,
-        kSigEnum_v_is,
-        kSigEnum_v_is,
-        kSigEnum_v_is,
-        kSigEnum_v_is,
-        kSigEnum_s_i,
-        kSigEnum_s_i,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_i_s,
-        kSigEnum_i_s,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_si,
-        kSigEnum_s_si,
-        kSigEnum_s_si,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_s,
-        kSigEnum_s_ss,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_ss,
-        kSigEnum_i_s,
-        kSigEnum_i_s,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_si,
-        kSigEnum_s_si,
-        kSigEnum_s_si,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_s,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_None,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_None,
-        kSigEnum_i_s,
-        kSigEnum_i_s,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_si,
-        kSigEnum_s_si,
-        kSigEnum_s_si,
-        kSigEnum_s_ss,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_s_ss,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_None,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_None,
-        kSigEnum_i_s,
-        kSigEnum_i_s,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_si,
-        kSigEnum_s_si,
-        kSigEnum_s_si,
-        kSigEnum_s_ss,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_s_ss,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_None,
-        kSigEnum_s_s,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_None,
-        kSigEnum_s_s,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-    ],
-});
-
-pub static kRelaxedSimdExprSigTable: rt::Const<__Cr_array_b7f31<u8, 256>> =
-    rt::Const::new(__Cr_array_b7f31::<u8, 256> {
-        __elems_: [
-            kSigEnum_s_ss,
-            kSigEnum_s_s,
-            kSigEnum_s_s,
-            kSigEnum_s_s,
-            kSigEnum_s_s,
-            kSigEnum_s_sss,
-            kSigEnum_s_sss,
-            kSigEnum_s_sss,
-            kSigEnum_s_sss,
-            kSigEnum_s_sss,
-            kSigEnum_s_sss,
-            kSigEnum_s_sss,
-            kSigEnum_s_sss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_sss,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_s_f,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_s_s,
-            kSigEnum_s_s,
-            kSigEnum_s_s,
-            kSigEnum_s_s,
-            kSigEnum_s_s,
-            kSigEnum_s_s,
-            kSigEnum_s_s,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_ss,
-            kSigEnum_s_s,
-            kSigEnum_s_s,
-            kSigEnum_s_s,
-            kSigEnum_s_s,
-            kSigEnum_s_s,
-            kSigEnum_s_s,
-            kSigEnum_s_s,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_s_sss,
-            kSigEnum_s_sss,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-        ],
-    });
-
-pub static kAtomicExprSigTableMem32: rt::Const<__Cr_array_b7f31<u8, 256>> =
-    rt::Const::new(__Cr_array_b7f31::<u8, 256> {
-        __elems_: [
-            kSigEnum_i_ii,
-            kSigEnum_i_iil,
-            kSigEnum_i_ill,
-            kSigEnum_v_v,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_i_i,
-            kSigEnum_l_i,
-            kSigEnum_i_i,
-            kSigEnum_i_i,
-            kSigEnum_l_i,
-            kSigEnum_l_i,
-            kSigEnum_l_i,
-            kSigEnum_v_ii,
-            kSigEnum_v_il,
-            kSigEnum_v_ii,
-            kSigEnum_v_ii,
-            kSigEnum_v_il,
-            kSigEnum_v_il,
-            kSigEnum_v_il,
-            kSigEnum_i_ii,
-            kSigEnum_l_il,
-            kSigEnum_i_ii,
-            kSigEnum_i_ii,
-            kSigEnum_l_il,
-            kSigEnum_l_il,
-            kSigEnum_l_il,
-            kSigEnum_i_ii,
-            kSigEnum_l_il,
-            kSigEnum_i_ii,
-            kSigEnum_i_ii,
-            kSigEnum_l_il,
-            kSigEnum_l_il,
-            kSigEnum_l_il,
-            kSigEnum_i_ii,
-            kSigEnum_l_il,
-            kSigEnum_i_ii,
-            kSigEnum_i_ii,
-            kSigEnum_l_il,
-            kSigEnum_l_il,
-            kSigEnum_l_il,
-            kSigEnum_i_ii,
-            kSigEnum_l_il,
-            kSigEnum_i_ii,
-            kSigEnum_i_ii,
-            kSigEnum_l_il,
-            kSigEnum_l_il,
-            kSigEnum_l_il,
-            kSigEnum_i_ii,
-            kSigEnum_l_il,
-            kSigEnum_i_ii,
-            kSigEnum_i_ii,
-            kSigEnum_l_il,
-            kSigEnum_l_il,
-            kSigEnum_l_il,
-            kSigEnum_i_ii,
-            kSigEnum_l_il,
-            kSigEnum_i_ii,
-            kSigEnum_i_ii,
-            kSigEnum_l_il,
-            kSigEnum_l_il,
-            kSigEnum_l_il,
-            kSigEnum_i_iii,
-            kSigEnum_l_ill,
-            kSigEnum_i_iii,
-            kSigEnum_i_iii,
-            kSigEnum_l_ill,
-            kSigEnum_l_ill,
-            kSigEnum_l_ill,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-        ],
-    });
-
-pub static kAtomicExprSigTableMem64: rt::Const<__Cr_array_b7f31<u8, 256>> =
-    rt::Const::new(__Cr_array_b7f31::<u8, 256> {
-        __elems_: [
-            kSigEnum_i_li,
-            kSigEnum_i_lil,
-            kSigEnum_i_lll,
-            kSigEnum_v_v,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_i_l,
-            kSigEnum_l_l,
-            kSigEnum_i_l,
-            kSigEnum_i_l,
-            kSigEnum_l_l,
-            kSigEnum_l_l,
-            kSigEnum_l_l,
-            kSigEnum_v_li,
-            kSigEnum_v_ll,
-            kSigEnum_v_li,
-            kSigEnum_v_li,
-            kSigEnum_v_ll,
-            kSigEnum_v_ll,
-            kSigEnum_v_ll,
-            kSigEnum_i_li,
-            kSigEnum_l_ll,
-            kSigEnum_i_li,
-            kSigEnum_i_li,
-            kSigEnum_l_ll,
-            kSigEnum_l_ll,
-            kSigEnum_l_ll,
-            kSigEnum_i_li,
-            kSigEnum_l_ll,
-            kSigEnum_i_li,
-            kSigEnum_i_li,
-            kSigEnum_l_ll,
-            kSigEnum_l_ll,
-            kSigEnum_l_ll,
-            kSigEnum_i_li,
-            kSigEnum_l_ll,
-            kSigEnum_i_li,
-            kSigEnum_i_li,
-            kSigEnum_l_ll,
-            kSigEnum_l_ll,
-            kSigEnum_l_ll,
-            kSigEnum_i_li,
-            kSigEnum_l_ll,
-            kSigEnum_i_li,
-            kSigEnum_i_li,
-            kSigEnum_l_ll,
-            kSigEnum_l_ll,
-            kSigEnum_l_ll,
-            kSigEnum_i_li,
-            kSigEnum_l_ll,
-            kSigEnum_i_li,
-            kSigEnum_i_li,
-            kSigEnum_l_ll,
-            kSigEnum_l_ll,
-            kSigEnum_l_ll,
-            kSigEnum_i_li,
-            kSigEnum_l_ll,
-            kSigEnum_i_li,
-            kSigEnum_i_li,
-            kSigEnum_l_ll,
-            kSigEnum_l_ll,
-            kSigEnum_l_ll,
-            kSigEnum_i_lii,
-            kSigEnum_l_lll,
-            kSigEnum_i_lii,
-            kSigEnum_i_lii,
-            kSigEnum_l_lll,
-            kSigEnum_l_lll,
-            kSigEnum_l_lll,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-            kSigEnum_None,
-        ],
-    });
-
-pub static kNumericExprSigTable: rt::Const<__Cr_array_b7f31<u8, 256>> = rt::Const::new(__Cr_array_b7f31::<u8, 256> {
-    __elems_: [
-        kSigEnum_i_f,
-        kSigEnum_i_f,
-        kSigEnum_i_d,
-        kSigEnum_i_d,
-        kSigEnum_l_f,
-        kSigEnum_l_f,
-        kSigEnum_l_d,
-        kSigEnum_l_d,
-        kSigEnum_None,
-        kSigEnum_v_v,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_v_iii,
-        kSigEnum_v_v,
-        kSigEnum_v_iii,
-        kSigEnum_None,
-        kSigEnum_i_v,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-    ],
-});
-
-impl WasmOpcodes {
-    #[inline]
-    pub unsafe fn Signature(opcode: WasmOpcode) -> *const Signature<ValueType> {
-        match Self::ExtractPrefix(opcode) as WasmOpcode {
-            0 => *(kCachedSigs.p() as *const *const Signature<ValueType>)
-                .offset(*__Cr_array_b7f31::<u8, 256>::op_index_const(kShortSigTable.p(), opcode as usize) as isize),
-            kSimdPrefix => {
-                // Handle SIMD MVP opcodes (in [0xfd00, 0xfdff]).
-                if opcode as i32 <= 0xfdff {
-                    return *(kCachedSigs.p() as *const *const Signature<ValueType>).offset(
-                        *__Cr_array_b7f31::<u8, 256>::op_index_const(
-                            kSimdExprSigTable.p(),
-                            (opcode & 0xff) as i32 as usize,
-                        ) as isize,
-                    );
-                }
-                // Handle relaxed SIMD opcodes (in [0xfd100, 0xfd1ff]).
-                if Self::IsRelaxedSimdOpcode(opcode) {
-                    return *(kCachedSigs.p() as *const *const Signature<ValueType>).offset(
-                        *__Cr_array_b7f31::<u8, 256>::op_index_const(
-                            kRelaxedSimdExprSigTable.p(),
-                            (opcode & 0xff) as i32 as usize,
-                        ) as isize,
-                    );
-                }
-                std::ptr::null::<Signature<ValueType>>()
-            }
-            kNumericPrefix => *(kCachedSigs.p() as *const *const Signature<ValueType>).offset(
-                *__Cr_array_b7f31::<u8, 256>::op_index_const(kNumericExprSigTable.p(), (opcode & 0xff) as i32 as usize)
-                    as isize,
-            ),
-            _ => {
-                // invalid prefix.
-                rt::fatal!(V8_Fatal, c"unreachable code")
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn SignatureForAtomicOp(opcode: WasmOpcode, is_memory64: bool) -> *const Signature<ValueType> {
-        if is_memory64 {
-            *(kCachedSigs.p() as *const *const Signature<ValueType>).offset(
-                *__Cr_array_b7f31::<u8, 256>::op_index_const(
-                    kAtomicExprSigTableMem64.p(),
-                    (opcode & 0xff) as i32 as usize,
-                ) as isize,
-            )
-        } else {
-            *(kCachedSigs.p() as *const *const Signature<ValueType>).offset(
-                *__Cr_array_b7f31::<u8, 256>::op_index_const(
-                    kAtomicExprSigTableMem32.p(),
-                    (opcode & 0xff) as i32 as usize,
-                ) as isize,
-            )
-        }
-    }
-}
-
-pub unsafe fn op_shl(os: *mut ostream, sig: *const Signature<ValueType>) -> *mut ostream {
-    if Signature::<ValueType>::return_count(sig) == 0 {
-        op_shl_char_traits_i8_i8_ptr(os, c"v".as_ptr());
-    }
-    let range_1 = Signature::<ValueType>::returns(sig);
-    for ret_ in rt::values(range_1.begin(), range_1.end()) {
-        op_shl_char_traits_i8(os, ret_.base.short_name());
-    }
-    op_shl_char_traits_i8_i8_ptr(os, c"_".as_ptr());
-    if Signature::<ValueType>::parameter_count(sig) == 0 {
-        op_shl_char_traits_i8_i8_ptr(os, c"v".as_ptr());
-    }
-    let range_2 = Signature::<ValueType>::parameters(sig);
-    for param in rt::values(range_2.begin(), range_2.end()) {
-        op_shl_char_traits_i8(os, param.base.short_name());
-    }
-    os
-}
-
-pub unsafe fn IsJSCompatibleSignature(sig: *const CanonicalSig) -> bool {
-    let range_1 = Signature::<CanonicalValueType>::all(sig as *const Signature<CanonicalValueType>);
-    for type_ in rt::values(range_1.begin(), range_1.end()) {
-        if kWasmS128.op_eq_CanonicalValueType(type_) {
-            return false;
-        }
-        if type_.base.is_ref() && !type_.base.has_index() {
-            match type_.base.generic_kind() {
-                generic_kind::kStringViewWtf8
-                | generic_kind::kStringViewWtf16
-                | generic_kind::kStringViewIter
-                | generic_kind::kExn
-                | generic_kind::kNoExn
-                | generic_kind::kCont
-                | generic_kind::kNoCont
-                | generic_kind::kWaitqueue
-                | generic_kind::kNoWaitqueue => return false,
-                _ => {}
-            }
-        } else if type_.base.has_index() && type_.base.ref_type_kind() == ref_type_kind::kCont {
-            return false;
-        }
-    }
-    true
-}
 
 /// Prefixed opcodes are encoded as 1 prefix byte, followed by LEB encoded
 /// opcode bytes. We internally encode them as {WasmOpcode} as follows:
@@ -3284,740 +28,3965 @@ pub unsafe fn IsJSCompatibleSignature(sig: *const CanonicalSig) -> bool {
 ///                            (only [0xfd100, 0xfd1ff] used so far)
 ///
 /// This allows to compute back the prefix and the non-prefixed opcode from each
-/// WasmOpcode, see {WasmOpcodes::ExtractPrefix} and
-/// {ExtractPrefixedOpcodeBytes} (for testing).
+/// WasmOpcode, see {WasmOpcodes::extract_prefix} and
+/// {extract_prefixed_opcode_bytes} (for testing).
 pub type WasmOpcode = u32;
-pub const kExprUnreachable: WasmOpcode = 0;
-pub const kExprNop: WasmOpcode = 1;
-pub const kExprBlock: WasmOpcode = 2;
-pub const kExprLoop: WasmOpcode = 3;
-pub const kExprIf: WasmOpcode = 4;
-pub const kExprElse: WasmOpcode = 5;
-pub const kExprTry: WasmOpcode = 6;
-pub const kExprCatch: WasmOpcode = 7;
-pub const kExprThrow: WasmOpcode = 8;
-pub const kExprRethrow: WasmOpcode = 9;
-pub const kExprTryTable: WasmOpcode = 0x1f;
-pub const kExprThrowRef: WasmOpcode = 0x0a;
-pub const kExprEnd: WasmOpcode = 0x0b;
-pub const kExprBr: WasmOpcode = 0x0c;
-pub const kExprBrIf: WasmOpcode = 0x0d;
-pub const kExprBrTable: WasmOpcode = 0x0e;
-pub const kExprReturn: WasmOpcode = 0x0f;
-pub const kExprDelegate: WasmOpcode = 0x18;
-pub const kExprCatchAll: WasmOpcode = 0x19;
-pub const kExprBrOnNull: WasmOpcode = 0xd5;
-pub const kExprBrOnNonNull: WasmOpcode = 0xd6;
-pub const kExprNopForTestingUnsupportedInLiftoff: WasmOpcode = 0x16;
-pub const kExprCallFunction: WasmOpcode = 0x10;
-pub const kExprCallIndirect: WasmOpcode = 0x11;
-pub const kExprReturnCall: WasmOpcode = 0x12;
-pub const kExprReturnCallIndirect: WasmOpcode = 0x13;
-pub const kExprCallRef: WasmOpcode = 0x14;
-pub const kExprReturnCallRef: WasmOpcode = 0x15;
-pub const kExprDrop: WasmOpcode = 0x1a;
-pub const kExprSelect: WasmOpcode = 0x1b;
-pub const kExprSelectWithType: WasmOpcode = 0x1c;
-pub const kExprLocalGet: WasmOpcode = 0x20;
-pub const kExprLocalSet: WasmOpcode = 0x21;
-pub const kExprLocalTee: WasmOpcode = 0x22;
-pub const kExprGlobalGet: WasmOpcode = 0x23;
-pub const kExprGlobalSet: WasmOpcode = 0x24;
-pub const kExprTableGet: WasmOpcode = 0x25;
-pub const kExprTableSet: WasmOpcode = 0x26;
-pub const kExprI32Const: WasmOpcode = 0x41;
-pub const kExprI64Const: WasmOpcode = 0x42;
-pub const kExprF32Const: WasmOpcode = 0x43;
-pub const kExprF64Const: WasmOpcode = 0x44;
-pub const kExprRefNull: WasmOpcode = 0xd0;
-pub const kExprRefIsNull: WasmOpcode = 0xd1;
-pub const kExprRefFunc: WasmOpcode = 0xd2;
-pub const kExprRefAsNonNull: WasmOpcode = 0xd4;
-pub const kExprRefEq: WasmOpcode = 0xd3;
-pub const kExprI32Add: WasmOpcode = 0x6a;
-pub const kExprI32Sub: WasmOpcode = 0x6b;
-pub const kExprI32Mul: WasmOpcode = 0x6c;
-pub const kExprI64Add: WasmOpcode = 0x7c;
-pub const kExprI64Sub: WasmOpcode = 0x7d;
-pub const kExprI64Mul: WasmOpcode = 0x7e;
-pub const kExprI32Eqz: WasmOpcode = 0x45;
-pub const kExprI32Eq: WasmOpcode = 0x46;
-pub const kExprI32Ne: WasmOpcode = 0x47;
-pub const kExprI32LtS: WasmOpcode = 0x48;
-pub const kExprI32LtU: WasmOpcode = 0x49;
-pub const kExprI32GtS: WasmOpcode = 0x4a;
-pub const kExprI32GtU: WasmOpcode = 0x4b;
-pub const kExprI32LeS: WasmOpcode = 0x4c;
-pub const kExprI32LeU: WasmOpcode = 0x4d;
-pub const kExprI32GeS: WasmOpcode = 0x4e;
-pub const kExprI32GeU: WasmOpcode = 0x4f;
-pub const kExprI64Eqz: WasmOpcode = 0x50;
-pub const kExprI64Eq: WasmOpcode = 0x51;
-pub const kExprI64Ne: WasmOpcode = 0x52;
-pub const kExprI64LtS: WasmOpcode = 0x53;
-pub const kExprI64LtU: WasmOpcode = 0x54;
-pub const kExprI64GtS: WasmOpcode = 0x55;
-pub const kExprI64GtU: WasmOpcode = 0x56;
-pub const kExprI64LeS: WasmOpcode = 0x57;
-pub const kExprI64LeU: WasmOpcode = 0x58;
-pub const kExprI64GeS: WasmOpcode = 0x59;
-pub const kExprI64GeU: WasmOpcode = 0x5a;
-pub const kExprF32Eq: WasmOpcode = 0x5b;
-pub const kExprF32Ne: WasmOpcode = 0x5c;
-pub const kExprF32Lt: WasmOpcode = 0x5d;
-pub const kExprF32Gt: WasmOpcode = 0x5e;
-pub const kExprF32Le: WasmOpcode = 0x5f;
-pub const kExprF32Ge: WasmOpcode = 0x60;
-pub const kExprF64Eq: WasmOpcode = 0x61;
-pub const kExprF64Ne: WasmOpcode = 0x62;
-pub const kExprF64Lt: WasmOpcode = 0x63;
-pub const kExprF64Gt: WasmOpcode = 0x64;
-pub const kExprF64Le: WasmOpcode = 0x65;
-pub const kExprF64Ge: WasmOpcode = 0x66;
-pub const kExprI32Clz: WasmOpcode = 0x67;
-pub const kExprI32Ctz: WasmOpcode = 0x68;
-pub const kExprI32Popcnt: WasmOpcode = 0x69;
-pub const kExprI32DivS: WasmOpcode = 0x6d;
-pub const kExprI32DivU: WasmOpcode = 0x6e;
-pub const kExprI32RemS: WasmOpcode = 0x6f;
-pub const kExprI32RemU: WasmOpcode = 0x70;
-pub const kExprI32And: WasmOpcode = 0x71;
-pub const kExprI32Ior: WasmOpcode = 0x72;
-pub const kExprI32Xor: WasmOpcode = 0x73;
-pub const kExprI32Shl: WasmOpcode = 0x74;
-pub const kExprI32ShrS: WasmOpcode = 0x75;
-pub const kExprI32ShrU: WasmOpcode = 0x76;
-pub const kExprI32Rol: WasmOpcode = 0x77;
-pub const kExprI32Ror: WasmOpcode = 0x78;
-pub const kExprI64Clz: WasmOpcode = 0x79;
-pub const kExprI64Ctz: WasmOpcode = 0x7a;
-pub const kExprI64Popcnt: WasmOpcode = 0x7b;
-pub const kExprI64DivS: WasmOpcode = 0x7f;
-pub const kExprI64DivU: WasmOpcode = 0x80;
-pub const kExprI64RemS: WasmOpcode = 0x81;
-pub const kExprI64RemU: WasmOpcode = 0x82;
-pub const kExprI64And: WasmOpcode = 0x83;
-pub const kExprI64Ior: WasmOpcode = 0x84;
-pub const kExprI64Xor: WasmOpcode = 0x85;
-pub const kExprI64Shl: WasmOpcode = 0x86;
-pub const kExprI64ShrS: WasmOpcode = 0x87;
-pub const kExprI64ShrU: WasmOpcode = 0x88;
-pub const kExprI64Rol: WasmOpcode = 0x89;
-pub const kExprI64Ror: WasmOpcode = 0x8a;
-pub const kExprF32Abs: WasmOpcode = 0x8b;
-pub const kExprF32Neg: WasmOpcode = 0x8c;
-pub const kExprF32Ceil: WasmOpcode = 0x8d;
-pub const kExprF32Floor: WasmOpcode = 0x8e;
-pub const kExprF32Trunc: WasmOpcode = 0x8f;
-pub const kExprF32NearestInt: WasmOpcode = 0x90;
-pub const kExprF32Sqrt: WasmOpcode = 0x91;
-pub const kExprF32Add: WasmOpcode = 0x92;
-pub const kExprF32Sub: WasmOpcode = 0x93;
-pub const kExprF32Mul: WasmOpcode = 0x94;
-pub const kExprF32Div: WasmOpcode = 0x95;
-pub const kExprF32Min: WasmOpcode = 0x96;
-pub const kExprF32Max: WasmOpcode = 0x97;
-pub const kExprF32CopySign: WasmOpcode = 0x98;
-pub const kExprF64Abs: WasmOpcode = 0x99;
-pub const kExprF64Neg: WasmOpcode = 0x9a;
-pub const kExprF64Ceil: WasmOpcode = 0x9b;
-pub const kExprF64Floor: WasmOpcode = 0x9c;
-pub const kExprF64Trunc: WasmOpcode = 0x9d;
-pub const kExprF64NearestInt: WasmOpcode = 0x9e;
-pub const kExprF64Sqrt: WasmOpcode = 0x9f;
-pub const kExprF64Add: WasmOpcode = 0xa0;
-pub const kExprF64Sub: WasmOpcode = 0xa1;
-pub const kExprF64Mul: WasmOpcode = 0xa2;
-pub const kExprF64Div: WasmOpcode = 0xa3;
-pub const kExprF64Min: WasmOpcode = 0xa4;
-pub const kExprF64Max: WasmOpcode = 0xa5;
-pub const kExprF64CopySign: WasmOpcode = 0xa6;
-pub const kExprI32ConvertI64: WasmOpcode = 0xa7;
-pub const kExprI32SConvertF32: WasmOpcode = 0xa8;
-pub const kExprI32UConvertF32: WasmOpcode = 0xa9;
-pub const kExprI32SConvertF64: WasmOpcode = 0xaa;
-pub const kExprI32UConvertF64: WasmOpcode = 0xab;
-pub const kExprI64SConvertI32: WasmOpcode = 0xac;
-pub const kExprI64UConvertI32: WasmOpcode = 0xad;
-pub const kExprI64SConvertF32: WasmOpcode = 0xae;
-pub const kExprI64UConvertF32: WasmOpcode = 0xaf;
-pub const kExprI64SConvertF64: WasmOpcode = 0xb0;
-pub const kExprI64UConvertF64: WasmOpcode = 0xb1;
-pub const kExprF32SConvertI32: WasmOpcode = 0xb2;
-pub const kExprF32UConvertI32: WasmOpcode = 0xb3;
-pub const kExprF32SConvertI64: WasmOpcode = 0xb4;
-pub const kExprF32UConvertI64: WasmOpcode = 0xb5;
-pub const kExprF32ConvertF64: WasmOpcode = 0xb6;
-pub const kExprF64SConvertI32: WasmOpcode = 0xb7;
-pub const kExprF64UConvertI32: WasmOpcode = 0xb8;
-pub const kExprF64SConvertI64: WasmOpcode = 0xb9;
-pub const kExprF64UConvertI64: WasmOpcode = 0xba;
-pub const kExprF64ConvertF32: WasmOpcode = 0xbb;
-pub const kExprI32ReinterpretF32: WasmOpcode = 0xbc;
-pub const kExprI64ReinterpretF64: WasmOpcode = 0xbd;
-pub const kExprF32ReinterpretI32: WasmOpcode = 0xbe;
-pub const kExprF64ReinterpretI64: WasmOpcode = 0xbf;
-pub const kExprI32StoreMem: WasmOpcode = 0x36;
-pub const kExprI64StoreMem: WasmOpcode = 0x37;
-pub const kExprF32StoreMem: WasmOpcode = 0x38;
-pub const kExprF64StoreMem: WasmOpcode = 0x39;
-pub const kExprI32StoreMem8: WasmOpcode = 0x3a;
-pub const kExprI32StoreMem16: WasmOpcode = 0x3b;
-pub const kExprI64StoreMem8: WasmOpcode = 0x3c;
-pub const kExprI64StoreMem16: WasmOpcode = 0x3d;
-pub const kExprI64StoreMem32: WasmOpcode = 0x3e;
-pub const kExprF32StoreMemF16: WasmOpcode = 0xfc31;
-pub const kExprI32LoadMem: WasmOpcode = 0x28;
-pub const kExprI64LoadMem: WasmOpcode = 0x29;
-pub const kExprF32LoadMem: WasmOpcode = 0x2a;
-pub const kExprF64LoadMem: WasmOpcode = 0x2b;
-pub const kExprI32LoadMem8S: WasmOpcode = 0x2c;
-pub const kExprI32LoadMem8U: WasmOpcode = 0x2d;
-pub const kExprI32LoadMem16S: WasmOpcode = 0x2e;
-pub const kExprI32LoadMem16U: WasmOpcode = 0x2f;
-pub const kExprI64LoadMem8S: WasmOpcode = 0x30;
-pub const kExprI64LoadMem8U: WasmOpcode = 0x31;
-pub const kExprI64LoadMem16S: WasmOpcode = 0x32;
-pub const kExprI64LoadMem16U: WasmOpcode = 0x33;
-pub const kExprI64LoadMem32S: WasmOpcode = 0x34;
-pub const kExprI64LoadMem32U: WasmOpcode = 0x35;
-pub const kExprF32LoadMemF16: WasmOpcode = 0xfc30;
-pub const kExprMemorySize: WasmOpcode = 0x3f;
-pub const kExprMemoryGrow: WasmOpcode = 0x40;
-pub const kExprI8x16Swizzle: WasmOpcode = 0xfd0e;
-pub const kExprI8x16Splat: WasmOpcode = 0xfd0f;
-pub const kExprI16x8Splat: WasmOpcode = 0xfd10;
-pub const kExprI32x4Splat: WasmOpcode = 0xfd11;
-pub const kExprI64x2Splat: WasmOpcode = 0xfd12;
-pub const kExprF32x4Splat: WasmOpcode = 0xfd13;
-pub const kExprF64x2Splat: WasmOpcode = 0xfd14;
-pub const kExprI8x16Eq: WasmOpcode = 0xfd23;
-pub const kExprI8x16Ne: WasmOpcode = 0xfd24;
-pub const kExprI8x16LtS: WasmOpcode = 0xfd25;
-pub const kExprI8x16LtU: WasmOpcode = 0xfd26;
-pub const kExprI8x16GtS: WasmOpcode = 0xfd27;
-pub const kExprI8x16GtU: WasmOpcode = 0xfd28;
-pub const kExprI8x16LeS: WasmOpcode = 0xfd29;
-pub const kExprI8x16LeU: WasmOpcode = 0xfd2a;
-pub const kExprI8x16GeS: WasmOpcode = 0xfd2b;
-pub const kExprI8x16GeU: WasmOpcode = 0xfd2c;
-pub const kExprI16x8Eq: WasmOpcode = 0xfd2d;
-pub const kExprI16x8Ne: WasmOpcode = 0xfd2e;
-pub const kExprI16x8LtS: WasmOpcode = 0xfd2f;
-pub const kExprI16x8LtU: WasmOpcode = 0xfd30;
-pub const kExprI16x8GtS: WasmOpcode = 0xfd31;
-pub const kExprI16x8GtU: WasmOpcode = 0xfd32;
-pub const kExprI16x8LeS: WasmOpcode = 0xfd33;
-pub const kExprI16x8LeU: WasmOpcode = 0xfd34;
-pub const kExprI16x8GeS: WasmOpcode = 0xfd35;
-pub const kExprI16x8GeU: WasmOpcode = 0xfd36;
-pub const kExprI32x4Eq: WasmOpcode = 0xfd37;
-pub const kExprI32x4Ne: WasmOpcode = 0xfd38;
-pub const kExprI32x4LtS: WasmOpcode = 0xfd39;
-pub const kExprI32x4LtU: WasmOpcode = 0xfd3a;
-pub const kExprI32x4GtS: WasmOpcode = 0xfd3b;
-pub const kExprI32x4GtU: WasmOpcode = 0xfd3c;
-pub const kExprI32x4LeS: WasmOpcode = 0xfd3d;
-pub const kExprI32x4LeU: WasmOpcode = 0xfd3e;
-pub const kExprI32x4GeS: WasmOpcode = 0xfd3f;
-pub const kExprI32x4GeU: WasmOpcode = 0xfd40;
-pub const kExprF32x4Eq: WasmOpcode = 0xfd41;
-pub const kExprF32x4Ne: WasmOpcode = 0xfd42;
-pub const kExprF32x4Lt: WasmOpcode = 0xfd43;
-pub const kExprF32x4Gt: WasmOpcode = 0xfd44;
-pub const kExprF32x4Le: WasmOpcode = 0xfd45;
-pub const kExprF32x4Ge: WasmOpcode = 0xfd46;
-pub const kExprF64x2Eq: WasmOpcode = 0xfd47;
-pub const kExprF64x2Ne: WasmOpcode = 0xfd48;
-pub const kExprF64x2Lt: WasmOpcode = 0xfd49;
-pub const kExprF64x2Gt: WasmOpcode = 0xfd4a;
-pub const kExprF64x2Le: WasmOpcode = 0xfd4b;
-pub const kExprF64x2Ge: WasmOpcode = 0xfd4c;
-pub const kExprS128Not: WasmOpcode = 0xfd4d;
-pub const kExprS128And: WasmOpcode = 0xfd4e;
-pub const kExprS128AndNot: WasmOpcode = 0xfd4f;
-pub const kExprS128Or: WasmOpcode = 0xfd50;
-pub const kExprS128Xor: WasmOpcode = 0xfd51;
-pub const kExprS128Select: WasmOpcode = 0xfd52;
-pub const kExprV128AnyTrue: WasmOpcode = 0xfd53;
-pub const kExprF32x4DemoteF64x2Zero: WasmOpcode = 0xfd5e;
-pub const kExprF64x2PromoteLowF32x4: WasmOpcode = 0xfd5f;
-pub const kExprI8x16Abs: WasmOpcode = 0xfd60;
-pub const kExprI8x16Neg: WasmOpcode = 0xfd61;
-pub const kExprI8x16Popcnt: WasmOpcode = 0xfd62;
-pub const kExprI8x16AllTrue: WasmOpcode = 0xfd63;
-pub const kExprI8x16BitMask: WasmOpcode = 0xfd64;
-pub const kExprI8x16SConvertI16x8: WasmOpcode = 0xfd65;
-pub const kExprI8x16UConvertI16x8: WasmOpcode = 0xfd66;
-pub const kExprF32x4Ceil: WasmOpcode = 0xfd67;
-pub const kExprF32x4Floor: WasmOpcode = 0xfd68;
-pub const kExprF32x4Trunc: WasmOpcode = 0xfd69;
-pub const kExprF32x4NearestInt: WasmOpcode = 0xfd6a;
-pub const kExprI8x16Shl: WasmOpcode = 0xfd6b;
-pub const kExprI8x16ShrS: WasmOpcode = 0xfd6c;
-pub const kExprI8x16ShrU: WasmOpcode = 0xfd6d;
-pub const kExprI8x16Add: WasmOpcode = 0xfd6e;
-pub const kExprI8x16AddSatS: WasmOpcode = 0xfd6f;
-pub const kExprI8x16AddSatU: WasmOpcode = 0xfd70;
-pub const kExprI8x16Sub: WasmOpcode = 0xfd71;
-pub const kExprI8x16SubSatS: WasmOpcode = 0xfd72;
-pub const kExprI8x16SubSatU: WasmOpcode = 0xfd73;
-pub const kExprF64x2Ceil: WasmOpcode = 0xfd74;
-pub const kExprF64x2Floor: WasmOpcode = 0xfd75;
-pub const kExprI8x16MinS: WasmOpcode = 0xfd76;
-pub const kExprI8x16MinU: WasmOpcode = 0xfd77;
-pub const kExprI8x16MaxS: WasmOpcode = 0xfd78;
-pub const kExprI8x16MaxU: WasmOpcode = 0xfd79;
-pub const kExprF64x2Trunc: WasmOpcode = 0xfd7a;
-pub const kExprI8x16RoundingAverageU: WasmOpcode = 0xfd7b;
-pub const kExprI16x8ExtAddPairwiseI8x16S: WasmOpcode = 0xfd7c;
-pub const kExprI16x8ExtAddPairwiseI8x16U: WasmOpcode = 0xfd7d;
-pub const kExprI32x4ExtAddPairwiseI16x8S: WasmOpcode = 0xfd7e;
-pub const kExprI32x4ExtAddPairwiseI16x8U: WasmOpcode = 0xfd7f;
-pub const kExprI16x8Abs: WasmOpcode = 0xfd80;
-pub const kExprI16x8Neg: WasmOpcode = 0xfd81;
-pub const kExprI16x8Q15MulRSatS: WasmOpcode = 0xfd82;
-pub const kExprI16x8AllTrue: WasmOpcode = 0xfd83;
-pub const kExprI16x8BitMask: WasmOpcode = 0xfd84;
-pub const kExprI16x8SConvertI32x4: WasmOpcode = 0xfd85;
-pub const kExprI16x8UConvertI32x4: WasmOpcode = 0xfd86;
-pub const kExprI16x8SConvertI8x16Low: WasmOpcode = 0xfd87;
-pub const kExprI16x8SConvertI8x16High: WasmOpcode = 0xfd88;
-pub const kExprI16x8UConvertI8x16Low: WasmOpcode = 0xfd89;
-pub const kExprI16x8UConvertI8x16High: WasmOpcode = 0xfd8a;
-pub const kExprI16x8Shl: WasmOpcode = 0xfd8b;
-pub const kExprI16x8ShrS: WasmOpcode = 0xfd8c;
-pub const kExprI16x8ShrU: WasmOpcode = 0xfd8d;
-pub const kExprI16x8Add: WasmOpcode = 0xfd8e;
-pub const kExprI16x8AddSatS: WasmOpcode = 0xfd8f;
-pub const kExprI16x8AddSatU: WasmOpcode = 0xfd90;
-pub const kExprI16x8Sub: WasmOpcode = 0xfd91;
-pub const kExprI16x8SubSatS: WasmOpcode = 0xfd92;
-pub const kExprI16x8SubSatU: WasmOpcode = 0xfd93;
-pub const kExprF64x2NearestInt: WasmOpcode = 0xfd94;
-pub const kExprI16x8Mul: WasmOpcode = 0xfd95;
-pub const kExprI16x8MinS: WasmOpcode = 0xfd96;
-pub const kExprI16x8MinU: WasmOpcode = 0xfd97;
-pub const kExprI16x8MaxS: WasmOpcode = 0xfd98;
-pub const kExprI16x8MaxU: WasmOpcode = 0xfd99;
-pub const kExprI16x8RoundingAverageU: WasmOpcode = 0xfd9b;
-pub const kExprI16x8ExtMulLowI8x16S: WasmOpcode = 0xfd9c;
-pub const kExprI16x8ExtMulHighI8x16S: WasmOpcode = 0xfd9d;
-pub const kExprI16x8ExtMulLowI8x16U: WasmOpcode = 0xfd9e;
-pub const kExprI16x8ExtMulHighI8x16U: WasmOpcode = 0xfd9f;
-pub const kExprI32x4Abs: WasmOpcode = 0xfda0;
-pub const kExprI32x4Neg: WasmOpcode = 0xfda1;
-pub const kExprI32x4AllTrue: WasmOpcode = 0xfda3;
-pub const kExprI32x4BitMask: WasmOpcode = 0xfda4;
-pub const kExprI32x4SConvertI16x8Low: WasmOpcode = 0xfda7;
-pub const kExprI32x4SConvertI16x8High: WasmOpcode = 0xfda8;
-pub const kExprI32x4UConvertI16x8Low: WasmOpcode = 0xfda9;
-pub const kExprI32x4UConvertI16x8High: WasmOpcode = 0xfdaa;
-pub const kExprI32x4Shl: WasmOpcode = 0xfdab;
-pub const kExprI32x4ShrS: WasmOpcode = 0xfdac;
-pub const kExprI32x4ShrU: WasmOpcode = 0xfdad;
-pub const kExprI32x4Add: WasmOpcode = 0xfdae;
-pub const kExprI32x4Sub: WasmOpcode = 0xfdb1;
-pub const kExprI32x4Mul: WasmOpcode = 0xfdb5;
-pub const kExprI32x4MinS: WasmOpcode = 0xfdb6;
-pub const kExprI32x4MinU: WasmOpcode = 0xfdb7;
-pub const kExprI32x4MaxS: WasmOpcode = 0xfdb8;
-pub const kExprI32x4MaxU: WasmOpcode = 0xfdb9;
-pub const kExprI32x4DotI16x8S: WasmOpcode = 0xfdba;
-pub const kExprI32x4ExtMulLowI16x8S: WasmOpcode = 0xfdbc;
-pub const kExprI32x4ExtMulHighI16x8S: WasmOpcode = 0xfdbd;
-pub const kExprI32x4ExtMulLowI16x8U: WasmOpcode = 0xfdbe;
-pub const kExprI32x4ExtMulHighI16x8U: WasmOpcode = 0xfdbf;
-pub const kExprI64x2Abs: WasmOpcode = 0xfdc0;
-pub const kExprI64x2Neg: WasmOpcode = 0xfdc1;
-pub const kExprI64x2AllTrue: WasmOpcode = 0xfdc3;
-pub const kExprI64x2BitMask: WasmOpcode = 0xfdc4;
-pub const kExprI64x2SConvertI32x4Low: WasmOpcode = 0xfdc7;
-pub const kExprI64x2SConvertI32x4High: WasmOpcode = 0xfdc8;
-pub const kExprI64x2UConvertI32x4Low: WasmOpcode = 0xfdc9;
-pub const kExprI64x2UConvertI32x4High: WasmOpcode = 0xfdca;
-pub const kExprI64x2Shl: WasmOpcode = 0xfdcb;
-pub const kExprI64x2ShrS: WasmOpcode = 0xfdcc;
-pub const kExprI64x2ShrU: WasmOpcode = 0xfdcd;
-pub const kExprI64x2Add: WasmOpcode = 0xfdce;
-pub const kExprI64x2Sub: WasmOpcode = 0xfdd1;
-pub const kExprI64x2Mul: WasmOpcode = 0xfdd5;
-pub const kExprI64x2Eq: WasmOpcode = 0xfdd6;
-pub const kExprI64x2Ne: WasmOpcode = 0xfdd7;
-pub const kExprI64x2LtS: WasmOpcode = 0xfdd8;
-pub const kExprI64x2GtS: WasmOpcode = 0xfdd9;
-pub const kExprI64x2LeS: WasmOpcode = 0xfdda;
-pub const kExprI64x2GeS: WasmOpcode = 0xfddb;
-pub const kExprI64x2ExtMulLowI32x4S: WasmOpcode = 0xfddc;
-pub const kExprI64x2ExtMulHighI32x4S: WasmOpcode = 0xfddd;
-pub const kExprI64x2ExtMulLowI32x4U: WasmOpcode = 0xfdde;
-pub const kExprI64x2ExtMulHighI32x4U: WasmOpcode = 0xfddf;
-pub const kExprF32x4Abs: WasmOpcode = 0xfde0;
-pub const kExprF32x4Neg: WasmOpcode = 0xfde1;
-pub const kExprF32x4Sqrt: WasmOpcode = 0xfde3;
-pub const kExprF32x4Add: WasmOpcode = 0xfde4;
-pub const kExprF32x4Sub: WasmOpcode = 0xfde5;
-pub const kExprF32x4Mul: WasmOpcode = 0xfde6;
-pub const kExprF32x4Div: WasmOpcode = 0xfde7;
-pub const kExprF32x4Min: WasmOpcode = 0xfde8;
-pub const kExprF32x4Max: WasmOpcode = 0xfde9;
-pub const kExprF32x4Pmin: WasmOpcode = 0xfdea;
-pub const kExprF32x4Pmax: WasmOpcode = 0xfdeb;
-pub const kExprF64x2Abs: WasmOpcode = 0xfdec;
-pub const kExprF64x2Neg: WasmOpcode = 0xfded;
-pub const kExprF64x2Sqrt: WasmOpcode = 0xfdef;
-pub const kExprF64x2Add: WasmOpcode = 0xfdf0;
-pub const kExprF64x2Sub: WasmOpcode = 0xfdf1;
-pub const kExprF64x2Mul: WasmOpcode = 0xfdf2;
-pub const kExprF64x2Div: WasmOpcode = 0xfdf3;
-pub const kExprF64x2Min: WasmOpcode = 0xfdf4;
-pub const kExprF64x2Max: WasmOpcode = 0xfdf5;
-pub const kExprF64x2Pmin: WasmOpcode = 0xfdf6;
-pub const kExprF64x2Pmax: WasmOpcode = 0xfdf7;
-pub const kExprI32x4SConvertF32x4: WasmOpcode = 0xfdf8;
-pub const kExprI32x4UConvertF32x4: WasmOpcode = 0xfdf9;
-pub const kExprF32x4SConvertI32x4: WasmOpcode = 0xfdfa;
-pub const kExprF32x4UConvertI32x4: WasmOpcode = 0xfdfb;
-pub const kExprI32x4TruncSatF64x2SZero: WasmOpcode = 0xfdfc;
-pub const kExprI32x4TruncSatF64x2UZero: WasmOpcode = 0xfdfd;
-pub const kExprF64x2ConvertLowI32x4S: WasmOpcode = 0xfdfe;
-pub const kExprF64x2ConvertLowI32x4U: WasmOpcode = 0xfdff;
-pub const kExprI8x16RelaxedSwizzle: WasmOpcode = 0xfd100;
-pub const kExprI32x4RelaxedTruncF32x4S: WasmOpcode = 0xfd101;
-pub const kExprI32x4RelaxedTruncF32x4U: WasmOpcode = 0xfd102;
-pub const kExprI32x4RelaxedTruncF64x2SZero: WasmOpcode = 0xfd103;
-pub const kExprI32x4RelaxedTruncF64x2UZero: WasmOpcode = 0xfd104;
-pub const kExprF32x4Qfma: WasmOpcode = 0xfd105;
-pub const kExprF32x4Qfms: WasmOpcode = 0xfd106;
-pub const kExprF64x2Qfma: WasmOpcode = 0xfd107;
-pub const kExprF64x2Qfms: WasmOpcode = 0xfd108;
-pub const kExprI8x16RelaxedLaneSelect: WasmOpcode = 0xfd109;
-pub const kExprI16x8RelaxedLaneSelect: WasmOpcode = 0xfd10a;
-pub const kExprI32x4RelaxedLaneSelect: WasmOpcode = 0xfd10b;
-pub const kExprI64x2RelaxedLaneSelect: WasmOpcode = 0xfd10c;
-pub const kExprF32x4RelaxedMin: WasmOpcode = 0xfd10d;
-pub const kExprF32x4RelaxedMax: WasmOpcode = 0xfd10e;
-pub const kExprF64x2RelaxedMin: WasmOpcode = 0xfd10f;
-pub const kExprF64x2RelaxedMax: WasmOpcode = 0xfd110;
-pub const kExprI16x8RelaxedQ15MulRS: WasmOpcode = 0xfd111;
-pub const kExprI16x8DotI8x16I7x16S: WasmOpcode = 0xfd112;
-pub const kExprI32x4DotI8x16I7x16AddS: WasmOpcode = 0xfd113;
-pub const kExprF16x8Splat: WasmOpcode = 0xfd120;
-pub const kExprF16x8Abs: WasmOpcode = 0xfd130;
-pub const kExprF16x8Neg: WasmOpcode = 0xfd131;
-pub const kExprF16x8Sqrt: WasmOpcode = 0xfd132;
-pub const kExprF16x8Ceil: WasmOpcode = 0xfd133;
-pub const kExprF16x8Floor: WasmOpcode = 0xfd134;
-pub const kExprF16x8Trunc: WasmOpcode = 0xfd135;
-pub const kExprF16x8NearestInt: WasmOpcode = 0xfd136;
-pub const kExprF16x8Eq: WasmOpcode = 0xfd137;
-pub const kExprF16x8Ne: WasmOpcode = 0xfd138;
-pub const kExprF16x8Lt: WasmOpcode = 0xfd139;
-pub const kExprF16x8Gt: WasmOpcode = 0xfd13a;
-pub const kExprF16x8Le: WasmOpcode = 0xfd13b;
-pub const kExprF16x8Ge: WasmOpcode = 0xfd13c;
-pub const kExprF16x8Add: WasmOpcode = 0xfd13d;
-pub const kExprF16x8Sub: WasmOpcode = 0xfd13e;
-pub const kExprF16x8Mul: WasmOpcode = 0xfd13f;
-pub const kExprF16x8Div: WasmOpcode = 0xfd140;
-pub const kExprF16x8Min: WasmOpcode = 0xfd141;
-pub const kExprF16x8Max: WasmOpcode = 0xfd142;
-pub const kExprF16x8Pmin: WasmOpcode = 0xfd143;
-pub const kExprF16x8Pmax: WasmOpcode = 0xfd144;
-pub const kExprI16x8SConvertF16x8: WasmOpcode = 0xfd145;
-pub const kExprI16x8UConvertF16x8: WasmOpcode = 0xfd146;
-pub const kExprF16x8SConvertI16x8: WasmOpcode = 0xfd147;
-pub const kExprF16x8UConvertI16x8: WasmOpcode = 0xfd148;
-pub const kExprF16x8DemoteF32x4Zero: WasmOpcode = 0xfd149;
-pub const kExprF16x8DemoteF64x2Zero: WasmOpcode = 0xfd14a;
-pub const kExprF32x4PromoteLowF16x8: WasmOpcode = 0xfd14b;
-pub const kExprF16x8Qfma: WasmOpcode = 0xfd14e;
-pub const kExprF16x8Qfms: WasmOpcode = 0xfd14f;
-pub const kExprI8x16ExtractLaneS: WasmOpcode = 0xfd15;
-pub const kExprI8x16ExtractLaneU: WasmOpcode = 0xfd16;
-pub const kExprI16x8ExtractLaneS: WasmOpcode = 0xfd18;
-pub const kExprI16x8ExtractLaneU: WasmOpcode = 0xfd19;
-pub const kExprI32x4ExtractLane: WasmOpcode = 0xfd1b;
-pub const kExprI64x2ExtractLane: WasmOpcode = 0xfd1d;
-pub const kExprF32x4ExtractLane: WasmOpcode = 0xfd1f;
-pub const kExprF64x2ExtractLane: WasmOpcode = 0xfd21;
-pub const kExprF16x8ExtractLane: WasmOpcode = 0xfd121;
-pub const kExprI8x16ReplaceLane: WasmOpcode = 0xfd17;
-pub const kExprI16x8ReplaceLane: WasmOpcode = 0xfd1a;
-pub const kExprI32x4ReplaceLane: WasmOpcode = 0xfd1c;
-pub const kExprI64x2ReplaceLane: WasmOpcode = 0xfd1e;
-pub const kExprF32x4ReplaceLane: WasmOpcode = 0xfd20;
-pub const kExprF64x2ReplaceLane: WasmOpcode = 0xfd22;
-pub const kExprF16x8ReplaceLane: WasmOpcode = 0xfd122;
-pub const kExprI8x16Shuffle: WasmOpcode = 0xfd0d;
-pub const kExprS128LoadMem: WasmOpcode = 0xfd00;
-pub const kExprS128Load8x8S: WasmOpcode = 0xfd01;
-pub const kExprS128Load8x8U: WasmOpcode = 0xfd02;
-pub const kExprS128Load16x4S: WasmOpcode = 0xfd03;
-pub const kExprS128Load16x4U: WasmOpcode = 0xfd04;
-pub const kExprS128Load32x2S: WasmOpcode = 0xfd05;
-pub const kExprS128Load32x2U: WasmOpcode = 0xfd06;
-pub const kExprS128Load8Splat: WasmOpcode = 0xfd07;
-pub const kExprS128Load16Splat: WasmOpcode = 0xfd08;
-pub const kExprS128Load32Splat: WasmOpcode = 0xfd09;
-pub const kExprS128Load64Splat: WasmOpcode = 0xfd0a;
-pub const kExprS128StoreMem: WasmOpcode = 0xfd0b;
-pub const kExprS128Load32Zero: WasmOpcode = 0xfd5c;
-pub const kExprS128Load64Zero: WasmOpcode = 0xfd5d;
-pub const kExprS128Load8Lane: WasmOpcode = 0xfd54;
-pub const kExprS128Load16Lane: WasmOpcode = 0xfd55;
-pub const kExprS128Load32Lane: WasmOpcode = 0xfd56;
-pub const kExprS128Load64Lane: WasmOpcode = 0xfd57;
-pub const kExprS128Store8Lane: WasmOpcode = 0xfd58;
-pub const kExprS128Store16Lane: WasmOpcode = 0xfd59;
-pub const kExprS128Store32Lane: WasmOpcode = 0xfd5a;
-pub const kExprS128Store64Lane: WasmOpcode = 0xfd5b;
-pub const kExprS128Const: WasmOpcode = 0xfd0c;
-pub const kExprAtomicNotify: WasmOpcode = 0xfe00;
-pub const kExprI32AtomicWait: WasmOpcode = 0xfe01;
-pub const kExprI64AtomicWait: WasmOpcode = 0xfe02;
-pub const kExprI32AtomicLoad: WasmOpcode = 0xfe10;
-pub const kExprI64AtomicLoad: WasmOpcode = 0xfe11;
-pub const kExprI32AtomicLoad8U: WasmOpcode = 0xfe12;
-pub const kExprI32AtomicLoad16U: WasmOpcode = 0xfe13;
-pub const kExprI64AtomicLoad8U: WasmOpcode = 0xfe14;
-pub const kExprI64AtomicLoad16U: WasmOpcode = 0xfe15;
-pub const kExprI64AtomicLoad32U: WasmOpcode = 0xfe16;
-pub const kExprI32AtomicStore: WasmOpcode = 0xfe17;
-pub const kExprI64AtomicStore: WasmOpcode = 0xfe18;
-pub const kExprI32AtomicStore8U: WasmOpcode = 0xfe19;
-pub const kExprI32AtomicStore16U: WasmOpcode = 0xfe1a;
-pub const kExprI64AtomicStore8U: WasmOpcode = 0xfe1b;
-pub const kExprI64AtomicStore16U: WasmOpcode = 0xfe1c;
-pub const kExprI64AtomicStore32U: WasmOpcode = 0xfe1d;
-pub const kExprI32AtomicAdd: WasmOpcode = 0xfe1e;
-pub const kExprI64AtomicAdd: WasmOpcode = 0xfe1f;
-pub const kExprI32AtomicAdd8U: WasmOpcode = 0xfe20;
-pub const kExprI32AtomicAdd16U: WasmOpcode = 0xfe21;
-pub const kExprI64AtomicAdd8U: WasmOpcode = 0xfe22;
-pub const kExprI64AtomicAdd16U: WasmOpcode = 0xfe23;
-pub const kExprI64AtomicAdd32U: WasmOpcode = 0xfe24;
-pub const kExprI32AtomicSub: WasmOpcode = 0xfe25;
-pub const kExprI64AtomicSub: WasmOpcode = 0xfe26;
-pub const kExprI32AtomicSub8U: WasmOpcode = 0xfe27;
-pub const kExprI32AtomicSub16U: WasmOpcode = 0xfe28;
-pub const kExprI64AtomicSub8U: WasmOpcode = 0xfe29;
-pub const kExprI64AtomicSub16U: WasmOpcode = 0xfe2a;
-pub const kExprI64AtomicSub32U: WasmOpcode = 0xfe2b;
-pub const kExprI32AtomicAnd: WasmOpcode = 0xfe2c;
-pub const kExprI64AtomicAnd: WasmOpcode = 0xfe2d;
-pub const kExprI32AtomicAnd8U: WasmOpcode = 0xfe2e;
-pub const kExprI32AtomicAnd16U: WasmOpcode = 0xfe2f;
-pub const kExprI64AtomicAnd8U: WasmOpcode = 0xfe30;
-pub const kExprI64AtomicAnd16U: WasmOpcode = 0xfe31;
-pub const kExprI64AtomicAnd32U: WasmOpcode = 0xfe32;
-pub const kExprI32AtomicOr: WasmOpcode = 0xfe33;
-pub const kExprI64AtomicOr: WasmOpcode = 0xfe34;
-pub const kExprI32AtomicOr8U: WasmOpcode = 0xfe35;
-pub const kExprI32AtomicOr16U: WasmOpcode = 0xfe36;
-pub const kExprI64AtomicOr8U: WasmOpcode = 0xfe37;
-pub const kExprI64AtomicOr16U: WasmOpcode = 0xfe38;
-pub const kExprI64AtomicOr32U: WasmOpcode = 0xfe39;
-pub const kExprI32AtomicXor: WasmOpcode = 0xfe3a;
-pub const kExprI64AtomicXor: WasmOpcode = 0xfe3b;
-pub const kExprI32AtomicXor8U: WasmOpcode = 0xfe3c;
-pub const kExprI32AtomicXor16U: WasmOpcode = 0xfe3d;
-pub const kExprI64AtomicXor8U: WasmOpcode = 0xfe3e;
-pub const kExprI64AtomicXor16U: WasmOpcode = 0xfe3f;
-pub const kExprI64AtomicXor32U: WasmOpcode = 0xfe40;
-pub const kExprI32AtomicExchange: WasmOpcode = 0xfe41;
-pub const kExprI64AtomicExchange: WasmOpcode = 0xfe42;
-pub const kExprI32AtomicExchange8U: WasmOpcode = 0xfe43;
-pub const kExprI32AtomicExchange16U: WasmOpcode = 0xfe44;
-pub const kExprI64AtomicExchange8U: WasmOpcode = 0xfe45;
-pub const kExprI64AtomicExchange16U: WasmOpcode = 0xfe46;
-pub const kExprI64AtomicExchange32U: WasmOpcode = 0xfe47;
-pub const kExprI32AtomicCompareExchange: WasmOpcode = 0xfe48;
-pub const kExprI64AtomicCompareExchange: WasmOpcode = 0xfe49;
-pub const kExprI32AtomicCompareExchange8U: WasmOpcode = 0xfe4a;
-pub const kExprI32AtomicCompareExchange16U: WasmOpcode = 0xfe4b;
-pub const kExprI64AtomicCompareExchange8U: WasmOpcode = 0xfe4c;
-pub const kExprI64AtomicCompareExchange16U: WasmOpcode = 0xfe4d;
-pub const kExprI64AtomicCompareExchange32U: WasmOpcode = 0xfe4e;
-pub const kExprAtomicFence: WasmOpcode = 0xfe03;
-pub const kExprI32SConvertSatF32: WasmOpcode = 0xfc00;
-pub const kExprI32UConvertSatF32: WasmOpcode = 0xfc01;
-pub const kExprI32SConvertSatF64: WasmOpcode = 0xfc02;
-pub const kExprI32UConvertSatF64: WasmOpcode = 0xfc03;
-pub const kExprI64SConvertSatF32: WasmOpcode = 0xfc04;
-pub const kExprI64UConvertSatF32: WasmOpcode = 0xfc05;
-pub const kExprI64SConvertSatF64: WasmOpcode = 0xfc06;
-pub const kExprI64UConvertSatF64: WasmOpcode = 0xfc07;
-pub const kExprDataDrop: WasmOpcode = 0xfc09;
-pub const kExprTableInit: WasmOpcode = 0xfc0c;
-pub const kExprElemDrop: WasmOpcode = 0xfc0d;
-pub const kExprTableCopy: WasmOpcode = 0xfc0e;
-pub const kExprTableSize: WasmOpcode = 0xfc10;
-pub const kExprI64Add128: WasmOpcode = 0xfc13;
-pub const kExprI64Sub128: WasmOpcode = 0xfc14;
-pub const kExprI64MulWideS: WasmOpcode = 0xfc15;
-pub const kExprI64MulWideU: WasmOpcode = 0xfc16;
-pub const kExprMemoryInit: WasmOpcode = 0xfc08;
-pub const kExprMemoryCopy: WasmOpcode = 0xfc0a;
-pub const kExprMemoryFill: WasmOpcode = 0xfc0b;
-pub const kExprTableGrow: WasmOpcode = 0xfc0f;
-pub const kExprTableFill: WasmOpcode = 0xfc11;
-pub const kExprStructNew: WasmOpcode = 0xfb00;
-pub const kExprStructNewDefault: WasmOpcode = 0xfb01;
-pub const kExprStructGet: WasmOpcode = 0xfb02;
-pub const kExprStructGetS: WasmOpcode = 0xfb03;
-pub const kExprStructGetU: WasmOpcode = 0xfb04;
-pub const kExprStructSet: WasmOpcode = 0xfb05;
-pub const kExprArrayNew: WasmOpcode = 0xfb06;
-pub const kExprArrayNewDefault: WasmOpcode = 0xfb07;
-pub const kExprArrayNewFixed: WasmOpcode = 0xfb08;
-pub const kExprArrayNewData: WasmOpcode = 0xfb09;
-pub const kExprArrayNewElem: WasmOpcode = 0xfb0a;
-pub const kExprArrayGet: WasmOpcode = 0xfb0b;
-pub const kExprArrayGetS: WasmOpcode = 0xfb0c;
-pub const kExprArrayGetU: WasmOpcode = 0xfb0d;
-pub const kExprArraySet: WasmOpcode = 0xfb0e;
-pub const kExprArrayLen: WasmOpcode = 0xfb0f;
-pub const kExprArrayFill: WasmOpcode = 0xfb10;
-pub const kExprArrayCopy: WasmOpcode = 0xfb11;
-pub const kExprArrayInitData: WasmOpcode = 0xfb12;
-pub const kExprArrayInitElem: WasmOpcode = 0xfb13;
-pub const kExprRefTest: WasmOpcode = 0xfb14;
-pub const kExprRefTestNull: WasmOpcode = 0xfb15;
-pub const kExprRefCast: WasmOpcode = 0xfb16;
-pub const kExprRefCastNull: WasmOpcode = 0xfb17;
-pub const kExprBrOnCast: WasmOpcode = 0xfb18;
-pub const kExprBrOnCastFail: WasmOpcode = 0xfb19;
-pub const kExprAnyConvertExtern: WasmOpcode = 0xfb1a;
-pub const kExprExternConvertAny: WasmOpcode = 0xfb1b;
-pub const kExprRefI31: WasmOpcode = 0xfb1c;
-pub const kExprI31GetS: WasmOpcode = 0xfb1d;
-pub const kExprI31GetU: WasmOpcode = 0xfb1e;
-pub const kExprRefI31Shared: WasmOpcode = 0xfb1f;
-pub const kExprStructNewDesc: WasmOpcode = 0xfb20;
-pub const kExprStructNewDefaultDesc: WasmOpcode = 0xfb21;
-pub const kExprRefGetDesc: WasmOpcode = 0xfb22;
-pub const kExprRefCastDescEq: WasmOpcode = 0xfb23;
-pub const kExprRefCastDescEqNull: WasmOpcode = 0xfb24;
-pub const kExprBrOnCastDescEq: WasmOpcode = 0xfb25;
-pub const kExprBrOnCastDescEqFail: WasmOpcode = 0xfb26;
-pub const kExprRefCastNop: WasmOpcode = 0xfb4c;
-pub const kExprStringNewUtf8: WasmOpcode = 0xfb80;
-pub const kExprStringNewWtf16: WasmOpcode = 0xfb81;
-pub const kExprStringConst: WasmOpcode = 0xfb82;
-pub const kExprStringMeasureUtf8: WasmOpcode = 0xfb83;
-pub const kExprStringMeasureWtf8: WasmOpcode = 0xfb84;
-pub const kExprStringMeasureWtf16: WasmOpcode = 0xfb85;
-pub const kExprStringEncodeUtf8: WasmOpcode = 0xfb86;
-pub const kExprStringEncodeWtf16: WasmOpcode = 0xfb87;
-pub const kExprStringConcat: WasmOpcode = 0xfb88;
-pub const kExprStringEq: WasmOpcode = 0xfb89;
-pub const kExprStringIsUSVSequence: WasmOpcode = 0xfb8a;
-pub const kExprStringNewLossyUtf8: WasmOpcode = 0xfb8b;
-pub const kExprStringNewWtf8: WasmOpcode = 0xfb8c;
-pub const kExprStringEncodeLossyUtf8: WasmOpcode = 0xfb8d;
-pub const kExprStringEncodeWtf8: WasmOpcode = 0xfb8e;
-pub const kExprStringNewUtf8Try: WasmOpcode = 0xfb8f;
-pub const kExprStringAsWtf8: WasmOpcode = 0xfb90;
-pub const kExprStringViewWtf8Advance: WasmOpcode = 0xfb91;
-pub const kExprStringViewWtf8EncodeUtf8: WasmOpcode = 0xfb92;
-pub const kExprStringViewWtf8Slice: WasmOpcode = 0xfb93;
-pub const kExprStringViewWtf8EncodeLossyUtf8: WasmOpcode = 0xfb94;
-pub const kExprStringViewWtf8EncodeWtf8: WasmOpcode = 0xfb95;
-pub const kExprStringAsWtf16: WasmOpcode = 0xfb98;
-pub const kExprStringViewWtf16Length: WasmOpcode = 0xfb99;
-pub const kExprStringViewWtf16GetCodeunit: WasmOpcode = 0xfb9a;
-pub const kExprStringViewWtf16Encode: WasmOpcode = 0xfb9b;
-pub const kExprStringViewWtf16Slice: WasmOpcode = 0xfb9c;
-pub const kExprStringAsIter: WasmOpcode = 0xfba0;
-pub const kExprStringViewIterNext: WasmOpcode = 0xfba1;
-pub const kExprStringViewIterAdvance: WasmOpcode = 0xfba2;
-pub const kExprStringViewIterRewind: WasmOpcode = 0xfba3;
-pub const kExprStringViewIterSlice: WasmOpcode = 0xfba4;
-pub const kExprStringCompare: WasmOpcode = 0xfba8;
-pub const kExprStringFromCodePoint: WasmOpcode = 0xfba9;
-pub const kExprStringHash: WasmOpcode = 0xfbaa;
-pub const kExprStringNewUtf8Array: WasmOpcode = 0xfbb0;
-pub const kExprStringNewWtf16Array: WasmOpcode = 0xfbb1;
-pub const kExprStringEncodeUtf8Array: WasmOpcode = 0xfbb2;
-pub const kExprStringEncodeWtf16Array: WasmOpcode = 0xfbb3;
-pub const kExprStringNewLossyUtf8Array: WasmOpcode = 0xfbb4;
-pub const kExprStringNewWtf8Array: WasmOpcode = 0xfbb5;
-pub const kExprStringEncodeLossyUtf8Array: WasmOpcode = 0xfbb6;
-pub const kExprStringEncodeWtf8Array: WasmOpcode = 0xfbb7;
-pub const kExprStringNewUtf8ArrayTry: WasmOpcode = 0xfbb8;
-pub const kExprPause: WasmOpcode = 0xfe04;
-pub const kExprStructWait: WasmOpcode = 0xfe05;
-pub const kExprWaitqueueNotify: WasmOpcode = 0xfe06;
-pub const kExprWaitqueueNew: WasmOpcode = 0xfe07;
-pub const kExprArrayWait: WasmOpcode = 0xfe08;
-pub const kExprPublish: WasmOpcode = 0xfe0f;
-pub const kExprStructAtomicGet: WasmOpcode = 0xfe5c;
-pub const kExprStructAtomicGetS: WasmOpcode = 0xfe5d;
-pub const kExprStructAtomicGetU: WasmOpcode = 0xfe5e;
-pub const kExprStructAtomicSet: WasmOpcode = 0xfe5f;
-pub const kExprStructAtomicAdd: WasmOpcode = 0xfe60;
-pub const kExprStructAtomicSub: WasmOpcode = 0xfe61;
-pub const kExprStructAtomicAnd: WasmOpcode = 0xfe62;
-pub const kExprStructAtomicOr: WasmOpcode = 0xfe63;
-pub const kExprStructAtomicXor: WasmOpcode = 0xfe64;
-pub const kExprStructAtomicExchange: WasmOpcode = 0xfe65;
-pub const kExprStructAtomicCompareExchange: WasmOpcode = 0xfe66;
-pub const kExprArrayAtomicGet: WasmOpcode = 0xfe67;
-pub const kExprArrayAtomicGetS: WasmOpcode = 0xfe68;
-pub const kExprArrayAtomicGetU: WasmOpcode = 0xfe69;
-pub const kExprArrayAtomicSet: WasmOpcode = 0xfe6a;
-pub const kExprArrayAtomicAdd: WasmOpcode = 0xfe6b;
-pub const kExprArrayAtomicSub: WasmOpcode = 0xfe6c;
-pub const kExprArrayAtomicAnd: WasmOpcode = 0xfe6d;
-pub const kExprArrayAtomicOr: WasmOpcode = 0xfe6e;
-pub const kExprArrayAtomicXor: WasmOpcode = 0xfe6f;
-pub const kExprArrayAtomicExchange: WasmOpcode = 0xfe70;
-pub const kExprArrayAtomicCompareExchange: WasmOpcode = 0xfe71;
-pub const kExprI32SExtendI8: WasmOpcode = 0xc0;
-pub const kExprI32SExtendI16: WasmOpcode = 0xc1;
-pub const kExprI64SExtendI8: WasmOpcode = 0xc2;
-pub const kExprI64SExtendI16: WasmOpcode = 0xc3;
-pub const kExprI64SExtendI32: WasmOpcode = 0xc4;
-pub const kExprContNew: WasmOpcode = 0xe0;
-pub const kExprContBind: WasmOpcode = 0xe1;
-pub const kExprSuspend: WasmOpcode = 0xe2;
-pub const kExprResume: WasmOpcode = 0xe3;
-pub const kExprResumeThrow: WasmOpcode = 0xe4;
-pub const kExprResumeThrowRef: WasmOpcode = 0xe5;
-pub const kExprSwitch: WasmOpcode = 0xe6;
-pub const kGCPrefix: WasmOpcode = 0xfb;
-pub const kNumericPrefix: WasmOpcode = 0xfc;
-pub const kSimdPrefix: WasmOpcode = 0xfd;
-pub const kAtomicPrefix: WasmOpcode = 0xfe;
+pub const EXPR_UNREACHABLE: WasmOpcode = 0;
+pub const EXPR_NOP: WasmOpcode = 1;
+pub const EXPR_BLOCK: WasmOpcode = 2;
+pub const EXPR_LOOP: WasmOpcode = 3;
+pub const EXPR_IF: WasmOpcode = 4;
+pub const EXPR_ELSE: WasmOpcode = 5;
+pub const EXPR_TRY: WasmOpcode = 6;
+pub const EXPR_CATCH: WasmOpcode = 7;
+pub const EXPR_THROW: WasmOpcode = 8;
+pub const EXPR_RETHROW: WasmOpcode = 9;
+pub const EXPR_TRY_TABLE: WasmOpcode = 0x1f;
+pub const EXPR_THROW_REF: WasmOpcode = 0x0a;
+pub const EXPR_END: WasmOpcode = 0x0b;
+pub const EXPR_BR: WasmOpcode = 0x0c;
+pub const EXPR_BR_IF: WasmOpcode = 0x0d;
+pub const EXPR_BR_TABLE: WasmOpcode = 0x0e;
+pub const EXPR_RETURN: WasmOpcode = 0x0f;
+pub const EXPR_DELEGATE: WasmOpcode = 0x18;
+pub const EXPR_CATCH_ALL: WasmOpcode = 0x19;
+pub const EXPR_BR_ON_NULL: WasmOpcode = 0xd5;
+pub const EXPR_BR_ON_NON_NULL: WasmOpcode = 0xd6;
+pub const EXPR_NOP_FOR_TESTING_UNSUPPORTED_IN_LIFTOFF: WasmOpcode = 0x16;
+pub const EXPR_CALL_FUNCTION: WasmOpcode = 0x10;
+pub const EXPR_CALL_INDIRECT: WasmOpcode = 0x11;
+pub const EXPR_RETURN_CALL: WasmOpcode = 0x12;
+pub const EXPR_RETURN_CALL_INDIRECT: WasmOpcode = 0x13;
+pub const EXPR_CALL_REF: WasmOpcode = 0x14;
+pub const EXPR_RETURN_CALL_REF: WasmOpcode = 0x15;
+pub const EXPR_DROP: WasmOpcode = 0x1a;
+pub const EXPR_SELECT: WasmOpcode = 0x1b;
+pub const EXPR_SELECT_WITH_TYPE: WasmOpcode = 0x1c;
+pub const EXPR_LOCAL_GET: WasmOpcode = 0x20;
+pub const EXPR_LOCAL_SET: WasmOpcode = 0x21;
+pub const EXPR_LOCAL_TEE: WasmOpcode = 0x22;
+pub const EXPR_GLOBAL_GET: WasmOpcode = 0x23;
+pub const EXPR_GLOBAL_SET: WasmOpcode = 0x24;
+pub const EXPR_TABLE_GET: WasmOpcode = 0x25;
+pub const EXPR_TABLE_SET: WasmOpcode = 0x26;
+pub const EXPR_I32_CONST: WasmOpcode = 0x41;
+pub const EXPR_I64_CONST: WasmOpcode = 0x42;
+pub const EXPR_F32_CONST: WasmOpcode = 0x43;
+pub const EXPR_F64_CONST: WasmOpcode = 0x44;
+pub const EXPR_REF_NULL: WasmOpcode = 0xd0;
+pub const EXPR_REF_IS_NULL: WasmOpcode = 0xd1;
+pub const EXPR_REF_FUNC: WasmOpcode = 0xd2;
+pub const EXPR_REF_AS_NON_NULL: WasmOpcode = 0xd4;
+pub const EXPR_REF_EQ: WasmOpcode = 0xd3;
+pub const EXPR_I32_ADD: WasmOpcode = 0x6a;
+pub const EXPR_I32_SUB: WasmOpcode = 0x6b;
+pub const EXPR_I32_MUL: WasmOpcode = 0x6c;
+pub const EXPR_I64_ADD: WasmOpcode = 0x7c;
+pub const EXPR_I64_SUB: WasmOpcode = 0x7d;
+pub const EXPR_I64_MUL: WasmOpcode = 0x7e;
+pub const EXPR_I32_EQZ: WasmOpcode = 0x45;
+pub const EXPR_I32_EQ: WasmOpcode = 0x46;
+pub const EXPR_I32_NE: WasmOpcode = 0x47;
+pub const EXPR_I32_LT_S: WasmOpcode = 0x48;
+pub const EXPR_I32_LT_U: WasmOpcode = 0x49;
+pub const EXPR_I32_GT_S: WasmOpcode = 0x4a;
+pub const EXPR_I32_GT_U: WasmOpcode = 0x4b;
+pub const EXPR_I32_LE_S: WasmOpcode = 0x4c;
+pub const EXPR_I32_LE_U: WasmOpcode = 0x4d;
+pub const EXPR_I32_GE_S: WasmOpcode = 0x4e;
+pub const EXPR_I32_GE_U: WasmOpcode = 0x4f;
+pub const EXPR_I64_EQZ: WasmOpcode = 0x50;
+pub const EXPR_I64_EQ: WasmOpcode = 0x51;
+pub const EXPR_I64_NE: WasmOpcode = 0x52;
+pub const EXPR_I64_LT_S: WasmOpcode = 0x53;
+pub const EXPR_I64_LT_U: WasmOpcode = 0x54;
+pub const EXPR_I64_GT_S: WasmOpcode = 0x55;
+pub const EXPR_I64_GT_U: WasmOpcode = 0x56;
+pub const EXPR_I64_LE_S: WasmOpcode = 0x57;
+pub const EXPR_I64_LE_U: WasmOpcode = 0x58;
+pub const EXPR_I64_GE_S: WasmOpcode = 0x59;
+pub const EXPR_I64_GE_U: WasmOpcode = 0x5a;
+pub const EXPR_F32_EQ: WasmOpcode = 0x5b;
+pub const EXPR_F32_NE: WasmOpcode = 0x5c;
+pub const EXPR_F32_LT: WasmOpcode = 0x5d;
+pub const EXPR_F32_GT: WasmOpcode = 0x5e;
+pub const EXPR_F32_LE: WasmOpcode = 0x5f;
+pub const EXPR_F32_GE: WasmOpcode = 0x60;
+pub const EXPR_F64_EQ: WasmOpcode = 0x61;
+pub const EXPR_F64_NE: WasmOpcode = 0x62;
+pub const EXPR_F64_LT: WasmOpcode = 0x63;
+pub const EXPR_F64_GT: WasmOpcode = 0x64;
+pub const EXPR_F64_LE: WasmOpcode = 0x65;
+pub const EXPR_F64_GE: WasmOpcode = 0x66;
+pub const EXPR_I32_CLZ: WasmOpcode = 0x67;
+pub const EXPR_I32_CTZ: WasmOpcode = 0x68;
+pub const EXPR_I32_POPCNT: WasmOpcode = 0x69;
+pub const EXPR_I32_DIV_S: WasmOpcode = 0x6d;
+pub const EXPR_I32_DIV_U: WasmOpcode = 0x6e;
+pub const EXPR_I32_REM_S: WasmOpcode = 0x6f;
+pub const EXPR_I32_REM_U: WasmOpcode = 0x70;
+pub const EXPR_I32_AND: WasmOpcode = 0x71;
+pub const EXPR_I32_IOR: WasmOpcode = 0x72;
+pub const EXPR_I32_XOR: WasmOpcode = 0x73;
+pub const EXPR_I32_SHL: WasmOpcode = 0x74;
+pub const EXPR_I32_SHR_S: WasmOpcode = 0x75;
+pub const EXPR_I32_SHR_U: WasmOpcode = 0x76;
+pub const EXPR_I32_ROL: WasmOpcode = 0x77;
+pub const EXPR_I32_ROR: WasmOpcode = 0x78;
+pub const EXPR_I64_CLZ: WasmOpcode = 0x79;
+pub const EXPR_I64_CTZ: WasmOpcode = 0x7a;
+pub const EXPR_I64_POPCNT: WasmOpcode = 0x7b;
+pub const EXPR_I64_DIV_S: WasmOpcode = 0x7f;
+pub const EXPR_I64_DIV_U: WasmOpcode = 0x80;
+pub const EXPR_I64_REM_S: WasmOpcode = 0x81;
+pub const EXPR_I64_REM_U: WasmOpcode = 0x82;
+pub const EXPR_I64_AND: WasmOpcode = 0x83;
+pub const EXPR_I64_IOR: WasmOpcode = 0x84;
+pub const EXPR_I64_XOR: WasmOpcode = 0x85;
+pub const EXPR_I64_SHL: WasmOpcode = 0x86;
+pub const EXPR_I64_SHR_S: WasmOpcode = 0x87;
+pub const EXPR_I64_SHR_U: WasmOpcode = 0x88;
+pub const EXPR_I64_ROL: WasmOpcode = 0x89;
+pub const EXPR_I64_ROR: WasmOpcode = 0x8a;
+pub const EXPR_F32_ABS: WasmOpcode = 0x8b;
+pub const EXPR_F32_NEG: WasmOpcode = 0x8c;
+pub const EXPR_F32_CEIL: WasmOpcode = 0x8d;
+pub const EXPR_F32_FLOOR: WasmOpcode = 0x8e;
+pub const EXPR_F32_TRUNC: WasmOpcode = 0x8f;
+pub const EXPR_F32_NEAREST_INT: WasmOpcode = 0x90;
+pub const EXPR_F32_SQRT: WasmOpcode = 0x91;
+pub const EXPR_F32_ADD: WasmOpcode = 0x92;
+pub const EXPR_F32_SUB: WasmOpcode = 0x93;
+pub const EXPR_F32_MUL: WasmOpcode = 0x94;
+pub const EXPR_F32_DIV: WasmOpcode = 0x95;
+pub const EXPR_F32_MIN: WasmOpcode = 0x96;
+pub const EXPR_F32_MAX: WasmOpcode = 0x97;
+pub const EXPR_F32_COPY_SIGN: WasmOpcode = 0x98;
+pub const EXPR_F64_ABS: WasmOpcode = 0x99;
+pub const EXPR_F64_NEG: WasmOpcode = 0x9a;
+pub const EXPR_F64_CEIL: WasmOpcode = 0x9b;
+pub const EXPR_F64_FLOOR: WasmOpcode = 0x9c;
+pub const EXPR_F64_TRUNC: WasmOpcode = 0x9d;
+pub const EXPR_F64_NEAREST_INT: WasmOpcode = 0x9e;
+pub const EXPR_F64_SQRT: WasmOpcode = 0x9f;
+pub const EXPR_F64_ADD: WasmOpcode = 0xa0;
+pub const EXPR_F64_SUB: WasmOpcode = 0xa1;
+pub const EXPR_F64_MUL: WasmOpcode = 0xa2;
+pub const EXPR_F64_DIV: WasmOpcode = 0xa3;
+pub const EXPR_F64_MIN: WasmOpcode = 0xa4;
+pub const EXPR_F64_MAX: WasmOpcode = 0xa5;
+pub const EXPR_F64_COPY_SIGN: WasmOpcode = 0xa6;
+pub const EXPR_I32_CONVERT_I64: WasmOpcode = 0xa7;
+pub const EXPR_I32_S_CONVERT_F32: WasmOpcode = 0xa8;
+pub const EXPR_I32_U_CONVERT_F32: WasmOpcode = 0xa9;
+pub const EXPR_I32_S_CONVERT_F64: WasmOpcode = 0xaa;
+pub const EXPR_I32_U_CONVERT_F64: WasmOpcode = 0xab;
+pub const EXPR_I64_S_CONVERT_I32: WasmOpcode = 0xac;
+pub const EXPR_I64_U_CONVERT_I32: WasmOpcode = 0xad;
+pub const EXPR_I64_S_CONVERT_F32: WasmOpcode = 0xae;
+pub const EXPR_I64_U_CONVERT_F32: WasmOpcode = 0xaf;
+pub const EXPR_I64_S_CONVERT_F64: WasmOpcode = 0xb0;
+pub const EXPR_I64_U_CONVERT_F64: WasmOpcode = 0xb1;
+pub const EXPR_F32_S_CONVERT_I32: WasmOpcode = 0xb2;
+pub const EXPR_F32_U_CONVERT_I32: WasmOpcode = 0xb3;
+pub const EXPR_F32_S_CONVERT_I64: WasmOpcode = 0xb4;
+pub const EXPR_F32_U_CONVERT_I64: WasmOpcode = 0xb5;
+pub const EXPR_F32_CONVERT_F64: WasmOpcode = 0xb6;
+pub const EXPR_F64_S_CONVERT_I32: WasmOpcode = 0xb7;
+pub const EXPR_F64_U_CONVERT_I32: WasmOpcode = 0xb8;
+pub const EXPR_F64_S_CONVERT_I64: WasmOpcode = 0xb9;
+pub const EXPR_F64_U_CONVERT_I64: WasmOpcode = 0xba;
+pub const EXPR_F64_CONVERT_F32: WasmOpcode = 0xbb;
+pub const EXPR_I32_REINTERPRET_F32: WasmOpcode = 0xbc;
+pub const EXPR_I64_REINTERPRET_F64: WasmOpcode = 0xbd;
+pub const EXPR_F32_REINTERPRET_I32: WasmOpcode = 0xbe;
+pub const EXPR_F64_REINTERPRET_I64: WasmOpcode = 0xbf;
+pub const EXPR_I32_STORE_MEM: WasmOpcode = 0x36;
+pub const EXPR_I64_STORE_MEM: WasmOpcode = 0x37;
+pub const EXPR_F32_STORE_MEM: WasmOpcode = 0x38;
+pub const EXPR_F64_STORE_MEM: WasmOpcode = 0x39;
+pub const EXPR_I32_STORE_MEM8: WasmOpcode = 0x3a;
+pub const EXPR_I32_STORE_MEM16: WasmOpcode = 0x3b;
+pub const EXPR_I64_STORE_MEM8: WasmOpcode = 0x3c;
+pub const EXPR_I64_STORE_MEM16: WasmOpcode = 0x3d;
+pub const EXPR_I64_STORE_MEM32: WasmOpcode = 0x3e;
+pub const EXPR_F32_STORE_MEM_F16: WasmOpcode = 0xfc31;
+pub const EXPR_I32_LOAD_MEM: WasmOpcode = 0x28;
+pub const EXPR_I64_LOAD_MEM: WasmOpcode = 0x29;
+pub const EXPR_F32_LOAD_MEM: WasmOpcode = 0x2a;
+pub const EXPR_F64_LOAD_MEM: WasmOpcode = 0x2b;
+pub const EXPR_I32_LOAD_MEM8_S: WasmOpcode = 0x2c;
+pub const EXPR_I32_LOAD_MEM8_U: WasmOpcode = 0x2d;
+pub const EXPR_I32_LOAD_MEM16_S: WasmOpcode = 0x2e;
+pub const EXPR_I32_LOAD_MEM16_U: WasmOpcode = 0x2f;
+pub const EXPR_I64_LOAD_MEM8_S: WasmOpcode = 0x30;
+pub const EXPR_I64_LOAD_MEM8_U: WasmOpcode = 0x31;
+pub const EXPR_I64_LOAD_MEM16_S: WasmOpcode = 0x32;
+pub const EXPR_I64_LOAD_MEM16_U: WasmOpcode = 0x33;
+pub const EXPR_I64_LOAD_MEM32_S: WasmOpcode = 0x34;
+pub const EXPR_I64_LOAD_MEM32_U: WasmOpcode = 0x35;
+pub const EXPR_F32_LOAD_MEM_F16: WasmOpcode = 0xfc30;
+pub const EXPR_MEMORY_SIZE: WasmOpcode = 0x3f;
+pub const EXPR_MEMORY_GROW: WasmOpcode = 0x40;
+pub const EXPR_I8X16_SWIZZLE: WasmOpcode = 0xfd0e;
+pub const EXPR_I8X16_SPLAT: WasmOpcode = 0xfd0f;
+pub const EXPR_I16X8_SPLAT: WasmOpcode = 0xfd10;
+pub const EXPR_I32X4_SPLAT: WasmOpcode = 0xfd11;
+pub const EXPR_I64X2_SPLAT: WasmOpcode = 0xfd12;
+pub const EXPR_F32X4_SPLAT: WasmOpcode = 0xfd13;
+pub const EXPR_F64X2_SPLAT: WasmOpcode = 0xfd14;
+pub const EXPR_I8X16_EQ: WasmOpcode = 0xfd23;
+pub const EXPR_I8X16_NE: WasmOpcode = 0xfd24;
+pub const EXPR_I8X16_LT_S: WasmOpcode = 0xfd25;
+pub const EXPR_I8X16_LT_U: WasmOpcode = 0xfd26;
+pub const EXPR_I8X16_GT_S: WasmOpcode = 0xfd27;
+pub const EXPR_I8X16_GT_U: WasmOpcode = 0xfd28;
+pub const EXPR_I8X16_LE_S: WasmOpcode = 0xfd29;
+pub const EXPR_I8X16_LE_U: WasmOpcode = 0xfd2a;
+pub const EXPR_I8X16_GE_S: WasmOpcode = 0xfd2b;
+pub const EXPR_I8X16_GE_U: WasmOpcode = 0xfd2c;
+pub const EXPR_I16X8_EQ: WasmOpcode = 0xfd2d;
+pub const EXPR_I16X8_NE: WasmOpcode = 0xfd2e;
+pub const EXPR_I16X8_LT_S: WasmOpcode = 0xfd2f;
+pub const EXPR_I16X8_LT_U: WasmOpcode = 0xfd30;
+pub const EXPR_I16X8_GT_S: WasmOpcode = 0xfd31;
+pub const EXPR_I16X8_GT_U: WasmOpcode = 0xfd32;
+pub const EXPR_I16X8_LE_S: WasmOpcode = 0xfd33;
+pub const EXPR_I16X8_LE_U: WasmOpcode = 0xfd34;
+pub const EXPR_I16X8_GE_S: WasmOpcode = 0xfd35;
+pub const EXPR_I16X8_GE_U: WasmOpcode = 0xfd36;
+pub const EXPR_I32X4_EQ: WasmOpcode = 0xfd37;
+pub const EXPR_I32X4_NE: WasmOpcode = 0xfd38;
+pub const EXPR_I32X4_LT_S: WasmOpcode = 0xfd39;
+pub const EXPR_I32X4_LT_U: WasmOpcode = 0xfd3a;
+pub const EXPR_I32X4_GT_S: WasmOpcode = 0xfd3b;
+pub const EXPR_I32X4_GT_U: WasmOpcode = 0xfd3c;
+pub const EXPR_I32X4_LE_S: WasmOpcode = 0xfd3d;
+pub const EXPR_I32X4_LE_U: WasmOpcode = 0xfd3e;
+pub const EXPR_I32X4_GE_S: WasmOpcode = 0xfd3f;
+pub const EXPR_I32X4_GE_U: WasmOpcode = 0xfd40;
+pub const EXPR_F32X4_EQ: WasmOpcode = 0xfd41;
+pub const EXPR_F32X4_NE: WasmOpcode = 0xfd42;
+pub const EXPR_F32X4_LT: WasmOpcode = 0xfd43;
+pub const EXPR_F32X4_GT: WasmOpcode = 0xfd44;
+pub const EXPR_F32X4_LE: WasmOpcode = 0xfd45;
+pub const EXPR_F32X4_GE: WasmOpcode = 0xfd46;
+pub const EXPR_F64X2_EQ: WasmOpcode = 0xfd47;
+pub const EXPR_F64X2_NE: WasmOpcode = 0xfd48;
+pub const EXPR_F64X2_LT: WasmOpcode = 0xfd49;
+pub const EXPR_F64X2_GT: WasmOpcode = 0xfd4a;
+pub const EXPR_F64X2_LE: WasmOpcode = 0xfd4b;
+pub const EXPR_F64X2_GE: WasmOpcode = 0xfd4c;
+pub const EXPR_S128_NOT: WasmOpcode = 0xfd4d;
+pub const EXPR_S128_AND: WasmOpcode = 0xfd4e;
+pub const EXPR_S128_AND_NOT: WasmOpcode = 0xfd4f;
+pub const EXPR_S128_OR: WasmOpcode = 0xfd50;
+pub const EXPR_S128_XOR: WasmOpcode = 0xfd51;
+pub const EXPR_S128_SELECT: WasmOpcode = 0xfd52;
+pub const EXPR_V128_ANY_TRUE: WasmOpcode = 0xfd53;
+pub const EXPR_F32X4_DEMOTE_F64X2_ZERO: WasmOpcode = 0xfd5e;
+pub const EXPR_F64X2_PROMOTE_LOW_F32X4: WasmOpcode = 0xfd5f;
+pub const EXPR_I8X16_ABS: WasmOpcode = 0xfd60;
+pub const EXPR_I8X16_NEG: WasmOpcode = 0xfd61;
+pub const EXPR_I8X16_POPCNT: WasmOpcode = 0xfd62;
+pub const EXPR_I8X16_ALL_TRUE: WasmOpcode = 0xfd63;
+pub const EXPR_I8X16_BIT_MASK: WasmOpcode = 0xfd64;
+pub const EXPR_I8X16_S_CONVERT_I16X8: WasmOpcode = 0xfd65;
+pub const EXPR_I8X16_U_CONVERT_I16X8: WasmOpcode = 0xfd66;
+pub const EXPR_F32X4_CEIL: WasmOpcode = 0xfd67;
+pub const EXPR_F32X4_FLOOR: WasmOpcode = 0xfd68;
+pub const EXPR_F32X4_TRUNC: WasmOpcode = 0xfd69;
+pub const EXPR_F32X4_NEAREST_INT: WasmOpcode = 0xfd6a;
+pub const EXPR_I8X16_SHL: WasmOpcode = 0xfd6b;
+pub const EXPR_I8X16_SHR_S: WasmOpcode = 0xfd6c;
+pub const EXPR_I8X16_SHR_U: WasmOpcode = 0xfd6d;
+pub const EXPR_I8X16_ADD: WasmOpcode = 0xfd6e;
+pub const EXPR_I8X16_ADD_SAT_S: WasmOpcode = 0xfd6f;
+pub const EXPR_I8X16_ADD_SAT_U: WasmOpcode = 0xfd70;
+pub const EXPR_I8X16_SUB: WasmOpcode = 0xfd71;
+pub const EXPR_I8X16_SUB_SAT_S: WasmOpcode = 0xfd72;
+pub const EXPR_I8X16_SUB_SAT_U: WasmOpcode = 0xfd73;
+pub const EXPR_F64X2_CEIL: WasmOpcode = 0xfd74;
+pub const EXPR_F64X2_FLOOR: WasmOpcode = 0xfd75;
+pub const EXPR_I8X16_MIN_S: WasmOpcode = 0xfd76;
+pub const EXPR_I8X16_MIN_U: WasmOpcode = 0xfd77;
+pub const EXPR_I8X16_MAX_S: WasmOpcode = 0xfd78;
+pub const EXPR_I8X16_MAX_U: WasmOpcode = 0xfd79;
+pub const EXPR_F64X2_TRUNC: WasmOpcode = 0xfd7a;
+pub const EXPR_I8X16_ROUNDING_AVERAGE_U: WasmOpcode = 0xfd7b;
+pub const EXPR_I16X8_EXT_ADD_PAIRWISE_I8X16_S: WasmOpcode = 0xfd7c;
+pub const EXPR_I16X8_EXT_ADD_PAIRWISE_I8X16_U: WasmOpcode = 0xfd7d;
+pub const EXPR_I32X4_EXT_ADD_PAIRWISE_I16X8_S: WasmOpcode = 0xfd7e;
+pub const EXPR_I32X4_EXT_ADD_PAIRWISE_I16X8_U: WasmOpcode = 0xfd7f;
+pub const EXPR_I16X8_ABS: WasmOpcode = 0xfd80;
+pub const EXPR_I16X8_NEG: WasmOpcode = 0xfd81;
+pub const EXPR_I16X8_Q15_MUL_R_SAT_S: WasmOpcode = 0xfd82;
+pub const EXPR_I16X8_ALL_TRUE: WasmOpcode = 0xfd83;
+pub const EXPR_I16X8_BIT_MASK: WasmOpcode = 0xfd84;
+pub const EXPR_I16X8_S_CONVERT_I32X4: WasmOpcode = 0xfd85;
+pub const EXPR_I16X8_U_CONVERT_I32X4: WasmOpcode = 0xfd86;
+pub const EXPR_I16X8_S_CONVERT_I8X16_LOW: WasmOpcode = 0xfd87;
+pub const EXPR_I16X8_S_CONVERT_I8X16_HIGH: WasmOpcode = 0xfd88;
+pub const EXPR_I16X8_U_CONVERT_I8X16_LOW: WasmOpcode = 0xfd89;
+pub const EXPR_I16X8_U_CONVERT_I8X16_HIGH: WasmOpcode = 0xfd8a;
+pub const EXPR_I16X8_SHL: WasmOpcode = 0xfd8b;
+pub const EXPR_I16X8_SHR_S: WasmOpcode = 0xfd8c;
+pub const EXPR_I16X8_SHR_U: WasmOpcode = 0xfd8d;
+pub const EXPR_I16X8_ADD: WasmOpcode = 0xfd8e;
+pub const EXPR_I16X8_ADD_SAT_S: WasmOpcode = 0xfd8f;
+pub const EXPR_I16X8_ADD_SAT_U: WasmOpcode = 0xfd90;
+pub const EXPR_I16X8_SUB: WasmOpcode = 0xfd91;
+pub const EXPR_I16X8_SUB_SAT_S: WasmOpcode = 0xfd92;
+pub const EXPR_I16X8_SUB_SAT_U: WasmOpcode = 0xfd93;
+pub const EXPR_F64X2_NEAREST_INT: WasmOpcode = 0xfd94;
+pub const EXPR_I16X8_MUL: WasmOpcode = 0xfd95;
+pub const EXPR_I16X8_MIN_S: WasmOpcode = 0xfd96;
+pub const EXPR_I16X8_MIN_U: WasmOpcode = 0xfd97;
+pub const EXPR_I16X8_MAX_S: WasmOpcode = 0xfd98;
+pub const EXPR_I16X8_MAX_U: WasmOpcode = 0xfd99;
+pub const EXPR_I16X8_ROUNDING_AVERAGE_U: WasmOpcode = 0xfd9b;
+pub const EXPR_I16X8_EXT_MUL_LOW_I8X16_S: WasmOpcode = 0xfd9c;
+pub const EXPR_I16X8_EXT_MUL_HIGH_I8X16_S: WasmOpcode = 0xfd9d;
+pub const EXPR_I16X8_EXT_MUL_LOW_I8X16_U: WasmOpcode = 0xfd9e;
+pub const EXPR_I16X8_EXT_MUL_HIGH_I8X16_U: WasmOpcode = 0xfd9f;
+pub const EXPR_I32X4_ABS: WasmOpcode = 0xfda0;
+pub const EXPR_I32X4_NEG: WasmOpcode = 0xfda1;
+pub const EXPR_I32X4_ALL_TRUE: WasmOpcode = 0xfda3;
+pub const EXPR_I32X4_BIT_MASK: WasmOpcode = 0xfda4;
+pub const EXPR_I32X4_S_CONVERT_I16X8_LOW: WasmOpcode = 0xfda7;
+pub const EXPR_I32X4_S_CONVERT_I16X8_HIGH: WasmOpcode = 0xfda8;
+pub const EXPR_I32X4_U_CONVERT_I16X8_LOW: WasmOpcode = 0xfda9;
+pub const EXPR_I32X4_U_CONVERT_I16X8_HIGH: WasmOpcode = 0xfdaa;
+pub const EXPR_I32X4_SHL: WasmOpcode = 0xfdab;
+pub const EXPR_I32X4_SHR_S: WasmOpcode = 0xfdac;
+pub const EXPR_I32X4_SHR_U: WasmOpcode = 0xfdad;
+pub const EXPR_I32X4_ADD: WasmOpcode = 0xfdae;
+pub const EXPR_I32X4_SUB: WasmOpcode = 0xfdb1;
+pub const EXPR_I32X4_MUL: WasmOpcode = 0xfdb5;
+pub const EXPR_I32X4_MIN_S: WasmOpcode = 0xfdb6;
+pub const EXPR_I32X4_MIN_U: WasmOpcode = 0xfdb7;
+pub const EXPR_I32X4_MAX_S: WasmOpcode = 0xfdb8;
+pub const EXPR_I32X4_MAX_U: WasmOpcode = 0xfdb9;
+pub const EXPR_I32X4_DOT_I16X8_S: WasmOpcode = 0xfdba;
+pub const EXPR_I32X4_EXT_MUL_LOW_I16X8_S: WasmOpcode = 0xfdbc;
+pub const EXPR_I32X4_EXT_MUL_HIGH_I16X8_S: WasmOpcode = 0xfdbd;
+pub const EXPR_I32X4_EXT_MUL_LOW_I16X8_U: WasmOpcode = 0xfdbe;
+pub const EXPR_I32X4_EXT_MUL_HIGH_I16X8_U: WasmOpcode = 0xfdbf;
+pub const EXPR_I64X2_ABS: WasmOpcode = 0xfdc0;
+pub const EXPR_I64X2_NEG: WasmOpcode = 0xfdc1;
+pub const EXPR_I64X2_ALL_TRUE: WasmOpcode = 0xfdc3;
+pub const EXPR_I64X2_BIT_MASK: WasmOpcode = 0xfdc4;
+pub const EXPR_I64X2_S_CONVERT_I32X4_LOW: WasmOpcode = 0xfdc7;
+pub const EXPR_I64X2_S_CONVERT_I32X4_HIGH: WasmOpcode = 0xfdc8;
+pub const EXPR_I64X2_U_CONVERT_I32X4_LOW: WasmOpcode = 0xfdc9;
+pub const EXPR_I64X2_U_CONVERT_I32X4_HIGH: WasmOpcode = 0xfdca;
+pub const EXPR_I64X2_SHL: WasmOpcode = 0xfdcb;
+pub const EXPR_I64X2_SHR_S: WasmOpcode = 0xfdcc;
+pub const EXPR_I64X2_SHR_U: WasmOpcode = 0xfdcd;
+pub const EXPR_I64X2_ADD: WasmOpcode = 0xfdce;
+pub const EXPR_I64X2_SUB: WasmOpcode = 0xfdd1;
+pub const EXPR_I64X2_MUL: WasmOpcode = 0xfdd5;
+pub const EXPR_I64X2_EQ: WasmOpcode = 0xfdd6;
+pub const EXPR_I64X2_NE: WasmOpcode = 0xfdd7;
+pub const EXPR_I64X2_LT_S: WasmOpcode = 0xfdd8;
+pub const EXPR_I64X2_GT_S: WasmOpcode = 0xfdd9;
+pub const EXPR_I64X2_LE_S: WasmOpcode = 0xfdda;
+pub const EXPR_I64X2_GE_S: WasmOpcode = 0xfddb;
+pub const EXPR_I64X2_EXT_MUL_LOW_I32X4_S: WasmOpcode = 0xfddc;
+pub const EXPR_I64X2_EXT_MUL_HIGH_I32X4_S: WasmOpcode = 0xfddd;
+pub const EXPR_I64X2_EXT_MUL_LOW_I32X4_U: WasmOpcode = 0xfdde;
+pub const EXPR_I64X2_EXT_MUL_HIGH_I32X4_U: WasmOpcode = 0xfddf;
+pub const EXPR_F32X4_ABS: WasmOpcode = 0xfde0;
+pub const EXPR_F32X4_NEG: WasmOpcode = 0xfde1;
+pub const EXPR_F32X4_SQRT: WasmOpcode = 0xfde3;
+pub const EXPR_F32X4_ADD: WasmOpcode = 0xfde4;
+pub const EXPR_F32X4_SUB: WasmOpcode = 0xfde5;
+pub const EXPR_F32X4_MUL: WasmOpcode = 0xfde6;
+pub const EXPR_F32X4_DIV: WasmOpcode = 0xfde7;
+pub const EXPR_F32X4_MIN: WasmOpcode = 0xfde8;
+pub const EXPR_F32X4_MAX: WasmOpcode = 0xfde9;
+pub const EXPR_F32X4_PMIN: WasmOpcode = 0xfdea;
+pub const EXPR_F32X4_PMAX: WasmOpcode = 0xfdeb;
+pub const EXPR_F64X2_ABS: WasmOpcode = 0xfdec;
+pub const EXPR_F64X2_NEG: WasmOpcode = 0xfded;
+pub const EXPR_F64X2_SQRT: WasmOpcode = 0xfdef;
+pub const EXPR_F64X2_ADD: WasmOpcode = 0xfdf0;
+pub const EXPR_F64X2_SUB: WasmOpcode = 0xfdf1;
+pub const EXPR_F64X2_MUL: WasmOpcode = 0xfdf2;
+pub const EXPR_F64X2_DIV: WasmOpcode = 0xfdf3;
+pub const EXPR_F64X2_MIN: WasmOpcode = 0xfdf4;
+pub const EXPR_F64X2_MAX: WasmOpcode = 0xfdf5;
+pub const EXPR_F64X2_PMIN: WasmOpcode = 0xfdf6;
+pub const EXPR_F64X2_PMAX: WasmOpcode = 0xfdf7;
+pub const EXPR_I32X4_S_CONVERT_F32X4: WasmOpcode = 0xfdf8;
+pub const EXPR_I32X4_U_CONVERT_F32X4: WasmOpcode = 0xfdf9;
+pub const EXPR_F32X4_S_CONVERT_I32X4: WasmOpcode = 0xfdfa;
+pub const EXPR_F32X4_U_CONVERT_I32X4: WasmOpcode = 0xfdfb;
+pub const EXPR_I32X4_TRUNC_SAT_F64X2_S_ZERO: WasmOpcode = 0xfdfc;
+pub const EXPR_I32X4_TRUNC_SAT_F64X2_U_ZERO: WasmOpcode = 0xfdfd;
+pub const EXPR_F64X2_CONVERT_LOW_I32X4_S: WasmOpcode = 0xfdfe;
+pub const EXPR_F64X2_CONVERT_LOW_I32X4_U: WasmOpcode = 0xfdff;
+pub const EXPR_I8X16_RELAXED_SWIZZLE: WasmOpcode = 0xfd100;
+pub const EXPR_I32X4_RELAXED_TRUNC_F32X4_S: WasmOpcode = 0xfd101;
+pub const EXPR_I32X4_RELAXED_TRUNC_F32X4_U: WasmOpcode = 0xfd102;
+pub const EXPR_I32X4_RELAXED_TRUNC_F64X2_S_ZERO: WasmOpcode = 0xfd103;
+pub const EXPR_I32X4_RELAXED_TRUNC_F64X2_U_ZERO: WasmOpcode = 0xfd104;
+pub const EXPR_F32X4_QFMA: WasmOpcode = 0xfd105;
+pub const EXPR_F32X4_QFMS: WasmOpcode = 0xfd106;
+pub const EXPR_F64X2_QFMA: WasmOpcode = 0xfd107;
+pub const EXPR_F64X2_QFMS: WasmOpcode = 0xfd108;
+pub const EXPR_I8X16_RELAXED_LANE_SELECT: WasmOpcode = 0xfd109;
+pub const EXPR_I16X8_RELAXED_LANE_SELECT: WasmOpcode = 0xfd10a;
+pub const EXPR_I32X4_RELAXED_LANE_SELECT: WasmOpcode = 0xfd10b;
+pub const EXPR_I64X2_RELAXED_LANE_SELECT: WasmOpcode = 0xfd10c;
+pub const EXPR_F32X4_RELAXED_MIN: WasmOpcode = 0xfd10d;
+pub const EXPR_F32X4_RELAXED_MAX: WasmOpcode = 0xfd10e;
+pub const EXPR_F64X2_RELAXED_MIN: WasmOpcode = 0xfd10f;
+pub const EXPR_F64X2_RELAXED_MAX: WasmOpcode = 0xfd110;
+pub const EXPR_I16X8_RELAXED_Q15_MUL_RS: WasmOpcode = 0xfd111;
+pub const EXPR_I16X8_DOT_I8X16_I7X16_S: WasmOpcode = 0xfd112;
+pub const EXPR_I32X4_DOT_I8X16_I7X16_ADD_S: WasmOpcode = 0xfd113;
+pub const EXPR_F16X8_SPLAT: WasmOpcode = 0xfd120;
+pub const EXPR_F16X8_ABS: WasmOpcode = 0xfd130;
+pub const EXPR_F16X8_NEG: WasmOpcode = 0xfd131;
+pub const EXPR_F16X8_SQRT: WasmOpcode = 0xfd132;
+pub const EXPR_F16X8_CEIL: WasmOpcode = 0xfd133;
+pub const EXPR_F16X8_FLOOR: WasmOpcode = 0xfd134;
+pub const EXPR_F16X8_TRUNC: WasmOpcode = 0xfd135;
+pub const EXPR_F16X8_NEAREST_INT: WasmOpcode = 0xfd136;
+pub const EXPR_F16X8_EQ: WasmOpcode = 0xfd137;
+pub const EXPR_F16X8_NE: WasmOpcode = 0xfd138;
+pub const EXPR_F16X8_LT: WasmOpcode = 0xfd139;
+pub const EXPR_F16X8_GT: WasmOpcode = 0xfd13a;
+pub const EXPR_F16X8_LE: WasmOpcode = 0xfd13b;
+pub const EXPR_F16X8_GE: WasmOpcode = 0xfd13c;
+pub const EXPR_F16X8_ADD: WasmOpcode = 0xfd13d;
+pub const EXPR_F16X8_SUB: WasmOpcode = 0xfd13e;
+pub const EXPR_F16X8_MUL: WasmOpcode = 0xfd13f;
+pub const EXPR_F16X8_DIV: WasmOpcode = 0xfd140;
+pub const EXPR_F16X8_MIN: WasmOpcode = 0xfd141;
+pub const EXPR_F16X8_MAX: WasmOpcode = 0xfd142;
+pub const EXPR_F16X8_PMIN: WasmOpcode = 0xfd143;
+pub const EXPR_F16X8_PMAX: WasmOpcode = 0xfd144;
+pub const EXPR_I16X8_S_CONVERT_F16X8: WasmOpcode = 0xfd145;
+pub const EXPR_I16X8_U_CONVERT_F16X8: WasmOpcode = 0xfd146;
+pub const EXPR_F16X8_S_CONVERT_I16X8: WasmOpcode = 0xfd147;
+pub const EXPR_F16X8_U_CONVERT_I16X8: WasmOpcode = 0xfd148;
+pub const EXPR_F16X8_DEMOTE_F32X4_ZERO: WasmOpcode = 0xfd149;
+pub const EXPR_F16X8_DEMOTE_F64X2_ZERO: WasmOpcode = 0xfd14a;
+pub const EXPR_F32X4_PROMOTE_LOW_F16X8: WasmOpcode = 0xfd14b;
+pub const EXPR_F16X8_QFMA: WasmOpcode = 0xfd14e;
+pub const EXPR_F16X8_QFMS: WasmOpcode = 0xfd14f;
+pub const EXPR_I8X16_EXTRACT_LANE_S: WasmOpcode = 0xfd15;
+pub const EXPR_I8X16_EXTRACT_LANE_U: WasmOpcode = 0xfd16;
+pub const EXPR_I16X8_EXTRACT_LANE_S: WasmOpcode = 0xfd18;
+pub const EXPR_I16X8_EXTRACT_LANE_U: WasmOpcode = 0xfd19;
+pub const EXPR_I32X4_EXTRACT_LANE: WasmOpcode = 0xfd1b;
+pub const EXPR_I64X2_EXTRACT_LANE: WasmOpcode = 0xfd1d;
+pub const EXPR_F32X4_EXTRACT_LANE: WasmOpcode = 0xfd1f;
+pub const EXPR_F64X2_EXTRACT_LANE: WasmOpcode = 0xfd21;
+pub const EXPR_F16X8_EXTRACT_LANE: WasmOpcode = 0xfd121;
+pub const EXPR_I8X16_REPLACE_LANE: WasmOpcode = 0xfd17;
+pub const EXPR_I16X8_REPLACE_LANE: WasmOpcode = 0xfd1a;
+pub const EXPR_I32X4_REPLACE_LANE: WasmOpcode = 0xfd1c;
+pub const EXPR_I64X2_REPLACE_LANE: WasmOpcode = 0xfd1e;
+pub const EXPR_F32X4_REPLACE_LANE: WasmOpcode = 0xfd20;
+pub const EXPR_F64X2_REPLACE_LANE: WasmOpcode = 0xfd22;
+pub const EXPR_F16X8_REPLACE_LANE: WasmOpcode = 0xfd122;
+pub const EXPR_I8X16_SHUFFLE: WasmOpcode = 0xfd0d;
+pub const EXPR_S128_LOAD_MEM: WasmOpcode = 0xfd00;
+pub const EXPR_S128_LOAD8X8_S: WasmOpcode = 0xfd01;
+pub const EXPR_S128_LOAD8X8_U: WasmOpcode = 0xfd02;
+pub const EXPR_S128_LOAD16X4_S: WasmOpcode = 0xfd03;
+pub const EXPR_S128_LOAD16X4_U: WasmOpcode = 0xfd04;
+pub const EXPR_S128_LOAD32X2_S: WasmOpcode = 0xfd05;
+pub const EXPR_S128_LOAD32X2_U: WasmOpcode = 0xfd06;
+pub const EXPR_S128_LOAD8_SPLAT: WasmOpcode = 0xfd07;
+pub const EXPR_S128_LOAD16_SPLAT: WasmOpcode = 0xfd08;
+pub const EXPR_S128_LOAD32_SPLAT: WasmOpcode = 0xfd09;
+pub const EXPR_S128_LOAD64_SPLAT: WasmOpcode = 0xfd0a;
+pub const EXPR_S128_STORE_MEM: WasmOpcode = 0xfd0b;
+pub const EXPR_S128_LOAD32_ZERO: WasmOpcode = 0xfd5c;
+pub const EXPR_S128_LOAD64_ZERO: WasmOpcode = 0xfd5d;
+pub const EXPR_S128_LOAD8_LANE: WasmOpcode = 0xfd54;
+pub const EXPR_S128_LOAD16_LANE: WasmOpcode = 0xfd55;
+pub const EXPR_S128_LOAD32_LANE: WasmOpcode = 0xfd56;
+pub const EXPR_S128_LOAD64_LANE: WasmOpcode = 0xfd57;
+pub const EXPR_S128_STORE8_LANE: WasmOpcode = 0xfd58;
+pub const EXPR_S128_STORE16_LANE: WasmOpcode = 0xfd59;
+pub const EXPR_S128_STORE32_LANE: WasmOpcode = 0xfd5a;
+pub const EXPR_S128_STORE64_LANE: WasmOpcode = 0xfd5b;
+pub const EXPR_S128_CONST: WasmOpcode = 0xfd0c;
+pub const EXPR_ATOMIC_NOTIFY: WasmOpcode = 0xfe00;
+pub const EXPR_I32_ATOMIC_WAIT: WasmOpcode = 0xfe01;
+pub const EXPR_I64_ATOMIC_WAIT: WasmOpcode = 0xfe02;
+pub const EXPR_I32_ATOMIC_LOAD: WasmOpcode = 0xfe10;
+pub const EXPR_I64_ATOMIC_LOAD: WasmOpcode = 0xfe11;
+pub const EXPR_I32_ATOMIC_LOAD8_U: WasmOpcode = 0xfe12;
+pub const EXPR_I32_ATOMIC_LOAD16_U: WasmOpcode = 0xfe13;
+pub const EXPR_I64_ATOMIC_LOAD8_U: WasmOpcode = 0xfe14;
+pub const EXPR_I64_ATOMIC_LOAD16_U: WasmOpcode = 0xfe15;
+pub const EXPR_I64_ATOMIC_LOAD32_U: WasmOpcode = 0xfe16;
+pub const EXPR_I32_ATOMIC_STORE: WasmOpcode = 0xfe17;
+pub const EXPR_I64_ATOMIC_STORE: WasmOpcode = 0xfe18;
+pub const EXPR_I32_ATOMIC_STORE8_U: WasmOpcode = 0xfe19;
+pub const EXPR_I32_ATOMIC_STORE16_U: WasmOpcode = 0xfe1a;
+pub const EXPR_I64_ATOMIC_STORE8_U: WasmOpcode = 0xfe1b;
+pub const EXPR_I64_ATOMIC_STORE16_U: WasmOpcode = 0xfe1c;
+pub const EXPR_I64_ATOMIC_STORE32_U: WasmOpcode = 0xfe1d;
+pub const EXPR_I32_ATOMIC_ADD: WasmOpcode = 0xfe1e;
+pub const EXPR_I64_ATOMIC_ADD: WasmOpcode = 0xfe1f;
+pub const EXPR_I32_ATOMIC_ADD8_U: WasmOpcode = 0xfe20;
+pub const EXPR_I32_ATOMIC_ADD16_U: WasmOpcode = 0xfe21;
+pub const EXPR_I64_ATOMIC_ADD8_U: WasmOpcode = 0xfe22;
+pub const EXPR_I64_ATOMIC_ADD16_U: WasmOpcode = 0xfe23;
+pub const EXPR_I64_ATOMIC_ADD32_U: WasmOpcode = 0xfe24;
+pub const EXPR_I32_ATOMIC_SUB: WasmOpcode = 0xfe25;
+pub const EXPR_I64_ATOMIC_SUB: WasmOpcode = 0xfe26;
+pub const EXPR_I32_ATOMIC_SUB8_U: WasmOpcode = 0xfe27;
+pub const EXPR_I32_ATOMIC_SUB16_U: WasmOpcode = 0xfe28;
+pub const EXPR_I64_ATOMIC_SUB8_U: WasmOpcode = 0xfe29;
+pub const EXPR_I64_ATOMIC_SUB16_U: WasmOpcode = 0xfe2a;
+pub const EXPR_I64_ATOMIC_SUB32_U: WasmOpcode = 0xfe2b;
+pub const EXPR_I32_ATOMIC_AND: WasmOpcode = 0xfe2c;
+pub const EXPR_I64_ATOMIC_AND: WasmOpcode = 0xfe2d;
+pub const EXPR_I32_ATOMIC_AND8_U: WasmOpcode = 0xfe2e;
+pub const EXPR_I32_ATOMIC_AND16_U: WasmOpcode = 0xfe2f;
+pub const EXPR_I64_ATOMIC_AND8_U: WasmOpcode = 0xfe30;
+pub const EXPR_I64_ATOMIC_AND16_U: WasmOpcode = 0xfe31;
+pub const EXPR_I64_ATOMIC_AND32_U: WasmOpcode = 0xfe32;
+pub const EXPR_I32_ATOMIC_OR: WasmOpcode = 0xfe33;
+pub const EXPR_I64_ATOMIC_OR: WasmOpcode = 0xfe34;
+pub const EXPR_I32_ATOMIC_OR8_U: WasmOpcode = 0xfe35;
+pub const EXPR_I32_ATOMIC_OR16_U: WasmOpcode = 0xfe36;
+pub const EXPR_I64_ATOMIC_OR8_U: WasmOpcode = 0xfe37;
+pub const EXPR_I64_ATOMIC_OR16_U: WasmOpcode = 0xfe38;
+pub const EXPR_I64_ATOMIC_OR32_U: WasmOpcode = 0xfe39;
+pub const EXPR_I32_ATOMIC_XOR: WasmOpcode = 0xfe3a;
+pub const EXPR_I64_ATOMIC_XOR: WasmOpcode = 0xfe3b;
+pub const EXPR_I32_ATOMIC_XOR8_U: WasmOpcode = 0xfe3c;
+pub const EXPR_I32_ATOMIC_XOR16_U: WasmOpcode = 0xfe3d;
+pub const EXPR_I64_ATOMIC_XOR8_U: WasmOpcode = 0xfe3e;
+pub const EXPR_I64_ATOMIC_XOR16_U: WasmOpcode = 0xfe3f;
+pub const EXPR_I64_ATOMIC_XOR32_U: WasmOpcode = 0xfe40;
+pub const EXPR_I32_ATOMIC_EXCHANGE: WasmOpcode = 0xfe41;
+pub const EXPR_I64_ATOMIC_EXCHANGE: WasmOpcode = 0xfe42;
+pub const EXPR_I32_ATOMIC_EXCHANGE8_U: WasmOpcode = 0xfe43;
+pub const EXPR_I32_ATOMIC_EXCHANGE16_U: WasmOpcode = 0xfe44;
+pub const EXPR_I64_ATOMIC_EXCHANGE8_U: WasmOpcode = 0xfe45;
+pub const EXPR_I64_ATOMIC_EXCHANGE16_U: WasmOpcode = 0xfe46;
+pub const EXPR_I64_ATOMIC_EXCHANGE32_U: WasmOpcode = 0xfe47;
+pub const EXPR_I32_ATOMIC_COMPARE_EXCHANGE: WasmOpcode = 0xfe48;
+pub const EXPR_I64_ATOMIC_COMPARE_EXCHANGE: WasmOpcode = 0xfe49;
+pub const EXPR_I32_ATOMIC_COMPARE_EXCHANGE8_U: WasmOpcode = 0xfe4a;
+pub const EXPR_I32_ATOMIC_COMPARE_EXCHANGE16_U: WasmOpcode = 0xfe4b;
+pub const EXPR_I64_ATOMIC_COMPARE_EXCHANGE8_U: WasmOpcode = 0xfe4c;
+pub const EXPR_I64_ATOMIC_COMPARE_EXCHANGE16_U: WasmOpcode = 0xfe4d;
+pub const EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U: WasmOpcode = 0xfe4e;
+pub const EXPR_ATOMIC_FENCE: WasmOpcode = 0xfe03;
+pub const EXPR_I32_S_CONVERT_SAT_F32: WasmOpcode = 0xfc00;
+pub const EXPR_I32_U_CONVERT_SAT_F32: WasmOpcode = 0xfc01;
+pub const EXPR_I32_S_CONVERT_SAT_F64: WasmOpcode = 0xfc02;
+pub const EXPR_I32_U_CONVERT_SAT_F64: WasmOpcode = 0xfc03;
+pub const EXPR_I64_S_CONVERT_SAT_F32: WasmOpcode = 0xfc04;
+pub const EXPR_I64_U_CONVERT_SAT_F32: WasmOpcode = 0xfc05;
+pub const EXPR_I64_S_CONVERT_SAT_F64: WasmOpcode = 0xfc06;
+pub const EXPR_I64_U_CONVERT_SAT_F64: WasmOpcode = 0xfc07;
+pub const EXPR_DATA_DROP: WasmOpcode = 0xfc09;
+pub const EXPR_TABLE_INIT: WasmOpcode = 0xfc0c;
+pub const EXPR_ELEM_DROP: WasmOpcode = 0xfc0d;
+pub const EXPR_TABLE_COPY: WasmOpcode = 0xfc0e;
+pub const EXPR_TABLE_SIZE: WasmOpcode = 0xfc10;
+pub const EXPR_I64_ADD128: WasmOpcode = 0xfc13;
+pub const EXPR_I64_SUB128: WasmOpcode = 0xfc14;
+pub const EXPR_I64_MUL_WIDE_S: WasmOpcode = 0xfc15;
+pub const EXPR_I64_MUL_WIDE_U: WasmOpcode = 0xfc16;
+pub const EXPR_MEMORY_INIT: WasmOpcode = 0xfc08;
+pub const EXPR_MEMORY_COPY: WasmOpcode = 0xfc0a;
+pub const EXPR_MEMORY_FILL: WasmOpcode = 0xfc0b;
+pub const EXPR_TABLE_GROW: WasmOpcode = 0xfc0f;
+pub const EXPR_TABLE_FILL: WasmOpcode = 0xfc11;
+pub const EXPR_STRUCT_NEW: WasmOpcode = 0xfb00;
+pub const EXPR_STRUCT_NEW_DEFAULT: WasmOpcode = 0xfb01;
+pub const EXPR_STRUCT_GET: WasmOpcode = 0xfb02;
+pub const EXPR_STRUCT_GET_S: WasmOpcode = 0xfb03;
+pub const EXPR_STRUCT_GET_U: WasmOpcode = 0xfb04;
+pub const EXPR_STRUCT_SET: WasmOpcode = 0xfb05;
+pub const EXPR_ARRAY_NEW: WasmOpcode = 0xfb06;
+pub const EXPR_ARRAY_NEW_DEFAULT: WasmOpcode = 0xfb07;
+pub const EXPR_ARRAY_NEW_FIXED: WasmOpcode = 0xfb08;
+pub const EXPR_ARRAY_NEW_DATA: WasmOpcode = 0xfb09;
+pub const EXPR_ARRAY_NEW_ELEM: WasmOpcode = 0xfb0a;
+pub const EXPR_ARRAY_GET: WasmOpcode = 0xfb0b;
+pub const EXPR_ARRAY_GET_S: WasmOpcode = 0xfb0c;
+pub const EXPR_ARRAY_GET_U: WasmOpcode = 0xfb0d;
+pub const EXPR_ARRAY_SET: WasmOpcode = 0xfb0e;
+pub const EXPR_ARRAY_LEN: WasmOpcode = 0xfb0f;
+pub const EXPR_ARRAY_FILL: WasmOpcode = 0xfb10;
+pub const EXPR_ARRAY_COPY: WasmOpcode = 0xfb11;
+pub const EXPR_ARRAY_INIT_DATA: WasmOpcode = 0xfb12;
+pub const EXPR_ARRAY_INIT_ELEM: WasmOpcode = 0xfb13;
+pub const EXPR_REF_TEST: WasmOpcode = 0xfb14;
+pub const EXPR_REF_TEST_NULL: WasmOpcode = 0xfb15;
+pub const EXPR_REF_CAST: WasmOpcode = 0xfb16;
+pub const EXPR_REF_CAST_NULL: WasmOpcode = 0xfb17;
+pub const EXPR_BR_ON_CAST: WasmOpcode = 0xfb18;
+pub const EXPR_BR_ON_CAST_FAIL: WasmOpcode = 0xfb19;
+pub const EXPR_ANY_CONVERT_EXTERN: WasmOpcode = 0xfb1a;
+pub const EXPR_EXTERN_CONVERT_ANY: WasmOpcode = 0xfb1b;
+pub const EXPR_REF_I31: WasmOpcode = 0xfb1c;
+pub const EXPR_I31_GET_S: WasmOpcode = 0xfb1d;
+pub const EXPR_I31_GET_U: WasmOpcode = 0xfb1e;
+pub const EXPR_REF_I31_SHARED: WasmOpcode = 0xfb1f;
+pub const EXPR_STRUCT_NEW_DESC: WasmOpcode = 0xfb20;
+pub const EXPR_STRUCT_NEW_DEFAULT_DESC: WasmOpcode = 0xfb21;
+pub const EXPR_REF_GET_DESC: WasmOpcode = 0xfb22;
+pub const EXPR_REF_CAST_DESC_EQ: WasmOpcode = 0xfb23;
+pub const EXPR_REF_CAST_DESC_EQ_NULL: WasmOpcode = 0xfb24;
+pub const EXPR_BR_ON_CAST_DESC_EQ: WasmOpcode = 0xfb25;
+pub const EXPR_BR_ON_CAST_DESC_EQ_FAIL: WasmOpcode = 0xfb26;
+pub const EXPR_REF_CAST_NOP: WasmOpcode = 0xfb4c;
+pub const EXPR_STRING_NEW_UTF8: WasmOpcode = 0xfb80;
+pub const EXPR_STRING_NEW_WTF16: WasmOpcode = 0xfb81;
+pub const EXPR_STRING_CONST: WasmOpcode = 0xfb82;
+pub const EXPR_STRING_MEASURE_UTF8: WasmOpcode = 0xfb83;
+pub const EXPR_STRING_MEASURE_WTF8: WasmOpcode = 0xfb84;
+pub const EXPR_STRING_MEASURE_WTF16: WasmOpcode = 0xfb85;
+pub const EXPR_STRING_ENCODE_UTF8: WasmOpcode = 0xfb86;
+pub const EXPR_STRING_ENCODE_WTF16: WasmOpcode = 0xfb87;
+pub const EXPR_STRING_CONCAT: WasmOpcode = 0xfb88;
+pub const EXPR_STRING_EQ: WasmOpcode = 0xfb89;
+pub const EXPR_STRING_IS_USV_SEQUENCE: WasmOpcode = 0xfb8a;
+pub const EXPR_STRING_NEW_LOSSY_UTF8: WasmOpcode = 0xfb8b;
+pub const EXPR_STRING_NEW_WTF8: WasmOpcode = 0xfb8c;
+pub const EXPR_STRING_ENCODE_LOSSY_UTF8: WasmOpcode = 0xfb8d;
+pub const EXPR_STRING_ENCODE_WTF8: WasmOpcode = 0xfb8e;
+pub const EXPR_STRING_NEW_UTF8_TRY: WasmOpcode = 0xfb8f;
+pub const EXPR_STRING_AS_WTF8: WasmOpcode = 0xfb90;
+pub const EXPR_STRING_VIEW_WTF8_ADVANCE: WasmOpcode = 0xfb91;
+pub const EXPR_STRING_VIEW_WTF8_ENCODE_UTF8: WasmOpcode = 0xfb92;
+pub const EXPR_STRING_VIEW_WTF8_SLICE: WasmOpcode = 0xfb93;
+pub const EXPR_STRING_VIEW_WTF8_ENCODE_LOSSY_UTF8: WasmOpcode = 0xfb94;
+pub const EXPR_STRING_VIEW_WTF8_ENCODE_WTF8: WasmOpcode = 0xfb95;
+pub const EXPR_STRING_AS_WTF16: WasmOpcode = 0xfb98;
+pub const EXPR_STRING_VIEW_WTF16_LENGTH: WasmOpcode = 0xfb99;
+pub const EXPR_STRING_VIEW_WTF16_GET_CODEUNIT: WasmOpcode = 0xfb9a;
+pub const EXPR_STRING_VIEW_WTF16_ENCODE: WasmOpcode = 0xfb9b;
+pub const EXPR_STRING_VIEW_WTF16_SLICE: WasmOpcode = 0xfb9c;
+pub const EXPR_STRING_AS_ITER: WasmOpcode = 0xfba0;
+pub const EXPR_STRING_VIEW_ITER_NEXT: WasmOpcode = 0xfba1;
+pub const EXPR_STRING_VIEW_ITER_ADVANCE: WasmOpcode = 0xfba2;
+pub const EXPR_STRING_VIEW_ITER_REWIND: WasmOpcode = 0xfba3;
+pub const EXPR_STRING_VIEW_ITER_SLICE: WasmOpcode = 0xfba4;
+pub const EXPR_STRING_COMPARE: WasmOpcode = 0xfba8;
+pub const EXPR_STRING_FROM_CODE_POINT: WasmOpcode = 0xfba9;
+pub const EXPR_STRING_HASH: WasmOpcode = 0xfbaa;
+pub const EXPR_STRING_NEW_UTF8_ARRAY: WasmOpcode = 0xfbb0;
+pub const EXPR_STRING_NEW_WTF16_ARRAY: WasmOpcode = 0xfbb1;
+pub const EXPR_STRING_ENCODE_UTF8_ARRAY: WasmOpcode = 0xfbb2;
+pub const EXPR_STRING_ENCODE_WTF16_ARRAY: WasmOpcode = 0xfbb3;
+pub const EXPR_STRING_NEW_LOSSY_UTF8_ARRAY: WasmOpcode = 0xfbb4;
+pub const EXPR_STRING_NEW_WTF8_ARRAY: WasmOpcode = 0xfbb5;
+pub const EXPR_STRING_ENCODE_LOSSY_UTF8_ARRAY: WasmOpcode = 0xfbb6;
+pub const EXPR_STRING_ENCODE_WTF8_ARRAY: WasmOpcode = 0xfbb7;
+pub const EXPR_STRING_NEW_UTF8_ARRAY_TRY: WasmOpcode = 0xfbb8;
+pub const EXPR_PAUSE: WasmOpcode = 0xfe04;
+pub const EXPR_STRUCT_WAIT: WasmOpcode = 0xfe05;
+pub const EXPR_WAITQUEUE_NOTIFY: WasmOpcode = 0xfe06;
+pub const EXPR_WAITQUEUE_NEW: WasmOpcode = 0xfe07;
+pub const EXPR_ARRAY_WAIT: WasmOpcode = 0xfe08;
+pub const EXPR_PUBLISH: WasmOpcode = 0xfe0f;
+pub const EXPR_STRUCT_ATOMIC_GET: WasmOpcode = 0xfe5c;
+pub const EXPR_STRUCT_ATOMIC_GET_S: WasmOpcode = 0xfe5d;
+pub const EXPR_STRUCT_ATOMIC_GET_U: WasmOpcode = 0xfe5e;
+pub const EXPR_STRUCT_ATOMIC_SET: WasmOpcode = 0xfe5f;
+pub const EXPR_STRUCT_ATOMIC_ADD: WasmOpcode = 0xfe60;
+pub const EXPR_STRUCT_ATOMIC_SUB: WasmOpcode = 0xfe61;
+pub const EXPR_STRUCT_ATOMIC_AND: WasmOpcode = 0xfe62;
+pub const EXPR_STRUCT_ATOMIC_OR: WasmOpcode = 0xfe63;
+pub const EXPR_STRUCT_ATOMIC_XOR: WasmOpcode = 0xfe64;
+pub const EXPR_STRUCT_ATOMIC_EXCHANGE: WasmOpcode = 0xfe65;
+pub const EXPR_STRUCT_ATOMIC_COMPARE_EXCHANGE: WasmOpcode = 0xfe66;
+pub const EXPR_ARRAY_ATOMIC_GET: WasmOpcode = 0xfe67;
+pub const EXPR_ARRAY_ATOMIC_GET_S: WasmOpcode = 0xfe68;
+pub const EXPR_ARRAY_ATOMIC_GET_U: WasmOpcode = 0xfe69;
+pub const EXPR_ARRAY_ATOMIC_SET: WasmOpcode = 0xfe6a;
+pub const EXPR_ARRAY_ATOMIC_ADD: WasmOpcode = 0xfe6b;
+pub const EXPR_ARRAY_ATOMIC_SUB: WasmOpcode = 0xfe6c;
+pub const EXPR_ARRAY_ATOMIC_AND: WasmOpcode = 0xfe6d;
+pub const EXPR_ARRAY_ATOMIC_OR: WasmOpcode = 0xfe6e;
+pub const EXPR_ARRAY_ATOMIC_XOR: WasmOpcode = 0xfe6f;
+pub const EXPR_ARRAY_ATOMIC_EXCHANGE: WasmOpcode = 0xfe70;
+pub const EXPR_ARRAY_ATOMIC_COMPARE_EXCHANGE: WasmOpcode = 0xfe71;
+pub const EXPR_I32_S_EXTEND_I8: WasmOpcode = 0xc0;
+pub const EXPR_I32_S_EXTEND_I16: WasmOpcode = 0xc1;
+pub const EXPR_I64_S_EXTEND_I8: WasmOpcode = 0xc2;
+pub const EXPR_I64_S_EXTEND_I16: WasmOpcode = 0xc3;
+pub const EXPR_I64_S_EXTEND_I32: WasmOpcode = 0xc4;
+pub const EXPR_CONT_NEW: WasmOpcode = 0xe0;
+pub const EXPR_CONT_BIND: WasmOpcode = 0xe1;
+pub const EXPR_SUSPEND: WasmOpcode = 0xe2;
+pub const EXPR_RESUME: WasmOpcode = 0xe3;
+pub const EXPR_RESUME_THROW: WasmOpcode = 0xe4;
+pub const EXPR_RESUME_THROW_REF: WasmOpcode = 0xe5;
+pub const EXPR_SWITCH: WasmOpcode = 0xe6;
+pub const GC_PREFIX: WasmOpcode = 0xfb;
+pub const NUMERIC_PREFIX: WasmOpcode = 0xfc;
+pub const SIMD_PREFIX: WasmOpcode = 0xfd;
+pub const ATOMIC_PREFIX: WasmOpcode = 0xfe;
 
-pub type TrapReason = u32;
-pub const kTrapUnreachable: TrapReason = 0;
-pub const kTrapMemOutOfBounds: TrapReason = 1;
-pub const kTrapUnalignedAccess: TrapReason = 2;
-pub const kTrapDivByZero: TrapReason = 3;
-pub const kTrapDivUnrepresentable: TrapReason = 4;
-pub const kTrapRemByZero: TrapReason = 5;
-pub const kTrapFloatUnrepresentable: TrapReason = 6;
-pub const kTrapNullFunc: TrapReason = 7;
-pub const kTrapFuncSigMismatch: TrapReason = 8;
-pub const kTrapDataSegmentOutOfBounds: TrapReason = 9;
-pub const kTrapElementSegmentOutOfBounds: TrapReason = 10;
-pub const kTrapTableOutOfBounds: TrapReason = 11;
-pub const kTrapRethrowNull: TrapReason = 12;
-pub const kTrapNullDereference: TrapReason = 13;
-pub const kTrapIllegalCast: TrapReason = 14;
-pub const kTrapArrayOutOfBounds: TrapReason = 15;
-pub const kTrapArrayTooLarge: TrapReason = 16;
-pub const kTrapResume: TrapReason = 17;
-pub const kTrapSuspend: TrapReason = 18;
-pub const kTrapSwitch: TrapReason = 19;
-pub const kTrapStringOffsetOutOfBounds: TrapReason = 20;
-pub const kTrapCount: TrapReason = 21;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TrapReason {
+    TrapUnreachable,
+    TrapMemOutOfBounds,
+    TrapUnalignedAccess,
+    TrapDivByZero,
+    TrapDivUnrepresentable,
+    TrapRemByZero,
+    TrapFloatUnrepresentable,
+    TrapNullFunc,
+    TrapFuncSigMismatch,
+    TrapDataSegmentOutOfBounds,
+    TrapElementSegmentOutOfBounds,
+    TrapTableOutOfBounds,
+    TrapRethrowNull,
+    TrapNullDereference,
+    TrapIllegalCast,
+    TrapArrayOutOfBounds,
+    TrapArrayTooLarge,
+    TrapResume,
+    TrapSuspend,
+    TrapSwitch,
+    TrapStringOffsetOutOfBounds,
+    TrapCount,
+}
 
 /// A collection of opcode-related static methods.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmOpcodes {
     pub _empty: u8,
+}
+
+impl WasmOpcodes {
+    // Include the non-inl header before the rest of the headers.
+
+    #[inline]
+    pub unsafe fn opcode_name(opcode: WasmOpcode) -> *const i8 {
+        match opcode {
+            EXPR_UNREACHABLE => return c"unreachable".as_ptr(),
+            EXPR_NOP => return c"nop".as_ptr(),
+            EXPR_BLOCK => return c"block".as_ptr(),
+            EXPR_LOOP => return c"loop".as_ptr(),
+            EXPR_IF => return c"if".as_ptr(),
+            EXPR_ELSE => return c"else".as_ptr(),
+            EXPR_TRY => return c"try".as_ptr(),
+            EXPR_CATCH => return c"catch".as_ptr(),
+            EXPR_THROW => return c"throw".as_ptr(),
+            EXPR_RETHROW => return c"rethrow".as_ptr(),
+            EXPR_TRY_TABLE => return c"try_table".as_ptr(),
+            EXPR_THROW_REF => return c"throw_ref".as_ptr(),
+            EXPR_END => return c"end".as_ptr(),
+            EXPR_BR => return c"br".as_ptr(),
+            EXPR_BR_IF => return c"br_if".as_ptr(),
+            EXPR_BR_TABLE => return c"br_table".as_ptr(),
+            EXPR_RETURN => return c"return".as_ptr(),
+            EXPR_DELEGATE => return c"delegate".as_ptr(),
+            EXPR_CATCH_ALL => return c"catch_all".as_ptr(),
+            EXPR_BR_ON_NULL => return c"br_on_null".as_ptr(),
+            EXPR_BR_ON_NON_NULL => return c"br_on_non_null".as_ptr(),
+            EXPR_NOP_FOR_TESTING_UNSUPPORTED_IN_LIFTOFF => return c"nop_for_testing".as_ptr(),
+            EXPR_CALL_FUNCTION => return c"call".as_ptr(),
+            EXPR_CALL_INDIRECT => return c"call_indirect".as_ptr(),
+            EXPR_RETURN_CALL => return c"return_call".as_ptr(),
+            EXPR_RETURN_CALL_INDIRECT => return c"return_call_indirect".as_ptr(),
+            EXPR_CALL_REF => return c"call_ref".as_ptr(),
+            EXPR_RETURN_CALL_REF => return c"return_call_ref".as_ptr(),
+            EXPR_DROP => return c"drop".as_ptr(),
+            EXPR_SELECT => return c"select".as_ptr(),
+            EXPR_SELECT_WITH_TYPE => return c"select".as_ptr(),
+            EXPR_LOCAL_GET => return c"local.get".as_ptr(),
+            EXPR_LOCAL_SET => return c"local.set".as_ptr(),
+            EXPR_LOCAL_TEE => return c"local.tee".as_ptr(),
+            EXPR_GLOBAL_GET => return c"global.get".as_ptr(),
+            EXPR_GLOBAL_SET => return c"global.set".as_ptr(),
+            EXPR_TABLE_GET => return c"table.get".as_ptr(),
+            EXPR_TABLE_SET => return c"table.set".as_ptr(),
+            EXPR_I32_CONST => return c"i32.const".as_ptr(),
+            EXPR_I64_CONST => return c"i64.const".as_ptr(),
+            EXPR_F32_CONST => return c"f32.const".as_ptr(),
+            EXPR_F64_CONST => return c"f64.const".as_ptr(),
+            EXPR_REF_NULL => return c"ref.null".as_ptr(),
+            EXPR_REF_IS_NULL => return c"ref.is_null".as_ptr(),
+            EXPR_REF_FUNC => return c"ref.func".as_ptr(),
+            EXPR_REF_AS_NON_NULL => return c"ref.as_non_null".as_ptr(),
+            EXPR_REF_EQ => return c"ref.eq".as_ptr(),
+            EXPR_I32_ADD => return c"i32.add".as_ptr(),
+            EXPR_I32_SUB => return c"i32.sub".as_ptr(),
+            EXPR_I32_MUL => return c"i32.mul".as_ptr(),
+            EXPR_I64_ADD => return c"i64.add".as_ptr(),
+            EXPR_I64_SUB => return c"i64.sub".as_ptr(),
+            EXPR_I64_MUL => return c"i64.mul".as_ptr(),
+            EXPR_I32_EQZ => return c"i32.eqz".as_ptr(),
+            EXPR_I32_EQ => return c"i32.eq".as_ptr(),
+            EXPR_I32_NE => return c"i32.ne".as_ptr(),
+            EXPR_I32_LT_S => return c"i32.lt_s".as_ptr(),
+            EXPR_I32_LT_U => return c"i32.lt_u".as_ptr(),
+            EXPR_I32_GT_S => return c"i32.gt_s".as_ptr(),
+            EXPR_I32_GT_U => return c"i32.gt_u".as_ptr(),
+            EXPR_I32_LE_S => return c"i32.le_s".as_ptr(),
+            EXPR_I32_LE_U => return c"i32.le_u".as_ptr(),
+            EXPR_I32_GE_S => return c"i32.ge_s".as_ptr(),
+            EXPR_I32_GE_U => return c"i32.ge_u".as_ptr(),
+            EXPR_I64_EQZ => return c"i64.eqz".as_ptr(),
+            EXPR_I64_EQ => return c"i64.eq".as_ptr(),
+            EXPR_I64_NE => return c"i64.ne".as_ptr(),
+            EXPR_I64_LT_S => return c"i64.lt_s".as_ptr(),
+            EXPR_I64_LT_U => return c"i64.lt_u".as_ptr(),
+            EXPR_I64_GT_S => return c"i64.gt_s".as_ptr(),
+            EXPR_I64_GT_U => return c"i64.gt_u".as_ptr(),
+            EXPR_I64_LE_S => return c"i64.le_s".as_ptr(),
+            EXPR_I64_LE_U => return c"i64.le_u".as_ptr(),
+            EXPR_I64_GE_S => return c"i64.ge_s".as_ptr(),
+            EXPR_I64_GE_U => return c"i64.ge_u".as_ptr(),
+            EXPR_F32_EQ => return c"f32.eq".as_ptr(),
+            EXPR_F32_NE => return c"f32.ne".as_ptr(),
+            EXPR_F32_LT => return c"f32.lt".as_ptr(),
+            EXPR_F32_GT => return c"f32.gt".as_ptr(),
+            EXPR_F32_LE => return c"f32.le".as_ptr(),
+            EXPR_F32_GE => return c"f32.ge".as_ptr(),
+            EXPR_F64_EQ => return c"f64.eq".as_ptr(),
+            EXPR_F64_NE => return c"f64.ne".as_ptr(),
+            EXPR_F64_LT => return c"f64.lt".as_ptr(),
+            EXPR_F64_GT => return c"f64.gt".as_ptr(),
+            EXPR_F64_LE => return c"f64.le".as_ptr(),
+            EXPR_F64_GE => return c"f64.ge".as_ptr(),
+            EXPR_I32_CLZ => return c"i32.clz".as_ptr(),
+            EXPR_I32_CTZ => return c"i32.ctz".as_ptr(),
+            EXPR_I32_POPCNT => return c"i32.popcnt".as_ptr(),
+            EXPR_I32_DIV_S => return c"i32.div_s".as_ptr(),
+            EXPR_I32_DIV_U => return c"i32.div_u".as_ptr(),
+            EXPR_I32_REM_S => return c"i32.rem_s".as_ptr(),
+            EXPR_I32_REM_U => return c"i32.rem_u".as_ptr(),
+            EXPR_I32_AND => return c"i32.and".as_ptr(),
+            EXPR_I32_IOR => return c"i32.or".as_ptr(),
+            EXPR_I32_XOR => return c"i32.xor".as_ptr(),
+            EXPR_I32_SHL => return c"i32.shl".as_ptr(),
+            EXPR_I32_SHR_S => return c"i32.shr_s".as_ptr(),
+            EXPR_I32_SHR_U => return c"i32.shr_u".as_ptr(),
+            EXPR_I32_ROL => return c"i32.rotl".as_ptr(),
+            EXPR_I32_ROR => return c"i32.rotr".as_ptr(),
+            EXPR_I64_CLZ => return c"i64.clz".as_ptr(),
+            EXPR_I64_CTZ => return c"i64.ctz".as_ptr(),
+            EXPR_I64_POPCNT => return c"i64.popcnt".as_ptr(),
+            EXPR_I64_DIV_S => return c"i64.div_s".as_ptr(),
+            EXPR_I64_DIV_U => return c"i64.div_u".as_ptr(),
+            EXPR_I64_REM_S => return c"i64.rem_s".as_ptr(),
+            EXPR_I64_REM_U => return c"i64.rem_u".as_ptr(),
+            EXPR_I64_AND => return c"i64.and".as_ptr(),
+            EXPR_I64_IOR => return c"i64.or".as_ptr(),
+            EXPR_I64_XOR => return c"i64.xor".as_ptr(),
+            EXPR_I64_SHL => return c"i64.shl".as_ptr(),
+            EXPR_I64_SHR_S => return c"i64.shr_s".as_ptr(),
+            EXPR_I64_SHR_U => return c"i64.shr_u".as_ptr(),
+            EXPR_I64_ROL => return c"i64.rotl".as_ptr(),
+            EXPR_I64_ROR => return c"i64.rotr".as_ptr(),
+            EXPR_F32_ABS => return c"f32.abs".as_ptr(),
+            EXPR_F32_NEG => return c"f32.neg".as_ptr(),
+            EXPR_F32_CEIL => return c"f32.ceil".as_ptr(),
+            EXPR_F32_FLOOR => return c"f32.floor".as_ptr(),
+            EXPR_F32_TRUNC => return c"f32.trunc".as_ptr(),
+            EXPR_F32_NEAREST_INT => return c"f32.nearest".as_ptr(),
+            EXPR_F32_SQRT => return c"f32.sqrt".as_ptr(),
+            EXPR_F32_ADD => return c"f32.add".as_ptr(),
+            EXPR_F32_SUB => return c"f32.sub".as_ptr(),
+            EXPR_F32_MUL => return c"f32.mul".as_ptr(),
+            EXPR_F32_DIV => return c"f32.div".as_ptr(),
+            EXPR_F32_MIN => return c"f32.min".as_ptr(),
+            EXPR_F32_MAX => return c"f32.max".as_ptr(),
+            EXPR_F32_COPY_SIGN => return c"f32.copysign".as_ptr(),
+            EXPR_F64_ABS => return c"f64.abs".as_ptr(),
+            EXPR_F64_NEG => return c"f64.neg".as_ptr(),
+            EXPR_F64_CEIL => return c"f64.ceil".as_ptr(),
+            EXPR_F64_FLOOR => return c"f64.floor".as_ptr(),
+            EXPR_F64_TRUNC => return c"f64.trunc".as_ptr(),
+            EXPR_F64_NEAREST_INT => return c"f64.nearest".as_ptr(),
+            EXPR_F64_SQRT => return c"f64.sqrt".as_ptr(),
+            EXPR_F64_ADD => return c"f64.add".as_ptr(),
+            EXPR_F64_SUB => return c"f64.sub".as_ptr(),
+            EXPR_F64_MUL => return c"f64.mul".as_ptr(),
+            EXPR_F64_DIV => return c"f64.div".as_ptr(),
+            EXPR_F64_MIN => return c"f64.min".as_ptr(),
+            EXPR_F64_MAX => return c"f64.max".as_ptr(),
+            EXPR_F64_COPY_SIGN => return c"f64.copysign".as_ptr(),
+            EXPR_I32_CONVERT_I64 => return c"i32.wrap_i64".as_ptr(),
+            EXPR_I32_S_CONVERT_F32 => return c"i32.trunc_f32_s".as_ptr(),
+            EXPR_I32_U_CONVERT_F32 => return c"i32.trunc_f32_u".as_ptr(),
+            EXPR_I32_S_CONVERT_F64 => return c"i32.trunc_f64_s".as_ptr(),
+            EXPR_I32_U_CONVERT_F64 => return c"i32.trunc_f64_u".as_ptr(),
+            EXPR_I64_S_CONVERT_I32 => return c"i64.extend_i32_s".as_ptr(),
+            EXPR_I64_U_CONVERT_I32 => return c"i64.extend_i32_u".as_ptr(),
+            EXPR_I64_S_CONVERT_F32 => return c"i64.trunc_f32_s".as_ptr(),
+            EXPR_I64_U_CONVERT_F32 => return c"i64.trunc_f32_u".as_ptr(),
+            EXPR_I64_S_CONVERT_F64 => return c"i64.trunc_f64_s".as_ptr(),
+            EXPR_I64_U_CONVERT_F64 => return c"i64.trunc_f64_u".as_ptr(),
+            EXPR_F32_S_CONVERT_I32 => return c"f32.convert_i32_s".as_ptr(),
+            EXPR_F32_U_CONVERT_I32 => return c"f32.convert_i32_u".as_ptr(),
+            EXPR_F32_S_CONVERT_I64 => return c"f32.convert_i64_s".as_ptr(),
+            EXPR_F32_U_CONVERT_I64 => return c"f32.convert_i64_u".as_ptr(),
+            EXPR_F32_CONVERT_F64 => return c"f32.demote_f64".as_ptr(),
+            EXPR_F64_S_CONVERT_I32 => return c"f64.convert_i32_s".as_ptr(),
+            EXPR_F64_U_CONVERT_I32 => return c"f64.convert_i32_u".as_ptr(),
+            EXPR_F64_S_CONVERT_I64 => return c"f64.convert_i64_s".as_ptr(),
+            EXPR_F64_U_CONVERT_I64 => return c"f64.convert_i64_u".as_ptr(),
+            EXPR_F64_CONVERT_F32 => return c"f64.promote_f32".as_ptr(),
+            EXPR_I32_REINTERPRET_F32 => return c"i32.reinterpret_f32".as_ptr(),
+            EXPR_I64_REINTERPRET_F64 => return c"i64.reinterpret_f64".as_ptr(),
+            EXPR_F32_REINTERPRET_I32 => return c"f32.reinterpret_i32".as_ptr(),
+            EXPR_F64_REINTERPRET_I64 => return c"f64.reinterpret_i64".as_ptr(),
+            EXPR_I32_STORE_MEM => return c"i32.store".as_ptr(),
+            EXPR_I64_STORE_MEM => return c"i64.store".as_ptr(),
+            EXPR_F32_STORE_MEM => return c"f32.store".as_ptr(),
+            EXPR_F64_STORE_MEM => return c"f64.store".as_ptr(),
+            EXPR_I32_STORE_MEM8 => return c"i32.store8".as_ptr(),
+            EXPR_I32_STORE_MEM16 => return c"i32.store16".as_ptr(),
+            EXPR_I64_STORE_MEM8 => return c"i64.store8".as_ptr(),
+            EXPR_I64_STORE_MEM16 => return c"i64.store16".as_ptr(),
+            EXPR_I64_STORE_MEM32 => return c"i64.store32".as_ptr(),
+            EXPR_F32_STORE_MEM_F16 => return c"f32.store_f16".as_ptr(),
+            EXPR_I32_LOAD_MEM => return c"i32.load".as_ptr(),
+            EXPR_I64_LOAD_MEM => return c"i64.load".as_ptr(),
+            EXPR_F32_LOAD_MEM => return c"f32.load".as_ptr(),
+            EXPR_F64_LOAD_MEM => return c"f64.load".as_ptr(),
+            EXPR_I32_LOAD_MEM8_S => return c"i32.load8_s".as_ptr(),
+            EXPR_I32_LOAD_MEM8_U => return c"i32.load8_u".as_ptr(),
+            EXPR_I32_LOAD_MEM16_S => return c"i32.load16_s".as_ptr(),
+            EXPR_I32_LOAD_MEM16_U => return c"i32.load16_u".as_ptr(),
+            EXPR_I64_LOAD_MEM8_S => return c"i64.load8_s".as_ptr(),
+            EXPR_I64_LOAD_MEM8_U => return c"i64.load8_u".as_ptr(),
+            EXPR_I64_LOAD_MEM16_S => return c"i64.load16_s".as_ptr(),
+            EXPR_I64_LOAD_MEM16_U => return c"i64.load16_u".as_ptr(),
+            EXPR_I64_LOAD_MEM32_S => return c"i64.load32_s".as_ptr(),
+            EXPR_I64_LOAD_MEM32_U => return c"i64.load32_u".as_ptr(),
+            EXPR_F32_LOAD_MEM_F16 => return c"f32.load_f16".as_ptr(),
+            EXPR_MEMORY_SIZE => return c"memory.size".as_ptr(),
+            EXPR_MEMORY_GROW => return c"memory.grow".as_ptr(),
+            EXPR_I8X16_SWIZZLE => return c"i8x16.swizzle".as_ptr(),
+            EXPR_I8X16_SPLAT => return c"i8x16.splat".as_ptr(),
+            EXPR_I16X8_SPLAT => return c"i16x8.splat".as_ptr(),
+            EXPR_I32X4_SPLAT => return c"i32x4.splat".as_ptr(),
+            EXPR_I64X2_SPLAT => return c"i64x2.splat".as_ptr(),
+            EXPR_F32X4_SPLAT => return c"f32x4.splat".as_ptr(),
+            EXPR_F64X2_SPLAT => return c"f64x2.splat".as_ptr(),
+            EXPR_I8X16_EQ => return c"i8x16.eq".as_ptr(),
+            EXPR_I8X16_NE => return c"i8x16.ne".as_ptr(),
+            EXPR_I8X16_LT_S => return c"i8x16.lt_s".as_ptr(),
+            EXPR_I8X16_LT_U => return c"i8x16.lt_u".as_ptr(),
+            EXPR_I8X16_GT_S => return c"i8x16.gt_s".as_ptr(),
+            EXPR_I8X16_GT_U => return c"i8x16.gt_u".as_ptr(),
+            EXPR_I8X16_LE_S => return c"i8x16.le_s".as_ptr(),
+            EXPR_I8X16_LE_U => return c"i8x16.le_u".as_ptr(),
+            EXPR_I8X16_GE_S => return c"i8x16.ge_s".as_ptr(),
+            EXPR_I8X16_GE_U => return c"i8x16.ge_u".as_ptr(),
+            EXPR_I16X8_EQ => return c"i16x8.eq".as_ptr(),
+            EXPR_I16X8_NE => return c"i16x8.ne".as_ptr(),
+            EXPR_I16X8_LT_S => return c"i16x8.lt_s".as_ptr(),
+            EXPR_I16X8_LT_U => return c"i16x8.lt_u".as_ptr(),
+            EXPR_I16X8_GT_S => return c"i16x8.gt_s".as_ptr(),
+            EXPR_I16X8_GT_U => return c"i16x8.gt_u".as_ptr(),
+            EXPR_I16X8_LE_S => return c"i16x8.le_s".as_ptr(),
+            EXPR_I16X8_LE_U => return c"i16x8.le_u".as_ptr(),
+            EXPR_I16X8_GE_S => return c"i16x8.ge_s".as_ptr(),
+            EXPR_I16X8_GE_U => return c"i16x8.ge_u".as_ptr(),
+            EXPR_I32X4_EQ => return c"i32x4.eq".as_ptr(),
+            EXPR_I32X4_NE => return c"i32x4.ne".as_ptr(),
+            EXPR_I32X4_LT_S => return c"i32x4.lt_s".as_ptr(),
+            EXPR_I32X4_LT_U => return c"i32x4.lt_u".as_ptr(),
+            EXPR_I32X4_GT_S => return c"i32x4.gt_s".as_ptr(),
+            EXPR_I32X4_GT_U => return c"i32x4.gt_u".as_ptr(),
+            EXPR_I32X4_LE_S => return c"i32x4.le_s".as_ptr(),
+            EXPR_I32X4_LE_U => return c"i32x4.le_u".as_ptr(),
+            EXPR_I32X4_GE_S => return c"i32x4.ge_s".as_ptr(),
+            EXPR_I32X4_GE_U => return c"i32x4.ge_u".as_ptr(),
+            EXPR_F32X4_EQ => return c"f32x4.eq".as_ptr(),
+            EXPR_F32X4_NE => return c"f32x4.ne".as_ptr(),
+            EXPR_F32X4_LT => return c"f32x4.lt".as_ptr(),
+            EXPR_F32X4_GT => return c"f32x4.gt".as_ptr(),
+            EXPR_F32X4_LE => return c"f32x4.le".as_ptr(),
+            EXPR_F32X4_GE => return c"f32x4.ge".as_ptr(),
+            EXPR_F64X2_EQ => return c"f64x2.eq".as_ptr(),
+            EXPR_F64X2_NE => return c"f64x2.ne".as_ptr(),
+            EXPR_F64X2_LT => return c"f64x2.lt".as_ptr(),
+            EXPR_F64X2_GT => return c"f64x2.gt".as_ptr(),
+            EXPR_F64X2_LE => return c"f64x2.le".as_ptr(),
+            EXPR_F64X2_GE => return c"f64x2.ge".as_ptr(),
+            EXPR_S128_NOT => return c"v128.not".as_ptr(),
+            EXPR_S128_AND => return c"v128.and".as_ptr(),
+            EXPR_S128_AND_NOT => return c"v128.andnot".as_ptr(),
+            EXPR_S128_OR => return c"v128.or".as_ptr(),
+            EXPR_S128_XOR => return c"v128.xor".as_ptr(),
+            EXPR_S128_SELECT => return c"v128.bitselect".as_ptr(),
+            EXPR_V128_ANY_TRUE => return c"v128.any_true".as_ptr(),
+            EXPR_F32X4_DEMOTE_F64X2_ZERO => return c"f32x4.demote_f64x2_zero".as_ptr(),
+            EXPR_F64X2_PROMOTE_LOW_F32X4 => return c"f64x2.promote_low_f32x4".as_ptr(),
+            EXPR_I8X16_ABS => return c"i8x16.abs".as_ptr(),
+            EXPR_I8X16_NEG => return c"i8x16.neg".as_ptr(),
+            EXPR_I8X16_POPCNT => return c"i8x16.popcnt".as_ptr(),
+            EXPR_I8X16_ALL_TRUE => return c"i8x16.all_true".as_ptr(),
+            EXPR_I8X16_BIT_MASK => return c"i8x16.bitmask".as_ptr(),
+            EXPR_I8X16_S_CONVERT_I16X8 => return c"i8x16.narrow_i16x8_s".as_ptr(),
+            EXPR_I8X16_U_CONVERT_I16X8 => return c"i8x16.narrow_i16x8_u".as_ptr(),
+            EXPR_F32X4_CEIL => return c"f32x4.ceil".as_ptr(),
+            EXPR_F32X4_FLOOR => return c"f32x4.floor".as_ptr(),
+            EXPR_F32X4_TRUNC => return c"f32x4.trunc".as_ptr(),
+            EXPR_F32X4_NEAREST_INT => return c"f32x4.nearest".as_ptr(),
+            EXPR_I8X16_SHL => return c"i8x16.shl".as_ptr(),
+            EXPR_I8X16_SHR_S => return c"i8x16.shr_s".as_ptr(),
+            EXPR_I8X16_SHR_U => return c"i8x16.shr_u".as_ptr(),
+            EXPR_I8X16_ADD => return c"i8x16.add".as_ptr(),
+            EXPR_I8X16_ADD_SAT_S => return c"i8x16.add_sat_s".as_ptr(),
+            EXPR_I8X16_ADD_SAT_U => return c"i8x16.add_sat_u".as_ptr(),
+            EXPR_I8X16_SUB => return c"i8x16.sub".as_ptr(),
+            EXPR_I8X16_SUB_SAT_S => return c"i8x16.sub_sat_s".as_ptr(),
+            EXPR_I8X16_SUB_SAT_U => return c"i8x16.sub_sat_u".as_ptr(),
+            EXPR_F64X2_CEIL => return c"f64x2.ceil".as_ptr(),
+            EXPR_F64X2_FLOOR => return c"f64x2.floor".as_ptr(),
+            EXPR_I8X16_MIN_S => return c"i8x16.min_s".as_ptr(),
+            EXPR_I8X16_MIN_U => return c"i8x16.min_u".as_ptr(),
+            EXPR_I8X16_MAX_S => return c"i8x16.max_s".as_ptr(),
+            EXPR_I8X16_MAX_U => return c"i8x16.max_u".as_ptr(),
+            EXPR_F64X2_TRUNC => return c"f64x2.trunc".as_ptr(),
+            EXPR_I8X16_ROUNDING_AVERAGE_U => return c"i8x16.avgr_u".as_ptr(),
+            EXPR_I16X8_EXT_ADD_PAIRWISE_I8X16_S => return c"i16x8.extadd_pairwise_i8x16_s".as_ptr(),
+            EXPR_I16X8_EXT_ADD_PAIRWISE_I8X16_U => return c"i16x8.extadd_pairwise_i8x16_u".as_ptr(),
+            EXPR_I32X4_EXT_ADD_PAIRWISE_I16X8_S => return c"i32x4.extadd_pairwise_i16x8_s".as_ptr(),
+            EXPR_I32X4_EXT_ADD_PAIRWISE_I16X8_U => return c"i32x4.extadd_pairwise_i16x8_u".as_ptr(),
+            EXPR_I16X8_ABS => return c"i16x8.abs".as_ptr(),
+            EXPR_I16X8_NEG => return c"i16x8.neg".as_ptr(),
+            EXPR_I16X8_Q15_MUL_R_SAT_S => return c"i16x8.q15mulr_sat_s".as_ptr(),
+            EXPR_I16X8_ALL_TRUE => return c"i16x8.all_true".as_ptr(),
+            EXPR_I16X8_BIT_MASK => return c"i16x8.bitmask".as_ptr(),
+            EXPR_I16X8_S_CONVERT_I32X4 => return c"i16x8.narrow_i32x4_s".as_ptr(),
+            EXPR_I16X8_U_CONVERT_I32X4 => return c"i16x8.narrow_i32x4_u".as_ptr(),
+            EXPR_I16X8_S_CONVERT_I8X16_LOW => return c"i16x8.extend_low_i8x16_s".as_ptr(),
+            EXPR_I16X8_S_CONVERT_I8X16_HIGH => return c"i16x8.extend_high_i8x16_s".as_ptr(),
+            EXPR_I16X8_U_CONVERT_I8X16_LOW => return c"i16x8.extend_low_i8x16_u".as_ptr(),
+            EXPR_I16X8_U_CONVERT_I8X16_HIGH => return c"i16x8.extend_high_i8x16_u".as_ptr(),
+            EXPR_I16X8_SHL => return c"i16x8.shl".as_ptr(),
+            EXPR_I16X8_SHR_S => return c"i16x8.shr_s".as_ptr(),
+            EXPR_I16X8_SHR_U => return c"i16x8.shr_u".as_ptr(),
+            EXPR_I16X8_ADD => return c"i16x8.add".as_ptr(),
+            EXPR_I16X8_ADD_SAT_S => return c"i16x8.add_sat_s".as_ptr(),
+            EXPR_I16X8_ADD_SAT_U => return c"i16x8.add_sat_u".as_ptr(),
+            EXPR_I16X8_SUB => return c"i16x8.sub".as_ptr(),
+            EXPR_I16X8_SUB_SAT_S => return c"i16x8.sub_sat_s".as_ptr(),
+            EXPR_I16X8_SUB_SAT_U => return c"i16x8.sub_sat_u".as_ptr(),
+            EXPR_F64X2_NEAREST_INT => return c"f64x2.nearest".as_ptr(),
+            EXPR_I16X8_MUL => return c"i16x8.mul".as_ptr(),
+            EXPR_I16X8_MIN_S => return c"i16x8.min_s".as_ptr(),
+            EXPR_I16X8_MIN_U => return c"i16x8.min_u".as_ptr(),
+            EXPR_I16X8_MAX_S => return c"i16x8.max_s".as_ptr(),
+            EXPR_I16X8_MAX_U => return c"i16x8.max_u".as_ptr(),
+            EXPR_I16X8_ROUNDING_AVERAGE_U => return c"i16x8.avgr_u".as_ptr(),
+            EXPR_I16X8_EXT_MUL_LOW_I8X16_S => return c"i16x8.extmul_low_i8x16_s".as_ptr(),
+            EXPR_I16X8_EXT_MUL_HIGH_I8X16_S => return c"i16x8.extmul_high_i8x16_s".as_ptr(),
+            EXPR_I16X8_EXT_MUL_LOW_I8X16_U => return c"i16x8.extmul_low_i8x16_u".as_ptr(),
+            EXPR_I16X8_EXT_MUL_HIGH_I8X16_U => return c"i16x8.extmul_high_i8x16_u".as_ptr(),
+            EXPR_I32X4_ABS => return c"i32x4.abs".as_ptr(),
+            EXPR_I32X4_NEG => return c"i32x4.neg".as_ptr(),
+            EXPR_I32X4_ALL_TRUE => return c"i32x4.all_true".as_ptr(),
+            EXPR_I32X4_BIT_MASK => return c"i32x4.bitmask".as_ptr(),
+            EXPR_I32X4_S_CONVERT_I16X8_LOW => return c"i32x4.extend_low_i16x8_s".as_ptr(),
+            EXPR_I32X4_S_CONVERT_I16X8_HIGH => return c"i32x4.extend_high_i16x8_s".as_ptr(),
+            EXPR_I32X4_U_CONVERT_I16X8_LOW => return c"i32x4.extend_low_i16x8_u".as_ptr(),
+            EXPR_I32X4_U_CONVERT_I16X8_HIGH => return c"i32x4.extend_high_i16x8_u".as_ptr(),
+            EXPR_I32X4_SHL => return c"i32x4.shl".as_ptr(),
+            EXPR_I32X4_SHR_S => return c"i32x4.shr_s".as_ptr(),
+            EXPR_I32X4_SHR_U => return c"i32x4.shr_u".as_ptr(),
+            EXPR_I32X4_ADD => return c"i32x4.add".as_ptr(),
+            EXPR_I32X4_SUB => return c"i32x4.sub".as_ptr(),
+            EXPR_I32X4_MUL => return c"i32x4.mul".as_ptr(),
+            EXPR_I32X4_MIN_S => return c"i32x4.min_s".as_ptr(),
+            EXPR_I32X4_MIN_U => return c"i32x4.min_u".as_ptr(),
+            EXPR_I32X4_MAX_S => return c"i32x4.max_s".as_ptr(),
+            EXPR_I32X4_MAX_U => return c"i32x4.max_u".as_ptr(),
+            EXPR_I32X4_DOT_I16X8_S => return c"i32x4.dot_i16x8_s".as_ptr(),
+            EXPR_I32X4_EXT_MUL_LOW_I16X8_S => return c"i32x4.extmul_low_i16x8_s".as_ptr(),
+            EXPR_I32X4_EXT_MUL_HIGH_I16X8_S => return c"i32x4.extmul_high_i16x8_s".as_ptr(),
+            EXPR_I32X4_EXT_MUL_LOW_I16X8_U => return c"i32x4.extmul_low_i16x8_u".as_ptr(),
+            EXPR_I32X4_EXT_MUL_HIGH_I16X8_U => return c"i32x4.extmul_high_i16x8_u".as_ptr(),
+            EXPR_I64X2_ABS => return c"i64x2.abs".as_ptr(),
+            EXPR_I64X2_NEG => return c"i64x2.neg".as_ptr(),
+            EXPR_I64X2_ALL_TRUE => return c"i64x2.all_true".as_ptr(),
+            EXPR_I64X2_BIT_MASK => return c"i64x2.bitmask".as_ptr(),
+            EXPR_I64X2_S_CONVERT_I32X4_LOW => return c"i64x2.extend_low_i32x4_s".as_ptr(),
+            EXPR_I64X2_S_CONVERT_I32X4_HIGH => return c"i64x2.extend_high_i32x4_s".as_ptr(),
+            EXPR_I64X2_U_CONVERT_I32X4_LOW => return c"i64x2.extend_low_i32x4_u".as_ptr(),
+            EXPR_I64X2_U_CONVERT_I32X4_HIGH => return c"i64x2.extend_high_i32x4_u".as_ptr(),
+            EXPR_I64X2_SHL => return c"i64x2.shl".as_ptr(),
+            EXPR_I64X2_SHR_S => return c"i64x2.shr_s".as_ptr(),
+            EXPR_I64X2_SHR_U => return c"i64x2.shr_u".as_ptr(),
+            EXPR_I64X2_ADD => return c"i64x2.add".as_ptr(),
+            EXPR_I64X2_SUB => return c"i64x2.sub".as_ptr(),
+            EXPR_I64X2_MUL => return c"i64x2.mul".as_ptr(),
+            EXPR_I64X2_EQ => return c"i64x2.eq".as_ptr(),
+            EXPR_I64X2_NE => return c"i64x2.ne".as_ptr(),
+            EXPR_I64X2_LT_S => return c"i64x2.lt_s".as_ptr(),
+            EXPR_I64X2_GT_S => return c"i64x2.gt_s".as_ptr(),
+            EXPR_I64X2_LE_S => return c"i64x2.le_s".as_ptr(),
+            EXPR_I64X2_GE_S => return c"i64x2.ge_s".as_ptr(),
+            EXPR_I64X2_EXT_MUL_LOW_I32X4_S => return c"i64x2.extmul_low_i32x4_s".as_ptr(),
+            EXPR_I64X2_EXT_MUL_HIGH_I32X4_S => return c"i64x2.extmul_high_i32x4_s".as_ptr(),
+            EXPR_I64X2_EXT_MUL_LOW_I32X4_U => return c"i64x2.extmul_low_i32x4_u".as_ptr(),
+            EXPR_I64X2_EXT_MUL_HIGH_I32X4_U => return c"i64x2.extmul_high_i32x4_u".as_ptr(),
+            EXPR_F32X4_ABS => return c"f32x4.abs".as_ptr(),
+            EXPR_F32X4_NEG => return c"f32x4.neg".as_ptr(),
+            EXPR_F32X4_SQRT => return c"f32x4.sqrt".as_ptr(),
+            EXPR_F32X4_ADD => return c"f32x4.add".as_ptr(),
+            EXPR_F32X4_SUB => return c"f32x4.sub".as_ptr(),
+            EXPR_F32X4_MUL => return c"f32x4.mul".as_ptr(),
+            EXPR_F32X4_DIV => return c"f32x4.div".as_ptr(),
+            EXPR_F32X4_MIN => return c"f32x4.min".as_ptr(),
+            EXPR_F32X4_MAX => return c"f32x4.max".as_ptr(),
+            EXPR_F32X4_PMIN => return c"f32x4.pmin".as_ptr(),
+            EXPR_F32X4_PMAX => return c"f32x4.pmax".as_ptr(),
+            EXPR_F64X2_ABS => return c"f64x2.abs".as_ptr(),
+            EXPR_F64X2_NEG => return c"f64x2.neg".as_ptr(),
+            EXPR_F64X2_SQRT => return c"f64x2.sqrt".as_ptr(),
+            EXPR_F64X2_ADD => return c"f64x2.add".as_ptr(),
+            EXPR_F64X2_SUB => return c"f64x2.sub".as_ptr(),
+            EXPR_F64X2_MUL => return c"f64x2.mul".as_ptr(),
+            EXPR_F64X2_DIV => return c"f64x2.div".as_ptr(),
+            EXPR_F64X2_MIN => return c"f64x2.min".as_ptr(),
+            EXPR_F64X2_MAX => return c"f64x2.max".as_ptr(),
+            EXPR_F64X2_PMIN => return c"f64x2.pmin".as_ptr(),
+            EXPR_F64X2_PMAX => return c"f64x2.pmax".as_ptr(),
+            EXPR_I32X4_S_CONVERT_F32X4 => return c"i32x4.trunc_sat_f32x4_s".as_ptr(),
+            EXPR_I32X4_U_CONVERT_F32X4 => return c"i32x4.trunc_sat_f32x4_u".as_ptr(),
+            EXPR_F32X4_S_CONVERT_I32X4 => return c"f32x4.convert_i32x4_s".as_ptr(),
+            EXPR_F32X4_U_CONVERT_I32X4 => return c"f32x4.convert_i32x4_u".as_ptr(),
+            EXPR_I32X4_TRUNC_SAT_F64X2_S_ZERO => return c"i32x4.trunc_sat_f64x2_s_zero".as_ptr(),
+            EXPR_I32X4_TRUNC_SAT_F64X2_U_ZERO => return c"i32x4.trunc_sat_f64x2_u_zero".as_ptr(),
+            EXPR_F64X2_CONVERT_LOW_I32X4_S => return c"f64x2.convert_low_i32x4_s".as_ptr(),
+            EXPR_F64X2_CONVERT_LOW_I32X4_U => return c"f64x2.convert_low_i32x4_u".as_ptr(),
+            EXPR_I8X16_RELAXED_SWIZZLE => return c"i8x16.relaxed_swizzle".as_ptr(),
+            EXPR_I32X4_RELAXED_TRUNC_F32X4_S => return c"i32x4.relaxed_trunc_f32x4_s".as_ptr(),
+            EXPR_I32X4_RELAXED_TRUNC_F32X4_U => return c"i32x4.relaxed_trunc_f32x4_u".as_ptr(),
+            EXPR_I32X4_RELAXED_TRUNC_F64X2_S_ZERO => return c"i32x4.relaxed_trunc_f64x2_s_zero".as_ptr(),
+            EXPR_I32X4_RELAXED_TRUNC_F64X2_U_ZERO => return c"i32x4.relaxed_trunc_f64x2_u_zero".as_ptr(),
+            EXPR_F32X4_QFMA => return c"f32x4.qfma".as_ptr(),
+            EXPR_F32X4_QFMS => return c"f32x4.qfms".as_ptr(),
+            EXPR_F64X2_QFMA => return c"f64x2.qfma".as_ptr(),
+            EXPR_F64X2_QFMS => return c"f64x2.qfms".as_ptr(),
+            EXPR_I8X16_RELAXED_LANE_SELECT => return c"i8x16.relaxed_laneselect".as_ptr(),
+            EXPR_I16X8_RELAXED_LANE_SELECT => return c"i16x8.relaxed_laneselect".as_ptr(),
+            EXPR_I32X4_RELAXED_LANE_SELECT => return c"i32x4.relaxed_laneselect".as_ptr(),
+            EXPR_I64X2_RELAXED_LANE_SELECT => return c"i64x2.relaxed_laneselect".as_ptr(),
+            EXPR_F32X4_RELAXED_MIN => return c"f32x4.relaxed_min".as_ptr(),
+            EXPR_F32X4_RELAXED_MAX => return c"f32x4.relaxed_max".as_ptr(),
+            EXPR_F64X2_RELAXED_MIN => return c"f64x2.relaxed_min".as_ptr(),
+            EXPR_F64X2_RELAXED_MAX => return c"f64x2.relaxed_max".as_ptr(),
+            EXPR_I16X8_RELAXED_Q15_MUL_RS => return c"i16x8.relaxed_q15mulr_s".as_ptr(),
+            EXPR_I16X8_DOT_I8X16_I7X16_S => return c"i16x8.dot_i8x16_i7x16_s".as_ptr(),
+            EXPR_I32X4_DOT_I8X16_I7X16_ADD_S => return c"i32x4.dot_i8x16_i7x16_add_s".as_ptr(),
+            EXPR_F16X8_SPLAT => return c"f16x8.splat".as_ptr(),
+            EXPR_F16X8_ABS => return c"f16x8.abs".as_ptr(),
+            EXPR_F16X8_NEG => return c"f16x8.neg".as_ptr(),
+            EXPR_F16X8_SQRT => return c"f16x8.sqrt".as_ptr(),
+            EXPR_F16X8_CEIL => return c"f16x8.ceil".as_ptr(),
+            EXPR_F16X8_FLOOR => return c"f16x8.floor".as_ptr(),
+            EXPR_F16X8_TRUNC => return c"f16x8.trunc".as_ptr(),
+            EXPR_F16X8_NEAREST_INT => return c"f16x8.nearest".as_ptr(),
+            EXPR_F16X8_EQ => return c"f16x8.eq".as_ptr(),
+            EXPR_F16X8_NE => return c"f16x8.ne".as_ptr(),
+            EXPR_F16X8_LT => return c"f16x8.lt".as_ptr(),
+            EXPR_F16X8_GT => return c"f16x8.gt".as_ptr(),
+            EXPR_F16X8_LE => return c"f16x8.le".as_ptr(),
+            EXPR_F16X8_GE => return c"f16x8.ge".as_ptr(),
+            EXPR_F16X8_ADD => return c"f16x8.add".as_ptr(),
+            EXPR_F16X8_SUB => return c"f16x8.sub".as_ptr(),
+            EXPR_F16X8_MUL => return c"f16x8.mul".as_ptr(),
+            EXPR_F16X8_DIV => return c"f16x8.div".as_ptr(),
+            EXPR_F16X8_MIN => return c"f16x8.min".as_ptr(),
+            EXPR_F16X8_MAX => return c"f16x8.max".as_ptr(),
+            EXPR_F16X8_PMIN => return c"f16x8.pmin".as_ptr(),
+            EXPR_F16X8_PMAX => return c"f16x8.pmax".as_ptr(),
+            EXPR_I16X8_S_CONVERT_F16X8 => return c"i16x8.trunc_sat_f16x8_s".as_ptr(),
+            EXPR_I16X8_U_CONVERT_F16X8 => return c"i16x8.trunc_sat_f16x8_u".as_ptr(),
+            EXPR_F16X8_S_CONVERT_I16X8 => return c"f16x8.convert_i16x8_s".as_ptr(),
+            EXPR_F16X8_U_CONVERT_I16X8 => return c"f16x8.convert_i16x8_u".as_ptr(),
+            EXPR_F16X8_DEMOTE_F32X4_ZERO => return c"f16x8.demote_f32x4_zero".as_ptr(),
+            EXPR_F16X8_DEMOTE_F64X2_ZERO => return c"f16x8.demote_f64x2_zero".as_ptr(),
+            EXPR_F32X4_PROMOTE_LOW_F16X8 => return c"f32x4.promote_low_f16x8".as_ptr(),
+            EXPR_F16X8_QFMA => return c"f16x8.madd".as_ptr(),
+            EXPR_F16X8_QFMS => return c"f16x8.nmadd".as_ptr(),
+            EXPR_I8X16_EXTRACT_LANE_S => return c"i8x16.extract_lane_s".as_ptr(),
+            EXPR_I8X16_EXTRACT_LANE_U => return c"i8x16.extract_lane_u".as_ptr(),
+            EXPR_I16X8_EXTRACT_LANE_S => return c"i16x8.extract_lane_s".as_ptr(),
+            EXPR_I16X8_EXTRACT_LANE_U => return c"i16x8.extract_lane_u".as_ptr(),
+            EXPR_I32X4_EXTRACT_LANE => return c"i32x4.extract_lane".as_ptr(),
+            EXPR_I64X2_EXTRACT_LANE => return c"i64x2.extract_lane".as_ptr(),
+            EXPR_F32X4_EXTRACT_LANE => return c"f32x4.extract_lane".as_ptr(),
+            EXPR_F64X2_EXTRACT_LANE => return c"f64x2.extract_lane".as_ptr(),
+            EXPR_F16X8_EXTRACT_LANE => return c"f16x8.extract_lane".as_ptr(),
+            EXPR_I8X16_REPLACE_LANE => return c"i8x16.replace_lane".as_ptr(),
+            EXPR_I16X8_REPLACE_LANE => return c"i16x8.replace_lane".as_ptr(),
+            EXPR_I32X4_REPLACE_LANE => return c"i32x4.replace_lane".as_ptr(),
+            EXPR_I64X2_REPLACE_LANE => return c"i64x2.replace_lane".as_ptr(),
+            EXPR_F32X4_REPLACE_LANE => return c"f32x4.replace_lane".as_ptr(),
+            EXPR_F64X2_REPLACE_LANE => return c"f64x2.replace_lane".as_ptr(),
+            EXPR_F16X8_REPLACE_LANE => return c"f16x8.replace_lane".as_ptr(),
+            EXPR_I8X16_SHUFFLE => return c"i8x16.shuffle".as_ptr(),
+            EXPR_S128_LOAD_MEM => return c"v128.load".as_ptr(),
+            EXPR_S128_LOAD8X8_S => return c"v128.load8x8_s".as_ptr(),
+            EXPR_S128_LOAD8X8_U => return c"v128.load8x8_u".as_ptr(),
+            EXPR_S128_LOAD16X4_S => return c"v128.load16x4_s".as_ptr(),
+            EXPR_S128_LOAD16X4_U => return c"v128.load16x4_u".as_ptr(),
+            EXPR_S128_LOAD32X2_S => return c"v128.load32x2_s".as_ptr(),
+            EXPR_S128_LOAD32X2_U => return c"v128.load32x2_u".as_ptr(),
+            EXPR_S128_LOAD8_SPLAT => return c"v128.load8_splat".as_ptr(),
+            EXPR_S128_LOAD16_SPLAT => return c"v128.load16_splat".as_ptr(),
+            EXPR_S128_LOAD32_SPLAT => return c"v128.load32_splat".as_ptr(),
+            EXPR_S128_LOAD64_SPLAT => return c"v128.load64_splat".as_ptr(),
+            EXPR_S128_STORE_MEM => return c"v128.store".as_ptr(),
+            EXPR_S128_LOAD32_ZERO => return c"v128.load32_zero".as_ptr(),
+            EXPR_S128_LOAD64_ZERO => return c"v128.load64_zero".as_ptr(),
+            EXPR_S128_LOAD8_LANE => return c"v128.load8_lane".as_ptr(),
+            EXPR_S128_LOAD16_LANE => return c"v128.load16_lane".as_ptr(),
+            EXPR_S128_LOAD32_LANE => return c"v128.load32_lane".as_ptr(),
+            EXPR_S128_LOAD64_LANE => return c"v128.load64_lane".as_ptr(),
+            EXPR_S128_STORE8_LANE => return c"v128.store8_lane".as_ptr(),
+            EXPR_S128_STORE16_LANE => return c"v128.store16_lane".as_ptr(),
+            EXPR_S128_STORE32_LANE => return c"v128.store32_lane".as_ptr(),
+            EXPR_S128_STORE64_LANE => return c"v128.store64_lane".as_ptr(),
+            EXPR_S128_CONST => return c"v128.const".as_ptr(),
+            EXPR_ATOMIC_NOTIFY => return c"memory.atomic.notify".as_ptr(),
+            EXPR_I32_ATOMIC_WAIT => return c"memory.atomic.wait32".as_ptr(),
+            EXPR_I64_ATOMIC_WAIT => return c"memory.atomic.wait64".as_ptr(),
+            EXPR_I32_ATOMIC_LOAD => return c"i32.atomic.load".as_ptr(),
+            EXPR_I64_ATOMIC_LOAD => return c"i64.atomic.load".as_ptr(),
+            EXPR_I32_ATOMIC_LOAD8_U => return c"i32.atomic.load8_u".as_ptr(),
+            EXPR_I32_ATOMIC_LOAD16_U => return c"i32.atomic.load16_u".as_ptr(),
+            EXPR_I64_ATOMIC_LOAD8_U => return c"i64.atomic.load8_u".as_ptr(),
+            EXPR_I64_ATOMIC_LOAD16_U => return c"i64.atomic.load16_u".as_ptr(),
+            EXPR_I64_ATOMIC_LOAD32_U => return c"i64.atomic.load32_u".as_ptr(),
+            EXPR_I32_ATOMIC_STORE => return c"i32.atomic.store".as_ptr(),
+            EXPR_I64_ATOMIC_STORE => return c"i64.atomic.store".as_ptr(),
+            EXPR_I32_ATOMIC_STORE8_U => return c"i32.atomic.store8".as_ptr(),
+            EXPR_I32_ATOMIC_STORE16_U => return c"i32.atomic.store16".as_ptr(),
+            EXPR_I64_ATOMIC_STORE8_U => return c"i64.atomic.store8".as_ptr(),
+            EXPR_I64_ATOMIC_STORE16_U => return c"i64.atomic.store16".as_ptr(),
+            EXPR_I64_ATOMIC_STORE32_U => return c"i64.atomic.store32".as_ptr(),
+            EXPR_I32_ATOMIC_ADD => return c"i32.atomic.rmw.add".as_ptr(),
+            EXPR_I64_ATOMIC_ADD => return c"i64.atomic.rmw.add".as_ptr(),
+            EXPR_I32_ATOMIC_ADD8_U => return c"i32.atomic.rmw8.add_u".as_ptr(),
+            EXPR_I32_ATOMIC_ADD16_U => return c"i32.atomic.rmw16.add_u".as_ptr(),
+            EXPR_I64_ATOMIC_ADD8_U => return c"i64.atomic.rmw8.add_u".as_ptr(),
+            EXPR_I64_ATOMIC_ADD16_U => return c"i64.atomic.rmw16.add_u".as_ptr(),
+            EXPR_I64_ATOMIC_ADD32_U => return c"i64.atomic.rmw32.add_u".as_ptr(),
+            EXPR_I32_ATOMIC_SUB => return c"i32.atomic.rmw.sub".as_ptr(),
+            EXPR_I64_ATOMIC_SUB => return c"i64.atomic.rmw.sub".as_ptr(),
+            EXPR_I32_ATOMIC_SUB8_U => return c"i32.atomic.rmw8.sub_u".as_ptr(),
+            EXPR_I32_ATOMIC_SUB16_U => return c"i32.atomic.rmw16.sub_u".as_ptr(),
+            EXPR_I64_ATOMIC_SUB8_U => return c"i64.atomic.rmw8.sub_u".as_ptr(),
+            EXPR_I64_ATOMIC_SUB16_U => return c"i64.atomic.rmw16.sub_u".as_ptr(),
+            EXPR_I64_ATOMIC_SUB32_U => return c"i64.atomic.rmw32.sub_u".as_ptr(),
+            EXPR_I32_ATOMIC_AND => return c"i32.atomic.rmw.and".as_ptr(),
+            EXPR_I64_ATOMIC_AND => return c"i64.atomic.rmw.and".as_ptr(),
+            EXPR_I32_ATOMIC_AND8_U => return c"i32.atomic.rmw8.and_u".as_ptr(),
+            EXPR_I32_ATOMIC_AND16_U => return c"i32.atomic.rmw16.and_u".as_ptr(),
+            EXPR_I64_ATOMIC_AND8_U => return c"i64.atomic.rmw8.and_u".as_ptr(),
+            EXPR_I64_ATOMIC_AND16_U => return c"i64.atomic.rmw16.and_u".as_ptr(),
+            EXPR_I64_ATOMIC_AND32_U => return c"i64.atomic.rmw32.and_u".as_ptr(),
+            EXPR_I32_ATOMIC_OR => return c"i32.atomic.rmw.or".as_ptr(),
+            EXPR_I64_ATOMIC_OR => return c"i64.atomic.rmw.or".as_ptr(),
+            EXPR_I32_ATOMIC_OR8_U => return c"i32.atomic.rmw8.or_u".as_ptr(),
+            EXPR_I32_ATOMIC_OR16_U => return c"i32.atomic.rmw16.or_u".as_ptr(),
+            EXPR_I64_ATOMIC_OR8_U => return c"i64.atomic.rmw8.or_u".as_ptr(),
+            EXPR_I64_ATOMIC_OR16_U => return c"i64.atomic.rmw16.or_u".as_ptr(),
+            EXPR_I64_ATOMIC_OR32_U => return c"i64.atomic.rmw32.or_u".as_ptr(),
+            EXPR_I32_ATOMIC_XOR => return c"i32.atomic.rmw.xor".as_ptr(),
+            EXPR_I64_ATOMIC_XOR => return c"i64.atomic.rmw.xor".as_ptr(),
+            EXPR_I32_ATOMIC_XOR8_U => return c"i32.atomic.rmw8.xor_u".as_ptr(),
+            EXPR_I32_ATOMIC_XOR16_U => return c"i32.atomic.rmw16.xor_u".as_ptr(),
+            EXPR_I64_ATOMIC_XOR8_U => return c"i64.atomic.rmw8.xor_u".as_ptr(),
+            EXPR_I64_ATOMIC_XOR16_U => return c"i64.atomic.rmw16.xor_u".as_ptr(),
+            EXPR_I64_ATOMIC_XOR32_U => return c"i64.atomic.rmw32.xor_u".as_ptr(),
+            EXPR_I32_ATOMIC_EXCHANGE => return c"i32.atomic.rmw.xchg".as_ptr(),
+            EXPR_I64_ATOMIC_EXCHANGE => return c"i64.atomic.rmw.xchg".as_ptr(),
+            EXPR_I32_ATOMIC_EXCHANGE8_U => return c"i32.atomic.rmw8.xchg_u".as_ptr(),
+            EXPR_I32_ATOMIC_EXCHANGE16_U => return c"i32.atomic.rmw16.xchg_u".as_ptr(),
+            EXPR_I64_ATOMIC_EXCHANGE8_U => return c"i64.atomic.rmw8.xchg_u".as_ptr(),
+            EXPR_I64_ATOMIC_EXCHANGE16_U => return c"i64.atomic.rmw16.xchg_u".as_ptr(),
+            EXPR_I64_ATOMIC_EXCHANGE32_U => return c"i64.atomic.rmw32.xchg_u".as_ptr(),
+            EXPR_I32_ATOMIC_COMPARE_EXCHANGE => return c"i32.atomic.rmw.cmpxchg".as_ptr(),
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE => return c"i64.atomic.rmw.cmpxchg".as_ptr(),
+            EXPR_I32_ATOMIC_COMPARE_EXCHANGE8_U => return c"i32.atomic.rmw8.cmpxchg_u".as_ptr(),
+            EXPR_I32_ATOMIC_COMPARE_EXCHANGE16_U => return c"i32.atomic.rmw16.cmpxchg_u".as_ptr(),
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE8_U => return c"i64.atomic.rmw8.cmpxchg_u".as_ptr(),
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE16_U => return c"i64.atomic.rmw16.cmpxchg_u".as_ptr(),
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U => return c"i64.atomic.rmw32.cmpxchg_u".as_ptr(),
+            EXPR_ATOMIC_FENCE => return c"atomic.fence".as_ptr(),
+            EXPR_I32_S_CONVERT_SAT_F32 => return c"i32.trunc_sat_f32_s".as_ptr(),
+            EXPR_I32_U_CONVERT_SAT_F32 => return c"i32.trunc_sat_f32_u".as_ptr(),
+            EXPR_I32_S_CONVERT_SAT_F64 => return c"i32.trunc_sat_f64_s".as_ptr(),
+            EXPR_I32_U_CONVERT_SAT_F64 => return c"i32.trunc_sat_f64_u".as_ptr(),
+            EXPR_I64_S_CONVERT_SAT_F32 => return c"i64.trunc_sat_f32_s".as_ptr(),
+            EXPR_I64_U_CONVERT_SAT_F32 => return c"i64.trunc_sat_f32_u".as_ptr(),
+            EXPR_I64_S_CONVERT_SAT_F64 => return c"i64.trunc_sat_f64_s".as_ptr(),
+            EXPR_I64_U_CONVERT_SAT_F64 => return c"i64.trunc_sat_f64_u".as_ptr(),
+            EXPR_DATA_DROP => return c"data.drop".as_ptr(),
+            EXPR_TABLE_INIT => return c"table.init".as_ptr(),
+            EXPR_ELEM_DROP => return c"elem.drop".as_ptr(),
+            EXPR_TABLE_COPY => return c"table.copy".as_ptr(),
+            EXPR_TABLE_SIZE => return c"table.size".as_ptr(),
+            EXPR_I64_ADD128 => return c"i64.add128".as_ptr(),
+            EXPR_I64_SUB128 => return c"i64.sub128".as_ptr(),
+            EXPR_I64_MUL_WIDE_S => return c"i64.mul_wide_s".as_ptr(),
+            EXPR_I64_MUL_WIDE_U => return c"i64.mul_wide_u".as_ptr(),
+            EXPR_MEMORY_INIT => return c"memory.init".as_ptr(),
+            EXPR_MEMORY_COPY => return c"memory.copy".as_ptr(),
+            EXPR_MEMORY_FILL => return c"memory.fill".as_ptr(),
+            EXPR_TABLE_GROW => return c"table.grow".as_ptr(),
+            EXPR_TABLE_FILL => return c"table.fill".as_ptr(),
+            EXPR_STRUCT_NEW => return c"struct.new".as_ptr(),
+            EXPR_STRUCT_NEW_DEFAULT => return c"struct.new_default".as_ptr(),
+            EXPR_STRUCT_GET => return c"struct.get".as_ptr(),
+            EXPR_STRUCT_GET_S => return c"struct.get_s".as_ptr(),
+            EXPR_STRUCT_GET_U => return c"struct.get_u".as_ptr(),
+            EXPR_STRUCT_SET => return c"struct.set".as_ptr(),
+            EXPR_ARRAY_NEW => return c"array.new".as_ptr(),
+            EXPR_ARRAY_NEW_DEFAULT => return c"array.new_default".as_ptr(),
+            EXPR_ARRAY_NEW_FIXED => return c"array.new_fixed".as_ptr(),
+            EXPR_ARRAY_NEW_DATA => return c"array.new_data".as_ptr(),
+            EXPR_ARRAY_NEW_ELEM => return c"array.new_elem".as_ptr(),
+            EXPR_ARRAY_GET => return c"array.get".as_ptr(),
+            EXPR_ARRAY_GET_S => return c"array.get_s".as_ptr(),
+            EXPR_ARRAY_GET_U => return c"array.get_u".as_ptr(),
+            EXPR_ARRAY_SET => return c"array.set".as_ptr(),
+            EXPR_ARRAY_LEN => return c"array.len".as_ptr(),
+            EXPR_ARRAY_FILL => return c"array.fill".as_ptr(),
+            EXPR_ARRAY_COPY => return c"array.copy".as_ptr(),
+            EXPR_ARRAY_INIT_DATA => return c"array.init_data".as_ptr(),
+            EXPR_ARRAY_INIT_ELEM => return c"array.init_elem".as_ptr(),
+            EXPR_REF_TEST => return c"ref.test".as_ptr(),
+            EXPR_REF_TEST_NULL => return c"ref.test null".as_ptr(),
+            EXPR_REF_CAST => return c"ref.cast".as_ptr(),
+            EXPR_REF_CAST_NULL => return c"ref.cast null".as_ptr(),
+            EXPR_BR_ON_CAST => return c"br_on_cast".as_ptr(),
+            EXPR_BR_ON_CAST_FAIL => return c"br_on_cast_fail".as_ptr(),
+            EXPR_ANY_CONVERT_EXTERN => return c"any.convert_extern".as_ptr(),
+            EXPR_EXTERN_CONVERT_ANY => return c"extern.convert_any".as_ptr(),
+            EXPR_REF_I31 => return c"ref.i31".as_ptr(),
+            EXPR_I31_GET_S => return c"i31.get_s".as_ptr(),
+            EXPR_I31_GET_U => return c"i31.get_u".as_ptr(),
+            EXPR_REF_I31_SHARED => return c"ref.i31_shared".as_ptr(),
+            EXPR_STRUCT_NEW_DESC => return c"struct.new_desc".as_ptr(),
+            EXPR_STRUCT_NEW_DEFAULT_DESC => return c"struct.new_default_desc".as_ptr(),
+            EXPR_REF_GET_DESC => return c"ref.get_desc".as_ptr(),
+            EXPR_REF_CAST_DESC_EQ => return c"ref.cast_desc_eq".as_ptr(),
+            EXPR_REF_CAST_DESC_EQ_NULL => return c"ref.cast_desc_eq null".as_ptr(),
+            EXPR_BR_ON_CAST_DESC_EQ => return c"br_on_cast_desc_eq".as_ptr(),
+            EXPR_BR_ON_CAST_DESC_EQ_FAIL => return c"br_on_cast_desc_eq_fail".as_ptr(),
+            EXPR_REF_CAST_NOP => return c"ref.cast_nop".as_ptr(),
+            EXPR_STRING_NEW_UTF8 => return c"string.new_utf8".as_ptr(),
+            EXPR_STRING_NEW_WTF16 => return c"string.new_wtf16".as_ptr(),
+            EXPR_STRING_CONST => return c"string.const".as_ptr(),
+            EXPR_STRING_MEASURE_UTF8 => return c"string.measure_utf8".as_ptr(),
+            EXPR_STRING_MEASURE_WTF8 => return c"string.measure_wtf8".as_ptr(),
+            EXPR_STRING_MEASURE_WTF16 => return c"string.measure_wtf16".as_ptr(),
+            EXPR_STRING_ENCODE_UTF8 => return c"string.encode_utf8".as_ptr(),
+            EXPR_STRING_ENCODE_WTF16 => return c"string.encode_wtf16".as_ptr(),
+            EXPR_STRING_CONCAT => return c"string.concat".as_ptr(),
+            EXPR_STRING_EQ => return c"string.eq".as_ptr(),
+            EXPR_STRING_IS_USV_SEQUENCE => return c"string.is_usv_sequence".as_ptr(),
+            EXPR_STRING_NEW_LOSSY_UTF8 => return c"string.new_lossy_utf8".as_ptr(),
+            EXPR_STRING_NEW_WTF8 => return c"string.new_wtf8".as_ptr(),
+            EXPR_STRING_ENCODE_LOSSY_UTF8 => return c"string.encode_lossy_utf8".as_ptr(),
+            EXPR_STRING_ENCODE_WTF8 => return c"string.encode_wtf8".as_ptr(),
+            EXPR_STRING_NEW_UTF8_TRY => return c"string.new_utf8_try".as_ptr(),
+            EXPR_STRING_AS_WTF8 => return c"string.as_wtf8".as_ptr(),
+            EXPR_STRING_VIEW_WTF8_ADVANCE => return c"stringview_wtf8.advance".as_ptr(),
+            EXPR_STRING_VIEW_WTF8_ENCODE_UTF8 => return c"stringview_wtf8.encode_utf8".as_ptr(),
+            EXPR_STRING_VIEW_WTF8_SLICE => return c"stringview_wtf8.slice".as_ptr(),
+            EXPR_STRING_VIEW_WTF8_ENCODE_LOSSY_UTF8 => return c"stringview_wtf8.encode_lossy_utf8".as_ptr(),
+            EXPR_STRING_VIEW_WTF8_ENCODE_WTF8 => return c"stringview_wtf8.encode_wtf8".as_ptr(),
+            EXPR_STRING_AS_WTF16 => return c"string.as_wtf16".as_ptr(),
+            EXPR_STRING_VIEW_WTF16_LENGTH => return c"stringview_wtf16.length".as_ptr(),
+            EXPR_STRING_VIEW_WTF16_GET_CODEUNIT => return c"stringview_wtf16.get_codeunit".as_ptr(),
+            EXPR_STRING_VIEW_WTF16_ENCODE => return c"stringview_wtf16.encode".as_ptr(),
+            EXPR_STRING_VIEW_WTF16_SLICE => return c"stringview_wtf16.slice".as_ptr(),
+            EXPR_STRING_AS_ITER => return c"string.as_iter".as_ptr(),
+            EXPR_STRING_VIEW_ITER_NEXT => return c"stringview_iter.next".as_ptr(),
+            EXPR_STRING_VIEW_ITER_ADVANCE => return c"stringview_iter.advance".as_ptr(),
+            EXPR_STRING_VIEW_ITER_REWIND => return c"stringview_iter.rewind".as_ptr(),
+            EXPR_STRING_VIEW_ITER_SLICE => return c"stringview_iter.slice".as_ptr(),
+            EXPR_STRING_COMPARE => return c"string.compare".as_ptr(),
+            EXPR_STRING_FROM_CODE_POINT => return c"string.from_code_point".as_ptr(),
+            EXPR_STRING_HASH => return c"string.hash".as_ptr(),
+            EXPR_STRING_NEW_UTF8_ARRAY => return c"string.new_utf8_array".as_ptr(),
+            EXPR_STRING_NEW_WTF16_ARRAY => return c"string.new_wtf16_array".as_ptr(),
+            EXPR_STRING_ENCODE_UTF8_ARRAY => return c"string.encode_utf8_array".as_ptr(),
+            EXPR_STRING_ENCODE_WTF16_ARRAY => return c"string.encode_wtf16_array".as_ptr(),
+            EXPR_STRING_NEW_LOSSY_UTF8_ARRAY => return c"string.new_lossy_utf8_array".as_ptr(),
+            EXPR_STRING_NEW_WTF8_ARRAY => return c"string.new_wtf8_array".as_ptr(),
+            EXPR_STRING_ENCODE_LOSSY_UTF8_ARRAY => return c"string.encode_lossy_utf8_array".as_ptr(),
+            EXPR_STRING_ENCODE_WTF8_ARRAY => return c"string.encode_wtf8_array".as_ptr(),
+            EXPR_STRING_NEW_UTF8_ARRAY_TRY => return c"string.new_utf8_array_try".as_ptr(),
+            EXPR_PAUSE => return c"pause".as_ptr(),
+            EXPR_STRUCT_WAIT => return c"struct.wait".as_ptr(),
+            EXPR_WAITQUEUE_NOTIFY => return c"waitqueue.notify".as_ptr(),
+            EXPR_WAITQUEUE_NEW => return c"waitqueue.new".as_ptr(),
+            EXPR_ARRAY_WAIT => return c"array.wait".as_ptr(),
+            EXPR_PUBLISH => return c"publish".as_ptr(),
+            EXPR_STRUCT_ATOMIC_GET => return c"struct.atomic.get".as_ptr(),
+            EXPR_STRUCT_ATOMIC_GET_S => return c"struct.atomic.get_s".as_ptr(),
+            EXPR_STRUCT_ATOMIC_GET_U => return c"struct.atomic.get_u".as_ptr(),
+            EXPR_STRUCT_ATOMIC_SET => return c"struct.atomic.set".as_ptr(),
+            EXPR_STRUCT_ATOMIC_ADD => return c"struct.atomic.rmw.add".as_ptr(),
+            EXPR_STRUCT_ATOMIC_SUB => return c"struct.atomic.rmw.sub".as_ptr(),
+            EXPR_STRUCT_ATOMIC_AND => return c"struct.atomic.rmw.and".as_ptr(),
+            EXPR_STRUCT_ATOMIC_OR => return c"struct.atomic.rmw.or".as_ptr(),
+            EXPR_STRUCT_ATOMIC_XOR => return c"struct.atomic.rmw.xor".as_ptr(),
+            EXPR_STRUCT_ATOMIC_EXCHANGE => return c"struct.atomic.rmw.xchg".as_ptr(),
+            EXPR_STRUCT_ATOMIC_COMPARE_EXCHANGE => return c"struct.atomic.rmw.cmpxchg".as_ptr(),
+            EXPR_ARRAY_ATOMIC_GET => return c"array.atomic.get".as_ptr(),
+            EXPR_ARRAY_ATOMIC_GET_S => return c"array.atomic.get_s".as_ptr(),
+            EXPR_ARRAY_ATOMIC_GET_U => return c"array.atomic.get_u".as_ptr(),
+            EXPR_ARRAY_ATOMIC_SET => return c"array.atomic.set".as_ptr(),
+            EXPR_ARRAY_ATOMIC_ADD => return c"array.atomic.rmw.add".as_ptr(),
+            EXPR_ARRAY_ATOMIC_SUB => return c"array.atomic.rmw.sub".as_ptr(),
+            EXPR_ARRAY_ATOMIC_AND => return c"array.atomic.rmw.and".as_ptr(),
+            EXPR_ARRAY_ATOMIC_OR => return c"array.atomic.rmw.or".as_ptr(),
+            EXPR_ARRAY_ATOMIC_XOR => return c"array.atomic.rmw.xor".as_ptr(),
+            EXPR_ARRAY_ATOMIC_EXCHANGE => return c"array.atomic.rmw.xchg".as_ptr(),
+            EXPR_ARRAY_ATOMIC_COMPARE_EXCHANGE => return c"array.atomic.rmw.cmpxchg".as_ptr(),
+            EXPR_I32_S_EXTEND_I8 => return c"i32.extend8_s".as_ptr(),
+            EXPR_I32_S_EXTEND_I16 => return c"i32.extend16_s".as_ptr(),
+            EXPR_I64_S_EXTEND_I8 => return c"i64.extend8_s".as_ptr(),
+            EXPR_I64_S_EXTEND_I16 => return c"i64.extend16_s".as_ptr(),
+            EXPR_I64_S_EXTEND_I32 => return c"i64.extend32_s".as_ptr(),
+            EXPR_CONT_NEW => return c"cont.new".as_ptr(),
+            EXPR_CONT_BIND => return c"cont.bind".as_ptr(),
+            EXPR_SUSPEND => return c"suspend".as_ptr(),
+            EXPR_RESUME => return c"resume".as_ptr(),
+            EXPR_RESUME_THROW => return c"resume_throw".as_ptr(),
+            EXPR_RESUME_THROW_REF => return c"resume_throw_ref".as_ptr(),
+            EXPR_SWITCH => return c"switch".as_ptr(),
+            NUMERIC_PREFIX | SIMD_PREFIX | ATOMIC_PREFIX | GC_PREFIX => return c"unknown".as_ptr(),
+            _ => {}
+        }
+        // Even though the switch above handles all well-defined enum values,
+        // random modules (e.g. fuzzer generated) can call this function with
+        // random (invalid) opcodes. Handle those here:
+        c"invalid opcode".as_ptr()
+    }
+
+    #[inline]
+    pub unsafe fn is_prefix_opcode(opcode: WasmOpcode) -> bool {
+        match opcode {
+            GC_PREFIX | NUMERIC_PREFIX | SIMD_PREFIX | ATOMIC_PREFIX => true,
+            _ => false,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn is_breakable(opcode: WasmOpcode) -> bool {
+        match opcode {
+            EXPR_BLOCK | EXPR_TRY | EXPR_CATCH | EXPR_LOOP | EXPR_ELSE => false,
+            _ => true,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn is_relaxed_simd_opcode(opcode: WasmOpcode) -> bool {
+        // Relaxed SIMD opcodes have the SIMD prefix (0xfd) shifted by 12 bits, and
+        // nibble 3 must be 0x1. I.e. their encoded opcode is in [0xfd100, 0xfd1ff].
+        const { assert!(SIMD_PREFIX as i32 == 0xfd) };
+        (opcode & 0xfff00) == 0xfd100
+    }
+
+    #[inline]
+    pub unsafe fn is_fp16_simd_opcode(opcode: WasmOpcode) -> bool {
+        (opcode as i32 >= EXPR_F16X8_SPLAT as i32 && opcode as i32 <= EXPR_F16X8_REPLACE_LANE as i32)
+            || (opcode as i32 >= EXPR_F16X8_ABS as i32 && opcode as i32 <= EXPR_F16X8_QFMS as i32)
+    }
+
+    #[inline]
+    pub unsafe fn is_atomic_rmw_opcode(opcode: WasmOpcode) -> bool {
+        // Read-modify-write operations are the atomic binary operations
+        // (add, sub, and, or, xor, xchg) and compare-exchange.
+        opcode as i32 >= EXPR_I32_ATOMIC_ADD as i32 && opcode as i32 <= EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U as i32
+    }
+
+    /// Extract the prefix byte (or 0x00) from a {WasmOpcode}.
+    #[inline]
+    pub unsafe fn extract_prefix(opcode: WasmOpcode) -> u8 {
+        // See comment on {WasmOpcode} for the encoding.
+        (if opcode as i32 > 0xffff { opcode as i32 >> 12 } else { opcode as i32 >> 8 }) as u8
+    }
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum WasmOpcodeSig {
+    SigEnum_None,
+    SigEnum_s_s,
+    SigEnum_s_f,
+    SigEnum_s_d,
+    SigEnum_s_ss,
+    SigEnum_s_i,
+    SigEnum_s_l,
+    SigEnum_s_si,
+    SigEnum_i_s,
+    SigEnum_v_is,
+    SigEnum_s_sss,
+    SigEnum_s_is,
+    SigEnum_d_d,
+    SigEnum_d_dd,
+    SigEnum_d_f,
+    SigEnum_d_i,
+    SigEnum_d_id,
+    SigEnum_d_l,
+    SigEnum_f_d,
+    SigEnum_f_f,
+    SigEnum_f_ff,
+    SigEnum_f_i,
+    SigEnum_f_if,
+    SigEnum_f_l,
+    SigEnum_i_a,
+    SigEnum_i_ci,
+    SigEnum_i_d,
+    SigEnum_i_dd,
+    SigEnum_i_f,
+    SigEnum_i_ff,
+    SigEnum_i_i,
+    SigEnum_i_ii,
+    SigEnum_i_iii,
+    SigEnum_i_iil,
+    SigEnum_i_ill,
+    SigEnum_i_l,
+    SigEnum_i_li,
+    SigEnum_i_lii,
+    SigEnum_i_lil,
+    SigEnum_i_lll,
+    SigEnum_i_ll,
+    SigEnum_i_qq,
+    SigEnum_i_v,
+    SigEnum_l_d,
+    SigEnum_l_f,
+    SigEnum_l_i,
+    SigEnum_l_il,
+    SigEnum_l_ill,
+    SigEnum_l_l,
+    SigEnum_l_ll,
+    SigEnum_l_lll,
+    SigEnum_v_id,
+    SigEnum_v_if,
+    SigEnum_v_i,
+    SigEnum_v_ii,
+    SigEnum_v_iii,
+    SigEnum_v_il,
+    SigEnum_v_li,
+    SigEnum_v_ll,
+    SigEnum_v_v,
+}
+
+pub static SIG_D_D: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_D_D.p() as *const ValueType,
+});
+
+pub static SIG_D_DD: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 2,
+    reps: TYPES_D_DD.p() as *const ValueType,
+});
+
+pub static SIG_D_F: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_D_F.p() as *const ValueType,
+});
+
+pub static SIG_D_I: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_D_I.p() as *const ValueType,
+});
+
+pub static SIG_D_ID: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 2,
+    reps: TYPES_D_ID.p() as *const ValueType,
+});
+
+pub static SIG_D_L: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_D_L.p() as *const ValueType,
+});
+
+pub static SIG_F_D: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_F_D.p() as *const ValueType,
+});
+
+pub static SIG_F_F: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_F_F.p() as *const ValueType,
+});
+
+pub static SIG_F_FF: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 2,
+    reps: TYPES_F_FF.p() as *const ValueType,
+});
+
+pub static SIG_F_I: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_F_I.p() as *const ValueType,
+});
+
+pub static SIG_F_IF: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 2,
+    reps: TYPES_F_IF.p() as *const ValueType,
+});
+
+pub static SIG_F_L: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_F_L.p() as *const ValueType,
+});
+
+pub static SIG_I_A: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_I_A.p() as *const ValueType,
+});
+
+pub static SIG_I_CI: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 2,
+    reps: TYPES_I_CI.p() as *const ValueType,
+});
+
+pub static SIG_I_D: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_I_D.p() as *const ValueType,
+});
+
+pub static SIG_I_DD: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 2,
+    reps: TYPES_I_DD.p() as *const ValueType,
+});
+
+pub static SIG_I_F: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_I_F.p() as *const ValueType,
+});
+
+pub static SIG_I_FF: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 2,
+    reps: TYPES_I_FF.p() as *const ValueType,
+});
+
+pub static SIG_I_I: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_I_I.p() as *const ValueType,
+});
+
+pub static SIG_I_II: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 2,
+    reps: TYPES_I_II.p() as *const ValueType,
+});
+
+pub static SIG_I_III: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 3,
+    reps: TYPES_I_III.p() as *const ValueType,
+});
+
+pub static SIG_I_IIL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 3,
+    reps: TYPES_I_IIL.p() as *const ValueType,
+});
+
+pub static SIG_I_ILL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 3,
+    reps: TYPES_I_ILL.p() as *const ValueType,
+});
+
+pub static SIG_I_L: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_I_L.p() as *const ValueType,
+});
+
+pub static SIG_I_LI: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 2,
+    reps: TYPES_I_LI.p() as *const ValueType,
+});
+
+pub static SIG_I_LII: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 3,
+    reps: TYPES_I_LII.p() as *const ValueType,
+});
+
+pub static SIG_I_LIL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 3,
+    reps: TYPES_I_LIL.p() as *const ValueType,
+});
+
+pub static SIG_I_LL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 2,
+    reps: TYPES_I_LL.p() as *const ValueType,
+});
+
+pub static SIG_I_LLL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 3,
+    reps: TYPES_I_LLL.p() as *const ValueType,
+});
+
+pub static SIG_I_QQ: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 2,
+    reps: TYPES_I_QQ.p() as *const ValueType,
+});
+
+pub static SIG_I_S: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_I_S.p() as *const ValueType,
+});
+
+pub static SIG_I_V: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 0,
+    reps: TYPES_I_V.p() as *const ValueType,
+});
+
+pub static SIG_L_D: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_L_D.p() as *const ValueType,
+});
+
+pub static SIG_L_F: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_L_F.p() as *const ValueType,
+});
+
+pub static SIG_L_I: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_L_I.p() as *const ValueType,
+});
+
+pub static SIG_L_IL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 2,
+    reps: TYPES_L_IL.p() as *const ValueType,
+});
+
+pub static SIG_L_ILL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 3,
+    reps: TYPES_L_ILL.p() as *const ValueType,
+});
+
+pub static SIG_L_L: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_L_L.p() as *const ValueType,
+});
+
+pub static SIG_L_LL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 2,
+    reps: TYPES_L_LL.p() as *const ValueType,
+});
+
+pub static SIG_L_LLL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 3,
+    reps: TYPES_L_LLL.p() as *const ValueType,
+});
+
+pub static SIG_S_D: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_S_D.p() as *const ValueType,
+});
+
+pub static SIG_S_F: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_S_F.p() as *const ValueType,
+});
+
+pub static SIG_S_I: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_S_I.p() as *const ValueType,
+});
+
+pub static SIG_S_IS: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 2,
+    reps: TYPES_S_IS.p() as *const ValueType,
+});
+
+pub static SIG_S_L: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_S_L.p() as *const ValueType,
+});
+
+pub static SIG_S_S: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 1,
+    reps: TYPES_S_S.p() as *const ValueType,
+});
+
+pub static SIG_S_SI: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 2,
+    reps: TYPES_S_SI.p() as *const ValueType,
+});
+
+pub static SIG_S_SS: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 2,
+    reps: TYPES_S_SS.p() as *const ValueType,
+});
+
+pub static SIG_S_SSS: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count: 1,
+    parameter_count: 3,
+    reps: TYPES_S_SSS.p() as *const ValueType,
+});
+
+pub static SIG_V_I: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> { return_count: 0, parameter_count: 1, reps: (TYPES_V_I.p() as *const ValueType).add(1) }
+});
+
+pub static SIG_V_ID: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> { return_count: 0, parameter_count: 2, reps: (TYPES_V_ID.p() as *const ValueType).add(1) }
+});
+
+pub static SIG_V_IF: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> { return_count: 0, parameter_count: 2, reps: (TYPES_V_IF.p() as *const ValueType).add(1) }
+});
+
+pub static SIG_V_II: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> { return_count: 0, parameter_count: 2, reps: (TYPES_V_II.p() as *const ValueType).add(1) }
+});
+
+pub static SIG_V_III: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> { return_count: 0, parameter_count: 3, reps: (TYPES_V_III.p() as *const ValueType).add(1) }
+});
+
+pub static SIG_V_IL: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> { return_count: 0, parameter_count: 2, reps: (TYPES_V_IL.p() as *const ValueType).add(1) }
+});
+
+pub static SIG_V_IS: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> { return_count: 0, parameter_count: 2, reps: (TYPES_V_IS.p() as *const ValueType).add(1) }
+});
+
+pub static SIG_V_LI: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> { return_count: 0, parameter_count: 2, reps: (TYPES_V_LI.p() as *const ValueType).add(1) }
+});
+
+pub static SIG_V_LL: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> { return_count: 0, parameter_count: 2, reps: (TYPES_V_LL.p() as *const ValueType).add(1) }
+});
+
+pub static SIG_V_V: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> { return_count: 0, parameter_count: 0, reps: (TYPES_V_V.p() as *const ValueType).add(1) }
+});
+
+pub static TYPES_D_D: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+]);
+
+pub static TYPES_D_DD: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+]);
+
+pub static TYPES_D_F: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+]);
+
+pub static TYPES_D_I: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+]);
+
+pub static TYPES_D_ID: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+]);
+
+pub static TYPES_D_L: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+]);
+
+pub static TYPES_F_D: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+]);
+
+pub static TYPES_F_F: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+]);
+
+pub static TYPES_F_FF: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+]);
+
+pub static TYPES_F_I: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+]);
+
+pub static TYPES_F_IF: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+]);
+
+pub static TYPES_F_L: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+]);
+
+pub static TYPES_I_A: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 5653 } },
+]);
+
+pub static TYPES_I_CI: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 5189 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+]);
+
+pub static TYPES_I_D: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+]);
+
+pub static TYPES_I_DD: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+]);
+
+pub static TYPES_I_F: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+]);
+
+pub static TYPES_I_FF: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+]);
+
+pub static TYPES_I_I: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+]);
+
+pub static TYPES_I_II: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+]);
+
+pub static TYPES_I_III: rt::Const<[ValueType; 4]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+]);
+
+pub static TYPES_I_IIL: rt::Const<[ValueType; 4]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+]);
+
+pub static TYPES_I_ILL: rt::Const<[ValueType; 4]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+]);
+
+pub static TYPES_I_L: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+]);
+
+pub static TYPES_I_LI: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+]);
+
+pub static TYPES_I_LII: rt::Const<[ValueType; 4]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+]);
+
+pub static TYPES_I_LIL: rt::Const<[ValueType; 4]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+]);
+
+pub static TYPES_I_LL: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+]);
+
+pub static TYPES_I_LLL: rt::Const<[ValueType; 4]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+]);
+
+pub static TYPES_I_QQ: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 8213 } },
+    ValueType { base: ValueTypeBase { bit_field: 8213 } },
+]);
+
+pub static TYPES_I_S: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+]);
+
+pub static TYPES_I_V: rt::Const<[ValueType; 1]> =
+    rt::Const::new([ValueType { base: ValueTypeBase { bit_field: 11808 } }]);
+
+pub static TYPES_L_D: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+]);
+
+pub static TYPES_L_F: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+]);
+
+pub static TYPES_L_I: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+]);
+
+pub static TYPES_L_IL: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+]);
+
+pub static TYPES_L_ILL: rt::Const<[ValueType; 4]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+]);
+
+pub static TYPES_L_L: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+]);
+
+pub static TYPES_L_LL: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+]);
+
+pub static TYPES_L_LLL: rt::Const<[ValueType; 4]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+]);
+
+pub static TYPES_S_D: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+]);
+
+pub static TYPES_S_F: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+]);
+
+pub static TYPES_S_I: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+]);
+
+pub static TYPES_S_IS: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+]);
+
+pub static TYPES_S_L: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+]);
+
+pub static TYPES_S_S: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+]);
+
+pub static TYPES_S_SI: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+]);
+
+pub static TYPES_S_SS: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+]);
+
+pub static TYPES_S_SSS: rt::Const<[ValueType; 4]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+]);
+
+pub static TYPES_V_I: rt::Const<[ValueType; 2]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 2 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+]);
+
+pub static TYPES_V_ID: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 2 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 13344 } },
+]);
+
+pub static TYPES_V_IF: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 2 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 12832 } },
+]);
+
+pub static TYPES_V_II: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 2 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+]);
+
+pub static TYPES_V_III: rt::Const<[ValueType; 4]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 2 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+]);
+
+pub static TYPES_V_IL: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 2 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+]);
+
+pub static TYPES_V_IS: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 2 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+    ValueType { base: ValueTypeBase { bit_field: 13856 } },
+]);
+
+pub static TYPES_V_LI: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 2 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 11808 } },
+]);
+
+pub static TYPES_V_LL: rt::Const<[ValueType; 3]> = rt::Const::new([
+    ValueType { base: ValueTypeBase { bit_field: 2 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+    ValueType { base: ValueTypeBase { bit_field: 12320 } },
+]);
+
+pub static TYPES_V_V: rt::Const<[ValueType; 1]> = rt::Const::new([ValueType { base: ValueTypeBase { bit_field: 2 } }]);
+
+pub static CACHED_SIGS: rt::Const<[*const Signature<ValueType>; 60]> = rt::Const::new([
+    std::ptr::null::<Signature<ValueType>>(),
+    SIG_S_S.p(),
+    SIG_S_F.p(),
+    SIG_S_D.p(),
+    SIG_S_SS.p(),
+    SIG_S_I.p(),
+    SIG_S_L.p(),
+    SIG_S_SI.p(),
+    SIG_I_S.p(),
+    SIG_V_IS.p(),
+    SIG_S_SSS.p(),
+    SIG_S_IS.p(),
+    SIG_D_D.p(),
+    SIG_D_DD.p(),
+    SIG_D_F.p(),
+    SIG_D_I.p(),
+    SIG_D_ID.p(),
+    SIG_D_L.p(),
+    SIG_F_D.p(),
+    SIG_F_F.p(),
+    SIG_F_FF.p(),
+    SIG_F_I.p(),
+    SIG_F_IF.p(),
+    SIG_F_L.p(),
+    SIG_I_A.p(),
+    SIG_I_CI.p(),
+    SIG_I_D.p(),
+    SIG_I_DD.p(),
+    SIG_I_F.p(),
+    SIG_I_FF.p(),
+    SIG_I_I.p(),
+    SIG_I_II.p(),
+    SIG_I_III.p(),
+    SIG_I_IIL.p(),
+    SIG_I_ILL.p(),
+    SIG_I_L.p(),
+    SIG_I_LI.p(),
+    SIG_I_LII.p(),
+    SIG_I_LIL.p(),
+    SIG_I_LLL.p(),
+    SIG_I_LL.p(),
+    SIG_I_QQ.p(),
+    SIG_I_V.p(),
+    SIG_L_D.p(),
+    SIG_L_F.p(),
+    SIG_L_I.p(),
+    SIG_L_IL.p(),
+    SIG_L_ILL.p(),
+    SIG_L_L.p(),
+    SIG_L_LL.p(),
+    SIG_L_LLL.p(),
+    SIG_V_ID.p(),
+    SIG_V_IF.p(),
+    SIG_V_I.p(),
+    SIG_V_II.p(),
+    SIG_V_III.p(),
+    SIG_V_IL.p(),
+    SIG_V_LI.p(),
+    SIG_V_LL.p(),
+    SIG_V_V.p(),
+]);
+
+pub static SHORT_SIG_TABLE: rt::Const<array<WasmOpcodeSig, 256>> = rt::Const::new(array::<WasmOpcodeSig, 256> {
+    __elems: [
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_i_i,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_l,
+        WasmOpcodeSig::SigEnum_i_ll,
+        WasmOpcodeSig::SigEnum_i_ll,
+        WasmOpcodeSig::SigEnum_i_ll,
+        WasmOpcodeSig::SigEnum_i_ll,
+        WasmOpcodeSig::SigEnum_i_ll,
+        WasmOpcodeSig::SigEnum_i_ll,
+        WasmOpcodeSig::SigEnum_i_ll,
+        WasmOpcodeSig::SigEnum_i_ll,
+        WasmOpcodeSig::SigEnum_i_ll,
+        WasmOpcodeSig::SigEnum_i_ll,
+        WasmOpcodeSig::SigEnum_i_ff,
+        WasmOpcodeSig::SigEnum_i_ff,
+        WasmOpcodeSig::SigEnum_i_ff,
+        WasmOpcodeSig::SigEnum_i_ff,
+        WasmOpcodeSig::SigEnum_i_ff,
+        WasmOpcodeSig::SigEnum_i_ff,
+        WasmOpcodeSig::SigEnum_i_dd,
+        WasmOpcodeSig::SigEnum_i_dd,
+        WasmOpcodeSig::SigEnum_i_dd,
+        WasmOpcodeSig::SigEnum_i_dd,
+        WasmOpcodeSig::SigEnum_i_dd,
+        WasmOpcodeSig::SigEnum_i_dd,
+        WasmOpcodeSig::SigEnum_i_i,
+        WasmOpcodeSig::SigEnum_i_i,
+        WasmOpcodeSig::SigEnum_i_i,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_i_ii,
+        WasmOpcodeSig::SigEnum_l_l,
+        WasmOpcodeSig::SigEnum_l_l,
+        WasmOpcodeSig::SigEnum_l_l,
+        WasmOpcodeSig::SigEnum_l_ll,
+        WasmOpcodeSig::SigEnum_l_ll,
+        WasmOpcodeSig::SigEnum_l_ll,
+        WasmOpcodeSig::SigEnum_l_ll,
+        WasmOpcodeSig::SigEnum_l_ll,
+        WasmOpcodeSig::SigEnum_l_ll,
+        WasmOpcodeSig::SigEnum_l_ll,
+        WasmOpcodeSig::SigEnum_l_ll,
+        WasmOpcodeSig::SigEnum_l_ll,
+        WasmOpcodeSig::SigEnum_l_ll,
+        WasmOpcodeSig::SigEnum_l_ll,
+        WasmOpcodeSig::SigEnum_l_ll,
+        WasmOpcodeSig::SigEnum_l_ll,
+        WasmOpcodeSig::SigEnum_l_ll,
+        WasmOpcodeSig::SigEnum_l_ll,
+        WasmOpcodeSig::SigEnum_f_f,
+        WasmOpcodeSig::SigEnum_f_f,
+        WasmOpcodeSig::SigEnum_f_f,
+        WasmOpcodeSig::SigEnum_f_f,
+        WasmOpcodeSig::SigEnum_f_f,
+        WasmOpcodeSig::SigEnum_f_f,
+        WasmOpcodeSig::SigEnum_f_f,
+        WasmOpcodeSig::SigEnum_f_ff,
+        WasmOpcodeSig::SigEnum_f_ff,
+        WasmOpcodeSig::SigEnum_f_ff,
+        WasmOpcodeSig::SigEnum_f_ff,
+        WasmOpcodeSig::SigEnum_f_ff,
+        WasmOpcodeSig::SigEnum_f_ff,
+        WasmOpcodeSig::SigEnum_f_ff,
+        WasmOpcodeSig::SigEnum_d_d,
+        WasmOpcodeSig::SigEnum_d_d,
+        WasmOpcodeSig::SigEnum_d_d,
+        WasmOpcodeSig::SigEnum_d_d,
+        WasmOpcodeSig::SigEnum_d_d,
+        WasmOpcodeSig::SigEnum_d_d,
+        WasmOpcodeSig::SigEnum_d_d,
+        WasmOpcodeSig::SigEnum_d_dd,
+        WasmOpcodeSig::SigEnum_d_dd,
+        WasmOpcodeSig::SigEnum_d_dd,
+        WasmOpcodeSig::SigEnum_d_dd,
+        WasmOpcodeSig::SigEnum_d_dd,
+        WasmOpcodeSig::SigEnum_d_dd,
+        WasmOpcodeSig::SigEnum_d_dd,
+        WasmOpcodeSig::SigEnum_i_l,
+        WasmOpcodeSig::SigEnum_i_f,
+        WasmOpcodeSig::SigEnum_i_f,
+        WasmOpcodeSig::SigEnum_i_d,
+        WasmOpcodeSig::SigEnum_i_d,
+        WasmOpcodeSig::SigEnum_l_i,
+        WasmOpcodeSig::SigEnum_l_i,
+        WasmOpcodeSig::SigEnum_l_f,
+        WasmOpcodeSig::SigEnum_l_f,
+        WasmOpcodeSig::SigEnum_l_d,
+        WasmOpcodeSig::SigEnum_l_d,
+        WasmOpcodeSig::SigEnum_f_i,
+        WasmOpcodeSig::SigEnum_f_i,
+        WasmOpcodeSig::SigEnum_f_l,
+        WasmOpcodeSig::SigEnum_f_l,
+        WasmOpcodeSig::SigEnum_f_d,
+        WasmOpcodeSig::SigEnum_d_i,
+        WasmOpcodeSig::SigEnum_d_i,
+        WasmOpcodeSig::SigEnum_d_l,
+        WasmOpcodeSig::SigEnum_d_l,
+        WasmOpcodeSig::SigEnum_d_f,
+        WasmOpcodeSig::SigEnum_i_f,
+        WasmOpcodeSig::SigEnum_l_d,
+        WasmOpcodeSig::SigEnum_f_i,
+        WasmOpcodeSig::SigEnum_d_l,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+    ],
+});
+
+pub static SIMD_EXPR_SIG_TABLE: rt::Const<array<WasmOpcodeSig, 256>> = rt::Const::new(array::<WasmOpcodeSig, 256> {
+    __elems: [
+        WasmOpcodeSig::SigEnum_s_i,
+        WasmOpcodeSig::SigEnum_s_i,
+        WasmOpcodeSig::SigEnum_s_i,
+        WasmOpcodeSig::SigEnum_s_i,
+        WasmOpcodeSig::SigEnum_s_i,
+        WasmOpcodeSig::SigEnum_s_i,
+        WasmOpcodeSig::SigEnum_s_i,
+        WasmOpcodeSig::SigEnum_s_i,
+        WasmOpcodeSig::SigEnum_s_i,
+        WasmOpcodeSig::SigEnum_s_i,
+        WasmOpcodeSig::SigEnum_s_i,
+        WasmOpcodeSig::SigEnum_v_is,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_i,
+        WasmOpcodeSig::SigEnum_s_i,
+        WasmOpcodeSig::SigEnum_s_i,
+        WasmOpcodeSig::SigEnum_s_l,
+        WasmOpcodeSig::SigEnum_s_f,
+        WasmOpcodeSig::SigEnum_s_d,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_sss,
+        WasmOpcodeSig::SigEnum_i_s,
+        WasmOpcodeSig::SigEnum_s_is,
+        WasmOpcodeSig::SigEnum_s_is,
+        WasmOpcodeSig::SigEnum_s_is,
+        WasmOpcodeSig::SigEnum_s_is,
+        WasmOpcodeSig::SigEnum_v_is,
+        WasmOpcodeSig::SigEnum_v_is,
+        WasmOpcodeSig::SigEnum_v_is,
+        WasmOpcodeSig::SigEnum_v_is,
+        WasmOpcodeSig::SigEnum_s_i,
+        WasmOpcodeSig::SigEnum_s_i,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_i_s,
+        WasmOpcodeSig::SigEnum_i_s,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_si,
+        WasmOpcodeSig::SigEnum_s_si,
+        WasmOpcodeSig::SigEnum_s_si,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_i_s,
+        WasmOpcodeSig::SigEnum_i_s,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_si,
+        WasmOpcodeSig::SigEnum_s_si,
+        WasmOpcodeSig::SigEnum_s_si,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_i_s,
+        WasmOpcodeSig::SigEnum_i_s,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_si,
+        WasmOpcodeSig::SigEnum_s_si,
+        WasmOpcodeSig::SigEnum_s_si,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_i_s,
+        WasmOpcodeSig::SigEnum_i_s,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_si,
+        WasmOpcodeSig::SigEnum_s_si,
+        WasmOpcodeSig::SigEnum_s_si,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_ss,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+        WasmOpcodeSig::SigEnum_s_s,
+    ],
+});
+
+pub static RELAXED_SIMD_EXPR_SIG_TABLE: rt::Const<array<WasmOpcodeSig, 256>> =
+    rt::Const::new(array::<WasmOpcodeSig, 256> {
+        __elems: [
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_sss,
+            WasmOpcodeSig::SigEnum_s_sss,
+            WasmOpcodeSig::SigEnum_s_sss,
+            WasmOpcodeSig::SigEnum_s_sss,
+            WasmOpcodeSig::SigEnum_s_sss,
+            WasmOpcodeSig::SigEnum_s_sss,
+            WasmOpcodeSig::SigEnum_s_sss,
+            WasmOpcodeSig::SigEnum_s_sss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_sss,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_s_f,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_ss,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_s_s,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_s_sss,
+            WasmOpcodeSig::SigEnum_s_sss,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+        ],
+    });
+
+pub static ATOMIC_EXPR_SIG_TABLE_MEM32: rt::Const<array<WasmOpcodeSig, 256>> =
+    rt::Const::new(array::<WasmOpcodeSig, 256> {
+        __elems: [
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_i_iil,
+            WasmOpcodeSig::SigEnum_i_ill,
+            WasmOpcodeSig::SigEnum_v_v,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_i_i,
+            WasmOpcodeSig::SigEnum_l_i,
+            WasmOpcodeSig::SigEnum_i_i,
+            WasmOpcodeSig::SigEnum_i_i,
+            WasmOpcodeSig::SigEnum_l_i,
+            WasmOpcodeSig::SigEnum_l_i,
+            WasmOpcodeSig::SigEnum_l_i,
+            WasmOpcodeSig::SigEnum_v_ii,
+            WasmOpcodeSig::SigEnum_v_il,
+            WasmOpcodeSig::SigEnum_v_ii,
+            WasmOpcodeSig::SigEnum_v_ii,
+            WasmOpcodeSig::SigEnum_v_il,
+            WasmOpcodeSig::SigEnum_v_il,
+            WasmOpcodeSig::SigEnum_v_il,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_i_ii,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_l_il,
+            WasmOpcodeSig::SigEnum_i_iii,
+            WasmOpcodeSig::SigEnum_l_ill,
+            WasmOpcodeSig::SigEnum_i_iii,
+            WasmOpcodeSig::SigEnum_i_iii,
+            WasmOpcodeSig::SigEnum_l_ill,
+            WasmOpcodeSig::SigEnum_l_ill,
+            WasmOpcodeSig::SigEnum_l_ill,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+        ],
+    });
+
+pub static ATOMIC_EXPR_SIG_TABLE_MEM64: rt::Const<array<WasmOpcodeSig, 256>> =
+    rt::Const::new(array::<WasmOpcodeSig, 256> {
+        __elems: [
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_i_lil,
+            WasmOpcodeSig::SigEnum_i_lll,
+            WasmOpcodeSig::SigEnum_v_v,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_i_l,
+            WasmOpcodeSig::SigEnum_l_l,
+            WasmOpcodeSig::SigEnum_i_l,
+            WasmOpcodeSig::SigEnum_i_l,
+            WasmOpcodeSig::SigEnum_l_l,
+            WasmOpcodeSig::SigEnum_l_l,
+            WasmOpcodeSig::SigEnum_l_l,
+            WasmOpcodeSig::SigEnum_v_li,
+            WasmOpcodeSig::SigEnum_v_ll,
+            WasmOpcodeSig::SigEnum_v_li,
+            WasmOpcodeSig::SigEnum_v_li,
+            WasmOpcodeSig::SigEnum_v_ll,
+            WasmOpcodeSig::SigEnum_v_ll,
+            WasmOpcodeSig::SigEnum_v_ll,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_i_li,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_l_ll,
+            WasmOpcodeSig::SigEnum_i_lii,
+            WasmOpcodeSig::SigEnum_l_lll,
+            WasmOpcodeSig::SigEnum_i_lii,
+            WasmOpcodeSig::SigEnum_i_lii,
+            WasmOpcodeSig::SigEnum_l_lll,
+            WasmOpcodeSig::SigEnum_l_lll,
+            WasmOpcodeSig::SigEnum_l_lll,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+            WasmOpcodeSig::SigEnum_None,
+        ],
+    });
+
+pub static NUMERIC_EXPR_SIG_TABLE: rt::Const<array<WasmOpcodeSig, 256>> = rt::Const::new(array::<WasmOpcodeSig, 256> {
+    __elems: [
+        WasmOpcodeSig::SigEnum_i_f,
+        WasmOpcodeSig::SigEnum_i_f,
+        WasmOpcodeSig::SigEnum_i_d,
+        WasmOpcodeSig::SigEnum_i_d,
+        WasmOpcodeSig::SigEnum_l_f,
+        WasmOpcodeSig::SigEnum_l_f,
+        WasmOpcodeSig::SigEnum_l_d,
+        WasmOpcodeSig::SigEnum_l_d,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_v_v,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_v_iii,
+        WasmOpcodeSig::SigEnum_v_v,
+        WasmOpcodeSig::SigEnum_v_iii,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_i_v,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+        WasmOpcodeSig::SigEnum_None,
+    ],
+});
+
+impl WasmOpcodes {
+    #[inline]
+    pub unsafe fn signature(opcode: WasmOpcode) -> *const Signature<ValueType> {
+        match Self::extract_prefix(opcode) as WasmOpcode {
+            0 => *(CACHED_SIGS.p() as *const *const Signature<ValueType>)
+                .offset(*array::<WasmOpcodeSig, 256>::index_const(SHORT_SIG_TABLE.p(), opcode as usize) as isize),
+            SIMD_PREFIX => {
+                // Handle SIMD MVP opcodes (in [0xfd00, 0xfdff]).
+                if opcode as i32 <= 0xfdff {
+                    return *(CACHED_SIGS.p() as *const *const Signature<ValueType>).offset(
+                        *array::<WasmOpcodeSig, 256>::index_const(
+                            SIMD_EXPR_SIG_TABLE.p(),
+                            (opcode & 0xff) as i32 as usize,
+                        ) as isize,
+                    );
+                }
+                // Handle relaxed SIMD opcodes (in [0xfd100, 0xfd1ff]).
+                if Self::is_relaxed_simd_opcode(opcode) {
+                    return *(CACHED_SIGS.p() as *const *const Signature<ValueType>).offset(
+                        *array::<WasmOpcodeSig, 256>::index_const(
+                            RELAXED_SIMD_EXPR_SIG_TABLE.p(),
+                            (opcode & 0xff) as i32 as usize,
+                        ) as isize,
+                    );
+                }
+                std::ptr::null::<Signature<ValueType>>()
+            }
+            NUMERIC_PREFIX => *(CACHED_SIGS.p() as *const *const Signature<ValueType>).offset(
+                *array::<WasmOpcodeSig, 256>::index_const(NUMERIC_EXPR_SIG_TABLE.p(), (opcode & 0xff) as i32 as usize)
+                    as isize,
+            ),
+            _ => {
+                // invalid prefix.
+                unreachable!()
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn signature_for_atomic_op(opcode: WasmOpcode, is_memory64: bool) -> *const Signature<ValueType> {
+        if is_memory64 {
+            *(CACHED_SIGS.p() as *const *const Signature<ValueType>).offset(*array::<WasmOpcodeSig, 256>::index_const(
+                ATOMIC_EXPR_SIG_TABLE_MEM64.p(),
+                (opcode & 0xff) as i32 as usize,
+            ) as isize)
+        } else {
+            *(CACHED_SIGS.p() as *const *const Signature<ValueType>).offset(*array::<WasmOpcodeSig, 256>::index_const(
+                ATOMIC_EXPR_SIG_TABLE_MEM32.p(),
+                (opcode & 0xff) as i32 as usize,
+            ) as isize)
+        }
+    }
+}
+
+pub unsafe fn print_function_sig(os: *mut basic_ostream, sig: *const Signature<ValueType>) -> *mut basic_ostream {
+    if Signature::<ValueType>::return_count(sig) == 0 {
+        print_str(os, c"v".as_ptr());
+    }
+    let range = Signature::<ValueType>::returns(sig);
+    for ret_ in rt::values(range.begin(), range.end()) {
+        print_i8(os, ret_.base.short_name());
+    }
+    print_str(os, c"_".as_ptr());
+    if Signature::<ValueType>::parameter_count(sig) == 0 {
+        print_str(os, c"v".as_ptr());
+    }
+    let range_2 = Signature::<ValueType>::parameters(sig);
+    for param in rt::values(range_2.begin(), range_2.end()) {
+        print_i8(os, param.base.short_name());
+    }
+    os
+}
+
+pub unsafe fn is_js_compatible_signature(sig: *const CanonicalSig) -> bool {
+    let range = Signature::<CanonicalValueType>::all(sig as *const Signature<CanonicalValueType>);
+    for type_ in rt::values(range.begin(), range.end()) {
+        if WASM_S128.eq_canonical_value_type(type_) {
+            return false;
+        }
+        if type_.base.is_ref() && !type_.base.has_index() {
+            match type_.base.generic_kind() {
+                generic_kind::STRING_VIEW_WTF8
+                | generic_kind::STRING_VIEW_WTF16
+                | generic_kind::STRING_VIEW_ITER
+                | generic_kind::EXN
+                | generic_kind::NO_EXN
+                | generic_kind::CONT
+                | generic_kind::NO_CONT
+                | generic_kind::WAITQUEUE
+                | generic_kind::NO_WAITQUEUE => return false,
+                _ => {}
+            }
+        } else if type_.base.has_index() && matches!(type_.base.ref_type_kind(), RefTypeKind::Cont) {
+            return false;
+        }
+    }
+    true
 }

@@ -4,72 +4,78 @@
 //
 // From test/unittests/wasm/run-wasm-module-unittest.cc
 
+use crate::include::{v8_isolate, v8_local_handle, v8_template};
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
-use crate::include::v8_external::{External, kExternalPointerTypeTagDefault};
+use crate::include::v8_external::{EXTERNAL_POINTER_TYPE_TAG_DEFAULT, External};
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_object::side_effect_type;
+use crate::include::v8_object::SideEffectType;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_primitive::{
-    String_, String__ExternalOneByteStringResource, String__ExternalStringResource, String__ExternalStringResourceBase,
-    String__ExternalStringResourceBase_SharedMemoryUsageRecorder, String__WriteFlags,
+    ExternalOneByteStringResource, ExternalStringResource, ExternalStringResourceBase, SharedMemoryUsageRecorder,
+    String, StringEncoding, WriteFlags,
 };
-use crate::include::v8_template::{FunctionTemplate, constructor_behavior};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate};
 use crate::include::v8_value::Value;
-use crate::lib::__algorithm::fill::__Cr_fill_T_T_T_57_2509d;
-use crate::lib::__algorithm::fill_n::fill_n;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_i32};
-use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_57be_457be, __Cr_unique_ptr_67e8_867e8, __Cr_unique_ptr_6f74_f6f74, __Cr_unique_ptr_89f1_489f1,
-    __Cr_unique_ptr_be39_9be39, __Cr_unique_ptr_ec40_1ec40, __Cr_unique_ptr_fde8_1fde8, make_unique_T_712,
-    unique_ptr_21a9, unique_ptr_38a0, unique_ptr_3cb3, unique_ptr_41b2, unique_ptr_5a21, unique_ptr_6df2,
-    unique_ptr_7607, unique_ptr_8c93, unique_ptr_908e, unique_ptr_Regress577353387OneByteResource,
-    unique_ptr_Regress577353387TwoByteResource, unique_ptr_ac7b, unique_ptr_bd8f, unique_ptr_bea0, unique_ptr_c79a,
-    unique_ptr_const_i8_array, unique_ptr_d3d6, unique_ptr_d750, unique_ptr_f4c7,
+use crate::lib::algorithm::{fill, fill_n};
+use crate::lib::atomic::{AtomicBaseI32, AtomicI32, MEMORY_ORDER_RELAXED};
+use crate::lib::iterator::__wrap_iter;
+use crate::lib::memory::{
+    UniquePtrI8ArrayConst, UniquePtrRegress577353387OneByteResource, UniquePtrRegress577353387TwoByteResource,
+    UniquePtrRunWasmModuleTestEmptyMemoryEmptyDataSegmentTest,
+    UniquePtrRunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest,
+    UniquePtrRunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest,
+    UniquePtrRunWasmModuleTestInitDataAtTheUpperLimitTest, UniquePtrRunWasmModuleTestMemoryGrowZeroTest,
+    UniquePtrRunWasmModuleTestMemorySizeTest, UniquePtrRunWasmModuleTestRegress577353387Test,
+    UniquePtrRunWasmModuleTestRunWasmModuleCallAddTest, UniquePtrRunWasmModuleTestRunWasmModuleCallMainRecursiveTest,
+    UniquePtrRunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest, UniquePtrRunWasmModuleTestRunWasmModuleGlobalF32Test,
+    UniquePtrRunWasmModuleTestRunWasmModuleGlobalF64Test, UniquePtrRunWasmModuleTestRunWasmModuleGlobalI32Test,
+    UniquePtrRunWasmModuleTestRunWasmModuleGlobalInitTest, UniquePtrRunWasmModuleTestRunWasmModuleGlobalTest,
+    UniquePtrRunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest,
+    UniquePtrRunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest,
+    UniquePtrRunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest,
+    UniquePtrRunWasmModuleTestRunWasmModuleMemSizeGrowMemTest,
+    UniquePtrRunWasmModuleTestRunWasmModuleMemoryGrowInIfTest,
+    UniquePtrRunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest,
+    UniquePtrRunWasmModuleTestRunWasmModuleReturn114Test, UniquePtrRunWasmModuleTestTestInterruptLoopTest, allocator,
+    make_shared, make_unique, make_unique_with_args_i32, shared_ptr,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::vector_u16;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::VectorU16Allocator;
 use crate::opaque::{HeapObjectSizeTag, SharedFlagTag};
-use crate::src::api::api::{Utils, ValidateCallbackInfo_Value};
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3};
-use crate::src::base::memory::{ReadLittleEndianValue_usize, WriteLittleEndianValue_usize};
-use crate::src::base::platform::platform::{Thread, Thread_Options};
+use crate::src::api::api::{Utils, validate_callback_info_value};
+use crate::src::base::logging::{check, check_eq, check_eq_2, cmp_eq_impl_i32, fatal, v8_fatal};
+use crate::src::base::memory::{read_little_endian_value, write_little_endian_value};
+use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_Vector_u8};
-use crate::src::base::vector::{
-    base_ArrayVector_T_243_ac2ff, base_VectorOf_T_256_260ef, base_VectorOf_T_256_28c37, base_Vector_d161b,
-};
+use crate::src::base::unique_array::{UniqueArray, unique_copy_of_2};
+use crate::src::base::vector::{ConstVector, Vector, array_vector, vector_of_array_2, vector_of_array_ref, vector_of_ref};
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::signature::Signature;
-use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
-use crate::src::common::globals::{AllocationHint, allocation_type, new_js_object_type};
-use crate::src::copies::lib::__memory::shared_ptr::make_shared_bool_bool_0;
+use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::globals::{AllocationHint, AllocationType, NewJSObjectType};
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::handles::handles::{DirectHandle, HandleScope, direct_handle_Smi};
+use crate::src::flags::flags::{FlagValues, V8_FLAGS};
+use crate::src::handles::handles::{DirectHandle, HandleScope, direct_handle_tagged};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::{
-    DisableConservativeStackScanningScopeForTesting, Heap, complete_sweeping_reason,
-    heap_sweeping_forced_finalization_mode,
+    CompleteSweepingReason, DisableConservativeStackScanningScopeForTesting, Heap, SweepingForcedFinalizationMode,
 };
+use crate::src::objects::string;
 use crate::src::objects::backing_store::BackingStore;
 use crate::src::objects::fixed_array::WeakArrayList;
 use crate::src::objects::heap_object::{
-    IsInternalizedString_Tagged_HeapObject, IsSeqOneByteString_Tagged_HeapObject, IsThinString_Tagged_HeapObject,
+    is_internalized_string_heap_object, is_seq_one_byte_string_heap_object, is_thin_string_heap_object,
 };
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
-use crate::src::objects::managed::CppGCManaged_Ptr;
+use crate::src::objects::managed::CppGCManagedPtr;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
@@ -77,183 +83,147 @@ use crate::src::objects::property_details::NONE;
 use crate::src::objects::script::Script;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString};
-use crate::src::objects::tagged_impl::Print_1_usize;
+use crate::src::objects::tagged::TaggedSmi;
+use crate::src::objects::tagged_impl::print;
 use crate::src::sandbox::isolate::IsolateForSandbox;
-use crate::src::wasm::value_type::{ValueType, kWasmExternRef, kWasmF32, kWasmF64, kWasmI32};
+use crate::src::wasm::value_type::{ValueType, WASM_EXTERN_REF, WASM_F32, WASM_F64, WASM_I32};
 use crate::src::wasm::wasm_constants::{
-    kCodeSectionCode, kDataSectionCode, kExternalMemory, kFunctionSectionCode, kGlobalSectionCode, kI32Code, kI64Code,
-    kImportSectionCode, kMemorySectionCode, kNoMaximum, kRefCode, kTableSectionCode, kTypeSectionCode, kVoidCode,
-    kWasmArrayTypeCode, kWasmFunctionTypeCode, kWasmMagic, kWasmVersion, kWithMaximum,
+    CODE_SECTION_CODE, DATA_SECTION_CODE, EXTERNAL_MEMORY, FUNCTION_SECTION_CODE, GLOBAL_SECTION_CODE, I32_CODE,
+    I64_CODE, IMPORT_SECTION_CODE, LimitsFlags, MEMORY_SECTION_CODE, REF_CODE, TABLE_SECTION_CODE, TYPE_SECTION_CODE,
+    VOID_CODE, WASM_ARRAY_TYPE_CODE, WASM_FUNCTION_TYPE_CODE, WASM_MAGIC, WASM_VERSION,
 };
-use crate::src::wasm::wasm_engine::{GetWasmEngine, WasmEngine};
-use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures, compile_time_import};
+use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
+use crate::src::wasm::wasm_features::{CompileTimeImport, CompileTimeImports, WasmEnabledFeatures};
 use crate::src::wasm::wasm_init_expr::WasmInitExpr;
-use crate::src::wasm::wasm_module::address_type;
-use crate::src::wasm::wasm_module_builder::{
-    WasmFunctionBuilder, WasmModuleBuilder, ZoneBuffer, wasm_module_builder_import_encoding,
-};
+use crate::src::wasm::wasm_module::AddressType;
+use crate::src::wasm::wasm_module_builder::{ImportEncoding, WasmFunctionBuilder, WasmModuleBuilder, ZoneBuffer};
 use crate::src::wasm::wasm_objects::{WasmInstanceObject, WasmMemoryObject, WasmModuleObject, WasmTrustedInstanceData};
 use crate::src::wasm::wasm_opcodes::{
-    kExprArrayNewDefault, kExprBlock, kExprBr, kExprBrIf, kExprCallFunction, kExprDrop, kExprElse, kExprEnd,
-    kExprGlobalGet, kExprGlobalSet, kExprI32Add, kExprI32Const, kExprI32Eqz, kExprI32LtS, kExprIf, kExprLocalGet,
-    kExprLocalSet, kExprLocalTee, kExprLoop, kExprMemoryGrow, kExprMemorySize, kExprRefFunc, kExprReturn, kGCPrefix,
+    EXPR_ARRAY_NEW_DEFAULT, EXPR_BLOCK, EXPR_BR, EXPR_BR_IF, EXPR_CALL_FUNCTION, EXPR_DROP, EXPR_ELSE, EXPR_END,
+    EXPR_GLOBAL_GET, EXPR_GLOBAL_SET, EXPR_I32_ADD, EXPR_I32_CONST, EXPR_I32_EQZ, EXPR_I32_LT_S, EXPR_IF,
+    EXPR_LOCAL_GET, EXPR_LOCAL_SET, EXPR_LOCAL_TEE, EXPR_LOOP, EXPR_MEMORY_GROW, EXPR_MEMORY_SIZE, EXPR_REF_FUNC,
+    EXPR_RETURN, GC_PREFIX,
 };
 use crate::src::wasm::wasm_result::ErrorThrower;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
-use crate::test_::common::copies::src::base::vector::VectorOf_ZoneBuffer_ref;
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::wasm::test_signatures::TestSignatures;
-use crate::test_::common::wasm::wasm_macro_gen::LoadStoreOpcodeOf;
+use crate::test_::common::wasm::wasm_macro_gen::{entry_count_2, load_store_opcode_of};
 use crate::test_::common::wasm::wasm_module_runner::{
-    CallWasmFunctionForTesting, CompileAndInstantiateForTesting, CompileAndRunWasmModule, CompileForTesting,
+    call_wasm_function_for_testing, compile_and_instantiate_for_testing, compile_and_run_wasm_module,
+    compile_for_testing,
 };
-use crate::test_::shared::copies::src::base::logging::CmpEQImpl_i8_u16;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_37d0, make_unique_6ea1, make_unique_938b, make_unique_fd01,
+use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_i8;
+use crate::test_::unittests::copies::lib::memory::{
+    make_unique_regress577353387_one_byte_resource, make_unique_regress577353387_two_byte_resource,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmExecutionTestBase;
-use crate::test_::unittests::heap::heap_utils::InvokeMemoryReducingMajorGCs;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_execution_test_base;
+use crate::test_::unittests::heap::heap_utils::invoke_memory_reducing_major_gcs;
 use crate::test_::unittests::wasm::wasm_runner::WasmExecutionTestBase;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
-pub unsafe fn Cleanup(isolate: *mut Isolate) {
+pub unsafe fn cleanup(isolate: *mut Isolate) {
     // By sending a low memory notifications, we will try hard to collect all
     // garbage and will therefore also invoke all weak callbacks of actually
     // unreachable persistent handles.
-    crate::include::v8_isolate::Isolate::LowMemoryNotification(isolate as *mut crate::include::v8_isolate::Isolate);
+    v8_isolate::Isolate::low_memory_notification(isolate as *mut v8_isolate::Isolate);
 }
 
-pub unsafe fn TestModule(zone: *mut Zone, builder: *mut WasmModuleBuilder, expected_result: i32) {
-    let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
-    WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
-    let isolate = WasmExecutionTestBase::InitIsolateOnce();
+pub unsafe fn test_module(zone: *mut Zone, builder: *mut WasmModuleBuilder, expected_result: i32) {
+    let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
+    WasmModuleBuilder::write_to(builder, &raw mut buffer);
+    let isolate = WasmExecutionTestBase::init_isolate_once();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let result =
-        CompileAndRunWasmModule(isolate, ZoneBuffer::begin(&raw const buffer), ZoneBuffer::end(&raw const buffer));
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(expected_result, result);
-    rt::check!(_cmp, V8_Fatal, c"expected_result == result");
+        compile_and_run_wasm_module(isolate, ZoneBuffer::begin(&raw const buffer), ZoneBuffer::end(&raw const buffer));
+    check_eq!(expected_result, result, c"expected_result == result");
 }
 
-pub unsafe fn TestModuleException(zone: *mut Zone, builder: *mut WasmModuleBuilder) {
-    let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
-    WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
-    let isolate = WasmExecutionTestBase::InitIsolateOnce();
+pub unsafe fn test_module_exception(zone: *mut Zone, builder: *mut WasmModuleBuilder) {
+    let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
+    WasmModuleBuilder::write_to(builder, &raw mut buffer);
+    let isolate = WasmExecutionTestBase::init_isolate_once();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(try_catch, TryCatch);
-    TryCatch::ctor(try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
-    let _try_catch = rt::guard(try_catch);
-    CompileAndRunWasmModule(isolate, ZoneBuffer::begin(&raw const buffer), ZoneBuffer::end(&raw const buffer));
-    rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+    rt::object!(try_catch = TryCatch::construct(isolate as *mut v8_isolate::Isolate));
+    compile_and_run_wasm_module(isolate, ZoneBuffer::begin(&raw const buffer), ZoneBuffer::end(&raw const buffer));
+    check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
     Isolate::clear_exception(isolate);
 }
 
-pub unsafe fn ExportAsMain(f: *mut WasmFunctionBuilder) {
-    WasmModuleBuilder::AddExport(
+pub unsafe fn export_as_main(f: *mut WasmFunctionBuilder) {
+    WasmModuleBuilder::add_export(
         WasmFunctionBuilder::builder(f),
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"main".as_ptr(),
-            __size_: 4,
-            _of: std::marker::PhantomData,
-        },
+        basic_string_view::<i8, CharTraitsI8> { __data: c"main".as_ptr(), __size: 4, _of: std::marker::PhantomData },
         f,
     );
 }
 
+macro_rules! emit_code_with_end {
+    ($f:expr, $code:expr) => {
+        crate::src::wasm::wasm_module_builder::WasmFunctionBuilder::emit_code_str(
+            $f,
+            $code,
+            size_of::<[u8; 2]>() as u32,
+        );
+        crate::src::wasm::wasm_module_builder::WasmFunctionBuilder::emit($f, crate::src::wasm::wasm_opcodes::EXPR_END);
+    };
+}
+pub(crate) use emit_code_with_end;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_Return114_Test {
+pub struct RunWasmModuleTestRunWasmModuleReturn114Test {
     pub base: WasmExecutionTestBase,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_Return114_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Return114_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Return114_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Return114_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Return114_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Return114_Test),
-    pub Setup:
-        unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Return114_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_Run_WasmModule_Return114_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_Run_WasmModule_Return114_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_Run_WasmModule_Return114_Test_vtable {
-        destroy: RunWasmModuleTest_Run_WasmModule_Return114_Test::dtor,
-        delete: |p0| unsafe {
-            RunWasmModuleTest_Run_WasmModule_Return114_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_Run_WasmModule_Return114_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl RunWasmModuleTest_Run_WasmModule_Return114_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_Run_WasmModule_Return114_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestRunWasmModuleReturn114Test {
+    pub unsafe fn test_body(this: *mut Self) {
         {
             let sigs = rt::room!(TestSignatures);
-            rt::local!(allocator, AccountingAllocator);
-            AccountingAllocator::ctor(allocator);
-            let _allocator = rt::guard(allocator);
-            rt::local!(zone, Zone);
-            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(zone);
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
-            ExportAsMain(f);
+            rt::object!(allocator = AccountingAllocator::construct());
+            rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_v());
+            export_as_main(f);
             let mut code: [u8; 3] = [
-                kExprI32Const as u8,
-                ((RunWasmModuleTest_Run_WasmModule_Return114_Test_TestBody_kReturnValue & ((1 << 7) - 1)) | 0x80) as u8,
-                ((RunWasmModuleTest_Run_WasmModule_Return114_Test_TestBody_kReturnValue >> 7) & ((1 << 7) - 1)) as u8,
+                EXPR_I32_CONST as u8,
+                ((RETURN_VALUE & ((1 << 7) - 1)) | 0x80) as u8,
+                ((RETURN_VALUE >> 7) & ((1 << 7) - 1)) as u8,
             ];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 3]>() as u32);
-            WasmFunctionBuilder::Emit(f, kExprEnd);
-            TestModule(zone, builder, RunWasmModuleTest_Run_WasmModule_Return114_Test_TestBody_kReturnValue);
+            WasmFunctionBuilder::emit_code_str(f, &raw mut code as *const u8, size_of::<[u8; 3]>() as u32);
+            WasmFunctionBuilder::emit(f, EXPR_END);
+            test_module(zone, builder, RETURN_VALUE);
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_Return114_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_Return114_Test_test_info_() {
-    *RunWasmModuleTest_Run_WasmModule_Return114_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_be39_9be39);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestRunWasmModuleReturn114Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Run_WasmModule_Return114".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -264,130 +234,124 @@ pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_Return114_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 89,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 89,
             ),
-            __Cr_unique_ptr_be39_9be39::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_Run_WasmModule_Return114_Test>>(
-                    TestFactoryImpl::<RunWasmModuleTest_Run_WasmModule_Return114_Test>::internal_new_60ad2(),
-                );
+            UniquePtrRunWasmModuleTestRunWasmModuleReturn114Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestRunWasmModuleReturn114Test>>(TestFactoryImplVtable::<RunWasmModuleTestRunWasmModuleReturn114Test>::new_run_wasm_module_test_run_wasm_module_return114_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_Run_WasmModule_Return114_Test {
+pub const RETURN_VALUE: i32 = 114;
+
+impl RunWasmModuleTestRunWasmModuleReturn114Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_RETURN114_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
 
-pub const RunWasmModuleTest_Run_WasmModule_Return114_Test_TestBody_kReturnValue: i32 = 114;
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_CallAdd_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestRunWasmModuleReturn114TestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestRunWasmModuleReturn114Test),
+    pub delete: unsafe fn(*mut RunWasmModuleTestRunWasmModuleReturn114Test),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestRunWasmModuleReturn114Test),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestRunWasmModuleReturn114Test),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestRunWasmModuleReturn114Test),
+    pub setup: unsafe fn(*mut RunWasmModuleTestRunWasmModuleReturn114Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_CallAdd_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_CallAdd_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_CallAdd_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_CallAdd_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_CallAdd_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_CallAdd_Test),
-    pub Setup: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_CallAdd_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_Run_WasmModule_CallAdd_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_Run_WasmModule_CallAdd_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_RETURN114_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestRunWasmModuleReturn114TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_Run_WasmModule_CallAdd_Test_vtable {
-        destroy: RunWasmModuleTest_Run_WasmModule_CallAdd_Test::dtor,
+    slots: RunWasmModuleTestRunWasmModuleReturn114TestVtable {
+        destroy: RunWasmModuleTestRunWasmModuleReturn114Test::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_Run_WasmModule_CallAdd_Test::dtor(p0);
+            RunWasmModuleTestRunWasmModuleReturn114Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_Run_WasmModule_CallAdd_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestRunWasmModuleReturn114Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_Run_WasmModule_CallAdd_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_Run_WasmModule_CallAdd_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestRunWasmModuleCallAddTest {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestRunWasmModuleCallAddTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            rt::local!(allocator, AccountingAllocator);
-            AccountingAllocator::ctor(allocator);
-            let _allocator = rt::guard(allocator);
-            rt::local!(zone, Zone);
-            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(zone);
+            rt::object!(allocator = AccountingAllocator::construct());
+            rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
             let sigs = rt::room!(TestSignatures);
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            let f1 = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_ii());
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            let f1 = WasmModuleBuilder::add_function(builder, TestSignatures::i_ii());
             let param1: u16 = 0;
             let param2: u16 = 1;
             let mut code1: [u8; 5] =
-                [kExprLocalGet as u8, param1 as u8, kExprLocalGet as u8, param2 as u8, kExprI32Add as u8];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f1, &raw mut code1 as *const u8, size_of::<[u8; 5]>() as u32);
-            WasmFunctionBuilder::Emit(f1, kExprEnd);
-            let f2 = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
-            ExportAsMain(f2);
+                [EXPR_LOCAL_GET as u8, param1 as u8, EXPR_LOCAL_GET as u8, param2 as u8, EXPR_I32_ADD as u8];
+            WasmFunctionBuilder::emit_code_str(f1, &raw mut code1 as *const u8, size_of::<[u8; 5]>() as u32);
+            WasmFunctionBuilder::emit(f1, EXPR_END);
+            let f2 = WasmModuleBuilder::add_function(builder, TestSignatures::i_v());
+            export_as_main(f2);
             let mut code2: [u8; 7] = [
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 (77 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 ((77i32 >> 7) & ((1 << 7) - 1)) as u8,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 22 & (1u8 << 7).wrapping_sub(1),
-                kExprCallFunction as u8,
+                EXPR_CALL_FUNCTION as u8,
                 WasmFunctionBuilder::func_index(f1) as u8,
             ];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f2, &raw mut code2 as *const u8, size_of::<[u8; 7]>() as u32);
-            WasmFunctionBuilder::Emit(f2, kExprEnd);
-            TestModule(zone, builder, 99);
+            WasmFunctionBuilder::emit_code_str(f2, &raw mut code2 as *const u8, size_of::<[u8; 7]>() as u32);
+            WasmFunctionBuilder::emit(f2, EXPR_END);
+            test_module(zone, builder, 99);
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_CallAdd_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_CALL_ADD_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_CallAdd_Test_test_info_() {
-    *RunWasmModuleTest_Run_WasmModule_CallAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_run_wasm_module_call_add_test_test_info() {
+    *RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_CALL_ADD_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_6f74_f6f74);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestRunWasmModuleCallAddTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Run_WasmModule_CallAdd".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -398,131 +362,122 @@ pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_CallAdd_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 106,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 106,
             ),
-            __Cr_unique_ptr_6f74_f6f74::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_Run_WasmModule_CallAdd_Test>>(
-                    TestFactoryImpl::<RunWasmModuleTest_Run_WasmModule_CallAdd_Test>::internal_new_e3c18(),
-                );
+            UniquePtrRunWasmModuleTestRunWasmModuleCallAddTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestRunWasmModuleCallAddTest>>(TestFactoryImplVtable::<RunWasmModuleTestRunWasmModuleCallAddTest>::new_run_wasm_module_test_run_wasm_module_call_add_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_Run_WasmModule_CallAdd_Test {
+impl RunWasmModuleTestRunWasmModuleCallAddTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_CALL_ADD_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestRunWasmModuleCallAddTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestRunWasmModuleCallAddTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestRunWasmModuleCallAddTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestRunWasmModuleCallAddTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestRunWasmModuleCallAddTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestRunWasmModuleCallAddTest),
+    pub setup: unsafe fn(*mut RunWasmModuleTestRunWasmModuleCallAddTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test),
-    pub Setup: unsafe fn(
-        *mut RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_CALL_ADD_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestRunWasmModuleCallAddTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test_vtable {
-        destroy: RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test::dtor,
+    slots: RunWasmModuleTestRunWasmModuleCallAddTestVtable {
+        destroy: RunWasmModuleTestRunWasmModuleCallAddTest::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test::dtor(p0);
+            RunWasmModuleTestRunWasmModuleCallAddTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestRunWasmModuleCallAddTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            rt::local!(allocator, AccountingAllocator);
-            AccountingAllocator::ctor(allocator);
-            let _allocator = rt::guard(allocator);
-            rt::local!(zone, Zone);
-            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(zone);
+            rt::object!(allocator = AccountingAllocator::construct());
+            rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
             let sigs = rt::room!(TestSignatures);
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            WasmModuleBuilder::AddMemory(builder, 16);
-            let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
-            ExportAsMain(f);
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            WasmModuleBuilder::add_memory(builder, 16);
+            let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_v());
+            export_as_main(f);
             let mut code: [u8; 5] = [
-                kExprI32Const as u8,
-                RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test_TestBody_kDataSegmentDest0
-                    & (1u8 << 7).wrapping_sub(1),
-                LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
+                EXPR_I32_CONST as u8,
+                DATA_SEGMENT_DEST0 & (1u8 << 7).wrapping_sub(1),
+                load_store_opcode_of(MachineType::Int32(), false) as u8,
                 0,
                 0,
             ];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 5]>() as u32);
-            WasmFunctionBuilder::Emit(f, kExprEnd);
+            WasmFunctionBuilder::emit_code_str(f, &raw mut code as *const u8, size_of::<[u8; 5]>() as u32);
+            WasmFunctionBuilder::emit(f, EXPR_END);
             let mut data: [u8; 4] = [0xAA, 0xBB, 0xCC, 0xDD];
-            WasmModuleBuilder::AddDataSegment(
+            WasmModuleBuilder::add_data_segment(
                 builder,
                 &raw mut data as *const u8,
                 size_of::<[u8; 4]>() as u32,
-                RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test_TestBody_kDataSegmentDest0 as u32,
+                DATA_SEGMENT_DEST0 as u32,
             );
-            TestModule(zone, builder, -573785174);
+            test_module(zone, builder, -573785174);
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_READ_LOADED_DATA_SEGMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test_test_info_() {
-    *RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_run_wasm_module_read_loaded_data_segment_test_test_info() {
+    *RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_READ_LOADED_DATA_SEGMENT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_bea0);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Run_WasmModule_ReadLoadedDataSegment".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -533,166 +488,155 @@ pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test_
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 132,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 132,
             ),
-            unique_ptr_bea0::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test>,
-                >(TestFactoryImpl::<
-                    RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test,
-                >::internal_new_7ccfe());
+            UniquePtrRunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest>>(TestFactoryImplVtable::<RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest>::new_run_wasm_module_test_run_wasm_module_read_loaded_data_segment_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test {
+pub const DATA_SEGMENT_DEST0: u8 = 12;
+
+impl RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_READ_LOADED_DATA_SEGMENT_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
 
-pub const RunWasmModuleTest_Run_WasmModule_ReadLoadedDataSegment_Test_TestBody_kDataSegmentDest0: u8 = 12;
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest),
+    pub setup:
+        unsafe fn(*mut RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test),
-    pub Setup: unsafe fn(
-        *mut RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_READ_LOADED_DATA_SEGMENT_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test_vtable {
-        destroy: RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test::dtor,
+    slots: RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTestVtable {
+        destroy: RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test::dtor(p0);
+            RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestRunWasmModuleReadLoadedDataSegmentTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            rt::local!(allocator, AccountingAllocator);
-            AccountingAllocator::ctor(allocator);
-            let _allocator = rt::guard(allocator);
-            rt::local!(zone, Zone);
-            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(zone);
+            rt::object!(allocator = AccountingAllocator::construct());
+            rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
             let sigs = rt::room!(TestSignatures);
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            WasmModuleBuilder::AddMemory(builder, 16);
-            let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
-            let localIndex = WasmFunctionBuilder::AddLocal(f, kWasmI32.to_ValueType()) as u16;
-            ExportAsMain(f);
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            WasmModuleBuilder::add_memory(builder, 16);
+            let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_v());
+            let local_index = WasmFunctionBuilder::add_local(f, WASM_I32.to_value_type()) as u16;
+            export_as_main(f);
             let mut code: [u8; 40] = [
-                kExprBlock as u8,
-                kI32Code,
-                kExprLoop as u8,
-                kVoidCode,
-                kExprLocalGet as u8,
-                localIndex as u8,
-                kExprI32Const as u8,
-                ((RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test_TestBody_kCheckSize & ((1 << 7) - 1)) | 0x80)
-                    as u8,
-                (((RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test_TestBody_kCheckSize >> 7) & ((1 << 7) - 1))
-                    | 0x80) as u8,
-                ((RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test_TestBody_kCheckSize >> 14) & ((1 << 7) - 1))
-                    as u8,
-                kExprI32LtS as u8,
-                kExprIf as u8,
-                kVoidCode,
-                kExprLocalGet as u8,
-                localIndex as u8,
-                LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
+                EXPR_BLOCK as u8,
+                I32_CODE,
+                EXPR_LOOP as u8,
+                VOID_CODE,
+                EXPR_LOCAL_GET as u8,
+                local_index as u8,
+                EXPR_I32_CONST as u8,
+                ((CHECK_SIZE & ((1 << 7) - 1)) | 0x80) as u8,
+                (((CHECK_SIZE >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                ((CHECK_SIZE >> 14) & ((1 << 7) - 1)) as u8,
+                EXPR_I32_LT_S as u8,
+                EXPR_IF as u8,
+                VOID_CODE,
+                EXPR_LOCAL_GET as u8,
+                local_index as u8,
+                load_store_opcode_of(MachineType::Int32(), false) as u8,
                 0,
                 0,
-                kExprIf as u8,
-                kVoidCode,
-                kExprI32Const as u8,
+                EXPR_IF as u8,
+                VOID_CODE,
+                EXPR_I32_CONST as u8,
                 255 & (1u8 << 7).wrapping_sub(1),
-                kExprBr as u8,
+                EXPR_BR as u8,
                 3,
-                kExprElse as u8,
-                kExprLocalGet as u8,
-                localIndex as u8,
-                kExprI32Const as u8,
+                EXPR_ELSE as u8,
+                EXPR_LOCAL_GET as u8,
+                local_index as u8,
+                EXPR_I32_CONST as u8,
                 4,
-                kExprI32Add as u8,
-                kExprLocalSet as u8,
-                localIndex as u8,
-                kExprEnd as u8,
-                kExprBr as u8,
+                EXPR_I32_ADD as u8,
+                EXPR_LOCAL_SET as u8,
+                local_index as u8,
+                EXPR_END as u8,
+                EXPR_BR as u8,
                 1,
-                kExprEnd as u8,
-                kExprEnd as u8,
-                kExprI32Const as u8,
+                EXPR_END as u8,
+                EXPR_END as u8,
+                EXPR_I32_CONST as u8,
                 11 & (1u8 << 7).wrapping_sub(1),
-                kExprEnd as u8,
+                EXPR_END as u8,
             ];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 40]>() as u32);
-            WasmFunctionBuilder::Emit(f, kExprEnd);
-            TestModule(zone, builder, 11);
+            WasmFunctionBuilder::emit_code_str(f, &raw mut code as *const u8, size_of::<[u8; 40]>() as u32);
+            WasmFunctionBuilder::emit(f, EXPR_END);
+            test_module(zone, builder, 11);
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_CHECK_MEMORY_IS_ZERO_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test_test_info_() {
-    *RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_run_wasm_module_check_memory_is_zero_test_test_info() {
+    *RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_CHECK_MEMORY_IS_ZERO_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d750);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Run_WasmModule_CheckMemoryIsZero".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -703,153 +647,147 @@ pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test_test
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 154,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 154,
             ),
-            unique_ptr_d750::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test>>(
-                    TestFactoryImpl::<RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test>::internal_new_c3989(),
-                );
+            UniquePtrRunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest>>(TestFactoryImplVtable::<RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest>::new_run_wasm_module_test_run_wasm_module_check_memory_is_zero_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test {
+pub const CHECK_SIZE: i32 = 16 * 1024;
+
+impl RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_CHECK_MEMORY_IS_ZERO_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
 
-pub const RunWasmModuleTest_Run_WasmModule_CheckMemoryIsZero_Test_TestBody_kCheckSize: i32 = 16 * 1024;
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest),
+    pub setup:
+        unsafe fn(*mut RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test),
-    pub Setup: unsafe fn(
-        *mut RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_CHECK_MEMORY_IS_ZERO_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test_vtable {
-        destroy: RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test::dtor,
+    slots: RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTestVtable {
+        destroy: RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test::dtor(p0);
+            RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestRunWasmModuleCheckMemoryIsZeroTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestRunWasmModuleCallMainRecursiveTest {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestRunWasmModuleCallMainRecursiveTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            rt::local!(allocator, AccountingAllocator);
-            AccountingAllocator::ctor(allocator);
-            let _allocator = rt::guard(allocator);
-            rt::local!(zone, Zone);
-            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(zone);
+            rt::object!(allocator = AccountingAllocator::construct());
+            rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
             let sigs = rt::room!(TestSignatures);
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            WasmModuleBuilder::AddMemory(builder, 16);
-            let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
-            let localIndex = WasmFunctionBuilder::AddLocal(f, kWasmI32.to_ValueType()) as u16;
-            ExportAsMain(f);
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            WasmModuleBuilder::add_memory(builder, 16);
+            let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_v());
+            let local_index = WasmFunctionBuilder::add_local(f, WASM_I32.to_value_type()) as u16;
+            export_as_main(f);
             let mut code: [u8; 32] = [
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 0 & (1u8 << 7).wrapping_sub(1),
-                LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
+                load_store_opcode_of(MachineType::Int32(), false) as u8,
                 0,
                 0,
-                kExprLocalSet as u8,
-                localIndex as u8,
-                kExprLocalGet as u8,
-                localIndex as u8,
-                kExprI32Const as u8,
+                EXPR_LOCAL_SET as u8,
+                local_index as u8,
+                EXPR_LOCAL_GET as u8,
+                local_index as u8,
+                EXPR_I32_CONST as u8,
                 5 & (1u8 << 7).wrapping_sub(1),
-                kExprI32LtS as u8,
-                kExprIf as u8,
-                kI32Code,
-                kExprI32Const as u8,
+                EXPR_I32_LT_S as u8,
+                EXPR_IF as u8,
+                I32_CODE,
+                EXPR_I32_CONST as u8,
                 0 & (1u8 << 7).wrapping_sub(1),
-                kExprLocalGet as u8,
-                localIndex as u8,
-                kExprI32Const as u8,
+                EXPR_LOCAL_GET as u8,
+                local_index as u8,
+                EXPR_I32_CONST as u8,
                 1,
-                kExprI32Add as u8,
-                kExprLocalTee as u8,
-                localIndex as u8,
-                LoadStoreOpcodeOf(MachineType::Int32(), true) as u8,
+                EXPR_I32_ADD as u8,
+                EXPR_LOCAL_TEE as u8,
+                local_index as u8,
+                load_store_opcode_of(MachineType::Int32(), true) as u8,
                 0,
                 0,
-                kExprCallFunction as u8,
+                EXPR_CALL_FUNCTION as u8,
                 0,
-                kExprElse as u8,
-                kExprI32Const as u8,
+                EXPR_ELSE as u8,
+                EXPR_I32_CONST as u8,
                 55 & (1u8 << 7).wrapping_sub(1),
-                kExprEnd as u8,
+                EXPR_END as u8,
             ];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 32]>() as u32);
-            WasmFunctionBuilder::Emit(f, kExprEnd);
-            TestModule(zone, builder, 55);
+            WasmFunctionBuilder::emit_code_str(f, &raw mut code as *const u8, size_of::<[u8; 32]>() as u32);
+            WasmFunctionBuilder::emit(f, EXPR_END);
+            test_module(zone, builder, 55);
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_CALL_MAIN_RECURSIVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test_test_info_() {
-    *RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_run_wasm_module_call_main_recursive_test_test_info() {
+    *RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_CALL_MAIN_RECURSIVE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_67e8_867e8);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestRunWasmModuleCallMainRecursiveTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Run_WasmModule_CallMain_recursive".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -860,134 +798,128 @@ pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test_tes
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 181,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 181,
             ),
-            __Cr_unique_ptr_67e8_867e8::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test>>(
-                    TestFactoryImpl::<RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test>::internal_new_26faa(),
-                );
+            UniquePtrRunWasmModuleTestRunWasmModuleCallMainRecursiveTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestRunWasmModuleCallMainRecursiveTest>>(TestFactoryImplVtable::<RunWasmModuleTestRunWasmModuleCallMainRecursiveTest>::new_run_wasm_module_test_run_wasm_module_call_main_recursive_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_Run_WasmModule_CallMain_recursive_Test {
+impl RunWasmModuleTestRunWasmModuleCallMainRecursiveTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_CALL_MAIN_RECURSIVE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_Global_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestRunWasmModuleCallMainRecursiveTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestRunWasmModuleCallMainRecursiveTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestRunWasmModuleCallMainRecursiveTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestRunWasmModuleCallMainRecursiveTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestRunWasmModuleCallMainRecursiveTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestRunWasmModuleCallMainRecursiveTest),
+    pub setup:
+        unsafe fn(*mut RunWasmModuleTestRunWasmModuleCallMainRecursiveTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_Global_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_Test),
-    pub Setup: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_Run_WasmModule_Global_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_Run_WasmModule_Global_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_CALL_MAIN_RECURSIVE_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestRunWasmModuleCallMainRecursiveTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_Run_WasmModule_Global_Test_vtable {
-        destroy: RunWasmModuleTest_Run_WasmModule_Global_Test::dtor,
+    slots: RunWasmModuleTestRunWasmModuleCallMainRecursiveTestVtable {
+        destroy: RunWasmModuleTestRunWasmModuleCallMainRecursiveTest::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_Run_WasmModule_Global_Test::dtor(p0);
+            RunWasmModuleTestRunWasmModuleCallMainRecursiveTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_Run_WasmModule_Global_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestRunWasmModuleCallMainRecursiveTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_Run_WasmModule_Global_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_Run_WasmModule_Global_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestRunWasmModuleGlobalTest {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestRunWasmModuleGlobalTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            rt::local!(allocator, AccountingAllocator);
-            AccountingAllocator::ctor(allocator);
-            let _allocator = rt::guard(allocator);
-            rt::local!(zone, Zone);
-            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(zone);
+            rt::object!(allocator = AccountingAllocator::construct());
+            rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
             let sigs = rt::room!(TestSignatures);
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            let global1 =
-                WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), true, WasmInitExpr::new_i32(0));
-            let global2 =
-                WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), true, WasmInitExpr::new_i32(0));
-            let f1 = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            let global1 = WasmModuleBuilder::add_global(builder, WASM_I32.to_value_type(), true, WasmInitExpr::new(0));
+            let global2 = WasmModuleBuilder::add_global(builder, WASM_I32.to_value_type(), true, WasmInitExpr::new(0));
+            let f1 = WasmModuleBuilder::add_function(builder, TestSignatures::i_v());
             let mut code1: [u8; 5] =
-                [kExprGlobalGet as u8, global1 as u8, kExprGlobalGet as u8, global2 as u8, kExprI32Add as u8];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f1, &raw mut code1 as *const u8, size_of::<[u8; 5]>() as u32);
-            WasmFunctionBuilder::Emit(f1, kExprEnd);
-            let f2 = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
-            ExportAsMain(f2);
+                [EXPR_GLOBAL_GET as u8, global1 as u8, EXPR_GLOBAL_GET as u8, global2 as u8, EXPR_I32_ADD as u8];
+            WasmFunctionBuilder::emit_code_str(f1, &raw mut code1 as *const u8, size_of::<[u8; 5]>() as u32);
+            WasmFunctionBuilder::emit(f1, EXPR_END);
+            let f2 = WasmModuleBuilder::add_function(builder, TestSignatures::i_v());
+            export_as_main(f2);
             let mut code2: [u8; 11] = [
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 56 & (1u8 << 7).wrapping_sub(1),
-                kExprGlobalSet as u8,
+                EXPR_GLOBAL_SET as u8,
                 global1 as u8,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 41 & (1u8 << 7).wrapping_sub(1),
-                kExprGlobalSet as u8,
+                EXPR_GLOBAL_SET as u8,
                 global2 as u8,
-                kExprCallFunction as u8,
+                EXPR_CALL_FUNCTION as u8,
                 WasmFunctionBuilder::func_index(f1) as u8,
-                kExprReturn as u8,
+                EXPR_RETURN as u8,
             ];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f2, &raw mut code2 as *const u8, size_of::<[u8; 11]>() as u32);
-            WasmFunctionBuilder::Emit(f2, kExprEnd);
-            TestModule(zone, builder, 97);
+            WasmFunctionBuilder::emit_code_str(f2, &raw mut code2 as *const u8, size_of::<[u8; 11]>() as u32);
+            WasmFunctionBuilder::emit(f2, EXPR_END);
+            test_module(zone, builder, 97);
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_Global_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_Global_Test_test_info_() {
-    *RunWasmModuleTest_Run_WasmModule_Global_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_run_wasm_module_global_test_test_info() {
+    *RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3cb3);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestRunWasmModuleGlobalTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Run_WasmModule_Global".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -998,115 +930,108 @@ pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_Global_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 207,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 207,
             ),
-            unique_ptr_3cb3::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_Run_WasmModule_Global_Test>>(
-                    TestFactoryImpl::<RunWasmModuleTest_Run_WasmModule_Global_Test>::internal_new_02794(),
-                );
+            UniquePtrRunWasmModuleTestRunWasmModuleGlobalTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestRunWasmModuleGlobalTest>>(TestFactoryImplVtable::<RunWasmModuleTestRunWasmModuleGlobalTest>::new_run_wasm_module_test_run_wasm_module_global_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_Run_WasmModule_Global_Test {
+impl RunWasmModuleTestRunWasmModuleGlobalTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_MemorySize_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestRunWasmModuleGlobalTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalTest),
+    pub setup: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_MemorySize_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_MemorySize_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_MemorySize_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_MemorySize_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_MemorySize_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_MemorySize_Test),
-    pub Setup: unsafe fn(*mut RunWasmModuleTest_MemorySize_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_MemorySize_Test_VTABLE: rt::Const<
-    (rt::VTable<RunWasmModuleTest_MemorySize_Test_vtable>,),
-> = rt::Const::new((rt::VTable {
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestRunWasmModuleGlobalTestVtable>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_MemorySize_Test_vtable {
-        destroy: RunWasmModuleTest_MemorySize_Test::dtor,
+    slots: RunWasmModuleTestRunWasmModuleGlobalTestVtable {
+        destroy: RunWasmModuleTestRunWasmModuleGlobalTest::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_MemorySize_Test::dtor(p0);
+            RunWasmModuleTestRunWasmModuleGlobalTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_MemorySize_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestRunWasmModuleGlobalTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_MemorySize_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_MemorySize_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestMemorySizeTest {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestMemorySizeTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
             // Initial memory size is 16, see wasm-module-builder.cc
             let sigs = rt::room!(TestSignatures);
-            rt::local!(allocator, AccountingAllocator);
-            AccountingAllocator::ctor(allocator);
-            let _allocator = rt::guard(allocator);
-            rt::local!(zone, Zone);
-            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(zone);
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            WasmModuleBuilder::AddMemory(builder, 16);
-            let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
-            ExportAsMain(f);
-            let mut code: [u8; 2] = [kExprMemorySize as u8, 0];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 2]>() as u32);
-            WasmFunctionBuilder::Emit(f, kExprEnd);
-            TestModule(zone, builder, RunWasmModuleTest_MemorySize_Test_TestBody_kExpectedValue);
+            rt::object!(allocator = AccountingAllocator::construct());
+            rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            WasmModuleBuilder::add_memory(builder, 16);
+            let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_v());
+            export_as_main(f);
+            let mut code: [u8; 2] = [EXPR_MEMORY_SIZE as u8, 0];
+            emit_code_with_end!(f, &raw mut code as *const u8);
+            test_module(zone, builder, EXPECTED_VALUE);
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_MemorySize_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_WASM_MODULE_TEST_MEMORY_SIZE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_MemorySize_Test_test_info_() {
-    *RunWasmModuleTest_MemorySize_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_memory_size_test_test_info() {
+    *RUN_WASM_MODULE_TEST_MEMORY_SIZE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_bd8f);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestMemorySizeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"MemorySize".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1117,130 +1042,124 @@ pub unsafe fn start_RunWasmModuleTest_MemorySize_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 231,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 231,
             ),
-            unique_ptr_bd8f::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_MemorySize_Test>>(TestFactoryImpl::<
-                    RunWasmModuleTest_MemorySize_Test,
-                >::internal_new_23caf(
-                ));
+            UniquePtrRunWasmModuleTestMemorySizeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestMemorySizeTest>>(
+                    TestFactoryImplVtable::<RunWasmModuleTestMemorySizeTest>::new_run_wasm_module_test_memory_size_test(
+                    ),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_MemorySize_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
-
 /// Initial memory size is 16, see wasm-module-builder.cc
-pub const RunWasmModuleTest_MemorySize_Test_TestBody_kExpectedValue: i32 = 16;
+pub const EXPECTED_VALUE: i32 = 16;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test {
-    pub base: WasmExecutionTestBase,
+impl RunWasmModuleTestMemorySizeTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_MEMORY_SIZE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test),
-    pub Setup: unsafe fn(
-        *mut RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct RunWasmModuleTestMemorySizeTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestMemorySizeTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestMemorySizeTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestMemorySizeTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestMemorySizeTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestMemorySizeTest),
+    pub setup: unsafe fn(*mut RunWasmModuleTestMemorySizeTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_MEMORY_SIZE_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestMemorySizeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test_vtable {
-        destroy: RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test::dtor,
+    slots: RunWasmModuleTestMemorySizeTestVtable {
+        destroy: RunWasmModuleTestMemorySizeTest::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test::dtor(p0);
+            RunWasmModuleTestMemorySizeTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestMemorySizeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestRunWasmModuleMemSizeGrowMemTest {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestRunWasmModuleMemSizeGrowMemTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            // Initial memory size = 16 + MemoryGrow(10)
+            // Initial memory size = 16 + memory_grow(10)
             let sigs = rt::room!(TestSignatures);
-            rt::local!(allocator, AccountingAllocator);
-            AccountingAllocator::ctor(allocator);
-            let _allocator = rt::guard(allocator);
-            rt::local!(zone, Zone);
-            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(zone);
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            WasmModuleBuilder::AddMemory(builder, 16);
-            let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
-            ExportAsMain(f);
+            rt::object!(allocator = AccountingAllocator::construct());
+            rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            WasmModuleBuilder::add_memory(builder, 16);
+            let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_v());
+            export_as_main(f);
             let mut code: [u8; 7] = [
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 10 & (1u8 << 7).wrapping_sub(1),
-                kExprMemoryGrow as u8,
+                EXPR_MEMORY_GROW as u8,
                 0,
-                kExprDrop as u8,
-                kExprMemorySize as u8,
+                EXPR_DROP as u8,
+                EXPR_MEMORY_SIZE as u8,
                 0,
             ];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 7]>() as u32);
-            WasmFunctionBuilder::Emit(f, kExprEnd);
-            TestModule(zone, builder, RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test_TestBody_kExpectedValue);
+            WasmFunctionBuilder::emit_code_str(f, &raw mut code as *const u8, size_of::<[u8; 7]>() as u32);
+            WasmFunctionBuilder::emit(f, EXPR_END);
+            test_module(zone, builder, TEST_BODY_EXPECTED_VALUE);
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_MEM_SIZE_GROW_MEM_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test_test_info_() {
-    *RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_run_wasm_module_mem_size_grow_mem_test_test_info() {
+    *RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_MEM_SIZE_GROW_MEM_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_908e);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestRunWasmModuleMemSizeGrowMemTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Run_WasmModule_MemSize_GrowMem".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1251,127 +1170,121 @@ pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test_test_i
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 250,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 250,
             ),
-            unique_ptr_908e::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test>>(
-                    TestFactoryImpl::<RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test>::internal_new_e37a4(),
-                );
+            UniquePtrRunWasmModuleTestRunWasmModuleMemSizeGrowMemTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestRunWasmModuleMemSizeGrowMemTest>>(TestFactoryImplVtable::<RunWasmModuleTestRunWasmModuleMemSizeGrowMemTest>::new_run_wasm_module_test_run_wasm_module_mem_size_grow_mem_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test {
+/// Initial memory size = 16 + memory_grow(10)
+pub const TEST_BODY_EXPECTED_VALUE: i32 = 26;
+
+impl RunWasmModuleTestRunWasmModuleMemSizeGrowMemTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_MEM_SIZE_GROW_MEM_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
 
-/// Initial memory size = 16 + MemoryGrow(10)
-pub const RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test_TestBody_kExpectedValue: i32 = 26;
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_MemoryGrowZero_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestRunWasmModuleMemSizeGrowMemTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestRunWasmModuleMemSizeGrowMemTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestRunWasmModuleMemSizeGrowMemTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestRunWasmModuleMemSizeGrowMemTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestRunWasmModuleMemSizeGrowMemTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestRunWasmModuleMemSizeGrowMemTest),
+    pub setup: unsafe fn(*mut RunWasmModuleTestRunWasmModuleMemSizeGrowMemTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_MemoryGrowZero_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_MemoryGrowZero_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_MemoryGrowZero_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_MemoryGrowZero_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_MemoryGrowZero_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_MemoryGrowZero_Test),
-    pub Setup: unsafe fn(*mut RunWasmModuleTest_MemoryGrowZero_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_MemoryGrowZero_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_MemoryGrowZero_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_MEM_SIZE_GROW_MEM_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestRunWasmModuleMemSizeGrowMemTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_MemoryGrowZero_Test_vtable {
-        destroy: RunWasmModuleTest_MemoryGrowZero_Test::dtor,
+    slots: RunWasmModuleTestRunWasmModuleMemSizeGrowMemTestVtable {
+        destroy: RunWasmModuleTestRunWasmModuleMemSizeGrowMemTest::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_MemoryGrowZero_Test::dtor(p0);
+            RunWasmModuleTestRunWasmModuleMemSizeGrowMemTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_MemoryGrowZero_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestRunWasmModuleMemSizeGrowMemTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_MemoryGrowZero_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_MemoryGrowZero_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestMemoryGrowZeroTest {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestMemoryGrowZeroTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
             // Initial memory size is 16, see wasm-module-builder.cc
             let sigs = rt::room!(TestSignatures);
-            rt::local!(allocator, AccountingAllocator);
-            AccountingAllocator::ctor(allocator);
-            let _allocator = rt::guard(allocator);
-            rt::local!(zone, Zone);
-            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(zone);
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            WasmModuleBuilder::AddMemory(builder, 16);
-            let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
-            ExportAsMain(f);
+            rt::object!(allocator = AccountingAllocator::construct());
+            rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            WasmModuleBuilder::add_memory(builder, 16);
+            let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_v());
+            export_as_main(f);
             let mut code: [u8; 8] = [
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                kExprMemoryGrow as u8,
+                EXPR_MEMORY_GROW as u8,
                 0,
             ];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 8]>() as u32);
-            WasmFunctionBuilder::Emit(f, kExprEnd);
-            TestModule(zone, builder, RunWasmModuleTest_MemoryGrowZero_Test_TestBody_kExpectedValue);
+            WasmFunctionBuilder::emit_code_str(f, &raw mut code as *const u8, size_of::<[u8; 8]>() as u32);
+            WasmFunctionBuilder::emit(f, EXPR_END);
+            test_module(zone, builder, RUN_WASM_MODULE_TEST_MEMORY_GROW_ZERO_TEST_TEST_BODY_EXPECTED_VALUE);
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_MemoryGrowZero_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_WASM_MODULE_TEST_MEMORY_GROW_ZERO_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_MemoryGrowZero_Test_test_info_() {
-    *RunWasmModuleTest_MemoryGrowZero_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_memory_grow_zero_test_test_info() {
+    *RUN_WASM_MODULE_TEST_MEMORY_GROW_ZERO_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c79a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestMemoryGrowZeroTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"MemoryGrowZero".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1382,571 +1295,569 @@ pub unsafe fn start_RunWasmModuleTest_MemoryGrowZero_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 270,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 270,
             ),
-            unique_ptr_c79a::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_MemoryGrowZero_Test>>(TestFactoryImpl::<
-                        RunWasmModuleTest_MemoryGrowZero_Test,
-                    >::internal_new_0902d(
-                    ));
+            UniquePtrRunWasmModuleTestMemoryGrowZeroTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestMemoryGrowZeroTest>>(TestFactoryImplVtable::<RunWasmModuleTestMemoryGrowZeroTest>::new_run_wasm_module_test_memory_grow_zero_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_MemoryGrowZero_Test {
+/// Initial memory size is 16, see wasm-module-builder.cc
+pub const RUN_WASM_MODULE_TEST_MEMORY_GROW_ZERO_TEST_TEST_BODY_EXPECTED_VALUE: i32 = 16;
+
+impl RunWasmModuleTestMemoryGrowZeroTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_MEMORY_GROW_ZERO_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
-/// Initial memory size is 16, see wasm-module-builder.cc
-pub const RunWasmModuleTest_MemoryGrowZero_Test_TestBody_kExpectedValue: i32 = 16;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestMemoryGrowZeroTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestMemoryGrowZeroTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestMemoryGrowZeroTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestMemoryGrowZeroTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestMemoryGrowZeroTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestMemoryGrowZeroTest),
+    pub setup: unsafe fn(*mut RunWasmModuleTestMemoryGrowZeroTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static RUN_WASM_MODULE_TEST_MEMORY_GROW_ZERO_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestMemoryGrowZeroTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmModuleTestMemoryGrowZeroTestVtable {
+        destroy: RunWasmModuleTestMemoryGrowZeroTest::destroy,
+        delete: |p0| unsafe {
+            RunWasmModuleTestMemoryGrowZeroTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestMemoryGrowZeroTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterruptThread {
     pub base: Thread,
-    pub isolate_: *mut Isolate,
-    pub memory_: *mut atomic_i32,
+    pub isolate: *mut Isolate,
+    pub memory: *mut AtomicI32,
+}
+
+impl InterruptThread {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, memory: *mut AtomicI32) {
+        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"TestInterruptLoop".as_ptr(), 0));
+        (*this).base.vptr = &raw const INTERRUPT_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).isolate = isolate;
+        (*this).memory = memory;
+    }
+
+    #[inline]
+    pub unsafe fn on_interrupt(isolate: *mut v8_isolate::Isolate, data: *mut rt::c_void) {
+        let m = data as *mut i32;
+        // Set the interrupt location to 0 to break the loop in {TestInterruptLoop}.
+        let ptr = m.offset(Self::INTERRUPT_LOCATION as isize) as usize;
+        write_little_endian_value::<i32>(ptr, Self::INTERRUPT_VALUE);
+    }
+
+    #[inline]
+    pub unsafe fn run(this: *mut Self) {
+        // Wait for the main thread to write the signal value.
+        let mut val: i32 = 0;
+        loop {
+            val = AtomicBaseI32::load(&raw const (*(*this).memory.add(0)).base.base, MEMORY_ORDER_RELAXED);
+            val = read_little_endian_value::<i32>(&raw mut val as usize);
+            if val == Self::SIGNAL_VALUE {
+                break;
+            }
+        }
+        Isolate::request_interrupt((*this).isolate, Some(Self::on_interrupt), (*this).memory as *mut rt::c_void);
+    }
+
+    pub const INTERRUPT_LOCATION: i32 = 10;
+
+    pub const INTERRUPT_VALUE: i32 = 154;
+
+    pub const SIGNAL_VALUE: i32 = 1221;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InterruptThread_vtable {
+pub struct InterruptThreadVtable {
     pub destroy: unsafe fn(*mut InterruptThread),
     pub delete: unsafe fn(*mut InterruptThread),
-    pub Run: unsafe fn(*mut InterruptThread),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut InterruptThread),
-    pub Dispatch: unsafe fn(*mut InterruptThread),
+    pub run: unsafe fn(*mut InterruptThread),
+    pub notify_started_and_dispatch: unsafe fn(*mut InterruptThread),
+    pub dispatch: unsafe fn(*mut InterruptThread),
 }
 
 impl rt::Destroy for InterruptThread {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InterruptThread) { InterruptThread::dtor(this) }
+    unsafe fn destroy(this: *mut InterruptThread) { InterruptThread::destroy(this) }
 }
 
-pub static InterruptThread_VTABLE: rt::Const<(rt::VTable<InterruptThread_vtable>,)> = rt::Const::new((rt::VTable {
+pub static INTERRUPT_THREAD_VTABLE: rt::Const<(rt::VTable<InterruptThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InterruptThread_vtable {
-        destroy: InterruptThread::dtor,
+    slots: InterruptThreadVtable {
+        destroy: InterruptThread::destroy,
         delete: |p0| unsafe {
-            InterruptThread::dtor(p0);
+            InterruptThread::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Run: InterruptThread::Run,
-        NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-        Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
+        run: InterruptThread::run,
+        notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
+        dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
     },
 },));
 
-impl InterruptThread {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, memory: *mut atomic_i32) {
-        Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"TestInterruptLoop".as_ptr(), 0));
-        (*this).base.vptr = &raw const InterruptThread_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_ = isolate;
-        (*this).memory_ = memory;
-    }
-
-    #[inline]
-    pub unsafe fn OnInterrupt(isolate: *mut crate::include::v8_isolate::Isolate, data: *mut rt::c_void) {
-        let m = data as *mut i32;
-        // Set the interrupt location to 0 to break the loop in {TestInterruptLoop}.
-        let ptr = m.offset(Self::interrupt_location_ as isize) as usize;
-        WriteLittleEndianValue_usize::<i32>(ptr, Self::interrupt_value_);
-    }
-
-    #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        // Wait for the main thread to write the signal value.
-        let mut val: i32 = 0;
-        loop {
-            val = <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
-                &raw const (*(*this).memory_.add(0)).base.base,
-                memory_order_relaxed,
-            );
-            val = ReadLittleEndianValue_usize::<i32>(&raw mut val as usize);
-            if val == Self::signal_value_ {
-                break;
-            }
-        }
-        Isolate::RequestInterrupt((*this).isolate_, Some(Self::OnInterrupt), (*this).memory_ as *mut rt::c_void);
-    }
-
-    pub const interrupt_location_: i32 = 10;
-
-    pub const interrupt_value_: i32 = 154;
-
-    pub const signal_value_: i32 = 1221;
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_TestInterruptLoop_Test {
+pub struct RunWasmModuleTestTestInterruptLoopTest {
     pub base: WasmExecutionTestBase,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_TestInterruptLoop_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_TestInterruptLoop_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_TestInterruptLoop_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_TestInterruptLoop_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_TestInterruptLoop_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_TestInterruptLoop_Test),
-    pub Setup: unsafe fn(*mut RunWasmModuleTest_TestInterruptLoop_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_TestInterruptLoop_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_TestInterruptLoop_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_TestInterruptLoop_Test_vtable {
-        destroy: RunWasmModuleTest_TestInterruptLoop_Test::dtor,
-        delete: |p0| unsafe {
-            RunWasmModuleTest_TestInterruptLoop_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_TestInterruptLoop_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl RunWasmModuleTest_TestInterruptLoop_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_TestInterruptLoop_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestTestInterruptLoopTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
             // Do not dump the module of this test because it contains an infinite loop.
-            if FlagValues::dump_wasm_module.to_bool() {
+            if FlagValues::DUMP_WASM_MODULE.to_bool() {
                 return;
             }
             // This test tests that WebAssembly loops can be interrupted, i.e. that if
             // an
-            // InterruptCallback is registered by {Isolate::RequestInterrupt}, then the
+            // InterruptCallback is registered by {Isolate::request_interrupt}, then the
             // InterruptCallback is eventually called even if a loop in WebAssembly code
             // is executed.
             // Test setup:
             // The main thread executes a WebAssembly function with a loop. In the loop
-            // {signal_value_} is written to memory to signal a helper thread that the
+            // {signal_value} is written to memory to signal a helper thread that the
             // main thread reached the loop in the WebAssembly program. When the helper
-            // thread reads {signal_value_} from memory, it registers the
+            // thread reads {signal_value} from memory, it registers the
             // InterruptCallback. Upon exeution, the InterruptCallback write into the
             // WebAssemblyMemory to end the loop in the WebAssembly program.
             let sigs = rt::room!(TestSignatures);
-            let isolate = WasmExecutionTestBase::InitIsolateOnce();
-            rt::local!(allocator, AccountingAllocator);
-            AccountingAllocator::ctor(allocator);
-            let _allocator = rt::guard(allocator);
-            rt::local!(zone, Zone);
-            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(zone);
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            WasmModuleBuilder::AddMemory(builder, 16);
-            let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
-            ExportAsMain(f);
+            let isolate = WasmExecutionTestBase::init_isolate_once();
+            rt::object!(allocator = AccountingAllocator::construct());
+            rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            WasmModuleBuilder::add_memory(builder, 16);
+            let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_v());
+            export_as_main(f);
             let mut code: [u8; 35] = [
-                kExprLoop as u8,
-                kVoidCode,
-                kExprI32Const as u8,
-                (((InterruptThread::interrupt_location_ * 4) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((((InterruptThread::interrupt_location_ * 4) >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((((InterruptThread::interrupt_location_ * 4) >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((((InterruptThread::interrupt_location_ * 4) >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((InterruptThread::interrupt_location_ * 4) >> 28) & ((1 << 7) - 1)) as u8,
-                LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
+                EXPR_LOOP as u8,
+                VOID_CODE,
+                EXPR_I32_CONST as u8,
+                (((InterruptThread::INTERRUPT_LOCATION * 4) & ((1 << 7) - 1)) | 0x80) as u8,
+                ((((InterruptThread::INTERRUPT_LOCATION * 4) >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                ((((InterruptThread::INTERRUPT_LOCATION * 4) >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                ((((InterruptThread::INTERRUPT_LOCATION * 4) >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((InterruptThread::INTERRUPT_LOCATION * 4) >> 28) & ((1 << 7) - 1)) as u8,
+                load_store_opcode_of(MachineType::Int32(), false) as u8,
                 0,
                 0,
-                kExprI32Eqz as u8,
-                kExprIf as u8,
-                kVoidCode,
-                kExprI32Const as u8,
+                EXPR_I32_EQZ as u8,
+                EXPR_IF as u8,
+                VOID_CODE,
+                EXPR_I32_CONST as u8,
                 0 & (1u8 << 7).wrapping_sub(1),
-                kExprI32Const as u8,
-                ((InterruptThread::signal_value_ & ((1 << 7) - 1)) | 0x80) as u8,
-                (((InterruptThread::signal_value_ >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((InterruptThread::signal_value_ >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((InterruptThread::signal_value_ >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((InterruptThread::signal_value_ >> 28) & ((1 << 7) - 1)) as u8,
-                LoadStoreOpcodeOf(MachineType::Int32(), true) as u8,
+                EXPR_I32_CONST as u8,
+                ((InterruptThread::SIGNAL_VALUE & ((1 << 7) - 1)) | 0x80) as u8,
+                (((InterruptThread::SIGNAL_VALUE >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((InterruptThread::SIGNAL_VALUE >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((InterruptThread::SIGNAL_VALUE >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                ((InterruptThread::SIGNAL_VALUE >> 28) & ((1 << 7) - 1)) as u8,
+                load_store_opcode_of(MachineType::Int32(), true) as u8,
                 0,
                 0,
-                kExprBr as u8,
+                EXPR_BR as u8,
                 1,
-                kExprEnd as u8,
-                kExprEnd as u8,
-                kExprI32Const as u8,
+                EXPR_END as u8,
+                EXPR_END as u8,
+                EXPR_I32_CONST as u8,
                 (121 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((121i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((121i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((121i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((121i32 >> 28) & ((1 << 7) - 1)) as u8,
             ];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 35]>() as u32);
-            WasmFunctionBuilder::Emit(f, kExprEnd);
-            let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
-            WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
+            WasmFunctionBuilder::emit_code_str(f, &raw mut code as *const u8, size_of::<[u8; 35]>() as u32);
+            WasmFunctionBuilder::emit(f, EXPR_END);
+            let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
+            WasmModuleBuilder::write_to(builder, &raw mut buffer);
             let _scope = rt::scoped(HandleScope::new(isolate));
-            rt::local!(thrower, ErrorThrower);
-            ErrorThrower::ctor(thrower, isolate, c"Test".as_ptr());
-            let _thrower = rt::guard(thrower);
-            let instance = CompileAndInstantiateForTesting(
+            rt::object!(thrower = ErrorThrower::construct(isolate, c"Test".as_ptr()));
+            let instance = compile_and_instantiate_for_testing(
                 isolate,
                 thrower,
-                VectorOf_ZoneBuffer_ref(&raw mut buffer).to_Vector_const_u8_u8(),
+                vector_of_ref::<ZoneBuffer, Vector<u8>, *mut u8>(&raw mut buffer).to_u8_vector(),
             )
-            .ToHandleChecked();
-            let mut backing_store = WasmMemoryObject::backing_store(
-                WasmTrustedInstanceData::memory_object(
-                    WasmInstanceObject::trusted_data(
-                        instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                        IsolateForSandbox::new_Isolate(isolate),
+            .to_handle_checked();
+            rt::scoped!(
+                CppGCManagedPtr<BackingStore>,
+                backing_store = WasmMemoryObject::backing_store(
+                    WasmTrustedInstanceData::memory_object(
+                        WasmInstanceObject::trusted_data(
+                            instance.arrow().arrow().arrow(),
+                            IsolateForSandbox::new::<Isolate>(isolate)
+                        )
+                        .arrow(),
+                        0
                     )
-                    .op_arrow(),
-                    0,
+                    .arrow()
                 )
-                .op_arrow(),
             );
-            let _backing_store = rt::guard(&raw mut backing_store);
             let memory_array =
-                BackingStore::buffer_start(CppGCManaged_Ptr::<BackingStore>::op_arrow(&raw mut backing_store))
-                    as *mut atomic_i32;
-            rt::local!(thread, InterruptThread);
-            InterruptThread::ctor(thread, isolate, memory_array);
-            let _thread = rt::guard(thread);
-            rt::check!(Thread::Start(thread as *mut Thread), V8_Fatal, c"thread.Start()");
-            CallWasmFunctionForTesting(
+                BackingStore::buffer_start(CppGCManagedPtr::<BackingStore>::arrow(&raw mut backing_store))
+                    as *mut AtomicI32;
+            rt::object!(thread = InterruptThread::construct(isolate, memory_array));
+            check!(Thread::start(thread as *mut Thread), c"thread.Start()");
+            call_wasm_function_for_testing(
                 isolate,
                 instance,
                 c"main".as_ptr(),
-                base_Vector_d161b::<DirectHandle<Object>>::new(),
-                std::ptr::null_mut::<unique_ptr_const_i8_array>(),
+                ConstVector::<DirectHandle<Object>>::new(),
+                std::ptr::null_mut::<UniquePtrI8ArrayConst>(),
             );
-            let address = memory_array.offset(InterruptThread::interrupt_location_ as isize) as usize;
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                InterruptThread::interrupt_value_,
-                ReadLittleEndianValue_usize::<i32>(address),
-            );
-            rt::check!(_cmp, V8_Fatal, c"InterruptThread::interrupt_value_ == ReadLittleEndianValue<int32_t>(address)");
+            let address = memory_array.offset(InterruptThread::INTERRUPT_LOCATION as isize) as usize;
+            let _cmp = cmp_eq_impl_i32(InterruptThread::INTERRUPT_VALUE, read_little_endian_value::<i32>(address));
+            rt::check!(_cmp, v8_fatal, c"InterruptThread::interrupt_value_ == ReadLittleEndianValue<int32_t>(address)");
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_TestInterruptLoop_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_WASM_MODULE_TEST_TEST_INTERRUPT_LOOP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_TestInterruptLoop_Test_test_info_() {
-    *RunWasmModuleTest_TestInterruptLoop_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_ac7b);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"TestInterruptLoop".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        320,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_WasmExecutionTestBase(),
-                SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
+pub unsafe fn start_run_wasm_module_test_test_interrupt_loop_test_test_info() {
+    *RUN_WASM_MODULE_TEST_TEST_INTERRUPT_LOOP_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestTestInterruptLoopTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"TestInterruptLoop".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     320,
-                ),
-                SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
-                    320,
-                ),
-                unique_ptr_ac7b::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_TestInterruptLoop_Test>>(
-                        TestFactoryImpl::<RunWasmModuleTest_TestInterruptLoop_Test>::internal_new_396ec(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
+                c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
+                320,
+            ),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
+                c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
+                320,
+            ),
+            UniquePtrRunWasmModuleTestTestInterruptLoopTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestTestInterruptLoopTest>>(TestFactoryImplVtable::<RunWasmModuleTestTestInterruptLoopTest>::new_run_wasm_module_test_test_interrupt_loop_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl RunWasmModuleTest_TestInterruptLoop_Test {
+impl RunWasmModuleTestTestInterruptLoopTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_TEST_INTERRUPT_LOOP_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestTestInterruptLoopTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestTestInterruptLoopTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestTestInterruptLoopTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestTestInterruptLoopTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestTestInterruptLoopTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestTestInterruptLoopTest),
+    pub setup: unsafe fn(*mut RunWasmModuleTestTestInterruptLoopTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static RUN_WASM_MODULE_TEST_TEST_INTERRUPT_LOOP_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestTestInterruptLoopTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmModuleTestTestInterruptLoopTestVtable {
+        destroy: RunWasmModuleTestTestInterruptLoopTest::destroy,
+        delete: |p0| unsafe {
+            RunWasmModuleTestTestInterruptLoopTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestTestInterruptLoopTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Regress577353387OneByteResource {
-    pub base: String__ExternalOneByteStringResource,
-    pub data_: basic_string<i8>,
-    pub disposed_: shared_ptr<bool>,
+    pub base: ExternalOneByteStringResource,
+    pub data: basic_string<i8>,
+    pub disposed: shared_ptr<bool>,
+}
+
+impl Regress577353387OneByteResource {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, length: usize, ch: i8, mut disposed: shared_ptr<bool>) {
+        let _disposed = rt::guard(&raw mut disposed);
+        *(this as *mut ExternalOneByteStringResource) = ExternalOneByteStringResource::new();
+        (*this).base.base.vptr = &raw const REGRESS577353387_ONE_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        <basic_string<i8>>::construct_with_n(&raw mut (*this).data, length, ch, rt::zeroed!(allocator<i8>));
+        (*this).disposed = <shared_ptr<bool>>::new_move(&raw mut disposed);
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.base.vptr = &raw const REGRESS577353387_ONE_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        fill::<__wrap_iter<*mut i8>, i8>(
+            <basic_string<i8>>::begin(&raw mut (*this).data),
+            <basic_string<i8>>::end(&raw mut (*this).data),
+            &(b'X' as i8),
+        );
+        if (*this).disposed.to_bool() {
+            *(*this).disposed.deref() = true;
+        }
+        <shared_ptr<bool>>::destroy(&raw mut (*this).disposed);
+        <basic_string<i8>>::destroy(&raw mut (*this).data);
+        ExternalOneByteStringResource::destroy(this as *mut ExternalOneByteStringResource);
+    }
+
+    #[inline]
+    pub unsafe fn data(this: *const Self) -> *const i8 { <basic_string<i8>>::data(&raw const (*this).data) }
+
+    #[inline]
+    pub unsafe fn length(this: *const Self) -> usize { <basic_string<i8>>::size(&raw const (*this).data) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Regress577353387OneByteResource_vtable {
+pub struct Regress577353387OneByteResourceVtable {
     pub destroy: unsafe fn(*mut Regress577353387OneByteResource),
     pub delete: unsafe fn(*mut Regress577353387OneByteResource),
-    pub IsCacheable: unsafe fn(*const Regress577353387OneByteResource) -> bool,
-    pub Unaccount: unsafe fn(*mut Regress577353387OneByteResource, *mut crate::include::v8_isolate::Isolate),
-    pub EstimateMemoryUsage: unsafe fn(*const Regress577353387OneByteResource) -> usize,
-    pub EstimateSharedMemoryUsage: unsafe fn(
-        *const Regress577353387OneByteResource,
-        *mut String__ExternalStringResourceBase_SharedMemoryUsageRecorder,
-    ),
-    pub Dispose: unsafe fn(*mut Regress577353387OneByteResource),
-    pub Lock: unsafe fn(*const Regress577353387OneByteResource),
-    pub Unlock: unsafe fn(*const Regress577353387OneByteResource),
+    pub is_cacheable: unsafe fn(*const Regress577353387OneByteResource) -> bool,
+    pub unaccount: unsafe fn(*mut Regress577353387OneByteResource, *mut v8_isolate::Isolate),
+    pub estimate_memory_usage: unsafe fn(*const Regress577353387OneByteResource) -> usize,
+    pub estimate_shared_memory_usage: unsafe fn(*const Regress577353387OneByteResource, *mut SharedMemoryUsageRecorder),
+    pub dispose: unsafe fn(*mut Regress577353387OneByteResource),
+    pub lock: unsafe fn(*const Regress577353387OneByteResource),
+    pub unlock: unsafe fn(*const Regress577353387OneByteResource),
     pub data: unsafe fn(*const Regress577353387OneByteResource) -> *const i8,
     pub length: unsafe fn(*const Regress577353387OneByteResource) -> usize,
 }
 
-pub static Regress577353387OneByteResource_VTABLE: rt::Const<(rt::VTable<Regress577353387OneByteResource_vtable>,)> =
+pub static REGRESS577353387_ONE_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<Regress577353387OneByteResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Regress577353387OneByteResource_vtable {
-            destroy: Regress577353387OneByteResource::dtor,
+        slots: Regress577353387OneByteResourceVtable {
+            destroy: Regress577353387OneByteResource::destroy,
             delete: |p0| unsafe {
-                Regress577353387OneByteResource::dtor(p0);
+                Regress577353387OneByteResource::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            IsCacheable: |p0| unsafe {
-                String__ExternalStringResourceBase::IsCacheable(p0 as *const String__ExternalStringResourceBase)
+            is_cacheable: |p0| unsafe {
+                ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase)
             },
-            Unaccount: |p0, p1| unsafe {
-                String__ExternalStringResourceBase::Unaccount(p0 as *mut String__ExternalStringResourceBase, p1)
+            unaccount: |p0, p1| unsafe {
+                ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1)
             },
-            EstimateMemoryUsage: |p0| unsafe {
-                String__ExternalStringResourceBase::EstimateMemoryUsage(p0 as *const String__ExternalStringResourceBase)
+            estimate_memory_usage: |p0| unsafe {
+                ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
             },
-            EstimateSharedMemoryUsage: |p0, p1| unsafe {
-                String__ExternalStringResourceBase::EstimateSharedMemoryUsage(
-                    p0 as *const String__ExternalStringResourceBase,
-                    p1,
-                )
+            estimate_shared_memory_usage: |p0, p1| unsafe {
+                ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
             },
-            Dispose: |p0| unsafe {
-                String__ExternalStringResourceBase::Dispose(p0 as *mut String__ExternalStringResourceBase)
-            },
-            Lock: |p0| unsafe {
-                String__ExternalStringResourceBase::Lock(p0 as *const String__ExternalStringResourceBase)
-            },
-            Unlock: |p0| unsafe {
-                String__ExternalStringResourceBase::Unlock(p0 as *const String__ExternalStringResourceBase)
-            },
+            dispose: |p0| unsafe { ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase) },
+            lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
+            unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
             data: Regress577353387OneByteResource::data,
             length: Regress577353387OneByteResource::length,
         },
     },));
 
-impl Regress577353387OneByteResource {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, length: usize, ch: i8, mut disposed: shared_ptr<bool>) {
-        let _disposed = rt::guard(&raw mut disposed);
-        *(this as *mut String__ExternalOneByteStringResource) = String__ExternalOneByteStringResource::new();
-        (*this).base.base.vptr = &raw const Regress577353387OneByteResource_VTABLE.0.0.slots as *const rt::Table;
-        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
-            &raw mut (*this).data_,
-            length,
-            ch,
-            rt::zeroed!(allocator<i8>),
-        );
-        (*this).disposed_ = <shared_ptr<bool>>::__Cr_new_T_8c1f9(&raw mut disposed);
-    }
+pub trait Construct<T>: Sized {
+    unsafe fn construct(this: *mut Self, length: usize, ch: T, disposed: shared_ptr<bool>);
+}
 
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.base.vptr = &raw const Regress577353387OneByteResource_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_fill_T_T_T_57_2509d::<i8>(
-            <basic_string<i8>>::__Cr_begin_97e26(&raw mut (*this).data_),
-            <basic_string<i8>>::end(&raw mut (*this).data_),
-            &(b'X' as i8),
-        );
-        if (*this).disposed_.__Cr_to_bool_const_8afed() {
-            *(*this).disposed_.op_deref() = true;
-        }
-        <shared_ptr<bool>>::dtor(&raw mut (*this).disposed_);
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).data_);
-        String__ExternalOneByteStringResource::dtor(this as *mut String__ExternalOneByteStringResource);
-    }
-
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *const i8 {
-        <basic_string<i8>>::__Cr_data_const_40dc9(&raw const (*this).data_)
-    }
-
-    #[inline]
-    pub unsafe fn length(this: *const Self) -> usize {
-        <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*this).data_)
+impl Construct<i8> for Regress577353387OneByteResource {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, length: usize, ch: i8, disposed: shared_ptr<bool>) {
+        Regress577353387OneByteResource::construct(this, length, ch, disposed)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Regress577353387TwoByteResource {
-    pub base: String__ExternalStringResource,
-    pub data_: vector_u16,
-    pub disposed_: shared_ptr<bool>,
+    pub base: ExternalStringResource,
+    pub data: VectorU16Allocator,
+    pub disposed: shared_ptr<bool>,
+}
+
+impl Regress577353387TwoByteResource {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, length: usize, ch: u16, mut disposed: shared_ptr<bool>) {
+        let _disposed = rt::guard(&raw mut disposed);
+        *(this as *mut ExternalStringResource) = ExternalStringResource::new();
+        (*this).base.base.vptr = &raw const REGRESS577353387_TWO_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        VectorU16Allocator::construct_with_x(&raw mut (*this).data, length, &raw const ch);
+        (*this).disposed = <shared_ptr<bool>>::new_move(&raw mut disposed);
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.base.vptr = &raw const REGRESS577353387_TWO_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        fill::<__wrap_iter<*mut u16>, u16>(
+            VectorU16Allocator::begin(&raw mut (*this).data),
+            VectorU16Allocator::end(&raw mut (*this).data),
+            &(b'X' as u16),
+        );
+        if (*this).disposed.to_bool() {
+            *(*this).disposed.deref() = true;
+        }
+        <shared_ptr<bool>>::destroy(&raw mut (*this).disposed);
+        VectorU16Allocator::destroy(&raw mut (*this).data);
+        ExternalStringResource::destroy(this as *mut ExternalStringResource);
+    }
+
+    #[inline]
+    pub unsafe fn data(this: *const Self) -> *const u16 { VectorU16Allocator::data_const(&raw const (*this).data) }
+
+    #[inline]
+    pub unsafe fn length(this: *const Self) -> usize { VectorU16Allocator::size(&raw const (*this).data) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Regress577353387TwoByteResource_vtable {
+pub struct Regress577353387TwoByteResourceVtable {
     pub destroy: unsafe fn(*mut Regress577353387TwoByteResource),
     pub delete: unsafe fn(*mut Regress577353387TwoByteResource),
-    pub IsCacheable: unsafe fn(*const Regress577353387TwoByteResource) -> bool,
-    pub Unaccount: unsafe fn(*mut Regress577353387TwoByteResource, *mut crate::include::v8_isolate::Isolate),
-    pub EstimateMemoryUsage: unsafe fn(*const Regress577353387TwoByteResource) -> usize,
-    pub EstimateSharedMemoryUsage: unsafe fn(
-        *const Regress577353387TwoByteResource,
-        *mut String__ExternalStringResourceBase_SharedMemoryUsageRecorder,
-    ),
-    pub Dispose: unsafe fn(*mut Regress577353387TwoByteResource),
-    pub Lock: unsafe fn(*const Regress577353387TwoByteResource),
-    pub Unlock: unsafe fn(*const Regress577353387TwoByteResource),
+    pub is_cacheable: unsafe fn(*const Regress577353387TwoByteResource) -> bool,
+    pub unaccount: unsafe fn(*mut Regress577353387TwoByteResource, *mut v8_isolate::Isolate),
+    pub estimate_memory_usage: unsafe fn(*const Regress577353387TwoByteResource) -> usize,
+    pub estimate_shared_memory_usage: unsafe fn(*const Regress577353387TwoByteResource, *mut SharedMemoryUsageRecorder),
+    pub dispose: unsafe fn(*mut Regress577353387TwoByteResource),
+    pub lock: unsafe fn(*const Regress577353387TwoByteResource),
+    pub unlock: unsafe fn(*const Regress577353387TwoByteResource),
     pub data: unsafe fn(*const Regress577353387TwoByteResource) -> *const u16,
     pub length: unsafe fn(*const Regress577353387TwoByteResource) -> usize,
 }
 
-pub static Regress577353387TwoByteResource_VTABLE: rt::Const<(rt::VTable<Regress577353387TwoByteResource_vtable>,)> =
+pub static REGRESS577353387_TWO_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<Regress577353387TwoByteResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Regress577353387TwoByteResource_vtable {
-            destroy: Regress577353387TwoByteResource::dtor,
+        slots: Regress577353387TwoByteResourceVtable {
+            destroy: Regress577353387TwoByteResource::destroy,
             delete: |p0| unsafe {
-                Regress577353387TwoByteResource::dtor(p0);
+                Regress577353387TwoByteResource::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            IsCacheable: |p0| unsafe {
-                String__ExternalStringResourceBase::IsCacheable(p0 as *const String__ExternalStringResourceBase)
+            is_cacheable: |p0| unsafe {
+                ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase)
             },
-            Unaccount: |p0, p1| unsafe {
-                String__ExternalStringResourceBase::Unaccount(p0 as *mut String__ExternalStringResourceBase, p1)
+            unaccount: |p0, p1| unsafe {
+                ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1)
             },
-            EstimateMemoryUsage: |p0| unsafe {
-                String__ExternalStringResourceBase::EstimateMemoryUsage(p0 as *const String__ExternalStringResourceBase)
+            estimate_memory_usage: |p0| unsafe {
+                ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
             },
-            EstimateSharedMemoryUsage: |p0, p1| unsafe {
-                String__ExternalStringResourceBase::EstimateSharedMemoryUsage(
-                    p0 as *const String__ExternalStringResourceBase,
-                    p1,
-                )
+            estimate_shared_memory_usage: |p0, p1| unsafe {
+                ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
             },
-            Dispose: |p0| unsafe {
-                String__ExternalStringResourceBase::Dispose(p0 as *mut String__ExternalStringResourceBase)
-            },
-            Lock: |p0| unsafe {
-                String__ExternalStringResourceBase::Lock(p0 as *const String__ExternalStringResourceBase)
-            },
-            Unlock: |p0| unsafe {
-                String__ExternalStringResourceBase::Unlock(p0 as *const String__ExternalStringResourceBase)
-            },
+            dispose: |p0| unsafe { ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase) },
+            lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
+            unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
             data: Regress577353387TwoByteResource::data,
             length: Regress577353387TwoByteResource::length,
         },
     },));
 
-impl Regress577353387TwoByteResource {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, length: usize, ch: u16, mut disposed: shared_ptr<bool>) {
-        let _disposed = rt::guard(&raw mut disposed);
-        *(this as *mut String__ExternalStringResource) = String__ExternalStringResource::new();
-        (*this).base.base.vptr = &raw const Regress577353387TwoByteResource_VTABLE.0.0.slots as *const rt::Table;
-        vector_u16::__Cr_ctor_usize_T_ba0b3(&raw mut (*this).data_, length, &raw const ch);
-        (*this).disposed_ = <shared_ptr<bool>>::__Cr_new_T_8c1f9(&raw mut disposed);
+impl Construct<u16> for Regress577353387TwoByteResource {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, length: usize, ch: u16, disposed: shared_ptr<bool>) {
+        Regress577353387TwoByteResource::construct(this, length, ch, disposed)
     }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.base.vptr = &raw const Regress577353387TwoByteResource_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_fill_T_T_T_57_2509d::<u16>(
-            vector_u16::begin(&raw mut (*this).data_),
-            vector_u16::end(&raw mut (*this).data_),
-            &(b'X' as u16),
-        );
-        if (*this).disposed_.__Cr_to_bool_const_8afed() {
-            *(*this).disposed_.op_deref() = true;
-        }
-        <shared_ptr<bool>>::dtor(&raw mut (*this).disposed_);
-        vector_u16::__Cr_dtor_6810b(&raw mut (*this).data_);
-        String__ExternalStringResource::dtor(this as *mut String__ExternalStringResource);
-    }
-
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *const u16 { vector_u16::data_const(&raw const (*this).data_) }
-
-    #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { vector_u16::size(&raw const (*this).data_) }
 }
 
-pub unsafe fn MakeOldOneByteString(isolate: *mut Isolate, length: i32, ch: u8) -> DirectHandle<SeqOneByteString> {
-    let str_ = DirectHandle::<SeqOneByteString>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
+pub unsafe fn make_old_one_byte_string(isolate: *mut Isolate, length: i32, ch: u8) -> DirectHandle<SeqOneByteString> {
+    let str_ = DirectHandle::<SeqOneByteString>::from_handle(
+        FactoryBase::<Factory>::new_raw_one_byte_string(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             length as u32,
-            allocation_type::kOld,
+            AllocationType::Old,
             AllocationHint::new(),
         )
-        .ToHandleChecked(),
+        .to_handle_checked(),
     );
-    let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-    fill_n::<u8>(
-        SeqOneByteString::GetChars(str_.op_arrow().internal_op_arrow_const_e867b().op_arrow(), no_gc),
-        length,
-        &raw const ch,
-    );
+    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    fill_n::<*mut u8, i32, u8>(SeqOneByteString::get_chars(str_.arrow().arrow().arrow(), no_gc), length, &raw const ch);
     str_
 }
 
-pub unsafe fn MakeOldTwoByteString(isolate: *mut Isolate, length: i32, ch: u16) -> DirectHandle<SeqTwoByteString> {
-    let str_ = DirectHandle::<SeqTwoByteString>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
+pub unsafe fn make_old_two_byte_string(isolate: *mut Isolate, length: i32, ch: u16) -> DirectHandle<SeqTwoByteString> {
+    let str_ = DirectHandle::<SeqTwoByteString>::from_handle(
+        FactoryBase::<Factory>::new_raw_two_byte_string(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             length as u32,
-            allocation_type::kOld,
+            AllocationType::Old,
             AllocationHint::new(),
         )
-        .ToHandleChecked(),
+        .to_handle_checked(),
     );
-    let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-    fill_n::<u16>(
-        SeqTwoByteString::GetChars(str_.op_arrow().internal_op_arrow_const_e867b().op_arrow(), no_gc),
+    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    fill_n::<*mut u16, i32, u16>(
+        SeqTwoByteString::get_chars(str_.arrow().arrow().arrow(), no_gc),
         length,
         &raw const ch,
     );
@@ -1956,535 +1867,454 @@ pub unsafe fn MakeOldTwoByteString(isolate: *mut Isolate, length: i32, ch: u16) 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Regress577353387State {
-    pub str_one_byte: Global<String_>,
-    pub str_two_byte: Global<String_>,
-    pub str_thin: Global<String_>,
-    pub str_seq_to_thin: Global<String_>,
-    pub str_ext_to_thin: Global<String_>,
-    pub str_ext_miss: Global<String_>,
-    pub res_one_byte: unique_ptr_Regress577353387OneByteResource,
-    pub res_two_byte: unique_ptr_Regress577353387TwoByteResource,
-    pub res_thin: unique_ptr_Regress577353387OneByteResource,
+    pub str_one_byte: Global<String>,
+    pub str_two_byte: Global<String>,
+    pub str_thin: Global<String>,
+    pub str_seq_to_thin: Global<String>,
+    pub str_ext_to_thin: Global<String>,
+    pub str_ext_miss: Global<String>,
+    pub res_one_byte: UniquePtrRegress577353387OneByteResource,
+    pub res_two_byte: UniquePtrRegress577353387TwoByteResource,
+    pub res_thin: UniquePtrRegress577353387OneByteResource,
     pub ext_hit_disposed: shared_ptr<bool>,
     pub ext_miss_disposed: shared_ptr<bool>,
     pub interrupt_count: i32,
-}
-
-impl rt::Destroy for Regress577353387State {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Regress577353387State) { Regress577353387State::dtor(this) }
 }
 
 impl Regress577353387State {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            str_one_byte: Global::<String_>::new(),
-            str_two_byte: Global::<String_>::new(),
-            str_thin: Global::<String_>::new(),
-            str_seq_to_thin: Global::<String_>::new(),
-            str_ext_to_thin: Global::<String_>::new(),
-            str_ext_miss: Global::<String_>::new(),
-            res_one_byte: unique_ptr_Regress577353387OneByteResource::new_157(),
-            res_two_byte: unique_ptr_Regress577353387TwoByteResource::new_157(),
-            res_thin: unique_ptr_Regress577353387OneByteResource::new_157(),
-            ext_hit_disposed: <shared_ptr<bool>>::__Cr_new_2f63b(),
-            ext_miss_disposed: <shared_ptr<bool>>::__Cr_new_2f63b(),
+            str_one_byte: Global::<String>::new(),
+            str_two_byte: Global::<String>::new(),
+            str_thin: Global::<String>::new(),
+            str_seq_to_thin: Global::<String>::new(),
+            str_ext_to_thin: Global::<String>::new(),
+            str_ext_miss: Global::<String>::new(),
+            res_one_byte: UniquePtrRegress577353387OneByteResource::new(),
+            res_two_byte: UniquePtrRegress577353387TwoByteResource::new(),
+            res_thin: UniquePtrRegress577353387OneByteResource::new(),
+            ext_hit_disposed: <shared_ptr<bool>>::new(),
+            ext_miss_disposed: <shared_ptr<bool>>::new(),
             interrupt_count: 0,
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        <shared_ptr<bool>>::dtor(&raw mut (*this).ext_miss_disposed);
-        <shared_ptr<bool>>::dtor(&raw mut (*this).ext_hit_disposed);
-        unique_ptr_Regress577353387OneByteResource::__Cr_dtor_05ddc(&raw mut (*this).res_thin);
-        unique_ptr_Regress577353387TwoByteResource::__Cr_dtor_88c63(&raw mut (*this).res_two_byte);
-        unique_ptr_Regress577353387OneByteResource::__Cr_dtor_05ddc(&raw mut (*this).res_one_byte);
-        Global::<String_>::dtor(&raw mut (*this).str_ext_miss);
-        Global::<String_>::dtor(&raw mut (*this).str_ext_to_thin);
-        Global::<String_>::dtor(&raw mut (*this).str_seq_to_thin);
-        Global::<String_>::dtor(&raw mut (*this).str_thin);
-        Global::<String_>::dtor(&raw mut (*this).str_two_byte);
-        Global::<String_>::dtor(&raw mut (*this).str_one_byte);
+    pub unsafe fn destroy(this: *mut Self) {
+        <shared_ptr<bool>>::destroy(&raw mut (*this).ext_miss_disposed);
+        <shared_ptr<bool>>::destroy(&raw mut (*this).ext_hit_disposed);
+        UniquePtrRegress577353387OneByteResource::destroy::<(), (), ()>(&raw mut (*this).res_thin);
+        UniquePtrRegress577353387TwoByteResource::destroy::<(), (), ()>(&raw mut (*this).res_two_byte);
+        UniquePtrRegress577353387OneByteResource::destroy::<(), (), ()>(&raw mut (*this).res_one_byte);
+        Global::<String>::destroy(&raw mut (*this).str_ext_miss);
+        Global::<String>::destroy(&raw mut (*this).str_ext_to_thin);
+        Global::<String>::destroy(&raw mut (*this).str_seq_to_thin);
+        Global::<String>::destroy(&raw mut (*this).str_thin);
+        Global::<String>::destroy(&raw mut (*this).str_two_byte);
+        Global::<String>::destroy(&raw mut (*this).str_one_byte);
     }
 
-    pub const kStringLen: i32 = 64;
+    pub const STRING_LEN: i32 = 64;
 
     #[inline]
-    pub unsafe fn SetupCallback(info: *const FunctionCallbackInfo<Value>) {
-        rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-        let state = External::Value(
-            Local::<External>::op_arrow(
-                &FunctionCallbackInfo::<Value>::DataV2::<
-                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kTargetIndex },
-                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                >(info)
-                .v8_As_const_432_fa655::<External>(),
-            ),
-            kExternalPointerTypeTagDefault,
+    pub unsafe fn setup_callback(info: *const FunctionCallbackInfo<Value>) {
+        check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
+        let state = External::value(
+            Local::<External>::arrow(&FunctionCallbackInfo::<Value>::data_v2(info).as_external()),
+            EXTERNAL_POINTER_TYPE_TAG_DEFAULT,
         ) as *mut Self;
-        crate::include::v8_isolate::Isolate::RequestInterrupt(
-            FunctionCallbackInfo::<Value>::GetIsolate::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info),
-            Some(Self::OnInterrupt),
+        v8_isolate::Isolate::request_interrupt(
+            FunctionCallbackInfo::<Value>::get_isolate(info),
+            Some(Self::on_interrupt),
             state as *mut rt::c_void,
         );
     }
 
     #[inline]
-    pub unsafe fn OnInterrupt(v8_isolate: *mut crate::include::v8_isolate::Isolate, data: *mut rt::c_void) {
+    pub unsafe fn on_interrupt(v8_isolate: *mut v8_isolate::Isolate, data: *mut rt::c_void) {
         let state = data as *mut Self;
         let isolate = v8_isolate as *mut Isolate;
-        rt::check!(Isolate::is_executing_api_interrupt(isolate), V8_Fatal, c"isolate->is_executing_api_interrupt()");
-        let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(v8_isolate));
+        check!(Isolate::is_executing_api_interrupt(isolate), c"isolate->is_executing_api_interrupt()");
+        let _scope = rt::scoped(v8_local_handle::HandleScope::new(v8_isolate));
         (*state).interrupt_count = (*state).interrupt_count.wrapping_add(1);
-        let s_one_byte = PersistentBase::<String_>::Get(&raw const (*state).str_one_byte.base, v8_isolate);
-        let s_two_byte = PersistentBase::<String_>::Get(&raw const (*state).str_two_byte.base, v8_isolate);
-        let s_thin = PersistentBase::<String_>::Get(&raw const (*state).str_thin.base, v8_isolate);
-        let s_seq_to_thin = PersistentBase::<String_>::Get(&raw const (*state).str_seq_to_thin.base, v8_isolate);
-        let s_ext_to_thin = PersistentBase::<String_>::Get(&raw const (*state).str_ext_to_thin.base, v8_isolate);
-        let s_ext_miss = PersistentBase::<String_>::Get(&raw const (*state).str_ext_miss.base, v8_isolate);
-        rt::check!(
-            IsThinString_Tagged_HeapObject(
-                Utils::OpenDirectHandle_String__ptr(Local::<String_>::op_deref(&raw const s_thin), false)
-                    .internal_op_deref_const_6bcd5()
-                    .base
+        let s_one_byte = PersistentBase::<String>::get(&raw const (*state).str_one_byte.base, v8_isolate);
+        let s_two_byte = PersistentBase::<String>::get(&raw const (*state).str_two_byte.base, v8_isolate);
+        let s_thin = PersistentBase::<String>::get(&raw const (*state).str_thin.base, v8_isolate);
+        let s_seq_to_thin = PersistentBase::<String>::get(&raw const (*state).str_seq_to_thin.base, v8_isolate);
+        let s_ext_to_thin = PersistentBase::<String>::get(&raw const (*state).str_ext_to_thin.base, v8_isolate);
+        let s_ext_miss = PersistentBase::<String>::get(&raw const (*state).str_ext_miss.base, v8_isolate);
+        check!(
+            is_thin_string_heap_object(
+                Utils::open_direct_handle_string(Local::<String>::deref(&raw const s_thin)).deref().base
             ),
-            V8_Fatal,
             c"IsThinString(*v8::Utils::OpenDirectHandle(*s_thin))"
         );
         // 1. In-place externalization must be disallowed during API interrupts.
-        rt::check!(
-            !String_::CanMakeExternal(Local::<String_>::op_arrow(&raw const s_one_byte), String_::ONE_BYTE_ENCODING),
-            V8_Fatal,
+        check!(
+            !String::can_make_external(
+                Local::<String>::arrow(&raw const s_one_byte),
+                StringEncoding::ONE_BYTE_ENCODING
+            ),
             c"!s_one_byte->CanMakeExternal(v8::String::Encoding::ONE_BYTE_ENCODING)"
         );
-        rt::check!(
-            !String_::MakeExternal_Isolate_ptr_ExternalOneByteStringResource_ptr(
-                Local::<String_>::op_arrow(&raw const s_one_byte),
+        check!(
+            !String::make_external_isolate_external_one_byte_string_resource(
+                Local::<String>::arrow(&raw const s_one_byte),
                 v8_isolate,
-                (*state).res_one_byte.get() as *mut String__ExternalOneByteStringResource
+                (*state).res_one_byte.get() as *mut ExternalOneByteStringResource
             ),
-            V8_Fatal,
             c"!s_one_byte->MakeExternal(v8_isolate, state->res_one_byte.get())"
         );
-        rt::check!(
-            !String_::CanMakeExternal(Local::<String_>::op_arrow(&raw const s_two_byte), String_::TWO_BYTE_ENCODING),
-            V8_Fatal,
+        check!(
+            !String::can_make_external(
+                Local::<String>::arrow(&raw const s_two_byte),
+                StringEncoding::TWO_BYTE_ENCODING
+            ),
             c"!s_two_byte->CanMakeExternal(v8::String::Encoding::TWO_BYTE_ENCODING)"
         );
-        rt::check!(
-            !String_::MakeExternal_Isolate_ptr_ExternalStringResource_ptr(
-                Local::<String_>::op_arrow(&raw const s_two_byte),
+        check!(
+            !String::make_external_isolate(
+                Local::<String>::arrow(&raw const s_two_byte),
                 v8_isolate,
-                (*state).res_two_byte.get() as *mut String__ExternalStringResource
+                (*state).res_two_byte.get() as *mut ExternalStringResource
             ),
-            V8_Fatal,
             c"!s_two_byte->MakeExternal(v8_isolate, state->res_two_byte.get())"
         );
-        rt::check!(
-            !String_::CanMakeExternal(Local::<String_>::op_arrow(&raw const s_thin), String_::ONE_BYTE_ENCODING),
-            V8_Fatal,
+        check!(
+            !String::can_make_external(Local::<String>::arrow(&raw const s_thin), StringEncoding::ONE_BYTE_ENCODING),
             c"!s_thin->CanMakeExternal(v8::String::Encoding::ONE_BYTE_ENCODING)"
         );
-        rt::check!(
-            !String_::MakeExternal_Isolate_ptr_ExternalOneByteStringResource_ptr(
-                Local::<String_>::op_arrow(&raw const s_thin),
+        check!(
+            !String::make_external_isolate_external_one_byte_string_resource(
+                Local::<String>::arrow(&raw const s_thin),
                 v8_isolate,
-                (*state).res_thin.get() as *mut String__ExternalOneByteStringResource
+                (*state).res_thin.get() as *mut ExternalOneByteStringResource
             ),
-            V8_Fatal,
             c"!s_thin->MakeExternal(v8_isolate, state->res_thin.get())"
         );
         // 2. Internalizing strings (on both StringTable hits and kCopy misses) must
         // skip MakeThin during API interrupts.
-        let int_seq = String_::InternalizeString(Local::<String_>::op_arrow(&raw const s_seq_to_thin), v8_isolate);
-        let int_ext_hit = String_::InternalizeString(Local::<String_>::op_arrow(&raw const s_ext_to_thin), v8_isolate);
-        let int_ext_miss = String_::InternalizeString(Local::<String_>::op_arrow(&raw const s_ext_miss), v8_isolate);
-        rt::check!(
-            IsInternalizedString_Tagged_HeapObject(
-                Utils::OpenDirectHandle_String__ptr(Local::<String_>::op_deref(&raw const int_seq), false)
-                    .internal_op_deref_const_6bcd5()
-                    .base
+        let int_seq = String::internalize_string(Local::<String>::arrow(&raw const s_seq_to_thin), v8_isolate);
+        let int_ext_hit = String::internalize_string(Local::<String>::arrow(&raw const s_ext_to_thin), v8_isolate);
+        let int_ext_miss = String::internalize_string(Local::<String>::arrow(&raw const s_ext_miss), v8_isolate);
+        check!(
+            is_internalized_string_heap_object(
+                Utils::open_direct_handle_string(Local::<String>::deref(&raw const int_seq)).deref().base
             ),
-            V8_Fatal,
             c"IsInternalizedString(*v8::Utils::OpenDirectHandle(*int_seq))"
         );
-        rt::check!(
-            IsInternalizedString_Tagged_HeapObject(
-                Utils::OpenDirectHandle_String__ptr(Local::<String_>::op_deref(&raw const int_ext_hit), false)
-                    .internal_op_deref_const_6bcd5()
-                    .base
+        check!(
+            is_internalized_string_heap_object(
+                Utils::open_direct_handle_string(Local::<String>::deref(&raw const int_ext_hit)).deref().base
             ),
-            V8_Fatal,
             c"IsInternalizedString(*v8::Utils::OpenDirectHandle(*int_ext_hit))"
         );
-        rt::check!(
-            IsInternalizedString_Tagged_HeapObject(
-                Utils::OpenDirectHandle_String__ptr(Local::<String_>::op_deref(&raw const int_ext_miss), false)
-                    .internal_op_deref_const_6bcd5()
-                    .base
+        check!(
+            is_internalized_string_heap_object(
+                Utils::open_direct_handle_string(Local::<String>::deref(&raw const int_ext_miss)).deref().base
             ),
-            V8_Fatal,
             c"IsInternalizedString(*v8::Utils::OpenDirectHandle(*int_ext_miss))"
         );
-        rt::check!(
-            !IsThinString_Tagged_HeapObject(
-                Utils::OpenDirectHandle_String__ptr(Local::<String_>::op_deref(&raw const s_seq_to_thin), false)
-                    .internal_op_deref_const_6bcd5()
-                    .base
+        check!(
+            !is_thin_string_heap_object(
+                Utils::open_direct_handle_string(Local::<String>::deref(&raw const s_seq_to_thin)).deref().base
             ),
-            V8_Fatal,
             c"!IsThinString(*v8::Utils::OpenDirectHandle(*s_seq_to_thin))"
         );
-        rt::check!(
-            !IsThinString_Tagged_HeapObject(
-                Utils::OpenDirectHandle_String__ptr(Local::<String_>::op_deref(&raw const s_ext_to_thin), false)
-                    .internal_op_deref_const_6bcd5()
-                    .base
+        check!(
+            !is_thin_string_heap_object(
+                Utils::open_direct_handle_string(Local::<String>::deref(&raw const s_ext_to_thin)).deref().base
             ),
-            V8_Fatal,
             c"!IsThinString(*v8::Utils::OpenDirectHandle(*s_ext_to_thin))"
         );
-        rt::check!(
-            !IsThinString_Tagged_HeapObject(
-                Utils::OpenDirectHandle_String__ptr(Local::<String_>::op_deref(&raw const s_ext_miss), false)
-                    .internal_op_deref_const_6bcd5()
-                    .base
+        check!(
+            !is_thin_string_heap_object(
+                Utils::open_direct_handle_string(Local::<String>::deref(&raw const s_ext_miss)).deref().base
             ),
-            V8_Fatal,
             c"!IsThinString(*v8::Utils::OpenDirectHandle(*s_ext_miss))"
         );
-        rt::check!(!*(*state).ext_hit_disposed.op_deref(), V8_Fatal, c"!*state->ext_hit_disposed");
-        rt::check!(!*(*state).ext_miss_disposed.op_deref(), V8_Fatal, c"!*state->ext_miss_disposed");
-        rt::local!(buf, [u16; Self::kStringLen as usize]);
-        String_::Write(
-            Local::<String_>::op_arrow(&raw const int_ext_miss),
+        check!(!*(*state).ext_hit_disposed.deref(), c"!*state->ext_hit_disposed");
+        check!(!*(*state).ext_miss_disposed.deref(), c"!*state->ext_miss_disposed");
+        rt::local!(buf, [u16; Self::STRING_LEN as usize]);
+        String::write(
+            Local::<String>::arrow(&raw const int_ext_miss),
             v8_isolate,
             0,
-            Self::kStringLen as u32,
+            Self::STRING_LEN as u32,
             buf as *mut u16,
-            String__WriteFlags::kNone as i32,
+            WriteFlags::NONE as i32,
         );
-        let _cmp = CmpEQImpl_i8_u16(b'F' as i8, (*buf)[4]);
-        rt::check!(_cmp, V8_Fatal, c"'F' == buf[4]");
-        InvokeMemoryReducingMajorGCs(isolate);
-        Heap::EnsureSweepingCompleted(
+        let _cmp = cmp_eq_impl_i8(b'F' as i8, (*buf)[4]);
+        rt::check!(_cmp, v8_fatal, c"'F' == buf[4]");
+        invoke_memory_reducing_major_gcs(isolate);
+        Heap::ensure_sweeping_completed(
             Isolate::heap(isolate),
-            heap_sweeping_forced_finalization_mode::kUnifiedHeap,
-            complete_sweeping_reason::kTesting,
+            SweepingForcedFinalizationMode::UnifiedHeap,
+            CompleteSweepingReason::Testing,
         );
-        rt::check!(!*(*state).ext_hit_disposed.op_deref(), V8_Fatal, c"!*state->ext_hit_disposed");
-        rt::check!(!*(*state).ext_miss_disposed.op_deref(), V8_Fatal, c"!*state->ext_miss_disposed");
+        check!(!*(*state).ext_hit_disposed.deref(), c"!*state->ext_hit_disposed");
+        check!(!*(*state).ext_miss_disposed.deref(), c"!*state->ext_miss_disposed");
     }
+}
+
+impl rt::Destroy for Regress577353387State {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Regress577353387State) { Regress577353387State::destroy(this) }
 }
 
 /// Regression test for https://crbug.com/577353387: API interrupts firing at a
 /// Wasm loop stack check must not externalize strings in place or transition
-/// strings to ThinStrings while hoisted StringPrepareForGetCodeUnit pointers
+/// strings to ThinStrings while hoisted string_prepare_for_get_code_unit pointers
 /// remain live across loop back edges.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Regress577353387_Test {
+pub struct RunWasmModuleTestRegress577353387Test {
     pub base: WasmExecutionTestBase,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Regress577353387_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_Regress577353387_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_Regress577353387_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_Regress577353387_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_Regress577353387_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_Regress577353387_Test),
-    pub Setup: unsafe fn(*mut RunWasmModuleTest_Regress577353387_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_Regress577353387_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_Regress577353387_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_Regress577353387_Test_vtable {
-        destroy: RunWasmModuleTest_Regress577353387_Test::dtor,
-        delete: |p0| unsafe {
-            RunWasmModuleTest_Regress577353387_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_Regress577353387_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl RunWasmModuleTest_Regress577353387_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_Regress577353387_Test_VTABLE.0.0.slots as *const rt::Table;
-        // Regression test for https://crbug.com/577353387: API interrupts firing at a
-        // Wasm loop stack check must not externalize strings in place or transition
-        // strings to ThinStrings while hoisted StringPrepareForGetCodeUnit pointers
-        // remain live across loop back edges.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        if (*v8_flags.p()).jitless.to_bool() {
+impl RunWasmModuleTestRegress577353387Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        if (*V8_FLAGS.p()).jitless.to_bool() {
             return;
         }
-        rt::local!(no_liftoff, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_liftoff, &raw mut (*v8_flags.p()).liftoff, false);
-        let _no_liftoff = rt::guard(no_liftoff);
-        rt::local!(no_liftoff_only, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_liftoff_only, &raw mut (*v8_flags.p()).liftoff_only, false);
-        let _no_liftoff_only = rt::guard(no_liftoff_only);
-        rt::local!(no_wasm_deopt, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_wasm_deopt, &raw mut (*v8_flags.p()).wasm_deopt, false);
-        let _no_wasm_deopt = rt::guard(no_wasm_deopt);
+        rt::object!(no_liftoff = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).liftoff, false));
+        rt::object!(no_liftoff_only = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).liftoff_only, false));
+        rt::object!(no_wasm_deopt = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_deopt, false));
         {
-            let isolate = WasmExecutionTestBase::InitIsolateOnce();
-            let v8_isolate = isolate as *mut crate::include::v8_isolate::Isolate;
+            let isolate = WasmExecutionTestBase::init_isolate_once();
+            let v8_isolate = isolate as *mut v8_isolate::Isolate;
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let context = crate::include::v8_isolate::Isolate::GetCurrentContext(v8_isolate);
-            rt::local!(allocator, AccountingAllocator);
-            AccountingAllocator::ctor(allocator);
-            let _allocator = rt::guard(allocator);
-            rt::local!(zone, Zone);
-            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(zone);
+            let context = v8_isolate::Isolate::get_current_context(v8_isolate);
+            rt::object!(allocator = AccountingAllocator::construct());
+            rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
             let sigs = rt::room!(TestSignatures);
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            let setup_idx = WasmModuleBuilder::AddImport_FunctionSig_ptr(
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            let setup_idx = WasmModuleBuilder::add_import_function_sig(
                 builder,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"setup".as_ptr(),
-                    __size_: 5,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"setup".as_ptr(),
+                    __size: 5,
                     _of: std::marker::PhantomData,
                 },
                 TestSignatures::v_v(),
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"env".as_ptr(),
-                    __size_: 3,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"env".as_ptr(),
+                    __size: 3,
                     _of: std::marker::PhantomData,
                 },
                 false,
-                wasm_module_builder_import_encoding::kRegular,
+                ImportEncoding::Regular,
             );
             let mut char_code_at_types: [ValueType; 3] =
-                [kWasmI32.to_ValueType(), kWasmExternRef.base.to_ValueType(), kWasmI32.to_ValueType()];
+                [WASM_I32.to_value_type(), WASM_EXTERN_REF.base.to_value_type(), WASM_I32.to_value_type()];
             let char_code_at_sig = Signature::<ValueType>::new(1, 2, &raw mut char_code_at_types as *const ValueType);
-            let char_code_at_idx = WasmModuleBuilder::AddImport_FunctionSig_ptr(
+            let char_code_at_idx = WasmModuleBuilder::add_import_function_sig(
                 builder,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"charCodeAt".as_ptr(),
-                    __size_: 10,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"charCodeAt".as_ptr(),
+                    __size: 10,
                     _of: std::marker::PhantomData,
                 },
                 &raw const char_code_at_sig,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"wasm:js-string".as_ptr(),
-                    __size_: 14,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"wasm:js-string".as_ptr(),
+                    __size: 14,
                     _of: std::marker::PhantomData,
                 },
                 false,
-                wasm_module_builder_import_encoding::kRegular,
+                ImportEncoding::Regular,
             );
             let mut probe_types: [ValueType; 7] = [
-                kWasmI32.to_ValueType(),
-                kWasmExternRef.base.to_ValueType(),
-                kWasmExternRef.base.to_ValueType(),
-                kWasmExternRef.base.to_ValueType(),
-                kWasmExternRef.base.to_ValueType(),
-                kWasmExternRef.base.to_ValueType(),
-                kWasmExternRef.base.to_ValueType(),
+                WASM_I32.to_value_type(),
+                WASM_EXTERN_REF.base.to_value_type(),
+                WASM_EXTERN_REF.base.to_value_type(),
+                WASM_EXTERN_REF.base.to_value_type(),
+                WASM_EXTERN_REF.base.to_value_type(),
+                WASM_EXTERN_REF.base.to_value_type(),
+                WASM_EXTERN_REF.base.to_value_type(),
             ];
             let probe_sig = Signature::<ValueType>::new(1, 6, &raw mut probe_types as *const ValueType);
-            let probe = WasmModuleBuilder::AddFunction(builder, &raw const probe_sig);
-            WasmModuleBuilder::AddExport(
+            let probe = WasmModuleBuilder::add_function(builder, &raw const probe_sig);
+            WasmModuleBuilder::add_export(
                 builder,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"probe".as_ptr(),
-                    __size_: 5,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"probe".as_ptr(),
+                    __size: 5,
                     _of: std::marker::PhantomData,
                 },
                 probe,
             );
-            let loop_i = WasmFunctionBuilder::AddLocal(probe, kWasmI32.to_ValueType()) as u16;
-            let sum = WasmFunctionBuilder::AddLocal(probe, kWasmI32.to_ValueType()) as u16;
+            let loop_i = WasmFunctionBuilder::add_local(probe, WASM_I32.to_value_type()) as u16;
+            let sum = WasmFunctionBuilder::add_local(probe, WASM_I32.to_value_type()) as u16;
             // 1. Schedule an API interrupt via `setup()`.
             // 2. Hoist `StringPrepareForGetCodeUnit` for all 6 strings before the loop.
             // 3. Loop 3 times: the loop stack check fires `OnInterrupt` while cached
-            //    `StringPrepareForGetCodeUnit` pointers remain live, then reads
+            //    `string_prepare_for_get_code_unit` pointers remain live, then reads
             //    character offset 4 bytes into the payload (index 4 for one-byte, index
             //    2 for two-byte) of each string.
             let mut code: [u8; 110] = [
-                kExprCallFunction as u8,
+                EXPR_CALL_FUNCTION as u8,
                 setup_idx as u8,
-                kExprLocalGet as u8,
+                EXPR_LOCAL_GET as u8,
                 0,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 0 & (1u8 << 7).wrapping_sub(1),
-                kExprCallFunction as u8,
+                EXPR_CALL_FUNCTION as u8,
                 char_code_at_idx as u8,
-                kExprLocalGet as u8,
+                EXPR_LOCAL_GET as u8,
                 1,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 0 & (1u8 << 7).wrapping_sub(1),
-                kExprCallFunction as u8,
+                EXPR_CALL_FUNCTION as u8,
                 char_code_at_idx as u8,
-                kExprLocalGet as u8,
+                EXPR_LOCAL_GET as u8,
                 2,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 0 & (1u8 << 7).wrapping_sub(1),
-                kExprCallFunction as u8,
+                EXPR_CALL_FUNCTION as u8,
                 char_code_at_idx as u8,
-                kExprLocalGet as u8,
+                EXPR_LOCAL_GET as u8,
                 3,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 0 & (1u8 << 7).wrapping_sub(1),
-                kExprCallFunction as u8,
+                EXPR_CALL_FUNCTION as u8,
                 char_code_at_idx as u8,
-                kExprLocalGet as u8,
+                EXPR_LOCAL_GET as u8,
                 4,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 0 & (1u8 << 7).wrapping_sub(1),
-                kExprCallFunction as u8,
+                EXPR_CALL_FUNCTION as u8,
                 char_code_at_idx as u8,
-                kExprLocalGet as u8,
+                EXPR_LOCAL_GET as u8,
                 5,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 0 & (1u8 << 7).wrapping_sub(1),
-                kExprCallFunction as u8,
+                EXPR_CALL_FUNCTION as u8,
                 char_code_at_idx as u8,
-                kExprI32Add as u8,
-                kExprI32Add as u8,
-                kExprI32Add as u8,
-                kExprI32Add as u8,
-                kExprI32Add as u8,
-                kExprLocalSet as u8,
+                EXPR_I32_ADD as u8,
+                EXPR_I32_ADD as u8,
+                EXPR_I32_ADD as u8,
+                EXPR_I32_ADD as u8,
+                EXPR_I32_ADD as u8,
+                EXPR_LOCAL_SET as u8,
                 sum as u8,
-                kExprLoop as u8,
-                kVoidCode,
-                kExprLocalGet as u8,
+                EXPR_LOOP as u8,
+                VOID_CODE,
+                EXPR_LOCAL_GET as u8,
                 sum as u8,
-                kExprLocalGet as u8,
+                EXPR_LOCAL_GET as u8,
                 0,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 4 & (1u8 << 7).wrapping_sub(1),
-                kExprCallFunction as u8,
+                EXPR_CALL_FUNCTION as u8,
                 char_code_at_idx as u8,
-                kExprLocalGet as u8,
+                EXPR_LOCAL_GET as u8,
                 1,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 2 & (1u8 << 7).wrapping_sub(1),
-                kExprCallFunction as u8,
+                EXPR_CALL_FUNCTION as u8,
                 char_code_at_idx as u8,
-                kExprLocalGet as u8,
+                EXPR_LOCAL_GET as u8,
                 2,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 4 & (1u8 << 7).wrapping_sub(1),
-                kExprCallFunction as u8,
+                EXPR_CALL_FUNCTION as u8,
                 char_code_at_idx as u8,
-                kExprLocalGet as u8,
+                EXPR_LOCAL_GET as u8,
                 3,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 4 & (1u8 << 7).wrapping_sub(1),
-                kExprCallFunction as u8,
+                EXPR_CALL_FUNCTION as u8,
                 char_code_at_idx as u8,
-                kExprLocalGet as u8,
+                EXPR_LOCAL_GET as u8,
                 4,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 4 & (1u8 << 7).wrapping_sub(1),
-                kExprCallFunction as u8,
+                EXPR_CALL_FUNCTION as u8,
                 char_code_at_idx as u8,
-                kExprLocalGet as u8,
+                EXPR_LOCAL_GET as u8,
                 5,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 4 & (1u8 << 7).wrapping_sub(1),
-                kExprCallFunction as u8,
+                EXPR_CALL_FUNCTION as u8,
                 char_code_at_idx as u8,
-                kExprI32Add as u8,
-                kExprI32Add as u8,
-                kExprI32Add as u8,
-                kExprI32Add as u8,
-                kExprI32Add as u8,
-                kExprI32Add as u8,
-                kExprLocalSet as u8,
+                EXPR_I32_ADD as u8,
+                EXPR_I32_ADD as u8,
+                EXPR_I32_ADD as u8,
+                EXPR_I32_ADD as u8,
+                EXPR_I32_ADD as u8,
+                EXPR_I32_ADD as u8,
+                EXPR_LOCAL_SET as u8,
                 sum as u8,
-                kExprLocalGet as u8,
+                EXPR_LOCAL_GET as u8,
                 loop_i as u8,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 1 & (1u8 << 7).wrapping_sub(1),
-                kExprI32Add as u8,
-                kExprLocalSet as u8,
+                EXPR_I32_ADD as u8,
+                EXPR_LOCAL_SET as u8,
                 loop_i as u8,
-                kExprLocalGet as u8,
+                EXPR_LOCAL_GET as u8,
                 loop_i as u8,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 3 & (1u8 << 7).wrapping_sub(1),
-                kExprI32LtS as u8,
-                kExprBrIf as u8,
+                EXPR_I32_LT_S as u8,
+                EXPR_BR_IF as u8,
                 0,
-                kExprEnd as u8,
-                kExprLocalGet as u8,
+                EXPR_END as u8,
+                EXPR_LOCAL_GET as u8,
                 sum as u8,
             ];
-            WasmFunctionBuilder::EmitCode_u8_ptr(probe, &raw mut code as *const u8, size_of::<[u8; 110]>() as u32);
-            WasmFunctionBuilder::Emit(probe, kExprEnd);
-            let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
-            WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
-            rt::local!(thrower, ErrorThrower);
-            ErrorThrower::ctor(thrower, isolate, c"Regress577353387".as_ptr());
-            let _thrower = rt::guard(thrower);
-            rt::local!(compile_imports, CompileTimeImports);
-            CompileTimeImports::ctor(compile_imports);
-            let _compile_imports = rt::guard(compile_imports);
-            CompileTimeImports::Add(compile_imports, compile_time_import::kJsString);
+            WasmFunctionBuilder::emit_code_str(probe, &raw mut code as *const u8, size_of::<[u8; 110]>() as u32);
+            WasmFunctionBuilder::emit(probe, EXPR_END);
+            let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
+            WasmModuleBuilder::write_to(builder, &raw mut buffer);
+            rt::object!(thrower = ErrorThrower::construct(isolate, c"Regress577353387".as_ptr()));
+            rt::object!(compile_imports = CompileTimeImports::construct());
+            CompileTimeImports::add(compile_imports, CompileTimeImport::JsString);
             let module_object: DirectHandle<WasmModuleObject> = {
-                rt::temp!(t_1, CompileTimeImports);
+                rt::temp!(t, CompileTimeImports);
                 rt::temp!(t_3, UniqueArray<u8>);
                 rt::temp!(t_2, UniqueArray<u8, *const u8>);
-                WasmEngine::SyncCompile(
-                    GetWasmEngine(),
+                WasmEngine::sync_compile(
+                    get_wasm_engine(),
                     isolate,
-                    WasmEnabledFeatures::FromIsolate(isolate),
+                    WasmEnabledFeatures::from_isolate(isolate),
                     {
-                        CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_1.p(), compile_imports);
-                        t_1.live()
+                        CompileTimeImports::construct_move(t.p(), compile_imports);
+                        t.live()
                     },
                     thrower,
                     {
-                        UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(t_2.p(), {
-                            UniqueCopyOf_Vector_u8(t_3.p(), VectorOf_ZoneBuffer_ref(&raw mut buffer));
+                        UniqueArray::<u8, *const u8>::construct_2(t_2.p(), {
+                            unique_copy_of_2::<u8, Vector<u8>, Vector<u8>>(
+                                t_3.p(),
+                                vector_of_ref::<ZoneBuffer, Vector<u8>, *mut u8>(&raw mut buffer),
+                            );
                             t_3.live()
                         });
                         t_2.live()
                     },
-                    basic_string_view::<i8, char_traits_i8>::new(),
+                    basic_string_view::<i8, CharTraitsI8>::new(),
                     MaybeDirectHandle::<Map>::new(),
                 )
-                .ToHandleChecked()
+                .to_handle_checked()
             };
-            rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
-            let mut state = Regress577353387State::new();
-            let _state = rt::guard(&raw mut state);
-            let setup_fn = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-                Local::<FunctionTemplate>::op_arrow(&FunctionTemplate::New(
+            check!(!ErrorThrower::error(thrower), c"!thrower.error()");
+            rt::scoped!(Regress577353387State, state = Regress577353387State::new());
+            let setup_fn = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
+                Local::<FunctionTemplate>::arrow(&FunctionTemplate::make(
                     v8_isolate,
-                    Some(Regress577353387State::SetupCallback),
-                    Local::<Data>::new_T_373::<External>(External::New(
+                    Some(Regress577353387State::setup_callback),
+                    Local::<Data>::from_local_external(External::make(
                         v8_isolate,
                         &raw mut state as *mut rt::c_void,
-                        kExternalPointerTypeTagDefault,
+                        EXTERNAL_POINTER_TYPE_TAG_DEFAULT,
                     )),
-                    Local::<crate::include::v8_template::Signature>::new(),
+                    Local::<v8_template::Signature>::new(),
                     0,
-                    constructor_behavior::kAllow,
-                    side_effect_type::kHasSideEffect,
+                    ConstructorBehavior::Allow,
+                    SideEffectType::HasSideEffect,
                     std::ptr::null::<CFunction>(),
                     0,
                     0,
@@ -2492,499 +2322,461 @@ impl RunWasmModuleTest_Regress577353387_Test {
                 )),
                 context,
             ));
-            let ffi = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
+            let ffi = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
                 Isolate::factory(isolate),
-                DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate)),
-                allocation_type::kYoung,
-                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+                DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+                AllocationType::Young,
+                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
             ));
-            let env = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
+            let env = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
                 Isolate::factory(isolate),
-                DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate)),
-                allocation_type::kYoung,
-                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+                DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+                AllocationType::Young,
+                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
             ));
-            JSObject::AddProperty_DirectHandle_Name(
+            JSObject::add_property(
                 isolate,
                 env,
-                DirectHandle::<Name>::internal_new_T_674_84c5b::<crate::src::objects::string::String_>(
-                    Factory::InternalizeUtf8String(
-                        Isolate::factory(isolate),
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"setup".as_ptr(),
-                            __size_: 5,
-                            _of: std::marker::PhantomData,
-                        },
-                    ),
-                ),
-                DirectHandle::<Object>::new_T_669::<JSReceiver>(Utils::OpenDirectHandle_Function_ptr(
-                    Local::<Function>::op_deref(&raw const setup_fn),
-                    false,
+                DirectHandle::<Name>::from_handle_string(Factory::internalize_utf8_string(
+                    Isolate::factory(isolate),
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"setup".as_ptr(),
+                        __size: 5,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
+                DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_function(Local::<
+                    Function,
+                >::deref(
+                    &raw const setup_fn,
+                ))),
                 NONE,
             );
-            JSObject::AddProperty_DirectHandle_Name(
+            JSObject::add_property(
                 isolate,
                 ffi,
-                DirectHandle::<Name>::internal_new_T_674_84c5b::<crate::src::objects::string::String_>(
-                    Factory::InternalizeUtf8String(
-                        Isolate::factory(isolate),
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"env".as_ptr(),
-                            __size_: 3,
-                            _of: std::marker::PhantomData,
-                        },
-                    ),
-                ),
-                DirectHandle::<Object>::new_T_669::<JSObject>(env),
+                DirectHandle::<Name>::from_handle_string(Factory::internalize_utf8_string(
+                    Isolate::factory(isolate),
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"env".as_ptr(),
+                        __size: 3,
+                        _of: std::marker::PhantomData,
+                    },
+                )),
+                DirectHandle::<Object>::from_direct_handle_js_object(env),
                 NONE,
             );
-            let instance = WasmEngine::SyncInstantiate(
-                GetWasmEngine(),
+            let instance = WasmEngine::sync_instantiate(
+                get_wasm_engine(),
                 isolate,
                 thrower,
                 module_object,
-                MaybeDirectHandle::<JSReceiver>::new_T_259::<JSObject>(ffi),
+                MaybeDirectHandle::<JSReceiver>::from_direct_handle_js_object(ffi),
                 MaybeDirectHandle::<Map>::new(),
             )
-            .ToHandleChecked();
-            rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
-            let kLen = Regress577353387State::kStringLen;
-            let kTwoByteChar: u16 = 0x0142;
+            .to_handle_checked();
+            check!(!ErrorThrower::error(thrower), c"!thrower.error()");
+            let len = Regress577353387State::STRING_LEN;
+            let two_byte_char: u16 = 0x0142;
             // Pre-internalize targets for ThinString setup and StringTable hits.
-            let thin_target = Factory::InternalizeString_58::<SeqOneByteString>(
+            let thin_target = Factory::internalize_string_direct_handle::<SeqOneByteString>(
                 Isolate::factory(isolate),
-                MakeOldOneByteString(isolate, kLen, b'C'),
+                make_old_one_byte_string(isolate, len, b'C'),
             );
-            rt::check!(
-                IsSeqOneByteString_Tagged_HeapObject(thin_target.internal_op_deref_const_6bcd5().base),
-                V8_Fatal,
-                c"IsSeqOneByteString(*thin_target)"
-            );
-            Factory::InternalizeString_58::<SeqOneByteString>(
+            check!(is_seq_one_byte_string_heap_object(thin_target.deref().base), c"IsSeqOneByteString(*thin_target)");
+            Factory::internalize_string_direct_handle::<SeqOneByteString>(
                 Isolate::factory(isolate),
-                MakeOldOneByteString(isolate, kLen, b'D'),
+                make_old_one_byte_string(isolate, len, b'D'),
             );
-            Factory::InternalizeString_58::<SeqOneByteString>(
+            Factory::internalize_string_direct_handle::<SeqOneByteString>(
                 Isolate::factory(isolate),
-                MakeOldOneByteString(isolate, kLen, b'E'),
+                make_old_one_byte_string(isolate, len, b'E'),
             );
-            let str_one_byte = DirectHandle::<crate::src::objects::string::String_>::new_T_669::<SeqOneByteString>(
-                MakeOldOneByteString(isolate, kLen, b'A'),
+            let str_one_byte = DirectHandle::<string::String>::from_direct_handle_seq_one_byte_string(
+                make_old_one_byte_string(isolate, len, b'A'),
             );
-            let str_two_byte = DirectHandle::<crate::src::objects::string::String_>::new_T_669::<SeqTwoByteString>(
-                MakeOldTwoByteString(isolate, kLen, kTwoByteChar),
+            let str_two_byte = DirectHandle::<string::String>::from_direct_handle_seq_two_byte_string(
+                make_old_two_byte_string(isolate, len, two_byte_char),
             );
-            let str_thin = DirectHandle::<crate::src::objects::string::String_>::new_T_669::<SeqOneByteString>(
-                MakeOldOneByteString(isolate, kLen, b'C'),
+            let str_thin = DirectHandle::<string::String>::from_direct_handle_seq_one_byte_string(
+                make_old_one_byte_string(isolate, len, b'C'),
             );
-            Factory::InternalizeString_String__DirectHandle_String_(Isolate::factory(isolate), str_thin);
-            rt::check!(
-                IsThinString_Tagged_HeapObject(str_thin.internal_op_deref_const_6bcd5().base),
-                V8_Fatal,
-                c"IsThinString(*str_thin)"
+            Factory::internalize_string_direct_handle_string(Isolate::factory(isolate), str_thin);
+            check!(is_thin_string_heap_object(str_thin.deref().base), c"IsThinString(*str_thin)");
+            let str_seq_to_thin = DirectHandle::<string::String>::from_direct_handle_seq_one_byte_string(
+                make_old_one_byte_string(isolate, len, b'D'),
             );
-            let str_seq_to_thin = DirectHandle::<crate::src::objects::string::String_>::new_T_669::<SeqOneByteString>(
-                MakeOldOneByteString(isolate, kLen, b'D'),
-            );
-            <shared_ptr<bool>>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<bool>>::assign_move(
                 &raw mut state.ext_hit_disposed,
-                &mut rt::scoped(make_shared_bool_bool_0(false)).0,
+                &mut rt::scoped(make_shared::<bool, bool, bool>(false)).0,
             );
-            let mut res_ext_hit = make_unique_37d0(kLen, b'E' as i8, state.ext_hit_disposed);
-            let _res_ext_hit = rt::guard(&raw mut res_ext_hit);
-            let v8_str_ext_to_thin = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewExternalOneByte(
+            rt::scoped!(
+                UniquePtrRegress577353387OneByteResource,
+                res_ext_hit = make_unique_regress577353387_one_byte_resource(len, b'E' as i8, state.ext_hit_disposed)
+            );
+            let v8_str_ext_to_thin = MaybeLocal::<String>::to_local_checked(&mut String::new_external_one_byte(
                 v8_isolate,
-                res_ext_hit.get() as *mut String__ExternalOneByteStringResource,
+                res_ext_hit.get() as *mut ExternalOneByteStringResource,
             ));
-            unique_ptr_Regress577353387OneByteResource::release(&raw mut res_ext_hit);
-            <shared_ptr<bool>>::__Cr_op_assign_T_9eac1(
+            UniquePtrRegress577353387OneByteResource::release(&raw mut res_ext_hit);
+            <shared_ptr<bool>>::assign_move(
                 &raw mut state.ext_miss_disposed,
-                &mut rt::scoped(make_shared_bool_bool_0(false)).0,
+                &mut rt::scoped(make_shared::<bool, bool, bool>(false)).0,
             );
             // Use a two-byte external string with one-byte content ('F') not yet in
-            // the StringTable so LookupString takes the kCopy +
-            // SetInternalizedReference path on a table miss rather than internalizing
+            // the StringTable so lookup_string takes the kCopy +
+            // set_internalized_reference path on a table miss rather than internalizing
             // the external map in place.
-            let mut res_ext_miss = make_unique_fd01(kLen, b'F' as i8, state.ext_miss_disposed);
-            let _res_ext_miss = rt::guard(&raw mut res_ext_miss);
-            let v8_str_ext_miss = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewExternalTwoByte(
+            rt::scoped!(
+                UniquePtrRegress577353387TwoByteResource,
+                res_ext_miss = make_unique_regress577353387_two_byte_resource(len, b'F' as i8, state.ext_miss_disposed)
+            );
+            let v8_str_ext_miss = MaybeLocal::<String>::to_local_checked(&mut String::new_external_two_byte(
                 v8_isolate,
-                res_ext_miss.get() as *mut String__ExternalStringResource,
+                res_ext_miss.get() as *mut ExternalStringResource,
             ));
-            unique_ptr_Regress577353387TwoByteResource::release(&raw mut res_ext_miss);
-            unique_ptr_Regress577353387OneByteResource::op_assign_unique_ptr_Regress577353387OneByteResource_ref(
+            UniquePtrRegress577353387TwoByteResource::release(&raw mut res_ext_miss);
+            UniquePtrRegress577353387OneByteResource::assign_move::<(), ()>(
                 &raw mut state.res_one_byte,
-                &mut rt::scoped(make_unique_6ea1(kLen, b'A' as i8)).0,
+                &mut rt::scoped(make_unique_with_args_i32::<i8, Regress577353387OneByteResource>(len, b'A' as i8)).0,
             );
-            unique_ptr_Regress577353387TwoByteResource::op_assign_unique_ptr_Regress577353387TwoByteResource_ref(
+            UniquePtrRegress577353387TwoByteResource::assign_move::<(), ()>(
                 &raw mut state.res_two_byte,
-                &mut rt::scoped(make_unique_938b(kLen, kTwoByteChar)).0,
+                &mut rt::scoped(make_unique_with_args_i32::<u16, Regress577353387TwoByteResource>(len, two_byte_char))
+                    .0,
             );
-            unique_ptr_Regress577353387OneByteResource::op_assign_unique_ptr_Regress577353387OneByteResource_ref(
+            UniquePtrRegress577353387OneByteResource::assign_move::<(), ()>(
                 &raw mut state.res_thin,
-                &mut rt::scoped(make_unique_6ea1(kLen, b'C' as i8)).0,
+                &mut rt::scoped(make_unique_with_args_i32::<i8, Regress577353387OneByteResource>(len, b'C' as i8)).0,
             );
-            let v8_str_one_byte = Utils::ToLocal_DirectHandle_String_(str_one_byte);
-            let v8_str_two_byte = Utils::ToLocal_DirectHandle_String_(str_two_byte);
-            let v8_str_thin = Utils::ToLocal_DirectHandle_String_(str_thin);
-            let v8_str_seq_to_thin = Utils::ToLocal_DirectHandle_String_(str_seq_to_thin);
-            rt::check!(
-                String_::CanMakeExternal(
-                    Local::<String_>::op_arrow(&raw const v8_str_one_byte),
-                    String_::ONE_BYTE_ENCODING
+            let v8_str_one_byte = Utils::to_local_string(str_one_byte);
+            let v8_str_two_byte = Utils::to_local_string(str_two_byte);
+            let v8_str_thin = Utils::to_local_string(str_thin);
+            let v8_str_seq_to_thin = Utils::to_local_string(str_seq_to_thin);
+            check!(
+                String::can_make_external(
+                    Local::<String>::arrow(&raw const v8_str_one_byte),
+                    StringEncoding::ONE_BYTE_ENCODING
                 ),
-                V8_Fatal,
                 c"v8_str_one_byte->CanMakeExternal( v8::String::Encoding::ONE_BYTE_ENCODING)"
             );
-            rt::check!(
-                String_::CanMakeExternal(
-                    Local::<String_>::op_arrow(&raw const v8_str_two_byte),
-                    String_::TWO_BYTE_ENCODING
+            check!(
+                String::can_make_external(
+                    Local::<String>::arrow(&raw const v8_str_two_byte),
+                    StringEncoding::TWO_BYTE_ENCODING
                 ),
-                V8_Fatal,
                 c"v8_str_two_byte->CanMakeExternal( v8::String::Encoding::TWO_BYTE_ENCODING)"
             );
-            rt::check!(
-                String_::CanMakeExternal(
-                    Local::<String_>::op_arrow(&raw const v8_str_thin),
-                    String_::ONE_BYTE_ENCODING
+            check!(
+                String::can_make_external(
+                    Local::<String>::arrow(&raw const v8_str_thin),
+                    StringEncoding::ONE_BYTE_ENCODING
                 ),
-                V8_Fatal,
                 c"v8_str_thin->CanMakeExternal(v8::String::Encoding::ONE_BYTE_ENCODING)"
             );
-            PersistentBase::<String_>::v8_Reset_Isolate_ptr_T_465_379b9(
+            PersistentBase::<String>::reset_with_isolate(
                 &raw mut state.str_one_byte.base,
                 v8_isolate,
                 &raw const v8_str_one_byte,
             );
-            PersistentBase::<String_>::v8_Reset_Isolate_ptr_T_465_379b9(
+            PersistentBase::<String>::reset_with_isolate(
                 &raw mut state.str_two_byte.base,
                 v8_isolate,
                 &raw const v8_str_two_byte,
             );
-            PersistentBase::<String_>::v8_Reset_Isolate_ptr_T_465_379b9(
+            PersistentBase::<String>::reset_with_isolate(
                 &raw mut state.str_thin.base,
                 v8_isolate,
                 &raw const v8_str_thin,
             );
-            PersistentBase::<String_>::v8_Reset_Isolate_ptr_T_465_379b9(
+            PersistentBase::<String>::reset_with_isolate(
                 &raw mut state.str_seq_to_thin.base,
                 v8_isolate,
                 &raw const v8_str_seq_to_thin,
             );
-            PersistentBase::<String_>::v8_Reset_Isolate_ptr_T_465_379b9(
+            PersistentBase::<String>::reset_with_isolate(
                 &raw mut state.str_ext_to_thin.base,
                 v8_isolate,
                 &raw const v8_str_ext_to_thin,
             );
-            PersistentBase::<String_>::v8_Reset_Isolate_ptr_T_465_379b9(
+            PersistentBase::<String>::reset_with_isolate(
                 &raw mut state.str_ext_miss.base,
                 v8_isolate,
                 &raw const v8_str_ext_miss,
             );
             let mut args: [DirectHandle<Object>; 6] = [
-                DirectHandle::<Object>::new_T_669::<crate::src::objects::string::String_>(str_one_byte),
-                DirectHandle::<Object>::new_T_669::<crate::src::objects::string::String_>(str_two_byte),
-                DirectHandle::<Object>::new_T_669::<crate::src::objects::string::String_>(str_thin),
-                DirectHandle::<Object>::new_T_669::<crate::src::objects::string::String_>(str_seq_to_thin),
-                DirectHandle::<Object>::new_T_669::<crate::src::objects::string::String_>(
-                    Utils::OpenDirectHandle_String__ptr(
-                        Local::<String_>::op_deref(&raw const v8_str_ext_to_thin),
-                        false,
-                    ),
-                ),
-                DirectHandle::<Object>::new_T_669::<crate::src::objects::string::String_>(
-                    Utils::OpenDirectHandle_String__ptr(Local::<String_>::op_deref(&raw const v8_str_ext_miss), false),
-                ),
+                DirectHandle::<Object>::from_direct_handle(str_one_byte),
+                DirectHandle::<Object>::from_direct_handle(str_two_byte),
+                DirectHandle::<Object>::from_direct_handle(str_thin),
+                DirectHandle::<Object>::from_direct_handle(str_seq_to_thin),
+                DirectHandle::<Object>::from_direct_handle(Utils::open_direct_handle_string(Local::<String>::deref(
+                    &raw const v8_str_ext_to_thin,
+                ))),
+                DirectHandle::<Object>::from_direct_handle(Utils::open_direct_handle_string(Local::<String>::deref(
+                    &raw const v8_str_ext_miss,
+                ))),
             ];
-            let result = CallWasmFunctionForTesting(
+            let result = call_wasm_function_for_testing(
                 isolate,
                 instance,
                 c"probe".as_ptr(),
-                base_VectorOf_T_256_260ef::<DirectHandle<Object>, 6>(&raw mut args)
-                    .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
-                std::ptr::null_mut::<unique_ptr_const_i8_array>(),
+                vector_of_array_ref::<DirectHandle<Object>, 6>(&raw mut args).to_object_direct_handle_vector(),
+                std::ptr::null_mut::<UniquePtrI8ArrayConst>(),
             );
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(1, state.interrupt_count);
-            rt::check!(_cmp, V8_Fatal, c"1 == state.interrupt_count");
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            check_eq!(1, state.interrupt_count, c"1 == state.interrupt_count");
+            check_eq!(
                 4 * (b'A' as i32 + 0x0142 + b'C' as i32 + b'D' as i32 + b'E' as i32 + b'F' as i32),
                 result,
+                c"4 * kExpectedIterSum == result"
             );
-            rt::check!(_cmp, V8_Fatal, c"4 * kExpectedIterSum == result");
-            rt::check!(
-                !Isolate::is_executing_api_interrupt(isolate),
-                V8_Fatal,
-                c"!isolate->is_executing_api_interrupt()"
-            );
+            check!(!Isolate::is_executing_api_interrupt(isolate), c"!isolate->is_executing_api_interrupt()");
             // Once `probe` has returned, both externalization and MakeThin succeed.
-            rt::check!(
-                String_::CanMakeExternal(
-                    Local::<String_>::op_arrow(&raw const v8_str_one_byte),
-                    String_::ONE_BYTE_ENCODING
+            check!(
+                String::can_make_external(
+                    Local::<String>::arrow(&raw const v8_str_one_byte),
+                    StringEncoding::ONE_BYTE_ENCODING
                 ),
-                V8_Fatal,
                 c"v8_str_one_byte->CanMakeExternal( v8::String::Encoding::ONE_BYTE_ENCODING)"
             );
-            rt::check!(
-                String_::MakeExternal_Isolate_ptr_ExternalOneByteStringResource_ptr(
-                    Local::<String_>::op_arrow(&raw const v8_str_one_byte),
+            check!(
+                String::make_external_isolate_external_one_byte_string_resource(
+                    Local::<String>::arrow(&raw const v8_str_one_byte),
                     v8_isolate,
-                    state.res_one_byte.get() as *mut String__ExternalOneByteStringResource
+                    state.res_one_byte.get() as *mut ExternalOneByteStringResource
                 ),
-                V8_Fatal,
                 c"v8_str_one_byte->MakeExternal(v8_isolate, state.res_one_byte.get())"
             );
-            unique_ptr_Regress577353387OneByteResource::release(&raw mut state.res_one_byte);
-            rt::check!(
-                String_::CanMakeExternal(
-                    Local::<String_>::op_arrow(&raw const v8_str_two_byte),
-                    String_::TWO_BYTE_ENCODING
+            UniquePtrRegress577353387OneByteResource::release(&raw mut state.res_one_byte);
+            check!(
+                String::can_make_external(
+                    Local::<String>::arrow(&raw const v8_str_two_byte),
+                    StringEncoding::TWO_BYTE_ENCODING
                 ),
-                V8_Fatal,
                 c"v8_str_two_byte->CanMakeExternal( v8::String::Encoding::TWO_BYTE_ENCODING)"
             );
-            rt::check!(
-                String_::MakeExternal_Isolate_ptr_ExternalStringResource_ptr(
-                    Local::<String_>::op_arrow(&raw const v8_str_two_byte),
+            check!(
+                String::make_external_isolate(
+                    Local::<String>::arrow(&raw const v8_str_two_byte),
                     v8_isolate,
-                    state.res_two_byte.get() as *mut String__ExternalStringResource
+                    state.res_two_byte.get() as *mut ExternalStringResource
                 ),
-                V8_Fatal,
                 c"v8_str_two_byte->MakeExternal(v8_isolate, state.res_two_byte.get())"
             );
-            unique_ptr_Regress577353387TwoByteResource::release(&raw mut state.res_two_byte);
-            rt::check!(
-                String_::CanMakeExternal(
-                    Local::<String_>::op_arrow(&raw const v8_str_thin),
-                    String_::ONE_BYTE_ENCODING
+            UniquePtrRegress577353387TwoByteResource::release(&raw mut state.res_two_byte);
+            check!(
+                String::can_make_external(
+                    Local::<String>::arrow(&raw const v8_str_thin),
+                    StringEncoding::ONE_BYTE_ENCODING
                 ),
-                V8_Fatal,
                 c"v8_str_thin->CanMakeExternal(v8::String::Encoding::ONE_BYTE_ENCODING)"
             );
-            rt::check!(
-                String_::MakeExternal_Isolate_ptr_ExternalOneByteStringResource_ptr(
-                    Local::<String_>::op_arrow(&raw const v8_str_thin),
+            check!(
+                String::make_external_isolate_external_one_byte_string_resource(
+                    Local::<String>::arrow(&raw const v8_str_thin),
                     v8_isolate,
-                    state.res_thin.get() as *mut String__ExternalOneByteStringResource
+                    state.res_thin.get() as *mut ExternalOneByteStringResource
                 ),
-                V8_Fatal,
                 c"v8_str_thin->MakeExternal(v8_isolate, state.res_thin.get())"
             );
-            unique_ptr_Regress577353387OneByteResource::release(&raw mut state.res_thin);
-            String_::InternalizeString(Local::<String_>::op_arrow(&raw const v8_str_seq_to_thin), v8_isolate);
-            String_::InternalizeString(Local::<String_>::op_arrow(&raw const v8_str_ext_to_thin), v8_isolate);
-            String_::InternalizeString(Local::<String_>::op_arrow(&raw const v8_str_ext_miss), v8_isolate);
-            rt::check!(
-                IsThinString_Tagged_HeapObject(str_seq_to_thin.internal_op_deref_const_6bcd5().base),
-                V8_Fatal,
-                c"IsThinString(*str_seq_to_thin)"
-            );
-            rt::check!(
-                IsThinString_Tagged_HeapObject(
-                    Utils::OpenDirectHandle_String__ptr(
-                        Local::<String_>::op_deref(&raw const v8_str_ext_to_thin),
-                        false
-                    )
-                    .internal_op_deref_const_6bcd5()
-                    .base
-                ),
-                V8_Fatal,
-                c"IsThinString(*v8::Utils::OpenDirectHandle(*v8_str_ext_to_thin))"
-            );
-            rt::check!(
-                IsThinString_Tagged_HeapObject(
-                    Utils::OpenDirectHandle_String__ptr(Local::<String_>::op_deref(&raw const v8_str_ext_miss), false)
-                        .internal_op_deref_const_6bcd5()
+            UniquePtrRegress577353387OneByteResource::release(&raw mut state.res_thin);
+            String::internalize_string(Local::<String>::arrow(&raw const v8_str_seq_to_thin), v8_isolate);
+            String::internalize_string(Local::<String>::arrow(&raw const v8_str_ext_to_thin), v8_isolate);
+            String::internalize_string(Local::<String>::arrow(&raw const v8_str_ext_miss), v8_isolate);
+            check!(is_thin_string_heap_object(str_seq_to_thin.deref().base), c"IsThinString(*str_seq_to_thin)");
+            check!(
+                is_thin_string_heap_object(
+                    Utils::open_direct_handle_string(Local::<String>::deref(&raw const v8_str_ext_to_thin))
+                        .deref()
                         .base
                 ),
-                V8_Fatal,
+                c"IsThinString(*v8::Utils::OpenDirectHandle(*v8_str_ext_to_thin))"
+            );
+            check!(
+                is_thin_string_heap_object(
+                    Utils::open_direct_handle_string(Local::<String>::deref(&raw const v8_str_ext_miss)).deref().base
+                ),
                 c"IsThinString(*v8::Utils::OpenDirectHandle(*v8_str_ext_miss))"
             );
             {
-                rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
-                DisableConservativeStackScanningScopeForTesting::ctor(no_stack_scanning, Isolate::heap(isolate));
-                let _no_stack_scanning = rt::guard(no_stack_scanning);
-                InvokeMemoryReducingMajorGCs(isolate);
-                Heap::EnsureSweepingCompleted(
+                rt::object!(
+                    no_stack_scanning =
+                        DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap(isolate))
+                );
+                invoke_memory_reducing_major_gcs(isolate);
+                Heap::ensure_sweeping_completed(
                     Isolate::heap(isolate),
-                    heap_sweeping_forced_finalization_mode::kUnifiedHeap,
-                    complete_sweeping_reason::kTesting,
+                    SweepingForcedFinalizationMode::UnifiedHeap,
+                    CompleteSweepingReason::Testing,
                 );
             }
-            rt::check!(*state.ext_hit_disposed.op_deref(), V8_Fatal, c"*state.ext_hit_disposed");
-            rt::check!(*state.ext_miss_disposed.op_deref(), V8_Fatal, c"*state.ext_miss_disposed");
+            check!(*state.ext_hit_disposed.deref(), c"*state.ext_hit_disposed");
+            check!(*state.ext_miss_disposed.deref(), c"*state.ext_miss_disposed");
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_Regress577353387_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_WASM_MODULE_TEST_REGRESS577353387_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_Regress577353387_Test_test_info_() {
-    *RunWasmModuleTest_Regress577353387_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_8c93);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"Regress577353387".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        535,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_WasmExecutionTestBase(),
-                SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
+pub unsafe fn start_run_wasm_module_test_regress577353387_test_test_info() {
+    *RUN_WASM_MODULE_TEST_REGRESS577353387_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestRegress577353387Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"Regress577353387".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     535,
-                ),
-                SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
-                    535,
-                ),
-                unique_ptr_8c93::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_Regress577353387_Test>>(
-                        TestFactoryImpl::<RunWasmModuleTest_Regress577353387_Test>::internal_new_a0196(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
+                c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
+                535,
+            ),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
+                c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
+                535,
+            ),
+            UniquePtrRunWasmModuleTestRegress577353387Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestRegress577353387Test>>(TestFactoryImplVtable::<RunWasmModuleTestRegress577353387Test>::new_run_wasm_module_test_regress577353387_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl RunWasmModuleTest_Regress577353387_Test {
+impl RunWasmModuleTestRegress577353387Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_REGRESS577353387_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // Regression test for https://crbug.com/577353387: API interrupts firing at a
+        // Wasm loop stack check must not externalize strings in place or transition
+        // strings to ThinStrings while hoisted string_prepare_for_get_code_unit pointers
+        // remain live across loop back edges.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestRegress577353387TestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestRegress577353387Test),
+    pub delete: unsafe fn(*mut RunWasmModuleTestRegress577353387Test),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestRegress577353387Test),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestRegress577353387Test),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestRegress577353387Test),
+    pub setup: unsafe fn(*mut RunWasmModuleTestRegress577353387Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test),
-    pub Setup:
-        unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_REGRESS577353387_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestRegress577353387TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test_vtable {
-        destroy: RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test::dtor,
+    slots: RunWasmModuleTestRegress577353387TestVtable {
+        destroy: RunWasmModuleTestRegress577353387Test::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test::dtor(p0);
+            RunWasmModuleTestRegress577353387Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestRegress577353387Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestRunWasmModuleMemoryGrowInIfTest {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestRunWasmModuleMemoryGrowInIfTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
             let sigs = rt::room!(TestSignatures);
-            rt::local!(allocator, AccountingAllocator);
-            AccountingAllocator::ctor(allocator);
-            let _allocator = rt::guard(allocator);
-            rt::local!(zone, Zone);
-            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(zone);
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            WasmModuleBuilder::AddMemory(builder, 16);
-            let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
-            ExportAsMain(f);
+            rt::object!(allocator = AccountingAllocator::construct());
+            rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            WasmModuleBuilder::add_memory(builder, 16);
+            let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_v());
+            export_as_main(f);
             let mut code: [u8; 24] = [
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                kExprIf as u8,
-                kI32Code,
-                kExprI32Const as u8,
+                EXPR_IF as u8,
+                I32_CODE,
+                EXPR_I32_CONST as u8,
                 (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                kExprMemoryGrow as u8,
+                EXPR_MEMORY_GROW as u8,
                 0,
-                kExprElse as u8,
-                kExprI32Const as u8,
+                EXPR_ELSE as u8,
+                EXPR_I32_CONST as u8,
                 (12 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((12i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((12i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((12i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((12i32 >> 28) & ((1 << 7) - 1)) as u8,
-                kExprEnd as u8,
+                EXPR_END as u8,
             ];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 24]>() as u32);
-            WasmFunctionBuilder::Emit(f, kExprEnd);
-            TestModule(zone, builder, 12);
+            WasmFunctionBuilder::emit_code_str(f, &raw mut code as *const u8, size_of::<[u8; 24]>() as u32);
+            WasmFunctionBuilder::emit(f, EXPR_END);
+            test_module(zone, builder, 12);
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_MEMORY_GROW_IN_IF_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test_test_info_() {
-    *RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_run_wasm_module_memory_grow_in_if_test_test_info() {
+    *RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_MEMORY_GROW_IN_IF_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_89f1_489f1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestRunWasmModuleMemoryGrowInIfTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Run_WasmModule_MemoryGrowInIf".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2995,141 +2787,130 @@ pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test_test_in
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 800,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 800,
             ),
-            __Cr_unique_ptr_89f1_489f1::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test>>(
-                    TestFactoryImpl::<RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test>::internal_new_52c27(),
-                );
+            UniquePtrRunWasmModuleTestRunWasmModuleMemoryGrowInIfTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestRunWasmModuleMemoryGrowInIfTest>>(TestFactoryImplVtable::<RunWasmModuleTestRunWasmModuleMemoryGrowInIfTest>::new_run_wasm_module_test_run_wasm_module_memory_grow_in_if_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_Run_WasmModule_MemoryGrowInIf_Test {
+impl RunWasmModuleTestRunWasmModuleMemoryGrowInIfTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_MEMORY_GROW_IN_IF_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestRunWasmModuleMemoryGrowInIfTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestRunWasmModuleMemoryGrowInIfTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestRunWasmModuleMemoryGrowInIfTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestRunWasmModuleMemoryGrowInIfTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestRunWasmModuleMemoryGrowInIfTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestRunWasmModuleMemoryGrowInIfTest),
+    pub setup: unsafe fn(*mut RunWasmModuleTestRunWasmModuleMemoryGrowInIfTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test),
-    pub Setup: unsafe fn(
-        *mut RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_MEMORY_GROW_IN_IF_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestRunWasmModuleMemoryGrowInIfTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_vtable {
-        destroy: RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test::dtor,
+    slots: RunWasmModuleTestRunWasmModuleMemoryGrowInIfTestVtable {
+        destroy: RunWasmModuleTestRunWasmModuleMemoryGrowInIfTest::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test::dtor(p0);
+            RunWasmModuleTestRunWasmModuleMemoryGrowInIfTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestRunWasmModuleMemoryGrowInIfTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            // Initial memory size = 16 + MemoryGrow(10)
+            // Initial memory size = 16 + memory_grow(10)
             let value: i32 = 0xACED;
             let sigs = rt::room!(TestSignatures);
-            rt::local!(allocator, AccountingAllocator);
-            AccountingAllocator::ctor(allocator);
-            let _allocator = rt::guard(allocator);
-            rt::local!(zone, Zone);
-            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(zone);
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
-            ExportAsMain(f);
+            rt::object!(allocator = AccountingAllocator::construct());
+            rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_v());
+            export_as_main(f);
             let mut code: [u8; 19] = [
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 1 & (1u8 << 7).wrapping_sub(1),
-                kExprMemoryGrow as u8,
+                EXPR_MEMORY_GROW as u8,
                 0,
-                kExprI32Const as u8,
-                ((RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_TestBody_index & ((1 << 7) - 1)) | 0x80) as u8,
-                (((RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_TestBody_index >> 7) & ((1 << 7) - 1)) | 0x80)
-                    as u8,
-                (((RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_TestBody_index >> 14) & ((1 << 7) - 1))
-                    | 0x80) as u8,
-                (((RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_TestBody_index >> 21) & ((1 << 7) - 1))
-                    | 0x80) as u8,
-                ((RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_TestBody_index >> 28) & ((1 << 7) - 1)) as u8,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
+                ((TEST_BODY_INDEX & ((1 << 7) - 1)) | 0x80) as u8,
+                (((TEST_BODY_INDEX >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((TEST_BODY_INDEX >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((TEST_BODY_INDEX >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                ((TEST_BODY_INDEX >> 28) & ((1 << 7) - 1)) as u8,
+                EXPR_I32_CONST as u8,
                 ((value & ((1 << 7) - 1)) | 0x80) as u8,
                 (((value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((value >> 28) & ((1 << 7) - 1)) as u8,
-                LoadStoreOpcodeOf(MachineType::Int32(), true) as u8,
+                load_store_opcode_of(MachineType::Int32(), true) as u8,
                 0,
                 0,
             ];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 19]>() as u32);
-            WasmFunctionBuilder::Emit(f, kExprEnd);
-            TestModuleException(zone, builder);
+            WasmFunctionBuilder::emit_code_str(f, &raw mut code as *const u8, size_of::<[u8; 19]>() as u32);
+            WasmFunctionBuilder::emit(f, EXPR_END);
+            test_module_exception(zone, builder);
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_OFFSET_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_test_info_() {
-    *RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_run_wasm_module_grow_mem_oob_offset_test_test_info() {
+    *RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_OFFSET_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5a21);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Run_WasmModule_GrowMemOobOffset".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3140,205 +2921,200 @@ pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_test_
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 817,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 817,
             ),
-            unique_ptr_5a21::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test>>(
-                    TestFactoryImpl::<RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test>::internal_new_6d46b(),
-                );
+            UniquePtrRunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest>>(TestFactoryImplVtable::<RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest>::new_run_wasm_module_test_run_wasm_module_grow_mem_oob_offset_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test {
+pub const PAGE_SIZE: i32 = 0x10000;
+
+/// Initial memory size = 16 + memory_grow(10)
+pub const TEST_BODY_INDEX: i32 = PAGE_SIZE * 17 + 4;
+
+impl RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_OFFSET_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
 
-pub const RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_TestBody_kPageSize: i32 = 0x10000;
-
-/// Initial memory size = 16 + MemoryGrow(10)
-pub const RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_TestBody_index: i32 =
-    RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_TestBody_kPageSize * 17 + 4;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test {
-    pub base: WasmExecutionTestBase,
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test),
-    pub Setup: unsafe fn(
-        *mut RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest),
+    pub setup: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_OFFSET_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_vtable {
-        destroy: RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test::dtor,
+    slots: RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTestVtable {
+        destroy: RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test::dtor(p0);
+            RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestRunWasmModuleGrowMemOobOffsetTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            // Initial memory size = 16 + MemoryGrow(10)
+            // Initial memory size = 16 + memory_grow(10)
             let value: i32 = 0xACED;
             let sigs = rt::room!(TestSignatures);
-            let isolate = WasmExecutionTestBase::InitIsolateOnce();
-            rt::local!(zone, Zone);
-            Zone::ctor(zone, Isolate::allocator(isolate), c"TestBody".as_ptr());
-            let _zone = rt::guard(zone);
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            WasmModuleBuilder::AddMemory(builder, 16);
-            let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_i());
-            ExportAsMain(f);
+            let isolate = WasmExecutionTestBase::init_isolate_once();
+            rt::object!(zone = Zone::construct(Isolate::allocator(isolate), c"TestBody".as_ptr()));
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            WasmModuleBuilder::add_memory(builder, 16);
+            let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_i());
+            export_as_main(f);
             let mut code: [u8; 29] = [
-                kExprLocalGet as u8,
+                EXPR_LOCAL_GET as u8,
                 0,
-                kExprMemoryGrow as u8,
+                EXPR_MEMORY_GROW as u8,
                 0,
-                kExprDrop as u8,
-                kExprI32Const as u8,
-                ((RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_TestBody_index & ((1 << 7) - 1)) | 0x80)
-                    as u8,
-                (((RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_TestBody_index >> 7) & ((1 << 7) - 1))
+                EXPR_DROP as u8,
+                EXPR_I32_CONST as u8,
+                ((RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_FIXED_INDEX_TEST_TEST_BODY_INDEX & ((1 << 7) - 1))
                     | 0x80) as u8,
-                (((RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_TestBody_index >> 14) & ((1 << 7) - 1))
+                (((RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_FIXED_INDEX_TEST_TEST_BODY_INDEX >> 7)
+                    & ((1 << 7) - 1))
                     | 0x80) as u8,
-                (((RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_TestBody_index >> 21) & ((1 << 7) - 1))
+                (((RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_FIXED_INDEX_TEST_TEST_BODY_INDEX >> 14)
+                    & ((1 << 7) - 1))
                     | 0x80) as u8,
-                ((RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_TestBody_index >> 28) & ((1 << 7) - 1))
-                    as u8,
-                kExprI32Const as u8,
+                (((RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_FIXED_INDEX_TEST_TEST_BODY_INDEX >> 21)
+                    & ((1 << 7) - 1))
+                    | 0x80) as u8,
+                ((RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_FIXED_INDEX_TEST_TEST_BODY_INDEX >> 28)
+                    & ((1 << 7) - 1)) as u8,
+                EXPR_I32_CONST as u8,
                 ((value & ((1 << 7) - 1)) | 0x80) as u8,
                 (((value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((value >> 28) & ((1 << 7) - 1)) as u8,
-                LoadStoreOpcodeOf(MachineType::Int32(), true) as u8,
+                load_store_opcode_of(MachineType::Int32(), true) as u8,
                 0,
                 0,
-                kExprI32Const as u8,
-                ((RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_TestBody_index & ((1 << 7) - 1)) | 0x80)
-                    as u8,
-                (((RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_TestBody_index >> 7) & ((1 << 7) - 1))
+                EXPR_I32_CONST as u8,
+                ((RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_FIXED_INDEX_TEST_TEST_BODY_INDEX & ((1 << 7) - 1))
                     | 0x80) as u8,
-                (((RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_TestBody_index >> 14) & ((1 << 7) - 1))
+                (((RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_FIXED_INDEX_TEST_TEST_BODY_INDEX >> 7)
+                    & ((1 << 7) - 1))
                     | 0x80) as u8,
-                (((RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_TestBody_index >> 21) & ((1 << 7) - 1))
+                (((RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_FIXED_INDEX_TEST_TEST_BODY_INDEX >> 14)
+                    & ((1 << 7) - 1))
                     | 0x80) as u8,
-                ((RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_TestBody_index >> 28) & ((1 << 7) - 1))
-                    as u8,
-                LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
+                (((RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_FIXED_INDEX_TEST_TEST_BODY_INDEX >> 21)
+                    & ((1 << 7) - 1))
+                    | 0x80) as u8,
+                ((RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_FIXED_INDEX_TEST_TEST_BODY_INDEX >> 28)
+                    & ((1 << 7) - 1)) as u8,
+                load_store_opcode_of(MachineType::Int32(), false) as u8,
                 0,
                 0,
             ];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 29]>() as u32);
-            WasmFunctionBuilder::Emit(f, kExprEnd);
+            WasmFunctionBuilder::emit_code_str(f, &raw mut code as *const u8, size_of::<[u8; 29]>() as u32);
+            WasmFunctionBuilder::emit(f, EXPR_END);
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
-            WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
-            rt::local!(thrower, ErrorThrower);
-            ErrorThrower::ctor(thrower, isolate, c"Test".as_ptr());
-            let _thrower = rt::guard(thrower);
-            let instance = CompileAndInstantiateForTesting(
+            let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
+            WasmModuleBuilder::write_to(builder, &raw mut buffer);
+            rt::object!(thrower = ErrorThrower::construct(isolate, c"Test".as_ptr()));
+            let instance = compile_and_instantiate_for_testing(
                 isolate,
                 thrower,
-                VectorOf_ZoneBuffer_ref(&raw mut buffer).to_Vector_const_u8_u8(),
+                vector_of_ref::<ZoneBuffer, Vector<u8>, *mut u8>(&raw mut buffer).to_u8_vector(),
             )
-            .ToHandleChecked();
-            // Initial memory size is 16 pages, should trap till index > MemSize on
+            .to_handle_checked();
+            // Initial memory size is 16 pages, should trap till index > mem_size on
             // consecutive GrowMem calls
             for i in 1..5u32 {
-                let mut params: [DirectHandle<Object>; 1] =
-                    [DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(Smi::FromInt(i as i32), isolate))];
-                rt::local!(try_catch, TryCatch);
-                TryCatch::ctor(try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
-                let _try_catch = rt::guard(try_catch);
-                CallWasmFunctionForTesting(
+                let mut params: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_smi(
+                    direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(i as i32), isolate),
+                )];
+                rt::object!(try_catch = TryCatch::construct(isolate as *mut v8_isolate::Isolate));
+                call_wasm_function_for_testing(
                     isolate,
                     instance,
                     c"main".as_ptr(),
-                    base_ArrayVector_T_243_ac2ff::<DirectHandle<Object>, 1>(&raw mut params)
-                        .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
-                    std::ptr::null_mut::<unique_ptr_const_i8_array>(),
+                    array_vector::<DirectHandle<Object>, 1>(&raw mut params).to_object_direct_handle_vector(),
+                    std::ptr::null_mut::<UniquePtrI8ArrayConst>(),
                 );
-                rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+                check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
                 Isolate::clear_exception(isolate);
             }
-            let mut params: [DirectHandle<Object>; 1] =
-                [DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(Smi::FromInt(1), isolate))];
-            let result = CallWasmFunctionForTesting(
+            let mut params: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_smi(
+                direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(1), isolate),
+            )];
+            let result = call_wasm_function_for_testing(
                 isolate,
                 instance,
                 c"main".as_ptr(),
-                base_ArrayVector_T_243_ac2ff::<DirectHandle<Object>, 1>(&raw mut params)
-                    .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
-                std::ptr::null_mut::<unique_ptr_const_i8_array>(),
+                array_vector::<DirectHandle<Object>, 1>(&raw mut params).to_object_direct_handle_vector(),
+                std::ptr::null_mut::<UniquePtrI8ArrayConst>(),
             );
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(0xACED, result);
-            rt::check!(_cmp, V8_Fatal, c"0xACED == result");
+            check_eq!(0xACED, result, c"0xACED == result");
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_FIXED_INDEX_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_test_info_() {
-    *RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_run_wasm_module_grow_mem_oob_fixed_index_test_test_info() {
+    *RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_FIXED_INDEX_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_fde8_1fde8);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Run_WasmModule_GrowMemOobFixedIndex".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3349,223 +3125,193 @@ pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_t
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 839,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 839,
             ),
-            __Cr_unique_ptr_fde8_1fde8::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test>,
-                >(TestFactoryImpl::<
-                    RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test,
-                >::internal_new_106db());
+            UniquePtrRunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest>>(TestFactoryImplVtable::<RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest>::new_run_wasm_module_test_run_wasm_module_grow_mem_oob_fixed_index_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test {
+pub const TEST_BODY_PAGE_SIZE: i32 = 0x10000;
+
+/// Initial memory size = 16 + memory_grow(10)
+pub const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_FIXED_INDEX_TEST_TEST_BODY_INDEX: i32 =
+    TEST_BODY_PAGE_SIZE * 26 + 4;
+
+impl RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
-
-pub const RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_TestBody_kPageSize: i32 = 0x10000;
-
-/// Initial memory size = 16 + MemoryGrow(10)
-pub const RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_TestBody_index: i32 =
-    RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_TestBody_kPageSize * 26 + 4;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test {
-    pub base: WasmExecutionTestBase,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test),
-    pub Setup: unsafe fn(
-        *mut RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_vtable {
-        destroy: RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test::dtor,
-        delete: |p0| unsafe {
-            RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_VTABLE.0.0.slots
+            &raw const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_FIXED_INDEX_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest),
+    pub setup:
+        unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_FIXED_INDEX_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTestVtable {
+        destroy: RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest::destroy,
+        delete: |p0| unsafe {
+            RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestRunWasmModuleGrowMemOobFixedIndexTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest {
+    pub base: WasmExecutionTestBase,
+}
+
+impl RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
             let value: i32 = 0xACED;
             let sigs = rt::room!(TestSignatures);
-            let isolate = WasmExecutionTestBase::InitIsolateOnce();
-            rt::local!(allocator, AccountingAllocator);
-            AccountingAllocator::ctor(allocator);
-            let _allocator = rt::guard(allocator);
-            rt::local!(zone, Zone);
-            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(zone);
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            WasmModuleBuilder::AddMemory(builder, 16);
-            let f = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_i());
-            ExportAsMain(f);
+            let isolate = WasmExecutionTestBase::init_isolate_once();
+            rt::object!(allocator = AccountingAllocator::construct());
+            rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            WasmModuleBuilder::add_memory(builder, 16);
+            let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_i());
+            export_as_main(f);
             let mut code: [u8; 21] = [
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 1 & (1u8 << 7).wrapping_sub(1),
-                kExprMemoryGrow as u8,
+                EXPR_MEMORY_GROW as u8,
                 0,
-                kExprDrop as u8,
-                kExprLocalGet as u8,
+                EXPR_DROP as u8,
+                EXPR_LOCAL_GET as u8,
                 0,
-                kExprI32Const as u8,
+                EXPR_I32_CONST as u8,
                 ((value & ((1 << 7) - 1)) | 0x80) as u8,
                 (((value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((value >> 28) & ((1 << 7) - 1)) as u8,
-                LoadStoreOpcodeOf(MachineType::Int32(), true) as u8,
+                load_store_opcode_of(MachineType::Int32(), true) as u8,
                 0,
                 0,
-                kExprLocalGet as u8,
+                EXPR_LOCAL_GET as u8,
                 0,
-                LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
+                load_store_opcode_of(MachineType::Int32(), false) as u8,
                 0,
                 0,
             ];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f, &raw mut code as *const u8, size_of::<[u8; 21]>() as u32);
-            WasmFunctionBuilder::Emit(f, kExprEnd);
+            WasmFunctionBuilder::emit_code_str(f, &raw mut code as *const u8, size_of::<[u8; 21]>() as u32);
+            WasmFunctionBuilder::emit(f, EXPR_END);
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
-            WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
-            rt::local!(thrower, ErrorThrower);
-            ErrorThrower::ctor(thrower, isolate, c"Test".as_ptr());
-            let _thrower = rt::guard(thrower);
-            let instance = CompileAndInstantiateForTesting(
+            let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
+            WasmModuleBuilder::write_to(builder, &raw mut buffer);
+            rt::object!(thrower = ErrorThrower::construct(isolate, c"Test".as_ptr()));
+            let instance = compile_and_instantiate_for_testing(
                 isolate,
                 thrower,
-                VectorOf_ZoneBuffer_ref(&raw mut buffer).to_Vector_const_u8_u8(),
+                vector_of_ref::<ZoneBuffer, Vector<u8>, *mut u8>(&raw mut buffer).to_u8_vector(),
             )
-            .ToHandleChecked();
-            // Initial memory size is 16 pages, should trap till index > MemSize on
+            .to_handle_checked();
+            // Initial memory size is 16 pages, should trap till index > mem_size on
             // consecutive GrowMem calls
             for i in 1..5i32 {
-                let mut params: [DirectHandle<Object>; 1] =
-                    [DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
-                        Smi::FromInt(
-                            (16 + i) * RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_TestBody_kPageSize
-                                - 3,
-                        ),
-                        isolate,
-                    ))];
-                rt::local!(try_catch, TryCatch);
-                TryCatch::ctor(try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
-                let _try_catch = rt::guard(try_catch);
-                CallWasmFunctionForTesting(
+                let mut params: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int((16 + i) * RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_VARIABLE_INDEX_TEST_TEST_BODY_PAGE_SIZE - 3), isolate))];
+                rt::object!(try_catch = TryCatch::construct(isolate as *mut v8_isolate::Isolate));
+                call_wasm_function_for_testing(
                     isolate,
                     instance,
                     c"main".as_ptr(),
-                    base_ArrayVector_T_243_ac2ff::<DirectHandle<Object>, 1>(&raw mut params)
-                        .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
-                    std::ptr::null_mut::<unique_ptr_const_i8_array>(),
+                    array_vector::<DirectHandle<Object>, 1>(&raw mut params).to_object_direct_handle_vector(),
+                    std::ptr::null_mut::<UniquePtrI8ArrayConst>(),
                 );
-                rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+                check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
                 Isolate::clear_exception(isolate);
             }
             for i in 1..5i32 {
-                let mut params: [DirectHandle<Object>; 1] =
-                    [DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
-                        Smi::FromInt(
-                            (20 + i) * RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_TestBody_kPageSize
-                                - 4,
-                        ),
-                        isolate,
-                    ))];
-                let result = CallWasmFunctionForTesting(
+                let mut params: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int((20 + i) * RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_VARIABLE_INDEX_TEST_TEST_BODY_PAGE_SIZE - 4), isolate))];
+                let result = call_wasm_function_for_testing(
                     isolate,
                     instance,
                     c"main".as_ptr(),
-                    base_ArrayVector_T_243_ac2ff::<DirectHandle<Object>, 1>(&raw mut params)
-                        .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
-                    std::ptr::null_mut::<unique_ptr_const_i8_array>(),
+                    array_vector::<DirectHandle<Object>, 1>(&raw mut params).to_object_direct_handle_vector(),
+                    std::ptr::null_mut::<UniquePtrI8ArrayConst>(),
                 );
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(0xACED, result);
-                rt::check!(_cmp, V8_Fatal, c"0xACED == result");
+                check_eq!(0xACED, result, c"0xACED == result");
             }
-            rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(try_catch, isolate as *mut crate::include::v8_isolate::Isolate);
-            let _try_catch_2 = rt::guard(try_catch);
-            let mut params: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
-                Smi::FromInt(25 * RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_TestBody_kPageSize),
-                isolate,
-            ))];
-            CallWasmFunctionForTesting(
+            rt::object!(try_catch = TryCatch::construct(isolate as *mut v8_isolate::Isolate));
+            let mut params: [DirectHandle<Object>; 1] =
+                [DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+                    Smi::from_int(
+                        25 * RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_VARIABLE_INDEX_TEST_TEST_BODY_PAGE_SIZE,
+                    ),
+                    isolate,
+                ))];
+            call_wasm_function_for_testing(
                 isolate,
                 instance,
                 c"main".as_ptr(),
-                base_ArrayVector_T_243_ac2ff::<DirectHandle<Object>, 1>(&raw mut params)
-                    .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
-                std::ptr::null_mut::<unique_ptr_const_i8_array>(),
+                array_vector::<DirectHandle<Object>, 1>(&raw mut params).to_object_direct_handle_vector(),
+                std::ptr::null_mut::<UniquePtrI8ArrayConst>(),
             );
-            rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+            check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
             Isolate::clear_exception(isolate);
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_VARIABLE_INDEX_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_test_info_() {
-    *RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_run_wasm_module_grow_mem_oob_variable_index_test_test_info() {
+    *RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_VARIABLE_INDEX_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_57be_457be);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Run_WasmModule_GrowMemOobVariableIndex".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3576,123 +3322,122 @@ pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Tes
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 889,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 889,
             ),
-            __Cr_unique_ptr_57be_457be::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test>,
-                >(TestFactoryImpl::<
-                    RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test,
-                >::internal_new_621ef());
+            UniquePtrRunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest>,
+                >(TestFactoryImplVtable::<
+                    RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest,
+                >::new_run_wasm_module_test_run_wasm_module_grow_mem_oob_variable_index_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test {
+pub const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_VARIABLE_INDEX_TEST_TEST_BODY_PAGE_SIZE: i32 = 0x10000;
+
+impl RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_VARIABLE_INDEX_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
 
-pub const RunWasmModuleTest_Run_WasmModule_GrowMemOobVariableIndex_Test_TestBody_kPageSize: i32 = 0x10000;
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_Global_init_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest),
+    pub setup:
+        unsafe fn(*mut RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_Global_init_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_init_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_init_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_init_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_init_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_init_Test),
-    pub Setup:
-        unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_init_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_Run_WasmModule_Global_init_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_Run_WasmModule_Global_init_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GROW_MEM_OOB_VARIABLE_INDEX_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_Run_WasmModule_Global_init_Test_vtable {
-        destroy: RunWasmModuleTest_Run_WasmModule_Global_init_Test::dtor,
+    slots: RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTestVtable {
+        destroy: RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_Run_WasmModule_Global_init_Test::dtor(p0);
+            RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_Run_WasmModule_Global_init_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestRunWasmModuleGrowMemOobVariableIndexTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_Run_WasmModule_Global_init_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_Run_WasmModule_Global_init_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestRunWasmModuleGlobalInitTest {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestRunWasmModuleGlobalInitTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            rt::local!(allocator, AccountingAllocator);
-            AccountingAllocator::ctor(allocator);
-            let _allocator = rt::guard(allocator);
-            rt::local!(zone, Zone);
-            Zone::ctor(zone, allocator, c"TestBody".as_ptr());
-            let _zone = rt::guard(zone);
+            rt::object!(allocator = AccountingAllocator::construct());
+            rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
             let sigs = rt::room!(TestSignatures);
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
             let global1 =
-                WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), false, WasmInitExpr::new_i32(777777));
+                WasmModuleBuilder::add_global(builder, WASM_I32.to_value_type(), false, WasmInitExpr::new(777777));
             let global2 =
-                WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), false, WasmInitExpr::new_i32(222222));
-            let f1 = WasmModuleBuilder::AddFunction(builder, TestSignatures::i_v());
+                WasmModuleBuilder::add_global(builder, WASM_I32.to_value_type(), false, WasmInitExpr::new(222222));
+            let f1 = WasmModuleBuilder::add_function(builder, TestSignatures::i_v());
             let mut code: [u8; 5] =
-                [kExprGlobalGet as u8, global1 as u8, kExprGlobalGet as u8, global2 as u8, kExprI32Add as u8];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f1, &raw mut code as *const u8, size_of::<[u8; 5]>() as u32);
-            WasmFunctionBuilder::Emit(f1, kExprEnd);
-            ExportAsMain(f1);
-            TestModule(zone, builder, 999999);
+                [EXPR_GLOBAL_GET as u8, global1 as u8, EXPR_GLOBAL_GET as u8, global2 as u8, EXPR_I32_ADD as u8];
+            WasmFunctionBuilder::emit_code_str(f1, &raw mut code as *const u8, size_of::<[u8; 5]>() as u32);
+            WasmFunctionBuilder::emit(f1, EXPR_END);
+            export_as_main(f1);
+            test_module(zone, builder, 999999);
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_Global_init_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_INIT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_Global_init_Test_test_info_() {
-    *RunWasmModuleTest_Run_WasmModule_Global_init_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_run_wasm_module_global_init_test_test_info() {
+    *RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_INIT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_38a0);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestRunWasmModuleGlobalInitTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Run_WasmModule_Global_init".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3703,198 +3448,180 @@ pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_Global_init_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 949,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 949,
             ),
-            unique_ptr_38a0::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_Run_WasmModule_Global_init_Test>>(
-                    TestFactoryImpl::<RunWasmModuleTest_Run_WasmModule_Global_init_Test>::internal_new_66400(),
-                );
+            UniquePtrRunWasmModuleTestRunWasmModuleGlobalInitTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestRunWasmModuleGlobalInitTest>>(TestFactoryImplVtable::<RunWasmModuleTestRunWasmModuleGlobalInitTest>::new_run_wasm_module_test_run_wasm_module_global_init_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_Run_WasmModule_Global_init_Test {
+impl RunWasmModuleTestRunWasmModuleGlobalInitTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
-
-pub unsafe fn RunWasmModuleGlobalInitTest_f64(type_: ValueType, expected: f64) {
-    {
-        rt::local!(allocator, AccountingAllocator);
-        AccountingAllocator::ctor(allocator);
-        let _allocator = rt::guard(allocator);
-        rt::local!(zone, Zone);
-        Zone::ctor(zone, allocator, c"RunWasmModuleGlobalInitTest".as_ptr());
-        let _zone = rt::guard(zone);
-        let mut types: [ValueType; 1] = [type_];
-        let sig = Signature::<ValueType>::new(1, 0, &raw mut types as *const ValueType);
-        for padding in 0..5i32 {
-            // Test with a simple initializer
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            for i in 0..padding {
-                // pad global before
-                WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), false, WasmInitExpr::new_i32(i + 20000));
-            }
-            let global = WasmModuleBuilder::AddGlobal(builder, type_, false, WasmInitExpr::new_f64(expected));
-            for i in 0..padding {
-                // pad global after
-                WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), false, WasmInitExpr::new_i32(i + 30000));
-            }
-            let f1 = WasmModuleBuilder::AddFunction(builder, &raw const sig);
-            let mut code: [u8; 2] = [kExprGlobalGet as u8, global as u8];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f1, &raw mut code as *const u8, size_of::<[u8; 2]>() as u32);
-            WasmFunctionBuilder::Emit(f1, kExprEnd);
-            ExportAsMain(f1);
-            TestModule(zone, builder, rt::f64_to_i32(expected));
-        }
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_INIT_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
-    Cleanup(WasmExecutionTestBase::InitIsolateOnce());
-}
 
-pub unsafe fn RunWasmModuleGlobalInitTest_f32(type_: ValueType, expected: f32) {
-    {
-        rt::local!(allocator, AccountingAllocator);
-        AccountingAllocator::ctor(allocator);
-        let _allocator = rt::guard(allocator);
-        rt::local!(zone, Zone);
-        Zone::ctor(zone, allocator, c"RunWasmModuleGlobalInitTest".as_ptr());
-        let _zone = rt::guard(zone);
-        let mut types: [ValueType; 1] = [type_];
-        let sig = Signature::<ValueType>::new(1, 0, &raw mut types as *const ValueType);
-        for padding in 0..5i32 {
-            // Test with a simple initializer
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            for i in 0..padding {
-                // pad global before
-                WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), false, WasmInitExpr::new_i32(i + 20000));
-            }
-            let global = WasmModuleBuilder::AddGlobal(builder, type_, false, WasmInitExpr::new(expected));
-            for i in 0..padding {
-                // pad global after
-                WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), false, WasmInitExpr::new_i32(i + 30000));
-            }
-            let f1 = WasmModuleBuilder::AddFunction(builder, &raw const sig);
-            let mut code: [u8; 2] = [kExprGlobalGet as u8, global as u8];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f1, &raw mut code as *const u8, size_of::<[u8; 2]>() as u32);
-            WasmFunctionBuilder::Emit(f1, kExprEnd);
-            ExportAsMain(f1);
-            TestModule(zone, builder, rt::f32_to_i32(expected));
-        }
-    }
-    Cleanup(WasmExecutionTestBase::InitIsolateOnce());
-}
-
-pub unsafe fn RunWasmModuleGlobalInitTest_i32(type_: ValueType, expected: i32) {
-    {
-        rt::local!(allocator, AccountingAllocator);
-        AccountingAllocator::ctor(allocator);
-        let _allocator = rt::guard(allocator);
-        rt::local!(zone, Zone);
-        Zone::ctor(zone, allocator, c"RunWasmModuleGlobalInitTest".as_ptr());
-        let _zone = rt::guard(zone);
-        let mut types: [ValueType; 1] = [type_];
-        let sig = Signature::<ValueType>::new(1, 0, &raw mut types as *const ValueType);
-        for padding in 0..5i32 {
-            // Test with a simple initializer
-            let builder = Zone::New_WasmModuleBuilder(zone, zone);
-            for i in 0..padding {
-                // pad global before
-                WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), false, WasmInitExpr::new_i32(i + 20000));
-            }
-            let global = WasmModuleBuilder::AddGlobal(builder, type_, false, WasmInitExpr::new_i32(expected));
-            for i in 0..padding {
-                // pad global after
-                WasmModuleBuilder::AddGlobal(builder, kWasmI32.to_ValueType(), false, WasmInitExpr::new_i32(i + 30000));
-            }
-            let f1 = WasmModuleBuilder::AddFunction(builder, &raw const sig);
-            let mut code: [u8; 2] = [kExprGlobalGet as u8, global as u8];
-            WasmFunctionBuilder::EmitCode_u8_ptr(f1, &raw mut code as *const u8, size_of::<[u8; 2]>() as u32);
-            WasmFunctionBuilder::Emit(f1, kExprEnd);
-            ExportAsMain(f1);
-            TestModule(zone, builder, expected);
-        }
-    }
-    Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_Global_i32_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestRunWasmModuleGlobalInitTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalInitTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalInitTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalInitTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalInitTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalInitTest),
+    pub setup: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalInitTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_Global_i32_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_i32_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_i32_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_i32_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_i32_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_i32_Test),
-    pub Setup:
-        unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_i32_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_Run_WasmModule_Global_i32_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_Run_WasmModule_Global_i32_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_INIT_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestRunWasmModuleGlobalInitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_Run_WasmModule_Global_i32_Test_vtable {
-        destroy: RunWasmModuleTest_Run_WasmModule_Global_i32_Test::dtor,
+    slots: RunWasmModuleTestRunWasmModuleGlobalInitTestVtable {
+        destroy: RunWasmModuleTestRunWasmModuleGlobalInitTest::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_Run_WasmModule_Global_i32_Test::dtor(p0);
+            RunWasmModuleTestRunWasmModuleGlobalInitTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_Run_WasmModule_Global_i32_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestRunWasmModuleGlobalInitTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_Run_WasmModule_Global_i32_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_Run_WasmModule_Global_i32_Test_VTABLE.0.0.slots as *const rt::Table;
+pub unsafe fn run_wasm_module_global_init_test_f64(type_: ValueType, expected: f64) {
+    {
+        rt::object!(allocator = AccountingAllocator::construct());
+        rt::object!(zone = Zone::construct(allocator, c"RunWasmModuleGlobalInitTest".as_ptr()));
+        let mut types: [ValueType; 1] = [type_];
+        let sig = Signature::<ValueType>::new(1, 0, &raw mut types as *const ValueType);
+        for padding in 0..5i32 {
+            // Test with a simple initializer
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            for i in 0..padding {
+                // pad global before
+                WasmModuleBuilder::add_global(builder, WASM_I32.to_value_type(), false, WasmInitExpr::new(i + 20000));
+            }
+            let global = WasmModuleBuilder::add_global(builder, type_, false, WasmInitExpr::from_f64(expected));
+            for i in 0..padding {
+                // pad global after
+                WasmModuleBuilder::add_global(builder, WASM_I32.to_value_type(), false, WasmInitExpr::new(i + 30000));
+            }
+            let f1 = WasmModuleBuilder::add_function(builder, &raw const sig);
+            let mut code: [u8; 2] = [EXPR_GLOBAL_GET as u8, global as u8];
+            emit_code_with_end!(f1, &raw mut code as *const u8);
+            export_as_main(f1);
+            test_module(zone, builder, rt::f64_to_i32(expected));
+        }
     }
+    cleanup(WasmExecutionTestBase::init_isolate_once());
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        RunWasmModuleGlobalInitTest_i32(kWasmI32.to_ValueType(), -983489);
-        RunWasmModuleGlobalInitTest_i32(kWasmI32.to_ValueType(), 11223344);
+pub unsafe fn run_wasm_module_global_init_test_f32(type_: ValueType, expected: f32) {
+    {
+        rt::object!(allocator = AccountingAllocator::construct());
+        rt::object!(zone = Zone::construct(allocator, c"RunWasmModuleGlobalInitTest".as_ptr()));
+        let mut types: [ValueType; 1] = [type_];
+        let sig = Signature::<ValueType>::new(1, 0, &raw mut types as *const ValueType);
+        for padding in 0..5i32 {
+            // Test with a simple initializer
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            for i in 0..padding {
+                // pad global before
+                WasmModuleBuilder::add_global(builder, WASM_I32.to_value_type(), false, WasmInitExpr::new(i + 20000));
+            }
+            let global = WasmModuleBuilder::add_global(builder, type_, false, WasmInitExpr::from_f32(expected));
+            for i in 0..padding {
+                // pad global after
+                WasmModuleBuilder::add_global(builder, WASM_I32.to_value_type(), false, WasmInitExpr::new(i + 30000));
+            }
+            let f1 = WasmModuleBuilder::add_function(builder, &raw const sig);
+            let mut code: [u8; 2] = [EXPR_GLOBAL_GET as u8, global as u8];
+            emit_code_with_end!(f1, &raw mut code as *const u8);
+            export_as_main(f1);
+            test_module(zone, builder, rt::f32_to_i32(expected));
+        }
+    }
+    cleanup(WasmExecutionTestBase::init_isolate_once());
+}
+
+pub unsafe fn run_wasm_module_global_init_test_i32(type_: ValueType, expected: i32) {
+    {
+        rt::object!(allocator = AccountingAllocator::construct());
+        rt::object!(zone = Zone::construct(allocator, c"RunWasmModuleGlobalInitTest".as_ptr()));
+        let mut types: [ValueType; 1] = [type_];
+        let sig = Signature::<ValueType>::new(1, 0, &raw mut types as *const ValueType);
+        for padding in 0..5i32 {
+            // Test with a simple initializer
+            let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+            for i in 0..padding {
+                // pad global before
+                WasmModuleBuilder::add_global(builder, WASM_I32.to_value_type(), false, WasmInitExpr::new(i + 20000));
+            }
+            let global = WasmModuleBuilder::add_global(builder, type_, false, WasmInitExpr::new(expected));
+            for i in 0..padding {
+                // pad global after
+                WasmModuleBuilder::add_global(builder, WASM_I32.to_value_type(), false, WasmInitExpr::new(i + 30000));
+            }
+            let f1 = WasmModuleBuilder::add_function(builder, &raw const sig);
+            let mut code: [u8; 2] = [EXPR_GLOBAL_GET as u8, global as u8];
+            emit_code_with_end!(f1, &raw mut code as *const u8);
+            export_as_main(f1);
+            test_module(zone, builder, expected);
+        }
+    }
+    cleanup(WasmExecutionTestBase::init_isolate_once());
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestRunWasmModuleGlobalI32Test {
+    pub base: WasmExecutionTestBase,
+}
+
+impl RunWasmModuleTestRunWasmModuleGlobalI32Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        run_wasm_module_global_init_test_i32(WASM_I32.to_value_type(), -983489);
+        run_wasm_module_global_init_test_i32(WASM_I32.to_value_type(), 11223344);
     }
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_Global_i32_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_I32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_Global_i32_Test_test_info_() {
-    *RunWasmModuleTest_Run_WasmModule_Global_i32_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_run_wasm_module_global_i32_test_test_info() {
+    *RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_I32_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_41b2);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestRunWasmModuleGlobalI32Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Run_WasmModule_Global_i32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3905,99 +3632,96 @@ pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_Global_i32_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 1001,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 1001,
             ),
-            unique_ptr_41b2::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_Run_WasmModule_Global_i32_Test>>(
-                    TestFactoryImpl::<RunWasmModuleTest_Run_WasmModule_Global_i32_Test>::internal_new_f683b(),
-                );
+            UniquePtrRunWasmModuleTestRunWasmModuleGlobalI32Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestRunWasmModuleGlobalI32Test>>(TestFactoryImplVtable::<RunWasmModuleTestRunWasmModuleGlobalI32Test>::new_run_wasm_module_test_run_wasm_module_global_i32_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_Run_WasmModule_Global_i32_Test {
+impl RunWasmModuleTestRunWasmModuleGlobalI32Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_I32_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_Global_f32_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestRunWasmModuleGlobalI32TestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalI32Test),
+    pub delete: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalI32Test),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalI32Test),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalI32Test),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalI32Test),
+    pub setup: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalI32Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_Global_f32_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_f32_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_f32_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_f32_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_f32_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_f32_Test),
-    pub Setup:
-        unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_f32_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_Run_WasmModule_Global_f32_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_Run_WasmModule_Global_f32_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_I32_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestRunWasmModuleGlobalI32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_Run_WasmModule_Global_f32_Test_vtable {
-        destroy: RunWasmModuleTest_Run_WasmModule_Global_f32_Test::dtor,
+    slots: RunWasmModuleTestRunWasmModuleGlobalI32TestVtable {
+        destroy: RunWasmModuleTestRunWasmModuleGlobalI32Test::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_Run_WasmModule_Global_f32_Test::dtor(p0);
+            RunWasmModuleTestRunWasmModuleGlobalI32Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_Run_WasmModule_Global_f32_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestRunWasmModuleGlobalI32Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_Run_WasmModule_Global_f32_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_Run_WasmModule_Global_f32_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestRunWasmModuleGlobalF32Test {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        RunWasmModuleGlobalInitTest_f32(kWasmF32.to_ValueType(), -983.9);
-        RunWasmModuleGlobalInitTest_f32(kWasmF32.to_ValueType(), 1122.99);
+impl RunWasmModuleTestRunWasmModuleGlobalF32Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        run_wasm_module_global_init_test_f32(WASM_F32.to_value_type(), -983.9);
+        run_wasm_module_global_init_test_f32(WASM_F32.to_value_type(), 1122.99);
     }
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_Global_f32_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_F32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_Global_f32_Test_test_info_() {
-    *RunWasmModuleTest_Run_WasmModule_Global_f32_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_run_wasm_module_global_f32_test_test_info() {
+    *RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_F32_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6df2);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestRunWasmModuleGlobalF32Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Run_WasmModule_Global_f32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4008,99 +3732,96 @@ pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_Global_f32_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 1006,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 1006,
             ),
-            unique_ptr_6df2::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_Run_WasmModule_Global_f32_Test>>(
-                    TestFactoryImpl::<RunWasmModuleTest_Run_WasmModule_Global_f32_Test>::internal_new_53034(),
-                );
+            UniquePtrRunWasmModuleTestRunWasmModuleGlobalF32Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestRunWasmModuleGlobalF32Test>>(TestFactoryImplVtable::<RunWasmModuleTestRunWasmModuleGlobalF32Test>::new_run_wasm_module_test_run_wasm_module_global_f32_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_Run_WasmModule_Global_f32_Test {
+impl RunWasmModuleTestRunWasmModuleGlobalF32Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_F32_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_Global_f64_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestRunWasmModuleGlobalF32TestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalF32Test),
+    pub delete: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalF32Test),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalF32Test),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalF32Test),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalF32Test),
+    pub setup: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalF32Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_Run_WasmModule_Global_f64_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_f64_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_f64_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_f64_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_f64_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_f64_Test),
-    pub Setup:
-        unsafe fn(*mut RunWasmModuleTest_Run_WasmModule_Global_f64_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_Run_WasmModule_Global_f64_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_Run_WasmModule_Global_f64_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_F32_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestRunWasmModuleGlobalF32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_Run_WasmModule_Global_f64_Test_vtable {
-        destroy: RunWasmModuleTest_Run_WasmModule_Global_f64_Test::dtor,
+    slots: RunWasmModuleTestRunWasmModuleGlobalF32TestVtable {
+        destroy: RunWasmModuleTestRunWasmModuleGlobalF32Test::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_Run_WasmModule_Global_f64_Test::dtor(p0);
+            RunWasmModuleTestRunWasmModuleGlobalF32Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_Run_WasmModule_Global_f64_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestRunWasmModuleGlobalF32Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_Run_WasmModule_Global_f64_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_Run_WasmModule_Global_f64_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestRunWasmModuleGlobalF64Test {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        RunWasmModuleGlobalInitTest_f64(kWasmF64.to_ValueType(), -833.9);
-        RunWasmModuleGlobalInitTest_f64(kWasmF64.to_ValueType(), 86374.25);
+impl RunWasmModuleTestRunWasmModuleGlobalF64Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        run_wasm_module_global_init_test_f64(WASM_F64.to_value_type(), -833.9);
+        run_wasm_module_global_init_test_f64(WASM_F64.to_value_type(), 86374.25);
     }
 }
 
-pub static RunWasmModuleTest_Run_WasmModule_Global_f64_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_F64_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_Global_f64_Test_test_info_() {
-    *RunWasmModuleTest_Run_WasmModule_Global_f64_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_run_wasm_module_global_f64_test_test_info() {
+    *RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_F64_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_21a9);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestRunWasmModuleGlobalF64Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Run_WasmModule_Global_f64".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4111,137 +3832,133 @@ pub unsafe fn start_RunWasmModuleTest_Run_WasmModule_Global_f64_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 1011,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 1011,
             ),
-            unique_ptr_21a9::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_Run_WasmModule_Global_f64_Test>>(
-                    TestFactoryImpl::<RunWasmModuleTest_Run_WasmModule_Global_f64_Test>::internal_new_22aed(),
-                );
+            UniquePtrRunWasmModuleTestRunWasmModuleGlobalF64Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestRunWasmModuleGlobalF64Test>>(TestFactoryImplVtable::<RunWasmModuleTestRunWasmModuleGlobalF64Test>::new_run_wasm_module_test_run_wasm_module_global_f64_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_Run_WasmModule_Global_f64_Test {
+impl RunWasmModuleTestRunWasmModuleGlobalF64Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_F64_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_InitDataAtTheUpperLimit_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestRunWasmModuleGlobalF64TestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalF64Test),
+    pub delete: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalF64Test),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalF64Test),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalF64Test),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalF64Test),
+    pub setup: unsafe fn(*mut RunWasmModuleTestRunWasmModuleGlobalF64Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_InitDataAtTheUpperLimit_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_InitDataAtTheUpperLimit_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_InitDataAtTheUpperLimit_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_InitDataAtTheUpperLimit_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_InitDataAtTheUpperLimit_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_InitDataAtTheUpperLimit_Test),
-    pub Setup:
-        unsafe fn(*mut RunWasmModuleTest_InitDataAtTheUpperLimit_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_InitDataAtTheUpperLimit_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_InitDataAtTheUpperLimit_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_RUN_WASM_MODULE_GLOBAL_F64_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestRunWasmModuleGlobalF64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_InitDataAtTheUpperLimit_Test_vtable {
-        destroy: RunWasmModuleTest_InitDataAtTheUpperLimit_Test::dtor,
+    slots: RunWasmModuleTestRunWasmModuleGlobalF64TestVtable {
+        destroy: RunWasmModuleTestRunWasmModuleGlobalF64Test::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_InitDataAtTheUpperLimit_Test::dtor(p0);
+            RunWasmModuleTestRunWasmModuleGlobalF64Test::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_InitDataAtTheUpperLimit_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestRunWasmModuleGlobalF64Test::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_InitDataAtTheUpperLimit_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_InitDataAtTheUpperLimit_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestInitDataAtTheUpperLimitTest {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestInitDataAtTheUpperLimitTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            let isolate = WasmExecutionTestBase::InitIsolateOnce();
+            let isolate = WasmExecutionTestBase::init_isolate_once();
             let _scope = rt::scoped(HandleScope::new(isolate));
-            rt::local!(thrower, ErrorThrower);
-            ErrorThrower::ctor(thrower, isolate, c"Run_WasmModule_InitDataAtTheUpperLimit".as_ptr());
-            let _thrower = rt::guard(thrower);
+            rt::object!(thrower = ErrorThrower::construct(isolate, c"Run_WasmModule_InitDataAtTheUpperLimit".as_ptr()));
             let data: [u8; 25] = [
-                /* -- */ kWasmMagic as u8,
-                (kWasmMagic >> 8) as u8,
-                (kWasmMagic >> 16) as u8,
-                (kWasmMagic >> 24) as u8,
-                kWasmVersion as u8,
-                (kWasmVersion >> 8) as u8,
-                (kWasmVersion >> 16) as u8,
-                (kWasmVersion >> 24) as u8,
-                /* -- */ kMemorySectionCode as u8,
+                /* -- */ WASM_MAGIC as u8,
+                (WASM_MAGIC >> 8) as u8,
+                (WASM_MAGIC >> 16) as u8,
+                (WASM_MAGIC >> 24) as u8,
+                WASM_VERSION as u8,
+                (WASM_VERSION >> 8) as u8,
+                (WASM_VERSION >> 16) as u8,
+                (WASM_VERSION >> 24) as u8,
+                /* -- */ MEMORY_SECTION_CODE as u8,
                 /* section size */ 4 & (1u8 << 7).wrapping_sub(1),
-                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
-                /* -- */ kWithMaximum,
+                entry_count_2!(),
+                /* -- */ LimitsFlags::WithMaximum as u8,
                 /* initial size */ 1,
                 /* maximum size */ 2,
-                /* -- */ kDataSectionCode as u8,
+                /* -- */ DATA_SECTION_CODE as u8,
                 /* section size */ 9 & (1u8 << 7).wrapping_sub(1),
-                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
+                entry_count_2!(),
                 /* linear memory index */ 0,
-                /* destination offset */ kExprI32Const as u8,
+                /* destination offset */ EXPR_I32_CONST as u8,
                 (255 & (1u8 << 7).wrapping_sub(1)) | 0x80,
                 (((0xFFFFi32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((0xFFFFi32 >> 14) & ((1 << 7) - 1)) as u8,
-                kExprEnd as u8,
+                EXPR_END as u8,
                 /* source size */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* data bytes */ b'c',
             ];
-            CompileAndInstantiateForTesting(isolate, thrower, base_VectorOf_T_256_28c37::<u8, 25>(&raw const data));
+            compile_and_instantiate_for_testing(isolate, thrower, vector_of_array_2::<u8, 25>(&raw const data));
             if ErrorThrower::error(thrower) {
-                Print_1_usize(ErrorThrower::Reify(thrower).internal_op_deref_const_6bcd5().base.base);
-                rt::fatal!(V8_Fatal, c"compile or instantiate error");
+                print(ErrorThrower::reify(thrower).deref().base.base);
+                fatal!(c"compile or instantiate error");
             }
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_InitDataAtTheUpperLimit_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_WASM_MODULE_TEST_INIT_DATA_AT_THE_UPPER_LIMIT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_InitDataAtTheUpperLimit_Test_test_info_() {
-    *RunWasmModuleTest_InitDataAtTheUpperLimit_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_init_data_at_the_upper_limit_test_test_info() {
+    *RUN_WASM_MODULE_TEST_INIT_DATA_AT_THE_UPPER_LIMIT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d3d6);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestInitDataAtTheUpperLimitTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InitDataAtTheUpperLimit".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4252,135 +3969,129 @@ pub unsafe fn start_RunWasmModuleTest_InitDataAtTheUpperLimit_Test_test_info_() 
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 1016,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 1016,
             ),
-            unique_ptr_d3d6::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_InitDataAtTheUpperLimit_Test>>(
-                    TestFactoryImpl::<RunWasmModuleTest_InitDataAtTheUpperLimit_Test>::internal_new_bc786(),
-                );
+            UniquePtrRunWasmModuleTestInitDataAtTheUpperLimitTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestInitDataAtTheUpperLimitTest>>(TestFactoryImplVtable::<RunWasmModuleTestInitDataAtTheUpperLimitTest>::new_run_wasm_module_test_init_data_at_the_upper_limit_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_InitDataAtTheUpperLimit_Test {
+impl RunWasmModuleTestInitDataAtTheUpperLimitTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_INIT_DATA_AT_THE_UPPER_LIMIT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestInitDataAtTheUpperLimitTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestInitDataAtTheUpperLimitTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestInitDataAtTheUpperLimitTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestInitDataAtTheUpperLimitTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestInitDataAtTheUpperLimitTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestInitDataAtTheUpperLimitTest),
+    pub setup: unsafe fn(*mut RunWasmModuleTestInitDataAtTheUpperLimitTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test),
-    pub Setup: unsafe fn(
-        *mut RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_INIT_DATA_AT_THE_UPPER_LIMIT_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestInitDataAtTheUpperLimitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test_vtable {
-        destroy: RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test::dtor,
+    slots: RunWasmModuleTestInitDataAtTheUpperLimitTestVtable {
+        destroy: RunWasmModuleTestInitDataAtTheUpperLimitTest::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test::dtor(p0);
+            RunWasmModuleTestInitDataAtTheUpperLimitTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestInitDataAtTheUpperLimitTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            let isolate = WasmExecutionTestBase::InitIsolateOnce();
+            let isolate = WasmExecutionTestBase::init_isolate_once();
             let _scope = rt::scoped(HandleScope::new(isolate));
-            rt::local!(thrower, ErrorThrower);
-            ErrorThrower::ctor(thrower, isolate, c"Run_WasmModule_InitDataAtTheUpperLimit".as_ptr());
-            let _thrower = rt::guard(thrower);
+            rt::object!(thrower = ErrorThrower::construct(isolate, c"Run_WasmModule_InitDataAtTheUpperLimit".as_ptr()));
             let data: [u8; 23] = [
-                /* -- */ kWasmMagic as u8,
-                (kWasmMagic >> 8) as u8,
-                (kWasmMagic >> 16) as u8,
-                (kWasmMagic >> 24) as u8,
-                kWasmVersion as u8,
-                (kWasmVersion >> 8) as u8,
-                (kWasmVersion >> 16) as u8,
-                (kWasmVersion >> 24) as u8,
-                /* -- */ kMemorySectionCode as u8,
+                /* -- */ WASM_MAGIC as u8,
+                (WASM_MAGIC >> 8) as u8,
+                (WASM_MAGIC >> 16) as u8,
+                (WASM_MAGIC >> 24) as u8,
+                WASM_VERSION as u8,
+                (WASM_VERSION >> 8) as u8,
+                (WASM_VERSION >> 16) as u8,
+                (WASM_VERSION >> 24) as u8,
+                /* -- */ MEMORY_SECTION_CODE as u8,
                 /* section size */ 4 & (1u8 << 7).wrapping_sub(1),
-                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
-                /* -- */ kWithMaximum,
+                entry_count_2!(),
+                /* -- */ LimitsFlags::WithMaximum as u8,
                 /* initial size */ 0,
                 /* maximum size */ 0,
-                /* -- */ kDataSectionCode as u8,
+                /* -- */ DATA_SECTION_CODE as u8,
                 /* section size */ 7 & (1u8 << 7).wrapping_sub(1),
-                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
+                entry_count_2!(),
                 /* linear memory index */ 0,
-                /* destination offset */ kExprI32Const as u8,
+                /* destination offset */ EXPR_I32_CONST as u8,
                 8 & (1u8 << 7).wrapping_sub(1),
-                kExprEnd as u8,
+                EXPR_END as u8,
                 /* source size */ 1 & (1u8 << 7).wrapping_sub(1),
                 /* data bytes */ b'c',
             ];
-            CompileAndInstantiateForTesting(isolate, thrower, base_VectorOf_T_256_28c37::<u8, 23>(&raw const data));
+            compile_and_instantiate_for_testing(isolate, thrower, vector_of_array_2::<u8, 23>(&raw const data));
             // It should not be possible to instantiate this module.
-            rt::check!(ErrorThrower::error(thrower), V8_Fatal, c"thrower.error()");
+            check!(ErrorThrower::error(thrower), c"thrower.error()");
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_MODULE_TEST_EMPTY_MEMORY_NON_EMPTY_DATA_SEGMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test_test_info_() {
-    *RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_empty_memory_non_empty_data_segment_test_test_info() {
+    *RUN_WASM_MODULE_TEST_EMPTY_MEMORY_NON_EMPTY_DATA_SEGMENT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f4c7);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"EmptyMemoryNonEmptyDataSegment".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4391,132 +4102,130 @@ pub unsafe fn start_RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test_test_i
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 1050,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 1050,
             ),
-            unique_ptr_f4c7::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test>>(
-                    TestFactoryImpl::<RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test>::internal_new_7b006(),
-                );
+            UniquePtrRunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest>>(TestFactoryImplVtable::<RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest>::new_run_wasm_module_test_empty_memory_non_empty_data_segment_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test {
+impl RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_EMPTY_MEMORY_NON_EMPTY_DATA_SEGMENT_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest),
+    pub setup:
+        unsafe fn(*mut RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test),
-    pub Setup:
-        unsafe fn(*mut RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_EMPTY_MEMORY_NON_EMPTY_DATA_SEGMENT_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test_vtable {
-        destroy: RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test::dtor,
+    slots: RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTestVtable {
+        destroy: RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test::dtor(p0);
+            RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestEmptyMemoryNonEmptyDataSegmentTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestEmptyMemoryEmptyDataSegmentTest {
+    pub base: WasmExecutionTestBase,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl RunWasmModuleTestEmptyMemoryEmptyDataSegmentTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            let isolate = WasmExecutionTestBase::InitIsolateOnce();
+            let isolate = WasmExecutionTestBase::init_isolate_once();
             let _scope = rt::scoped(HandleScope::new(isolate));
-            rt::local!(thrower, ErrorThrower);
-            ErrorThrower::ctor(thrower, isolate, c"Run_WasmModule_InitDataAtTheUpperLimit".as_ptr());
-            let _thrower = rt::guard(thrower);
+            rt::object!(thrower = ErrorThrower::construct(isolate, c"Run_WasmModule_InitDataAtTheUpperLimit".as_ptr()));
             let data: [u8; 22] = [
-                /* -- */ kWasmMagic as u8,
-                (kWasmMagic >> 8) as u8,
-                (kWasmMagic >> 16) as u8,
-                (kWasmMagic >> 24) as u8,
-                kWasmVersion as u8,
-                (kWasmVersion >> 8) as u8,
-                (kWasmVersion >> 16) as u8,
-                (kWasmVersion >> 24) as u8,
-                /* -- */ kMemorySectionCode as u8,
+                /* -- */ WASM_MAGIC as u8,
+                (WASM_MAGIC >> 8) as u8,
+                (WASM_MAGIC >> 16) as u8,
+                (WASM_MAGIC >> 24) as u8,
+                WASM_VERSION as u8,
+                (WASM_VERSION >> 8) as u8,
+                (WASM_VERSION >> 16) as u8,
+                (WASM_VERSION >> 24) as u8,
+                /* -- */ MEMORY_SECTION_CODE as u8,
                 /* section size */ 4 & (1u8 << 7).wrapping_sub(1),
-                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
-                /* -- */ kWithMaximum,
+                entry_count_2!(),
+                /* -- */ LimitsFlags::WithMaximum as u8,
                 /* initial size */ 0,
                 /* maximum size */ 0,
-                /* -- */ kDataSectionCode as u8,
+                /* -- */ DATA_SECTION_CODE as u8,
                 /* section size */ 6 & (1u8 << 7).wrapping_sub(1),
-                /* -- */ 1 & (1u8 << 7).wrapping_sub(1),
+                entry_count_2!(),
                 /* linear memory index */ 0,
-                /* destination offset */ kExprI32Const as u8,
+                /* destination offset */ EXPR_I32_CONST as u8,
                 0 & (1u8 << 7).wrapping_sub(1),
-                kExprEnd as u8,
+                EXPR_END as u8,
                 /* source size */ 0 & (1u8 << 7).wrapping_sub(1),
             ];
-            CompileAndInstantiateForTesting(isolate, thrower, base_VectorOf_T_256_28c37::<u8, 22>(&raw const data));
+            compile_and_instantiate_for_testing(isolate, thrower, vector_of_array_2::<u8, 22>(&raw const data));
             // It should be possible to instantiate this module.
-            rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
+            check!(!ErrorThrower::error(thrower), c"!thrower.error()");
         }
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_WASM_MODULE_TEST_EMPTY_MEMORY_EMPTY_DATA_SEGMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test_test_info_() {
-    *RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_empty_memory_empty_data_segment_test_test_info() {
+    *RUN_WASM_MODULE_TEST_EMPTY_MEMORY_EMPTY_DATA_SEGMENT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_ec40_1ec40);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestEmptyMemoryEmptyDataSegmentTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"EmptyMemoryEmptyDataSegment".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4527,201 +4236,180 @@ pub unsafe fn start_RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test_test_info
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 1082,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 1082,
             ),
-            __Cr_unique_ptr_ec40_1ec40::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test>>(
-                    TestFactoryImpl::<RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test>::internal_new_2a62e(),
-                );
+            UniquePtrRunWasmModuleTestEmptyMemoryEmptyDataSegmentTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestEmptyMemoryEmptyDataSegmentTest>>(TestFactoryImplVtable::<RunWasmModuleTestEmptyMemoryEmptyDataSegmentTest>::new_run_wasm_module_test_empty_memory_empty_data_segment_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test {
+impl RunWasmModuleTestEmptyMemoryEmptyDataSegmentTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_EMPTY_MEMORY_EMPTY_DATA_SEGMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
 
-pub unsafe fn TestFailedInstantiation(module_bytes: base_Vector_d161b<u8>, scenario: *const i8) {
-    let isolate = WasmExecutionTestBase::current_i_isolate();
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(thrower, ErrorThrower);
-    ErrorThrower::ctor(thrower, isolate, scenario);
-    let _thrower = rt::guard(thrower);
-    let module_object = CompileForTesting(isolate, thrower, module_bytes).ToHandleChecked();
-    let memory_object = WasmMemoryObject::New(
-        isolate,
-        1,
-        WasmMemoryObject::kNoMaximum,
-        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-        address_type::kI32,
-        MaybeDirectHandle::<Map>::new(),
-    )
-    .ToHandleChecked();
-    let ffi = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
-        Isolate::factory(isolate),
-        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate)),
-        allocation_type::kYoung,
-        new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
-    ));
-    let mod_ = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
-        Isolate::factory(isolate),
-        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate)),
-        allocation_type::kYoung,
-        new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
-    ));
-    let m =
-        DirectHandle::<crate::src::objects::string::String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
-            Isolate::factory(isolate),
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"m".as_ptr(),
-                __size_: 1,
-                _of: std::marker::PhantomData,
-            },
-        ));
-    JSObject::AddProperty_DirectHandle_Name(
-        isolate,
-        mod_,
-        DirectHandle::<Name>::new_T_669::<crate::src::objects::string::String_>(m),
-        DirectHandle::<Object>::new_T_669::<WasmMemoryObject>(memory_object),
-        NONE,
-    );
-    JSObject::AddProperty_DirectHandle_Name(
-        isolate,
-        ffi,
-        DirectHandle::<Name>::new_T_669::<crate::src::objects::string::String_>(m),
-        DirectHandle::<Object>::new_T_669::<JSObject>(mod_),
-        NONE,
-    );
-    let maybe_instance = WasmEngine::SyncInstantiate(
-        GetWasmEngine(),
-        isolate,
-        thrower,
-        module_object,
-        MaybeDirectHandle::<JSReceiver>::new_T_259::<JSObject>(ffi),
-        MaybeDirectHandle::<Map>::new(),
-    );
-    rt::check!(maybe_instance.is_null(), V8_Fatal, c"maybe_instance.is_null()");
-    rt::check!(ErrorThrower::error(thrower), V8_Fatal, c"thrower.error()");
-    // Failed instantiation in Build_Phase1 must not register the instance in
-    // any lists.
-    let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-        0,
-        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut WeakArrayList::length(
-            Script::wasm_weak_instance_list(
-                WasmModuleObject::script(module_object.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                    .op_arrow(),
-            )
-            .op_arrow(),
-        )),
-    );
-    rt::check!(_cmp, V8_Fatal, c"0u == module_object->script()->wasm_weak_instance_list()->length().value()");
-    let _cmp = base_CmpEQImpl_T_T_424_88ed3(
-        0,
-        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut WeakArrayList::length(
-            WasmMemoryObject::instances(memory_object.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-        )),
-    );
-    rt::check!(_cmp, V8_Fatal, c"0u == memory_object->instances()->length().value()");
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test {
-    pub base: WasmExecutionTestBase,
+pub struct RunWasmModuleTestEmptyMemoryEmptyDataSegmentTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestEmptyMemoryEmptyDataSegmentTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestEmptyMemoryEmptyDataSegmentTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestEmptyMemoryEmptyDataSegmentTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestEmptyMemoryEmptyDataSegmentTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestEmptyMemoryEmptyDataSegmentTest),
+    pub setup: unsafe fn(*mut RunWasmModuleTestEmptyMemoryEmptyDataSegmentTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test_vtable {
-    pub destroy: unsafe fn(*mut RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test),
-    pub delete: unsafe fn(*mut RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test),
-    pub SetUp: unsafe fn(*mut RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test),
-    pub TearDown: unsafe fn(*mut RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test),
-    pub TestBody: unsafe fn(*mut RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test),
-    pub Setup: unsafe fn(
-        *mut RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test_VTABLE: rt::Const<(
-    rt::VTable<RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test_vtable>,
+pub static RUN_WASM_MODULE_TEST_EMPTY_MEMORY_EMPTY_DATA_SEGMENT_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestEmptyMemoryEmptyDataSegmentTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test_vtable {
-        destroy: RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test::dtor,
+    slots: RunWasmModuleTestEmptyMemoryEmptyDataSegmentTestVtable {
+        destroy: RunWasmModuleTestEmptyMemoryEmptyDataSegmentTest::destroy,
         delete: |p0| unsafe {
-            RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test::dtor(p0);
+            RunWasmModuleTestEmptyMemoryEmptyDataSegmentTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestEmptyMemoryEmptyDataSegmentTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+pub unsafe fn test_failed_instantiation(module_bytes: ConstVector<u8>, scenario: *const i8) {
+    let isolate = WasmExecutionTestBase::current_i_isolate();
+    let _scope = rt::scoped(HandleScope::new(isolate));
+    rt::object!(thrower = ErrorThrower::construct(isolate, scenario));
+    let module_object = compile_for_testing(isolate, thrower, module_bytes).to_handle_checked();
+    let memory_object = WasmMemoryObject::make_i32(
+        isolate,
+        1,
+        WasmMemoryObject::NO_MAXIMUM,
+        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        AddressType::I32,
+        MaybeDirectHandle::<Map>::new(),
+    )
+    .to_handle_checked();
+    let ffi = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+        Isolate::factory(isolate),
+        DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+        AllocationType::Young,
+        NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+    ));
+    let mod_ = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+        Isolate::factory(isolate),
+        DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+        AllocationType::Young,
+        NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+    ));
+    let m = DirectHandle::<string::String>::from_handle(Factory::internalize_utf8_string(
+        Isolate::factory(isolate),
+        basic_string_view::<i8, CharTraitsI8> { __data: c"m".as_ptr(), __size: 1, _of: std::marker::PhantomData },
+    ));
+    JSObject::add_property(
+        isolate,
+        mod_,
+        DirectHandle::<Name>::from_direct_handle(m),
+        DirectHandle::<Object>::from_direct_handle_wasm_memory_object(memory_object),
+        NONE,
+    );
+    JSObject::add_property(
+        isolate,
+        ffi,
+        DirectHandle::<Name>::from_direct_handle(m),
+        DirectHandle::<Object>::from_direct_handle_js_object(mod_),
+        NONE,
+    );
+    let maybe_instance = WasmEngine::sync_instantiate(
+        get_wasm_engine(),
+        isolate,
+        thrower,
+        module_object,
+        MaybeDirectHandle::<JSReceiver>::from_direct_handle_js_object(ffi),
+        MaybeDirectHandle::<Map>::new(),
+    );
+    check!(maybe_instance.is_null(), c"maybe_instance.is_null()");
+    check!(ErrorThrower::error(thrower), c"thrower.error()");
+    // Failed instantiation in build_phase1 must not register the instance in
+    // any lists.
+    check_eq_2!(
+        0,
+        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::length(
+            Script::wasm_weak_instance_list(WasmModuleObject::script(module_object.arrow().arrow().arrow()).arrow())
+                .arrow()
+        )),
+        c"0u == module_object->script()->wasm_weak_instance_list()->length().value()"
+    );
+    check_eq_2!(
+        0,
+        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::length(
+            WasmMemoryObject::instances(memory_object.arrow().arrow().arrow()).arrow()
+        )),
+        c"0u == memory_object->instances()->length().value()"
+    );
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        WasmExecutionTestBase::InitIsolateOnce();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest {
+    pub base: WasmExecutionTestBase,
+}
+
+impl RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        WasmExecutionTestBase::init_isolate_once();
         // 1. Trapping constant expression in InitGlobals() (global 0 traps with
-        // kWasmTrapArrayTooLarge, leaving global 1 uninitialized).
-        TestFailedInstantiation(
-            base_VectorOf_T_256_28c37::<u8, 45>(
-                RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test_TestBody_data1.p(),
-            ),
-            c"FailedInitGlobals".as_ptr(),
-        );
+        // WasmTrapArrayTooLarge, leaving global 1 uninitialized).
+        test_failed_instantiation(vector_of_array_2::<u8, 45>(TEST_BODY_DATA1.p()), c"FailedInitGlobals".as_ptr());
         // 2. Trapping constant expression in SetTableInitialValues() (table 0 traps
-        // with kWasmTrapArrayTooLarge, leaving non-nullable table 1 uninitialized).
-        TestFailedInstantiation(
-            base_VectorOf_T_256_28c37::<u8, 61>(
-                RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test_TestBody_data2.p(),
-            ),
+        // with WasmTrapArrayTooLarge, leaving non-nullable table 1 uninitialized).
+        test_failed_instantiation(
+            vector_of_array_2::<u8, 61>(TEST_BODY_DATA2.p()),
             c"FailedSetTableInitialValues".as_ptr(),
         );
-        Cleanup(WasmExecutionTestBase::InitIsolateOnce());
+        cleanup(WasmExecutionTestBase::init_isolate_once());
     }
 }
 
-pub static RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static RUN_WASM_MODULE_TEST_FAILED_INIT_GLOBALS_AND_TABLES_UNPUBLISHES_INSTANCE_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
 
-pub unsafe fn start_RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test_test_info_() {
-    *RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_run_wasm_module_test_failed_init_globals_and_tables_unpublishes_instance_test_test_info() {
+    *RUN_WASM_MODULE_TEST_FAILED_INIT_GLOBALS_AND_TABLES_UNPUBLISHES_INSTANCE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_7607);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmModuleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FailedInitGlobalsAndTablesUnpublishesInstance".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4732,146 +4420,179 @@ pub unsafe fn start_RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInsta
                 );
                 t_2.live()
             },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_execution_test_base(),
+            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 1145,
             ),
-            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-module-unittest.cc".as_ptr(),
                 1145,
             ),
-            unique_ptr_7607::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test>,
-                >(TestFactoryImpl::<
-                    RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test,
-                >::internal_new_aa43b());
+            UniquePtrRunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest>>(TestFactoryImplVtable::<RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest>::new_run_wasm_module_test_failed_init_globals_and_tables_unpublishes_instance_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
-}
-
 /// 1. Trapping constant expression in InitGlobals() (global 0 traps with
-/// kWasmTrapArrayTooLarge, leaving global 1 uninitialized).
-pub static RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test_TestBody_data1: rt::Const<[u8; 45]> =
-    rt::Const::new([
-        kWasmMagic as u8,
-        (kWasmMagic >> 8) as u8,
-        (kWasmMagic >> 16) as u8,
-        (kWasmMagic >> 24) as u8,
-        kWasmVersion as u8,
-        (kWasmVersion >> 8) as u8,
-        (kWasmVersion >> 16) as u8,
-        (kWasmVersion >> 24) as u8,
-        kTypeSectionCode as u8,
-        4,
-        1 & ((1 << 7) - 1),
-        kWasmArrayTypeCode,
-        kI64Code,
-        1,
-        kImportSectionCode as u8,
-        8,
-        1 & ((1 << 7) - 1),
-        1,
-        b'm',
-        1,
-        b'm',
-        kExternalMemory,
-        kNoMaximum,
-        1,
-        kGlobalSectionCode as u8,
-        19,
-        2 & ((1 << 7) - 1),
-        kRefCode,
-        0,
-        0,
-        kExprI32Const as u8,
-        0x7f,
-        kGCPrefix as u8,
-        kExprArrayNewDefault as u8,
-        0,
-        kExprEnd as u8,
-        kRefCode,
-        0,
-        0,
-        kExprI32Const as u8,
-        0,
-        kGCPrefix as u8,
-        kExprArrayNewDefault as u8,
-        0,
-        kExprEnd as u8,
-    ]);
+/// WasmTrapArrayTooLarge, leaving global 1 uninitialized).
+pub static TEST_BODY_DATA1: rt::Const<[u8; 45]> = rt::Const::new([
+    WASM_MAGIC as u8,
+    (WASM_MAGIC >> 8) as u8,
+    (WASM_MAGIC >> 16) as u8,
+    (WASM_MAGIC >> 24) as u8,
+    WASM_VERSION as u8,
+    (WASM_VERSION >> 8) as u8,
+    (WASM_VERSION >> 16) as u8,
+    (WASM_VERSION >> 24) as u8,
+    TYPE_SECTION_CODE as u8,
+    4,
+    1 & ((1 << 7) - 1),
+    WASM_ARRAY_TYPE_CODE,
+    I64_CODE,
+    1,
+    IMPORT_SECTION_CODE as u8,
+    8,
+    1 & ((1 << 7) - 1),
+    1,
+    b'm',
+    1,
+    b'm',
+    EXTERNAL_MEMORY,
+    LimitsFlags::NoMaximum as u8,
+    1,
+    GLOBAL_SECTION_CODE as u8,
+    19,
+    2 & ((1 << 7) - 1),
+    REF_CODE,
+    0,
+    0,
+    EXPR_I32_CONST as u8,
+    0x7f,
+    GC_PREFIX as u8,
+    EXPR_ARRAY_NEW_DEFAULT as u8,
+    0,
+    EXPR_END as u8,
+    REF_CODE,
+    0,
+    0,
+    EXPR_I32_CONST as u8,
+    0,
+    GC_PREFIX as u8,
+    EXPR_ARRAY_NEW_DEFAULT as u8,
+    0,
+    EXPR_END as u8,
+]);
 
 /// 2. Trapping constant expression in SetTableInitialValues() (table 0 traps
-/// with kWasmTrapArrayTooLarge, leaving non-nullable table 1 uninitialized).
-pub static RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test_TestBody_data2: rt::Const<[u8; 61]> =
-    rt::Const::new([
-        kWasmMagic as u8,
-        (kWasmMagic >> 8) as u8,
-        (kWasmMagic >> 16) as u8,
-        (kWasmMagic >> 24) as u8,
-        kWasmVersion as u8,
-        (kWasmVersion >> 8) as u8,
-        (kWasmVersion >> 16) as u8,
-        (kWasmVersion >> 24) as u8,
-        kTypeSectionCode as u8,
-        7,
-        2 & ((1 << 7) - 1),
-        kWasmFunctionTypeCode,
-        0,
-        0,
-        kWasmArrayTypeCode,
-        kI64Code,
-        1,
-        kImportSectionCode as u8,
-        8,
-        1 & ((1 << 7) - 1),
-        1,
-        b'm',
-        1,
-        b'm',
-        kExternalMemory,
-        kNoMaximum,
-        1,
-        kFunctionSectionCode as u8,
-        2,
-        1 & ((1 << 7) - 1),
-        0,
-        kTableSectionCode as u8,
-        22,
-        2 & ((1 << 7) - 1),
-        0x40,
-        0,
-        kRefCode,
-        1,
-        kNoMaximum,
-        1,
-        kExprI32Const as u8,
-        0x7f,
-        kGCPrefix as u8,
-        kExprArrayNewDefault as u8,
-        1,
-        kExprEnd as u8,
-        0x40,
-        0,
-        kRefCode,
-        0,
-        kNoMaximum,
-        1,
-        kExprRefFunc as u8,
-        0,
-        kExprEnd as u8,
-        kCodeSectionCode as u8,
-        4,
-        1 & ((1 << 7) - 1),
-        2,
-        0,
-        kExprEnd as u8,
-    ]);
+/// with WasmTrapArrayTooLarge, leaving non-nullable table 1 uninitialized).
+pub static TEST_BODY_DATA2: rt::Const<[u8; 61]> = rt::Const::new([
+    WASM_MAGIC as u8,
+    (WASM_MAGIC >> 8) as u8,
+    (WASM_MAGIC >> 16) as u8,
+    (WASM_MAGIC >> 24) as u8,
+    WASM_VERSION as u8,
+    (WASM_VERSION >> 8) as u8,
+    (WASM_VERSION >> 16) as u8,
+    (WASM_VERSION >> 24) as u8,
+    TYPE_SECTION_CODE as u8,
+    7,
+    2 & ((1 << 7) - 1),
+    WASM_FUNCTION_TYPE_CODE,
+    0,
+    0,
+    WASM_ARRAY_TYPE_CODE,
+    I64_CODE,
+    1,
+    IMPORT_SECTION_CODE as u8,
+    8,
+    1 & ((1 << 7) - 1),
+    1,
+    b'm',
+    1,
+    b'm',
+    EXTERNAL_MEMORY,
+    LimitsFlags::NoMaximum as u8,
+    1,
+    FUNCTION_SECTION_CODE as u8,
+    2,
+    1 & ((1 << 7) - 1),
+    0,
+    TABLE_SECTION_CODE as u8,
+    22,
+    2 & ((1 << 7) - 1),
+    0x40,
+    0,
+    REF_CODE,
+    1,
+    LimitsFlags::NoMaximum as u8,
+    1,
+    EXPR_I32_CONST as u8,
+    0x7f,
+    GC_PREFIX as u8,
+    EXPR_ARRAY_NEW_DEFAULT as u8,
+    1,
+    EXPR_END as u8,
+    0x40,
+    0,
+    REF_CODE,
+    0,
+    LimitsFlags::NoMaximum as u8,
+    1,
+    EXPR_REF_FUNC as u8,
+    0,
+    EXPR_END as u8,
+    CODE_SECTION_CODE as u8,
+    4,
+    1 & ((1 << 7) - 1),
+    2,
+    0,
+    EXPR_END as u8,
+]);
+
+impl RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RUN_WASM_MODULE_TEST_FAILED_INIT_GLOBALS_AND_TABLES_UNPUBLISHES_INSTANCE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTestVtable {
+    pub destroy: unsafe fn(*mut RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest),
+    pub delete: unsafe fn(*mut RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest),
+    pub set_up: unsafe fn(*mut RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest),
+    pub tear_down: unsafe fn(*mut RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest),
+    pub test_body: unsafe fn(*mut RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest),
+    pub setup: unsafe fn(
+        *mut RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static RUN_WASM_MODULE_TEST_FAILED_INIT_GLOBALS_AND_TABLES_UNPUBLISHES_INSTANCE_TEST_VTABLE: rt::Const<(
+    rt::VTable<RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTestVtable {
+        destroy: RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest::destroy,
+        delete: |p0| unsafe {
+            RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RunWasmModuleTestFailedInitGlobalsAndTablesUnpublishesInstanceTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

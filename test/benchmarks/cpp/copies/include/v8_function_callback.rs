@@ -10,5 +10,5 @@ use crate::include::v8_value::Value;
 
 impl ReturnValue<Value> {
     #[inline(always)]
-    pub unsafe fn Set_u16(this: *mut Self, i: u16) { Self::SetInternal(this, Internals::IntegralToSmi_u16(i)); }
+    pub unsafe fn set_u16(this: *mut Self, i: u16) { Self::set_internal(this, Internals::integral_to_smi_u16(i)); }
 }

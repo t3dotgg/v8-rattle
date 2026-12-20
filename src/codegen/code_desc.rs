@@ -7,38 +7,6 @@
 use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::x64::assembler_x64::Assembler;
 
-impl CodeDesc {
-    pub unsafe fn Initialize(
-        desc: *mut Self,
-        assembler: *mut Assembler,
-        safepoint_table_offset: i32,
-        handler_table_offset: i32,
-        constant_pool_offset: i32,
-        code_comments_offset: i32,
-        jump_table_info_offset: i32,
-        reloc_info_offset: i32,
-    ) {
-        (*desc).buffer = AssemblerBase::buffer_start(assembler as *const AssemblerBase);
-        (*desc).buffer_size = AssemblerBase::buffer_size(assembler as *const AssemblerBase);
-        (*desc).instr_size = AssemblerBase::instruction_size(assembler as *const AssemblerBase);
-        (*desc).jump_table_info_offset = jump_table_info_offset;
-        (*desc).jump_table_info_size = (*desc).instr_size.wrapping_sub(jump_table_info_offset);
-        (*desc).code_comments_offset = code_comments_offset;
-        (*desc).code_comments_size = (*desc).jump_table_info_offset.wrapping_sub(code_comments_offset);
-        (*desc).constant_pool_offset = constant_pool_offset;
-        (*desc).constant_pool_size = (*desc).code_comments_offset.wrapping_sub(constant_pool_offset);
-        (*desc).handler_table_offset = handler_table_offset;
-        (*desc).handler_table_size = (*desc).constant_pool_offset.wrapping_sub(handler_table_offset);
-        (*desc).safepoint_table_offset = safepoint_table_offset;
-        (*desc).safepoint_table_size = (*desc).handler_table_offset.wrapping_sub(safepoint_table_offset);
-        (*desc).reloc_offset = reloc_info_offset;
-        (*desc).reloc_size = (*desc).buffer_size.wrapping_sub(reloc_info_offset);
-        (*desc).unwinding_info_size = 0;
-        (*desc).unwinding_info = std::ptr::null_mut::<u8>();
-        (*desc).origin = assembler;
-    }
-}
-
 // A CodeDesc describes a buffer holding instructions and relocation
 // information. The instructions start at the beginning of the buffer
 // and grow forward, the relocation information starts at the end of
@@ -147,5 +115,35 @@ impl CodeDesc {
         // TODO(jgruber,v8:11036): Remove this function once unwinding_info setup
         // is more consistent with other metadata tables.
         Self::jump_table_info_offset_relative(this).wrapping_add((*this).jump_table_info_size)
+    }
+
+    pub unsafe fn initialize(
+        desc: *mut Self,
+        assembler: *mut Assembler,
+        safepoint_table_offset: i32,
+        handler_table_offset: i32,
+        constant_pool_offset: i32,
+        code_comments_offset: i32,
+        jump_table_info_offset: i32,
+        reloc_info_offset: i32,
+    ) {
+        (*desc).buffer = AssemblerBase::buffer_start(assembler as *const AssemblerBase);
+        (*desc).buffer_size = AssemblerBase::buffer_size(assembler as *const AssemblerBase);
+        (*desc).instr_size = AssemblerBase::instruction_size(assembler as *const AssemblerBase);
+        (*desc).jump_table_info_offset = jump_table_info_offset;
+        (*desc).jump_table_info_size = (*desc).instr_size.wrapping_sub(jump_table_info_offset);
+        (*desc).code_comments_offset = code_comments_offset;
+        (*desc).code_comments_size = (*desc).jump_table_info_offset.wrapping_sub(code_comments_offset);
+        (*desc).constant_pool_offset = constant_pool_offset;
+        (*desc).constant_pool_size = (*desc).code_comments_offset.wrapping_sub(constant_pool_offset);
+        (*desc).handler_table_offset = handler_table_offset;
+        (*desc).handler_table_size = (*desc).constant_pool_offset.wrapping_sub(handler_table_offset);
+        (*desc).safepoint_table_offset = safepoint_table_offset;
+        (*desc).safepoint_table_size = (*desc).handler_table_offset.wrapping_sub(safepoint_table_offset);
+        (*desc).reloc_offset = reloc_info_offset;
+        (*desc).reloc_size = (*desc).buffer_size.wrapping_sub(reloc_info_offset);
+        (*desc).unwinding_info_size = 0;
+        (*desc).unwinding_info = std::ptr::null_mut::<u8>();
+        (*desc).origin = assembler;
     }
 }

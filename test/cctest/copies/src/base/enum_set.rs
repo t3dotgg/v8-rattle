@@ -6,14 +6,18 @@
 
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::enum_set::EnumSet;
+use crate::test_::cctest::cctest::CcTestExtensionId;
 
-impl EnumSet<u32, i32> {
+impl EnumSet<CcTestExtensionId> {
     #[inline]
-    pub unsafe fn new_initializer_list_CcTestExtensionId(init: initializer_list<u32>) -> Self {
+    pub unsafe fn from_initializer_list(init: initializer_list<CcTestExtensionId>) -> Self {
         let mut bits: i32 = 0;
         for e in rt::values(init.begin(), init.end()) {
-            bits |= Self::base_Mask_T_358d5(e);
+            bits |= Self::mask(e);
         }
-        Self { bits_: bits, _of: std::marker::PhantomData }
+        Self { bits, _of: std::marker::PhantomData }
     }
+
+    #[inline]
+    pub unsafe fn mask(element: CcTestExtensionId) -> i32 { 1i32.wrapping_shl(element as u32) }
 }

@@ -8,12 +8,12 @@
 
 /// This should return the number of cycles since power-on.  Thread-safe.
 #[inline(always)]
-pub unsafe fn Now() -> isize {
+pub unsafe fn now() -> isize {
     // Note that Clang, like MSVC, defines the x64 preprocessor macros when building
     // for Arm64EC, despite it using Arm64 assembly instructions.
 
-    let clock1 = rt::rdtsc();
-    let low = clock1 as u32 as usize;
-    let high = (clock1 >> 32) as u32 as usize;
+    let clock = rt::rdtsc();
+    let low = clock as u32 as usize;
+    let high = (clock >> 32) as u32 as usize;
     ((high << 32) | low) as isize
 }

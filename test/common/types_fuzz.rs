@@ -28,27 +28,28 @@
 // From test/common/types-fuzz.h
 
 use crate::instance_types;
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_PersistentHandlesScope_0};
-use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
-use crate::lib::__vector::vector::{vector_Handle_Object, vector_Type};
+use crate::lib::memory::UniquePtrPersistentHandles;
+use crate::lib::optional::{OptionalMoveBasePersistentHandlesScope, optional_2};
+use crate::lib::utility::swap_ref;
+use crate::lib::vector::{VectorObjectHandleAllocator, VectorTypeAllocator};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-use crate::src::common::globals::{allocation_type, new_js_object_type};
-use crate::src::compiler::js_heap_broker::{CurrentHeapBrokerScope, JSHeapBroker, JSHeapBrokerScopeForTesting};
+use crate::src::common::globals::{AllocationType, NewJSObjectType};
+use crate::src::compiler::js_heap_broker::{
+    CanonicalPersistentHandle, CurrentHeapBrokerScope, JSHeapBroker, JSHeapBrokerScopeForTesting,
+};
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, DirectHandleVector, Handle};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle, kNullMaybeHandle};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, NULL_MAYBE_HANDLE};
 use crate::src::handles::persistent_handles::PersistentHandlesScope;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::numbers::conversions::IsMinusZero;
+use crate::src::numbers::conversions::is_minus_zero;
 use crate::src::objects::allocation_site::AllocationSite;
-use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
-use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
+use crate::src::objects::casting::cast;
+use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::heap_number::HeapNumber;
-use crate::src::objects::heap_object::IsHeapNumber;
+use crate::src::objects::heap_object::is_heap_number;
 use crate::src::objects::hole::{Hole, TheHole, UninitializedHole};
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_objects::JSObject;
@@ -56,743 +57,749 @@ use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::{Oddball, Undefined};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_Smi, internal_Tagged_c3d49};
-use crate::src::objects::union::internal_Union_e13b5;
+use crate::src::objects::string::{InternalizedString, String};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
 use crate::src::zone::zone::Zone;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Types {
-    pub None_: Type,
-    pub Negative31: Type,
-    pub Null: Type,
-    pub Undefined: Type,
-    pub Boolean: Type,
-    pub Unsigned30: Type,
-    pub MinusZero: Type,
-    pub NaN: Type,
-    pub Symbol: Type,
-    pub InternalizedString: Type,
-    pub OtherCallable: Type,
-    pub OtherObject: Type,
-    pub OtherUndetectable: Type,
-    pub CallableProxy: Type,
-    pub OtherProxy: Type,
-    pub CallableFunction: Type,
-    pub ClassConstructor: Type,
-    pub BoundFunction: Type,
-    pub OtherInternal: Type,
-    pub ExternalPointer: Type,
-    pub Array: Type,
-    pub UnsignedBigInt63: Type,
-    pub OtherUnsignedBigInt64: Type,
-    pub NegativeBigInt63: Type,
-    pub OtherBigInt: Type,
-    pub WasmObject: Type,
-    pub SandboxedPointer: Type,
-    pub Machine: Type,
-    pub Hole: Type,
-    pub StringWrapper: Type,
-    pub TypedArray: Type,
-    pub Signed31: Type,
-    pub Signed32: Type,
-    pub Signed32OrMinusZero: Type,
-    pub Signed32OrMinusZeroOrNaN: Type,
-    pub Negative32: Type,
-    pub Unsigned31: Type,
-    pub Unsigned32: Type,
-    pub Unsigned32OrMinusZero: Type,
-    pub Unsigned32OrMinusZeroOrNaN: Type,
-    pub Integral32: Type,
-    pub Integral32OrMinusZero: Type,
-    pub Integral32OrMinusZeroOrNaN: Type,
-    pub PlainNumber: Type,
-    pub OrderedNumber: Type,
-    pub MinusZeroOrNaN: Type,
-    pub Number: Type,
-    pub SignedBigInt64: Type,
-    pub UnsignedBigInt64: Type,
-    pub BigInt: Type,
-    pub Numeric: Type,
-    pub String_: Type,
-    pub StringOrStringWrapper: Type,
-    pub UniqueName: Type,
-    pub Name: Type,
-    pub InternalizedStringOrNull: Type,
-    pub BooleanOrNumber: Type,
-    pub BooleanOrNullOrNumber: Type,
-    pub BooleanOrNullOrUndefined: Type,
-    pub NullOrNumber: Type,
-    pub NullOrUndefined: Type,
-    pub Undetectable: Type,
-    pub NumberOrHole: Type,
-    pub NumberOrOddball: Type,
-    pub NumberOrOddballOrHole: Type,
-    pub NumericOrString: Type,
-    pub NumberOrUndefined: Type,
-    pub NumberOrUndefinedOrHole: Type,
-    pub PlainPrimitive: Type,
-    pub NonBigIntPrimitive: Type,
-    pub Primitive: Type,
-    pub OtherUndetectableOrUndefined: Type,
-    pub Proxy: Type,
-    pub ArrayOrOtherObject: Type,
-    pub ArrayOrProxy: Type,
-    pub StringWrapperOrOtherObject: Type,
-    pub Function: Type,
-    pub DetectableCallable: Type,
-    pub Callable: Type,
-    pub NonCallable: Type,
-    pub NonCallableOrNull: Type,
-    pub DetectableObject: Type,
-    pub DetectableReceiver: Type,
-    pub DetectableReceiverOrNull: Type,
-    pub Object: Type,
-    pub Receiver: Type,
-    pub ReceiverOrUndefined: Type,
-    pub ReceiverOrNull: Type,
-    pub ReceiverOrNullOrUndefined: Type,
-    pub SymbolOrReceiver: Type,
-    pub StringOrReceiver: Type,
-    pub Unique: Type,
-    pub Internal: Type,
-    pub NonInternal: Type,
-    pub NonBigInt: Type,
-    pub NonNumber: Type,
-    pub StringOrOddball: Type,
-    pub Any: Type,
-    pub SignedSmall: Type,
-    pub UnsignedSmall: Type,
-    pub SmiConstant: Type,
-    pub Signed32Constant: Type,
-    pub ObjectConstant1: Type,
-    pub ObjectConstant2: Type,
-    pub ArrayConstant: Type,
-    pub UninitializedConstant: Type,
-    pub Integer: Type,
-    pub types: vector_Type,
-    pub values: vector_Handle_Object,
+    pub none: Type,
+    pub negative31: Type,
+    pub null: Type,
+    pub undefined: Type,
+    pub boolean: Type,
+    pub unsigned30: Type,
+    pub minus_zero: Type,
+    pub nan: Type,
+    pub symbol: Type,
+    pub internalized_string: Type,
+    pub other_callable: Type,
+    pub other_object: Type,
+    pub other_undetectable: Type,
+    pub callable_proxy: Type,
+    pub other_proxy: Type,
+    pub callable_function: Type,
+    pub class_constructor: Type,
+    pub bound_function: Type,
+    pub other_internal: Type,
+    pub external_pointer: Type,
+    pub array: Type,
+    pub unsigned_bigint63: Type,
+    pub other_unsigned_bigint64: Type,
+    pub negative_bigint63: Type,
+    pub other_bigint: Type,
+    pub wasm_object: Type,
+    pub sandboxed_pointer: Type,
+    pub machine: Type,
+    pub hole: Type,
+    pub string_wrapper: Type,
+    pub typed_array: Type,
+    pub signed31: Type,
+    pub signed32: Type,
+    pub signed32_or_minus_zero: Type,
+    pub signed32_or_minus_zero_or_nan: Type,
+    pub negative32: Type,
+    pub unsigned31: Type,
+    pub unsigned32: Type,
+    pub unsigned32_or_minus_zero: Type,
+    pub unsigned32_or_minus_zero_or_nan: Type,
+    pub integral32: Type,
+    pub integral32_or_minus_zero: Type,
+    pub integral32_or_minus_zero_or_nan: Type,
+    pub plain_number: Type,
+    pub ordered_number: Type,
+    pub minus_zero_or_nan: Type,
+    pub number: Type,
+    pub signed_bigint64: Type,
+    pub unsigned_bigint64: Type,
+    pub bigint: Type,
+    pub numeric: Type,
+    pub string: Type,
+    pub string_or_string_wrapper: Type,
+    pub unique_name: Type,
+    pub name: Type,
+    pub internalized_string_or_null: Type,
+    pub boolean_or_number: Type,
+    pub boolean_or_null_or_number: Type,
+    pub boolean_or_null_or_undefined: Type,
+    pub null_or_number: Type,
+    pub null_or_undefined: Type,
+    pub undetectable: Type,
+    pub number_or_hole: Type,
+    pub number_or_oddball: Type,
+    pub number_or_oddball_or_hole: Type,
+    pub numeric_or_string: Type,
+    pub number_or_undefined: Type,
+    pub number_or_undefined_or_hole: Type,
+    pub plain_primitive: Type,
+    pub non_bigint_primitive: Type,
+    pub primitive: Type,
+    pub other_undetectable_or_undefined: Type,
+    pub proxy: Type,
+    pub array_or_other_object: Type,
+    pub array_or_proxy: Type,
+    pub string_wrapper_or_other_object: Type,
+    pub function: Type,
+    pub detectable_callable: Type,
+    pub callable: Type,
+    pub non_callable: Type,
+    pub non_callable_or_null: Type,
+    pub detectable_object: Type,
+    pub detectable_receiver: Type,
+    pub detectable_receiver_or_null: Type,
+    pub object: Type,
+    pub receiver: Type,
+    pub receiver_or_undefined: Type,
+    pub receiver_or_null: Type,
+    pub receiver_or_null_or_undefined: Type,
+    pub symbol_or_receiver: Type,
+    pub string_or_receiver: Type,
+    pub unique: Type,
+    pub internal: Type,
+    pub non_internal: Type,
+    pub non_bigint: Type,
+    pub non_number: Type,
+    pub string_or_oddball: Type,
+    pub any: Type,
+    pub signed_small: Type,
+    pub unsigned_small: Type,
+    pub smi_constant: Type,
+    pub signed32_constant: Type,
+    pub object_constant1: Type,
+    pub object_constant2: Type,
+    pub array_constant: Type,
+    pub uninitialized_constant: Type,
+    pub integer: Type,
+    pub types: VectorTypeAllocator,
+    pub values: VectorObjectHandleAllocator,
     /// "Integer" values used for range limits.
     pub integers: DirectHandleVector<Object>,
-    pub zone_: *mut Zone,
-    pub js_heap_broker_: JSHeapBroker,
-    pub js_heap_broker_scope_: JSHeapBrokerScopeForTesting,
-    pub persistent_scope_: __Cr_optional_695cf<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>,
-    pub current_broker_: CurrentHeapBrokerScope,
-    pub rng_: *mut RandomNumberGenerator,
+    pub zone: *mut Zone,
+    pub js_heap_broker: JSHeapBroker,
+    pub js_heap_broker_scope: JSHeapBrokerScopeForTesting,
+    pub persistent_scope: optional_2<PersistentHandlesScope, OptionalMoveBasePersistentHandlesScope>,
+    pub current_broker: CurrentHeapBrokerScope,
+    pub rng: *mut RandomNumberGenerator,
 }
 
 impl Types {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, mut isolate: *mut Isolate, rng: *mut RandomNumberGenerator) {
-        (*this).None_ = Type::new();
-        (*this).Negative31 = Type::new();
-        (*this).Null = Type::new();
-        (*this).Undefined = Type::new();
-        (*this).Boolean = Type::new();
-        (*this).Unsigned30 = Type::new();
-        (*this).MinusZero = Type::new();
-        (*this).NaN = Type::new();
-        (*this).Symbol = Type::new();
-        (*this).InternalizedString = Type::new();
-        (*this).OtherCallable = Type::new();
-        (*this).OtherObject = Type::new();
-        (*this).OtherUndetectable = Type::new();
-        (*this).CallableProxy = Type::new();
-        (*this).OtherProxy = Type::new();
-        (*this).CallableFunction = Type::new();
-        (*this).ClassConstructor = Type::new();
-        (*this).BoundFunction = Type::new();
-        (*this).OtherInternal = Type::new();
-        (*this).ExternalPointer = Type::new();
-        (*this).Array = Type::new();
-        (*this).UnsignedBigInt63 = Type::new();
-        (*this).OtherUnsignedBigInt64 = Type::new();
-        (*this).NegativeBigInt63 = Type::new();
-        (*this).OtherBigInt = Type::new();
-        (*this).WasmObject = Type::new();
-        (*this).SandboxedPointer = Type::new();
-        (*this).Machine = Type::new();
-        (*this).Hole = Type::new();
-        (*this).StringWrapper = Type::new();
-        (*this).TypedArray = Type::new();
-        (*this).Signed31 = Type::new();
-        (*this).Signed32 = Type::new();
-        (*this).Signed32OrMinusZero = Type::new();
-        (*this).Signed32OrMinusZeroOrNaN = Type::new();
-        (*this).Negative32 = Type::new();
-        (*this).Unsigned31 = Type::new();
-        (*this).Unsigned32 = Type::new();
-        (*this).Unsigned32OrMinusZero = Type::new();
-        (*this).Unsigned32OrMinusZeroOrNaN = Type::new();
-        (*this).Integral32 = Type::new();
-        (*this).Integral32OrMinusZero = Type::new();
-        (*this).Integral32OrMinusZeroOrNaN = Type::new();
-        (*this).PlainNumber = Type::new();
-        (*this).OrderedNumber = Type::new();
-        (*this).MinusZeroOrNaN = Type::new();
-        (*this).Number = Type::new();
-        (*this).SignedBigInt64 = Type::new();
-        (*this).UnsignedBigInt64 = Type::new();
-        (*this).BigInt = Type::new();
-        (*this).Numeric = Type::new();
-        (*this).String_ = Type::new();
-        (*this).StringOrStringWrapper = Type::new();
-        (*this).UniqueName = Type::new();
-        (*this).Name = Type::new();
-        (*this).InternalizedStringOrNull = Type::new();
-        (*this).BooleanOrNumber = Type::new();
-        (*this).BooleanOrNullOrNumber = Type::new();
-        (*this).BooleanOrNullOrUndefined = Type::new();
-        (*this).NullOrNumber = Type::new();
-        (*this).NullOrUndefined = Type::new();
-        (*this).Undetectable = Type::new();
-        (*this).NumberOrHole = Type::new();
-        (*this).NumberOrOddball = Type::new();
-        (*this).NumberOrOddballOrHole = Type::new();
-        (*this).NumericOrString = Type::new();
-        (*this).NumberOrUndefined = Type::new();
-        (*this).NumberOrUndefinedOrHole = Type::new();
-        (*this).PlainPrimitive = Type::new();
-        (*this).NonBigIntPrimitive = Type::new();
-        (*this).Primitive = Type::new();
-        (*this).OtherUndetectableOrUndefined = Type::new();
-        (*this).Proxy = Type::new();
-        (*this).ArrayOrOtherObject = Type::new();
-        (*this).ArrayOrProxy = Type::new();
-        (*this).StringWrapperOrOtherObject = Type::new();
-        (*this).Function = Type::new();
-        (*this).DetectableCallable = Type::new();
-        (*this).Callable = Type::new();
-        (*this).NonCallable = Type::new();
-        (*this).NonCallableOrNull = Type::new();
-        (*this).DetectableObject = Type::new();
-        (*this).DetectableReceiver = Type::new();
-        (*this).DetectableReceiverOrNull = Type::new();
-        (*this).Object = Type::new();
-        (*this).Receiver = Type::new();
-        (*this).ReceiverOrUndefined = Type::new();
-        (*this).ReceiverOrNull = Type::new();
-        (*this).ReceiverOrNullOrUndefined = Type::new();
-        (*this).SymbolOrReceiver = Type::new();
-        (*this).StringOrReceiver = Type::new();
-        (*this).Unique = Type::new();
-        (*this).Internal = Type::new();
-        (*this).NonInternal = Type::new();
-        (*this).NonBigInt = Type::new();
-        (*this).NonNumber = Type::new();
-        (*this).StringOrOddball = Type::new();
-        (*this).Any = Type::new();
-        (*this).SignedSmall = Type::new();
-        (*this).UnsignedSmall = Type::new();
-        (*this).SmiConstant = Type::new();
-        (*this).Signed32Constant = Type::new();
-        (*this).ObjectConstant1 = Type::new();
-        (*this).ObjectConstant2 = Type::new();
-        (*this).ArrayConstant = Type::new();
-        (*this).UninitializedConstant = Type::new();
-        (*this).Integer = Type::new();
-        (*this).types = vector_Type::new();
-        (*this).values = vector_Handle_Object::new();
-        (*this).integers = DirectHandleVector::<Object>::new_T::<Isolate>(isolate);
-        (*this).zone_ = zone;
-        JSHeapBroker::ctor(&raw mut (*this).js_heap_broker_, isolate, zone);
-        (*this).js_heap_broker_scope_ =
-            JSHeapBrokerScopeForTesting::new_Isolate_ptr(&raw mut (*this).js_heap_broker_, isolate, zone);
-        (*this).persistent_scope_ = __Cr_optional_695cf::<
-            PersistentHandlesScope,
-            __optional_move_base_PersistentHandlesScope_0,
-        >::__Cr_new_5e35f();
-        _ = CurrentHeapBrokerScope::new(&raw mut (*this).js_heap_broker_);
-        (*this).rng_ = rng;
-        (*this).None_ = Type::None_();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).None_);
-        (*this).Negative31 = Type::Negative31();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Negative31);
-        (*this).Null = Type::Null();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Null);
-        (*this).Undefined = Type::Undefined();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Undefined);
-        (*this).Boolean = Type::Boolean();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Boolean);
-        (*this).Unsigned30 = Type::Unsigned30();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Unsigned30);
-        (*this).MinusZero = Type::MinusZero();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).MinusZero);
-        (*this).NaN = Type::NaN();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NaN);
-        (*this).Symbol = Type::Symbol();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Symbol);
-        (*this).InternalizedString = Type::InternalizedString();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).InternalizedString);
-        (*this).OtherCallable = Type::OtherCallable();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OtherCallable);
-        (*this).OtherObject = Type::OtherObject();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OtherObject);
-        (*this).OtherUndetectable = Type::OtherUndetectable();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OtherUndetectable);
-        (*this).CallableProxy = Type::CallableProxy();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).CallableProxy);
-        (*this).OtherProxy = Type::OtherProxy();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OtherProxy);
-        (*this).CallableFunction = Type::CallableFunction();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).CallableFunction);
-        (*this).ClassConstructor = Type::ClassConstructor();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).ClassConstructor);
-        (*this).BoundFunction = Type::BoundFunction();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).BoundFunction);
-        (*this).OtherInternal = Type::OtherInternal();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OtherInternal);
-        (*this).ExternalPointer = Type::ExternalPointer();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).ExternalPointer);
-        (*this).Array = Type::Array();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Array);
-        (*this).UnsignedBigInt63 = Type::UnsignedBigInt63();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).UnsignedBigInt63);
-        (*this).OtherUnsignedBigInt64 = Type::OtherUnsignedBigInt64();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OtherUnsignedBigInt64);
-        (*this).NegativeBigInt63 = Type::NegativeBigInt63();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NegativeBigInt63);
-        (*this).OtherBigInt = Type::OtherBigInt();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OtherBigInt);
-        (*this).WasmObject = Type::WasmObject();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).WasmObject);
-        (*this).SandboxedPointer = Type::SandboxedPointer();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).SandboxedPointer);
-        (*this).Machine = Type::Machine();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Machine);
-        (*this).Hole = Type::Hole();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Hole);
-        (*this).StringWrapper = Type::StringWrapper();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).StringWrapper);
-        (*this).TypedArray = Type::TypedArray();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).TypedArray);
-        (*this).Signed31 = Type::Signed31();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Signed31);
-        (*this).Signed32 = Type::Signed32();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Signed32);
-        (*this).Signed32OrMinusZero = Type::Signed32OrMinusZero();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Signed32OrMinusZero);
-        (*this).Signed32OrMinusZeroOrNaN = Type::Signed32OrMinusZeroOrNaN();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Signed32OrMinusZeroOrNaN);
-        (*this).Negative32 = Type::Negative32();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Negative32);
-        (*this).Unsigned31 = Type::Unsigned31();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Unsigned31);
-        (*this).Unsigned32 = Type::Unsigned32();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Unsigned32);
-        (*this).Unsigned32OrMinusZero = Type::Unsigned32OrMinusZero();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Unsigned32OrMinusZero);
-        (*this).Unsigned32OrMinusZeroOrNaN = Type::Unsigned32OrMinusZeroOrNaN();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Unsigned32OrMinusZeroOrNaN);
-        (*this).Integral32 = Type::Integral32();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Integral32);
-        (*this).Integral32OrMinusZero = Type::Integral32OrMinusZero();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Integral32OrMinusZero);
-        (*this).Integral32OrMinusZeroOrNaN = Type::Integral32OrMinusZeroOrNaN();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Integral32OrMinusZeroOrNaN);
-        (*this).PlainNumber = Type::PlainNumber();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).PlainNumber);
-        (*this).OrderedNumber = Type::OrderedNumber();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OrderedNumber);
-        (*this).MinusZeroOrNaN = Type::MinusZeroOrNaN();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).MinusZeroOrNaN);
-        (*this).Number = Type::Number();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Number);
-        (*this).SignedBigInt64 = Type::SignedBigInt64();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).SignedBigInt64);
-        (*this).UnsignedBigInt64 = Type::UnsignedBigInt64();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).UnsignedBigInt64);
-        (*this).BigInt = Type::BigInt();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).BigInt);
-        (*this).Numeric = Type::Numeric();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Numeric);
-        (*this).String_ = Type::String_();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).String_);
-        (*this).StringOrStringWrapper = Type::StringOrStringWrapper();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).StringOrStringWrapper);
-        (*this).UniqueName = Type::UniqueName();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).UniqueName);
-        (*this).Name = Type::Name();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Name);
-        (*this).InternalizedStringOrNull = Type::InternalizedStringOrNull();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).InternalizedStringOrNull);
-        (*this).BooleanOrNumber = Type::BooleanOrNumber();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).BooleanOrNumber);
-        (*this).BooleanOrNullOrNumber = Type::BooleanOrNullOrNumber();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).BooleanOrNullOrNumber);
-        (*this).BooleanOrNullOrUndefined = Type::BooleanOrNullOrUndefined();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).BooleanOrNullOrUndefined);
-        (*this).NullOrNumber = Type::NullOrNumber();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NullOrNumber);
-        (*this).NullOrUndefined = Type::NullOrUndefined();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NullOrUndefined);
-        (*this).Undetectable = Type::Undetectable();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Undetectable);
-        (*this).NumberOrHole = Type::NumberOrHole();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NumberOrHole);
-        (*this).NumberOrOddball = Type::NumberOrOddball();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NumberOrOddball);
-        (*this).NumberOrOddballOrHole = Type::NumberOrOddballOrHole();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NumberOrOddballOrHole);
-        (*this).NumericOrString = Type::NumericOrString();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NumericOrString);
-        (*this).NumberOrUndefined = Type::NumberOrUndefined();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NumberOrUndefined);
-        (*this).NumberOrUndefinedOrHole = Type::NumberOrUndefinedOrHole();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NumberOrUndefinedOrHole);
-        (*this).PlainPrimitive = Type::PlainPrimitive();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).PlainPrimitive);
-        (*this).NonBigIntPrimitive = Type::NonBigIntPrimitive();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NonBigIntPrimitive);
-        (*this).Primitive = Type::Primitive();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Primitive);
-        (*this).OtherUndetectableOrUndefined = Type::OtherUndetectableOrUndefined();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).OtherUndetectableOrUndefined);
-        (*this).Proxy = Type::Proxy();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Proxy);
-        (*this).ArrayOrOtherObject = Type::ArrayOrOtherObject();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).ArrayOrOtherObject);
-        (*this).ArrayOrProxy = Type::ArrayOrProxy();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).ArrayOrProxy);
-        (*this).StringWrapperOrOtherObject = Type::StringWrapperOrOtherObject();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).StringWrapperOrOtherObject);
-        (*this).Function = Type::Function();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Function);
-        (*this).DetectableCallable = Type::DetectableCallable();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).DetectableCallable);
-        (*this).Callable = Type::Callable();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Callable);
-        (*this).NonCallable = Type::NonCallable();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NonCallable);
-        (*this).NonCallableOrNull = Type::NonCallableOrNull();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NonCallableOrNull);
-        (*this).DetectableObject = Type::DetectableObject();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).DetectableObject);
-        (*this).DetectableReceiver = Type::DetectableReceiver();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).DetectableReceiver);
-        (*this).DetectableReceiverOrNull = Type::DetectableReceiverOrNull();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).DetectableReceiverOrNull);
-        (*this).Object = Type::Object();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Object);
-        (*this).Receiver = Type::Receiver();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Receiver);
-        (*this).ReceiverOrUndefined = Type::ReceiverOrUndefined();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).ReceiverOrUndefined);
-        (*this).ReceiverOrNull = Type::ReceiverOrNull();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).ReceiverOrNull);
-        (*this).ReceiverOrNullOrUndefined = Type::ReceiverOrNullOrUndefined();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).ReceiverOrNullOrUndefined);
-        (*this).SymbolOrReceiver = Type::SymbolOrReceiver();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).SymbolOrReceiver);
-        (*this).StringOrReceiver = Type::StringOrReceiver();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).StringOrReceiver);
-        (*this).Unique = Type::Unique();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Unique);
-        (*this).Internal = Type::Internal();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Internal);
-        (*this).NonInternal = Type::NonInternal();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NonInternal);
-        (*this).NonBigInt = Type::NonBigInt();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NonBigInt);
-        (*this).NonNumber = Type::NonNumber();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).NonNumber);
-        (*this).StringOrOddball = Type::StringOrOddball();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).StringOrOddball);
-        (*this).Any = Type::Any();
-        vector_Type::__Cr_push_back_T_7444b(&raw mut (*this).types, (*this).Any);
-        if !PersistentHandlesScope::IsActive(isolate) {
-            __Cr_optional_695cf::<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>::__Cr_emplace_Isolate_ptr_ref_467_c744d(&raw mut (*this).persistent_scope_, &raw mut isolate);
+    pub unsafe fn construct(
+        this: *mut Self,
+        zone: *mut Zone,
+        mut isolate: *mut Isolate,
+        rng: *mut RandomNumberGenerator,
+    ) {
+        (*this).none = Type::new();
+        (*this).negative31 = Type::new();
+        (*this).null = Type::new();
+        (*this).undefined = Type::new();
+        (*this).boolean = Type::new();
+        (*this).unsigned30 = Type::new();
+        (*this).minus_zero = Type::new();
+        (*this).nan = Type::new();
+        (*this).symbol = Type::new();
+        (*this).internalized_string = Type::new();
+        (*this).other_callable = Type::new();
+        (*this).other_object = Type::new();
+        (*this).other_undetectable = Type::new();
+        (*this).callable_proxy = Type::new();
+        (*this).other_proxy = Type::new();
+        (*this).callable_function = Type::new();
+        (*this).class_constructor = Type::new();
+        (*this).bound_function = Type::new();
+        (*this).other_internal = Type::new();
+        (*this).external_pointer = Type::new();
+        (*this).array = Type::new();
+        (*this).unsigned_bigint63 = Type::new();
+        (*this).other_unsigned_bigint64 = Type::new();
+        (*this).negative_bigint63 = Type::new();
+        (*this).other_bigint = Type::new();
+        (*this).wasm_object = Type::new();
+        (*this).sandboxed_pointer = Type::new();
+        (*this).machine = Type::new();
+        (*this).hole = Type::new();
+        (*this).string_wrapper = Type::new();
+        (*this).typed_array = Type::new();
+        (*this).signed31 = Type::new();
+        (*this).signed32 = Type::new();
+        (*this).signed32_or_minus_zero = Type::new();
+        (*this).signed32_or_minus_zero_or_nan = Type::new();
+        (*this).negative32 = Type::new();
+        (*this).unsigned31 = Type::new();
+        (*this).unsigned32 = Type::new();
+        (*this).unsigned32_or_minus_zero = Type::new();
+        (*this).unsigned32_or_minus_zero_or_nan = Type::new();
+        (*this).integral32 = Type::new();
+        (*this).integral32_or_minus_zero = Type::new();
+        (*this).integral32_or_minus_zero_or_nan = Type::new();
+        (*this).plain_number = Type::new();
+        (*this).ordered_number = Type::new();
+        (*this).minus_zero_or_nan = Type::new();
+        (*this).number = Type::new();
+        (*this).signed_bigint64 = Type::new();
+        (*this).unsigned_bigint64 = Type::new();
+        (*this).bigint = Type::new();
+        (*this).numeric = Type::new();
+        (*this).string = Type::new();
+        (*this).string_or_string_wrapper = Type::new();
+        (*this).unique_name = Type::new();
+        (*this).name = Type::new();
+        (*this).internalized_string_or_null = Type::new();
+        (*this).boolean_or_number = Type::new();
+        (*this).boolean_or_null_or_number = Type::new();
+        (*this).boolean_or_null_or_undefined = Type::new();
+        (*this).null_or_number = Type::new();
+        (*this).null_or_undefined = Type::new();
+        (*this).undetectable = Type::new();
+        (*this).number_or_hole = Type::new();
+        (*this).number_or_oddball = Type::new();
+        (*this).number_or_oddball_or_hole = Type::new();
+        (*this).numeric_or_string = Type::new();
+        (*this).number_or_undefined = Type::new();
+        (*this).number_or_undefined_or_hole = Type::new();
+        (*this).plain_primitive = Type::new();
+        (*this).non_bigint_primitive = Type::new();
+        (*this).primitive = Type::new();
+        (*this).other_undetectable_or_undefined = Type::new();
+        (*this).proxy = Type::new();
+        (*this).array_or_other_object = Type::new();
+        (*this).array_or_proxy = Type::new();
+        (*this).string_wrapper_or_other_object = Type::new();
+        (*this).function = Type::new();
+        (*this).detectable_callable = Type::new();
+        (*this).callable = Type::new();
+        (*this).non_callable = Type::new();
+        (*this).non_callable_or_null = Type::new();
+        (*this).detectable_object = Type::new();
+        (*this).detectable_receiver = Type::new();
+        (*this).detectable_receiver_or_null = Type::new();
+        (*this).object = Type::new();
+        (*this).receiver = Type::new();
+        (*this).receiver_or_undefined = Type::new();
+        (*this).receiver_or_null = Type::new();
+        (*this).receiver_or_null_or_undefined = Type::new();
+        (*this).symbol_or_receiver = Type::new();
+        (*this).string_or_receiver = Type::new();
+        (*this).unique = Type::new();
+        (*this).internal = Type::new();
+        (*this).non_internal = Type::new();
+        (*this).non_bigint = Type::new();
+        (*this).non_number = Type::new();
+        (*this).string_or_oddball = Type::new();
+        (*this).any = Type::new();
+        (*this).signed_small = Type::new();
+        (*this).unsigned_small = Type::new();
+        (*this).smi_constant = Type::new();
+        (*this).signed32_constant = Type::new();
+        (*this).object_constant1 = Type::new();
+        (*this).object_constant2 = Type::new();
+        (*this).array_constant = Type::new();
+        (*this).uninitialized_constant = Type::new();
+        (*this).integer = Type::new();
+        (*this).types = VectorTypeAllocator::new();
+        (*this).values = VectorObjectHandleAllocator::new();
+        (*this).integers = DirectHandleVector::<Object>::new(isolate);
+        (*this).zone = zone;
+        JSHeapBroker::construct(&raw mut (*this).js_heap_broker, isolate, zone);
+        (*this).js_heap_broker_scope =
+            JSHeapBrokerScopeForTesting::with_isolate(&raw mut (*this).js_heap_broker, isolate, zone);
+        (*this).persistent_scope = optional_2::<PersistentHandlesScope, OptionalMoveBasePersistentHandlesScope>::new();
+        _ = CurrentHeapBrokerScope::new(&raw mut (*this).js_heap_broker);
+        (*this).rng = rng;
+        (*this).none = Type::none();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).none);
+        (*this).negative31 = Type::negative31();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).negative31);
+        (*this).null = Type::null();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).null);
+        (*this).undefined = Type::undefined();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).undefined);
+        (*this).boolean = Type::boolean();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).boolean);
+        (*this).unsigned30 = Type::unsigned30();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).unsigned30);
+        (*this).minus_zero = Type::minus_zero();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).minus_zero);
+        (*this).nan = Type::nan();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).nan);
+        (*this).symbol = Type::symbol();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).symbol);
+        (*this).internalized_string = Type::internalized_string();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).internalized_string);
+        (*this).other_callable = Type::other_callable();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).other_callable);
+        (*this).other_object = Type::other_object();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).other_object);
+        (*this).other_undetectable = Type::other_undetectable();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).other_undetectable);
+        (*this).callable_proxy = Type::callable_proxy();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).callable_proxy);
+        (*this).other_proxy = Type::other_proxy();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).other_proxy);
+        (*this).callable_function = Type::callable_function();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).callable_function);
+        (*this).class_constructor = Type::class_constructor();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).class_constructor);
+        (*this).bound_function = Type::bound_function();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).bound_function);
+        (*this).other_internal = Type::other_internal();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).other_internal);
+        (*this).external_pointer = Type::external_pointer();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).external_pointer);
+        (*this).array = Type::array();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).array);
+        (*this).unsigned_bigint63 = Type::unsigned_bigint63();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).unsigned_bigint63);
+        (*this).other_unsigned_bigint64 = Type::other_unsigned_bigint64();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).other_unsigned_bigint64);
+        (*this).negative_bigint63 = Type::negative_bigint63();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).negative_bigint63);
+        (*this).other_bigint = Type::other_bigint();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).other_bigint);
+        (*this).wasm_object = Type::wasm_object();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).wasm_object);
+        (*this).sandboxed_pointer = Type::sandboxed_pointer();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).sandboxed_pointer);
+        (*this).machine = Type::machine();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).machine);
+        (*this).hole = Type::hole();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).hole);
+        (*this).string_wrapper = Type::string_wrapper();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).string_wrapper);
+        (*this).typed_array = Type::typed_array();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).typed_array);
+        (*this).signed31 = Type::signed31();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).signed31);
+        (*this).signed32 = Type::signed32();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).signed32);
+        (*this).signed32_or_minus_zero = Type::signed32_or_minus_zero();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).signed32_or_minus_zero);
+        (*this).signed32_or_minus_zero_or_nan = Type::signed32_or_minus_zero_or_nan();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).signed32_or_minus_zero_or_nan);
+        (*this).negative32 = Type::negative32();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).negative32);
+        (*this).unsigned31 = Type::unsigned31();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).unsigned31);
+        (*this).unsigned32 = Type::unsigned32();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).unsigned32);
+        (*this).unsigned32_or_minus_zero = Type::unsigned32_or_minus_zero();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).unsigned32_or_minus_zero);
+        (*this).unsigned32_or_minus_zero_or_nan = Type::unsigned32_or_minus_zero_or_nan();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).unsigned32_or_minus_zero_or_nan);
+        (*this).integral32 = Type::integral32();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).integral32);
+        (*this).integral32_or_minus_zero = Type::integral32_or_minus_zero();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).integral32_or_minus_zero);
+        (*this).integral32_or_minus_zero_or_nan = Type::integral32_or_minus_zero_or_nan();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).integral32_or_minus_zero_or_nan);
+        (*this).plain_number = Type::plain_number();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).plain_number);
+        (*this).ordered_number = Type::ordered_number();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).ordered_number);
+        (*this).minus_zero_or_nan = Type::minus_zero_or_nan();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).minus_zero_or_nan);
+        (*this).number = Type::number();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).number);
+        (*this).signed_bigint64 = Type::signed_bigint64();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).signed_bigint64);
+        (*this).unsigned_bigint64 = Type::unsigned_bigint64();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).unsigned_bigint64);
+        (*this).bigint = Type::bigint();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).bigint);
+        (*this).numeric = Type::numeric();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).numeric);
+        (*this).string = Type::string();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).string);
+        (*this).string_or_string_wrapper = Type::string_or_string_wrapper();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).string_or_string_wrapper);
+        (*this).unique_name = Type::unique_name();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).unique_name);
+        (*this).name = Type::name();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).name);
+        (*this).internalized_string_or_null = Type::internalized_string_or_null();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).internalized_string_or_null);
+        (*this).boolean_or_number = Type::boolean_or_number();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).boolean_or_number);
+        (*this).boolean_or_null_or_number = Type::boolean_or_null_or_number();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).boolean_or_null_or_number);
+        (*this).boolean_or_null_or_undefined = Type::boolean_or_null_or_undefined();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).boolean_or_null_or_undefined);
+        (*this).null_or_number = Type::null_or_number();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).null_or_number);
+        (*this).null_or_undefined = Type::null_or_undefined();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).null_or_undefined);
+        (*this).undetectable = Type::undetectable();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).undetectable);
+        (*this).number_or_hole = Type::number_or_hole();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).number_or_hole);
+        (*this).number_or_oddball = Type::number_or_oddball();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).number_or_oddball);
+        (*this).number_or_oddball_or_hole = Type::number_or_oddball_or_hole();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).number_or_oddball_or_hole);
+        (*this).numeric_or_string = Type::numeric_or_string();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).numeric_or_string);
+        (*this).number_or_undefined = Type::number_or_undefined();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).number_or_undefined);
+        (*this).number_or_undefined_or_hole = Type::number_or_undefined_or_hole();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).number_or_undefined_or_hole);
+        (*this).plain_primitive = Type::plain_primitive();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).plain_primitive);
+        (*this).non_bigint_primitive = Type::non_bigint_primitive();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).non_bigint_primitive);
+        (*this).primitive = Type::primitive();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).primitive);
+        (*this).other_undetectable_or_undefined = Type::other_undetectable_or_undefined();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).other_undetectable_or_undefined);
+        (*this).proxy = Type::proxy();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).proxy);
+        (*this).array_or_other_object = Type::array_or_other_object();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).array_or_other_object);
+        (*this).array_or_proxy = Type::array_or_proxy();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).array_or_proxy);
+        (*this).string_wrapper_or_other_object = Type::string_wrapper_or_other_object();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).string_wrapper_or_other_object);
+        (*this).function = Type::function();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).function);
+        (*this).detectable_callable = Type::detectable_callable();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).detectable_callable);
+        (*this).callable = Type::callable();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).callable);
+        (*this).non_callable = Type::non_callable();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).non_callable);
+        (*this).non_callable_or_null = Type::non_callable_or_null();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).non_callable_or_null);
+        (*this).detectable_object = Type::detectable_object();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).detectable_object);
+        (*this).detectable_receiver = Type::detectable_receiver();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).detectable_receiver);
+        (*this).detectable_receiver_or_null = Type::detectable_receiver_or_null();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).detectable_receiver_or_null);
+        (*this).object = Type::object();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).object);
+        (*this).receiver = Type::receiver();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).receiver);
+        (*this).receiver_or_undefined = Type::receiver_or_undefined();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).receiver_or_undefined);
+        (*this).receiver_or_null = Type::receiver_or_null();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).receiver_or_null);
+        (*this).receiver_or_null_or_undefined = Type::receiver_or_null_or_undefined();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).receiver_or_null_or_undefined);
+        (*this).symbol_or_receiver = Type::symbol_or_receiver();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).symbol_or_receiver);
+        (*this).string_or_receiver = Type::string_or_receiver();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).string_or_receiver);
+        (*this).unique = Type::unique();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).unique);
+        (*this).internal = Type::internal();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).internal);
+        (*this).non_internal = Type::non_internal();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).non_internal);
+        (*this).non_bigint = Type::non_bigint();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).non_bigint);
+        (*this).non_number = Type::non_number();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).non_number);
+        (*this).string_or_oddball = Type::string_or_oddball();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).string_or_oddball);
+        (*this).any = Type::any();
+        VectorTypeAllocator::push_back(&raw mut (*this).types, (*this).any);
+        if !PersistentHandlesScope::is_active(isolate) {
+            optional_2::<PersistentHandlesScope, OptionalMoveBasePersistentHandlesScope>::emplace_3::<Isolate>(
+                &raw mut (*this).persistent_scope,
+                &raw mut isolate,
+            );
         }
-        (*this).SignedSmall = Type::SignedSmall();
-        (*this).UnsignedSmall = Type::UnsignedSmall();
-        let object_map = DirectHandle::<Map>::internal_new_T_674_f08ef(Self::CanonicalHandle_253::<Map>(
+        (*this).signed_small = Type::signed_small();
+        (*this).unsigned_small = Type::unsigned_small();
+        let object_map = DirectHandle::<Map>::from_handle(Self::canonical_handle_handle::<Map>(
             this,
-            Factory::NewContextfulMapForCurrentContext(
+            Factory::new_contextful_map_for_current_context(
                 Isolate::factory(isolate),
                 instance_types::JS_OBJECT_TYPE,
-                JSObject::kHeaderSize,
-                TERMINAL_FAST_ELEMENTS_KIND,
+                JSObject::HEADER_SIZE,
+                ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
                 0,
-                allocation_type::kMap,
+                AllocationType::Map,
             ),
         ));
-        let smi = Self::CanonicalHandle_Smi(this, Smi::FromInt(666));
-        let boxed_smi = Self::CanonicalHandle_253::<HeapNumber>(
+        let smi = Self::canonical_handle::<TaggedSmi, Smi>(this, Smi::from_int(666));
+        let boxed_smi = Self::canonical_handle_handle::<HeapNumber>(
             this,
-            FactoryBase::<Factory>::NewHeapNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 666.0),
+            FactoryBase::<Factory>::new_heap_number_young(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                666.0,
+            ),
         );
-        let signed32 = Self::CanonicalHandle_253::<HeapNumber>(
+        let signed32 = Self::canonical_handle_handle::<HeapNumber>(
             this,
-            FactoryBase::<Factory>::NewHeapNumber::<0>(
+            FactoryBase::<Factory>::new_heap_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 1073741824.0,
             ),
         );
-        let float1 = Self::CanonicalHandle_253::<HeapNumber>(
+        let float1 = Self::canonical_handle_handle::<HeapNumber>(
             this,
-            FactoryBase::<Factory>::NewHeapNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 1.53),
+            FactoryBase::<Factory>::new_heap_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 1.53),
         );
-        let float2 = Self::CanonicalHandle_253::<HeapNumber>(
+        let float2 = Self::canonical_handle_handle::<HeapNumber>(
             this,
-            FactoryBase::<Factory>::NewHeapNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 0.53),
+            FactoryBase::<Factory>::new_heap_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 0.53),
         );
-        // float3 is identical to float1 in order to test that OtherNumberConstant
+        // float3 is identical to float1 in order to test that other_number_constant
         // types are equal by double value and not by handle pointer value.
-        let float3 = Self::CanonicalHandle_253::<HeapNumber>(
+        let float3 = Self::canonical_handle_handle::<HeapNumber>(
             this,
-            FactoryBase::<Factory>::NewHeapNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 1.53),
+            FactoryBase::<Factory>::new_heap_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 1.53),
         );
-        let object1 = Self::CanonicalHandle_253::<JSObject>(
+        let object1 = Self::canonical_handle_handle::<JSObject>(
             this,
-            Factory::NewJSObjectFromMap(
+            Factory::new_js_object_from_map(
                 Isolate::factory(isolate),
                 object_map,
-                allocation_type::kYoung,
-                MaybeDirectHandle::<AllocationSite>::new_NullMaybeHandleType(kNullMaybeHandle),
-                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+                AllocationType::Young,
+                MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
             ),
         );
-        let object2 = Self::CanonicalHandle_253::<JSObject>(
+        let object2 = Self::canonical_handle_handle::<JSObject>(
             this,
-            Factory::NewJSObjectFromMap(
+            Factory::new_js_object_from_map(
                 Isolate::factory(isolate),
                 object_map,
-                allocation_type::kYoung,
-                MaybeDirectHandle::<AllocationSite>::new_NullMaybeHandleType(kNullMaybeHandle),
-                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+                AllocationType::Young,
+                MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
             ),
         );
-        let array = Self::CanonicalHandle_253::<JSArray>(
+        let array = Self::canonical_handle_handle::<JSArray>(
             this,
-            Factory::NewJSArray(Isolate::factory(isolate), 20, TERMINAL_FAST_ELEMENTS_KIND, allocation_type::kYoung),
+            Factory::new_js_array(
+                Isolate::factory(isolate),
+                20,
+                ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
+                AllocationType::Young,
+            ),
         );
-        let uninitialized =
-            Handle::<Hole>::new_T_172::<UninitializedHole>(FactoryBase::<Factory>::internal_uninitialized_value_c9595(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            ));
-        let undefined =
-            Handle::<Oddball>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            ));
-        let nan =
-            FactoryBase::<Factory>::internal_nan_value_cf2f3(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
-        let the_hole_value =
-            Handle::<Hole>::new_T_172::<TheHole>(FactoryBase::<Factory>::internal_the_hole_value_53af7(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            ));
-        (*this).SmiConstant = Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
+        let uninitialized = Handle::<Hole>::from_handle::<UninitializedHole>(
+            FactoryBase::<Factory>::uninitialized_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+        );
+        let undefined = Handle::<Oddball>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        ));
+        let nan = FactoryBase::<Factory>::nan_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
+        let the_hole_value = Handle::<Hole>::from_handle::<TheHole>(FactoryBase::<Factory>::the_hole_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        ));
+        (*this).smi_constant =
+            Type::constant_js_heap_broker(Self::js_heap_broker(this), Handle::<Object>::from_handle::<Smi>(smi), zone);
+        (*this).signed32_constant = Type::constant(HeapNumber::value(signed32.arrow().arrow()), zone);
+        (*this).object_constant1 = Type::constant_js_heap_broker(
             Self::js_heap_broker(this),
-            Handle::<Object>::new_T_172::<Smi>(smi),
+            Handle::<Object>::from_handle::<JSObject>(object1),
             zone,
         );
-        (*this).Signed32Constant =
-            Type::Constant(HeapNumber::value(signed32.internal_op_arrow_const_e867b().op_arrow()), zone);
-        (*this).ObjectConstant1 = Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
+        (*this).object_constant2 = Type::constant_js_heap_broker(
             Self::js_heap_broker(this),
-            Handle::<Object>::new_T_172::<JSObject>(object1),
+            Handle::<Object>::from_handle::<JSObject>(object2),
             zone,
         );
-        (*this).ObjectConstant2 = Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
+        (*this).array_constant = Type::constant_js_heap_broker(
             Self::js_heap_broker(this),
-            Handle::<Object>::new_T_172::<JSObject>(object2),
+            Handle::<Object>::from_handle::<JSArray>(array),
             zone,
         );
-        (*this).ArrayConstant = Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
+        (*this).uninitialized_constant = Type::constant_js_heap_broker(
             Self::js_heap_broker(this),
-            Handle::<Object>::new_T_172::<JSArray>(array),
+            Handle::<Object>::from_handle::<Hole>(uninitialized),
             zone,
         );
-        (*this).UninitializedConstant = Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
-            Self::js_heap_broker(this),
-            Handle::<Object>::new_T_172::<Hole>(uninitialized),
-            zone,
-        );
-        vector_Handle_Object::__Cr_push_back_T_780bf(&raw mut (*this).values, Handle::<Object>::new_T_172::<Smi>(smi));
-        vector_Handle_Object::__Cr_push_back_T_780bf(
+        VectorObjectHandleAllocator::push_back_move_move(
             &raw mut (*this).values,
-            Handle::<Object>::new_T_172::<HeapNumber>(boxed_smi),
+            Handle::<Object>::from_handle::<Smi>(smi),
         );
-        vector_Handle_Object::__Cr_push_back_T_780bf(
+        VectorObjectHandleAllocator::push_back_move_move(
             &raw mut (*this).values,
-            Handle::<Object>::new_T_172::<HeapNumber>(signed32),
+            Handle::<Object>::from_handle::<HeapNumber>(boxed_smi),
         );
-        vector_Handle_Object::__Cr_push_back_T_780bf(
+        VectorObjectHandleAllocator::push_back_move_move(
             &raw mut (*this).values,
-            Handle::<Object>::new_T_172::<JSObject>(object1),
+            Handle::<Object>::from_handle::<HeapNumber>(signed32),
         );
-        vector_Handle_Object::__Cr_push_back_T_780bf(
+        VectorObjectHandleAllocator::push_back_move_move(
             &raw mut (*this).values,
-            Handle::<Object>::new_T_172::<JSObject>(object2),
+            Handle::<Object>::from_handle::<JSObject>(object1),
         );
-        vector_Handle_Object::__Cr_push_back_T_780bf(
+        VectorObjectHandleAllocator::push_back_move_move(
             &raw mut (*this).values,
-            Handle::<Object>::new_T_172::<JSArray>(array),
+            Handle::<Object>::from_handle::<JSObject>(object2),
         );
-        vector_Handle_Object::__Cr_push_back_T_780bf(
+        VectorObjectHandleAllocator::push_back_move_move(
             &raw mut (*this).values,
-            Handle::<Object>::new_T_172::<Hole>(uninitialized),
+            Handle::<Object>::from_handle::<JSArray>(array),
         );
-        vector_Handle_Object::__Cr_push_back_T_780bf(
+        VectorObjectHandleAllocator::push_back_move_move(
             &raw mut (*this).values,
-            Handle::<Object>::new_T_172::<Oddball>(undefined),
+            Handle::<Object>::from_handle::<Hole>(uninitialized),
         );
-        vector_Handle_Object::__Cr_push_back_T_780bf(
+        VectorObjectHandleAllocator::push_back_move_move(
             &raw mut (*this).values,
-            Handle::<Object>::new_T_172::<HeapNumber>(nan),
+            Handle::<Object>::from_handle::<Oddball>(undefined),
         );
-        vector_Handle_Object::__Cr_push_back_T_780bf(
+        VectorObjectHandleAllocator::push_back_move_move(
             &raw mut (*this).values,
-            Handle::<Object>::new_T_172::<Hole>(the_hole_value),
+            Handle::<Object>::from_handle::<HeapNumber>(nan),
         );
-        vector_Handle_Object::__Cr_push_back_T_780bf(
+        VectorObjectHandleAllocator::push_back_move_move(
             &raw mut (*this).values,
-            Handle::<Object>::new_T_172::<HeapNumber>(float1),
+            Handle::<Object>::from_handle::<Hole>(the_hole_value),
         );
-        vector_Handle_Object::__Cr_push_back_T_780bf(
+        VectorObjectHandleAllocator::push_back_move_move(
             &raw mut (*this).values,
-            Handle::<Object>::new_T_172::<HeapNumber>(float2),
+            Handle::<Object>::from_handle::<HeapNumber>(float1),
         );
-        vector_Handle_Object::__Cr_push_back_T_780bf(
+        VectorObjectHandleAllocator::push_back_move_move(
             &raw mut (*this).values,
-            Handle::<Object>::new_T_172::<HeapNumber>(float3),
+            Handle::<Object>::from_handle::<HeapNumber>(float2),
         );
-        vector_Handle_Object::__Cr_push_back_T_780bf(
+        VectorObjectHandleAllocator::push_back_move_move(
             &raw mut (*this).values,
-            Handle::<Object>::new_T_172::<InternalizedString>(FactoryBase::<Factory>::internal_empty_string_2ea47(
+            Handle::<Object>::from_handle::<HeapNumber>(float3),
+        );
+        VectorObjectHandleAllocator::push_back_move_move(
+            &raw mut (*this).values,
+            Handle::<Object>::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
         );
-        vector_Handle_Object::__Cr_push_back_T_780bf(
+        VectorObjectHandleAllocator::push_back_move_move(
             &raw mut (*this).values,
-            Handle::<Object>::new_T_172::<String_>(Self::CanonicalHandle_253::<String_>(
+            Handle::<Object>::from_handle::<String>(Self::canonical_handle_handle::<String>(
                 this,
-                Factory::NewStringFromStaticChars::<46>(
+                Factory::new_string_from_static_chars::<46>(
                     Isolate::factory(isolate),
                     rt::literal(b"I'm a little string value, short and stout...\0"),
-                    allocation_type::kYoung,
+                    AllocationType::Young,
                 ),
             )),
         );
-        vector_Handle_Object::__Cr_push_back_T_780bf(
+        VectorObjectHandleAllocator::push_back_move_move(
             &raw mut (*this).values,
-            Handle::<Object>::new_T_172::<String_>(Self::CanonicalHandle_253::<String_>(
+            Handle::<Object>::from_handle::<String>(Self::canonical_handle_handle::<String>(
                 this,
-                Factory::NewStringFromStaticChars::<53>(
+                Factory::new_string_from_static_chars::<53>(
                     Isolate::factory(isolate),
                     rt::literal(b"Ask not for whom the typer types; it types for thee.\0"),
-                    allocation_type::kYoung,
+                    AllocationType::Young,
                 ),
             )),
         );
         for obj in rt::values(
-            vector_Handle_Object::begin(&raw mut (*this).values).__i_,
-            vector_Handle_Object::end(&raw mut (*this).values).__i_,
+            VectorObjectHandleAllocator::begin(&raw mut (*this).values).__i,
+            VectorObjectHandleAllocator::end(&raw mut (*this).values).__i,
         ) {
-            vector_Type::__Cr_push_back_T_780bf(
+            VectorTypeAllocator::push_back_move_move(
                 &raw mut (*this).types,
-                Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(Self::js_heap_broker(this), obj, zone),
+                Type::constant_js_heap_broker(Self::js_heap_broker(this), obj, zone),
             );
         }
         DirectHandleVector::<Object>::push_back(
             &raw mut (*this).integers,
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
-                Factory,
-            >::NewNumber::<0>(
+            DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 -f64::INFINITY,
             )),
         );
         DirectHandleVector::<Object>::push_back(
             &raw mut (*this).integers,
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
-                Factory,
-            >::NewNumber::<0>(
+            DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 f64::INFINITY,
             )),
         );
         DirectHandleVector::<Object>::push_back(
             &raw mut (*this).integers,
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
-                Factory,
-            >::NewNumber::<0>(
+            DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                RandomNumberGenerator::NextInt_i32((*this).rng_, 10).wrapping_neg() as f64,
+                RandomNumberGenerator::next_int_with_max((*this).rng, 10).wrapping_neg() as f64,
             )),
         );
         DirectHandleVector::<Object>::push_back(
             &raw mut (*this).integers,
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
-                Factory,
-            >::NewNumber::<0>(
+            DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                RandomNumberGenerator::NextInt_i32((*this).rng_, 10) as f64,
+                RandomNumberGenerator::next_int_with_max((*this).rng, 10) as f64,
             )),
         );
         for _ in 0..10i32 {
-            let mut x = RandomNumberGenerator::NextInt((*this).rng_) as f64;
+            let mut x = RandomNumberGenerator::next_int((*this).rng) as f64;
             DirectHandleVector::<Object>::push_back(
                 &raw mut (*this).integers,
-                DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
-                    FactoryBase::<Factory>::NewNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, x),
-                ),
+                DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    x,
+                )),
             );
-            x *= RandomNumberGenerator::NextInt((*this).rng_) as f64;
-            if !IsMinusZero(x) {
+            x *= RandomNumberGenerator::next_int((*this).rng) as f64;
+            if !is_minus_zero(x) {
                 DirectHandleVector::<Object>::push_back(
                     &raw mut (*this).integers,
-                    DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
-                        FactoryBase::<Factory>::NewNumber::<0>(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                            x,
-                        ),
-                    ),
+                    DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        x,
+                    )),
                 );
             }
         }
-        (*this).Integer = Type::Range_f64(-f64::INFINITY, f64::INFINITY, zone);
+        (*this).integer = Type::range_f64(-f64::INFINITY, f64::INFINITY, zone);
         for _ in 0..30i32 {
-            vector_Type::__Cr_push_back_T_780bf(&raw mut (*this).types, Self::Fuzz(this, 4));
+            VectorTypeAllocator::push_back_move_move(&raw mut (*this).types, Self::fuzz(this, 4));
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        if __Cr_optional_695cf::<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>::__Cr_to_bool_const_a5a8d(&raw const (*this).persistent_scope_) {
-            &mut rt::scoped(PersistentHandlesScope::Detach(__Cr_optional_695cf::<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>::__Cr_op_arrow_85e75(&raw mut (*this).persistent_scope_))).0 as *mut unique_ptr_PersistentHandles;
+    pub unsafe fn destroy(this: *mut Self) {
+        if optional_2::<PersistentHandlesScope, OptionalMoveBasePersistentHandlesScope>::to_bool(
+            &raw const (*this).persistent_scope,
+        ) {
+            &mut rt::scoped(PersistentHandlesScope::detach(optional_2::<
+                PersistentHandlesScope,
+                OptionalMoveBasePersistentHandlesScope,
+            >::arrow_mut_2(
+                &raw mut (*this).persistent_scope
+            )))
+            .0 as *mut UniquePtrPersistentHandles;
         }
-        __Cr_optional_695cf::<PersistentHandlesScope, __optional_move_base_PersistentHandlesScope_0>::__Cr_dtor_36724(
-            &raw mut (*this).persistent_scope_,
+        optional_2::<PersistentHandlesScope, OptionalMoveBasePersistentHandlesScope>::destroy(
+            &raw mut (*this).persistent_scope,
         );
-        JSHeapBrokerScopeForTesting::dtor(&raw mut (*this).js_heap_broker_scope_);
-        JSHeapBroker::dtor(&raw mut (*this).js_heap_broker_);
-        DirectHandleVector::<Object>::dtor(&raw mut (*this).integers);
-        vector_Handle_Object::__Cr_dtor_6810b(&raw mut (*this).values);
-        vector_Type::__Cr_dtor_6810b(&raw mut (*this).types);
+        JSHeapBrokerScopeForTesting::destroy(&raw mut (*this).js_heap_broker_scope);
+        JSHeapBroker::destroy(&raw mut (*this).js_heap_broker);
+        DirectHandleVector::<Object>::destroy(&raw mut (*this).integers);
+        VectorObjectHandleAllocator::destroy(&raw mut (*this).values);
+        VectorTypeAllocator::destroy(&raw mut (*this).types);
     }
 
     #[inline]
-    pub unsafe fn Constant(this: *mut Self, value: f64) -> Type { Type::Constant(value, (*this).zone_) }
+    pub unsafe fn constant(this: *mut Self, value: f64) -> Type { Type::constant(value, (*this).zone) }
 
     #[inline]
-    pub unsafe fn Constant_Handle_Object(this: *mut Self, value: Handle<Object>) -> Type {
-        Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(Self::js_heap_broker(this), value, (*this).zone_)
+    pub unsafe fn constant_object(this: *mut Self, value: Handle<Object>) -> Type {
+        Type::constant_js_heap_broker(Self::js_heap_broker(this), value, (*this).zone)
     }
 
     #[inline]
-    pub unsafe fn Range(this: *mut Self, min: f64, max: f64) -> Type { Type::Range_f64(min, max, (*this).zone_) }
+    pub unsafe fn range(this: *mut Self, min: f64, max: f64) -> Type { Type::range_f64(min, max, (*this).zone) }
 
     #[inline]
-    pub unsafe fn Union(this: *mut Self, t1: Type, t2: Type) -> Type { Type::Union(t1, t2, (*this).zone_) }
+    pub unsafe fn union_(this: *mut Self, t1: Type, t2: Type) -> Type { Type::union_(t1, t2, (*this).zone) }
 
     #[inline]
-    pub unsafe fn Intersect(this: *mut Self, t1: Type, t2: Type) -> Type { Type::Intersect(t1, t2, (*this).zone_) }
+    pub unsafe fn intersect(this: *mut Self, t1: Type, t2: Type) -> Type { Type::intersect(t1, t2, (*this).zone) }
 
     #[inline]
-    pub unsafe fn Fuzz(this: *mut Self, depth: i32) -> Type {
-        match RandomNumberGenerator::NextInt_i32((*this).rng_, if depth == 0 { 3 } else { 20 }) {
+    pub unsafe fn fuzz(this: *mut Self, depth: i32) -> Type {
+        match RandomNumberGenerator::next_int_with_max((*this).rng, if depth == 0 { 3 } else { 20 }) {
             0 => {
                 // bitset
                 let n: i32 = (1i32 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1)
@@ -882,17 +889,17 @@ impl Types {
                     .wrapping_add(1)
                     .wrapping_add(1);
                 // Pick a bunch of named bitsets and return their intersection.
-                let mut result = Type::Any();
+                let mut result = Type::any();
                 let mut i: i32 = 0;
-                let m: i32 = 1i32.wrapping_add(RandomNumberGenerator::NextInt_i32((*this).rng_, 3));
+                let m: i32 = 1i32.wrapping_add(RandomNumberGenerator::next_int_with_max((*this).rng, 3));
                 'outer: while i < m {
                     'next: {
-                        let mut j = RandomNumberGenerator::NextInt_i32((*this).rng_, n);
-                        let is_1 = j == 0;
+                        let mut j = RandomNumberGenerator::next_int_with_max((*this).rng, n);
+                        let is = j == 0;
                         j = j.wrapping_sub(1);
-                        if is_1 {
-                            let tmp = Type::Intersect(result, Type::None_(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                        if is {
+                            let tmp = Type::intersect(result, Type::none(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -902,8 +909,8 @@ impl Types {
                         let is_2 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_2 {
-                            let tmp = Type::Intersect(result, Type::Negative31(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::negative31(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -913,8 +920,8 @@ impl Types {
                         let is_3 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_3 {
-                            let tmp = Type::Intersect(result, Type::Null(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::null(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -924,8 +931,8 @@ impl Types {
                         let is_4 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_4 {
-                            let tmp = Type::Intersect(result, Type::Undefined(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::undefined(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -935,8 +942,8 @@ impl Types {
                         let is_5 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_5 {
-                            let tmp = Type::Intersect(result, Type::Boolean(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::boolean(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -946,8 +953,8 @@ impl Types {
                         let is_6 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_6 {
-                            let tmp = Type::Intersect(result, Type::Unsigned30(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::unsigned30(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -957,8 +964,8 @@ impl Types {
                         let is_7 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_7 {
-                            let tmp = Type::Intersect(result, Type::MinusZero(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::minus_zero(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -968,8 +975,8 @@ impl Types {
                         let is_8 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_8 {
-                            let tmp = Type::Intersect(result, Type::NaN(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::nan(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -979,8 +986,8 @@ impl Types {
                         let is_9 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_9 {
-                            let tmp = Type::Intersect(result, Type::Symbol(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::symbol(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -990,8 +997,8 @@ impl Types {
                         let is_10 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_10 {
-                            let tmp = Type::Intersect(result, Type::InternalizedString(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::internalized_string(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1001,8 +1008,8 @@ impl Types {
                         let is_11 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_11 {
-                            let tmp = Type::Intersect(result, Type::OtherCallable(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::other_callable(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1012,8 +1019,8 @@ impl Types {
                         let is_12 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_12 {
-                            let tmp = Type::Intersect(result, Type::OtherObject(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::other_object(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1023,8 +1030,8 @@ impl Types {
                         let is_13 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_13 {
-                            let tmp = Type::Intersect(result, Type::OtherUndetectable(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::other_undetectable(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1034,8 +1041,8 @@ impl Types {
                         let is_14 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_14 {
-                            let tmp = Type::Intersect(result, Type::CallableProxy(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::callable_proxy(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1045,8 +1052,8 @@ impl Types {
                         let is_15 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_15 {
-                            let tmp = Type::Intersect(result, Type::OtherProxy(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::other_proxy(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1056,8 +1063,8 @@ impl Types {
                         let is_16 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_16 {
-                            let tmp = Type::Intersect(result, Type::CallableFunction(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::callable_function(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1067,8 +1074,8 @@ impl Types {
                         let is_17 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_17 {
-                            let tmp = Type::Intersect(result, Type::ClassConstructor(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::class_constructor(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1078,8 +1085,8 @@ impl Types {
                         let is_18 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_18 {
-                            let tmp = Type::Intersect(result, Type::BoundFunction(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::bound_function(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1089,8 +1096,8 @@ impl Types {
                         let is_19 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_19 {
-                            let tmp = Type::Intersect(result, Type::OtherInternal(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::other_internal(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1100,8 +1107,8 @@ impl Types {
                         let is_20 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_20 {
-                            let tmp = Type::Intersect(result, Type::ExternalPointer(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::external_pointer(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1111,8 +1118,8 @@ impl Types {
                         let is_21 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_21 {
-                            let tmp = Type::Intersect(result, Type::Array(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::array(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1122,8 +1129,8 @@ impl Types {
                         let is_22 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_22 {
-                            let tmp = Type::Intersect(result, Type::UnsignedBigInt63(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::unsigned_bigint63(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1133,8 +1140,8 @@ impl Types {
                         let is_23 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_23 {
-                            let tmp = Type::Intersect(result, Type::OtherUnsignedBigInt64(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::other_unsigned_bigint64(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1144,8 +1151,8 @@ impl Types {
                         let is_24 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_24 {
-                            let tmp = Type::Intersect(result, Type::NegativeBigInt63(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::negative_bigint63(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1155,8 +1162,8 @@ impl Types {
                         let is_25 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_25 {
-                            let tmp = Type::Intersect(result, Type::OtherBigInt(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::other_bigint(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1166,8 +1173,8 @@ impl Types {
                         let is_26 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_26 {
-                            let tmp = Type::Intersect(result, Type::WasmObject(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::wasm_object(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1177,8 +1184,8 @@ impl Types {
                         let is_27 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_27 {
-                            let tmp = Type::Intersect(result, Type::SandboxedPointer(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::sandboxed_pointer(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1188,8 +1195,8 @@ impl Types {
                         let is_28 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_28 {
-                            let tmp = Type::Intersect(result, Type::Machine(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::machine(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1199,8 +1206,8 @@ impl Types {
                         let is_29 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_29 {
-                            let tmp = Type::Intersect(result, Type::Hole(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::hole(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1210,8 +1217,8 @@ impl Types {
                         let is_30 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_30 {
-                            let tmp = Type::Intersect(result, Type::StringWrapper(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::string_wrapper(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1221,8 +1228,8 @@ impl Types {
                         let is_31 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_31 {
-                            let tmp = Type::Intersect(result, Type::TypedArray(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::typed_array(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1232,8 +1239,8 @@ impl Types {
                         let is_32 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_32 {
-                            let tmp = Type::Intersect(result, Type::Signed31(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::signed31(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1243,8 +1250,8 @@ impl Types {
                         let is_33 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_33 {
-                            let tmp = Type::Intersect(result, Type::Signed32(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::signed32(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1254,8 +1261,8 @@ impl Types {
                         let is_34 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_34 {
-                            let tmp = Type::Intersect(result, Type::Signed32OrMinusZero(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::signed32_or_minus_zero(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1265,8 +1272,8 @@ impl Types {
                         let is_35 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_35 {
-                            let tmp = Type::Intersect(result, Type::Signed32OrMinusZeroOrNaN(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::signed32_or_minus_zero_or_nan(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1276,8 +1283,8 @@ impl Types {
                         let is_36 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_36 {
-                            let tmp = Type::Intersect(result, Type::Negative32(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::negative32(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1287,8 +1294,8 @@ impl Types {
                         let is_37 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_37 {
-                            let tmp = Type::Intersect(result, Type::Unsigned31(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::unsigned31(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1298,8 +1305,8 @@ impl Types {
                         let is_38 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_38 {
-                            let tmp = Type::Intersect(result, Type::Unsigned32(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::unsigned32(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1309,8 +1316,8 @@ impl Types {
                         let is_39 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_39 {
-                            let tmp = Type::Intersect(result, Type::Unsigned32OrMinusZero(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::unsigned32_or_minus_zero(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1320,8 +1327,8 @@ impl Types {
                         let is_40 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_40 {
-                            let tmp = Type::Intersect(result, Type::Unsigned32OrMinusZeroOrNaN(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::unsigned32_or_minus_zero_or_nan(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1331,8 +1338,8 @@ impl Types {
                         let is_41 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_41 {
-                            let tmp = Type::Intersect(result, Type::Integral32(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::integral32(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1342,8 +1349,8 @@ impl Types {
                         let is_42 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_42 {
-                            let tmp = Type::Intersect(result, Type::Integral32OrMinusZero(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::integral32_or_minus_zero(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1353,8 +1360,8 @@ impl Types {
                         let is_43 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_43 {
-                            let tmp = Type::Intersect(result, Type::Integral32OrMinusZeroOrNaN(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::integral32_or_minus_zero_or_nan(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1364,8 +1371,8 @@ impl Types {
                         let is_44 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_44 {
-                            let tmp = Type::Intersect(result, Type::PlainNumber(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::plain_number(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1375,8 +1382,8 @@ impl Types {
                         let is_45 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_45 {
-                            let tmp = Type::Intersect(result, Type::OrderedNumber(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::ordered_number(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1386,8 +1393,8 @@ impl Types {
                         let is_46 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_46 {
-                            let tmp = Type::Intersect(result, Type::MinusZeroOrNaN(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::minus_zero_or_nan(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1397,8 +1404,8 @@ impl Types {
                         let is_47 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_47 {
-                            let tmp = Type::Intersect(result, Type::Number(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::number(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1408,8 +1415,8 @@ impl Types {
                         let is_48 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_48 {
-                            let tmp = Type::Intersect(result, Type::SignedBigInt64(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::signed_bigint64(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1419,8 +1426,8 @@ impl Types {
                         let is_49 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_49 {
-                            let tmp = Type::Intersect(result, Type::UnsignedBigInt64(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::unsigned_bigint64(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1430,8 +1437,8 @@ impl Types {
                         let is_50 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_50 {
-                            let tmp = Type::Intersect(result, Type::BigInt(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::bigint(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1441,8 +1448,8 @@ impl Types {
                         let is_51 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_51 {
-                            let tmp = Type::Intersect(result, Type::Numeric(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::numeric(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1452,8 +1459,8 @@ impl Types {
                         let is_52 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_52 {
-                            let tmp = Type::Intersect(result, Type::String_(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::string(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1463,8 +1470,8 @@ impl Types {
                         let is_53 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_53 {
-                            let tmp = Type::Intersect(result, Type::StringOrStringWrapper(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::string_or_string_wrapper(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1474,8 +1481,8 @@ impl Types {
                         let is_54 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_54 {
-                            let tmp = Type::Intersect(result, Type::UniqueName(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::unique_name(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1485,8 +1492,8 @@ impl Types {
                         let is_55 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_55 {
-                            let tmp = Type::Intersect(result, Type::Name(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::name(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1496,8 +1503,8 @@ impl Types {
                         let is_56 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_56 {
-                            let tmp = Type::Intersect(result, Type::InternalizedStringOrNull(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::internalized_string_or_null(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1507,8 +1514,8 @@ impl Types {
                         let is_57 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_57 {
-                            let tmp = Type::Intersect(result, Type::BooleanOrNumber(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::boolean_or_number(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1518,8 +1525,8 @@ impl Types {
                         let is_58 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_58 {
-                            let tmp = Type::Intersect(result, Type::BooleanOrNullOrNumber(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::boolean_or_null_or_number(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1529,8 +1536,8 @@ impl Types {
                         let is_59 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_59 {
-                            let tmp = Type::Intersect(result, Type::BooleanOrNullOrUndefined(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::boolean_or_null_or_undefined(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1540,8 +1547,8 @@ impl Types {
                         let is_60 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_60 {
-                            let tmp = Type::Intersect(result, Type::NullOrNumber(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::null_or_number(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1551,8 +1558,8 @@ impl Types {
                         let is_61 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_61 {
-                            let tmp = Type::Intersect(result, Type::NullOrUndefined(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::null_or_undefined(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1562,8 +1569,8 @@ impl Types {
                         let is_62 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_62 {
-                            let tmp = Type::Intersect(result, Type::Undetectable(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::undetectable(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1573,8 +1580,8 @@ impl Types {
                         let is_63 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_63 {
-                            let tmp = Type::Intersect(result, Type::NumberOrHole(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::number_or_hole(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1584,8 +1591,8 @@ impl Types {
                         let is_64 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_64 {
-                            let tmp = Type::Intersect(result, Type::NumberOrOddball(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::number_or_oddball(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1595,8 +1602,8 @@ impl Types {
                         let is_65 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_65 {
-                            let tmp = Type::Intersect(result, Type::NumberOrOddballOrHole(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::number_or_oddball_or_hole(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1606,8 +1613,8 @@ impl Types {
                         let is_66 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_66 {
-                            let tmp = Type::Intersect(result, Type::NumericOrString(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::numeric_or_string(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1617,8 +1624,8 @@ impl Types {
                         let is_67 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_67 {
-                            let tmp = Type::Intersect(result, Type::NumberOrUndefined(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::number_or_undefined(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1628,8 +1635,8 @@ impl Types {
                         let is_68 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_68 {
-                            let tmp = Type::Intersect(result, Type::NumberOrUndefinedOrHole(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::number_or_undefined_or_hole(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1639,8 +1646,8 @@ impl Types {
                         let is_69 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_69 {
-                            let tmp = Type::Intersect(result, Type::PlainPrimitive(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::plain_primitive(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1650,8 +1657,8 @@ impl Types {
                         let is_70 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_70 {
-                            let tmp = Type::Intersect(result, Type::NonBigIntPrimitive(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::non_bigint_primitive(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1661,8 +1668,8 @@ impl Types {
                         let is_71 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_71 {
-                            let tmp = Type::Intersect(result, Type::Primitive(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::primitive(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1672,8 +1679,8 @@ impl Types {
                         let is_72 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_72 {
-                            let tmp = Type::Intersect(result, Type::OtherUndetectableOrUndefined(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::other_undetectable_or_undefined(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1683,8 +1690,8 @@ impl Types {
                         let is_73 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_73 {
-                            let tmp = Type::Intersect(result, Type::Proxy(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::proxy(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1694,8 +1701,8 @@ impl Types {
                         let is_74 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_74 {
-                            let tmp = Type::Intersect(result, Type::ArrayOrOtherObject(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::array_or_other_object(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1705,8 +1712,8 @@ impl Types {
                         let is_75 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_75 {
-                            let tmp = Type::Intersect(result, Type::ArrayOrProxy(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::array_or_proxy(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1716,8 +1723,8 @@ impl Types {
                         let is_76 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_76 {
-                            let tmp = Type::Intersect(result, Type::StringWrapperOrOtherObject(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::string_wrapper_or_other_object(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1727,8 +1734,8 @@ impl Types {
                         let is_77 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_77 {
-                            let tmp = Type::Intersect(result, Type::Function(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::function(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1738,8 +1745,8 @@ impl Types {
                         let is_78 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_78 {
-                            let tmp = Type::Intersect(result, Type::DetectableCallable(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::detectable_callable(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1749,8 +1756,8 @@ impl Types {
                         let is_79 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_79 {
-                            let tmp = Type::Intersect(result, Type::Callable(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::callable(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1760,8 +1767,8 @@ impl Types {
                         let is_80 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_80 {
-                            let tmp = Type::Intersect(result, Type::NonCallable(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::non_callable(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1771,8 +1778,8 @@ impl Types {
                         let is_81 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_81 {
-                            let tmp = Type::Intersect(result, Type::NonCallableOrNull(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::non_callable_or_null(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1782,8 +1789,8 @@ impl Types {
                         let is_82 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_82 {
-                            let tmp = Type::Intersect(result, Type::DetectableObject(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::detectable_object(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1793,8 +1800,8 @@ impl Types {
                         let is_83 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_83 {
-                            let tmp = Type::Intersect(result, Type::DetectableReceiver(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::detectable_receiver(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1804,8 +1811,8 @@ impl Types {
                         let is_84 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_84 {
-                            let tmp = Type::Intersect(result, Type::DetectableReceiverOrNull(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::detectable_receiver_or_null(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1815,8 +1822,8 @@ impl Types {
                         let is_85 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_85 {
-                            let tmp = Type::Intersect(result, Type::Object(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::object(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1826,8 +1833,8 @@ impl Types {
                         let is_86 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_86 {
-                            let tmp = Type::Intersect(result, Type::Receiver(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::receiver(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1837,8 +1844,8 @@ impl Types {
                         let is_87 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_87 {
-                            let tmp = Type::Intersect(result, Type::ReceiverOrUndefined(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::receiver_or_undefined(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1848,8 +1855,8 @@ impl Types {
                         let is_88 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_88 {
-                            let tmp = Type::Intersect(result, Type::ReceiverOrNull(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::receiver_or_null(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1859,8 +1866,8 @@ impl Types {
                         let is_89 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_89 {
-                            let tmp = Type::Intersect(result, Type::ReceiverOrNullOrUndefined(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::receiver_or_null_or_undefined(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1870,8 +1877,8 @@ impl Types {
                         let is_90 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_90 {
-                            let tmp = Type::Intersect(result, Type::SymbolOrReceiver(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::symbol_or_receiver(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1881,8 +1888,8 @@ impl Types {
                         let is_91 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_91 {
-                            let tmp = Type::Intersect(result, Type::StringOrReceiver(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::string_or_receiver(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1892,8 +1899,8 @@ impl Types {
                         let is_92 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_92 {
-                            let tmp = Type::Intersect(result, Type::Unique(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::unique(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1903,8 +1910,8 @@ impl Types {
                         let is_93 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_93 {
-                            let tmp = Type::Intersect(result, Type::Internal(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::internal(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1914,8 +1921,8 @@ impl Types {
                         let is_94 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_94 {
-                            let tmp = Type::Intersect(result, Type::NonInternal(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::non_internal(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1925,8 +1932,8 @@ impl Types {
                         let is_95 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_95 {
-                            let tmp = Type::Intersect(result, Type::NonBigInt(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::non_bigint(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1936,8 +1943,8 @@ impl Types {
                         let is_96 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_96 {
-                            let tmp = Type::Intersect(result, Type::NonNumber(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::non_number(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1947,8 +1954,8 @@ impl Types {
                         let is_97 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_97 {
-                            let tmp = Type::Intersect(result, Type::StringOrOddball(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::string_or_oddball(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
@@ -1958,11 +1965,12 @@ impl Types {
                         let is_98 = j == 0;
                         j = j.wrapping_sub(1);
                         if is_98 {
-                            let tmp = Type::Intersect(result, Type::Any(), (*this).zone_);
-                            if Type::Is(&raw const tmp, Type::None_()) && i != 0 {
+                            let tmp = Type::intersect(result, Type::any(), (*this).zone);
+                            if Type::is(&raw const tmp, Type::none()) && i != 0 {
                                 break 'outer;
                             } else {
                                 result = tmp;
+                                break 'next;
                             }
                         }
                     }
@@ -1972,62 +1980,58 @@ impl Types {
             }
             1 => {
                 // constant
-                let mut i = RandomNumberGenerator::NextInt_i32(
-                    (*this).rng_,
-                    vector_Handle_Object::size(&raw const (*this).values) as i32,
+                let mut i = RandomNumberGenerator::next_int_with_max(
+                    (*this).rng,
+                    VectorObjectHandleAllocator::size(&raw const (*this).values) as i32,
                 );
-                if IsHeapNumber(
-                    (*vector_Handle_Object::op_index(&raw mut (*this).values, i as usize))
-                        .internal_op_deref_const_2e33d(),
+                if is_heap_number(
+                    (*VectorObjectHandleAllocator::index(&raw mut (*this).values, i as usize)).deref_object(),
                 ) {
-                    return Type::Constant(
+                    return Type::constant(
                         HeapNumber::value(
-                            internal_Cast_Tagged_Object_SourceLocation_520_19179::<HeapNumber>(
-                                (*vector_Handle_Object::op_index(&raw mut (*this).values, i as usize))
-                                    .internal_op_deref_const_2e33d(),
-                                SourceLocation::CurrentIfDebug(),
+                            cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(
+                                (*VectorObjectHandleAllocator::index(&raw mut (*this).values, i as usize))
+                                    .deref_object(),
                             )
-                            .op_arrow(),
+                            .arrow(),
                         ),
-                        (*this).zone_,
+                        (*this).zone,
                     );
                 }
-                Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
+                Type::constant_js_heap_broker(
                     Self::js_heap_broker(this),
-                    *vector_Handle_Object::op_index(&raw mut (*this).values, i as usize),
-                    (*this).zone_,
+                    *VectorObjectHandleAllocator::index(&raw mut (*this).values, i as usize),
+                    (*this).zone,
                 )
             }
             2 => {
                 // range
-                let mut i = RandomNumberGenerator::NextInt_i32(
-                    (*this).rng_,
+                let mut i = RandomNumberGenerator::next_int_with_max(
+                    (*this).rng,
                     DirectHandleVector::<Object>::size(&raw const (*this).integers) as i32,
                 );
-                let mut j = RandomNumberGenerator::NextInt_i32(
-                    (*this).rng_,
+                let mut j = RandomNumberGenerator::next_int_with_max(
+                    (*this).rng,
                     DirectHandleVector::<Object>::size(&raw const (*this).integers) as i32,
                 );
-                let mut min = Object::NumberValue_Tagged_Object(
-                    (*DirectHandleVector::<Object>::op_index(&raw mut (*this).integers, i as usize))
-                        .internal_op_deref_const_1a7e3(),
+                let mut min = Object::number_value_object(
+                    (*DirectHandleVector::<Object>::index(&raw mut (*this).integers, i as usize)).deref_object(),
                 );
-                let mut max = Object::NumberValue_Tagged_Object(
-                    (*DirectHandleVector::<Object>::op_index(&raw mut (*this).integers, j as usize))
-                        .internal_op_deref_const_1a7e3(),
+                let mut max = Object::number_value_object(
+                    (*DirectHandleVector::<Object>::index(&raw mut (*this).integers, j as usize)).deref_object(),
                 );
                 if min > max {
-                    __Cr_swap_T_T_41_4e003::<f64>(&raw mut min, &raw mut max);
+                    swap_ref::<f64>(&raw mut min, &raw mut max);
                 }
-                Type::Range_f64(min, max, (*this).zone_)
+                Type::range_f64(min, max, (*this).zone)
             }
             _ => {
                 // union
-                let n = RandomNumberGenerator::NextInt_i32((*this).rng_, 10);
-                let mut type_ = (*this).None_;
+                let n = RandomNumberGenerator::next_int_with_max((*this).rng, 10);
+                let mut type_ = (*this).none;
                 for _ in 0..n {
-                    let operand = Self::Fuzz(this, depth.wrapping_sub(1));
-                    type_ = Type::Union(type_, operand, (*this).zone_);
+                    let operand = Self::fuzz(this, depth.wrapping_sub(1));
+                    type_ = Type::union_(type_, operand, (*this).zone);
                 }
                 type_
             }
@@ -2035,20 +2039,21 @@ impl Types {
     }
 
     #[inline]
-    pub unsafe fn js_heap_broker(this: *mut Self) -> *mut JSHeapBroker { &raw mut (*this).js_heap_broker_ }
+    pub unsafe fn js_heap_broker(this: *mut Self) -> *mut JSHeapBroker { &raw mut (*this).js_heap_broker }
 
     #[inline]
-    pub unsafe fn CanonicalHandle<T: Copy>(this: *mut Self, object: internal_Tagged_c3d49<T>) -> Handle<T> {
-        JSHeapBroker::compiler_CanonicalPersistentHandle_T_293_084a3::<T>(&raw mut (*this).js_heap_broker_, object)
+    pub unsafe fn canonical_handle<T: Copy, T_2: Copy>(this: *mut Self, object: T) -> Handle<T_2>
+    where
+        JSHeapBroker: CanonicalPersistentHandle<T, T_2>,
+    {
+        <JSHeapBroker as CanonicalPersistentHandle<T, T_2>>::canonical_persistent_handle(
+            &raw mut (*this).js_heap_broker,
+            object,
+        )
     }
 
     #[inline]
-    pub unsafe fn CanonicalHandle_253<T: Copy>(this: *mut Self, handle: Handle<T>) -> Handle<T> {
-        Self::CanonicalHandle::<T>(this, handle.internal_op_deref_const_a21ff())
-    }
-
-    #[inline]
-    pub unsafe fn CanonicalHandle_Smi(this: *mut Self, object: Tagged_Smi) -> Handle<Smi> {
-        JSHeapBroker::CanonicalPersistentHandle_Smi(&raw mut (*this).js_heap_broker_, object)
+    pub unsafe fn canonical_handle_handle<T: Copy>(this: *mut Self, handle: Handle<T>) -> Handle<T> {
+        Self::canonical_handle::<Tagged<T>, T>(this, handle.deref())
     }
 }

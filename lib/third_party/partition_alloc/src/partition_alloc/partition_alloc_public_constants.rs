@@ -6,13 +6,13 @@
 
 /// PartitionAlloc's address space is split into pools. See `glossary.md`.
 pub type pool_handle = u32;
-pub const kNullPoolHandle: pool_handle = 0;
-pub const kRegularPoolHandle: pool_handle = 1;
-pub const kBRPPoolHandle: pool_handle = 2;
-pub const kConfigurablePoolHandle: pool_handle = 3;
+pub const NULL_POOL_HANDLE: pool_handle = 0;
+pub const REGULAR_POOL_HANDLE: pool_handle = 1;
+pub const BRP_POOL_HANDLE: pool_handle = 2;
+pub const CONFIGURABLE_POOL_HANDLE: pool_handle = 3;
 // New pool_handles will be added here.
 
 /// The thread isolated pool must come last since we write-protect its entry in
-/// the metadata tables, e.g. AddressPoolManager::aligned_pools_
-pub const kThreadIsolatedPoolHandle: pool_handle = 4;
-pub const kMaxPoolHandle: pool_handle = 5;
+/// the metadata tables, e.g. AddressPoolManager::aligned_pools
+pub const THREAD_ISOLATED_POOL_HANDLE: pool_handle = 4;
+pub const MAX_POOL_HANDLE: pool_handle = 5;

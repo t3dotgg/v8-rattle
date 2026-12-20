@@ -25,69 +25,60 @@ pub struct Frac256 {
 
 impl Frac256 {
     #[inline]
-    pub unsafe fn new(p1: *const array<4>) -> Self { Self { base: BigInt::<256, 4>::new_array_usize_4_ref(p1) } }
+    pub unsafe fn new(p1: *const array<4>) -> Self { Self { base: BigInt::<256, 4>::from_256(p1) } }
 
     #[inline]
-    pub unsafe fn ctor_usize_array_ref(this: *mut Self, p1: *const [usize; 4]) {
-        BigInt::<256, 4>::ctor_usize_array_ref::<{ BigInt::<256, 4>::__llvm_libc_cr_WORD_COUNT_d24bf }>(
-            this as *mut BigInt<256, 4>,
-            p1,
-        );
+    pub unsafe fn construct_from_usize(this: *mut Self, p1: *const [usize; 4]) {
+        BigInt::<256, 4>::construct::<{ BigInt::<256, 4>::WORD_COUNT }>(this as *mut BigInt<256, 4>, p1);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: i32) {
-        BigInt::<256, 4>::ctor::<{ BigInt::<256, 4>::__llvm_libc_cr_WORD_COUNT_d24bf }>(
-            this as *mut BigInt<256, 4>,
-            p1,
-        );
+    pub unsafe fn construct(this: *mut Self, p1: i32) {
+        BigInt::<256, 4>::construct_from_v::<{ BigInt::<256, 4>::WORD_COUNT }>(this as *mut BigInt<256, 4>, p1);
     }
 
     /// Convert Frac256 number to Frac128 with truncation.
     #[inline]
     pub unsafe fn to_frac128(this: *const Self) -> Frac128 {
-        let mut t_2 = rt::room!([usize; 2]);
+        let mut t = rt::room!([usize; 2]);
         {
-            rt::local!(v_1, Frac128);
-            t_2 = [
-                *array::<4>::op_index_const(&raw const (*this).base.val, 2),
-                *array::<4>::op_index_const(&raw const (*this).base.val, 3),
+            rt::local!(v, Frac128);
+            t = [
+                *array::<4>::index_const(&raw const (*this).base.val, 2),
+                *array::<4>::index_const(&raw const (*this).base.val, 3),
             ];
-            Frac128::ctor_usize_array_ref(v_1, &raw const t_2);
-            *v_1
+            Frac128::construct_from_usize(v, &raw const t);
+            *v
         }
     }
 
     /// Convert Frac256 number to Frac64 with truncation.
     #[inline]
     pub unsafe fn to_frac64(this: *const Self) -> Frac64 {
-        rt::local!(v_1, Frac64);
-        Frac64::ctor(v_1, *array::<4>::op_index_const(&raw const (*this).base.val, 3));
-        *v_1
+        rt::local!(v = Frac64::construct(*array::<4>::index_const(&raw const (*this).base.val, 3)));
+        *v
     }
 
     #[inline]
-    pub unsafe fn op_add(this: *const Self, other: *const Self) -> Self {
-        let r = BigInt::<256, 4>::op_add(&{ (*this).base }, &mut { (*other).base });
+    pub unsafe fn add(this: *const Self, other: *const Self) -> Self {
+        let r = BigInt::<256, 4>::add(&{ (*this).base }, &mut { (*other).base });
         Self::new(&raw const r.val)
     }
 
     #[inline]
-    pub unsafe fn op_sub(this: *const Self, other: *const Self) -> Self {
-        let r = BigInt::<256, 4>::__llvm_libc_cr_op_sub_BigInt_256_0_ref_const_5ee2d(&{ (*this).base }, &mut {
-            (*other).base
-        });
+    pub unsafe fn sub(this: *const Self, other: *const Self) -> Self {
+        let r = BigInt::<256, 4>::sub_move(&{ (*this).base }, &mut { (*other).base });
         Self::new(&raw const r.val)
     }
 
     #[inline]
-    pub unsafe fn op_mul(this: *const Self, other: *const Self) -> Self {
-        let r = BigInt::<256, 4>::quick_mul_hi::<3>(this as *const BigInt<256, 4>, &{ (*other).base });
+    pub unsafe fn mul(this: *const Self, other: *const Self) -> Self {
+        let r = BigInt::<256, 4>::quick_mul_hi(this as *const BigInt<256, 4>, &{ (*other).base });
         Self::new(&raw const r.val)
     }
 
     #[inline]
-    pub unsafe fn op_shl(this: *const Self, s: usize) -> Self {
-        Self::new(&BigInt::<256, 4>::__llvm_libc_cr_op_shl_usize_const_af6fc(&{ (*this).base }, s).val)
+    pub unsafe fn shl(this: *const Self, s: usize) -> Self {
+        Self::new(&BigInt::<256, 4>::shl(&{ (*this).base }, s).val)
     }
 }

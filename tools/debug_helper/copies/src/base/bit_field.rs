@@ -4,16 +4,16 @@
 //
 // From src/base/bit-field.h
 
-use crate::src::base::bit_field::{base_kSize_3f5e2, base_kSize_617bb, base_kSize_f8771};
+use crate::src::base::bit_field::{BIT_FIELD_SIZE_1, BIT_FIELD_SIZE_16, BIT_FIELD_SIZE_4};
 
-pub static BitField_bool_6_1_kSize_: rt::Const<i32> = rt::Const::new(base_kSize_617bb);
+pub static SIZE_BOOL_STATIC: rt::Const<i32> = rt::Const::new(BIT_FIELD_SIZE_1);
 
-pub static BitField_u32_7_16_kSize_: rt::Const<i32> = rt::Const::new(base_kSize_3f5e2);
+pub static SIZE_U32_STATIC: rt::Const<i32> = rt::Const::new(BIT_FIELD_SIZE_16);
 
-pub static BitField_InitializationFlag_4_1_kSize_: rt::Const<i32> = rt::Const::new(base_kSize_617bb);
+pub static SIZE_INITIALIZATION_FLAG_STATIC: rt::Const<i32> = rt::Const::new(BIT_FIELD_SIZE_1);
 
-pub static BitField_IsStaticFlag_23_1_kSize_: rt::Const<i32> = rt::Const::new(base_kSize_617bb);
+pub static SIZE_IS_STATIC_FLAG_STATIC: rt::Const<i32> = rt::Const::new(BIT_FIELD_SIZE_1);
 
-pub static BitField_MaybeAssignedFlag_5_1_kSize_: rt::Const<i32> = rt::Const::new(base_kSize_617bb);
+pub static SIZE_MAYBE_ASSIGNED_FLAG_STATIC: rt::Const<i32> = rt::Const::new(BIT_FIELD_SIZE_1);
 
-pub static BitField_VariableMode_0_4_kSize_: rt::Const<i32> = rt::Const::new(base_kSize_f8771);
+pub static SIZE_VARIABLE_MODE_STATIC: rt::Const<i32> = rt::Const::new(BIT_FIELD_SIZE_4);

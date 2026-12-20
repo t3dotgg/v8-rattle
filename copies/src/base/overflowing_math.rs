@@ -5,7 +5,7 @@
 // From src/base/overflowing-math.h
 
 #[inline]
-pub unsafe fn NegateWithWraparound_i32(a: i32) -> i32 {
+pub unsafe fn negate_with_wraparound(a: i32) -> i32 {
     if a == i32::MIN {
         return a;
     }

@@ -4,6 +4,6 @@
 //
 // From src/base/template-meta-programming/list.h
 
-pub const contains_v_list_Object_Object: bool = true;
+pub const CONTAINS_V_OBJECT: bool = true;
 
-pub const contains_v_list_Object_Smi: bool = false;
+pub const CONTAINS_V_SMI: bool = false;

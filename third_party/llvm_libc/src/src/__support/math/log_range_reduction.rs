@@ -72,28 +72,22 @@ pub unsafe fn log_range_reduction(
     // |vv4| < 2^-28, ulp = 2^-125
     let vv4 = (spv4 << 28).wrapping_add(sv4);
     {
+        let mut t = rt::room!(BigInt<128, 2>);
         let mut t_2 = rt::room!(BigInt<128, 2>);
-        let mut t_4 = rt::room!(BigInt<128, 2>);
-        let mut t_5 = rt::room!([usize; 2]);
-        let mut t_6 = rt::room!([usize; 2]);
+        let mut t_3 = rt::room!([usize; 2]);
+        let mut t_4 = rt::room!([usize; 2]);
         if vv4 < 0 {
-            rt::local!(v_1, DyadicFloat<128, 2>);
-            t_5 = [vv4.wrapping_neg() as usize, (vv4.wrapping_neg() >> 64) as usize];
-            BigInt::<128, 2>::ctor_usize_array_ref::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(
-                &raw mut t_2,
-                &raw const t_5,
-            );
-            DyadicFloat::<128, 2>::ctor_Sign_i32_BigInt_128_0_ref(v_1, Sign::NEG, -125, t_2);
-            *v_1
+            rt::local!(v_2, DyadicFloat<128, 2>);
+            t_3 = [vv4.wrapping_neg() as usize, (vv4.wrapping_neg() >> 64) as usize];
+            BigInt::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, &raw const t_3);
+            DyadicFloat::<128, 2>::construct_with_s(v_2, Sign::NEG, -125, t);
+            *v_2
         } else {
-            rt::local!(v_3, DyadicFloat<128, 2>);
-            t_6 = [vv4 as usize, (vv4 >> 64) as usize];
-            BigInt::<128, 2>::ctor_usize_array_ref::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(
-                &raw mut t_4,
-                &raw const t_6,
-            );
-            DyadicFloat::<128, 2>::ctor_Sign_i32_BigInt_128_0_ref(v_3, Sign::POS, -125, t_4);
-            *v_3
+            rt::local!(v_2, DyadicFloat<128, 2>);
+            t_4 = [vv4 as usize, (vv4 >> 64) as usize];
+            BigInt::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t_2, &raw const t_4);
+            DyadicFloat::<128, 2>::construct_with_s(v_2, Sign::POS, -125, t_2);
+            *v_2
         }
     }
 }

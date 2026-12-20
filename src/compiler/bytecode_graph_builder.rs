@@ -4,91 +4,89 @@
 //
 // From src/compiler/bytecode-graph-builder.cc, src/compiler/bytecode-graph-builder.h
 
-use crate::include::v8_internal::kHeapObjectTag;
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__algorithm::fill_n::fill_n;
-use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_31f13, reverse_iterator};
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__tree::{__tree_iterator_b9ff, __tree_node_b798};
+use crate::include::v8_internal::HEAP_OBJECT_TAG;
+use crate::lib::map;
+use crate::lib::algorithm::fill_n;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_i32_916d};
-use crate::lib::stack::{stack_ExceptionHandler_4c0c, stack_IteratorsStates_0fee};
-use crate::src::ast::ast::AggregateLiteral;
-use crate::src::base::bit_field::{BitField_bool_0_1_u8, BitField_bool_1_1_u8, BitField_i32_0_5_u8, base_kShift_185f4};
-use crate::src::base::flags::{Flags, base_op_and_T_T_da37f};
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
-use crate::src::codegen::bailout_reason::abort_reason;
-use crate::src::codegen::handler_table::HandlerTable;
-use crate::src::codegen::machine_type::machine_representation;
+use crate::lib::iterator::{ne, reverse_iterator};
+use crate::lib::map::{MapBytecodeGraphBuilderEnvironment, __map_iterator};
+use crate::lib::optional::NULLOPT;
+use crate::lib::stack::{StackExceptionHandler, StackIteratorsStates};
+use crate::lib::tree::{TreeIteratorBytecodeGraphBuilderEnvironment, TreeNodeBytecodeGraphBuilderEnvironment};
+use crate::src::ast::variables;
+use crate::src::ast::ast::AggregateLiteralFlags;
+use crate::src::base::bit_field::{BitFieldBool1U8, BitFieldI32_0_5, BitFieldLanguageMode0U8};
+use crate::src::base::flags::{Flags, FlagsBytecodeGraphBuilderFlag, bitand_4};
+use crate::src::base::logging::{check, check_eq, unreachable, v8_fatal};
+use crate::src::base::macros::arraysize_2;
+use crate::src::codegen::bailout_reason::AbortReason;
+use crate::src::codegen::handler_table::{EncodingMode, HandlerTable};
+use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::codegen::source_position_table::{
-    SourcePositionTableIterator, SourcePositionTableIterator_IndexAndPositionState,
+    FunctionEntryFilter, IndexAndPositionState, IterationFilter, SourcePositionTableIterator,
 };
 use crate::src::codegen::tick_counter::TickCounter;
 use crate::src::codegen::tnode::TNode;
 use crate::src::common::globals::{
-    BranchHint, ContextMode, ConvertReceiverMode, CreateArgumentsType, EVAL_SCOPE, FUNCTION_SCOPE, LanguageMode,
-    LookupHoistingMode, SpeculationMode, TypeofMode, add_string_constant_and_internalize_variant, branch_hint,
-    call_feedback_content, context_mode, convert_receiver_mode, create_arguments_type, is_strict,
-    kFunctionEntryBytecodeOffset, kSystemPointerSize, language_mode, lookup_hoisting_mode, speculation_mode,
-    typeof_mode,
+    AddStringConstantAndInternalizeVariant, BranchHint, CallFeedbackContent, ContextMode, ConvertReceiverMode,
+    CreateArgumentsType, FUNCTION_ENTRY_BYTECODE_OFFSET, LanguageMode, LookupHoistingMode, SYSTEM_POINTER_SIZE,
+    ScopeType, SpeculationMode, TypeofMode, is_strict,
 };
 use crate::src::compiler::bytecode_analysis::{BytecodeAnalysis, BytecodeLoopAssignments, LoopInfo, ResumeJumpTarget};
 use crate::src::compiler::bytecode_liveness_map::BytecodeLivenessState;
 use crate::src::compiler::common_operator::{
-    CommonOperatorBuilder, ParameterInfo, SparseInputMask, StartNode, branch_semantics,
+    BranchSemantics, CommonOperatorBuilder, ParameterInfo, SparseInputMask, StartNode,
 };
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
-use crate::src::compiler::compiler_source_position_table::{SourcePositionTable, SourcePositionTable_Scope};
+use crate::src::compiler::compiler_source_position_table::{SourcePositionTable, SourcePositionTableScope};
 use crate::src::compiler::feedback_source::FeedbackSource;
-use crate::src::compiler::frame_states::{FrameStateFunctionInfo, OutputFrameStateCombine, frame_state_type};
-use crate::src::compiler::globals::{CallFeedbackRelation, call_feedback_relation, stack_check_kind};
+use crate::src::compiler::frame_states::{FrameStateFunctionInfo, FrameStateType, OutputFrameStateCombine};
+use crate::src::compiler::globals::{CallFeedbackRelation, StackCheckKind};
 use crate::src::compiler::heap_refs::{
-    ArrayBoilerplateDescriptionRef, BytecodeArrayRef, FeedbackCellRef, FeedbackVectorRef, NameRef, NativeContextRef,
-    ObjectBoilerplateDescriptionRef, ObjectRef, OptionalRef, ScopeInfoRef, SharedFunctionInfoRef, StringRef,
-    TemplateObjectDescriptionRef,
+    ArrayBoilerplateDescriptionRef, BytecodeArrayRef, Construct, FeedbackCellRef, FeedbackVectorRef, NameRef,
+    NativeContextRef, New, ObjectBoilerplateDescriptionRef, ObjectRef, OptionalRef, ScopeInfoRef,
+    SharedFunctionInfoRef, StringRef, TemplateObjectDescriptionRef,
 };
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::{
-    JSHeapBroker, MakeRefAssumeMemoryFence_ArrayBoilerplateDescription, MakeRefAssumeMemoryFence_Name,
-    MakeRefAssumeMemoryFence_Object, MakeRefAssumeMemoryFence_ObjectBoilerplateDescription,
-    MakeRefAssumeMemoryFence_ScopeInfo, MakeRefAssumeMemoryFence_SharedFunctionInfo, MakeRefAssumeMemoryFence_String_,
-    MakeRefAssumeMemoryFence_TemplateObjectDescription,
+    JSHeapBroker, make_ref_assume_memory_fence_handle, make_ref_assume_memory_fence_handle_object,
 };
 use crate::src::compiler::js_operator::{
-    CallFrequency, CreateFunctionContextParametersOf, ForInMode, JSCallOrConstructNode, JSOperatorBuilder, ScopeInfoOf,
-    for_in_mode, to_object_mode,
+    CallFrequency, ForInMode, JSCallOrConstructNode, JSOperatorBuilder, ToObjectMode,
+    create_function_context_parameters_of, scope_info_of,
 };
-use crate::src::compiler::js_type_hint_lowering::{JSTypeHintLowering, JSTypeHintLowering_LoweringResult};
+use crate::src::compiler::js_type_hint_lowering::{JSTypeHintLowering, JSTypeHintLoweringFlag, LoweringResult};
 use crate::src::compiler::linkage::Linkage;
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_observer::ObserveNodeInfo;
-use crate::src::compiler::node_origin_table::{NodeOrigin, NodeOriginTable};
+use crate::src::compiler::node_origin_table::{NodeOriginTable, OriginKind};
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::IrOpcode;
-use crate::src::compiler::operator::{OpParameter, Operator, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5};
+use crate::src::compiler::opcodes::IrOpcodeValue;
+use crate::src::compiler::operator::{OpEqualTo, OpHash, Operator, OperatorProperty, op_parameter};
 use crate::src::compiler::operator_properties::OperatorProperties;
 use crate::src::compiler::processed_feedback::{CallFeedback, ProcessedFeedback};
-use crate::src::compiler::simplified_operator::{SimplifiedOperatorBuilder, number_operation_hint};
+use crate::src::compiler::simplified_operator::{NumberOperationHint, SimplifiedOperatorBuilder};
 use crate::src::compiler::state_values_utils::StateValuesCache;
 use crate::src::compiler::turbofan_graph::{GraphDecorator, TFGraph};
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::execution::frame_constants::UnoptimizedFrameConstants;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::handles::handles::Handle;
 use crate::src::interpreter::bytecode_array_iterator::{
-    BytecodeArrayIterator, JumpTableTargetOffsets, JumpTableTargetOffsets_iterator,
+    BytecodeArrayIterator, JumpTableTargetOffsets, JumpTableTargetOffsetsIterator,
 };
-use crate::src::interpreter::bytecode_flags_and_tokens::{TestTypeOfFlags, test_type_of_flags_literal_flag};
+use crate::src::interpreter::bytecode_flags_and_tokens::{LiteralFlag, TestTypeOfFlags};
 use crate::src::interpreter::bytecode_register::Register;
-use crate::src::interpreter::bytecodes::bytecode;
+use crate::src::interpreter::bytecodes::Bytecode;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d4b93;
+use crate::src::objects::casting::cast;
 use crate::src::objects::code_kind::CodeKind;
-use crate::src::objects::contexts::Context;
-use crate::src::objects::feedback_vector::{FeedbackVector, GetLanguageModeFromSlotKind};
+use crate::src::objects::contexts::ContextField;
+use crate::src::objects::feedback_vector::{FeedbackVector, get_language_mode_from_slot_kind};
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::hole::Hole;
 use crate::src::objects::js_generator::JSGeneratorObject;
@@ -99,149 +97,203 @@ use crate::src::objects::oddball::{False, Null, True, Undefined};
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String_;
+use crate::src::objects::string::String;
 use crate::src::objects::template_objects::TemplateObjectDescription;
-use crate::src::objects::type_hints::for_in_hint;
-use crate::src::objects::union::internal_Union_e13b5;
-use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
+use crate::src::objects::type_hints::ForInHint;
+use crate::src::objects::union::Union;
+use crate::src::runtime::runtime::{FunctionId, Runtime};
 use crate::src::utils::utils::{BytecodeOffset, FeedbackSlot, SetOncePointer};
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::{ZoneStack, ZoneVector, internal_ZoneMap_b5bd3};
+use crate::src::zone::zone_containers::{ZoneMap, ZoneStack, ZoneVector};
+
+pub type BytecodeGraphBuilderFlag = u8;
+pub mod bytecode_graph_builder_flag {
+    pub const SKIP_FIRST_STACK_AND_TIERUP_CHECK: u8 = 1 << 0;
+    /// TODO(neis): Remove liveness flag here when concurrent inlining is always
+    /// on, because then the serializer will be the only place where we perform
+    /// bytecode analysis.
+    pub const ANALYZE_ENVIRONMENT_LIVENESS: u8 = 1 << 1;
+    pub const BAILOUT_ON_UNINITIALIZED: u8 = 1 << 2;
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeGraphBuilder {
-    pub broker_: *mut JSHeapBroker,
-    pub local_isolate_: *mut LocalIsolate,
-    pub local_zone_: *mut Zone,
-    pub jsgraph_: *mut JSGraph,
+    pub broker: *mut JSHeapBroker,
+    pub local_isolate: *mut LocalIsolate,
+    pub local_zone: *mut Zone,
+    pub jsgraph: *mut JSGraph,
     /// The native context for which we optimize.
-    pub native_context_: NativeContextRef,
-    pub shared_info_: SharedFunctionInfoRef,
-    pub bytecode_array_: BytecodeArrayRef,
-    pub feedback_cell_: FeedbackCellRef,
-    pub feedback_vector_: FeedbackVectorRef,
-    pub invocation_frequency_: CallFrequency,
-    pub type_hint_lowering_: JSTypeHintLowering,
-    pub frame_state_function_info_: *const FrameStateFunctionInfo,
-    pub source_position_iterator_: SourcePositionTableIterator,
-    pub bytecode_iterator_: BytecodeArrayIterator,
-    pub bytecode_analysis_: BytecodeAnalysis,
-    pub environment_: *mut BytecodeGraphBuilder_Environment,
-    pub decorator_: *mut BytecodeGraphBuilder_BytecodePositionDecorator,
-    pub osr_: bool,
-    pub currently_peeled_loop_offset_: i32,
-    pub skip_first_stack_and_tierup_check_: bool,
+    pub native_context: NativeContextRef,
+    pub shared_info: SharedFunctionInfoRef,
+    pub bytecode_array: BytecodeArrayRef,
+    pub feedback_cell: FeedbackCellRef,
+    pub feedback_vector: FeedbackVectorRef,
+    pub invocation_frequency: CallFrequency,
+    pub type_hint_lowering: JSTypeHintLowering,
+    pub frame_state_function_info: *const FrameStateFunctionInfo,
+    pub source_position_iterator: SourcePositionTableIterator,
+    pub bytecode_iterator: BytecodeArrayIterator,
+    pub bytecode_analysis: BytecodeAnalysis,
+    pub environment: *mut BytecodeGraphBuilderEnvironment,
+    pub decorator: *mut BytecodePositionDecorator,
+    pub osr: bool,
+    pub currently_peeled_loop_offset: i32,
+    pub skip_first_stack_and_tierup_check: bool,
     /// Merge environments are snapshots of the environment at points where the
     /// control flow merges. This models a forward data flow propagation of all
     /// values from all predecessors of the merge in question. They are indexed by
     /// the bytecode offset
-    pub merge_environments_: internal_ZoneMap_b5bd3<i32, *mut BytecodeGraphBuilder_Environment>,
+    pub merge_environments: ZoneMap<i32, *mut BytecodeGraphBuilderEnvironment>,
     /// Generator merge environments are snapshots of the current resume
     /// environment, tracing back through loop headers to the resume switch of a
     /// generator. They allow us to model a single resume jump as several switch
     /// statements across loop headers, keeping those loop headers reducible,
     /// without having to merge the "executing" environments of the generator into
     /// the "resuming" ones. They are indexed by the suspend id of the resume.
-    pub generator_merge_environments_: internal_ZoneMap_b5bd3<i32, *mut BytecodeGraphBuilder_Environment>,
-    pub cached_parameters_: ZoneVector<*mut Node>,
+    pub generator_merge_environments: ZoneMap<i32, *mut BytecodeGraphBuilderEnvironment>,
+    pub cached_parameters: ZoneVector<*mut Node>,
     /// Exception handlers currently entered by the iteration.
-    pub exception_handlers_: ZoneStack<BytecodeGraphBuilder_ExceptionHandler>,
-    pub current_exception_handler_: u32,
+    pub exception_handlers: ZoneStack<ExceptionHandler>,
+    pub current_exception_handler: u32,
     /// Temporary storage for building node input lists.
-    pub input_buffer_size_: i32,
-    pub input_buffer_: *mut *mut Node,
-    pub code_kind_: CodeKind,
-    pub feedback_vector_node_: *mut Node,
-    pub native_context_node_: *mut Node,
+    pub input_buffer_size: i32,
+    pub input_buffer: *mut *mut Node,
+    pub code_kind: CodeKind,
+    pub feedback_vector_node: *mut Node,
+    pub native_context_node: *mut Node,
     /// Optimization to only create checkpoints when the current position in the
     /// control-flow is not effect-dominated by another checkpoint already. All
     /// operations that do not have observable side-effects can be re-evaluated.
-    pub needs_eager_checkpoint_: bool,
+    pub needs_eager_checkpoint: bool,
     /// Nodes representing values in the activation record.
-    pub function_closure_: SetOncePointer<Node, *mut Node>,
+    pub function_closure: SetOncePointer<Node, *mut Node>,
     /// Control nodes that exit the function body.
-    pub exit_controls_: ZoneVector<*mut Node>,
-    pub state_values_cache_: StateValuesCache,
+    pub exit_controls: ZoneVector<*mut Node>,
+    pub state_values_cache: StateValuesCache,
     /// The node origins table, to store bytecode origins.
-    pub node_origins_: *mut NodeOriginTable,
+    pub node_origins: *mut NodeOriginTable,
     /// The source position table, to be populated.
-    pub source_positions_: *mut SourcePositionTable,
-    pub start_position_: SourcePosition,
-    pub tick_counter_: *mut TickCounter,
-    pub observe_node_info_: ObserveNodeInfo,
-}
-
-impl rt::Destroy for BytecodeGraphBuilder {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut BytecodeGraphBuilder) { BytecodeGraphBuilder::dtor(this) }
+    pub source_positions: *mut SourcePositionTable,
+    pub start_position: SourcePosition,
+    pub tick_counter: *mut TickCounter,
+    pub observe_node_info: ObserveNodeInfo,
 }
 
 impl BytecodeGraphBuilder {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        ZoneStack::<BytecodeGraphBuilder_ExceptionHandler>::dtor::<32, 32>(&raw mut (*this).exception_handlers_);
-        <internal_ZoneMap_b5bd3<i32, *mut BytecodeGraphBuilder_Environment>>::dtor(
-            &raw mut (*this).generator_merge_environments_,
-        );
-        <internal_ZoneMap_b5bd3<i32, *mut BytecodeGraphBuilder_Environment>>::dtor(
-            &raw mut (*this).merge_environments_,
-        );
-        BytecodeAnalysis::dtor(&raw mut (*this).bytecode_analysis_);
-        BytecodeArrayIterator::dtor(&raw mut (*this).bytecode_iterator_);
+    pub unsafe fn destroy(this: *mut Self) {
+        ZoneStack::<ExceptionHandler>::destroy::<32, 32>(&raw mut (*this).exception_handlers);
+        <ZoneMap<i32, *mut BytecodeGraphBuilderEnvironment>>::destroy(&raw mut (*this).generator_merge_environments);
+        <ZoneMap<i32, *mut BytecodeGraphBuilderEnvironment>>::destroy(&raw mut (*this).merge_environments);
+        BytecodeAnalysis::destroy(&raw mut (*this).bytecode_analysis);
+        BytecodeArrayIterator::destroy(&raw mut (*this).bytecode_iterator);
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum NamedStoreMode {
+    /// Check the prototype chain before storing.
+    Set,
+    /// Define value to the receiver without checking the prototype chain.
+    DefineOwn,
+    /// Like DefineOwn, but inside an object literal
+    DefineOwnInLiteral,
+}
+
+/// An abstract representation for an exception handler that is being
+/// entered and exited while the graph builder is iterating over the
+/// underlying bytecode. The exception handlers within the bytecode are
+/// well scoped, hence will form a stack during iteration.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ExceptionHandler {
+    /// Start offset of the handled area in the bytecode.
+    pub start_offset: i32,
+    /// End offset of the handled area in the bytecode.
+    pub end_offset: i32,
+    /// Handler entry offset within the bytecode.
+    pub handler_offset: i32,
+    /// Index of register holding handler context.
+    pub context_register: i32,
+}
+
+impl BytecodeGraphBuilder {
+    #[inline]
+    pub unsafe fn feedback_vector_node(this: *const Self) -> *mut Node { (*this).feedback_vector_node }
+
+    #[inline]
+    pub unsafe fn native_context_node(this: *const Self) -> *mut Node { (*this).native_context_node }
+
+    #[inline]
+    pub unsafe fn set_environment(this: *mut Self, env: *mut BytecodeGraphBuilderEnvironment) {
+        (*this).environment = env;
     }
 
     #[inline]
-    pub unsafe fn feedback_vector_node(this: *const Self) -> *mut Node { (*this).feedback_vector_node_ }
-
-    #[inline]
-    pub unsafe fn native_context_node(this: *const Self) -> *mut Node { (*this).native_context_node_ }
-
-    #[inline]
-    pub unsafe fn set_environment(this: *mut Self, env: *mut BytecodeGraphBuilder_Environment) {
-        (*this).environment_ = env;
-    }
-
-    #[inline]
-    pub unsafe fn environment(this: *mut Self) -> *mut BytecodeGraphBuilder_Environment { (*this).environment_ }
+    pub unsafe fn environment(this: *mut Self) -> *mut BytecodeGraphBuilderEnvironment { (*this).environment }
 
     /// Node creation helpers
     #[inline]
-    pub unsafe fn NewNode(this: *mut Self, op: *const Operator, incomplete: bool) -> *mut Node {
-        Self::MakeNode(this, op, 0, std::ptr::null::<*mut Node>(), incomplete)
+    pub unsafe fn new_node(this: *mut Self, op: *const Operator, incomplete: bool) -> *mut Node {
+        Self::make_node(this, op, 0, std::ptr::null::<*mut Node>(), incomplete)
     }
 
     #[inline]
-    pub unsafe fn NewNode_Operator_ptr_Node_ptr_131(this: *mut Self, op: *const Operator, n0: *mut Node) -> *mut Node {
+    pub unsafe fn new_node_node_operator(this: *mut Self, op: *const Operator, n0: *mut Node) -> *mut Node {
         let mut buffer: [*mut Node; 1] = [n0];
-        Self::MakeNode(this, op, rt::len(&raw const buffer) as i32, &raw mut buffer as *const *mut Node, false)
+        Self::make_node(this, op, arraysize_2!(buffer), &raw mut buffer as *const *mut Node, false)
     }
 
     #[inline]
-    pub unsafe fn NewNode_Operator_ptr_Node_ptr_T_131<T: Copy>(
+    pub unsafe fn new_node_node<T: Copy>(
         this: *mut Self,
         op: *const Operator,
         n0: *mut Node,
         nodes: TNode<T>,
     ) -> *mut Node {
-        let mut buffer: [*mut Node; 2] = [n0, nodes.to_Node_ptr()];
-        Self::MakeNode(this, op, rt::len(&raw const buffer) as i32, &raw mut buffer as *const *mut Node, false)
+        let mut buffer: [*mut Node; 2] = [n0, nodes.to_node_ptr()];
+        Self::make_node(this, op, arraysize_2!(buffer), &raw mut buffer as *const *mut Node, false)
     }
 
     #[inline]
-    pub unsafe fn NewNode_TNode_True_Node_ptr(
+    pub unsafe fn make_ref_for_constant_pool_operand<T: Copy, T_2: Copy>(this: *mut Self, operand_index: i32) -> T
+    where
+        OptionalRef<T>: New<T>,
+        T: Construct,
+    {
+        // The BytecodeArray itself was fetched by using a barrier so all reads
+        // from the constant pool are safe.
+        make_ref_assume_memory_fence_handle::<T_2, T>(
+            Self::broker(this),
+            JSHeapBroker::canonical_persistent_handle_handle::<T_2>(
+                Self::broker(this),
+                cast::<Handle<Object>, Handle<T_2>, T_2, Object>(
+                    BytecodeArrayIterator::get_constant_for_operand_local_isolate(
+                        Self::bytecode_iterator(this),
+                        operand_index,
+                        (*this).local_isolate,
+                    ),
+                ),
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new_node_node_true(
         this: *mut Self,
         op: *const Operator,
         n0: *mut Node,
         nodes: TNode<True>,
         nodes_4: *mut Node,
     ) -> *mut Node {
-        let mut buffer: [*mut Node; 3] = [n0, nodes.to_Node_ptr(), nodes_4];
-        Self::MakeNode(this, op, rt::len(&raw const buffer) as i32, &raw mut buffer as *const *mut Node, false)
+        let mut buffer: [*mut Node; 3] = [n0, nodes.to_node_ptr(), nodes_4];
+        Self::make_node(this, op, arraysize_2!(buffer), &raw mut buffer as *const *mut Node, false)
     }
 
     #[inline]
-    pub unsafe fn NewNode_Node_ptr_d821(
+    pub unsafe fn new_node_node_node_operator(
         this: *mut Self,
         op: *const Operator,
         n0: *mut Node,
@@ -251,11 +303,11 @@ impl BytecodeGraphBuilder {
         nodes_6: *mut Node,
     ) -> *mut Node {
         let mut buffer: [*mut Node; 5] = [n0, nodes, nodes_4, nodes_5, nodes_6];
-        Self::MakeNode(this, op, rt::len(&raw const buffer) as i32, &raw mut buffer as *const *mut Node, false)
+        Self::make_node(this, op, arraysize_2!(buffer), &raw mut buffer as *const *mut Node, false)
     }
 
     #[inline]
-    pub unsafe fn NewNode_Node_ptr_Node_ptr_Node_ptr(
+    pub unsafe fn new_node_node_node_node_node(
         this: *mut Self,
         op: *const Operator,
         n0: *mut Node,
@@ -264,11 +316,11 @@ impl BytecodeGraphBuilder {
         nodes_5: *mut Node,
     ) -> *mut Node {
         let mut buffer: [*mut Node; 4] = [n0, nodes, nodes_4, nodes_5];
-        Self::MakeNode(this, op, rt::len(&raw const buffer) as i32, &raw mut buffer as *const *mut Node, false)
+        Self::make_node(this, op, arraysize_2!(buffer), &raw mut buffer as *const *mut Node, false)
     }
 
     #[inline]
-    pub unsafe fn NewNode_Node_ptr_Node_ptr(
+    pub unsafe fn new_node_node_node_node_operator(
         this: *mut Self,
         op: *const Operator,
         n0: *mut Node,
@@ -276,65 +328,65 @@ impl BytecodeGraphBuilder {
         nodes_4: *mut Node,
     ) -> *mut Node {
         let mut buffer: [*mut Node; 3] = [n0, nodes, nodes_4];
-        Self::MakeNode(this, op, rt::len(&raw const buffer) as i32, &raw mut buffer as *const *mut Node, false)
+        Self::make_node(this, op, arraysize_2!(buffer), &raw mut buffer as *const *mut Node, false)
     }
 
     #[inline]
-    pub unsafe fn NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(
+    pub unsafe fn new_node_node_node(
         this: *mut Self,
         op: *const Operator,
         n0: *mut Node,
         nodes: *mut Node,
     ) -> *mut Node {
         let mut buffer: [*mut Node; 2] = [n0, nodes];
-        Self::MakeNode(this, op, rt::len(&raw const buffer) as i32, &raw mut buffer as *const *mut Node, false)
+        Self::make_node(this, op, arraysize_2!(buffer), &raw mut buffer as *const *mut Node, false)
     }
 
     /// Helpers to create new control nodes.
     #[inline]
-    pub unsafe fn NewIfTrue(this: *mut Self) -> *mut Node {
-        Self::NewNode(this, CommonOperatorBuilder::IfTrue(Self::common(this)), false)
+    pub unsafe fn new_if_true(this: *mut Self) -> *mut Node {
+        Self::new_node(this, CommonOperatorBuilder::if_true(Self::common(this)), false)
     }
 
     #[inline]
-    pub unsafe fn NewIfFalse(this: *mut Self) -> *mut Node {
-        Self::NewNode(this, CommonOperatorBuilder::IfFalse(Self::common(this)), false)
+    pub unsafe fn new_if_false(this: *mut Self) -> *mut Node {
+        Self::new_node(this, CommonOperatorBuilder::if_false(Self::common(this)), false)
     }
 
     #[inline]
-    pub unsafe fn NewIfValue(this: *mut Self, value: i32) -> *mut Node {
-        Self::NewNode(this, CommonOperatorBuilder::IfValue(Self::common(this), value, 0, branch_hint::kNone), false)
+    pub unsafe fn new_if_value(this: *mut Self, value: i32) -> *mut Node {
+        Self::new_node(this, CommonOperatorBuilder::if_value(Self::common(this), value, 0, BranchHint::None), false)
     }
 
     #[inline]
-    pub unsafe fn NewIfDefault(this: *mut Self) -> *mut Node {
-        Self::NewNode(this, CommonOperatorBuilder::IfDefault(Self::common(this), branch_hint::kNone), false)
+    pub unsafe fn new_if_default(this: *mut Self) -> *mut Node {
+        Self::new_node(this, CommonOperatorBuilder::if_default(Self::common(this), BranchHint::None), false)
     }
 
     #[inline]
-    pub unsafe fn NewMerge(this: *mut Self) -> *mut Node {
-        Self::NewNode(this, CommonOperatorBuilder::Merge(Self::common(this), 1), true)
+    pub unsafe fn new_merge(this: *mut Self) -> *mut Node {
+        Self::new_node(this, CommonOperatorBuilder::merge(Self::common(this), 1), true)
     }
 
     #[inline]
-    pub unsafe fn NewLoop(this: *mut Self, feedback: *const FeedbackSource) -> *mut Node {
-        Self::NewNode(this, CommonOperatorBuilder::Loop(Self::common(this), 1, feedback), true)
+    pub unsafe fn new_loop(this: *mut Self, feedback: *const FeedbackSource) -> *mut Node {
+        Self::new_node(this, CommonOperatorBuilder::loop_(Self::common(this), 1, feedback), true)
     }
 
     #[inline]
-    pub unsafe fn NewBranch(this: *mut Self, condition: *mut Node, hint: BranchHint) -> *mut Node {
-        Self::NewNode_Operator_ptr_Node_ptr_131(
+    pub unsafe fn new_branch(this: *mut Self, condition: *mut Node, hint: BranchHint) -> *mut Node {
+        Self::new_node_node_operator(
             this,
-            CommonOperatorBuilder::Branch(Self::common(this), hint, branch_semantics::kUnspecified),
+            CommonOperatorBuilder::branch(Self::common(this), hint, BranchSemantics::Unspecified),
             condition,
         )
     }
 
     #[inline]
-    pub unsafe fn NewSwitch(this: *mut Self, condition: *mut Node, control_output_count: i32) -> *mut Node {
-        Self::NewNode_Operator_ptr_Node_ptr_131(
+    pub unsafe fn new_switch(this: *mut Self, condition: *mut Node, control_output_count: i32) -> *mut Node {
+        Self::new_node_node_operator(
             this,
-            CommonOperatorBuilder::Switch(Self::common(this), control_output_count as usize),
+            CommonOperatorBuilder::switch(Self::common(this), control_output_count as usize),
             condition,
         )
     }
@@ -342,17 +394,17 @@ impl BytecodeGraphBuilder {
     /// In the common case, frame states are conceptually "after" a given
     /// operation and at the current bytecode offset.
     #[inline]
-    pub unsafe fn PrepareFrameState(this: *mut Self, node: *mut Node, combine: OutputFrameStateCombine) {
-        if !OperatorProperties::HasFrameStateInput(Node::op(node)) {
+    pub unsafe fn prepare_frame_state(this: *mut Self, node: *mut Node, combine: OutputFrameStateCombine) {
+        if !OperatorProperties::has_frame_state_input(Node::op(node)) {
             return;
         }
         let offset = BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this));
-        Self::PrepareFrameState_BytecodeOffset(
+        Self::prepare_frame_state_with_bailout_id(
             this,
             node,
             combine,
             BytecodeOffset::new(offset),
-            BytecodeAnalysis::GetOutLivenessFor(Self::bytecode_analysis(this), offset),
+            BytecodeAnalysis::get_out_liveness_for(Self::bytecode_analysis(this), offset),
         );
     }
 
@@ -362,13 +414,13 @@ impl BytecodeGraphBuilder {
     /// bytecode, so we use a special marker bytecode offset to signify a virtual
     /// bytecode before the first physical bytecode.
     #[inline]
-    pub unsafe fn PrepareFrameStateForFunctionEntryStackCheck(this: *mut Self, node: *mut Node) {
-        Self::PrepareFrameState_BytecodeOffset(
+    pub unsafe fn prepare_frame_state_for_function_entry_stack_check(this: *mut Self, node: *mut Node) {
+        Self::prepare_frame_state_with_bailout_id(
             this,
             node,
-            OutputFrameStateCombine::Ignore(),
-            BytecodeOffset::new(kFunctionEntryBytecodeOffset),
-            BytecodeAnalysis::GetInLivenessFor(Self::bytecode_analysis(this), 0),
+            OutputFrameStateCombine::ignore(),
+            BytecodeOffset::new(FUNCTION_ENTRY_BYTECODE_OFFSET),
+            BytecodeAnalysis::get_in_liveness_for(Self::bytecode_analysis(this), 0),
         );
     }
 
@@ -382,229 +434,45 @@ impl BytecodeGraphBuilder {
     /// former points at JumpLoop, the latter at the loop header, i.e. the target
     /// of JumpLoop).
     #[inline]
-    pub unsafe fn PrepareFrameStateForOSREntryStackCheck(this: *mut Self, node: *mut Node) {
-        let offset = BytecodeAnalysis::osr_bailout_id(Self::bytecode_analysis(this)).ToInt();
-        Self::PrepareFrameState_BytecodeOffset(
+    pub unsafe fn prepare_frame_state_for_osr_entry_stack_check(this: *mut Self, node: *mut Node) {
+        let offset = BytecodeAnalysis::osr_bailout_id(Self::bytecode_analysis(this)).to_int();
+        Self::prepare_frame_state_with_bailout_id(
             this,
             node,
-            OutputFrameStateCombine::Ignore(),
+            OutputFrameStateCombine::ignore(),
             BytecodeOffset::new(offset),
-            BytecodeAnalysis::GetOutLivenessFor(Self::bytecode_analysis(this), offset),
+            BytecodeAnalysis::get_out_liveness_for(Self::bytecode_analysis(this), offset),
         );
     }
-}
 
-pub type BytecodeGraphBuilder_NamedStoreMode = i32;
-pub mod bytecode_graph_builder_named_store_mode {
-    /// Check the prototype chain before storing.
-    pub const kSet: i32 = 0;
-    /// Define value to the receiver without checking the prototype chain.
-    pub const kDefineOwn: i32 = 1;
-    /// Like kDefineOwn, but inside an object literal
-    pub const kDefineOwnInLiteral: i32 = 2;
-}
-
-impl BytecodeGraphBuilder {
     #[inline]
-    pub unsafe fn BuildCall(
+    pub unsafe fn build_call(
         this: *mut Self,
         receiver_mode: ConvertReceiverMode,
         args: initializer_list<*mut Node>,
         source: FeedbackSource,
     ) {
-        Self::BuildCall_Node_ptr_ptr(this, receiver_mode, args.begin(), args.size(), source);
+        Self::build_call_ptr(this, receiver_mode, args.begin(), args.size(), source);
     }
 
     /// Growth increment for the temporary buffer used to construct input lists to
     /// new nodes.
-    pub const kInputBufferSizeIncrement: i32 = 64;
-}
-
-/// An abstract representation for an exception handler that is being
-/// entered and exited while the graph builder is iterating over the
-/// underlying bytecode. The exception handlers within the bytecode are
-/// well scoped, hence will form a stack during iteration.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGraphBuilder_ExceptionHandler {
-    /// Start offset of the handled area in the bytecode.
-    pub start_offset_: i32,
-    /// End offset of the handled area in the bytecode.
-    pub end_offset_: i32,
-    /// Handler entry offset within the bytecode.
-    pub handler_offset_: i32,
-    /// Index of register holding handler context.
-    pub context_register_: i32,
-}
-
-impl BytecodeGraphBuilder {
-    #[inline]
-    pub unsafe fn MakeRefForConstantPoolOperand_ArrayBoilerplateDescription(
-        this: *mut Self,
-        operand_index: i32,
-    ) -> ArrayBoilerplateDescriptionRef {
-        // The BytecodeArray itself was fetched by using a barrier so all reads
-        // from the constant pool are safe.
-        MakeRefAssumeMemoryFence_ArrayBoilerplateDescription(
-            Self::broker(this),
-            JSHeapBroker::CanonicalPersistentHandle_325::<ArrayBoilerplateDescription>(
-                Self::broker(this),
-                internal_Cast_T_SourceLocation_520_d4b93::<Object, ArrayBoilerplateDescription>(
-                    BytecodeArrayIterator::GetConstantForOperand_LocalIsolate_ptr(
-                        Self::bytecode_iterator(this),
-                        operand_index,
-                        (*this).local_isolate_,
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            ),
-        )
-    }
+    pub const INPUT_BUFFER_SIZE_INCREMENT: i32 = 64;
 
     #[inline]
-    pub unsafe fn MakeRefForConstantPoolOperand_Name(this: *mut Self, operand_index: i32) -> NameRef {
+    pub unsafe fn make_ref_for_constant_pool_operand_object(this: *mut Self, operand_index: i32) -> ObjectRef {
         // The BytecodeArray itself was fetched by using a barrier so all reads
         // from the constant pool are safe.
-        MakeRefAssumeMemoryFence_Name(
+        make_ref_assume_memory_fence_handle_object(
             Self::broker(this),
-            JSHeapBroker::CanonicalPersistentHandle_325::<Name>(
+            JSHeapBroker::canonical_persistent_handle_handle_object(
                 Self::broker(this),
-                internal_Cast_T_SourceLocation_520_d4b93::<Object, Name>(
-                    BytecodeArrayIterator::GetConstantForOperand_LocalIsolate_ptr(
+                cast::<Handle<Object>, Handle<Object>, Object, Object>(
+                    BytecodeArrayIterator::get_constant_for_operand_local_isolate(
                         Self::bytecode_iterator(this),
                         operand_index,
-                        (*this).local_isolate_,
+                        (*this).local_isolate,
                     ),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn MakeRefForConstantPoolOperand_Object(this: *mut Self, operand_index: i32) -> ObjectRef {
-        // The BytecodeArray itself was fetched by using a barrier so all reads
-        // from the constant pool are safe.
-        MakeRefAssumeMemoryFence_Object(
-            Self::broker(this),
-            JSHeapBroker::CanonicalPersistentHandle_Object(
-                Self::broker(this),
-                internal_Cast_T_SourceLocation_520_d4b93::<Object, Object>(
-                    BytecodeArrayIterator::GetConstantForOperand_LocalIsolate_ptr(
-                        Self::bytecode_iterator(this),
-                        operand_index,
-                        (*this).local_isolate_,
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn MakeRefForConstantPoolOperand_ObjectBoilerplateDescription(
-        this: *mut Self,
-        operand_index: i32,
-    ) -> ObjectBoilerplateDescriptionRef {
-        // The BytecodeArray itself was fetched by using a barrier so all reads
-        // from the constant pool are safe.
-        MakeRefAssumeMemoryFence_ObjectBoilerplateDescription(
-            Self::broker(this),
-            JSHeapBroker::CanonicalPersistentHandle_325::<ObjectBoilerplateDescription>(
-                Self::broker(this),
-                internal_Cast_T_SourceLocation_520_d4b93::<Object, ObjectBoilerplateDescription>(
-                    BytecodeArrayIterator::GetConstantForOperand_LocalIsolate_ptr(
-                        Self::bytecode_iterator(this),
-                        operand_index,
-                        (*this).local_isolate_,
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn MakeRefForConstantPoolOperand_ScopeInfo(this: *mut Self, operand_index: i32) -> ScopeInfoRef {
-        // The BytecodeArray itself was fetched by using a barrier so all reads
-        // from the constant pool are safe.
-        MakeRefAssumeMemoryFence_ScopeInfo(
-            Self::broker(this),
-            JSHeapBroker::CanonicalPersistentHandle_325::<ScopeInfo>(
-                Self::broker(this),
-                internal_Cast_T_SourceLocation_520_d4b93::<Object, ScopeInfo>(
-                    BytecodeArrayIterator::GetConstantForOperand_LocalIsolate_ptr(
-                        Self::bytecode_iterator(this),
-                        operand_index,
-                        (*this).local_isolate_,
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn MakeRefForConstantPoolOperand_SharedFunctionInfo(
-        this: *mut Self,
-        operand_index: i32,
-    ) -> SharedFunctionInfoRef {
-        // The BytecodeArray itself was fetched by using a barrier so all reads
-        // from the constant pool are safe.
-        MakeRefAssumeMemoryFence_SharedFunctionInfo(
-            Self::broker(this),
-            JSHeapBroker::CanonicalPersistentHandle_325::<SharedFunctionInfo>(
-                Self::broker(this),
-                internal_Cast_T_SourceLocation_520_d4b93::<Object, SharedFunctionInfo>(
-                    BytecodeArrayIterator::GetConstantForOperand_LocalIsolate_ptr(
-                        Self::bytecode_iterator(this),
-                        operand_index,
-                        (*this).local_isolate_,
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn MakeRefForConstantPoolOperand_String_(this: *mut Self, operand_index: i32) -> StringRef {
-        // The BytecodeArray itself was fetched by using a barrier so all reads
-        // from the constant pool are safe.
-        MakeRefAssumeMemoryFence_String_(
-            Self::broker(this),
-            JSHeapBroker::CanonicalPersistentHandle_325::<String_>(
-                Self::broker(this),
-                internal_Cast_T_SourceLocation_520_d4b93::<Object, String_>(
-                    BytecodeArrayIterator::GetConstantForOperand_LocalIsolate_ptr(
-                        Self::bytecode_iterator(this),
-                        operand_index,
-                        (*this).local_isolate_,
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn MakeRefForConstantPoolOperand_TemplateObjectDescription(
-        this: *mut Self,
-        operand_index: i32,
-    ) -> TemplateObjectDescriptionRef {
-        // The BytecodeArray itself was fetched by using a barrier so all reads
-        // from the constant pool are safe.
-        MakeRefAssumeMemoryFence_TemplateObjectDescription(
-            Self::broker(this),
-            JSHeapBroker::CanonicalPersistentHandle_325::<TemplateObjectDescription>(
-                Self::broker(this),
-                internal_Cast_T_SourceLocation_520_d4b93::<Object, TemplateObjectDescription>(
-                    BytecodeArrayIterator::GetConstantForOperand_LocalIsolate_ptr(
-                        Self::bytecode_iterator(this),
-                        operand_index,
-                        (*this).local_isolate_,
-                    ),
-                    SourceLocation::CurrentIfDebug(),
                 ),
             ),
         )
@@ -612,98 +480,103 @@ impl BytecodeGraphBuilder {
 
     #[inline]
     pub unsafe fn graph(this: *const Self) -> *mut TFGraph {
-        MachineGraph::graph((*this).jsgraph_ as *const MachineGraph)
+        MachineGraph::graph((*this).jsgraph as *const MachineGraph)
     }
 
     #[inline]
     pub unsafe fn common(this: *const Self) -> *mut CommonOperatorBuilder {
-        MachineGraph::common((*this).jsgraph_ as *const MachineGraph)
+        MachineGraph::common((*this).jsgraph as *const MachineGraph)
     }
 
     #[inline]
     pub unsafe fn graph_zone(this: *const Self) -> *mut Zone { TFGraph::zone(Self::graph(this)) }
 
     #[inline]
-    pub unsafe fn jsgraph(this: *const Self) -> *mut JSGraph { (*this).jsgraph_ }
+    pub unsafe fn jsgraph(this: *const Self) -> *mut JSGraph { (*this).jsgraph }
 
     #[inline]
-    pub unsafe fn javascript(this: *const Self) -> *mut JSOperatorBuilder { JSGraph::javascript((*this).jsgraph_) }
+    pub unsafe fn javascript(this: *const Self) -> *mut JSOperatorBuilder { JSGraph::javascript((*this).jsgraph) }
 
     #[inline]
     pub unsafe fn simplified(this: *const Self) -> *mut SimplifiedOperatorBuilder {
-        JSGraph::simplified((*this).jsgraph_)
+        JSGraph::simplified((*this).jsgraph)
     }
 
     #[inline]
-    pub unsafe fn local_zone(this: *const Self) -> *mut Zone { (*this).local_zone_ }
+    pub unsafe fn local_zone(this: *const Self) -> *mut Zone { (*this).local_zone }
 
     #[inline]
-    pub unsafe fn bytecode_array(this: *const Self) -> BytecodeArrayRef { (*this).bytecode_array_ }
+    pub unsafe fn bytecode_array(this: *const Self) -> BytecodeArrayRef { (*this).bytecode_array }
 
     #[inline]
-    pub unsafe fn feedback_vector(this: *const Self) -> FeedbackVectorRef { (*this).feedback_vector_ }
+    pub unsafe fn feedback_vector(this: *const Self) -> FeedbackVectorRef { (*this).feedback_vector }
 
     #[inline]
     pub unsafe fn type_hint_lowering(this: *const Self) -> *const JSTypeHintLowering {
-        &raw const (*this).type_hint_lowering_
+        &raw const (*this).type_hint_lowering
     }
 
     #[inline]
     pub unsafe fn frame_state_function_info(this: *const Self) -> *const FrameStateFunctionInfo {
-        (*this).frame_state_function_info_
+        (*this).frame_state_function_info
     }
 
     #[inline]
     pub unsafe fn source_position_iterator(this: *mut Self) -> *mut SourcePositionTableIterator {
-        &raw mut (*this).source_position_iterator_
+        &raw mut (*this).source_position_iterator
     }
 
     #[inline]
     pub unsafe fn bytecode_iterator(this: *mut Self) -> *mut BytecodeArrayIterator {
-        &raw mut (*this).bytecode_iterator_
+        &raw mut (*this).bytecode_iterator
     }
 
     #[inline]
     pub unsafe fn bytecode_analysis(this: *const Self) -> *const BytecodeAnalysis {
-        &raw const (*this).bytecode_analysis_
+        &raw const (*this).bytecode_analysis
     }
 
     #[inline]
     pub unsafe fn set_currently_peeled_loop_offset(this: *mut Self, offset: i32) {
-        (*this).currently_peeled_loop_offset_ = offset;
+        (*this).currently_peeled_loop_offset = offset;
     }
 
     #[inline]
-    pub unsafe fn skip_first_stack_check(this: *const Self) -> bool { (*this).skip_first_stack_and_tierup_check_ }
+    pub unsafe fn skip_first_stack_check(this: *const Self) -> bool { (*this).skip_first_stack_and_tierup_check }
 
     #[inline]
-    pub unsafe fn current_exception_handler(this: *const Self) -> u32 { (*this).current_exception_handler_ }
+    pub unsafe fn current_exception_handler(this: *const Self) -> u32 { (*this).current_exception_handler }
 
     #[inline]
     pub unsafe fn set_current_exception_handler(this: *mut Self, index: u32) {
-        (*this).current_exception_handler_ = index;
+        (*this).current_exception_handler = index;
     }
 
     #[inline]
-    pub unsafe fn needs_eager_checkpoint(this: *const Self) -> bool { (*this).needs_eager_checkpoint_ }
+    pub unsafe fn needs_eager_checkpoint(this: *const Self) -> bool { (*this).needs_eager_checkpoint }
 
     #[inline]
     pub unsafe fn mark_as_needing_eager_checkpoint(this: *mut Self, value: bool) {
-        (*this).needs_eager_checkpoint_ = value;
+        (*this).needs_eager_checkpoint = value;
     }
 
     #[inline]
-    pub unsafe fn broker(this: *const Self) -> *mut JSHeapBroker { (*this).broker_ }
+    pub unsafe fn broker(this: *const Self) -> *mut JSHeapBroker { (*this).broker }
 
     #[inline]
-    pub unsafe fn native_context(this: *const Self) -> NativeContextRef { (*this).native_context_ }
+    pub unsafe fn native_context(this: *const Self) -> NativeContextRef { (*this).native_context }
 
     #[inline]
-    pub unsafe fn shared_info(this: *const Self) -> SharedFunctionInfoRef { (*this).shared_info_ }
+    pub unsafe fn shared_info(this: *const Self) -> SharedFunctionInfoRef { (*this).shared_info }
 
-    pub const kBinaryOperationHintIndex: i32 = 1;
+    pub const BINARY_OPERATION_HINT_INDEX: i32 = 1;
 
-    pub const kCompareOperationHintIndex: i32 = 1;
+    pub const COMPARE_OPERATION_HINT_INDEX: i32 = 1;
+}
+
+impl rt::Destroy for BytecodeGraphBuilder {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut BytecodeGraphBuilder) { BytecodeGraphBuilder::destroy(this) }
 }
 
 /// The abstract execution environment simulates the content of the interpreter
@@ -711,118 +584,116 @@ impl BytecodeGraphBuilder {
 /// split and merge points in the control flow.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeGraphBuilder_Environment {
-    pub builder_: *mut BytecodeGraphBuilder,
-    pub register_count_: i32,
-    pub parameter_count_: i32,
-    pub context_: *mut Node,
-    pub control_dependency_: *mut Node,
-    pub effect_dependency_: *mut Node,
-    pub values_: ZoneVector<*mut Node>,
-    pub parameters_state_values_: *mut Node,
-    pub generator_state_: *mut Node,
-    pub register_base_: i32,
-    pub accumulator_base_: i32,
+pub struct BytecodeGraphBuilderEnvironment {
+    pub builder: *mut BytecodeGraphBuilder,
+    pub register_count: i32,
+    pub parameter_count: i32,
+    pub context: *mut Node,
+    pub control_dependency: *mut Node,
+    pub effect_dependency: *mut Node,
+    pub values: ZoneVector<*mut Node>,
+    pub parameters_state_values: *mut Node,
+    pub generator_state: *mut Node,
+    pub register_base: i32,
+    pub accumulator_base: i32,
 }
 
 /// Specifies whether environment binding methods should attach frame state
 /// inputs to nodes representing the value being bound. This is done because
 /// the {OutputFrameStateCombine} is closely related to the binding method.
-pub type BytecodeGraphBuilder_Environment_FrameStateAttachmentMode = u32;
-impl BytecodeGraphBuilder_Environment {
-    pub const kAttachFrameState: BytecodeGraphBuilder_Environment_FrameStateAttachmentMode = 0;
-    pub const kDontAttachFrameState: BytecodeGraphBuilder_Environment_FrameStateAttachmentMode = 1;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FrameStateAttachmentMode {
+    AttachFrameState,
+    DontAttachFrameState,
+}
+
+impl BytecodeGraphBuilderEnvironment {
+    #[inline]
+    pub unsafe fn parameter_count(this: *const Self) -> i32 { (*this).parameter_count }
 
     #[inline]
-    pub unsafe fn parameter_count(this: *const Self) -> i32 { (*this).parameter_count_ }
-
-    #[inline]
-    pub unsafe fn register_count(this: *const Self) -> i32 { (*this).register_count_ }
+    pub unsafe fn register_count(this: *const Self) -> i32 { (*this).register_count }
 
     /// Effect dependency tracked by this environment.
     #[inline]
-    pub unsafe fn GetEffectDependency(this: *mut Self) -> *mut Node { (*this).effect_dependency_ }
+    pub unsafe fn get_effect_dependency(this: *mut Self) -> *mut Node { (*this).effect_dependency }
 
     #[inline]
-    pub unsafe fn UpdateEffectDependency(this: *mut Self, dependency: *mut Node) {
-        (*this).effect_dependency_ = dependency;
+    pub unsafe fn update_effect_dependency(this: *mut Self, dependency: *mut Node) {
+        (*this).effect_dependency = dependency;
     }
 
     /// Control dependency tracked by this environment.
     #[inline]
-    pub unsafe fn GetControlDependency(this: *const Self) -> *mut Node { (*this).control_dependency_ }
+    pub unsafe fn get_control_dependency(this: *const Self) -> *mut Node { (*this).control_dependency }
 
     #[inline]
-    pub unsafe fn UpdateControlDependency(this: *mut Self, dependency: *mut Node) {
-        (*this).control_dependency_ = dependency;
+    pub unsafe fn update_control_dependency(this: *mut Self, dependency: *mut Node) {
+        (*this).control_dependency = dependency;
     }
 
     #[inline]
-    pub unsafe fn Context(this: *const Self) -> *mut Node { (*this).context_ }
+    pub unsafe fn context(this: *const Self) -> *mut Node { (*this).context }
 
     #[inline]
-    pub unsafe fn SetContext(this: *mut Self, new_context: *mut Node) { (*this).context_ = new_context; }
+    pub unsafe fn set_context(this: *mut Self, new_context: *mut Node) { (*this).context = new_context; }
 
     #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { BytecodeGraphBuilder::local_zone((*this).builder_) }
+    pub unsafe fn zone(this: *const Self) -> *mut Zone { BytecodeGraphBuilder::local_zone((*this).builder) }
 
     #[inline]
-    pub unsafe fn graph(this: *const Self) -> *mut TFGraph { BytecodeGraphBuilder::graph((*this).builder_) }
+    pub unsafe fn graph(this: *const Self) -> *mut TFGraph { BytecodeGraphBuilder::graph((*this).builder) }
 
     #[inline]
     pub unsafe fn common(this: *const Self) -> *mut CommonOperatorBuilder {
-        BytecodeGraphBuilder::common((*this).builder_)
+        BytecodeGraphBuilder::common((*this).builder)
     }
 
     #[inline]
-    pub unsafe fn builder(this: *const Self) -> *mut BytecodeGraphBuilder { (*this).builder_ }
+    pub unsafe fn builder(this: *const Self) -> *mut BytecodeGraphBuilder { (*this).builder }
 
     #[inline]
-    pub unsafe fn values_const(this: *const Self) -> *const ZoneVector<*mut Node> { &raw const (*this).values_ }
+    pub unsafe fn values(this: *const Self) -> *const ZoneVector<*mut Node> { &raw const (*this).values }
 
     #[inline]
-    pub unsafe fn values(this: *mut Self) -> *mut ZoneVector<*mut Node> { &raw mut (*this).values_ }
+    pub unsafe fn values_mut(this: *mut Self) -> *mut ZoneVector<*mut Node> { &raw mut (*this).values }
 
     #[inline]
-    pub unsafe fn register_base(this: *const Self) -> i32 { (*this).register_base_ }
+    pub unsafe fn register_base(this: *const Self) -> i32 { (*this).register_base }
 
     #[inline]
-    pub unsafe fn accumulator_base(this: *const Self) -> i32 { (*this).accumulator_base_ }
+    pub unsafe fn accumulator_base(this: *const Self) -> i32 { (*this).accumulator_base }
 }
 
 /// A helper for creating a temporary sub-environment for simple branches.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeGraphBuilder_SubEnvironment {
-    pub builder_: *mut BytecodeGraphBuilder,
-    pub parent_: *mut BytecodeGraphBuilder_Environment,
+pub struct SubEnvironment {
+    pub builder: *mut BytecodeGraphBuilder,
+    pub parent: *mut BytecodeGraphBuilderEnvironment,
 }
 
-impl rt::Destroy for BytecodeGraphBuilder_SubEnvironment {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut BytecodeGraphBuilder_SubEnvironment) {
-        BytecodeGraphBuilder_SubEnvironment::dtor(this)
-    }
-}
-
-impl BytecodeGraphBuilder_SubEnvironment {
+impl SubEnvironment {
     #[inline]
     pub unsafe fn new(builder: *mut BytecodeGraphBuilder) -> Self {
-        Self {
-            builder_: builder,
-            parent_: BytecodeGraphBuilder_Environment::Copy_(BytecodeGraphBuilder::environment(builder)),
-        }
+        Self { builder, parent: BytecodeGraphBuilderEnvironment::copy(BytecodeGraphBuilder::environment(builder)) }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { BytecodeGraphBuilder::set_environment((*this).builder_, (*this).parent_); }
+    pub unsafe fn destroy(this: *mut Self) { BytecodeGraphBuilder::set_environment((*this).builder, (*this).parent); }
 }
 
-impl BytecodeGraphBuilder_Environment {
+impl rt::Destroy for SubEnvironment {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SubEnvironment) { SubEnvironment::destroy(this) }
+}
+
+impl BytecodeGraphBuilderEnvironment {
     /// Issues:
     /// - Scopes - intimately tied to AST. Need to eval what is needed.
     /// - Need to resolve closure parameter treatment.
-    pub unsafe fn ctor_BytecodeGraphBuilder_ptr(
+    pub unsafe fn construct_with_builder(
         this: *mut Self,
         builder: *mut BytecodeGraphBuilder,
         register_count: i32,
@@ -830,15 +701,15 @@ impl BytecodeGraphBuilder_Environment {
         incoming_new_target_or_generator: Register,
         control_dependency: *mut Node,
     ) {
-        (*this).builder_ = builder;
-        (*this).register_count_ = register_count;
-        (*this).parameter_count_ = parameter_count;
-        (*this).control_dependency_ = control_dependency;
-        (*this).effect_dependency_ = control_dependency;
-        (*this).values_ = ZoneVector::<*mut Node>::new(BytecodeGraphBuilder::local_zone(builder));
-        (*this).parameters_state_values_ = std::ptr::null_mut::<Node>();
-        (*this).generator_state_ = std::ptr::null_mut::<Node>();
-        // The layout of values_ is:
+        (*this).builder = builder;
+        (*this).register_count = register_count;
+        (*this).parameter_count = parameter_count;
+        (*this).control_dependency = control_dependency;
+        (*this).effect_dependency = control_dependency;
+        (*this).values = ZoneVector::<*mut Node>::new(BytecodeGraphBuilder::local_zone(builder));
+        (*this).parameters_state_values = std::ptr::null_mut::<Node>();
+        (*this).generator_state = std::ptr::null_mut::<Node>();
+        // The layout of values is:
         //
         // [receiver] [parameters] [registers] [accumulator]
         //
@@ -849,170 +720,169 @@ impl BytecodeGraphBuilder_Environment {
         // Parameters including the receiver
         for i in 0..parameter_count {
             let debug_name: *const i8 = if i == 0 { c"%this".as_ptr() } else { std::ptr::null::<i8>() };
-            let parameter = BytecodeGraphBuilder::GetParameter(builder, i, debug_name);
-            ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(Self::values(this), &raw const parameter);
+            let parameter = BytecodeGraphBuilder::get_parameter(builder, i, debug_name);
+            ZoneVector::<*mut Node>::push_back(Self::values_mut(this), &raw const parameter);
         }
         // Registers
-        (*this).register_base_ = ZoneVector::<*mut Node>::size(Self::values(this)) as i32;
-        let undefined_constant = JSGraph::UndefinedConstant(BytecodeGraphBuilder::jsgraph(builder)).to_Node_ptr();
-        ZoneVector::<*mut Node>::insert(
-            Self::values(this),
-            ZoneVector::<*mut Node>::end(Self::values(this)),
+        (*this).register_base = ZoneVector::<*mut Node>::size(Self::values_mut(this)) as i32;
+        let undefined_constant = JSGraph::undefined_constant(BytecodeGraphBuilder::jsgraph(builder)).to_node_ptr();
+        ZoneVector::<*mut Node>::insert_ptr_3(
+            Self::values_mut(this),
+            ZoneVector::<*mut Node>::end(Self::values_mut(this)),
             register_count as usize,
             &raw const undefined_constant,
         );
         // Accumulator
-        (*this).accumulator_base_ = ZoneVector::<*mut Node>::size(Self::values(this)) as i32;
-        ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(Self::values(this), &raw const undefined_constant);
+        (*this).accumulator_base = ZoneVector::<*mut Node>::size(Self::values_mut(this)) as i32;
+        ZoneVector::<*mut Node>::push_back(Self::values_mut(this), &raw const undefined_constant);
         // Context
-        let context_index = Linkage::GetJSCallContextParamIndex(parameter_count);
-        (*this).context_ = BytecodeGraphBuilder::GetParameter(builder, context_index, c"%context".as_ptr());
+        let context_index = Linkage::get_js_call_context_param_index(parameter_count);
+        (*this).context = BytecodeGraphBuilder::get_parameter(builder, context_index, c"%context".as_ptr());
         // Incoming new.target or generator register
         if incoming_new_target_or_generator.is_valid() {
-            let new_target_index = Linkage::GetJSCallNewTargetParamIndex(parameter_count);
+            let new_target_index = Linkage::get_js_call_new_target_param_index(parameter_count);
             let new_target_node =
-                BytecodeGraphBuilder::GetParameter(builder, new_target_index, c"%new.target".as_ptr());
-            let values_index = Self::RegisterToValuesIndex(this, incoming_new_target_or_generator);
-            *ZoneVector::<*mut Node>::at(Self::values(this), values_index as usize) = new_target_node;
+                BytecodeGraphBuilder::get_parameter(builder, new_target_index, c"%new.target".as_ptr());
+            let values_index = Self::register_to_values_index(this, incoming_new_target_or_generator);
+            *ZoneVector::<*mut Node>::at(Self::values_mut(this), values_index as usize) = new_target_node;
         }
     }
 
-    pub unsafe fn ctor(this: *mut Self, other: *const Self) {
-        (*this).builder_ = (*other).builder_;
-        (*this).register_count_ = (*other).register_count_;
-        (*this).parameter_count_ = (*other).parameter_count_;
-        (*this).context_ = (*other).context_;
-        (*this).control_dependency_ = (*other).control_dependency_;
-        (*this).effect_dependency_ = (*other).effect_dependency_;
-        (*this).values_ = ZoneVector::<*mut Node>::new(Self::zone(other));
-        (*this).parameters_state_values_ = (*other).parameters_state_values_;
-        (*this).generator_state_ = (*other).generator_state_;
-        (*this).register_base_ = (*other).register_base_;
-        (*this).accumulator_base_ = (*other).accumulator_base_;
-        ZoneVector::<*mut Node>::internal_op_assign_T_fa537(&raw mut (*this).values_, &raw const (*other).values_);
+    pub unsafe fn construct(this: *mut Self, other: *const Self) {
+        (*this).builder = (*other).builder;
+        (*this).register_count = (*other).register_count;
+        (*this).parameter_count = (*other).parameter_count;
+        (*this).context = (*other).context;
+        (*this).control_dependency = (*other).control_dependency;
+        (*this).effect_dependency = (*other).effect_dependency;
+        (*this).values = ZoneVector::<*mut Node>::new(Self::zone(other));
+        (*this).parameters_state_values = (*other).parameters_state_values;
+        (*this).generator_state = (*other).generator_state;
+        (*this).register_base = (*other).register_base;
+        (*this).accumulator_base = (*other).accumulator_base;
+        ZoneVector::<*mut Node>::assign_zone_vector(&raw mut (*this).values, &raw const (*other).values);
     }
+}
 
-    pub unsafe fn RegisterToValuesIndex(this: *const Self, the_register: Register) -> i32 {
+impl variables::Construct<*const BytecodeGraphBuilderEnvironment> for BytecodeGraphBuilderEnvironment {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, other: *const Self) { BytecodeGraphBuilderEnvironment::construct(this, other) }
+}
+
+impl BytecodeGraphBuilderEnvironment {
+    pub unsafe fn register_to_values_index(this: *const Self, the_register: Register) -> i32 {
         if the_register.is_parameter() {
-            the_register.ToParameterIndex()
+            the_register.to_parameter_index()
         } else {
             the_register.index().wrapping_add(Self::register_base(this))
         }
     }
 
-    pub unsafe fn LookupAccumulator(this: *const Self) -> *mut Node {
-        *ZoneVector::<*mut Node>::at_const(Self::values_const(this), (*this).accumulator_base_ as usize)
+    pub unsafe fn lookup_accumulator(this: *const Self) -> *mut Node {
+        *ZoneVector::<*mut Node>::at_const(Self::values(this), (*this).accumulator_base as usize)
     }
 
-    pub unsafe fn LookupGeneratorState(this: *const Self) -> *mut Node { (*this).generator_state_ }
+    pub unsafe fn lookup_generator_state(this: *const Self) -> *mut Node { (*this).generator_state }
 
-    pub unsafe fn LookupRegister(this: *const Self, the_register: Register) -> *mut Node {
+    pub unsafe fn lookup_register(this: *const Self, the_register: Register) -> *mut Node {
         if the_register.is_current_context() {
-            Self::Context(this)
+            Self::context(this)
         } else if the_register.is_function_closure() {
-            BytecodeGraphBuilder::GetFunctionClosure(Self::builder(this))
+            BytecodeGraphBuilder::get_function_closure(Self::builder(this))
         } else {
-            let values_index = Self::RegisterToValuesIndex(this, the_register);
-            *ZoneVector::<*mut Node>::at_const(Self::values_const(this), values_index as usize)
+            let values_index = Self::register_to_values_index(this, the_register);
+            *ZoneVector::<*mut Node>::at_const(Self::values(this), values_index as usize)
         }
     }
 
-    pub unsafe fn BindAccumulator(
-        this: *mut Self,
-        node: *mut Node,
-        mode: BytecodeGraphBuilder_Environment_FrameStateAttachmentMode,
-    ) {
-        if mode == Self::kAttachFrameState {
-            BytecodeGraphBuilder::PrepareFrameState(Self::builder(this), node, OutputFrameStateCombine::PokeAt(0));
+    pub unsafe fn bind_accumulator(this: *mut Self, node: *mut Node, mode: FrameStateAttachmentMode) {
+        if matches!(mode, FrameStateAttachmentMode::AttachFrameState) {
+            BytecodeGraphBuilder::prepare_frame_state(Self::builder(this), node, OutputFrameStateCombine::poke_at(0));
         }
-        *ZoneVector::<*mut Node>::at(Self::values(this), (*this).accumulator_base_ as usize) = node;
+        *ZoneVector::<*mut Node>::at(Self::values_mut(this), (*this).accumulator_base as usize) = node;
     }
 
-    pub unsafe fn BindGeneratorState(this: *mut Self, node: *mut Node) { (*this).generator_state_ = node; }
+    pub unsafe fn bind_generator_state(this: *mut Self, node: *mut Node) { (*this).generator_state = node; }
 
-    pub unsafe fn BindRegister(
+    pub unsafe fn bind_register(
         this: *mut Self,
         the_register: Register,
         node: *mut Node,
-        mode: BytecodeGraphBuilder_Environment_FrameStateAttachmentMode,
+        mode: FrameStateAttachmentMode,
     ) {
-        let values_index = Self::RegisterToValuesIndex(this, the_register);
-        if mode == Self::kAttachFrameState {
-            BytecodeGraphBuilder::PrepareFrameState(
+        let values_index = Self::register_to_values_index(this, the_register);
+        if matches!(mode, FrameStateAttachmentMode::AttachFrameState) {
+            BytecodeGraphBuilder::prepare_frame_state(
                 Self::builder(this),
                 node,
-                OutputFrameStateCombine::PokeAt((*this).accumulator_base_.wrapping_sub(values_index) as usize),
+                OutputFrameStateCombine::poke_at((*this).accumulator_base.wrapping_sub(values_index) as usize),
             );
         }
-        *ZoneVector::<*mut Node>::at(Self::values(this), values_index as usize) = node;
+        *ZoneVector::<*mut Node>::at(Self::values_mut(this), values_index as usize) = node;
     }
 
-    pub unsafe fn BindRegistersToProjections(
+    pub unsafe fn bind_registers_to_projections(
         this: *mut Self,
         first_reg: Register,
         node: *mut Node,
-        mode: BytecodeGraphBuilder_Environment_FrameStateAttachmentMode,
+        mode: FrameStateAttachmentMode,
     ) {
-        let values_index = Self::RegisterToValuesIndex(this, first_reg);
-        if mode == Self::kAttachFrameState {
-            BytecodeGraphBuilder::PrepareFrameState(
+        let values_index = Self::register_to_values_index(this, first_reg);
+        if matches!(mode, FrameStateAttachmentMode::AttachFrameState) {
+            BytecodeGraphBuilder::prepare_frame_state(
                 Self::builder(this),
                 node,
-                OutputFrameStateCombine::PokeAt((*this).accumulator_base_.wrapping_sub(values_index) as usize),
+                OutputFrameStateCombine::poke_at((*this).accumulator_base.wrapping_sub(values_index) as usize),
             );
         }
         let mut i: i32 = 0;
-        while i < Operator::ValueOutputCount(Node::op(node)) {
-            *ZoneVector::<*mut Node>::at(Self::values(this), values_index.wrapping_add(i) as usize) =
-                BytecodeGraphBuilder::NewNode_Operator_ptr_Node_ptr_131(
+        while i < Operator::value_output_count(Node::op(node)) {
+            *ZoneVector::<*mut Node>::at(Self::values_mut(this), values_index.wrapping_add(i) as usize) =
+                BytecodeGraphBuilder::new_node_node_operator(
                     Self::builder(this),
-                    CommonOperatorBuilder::Projection(Self::common(this), i as usize),
+                    CommonOperatorBuilder::projection(Self::common(this), i as usize),
                     node,
                 );
             i += 1;
         }
     }
 
-    pub unsafe fn RecordAfterState(
-        this: *mut Self,
-        node: *mut Node,
-        mode: BytecodeGraphBuilder_Environment_FrameStateAttachmentMode,
-    ) {
-        if mode == Self::kAttachFrameState {
-            BytecodeGraphBuilder::PrepareFrameState(Self::builder(this), node, OutputFrameStateCombine::Ignore());
+    pub unsafe fn record_after_state(this: *mut Self, node: *mut Node, mode: FrameStateAttachmentMode) {
+        if matches!(mode, FrameStateAttachmentMode::AttachFrameState) {
+            BytecodeGraphBuilder::prepare_frame_state(Self::builder(this), node, OutputFrameStateCombine::ignore());
         }
     }
 
-    pub unsafe fn Copy_(this: *mut Self) -> *mut Self { Zone::New_Environment(Self::zone(this), this) }
+    pub unsafe fn copy(this: *mut Self) -> *mut Self { Zone::make_ptr::<*const Self, Self>(Self::zone(this), this) }
 
-    pub unsafe fn Merge(this: *mut Self, other: *mut Self, liveness: *const BytecodeLivenessState) {
+    pub unsafe fn merge(this: *mut Self, other: *mut Self, liveness: *const BytecodeLivenessState) {
         // Create a merge of the control dependencies of both environments and update
         // the current environment's control dependency accordingly.
-        let control = BytecodeGraphBuilder::MergeControl(
+        let control = BytecodeGraphBuilder::merge_control(
             Self::builder(this),
-            Self::GetControlDependency(this),
-            Self::GetControlDependency(other),
+            Self::get_control_dependency(this),
+            Self::get_control_dependency(other),
         );
-        Self::UpdateControlDependency(this, control);
+        Self::update_control_dependency(this, control);
         // Create a merge of the effect dependencies of both environments and update
         // the current environment's effect dependency accordingly.
-        let effect = BytecodeGraphBuilder::MergeEffect(
+        let effect = BytecodeGraphBuilder::merge_effect(
             Self::builder(this),
-            Self::GetEffectDependency(this),
-            Self::GetEffectDependency(other),
+            Self::get_effect_dependency(this),
+            Self::get_effect_dependency(other),
             control,
         );
-        Self::UpdateEffectDependency(this, effect);
+        Self::update_effect_dependency(this, effect);
         // Introduce Phi nodes for values that are live and have differing inputs at
         // the merge point, potentially extending an existing Phi node if possible.
-        (*this).context_ =
-            BytecodeGraphBuilder::MergeValue(Self::builder(this), (*this).context_, (*other).context_, control);
+        (*this).context =
+            BytecodeGraphBuilder::merge_value(Self::builder(this), (*this).context, (*other).context, control);
         let mut i: i32 = 0;
         while i < Self::parameter_count(this) {
-            *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, i as usize) = BytecodeGraphBuilder::MergeValue(
+            *ZoneVector::<*mut Node>::index(&raw mut (*this).values, i as usize) = BytecodeGraphBuilder::merge_value(
                 Self::builder(this),
-                *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, i as usize),
-                *ZoneVector::<*mut Node>::op_index(&raw mut (*other).values_, i as usize),
+                *ZoneVector::<*mut Node>::index(&raw mut (*this).values, i as usize),
+                *ZoneVector::<*mut Node>::index(&raw mut (*other).values, i as usize),
                 control,
             );
             i += 1;
@@ -1020,67 +890,64 @@ impl BytecodeGraphBuilder_Environment {
         let mut i: i32 = 0;
         while i < Self::register_count(this) {
             let index = Self::register_base(this).wrapping_add(i);
-            if liveness.is_null() || BytecodeLivenessState::RegisterIsLive(liveness, i) {
-                *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, index as usize) =
-                    BytecodeGraphBuilder::MergeValue(
+            if liveness.is_null() || BytecodeLivenessState::register_is_live(liveness, i) {
+                *ZoneVector::<*mut Node>::index(&raw mut (*this).values, index as usize) =
+                    BytecodeGraphBuilder::merge_value(
                         Self::builder(this),
-                        *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, index as usize),
-                        *ZoneVector::<*mut Node>::op_index(&raw mut (*other).values_, index as usize),
+                        *ZoneVector::<*mut Node>::index(&raw mut (*this).values, index as usize),
+                        *ZoneVector::<*mut Node>::index(&raw mut (*other).values, index as usize),
                         control,
                     );
             } else {
-                *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, index as usize) =
-                    JSGraph::OptimizedOutConstant(BytecodeGraphBuilder::jsgraph(Self::builder(this))).to_Node_ptr();
+                *ZoneVector::<*mut Node>::index(&raw mut (*this).values, index as usize) =
+                    JSGraph::optimized_out_constant(BytecodeGraphBuilder::jsgraph(Self::builder(this))).to_node_ptr();
             }
             i += 1;
         }
-        if liveness.is_null() || BytecodeLivenessState::AccumulatorIsLive(liveness) {
-            *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, Self::accumulator_base(this) as usize) =
-                BytecodeGraphBuilder::MergeValue(
+        if liveness.is_null() || BytecodeLivenessState::accumulator_is_live(liveness) {
+            *ZoneVector::<*mut Node>::index(&raw mut (*this).values, Self::accumulator_base(this) as usize) =
+                BytecodeGraphBuilder::merge_value(
                     Self::builder(this),
-                    *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, Self::accumulator_base(this) as usize),
-                    *ZoneVector::<*mut Node>::op_index(
-                        &raw mut (*other).values_,
-                        Self::accumulator_base(this) as usize,
-                    ),
+                    *ZoneVector::<*mut Node>::index(&raw mut (*this).values, Self::accumulator_base(this) as usize),
+                    *ZoneVector::<*mut Node>::index(&raw mut (*other).values, Self::accumulator_base(this) as usize),
                     control,
                 );
         } else {
-            *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, Self::accumulator_base(this) as usize) =
-                JSGraph::OptimizedOutConstant(BytecodeGraphBuilder::jsgraph(Self::builder(this))).to_Node_ptr();
+            *ZoneVector::<*mut Node>::index(&raw mut (*this).values, Self::accumulator_base(this) as usize) =
+                JSGraph::optimized_out_constant(BytecodeGraphBuilder::jsgraph(Self::builder(this))).to_node_ptr();
         }
-        if !(*this).generator_state_.is_null() {
-            (*this).generator_state_ = BytecodeGraphBuilder::MergeValue(
+        if !(*this).generator_state.is_null() {
+            (*this).generator_state = BytecodeGraphBuilder::merge_value(
                 Self::builder(this),
-                (*this).generator_state_,
-                (*other).generator_state_,
+                (*this).generator_state,
+                (*other).generator_state,
                 control,
             );
         }
     }
 
-    pub unsafe fn PrepareForLoop(
+    pub unsafe fn prepare_for_loop(
         this: *mut Self,
         assignments: *const BytecodeLoopAssignments,
         liveness: *const BytecodeLivenessState,
         feedback: *const FeedbackSource,
     ) {
         // Create a control node for the loop header.
-        let control = BytecodeGraphBuilder::NewLoop(Self::builder(this), feedback);
+        let control = BytecodeGraphBuilder::new_loop(Self::builder(this), feedback);
         // Create a Phi for external effects.
         let effect =
-            BytecodeGraphBuilder::NewEffectPhi(Self::builder(this), 1, Self::GetEffectDependency(this), control);
-        Self::UpdateEffectDependency(this, effect);
+            BytecodeGraphBuilder::new_effect_phi(Self::builder(this), 1, Self::get_effect_dependency(this), control);
+        Self::update_effect_dependency(this, effect);
         // Create Phis for any values that are live on entry to the loop and may be
         // updated by the end of the loop.
-        (*this).context_ = BytecodeGraphBuilder::NewPhi(Self::builder(this), 1, (*this).context_, control);
+        (*this).context = BytecodeGraphBuilder::new_phi(Self::builder(this), 1, (*this).context, control);
         let mut i: i32 = 0;
         while i < Self::parameter_count(this) {
-            if BytecodeLoopAssignments::ContainsParameter(assignments, i) {
-                *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, i as usize) = BytecodeGraphBuilder::NewPhi(
+            if BytecodeLoopAssignments::contains_parameter(assignments, i) {
+                *ZoneVector::<*mut Node>::index(&raw mut (*this).values, i as usize) = BytecodeGraphBuilder::new_phi(
                     Self::builder(this),
                     1,
-                    *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, i as usize),
+                    *ZoneVector::<*mut Node>::index(&raw mut (*this).values, i as usize),
                     control,
                 );
             }
@@ -1088,68 +955,64 @@ impl BytecodeGraphBuilder_Environment {
         }
         let mut i: i32 = 0;
         while i < Self::register_count(this) {
-            if BytecodeLoopAssignments::ContainsLocal(assignments, i)
-                && (liveness.is_null() || BytecodeLivenessState::RegisterIsLive(liveness, i))
+            if BytecodeLoopAssignments::contains_local(assignments, i)
+                && (liveness.is_null() || BytecodeLivenessState::register_is_live(liveness, i))
             {
                 let index = Self::register_base(this).wrapping_add(i);
-                *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, index as usize) =
-                    BytecodeGraphBuilder::NewPhi(
+                *ZoneVector::<*mut Node>::index(&raw mut (*this).values, index as usize) =
+                    BytecodeGraphBuilder::new_phi(
                         Self::builder(this),
                         1,
-                        *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, index as usize),
+                        *ZoneVector::<*mut Node>::index(&raw mut (*this).values, index as usize),
                         control,
                     );
             }
             i += 1;
         }
         // The accumulator should not be live on entry.
-        if !(*this).generator_state_.is_null() {
-            (*this).generator_state_ =
-                BytecodeGraphBuilder::NewPhi(Self::builder(this), 1, (*this).generator_state_, control);
+        if !(*this).generator_state.is_null() {
+            (*this).generator_state =
+                BytecodeGraphBuilder::new_phi(Self::builder(this), 1, (*this).generator_state, control);
         }
         // Connect to the loop end.
-        let terminate = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let terminate = TFGraph::new_node_node_operator_node(
             BytecodeGraphBuilder::graph(Self::builder(this)),
-            CommonOperatorBuilder::Terminate(BytecodeGraphBuilder::common(Self::builder(this))),
+            CommonOperatorBuilder::terminate(BytecodeGraphBuilder::common(Self::builder(this))),
             effect,
             control,
         );
-        ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(
-            &raw mut (*Self::builder(this)).exit_controls_,
-            &raw const terminate,
-        );
+        ZoneVector::<*mut Node>::push_back(&raw mut (*Self::builder(this)).exit_controls, &raw const terminate);
     }
 
-    pub unsafe fn FillWithOsrValues(this: *mut Self) {
+    pub unsafe fn fill_with_osr_values(this: *mut Self) {
         let start = TFGraph::start(Self::graph(this));
         // Create OSR values for each environment value.
-        Self::SetContext(
+        Self::set_context(
             this,
-            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            TFGraph::new_node_operator_node(
                 Self::graph(this),
-                CommonOperatorBuilder::OsrValue(Self::common(this), Linkage::kOsrContextSpillSlotIndex),
+                CommonOperatorBuilder::osr_value(Self::common(this), Linkage::OSR_CONTEXT_SPILL_SLOT_INDEX),
                 start,
             ),
         );
-        let size = ZoneVector::<*mut Node>::size(Self::values(this)) as i32;
+        let size = ZoneVector::<*mut Node>::size(Self::values_mut(this)) as i32;
         for i in 0..size {
             let mut idx = i; // Indexing scheme follows {StandardFrame}, adapt accordingly.
             if i >= Self::register_base(this) {
-                idx = idx.wrapping_add(UnoptimizedFrameConstants::kExtraSlotCount);
+                idx = idx.wrapping_add(UnoptimizedFrameConstants::EXTRA_SLOT_COUNT);
             }
             if i >= Self::accumulator_base(this) {
-                idx = Linkage::kOsrAccumulatorRegisterIndex;
+                idx = Linkage::OSR_ACCUMULATOR_REGISTER_INDEX;
             }
-            *ZoneVector::<*mut Node>::at(Self::values(this), i as usize) =
-                TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-                    Self::graph(this),
-                    CommonOperatorBuilder::OsrValue(Self::common(this), idx),
-                    start,
-                );
+            *ZoneVector::<*mut Node>::at(Self::values_mut(this), i as usize) = TFGraph::new_node_operator_node(
+                Self::graph(this),
+                CommonOperatorBuilder::osr_value(Self::common(this), idx),
+                start,
+            );
         }
     }
 
-    pub unsafe fn StateValuesRequireUpdate(
+    pub unsafe fn state_values_require_update(
         this: *mut Self,
         state_values: *mut *mut Node,
         values: *mut *mut Node,
@@ -1163,36 +1026,36 @@ impl BytecodeGraphBuilder_Environment {
             return true;
         }
         for i in 0..count {
-            if inputs.op_index(i) != *values.offset(i as isize) {
+            if inputs.index(i) != *values.offset(i as isize) {
                 return true;
             }
         }
         false
     }
 
-    pub unsafe fn PrepareForLoopExit(
+    pub unsafe fn prepare_for_loop_exit(
         this: *mut Self,
         loop_: *mut Node,
         assignments: *const BytecodeLoopAssignments,
         liveness: *const BytecodeLivenessState,
     ) {
-        let control = Self::GetControlDependency(this);
+        let control = Self::get_control_dependency(this);
         // Create the loop exit node.
-        let loop_exit = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let loop_exit = TFGraph::new_node_node_operator_node(
             Self::graph(this),
-            CommonOperatorBuilder::LoopExit(Self::common(this)),
+            CommonOperatorBuilder::loop_exit(Self::common(this)),
             control,
             loop_,
         );
-        Self::UpdateControlDependency(this, loop_exit);
+        Self::update_control_dependency(this, loop_exit);
         // Rename the effect.
-        let effect_rename = TFGraph::NewNode_Node_ptr_Node_ptr(
+        let effect_rename = TFGraph::new_node_node_operator_node(
             Self::graph(this),
-            CommonOperatorBuilder::LoopExitEffect(Self::common(this)),
-            Self::GetEffectDependency(this),
+            CommonOperatorBuilder::loop_exit_effect(Self::common(this)),
+            Self::get_effect_dependency(this),
             loop_exit,
         );
-        Self::UpdateEffectDependency(this, effect_rename);
+        Self::update_effect_dependency(this, effect_rename);
         // TODO(jarin) We should also rename context here. However, unconditional
         // renaming confuses global object and native context specialization.
         // We should only rename if the context is assigned in the loop.
@@ -1201,73 +1064,77 @@ impl BytecodeGraphBuilder_Environment {
         // live after exiting the loop.
         let mut i: i32 = 0;
         while i < Self::parameter_count(this) {
-            if BytecodeLoopAssignments::ContainsParameter(assignments, i) {
-                let rename = TFGraph::NewNode_Node_ptr_Node_ptr(
+            if BytecodeLoopAssignments::contains_parameter(assignments, i) {
+                let rename = TFGraph::new_node_node_operator_node(
                     Self::graph(this),
-                    CommonOperatorBuilder::LoopExitValue(Self::common(this), machine_representation::kTagged),
-                    *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, i as usize),
+                    CommonOperatorBuilder::loop_exit_value(Self::common(this), MachineRepresentation::Tagged),
+                    *ZoneVector::<*mut Node>::index(&raw mut (*this).values, i as usize),
                     loop_exit,
                 );
-                *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, i as usize) = rename;
+                *ZoneVector::<*mut Node>::index(&raw mut (*this).values, i as usize) = rename;
             }
             i += 1;
         }
         let mut i: i32 = 0;
         while i < Self::register_count(this) {
-            if BytecodeLoopAssignments::ContainsLocal(assignments, i)
-                && (liveness.is_null() || BytecodeLivenessState::RegisterIsLive(liveness, i))
+            if BytecodeLoopAssignments::contains_local(assignments, i)
+                && (liveness.is_null() || BytecodeLivenessState::register_is_live(liveness, i))
             {
-                let rename = TFGraph::NewNode_Node_ptr_Node_ptr(
+                let rename = TFGraph::new_node_node_operator_node(
                     Self::graph(this),
-                    CommonOperatorBuilder::LoopExitValue(Self::common(this), machine_representation::kTagged),
-                    *ZoneVector::<*mut Node>::op_index(
-                        &raw mut (*this).values_,
+                    CommonOperatorBuilder::loop_exit_value(Self::common(this), MachineRepresentation::Tagged),
+                    *ZoneVector::<*mut Node>::index(
+                        &raw mut (*this).values,
                         Self::register_base(this).wrapping_add(i) as usize,
                     ),
                     loop_exit,
                 );
-                *ZoneVector::<*mut Node>::op_index(
-                    &raw mut (*this).values_,
+                *ZoneVector::<*mut Node>::index(
+                    &raw mut (*this).values,
                     Self::register_base(this).wrapping_add(i) as usize,
                 ) = rename;
             }
             i += 1;
         }
-        if liveness.is_null() || BytecodeLivenessState::AccumulatorIsLive(liveness) {
-            let rename = TFGraph::NewNode_Node_ptr_Node_ptr(
+        if liveness.is_null() || BytecodeLivenessState::accumulator_is_live(liveness) {
+            let rename = TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                CommonOperatorBuilder::LoopExitValue(Self::common(this), machine_representation::kTagged),
-                *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, Self::accumulator_base(this) as usize),
+                CommonOperatorBuilder::loop_exit_value(Self::common(this), MachineRepresentation::Tagged),
+                *ZoneVector::<*mut Node>::index(&raw mut (*this).values, Self::accumulator_base(this) as usize),
                 loop_exit,
             );
-            *ZoneVector::<*mut Node>::op_index(&raw mut (*this).values_, Self::accumulator_base(this) as usize) =
-                rename;
+            *ZoneVector::<*mut Node>::index(&raw mut (*this).values, Self::accumulator_base(this) as usize) = rename;
         }
-        if !(*this).generator_state_.is_null() {
-            (*this).generator_state_ = TFGraph::NewNode_Node_ptr_Node_ptr(
+        if !(*this).generator_state.is_null() {
+            (*this).generator_state = TFGraph::new_node_node_operator_node(
                 Self::graph(this),
-                CommonOperatorBuilder::LoopExitValue(Self::common(this), machine_representation::kTagged),
-                (*this).generator_state_,
+                CommonOperatorBuilder::loop_exit_value(Self::common(this), MachineRepresentation::Tagged),
+                (*this).generator_state,
                 loop_exit,
             );
         }
     }
 
-    pub unsafe fn UpdateStateValues(this: *mut Self, state_values: *mut *mut Node, values: *mut *mut Node, count: i32) {
-        if Self::StateValuesRequireUpdate(this, state_values, values, count) {
-            let op = CommonOperatorBuilder::StateValues(Self::common(this), count, SparseInputMask::Dense());
-            *state_values = TFGraph::NewNode_i32(Self::graph(this), op, count, values, false);
+    pub unsafe fn update_state_values(
+        this: *mut Self,
+        state_values: *mut *mut Node,
+        values: *mut *mut Node,
+        count: i32,
+    ) {
+        if Self::state_values_require_update(this, state_values, values, count) {
+            let op = CommonOperatorBuilder::state_values(Self::common(this), count, SparseInputMask::dense());
+            *state_values = TFGraph::new_node_with_input_count(Self::graph(this), op, count, values, false);
         }
     }
 
-    pub unsafe fn GetStateValuesFromCache(
+    pub unsafe fn get_state_values_from_cache(
         this: *mut Self,
         values: *mut *mut Node,
         count: i32,
         liveness: *const BytecodeLivenessState,
     ) -> *mut Node {
-        StateValuesCache::GetNodeForValues(
-            &raw mut (*(*this).builder_).state_values_cache_,
+        StateValuesCache::get_node_for_values(
+            &raw mut (*(*this).builder).state_values_cache,
             values,
             count as usize,
             liveness,
@@ -1276,7 +1143,7 @@ impl BytecodeGraphBuilder_Environment {
 
     /// Preserve a checkpoint of the environment for the IR graph. Any
     /// further mutation of the environment will not affect checkpoints.
-    pub unsafe fn Checkpoint(
+    pub unsafe fn checkpoint(
         this: *mut Self,
         bailout_id: BytecodeOffset,
         combine: OutputFrameStateCombine,
@@ -1285,47 +1152,47 @@ impl BytecodeGraphBuilder_Environment {
         if Self::parameter_count(this) == Self::register_count(this) {
             // Reuse the state-value cache if the number of local registers happens
             // to match the parameter count.
-            (*this).parameters_state_values_ = Self::GetStateValuesFromCache(
+            (*this).parameters_state_values = Self::get_state_values_from_cache(
                 this,
-                ZoneVector::<*mut Node>::at(Self::values(this), 0),
+                ZoneVector::<*mut Node>::at(Self::values_mut(this), 0),
                 Self::parameter_count(this),
                 std::ptr::null::<BytecodeLivenessState>(),
             );
         } else {
-            Self::UpdateStateValues(
+            Self::update_state_values(
                 this,
-                &raw mut (*this).parameters_state_values_,
-                ZoneVector::<*mut Node>::at(Self::values(this), 0),
+                &raw mut (*this).parameters_state_values,
+                ZoneVector::<*mut Node>::at(Self::values_mut(this), 0),
                 Self::parameter_count(this),
             );
         }
-        let registers_state_values = Self::GetStateValuesFromCache(
+        let registers_state_values = Self::get_state_values_from_cache(
             this,
-            ZoneVector::<*mut Node>::at(Self::values(this), Self::register_base(this) as usize),
+            ZoneVector::<*mut Node>::at(Self::values_mut(this), Self::register_base(this) as usize),
             Self::register_count(this),
             liveness,
         );
-        let accumulator_is_live = liveness.is_null() || BytecodeLivenessState::AccumulatorIsLive(liveness);
+        let accumulator_is_live = liveness.is_null() || BytecodeLivenessState::accumulator_is_live(liveness);
         let accumulator_state_value: *mut Node =
-            if accumulator_is_live && combine.op_ne(OutputFrameStateCombine::PokeAt(0)) {
-                *ZoneVector::<*mut Node>::at(Self::values(this), Self::accumulator_base(this) as usize)
+            if accumulator_is_live && combine.ne(OutputFrameStateCombine::poke_at(0)) {
+                *ZoneVector::<*mut Node>::at(Self::values_mut(this), Self::accumulator_base(this) as usize)
             } else {
-                JSGraph::OptimizedOutConstant(BytecodeGraphBuilder::jsgraph(Self::builder(this))).to_Node_ptr()
+                JSGraph::optimized_out_constant(BytecodeGraphBuilder::jsgraph(Self::builder(this))).to_node_ptr()
             };
-        let op = CommonOperatorBuilder::FrameState(
+        let op = CommonOperatorBuilder::frame_state(
             Self::common(this),
             bailout_id,
             combine,
             BytecodeGraphBuilder::frame_state_function_info(Self::builder(this)),
         );
-        let result = TFGraph::NewNode_Node_ptr_8d33(
+        let result = TFGraph::new_node_node_node_node_14(
             Self::graph(this),
             op,
-            (*this).parameters_state_values_,
+            (*this).parameters_state_values,
             registers_state_values,
             accumulator_state_value,
-            Self::Context(this),
-            BytecodeGraphBuilder::GetFunctionClosure(Self::builder(this)),
+            Self::context(this),
+            BytecodeGraphBuilder::get_function_closure(Self::builder(this)),
             TFGraph::start(BytecodeGraphBuilder::graph(Self::builder(this))),
         );
         result
@@ -1334,58 +1201,57 @@ impl BytecodeGraphBuilder_Environment {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeGraphBuilder_BytecodePositionDecorator {
+pub struct BytecodePositionDecorator {
     pub base: GraphDecorator,
-    pub node_origins_: *mut NodeOriginTable,
+    pub node_origins: *mut NodeOriginTable,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGraphBuilder_BytecodePositionDecorator_vtable {
-    pub destroy: unsafe fn(*mut BytecodeGraphBuilder_BytecodePositionDecorator),
-    pub delete: unsafe fn(*mut BytecodeGraphBuilder_BytecodePositionDecorator),
-    pub Decorate: unsafe fn(*mut BytecodeGraphBuilder_BytecodePositionDecorator, *mut Node),
-}
-
-pub static BytecodeGraphBuilder_BytecodePositionDecorator_VTABLE: rt::Const<(
-    rt::VTable<BytecodeGraphBuilder_BytecodePositionDecorator_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: BytecodeGraphBuilder_BytecodePositionDecorator_vtable {
-        destroy: BytecodeGraphBuilder_BytecodePositionDecorator::dtor,
-        delete: |p0| unsafe {
-            BytecodeGraphBuilder_BytecodePositionDecorator::dtor(p0);
-            ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<BytecodeGraphBuilder_BytecodePositionDecorator>());
-        },
-        Decorate: BytecodeGraphBuilder_BytecodePositionDecorator::Decorate,
-    },
-},));
-
-impl BytecodeGraphBuilder_BytecodePositionDecorator {
+impl BytecodePositionDecorator {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { GraphDecorator::dtor(this as *mut GraphDecorator); }
+    pub unsafe fn destroy(this: *mut Self) { GraphDecorator::destroy(this as *mut GraphDecorator); }
 
     #[inline]
     pub unsafe fn new(node_origins: *mut NodeOriginTable) -> Self {
-        let mut this = Self { base: GraphDecorator::new(), node_origins_: node_origins };
-        this.base.vptr = &raw const BytecodeGraphBuilder_BytecodePositionDecorator_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: GraphDecorator::new(), node_origins };
+        this.base.vptr = &raw const BYTECODE_POSITION_DECORATOR_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn Decorate(this: *mut Self, node: *mut Node) {
-        NodeOriginTable::SetNodeOrigin_OriginKind(
-            (*this).node_origins_,
+    pub unsafe fn decorate(this: *mut Self, node: *mut Node) {
+        NodeOriginTable::set_node_origin_u32_origin_kind(
+            (*this).node_origins,
             Node::id(node),
-            NodeOrigin::kJSBytecode,
-            NodeOriginTable::GetCurrentBytecodePosition((*this).node_origins_) as u32,
+            OriginKind::JSBytecode,
+            NodeOriginTable::get_current_bytecode_position((*this).node_origins) as u32,
         );
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodePositionDecoratorVtable {
+    pub destroy: unsafe fn(*mut BytecodePositionDecorator),
+    pub delete: unsafe fn(*mut BytecodePositionDecorator),
+    pub decorate: unsafe fn(*mut BytecodePositionDecorator, *mut Node),
+}
+
+pub static BYTECODE_POSITION_DECORATOR_VTABLE: rt::Const<(rt::VTable<BytecodePositionDecoratorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: BytecodePositionDecoratorVtable {
+            destroy: BytecodePositionDecorator::destroy,
+            delete: |p0| unsafe {
+                BytecodePositionDecorator::destroy(p0);
+                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<BytecodePositionDecorator>());
+            },
+            decorate: BytecodePositionDecorator::decorate,
+        },
+    },));
+
 impl BytecodeGraphBuilder {
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         broker: *mut JSHeapBroker,
         local_zone: *mut Zone,
@@ -1400,138 +1266,141 @@ impl BytecodeGraphBuilder {
         node_origins: *mut NodeOriginTable,
         inlining_id: i32,
         code_kind: CodeKind,
-        flags: Flags<u8>,
+        flags: FlagsBytecodeGraphBuilderFlag,
         tick_counter: *mut TickCounter,
         observe_node_info: *const ObserveNodeInfo,
     ) {
-        (*this).broker_ = broker;
-        (*this).local_isolate_ = if !JSHeapBroker::local_isolate((*this).broker_).is_null() {
-            JSHeapBroker::local_isolate((*this).broker_)
+        (*this).broker = broker;
+        (*this).local_isolate = if !JSHeapBroker::local_isolate((*this).broker).is_null() {
+            JSHeapBroker::local_isolate((*this).broker)
         } else {
-            Isolate::AsLocalIsolate(JSHeapBroker::isolate((*this).broker_))
+            Isolate::as_local_isolate(JSHeapBroker::isolate((*this).broker))
         };
-        (*this).local_zone_ = local_zone;
-        (*this).jsgraph_ = jsgraph;
-        (*this).native_context_ = native_context;
-        (*this).shared_info_ = shared_info;
-        (*this).bytecode_array_ = bytecode;
-        (*this).feedback_cell_ = feedback_cell;
-        (*this).feedback_vector_ =
-            FeedbackCellRef::feedback_vector(&raw const feedback_cell, broker).compiler_value_const_6f6c0();
-        (*this).invocation_frequency_ = *invocation_frequency;
-        JSTypeHintLowering::ctor(
-            &raw mut (*this).type_hint_lowering_,
+        (*this).local_zone = local_zone;
+        (*this).jsgraph = jsgraph;
+        (*this).native_context = native_context;
+        (*this).shared_info = shared_info;
+        (*this).bytecode_array = bytecode;
+        (*this).feedback_cell = feedback_cell;
+        (*this).feedback_vector = FeedbackCellRef::feedback_vector(&raw const feedback_cell, broker).value();
+        (*this).invocation_frequency = *invocation_frequency;
+        JSTypeHintLowering::construct(
+            &raw mut (*this).type_hint_lowering,
             broker,
             jsgraph,
-            (*this).feedback_vector_,
-            <Flags<u32>>::base_new_T_a7beb(
-                if base_op_and_T_T_da37f(flags, bytecode_graph_builder_flag::kBailoutOnUninitialized)
-                    .base_to_u8_const_a53a3()
+            (*this).feedback_vector,
+            <Flags<JSTypeHintLoweringFlag, u32>>::from_flag_js_type_hint_lowering_flag(
+                if bitand_4::<BytecodeGraphBuilderFlag, u8>(
+                    flags,
+                    bytecode_graph_builder_flag::BAILOUT_ON_UNINITIALIZED,
+                )
+                .to_u8()
                     != 0
                 {
-                    JSTypeHintLowering::kBailoutOnUninitialized
+                    JSTypeHintLoweringFlag::BailoutOnUninitialized
                 } else {
-                    JSTypeHintLowering::kNoFlags
+                    JSTypeHintLoweringFlag::NoFlags
                 },
             ),
         );
-        (*this).frame_state_function_info_ = CommonOperatorBuilder::CreateFrameStateFunctionInfo(
+        (*this).frame_state_function_info = CommonOperatorBuilder::create_frame_state_function_info(
             Self::common(this),
-            frame_state_type::kUnoptimizedFunction,
+            FrameStateType::UnoptimizedFunction,
             BytecodeArrayRef::parameter_count(&Self::bytecode_array(this)),
             BytecodeArrayRef::max_arguments(&Self::bytecode_array(this)),
             BytecodeArrayRef::register_count(&Self::bytecode_array(this)),
             SharedFunctionInfoRef::object(&raw const shared_info),
             BytecodeArrayRef::object(&Self::bytecode_array(this)),
         );
-        SourcePositionTableIterator::ctor_Handle_TrustedByteArray(
-            &raw mut (*this).source_position_iterator_,
-            BytecodeArrayRef::SourcePositionTable(&Self::bytecode_array(this), broker),
-            SourcePositionTableIterator::kJavaScriptOnly,
-            SourcePositionTableIterator::kSkipFunctionEntry,
+        SourcePositionTableIterator::construct_handle(
+            &raw mut (*this).source_position_iterator,
+            BytecodeArrayRef::source_position_table(&Self::bytecode_array(this), broker),
+            IterationFilter::JavaScriptOnly,
+            FunctionEntryFilter::SkipFunctionEntry,
         );
-        BytecodeArrayIterator::ctor(
-            &raw mut (*this).bytecode_iterator_,
+        BytecodeArrayIterator::construct(
+            &raw mut (*this).bytecode_iterator,
             BytecodeArrayRef::object(&Self::bytecode_array(this)),
             0,
         );
-        BytecodeAnalysis::ctor(
-            &raw mut (*this).bytecode_analysis_,
+        BytecodeAnalysis::construct(
+            &raw mut (*this).bytecode_analysis,
             BytecodeArrayRef::object(&Self::bytecode_array(this)),
             local_zone,
             osr_offset,
-            base_op_and_T_T_da37f(flags, bytecode_graph_builder_flag::kAnalyzeEnvironmentLiveness)
-                .base_to_u8_const_a53a3()
+            bitand_4::<BytecodeGraphBuilderFlag, u8>(flags, bytecode_graph_builder_flag::ANALYZE_ENVIRONMENT_LIVENESS)
+                .to_u8()
                 != 0,
         );
-        (*this).environment_ = std::ptr::null_mut::<BytecodeGraphBuilder_Environment>();
-        (*this).decorator_ = std::ptr::null_mut::<BytecodeGraphBuilder_BytecodePositionDecorator>();
-        (*this).osr_ = !osr_offset.IsNone();
-        (*this).currently_peeled_loop_offset_ = -1;
-        (*this).skip_first_stack_and_tierup_check_ =
-            base_op_and_T_T_da37f(flags, bytecode_graph_builder_flag::kSkipFirstStackAndTierupCheck)
-                .base_to_u8_const_a53a3()
-                != 0;
-        <internal_ZoneMap_b5bd3<i32, *mut BytecodeGraphBuilder_Environment>>::ctor(
-            &raw mut (*this).merge_environments_,
+        (*this).environment = std::ptr::null_mut::<BytecodeGraphBuilderEnvironment>();
+        (*this).decorator = std::ptr::null_mut::<BytecodePositionDecorator>();
+        (*this).osr = !osr_offset.is_none();
+        (*this).currently_peeled_loop_offset = -1;
+        (*this).skip_first_stack_and_tierup_check = bitand_4::<BytecodeGraphBuilderFlag, u8>(
+            flags,
+            bytecode_graph_builder_flag::SKIP_FIRST_STACK_AND_TIERUP_CHECK,
+        )
+        .to_u8()
+            != 0;
+        <ZoneMap<i32, *mut BytecodeGraphBuilderEnvironment>>::construct(
+            &raw mut (*this).merge_environments,
             local_zone,
         );
-        <internal_ZoneMap_b5bd3<i32, *mut BytecodeGraphBuilder_Environment>>::ctor(
-            &raw mut (*this).generator_merge_environments_,
+        <ZoneMap<i32, *mut BytecodeGraphBuilderEnvironment>>::construct(
+            &raw mut (*this).generator_merge_environments,
             local_zone,
         );
-        (*this).cached_parameters_ = ZoneVector::<*mut Node>::new(local_zone);
-        (*this).exception_handlers_ = ZoneStack::<BytecodeGraphBuilder_ExceptionHandler>::new(local_zone);
-        (*this).current_exception_handler_ = 0;
-        (*this).input_buffer_size_ = 0;
-        (*this).input_buffer_ = std::ptr::null_mut::<*mut Node>();
-        (*this).code_kind_ = code_kind;
-        (*this).feedback_vector_node_ = std::ptr::null_mut::<Node>();
-        (*this).native_context_node_ = std::ptr::null_mut::<Node>();
-        (*this).needs_eager_checkpoint_ = true;
-        (*this).function_closure_ = SetOncePointer::<Node, *mut Node>::internal_new_4c5be();
-        (*this).exit_controls_ = ZoneVector::<*mut Node>::new(local_zone);
-        StateValuesCache::ctor(&raw mut (*this).state_values_cache_, jsgraph);
-        (*this).node_origins_ = node_origins;
-        (*this).source_positions_ = source_positions;
-        (*this).start_position_ =
-            SourcePosition::new(SharedFunctionInfoRef::StartPosition(&raw const shared_info), inlining_id);
-        (*this).tick_counter_ = tick_counter;
-        (*this).observe_node_info_ = *observe_node_info;
+        (*this).cached_parameters = ZoneVector::<*mut Node>::new(local_zone);
+        (*this).exception_handlers = ZoneStack::<ExceptionHandler>::new(local_zone);
+        (*this).current_exception_handler = 0;
+        (*this).input_buffer_size = 0;
+        (*this).input_buffer = std::ptr::null_mut::<*mut Node>();
+        (*this).code_kind = code_kind;
+        (*this).feedback_vector_node = std::ptr::null_mut::<Node>();
+        (*this).native_context_node = std::ptr::null_mut::<Node>();
+        (*this).needs_eager_checkpoint = true;
+        (*this).function_closure = SetOncePointer::<Node, *mut Node>::new();
+        (*this).exit_controls = ZoneVector::<*mut Node>::new(local_zone);
+        StateValuesCache::construct(&raw mut (*this).state_values_cache, jsgraph);
+        (*this).node_origins = node_origins;
+        (*this).source_positions = source_positions;
+        (*this).start_position =
+            SourcePosition::new(SharedFunctionInfoRef::start_position(&raw const shared_info), inlining_id);
+        (*this).tick_counter = tick_counter;
+        (*this).observe_node_info = *observe_node_info;
     }
 
     /// Get or create the node that represents the outer function closure.
-    pub unsafe fn GetFunctionClosure(this: *mut Self) -> *mut Node {
-        if !(*this).function_closure_.internal_is_set_const_c61d0() {
-            let index = Linkage::kJSCallClosureParamIndex;
-            let node = Self::GetParameter(this, index, c"%closure".as_ptr());
-            SetOncePointer::<Node, *mut Node>::set(&raw mut (*this).function_closure_, node);
+    pub unsafe fn get_function_closure(this: *mut Self) -> *mut Node {
+        if !(*this).function_closure.is_set() {
+            let index = Linkage::JS_CALL_CLOSURE_PARAM_INDEX;
+            let node = Self::get_parameter(this, index, c"%closure".as_ptr());
+            SetOncePointer::<Node, *mut Node>::set(&raw mut (*this).function_closure, node);
         }
-        (*this).function_closure_.get()
+        (*this).function_closure.get()
     }
 
     /// Get or create the node for this parameter index. If such a node is
     /// already cached, it is returned directly and the {debug_name_hint} is
     /// ignored.
-    pub unsafe fn GetParameter(this: *mut Self, parameter_index: i32, debug_name_hint: *const i8) -> *mut Node {
+    pub unsafe fn get_parameter(this: *mut Self, parameter_index: i32, debug_name_hint: *const i8) -> *mut Node {
         // We use negative indices for some parameters.
-        let index = parameter_index.wrapping_sub(ParameterInfo::kMinIndex) as usize;
-        if ZoneVector::<*mut Node>::size(&raw const (*this).cached_parameters_) <= index {
-            ZoneVector::<*mut Node>::internal_resize_usize_T_6a373(
-                &raw mut (*this).cached_parameters_,
+        let index = parameter_index.wrapping_sub(ParameterInfo::MIN_INDEX) as usize;
+        if ZoneVector::<*mut Node>::size(&raw const (*this).cached_parameters) <= index {
+            ZoneVector::<*mut Node>::resize_with_value(
+                &raw mut (*this).cached_parameters,
                 index.wrapping_add(1),
                 &std::ptr::null_mut::<Node>(),
             );
         }
-        if (*ZoneVector::<*mut Node>::op_index(&raw mut (*this).cached_parameters_, index)).is_null() {
-            *ZoneVector::<*mut Node>::op_index(&raw mut (*this).cached_parameters_, index) =
-                Self::NewNode_Operator_ptr_Node_ptr_131(
-                    this,
-                    CommonOperatorBuilder::Parameter(Self::common(this), parameter_index, debug_name_hint),
-                    TFGraph::start(Self::graph(this)),
-                );
+        if (*ZoneVector::<*mut Node>::index(&raw mut (*this).cached_parameters, index)).is_null() {
+            *ZoneVector::<*mut Node>::index(&raw mut (*this).cached_parameters, index) = Self::new_node_node_operator(
+                this,
+                CommonOperatorBuilder::parameter(Self::common(this), parameter_index, debug_name_hint),
+                TFGraph::start(Self::graph(this)),
+            );
         }
-        *ZoneVector::<*mut Node>::op_index(&raw mut (*this).cached_parameters_, index)
+        *ZoneVector::<*mut Node>::index(&raw mut (*this).cached_parameters, index)
     }
 
     /// The node representing the current feedback vector is generated once prior
@@ -1540,18 +1409,18 @@ impl BytecodeGraphBuilder {
     /// TODO(jgruber): Remove feedback_vector() and rename feedback_vector_node()
     /// to feedback_vector() once all uses of the direct heap object reference
     /// have been replaced with a Node* reference.
-    pub unsafe fn CreateFeedbackVectorNode(this: *mut Self) {
-        (*this).feedback_vector_node_ = JSGraph::ConstantNoHole_ObjectRef(
+    pub unsafe fn create_feedback_vector_node(this: *mut Self) {
+        (*this).feedback_vector_node = JSGraph::constant_no_hole_object_ref(
             Self::jsgraph(this),
             Self::feedback_vector(this).base.base,
             Self::broker(this),
         );
     }
 
-    pub unsafe fn BuildLoadFeedbackCell(this: *mut Self, index: i32) -> *mut Node {
-        JSGraph::ConstantNoHole_ObjectRef(
+    pub unsafe fn build_load_feedback_cell(this: *mut Self, index: i32) -> *mut Node {
+        JSGraph::constant_no_hole_object_ref(
             Self::jsgraph(this),
-            FeedbackVectorRef::GetClosureFeedbackCell(&Self::feedback_vector(this), Self::broker(this), index)
+            FeedbackVectorRef::get_closure_feedback_cell(&Self::feedback_vector(this), Self::broker(this), index)
                 .base
                 .base,
             Self::broker(this),
@@ -1559,8 +1428,8 @@ impl BytecodeGraphBuilder {
     }
 
     /// Same as above for the feedback vector node.
-    pub unsafe fn CreateNativeContextNode(this: *mut Self) {
-        (*this).native_context_node_ = JSGraph::ConstantNoHole_ObjectRef(
+    pub unsafe fn create_native_context_node(this: *mut Self) {
+        (*this).native_context_node = JSGraph::constant_no_hole_object_ref(
             Self::jsgraph(this),
             Self::native_context(this).base.base.base,
             Self::broker(this),
@@ -1568,101 +1437,103 @@ impl BytecodeGraphBuilder {
     }
 
     /// Builder for loading a native context field.
-    pub unsafe fn BuildLoadNativeContextField(this: *mut Self, index: i32) -> *mut Node {
-        let result = Self::NewNode(
+    pub unsafe fn build_load_native_context_field(this: *mut Self, index: i32) -> *mut Node {
+        let result = Self::new_node(
             this,
-            JSOperatorBuilder::LoadContextNoCell(Self::javascript(this), 0, index as usize, true),
+            JSOperatorBuilder::load_context_no_cell(Self::javascript(this), 0, index as usize, true),
             false,
         );
-        NodeProperties::ReplaceContextInput(result, Self::native_context_node(this));
+        NodeProperties::replace_context_input(result, Self::native_context_node(this));
         result
     }
 
     /// Helper function for creating a feedback source containing type feedback
     /// vector and a feedback slot.
-    pub unsafe fn CreateFeedbackSource(this: *mut Self, slot_id: i32) -> FeedbackSource {
-        Self::CreateFeedbackSource_FeedbackSlot(this, FeedbackVector::ToSlot(slot_id as isize))
+    pub unsafe fn create_feedback_source(this: *mut Self, slot_id: i32) -> FeedbackSource {
+        Self::create_feedback_source_feedback_slot(this, FeedbackVector::to_slot(slot_id as isize))
     }
 
-    pub unsafe fn CreateFeedbackSource_FeedbackSlot(this: *mut Self, slot: FeedbackSlot) -> FeedbackSource {
-        rt::local!(v_1, FeedbackSource);
-        FeedbackSource::ctor(v_1, Self::feedback_vector(this), slot);
-        *v_1
+    pub unsafe fn create_feedback_source_feedback_slot(this: *mut Self, slot: FeedbackSlot) -> FeedbackSource {
+        rt::local!(v = FeedbackSource::construct_feedback_vector_ref(Self::feedback_vector(this), slot));
+        *v
     }
 
-    pub unsafe fn CreateFeedbackSourceForOperand(this: *mut Self, operand_index: i32) -> FeedbackSource {
-        Self::CreateFeedbackSource(
+    pub unsafe fn create_feedback_source_for_operand(this: *mut Self, operand_index: i32) -> FeedbackSource {
+        Self::create_feedback_source(
             this,
-            BytecodeArrayIterator::GetFeedbackSlotOperand(Self::bytecode_iterator(this), operand_index) as i32,
+            BytecodeArrayIterator::get_feedback_slot_operand(Self::bytecode_iterator(this), operand_index) as i32,
         )
     }
 
     /// Creates a graph by visiting bytecodes.
-    pub unsafe fn CreateGraph(this: *mut Self) {
-        let _pos_scope = rt::scoped(SourcePositionTable_Scope::new((*this).source_positions_, (*this).start_position_));
-        if !(*this).node_origins_.is_null() {
-            Self::AddBytecodePositionDecorator(this);
+    pub unsafe fn create_graph(this: *mut Self) {
+        let _pos_scope = rt::scoped(SourcePositionTableScope::new((*this).source_positions, (*this).start_position));
+        if !(*this).node_origins.is_null() {
+            Self::add_bytecode_position_decorator(this);
         }
         // Set up the basic structure of the graph. Outputs for {Start} are the formal
         // parameters (including the receiver) plus new target, number of arguments,
         // context and closure.
-        let start_output_arity = StartNode::OutputArityForFormalParameterCount(BytecodeArrayRef::parameter_count(
+        let start_output_arity = StartNode::output_arity_for_formal_parameter_count(BytecodeArrayRef::parameter_count(
             &Self::bytecode_array(this),
         ) as i32);
-        TFGraph::SetStart(
+        TFGraph::set_start(
             Self::graph(this),
-            TFGraph::NewNode(Self::graph(this), CommonOperatorBuilder::Start(Self::common(this), start_output_arity)),
+            TFGraph::new_node_2(
+                Self::graph(this),
+                CommonOperatorBuilder::start(Self::common(this), start_output_arity),
+            ),
         );
-        rt::local!(env, BytecodeGraphBuilder_Environment);
-        BytecodeGraphBuilder_Environment::ctor_BytecodeGraphBuilder_ptr(
-            env,
-            this,
-            BytecodeArrayRef::register_count(&Self::bytecode_array(this)),
-            BytecodeArrayRef::parameter_count(&Self::bytecode_array(this)) as i32,
-            BytecodeArrayRef::incoming_new_target_or_generator_register(&Self::bytecode_array(this)),
-            TFGraph::start(Self::graph(this)),
+        rt::local!(
+            env = BytecodeGraphBuilderEnvironment::construct_with_builder(
+                this,
+                BytecodeArrayRef::register_count(&Self::bytecode_array(this)),
+                BytecodeArrayRef::parameter_count(&Self::bytecode_array(this)) as i32,
+                BytecodeArrayRef::incoming_new_target_or_generator_register(&Self::bytecode_array(this)),
+                TFGraph::start(Self::graph(this))
+            )
         );
         Self::set_environment(this, env);
-        Self::CreateFeedbackVectorNode(this);
-        Self::CreateNativeContextNode(this);
-        Self::VisitBytecodes(this);
+        Self::create_feedback_vector_node(this);
+        Self::create_native_context_node(this);
+        Self::visit_bytecodes(this);
         // Finish the basic structure of the graph.
-        let input_count = ZoneVector::<*mut Node>::size(&raw const (*this).exit_controls_) as i32;
-        let inputs = ZoneVector::<*mut Node>::front(&raw mut (*this).exit_controls_);
-        let end = TFGraph::NewNode_i32(
+        let input_count = ZoneVector::<*mut Node>::size(&raw const (*this).exit_controls) as i32;
+        let inputs = ZoneVector::<*mut Node>::front(&raw mut (*this).exit_controls);
+        let end = TFGraph::new_node_with_input_count(
             Self::graph(this),
-            CommonOperatorBuilder::End(Self::common(this), input_count as usize),
+            CommonOperatorBuilder::end(Self::common(this), input_count as usize),
             input_count,
             inputs,
             false,
         );
-        TFGraph::SetEnd(Self::graph(this), end);
-        if !(*this).node_origins_.is_null() {
-            Self::RemoveBytecodePositionDecorator(this);
+        TFGraph::set_end(Self::graph(this), end);
+        if !(*this).node_origins.is_null() {
+            Self::remove_bytecode_position_decorator(this);
         }
     }
 
     /// Prepare information for eager deoptimization. This information is carried
     /// by dedicated {Checkpoint} nodes that are wired into the effect chain.
     /// Conceptually this frame state is "before" a given operation.
-    pub unsafe fn PrepareEagerCheckpoint(this: *mut Self) {
+    pub unsafe fn prepare_eager_checkpoint(this: *mut Self) {
         if Self::needs_eager_checkpoint(this) {
             // Create an explicit checkpoint node for before the operation. This only
             // needs to happen if we aren't effect-dominated by a {Checkpoint} already.
             Self::mark_as_needing_eager_checkpoint(this, false);
-            let node = Self::NewNode(this, CommonOperatorBuilder::Checkpoint(Self::common(this)), false);
+            let node = Self::new_node(this, CommonOperatorBuilder::checkpoint(Self::common(this)), false);
             let bailout_id = BytecodeOffset::new(BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)));
-            let liveness_before = BytecodeAnalysis::GetInLivenessFor(
+            let liveness_before = BytecodeAnalysis::get_in_liveness_for(
                 Self::bytecode_analysis(this),
                 BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
             );
-            let frame_state_before = BytecodeGraphBuilder_Environment::Checkpoint(
+            let frame_state_before = BytecodeGraphBuilderEnvironment::checkpoint(
                 Self::environment(this),
                 bailout_id,
-                OutputFrameStateCombine::Ignore(),
+                OutputFrameStateCombine::ignore(),
                 liveness_before,
             );
-            NodeProperties::ReplaceFrameStateInput(node, frame_state_before);
+            NodeProperties::replace_frame_state_input(node, frame_state_before);
         }
     }
 
@@ -1670,29 +1541,29 @@ impl BytecodeGraphBuilder {
     /// to the given node and the output value produced by the node is combined.
     ///
     /// The low-level chokepoint - use the variants below instead.
-    pub unsafe fn PrepareFrameState_BytecodeOffset(
+    pub unsafe fn prepare_frame_state_with_bailout_id(
         this: *mut Self,
         node: *mut Node,
         combine: OutputFrameStateCombine,
         bailout_id: BytecodeOffset,
         liveness: *const BytecodeLivenessState,
     ) {
-        if OperatorProperties::HasFrameStateInput(Node::op(node)) {
+        if OperatorProperties::has_frame_state_input(Node::op(node)) {
             // Add the frame state for after the operation. The node in question has
             // already been created and had a {Dead} frame state input up until now.
             let frame_state_after =
-                BytecodeGraphBuilder_Environment::Checkpoint(Self::environment(this), bailout_id, combine, liveness);
-            NodeProperties::ReplaceFrameStateInput(node, frame_state_after);
+                BytecodeGraphBuilderEnvironment::checkpoint(Self::environment(this), bailout_id, combine, liveness);
+            NodeProperties::replace_frame_state_input(node, frame_state_after);
         }
     }
 
     /// Advance {bytecode_iterator} to the given offset. If possible, also advance
     /// {source_position_iterator} while updating the source position table.
-    pub unsafe fn AdvanceIteratorsTo(this: *mut Self, bytecode_offset: i32) {
+    pub unsafe fn advance_iterators_to(this: *mut Self, bytecode_offset: i32) {
         while BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)) != bytecode_offset {
             let current_offset = BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this));
-            Self::UpdateSourceAndBytecodePosition(this, current_offset);
-            BytecodeArrayIterator::Advance(Self::bytecode_iterator(this));
+            Self::update_source_and_bytecode_position(this, current_offset);
+            BytecodeArrayIterator::advance(Self::bytecode_iterator(this));
         }
     }
 }
@@ -1705,194 +1576,182 @@ impl BytecodeGraphBuilder {
 /// the source position can be achieved.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeGraphBuilder_OsrIteratorState {
-    pub graph_builder_: *mut BytecodeGraphBuilder,
-    pub saved_states_: ZoneStack<BytecodeGraphBuilder_OsrIteratorState_IteratorsStates>,
+pub struct OsrIteratorState {
+    pub graph_builder: *mut BytecodeGraphBuilder,
+    pub saved_states: ZoneStack<IteratorsStates>,
 }
 
-impl rt::Destroy for BytecodeGraphBuilder_OsrIteratorState {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut BytecodeGraphBuilder_OsrIteratorState) {
-        BytecodeGraphBuilder_OsrIteratorState::dtor(this)
-    }
-}
-
-impl BytecodeGraphBuilder_OsrIteratorState {
+impl OsrIteratorState {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        ZoneStack::<BytecodeGraphBuilder_OsrIteratorState_IteratorsStates>::dtor::<12, 12>(
-            &raw mut (*this).saved_states_,
-        );
+    pub unsafe fn destroy(this: *mut Self) {
+        ZoneStack::<IteratorsStates>::destroy::<12, 12>(&raw mut (*this).saved_states);
     }
+}
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IteratorsStates {
+    pub exception_handler_index: u32,
+    pub source_iterator_state: IndexAndPositionState,
+}
+
+impl IteratorsStates {
+    #[inline]
+    pub unsafe fn new(exception_handler_index: u32, source_iterator_state: IndexAndPositionState) -> Self {
+        Self { exception_handler_index, source_iterator_state }
+    }
+}
+
+impl OsrIteratorState {
     #[inline]
     pub unsafe fn new(graph_builder: *mut BytecodeGraphBuilder) -> Self {
         Self {
-            graph_builder_: graph_builder,
-            saved_states_: ZoneStack::<BytecodeGraphBuilder_OsrIteratorState_IteratorsStates>::new(
-                BytecodeGraphBuilder::local_zone(graph_builder),
-            ),
+            graph_builder,
+            saved_states: ZoneStack::<IteratorsStates>::new(BytecodeGraphBuilder::local_zone(graph_builder)),
         }
     }
 
     #[inline]
-    pub unsafe fn ProcessOsrPrelude(this: *mut Self) {
-        let mut outer_loop_offsets = ZoneVector::<i32>::new(BytecodeGraphBuilder::local_zone((*this).graph_builder_));
+    pub unsafe fn process_osr_prelude(this: *mut Self) {
+        let mut outer_loop_offsets = ZoneVector::<i32>::new(BytecodeGraphBuilder::local_zone((*this).graph_builder));
         let osr_entry =
-            BytecodeAnalysis::osr_entry_point(BytecodeGraphBuilder::bytecode_analysis((*this).graph_builder_));
+            BytecodeAnalysis::osr_entry_point(BytecodeGraphBuilder::bytecode_analysis((*this).graph_builder));
         // We find here the outermost loop which contains the OSR loop.
         let mut outermost_loop_offset = osr_entry;
         while {
-            outermost_loop_offset = LoopInfo::parent_offset(BytecodeAnalysis::GetLoopInfoFor(
-                BytecodeGraphBuilder::bytecode_analysis((*this).graph_builder_),
+            outermost_loop_offset = LoopInfo::parent_offset(BytecodeAnalysis::get_loop_info_for(
+                BytecodeGraphBuilder::bytecode_analysis((*this).graph_builder),
                 outermost_loop_offset,
             ));
             outermost_loop_offset
         } != -1
         {
-            ZoneVector::<i32>::internal_push_back_T_8c5cf(
-                &raw mut outer_loop_offsets,
-                &raw const outermost_loop_offset,
-            );
+            ZoneVector::<i32>::push_back(&raw mut outer_loop_offsets, &raw const outermost_loop_offset);
         }
         outermost_loop_offset = if ZoneVector::<i32>::empty(&raw const outer_loop_offsets) {
             osr_entry
         } else {
             *ZoneVector::<i32>::back(&raw mut outer_loop_offsets)
         };
-        BytecodeGraphBuilder::AdvanceIteratorsTo((*this).graph_builder_, outermost_loop_offset);
+        BytecodeGraphBuilder::advance_iterators_to((*this).graph_builder, outermost_loop_offset);
         // We save some iterators states at the offsets of the loop headers of the
         // outer loops (the ones containing the OSR loop). They will be used for
         // jumping back in the bytecode.
         let mut it = ZoneVector::<i32>::crbegin(&raw const outer_loop_offsets);
-        while __Cr_op_ne_T_T_222_31f13::<i32>(it, ZoneVector::<i32>::crend(&raw const outer_loop_offsets)) {
-            BytecodeGraphBuilder::AdvanceIteratorsTo((*this).graph_builder_, *it.__Cr_op_deref_const_6831b());
-            BytecodeGraphBuilder::ExitThenEnterExceptionHandlers(
-                (*this).graph_builder_,
-                BytecodeArrayIterator::current_offset(BytecodeGraphBuilder::bytecode_iterator((*this).graph_builder_)),
+        while ne::<i32>(it, ZoneVector::<i32>::crend(&raw const outer_loop_offsets)) {
+            BytecodeGraphBuilder::advance_iterators_to((*this).graph_builder, *it.deref_2());
+            BytecodeGraphBuilder::exit_then_enter_exception_handlers(
+                (*this).graph_builder,
+                BytecodeArrayIterator::current_offset(BytecodeGraphBuilder::bytecode_iterator((*this).graph_builder)),
             );
-            stack_IteratorsStates_0fee::__Cr_push_T_bdb95::<12>(
-                &raw mut (*this).saved_states_.base,
-                &mut BytecodeGraphBuilder_OsrIteratorState_IteratorsStates::new(
-                    BytecodeGraphBuilder::current_exception_handler((*this).graph_builder_),
-                    SourcePositionTableIterator::GetState(BytecodeGraphBuilder::source_position_iterator(
-                        (*this).graph_builder_,
+            StackIteratorsStates::push_move_move_3::<12>(
+                &raw mut (*this).saved_states.base,
+                &mut IteratorsStates::new(
+                    BytecodeGraphBuilder::current_exception_handler((*this).graph_builder),
+                    SourcePositionTableIterator::get_state(BytecodeGraphBuilder::source_position_iterator(
+                        (*this).graph_builder,
                     )),
                 ),
             );
-            reverse_iterator::<*const i32>::__Cr_op_inc_f7f1b(&raw mut it);
+            reverse_iterator::<*const i32>::inc_2(&raw mut it);
         }
         // Finishing by advancing to the OSR entry
-        BytecodeGraphBuilder::AdvanceIteratorsTo((*this).graph_builder_, osr_entry);
+        BytecodeGraphBuilder::advance_iterators_to((*this).graph_builder, osr_entry);
         // Enters all remaining exception handler which end before the OSR loop
-        // so that on next call of VisitSingleBytecode they will get popped from
+        // so that on next call of visit_single_bytecode they will get popped from
         // the exception handlers stack.
-        BytecodeGraphBuilder::ExitThenEnterExceptionHandlers((*this).graph_builder_, osr_entry);
+        BytecodeGraphBuilder::exit_then_enter_exception_handlers((*this).graph_builder, osr_entry);
         BytecodeGraphBuilder::set_currently_peeled_loop_offset(
-            (*this).graph_builder_,
-            LoopInfo::parent_offset(BytecodeAnalysis::GetLoopInfoFor(
-                BytecodeGraphBuilder::bytecode_analysis((*this).graph_builder_),
+            (*this).graph_builder,
+            LoopInfo::parent_offset(BytecodeAnalysis::get_loop_info_for(
+                BytecodeGraphBuilder::bytecode_analysis((*this).graph_builder),
                 osr_entry,
             )),
         );
     }
 
     #[inline]
-    pub unsafe fn RestoreState(this: *mut Self, target_offset: i32, new_parent_offset: i32) {
-        BytecodeArrayIterator::SetOffset(
-            BytecodeGraphBuilder::bytecode_iterator((*this).graph_builder_),
+    pub unsafe fn restore_state(this: *mut Self, target_offset: i32, new_parent_offset: i32) {
+        BytecodeArrayIterator::set_offset(
+            BytecodeGraphBuilder::bytecode_iterator((*this).graph_builder),
             target_offset,
         );
         // In case of a return, we must not build loop exits for
         // not-yet-built outer loops.
-        BytecodeGraphBuilder::set_currently_peeled_loop_offset((*this).graph_builder_, new_parent_offset);
-        let saved_state = *stack_IteratorsStates_0fee::__Cr_top_ce181::<12>(&raw mut (*this).saved_states_.base);
-        SourcePositionTableIterator::RestoreState(
-            BytecodeGraphBuilder::source_position_iterator((*this).graph_builder_),
-            &raw const saved_state.source_iterator_state_,
+        BytecodeGraphBuilder::set_currently_peeled_loop_offset((*this).graph_builder, new_parent_offset);
+        let saved_state = *StackIteratorsStates::top_2::<12>(&raw mut (*this).saved_states.base);
+        SourcePositionTableIterator::restore_state(
+            BytecodeGraphBuilder::source_position_iterator((*this).graph_builder),
+            &raw const saved_state.source_iterator_state,
         );
-        BytecodeGraphBuilder::set_current_exception_handler(
-            (*this).graph_builder_,
-            saved_state.exception_handler_index_,
-        );
-        stack_IteratorsStates_0fee::__Cr_pop_ab3a7::<12>(&raw mut (*this).saved_states_.base);
+        BytecodeGraphBuilder::set_current_exception_handler((*this).graph_builder, saved_state.exception_handler_index);
+        StackIteratorsStates::pop::<12>(&raw mut (*this).saved_states.base);
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGraphBuilder_OsrIteratorState_IteratorsStates {
-    pub exception_handler_index_: u32,
-    pub source_iterator_state_: SourcePositionTableIterator_IndexAndPositionState,
-}
-
-impl BytecodeGraphBuilder_OsrIteratorState_IteratorsStates {
-    #[inline]
-    pub unsafe fn new(
-        exception_handler_index: u32,
-        source_iterator_state: SourcePositionTableIterator_IndexAndPositionState,
-    ) -> Self {
-        Self { exception_handler_index_: exception_handler_index, source_iterator_state_: source_iterator_state }
-    }
+impl rt::Destroy for OsrIteratorState {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OsrIteratorState) { OsrIteratorState::destroy(this) }
 }
 
 impl BytecodeGraphBuilder {
-    pub unsafe fn RemoveMergeEnvironmentsBeforeOffset(this: *mut Self, limit_offset: i32) {
-        if !map_i32_916d::empty(&raw const (*this).merge_environments_.base) {
-            let mut it = map_i32_916d::begin(&raw mut (*this).merge_environments_.base);
-            let stop_it = map_i32_916d::end(&raw mut (*this).merge_environments_.base);
-            while __Cr_op_ne_T_T_c0603::<i32, *mut BytecodeGraphBuilder_Environment, __tree_node_b798>(it, stop_it)
-                && (*__map_iterator::<__tree_iterator_b9ff>::__Cr_op_arrow_const_f7497(&raw const it)).first
-                    <= limit_offset
+    pub unsafe fn remove_merge_environments_before_offset(this: *mut Self, limit_offset: i32) {
+        if !MapBytecodeGraphBuilderEnvironment::empty(&raw const (*this).merge_environments.base) {
+            let mut it = MapBytecodeGraphBuilderEnvironment::begin(&raw mut (*this).merge_environments.base);
+            let stop_it = MapBytecodeGraphBuilderEnvironment::end(&raw mut (*this).merge_environments.base);
+            while map::ne::<i32, *mut BytecodeGraphBuilderEnvironment, TreeNodeBytecodeGraphBuilderEnvironment>(
+                it, stop_it,
+            ) && (*__map_iterator::<TreeIteratorBytecodeGraphBuilderEnvironment>::arrow(&raw const it)).first
+                <= limit_offset
             {
-                it = map_i32_916d::erase(&raw mut (*this).merge_environments_.base, it);
+                it = MapBytecodeGraphBuilderEnvironment::erase(&raw mut (*this).merge_environments.base, it);
             }
         }
     }
 
     /// Helpers for building the implicit FunctionEntry and IterationBody
     /// StackChecks.
-    pub unsafe fn BuildFunctionEntryStackCheck(this: *mut Self) {
+    pub unsafe fn build_function_entry_stack_check(this: *mut Self) {
         if !Self::skip_first_stack_check(this) {
-            let node = Self::NewNode(
+            let node = Self::new_node(
                 this,
-                JSOperatorBuilder::StackCheck(Self::javascript(this), stack_check_kind::kJSFunctionEntry),
+                JSOperatorBuilder::stack_check(Self::javascript(this), StackCheckKind::JSFunctionEntry),
                 false,
             );
-            Self::PrepareFrameStateForFunctionEntryStackCheck(this, node);
+            Self::prepare_frame_state_for_function_entry_stack_check(this, node);
         }
     }
 
-    pub unsafe fn BuildIterationBodyStackCheck(this: *mut Self) {
-        if (*v8_flags.p()).disable_loop_stack_checks.to_bool() {
+    pub unsafe fn build_iteration_body_stack_check(this: *mut Self) {
+        if (*V8_FLAGS.p()).disable_loop_stack_checks.to_bool() {
             return;
         }
-        let node = Self::NewNode(
+        let node = Self::new_node(
             this,
-            JSOperatorBuilder::StackCheck(Self::javascript(this), stack_check_kind::kJSIterationBody),
+            JSOperatorBuilder::stack_check(Self::javascript(this), StackCheckKind::JSIterationBody),
             false,
         );
-        BytecodeGraphBuilder_Environment::RecordAfterState(
+        BytecodeGraphBuilderEnvironment::record_after_state(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn BuildOSREntryStackCheck(this: *mut Self) {
-        let node = Self::NewNode(
+    pub unsafe fn build_osr_entry_stack_check(this: *mut Self) {
+        let node = Self::new_node(
             this,
-            JSOperatorBuilder::StackCheck(Self::javascript(this), stack_check_kind::kJSFunctionEntry),
+            JSOperatorBuilder::stack_check(Self::javascript(this), StackCheckKind::JSFunctionEntry),
             false,
         );
-        Self::PrepareFrameStateForOSREntryStackCheck(this, node);
+        Self::prepare_frame_state_for_osr_entry_stack_check(this, node);
     }
 
     /// We will iterate through the OSR loop, then its parent, and so on
     /// until we have reached the outmost loop containing the OSR loop. We do
     /// not generate nodes for anything before the outermost loop.
-    pub unsafe fn AdvanceToOsrEntryAndPeelLoops(this: *mut Self) {
-        BytecodeGraphBuilder_Environment::FillWithOsrValues(Self::environment(this));
+    pub unsafe fn advance_to_osr_entry_and_peel_loops(this: *mut Self) {
+        BytecodeGraphBuilderEnvironment::fill_with_osr_values(Self::environment(this));
         // The entry stack check has to happen *before* initialising the OSR prelude;
         // it has to happen before setting up exception handlers, so that the
         // optimized code can't accidentally catch a failingstack with a OSR-ed loop
@@ -1903,16 +1762,15 @@ impl BytecodeGraphBuilder {
         //   } catch {
         //     // Ignore failed stack check.
         //   }
-        Self::BuildOSREntryStackCheck(this);
-        let mut iterator_states = BytecodeGraphBuilder_OsrIteratorState::new(this);
-        let _iterator_states = rt::guard(&raw mut iterator_states);
-        BytecodeGraphBuilder_OsrIteratorState::ProcessOsrPrelude(&raw mut iterator_states);
+        Self::build_osr_entry_stack_check(this);
+        rt::scoped!(OsrIteratorState, iterator_states = OsrIteratorState::new(this));
+        OsrIteratorState::process_osr_prelude(&raw mut iterator_states);
         let osr_entry = BytecodeAnalysis::osr_entry_point(Self::bytecode_analysis(this));
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
             osr_entry,
+            c"bytecode_iterator().current_offset() == osr_entry"
         );
-        rt::check!(_cmp, V8_Fatal, c"bytecode_iterator().current_offset() == osr_entry");
         // Suppose we have n nested loops, loop_0 being the outermost one, and
         // loop_n being the OSR loop. We start iterating the bytecode at the header
         // of loop_n (the OSR loop), and then we peel the part of the body of
@@ -1927,31 +1785,34 @@ impl BytecodeGraphBuilder {
         // parent loop entirely, and so on.
 
         let mut current_parent_offset =
-            LoopInfo::parent_offset(BytecodeAnalysis::GetLoopInfoFor(Self::bytecode_analysis(this), osr_entry));
+            LoopInfo::parent_offset(BytecodeAnalysis::get_loop_info_for(Self::bytecode_analysis(this), osr_entry));
         while current_parent_offset != -1 {
             let current_parent_loop =
-                BytecodeAnalysis::GetLoopInfoFor(Self::bytecode_analysis(this), current_parent_offset);
+                BytecodeAnalysis::get_loop_info_for(Self::bytecode_analysis(this), current_parent_offset);
             // We iterate until the back edge of the parent loop, which we detect by
             // the offset that the JumpLoop targets.
             while !BytecodeArrayIterator::done(Self::bytecode_iterator(this)) {
-                if BytecodeArrayIterator::current_bytecode(Self::bytecode_iterator(this)) == bytecode::kJumpLoop
-                    && BytecodeArrayIterator::GetJumpTargetOffset(Self::bytecode_iterator(this))
+                if matches!(BytecodeArrayIterator::current_bytecode(Self::bytecode_iterator(this)), Bytecode::JumpLoop)
+                    && BytecodeArrayIterator::get_jump_target_offset(Self::bytecode_iterator(this))
                         == current_parent_offset
                 {
                     // Reached the end of the current parent loop.
                     break;
                 }
-                Self::VisitSingleBytecode(this);
-                BytecodeArrayIterator::Advance(Self::bytecode_iterator(this));
+                Self::visit_single_bytecode(this);
+                BytecodeArrayIterator::advance(Self::bytecode_iterator(this));
             }
             // We also need to take care of the merge environments and exceptions
             // handlers here because the omitted JumpLoop bytecode can still be the
             // target of jumps or the first bytecode after a try block.
-            Self::ExitThenEnterExceptionHandlers(
+            Self::exit_then_enter_exception_handlers(
                 this,
                 BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
             );
-            Self::SwitchToMergeEnvironment(this, BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)));
+            Self::switch_to_merge_environment(
+                this,
+                BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
+            );
             // This jump is the jump of our parent loop, which is not yet created.
             // So we do not build the jump nodes, but restore the bytecode and the
             // SourcePosition iterators to the values they had when we were visiting
@@ -1964,11 +1825,11 @@ impl BytecodeGraphBuilder {
             // Completely clearing the environment is not possible because merge
             // environments for forward jumps out of the loop need to be preserved
             // (e.g. a return or a labeled break in the middle of a loop).
-            Self::RemoveMergeEnvironmentsBeforeOffset(
+            Self::remove_merge_environments_before_offset(
                 this,
                 BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
             );
-            BytecodeGraphBuilder_OsrIteratorState::RestoreState(
+            OsrIteratorState::restore_state(
                 &raw mut iterator_states,
                 current_parent_offset,
                 LoopInfo::parent_offset(current_parent_loop),
@@ -1977,1419 +1838,1419 @@ impl BytecodeGraphBuilder {
         }
     }
 
-    pub unsafe fn VisitSingleBytecode(this: *mut Self) {
-        TickCounter::TickAndMaybeEnterSafepoint((*this).tick_counter_);
+    pub unsafe fn visit_single_bytecode(this: *mut Self) {
+        TickCounter::tick_and_maybe_enter_safepoint((*this).tick_counter);
         let current_offset = BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this));
-        Self::UpdateSourceAndBytecodePosition(this, current_offset);
-        Self::ExitThenEnterExceptionHandlers(this, current_offset);
-        Self::SwitchToMergeEnvironment(this, current_offset);
+        Self::update_source_and_bytecode_position(this, current_offset);
+        Self::exit_then_enter_exception_handlers(this, current_offset);
+        Self::switch_to_merge_environment(this, current_offset);
         if !Self::environment(this).is_null() {
-            Self::BuildLoopHeaderEnvironment(this, current_offset);
+            Self::build_loop_header_environment(this, current_offset);
             match BytecodeArrayIterator::current_bytecode(Self::bytecode_iterator(this)) {
-                bytecode::kWide => {
-                    Self::VisitWide(this);
+                Bytecode::Wide => {
+                    Self::visit_wide(this);
                 }
-                bytecode::kExtraWide => {
-                    Self::VisitExtraWide(this);
+                Bytecode::ExtraWide => {
+                    Self::visit_extra_wide(this);
                 }
-                bytecode::kDebugBreakWide => {
-                    Self::VisitDebugBreakWide(this);
+                Bytecode::DebugBreakWide => {
+                    Self::visit_debug_break_wide(this);
                 }
-                bytecode::kDebugBreakExtraWide => {
-                    Self::VisitDebugBreakExtraWide(this);
+                Bytecode::DebugBreakExtraWide => {
+                    Self::visit_debug_break_extra_wide(this);
                 }
-                bytecode::kDebugBreak0 => {
-                    Self::VisitDebugBreak0(this);
+                Bytecode::DebugBreak0 => {
+                    Self::visit_debug_break0(this);
                 }
-                bytecode::kDebugBreak1 => {
-                    Self::VisitDebugBreak1(this);
+                Bytecode::DebugBreak1 => {
+                    Self::visit_debug_break1(this);
                 }
-                bytecode::kDebugBreak2 => {
-                    Self::VisitDebugBreak2(this);
+                Bytecode::DebugBreak2 => {
+                    Self::visit_debug_break2(this);
                 }
-                bytecode::kDebugBreak3 => {
-                    Self::VisitDebugBreak3(this);
+                Bytecode::DebugBreak3 => {
+                    Self::visit_debug_break3(this);
                 }
-                bytecode::kDebugBreak4 => {
-                    Self::VisitDebugBreak4(this);
+                Bytecode::DebugBreak4 => {
+                    Self::visit_debug_break4(this);
                 }
-                bytecode::kDebugBreak5 => {
-                    Self::VisitDebugBreak5(this);
+                Bytecode::DebugBreak5 => {
+                    Self::visit_debug_break5(this);
                 }
-                bytecode::kDebugBreak6 => {
-                    Self::VisitDebugBreak6(this);
+                Bytecode::DebugBreak6 => {
+                    Self::visit_debug_break6(this);
                 }
-                bytecode::kLdar => {
-                    Self::VisitLdar(this);
+                Bytecode::Ldar => {
+                    Self::visit_ldar(this);
                 }
-                bytecode::kLdaZero => {
-                    Self::VisitLdaZero(this);
+                Bytecode::LdaZero => {
+                    Self::visit_lda_zero(this);
                 }
-                bytecode::kLdaSmi => {
-                    Self::VisitLdaSmi(this);
+                Bytecode::LdaSmi => {
+                    Self::visit_lda_smi(this);
                 }
-                bytecode::kLdaUndefined => {
-                    Self::VisitLdaUndefined(this);
+                Bytecode::LdaUndefined => {
+                    Self::visit_lda_undefined(this);
                 }
-                bytecode::kLdaNull => {
-                    Self::VisitLdaNull(this);
+                Bytecode::LdaNull => {
+                    Self::visit_lda_null(this);
                 }
-                bytecode::kLdaTheHole => {
-                    Self::VisitLdaTheHole(this);
+                Bytecode::LdaTheHole => {
+                    Self::visit_lda_the_hole(this);
                 }
-                bytecode::kLdaTdzHole => {
-                    Self::VisitLdaTdzHole(this);
+                Bytecode::LdaTdzHole => {
+                    Self::visit_lda_tdz_hole(this);
                 }
-                bytecode::kLdaTrue => {
-                    Self::VisitLdaTrue(this);
+                Bytecode::LdaTrue => {
+                    Self::visit_lda_true(this);
                 }
-                bytecode::kLdaFalse => {
-                    Self::VisitLdaFalse(this);
+                Bytecode::LdaFalse => {
+                    Self::visit_lda_false(this);
                 }
-                bytecode::kLdaConstant => {
-                    Self::VisitLdaConstant(this);
+                Bytecode::LdaConstant => {
+                    Self::visit_lda_constant(this);
                 }
-                bytecode::kLdaContextSlotNoCell => {
-                    Self::VisitLdaContextSlotNoCell(this);
+                Bytecode::LdaContextSlotNoCell => {
+                    Self::visit_lda_context_slot_no_cell(this);
                 }
-                bytecode::kLdaContextSlot => {
-                    Self::VisitLdaContextSlot(this);
+                Bytecode::LdaContextSlot => {
+                    Self::visit_lda_context_slot(this);
                 }
-                bytecode::kLdaImmutableContextSlot => {
-                    Self::VisitLdaImmutableContextSlot(this);
+                Bytecode::LdaImmutableContextSlot => {
+                    Self::visit_lda_immutable_context_slot(this);
                 }
-                bytecode::kLdaCurrentContextSlotNoCell => {
-                    Self::VisitLdaCurrentContextSlotNoCell(this);
+                Bytecode::LdaCurrentContextSlotNoCell => {
+                    Self::visit_lda_current_context_slot_no_cell(this);
                 }
-                bytecode::kLdaCurrentContextSlot => {
-                    Self::VisitLdaCurrentContextSlot(this);
+                Bytecode::LdaCurrentContextSlot => {
+                    Self::visit_lda_current_context_slot(this);
                 }
-                bytecode::kLdaImmutableCurrentContextSlot => {
-                    Self::VisitLdaImmutableCurrentContextSlot(this);
+                Bytecode::LdaImmutableCurrentContextSlot => {
+                    Self::visit_lda_immutable_current_context_slot(this);
                 }
-                bytecode::kStar => {
-                    Self::VisitStar(this);
+                Bytecode::Star => {
+                    Self::visit_star(this);
                 }
-                bytecode::kMov => {
-                    Self::VisitMov(this);
+                Bytecode::Mov => {
+                    Self::visit_mov(this);
                 }
-                bytecode::kPushContext => {
-                    Self::VisitPushContext(this);
+                Bytecode::PushContext => {
+                    Self::visit_push_context(this);
                 }
-                bytecode::kPopContext => {
-                    Self::VisitPopContext(this);
+                Bytecode::PopContext => {
+                    Self::visit_pop_context(this);
                 }
-                bytecode::kTestReferenceEqual => {
-                    Self::VisitTestReferenceEqual(this);
+                Bytecode::TestReferenceEqual => {
+                    Self::visit_test_reference_equal(this);
                 }
-                bytecode::kTestUndetectable => {
-                    Self::VisitTestUndetectable(this);
+                Bytecode::TestUndetectable => {
+                    Self::visit_test_undetectable(this);
                 }
-                bytecode::kTestNull => {
-                    Self::VisitTestNull(this);
+                Bytecode::TestNull => {
+                    Self::visit_test_null(this);
                 }
-                bytecode::kTestUndefined => {
-                    Self::VisitTestUndefined(this);
+                Bytecode::TestUndefined => {
+                    Self::visit_test_undefined(this);
                 }
-                bytecode::kTestTypeOf => {
-                    Self::VisitTestTypeOf(this);
+                Bytecode::TestTypeOf => {
+                    Self::visit_test_type_of(this);
                 }
-                bytecode::kLdaGlobal => {
-                    Self::VisitLdaGlobal(this);
+                Bytecode::LdaGlobal => {
+                    Self::visit_lda_global(this);
                 }
-                bytecode::kLdaGlobalInsideTypeof => {
-                    Self::VisitLdaGlobalInsideTypeof(this);
+                Bytecode::LdaGlobalInsideTypeof => {
+                    Self::visit_lda_global_inside_typeof(this);
                 }
-                bytecode::kStaGlobal => {
-                    Self::VisitStaGlobal(this);
+                Bytecode::StaGlobal => {
+                    Self::visit_sta_global(this);
                 }
-                bytecode::kStaContextSlotNoCell => {
-                    Self::VisitStaContextSlotNoCell(this);
+                Bytecode::StaContextSlotNoCell => {
+                    Self::visit_sta_context_slot_no_cell(this);
                 }
-                bytecode::kStaCurrentContextSlotNoCell => {
-                    Self::VisitStaCurrentContextSlotNoCell(this);
+                Bytecode::StaCurrentContextSlotNoCell => {
+                    Self::visit_sta_current_context_slot_no_cell(this);
                 }
-                bytecode::kStaContextSlot => {
-                    Self::VisitStaContextSlot(this);
+                Bytecode::StaContextSlot => {
+                    Self::visit_sta_context_slot(this);
                 }
-                bytecode::kStaCurrentContextSlot => {
-                    Self::VisitStaCurrentContextSlot(this);
+                Bytecode::StaCurrentContextSlot => {
+                    Self::visit_sta_current_context_slot(this);
                 }
-                bytecode::kLdaLookupSlot => {
-                    Self::VisitLdaLookupSlot(this);
+                Bytecode::LdaLookupSlot => {
+                    Self::visit_lda_lookup_slot(this);
                 }
-                bytecode::kLdaLookupContextSlotNoCell => {
-                    Self::VisitLdaLookupContextSlotNoCell(this);
+                Bytecode::LdaLookupContextSlotNoCell => {
+                    Self::visit_lda_lookup_context_slot_no_cell(this);
                 }
-                bytecode::kLdaLookupContextSlot => {
-                    Self::VisitLdaLookupContextSlot(this);
+                Bytecode::LdaLookupContextSlot => {
+                    Self::visit_lda_lookup_context_slot(this);
                 }
-                bytecode::kLdaLookupGlobalSlot => {
-                    Self::VisitLdaLookupGlobalSlot(this);
+                Bytecode::LdaLookupGlobalSlot => {
+                    Self::visit_lda_lookup_global_slot(this);
                 }
-                bytecode::kLdaLookupSlotInsideTypeof => {
-                    Self::VisitLdaLookupSlotInsideTypeof(this);
+                Bytecode::LdaLookupSlotInsideTypeof => {
+                    Self::visit_lda_lookup_slot_inside_typeof(this);
                 }
-                bytecode::kLdaLookupContextSlotNoCellInsideTypeof => {
-                    Self::VisitLdaLookupContextSlotNoCellInsideTypeof(this);
+                Bytecode::LdaLookupContextSlotNoCellInsideTypeof => {
+                    Self::visit_lda_lookup_context_slot_no_cell_inside_typeof(this);
                 }
-                bytecode::kLdaLookupContextSlotInsideTypeof => {
-                    Self::VisitLdaLookupContextSlotInsideTypeof(this);
+                Bytecode::LdaLookupContextSlotInsideTypeof => {
+                    Self::visit_lda_lookup_context_slot_inside_typeof(this);
                 }
-                bytecode::kLdaLookupGlobalSlotInsideTypeof => {
-                    Self::VisitLdaLookupGlobalSlotInsideTypeof(this);
+                Bytecode::LdaLookupGlobalSlotInsideTypeof => {
+                    Self::visit_lda_lookup_global_slot_inside_typeof(this);
                 }
-                bytecode::kStaLookupSlot => {
-                    Self::VisitStaLookupSlot(this);
+                Bytecode::StaLookupSlot => {
+                    Self::visit_sta_lookup_slot(this);
                 }
-                bytecode::kGetNamedProperty => {
-                    Self::VisitGetNamedProperty(this);
+                Bytecode::GetNamedProperty => {
+                    Self::visit_get_named_property(this);
                 }
-                bytecode::kGetNamedPropertyFromSuper => {
-                    Self::VisitGetNamedPropertyFromSuper(this);
+                Bytecode::GetNamedPropertyFromSuper => {
+                    Self::visit_get_named_property_from_super(this);
                 }
-                bytecode::kGetKeyedProperty => {
-                    Self::VisitGetKeyedProperty(this);
+                Bytecode::GetKeyedProperty => {
+                    Self::visit_get_keyed_property(this);
                 }
-                bytecode::kGetEnumeratedKeyedProperty => {
-                    Self::VisitGetEnumeratedKeyedProperty(this);
+                Bytecode::GetEnumeratedKeyedProperty => {
+                    Self::visit_get_enumerated_keyed_property(this);
                 }
-                bytecode::kGetPrivateField => {
-                    Self::VisitGetPrivateField(this);
+                Bytecode::GetPrivateField => {
+                    Self::visit_get_private_field(this);
                 }
-                bytecode::kLdaModuleVariable => {
-                    Self::VisitLdaModuleVariable(this);
+                Bytecode::LdaModuleVariable => {
+                    Self::visit_lda_module_variable(this);
                 }
-                bytecode::kStaModuleVariable => {
-                    Self::VisitStaModuleVariable(this);
+                Bytecode::StaModuleVariable => {
+                    Self::visit_sta_module_variable(this);
                 }
-                bytecode::kSetNamedProperty => {
-                    Self::VisitSetNamedProperty(this);
+                Bytecode::SetNamedProperty => {
+                    Self::visit_set_named_property(this);
                 }
-                bytecode::kDefineNamedOwnProperty => {
-                    Self::VisitDefineNamedOwnProperty(this);
+                Bytecode::DefineNamedOwnProperty => {
+                    Self::visit_define_named_own_property(this);
                 }
-                bytecode::kDefineNamedOwnPropertyInLiteral => {
-                    Self::VisitDefineNamedOwnPropertyInLiteral(this);
+                Bytecode::DefineNamedOwnPropertyInLiteral => {
+                    Self::visit_define_named_own_property_in_literal(this);
                 }
-                bytecode::kSetKeyedProperty => {
-                    Self::VisitSetKeyedProperty(this);
+                Bytecode::SetKeyedProperty => {
+                    Self::visit_set_keyed_property(this);
                 }
-                bytecode::kDefineKeyedOwnProperty => {
-                    Self::VisitDefineKeyedOwnProperty(this);
+                Bytecode::DefineKeyedOwnProperty => {
+                    Self::visit_define_keyed_own_property(this);
                 }
-                bytecode::kStaInArrayLiteral => {
-                    Self::VisitStaInArrayLiteral(this);
+                Bytecode::StaInArrayLiteral => {
+                    Self::visit_sta_in_array_literal(this);
                 }
-                bytecode::kDefineKeyedOwnPropertyInLiteral => {
-                    Self::VisitDefineKeyedOwnPropertyInLiteral(this);
+                Bytecode::DefineKeyedOwnPropertyInLiteral => {
+                    Self::visit_define_keyed_own_property_in_literal(this);
                 }
-                bytecode::kSetPrototypeProperties => {
-                    Self::VisitSetPrototypeProperties(this);
+                Bytecode::SetPrototypeProperties => {
+                    Self::visit_set_prototype_properties(this);
                 }
-                bytecode::kSetPrivateField => {
-                    Self::VisitSetPrivateField(this);
+                Bytecode::SetPrivateField => {
+                    Self::visit_set_private_field(this);
                 }
-                bytecode::kAdd => {
-                    Self::VisitAdd(this);
+                Bytecode::Add => {
+                    Self::visit_add(this);
                 }
-                bytecode::kSub => {
-                    Self::VisitSub(this);
+                Bytecode::Sub => {
+                    Self::visit_sub(this);
                 }
-                bytecode::kMul => {
-                    Self::VisitMul(this);
+                Bytecode::Mul => {
+                    Self::visit_mul(this);
                 }
-                bytecode::kDiv => {
-                    Self::VisitDiv(this);
+                Bytecode::Div => {
+                    Self::visit_div(this);
                 }
-                bytecode::kMod => {
-                    Self::VisitMod(this);
+                Bytecode::Mod => {
+                    Self::visit_mod(this);
                 }
-                bytecode::kExp => {
-                    Self::VisitExp(this);
+                Bytecode::Exp => {
+                    Self::visit_exp(this);
                 }
-                bytecode::kBitwiseOr => {
-                    Self::VisitBitwiseOr(this);
+                Bytecode::BitwiseOr => {
+                    Self::visit_bitwise_or(this);
                 }
-                bytecode::kBitwiseXor => {
-                    Self::VisitBitwiseXor(this);
+                Bytecode::BitwiseXor => {
+                    Self::visit_bitwise_xor(this);
                 }
-                bytecode::kBitwiseAnd => {
-                    Self::VisitBitwiseAnd(this);
+                Bytecode::BitwiseAnd => {
+                    Self::visit_bitwise_and(this);
                 }
-                bytecode::kShiftLeft => {
-                    Self::VisitShiftLeft(this);
+                Bytecode::ShiftLeft => {
+                    Self::visit_shift_left(this);
                 }
-                bytecode::kShiftRight => {
-                    Self::VisitShiftRight(this);
+                Bytecode::ShiftRight => {
+                    Self::visit_shift_right(this);
                 }
-                bytecode::kShiftRightLogical => {
-                    Self::VisitShiftRightLogical(this);
+                Bytecode::ShiftRightLogical => {
+                    Self::visit_shift_right_logical(this);
                 }
-                bytecode::kAdd_StringConstant_Internalize => {
-                    Self::VisitAdd_StringConstant_Internalize(this);
+                Bytecode::Add_StringConstant_Internalize => {
+                    Self::visit_add_string_constant_internalize(this);
                 }
-                bytecode::kAddSmi => {
-                    Self::VisitAddSmi(this);
+                Bytecode::AddSmi => {
+                    Self::visit_add_smi(this);
                 }
-                bytecode::kSubSmi => {
-                    Self::VisitSubSmi(this);
+                Bytecode::SubSmi => {
+                    Self::visit_sub_smi(this);
                 }
-                bytecode::kMulSmi => {
-                    Self::VisitMulSmi(this);
+                Bytecode::MulSmi => {
+                    Self::visit_mul_smi(this);
                 }
-                bytecode::kDivSmi => {
-                    Self::VisitDivSmi(this);
+                Bytecode::DivSmi => {
+                    Self::visit_div_smi(this);
                 }
-                bytecode::kModSmi => {
-                    Self::VisitModSmi(this);
+                Bytecode::ModSmi => {
+                    Self::visit_mod_smi(this);
                 }
-                bytecode::kExpSmi => {
-                    Self::VisitExpSmi(this);
+                Bytecode::ExpSmi => {
+                    Self::visit_exp_smi(this);
                 }
-                bytecode::kBitwiseOrSmi => {
-                    Self::VisitBitwiseOrSmi(this);
+                Bytecode::BitwiseOrSmi => {
+                    Self::visit_bitwise_or_smi(this);
                 }
-                bytecode::kBitwiseXorSmi => {
-                    Self::VisitBitwiseXorSmi(this);
+                Bytecode::BitwiseXorSmi => {
+                    Self::visit_bitwise_xor_smi(this);
                 }
-                bytecode::kBitwiseAndSmi => {
-                    Self::VisitBitwiseAndSmi(this);
+                Bytecode::BitwiseAndSmi => {
+                    Self::visit_bitwise_and_smi(this);
                 }
-                bytecode::kShiftLeftSmi => {
-                    Self::VisitShiftLeftSmi(this);
+                Bytecode::ShiftLeftSmi => {
+                    Self::visit_shift_left_smi(this);
                 }
-                bytecode::kShiftRightSmi => {
-                    Self::VisitShiftRightSmi(this);
+                Bytecode::ShiftRightSmi => {
+                    Self::visit_shift_right_smi(this);
                 }
-                bytecode::kShiftRightLogicalSmi => {
-                    Self::VisitShiftRightLogicalSmi(this);
+                Bytecode::ShiftRightLogicalSmi => {
+                    Self::visit_shift_right_logical_smi(this);
                 }
-                bytecode::kInc => {
-                    Self::VisitInc(this);
+                Bytecode::Inc => {
+                    Self::visit_inc(this);
                 }
-                bytecode::kDec => {
-                    Self::VisitDec(this);
+                Bytecode::Dec => {
+                    Self::visit_dec(this);
                 }
-                bytecode::kNegate => {
-                    Self::VisitNegate(this);
+                Bytecode::Negate => {
+                    Self::visit_negate(this);
                 }
-                bytecode::kBitwiseNot => {
-                    Self::VisitBitwiseNot(this);
+                Bytecode::BitwiseNot => {
+                    Self::visit_bitwise_not(this);
                 }
-                bytecode::kToBooleanLogicalNot => {
-                    Self::VisitToBooleanLogicalNot(this);
+                Bytecode::ToBooleanLogicalNot => {
+                    Self::visit_to_boolean_logical_not(this);
                 }
-                bytecode::kLogicalNot => {
-                    Self::VisitLogicalNot(this);
+                Bytecode::LogicalNot => {
+                    Self::visit_logical_not(this);
                 }
-                bytecode::kTypeOf => {
-                    Self::VisitTypeOf(this);
+                Bytecode::TypeOf => {
+                    Self::visit_type_of(this);
                 }
-                bytecode::kDeletePropertyStrict => {
-                    Self::VisitDeletePropertyStrict(this);
+                Bytecode::DeletePropertyStrict => {
+                    Self::visit_delete_property_strict(this);
                 }
-                bytecode::kDeletePropertySloppy => {
-                    Self::VisitDeletePropertySloppy(this);
+                Bytecode::DeletePropertySloppy => {
+                    Self::visit_delete_property_sloppy(this);
                 }
-                bytecode::kGetSuperConstructor => {
-                    Self::VisitGetSuperConstructor(this);
+                Bytecode::GetSuperConstructor => {
+                    Self::visit_get_super_constructor(this);
                 }
-                bytecode::kFindNonDefaultConstructorOrConstruct => {
-                    Self::VisitFindNonDefaultConstructorOrConstruct(this);
+                Bytecode::FindNonDefaultConstructorOrConstruct => {
+                    Self::visit_find_non_default_constructor_or_construct(this);
                 }
-                bytecode::kCallAnyReceiver => {
-                    Self::VisitCallAnyReceiver(this);
+                Bytecode::CallAnyReceiver => {
+                    Self::visit_call_any_receiver(this);
                 }
-                bytecode::kCallProperty => {
-                    Self::VisitCallProperty(this);
+                Bytecode::CallProperty => {
+                    Self::visit_call_property(this);
                 }
-                bytecode::kCallProperty0 => {
-                    Self::VisitCallProperty0(this);
+                Bytecode::CallProperty0 => {
+                    Self::visit_call_property0(this);
                 }
-                bytecode::kCallProperty1 => {
-                    Self::VisitCallProperty1(this);
+                Bytecode::CallProperty1 => {
+                    Self::visit_call_property1(this);
                 }
-                bytecode::kCallProperty2 => {
-                    Self::VisitCallProperty2(this);
+                Bytecode::CallProperty2 => {
+                    Self::visit_call_property2(this);
                 }
-                bytecode::kCallUndefinedReceiver => {
-                    Self::VisitCallUndefinedReceiver(this);
+                Bytecode::CallUndefinedReceiver => {
+                    Self::visit_call_undefined_receiver(this);
                 }
-                bytecode::kCallUndefinedReceiver0 => {
-                    Self::VisitCallUndefinedReceiver0(this);
+                Bytecode::CallUndefinedReceiver0 => {
+                    Self::visit_call_undefined_receiver0(this);
                 }
-                bytecode::kCallUndefinedReceiver1 => {
-                    Self::VisitCallUndefinedReceiver1(this);
+                Bytecode::CallUndefinedReceiver1 => {
+                    Self::visit_call_undefined_receiver1(this);
                 }
-                bytecode::kCallUndefinedReceiver2 => {
-                    Self::VisitCallUndefinedReceiver2(this);
+                Bytecode::CallUndefinedReceiver2 => {
+                    Self::visit_call_undefined_receiver2(this);
                 }
-                bytecode::kCallWithSpread => {
-                    Self::VisitCallWithSpread(this);
+                Bytecode::CallWithSpread => {
+                    Self::visit_call_with_spread(this);
                 }
-                bytecode::kCallRuntime => {
-                    Self::VisitCallRuntime(this);
+                Bytecode::CallRuntime => {
+                    Self::visit_call_runtime(this);
                 }
-                bytecode::kCallRuntimeForPair => {
-                    Self::VisitCallRuntimeForPair(this);
+                Bytecode::CallRuntimeForPair => {
+                    Self::visit_call_runtime_for_pair(this);
                 }
-                bytecode::kCallJSRuntime => {
-                    Self::VisitCallJSRuntime(this);
+                Bytecode::CallJSRuntime => {
+                    Self::visit_call_js_runtime(this);
                 }
-                bytecode::kInvokeIntrinsic => {
-                    Self::VisitInvokeIntrinsic(this);
+                Bytecode::InvokeIntrinsic => {
+                    Self::visit_invoke_intrinsic(this);
                 }
-                bytecode::kConstruct => {
-                    Self::VisitConstruct(this);
+                Bytecode::Construct => {
+                    Self::visit_construct(this);
                 }
-                bytecode::kConstructWithSpread => {
-                    Self::VisitConstructWithSpread(this);
+                Bytecode::ConstructWithSpread => {
+                    Self::visit_construct_with_spread(this);
                 }
-                bytecode::kConstructForwardAllArgs => {
-                    Self::VisitConstructForwardAllArgs(this);
+                Bytecode::ConstructForwardAllArgs => {
+                    Self::visit_construct_forward_all_args(this);
                 }
-                bytecode::kTestEqual => {
-                    Self::VisitTestEqual(this);
+                Bytecode::TestEqual => {
+                    Self::visit_test_equal(this);
                 }
-                bytecode::kTestEqualStrict => {
-                    Self::VisitTestEqualStrict(this);
+                Bytecode::TestEqualStrict => {
+                    Self::visit_test_equal_strict(this);
                 }
-                bytecode::kTestLessThan => {
-                    Self::VisitTestLessThan(this);
+                Bytecode::TestLessThan => {
+                    Self::visit_test_less_than(this);
                 }
-                bytecode::kTestGreaterThan => {
-                    Self::VisitTestGreaterThan(this);
+                Bytecode::TestGreaterThan => {
+                    Self::visit_test_greater_than(this);
                 }
-                bytecode::kTestLessThanOrEqual => {
-                    Self::VisitTestLessThanOrEqual(this);
+                Bytecode::TestLessThanOrEqual => {
+                    Self::visit_test_less_than_or_equal(this);
                 }
-                bytecode::kTestGreaterThanOrEqual => {
-                    Self::VisitTestGreaterThanOrEqual(this);
+                Bytecode::TestGreaterThanOrEqual => {
+                    Self::visit_test_greater_than_or_equal(this);
                 }
-                bytecode::kTestInstanceOf => {
-                    Self::VisitTestInstanceOf(this);
+                Bytecode::TestInstanceOf => {
+                    Self::visit_test_instance_of(this);
                 }
-                bytecode::kTestIn => {
-                    Self::VisitTestIn(this);
+                Bytecode::TestIn => {
+                    Self::visit_test_in(this);
                 }
-                bytecode::kToName => {
-                    Self::VisitToName(this);
+                Bytecode::ToName => {
+                    Self::visit_to_name(this);
                 }
-                bytecode::kToNumber => {
-                    Self::VisitToNumber(this);
+                Bytecode::ToNumber => {
+                    Self::visit_to_number(this);
                 }
-                bytecode::kToNumeric => {
-                    Self::VisitToNumeric(this);
+                Bytecode::ToNumeric => {
+                    Self::visit_to_numeric(this);
                 }
-                bytecode::kToObject => {
-                    Self::VisitToObject(this);
+                Bytecode::ToObject => {
+                    Self::visit_to_object(this);
                 }
-                bytecode::kToString => {
-                    Self::VisitToString(this);
+                Bytecode::ToString => {
+                    Self::visit_to_string(this);
                 }
-                bytecode::kToBoolean => {
-                    Self::VisitToBoolean(this);
+                Bytecode::ToBoolean => {
+                    Self::visit_to_boolean(this);
                 }
-                bytecode::kCreateRegExpLiteral => {
-                    Self::VisitCreateRegExpLiteral(this);
+                Bytecode::CreateRegExpLiteral => {
+                    Self::visit_create_regexp_literal(this);
                 }
-                bytecode::kCreateArrayLiteral => {
-                    Self::VisitCreateArrayLiteral(this);
+                Bytecode::CreateArrayLiteral => {
+                    Self::visit_create_array_literal(this);
                 }
-                bytecode::kCreateArrayFromIterable => {
-                    Self::VisitCreateArrayFromIterable(this);
+                Bytecode::CreateArrayFromIterable => {
+                    Self::visit_create_array_from_iterable(this);
                 }
-                bytecode::kCreateEmptyArrayLiteral => {
-                    Self::VisitCreateEmptyArrayLiteral(this);
+                Bytecode::CreateEmptyArrayLiteral => {
+                    Self::visit_create_empty_array_literal(this);
                 }
-                bytecode::kCreateObjectLiteral => {
-                    Self::VisitCreateObjectLiteral(this);
+                Bytecode::CreateObjectLiteral => {
+                    Self::visit_create_object_literal(this);
                 }
-                bytecode::kCreateEmptyObjectLiteral => {
-                    Self::VisitCreateEmptyObjectLiteral(this);
+                Bytecode::CreateEmptyObjectLiteral => {
+                    Self::visit_create_empty_object_literal(this);
                 }
-                bytecode::kCloneObject => {
-                    Self::VisitCloneObject(this);
+                Bytecode::CloneObject => {
+                    Self::visit_clone_object(this);
                 }
-                bytecode::kGetTemplateObject => {
-                    Self::VisitGetTemplateObject(this);
+                Bytecode::GetTemplateObject => {
+                    Self::visit_get_template_object(this);
                 }
-                bytecode::kCreateClosure => {
-                    Self::VisitCreateClosure(this);
+                Bytecode::CreateClosure => {
+                    Self::visit_create_closure(this);
                 }
-                bytecode::kCreateBlockContext => {
-                    Self::VisitCreateBlockContext(this);
+                Bytecode::CreateBlockContext => {
+                    Self::visit_create_block_context(this);
                 }
-                bytecode::kCreateCatchContext => {
-                    Self::VisitCreateCatchContext(this);
+                Bytecode::CreateCatchContext => {
+                    Self::visit_create_catch_context(this);
                 }
-                bytecode::kCreateFunctionContext => {
-                    Self::VisitCreateFunctionContext(this);
+                Bytecode::CreateFunctionContext => {
+                    Self::visit_create_function_context(this);
                 }
-                bytecode::kCreateFunctionContextWithCells => {
-                    Self::VisitCreateFunctionContextWithCells(this);
+                Bytecode::CreateFunctionContextWithCells => {
+                    Self::visit_create_function_context_with_cells(this);
                 }
-                bytecode::kCreateEvalContext => {
-                    Self::VisitCreateEvalContext(this);
+                Bytecode::CreateEvalContext => {
+                    Self::visit_create_eval_context(this);
                 }
-                bytecode::kCreateWithContext => {
-                    Self::VisitCreateWithContext(this);
+                Bytecode::CreateWithContext => {
+                    Self::visit_create_with_context(this);
                 }
-                bytecode::kCreateMappedArguments => {
-                    Self::VisitCreateMappedArguments(this);
+                Bytecode::CreateMappedArguments => {
+                    Self::visit_create_mapped_arguments(this);
                 }
-                bytecode::kCreateUnmappedArguments => {
-                    Self::VisitCreateUnmappedArguments(this);
+                Bytecode::CreateUnmappedArguments => {
+                    Self::visit_create_unmapped_arguments(this);
                 }
-                bytecode::kCreateRestParameter => {
-                    Self::VisitCreateRestParameter(this);
+                Bytecode::CreateRestParameter => {
+                    Self::visit_create_rest_parameter(this);
                 }
-                bytecode::kJumpLoop => {
-                    Self::VisitJumpLoop(this);
+                Bytecode::JumpLoop => {
+                    Self::visit_jump_loop(this);
                 }
-                bytecode::kJump => {
-                    Self::VisitJump(this);
+                Bytecode::Jump => {
+                    Self::visit_jump(this);
                 }
-                bytecode::kJumpConstant => {
-                    Self::VisitJumpConstant(this);
+                Bytecode::JumpConstant => {
+                    Self::visit_jump_constant(this);
                 }
-                bytecode::kJumpIfNullConstant => {
-                    Self::VisitJumpIfNullConstant(this);
+                Bytecode::JumpIfNullConstant => {
+                    Self::visit_jump_if_null_constant(this);
                 }
-                bytecode::kJumpIfNotNullConstant => {
-                    Self::VisitJumpIfNotNullConstant(this);
+                Bytecode::JumpIfNotNullConstant => {
+                    Self::visit_jump_if_not_null_constant(this);
                 }
-                bytecode::kJumpIfUndefinedConstant => {
-                    Self::VisitJumpIfUndefinedConstant(this);
+                Bytecode::JumpIfUndefinedConstant => {
+                    Self::visit_jump_if_undefined_constant(this);
                 }
-                bytecode::kJumpIfNotUndefinedConstant => {
-                    Self::VisitJumpIfNotUndefinedConstant(this);
+                Bytecode::JumpIfNotUndefinedConstant => {
+                    Self::visit_jump_if_not_undefined_constant(this);
                 }
-                bytecode::kJumpIfUndefinedOrNullConstant => {
-                    Self::VisitJumpIfUndefinedOrNullConstant(this);
+                Bytecode::JumpIfUndefinedOrNullConstant => {
+                    Self::visit_jump_if_undefined_or_null_constant(this);
                 }
-                bytecode::kJumpIfTrueConstant => {
-                    Self::VisitJumpIfTrueConstant(this);
+                Bytecode::JumpIfTrueConstant => {
+                    Self::visit_jump_if_true_constant(this);
                 }
-                bytecode::kJumpIfFalseConstant => {
-                    Self::VisitJumpIfFalseConstant(this);
+                Bytecode::JumpIfFalseConstant => {
+                    Self::visit_jump_if_false_constant(this);
                 }
-                bytecode::kJumpIfJSReceiverConstant => {
-                    Self::VisitJumpIfJSReceiverConstant(this);
+                Bytecode::JumpIfJSReceiverConstant => {
+                    Self::visit_jump_if_js_receiver_constant(this);
                 }
-                bytecode::kJumpIfForInDoneConstant => {
-                    Self::VisitJumpIfForInDoneConstant(this);
+                Bytecode::JumpIfForInDoneConstant => {
+                    Self::visit_jump_if_for_in_done_constant(this);
                 }
-                bytecode::kJumpIfToBooleanTrueConstant => {
-                    Self::VisitJumpIfToBooleanTrueConstant(this);
+                Bytecode::JumpIfToBooleanTrueConstant => {
+                    Self::visit_jump_if_to_boolean_true_constant(this);
                 }
-                bytecode::kJumpIfToBooleanFalseConstant => {
-                    Self::VisitJumpIfToBooleanFalseConstant(this);
+                Bytecode::JumpIfToBooleanFalseConstant => {
+                    Self::visit_jump_if_to_boolean_false_constant(this);
                 }
-                bytecode::kJumpIfToBooleanTrue => {
-                    Self::VisitJumpIfToBooleanTrue(this);
+                Bytecode::JumpIfToBooleanTrue => {
+                    Self::visit_jump_if_to_boolean_true(this);
                 }
-                bytecode::kJumpIfToBooleanFalse => {
-                    Self::VisitJumpIfToBooleanFalse(this);
+                Bytecode::JumpIfToBooleanFalse => {
+                    Self::visit_jump_if_to_boolean_false(this);
                 }
-                bytecode::kJumpIfTrue => {
-                    Self::VisitJumpIfTrue(this);
+                Bytecode::JumpIfTrue => {
+                    Self::visit_jump_if_true(this);
                 }
-                bytecode::kJumpIfFalse => {
-                    Self::VisitJumpIfFalse(this);
+                Bytecode::JumpIfFalse => {
+                    Self::visit_jump_if_false(this);
                 }
-                bytecode::kJumpIfNull => {
-                    Self::VisitJumpIfNull(this);
+                Bytecode::JumpIfNull => {
+                    Self::visit_jump_if_null(this);
                 }
-                bytecode::kJumpIfNotNull => {
-                    Self::VisitJumpIfNotNull(this);
+                Bytecode::JumpIfNotNull => {
+                    Self::visit_jump_if_not_null(this);
                 }
-                bytecode::kJumpIfUndefined => {
-                    Self::VisitJumpIfUndefined(this);
+                Bytecode::JumpIfUndefined => {
+                    Self::visit_jump_if_undefined(this);
                 }
-                bytecode::kJumpIfNotUndefined => {
-                    Self::VisitJumpIfNotUndefined(this);
+                Bytecode::JumpIfNotUndefined => {
+                    Self::visit_jump_if_not_undefined(this);
                 }
-                bytecode::kJumpIfUndefinedOrNull => {
-                    Self::VisitJumpIfUndefinedOrNull(this);
+                Bytecode::JumpIfUndefinedOrNull => {
+                    Self::visit_jump_if_undefined_or_null(this);
                 }
-                bytecode::kJumpIfJSReceiver => {
-                    Self::VisitJumpIfJSReceiver(this);
+                Bytecode::JumpIfJSReceiver => {
+                    Self::visit_jump_if_js_receiver(this);
                 }
-                bytecode::kJumpIfForInDone => {
-                    Self::VisitJumpIfForInDone(this);
+                Bytecode::JumpIfForInDone => {
+                    Self::visit_jump_if_for_in_done(this);
                 }
-                bytecode::kSwitchOnSmiNoFeedback => {
-                    Self::VisitSwitchOnSmiNoFeedback(this);
+                Bytecode::SwitchOnSmiNoFeedback => {
+                    Self::visit_switch_on_smi_no_feedback(this);
                 }
-                bytecode::kForInEnumerate => {
-                    Self::VisitForInEnumerate(this);
+                Bytecode::ForInEnumerate => {
+                    Self::visit_for_in_enumerate(this);
                 }
-                bytecode::kForInPrepare => {
-                    Self::VisitForInPrepare(this);
+                Bytecode::ForInPrepare => {
+                    Self::visit_for_in_prepare(this);
                 }
-                bytecode::kForInNext => {
-                    Self::VisitForInNext(this);
+                Bytecode::ForInNext => {
+                    Self::visit_for_in_next(this);
                 }
-                bytecode::kForInStep => {
-                    Self::VisitForInStep(this);
+                Bytecode::ForInStep => {
+                    Self::visit_for_in_step(this);
                 }
-                bytecode::kForOfNext => {
-                    Self::VisitForOfNext(this);
+                Bytecode::ForOfNext => {
+                    Self::visit_for_of_next(this);
                 }
-                bytecode::kSetPendingMessage => {
-                    Self::VisitSetPendingMessage(this);
+                Bytecode::SetPendingMessage => {
+                    Self::visit_set_pending_message(this);
                 }
-                bytecode::kThrow => {
-                    Self::VisitThrow(this);
+                Bytecode::Throw => {
+                    Self::visit_throw(this);
                 }
-                bytecode::kReThrow => {
-                    Self::VisitReThrow(this);
+                Bytecode::ReThrow => {
+                    Self::visit_re_throw(this);
                 }
-                bytecode::kReturn => {
-                    Self::VisitReturn(this);
+                Bytecode::Return => {
+                    Self::visit_return(this);
                 }
-                bytecode::kThrowReferenceErrorIfTdzHole => {
-                    Self::VisitThrowReferenceErrorIfTdzHole(this);
+                Bytecode::ThrowReferenceErrorIfTdzHole => {
+                    Self::visit_throw_reference_error_if_tdz_hole(this);
                 }
-                bytecode::kThrowSuperNotCalledIfTdzHole => {
-                    Self::VisitThrowSuperNotCalledIfTdzHole(this);
+                Bytecode::ThrowSuperNotCalledIfTdzHole => {
+                    Self::visit_throw_super_not_called_if_tdz_hole(this);
                 }
-                bytecode::kThrowSuperAlreadyCalledIfNotTdzHole => {
-                    Self::VisitThrowSuperAlreadyCalledIfNotTdzHole(this);
+                Bytecode::ThrowSuperAlreadyCalledIfNotTdzHole => {
+                    Self::visit_throw_super_already_called_if_not_tdz_hole(this);
                 }
-                bytecode::kThrowIfNotSuperConstructor => {
-                    Self::VisitThrowIfNotSuperConstructor(this);
+                Bytecode::ThrowIfNotSuperConstructor => {
+                    Self::visit_throw_if_not_super_constructor(this);
                 }
-                bytecode::kSwitchOnGeneratorState => {
-                    Self::VisitSwitchOnGeneratorState(this);
+                Bytecode::SwitchOnGeneratorState => {
+                    Self::visit_switch_on_generator_state(this);
                 }
-                bytecode::kSuspendGenerator => {
-                    Self::VisitSuspendGenerator(this);
+                Bytecode::SuspendGenerator => {
+                    Self::visit_suspend_generator(this);
                 }
-                bytecode::kResumeGenerator => {
-                    Self::VisitResumeGenerator(this);
+                Bytecode::ResumeGenerator => {
+                    Self::visit_resume_generator(this);
                 }
-                bytecode::kGetIterator => {
-                    Self::VisitGetIterator(this);
+                Bytecode::GetIterator => {
+                    Self::visit_get_iterator(this);
                 }
-                bytecode::kArrayDestructure => {
-                    Self::VisitArrayDestructure(this);
+                Bytecode::ArrayDestructure => {
+                    Self::visit_array_destructure(this);
                 }
-                bytecode::kDebugger => {
-                    Self::VisitDebugger(this);
+                Bytecode::Debugger => {
+                    Self::visit_debugger(this);
                 }
-                bytecode::kIncBlockCounter => {
-                    Self::VisitIncBlockCounter(this);
+                Bytecode::IncBlockCounter => {
+                    Self::visit_inc_block_counter(this);
                 }
-                bytecode::kAbort => {
-                    Self::VisitAbort(this);
+                Bytecode::Abort => {
+                    Self::visit_abort(this);
                 }
-                bytecode::kStar15 => {
-                    Self::VisitStar15(this);
+                Bytecode::Star15 => {
+                    Self::visit_star15(this);
                 }
-                bytecode::kStar14 => {
-                    Self::VisitStar14(this);
+                Bytecode::Star14 => {
+                    Self::visit_star14(this);
                 }
-                bytecode::kStar13 => {
-                    Self::VisitStar13(this);
+                Bytecode::Star13 => {
+                    Self::visit_star13(this);
                 }
-                bytecode::kStar12 => {
-                    Self::VisitStar12(this);
+                Bytecode::Star12 => {
+                    Self::visit_star12(this);
                 }
-                bytecode::kStar11 => {
-                    Self::VisitStar11(this);
+                Bytecode::Star11 => {
+                    Self::visit_star11(this);
                 }
-                bytecode::kStar10 => {
-                    Self::VisitStar10(this);
+                Bytecode::Star10 => {
+                    Self::visit_star10(this);
                 }
-                bytecode::kStar9 => {
-                    Self::VisitStar9(this);
+                Bytecode::Star9 => {
+                    Self::visit_star9(this);
                 }
-                bytecode::kStar8 => {
-                    Self::VisitStar8(this);
+                Bytecode::Star8 => {
+                    Self::visit_star8(this);
                 }
-                bytecode::kStar7 => {
-                    Self::VisitStar7(this);
+                Bytecode::Star7 => {
+                    Self::visit_star7(this);
                 }
-                bytecode::kStar6 => {
-                    Self::VisitStar6(this);
+                Bytecode::Star6 => {
+                    Self::visit_star6(this);
                 }
-                bytecode::kStar5 => {
-                    Self::VisitStar5(this);
+                Bytecode::Star5 => {
+                    Self::visit_star5(this);
                 }
-                bytecode::kStar4 => {
-                    Self::VisitStar4(this);
+                Bytecode::Star4 => {
+                    Self::visit_star4(this);
                 }
-                bytecode::kStar3 => {
-                    Self::VisitStar3(this);
+                Bytecode::Star3 => {
+                    Self::visit_star3(this);
                 }
-                bytecode::kStar2 => {
-                    Self::VisitStar2(this);
+                Bytecode::Star2 => {
+                    Self::visit_star2(this);
                 }
-                bytecode::kStar1 => {
-                    Self::VisitStar1(this);
+                Bytecode::Star1 => {
+                    Self::visit_star1(this);
                 }
-                bytecode::kStar0 => {
-                    Self::VisitStar0(this);
+                Bytecode::Star0 => {
+                    Self::visit_star0(this);
                 }
-                bytecode::kIllegal => {
-                    Self::VisitIllegal(this);
+                Bytecode::Illegal => {
+                    Self::visit_illegal(this);
                 }
-                _ => {}
             }
         }
     }
 
-    pub unsafe fn VisitBytecodes(this: *mut Self) {
+    pub unsafe fn visit_bytecodes(this: *mut Self) {
         if !ZoneVector::<ResumeJumpTarget>::empty(BytecodeAnalysis::resume_jump_targets(Self::bytecode_analysis(this)))
         {
-            BytecodeGraphBuilder_Environment::BindGeneratorState(
+            BytecodeGraphBuilderEnvironment::bind_generator_state(
                 Self::environment(this),
-                JSGraph::SmiConstant(Self::jsgraph(this), JSGeneratorObject::kGeneratorExecuting),
+                JSGraph::smi_constant(Self::jsgraph(this), JSGeneratorObject::GENERATOR_EXECUTING),
             );
         }
-        if (*this).osr_ {
+        if (*this).osr {
             // Make sure we're at a valid OSR entrypoint.
             // This is also a defense-in-depth check to make sure that we're not
             // compiling invalid bytecode if the OSR offset is wrong (e.g. because it
             // belongs to different bytecode).
-            let osr_offset = BytecodeAnalysis::osr_bailout_id(Self::bytecode_analysis(this)).ToInt();
+            let osr_offset = BytecodeAnalysis::osr_bailout_id(Self::bytecode_analysis(this)).to_int();
             let osr_entry = BytecodeAnalysis::osr_entry_point(Self::bytecode_analysis(this));
-            rt::local!(it, BytecodeArrayIterator);
-            BytecodeArrayIterator::ctor(it, BytecodeArrayRef::object(&Self::bytecode_array(this)), 0);
-            let _it = rt::guard(it);
-            BytecodeArrayIterator::AdvanceTo(it, osr_offset);
-            rt::check!(
-                BytecodeArrayIterator::CurrentBytecodeIsValidOSREntry(it),
-                V8_Fatal,
+            rt::object!(
+                it = BytecodeArrayIterator::construct(BytecodeArrayRef::object(&Self::bytecode_array(this)), 0)
+            );
+            BytecodeArrayIterator::advance_to(it, osr_offset);
+            check!(
+                BytecodeArrayIterator::current_bytecode_is_valid_osr_entry(it),
                 c"it.CurrentBytecodeIsValidOSREntry()"
             );
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(osr_entry, BytecodeArrayIterator::GetJumpTargetOffset(it));
-            rt::check!(_cmp, V8_Fatal, c"osr_entry == it.GetJumpTargetOffset()");
+            check_eq!(
+                osr_entry,
+                BytecodeArrayIterator::get_jump_target_offset(it),
+                c"osr_entry == it.GetJumpTargetOffset()"
+            );
             // We peel the OSR loop and any outer loop containing it except that we
             // leave the nodes corresponding to the whole outermost loop (including
             // the last copies of the loops it contains) to be generated by the normal
             // bytecode iteration below.
-            Self::AdvanceToOsrEntryAndPeelLoops(this);
+            Self::advance_to_osr_entry_and_peel_loops(this);
         } else {
-            Self::BuildFunctionEntryStackCheck(this);
+            Self::build_function_entry_stack_check(this);
         }
         while !BytecodeArrayIterator::done(Self::bytecode_iterator(this)) {
-            Self::VisitSingleBytecode(this);
-            BytecodeArrayIterator::Advance(Self::bytecode_iterator(this));
+            Self::visit_single_bytecode(this);
+            BytecodeArrayIterator::advance(Self::bytecode_iterator(this));
         }
     }
 
-    pub unsafe fn AddBytecodePositionDecorator(this: *mut Self) {
-        (*this).decorator_ = Zone::internal_New_T_102_41a51::<BytecodeGraphBuilder_BytecodePositionDecorator>(
+    pub unsafe fn add_bytecode_position_decorator(this: *mut Self) {
+        (*this).decorator = Zone::make::<BytecodePositionDecorator>(
             Self::graph_zone(this),
-            BytecodeGraphBuilder_BytecodePositionDecorator::new((*this).node_origins_),
+            BytecodePositionDecorator::new((*this).node_origins),
         );
-        TFGraph::AddDecorator(Self::graph(this), (*this).decorator_ as *mut GraphDecorator);
+        TFGraph::add_decorator(Self::graph(this), (*this).decorator as *mut GraphDecorator);
     }
 
-    pub unsafe fn RemoveBytecodePositionDecorator(this: *mut Self) {
-        TFGraph::RemoveDecorator(Self::graph(this), (*this).decorator_ as *mut GraphDecorator);
-        (*this).decorator_ = std::ptr::null_mut::<BytecodeGraphBuilder_BytecodePositionDecorator>();
+    pub unsafe fn remove_bytecode_position_decorator(this: *mut Self) {
+        TFGraph::remove_decorator(Self::graph(this), (*this).decorator as *mut GraphDecorator);
+        (*this).decorator = std::ptr::null_mut::<BytecodePositionDecorator>();
     }
 
-    pub unsafe fn VisitLdaZero(this: *mut Self) {
-        let node = JSGraph::ZeroConstant(Self::jsgraph(this)).to_Node_ptr();
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_lda_zero(this: *mut Self) {
+        let node = JSGraph::zero_constant(Self::jsgraph(this)).to_node_ptr();
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaSmi(this: *mut Self) {
-        let node = JSGraph::ConstantNoHole(
+    pub unsafe fn visit_lda_smi(this: *mut Self) {
+        let node = JSGraph::constant_no_hole(
             Self::jsgraph(this),
-            BytecodeArrayIterator::GetImmediateOperand(Self::bytecode_iterator(this), 0) as f64,
+            BytecodeArrayIterator::get_immediate_operand(Self::bytecode_iterator(this), 0) as f64,
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaConstant(this: *mut Self) {
-        let object = Self::MakeRefForConstantPoolOperand_Object(this, 0);
-        let node = JSGraph::ConstantNoHole_ObjectRef(Self::jsgraph(this), object, Self::broker(this));
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_lda_constant(this: *mut Self) {
+        let object = Self::make_ref_for_constant_pool_operand_object(this, 0);
+        let node = JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), object, Self::broker(this));
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaUndefined(this: *mut Self) {
-        let node = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_lda_undefined(this: *mut Self) {
+        let node = JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr();
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaNull(this: *mut Self) {
-        let node = JSGraph::NullConstant(Self::jsgraph(this)).to_Node_ptr();
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_lda_null(this: *mut Self) {
+        let node = JSGraph::null_constant(Self::jsgraph(this)).to_node_ptr();
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaTheHole(this: *mut Self) {
-        let node = JSGraph::TheHoleConstant(Self::jsgraph(this)).to_Node_ptr();
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_lda_the_hole(this: *mut Self) {
+        let node = JSGraph::the_hole_constant(Self::jsgraph(this)).to_node_ptr();
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaTdzHole(this: *mut Self) {
-        let node = JSGraph::TdzHoleConstant(Self::jsgraph(this)).to_Node_ptr();
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_lda_tdz_hole(this: *mut Self) {
+        let node = JSGraph::tdz_hole_constant(Self::jsgraph(this)).to_node_ptr();
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaTrue(this: *mut Self) {
-        let node = JSGraph::TrueConstant(Self::jsgraph(this)).to_Node_ptr();
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_lda_true(this: *mut Self) {
+        let node = JSGraph::true_constant(Self::jsgraph(this)).to_node_ptr();
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaFalse(this: *mut Self) {
-        let node = JSGraph::FalseConstant(Self::jsgraph(this)).to_Node_ptr();
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_lda_false(this: *mut Self) {
+        let node = JSGraph::false_constant(Self::jsgraph(this)).to_node_ptr();
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdar(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_ldar(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar0(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star0(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            Register::FromShortStar(bytecode::kStar0),
+            Register::from_short_star(Bytecode::Star0),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar1(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star1(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            Register::FromShortStar(bytecode::kStar1),
+            Register::from_short_star(Bytecode::Star1),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar10(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star10(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            Register::FromShortStar(bytecode::kStar10),
+            Register::from_short_star(Bytecode::Star10),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar11(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star11(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            Register::FromShortStar(bytecode::kStar11),
+            Register::from_short_star(Bytecode::Star11),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar12(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star12(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            Register::FromShortStar(bytecode::kStar12),
+            Register::from_short_star(Bytecode::Star12),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar13(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star13(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            Register::FromShortStar(bytecode::kStar13),
+            Register::from_short_star(Bytecode::Star13),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar14(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star14(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            Register::FromShortStar(bytecode::kStar14),
+            Register::from_short_star(Bytecode::Star14),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar15(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star15(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            Register::FromShortStar(bytecode::kStar15),
+            Register::from_short_star(Bytecode::Star15),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar2(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star2(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            Register::FromShortStar(bytecode::kStar2),
+            Register::from_short_star(Bytecode::Star2),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar3(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star3(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            Register::FromShortStar(bytecode::kStar3),
+            Register::from_short_star(Bytecode::Star3),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar4(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star4(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            Register::FromShortStar(bytecode::kStar4),
+            Register::from_short_star(Bytecode::Star4),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar5(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star5(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            Register::FromShortStar(bytecode::kStar5),
+            Register::from_short_star(Bytecode::Star5),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar6(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star6(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            Register::FromShortStar(bytecode::kStar6),
+            Register::from_short_star(Bytecode::Star6),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar7(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star7(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            Register::FromShortStar(bytecode::kStar7),
+            Register::from_short_star(Bytecode::Star7),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar8(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star8(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            Register::FromShortStar(bytecode::kStar8),
+            Register::from_short_star(Bytecode::Star8),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStar9(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_star9(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            Register::FromShortStar(bytecode::kStar9),
+            Register::from_short_star(Bytecode::Star9),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitMov(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_mov(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        BytecodeGraphBuilder_Environment::BindRegister(
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn BuildLoadGlobal(
+    pub unsafe fn build_load_global(
         this: *mut Self,
         name: NameRef,
         feedback_slot_index: u32,
         typeof_mode: TypeofMode,
     ) -> *mut Node {
-        let feedback = Self::CreateFeedbackSource(this, feedback_slot_index as i32);
-        let op = JSOperatorBuilder::LoadGlobal(Self::javascript(this), name, &raw const feedback, typeof_mode);
-        Self::NewNode_Operator_ptr_Node_ptr_131(this, op, Self::feedback_vector_node(this))
+        let feedback = Self::create_feedback_source(this, feedback_slot_index as i32);
+        let op = JSOperatorBuilder::load_global(Self::javascript(this), name, &raw const feedback, typeof_mode);
+        Self::new_node_node_operator(this, op, Self::feedback_vector_node(this))
     }
 
-    pub unsafe fn VisitLdaGlobal(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let name = Self::MakeRefForConstantPoolOperand_Name(this, 0);
-        let feedback_slot_index = BytecodeArrayIterator::GetFeedbackSlotOperand(Self::bytecode_iterator(this), 1);
-        let node = Self::BuildLoadGlobal(this, name, feedback_slot_index, typeof_mode::kNotInside);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_lda_global(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let name = Self::make_ref_for_constant_pool_operand::<NameRef, Name>(this, 0);
+        let feedback_slot_index = BytecodeArrayIterator::get_feedback_slot_operand(Self::bytecode_iterator(this), 1);
+        let node = Self::build_load_global(this, name, feedback_slot_index, TypeofMode::NotInside);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaGlobalInsideTypeof(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let name = Self::MakeRefForConstantPoolOperand_Name(this, 0);
-        let feedback_slot_index = BytecodeArrayIterator::GetFeedbackSlotOperand(Self::bytecode_iterator(this), 1);
-        let node = Self::BuildLoadGlobal(this, name, feedback_slot_index, typeof_mode::kInside);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_lda_global_inside_typeof(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let name = Self::make_ref_for_constant_pool_operand::<NameRef, Name>(this, 0);
+        let feedback_slot_index = BytecodeArrayIterator::get_feedback_slot_operand(Self::bytecode_iterator(this), 1);
+        let node = Self::build_load_global(this, name, feedback_slot_index, TypeofMode::Inside);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStaGlobal(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let name = Self::MakeRefForConstantPoolOperand_Name(this, 0);
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 1);
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let language_mode =
-            GetLanguageModeFromSlotKind(JSHeapBroker::GetFeedbackSlotKind(Self::broker(this), &raw const feedback));
-        let op = JSOperatorBuilder::StoreGlobal(Self::javascript(this), language_mode, name, &raw const feedback);
-        let node = Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(
-            this,
-            op,
-            value,
-            Self::feedback_vector_node(this),
-        );
-        BytecodeGraphBuilder_Environment::RecordAfterState(
+    pub unsafe fn visit_sta_global(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let name = Self::make_ref_for_constant_pool_operand::<NameRef, Name>(this, 0);
+        let feedback = Self::create_feedback_source_for_operand(this, 1);
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let language_mode = get_language_mode_from_slot_kind(JSHeapBroker::get_feedback_slot_kind(
+            Self::broker(this),
+            &raw const feedback,
+        ));
+        let op = JSOperatorBuilder::store_global(Self::javascript(this), language_mode, name, &raw const feedback);
+        let node = Self::new_node_node_node(this, op, value, Self::feedback_vector_node(this));
+        BytecodeGraphBuilderEnvironment::record_after_state(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStaInArrayLiteral(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let array = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_sta_in_array_literal(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let array = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let index = BytecodeGraphBuilder_Environment::LookupRegister(
+        let index = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1),
         );
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 2);
-        let op = JSOperatorBuilder::StoreInArrayLiteral(Self::javascript(this), &raw const feedback);
-        let lowering = Self::TryBuildSimplifiedStoreKeyed(this, op, array, index, value, feedback.slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let feedback = Self::create_feedback_source_for_operand(this, 2);
+        let op = JSOperatorBuilder::store_in_array_literal(Self::javascript(this), &raw const feedback);
+        let lowering = Self::try_build_simplified_store_keyed(this, op, array, index, value, feedback.slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Node_ptr_Node_ptr_Node_ptr(this, op, array, index, value, Self::feedback_vector_node(this))
+            Self::new_node_node_node_node_node(this, op, array, index, value, Self::feedback_vector_node(this))
         };
-        BytecodeGraphBuilder_Environment::RecordAfterState(
+        BytecodeGraphBuilderEnvironment::record_after_state(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitDefineKeyedOwnPropertyInLiteral(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let object = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_define_keyed_own_property_in_literal(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let object = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let name = BytecodeGraphBuilder_Environment::LookupRegister(
+        let name = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1),
         );
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let flags = BytecodeArrayIterator::GetFlag8Operand(Self::bytecode_iterator(this), 2) as i32;
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 3);
-        let op = JSOperatorBuilder::DefineKeyedOwnPropertyInLiteral(Self::javascript(this), &raw const feedback);
-        let lowering = Self::TryBuildSimplifiedStoreKeyed(this, op, object, name, value, feedback.slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let flags = BytecodeArrayIterator::get_flag8_operand(Self::bytecode_iterator(this), 2) as i32;
+        let feedback = Self::create_feedback_source_for_operand(this, 3);
+        let op = JSOperatorBuilder::define_keyed_own_property_in_literal(Self::javascript(this), &raw const feedback);
+        let lowering = Self::try_build_simplified_store_keyed(this, op, object, name, value, feedback.slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Node_ptr_d821(
+            Self::new_node_node_node_operator(
                 this,
                 op,
                 object,
                 name,
                 value,
-                JSGraph::ConstantNoHole(Self::jsgraph(this), flags as f64),
+                JSGraph::constant_no_hole(Self::jsgraph(this), flags as f64),
                 Self::feedback_vector_node(this),
             )
         };
-        BytecodeGraphBuilder_Environment::RecordAfterState(
+        BytecodeGraphBuilderEnvironment::record_after_state(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaContextSlotNoCell(this: *mut Self) {
-        let op = JSOperatorBuilder::LoadContextNoCell(
+    pub unsafe fn visit_lda_context_slot_no_cell(this: *mut Self) {
+        let op = JSOperatorBuilder::load_context_no_cell(
             Self::javascript(this),
-            BytecodeArrayIterator::GetUnsignedImmediateOperand(Self::bytecode_iterator(this), 2) as usize,
-            BytecodeArrayIterator::GetContextSlotOperand(Self::bytecode_iterator(this), 1) as usize,
+            BytecodeArrayIterator::get_unsigned_immediate_operand(Self::bytecode_iterator(this), 2) as usize,
+            BytecodeArrayIterator::get_context_slot_operand(Self::bytecode_iterator(this), 1) as usize,
             false,
         );
-        let node = Self::NewNode(this, op, false);
-        let context = BytecodeGraphBuilder_Environment::LookupRegister(
+        let node = Self::new_node(this, op, false);
+        let context = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        NodeProperties::ReplaceContextInput(node, context);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        NodeProperties::replace_context_input(node, context);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaContextSlot(this: *mut Self) {
-        let op = JSOperatorBuilder::LoadContext(
+    pub unsafe fn visit_lda_context_slot(this: *mut Self) {
+        let op = JSOperatorBuilder::load_context(
             Self::javascript(this),
-            BytecodeArrayIterator::GetUnsignedImmediateOperand(Self::bytecode_iterator(this), 2) as usize,
-            BytecodeArrayIterator::GetContextSlotOperand(Self::bytecode_iterator(this), 1) as usize,
+            BytecodeArrayIterator::get_unsigned_immediate_operand(Self::bytecode_iterator(this), 2) as usize,
+            BytecodeArrayIterator::get_context_slot_operand(Self::bytecode_iterator(this), 1) as usize,
         );
-        let node = Self::NewNode(this, op, false);
-        let context = BytecodeGraphBuilder_Environment::LookupRegister(
+        let node = Self::new_node(this, op, false);
+        let context = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        NodeProperties::ReplaceContextInput(node, context);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        NodeProperties::replace_context_input(node, context);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaImmutableContextSlot(this: *mut Self) {
-        // LdaImmutableContextSlot is emitted for kNotAssigned context slots, which
+    pub unsafe fn visit_lda_immutable_context_slot(this: *mut Self) {
+        // LdaImmutableContextSlot is emitted for NotAssigned context slots, which
         // the debugger may still mutate at runtime.
         let immutable = !Isolate::is_context_slot_not_assigned_unreliable(JSHeapBroker::isolate(Self::broker(this)));
-        let op = JSOperatorBuilder::LoadContextNoCell(
+        let op = JSOperatorBuilder::load_context_no_cell(
             Self::javascript(this),
-            BytecodeArrayIterator::GetUnsignedImmediateOperand(Self::bytecode_iterator(this), 2) as usize,
-            BytecodeArrayIterator::GetContextSlotOperand(Self::bytecode_iterator(this), 1) as usize,
+            BytecodeArrayIterator::get_unsigned_immediate_operand(Self::bytecode_iterator(this), 2) as usize,
+            BytecodeArrayIterator::get_context_slot_operand(Self::bytecode_iterator(this), 1) as usize,
             immutable,
         );
-        let node = Self::NewNode(this, op, false);
-        let context = BytecodeGraphBuilder_Environment::LookupRegister(
+        let node = Self::new_node(this, op, false);
+        let context = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        NodeProperties::ReplaceContextInput(node, context);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        NodeProperties::replace_context_input(node, context);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaCurrentContextSlotNoCell(this: *mut Self) {
-        let op = JSOperatorBuilder::LoadContextNoCell(
+    pub unsafe fn visit_lda_current_context_slot_no_cell(this: *mut Self) {
+        let op = JSOperatorBuilder::load_context_no_cell(
             Self::javascript(this),
             0,
-            BytecodeArrayIterator::GetContextSlotOperand(Self::bytecode_iterator(this), 0) as usize,
+            BytecodeArrayIterator::get_context_slot_operand(Self::bytecode_iterator(this), 0) as usize,
             false,
         );
-        let node = Self::NewNode(this, op, false);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let node = Self::new_node(this, op, false);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaCurrentContextSlot(this: *mut Self) {
-        let op = JSOperatorBuilder::LoadContext(
+    pub unsafe fn visit_lda_current_context_slot(this: *mut Self) {
+        let op = JSOperatorBuilder::load_context(
             Self::javascript(this),
             0,
-            BytecodeArrayIterator::GetContextSlotOperand(Self::bytecode_iterator(this), 0) as usize,
+            BytecodeArrayIterator::get_context_slot_operand(Self::bytecode_iterator(this), 0) as usize,
         );
-        let node = Self::NewNode(this, op, false);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let node = Self::new_node(this, op, false);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaImmutableCurrentContextSlot(this: *mut Self) {
-        // LdaImmutableCurrentContextSlot is emitted for kNotAssigned context slots,
+    pub unsafe fn visit_lda_immutable_current_context_slot(this: *mut Self) {
+        // LdaImmutableCurrentContextSlot is emitted for NotAssigned context slots,
         // which the debugger may still mutate at runtime.
         let immutable = !Isolate::is_context_slot_not_assigned_unreliable(JSHeapBroker::isolate(Self::broker(this)));
-        let op = JSOperatorBuilder::LoadContextNoCell(
+        let op = JSOperatorBuilder::load_context_no_cell(
             Self::javascript(this),
             0,
-            BytecodeArrayIterator::GetContextSlotOperand(Self::bytecode_iterator(this), 0) as usize,
+            BytecodeArrayIterator::get_context_slot_operand(Self::bytecode_iterator(this), 0) as usize,
             immutable,
         );
-        let node = Self::NewNode(this, op, false);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let node = Self::new_node(this, op, false);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStaContextSlotNoCell(this: *mut Self) {
-        let op = JSOperatorBuilder::StoreContextNoCell(
+    pub unsafe fn visit_sta_context_slot_no_cell(this: *mut Self) {
+        let op = JSOperatorBuilder::store_context_no_cell(
             Self::javascript(this),
-            BytecodeArrayIterator::GetUnsignedImmediateOperand(Self::bytecode_iterator(this), 2) as usize,
-            BytecodeArrayIterator::GetContextSlotOperand(Self::bytecode_iterator(this), 1) as usize,
+            BytecodeArrayIterator::get_unsigned_immediate_operand(Self::bytecode_iterator(this), 2) as usize,
+            BytecodeArrayIterator::get_context_slot_operand(Self::bytecode_iterator(this), 1) as usize,
         );
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let node = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, value);
-        let context = BytecodeGraphBuilder_Environment::LookupRegister(
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let node = Self::new_node_node_operator(this, op, value);
+        let context = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        NodeProperties::ReplaceContextInput(node, context);
+        NodeProperties::replace_context_input(node, context);
     }
 
-    pub unsafe fn VisitStaCurrentContextSlotNoCell(this: *mut Self) {
-        let op = JSOperatorBuilder::StoreContextNoCell(
+    pub unsafe fn visit_sta_current_context_slot_no_cell(this: *mut Self) {
+        let op = JSOperatorBuilder::store_context_no_cell(
             Self::javascript(this),
             0,
-            BytecodeArrayIterator::GetContextSlotOperand(Self::bytecode_iterator(this), 0) as usize,
+            BytecodeArrayIterator::get_context_slot_operand(Self::bytecode_iterator(this), 0) as usize,
         );
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        Self::NewNode_Operator_ptr_Node_ptr_131(this, op, value);
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        Self::new_node_node_operator(this, op, value);
     }
 
-    pub unsafe fn VisitStaContextSlot(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let op = JSOperatorBuilder::StoreContext(
+    pub unsafe fn visit_sta_context_slot(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let op = JSOperatorBuilder::store_context(
             Self::javascript(this),
-            BytecodeArrayIterator::GetUnsignedImmediateOperand(Self::bytecode_iterator(this), 2) as usize,
-            BytecodeArrayIterator::GetContextSlotOperand(Self::bytecode_iterator(this), 1) as usize,
+            BytecodeArrayIterator::get_unsigned_immediate_operand(Self::bytecode_iterator(this), 2) as usize,
+            BytecodeArrayIterator::get_context_slot_operand(Self::bytecode_iterator(this), 1) as usize,
         );
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let node = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, value);
-        let context = BytecodeGraphBuilder_Environment::LookupRegister(
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let node = Self::new_node_node_operator(this, op, value);
+        let context = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        NodeProperties::ReplaceContextInput(node, context);
-        BytecodeGraphBuilder_Environment::RecordAfterState(
+        NodeProperties::replace_context_input(node, context);
+        BytecodeGraphBuilderEnvironment::record_after_state(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStaCurrentContextSlot(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let op = JSOperatorBuilder::StoreContext(
+    pub unsafe fn visit_sta_current_context_slot(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let op = JSOperatorBuilder::store_context(
             Self::javascript(this),
             0,
-            BytecodeArrayIterator::GetContextSlotOperand(Self::bytecode_iterator(this), 0) as usize,
+            BytecodeArrayIterator::get_context_slot_operand(Self::bytecode_iterator(this), 0) as usize,
         );
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let store = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, value);
-        BytecodeGraphBuilder_Environment::RecordAfterState(
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let store = Self::new_node_node_operator(this, op, value);
+        BytecodeGraphBuilderEnvironment::record_after_state(
             Self::environment(this),
             store,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn BuildLdaLookupSlot(this: *mut Self, typeof_mode: TypeofMode) {
-        Self::PrepareEagerCheckpoint(this);
-        let name = JSGraph::ConstantNoHole_ObjectRef(
+    pub unsafe fn build_lda_lookup_slot(this: *mut Self, typeof_mode: TypeofMode) {
+        Self::prepare_eager_checkpoint(this);
+        let name = JSGraph::constant_no_hole_object_ref(
             Self::jsgraph(this),
-            Self::MakeRefForConstantPoolOperand_Object(this, 0),
+            Self::make_ref_for_constant_pool_operand_object(this, 0),
             Self::broker(this),
         );
-        let op = JSOperatorBuilder::CallRuntime(
+        let op = JSOperatorBuilder::call_runtime(
             Self::javascript(this),
-            if typeof_mode == typeof_mode::kNotInside {
-                Runtime::kLoadLookupSlot
+            if matches!(typeof_mode, TypeofMode::NotInside) {
+                FunctionId::LoadLookupSlot
             } else {
-                Runtime::kLoadLookupSlotInsideTypeof
+                FunctionId::LoadLookupSlotInsideTypeof
             },
         );
-        let value = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, name);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let value = Self::new_node_node_operator(this, op, name);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             value,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaLookupSlot(this: *mut Self) { Self::BuildLdaLookupSlot(this, typeof_mode::kNotInside); }
+    pub unsafe fn visit_lda_lookup_slot(this: *mut Self) { Self::build_lda_lookup_slot(this, TypeofMode::NotInside); }
 
-    pub unsafe fn VisitLdaLookupSlotInsideTypeof(this: *mut Self) {
-        Self::BuildLdaLookupSlot(this, typeof_mode::kInside);
+    pub unsafe fn visit_lda_lookup_slot_inside_typeof(this: *mut Self) {
+        Self::build_lda_lookup_slot(this, TypeofMode::Inside);
     }
 
     /// Helper function to create a context extension check.
-    pub unsafe fn CheckContextExtensionAtDepth(
+    pub unsafe fn check_context_extension_at_depth(
         this: *mut Self,
-        mut slow_environment: *mut BytecodeGraphBuilder_Environment,
+        mut slow_environment: *mut BytecodeGraphBuilderEnvironment,
         depth: u32,
         context_mode: ContextMode,
-    ) -> *mut BytecodeGraphBuilder_Environment {
-        let extension_slot = Self::NewNode(
+    ) -> *mut BytecodeGraphBuilderEnvironment {
+        let extension_slot = Self::new_node(
             this,
-            if context_mode == context_mode::kHasContextCells {
-                JSOperatorBuilder::LoadContext(
+            if matches!(context_mode, ContextMode::HasContextCells) {
+                JSOperatorBuilder::load_context(
                     Self::javascript(this),
                     depth as usize,
-                    Context::EXTENSION_INDEX as usize,
+                    ContextField::EXTENSION_INDEX as usize,
                 )
             } else {
-                JSOperatorBuilder::LoadContextNoCell(
+                JSOperatorBuilder::load_context_no_cell(
                     Self::javascript(this),
                     depth as usize,
-                    Context::EXTENSION_INDEX as usize,
+                    ContextField::EXTENSION_INDEX as usize,
                     false,
                 )
             },
             false,
         );
-        let check_no_extension = Self::NewNode_Operator_ptr_Node_ptr_T_131::<Undefined>(
+        let check_no_extension = Self::new_node_node::<Undefined>(
             this,
-            SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
+            SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
             extension_slot,
-            JSGraph::UndefinedConstant(Self::jsgraph(this)),
+            JSGraph::undefined_constant(Self::jsgraph(this)),
         );
-        Self::NewBranch(this, check_no_extension, branch_hint::kNone);
+        Self::new_branch(this, check_no_extension, BranchHint::None);
         {
-            let _sub_environment = rt::scoped(BytecodeGraphBuilder_SubEnvironment::new(this));
-            Self::NewIfFalse(this);
+            let _sub_environment = rt::scoped(SubEnvironment::new(this));
+            Self::new_if_false(this);
             // If there is an extension, merge into the slow path.
             if slow_environment.is_null() {
                 slow_environment = Self::environment(this);
-                Self::NewMerge(this);
+                Self::new_merge(this);
             } else {
-                BytecodeGraphBuilder_Environment::Merge(
+                BytecodeGraphBuilderEnvironment::merge(
                     slow_environment,
                     Self::environment(this),
-                    BytecodeAnalysis::GetInLivenessFor(
+                    BytecodeAnalysis::get_in_liveness_for(
                         Self::bytecode_analysis(this),
                         BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
                     ),
                 );
             }
         }
-        Self::NewIfTrue(this);
+        Self::new_if_true(this);
         // Do nothing on if there is no extension, eventually falling through to
         // the fast path.
         slow_environment
     }
 
     /// Helper function that tries to get the current scope info.
-    pub unsafe fn TryGetScopeInfo(this: *mut Self) -> OptionalRef<ScopeInfoRef> {
-        let context = BytecodeGraphBuilder_Environment::Context(Self::environment(this));
+    pub unsafe fn try_get_scope_info(this: *mut Self) -> OptionalRef<ScopeInfoRef> {
+        let context = BytecodeGraphBuilderEnvironment::context(Self::environment(this));
         match Node::opcode(context) {
-            IrOpcode::kJSCreateFunctionContext => OptionalRef::<ScopeInfoRef>::new_ScopeInfoRef(
-                (*CreateFunctionContextParametersOf(Node::op(context))).scope_info(),
+            IrOpcodeValue::JSCreateFunctionContext => OptionalRef::<ScopeInfoRef>::from_ref_scope_info_ref(
+                (*create_function_context_parameters_of(Node::op(context))).scope_info(),
             ),
-            IrOpcode::kJSCreateBlockContext | IrOpcode::kJSCreateCatchContext | IrOpcode::kJSCreateWithContext => {
-                OptionalRef::<ScopeInfoRef>::new_ScopeInfoRef(ScopeInfoOf(Node::op(context)))
+            IrOpcodeValue::JSCreateBlockContext
+            | IrOpcodeValue::JSCreateCatchContext
+            | IrOpcodeValue::JSCreateWithContext => {
+                OptionalRef::<ScopeInfoRef>::from_ref_scope_info_ref(scope_info_of(Node::op(context)))
             }
-            IrOpcode::kParameter => {
+            IrOpcodeValue::Parameter => {
                 let mut scope_info =
-                    SharedFunctionInfoRef::scope_info(&raw const (*this).shared_info_, Self::broker(this));
-                if ScopeInfoRef::HasOuterScopeInfo(&raw const scope_info) {
-                    scope_info = ScopeInfoRef::OuterScopeInfo(&raw const scope_info, Self::broker(this));
+                    SharedFunctionInfoRef::scope_info(&raw const (*this).shared_info, Self::broker(this));
+                if ScopeInfoRef::has_outer_scope_info(&raw const scope_info) {
+                    scope_info = ScopeInfoRef::outer_scope_info(&raw const scope_info, Self::broker(this));
                 }
-                OptionalRef::<ScopeInfoRef>::new_ScopeInfoRef(scope_info)
+                OptionalRef::<ScopeInfoRef>::from_ref_scope_info_ref(scope_info)
             }
-            _ => OptionalRef::<ScopeInfoRef>::new_nullopt_t(nullopt),
+            _ => OptionalRef::<ScopeInfoRef>::from_nullopt_t(NULLOPT),
         }
     }
 
     /// Check the context chain for extensions, for lookup fast paths.
-    pub unsafe fn CheckContextExtensions(this: *mut Self, depth: u32) -> *mut BytecodeGraphBuilder_Environment {
-        let maybe_scope_info = Self::TryGetScopeInfo(this);
+    pub unsafe fn check_context_extensions(this: *mut Self, depth: u32) -> *mut BytecodeGraphBuilderEnvironment {
+        let maybe_scope_info = Self::try_get_scope_info(this);
         if !maybe_scope_info.has_value() {
-            return Self::CheckContextExtensionsSlowPath(this, depth);
+            return Self::check_context_extensions_slow_path(this, depth);
         }
-        let mut scope_info = maybe_scope_info.compiler_value_const_3367b();
+        let mut scope_info = maybe_scope_info.value();
         // We only need to check up to the last-but-one depth, because an eval
         // in the same scope as the variable itself has no way of shadowing it.
-        let mut slow_environment: *mut BytecodeGraphBuilder_Environment =
-            std::ptr::null_mut::<BytecodeGraphBuilder_Environment>();
+        let mut slow_environment: *mut BytecodeGraphBuilderEnvironment =
+            std::ptr::null_mut::<BytecodeGraphBuilderEnvironment>();
         for d in 0..depth {
-            if ScopeInfoRef::HasContextExtensionSlot(&raw const scope_info)
-                && !CompilationDependencies::DependOnEmptyContextExtension(
+            if ScopeInfoRef::has_context_extension_slot(&raw const scope_info)
+                && !CompilationDependencies::depend_on_empty_context_extension(
                     JSHeapBroker::dependencies(Self::broker(this)),
                     scope_info,
                 )
@@ -3398,10 +3259,10 @@ impl BytecodeGraphBuilder {
                 // scope_info, so generate dynamic checks.
                 // The extension slot is never a context cell.
                 slow_environment =
-                    Self::CheckContextExtensionAtDepth(this, slow_environment, d, context_mode::kNoContextCells);
+                    Self::check_context_extension_at_depth(this, slow_environment, d, ContextMode::NoContextCells);
             }
-            if ScopeInfoRef::HasOuterScopeInfo(&raw const scope_info) {
-                scope_info = ScopeInfoRef::OuterScopeInfo(&raw const scope_info, Self::broker(this));
+            if ScopeInfoRef::has_outer_scope_info(&raw const scope_info) {
+                scope_info = ScopeInfoRef::outer_scope_info(&raw const scope_info, Self::broker(this));
             }
         }
         // There should have been at least one slow path generated, otherwise we
@@ -3411,33 +3272,39 @@ impl BytecodeGraphBuilder {
     }
 
     /// Slow path taken when we cannot figure out the current scope info.
-    pub unsafe fn CheckContextExtensionsSlowPath(this: *mut Self, depth: u32) -> *mut BytecodeGraphBuilder_Environment {
+    pub unsafe fn check_context_extensions_slow_path(
+        this: *mut Self,
+        depth: u32,
+    ) -> *mut BytecodeGraphBuilderEnvironment {
         // Output environment where the context has an extension
-        let mut slow_environment: *mut BytecodeGraphBuilder_Environment =
-            std::ptr::null_mut::<BytecodeGraphBuilder_Environment>();
+        let mut slow_environment: *mut BytecodeGraphBuilderEnvironment =
+            std::ptr::null_mut::<BytecodeGraphBuilderEnvironment>();
         // We only need to check up to the last-but-one depth, because an eval
         // in the same scope as the variable itself has no way of shadowing it.
         for d in 0..depth {
-            let has_extension =
-                Self::NewNode(this, JSOperatorBuilder::HasContextExtension(Self::javascript(this), d as usize), false);
-            Self::NewBranch(this, has_extension, branch_hint::kNone);
-            let undefined_extension_env: *mut BytecodeGraphBuilder_Environment = {
-                let _sub_environment = rt::scoped(BytecodeGraphBuilder_SubEnvironment::new(this));
-                Self::NewIfTrue(this);
+            let has_extension = Self::new_node(
+                this,
+                JSOperatorBuilder::has_context_extension(Self::javascript(this), d as usize),
+                false,
+            );
+            Self::new_branch(this, has_extension, BranchHint::None);
+            let undefined_extension_env: *mut BytecodeGraphBuilderEnvironment = {
+                let _sub_environment = rt::scoped(SubEnvironment::new(this));
+                Self::new_if_true(this);
                 // We don't know if the context has a context extension. If it doesn't,
                 // the context extension offset might contain a context cell and even
                 // though this code will not be executed it might still trigger a DCHECK
                 // at later phases after context specialization which guards against using
-                // LoadContextNoCell for contexts having ContextCells.
+                // load_context_no_cell for contexts having ContextCells.
                 slow_environment =
-                    Self::CheckContextExtensionAtDepth(this, slow_environment, d, context_mode::kHasContextCells);
+                    Self::check_context_extension_at_depth(this, slow_environment, d, ContextMode::HasContextCells);
                 Self::environment(this)
             };
-            Self::NewIfFalse(this);
-            BytecodeGraphBuilder_Environment::Merge(
+            Self::new_if_false(this);
+            BytecodeGraphBuilderEnvironment::merge(
                 Self::environment(this),
                 undefined_extension_env,
-                BytecodeAnalysis::GetInLivenessFor(
+                BytecodeAnalysis::get_in_liveness_for(
                     Self::bytecode_analysis(this),
                     BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
                 ),
@@ -3451,54 +3318,54 @@ impl BytecodeGraphBuilder {
         slow_environment
     }
 
-    pub unsafe fn BuildLdaLookupContextSlot(this: *mut Self, context_mode: ContextMode, typeof_mode: TypeofMode) {
-        let depth = BytecodeArrayIterator::GetUnsignedImmediateOperand(Self::bytecode_iterator(this), 2);
+    pub unsafe fn build_lda_lookup_context_slot(this: *mut Self, context_mode: ContextMode, typeof_mode: TypeofMode) {
+        let depth = BytecodeArrayIterator::get_unsigned_immediate_operand(Self::bytecode_iterator(this), 2);
         // Check if any context in the depth has an extension.
-        let slow_environment = Self::CheckContextExtensions(this, depth);
+        let slow_environment = Self::check_context_extensions(this, depth);
         // Fast path, do a context load.
-        let slot_index = BytecodeArrayIterator::GetContextSlotOperand(Self::bytecode_iterator(this), 1);
-        let op: *const Operator = if context_mode == context_mode::kHasContextCells {
-            JSOperatorBuilder::LoadContext(Self::javascript(this), depth as usize, slot_index as usize)
+        let slot_index = BytecodeArrayIterator::get_context_slot_operand(Self::bytecode_iterator(this), 1);
+        let op: *const Operator = if matches!(context_mode, ContextMode::HasContextCells) {
+            JSOperatorBuilder::load_context(Self::javascript(this), depth as usize, slot_index as usize)
         } else {
-            JSOperatorBuilder::LoadContextNoCell(Self::javascript(this), depth as usize, slot_index as usize, false)
+            JSOperatorBuilder::load_context_no_cell(Self::javascript(this), depth as usize, slot_index as usize, false)
         };
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
-            Self::NewNode(this, op, false),
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            Self::new_node(this, op, false),
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
         if slow_environment.is_null() {
             // The slow path was fully replaced by a set of compilation dependencies.
             return;
         }
         // Add a merge to the fast environment.
-        Self::NewMerge(this);
+        Self::new_merge(this);
         let fast_environment = Self::environment(this);
         // Slow path, do a runtime load lookup.
         Self::set_environment(this, slow_environment);
-        let name = JSGraph::ConstantNoHole_ObjectRef(
+        let name = JSGraph::constant_no_hole_object_ref(
             Self::jsgraph(this),
-            Self::MakeRefForConstantPoolOperand_Object(this, 0),
+            Self::make_ref_for_constant_pool_operand_object(this, 0),
             Self::broker(this),
         );
-        let op = JSOperatorBuilder::CallRuntime(
+        let op = JSOperatorBuilder::call_runtime(
             Self::javascript(this),
-            if typeof_mode == typeof_mode::kNotInside {
-                Runtime::kLoadLookupSlot
+            if matches!(typeof_mode, TypeofMode::NotInside) {
+                FunctionId::LoadLookupSlot
             } else {
-                Runtime::kLoadLookupSlotInsideTypeof
+                FunctionId::LoadLookupSlotInsideTypeof
             },
         );
-        let value = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, name);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let value = Self::new_node_node_operator(this, op, name);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             value,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
-        BytecodeGraphBuilder_Environment::Merge(
+        BytecodeGraphBuilderEnvironment::merge(
             fast_environment,
             Self::environment(this),
-            BytecodeAnalysis::GetOutLivenessFor(
+            BytecodeAnalysis::get_out_liveness_for(
                 Self::bytecode_analysis(this),
                 BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
             ),
@@ -3507,68 +3374,68 @@ impl BytecodeGraphBuilder {
         Self::mark_as_needing_eager_checkpoint(this, true);
     }
 
-    pub unsafe fn VisitLdaLookupContextSlotNoCell(this: *mut Self) {
-        Self::BuildLdaLookupContextSlot(this, context_mode::kNoContextCells, typeof_mode::kNotInside);
+    pub unsafe fn visit_lda_lookup_context_slot_no_cell(this: *mut Self) {
+        Self::build_lda_lookup_context_slot(this, ContextMode::NoContextCells, TypeofMode::NotInside);
     }
 
-    pub unsafe fn VisitLdaLookupContextSlot(this: *mut Self) {
-        Self::BuildLdaLookupContextSlot(this, context_mode::kHasContextCells, typeof_mode::kNotInside);
+    pub unsafe fn visit_lda_lookup_context_slot(this: *mut Self) {
+        Self::build_lda_lookup_context_slot(this, ContextMode::HasContextCells, TypeofMode::NotInside);
     }
 
-    pub unsafe fn VisitLdaLookupContextSlotNoCellInsideTypeof(this: *mut Self) {
-        Self::BuildLdaLookupContextSlot(this, context_mode::kNoContextCells, typeof_mode::kInside);
+    pub unsafe fn visit_lda_lookup_context_slot_no_cell_inside_typeof(this: *mut Self) {
+        Self::build_lda_lookup_context_slot(this, ContextMode::NoContextCells, TypeofMode::Inside);
     }
 
-    pub unsafe fn VisitLdaLookupContextSlotInsideTypeof(this: *mut Self) {
-        Self::BuildLdaLookupContextSlot(this, context_mode::kHasContextCells, typeof_mode::kInside);
+    pub unsafe fn visit_lda_lookup_context_slot_inside_typeof(this: *mut Self) {
+        Self::build_lda_lookup_context_slot(this, ContextMode::HasContextCells, TypeofMode::Inside);
     }
 
-    pub unsafe fn BuildLdaLookupGlobalSlot(this: *mut Self, typeof_mode: TypeofMode) {
-        let depth = BytecodeArrayIterator::GetUnsignedImmediateOperand(Self::bytecode_iterator(this), 2);
+    pub unsafe fn build_lda_lookup_global_slot(this: *mut Self, typeof_mode: TypeofMode) {
+        let depth = BytecodeArrayIterator::get_unsigned_immediate_operand(Self::bytecode_iterator(this), 2);
         // Check if any context in the depth has an extension.
-        let slow_environment = Self::CheckContextExtensions(this, depth);
+        let slow_environment = Self::check_context_extensions(this, depth);
         // Fast path, do a global load.
-        Self::PrepareEagerCheckpoint(this);
-        let name = Self::MakeRefForConstantPoolOperand_Name(this, 0);
-        let feedback_slot_index = BytecodeArrayIterator::GetFeedbackSlotOperand(Self::bytecode_iterator(this), 1);
-        let node = Self::BuildLoadGlobal(this, name, feedback_slot_index, typeof_mode);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        Self::prepare_eager_checkpoint(this);
+        let name = Self::make_ref_for_constant_pool_operand::<NameRef, Name>(this, 0);
+        let feedback_slot_index = BytecodeArrayIterator::get_feedback_slot_operand(Self::bytecode_iterator(this), 1);
+        let node = Self::build_load_global(this, name, feedback_slot_index, typeof_mode);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
         if slow_environment.is_null() {
             // The slow path was fully replaced by a set of compilation dependencies.
             return;
         }
         // Add a merge to the fast environment.
-        Self::NewMerge(this);
+        Self::new_merge(this);
         let fast_environment = Self::environment(this);
         // Slow path, do a runtime load lookup.
         Self::set_environment(this, slow_environment);
-        let name = JSGraph::ConstantNoHole_ObjectRef(
+        let name = JSGraph::constant_no_hole_object_ref(
             Self::jsgraph(this),
-            Self::MakeRefForConstantPoolOperand_Name(this, 0).base.base,
+            Self::make_ref_for_constant_pool_operand::<NameRef, Name>(this, 0).base.base,
             Self::broker(this),
         );
-        let op = JSOperatorBuilder::CallRuntime(
+        let op = JSOperatorBuilder::call_runtime(
             Self::javascript(this),
-            if typeof_mode == typeof_mode::kNotInside {
-                Runtime::kLoadLookupSlot
+            if matches!(typeof_mode, TypeofMode::NotInside) {
+                FunctionId::LoadLookupSlot
             } else {
-                Runtime::kLoadLookupSlotInsideTypeof
+                FunctionId::LoadLookupSlotInsideTypeof
             },
         );
-        let value = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, name);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let value = Self::new_node_node_operator(this, op, name);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             value,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
-        BytecodeGraphBuilder_Environment::Merge(
+        BytecodeGraphBuilderEnvironment::merge(
             fast_environment,
             Self::environment(this),
-            BytecodeAnalysis::GetOutLivenessFor(
+            BytecodeAnalysis::get_out_liveness_for(
                 Self::bytecode_analysis(this),
                 BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
             ),
@@ -3577,684 +3444,698 @@ impl BytecodeGraphBuilder {
         Self::mark_as_needing_eager_checkpoint(this, true);
     }
 
-    pub unsafe fn VisitLdaLookupGlobalSlot(this: *mut Self) {
-        Self::BuildLdaLookupGlobalSlot(this, typeof_mode::kNotInside);
+    pub unsafe fn visit_lda_lookup_global_slot(this: *mut Self) {
+        Self::build_lda_lookup_global_slot(this, TypeofMode::NotInside);
     }
 
-    pub unsafe fn VisitLdaLookupGlobalSlotInsideTypeof(this: *mut Self) {
-        Self::BuildLdaLookupGlobalSlot(this, typeof_mode::kInside);
+    pub unsafe fn visit_lda_lookup_global_slot_inside_typeof(this: *mut Self) {
+        Self::build_lda_lookup_global_slot(this, TypeofMode::Inside);
     }
 
-    pub unsafe fn VisitStaLookupSlot(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let name = JSGraph::ConstantNoHole_ObjectRef(
+    pub unsafe fn visit_sta_lookup_slot(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let name = JSGraph::constant_no_hole_object_ref(
             Self::jsgraph(this),
-            Self::MakeRefForConstantPoolOperand_Object(this, 0),
+            Self::make_ref_for_constant_pool_operand_object(this, 0),
             Self::broker(this),
         );
-        let bytecode_flags = BytecodeArrayIterator::GetFlag8Operand(Self::bytecode_iterator(this), 1) as i32;
-        let language_mode = BitField_bool_0_1_u8::base_decode_u8_9a98b::<{ BitField_bool_0_1_u8::base_kMask_78c06 }>(
-            bytecode_flags as u8,
-        );
-        let lookup_hoisting_mode = BitField_bool_1_1_u8::base_decode_u8_9a98b::<
-            { BitField_bool_1_1_u8::base_kMask_66d35 },
-        >(bytecode_flags as u8) as LookupHoistingMode;
-        let op = JSOperatorBuilder::CallRuntime(
+        let bytecode_flags = BytecodeArrayIterator::get_flag8_operand(Self::bytecode_iterator(this), 1) as i32;
+        let language_mode = BitFieldLanguageMode0U8::decode_language_mode(bytecode_flags as u8);
+        let lookup_hoisting_mode = LookupHoistingMode::lookup_hoisting_mode(BitFieldBool1U8::decode_u8::<
+            { BitFieldBool1U8::MASK_BOOL },
+        >(bytecode_flags as u8) as i32);
+        let op = JSOperatorBuilder::call_runtime(
             Self::javascript(this),
             if is_strict(language_mode) {
-                Runtime::kStoreLookupSlot_Strict
-            } else if lookup_hoisting_mode == lookup_hoisting_mode::kLegacySloppy {
-                Runtime::kStoreLookupSlot_SloppyHoisting
+                FunctionId::StoreLookupSlot_Strict
+            } else if matches!(lookup_hoisting_mode, LookupHoistingMode::LegacySloppy) {
+                FunctionId::StoreLookupSlot_SloppyHoisting
             } else {
-                Runtime::kStoreLookupSlot_Sloppy
+                FunctionId::StoreLookupSlot_Sloppy
             },
         );
-        let store = Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(this, op, name, value);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let store = Self::new_node_node_node(this, op, name, value);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             store,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitGetNamedProperty(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let object = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_get_named_property(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let object = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let name = Self::MakeRefForConstantPoolOperand_Name(this, 1);
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 2);
-        let op = JSOperatorBuilder::LoadNamed(Self::javascript(this), name, &raw const feedback);
-        let lowering = Self::TryBuildSimplifiedLoadNamed(this, op, feedback.slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let name = Self::make_ref_for_constant_pool_operand::<NameRef, Name>(this, 1);
+        let feedback = Self::create_feedback_source_for_operand(this, 2);
+        let op = JSOperatorBuilder::load_named(Self::javascript(this), name, &raw const feedback);
+        let lowering = Self::try_build_simplified_load_named(this, op, feedback.slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(
-                this,
-                op,
-                object,
-                Self::feedback_vector_node(this),
-            )
+            Self::new_node_node_node(this, op, object, Self::feedback_vector_node(this))
         };
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitGetNamedPropertyFromSuper(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let receiver = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_get_named_property_from_super(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let receiver = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let home_object = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let name = Self::MakeRefForConstantPoolOperand_Name(this, 1);
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 2);
-        let op = JSOperatorBuilder::LoadNamedFromSuper(Self::javascript(this), name, &raw const feedback);
-        let lowering = Self::TryBuildSimplifiedLoadNamed(this, op, feedback.slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let home_object = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let name = Self::make_ref_for_constant_pool_operand::<NameRef, Name>(this, 1);
+        let feedback = Self::create_feedback_source_for_operand(this, 2);
+        let op = JSOperatorBuilder::load_named_from_super(Self::javascript(this), name, &raw const feedback);
+        let lowering = Self::try_build_simplified_load_named(this, op, feedback.slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Node_ptr_Node_ptr(this, op, receiver, home_object, Self::feedback_vector_node(this))
+            Self::new_node_node_node_node_operator(this, op, receiver, home_object, Self::feedback_vector_node(this))
         };
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitGetKeyedProperty(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let key = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let object = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_get_keyed_property(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let key = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let object = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 1);
-        let op = JSOperatorBuilder::LoadProperty(Self::javascript(this), &raw const feedback);
-        let lowering = Self::TryBuildSimplifiedLoadKeyed(this, op, object, key, feedback.slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let feedback = Self::create_feedback_source_for_operand(this, 1);
+        let op = JSOperatorBuilder::load_property(Self::javascript(this), &raw const feedback);
+        let lowering = Self::try_build_simplified_load_keyed(this, op, object, key, feedback.slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Node_ptr_Node_ptr(this, op, object, key, Self::feedback_vector_node(this))
+            Self::new_node_node_node_node_operator(this, op, object, key, Self::feedback_vector_node(this))
         };
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitGetEnumeratedKeyedProperty(this: *mut Self) {
+    pub unsafe fn visit_get_enumerated_keyed_property(this: *mut Self) {
         // GetEnumeratedKeyedProperty <object> <enum_index> <cache_type> <slot>
-        Self::PrepareEagerCheckpoint(this);
-        let key = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let object = BytecodeGraphBuilder_Environment::LookupRegister(
+        Self::prepare_eager_checkpoint(this);
+        let key = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let object = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 3);
-        let op = JSOperatorBuilder::LoadProperty(Self::javascript(this), &raw const feedback);
-        let node = Self::NewNode_Node_ptr_Node_ptr(this, op, object, key, Self::feedback_vector_node(this));
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let feedback = Self::create_feedback_source_for_operand(this, 3);
+        let op = JSOperatorBuilder::load_property(Self::javascript(this), &raw const feedback);
+        let node = Self::new_node_node_node_node_operator(this, op, object, key, Self::feedback_vector_node(this));
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn BuildNamedStore(this: *mut Self, store_mode: BytecodeGraphBuilder_NamedStoreMode) {
-        Self::PrepareEagerCheckpoint(this);
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let object = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn build_named_store(this: *mut Self, store_mode: NamedStoreMode) {
+        Self::prepare_eager_checkpoint(this);
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let object = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let name = Self::MakeRefForConstantPoolOperand_Name(this, 1);
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 2);
-        let op: *const Operator = if store_mode == bytecode_graph_builder_named_store_mode::kDefineOwn {
-            JSOperatorBuilder::DefineNamedOwnProperty(Self::javascript(this), false, name, &raw const feedback)
-        } else if store_mode == bytecode_graph_builder_named_store_mode::kDefineOwnInLiteral {
-            JSOperatorBuilder::DefineNamedOwnProperty(Self::javascript(this), true, name, &raw const feedback)
+        let name = Self::make_ref_for_constant_pool_operand::<NameRef, Name>(this, 1);
+        let feedback = Self::create_feedback_source_for_operand(this, 2);
+        let op: *const Operator = if matches!(store_mode, NamedStoreMode::DefineOwn) {
+            JSOperatorBuilder::define_named_own_property(Self::javascript(this), false, name, &raw const feedback)
+        } else if matches!(store_mode, NamedStoreMode::DefineOwnInLiteral) {
+            JSOperatorBuilder::define_named_own_property(Self::javascript(this), true, name, &raw const feedback)
         } else {
-            let language_mode =
-                GetLanguageModeFromSlotKind(JSHeapBroker::GetFeedbackSlotKind(Self::broker(this), &raw const feedback));
-            JSOperatorBuilder::SetNamedProperty(Self::javascript(this), language_mode, name, &raw const feedback)
+            let language_mode = get_language_mode_from_slot_kind(JSHeapBroker::get_feedback_slot_kind(
+                Self::broker(this),
+                &raw const feedback,
+            ));
+            JSOperatorBuilder::set_named_property(Self::javascript(this), language_mode, name, &raw const feedback)
         };
-        let lowering = Self::TryBuildSimplifiedStoreNamed(this, op, object, value, feedback.slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let lowering = Self::try_build_simplified_store_named(this, op, object, value, feedback.slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Node_ptr_Node_ptr(this, op, object, value, Self::feedback_vector_node(this))
+            Self::new_node_node_node_node_operator(this, op, object, value, Self::feedback_vector_node(this))
         };
-        BytecodeGraphBuilder_Environment::RecordAfterState(
+        BytecodeGraphBuilderEnvironment::record_after_state(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitGetPrivateField(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let lda = JSOperatorBuilder::LoadContextNoCell(
+    pub unsafe fn visit_get_private_field(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let lda = JSOperatorBuilder::load_context_no_cell(
             Self::javascript(this),
-            BytecodeArrayIterator::GetUnsignedImmediateOperand(Self::bytecode_iterator(this), 2) as usize,
-            BytecodeArrayIterator::GetContextSlotOperand(Self::bytecode_iterator(this), 1) as usize,
+            BytecodeArrayIterator::get_unsigned_immediate_operand(Self::bytecode_iterator(this), 2) as usize,
+            BytecodeArrayIterator::get_context_slot_operand(Self::bytecode_iterator(this), 1) as usize,
             true,
         );
-        let key = Self::NewNode(this, lda, false);
-        let context = BytecodeGraphBuilder_Environment::LookupRegister(
+        let key = Self::new_node(this, lda, false);
+        let context = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        NodeProperties::ReplaceContextInput(key, context);
-        let object = BytecodeGraphBuilder_Environment::LookupRegister(
+        NodeProperties::replace_context_input(key, context);
+        let object = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 3),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 3),
         );
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 4);
-        let op = JSOperatorBuilder::LoadProperty(Self::javascript(this), &raw const feedback);
-        let lowering = Self::TryBuildSimplifiedLoadKeyed(this, op, object, key, feedback.slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let feedback = Self::create_feedback_source_for_operand(this, 4);
+        let op = JSOperatorBuilder::load_property(Self::javascript(this), &raw const feedback);
+        let lowering = Self::try_build_simplified_load_keyed(this, op, object, key, feedback.slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Node_ptr_Node_ptr(this, op, object, key, Self::feedback_vector_node(this))
+            Self::new_node_node_node_node_operator(this, op, object, key, Self::feedback_vector_node(this))
         };
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitSetPrivateField(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let context = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_set_private_field(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let context = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let lda = JSOperatorBuilder::LoadContextNoCell(
+        let lda = JSOperatorBuilder::load_context_no_cell(
             Self::javascript(this),
-            BytecodeArrayIterator::GetUnsignedImmediateOperand(Self::bytecode_iterator(this), 2) as usize,
-            BytecodeArrayIterator::GetContextSlotOperand(Self::bytecode_iterator(this), 1) as usize,
+            BytecodeArrayIterator::get_unsigned_immediate_operand(Self::bytecode_iterator(this), 2) as usize,
+            BytecodeArrayIterator::get_context_slot_operand(Self::bytecode_iterator(this), 1) as usize,
             true,
         );
-        let key = Self::NewNode(this, lda, false);
-        NodeProperties::ReplaceContextInput(key, context);
-        let object = BytecodeGraphBuilder_Environment::LookupRegister(
+        let key = Self::new_node(this, lda, false);
+        NodeProperties::replace_context_input(key, context);
+        let object = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 3),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 3),
         );
-        let source = Self::CreateFeedbackSourceForOperand(this, 4);
-        let language_mode =
-            GetLanguageModeFromSlotKind(JSHeapBroker::GetFeedbackSlotKind(Self::broker(this), &raw const source));
-        let op = JSOperatorBuilder::SetKeyedProperty(Self::javascript(this), language_mode, &raw const source);
-        let lowering = Self::TryBuildSimplifiedStoreKeyed(this, op, object, key, value, source.slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let source = Self::create_feedback_source_for_operand(this, 4);
+        let language_mode = get_language_mode_from_slot_kind(JSHeapBroker::get_feedback_slot_kind(
+            Self::broker(this),
+            &raw const source,
+        ));
+        let op = JSOperatorBuilder::set_keyed_property(Self::javascript(this), language_mode, &raw const source);
+        let lowering = Self::try_build_simplified_store_keyed(this, op, object, key, value, source.slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Node_ptr_Node_ptr_Node_ptr(this, op, object, key, value, Self::feedback_vector_node(this))
+            Self::new_node_node_node_node_node(this, op, object, key, value, Self::feedback_vector_node(this))
         };
-        BytecodeGraphBuilder_Environment::RecordAfterState(
+        BytecodeGraphBuilderEnvironment::record_after_state(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitSetPrototypeProperties(this: *mut Self) {
-        // VisitSetPrototypeProperties <name_index>
-        let acc = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let constant_properties = Self::MakeRefForConstantPoolOperand_ObjectBoilerplateDescription(this, 0);
-        let source = Self::CreateFeedbackSourceForOperand(this, 1);
-        let op = JSOperatorBuilder::SetPrototypeProperties(Self::javascript(this), constant_properties, source);
-        let node = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, acc);
-        BytecodeGraphBuilder_Environment::RecordAfterState(
+    pub unsafe fn visit_set_prototype_properties(this: *mut Self) {
+        // visit_set_prototype_properties <name_index>
+        let acc = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let constant_properties = Self::make_ref_for_constant_pool_operand::<
+            ObjectBoilerplateDescriptionRef,
+            ObjectBoilerplateDescription,
+        >(this, 0);
+        let source = Self::create_feedback_source_for_operand(this, 1);
+        let op = JSOperatorBuilder::set_prototype_properties(Self::javascript(this), constant_properties, source);
+        let node = Self::new_node_node_operator(this, op, acc);
+        BytecodeGraphBuilderEnvironment::record_after_state(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitSetNamedProperty(this: *mut Self) {
-        Self::BuildNamedStore(this, bytecode_graph_builder_named_store_mode::kSet);
+    pub unsafe fn visit_set_named_property(this: *mut Self) { Self::build_named_store(this, NamedStoreMode::Set); }
+
+    pub unsafe fn visit_define_named_own_property(this: *mut Self) {
+        Self::build_named_store(this, NamedStoreMode::DefineOwn);
     }
 
-    pub unsafe fn VisitDefineNamedOwnProperty(this: *mut Self) {
-        Self::BuildNamedStore(this, bytecode_graph_builder_named_store_mode::kDefineOwn);
+    pub unsafe fn visit_define_named_own_property_in_literal(this: *mut Self) {
+        Self::build_named_store(this, NamedStoreMode::DefineOwnInLiteral);
     }
 
-    pub unsafe fn VisitDefineNamedOwnPropertyInLiteral(this: *mut Self) {
-        Self::BuildNamedStore(this, bytecode_graph_builder_named_store_mode::kDefineOwnInLiteral);
-    }
-
-    pub unsafe fn VisitSetKeyedProperty(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let object = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_set_keyed_property(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let object = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let key = BytecodeGraphBuilder_Environment::LookupRegister(
+        let key = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1),
         );
-        let source = Self::CreateFeedbackSourceForOperand(this, 2);
-        let language_mode =
-            GetLanguageModeFromSlotKind(JSHeapBroker::GetFeedbackSlotKind(Self::broker(this), &raw const source));
-        let op = JSOperatorBuilder::SetKeyedProperty(Self::javascript(this), language_mode, &raw const source);
-        let lowering = Self::TryBuildSimplifiedStoreKeyed(this, op, object, key, value, source.slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let source = Self::create_feedback_source_for_operand(this, 2);
+        let language_mode = get_language_mode_from_slot_kind(JSHeapBroker::get_feedback_slot_kind(
+            Self::broker(this),
+            &raw const source,
+        ));
+        let op = JSOperatorBuilder::set_keyed_property(Self::javascript(this), language_mode, &raw const source);
+        let lowering = Self::try_build_simplified_store_keyed(this, op, object, key, value, source.slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Node_ptr_Node_ptr_Node_ptr(this, op, object, key, value, Self::feedback_vector_node(this))
+            Self::new_node_node_node_node_node(this, op, object, key, value, Self::feedback_vector_node(this))
         };
-        BytecodeGraphBuilder_Environment::RecordAfterState(
+        BytecodeGraphBuilderEnvironment::record_after_state(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitDefineKeyedOwnProperty(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let object = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_define_keyed_own_property(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let object = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let key = BytecodeGraphBuilder_Environment::LookupRegister(
+        let key = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1),
         );
-        let flags = BytecodeArrayIterator::GetFlag8Operand(Self::bytecode_iterator(this), 2) as i32;
-        let source = Self::CreateFeedbackSourceForOperand(this, 3);
-        let language_mode =
-            GetLanguageModeFromSlotKind(JSHeapBroker::GetFeedbackSlotKind(Self::broker(this), &raw const source));
-        let op = JSOperatorBuilder::DefineKeyedOwnProperty(Self::javascript(this), language_mode, &raw const source);
-        let lowering = Self::TryBuildSimplifiedStoreKeyed(this, op, object, key, value, source.slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let flags = BytecodeArrayIterator::get_flag8_operand(Self::bytecode_iterator(this), 2) as i32;
+        let source = Self::create_feedback_source_for_operand(this, 3);
+        let language_mode = get_language_mode_from_slot_kind(JSHeapBroker::get_feedback_slot_kind(
+            Self::broker(this),
+            &raw const source,
+        ));
+        let op = JSOperatorBuilder::define_keyed_own_property(Self::javascript(this), language_mode, &raw const source);
+        let lowering = Self::try_build_simplified_store_keyed(this, op, object, key, value, source.slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Node_ptr_d821(
+            Self::new_node_node_node_operator(
                 this,
                 op,
                 object,
                 key,
                 value,
-                JSGraph::ConstantNoHole(Self::jsgraph(this), flags as f64),
+                JSGraph::constant_no_hole(Self::jsgraph(this), flags as f64),
                 Self::feedback_vector_node(this),
             )
         };
-        BytecodeGraphBuilder_Environment::RecordAfterState(
+        BytecodeGraphBuilderEnvironment::record_after_state(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitLdaModuleVariable(this: *mut Self) {
-        let cell_index = BytecodeArrayIterator::GetImmediateOperand(Self::bytecode_iterator(this), 0);
-        let depth = BytecodeArrayIterator::GetUnsignedImmediateOperand(Self::bytecode_iterator(this), 1);
-        let module = Self::NewNode(
+    pub unsafe fn visit_lda_module_variable(this: *mut Self) {
+        let cell_index = BytecodeArrayIterator::get_immediate_operand(Self::bytecode_iterator(this), 0);
+        let depth = BytecodeArrayIterator::get_unsigned_immediate_operand(Self::bytecode_iterator(this), 1);
+        let module = Self::new_node(
             this,
-            JSOperatorBuilder::LoadContextNoCell(
+            JSOperatorBuilder::load_context_no_cell(
                 Self::javascript(this),
                 depth as usize,
-                Context::EXTENSION_INDEX as usize,
+                ContextField::EXTENSION_INDEX as usize,
                 true,
             ),
             false,
         );
-        let value = Self::NewNode_Operator_ptr_Node_ptr_131(
+        let value = Self::new_node_node_operator(
             this,
-            JSOperatorBuilder::LoadModule(Self::javascript(this), cell_index),
+            JSOperatorBuilder::load_module(Self::javascript(this), cell_index),
             module,
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             value,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitStaModuleVariable(this: *mut Self) {
-        let cell_index = BytecodeArrayIterator::GetImmediateOperand(Self::bytecode_iterator(this), 0);
-        let depth = BytecodeArrayIterator::GetUnsignedImmediateOperand(Self::bytecode_iterator(this), 1);
-        let module = Self::NewNode(
+    pub unsafe fn visit_sta_module_variable(this: *mut Self) {
+        let cell_index = BytecodeArrayIterator::get_immediate_operand(Self::bytecode_iterator(this), 0);
+        let depth = BytecodeArrayIterator::get_unsigned_immediate_operand(Self::bytecode_iterator(this), 1);
+        let module = Self::new_node(
             this,
-            JSOperatorBuilder::LoadContextNoCell(
+            JSOperatorBuilder::load_context_no_cell(
                 Self::javascript(this),
                 depth as usize,
-                Context::EXTENSION_INDEX as usize,
+                ContextField::EXTENSION_INDEX as usize,
                 true,
             ),
             false,
         );
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        Self::new_node_node_node(
             this,
-            JSOperatorBuilder::StoreModule(Self::javascript(this), cell_index),
+            JSOperatorBuilder::store_module(Self::javascript(this), cell_index),
             module,
             value,
         );
     }
 
-    pub unsafe fn VisitPushContext(this: *mut Self) {
-        let new_context = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        BytecodeGraphBuilder_Environment::BindRegister(
+    pub unsafe fn visit_push_context(this: *mut Self) {
+        let new_context = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
-            BytecodeGraphBuilder_Environment::Context(Self::environment(this)),
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
+            BytecodeGraphBuilderEnvironment::context(Self::environment(this)),
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
-        BytecodeGraphBuilder_Environment::SetContext(Self::environment(this), new_context);
+        BytecodeGraphBuilderEnvironment::set_context(Self::environment(this), new_context);
     }
 
-    pub unsafe fn VisitPopContext(this: *mut Self) {
-        let context = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_pop_context(this: *mut Self) {
+        let context = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        BytecodeGraphBuilder_Environment::SetContext(Self::environment(this), context);
+        BytecodeGraphBuilderEnvironment::set_context(Self::environment(this), context);
     }
 
-    pub unsafe fn VisitCreateClosure(this: *mut Self) {
-        let shared_info = Self::MakeRefForConstantPoolOperand_SharedFunctionInfo(this, 0);
-        let op = JSOperatorBuilder::CreateClosure(Self::javascript(this), shared_info);
-        let closure = Self::NewNode_Operator_ptr_Node_ptr_131(
+    pub unsafe fn visit_create_closure(this: *mut Self) {
+        let shared_info =
+            Self::make_ref_for_constant_pool_operand::<SharedFunctionInfoRef, SharedFunctionInfo>(this, 0);
+        let op = JSOperatorBuilder::create_closure(Self::javascript(this), shared_info);
+        let closure = Self::new_node_node_operator(
             this,
             op,
-            Self::BuildLoadFeedbackCell(
+            Self::build_load_feedback_cell(
                 this,
-                BytecodeArrayIterator::GetFeedbackSlotOperand(Self::bytecode_iterator(this), 1) as i32,
+                BytecodeArrayIterator::get_feedback_slot_operand(Self::bytecode_iterator(this), 1) as i32,
             ),
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             closure,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitCreateBlockContext(this: *mut Self) {
-        let scope_info = Self::MakeRefForConstantPoolOperand_ScopeInfo(this, 0);
-        let op = JSOperatorBuilder::CreateBlockContext(Self::javascript(this), scope_info);
-        let context = Self::NewNode(this, op, false);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_create_block_context(this: *mut Self) {
+        let scope_info = Self::make_ref_for_constant_pool_operand::<ScopeInfoRef, ScopeInfo>(this, 0);
+        let op = JSOperatorBuilder::create_block_context(Self::javascript(this), scope_info);
+        let context = Self::new_node(this, op, false);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             context,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitCreateFunctionContext(this: *mut Self) {
-        let scope_info = Self::MakeRefForConstantPoolOperand_ScopeInfo(this, 0);
-        let slots = BytecodeArrayIterator::GetUnsignedImmediateOperand(Self::bytecode_iterator(this), 1);
-        let op =
-            JSOperatorBuilder::CreateFunctionContext(Self::javascript(this), scope_info, slots as i32, FUNCTION_SCOPE);
-        let context = Self::NewNode(this, op, false);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_create_function_context(this: *mut Self) {
+        let scope_info = Self::make_ref_for_constant_pool_operand::<ScopeInfoRef, ScopeInfo>(this, 0);
+        let slots = BytecodeArrayIterator::get_unsigned_immediate_operand(Self::bytecode_iterator(this), 1);
+        let op = JSOperatorBuilder::create_function_context(
+            Self::javascript(this),
+            scope_info,
+            slots as i32,
+            ScopeType::FUNCTION_SCOPE,
+        );
+        let context = Self::new_node(this, op, false);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             context,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitCreateFunctionContextWithCells(this: *mut Self) { Self::VisitCreateFunctionContext(this); }
+    pub unsafe fn visit_create_function_context_with_cells(this: *mut Self) {
+        Self::visit_create_function_context(this);
+    }
 
-    pub unsafe fn VisitCreateEvalContext(this: *mut Self) {
-        let scope_info = Self::MakeRefForConstantPoolOperand_ScopeInfo(this, 0);
-        let slots = BytecodeArrayIterator::GetUnsignedImmediateOperand(Self::bytecode_iterator(this), 1);
-        let op = JSOperatorBuilder::CreateFunctionContext(Self::javascript(this), scope_info, slots as i32, EVAL_SCOPE);
-        let context = Self::NewNode(this, op, false);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_create_eval_context(this: *mut Self) {
+        let scope_info = Self::make_ref_for_constant_pool_operand::<ScopeInfoRef, ScopeInfo>(this, 0);
+        let slots = BytecodeArrayIterator::get_unsigned_immediate_operand(Self::bytecode_iterator(this), 1);
+        let op = JSOperatorBuilder::create_function_context(
+            Self::javascript(this),
+            scope_info,
+            slots as i32,
+            ScopeType::EVAL_SCOPE,
+        );
+        let context = Self::new_node(this, op, false);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             context,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitCreateCatchContext(this: *mut Self) {
-        let reg = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0);
-        let exception = BytecodeGraphBuilder_Environment::LookupRegister(Self::environment(this), reg);
-        let scope_info = Self::MakeRefForConstantPoolOperand_ScopeInfo(this, 1);
-        let op = JSOperatorBuilder::CreateCatchContext(Self::javascript(this), scope_info);
-        let context = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, exception);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_create_catch_context(this: *mut Self) {
+        let reg = BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0);
+        let exception = BytecodeGraphBuilderEnvironment::lookup_register(Self::environment(this), reg);
+        let scope_info = Self::make_ref_for_constant_pool_operand::<ScopeInfoRef, ScopeInfo>(this, 1);
+        let op = JSOperatorBuilder::create_catch_context(Self::javascript(this), scope_info);
+        let context = Self::new_node_node_operator(this, op, exception);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             context,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitCreateWithContext(this: *mut Self) {
-        let object = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_create_with_context(this: *mut Self) {
+        let object = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let scope_info = Self::MakeRefForConstantPoolOperand_ScopeInfo(this, 1);
-        let op = JSOperatorBuilder::CreateWithContext(Self::javascript(this), scope_info);
-        let context = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, object);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let scope_info = Self::make_ref_for_constant_pool_operand::<ScopeInfoRef, ScopeInfo>(this, 1);
+        let op = JSOperatorBuilder::create_with_context(Self::javascript(this), scope_info);
+        let context = Self::new_node_node_operator(this, op, object);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             context,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn BuildCreateArguments(this: *mut Self, type_: CreateArgumentsType) {
-        let op = JSOperatorBuilder::CreateArguments(Self::javascript(this), type_);
-        let object = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, Self::GetFunctionClosure(this));
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn build_create_arguments(this: *mut Self, type_: CreateArgumentsType) {
+        let op = JSOperatorBuilder::create_arguments(Self::javascript(this), type_);
+        let object = Self::new_node_node_operator(this, op, Self::get_function_closure(this));
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             object,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitCreateMappedArguments(this: *mut Self) {
-        Self::BuildCreateArguments(this, create_arguments_type::kMappedArguments);
+    pub unsafe fn visit_create_mapped_arguments(this: *mut Self) {
+        Self::build_create_arguments(this, CreateArgumentsType::MappedArguments);
     }
 
-    pub unsafe fn VisitCreateUnmappedArguments(this: *mut Self) {
-        Self::BuildCreateArguments(this, create_arguments_type::kUnmappedArguments);
+    pub unsafe fn visit_create_unmapped_arguments(this: *mut Self) {
+        Self::build_create_arguments(this, CreateArgumentsType::UnmappedArguments);
     }
 
-    pub unsafe fn VisitCreateRestParameter(this: *mut Self) {
-        Self::BuildCreateArguments(this, create_arguments_type::kRestParameter);
+    pub unsafe fn visit_create_rest_parameter(this: *mut Self) {
+        Self::build_create_arguments(this, CreateArgumentsType::RestParameter);
     }
 
-    pub unsafe fn VisitCreateRegExpLiteral(this: *mut Self) {
-        let constant_pattern = Self::MakeRefForConstantPoolOperand_String_(this, 0);
-        let pair = Self::CreateFeedbackSourceForOperand(this, 1);
-        let literal_flags = BytecodeArrayIterator::GetFlag16Operand(Self::bytecode_iterator(this), 2) as i32;
-        let op = JSOperatorBuilder::CreateLiteralRegExp(
+    pub unsafe fn visit_create_regexp_literal(this: *mut Self) {
+        let constant_pattern = Self::make_ref_for_constant_pool_operand::<StringRef, String>(this, 0);
+        let pair = Self::create_feedback_source_for_operand(this, 1);
+        let literal_flags = BytecodeArrayIterator::get_flag16_operand(Self::bytecode_iterator(this), 2) as i32;
+        let op = JSOperatorBuilder::create_literal_regexp(
             Self::javascript(this),
             constant_pattern,
             &raw const pair,
             literal_flags,
         );
-        let literal = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, Self::feedback_vector_node(this));
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let literal = Self::new_node_node_operator(this, op, Self::feedback_vector_node(this));
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             literal,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitCreateArrayLiteral(this: *mut Self) {
-        let array_boilerplate_description = Self::MakeRefForConstantPoolOperand_ArrayBoilerplateDescription(this, 0);
-        let pair = Self::CreateFeedbackSourceForOperand(this, 1);
-        let bytecode_flags = BytecodeArrayIterator::GetFlag8Operand(Self::bytecode_iterator(this), 2) as i32;
-        let mut literal_flags = BitField_i32_0_5_u8::base_decode_u8_e2b2f::<
-            { BitField_i32_0_5_u8::base_kMask_37cc6 },
-            { base_kShift_185f4 },
-        >(bytecode_flags as u8);
+    pub unsafe fn visit_create_array_literal(this: *mut Self) {
+        let array_boilerplate_description = Self::make_ref_for_constant_pool_operand::<
+            ArrayBoilerplateDescriptionRef,
+            ArrayBoilerplateDescription,
+        >(this, 0);
+        let pair = Self::create_feedback_source_for_operand(this, 1);
+        let bytecode_flags = BytecodeArrayIterator::get_flag8_operand(Self::bytecode_iterator(this), 2) as i32;
+        let mut literal_flags = BitFieldI32_0_5::decode_i32(bytecode_flags as u8);
         // Disable allocation site tracking. Only unoptimized code will collect
         // feedback about allocation site. Once the code is optimized we expect the
         // data to converge. So, we disable allocation site tracking in optimized
         // code. We can revisit this when we have data to the contrary.
-        literal_flags |= AggregateLiteral::kDisableAllocationSiteTracking as i32;
+        literal_flags |= AggregateLiteralFlags::DisableAllocationSiteTracking as i32;
         let number_of_elements =
             ArrayBoilerplateDescriptionRef::constants_elements_length(&raw const array_boilerplate_description);
-        let op = JSOperatorBuilder::CreateLiteralArray(
+        let op = JSOperatorBuilder::create_literal_array(
             Self::javascript(this),
             array_boilerplate_description,
             &raw const pair,
             literal_flags,
             number_of_elements as i32,
         );
-        let literal = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, Self::feedback_vector_node(this));
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let literal = Self::new_node_node_operator(this, op, Self::feedback_vector_node(this));
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             literal,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitCreateEmptyArrayLiteral(this: *mut Self) {
-        let pair = Self::CreateFeedbackSourceForOperand(this, 0);
-        let op = JSOperatorBuilder::CreateEmptyLiteralArray(Self::javascript(this), &raw const pair);
-        let literal = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, Self::feedback_vector_node(this));
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_create_empty_array_literal(this: *mut Self) {
+        let pair = Self::create_feedback_source_for_operand(this, 0);
+        let op = JSOperatorBuilder::create_empty_literal_array(Self::javascript(this), &raw const pair);
+        let literal = Self::new_node_node_operator(this, op, Self::feedback_vector_node(this));
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             literal,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitCreateArrayFromIterable(this: *mut Self) {
-        let iterable = Self::NewNode_Operator_ptr_Node_ptr_131(
+    pub unsafe fn visit_create_array_from_iterable(this: *mut Self) {
+        let iterable = Self::new_node_node_operator(
             this,
-            JSOperatorBuilder::CreateArrayFromIterable(Self::javascript(this)),
-            BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this)),
+            JSOperatorBuilder::create_array_from_iterable(Self::javascript(this)),
+            BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this)),
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             iterable,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitArrayDestructure(this: *mut Self) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn visit_array_destructure(this: *mut Self) { unreachable!() }
 
-    pub unsafe fn VisitCreateObjectLiteral(this: *mut Self) {
-        let constant_properties = Self::MakeRefForConstantPoolOperand_ObjectBoilerplateDescription(this, 0);
-        let pair = Self::CreateFeedbackSourceForOperand(this, 1);
-        let bytecode_flags = BytecodeArrayIterator::GetFlag8Operand(Self::bytecode_iterator(this), 2) as i32;
-        let literal_flags = BitField_i32_0_5_u8::base_decode_u8_e2b2f::<
-            { BitField_i32_0_5_u8::base_kMask_37cc6 },
-            { base_kShift_185f4 },
-        >(bytecode_flags as u8);
+    pub unsafe fn visit_create_object_literal(this: *mut Self) {
+        let constant_properties = Self::make_ref_for_constant_pool_operand::<
+            ObjectBoilerplateDescriptionRef,
+            ObjectBoilerplateDescription,
+        >(this, 0);
+        let pair = Self::create_feedback_source_for_operand(this, 1);
+        let bytecode_flags = BytecodeArrayIterator::get_flag8_operand(Self::bytecode_iterator(this), 2) as i32;
+        let literal_flags = BitFieldI32_0_5::decode_i32(bytecode_flags as u8);
         let number_of_properties =
             ObjectBoilerplateDescriptionRef::boilerplate_properties_count(&raw const constant_properties);
-        let op = JSOperatorBuilder::CreateLiteralObject(
+        let op = JSOperatorBuilder::create_literal_object(
             Self::javascript(this),
             constant_properties,
             &raw const pair,
             literal_flags,
             number_of_properties,
         );
-        let literal = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, Self::feedback_vector_node(this));
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let literal = Self::new_node_node_operator(this, op, Self::feedback_vector_node(this));
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             literal,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitCreateEmptyObjectLiteral(this: *mut Self) {
-        let literal = Self::NewNode(this, JSOperatorBuilder::CreateEmptyLiteralObject(Self::javascript(this)), false);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_create_empty_object_literal(this: *mut Self) {
+        let literal =
+            Self::new_node(this, JSOperatorBuilder::create_empty_literal_object(Self::javascript(this)), false);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             literal,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitCloneObject(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let source = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_clone_object(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let source = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let flags = BytecodeArrayIterator::GetFlag8Operand(Self::bytecode_iterator(this), 1) as i32;
-        let slot = BytecodeArrayIterator::GetFeedbackSlotOperand(Self::bytecode_iterator(this), 2) as i32;
-        let op = JSOperatorBuilder::CloneObject(Self::javascript(this), &Self::CreateFeedbackSource(this, slot), flags);
-        let value = Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(
-            this,
-            op,
-            source,
-            Self::feedback_vector_node(this),
-        );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let flags = BytecodeArrayIterator::get_flag8_operand(Self::bytecode_iterator(this), 1) as i32;
+        let slot = BytecodeArrayIterator::get_feedback_slot_operand(Self::bytecode_iterator(this), 2) as i32;
+        let op =
+            JSOperatorBuilder::clone_object(Self::javascript(this), &Self::create_feedback_source(this, slot), flags);
+        let value = Self::new_node_node_node(this, op, source, Self::feedback_vector_node(this));
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             value,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitGetTemplateObject(this: *mut Self) {
-        let source = Self::CreateFeedbackSourceForOperand(this, 1);
-        let description = Self::MakeRefForConstantPoolOperand_TemplateObjectDescription(this, 0);
-        let op = JSOperatorBuilder::GetTemplateObject(
+    pub unsafe fn visit_get_template_object(this: *mut Self) {
+        let source = Self::create_feedback_source_for_operand(this, 1);
+        let description = Self::make_ref_for_constant_pool_operand::<
+            TemplateObjectDescriptionRef,
+            TemplateObjectDescription,
+        >(this, 0);
+        let op = JSOperatorBuilder::get_template_object(
             Self::javascript(this),
             description,
             Self::shared_info(this),
             &raw const source,
         );
-        let template_object = Self::NewNode_Operator_ptr_Node_ptr_131(this, op, Self::feedback_vector_node(this));
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let template_object = Self::new_node_node_operator(this, op, Self::feedback_vector_node(this));
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             template_object,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn GetCallArgumentsFromRegisters(
+    pub unsafe fn get_call_arguments_from_registers(
         this: *mut Self,
         callee: *mut Node,
         receiver: *mut Node,
         first_arg: Register,
         arg_count: i32,
     ) -> *const *mut Node {
-        let arity = JSCallOrConstructNode::ArityForArgc(arg_count);
-        let all = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(Self::local_zone(this), arity as usize);
+        let arity = JSCallOrConstructNode::arity_for_argc(arg_count);
+        let all = Zone::allocate_array::<*mut Node>(Self::local_zone(this), arity as usize);
         let mut cursor: i32 = 0;
-        let v_1 = cursor;
-        cursor = v_1.wrapping_add(1);
-        *all.offset(v_1 as isize) = callee;
+        let v = cursor;
+        cursor = v.wrapping_add(1);
+        *all.offset(v as isize) = callee;
         let v_2 = cursor;
         cursor = v_2.wrapping_add(1);
         *all.offset(v_2 as isize) = receiver;
@@ -4265,29 +4146,29 @@ impl BytecodeGraphBuilder {
                 let v_3 = cursor;
                 cursor = v_3.wrapping_add(1);
                 v_3
-            } as isize) = BytecodeGraphBuilder_Environment::LookupRegister(
+            } as isize) = BytecodeGraphBuilderEnvironment::lookup_register(
                 Self::environment(this),
                 Register::new(arg_base.wrapping_add(i)),
             );
         }
-        let v_4 = cursor;
-        cursor = v_4.wrapping_add(1);
-        *all.offset(v_4 as isize) = Self::feedback_vector_node(this);
+        let v_3 = cursor;
+        cursor = v_3.wrapping_add(1);
+        *all.offset(v_3 as isize) = Self::feedback_vector_node(this);
         all
     }
 
-    pub unsafe fn BuildCall_Node_ptr_ptr(
+    pub unsafe fn build_call_ptr(
         this: *mut Self,
         receiver_mode: ConvertReceiverMode,
         args: *const *mut Node,
         arg_count: usize,
         feedback: FeedbackSource,
     ) {
-        Self::PrepareEagerCheckpoint(this);
-        let frequency = Self::ComputeCallFrequency(this, feedback);
-        let speculation_mode = Self::GetSpeculationMode(this, feedback);
-        let call_feedback_relation = Self::ComputeCallFeedbackRelation(this, feedback);
-        let op = JSOperatorBuilder::Call(
+        Self::prepare_eager_checkpoint(this);
+        let frequency = Self::compute_call_frequency(this, feedback);
+        let speculation_mode = Self::get_speculation_mode(this, feedback);
+        let call_feedback_relation = Self::compute_call_feedback_relation(this, feedback);
+        let op = JSOperatorBuilder::call(
             Self::javascript(this),
             arg_count,
             &raw const frequency,
@@ -4296,15 +4177,15 @@ impl BytecodeGraphBuilder {
             speculation_mode,
             call_feedback_relation,
         );
-        let node = Self::MakeNode(this, op, arg_count as i32, args, false);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let node = Self::make_node(this, op, arg_count as i32, args, false);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn ProcessCallVarArgs(
+    pub unsafe fn process_call_var_args(
         this: *mut Self,
         receiver_mode: ConvertReceiverMode,
         callee: *mut Node,
@@ -4313,262 +4194,264 @@ impl BytecodeGraphBuilder {
     ) -> *const *mut Node {
         let receiver_node: *mut Node;
         let first_arg: Register;
-        if receiver_mode == convert_receiver_mode::kNullOrUndefined {
+        if matches!(receiver_mode, ConvertReceiverMode::NullOrUndefined) {
             // The receiver is implicit (and undefined), the arguments are in
             // consecutive registers.
-            receiver_node = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
+            receiver_node = JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr();
             first_arg = first_reg;
         } else {
             // The receiver is the first register, followed by the arguments in the
             // consecutive registers.
-            receiver_node = BytecodeGraphBuilder_Environment::LookupRegister(Self::environment(this), first_reg);
+            receiver_node = BytecodeGraphBuilderEnvironment::lookup_register(Self::environment(this), first_reg);
             first_arg = Register::new(first_reg.index().wrapping_add(1));
         }
-        let call_args = Self::GetCallArgumentsFromRegisters(this, callee, receiver_node, first_arg, arg_count);
+        let call_args = Self::get_call_arguments_from_registers(this, callee, receiver_node, first_arg, arg_count);
         call_args
     }
 
-    pub unsafe fn BuildCallVarArgs(this: *mut Self, receiver_mode: ConvertReceiverMode) {
-        let callee = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn build_call_var_args(this: *mut Self, receiver_mode: ConvertReceiverMode) {
+        let callee = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let first_reg = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1);
-        let reg_count = BytecodeArrayIterator::GetRegisterCountOperand(Self::bytecode_iterator(this), 2) as usize;
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 3);
-        let arg_count: i32 = if receiver_mode == convert_receiver_mode::kNullOrUndefined {
+        let first_reg = BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1);
+        let reg_count = BytecodeArrayIterator::get_register_count_operand(Self::bytecode_iterator(this), 2) as usize;
+        let feedback = Self::create_feedback_source_for_operand(this, 3);
+        let arg_count: i32 = if matches!(receiver_mode, ConvertReceiverMode::NullOrUndefined) {
             reg_count as i32
         } else {
             (reg_count as i32).wrapping_sub(1)
         };
-        let call_args = Self::ProcessCallVarArgs(this, receiver_mode, callee, first_reg, arg_count);
-        Self::BuildCall_Node_ptr_ptr(
+        let call_args = Self::process_call_var_args(this, receiver_mode, callee, first_reg, arg_count);
+        Self::build_call_ptr(
             this,
             receiver_mode,
             call_args,
-            JSCallOrConstructNode::ArityForArgc(arg_count) as usize,
+            JSCallOrConstructNode::arity_for_argc(arg_count) as usize,
             feedback,
         );
     }
 
-    pub unsafe fn VisitCallAnyReceiver(this: *mut Self) { Self::BuildCallVarArgs(this, convert_receiver_mode::kAny); }
-
-    pub unsafe fn VisitCallProperty(this: *mut Self) {
-        Self::BuildCallVarArgs(this, convert_receiver_mode::kNotNullOrUndefined);
+    pub unsafe fn visit_call_any_receiver(this: *mut Self) {
+        Self::build_call_var_args(this, ConvertReceiverMode::Any);
     }
 
-    pub unsafe fn VisitCallProperty0(this: *mut Self) {
-        let callee = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_call_property(this: *mut Self) {
+        Self::build_call_var_args(this, ConvertReceiverMode::NotNullOrUndefined);
+    }
+
+    pub unsafe fn visit_call_property0(this: *mut Self) {
+        let callee = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let receiver = BytecodeGraphBuilder_Environment::LookupRegister(
+        let receiver = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1),
         );
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 2);
-        Self::BuildCall(
+        let feedback = Self::create_feedback_source_for_operand(this, 2);
+        Self::build_call(
             this,
-            convert_receiver_mode::kNotNullOrUndefined,
+            ConvertReceiverMode::NotNullOrUndefined,
             initializer_list::<*mut Node> {
-                __begin_: &[callee, receiver, Self::feedback_vector_node(this)] as *const [*mut Node; 3]
+                __begin: &[callee, receiver, Self::feedback_vector_node(this)] as *const [*mut Node; 3]
                     as *const *mut Node,
-                __size_: 3,
+                __size: 3,
             },
             feedback,
         );
     }
 
-    pub unsafe fn VisitCallProperty1(this: *mut Self) {
-        let callee = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_call_property1(this: *mut Self) {
+        let callee = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let receiver = BytecodeGraphBuilder_Environment::LookupRegister(
+        let receiver = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1),
         );
-        let arg0 = BytecodeGraphBuilder_Environment::LookupRegister(
+        let arg0 = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 2),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 2),
         );
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 3);
-        Self::BuildCall(
+        let feedback = Self::create_feedback_source_for_operand(this, 3);
+        Self::build_call(
             this,
-            convert_receiver_mode::kNotNullOrUndefined,
+            ConvertReceiverMode::NotNullOrUndefined,
             initializer_list::<*mut Node> {
-                __begin_: &[callee, receiver, arg0, Self::feedback_vector_node(this)] as *const [*mut Node; 4]
+                __begin: &[callee, receiver, arg0, Self::feedback_vector_node(this)] as *const [*mut Node; 4]
                     as *const *mut Node,
-                __size_: 4,
+                __size: 4,
             },
             feedback,
         );
     }
 
-    pub unsafe fn VisitCallProperty2(this: *mut Self) {
-        let callee = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_call_property2(this: *mut Self) {
+        let callee = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let receiver = BytecodeGraphBuilder_Environment::LookupRegister(
+        let receiver = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1),
         );
-        let arg0 = BytecodeGraphBuilder_Environment::LookupRegister(
+        let arg0 = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 2),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 2),
         );
-        let arg1 = BytecodeGraphBuilder_Environment::LookupRegister(
+        let arg1 = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 3),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 3),
         );
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 4);
-        Self::BuildCall(
+        let feedback = Self::create_feedback_source_for_operand(this, 4);
+        Self::build_call(
             this,
-            convert_receiver_mode::kNotNullOrUndefined,
+            ConvertReceiverMode::NotNullOrUndefined,
             initializer_list::<*mut Node> {
-                __begin_: &[callee, receiver, arg0, arg1, Self::feedback_vector_node(this)] as *const [*mut Node; 5]
+                __begin: &[callee, receiver, arg0, arg1, Self::feedback_vector_node(this)] as *const [*mut Node; 5]
                     as *const *mut Node,
-                __size_: 5,
+                __size: 5,
             },
             feedback,
         );
     }
 
-    pub unsafe fn VisitCallUndefinedReceiver(this: *mut Self) {
-        Self::BuildCallVarArgs(this, convert_receiver_mode::kNullOrUndefined);
+    pub unsafe fn visit_call_undefined_receiver(this: *mut Self) {
+        Self::build_call_var_args(this, ConvertReceiverMode::NullOrUndefined);
     }
 
-    pub unsafe fn VisitCallUndefinedReceiver0(this: *mut Self) {
-        let callee = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_call_undefined_receiver0(this: *mut Self) {
+        let callee = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let receiver = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 1);
-        Self::BuildCall(
+        let receiver = JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr();
+        let feedback = Self::create_feedback_source_for_operand(this, 1);
+        Self::build_call(
             this,
-            convert_receiver_mode::kNullOrUndefined,
+            ConvertReceiverMode::NullOrUndefined,
             initializer_list::<*mut Node> {
-                __begin_: &[callee, receiver, Self::feedback_vector_node(this)] as *const [*mut Node; 3]
+                __begin: &[callee, receiver, Self::feedback_vector_node(this)] as *const [*mut Node; 3]
                     as *const *mut Node,
-                __size_: 3,
+                __size: 3,
             },
             feedback,
         );
     }
 
-    pub unsafe fn VisitCallUndefinedReceiver1(this: *mut Self) {
-        let callee = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_call_undefined_receiver1(this: *mut Self) {
+        let callee = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let receiver = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
-        let arg0 = BytecodeGraphBuilder_Environment::LookupRegister(
+        let receiver = JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr();
+        let arg0 = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1),
         );
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 2);
-        Self::BuildCall(
+        let feedback = Self::create_feedback_source_for_operand(this, 2);
+        Self::build_call(
             this,
-            convert_receiver_mode::kNullOrUndefined,
+            ConvertReceiverMode::NullOrUndefined,
             initializer_list::<*mut Node> {
-                __begin_: &[callee, receiver, arg0, Self::feedback_vector_node(this)] as *const [*mut Node; 4]
+                __begin: &[callee, receiver, arg0, Self::feedback_vector_node(this)] as *const [*mut Node; 4]
                     as *const *mut Node,
-                __size_: 4,
+                __size: 4,
             },
             feedback,
         );
     }
 
-    pub unsafe fn VisitCallUndefinedReceiver2(this: *mut Self) {
-        let callee = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_call_undefined_receiver2(this: *mut Self) {
+        let callee = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let receiver = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
-        let arg0 = BytecodeGraphBuilder_Environment::LookupRegister(
+        let receiver = JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr();
+        let arg0 = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1),
         );
-        let arg1 = BytecodeGraphBuilder_Environment::LookupRegister(
+        let arg1 = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 2),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 2),
         );
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 3);
-        Self::BuildCall(
+        let feedback = Self::create_feedback_source_for_operand(this, 3);
+        Self::build_call(
             this,
-            convert_receiver_mode::kNullOrUndefined,
+            ConvertReceiverMode::NullOrUndefined,
             initializer_list::<*mut Node> {
-                __begin_: &[callee, receiver, arg0, arg1, Self::feedback_vector_node(this)] as *const [*mut Node; 5]
+                __begin: &[callee, receiver, arg0, arg1, Self::feedback_vector_node(this)] as *const [*mut Node; 5]
                     as *const *mut Node,
-                __size_: 5,
+                __size: 5,
             },
             feedback,
         );
     }
 
-    pub unsafe fn VisitCallWithSpread(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let callee = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_call_with_spread(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let callee = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let receiver = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1);
-        let receiver_node = BytecodeGraphBuilder_Environment::LookupRegister(Self::environment(this), receiver);
-        let reg_count = BytecodeArrayIterator::GetRegisterCountOperand(Self::bytecode_iterator(this), 2) as usize;
+        let receiver = BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1);
+        let receiver_node = BytecodeGraphBuilderEnvironment::lookup_register(Self::environment(this), receiver);
+        let reg_count = BytecodeArrayIterator::get_register_count_operand(Self::bytecode_iterator(this), 2) as usize;
         let first_arg = Register::new(receiver.index().wrapping_add(1));
         let arg_count = (reg_count as i32).wrapping_sub(1);
-        let args = Self::GetCallArgumentsFromRegisters(this, callee, receiver_node, first_arg, arg_count);
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 3);
-        let frequency = Self::ComputeCallFrequency(this, feedback);
-        let speculation_mode = Self::GetSpeculationMode(this, feedback);
-        let op = JSOperatorBuilder::CallWithSpread(
+        let args = Self::get_call_arguments_from_registers(this, callee, receiver_node, first_arg, arg_count);
+        let feedback = Self::create_feedback_source_for_operand(this, 3);
+        let frequency = Self::compute_call_frequency(this, feedback);
+        let speculation_mode = Self::get_speculation_mode(this, feedback);
+        let op = JSOperatorBuilder::call_with_spread(
             Self::javascript(this),
-            JSCallOrConstructNode::ArityForArgc(arg_count) as u32,
+            JSCallOrConstructNode::arity_for_argc(arg_count) as u32,
             &raw const frequency,
             &raw const feedback,
             speculation_mode,
-            call_feedback_relation::kTarget,
+            CallFeedbackRelation::Target,
         );
-        let node = Self::MakeNode(this, op, JSCallOrConstructNode::ArityForArgc(arg_count), args, false);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let node = Self::make_node(this, op, JSCallOrConstructNode::arity_for_argc(arg_count), args, false);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitCallJSRuntime(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let callee = Self::BuildLoadNativeContextField(
+    pub unsafe fn visit_call_js_runtime(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let callee = Self::build_load_native_context_field(
             this,
-            BytecodeArrayIterator::GetNativeContextIndexOperand(Self::bytecode_iterator(this), 0) as i32,
+            BytecodeArrayIterator::get_native_context_index_operand(Self::bytecode_iterator(this), 0) as i32,
         );
-        let first_reg = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1);
-        let reg_count = BytecodeArrayIterator::GetRegisterCountOperand(Self::bytecode_iterator(this), 2) as usize;
+        let first_reg = BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1);
+        let reg_count = BytecodeArrayIterator::get_register_count_operand(Self::bytecode_iterator(this), 2) as usize;
         let arg_count = reg_count as i32;
-        let arity = JSCallOrConstructNode::ArityForArgc(arg_count);
-        let call = JSOperatorBuilder::Call(
+        let arity = JSCallOrConstructNode::arity_for_argc(arg_count);
+        let call = JSOperatorBuilder::call(
             Self::javascript(this),
             arity as usize,
             &CallFrequency::new(),
             &FeedbackSource::new(),
-            convert_receiver_mode::kAny,
-            speculation_mode::kDisallowSpeculation,
-            call_feedback_relation::kUnrelated,
+            ConvertReceiverMode::Any,
+            SpeculationMode::DisallowSpeculation,
+            CallFeedbackRelation::Unrelated,
         );
         let call_args =
-            Self::ProcessCallVarArgs(this, convert_receiver_mode::kNullOrUndefined, callee, first_reg, arg_count);
-        let value = Self::MakeNode(this, call, arity, call_args, false);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+            Self::process_call_var_args(this, ConvertReceiverMode::NullOrUndefined, callee, first_reg, arg_count);
+        let value = Self::make_node(this, call, arity, call_args, false);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             value,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn ProcessCallRuntimeArguments(
+    pub unsafe fn process_call_runtime_arguments(
         this: *mut Self,
         call_runtime_op: *const Operator,
         receiver: Register,
@@ -4577,91 +4460,91 @@ impl BytecodeGraphBuilder {
         let arg_count = reg_count as i32;
         // arity is args.
         let arity = arg_count;
-        let all = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(Self::local_zone(this), arity as usize);
+        let all = Zone::allocate_array::<*mut Node>(Self::local_zone(this), arity as usize);
         let first_arg_index = receiver.index();
         for i in 0..reg_count as i32 {
-            *all.offset(i as isize) = BytecodeGraphBuilder_Environment::LookupRegister(
+            *all.offset(i as isize) = BytecodeGraphBuilderEnvironment::lookup_register(
                 Self::environment(this),
                 Register::new(first_arg_index.wrapping_add(i)),
             );
         }
-        let value = Self::MakeNode(this, call_runtime_op, arity, all, false);
+        let value = Self::make_node(this, call_runtime_op, arity, all, false);
         value
     }
 
-    pub unsafe fn VisitCallRuntime(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let function_id = BytecodeArrayIterator::GetRuntimeIdOperand(Self::bytecode_iterator(this), 0);
-        let receiver = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1);
-        let reg_count = BytecodeArrayIterator::GetRegisterCountOperand(Self::bytecode_iterator(this), 2) as usize;
+    pub unsafe fn visit_call_runtime(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let function_id = BytecodeArrayIterator::get_runtime_id_operand(Self::bytecode_iterator(this), 0);
+        let receiver = BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1);
+        let reg_count = BytecodeArrayIterator::get_register_count_operand(Self::bytecode_iterator(this), 2) as usize;
         // Handle %ObserveNode here (rather than in JSIntrinsicLowering) to observe
         // the node as early as possible.
-        if function_id == Runtime::kObserveNode {
-            let value = BytecodeGraphBuilder_Environment::LookupRegister(Self::environment(this), receiver);
-            (*this).observe_node_info_.StartObserving(value);
-            BytecodeGraphBuilder_Environment::BindAccumulator(
+        if matches!(function_id, FunctionId::ObserveNode) {
+            let value = BytecodeGraphBuilderEnvironment::lookup_register(Self::environment(this), receiver);
+            (*this).observe_node_info.start_observing(value);
+            BytecodeGraphBuilderEnvironment::bind_accumulator(
                 Self::environment(this),
                 value,
-                BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+                FrameStateAttachmentMode::DontAttachFrameState,
             );
         } else {
             // Create node to perform the runtime call.
-            let call = JSOperatorBuilder::CallRuntime_usize(
+            let call = JSOperatorBuilder::call_runtime_with_arity(
                 Self::javascript(this),
                 function_id,
                 reg_count,
-                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
             );
-            let value = Self::ProcessCallRuntimeArguments(this, call, receiver, reg_count);
-            BytecodeGraphBuilder_Environment::BindAccumulator(
+            let value = Self::process_call_runtime_arguments(this, call, receiver, reg_count);
+            BytecodeGraphBuilderEnvironment::bind_accumulator(
                 Self::environment(this),
                 value,
-                BytecodeGraphBuilder_Environment::kAttachFrameState,
+                FrameStateAttachmentMode::AttachFrameState,
             );
             // Connect to the end if {function_id} is non-returning.
-            if Runtime::IsNonReturning(function_id) {
-                // TODO(7099): Investigate if we need LoopExit node here.
-                let control = Self::NewNode(this, CommonOperatorBuilder::Throw(Self::common(this)), false);
-                Self::MergeControlToLeaveFunction(this, control);
+            if Runtime::is_non_returning(function_id) {
+                // TODO(7099): Investigate if we need loop_exit node here.
+                let control = Self::new_node(this, CommonOperatorBuilder::throw(Self::common(this)), false);
+                Self::merge_control_to_leave_function(this, control);
             }
         }
     }
 
-    pub unsafe fn VisitCallRuntimeForPair(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let functionId = BytecodeArrayIterator::GetRuntimeIdOperand(Self::bytecode_iterator(this), 0);
-        let receiver = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1);
-        let reg_count = BytecodeArrayIterator::GetRegisterCountOperand(Self::bytecode_iterator(this), 2) as usize;
-        let first_return = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 3);
+    pub unsafe fn visit_call_runtime_for_pair(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let function_id = BytecodeArrayIterator::get_runtime_id_operand(Self::bytecode_iterator(this), 0);
+        let receiver = BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1);
+        let reg_count = BytecodeArrayIterator::get_register_count_operand(Self::bytecode_iterator(this), 2) as usize;
+        let first_return = BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 3);
         // Create node to perform the runtime call.
-        let call = JSOperatorBuilder::CallRuntime_usize(
+        let call = JSOperatorBuilder::call_runtime_with_arity(
             Self::javascript(this),
-            functionId,
+            function_id,
             reg_count,
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
         );
-        let return_pair = Self::ProcessCallRuntimeArguments(this, call, receiver, reg_count);
-        BytecodeGraphBuilder_Environment::BindRegistersToProjections(
+        let return_pair = Self::process_call_runtime_arguments(this, call, receiver, reg_count);
+        BytecodeGraphBuilderEnvironment::bind_registers_to_projections(
             Self::environment(this),
             first_return,
             return_pair,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn GetConstructArgumentsFromRegister(
+    pub unsafe fn get_construct_arguments_from_register(
         this: *mut Self,
         target: *mut Node,
         new_target: *mut Node,
         first_arg: Register,
         arg_count: i32,
     ) -> *const *mut Node {
-        let arity = JSCallOrConstructNode::ArityForArgc(arg_count);
-        let all = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(Self::local_zone(this), arity as usize);
+        let arity = JSCallOrConstructNode::arity_for_argc(arg_count);
+        let all = Zone::allocate_array::<*mut Node>(Self::local_zone(this), arity as usize);
         let mut cursor: i32 = 0;
-        let v_1 = cursor;
-        cursor = v_1.wrapping_add(1);
-        *all.offset(v_1 as isize) = target;
+        let v = cursor;
+        cursor = v.wrapping_add(1);
+        *all.offset(v as isize) = target;
         let v_2 = cursor;
         cursor = v_2.wrapping_add(1);
         *all.offset(v_2 as isize) = new_target;
@@ -4672,87 +4555,88 @@ impl BytecodeGraphBuilder {
                 let v_3 = cursor;
                 cursor = v_3.wrapping_add(1);
                 v_3
-            } as isize) = BytecodeGraphBuilder_Environment::LookupRegister(
+            } as isize) = BytecodeGraphBuilderEnvironment::lookup_register(
                 Self::environment(this),
                 Register::new(arg_base.wrapping_add(i)),
             );
         }
-        let v_4 = cursor;
-        cursor = v_4.wrapping_add(1);
-        *all.offset(v_4 as isize) = Self::feedback_vector_node(this);
+        let v_3 = cursor;
+        cursor = v_3.wrapping_add(1);
+        *all.offset(v_3 as isize) = Self::feedback_vector_node(this);
         all
     }
 
-    pub unsafe fn VisitConstruct(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let callee_reg = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0);
-        let first_reg = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1);
-        let reg_count = BytecodeArrayIterator::GetRegisterCountOperand(Self::bytecode_iterator(this), 2) as usize;
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 3);
-        let new_target = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let callee = BytecodeGraphBuilder_Environment::LookupRegister(Self::environment(this), callee_reg);
-        let frequency = Self::ComputeCallFrequency(this, feedback);
+    pub unsafe fn visit_construct(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let callee_reg = BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0);
+        let first_reg = BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1);
+        let reg_count = BytecodeArrayIterator::get_register_count_operand(Self::bytecode_iterator(this), 2) as usize;
+        let feedback = Self::create_feedback_source_for_operand(this, 3);
+        let new_target = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let callee = BytecodeGraphBuilderEnvironment::lookup_register(Self::environment(this), callee_reg);
+        let frequency = Self::compute_call_frequency(this, feedback);
         let arg_count = reg_count as u32;
-        let arity = JSCallOrConstructNode::ArityForArgc(arg_count as i32) as u32;
-        let op = JSOperatorBuilder::Construct(Self::javascript(this), arity, &raw const frequency, &raw const feedback);
-        let args = Self::GetConstructArgumentsFromRegister(this, callee, new_target, first_reg, arg_count as i32);
-        let lowering = Self::TryBuildSimplifiedConstruct(this, op, args, arg_count as i32, feedback.slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let arity = JSCallOrConstructNode::arity_for_argc(arg_count as i32) as u32;
+        let op =
+            JSOperatorBuilder::construct_u32(Self::javascript(this), arity, &raw const frequency, &raw const feedback);
+        let args = Self::get_construct_arguments_from_register(this, callee, new_target, first_reg, arg_count as i32);
+        let lowering = Self::try_build_simplified_construct(this, op, args, arg_count as i32, feedback.slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::MakeNode(this, op, arity as i32, args, false)
+            Self::make_node(this, op, arity as i32, args, false)
         };
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitConstructWithSpread(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let callee_reg = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0);
-        let first_reg = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1);
-        let reg_count = BytecodeArrayIterator::GetRegisterCountOperand(Self::bytecode_iterator(this), 2) as usize;
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 3);
-        let new_target = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let callee = BytecodeGraphBuilder_Environment::LookupRegister(Self::environment(this), callee_reg);
-        let frequency = Self::ComputeCallFrequency(this, feedback);
+    pub unsafe fn visit_construct_with_spread(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let callee_reg = BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0);
+        let first_reg = BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1);
+        let reg_count = BytecodeArrayIterator::get_register_count_operand(Self::bytecode_iterator(this), 2) as usize;
+        let feedback = Self::create_feedback_source_for_operand(this, 3);
+        let new_target = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let callee = BytecodeGraphBuilderEnvironment::lookup_register(Self::environment(this), callee_reg);
+        let frequency = Self::compute_call_frequency(this, feedback);
         let arg_count = reg_count as u32;
-        let arity = JSCallOrConstructNode::ArityForArgc(arg_count as i32) as u32;
-        let op = JSOperatorBuilder::ConstructWithSpread(
+        let arity = JSCallOrConstructNode::arity_for_argc(arg_count as i32) as u32;
+        let op = JSOperatorBuilder::construct_with_spread(
             Self::javascript(this),
             arity,
             &raw const frequency,
             &raw const feedback,
         );
-        let args = Self::GetConstructArgumentsFromRegister(this, callee, new_target, first_reg, arg_count as i32);
-        let lowering = Self::TryBuildSimplifiedConstruct(this, op, args, arg_count as i32, feedback.slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let args = Self::get_construct_arguments_from_register(this, callee, new_target, first_reg, arg_count as i32);
+        let lowering = Self::try_build_simplified_construct(this, op, args, arg_count as i32, feedback.slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::MakeNode(this, op, arity as i32, args, false)
+            Self::make_node(this, op, arity as i32, args, false)
         };
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitConstructForwardAllArgs(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let callee_reg = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0);
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 1);
-        let new_target = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let callee = BytecodeGraphBuilder_Environment::LookupRegister(Self::environment(this), callee_reg);
-        let frequency = Self::ComputeCallFrequency(this, feedback);
+    pub unsafe fn visit_construct_forward_all_args(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let callee_reg = BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0);
+        let feedback = Self::create_feedback_source_for_operand(this, 1);
+        let new_target = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let callee = BytecodeGraphBuilderEnvironment::lookup_register(Self::environment(this), callee_reg);
+        let frequency = Self::compute_call_frequency(this, feedback);
         // Use 0 as a fake argument count.
         //
         // This op will be later reduced to either a builtin call (in the case of not
@@ -4760,768 +4644,759 @@ impl BytecodeGraphBuilder {
         // forwarded.
         let arg_count: i32 = 0;
         let arity: i32 = 3;
-        let construct_args =
-            Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(Self::local_zone(this), arity as usize);
+        let construct_args = Zone::allocate_array::<*mut Node>(Self::local_zone(this), arity as usize);
         let mut cursor: i32 = 0;
-        let v_1 = cursor;
-        cursor = v_1.wrapping_add(1);
-        *construct_args.offset(v_1 as isize) = callee;
+        let v = cursor;
+        cursor = v.wrapping_add(1);
+        *construct_args.offset(v as isize) = callee;
         let v_2 = cursor;
         cursor = v_2.wrapping_add(1);
         *construct_args.offset(v_2 as isize) = new_target;
         let v_3 = cursor;
         cursor = v_3.wrapping_add(1);
         *construct_args.offset(v_3 as isize) = Self::feedback_vector_node(this);
-        let op = JSOperatorBuilder::ConstructForwardAllArgs(
+        let op = JSOperatorBuilder::construct_forward_all_args(
             Self::javascript(this),
             &raw const frequency,
             &raw const feedback,
         );
-        let lowering = Self::TryBuildSimplifiedConstruct(this, op, construct_args, arg_count, feedback.slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let lowering = Self::try_build_simplified_construct(this, op, construct_args, arg_count, feedback.slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::MakeNode(this, op, arity, construct_args, false)
+            Self::make_node(this, op, arity, construct_args, false)
         };
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitInvokeIntrinsic(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let functionId = BytecodeArrayIterator::GetIntrinsicIdOperand(Self::bytecode_iterator(this), 0);
-        let receiver = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1);
-        let reg_count = BytecodeArrayIterator::GetRegisterCountOperand(Self::bytecode_iterator(this), 2) as usize;
+    pub unsafe fn visit_invoke_intrinsic(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let function_id = BytecodeArrayIterator::get_intrinsic_id_operand(Self::bytecode_iterator(this), 0);
+        let receiver = BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1);
+        let reg_count = BytecodeArrayIterator::get_register_count_operand(Self::bytecode_iterator(this), 2) as usize;
         // Create node to perform the runtime call. Turbofan will take care of the
         // lowering.
-        let call = JSOperatorBuilder::CallRuntime_usize(
+        let call = JSOperatorBuilder::call_runtime_with_arity(
             Self::javascript(this),
-            functionId,
+            function_id,
             reg_count,
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
         );
-        let value = Self::ProcessCallRuntimeArguments(this, call, receiver, reg_count);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let value = Self::process_call_runtime_arguments(this, call, receiver, reg_count);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             value,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitThrow(this: *mut Self) {
-        Self::BuildLoopExitsForFunctionExit(
+    pub unsafe fn visit_throw(this: *mut Self) {
+        Self::build_loop_exits_for_function_exit(
             this,
-            BytecodeAnalysis::GetInLivenessFor(
+            BytecodeAnalysis::get_in_liveness_for(
                 Self::bytecode_analysis(this),
                 BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
             ),
         );
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let call = Self::NewNode_Operator_ptr_Node_ptr_131(
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let call = Self::new_node_node_operator(
             this,
-            JSOperatorBuilder::CallRuntime(Self::javascript(this), Runtime::kThrow),
+            JSOperatorBuilder::call_runtime(Self::javascript(this), FunctionId::Throw),
             value,
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             call,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
-        let control = Self::NewNode(this, CommonOperatorBuilder::Throw(Self::common(this)), false);
-        Self::MergeControlToLeaveFunction(this, control);
+        let control = Self::new_node(this, CommonOperatorBuilder::throw(Self::common(this)), false);
+        Self::merge_control_to_leave_function(this, control);
     }
 
-    pub unsafe fn VisitAbort(this: *mut Self) {
-        Self::BuildLoopExitsForFunctionExit(
+    pub unsafe fn visit_abort(this: *mut Self) {
+        Self::build_loop_exits_for_function_exit(
             this,
-            BytecodeAnalysis::GetInLivenessFor(
+            BytecodeAnalysis::get_in_liveness_for(
                 Self::bytecode_analysis(this),
                 BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
             ),
         );
-        let reason = BytecodeArrayIterator::GetAbortReasonOperand(Self::bytecode_iterator(this), 0);
-        Self::NewNode(this, SimplifiedOperatorBuilder::RuntimeAbort(Self::simplified(this), reason), false);
-        let control = Self::NewNode(this, CommonOperatorBuilder::Throw(Self::common(this)), false);
-        Self::MergeControlToLeaveFunction(this, control);
+        let reason = BytecodeArrayIterator::get_abort_reason_operand(Self::bytecode_iterator(this), 0);
+        Self::new_node(this, SimplifiedOperatorBuilder::runtime_abort(Self::simplified(this), reason), false);
+        let control = Self::new_node(this, CommonOperatorBuilder::throw(Self::common(this)), false);
+        Self::merge_control_to_leave_function(this, control);
     }
 
-    pub unsafe fn VisitReThrow(this: *mut Self) {
-        Self::BuildLoopExitsForFunctionExit(
+    pub unsafe fn visit_re_throw(this: *mut Self) {
+        Self::build_loop_exits_for_function_exit(
             this,
-            BytecodeAnalysis::GetInLivenessFor(
+            BytecodeAnalysis::get_in_liveness_for(
                 Self::bytecode_analysis(this),
                 BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
             ),
         );
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let rethrow = Self::NewNode_Operator_ptr_Node_ptr_131(
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let rethrow = Self::new_node_node_operator(
             this,
-            JSOperatorBuilder::CallRuntime(Self::javascript(this), Runtime::kReThrow),
+            JSOperatorBuilder::call_runtime(Self::javascript(this), FunctionId::ReThrow),
             value,
         );
-        BytecodeGraphBuilder_Environment::RecordAfterState(
+        BytecodeGraphBuilderEnvironment::record_after_state(
             Self::environment(this),
             rethrow,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
-        let control = Self::NewNode(this, CommonOperatorBuilder::Throw(Self::common(this)), false);
-        Self::MergeControlToLeaveFunction(this, control);
+        let control = Self::new_node(this, CommonOperatorBuilder::throw(Self::common(this)), false);
+        Self::merge_control_to_leave_function(this, control);
     }
 
-    pub unsafe fn BuildHoleCheckAndThrow(
+    pub unsafe fn build_hole_check_and_throw(
         this: *mut Self,
         condition: *mut Node,
-        runtime_id: Runtime_FunctionId,
+        runtime_id: FunctionId,
         name: *mut Node,
     ) {
-        let accumulator = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        Self::NewBranch(this, condition, branch_hint::kFalse);
+        let accumulator = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        Self::new_branch(this, condition, BranchHint::False);
         {
-            let _sub_environment = rt::scoped(BytecodeGraphBuilder_SubEnvironment::new(this));
-            Self::NewIfTrue(this);
-            Self::BuildLoopExitsForFunctionExit(
+            let _sub_environment = rt::scoped(SubEnvironment::new(this));
+            Self::new_if_true(this);
+            Self::build_loop_exits_for_function_exit(
                 this,
-                BytecodeAnalysis::GetInLivenessFor(
+                BytecodeAnalysis::get_in_liveness_for(
                     Self::bytecode_analysis(this),
                     BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
                 ),
             );
-            let op = JSOperatorBuilder::CallRuntime(Self::javascript(this), runtime_id);
-            let node: *mut Node = if runtime_id == Runtime::kThrowAccessedUninitializedVariable {
-                Self::NewNode_Operator_ptr_Node_ptr_131(this, op, name)
+            let op = JSOperatorBuilder::call_runtime(Self::javascript(this), runtime_id);
+            let node: *mut Node = if matches!(runtime_id, FunctionId::ThrowAccessedUninitializedVariable) {
+                Self::new_node_node_operator(this, op, name)
             } else {
-                Self::NewNode(this, op, false)
+                Self::new_node(this, op, false)
             };
-            BytecodeGraphBuilder_Environment::RecordAfterState(
+            BytecodeGraphBuilderEnvironment::record_after_state(
                 Self::environment(this),
                 node,
-                BytecodeGraphBuilder_Environment::kAttachFrameState,
+                FrameStateAttachmentMode::AttachFrameState,
             );
-            let control = Self::NewNode(this, CommonOperatorBuilder::Throw(Self::common(this)), false);
-            Self::MergeControlToLeaveFunction(this, control);
+            let control = Self::new_node(this, CommonOperatorBuilder::throw(Self::common(this)), false);
+            Self::merge_control_to_leave_function(this, control);
         }
-        Self::NewIfFalse(this);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        Self::new_if_false(this);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             accumulator,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitThrowReferenceErrorIfTdzHole(this: *mut Self) {
-        let accumulator = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let check_for_hole = Self::NewNode_Operator_ptr_Node_ptr_T_131::<Hole>(
+    pub unsafe fn visit_throw_reference_error_if_tdz_hole(this: *mut Self) {
+        let accumulator = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let check_for_hole = Self::new_node_node::<Hole>(
             this,
-            SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
+            SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
             accumulator,
-            JSGraph::TdzHoleConstant(Self::jsgraph(this)),
+            JSGraph::tdz_hole_constant(Self::jsgraph(this)),
         );
-        let name = JSGraph::ConstantNoHole_ObjectRef(
+        let name = JSGraph::constant_no_hole_object_ref(
             Self::jsgraph(this),
-            Self::MakeRefForConstantPoolOperand_Object(this, 0),
+            Self::make_ref_for_constant_pool_operand_object(this, 0),
             Self::broker(this),
         );
-        Self::BuildHoleCheckAndThrow(this, check_for_hole, Runtime::kThrowAccessedUninitializedVariable, name);
+        Self::build_hole_check_and_throw(this, check_for_hole, FunctionId::ThrowAccessedUninitializedVariable, name);
     }
 
-    pub unsafe fn VisitThrowSuperNotCalledIfTdzHole(this: *mut Self) {
-        let accumulator = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let check_for_hole = Self::NewNode_Operator_ptr_Node_ptr_T_131::<Hole>(
+    pub unsafe fn visit_throw_super_not_called_if_tdz_hole(this: *mut Self) {
+        let accumulator = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let check_for_hole = Self::new_node_node::<Hole>(
             this,
-            SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
+            SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
             accumulator,
-            JSGraph::TdzHoleConstant(Self::jsgraph(this)),
+            JSGraph::tdz_hole_constant(Self::jsgraph(this)),
         );
-        Self::BuildHoleCheckAndThrow(this, check_for_hole, Runtime::kThrowSuperNotCalled, std::ptr::null_mut::<Node>());
-    }
-
-    pub unsafe fn VisitThrowSuperAlreadyCalledIfNotTdzHole(this: *mut Self) {
-        let accumulator = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let check_for_hole = Self::NewNode_Operator_ptr_Node_ptr_T_131::<Hole>(
+        Self::build_hole_check_and_throw(
             this,
-            SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
-            accumulator,
-            JSGraph::TdzHoleConstant(Self::jsgraph(this)),
-        );
-        let check_for_not_hole = Self::NewNode_Operator_ptr_Node_ptr_131(
-            this,
-            SimplifiedOperatorBuilder::BooleanNot(Self::simplified(this)),
             check_for_hole,
-        );
-        Self::BuildHoleCheckAndThrow(
-            this,
-            check_for_not_hole,
-            Runtime::kThrowSuperAlreadyCalledError,
+            FunctionId::ThrowSuperNotCalled,
             std::ptr::null_mut::<Node>(),
         );
     }
 
-    pub unsafe fn VisitThrowIfNotSuperConstructor(this: *mut Self) {
-        let mut constructor = BytecodeGraphBuilder_Environment::LookupRegister(
-            Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
-        );
-        let check_is_constructor = Self::NewNode_Operator_ptr_Node_ptr_131(
+    pub unsafe fn visit_throw_super_already_called_if_not_tdz_hole(this: *mut Self) {
+        let accumulator = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let check_for_hole = Self::new_node_node::<Hole>(
             this,
-            SimplifiedOperatorBuilder::ObjectIsConstructor(Self::simplified(this)),
+            SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
+            accumulator,
+            JSGraph::tdz_hole_constant(Self::jsgraph(this)),
+        );
+        let check_for_not_hole = Self::new_node_node_operator(
+            this,
+            SimplifiedOperatorBuilder::boolean_not(Self::simplified(this)),
+            check_for_hole,
+        );
+        Self::build_hole_check_and_throw(
+            this,
+            check_for_not_hole,
+            FunctionId::ThrowSuperAlreadyCalledError,
+            std::ptr::null_mut::<Node>(),
+        );
+    }
+
+    pub unsafe fn visit_throw_if_not_super_constructor(this: *mut Self) {
+        let mut constructor = BytecodeGraphBuilderEnvironment::lookup_register(
+            Self::environment(this),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
+        );
+        let check_is_constructor = Self::new_node_node_operator(
+            this,
+            SimplifiedOperatorBuilder::object_is_constructor(Self::simplified(this)),
             constructor,
         );
-        Self::NewBranch(this, check_is_constructor, branch_hint::kTrue);
+        Self::new_branch(this, check_is_constructor, BranchHint::True);
         {
-            let _sub_environment = rt::scoped(BytecodeGraphBuilder_SubEnvironment::new(this));
-            Self::NewIfFalse(this);
-            Self::BuildLoopExitsForFunctionExit(
+            let _sub_environment = rt::scoped(SubEnvironment::new(this));
+            Self::new_if_false(this);
+            Self::build_loop_exits_for_function_exit(
                 this,
-                BytecodeAnalysis::GetInLivenessFor(
+                BytecodeAnalysis::get_in_liveness_for(
                     Self::bytecode_analysis(this),
                     BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
                 ),
             );
-            let node = Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(
+            let node = Self::new_node_node_node(
                 this,
-                JSOperatorBuilder::CallRuntime(Self::javascript(this), Runtime::kThrowNotSuperConstructor),
+                JSOperatorBuilder::call_runtime(Self::javascript(this), FunctionId::ThrowNotSuperConstructor),
                 constructor,
-                Self::GetFunctionClosure(this),
+                Self::get_function_closure(this),
             );
-            BytecodeGraphBuilder_Environment::RecordAfterState(
+            BytecodeGraphBuilderEnvironment::record_after_state(
                 Self::environment(this),
                 node,
-                BytecodeGraphBuilder_Environment::kAttachFrameState,
+                FrameStateAttachmentMode::AttachFrameState,
             );
-            let control = Self::NewNode(this, CommonOperatorBuilder::Throw(Self::common(this)), false);
-            Self::MergeControlToLeaveFunction(this, control);
+            let control = Self::new_node(this, CommonOperatorBuilder::throw(Self::common(this)), false);
+            Self::merge_control_to_leave_function(this, control);
         }
-        Self::NewIfTrue(this);
-        constructor = Self::NewNode_Operator_ptr_Node_ptr_131(
+        Self::new_if_true(this);
+        constructor = Self::new_node_node_operator(
             this,
-            CommonOperatorBuilder::TypeGuard(Self::common(this), Type::Callable()),
+            CommonOperatorBuilder::type_guard(Self::common(this), Type::callable()),
             constructor,
         );
-        BytecodeGraphBuilder_Environment::BindRegister(
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
             constructor,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn BuildUnaryOpWithEmbeddedFeedback(this: *mut Self, op: *const Operator) {
-        Self::PrepareEagerCheckpoint(this);
-        let operand = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let lowering = Self::TryBuildSimplifiedUnaryOp(this, op, operand);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+    pub unsafe fn build_unary_op_with_embedded_feedback(this: *mut Self, op: *const Operator) {
+        Self::prepare_eager_checkpoint(this);
+        let operand = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let lowering = Self::try_build_simplified_unary_op(this, op, operand);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Operator_ptr_Node_ptr_131(this, op, operand)
+            Self::new_node_node_operator(this, op, operand)
         };
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn BuildBinaryOpWithEmbeddedFeedback(this: *mut Self, op: *const Operator) {
-        Self::PrepareEagerCheckpoint(this);
-        let left = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn build_binary_op_with_embedded_feedback(this: *mut Self, op: *const Operator) {
+        Self::prepare_eager_checkpoint(this);
+        let left = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let right = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let lowering = Self::TryBuildSimplifiedBinaryOp(this, op, left, right);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let right = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let lowering = Self::try_build_simplified_binary_op(this, op, left, right);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(this, op, left, right)
+            Self::new_node_node_node(this, op, left, right)
         };
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
     /// Helper function to create for-in mode from the recorded type feedback.
-    pub unsafe fn GetForInMode(this: *mut Self, slot: FeedbackSlot) -> ForInMode {
-        rt::local!(source, FeedbackSource);
-        FeedbackSource::ctor(source, Self::feedback_vector(this), slot);
-        match JSHeapBroker::GetFeedbackForForIn(Self::broker(this), source) {
-            for_in_hint::kNone | for_in_hint::kEnumCacheKeysAndIndices => {
-                return for_in_mode::kUseEnumCacheKeysAndIndices;
-            }
-            for_in_hint::kEnumCacheKeys => return for_in_mode::kUseEnumCacheKeys,
-            for_in_hint::kAny => return for_in_mode::kGeneric,
-            _ => {}
+    pub unsafe fn get_for_in_mode(this: *mut Self, slot: FeedbackSlot) -> ForInMode {
+        rt::local!(source = FeedbackSource::construct_feedback_vector_ref(Self::feedback_vector(this), slot));
+        match JSHeapBroker::get_feedback_for_for_in(Self::broker(this), source) {
+            ForInHint::None | ForInHint::EnumCacheKeysAndIndices => ForInMode::UseEnumCacheKeysAndIndices,
+            ForInHint::EnumCacheKeys => ForInMode::UseEnumCacheKeys,
+            ForInHint::Any => ForInMode::Generic,
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     /// Helper function to compute call frequency from the recorded type
     /// feedback. Returns unknown if invocation count is unknown. Returns 0 if
     /// feedback is insufficient.
-    pub unsafe fn ComputeCallFrequency(this: *const Self, source: FeedbackSource) -> CallFrequency {
-        if (*this).invocation_frequency_.IsUnknown() {
+    pub unsafe fn compute_call_frequency(this: *const Self, source: FeedbackSource) -> CallFrequency {
+        if (*this).invocation_frequency.is_unknown() {
             return CallFrequency::new();
         }
-        let feedback = JSHeapBroker::GetFeedbackForCall(Self::broker(this), &raw const source);
-        let feedback_frequency: f32 = if (*feedback).IsInsufficient() {
+        let feedback = JSHeapBroker::get_feedback_for_call(Self::broker(this), &raw const source);
+        let feedback_frequency: f32 = if (*feedback).is_insufficient() {
             0.0
         } else {
-            CallFeedback::frequency(ProcessedFeedback::AsCall(feedback))
+            CallFeedback::frequency(ProcessedFeedback::as_call(feedback))
         };
         if feedback_frequency == 0.0 {
             // Prevent multiplying zero and infinity.
-            CallFrequency::new_f32(0.0)
+            CallFrequency::with_value(0.0)
         } else {
-            CallFrequency::new_f32(feedback_frequency * (*this).invocation_frequency_.value())
+            CallFrequency::with_value(feedback_frequency * (*this).invocation_frequency.value())
         }
     }
 
     /// Helper function to extract the speculation mode from the recorded type
-    /// feedback. Returns kDisallowSpeculation if feedback is insufficient.
-    pub unsafe fn GetSpeculationMode(this: *const Self, source: FeedbackSource) -> SpeculationMode {
-        let feedback = JSHeapBroker::GetFeedbackForCall(Self::broker(this), &raw const source);
-        if (*feedback).IsInsufficient() {
-            speculation_mode::kDisallowSpeculation
+    /// feedback. Returns DisallowSpeculation if feedback is insufficient.
+    pub unsafe fn get_speculation_mode(this: *const Self, source: FeedbackSource) -> SpeculationMode {
+        let feedback = JSHeapBroker::get_feedback_for_call(Self::broker(this), &raw const source);
+        if (*feedback).is_insufficient() {
+            SpeculationMode::DisallowSpeculation
         } else {
-            CallFeedback::speculation_mode(ProcessedFeedback::AsCall(feedback))
+            CallFeedback::speculation_mode(ProcessedFeedback::as_call(feedback))
         }
     }
 
     /// Helper function to determine the call feedback relation from the recorded
-    /// type feedback. Returns kUnrelated if feedback is insufficient.
-    pub unsafe fn ComputeCallFeedbackRelation(this: *const Self, source: FeedbackSource) -> CallFeedbackRelation {
-        let feedback = JSHeapBroker::GetFeedbackForCall(Self::broker(this), &raw const source);
-        if (*feedback).IsInsufficient() {
-            return call_feedback_relation::kUnrelated;
+    /// type feedback. Returns Unrelated if feedback is insufficient.
+    pub unsafe fn compute_call_feedback_relation(this: *const Self, source: FeedbackSource) -> CallFeedbackRelation {
+        let feedback = JSHeapBroker::get_feedback_for_call(Self::broker(this), &raw const source);
+        if (*feedback).is_insufficient() {
+            return CallFeedbackRelation::Unrelated;
         }
-        let call_feedback_content = CallFeedback::call_feedback_content(ProcessedFeedback::AsCall(feedback));
-        if call_feedback_content == call_feedback_content::kTarget {
-            call_feedback_relation::kTarget
+        let call_feedback_content = CallFeedback::call_feedback_content(ProcessedFeedback::as_call(feedback));
+        if matches!(call_feedback_content, CallFeedbackContent::Target) {
+            CallFeedbackRelation::Target
         } else {
-            call_feedback_relation::kReceiver
+            CallFeedbackRelation::Receiver
         }
     }
 
-    pub unsafe fn VisitBitwiseNot(this: *mut Self) {
+    pub unsafe fn visit_bitwise_not(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildUnaryOpWithEmbeddedFeedback(this, JSOperatorBuilder::BitwiseNot(Self::javascript(this), hint));
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_unary_op_with_embedded_feedback(this, JSOperatorBuilder::bitwise_not(Self::javascript(this), hint));
     }
 
-    pub unsafe fn VisitDec(this: *mut Self) {
+    pub unsafe fn visit_dec(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildUnaryOpWithEmbeddedFeedback(this, JSOperatorBuilder::Decrement(Self::javascript(this), hint));
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_unary_op_with_embedded_feedback(this, JSOperatorBuilder::decrement(Self::javascript(this), hint));
     }
 
-    pub unsafe fn VisitInc(this: *mut Self) {
+    pub unsafe fn visit_inc(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildUnaryOpWithEmbeddedFeedback(this, JSOperatorBuilder::Increment(Self::javascript(this), hint));
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_unary_op_with_embedded_feedback(this, JSOperatorBuilder::increment(Self::javascript(this), hint));
     }
 
-    pub unsafe fn VisitNegate(this: *mut Self) {
+    pub unsafe fn visit_negate(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildUnaryOpWithEmbeddedFeedback(this, JSOperatorBuilder::Negate(Self::javascript(this), hint));
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_unary_op_with_embedded_feedback(this, JSOperatorBuilder::negate(Self::javascript(this), hint));
     }
 
-    pub unsafe fn VisitAdd(this: *mut Self) {
+    pub unsafe fn visit_add(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinaryOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::Add_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::add_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitAdd_StringConstant_Internalize(this: *mut Self) {
-        let left = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_add_string_constant_internalize(this: *mut Self) {
+        let left = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let right = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let slot = JSGraph::SmiConstant(
+        let right = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let slot = JSGraph::smi_constant(
             Self::jsgraph(this),
-            BytecodeArrayIterator::GetSlotOperand(Self::bytecode_iterator(this), Self::kBinaryOperationHintIndex)
-                .ToInt(),
+            BytecodeArrayIterator::get_slot_operand(Self::bytecode_iterator(this), Self::BINARY_OPERATION_HINT_INDEX)
+                .to_int(),
         );
-        let flags = BytecodeArrayIterator::GetFlag8Operand(Self::bytecode_iterator(this), 2) as u8;
-        rt::check!(flags == add_string_constant_and_internalize_variant::kLhsIsStringConstant || flags == add_string_constant_and_internalize_variant::kRhsIsStringConstant, V8_Fatal, c"flags == static_cast<uint8_t>(ASVariant::kLhsIsStringConstant) || flags == static_cast<uint8_t>(ASVariant::kRhsIsStringConstant)");
-        let as_variant = flags;
+        let flags = BytecodeArrayIterator::get_flag8_operand(Self::bytecode_iterator(this), 2) as u8;
+        check!(flags as i32 == AddStringConstantAndInternalizeVariant::LhsIsStringConstant as i32 || flags as i32 == AddStringConstantAndInternalizeVariant::RhsIsStringConstant as i32, c"flags == static_cast<uint8_t>(ASVariant::kLhsIsStringConstant) || flags == static_cast<uint8_t>(ASVariant::kRhsIsStringConstant)");
+        let as_variant = AddStringConstantAndInternalizeVariant::add_string_constant_and_internalize_variant(flags);
         // Lowered by js-intrinsic-lowering to call a builtin.
-        let target: Runtime_FunctionId =
-            if as_variant == add_string_constant_and_internalize_variant::kLhsIsStringConstant {
-                Runtime::kInlineAddLhsIsStringConstantInternalize
-            } else {
-                Runtime::kInlineAddRhsIsStringConstantInternalize
-            };
-        let op = JSOperatorBuilder::CallRuntime(Self::javascript(this), target);
-        let node =
-            Self::NewNode_Node_ptr_Node_ptr_Node_ptr(this, op, left, right, slot, Self::feedback_vector_node(this));
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let target: FunctionId = if matches!(as_variant, AddStringConstantAndInternalizeVariant::LhsIsStringConstant) {
+            FunctionId::InlineAddLhsIsStringConstantInternalize
+        } else {
+            FunctionId::InlineAddRhsIsStringConstantInternalize
+        };
+        let op = JSOperatorBuilder::call_runtime(Self::javascript(this), target);
+        let node = Self::new_node_node_node_node_node(this, op, left, right, slot, Self::feedback_vector_node(this));
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitSub(this: *mut Self) {
+    pub unsafe fn visit_sub(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinaryOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::Subtract_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::subtract_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitMul(this: *mut Self) {
+    pub unsafe fn visit_mul(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinaryOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::Multiply_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::multiply_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitDiv(this: *mut Self) {
+    pub unsafe fn visit_div(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinaryOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::Divide_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::divide_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitMod(this: *mut Self) {
+    pub unsafe fn visit_mod(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinaryOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::Modulus_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::modulus_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitExp(this: *mut Self) {
+    pub unsafe fn visit_exp(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinaryOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::Exponentiate_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::exponentiate_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitBitwiseOr(this: *mut Self) {
+    pub unsafe fn visit_bitwise_or(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinaryOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::BitwiseOr_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::bitwise_or_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitBitwiseXor(this: *mut Self) {
+    pub unsafe fn visit_bitwise_xor(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinaryOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::BitwiseXor_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::bitwise_xor_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitBitwiseAnd(this: *mut Self) {
+    pub unsafe fn visit_bitwise_and(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinaryOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::BitwiseAnd_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::bitwise_and_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitShiftLeft(this: *mut Self) {
+    pub unsafe fn visit_shift_left(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinaryOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::ShiftLeft_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::shift_left_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitShiftRight(this: *mut Self) {
+    pub unsafe fn visit_shift_right(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinaryOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::ShiftRight_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::shift_right_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitShiftRightLogical(this: *mut Self) {
+    pub unsafe fn visit_shift_right_logical(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinaryOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::ShiftRightLogical_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::shift_right_logical_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn BuildBinarySmiOpWithEmbeddedFeedback(this: *mut Self, op: *const Operator) {
-        Self::PrepareEagerCheckpoint(this);
-        let left = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let right = JSGraph::ConstantNoHole(
+    pub unsafe fn build_binary_smi_op_with_embedded_feedback(this: *mut Self, op: *const Operator) {
+        Self::prepare_eager_checkpoint(this);
+        let left = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let right = JSGraph::constant_no_hole(
             Self::jsgraph(this),
-            BytecodeArrayIterator::GetImmediateOperand(Self::bytecode_iterator(this), 0) as f64,
+            BytecodeArrayIterator::get_immediate_operand(Self::bytecode_iterator(this), 0) as f64,
         );
-        let lowering = Self::TryBuildSimplifiedBinaryOp(this, op, left, right);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let lowering = Self::try_build_simplified_binary_op(this, op, left, right);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(this, op, left, right)
+            Self::new_node_node_node(this, op, left, right)
         };
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitAddSmi(this: *mut Self) {
+    pub unsafe fn visit_add_smi(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinarySmiOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_smi_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::Add_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::add_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitSubSmi(this: *mut Self) {
+    pub unsafe fn visit_sub_smi(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinarySmiOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_smi_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::Subtract_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::subtract_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitMulSmi(this: *mut Self) {
+    pub unsafe fn visit_mul_smi(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinarySmiOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_smi_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::Multiply_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::multiply_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitDivSmi(this: *mut Self) {
+    pub unsafe fn visit_div_smi(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinarySmiOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_smi_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::Divide_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::divide_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitModSmi(this: *mut Self) {
+    pub unsafe fn visit_mod_smi(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinarySmiOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_smi_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::Modulus_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::modulus_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitExpSmi(this: *mut Self) {
+    pub unsafe fn visit_exp_smi(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinarySmiOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_smi_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::Exponentiate_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::exponentiate_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitBitwiseOrSmi(this: *mut Self) {
+    pub unsafe fn visit_bitwise_or_smi(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinarySmiOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_smi_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::BitwiseOr_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::bitwise_or_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitBitwiseXorSmi(this: *mut Self) {
+    pub unsafe fn visit_bitwise_xor_smi(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinarySmiOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_smi_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::BitwiseXor_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::bitwise_xor_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitBitwiseAndSmi(this: *mut Self) {
+    pub unsafe fn visit_bitwise_and_smi(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinarySmiOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_smi_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::BitwiseAnd_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::bitwise_and_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitShiftLeftSmi(this: *mut Self) {
+    pub unsafe fn visit_shift_left_smi(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinarySmiOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_smi_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::ShiftLeft_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::shift_left_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitShiftRightSmi(this: *mut Self) {
+    pub unsafe fn visit_shift_right_smi(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinarySmiOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_smi_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::ShiftRight_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::shift_right_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitShiftRightLogicalSmi(this: *mut Self) {
+    pub unsafe fn visit_shift_right_logical_smi(this: *mut Self) {
         let hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_BinaryOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildBinarySmiOpWithEmbeddedFeedback(
+            BytecodeArrayIterator::get_embedded_operation_hint_binary_operation_feedback(Self::bytecode_iterator(this));
+        Self::build_binary_smi_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::ShiftRightLogical_BinaryOperationHint(Self::javascript(this), hint),
+            JSOperatorBuilder::shift_right_logical_binary_operation_hint(Self::javascript(this), hint),
         );
     }
 
-    pub unsafe fn VisitLogicalNot(this: *mut Self) {
-        let value = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let node = Self::NewNode_Operator_ptr_Node_ptr_131(
-            this,
-            SimplifiedOperatorBuilder::BooleanNot(Self::simplified(this)),
-            value,
-        );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    pub unsafe fn visit_logical_not(this: *mut Self) {
+        let value = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let node =
+            Self::new_node_node_operator(this, SimplifiedOperatorBuilder::boolean_not(Self::simplified(this)), value);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitToBooleanLogicalNot(this: *mut Self) {
-        let value = Self::NewNode_Operator_ptr_Node_ptr_131(
+    pub unsafe fn visit_to_boolean_logical_not(this: *mut Self) {
+        let value = Self::new_node_node_operator(
             this,
-            SimplifiedOperatorBuilder::ToBoolean(Self::simplified(this)),
-            BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this)),
+            SimplifiedOperatorBuilder::to_boolean(Self::simplified(this)),
+            BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this)),
         );
-        let node = Self::NewNode_Operator_ptr_Node_ptr_131(
-            this,
-            SimplifiedOperatorBuilder::BooleanNot(Self::simplified(this)),
-            value,
-        );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let node =
+            Self::new_node_node_operator(this, SimplifiedOperatorBuilder::boolean_not(Self::simplified(this)), value);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitTypeOf(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let operand = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let slot = BytecodeArrayIterator::GetSlotOperand(Self::bytecode_iterator(this), 0);
-        let lowering = Self::TryBuildSimplifiedTypeOf(
+    pub unsafe fn visit_type_of(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let operand = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let slot = BytecodeArrayIterator::get_slot_operand(Self::bytecode_iterator(this), 0);
+        let lowering = Self::try_build_simplified_type_of(
             this,
-            SimplifiedOperatorBuilder::TypeOf(Self::simplified(this)),
+            SimplifiedOperatorBuilder::type_of(Self::simplified(this)),
             operand,
             slot,
         );
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Operator_ptr_Node_ptr_131(
+            Self::new_node_node_operator(
                 this,
-                SimplifiedOperatorBuilder::TypeOf(Self::simplified(this)),
-                BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this)),
+                SimplifiedOperatorBuilder::type_of(Self::simplified(this)),
+                BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this)),
             )
         };
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn BuildDelete(this: *mut Self, language_mode: LanguageMode) {
-        Self::PrepareEagerCheckpoint(this);
-        let key = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let object = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn build_delete(this: *mut Self, language_mode: LanguageMode) {
+        Self::prepare_eager_checkpoint(this);
+        let key = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let object = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let mode = JSGraph::ConstantNoHole(Self::jsgraph(this), language_mode as i32 as f64);
-        let node = Self::NewNode_Node_ptr_Node_ptr(
+        let mode = JSGraph::constant_no_hole(Self::jsgraph(this), language_mode as i32 as f64);
+        let node = Self::new_node_node_node_node_operator(
             this,
-            JSOperatorBuilder::DeleteProperty(Self::javascript(this)),
+            JSOperatorBuilder::delete_property(Self::javascript(this)),
             object,
             key,
             mode,
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitDeletePropertyStrict(this: *mut Self) { Self::BuildDelete(this, language_mode::kStrict); }
+    pub unsafe fn visit_delete_property_strict(this: *mut Self) { Self::build_delete(this, LanguageMode::Strict); }
 
-    pub unsafe fn VisitDeletePropertySloppy(this: *mut Self) { Self::BuildDelete(this, language_mode::kSloppy); }
+    pub unsafe fn visit_delete_property_sloppy(this: *mut Self) { Self::build_delete(this, LanguageMode::Sloppy); }
 
-    pub unsafe fn VisitGetSuperConstructor(this: *mut Self) {
-        let node = Self::NewNode_Operator_ptr_Node_ptr_131(
+    pub unsafe fn visit_get_super_constructor(this: *mut Self) {
+        let node = Self::new_node_node_operator(
             this,
-            JSOperatorBuilder::GetSuperConstructor(Self::javascript(this)),
-            BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this)),
+            JSOperatorBuilder::get_super_constructor(Self::javascript(this)),
+            BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this)),
         );
-        BytecodeGraphBuilder_Environment::BindRegister(
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitFindNonDefaultConstructorOrConstruct(this: *mut Self) {
-        let this_function = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_find_non_default_constructor_or_construct(this: *mut Self) {
+        let this_function = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let new_target = BytecodeGraphBuilder_Environment::LookupRegister(
+        let new_target = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1),
         );
-        let node = Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(
+        let node = Self::new_node_node_node(
             this,
-            JSOperatorBuilder::FindNonDefaultConstructorOrConstruct(Self::javascript(this)),
+            JSOperatorBuilder::find_non_default_constructor_or_construct(Self::javascript(this)),
             this_function,
             new_target,
         );
@@ -5531,796 +5406,789 @@ impl BytecodeGraphBuilder {
         // Here we hard-wire the FrameState for [boolean_thing] to be `true`, which is
         // the correct value in the case where JSFindNonDefaultConstructor is reduced
         // to JSCreate.
-        BytecodeGraphBuilder_Environment::BindRegister(
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 2),
-            JSGraph::TrueConstant(Self::jsgraph(this)).to_Node_ptr(),
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 2),
+            JSGraph::true_constant(Self::jsgraph(this)).to_node_ptr(),
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
-        BytecodeGraphBuilder_Environment::BindRegistersToProjections(
+        BytecodeGraphBuilderEnvironment::bind_registers_to_projections(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 2),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 2),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn BuildCompareOp(this: *mut Self, op: *const Operator) {
-        Self::PrepareEagerCheckpoint(this);
-        let left = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn build_compare_op(this: *mut Self, op: *const Operator) {
+        Self::prepare_eager_checkpoint(this);
+        let left = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let right = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let slot = BytecodeArrayIterator::GetSlotOperand(Self::bytecode_iterator(this), 1);
-        let lowering = Self::TryBuildSimplifiedBinaryOp_FeedbackSlot(this, op, left, right, slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let right = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let slot = BytecodeArrayIterator::get_slot_operand(Self::bytecode_iterator(this), 1);
+        let lowering = Self::try_build_simplified_binary_op_with_slot(this, op, left, right, slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Node_ptr_Node_ptr(this, op, left, right, Self::feedback_vector_node(this))
+            Self::new_node_node_node_node_operator(this, op, left, right, Self::feedback_vector_node(this))
         };
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn BuildCompareOpWithEmbeddedFeedback(this: *mut Self, op: *const Operator) {
-        Self::PrepareEagerCheckpoint(this);
-        let left = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn build_compare_op_with_embedded_feedback(this: *mut Self, op: *const Operator) {
+        Self::prepare_eager_checkpoint(this);
+        let left = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let right = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let lowering = Self::TryBuildSimplifiedBinaryOp(this, op, left, right);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let right = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let lowering = Self::try_build_simplified_binary_op(this, op, left, right);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(this, op, left, right)
+            Self::new_node_node_node(this, op, left, right)
         };
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitTestEqual(this: *mut Self) {
-        let type_hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_CompareOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildCompareOpWithEmbeddedFeedback(this, JSOperatorBuilder::Equal(Self::javascript(this), type_hint));
+    pub unsafe fn visit_test_equal(this: *mut Self) {
+        let type_hint = BytecodeArrayIterator::get_embedded_operation_hint_compare_operation_feedback(
+            Self::bytecode_iterator(this),
+        );
+        Self::build_compare_op_with_embedded_feedback(
+            this,
+            JSOperatorBuilder::equal(Self::javascript(this), type_hint),
+        );
     }
 
-    pub unsafe fn VisitTestEqualStrict(this: *mut Self) {
+    pub unsafe fn visit_test_equal_strict(this: *mut Self) {
         // read feedback from bytecode array directly
-        let type_hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_CompareOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildCompareOpWithEmbeddedFeedback(
+        let type_hint = BytecodeArrayIterator::get_embedded_operation_hint_compare_operation_feedback(
+            Self::bytecode_iterator(this),
+        );
+        Self::build_compare_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::StrictEqual(Self::javascript(this), type_hint),
+            JSOperatorBuilder::strict_equal(Self::javascript(this), type_hint),
         );
     }
 
-    pub unsafe fn VisitTestLessThan(this: *mut Self) {
-        let type_hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_CompareOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildCompareOpWithEmbeddedFeedback(this, JSOperatorBuilder::LessThan(Self::javascript(this), type_hint));
-    }
-
-    pub unsafe fn VisitTestGreaterThan(this: *mut Self) {
-        let type_hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_CompareOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildCompareOpWithEmbeddedFeedback(
+    pub unsafe fn visit_test_less_than(this: *mut Self) {
+        let type_hint = BytecodeArrayIterator::get_embedded_operation_hint_compare_operation_feedback(
+            Self::bytecode_iterator(this),
+        );
+        Self::build_compare_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::GreaterThan(Self::javascript(this), type_hint),
+            JSOperatorBuilder::less_than(Self::javascript(this), type_hint),
         );
     }
 
-    pub unsafe fn VisitTestLessThanOrEqual(this: *mut Self) {
-        let type_hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_CompareOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildCompareOpWithEmbeddedFeedback(
+    pub unsafe fn visit_test_greater_than(this: *mut Self) {
+        let type_hint = BytecodeArrayIterator::get_embedded_operation_hint_compare_operation_feedback(
+            Self::bytecode_iterator(this),
+        );
+        Self::build_compare_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::LessThanOrEqual(Self::javascript(this), type_hint),
+            JSOperatorBuilder::greater_than(Self::javascript(this), type_hint),
         );
     }
 
-    pub unsafe fn VisitTestGreaterThanOrEqual(this: *mut Self) {
-        let type_hint =
-            BytecodeArrayIterator::GetEmbeddedOperationHint_CompareOperationFeedback(Self::bytecode_iterator(this));
-        Self::BuildCompareOpWithEmbeddedFeedback(
+    pub unsafe fn visit_test_less_than_or_equal(this: *mut Self) {
+        let type_hint = BytecodeArrayIterator::get_embedded_operation_hint_compare_operation_feedback(
+            Self::bytecode_iterator(this),
+        );
+        Self::build_compare_op_with_embedded_feedback(
             this,
-            JSOperatorBuilder::GreaterThanOrEqual(Self::javascript(this), type_hint),
+            JSOperatorBuilder::less_than_or_equal(Self::javascript(this), type_hint),
         );
     }
 
-    pub unsafe fn VisitTestReferenceEqual(this: *mut Self) {
-        let left = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_test_greater_than_or_equal(this: *mut Self) {
+        let type_hint = BytecodeArrayIterator::get_embedded_operation_hint_compare_operation_feedback(
+            Self::bytecode_iterator(this),
+        );
+        Self::build_compare_op_with_embedded_feedback(
+            this,
+            JSOperatorBuilder::greater_than_or_equal(Self::javascript(this), type_hint),
+        );
+    }
+
+    pub unsafe fn visit_test_reference_equal(this: *mut Self) {
+        let left = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let right = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let result = Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(
+        let right = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let result = Self::new_node_node_node(
             this,
-            SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
+            SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
             left,
             right,
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             result,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitTestIn(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let object = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let key = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_test_in(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let object = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let key = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let feedback = Self::CreateFeedbackSourceForOperand(this, 1);
-        let op = JSOperatorBuilder::HasProperty(Self::javascript(this), &raw const feedback);
-        let node = Self::NewNode_Node_ptr_Node_ptr(this, op, object, key, Self::feedback_vector_node(this));
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let feedback = Self::create_feedback_source_for_operand(this, 1);
+        let op = JSOperatorBuilder::has_property(Self::javascript(this), &raw const feedback);
+        let node = Self::new_node_node_node_node_operator(this, op, object, key, Self::feedback_vector_node(this));
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitTestInstanceOf(this: *mut Self) {
-        let feedback = Self::CreateFeedbackSource_FeedbackSlot(
+    pub unsafe fn visit_test_instance_of(this: *mut Self) {
+        let feedback = Self::create_feedback_source_feedback_slot(
             this,
-            BytecodeArrayIterator::GetSlotOperand(Self::bytecode_iterator(this), Self::kCompareOperationHintIndex),
+            BytecodeArrayIterator::get_slot_operand(Self::bytecode_iterator(this), Self::COMPARE_OPERATION_HINT_INDEX),
         );
-        Self::BuildCompareOp(this, JSOperatorBuilder::InstanceOf(Self::javascript(this), &raw const feedback));
+        Self::build_compare_op(this, JSOperatorBuilder::instance_of(Self::javascript(this), &raw const feedback));
     }
 
-    pub unsafe fn VisitTestUndetectable(this: *mut Self) {
-        let object = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let node = Self::NewNode_Operator_ptr_Node_ptr_131(
+    pub unsafe fn visit_test_undetectable(this: *mut Self) {
+        let object = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let node = Self::new_node_node_operator(
             this,
-            SimplifiedOperatorBuilder::ObjectIsUndetectable(JSGraph::simplified(Self::jsgraph(this))),
+            SimplifiedOperatorBuilder::object_is_undetectable(JSGraph::simplified(Self::jsgraph(this))),
             object,
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitTestNull(this: *mut Self) {
-        let object = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let result = Self::NewNode_Operator_ptr_Node_ptr_T_131::<Null>(
+    pub unsafe fn visit_test_null(this: *mut Self) {
+        let object = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let result = Self::new_node_node::<Null>(
             this,
-            SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
+            SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
             object,
-            JSGraph::NullConstant(Self::jsgraph(this)),
+            JSGraph::null_constant(Self::jsgraph(this)),
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             result,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitTestUndefined(this: *mut Self) {
-        let object = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let result = Self::NewNode_Operator_ptr_Node_ptr_T_131::<Undefined>(
+    pub unsafe fn visit_test_undefined(this: *mut Self) {
+        let object = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let result = Self::new_node_node::<Undefined>(
             this,
-            SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
+            SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
             object,
-            JSGraph::UndefinedConstant(Self::jsgraph(this)),
+            JSGraph::undefined_constant(Self::jsgraph(this)),
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             result,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitTestTypeOf(this: *mut Self) {
-        let object = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
+    pub unsafe fn visit_test_type_of(this: *mut Self) {
+        let object = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
         let literal_flag =
-            TestTypeOfFlags::Decode(BytecodeArrayIterator::GetFlag8Operand(Self::bytecode_iterator(this), 0) as u8);
-        let mut result = std::ptr::null_mut::<Node>();
-        match literal_flag {
-            test_type_of_flags_literal_flag::kNumber => {
-                result = Self::NewNode_Operator_ptr_Node_ptr_131(
+            TestTypeOfFlags::decode(BytecodeArrayIterator::get_flag8_operand(Self::bytecode_iterator(this), 0) as u8);
+        let result: *mut Node = match literal_flag {
+            LiteralFlag::Number => Self::new_node_node_operator(
+                this,
+                SimplifiedOperatorBuilder::object_is_number(Self::simplified(this)),
+                object,
+            ),
+            LiteralFlag::String => Self::new_node_node_operator(
+                this,
+                SimplifiedOperatorBuilder::object_is_string(Self::simplified(this)),
+                object,
+            ),
+            LiteralFlag::Symbol => Self::new_node_node_operator(
+                this,
+                SimplifiedOperatorBuilder::object_is_symbol(Self::simplified(this)),
+                object,
+            ),
+            LiteralFlag::BigInt => Self::new_node_node_operator(
+                this,
+                SimplifiedOperatorBuilder::object_is_bigint(Self::simplified(this)),
+                object,
+            ),
+            LiteralFlag::Boolean => Self::new_node_node_true(
+                this,
+                CommonOperatorBuilder::select(
+                    Self::common(this),
+                    MachineRepresentation::Tagged,
+                    BranchHint::None,
+                    BranchSemantics::Unspecified,
+                ),
+                Self::new_node_node::<True>(
                     this,
-                    SimplifiedOperatorBuilder::ObjectIsNumber(Self::simplified(this)),
+                    SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
                     object,
-                );
-            }
-            test_type_of_flags_literal_flag::kString => {
-                result = Self::NewNode_Operator_ptr_Node_ptr_131(
+                    JSGraph::true_constant(Self::jsgraph(this)),
+                ),
+                JSGraph::true_constant(Self::jsgraph(this)),
+                Self::new_node_node::<False>(
                     this,
-                    SimplifiedOperatorBuilder::ObjectIsString(Self::simplified(this)),
+                    SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
                     object,
-                );
-            }
-            test_type_of_flags_literal_flag::kSymbol => {
-                result = Self::NewNode_Operator_ptr_Node_ptr_131(
-                    this,
-                    SimplifiedOperatorBuilder::ObjectIsSymbol(Self::simplified(this)),
-                    object,
-                );
-            }
-            test_type_of_flags_literal_flag::kBigInt => {
-                result = Self::NewNode_Operator_ptr_Node_ptr_131(
-                    this,
-                    SimplifiedOperatorBuilder::ObjectIsBigInt(Self::simplified(this)),
-                    object,
-                );
-            }
-            test_type_of_flags_literal_flag::kBoolean => {
-                result = Self::NewNode_TNode_True_Node_ptr(
-                    this,
-                    CommonOperatorBuilder::Select(
-                        Self::common(this),
-                        machine_representation::kTagged,
-                        branch_hint::kNone,
-                        branch_semantics::kUnspecified,
-                    ),
-                    Self::NewNode_Operator_ptr_Node_ptr_T_131::<True>(
-                        this,
-                        SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
-                        object,
-                        JSGraph::TrueConstant(Self::jsgraph(this)),
-                    ),
-                    JSGraph::TrueConstant(Self::jsgraph(this)),
-                    Self::NewNode_Operator_ptr_Node_ptr_T_131::<False>(
-                        this,
-                        SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
-                        object,
-                        JSGraph::FalseConstant(Self::jsgraph(this)),
-                    ),
-                );
-            }
-            test_type_of_flags_literal_flag::kUndefined => {
-                result = TFGraph::NewNode_Operator_ptr_Node_ptr_T_Node_ptr_70::<False>(
+                    JSGraph::false_constant(Self::jsgraph(this)),
+                ),
+            ),
+            LiteralFlag::Undefined => TFGraph::new_node_t_node_node_operator::<False>(
+                Self::graph(this),
+                CommonOperatorBuilder::select(
+                    Self::common(this),
+                    MachineRepresentation::Tagged,
+                    BranchHint::None,
+                    BranchSemantics::Unspecified,
+                ),
+                TFGraph::new_node::<Null>(
                     Self::graph(this),
-                    CommonOperatorBuilder::Select(
-                        Self::common(this),
-                        machine_representation::kTagged,
-                        branch_hint::kNone,
-                        branch_semantics::kUnspecified,
-                    ),
-                    TFGraph::NewNode_Operator_ptr_Node_ptr_T_70::<Null>(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
-                        object,
-                        JSGraph::NullConstant(Self::jsgraph(this)),
-                    ),
-                    JSGraph::FalseConstant(Self::jsgraph(this)),
-                    TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::ObjectIsUndetectable(Self::simplified(this)),
-                        object,
-                    ),
-                );
-            }
-            test_type_of_flags_literal_flag::kFunction => {
-                result = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::ObjectIsDetectableCallable(Self::simplified(this)),
+                    SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
                     object,
-                );
-            }
-            test_type_of_flags_literal_flag::kObject => {
-                result = TFGraph::NewNode_Operator_ptr_Node_ptr_T_Node_ptr_70::<True>(
+                    JSGraph::null_constant(Self::jsgraph(this)),
+                ),
+                JSGraph::false_constant(Self::jsgraph(this)),
+                TFGraph::new_node_operator_node(
                     Self::graph(this),
-                    CommonOperatorBuilder::Select(
-                        Self::common(this),
-                        machine_representation::kTagged,
-                        branch_hint::kNone,
-                        branch_semantics::kUnspecified,
-                    ),
-                    TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::ObjectIsNonCallable(Self::simplified(this)),
-                        object,
-                    ),
-                    JSGraph::TrueConstant(Self::jsgraph(this)),
-                    TFGraph::NewNode_Operator_ptr_Node_ptr_T_70::<Null>(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
-                        object,
-                        JSGraph::NullConstant(Self::jsgraph(this)),
-                    ),
-                );
-            }
-            test_type_of_flags_literal_flag::kOther => {
+                    SimplifiedOperatorBuilder::object_is_undetectable(Self::simplified(this)),
+                    object,
+                ),
+            ),
+            LiteralFlag::Function => TFGraph::new_node_operator_node(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::object_is_detectable_callable(Self::simplified(this)),
+                object,
+            ),
+            LiteralFlag::Object => TFGraph::new_node_t_node_node_operator::<True>(
+                Self::graph(this),
+                CommonOperatorBuilder::select(
+                    Self::common(this),
+                    MachineRepresentation::Tagged,
+                    BranchHint::None,
+                    BranchSemantics::Unspecified,
+                ),
+                TFGraph::new_node_operator_node(
+                    Self::graph(this),
+                    SimplifiedOperatorBuilder::object_is_non_callable(Self::simplified(this)),
+                    object,
+                ),
+                JSGraph::true_constant(Self::jsgraph(this)),
+                TFGraph::new_node::<Null>(
+                    Self::graph(this),
+                    SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
+                    object,
+                    JSGraph::null_constant(Self::jsgraph(this)),
+                ),
+            ),
+            LiteralFlag::Other => {
                 // Should never be emitted.
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!()
             }
-            _ => {}
-        }
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        };
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             result,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn BuildCastOperator(this: *mut Self, js_op: *const Operator) {
-        let value = Self::NewNode_Operator_ptr_Node_ptr_131(
+    pub unsafe fn build_cast_operator(this: *mut Self, js_op: *const Operator) {
+        let value = Self::new_node_node_operator(
             this,
             js_op,
-            BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this)),
+            BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this)),
         );
-        BytecodeGraphBuilder_Environment::BindRegister(
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
             value,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitToName(this: *mut Self) {
-        let value = Self::NewNode_Operator_ptr_Node_ptr_131(
+    pub unsafe fn visit_to_name(this: *mut Self) {
+        let value = Self::new_node_node_operator(
             this,
-            JSOperatorBuilder::ToName(Self::javascript(this)),
-            BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this)),
+            JSOperatorBuilder::to_name(Self::javascript(this)),
+            BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this)),
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
-            Self::environment(this),
-            value,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
-        );
-    }
-
-    pub unsafe fn VisitToObject(this: *mut Self) {
-        Self::BuildCastOperator(
-            this,
-            JSOperatorBuilder::ToObject_ToObjectMode(Self::javascript(this), to_object_mode::kForInOrWith),
-        );
-    }
-
-    pub unsafe fn VisitToString(this: *mut Self) {
-        let value = Self::NewNode_Operator_ptr_Node_ptr_131(
-            this,
-            JSOperatorBuilder::ToString(Self::javascript(this)),
-            BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this)),
-        );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             value,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitToBoolean(this: *mut Self) {
-        let value = Self::NewNode_Operator_ptr_Node_ptr_131(
+    pub unsafe fn visit_to_object(this: *mut Self) {
+        Self::build_cast_operator(
             this,
-            SimplifiedOperatorBuilder::ToBoolean(Self::simplified(this)),
-            BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this)),
+            JSOperatorBuilder::to_object_with_mode(Self::javascript(this), ToObjectMode::ForInOrWith),
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+    }
+
+    pub unsafe fn visit_to_string(this: *mut Self) {
+        let value = Self::new_node_node_operator(
+            this,
+            JSOperatorBuilder::to_string(Self::javascript(this)),
+            BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this)),
+        );
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             value,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitToNumber(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let object = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let slot = BytecodeArrayIterator::GetSlotOperand(Self::bytecode_iterator(this), 0);
-        let lowering = Self::TryBuildSimplifiedToNumber(this, object, slot);
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+    pub unsafe fn visit_to_boolean(this: *mut Self) {
+        let value = Self::new_node_node_operator(
+            this,
+            SimplifiedOperatorBuilder::to_boolean(Self::simplified(this)),
+            BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this)),
+        );
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
+            Self::environment(this),
+            value,
+            FrameStateAttachmentMode::AttachFrameState,
+        );
+    }
+
+    pub unsafe fn visit_to_number(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let object = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let slot = BytecodeArrayIterator::get_slot_operand(Self::bytecode_iterator(this), 0);
+        let lowering = Self::try_build_simplified_to_number(this, object, slot);
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Operator_ptr_Node_ptr_131(this, JSOperatorBuilder::ToNumber(Self::javascript(this)), object)
+            Self::new_node_node_operator(this, JSOperatorBuilder::to_number(Self::javascript(this)), object)
         };
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitToNumeric(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let object = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
+    pub unsafe fn visit_to_numeric(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let object = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
         // If we have some kind of Number feedback, we do the same lowering as for
         // ToNumber.
-        let slot = BytecodeArrayIterator::GetSlotOperand(Self::bytecode_iterator(this), 0);
-        let lowering = Self::TryBuildSimplifiedToNumber(this, object, slot);
-        let node: *mut Node = if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const lowering) {
-            JSTypeHintLowering_LoweringResult::value(&raw const lowering)
+        let slot = BytecodeArrayIterator::get_slot_operand(Self::bytecode_iterator(this), 0);
+        let lowering = Self::try_build_simplified_to_number(this, object, slot);
+        let node: *mut Node = if LoweringResult::is_side_effect_free(&raw const lowering) {
+            LoweringResult::value(&raw const lowering)
         } else {
-            Self::NewNode_Operator_ptr_Node_ptr_131(this, JSOperatorBuilder::ToNumeric(Self::javascript(this)), object)
+            Self::new_node_node_operator(this, JSOperatorBuilder::to_numeric(Self::javascript(this)), object)
         };
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitJump(this: *mut Self) { Self::BuildJump(this); }
+    pub unsafe fn visit_jump(this: *mut Self) { Self::build_jump(this); }
 
-    pub unsafe fn VisitJumpConstant(this: *mut Self) { Self::BuildJump(this); }
+    pub unsafe fn visit_jump_constant(this: *mut Self) { Self::build_jump(this); }
 
-    pub unsafe fn VisitJumpIfTrue(this: *mut Self) { Self::BuildJumpIfTrue(this); }
+    pub unsafe fn visit_jump_if_true(this: *mut Self) { Self::build_jump_if_true(this); }
 
-    pub unsafe fn VisitJumpIfTrueConstant(this: *mut Self) { Self::BuildJumpIfTrue(this); }
+    pub unsafe fn visit_jump_if_true_constant(this: *mut Self) { Self::build_jump_if_true(this); }
 
-    pub unsafe fn VisitJumpIfFalse(this: *mut Self) { Self::BuildJumpIfFalse(this); }
+    pub unsafe fn visit_jump_if_false(this: *mut Self) { Self::build_jump_if_false(this); }
 
-    pub unsafe fn VisitJumpIfFalseConstant(this: *mut Self) { Self::BuildJumpIfFalse(this); }
+    pub unsafe fn visit_jump_if_false_constant(this: *mut Self) { Self::build_jump_if_false(this); }
 
-    pub unsafe fn VisitJumpIfToBooleanTrue(this: *mut Self) { Self::BuildJumpIfToBooleanTrue(this); }
+    pub unsafe fn visit_jump_if_to_boolean_true(this: *mut Self) { Self::build_jump_if_to_boolean_true(this); }
 
-    pub unsafe fn VisitJumpIfToBooleanTrueConstant(this: *mut Self) { Self::BuildJumpIfToBooleanTrue(this); }
+    pub unsafe fn visit_jump_if_to_boolean_true_constant(this: *mut Self) { Self::build_jump_if_to_boolean_true(this); }
 
-    pub unsafe fn VisitJumpIfToBooleanFalse(this: *mut Self) { Self::BuildJumpIfToBooleanFalse(this); }
+    pub unsafe fn visit_jump_if_to_boolean_false(this: *mut Self) { Self::build_jump_if_to_boolean_false(this); }
 
-    pub unsafe fn VisitJumpIfToBooleanFalseConstant(this: *mut Self) { Self::BuildJumpIfToBooleanFalse(this); }
-
-    pub unsafe fn VisitJumpIfJSReceiver(this: *mut Self) { Self::BuildJumpIfJSReceiver(this); }
-
-    pub unsafe fn VisitJumpIfJSReceiverConstant(this: *mut Self) { Self::BuildJumpIfJSReceiver(this); }
-
-    pub unsafe fn VisitJumpIfForInDone(this: *mut Self) { Self::BuildJumpIfForInDone(this); }
-
-    pub unsafe fn VisitJumpIfForInDoneConstant(this: *mut Self) { Self::BuildJumpIfForInDone(this); }
-
-    pub unsafe fn VisitJumpIfNull(this: *mut Self) {
-        Self::BuildJumpIfEqual(this, JSGraph::NullConstant(Self::jsgraph(this)).to_Node_ptr());
+    pub unsafe fn visit_jump_if_to_boolean_false_constant(this: *mut Self) {
+        Self::build_jump_if_to_boolean_false(this);
     }
 
-    pub unsafe fn VisitJumpIfNullConstant(this: *mut Self) {
-        Self::BuildJumpIfEqual(this, JSGraph::NullConstant(Self::jsgraph(this)).to_Node_ptr());
+    pub unsafe fn visit_jump_if_js_receiver(this: *mut Self) { Self::build_jump_if_js_receiver(this); }
+
+    pub unsafe fn visit_jump_if_js_receiver_constant(this: *mut Self) { Self::build_jump_if_js_receiver(this); }
+
+    pub unsafe fn visit_jump_if_for_in_done(this: *mut Self) { Self::build_jump_if_for_in_done(this); }
+
+    pub unsafe fn visit_jump_if_for_in_done_constant(this: *mut Self) { Self::build_jump_if_for_in_done(this); }
+
+    pub unsafe fn visit_jump_if_null(this: *mut Self) {
+        Self::build_jump_if_equal(this, JSGraph::null_constant(Self::jsgraph(this)).to_node_ptr());
     }
 
-    pub unsafe fn VisitJumpIfNotNull(this: *mut Self) {
-        Self::BuildJumpIfNotEqual(this, JSGraph::NullConstant(Self::jsgraph(this)).to_Node_ptr());
+    pub unsafe fn visit_jump_if_null_constant(this: *mut Self) {
+        Self::build_jump_if_equal(this, JSGraph::null_constant(Self::jsgraph(this)).to_node_ptr());
     }
 
-    pub unsafe fn VisitJumpIfNotNullConstant(this: *mut Self) {
-        Self::BuildJumpIfNotEqual(this, JSGraph::NullConstant(Self::jsgraph(this)).to_Node_ptr());
+    pub unsafe fn visit_jump_if_not_null(this: *mut Self) {
+        Self::build_jump_if_not_equal(this, JSGraph::null_constant(Self::jsgraph(this)).to_node_ptr());
     }
 
-    pub unsafe fn VisitJumpIfUndefined(this: *mut Self) {
-        Self::BuildJumpIfEqual(this, JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr());
+    pub unsafe fn visit_jump_if_not_null_constant(this: *mut Self) {
+        Self::build_jump_if_not_equal(this, JSGraph::null_constant(Self::jsgraph(this)).to_node_ptr());
     }
 
-    pub unsafe fn VisitJumpIfUndefinedConstant(this: *mut Self) {
-        Self::BuildJumpIfEqual(this, JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr());
+    pub unsafe fn visit_jump_if_undefined(this: *mut Self) {
+        Self::build_jump_if_equal(this, JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr());
     }
 
-    pub unsafe fn VisitJumpIfNotUndefined(this: *mut Self) {
-        Self::BuildJumpIfNotEqual(this, JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr());
+    pub unsafe fn visit_jump_if_undefined_constant(this: *mut Self) {
+        Self::build_jump_if_equal(this, JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr());
     }
 
-    pub unsafe fn VisitJumpIfNotUndefinedConstant(this: *mut Self) {
-        Self::BuildJumpIfNotEqual(this, JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr());
+    pub unsafe fn visit_jump_if_not_undefined(this: *mut Self) {
+        Self::build_jump_if_not_equal(this, JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr());
     }
 
-    pub unsafe fn VisitJumpIfUndefinedOrNull(this: *mut Self) {
-        Self::BuildJumpIfEqual(this, JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr());
-        Self::BuildJumpIfEqual(this, JSGraph::NullConstant(Self::jsgraph(this)).to_Node_ptr());
+    pub unsafe fn visit_jump_if_not_undefined_constant(this: *mut Self) {
+        Self::build_jump_if_not_equal(this, JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr());
     }
 
-    pub unsafe fn VisitJumpIfUndefinedOrNullConstant(this: *mut Self) {
-        Self::BuildJumpIfEqual(this, JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr());
-        Self::BuildJumpIfEqual(this, JSGraph::NullConstant(Self::jsgraph(this)).to_Node_ptr());
+    pub unsafe fn visit_jump_if_undefined_or_null(this: *mut Self) {
+        Self::build_jump_if_equal(this, JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr());
+        Self::build_jump_if_equal(this, JSGraph::null_constant(Self::jsgraph(this)).to_node_ptr());
     }
 
-    pub unsafe fn VisitJumpLoop(this: *mut Self) {
-        Self::BuildIterationBodyStackCheck(this);
-        Self::BuildJump(this);
+    pub unsafe fn visit_jump_if_undefined_or_null_constant(this: *mut Self) {
+        Self::build_jump_if_equal(this, JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr());
+        Self::build_jump_if_equal(this, JSGraph::null_constant(Self::jsgraph(this)).to_node_ptr());
     }
 
-    pub unsafe fn BuildSwitchOnSmi(this: *mut Self, condition: *mut Node) {
-        let offsets = BytecodeArrayIterator::GetJumpTableTargetOffsets(Self::bytecode_iterator(this));
-        Self::NewSwitch(this, condition, JumpTableTargetOffsets::size(&raw const offsets).wrapping_add(1));
-        let mut begin_1 = JumpTableTargetOffsets::begin(&raw const offsets);
-        let end_1 = JumpTableTargetOffsets::end(&raw const offsets);
-        while JumpTableTargetOffsets_iterator::op_ne(&raw mut begin_1, &raw const end_1) {
+    pub unsafe fn visit_jump_loop(this: *mut Self) {
+        Self::build_iteration_body_stack_check(this);
+        Self::build_jump(this);
+    }
+
+    pub unsafe fn build_switch_on_smi(this: *mut Self, condition: *mut Node) {
+        let offsets = BytecodeArrayIterator::get_jump_table_target_offsets(Self::bytecode_iterator(this));
+        Self::new_switch(this, condition, JumpTableTargetOffsets::size(&raw const offsets).wrapping_add(1));
+        let mut begin = JumpTableTargetOffsets::begin(&raw const offsets);
+        let end = JumpTableTargetOffsets::end(&raw const offsets);
+        while JumpTableTargetOffsetsIterator::ne(&raw mut begin, &raw const end) {
             {
-                let entry = JumpTableTargetOffsets_iterator::op_deref(&raw mut begin_1);
-                let _sub_environment = rt::scoped(BytecodeGraphBuilder_SubEnvironment::new(this));
-                Self::NewIfValue(this, entry.case_value);
-                Self::MergeIntoSuccessorEnvironment(this, entry.target_offset);
+                let entry = JumpTableTargetOffsetsIterator::deref(&raw mut begin);
+                let _sub_environment = rt::scoped(SubEnvironment::new(this));
+                Self::new_if_value(this, entry.case_value);
+                Self::merge_into_successor_environment(this, entry.target_offset);
             }
-            JumpTableTargetOffsets_iterator::op_inc(&raw mut begin_1);
+            JumpTableTargetOffsetsIterator::inc(&raw mut begin);
         }
-        Self::NewIfDefault(this);
+        Self::new_if_default(this);
     }
 
-    pub unsafe fn VisitSwitchOnSmiNoFeedback(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let acc = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let acc_smi = Self::NewNode_Operator_ptr_Node_ptr_131(
+    pub unsafe fn visit_switch_on_smi_no_feedback(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let acc = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let acc_smi = Self::new_node_node_operator(
             this,
-            SimplifiedOperatorBuilder::CheckSmi(Self::simplified(this), &FeedbackSource::new()),
+            SimplifiedOperatorBuilder::check_smi(Self::simplified(this), &FeedbackSource::new()),
             acc,
         );
-        Self::BuildSwitchOnSmi(this, acc_smi);
+        Self::build_switch_on_smi(this, acc_smi);
     }
 
-    pub unsafe fn VisitSetPendingMessage(this: *mut Self) {
-        let previous_message = Self::NewNode(this, JSOperatorBuilder::LoadMessage(Self::javascript(this)), false);
-        Self::NewNode_Operator_ptr_Node_ptr_131(
+    pub unsafe fn visit_set_pending_message(this: *mut Self) {
+        let previous_message = Self::new_node(this, JSOperatorBuilder::load_message(Self::javascript(this)), false);
+        Self::new_node_node_operator(
             this,
-            JSOperatorBuilder::StoreMessage(Self::javascript(this)),
-            BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this)),
+            JSOperatorBuilder::store_message(Self::javascript(this)),
+            BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this)),
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             previous_message,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
     /// Helper for building a return (from an actual return or a suspend).
-    pub unsafe fn BuildReturn(this: *mut Self, liveness: *const BytecodeLivenessState) {
-        Self::BuildLoopExitsForFunctionExit(this, liveness);
-        let pop_node = JSGraph::ZeroConstant(Self::jsgraph(this)).to_Node_ptr();
-        let control = Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(
+    pub unsafe fn build_return(this: *mut Self, liveness: *const BytecodeLivenessState) {
+        Self::build_loop_exits_for_function_exit(this, liveness);
+        let pop_node = JSGraph::zero_constant(Self::jsgraph(this)).to_node_ptr();
+        let control = Self::new_node_node_node(
             this,
-            CommonOperatorBuilder::Return(Self::common(this), 1),
+            CommonOperatorBuilder::return_(Self::common(this), 1),
             pop_node,
-            BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this)),
+            BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this)),
         );
-        Self::MergeControlToLeaveFunction(this, control);
+        Self::merge_control_to_leave_function(this, control);
     }
 
-    pub unsafe fn VisitReturn(this: *mut Self) {
-        Self::BuildReturn(
+    pub unsafe fn visit_return(this: *mut Self) {
+        Self::build_return(
             this,
-            BytecodeAnalysis::GetInLivenessFor(
+            BytecodeAnalysis::get_in_liveness_for(
                 Self::bytecode_analysis(this),
                 BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
             ),
         );
     }
 
-    pub unsafe fn VisitDebugger(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let call = Self::NewNode(this, JSOperatorBuilder::Debugger(Self::javascript(this)), false);
-        BytecodeGraphBuilder_Environment::RecordAfterState(
+    pub unsafe fn visit_debugger(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let call = Self::new_node(this, JSOperatorBuilder::debugger(Self::javascript(this)), false);
+        BytecodeGraphBuilderEnvironment::record_after_state(
             Self::environment(this),
             call,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitDebugBreak0(this: *mut Self) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn visit_debug_break0(this: *mut Self) { rt::fatal!(v8_fatal, c"unreachable code") }
 
-    pub unsafe fn VisitDebugBreak1(this: *mut Self) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn visit_debug_break1(this: *mut Self) { rt::fatal!(v8_fatal, c"unreachable code") }
 
-    pub unsafe fn VisitDebugBreak2(this: *mut Self) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn visit_debug_break2(this: *mut Self) { rt::fatal!(v8_fatal, c"unreachable code") }
 
-    pub unsafe fn VisitDebugBreak3(this: *mut Self) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn visit_debug_break3(this: *mut Self) { rt::fatal!(v8_fatal, c"unreachable code") }
 
-    pub unsafe fn VisitDebugBreak4(this: *mut Self) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn visit_debug_break4(this: *mut Self) { rt::fatal!(v8_fatal, c"unreachable code") }
 
-    pub unsafe fn VisitDebugBreak5(this: *mut Self) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn visit_debug_break5(this: *mut Self) { rt::fatal!(v8_fatal, c"unreachable code") }
 
-    pub unsafe fn VisitDebugBreak6(this: *mut Self) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn visit_debug_break6(this: *mut Self) { rt::fatal!(v8_fatal, c"unreachable code") }
 
-    pub unsafe fn VisitDebugBreakExtraWide(this: *mut Self) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn visit_debug_break_extra_wide(this: *mut Self) { rt::fatal!(v8_fatal, c"unreachable code") }
 
-    pub unsafe fn VisitDebugBreakWide(this: *mut Self) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn visit_debug_break_wide(this: *mut Self) { rt::fatal!(v8_fatal, c"unreachable code") }
 
-    pub unsafe fn VisitIncBlockCounter(this: *mut Self) {
-        let closure = Self::GetFunctionClosure(this);
-        let coverage_array_slot = JSGraph::ConstantNoHole(
+    pub unsafe fn visit_inc_block_counter(this: *mut Self) {
+        let closure = Self::get_function_closure(this);
+        let coverage_array_slot = JSGraph::constant_no_hole(
             Self::jsgraph(this),
-            BytecodeArrayIterator::GetCoverageSlotOperand(Self::bytecode_iterator(this), 0) as f64,
+            BytecodeArrayIterator::get_coverage_slot_operand(Self::bytecode_iterator(this), 0) as f64,
         );
-        // Lowered by js-intrinsic-lowering to call Builtin::kIncBlockCounter.
-        let op = JSOperatorBuilder::CallRuntime(Self::javascript(this), Runtime::kInlineIncBlockCounter);
-        Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(this, op, closure, coverage_array_slot);
+        // Lowered by js-intrinsic-lowering to call Builtin::IncBlockCounter.
+        let op = JSOperatorBuilder::call_runtime(Self::javascript(this), FunctionId::InlineIncBlockCounter);
+        Self::new_node_node_node(this, op, closure, coverage_array_slot);
     }
 
-    pub unsafe fn VisitForInEnumerate(this: *mut Self) {
-        let receiver = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_for_in_enumerate(this: *mut Self) {
+        let receiver = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let enumerator = Self::NewNode_Operator_ptr_Node_ptr_131(
-            this,
-            JSOperatorBuilder::ForInEnumerate(Self::javascript(this)),
-            receiver,
-        );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let enumerator =
+            Self::new_node_node_operator(this, JSOperatorBuilder::for_in_enumerate(Self::javascript(this)), receiver);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             enumerator,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitForInPrepare(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let enumerator = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let slot = BytecodeArrayIterator::GetSlotOperand(Self::bytecode_iterator(this), 1);
-        let lowering = Self::TryBuildSimplifiedForInPrepare(this, enumerator, slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+    pub unsafe fn visit_for_in_prepare(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let enumerator = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let slot = BytecodeArrayIterator::get_slot_operand(Self::bytecode_iterator(this), 1);
+        let lowering = Self::try_build_simplified_for_in_prepare(this, enumerator, slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let feedback = Self::CreateFeedbackSource_FeedbackSlot(this, slot);
-        let node = Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(
+        let feedback = Self::create_feedback_source_feedback_slot(this, slot);
+        let node = Self::new_node_node_node(
             this,
-            JSOperatorBuilder::ForInPrepare(
+            JSOperatorBuilder::for_in_prepare(
                 Self::javascript(this),
-                Self::GetForInMode(this, slot),
+                Self::get_for_in_mode(this, slot),
                 &raw const feedback,
             ),
             enumerator,
             Self::feedback_vector_node(this),
         );
-        BytecodeGraphBuilder_Environment::BindRegistersToProjections(
+        BytecodeGraphBuilderEnvironment::bind_registers_to_projections(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
             node,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitForInNext(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let receiver = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_for_in_next(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let receiver = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let mut index = BytecodeGraphBuilder_Environment::LookupRegister(
+        let mut index = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1),
         );
-        let catch_reg_pair_index = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 2).index();
-        let cache_type = BytecodeGraphBuilder_Environment::LookupRegister(
+        let catch_reg_pair_index =
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 2).index();
+        let cache_type = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
             Register::new(catch_reg_pair_index),
         );
-        let cache_array = BytecodeGraphBuilder_Environment::LookupRegister(
+        let cache_array = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
             Register::new(catch_reg_pair_index.wrapping_add(1)),
         );
         // We need to rename the {index} here, as in case of OSR we lose the
         // information that the {index} is always a valid unsigned Smi value.
-        index = Self::NewNode_Operator_ptr_Node_ptr_131(
+        index = Self::new_node_node_operator(
             this,
-            CommonOperatorBuilder::TypeGuard(Self::common(this), Type::UnsignedSmall()),
+            CommonOperatorBuilder::type_guard(Self::common(this), Type::unsigned_small()),
             index,
         );
-        let slot = BytecodeArrayIterator::GetSlotOperand(Self::bytecode_iterator(this), 3);
-        let lowering = Self::TryBuildSimplifiedForInNext(this, receiver, cache_array, cache_type, index, slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+        let slot = BytecodeArrayIterator::get_slot_operand(Self::bytecode_iterator(this), 3);
+        let lowering = Self::try_build_simplified_for_in_next(this, receiver, cache_array, cache_type, index, slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let feedback = Self::CreateFeedbackSource_FeedbackSlot(this, slot);
-        let node = Self::NewNode_Node_ptr_d821(
+        let feedback = Self::create_feedback_source_feedback_slot(this, slot);
+        let node = Self::new_node_node_node_operator(
             this,
-            JSOperatorBuilder::ForInNext(Self::javascript(this), Self::GetForInMode(this, slot), &raw const feedback),
+            JSOperatorBuilder::for_in_next(
+                Self::javascript(this),
+                Self::get_for_in_mode(this, slot),
+                &raw const feedback,
+            ),
             receiver,
             cache_array,
             cache_type,
             index,
             Self::feedback_vector_node(this),
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             node,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitForInStep(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let index_reg = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0);
-        let mut index = BytecodeGraphBuilder_Environment::LookupRegister(Self::environment(this), index_reg);
-        index = Self::NewNode_Operator_ptr_Node_ptr_T_131::<internal_Union_e13b5<Smi, HeapNumber>>(
+    pub unsafe fn visit_for_in_step(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let index_reg = BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0);
+        let mut index = BytecodeGraphBuilderEnvironment::lookup_register(Self::environment(this), index_reg);
+        index = Self::new_node_node::<Union<Smi, HeapNumber>>(
             this,
-            SimplifiedOperatorBuilder::SpeculativeSmallIntegerAdd(
+            SimplifiedOperatorBuilder::speculative_small_integer_add(
                 Self::simplified(this),
-                number_operation_hint::kSignedSmall,
+                NumberOperationHint::SignedSmall,
             ),
             index,
-            JSGraph::OneConstant(Self::jsgraph(this)),
+            JSGraph::one_constant(Self::jsgraph(this)),
         );
-        BytecodeGraphBuilder_Environment::BindRegister(
+        BytecodeGraphBuilderEnvironment::bind_register(
             Self::environment(this),
             index_reg,
             index,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitForOfNext(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let iterator = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_for_of_next(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let iterator = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let next_method = BytecodeGraphBuilder_Environment::LookupRegister(
+        let next_method = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1),
         );
-        let call_feedback = Self::CreateFeedbackSource(
+        let call_feedback = Self::create_feedback_source(
             this,
-            BytecodeArrayIterator::GetFeedbackSlotOperand(Self::bytecode_iterator(this), 2) as i32,
+            BytecodeArrayIterator::get_feedback_slot_operand(Self::bytecode_iterator(this), 2) as i32,
         );
         let feedback_vector = Self::feedback_vector_node(this);
-        let result = Self::NewNode_Node_ptr_Node_ptr(
+        let result = Self::new_node_node_node_node_operator(
             this,
-            JSOperatorBuilder::ForOfNext(Self::javascript(this), &raw const call_feedback),
+            JSOperatorBuilder::for_of_next(Self::javascript(this), &raw const call_feedback),
             iterator,
             next_method,
             feedback_vector,
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             result,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitGetIterator(this: *mut Self) {
-        Self::PrepareEagerCheckpoint(this);
-        let receiver = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_get_iterator(this: *mut Self) {
+        Self::prepare_eager_checkpoint(this);
+        let receiver = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let load_feedback = Self::CreateFeedbackSourceForOperand(this, 1);
-        let call_feedback = Self::CreateFeedbackSourceForOperand(this, 2);
+        let load_feedback = Self::create_feedback_source_for_operand(this, 1);
+        let call_feedback = Self::create_feedback_source_for_operand(this, 2);
         let op =
-            JSOperatorBuilder::GetIterator(Self::javascript(this), &raw const load_feedback, &raw const call_feedback);
-        let lowering = Self::TryBuildSimplifiedGetIterator(this, op, receiver, load_feedback.slot, call_feedback.slot);
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const lowering) {
+            JSOperatorBuilder::get_iterator(Self::javascript(this), &raw const load_feedback, &raw const call_feedback);
+        let lowering =
+            Self::try_build_simplified_get_iterator(this, op, receiver, load_feedback.slot, call_feedback.slot);
+        if LoweringResult::is_exit(&raw const lowering) {
             return;
         }
-        let iterator = Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(
-            this,
-            op,
-            receiver,
-            Self::feedback_vector_node(this),
-        );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        let iterator = Self::new_node_node_node(this, op, receiver, Self::feedback_vector_node(this));
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             iterator,
-            BytecodeGraphBuilder_Environment::kAttachFrameState,
+            FrameStateAttachmentMode::AttachFrameState,
         );
     }
 
-    pub unsafe fn VisitSuspendGenerator(this: *mut Self) {
-        let generator = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_suspend_generator(this: *mut Self) {
+        let generator = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let first_reg = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1);
+        let first_reg = BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1);
         // We assume we are storing a range starting from index 0.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, first_reg.index());
-        rt::check!(_cmp, V8_Fatal, c"0 == first_reg.index()");
-        let register_count = BytecodeArrayIterator::GetRegisterCountOperand(Self::bytecode_iterator(this), 2) as i32;
+        check_eq!(0, first_reg.index(), c"0 == first_reg.index()");
+        let register_count = BytecodeArrayIterator::get_register_count_operand(Self::bytecode_iterator(this), 2) as i32;
         let parameter_count_without_receiver =
             BytecodeArrayRef::parameter_count(&Self::bytecode_array(this)) as i32 - 1;
-        let suspend_id = JSGraph::SmiConstant(
+        let suspend_id = JSGraph::smi_constant(
             Self::jsgraph(this),
-            BytecodeArrayIterator::GetUnsignedImmediateOperand(Self::bytecode_iterator(this), 3) as i32,
+            BytecodeArrayIterator::get_unsigned_immediate_operand(Self::bytecode_iterator(this), 3) as i32,
         );
         // The offsets used by the bytecode iterator are relative to a different base
         // than what is used in the interpreter, hence the addition.
-        let offset = JSGraph::ConstantNoHole(
+        let offset = JSGraph::constant_no_hole(
             Self::jsgraph(this),
             BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this))
-                .wrapping_add(BytecodeArray::kHeaderSize - kHeapObjectTag) as f64,
+                .wrapping_add(BytecodeArray::HEADER_SIZE - HEAP_OBJECT_TAG) as f64,
         );
-        let liveness = BytecodeAnalysis::GetInLivenessFor(
+        let liveness = BytecodeAnalysis::get_in_liveness_for(
             Self::bytecode_analysis(this),
             BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
         );
@@ -6329,10 +6197,7 @@ impl BytecodeGraphBuilder {
         // TODO(leszeks): We could get this count from liveness rather than the
         // register list.
         let value_input_count: i32 = (3 + parameter_count_without_receiver).wrapping_add(register_count);
-        let value_inputs = Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(
-            Self::local_zone(this),
-            value_input_count as usize,
-        );
+        let value_inputs = Zone::allocate_array::<*mut Node>(Self::local_zone(this), value_input_count as usize);
         *value_inputs.add(0) = generator;
         *value_inputs.add(1) = suspend_id;
         *value_inputs.add(2) = offset;
@@ -6340,61 +6205,61 @@ impl BytecodeGraphBuilder {
         // Store the parameters.
         for i in 0..parameter_count_without_receiver {
             *value_inputs.offset(3i32.wrapping_add({
-                let v_1 = count_written;
-                count_written = v_1.wrapping_add(1);
-                v_1
-            }) as isize) = BytecodeGraphBuilder_Environment::LookupRegister(
+                let v = count_written;
+                count_written = v.wrapping_add(1);
+                v
+            }) as isize) = BytecodeGraphBuilderEnvironment::lookup_register(
                 Self::environment(this),
-                BytecodeArrayIterator::GetParameter(Self::bytecode_iterator(this), i),
+                BytecodeArrayIterator::get_parameter(Self::bytecode_iterator(this), i),
             );
         }
         // Store the registers.
         for i in 0..register_count {
-            if liveness.is_null() || BytecodeLivenessState::RegisterIsLive(liveness, i) {
+            if liveness.is_null() || BytecodeLivenessState::register_is_live(liveness, i) {
                 let index_in_parameters_and_registers = parameter_count_without_receiver.wrapping_add(i);
                 while count_written < index_in_parameters_and_registers {
                     *value_inputs.offset(3i32.wrapping_add({
-                        let v_2 = count_written;
+                        let v = count_written;
                         count_written += 1;
-                        v_2
-                    }) as isize) = JSGraph::OptimizedOutConstant(Self::jsgraph(this)).to_Node_ptr();
+                        v
+                    }) as isize) = JSGraph::optimized_out_constant(Self::jsgraph(this)).to_node_ptr();
                 }
                 *value_inputs.offset(3i32.wrapping_add({
-                    let v_3 = count_written;
-                    count_written = v_3.wrapping_add(1);
-                    v_3
+                    let v = count_written;
+                    count_written = v.wrapping_add(1);
+                    v
                 }) as isize) =
-                    BytecodeGraphBuilder_Environment::LookupRegister(Self::environment(this), Register::new(i));
+                    BytecodeGraphBuilderEnvironment::lookup_register(Self::environment(this), Register::new(i));
             }
         }
         // Use the actual written count rather than the register count to create the
         // node.
-        Self::MakeNode(
+        Self::make_node(
             this,
-            JSOperatorBuilder::GeneratorStore(Self::javascript(this), count_written),
+            JSOperatorBuilder::generator_store(Self::javascript(this), count_written),
             3i32.wrapping_add(count_written),
             value_inputs,
             false,
         );
         // TODO(leszeks): This over-approximates the liveness at exit, only the
         // accumulator should be live by this point.
-        Self::BuildReturn(
+        Self::build_return(
             this,
-            BytecodeAnalysis::GetInLivenessFor(
+            BytecodeAnalysis::get_in_liveness_for(
                 Self::bytecode_analysis(this),
                 BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
             ),
         );
     }
 
-    pub unsafe fn BuildSwitchOnGeneratorState(
+    pub unsafe fn build_switch_on_generator_state(
         this: *mut Self,
         resume_jump_targets: *const ZoneVector<ResumeJumpTarget>,
         allow_fallthrough_on_executing: bool,
     ) {
-        let generator_state = BytecodeGraphBuilder_Environment::LookupGeneratorState(Self::environment(this));
+        let generator_state = BytecodeGraphBuilderEnvironment::lookup_generator_state(Self::environment(this));
         let extra_cases: i32 = if allow_fallthrough_on_executing { 2 } else { 1 };
-        Self::NewSwitch(
+        Self::new_switch(
             this,
             generator_state,
             (ZoneVector::<ResumeJumpTarget>::size(resume_jump_targets) as i32).wrapping_add(extra_cases),
@@ -6403,194 +6268,193 @@ impl BytecodeGraphBuilder {
             ZoneVector::<ResumeJumpTarget>::begin_const(resume_jump_targets),
             ZoneVector::<ResumeJumpTarget>::end_const(resume_jump_targets),
         ) {
-            let _sub_environment = rt::scoped(BytecodeGraphBuilder_SubEnvironment::new(this));
-            Self::NewIfValue(this, (*target).suspend_id());
+            let _sub_environment = rt::scoped(SubEnvironment::new(this));
+            Self::new_if_value(this, (*target).suspend_id());
             if (*target).is_leaf() {
                 // Mark that we are resuming executing.
-                BytecodeGraphBuilder_Environment::BindGeneratorState(
+                BytecodeGraphBuilderEnvironment::bind_generator_state(
                     Self::environment(this),
-                    JSGraph::SmiConstant(Self::jsgraph(this), JSGeneratorObject::kGeneratorExecuting),
+                    JSGraph::smi_constant(Self::jsgraph(this), JSGeneratorObject::GENERATOR_EXECUTING),
                 );
             }
             // Jump to the target offset, whether it's a loop header or the resume.
-            Self::MergeIntoSuccessorEnvironment(this, (*target).target_offset());
+            Self::merge_into_successor_environment(this, (*target).target_offset());
         }
         {
-            let _sub_environment_2 = rt::scoped(BytecodeGraphBuilder_SubEnvironment::new(this));
+            let _sub_environment = rt::scoped(SubEnvironment::new(this));
             // We should never hit the default case (assuming generator state cannot be
             // corrupted), so abort if we do.
             // TODO(leszeks): Maybe only check this in debug mode, and otherwise use
             // the default to represent one of the cases above/fallthrough below?
-            Self::NewIfDefault(this);
-            Self::NewNode(
+            Self::new_if_default(this);
+            Self::new_node(
                 this,
-                SimplifiedOperatorBuilder::RuntimeAbort(Self::simplified(this), abort_reason::kInvalidJumpTableIndex),
+                SimplifiedOperatorBuilder::runtime_abort(Self::simplified(this), AbortReason::InvalidJumpTableIndex),
                 false,
             );
-            // TODO(7099): Investigate if we need LoopExit here.
-            let control = Self::NewNode(this, CommonOperatorBuilder::Throw(Self::common(this)), false);
-            Self::MergeControlToLeaveFunction(this, control);
+            // TODO(7099): Investigate if we need loop_exit here.
+            let control = Self::new_node(this, CommonOperatorBuilder::throw(Self::common(this)), false);
+            Self::merge_control_to_leave_function(this, control);
         }
         if allow_fallthrough_on_executing {
             // If we are executing (rather than resuming), and we allow it, just fall
             // through to the actual loop body.
-            Self::NewIfValue(this, JSGeneratorObject::kGeneratorExecuting);
+            Self::new_if_value(this, JSGeneratorObject::GENERATOR_EXECUTING);
         } else {
             // Otherwise, this environment is dead.
-            Self::set_environment(this, std::ptr::null_mut::<BytecodeGraphBuilder_Environment>());
+            Self::set_environment(this, std::ptr::null_mut::<BytecodeGraphBuilderEnvironment>());
         }
     }
 
-    pub unsafe fn VisitSwitchOnGeneratorState(this: *mut Self) {
-        let generator = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_switch_on_generator_state(this: *mut Self) {
+        let generator = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let generator_is_undefined = Self::NewNode_Operator_ptr_Node_ptr_T_131::<Undefined>(
+        let generator_is_undefined = Self::new_node_node::<Undefined>(
             this,
-            SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
+            SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
             generator,
-            JSGraph::UndefinedConstant(Self::jsgraph(this)),
+            JSGraph::undefined_constant(Self::jsgraph(this)),
         );
-        Self::NewBranch(this, generator_is_undefined, branch_hint::kNone);
+        Self::new_branch(this, generator_is_undefined, BranchHint::None);
         {
-            let _resume_env = rt::scoped(BytecodeGraphBuilder_SubEnvironment::new(this));
-            Self::NewIfFalse(this);
-            let generator_state = Self::NewNode_Operator_ptr_Node_ptr_131(
+            let _resume_env = rt::scoped(SubEnvironment::new(this));
+            Self::new_if_false(this);
+            let generator_state = Self::new_node_node_operator(
                 this,
-                JSOperatorBuilder::GeneratorRestoreContinuation(Self::javascript(this)),
+                JSOperatorBuilder::generator_restore_continuation(Self::javascript(this)),
                 generator,
             );
-            BytecodeGraphBuilder_Environment::BindGeneratorState(Self::environment(this), generator_state);
-            let generator_context = Self::NewNode_Operator_ptr_Node_ptr_131(
+            BytecodeGraphBuilderEnvironment::bind_generator_state(Self::environment(this), generator_state);
+            let generator_context = Self::new_node_node_operator(
                 this,
-                JSOperatorBuilder::GeneratorRestoreContextNoCell(Self::javascript(this)),
+                JSOperatorBuilder::generator_restore_context_no_cell(Self::javascript(this)),
                 generator,
             );
-            BytecodeGraphBuilder_Environment::SetContext(Self::environment(this), generator_context);
-            Self::BuildSwitchOnGeneratorState(
+            BytecodeGraphBuilderEnvironment::set_context(Self::environment(this), generator_context);
+            Self::build_switch_on_generator_state(
                 this,
                 BytecodeAnalysis::resume_jump_targets(Self::bytecode_analysis(this)),
                 false,
             );
         }
         // Fallthrough for the first-call case.
-        Self::NewIfTrue(this);
+        Self::new_if_true(this);
     }
 
-    pub unsafe fn VisitResumeGenerator(this: *mut Self) {
-        let generator = BytecodeGraphBuilder_Environment::LookupRegister(
+    pub unsafe fn visit_resume_generator(this: *mut Self) {
+        let generator = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 0),
         );
-        let first_reg = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1);
+        let first_reg = BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1);
         // We assume we are restoring registers starting from index 0.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, first_reg.index());
-        rt::check!(_cmp, V8_Fatal, c"0 == first_reg.index()");
-        let liveness = BytecodeAnalysis::GetOutLivenessFor(
+        check_eq!(0, first_reg.index(), c"0 == first_reg.index()");
+        let liveness = BytecodeAnalysis::get_out_liveness_for(
             Self::bytecode_analysis(this),
             BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)),
         );
         let parameter_count_without_receiver =
             BytecodeArrayRef::parameter_count(&Self::bytecode_array(this)) as i32 - 1;
         // Mapping between registers and array indices must match that used in
-        // InterpreterAssembler::ExportParametersAndRegisterFile.
+        // InterpreterAssembler::export_parameters_and_register_file.
         let mut i: i32 = 0;
-        while i < BytecodeGraphBuilder_Environment::register_count(Self::environment(this)) {
-            if liveness.is_null() || BytecodeLivenessState::RegisterIsLive(liveness, i) {
-                let value = Self::NewNode_Operator_ptr_Node_ptr_131(
+        while i < BytecodeGraphBuilderEnvironment::register_count(Self::environment(this)) {
+            if liveness.is_null() || BytecodeLivenessState::register_is_live(liveness, i) {
+                let value = Self::new_node_node_operator(
                     this,
-                    JSOperatorBuilder::GeneratorRestoreRegister(
+                    JSOperatorBuilder::generator_restore_register(
                         Self::javascript(this),
                         parameter_count_without_receiver.wrapping_add(i),
                     ),
                     generator,
                 );
-                BytecodeGraphBuilder_Environment::BindRegister(
+                BytecodeGraphBuilderEnvironment::bind_register(
                     Self::environment(this),
                     Register::new(i),
                     value,
-                    BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+                    FrameStateAttachmentMode::DontAttachFrameState,
                 );
             }
             i += 1;
         }
         // Update the accumulator with the generator's input_or_debug_pos.
-        let input_or_debug_pos = Self::NewNode_Operator_ptr_Node_ptr_131(
+        let input_or_debug_pos = Self::new_node_node_operator(
             this,
-            JSOperatorBuilder::GeneratorRestoreInputOrDebugPos(Self::javascript(this)),
+            JSOperatorBuilder::generator_restore_input_or_debug_pos(Self::javascript(this)),
             generator,
         );
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
             input_or_debug_pos,
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn VisitWide(this: *mut Self) {
+    pub unsafe fn visit_wide(this: *mut Self) {
         // Consumed by the BytecodeArrayIterator.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn VisitExtraWide(this: *mut Self) {
+    pub unsafe fn visit_extra_wide(this: *mut Self) {
         // Consumed by the BytecodeArrayIterator.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn VisitIllegal(this: *mut Self) {
+    pub unsafe fn visit_illegal(this: *mut Self) {
         // Not emitted in valid bytecode.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn SwitchToMergeEnvironment(this: *mut Self, current_offset: i32) {
-        let it =
-            map_i32_916d::__Cr_find_i32_ref_c8631(&raw mut (*this).merge_environments_.base, &raw const current_offset);
-        if __Cr_op_ne_T_T_c0603::<i32, *mut BytecodeGraphBuilder_Environment, __tree_node_b798>(
+    pub unsafe fn switch_to_merge_environment(this: *mut Self, current_offset: i32) {
+        let it = MapBytecodeGraphBuilderEnvironment::find(
+            &raw mut (*this).merge_environments.base,
+            &raw const current_offset,
+        );
+        if map::ne::<i32, *mut BytecodeGraphBuilderEnvironment, TreeNodeBytecodeGraphBuilderEnvironment>(
             it,
-            map_i32_916d::end(&raw mut (*this).merge_environments_.base),
+            MapBytecodeGraphBuilderEnvironment::end(&raw mut (*this).merge_environments.base),
         ) {
             Self::mark_as_needing_eager_checkpoint(this, true);
             if !Self::environment(this).is_null() {
-                BytecodeGraphBuilder_Environment::Merge(
-                    (*__map_iterator::<__tree_iterator_b9ff>::__Cr_op_arrow_const_f7497(&raw const it)).second,
+                BytecodeGraphBuilderEnvironment::merge(
+                    (*__map_iterator::<TreeIteratorBytecodeGraphBuilderEnvironment>::arrow(&raw const it)).second,
                     Self::environment(this),
-                    BytecodeAnalysis::GetInLivenessFor(Self::bytecode_analysis(this), current_offset),
+                    BytecodeAnalysis::get_in_liveness_for(Self::bytecode_analysis(this), current_offset),
                 );
             }
             Self::set_environment(
                 this,
-                (*__map_iterator::<__tree_iterator_b9ff>::__Cr_op_arrow_const_f7497(&raw const it)).second,
+                (*__map_iterator::<TreeIteratorBytecodeGraphBuilderEnvironment>::arrow(&raw const it)).second,
             );
         }
     }
 
-    pub unsafe fn BuildLoopHeaderEnvironment(this: *mut Self, current_offset: i32) {
-        if BytecodeAnalysis::IsLoopHeader(Self::bytecode_analysis(this), current_offset) {
+    pub unsafe fn build_loop_header_environment(this: *mut Self, current_offset: i32) {
+        if BytecodeAnalysis::is_loop_header(Self::bytecode_analysis(this), current_offset) {
             Self::mark_as_needing_eager_checkpoint(this, true);
-            let loop_info = BytecodeAnalysis::GetLoopInfoFor(Self::bytecode_analysis(this), current_offset);
-            let liveness = BytecodeAnalysis::GetInLivenessFor(Self::bytecode_analysis(this), current_offset);
+            let loop_info = BytecodeAnalysis::get_loop_info_for(Self::bytecode_analysis(this), current_offset);
+            let liveness = BytecodeAnalysis::get_in_liveness_for(Self::bytecode_analysis(this), current_offset);
             let resume_jump_targets = LoopInfo::resume_jump_targets(loop_info);
             let generate_suspend_switch = !ZoneVector::<ResumeJumpTarget>::empty(resume_jump_targets);
             let mut feedback = FeedbackSource::new();
             if !generate_suspend_switch {
-                Self::PrepareEagerCheckpoint(this);
-                rt::local!(iterator, BytecodeArrayIterator);
-                BytecodeArrayIterator::ctor(
-                    iterator,
-                    BytecodeArrayRef::object(&Self::bytecode_array(this)),
-                    LoopInfo::jump_loop_offset(loop_info),
+                Self::prepare_eager_checkpoint(this);
+                rt::object!(
+                    iterator = BytecodeArrayIterator::construct(
+                        BytecodeArrayRef::object(&Self::bytecode_array(this)),
+                        LoopInfo::jump_loop_offset(loop_info)
+                    )
                 );
-                let _iterator = rt::guard(iterator);
-                let slot = BytecodeArrayIterator::GetSlotOperand(iterator, 2);
+                let slot = BytecodeArrayIterator::get_slot_operand(iterator, 2);
                 {
-                    rt::local!(t_1, FeedbackSource);
-                    FeedbackSource::ctor(t_1, Self::feedback_vector(this), slot);
-                    feedback = *t_1;
+                    rt::local!(t = FeedbackSource::construct_feedback_vector_ref(Self::feedback_vector(this), slot));
+                    feedback = *t;
                 }
             }
             // Add loop header.
-            BytecodeGraphBuilder_Environment::PrepareForLoop(
+            BytecodeGraphBuilderEnvironment::prepare_for_loop(
                 Self::environment(this),
                 LoopInfo::assignments_const(loop_info),
                 liveness,
@@ -6598,22 +6462,22 @@ impl BytecodeGraphBuilder {
             );
             // Store a copy of the environment so we can connect merged back edge inputs
             // to the loop header.
-            *map_i32_916d::__Cr_op_index_i32_ref_25859(
-                &raw mut (*this).merge_environments_.base,
+            *MapBytecodeGraphBuilderEnvironment::index(
+                &raw mut (*this).merge_environments.base,
                 &raw const current_offset,
-            ) = BytecodeGraphBuilder_Environment::Copy_(Self::environment(this));
+            ) = BytecodeGraphBuilderEnvironment::copy(Self::environment(this));
             // If this loop contains resumes, create a new switch just after the loop
             // for those resumes.
             if generate_suspend_switch {
-                Self::BuildSwitchOnGeneratorState(this, LoopInfo::resume_jump_targets(loop_info), true);
+                Self::build_switch_on_generator_state(this, LoopInfo::resume_jump_targets(loop_info), true);
                 // TODO(leszeks): At this point we know we are executing rather than
                 // resuming, so we should be able to prune off the phis in the environment
                 // related to the resume path.
 
                 // Set the generator state to a known constant.
-                BytecodeGraphBuilder_Environment::BindGeneratorState(
+                BytecodeGraphBuilderEnvironment::bind_generator_state(
                     Self::environment(this),
-                    JSGraph::SmiConstant(Self::jsgraph(this), JSGeneratorObject::kGeneratorExecuting),
+                    JSGraph::smi_constant(Self::jsgraph(this), JSGeneratorObject::GENERATOR_EXECUTING),
                 );
             } else {
                 Self::mark_as_needing_eager_checkpoint(this, true);
@@ -6622,73 +6486,73 @@ impl BytecodeGraphBuilder {
     }
 
     /// Simulates control flow by forward-propagating environments.
-    pub unsafe fn MergeIntoSuccessorEnvironment(this: *mut Self, target_offset: i32) {
-        if BytecodeAnalysis::IsLoopHeader(Self::bytecode_analysis(this), target_offset)
+    pub unsafe fn merge_into_successor_environment(this: *mut Self, target_offset: i32) {
+        if BytecodeAnalysis::is_loop_header(Self::bytecode_analysis(this), target_offset)
             && BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)) > target_offset
         {
             Self::mark_as_needing_eager_checkpoint(this, true);
-            Self::PrepareEagerCheckpoint(this);
+            Self::prepare_eager_checkpoint(this);
         }
-        Self::BuildLoopExitsForBranch(this, target_offset);
-        let merge_environment = map_i32_916d::__Cr_op_index_i32_ref_25859(
-            &raw mut (*this).merge_environments_.base,
+        Self::build_loop_exits_for_branch(this, target_offset);
+        let merge_environment = MapBytecodeGraphBuilderEnvironment::index(
+            &raw mut (*this).merge_environments.base,
             &raw const target_offset,
         );
         if (*merge_environment).is_null() {
             // Append merge nodes to the environment. We may merge here with another
             // environment. So add a place holder for merge nodes. We may add redundant
             // but will be eliminated in a later pass.
-            Self::NewMerge(this);
+            Self::new_merge(this);
             *merge_environment = Self::environment(this);
         } else {
             // Merge any values which are live coming into the successor.
-            BytecodeGraphBuilder_Environment::Merge(
+            BytecodeGraphBuilderEnvironment::merge(
                 *merge_environment,
                 Self::environment(this),
-                BytecodeAnalysis::GetInLivenessFor(Self::bytecode_analysis(this), target_offset),
+                BytecodeAnalysis::get_in_liveness_for(Self::bytecode_analysis(this), target_offset),
             );
         }
-        Self::set_environment(this, std::ptr::null_mut::<BytecodeGraphBuilder_Environment>());
+        Self::set_environment(this, std::ptr::null_mut::<BytecodeGraphBuilderEnvironment>());
     }
 
     /// Simulates control flow that exits the function body.
-    pub unsafe fn MergeControlToLeaveFunction(this: *mut Self, exit: *mut Node) {
-        ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(&raw mut (*this).exit_controls_, &raw const exit);
-        Self::set_environment(this, std::ptr::null_mut::<BytecodeGraphBuilder_Environment>());
+    pub unsafe fn merge_control_to_leave_function(this: *mut Self, exit: *mut Node) {
+        ZoneVector::<*mut Node>::push_back(&raw mut (*this).exit_controls, &raw const exit);
+        Self::set_environment(this, std::ptr::null_mut::<BytecodeGraphBuilderEnvironment>());
     }
 
     /// Builds loop exit nodes for every exited loop between the current bytecode
     /// offset and {target_offset}.
-    pub unsafe fn BuildLoopExitsForBranch(this: *mut Self, target_offset: i32) {
+    pub unsafe fn build_loop_exits_for_branch(this: *mut Self, target_offset: i32) {
         let origin_offset = BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this));
         // Only build loop exits for forward edges.
         if target_offset > origin_offset {
-            Self::BuildLoopExitsUntilLoop(
+            Self::build_loop_exits_until_loop(
                 this,
-                BytecodeAnalysis::GetLoopOffsetFor(Self::bytecode_analysis(this), target_offset),
-                BytecodeAnalysis::GetInLivenessFor(Self::bytecode_analysis(this), target_offset),
+                BytecodeAnalysis::get_loop_offset_for(Self::bytecode_analysis(this), target_offset),
+                BytecodeAnalysis::get_in_liveness_for(Self::bytecode_analysis(this), target_offset),
             );
         }
     }
 
-    pub unsafe fn BuildLoopExitsUntilLoop(
+    pub unsafe fn build_loop_exits_until_loop(
         this: *mut Self,
         mut loop_offset: i32,
         liveness: *const BytecodeLivenessState,
     ) {
         let origin_offset = BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this));
-        let mut current_loop = BytecodeAnalysis::GetLoopOffsetFor(Self::bytecode_analysis(this), origin_offset);
+        let mut current_loop = BytecodeAnalysis::get_loop_offset_for(Self::bytecode_analysis(this), origin_offset);
         // The limit_offset is the stop offset for building loop exists, used for OSR.
         // It prevents the creations of loopexits for loops which do not exist.
-        loop_offset = loop_offset.max((*this).currently_peeled_loop_offset_);
+        loop_offset = loop_offset.max((*this).currently_peeled_loop_offset);
         while loop_offset < current_loop {
             let loop_node =
-                BytecodeGraphBuilder_Environment::GetControlDependency(*map_i32_916d::__Cr_op_index_i32_ref_25859(
-                    &raw mut (*this).merge_environments_.base,
+                BytecodeGraphBuilderEnvironment::get_control_dependency(*MapBytecodeGraphBuilderEnvironment::index(
+                    &raw mut (*this).merge_environments.base,
                     &raw const current_loop,
                 ));
-            let loop_info = BytecodeAnalysis::GetLoopInfoFor(Self::bytecode_analysis(this), current_loop);
-            BytecodeGraphBuilder_Environment::PrepareForLoopExit(
+            let loop_info = BytecodeAnalysis::get_loop_info_for(Self::bytecode_analysis(this), current_loop);
+            BytecodeGraphBuilderEnvironment::prepare_for_loop_exit(
                 Self::environment(this),
                 loop_node,
                 LoopInfo::assignments_const(loop_info),
@@ -6698,197 +6562,197 @@ impl BytecodeGraphBuilder {
         }
     }
 
-    pub unsafe fn BuildLoopExitsForFunctionExit(this: *mut Self, liveness: *const BytecodeLivenessState) {
-        Self::BuildLoopExitsUntilLoop(this, -1, liveness);
+    pub unsafe fn build_loop_exits_for_function_exit(this: *mut Self, liveness: *const BytecodeLivenessState) {
+        Self::build_loop_exits_until_loop(this, -1, liveness);
     }
 
     /// Control flow plumbing.
-    pub unsafe fn BuildJump(this: *mut Self) {
-        Self::MergeIntoSuccessorEnvironment(
+    pub unsafe fn build_jump(this: *mut Self) {
+        Self::merge_into_successor_environment(
             this,
-            BytecodeArrayIterator::GetJumpTargetOffset(Self::bytecode_iterator(this)),
+            BytecodeArrayIterator::get_jump_target_offset(Self::bytecode_iterator(this)),
         );
     }
 
-    pub unsafe fn BuildJumpIf(this: *mut Self, condition: *mut Node) {
-        Self::NewBranch(this, condition, branch_hint::kNone);
+    pub unsafe fn build_jump_if(this: *mut Self, condition: *mut Node) {
+        Self::new_branch(this, condition, BranchHint::None);
         {
-            let _sub_environment = rt::scoped(BytecodeGraphBuilder_SubEnvironment::new(this));
-            Self::NewIfTrue(this);
-            Self::MergeIntoSuccessorEnvironment(
+            let _sub_environment = rt::scoped(SubEnvironment::new(this));
+            Self::new_if_true(this);
+            Self::merge_into_successor_environment(
                 this,
-                BytecodeArrayIterator::GetJumpTargetOffset(Self::bytecode_iterator(this)),
+                BytecodeArrayIterator::get_jump_target_offset(Self::bytecode_iterator(this)),
             );
         }
-        Self::NewIfFalse(this);
+        Self::new_if_false(this);
     }
 
-    pub unsafe fn BuildJumpIfNot(this: *mut Self, condition: *mut Node) {
-        Self::NewBranch(this, condition, branch_hint::kNone);
+    pub unsafe fn build_jump_if_not(this: *mut Self, condition: *mut Node) {
+        Self::new_branch(this, condition, BranchHint::None);
         {
-            let _sub_environment = rt::scoped(BytecodeGraphBuilder_SubEnvironment::new(this));
-            Self::NewIfFalse(this);
-            Self::MergeIntoSuccessorEnvironment(
+            let _sub_environment = rt::scoped(SubEnvironment::new(this));
+            Self::new_if_false(this);
+            Self::merge_into_successor_environment(
                 this,
-                BytecodeArrayIterator::GetJumpTargetOffset(Self::bytecode_iterator(this)),
+                BytecodeArrayIterator::get_jump_target_offset(Self::bytecode_iterator(this)),
             );
         }
-        Self::NewIfTrue(this);
+        Self::new_if_true(this);
     }
 
-    pub unsafe fn BuildJumpIfEqual(this: *mut Self, comperand: *mut Node) {
-        let accumulator = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let condition = Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(
+    pub unsafe fn build_jump_if_equal(this: *mut Self, comperand: *mut Node) {
+        let accumulator = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let condition = Self::new_node_node_node(
             this,
-            SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
+            SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
             accumulator,
             comperand,
         );
-        Self::BuildJumpIf(this, condition);
+        Self::build_jump_if(this, condition);
     }
 
-    pub unsafe fn BuildJumpIfNotEqual(this: *mut Self, comperand: *mut Node) {
-        let accumulator = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let condition = Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(
+    pub unsafe fn build_jump_if_not_equal(this: *mut Self, comperand: *mut Node) {
+        let accumulator = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let condition = Self::new_node_node_node(
             this,
-            SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
+            SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
             accumulator,
             comperand,
         );
-        Self::BuildJumpIfNot(this, condition);
+        Self::build_jump_if_not(this, condition);
     }
 
-    pub unsafe fn BuildJumpIfFalse(this: *mut Self) {
-        Self::NewBranch(
+    pub unsafe fn build_jump_if_false(this: *mut Self) {
+        Self::new_branch(
             this,
-            BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this)),
-            branch_hint::kNone,
+            BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this)),
+            BranchHint::None,
         );
         {
-            let _sub_environment = rt::scoped(BytecodeGraphBuilder_SubEnvironment::new(this));
-            Self::NewIfFalse(this);
-            BytecodeGraphBuilder_Environment::BindAccumulator(
+            let _sub_environment = rt::scoped(SubEnvironment::new(this));
+            Self::new_if_false(this);
+            BytecodeGraphBuilderEnvironment::bind_accumulator(
                 Self::environment(this),
-                JSGraph::FalseConstant(Self::jsgraph(this)).to_Node_ptr(),
-                BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+                JSGraph::false_constant(Self::jsgraph(this)).to_node_ptr(),
+                FrameStateAttachmentMode::DontAttachFrameState,
             );
-            Self::MergeIntoSuccessorEnvironment(
+            Self::merge_into_successor_environment(
                 this,
-                BytecodeArrayIterator::GetJumpTargetOffset(Self::bytecode_iterator(this)),
+                BytecodeArrayIterator::get_jump_target_offset(Self::bytecode_iterator(this)),
             );
         }
-        Self::NewIfTrue(this);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        Self::new_if_true(this);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
-            JSGraph::TrueConstant(Self::jsgraph(this)).to_Node_ptr(),
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            JSGraph::true_constant(Self::jsgraph(this)).to_node_ptr(),
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn BuildJumpIfTrue(this: *mut Self) {
-        Self::NewBranch(
+    pub unsafe fn build_jump_if_true(this: *mut Self) {
+        Self::new_branch(
             this,
-            BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this)),
-            branch_hint::kNone,
+            BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this)),
+            BranchHint::None,
         );
         {
-            let _sub_environment = rt::scoped(BytecodeGraphBuilder_SubEnvironment::new(this));
-            Self::NewIfTrue(this);
-            BytecodeGraphBuilder_Environment::BindAccumulator(
+            let _sub_environment = rt::scoped(SubEnvironment::new(this));
+            Self::new_if_true(this);
+            BytecodeGraphBuilderEnvironment::bind_accumulator(
                 Self::environment(this),
-                JSGraph::TrueConstant(Self::jsgraph(this)).to_Node_ptr(),
-                BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+                JSGraph::true_constant(Self::jsgraph(this)).to_node_ptr(),
+                FrameStateAttachmentMode::DontAttachFrameState,
             );
-            Self::MergeIntoSuccessorEnvironment(
+            Self::merge_into_successor_environment(
                 this,
-                BytecodeArrayIterator::GetJumpTargetOffset(Self::bytecode_iterator(this)),
+                BytecodeArrayIterator::get_jump_target_offset(Self::bytecode_iterator(this)),
             );
         }
-        Self::NewIfFalse(this);
-        BytecodeGraphBuilder_Environment::BindAccumulator(
+        Self::new_if_false(this);
+        BytecodeGraphBuilderEnvironment::bind_accumulator(
             Self::environment(this),
-            JSGraph::FalseConstant(Self::jsgraph(this)).to_Node_ptr(),
-            BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+            JSGraph::false_constant(Self::jsgraph(this)).to_node_ptr(),
+            FrameStateAttachmentMode::DontAttachFrameState,
         );
     }
 
-    pub unsafe fn BuildJumpIfToBooleanTrue(this: *mut Self) {
-        let accumulator = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let condition = Self::NewNode_Operator_ptr_Node_ptr_131(
+    pub unsafe fn build_jump_if_to_boolean_true(this: *mut Self) {
+        let accumulator = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let condition = Self::new_node_node_operator(
             this,
-            SimplifiedOperatorBuilder::ToBoolean(Self::simplified(this)),
+            SimplifiedOperatorBuilder::to_boolean(Self::simplified(this)),
             accumulator,
         );
-        Self::BuildJumpIf(this, condition);
+        Self::build_jump_if(this, condition);
     }
 
-    pub unsafe fn BuildJumpIfToBooleanFalse(this: *mut Self) {
-        let accumulator = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let condition = Self::NewNode_Operator_ptr_Node_ptr_131(
+    pub unsafe fn build_jump_if_to_boolean_false(this: *mut Self) {
+        let accumulator = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let condition = Self::new_node_node_operator(
             this,
-            SimplifiedOperatorBuilder::ToBoolean(Self::simplified(this)),
+            SimplifiedOperatorBuilder::to_boolean(Self::simplified(this)),
             accumulator,
         );
-        Self::BuildJumpIfNot(this, condition);
+        Self::build_jump_if_not(this, condition);
     }
 
-    pub unsafe fn BuildJumpIfNotHole(this: *mut Self) {
-        let accumulator = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let condition = Self::NewNode_Operator_ptr_Node_ptr_T_131::<Hole>(
+    pub unsafe fn build_jump_if_not_hole(this: *mut Self) {
+        let accumulator = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let condition = Self::new_node_node::<Hole>(
             this,
-            SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
+            SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
             accumulator,
-            JSGraph::TheHoleConstant(Self::jsgraph(this)),
+            JSGraph::the_hole_constant(Self::jsgraph(this)),
         );
-        Self::BuildJumpIfNot(this, condition);
+        Self::build_jump_if_not(this, condition);
     }
 
-    pub unsafe fn BuildJumpIfJSReceiver(this: *mut Self) {
-        let accumulator = BytecodeGraphBuilder_Environment::LookupAccumulator(Self::environment(this));
-        let condition = Self::NewNode_Operator_ptr_Node_ptr_131(
+    pub unsafe fn build_jump_if_js_receiver(this: *mut Self) {
+        let accumulator = BytecodeGraphBuilderEnvironment::lookup_accumulator(Self::environment(this));
+        let condition = Self::new_node_node_operator(
             this,
-            SimplifiedOperatorBuilder::ObjectIsReceiver(Self::simplified(this)),
+            SimplifiedOperatorBuilder::object_is_receiver(Self::simplified(this)),
             accumulator,
         );
-        Self::BuildJumpIf(this, condition);
+        Self::build_jump_if(this, condition);
     }
 
-    pub unsafe fn BuildJumpIfForInDone(this: *mut Self) {
+    pub unsafe fn build_jump_if_for_in_done(this: *mut Self) {
         // There's an eager checkpoint here for the speculative comparison, but it can
         // never actually deopt because these are known to be Smi.
-        Self::PrepareEagerCheckpoint(this);
-        let index = BytecodeGraphBuilder_Environment::LookupRegister(
+        Self::prepare_eager_checkpoint(this);
+        let index = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 1),
         );
-        let cache_length = BytecodeGraphBuilder_Environment::LookupRegister(
+        let cache_length = BytecodeGraphBuilderEnvironment::lookup_register(
             Self::environment(this),
-            BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 2),
+            BytecodeArrayIterator::get_register_operand(Self::bytecode_iterator(this), 2),
         );
-        let condition = Self::NewNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_131(
+        let condition = Self::new_node_node_node(
             this,
-            SimplifiedOperatorBuilder::SpeculativeNumberEqual(
+            SimplifiedOperatorBuilder::speculative_number_equal(
                 Self::simplified(this),
-                number_operation_hint::kSignedSmall,
+                NumberOperationHint::SignedSmall,
             ),
             index,
             cache_length,
         );
-        Self::BuildJumpIf(this, condition);
+        Self::build_jump_if(this, condition);
     }
 
     /// Optional early lowering to the simplified operator level.  Note that
     /// the result has already been wired into the environment just like
-    /// any other invocation of {NewNode} would do.
-    pub unsafe fn TryBuildSimplifiedTypeOf(
+    /// any other invocation of {new_node} would do.
+    pub unsafe fn try_build_simplified_type_of(
         this: *mut Self,
         op: *const Operator,
         operand: *mut Node,
         slot: FeedbackSlot,
-    ) -> JSTypeHintLowering_LoweringResult {
-        let effect = BytecodeGraphBuilder_Environment::GetEffectDependency(Self::environment(this));
-        let control = BytecodeGraphBuilder_Environment::GetControlDependency(Self::environment(this));
-        let result = JSTypeHintLowering::ReduceTypeOfOperation(
+    ) -> LoweringResult {
+        let effect = BytecodeGraphBuilderEnvironment::get_effect_dependency(Self::environment(this));
+        let control = BytecodeGraphBuilderEnvironment::get_control_dependency(Self::environment(this));
+        let result = JSTypeHintLowering::reduce_type_of_operation(
             Self::type_hint_lowering(this),
             op,
             operand,
@@ -6896,38 +6760,38 @@ impl BytecodeGraphBuilder {
             control,
             slot,
         );
-        Self::ApplyEarlyReduction(this, result);
+        Self::apply_early_reduction(this, result);
         result
     }
 
-    pub unsafe fn TryBuildSimplifiedUnaryOp(
+    pub unsafe fn try_build_simplified_unary_op(
         this: *mut Self,
         op: *const Operator,
         operand: *mut Node,
-    ) -> JSTypeHintLowering_LoweringResult {
-        let effect = BytecodeGraphBuilder_Environment::GetEffectDependency(Self::environment(this));
-        let control = BytecodeGraphBuilder_Environment::GetControlDependency(Self::environment(this));
-        let result = JSTypeHintLowering::ReduceUnaryOperationWithEmbeddedHint(
+    ) -> LoweringResult {
+        let effect = BytecodeGraphBuilderEnvironment::get_effect_dependency(Self::environment(this));
+        let control = BytecodeGraphBuilderEnvironment::get_control_dependency(Self::environment(this));
+        let result = JSTypeHintLowering::reduce_unary_operation_with_embedded_hint(
             Self::type_hint_lowering(this),
             op,
             operand,
             effect,
             control,
         );
-        Self::ApplyEarlyReduction(this, result);
+        Self::apply_early_reduction(this, result);
         result
     }
 
-    pub unsafe fn TryBuildSimplifiedBinaryOp_FeedbackSlot(
+    pub unsafe fn try_build_simplified_binary_op_with_slot(
         this: *mut Self,
         op: *const Operator,
         left: *mut Node,
         right: *mut Node,
         slot: FeedbackSlot,
-    ) -> JSTypeHintLowering_LoweringResult {
-        let effect = BytecodeGraphBuilder_Environment::GetEffectDependency(Self::environment(this));
-        let control = BytecodeGraphBuilder_Environment::GetControlDependency(Self::environment(this));
-        let result = JSTypeHintLowering::ReduceBinaryOperation(
+    ) -> LoweringResult {
+        let effect = BytecodeGraphBuilderEnvironment::get_effect_dependency(Self::environment(this));
+        let control = BytecodeGraphBuilderEnvironment::get_control_dependency(Self::environment(this));
+        let result = JSTypeHintLowering::reduce_binary_operation(
             Self::type_hint_lowering(this),
             op,
             left,
@@ -6936,19 +6800,19 @@ impl BytecodeGraphBuilder {
             control,
             slot,
         );
-        Self::ApplyEarlyReduction(this, result);
+        Self::apply_early_reduction(this, result);
         result
     }
 
-    pub unsafe fn TryBuildSimplifiedBinaryOp(
+    pub unsafe fn try_build_simplified_binary_op(
         this: *mut Self,
         op: *const Operator,
         left: *mut Node,
         right: *mut Node,
-    ) -> JSTypeHintLowering_LoweringResult {
-        let effect = BytecodeGraphBuilder_Environment::GetEffectDependency(Self::environment(this));
-        let control = BytecodeGraphBuilder_Environment::GetControlDependency(Self::environment(this));
-        let result = JSTypeHintLowering::ReduceBinaryOperationWithEmbeddedHint(
+    ) -> LoweringResult {
+        let effect = BytecodeGraphBuilderEnvironment::get_effect_dependency(Self::environment(this));
+        let control = BytecodeGraphBuilderEnvironment::get_control_dependency(Self::environment(this));
+        let result = JSTypeHintLowering::reduce_binary_operation_with_embedded_hint(
             Self::type_hint_lowering(this),
             op,
             left,
@@ -6956,21 +6820,21 @@ impl BytecodeGraphBuilder {
             effect,
             control,
         );
-        Self::ApplyEarlyReduction(this, result);
+        Self::apply_early_reduction(this, result);
         result
     }
 
-    pub unsafe fn TryBuildSimplifiedForInNext(
+    pub unsafe fn try_build_simplified_for_in_next(
         this: *mut Self,
         receiver: *mut Node,
         cache_array: *mut Node,
         cache_type: *mut Node,
         index: *mut Node,
         slot: FeedbackSlot,
-    ) -> JSTypeHintLowering_LoweringResult {
-        let effect = BytecodeGraphBuilder_Environment::GetEffectDependency(Self::environment(this));
-        let control = BytecodeGraphBuilder_Environment::GetControlDependency(Self::environment(this));
-        let result = JSTypeHintLowering::ReduceForInNextOperation(
+    ) -> LoweringResult {
+        let effect = BytecodeGraphBuilderEnvironment::get_effect_dependency(Self::environment(this));
+        let control = BytecodeGraphBuilderEnvironment::get_control_dependency(Self::environment(this));
+        let result = JSTypeHintLowering::reduce_for_in_next_operation(
             Self::type_hint_lowering(this),
             receiver,
             cache_array,
@@ -6980,51 +6844,56 @@ impl BytecodeGraphBuilder {
             control,
             slot,
         );
-        Self::ApplyEarlyReduction(this, result);
+        Self::apply_early_reduction(this, result);
         result
     }
 
-    pub unsafe fn TryBuildSimplifiedForInPrepare(
+    pub unsafe fn try_build_simplified_for_in_prepare(
         this: *mut Self,
         enumerator: *mut Node,
         slot: FeedbackSlot,
-    ) -> JSTypeHintLowering_LoweringResult {
-        let effect = BytecodeGraphBuilder_Environment::GetEffectDependency(Self::environment(this));
-        let control = BytecodeGraphBuilder_Environment::GetControlDependency(Self::environment(this));
-        let result = JSTypeHintLowering::ReduceForInPrepareOperation(
+    ) -> LoweringResult {
+        let effect = BytecodeGraphBuilderEnvironment::get_effect_dependency(Self::environment(this));
+        let control = BytecodeGraphBuilderEnvironment::get_control_dependency(Self::environment(this));
+        let result = JSTypeHintLowering::reduce_for_in_prepare_operation(
             Self::type_hint_lowering(this),
             enumerator,
             effect,
             control,
             slot,
         );
-        Self::ApplyEarlyReduction(this, result);
+        Self::apply_early_reduction(this, result);
         result
     }
 
-    pub unsafe fn TryBuildSimplifiedToNumber(
+    pub unsafe fn try_build_simplified_to_number(
         this: *mut Self,
         value: *mut Node,
         slot: FeedbackSlot,
-    ) -> JSTypeHintLowering_LoweringResult {
-        let effect = BytecodeGraphBuilder_Environment::GetEffectDependency(Self::environment(this));
-        let control = BytecodeGraphBuilder_Environment::GetControlDependency(Self::environment(this));
-        let result =
-            JSTypeHintLowering::ReduceToNumberOperation(Self::type_hint_lowering(this), value, effect, control, slot);
-        Self::ApplyEarlyReduction(this, result);
+    ) -> LoweringResult {
+        let effect = BytecodeGraphBuilderEnvironment::get_effect_dependency(Self::environment(this));
+        let control = BytecodeGraphBuilderEnvironment::get_control_dependency(Self::environment(this));
+        let result = JSTypeHintLowering::reduce_to_number_operation(
+            Self::type_hint_lowering(this),
+            value,
+            effect,
+            control,
+            slot,
+        );
+        Self::apply_early_reduction(this, result);
         result
     }
 
-    pub unsafe fn TryBuildSimplifiedConstruct(
+    pub unsafe fn try_build_simplified_construct(
         this: *mut Self,
         op: *const Operator,
         args: *const *mut Node,
         arg_count: i32,
         slot: FeedbackSlot,
-    ) -> JSTypeHintLowering_LoweringResult {
-        let effect = BytecodeGraphBuilder_Environment::GetEffectDependency(Self::environment(this));
-        let control = BytecodeGraphBuilder_Environment::GetControlDependency(Self::environment(this));
-        let result = JSTypeHintLowering::ReduceConstructOperation(
+    ) -> LoweringResult {
+        let effect = BytecodeGraphBuilderEnvironment::get_effect_dependency(Self::environment(this));
+        let control = BytecodeGraphBuilderEnvironment::get_control_dependency(Self::environment(this));
+        let result = JSTypeHintLowering::reduce_construct_operation(
             Self::type_hint_lowering(this),
             op,
             args,
@@ -7033,20 +6902,20 @@ impl BytecodeGraphBuilder {
             control,
             slot,
         );
-        Self::ApplyEarlyReduction(this, result);
+        Self::apply_early_reduction(this, result);
         result
     }
 
-    pub unsafe fn TryBuildSimplifiedGetIterator(
+    pub unsafe fn try_build_simplified_get_iterator(
         this: *mut Self,
         op: *const Operator,
         receiver: *mut Node,
         load_slot: FeedbackSlot,
         call_slot: FeedbackSlot,
-    ) -> JSTypeHintLowering_LoweringResult {
-        let effect = BytecodeGraphBuilder_Environment::GetEffectDependency(Self::environment(this));
-        let control = BytecodeGraphBuilder_Environment::GetControlDependency(Self::environment(this));
-        let early_reduction = JSTypeHintLowering::ReduceGetIteratorOperation(
+    ) -> LoweringResult {
+        let effect = BytecodeGraphBuilderEnvironment::get_effect_dependency(Self::environment(this));
+        let control = BytecodeGraphBuilderEnvironment::get_control_dependency(Self::environment(this));
+        let early_reduction = JSTypeHintLowering::reduce_get_iterator_operation(
             Self::type_hint_lowering(this),
             op,
             receiver,
@@ -7055,33 +6924,33 @@ impl BytecodeGraphBuilder {
             load_slot,
             call_slot,
         );
-        Self::ApplyEarlyReduction(this, early_reduction);
+        Self::apply_early_reduction(this, early_reduction);
         early_reduction
     }
 
-    pub unsafe fn TryBuildSimplifiedLoadNamed(
+    pub unsafe fn try_build_simplified_load_named(
         this: *mut Self,
         op: *const Operator,
         slot: FeedbackSlot,
-    ) -> JSTypeHintLowering_LoweringResult {
-        let effect = BytecodeGraphBuilder_Environment::GetEffectDependency(Self::environment(this));
-        let control = BytecodeGraphBuilder_Environment::GetControlDependency(Self::environment(this));
+    ) -> LoweringResult {
+        let effect = BytecodeGraphBuilderEnvironment::get_effect_dependency(Self::environment(this));
+        let control = BytecodeGraphBuilderEnvironment::get_control_dependency(Self::environment(this));
         let early_reduction =
-            JSTypeHintLowering::ReduceLoadNamedOperation(Self::type_hint_lowering(this), op, effect, control, slot);
-        Self::ApplyEarlyReduction(this, early_reduction);
+            JSTypeHintLowering::reduce_load_named_operation(Self::type_hint_lowering(this), op, effect, control, slot);
+        Self::apply_early_reduction(this, early_reduction);
         early_reduction
     }
 
-    pub unsafe fn TryBuildSimplifiedLoadKeyed(
+    pub unsafe fn try_build_simplified_load_keyed(
         this: *mut Self,
         op: *const Operator,
         receiver: *mut Node,
         key: *mut Node,
         slot: FeedbackSlot,
-    ) -> JSTypeHintLowering_LoweringResult {
-        let effect = BytecodeGraphBuilder_Environment::GetEffectDependency(Self::environment(this));
-        let control = BytecodeGraphBuilder_Environment::GetControlDependency(Self::environment(this));
-        let result = JSTypeHintLowering::ReduceLoadKeyedOperation(
+    ) -> LoweringResult {
+        let effect = BytecodeGraphBuilderEnvironment::get_effect_dependency(Self::environment(this));
+        let control = BytecodeGraphBuilderEnvironment::get_control_dependency(Self::environment(this));
+        let result = JSTypeHintLowering::reduce_load_keyed_operation(
             Self::type_hint_lowering(this),
             op,
             receiver,
@@ -7090,20 +6959,20 @@ impl BytecodeGraphBuilder {
             control,
             slot,
         );
-        Self::ApplyEarlyReduction(this, result);
+        Self::apply_early_reduction(this, result);
         result
     }
 
-    pub unsafe fn TryBuildSimplifiedStoreNamed(
+    pub unsafe fn try_build_simplified_store_named(
         this: *mut Self,
         op: *const Operator,
         receiver: *mut Node,
         value: *mut Node,
         slot: FeedbackSlot,
-    ) -> JSTypeHintLowering_LoweringResult {
-        let effect = BytecodeGraphBuilder_Environment::GetEffectDependency(Self::environment(this));
-        let control = BytecodeGraphBuilder_Environment::GetControlDependency(Self::environment(this));
-        let result = JSTypeHintLowering::ReduceStoreNamedOperation(
+    ) -> LoweringResult {
+        let effect = BytecodeGraphBuilderEnvironment::get_effect_dependency(Self::environment(this));
+        let control = BytecodeGraphBuilderEnvironment::get_control_dependency(Self::environment(this));
+        let result = JSTypeHintLowering::reduce_store_named_operation(
             Self::type_hint_lowering(this),
             op,
             receiver,
@@ -7112,21 +6981,21 @@ impl BytecodeGraphBuilder {
             control,
             slot,
         );
-        Self::ApplyEarlyReduction(this, result);
+        Self::apply_early_reduction(this, result);
         result
     }
 
-    pub unsafe fn TryBuildSimplifiedStoreKeyed(
+    pub unsafe fn try_build_simplified_store_keyed(
         this: *mut Self,
         op: *const Operator,
         receiver: *mut Node,
         key: *mut Node,
         value: *mut Node,
         slot: FeedbackSlot,
-    ) -> JSTypeHintLowering_LoweringResult {
-        let effect = BytecodeGraphBuilder_Environment::GetEffectDependency(Self::environment(this));
-        let control = BytecodeGraphBuilder_Environment::GetControlDependency(Self::environment(this));
-        let result = JSTypeHintLowering::ReduceStoreKeyedOperation(
+    ) -> LoweringResult {
+        let effect = BytecodeGraphBuilderEnvironment::get_effect_dependency(Self::environment(this));
+        let control = BytecodeGraphBuilderEnvironment::get_control_dependency(Self::environment(this));
+        let result = JSTypeHintLowering::reduce_store_keyed_operation(
             Self::type_hint_lowering(this),
             op,
             receiver,
@@ -7136,56 +7005,56 @@ impl BytecodeGraphBuilder {
             control,
             slot,
         );
-        Self::ApplyEarlyReduction(this, result);
+        Self::apply_early_reduction(this, result);
         result
     }
 
     /// Applies the given early reduction onto the current environment.
-    pub unsafe fn ApplyEarlyReduction(this: *mut Self, reduction: JSTypeHintLowering_LoweringResult) {
-        if JSTypeHintLowering_LoweringResult::IsExit(&raw const reduction) {
-            let deoptimize = JSTypeHintLowering_LoweringResult::control(&raw const reduction);
-            // If we're inside a loop, insert LoopExit nodes for all enclosing loops
+    pub unsafe fn apply_early_reduction(this: *mut Self, reduction: LoweringResult) {
+        if LoweringResult::is_exit(&raw const reduction) {
+            let deoptimize = LoweringResult::control(&raw const reduction);
+            // If we're inside a loop, insert loop_exit nodes for all enclosing loops
             // before exiting the function via soft deopt. Without this, the loop
             // peeler sees an unmarked exit and refuses to peel the loop
             // (crbug.com/488925413).
             let current_offset = BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this));
-            let current_loop = BytecodeAnalysis::GetLoopOffsetFor(Self::bytecode_analysis(this), current_offset);
+            let current_loop = BytecodeAnalysis::get_loop_offset_for(Self::bytecode_analysis(this), current_offset);
             if current_loop != -1 {
-                let liveness = BytecodeAnalysis::GetInLivenessFor(Self::bytecode_analysis(this), current_offset);
-                Self::BuildLoopExitsForFunctionExit(this, liveness);
+                let liveness = BytecodeAnalysis::get_in_liveness_for(Self::bytecode_analysis(this), current_offset);
+                Self::build_loop_exits_for_function_exit(this, liveness);
                 // The Deoptimize node was already created by JSTypeHintLowering with
                 // the pre-LoopExit effect/control/frame-state. Re-wire it to go
-                // through the LoopExit chain so that the loop peeler recognises the
+                // through the loop_exit chain so that the loop peeler recognises the
                 // exit properly.
-                NodeProperties::ReplaceEffectInput(
+                NodeProperties::replace_effect_input(
                     deoptimize,
-                    BytecodeGraphBuilder_Environment::GetEffectDependency(Self::environment(this)),
+                    BytecodeGraphBuilderEnvironment::get_effect_dependency(Self::environment(this)),
                     0,
                 );
-                NodeProperties::ReplaceControlInput(
+                NodeProperties::replace_control_input(
                     deoptimize,
-                    BytecodeGraphBuilder_Environment::GetControlDependency(Self::environment(this)),
+                    BytecodeGraphBuilderEnvironment::get_control_dependency(Self::environment(this)),
                     0,
                 );
                 // Rebuild the FrameState from the updated environment so that values
-                // referenced by the deopt's StateValues go through LoopExitValue.
-                let frame_state = BytecodeGraphBuilder_Environment::Checkpoint(
+                // referenced by the deopt's state_values go through loop_exit_value.
+                let frame_state = BytecodeGraphBuilderEnvironment::checkpoint(
                     Self::environment(this),
                     BytecodeOffset::new(current_offset),
-                    OutputFrameStateCombine::Ignore(),
+                    OutputFrameStateCombine::ignore(),
                     liveness,
                 );
-                Node::ReplaceInput(deoptimize, 0, frame_state);
+                Node::replace_input(deoptimize, 0, frame_state);
             }
-            Self::MergeControlToLeaveFunction(this, deoptimize);
-        } else if JSTypeHintLowering_LoweringResult::IsSideEffectFree(&raw const reduction) {
-            BytecodeGraphBuilder_Environment::UpdateEffectDependency(
+            Self::merge_control_to_leave_function(this, deoptimize);
+        } else if LoweringResult::is_side_effect_free(&raw const reduction) {
+            BytecodeGraphBuilderEnvironment::update_effect_dependency(
                 Self::environment(this),
-                JSTypeHintLowering_LoweringResult::effect(&raw const reduction),
+                LoweringResult::effect(&raw const reduction),
             );
-            BytecodeGraphBuilder_Environment::UpdateControlDependency(
+            BytecodeGraphBuilderEnvironment::update_control_dependency(
                 Self::environment(this),
-                JSTypeHintLowering_LoweringResult::control(&raw const reduction),
+                LoweringResult::control(&raw const reduction),
             );
         } else {
             // At the moment, we assume side-effect free reduction. To support
@@ -7194,80 +7063,78 @@ impl BytecodeGraphBuilder {
         }
     }
 
-    pub unsafe fn EnsureInputBufferSize(this: *mut Self, mut size: i32) -> *mut *mut Node {
-        if size > (*this).input_buffer_size_ {
-            size = size.wrapping_add(Self::kInputBufferSizeIncrement).wrapping_add((*this).input_buffer_size_);
-            (*this).input_buffer_ =
-                Zone::internal_AllocateArray_usize_115_76b27::<*mut Node>(Self::local_zone(this), size as usize);
-            (*this).input_buffer_size_ = size;
+    pub unsafe fn ensure_input_buffer_size(this: *mut Self, mut size: i32) -> *mut *mut Node {
+        if size > (*this).input_buffer_size {
+            size = size.wrapping_add(Self::INPUT_BUFFER_SIZE_INCREMENT).wrapping_add((*this).input_buffer_size);
+            (*this).input_buffer = Zone::allocate_array::<*mut Node>(Self::local_zone(this), size as usize);
+            (*this).input_buffer_size = size;
         }
-        (*this).input_buffer_
+        (*this).input_buffer
     }
 
     /// Simulates entry and exit of exception handlers.
-    pub unsafe fn ExitThenEnterExceptionHandlers(this: *mut Self, current_offset: i32) {
-        rt::local!(table, HandlerTable);
-        HandlerTable::ctor_usize(
-            table,
-            BytecodeArrayRef::handler_table_address(&Self::bytecode_array(this)),
-            BytecodeArrayRef::handler_table_size(&Self::bytecode_array(this)),
-            HandlerTable::kRangeBasedEncoding,
+    pub unsafe fn exit_then_enter_exception_handlers(this: *mut Self, current_offset: i32) {
+        rt::local!(
+            table = HandlerTable::construct_with_handler_table(
+                BytecodeArrayRef::handler_table_address(&Self::bytecode_array(this)),
+                BytecodeArrayRef::handler_table_size(&Self::bytecode_array(this)),
+                EncodingMode::RangeBasedEncoding
+            )
         );
         // Potentially exit exception handlers.
-        while !stack_ExceptionHandler_4c0c::__Cr_empty_const_c3bf3(&raw const (*this).exception_handlers_.base) {
+        while !StackExceptionHandler::empty_2(&raw const (*this).exception_handlers.base) {
             let current_end =
-                (*stack_ExceptionHandler_4c0c::__Cr_top_ce181::<32>(&raw mut (*this).exception_handlers_.base))
-                    .end_offset_;
+                (*StackExceptionHandler::top_2::<32>(&raw mut (*this).exception_handlers.base)).end_offset;
             if current_offset < current_end {
                 // Still covered by range.
                 break;
             }
-            stack_ExceptionHandler_4c0c::__Cr_pop_ab3a7::<32>(&raw mut (*this).exception_handlers_.base);
+            StackExceptionHandler::pop::<32>(&raw mut (*this).exception_handlers.base);
         }
         // Potentially enter exception handlers.
-        let num_entries = HandlerTable::NumberOfRangeEntries(table);
-        while (*this).current_exception_handler_ < num_entries {
-            let next_start = HandlerTable::GetRangeStart(table, (*this).current_exception_handler_);
+        let num_entries = HandlerTable::number_of_range_entries(table);
+        while (*this).current_exception_handler < num_entries {
+            let next_start = HandlerTable::get_range_start(table, (*this).current_exception_handler);
             if current_offset < next_start {
                 // Not yet covered by range.
                 break;
             }
-            let next_end = HandlerTable::GetRangeEnd(table, (*this).current_exception_handler_);
-            let next_handler = HandlerTable::GetRangeHandler(table, (*this).current_exception_handler_);
-            let context_register = HandlerTable::GetRangeData(table, (*this).current_exception_handler_);
-            stack_ExceptionHandler_4c0c::__Cr_push_T_fe67f::<32>(
-                &raw mut (*this).exception_handlers_.base,
-                &mut BytecodeGraphBuilder_ExceptionHandler {
-                    start_offset_: next_start,
-                    end_offset_: next_end,
-                    handler_offset_: next_handler,
-                    context_register_: context_register,
+            let next_end = HandlerTable::get_range_end(table, (*this).current_exception_handler);
+            let next_handler = HandlerTable::get_range_handler(table, (*this).current_exception_handler);
+            let context_register = HandlerTable::get_range_data(table, (*this).current_exception_handler);
+            StackExceptionHandler::push_move::<32>(
+                &raw mut (*this).exception_handlers.base,
+                &mut ExceptionHandler {
+                    start_offset: next_start,
+                    end_offset: next_end,
+                    handler_offset: next_handler,
+                    context_register,
                 },
             );
-            (*this).current_exception_handler_ = (*this).current_exception_handler_.wrapping_add(1);
+            (*this).current_exception_handler = (*this).current_exception_handler.wrapping_add(1);
         }
     }
 
     /// The main node creation chokepoint. Adds context, frame state, effect,
     /// and control dependencies depending on the operator.
-    pub unsafe fn MakeNode(
+    pub unsafe fn make_node(
         this: *mut Self,
         op: *const Operator,
         value_input_count: i32,
         value_inputs: *const *mut Node,
         incomplete: bool,
     ) -> *mut Node {
-        // Parameter nodes must be created through GetParameter.
-        let has_context = OperatorProperties::HasContextInput(op);
-        let has_frame_state = OperatorProperties::HasFrameStateInput(op);
-        let has_control = Operator::ControlInputCount(op) == 1;
-        let has_effect = Operator::EffectInputCount(op) == 1;
+        // Parameter nodes must be created through get_parameter.
+        let has_context = OperatorProperties::has_context_input(op);
+        let has_frame_state = OperatorProperties::has_frame_state_input(op);
+        let has_control = Operator::control_input_count(op) == 1;
+        let has_effect = Operator::effect_input_count(op) == 1;
         let result: *mut Node;
         if !has_context && !has_frame_state && !has_control && !has_effect {
-            result = TFGraph::NewNode_i32(Self::graph(this), op, value_input_count, value_inputs, incomplete);
+            result =
+                TFGraph::new_node_with_input_count(Self::graph(this), op, value_input_count, value_inputs, incomplete);
         } else {
-            let inside_handler =
-                !stack_ExceptionHandler_4c0c::__Cr_empty_const_c3bf3(&raw const (*this).exception_handlers_.base);
+            let inside_handler = !StackExceptionHandler::empty_2(&raw const (*this).exception_handlers.base);
             let mut input_count_with_deps = value_input_count;
             if has_context {
                 input_count_with_deps = input_count_with_deps.wrapping_add(1);
@@ -7281,22 +7148,22 @@ impl BytecodeGraphBuilder {
             if has_effect {
                 input_count_with_deps = input_count_with_deps.wrapping_add(1);
             }
-            let buffer = Self::EnsureInputBufferSize(this, input_count_with_deps);
+            let buffer = Self::ensure_input_buffer_size(this, input_count_with_deps);
             if value_input_count > 0 {
                 rt::memcpy(
                     buffer as *mut rt::c_void,
                     value_inputs as *const rt::c_void,
-                    kSystemPointerSize.wrapping_mul(value_input_count) as usize,
+                    SYSTEM_POINTER_SIZE.wrapping_mul(value_input_count) as usize,
                 );
             }
             let mut current_input = buffer.offset(value_input_count as isize);
             if has_context {
                 *{
-                    let v_1 = current_input;
-                    current_input = v_1.add(1);
-                    v_1
-                } = if OperatorProperties::NeedsExactContext(op) {
-                    BytecodeGraphBuilder_Environment::Context(Self::environment(this))
+                    let v = current_input;
+                    current_input = v.add(1);
+                    v
+                } = if OperatorProperties::needs_exact_context(op) {
+                    BytecodeGraphBuilderEnvironment::context(Self::environment(this))
                 } else {
                     Self::native_context_node(this)
                 };
@@ -7304,67 +7171,66 @@ impl BytecodeGraphBuilder {
             if has_frame_state {
                 // The frame state will be inserted later. Here we misuse the {Dead} node
                 // as a sentinel to be later overwritten with the real frame state by the
-                // calls to {PrepareFrameState} within individual visitor methods.
+                // calls to {prepare_frame_state} within individual visitor methods.
                 *{
-                    let v_2 = current_input;
-                    current_input = v_2.add(1);
-                    v_2
-                } = MachineGraph::Dead(Self::jsgraph(this) as *mut MachineGraph);
+                    let v = current_input;
+                    current_input = v.add(1);
+                    v
+                } = MachineGraph::dead(Self::jsgraph(this) as *mut MachineGraph);
             }
             if has_effect {
-                let v_3 = current_input;
-                current_input = v_3.add(1);
-                *v_3 = BytecodeGraphBuilder_Environment::GetEffectDependency(Self::environment(this));
+                let v = current_input;
+                current_input = v.add(1);
+                *v = BytecodeGraphBuilderEnvironment::get_effect_dependency(Self::environment(this));
             }
             if has_control {
-                let v_4 = current_input;
-                current_input = v_4.add(1);
-                *v_4 = BytecodeGraphBuilder_Environment::GetControlDependency(Self::environment(this));
+                let v = current_input;
+                current_input = v.add(1);
+                *v = BytecodeGraphBuilderEnvironment::get_control_dependency(Self::environment(this));
             }
-            result = TFGraph::NewNode_i32(Self::graph(this), op, input_count_with_deps, buffer, incomplete);
+            result =
+                TFGraph::new_node_with_input_count(Self::graph(this), op, input_count_with_deps, buffer, incomplete);
             // Update the current control dependency for control-producing nodes.
-            if Operator::ControlOutputCount(Node::op(result)) > 0 {
-                BytecodeGraphBuilder_Environment::UpdateControlDependency(Self::environment(this), result);
+            if Operator::control_output_count(Node::op(result)) > 0 {
+                BytecodeGraphBuilderEnvironment::update_control_dependency(Self::environment(this), result);
             }
             // Update the current effect dependency for effect-producing nodes.
-            if Operator::EffectOutputCount(Node::op(result)) > 0 {
-                BytecodeGraphBuilder_Environment::UpdateEffectDependency(Self::environment(this), result);
+            if Operator::effect_output_count(Node::op(result)) > 0 {
+                BytecodeGraphBuilderEnvironment::update_effect_dependency(Self::environment(this), result);
             }
             // Add implicit exception continuation for throwing nodes.
-            if !Operator::HasProperty(Node::op(result), Operator::kNoThrow) && inside_handler {
+            if !Operator::has_property(Node::op(result), OperatorProperty::NoThrow) && inside_handler {
                 let handler_offset =
-                    (*stack_ExceptionHandler_4c0c::__Cr_top_ce181::<32>(&raw mut (*this).exception_handlers_.base))
-                        .handler_offset_;
+                    (*StackExceptionHandler::top_2::<32>(&raw mut (*this).exception_handlers.base)).handler_offset;
                 let context_index =
-                    (*stack_ExceptionHandler_4c0c::__Cr_top_ce181::<32>(&raw mut (*this).exception_handlers_.base))
-                        .context_register_;
+                    (*StackExceptionHandler::top_2::<32>(&raw mut (*this).exception_handlers.base)).context_register;
                 let context_register = Register::new(context_index);
-                let success_env = BytecodeGraphBuilder_Environment::Copy_(Self::environment(this));
-                let if_exception = CommonOperatorBuilder::IfException(Self::common(this));
-                let effect = BytecodeGraphBuilder_Environment::GetEffectDependency(Self::environment(this));
-                let on_exception = TFGraph::NewNode_Node_ptr_Node_ptr(Self::graph(this), if_exception, effect, result);
+                let success_env = BytecodeGraphBuilderEnvironment::copy(Self::environment(this));
+                let if_exception = CommonOperatorBuilder::if_exception(Self::common(this));
+                let effect = BytecodeGraphBuilderEnvironment::get_effect_dependency(Self::environment(this));
+                let on_exception =
+                    TFGraph::new_node_node_operator_node(Self::graph(this), if_exception, effect, result);
                 let context =
-                    BytecodeGraphBuilder_Environment::LookupRegister(Self::environment(this), context_register);
-                BytecodeGraphBuilder_Environment::UpdateControlDependency(Self::environment(this), on_exception);
-                BytecodeGraphBuilder_Environment::UpdateEffectDependency(Self::environment(this), on_exception);
-                BytecodeGraphBuilder_Environment::BindAccumulator(
+                    BytecodeGraphBuilderEnvironment::lookup_register(Self::environment(this), context_register);
+                BytecodeGraphBuilderEnvironment::update_control_dependency(Self::environment(this), on_exception);
+                BytecodeGraphBuilderEnvironment::update_effect_dependency(Self::environment(this), on_exception);
+                BytecodeGraphBuilderEnvironment::bind_accumulator(
                     Self::environment(this),
                     on_exception,
-                    BytecodeGraphBuilder_Environment::kDontAttachFrameState,
+                    FrameStateAttachmentMode::DontAttachFrameState,
                 );
-                BytecodeGraphBuilder_Environment::SetContext(Self::environment(this), context);
-                Self::MergeIntoSuccessorEnvironment(this, handler_offset);
+                BytecodeGraphBuilderEnvironment::set_context(Self::environment(this), context);
+                Self::merge_into_successor_environment(this, handler_offset);
                 Self::set_environment(this, success_env);
             }
             // Add implicit success continuation for throwing nodes.
-            if !Operator::HasProperty(Node::op(result), Operator::kNoThrow) && inside_handler {
-                let if_success = CommonOperatorBuilder::IfSuccess(Self::common(this));
-                let on_success =
-                    TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(Self::graph(this), if_success, result);
-                BytecodeGraphBuilder_Environment::UpdateControlDependency(Self::environment(this), on_success);
+            if !Operator::has_property(Node::op(result), OperatorProperty::NoThrow) && inside_handler {
+                let if_success = CommonOperatorBuilder::if_success(Self::common(this));
+                let on_success = TFGraph::new_node_operator_node(Self::graph(this), if_success, result);
+                BytecodeGraphBuilderEnvironment::update_control_dependency(Self::environment(this), on_success);
             }
             // Ensure checkpoints are created after operations with side-effects.
-            if has_effect && !Operator::HasProperty(Node::op(result), Operator::kNoWrite) {
+            if has_effect && !Operator::has_property(Node::op(result), OperatorProperty::NoWrite) {
                 Self::mark_as_needing_eager_checkpoint(this, true);
             }
         }
@@ -7372,48 +7238,45 @@ impl BytecodeGraphBuilder {
     }
 
     /// Creates a new Phi node having {count} input values.
-    pub unsafe fn NewPhi(this: *mut Self, count: i32, input: *mut Node, control: *mut Node) -> *mut Node {
-        let phi_op = CommonOperatorBuilder::Phi(Self::common(this), machine_representation::kTagged, count);
-        let buffer = Self::EnsureInputBufferSize(this, count.wrapping_add(1));
-        fill_n::<*mut Node>(buffer, count, &raw const input);
+    pub unsafe fn new_phi(this: *mut Self, count: i32, input: *mut Node, control: *mut Node) -> *mut Node {
+        let phi_op = CommonOperatorBuilder::phi(Self::common(this), MachineRepresentation::Tagged, count);
+        let buffer = Self::ensure_input_buffer_size(this, count.wrapping_add(1));
+        fill_n::<*mut *mut Node, i32, *mut Node>(buffer, count, &raw const input);
         *buffer.offset(count as isize) = control;
-        TFGraph::NewNode_i32(Self::graph(this), phi_op, count.wrapping_add(1), buffer, true)
+        TFGraph::new_node_with_input_count(Self::graph(this), phi_op, count.wrapping_add(1), buffer, true)
     }
 
-    pub unsafe fn NewEffectPhi(this: *mut Self, count: i32, input: *mut Node, control: *mut Node) -> *mut Node {
-        let phi_op = CommonOperatorBuilder::EffectPhi(Self::common(this), count);
-        let buffer = Self::EnsureInputBufferSize(this, count.wrapping_add(1));
-        fill_n::<*mut Node>(buffer, count, &raw const input);
+    pub unsafe fn new_effect_phi(this: *mut Self, count: i32, input: *mut Node, control: *mut Node) -> *mut Node {
+        let phi_op = CommonOperatorBuilder::effect_phi(Self::common(this), count);
+        let buffer = Self::ensure_input_buffer_size(this, count.wrapping_add(1));
+        fill_n::<*mut *mut Node, i32, *mut Node>(buffer, count, &raw const input);
         *buffer.offset(count as isize) = control;
-        TFGraph::NewNode_i32(Self::graph(this), phi_op, count.wrapping_add(1), buffer, true)
+        TFGraph::new_node_with_input_count(Self::graph(this), phi_op, count.wrapping_add(1), buffer, true)
     }
 
     /// Helpers for merging control, effect or value dependencies.
-    pub unsafe fn MergeControl(this: *mut Self, mut control: *mut Node, other: *mut Node) -> *mut Node {
-        let inputs = Operator::ControlInputCount(Node::op(control)).wrapping_add(1);
-        if Node::opcode(control) == IrOpcode::kLoop {
+    pub unsafe fn merge_control(this: *mut Self, mut control: *mut Node, other: *mut Node) -> *mut Node {
+        let inputs = Operator::control_input_count(Node::op(control)).wrapping_add(1);
+        if matches!(Node::opcode(control), IrOpcodeValue::Loop) {
             // Control node for loop exists, add input.
-            let feedback = *OpParameter::<
-                FeedbackSource,
-                compiler_OpEqualTo_686cf<FeedbackSource>,
-                compiler_OpHash_b52b5<FeedbackSource>,
-            >(Node::op(control));
-            let op = CommonOperatorBuilder::Loop(Self::common(this), inputs, &raw const feedback);
-            Node::AppendInput(control, Self::graph_zone(this), other);
-            NodeProperties::ChangeOp(control, op);
-        } else if Node::opcode(control) == IrOpcode::kMerge {
+            let feedback =
+                *op_parameter::<FeedbackSource, OpEqualTo<FeedbackSource>, OpHash<FeedbackSource>>(Node::op(control));
+            let op = CommonOperatorBuilder::loop_(Self::common(this), inputs, &raw const feedback);
+            Node::append_input(control, Self::graph_zone(this), other);
+            NodeProperties::change_op(control, op);
+        } else if matches!(Node::opcode(control), IrOpcodeValue::Merge) {
             // Control node for merge exists, add input.
-            let op = CommonOperatorBuilder::Merge(Self::common(this), inputs);
-            Node::AppendInput(control, Self::graph_zone(this), other);
-            NodeProperties::ChangeOp(control, op);
+            let op = CommonOperatorBuilder::merge(Self::common(this), inputs);
+            Node::append_input(control, Self::graph_zone(this), other);
+            NodeProperties::change_op(control, op);
         } else {
             // Control node is a singleton, introduce a merge.
-            let op = CommonOperatorBuilder::Merge(Self::common(this), inputs);
+            let op = CommonOperatorBuilder::merge(Self::common(this), inputs);
             let mut merge_inputs: [*mut Node; 2] = [control, other];
-            control = TFGraph::NewNode_i32(
+            control = TFGraph::new_node_with_input_count(
                 Self::graph(this),
                 op,
-                rt::len(&raw const merge_inputs) as i32,
+                arraysize_2!(merge_inputs),
                 &raw mut merge_inputs as *const *mut Node,
                 true,
             );
@@ -7421,67 +7284,74 @@ impl BytecodeGraphBuilder {
         control
     }
 
-    pub unsafe fn MergeEffect(
+    pub unsafe fn merge_effect(
         this: *mut Self,
         mut value: *mut Node,
         other: *mut Node,
         control: *mut Node,
     ) -> *mut Node {
-        let inputs = Operator::ControlInputCount(Node::op(control));
-        if Node::opcode(value) == IrOpcode::kEffectPhi && NodeProperties::GetControlInput(value, 0) == control {
+        let inputs = Operator::control_input_count(Node::op(control));
+        if matches!(Node::opcode(value), IrOpcodeValue::EffectPhi)
+            && NodeProperties::get_control_input(value, 0) == control
+        {
             // Phi already exists, add input.
-            Node::InsertInput(value, Self::graph_zone(this), inputs.wrapping_sub(1), other);
-            NodeProperties::ChangeOp(value, CommonOperatorBuilder::EffectPhi(Self::common(this), inputs));
+            Node::insert_input(value, Self::graph_zone(this), inputs.wrapping_sub(1), other);
+            NodeProperties::change_op(value, CommonOperatorBuilder::effect_phi(Self::common(this), inputs));
         } else if value != other {
             // Phi does not exist yet, introduce one.
-            value = Self::NewEffectPhi(this, inputs, value, control);
-            Node::ReplaceInput(value, inputs.wrapping_sub(1), other);
+            value = Self::new_effect_phi(this, inputs, value, control);
+            Node::replace_input(value, inputs.wrapping_sub(1), other);
         }
         value
     }
 
-    pub unsafe fn MergeValue(this: *mut Self, mut value: *mut Node, other: *mut Node, control: *mut Node) -> *mut Node {
-        let inputs = Operator::ControlInputCount(Node::op(control));
-        if Node::opcode(value) == IrOpcode::kPhi && NodeProperties::GetControlInput(value, 0) == control {
+    pub unsafe fn merge_value(
+        this: *mut Self,
+        mut value: *mut Node,
+        other: *mut Node,
+        control: *mut Node,
+    ) -> *mut Node {
+        let inputs = Operator::control_input_count(Node::op(control));
+        if matches!(Node::opcode(value), IrOpcodeValue::Phi) && NodeProperties::get_control_input(value, 0) == control {
             // Phi already exists, add input.
-            Node::InsertInput(value, Self::graph_zone(this), inputs.wrapping_sub(1), other);
-            NodeProperties::ChangeOp(
+            Node::insert_input(value, Self::graph_zone(this), inputs.wrapping_sub(1), other);
+            NodeProperties::change_op(
                 value,
-                CommonOperatorBuilder::Phi(Self::common(this), machine_representation::kTagged, inputs),
+                CommonOperatorBuilder::phi(Self::common(this), MachineRepresentation::Tagged, inputs),
             );
         } else if value != other {
             // Phi does not exist yet, introduce one.
-            value = Self::NewPhi(this, inputs, value, control);
-            Node::ReplaceInput(value, inputs.wrapping_sub(1), other);
+            value = Self::new_phi(this, inputs, value, control);
+            Node::replace_input(value, inputs.wrapping_sub(1), other);
         }
         value
     }
 
     /// Update the current position of {SourcePositionTable} and
     /// {NodeOriginTable} to that bytecode at {offset}, if any.
-    pub unsafe fn UpdateSourceAndBytecodePosition(this: *mut Self, offset: i32) {
-        if !(*this).node_origins_.is_null() {
-            NodeOriginTable::SetCurrentBytecodePosition((*this).node_origins_, offset);
+    pub unsafe fn update_source_and_bytecode_position(this: *mut Self, offset: i32) {
+        if !(*this).node_origins.is_null() {
+            NodeOriginTable::set_current_bytecode_position((*this).node_origins, offset);
         }
         if SourcePositionTableIterator::done(Self::source_position_iterator(this)) {
             return;
         }
         if SourcePositionTableIterator::code_offset(Self::source_position_iterator(this)) == offset {
-            SourcePositionTable::SetCurrentPosition(
-                (*this).source_positions_,
+            SourcePositionTable::set_current_position(
+                (*this).source_positions,
                 SourcePosition::new(
-                    SourcePositionTableIterator::source_position(Self::source_position_iterator(this)).ScriptOffset(),
-                    (*this).start_position_.InliningId(),
+                    SourcePositionTableIterator::source_position(Self::source_position_iterator(this)).script_offset(),
+                    (*this).start_position.inlining_id(),
                 ),
             );
-            SourcePositionTableIterator::Advance(Self::source_position_iterator(this));
+            SourcePositionTableIterator::advance(Self::source_position_iterator(this));
         }
     }
 }
 
 /// Note: {invocation_frequency} is taken by reference to work around a GCC bug
 /// on AIX (v8:8193).
-pub unsafe fn BuildGraphFromBytecode(
+pub unsafe fn build_graph_from_bytecode(
     broker: *mut JSHeapBroker,
     local_zone: *mut Zone,
     shared_info: SharedFunctionInfoRef,
@@ -7494,40 +7364,29 @@ pub unsafe fn BuildGraphFromBytecode(
     node_origins: *mut NodeOriginTable,
     inlining_id: i32,
     code_kind: CodeKind,
-    flags: Flags<u8>,
+    flags: FlagsBytecodeGraphBuilderFlag,
     tick_counter: *mut TickCounter,
     observe_node_info: *const ObserveNodeInfo,
 ) {
-    rt::local!(builder, BytecodeGraphBuilder);
-    BytecodeGraphBuilder::ctor(
-        builder,
-        broker,
-        local_zone,
-        JSHeapBroker::target_native_context(broker),
-        shared_info,
-        bytecode,
-        feedback_cell,
-        osr_offset,
-        jsgraph,
-        invocation_frequency,
-        source_positions,
-        node_origins,
-        inlining_id,
-        code_kind,
-        flags,
-        tick_counter,
-        observe_node_info,
+    rt::object!(
+        builder = BytecodeGraphBuilder::construct(
+            broker,
+            local_zone,
+            JSHeapBroker::target_native_context(broker),
+            shared_info,
+            bytecode,
+            feedback_cell,
+            osr_offset,
+            jsgraph,
+            invocation_frequency,
+            source_positions,
+            node_origins,
+            inlining_id,
+            code_kind,
+            flags,
+            tick_counter,
+            observe_node_info
+        )
     );
-    let _builder = rt::guard(builder);
-    BytecodeGraphBuilder::CreateGraph(builder);
-}
-
-pub type BytecodeGraphBuilderFlag = u8;
-pub mod bytecode_graph_builder_flag {
-    pub const kSkipFirstStackAndTierupCheck: u8 = 1 << 0;
-    /// TODO(neis): Remove liveness flag here when concurrent inlining is always
-    /// on, because then the serializer will be the only place where we perform
-    /// bytecode analysis.
-    pub const kAnalyzeEnvironmentLiveness: u8 = 1 << 1;
-    pub const kBailoutOnUninitialized: u8 = 1 << 2;
+    BytecodeGraphBuilder::create_graph(builder);
 }

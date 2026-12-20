@@ -3,7 +3,7 @@
 //
 // From third_party/icu/source/i18n/unicode/formattedvalue.h
 
-use crate::imports::{FormattedValue_VTABLE, icu_78_dtor_93c83};
+use crate::imports::{destroy_21, formatted_value_vtable};
 use crate::lib::third_party::icu::source::common::unicode::appendable::Appendable;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
@@ -30,17 +30,12 @@ use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstrainedFieldPosition {
-    pub fContext: isize,
-    pub fField: i32,
-    pub fStart: i32,
-    pub fLimit: i32,
-    pub fCategory: i32,
-    pub fConstraint: i8,
-}
-
-impl rt::Destroy for ConstrainedFieldPosition {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ConstrainedFieldPosition) { icu_78_dtor_93c83(this) }
+    pub f_context: isize,
+    pub f_field: i32,
+    pub f_start: i32,
+    pub f_limit: i32,
+    pub f_category: i32,
+    pub f_constraint: i8,
 }
 
 impl ConstrainedFieldPosition {
@@ -53,7 +48,7 @@ impl ConstrainedFieldPosition {
     /// @return The field category saved in the instance.
     /// @stable ICU 64
     #[inline]
-    pub unsafe fn getCategory(this: *const Self) -> i32 { (*this).fCategory }
+    pub unsafe fn get_category(this: *const Self) -> i32 { (*this).f_category }
 
     /// *
     /// Gets the field for the current position.
@@ -64,7 +59,7 @@ impl ConstrainedFieldPosition {
     /// @return The field saved in the instance.
     /// @stable ICU 64
     #[inline]
-    pub unsafe fn getField(this: *const Self) -> i32 { (*this).fField }
+    pub unsafe fn get_field(this: *const Self) -> i32 { (*this).f_field }
 
     /// *
     /// Gets the INCLUSIVE start index for the current position.
@@ -74,7 +69,7 @@ impl ConstrainedFieldPosition {
     /// @return The start index saved in the instance.
     /// @stable ICU 64
     #[inline]
-    pub unsafe fn getStart(this: *const Self) -> i32 { (*this).fStart }
+    pub unsafe fn get_start(this: *const Self) -> i32 { (*this).f_start }
 
     /// *
     /// Gets the EXCLUSIVE end index stored for the current position.
@@ -84,7 +79,12 @@ impl ConstrainedFieldPosition {
     /// @return The end index saved in the instance.
     /// @stable ICU 64
     #[inline]
-    pub unsafe fn getLimit(this: *const Self) -> i32 { (*this).fLimit }
+    pub unsafe fn get_limit(this: *const Self) -> i32 { (*this).f_limit }
+}
+
+impl rt::Destroy for ConstrainedFieldPosition {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ConstrainedFieldPosition) { destroy_21(this) }
 }
 
 /// *
@@ -94,17 +94,6 @@ impl ConstrainedFieldPosition {
 /// @stable ICU 64
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FormattedValue_vtable {
-    pub destroy: unsafe extern "C" fn(*mut FormattedValue),
-    pub delete: unsafe extern "C" fn(*mut FormattedValue),
-    pub toString: unsafe extern "C" fn(*mut UnicodeString, *const FormattedValue, *mut UErrorCode),
-    pub toTempString: unsafe extern "C" fn(*mut UnicodeString, *const FormattedValue, *mut UErrorCode),
-    pub appendTo: unsafe extern "C" fn(*const FormattedValue, *mut Appendable, *mut UErrorCode) -> *mut Appendable,
-    pub nextPosition: unsafe extern "C" fn(*const FormattedValue, *mut ConstrainedFieldPosition, *mut UErrorCode) -> i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct FormattedValue {
     pub vptr: *const rt::Table,
 }
@@ -112,6 +101,18 @@ pub struct FormattedValue {
 impl FormattedValue {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: (FormattedValue_VTABLE.p() as *const usize).add(2) as *const rt::Table }
+        Self { vptr: (formatted_value_vtable.p() as *const usize).add(2) as *const rt::Table }
     }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FormattedValueVtable {
+    pub destroy: unsafe extern "C" fn(*mut FormattedValue),
+    pub delete: unsafe extern "C" fn(*mut FormattedValue),
+    pub to_string: unsafe extern "C" fn(*mut UnicodeString, *const FormattedValue, *mut UErrorCode),
+    pub to_temp_string: unsafe extern "C" fn(*mut UnicodeString, *const FormattedValue, *mut UErrorCode),
+    pub append_to: unsafe extern "C" fn(*const FormattedValue, *mut Appendable, *mut UErrorCode) -> *mut Appendable,
+    pub next_position:
+        unsafe extern "C" fn(*const FormattedValue, *mut ConstrainedFieldPosition, *mut UErrorCode) -> i8,
 }

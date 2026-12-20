@@ -4,45 +4,40 @@
 //
 // From test/bigint/bigint-shell.cc
 
-use crate::copies::lib::__ostream::basic_ostream::{
-    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
-};
-use crate::imports::{GetCurrentTimeNanos, __errno_location, cerr, cout, strcmp, strncmp, strtol};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_3dab3, unique_ptr_i8_array};
-use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734};
-use crate::src::base::logging::V8_Fatal;
+use crate::imports::{__errno_location, cerr, cout, get_current_time_nanos, strcmp, strncmp, strtol};
+use crate::lib::memory::{UniquePtrI8Array, allocator, unique_ptr};
+use crate::lib::ostream::{basic_ostream, print_str, print_string};
+use crate::lib::string::{add_move_move, basic_string};
+use crate::src::base::logging::check;
 use crate::src::bigint::bigint::{
-    BitLength, Compare, CountLeadingZeros_usize, DefaultPlatform, Digits, DivideResultLength, FromStringAccumulator,
-    ModuloSmall, MultiplyResultLength, MultiplySchoolbook, Platform, Processor, Processor_Destroyer, RWDigits,
-    RWDigits_WritableDigitReference, kBarrettThreshold, kBurnikelThreshold, kDigitBits, kFftThreshold,
-    kFromStringLargeThreshold, kKaratsubaThreshold, kNewtonInversionThreshold, kToStringFastThreshold, kToomThreshold,
+    BARRETT_THRESHOLD, BURNIKEL_THRESHOLD, DIGIT_BITS, DefaultPlatform, Digits, FFT_THRESHOLD,
+    FROM_STRING_LARGE_THRESHOLD, FromStringAccumulator, KARATSUBA_THRESHOLD, NEWTON_INVERSION_THRESHOLD, Platform,
+    Processor, ProcessorDestroyer, RWDigits, TOOM_THRESHOLD, TO_STRING_FAST_THRESHOLD, WritableDigitReference,
+    bit_length, compare, count_leading_zeros, divide_result_length, modulo_small, multiply_result_length,
+    multiply_schoolbook,
 };
 use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits, Storage};
-use crate::src::bigint::div_helpers::{InvertNewtonScratchSpace, LeftShift};
-use crate::src::bigint::tostring::ToStringResultLength;
-use crate::test_::common::copies::lib::__math::logarithms::log2_i32_0;
+use crate::src::bigint::div_helpers::{invert_newton_scratch_space, left_shift};
+use crate::src::bigint::tostring::to_string_result_length;
+use crate::test_::common::copies::lib::math::log2;
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
-pub unsafe fn PrintHelp(argv: *mut *mut i8) -> i32 {
-    op_shl_char_traits_i8_i8_ptr(
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    op_shl_char_traits_i8_i8_ptr(
-                                        op_shl_char_traits_i8_i8_ptr(
-                                            op_shl_char_traits_i8_i8_ptr(
-                                                op_shl_char_traits_i8_i8_ptr(
-                                                    op_shl_char_traits_i8_i8_ptr(
-                                                        op_shl_char_traits_i8_i8_ptr(
-                                                            op_shl_char_traits_i8_i8_ptr(
-                                                                cerr.p(),
-                                                                c"Usage:\n".as_ptr(),
-                                                            ),
+pub unsafe fn print_help(argv: *mut *mut i8) -> i32 {
+    print_str(
+        print_str(
+            print_str(
+                print_str(
+                    print_str(
+                        print_str(
+                            print_str(
+                                print_str(
+                                    print_str(
+                                        print_str(
+                                            print_str(
+                                                print_str(
+                                                    print_str(
+                                                        print_str(
+                                                            print_str(cerr.p(), c"Usage:\n".as_ptr()),
                                                             *argv.add(0),
                                                         ),
                                                         c" --help\n".as_ptr(),
@@ -74,46 +69,52 @@ pub unsafe fn PrintHelp(argv: *mut *mut i8) -> i32 {
     1
 }
 
-pub type Operation = u32;
-pub const kNoOp: Operation = 0;
-pub const kList: Operation = 1;
-pub const kTest: Operation = 2;
-pub const kThresholds: Operation = 3;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Operation {
+    NoOp,
+    List,
+    Test,
+    Thresholds,
+}
 
-pub type Test = u32;
-pub const kBarrett: Test = 0;
-pub const kBurnikel: Test = 1;
-pub const kCachedMod: Test = 2;
-pub const kFFT: Test = 3;
-pub const kFromString: Test = 4;
-pub const kFromStringBase2: Test = 5;
-pub const kKaratsuba: Test = 6;
-pub const kToom: Test = 7;
-pub const kToString: Test = 8;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Test {
+    Barrett,
+    Burnikel,
+    CachedMod,
+    FFT,
+    FromString,
+    FromStringBase2,
+    Karatsuba,
+    Toom,
+    ToString,
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RNG {
-    pub state0_: usize,
-    pub state1_: usize,
+    pub state0: usize,
+    pub state1: usize,
 }
 
 impl RNG {
     #[inline]
-    pub unsafe fn Initialize(this: *mut Self, seed: isize) {
-        (*this).state0_ = Self::MurmurHash3(seed as usize);
-        (*this).state1_ = Self::MurmurHash3(!(*this).state0_);
-        rt::check!((*this).state0_ != 0 || (*this).state1_ != 0, V8_Fatal, c"state0_ != 0 || state1_ != 0");
+    pub unsafe fn initialize(this: *mut Self, seed: isize) {
+        (*this).state0 = Self::murmur_hash3(seed as usize);
+        (*this).state1 = Self::murmur_hash3(!(*this).state0);
+        check!((*this).state0 != 0 || (*this).state1 != 0, c"state0_ != 0 || state1_ != 0");
     }
 
     #[inline]
-    pub unsafe fn NextUint64(this: *mut Self) -> usize {
-        Self::XorShift128(&raw mut (*this).state0_, &raw mut (*this).state1_);
-        (*this).state0_.wrapping_add((*this).state1_)
+    pub unsafe fn next_uint64(this: *mut Self) -> usize {
+        Self::xor_shift128(&raw mut (*this).state0, &raw mut (*this).state1);
+        (*this).state0.wrapping_add((*this).state1)
     }
 
     #[inline]
-    pub unsafe fn XorShift128(state0: *mut usize, state1: *mut usize) {
+    pub unsafe fn xor_shift128(state0: *mut usize, state1: *mut usize) {
         let mut s1 = *state0;
         let s0 = *state1;
         *state0 = s0;
@@ -125,7 +126,7 @@ impl RNG {
     }
 
     #[inline]
-    pub unsafe fn MurmurHash3(mut h: usize) -> usize {
+    pub unsafe fn murmur_hash3(mut h: usize) -> usize {
         h ^= h >> 33;
         h = h.wrapping_mul(0xFF51AFD7ED558CCD);
         h ^= h >> 33;
@@ -136,11 +137,11 @@ impl RNG {
 }
 
 /// Fills {chars} with {char_count} random decimal digits.
-pub unsafe fn GenerateRandomDecimalDigits(rng: *mut RNG, chars: *mut i8, char_count: u32) {
+pub unsafe fn generate_random_decimal_digits(rng: *mut RNG, chars: *mut i8, char_count: u32) {
     let mut random: usize = 0;
     for i in 0..char_count {
         if random < 10 {
-            random = RNG::NextUint64(rng);
+            random = RNG::next_uint64(rng);
         }
         *chars.offset(i as isize) = (b'0' as usize + random % 10) as i8;
         random /= 10;
@@ -149,76 +150,73 @@ pub unsafe fn GenerateRandomDecimalDigits(rng: *mut RNG, chars: *mut i8, char_co
 
 /// Fills {Z} with random bits, each bit independent from the others.
 /// Useful for benchmarking.
-pub unsafe fn GenerateRandomBits(rng: *mut RNG, mut Z: RWDigits) {
+pub unsafe fn generate_random_bits(rng: *mut RNG, mut z: RWDigits) {
     if size_of::<usize>() == 8 {
         let mut i: u32 = 0;
-        while i < Digits::len(&raw mut Z.base) {
-            let a_1 = RNG::NextUint64(rng);
-            RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), a_1);
+        while i < Digits::len(&raw mut z.base) {
+            let a = RNG::next_uint64(rng);
+            WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), a);
             i += 1;
         }
     } else {
         let mut i: u32 = 0;
-        while i < Digits::len(&raw mut Z.base) {
-            let random = RNG::NextUint64(rng);
-            RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), random);
-            if i + 1 < Digits::len(&raw mut Z.base) {
-                RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i + 1), random >> 32);
+        while i < Digits::len(&raw mut z.base) {
+            let random = RNG::next_uint64(rng);
+            WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), random);
+            if i + 1 < Digits::len(&raw mut z.base) {
+                WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i + 1), random >> 32);
             }
             i = i.wrapping_add(2);
         }
     }
     // Special case: we don't want the MSD to be zero.
-    while Digits::msd(&raw mut Z.base) == 0 {
-        let a_2 = RNG::NextUint64(rng);
-        RWDigits_WritableDigitReference::op_assign(
-            &mut RWDigits::op_index(&raw mut Z, Digits::len(&raw mut Z.base).wrapping_sub(1)),
-            a_2,
+    while Digits::msd(&raw mut z.base) == 0 {
+        let a = RNG::next_uint64(rng);
+        WritableDigitReference::assign(
+            &mut RWDigits::index(&raw mut z, Digits::len(&raw mut z.base).wrapping_sub(1)),
+            a,
         );
     }
 }
 
 /// Fills {Z} with random bits, prioritizing patterns that tend to flush out
 /// bugs, i.e. large-ish sequences of all-zero or all-one bits.
-pub unsafe fn GenerateRandom(rng: *mut RNG, mut Z: RWDigits) {
-    if Digits::len(&raw mut Z.base) == 0 {
+pub unsafe fn generate_random(rng: *mut RNG, mut z: RWDigits) {
+    if Digits::len(&raw mut z.base) == 0 {
         return;
     }
-    let mode = (RNG::NextUint64(rng) & 3) as i32;
+    let mode = (RNG::next_uint64(rng) & 3) as i32;
     if mode == 0 {
-        GenerateRandomBits(rng, Z);
+        generate_random_bits(rng, z);
         return;
     }
     if mode == 1 {
         // Generate a power of 2, with the lone 1-bit somewhere in the MSD.
-        let bit_in_msd = (RNG::NextUint64(rng) % kDigitBits as usize) as i32;
-        RWDigits_WritableDigitReference::op_assign(
-            &mut RWDigits::op_index(&raw mut Z, Digits::len(&raw mut Z.base).wrapping_sub(1)),
+        let bit_in_msd = (RNG::next_uint64(rng) % DIGIT_BITS as usize) as i32;
+        WritableDigitReference::assign(
+            &mut RWDigits::index(&raw mut z, Digits::len(&raw mut z.base).wrapping_sub(1)),
             1 << bit_in_msd,
         );
         let mut i: u32 = 0;
-        while i < Digits::len(&raw mut Z.base).wrapping_sub(1) {
-            RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), 0);
+        while i < Digits::len(&raw mut z.base).wrapping_sub(1) {
+            WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), 0);
             i += 1;
         }
         return;
     }
     // For mode == 2 and mode == 3, generate a random number of 1-bits in the
     // MSD, aligned to the least-significant end.
-    let bits_in_msd = (RNG::NextUint64(rng) % kDigitBits as usize) as i32;
+    let bits_in_msd = (RNG::next_uint64(rng) % DIGIT_BITS as usize) as i32;
     let mut msd: usize = (1usize << bits_in_msd).wrapping_sub(1);
     if msd == 0 {
         msd = !0;
     }
-    RWDigits_WritableDigitReference::op_assign(
-        &mut RWDigits::op_index(&raw mut Z, Digits::len(&raw mut Z.base).wrapping_sub(1)),
-        msd,
-    );
+    WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, Digits::len(&raw mut z.base).wrapping_sub(1)), msd);
     if mode == 2 {
         // The non-MSD digits are all 1-bits.
         let mut i: u32 = 0;
-        while i < Digits::len(&raw mut Z.base).wrapping_sub(1) {
-            RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, i), !0);
+        while i < Digits::len(&raw mut z.base).wrapping_sub(1) {
+            WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), !0);
             i += 1;
         }
     } else {
@@ -227,15 +225,12 @@ pub unsafe fn GenerateRandom(rng: *mut RNG, mut Z: RWDigits) {
         let mut random: usize = 0;
         let mut random_bits: i32 = 0;
         let mut i: u32 = 0;
-        while i < Digits::len(&raw mut Z.base).wrapping_sub(1) {
+        while i < Digits::len(&raw mut z.base).wrapping_sub(1) {
             if random_bits == 0 {
-                random = RNG::NextUint64(rng);
+                random = RNG::next_uint64(rng);
                 random_bits = 64;
             }
-            RWDigits_WritableDigitReference::op_assign(
-                &mut RWDigits::op_index(&raw mut Z, i),
-                if (random & 1) != 0 { !0 } else { 0 },
-            );
+            WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), if (random & 1) != 0 { !0 } else { 0 });
             random >>= 1;
             random_bits = random_bits.wrapping_sub(1);
             i += 1;
@@ -243,204 +238,188 @@ pub unsafe fn GenerateRandom(rng: *mut RNG, mut Z: RWDigits) {
     }
 }
 
-pub const kCharsPerDigit: i32 = kDigitBits / 4;
+pub const CHARS_PER_DIGIT: i32 = DIGIT_BITS / 4;
 
-pub static kConversionChars: rt::Const<[i8; 37]> = rt::Const::new(rt::chars(b"0123456789abcdefghijklmnopqrstuvwxyz"));
+pub static CONVERSION_CHARS: rt::Const<[i8; 37]> = rt::Const::new(rt::chars(b"0123456789abcdefghijklmnopqrstuvwxyz"));
 
-pub unsafe fn FormatHex(ret: *mut basic_string<i8>, mut X: Digits) {
-    Digits::Normalize(&raw mut X);
-    if Digits::len(&raw mut X) == 0 {
-        <basic_string<i8>>::ctor_0(ret, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
+pub unsafe fn format_hex(ret: *mut basic_string<i8>, mut x: Digits) {
+    Digits::normalize(&raw mut x);
+    if Digits::len(&raw mut x) == 0 {
+        <basic_string<i8>>::construct_with_s(ret, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
-    let mut msd = Digits::msd(&raw mut X);
-    let msd_leading_zeros = CountLeadingZeros_usize(msd);
+    let mut msd = Digits::msd(&raw mut x);
+    let msd_leading_zeros = count_leading_zeros(msd);
     let bit_length =
-        Digits::len(&raw mut X).wrapping_mul(kDigitBits as u32).wrapping_sub(msd_leading_zeros as u32) as usize;
+        Digits::len(&raw mut x).wrapping_mul(DIGIT_BITS as u32).wrapping_sub(msd_leading_zeros as u32) as usize;
     let chars = bit_length.wrapping_sub(1) / 4 + 1;
     if chars > 100000 {
         {
+            rt::temp!(t, basic_string<i8>);
             rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_4, basic_string<i8>);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-                t_1.p(),
+            add_move_move(
+                t_3.p(),
                 {
-                    <basic_string<i8>>::ctor_0(t_2.p(), c"<BigInt with ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::construct_with_s(t.p(), c"<BigInt with ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t.live()
+                },
+                {
+                    to_string_usize(t_2.p(), bit_length);
                     t_2.live()
                 },
-                {
-                    to_string_usize(t_3.p(), bit_length);
-                    t_3.live()
-                },
             );
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(ret, t_1.live(), {
-                <basic_string<i8>>::ctor_0(t_4.p(), c" bits>".as_ptr(), rt::zeroed!(allocator<i8>));
+            add_move_move(ret, t_3.live(), {
+                <basic_string<i8>>::construct_with_s(t_4.p(), c" bits>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             });
         }
         return;
     }
-    let mut result = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(chars, 0)) as *mut i8);
-    let _result = rt::guard(&raw mut result);
+    rt::scoped!(
+        UniquePtrI8Array,
+        result = UniquePtrI8Array::with_ptr(rt::operator_new(rt::array_size::<i8>(chars, 0)) as *mut i8)
+    );
     for i in 0..chars {
-        *result.__Cr_op_index_usize_const_49957(i) = b'?' as i8;
+        *result.index(i) = b'?' as i8;
     }
     // Print the number into the string, starting from the last position.
     let mut pos = (chars - 1) as i32;
     let mut i: u32 = 0;
-    while i < Digits::len(&raw mut X).wrapping_sub(1) {
-        let mut d = Digits::op_index(&raw mut X, i);
-        for _ in 0..kCharsPerDigit {
-            *result.__Cr_op_index_usize_const_49957({
-                let v_6 = pos;
-                pos = v_6.wrapping_sub(1);
-                v_6
-            } as usize) = *(kConversionChars.p() as *const i8).add(d & 15);
+    while i < Digits::len(&raw mut x).wrapping_sub(1) {
+        let mut d = Digits::index(&raw mut x, i);
+        for _ in 0..CHARS_PER_DIGIT {
+            *result.index({
+                let v = pos;
+                pos = v.wrapping_sub(1);
+                v
+            } as usize) = *(CONVERSION_CHARS.p() as *const i8).add(d & 15);
             d = d >> 4;
         }
         i += 1;
     }
     while msd != 0 {
-        *result.__Cr_op_index_usize_const_49957({
-            let v_7 = pos;
-            pos = v_7.wrapping_sub(1);
-            v_7
-        } as usize) = *(kConversionChars.p() as *const i8).add(msd & 15);
+        *result.index({
+            let v = pos;
+            pos = v.wrapping_sub(1);
+            v
+        } as usize) = *(CONVERSION_CHARS.p() as *const i8).add(msd & 15);
         msd = msd >> 4;
     }
-    rt::check!(pos == -1, V8_Fatal, c"pos == -1");
-    <basic_string<i8>>::ctor_i8_ptr(ret, result.get(), chars, rt::zeroed!(allocator<i8>));
+    check!(pos == -1, c"pos == -1");
+    <basic_string<i8>>::construct_with_s_and_n(ret, result.get(), chars, rt::zeroed!(allocator<i8>));
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThresholdRunner {
-    pub line_: basic_string<i8>,
-    pub prev_pos_star_: i32,
-    pub processor_: *mut ProcessorImpl,
-    pub rng_: *mut RNG,
-}
-
-impl rt::Destroy for ThresholdRunner {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ThresholdRunner) { ThresholdRunner::dtor(this) }
+    pub line: basic_string<i8>,
+    pub prev_pos_star: i32,
+    pub processor: *mut ProcessorImpl,
+    pub rng: *mut RNG,
 }
 
 impl ThresholdRunner {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).line_); }
+    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).line); }
 }
 
-pub type ThresholdRunner_Which = u32;
-impl ThresholdRunner {
-    pub const kKaratsuba: ThresholdRunner_Which = 0;
-    pub const kBurnikel: ThresholdRunner_Which = 1;
-    pub const kToString: ThresholdRunner_Which = 2;
-    pub const kFromString: ThresholdRunner_Which = 3;
-    pub const kToom: ThresholdRunner_Which = 4;
-    pub const kFFT: ThresholdRunner_Which = 5;
-    pub const kBarrett: ThresholdRunner_Which = 6;
-    pub const kNewton: ThresholdRunner_Which = 7;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ThresholdRunnerWhich {
+    Karatsuba,
+    Burnikel,
+    ToString,
+    FromString,
+    Toom,
+    FFT,
+    Barrett,
+    Newton,
+}
 
+impl ThresholdRunner {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, processor: *mut ProcessorImpl, rng: *mut RNG) {
-        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
-            &raw mut (*this).line_,
-            101,
-            b' ' as i8,
-            rt::zeroed!(allocator<i8>),
-        );
-        (*this).prev_pos_star_ = 0;
-        (*this).processor_ = processor;
-        (*this).rng_ = rng;
+    pub unsafe fn construct(this: *mut Self, processor: *mut ProcessorImpl, rng: *mut RNG) {
+        <basic_string<i8>>::construct_with_n(&raw mut (*this).line, 101, b' ' as i8, rt::zeroed!(allocator<i8>));
+        (*this).prev_pos_star = 0;
+        (*this).processor = processor;
+        (*this).rng = rng;
     }
 
     #[inline]
-    pub unsafe fn Measure(this: *mut Self, which: ThresholdRunner_Which) {
-        let mut estimate: u32 = 0;
-        rt::local!(base_name, basic_string<i8>);
-        <basic_string<i8>>::ctor(base_name);
-        let _base_name = rt::guard(base_name);
-        rt::local!(other_name, basic_string<i8>);
-        <basic_string<i8>>::ctor(other_name);
-        let _other_name = rt::guard(other_name);
+    pub unsafe fn measure(this: *mut Self, which: ThresholdRunnerWhich) {
+        rt::object!(basic_string<i8>, base_name = <basic_string<i8>>::construct());
+        rt::object!(basic_string<i8>, other_name = <basic_string<i8>>::construct());
         let mut base: Option<unsafe fn(*mut ProcessorImpl, RWDigits, Digits, Digits)> = None;
         let mut other: Option<unsafe fn(*mut ProcessorImpl, RWDigits, Digits, Digits)> = None;
         let mut a_len_factor: u32 = 1; // 2 for divisions.
+        let estimate: u32;
         match which {
-            Self::kKaratsuba => {
-                estimate = kKaratsubaThreshold;
-                base = Some(Self::Schoolbook);
-                other = Some(Self::Karatsuba);
-                <basic_string<i8>>::op_assign_i8_ptr(base_name, c"Schoolbook".as_ptr());
-                <basic_string<i8>>::op_assign_i8_ptr(other_name, c"Karatsuba".as_ptr());
+            ThresholdRunnerWhich::Karatsuba => {
+                estimate = KARATSUBA_THRESHOLD;
+                base = Some(Self::schoolbook);
+                other = Some(Self::karatsuba);
+                <basic_string<i8>>::assign_str_2(base_name, c"Schoolbook".as_ptr());
+                <basic_string<i8>>::assign_str_2(other_name, c"Karatsuba".as_ptr());
             }
-            Self::kBurnikel => {
+            ThresholdRunnerWhich::Burnikel => {
                 a_len_factor = 2;
-                estimate = kBurnikelThreshold;
-                base = Some(Self::DivideSchoolbook);
-                other = Some(Self::Burnikel);
-                <basic_string<i8>>::op_assign_i8_ptr(base_name, c"Schoolbook".as_ptr());
-                <basic_string<i8>>::op_assign_i8_ptr(other_name, c"Burnikel-Ziegler".as_ptr());
+                estimate = BURNIKEL_THRESHOLD;
+                base = Some(Self::divide_schoolbook);
+                other = Some(Self::burnikel);
+                <basic_string<i8>>::assign_str_2(base_name, c"Schoolbook".as_ptr());
+                <basic_string<i8>>::assign_str_2(other_name, c"Burnikel-Ziegler".as_ptr());
             }
-            Self::kToString => {
-                estimate = kToStringFastThreshold;
-                <basic_string<i8>>::op_assign_i8_ptr(base_name, c"Classic".as_ptr());
-                <basic_string<i8>>::op_assign_i8_ptr(other_name, c"Fast ToString".as_ptr());
+            ThresholdRunnerWhich::ToString => {
+                estimate = TO_STRING_FAST_THRESHOLD;
+                <basic_string<i8>>::assign_str_2(base_name, c"Classic".as_ptr());
+                <basic_string<i8>>::assign_str_2(other_name, c"Fast ToString".as_ptr());
             }
-            Self::kFromString => {
-                estimate = kFromStringLargeThreshold;
-                <basic_string<i8>>::op_assign_i8_ptr(base_name, c"Classic".as_ptr());
-                <basic_string<i8>>::op_assign_i8_ptr(other_name, c"Large FromString".as_ptr());
+            ThresholdRunnerWhich::FromString => {
+                estimate = FROM_STRING_LARGE_THRESHOLD;
+                <basic_string<i8>>::assign_str_2(base_name, c"Classic".as_ptr());
+                <basic_string<i8>>::assign_str_2(other_name, c"Large FromString".as_ptr());
             }
-            Self::kToom => {
-                estimate = kToomThreshold;
-                base = Some(Self::Karatsuba);
-                other = Some(Self::Toom);
-                <basic_string<i8>>::op_assign_i8_ptr(base_name, c"Karatsuba".as_ptr());
-                <basic_string<i8>>::op_assign_i8_ptr(other_name, c"Toom-Cook".as_ptr());
+            ThresholdRunnerWhich::Toom => {
+                estimate = TOOM_THRESHOLD;
+                base = Some(Self::karatsuba);
+                other = Some(Self::toom);
+                <basic_string<i8>>::assign_str_2(base_name, c"Karatsuba".as_ptr());
+                <basic_string<i8>>::assign_str_2(other_name, c"Toom-Cook".as_ptr());
             }
-            Self::kFFT => {
-                estimate = kFftThreshold;
-                base = Some(Self::Toom);
-                other = Some(Self::FFT);
-                <basic_string<i8>>::op_assign_i8_ptr(base_name, c"Toom-Cook".as_ptr());
-                <basic_string<i8>>::op_assign_i8_ptr(other_name, c"FFT".as_ptr());
+            ThresholdRunnerWhich::FFT => {
+                estimate = FFT_THRESHOLD;
+                base = Some(Self::toom);
+                other = Some(Self::fft);
+                <basic_string<i8>>::assign_str_2(base_name, c"Toom-Cook".as_ptr());
+                <basic_string<i8>>::assign_str_2(other_name, c"FFT".as_ptr());
             }
-            Self::kBarrett => {
+            ThresholdRunnerWhich::Barrett => {
                 a_len_factor = 2;
-                estimate = kBarrettThreshold;
-                base = Some(Self::Burnikel);
-                other = Some(Self::Barrett);
-                <basic_string<i8>>::op_assign_i8_ptr(base_name, c"Burnikel-Ziegler".as_ptr());
-                <basic_string<i8>>::op_assign_i8_ptr(other_name, c"Barrett".as_ptr());
+                estimate = BARRETT_THRESHOLD;
+                base = Some(Self::burnikel);
+                other = Some(Self::barrett);
+                <basic_string<i8>>::assign_str_2(base_name, c"Burnikel-Ziegler".as_ptr());
+                <basic_string<i8>>::assign_str_2(other_name, c"Barrett".as_ptr());
             }
-            Self::kNewton => {
-                estimate = kNewtonInversionThreshold;
-                base = Some(Self::Invert);
-                other = Some(Self::Newton);
-                <basic_string<i8>>::op_assign_i8_ptr(base_name, c"Invert".as_ptr());
-                <basic_string<i8>>::op_assign_i8_ptr(other_name, c"Newton".as_ptr());
+            ThresholdRunnerWhich::Newton => {
+                estimate = NEWTON_INVERSION_THRESHOLD;
+                base = Some(Self::invert);
+                other = Some(Self::newton);
+                <basic_string<i8>>::assign_str_2(base_name, c"Invert".as_ptr());
+                <basic_string<i8>>::assign_str_2(other_name, c"Newton".as_ptr());
             }
-            _ => {}
         }
-        op_shl_char_traits_i8_i8_ptr(cout.p(), c"#########################################################\n".as_ptr());
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(cout.p(), c"##  ".as_ptr()),
-                        base_name,
-                    ),
-                    c" vs. ".as_ptr(),
-                ),
+        print_str(cout.p(), c"#########################################################\n".as_ptr());
+        print_str(
+            print_string(
+                print_str(print_string(print_str(cout.p(), c"##  ".as_ptr()), base_name), c" vs. ".as_ptr()),
                 other_name,
             ),
             c"\n".as_ptr(),
         );
-        op_shl_char_traits_i8_i8_ptr(cout.p(), c"#########################################################\n".as_ptr());
+        print_str(cout.p(), c"#########################################################\n".as_ptr());
         let min: u32 = rt::f64_to_u32(estimate as f64 * 0.5);
         let mut max = estimate.wrapping_mul(2);
         let mut delta = max.wrapping_sub(min) / 100;
@@ -453,139 +432,135 @@ impl ThresholdRunner {
         let mut upper: u32 = 0;
         // Over-allocate all storage to support bumping {max} by up to 2x if
         // needed.
-        let mut a_mem = Storage::new(
-            2u32.wrapping_mul(max).wrapping_mul(a_len_factor),
-            Processor::platform((*this).processor_ as *mut Processor),
+        rt::scoped!(
+            Storage,
+            a_mem = Storage::new(
+                2u32.wrapping_mul(max).wrapping_mul(a_len_factor),
+                Processor::platform((*this).processor as *mut Processor)
+            )
         );
-        let _a_mem = rt::guard(&raw mut a_mem);
         // V8_ADVANCED_BIGINT_ALGORITHMS
-        let b_mem_size: u32 = if which == Self::kNewton {
-            InvertNewtonScratchSpace(2u32.wrapping_mul(max))
+        let b_mem_size: u32 = if matches!(which, ThresholdRunnerWhich::Newton) {
+            invert_newton_scratch_space(2u32.wrapping_mul(max))
         } else {
             2u32.wrapping_mul(max)
         };
-        let mut b_mem = Storage::new(b_mem_size, Processor::platform((*this).processor_ as *mut Processor));
-        let _b_mem = rt::guard(&raw mut b_mem);
+        rt::scoped!(
+            Storage,
+            b_mem = Storage::new(b_mem_size, Processor::platform((*this).processor as *mut Processor))
+        );
         // Multiplication needs 2 * size (where size <= 2 * max).
         // Division needs size + 1 for the quotient plus size for the remainder.
-        let mut z_mem = Storage::new(
-            4u32.wrapping_mul(max).wrapping_add(1),
-            Processor::platform((*this).processor_ as *mut Processor),
+        rt::scoped!(
+            Storage,
+            z_mem = Storage::new(
+                4u32.wrapping_mul(max).wrapping_add(1),
+                Processor::platform((*this).processor as *mut Processor)
+            )
         );
-        let _z_mem = rt::guard(&raw mut z_mem);
-        // We can't simply use {ToStringResultLength} because that wants to look
+        // We can't simply use {to_string_result_length} because that wants to look
         // at specific Digits, whereas we preallocate for a maximum size. The
         // production code approximates lengths, so we add some slack.
         // {log2} will be constexpr in C++26.
-        if ThresholdRunner_Measure_kBitsPerDecimalDigit_guard.begin() {
-            *ThresholdRunner_Measure_kBitsPerDecimalDigit.start() = log2_i32_0(10);
-            ThresholdRunner_Measure_kBitsPerDecimalDigit_guard.end();
+        if BITS_PER_DECIMAL_DIGIT_GUARD.begin() {
+            *BITS_PER_DECIMAL_DIGIT.start() = log2(10);
+            BITS_PER_DECIMAL_DIGIT_GUARD.end();
         }
         let mut string_len: u32 = rt::f64_to_u32(
-            rt::math::ceil(
-                2u32.wrapping_mul(max).wrapping_mul(kDigitBits as u32) as f64
-                    / *ThresholdRunner_Measure_kBitsPerDecimalDigit.p(),
-            ) + ThresholdRunner_Measure_kSlack as f64,
+            rt::math::ceil(2u32.wrapping_mul(max).wrapping_mul(DIGIT_BITS as u32) as f64 / *BITS_PER_DECIMAL_DIGIT.p())
+                + MEASURE_SLACK as f64,
         );
         let original_string_len = string_len;
         let string = rt::operator_new(rt::array_size::<i8>(string_len as usize, 0)) as *mut i8;
         let mut size = min;
         while size <= max {
-            let mut A = RWDigits::new(Storage::get(&raw mut a_mem), size.wrapping_mul(a_len_factor));
+            let mut a = RWDigits::new(Storage::get(&raw mut a_mem), size.wrapping_mul(a_len_factor));
             // V8_ADVANCED_BIGINT_ALGORITHMS
-            let b_len: u32 = if which == Self::kNewton { InvertNewtonScratchSpace(size) } else { size };
-            let B = RWDigits::new(Storage::get(&raw mut b_mem), b_len);
-            let Z = RWDigits::new(Storage::get(&raw mut z_mem), size.wrapping_mul(2).wrapping_add(1));
+            let b_len: u32 =
+                if matches!(which, ThresholdRunnerWhich::Newton) { invert_newton_scratch_space(size) } else { size };
+            let b = RWDigits::new(Storage::get(&raw mut b_mem), b_len);
+            let z = RWDigits::new(Storage::get(&raw mut z_mem), size.wrapping_mul(2).wrapping_add(1));
             let mut base_total: isize = 0;
             let mut other_total: isize = 0;
             let mut count: i32 = 0;
-            while base_total < ThresholdRunner_Measure_kMinNs
-                && other_total < ThresholdRunner_Measure_kMinNs
-                && count < 1000
-            {
-                if which == Self::kFromString {
+            while base_total < MIN_NS && other_total < MIN_NS && count < 1000 {
+                if matches!(which, ThresholdRunnerWhich::FromString) {
                     let char_count: u32 = rt::f64_to_u32(rt::math::floor(
-                        size.wrapping_mul(kDigitBits as u32) as f64 / *ThresholdRunner_Measure_kBitsPerDecimalDigit.p(),
+                        size.wrapping_mul(DIGIT_BITS as u32) as f64 / *BITS_PER_DECIMAL_DIGIT.p(),
                     ));
-                    GenerateRandomDecimalDigits((*this).rng_, string, char_count);
+                    generate_random_decimal_digits((*this).rng, string, char_count);
                     {
-                        let mut start = GetCurrentTimeNanos();
-                        let mut acc = FromStringAccumulator::new(
-                            2u32.wrapping_mul(max),
-                            Processor::platform((*this).processor_ as *mut Processor),
+                        let mut start = get_current_time_nanos();
+                        rt::scoped!(
+                            FromStringAccumulator,
+                            acc = FromStringAccumulator::new(
+                                2u32.wrapping_mul(max),
+                                Processor::platform((*this).processor as *mut Processor)
+                            )
                         );
-                        let _acc = rt::guard(&raw mut acc);
-                        FromStringAccumulator::Parse_i8_ptr(
-                            &raw mut acc,
-                            string,
-                            string.offset(char_count as isize),
-                            10,
-                        );
-                        ProcessorImpl::FromStringClassic((*this).processor_, Z, &raw mut acc);
-                        base_total = base_total.wrapping_add(GetCurrentTimeNanos().wrapping_sub(start));
+                        FromStringAccumulator::parse_i8(&raw mut acc, string, string.offset(char_count as isize), 10);
+                        ProcessorImpl::from_string_classic((*this).processor, z, &raw mut acc);
+                        base_total = base_total.wrapping_add(get_current_time_nanos().wrapping_sub(start));
                     }
                     {
-                        let mut start = GetCurrentTimeNanos();
-                        let mut acc = FromStringAccumulator::new(
-                            2u32.wrapping_mul(max),
-                            Processor::platform((*this).processor_ as *mut Processor),
+                        let mut start = get_current_time_nanos();
+                        rt::scoped!(
+                            FromStringAccumulator,
+                            acc = FromStringAccumulator::new(
+                                2u32.wrapping_mul(max),
+                                Processor::platform((*this).processor as *mut Processor)
+                            )
                         );
-                        let _acc_2 = rt::guard(&raw mut acc);
-                        FromStringAccumulator::Parse_i8_ptr(
-                            &raw mut acc,
-                            string,
-                            string.offset(char_count as isize),
-                            10,
-                        );
-                        ProcessorImpl::FromStringLarge((*this).processor_, Z, &raw mut acc);
-                        other_total = other_total.wrapping_add(GetCurrentTimeNanos().wrapping_sub(start));
+                        FromStringAccumulator::parse_i8(&raw mut acc, string, string.offset(char_count as isize), 10);
+                        ProcessorImpl::from_string_large((*this).processor, z, &raw mut acc);
+                        other_total = other_total.wrapping_add(get_current_time_nanos().wrapping_sub(start));
                     }
                     count += 1;
                     continue;
                 }
-                GenerateRandomBits((*this).rng_, A);
-                if which == Self::kToString {
+                generate_random_bits((*this).rng, a);
+                if matches!(which, ThresholdRunnerWhich::ToString) {
                     string_len = original_string_len;
-                    let mut start = GetCurrentTimeNanos();
-                    ProcessorImpl::ToStringImpl(
-                        (*this).processor_,
+                    let mut start = get_current_time_nanos();
+                    ProcessorImpl::to_string_impl(
+                        (*this).processor,
                         string,
                         &raw mut string_len,
-                        &raw mut A.base,
+                        &raw mut a.base,
                         10,
                         false,
                         false,
                     );
-                    base_total = base_total.wrapping_add(GetCurrentTimeNanos().wrapping_sub(start));
+                    base_total = base_total.wrapping_add(get_current_time_nanos().wrapping_sub(start));
                     string_len = original_string_len;
-                    start = GetCurrentTimeNanos();
-                    ProcessorImpl::ToStringImpl(
-                        (*this).processor_,
+                    start = get_current_time_nanos();
+                    ProcessorImpl::to_string_impl(
+                        (*this).processor,
                         string,
                         &raw mut string_len,
-                        &raw mut A.base,
+                        &raw mut a.base,
                         10,
                         false,
                         true,
                     );
-                    other_total = other_total.wrapping_add(GetCurrentTimeNanos().wrapping_sub(start));
+                    other_total = other_total.wrapping_add(get_current_time_nanos().wrapping_sub(start));
                     count = count.wrapping_add(1);
                     continue;
                 }
-                if which == Self::kNewton {
-                    let shift = CountLeadingZeros_usize(Digits::msd(&raw mut A.base));
+                if matches!(which, ThresholdRunnerWhich::Newton) {
+                    let shift = count_leading_zeros(Digits::msd(&raw mut a.base));
                     if shift != 0 {
-                        LeftShift(A, A.base, shift);
+                        left_shift(a, a.base, shift);
                     }
                 } else {
-                    GenerateRandomBits((*this).rng_, B);
+                    generate_random_bits((*this).rng, b);
                 }
-                let mut start = GetCurrentTimeNanos();
-                rt::known(base)((*this).processor_, Z, A.base, B.base);
-                base_total = base_total.wrapping_add(GetCurrentTimeNanos().wrapping_sub(start));
-                start = GetCurrentTimeNanos();
-                rt::known(other)((*this).processor_, Z, A.base, B.base);
-                other_total = other_total.wrapping_add(GetCurrentTimeNanos().wrapping_sub(start));
+                let mut start = get_current_time_nanos();
+                rt::known(base)((*this).processor, z, a.base, b.base);
+                base_total = base_total.wrapping_add(get_current_time_nanos().wrapping_sub(start));
+                start = get_current_time_nanos();
+                rt::known(other)((*this).processor, z, a.base, b.base);
+                other_total = other_total.wrapping_add(get_current_time_nanos().wrapping_sub(start));
                 count = count.wrapping_add(1);
             }
             if base_total < other_total {
@@ -608,26 +583,23 @@ impl ThresholdRunner {
                     max = estimate.wrapping_mul(4).min(max);
                 }
             }
-            Self::Plot(this, base_total, other_total);
+            Self::plot(this, base_total, other_total);
             let base_time: isize = rt::div(base_total, count as isize) / 1000;
             let other_time: isize = rt::div(other_total, count as isize) / 1000;
-            op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_isize(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_i8_char_traits_i8_allocator_i8(
-                                    op_shl_char_traits_i8_i8_ptr(
-                                        ostream::op_shl_isize(
-                                            op_shl_char_traits_i8_i8_ptr(
-                                                op_shl_i8_char_traits_i8_allocator_i8(
-                                                    op_shl_char_traits_i8_i8_ptr(
-                                                        ostream::op_shl_u32(
-                                                            op_shl_char_traits_i8_i8_ptr(
-                                                                op_shl_i8_char_traits_i8_allocator_i8(
-                                                                    cout.p(),
-                                                                    &raw const (*this).line_,
-                                                                ),
+            print_str(
+                basic_ostream::shl_i32(
+                    print_str(
+                        basic_ostream::shl_isize(
+                            print_str(
+                                print_string(
+                                    print_str(
+                                        basic_ostream::shl_isize(
+                                            print_str(
+                                                print_string(
+                                                    print_str(
+                                                        basic_ostream::shl_u32(
+                                                            print_str(
+                                                                print_string(cout.p(), &raw const (*this).line),
                                                                 c" size: ".as_ptr(),
                                                             ),
                                                             size,
@@ -656,13 +628,10 @@ impl ThresholdRunner {
             );
             size = size.wrapping_add(delta);
         }
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_u32(
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_u32(
-                        op_shl_char_traits_i8_i8_ptr(cout.p(), c"A good threshold would be between ".as_ptr()),
-                        lower,
-                    ),
+        print_str(
+            basic_ostream::shl_u32(
+                print_str(
+                    basic_ostream::shl_u32(print_str(cout.p(), c"A good threshold would be between ".as_ptr()), lower),
                     c" and ".as_ptr(),
                 ),
                 upper,
@@ -672,231 +641,220 @@ impl ThresholdRunner {
     }
 }
 
-/// We can't simply use {ToStringResultLength} because that wants to look
+/// We can't simply use {to_string_result_length} because that wants to look
 /// at specific Digits, whereas we preallocate for a maximum size. The
 /// production code approximates lengths, so we add some slack.
 /// {log2} will be constexpr in C++26.
-pub static ThresholdRunner_Measure_kBitsPerDecimalDigit: rt::Late<f64> = rt::Late::zeroed();
+pub static BITS_PER_DECIMAL_DIGIT: rt::Late<f64> = rt::Late::zeroed();
 
-pub static ThresholdRunner_Measure_kBitsPerDecimalDigit_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static BITS_PER_DECIMAL_DIGIT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub const ThresholdRunner_Measure_kSlack: u32 = 20;
+pub const MEASURE_SLACK: u32 = 20;
 
-pub const ThresholdRunner_Measure_kMinNs: isize = 100_000_000;
+pub const MIN_NS: isize = 100_000_000;
 
 impl ThresholdRunner {
     #[inline]
-    pub unsafe fn Schoolbook(p1: *mut ProcessorImpl, Z: RWDigits, A: Digits, B: Digits) { MultiplySchoolbook(Z, A, B); }
-
-    #[inline]
-    pub unsafe fn Karatsuba(processor: *mut ProcessorImpl, Z: RWDigits, A: Digits, B: Digits) {
-        ProcessorImpl::MultiplyKaratsuba(processor, Z, A, B);
+    pub unsafe fn schoolbook(p1: *mut ProcessorImpl, z: RWDigits, a: Digits, b: Digits) {
+        multiply_schoolbook(z, a, b);
     }
 
     #[inline]
-    pub unsafe fn DivideSchoolbook(processor: *mut ProcessorImpl, mut Z: RWDigits, mut A: Digits, mut B: Digits) {
+    pub unsafe fn karatsuba(processor: *mut ProcessorImpl, z: RWDigits, a: Digits, b: Digits) {
+        ProcessorImpl::multiply_karatsuba(processor, z, a, b);
+    }
+
+    #[inline]
+    pub unsafe fn divide_schoolbook(processor: *mut ProcessorImpl, mut z: RWDigits, mut a: Digits, mut b: Digits) {
         let mut ignored_remainder = RWDigits::new(std::ptr::null_mut::<usize>(), 0);
-        ProcessorImpl::DivideSchoolbook(processor, &raw mut Z, &raw mut ignored_remainder, &raw mut A, &raw mut B);
+        ProcessorImpl::divide_schoolbook(processor, &raw mut z, &raw mut ignored_remainder, &raw mut a, &raw mut b);
     }
 
     #[inline]
-    pub unsafe fn Burnikel(processor: *mut ProcessorImpl, Z: RWDigits, A: Digits, B: Digits) {
+    pub unsafe fn burnikel(processor: *mut ProcessorImpl, z: RWDigits, a: Digits, b: Digits) {
         let ignored_remainder = RWDigits::new(std::ptr::null_mut::<usize>(), 0);
-        ProcessorImpl::DivideBurnikelZiegler(processor, Z, ignored_remainder, A, B);
+        ProcessorImpl::divide_burnikel_ziegler(processor, z, ignored_remainder, a, b);
     }
 
     #[inline]
-    pub unsafe fn Toom(processor: *mut ProcessorImpl, Z: RWDigits, A: Digits, B: Digits) {
-        ProcessorImpl::MultiplyToomCook(processor, Z, A, B);
+    pub unsafe fn toom(processor: *mut ProcessorImpl, z: RWDigits, a: Digits, b: Digits) {
+        ProcessorImpl::multiply_toom_cook(processor, z, a, b);
     }
 
     #[inline]
-    pub unsafe fn FFT(processor: *mut ProcessorImpl, Z: RWDigits, A: Digits, B: Digits) {
-        ProcessorImpl::MultiplyFFT(processor, Z, A, B);
+    pub unsafe fn fft(processor: *mut ProcessorImpl, z: RWDigits, a: Digits, b: Digits) {
+        ProcessorImpl::multiply_fft(processor, z, a, b);
     }
 
     #[inline]
-    pub unsafe fn Barrett(processor: *mut ProcessorImpl, mut Z: RWDigits, A: Digits, mut B: Digits) {
+    pub unsafe fn barrett(processor: *mut ProcessorImpl, mut z: RWDigits, a: Digits, mut b: Digits) {
         // The implementation requires a non-empty remainder. Z is large enough
         // for both that and the quotient.
-        let R = RWDigits::new_RWDigits(Z, 0, Digits::len(&raw mut B));
-        let Q = RWDigits::op_add(&raw mut Z, Digits::len(&raw mut B));
-        ProcessorImpl::DivideBarrett(processor, Q, R, A, B);
+        let r = RWDigits::with_src(z, 0, Digits::len(&raw mut b));
+        let q = RWDigits::add(&raw mut z, Digits::len(&raw mut b));
+        ProcessorImpl::divide_barrett(processor, q, r, a, b);
     }
 
     /// Hack: we don't need a second argument, but we need all of these functions
     /// to have the same signature, so we pass the scratch space there.
     #[inline]
-    pub unsafe fn Invert(processor: *mut ProcessorImpl, Z: RWDigits, A: Digits, mut B: Digits) {
-        let scratch = RWDigits::new(B.digits() as *mut usize, Digits::len(&raw mut B));
-        ProcessorImpl::InvertBasecase(processor, Z, A, scratch);
+    pub unsafe fn invert(processor: *mut ProcessorImpl, z: RWDigits, a: Digits, mut b: Digits) {
+        let scratch = RWDigits::new(b.digits() as *mut usize, Digits::len(&raw mut b));
+        ProcessorImpl::invert_basecase(processor, z, a, scratch);
     }
 
     #[inline]
-    pub unsafe fn Newton(processor: *mut ProcessorImpl, Z: RWDigits, A: Digits, mut B: Digits) {
-        let scratch = RWDigits::new(B.digits() as *mut usize, Digits::len(&raw mut B));
-        ProcessorImpl::InvertNewton(processor, Z, A, scratch);
+    pub unsafe fn newton(processor: *mut ProcessorImpl, z: RWDigits, a: Digits, mut b: Digits) {
+        let scratch = RWDigits::new(b.digits() as *mut usize, Digits::len(&raw mut b));
+        ProcessorImpl::invert_newton(processor, z, a, scratch);
     }
 
     #[inline]
-    pub unsafe fn Plot(this: *mut Self, base: isize, other: isize) {
+    pub unsafe fn plot(this: *mut Self, base: isize, other: isize) {
         let percent: i32 = rt::f64_to_i32(100.0 * other as f64 / base as f64);
         let pos_bar: i32 = 50;
         let mut pos_star = percent.wrapping_sub(50).max(0);
         pos_star = pos_star.min(100);
-        *<basic_string<i8>>::__Cr_op_index_usize_7901d(&raw mut (*this).line_, (*this).prev_pos_star_ as usize) =
-            b' ' as i8;
-        *<basic_string<i8>>::__Cr_op_index_usize_7901d(&raw mut (*this).line_, pos_bar as usize) = b'|' as i8;
-        *<basic_string<i8>>::__Cr_op_index_usize_7901d(&raw mut (*this).line_, pos_star as usize) = b'*' as i8;
-        (*this).prev_pos_star_ = pos_star;
+        *<basic_string<i8>>::index_mut(&raw mut (*this).line, (*this).prev_pos_star as usize) = b' ' as i8;
+        *<basic_string<i8>>::index_mut(&raw mut (*this).line, pos_bar as usize) = b'|' as i8;
+        *<basic_string<i8>>::index_mut(&raw mut (*this).line, pos_star as usize) = b'*' as i8;
+        (*this).prev_pos_star = pos_star;
     }
+}
+
+impl rt::Destroy for ThresholdRunner {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ThresholdRunner) { ThresholdRunner::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Runner {
-    pub op_: Operation,
-    pub test_: Test,
-    pub error_: bool,
-    pub runs_: i32,
-    pub random_seed_: isize,
-    pub rng_: RNG,
-    pub processor_: __Cr_unique_ptr_3dab3<Processor, Processor_Destroyer>,
-    pub platform_: *mut Platform,
-}
-
-impl rt::Destroy for Runner {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Runner) { Runner::dtor(this) }
+    pub op: Operation,
+    pub test: Test,
+    pub error: bool,
+    pub runs: i32,
+    pub random_seed: isize,
+    pub rng: RNG,
+    pub processor: unique_ptr<Processor, ProcessorDestroyer>,
+    pub platform: *mut Platform,
 }
 
 impl Runner {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_unique_ptr_3dab3::<Processor, Processor_Destroyer>::__Cr_dtor_7d814(&raw mut (*this).processor_);
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<Processor, ProcessorDestroyer>::destroy_4(&raw mut (*this).processor);
     }
 
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            op_: kNoOp,
-            test_: 0,
-            error_: false,
-            runs_: 1,
-            random_seed_: 314159265359,
-            rng_: rt::zeroed!(RNG),
-            processor_: __Cr_unique_ptr_3dab3::<Processor, Processor_Destroyer>::new_157(),
-            platform_: std::ptr::null_mut::<Platform>(),
+            op: Operation::NoOp,
+            test: Test::Barrett,
+            error: false,
+            runs: 1,
+            random_seed: 314159265359,
+            rng: rt::zeroed!(RNG),
+            processor: unique_ptr::<Processor, ProcessorDestroyer>::new(),
+            platform: std::ptr::null_mut::<Platform>(),
         }
     }
 
     #[inline]
-    pub unsafe fn Initialize(this: *mut Self) {
-        RNG::Initialize(&raw mut (*this).rng_, (*this).random_seed_);
-        __Cr_unique_ptr_3dab3::<Processor, Processor_Destroyer>::reset_Processor_ptr(
-            &raw mut (*this).processor_,
-            Processor::New(rt::new_at(
+    pub unsafe fn initialize(this: *mut Self) {
+        RNG::initialize(&raw mut (*this).rng, (*this).random_seed);
+        unique_ptr::<Processor, ProcessorDestroyer>::reset_ptr_4(
+            &raw mut (*this).processor,
+            Processor::make(rt::new_at(
                 rt::operator_new(size_of::<DefaultPlatform>()) as *mut DefaultPlatform,
                 DefaultPlatform::new(),
             ) as *mut Platform),
         );
-        (*this).platform_ = Processor::platform((*this).processor_.op_arrow());
+        (*this).platform = Processor::platform((*this).processor.arrow());
     }
 
     #[inline]
-    pub unsafe fn processor(this: *mut Self) -> *mut ProcessorImpl { (*this).processor_.get() as *mut ProcessorImpl }
+    pub unsafe fn processor(this: *mut Self) -> *mut ProcessorImpl { (*this).processor.get() as *mut ProcessorImpl }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self) -> i32 {
-        if (*this).op_ == kList {
-            Self::ListTests(this);
-        } else if (*this).op_ == kTest {
-            Self::RunTest(this);
-        } else if (*this).op_ == kNoOp {
+    pub unsafe fn run(this: *mut Self) -> i32 {
+        if matches!((*this).op, Operation::List) {
+            Self::list_tests(this);
+        } else if matches!((*this).op, Operation::Test) {
+            Self::run_test(this);
+        } else if matches!((*this).op, Operation::NoOp) {
             // Probably just --help, do nothing.
-        } else if (*this).op_ == kThresholds {
-            Self::RunThresholds(this);
+        } else if matches!((*this).op, Operation::Thresholds) {
+            Self::run_thresholds(this);
         }
         0
     }
 
     #[inline]
-    pub unsafe fn ListTests(this: *mut Self) {
-        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(cout.p(), c"barrett".as_ptr()), c"\n".as_ptr());
-        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(cout.p(), c"burnikel".as_ptr()), c"\n".as_ptr());
-        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(cout.p(), c"cachedmod".as_ptr()), c"\n".as_ptr());
-        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(cout.p(), c"fft".as_ptr()), c"\n".as_ptr());
-        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(cout.p(), c"fromstring".as_ptr()), c"\n".as_ptr());
-        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(cout.p(), c"fromstring2".as_ptr()), c"\n".as_ptr());
-        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(cout.p(), c"karatsuba".as_ptr()), c"\n".as_ptr());
-        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(cout.p(), c"toom".as_ptr()), c"\n".as_ptr());
-        op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(cout.p(), c"tostring".as_ptr()), c"\n".as_ptr());
+    pub unsafe fn list_tests(this: *mut Self) {
+        print_str(print_str(cout.p(), c"barrett".as_ptr()), c"\n".as_ptr());
+        print_str(print_str(cout.p(), c"burnikel".as_ptr()), c"\n".as_ptr());
+        print_str(print_str(cout.p(), c"cachedmod".as_ptr()), c"\n".as_ptr());
+        print_str(print_str(cout.p(), c"fft".as_ptr()), c"\n".as_ptr());
+        print_str(print_str(cout.p(), c"fromstring".as_ptr()), c"\n".as_ptr());
+        print_str(print_str(cout.p(), c"fromstring2".as_ptr()), c"\n".as_ptr());
+        print_str(print_str(cout.p(), c"karatsuba".as_ptr()), c"\n".as_ptr());
+        print_str(print_str(cout.p(), c"toom".as_ptr()), c"\n".as_ptr());
+        print_str(print_str(cout.p(), c"tostring".as_ptr()), c"\n".as_ptr());
     }
 
     #[inline]
-    pub unsafe fn AssertEquals(this: *mut Self, input1: Digits, input2: Digits, expected: Digits, actual: Digits) {
-        if Compare(expected, actual) == 0 {
+    pub unsafe fn assert_equals(this: *mut Self, input1: Digits, input2: Digits, expected: Digits, actual: Digits) {
+        if compare(expected, actual) == 0 {
             return;
         }
         {
-            rt::temp!(t_1, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Input 1:  ".as_ptr()),
-                    {
-                        FormatHex(t_1.p(), input1);
-                        t_1.live()
-                    },
-                ),
+            rt::temp!(t, basic_string<i8>);
+            print_str(
+                print_string(print_str(cerr.p(), c"Input 1:  ".as_ptr()), {
+                    format_hex(t.p(), input1);
+                    t.live()
+                }),
                 c"\n".as_ptr(),
             );
         }
         {
-            rt::temp!(t_2, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Input 2:  ".as_ptr()),
-                    {
-                        FormatHex(t_2.p(), input2);
-                        t_2.live()
-                    },
-                ),
+            rt::temp!(t, basic_string<i8>);
+            print_str(
+                print_string(print_str(cerr.p(), c"Input 2:  ".as_ptr()), {
+                    format_hex(t.p(), input2);
+                    t.live()
+                }),
                 c"\n".as_ptr(),
             );
         }
         {
-            rt::temp!(t_3, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Expected: ".as_ptr()),
-                    {
-                        FormatHex(t_3.p(), expected);
-                        t_3.live()
-                    },
-                ),
+            rt::temp!(t, basic_string<i8>);
+            print_str(
+                print_string(print_str(cerr.p(), c"Expected: ".as_ptr()), {
+                    format_hex(t.p(), expected);
+                    t.live()
+                }),
                 c"\n".as_ptr(),
             );
         }
         {
-            rt::temp!(t_4, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Actual:   ".as_ptr()),
-                    {
-                        FormatHex(t_4.p(), actual);
-                        t_4.live()
-                    },
-                ),
+            rt::temp!(t, basic_string<i8>);
+            print_str(
+                print_string(print_str(cerr.p(), c"Actual:   ".as_ptr()), {
+                    format_hex(t.p(), actual);
+                    t.live()
+                }),
                 c"\n".as_ptr(),
             );
         }
-        (*this).error_ = true;
+        (*this).error = true;
     }
 
     #[inline]
-    pub unsafe fn AssertEquals_i32(
+    pub unsafe fn assert_equals_i32(
         this: *mut Self,
-        X: Digits,
+        x: Digits,
         radix: i32,
         expected: *mut i8,
         expected_length: i32,
@@ -909,63 +867,51 @@ impl Runner {
             return;
         }
         {
-            rt::temp!(t_1, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Input:    ".as_ptr()),
-                    {
-                        FormatHex(t_1.p(), X);
-                        t_1.live()
-                    },
-                ),
+            rt::temp!(t, basic_string<i8>);
+            print_str(
+                print_string(print_str(cerr.p(), c"Input:    ".as_ptr()), {
+                    format_hex(t.p(), x);
+                    t.live()
+                }),
                 c"\n".as_ptr(),
             );
         }
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Radix:    ".as_ptr()), radix),
-            c"\n".as_ptr(),
-        );
+        print_str(basic_ostream::shl_i32(print_str(cerr.p(), c"Radix:    ".as_ptr()), radix), c"\n".as_ptr());
         {
-            rt::temp!(t_2, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Expected: ".as_ptr()),
-                    {
-                        <basic_string<i8>>::ctor_i8_ptr(
-                            t_2.p(),
-                            expected,
-                            expected_length as usize,
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_2.live()
-                    },
-                ),
+            rt::temp!(t, basic_string<i8>);
+            print_str(
+                print_string(print_str(cerr.p(), c"Expected: ".as_ptr()), {
+                    <basic_string<i8>>::construct_with_s_and_n(
+                        t.p(),
+                        expected,
+                        expected_length as usize,
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t.live()
+                }),
                 c"\n".as_ptr(),
             );
         }
         {
-            rt::temp!(t_3, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Actual:   ".as_ptr()),
-                    {
-                        <basic_string<i8>>::ctor_i8_ptr(
-                            t_3.p(),
-                            actual,
-                            actual_length as usize,
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                ),
+            rt::temp!(t, basic_string<i8>);
+            print_str(
+                print_string(print_str(cerr.p(), c"Actual:   ".as_ptr()), {
+                    <basic_string<i8>>::construct_with_s_and_n(
+                        t.p(),
+                        actual,
+                        actual_length as usize,
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t.live()
+                }),
                 c"\n".as_ptr(),
             );
         }
-        (*this).error_ = true;
+        (*this).error = true;
     }
 
     #[inline]
-    pub unsafe fn AssertEquals_i8_ptr(
+    pub unsafe fn assert_equals_str(
         this: *mut Self,
         input: *const i8,
         input_length: i32,
@@ -973,154 +919,135 @@ impl Runner {
         expected: Digits,
         actual: Digits,
     ) {
-        if Compare(expected, actual) == 0 {
+        if compare(expected, actual) == 0 {
             return;
         }
         {
-            rt::temp!(t_1, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Input:    ".as_ptr()),
-                    {
-                        <basic_string<i8>>::ctor_i8_ptr(
-                            t_1.p(),
-                            input,
-                            input_length as usize,
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_1.live()
-                    },
-                ),
+            rt::temp!(t, basic_string<i8>);
+            print_str(
+                print_string(print_str(cerr.p(), c"Input:    ".as_ptr()), {
+                    <basic_string<i8>>::construct_with_s_and_n(
+                        t.p(),
+                        input,
+                        input_length as usize,
+                        rt::zeroed!(allocator<i8>),
+                    );
+                    t.live()
+                }),
                 c"\n".as_ptr(),
             );
         }
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Radix:    ".as_ptr()), radix),
-            c"\n".as_ptr(),
-        );
+        print_str(basic_ostream::shl_i32(print_str(cerr.p(), c"Radix:    ".as_ptr()), radix), c"\n".as_ptr());
         {
-            rt::temp!(t_2, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Expected: ".as_ptr()),
-                    {
-                        FormatHex(t_2.p(), expected);
-                        t_2.live()
-                    },
-                ),
+            rt::temp!(t, basic_string<i8>);
+            print_str(
+                print_string(print_str(cerr.p(), c"Expected: ".as_ptr()), {
+                    format_hex(t.p(), expected);
+                    t.live()
+                }),
                 c"\n".as_ptr(),
             );
         }
         {
-            rt::temp!(t_3, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Actual:   ".as_ptr()),
-                    {
-                        FormatHex(t_3.p(), actual);
-                        t_3.live()
-                    },
-                ),
+            rt::temp!(t, basic_string<i8>);
+            print_str(
+                print_string(print_str(cerr.p(), c"Actual:   ".as_ptr()), {
+                    format_hex(t.p(), actual);
+                    t.live()
+                }),
                 c"\n".as_ptr(),
             );
         }
-        (*this).error_ = true;
+        (*this).error = true;
     }
 
     #[inline]
-    pub unsafe fn RunTest(this: *mut Self) -> i32 {
+    pub unsafe fn run_test(this: *mut Self) -> i32 {
         let mut count: i32 = 0;
-        if (*this).test_ == kBarrett {
+        if matches!((*this).test, Test::Barrett) {
             let mut i: i32 = 0;
-            while i < (*this).runs_ {
-                Self::TestBarrett(this, &raw mut count);
+            while i < (*this).runs {
+                Self::test_barrett(this, &raw mut count);
                 i += 1;
             }
-        } else if (*this).test_ == kBurnikel {
+        } else if matches!((*this).test, Test::Burnikel) {
             let mut i: i32 = 0;
-            while i < (*this).runs_ {
-                Self::TestBurnikel(this, &raw mut count);
+            while i < (*this).runs {
+                Self::test_burnikel(this, &raw mut count);
                 i += 1;
             }
-        } else if (*this).test_ == kCachedMod {
+        } else if matches!((*this).test, Test::CachedMod) {
             let mut i: i32 = 0;
-            while i < (*this).runs_ {
-                Self::TestCachedMod(this, &raw mut count);
+            while i < (*this).runs {
+                Self::test_cached_mod(this, &raw mut count);
                 i += 1;
             }
-        } else if (*this).test_ == kFFT {
+        } else if matches!((*this).test, Test::FFT) {
             let mut i: i32 = 0;
-            while i < (*this).runs_ {
-                Self::TestFFT(this, &raw mut count);
+            while i < (*this).runs {
+                Self::test_fft(this, &raw mut count);
                 i += 1;
             }
-        } else if (*this).test_ == kFromString {
+        } else if matches!((*this).test, Test::FromString) {
             let mut i: i32 = 0;
-            while i < (*this).runs_ {
-                Self::TestFromString(this, &raw mut count);
+            while i < (*this).runs {
+                Self::test_from_string(this, &raw mut count);
                 i += 1;
             }
-        } else if (*this).test_ == kFromStringBase2 {
+        } else if matches!((*this).test, Test::FromStringBase2) {
             let mut i: i32 = 0;
-            while i < (*this).runs_ {
-                Self::TestFromStringBase2(this, &raw mut count);
+            while i < (*this).runs {
+                Self::test_from_string_base2(this, &raw mut count);
                 i += 1;
             }
-        } else if (*this).test_ == kKaratsuba {
+        } else if matches!((*this).test, Test::Karatsuba) {
             let mut i: i32 = 0;
-            while i < (*this).runs_ {
-                Self::TestKaratsuba(this, &raw mut count);
+            while i < (*this).runs {
+                Self::test_karatsuba(this, &raw mut count);
                 i += 1;
             }
-        } else if (*this).test_ == kToom {
+        } else if matches!((*this).test, Test::Toom) {
             let mut i: i32 = 0;
-            while i < (*this).runs_ {
-                Self::TestToom(this, &raw mut count);
+            while i < (*this).runs {
+                Self::test_toom(this, &raw mut count);
                 i += 1;
             }
-        } else if (*this).test_ == kToString {
+        } else if matches!((*this).test, Test::ToString) {
             let mut i: i32 = 0;
-            while i < (*this).runs_ {
-                Self::TestToString(this, &raw mut count);
+            while i < (*this).runs {
+                Self::test_to_string(this, &raw mut count);
                 i += 1;
             }
         }
-        if (*this).error_ {
+        if (*this).error {
             return 1;
         }
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_i32(cout.p(), count),
-            c" tests run, no error reported.\n".as_ptr(),
-        );
+        print_str(basic_ostream::shl_i32(cout.p(), count), c" tests run, no error reported.\n".as_ptr());
         0
     }
 
     #[inline]
-    pub unsafe fn TestKaratsuba(this: *mut Self, count: *mut i32) {
-        // Calling {MultiplyKaratsuba} directly is only valid if
-        // left_size >= right_size and right_size >= kKaratsubaThreshold.
-        let kMin = kKaratsubaThreshold;
-        let kMax: u32 = 3 * kKaratsubaThreshold;
-        let mut right_size = kMin;
-        while right_size <= kMax {
+    pub unsafe fn test_karatsuba(this: *mut Self, count: *mut i32) {
+        // Calling {multiply_karatsuba} directly is only valid if
+        // left_size >= right_size and right_size >= KARATSUBA_THRESHOLD.
+        let min = KARATSUBA_THRESHOLD;
+        let max: u32 = 3 * KARATSUBA_THRESHOLD;
+        let mut right_size = min;
+        while right_size <= max {
             let mut left_size = right_size;
-            while left_size <= kMax {
+            while left_size <= max {
                 {
-                    let mut A = ScratchDigits::new(left_size, (*this).platform_);
-                    let _A = rt::guard(&raw mut A);
-                    let mut B = ScratchDigits::new(right_size, (*this).platform_);
-                    let _B = rt::guard(&raw mut B);
-                    let result_len = MultiplyResultLength(A.base.base, B.base.base);
-                    let mut result = ScratchDigits::new(result_len, (*this).platform_);
-                    let _result = rt::guard(&raw mut result);
-                    let mut result_schoolbook = ScratchDigits::new(result_len, (*this).platform_);
-                    let _result_schoolbook = rt::guard(&raw mut result_schoolbook);
-                    Self::GenerateRandom(this, A.base);
-                    Self::GenerateRandom(this, B.base);
-                    ProcessorImpl::MultiplyKaratsuba(Self::processor(this), result.base, A.base.base, B.base.base);
-                    MultiplySchoolbook(result_schoolbook.base, A.base.base, B.base.base);
-                    Self::AssertEquals(this, A.base.base, B.base.base, result_schoolbook.base.base, result.base.base);
-                    if (*this).error_ {
+                    rt::scoped!(ScratchDigits, a = ScratchDigits::new(left_size, (*this).platform));
+                    rt::scoped!(ScratchDigits, b = ScratchDigits::new(right_size, (*this).platform));
+                    let result_len = multiply_result_length(a.base.base, b.base.base);
+                    rt::scoped!(ScratchDigits, result = ScratchDigits::new(result_len, (*this).platform));
+                    rt::scoped!(ScratchDigits, result_schoolbook = ScratchDigits::new(result_len, (*this).platform));
+                    Self::generate_random(this, a.base);
+                    Self::generate_random(this, b.base);
+                    ProcessorImpl::multiply_karatsuba(Self::processor(this), result.base, a.base.base, b.base.base);
+                    multiply_schoolbook(result_schoolbook.base, a.base.base, b.base.base);
+                    Self::assert_equals(this, a.base.base, b.base.base, result_schoolbook.base.base, result.base.base);
+                    if (*this).error {
                         return;
                     }
                     *count = (*count).wrapping_add(1);
@@ -1132,37 +1059,33 @@ impl Runner {
     }
 
     #[inline]
-    pub unsafe fn TestToom(this: *mut Self, count: *mut i32) {
-        // {MultiplyToomCook} works fine even below the threshold, so we can
+    pub unsafe fn test_toom(this: *mut Self, count: *mut i32) {
+        // {multiply_toom_cook} works fine even below the threshold, so we can
         // save some time by starting small.
-        let kMin = kToomThreshold - 60;
-        let kMax = kToomThreshold + 10;
-        let mut right_size = kMin;
-        while right_size <= kMax {
+        let min = TOOM_THRESHOLD - 60;
+        let max = TOOM_THRESHOLD + 10;
+        let mut right_size = min;
+        while right_size <= max {
             let mut left_size = right_size;
-            while left_size <= kMax {
+            while left_size <= max {
                 {
-                    let mut A = ScratchDigits::new(left_size, (*this).platform_);
-                    let _A = rt::guard(&raw mut A);
-                    let mut B = ScratchDigits::new(right_size, (*this).platform_);
-                    let _B = rt::guard(&raw mut B);
-                    let result_len = MultiplyResultLength(A.base.base, B.base.base);
-                    let mut result = ScratchDigits::new(result_len, (*this).platform_);
-                    let _result = rt::guard(&raw mut result);
-                    let mut result_karatsuba = ScratchDigits::new(result_len, (*this).platform_);
-                    let _result_karatsuba = rt::guard(&raw mut result_karatsuba);
-                    Self::GenerateRandom(this, A.base);
-                    Self::GenerateRandom(this, B.base);
-                    ProcessorImpl::MultiplyToomCook(Self::processor(this), result.base, A.base.base, B.base.base);
+                    rt::scoped!(ScratchDigits, a = ScratchDigits::new(left_size, (*this).platform));
+                    rt::scoped!(ScratchDigits, b = ScratchDigits::new(right_size, (*this).platform));
+                    let result_len = multiply_result_length(a.base.base, b.base.base);
+                    rt::scoped!(ScratchDigits, result = ScratchDigits::new(result_len, (*this).platform));
+                    rt::scoped!(ScratchDigits, result_karatsuba = ScratchDigits::new(result_len, (*this).platform));
+                    Self::generate_random(this, a.base);
+                    Self::generate_random(this, b.base);
+                    ProcessorImpl::multiply_toom_cook(Self::processor(this), result.base, a.base.base, b.base.base);
                     // Using Karatsuba as reference.
-                    ProcessorImpl::MultiplyKaratsuba(
+                    ProcessorImpl::multiply_karatsuba(
                         Self::processor(this),
                         result_karatsuba.base,
-                        A.base.base,
-                        B.base.base,
+                        a.base.base,
+                        b.base.base,
                     );
-                    Self::AssertEquals(this, A.base.base, B.base.base, result_karatsuba.base.base, result.base.base);
-                    if (*this).error_ {
+                    Self::assert_equals(this, a.base.base, b.base.base, result_karatsuba.base.base, result.base.base);
+                    if (*this).error {
                         return;
                     }
                     *count = (*count).wrapping_add(1);
@@ -1174,24 +1097,24 @@ impl Runner {
     }
 
     #[inline]
-    pub unsafe fn TestFFT(this: *mut Self, count: *mut i32) {
+    pub unsafe fn test_fft(this: *mut Self, count: *mut i32) {
         // Larger multiplications are slower, so to keep individual runs fast,
         // we test a few random samples. With build bots running 24/7, we'll
         // get decent coverage over time.
-        let mut random_bits = RNG::NextUint64(&raw mut (*this).rng_);
-        let min = kFftThreshold - (random_bits & 511) as u32;
+        let mut random_bits = RNG::next_uint64(&raw mut (*this).rng);
+        let min = FFT_THRESHOLD - (random_bits & 511) as u32;
         random_bits >>= 10;
-        let max = kFftThreshold + (random_bits & 1023) as u32;
+        let max = FFT_THRESHOLD + (random_bits & 1023) as u32;
         random_bits >>= 10;
         // If delta is too small, then this run gets too slow. If it happened
         // to be zero, we'd even loop forever!
         let delta = (10 + (random_bits & 127)) as u32;
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_u32(
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_u32(
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_u32(op_shl_char_traits_i8_i8_ptr(cout.p(), c"min ".as_ptr()), min),
+        print_str(
+            basic_ostream::shl_u32(
+                print_str(
+                    basic_ostream::shl_u32(
+                        print_str(
+                            basic_ostream::shl_u32(print_str(cout.p(), c"min ".as_ptr()), min),
                             c" max ".as_ptr(),
                         ),
                         max,
@@ -1207,22 +1130,23 @@ impl Runner {
             let mut left_size = right_size;
             while left_size <= max {
                 {
-                    let mut A = ScratchDigits::new(left_size, (*this).platform_);
-                    let _A = rt::guard(&raw mut A);
-                    let mut B = ScratchDigits::new(right_size, (*this).platform_);
-                    let _B = rt::guard(&raw mut B);
-                    let result_len = MultiplyResultLength(A.base.base, B.base.base);
-                    let mut result = ScratchDigits::new(result_len, (*this).platform_);
-                    let _result = rt::guard(&raw mut result);
-                    let mut result_toom = ScratchDigits::new(result_len, (*this).platform_);
-                    let _result_toom = rt::guard(&raw mut result_toom);
-                    Self::GenerateRandom(this, A.base);
-                    Self::GenerateRandom(this, B.base);
-                    ProcessorImpl::MultiplyFFT(Self::processor(this), result.base, A.base.base, B.base.base);
+                    rt::scoped!(ScratchDigits, a = ScratchDigits::new(left_size, (*this).platform));
+                    rt::scoped!(ScratchDigits, b = ScratchDigits::new(right_size, (*this).platform));
+                    let result_len = multiply_result_length(a.base.base, b.base.base);
+                    rt::scoped!(ScratchDigits, result = ScratchDigits::new(result_len, (*this).platform));
+                    rt::scoped!(ScratchDigits, result_toom = ScratchDigits::new(result_len, (*this).platform));
+                    Self::generate_random(this, a.base);
+                    Self::generate_random(this, b.base);
+                    ProcessorImpl::multiply_fft(Self::processor(this), result.base, a.base.base, b.base.base);
                     // Using Toom-Cook as reference.
-                    ProcessorImpl::MultiplyToomCook(Self::processor(this), result_toom.base, A.base.base, B.base.base);
-                    Self::AssertEquals(this, A.base.base, B.base.base, result_toom.base.base, result.base.base);
-                    if (*this).error_ {
+                    ProcessorImpl::multiply_toom_cook(
+                        Self::processor(this),
+                        result_toom.base,
+                        a.base.base,
+                        b.base.base,
+                    );
+                    Self::assert_equals(this, a.base.base, b.base.base, result_toom.base.base, result.base.base);
+                    if (*this).error {
                         return;
                     }
                     *count = (*count).wrapping_add(1);
@@ -1234,60 +1158,60 @@ impl Runner {
     }
 
     #[inline]
-    pub unsafe fn TestBurnikel(this: *mut Self, count: *mut i32) {
+    pub unsafe fn test_burnikel(this: *mut Self, count: *mut i32) {
         // Start small to save test execution time.
-        let kMin = kBurnikelThreshold / 2;
-        let kMax: u32 = 2 * kBurnikelThreshold;
-        let mut right_size = kMin;
-        while right_size <= kMax {
+        let min = BURNIKEL_THRESHOLD / 2;
+        let max: u32 = 2 * BURNIKEL_THRESHOLD;
+        let mut right_size = min;
+        while right_size <= max {
             let mut left_size = right_size;
-            while left_size <= kMax {
+            while left_size <= max {
                 {
-                    let mut A = ScratchDigits::new(left_size, (*this).platform_);
-                    let _A = rt::guard(&raw mut A);
-                    let mut B = ScratchDigits::new(right_size, (*this).platform_);
-                    let _B = rt::guard(&raw mut B);
-                    Self::GenerateRandom(this, A.base);
-                    Self::GenerateRandom(this, B.base);
-                    let quotient_len = DivideResultLength(A.base.base, B.base.base);
+                    rt::scoped!(ScratchDigits, a = ScratchDigits::new(left_size, (*this).platform));
+                    rt::scoped!(ScratchDigits, b = ScratchDigits::new(right_size, (*this).platform));
+                    Self::generate_random(this, a.base);
+                    Self::generate_random(this, b.base);
+                    let quotient_len = divide_result_length(a.base.base, b.base.base);
                     let remainder_len = right_size;
-                    let mut quotient = ScratchDigits::new(quotient_len, (*this).platform_);
-                    let _quotient = rt::guard(&raw mut quotient);
-                    let mut quotient_schoolbook = ScratchDigits::new(quotient_len, (*this).platform_);
-                    let _quotient_schoolbook = rt::guard(&raw mut quotient_schoolbook);
-                    let mut remainder = ScratchDigits::new(remainder_len, (*this).platform_);
-                    let _remainder = rt::guard(&raw mut remainder);
-                    let mut remainder_schoolbook = ScratchDigits::new(remainder_len, (*this).platform_);
-                    let _remainder_schoolbook = rt::guard(&raw mut remainder_schoolbook);
-                    ProcessorImpl::DivideBurnikelZiegler(
+                    rt::scoped!(ScratchDigits, quotient = ScratchDigits::new(quotient_len, (*this).platform));
+                    rt::scoped!(
+                        ScratchDigits,
+                        quotient_schoolbook = ScratchDigits::new(quotient_len, (*this).platform)
+                    );
+                    rt::scoped!(ScratchDigits, remainder = ScratchDigits::new(remainder_len, (*this).platform));
+                    rt::scoped!(
+                        ScratchDigits,
+                        remainder_schoolbook = ScratchDigits::new(remainder_len, (*this).platform)
+                    );
+                    ProcessorImpl::divide_burnikel_ziegler(
                         Self::processor(this),
                         quotient.base,
                         remainder.base,
-                        A.base.base,
-                        B.base.base,
+                        a.base.base,
+                        b.base.base,
                     );
-                    ProcessorImpl::DivideSchoolbook(
+                    ProcessorImpl::divide_schoolbook(
                         Self::processor(this),
                         &raw mut quotient_schoolbook.base,
                         &raw mut remainder_schoolbook.base,
-                        &raw mut A.base.base,
-                        &raw mut B.base.base,
+                        &raw mut a.base.base,
+                        &raw mut b.base.base,
                     );
-                    Self::AssertEquals(
+                    Self::assert_equals(
                         this,
-                        A.base.base,
-                        B.base.base,
+                        a.base.base,
+                        b.base.base,
                         quotient_schoolbook.base.base,
                         quotient.base.base,
                     );
-                    Self::AssertEquals(
+                    Self::assert_equals(
                         this,
-                        A.base.base,
-                        B.base.base,
+                        a.base.base,
+                        b.base.base,
                         remainder_schoolbook.base.base,
                         remainder.base.base,
                     );
-                    if (*this).error_ {
+                    if (*this).error {
                         return;
                     }
                     *count = (*count).wrapping_add(1);
@@ -1299,46 +1223,42 @@ impl Runner {
     }
 
     #[inline]
-    pub unsafe fn TestCachedMod(this: *mut Self, count: *mut i32) {
+    pub unsafe fn test_cached_mod(this: *mut Self, count: *mut i32) {
         // We could support b_len == 1, but it's not relevant in practice and
         // the implementation would have to special-case it.
         let mut b_len: u32 = 2;
         while b_len <= 20 {
             {
-                let mut B = ScratchDigits::new(b_len, (*this).platform_);
-                let _B = rt::guard(&raw mut B);
-                let mut R = ScratchDigits::new(b_len, (*this).platform_);
-                let _R = rt::guard(&raw mut R);
-                let mut R_exp = ScratchDigits::new(b_len, (*this).platform_);
-                let _R_exp = rt::guard(&raw mut R_exp);
-                Self::GenerateRandom(this, B.base);
-                ProcessorImpl::CachedMod_MakeInverse(Self::processor(this), &raw mut B.base.base);
+                rt::scoped!(ScratchDigits, b = ScratchDigits::new(b_len, (*this).platform));
+                rt::scoped!(ScratchDigits, r = ScratchDigits::new(b_len, (*this).platform));
+                rt::scoped!(ScratchDigits, r_exp = ScratchDigits::new(b_len, (*this).platform));
+                Self::generate_random(this, b.base);
+                ProcessorImpl::cached_mod_make_inverse(Self::processor(this), &raw mut b.base.base);
                 // The length of the cached inverse determines the maximum {a_len} we
                 // can handle.
                 let mut a_len = b_len;
                 while a_len <= 2 * b_len {
                     {
-                        let mut A = ScratchDigits::new(a_len, (*this).platform_);
-                        let _A = rt::guard(&raw mut A);
+                        rt::scoped!(ScratchDigits, a = ScratchDigits::new(a_len, (*this).platform));
                         for _ in 0..200u32 {
-                            Self::GenerateRandom(this, A.base);
-                            Processor::CachedMod(
+                            Self::generate_random(this, a.base);
+                            Processor::cached_mod(
                                 Self::processor(this) as *mut Processor,
-                                &raw mut R.base,
-                                &raw mut A.base.base,
+                                &raw mut r.base,
+                                &raw mut a.base.base,
                             );
                             let done =
-                                ModuloSmall(&raw mut R_exp.base, &raw mut A.base.base, &raw mut B.base.base).first;
+                                modulo_small(&raw mut r_exp.base, &raw mut a.base.base, &raw mut b.base.base).first;
                             if !done {
-                                Processor::ModuloLarge(
+                                Processor::modulo_large(
                                     Self::processor(this) as *mut Processor,
-                                    &raw mut R_exp.base,
-                                    &raw mut A.base.base,
-                                    &raw mut B.base.base,
+                                    &raw mut r_exp.base,
+                                    &raw mut a.base.base,
+                                    &raw mut b.base.base,
                                 );
                             }
-                            Self::AssertEquals(this, A.base.base, B.base.base, R_exp.base.base, R.base.base);
-                            if (*this).error_ {
+                            Self::assert_equals(this, a.base.base, b.base.base, r_exp.base.base, r.base.base);
+                            if (*this).error {
                                 return;
                             }
                             *count = (*count).wrapping_add(1);
@@ -1352,54 +1272,48 @@ impl Runner {
     }
 
     #[inline]
-    pub unsafe fn TestBarrett_Internal(this: *mut Self, left_size: u32, right_size: u32) {
-        let mut A = ScratchDigits::new(left_size, (*this).platform_);
-        let _A = rt::guard(&raw mut A);
-        let mut B = ScratchDigits::new(right_size, (*this).platform_);
-        let _B = rt::guard(&raw mut B);
-        Self::GenerateRandom(this, A.base);
-        Self::GenerateRandom(this, B.base);
-        let mut quotient_len = DivideResultLength(A.base.base, B.base.base);
-        // {DivideResultLength} doesn't expect to be called for sizes below
-        // {kBarrettThreshold} (which we do here to save time), so we have to
+    pub unsafe fn test_barrett_internal(this: *mut Self, left_size: u32, right_size: u32) {
+        rt::scoped!(ScratchDigits, a = ScratchDigits::new(left_size, (*this).platform));
+        rt::scoped!(ScratchDigits, b = ScratchDigits::new(right_size, (*this).platform));
+        Self::generate_random(this, a.base);
+        Self::generate_random(this, b.base);
+        let mut quotient_len = divide_result_length(a.base.base, b.base.base);
+        // {divide_result_length} doesn't expect to be called for sizes below
+        // {BARRETT_THRESHOLD} (which we do here to save time), so we have to
         // manually adjust the allocated result length.
-        if Digits::len(&raw mut B.base.base) < kBarrettThreshold {
+        if Digits::len(&raw mut b.base.base) < BARRETT_THRESHOLD {
             quotient_len = quotient_len.wrapping_add(1);
         }
         let remainder_len = right_size;
-        let mut quotient = ScratchDigits::new(quotient_len, (*this).platform_);
-        let _quotient = rt::guard(&raw mut quotient);
-        let mut quotient_burnikel = ScratchDigits::new(quotient_len, (*this).platform_);
-        let _quotient_burnikel = rt::guard(&raw mut quotient_burnikel);
-        let mut remainder = ScratchDigits::new(remainder_len, (*this).platform_);
-        let _remainder = rt::guard(&raw mut remainder);
-        let mut remainder_burnikel = ScratchDigits::new(remainder_len, (*this).platform_);
-        let _remainder_burnikel = rt::guard(&raw mut remainder_burnikel);
-        ProcessorImpl::DivideBarrett(Self::processor(this), quotient.base, remainder.base, A.base.base, B.base.base);
-        ProcessorImpl::DivideBurnikelZiegler(
+        rt::scoped!(ScratchDigits, quotient = ScratchDigits::new(quotient_len, (*this).platform));
+        rt::scoped!(ScratchDigits, quotient_burnikel = ScratchDigits::new(quotient_len, (*this).platform));
+        rt::scoped!(ScratchDigits, remainder = ScratchDigits::new(remainder_len, (*this).platform));
+        rt::scoped!(ScratchDigits, remainder_burnikel = ScratchDigits::new(remainder_len, (*this).platform));
+        ProcessorImpl::divide_barrett(Self::processor(this), quotient.base, remainder.base, a.base.base, b.base.base);
+        ProcessorImpl::divide_burnikel_ziegler(
             Self::processor(this),
             quotient_burnikel.base,
             remainder_burnikel.base,
-            A.base.base,
-            B.base.base,
+            a.base.base,
+            b.base.base,
         );
-        Self::AssertEquals(this, A.base.base, B.base.base, quotient_burnikel.base.base, quotient.base.base);
-        Self::AssertEquals(this, A.base.base, B.base.base, remainder_burnikel.base.base, remainder.base.base);
+        Self::assert_equals(this, a.base.base, b.base.base, quotient_burnikel.base.base, quotient.base.base);
+        Self::assert_equals(this, a.base.base, b.base.base, remainder_burnikel.base.base, remainder.base.base);
     }
 
     #[inline]
-    pub unsafe fn TestBarrett(this: *mut Self, count: *mut i32) {
-        // We pick a range around kBurnikelThreshold (instead of kBarrettThreshold)
+    pub unsafe fn test_barrett(this: *mut Self, count: *mut i32) {
+        // We pick a range around BURNIKEL_THRESHOLD (instead of BARRETT_THRESHOLD)
         // to save test execution time.
-        let kMin = kBurnikelThreshold / 2;
-        let kMax: u32 = 2 * kBurnikelThreshold;
-        // {DivideBarrett(A, B)} requires that A.len > B.len!
-        let mut right_size = kMin;
-        while right_size <= kMax {
+        let min = BURNIKEL_THRESHOLD / 2;
+        let max: u32 = 2 * BURNIKEL_THRESHOLD;
+        // {divide_barrett(A, B)} requires that A.len > B.len!
+        let mut right_size = min;
+        while right_size <= max {
             let mut left_size = right_size + 1;
-            while left_size <= kMax {
-                Self::TestBarrett_Internal(this, left_size, right_size);
-                if (*this).error_ {
+            while left_size <= max {
+                Self::test_barrett_internal(this, left_size, right_size);
+                if (*this).error {
                     return;
                 }
                 *count = (*count).wrapping_add(1);
@@ -1408,70 +1322,73 @@ impl Runner {
             right_size += 1;
         }
         // We also test one random large case.
-        let mut random_bits = RNG::NextUint64(&raw mut (*this).rng_);
-        let mut right_size = kBarrettThreshold + (random_bits & 0x3FF) as u32;
+        let mut random_bits = RNG::next_uint64(&raw mut (*this).rng);
+        let mut right_size = BARRETT_THRESHOLD + (random_bits & 0x3FF) as u32;
         random_bits >>= 10;
         let mut left_size = right_size + 1 + (random_bits & 0x3FFF) as u32;
         random_bits >>= 14;
-        Self::TestBarrett_Internal(this, left_size, right_size);
-        if (*this).error_ {
+        Self::test_barrett_internal(this, left_size, right_size);
+        if (*this).error {
             return;
         }
         *count = (*count).wrapping_add(1);
     }
 
     #[inline]
-    pub unsafe fn TestToString(this: *mut Self, count: *mut i32) {
-        let kMin = kToStringFastThreshold / 2;
-        let kMax = kToStringFastThreshold * 2;
-        for size in kMin..kMax {
-            let mut X = ScratchDigits::new(size, (*this).platform_);
-            let _X = rt::guard(&raw mut X);
-            Self::GenerateRandom(this, X.base);
+    pub unsafe fn test_to_string(this: *mut Self, count: *mut i32) {
+        let min = TO_STRING_FAST_THRESHOLD / 2;
+        let max = TO_STRING_FAST_THRESHOLD * 2;
+        for size in min..max {
+            rt::scoped!(ScratchDigits, x = ScratchDigits::new(size, (*this).platform));
+            Self::generate_random(this, x.base);
             let mut radix: i32 = 2;
             while radix <= 36 {
                 {
-                    let chars_required = ToStringResultLength(X.base.base, radix, false);
+                    let chars_required = to_string_result_length(x.base.base, radix, false);
                     let mut result_len = chars_required;
                     let mut reference_len = chars_required;
-                    let mut result = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(
-                        result_len as usize,
-                        0,
-                    )) as *mut i8);
-                    let _result = rt::guard(&raw mut result);
-                    let mut reference = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(
-                        reference_len as usize,
-                        0,
-                    )) as *mut i8);
-                    let _reference = rt::guard(&raw mut reference);
-                    ProcessorImpl::ToStringImpl(
+                    rt::scoped!(
+                        UniquePtrI8Array,
+                        result = UniquePtrI8Array::with_ptr(rt::operator_new(rt::array_size::<i8>(
+                            result_len as usize,
+                            0
+                        )) as *mut i8)
+                    );
+                    rt::scoped!(
+                        UniquePtrI8Array,
+                        reference = UniquePtrI8Array::with_ptr(rt::operator_new(rt::array_size::<i8>(
+                            reference_len as usize,
+                            0
+                        )) as *mut i8)
+                    );
+                    ProcessorImpl::to_string_impl(
                         Self::processor(this),
                         result.get(),
                         &raw mut result_len,
-                        &raw mut X.base.base,
+                        &raw mut x.base.base,
                         radix,
                         false,
                         true,
                     );
-                    ProcessorImpl::ToStringImpl(
+                    ProcessorImpl::to_string_impl(
                         Self::processor(this),
                         reference.get(),
                         &raw mut reference_len,
-                        &raw mut X.base.base,
+                        &raw mut x.base.base,
                         radix,
                         false,
                         false,
                     );
-                    Self::AssertEquals_i32(
+                    Self::assert_equals_i32(
                         this,
-                        X.base.base,
+                        x.base.base,
                         radix,
                         reference.get(),
                         reference_len as i32,
                         result.get(),
                         result_len as i32,
                     );
-                    if (*this).error_ {
+                    if (*this).error {
                         return;
                     }
                     *count = (*count).wrapping_add(1);
@@ -1482,44 +1399,54 @@ impl Runner {
     }
 
     #[inline]
-    pub unsafe fn TestFromString(this: *mut Self, count: *mut i32) {
-        let kMaxDigits: u32 = 1 << 20; // Any large-enough value will do.
-        let kMin = kFromStringLargeThreshold / 2;
-        let kMax = kFromStringLargeThreshold * 2;
-        for size in kMin..kMax {
+    pub unsafe fn test_from_string(this: *mut Self, count: *mut i32) {
+        let max_digits: u32 = 1 << 20; // Any large-enough value will do.
+        let min = FROM_STRING_LARGE_THRESHOLD / 2;
+        let max = FROM_STRING_LARGE_THRESHOLD * 2;
+        for size in min..max {
             // To keep test execution times low, test one random radix every time.
             // Generally, radixes 2 through 36 (inclusive) are supported; however
-            // the functions {FromStringLarge} and {FromStringClassic} can't deal
+            // the functions {from_string_large} and {from_string_classic} can't deal
             // with the data format that {Parse} creates for power-of-two radixes,
             // so we skip power-of-two radixes here (and test them separately below).
             // We round up the number of radixes in the list to 32 by padding with
             // 10, giving decimal numbers extra test coverage, and making it easy
             // to evenly map a random number into the index space.
-            let radix_index = (RNG::NextUint64(&raw mut (*this).rng_) & 31) as i32;
-            let radix = *(Runner_TestFromString_radixes.p() as *const u8).offset(radix_index as isize) as i32;
-            let num_chars: i32 = rt::f64_to_i32(rt::math::round((size * kDigitBits as u32) as f64 / log2_i32_0(radix)));
-            let mut chars =
-                unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(num_chars as usize, 0)) as *mut i8);
-            let _chars = rt::guard(&raw mut chars);
-            Self::GenerateRandomString(this, chars.get(), num_chars, radix);
-            let mut accumulator = FromStringAccumulator::new(kMaxDigits, (*this).platform_);
-            let _accumulator = rt::guard(&raw mut accumulator);
-            let mut ref_accumulator = FromStringAccumulator::new(kMaxDigits, (*this).platform_);
-            let _ref_accumulator = rt::guard(&raw mut ref_accumulator);
+            let radix_index = (RNG::next_uint64(&raw mut (*this).rng) & 31) as i32;
+            let radix = *(TEST_FROM_STRING_RADIXES.p() as *const u8).offset(radix_index as isize) as i32;
+            let num_chars: i32 = rt::f64_to_i32(rt::math::round((size * DIGIT_BITS as u32) as f64 / log2(radix)));
+            rt::scoped!(
+                UniquePtrI8Array,
+                chars = UniquePtrI8Array::with_ptr(
+                    rt::operator_new(rt::array_size::<i8>(num_chars as usize, 0)) as *mut i8
+                )
+            );
+            Self::generate_random_string(this, chars.get(), num_chars, radix);
+            rt::scoped!(FromStringAccumulator, accumulator = FromStringAccumulator::new(max_digits, (*this).platform));
+            rt::scoped!(
+                FromStringAccumulator,
+                ref_accumulator = FromStringAccumulator::new(max_digits, (*this).platform)
+            );
             let start = chars.get() as *const i8;
             let end = chars.get().offset(num_chars as isize) as *const i8;
-            FromStringAccumulator::Parse_const_i8_ptr(&raw mut accumulator, start, end, radix as usize);
-            FromStringAccumulator::Parse_const_i8_ptr(&raw mut ref_accumulator, start, end, radix as usize);
-            let mut result =
-                ScratchDigits::new(FromStringAccumulator::ResultLength(&raw mut accumulator), (*this).platform_);
-            let _result = rt::guard(&raw mut result);
-            let mut reference =
-                ScratchDigits::new(FromStringAccumulator::ResultLength(&raw mut ref_accumulator), (*this).platform_);
-            let _reference = rt::guard(&raw mut reference);
-            ProcessorImpl::FromStringLarge(Self::processor(this), result.base, &raw mut accumulator);
-            ProcessorImpl::FromStringClassic(Self::processor(this), reference.base, &raw mut ref_accumulator);
-            Self::AssertEquals_i8_ptr(this, start, num_chars, radix, result.base.base, reference.base.base);
-            if (*this).error_ {
+            FromStringAccumulator::parse_str(&raw mut accumulator, start, end, radix as usize);
+            FromStringAccumulator::parse_str(&raw mut ref_accumulator, start, end, radix as usize);
+            rt::scoped!(
+                ScratchDigits,
+                result =
+                    ScratchDigits::new(FromStringAccumulator::result_length(&raw mut accumulator), (*this).platform)
+            );
+            rt::scoped!(
+                ScratchDigits,
+                reference = ScratchDigits::new(
+                    FromStringAccumulator::result_length(&raw mut ref_accumulator),
+                    (*this).platform
+                )
+            );
+            ProcessorImpl::from_string_large(Self::processor(this), result.base, &raw mut accumulator);
+            ProcessorImpl::from_string_classic(Self::processor(this), reference.base, &raw mut ref_accumulator);
+            Self::assert_equals_str(this, start, num_chars, radix, result.base.base, reference.base.base);
+            if (*this).error {
                 return;
             }
             *count = (*count).wrapping_add(1);
@@ -1529,43 +1456,44 @@ impl Runner {
 
 /// To keep test execution times low, test one random radix every time.
 /// Generally, radixes 2 through 36 (inclusive) are supported; however
-/// the functions {FromStringLarge} and {FromStringClassic} can't deal
+/// the functions {from_string_large} and {from_string_classic} can't deal
 /// with the data format that {Parse} creates for power-of-two radixes,
 /// so we skip power-of-two radixes here (and test them separately below).
 /// We round up the number of radixes in the list to 32 by padding with
 /// 10, giving decimal numbers extra test coverage, and making it easy
 /// to evenly map a random number into the index space.
-pub static Runner_TestFromString_radixes: rt::Const<[u8; 32]> = rt::Const::new([
+pub static TEST_FROM_STRING_RADIXES: rt::Const<[u8; 32]> = rt::Const::new([
     3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 34, 35, 36,
     10, 10,
 ]);
 
 impl Runner {
     #[inline]
-    pub unsafe fn TestFromStringBase2(this: *mut Self, count: *mut i32) {
-        let kMaxDigits: u32 = 1 << 20; // Any large-enough value will do.
-        let kMin: u32 = 1;
-        let kMax: u32 = 100;
-        for size in kMin..kMax {
-            let mut X = ScratchDigits::new(size, (*this).platform_);
-            let _X = rt::guard(&raw mut X);
-            Self::GenerateRandom(this, X.base);
+    pub unsafe fn test_from_string_base2(this: *mut Self, count: *mut i32) {
+        let max_digits: u32 = 1 << 20; // Any large-enough value will do.
+        let min: u32 = 1;
+        let max: u32 = 100;
+        for size in min..max {
+            rt::scoped!(ScratchDigits, x = ScratchDigits::new(size, (*this).platform));
+            Self::generate_random(this, x.base);
             let mut bits: i32 = 1;
             while bits <= 5 {
                 {
                     let radix = 1i32.wrapping_shl(bits as u32) as u32;
-                    let chars_required = ToStringResultLength(X.base.base, radix as i32, false);
+                    let chars_required = to_string_result_length(x.base.base, radix as i32, false);
                     let mut string_len = chars_required;
-                    let mut chars = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(
-                        string_len as usize,
-                        0,
-                    )) as *mut i8);
-                    let _chars = rt::guard(&raw mut chars);
-                    ProcessorImpl::ToStringImpl(
+                    rt::scoped!(
+                        UniquePtrI8Array,
+                        chars = UniquePtrI8Array::with_ptr(rt::operator_new(rt::array_size::<i8>(
+                            string_len as usize,
+                            0
+                        )) as *mut i8)
+                    );
+                    ProcessorImpl::to_string_impl(
                         Self::processor(this),
                         chars.get(),
                         &raw mut string_len,
-                        &raw mut X.base.base,
+                        &raw mut x.base.base,
                         radix as i32,
                         false,
                         true,
@@ -1573,28 +1501,32 @@ impl Runner {
                     // Fill any remaining allocated characters with garbage to test that
                     // too.
                     for i in string_len..chars_required {
-                        *chars.__Cr_op_index_usize_const_49957(i as usize) = b'?' as i8;
+                        *chars.index(i as usize) = b'?' as i8;
                     }
                     let start = chars.get() as *const i8;
                     let end = start.offset(chars_required as isize);
-                    let mut accumulator = FromStringAccumulator::new(kMaxDigits, (*this).platform_);
-                    let _accumulator = rt::guard(&raw mut accumulator);
-                    FromStringAccumulator::Parse_const_i8_ptr(&raw mut accumulator, start, end, radix as usize);
-                    let mut result = ScratchDigits::new(
-                        FromStringAccumulator::ResultLength(&raw mut accumulator),
-                        (*this).platform_,
+                    rt::scoped!(
+                        FromStringAccumulator,
+                        accumulator = FromStringAccumulator::new(max_digits, (*this).platform)
                     );
-                    let _result = rt::guard(&raw mut result);
-                    ProcessorImpl::FromString(Self::processor(this), result.base, &raw mut accumulator);
-                    Self::AssertEquals_i8_ptr(
+                    FromStringAccumulator::parse_str(&raw mut accumulator, start, end, radix as usize);
+                    rt::scoped!(
+                        ScratchDigits,
+                        result = ScratchDigits::new(
+                            FromStringAccumulator::result_length(&raw mut accumulator),
+                            (*this).platform
+                        )
+                    );
+                    ProcessorImpl::from_string(Self::processor(this), result.base, &raw mut accumulator);
+                    Self::assert_equals_str(
                         this,
                         start,
                         chars_required as i32,
                         radix as i32,
-                        X.base.base,
+                        x.base.base,
                         result.base.base,
                     );
-                    if (*this).error_ {
+                    if (*this).error {
                         return;
                     }
                     *count = (*count).wrapping_add(1);
@@ -1605,23 +1537,21 @@ impl Runner {
     }
 
     #[inline]
-    pub unsafe fn RunThresholds(this: *mut Self) {
-        op_shl_char_traits_i8_i8_ptr(cout.p(), c"Thresholds testing mode selected.\nThe plotted vertical line represents the performance of the respective\n\"smaller\" algorithm; the stars represent the relative performance of the\n\"larger\" algorithm. Less is better. So as threshold you want to pick the\nsize where the starry line crosses the vertical line towards the left.\n\n".as_ptr());
-        rt::local!(runner, ThresholdRunner);
-        ThresholdRunner::ctor(runner, Self::processor(this), &raw mut (*this).rng_);
-        let _runner = rt::guard(runner);
-        ThresholdRunner::Measure(runner, ThresholdRunner::kKaratsuba);
-        ThresholdRunner::Measure(runner, ThresholdRunner::kBurnikel);
-        ThresholdRunner::Measure(runner, ThresholdRunner::kToString);
-        ThresholdRunner::Measure(runner, ThresholdRunner::kFromString);
-        ThresholdRunner::Measure(runner, ThresholdRunner::kToom);
-        ThresholdRunner::Measure(runner, ThresholdRunner::kFFT);
-        ThresholdRunner::Measure(runner, ThresholdRunner::kNewton);
-        ThresholdRunner::Measure(runner, ThresholdRunner::kBarrett);
+    pub unsafe fn run_thresholds(this: *mut Self) {
+        print_str(cout.p(), c"Thresholds testing mode selected.\nThe plotted vertical line represents the performance of the respective\n\"smaller\" algorithm; the stars represent the relative performance of the\n\"larger\" algorithm. Less is better. So as threshold you want to pick the\nsize where the starry line crosses the vertical line towards the left.\n\n".as_ptr());
+        rt::object!(runner = ThresholdRunner::construct(Self::processor(this), &raw mut (*this).rng));
+        ThresholdRunner::measure(runner, ThresholdRunnerWhich::Karatsuba);
+        ThresholdRunner::measure(runner, ThresholdRunnerWhich::Burnikel);
+        ThresholdRunner::measure(runner, ThresholdRunnerWhich::ToString);
+        ThresholdRunner::measure(runner, ThresholdRunnerWhich::FromString);
+        ThresholdRunner::measure(runner, ThresholdRunnerWhich::Toom);
+        ThresholdRunner::measure(runner, ThresholdRunnerWhich::FFT);
+        ThresholdRunner::measure(runner, ThresholdRunnerWhich::Newton);
+        ThresholdRunner::measure(runner, ThresholdRunnerWhich::Barrett);
     }
 
     #[inline]
-    pub unsafe fn ParseInt_i32(this: *mut Self, s: *mut i8, out: *mut i32) -> bool {
+    pub unsafe fn parse_int_i32(this: *mut Self, s: *mut i8, out: *mut i32) -> bool {
         let mut end = std::ptr::null_mut::<i8>();
         if *s.add(0) == 0 {
             return false;
@@ -1636,7 +1566,7 @@ impl Runner {
     }
 
     #[inline]
-    pub unsafe fn ParseInt_isize(this: *mut Self, s: *mut i8, out: *mut isize) -> bool {
+    pub unsafe fn parse_int_isize(this: *mut Self, s: *mut i8, out: *mut isize) -> bool {
         let mut end = std::ptr::null_mut::<i8>();
         if *s.add(0) == 0 {
             return false;
@@ -1651,101 +1581,98 @@ impl Runner {
     }
 
     #[inline]
-    pub unsafe fn ParseOptions(this: *mut Self, argc: i32, argv: *mut *mut i8) -> i32 {
+    pub unsafe fn parse_options(this: *mut Self, argc: i32, argv: *mut *mut i8) -> i32 {
         let mut i: i32 = 1;
         while i < argc {
             if strcmp(*argv.offset(i as isize), c"--list".as_ptr()) == 0 {
-                (*this).op_ = kList;
+                (*this).op = Operation::List;
             } else if strcmp(*argv.offset(i as isize), c"--help".as_ptr()) == 0
                 || strcmp(*argv.offset(i as isize), c"-h".as_ptr()) == 0
             {
-                PrintHelp(argv);
+                print_help(argv);
                 return 0;
             } else if strcmp(*argv.offset(i as isize), c"--random-seed".as_ptr()) == 0
                 || strcmp(*argv.offset(i as isize), c"--random_seed".as_ptr()) == 0
             {
                 i = i.wrapping_add(1);
-                if i == argc || !Self::ParseInt_isize(this, *argv.offset(i as isize), &raw mut (*this).random_seed_) {
-                    return PrintHelp(argv);
+                if i == argc || !Self::parse_int_isize(this, *argv.offset(i as isize), &raw mut (*this).random_seed) {
+                    return print_help(argv);
                 }
             } else if strncmp(*argv.offset(i as isize), c"--random-seed=".as_ptr(), 14) == 0
                 || strncmp(*argv.offset(i as isize), c"--random_seed=".as_ptr(), 14) == 0
             {
-                if !Self::ParseInt_isize(this, (*argv.offset(i as isize)).add(14), &raw mut (*this).random_seed_) {
-                    return PrintHelp(argv);
+                if !Self::parse_int_isize(this, (*argv.offset(i as isize)).add(14), &raw mut (*this).random_seed) {
+                    return print_help(argv);
                 }
             } else if strcmp(*argv.offset(i as isize), c"--runs".as_ptr()) == 0 {
                 i = i.wrapping_add(1);
-                if i == argc || !Self::ParseInt_i32(this, *argv.offset(i as isize), &raw mut (*this).runs_) {
-                    return PrintHelp(argv);
+                if i == argc || !Self::parse_int_i32(this, *argv.offset(i as isize), &raw mut (*this).runs) {
+                    return print_help(argv);
                 }
             } else if strncmp(*argv.offset(i as isize), c"--runs=".as_ptr(), 7) == 0 {
-                if !Self::ParseInt_i32(this, (*argv.offset(i as isize)).add(7), &raw mut (*this).runs_) {
-                    return PrintHelp(argv);
+                if !Self::parse_int_i32(this, (*argv.offset(i as isize)).add(7), &raw mut (*this).runs) {
+                    return print_help(argv);
                 }
             } else if strncmp(*argv.offset(i as isize), c"--thresholds".as_ptr(), 12) == 0 {
-                (*this).op_ = kThresholds;
+                (*this).op = Operation::Thresholds;
             } else if strcmp(*argv.offset(i as isize), c"barrett".as_ptr()) == 0 {
-                (*this).op_ = kTest;
-                (*this).test_ = kBarrett;
+                (*this).op = Operation::Test;
+                (*this).test = Test::Barrett;
             } else if strcmp(*argv.offset(i as isize), c"burnikel".as_ptr()) == 0 {
-                (*this).op_ = kTest;
-                (*this).test_ = kBurnikel;
+                (*this).op = Operation::Test;
+                (*this).test = Test::Burnikel;
             } else if strcmp(*argv.offset(i as isize), c"cachedmod".as_ptr()) == 0 {
-                (*this).op_ = kTest;
-                (*this).test_ = kCachedMod;
+                (*this).op = Operation::Test;
+                (*this).test = Test::CachedMod;
             } else if strcmp(*argv.offset(i as isize), c"fft".as_ptr()) == 0 {
-                (*this).op_ = kTest;
-                (*this).test_ = kFFT;
+                (*this).op = Operation::Test;
+                (*this).test = Test::FFT;
             } else if strcmp(*argv.offset(i as isize), c"fromstring".as_ptr()) == 0 {
-                (*this).op_ = kTest;
-                (*this).test_ = kFromString;
+                (*this).op = Operation::Test;
+                (*this).test = Test::FromString;
             } else if strcmp(*argv.offset(i as isize), c"fromstring2".as_ptr()) == 0 {
-                (*this).op_ = kTest;
-                (*this).test_ = kFromStringBase2;
+                (*this).op = Operation::Test;
+                (*this).test = Test::FromStringBase2;
             } else if strcmp(*argv.offset(i as isize), c"karatsuba".as_ptr()) == 0 {
-                (*this).op_ = kTest;
-                (*this).test_ = kKaratsuba;
+                (*this).op = Operation::Test;
+                (*this).test = Test::Karatsuba;
             } else if strcmp(*argv.offset(i as isize), c"toom".as_ptr()) == 0 {
-                (*this).op_ = kTest;
-                (*this).test_ = kToom;
+                (*this).op = Operation::Test;
+                (*this).test = Test::Toom;
             } else if strcmp(*argv.offset(i as isize), c"tostring".as_ptr()) == 0 {
-                (*this).op_ = kTest;
-                (*this).test_ = kToString;
+                (*this).op = Operation::Test;
+                (*this).test = Test::ToString;
             } else {
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Warning: ignored argument: ".as_ptr()),
-                        *argv.offset(i as isize),
-                    ),
+                print_str(
+                    print_str(print_str(cerr.p(), c"Warning: ignored argument: ".as_ptr()), *argv.offset(i as isize)),
                     c"\n".as_ptr(),
                 );
             }
             i = i.wrapping_add(1);
         }
-        if (*this).op_ == kNoOp {
+        if matches!((*this).op, Operation::NoOp) {
             // op is mandatory.
-            return PrintHelp(argv);
+            return print_help(argv);
         }
         0
     }
 
     #[inline]
-    pub unsafe fn GenerateRandom(this: *mut Self, X: RWDigits) { GenerateRandom(&raw mut (*this).rng_, X); }
+    pub unsafe fn generate_random(this: *mut Self, x: RWDigits) { generate_random(&raw mut (*this).rng, x); }
 
     #[inline]
-    pub unsafe fn GenerateRandomString(this: *mut Self, mut str_: *mut i8, len: i32, radix: i32) {
+    pub unsafe fn generate_random_string(this: *mut Self, mut str_: *mut i8, len: i32, radix: i32) {
         if len == 0 {
             return;
         }
         let mut random: usize = 0;
         let mut available_bits: i32 = 0;
-        let char_bits = BitLength(radix.wrapping_sub(1));
+        let char_bits = bit_length(radix.wrapping_sub(1));
         let char_mask = 1u32.wrapping_shl(char_bits as u32).wrapping_sub(1) as usize;
         for _ in 0..len {
             loop {
                 if available_bits < char_bits {
-                    random = RNG::NextUint64(&raw mut (*this).rng_);
+                    random = RNG::next_uint64(&raw mut (*this).rng);
                     available_bits = 64;
                 }
                 let next_char = (random & char_mask) as i32;
@@ -1754,7 +1681,7 @@ impl Runner {
                 if next_char >= radix {
                     continue;
                 }
-                *str_ = *(kConversionChars.p() as *const i8).offset(next_char as isize);
+                *str_ = *(CONVERSION_CHARS.p() as *const i8).offset(next_char as isize);
                 str_ = str_.add(1);
                 break;
             }
@@ -1762,13 +1689,17 @@ impl Runner {
     }
 }
 
+impl rt::Destroy for Runner {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Runner) { Runner::destroy(this) }
+}
+
 pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
-    let mut runner = Runner::new();
-    let _runner = rt::guard(&raw mut runner);
-    let ret_ = Runner::ParseOptions(&raw mut runner, argc, argv);
+    rt::scoped!(Runner, runner = Runner::new());
+    let ret_ = Runner::parse_options(&raw mut runner, argc, argv);
     if ret_ != 0 {
         return ret_;
     }
-    Runner::Initialize(&raw mut runner);
-    Runner::Run(&raw mut runner)
+    Runner::initialize(&raw mut runner);
+    Runner::run(&raw mut runner)
 }

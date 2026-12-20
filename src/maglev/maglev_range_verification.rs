@@ -4,91 +4,130 @@
 //
 // From src/maglev/maglev-range-verification.cc, src/maglev/maglev-range-verification.h
 
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::lib::initializer_list::initializer_list;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::check;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_graph::Graph;
-use crate::src::maglev::maglev_graph_processor::{
-    BlockProcessResult, ProcessResult, ProcessingState, block_process_result, process_result,
-};
-use crate::src::maglev::maglev_ir::{IsConstantNode, NodeBase, ValueNode};
+use crate::src::maglev::maglev_graph_printer::Process;
+use crate::src::maglev::maglev_graph_processor::{BlockProcessResult, ProcessResult, ProcessingState};
+use crate::src::maglev::maglev_ir::{AssertRangeFloat64, AssertRangeInt32, NodeBase, ValueNode, is_constant_node};
 use crate::src::maglev::maglev_range_analysis::NodeRanges;
-use crate::src::maglev::maglev_reducer::{BasicBlockPosition, MaglevReducer_MaglevRangeVerificationProcessor};
+use crate::src::maglev::maglev_reducer::{BasicBlockPosition, MaglevReducerMaglevRangeVerificationProcessor};
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MaglevRangeVerificationProcessor {
+    pub reducer: MaglevReducerMaglevRangeVerificationProcessor,
+    pub ranges: *mut NodeRanges,
+}
 
 impl MaglevRangeVerificationProcessor {
-    pub unsafe fn ctor(this: *mut Self, graph: *mut Graph, ranges: *mut NodeRanges) {
-        MaglevReducer_MaglevRangeVerificationProcessor::ctor(
-            &raw mut (*this).reducer_,
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        MaglevReducerMaglevRangeVerificationProcessor::destroy(&raw mut (*this).reducer);
+    }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for MaglevRangeVerificationProcessor {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { MaglevRangeVerificationProcessor::destroy(this) }
+}
+
+impl MaglevRangeVerificationProcessor {
+    #[inline]
+    pub unsafe fn process(this: *mut Self, node: *mut NodeBase, state: *const ProcessingState) -> ProcessResult {
+        ProcessResult::Continue
+    }
+}
+
+impl Process<NodeBase> for MaglevRangeVerificationProcessor {
+    #[inline(always)]
+    unsafe fn process(this: *mut Self, node: *mut NodeBase, state: *const ProcessingState) -> ProcessResult {
+        MaglevRangeVerificationProcessor::process(this, node, state)
+    }
+}
+
+impl MaglevRangeVerificationProcessor {
+    pub unsafe fn construct(this: *mut Self, graph: *mut Graph, ranges: *mut NodeRanges) {
+        MaglevReducerMaglevRangeVerificationProcessor::construct(
+            &raw mut (*this).reducer,
             this,
             graph,
             std::ptr::null_mut::<MaglevCompilationUnit>(),
         );
-        (*this).ranges_ = ranges;
+        (*this).ranges = ranges;
     }
 
-    pub unsafe fn PreProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        MaglevReducer_MaglevRangeVerificationProcessor::set_current_block(&raw mut (*this).reducer_, block);
-        block_process_result::kContinue
+    pub unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        MaglevReducerMaglevRangeVerificationProcessor::set_current_block(&raw mut (*this).reducer, block);
+        BlockProcessResult::Continue
     }
 
-    pub unsafe fn PostProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        MaglevReducer_MaglevRangeVerificationProcessor::FlushNodesToBlock(&raw mut (*this).reducer_);
-        block_process_result::kContinue
+    pub unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        MaglevReducerMaglevRangeVerificationProcessor::flush_nodes_to_block(&raw mut (*this).reducer);
+        BlockProcessResult::Continue
     }
 
-    pub unsafe fn Process_ValueNode_ptr(
+    pub unsafe fn process_value_node(
         this: *mut Self,
         node: *mut ValueNode,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        if IsConstantNode(NodeBase::opcode(&raw const (*node).base.base)) {
-            return process_result::kContinue;
+        if is_constant_node(NodeBase::opcode(&raw const (*node).base.base)) {
+            return ProcessResult::Continue;
         }
         if ValueNode::use_count(node) == 0
             && !NodeBase::properties(&raw const (*node).base.base).is_required_when_unused()
         {
-            return process_result::kContinue;
+            return ProcessResult::Continue;
         }
-        if NodeBase::Is::<{ NodeBase::opcode_of_Phi }>(&raw const (*node).base.base) {
-            MaglevReducer_MaglevRangeVerificationProcessor::SetNewNodePosition(
-                &raw mut (*this).reducer_,
-                BasicBlockPosition::Start(),
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_PHI as u16 }>(&raw const (*node).base.base) {
+            MaglevReducerMaglevRangeVerificationProcessor::set_new_node_position(
+                &raw mut (*this).reducer,
+                BasicBlockPosition::start(),
             );
         } else {
             // Add nodes after the visiting one.
-            MaglevReducer_MaglevRangeVerificationProcessor::SetNewNodePosition(
-                &raw mut (*this).reducer_,
-                BasicBlockPosition::At(ProcessingState::node_index(state).wrapping_add(1)),
+            MaglevReducerMaglevRangeVerificationProcessor::set_new_node_position(
+                &raw mut (*this).reducer,
+                BasicBlockPosition::at(ProcessingState::node_index(state).wrapping_add(1)),
             );
         }
         // TODO(victorgomes): If the range is empty, the node should be unused, can we
         // verify something about that?
-        let mut range = NodeRanges::Get(
-            (*this).ranges_,
-            MaglevReducer_MaglevRangeVerificationProcessor::current_block(&raw const (*this).reducer_),
+        let mut range = NodeRanges::get(
+            (*this).ranges,
+            MaglevReducerMaglevRangeVerificationProcessor::current_block(&raw const (*this).reducer),
             node,
         );
         if range.is_all() || range.is_empty() {
-            return process_result::kContinue;
+            return ProcessResult::Continue;
         }
         if ValueNode::is_int32(node) {
-            rt::check!(range.IsInt32(), V8_Fatal, c"range.IsInt32()");
-            MaglevReducer_MaglevRangeVerificationProcessor::AddNewNodeNoInputConversion_AssertRangeInt32_Range_ref(
-                &raw mut (*this).reducer_,
+            check!(range.is_int32(), c"range.IsInt32()");
+            MaglevReducerMaglevRangeVerificationProcessor::add_new_node_no_input_conversion_range::<
+                AssertRangeInt32,
+                { NodeBase::OPCODE_OF_ASSERT_RANGE_INT32 as u16 },
+            >(
+                &raw mut (*this).reducer,
                 initializer_list::<*mut ValueNode> {
-                    __begin_: &[node] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
-                    __size_: 1,
+                    __begin: &[node] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
+                    __size: 1,
                 },
                 &raw mut range,
             );
         }
         if ValueNode::is_float64(node) {
-            MaglevReducer_MaglevRangeVerificationProcessor::AddNewNodeNoInputConversion_AssertRangeFloat64_Range_ref(
-                &raw mut (*this).reducer_,
+            MaglevReducerMaglevRangeVerificationProcessor::add_new_node_no_input_conversion_range::<
+                AssertRangeFloat64,
+                { NodeBase::OPCODE_OF_ASSERT_RANGE_FLOAT64 as u16 },
+            >(
+                &raw mut (*this).reducer,
                 initializer_list::<*mut ValueNode> {
-                    __begin_: &[node] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
-                    __size_: 1,
+                    __begin: &[node] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
+                    __size: 1,
                 },
                 &raw mut range,
             );
@@ -96,25 +135,13 @@ impl MaglevRangeVerificationProcessor {
         // TODO(victorgomes): Add a range verification when a range is narrowed after
         // branches.
 
-        process_result::kContinue
+        ProcessResult::Continue
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MaglevRangeVerificationProcessor {
-    pub reducer_: MaglevReducer_MaglevRangeVerificationProcessor,
-    pub ranges_: *mut NodeRanges,
-}
-
-impl MaglevRangeVerificationProcessor {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        MaglevReducer_MaglevRangeVerificationProcessor::dtor(&raw mut (*this).reducer_);
-    }
-
-    #[inline]
-    pub unsafe fn Process(this: *mut Self, node: *mut NodeBase, state: *const ProcessingState) -> ProcessResult {
-        process_result::kContinue
+impl Process<ValueNode> for MaglevRangeVerificationProcessor {
+    #[inline(always)]
+    unsafe fn process(this: *mut Self, node: *mut ValueNode, state: *const ProcessingState) -> ProcessResult {
+        MaglevRangeVerificationProcessor::process_value_node(this, node, state)
     }
 }

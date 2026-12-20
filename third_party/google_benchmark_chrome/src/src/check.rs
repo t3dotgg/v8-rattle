@@ -1,24 +1,19 @@
 // From third_party/google_benchmark_chrome/src/src/check.cc, third_party/google_benchmark_chrome/src/src/check.h
 
-use crate::copies::lib::__ostream::basic_ostream::flush_i8_char_traits_i8;
 use crate::imports::{abort, cerr, cout};
-use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::ostream::flush;
 use crate::lib::stdlib::abort_plain;
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
 use crate::third_party::google_benchmark_chrome::src::src::log::{
-    GetErrorLogInstance, LogType, op_shl, op_shl_i32, op_shl_i8, op_shl_string_view,
+    LogType, get_error_log_instance, shl, shl_i8, shl_i8_array, shl_string_view,
 };
 
-/// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
-pub static handler: rt::Global<Option<unsafe fn()>> = rt::Global::new(Some(abort_plain));
-
-pub unsafe fn GetAbortHandler() -> *mut Option<unsafe fn()> { handler.p() }
-
 #[inline]
-pub unsafe fn CallAbortHandler() -> ! {
-    rt::known(*GetAbortHandler())();
-    flush_i8_char_traits_i8(cout.p());
-    flush_i8_char_traits_i8(cerr.p());
+pub unsafe fn call_abort_handler() -> ! {
+    rt::known(*get_abort_handler())();
+    flush(cout.p());
+    flush(cerr.p());
     // fallback to enforce noreturn
     abort()
 }
@@ -29,31 +24,26 @@ pub unsafe fn CallAbortHandler() -> ! {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckHandler {
-    pub log_: *mut LogType,
-}
-
-impl rt::Destroy for CheckHandler {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut CheckHandler) { CheckHandler::dtor(this) }
+    pub log: *mut LogType,
 }
 
 impl CheckHandler {
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
-        check: basic_string_view<i8, char_traits_i8>,
-        file: basic_string_view<i8, char_traits_i8>,
-        func: basic_string_view<i8, char_traits_i8>,
+        check: basic_string_view<i8, CharTraitsI8>,
+        file: basic_string_view<i8, CharTraitsI8>,
+        func: basic_string_view<i8, CharTraitsI8>,
         line: i32,
     ) {
-        (*this).log_ = GetErrorLogInstance();
-        op_shl::<11>(
-            op_shl_string_view(
-                op_shl::<10>(
-                    op_shl_string_view(
-                        op_shl::<3>(
-                            op_shl_i32(
-                                op_shl::<2>(op_shl_string_view((*this).log_, &raw const file), rt::literal(b":\0")),
+        (*this).log = get_error_log_instance();
+        shl_i8_array::<11>(
+            shl_string_view(
+                shl_i8_array::<10>(
+                    shl_string_view(
+                        shl_i8_array::<3>(
+                            shl::<i32>(
+                                shl_i8_array::<2>(shl_string_view((*this).log, &raw const file), rt::literal(b":\0")),
                                 &raw const line,
                             ),
                             rt::literal(b": \0"),
@@ -69,11 +59,21 @@ impl CheckHandler {
     }
 
     #[inline]
-    pub unsafe fn GetLog(this: *mut Self) -> *mut LogType { (*this).log_ }
+    pub unsafe fn get_log(this: *mut Self) -> *mut LogType { (*this).log }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) -> ! {
-        op_shl_i8((*this).log_, &(b'\n' as i8));
-        CallAbortHandler()
+    pub unsafe fn destroy(this: *mut Self) -> ! {
+        shl_i8((*this).log, &(b'\n' as i8));
+        call_abort_handler()
     }
 }
+
+impl rt::Destroy for CheckHandler {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut CheckHandler) { CheckHandler::destroy(this) }
+}
+
+/// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
+pub static HANDLER: rt::Global<Option<unsafe fn()>> = rt::Global::new(Some(abort_plain));
+
+pub unsafe fn get_abort_handler() -> *mut Option<unsafe fn()> { HANDLER.p() }

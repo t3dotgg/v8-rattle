@@ -4,35 +4,66 @@
 //
 // From src/wasm/basic-block-calculator.cc, src/wasm/basic-block-calculator.h
 
-use crate::src::base::vector::base_Vector_d161b;
+use crate::src::base::vector::ConstVector;
 use crate::src::wasm::decoder::Decoder;
-use crate::src::wasm::function_body_decoder::{BodyLocalDecls, BytecodeIterator, OpcodeLength};
+use crate::src::wasm::function_body_decoder::{BodyLocalDecls, BytecodeIterator, opcode_length};
 use crate::src::wasm::wasm_code_coverage::WasmCodeRange;
 use crate::src::wasm::wasm_opcodes::{
-    kExprBr, kExprBrIf, kExprBrOnCast, kExprBrOnCastDescEq, kExprBrOnCastDescEqFail, kExprBrOnCastFail,
-    kExprBrOnNonNull, kExprBrOnNull, kExprBrTable, kExprCallFunction, kExprCallIndirect, kExprCallRef, kExprCatch,
-    kExprCatchAll, kExprDelegate, kExprElse, kExprEnd, kExprIf, kExprLoop, kExprRethrow, kExprReturn, kExprReturnCall,
-    kExprReturnCallIndirect, kExprReturnCallRef, kExprThrow, kExprThrowRef, kExprUnreachable,
+    EXPR_BR, EXPR_BR_IF, EXPR_BR_ON_CAST, EXPR_BR_ON_CAST_DESC_EQ, EXPR_BR_ON_CAST_DESC_EQ_FAIL, EXPR_BR_ON_CAST_FAIL,
+    EXPR_BR_ON_NON_NULL, EXPR_BR_ON_NULL, EXPR_BR_TABLE, EXPR_CALL_FUNCTION, EXPR_CALL_INDIRECT, EXPR_CALL_REF,
+    EXPR_CATCH, EXPR_CATCH_ALL, EXPR_DELEGATE, EXPR_ELSE, EXPR_END, EXPR_IF, EXPR_LOOP, EXPR_RETHROW, EXPR_RETURN,
+    EXPR_RETURN_CALL, EXPR_RETURN_CALL_INDIRECT, EXPR_RETURN_CALL_REF, EXPR_THROW, EXPR_THROW_REF, EXPR_UNREACHABLE,
 };
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BasicBlockCalculator {
+    pub zone: *mut Zone,
+    pub start: *const u8,
+    pub end: *const u8,
+    pub current_basic_block: i32,
+    pub current_basic_block_start_pos: u32,
+    pub basic_block_ranges: ZoneVector<WasmCodeRange>,
+}
+
 impl BasicBlockCalculator {
-    pub unsafe fn StartNewBlock(this: *mut Self, decoder: *mut Decoder) {
-        (*this).current_basic_block_ = (*this).current_basic_block_.wrapping_add(1);
-        (*this).current_basic_block_start_pos_ = Decoder::position(decoder);
+    #[inline]
+    pub unsafe fn new(zone: *mut Zone, func_code: ConstVector<u8>) -> Self {
+        Self {
+            zone,
+            start: func_code.begin(),
+            end: func_code.end(),
+            current_basic_block: -1,
+            current_basic_block_start_pos: 0,
+            basic_block_ranges: ZoneVector::<WasmCodeRange>::new(zone),
+        }
     }
 
-    pub unsafe fn EndCurrentBlock(this: *mut Self, decoder: *mut Decoder) {
-        let final_instruction_length = OpcodeLength(Decoder::pc(decoder), Decoder::end(decoder)) as i32;
-        ZoneVector::<WasmCodeRange>::emplace_back_u32_ref_u32(
-            &raw mut (*this).basic_block_ranges_,
-            &raw mut (*this).current_basic_block_start_pos_,
+    #[inline]
+    pub unsafe fn get_code_ranges(this: *const Self) -> ConstVector<WasmCodeRange> {
+        ConstVector::<WasmCodeRange>::with_data(
+            ZoneVector::<WasmCodeRange>::begin_const(&raw const (*this).basic_block_ranges),
+            ZoneVector::<WasmCodeRange>::size(&raw const (*this).basic_block_ranges),
+        )
+    }
+
+    pub unsafe fn start_new_block(this: *mut Self, decoder: *mut Decoder) {
+        (*this).current_basic_block = (*this).current_basic_block.wrapping_add(1);
+        (*this).current_basic_block_start_pos = Decoder::position(decoder);
+    }
+
+    pub unsafe fn end_current_block(this: *mut Self, decoder: *mut Decoder) {
+        let final_instruction_length = opcode_length(Decoder::pc(decoder), Decoder::end(decoder)) as i32;
+        ZoneVector::<WasmCodeRange>::emplace_back_u32(
+            &raw mut (*this).basic_block_ranges,
+            &raw mut (*this).current_basic_block_start_pos,
             &mut Decoder::position(decoder).wrapping_add(final_instruction_length as u32).wrapping_sub(1),
         );
     }
 
-    pub unsafe fn ComputeBasicBlocks(this: *mut Self) {
+    pub unsafe fn compute_basic_blocks(this: *mut Self) {
         // Basic block rules.
         // ------------------
         // 1. The first basic block starts at function offset 0.
@@ -48,63 +79,58 @@ impl BasicBlockCalculator {
         // instruction.
 
         let mut locals = BodyLocalDecls::new();
-        rt::local!(iterator, BytecodeIterator);
-        BytecodeIterator::ctor_BodyLocalDecls_ptr(
-            iterator,
-            (*this).start_,
-            (*this).end_,
-            &raw mut locals,
-            (*this).zone_,
+        rt::object!(
+            iterator =
+                BytecodeIterator::construct_with_decls((*this).start, (*this).end, &raw mut locals, (*this).zone)
         );
-        let _iterator = rt::guard(iterator);
         // Start function.
-        (*this).current_basic_block_ = 0;
-        (*this).current_basic_block_start_pos_ = 0;
+        (*this).current_basic_block = 0;
+        (*this).current_basic_block_start_pos = 0;
         let mut at_block_end = false;
         while BytecodeIterator::has_next(iterator) {
             let opcode = BytecodeIterator::current(iterator);
             if at_block_end {
-                Self::StartNewBlock(this, iterator as *mut Decoder);
+                Self::start_new_block(this, iterator as *mut Decoder);
                 at_block_end = false;
             }
             match opcode {
-                kExprLoop => {
-                    if Decoder::position(iterator as *const Decoder) > (*this).current_basic_block_start_pos_ {
-                        ZoneVector::<WasmCodeRange>::emplace_back_u32_ref_u32(
-                            &raw mut (*this).basic_block_ranges_,
-                            &raw mut (*this).current_basic_block_start_pos_,
+                EXPR_LOOP => {
+                    if Decoder::position(iterator as *const Decoder) > (*this).current_basic_block_start_pos {
+                        ZoneVector::<WasmCodeRange>::emplace_back_u32(
+                            &raw mut (*this).basic_block_ranges,
+                            &raw mut (*this).current_basic_block_start_pos,
                             &mut Decoder::position(iterator as *const Decoder).wrapping_sub(1),
                         );
-                        Self::StartNewBlock(this, iterator as *mut Decoder);
+                        Self::start_new_block(this, iterator as *mut Decoder);
                     }
                 }
-                kExprEnd
-                | kExprIf
-                | kExprElse
-                | kExprUnreachable
-                | kExprBr
-                | kExprBrTable
-                | kExprReturn
-                | kExprDelegate
-                | kExprRethrow
-                | kExprThrow
-                | kExprThrowRef
-                | kExprCatch
-                | kExprCatchAll
-                | kExprBrIf
-                | kExprBrOnNull
-                | kExprBrOnNonNull
-                | kExprBrOnCast
-                | kExprBrOnCastFail
-                | kExprBrOnCastDescEq
-                | kExprBrOnCastDescEqFail
-                | kExprReturnCall
-                | kExprReturnCallIndirect
-                | kExprReturnCallRef
-                | kExprCallFunction
-                | kExprCallIndirect
-                | kExprCallRef => {
-                    Self::EndCurrentBlock(this, iterator as *mut Decoder);
+                EXPR_END
+                | EXPR_IF
+                | EXPR_ELSE
+                | EXPR_UNREACHABLE
+                | EXPR_BR
+                | EXPR_BR_TABLE
+                | EXPR_RETURN
+                | EXPR_DELEGATE
+                | EXPR_RETHROW
+                | EXPR_THROW
+                | EXPR_THROW_REF
+                | EXPR_CATCH
+                | EXPR_CATCH_ALL
+                | EXPR_BR_IF
+                | EXPR_BR_ON_NULL
+                | EXPR_BR_ON_NON_NULL
+                | EXPR_BR_ON_CAST
+                | EXPR_BR_ON_CAST_FAIL
+                | EXPR_BR_ON_CAST_DESC_EQ
+                | EXPR_BR_ON_CAST_DESC_EQ_FAIL
+                | EXPR_RETURN_CALL
+                | EXPR_RETURN_CALL_INDIRECT
+                | EXPR_RETURN_CALL_REF
+                | EXPR_CALL_FUNCTION
+                | EXPR_CALL_INDIRECT
+                | EXPR_CALL_REF => {
+                    Self::end_current_block(this, iterator as *mut Decoder);
                     at_block_end = true;
                 }
                 _ => {}
@@ -112,44 +138,11 @@ impl BasicBlockCalculator {
             BytecodeIterator::next(iterator);
         }
         if !at_block_end {
-            ZoneVector::<WasmCodeRange>::emplace_back_u32_ref_u32(
-                &raw mut (*this).basic_block_ranges_,
-                &raw mut (*this).current_basic_block_start_pos_,
+            ZoneVector::<WasmCodeRange>::emplace_back_u32(
+                &raw mut (*this).basic_block_ranges,
+                &raw mut (*this).current_basic_block_start_pos,
                 &mut Decoder::position(iterator as *const Decoder).wrapping_sub(1),
             );
         }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BasicBlockCalculator {
-    pub zone_: *mut Zone,
-    pub start_: *const u8,
-    pub end_: *const u8,
-    pub current_basic_block_: i32,
-    pub current_basic_block_start_pos_: u32,
-    pub basic_block_ranges_: ZoneVector<WasmCodeRange>,
-}
-
-impl BasicBlockCalculator {
-    #[inline]
-    pub unsafe fn new(zone: *mut Zone, func_code: base_Vector_d161b<u8>) -> Self {
-        Self {
-            zone_: zone,
-            start_: func_code.begin(),
-            end_: func_code.end(),
-            current_basic_block_: -1,
-            current_basic_block_start_pos_: 0,
-            basic_block_ranges_: ZoneVector::<WasmCodeRange>::new(zone),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn GetCodeRanges(this: *const Self) -> base_Vector_d161b<WasmCodeRange> {
-        base_Vector_d161b::<WasmCodeRange>::new_T_usize(
-            ZoneVector::<WasmCodeRange>::begin_const(&raw const (*this).basic_block_ranges_),
-            ZoneVector::<WasmCodeRange>::size(&raw const (*this).basic_block_ranges_),
-        )
     }
 }

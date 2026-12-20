@@ -12,9 +12,9 @@
 //===----------------------------------------------------------------------===//
 //
 // From third_party/llvm-libc/src/src/__support/math/sinh_double_eval.h
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBits_f64;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::set_overflow_f64;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::fp_and_f64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBitsF64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::set_overflow;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::fp_and;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::math::sinhcosh_accurate_128::sinh_small_accurate_128;
 use crate::third_party::llvm_libc::src::src::__support::math::sinhcosh_utils::exp_pm_eval;
@@ -89,8 +89,8 @@ pub unsafe fn sinh_small_eval(x: f64, x_abs: usize) -> f64 {
     //   y_hi  = x3_hi * SINH_C0_HI_11 (42 + 11 = 53 bits)
     // are all exact in double precision across all rounding modes (with or
     // without FMA).
-    let HI_MASK_14: f64 = f64::from_bits(0xFFFFFF8000000000);
-    let x_hi = fp_and_f64(x, HI_MASK_14);
+    let hi_mask_14: f64 = f64::from_bits(0xFFFFFF8000000000);
+    let x_hi = fp_and(x, hi_mask_14);
     let x_lo = x - x_hi;
     let x2 = x * x;
     let x2_hi = x_hi * x_hi; // exact (28 bits)
@@ -119,7 +119,7 @@ pub unsafe fn sinh_small_eval(x: f64, x_abs: usize) -> f64 {
     // error of s_err + y_lo is bounded by |x| * 2^-103.
     let x_err = x * 9.860761315262648e-32;
     let err = multiply_add(y_hi, 6.938893903907228e-18, x_err);
-    // Low tail bounds lo_{u,l} ~ s_err + (y_lo +/- err):
+    // Low tail bounds lo{u,l} ~ s_err + (y_lo +/- err):
     let y_lo_u = y_lo + err;
     let y_lo_l = y_lo - err;
     let lo_u = s_err + y_lo_u;
@@ -136,30 +136,30 @@ pub unsafe fn sinh_small_eval(x: f64, x_abs: usize) -> f64 {
 /// Handle overflow, inf, and nan for sinh(x) when |x| >= 0x1.633ce8fb9f87ep+9:
 #[inline(never)]
 pub unsafe fn sinh_exceptional(x: f64) -> f64 {
-    let xbits = FPBits_f64::new_f64_0(x);
+    let xbits = FPBitsF64::new(x);
     if xbits.base.base.is_nan() {
         return x + 1.0;
     }
     if xbits.base.base.is_inf() {
         return x;
     }
-    set_overflow_f64(xbits.base.base.base.internal_sign_const_a8b5d())
+    set_overflow(xbits.base.base.base.sign())
 }
 
 #[inline(always)]
 pub unsafe fn sinh(x: f64) -> f64 {
-    let xbits = FPBits_f64::new_f64_0(x);
+    let xbits = FPBitsF64::new(x);
     let x_abs = xbits.base.abs().base.uintval();
     // - Small bound: 2^-2 = 0x1.0p-2
-    let SMALL_BOUND: usize = 0x3fd0_0000_0000_0000;
+    let small_bound: usize = 0x3fd0_0000_0000_0000;
     // - Overflow bound:
     //   > round(asinh(2^1023 * (2 - 2^-52)), D, RU) = 0x1.633ce8fb9f87ep+9
     //   > round(asinh(2^1023 * (2 - 2^-52)), D, RD) = 0x1.633ce8fb9f87dp+9
     //   > round(sinh(0x1.633ce8fb9f87dp+9), D, RN)  = 0x1.fffffffffffffp+1023
     //   > round(sinh(0x1.633ce8fb9f87ep+9), D, RN)  = +inf
-    let OVERFLOW_BOUND: usize = 0x4086_33ce_8fb9_f87e;
-    if x_abs < SMALL_BOUND || x_abs >= OVERFLOW_BOUND {
-        if x_abs < SMALL_BOUND {
+    let overflow_bound: usize = 0x4086_33ce_8fb9_f87e;
+    if x_abs < small_bound || x_abs >= overflow_bound {
+        if x_abs < small_bound {
             return sinh_small_eval(x, x_abs);
         }
         return sinh_exceptional(x);

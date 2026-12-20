@@ -4,14 +4,15 @@
 //
 // From src/sandbox/tagged-payload.h
 
-use crate::include::v8_internal::{ExternalPointerTag, TagRange, kNullAddress};
-use crate::include::v8_sandbox::{CppHeapPointerTag, ExternalPointerCanBeEmpty};
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme;
-use crate::src::sandbox::external_pointer_table::ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme;
-use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry_TrustedPointerTaggingScheme;
+use crate::include::v8_internal;
+use crate::include::v8_internal::{ExternalPointerTag, NULL_ADDRESS, TagRange};
+use crate::include::v8_sandbox::{CppHeapPointerTag, external_pointer_can_be_empty};
+use crate::lib::optional::{NULLOPT, optional};
+use crate::src::sandbox::trusted_pointer_tag;
+use crate::src::sandbox::check::sbxcheck;
+use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTablePayloadTaggingScheme;
+use crate::src::sandbox::external_pointer_table::ExternalPointerTablePayloadTaggingScheme;
+use crate::src::sandbox::trusted_pointer_table::TrustedPointerTaggingScheme;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 
 /// A generic payload struct to use for the entries of a pointer table.
@@ -22,230 +23,209 @@ use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TaggedPayload<PayloadTaggingScheme> {
-    pub encoded_word_: usize,
+    pub encoded_word: usize,
     pub _of: std::marker::PhantomData<PayloadTaggingScheme>,
 }
 
-impl TaggedPayload<CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme> {
-    pub const internal_kTagShift_a41df: usize =
-        CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme::kTagShift;
+impl TaggedPayload<CppHeapPointerTablePayloadTaggingScheme> {
+    pub const TAG_SHIFT: usize = CppHeapPointerTablePayloadTaggingScheme::TAG_SHIFT;
 
-    pub const internal_kPayloadShift_764b9: usize =
-        CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme::kPayloadShift;
+    pub const PAYLOAD_SHIFT: usize = CppHeapPointerTablePayloadTaggingScheme::PAYLOAD_SHIFT;
 
-    pub const internal_kPayloadMask_55633: usize =
-        CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme::kPayloadMask;
+    pub const PAYLOAD_MASK: usize = CppHeapPointerTablePayloadTaggingScheme::PAYLOAD_MASK;
 
-    pub const internal_kTagMask_6fb1e: usize =
-        CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme::kTagMask;
+    pub const TAG_MASK: usize = CppHeapPointerTablePayloadTaggingScheme::TAG_MASK;
 
-    pub const internal_kMarkBit_72aad: usize =
-        CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme::kMarkBit;
+    pub const MARK_BIT: usize = CppHeapPointerTablePayloadTaggingScheme::MARK_BIT;
 
-    pub const internal_kTagAndMarkBitMask_b1699: usize = Self::internal_kTagMask_6fb1e | Self::internal_kMarkBit_72aad;
+    pub const TAG_AND_MARK_BIT_MASK: usize = Self::TAG_MASK | Self::MARK_BIT;
 
-    pub const internal_kFreeEntryTag_4f7b4: CppHeapPointerTag =
-        CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme::kFreeEntryTag;
+    pub const FREE_ENTRY_TAG: CppHeapPointerTag = CppHeapPointerTablePayloadTaggingScheme::FREE_ENTRY_TAG;
 
-    pub const internal_kEvacuationEntryTag_39b0a: CppHeapPointerTag =
-        CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme::kEvacuationEntryTag;
+    pub const EVACUATION_ENTRY_TAG: CppHeapPointerTag = CppHeapPointerTablePayloadTaggingScheme::EVACUATION_ENTRY_TAG;
 
     #[inline]
-    pub unsafe fn Untag_CppHeapPointerTagRange(self, tag_range: TagRange) -> usize {
-        if ExternalPointerCanBeEmpty(tag_range) {
+    pub unsafe fn untag(self, tag_range: TagRange) -> usize {
+        if external_pointer_can_be_empty(tag_range) {
             // TODO(saelo): use well-known null entries per type tag instead of a
             // generic null entry. Then this logic can be removed entirely.
-            self.UntagAllowNullHandle::<{ Self::internal_kTagMask_6fb1e }, { Self::internal_kTagShift_a41df }, { Self::internal_kPayloadMask_55633 }, { Self::internal_kPayloadShift_764b9 }>(tag_range)
+            self.untag_allow_null_handle::<{ Self::TAG_MASK }, { Self::TAG_SHIFT }, { Self::PAYLOAD_MASK }, { Self::PAYLOAD_SHIFT }>(tag_range)
         } else {
-            self.UntagDisallowNullHandle::<{ Self::internal_kTagMask_6fb1e }, { Self::internal_kTagShift_a41df }, { Self::internal_kPayloadMask_55633 }, { Self::internal_kPayloadShift_764b9 }>(tag_range)
+            self.untag_disallow_null_handle::<{ Self::TAG_MASK }, { Self::TAG_SHIFT }, { Self::PAYLOAD_MASK }, { Self::PAYLOAD_SHIFT }>(tag_range)
         }
     }
 
     #[inline]
-    pub unsafe fn Untag(self, tag: CppHeapPointerTag) -> usize {
-        self.Untag_CppHeapPointerTagRange(TagRange::new_T(tag, tag))
-    }
+    pub unsafe fn untag_2(self, tag: CppHeapPointerTag) -> usize { self.untag(TagRange::with_last(tag, tag)) }
 
     #[inline]
-    pub unsafe fn internal_ExtractEvacuationEntryHandleLocation_const_38cdb(self) -> usize {
-        self.Untag(Self::internal_kEvacuationEntryTag_39b0a)
-    }
+    pub unsafe fn extract_evacuation_entry_handle_location(self) -> usize { self.untag_2(Self::EVACUATION_ENTRY_TAG) }
 }
 
-impl TaggedPayload<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme> {
-    pub const internal_kTagShift_26930: usize =
-        ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme::kTagShift;
+impl TaggedPayload<ExternalPointerTablePayloadTaggingScheme> {
+    pub const TAG_SHIFT: usize = ExternalPointerTablePayloadTaggingScheme::TAG_SHIFT;
 
-    pub const internal_kPayloadShift_13cbe: usize =
-        ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme::kPayloadShift;
+    pub const PAYLOAD_SHIFT: usize = ExternalPointerTablePayloadTaggingScheme::PAYLOAD_SHIFT;
 
-    pub const internal_kPayloadMask_3c905: usize =
-        ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme::kPayloadMask;
+    pub const PAYLOAD_MASK: usize = ExternalPointerTablePayloadTaggingScheme::PAYLOAD_MASK;
 
-    pub const internal_kTagMask_cbbd2: usize =
-        ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme::kTagMask;
+    pub const TAG_MASK: usize = ExternalPointerTablePayloadTaggingScheme::TAG_MASK;
 
-    pub const internal_kMarkBit_fed9b: usize =
-        ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme::kMarkBit;
+    pub const MARK_BIT: usize = ExternalPointerTablePayloadTaggingScheme::MARK_BIT;
 
-    pub const internal_kTagAndMarkBitMask_819d8: usize = Self::internal_kTagMask_cbbd2 | Self::internal_kMarkBit_fed9b;
+    pub const TAG_AND_MARK_BIT_MASK: usize = Self::TAG_MASK | Self::MARK_BIT;
 
-    pub const internal_kFreeEntryTag_f5229: ExternalPointerTag =
-        ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme::kFreeEntryTag;
+    pub const FREE_ENTRY_TAG: ExternalPointerTag = ExternalPointerTablePayloadTaggingScheme::FREE_ENTRY_TAG;
 
-    pub const internal_kEvacuationEntryTag_1caf8: ExternalPointerTag =
-        ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme::kEvacuationEntryTag;
+    pub const EVACUATION_ENTRY_TAG: ExternalPointerTag = ExternalPointerTablePayloadTaggingScheme::EVACUATION_ENTRY_TAG;
 
     #[inline]
-    pub unsafe fn Untag_ExternalPointerTagRange(self, tag_range: TagRange) -> usize {
-        if crate::include::v8_internal::ExternalPointerCanBeEmpty(tag_range) {
+    pub unsafe fn untag(self, tag_range: TagRange) -> usize {
+        if v8_internal::external_pointer_can_be_empty(tag_range) {
             // TODO(saelo): use well-known null entries per type tag instead of a
             // generic null entry. Then this logic can be removed entirely.
-            self.UntagAllowNullHandle::<{ Self::internal_kTagMask_cbbd2 }, { Self::internal_kTagShift_26930 }, { Self::internal_kPayloadMask_3c905 }, { Self::internal_kPayloadShift_13cbe }>(tag_range)
+            self.untag_allow_null_handle::<{ Self::TAG_MASK }, { Self::TAG_SHIFT }, { Self::PAYLOAD_MASK }, { Self::PAYLOAD_SHIFT }>(tag_range)
         } else {
-            self.UntagDisallowNullHandle::<{ Self::internal_kTagMask_cbbd2 }, { Self::internal_kTagShift_26930 }, { Self::internal_kPayloadMask_3c905 }, { Self::internal_kPayloadShift_13cbe }>(tag_range)
+            self.untag_disallow_null_handle::<{ Self::TAG_MASK }, { Self::TAG_SHIFT }, { Self::PAYLOAD_MASK }, { Self::PAYLOAD_SHIFT }>(tag_range)
         }
     }
 
     #[inline]
-    pub unsafe fn Untag_ExternalPointerTag(self, tag: ExternalPointerTag) -> usize {
-        self.Untag_ExternalPointerTagRange(TagRange::new_T(tag, tag))
-    }
+    pub unsafe fn untag_2(self, tag: ExternalPointerTag) -> usize { self.untag(TagRange::with_last(tag, tag)) }
 
     #[inline]
-    pub unsafe fn internal_ExtractEvacuationEntryHandleLocation_const_dd3ea(self) -> usize {
-        self.Untag_ExternalPointerTag(Self::internal_kEvacuationEntryTag_1caf8)
-    }
+    pub unsafe fn extract_evacuation_entry_handle_location(self) -> usize { self.untag_2(Self::EVACUATION_ENTRY_TAG) }
 }
 
-impl TaggedPayload<TrustedPointerTableEntry_TrustedPointerTaggingScheme> {
-    pub const internal_kTagShift_0bc9d: usize = TrustedPointerTableEntry_TrustedPointerTaggingScheme::kTagShift;
+impl TaggedPayload<TrustedPointerTaggingScheme> {
+    pub const TAG_SHIFT: usize = TrustedPointerTaggingScheme::TAG_SHIFT;
 
-    pub const internal_kPayloadShift_f19e0: usize = TrustedPointerTableEntry_TrustedPointerTaggingScheme::kPayloadShift;
+    pub const PAYLOAD_SHIFT: usize = TrustedPointerTaggingScheme::PAYLOAD_SHIFT;
 
-    pub const internal_kPayloadMask_4b716: usize = TrustedPointerTableEntry_TrustedPointerTaggingScheme::kPayloadMask;
+    pub const PAYLOAD_MASK: usize = TrustedPointerTaggingScheme::PAYLOAD_MASK;
 
-    pub const internal_kTagMask_bf561: usize = TrustedPointerTableEntry_TrustedPointerTaggingScheme::kTagMask;
+    pub const TAG_MASK: usize = TrustedPointerTaggingScheme::TAG_MASK;
 
-    pub const internal_kMarkBit_9e23b: usize = TrustedPointerTableEntry_TrustedPointerTaggingScheme::kMarkBit;
+    pub const MARK_BIT: usize = TrustedPointerTaggingScheme::MARK_BIT;
 
-    pub const internal_kTagAndMarkBitMask_733ab: usize = Self::internal_kTagMask_bf561 | Self::internal_kMarkBit_9e23b;
+    pub const TAG_AND_MARK_BIT_MASK: usize = Self::TAG_MASK | Self::MARK_BIT;
 
-    pub const internal_kFreeEntryTag_fd41d: TrustedPointerTag =
-        TrustedPointerTableEntry_TrustedPointerTaggingScheme::kFreeEntryTag;
+    pub const FREE_ENTRY_TAG: TrustedPointerTag = TrustedPointerTaggingScheme::FREE_ENTRY_TAG;
 
-    pub const internal_kEvacuationEntryTag_c5c4c: TrustedPointerTag =
-        TrustedPointerTableEntry_TrustedPointerTaggingScheme::kEvacuationEntryTag;
+    pub const EVACUATION_ENTRY_TAG: TrustedPointerTag = TrustedPointerTaggingScheme::EVACUATION_ENTRY_TAG;
 
     #[inline]
-    pub unsafe fn Untag_TrustedPointerTagRange(self, tag_range: TagRange) -> usize {
-        if crate::src::sandbox::trusted_pointer_tag::ExternalPointerCanBeEmpty(tag_range) {
+    pub unsafe fn untag(self, tag_range: TagRange) -> usize {
+        if trusted_pointer_tag::external_pointer_can_be_empty(tag_range) {
             // TODO(saelo): use well-known null entries per type tag instead of a
             // generic null entry. Then this logic can be removed entirely.
-            self.UntagAllowNullHandle::<{ Self::internal_kTagMask_bf561 }, { Self::internal_kTagShift_0bc9d }, { Self::internal_kPayloadMask_4b716 }, { Self::internal_kPayloadShift_f19e0 }>(tag_range)
+            self.untag_allow_null_handle::<{ Self::TAG_MASK }, { Self::TAG_SHIFT }, { Self::PAYLOAD_MASK }, { Self::PAYLOAD_SHIFT }>(tag_range)
         } else {
-            self.UntagDisallowNullHandle::<{ Self::internal_kTagMask_bf561 }, { Self::internal_kTagShift_0bc9d }, { Self::internal_kPayloadMask_4b716 }, { Self::internal_kPayloadShift_f19e0 }>(tag_range)
+            self.untag_disallow_null_handle::<{ Self::TAG_MASK }, { Self::TAG_SHIFT }, { Self::PAYLOAD_MASK }, { Self::PAYLOAD_SHIFT }>(tag_range)
         }
     }
 
     #[inline]
-    pub unsafe fn Untag_TrustedPointerTag(self, tag: TrustedPointerTag) -> usize {
-        self.Untag_TrustedPointerTagRange(TagRange::new_T(tag, tag))
+    pub unsafe fn untag_2(self, tag: TrustedPointerTag) -> usize { self.untag(TagRange::with_last(tag, tag)) }
+
+    #[inline]
+    pub unsafe fn set_tag(this: *mut Self, tag: TrustedPointerTag) {
+        (*this).encoded_word = ((*this).encoded_word & !Self::TAG_MASK) | ((tag as usize) << Self::TAG_SHIFT);
     }
 
     #[inline]
-    pub unsafe fn SetTag(this: *mut Self, tag: TrustedPointerTag) {
-        (*this).encoded_word_ = ((*this).encoded_word_ & !Self::internal_kTagMask_bf561)
-            | ((tag as usize) << Self::internal_kTagShift_0bc9d);
+    pub unsafe fn contains_freelist_link(self) -> bool {
+        self.is_tagged_with::<{ Self::TAG_MASK }, { Self::TAG_SHIFT }>(Self::FREE_ENTRY_TAG)
     }
 
     #[inline]
-    pub unsafe fn ContainsFreelistLink(self) -> bool {
-        self.IsTaggedWith::<{ Self::internal_kTagMask_bf561 }, { Self::internal_kTagShift_0bc9d }>(
-            Self::internal_kFreeEntryTag_fd41d,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn ContainsPointer(self) -> bool {
-        !self.ContainsFreelistLink() && !self.ContainsEvacuationEntry::<{ Self::internal_kTagMask_bf561 }, { Self::internal_kTagShift_0bc9d }, { Self::internal_kEvacuationEntryTag_c5c4c }>()
+    pub unsafe fn contains_pointer(self) -> bool {
+        !self.contains_freelist_link()
+            && !self
+                .contains_evacuation_entry::<{ Self::TAG_MASK }, { Self::TAG_SHIFT }, { Self::EVACUATION_ENTRY_TAG }>()
     }
 }
 
 impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
     #[inline]
     pub unsafe fn new<const N: usize, const M: usize>(pointer: usize, tag: u16) -> Self {
-        Self { encoded_word_: Self::Tag::<N, M>(pointer, tag), _of: std::marker::PhantomData }
+        Self { encoded_word: Self::tag::<N, M>(pointer, tag), _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn Tag<const N: usize, const M: usize>(pointer: usize, tag: u16) -> usize {
+    pub unsafe fn tag<const N: usize, const M: usize>(pointer: usize, tag: u16) -> usize {
         (pointer << N) | ((tag as usize) << M)
     }
 
     #[inline]
-    pub unsafe fn CheckTag<const N: usize, const M: usize>(content: usize, tag_range: TagRange) -> bool {
+    pub unsafe fn check_tag<const N: usize, const M: usize>(content: usize, tag_range: TagRange) -> bool {
         // TODO(saelo): we should probably also check that the bits that are neither
         // part of the tag nor the payload are zero.
         let tag = ((content & N) >> M) as u16;
-        tag_range.internal_Contains_T_const_a3e8b(tag)
+        tag_range.contains(tag)
     }
 
     #[inline]
-    pub unsafe fn UntagAllowNullHandle<const N: usize, const M: usize, const K: usize, const L: usize>(
+    pub unsafe fn untag_allow_null_handle<const N: usize, const M: usize, const K: usize, const L: usize>(
         self,
         tag_range: TagRange,
     ) -> usize {
-        let content = self.encoded_word_;
-        if Self::CheckTag::<N, M>(content, tag_range) { (content & K) >> L } else { kNullAddress }
+        let content = self.encoded_word;
+        if Self::check_tag::<N, M>(content, tag_range) { (content & K) >> L } else { NULL_ADDRESS }
     }
 
     #[inline]
-    pub unsafe fn UntagDisallowNullHandle<const N: usize, const M: usize, const K: usize, const L: usize>(
+    pub unsafe fn untag_disallow_null_handle<const N: usize, const M: usize, const K: usize, const L: usize>(
         self,
         tag_range: TagRange,
     ) -> usize {
-        let content = self.encoded_word_;
-        rt::check!(Self::CheckTag::<N, M>(content, tag_range), V8_Fatal, c"CheckTag(content, tag_range)");
+        let content = self.encoded_word;
+        sbxcheck!(Self::check_tag::<N, M>(content, tag_range), c"CheckTag(content, tag_range)");
         (content & K) >> L
     }
 
     #[inline]
-    pub unsafe fn IsTaggedWithTagIn<const N: usize, const M: usize>(self, tag_range: TagRange) -> bool {
-        Self::CheckTag::<N, M>(self.encoded_word_, tag_range)
+    pub unsafe fn is_tagged_with_tag_in<const N: usize, const M: usize>(self, tag_range: TagRange) -> bool {
+        Self::check_tag::<N, M>(self.encoded_word, tag_range)
     }
 
     #[inline]
-    pub unsafe fn IsTaggedWith<const N: usize, const M: usize>(self, tag: u16) -> bool {
-        self.IsTaggedWithTagIn::<N, M>(TagRange::new(tag))
+    pub unsafe fn is_tagged_with<const N: usize, const M: usize>(self, tag: u16) -> bool {
+        self.is_tagged_with_tag_in::<N, M>(TagRange::new(tag))
     }
 
     #[inline]
-    pub unsafe fn SetMarkBit<const N: usize>(this: *mut Self) { (*this).encoded_word_ |= N; }
+    pub unsafe fn set_mark_bit<const N: usize>(this: *mut Self) { (*this).encoded_word |= N; }
 
     #[inline]
-    pub unsafe fn ClearMarkBit<const N: usize>(this: *mut Self) { (*this).encoded_word_ &= !N; }
+    pub unsafe fn clear_mark_bit<const N: usize>(this: *mut Self) { (*this).encoded_word &= !N; }
 
     #[inline]
-    pub unsafe fn HasMarkBitSet<const N: usize>(self) -> bool { (self.encoded_word_ & N) != 0 }
+    pub unsafe fn has_mark_bit_set<const N: usize>(self) -> bool { (self.encoded_word & N) != 0 }
 
     /// Extracts the freelist pointer if this entry is a freelist entry.
     #[inline]
-    pub unsafe fn ExtractFreelistLink<const N: usize, const M: usize, const K: u16, const L: usize, const N2: usize>(
+    pub unsafe fn extract_freelist_link<
+        const N: usize,
+        const M: usize,
+        const K: u16,
+        const L: usize,
+        const N2: usize,
+    >(
         self,
-    ) -> __Cr_optional_15d95<u32> {
-        if self.IsTaggedWith::<N, M>(K) {
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(((self.encoded_word_ & L) >> N2) as u32)
+    ) -> optional<u32> {
+        if self.is_tagged_with::<N, M>(K) {
+            optional::<u32>::from_v(((self.encoded_word & L) >> N2) as u32)
         } else {
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt)
+            optional::<u32>::from_nullopt_t_u32(NULLOPT)
         }
     }
 
     #[inline]
-    pub unsafe fn ExtractTag<const N: usize, const M: usize>(self) -> u16 { ((self.encoded_word_ & N) >> M) as u16 }
+    pub unsafe fn extract_tag<const N: usize, const M: usize>(self) -> u16 { ((self.encoded_word & N) >> M) as u16 }
 
     #[inline]
-    pub unsafe fn ContainsEvacuationEntry<const N: usize, const M: usize, const K: u16>(self) -> bool {
-        self.IsTaggedWith::<N, M>(K)
+    pub unsafe fn contains_evacuation_entry<const N: usize, const M: usize, const K: u16>(self) -> bool {
+        self.is_tagged_with::<N, M>(K)
     }
 }

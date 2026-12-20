@@ -4,130 +4,103 @@
 //
 // From test/unittests/heap/list-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_3ad1_d587063878a43ad1, __Cr_unique_ptr_a35d_4a35d, make_unique_T_712, unique_ptr_2b22,
-    unique_ptr_64de, unique_ptr_bed1,
+use crate::lib::memory::{
+    UniquePtrListInsertAtHeadAndRemoveTest, UniquePtrListInsertAtTailAndRemoveTest,
+    UniquePtrListInsertMultipleAtHeadAndRemoveFromHeadTest, UniquePtrListInsertMultipleAtTailAndRemoveFromMiddleTest,
+    UniquePtrListInsertMultipleAtTailAndRemoveFromTailTest, allocator, make_unique,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
+use crate::src::heap::mutable_page;
 use crate::src::heap::list::{List, ListNode};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
-    GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
+    get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestChunk {
-    pub list_node_: ListNode<TestChunk>,
+    pub list_node: ListNode<TestChunk>,
 }
 
 impl TestChunk {
     #[inline]
-    pub unsafe fn new() -> Self { Self { list_node_: ListNode::<Self>::new() } }
+    pub unsafe fn new() -> Self { Self { list_node: ListNode::<Self>::new() } }
 
     #[inline]
-    pub unsafe fn list_node(this: *mut Self) -> *mut ListNode<Self> { &raw mut (*this).list_node_ }
+    pub unsafe fn list_node(this: *mut Self) -> *mut ListNode<Self> { &raw mut (*this).list_node }
 
     #[inline]
-    pub unsafe fn list_node_const(this: *const Self) -> *const ListNode<Self> { &raw const (*this).list_node_ }
+    pub unsafe fn list_node_const(this: *const Self) -> *const ListNode<Self> { &raw const (*this).list_node }
+}
+
+impl mutable_page::ListNode for TestChunk {
+    #[inline(always)]
+    unsafe fn list_node(this: *mut Self) -> *mut ListNode<TestChunk> { TestChunk::list_node(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct List_InsertAtTailAndRemove_Test {
+pub struct ListInsertAtTailAndRemoveTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct List_InsertAtTailAndRemove_Test_vtable {
-    pub destroy: unsafe fn(*mut List_InsertAtTailAndRemove_Test),
-    pub delete: unsafe fn(*mut List_InsertAtTailAndRemove_Test),
-    pub SetUp: unsafe fn(*mut List_InsertAtTailAndRemove_Test),
-    pub TearDown: unsafe fn(*mut List_InsertAtTailAndRemove_Test),
-    pub TestBody: unsafe fn(*mut List_InsertAtTailAndRemove_Test),
-    pub Setup: unsafe fn(*mut List_InsertAtTailAndRemove_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static List_InsertAtTailAndRemove_Test_VTABLE: rt::Const<(rt::VTable<List_InsertAtTailAndRemove_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: List_InsertAtTailAndRemove_Test_vtable {
-            destroy: List_InsertAtTailAndRemove_Test::dtor,
-            delete: |p0| unsafe {
-                List_InsertAtTailAndRemove_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: List_InsertAtTailAndRemove_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl List_InsertAtTailAndRemove_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const List_InsertAtTailAndRemove_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl ListInsertAtTailAndRemoveTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut list = List::<TestChunk>::new();
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(List::<TestChunk>::empty(&raw const list)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            __size_: 42,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size: 42,
                             _of: std::marker::PhantomData,
                         },
                         21,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"list.Empty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
@@ -137,214 +110,220 @@ impl List_InsertAtTailAndRemove_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                         22,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let mut t1 = TestChunk::new();
-        List::<TestChunk>::PushBack(&raw mut list, &raw mut t1);
+        List::<TestChunk>::push_back(&raw mut list, &raw mut t1);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(List::<TestChunk>::empty(&raw const list)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_11, basic_string<i8>);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            __size_: 42,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size: 42,
                             _of: std::marker::PhantomData,
                         },
                         25,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_11.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"list.Empty()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_11.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &1,
                 &List::<TestChunk>::size(&raw const list),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_14.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                         26,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_14.live(), a_13);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Contains(
-                    &raw const list,
-                    &raw const t1,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(List::<TestChunk>::contains(
+                        &raw const list,
+                        &raw const t1
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_18, basic_string<i8>);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_17.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            __size_: 42,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size: 42,
                             _of: std::marker::PhantomData,
                         },
                         27,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_18.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"list.Contains(&t1)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_18.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        List::<TestChunk>::Remove(&raw mut list, &raw mut t1);
+        List::<TestChunk>::remove(&raw mut list, &raw mut t1);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
-                expected_result: true,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(List::<TestChunk>::empty(&raw const list)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_22, basic_string<i8>);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            __size_: 42,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size: 42,
                             _of: std::marker::PhantomData,
                         },
                         29,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_22.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"list.Empty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_22.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &0,
                 &List::<TestChunk>::size(&raw const list),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_23, Message);
-                    rt::temp!(t_25, AssertHelper);
-                    Message::ctor(t_23.p());
-                    let a_24 = t_23.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_25.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                         30,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_25.live(), a_24);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static List_InsertAtTailAndRemove_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_List_InsertAtTailAndRemove_Test_test_info_() {
-    *List_InsertAtTailAndRemove_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_a35d_4a35d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrListInsertAtTailAndRemoveTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InsertAtTailAndRemove".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -355,114 +334,115 @@ pub unsafe fn start_List_InsertAtTailAndRemove_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                 19,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                 19,
             ),
-            __Cr_unique_ptr_a35d_4a35d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<List_InsertAtTailAndRemove_Test>>(TestFactoryImpl::<
-                    List_InsertAtTailAndRemove_Test,
-                >::internal_new_1e024(
-                ));
+            UniquePtrListInsertAtTailAndRemoveTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ListInsertAtTailAndRemoveTest>>(
+                    TestFactoryImplVtable::<ListInsertAtTailAndRemoveTest>::new_list_insert_at_tail_and_remove_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl List_InsertAtTailAndRemove_Test {
+impl ListInsertAtTailAndRemoveTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const LIST_INSERT_AT_TAIL_AND_REMOVE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct List_InsertAtHeadAndRemove_Test {
-    pub base: Test,
+pub struct ListInsertAtTailAndRemoveTestVtable {
+    pub destroy: unsafe fn(*mut ListInsertAtTailAndRemoveTest),
+    pub delete: unsafe fn(*mut ListInsertAtTailAndRemoveTest),
+    pub set_up: unsafe fn(*mut ListInsertAtTailAndRemoveTest),
+    pub tear_down: unsafe fn(*mut ListInsertAtTailAndRemoveTest),
+    pub test_body: unsafe fn(*mut ListInsertAtTailAndRemoveTest),
+    pub setup: unsafe fn(*mut ListInsertAtTailAndRemoveTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct List_InsertAtHeadAndRemove_Test_vtable {
-    pub destroy: unsafe fn(*mut List_InsertAtHeadAndRemove_Test),
-    pub delete: unsafe fn(*mut List_InsertAtHeadAndRemove_Test),
-    pub SetUp: unsafe fn(*mut List_InsertAtHeadAndRemove_Test),
-    pub TearDown: unsafe fn(*mut List_InsertAtHeadAndRemove_Test),
-    pub TestBody: unsafe fn(*mut List_InsertAtHeadAndRemove_Test),
-    pub Setup: unsafe fn(*mut List_InsertAtHeadAndRemove_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static List_InsertAtHeadAndRemove_Test_VTABLE: rt::Const<(rt::VTable<List_InsertAtHeadAndRemove_Test_vtable>,)> =
+pub static LIST_INSERT_AT_TAIL_AND_REMOVE_TEST_VTABLE: rt::Const<(rt::VTable<ListInsertAtTailAndRemoveTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: List_InsertAtHeadAndRemove_Test_vtable {
-            destroy: List_InsertAtHeadAndRemove_Test::dtor,
+        slots: ListInsertAtTailAndRemoveTestVtable {
+            destroy: ListInsertAtTailAndRemoveTest::destroy,
             delete: |p0| unsafe {
-                List_InsertAtHeadAndRemove_Test::dtor(p0);
+                ListInsertAtTailAndRemoveTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: List_InsertAtHeadAndRemove_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: ListInsertAtTailAndRemoveTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl List_InsertAtHeadAndRemove_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const List_InsertAtHeadAndRemove_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ListInsertAtHeadAndRemoveTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl ListInsertAtHeadAndRemoveTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut list = List::<TestChunk>::new();
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(List::<TestChunk>::empty(&raw const list)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            __size_: 42,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size: 42,
                             _of: std::marker::PhantomData,
                         },
                         35,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"list.Empty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
@@ -472,174 +452,178 @@ impl List_InsertAtHeadAndRemove_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                         36,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let mut t1 = TestChunk::new();
-        List::<TestChunk>::PushFront(&raw mut list, &raw mut t1);
+        List::<TestChunk>::push_front(&raw mut list, &raw mut t1);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(List::<TestChunk>::empty(&raw const list)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_11, basic_string<i8>);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            __size_: 42,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size: 42,
                             _of: std::marker::PhantomData,
                         },
                         39,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_11.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"list.Empty()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_11.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &1,
                 &List::<TestChunk>::size(&raw const list),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_14.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                         40,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_14.live(), a_13);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        List::<TestChunk>::Remove(&raw mut list, &raw mut t1);
+        List::<TestChunk>::remove(&raw mut list, &raw mut t1);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(List::<TestChunk>::empty(&raw const list)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_18, basic_string<i8>);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_17.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            __size_: 42,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size: 42,
                             _of: std::marker::PhantomData,
                         },
                         42,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_18.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"list.Empty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_18.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &0,
                 &List::<TestChunk>::size(&raw const list),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                         43,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static List_InsertAtHeadAndRemove_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LIST_INSERT_AT_HEAD_AND_REMOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_List_InsertAtHeadAndRemove_Test_test_info_() {
-    *List_InsertAtHeadAndRemove_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_list_insert_at_head_and_remove_test_test_info() {
+    *LIST_INSERT_AT_HEAD_AND_REMOVE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_64de);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrListInsertAtHeadAndRemoveTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InsertAtHeadAndRemove".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -650,117 +634,115 @@ pub unsafe fn start_List_InsertAtHeadAndRemove_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                 33,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                 33,
             ),
-            unique_ptr_64de::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<List_InsertAtHeadAndRemove_Test>>(TestFactoryImpl::<
-                    List_InsertAtHeadAndRemove_Test,
-                >::internal_new_58722(
-                ));
+            UniquePtrListInsertAtHeadAndRemoveTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ListInsertAtHeadAndRemoveTest>>(
+                    TestFactoryImplVtable::<ListInsertAtHeadAndRemoveTest>::new_list_insert_at_head_and_remove_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl List_InsertAtHeadAndRemove_Test {
+impl ListInsertAtHeadAndRemoveTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const LIST_INSERT_AT_HEAD_AND_REMOVE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct List_InsertMultipleAtTailAndRemoveFromTail_Test {
+pub struct ListInsertAtHeadAndRemoveTestVtable {
+    pub destroy: unsafe fn(*mut ListInsertAtHeadAndRemoveTest),
+    pub delete: unsafe fn(*mut ListInsertAtHeadAndRemoveTest),
+    pub set_up: unsafe fn(*mut ListInsertAtHeadAndRemoveTest),
+    pub tear_down: unsafe fn(*mut ListInsertAtHeadAndRemoveTest),
+    pub test_body: unsafe fn(*mut ListInsertAtHeadAndRemoveTest),
+    pub setup: unsafe fn(*mut ListInsertAtHeadAndRemoveTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static LIST_INSERT_AT_HEAD_AND_REMOVE_TEST_VTABLE: rt::Const<(rt::VTable<ListInsertAtHeadAndRemoveTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ListInsertAtHeadAndRemoveTestVtable {
+            destroy: ListInsertAtHeadAndRemoveTest::destroy,
+            delete: |p0| unsafe {
+                ListInsertAtHeadAndRemoveTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: ListInsertAtHeadAndRemoveTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ListInsertMultipleAtTailAndRemoveFromTailTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct List_InsertMultipleAtTailAndRemoveFromTail_Test_vtable {
-    pub destroy: unsafe fn(*mut List_InsertMultipleAtTailAndRemoveFromTail_Test),
-    pub delete: unsafe fn(*mut List_InsertMultipleAtTailAndRemoveFromTail_Test),
-    pub SetUp: unsafe fn(*mut List_InsertMultipleAtTailAndRemoveFromTail_Test),
-    pub TearDown: unsafe fn(*mut List_InsertMultipleAtTailAndRemoveFromTail_Test),
-    pub TestBody: unsafe fn(*mut List_InsertMultipleAtTailAndRemoveFromTail_Test),
-    pub Setup:
-        unsafe fn(*mut List_InsertMultipleAtTailAndRemoveFromTail_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static List_InsertMultipleAtTailAndRemoveFromTail_Test_VTABLE: rt::Const<(
-    rt::VTable<List_InsertMultipleAtTailAndRemoveFromTail_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: List_InsertMultipleAtTailAndRemoveFromTail_Test_vtable {
-        destroy: List_InsertMultipleAtTailAndRemoveFromTail_Test::dtor,
-        delete: |p0| unsafe {
-            List_InsertMultipleAtTailAndRemoveFromTail_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: List_InsertMultipleAtTailAndRemoveFromTail_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const List_InsertMultipleAtTailAndRemoveFromTail_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl ListInsertMultipleAtTailAndRemoveFromTailTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut list = List::<TestChunk>::new();
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(List::<TestChunk>::empty(&raw const list)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            __size_: 42,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size: 42,
                             _of: std::marker::PhantomData,
                         },
                         48,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"list.Empty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
@@ -770,254 +752,257 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                         49,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let kSize: usize = 10;
+        let size: usize = 10;
         rt::local!(chunks, [TestChunk; 10]);
         rt::construct_array(chunks as *mut TestChunk, rt::len(chunks), |e_8| *e_8 = TestChunk::new());
-        for i in 0..kSize {
-            List::<TestChunk>::PushBack(&raw mut list, (chunks as *mut TestChunk).add(i));
+        for i in 0..size {
+            List::<TestChunk>::push_back(&raw mut list, (chunks as *mut TestChunk).add(i));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<TestChunk>(
+                EqHelper::compare::<*mut TestChunk, *mut TestChunk>(
                     &raw mut gtest_ar,
                     c"list.back()".as_ptr(),
                     c"&chunks[i]".as_ptr(),
                     &List::<TestChunk>::back(&raw mut list),
                     &(chunks as *mut TestChunk).add(i),
                 );
-                let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_9, Message);
-                        rt::temp!(t_11, AssertHelper);
-                        Message::ctor(t_9.p());
-                        let a_10 = t_9.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_11.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             54,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_11.live(), a_10);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"i + 1".as_ptr(),
                     c"list.size()".as_ptr(),
                     &(i + 1),
                     &List::<TestChunk>::size(&raw const list),
                 );
-                let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_12, Message);
-                        rt::temp!(t_14, AssertHelper);
-                        Message::ctor(t_12.p());
-                        let a_13 = t_12.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_14.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             55,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_14.live(), a_13);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"kSize".as_ptr(),
                 c"list.size()".as_ptr(),
-                &raw const kSize,
+                &raw const size,
                 &List::<TestChunk>::size(&raw const list),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_17.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                         57,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let mut i = kSize - 1;
+        let mut i = size - 1;
         while i > 0 {
-            List::<TestChunk>::Remove(&raw mut list, (chunks as *mut TestChunk).add(i));
+            List::<TestChunk>::remove(&raw mut list, (chunks as *mut TestChunk).add(i));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<TestChunk>(
+                EqHelper::compare::<*mut TestChunk, *mut TestChunk>(
                     &raw mut gtest_ar,
                     c"list.back()".as_ptr(),
                     c"&chunks[i - 1]".as_ptr(),
                     &List::<TestChunk>::back(&raw mut list),
                     &(chunks as *mut TestChunk).add(i.wrapping_sub(1)),
                 );
-                let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_18, Message);
-                        rt::temp!(t_20, AssertHelper);
-                        Message::ctor(t_18.p());
-                        let a_19 = t_18.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_20.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             60,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_20.live(), a_19);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"i".as_ptr(),
                     c"list.size()".as_ptr(),
                     &raw const i,
                     &List::<TestChunk>::size(&raw const list),
                 );
-                let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_21, Message);
-                        rt::temp!(t_23, AssertHelper);
-                        Message::ctor(t_21.p());
-                        let a_22 = t_21.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_23.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             61,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_23.live(), a_22);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             i = i.wrapping_sub(1);
         }
-        List::<TestChunk>::Remove(&raw mut list, &raw mut (*chunks)[0]);
+        List::<TestChunk>::remove(&raw mut list, &raw mut (*chunks)[0]);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(List::<TestChunk>::empty(&raw const list)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_24, Message);
-                    rt::temp!(t_27, basic_string<i8>);
-                    rt::temp!(t_26, AssertHelper);
-                    Message::ctor(t_24.p());
-                    let a_25 = t_24.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_26.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            __size_: 42,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size: 42,
                             _of: std::marker::PhantomData,
                         },
                         65,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_27.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"list.Empty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_27.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_26.live(), a_25);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &0,
                 &List::<TestChunk>::size(&raw const list),
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                         66,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static List_InsertMultipleAtTailAndRemoveFromTail_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LIST_INSERT_MULTIPLE_AT_TAIL_AND_REMOVE_FROM_TAIL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_List_InsertMultipleAtTailAndRemoveFromTail_Test_test_info_() {
-    *List_InsertMultipleAtTailAndRemoveFromTail_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_list_insert_multiple_at_tail_and_remove_from_tail_test_test_info() {
+    *LIST_INSERT_MULTIPLE_AT_TAIL_AND_REMOVE_FROM_TAIL_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_3ad1_d587063878a43ad1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrListInsertMultipleAtTailAndRemoveFromTailTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InsertMultipleAtTailAndRemoveFromTail".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1028,116 +1013,115 @@ pub unsafe fn start_List_InsertMultipleAtTailAndRemoveFromTail_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                 46,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                 46,
             ),
-            __Cr_unique_ptr_3ad1_d587063878a43ad1::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<List_InsertMultipleAtTailAndRemoveFromTail_Test>>(
-                    TestFactoryImpl::<List_InsertMultipleAtTailAndRemoveFromTail_Test>::internal_new_9b81e(),
-                );
+            UniquePtrListInsertMultipleAtTailAndRemoveFromTailTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ListInsertMultipleAtTailAndRemoveFromTailTest>>(TestFactoryImplVtable::<ListInsertMultipleAtTailAndRemoveFromTailTest>::new_list_insert_multiple_at_tail_and_remove_from_tail_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
+impl ListInsertMultipleAtTailAndRemoveFromTailTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const LIST_INSERT_MULTIPLE_AT_TAIL_AND_REMOVE_FROM_TAIL_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct List_InsertMultipleAtHeadAndRemoveFromHead_Test {
-    pub base: Test,
+pub struct ListInsertMultipleAtTailAndRemoveFromTailTestVtable {
+    pub destroy: unsafe fn(*mut ListInsertMultipleAtTailAndRemoveFromTailTest),
+    pub delete: unsafe fn(*mut ListInsertMultipleAtTailAndRemoveFromTailTest),
+    pub set_up: unsafe fn(*mut ListInsertMultipleAtTailAndRemoveFromTailTest),
+    pub tear_down: unsafe fn(*mut ListInsertMultipleAtTailAndRemoveFromTailTest),
+    pub test_body: unsafe fn(*mut ListInsertMultipleAtTailAndRemoveFromTailTest),
+    pub setup: unsafe fn(*mut ListInsertMultipleAtTailAndRemoveFromTailTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct List_InsertMultipleAtHeadAndRemoveFromHead_Test_vtable {
-    pub destroy: unsafe fn(*mut List_InsertMultipleAtHeadAndRemoveFromHead_Test),
-    pub delete: unsafe fn(*mut List_InsertMultipleAtHeadAndRemoveFromHead_Test),
-    pub SetUp: unsafe fn(*mut List_InsertMultipleAtHeadAndRemoveFromHead_Test),
-    pub TearDown: unsafe fn(*mut List_InsertMultipleAtHeadAndRemoveFromHead_Test),
-    pub TestBody: unsafe fn(*mut List_InsertMultipleAtHeadAndRemoveFromHead_Test),
-    pub Setup:
-        unsafe fn(*mut List_InsertMultipleAtHeadAndRemoveFromHead_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static List_InsertMultipleAtHeadAndRemoveFromHead_Test_VTABLE: rt::Const<(
-    rt::VTable<List_InsertMultipleAtHeadAndRemoveFromHead_Test_vtable>,
+pub static LIST_INSERT_MULTIPLE_AT_TAIL_AND_REMOVE_FROM_TAIL_TEST_VTABLE: rt::Const<(
+    rt::VTable<ListInsertMultipleAtTailAndRemoveFromTailTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: List_InsertMultipleAtHeadAndRemoveFromHead_Test_vtable {
-        destroy: List_InsertMultipleAtHeadAndRemoveFromHead_Test::dtor,
+    slots: ListInsertMultipleAtTailAndRemoveFromTailTestVtable {
+        destroy: ListInsertMultipleAtTailAndRemoveFromTailTest::destroy,
         delete: |p0| unsafe {
-            List_InsertMultipleAtHeadAndRemoveFromHead_Test::dtor(p0);
+            ListInsertMultipleAtTailAndRemoveFromTailTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: List_InsertMultipleAtHeadAndRemoveFromHead_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ListInsertMultipleAtTailAndRemoveFromTailTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const List_InsertMultipleAtHeadAndRemoveFromHead_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ListInsertMultipleAtHeadAndRemoveFromHeadTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl ListInsertMultipleAtHeadAndRemoveFromHeadTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut list = List::<TestChunk>::new();
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(List::<TestChunk>::empty(&raw const list)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            __size_: 42,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size: 42,
                             _of: std::marker::PhantomData,
                         },
                         71,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"list.Empty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
@@ -1147,254 +1131,257 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                         72,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let kSize: usize = 10;
+        let size: usize = 10;
         rt::local!(chunks, [TestChunk; 10]);
         rt::construct_array(chunks as *mut TestChunk, rt::len(chunks), |e_8| *e_8 = TestChunk::new());
-        for i in 0..kSize {
-            List::<TestChunk>::PushFront(&raw mut list, (chunks as *mut TestChunk).add(i));
+        for i in 0..size {
+            List::<TestChunk>::push_front(&raw mut list, (chunks as *mut TestChunk).add(i));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<TestChunk>(
+                EqHelper::compare::<*mut TestChunk, *mut TestChunk>(
                     &raw mut gtest_ar,
                     c"list.front()".as_ptr(),
                     c"&chunks[i]".as_ptr(),
                     &List::<TestChunk>::front(&raw mut list),
                     &(chunks as *mut TestChunk).add(i),
                 );
-                let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_9, Message);
-                        rt::temp!(t_11, AssertHelper);
-                        Message::ctor(t_9.p());
-                        let a_10 = t_9.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_11.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             77,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_11.live(), a_10);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"i + 1".as_ptr(),
                     c"list.size()".as_ptr(),
                     &(i + 1),
                     &List::<TestChunk>::size(&raw const list),
                 );
-                let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_12, Message);
-                        rt::temp!(t_14, AssertHelper);
-                        Message::ctor(t_12.p());
-                        let a_13 = t_12.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_14.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             78,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_14.live(), a_13);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"kSize".as_ptr(),
                 c"list.size()".as_ptr(),
-                &raw const kSize,
+                &raw const size,
                 &List::<TestChunk>::size(&raw const list),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_17.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                         80,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let mut i = kSize - 1;
+        let mut i = size - 1;
         while i > 0 {
-            List::<TestChunk>::Remove(&raw mut list, (chunks as *mut TestChunk).add(i));
+            List::<TestChunk>::remove(&raw mut list, (chunks as *mut TestChunk).add(i));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<TestChunk>(
+                EqHelper::compare::<*mut TestChunk, *mut TestChunk>(
                     &raw mut gtest_ar,
                     c"list.front()".as_ptr(),
                     c"&chunks[i - 1]".as_ptr(),
                     &List::<TestChunk>::front(&raw mut list),
                     &(chunks as *mut TestChunk).add(i.wrapping_sub(1)),
                 );
-                let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_18, Message);
-                        rt::temp!(t_20, AssertHelper);
-                        Message::ctor(t_18.p());
-                        let a_19 = t_18.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_20.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             83,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_20.live(), a_19);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"i".as_ptr(),
                     c"list.size()".as_ptr(),
                     &raw const i,
                     &List::<TestChunk>::size(&raw const list),
                 );
-                let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_21, Message);
-                        rt::temp!(t_23, AssertHelper);
-                        Message::ctor(t_21.p());
-                        let a_22 = t_21.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_23.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             84,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_23.live(), a_22);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             i = i.wrapping_sub(1);
         }
-        List::<TestChunk>::Remove(&raw mut list, &raw mut (*chunks)[0]);
+        List::<TestChunk>::remove(&raw mut list, &raw mut (*chunks)[0]);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(List::<TestChunk>::empty(&raw const list)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_24, Message);
-                    rt::temp!(t_27, basic_string<i8>);
-                    rt::temp!(t_26, AssertHelper);
-                    Message::ctor(t_24.p());
-                    let a_25 = t_24.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_26.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            __size_: 42,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size: 42,
                             _of: std::marker::PhantomData,
                         },
                         87,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_27.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"list.Empty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_27.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_26.live(), a_25);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &0,
                 &List::<TestChunk>::size(&raw const list),
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                         88,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static List_InsertMultipleAtHeadAndRemoveFromHead_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LIST_INSERT_MULTIPLE_AT_HEAD_AND_REMOVE_FROM_HEAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_List_InsertMultipleAtHeadAndRemoveFromHead_Test_test_info_() {
-    *List_InsertMultipleAtHeadAndRemoveFromHead_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_list_insert_multiple_at_head_and_remove_from_head_test_test_info() {
+    *LIST_INSERT_MULTIPLE_AT_HEAD_AND_REMOVE_FROM_HEAD_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_bed1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrListInsertMultipleAtHeadAndRemoveFromHeadTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InsertMultipleAtHeadAndRemoveFromHead".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1405,116 +1392,115 @@ pub unsafe fn start_List_InsertMultipleAtHeadAndRemoveFromHead_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                 69,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                 69,
             ),
-            unique_ptr_bed1::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<List_InsertMultipleAtHeadAndRemoveFromHead_Test>>(
-                    TestFactoryImpl::<List_InsertMultipleAtHeadAndRemoveFromHead_Test>::internal_new_ef02b(),
-                );
+            UniquePtrListInsertMultipleAtHeadAndRemoveFromHeadTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ListInsertMultipleAtHeadAndRemoveFromHeadTest>>(TestFactoryImplVtable::<ListInsertMultipleAtHeadAndRemoveFromHeadTest>::new_list_insert_multiple_at_head_and_remove_from_head_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
+impl ListInsertMultipleAtHeadAndRemoveFromHeadTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const LIST_INSERT_MULTIPLE_AT_HEAD_AND_REMOVE_FROM_HEAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
-    pub base: Test,
+pub struct ListInsertMultipleAtHeadAndRemoveFromHeadTestVtable {
+    pub destroy: unsafe fn(*mut ListInsertMultipleAtHeadAndRemoveFromHeadTest),
+    pub delete: unsafe fn(*mut ListInsertMultipleAtHeadAndRemoveFromHeadTest),
+    pub set_up: unsafe fn(*mut ListInsertMultipleAtHeadAndRemoveFromHeadTest),
+    pub tear_down: unsafe fn(*mut ListInsertMultipleAtHeadAndRemoveFromHeadTest),
+    pub test_body: unsafe fn(*mut ListInsertMultipleAtHeadAndRemoveFromHeadTest),
+    pub setup: unsafe fn(*mut ListInsertMultipleAtHeadAndRemoveFromHeadTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct List_InsertMultipleAtTailAndRemoveFromMiddle_Test_vtable {
-    pub destroy: unsafe fn(*mut List_InsertMultipleAtTailAndRemoveFromMiddle_Test),
-    pub delete: unsafe fn(*mut List_InsertMultipleAtTailAndRemoveFromMiddle_Test),
-    pub SetUp: unsafe fn(*mut List_InsertMultipleAtTailAndRemoveFromMiddle_Test),
-    pub TearDown: unsafe fn(*mut List_InsertMultipleAtTailAndRemoveFromMiddle_Test),
-    pub TestBody: unsafe fn(*mut List_InsertMultipleAtTailAndRemoveFromMiddle_Test),
-    pub Setup:
-        unsafe fn(*mut List_InsertMultipleAtTailAndRemoveFromMiddle_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static List_InsertMultipleAtTailAndRemoveFromMiddle_Test_VTABLE: rt::Const<(
-    rt::VTable<List_InsertMultipleAtTailAndRemoveFromMiddle_Test_vtable>,
+pub static LIST_INSERT_MULTIPLE_AT_HEAD_AND_REMOVE_FROM_HEAD_TEST_VTABLE: rt::Const<(
+    rt::VTable<ListInsertMultipleAtHeadAndRemoveFromHeadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: List_InsertMultipleAtTailAndRemoveFromMiddle_Test_vtable {
-        destroy: List_InsertMultipleAtTailAndRemoveFromMiddle_Test::dtor,
+    slots: ListInsertMultipleAtHeadAndRemoveFromHeadTestVtable {
+        destroy: ListInsertMultipleAtHeadAndRemoveFromHeadTest::destroy,
         delete: |p0| unsafe {
-            List_InsertMultipleAtTailAndRemoveFromMiddle_Test::dtor(p0);
+            ListInsertMultipleAtHeadAndRemoveFromHeadTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: List_InsertMultipleAtTailAndRemoveFromMiddle_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ListInsertMultipleAtHeadAndRemoveFromHeadTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const List_InsertMultipleAtTailAndRemoveFromMiddle_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ListInsertMultipleAtTailAndRemoveFromMiddleTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl ListInsertMultipleAtTailAndRemoveFromMiddleTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut list = List::<TestChunk>::new();
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(List::<TestChunk>::empty(&raw const list)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            __size_: 42,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size: 42,
                             _of: std::marker::PhantomData,
                         },
                         93,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"list.Empty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
@@ -1524,164 +1510,164 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                         94,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let kSize: usize = 10;
+        let size: usize = 10;
         rt::local!(chunks, [TestChunk; 10]);
         rt::construct_array(chunks as *mut TestChunk, rt::len(chunks), |e_8| *e_8 = TestChunk::new());
-        for i in 0..kSize {
-            List::<TestChunk>::PushBack(&raw mut list, (chunks as *mut TestChunk).add(i));
+        for i in 0..size {
+            List::<TestChunk>::push_back(&raw mut list, (chunks as *mut TestChunk).add(i));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<TestChunk>(
+                EqHelper::compare::<*mut TestChunk, *mut TestChunk>(
                     &raw mut gtest_ar,
                     c"list.back()".as_ptr(),
                     c"&chunks[i]".as_ptr(),
                     &List::<TestChunk>::back(&raw mut list),
                     &(chunks as *mut TestChunk).add(i),
                 );
-                let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_9, Message);
-                        rt::temp!(t_11, AssertHelper);
-                        Message::ctor(t_9.p());
-                        let a_10 = t_9.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_11.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             99,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_11.live(), a_10);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"i + 1".as_ptr(),
                     c"list.size()".as_ptr(),
                     &(i + 1),
                     &List::<TestChunk>::size(&raw const list),
                 );
-                let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_12, Message);
-                        rt::temp!(t_14, AssertHelper);
-                        Message::ctor(t_12.p());
-                        let a_13 = t_12.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_14.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             100,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_14.live(), a_13);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"kSize".as_ptr(),
                 c"list.size()".as_ptr(),
-                &raw const kSize,
+                &raw const size,
                 &List::<TestChunk>::size(&raw const list),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_17.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                         102,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        let mut i = kSize / 2 - 1;
-        let mut j = kSize / 2;
-        while j < kSize {
-            List::<TestChunk>::Remove(&raw mut list, (chunks as *mut TestChunk).add(i));
+        let mut i = size / 2 - 1;
+        let mut j = size / 2;
+        while j < size {
+            List::<TestChunk>::remove(&raw mut list, (chunks as *mut TestChunk).add(i));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"i * 2 + 1".as_ptr(),
                     c"list.size()".as_ptr(),
                     &i.wrapping_mul(2).wrapping_add(1),
                     &List::<TestChunk>::size(&raw const list),
                 );
-                let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_18, Message);
-                        rt::temp!(t_20, AssertHelper);
-                        Message::ctor(t_18.p());
-                        let a_19 = t_18.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_20.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             106,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_20.live(), a_19);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
-            List::<TestChunk>::Remove(&raw mut list, (chunks as *mut TestChunk).add(j));
+            List::<TestChunk>::remove(&raw mut list, (chunks as *mut TestChunk).add(j));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_usize_usize(
+                EqHelper::compare::<usize, usize>(
                     &raw mut gtest_ar,
                     c"i * 2".as_ptr(),
                     c"list.size()".as_ptr(),
                     &i.wrapping_mul(2),
                     &List::<TestChunk>::size(&raw const list),
                 );
-                let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_21, Message);
-                        rt::temp!(t_23, AssertHelper);
-                        Message::ctor(t_21.p());
-                        let a_22 = t_21.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_23.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             108,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_23.live(), a_22);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -1689,91 +1675,94 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
             j += 1;
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(List::<TestChunk>::Empty(&raw const list)),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(List::<TestChunk>::empty(&raw const list)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_24, Message);
-                    rt::temp!(t_27, basic_string<i8>);
-                    rt::temp!(t_26, AssertHelper);
-                    Message::ctor(t_24.p());
-                    let a_25 = t_24.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_26.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
-                            __size_: 42,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
+                            __size: 42,
                             _of: std::marker::PhantomData,
                         },
                         110,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_27.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"list.Empty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_27.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_26.live(), a_25);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"list.size()".as_ptr(),
                 &0,
                 &List::<TestChunk>::size(&raw const list),
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                         111,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static List_InsertMultipleAtTailAndRemoveFromMiddle_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LIST_INSERT_MULTIPLE_AT_TAIL_AND_REMOVE_FROM_MIDDLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_List_InsertMultipleAtTailAndRemoveFromMiddle_Test_test_info_() {
-    *List_InsertMultipleAtTailAndRemoveFromMiddle_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_list_insert_multiple_at_tail_and_remove_from_middle_test_test_info() {
+    *LIST_INSERT_MULTIPLE_AT_TAIL_AND_REMOVE_FROM_MIDDLE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2b22);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrListInsertMultipleAtTailAndRemoveFromMiddleTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InsertMultipleAtTailAndRemoveFromMiddle".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1784,26 +1773,60 @@ pub unsafe fn start_List_InsertMultipleAtTailAndRemoveFromMiddle_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                 91,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                 91,
             ),
-            unique_ptr_2b22::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<List_InsertMultipleAtTailAndRemoveFromMiddle_Test>>(
-                    TestFactoryImpl::<List_InsertMultipleAtTailAndRemoveFromMiddle_Test>::internal_new_53922(),
-                );
+            UniquePtrListInsertMultipleAtTailAndRemoveFromMiddleTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ListInsertMultipleAtTailAndRemoveFromMiddleTest>>(TestFactoryImplVtable::<ListInsertMultipleAtTailAndRemoveFromMiddleTest>::new_list_insert_multiple_at_tail_and_remove_from_middle_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
+impl ListInsertMultipleAtTailAndRemoveFromMiddleTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const LIST_INSERT_MULTIPLE_AT_TAIL_AND_REMOVE_FROM_MIDDLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ListInsertMultipleAtTailAndRemoveFromMiddleTestVtable {
+    pub destroy: unsafe fn(*mut ListInsertMultipleAtTailAndRemoveFromMiddleTest),
+    pub delete: unsafe fn(*mut ListInsertMultipleAtTailAndRemoveFromMiddleTest),
+    pub set_up: unsafe fn(*mut ListInsertMultipleAtTailAndRemoveFromMiddleTest),
+    pub tear_down: unsafe fn(*mut ListInsertMultipleAtTailAndRemoveFromMiddleTest),
+    pub test_body: unsafe fn(*mut ListInsertMultipleAtTailAndRemoveFromMiddleTest),
+    pub setup: unsafe fn(*mut ListInsertMultipleAtTailAndRemoveFromMiddleTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static LIST_INSERT_MULTIPLE_AT_TAIL_AND_REMOVE_FROM_MIDDLE_TEST_VTABLE: rt::Const<(
+    rt::VTable<ListInsertMultipleAtTailAndRemoveFromMiddleTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ListInsertMultipleAtTailAndRemoveFromMiddleTestVtable {
+        destroy: ListInsertMultipleAtTailAndRemoveFromMiddleTest::destroy,
+        delete: |p0| unsafe {
+            ListInsertMultipleAtTailAndRemoveFromMiddleTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ListInsertMultipleAtTailAndRemoveFromMiddleTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

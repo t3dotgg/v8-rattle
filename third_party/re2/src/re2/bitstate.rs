@@ -4,32 +4,29 @@
 //
 // From third_party/re2/src/re2/bitstate.cc
 
-use crate::imports::ctor_i8_ptr_i32_LogSeverity;
-use crate::lib::__string::char_traits::char_traits_i8;
+use crate::imports::construct_with_file_and_severity;
+use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
+use crate::lib::absl::log::internal::log_message::LogMessage;
+use crate::lib::absl::log::internal::voidify::Voidify;
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
-use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
-use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::third_party::re2::src::re2::pod_array::PODArray;
-use crate::third_party::re2::src::re2::prog::{
-    BeginPtr, EndPtr, Prog, Prog_Anchor, Prog_Inst, Prog_MatchKind, kInstAltMatch, kInstByteRange, kInstCapture,
-    kInstEmptyWidth, kInstFail, kInstMatch, kInstNop,
-};
+use crate::third_party::re2::src::re2::prog::{InstOp, Prog, ProgAnchor, ProgInst, ProgMatchKind, begin_ptr, end_ptr};
 
 // Tested by search_test.cc, exhaustive_test.cc, tester.cc
 
-// Prog::SearchBitState is a regular expression search with submatch
+// Prog::search_bit_state is a regular expression search with submatch
 // tracking for small regular expressions and texts.  Similarly to
 // testing/backtrack.cc, it allocates a bitmap with (count of
 // lists) * (length of text) bits to make sure it never explores the
 // same (instruction list, character position) multiple times.  This
 // limits the search to run in time linear in the length of the text.
 //
-// Unlike testing/backtrack.cc, SearchBitState is not recursive
+// Unlike testing/backtrack.cc, search_bit_state is not recursive
 // on the text.
 //
-// SearchBitState is a fast replacement for the NFA code on small
-// regexps and texts when SearchOnePass cannot be used.
+// search_bit_state is a fast replacement for the NFA code on small
+// regexps and texts when search_one_pass cannot be used.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -45,60 +42,62 @@ pub struct Job {
 pub struct BitState {
     /// Search parameters
     /// program being run
-    pub prog_: *mut Prog,
+    pub prog: *mut Prog,
     /// text being searched
-    pub text_: basic_string_view<i8, char_traits_i8>,
+    pub text: basic_string_view<i8, CharTraitsI8>,
     /// greater context of text being searched
-    pub context_: basic_string_view<i8, char_traits_i8>,
+    pub context: basic_string_view<i8, CharTraitsI8>,
     /// whether search is anchored at text.begin()
-    pub anchored_: bool,
+    pub anchored: bool,
     /// whether search wants leftmost-longest match
-    pub longest_: bool,
+    pub longest: bool,
     /// whether match must end at text.end()
-    pub endmatch_: bool,
+    pub endmatch: bool,
     /// submatches to fill in
-    pub submatch_: *mut basic_string_view<i8, char_traits_i8>,
+    pub submatch: *mut basic_string_view<i8, CharTraitsI8>,
     ///   # of submatches to fill in
-    pub nsubmatch_: i32,
+    pub nsubmatch: i32,
     /// bitmap: (list ID, char*) pairs visited
-    pub visited_: PODArray<usize>,
+    pub visited: PODArray<usize>,
     /// capture registers
-    pub cap_: PODArray<*const i8>,
+    pub cap: PODArray<*const i8>,
     /// stack of text positions to explore
-    pub job_: PODArray<Job>,
+    pub job: PODArray<Job>,
     /// stack size
-    pub njob_: i32,
-}
-
-impl rt::Destroy for BitState {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut BitState) { BitState::dtor(this) }
+    pub njob: i32,
 }
 
 impl BitState {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        PODArray::<Job>::dtor(&raw mut (*this).job_);
-        PODArray::<*const i8>::dtor(&raw mut (*this).cap_);
-        PODArray::<usize>::dtor(&raw mut (*this).visited_);
+    pub unsafe fn destroy(this: *mut Self) {
+        PODArray::<Job>::destroy(&raw mut (*this).job);
+        PODArray::<*const i8>::destroy(&raw mut (*this).cap);
+        PODArray::<usize>::destroy(&raw mut (*this).visited);
     }
 
     /// Search state
-    pub const kVisitedBits: i32 = 64;
+    pub const VISITED_BITS: i32 = 64;
+}
 
-    pub unsafe fn ctor(this: *mut Self, prog: *mut Prog) {
-        (*this).prog_ = prog;
-        (*this).text_ = basic_string_view::<i8, char_traits_i8>::new();
-        (*this).context_ = basic_string_view::<i8, char_traits_i8>::new();
-        (*this).anchored_ = false;
-        (*this).longest_ = false;
-        (*this).endmatch_ = false;
-        (*this).submatch_ = std::ptr::null_mut::<basic_string_view<i8, char_traits_i8>>();
-        (*this).nsubmatch_ = 0;
-        (*this).visited_ = PODArray::<usize>::new();
-        (*this).cap_ = PODArray::<*const i8>::new();
-        (*this).job_ = PODArray::<Job>::new();
-        (*this).njob_ = 0;
+impl rt::Destroy for BitState {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut BitState) { BitState::destroy(this) }
+}
+
+impl BitState {
+    pub unsafe fn construct(this: *mut Self, prog: *mut Prog) {
+        (*this).prog = prog;
+        (*this).text = basic_string_view::<i8, CharTraitsI8>::new();
+        (*this).context = basic_string_view::<i8, CharTraitsI8>::new();
+        (*this).anchored = false;
+        (*this).longest = false;
+        (*this).endmatch = false;
+        (*this).submatch = std::ptr::null_mut::<basic_string_view<i8, CharTraitsI8>>();
+        (*this).nsubmatch = 0;
+        (*this).visited = PODArray::<usize>::new();
+        (*this).cap = PODArray::<*const i8>::new();
+        (*this).job = PODArray::<Job>::new();
+        (*this).njob = 0;
     }
 
     /// Given the text being searched and current visited state,
@@ -109,8 +108,8 @@ impl BitState {
     /// caller can do those loads once instead of this code dereferencing
     /// them multiple times.
     #[inline]
-    pub unsafe fn ShouldVisit(
-        text: basic_string_view<i8, char_traits_i8>,
+    pub unsafe fn should_visit(
+        text: basic_string_view<i8, CharTraitsI8>,
         visited: *mut usize,
         list_id: u16,
         p: *const i8,
@@ -118,57 +117,58 @@ impl BitState {
         let n = (list_id as i32)
             .wrapping_mul(text.size().wrapping_add(1) as i32)
             .wrapping_add(rt::ptr_diff(p, text.data()) as i32);
-        if (*visited.offset((n / Self::kVisitedBits) as isize) & (1 << (n & (Self::kVisitedBits - 1)))) != 0 {
+        if (*visited.offset((n / Self::VISITED_BITS) as isize) & (1 << (n & (Self::VISITED_BITS - 1)))) != 0 {
             return false;
         }
-        *visited.offset((n / Self::kVisitedBits) as isize) |= 1 << (n & (Self::kVisitedBits - 1));
+        *visited.offset((n / Self::VISITED_BITS) as isize) |= 1 << (n & (Self::VISITED_BITS - 1));
         true
     }
 
     /// Grow the stack.
-    pub unsafe fn GrowStack(this: *mut Self) {
-        let mut tmp =
-            PODArray::<Job>::re2_new_i32_9ff9b(2i32.wrapping_mul(PODArray::<Job>::size(&raw const (*this).job_)));
-        let _tmp = rt::guard(&raw mut tmp);
+    pub unsafe fn grow_stack(this: *mut Self) {
+        rt::scoped!(
+            PODArray<Job>,
+            tmp = PODArray::<Job>::with_len(2i32.wrapping_mul(PODArray::<Job>::size(&raw const (*this).job)))
+        );
         rt::memmove(
             tmp.data() as *mut rt::c_void,
-            (*this).job_.data() as *const rt::c_void,
-            ((*this).njob_ as usize).wrapping_mul(size_of::<Job>()),
+            (*this).job.data() as *const rt::c_void,
+            ((*this).njob as usize).wrapping_mul(size_of::<Job>()),
         );
-        PODArray::<Job>::op_assign(&raw mut (*this).job_, &raw mut tmp);
+        PODArray::<Job>::assign_move(&raw mut (*this).job, &raw mut tmp);
     }
 
     /// Push (id, p) onto the stack, growing it if necessary.
-    pub unsafe fn Push(this: *mut Self, id: i32, p: *const i8) {
-        if (*this).njob_ >= PODArray::<Job>::size(&raw const (*this).job_) {
-            Self::GrowStack(this);
-            if (*this).njob_ >= PODArray::<Job>::size(&raw const (*this).job_) {
+    pub unsafe fn push(this: *mut Self, id: i32, p: *const i8) {
+        if (*this).njob >= PODArray::<Job>::size(&raw const (*this).job) {
+            Self::grow_stack(this);
+            if (*this).njob >= PODArray::<Job>::size(&raw const (*this).job) {
                 {
-                    rt::temp!(t_1, LogMessage);
-                    ctor_i8_ptr_i32_LogSeverity(
-                        t_1.p(),
+                    rt::temp!(t, LogMessage);
+                    construct_with_file_and_severity(
+                        t.p(),
                         c"../../third_party/re2/src/re2/bitstate.cc".as_ptr(),
                         116,
-                        kLogDebugFatal,
+                        LOG_DEBUG_FATAL,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
-                        LogMessage::op_shl_i8_array_ref::<15>(
-                            LogMessage::op_shl_i8_array_ref::<3>(
-                                LogMessage::op_shl_i32(
-                                    LogMessage::op_shl_i8_array_ref::<9>(
-                                        LogMessage::op_shl_i8_array_ref::<21>(
-                                            LogMessage::InternalStream(t_1.live()),
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i32(
+                        LogMessage::shl_i8::<15>(
+                            LogMessage::shl_i8::<3>(
+                                LogMessage::shl_i32(
+                                    LogMessage::shl_i8::<9>(
+                                        LogMessage::shl_i8::<21>(
+                                            LogMessage::internal_stream(t.live()),
                                             rt::literal(b"GrowStack() failed: \0"),
                                         ),
                                         rt::literal(b"njob_ = \0"),
                                     ),
-                                    (*this).njob_,
+                                    (*this).njob,
                                 ),
                                 rt::literal(b", \0"),
                             ),
                             rt::literal(b"job_.size() = \0"),
                         ),
-                        PODArray::<Job>::size(&raw const (*this).job_),
+                        PODArray::<Job>::size(&raw const (*this).job),
                     ));
                 }
                 return;
@@ -176,16 +176,16 @@ impl BitState {
         }
         // If id < 0, it's undoing a Capture,
         // so we mustn't interfere with that.
-        if id >= 0 && (*this).njob_ > 0 {
-            let top = (*this).job_.op_index((*this).njob_.wrapping_sub(1));
+        if id >= 0 && (*this).njob > 0 {
+            let top = (*this).job.index((*this).njob.wrapping_sub(1));
             if id == (*top).id && p == (*top).p.offset((*top).rle as isize).add(1) && (*top).rle < i32::MAX {
                 (*top).rle = (*top).rle.wrapping_add(1);
                 return;
             }
         }
-        let v_2 = (*this).njob_;
-        (*this).njob_ = v_2.wrapping_add(1);
-        let top = (*this).job_.op_index(v_2);
+        let v = (*this).njob;
+        (*this).njob = v.wrapping_add(1);
+        let top = (*this).job.index(v);
         (*top).id = id;
         (*top).rle = 0;
         (*top).p = p;
@@ -193,51 +193,51 @@ impl BitState {
 
     /// Try a search from instruction id0 in state p0.
     /// Return whether it succeeded.
-    pub unsafe fn TrySearch(this: *mut Self, id0: i32, p0: *const i8) -> bool {
+    pub unsafe fn try_search(this: *mut Self, id0: i32, p0: *const i8) -> bool {
         let mut jump: i32 = 0;
         let mut matched = false;
-        let end = (*this).text_.data().add((*this).text_.size());
-        let list_heads = Prog::list_heads((*this).prog_);
-        let visited = (*this).visited_.data();
-        (*this).njob_ = 0;
-        // Push() no longer checks ShouldVisit(),
+        let end = (*this).text.data().add((*this).text.size());
+        let list_heads = Prog::list_heads((*this).prog);
+        let visited = (*this).visited.data();
+        (*this).njob = 0;
+        // Push() no longer checks should_visit(),
         // so we must perform the check ourselves.
-        if Self::ShouldVisit((*this).text_, visited, *list_heads.offset(id0 as isize), p0) {
-            Self::Push(this, id0, p0);
+        if Self::should_visit((*this).text, visited, *list_heads.offset(id0 as isize), p0) {
+            Self::push(this, id0, p0);
         }
-        while (*this).njob_ > 0 {
+        while (*this).njob > 0 {
             // Pop job off stack.
-            (*this).njob_ = (*this).njob_.wrapping_sub(1);
-            let mut id = (*(*this).job_.op_index((*this).njob_)).id;
-            let rle = &raw mut (*(*this).job_.op_index((*this).njob_)).rle;
-            let mut p = (*(*this).job_.op_index((*this).njob_)).p;
+            (*this).njob = (*this).njob.wrapping_sub(1);
+            let mut id = (*(*this).job.index((*this).njob)).id;
+            let rle = &raw mut (*(*this).job.index((*this).njob)).rle;
+            let mut p = (*(*this).job.index((*this).njob)).p;
             if id < 0 {
                 // Undo the Capture.
-                *(*this).cap_.op_index(Prog_Inst::cap(Prog::inst((*this).prog_, id.wrapping_neg()))) = p;
+                *(*this).cap.index(ProgInst::cap(Prog::inst((*this).prog, id.wrapping_neg()))) = p;
                 continue;
             }
             if *rle > 0 {
                 p = p.offset(*rle as isize);
                 // Revivify job on stack.
                 *rle = (*rle).wrapping_sub(1);
-                (*this).njob_ = (*this).njob_.wrapping_add(1);
+                (*this).njob = (*this).njob.wrapping_add(1);
             }
-            'Loop: loop {
+            'loop_: loop {
                 // Visit id, p.
-                let ip = Prog::inst((*this).prog_, id);
+                let ip = Prog::inst((*this).prog, id);
                 'switch: {
-                    jump = match Prog_Inst::opcode(ip) {
-                        kInstFail => 2,
-                        kInstAltMatch => 3,
-                        kInstByteRange => 4,
-                        kInstCapture => 5,
-                        kInstEmptyWidth => 6,
-                        kInstNop => 7,
-                        kInstMatch => 8,
+                    jump = match ProgInst::opcode(ip) {
+                        InstOp::InstFail => 2,
+                        InstOp::InstAltMatch => 3,
+                        InstOp::InstByteRange => 4,
+                        InstOp::InstCapture => 5,
+                        InstOp::InstEmptyWidth => 6,
+                        InstOp::InstNop => 7,
+                        InstOp::InstMatch => 8,
                         _ => 1,
                     };
                     'case: {
-                        'CheckAndLoop: {
+                        'check_and_loop: {
                             'case2: {
                                 'case3: {
                                     'case4: {
@@ -279,39 +279,37 @@ impl BitState {
                                                         _ => {}
                                                     }
                                                     {
-                                                        rt::temp!(t_1, LogMessage);
-                                                        ctor_i8_ptr_i32_LogSeverity(
-                                                            t_1.p(),
+                                                        rt::temp!(t, LogMessage);
+                                                        construct_with_file_and_severity(
+                                                            t.p(),
                                                             c"../../third_party/re2/src/re2/bitstate.cc".as_ptr(),
                                                             178,
-                                                            kLogDebugFatal,
+                                                            LOG_DEBUG_FATAL,
                                                         );
-                                                        rt::zeroed!(Voidify).op_land_LogMessage_ref(
-                                                            LogMessage::op_shl_T(
-                                                                LogMessage::op_shl_i8_array_ref::<20>(
-                                                                    LogMessage::InternalStream(t_1.live()),
-                                                                    rt::literal(b"Unexpected opcode: \0"),
-                                                                ),
-                                                                &Prog_Inst::opcode(ip),
+                                                        rt::zeroed!(Voidify).and(LogMessage::shl_v_inst_op(
+                                                            LogMessage::shl_i8::<20>(
+                                                                LogMessage::internal_stream(t.live()),
+                                                                rt::literal(b"Unexpected opcode: \0"),
                                                             ),
-                                                        );
+                                                            &ProgInst::opcode(ip),
+                                                        ));
                                                     }
                                                     return false;
                                                 }
                                                 break 'switch;
                                             }
-                                            if Prog_Inst::greedy(ip, (*this).prog_) {
+                                            if ProgInst::greedy(ip, (*this).prog) {
                                                 // out1 is the Match instruction.
-                                                id = Prog_Inst::out1(ip);
+                                                id = ProgInst::out1(ip);
                                                 p = end;
-                                                continue 'Loop;
+                                                continue 'loop_;
                                             }
-                                            if (*this).longest_ {
+                                            if (*this).longest {
                                                 // ip must be non-greedy...
                                                 // out is the Match instruction.
-                                                id = Prog_Inst::out(ip);
+                                                id = ProgInst::out(ip);
                                                 p = end;
-                                                continue 'Loop;
+                                                continue 'loop_;
                                             }
                                             jump = 9;
                                             break 'case;
@@ -320,89 +318,89 @@ impl BitState {
                                         if p < end {
                                             c = *p as i32 & 0xFF;
                                         }
-                                        if !Prog_Inst::Matches(ip, c) {
+                                        if !ProgInst::matches(ip, c) {
                                             jump = 9;
                                             break 'case;
                                         }
-                                        if Prog_Inst::hint(ip) != 0 {
-                                            Self::Push(this, id.wrapping_add(Prog_Inst::hint(ip)), p); // try the next when we're done
+                                        if ProgInst::hint(ip) != 0 {
+                                            Self::push(this, id.wrapping_add(ProgInst::hint(ip)), p); // try the next when we're done
                                         }
-                                        id = Prog_Inst::out(ip);
+                                        id = ProgInst::out(ip);
                                         p = p.add(1);
-                                        break 'CheckAndLoop;
+                                        break 'check_and_loop;
                                     }
-                                    if Prog_Inst::last(ip) == 0 {
-                                        Self::Push(this, id.wrapping_add(1), p); // try the next when we're done
+                                    if ProgInst::last(ip) == 0 {
+                                        Self::push(this, id.wrapping_add(1), p); // try the next when we're done
                                     }
-                                    if 0 <= Prog_Inst::cap(ip)
-                                        && Prog_Inst::cap(ip) < PODArray::<*const i8>::size(&raw const (*this).cap_)
+                                    if 0 <= ProgInst::cap(ip)
+                                        && ProgInst::cap(ip) < PODArray::<*const i8>::size(&raw const (*this).cap)
                                     {
                                         // Capture p to register, but save old value first.
-                                        Self::Push(this, id.wrapping_neg(), *(*this).cap_.op_index(Prog_Inst::cap(ip))); // undo when we're done
-                                        *(*this).cap_.op_index(Prog_Inst::cap(ip)) = p;
+                                        Self::push(this, id.wrapping_neg(), *(*this).cap.index(ProgInst::cap(ip))); // undo when we're done
+                                        *(*this).cap.index(ProgInst::cap(ip)) = p;
                                     }
-                                    id = Prog_Inst::out(ip);
-                                    break 'CheckAndLoop;
+                                    id = ProgInst::out(ip);
+                                    break 'check_and_loop;
                                 }
-                                if (Prog_Inst::empty(ip) & !Prog::EmptyFlags((*this).context_, p)) != 0 {
+                                if (ProgInst::empty(ip) & !Prog::empty_flags((*this).context, p)) != 0 {
                                     jump = 9;
                                     break 'case;
                                 }
-                                if Prog_Inst::last(ip) == 0 {
-                                    Self::Push(this, id.wrapping_add(1), p); // try the next when we're done
+                                if ProgInst::last(ip) == 0 {
+                                    Self::push(this, id.wrapping_add(1), p); // try the next when we're done
                                 }
-                                id = Prog_Inst::out(ip);
-                                break 'CheckAndLoop;
+                                id = ProgInst::out(ip);
+                                break 'check_and_loop;
                             }
-                            if Prog_Inst::last(ip) == 0 {
-                                Self::Push(this, id.wrapping_add(1), p); // try the next when we're done
+                            if ProgInst::last(ip) == 0 {
+                                Self::push(this, id.wrapping_add(1), p); // try the next when we're done
                             }
-                            id = Prog_Inst::out(ip);
+                            id = ProgInst::out(ip);
                         }
-                        if Self::ShouldVisit((*this).text_, visited, *list_heads.offset(id as isize), p) {
-                            continue 'Loop;
+                        if Self::should_visit((*this).text, visited, *list_heads.offset(id as isize), p) {
+                            continue 'loop_;
                         }
                         break 'switch;
                     }
-                    'Next: {
+                    'next: {
                         match jump {
                             9 /* Next */ => {
                                 jump = 0;
-                                break 'Next;
+                                break 'next;
                             }
                             _ => {}
                         }
-                        if (*this).endmatch_ && p != end {
-                            break 'Next;
+                        if (*this).endmatch && p != end {
+                            break 'next;
                         }
                         // We found a match.  If the caller doesn't care
                         // where the match is, no point going further.
-                        if (*this).nsubmatch_ == 0 {
+                        if (*this).nsubmatch == 0 {
                             return true;
                         }
                         // Record best match so far.
                         // Only need to check end point, because this entire
                         // call is only considering one start position.
                         matched = true;
-                        *(*this).cap_.op_index(1) = p;
-                        if (*(*this).submatch_.add(0)).data().is_null()
-                            || ((*this).longest_
-                                && p > (*(*this).submatch_.add(0)).data().add((*(*this).submatch_.add(0)).size()))
+                        *(*this).cap.index(1) = p;
+                        if (*(*this).submatch.add(0)).data().is_null()
+                            || ((*this).longest
+                                && p > (*(*this).submatch.add(0)).data().add((*(*this).submatch.add(0)).size()))
                         {
                             let mut i: i32 = 0;
-                            while i < (*this).nsubmatch_ {
-                                *(*this).submatch_.offset(i as isize) = basic_string_view::<i8, char_traits_i8>::new_T(
-                                    *(*this).cap_.op_index(2i32.wrapping_mul(i)),
+                            while i < (*this).nsubmatch {
+                                *(*this).submatch.offset(i as isize) = basic_string_view::<i8, CharTraitsI8>::with_s(
+                                    *(*this).cap.index(2i32.wrapping_mul(i)),
                                     rt::ptr_diff(
-                                        *(*this).cap_.op_index(2i32.wrapping_mul(i).wrapping_add(1)),
-                                        *(*this).cap_.op_index(2i32.wrapping_mul(i)),
+                                        *(*this).cap.index(2i32.wrapping_mul(i).wrapping_add(1)),
+                                        *(*this).cap.index(2i32.wrapping_mul(i)),
                                     ) as usize,
                                 );
                                 i = i.wrapping_add(1);
                             }
                         }
                         // If going for first match, we're done.
-                        if !(*this).longest_ {
+                        if !(*this).longest {
                             return true;
                         }
                         // If we used the entire text, no longer match is possible.
@@ -411,11 +409,11 @@ impl BitState {
                         }
                     }
                     // Otherwise, continue on in hope of a longer match.
-                    // Note the absence of the ShouldVisit() check here
+                    // Note the absence of the should_visit() check here
                     // due to execution remaining in the same list.
-                    if Prog_Inst::last(ip) == 0 {
+                    if ProgInst::last(ip) == 0 {
                         id = id.wrapping_add(1);
-                        continue 'Loop;
+                        continue 'loop_;
                     }
                 }
                 break;
@@ -426,47 +424,47 @@ impl BitState {
 
     /// The usual Search prototype.
     /// Can only call Search once per BitState.
-    /// Search text (within context) for prog_.
-    pub unsafe fn Search(
+    /// Search text (within context) for prog.
+    pub unsafe fn search(
         this: *mut Self,
-        text: basic_string_view<i8, char_traits_i8>,
-        context: basic_string_view<i8, char_traits_i8>,
+        text: basic_string_view<i8, CharTraitsI8>,
+        context: basic_string_view<i8, CharTraitsI8>,
         anchored: bool,
         longest: bool,
-        submatch: *mut basic_string_view<i8, char_traits_i8>,
+        submatch: *mut basic_string_view<i8, CharTraitsI8>,
         nsubmatch: i32,
     ) -> bool {
         // Search parameters.
-        (*this).text_ = text;
-        (*this).context_ = context;
-        if (*this).context_.data().is_null() {
-            (*this).context_ = text;
+        (*this).text = text;
+        (*this).context = context;
+        if (*this).context.data().is_null() {
+            (*this).context = text;
         }
-        if Prog::anchor_start((*this).prog_) && BeginPtr((*this).context_) != BeginPtr(text) {
+        if Prog::anchor_start((*this).prog) && begin_ptr((*this).context) != begin_ptr(text) {
             return false;
         }
-        if Prog::anchor_end((*this).prog_) && EndPtr((*this).context_) != EndPtr(text) {
+        if Prog::anchor_end((*this).prog) && end_ptr((*this).context) != end_ptr(text) {
             return false;
         }
-        (*this).anchored_ = anchored || Prog::anchor_start((*this).prog_);
-        (*this).longest_ = longest || Prog::anchor_end((*this).prog_);
-        (*this).endmatch_ = Prog::anchor_end((*this).prog_);
-        (*this).submatch_ = submatch;
-        (*this).nsubmatch_ = nsubmatch;
+        (*this).anchored = anchored || Prog::anchor_start((*this).prog);
+        (*this).longest = longest || Prog::anchor_end((*this).prog);
+        (*this).endmatch = Prog::anchor_end((*this).prog);
+        (*this).submatch = submatch;
+        (*this).nsubmatch = nsubmatch;
         let mut i: i32 = 0;
-        while i < (*this).nsubmatch_ {
-            *(*this).submatch_.offset(i as isize) = basic_string_view::<i8, char_traits_i8>::new();
+        while i < (*this).nsubmatch {
+            *(*this).submatch.offset(i as isize) = basic_string_view::<i8, CharTraitsI8>::new();
             i += 1;
         }
         // Allocate scratch space.
-        let mut nvisited = Prog::list_count((*this).prog_).wrapping_mul(text.size().wrapping_add(1) as i32);
-        nvisited = nvisited.wrapping_add(Self::kVisitedBits).wrapping_sub(1) / Self::kVisitedBits;
-        PODArray::<usize>::op_assign(
-            &raw mut (*this).visited_,
-            &mut rt::scoped(PODArray::<usize>::re2_new_i32_9ff9b(nvisited)).0,
+        let mut nvisited = Prog::list_count((*this).prog).wrapping_mul(text.size().wrapping_add(1) as i32);
+        nvisited = nvisited.wrapping_add(Self::VISITED_BITS).wrapping_sub(1) / Self::VISITED_BITS;
+        PODArray::<usize>::assign_move(
+            &raw mut (*this).visited,
+            &mut rt::scoped(PODArray::<usize>::with_len(nvisited)).0,
         );
         rt::memset(
-            (*this).visited_.data() as *mut rt::c_void,
+            (*this).visited.data() as *mut rt::c_void,
             0i32,
             (nvisited as usize).wrapping_mul(size_of::<usize>()),
         );
@@ -474,38 +472,38 @@ impl BitState {
         if ncap < 2 {
             ncap = 2;
         }
-        PODArray::<*const i8>::op_assign(
-            &raw mut (*this).cap_,
-            &mut rt::scoped(PODArray::<*const i8>::re2_new_i32_9ff9b(ncap)).0,
+        PODArray::<*const i8>::assign_move(
+            &raw mut (*this).cap,
+            &mut rt::scoped(PODArray::<*const i8>::with_len(ncap)).0,
         );
-        rt::memset((*this).cap_.data() as *mut rt::c_void, 0i32, (ncap as usize).wrapping_mul(size_of::<*const i8>()));
+        rt::memset((*this).cap.data() as *mut rt::c_void, 0i32, (ncap as usize).wrapping_mul(size_of::<*const i8>()));
         // When sizeof(Job) == 16, we start with a nice round 1KiB. :)
-        PODArray::<Job>::op_assign(&raw mut (*this).job_, &mut rt::scoped(PODArray::<Job>::re2_new_i32_9ff9b(64)).0);
+        PODArray::<Job>::assign_move(&raw mut (*this).job, &mut rt::scoped(PODArray::<Job>::with_len(64)).0);
         // Anchored search must start at text.begin().
-        if (*this).anchored_ {
-            *(*this).cap_.op_index(0) = text.data();
-            return Self::TrySearch(this, Prog::start((*this).prog_), text.data());
+        if (*this).anchored {
+            *(*this).cap.index(0) = text.data();
+            return Self::try_search(this, Prog::start((*this).prog), text.data());
         }
         // Unanchored search, starting from each possible text position.
         // Notice that we have to try the empty string at the end of
         // the text, so the loop condition is p <= text.end(), not p < text.end().
         // This looks like it's quadratic in the size of the text,
-        // but we are not clearing visited_ between calls to TrySearch,
+        // but we are not clearing visited between calls to try_search,
         // so no work is duplicated and it ends up still being linear.
         let etext = text.data().add(text.size());
         let mut p = text.data();
         while p <= etext {
             // Try to use prefix accel (e.g. memchr) to skip ahead.
-            if p < etext && Prog::can_prefix_accel((*this).prog_) {
-                p = Prog::PrefixAccel((*this).prog_, p as *const rt::c_void, rt::ptr_diff(etext, p) as usize)
+            if p < etext && Prog::can_prefix_accel((*this).prog) {
+                p = Prog::prefix_accel((*this).prog, p as *const rt::c_void, rt::ptr_diff(etext, p) as usize)
                     as *const i8;
                 if p.is_null() {
                     p = etext;
                 }
             }
-            *(*this).cap_.op_index(0) = p;
+            *(*this).cap.index(0) = p;
             // Match must be leftmost; done.
-            if Self::TrySearch(this, Prog::start((*this).prog_), p) {
+            if Self::try_search(this, Prog::start((*this).prog), p) {
                 return true;
             }
             // Avoid invoking undefined behavior (arithmetic on a null pointer)
@@ -521,36 +519,34 @@ impl BitState {
 
 impl Prog {
     /// Bit-state search.
-    pub unsafe fn SearchBitState(
+    pub unsafe fn search_bit_state(
         this: *mut Self,
-        text: basic_string_view<i8, char_traits_i8>,
-        context: basic_string_view<i8, char_traits_i8>,
-        mut anchor: Prog_Anchor,
-        kind: Prog_MatchKind,
-        mut match_: *mut basic_string_view<i8, char_traits_i8>,
+        text: basic_string_view<i8, CharTraitsI8>,
+        context: basic_string_view<i8, CharTraitsI8>,
+        mut anchor: ProgAnchor,
+        kind: ProgMatchKind,
+        mut match_: *mut basic_string_view<i8, CharTraitsI8>,
         mut nmatch: i32,
     ) -> bool {
         // If full match, we ask for an anchored longest match
         // and then check that match[0] == text.
         // So make sure match[0] exists.
-        let mut sp0 = basic_string_view::<i8, char_traits_i8>::new();
-        if kind == Self::kFullMatch {
-            anchor = Self::kAnchored;
+        let mut sp0 = basic_string_view::<i8, CharTraitsI8>::new();
+        if matches!(kind, ProgMatchKind::FullMatch) {
+            anchor = ProgAnchor::Anchored;
             if nmatch < 1 {
                 match_ = &raw mut sp0;
                 nmatch = 1;
             }
         }
         // Run the search.
-        rt::local!(b, BitState);
-        BitState::ctor(b, this);
-        let _b = rt::guard(b);
-        let anchored = anchor == Self::kAnchored;
-        let longest = kind != Self::kFirstMatch;
-        if !BitState::Search(b, text, context, anchored, longest, match_, nmatch) {
+        rt::object!(b = BitState::construct(this));
+        let anchored = matches!(anchor, ProgAnchor::Anchored);
+        let longest = !matches!(kind, ProgMatchKind::FirstMatch);
+        if !BitState::search(b, text, context, anchored, longest, match_, nmatch) {
             return false;
         }
-        if kind == Self::kFullMatch && EndPtr(*match_.add(0)) != EndPtr(text) {
+        if matches!(kind, ProgMatchKind::FullMatch) && end_ptr(*match_.add(0)) != end_ptr(text) {
             return false;
         }
         true

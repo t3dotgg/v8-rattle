@@ -6,14 +6,18 @@
 //
 // From src/objects/managed-inl.h, src/objects/managed.cc, src/objects/managed.h
 
-use crate::include::cppgc::allocation::MakeGarbageCollected_ManagedTypeId_ref;
+use crate::experimental::fuzztests::modules_fuzztest;
+use crate::experimental::fuzztests::modules_fuzztest::AssignMove;
+use crate::experimental::redline::fast::scope::New;
+use crate::include::cppgc::allocation::make_garbage_collected_fn;
 use crate::include::v8_cppgc::CppHeap;
 use crate::include::v8_external_memory_accounter::ExternalMemoryAccounter;
 use crate::include::v8_internal::{ManagedTypeId, TagRange};
-use crate::include::v8_source_location::SourceLocation;
+use crate::include::v8_isolate::Isolate;
+use crate::include::v8_maybe::Eq;
 use crate::include::v8_wasm::WasmStreaming;
-use crate::include::v8_weak_callback_info::{WeakCallbackInfo, weak_callback_type};
-use crate::lib::__memory::shared_ptr::{__Cr_op_eq_T_mutrtcvoid_1005_5d793, shared_ptr};
+use crate::include::v8_weak_callback_info::{WeakCallbackInfo, WeakCallbackType};
+use crate::lib::memory::{eq_x, shared_ptr};
 use crate::lib::third_party::icu::source::common::unicode::brkiter::BreakIterator;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::i18n::unicode::coll::Collator;
@@ -31,1833 +35,41 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainYearMonth::PlainYearMonth;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime;
 use crate::opaque::SharedFlagTag;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_870b5};
+use crate::samples::cppgc::hello_world::Destroy;
+use crate::src::base::logging::v8_fatal;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
-use crate::src::common::globals::{AllocationType, IsSharedAllocationType};
+use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::globals::{AllocationType, is_shared_allocation_type};
+use crate::src::copies::base::logging::cmp_eq_impl_managed_type_id;
+use crate::src::execution::isolate;
 use crate::src::execution::futex_emulation::FutexManagedObjectWaitList;
-use crate::src::execution::isolate::Isolate;
 use crate::src::handles::global_handles::GlobalHandles;
-use crate::src::handles::handles::{DirectHandle, Handle, internal_handle_T_Isolate_ptr_72_3c72b};
+use crate::src::handles::handles::{DirectHandle, Handle, handle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::objects::backing_store::BackingStore;
-use crate::src::objects::casting::{
-    internal_Cast_T_SourceLocation_520_aeb07, internal_Cast_T_SourceLocation_520_d1ea1,
-    internal_Cast_T_SourceLocation_520_d4b93, internal_TrustedCast_T_SourceLocation_390_77a4d,
-};
+use crate::src::objects::casting::{cast, trusted_cast};
 use crate::src::objects::foreign::{Foreign, TrustedForeign};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::intl_objects::IcuBreakIteratorWithText;
 use crate::src::objects::js_display_names::DisplayNamesInternal;
 use crate::src::objects::js_plural_rules_internal::PluralRulesInternal;
 use crate::src::objects::js_temporal_objects::{
-    TypeIdForManaged_Duration_value_, TypeIdForManaged_Instant_value_, TypeIdForManaged_PlainDateTime_value_,
-    TypeIdForManaged_PlainDate_value_, TypeIdForManaged_PlainMonthDay_value_, TypeIdForManaged_PlainTime_value_,
-    TypeIdForManaged_PlainYearMonth_value_, TypeIdForManaged_ZonedDateTime_value_,
+    VALUE_2_STATIC, VALUE_3_STATIC, VALUE_4_STATIC, VALUE_5_STATIC, VALUE_6_STATIC, VALUE_7_STATIC, VALUE_8_STATIC,
+    VALUE_STATIC,
 };
 use crate::src::objects::objects::{Object, SharedObjectConditionalSafePublishGuard};
-use crate::src::objects::tagged::internal_Tagged_351e1;
-use crate::src::objects::union::Union_JSObject_bc8a;
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
+use crate::src::objects::union::UnionCppHeapExternalObject;
 use crate::src::runtime::runtime_test::CodeCacheForTesting;
 use crate::src::sandbox::cppheap_pointer::CppHeapPointerMember;
-use crate::src::sandbox::cppheap_pointer_tag::kCppGCManagedTag;
-use crate::src::sandbox::external_pointer_table::ExternalPointerTable_ManagedResource;
+use crate::src::sandbox::cppheap_pointer_tag::CPP_GC_MANAGED_TAG;
+use crate::src::sandbox::external_pointer_table::ManagedResource;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use crate::src::utils::allocation::Malloced;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_objects::WasmDispatchTableData;
 use rt::offset_of;
-
-// Include the non-inl header before the rest of the headers.
-
-/// Called by either isolate shutdown or the {ManagedObjectFinalizer} in order
-/// to actually delete the shared pointer and decrement the shared refcount.
-pub unsafe fn Destructor_BreakIterator(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<BreakIterator>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<BreakIterator>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_Collator(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<Collator>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<Collator>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_DateIntervalFormat(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<DateIntervalFormat>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<DateIntervalFormat>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_ListFormatter(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<ListFormatter>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<ListFormatter>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_Locale(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<Locale>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<Locale>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_RelativeDateTimeFormatter(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<RelativeDateTimeFormatter>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<RelativeDateTimeFormatter>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_SimpleDateFormat(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<SimpleDateFormat>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<SimpleDateFormat>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_LocalizedNumberFormatter(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<LocalizedNumberFormatter>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<LocalizedNumberFormatter>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_Duration(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<Duration>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<Duration>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_Instant(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<Instant>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<Instant>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_PlainDate(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<PlainDate>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<PlainDate>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_PlainDateTime(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<PlainDateTime>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<PlainDateTime>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_PlainMonthDay(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<PlainMonthDay>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<PlainMonthDay>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_PlainTime(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<PlainTime>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<PlainTime>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_PlainYearMonth(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<PlainYearMonth>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<PlainYearMonth>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_ZonedDateTime(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<ZonedDateTime>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<ZonedDateTime>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_WasmStreaming(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<WasmStreaming>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<WasmStreaming>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_CodeCacheForTesting(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<CodeCacheForTesting>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<CodeCacheForTesting>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_BackingStore(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<BackingStore>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<BackingStore>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_DisplayNamesInternal(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<DisplayNamesInternal>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<DisplayNamesInternal>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_FutexManagedObjectWaitList(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<FutexManagedObjectWaitList>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<FutexManagedObjectWaitList>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_IcuBreakIteratorWithText(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<IcuBreakIteratorWithText>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<IcuBreakIteratorWithText>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_PluralRulesInternal(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<PluralRulesInternal>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<PluralRulesInternal>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_WasmDispatchTableData(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<WasmDispatchTableData>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<WasmDispatchTableData>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn Destructor_NativeModule(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<NativeModule>;
-    if !shared_ptr_ptr.is_null() {
-        <shared_ptr<NativeModule>>::dtor(shared_ptr_ptr);
-        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
-    }
-}
-
-impl Managed<BreakIterator> {
-    /// Create a {Managed>} from an existing {std::shared_ptr} or {std::unique_ptr}
-    /// (which will automatically convert to a {std::shared_ptr}).
-    pub unsafe fn From_shared_ptr_BreakIterator(
-        isolate: *mut Isolate,
-        estimated_size: usize,
-        mut shared_ptr: shared_ptr<BreakIterator>,
-        allocation_type: AllocationType,
-    ) -> DirectHandle<Managed<BreakIterator>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let shared = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(IsSharedAllocationType(allocation_type));
-        let destructor = rt::new_at(
-            Malloced::op_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
-            ManagedPtrDestructor::new(
-                estimated_size,
-                rt::new_at(
-                    rt::operator_new(size_of::<shared_ptr<BreakIterator>>()) as *mut shared_ptr<BreakIterator>,
-                    <shared_ptr<BreakIterator>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-                ) as *mut rt::c_void,
-                Some(Destructor_BreakIterator),
-                shared,
-            ),
-        );
-        ExternalMemoryAccounter::Increase(
-            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
-                Isolate::shared_space_isolate(isolate)
-            } else {
-                isolate
-            } as *mut crate::include::v8_isolate::Isolate,
-            estimated_size,
-        );
-        let handle = DirectHandle::<Managed<BreakIterator>>::internal_new_T_674_f08ef(
-            internal_Cast_T_SourceLocation_520_d4b93::<Foreign, Managed<BreakIterator>>(
-                Factory::NewForeign::<88>(Isolate::factory(isolate), destructor as usize, allocation_type),
-                SourceLocation::CurrentIfDebug(),
-            ),
-        );
-        let global_handle =
-            Handle::<Object>::new_T_172::<Managed<BreakIterator>>(GlobalHandles::internal_Create_T_19_50ebd::<
-                Managed<BreakIterator>,
-            >(
-                Isolate::global_handles(isolate),
-                handle.internal_op_deref_const_6bcd5(),
-            ));
-        let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(
-            handle.internal_op_deref_const_6bcd5().base,
-            allocation_type,
-        ));
-        (*destructor).global_handle_location_ = global_handle.base.location();
-        GlobalHandles::MakeWeak_usize_ptr(
-            (*destructor).global_handle_location_,
-            destructor as *mut rt::c_void,
-            Some(ManagedObjectFinalizer),
-            weak_callback_type::kParameter,
-        );
-        Isolate::RegisterManagedPtrDestructor(isolate, destructor);
-        handle
-    }
-}
-
-impl Managed<Collator> {
-    pub unsafe fn From_shared_ptr_Collator(
-        isolate: *mut Isolate,
-        estimated_size: usize,
-        mut shared_ptr: shared_ptr<Collator>,
-        allocation_type: AllocationType,
-    ) -> DirectHandle<Managed<Collator>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let shared = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(IsSharedAllocationType(allocation_type));
-        let destructor = rt::new_at(
-            Malloced::op_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
-            ManagedPtrDestructor::new(
-                estimated_size,
-                rt::new_at(
-                    rt::operator_new(size_of::<shared_ptr<Collator>>()) as *mut shared_ptr<Collator>,
-                    <shared_ptr<Collator>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-                ) as *mut rt::c_void,
-                Some(Destructor_Collator),
-                shared,
-            ),
-        );
-        ExternalMemoryAccounter::Increase(
-            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
-                Isolate::shared_space_isolate(isolate)
-            } else {
-                isolate
-            } as *mut crate::include::v8_isolate::Isolate,
-            estimated_size,
-        );
-        let handle =
-            DirectHandle::<Managed<Collator>>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-                Foreign,
-                Managed<Collator>,
-            >(
-                Factory::NewForeign::<95>(Isolate::factory(isolate), destructor as usize, allocation_type),
-                SourceLocation::CurrentIfDebug(),
-            ));
-        let global_handle =
-            Handle::<Object>::new_T_172::<Managed<Collator>>(GlobalHandles::internal_Create_T_19_50ebd::<
-                Managed<Collator>,
-            >(
-                Isolate::global_handles(isolate),
-                handle.internal_op_deref_const_6bcd5(),
-            ));
-        let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(
-            handle.internal_op_deref_const_6bcd5().base,
-            allocation_type,
-        ));
-        (*destructor).global_handle_location_ = global_handle.base.location();
-        GlobalHandles::MakeWeak_usize_ptr(
-            (*destructor).global_handle_location_,
-            destructor as *mut rt::c_void,
-            Some(ManagedObjectFinalizer),
-            weak_callback_type::kParameter,
-        );
-        Isolate::RegisterManagedPtrDestructor(isolate, destructor);
-        handle
-    }
-}
-
-impl Managed<DateIntervalFormat> {
-    pub unsafe fn From_shared_ptr_DateIntervalFormat(
-        isolate: *mut Isolate,
-        estimated_size: usize,
-        mut shared_ptr: shared_ptr<DateIntervalFormat>,
-        allocation_type: AllocationType,
-    ) -> DirectHandle<Managed<DateIntervalFormat>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let shared = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(IsSharedAllocationType(allocation_type));
-        let destructor = rt::new_at(
-            Malloced::op_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
-            ManagedPtrDestructor::new(
-                estimated_size,
-                rt::new_at(
-                    rt::operator_new(size_of::<shared_ptr<DateIntervalFormat>>())
-                        as *mut shared_ptr<DateIntervalFormat>,
-                    <shared_ptr<DateIntervalFormat>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-                ) as *mut rt::c_void,
-                Some(Destructor_DateIntervalFormat),
-                shared,
-            ),
-        );
-        ExternalMemoryAccounter::Increase(
-            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
-                Isolate::shared_space_isolate(isolate)
-            } else {
-                isolate
-            } as *mut crate::include::v8_isolate::Isolate,
-            estimated_size,
-        );
-        let handle = DirectHandle::<Managed<DateIntervalFormat>>::internal_new_T_674_f08ef(
-            internal_Cast_T_SourceLocation_520_d4b93::<Foreign, Managed<DateIntervalFormat>>(
-                Factory::NewForeign::<92>(Isolate::factory(isolate), destructor as usize, allocation_type),
-                SourceLocation::CurrentIfDebug(),
-            ),
-        );
-        let global_handle =
-            Handle::<Object>::new_T_172::<Managed<DateIntervalFormat>>(GlobalHandles::internal_Create_T_19_50ebd::<
-                Managed<DateIntervalFormat>,
-            >(
-                Isolate::global_handles(isolate),
-                handle.internal_op_deref_const_6bcd5(),
-            ));
-        let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(
-            handle.internal_op_deref_const_6bcd5().base,
-            allocation_type,
-        ));
-        (*destructor).global_handle_location_ = global_handle.base.location();
-        GlobalHandles::MakeWeak_usize_ptr(
-            (*destructor).global_handle_location_,
-            destructor as *mut rt::c_void,
-            Some(ManagedObjectFinalizer),
-            weak_callback_type::kParameter,
-        );
-        Isolate::RegisterManagedPtrDestructor(isolate, destructor);
-        handle
-    }
-}
-
-impl Managed<ListFormatter> {
-    pub unsafe fn From_shared_ptr_ListFormatter(
-        isolate: *mut Isolate,
-        estimated_size: usize,
-        mut shared_ptr: shared_ptr<ListFormatter>,
-        allocation_type: AllocationType,
-    ) -> DirectHandle<Managed<ListFormatter>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let shared = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(IsSharedAllocationType(allocation_type));
-        let destructor = rt::new_at(
-            Malloced::op_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
-            ManagedPtrDestructor::new(
-                estimated_size,
-                rt::new_at(
-                    rt::operator_new(size_of::<shared_ptr<ListFormatter>>()) as *mut shared_ptr<ListFormatter>,
-                    <shared_ptr<ListFormatter>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-                ) as *mut rt::c_void,
-                Some(Destructor_ListFormatter),
-                shared,
-            ),
-        );
-        ExternalMemoryAccounter::Increase(
-            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
-                Isolate::shared_space_isolate(isolate)
-            } else {
-                isolate
-            } as *mut crate::include::v8_isolate::Isolate,
-            estimated_size,
-        );
-        let handle = DirectHandle::<Managed<ListFormatter>>::internal_new_T_674_f08ef(
-            internal_Cast_T_SourceLocation_520_d4b93::<Foreign, Managed<ListFormatter>>(
-                Factory::NewForeign::<89>(Isolate::factory(isolate), destructor as usize, allocation_type),
-                SourceLocation::CurrentIfDebug(),
-            ),
-        );
-        let global_handle =
-            Handle::<Object>::new_T_172::<Managed<ListFormatter>>(GlobalHandles::internal_Create_T_19_50ebd::<
-                Managed<ListFormatter>,
-            >(
-                Isolate::global_handles(isolate),
-                handle.internal_op_deref_const_6bcd5(),
-            ));
-        let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(
-            handle.internal_op_deref_const_6bcd5().base,
-            allocation_type,
-        ));
-        (*destructor).global_handle_location_ = global_handle.base.location();
-        GlobalHandles::MakeWeak_usize_ptr(
-            (*destructor).global_handle_location_,
-            destructor as *mut rt::c_void,
-            Some(ManagedObjectFinalizer),
-            weak_callback_type::kParameter,
-        );
-        Isolate::RegisterManagedPtrDestructor(isolate, destructor);
-        handle
-    }
-}
-
-impl Managed<Locale> {
-    pub unsafe fn From(
-        isolate: *mut Isolate,
-        estimated_size: usize,
-        mut shared_ptr: shared_ptr<Locale>,
-        allocation_type: AllocationType,
-    ) -> DirectHandle<Managed<Locale>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let shared = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(IsSharedAllocationType(allocation_type));
-        let destructor = rt::new_at(
-            Malloced::op_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
-            ManagedPtrDestructor::new(
-                estimated_size,
-                rt::new_at(
-                    rt::operator_new(size_of::<shared_ptr<Locale>>()) as *mut shared_ptr<Locale>,
-                    <shared_ptr<Locale>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-                ) as *mut rt::c_void,
-                Some(Destructor_Locale),
-                shared,
-            ),
-        );
-        ExternalMemoryAccounter::Increase(
-            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
-                Isolate::shared_space_isolate(isolate)
-            } else {
-                isolate
-            } as *mut crate::include::v8_isolate::Isolate,
-            estimated_size,
-        );
-        let handle =
-            DirectHandle::<Managed<Locale>>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-                Foreign,
-                Managed<Locale>,
-            >(
-                Factory::NewForeign::<90>(Isolate::factory(isolate), destructor as usize, allocation_type),
-                SourceLocation::CurrentIfDebug(),
-            ));
-        let global_handle = Handle::<Object>::new_T_172::<Managed<Locale>>(
-            GlobalHandles::internal_Create_T_19_50ebd::<Managed<Locale>>(
-                Isolate::global_handles(isolate),
-                handle.internal_op_deref_const_6bcd5(),
-            ),
-        );
-        let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(
-            handle.internal_op_deref_const_6bcd5().base,
-            allocation_type,
-        ));
-        (*destructor).global_handle_location_ = global_handle.base.location();
-        GlobalHandles::MakeWeak_usize_ptr(
-            (*destructor).global_handle_location_,
-            destructor as *mut rt::c_void,
-            Some(ManagedObjectFinalizer),
-            weak_callback_type::kParameter,
-        );
-        Isolate::RegisterManagedPtrDestructor(isolate, destructor);
-        handle
-    }
-}
-
-impl Managed<RelativeDateTimeFormatter> {
-    pub unsafe fn From_shared_ptr_RelativeDateTimeFormatter(
-        isolate: *mut Isolate,
-        estimated_size: usize,
-        mut shared_ptr: shared_ptr<RelativeDateTimeFormatter>,
-        allocation_type: AllocationType,
-    ) -> DirectHandle<Managed<RelativeDateTimeFormatter>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let shared = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(IsSharedAllocationType(allocation_type));
-        let destructor = rt::new_at(
-            Malloced::op_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
-            ManagedPtrDestructor::new(
-                estimated_size,
-                rt::new_at(
-                    rt::operator_new(size_of::<shared_ptr<RelativeDateTimeFormatter>>())
-                        as *mut shared_ptr<RelativeDateTimeFormatter>,
-                    <shared_ptr<RelativeDateTimeFormatter>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-                ) as *mut rt::c_void,
-                Some(Destructor_RelativeDateTimeFormatter),
-                shared,
-            ),
-        );
-        ExternalMemoryAccounter::Increase(
-            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
-                Isolate::shared_space_isolate(isolate)
-            } else {
-                isolate
-            } as *mut crate::include::v8_isolate::Isolate,
-            estimated_size,
-        );
-        let handle = DirectHandle::<Managed<RelativeDateTimeFormatter>>::internal_new_T_674_f08ef(
-            internal_Cast_T_SourceLocation_520_d4b93::<Foreign, Managed<RelativeDateTimeFormatter>>(
-                Factory::NewForeign::<93>(Isolate::factory(isolate), destructor as usize, allocation_type),
-                SourceLocation::CurrentIfDebug(),
-            ),
-        );
-        let global_handle = Handle::<Object>::new_T_172::<Managed<RelativeDateTimeFormatter>>(
-            GlobalHandles::internal_Create_T_19_50ebd::<Managed<RelativeDateTimeFormatter>>(
-                Isolate::global_handles(isolate),
-                handle.internal_op_deref_const_6bcd5(),
-            ),
-        );
-        let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(
-            handle.internal_op_deref_const_6bcd5().base,
-            allocation_type,
-        ));
-        (*destructor).global_handle_location_ = global_handle.base.location();
-        GlobalHandles::MakeWeak_usize_ptr(
-            (*destructor).global_handle_location_,
-            destructor as *mut rt::c_void,
-            Some(ManagedObjectFinalizer),
-            weak_callback_type::kParameter,
-        );
-        Isolate::RegisterManagedPtrDestructor(isolate, destructor);
-        handle
-    }
-}
-
-impl Managed<SimpleDateFormat> {
-    pub unsafe fn From_shared_ptr_SimpleDateFormat(
-        isolate: *mut Isolate,
-        estimated_size: usize,
-        mut shared_ptr: shared_ptr<SimpleDateFormat>,
-        allocation_type: AllocationType,
-    ) -> DirectHandle<Managed<SimpleDateFormat>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let shared = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(IsSharedAllocationType(allocation_type));
-        let destructor = rt::new_at(
-            Malloced::op_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
-            ManagedPtrDestructor::new(
-                estimated_size,
-                rt::new_at(
-                    rt::operator_new(size_of::<shared_ptr<SimpleDateFormat>>()) as *mut shared_ptr<SimpleDateFormat>,
-                    <shared_ptr<SimpleDateFormat>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-                ) as *mut rt::c_void,
-                Some(Destructor_SimpleDateFormat),
-                shared,
-            ),
-        );
-        ExternalMemoryAccounter::Increase(
-            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
-                Isolate::shared_space_isolate(isolate)
-            } else {
-                isolate
-            } as *mut crate::include::v8_isolate::Isolate,
-            estimated_size,
-        );
-        let handle = DirectHandle::<Managed<SimpleDateFormat>>::internal_new_T_674_f08ef(
-            internal_Cast_T_SourceLocation_520_d4b93::<Foreign, Managed<SimpleDateFormat>>(
-                Factory::NewForeign::<91>(Isolate::factory(isolate), destructor as usize, allocation_type),
-                SourceLocation::CurrentIfDebug(),
-            ),
-        );
-        let global_handle =
-            Handle::<Object>::new_T_172::<Managed<SimpleDateFormat>>(GlobalHandles::internal_Create_T_19_50ebd::<
-                Managed<SimpleDateFormat>,
-            >(
-                Isolate::global_handles(isolate),
-                handle.internal_op_deref_const_6bcd5(),
-            ));
-        let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(
-            handle.internal_op_deref_const_6bcd5().base,
-            allocation_type,
-        ));
-        (*destructor).global_handle_location_ = global_handle.base.location();
-        GlobalHandles::MakeWeak_usize_ptr(
-            (*destructor).global_handle_location_,
-            destructor as *mut rt::c_void,
-            Some(ManagedObjectFinalizer),
-            weak_callback_type::kParameter,
-        );
-        Isolate::RegisterManagedPtrDestructor(isolate, destructor);
-        handle
-    }
-}
-
-impl Managed<LocalizedNumberFormatter> {
-    pub unsafe fn From_shared_ptr_LocalizedNumberFormatter(
-        isolate: *mut Isolate,
-        estimated_size: usize,
-        mut shared_ptr: shared_ptr<LocalizedNumberFormatter>,
-        allocation_type: AllocationType,
-    ) -> DirectHandle<Managed<LocalizedNumberFormatter>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let shared = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(IsSharedAllocationType(allocation_type));
-        let destructor = rt::new_at(
-            Malloced::op_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
-            ManagedPtrDestructor::new(
-                estimated_size,
-                rt::new_at(
-                    rt::operator_new(size_of::<shared_ptr<LocalizedNumberFormatter>>())
-                        as *mut shared_ptr<LocalizedNumberFormatter>,
-                    <shared_ptr<LocalizedNumberFormatter>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-                ) as *mut rt::c_void,
-                Some(Destructor_LocalizedNumberFormatter),
-                shared,
-            ),
-        );
-        ExternalMemoryAccounter::Increase(
-            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
-                Isolate::shared_space_isolate(isolate)
-            } else {
-                isolate
-            } as *mut crate::include::v8_isolate::Isolate,
-            estimated_size,
-        );
-        let handle = DirectHandle::<Managed<LocalizedNumberFormatter>>::internal_new_T_674_f08ef(
-            internal_Cast_T_SourceLocation_520_d4b93::<Foreign, Managed<LocalizedNumberFormatter>>(
-                Factory::NewForeign::<94>(Isolate::factory(isolate), destructor as usize, allocation_type),
-                SourceLocation::CurrentIfDebug(),
-            ),
-        );
-        let global_handle = Handle::<Object>::new_T_172::<Managed<LocalizedNumberFormatter>>(
-            GlobalHandles::internal_Create_T_19_50ebd::<Managed<LocalizedNumberFormatter>>(
-                Isolate::global_handles(isolate),
-                handle.internal_op_deref_const_6bcd5(),
-            ),
-        );
-        let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(
-            handle.internal_op_deref_const_6bcd5().base,
-            allocation_type,
-        ));
-        (*destructor).global_handle_location_ = global_handle.base.location();
-        GlobalHandles::MakeWeak_usize_ptr(
-            (*destructor).global_handle_location_,
-            destructor as *mut rt::c_void,
-            Some(ManagedObjectFinalizer),
-            weak_callback_type::kParameter,
-        );
-        Isolate::RegisterManagedPtrDestructor(isolate, destructor);
-        handle
-    }
-}
-
-impl Managed<FutexManagedObjectWaitList> {
-    pub unsafe fn From_shared_ptr_FutexManagedObjectWaitList(
-        isolate: *mut Isolate,
-        estimated_size: usize,
-        mut shared_ptr: shared_ptr<FutexManagedObjectWaitList>,
-        allocation_type: AllocationType,
-    ) -> DirectHandle<Managed<FutexManagedObjectWaitList>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let shared = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(IsSharedAllocationType(allocation_type));
-        let destructor = rt::new_at(
-            Malloced::op_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
-            ManagedPtrDestructor::new(
-                estimated_size,
-                rt::new_at(
-                    rt::operator_new(size_of::<shared_ptr<FutexManagedObjectWaitList>>())
-                        as *mut shared_ptr<FutexManagedObjectWaitList>,
-                    <shared_ptr<FutexManagedObjectWaitList>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-                ) as *mut rt::c_void,
-                Some(Destructor_FutexManagedObjectWaitList),
-                shared,
-            ),
-        );
-        ExternalMemoryAccounter::Increase(
-            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
-                Isolate::shared_space_isolate(isolate)
-            } else {
-                isolate
-            } as *mut crate::include::v8_isolate::Isolate,
-            estimated_size,
-        );
-        let handle = DirectHandle::<Managed<FutexManagedObjectWaitList>>::internal_new_T_674_f08ef(
-            internal_Cast_T_SourceLocation_520_d4b93::<Foreign, Managed<FutexManagedObjectWaitList>>(
-                Factory::NewForeign::<87>(Isolate::factory(isolate), destructor as usize, allocation_type),
-                SourceLocation::CurrentIfDebug(),
-            ),
-        );
-        let global_handle = Handle::<Object>::new_T_172::<Managed<FutexManagedObjectWaitList>>(
-            GlobalHandles::internal_Create_T_19_50ebd::<Managed<FutexManagedObjectWaitList>>(
-                Isolate::global_handles(isolate),
-                handle.internal_op_deref_const_6bcd5(),
-            ),
-        );
-        let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::new_AllocationType(
-            handle.internal_op_deref_const_6bcd5().base,
-            allocation_type,
-        ));
-        (*destructor).global_handle_location_ = global_handle.base.location();
-        GlobalHandles::MakeWeak_usize_ptr(
-            (*destructor).global_handle_location_,
-            destructor as *mut rt::c_void,
-            Some(ManagedObjectFinalizer),
-            weak_callback_type::kParameter,
-        );
-        Isolate::RegisterManagedPtrDestructor(isolate, destructor);
-        handle
-    }
-}
-
-impl TrustedManaged<BackingStore> {
-    /// Create a {Managed<CppType>} from an existing {std::shared_ptr} or
-    /// {std::unique_ptr} (which will implicitly convert to {std::shared_ptr}).
-    pub unsafe fn From(
-        isolate: *mut Isolate,
-        estimated_size: usize,
-        mut shared_ptr: shared_ptr<BackingStore>,
-    ) -> DirectHandle<TrustedManaged<BackingStore>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let destructor = rt::new_at(
-            Malloced::op_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
-            ManagedPtrDestructor::new(
-                estimated_size,
-                rt::new_at(
-                    rt::operator_new(size_of::<shared_ptr<BackingStore>>()) as *mut shared_ptr<BackingStore>,
-                    <shared_ptr<BackingStore>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-                ) as *mut rt::c_void,
-                Some(Destructor_BackingStore),
-                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-            ),
-        );
-        ExternalMemoryAccounter::Increase(
-            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
-            isolate as *mut crate::include::v8_isolate::Isolate,
-            estimated_size,
-        );
-        let handle = DirectHandle::<TrustedManaged<BackingStore>>::internal_new_T_674_f08ef(
-            internal_TrustedCast_T_SourceLocation_390_77a4d::<TrustedForeign, TrustedManaged<BackingStore>>(
-                Factory::NewTrustedForeign(Isolate::factory(isolate), destructor as usize),
-                SourceLocation::CurrentIfDebug(),
-            ),
-        );
-        let global_handle = GlobalHandles::Create_Tagged_Object(
-            Isolate::global_handles(isolate),
-            internal_Cast_T_SourceLocation_520_aeb07::<TrustedManaged<BackingStore>>(
-                handle.internal_op_deref_const_6bcd5(),
-                SourceLocation::CurrentIfDebug(),
-            ),
-        );
-        (*destructor).global_handle_location_ = global_handle.base.location();
-        GlobalHandles::MakeWeak_usize_ptr(
-            (*destructor).global_handle_location_,
-            destructor as *mut rt::c_void,
-            Some(ManagedObjectFinalizer),
-            weak_callback_type::kParameter,
-        );
-        Isolate::RegisterManagedPtrDestructor(isolate, destructor);
-        handle
-    }
-}
-
-impl TrustedManaged<WasmDispatchTableData> {
-    pub unsafe fn From_shared_ptr_WasmDispatchTableData(
-        isolate: *mut Isolate,
-        estimated_size: usize,
-        mut shared_ptr: shared_ptr<WasmDispatchTableData>,
-    ) -> DirectHandle<TrustedManaged<WasmDispatchTableData>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let destructor = rt::new_at(
-            Malloced::op_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
-            ManagedPtrDestructor::new(
-                estimated_size,
-                rt::new_at(
-                    rt::operator_new(size_of::<shared_ptr<WasmDispatchTableData>>())
-                        as *mut shared_ptr<WasmDispatchTableData>,
-                    <shared_ptr<WasmDispatchTableData>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-                ) as *mut rt::c_void,
-                Some(Destructor_WasmDispatchTableData),
-                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-            ),
-        );
-        ExternalMemoryAccounter::Increase(
-            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
-            isolate as *mut crate::include::v8_isolate::Isolate,
-            estimated_size,
-        );
-        let handle = DirectHandle::<TrustedManaged<WasmDispatchTableData>>::internal_new_T_674_f08ef(
-            internal_TrustedCast_T_SourceLocation_390_77a4d::<TrustedForeign, TrustedManaged<WasmDispatchTableData>>(
-                Factory::NewTrustedForeign(Isolate::factory(isolate), destructor as usize),
-                SourceLocation::CurrentIfDebug(),
-            ),
-        );
-        let global_handle = GlobalHandles::Create_Tagged_Object(
-            Isolate::global_handles(isolate),
-            internal_Cast_T_SourceLocation_520_aeb07::<TrustedManaged<WasmDispatchTableData>>(
-                handle.internal_op_deref_const_6bcd5(),
-                SourceLocation::CurrentIfDebug(),
-            ),
-        );
-        (*destructor).global_handle_location_ = global_handle.base.location();
-        GlobalHandles::MakeWeak_usize_ptr(
-            (*destructor).global_handle_location_,
-            destructor as *mut rt::c_void,
-            Some(ManagedObjectFinalizer),
-            weak_callback_type::kParameter,
-        );
-        Isolate::RegisterManagedPtrDestructor(isolate, destructor);
-        handle
-    }
-}
-
-impl TrustedManaged<NativeModule> {
-    pub unsafe fn From_shared_ptr_NativeModule(
-        isolate: *mut Isolate,
-        estimated_size: usize,
-        mut shared_ptr: shared_ptr<NativeModule>,
-    ) -> DirectHandle<TrustedManaged<NativeModule>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let destructor = rt::new_at(
-            Malloced::op_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
-            ManagedPtrDestructor::new(
-                estimated_size,
-                rt::new_at(
-                    rt::operator_new(size_of::<shared_ptr<NativeModule>>()) as *mut shared_ptr<NativeModule>,
-                    <shared_ptr<NativeModule>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-                ) as *mut rt::c_void,
-                Some(Destructor_NativeModule),
-                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-            ),
-        );
-        ExternalMemoryAccounter::Increase(
-            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
-            isolate as *mut crate::include::v8_isolate::Isolate,
-            estimated_size,
-        );
-        let handle = DirectHandle::<TrustedManaged<NativeModule>>::internal_new_T_674_f08ef(
-            internal_TrustedCast_T_SourceLocation_390_77a4d::<TrustedForeign, TrustedManaged<NativeModule>>(
-                Factory::NewTrustedForeign(Isolate::factory(isolate), destructor as usize),
-                SourceLocation::CurrentIfDebug(),
-            ),
-        );
-        let global_handle = GlobalHandles::Create_Tagged_Object(
-            Isolate::global_handles(isolate),
-            internal_Cast_T_SourceLocation_520_aeb07::<TrustedManaged<NativeModule>>(
-                handle.internal_op_deref_const_6bcd5(),
-                SourceLocation::CurrentIfDebug(),
-            ),
-        );
-        (*destructor).global_handle_location_ = global_handle.base.location();
-        GlobalHandles::MakeWeak_usize_ptr(
-            (*destructor).global_handle_location_,
-            destructor as *mut rt::c_void,
-            Some(ManagedObjectFinalizer),
-            weak_callback_type::kParameter,
-        );
-        Isolate::RegisterManagedPtrDestructor(isolate, destructor);
-        handle
-    }
-}
-
-impl CppGCManagedBase {
-    #[inline]
-    pub unsafe fn GetWrapper(this: *const Self) -> *mut CppGCManagedWrapper {
-        HeapObject::ReadCppHeapPointerField(
-            this as *const HeapObject,
-            offset_of!(Self, cpp_gc_wrapper_),
-            IsolateForPointerCompression::new_Isolate(Isolate::Current()),
-            TagRange::new(kCppGCManagedTag),
-        ) as *mut CppGCManagedWrapper
-    }
-
-    #[inline]
-    pub unsafe fn estimated_size(this: *const Self) -> usize {
-        CppGCManagedWrapper::estimated_size(Self::GetWrapper(this))
-    }
-}
-
-impl CppGCManaged<Duration> {
-    pub unsafe fn Create_shared_ptr_Duration(
-        isolate: *mut Isolate,
-        mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<Duration>,
-        allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<Duration>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<Duration>>()) as *mut shared_ptr<Duration>,
-            <shared_ptr<Duration>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-        );
-        let destructor = MakeGarbageCollected_ManagedTypeId_ref::<Duration>(
-            CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
-                isolate as *const crate::include::v8_isolate::Isolate,
-            )),
-            TypeIdForManaged_Duration_value_.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
-            Some(Destructor_Duration),
-            &mut (isolate as *mut crate::include::v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
-        );
-        let raw =
-            Factory::NewCppGCManagedBase(Isolate::factory(isolate), allocation_type).internal_op_deref_const_a21ff();
-        HeapObject::WriteLazilyInitializedCppHeapPointerField(
-            raw.op_arrow() as *mut HeapObject,
-            offset_of!(CppGCManagedBase, cpp_gc_wrapper_),
-            IsolateForPointerCompression::new_Isolate(isolate),
-            destructor as usize,
-            kCppGCManagedTag,
-        );
-        WriteBarrier::ForCppHeapPointer(
-            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
-            HeapObject::RawCppHeapPointerField(
-                raw.op_arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
-            ),
-            destructor as *mut rt::c_void,
-        );
-        internal_handle_T_Isolate_ptr_72_3c72b::<CppGCManaged<Duration>>(
-            internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<Duration>>(
-                raw,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        )
-    }
-}
-
-impl CppGCManaged<Instant> {
-    pub unsafe fn Create_shared_ptr_Instant(
-        isolate: *mut Isolate,
-        mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<Instant>,
-        allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<Instant>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<Instant>>()) as *mut shared_ptr<Instant>,
-            <shared_ptr<Instant>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-        );
-        let destructor = MakeGarbageCollected_ManagedTypeId_ref::<Instant>(
-            CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
-                isolate as *const crate::include::v8_isolate::Isolate,
-            )),
-            TypeIdForManaged_Instant_value_.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
-            Some(Destructor_Instant),
-            &mut (isolate as *mut crate::include::v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
-        );
-        let raw =
-            Factory::NewCppGCManagedBase(Isolate::factory(isolate), allocation_type).internal_op_deref_const_a21ff();
-        HeapObject::WriteLazilyInitializedCppHeapPointerField(
-            raw.op_arrow() as *mut HeapObject,
-            offset_of!(CppGCManagedBase, cpp_gc_wrapper_),
-            IsolateForPointerCompression::new_Isolate(isolate),
-            destructor as usize,
-            kCppGCManagedTag,
-        );
-        WriteBarrier::ForCppHeapPointer(
-            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
-            HeapObject::RawCppHeapPointerField(
-                raw.op_arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
-            ),
-            destructor as *mut rt::c_void,
-        );
-        internal_handle_T_Isolate_ptr_72_3c72b::<CppGCManaged<Instant>>(
-            internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<Instant>>(
-                raw,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        )
-    }
-}
-
-impl CppGCManaged<PlainDate> {
-    pub unsafe fn Create_shared_ptr_PlainDate(
-        isolate: *mut Isolate,
-        mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<PlainDate>,
-        allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<PlainDate>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<PlainDate>>()) as *mut shared_ptr<PlainDate>,
-            <shared_ptr<PlainDate>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-        );
-        let destructor = MakeGarbageCollected_ManagedTypeId_ref::<PlainDate>(
-            CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
-                isolate as *const crate::include::v8_isolate::Isolate,
-            )),
-            TypeIdForManaged_PlainDate_value_.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
-            Some(Destructor_PlainDate),
-            &mut (isolate as *mut crate::include::v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
-        );
-        let raw =
-            Factory::NewCppGCManagedBase(Isolate::factory(isolate), allocation_type).internal_op_deref_const_a21ff();
-        HeapObject::WriteLazilyInitializedCppHeapPointerField(
-            raw.op_arrow() as *mut HeapObject,
-            offset_of!(CppGCManagedBase, cpp_gc_wrapper_),
-            IsolateForPointerCompression::new_Isolate(isolate),
-            destructor as usize,
-            kCppGCManagedTag,
-        );
-        WriteBarrier::ForCppHeapPointer(
-            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
-            HeapObject::RawCppHeapPointerField(
-                raw.op_arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
-            ),
-            destructor as *mut rt::c_void,
-        );
-        internal_handle_T_Isolate_ptr_72_3c72b::<CppGCManaged<PlainDate>>(
-            internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<PlainDate>>(
-                raw,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        )
-    }
-}
-
-impl CppGCManaged<PlainDateTime> {
-    pub unsafe fn Create_shared_ptr_PlainDateTime(
-        isolate: *mut Isolate,
-        mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<PlainDateTime>,
-        allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<PlainDateTime>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<PlainDateTime>>()) as *mut shared_ptr<PlainDateTime>,
-            <shared_ptr<PlainDateTime>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-        );
-        let destructor = MakeGarbageCollected_ManagedTypeId_ref::<PlainDateTime>(
-            CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
-                isolate as *const crate::include::v8_isolate::Isolate,
-            )),
-            TypeIdForManaged_PlainDateTime_value_.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
-            Some(Destructor_PlainDateTime),
-            &mut (isolate as *mut crate::include::v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
-        );
-        let raw =
-            Factory::NewCppGCManagedBase(Isolate::factory(isolate), allocation_type).internal_op_deref_const_a21ff();
-        HeapObject::WriteLazilyInitializedCppHeapPointerField(
-            raw.op_arrow() as *mut HeapObject,
-            offset_of!(CppGCManagedBase, cpp_gc_wrapper_),
-            IsolateForPointerCompression::new_Isolate(isolate),
-            destructor as usize,
-            kCppGCManagedTag,
-        );
-        WriteBarrier::ForCppHeapPointer(
-            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
-            HeapObject::RawCppHeapPointerField(
-                raw.op_arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
-            ),
-            destructor as *mut rt::c_void,
-        );
-        internal_handle_T_Isolate_ptr_72_3c72b::<CppGCManaged<PlainDateTime>>(
-            internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<PlainDateTime>>(
-                raw,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        )
-    }
-}
-
-impl CppGCManaged<PlainMonthDay> {
-    pub unsafe fn Create_shared_ptr_PlainMonthDay(
-        isolate: *mut Isolate,
-        mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<PlainMonthDay>,
-        allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<PlainMonthDay>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<PlainMonthDay>>()) as *mut shared_ptr<PlainMonthDay>,
-            <shared_ptr<PlainMonthDay>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-        );
-        let destructor = MakeGarbageCollected_ManagedTypeId_ref::<PlainMonthDay>(
-            CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
-                isolate as *const crate::include::v8_isolate::Isolate,
-            )),
-            TypeIdForManaged_PlainMonthDay_value_.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
-            Some(Destructor_PlainMonthDay),
-            &mut (isolate as *mut crate::include::v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
-        );
-        let raw =
-            Factory::NewCppGCManagedBase(Isolate::factory(isolate), allocation_type).internal_op_deref_const_a21ff();
-        HeapObject::WriteLazilyInitializedCppHeapPointerField(
-            raw.op_arrow() as *mut HeapObject,
-            offset_of!(CppGCManagedBase, cpp_gc_wrapper_),
-            IsolateForPointerCompression::new_Isolate(isolate),
-            destructor as usize,
-            kCppGCManagedTag,
-        );
-        WriteBarrier::ForCppHeapPointer(
-            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
-            HeapObject::RawCppHeapPointerField(
-                raw.op_arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
-            ),
-            destructor as *mut rt::c_void,
-        );
-        internal_handle_T_Isolate_ptr_72_3c72b::<CppGCManaged<PlainMonthDay>>(
-            internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<PlainMonthDay>>(
-                raw,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        )
-    }
-}
-
-impl CppGCManaged<PlainTime> {
-    pub unsafe fn Create_shared_ptr_PlainTime(
-        isolate: *mut Isolate,
-        mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<PlainTime>,
-        allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<PlainTime>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<PlainTime>>()) as *mut shared_ptr<PlainTime>,
-            <shared_ptr<PlainTime>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-        );
-        let destructor = MakeGarbageCollected_ManagedTypeId_ref::<PlainTime>(
-            CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
-                isolate as *const crate::include::v8_isolate::Isolate,
-            )),
-            TypeIdForManaged_PlainTime_value_.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
-            Some(Destructor_PlainTime),
-            &mut (isolate as *mut crate::include::v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
-        );
-        let raw =
-            Factory::NewCppGCManagedBase(Isolate::factory(isolate), allocation_type).internal_op_deref_const_a21ff();
-        HeapObject::WriteLazilyInitializedCppHeapPointerField(
-            raw.op_arrow() as *mut HeapObject,
-            offset_of!(CppGCManagedBase, cpp_gc_wrapper_),
-            IsolateForPointerCompression::new_Isolate(isolate),
-            destructor as usize,
-            kCppGCManagedTag,
-        );
-        WriteBarrier::ForCppHeapPointer(
-            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
-            HeapObject::RawCppHeapPointerField(
-                raw.op_arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
-            ),
-            destructor as *mut rt::c_void,
-        );
-        internal_handle_T_Isolate_ptr_72_3c72b::<CppGCManaged<PlainTime>>(
-            internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<PlainTime>>(
-                raw,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        )
-    }
-}
-
-impl CppGCManaged<PlainYearMonth> {
-    pub unsafe fn Create_shared_ptr_PlainYearMonth(
-        isolate: *mut Isolate,
-        mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<PlainYearMonth>,
-        allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<PlainYearMonth>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<PlainYearMonth>>()) as *mut shared_ptr<PlainYearMonth>,
-            <shared_ptr<PlainYearMonth>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-        );
-        let destructor = MakeGarbageCollected_ManagedTypeId_ref::<PlainYearMonth>(
-            CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
-                isolate as *const crate::include::v8_isolate::Isolate,
-            )),
-            TypeIdForManaged_PlainYearMonth_value_.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
-            Some(Destructor_PlainYearMonth),
-            &mut (isolate as *mut crate::include::v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
-        );
-        let raw =
-            Factory::NewCppGCManagedBase(Isolate::factory(isolate), allocation_type).internal_op_deref_const_a21ff();
-        HeapObject::WriteLazilyInitializedCppHeapPointerField(
-            raw.op_arrow() as *mut HeapObject,
-            offset_of!(CppGCManagedBase, cpp_gc_wrapper_),
-            IsolateForPointerCompression::new_Isolate(isolate),
-            destructor as usize,
-            kCppGCManagedTag,
-        );
-        WriteBarrier::ForCppHeapPointer(
-            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
-            HeapObject::RawCppHeapPointerField(
-                raw.op_arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
-            ),
-            destructor as *mut rt::c_void,
-        );
-        internal_handle_T_Isolate_ptr_72_3c72b::<CppGCManaged<PlainYearMonth>>(
-            internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<PlainYearMonth>>(
-                raw,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        )
-    }
-}
-
-impl CppGCManaged<ZonedDateTime> {
-    pub unsafe fn Create_shared_ptr_ZonedDateTime(
-        isolate: *mut Isolate,
-        mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<ZonedDateTime>,
-        allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<ZonedDateTime>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<ZonedDateTime>>()) as *mut shared_ptr<ZonedDateTime>,
-            <shared_ptr<ZonedDateTime>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-        );
-        let destructor = MakeGarbageCollected_ManagedTypeId_ref::<ZonedDateTime>(
-            CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
-                isolate as *const crate::include::v8_isolate::Isolate,
-            )),
-            TypeIdForManaged_ZonedDateTime_value_.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
-            Some(Destructor_ZonedDateTime),
-            &mut (isolate as *mut crate::include::v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
-        );
-        let raw =
-            Factory::NewCppGCManagedBase(Isolate::factory(isolate), allocation_type).internal_op_deref_const_a21ff();
-        HeapObject::WriteLazilyInitializedCppHeapPointerField(
-            raw.op_arrow() as *mut HeapObject,
-            offset_of!(CppGCManagedBase, cpp_gc_wrapper_),
-            IsolateForPointerCompression::new_Isolate(isolate),
-            destructor as usize,
-            kCppGCManagedTag,
-        );
-        WriteBarrier::ForCppHeapPointer(
-            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
-            HeapObject::RawCppHeapPointerField(
-                raw.op_arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
-            ),
-            destructor as *mut rt::c_void,
-        );
-        internal_handle_T_Isolate_ptr_72_3c72b::<CppGCManaged<ZonedDateTime>>(
-            internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<ZonedDateTime>>(
-                raw,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        )
-    }
-}
-
-impl CppGCManaged<WasmStreaming> {
-    pub unsafe fn Create_shared_ptr_WasmStreaming(
-        isolate: *mut Isolate,
-        mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<WasmStreaming>,
-        allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<WasmStreaming>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<WasmStreaming>>()) as *mut shared_ptr<WasmStreaming>,
-            <shared_ptr<WasmStreaming>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-        );
-        let destructor = MakeGarbageCollected_ManagedTypeId_ref::<WasmStreaming>(
-            CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
-                isolate as *const crate::include::v8_isolate::Isolate,
-            )),
-            TypeIdForManaged_WasmStreaming_value_.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
-            Some(Destructor_WasmStreaming),
-            &mut (isolate as *mut crate::include::v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
-        );
-        let raw =
-            Factory::NewCppGCManagedBase(Isolate::factory(isolate), allocation_type).internal_op_deref_const_a21ff();
-        HeapObject::WriteLazilyInitializedCppHeapPointerField(
-            raw.op_arrow() as *mut HeapObject,
-            offset_of!(CppGCManagedBase, cpp_gc_wrapper_),
-            IsolateForPointerCompression::new_Isolate(isolate),
-            destructor as usize,
-            kCppGCManagedTag,
-        );
-        WriteBarrier::ForCppHeapPointer(
-            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
-            HeapObject::RawCppHeapPointerField(
-                raw.op_arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
-            ),
-            destructor as *mut rt::c_void,
-        );
-        internal_handle_T_Isolate_ptr_72_3c72b::<CppGCManaged<WasmStreaming>>(
-            internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<WasmStreaming>>(
-                raw,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        )
-    }
-}
-
-impl CppGCManaged<CodeCacheForTesting> {
-    pub unsafe fn Create_shared_ptr_CodeCacheForTesting(
-        isolate: *mut Isolate,
-        mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<CodeCacheForTesting>,
-        allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<CodeCacheForTesting>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<CodeCacheForTesting>>()) as *mut shared_ptr<CodeCacheForTesting>,
-            <shared_ptr<CodeCacheForTesting>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-        );
-        let destructor = MakeGarbageCollected_ManagedTypeId_ref::<CodeCacheForTesting>(
-            CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
-                isolate as *const crate::include::v8_isolate::Isolate,
-            )),
-            TypeIdForManaged_CodeCacheForTesting_value_.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
-            Some(Destructor_CodeCacheForTesting),
-            &mut (isolate as *mut crate::include::v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
-        );
-        let raw =
-            Factory::NewCppGCManagedBase(Isolate::factory(isolate), allocation_type).internal_op_deref_const_a21ff();
-        HeapObject::WriteLazilyInitializedCppHeapPointerField(
-            raw.op_arrow() as *mut HeapObject,
-            offset_of!(CppGCManagedBase, cpp_gc_wrapper_),
-            IsolateForPointerCompression::new_Isolate(isolate),
-            destructor as usize,
-            kCppGCManagedTag,
-        );
-        WriteBarrier::ForCppHeapPointer(
-            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
-            HeapObject::RawCppHeapPointerField(
-                raw.op_arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
-            ),
-            destructor as *mut rt::c_void,
-        );
-        internal_handle_T_Isolate_ptr_72_3c72b::<CppGCManaged<CodeCacheForTesting>>(
-            internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<CodeCacheForTesting>>(
-                raw,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        )
-    }
-}
-
-impl CppGCManaged<BackingStore> {
-    pub unsafe fn Create_shared_ptr_BackingStore(
-        isolate: *mut Isolate,
-        mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<BackingStore>,
-        allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<BackingStore>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<BackingStore>>()) as *mut shared_ptr<BackingStore>,
-            <shared_ptr<BackingStore>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-        );
-        let destructor = MakeGarbageCollected_ManagedTypeId_ref::<BackingStore>(
-            CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
-                isolate as *const crate::include::v8_isolate::Isolate,
-            )),
-            TypeIdForManaged_BackingStore_value_.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
-            Some(Destructor_BackingStore),
-            &mut (isolate as *mut crate::include::v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
-        );
-        let raw =
-            Factory::NewCppGCManagedBase(Isolate::factory(isolate), allocation_type).internal_op_deref_const_a21ff();
-        HeapObject::WriteLazilyInitializedCppHeapPointerField(
-            raw.op_arrow() as *mut HeapObject,
-            offset_of!(CppGCManagedBase, cpp_gc_wrapper_),
-            IsolateForPointerCompression::new_Isolate(isolate),
-            destructor as usize,
-            kCppGCManagedTag,
-        );
-        WriteBarrier::ForCppHeapPointer(
-            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
-            HeapObject::RawCppHeapPointerField(
-                raw.op_arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
-            ),
-            destructor as *mut rt::c_void,
-        );
-        internal_handle_T_Isolate_ptr_72_3c72b::<CppGCManaged<BackingStore>>(
-            internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<BackingStore>>(
-                raw,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn UpdateEstimatedSize(this: *mut Self, new_estimated_size: usize, isolate: *mut Isolate) {
-        CppGCManagedWrapper::UpdateEstimatedSize(
-            CppGCManagedBase::GetWrapper(this as *const CppGCManagedBase),
-            new_estimated_size,
-            isolate,
-        );
-    }
-}
-
-impl CppGCManaged<DisplayNamesInternal> {
-    pub unsafe fn Create_shared_ptr_DisplayNamesInternal(
-        isolate: *mut Isolate,
-        mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<DisplayNamesInternal>,
-        allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<DisplayNamesInternal>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<DisplayNamesInternal>>()) as *mut shared_ptr<DisplayNamesInternal>,
-            <shared_ptr<DisplayNamesInternal>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-        );
-        let destructor = MakeGarbageCollected_ManagedTypeId_ref::<DisplayNamesInternal>(
-            CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
-                isolate as *const crate::include::v8_isolate::Isolate,
-            )),
-            TypeIdForManaged_DisplayNamesInternal_value_.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
-            Some(Destructor_DisplayNamesInternal),
-            &mut (isolate as *mut crate::include::v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
-        );
-        let raw =
-            Factory::NewCppGCManagedBase(Isolate::factory(isolate), allocation_type).internal_op_deref_const_a21ff();
-        HeapObject::WriteLazilyInitializedCppHeapPointerField(
-            raw.op_arrow() as *mut HeapObject,
-            offset_of!(CppGCManagedBase, cpp_gc_wrapper_),
-            IsolateForPointerCompression::new_Isolate(isolate),
-            destructor as usize,
-            kCppGCManagedTag,
-        );
-        WriteBarrier::ForCppHeapPointer(
-            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
-            HeapObject::RawCppHeapPointerField(
-                raw.op_arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
-            ),
-            destructor as *mut rt::c_void,
-        );
-        internal_handle_T_Isolate_ptr_72_3c72b::<CppGCManaged<DisplayNamesInternal>>(
-            internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<DisplayNamesInternal>>(
-                raw,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        )
-    }
-}
-
-impl CppGCManaged<IcuBreakIteratorWithText> {
-    pub unsafe fn Create_shared_ptr_IcuBreakIteratorWithText(
-        isolate: *mut Isolate,
-        mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<IcuBreakIteratorWithText>,
-        allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<IcuBreakIteratorWithText>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<IcuBreakIteratorWithText>>())
-                as *mut shared_ptr<IcuBreakIteratorWithText>,
-            <shared_ptr<IcuBreakIteratorWithText>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-        );
-        let destructor = MakeGarbageCollected_ManagedTypeId_ref::<IcuBreakIteratorWithText>(
-            CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
-                isolate as *const crate::include::v8_isolate::Isolate,
-            )),
-            TypeIdForManaged_IcuBreakIteratorWithText_value_.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
-            Some(Destructor_IcuBreakIteratorWithText),
-            &mut (isolate as *mut crate::include::v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
-        );
-        let raw =
-            Factory::NewCppGCManagedBase(Isolate::factory(isolate), allocation_type).internal_op_deref_const_a21ff();
-        HeapObject::WriteLazilyInitializedCppHeapPointerField(
-            raw.op_arrow() as *mut HeapObject,
-            offset_of!(CppGCManagedBase, cpp_gc_wrapper_),
-            IsolateForPointerCompression::new_Isolate(isolate),
-            destructor as usize,
-            kCppGCManagedTag,
-        );
-        WriteBarrier::ForCppHeapPointer(
-            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
-            HeapObject::RawCppHeapPointerField(
-                raw.op_arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
-            ),
-            destructor as *mut rt::c_void,
-        );
-        internal_handle_T_Isolate_ptr_72_3c72b::<CppGCManaged<IcuBreakIteratorWithText>>(
-            internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<IcuBreakIteratorWithText>>(
-                raw,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        )
-    }
-}
-
-impl CppGCManaged<PluralRulesInternal> {
-    pub unsafe fn Create_shared_ptr_PluralRulesInternal(
-        isolate: *mut Isolate,
-        mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<PluralRulesInternal>,
-        allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<PluralRulesInternal>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<PluralRulesInternal>>()) as *mut shared_ptr<PluralRulesInternal>,
-            <shared_ptr<PluralRulesInternal>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-        );
-        let destructor = MakeGarbageCollected_ManagedTypeId_ref::<PluralRulesInternal>(
-            CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
-                isolate as *const crate::include::v8_isolate::Isolate,
-            )),
-            TypeIdForManaged_PluralRulesInternal_value_.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
-            Some(Destructor_PluralRulesInternal),
-            &mut (isolate as *mut crate::include::v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
-        );
-        let raw =
-            Factory::NewCppGCManagedBase(Isolate::factory(isolate), allocation_type).internal_op_deref_const_a21ff();
-        HeapObject::WriteLazilyInitializedCppHeapPointerField(
-            raw.op_arrow() as *mut HeapObject,
-            offset_of!(CppGCManagedBase, cpp_gc_wrapper_),
-            IsolateForPointerCompression::new_Isolate(isolate),
-            destructor as usize,
-            kCppGCManagedTag,
-        );
-        WriteBarrier::ForCppHeapPointer(
-            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
-            HeapObject::RawCppHeapPointerField(
-                raw.op_arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
-            ),
-            destructor as *mut rt::c_void,
-        );
-        internal_handle_T_Isolate_ptr_72_3c72b::<CppGCManaged<PluralRulesInternal>>(
-            internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<PluralRulesInternal>>(
-                raw,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        )
-    }
-}
-
-impl CppGCManaged<NativeModule> {
-    pub unsafe fn Create_shared_ptr_NativeModule(
-        isolate: *mut Isolate,
-        mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<NativeModule>,
-        allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<NativeModule>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
-        let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<NativeModule>>()) as *mut shared_ptr<NativeModule>,
-            <shared_ptr<NativeModule>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
-        );
-        let destructor = MakeGarbageCollected_ManagedTypeId_ref::<NativeModule>(
-            CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
-                isolate as *const crate::include::v8_isolate::Isolate,
-            )),
-            TypeIdForManaged_NativeModule_value_.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
-            Some(Destructor_NativeModule),
-            &mut (isolate as *mut crate::include::v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
-        );
-        let raw =
-            Factory::NewCppGCManagedBase(Isolate::factory(isolate), allocation_type).internal_op_deref_const_a21ff();
-        HeapObject::WriteLazilyInitializedCppHeapPointerField(
-            raw.op_arrow() as *mut HeapObject,
-            offset_of!(CppGCManagedBase, cpp_gc_wrapper_),
-            IsolateForPointerCompression::new_Isolate(isolate),
-            destructor as usize,
-            kCppGCManagedTag,
-        );
-        WriteBarrier::ForCppHeapPointer(
-            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
-            HeapObject::RawCppHeapPointerField(
-                raw.op_arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
-            ),
-            destructor as *mut rt::c_void,
-        );
-        internal_handle_T_Isolate_ptr_72_3c72b::<CppGCManaged<NativeModule>>(
-            internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManagedBase, CppGCManaged<NativeModule>>(
-                raw,
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        )
-    }
-}
-
-impl<CppType: Copy> CppGCManaged<CppType> {
-    #[inline]
-    pub unsafe fn ptr<const N: u32>(this: *const Self) -> CppGCManaged_Ptr<CppType> {
-        CppGCManaged_Ptr::<CppType>::new_T(Self::get::<N>(this))
-    }
-
-    #[inline]
-    pub unsafe fn raw<const N: u32>(
-        this: *const Self,
-        no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
-    ) -> *mut CppType {
-        (*Self::GetSharedPtr::<N>(this)).get()
-    }
-
-    #[inline]
-    pub unsafe fn get<const N: u32>(this: *const Self) -> shared_ptr<CppType> {
-        <shared_ptr<CppType>>::__Cr_new_T_d58d3(*Self::GetSharedPtr::<N>(this))
-    }
-
-    #[inline]
-    pub unsafe fn GetSharedPtr<const N: u32>(this: *const Self) -> *mut shared_ptr<CppType> {
-        let wrapper = CppGCManagedBase::GetWrapper(this as *const CppGCManagedBase);
-        let _cmp = base_CmpEQImpl_T_T_424_870b5(CppGCManagedWrapper::type_id(wrapper), N);
-        rt::check!(_cmp, V8_Fatal, c"wrapper->type_id() == TypeIdForManaged<CppType>::value");
-        CppGCManagedWrapper::shared_ptr_ptr(wrapper) as *mut shared_ptr<CppType>
-    }
-
-    pub unsafe fn SetManagedObject<const N: u32>(
-        this: *mut Self,
-        mut new_managed: shared_ptr<CppType>,
-        isolate: *mut Isolate,
-        new_estimated_size: usize,
-    ) {
-        let _new_managed = rt::guard(&raw mut new_managed);
-        let wrapper = CppGCManagedBase::GetWrapper(this as *const CppGCManagedBase);
-        <shared_ptr<CppType>>::__Cr_op_assign_T_9eac1(Self::GetSharedPtr::<N>(this), &raw mut new_managed);
-        CppGCManagedWrapper::UpdateEstimatedSize(wrapper, new_estimated_size, isolate);
-    }
-}
-
-/// Called by the GC in its second pass when a Managed<CppType> is
-/// garbage collected.
-pub unsafe fn ManagedObjectFinalizerSecondPass(data: *const WeakCallbackInfo<(), rt::c_void>) {
-    let destructor = WeakCallbackInfo::<(), rt::c_void>::GetParameter(data) as *mut ManagedPtrDestructor;
-    let isolate = WeakCallbackInfo::<(), rt::c_void>::GetIsolate(data) as *mut Isolate;
-    Isolate::UnregisterManagedPtrDestructor(isolate, destructor);
-    rt::known((*destructor).destructor_)((*destructor).shared_ptr_ptr_);
-    let accounter_isolate: *mut Isolate =
-        if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*destructor).shared_) {
-            Isolate::shared_space_isolate(isolate)
-        } else {
-            isolate
-        };
-    ExternalMemoryAccounter::Decrease(
-        &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
-        accounter_isolate as *mut crate::include::v8_isolate::Isolate,
-        (*destructor).estimated_size_,
-    );
-    ExternalPointerTable_ManagedResource::ZapExternalPointerTableEntry(
-        destructor as *mut ExternalPointerTable_ManagedResource,
-    );
-    if !destructor.is_null() {
-        ManagedPtrDestructor::dtor(destructor);
-        Malloced::op_delete(destructor as *mut rt::c_void);
-    }
-}
-
-impl ManagedPtrDestructor {
-    pub unsafe fn UpdateEstimatedSize(this: *mut Self, new_estimated_size: usize, isolate: *mut Isolate) {
-        if (*this).estimated_size_ == new_estimated_size {
-            return;
-        }
-        let v8_isolate = isolate as *mut crate::include::v8_isolate::Isolate;
-        if (*this).estimated_size_ < new_estimated_size {
-            ExternalMemoryAccounter::Increase(
-                &raw mut (*this).base as *mut ExternalMemoryAccounter,
-                v8_isolate,
-                new_estimated_size.wrapping_sub((*this).estimated_size_),
-            );
-        } else {
-            ExternalMemoryAccounter::Decrease(
-                &raw mut (*this).base as *mut ExternalMemoryAccounter,
-                v8_isolate,
-                (*this).estimated_size_.wrapping_sub(new_estimated_size),
-            );
-        }
-        (*this).estimated_size_ = new_estimated_size;
-    }
-}
-
-pub unsafe fn ManagedObjectFinalizer(data: *const WeakCallbackInfo<(), rt::c_void>) {
-    let destructor = WeakCallbackInfo::<(), rt::c_void>::GetParameter(data) as *mut ManagedPtrDestructor;
-    GlobalHandles::Destroy((*destructor).global_handle_location_);
-    // We need to do the main work as a second pass callback because
-    // it can trigger garbage collection. The first pass callbacks
-    // are not allowed to invoke V8 API.
-    WeakCallbackInfo::<(), rt::c_void>::SetSecondPassCallback(data, Some(ManagedObjectFinalizerSecondPass));
-}
-
-impl CppGCManagedWrapper {
-    pub unsafe fn UpdateEstimatedSize(this: *mut Self, new_estimated_size: usize, isolate: *mut Isolate) {
-        if (*this).estimated_size_ == new_estimated_size {
-            return;
-        }
-        let v8_isolate = isolate as *mut crate::include::v8_isolate::Isolate;
-        if (*this).estimated_size_ < new_estimated_size {
-            ExternalMemoryAccounter::Increase(
-                &raw mut (*this).type_id_ as *mut ExternalMemoryAccounter,
-                v8_isolate,
-                new_estimated_size.wrapping_sub((*this).estimated_size_),
-            );
-        } else {
-            ExternalMemoryAccounter::Decrease(
-                &raw mut (*this).type_id_ as *mut ExternalMemoryAccounter,
-                v8_isolate,
-                (*this).estimated_size_.wrapping_sub(new_estimated_size),
-            );
-        }
-        (*this).estimated_size_ = new_estimated_size;
-    }
-}
 
 // Mechanism for associating an ExternalPointerTag with a C++ type that is
 // referenced via a Managed. Every such C++ type must have a unique
@@ -1887,78 +99,83 @@ impl CppGCManagedWrapper {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppGCManagedWrapper {
-    pub type_id_: ManagedTypeId,
-    pub estimated_size_: usize,
-    pub shared_ptr_ptr_: *mut rt::c_void,
-    pub destructor_: Option<unsafe fn(*mut rt::c_void)>,
-    pub isolate_: *mut crate::include::v8_isolate::Isolate,
-    pub isolate_alive_token_: shared_ptr<bool>,
+    pub type_id: ManagedTypeId,
+    pub estimated_size: usize,
+    pub shared_ptr_ptr: *mut rt::c_void,
+    pub destructor: Option<unsafe fn(*mut rt::c_void)>,
+    pub isolate: *mut Isolate,
+    pub isolate_alive_token: shared_ptr<bool>,
 }
 
 impl CppGCManagedWrapper {
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         type_id: ManagedTypeId,
         estimated_size: usize,
         shared_ptr_ptr: *mut rt::c_void,
         destructor: Option<unsafe fn(*mut rt::c_void)>,
-        isolate: *mut crate::include::v8_isolate::Isolate,
+        isolate: *mut Isolate,
         mut isolate_alive_token: shared_ptr<bool>,
     ) {
         let _isolate_alive_token = rt::guard(&raw mut isolate_alive_token);
-        (*this).type_id_ = type_id;
-        (*this).estimated_size_ = estimated_size;
-        (*this).shared_ptr_ptr_ = shared_ptr_ptr;
-        (*this).destructor_ = destructor;
-        (*this).isolate_ = isolate;
-        (*this).isolate_alive_token_ = <shared_ptr<bool>>::__Cr_new_T_8c1f9(&raw mut isolate_alive_token);
-        if (*this).estimated_size_ > 0 && !(*this).isolate_.is_null() {
-            ExternalMemoryAccounter::Increase(
-                &raw mut (*this).type_id_ as *mut ExternalMemoryAccounter,
-                (*this).isolate_,
-                (*this).estimated_size_,
+        (*this).type_id = type_id;
+        (*this).estimated_size = estimated_size;
+        (*this).shared_ptr_ptr = shared_ptr_ptr;
+        (*this).destructor = destructor;
+        (*this).isolate = isolate;
+        (*this).isolate_alive_token = <shared_ptr<bool>>::new_move(&raw mut isolate_alive_token);
+        if (*this).estimated_size > 0 && !(*this).isolate.is_null() {
+            ExternalMemoryAccounter::increase(
+                &raw mut (*this).type_id as *mut ExternalMemoryAccounter,
+                (*this).isolate,
+                (*this).estimated_size,
             );
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        if (*this).estimated_size_ > 0 && *(*this).isolate_alive_token_.op_deref() {
-            ExternalMemoryAccounter::Decrease(
-                &raw mut (*this).type_id_ as *mut ExternalMemoryAccounter,
-                (*this).isolate_,
-                (*this).estimated_size_,
+    pub unsafe fn destroy(this: *mut Self) {
+        if (*this).estimated_size > 0 && *(*this).isolate_alive_token.deref() {
+            ExternalMemoryAccounter::decrease(
+                &raw mut (*this).type_id as *mut ExternalMemoryAccounter,
+                (*this).isolate,
+                (*this).estimated_size,
             );
         }
-        if (*this).destructor_.is_some() {
-            rt::known((*this).destructor_)((*this).shared_ptr_ptr_);
+        if (*this).destructor.is_some() {
+            rt::known((*this).destructor)((*this).shared_ptr_ptr);
         }
-        ExternalMemoryAccounter::dtor(&raw mut (*this).type_id_ as *mut ExternalMemoryAccounter);
-        <shared_ptr<bool>>::dtor(&raw mut (*this).isolate_alive_token_);
+        ExternalMemoryAccounter::destroy(&raw mut (*this).type_id as *mut ExternalMemoryAccounter);
+        <shared_ptr<bool>>::destroy(&raw mut (*this).isolate_alive_token);
     }
 
     #[inline]
-    pub unsafe fn type_id(this: *const Self) -> ManagedTypeId { (*this).type_id_ }
+    pub unsafe fn type_id(this: *const Self) -> ManagedTypeId { (*this).type_id }
 
     #[inline]
-    pub unsafe fn estimated_size(this: *const Self) -> usize { (*this).estimated_size_ }
+    pub unsafe fn estimated_size(this: *const Self) -> usize { (*this).estimated_size }
 
     #[inline]
-    pub unsafe fn shared_ptr_ptr(this: *const Self) -> *mut rt::c_void { (*this).shared_ptr_ptr_ }
+    pub unsafe fn shared_ptr_ptr(this: *const Self) -> *mut rt::c_void { (*this).shared_ptr_ptr }
+}
+
+impl Destroy for CppGCManagedWrapper {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { CppGCManagedWrapper::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppGCManagedBase {
     pub base: HeapObject,
-    pub cpp_gc_wrapper_: CppHeapPointerMember,
+    pub cpp_gc_wrapper: CppHeapPointerMember,
 }
 
 impl CppGCManagedBase {
-    pub const kHeaderSize: i32 = size_of::<Self>() as i32;
+    pub const HEADER_SIZE: i32 = size_of::<Self>() as i32;
 
-    pub const kSize: i32 = size_of::<Self>() as i32;
+    pub const SIZE: i32 = size_of::<Self>() as i32;
 }
 
 #[repr(C)]
@@ -1970,67 +187,153 @@ pub struct CppGCManaged<CppType> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CppGCManaged_Ptr<CppType> {
-    pub ptr_: shared_ptr<CppType>,
+pub struct CppGCManagedPtr<CppType> {
+    pub ptr: shared_ptr<CppType>,
     pub _of: std::marker::PhantomData<CppType>,
 }
 
-impl<CppType: Copy> rt::Destroy for CppGCManaged_Ptr<CppType> {
+impl<CppType: Copy> CppGCManagedPtr<CppType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CppGCManaged_Ptr<CppType>) { CppGCManaged_Ptr::<CppType>::dtor(this) }
-}
-
-impl<CppType: Copy> CppGCManaged_Ptr<CppType> {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { <shared_ptr<CppType>>::dtor(&raw mut (*this).ptr_); }
+    pub unsafe fn new() -> Self { Self { ptr: <shared_ptr<CppType>>::new(), _of: std::marker::PhantomData } }
 
     #[inline(always)]
-    pub unsafe fn new() -> Self {
-        Self { ptr_: <shared_ptr<CppType>>::__Cr_new_2f63b(), _of: std::marker::PhantomData }
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self { ptr: <shared_ptr<CppType>>::new_move(&raw mut (*other).ptr), _of: std::marker::PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn new_Ptr_ref(other: *mut Self) -> Self {
-        Self { ptr_: <shared_ptr<CppType>>::__Cr_new_T_8c1f9(&raw mut (*other).ptr_), _of: std::marker::PhantomData }
-    }
-
-    #[inline(always)]
-    pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
-        <shared_ptr<CppType>>::__Cr_op_assign_T_9eac1(&raw mut (*this).ptr_, &raw mut (*other).ptr_);
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        <shared_ptr<CppType>>::assign_move(&raw mut (*this).ptr, &raw mut (*other).ptr);
         this
     }
 
     #[inline(always)]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut CppType { (*this).ptr_.get() }
+    pub unsafe fn arrow(this: *mut Self) -> *mut CppType { (*this).ptr.get() }
 
     #[inline(always)]
-    pub unsafe fn op_arrow_const(self) -> *const CppType { self.ptr_.get() }
+    pub unsafe fn arrow_const(self) -> *const CppType { self.ptr.get() }
 
     #[inline(always)]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut CppType { (*this).ptr_.op_deref() }
+    pub unsafe fn deref(this: *mut Self) -> *mut CppType { (*this).ptr.deref() }
 
     #[inline(always)]
-    pub unsafe fn raw(this: *mut Self) -> *mut CppType { (*this).ptr_.get() }
+    pub unsafe fn raw(this: *mut Self) -> *mut CppType { (*this).ptr.get() }
 
     #[inline(always)]
-    pub unsafe fn internal_as_shared_ptr_0c017(this: *mut Self) -> shared_ptr<CppType> {
-        <shared_ptr<CppType>>::__Cr_new_T_d58d3((*this).ptr_)
-    }
+    pub unsafe fn as_shared_ptr(this: *mut Self) -> shared_ptr<CppType> { <shared_ptr<CppType>>::new_copy((*this).ptr) }
 
     #[inline(always)]
-    pub unsafe fn internal_as_shared_ptr_8cdcb(this: *mut Self) -> shared_ptr<CppType> {
-        <shared_ptr<CppType>>::__Cr_new_T_8c1f9(&raw mut (*this).ptr_)
+    pub unsafe fn as_shared_ptr_2(this: *mut Self) -> shared_ptr<CppType> {
+        <shared_ptr<CppType>>::new_move(&raw mut (*this).ptr)
     }
 
     #[inline(always)]
     pub unsafe fn to_bool(this: *const Self) -> bool {
-        !__Cr_op_eq_T_mutrtcvoid_1005_5d793::<CppType>((*this).ptr_, std::ptr::null_mut::<rt::c_void>())
+        !eq_x::<CppType>((*this).ptr, std::ptr::null_mut::<rt::c_void>())
     }
 
     #[inline(always)]
-    pub unsafe fn new_T(mut ptr: shared_ptr<CppType>) -> Self {
+    pub unsafe fn with_ptr(mut ptr: shared_ptr<CppType>) -> Self {
         let _ptr = rt::guard(&raw mut ptr);
-        Self { ptr_: <shared_ptr<CppType>>::__Cr_new_T_8c1f9(&raw mut ptr), _of: std::marker::PhantomData }
+        Self { ptr: <shared_ptr<CppType>>::new_move(&raw mut ptr), _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { <shared_ptr<CppType>>::destroy(&raw mut (*this).ptr); }
+}
+
+impl<CppType: Copy> rt::Destroy for CppGCManagedPtr<CppType> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut CppGCManagedPtr<CppType>) { CppGCManagedPtr::<CppType>::destroy(this) }
+}
+
+impl CppGCManaged<BackingStore> {
+    #[inline]
+    pub unsafe fn update_estimated_size(this: *mut Self, new_estimated_size: usize, isolate: *mut isolate::Isolate) {
+        CppGCManagedWrapper::update_estimated_size(
+            CppGCManagedBase::get_wrapper(this as *const CppGCManagedBase),
+            new_estimated_size,
+            isolate,
+        );
+    }
+
+    pub unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        mut estimated_size: usize,
+        mut shared_ptr: shared_ptr<BackingStore>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<BackingStore>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let mut shared_ptr_ptr = rt::new_at(
+            rt::operator_new(size_of::<shared_ptr<BackingStore>>()) as *mut shared_ptr<BackingStore>,
+            <shared_ptr<BackingStore>>::new_move(&raw mut shared_ptr),
+        );
+        let destructor = make_garbage_collected_fn::<BackingStore>(
+            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate as *const Isolate)),
+            VALUE_BACKING_STORE_STATIC.p(),
+            &raw mut estimated_size,
+            &raw mut shared_ptr_ptr,
+            Some(destructor_backing_store),
+            &mut (isolate as *mut Isolate),
+            &mut rt::scoped(isolate::Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+        );
+        let raw = Factory::new_cpp_gc_managed_base(isolate::Isolate::factory(isolate), allocation_type).deref();
+        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
+            raw.arrow() as *mut HeapObject,
+            offset_of!(CppGCManagedBase, cpp_gc_wrapper),
+            IsolateForPointerCompression::new(isolate),
+            destructor as usize,
+            CPP_GC_MANAGED_TAG,
+        );
+        WriteBarrier::for_cpp_heap_pointer(
+            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            HeapObject::raw_cpp_heap_pointer_field(
+                raw.arrow() as *const HeapObject,
+                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
+            ),
+            destructor as *mut rt::c_void,
+        );
+        handle::<Tagged<CppGCManaged<BackingStore>>, CppGCManaged<BackingStore>>(
+            cast::<
+                Tagged<CppGCManagedBase>,
+                Tagged<CppGCManaged<BackingStore>>,
+                CppGCManaged<BackingStore>,
+                CppGCManagedBase,
+            >(raw),
+            isolate,
+        )
+    }
+}
+
+impl<CppType: Copy> modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for CppGCManagedPtr<CppType> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { CppGCManagedPtr::<CppType>::destroy(this) }
+}
+
+impl<CppType: Copy> New for CppGCManagedPtr<CppType> {
+    #[inline(always)]
+    unsafe fn new() -> Self { CppGCManagedPtr::<CppType>::new() }
+}
+
+impl<CppType: Copy> modules_fuzztest::New<*mut CppGCManagedPtr<CppType>, false, (), (), (), false>
+    for CppGCManagedPtr<CppType>
+{
+    #[inline(always)]
+    unsafe fn new(other: *mut Self) -> Self { CppGCManagedPtr::<CppType>::new_move(other) }
+}
+
+impl<CppType: Copy> AssignMove<*mut CppGCManagedPtr<CppType>, (), ()> for CppGCManagedPtr<CppType> {
+    #[inline(always)]
+    unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        CppGCManagedPtr::<CppType>::assign_move(this, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl Eq<CppGCManagedPtr<NativeModule>> for CppGCManagedPtr<NativeModule> {
+    #[inline(always)]
+    unsafe fn eq(this: *const Self, p1: Self) -> bool {
+        CppGCManagedPtr::<NativeModule>::eq_cpp_gc_managed_ptr(this, p1)
     }
 }
 
@@ -2042,75 +345,75 @@ pub struct TypeIdForManaged<CppType> {
 }
 
 impl TypeIdForManaged<WasmStreaming> {
-    pub const internal_value_0d20c: ManagedTypeId = WasmStreaming::kTypeID;
+    pub const VALUE: ManagedTypeId = WasmStreaming::TYPE_ID;
 }
 
-pub static TypeIdForManaged_WasmStreaming_value_: rt::Const<ManagedTypeId> =
-    rt::Const::new(TypeIdForManaged::<WasmStreaming>::internal_value_0d20c);
+pub static VALUE_WASM_STREAMING_STATIC: rt::Const<ManagedTypeId> =
+    rt::Const::new(TypeIdForManaged::<WasmStreaming>::VALUE);
 
 impl TypeIdForManaged<CodeCacheForTesting> {
-    pub const internal_value_68ca9: ManagedTypeId = CodeCacheForTesting::kTypeID;
+    pub const VALUE: ManagedTypeId = CodeCacheForTesting::TYPE_ID;
 }
 
-pub static TypeIdForManaged_CodeCacheForTesting_value_: rt::Const<ManagedTypeId> =
-    rt::Const::new(TypeIdForManaged::<CodeCacheForTesting>::internal_value_68ca9);
+pub static VALUE_CODE_CACHE_FOR_TESTING_STATIC: rt::Const<ManagedTypeId> =
+    rt::Const::new(TypeIdForManaged::<CodeCacheForTesting>::VALUE);
 
 impl TypeIdForManaged<BackingStore> {
-    pub const internal_value_5c5bd: ManagedTypeId = BackingStore::kTypeID;
+    pub const VALUE: ManagedTypeId = BackingStore::TYPE_ID;
 }
 
-pub static TypeIdForManaged_BackingStore_value_: rt::Const<ManagedTypeId> =
-    rt::Const::new(TypeIdForManaged::<BackingStore>::internal_value_5c5bd);
+pub static VALUE_BACKING_STORE_STATIC: rt::Const<ManagedTypeId> =
+    rt::Const::new(TypeIdForManaged::<BackingStore>::VALUE);
 
 impl TypeIdForManaged<DisplayNamesInternal> {
-    pub const internal_value_95d6c: ManagedTypeId = DisplayNamesInternal::kTypeID;
+    pub const VALUE: ManagedTypeId = DisplayNamesInternal::TYPE_ID;
 }
 
-pub static TypeIdForManaged_DisplayNamesInternal_value_: rt::Const<ManagedTypeId> =
-    rt::Const::new(TypeIdForManaged::<DisplayNamesInternal>::internal_value_95d6c);
+pub static VALUE_DISPLAY_NAMES_INTERNAL_STATIC: rt::Const<ManagedTypeId> =
+    rt::Const::new(TypeIdForManaged::<DisplayNamesInternal>::VALUE);
 
 impl TypeIdForManaged<IcuBreakIteratorWithText> {
-    pub const internal_value_a8327: ManagedTypeId = IcuBreakIteratorWithText::kTypeID;
+    pub const VALUE: ManagedTypeId = IcuBreakIteratorWithText::TYPE_ID;
 }
 
-pub static TypeIdForManaged_IcuBreakIteratorWithText_value_: rt::Const<ManagedTypeId> =
-    rt::Const::new(TypeIdForManaged::<IcuBreakIteratorWithText>::internal_value_a8327);
+pub static VALUE_ICU_BREAK_ITERATOR_WITH_TEXT_STATIC: rt::Const<ManagedTypeId> =
+    rt::Const::new(TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE);
 
 impl TypeIdForManaged<PluralRulesInternal> {
-    pub const internal_value_85b6d: ManagedTypeId = PluralRulesInternal::kTypeID;
+    pub const VALUE: ManagedTypeId = PluralRulesInternal::TYPE_ID;
 }
 
-pub static TypeIdForManaged_PluralRulesInternal_value_: rt::Const<ManagedTypeId> =
-    rt::Const::new(TypeIdForManaged::<PluralRulesInternal>::internal_value_85b6d);
+pub static VALUE_PLURAL_RULES_INTERNAL_STATIC: rt::Const<ManagedTypeId> =
+    rt::Const::new(TypeIdForManaged::<PluralRulesInternal>::VALUE);
 
 impl TypeIdForManaged<NativeModule> {
-    pub const internal_value_51f52: ManagedTypeId = NativeModule::kTypeID;
+    pub const VALUE: ManagedTypeId = NativeModule::TYPE_ID;
 }
 
-pub static TypeIdForManaged_NativeModule_value_: rt::Const<ManagedTypeId> =
-    rt::Const::new(TypeIdForManaged::<NativeModule>::internal_value_51f52);
+pub static VALUE_NATIVE_MODULE_STATIC: rt::Const<ManagedTypeId> =
+    rt::Const::new(TypeIdForManaged::<NativeModule>::VALUE);
 
 /// Implements a doubly-linked lists of destructors for the isolate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManagedPtrDestructor {
-    pub base: ExternalPointerTable_ManagedResource,
+    pub base: ManagedResource,
     /// Estimated size of external memory associated with the managed object.
     /// This is used to adjust the garbage collector's heuristics upon
     /// allocation and deallocation of a managed object.
-    pub estimated_size_: usize,
-    pub prev_: *mut ManagedPtrDestructor,
-    pub next_: *mut ManagedPtrDestructor,
-    pub shared_ptr_ptr_: *mut rt::c_void,
-    pub destructor_: Option<unsafe fn(*mut rt::c_void)>,
-    pub shared_: StrongAlias<SharedFlagTag, bool>,
-    pub global_handle_location_: *mut usize,
+    pub estimated_size: usize,
+    pub prev: *mut ManagedPtrDestructor,
+    pub next: *mut ManagedPtrDestructor,
+    pub shared_ptr_ptr: *mut rt::c_void,
+    pub destructor: Option<unsafe fn(*mut rt::c_void)>,
+    pub shared: StrongAlias<SharedFlagTag, bool>,
+    pub global_handle_location: *mut usize,
 }
 
 impl ManagedPtrDestructor {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        ExternalMemoryAccounter::dtor(&raw mut (*this).base as *mut ExternalMemoryAccounter);
+    pub unsafe fn destroy(this: *mut Self) {
+        ExternalMemoryAccounter::destroy(&raw mut (*this).base as *mut ExternalMemoryAccounter);
     }
 
     #[inline]
@@ -2121,14 +424,14 @@ impl ManagedPtrDestructor {
         shared: StrongAlias<SharedFlagTag, bool>,
     ) -> Self {
         Self {
-            base: ExternalPointerTable_ManagedResource::new(),
-            estimated_size_: estimated_size,
-            prev_: std::ptr::null_mut::<Self>(),
-            next_: std::ptr::null_mut::<Self>(),
-            shared_ptr_ptr_: shared_ptr_ptr,
-            destructor_: destructor,
-            shared_: shared,
-            global_handle_location_: std::ptr::null_mut::<usize>(),
+            base: ManagedResource::new(),
+            estimated_size,
+            prev: std::ptr::null_mut::<Self>(),
+            next: std::ptr::null_mut::<Self>(),
+            shared_ptr_ptr,
+            destructor,
+            shared,
+            global_handle_location: std::ptr::null_mut::<usize>(),
         }
     }
 }
@@ -2147,58 +450,56 @@ pub struct Managed<CppType> {
 ///
 ///   managed1.ptr()->DoStuff();  // `Ptr` lives till end of full-expression
 ///
-///   ReadFrom(*managed2.ptr());  // ditto
+///   read_from(*managed2.ptr());  // ditto
 ///
 ///   Managed<T>::Ptr ptr = managed3.ptr();  // kept for multiple statements
-///   ReadFrom(*ptr);
-///   WriteTo(ptr.raw());
+///   read_from(*ptr);
+///   write_to(ptr.raw());
 ///
 /// Note: it's generally unsafe to dereference the raw pointer after the `Ptr`
 /// went out of scope and GC happened.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Managed_Ptr<CppType> {
-    pub ptr_: shared_ptr<CppType>,
+pub struct ManagedPtr<CppType> {
+    pub ptr: shared_ptr<CppType>,
     pub _of: std::marker::PhantomData<CppType>,
 }
 
-impl<CppType: Copy> rt::Destroy for Managed_Ptr<CppType> {
+impl<CppType: Copy> ManagedPtr<CppType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Managed_Ptr<CppType>) { Managed_Ptr::<CppType>::dtor(this) }
-}
-
-impl<CppType: Copy> Managed_Ptr<CppType> {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { <shared_ptr<CppType>>::dtor(&raw mut (*this).ptr_); }
+    pub unsafe fn arrow(this: *mut Self) -> *mut CppType { (*this).ptr.get() }
 
     #[inline(always)]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut CppType { (*this).ptr_.get() }
+    pub unsafe fn deref(this: *mut Self) -> *mut CppType { (*this).ptr.deref() }
 
     #[inline(always)]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut CppType { (*this).ptr_.op_deref() }
-
-    #[inline(always)]
-    pub unsafe fn raw(this: *mut Self) -> *mut CppType { (*this).ptr_.get() }
+    pub unsafe fn raw(this: *mut Self) -> *mut CppType { (*this).ptr.get() }
 
     /// Only use these when necessary, since unlike `std::shared_ptr` the `Ptr`
     /// class uses "lifetimebound" annotations for static analysis.
     #[inline(always)]
-    pub unsafe fn as_shared_ptr(this: *mut Self) -> shared_ptr<CppType> {
-        <shared_ptr<CppType>>::__Cr_new_T_d58d3((*this).ptr_)
-    }
+    pub unsafe fn as_shared_ptr(this: *mut Self) -> shared_ptr<CppType> { <shared_ptr<CppType>>::new_copy((*this).ptr) }
 
     #[inline(always)]
     pub unsafe fn new(mut ptr: shared_ptr<CppType>) -> Self {
         let _ptr = rt::guard(&raw mut ptr);
-        Self { ptr_: <shared_ptr<CppType>>::__Cr_new_T_8c1f9(&raw mut ptr), _of: std::marker::PhantomData }
+        Self { ptr: <shared_ptr<CppType>>::new_move(&raw mut ptr), _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { <shared_ptr<CppType>>::destroy(&raw mut (*this).ptr); }
+}
+
+impl ManagedPtr<Collator> {
+    #[inline(always)]
+    pub unsafe fn eq(this: *const Self, p1: *mut rt::c_void) -> bool {
+        eq_x::<Collator>((*this).ptr, std::ptr::null_mut::<rt::c_void>())
     }
 }
 
-impl Managed_Ptr<Collator> {
+impl<CppType: Copy> rt::Destroy for ManagedPtr<CppType> {
     #[inline(always)]
-    pub unsafe fn op_eq(this: *const Self, p1: *mut rt::c_void) -> bool {
-        __Cr_op_eq_T_mutrtcvoid_1005_5d793::<Collator>((*this).ptr_, std::ptr::null_mut::<rt::c_void>())
-    }
+    unsafe fn destroy(this: *mut ManagedPtr<CppType>) { ManagedPtr::<CppType>::destroy(this) }
 }
 
 impl<CppType: Copy> Managed<CppType> {
@@ -2206,11 +507,8 @@ impl<CppType: Copy> Managed<CppType> {
     /// long as no GC happens; prefer `ptr()` unless on performance-critical code
     /// paths.
     #[inline(always)]
-    pub unsafe fn raw<const N: u16>(
-        this: *mut Self,
-        no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
-    ) -> *mut CppType {
-        (*Self::GetSharedPtrPtr(Self::GetDestructor::<N>(this))).get()
+    pub unsafe fn raw<const N: u16>(this: *mut Self, no_gc: PerThreadAssertScopeEmpty<false>) -> *mut CppType {
+        (*Self::get_shared_ptr_ptr(Self::get_destructor::<N>(this))).get()
     }
 
     /// Get the wrapper that exposes access to the C++ object.
@@ -2219,22 +517,22 @@ impl<CppType: Copy> Managed<CppType> {
     /// object stays alive even if our Foreign gets corrupted by an in-sandbox
     /// corruption and collected by GC.
     #[inline(always)]
-    pub unsafe fn ptr<const N: u16>(this: *mut Self) -> Managed_Ptr<CppType> {
-        Managed_Ptr::<CppType>::new(<shared_ptr<CppType>>::__Cr_new_T_d58d3(*Self::GetSharedPtrPtr(
-            Self::GetDestructor::<N>(this),
+    pub unsafe fn ptr<const N: u16>(this: *mut Self) -> ManagedPtr<CppType> {
+        ManagedPtr::<CppType>::new(<shared_ptr<CppType>>::new_copy(*Self::get_shared_ptr_ptr(
+            Self::get_destructor::<N>(this),
         )))
     }
 
     /// Internally this {Foreign} object stores a pointer to a
     /// ManagedPtrDestructor, which again stores the std::shared_ptr.
     #[inline]
-    pub unsafe fn GetDestructor<const N: u16>(this: *const Self) -> *mut ManagedPtrDestructor {
+    pub unsafe fn get_destructor<const N: u16>(this: *const Self) -> *mut ManagedPtrDestructor {
         Foreign::foreign_address::<N>(this as *const Foreign) as *mut ManagedPtrDestructor
     }
 
     #[inline]
-    pub unsafe fn GetSharedPtrPtr(destructor: *mut ManagedPtrDestructor) -> *mut shared_ptr<CppType> {
-        (*destructor).shared_ptr_ptr_ as *mut shared_ptr<CppType>
+    pub unsafe fn get_shared_ptr_ptr(destructor: *mut ManagedPtrDestructor) -> *mut shared_ptr<CppType> {
+        (*destructor).shared_ptr_ptr as *mut shared_ptr<CppType>
     }
 }
 
@@ -2252,21 +550,1845 @@ impl<CppType: Copy> TrustedManaged<CppType> {
     /// Get a raw pointer to the C++ object. The returned pointer is only valid as
     /// long as no GC happens.
     #[inline(always)]
-    pub unsafe fn raw(this: *const Self, no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>) -> *mut CppType {
-        (*Self::GetSharedPtrPtr(this)).get()
+    pub unsafe fn raw(this: *const Self, no_gc: PerThreadAssertScopeEmpty<false>) -> *mut CppType {
+        (*Self::get_shared_ptr_ptr(this)).get()
     }
 
     /// Get a raw pointer to the C++ object without a DisallowGarbageCollection
     /// scope. The caller must ensure that the TrustedManaged object stays alive
     /// while the returned pointer is in use.
     #[inline(always)]
-    pub unsafe fn unsafe_raw(this: *const Self) -> *mut CppType { (*Self::GetSharedPtrPtr(this)).get() }
+    pub unsafe fn unsafe_raw(this: *const Self) -> *mut CppType { (*Self::get_shared_ptr_ptr(this)).get() }
 
     /// Internally the {TrustedForeign} stores a pointer to the
     /// {std::shared_ptr<CppType>}.
     #[inline]
-    pub unsafe fn GetSharedPtrPtr(this: *const Self) -> *mut shared_ptr<CppType> {
+    pub unsafe fn get_shared_ptr_ptr(this: *const Self) -> *mut shared_ptr<CppType> {
         let destructor = TrustedForeign::foreign_address(this as *const TrustedForeign) as *mut ManagedPtrDestructor;
-        (*destructor).shared_ptr_ptr_ as *mut shared_ptr<CppType>
+        (*destructor).shared_ptr_ptr as *mut shared_ptr<CppType>
+    }
+}
+
+// Include the non-inl header before the rest of the headers.
+
+/// Called by either isolate shutdown or the {managed_object_finalizer} in order
+/// to actually delete the shared pointer and decrement the shared refcount.
+pub unsafe fn destructor_break_iterator(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<BreakIterator>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<BreakIterator>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_collator(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<Collator>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<Collator>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_date_interval_format(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<DateIntervalFormat>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<DateIntervalFormat>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_list_formatter(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<ListFormatter>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<ListFormatter>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_locale(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<Locale>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<Locale>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_relative_date_time_formatter(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<RelativeDateTimeFormatter>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<RelativeDateTimeFormatter>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_simple_date_format(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<SimpleDateFormat>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<SimpleDateFormat>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_localized_number_formatter(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<LocalizedNumberFormatter>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<LocalizedNumberFormatter>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_duration(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<Duration>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<Duration>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_instant(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<Instant>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<Instant>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_plain_date(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<PlainDate>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<PlainDate>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_plain_date_time(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<PlainDateTime>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<PlainDateTime>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_plain_month_day(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<PlainMonthDay>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<PlainMonthDay>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_plain_time(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<PlainTime>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<PlainTime>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_plain_year_month(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<PlainYearMonth>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<PlainYearMonth>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_zoned_date_time(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<ZonedDateTime>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<ZonedDateTime>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_wasm_streaming(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<WasmStreaming>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<WasmStreaming>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_code_cache_for_testing(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<CodeCacheForTesting>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<CodeCacheForTesting>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_backing_store(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<BackingStore>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<BackingStore>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_display_names_internal(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<DisplayNamesInternal>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<DisplayNamesInternal>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_futex_managed_object_wait_list(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<FutexManagedObjectWaitList>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<FutexManagedObjectWaitList>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_icu_break_iterator_with_text(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<IcuBreakIteratorWithText>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<IcuBreakIteratorWithText>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_plural_rules_internal(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<PluralRulesInternal>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<PluralRulesInternal>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_wasm_dispatch_table_data(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<WasmDispatchTableData>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<WasmDispatchTableData>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+pub unsafe fn destructor_native_module(ptr: *mut rt::c_void) {
+    let shared_ptr_ptr = ptr as *mut shared_ptr<NativeModule>;
+    if !shared_ptr_ptr.is_null() {
+        <shared_ptr<NativeModule>>::destroy(shared_ptr_ptr);
+        rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
+    }
+}
+
+impl Managed<BreakIterator> {
+    /// Create a {Managed>} from an existing {std::shared_ptr} or {std::unique_ptr}
+    /// (which will automatically convert to a {std::shared_ptr}).
+    pub unsafe fn from(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        mut shared_ptr: shared_ptr<BreakIterator>,
+        allocation_type: AllocationType,
+    ) -> DirectHandle<Managed<BreakIterator>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let shared = StrongAlias::<SharedFlagTag, bool>::from_move(is_shared_allocation_type(allocation_type));
+        let destructor = rt::new_at(
+            Malloced::operator_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
+            ManagedPtrDestructor::new(
+                estimated_size,
+                rt::new_at(
+                    rt::operator_new(size_of::<shared_ptr<BreakIterator>>()) as *mut shared_ptr<BreakIterator>,
+                    <shared_ptr<BreakIterator>>::new_move(&raw mut shared_ptr),
+                ) as *mut rt::c_void,
+                Some(destructor_break_iterator),
+                shared,
+            ),
+        );
+        ExternalMemoryAccounter::increase(
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const shared) {
+                isolate::Isolate::shared_space_isolate(isolate)
+            } else {
+                isolate
+            } as *mut Isolate,
+            estimated_size,
+        );
+        let handle = DirectHandle::<Managed<BreakIterator>>::from_handle(cast::<
+            Handle<Foreign>,
+            Handle<Managed<BreakIterator>>,
+            Managed<BreakIterator>,
+            Foreign,
+        >(Factory::new_foreign::<88>(
+            isolate::Isolate::factory(isolate),
+            destructor as usize,
+            allocation_type,
+        )));
+        let global_handle =
+            Handle::<Object>::from_handle::<Managed<BreakIterator>>(GlobalHandles::create::<Managed<BreakIterator>>(
+                isolate::Isolate::global_handles(isolate),
+                handle.deref(),
+            ));
+        let _publish_guard =
+            rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(handle.deref().base, allocation_type));
+        (*destructor).global_handle_location = global_handle.base.location();
+        GlobalHandles::make_weak_usize(
+            (*destructor).global_handle_location,
+            destructor as *mut rt::c_void,
+            Some(managed_object_finalizer),
+            WeakCallbackType::Parameter,
+        );
+        isolate::Isolate::register_managed_ptr_destructor(isolate, destructor);
+        handle
+    }
+}
+
+impl Managed<Collator> {
+    pub unsafe fn from(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        mut shared_ptr: shared_ptr<Collator>,
+        allocation_type: AllocationType,
+    ) -> DirectHandle<Managed<Collator>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let shared = StrongAlias::<SharedFlagTag, bool>::from_move(is_shared_allocation_type(allocation_type));
+        let destructor = rt::new_at(
+            Malloced::operator_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
+            ManagedPtrDestructor::new(
+                estimated_size,
+                rt::new_at(
+                    rt::operator_new(size_of::<shared_ptr<Collator>>()) as *mut shared_ptr<Collator>,
+                    <shared_ptr<Collator>>::new_move(&raw mut shared_ptr),
+                ) as *mut rt::c_void,
+                Some(destructor_collator),
+                shared,
+            ),
+        );
+        ExternalMemoryAccounter::increase(
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const shared) {
+                isolate::Isolate::shared_space_isolate(isolate)
+            } else {
+                isolate
+            } as *mut Isolate,
+            estimated_size,
+        );
+        let handle = DirectHandle::<Managed<Collator>>::from_handle(cast::<
+            Handle<Foreign>,
+            Handle<Managed<Collator>>,
+            Managed<Collator>,
+            Foreign,
+        >(Factory::new_foreign::<95>(
+            isolate::Isolate::factory(isolate),
+            destructor as usize,
+            allocation_type,
+        )));
+        let global_handle =
+            Handle::<Object>::from_handle::<Managed<Collator>>(GlobalHandles::create::<Managed<Collator>>(
+                isolate::Isolate::global_handles(isolate),
+                handle.deref(),
+            ));
+        let _publish_guard =
+            rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(handle.deref().base, allocation_type));
+        (*destructor).global_handle_location = global_handle.base.location();
+        GlobalHandles::make_weak_usize(
+            (*destructor).global_handle_location,
+            destructor as *mut rt::c_void,
+            Some(managed_object_finalizer),
+            WeakCallbackType::Parameter,
+        );
+        isolate::Isolate::register_managed_ptr_destructor(isolate, destructor);
+        handle
+    }
+}
+
+impl Managed<DateIntervalFormat> {
+    pub unsafe fn from(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        mut shared_ptr: shared_ptr<DateIntervalFormat>,
+        allocation_type: AllocationType,
+    ) -> DirectHandle<Managed<DateIntervalFormat>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let shared = StrongAlias::<SharedFlagTag, bool>::from_move(is_shared_allocation_type(allocation_type));
+        let destructor = rt::new_at(
+            Malloced::operator_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
+            ManagedPtrDestructor::new(
+                estimated_size,
+                rt::new_at(
+                    rt::operator_new(size_of::<shared_ptr<DateIntervalFormat>>())
+                        as *mut shared_ptr<DateIntervalFormat>,
+                    <shared_ptr<DateIntervalFormat>>::new_move(&raw mut shared_ptr),
+                ) as *mut rt::c_void,
+                Some(destructor_date_interval_format),
+                shared,
+            ),
+        );
+        ExternalMemoryAccounter::increase(
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const shared) {
+                isolate::Isolate::shared_space_isolate(isolate)
+            } else {
+                isolate
+            } as *mut Isolate,
+            estimated_size,
+        );
+        let handle = DirectHandle::<Managed<DateIntervalFormat>>::from_handle(cast::<
+            Handle<Foreign>,
+            Handle<Managed<DateIntervalFormat>>,
+            Managed<DateIntervalFormat>,
+            Foreign,
+        >(Factory::new_foreign::<92>(
+            isolate::Isolate::factory(isolate),
+            destructor as usize,
+            allocation_type,
+        )));
+        let global_handle = Handle::<Object>::from_handle::<Managed<DateIntervalFormat>>(GlobalHandles::create::<
+            Managed<DateIntervalFormat>,
+        >(
+            isolate::Isolate::global_handles(isolate),
+            handle.deref(),
+        ));
+        let _publish_guard =
+            rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(handle.deref().base, allocation_type));
+        (*destructor).global_handle_location = global_handle.base.location();
+        GlobalHandles::make_weak_usize(
+            (*destructor).global_handle_location,
+            destructor as *mut rt::c_void,
+            Some(managed_object_finalizer),
+            WeakCallbackType::Parameter,
+        );
+        isolate::Isolate::register_managed_ptr_destructor(isolate, destructor);
+        handle
+    }
+}
+
+impl Managed<ListFormatter> {
+    pub unsafe fn from(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        mut shared_ptr: shared_ptr<ListFormatter>,
+        allocation_type: AllocationType,
+    ) -> DirectHandle<Managed<ListFormatter>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let shared = StrongAlias::<SharedFlagTag, bool>::from_move(is_shared_allocation_type(allocation_type));
+        let destructor = rt::new_at(
+            Malloced::operator_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
+            ManagedPtrDestructor::new(
+                estimated_size,
+                rt::new_at(
+                    rt::operator_new(size_of::<shared_ptr<ListFormatter>>()) as *mut shared_ptr<ListFormatter>,
+                    <shared_ptr<ListFormatter>>::new_move(&raw mut shared_ptr),
+                ) as *mut rt::c_void,
+                Some(destructor_list_formatter),
+                shared,
+            ),
+        );
+        ExternalMemoryAccounter::increase(
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const shared) {
+                isolate::Isolate::shared_space_isolate(isolate)
+            } else {
+                isolate
+            } as *mut Isolate,
+            estimated_size,
+        );
+        let handle = DirectHandle::<Managed<ListFormatter>>::from_handle(cast::<
+            Handle<Foreign>,
+            Handle<Managed<ListFormatter>>,
+            Managed<ListFormatter>,
+            Foreign,
+        >(Factory::new_foreign::<89>(
+            isolate::Isolate::factory(isolate),
+            destructor as usize,
+            allocation_type,
+        )));
+        let global_handle =
+            Handle::<Object>::from_handle::<Managed<ListFormatter>>(GlobalHandles::create::<Managed<ListFormatter>>(
+                isolate::Isolate::global_handles(isolate),
+                handle.deref(),
+            ));
+        let _publish_guard =
+            rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(handle.deref().base, allocation_type));
+        (*destructor).global_handle_location = global_handle.base.location();
+        GlobalHandles::make_weak_usize(
+            (*destructor).global_handle_location,
+            destructor as *mut rt::c_void,
+            Some(managed_object_finalizer),
+            WeakCallbackType::Parameter,
+        );
+        isolate::Isolate::register_managed_ptr_destructor(isolate, destructor);
+        handle
+    }
+}
+
+impl Managed<Locale> {
+    pub unsafe fn from(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        mut shared_ptr: shared_ptr<Locale>,
+        allocation_type: AllocationType,
+    ) -> DirectHandle<Managed<Locale>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let shared = StrongAlias::<SharedFlagTag, bool>::from_move(is_shared_allocation_type(allocation_type));
+        let destructor = rt::new_at(
+            Malloced::operator_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
+            ManagedPtrDestructor::new(
+                estimated_size,
+                rt::new_at(
+                    rt::operator_new(size_of::<shared_ptr<Locale>>()) as *mut shared_ptr<Locale>,
+                    <shared_ptr<Locale>>::new_move(&raw mut shared_ptr),
+                ) as *mut rt::c_void,
+                Some(destructor_locale),
+                shared,
+            ),
+        );
+        ExternalMemoryAccounter::increase(
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const shared) {
+                isolate::Isolate::shared_space_isolate(isolate)
+            } else {
+                isolate
+            } as *mut Isolate,
+            estimated_size,
+        );
+        let handle = DirectHandle::<Managed<Locale>>::from_handle(cast::<
+            Handle<Foreign>,
+            Handle<Managed<Locale>>,
+            Managed<Locale>,
+            Foreign,
+        >(Factory::new_foreign::<90>(
+            isolate::Isolate::factory(isolate),
+            destructor as usize,
+            allocation_type,
+        )));
+        let global_handle = Handle::<Object>::from_handle::<Managed<Locale>>(GlobalHandles::create::<Managed<Locale>>(
+            isolate::Isolate::global_handles(isolate),
+            handle.deref(),
+        ));
+        let _publish_guard =
+            rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(handle.deref().base, allocation_type));
+        (*destructor).global_handle_location = global_handle.base.location();
+        GlobalHandles::make_weak_usize(
+            (*destructor).global_handle_location,
+            destructor as *mut rt::c_void,
+            Some(managed_object_finalizer),
+            WeakCallbackType::Parameter,
+        );
+        isolate::Isolate::register_managed_ptr_destructor(isolate, destructor);
+        handle
+    }
+}
+
+impl Managed<RelativeDateTimeFormatter> {
+    pub unsafe fn from(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        mut shared_ptr: shared_ptr<RelativeDateTimeFormatter>,
+        allocation_type: AllocationType,
+    ) -> DirectHandle<Managed<RelativeDateTimeFormatter>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let shared = StrongAlias::<SharedFlagTag, bool>::from_move(is_shared_allocation_type(allocation_type));
+        let destructor = rt::new_at(
+            Malloced::operator_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
+            ManagedPtrDestructor::new(
+                estimated_size,
+                rt::new_at(
+                    rt::operator_new(size_of::<shared_ptr<RelativeDateTimeFormatter>>())
+                        as *mut shared_ptr<RelativeDateTimeFormatter>,
+                    <shared_ptr<RelativeDateTimeFormatter>>::new_move(&raw mut shared_ptr),
+                ) as *mut rt::c_void,
+                Some(destructor_relative_date_time_formatter),
+                shared,
+            ),
+        );
+        ExternalMemoryAccounter::increase(
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const shared) {
+                isolate::Isolate::shared_space_isolate(isolate)
+            } else {
+                isolate
+            } as *mut Isolate,
+            estimated_size,
+        );
+        let handle =
+            DirectHandle::<Managed<RelativeDateTimeFormatter>>::from_handle(cast::<
+                Handle<Foreign>,
+                Handle<Managed<RelativeDateTimeFormatter>>,
+                Managed<RelativeDateTimeFormatter>,
+                Foreign,
+            >(Factory::new_foreign::<93>(
+                isolate::Isolate::factory(isolate),
+                destructor as usize,
+                allocation_type,
+            )));
+        let global_handle =
+            Handle::<Object>::from_handle::<Managed<RelativeDateTimeFormatter>>(GlobalHandles::create::<
+                Managed<RelativeDateTimeFormatter>,
+            >(
+                isolate::Isolate::global_handles(isolate),
+                handle.deref(),
+            ));
+        let _publish_guard =
+            rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(handle.deref().base, allocation_type));
+        (*destructor).global_handle_location = global_handle.base.location();
+        GlobalHandles::make_weak_usize(
+            (*destructor).global_handle_location,
+            destructor as *mut rt::c_void,
+            Some(managed_object_finalizer),
+            WeakCallbackType::Parameter,
+        );
+        isolate::Isolate::register_managed_ptr_destructor(isolate, destructor);
+        handle
+    }
+}
+
+impl Managed<SimpleDateFormat> {
+    pub unsafe fn from(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        mut shared_ptr: shared_ptr<SimpleDateFormat>,
+        allocation_type: AllocationType,
+    ) -> DirectHandle<Managed<SimpleDateFormat>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let shared = StrongAlias::<SharedFlagTag, bool>::from_move(is_shared_allocation_type(allocation_type));
+        let destructor = rt::new_at(
+            Malloced::operator_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
+            ManagedPtrDestructor::new(
+                estimated_size,
+                rt::new_at(
+                    rt::operator_new(size_of::<shared_ptr<SimpleDateFormat>>()) as *mut shared_ptr<SimpleDateFormat>,
+                    <shared_ptr<SimpleDateFormat>>::new_move(&raw mut shared_ptr),
+                ) as *mut rt::c_void,
+                Some(destructor_simple_date_format),
+                shared,
+            ),
+        );
+        ExternalMemoryAccounter::increase(
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const shared) {
+                isolate::Isolate::shared_space_isolate(isolate)
+            } else {
+                isolate
+            } as *mut Isolate,
+            estimated_size,
+        );
+        let handle = DirectHandle::<Managed<SimpleDateFormat>>::from_handle(cast::<
+            Handle<Foreign>,
+            Handle<Managed<SimpleDateFormat>>,
+            Managed<SimpleDateFormat>,
+            Foreign,
+        >(Factory::new_foreign::<91>(
+            isolate::Isolate::factory(isolate),
+            destructor as usize,
+            allocation_type,
+        )));
+        let global_handle = Handle::<Object>::from_handle::<Managed<SimpleDateFormat>>(GlobalHandles::create::<
+            Managed<SimpleDateFormat>,
+        >(
+            isolate::Isolate::global_handles(isolate),
+            handle.deref(),
+        ));
+        let _publish_guard =
+            rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(handle.deref().base, allocation_type));
+        (*destructor).global_handle_location = global_handle.base.location();
+        GlobalHandles::make_weak_usize(
+            (*destructor).global_handle_location,
+            destructor as *mut rt::c_void,
+            Some(managed_object_finalizer),
+            WeakCallbackType::Parameter,
+        );
+        isolate::Isolate::register_managed_ptr_destructor(isolate, destructor);
+        handle
+    }
+}
+
+impl Managed<LocalizedNumberFormatter> {
+    pub unsafe fn from(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        mut shared_ptr: shared_ptr<LocalizedNumberFormatter>,
+        allocation_type: AllocationType,
+    ) -> DirectHandle<Managed<LocalizedNumberFormatter>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let shared = StrongAlias::<SharedFlagTag, bool>::from_move(is_shared_allocation_type(allocation_type));
+        let destructor = rt::new_at(
+            Malloced::operator_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
+            ManagedPtrDestructor::new(
+                estimated_size,
+                rt::new_at(
+                    rt::operator_new(size_of::<shared_ptr<LocalizedNumberFormatter>>())
+                        as *mut shared_ptr<LocalizedNumberFormatter>,
+                    <shared_ptr<LocalizedNumberFormatter>>::new_move(&raw mut shared_ptr),
+                ) as *mut rt::c_void,
+                Some(destructor_localized_number_formatter),
+                shared,
+            ),
+        );
+        ExternalMemoryAccounter::increase(
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const shared) {
+                isolate::Isolate::shared_space_isolate(isolate)
+            } else {
+                isolate
+            } as *mut Isolate,
+            estimated_size,
+        );
+        let handle =
+            DirectHandle::<Managed<LocalizedNumberFormatter>>::from_handle(cast::<
+                Handle<Foreign>,
+                Handle<Managed<LocalizedNumberFormatter>>,
+                Managed<LocalizedNumberFormatter>,
+                Foreign,
+            >(Factory::new_foreign::<94>(
+                isolate::Isolate::factory(isolate),
+                destructor as usize,
+                allocation_type,
+            )));
+        let global_handle =
+            Handle::<Object>::from_handle::<Managed<LocalizedNumberFormatter>>(GlobalHandles::create::<
+                Managed<LocalizedNumberFormatter>,
+            >(
+                isolate::Isolate::global_handles(isolate),
+                handle.deref(),
+            ));
+        let _publish_guard =
+            rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(handle.deref().base, allocation_type));
+        (*destructor).global_handle_location = global_handle.base.location();
+        GlobalHandles::make_weak_usize(
+            (*destructor).global_handle_location,
+            destructor as *mut rt::c_void,
+            Some(managed_object_finalizer),
+            WeakCallbackType::Parameter,
+        );
+        isolate::Isolate::register_managed_ptr_destructor(isolate, destructor);
+        handle
+    }
+}
+
+impl Managed<FutexManagedObjectWaitList> {
+    pub unsafe fn from(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        mut shared_ptr: shared_ptr<FutexManagedObjectWaitList>,
+        allocation_type: AllocationType,
+    ) -> DirectHandle<Managed<FutexManagedObjectWaitList>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let shared = StrongAlias::<SharedFlagTag, bool>::from_move(is_shared_allocation_type(allocation_type));
+        let destructor = rt::new_at(
+            Malloced::operator_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
+            ManagedPtrDestructor::new(
+                estimated_size,
+                rt::new_at(
+                    rt::operator_new(size_of::<shared_ptr<FutexManagedObjectWaitList>>())
+                        as *mut shared_ptr<FutexManagedObjectWaitList>,
+                    <shared_ptr<FutexManagedObjectWaitList>>::new_move(&raw mut shared_ptr),
+                ) as *mut rt::c_void,
+                Some(destructor_futex_managed_object_wait_list),
+                shared,
+            ),
+        );
+        ExternalMemoryAccounter::increase(
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const shared) {
+                isolate::Isolate::shared_space_isolate(isolate)
+            } else {
+                isolate
+            } as *mut Isolate,
+            estimated_size,
+        );
+        let handle =
+            DirectHandle::<Managed<FutexManagedObjectWaitList>>::from_handle(cast::<
+                Handle<Foreign>,
+                Handle<Managed<FutexManagedObjectWaitList>>,
+                Managed<FutexManagedObjectWaitList>,
+                Foreign,
+            >(Factory::new_foreign::<87>(
+                isolate::Isolate::factory(isolate),
+                destructor as usize,
+                allocation_type,
+            )));
+        let global_handle =
+            Handle::<Object>::from_handle::<Managed<FutexManagedObjectWaitList>>(GlobalHandles::create::<
+                Managed<FutexManagedObjectWaitList>,
+            >(
+                isolate::Isolate::global_handles(isolate),
+                handle.deref(),
+            ));
+        let _publish_guard =
+            rt::scoped(SharedObjectConditionalSafePublishGuard::with_allocation(handle.deref().base, allocation_type));
+        (*destructor).global_handle_location = global_handle.base.location();
+        GlobalHandles::make_weak_usize(
+            (*destructor).global_handle_location,
+            destructor as *mut rt::c_void,
+            Some(managed_object_finalizer),
+            WeakCallbackType::Parameter,
+        );
+        isolate::Isolate::register_managed_ptr_destructor(isolate, destructor);
+        handle
+    }
+}
+
+impl TrustedManaged<BackingStore> {
+    /// Create a {Managed<CppType>} from an existing {std::shared_ptr} or
+    /// {std::unique_ptr} (which will implicitly convert to {std::shared_ptr}).
+    pub unsafe fn from(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        mut shared_ptr: shared_ptr<BackingStore>,
+    ) -> DirectHandle<TrustedManaged<BackingStore>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let destructor = rt::new_at(
+            Malloced::operator_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
+            ManagedPtrDestructor::new(
+                estimated_size,
+                rt::new_at(
+                    rt::operator_new(size_of::<shared_ptr<BackingStore>>()) as *mut shared_ptr<BackingStore>,
+                    <shared_ptr<BackingStore>>::new_move(&raw mut shared_ptr),
+                ) as *mut rt::c_void,
+                Some(destructor_backing_store),
+                StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            ),
+        );
+        ExternalMemoryAccounter::increase(
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
+            isolate as *mut Isolate,
+            estimated_size,
+        );
+        let handle = DirectHandle::<TrustedManaged<BackingStore>>::from_handle(trusted_cast::<
+            Handle<TrustedForeign>,
+            Handle<TrustedManaged<BackingStore>>,
+            TrustedManaged<BackingStore>,
+            TrustedForeign,
+        >(Factory::new_trusted_foreign(
+            isolate::Isolate::factory(isolate),
+            destructor as usize,
+        )));
+        let global_handle = GlobalHandles::create_object(
+            isolate::Isolate::global_handles(isolate),
+            cast::<Tagged<TrustedManaged<BackingStore>>, TaggedObject, Object, TrustedManaged<BackingStore>>(
+                handle.deref(),
+            ),
+        );
+        (*destructor).global_handle_location = global_handle.base.location();
+        GlobalHandles::make_weak_usize(
+            (*destructor).global_handle_location,
+            destructor as *mut rt::c_void,
+            Some(managed_object_finalizer),
+            WeakCallbackType::Parameter,
+        );
+        isolate::Isolate::register_managed_ptr_destructor(isolate, destructor);
+        handle
+    }
+}
+
+impl TrustedManaged<WasmDispatchTableData> {
+    pub unsafe fn from(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        mut shared_ptr: shared_ptr<WasmDispatchTableData>,
+    ) -> DirectHandle<TrustedManaged<WasmDispatchTableData>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let destructor = rt::new_at(
+            Malloced::operator_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
+            ManagedPtrDestructor::new(
+                estimated_size,
+                rt::new_at(
+                    rt::operator_new(size_of::<shared_ptr<WasmDispatchTableData>>())
+                        as *mut shared_ptr<WasmDispatchTableData>,
+                    <shared_ptr<WasmDispatchTableData>>::new_move(&raw mut shared_ptr),
+                ) as *mut rt::c_void,
+                Some(destructor_wasm_dispatch_table_data),
+                StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            ),
+        );
+        ExternalMemoryAccounter::increase(
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
+            isolate as *mut Isolate,
+            estimated_size,
+        );
+        let handle = DirectHandle::<TrustedManaged<WasmDispatchTableData>>::from_handle(trusted_cast::<
+            Handle<TrustedForeign>,
+            Handle<TrustedManaged<WasmDispatchTableData>>,
+            TrustedManaged<WasmDispatchTableData>,
+            TrustedForeign,
+        >(
+            Factory::new_trusted_foreign(isolate::Isolate::factory(isolate), destructor as usize),
+        ));
+        let global_handle = GlobalHandles::create_object(
+            isolate::Isolate::global_handles(isolate),
+            cast::<
+                Tagged<TrustedManaged<WasmDispatchTableData>>,
+                TaggedObject,
+                Object,
+                TrustedManaged<WasmDispatchTableData>,
+            >(handle.deref()),
+        );
+        (*destructor).global_handle_location = global_handle.base.location();
+        GlobalHandles::make_weak_usize(
+            (*destructor).global_handle_location,
+            destructor as *mut rt::c_void,
+            Some(managed_object_finalizer),
+            WeakCallbackType::Parameter,
+        );
+        isolate::Isolate::register_managed_ptr_destructor(isolate, destructor);
+        handle
+    }
+}
+
+impl TrustedManaged<NativeModule> {
+    pub unsafe fn from(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        mut shared_ptr: shared_ptr<NativeModule>,
+    ) -> DirectHandle<TrustedManaged<NativeModule>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let destructor = rt::new_at(
+            Malloced::operator_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
+            ManagedPtrDestructor::new(
+                estimated_size,
+                rt::new_at(
+                    rt::operator_new(size_of::<shared_ptr<NativeModule>>()) as *mut shared_ptr<NativeModule>,
+                    <shared_ptr<NativeModule>>::new_move(&raw mut shared_ptr),
+                ) as *mut rt::c_void,
+                Some(destructor_native_module),
+                StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            ),
+        );
+        ExternalMemoryAccounter::increase(
+            &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
+            isolate as *mut Isolate,
+            estimated_size,
+        );
+        let handle = DirectHandle::<TrustedManaged<NativeModule>>::from_handle(trusted_cast::<
+            Handle<TrustedForeign>,
+            Handle<TrustedManaged<NativeModule>>,
+            TrustedManaged<NativeModule>,
+            TrustedForeign,
+        >(Factory::new_trusted_foreign(
+            isolate::Isolate::factory(isolate),
+            destructor as usize,
+        )));
+        let global_handle = GlobalHandles::create_object(
+            isolate::Isolate::global_handles(isolate),
+            cast::<Tagged<TrustedManaged<NativeModule>>, TaggedObject, Object, TrustedManaged<NativeModule>>(
+                handle.deref(),
+            ),
+        );
+        (*destructor).global_handle_location = global_handle.base.location();
+        GlobalHandles::make_weak_usize(
+            (*destructor).global_handle_location,
+            destructor as *mut rt::c_void,
+            Some(managed_object_finalizer),
+            WeakCallbackType::Parameter,
+        );
+        isolate::Isolate::register_managed_ptr_destructor(isolate, destructor);
+        handle
+    }
+}
+
+impl CppGCManagedBase {
+    #[inline]
+    pub unsafe fn get_wrapper(this: *const Self) -> *mut CppGCManagedWrapper {
+        HeapObject::read_cpp_heap_pointer_field_with_tag_range(
+            this as *const HeapObject,
+            offset_of!(Self, cpp_gc_wrapper),
+            IsolateForPointerCompression::new(isolate::Isolate::Current()),
+            TagRange::new(CPP_GC_MANAGED_TAG),
+        ) as *mut CppGCManagedWrapper
+    }
+
+    #[inline]
+    pub unsafe fn estimated_size(this: *const Self) -> usize {
+        CppGCManagedWrapper::estimated_size(Self::get_wrapper(this))
+    }
+}
+
+pub trait Create<CppType>: Sized {
+    unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        shared_ptr: shared_ptr<CppType>,
+        allocation_type: AllocationType,
+    ) -> Handle<Self>;
+}
+
+impl CppGCManaged<Duration> {
+    pub unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        mut estimated_size: usize,
+        mut shared_ptr: shared_ptr<Duration>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<Duration>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let mut shared_ptr_ptr = rt::new_at(
+            rt::operator_new(size_of::<shared_ptr<Duration>>()) as *mut shared_ptr<Duration>,
+            <shared_ptr<Duration>>::new_move(&raw mut shared_ptr),
+        );
+        let destructor = make_garbage_collected_fn::<Duration>(
+            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate as *const Isolate)),
+            VALUE_2_STATIC.p(),
+            &raw mut estimated_size,
+            &raw mut shared_ptr_ptr,
+            Some(destructor_duration),
+            &mut (isolate as *mut Isolate),
+            &mut rt::scoped(isolate::Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+        );
+        let raw = Factory::new_cpp_gc_managed_base(isolate::Isolate::factory(isolate), allocation_type).deref();
+        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
+            raw.arrow() as *mut HeapObject,
+            offset_of!(CppGCManagedBase, cpp_gc_wrapper),
+            IsolateForPointerCompression::new(isolate),
+            destructor as usize,
+            CPP_GC_MANAGED_TAG,
+        );
+        WriteBarrier::for_cpp_heap_pointer(
+            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            HeapObject::raw_cpp_heap_pointer_field(
+                raw.arrow() as *const HeapObject,
+                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
+            ),
+            destructor as *mut rt::c_void,
+        );
+        handle::<Tagged<CppGCManaged<Duration>>, CppGCManaged<Duration>>(
+            cast::<Tagged<CppGCManagedBase>, Tagged<CppGCManaged<Duration>>, CppGCManaged<Duration>, CppGCManagedBase>(
+                raw,
+            ),
+            isolate,
+        )
+    }
+}
+
+impl CppGCManaged<Instant> {
+    pub unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        mut estimated_size: usize,
+        mut shared_ptr: shared_ptr<Instant>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<Instant>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let mut shared_ptr_ptr = rt::new_at(
+            rt::operator_new(size_of::<shared_ptr<Instant>>()) as *mut shared_ptr<Instant>,
+            <shared_ptr<Instant>>::new_move(&raw mut shared_ptr),
+        );
+        let destructor = make_garbage_collected_fn::<Instant>(
+            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate as *const Isolate)),
+            VALUE_STATIC.p(),
+            &raw mut estimated_size,
+            &raw mut shared_ptr_ptr,
+            Some(destructor_instant),
+            &mut (isolate as *mut Isolate),
+            &mut rt::scoped(isolate::Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+        );
+        let raw = Factory::new_cpp_gc_managed_base(isolate::Isolate::factory(isolate), allocation_type).deref();
+        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
+            raw.arrow() as *mut HeapObject,
+            offset_of!(CppGCManagedBase, cpp_gc_wrapper),
+            IsolateForPointerCompression::new(isolate),
+            destructor as usize,
+            CPP_GC_MANAGED_TAG,
+        );
+        WriteBarrier::for_cpp_heap_pointer(
+            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            HeapObject::raw_cpp_heap_pointer_field(
+                raw.arrow() as *const HeapObject,
+                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
+            ),
+            destructor as *mut rt::c_void,
+        );
+        handle::<Tagged<CppGCManaged<Instant>>, CppGCManaged<Instant>>(
+            cast::<Tagged<CppGCManagedBase>, Tagged<CppGCManaged<Instant>>, CppGCManaged<Instant>, CppGCManagedBase>(
+                raw,
+            ),
+            isolate,
+        )
+    }
+}
+
+impl CppGCManaged<PlainDate> {
+    pub unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        mut estimated_size: usize,
+        mut shared_ptr: shared_ptr<PlainDate>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<PlainDate>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let mut shared_ptr_ptr = rt::new_at(
+            rt::operator_new(size_of::<shared_ptr<PlainDate>>()) as *mut shared_ptr<PlainDate>,
+            <shared_ptr<PlainDate>>::new_move(&raw mut shared_ptr),
+        );
+        let destructor = make_garbage_collected_fn::<PlainDate>(
+            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate as *const Isolate)),
+            VALUE_3_STATIC.p(),
+            &raw mut estimated_size,
+            &raw mut shared_ptr_ptr,
+            Some(destructor_plain_date),
+            &mut (isolate as *mut Isolate),
+            &mut rt::scoped(isolate::Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+        );
+        let raw = Factory::new_cpp_gc_managed_base(isolate::Isolate::factory(isolate), allocation_type).deref();
+        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
+            raw.arrow() as *mut HeapObject,
+            offset_of!(CppGCManagedBase, cpp_gc_wrapper),
+            IsolateForPointerCompression::new(isolate),
+            destructor as usize,
+            CPP_GC_MANAGED_TAG,
+        );
+        WriteBarrier::for_cpp_heap_pointer(
+            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            HeapObject::raw_cpp_heap_pointer_field(
+                raw.arrow() as *const HeapObject,
+                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
+            ),
+            destructor as *mut rt::c_void,
+        );
+        handle::<Tagged<CppGCManaged<PlainDate>>, CppGCManaged<PlainDate>>(
+            cast::<Tagged<CppGCManagedBase>, Tagged<CppGCManaged<PlainDate>>, CppGCManaged<PlainDate>, CppGCManagedBase>(
+                raw,
+            ),
+            isolate,
+        )
+    }
+}
+
+impl CppGCManaged<PlainDateTime> {
+    pub unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        mut estimated_size: usize,
+        mut shared_ptr: shared_ptr<PlainDateTime>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<PlainDateTime>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let mut shared_ptr_ptr = rt::new_at(
+            rt::operator_new(size_of::<shared_ptr<PlainDateTime>>()) as *mut shared_ptr<PlainDateTime>,
+            <shared_ptr<PlainDateTime>>::new_move(&raw mut shared_ptr),
+        );
+        let destructor = make_garbage_collected_fn::<PlainDateTime>(
+            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate as *const Isolate)),
+            VALUE_4_STATIC.p(),
+            &raw mut estimated_size,
+            &raw mut shared_ptr_ptr,
+            Some(destructor_plain_date_time),
+            &mut (isolate as *mut Isolate),
+            &mut rt::scoped(isolate::Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+        );
+        let raw = Factory::new_cpp_gc_managed_base(isolate::Isolate::factory(isolate), allocation_type).deref();
+        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
+            raw.arrow() as *mut HeapObject,
+            offset_of!(CppGCManagedBase, cpp_gc_wrapper),
+            IsolateForPointerCompression::new(isolate),
+            destructor as usize,
+            CPP_GC_MANAGED_TAG,
+        );
+        WriteBarrier::for_cpp_heap_pointer(
+            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            HeapObject::raw_cpp_heap_pointer_field(
+                raw.arrow() as *const HeapObject,
+                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
+            ),
+            destructor as *mut rt::c_void,
+        );
+        handle::<Tagged<CppGCManaged<PlainDateTime>>, CppGCManaged<PlainDateTime>>(
+            cast::<
+                Tagged<CppGCManagedBase>,
+                Tagged<CppGCManaged<PlainDateTime>>,
+                CppGCManaged<PlainDateTime>,
+                CppGCManagedBase,
+            >(raw),
+            isolate,
+        )
+    }
+}
+
+impl CppGCManaged<PlainMonthDay> {
+    pub unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        mut estimated_size: usize,
+        mut shared_ptr: shared_ptr<PlainMonthDay>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<PlainMonthDay>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let mut shared_ptr_ptr = rt::new_at(
+            rt::operator_new(size_of::<shared_ptr<PlainMonthDay>>()) as *mut shared_ptr<PlainMonthDay>,
+            <shared_ptr<PlainMonthDay>>::new_move(&raw mut shared_ptr),
+        );
+        let destructor = make_garbage_collected_fn::<PlainMonthDay>(
+            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate as *const Isolate)),
+            VALUE_5_STATIC.p(),
+            &raw mut estimated_size,
+            &raw mut shared_ptr_ptr,
+            Some(destructor_plain_month_day),
+            &mut (isolate as *mut Isolate),
+            &mut rt::scoped(isolate::Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+        );
+        let raw = Factory::new_cpp_gc_managed_base(isolate::Isolate::factory(isolate), allocation_type).deref();
+        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
+            raw.arrow() as *mut HeapObject,
+            offset_of!(CppGCManagedBase, cpp_gc_wrapper),
+            IsolateForPointerCompression::new(isolate),
+            destructor as usize,
+            CPP_GC_MANAGED_TAG,
+        );
+        WriteBarrier::for_cpp_heap_pointer(
+            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            HeapObject::raw_cpp_heap_pointer_field(
+                raw.arrow() as *const HeapObject,
+                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
+            ),
+            destructor as *mut rt::c_void,
+        );
+        handle::<Tagged<CppGCManaged<PlainMonthDay>>, CppGCManaged<PlainMonthDay>>(
+            cast::<
+                Tagged<CppGCManagedBase>,
+                Tagged<CppGCManaged<PlainMonthDay>>,
+                CppGCManaged<PlainMonthDay>,
+                CppGCManagedBase,
+            >(raw),
+            isolate,
+        )
+    }
+}
+
+impl CppGCManaged<PlainTime> {
+    pub unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        mut estimated_size: usize,
+        mut shared_ptr: shared_ptr<PlainTime>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<PlainTime>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let mut shared_ptr_ptr = rt::new_at(
+            rt::operator_new(size_of::<shared_ptr<PlainTime>>()) as *mut shared_ptr<PlainTime>,
+            <shared_ptr<PlainTime>>::new_move(&raw mut shared_ptr),
+        );
+        let destructor = make_garbage_collected_fn::<PlainTime>(
+            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate as *const Isolate)),
+            VALUE_6_STATIC.p(),
+            &raw mut estimated_size,
+            &raw mut shared_ptr_ptr,
+            Some(destructor_plain_time),
+            &mut (isolate as *mut Isolate),
+            &mut rt::scoped(isolate::Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+        );
+        let raw = Factory::new_cpp_gc_managed_base(isolate::Isolate::factory(isolate), allocation_type).deref();
+        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
+            raw.arrow() as *mut HeapObject,
+            offset_of!(CppGCManagedBase, cpp_gc_wrapper),
+            IsolateForPointerCompression::new(isolate),
+            destructor as usize,
+            CPP_GC_MANAGED_TAG,
+        );
+        WriteBarrier::for_cpp_heap_pointer(
+            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            HeapObject::raw_cpp_heap_pointer_field(
+                raw.arrow() as *const HeapObject,
+                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
+            ),
+            destructor as *mut rt::c_void,
+        );
+        handle::<Tagged<CppGCManaged<PlainTime>>, CppGCManaged<PlainTime>>(
+            cast::<Tagged<CppGCManagedBase>, Tagged<CppGCManaged<PlainTime>>, CppGCManaged<PlainTime>, CppGCManagedBase>(
+                raw,
+            ),
+            isolate,
+        )
+    }
+}
+
+impl CppGCManaged<PlainYearMonth> {
+    pub unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        mut estimated_size: usize,
+        mut shared_ptr: shared_ptr<PlainYearMonth>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<PlainYearMonth>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let mut shared_ptr_ptr = rt::new_at(
+            rt::operator_new(size_of::<shared_ptr<PlainYearMonth>>()) as *mut shared_ptr<PlainYearMonth>,
+            <shared_ptr<PlainYearMonth>>::new_move(&raw mut shared_ptr),
+        );
+        let destructor = make_garbage_collected_fn::<PlainYearMonth>(
+            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate as *const Isolate)),
+            VALUE_7_STATIC.p(),
+            &raw mut estimated_size,
+            &raw mut shared_ptr_ptr,
+            Some(destructor_plain_year_month),
+            &mut (isolate as *mut Isolate),
+            &mut rt::scoped(isolate::Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+        );
+        let raw = Factory::new_cpp_gc_managed_base(isolate::Isolate::factory(isolate), allocation_type).deref();
+        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
+            raw.arrow() as *mut HeapObject,
+            offset_of!(CppGCManagedBase, cpp_gc_wrapper),
+            IsolateForPointerCompression::new(isolate),
+            destructor as usize,
+            CPP_GC_MANAGED_TAG,
+        );
+        WriteBarrier::for_cpp_heap_pointer(
+            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            HeapObject::raw_cpp_heap_pointer_field(
+                raw.arrow() as *const HeapObject,
+                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
+            ),
+            destructor as *mut rt::c_void,
+        );
+        handle::<Tagged<CppGCManaged<PlainYearMonth>>, CppGCManaged<PlainYearMonth>>(
+            cast::<
+                Tagged<CppGCManagedBase>,
+                Tagged<CppGCManaged<PlainYearMonth>>,
+                CppGCManaged<PlainYearMonth>,
+                CppGCManagedBase,
+            >(raw),
+            isolate,
+        )
+    }
+}
+
+impl CppGCManaged<ZonedDateTime> {
+    pub unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        mut estimated_size: usize,
+        mut shared_ptr: shared_ptr<ZonedDateTime>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<ZonedDateTime>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let mut shared_ptr_ptr = rt::new_at(
+            rt::operator_new(size_of::<shared_ptr<ZonedDateTime>>()) as *mut shared_ptr<ZonedDateTime>,
+            <shared_ptr<ZonedDateTime>>::new_move(&raw mut shared_ptr),
+        );
+        let destructor = make_garbage_collected_fn::<ZonedDateTime>(
+            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate as *const Isolate)),
+            VALUE_8_STATIC.p(),
+            &raw mut estimated_size,
+            &raw mut shared_ptr_ptr,
+            Some(destructor_zoned_date_time),
+            &mut (isolate as *mut Isolate),
+            &mut rt::scoped(isolate::Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+        );
+        let raw = Factory::new_cpp_gc_managed_base(isolate::Isolate::factory(isolate), allocation_type).deref();
+        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
+            raw.arrow() as *mut HeapObject,
+            offset_of!(CppGCManagedBase, cpp_gc_wrapper),
+            IsolateForPointerCompression::new(isolate),
+            destructor as usize,
+            CPP_GC_MANAGED_TAG,
+        );
+        WriteBarrier::for_cpp_heap_pointer(
+            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            HeapObject::raw_cpp_heap_pointer_field(
+                raw.arrow() as *const HeapObject,
+                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
+            ),
+            destructor as *mut rt::c_void,
+        );
+        handle::<Tagged<CppGCManaged<ZonedDateTime>>, CppGCManaged<ZonedDateTime>>(
+            cast::<
+                Tagged<CppGCManagedBase>,
+                Tagged<CppGCManaged<ZonedDateTime>>,
+                CppGCManaged<ZonedDateTime>,
+                CppGCManagedBase,
+            >(raw),
+            isolate,
+        )
+    }
+}
+
+impl CppGCManaged<WasmStreaming> {
+    pub unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        mut estimated_size: usize,
+        mut shared_ptr: shared_ptr<WasmStreaming>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<WasmStreaming>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let mut shared_ptr_ptr = rt::new_at(
+            rt::operator_new(size_of::<shared_ptr<WasmStreaming>>()) as *mut shared_ptr<WasmStreaming>,
+            <shared_ptr<WasmStreaming>>::new_move(&raw mut shared_ptr),
+        );
+        let destructor = make_garbage_collected_fn::<WasmStreaming>(
+            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate as *const Isolate)),
+            VALUE_WASM_STREAMING_STATIC.p(),
+            &raw mut estimated_size,
+            &raw mut shared_ptr_ptr,
+            Some(destructor_wasm_streaming),
+            &mut (isolate as *mut Isolate),
+            &mut rt::scoped(isolate::Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+        );
+        let raw = Factory::new_cpp_gc_managed_base(isolate::Isolate::factory(isolate), allocation_type).deref();
+        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
+            raw.arrow() as *mut HeapObject,
+            offset_of!(CppGCManagedBase, cpp_gc_wrapper),
+            IsolateForPointerCompression::new(isolate),
+            destructor as usize,
+            CPP_GC_MANAGED_TAG,
+        );
+        WriteBarrier::for_cpp_heap_pointer(
+            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            HeapObject::raw_cpp_heap_pointer_field(
+                raw.arrow() as *const HeapObject,
+                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
+            ),
+            destructor as *mut rt::c_void,
+        );
+        handle::<Tagged<CppGCManaged<WasmStreaming>>, CppGCManaged<WasmStreaming>>(
+            cast::<
+                Tagged<CppGCManagedBase>,
+                Tagged<CppGCManaged<WasmStreaming>>,
+                CppGCManaged<WasmStreaming>,
+                CppGCManagedBase,
+            >(raw),
+            isolate,
+        )
+    }
+}
+
+impl CppGCManaged<CodeCacheForTesting> {
+    pub unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        mut estimated_size: usize,
+        mut shared_ptr: shared_ptr<CodeCacheForTesting>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<CodeCacheForTesting>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let mut shared_ptr_ptr = rt::new_at(
+            rt::operator_new(size_of::<shared_ptr<CodeCacheForTesting>>()) as *mut shared_ptr<CodeCacheForTesting>,
+            <shared_ptr<CodeCacheForTesting>>::new_move(&raw mut shared_ptr),
+        );
+        let destructor = make_garbage_collected_fn::<CodeCacheForTesting>(
+            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate as *const Isolate)),
+            VALUE_CODE_CACHE_FOR_TESTING_STATIC.p(),
+            &raw mut estimated_size,
+            &raw mut shared_ptr_ptr,
+            Some(destructor_code_cache_for_testing),
+            &mut (isolate as *mut Isolate),
+            &mut rt::scoped(isolate::Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+        );
+        let raw = Factory::new_cpp_gc_managed_base(isolate::Isolate::factory(isolate), allocation_type).deref();
+        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
+            raw.arrow() as *mut HeapObject,
+            offset_of!(CppGCManagedBase, cpp_gc_wrapper),
+            IsolateForPointerCompression::new(isolate),
+            destructor as usize,
+            CPP_GC_MANAGED_TAG,
+        );
+        WriteBarrier::for_cpp_heap_pointer(
+            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            HeapObject::raw_cpp_heap_pointer_field(
+                raw.arrow() as *const HeapObject,
+                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
+            ),
+            destructor as *mut rt::c_void,
+        );
+        handle::<Tagged<CppGCManaged<CodeCacheForTesting>>, CppGCManaged<CodeCacheForTesting>>(
+            cast::<
+                Tagged<CppGCManagedBase>,
+                Tagged<CppGCManaged<CodeCacheForTesting>>,
+                CppGCManaged<CodeCacheForTesting>,
+                CppGCManagedBase,
+            >(raw),
+            isolate,
+        )
+    }
+}
+
+impl CppGCManaged<DisplayNamesInternal> {
+    pub unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        mut estimated_size: usize,
+        mut shared_ptr: shared_ptr<DisplayNamesInternal>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<DisplayNamesInternal>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let mut shared_ptr_ptr = rt::new_at(
+            rt::operator_new(size_of::<shared_ptr<DisplayNamesInternal>>()) as *mut shared_ptr<DisplayNamesInternal>,
+            <shared_ptr<DisplayNamesInternal>>::new_move(&raw mut shared_ptr),
+        );
+        let destructor = make_garbage_collected_fn::<DisplayNamesInternal>(
+            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate as *const Isolate)),
+            VALUE_DISPLAY_NAMES_INTERNAL_STATIC.p(),
+            &raw mut estimated_size,
+            &raw mut shared_ptr_ptr,
+            Some(destructor_display_names_internal),
+            &mut (isolate as *mut Isolate),
+            &mut rt::scoped(isolate::Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+        );
+        let raw = Factory::new_cpp_gc_managed_base(isolate::Isolate::factory(isolate), allocation_type).deref();
+        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
+            raw.arrow() as *mut HeapObject,
+            offset_of!(CppGCManagedBase, cpp_gc_wrapper),
+            IsolateForPointerCompression::new(isolate),
+            destructor as usize,
+            CPP_GC_MANAGED_TAG,
+        );
+        WriteBarrier::for_cpp_heap_pointer(
+            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            HeapObject::raw_cpp_heap_pointer_field(
+                raw.arrow() as *const HeapObject,
+                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
+            ),
+            destructor as *mut rt::c_void,
+        );
+        handle::<Tagged<CppGCManaged<DisplayNamesInternal>>, CppGCManaged<DisplayNamesInternal>>(
+            cast::<
+                Tagged<CppGCManagedBase>,
+                Tagged<CppGCManaged<DisplayNamesInternal>>,
+                CppGCManaged<DisplayNamesInternal>,
+                CppGCManagedBase,
+            >(raw),
+            isolate,
+        )
+    }
+}
+
+impl CppGCManaged<IcuBreakIteratorWithText> {
+    pub unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        mut estimated_size: usize,
+        mut shared_ptr: shared_ptr<IcuBreakIteratorWithText>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<IcuBreakIteratorWithText>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let mut shared_ptr_ptr = rt::new_at(
+            rt::operator_new(size_of::<shared_ptr<IcuBreakIteratorWithText>>())
+                as *mut shared_ptr<IcuBreakIteratorWithText>,
+            <shared_ptr<IcuBreakIteratorWithText>>::new_move(&raw mut shared_ptr),
+        );
+        let destructor = make_garbage_collected_fn::<IcuBreakIteratorWithText>(
+            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate as *const Isolate)),
+            VALUE_ICU_BREAK_ITERATOR_WITH_TEXT_STATIC.p(),
+            &raw mut estimated_size,
+            &raw mut shared_ptr_ptr,
+            Some(destructor_icu_break_iterator_with_text),
+            &mut (isolate as *mut Isolate),
+            &mut rt::scoped(isolate::Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+        );
+        let raw = Factory::new_cpp_gc_managed_base(isolate::Isolate::factory(isolate), allocation_type).deref();
+        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
+            raw.arrow() as *mut HeapObject,
+            offset_of!(CppGCManagedBase, cpp_gc_wrapper),
+            IsolateForPointerCompression::new(isolate),
+            destructor as usize,
+            CPP_GC_MANAGED_TAG,
+        );
+        WriteBarrier::for_cpp_heap_pointer(
+            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            HeapObject::raw_cpp_heap_pointer_field(
+                raw.arrow() as *const HeapObject,
+                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
+            ),
+            destructor as *mut rt::c_void,
+        );
+        handle::<Tagged<CppGCManaged<IcuBreakIteratorWithText>>, CppGCManaged<IcuBreakIteratorWithText>>(
+            cast::<
+                Tagged<CppGCManagedBase>,
+                Tagged<CppGCManaged<IcuBreakIteratorWithText>>,
+                CppGCManaged<IcuBreakIteratorWithText>,
+                CppGCManagedBase,
+            >(raw),
+            isolate,
+        )
+    }
+}
+
+impl CppGCManaged<PluralRulesInternal> {
+    pub unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        mut estimated_size: usize,
+        mut shared_ptr: shared_ptr<PluralRulesInternal>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<PluralRulesInternal>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let mut shared_ptr_ptr = rt::new_at(
+            rt::operator_new(size_of::<shared_ptr<PluralRulesInternal>>()) as *mut shared_ptr<PluralRulesInternal>,
+            <shared_ptr<PluralRulesInternal>>::new_move(&raw mut shared_ptr),
+        );
+        let destructor = make_garbage_collected_fn::<PluralRulesInternal>(
+            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate as *const Isolate)),
+            VALUE_PLURAL_RULES_INTERNAL_STATIC.p(),
+            &raw mut estimated_size,
+            &raw mut shared_ptr_ptr,
+            Some(destructor_plural_rules_internal),
+            &mut (isolate as *mut Isolate),
+            &mut rt::scoped(isolate::Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+        );
+        let raw = Factory::new_cpp_gc_managed_base(isolate::Isolate::factory(isolate), allocation_type).deref();
+        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
+            raw.arrow() as *mut HeapObject,
+            offset_of!(CppGCManagedBase, cpp_gc_wrapper),
+            IsolateForPointerCompression::new(isolate),
+            destructor as usize,
+            CPP_GC_MANAGED_TAG,
+        );
+        WriteBarrier::for_cpp_heap_pointer(
+            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            HeapObject::raw_cpp_heap_pointer_field(
+                raw.arrow() as *const HeapObject,
+                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
+            ),
+            destructor as *mut rt::c_void,
+        );
+        handle::<Tagged<CppGCManaged<PluralRulesInternal>>, CppGCManaged<PluralRulesInternal>>(
+            cast::<
+                Tagged<CppGCManagedBase>,
+                Tagged<CppGCManaged<PluralRulesInternal>>,
+                CppGCManaged<PluralRulesInternal>,
+                CppGCManagedBase,
+            >(raw),
+            isolate,
+        )
+    }
+}
+
+impl CppGCManaged<NativeModule> {
+    pub unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        mut estimated_size: usize,
+        mut shared_ptr: shared_ptr<NativeModule>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<NativeModule>> {
+        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+        let mut shared_ptr_ptr = rt::new_at(
+            rt::operator_new(size_of::<shared_ptr<NativeModule>>()) as *mut shared_ptr<NativeModule>,
+            <shared_ptr<NativeModule>>::new_move(&raw mut shared_ptr),
+        );
+        let destructor = make_garbage_collected_fn::<NativeModule>(
+            CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate as *const Isolate)),
+            VALUE_NATIVE_MODULE_STATIC.p(),
+            &raw mut estimated_size,
+            &raw mut shared_ptr_ptr,
+            Some(destructor_native_module),
+            &mut (isolate as *mut Isolate),
+            &mut rt::scoped(isolate::Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+        );
+        let raw = Factory::new_cpp_gc_managed_base(isolate::Isolate::factory(isolate), allocation_type).deref();
+        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
+            raw.arrow() as *mut HeapObject,
+            offset_of!(CppGCManagedBase, cpp_gc_wrapper),
+            IsolateForPointerCompression::new(isolate),
+            destructor as usize,
+            CPP_GC_MANAGED_TAG,
+        );
+        WriteBarrier::for_cpp_heap_pointer(
+            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            HeapObject::raw_cpp_heap_pointer_field(
+                raw.arrow() as *const HeapObject,
+                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
+            ),
+            destructor as *mut rt::c_void,
+        );
+        handle::<Tagged<CppGCManaged<NativeModule>>, CppGCManaged<NativeModule>>(
+            cast::<
+                Tagged<CppGCManagedBase>,
+                Tagged<CppGCManaged<NativeModule>>,
+                CppGCManaged<NativeModule>,
+                CppGCManagedBase,
+            >(raw),
+            isolate,
+        )
+    }
+}
+
+impl Create<Duration> for CppGCManaged<Duration> {
+    #[inline(always)]
+    unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        shared_ptr: shared_ptr<Duration>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<Duration>> {
+        CppGCManaged::<Duration>::create(isolate, estimated_size, shared_ptr, allocation_type)
+    }
+}
+
+impl Create<Instant> for CppGCManaged<Instant> {
+    #[inline(always)]
+    unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        shared_ptr: shared_ptr<Instant>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<Instant>> {
+        CppGCManaged::<Instant>::create(isolate, estimated_size, shared_ptr, allocation_type)
+    }
+}
+
+impl Create<PlainDate> for CppGCManaged<PlainDate> {
+    #[inline(always)]
+    unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        shared_ptr: shared_ptr<PlainDate>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<PlainDate>> {
+        CppGCManaged::<PlainDate>::create(isolate, estimated_size, shared_ptr, allocation_type)
+    }
+}
+
+impl Create<PlainDateTime> for CppGCManaged<PlainDateTime> {
+    #[inline(always)]
+    unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        shared_ptr: shared_ptr<PlainDateTime>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<PlainDateTime>> {
+        CppGCManaged::<PlainDateTime>::create(isolate, estimated_size, shared_ptr, allocation_type)
+    }
+}
+
+impl Create<PlainMonthDay> for CppGCManaged<PlainMonthDay> {
+    #[inline(always)]
+    unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        shared_ptr: shared_ptr<PlainMonthDay>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<PlainMonthDay>> {
+        CppGCManaged::<PlainMonthDay>::create(isolate, estimated_size, shared_ptr, allocation_type)
+    }
+}
+
+impl Create<PlainTime> for CppGCManaged<PlainTime> {
+    #[inline(always)]
+    unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        shared_ptr: shared_ptr<PlainTime>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<PlainTime>> {
+        CppGCManaged::<PlainTime>::create(isolate, estimated_size, shared_ptr, allocation_type)
+    }
+}
+
+impl Create<PlainYearMonth> for CppGCManaged<PlainYearMonth> {
+    #[inline(always)]
+    unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        shared_ptr: shared_ptr<PlainYearMonth>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<PlainYearMonth>> {
+        CppGCManaged::<PlainYearMonth>::create(isolate, estimated_size, shared_ptr, allocation_type)
+    }
+}
+
+impl Create<ZonedDateTime> for CppGCManaged<ZonedDateTime> {
+    #[inline(always)]
+    unsafe fn create(
+        isolate: *mut isolate::Isolate,
+        estimated_size: usize,
+        shared_ptr: shared_ptr<ZonedDateTime>,
+        allocation_type: AllocationType,
+    ) -> Handle<CppGCManaged<ZonedDateTime>> {
+        CppGCManaged::<ZonedDateTime>::create(isolate, estimated_size, shared_ptr, allocation_type)
+    }
+}
+
+impl<CppType: Copy> CppGCManaged<CppType> {
+    #[inline]
+    pub unsafe fn ptr<const N: u32>(this: *const Self) -> CppGCManagedPtr<CppType> {
+        CppGCManagedPtr::<CppType>::with_ptr(Self::get::<N>(this))
+    }
+
+    #[inline]
+    pub unsafe fn raw<const N: u32>(this: *const Self, no_gc: PerThreadAssertScopeEmpty<false>) -> *mut CppType {
+        (*Self::get_shared_ptr::<N>(this)).get()
+    }
+
+    #[inline]
+    pub unsafe fn get<const N: u32>(this: *const Self) -> shared_ptr<CppType> {
+        <shared_ptr<CppType>>::new_copy(*Self::get_shared_ptr::<N>(this))
+    }
+
+    #[inline]
+    pub unsafe fn get_shared_ptr<const N: u32>(this: *const Self) -> *mut shared_ptr<CppType> {
+        let wrapper = CppGCManagedBase::get_wrapper(this as *const CppGCManagedBase);
+        let _cmp =
+            cmp_eq_impl_managed_type_id(CppGCManagedWrapper::type_id(wrapper), ManagedTypeId::managed_type_id(N));
+        rt::check!(_cmp, v8_fatal, c"wrapper->type_id() == TypeIdForManaged<CppType>::value");
+        CppGCManagedWrapper::shared_ptr_ptr(wrapper) as *mut shared_ptr<CppType>
+    }
+
+    pub unsafe fn set_managed_object<const N: u32>(
+        this: *mut Self,
+        mut new_managed: shared_ptr<CppType>,
+        isolate: *mut isolate::Isolate,
+        new_estimated_size: usize,
+    ) {
+        let _new_managed = rt::guard(&raw mut new_managed);
+        let wrapper = CppGCManagedBase::get_wrapper(this as *const CppGCManagedBase);
+        <shared_ptr<CppType>>::assign_move(Self::get_shared_ptr::<N>(this), &raw mut new_managed);
+        CppGCManagedWrapper::update_estimated_size(wrapper, new_estimated_size, isolate);
+    }
+}
+
+/// Called by the GC in its second pass when a Managed<CppType> is
+/// garbage collected.
+pub unsafe fn managed_object_finalizer_second_pass(data: *const WeakCallbackInfo<(), rt::c_void>) {
+    let destructor = WeakCallbackInfo::<(), rt::c_void>::get_parameter(data) as *mut ManagedPtrDestructor;
+    let isolate = WeakCallbackInfo::<(), rt::c_void>::get_isolate(data) as *mut isolate::Isolate;
+    isolate::Isolate::unregister_managed_ptr_destructor(isolate, destructor);
+    rt::known((*destructor).destructor)((*destructor).shared_ptr_ptr);
+    let accounter_isolate: *mut isolate::Isolate =
+        if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*destructor).shared) {
+            isolate::Isolate::shared_space_isolate(isolate)
+        } else {
+            isolate
+        };
+    ExternalMemoryAccounter::decrease(
+        &raw mut (*destructor).base as *mut ExternalMemoryAccounter,
+        accounter_isolate as *mut Isolate,
+        (*destructor).estimated_size,
+    );
+    ManagedResource::zap_external_pointer_table_entry(destructor as *mut ManagedResource);
+    if !destructor.is_null() {
+        ManagedPtrDestructor::destroy(destructor);
+        Malloced::operator_delete(destructor as *mut rt::c_void);
+    }
+}
+
+impl ManagedPtrDestructor {
+    pub unsafe fn update_estimated_size(this: *mut Self, new_estimated_size: usize, isolate: *mut isolate::Isolate) {
+        if (*this).estimated_size == new_estimated_size {
+            return;
+        }
+        let v8_isolate = isolate as *mut Isolate;
+        if (*this).estimated_size < new_estimated_size {
+            ExternalMemoryAccounter::increase(
+                &raw mut (*this).base as *mut ExternalMemoryAccounter,
+                v8_isolate,
+                new_estimated_size.wrapping_sub((*this).estimated_size),
+            );
+        } else {
+            ExternalMemoryAccounter::decrease(
+                &raw mut (*this).base as *mut ExternalMemoryAccounter,
+                v8_isolate,
+                (*this).estimated_size.wrapping_sub(new_estimated_size),
+            );
+        }
+        (*this).estimated_size = new_estimated_size;
+    }
+}
+
+pub unsafe fn managed_object_finalizer(data: *const WeakCallbackInfo<(), rt::c_void>) {
+    let destructor = WeakCallbackInfo::<(), rt::c_void>::get_parameter(data) as *mut ManagedPtrDestructor;
+    GlobalHandles::destroy_with_location((*destructor).global_handle_location);
+    // We need to do the main work as a second pass callback because
+    // it can trigger garbage collection. The first pass callbacks
+    // are not allowed to invoke V8 API.
+    WeakCallbackInfo::<(), rt::c_void>::set_second_pass_callback(data, Some(managed_object_finalizer_second_pass));
+}
+
+impl CppGCManagedWrapper {
+    pub unsafe fn update_estimated_size(this: *mut Self, new_estimated_size: usize, isolate: *mut isolate::Isolate) {
+        if (*this).estimated_size == new_estimated_size {
+            return;
+        }
+        let v8_isolate = isolate as *mut Isolate;
+        if (*this).estimated_size < new_estimated_size {
+            ExternalMemoryAccounter::increase(
+                &raw mut (*this).type_id as *mut ExternalMemoryAccounter,
+                v8_isolate,
+                new_estimated_size.wrapping_sub((*this).estimated_size),
+            );
+        } else {
+            ExternalMemoryAccounter::decrease(
+                &raw mut (*this).type_id as *mut ExternalMemoryAccounter,
+                v8_isolate,
+                (*this).estimated_size.wrapping_sub(new_estimated_size),
+            );
+        }
+        (*this).estimated_size = new_estimated_size;
     }
 }

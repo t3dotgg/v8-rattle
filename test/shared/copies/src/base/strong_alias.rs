@@ -7,9 +7,7 @@
 //
 // From src/base/strong-alias.h
 
-use crate::lib::__compare::ordering::{
-    _CmpUnspecifiedParam, __Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696, strong_ordering,
-};
+use crate::lib::compare::{CmpUnspecifiedParam, eq_strong_ordering_2, strong_ordering};
 use crate::opaque::GCEpochTag;
 use crate::src::base::strong_alias::StrongAlias;
 
@@ -21,16 +19,16 @@ use crate::src::base::strong_alias::StrongAlias;
 /// thin wrapper `W` around it, define `operator<=>` for the wrapper and create
 /// a `StrongAlias<W>`.
 #[inline]
-pub unsafe fn op_cmp(lhs: StrongAlias<GCEpochTag, u32>, rhs: StrongAlias<GCEpochTag, u32>) -> strong_ordering {
-    let cmp: strong_ordering = if lhs.value_ < rhs.value_ {
-        strong_ordering::less
-    } else if lhs.value_ > rhs.value_ {
-        strong_ordering::greater
+pub unsafe fn cmp(lhs: StrongAlias<GCEpochTag, u32>, rhs: StrongAlias<GCEpochTag, u32>) -> strong_ordering {
+    let cmp: strong_ordering = if lhs.value < rhs.value {
+        strong_ordering::LESS
+    } else if lhs.value > rhs.value {
+        strong_ordering::GREATER
     } else {
-        strong_ordering::equal
+        strong_ordering::EQUAL
     };
-    if !__Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696(cmp, _CmpUnspecifiedParam { _empty: 0 }) {
+    if !eq_strong_ordering_2(cmp, CmpUnspecifiedParam { _empty: 0 }) {
         return cmp;
     }
-    strong_ordering::equal
+    strong_ordering::EQUAL
 }

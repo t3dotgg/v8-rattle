@@ -4,33 +4,33 @@
 //
 // From src/base/bits-iterator.h
 
-use crate::src::base::bits::CountTrailingZeros_usize_64;
+use crate::src::base::bits::count_trailing_zeros;
 use crate::src::base::iterator::{iterator_range, make_iterator_range};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BitsIterator_usize {
-    pub bits_: usize,
+pub struct BitsIterator {
+    pub bits: usize,
 }
 
-impl BitsIterator_usize {
+impl BitsIterator {
     #[inline]
-    pub unsafe fn new(bits: usize) -> Self { Self { bits_: bits } }
+    pub unsafe fn new(bits: usize) -> Self { Self { bits } }
 
     #[inline]
-    pub unsafe fn op_deref(self) -> i32 { CountTrailingZeros_usize_64(self.bits_) as i32 }
+    pub unsafe fn deref(self) -> i32 { count_trailing_zeros(self.bits) as i32 }
 
     #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        (*this).bits_ &= !1usize.wrapping_shl((*this).op_deref() as u32);
+    pub unsafe fn inc(this: *mut Self) -> *mut Self {
+        (*this).bits &= !1usize.wrapping_shl((*this).deref() as u32);
         this
     }
 
     #[inline]
-    pub unsafe fn op_eq(this: *mut Self, other: Self) -> bool { (*this).bits_ == other.bits_ }
+    pub unsafe fn eq(this: *mut Self, other: Self) -> bool { (*this).bits == other.bits }
 }
 
 /// Returns an iterable over the bits in {bits}, from LSB to MSB.
-pub unsafe fn IterateBits_usize(bits: usize) -> iterator_range<BitsIterator_usize> {
-    make_iterator_range::<BitsIterator_usize>(BitsIterator_usize::new(bits), BitsIterator_usize::new(0))
+pub unsafe fn iterate_bits(bits: usize) -> iterator_range<BitsIterator> {
+    make_iterator_range::<BitsIterator>(BitsIterator::new(bits), BitsIterator::new(0))
 }

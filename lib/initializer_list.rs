@@ -9,24 +9,29 @@
 //
 // From third_party/libc++/src/include/initializer_list
 
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::pair;
-use crate::lib::__vector::vector::vector_i32;
-use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::array::array;
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
+use crate::lib::tuple::tuple_2;
+use crate::lib::utility::pair;
+use crate::lib::vector::VectorI32Allocator;
 use crate::opaque::SharedFlagTag;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData;
+use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::TestBodyKeyData;
+#[cfg(feature = "v8")]
+use crate::include::v8_isolate::UseCounterFeature;
 #[cfg(feature = "v8")]
 use crate::src::base::strong_alias::StrongAlias;
 #[cfg(feature = "v8")]
-use crate::src::codegen::machine_type::MachineType;
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 #[cfg(feature = "v8")]
 use crate::src::compiler::code_assembler::CodeAssemblerLabel;
 #[cfg(feature = "v8")]
 use crate::src::compiler::heap_refs::MapRef;
 #[cfg(feature = "v8")]
 use crate::src::compiler::node::Node;
+#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::wasm_load_elimination_reducer;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index::{OpIndex, V, WordWithBits};
 #[cfg(feature = "v8")]
@@ -36,17 +41,17 @@ use crate::src::compiler::turboshaft::operations::VariableData;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::representations::MemoryRepresentation;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::SnapshotTable_Snapshot;
+use crate::src::compiler::turboshaft::snapshot_table::SnapshotTableSnapshot;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_graph_builder::{MaglevGraphBuilder, MaglevGraphBuilder_MaglevSubGraphBuilder};
+use crate::src::maglev::maglev_graph_builder::{MaglevGraphBuilder, MaglevSubGraphBuilder};
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_graph_optimizer::{MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer};
+use crate::src::maglev::maglev_graph_optimizer::{MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer};
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_ir::ValueNode;
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_reducer::SubgraphBase_Variable;
+use crate::src::maglev::maglev_reducer::SubgraphBaseVariable;
 #[cfg(feature = "v8")]
 use crate::src::maglev::turbolev_escape_analysis::ObjectField;
 #[cfg(feature = "v8")]
@@ -61,115 +66,119 @@ use crate::src::wasm::wasm_value::WasmValue;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct initializer_list<_Ep> {
-    pub __begin_: *const _Ep,
-    pub __size_: usize,
+    pub __begin: *const _Ep,
+    pub __size: usize,
 }
 
-pub type initializer_list_array_f64_8 = initializer_list<__Cr_array_b7f31<f64, 8>>;
+pub type InitializerListF64 = initializer_list<array<f64, 8>>;
 
-pub type initializer_list_array_f32_16 = initializer_list<__Cr_array_b7f31<f32, 16>>;
+pub type InitializerListF32_16 = initializer_list<array<f32, 16>>;
 
-pub type initializer_list_array_f32_8 = initializer_list<__Cr_array_b7f31<f32, 8>>;
+pub type InitializerListF32_8 = initializer_list<array<f32, 8>>;
 
-pub type initializer_list_array_i16_16 = initializer_list<__Cr_array_b7f31<i16, 16>>;
+pub type InitializerListI16 = initializer_list<array<i16, 16>>;
 
-pub type initializer_list_array_i8_32 = initializer_list<__Cr_array_b7f31<i8, 32>>;
+pub type InitializerListI8 = initializer_list<array<i8, 32>>;
 
-pub type initializer_list_array_u8_32 = initializer_list<__Cr_array_b7f31<u8, 32>>;
+pub type InitializerListU8 = initializer_list<array<u8, 32>>;
 
-pub type initializer_list_array_usize_12 = initializer_list<__Cr_array_b7f31<usize, 12>>;
+pub type InitializerListUsize12 = initializer_list<array<usize, 12>>;
 
-pub type initializer_list_array_usize_4 = initializer_list<__Cr_array_b7f31<usize, 4>>;
+pub type InitializerListUsize4 = initializer_list<array<usize, 4>>;
 
-pub type initializer_list_array_usize_8 = initializer_list<__Cr_array_b7f31<usize, 8>>;
+pub type InitializerListUsize8 = initializer_list<array<usize, 8>>;
 
-pub type initializer_list_array_u16_16 = initializer_list<__Cr_array_b7f31<u16, 16>>;
+pub type InitializerListU16 = initializer_list<array<u16, 16>>;
 
-pub type initializer_list_pair_const_i8_ptr_const_i8_ptr = initializer_list<pair<*const i8, *const i8>>;
+pub type InitializerListStrPair = initializer_list<pair<*const i8, *const i8>>;
 
-pub type initializer_list_pair_const_i32_i32 = initializer_list<pair<i32, i32>>;
-
-pub type initializer_list_pair_const_UseCounterFeature_i32 = initializer_list<pair<u32, i32>>;
-
-pub type initializer_list_51ba = initializer_list<pair<u8, i32>>;
-
-pub type initializer_list_pair_vector_i32_vector_i32 = initializer_list<pair<vector_i32, vector_i32>>;
-
-pub type initializer_list_pair_u32_f64 = initializer_list<pair<u32, f64>>;
-
-pub type initializer_list_pair_u32_u8 = initializer_list<pair<u32, u8>>;
-
-pub type initializer_list_pair_u32_u32 = initializer_list<pair<u32, u32>>;
-
-#[cfg(feature = "v8")]
-pub type initializer_list_a159 = initializer_list<pair<InstanceType, *mut CodeAssemblerLabel>>;
-
-#[cfg(feature = "v8")]
-pub type initializer_list_pair_InstanceType_MapRef = initializer_list<pair<InstanceType, MapRef>>;
-
-#[cfg(feature = "v8")]
-pub type initializer_list_pair_MachineType_Node_ptr = initializer_list<pair<MachineType, *mut Node>>;
-
-#[cfg(feature = "v8")]
-pub type initializer_list_eefb = initializer_list<pair<OpIndex, MemoryRepresentation>>;
-
-#[cfg(feature = "v8")]
-pub type initializer_list_13e5 = initializer_list<pair<CompilationEvent, *const i8>>;
+pub type InitializerListI32Pair = initializer_list<pair<i32, i32>>;
 
 #[cfg(feature = "unittests")]
-pub type initializer_list_pair_ValueType_bool = initializer_list<pair<ValueType, bool>>;
+pub type InitializerListUseCounterFeature = initializer_list<pair<UseCounterFeature, i32>>;
+
+#[cfg(feature = "unittests")]
+pub type InitializerListMachineRepresentation = initializer_list<pair<MachineRepresentation, i32>>;
+
+pub type InitializerListI32VectorPair = initializer_list<pair<VectorI32Allocator, VectorI32Allocator>>;
+
+pub type InitializerListU32F64 = initializer_list<pair<u32, f64>>;
+
+pub type InitializerListU32I32 = initializer_list<pair<u32, i32>>;
+
+pub type InitializerListU32U8 = initializer_list<pair<u32, u8>>;
+
+pub type InitializerListU32U32 = initializer_list<pair<u32, u32>>;
+
+#[cfg(feature = "v8")]
+pub type InitializerListInstanceTypeCodeAssemblerLabel = initializer_list<pair<InstanceType, *mut CodeAssemblerLabel>>;
+
+#[cfg(feature = "v8")]
+pub type InitializerListInstanceTypeMapRef = initializer_list<pair<InstanceType, MapRef>>;
+
+#[cfg(feature = "v8")]
+pub type InitializerListMachineType = initializer_list<pair<MachineType, *mut Node>>;
+
+#[cfg(feature = "v8")]
+pub type InitializerListOpIndex = initializer_list<pair<OpIndex, MemoryRepresentation>>;
+
+#[cfg(feature = "v8")]
+pub type InitializerListCompilationEvent = initializer_list<pair<CompilationEvent, *const i8>>;
+
+#[cfg(feature = "unittests")]
+pub type InitializerListValueType = initializer_list<pair<ValueType, bool>>;
 
 #[cfg(feature = "testing")]
-pub type initializer_list_pair_WasmValue_WasmValue = initializer_list<pair<WasmValue, WasmValue>>;
+pub type InitializerListWasmValue = initializer_list<pair<WasmValue, WasmValue>>;
 
-pub type initializer_list_string_view = initializer_list<basic_string_view<i8, char_traits_i8>>;
+pub type InitializerListStringView = initializer_list<basic_string_view<i8, CharTraitsI8>>;
 
-#[cfg(feature = "unittests")]
-pub type initializer_list_SharedFlag = initializer_list<StrongAlias<SharedFlagTag, bool>>;
-
-#[cfg(feature = "unittests")]
-pub type std__initializer_list_Snapshot_6f237 =
-    initializer_list<SnapshotTable_Snapshot<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>>;
-
-#[cfg(feature = "v8")]
-pub type std__initializer_list_Snapshot_0004d = initializer_list<SnapshotTable_Snapshot<OpIndex, KeyData>>;
-
-#[cfg(feature = "v8")]
-pub type std__initializer_list_Snapshot_cb2d3 = initializer_list<SnapshotTable_Snapshot<OpIndex, VariableData>>;
-
-#[cfg(feature = "v8")]
-pub type std__initializer_list_Snapshot_25195 = initializer_list<
-    SnapshotTable_Snapshot<OpIndex, crate::src::compiler::turboshaft::wasm_load_elimination_reducer::KeyData>,
->;
-
-#[cfg(feature = "v8")]
-pub type std__initializer_list_Snapshot_a8170 =
-    initializer_list<SnapshotTable_Snapshot<StoreObservability, MaybeRedundantStoresKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type std__initializer_list_Snapshot_5658b = initializer_list<SnapshotTable_Snapshot<*mut ValueNode, ObjectField>>;
+pub type InitializerListStrTuple = initializer_list<tuple_2<*const i8, i32>>;
 
 #[cfg(feature = "unittests")]
-pub type initializer_list_V_Word32 = initializer_list<V<WordWithBits<32>>>;
+pub type InitializerListSharedFlag = initializer_list<StrongAlias<SharedFlagTag, bool>>;
+
+#[cfg(feature = "unittests")]
+pub type InitializerListSnapshotTableSnapshot = initializer_list<SnapshotTableSnapshot<bool, TestBodyKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type std__initializer_list_Variable_ptr_efc17 =
-    initializer_list<*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>;
+pub type InitializerListSnapshotTableSnapshot_2 = initializer_list<SnapshotTableSnapshot<OpIndex, KeyData>>;
 
 #[cfg(feature = "v8")]
-pub type std__initializer_list_Variable_ptr_ba084 =
-    initializer_list<*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>>;
+pub type InitializerListSnapshotTableSnapshot_3 = initializer_list<SnapshotTableSnapshot<OpIndex, VariableData>>;
+
+#[cfg(feature = "v8")]
+pub type InitializerListSnapshotTableSnapshot_4 =
+    initializer_list<SnapshotTableSnapshot<OpIndex, wasm_load_elimination_reducer::KeyData>>;
+
+#[cfg(feature = "v8")]
+pub type InitializerListSnapshotTableSnapshot_5 =
+    initializer_list<SnapshotTableSnapshot<StoreObservability, MaybeRedundantStoresKeyData>>;
+
+#[cfg(feature = "v8")]
+pub type InitializerListSnapshotTableSnapshot_6 = initializer_list<SnapshotTableSnapshot<*mut ValueNode, ObjectField>>;
+
+#[cfg(feature = "unittests")]
+pub type InitializerListWord32 = initializer_list<V<WordWithBits<32>>>;
+
+#[cfg(feature = "v8")]
+pub type InitializerListSubgraphBaseVariable =
+    initializer_list<*mut SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>;
+
+#[cfg(feature = "v8")]
+pub type InitializerListSubgraphBaseVariable_2 =
+    initializer_list<*mut SubgraphBaseVariable<SubgraphMaglevGraphOptimizer, MaglevGraphOptimizer>>;
 
 impl<_Ep: Copy> initializer_list<_Ep> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __begin_: std::ptr::null::<_Ep>(), __size_: 0 } }
+    pub unsafe fn new() -> Self { Self { __begin: std::ptr::null::<_Ep>(), __size: 0 } }
 
     #[inline]
-    pub unsafe fn size(self) -> usize { self.__size_ }
+    pub unsafe fn size(self) -> usize { self.__size }
 
     #[inline]
-    pub unsafe fn begin(self) -> *const _Ep { self.__begin_ }
+    pub unsafe fn begin(self) -> *const _Ep { self.__begin }
 
     #[inline]
-    pub unsafe fn end(self) -> *const _Ep { self.__begin_.add(self.__size_) }
+    pub unsafe fn end(self) -> *const _Ep { self.__begin.add(self.__size) }
 }

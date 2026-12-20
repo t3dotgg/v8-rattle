@@ -4,59 +4,72 @@
 //
 // From src/heap/cppgc-js/cpp-marking-state.h
 
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::cppgc::trace_trait::TraceDescriptor;
-use crate::lib::__memory::unique_ptr::unique_ptr_MarkingStateBase;
-use crate::src::heap::base::worklist::Worklist_Local;
+use crate::include::v8_inspector::New;
+use crate::lib::memory::UniquePtrMarkingStateBase;
+use crate::src::heap::base::worklist::WorklistLocal;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
-use crate::src::heap::cppgc_internal::marking_state::{MarkingStateBase, MarkingStateBase_vtable};
+use crate::src::heap::cppgc_internal::marking_state::{MarkingStateBase, MarkingStateBaseVtable};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppMarkingState {
-    pub owned_marking_state_: unique_ptr_MarkingStateBase,
-    pub marking_state_: *mut MarkingStateBase,
+    pub owned_marking_state: UniquePtrMarkingStateBase,
+    pub marking_state: *mut MarkingStateBase,
 }
 
 impl CppMarkingState {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_MarkingStateBase::__Cr_dtor_aaf88(&raw mut (*this).owned_marking_state_);
+    pub unsafe fn destroy(this: *mut Self) {
+        UniquePtrMarkingStateBase::destroy::<(), (), ()>(&raw mut (*this).owned_marking_state);
     }
+}
 
+impl Destroy<(), (), (), 0, 0, 0> for CppMarkingState {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { CppMarkingState::destroy(this) }
+}
+
+impl CppMarkingState {
     #[inline]
     pub unsafe fn new(main_thread_marking_state: *mut MarkingStateBase) -> Self {
         Self {
-            owned_marking_state_: unique_ptr_MarkingStateBase::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
-            marking_state_: main_thread_marking_state,
+            owned_marking_state: UniquePtrMarkingStateBase::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            marking_state: main_thread_marking_state,
         }
     }
 
     #[inline]
-    pub unsafe fn new_unique_ptr_MarkingStateBase(mut concurrent_marking_state: unique_ptr_MarkingStateBase) -> Self {
+    pub unsafe fn from_unique_ptr(mut concurrent_marking_state: UniquePtrMarkingStateBase) -> Self {
         let _concurrent_marking_state = rt::guard(&raw mut concurrent_marking_state);
         let mut this = Self {
-            owned_marking_state_: unique_ptr_MarkingStateBase::new(&raw mut concurrent_marking_state),
-            marking_state_: std::ptr::null_mut::<MarkingStateBase>(),
+            owned_marking_state: UniquePtrMarkingStateBase::new_move(&raw mut concurrent_marking_state),
+            marking_state: std::ptr::null_mut::<MarkingStateBase>(),
         };
-        this.marking_state_ = this.owned_marking_state_.op_deref();
+        this.marking_state = this.owned_marking_state.deref();
         this
     }
 
     #[inline]
-    pub unsafe fn Publish(this: *mut Self) {
-        ((**((*this).marking_state_ as *const *const MarkingStateBase_vtable)).Publish)((*this).marking_state_);
+    pub unsafe fn publish(this: *mut Self) {
+        ((**((*this).marking_state as *const *const MarkingStateBaseVtable)).publish)((*this).marking_state);
     }
 
     #[inline(always)]
-    pub unsafe fn MarkAndPush(this: *mut Self, instance: *mut rt::c_void) {
-        MarkingStateBase::MarkAndPush(
-            (*this).marking_state_,
-            HeapObjectHeader::internal_FromObject_void_ptr_e86a1(instance),
-        );
+    pub unsafe fn mark_and_push(this: *mut Self, instance: *mut rt::c_void) {
+        MarkingStateBase::mark_and_push((*this).marking_state, HeapObjectHeader::from_object(instance));
     }
 
     #[inline]
-    pub unsafe fn IsLocalEmpty(this: *const Self) -> bool {
-        Worklist_Local::<TraceDescriptor, 512>::IsLocalEmpty(MarkingStateBase::marking_worklist((*this).marking_state_))
+    pub unsafe fn is_local_empty(this: *const Self) -> bool {
+        WorklistLocal::<TraceDescriptor, 512>::is_local_empty(MarkingStateBase::marking_worklist((*this).marking_state))
+    }
+}
+
+impl New<UniquePtrMarkingStateBase> for CppMarkingState {
+    #[inline(always)]
+    unsafe fn new(concurrent_marking_state: UniquePtrMarkingStateBase) -> Self {
+        CppMarkingState::from_unique_ptr(concurrent_marking_state)
     }
 }

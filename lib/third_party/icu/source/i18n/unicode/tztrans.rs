@@ -9,7 +9,7 @@
 //
 // From third_party/icu/source/i18n/unicode/tztrans.h
 
-use crate::imports::icu_78_dtor_8918d;
+use crate::imports::destroy_32;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::i18n::unicode::tzrule::TimeZoneRule;
 
@@ -21,12 +21,12 @@ use crate::lib::third_party::icu::source::i18n::unicode::tzrule::TimeZoneRule;
 #[derive(Clone, Copy)]
 pub struct TimeZoneTransition {
     pub base: UObject,
-    pub fTime: f64,
-    pub fFrom: *mut TimeZoneRule,
-    pub fTo: *mut TimeZoneRule,
+    pub f_time: f64,
+    pub f_from: *mut TimeZoneRule,
+    pub f_to: *mut TimeZoneRule,
 }
 
 impl rt::Destroy for TimeZoneTransition {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TimeZoneTransition) { icu_78_dtor_8918d(this) }
+    unsafe fn destroy(this: *mut TimeZoneTransition) { destroy_32(this) }
 }

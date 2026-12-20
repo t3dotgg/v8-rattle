@@ -4,326 +4,328 @@
 //
 // From test/unittests/compiler/opcodes-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_5c06_15c06, __Cr_unique_ptr_91eb_e91eb, make_unique_T_712, unique_ptr_08f7, unique_ptr_4487,
-    unique_ptr_e18d, unique_ptr_ed91,
+use crate::lib::memory::{
+    UniquePtrIrOpcodeTestIsCommonOpcodeTest, UniquePtrIrOpcodeTestIsComparisonOpcodeTest,
+    UniquePtrIrOpcodeTestIsConstantOpcodeTest, UniquePtrIrOpcodeTestIsControlOpcodeTest,
+    UniquePtrIrOpcodeTestIsJsOpcodeTest, UniquePtrIrOpcodeTestMnemonicTest, allocator, make_unique,
 };
 use crate::lib::string::basic_string;
-use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
+use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{CmpHelperSTREQ, GetTestTypeId, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    cmp_helper_streq, get_test_type_id, make_and_register_test_info,
+};
 
-pub unsafe fn IsCommonOpcode(opcode: IrOpcode_Value) -> bool {
+pub unsafe fn is_common_opcode(opcode: IrOpcodeValue) -> bool {
     match opcode {
-        IrOpcode::kExternalConstant => true,
-        IrOpcode::kNumberConstant => true,
-        IrOpcode::kPointerConstant => true,
-        IrOpcode::kHeapConstant => true,
-        IrOpcode::kTrustedHeapConstant => true,
-        IrOpcode::kInt32Constant => true,
-        IrOpcode::kInt64Constant => true,
-        IrOpcode::kTaggedIndexConstant => true,
-        IrOpcode::kFloat32Constant => true,
-        IrOpcode::kFloat64Constant => true,
-        IrOpcode::kCompressedHeapConstant => true,
-        IrOpcode::kRelocatableInt32Constant => true,
-        IrOpcode::kRelocatableInt64Constant => true,
-        IrOpcode::kSelect => true,
-        IrOpcode::kPhi => true,
-        IrOpcode::kEffectPhi => true,
-        IrOpcode::kInductionVariablePhi => true,
-        IrOpcode::kCheckpoint => true,
-        IrOpcode::kBeginRegion => true,
-        IrOpcode::kFinishRegion => true,
-        IrOpcode::kFrameState => true,
-        IrOpcode::kStateValues => true,
-        IrOpcode::kTypedStateValues => true,
-        IrOpcode::kArgumentsElementsState => true,
-        IrOpcode::kArgumentsLengthState => true,
-        IrOpcode::kObjectState => true,
-        IrOpcode::kObjectId => true,
-        IrOpcode::kTypedObjectState => true,
-        IrOpcode::kCall => true,
-        IrOpcode::kParameter => true,
-        IrOpcode::kOsrValue => true,
-        IrOpcode::kLoopExit => true,
-        IrOpcode::kLoopExitValue => true,
-        IrOpcode::kLoopExitEffect => true,
-        IrOpcode::kProjection => true,
-        IrOpcode::kRetain => true,
-        IrOpcode::kMapGuard => true,
-        IrOpcode::kTypeGuard => true,
-        IrOpcode::kEnterMachineGraph => true,
-        IrOpcode::kExitMachineGraph => true,
-        IrOpcode::kUnreachable => true,
-        IrOpcode::kDeadValue => true,
-        IrOpcode::kDead => true,
-        IrOpcode::kPlug => true,
-        IrOpcode::kSLVerifierHint => true,
-        IrOpcode::kMajorGCForCompilerTesting => true,
-        IrOpcode::kLoadTrustedPointer => true,
-        IrOpcode::kStaticAssert => true,
-        IrOpcode::kStart => true,
-        IrOpcode::kLoop => true,
-        IrOpcode::kBranch => true,
-        IrOpcode::kSwitch => true,
-        IrOpcode::kIfTrue => true,
-        IrOpcode::kIfFalse => true,
-        IrOpcode::kIfSuccess => true,
-        IrOpcode::kIfException => true,
-        IrOpcode::kIfValue => true,
-        IrOpcode::kIfDefault => true,
-        IrOpcode::kMerge => true,
-        IrOpcode::kDeoptimize => true,
-        IrOpcode::kDeoptimizeIf => true,
-        IrOpcode::kDeoptimizeUnless => true,
-        IrOpcode::kAssert => true,
-        IrOpcode::kTrapIf => true,
-        IrOpcode::kTrapUnless => true,
-        IrOpcode::kReturn => true,
-        IrOpcode::kTailCall => true,
-        IrOpcode::kTerminate => true,
-        IrOpcode::kThrow => true,
-        IrOpcode::kEnd => true,
+        IrOpcodeValue::ExternalConstant => true,
+        IrOpcodeValue::NumberConstant => true,
+        IrOpcodeValue::PointerConstant => true,
+        IrOpcodeValue::HeapConstant => true,
+        IrOpcodeValue::TrustedHeapConstant => true,
+        IrOpcodeValue::Int32Constant => true,
+        IrOpcodeValue::Int64Constant => true,
+        IrOpcodeValue::TaggedIndexConstant => true,
+        IrOpcodeValue::Float32Constant => true,
+        IrOpcodeValue::Float64Constant => true,
+        IrOpcodeValue::CompressedHeapConstant => true,
+        IrOpcodeValue::RelocatableInt32Constant => true,
+        IrOpcodeValue::RelocatableInt64Constant => true,
+        IrOpcodeValue::Select => true,
+        IrOpcodeValue::Phi => true,
+        IrOpcodeValue::EffectPhi => true,
+        IrOpcodeValue::InductionVariablePhi => true,
+        IrOpcodeValue::Checkpoint => true,
+        IrOpcodeValue::BeginRegion => true,
+        IrOpcodeValue::FinishRegion => true,
+        IrOpcodeValue::FrameState => true,
+        IrOpcodeValue::StateValues => true,
+        IrOpcodeValue::TypedStateValues => true,
+        IrOpcodeValue::ArgumentsElementsState => true,
+        IrOpcodeValue::ArgumentsLengthState => true,
+        IrOpcodeValue::ObjectState => true,
+        IrOpcodeValue::ObjectId => true,
+        IrOpcodeValue::TypedObjectState => true,
+        IrOpcodeValue::Call => true,
+        IrOpcodeValue::Parameter => true,
+        IrOpcodeValue::OsrValue => true,
+        IrOpcodeValue::LoopExit => true,
+        IrOpcodeValue::LoopExitValue => true,
+        IrOpcodeValue::LoopExitEffect => true,
+        IrOpcodeValue::Projection => true,
+        IrOpcodeValue::Retain => true,
+        IrOpcodeValue::MapGuard => true,
+        IrOpcodeValue::TypeGuard => true,
+        IrOpcodeValue::EnterMachineGraph => true,
+        IrOpcodeValue::ExitMachineGraph => true,
+        IrOpcodeValue::Unreachable => true,
+        IrOpcodeValue::DeadValue => true,
+        IrOpcodeValue::Dead => true,
+        IrOpcodeValue::Plug => true,
+        IrOpcodeValue::SLVerifierHint => true,
+        IrOpcodeValue::MajorGCForCompilerTesting => true,
+        IrOpcodeValue::LoadTrustedPointer => true,
+        IrOpcodeValue::StaticAssert => true,
+        IrOpcodeValue::Start => true,
+        IrOpcodeValue::Loop => true,
+        IrOpcodeValue::Branch => true,
+        IrOpcodeValue::Switch => true,
+        IrOpcodeValue::IfTrue => true,
+        IrOpcodeValue::IfFalse => true,
+        IrOpcodeValue::IfSuccess => true,
+        IrOpcodeValue::IfException => true,
+        IrOpcodeValue::IfValue => true,
+        IrOpcodeValue::IfDefault => true,
+        IrOpcodeValue::Merge => true,
+        IrOpcodeValue::Deoptimize => true,
+        IrOpcodeValue::DeoptimizeIf => true,
+        IrOpcodeValue::DeoptimizeUnless => true,
+        IrOpcodeValue::Assert => true,
+        IrOpcodeValue::TrapIf => true,
+        IrOpcodeValue::TrapUnless => true,
+        IrOpcodeValue::Return => true,
+        IrOpcodeValue::TailCall => true,
+        IrOpcodeValue::Terminate => true,
+        IrOpcodeValue::Throw => true,
+        IrOpcodeValue::End => true,
         _ => false,
     }
 }
 
-pub unsafe fn IsControlOpcode(opcode: IrOpcode_Value) -> bool {
+pub unsafe fn is_control_opcode(opcode: IrOpcodeValue) -> bool {
     match opcode {
-        IrOpcode::kStart => true,
-        IrOpcode::kLoop => true,
-        IrOpcode::kBranch => true,
-        IrOpcode::kSwitch => true,
-        IrOpcode::kIfTrue => true,
-        IrOpcode::kIfFalse => true,
-        IrOpcode::kIfSuccess => true,
-        IrOpcode::kIfException => true,
-        IrOpcode::kIfValue => true,
-        IrOpcode::kIfDefault => true,
-        IrOpcode::kMerge => true,
-        IrOpcode::kDeoptimize => true,
-        IrOpcode::kDeoptimizeIf => true,
-        IrOpcode::kDeoptimizeUnless => true,
-        IrOpcode::kAssert => true,
-        IrOpcode::kTrapIf => true,
-        IrOpcode::kTrapUnless => true,
-        IrOpcode::kReturn => true,
-        IrOpcode::kTailCall => true,
-        IrOpcode::kTerminate => true,
-        IrOpcode::kThrow => true,
-        IrOpcode::kEnd => true,
+        IrOpcodeValue::Start => true,
+        IrOpcodeValue::Loop => true,
+        IrOpcodeValue::Branch => true,
+        IrOpcodeValue::Switch => true,
+        IrOpcodeValue::IfTrue => true,
+        IrOpcodeValue::IfFalse => true,
+        IrOpcodeValue::IfSuccess => true,
+        IrOpcodeValue::IfException => true,
+        IrOpcodeValue::IfValue => true,
+        IrOpcodeValue::IfDefault => true,
+        IrOpcodeValue::Merge => true,
+        IrOpcodeValue::Deoptimize => true,
+        IrOpcodeValue::DeoptimizeIf => true,
+        IrOpcodeValue::DeoptimizeUnless => true,
+        IrOpcodeValue::Assert => true,
+        IrOpcodeValue::TrapIf => true,
+        IrOpcodeValue::TrapUnless => true,
+        IrOpcodeValue::Return => true,
+        IrOpcodeValue::TailCall => true,
+        IrOpcodeValue::Terminate => true,
+        IrOpcodeValue::Throw => true,
+        IrOpcodeValue::End => true,
         _ => false,
     }
 }
 
-pub unsafe fn IsJsOpcode(opcode: IrOpcode_Value) -> bool {
+pub unsafe fn is_js_opcode(opcode: IrOpcodeValue) -> bool {
     match opcode {
-        IrOpcode::kJSEqual => true,
-        IrOpcode::kJSStrictEqual => true,
-        IrOpcode::kJSLessThan => true,
-        IrOpcode::kJSGreaterThan => true,
-        IrOpcode::kJSLessThanOrEqual => true,
-        IrOpcode::kJSGreaterThanOrEqual => true,
-        IrOpcode::kJSBitwiseOr => true,
-        IrOpcode::kJSBitwiseXor => true,
-        IrOpcode::kJSBitwiseAnd => true,
-        IrOpcode::kJSShiftLeft => true,
-        IrOpcode::kJSShiftRight => true,
-        IrOpcode::kJSShiftRightLogical => true,
-        IrOpcode::kJSAdd => true,
-        IrOpcode::kJSSubtract => true,
-        IrOpcode::kJSMultiply => true,
-        IrOpcode::kJSDivide => true,
-        IrOpcode::kJSModulus => true,
-        IrOpcode::kJSExponentiate => true,
-        IrOpcode::kJSHasInPrototypeChain => true,
-        IrOpcode::kJSInstanceOf => true,
-        IrOpcode::kJSOrdinaryHasInstance => true,
-        IrOpcode::kJSDecrement => true,
-        IrOpcode::kJSIncrement => true,
-        IrOpcode::kJSBitwiseNot => true,
-        IrOpcode::kJSNegate => true,
-        IrOpcode::kJSToLength => true,
-        IrOpcode::kJSToName => true,
-        IrOpcode::kJSToNumber => true,
-        IrOpcode::kJSToNumberConvertBigInt => true,
-        IrOpcode::kJSToBigInt => true,
-        IrOpcode::kJSToBigIntConvertNumber => true,
-        IrOpcode::kJSToNumeric => true,
-        IrOpcode::kJSToObject => true,
-        IrOpcode::kJSToString => true,
-        IrOpcode::kJSParseInt => true,
-        IrOpcode::kJSCloneObject => true,
-        IrOpcode::kJSCreate => true,
-        IrOpcode::kJSCreateArguments => true,
-        IrOpcode::kJSCreateArray => true,
-        IrOpcode::kJSCreateArrayFromIterable => true,
-        IrOpcode::kJSCreateArrayIterator => true,
-        IrOpcode::kJSCreateAsyncFunctionObject => true,
-        IrOpcode::kJSCreateBoundFunction => true,
-        IrOpcode::kJSCreateClosure => true,
-        IrOpcode::kJSCreateCollectionIterator => true,
-        IrOpcode::kJSCreateEmptyLiteralArray => true,
-        IrOpcode::kJSCreateEmptyLiteralObject => true,
-        IrOpcode::kJSCreateGeneratorObject => true,
-        IrOpcode::kJSCreateIterResultObject => true,
-        IrOpcode::kJSCreateKeyValueArray => true,
-        IrOpcode::kJSCreateLiteralArray => true,
-        IrOpcode::kJSCreateLiteralObject => true,
-        IrOpcode::kJSCreateLiteralRegExp => true,
-        IrOpcode::kJSCreateObject => true,
-        IrOpcode::kJSCreateStringWrapper => true,
-        IrOpcode::kJSCreatePromise => true,
-        IrOpcode::kJSCreateStringIterator => true,
-        IrOpcode::kJSCreateTypedArray => true,
-        IrOpcode::kJSGetTemplateObject => true,
-        IrOpcode::kJSLoadProperty => true,
-        IrOpcode::kJSLoadNamed => true,
-        IrOpcode::kJSLoadNamedFromSuper => true,
-        IrOpcode::kJSLoadGlobal => true,
-        IrOpcode::kJSSetKeyedProperty => true,
-        IrOpcode::kJSDefineKeyedOwnProperty => true,
-        IrOpcode::kJSSetNamedProperty => true,
-        IrOpcode::kJSSetPrototypeProperties => true,
-        IrOpcode::kJSDefineNamedOwnProperty => true,
-        IrOpcode::kJSStoreGlobal => true,
-        IrOpcode::kJSDefineKeyedOwnPropertyInLiteral => true,
-        IrOpcode::kJSStoreInArrayLiteral => true,
-        IrOpcode::kJSDeleteProperty => true,
-        IrOpcode::kJSHasProperty => true,
-        IrOpcode::kJSGetSuperConstructor => true,
-        IrOpcode::kJSFindNonDefaultConstructorOrConstruct => true,
-        IrOpcode::kJSHasContextExtension => true,
-        IrOpcode::kJSLoadContextNoCell => true,
-        IrOpcode::kJSLoadContext => true,
-        IrOpcode::kJSStoreContextNoCell => true,
-        IrOpcode::kJSStoreContext => true,
-        IrOpcode::kJSCreateFunctionContext => true,
-        IrOpcode::kJSCreateCatchContext => true,
-        IrOpcode::kJSCreateWithContext => true,
-        IrOpcode::kJSCreateBlockContext => true,
-        IrOpcode::kJSCall => true,
-        IrOpcode::kJSCallForwardVarargs => true,
-        IrOpcode::kJSCallWithArrayLike => true,
-        IrOpcode::kJSCallWithSpread => true,
-        IrOpcode::kJSWasmCall => true,
-        IrOpcode::kJSConstructForwardVarargs => true,
-        IrOpcode::kJSConstructForwardAllArgs => true,
-        IrOpcode::kJSConstruct => true,
-        IrOpcode::kJSConstructWithArrayLike => true,
-        IrOpcode::kJSConstructWithSpread => true,
-        IrOpcode::kJSAsyncFunctionAwait => true,
-        IrOpcode::kJSAsyncFunctionEnter => true,
-        IrOpcode::kJSAsyncFunctionReject => true,
-        IrOpcode::kJSAsyncFunctionResolve => true,
-        IrOpcode::kJSCallRuntime => true,
-        IrOpcode::kJSDetachContextCell => true,
-        IrOpcode::kJSForInEnumerate => true,
-        IrOpcode::kJSForInNext => true,
-        IrOpcode::kJSForInPrepare => true,
-        IrOpcode::kJSGetIterator => true,
-        IrOpcode::kJSForOfNext => true,
-        IrOpcode::kJSLoadMessage => true,
-        IrOpcode::kJSStoreMessage => true,
-        IrOpcode::kJSLoadModule => true,
-        IrOpcode::kJSStoreModule => true,
-        IrOpcode::kJSGetImportMeta => true,
-        IrOpcode::kJSGeneratorStore => true,
-        IrOpcode::kJSGeneratorRestoreContinuation => true,
-        IrOpcode::kJSGeneratorRestoreContextNoCell => true,
-        IrOpcode::kJSGeneratorRestoreRegister => true,
-        IrOpcode::kJSGeneratorRestoreInputOrDebugPos => true,
-        IrOpcode::kJSFulfillPromise => true,
-        IrOpcode::kJSPerformPromiseThen => true,
-        IrOpcode::kJSPromiseResolve => true,
-        IrOpcode::kJSRejectPromise => true,
-        IrOpcode::kJSResolvePromise => true,
-        IrOpcode::kJSStackCheck => true,
-        IrOpcode::kJSObjectIsArray => true,
-        IrOpcode::kJSRegExpTest => true,
-        IrOpcode::kJSDebugger => true,
+        IrOpcodeValue::JSEqual => true,
+        IrOpcodeValue::JSStrictEqual => true,
+        IrOpcodeValue::JSLessThan => true,
+        IrOpcodeValue::JSGreaterThan => true,
+        IrOpcodeValue::JSLessThanOrEqual => true,
+        IrOpcodeValue::JSGreaterThanOrEqual => true,
+        IrOpcodeValue::JSBitwiseOr => true,
+        IrOpcodeValue::JSBitwiseXor => true,
+        IrOpcodeValue::JSBitwiseAnd => true,
+        IrOpcodeValue::JSShiftLeft => true,
+        IrOpcodeValue::JSShiftRight => true,
+        IrOpcodeValue::JSShiftRightLogical => true,
+        IrOpcodeValue::JSAdd => true,
+        IrOpcodeValue::JSSubtract => true,
+        IrOpcodeValue::JSMultiply => true,
+        IrOpcodeValue::JSDivide => true,
+        IrOpcodeValue::JSModulus => true,
+        IrOpcodeValue::JSExponentiate => true,
+        IrOpcodeValue::JSHasInPrototypeChain => true,
+        IrOpcodeValue::JSInstanceOf => true,
+        IrOpcodeValue::JSOrdinaryHasInstance => true,
+        IrOpcodeValue::JSDecrement => true,
+        IrOpcodeValue::JSIncrement => true,
+        IrOpcodeValue::JSBitwiseNot => true,
+        IrOpcodeValue::JSNegate => true,
+        IrOpcodeValue::JSToLength => true,
+        IrOpcodeValue::JSToName => true,
+        IrOpcodeValue::JSToNumber => true,
+        IrOpcodeValue::JSToNumberConvertBigInt => true,
+        IrOpcodeValue::JSToBigInt => true,
+        IrOpcodeValue::JSToBigIntConvertNumber => true,
+        IrOpcodeValue::JSToNumeric => true,
+        IrOpcodeValue::JSToObject => true,
+        IrOpcodeValue::JSToString => true,
+        IrOpcodeValue::JSParseInt => true,
+        IrOpcodeValue::JSCloneObject => true,
+        IrOpcodeValue::JSCreate => true,
+        IrOpcodeValue::JSCreateArguments => true,
+        IrOpcodeValue::JSCreateArray => true,
+        IrOpcodeValue::JSCreateArrayFromIterable => true,
+        IrOpcodeValue::JSCreateArrayIterator => true,
+        IrOpcodeValue::JSCreateAsyncFunctionObject => true,
+        IrOpcodeValue::JSCreateBoundFunction => true,
+        IrOpcodeValue::JSCreateClosure => true,
+        IrOpcodeValue::JSCreateCollectionIterator => true,
+        IrOpcodeValue::JSCreateEmptyLiteralArray => true,
+        IrOpcodeValue::JSCreateEmptyLiteralObject => true,
+        IrOpcodeValue::JSCreateGeneratorObject => true,
+        IrOpcodeValue::JSCreateIterResultObject => true,
+        IrOpcodeValue::JSCreateKeyValueArray => true,
+        IrOpcodeValue::JSCreateLiteralArray => true,
+        IrOpcodeValue::JSCreateLiteralObject => true,
+        IrOpcodeValue::JSCreateLiteralRegExp => true,
+        IrOpcodeValue::JSCreateObject => true,
+        IrOpcodeValue::JSCreateStringWrapper => true,
+        IrOpcodeValue::JSCreatePromise => true,
+        IrOpcodeValue::JSCreateStringIterator => true,
+        IrOpcodeValue::JSCreateTypedArray => true,
+        IrOpcodeValue::JSGetTemplateObject => true,
+        IrOpcodeValue::JSLoadProperty => true,
+        IrOpcodeValue::JSLoadNamed => true,
+        IrOpcodeValue::JSLoadNamedFromSuper => true,
+        IrOpcodeValue::JSLoadGlobal => true,
+        IrOpcodeValue::JSSetKeyedProperty => true,
+        IrOpcodeValue::JSDefineKeyedOwnProperty => true,
+        IrOpcodeValue::JSSetNamedProperty => true,
+        IrOpcodeValue::JSSetPrototypeProperties => true,
+        IrOpcodeValue::JSDefineNamedOwnProperty => true,
+        IrOpcodeValue::JSStoreGlobal => true,
+        IrOpcodeValue::JSDefineKeyedOwnPropertyInLiteral => true,
+        IrOpcodeValue::JSStoreInArrayLiteral => true,
+        IrOpcodeValue::JSDeleteProperty => true,
+        IrOpcodeValue::JSHasProperty => true,
+        IrOpcodeValue::JSGetSuperConstructor => true,
+        IrOpcodeValue::JSFindNonDefaultConstructorOrConstruct => true,
+        IrOpcodeValue::JSHasContextExtension => true,
+        IrOpcodeValue::JSLoadContextNoCell => true,
+        IrOpcodeValue::JSLoadContext => true,
+        IrOpcodeValue::JSStoreContextNoCell => true,
+        IrOpcodeValue::JSStoreContext => true,
+        IrOpcodeValue::JSCreateFunctionContext => true,
+        IrOpcodeValue::JSCreateCatchContext => true,
+        IrOpcodeValue::JSCreateWithContext => true,
+        IrOpcodeValue::JSCreateBlockContext => true,
+        IrOpcodeValue::JSCall => true,
+        IrOpcodeValue::JSCallForwardVarargs => true,
+        IrOpcodeValue::JSCallWithArrayLike => true,
+        IrOpcodeValue::JSCallWithSpread => true,
+        IrOpcodeValue::JSWasmCall => true,
+        IrOpcodeValue::JSConstructForwardVarargs => true,
+        IrOpcodeValue::JSConstructForwardAllArgs => true,
+        IrOpcodeValue::JSConstruct => true,
+        IrOpcodeValue::JSConstructWithArrayLike => true,
+        IrOpcodeValue::JSConstructWithSpread => true,
+        IrOpcodeValue::JSAsyncFunctionAwait => true,
+        IrOpcodeValue::JSAsyncFunctionEnter => true,
+        IrOpcodeValue::JSAsyncFunctionReject => true,
+        IrOpcodeValue::JSAsyncFunctionResolve => true,
+        IrOpcodeValue::JSCallRuntime => true,
+        IrOpcodeValue::JSDetachContextCell => true,
+        IrOpcodeValue::JSForInEnumerate => true,
+        IrOpcodeValue::JSForInNext => true,
+        IrOpcodeValue::JSForInPrepare => true,
+        IrOpcodeValue::JSGetIterator => true,
+        IrOpcodeValue::JSForOfNext => true,
+        IrOpcodeValue::JSLoadMessage => true,
+        IrOpcodeValue::JSStoreMessage => true,
+        IrOpcodeValue::JSLoadModule => true,
+        IrOpcodeValue::JSStoreModule => true,
+        IrOpcodeValue::JSGetImportMeta => true,
+        IrOpcodeValue::JSGeneratorStore => true,
+        IrOpcodeValue::JSGeneratorRestoreContinuation => true,
+        IrOpcodeValue::JSGeneratorRestoreContextNoCell => true,
+        IrOpcodeValue::JSGeneratorRestoreRegister => true,
+        IrOpcodeValue::JSGeneratorRestoreInputOrDebugPos => true,
+        IrOpcodeValue::JSFulfillPromise => true,
+        IrOpcodeValue::JSPerformPromiseThen => true,
+        IrOpcodeValue::JSPromiseResolve => true,
+        IrOpcodeValue::JSRejectPromise => true,
+        IrOpcodeValue::JSResolvePromise => true,
+        IrOpcodeValue::JSStackCheck => true,
+        IrOpcodeValue::JSObjectIsArray => true,
+        IrOpcodeValue::JSRegExpTest => true,
+        IrOpcodeValue::JSDebugger => true,
         _ => false,
     }
 }
 
-pub unsafe fn IsConstantOpcode(opcode: IrOpcode_Value) -> bool {
+pub unsafe fn is_constant_opcode(opcode: IrOpcodeValue) -> bool {
     match opcode {
-        IrOpcode::kExternalConstant => true,
-        IrOpcode::kNumberConstant => true,
-        IrOpcode::kPointerConstant => true,
-        IrOpcode::kHeapConstant => true,
-        IrOpcode::kTrustedHeapConstant => true,
-        IrOpcode::kInt32Constant => true,
-        IrOpcode::kInt64Constant => true,
-        IrOpcode::kTaggedIndexConstant => true,
-        IrOpcode::kFloat32Constant => true,
-        IrOpcode::kFloat64Constant => true,
-        IrOpcode::kCompressedHeapConstant => true,
-        IrOpcode::kRelocatableInt32Constant => true,
-        IrOpcode::kRelocatableInt64Constant => true,
+        IrOpcodeValue::ExternalConstant => true,
+        IrOpcodeValue::NumberConstant => true,
+        IrOpcodeValue::PointerConstant => true,
+        IrOpcodeValue::HeapConstant => true,
+        IrOpcodeValue::TrustedHeapConstant => true,
+        IrOpcodeValue::Int32Constant => true,
+        IrOpcodeValue::Int64Constant => true,
+        IrOpcodeValue::TaggedIndexConstant => true,
+        IrOpcodeValue::Float32Constant => true,
+        IrOpcodeValue::Float64Constant => true,
+        IrOpcodeValue::CompressedHeapConstant => true,
+        IrOpcodeValue::RelocatableInt32Constant => true,
+        IrOpcodeValue::RelocatableInt64Constant => true,
         _ => false,
     }
 }
 
-pub unsafe fn IsComparisonOpcode(opcode: IrOpcode_Value) -> bool {
+pub unsafe fn is_comparison_opcode(opcode: IrOpcodeValue) -> bool {
     match opcode {
-        IrOpcode::kJSEqual => true,
-        IrOpcode::kJSStrictEqual => true,
-        IrOpcode::kJSLessThan => true,
-        IrOpcode::kJSGreaterThan => true,
-        IrOpcode::kJSLessThanOrEqual => true,
-        IrOpcode::kJSGreaterThanOrEqual => true,
-        IrOpcode::kNumberEqual => true,
-        IrOpcode::kNumberLessThan => true,
-        IrOpcode::kNumberLessThanOrEqual => true,
-        IrOpcode::kSpeculativeNumberEqual => true,
-        IrOpcode::kSpeculativeNumberLessThan => true,
-        IrOpcode::kSpeculativeNumberLessThanOrEqual => true,
-        IrOpcode::kReferenceEqual => true,
-        IrOpcode::kSameValue => true,
-        IrOpcode::kSameValueNumbersOnly => true,
-        IrOpcode::kNumberSameValue => true,
-        IrOpcode::kStringEqual => true,
-        IrOpcode::kStringLessThan => true,
-        IrOpcode::kStringLessThanOrEqual => true,
-        IrOpcode::kStringOrOddballStrictEqual => true,
-        IrOpcode::kBigIntEqual => true,
-        IrOpcode::kBigIntLessThan => true,
-        IrOpcode::kBigIntLessThanOrEqual => true,
-        IrOpcode::kSpeculativeBigIntEqual => true,
-        IrOpcode::kSpeculativeBigIntLessThan => true,
-        IrOpcode::kSpeculativeBigIntLessThanOrEqual => true,
-        IrOpcode::kWord32Equal => true,
-        IrOpcode::kWord64Equal => true,
-        IrOpcode::kInt32LessThan => true,
-        IrOpcode::kInt32LessThanOrEqual => true,
-        IrOpcode::kUint32LessThan => true,
-        IrOpcode::kUint32LessThanOrEqual => true,
-        IrOpcode::kInt64LessThan => true,
-        IrOpcode::kInt64LessThanOrEqual => true,
-        IrOpcode::kUint64LessThan => true,
-        IrOpcode::kUint64LessThanOrEqual => true,
-        IrOpcode::kFloat32Equal => true,
-        IrOpcode::kFloat32LessThan => true,
-        IrOpcode::kFloat32LessThanOrEqual => true,
-        IrOpcode::kFloat64Equal => true,
-        IrOpcode::kFloat64LessThan => true,
-        IrOpcode::kFloat64LessThanOrEqual => true,
+        IrOpcodeValue::JSEqual => true,
+        IrOpcodeValue::JSStrictEqual => true,
+        IrOpcodeValue::JSLessThan => true,
+        IrOpcodeValue::JSGreaterThan => true,
+        IrOpcodeValue::JSLessThanOrEqual => true,
+        IrOpcodeValue::JSGreaterThanOrEqual => true,
+        IrOpcodeValue::NumberEqual => true,
+        IrOpcodeValue::NumberLessThan => true,
+        IrOpcodeValue::NumberLessThanOrEqual => true,
+        IrOpcodeValue::SpeculativeNumberEqual => true,
+        IrOpcodeValue::SpeculativeNumberLessThan => true,
+        IrOpcodeValue::SpeculativeNumberLessThanOrEqual => true,
+        IrOpcodeValue::ReferenceEqual => true,
+        IrOpcodeValue::SameValue => true,
+        IrOpcodeValue::SameValueNumbersOnly => true,
+        IrOpcodeValue::NumberSameValue => true,
+        IrOpcodeValue::StringEqual => true,
+        IrOpcodeValue::StringLessThan => true,
+        IrOpcodeValue::StringLessThanOrEqual => true,
+        IrOpcodeValue::StringOrOddballStrictEqual => true,
+        IrOpcodeValue::BigIntEqual => true,
+        IrOpcodeValue::BigIntLessThan => true,
+        IrOpcodeValue::BigIntLessThanOrEqual => true,
+        IrOpcodeValue::SpeculativeBigIntEqual => true,
+        IrOpcodeValue::SpeculativeBigIntLessThan => true,
+        IrOpcodeValue::SpeculativeBigIntLessThanOrEqual => true,
+        IrOpcodeValue::Word32Equal => true,
+        IrOpcodeValue::Word64Equal => true,
+        IrOpcodeValue::Int32LessThan => true,
+        IrOpcodeValue::Int32LessThanOrEqual => true,
+        IrOpcodeValue::Uint32LessThan => true,
+        IrOpcodeValue::Uint32LessThanOrEqual => true,
+        IrOpcodeValue::Int64LessThan => true,
+        IrOpcodeValue::Int64LessThanOrEqual => true,
+        IrOpcodeValue::Uint64LessThan => true,
+        IrOpcodeValue::Uint64LessThanOrEqual => true,
+        IrOpcodeValue::Float32Equal => true,
+        IrOpcodeValue::Float32LessThan => true,
+        IrOpcodeValue::Float32LessThanOrEqual => true,
+        IrOpcodeValue::Float64Equal => true,
+        IrOpcodeValue::Float64LessThan => true,
+        IrOpcodeValue::Float64LessThanOrEqual => true,
         _ => false,
     }
 }
 
-pub static kMnemonics: rt::Const<[*const i8; 1037]> = rt::Const::new([
+pub static MNEMONICS: rt::Const<[*const i8; 1037]> = rt::Const::new([
     c"Start".as_ptr(),
     c"Loop".as_ptr(),
     c"Branch".as_ptr(),
@@ -1363,1105 +1365,1071 @@ pub static kMnemonics: rt::Const<[*const i8; 1037]> = rt::Const::new([
     c"JSDebugger".as_ptr(),
 ]);
 
-pub static kOpcodes: rt::Const<[IrOpcode_Value; 1037]> = rt::Const::new([
-    IrOpcode::kStart,
-    IrOpcode::kLoop,
-    IrOpcode::kBranch,
-    IrOpcode::kSwitch,
-    IrOpcode::kIfTrue,
-    IrOpcode::kIfFalse,
-    IrOpcode::kIfSuccess,
-    IrOpcode::kIfException,
-    IrOpcode::kIfValue,
-    IrOpcode::kIfDefault,
-    IrOpcode::kMerge,
-    IrOpcode::kDeoptimize,
-    IrOpcode::kDeoptimizeIf,
-    IrOpcode::kDeoptimizeUnless,
-    IrOpcode::kAssert,
-    IrOpcode::kTrapIf,
-    IrOpcode::kTrapUnless,
-    IrOpcode::kReturn,
-    IrOpcode::kTailCall,
-    IrOpcode::kTerminate,
-    IrOpcode::kThrow,
-    IrOpcode::kEnd,
-    IrOpcode::kExternalConstant,
-    IrOpcode::kNumberConstant,
-    IrOpcode::kPointerConstant,
-    IrOpcode::kHeapConstant,
-    IrOpcode::kTrustedHeapConstant,
-    IrOpcode::kInt32Constant,
-    IrOpcode::kInt64Constant,
-    IrOpcode::kTaggedIndexConstant,
-    IrOpcode::kFloat32Constant,
-    IrOpcode::kFloat64Constant,
-    IrOpcode::kCompressedHeapConstant,
-    IrOpcode::kRelocatableInt32Constant,
-    IrOpcode::kRelocatableInt64Constant,
-    IrOpcode::kSelect,
-    IrOpcode::kPhi,
-    IrOpcode::kEffectPhi,
-    IrOpcode::kInductionVariablePhi,
-    IrOpcode::kCheckpoint,
-    IrOpcode::kBeginRegion,
-    IrOpcode::kFinishRegion,
-    IrOpcode::kFrameState,
-    IrOpcode::kStateValues,
-    IrOpcode::kTypedStateValues,
-    IrOpcode::kArgumentsElementsState,
-    IrOpcode::kArgumentsLengthState,
-    IrOpcode::kObjectState,
-    IrOpcode::kObjectId,
-    IrOpcode::kTypedObjectState,
-    IrOpcode::kCall,
-    IrOpcode::kParameter,
-    IrOpcode::kOsrValue,
-    IrOpcode::kLoopExit,
-    IrOpcode::kLoopExitValue,
-    IrOpcode::kLoopExitEffect,
-    IrOpcode::kProjection,
-    IrOpcode::kRetain,
-    IrOpcode::kMapGuard,
-    IrOpcode::kTypeGuard,
-    IrOpcode::kEnterMachineGraph,
-    IrOpcode::kExitMachineGraph,
-    IrOpcode::kUnreachable,
-    IrOpcode::kDeadValue,
-    IrOpcode::kDead,
-    IrOpcode::kPlug,
-    IrOpcode::kSLVerifierHint,
-    IrOpcode::kMajorGCForCompilerTesting,
-    IrOpcode::kLoadTrustedPointer,
-    IrOpcode::kStaticAssert,
-    IrOpcode::kChangeTaggedSignedToInt32,
-    IrOpcode::kChangeTaggedSignedToInt64,
-    IrOpcode::kChangeTaggedToInt32,
-    IrOpcode::kChangeTaggedToInt64,
-    IrOpcode::kChangeTaggedToUint32,
-    IrOpcode::kChangeTaggedToFloat64,
-    IrOpcode::kChangeTaggedToTaggedSigned,
-    IrOpcode::kChangeTaggedToTaggedPointer,
-    IrOpcode::kChangeSmiOrHoleToFloat64,
-    IrOpcode::kChangeNumberOrHoleToFloat64,
-    IrOpcode::kChangeInt31ToTaggedSigned,
-    IrOpcode::kChangeInt32ToTagged,
-    IrOpcode::kChangeInt64ToTagged,
-    IrOpcode::kChangeUint32ToTagged,
-    IrOpcode::kChangeUint64ToTagged,
-    IrOpcode::kChangeFloat64ToTagged,
-    IrOpcode::kChangeFloat64ToTaggedPointer,
-    IrOpcode::kChangeFloat64OrUndefinedToTagged,
-    IrOpcode::kChangeTaggedToBit,
-    IrOpcode::kChangeBitToTagged,
-    IrOpcode::kChangeInt64ToBigInt,
-    IrOpcode::kChangeUint64ToBigInt,
-    IrOpcode::kTruncateBigIntToWord64,
-    IrOpcode::kTruncateNumberOrOddballToWord32,
-    IrOpcode::kTruncateSmiOrHoleToWord32,
-    IrOpcode::kTruncateNumberOrOddballOrHoleToWord32,
-    IrOpcode::kTruncateTaggedToFloat64,
-    IrOpcode::kTruncateTaggedToFloat64PreserveUndefined,
-    IrOpcode::kTruncateTaggedToBit,
-    IrOpcode::kTruncateTaggedPointerToBit,
-    IrOpcode::kCheckedInt32Add,
-    IrOpcode::kCheckedInt32Sub,
-    IrOpcode::kCheckedInt32Div,
-    IrOpcode::kCheckedInt32Mod,
-    IrOpcode::kCheckedUint32Div,
-    IrOpcode::kCheckedUint32Mod,
-    IrOpcode::kCheckedInt32Mul,
-    IrOpcode::kCheckedInt64Add,
-    IrOpcode::kCheckedAdditiveSafeIntegerAdd,
-    IrOpcode::kCheckedAdditiveSafeIntegerSub,
-    IrOpcode::kCheckedInt64Sub,
-    IrOpcode::kCheckedInt64Mul,
-    IrOpcode::kCheckedInt64Div,
-    IrOpcode::kCheckedInt64Mod,
-    IrOpcode::kCheckedInt32ToTaggedSigned,
-    IrOpcode::kCheckedInt64ToInt32,
-    IrOpcode::kCheckedInt64ToAdditiveSafeInteger,
-    IrOpcode::kCheckedInt64ToTaggedSigned,
-    IrOpcode::kCheckedUint32Bounds,
-    IrOpcode::kCheckedUint32ToInt32,
-    IrOpcode::kCheckedUint32ToTaggedSigned,
-    IrOpcode::kCheckedUint64Bounds,
-    IrOpcode::kCheckedUint64ToInt32,
-    IrOpcode::kCheckedUint64ToInt64,
-    IrOpcode::kCheckedUint64ToTaggedSigned,
-    IrOpcode::kCheckedFloat64ToInt32,
-    IrOpcode::kCheckedFloat64ToInt64,
-    IrOpcode::kCheckedInt32ToUint64,
-    IrOpcode::kCheckedInt64ToUint64,
-    IrOpcode::kCheckedFloat64ToUint64,
-    IrOpcode::kCheckedFloat64ToAdditiveSafeInteger,
-    IrOpcode::kCheckedTaggedSignedToInt32,
-    IrOpcode::kCheckedTaggedToInt32,
-    IrOpcode::kCheckedTaggedToArrayIndex,
-    IrOpcode::kCheckedTruncateTaggedToWord32,
-    IrOpcode::kCheckedTaggedToFloat64,
-    IrOpcode::kCheckedTaggedToAdditiveSafeInteger,
-    IrOpcode::kCheckedTaggedToInt64,
-    IrOpcode::kCheckedTaggedToUint64,
-    IrOpcode::kCheckedTaggedToTaggedSigned,
-    IrOpcode::kCheckedTaggedToTaggedPointer,
-    IrOpcode::kNumberEqual,
-    IrOpcode::kNumberLessThan,
-    IrOpcode::kNumberLessThanOrEqual,
-    IrOpcode::kSpeculativeNumberEqual,
-    IrOpcode::kSpeculativeNumberLessThan,
-    IrOpcode::kSpeculativeNumberLessThanOrEqual,
-    IrOpcode::kReferenceEqual,
-    IrOpcode::kSameValue,
-    IrOpcode::kSameValueNumbersOnly,
-    IrOpcode::kNumberSameValue,
-    IrOpcode::kStringEqual,
-    IrOpcode::kStringLessThan,
-    IrOpcode::kStringLessThanOrEqual,
-    IrOpcode::kStringOrOddballStrictEqual,
-    IrOpcode::kBigIntEqual,
-    IrOpcode::kBigIntLessThan,
-    IrOpcode::kBigIntLessThanOrEqual,
-    IrOpcode::kSpeculativeBigIntEqual,
-    IrOpcode::kSpeculativeBigIntLessThan,
-    IrOpcode::kSpeculativeBigIntLessThanOrEqual,
-    IrOpcode::kNumberAdd,
-    IrOpcode::kNumberSubtract,
-    IrOpcode::kNumberMultiply,
-    IrOpcode::kNumberDivide,
-    IrOpcode::kNumberModulus,
-    IrOpcode::kNumberBitwiseOr,
-    IrOpcode::kNumberBitwiseXor,
-    IrOpcode::kNumberBitwiseAnd,
-    IrOpcode::kNumberShiftLeft,
-    IrOpcode::kNumberShiftRight,
-    IrOpcode::kNumberShiftRightLogical,
-    IrOpcode::kNumberAtan2,
-    IrOpcode::kNumberImul,
-    IrOpcode::kNumberMax,
-    IrOpcode::kNumberMin,
-    IrOpcode::kNumberPow,
-    IrOpcode::kBigIntAdd,
-    IrOpcode::kBigIntSubtract,
-    IrOpcode::kBigIntMultiply,
-    IrOpcode::kBigIntDivide,
-    IrOpcode::kBigIntModulus,
-    IrOpcode::kBigIntBitwiseAnd,
-    IrOpcode::kBigIntBitwiseOr,
-    IrOpcode::kBigIntBitwiseXor,
-    IrOpcode::kBigIntShiftLeft,
-    IrOpcode::kBigIntShiftRight,
-    IrOpcode::kSpeculativeNumberAdd,
-    IrOpcode::kSpeculativeNumberSubtract,
-    IrOpcode::kSpeculativeNumberMultiply,
-    IrOpcode::kSpeculativeNumberPow,
-    IrOpcode::kSpeculativeNumberDivide,
-    IrOpcode::kSpeculativeNumberModulus,
-    IrOpcode::kSpeculativeNumberBitwiseAnd,
-    IrOpcode::kSpeculativeNumberBitwiseOr,
-    IrOpcode::kSpeculativeNumberBitwiseXor,
-    IrOpcode::kSpeculativeNumberShiftLeft,
-    IrOpcode::kSpeculativeNumberShiftRight,
-    IrOpcode::kSpeculativeNumberShiftRightLogical,
-    IrOpcode::kSpeculativeAdditiveSafeIntegerAdd,
-    IrOpcode::kSpeculativeAdditiveSafeIntegerSubtract,
-    IrOpcode::kSpeculativeSmallIntegerAdd,
-    IrOpcode::kSpeculativeSmallIntegerSubtract,
-    IrOpcode::kNumberAbs,
-    IrOpcode::kNumberAcos,
-    IrOpcode::kNumberAcosh,
-    IrOpcode::kNumberAsin,
-    IrOpcode::kNumberAsinh,
-    IrOpcode::kNumberAtan,
-    IrOpcode::kNumberAtanh,
-    IrOpcode::kNumberCbrt,
-    IrOpcode::kNumberCeil,
-    IrOpcode::kNumberClz32,
-    IrOpcode::kNumberCos,
-    IrOpcode::kNumberCosh,
-    IrOpcode::kNumberExp,
-    IrOpcode::kNumberExpm1,
-    IrOpcode::kNumberFloor,
-    IrOpcode::kNumberFround,
-    IrOpcode::kNumberLog,
-    IrOpcode::kNumberLog1p,
-    IrOpcode::kNumberLog2,
-    IrOpcode::kNumberLog10,
-    IrOpcode::kNumberRound,
-    IrOpcode::kNumberSign,
-    IrOpcode::kNumberSin,
-    IrOpcode::kNumberSinh,
-    IrOpcode::kNumberSqrt,
-    IrOpcode::kNumberTan,
-    IrOpcode::kNumberTanh,
-    IrOpcode::kNumberTrunc,
-    IrOpcode::kNumberToBoolean,
-    IrOpcode::kNumberToInt32,
-    IrOpcode::kNumberToString,
-    IrOpcode::kNumberToUint32,
-    IrOpcode::kNumberToUint8Clamped,
-    IrOpcode::kIntegral32OrMinusZeroToBigInt,
-    IrOpcode::kNumberSilenceNaN,
-    IrOpcode::kBigIntNegate,
-    IrOpcode::kCheckBigInt,
-    IrOpcode::kCheckedBigIntToBigInt64,
-    IrOpcode::kSpeculativeToNumber,
-    IrOpcode::kSpeculativeBigIntAsIntN,
-    IrOpcode::kSpeculativeBigIntAsUintN,
-    IrOpcode::kSpeculativeBigIntNegate,
-    IrOpcode::kSpeculativeToBigInt,
-    IrOpcode::kSpeculativeBigIntAdd,
-    IrOpcode::kSpeculativeBigIntSubtract,
-    IrOpcode::kSpeculativeBigIntMultiply,
-    IrOpcode::kSpeculativeBigIntDivide,
-    IrOpcode::kSpeculativeBigIntModulus,
-    IrOpcode::kSpeculativeBigIntBitwiseAnd,
-    IrOpcode::kSpeculativeBigIntBitwiseOr,
-    IrOpcode::kSpeculativeBigIntBitwiseXor,
-    IrOpcode::kSpeculativeBigIntShiftLeft,
-    IrOpcode::kSpeculativeBigIntShiftRight,
-    IrOpcode::kAssertNotNull,
-    IrOpcode::kIsNull,
-    IrOpcode::kIsNotNull,
-    IrOpcode::kNull,
-    IrOpcode::kRttCanon,
-    IrOpcode::kWasmTypeCast,
-    IrOpcode::kWasmTypeCastAbstract,
-    IrOpcode::kWasmTypeCheck,
-    IrOpcode::kWasmTypeCheckAbstract,
-    IrOpcode::kWasmAnyConvertExtern,
-    IrOpcode::kWasmExternConvertAny,
-    IrOpcode::kWasmStructGet,
-    IrOpcode::kWasmStructSet,
-    IrOpcode::kWasmArrayGet,
-    IrOpcode::kWasmArraySet,
-    IrOpcode::kWasmArrayLength,
-    IrOpcode::kWasmArrayInitializeLength,
-    IrOpcode::kStringAsWtf16,
-    IrOpcode::kStringPrepareForGetCodeunit,
-    IrOpcode::kAllocate,
-    IrOpcode::kAllocateRaw,
-    IrOpcode::kArgumentsLength,
-    IrOpcode::kAssertType,
-    IrOpcode::kBooleanNot,
-    IrOpcode::kChangeFloat64HoleToTagged,
-    IrOpcode::kChangeFloat64OrUndefinedOrHoleToTagged,
-    IrOpcode::kCheckBounds,
-    IrOpcode::kCheckClosure,
-    IrOpcode::kCheckEqualsInternalizedString,
-    IrOpcode::kCheckEqualsSymbol,
-    IrOpcode::kCheckFloat64Hole,
-    IrOpcode::kCheckHeapObject,
-    IrOpcode::kCheckIf,
-    IrOpcode::kCheckInternalizedString,
-    IrOpcode::kCheckMaps,
-    IrOpcode::kCheckHomomorphic,
-    IrOpcode::kCheckNotTaggedHole,
-    IrOpcode::kCheckNumber,
-    IrOpcode::kCheckNumberOrUndefined,
-    IrOpcode::kCheckNumberFitsInt32,
-    IrOpcode::kCheckReceiver,
-    IrOpcode::kCheckReceiverOrNullOrUndefined,
-    IrOpcode::kCheckSmi,
-    IrOpcode::kCheckString,
-    IrOpcode::kCheckStringOrStringWrapper,
-    IrOpcode::kCheckStringOrOddball,
-    IrOpcode::kCheckSymbol,
-    IrOpcode::kCheckTurboshaftTypeOf,
-    IrOpcode::kCompareMaps,
-    IrOpcode::kConvertReceiver,
-    IrOpcode::kConvertTaggedHoleToUndefined,
-    IrOpcode::kDateNow,
-    IrOpcode::kDoubleArrayMax,
-    IrOpcode::kDoubleArrayMin,
-    IrOpcode::kEnsureWritableFastElements,
-    IrOpcode::kFastApiCall,
-    IrOpcode::kFindOrderedHashMapEntry,
-    IrOpcode::kFindOrderedHashMapEntryForInt32Key,
-    IrOpcode::kFindOrderedHashSetEntry,
-    IrOpcode::kWeakCollectionGet,
-    IrOpcode::kInitializeImmutableInObject,
-    IrOpcode::kLoadDataViewElement,
-    IrOpcode::kLoadDictionaryField,
-    IrOpcode::kLoadElement,
-    IrOpcode::kLoadField,
-    IrOpcode::kLoadFieldByIndex,
-    IrOpcode::kLoadFromObject,
-    IrOpcode::kLoadImmutableFromObject,
-    IrOpcode::kLoadMessage,
-    IrOpcode::kLoadStackArgument,
-    IrOpcode::kLoadTypedElement,
-    IrOpcode::kMaybeGrowFastElements,
-    IrOpcode::kNewArgumentsElements,
-    IrOpcode::kNewConsString,
-    IrOpcode::kNewDoubleElements,
-    IrOpcode::kNewSmiOrObjectElements,
-    IrOpcode::kNumberIsFinite,
-    IrOpcode::kNumberIsFloat64Hole,
-    IrOpcode::kNumberIsInteger,
-    IrOpcode::kNumberIsMinusZero,
-    IrOpcode::kNumberIsNaN,
-    IrOpcode::kNumberIsSafeInteger,
-    IrOpcode::kObjectIsArrayBufferView,
-    IrOpcode::kObjectIsBigInt,
-    IrOpcode::kObjectIsCallable,
-    IrOpcode::kObjectIsConstructor,
-    IrOpcode::kObjectIsDetectableCallable,
-    IrOpcode::kObjectIsFiniteNumber,
-    IrOpcode::kObjectIsInteger,
-    IrOpcode::kObjectIsMinusZero,
-    IrOpcode::kObjectIsNaN,
-    IrOpcode::kObjectIsNonCallable,
-    IrOpcode::kObjectIsNumber,
-    IrOpcode::kObjectIsReceiver,
-    IrOpcode::kObjectIsSafeInteger,
-    IrOpcode::kObjectIsSmi,
-    IrOpcode::kObjectIsString,
-    IrOpcode::kObjectIsSymbol,
-    IrOpcode::kObjectIsUndetectable,
-    IrOpcode::kPlainPrimitiveToFloat64,
-    IrOpcode::kPlainPrimitiveToNumber,
-    IrOpcode::kPlainPrimitiveToWord32,
-    IrOpcode::kRestLength,
-    IrOpcode::kRuntimeAbort,
-    IrOpcode::kStoreDataViewElement,
-    IrOpcode::kStoreElement,
-    IrOpcode::kStoreField,
-    IrOpcode::kStoreMessage,
-    IrOpcode::kStoreSignedSmallElement,
-    IrOpcode::kStoreToObject,
-    IrOpcode::kStoreTypedElement,
-    IrOpcode::kStringCharCodeAt,
-    IrOpcode::kStringCodePointAt,
-    IrOpcode::kStringConcat,
-    IrOpcode::kStringFromCodePointAt,
-    IrOpcode::kStringFromSingleCharCode,
-    IrOpcode::kStringFromSingleCodePoint,
-    IrOpcode::kStringIndexOf,
-    IrOpcode::kStringLength,
-    IrOpcode::kStringWrapperLength,
-    IrOpcode::kStringSubstring,
-    IrOpcode::kStringLocaleCompareIntl,
-    IrOpcode::kStringToLowerCaseIntl,
-    IrOpcode::kStringToNumber,
-    IrOpcode::kStringToUpperCaseIntl,
-    IrOpcode::kToBoolean,
-    IrOpcode::kTransitionAndStoreElement,
-    IrOpcode::kTransitionAndStoreNonNumberElement,
-    IrOpcode::kTransitionAndStoreNumberElement,
-    IrOpcode::kTransitionElementsKind,
-    IrOpcode::kTransitionElementsKindOrCheckMap,
-    IrOpcode::kTypedArrayLength,
-    IrOpcode::kTypeOf,
-    IrOpcode::kUnsigned32Divide,
-    IrOpcode::kVerifyType,
-    IrOpcode::kGetContinuationPreservedEmbedderData,
-    IrOpcode::kSetContinuationPreservedEmbedderData,
-    IrOpcode::kWord32Clz,
-    IrOpcode::kWord32Ctz,
-    IrOpcode::kInt32AbsWithOverflow,
-    IrOpcode::kWord32ReverseBits,
-    IrOpcode::kWord32ReverseBytes,
-    IrOpcode::kWord32And,
-    IrOpcode::kWord32Or,
-    IrOpcode::kWord32Xor,
-    IrOpcode::kWord32Shl,
-    IrOpcode::kWord32Shr,
-    IrOpcode::kWord32Sar,
-    IrOpcode::kWord32Rol,
-    IrOpcode::kWord32Ror,
-    IrOpcode::kInt32Add,
-    IrOpcode::kInt32AddWithOverflow,
-    IrOpcode::kInt32Sub,
-    IrOpcode::kInt32SubWithOverflow,
-    IrOpcode::kInt32Mul,
-    IrOpcode::kInt32MulWithOverflow,
-    IrOpcode::kInt32MulHigh,
-    IrOpcode::kInt32Div,
-    IrOpcode::kInt32Mod,
-    IrOpcode::kUint32Div,
-    IrOpcode::kUint32Mod,
-    IrOpcode::kUint32MulHigh,
-    IrOpcode::kWord64And,
-    IrOpcode::kWord64Or,
-    IrOpcode::kWord64Xor,
-    IrOpcode::kWord64Shl,
-    IrOpcode::kWord64Shr,
-    IrOpcode::kWord64Sar,
-    IrOpcode::kWord64Rol,
-    IrOpcode::kWord64Ror,
-    IrOpcode::kWord64RolLowerable,
-    IrOpcode::kWord64RorLowerable,
-    IrOpcode::kInt64Add,
-    IrOpcode::kInt64AddWithOverflow,
-    IrOpcode::kInt64Sub,
-    IrOpcode::kInt64SubWithOverflow,
-    IrOpcode::kInt64Mul,
-    IrOpcode::kInt64MulHigh,
-    IrOpcode::kInt64MulWithOverflow,
-    IrOpcode::kInt64Div,
-    IrOpcode::kInt64Mod,
-    IrOpcode::kUint64Div,
-    IrOpcode::kUint64Mod,
-    IrOpcode::kUint64MulHigh,
-    IrOpcode::kWord32Equal,
-    IrOpcode::kWord64Equal,
-    IrOpcode::kInt32LessThan,
-    IrOpcode::kInt32LessThanOrEqual,
-    IrOpcode::kUint32LessThan,
-    IrOpcode::kUint32LessThanOrEqual,
-    IrOpcode::kInt64LessThan,
-    IrOpcode::kInt64LessThanOrEqual,
-    IrOpcode::kUint64LessThan,
-    IrOpcode::kUint64LessThanOrEqual,
-    IrOpcode::kFloat32Equal,
-    IrOpcode::kFloat32LessThan,
-    IrOpcode::kFloat32LessThanOrEqual,
-    IrOpcode::kFloat64Equal,
-    IrOpcode::kFloat64LessThan,
-    IrOpcode::kFloat64LessThanOrEqual,
-    IrOpcode::kFloat32Add,
-    IrOpcode::kFloat32Sub,
-    IrOpcode::kFloat32Mul,
-    IrOpcode::kFloat32Div,
-    IrOpcode::kFloat32Max,
-    IrOpcode::kFloat32Min,
-    IrOpcode::kFloat32Abs,
-    IrOpcode::kFloat32Neg,
-    IrOpcode::kFloat32RoundDown,
-    IrOpcode::kFloat32RoundTiesEven,
-    IrOpcode::kFloat32RoundTruncate,
-    IrOpcode::kFloat32RoundUp,
-    IrOpcode::kFloat32Sqrt,
-    IrOpcode::kFloat64Atan2,
-    IrOpcode::kFloat64Max,
-    IrOpcode::kFloat64Min,
-    IrOpcode::kFloat64Add,
-    IrOpcode::kFloat64Sub,
-    IrOpcode::kFloat64Mul,
-    IrOpcode::kFloat64Div,
-    IrOpcode::kFloat64Mod,
-    IrOpcode::kFloat64Pow,
-    IrOpcode::kFloat64Abs,
-    IrOpcode::kFloat64Acos,
-    IrOpcode::kFloat64Acosh,
-    IrOpcode::kFloat64Asin,
-    IrOpcode::kFloat64Asinh,
-    IrOpcode::kFloat64Atan,
-    IrOpcode::kFloat64Atanh,
-    IrOpcode::kFloat64Cbrt,
-    IrOpcode::kFloat64Cos,
-    IrOpcode::kFloat64Cosh,
-    IrOpcode::kFloat64Exp,
-    IrOpcode::kFloat64Expm1,
-    IrOpcode::kFloat64Log,
-    IrOpcode::kFloat64Log1p,
-    IrOpcode::kFloat64Log10,
-    IrOpcode::kFloat64Log2,
-    IrOpcode::kFloat64Neg,
-    IrOpcode::kFloat64RoundDown,
-    IrOpcode::kFloat64RoundTiesAway,
-    IrOpcode::kFloat64RoundTiesEven,
-    IrOpcode::kFloat64RoundTruncate,
-    IrOpcode::kFloat64RoundUp,
-    IrOpcode::kFloat64Sin,
-    IrOpcode::kFloat64Sinh,
-    IrOpcode::kFloat64Sqrt,
-    IrOpcode::kFloat64Tan,
-    IrOpcode::kFloat64Tanh,
-    IrOpcode::kWord32AtomicLoad,
-    IrOpcode::kWord32AtomicStore,
-    IrOpcode::kWord32AtomicExchange,
-    IrOpcode::kWord32AtomicCompareExchange,
-    IrOpcode::kWord32AtomicAdd,
-    IrOpcode::kWord32AtomicSub,
-    IrOpcode::kWord32AtomicAnd,
-    IrOpcode::kWord32AtomicOr,
-    IrOpcode::kWord32AtomicXor,
-    IrOpcode::kWord32AtomicPairLoad,
-    IrOpcode::kWord32AtomicPairStore,
-    IrOpcode::kWord32AtomicPairAdd,
-    IrOpcode::kWord32AtomicPairSub,
-    IrOpcode::kWord32AtomicPairAnd,
-    IrOpcode::kWord32AtomicPairOr,
-    IrOpcode::kWord32AtomicPairXor,
-    IrOpcode::kWord32AtomicPairExchange,
-    IrOpcode::kWord32AtomicPairCompareExchange,
-    IrOpcode::kWord64AtomicLoad,
-    IrOpcode::kWord64AtomicStore,
-    IrOpcode::kWord64AtomicAdd,
-    IrOpcode::kWord64AtomicSub,
-    IrOpcode::kWord64AtomicAnd,
-    IrOpcode::kWord64AtomicOr,
-    IrOpcode::kWord64AtomicXor,
-    IrOpcode::kWord64AtomicExchange,
-    IrOpcode::kWord64AtomicCompareExchange,
-    IrOpcode::kAbortCSADcheck,
-    IrOpcode::kDebugBreak,
-    IrOpcode::kComment,
-    IrOpcode::kLoad,
-    IrOpcode::kLoadImmutable,
-    IrOpcode::kStore,
-    IrOpcode::kStorePair,
-    IrOpcode::kStoreTrustedPointer,
-    IrOpcode::kStackSlot,
-    IrOpcode::kWord32Popcnt,
-    IrOpcode::kWord64Popcnt,
-    IrOpcode::kWord64Clz,
-    IrOpcode::kWord64Ctz,
-    IrOpcode::kWord64ClzLowerable,
-    IrOpcode::kWord64CtzLowerable,
-    IrOpcode::kWord64ReverseBits,
-    IrOpcode::kWord64ReverseBytes,
-    IrOpcode::kSimd128ReverseBytes,
-    IrOpcode::kInt64AbsWithOverflow,
-    IrOpcode::kBitcastTaggedToWord,
-    IrOpcode::kBitcastTaggedToWordForTagAndSmiBits,
-    IrOpcode::kBitcastWordToTagged,
-    IrOpcode::kBitcastWordToTaggedSigned,
-    IrOpcode::kTruncateFloat64ToWord32,
-    IrOpcode::kChangeFloat32ToFloat64,
-    IrOpcode::kChangeFloat64ToInt32,
-    IrOpcode::kChangeFloat64ToInt64,
-    IrOpcode::kChangeFloat64ToUint32,
-    IrOpcode::kChangeFloat64ToUint64,
-    IrOpcode::kFloat64SilenceNaN,
-    IrOpcode::kTruncateFloat64ToInt64,
-    IrOpcode::kTruncateFloat64ToUint32,
-    IrOpcode::kTruncateFloat32ToInt32,
-    IrOpcode::kTruncateFloat32ToUint32,
-    IrOpcode::kTryTruncateFloat32ToInt64,
-    IrOpcode::kTryTruncateFloat64ToInt64,
-    IrOpcode::kTryTruncateFloat32ToUint64,
-    IrOpcode::kTryTruncateFloat64ToUint64,
-    IrOpcode::kTryTruncateFloat64ToInt32,
-    IrOpcode::kTryTruncateFloat64ToUint32,
-    IrOpcode::kChangeInt32ToFloat64,
-    IrOpcode::kChangeInt32ToInt64,
-    IrOpcode::kChangeInt64ToFloat64,
-    IrOpcode::kChangeUint32ToFloat64,
-    IrOpcode::kChangeUint32ToUint64,
-    IrOpcode::kChangeFloat16RawBitsToFloat64,
-    IrOpcode::kTruncateFloat64ToFloat32,
-    IrOpcode::kTruncateFloat64ToFloat16RawBits,
-    IrOpcode::kTruncateInt64ToInt32,
-    IrOpcode::kRoundFloat64ToInt32,
-    IrOpcode::kRoundInt32ToFloat32,
-    IrOpcode::kRoundInt64ToFloat32,
-    IrOpcode::kRoundInt64ToFloat64,
-    IrOpcode::kRoundUint32ToFloat32,
-    IrOpcode::kRoundUint64ToFloat32,
-    IrOpcode::kRoundUint64ToFloat64,
-    IrOpcode::kBitcastFloat32ToInt32,
-    IrOpcode::kBitcastFloat64ToInt64,
-    IrOpcode::kBitcastInt32ToFloat32,
-    IrOpcode::kBitcastInt64ToFloat64,
-    IrOpcode::kFloat64ExtractLowWord32,
-    IrOpcode::kFloat64ExtractHighWord32,
-    IrOpcode::kFloat64InsertLowWord32,
-    IrOpcode::kFloat64InsertHighWord32,
-    IrOpcode::kWord32Select,
-    IrOpcode::kWord64Select,
-    IrOpcode::kFloat32Select,
-    IrOpcode::kFloat64Select,
-    IrOpcode::kLoadStackCheckOffset,
-    IrOpcode::kLoadFramePointer,
-    IrOpcode::kLoadStackPointer,
-    IrOpcode::kSetStackPointer,
-    IrOpcode::kLoadParentFramePointer,
-    IrOpcode::kLoadRootRegister,
-    IrOpcode::kUnalignedLoad,
-    IrOpcode::kUnalignedStore,
-    IrOpcode::kInt32PairAdd,
-    IrOpcode::kInt32PairSub,
-    IrOpcode::kInt32PairMul,
-    IrOpcode::kWord32PairShl,
-    IrOpcode::kWord32PairShr,
-    IrOpcode::kWord32PairSar,
-    IrOpcode::kTrappingLoad,
-    IrOpcode::kTrappingStore,
-    IrOpcode::kLoadTrapOnNull,
-    IrOpcode::kStoreTrapOnNull,
-    IrOpcode::kMemoryBarrier,
-    IrOpcode::kSignExtendWord8ToInt32,
-    IrOpcode::kSignExtendWord16ToInt32,
-    IrOpcode::kSignExtendWord8ToInt64,
-    IrOpcode::kSignExtendWord16ToInt64,
-    IrOpcode::kSignExtendWord32ToInt64,
-    IrOpcode::kStackPointerGreaterThan,
-    IrOpcode::kTraceInstruction,
-    IrOpcode::kF64x2Splat,
-    IrOpcode::kF64x2ExtractLane,
-    IrOpcode::kF64x2ReplaceLane,
-    IrOpcode::kF64x2MoveLane,
-    IrOpcode::kF64x2Abs,
-    IrOpcode::kF64x2Neg,
-    IrOpcode::kF64x2Sqrt,
-    IrOpcode::kF64x2Add,
-    IrOpcode::kF64x2Sub,
-    IrOpcode::kF64x2Mul,
-    IrOpcode::kF64x2Div,
-    IrOpcode::kF64x2Min,
-    IrOpcode::kF64x2Max,
-    IrOpcode::kF64x2Eq,
-    IrOpcode::kF64x2Ne,
-    IrOpcode::kF64x2Lt,
-    IrOpcode::kF64x2Le,
-    IrOpcode::kF64x2Qfma,
-    IrOpcode::kF64x2Qfms,
-    IrOpcode::kF64x2Pmin,
-    IrOpcode::kF64x2Pmax,
-    IrOpcode::kF64x2Ceil,
-    IrOpcode::kF64x2Floor,
-    IrOpcode::kF64x2Trunc,
-    IrOpcode::kF64x2NearestInt,
-    IrOpcode::kF64x2ConvertLowI32x4S,
-    IrOpcode::kF64x2ConvertLowI32x4U,
-    IrOpcode::kF64x2PromoteLowF32x4,
-    IrOpcode::kF32x4Splat,
-    IrOpcode::kF32x4ExtractLane,
-    IrOpcode::kF32x4ReplaceLane,
-    IrOpcode::kF32x4MoveLane,
-    IrOpcode::kF32x4SConvertI32x4,
-    IrOpcode::kF32x4UConvertI32x4,
-    IrOpcode::kF32x4Abs,
-    IrOpcode::kF32x4Neg,
-    IrOpcode::kF32x4Sqrt,
-    IrOpcode::kF32x4Add,
-    IrOpcode::kF32x4Sub,
-    IrOpcode::kF32x4Mul,
-    IrOpcode::kF32x4Div,
-    IrOpcode::kF32x4Min,
-    IrOpcode::kF32x4Max,
-    IrOpcode::kF32x4Eq,
-    IrOpcode::kF32x4Ne,
-    IrOpcode::kF32x4Lt,
-    IrOpcode::kF32x4Le,
-    IrOpcode::kF32x4Gt,
-    IrOpcode::kF32x4Ge,
-    IrOpcode::kF32x4Qfma,
-    IrOpcode::kF32x4Qfms,
-    IrOpcode::kF32x4Pmin,
-    IrOpcode::kF32x4Pmax,
-    IrOpcode::kF32x4Ceil,
-    IrOpcode::kF32x4Floor,
-    IrOpcode::kF32x4Trunc,
-    IrOpcode::kF32x4NearestInt,
-    IrOpcode::kF32x4DemoteF64x2Zero,
-    IrOpcode::kF16x8Splat,
-    IrOpcode::kF16x8ExtractLane,
-    IrOpcode::kF16x8ReplaceLane,
-    IrOpcode::kF16x8MoveLane,
-    IrOpcode::kF16x8Abs,
-    IrOpcode::kF16x8Neg,
-    IrOpcode::kF16x8Sqrt,
-    IrOpcode::kF16x8Ceil,
-    IrOpcode::kF16x8Floor,
-    IrOpcode::kF16x8Trunc,
-    IrOpcode::kF16x8NearestInt,
-    IrOpcode::kF16x8Add,
-    IrOpcode::kF16x8Sub,
-    IrOpcode::kF16x8Mul,
-    IrOpcode::kF16x8Div,
-    IrOpcode::kF16x8Min,
-    IrOpcode::kF16x8Max,
-    IrOpcode::kF16x8Pmin,
-    IrOpcode::kF16x8Pmax,
-    IrOpcode::kF16x8Eq,
-    IrOpcode::kF16x8Ne,
-    IrOpcode::kF16x8Lt,
-    IrOpcode::kF16x8Le,
-    IrOpcode::kF16x8Gt,
-    IrOpcode::kF16x8Ge,
-    IrOpcode::kI16x8SConvertF16x8,
-    IrOpcode::kI16x8UConvertF16x8,
-    IrOpcode::kF16x8SConvertI16x8,
-    IrOpcode::kF16x8UConvertI16x8,
-    IrOpcode::kF16x8DemoteF32x4Zero,
-    IrOpcode::kF16x8DemoteF64x2Zero,
-    IrOpcode::kF32x4PromoteLowF16x8,
-    IrOpcode::kF16x8Qfma,
-    IrOpcode::kF16x8Qfms,
-    IrOpcode::kI64x2Splat,
-    IrOpcode::kI64x2SplatI32Pair,
-    IrOpcode::kI64x2ExtractLane,
-    IrOpcode::kI64x2ReplaceLane,
-    IrOpcode::kI64x2MoveLane,
-    IrOpcode::kI64x2ReplaceLaneI32Pair,
-    IrOpcode::kI64x2Abs,
-    IrOpcode::kI64x2Neg,
-    IrOpcode::kI64x2SConvertI32x4Low,
-    IrOpcode::kI64x2SConvertI32x4High,
-    IrOpcode::kI64x2UConvertI32x4Low,
-    IrOpcode::kI64x2UConvertI32x4High,
-    IrOpcode::kI64x2BitMask,
-    IrOpcode::kI64x2Shl,
-    IrOpcode::kI64x2ShrS,
-    IrOpcode::kI64x2Add,
-    IrOpcode::kI64x2Sub,
-    IrOpcode::kI64x2Mul,
-    IrOpcode::kI64x2Eq,
-    IrOpcode::kI64x2Ne,
-    IrOpcode::kI64x2GtS,
-    IrOpcode::kI64x2GeS,
-    IrOpcode::kI64x2ShrU,
-    IrOpcode::kI64x2ExtMulLowI32x4S,
-    IrOpcode::kI64x2ExtMulHighI32x4S,
-    IrOpcode::kI64x2ExtMulLowI32x4U,
-    IrOpcode::kI64x2ExtMulHighI32x4U,
-    IrOpcode::kI32x4Splat,
-    IrOpcode::kI32x4ExtractLane,
-    IrOpcode::kI32x4ReplaceLane,
-    IrOpcode::kI32x4MoveLane,
-    IrOpcode::kI32x4SConvertF32x4,
-    IrOpcode::kI32x4SConvertI16x8Low,
-    IrOpcode::kI32x4SConvertI16x8High,
-    IrOpcode::kI32x4Neg,
-    IrOpcode::kI32x4Shl,
-    IrOpcode::kI32x4ShrS,
-    IrOpcode::kI32x4Add,
-    IrOpcode::kI32x4Sub,
-    IrOpcode::kI32x4Mul,
-    IrOpcode::kI32x4MinS,
-    IrOpcode::kI32x4MaxS,
-    IrOpcode::kI32x4Eq,
-    IrOpcode::kI32x4Ne,
-    IrOpcode::kI32x4LtS,
-    IrOpcode::kI32x4LeS,
-    IrOpcode::kI32x4GtS,
-    IrOpcode::kI32x4GeS,
-    IrOpcode::kI32x4UConvertF32x4,
-    IrOpcode::kI32x4UConvertI16x8Low,
-    IrOpcode::kI32x4UConvertI16x8High,
-    IrOpcode::kI32x4ShrU,
-    IrOpcode::kI32x4MinU,
-    IrOpcode::kI32x4MaxU,
-    IrOpcode::kI32x4LtU,
-    IrOpcode::kI32x4LeU,
-    IrOpcode::kI32x4GtU,
-    IrOpcode::kI32x4GeU,
-    IrOpcode::kI32x4Abs,
-    IrOpcode::kI32x4BitMask,
-    IrOpcode::kI32x4DotI16x8S,
-    IrOpcode::kI32x4DotI8x16S,
-    IrOpcode::kI32x4AddPairwise,
-    IrOpcode::kI32x4ExtMulLowI16x8S,
-    IrOpcode::kI32x4ExtMulHighI16x8S,
-    IrOpcode::kI32x4ExtMulLowI16x8U,
-    IrOpcode::kI32x4ExtMulHighI16x8U,
-    IrOpcode::kI32x4ExtAddPairwiseI16x8S,
-    IrOpcode::kI32x4ExtAddPairwiseI16x8U,
-    IrOpcode::kI32x4TruncSatF64x2SZero,
-    IrOpcode::kI32x4TruncSatF64x2UZero,
-    IrOpcode::kI16x8Splat,
-    IrOpcode::kI16x8ExtractLaneU,
-    IrOpcode::kI16x8ExtractLaneS,
-    IrOpcode::kI16x8ReplaceLane,
-    IrOpcode::kI16x8MoveLane,
-    IrOpcode::kI16x8SConvertI8x16Low,
-    IrOpcode::kI16x8SConvertI8x16High,
-    IrOpcode::kI16x8Neg,
-    IrOpcode::kI16x8Shl,
-    IrOpcode::kI16x8ShrS,
-    IrOpcode::kI16x8SConvertI32x4,
-    IrOpcode::kI16x8Add,
-    IrOpcode::kI16x8AddSatS,
-    IrOpcode::kI16x8Sub,
-    IrOpcode::kI16x8SubSatS,
-    IrOpcode::kI16x8Mul,
-    IrOpcode::kI16x8MinS,
-    IrOpcode::kI16x8MaxS,
-    IrOpcode::kI16x8Eq,
-    IrOpcode::kI16x8Ne,
-    IrOpcode::kI16x8LtS,
-    IrOpcode::kI16x8LeS,
-    IrOpcode::kI16x8GtS,
-    IrOpcode::kI16x8GeS,
-    IrOpcode::kI16x8UConvertI8x16Low,
-    IrOpcode::kI16x8UConvertI8x16High,
-    IrOpcode::kI16x8ShrU,
-    IrOpcode::kI16x8UConvertI32x4,
-    IrOpcode::kI16x8AddSatU,
-    IrOpcode::kI16x8SubSatU,
-    IrOpcode::kI16x8MinU,
-    IrOpcode::kI16x8MaxU,
-    IrOpcode::kI16x8LtU,
-    IrOpcode::kI16x8LeU,
-    IrOpcode::kI16x8GtU,
-    IrOpcode::kI16x8GeU,
-    IrOpcode::kI16x8RoundingAverageU,
-    IrOpcode::kI16x8Q15MulRSatS,
-    IrOpcode::kI16x8Abs,
-    IrOpcode::kI16x8BitMask,
-    IrOpcode::kI16x8ExtMulLowI8x16S,
-    IrOpcode::kI16x8ExtMulHighI8x16S,
-    IrOpcode::kI16x8ExtMulLowI8x16U,
-    IrOpcode::kI16x8ExtMulHighI8x16U,
-    IrOpcode::kI16x8ExtAddPairwiseI8x16S,
-    IrOpcode::kI16x8ExtAddPairwiseI8x16U,
-    IrOpcode::kI8x16Splat,
-    IrOpcode::kI8x16ExtractLaneU,
-    IrOpcode::kI8x16ExtractLaneS,
-    IrOpcode::kI8x16ReplaceLane,
-    IrOpcode::kI8x16MoveLane,
-    IrOpcode::kI8x16SConvertI16x8,
-    IrOpcode::kI8x16Neg,
-    IrOpcode::kI8x16Shl,
-    IrOpcode::kI8x16ShrS,
-    IrOpcode::kI8x16Add,
-    IrOpcode::kI8x16AddSatS,
-    IrOpcode::kI8x16Sub,
-    IrOpcode::kI8x16SubSatS,
-    IrOpcode::kI8x16MinS,
-    IrOpcode::kI8x16MaxS,
-    IrOpcode::kI8x16Eq,
-    IrOpcode::kI8x16Ne,
-    IrOpcode::kI8x16LtS,
-    IrOpcode::kI8x16LeS,
-    IrOpcode::kI8x16GtS,
-    IrOpcode::kI8x16GeS,
-    IrOpcode::kI8x16UConvertI16x8,
-    IrOpcode::kI8x16AddSatU,
-    IrOpcode::kI8x16SubSatU,
-    IrOpcode::kI8x16ShrU,
-    IrOpcode::kI8x16MinU,
-    IrOpcode::kI8x16MaxU,
-    IrOpcode::kI8x16LtU,
-    IrOpcode::kI8x16LeU,
-    IrOpcode::kI8x16GtU,
-    IrOpcode::kI8x16GeU,
-    IrOpcode::kI8x16RoundingAverageU,
-    IrOpcode::kI8x16Popcnt,
-    IrOpcode::kI8x16Abs,
-    IrOpcode::kI8x16BitMask,
-    IrOpcode::kS128Zero,
-    IrOpcode::kS128Const,
-    IrOpcode::kS128Not,
-    IrOpcode::kS128And,
-    IrOpcode::kS128Or,
-    IrOpcode::kS128Xor,
-    IrOpcode::kS128Select,
-    IrOpcode::kS128AndNot,
-    IrOpcode::kI8x16Swizzle,
-    IrOpcode::kI8x16RelaxedLaneSelect,
-    IrOpcode::kI16x8RelaxedLaneSelect,
-    IrOpcode::kI32x4RelaxedLaneSelect,
-    IrOpcode::kI64x2RelaxedLaneSelect,
-    IrOpcode::kF32x4RelaxedMin,
-    IrOpcode::kF32x4RelaxedMax,
-    IrOpcode::kF64x2RelaxedMin,
-    IrOpcode::kF64x2RelaxedMax,
-    IrOpcode::kI32x4RelaxedTruncF32x4S,
-    IrOpcode::kI32x4RelaxedTruncF32x4U,
-    IrOpcode::kI32x4RelaxedTruncF64x2SZero,
-    IrOpcode::kI32x4RelaxedTruncF64x2UZero,
-    IrOpcode::kI16x8RelaxedQ15MulRS,
-    IrOpcode::kI16x8DotI8x16I7x16S,
-    IrOpcode::kI32x4DotI8x16I7x16AddS,
-    IrOpcode::kI8x16AddReduce,
-    IrOpcode::kI16x8AddReduce,
-    IrOpcode::kI32x4AddReduce,
-    IrOpcode::kI64x2AddReduce,
-    IrOpcode::kF32x4AddReduce,
-    IrOpcode::kF64x2AddReduce,
-    IrOpcode::kI8x16Shuffle,
-    IrOpcode::kI8x8Shuffle,
-    IrOpcode::kI8x4Shuffle,
-    IrOpcode::kI8x2Shuffle,
-    IrOpcode::kI8x1Shuffle,
-    IrOpcode::kV128AnyTrue,
-    IrOpcode::kI64x2AllTrue,
-    IrOpcode::kI32x4AllTrue,
-    IrOpcode::kI16x8AllTrue,
-    IrOpcode::kI8x16AllTrue,
-    IrOpcode::kLoadTransform,
-    IrOpcode::kLoadLane,
-    IrOpcode::kStoreLane,
-    IrOpcode::kJSEqual,
-    IrOpcode::kJSStrictEqual,
-    IrOpcode::kJSLessThan,
-    IrOpcode::kJSGreaterThan,
-    IrOpcode::kJSLessThanOrEqual,
-    IrOpcode::kJSGreaterThanOrEqual,
-    IrOpcode::kJSBitwiseOr,
-    IrOpcode::kJSBitwiseXor,
-    IrOpcode::kJSBitwiseAnd,
-    IrOpcode::kJSShiftLeft,
-    IrOpcode::kJSShiftRight,
-    IrOpcode::kJSShiftRightLogical,
-    IrOpcode::kJSAdd,
-    IrOpcode::kJSSubtract,
-    IrOpcode::kJSMultiply,
-    IrOpcode::kJSDivide,
-    IrOpcode::kJSModulus,
-    IrOpcode::kJSExponentiate,
-    IrOpcode::kJSHasInPrototypeChain,
-    IrOpcode::kJSInstanceOf,
-    IrOpcode::kJSOrdinaryHasInstance,
-    IrOpcode::kJSDecrement,
-    IrOpcode::kJSIncrement,
-    IrOpcode::kJSBitwiseNot,
-    IrOpcode::kJSNegate,
-    IrOpcode::kJSToLength,
-    IrOpcode::kJSToName,
-    IrOpcode::kJSToNumber,
-    IrOpcode::kJSToNumberConvertBigInt,
-    IrOpcode::kJSToBigInt,
-    IrOpcode::kJSToBigIntConvertNumber,
-    IrOpcode::kJSToNumeric,
-    IrOpcode::kJSToObject,
-    IrOpcode::kJSToString,
-    IrOpcode::kJSParseInt,
-    IrOpcode::kJSCloneObject,
-    IrOpcode::kJSCreate,
-    IrOpcode::kJSCreateArguments,
-    IrOpcode::kJSCreateArray,
-    IrOpcode::kJSCreateArrayFromIterable,
-    IrOpcode::kJSCreateArrayIterator,
-    IrOpcode::kJSCreateAsyncFunctionObject,
-    IrOpcode::kJSCreateBoundFunction,
-    IrOpcode::kJSCreateClosure,
-    IrOpcode::kJSCreateCollectionIterator,
-    IrOpcode::kJSCreateEmptyLiteralArray,
-    IrOpcode::kJSCreateEmptyLiteralObject,
-    IrOpcode::kJSCreateGeneratorObject,
-    IrOpcode::kJSCreateIterResultObject,
-    IrOpcode::kJSCreateKeyValueArray,
-    IrOpcode::kJSCreateLiteralArray,
-    IrOpcode::kJSCreateLiteralObject,
-    IrOpcode::kJSCreateLiteralRegExp,
-    IrOpcode::kJSCreateObject,
-    IrOpcode::kJSCreateStringWrapper,
-    IrOpcode::kJSCreatePromise,
-    IrOpcode::kJSCreateStringIterator,
-    IrOpcode::kJSCreateTypedArray,
-    IrOpcode::kJSGetTemplateObject,
-    IrOpcode::kJSLoadProperty,
-    IrOpcode::kJSLoadNamed,
-    IrOpcode::kJSLoadNamedFromSuper,
-    IrOpcode::kJSLoadGlobal,
-    IrOpcode::kJSSetKeyedProperty,
-    IrOpcode::kJSDefineKeyedOwnProperty,
-    IrOpcode::kJSSetNamedProperty,
-    IrOpcode::kJSSetPrototypeProperties,
-    IrOpcode::kJSDefineNamedOwnProperty,
-    IrOpcode::kJSStoreGlobal,
-    IrOpcode::kJSDefineKeyedOwnPropertyInLiteral,
-    IrOpcode::kJSStoreInArrayLiteral,
-    IrOpcode::kJSDeleteProperty,
-    IrOpcode::kJSHasProperty,
-    IrOpcode::kJSGetSuperConstructor,
-    IrOpcode::kJSFindNonDefaultConstructorOrConstruct,
-    IrOpcode::kJSHasContextExtension,
-    IrOpcode::kJSLoadContextNoCell,
-    IrOpcode::kJSLoadContext,
-    IrOpcode::kJSStoreContextNoCell,
-    IrOpcode::kJSStoreContext,
-    IrOpcode::kJSCreateFunctionContext,
-    IrOpcode::kJSCreateCatchContext,
-    IrOpcode::kJSCreateWithContext,
-    IrOpcode::kJSCreateBlockContext,
-    IrOpcode::kJSCall,
-    IrOpcode::kJSCallForwardVarargs,
-    IrOpcode::kJSCallWithArrayLike,
-    IrOpcode::kJSCallWithSpread,
-    IrOpcode::kJSWasmCall,
-    IrOpcode::kJSConstructForwardVarargs,
-    IrOpcode::kJSConstructForwardAllArgs,
-    IrOpcode::kJSConstruct,
-    IrOpcode::kJSConstructWithArrayLike,
-    IrOpcode::kJSConstructWithSpread,
-    IrOpcode::kJSAsyncFunctionAwait,
-    IrOpcode::kJSAsyncFunctionEnter,
-    IrOpcode::kJSAsyncFunctionReject,
-    IrOpcode::kJSAsyncFunctionResolve,
-    IrOpcode::kJSCallRuntime,
-    IrOpcode::kJSDetachContextCell,
-    IrOpcode::kJSForInEnumerate,
-    IrOpcode::kJSForInNext,
-    IrOpcode::kJSForInPrepare,
-    IrOpcode::kJSGetIterator,
-    IrOpcode::kJSForOfNext,
-    IrOpcode::kJSLoadMessage,
-    IrOpcode::kJSStoreMessage,
-    IrOpcode::kJSLoadModule,
-    IrOpcode::kJSStoreModule,
-    IrOpcode::kJSGetImportMeta,
-    IrOpcode::kJSGeneratorStore,
-    IrOpcode::kJSGeneratorRestoreContinuation,
-    IrOpcode::kJSGeneratorRestoreContextNoCell,
-    IrOpcode::kJSGeneratorRestoreRegister,
-    IrOpcode::kJSGeneratorRestoreInputOrDebugPos,
-    IrOpcode::kJSFulfillPromise,
-    IrOpcode::kJSPerformPromiseThen,
-    IrOpcode::kJSPromiseResolve,
-    IrOpcode::kJSRejectPromise,
-    IrOpcode::kJSResolvePromise,
-    IrOpcode::kJSStackCheck,
-    IrOpcode::kJSObjectIsArray,
-    IrOpcode::kJSRegExpTest,
-    1036,
+pub static OPCODES: rt::Const<[IrOpcodeValue; 1037]> = rt::Const::new([
+    IrOpcodeValue::Start,
+    IrOpcodeValue::Loop,
+    IrOpcodeValue::Branch,
+    IrOpcodeValue::Switch,
+    IrOpcodeValue::IfTrue,
+    IrOpcodeValue::IfFalse,
+    IrOpcodeValue::IfSuccess,
+    IrOpcodeValue::IfException,
+    IrOpcodeValue::IfValue,
+    IrOpcodeValue::IfDefault,
+    IrOpcodeValue::Merge,
+    IrOpcodeValue::Deoptimize,
+    IrOpcodeValue::DeoptimizeIf,
+    IrOpcodeValue::DeoptimizeUnless,
+    IrOpcodeValue::Assert,
+    IrOpcodeValue::TrapIf,
+    IrOpcodeValue::TrapUnless,
+    IrOpcodeValue::Return,
+    IrOpcodeValue::TailCall,
+    IrOpcodeValue::Terminate,
+    IrOpcodeValue::Throw,
+    IrOpcodeValue::End,
+    IrOpcodeValue::ExternalConstant,
+    IrOpcodeValue::NumberConstant,
+    IrOpcodeValue::PointerConstant,
+    IrOpcodeValue::HeapConstant,
+    IrOpcodeValue::TrustedHeapConstant,
+    IrOpcodeValue::Int32Constant,
+    IrOpcodeValue::Int64Constant,
+    IrOpcodeValue::TaggedIndexConstant,
+    IrOpcodeValue::Float32Constant,
+    IrOpcodeValue::Float64Constant,
+    IrOpcodeValue::CompressedHeapConstant,
+    IrOpcodeValue::RelocatableInt32Constant,
+    IrOpcodeValue::RelocatableInt64Constant,
+    IrOpcodeValue::Select,
+    IrOpcodeValue::Phi,
+    IrOpcodeValue::EffectPhi,
+    IrOpcodeValue::InductionVariablePhi,
+    IrOpcodeValue::Checkpoint,
+    IrOpcodeValue::BeginRegion,
+    IrOpcodeValue::FinishRegion,
+    IrOpcodeValue::FrameState,
+    IrOpcodeValue::StateValues,
+    IrOpcodeValue::TypedStateValues,
+    IrOpcodeValue::ArgumentsElementsState,
+    IrOpcodeValue::ArgumentsLengthState,
+    IrOpcodeValue::ObjectState,
+    IrOpcodeValue::ObjectId,
+    IrOpcodeValue::TypedObjectState,
+    IrOpcodeValue::Call,
+    IrOpcodeValue::Parameter,
+    IrOpcodeValue::OsrValue,
+    IrOpcodeValue::LoopExit,
+    IrOpcodeValue::LoopExitValue,
+    IrOpcodeValue::LoopExitEffect,
+    IrOpcodeValue::Projection,
+    IrOpcodeValue::Retain,
+    IrOpcodeValue::MapGuard,
+    IrOpcodeValue::TypeGuard,
+    IrOpcodeValue::EnterMachineGraph,
+    IrOpcodeValue::ExitMachineGraph,
+    IrOpcodeValue::Unreachable,
+    IrOpcodeValue::DeadValue,
+    IrOpcodeValue::Dead,
+    IrOpcodeValue::Plug,
+    IrOpcodeValue::SLVerifierHint,
+    IrOpcodeValue::MajorGCForCompilerTesting,
+    IrOpcodeValue::LoadTrustedPointer,
+    IrOpcodeValue::StaticAssert,
+    IrOpcodeValue::ChangeTaggedSignedToInt32,
+    IrOpcodeValue::ChangeTaggedSignedToInt64,
+    IrOpcodeValue::ChangeTaggedToInt32,
+    IrOpcodeValue::ChangeTaggedToInt64,
+    IrOpcodeValue::ChangeTaggedToUint32,
+    IrOpcodeValue::ChangeTaggedToFloat64,
+    IrOpcodeValue::ChangeTaggedToTaggedSigned,
+    IrOpcodeValue::ChangeTaggedToTaggedPointer,
+    IrOpcodeValue::ChangeSmiOrHoleToFloat64,
+    IrOpcodeValue::ChangeNumberOrHoleToFloat64,
+    IrOpcodeValue::ChangeInt31ToTaggedSigned,
+    IrOpcodeValue::ChangeInt32ToTagged,
+    IrOpcodeValue::ChangeInt64ToTagged,
+    IrOpcodeValue::ChangeUint32ToTagged,
+    IrOpcodeValue::ChangeUint64ToTagged,
+    IrOpcodeValue::ChangeFloat64ToTagged,
+    IrOpcodeValue::ChangeFloat64ToTaggedPointer,
+    IrOpcodeValue::ChangeFloat64OrUndefinedToTagged,
+    IrOpcodeValue::ChangeTaggedToBit,
+    IrOpcodeValue::ChangeBitToTagged,
+    IrOpcodeValue::ChangeInt64ToBigInt,
+    IrOpcodeValue::ChangeUint64ToBigInt,
+    IrOpcodeValue::TruncateBigIntToWord64,
+    IrOpcodeValue::TruncateNumberOrOddballToWord32,
+    IrOpcodeValue::TruncateSmiOrHoleToWord32,
+    IrOpcodeValue::TruncateNumberOrOddballOrHoleToWord32,
+    IrOpcodeValue::TruncateTaggedToFloat64,
+    IrOpcodeValue::TruncateTaggedToFloat64PreserveUndefined,
+    IrOpcodeValue::TruncateTaggedToBit,
+    IrOpcodeValue::TruncateTaggedPointerToBit,
+    IrOpcodeValue::CheckedInt32Add,
+    IrOpcodeValue::CheckedInt32Sub,
+    IrOpcodeValue::CheckedInt32Div,
+    IrOpcodeValue::CheckedInt32Mod,
+    IrOpcodeValue::CheckedUint32Div,
+    IrOpcodeValue::CheckedUint32Mod,
+    IrOpcodeValue::CheckedInt32Mul,
+    IrOpcodeValue::CheckedInt64Add,
+    IrOpcodeValue::CheckedAdditiveSafeIntegerAdd,
+    IrOpcodeValue::CheckedAdditiveSafeIntegerSub,
+    IrOpcodeValue::CheckedInt64Sub,
+    IrOpcodeValue::CheckedInt64Mul,
+    IrOpcodeValue::CheckedInt64Div,
+    IrOpcodeValue::CheckedInt64Mod,
+    IrOpcodeValue::CheckedInt32ToTaggedSigned,
+    IrOpcodeValue::CheckedInt64ToInt32,
+    IrOpcodeValue::CheckedInt64ToAdditiveSafeInteger,
+    IrOpcodeValue::CheckedInt64ToTaggedSigned,
+    IrOpcodeValue::CheckedUint32Bounds,
+    IrOpcodeValue::CheckedUint32ToInt32,
+    IrOpcodeValue::CheckedUint32ToTaggedSigned,
+    IrOpcodeValue::CheckedUint64Bounds,
+    IrOpcodeValue::CheckedUint64ToInt32,
+    IrOpcodeValue::CheckedUint64ToInt64,
+    IrOpcodeValue::CheckedUint64ToTaggedSigned,
+    IrOpcodeValue::CheckedFloat64ToInt32,
+    IrOpcodeValue::CheckedFloat64ToInt64,
+    IrOpcodeValue::CheckedInt32ToUint64,
+    IrOpcodeValue::CheckedInt64ToUint64,
+    IrOpcodeValue::CheckedFloat64ToUint64,
+    IrOpcodeValue::CheckedFloat64ToAdditiveSafeInteger,
+    IrOpcodeValue::CheckedTaggedSignedToInt32,
+    IrOpcodeValue::CheckedTaggedToInt32,
+    IrOpcodeValue::CheckedTaggedToArrayIndex,
+    IrOpcodeValue::CheckedTruncateTaggedToWord32,
+    IrOpcodeValue::CheckedTaggedToFloat64,
+    IrOpcodeValue::CheckedTaggedToAdditiveSafeInteger,
+    IrOpcodeValue::CheckedTaggedToInt64,
+    IrOpcodeValue::CheckedTaggedToUint64,
+    IrOpcodeValue::CheckedTaggedToTaggedSigned,
+    IrOpcodeValue::CheckedTaggedToTaggedPointer,
+    IrOpcodeValue::NumberEqual,
+    IrOpcodeValue::NumberLessThan,
+    IrOpcodeValue::NumberLessThanOrEqual,
+    IrOpcodeValue::SpeculativeNumberEqual,
+    IrOpcodeValue::SpeculativeNumberLessThan,
+    IrOpcodeValue::SpeculativeNumberLessThanOrEqual,
+    IrOpcodeValue::ReferenceEqual,
+    IrOpcodeValue::SameValue,
+    IrOpcodeValue::SameValueNumbersOnly,
+    IrOpcodeValue::NumberSameValue,
+    IrOpcodeValue::StringEqual,
+    IrOpcodeValue::StringLessThan,
+    IrOpcodeValue::StringLessThanOrEqual,
+    IrOpcodeValue::StringOrOddballStrictEqual,
+    IrOpcodeValue::BigIntEqual,
+    IrOpcodeValue::BigIntLessThan,
+    IrOpcodeValue::BigIntLessThanOrEqual,
+    IrOpcodeValue::SpeculativeBigIntEqual,
+    IrOpcodeValue::SpeculativeBigIntLessThan,
+    IrOpcodeValue::SpeculativeBigIntLessThanOrEqual,
+    IrOpcodeValue::NumberAdd,
+    IrOpcodeValue::NumberSubtract,
+    IrOpcodeValue::NumberMultiply,
+    IrOpcodeValue::NumberDivide,
+    IrOpcodeValue::NumberModulus,
+    IrOpcodeValue::NumberBitwiseOr,
+    IrOpcodeValue::NumberBitwiseXor,
+    IrOpcodeValue::NumberBitwiseAnd,
+    IrOpcodeValue::NumberShiftLeft,
+    IrOpcodeValue::NumberShiftRight,
+    IrOpcodeValue::NumberShiftRightLogical,
+    IrOpcodeValue::NumberAtan2,
+    IrOpcodeValue::NumberImul,
+    IrOpcodeValue::NumberMax,
+    IrOpcodeValue::NumberMin,
+    IrOpcodeValue::NumberPow,
+    IrOpcodeValue::BigIntAdd,
+    IrOpcodeValue::BigIntSubtract,
+    IrOpcodeValue::BigIntMultiply,
+    IrOpcodeValue::BigIntDivide,
+    IrOpcodeValue::BigIntModulus,
+    IrOpcodeValue::BigIntBitwiseAnd,
+    IrOpcodeValue::BigIntBitwiseOr,
+    IrOpcodeValue::BigIntBitwiseXor,
+    IrOpcodeValue::BigIntShiftLeft,
+    IrOpcodeValue::BigIntShiftRight,
+    IrOpcodeValue::SpeculativeNumberAdd,
+    IrOpcodeValue::SpeculativeNumberSubtract,
+    IrOpcodeValue::SpeculativeNumberMultiply,
+    IrOpcodeValue::SpeculativeNumberPow,
+    IrOpcodeValue::SpeculativeNumberDivide,
+    IrOpcodeValue::SpeculativeNumberModulus,
+    IrOpcodeValue::SpeculativeNumberBitwiseAnd,
+    IrOpcodeValue::SpeculativeNumberBitwiseOr,
+    IrOpcodeValue::SpeculativeNumberBitwiseXor,
+    IrOpcodeValue::SpeculativeNumberShiftLeft,
+    IrOpcodeValue::SpeculativeNumberShiftRight,
+    IrOpcodeValue::SpeculativeNumberShiftRightLogical,
+    IrOpcodeValue::SpeculativeAdditiveSafeIntegerAdd,
+    IrOpcodeValue::SpeculativeAdditiveSafeIntegerSubtract,
+    IrOpcodeValue::SpeculativeSmallIntegerAdd,
+    IrOpcodeValue::SpeculativeSmallIntegerSubtract,
+    IrOpcodeValue::NumberAbs,
+    IrOpcodeValue::NumberAcos,
+    IrOpcodeValue::NumberAcosh,
+    IrOpcodeValue::NumberAsin,
+    IrOpcodeValue::NumberAsinh,
+    IrOpcodeValue::NumberAtan,
+    IrOpcodeValue::NumberAtanh,
+    IrOpcodeValue::NumberCbrt,
+    IrOpcodeValue::NumberCeil,
+    IrOpcodeValue::NumberClz32,
+    IrOpcodeValue::NumberCos,
+    IrOpcodeValue::NumberCosh,
+    IrOpcodeValue::NumberExp,
+    IrOpcodeValue::NumberExpm1,
+    IrOpcodeValue::NumberFloor,
+    IrOpcodeValue::NumberFround,
+    IrOpcodeValue::NumberLog,
+    IrOpcodeValue::NumberLog1p,
+    IrOpcodeValue::NumberLog2,
+    IrOpcodeValue::NumberLog10,
+    IrOpcodeValue::NumberRound,
+    IrOpcodeValue::NumberSign,
+    IrOpcodeValue::NumberSin,
+    IrOpcodeValue::NumberSinh,
+    IrOpcodeValue::NumberSqrt,
+    IrOpcodeValue::NumberTan,
+    IrOpcodeValue::NumberTanh,
+    IrOpcodeValue::NumberTrunc,
+    IrOpcodeValue::NumberToBoolean,
+    IrOpcodeValue::NumberToInt32,
+    IrOpcodeValue::NumberToString,
+    IrOpcodeValue::NumberToUint32,
+    IrOpcodeValue::NumberToUint8Clamped,
+    IrOpcodeValue::Integral32OrMinusZeroToBigInt,
+    IrOpcodeValue::NumberSilenceNaN,
+    IrOpcodeValue::BigIntNegate,
+    IrOpcodeValue::CheckBigInt,
+    IrOpcodeValue::CheckedBigIntToBigInt64,
+    IrOpcodeValue::SpeculativeToNumber,
+    IrOpcodeValue::SpeculativeBigIntAsIntN,
+    IrOpcodeValue::SpeculativeBigIntAsUintN,
+    IrOpcodeValue::SpeculativeBigIntNegate,
+    IrOpcodeValue::SpeculativeToBigInt,
+    IrOpcodeValue::SpeculativeBigIntAdd,
+    IrOpcodeValue::SpeculativeBigIntSubtract,
+    IrOpcodeValue::SpeculativeBigIntMultiply,
+    IrOpcodeValue::SpeculativeBigIntDivide,
+    IrOpcodeValue::SpeculativeBigIntModulus,
+    IrOpcodeValue::SpeculativeBigIntBitwiseAnd,
+    IrOpcodeValue::SpeculativeBigIntBitwiseOr,
+    IrOpcodeValue::SpeculativeBigIntBitwiseXor,
+    IrOpcodeValue::SpeculativeBigIntShiftLeft,
+    IrOpcodeValue::SpeculativeBigIntShiftRight,
+    IrOpcodeValue::AssertNotNull,
+    IrOpcodeValue::IsNull,
+    IrOpcodeValue::IsNotNull,
+    IrOpcodeValue::Null,
+    IrOpcodeValue::RttCanon,
+    IrOpcodeValue::WasmTypeCast,
+    IrOpcodeValue::WasmTypeCastAbstract,
+    IrOpcodeValue::WasmTypeCheck,
+    IrOpcodeValue::WasmTypeCheckAbstract,
+    IrOpcodeValue::WasmAnyConvertExtern,
+    IrOpcodeValue::WasmExternConvertAny,
+    IrOpcodeValue::WasmStructGet,
+    IrOpcodeValue::WasmStructSet,
+    IrOpcodeValue::WasmArrayGet,
+    IrOpcodeValue::WasmArraySet,
+    IrOpcodeValue::WasmArrayLength,
+    IrOpcodeValue::WasmArrayInitializeLength,
+    IrOpcodeValue::StringAsWtf16,
+    IrOpcodeValue::StringPrepareForGetCodeunit,
+    IrOpcodeValue::Allocate,
+    IrOpcodeValue::AllocateRaw,
+    IrOpcodeValue::ArgumentsLength,
+    IrOpcodeValue::AssertType,
+    IrOpcodeValue::BooleanNot,
+    IrOpcodeValue::ChangeFloat64HoleToTagged,
+    IrOpcodeValue::ChangeFloat64OrUndefinedOrHoleToTagged,
+    IrOpcodeValue::CheckBounds,
+    IrOpcodeValue::CheckClosure,
+    IrOpcodeValue::CheckEqualsInternalizedString,
+    IrOpcodeValue::CheckEqualsSymbol,
+    IrOpcodeValue::CheckFloat64Hole,
+    IrOpcodeValue::CheckHeapObject,
+    IrOpcodeValue::CheckIf,
+    IrOpcodeValue::CheckInternalizedString,
+    IrOpcodeValue::CheckMaps,
+    IrOpcodeValue::CheckHomomorphic,
+    IrOpcodeValue::CheckNotTaggedHole,
+    IrOpcodeValue::CheckNumber,
+    IrOpcodeValue::CheckNumberOrUndefined,
+    IrOpcodeValue::CheckNumberFitsInt32,
+    IrOpcodeValue::CheckReceiver,
+    IrOpcodeValue::CheckReceiverOrNullOrUndefined,
+    IrOpcodeValue::CheckSmi,
+    IrOpcodeValue::CheckString,
+    IrOpcodeValue::CheckStringOrStringWrapper,
+    IrOpcodeValue::CheckStringOrOddball,
+    IrOpcodeValue::CheckSymbol,
+    IrOpcodeValue::CheckTurboshaftTypeOf,
+    IrOpcodeValue::CompareMaps,
+    IrOpcodeValue::ConvertReceiver,
+    IrOpcodeValue::ConvertTaggedHoleToUndefined,
+    IrOpcodeValue::DateNow,
+    IrOpcodeValue::DoubleArrayMax,
+    IrOpcodeValue::DoubleArrayMin,
+    IrOpcodeValue::EnsureWritableFastElements,
+    IrOpcodeValue::FastApiCall,
+    IrOpcodeValue::FindOrderedHashMapEntry,
+    IrOpcodeValue::FindOrderedHashMapEntryForInt32Key,
+    IrOpcodeValue::FindOrderedHashSetEntry,
+    IrOpcodeValue::WeakCollectionGet,
+    IrOpcodeValue::InitializeImmutableInObject,
+    IrOpcodeValue::LoadDataViewElement,
+    IrOpcodeValue::LoadDictionaryField,
+    IrOpcodeValue::LoadElement,
+    IrOpcodeValue::LoadField,
+    IrOpcodeValue::LoadFieldByIndex,
+    IrOpcodeValue::LoadFromObject,
+    IrOpcodeValue::LoadImmutableFromObject,
+    IrOpcodeValue::LoadMessage,
+    IrOpcodeValue::LoadStackArgument,
+    IrOpcodeValue::LoadTypedElement,
+    IrOpcodeValue::MaybeGrowFastElements,
+    IrOpcodeValue::NewArgumentsElements,
+    IrOpcodeValue::NewConsString,
+    IrOpcodeValue::NewDoubleElements,
+    IrOpcodeValue::NewSmiOrObjectElements,
+    IrOpcodeValue::NumberIsFinite,
+    IrOpcodeValue::NumberIsFloat64Hole,
+    IrOpcodeValue::NumberIsInteger,
+    IrOpcodeValue::NumberIsMinusZero,
+    IrOpcodeValue::NumberIsNaN,
+    IrOpcodeValue::NumberIsSafeInteger,
+    IrOpcodeValue::ObjectIsArrayBufferView,
+    IrOpcodeValue::ObjectIsBigInt,
+    IrOpcodeValue::ObjectIsCallable,
+    IrOpcodeValue::ObjectIsConstructor,
+    IrOpcodeValue::ObjectIsDetectableCallable,
+    IrOpcodeValue::ObjectIsFiniteNumber,
+    IrOpcodeValue::ObjectIsInteger,
+    IrOpcodeValue::ObjectIsMinusZero,
+    IrOpcodeValue::ObjectIsNaN,
+    IrOpcodeValue::ObjectIsNonCallable,
+    IrOpcodeValue::ObjectIsNumber,
+    IrOpcodeValue::ObjectIsReceiver,
+    IrOpcodeValue::ObjectIsSafeInteger,
+    IrOpcodeValue::ObjectIsSmi,
+    IrOpcodeValue::ObjectIsString,
+    IrOpcodeValue::ObjectIsSymbol,
+    IrOpcodeValue::ObjectIsUndetectable,
+    IrOpcodeValue::PlainPrimitiveToFloat64,
+    IrOpcodeValue::PlainPrimitiveToNumber,
+    IrOpcodeValue::PlainPrimitiveToWord32,
+    IrOpcodeValue::RestLength,
+    IrOpcodeValue::RuntimeAbort,
+    IrOpcodeValue::StoreDataViewElement,
+    IrOpcodeValue::StoreElement,
+    IrOpcodeValue::StoreField,
+    IrOpcodeValue::StoreMessage,
+    IrOpcodeValue::StoreSignedSmallElement,
+    IrOpcodeValue::StoreToObject,
+    IrOpcodeValue::StoreTypedElement,
+    IrOpcodeValue::StringCharCodeAt,
+    IrOpcodeValue::StringCodePointAt,
+    IrOpcodeValue::StringConcat,
+    IrOpcodeValue::StringFromCodePointAt,
+    IrOpcodeValue::StringFromSingleCharCode,
+    IrOpcodeValue::StringFromSingleCodePoint,
+    IrOpcodeValue::StringIndexOf,
+    IrOpcodeValue::StringLength,
+    IrOpcodeValue::StringWrapperLength,
+    IrOpcodeValue::StringSubstring,
+    IrOpcodeValue::StringLocaleCompareIntl,
+    IrOpcodeValue::StringToLowerCaseIntl,
+    IrOpcodeValue::StringToNumber,
+    IrOpcodeValue::StringToUpperCaseIntl,
+    IrOpcodeValue::ToBoolean,
+    IrOpcodeValue::TransitionAndStoreElement,
+    IrOpcodeValue::TransitionAndStoreNonNumberElement,
+    IrOpcodeValue::TransitionAndStoreNumberElement,
+    IrOpcodeValue::TransitionElementsKind,
+    IrOpcodeValue::TransitionElementsKindOrCheckMap,
+    IrOpcodeValue::TypedArrayLength,
+    IrOpcodeValue::TypeOf,
+    IrOpcodeValue::Unsigned32Divide,
+    IrOpcodeValue::VerifyType,
+    IrOpcodeValue::GetContinuationPreservedEmbedderData,
+    IrOpcodeValue::SetContinuationPreservedEmbedderData,
+    IrOpcodeValue::Word32Clz,
+    IrOpcodeValue::Word32Ctz,
+    IrOpcodeValue::Int32AbsWithOverflow,
+    IrOpcodeValue::Word32ReverseBits,
+    IrOpcodeValue::Word32ReverseBytes,
+    IrOpcodeValue::Word32And,
+    IrOpcodeValue::Word32Or,
+    IrOpcodeValue::Word32Xor,
+    IrOpcodeValue::Word32Shl,
+    IrOpcodeValue::Word32Shr,
+    IrOpcodeValue::Word32Sar,
+    IrOpcodeValue::Word32Rol,
+    IrOpcodeValue::Word32Ror,
+    IrOpcodeValue::Int32Add,
+    IrOpcodeValue::Int32AddWithOverflow,
+    IrOpcodeValue::Int32Sub,
+    IrOpcodeValue::Int32SubWithOverflow,
+    IrOpcodeValue::Int32Mul,
+    IrOpcodeValue::Int32MulWithOverflow,
+    IrOpcodeValue::Int32MulHigh,
+    IrOpcodeValue::Int32Div,
+    IrOpcodeValue::Int32Mod,
+    IrOpcodeValue::Uint32Div,
+    IrOpcodeValue::Uint32Mod,
+    IrOpcodeValue::Uint32MulHigh,
+    IrOpcodeValue::Word64And,
+    IrOpcodeValue::Word64Or,
+    IrOpcodeValue::Word64Xor,
+    IrOpcodeValue::Word64Shl,
+    IrOpcodeValue::Word64Shr,
+    IrOpcodeValue::Word64Sar,
+    IrOpcodeValue::Word64Rol,
+    IrOpcodeValue::Word64Ror,
+    IrOpcodeValue::Word64RolLowerable,
+    IrOpcodeValue::Word64RorLowerable,
+    IrOpcodeValue::Int64Add,
+    IrOpcodeValue::Int64AddWithOverflow,
+    IrOpcodeValue::Int64Sub,
+    IrOpcodeValue::Int64SubWithOverflow,
+    IrOpcodeValue::Int64Mul,
+    IrOpcodeValue::Int64MulHigh,
+    IrOpcodeValue::Int64MulWithOverflow,
+    IrOpcodeValue::Int64Div,
+    IrOpcodeValue::Int64Mod,
+    IrOpcodeValue::Uint64Div,
+    IrOpcodeValue::Uint64Mod,
+    IrOpcodeValue::Uint64MulHigh,
+    IrOpcodeValue::Word32Equal,
+    IrOpcodeValue::Word64Equal,
+    IrOpcodeValue::Int32LessThan,
+    IrOpcodeValue::Int32LessThanOrEqual,
+    IrOpcodeValue::Uint32LessThan,
+    IrOpcodeValue::Uint32LessThanOrEqual,
+    IrOpcodeValue::Int64LessThan,
+    IrOpcodeValue::Int64LessThanOrEqual,
+    IrOpcodeValue::Uint64LessThan,
+    IrOpcodeValue::Uint64LessThanOrEqual,
+    IrOpcodeValue::Float32Equal,
+    IrOpcodeValue::Float32LessThan,
+    IrOpcodeValue::Float32LessThanOrEqual,
+    IrOpcodeValue::Float64Equal,
+    IrOpcodeValue::Float64LessThan,
+    IrOpcodeValue::Float64LessThanOrEqual,
+    IrOpcodeValue::Float32Add,
+    IrOpcodeValue::Float32Sub,
+    IrOpcodeValue::Float32Mul,
+    IrOpcodeValue::Float32Div,
+    IrOpcodeValue::Float32Max,
+    IrOpcodeValue::Float32Min,
+    IrOpcodeValue::Float32Abs,
+    IrOpcodeValue::Float32Neg,
+    IrOpcodeValue::Float32RoundDown,
+    IrOpcodeValue::Float32RoundTiesEven,
+    IrOpcodeValue::Float32RoundTruncate,
+    IrOpcodeValue::Float32RoundUp,
+    IrOpcodeValue::Float32Sqrt,
+    IrOpcodeValue::Float64Atan2,
+    IrOpcodeValue::Float64Max,
+    IrOpcodeValue::Float64Min,
+    IrOpcodeValue::Float64Add,
+    IrOpcodeValue::Float64Sub,
+    IrOpcodeValue::Float64Mul,
+    IrOpcodeValue::Float64Div,
+    IrOpcodeValue::Float64Mod,
+    IrOpcodeValue::Float64Pow,
+    IrOpcodeValue::Float64Abs,
+    IrOpcodeValue::Float64Acos,
+    IrOpcodeValue::Float64Acosh,
+    IrOpcodeValue::Float64Asin,
+    IrOpcodeValue::Float64Asinh,
+    IrOpcodeValue::Float64Atan,
+    IrOpcodeValue::Float64Atanh,
+    IrOpcodeValue::Float64Cbrt,
+    IrOpcodeValue::Float64Cos,
+    IrOpcodeValue::Float64Cosh,
+    IrOpcodeValue::Float64Exp,
+    IrOpcodeValue::Float64Expm1,
+    IrOpcodeValue::Float64Log,
+    IrOpcodeValue::Float64Log1p,
+    IrOpcodeValue::Float64Log10,
+    IrOpcodeValue::Float64Log2,
+    IrOpcodeValue::Float64Neg,
+    IrOpcodeValue::Float64RoundDown,
+    IrOpcodeValue::Float64RoundTiesAway,
+    IrOpcodeValue::Float64RoundTiesEven,
+    IrOpcodeValue::Float64RoundTruncate,
+    IrOpcodeValue::Float64RoundUp,
+    IrOpcodeValue::Float64Sin,
+    IrOpcodeValue::Float64Sinh,
+    IrOpcodeValue::Float64Sqrt,
+    IrOpcodeValue::Float64Tan,
+    IrOpcodeValue::Float64Tanh,
+    IrOpcodeValue::Word32AtomicLoad,
+    IrOpcodeValue::Word32AtomicStore,
+    IrOpcodeValue::Word32AtomicExchange,
+    IrOpcodeValue::Word32AtomicCompareExchange,
+    IrOpcodeValue::Word32AtomicAdd,
+    IrOpcodeValue::Word32AtomicSub,
+    IrOpcodeValue::Word32AtomicAnd,
+    IrOpcodeValue::Word32AtomicOr,
+    IrOpcodeValue::Word32AtomicXor,
+    IrOpcodeValue::Word32AtomicPairLoad,
+    IrOpcodeValue::Word32AtomicPairStore,
+    IrOpcodeValue::Word32AtomicPairAdd,
+    IrOpcodeValue::Word32AtomicPairSub,
+    IrOpcodeValue::Word32AtomicPairAnd,
+    IrOpcodeValue::Word32AtomicPairOr,
+    IrOpcodeValue::Word32AtomicPairXor,
+    IrOpcodeValue::Word32AtomicPairExchange,
+    IrOpcodeValue::Word32AtomicPairCompareExchange,
+    IrOpcodeValue::Word64AtomicLoad,
+    IrOpcodeValue::Word64AtomicStore,
+    IrOpcodeValue::Word64AtomicAdd,
+    IrOpcodeValue::Word64AtomicSub,
+    IrOpcodeValue::Word64AtomicAnd,
+    IrOpcodeValue::Word64AtomicOr,
+    IrOpcodeValue::Word64AtomicXor,
+    IrOpcodeValue::Word64AtomicExchange,
+    IrOpcodeValue::Word64AtomicCompareExchange,
+    IrOpcodeValue::AbortCSADcheck,
+    IrOpcodeValue::DebugBreak,
+    IrOpcodeValue::Comment,
+    IrOpcodeValue::Load,
+    IrOpcodeValue::LoadImmutable,
+    IrOpcodeValue::Store,
+    IrOpcodeValue::StorePair,
+    IrOpcodeValue::StoreTrustedPointer,
+    IrOpcodeValue::StackSlot,
+    IrOpcodeValue::Word32Popcnt,
+    IrOpcodeValue::Word64Popcnt,
+    IrOpcodeValue::Word64Clz,
+    IrOpcodeValue::Word64Ctz,
+    IrOpcodeValue::Word64ClzLowerable,
+    IrOpcodeValue::Word64CtzLowerable,
+    IrOpcodeValue::Word64ReverseBits,
+    IrOpcodeValue::Word64ReverseBytes,
+    IrOpcodeValue::Simd128ReverseBytes,
+    IrOpcodeValue::Int64AbsWithOverflow,
+    IrOpcodeValue::BitcastTaggedToWord,
+    IrOpcodeValue::BitcastTaggedToWordForTagAndSmiBits,
+    IrOpcodeValue::BitcastWordToTagged,
+    IrOpcodeValue::BitcastWordToTaggedSigned,
+    IrOpcodeValue::TruncateFloat64ToWord32,
+    IrOpcodeValue::ChangeFloat32ToFloat64,
+    IrOpcodeValue::ChangeFloat64ToInt32,
+    IrOpcodeValue::ChangeFloat64ToInt64,
+    IrOpcodeValue::ChangeFloat64ToUint32,
+    IrOpcodeValue::ChangeFloat64ToUint64,
+    IrOpcodeValue::Float64SilenceNaN,
+    IrOpcodeValue::TruncateFloat64ToInt64,
+    IrOpcodeValue::TruncateFloat64ToUint32,
+    IrOpcodeValue::TruncateFloat32ToInt32,
+    IrOpcodeValue::TruncateFloat32ToUint32,
+    IrOpcodeValue::TryTruncateFloat32ToInt64,
+    IrOpcodeValue::TryTruncateFloat64ToInt64,
+    IrOpcodeValue::TryTruncateFloat32ToUint64,
+    IrOpcodeValue::TryTruncateFloat64ToUint64,
+    IrOpcodeValue::TryTruncateFloat64ToInt32,
+    IrOpcodeValue::TryTruncateFloat64ToUint32,
+    IrOpcodeValue::ChangeInt32ToFloat64,
+    IrOpcodeValue::ChangeInt32ToInt64,
+    IrOpcodeValue::ChangeInt64ToFloat64,
+    IrOpcodeValue::ChangeUint32ToFloat64,
+    IrOpcodeValue::ChangeUint32ToUint64,
+    IrOpcodeValue::ChangeFloat16RawBitsToFloat64,
+    IrOpcodeValue::TruncateFloat64ToFloat32,
+    IrOpcodeValue::TruncateFloat64ToFloat16RawBits,
+    IrOpcodeValue::TruncateInt64ToInt32,
+    IrOpcodeValue::RoundFloat64ToInt32,
+    IrOpcodeValue::RoundInt32ToFloat32,
+    IrOpcodeValue::RoundInt64ToFloat32,
+    IrOpcodeValue::RoundInt64ToFloat64,
+    IrOpcodeValue::RoundUint32ToFloat32,
+    IrOpcodeValue::RoundUint64ToFloat32,
+    IrOpcodeValue::RoundUint64ToFloat64,
+    IrOpcodeValue::BitcastFloat32ToInt32,
+    IrOpcodeValue::BitcastFloat64ToInt64,
+    IrOpcodeValue::BitcastInt32ToFloat32,
+    IrOpcodeValue::BitcastInt64ToFloat64,
+    IrOpcodeValue::Float64ExtractLowWord32,
+    IrOpcodeValue::Float64ExtractHighWord32,
+    IrOpcodeValue::Float64InsertLowWord32,
+    IrOpcodeValue::Float64InsertHighWord32,
+    IrOpcodeValue::Word32Select,
+    IrOpcodeValue::Word64Select,
+    IrOpcodeValue::Float32Select,
+    IrOpcodeValue::Float64Select,
+    IrOpcodeValue::LoadStackCheckOffset,
+    IrOpcodeValue::LoadFramePointer,
+    IrOpcodeValue::LoadStackPointer,
+    IrOpcodeValue::SetStackPointer,
+    IrOpcodeValue::LoadParentFramePointer,
+    IrOpcodeValue::LoadRootRegister,
+    IrOpcodeValue::UnalignedLoad,
+    IrOpcodeValue::UnalignedStore,
+    IrOpcodeValue::Int32PairAdd,
+    IrOpcodeValue::Int32PairSub,
+    IrOpcodeValue::Int32PairMul,
+    IrOpcodeValue::Word32PairShl,
+    IrOpcodeValue::Word32PairShr,
+    IrOpcodeValue::Word32PairSar,
+    IrOpcodeValue::TrappingLoad,
+    IrOpcodeValue::TrappingStore,
+    IrOpcodeValue::LoadTrapOnNull,
+    IrOpcodeValue::StoreTrapOnNull,
+    IrOpcodeValue::MemoryBarrier,
+    IrOpcodeValue::SignExtendWord8ToInt32,
+    IrOpcodeValue::SignExtendWord16ToInt32,
+    IrOpcodeValue::SignExtendWord8ToInt64,
+    IrOpcodeValue::SignExtendWord16ToInt64,
+    IrOpcodeValue::SignExtendWord32ToInt64,
+    IrOpcodeValue::StackPointerGreaterThan,
+    IrOpcodeValue::TraceInstruction,
+    IrOpcodeValue::F64x2Splat,
+    IrOpcodeValue::F64x2ExtractLane,
+    IrOpcodeValue::F64x2ReplaceLane,
+    IrOpcodeValue::F64x2MoveLane,
+    IrOpcodeValue::F64x2Abs,
+    IrOpcodeValue::F64x2Neg,
+    IrOpcodeValue::F64x2Sqrt,
+    IrOpcodeValue::F64x2Add,
+    IrOpcodeValue::F64x2Sub,
+    IrOpcodeValue::F64x2Mul,
+    IrOpcodeValue::F64x2Div,
+    IrOpcodeValue::F64x2Min,
+    IrOpcodeValue::F64x2Max,
+    IrOpcodeValue::F64x2Eq,
+    IrOpcodeValue::F64x2Ne,
+    IrOpcodeValue::F64x2Lt,
+    IrOpcodeValue::F64x2Le,
+    IrOpcodeValue::F64x2Qfma,
+    IrOpcodeValue::F64x2Qfms,
+    IrOpcodeValue::F64x2Pmin,
+    IrOpcodeValue::F64x2Pmax,
+    IrOpcodeValue::F64x2Ceil,
+    IrOpcodeValue::F64x2Floor,
+    IrOpcodeValue::F64x2Trunc,
+    IrOpcodeValue::F64x2NearestInt,
+    IrOpcodeValue::F64x2ConvertLowI32x4S,
+    IrOpcodeValue::F64x2ConvertLowI32x4U,
+    IrOpcodeValue::F64x2PromoteLowF32x4,
+    IrOpcodeValue::F32x4Splat,
+    IrOpcodeValue::F32x4ExtractLane,
+    IrOpcodeValue::F32x4ReplaceLane,
+    IrOpcodeValue::F32x4MoveLane,
+    IrOpcodeValue::F32x4SConvertI32x4,
+    IrOpcodeValue::F32x4UConvertI32x4,
+    IrOpcodeValue::F32x4Abs,
+    IrOpcodeValue::F32x4Neg,
+    IrOpcodeValue::F32x4Sqrt,
+    IrOpcodeValue::F32x4Add,
+    IrOpcodeValue::F32x4Sub,
+    IrOpcodeValue::F32x4Mul,
+    IrOpcodeValue::F32x4Div,
+    IrOpcodeValue::F32x4Min,
+    IrOpcodeValue::F32x4Max,
+    IrOpcodeValue::F32x4Eq,
+    IrOpcodeValue::F32x4Ne,
+    IrOpcodeValue::F32x4Lt,
+    IrOpcodeValue::F32x4Le,
+    IrOpcodeValue::F32x4Gt,
+    IrOpcodeValue::F32x4Ge,
+    IrOpcodeValue::F32x4Qfma,
+    IrOpcodeValue::F32x4Qfms,
+    IrOpcodeValue::F32x4Pmin,
+    IrOpcodeValue::F32x4Pmax,
+    IrOpcodeValue::F32x4Ceil,
+    IrOpcodeValue::F32x4Floor,
+    IrOpcodeValue::F32x4Trunc,
+    IrOpcodeValue::F32x4NearestInt,
+    IrOpcodeValue::F32x4DemoteF64x2Zero,
+    IrOpcodeValue::F16x8Splat,
+    IrOpcodeValue::F16x8ExtractLane,
+    IrOpcodeValue::F16x8ReplaceLane,
+    IrOpcodeValue::F16x8MoveLane,
+    IrOpcodeValue::F16x8Abs,
+    IrOpcodeValue::F16x8Neg,
+    IrOpcodeValue::F16x8Sqrt,
+    IrOpcodeValue::F16x8Ceil,
+    IrOpcodeValue::F16x8Floor,
+    IrOpcodeValue::F16x8Trunc,
+    IrOpcodeValue::F16x8NearestInt,
+    IrOpcodeValue::F16x8Add,
+    IrOpcodeValue::F16x8Sub,
+    IrOpcodeValue::F16x8Mul,
+    IrOpcodeValue::F16x8Div,
+    IrOpcodeValue::F16x8Min,
+    IrOpcodeValue::F16x8Max,
+    IrOpcodeValue::F16x8Pmin,
+    IrOpcodeValue::F16x8Pmax,
+    IrOpcodeValue::F16x8Eq,
+    IrOpcodeValue::F16x8Ne,
+    IrOpcodeValue::F16x8Lt,
+    IrOpcodeValue::F16x8Le,
+    IrOpcodeValue::F16x8Gt,
+    IrOpcodeValue::F16x8Ge,
+    IrOpcodeValue::I16x8SConvertF16x8,
+    IrOpcodeValue::I16x8UConvertF16x8,
+    IrOpcodeValue::F16x8SConvertI16x8,
+    IrOpcodeValue::F16x8UConvertI16x8,
+    IrOpcodeValue::F16x8DemoteF32x4Zero,
+    IrOpcodeValue::F16x8DemoteF64x2Zero,
+    IrOpcodeValue::F32x4PromoteLowF16x8,
+    IrOpcodeValue::F16x8Qfma,
+    IrOpcodeValue::F16x8Qfms,
+    IrOpcodeValue::I64x2Splat,
+    IrOpcodeValue::I64x2SplatI32Pair,
+    IrOpcodeValue::I64x2ExtractLane,
+    IrOpcodeValue::I64x2ReplaceLane,
+    IrOpcodeValue::I64x2MoveLane,
+    IrOpcodeValue::I64x2ReplaceLaneI32Pair,
+    IrOpcodeValue::I64x2Abs,
+    IrOpcodeValue::I64x2Neg,
+    IrOpcodeValue::I64x2SConvertI32x4Low,
+    IrOpcodeValue::I64x2SConvertI32x4High,
+    IrOpcodeValue::I64x2UConvertI32x4Low,
+    IrOpcodeValue::I64x2UConvertI32x4High,
+    IrOpcodeValue::I64x2BitMask,
+    IrOpcodeValue::I64x2Shl,
+    IrOpcodeValue::I64x2ShrS,
+    IrOpcodeValue::I64x2Add,
+    IrOpcodeValue::I64x2Sub,
+    IrOpcodeValue::I64x2Mul,
+    IrOpcodeValue::I64x2Eq,
+    IrOpcodeValue::I64x2Ne,
+    IrOpcodeValue::I64x2GtS,
+    IrOpcodeValue::I64x2GeS,
+    IrOpcodeValue::I64x2ShrU,
+    IrOpcodeValue::I64x2ExtMulLowI32x4S,
+    IrOpcodeValue::I64x2ExtMulHighI32x4S,
+    IrOpcodeValue::I64x2ExtMulLowI32x4U,
+    IrOpcodeValue::I64x2ExtMulHighI32x4U,
+    IrOpcodeValue::I32x4Splat,
+    IrOpcodeValue::I32x4ExtractLane,
+    IrOpcodeValue::I32x4ReplaceLane,
+    IrOpcodeValue::I32x4MoveLane,
+    IrOpcodeValue::I32x4SConvertF32x4,
+    IrOpcodeValue::I32x4SConvertI16x8Low,
+    IrOpcodeValue::I32x4SConvertI16x8High,
+    IrOpcodeValue::I32x4Neg,
+    IrOpcodeValue::I32x4Shl,
+    IrOpcodeValue::I32x4ShrS,
+    IrOpcodeValue::I32x4Add,
+    IrOpcodeValue::I32x4Sub,
+    IrOpcodeValue::I32x4Mul,
+    IrOpcodeValue::I32x4MinS,
+    IrOpcodeValue::I32x4MaxS,
+    IrOpcodeValue::I32x4Eq,
+    IrOpcodeValue::I32x4Ne,
+    IrOpcodeValue::I32x4LtS,
+    IrOpcodeValue::I32x4LeS,
+    IrOpcodeValue::I32x4GtS,
+    IrOpcodeValue::I32x4GeS,
+    IrOpcodeValue::I32x4UConvertF32x4,
+    IrOpcodeValue::I32x4UConvertI16x8Low,
+    IrOpcodeValue::I32x4UConvertI16x8High,
+    IrOpcodeValue::I32x4ShrU,
+    IrOpcodeValue::I32x4MinU,
+    IrOpcodeValue::I32x4MaxU,
+    IrOpcodeValue::I32x4LtU,
+    IrOpcodeValue::I32x4LeU,
+    IrOpcodeValue::I32x4GtU,
+    IrOpcodeValue::I32x4GeU,
+    IrOpcodeValue::I32x4Abs,
+    IrOpcodeValue::I32x4BitMask,
+    IrOpcodeValue::I32x4DotI16x8S,
+    IrOpcodeValue::I32x4DotI8x16S,
+    IrOpcodeValue::I32x4AddPairwise,
+    IrOpcodeValue::I32x4ExtMulLowI16x8S,
+    IrOpcodeValue::I32x4ExtMulHighI16x8S,
+    IrOpcodeValue::I32x4ExtMulLowI16x8U,
+    IrOpcodeValue::I32x4ExtMulHighI16x8U,
+    IrOpcodeValue::I32x4ExtAddPairwiseI16x8S,
+    IrOpcodeValue::I32x4ExtAddPairwiseI16x8U,
+    IrOpcodeValue::I32x4TruncSatF64x2SZero,
+    IrOpcodeValue::I32x4TruncSatF64x2UZero,
+    IrOpcodeValue::I16x8Splat,
+    IrOpcodeValue::I16x8ExtractLaneU,
+    IrOpcodeValue::I16x8ExtractLaneS,
+    IrOpcodeValue::I16x8ReplaceLane,
+    IrOpcodeValue::I16x8MoveLane,
+    IrOpcodeValue::I16x8SConvertI8x16Low,
+    IrOpcodeValue::I16x8SConvertI8x16High,
+    IrOpcodeValue::I16x8Neg,
+    IrOpcodeValue::I16x8Shl,
+    IrOpcodeValue::I16x8ShrS,
+    IrOpcodeValue::I16x8SConvertI32x4,
+    IrOpcodeValue::I16x8Add,
+    IrOpcodeValue::I16x8AddSatS,
+    IrOpcodeValue::I16x8Sub,
+    IrOpcodeValue::I16x8SubSatS,
+    IrOpcodeValue::I16x8Mul,
+    IrOpcodeValue::I16x8MinS,
+    IrOpcodeValue::I16x8MaxS,
+    IrOpcodeValue::I16x8Eq,
+    IrOpcodeValue::I16x8Ne,
+    IrOpcodeValue::I16x8LtS,
+    IrOpcodeValue::I16x8LeS,
+    IrOpcodeValue::I16x8GtS,
+    IrOpcodeValue::I16x8GeS,
+    IrOpcodeValue::I16x8UConvertI8x16Low,
+    IrOpcodeValue::I16x8UConvertI8x16High,
+    IrOpcodeValue::I16x8ShrU,
+    IrOpcodeValue::I16x8UConvertI32x4,
+    IrOpcodeValue::I16x8AddSatU,
+    IrOpcodeValue::I16x8SubSatU,
+    IrOpcodeValue::I16x8MinU,
+    IrOpcodeValue::I16x8MaxU,
+    IrOpcodeValue::I16x8LtU,
+    IrOpcodeValue::I16x8LeU,
+    IrOpcodeValue::I16x8GtU,
+    IrOpcodeValue::I16x8GeU,
+    IrOpcodeValue::I16x8RoundingAverageU,
+    IrOpcodeValue::I16x8Q15MulRSatS,
+    IrOpcodeValue::I16x8Abs,
+    IrOpcodeValue::I16x8BitMask,
+    IrOpcodeValue::I16x8ExtMulLowI8x16S,
+    IrOpcodeValue::I16x8ExtMulHighI8x16S,
+    IrOpcodeValue::I16x8ExtMulLowI8x16U,
+    IrOpcodeValue::I16x8ExtMulHighI8x16U,
+    IrOpcodeValue::I16x8ExtAddPairwiseI8x16S,
+    IrOpcodeValue::I16x8ExtAddPairwiseI8x16U,
+    IrOpcodeValue::I8x16Splat,
+    IrOpcodeValue::I8x16ExtractLaneU,
+    IrOpcodeValue::I8x16ExtractLaneS,
+    IrOpcodeValue::I8x16ReplaceLane,
+    IrOpcodeValue::I8x16MoveLane,
+    IrOpcodeValue::I8x16SConvertI16x8,
+    IrOpcodeValue::I8x16Neg,
+    IrOpcodeValue::I8x16Shl,
+    IrOpcodeValue::I8x16ShrS,
+    IrOpcodeValue::I8x16Add,
+    IrOpcodeValue::I8x16AddSatS,
+    IrOpcodeValue::I8x16Sub,
+    IrOpcodeValue::I8x16SubSatS,
+    IrOpcodeValue::I8x16MinS,
+    IrOpcodeValue::I8x16MaxS,
+    IrOpcodeValue::I8x16Eq,
+    IrOpcodeValue::I8x16Ne,
+    IrOpcodeValue::I8x16LtS,
+    IrOpcodeValue::I8x16LeS,
+    IrOpcodeValue::I8x16GtS,
+    IrOpcodeValue::I8x16GeS,
+    IrOpcodeValue::I8x16UConvertI16x8,
+    IrOpcodeValue::I8x16AddSatU,
+    IrOpcodeValue::I8x16SubSatU,
+    IrOpcodeValue::I8x16ShrU,
+    IrOpcodeValue::I8x16MinU,
+    IrOpcodeValue::I8x16MaxU,
+    IrOpcodeValue::I8x16LtU,
+    IrOpcodeValue::I8x16LeU,
+    IrOpcodeValue::I8x16GtU,
+    IrOpcodeValue::I8x16GeU,
+    IrOpcodeValue::I8x16RoundingAverageU,
+    IrOpcodeValue::I8x16Popcnt,
+    IrOpcodeValue::I8x16Abs,
+    IrOpcodeValue::I8x16BitMask,
+    IrOpcodeValue::S128Zero,
+    IrOpcodeValue::S128Const,
+    IrOpcodeValue::S128Not,
+    IrOpcodeValue::S128And,
+    IrOpcodeValue::S128Or,
+    IrOpcodeValue::S128Xor,
+    IrOpcodeValue::S128Select,
+    IrOpcodeValue::S128AndNot,
+    IrOpcodeValue::I8x16Swizzle,
+    IrOpcodeValue::I8x16RelaxedLaneSelect,
+    IrOpcodeValue::I16x8RelaxedLaneSelect,
+    IrOpcodeValue::I32x4RelaxedLaneSelect,
+    IrOpcodeValue::I64x2RelaxedLaneSelect,
+    IrOpcodeValue::F32x4RelaxedMin,
+    IrOpcodeValue::F32x4RelaxedMax,
+    IrOpcodeValue::F64x2RelaxedMin,
+    IrOpcodeValue::F64x2RelaxedMax,
+    IrOpcodeValue::I32x4RelaxedTruncF32x4S,
+    IrOpcodeValue::I32x4RelaxedTruncF32x4U,
+    IrOpcodeValue::I32x4RelaxedTruncF64x2SZero,
+    IrOpcodeValue::I32x4RelaxedTruncF64x2UZero,
+    IrOpcodeValue::I16x8RelaxedQ15MulRS,
+    IrOpcodeValue::I16x8DotI8x16I7x16S,
+    IrOpcodeValue::I32x4DotI8x16I7x16AddS,
+    IrOpcodeValue::I8x16AddReduce,
+    IrOpcodeValue::I16x8AddReduce,
+    IrOpcodeValue::I32x4AddReduce,
+    IrOpcodeValue::I64x2AddReduce,
+    IrOpcodeValue::F32x4AddReduce,
+    IrOpcodeValue::F64x2AddReduce,
+    IrOpcodeValue::I8x16Shuffle,
+    IrOpcodeValue::I8x8Shuffle,
+    IrOpcodeValue::I8x4Shuffle,
+    IrOpcodeValue::I8x2Shuffle,
+    IrOpcodeValue::I8x1Shuffle,
+    IrOpcodeValue::V128AnyTrue,
+    IrOpcodeValue::I64x2AllTrue,
+    IrOpcodeValue::I32x4AllTrue,
+    IrOpcodeValue::I16x8AllTrue,
+    IrOpcodeValue::I8x16AllTrue,
+    IrOpcodeValue::LoadTransform,
+    IrOpcodeValue::LoadLane,
+    IrOpcodeValue::StoreLane,
+    IrOpcodeValue::JSEqual,
+    IrOpcodeValue::JSStrictEqual,
+    IrOpcodeValue::JSLessThan,
+    IrOpcodeValue::JSGreaterThan,
+    IrOpcodeValue::JSLessThanOrEqual,
+    IrOpcodeValue::JSGreaterThanOrEqual,
+    IrOpcodeValue::JSBitwiseOr,
+    IrOpcodeValue::JSBitwiseXor,
+    IrOpcodeValue::JSBitwiseAnd,
+    IrOpcodeValue::JSShiftLeft,
+    IrOpcodeValue::JSShiftRight,
+    IrOpcodeValue::JSShiftRightLogical,
+    IrOpcodeValue::JSAdd,
+    IrOpcodeValue::JSSubtract,
+    IrOpcodeValue::JSMultiply,
+    IrOpcodeValue::JSDivide,
+    IrOpcodeValue::JSModulus,
+    IrOpcodeValue::JSExponentiate,
+    IrOpcodeValue::JSHasInPrototypeChain,
+    IrOpcodeValue::JSInstanceOf,
+    IrOpcodeValue::JSOrdinaryHasInstance,
+    IrOpcodeValue::JSDecrement,
+    IrOpcodeValue::JSIncrement,
+    IrOpcodeValue::JSBitwiseNot,
+    IrOpcodeValue::JSNegate,
+    IrOpcodeValue::JSToLength,
+    IrOpcodeValue::JSToName,
+    IrOpcodeValue::JSToNumber,
+    IrOpcodeValue::JSToNumberConvertBigInt,
+    IrOpcodeValue::JSToBigInt,
+    IrOpcodeValue::JSToBigIntConvertNumber,
+    IrOpcodeValue::JSToNumeric,
+    IrOpcodeValue::JSToObject,
+    IrOpcodeValue::JSToString,
+    IrOpcodeValue::JSParseInt,
+    IrOpcodeValue::JSCloneObject,
+    IrOpcodeValue::JSCreate,
+    IrOpcodeValue::JSCreateArguments,
+    IrOpcodeValue::JSCreateArray,
+    IrOpcodeValue::JSCreateArrayFromIterable,
+    IrOpcodeValue::JSCreateArrayIterator,
+    IrOpcodeValue::JSCreateAsyncFunctionObject,
+    IrOpcodeValue::JSCreateBoundFunction,
+    IrOpcodeValue::JSCreateClosure,
+    IrOpcodeValue::JSCreateCollectionIterator,
+    IrOpcodeValue::JSCreateEmptyLiteralArray,
+    IrOpcodeValue::JSCreateEmptyLiteralObject,
+    IrOpcodeValue::JSCreateGeneratorObject,
+    IrOpcodeValue::JSCreateIterResultObject,
+    IrOpcodeValue::JSCreateKeyValueArray,
+    IrOpcodeValue::JSCreateLiteralArray,
+    IrOpcodeValue::JSCreateLiteralObject,
+    IrOpcodeValue::JSCreateLiteralRegExp,
+    IrOpcodeValue::JSCreateObject,
+    IrOpcodeValue::JSCreateStringWrapper,
+    IrOpcodeValue::JSCreatePromise,
+    IrOpcodeValue::JSCreateStringIterator,
+    IrOpcodeValue::JSCreateTypedArray,
+    IrOpcodeValue::JSGetTemplateObject,
+    IrOpcodeValue::JSLoadProperty,
+    IrOpcodeValue::JSLoadNamed,
+    IrOpcodeValue::JSLoadNamedFromSuper,
+    IrOpcodeValue::JSLoadGlobal,
+    IrOpcodeValue::JSSetKeyedProperty,
+    IrOpcodeValue::JSDefineKeyedOwnProperty,
+    IrOpcodeValue::JSSetNamedProperty,
+    IrOpcodeValue::JSSetPrototypeProperties,
+    IrOpcodeValue::JSDefineNamedOwnProperty,
+    IrOpcodeValue::JSStoreGlobal,
+    IrOpcodeValue::JSDefineKeyedOwnPropertyInLiteral,
+    IrOpcodeValue::JSStoreInArrayLiteral,
+    IrOpcodeValue::JSDeleteProperty,
+    IrOpcodeValue::JSHasProperty,
+    IrOpcodeValue::JSGetSuperConstructor,
+    IrOpcodeValue::JSFindNonDefaultConstructorOrConstruct,
+    IrOpcodeValue::JSHasContextExtension,
+    IrOpcodeValue::JSLoadContextNoCell,
+    IrOpcodeValue::JSLoadContext,
+    IrOpcodeValue::JSStoreContextNoCell,
+    IrOpcodeValue::JSStoreContext,
+    IrOpcodeValue::JSCreateFunctionContext,
+    IrOpcodeValue::JSCreateCatchContext,
+    IrOpcodeValue::JSCreateWithContext,
+    IrOpcodeValue::JSCreateBlockContext,
+    IrOpcodeValue::JSCall,
+    IrOpcodeValue::JSCallForwardVarargs,
+    IrOpcodeValue::JSCallWithArrayLike,
+    IrOpcodeValue::JSCallWithSpread,
+    IrOpcodeValue::JSWasmCall,
+    IrOpcodeValue::JSConstructForwardVarargs,
+    IrOpcodeValue::JSConstructForwardAllArgs,
+    IrOpcodeValue::JSConstruct,
+    IrOpcodeValue::JSConstructWithArrayLike,
+    IrOpcodeValue::JSConstructWithSpread,
+    IrOpcodeValue::JSAsyncFunctionAwait,
+    IrOpcodeValue::JSAsyncFunctionEnter,
+    IrOpcodeValue::JSAsyncFunctionReject,
+    IrOpcodeValue::JSAsyncFunctionResolve,
+    IrOpcodeValue::JSCallRuntime,
+    IrOpcodeValue::JSDetachContextCell,
+    IrOpcodeValue::JSForInEnumerate,
+    IrOpcodeValue::JSForInNext,
+    IrOpcodeValue::JSForInPrepare,
+    IrOpcodeValue::JSGetIterator,
+    IrOpcodeValue::JSForOfNext,
+    IrOpcodeValue::JSLoadMessage,
+    IrOpcodeValue::JSStoreMessage,
+    IrOpcodeValue::JSLoadModule,
+    IrOpcodeValue::JSStoreModule,
+    IrOpcodeValue::JSGetImportMeta,
+    IrOpcodeValue::JSGeneratorStore,
+    IrOpcodeValue::JSGeneratorRestoreContinuation,
+    IrOpcodeValue::JSGeneratorRestoreContextNoCell,
+    IrOpcodeValue::JSGeneratorRestoreRegister,
+    IrOpcodeValue::JSGeneratorRestoreInputOrDebugPos,
+    IrOpcodeValue::JSFulfillPromise,
+    IrOpcodeValue::JSPerformPromiseThen,
+    IrOpcodeValue::JSPromiseResolve,
+    IrOpcodeValue::JSRejectPromise,
+    IrOpcodeValue::JSResolvePromise,
+    IrOpcodeValue::JSStackCheck,
+    IrOpcodeValue::JSObjectIsArray,
+    IrOpcodeValue::JSRegExpTest,
+    IrOpcodeValue::JSDebugger,
 ]);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IrOpcodeTest_IsCommonOpcode_Test {
+pub struct IrOpcodeTestIsCommonOpcodeTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IrOpcodeTest_IsCommonOpcode_Test_vtable {
-    pub destroy: unsafe fn(*mut IrOpcodeTest_IsCommonOpcode_Test),
-    pub delete: unsafe fn(*mut IrOpcodeTest_IsCommonOpcode_Test),
-    pub SetUp: unsafe fn(*mut IrOpcodeTest_IsCommonOpcode_Test),
-    pub TearDown: unsafe fn(*mut IrOpcodeTest_IsCommonOpcode_Test),
-    pub TestBody: unsafe fn(*mut IrOpcodeTest_IsCommonOpcode_Test),
-    pub Setup: unsafe fn(*mut IrOpcodeTest_IsCommonOpcode_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static IrOpcodeTest_IsCommonOpcode_Test_VTABLE: rt::Const<(rt::VTable<IrOpcodeTest_IsCommonOpcode_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: IrOpcodeTest_IsCommonOpcode_Test_vtable {
-            destroy: IrOpcodeTest_IsCommonOpcode_Test::dtor,
-            delete: |p0| unsafe {
-                IrOpcodeTest_IsCommonOpcode_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: IrOpcodeTest_IsCommonOpcode_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl IrOpcodeTest_IsCommonOpcode_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const IrOpcodeTest_IsCommonOpcode_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        for opcode in rt::values_in(kOpcodes.p()) {
+impl IrOpcodeTestIsCommonOpcodeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        for opcode in rt::values_in(OPCODES.p()) {
             let mut opcode_done = false;
             while !opcode_done {
                 {
-                    rt::local!(gtest_trace_96, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_1, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_96,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             96,
-                            Message::op_shl_Value(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<7>(
+                            Message::shl_3::<IrOpcodeValue>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<7>(
                                         {
-                                            Message::ctor(t_1.p());
-                                            t_1.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"opcode\0"),
                                     ),
@@ -2471,32 +2439,32 @@ impl IrOpcodeTest_IsCommonOpcode_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_96 = rt::guard(gtest_trace_96);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !opcode_done {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::Compare_bool_bool(
+                            EqHelper::compare::<bool, bool>(
                                 &raw mut gtest_ar,
                                 c"IsCommonOpcode(opcode)".as_ptr(),
                                 c"IrOpcode::IsCommonOpcode(opcode)".as_ptr(),
-                                &IsCommonOpcode(opcode),
-                                &IrOpcode::IsCommonOpcode(opcode),
+                                &is_common_opcode(opcode),
+                                &IrOpcode::is_common_opcode(opcode),
                             );
                             let _gtest_ar = rt::guard(&raw mut gtest_ar);
                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                 {
-                                    rt::temp!(t_2, Message);
-                                    rt::temp!(t_4, AssertHelper);
-                                    Message::ctor(t_2.p());
-                                    let a_3 = t_2.live() as *const Message;
-                                    AssertHelper::ctor(
-                                        t_4.p(),
-                                        TestPartResult::kNonFatalFailure,
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct(
+                                        t_2.p(),
+                                        TestPartResultType::NonFatalFailure,
                                         c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                                         97,
                                         AssertionResult::failure_message(&raw const gtest_ar),
                                     );
-                                    AssertHelper::op_assign(t_4.live(), a_3);
+                                    AssertHelper::assign(t_2.live(), a);
                                 }
                             }
                         }
@@ -2508,25 +2476,25 @@ impl IrOpcodeTest_IsCommonOpcode_Test {
     }
 }
 
-pub static IrOpcodeTest_IsCommonOpcode_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_IrOpcodeTest_IsCommonOpcode_Test_test_info_() {
-    *IrOpcodeTest_IsCommonOpcode_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_08f7);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrIrOpcodeTestIsCommonOpcodeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IsCommonOpcode".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2537,91 +2505,89 @@ pub unsafe fn start_IrOpcodeTest_IsCommonOpcode_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 95,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 95,
             ),
-            unique_ptr_08f7::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IrOpcodeTest_IsCommonOpcode_Test>>(TestFactoryImpl::<
-                    IrOpcodeTest_IsCommonOpcode_Test,
-                >::internal_new_2a68f(
-                ));
+            UniquePtrIrOpcodeTestIsCommonOpcodeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<IrOpcodeTestIsCommonOpcodeTest>>(
+                    TestFactoryImplVtable::<IrOpcodeTestIsCommonOpcodeTest>::new_ir_opcode_test_is_common_opcode_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl IrOpcodeTest_IsCommonOpcode_Test {
+impl IrOpcodeTestIsCommonOpcodeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const IR_OPCODE_TEST_IS_COMMON_OPCODE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IrOpcodeTest_IsControlOpcode_Test {
+pub struct IrOpcodeTestIsCommonOpcodeTestVtable {
+    pub destroy: unsafe fn(*mut IrOpcodeTestIsCommonOpcodeTest),
+    pub delete: unsafe fn(*mut IrOpcodeTestIsCommonOpcodeTest),
+    pub set_up: unsafe fn(*mut IrOpcodeTestIsCommonOpcodeTest),
+    pub tear_down: unsafe fn(*mut IrOpcodeTestIsCommonOpcodeTest),
+    pub test_body: unsafe fn(*mut IrOpcodeTestIsCommonOpcodeTest),
+    pub setup: unsafe fn(*mut IrOpcodeTestIsCommonOpcodeTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static IR_OPCODE_TEST_IS_COMMON_OPCODE_TEST_VTABLE: rt::Const<(rt::VTable<IrOpcodeTestIsCommonOpcodeTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: IrOpcodeTestIsCommonOpcodeTestVtable {
+            destroy: IrOpcodeTestIsCommonOpcodeTest::destroy,
+            delete: |p0| unsafe {
+                IrOpcodeTestIsCommonOpcodeTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: IrOpcodeTestIsCommonOpcodeTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IrOpcodeTestIsControlOpcodeTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IrOpcodeTest_IsControlOpcode_Test_vtable {
-    pub destroy: unsafe fn(*mut IrOpcodeTest_IsControlOpcode_Test),
-    pub delete: unsafe fn(*mut IrOpcodeTest_IsControlOpcode_Test),
-    pub SetUp: unsafe fn(*mut IrOpcodeTest_IsControlOpcode_Test),
-    pub TearDown: unsafe fn(*mut IrOpcodeTest_IsControlOpcode_Test),
-    pub TestBody: unsafe fn(*mut IrOpcodeTest_IsControlOpcode_Test),
-    pub Setup: unsafe fn(*mut IrOpcodeTest_IsControlOpcode_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static IrOpcodeTest_IsControlOpcode_Test_VTABLE: rt::Const<
-    (rt::VTable<IrOpcodeTest_IsControlOpcode_Test_vtable>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: IrOpcodeTest_IsControlOpcode_Test_vtable {
-        destroy: IrOpcodeTest_IsControlOpcode_Test::dtor,
-        delete: |p0| unsafe {
-            IrOpcodeTest_IsControlOpcode_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: IrOpcodeTest_IsControlOpcode_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl IrOpcodeTest_IsControlOpcode_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const IrOpcodeTest_IsControlOpcode_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        for opcode in rt::values_in(kOpcodes.p()) {
+impl IrOpcodeTestIsControlOpcodeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        for opcode in rt::values_in(OPCODES.p()) {
             let mut opcode_done = false;
             while !opcode_done {
                 {
-                    rt::local!(gtest_trace_102, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_1, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_102,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             102,
-                            Message::op_shl_Value(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<7>(
+                            Message::shl_3::<IrOpcodeValue>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<7>(
                                         {
-                                            Message::ctor(t_1.p());
-                                            t_1.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"opcode\0"),
                                     ),
@@ -2631,32 +2597,32 @@ impl IrOpcodeTest_IsControlOpcode_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_102 = rt::guard(gtest_trace_102);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !opcode_done {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::Compare_bool_bool(
+                            EqHelper::compare::<bool, bool>(
                                 &raw mut gtest_ar,
                                 c"IsControlOpcode(opcode)".as_ptr(),
                                 c"IrOpcode::IsControlOpcode(opcode)".as_ptr(),
-                                &IsControlOpcode(opcode),
-                                &IrOpcode::IsControlOpcode(opcode),
+                                &is_control_opcode(opcode),
+                                &IrOpcode::is_control_opcode(opcode),
                             );
                             let _gtest_ar = rt::guard(&raw mut gtest_ar);
                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                 {
-                                    rt::temp!(t_2, Message);
-                                    rt::temp!(t_4, AssertHelper);
-                                    Message::ctor(t_2.p());
-                                    let a_3 = t_2.live() as *const Message;
-                                    AssertHelper::ctor(
-                                        t_4.p(),
-                                        TestPartResult::kNonFatalFailure,
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct(
+                                        t_2.p(),
+                                        TestPartResultType::NonFatalFailure,
                                         c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                                         103,
                                         AssertionResult::failure_message(&raw const gtest_ar),
                                     );
-                                    AssertHelper::op_assign(t_4.live(), a_3);
+                                    AssertHelper::assign(t_2.live(), a);
                                 }
                             }
                         }
@@ -2668,25 +2634,25 @@ impl IrOpcodeTest_IsControlOpcode_Test {
     }
 }
 
-pub static IrOpcodeTest_IsControlOpcode_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IR_OPCODE_TEST_IS_CONTROL_OPCODE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_IrOpcodeTest_IsControlOpcode_Test_test_info_() {
-    *IrOpcodeTest_IsControlOpcode_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_ir_opcode_test_is_control_opcode_test_test_info() {
+    *IR_OPCODE_TEST_IS_CONTROL_OPCODE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_91eb_e91eb);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrIrOpcodeTestIsControlOpcodeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IsControlOpcode".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2697,90 +2663,91 @@ pub unsafe fn start_IrOpcodeTest_IsControlOpcode_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 101,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 101,
             ),
-            __Cr_unique_ptr_91eb_e91eb::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IrOpcodeTest_IsControlOpcode_Test>>(TestFactoryImpl::<
-                    IrOpcodeTest_IsControlOpcode_Test,
-                >::internal_new_960f6(
-                ));
+            UniquePtrIrOpcodeTestIsControlOpcodeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<IrOpcodeTestIsControlOpcodeTest>>(
+                    TestFactoryImplVtable::<IrOpcodeTestIsControlOpcodeTest>::new_ir_opcode_test_is_control_opcode_test(
+                    ),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl IrOpcodeTest_IsControlOpcode_Test {
+impl IrOpcodeTestIsControlOpcodeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const IR_OPCODE_TEST_IS_CONTROL_OPCODE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IrOpcodeTest_IsJsOpcode_Test {
+pub struct IrOpcodeTestIsControlOpcodeTestVtable {
+    pub destroy: unsafe fn(*mut IrOpcodeTestIsControlOpcodeTest),
+    pub delete: unsafe fn(*mut IrOpcodeTestIsControlOpcodeTest),
+    pub set_up: unsafe fn(*mut IrOpcodeTestIsControlOpcodeTest),
+    pub tear_down: unsafe fn(*mut IrOpcodeTestIsControlOpcodeTest),
+    pub test_body: unsafe fn(*mut IrOpcodeTestIsControlOpcodeTest),
+    pub setup: unsafe fn(*mut IrOpcodeTestIsControlOpcodeTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static IR_OPCODE_TEST_IS_CONTROL_OPCODE_TEST_VTABLE: rt::Const<(
+    rt::VTable<IrOpcodeTestIsControlOpcodeTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: IrOpcodeTestIsControlOpcodeTestVtable {
+        destroy: IrOpcodeTestIsControlOpcodeTest::destroy,
+        delete: |p0| unsafe {
+            IrOpcodeTestIsControlOpcodeTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: IrOpcodeTestIsControlOpcodeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IrOpcodeTestIsJsOpcodeTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IrOpcodeTest_IsJsOpcode_Test_vtable {
-    pub destroy: unsafe fn(*mut IrOpcodeTest_IsJsOpcode_Test),
-    pub delete: unsafe fn(*mut IrOpcodeTest_IsJsOpcode_Test),
-    pub SetUp: unsafe fn(*mut IrOpcodeTest_IsJsOpcode_Test),
-    pub TearDown: unsafe fn(*mut IrOpcodeTest_IsJsOpcode_Test),
-    pub TestBody: unsafe fn(*mut IrOpcodeTest_IsJsOpcode_Test),
-    pub Setup: unsafe fn(*mut IrOpcodeTest_IsJsOpcode_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static IrOpcodeTest_IsJsOpcode_Test_VTABLE: rt::Const<(rt::VTable<IrOpcodeTest_IsJsOpcode_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: IrOpcodeTest_IsJsOpcode_Test_vtable {
-            destroy: IrOpcodeTest_IsJsOpcode_Test::dtor,
-            delete: |p0| unsafe {
-                IrOpcodeTest_IsJsOpcode_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: IrOpcodeTest_IsJsOpcode_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl IrOpcodeTest_IsJsOpcode_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const IrOpcodeTest_IsJsOpcode_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        for opcode in rt::values_in(kOpcodes.p()) {
+impl IrOpcodeTestIsJsOpcodeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        for opcode in rt::values_in(OPCODES.p()) {
             let mut opcode_done = false;
             while !opcode_done {
                 {
-                    rt::local!(gtest_trace_108, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_1, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_108,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             108,
-                            Message::op_shl_Value(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<7>(
+                            Message::shl_3::<IrOpcodeValue>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<7>(
                                         {
-                                            Message::ctor(t_1.p());
-                                            t_1.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"opcode\0"),
                                     ),
@@ -2790,32 +2757,32 @@ impl IrOpcodeTest_IsJsOpcode_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_108 = rt::guard(gtest_trace_108);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !opcode_done {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::Compare_bool_bool(
+                            EqHelper::compare::<bool, bool>(
                                 &raw mut gtest_ar,
                                 c"IsJsOpcode(opcode)".as_ptr(),
                                 c"IrOpcode::IsJsOpcode(opcode)".as_ptr(),
-                                &IsJsOpcode(opcode),
-                                &IrOpcode::IsJsOpcode(opcode),
+                                &is_js_opcode(opcode),
+                                &IrOpcode::is_js_opcode(opcode),
                             );
                             let _gtest_ar = rt::guard(&raw mut gtest_ar);
                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                 {
-                                    rt::temp!(t_2, Message);
-                                    rt::temp!(t_4, AssertHelper);
-                                    Message::ctor(t_2.p());
-                                    let a_3 = t_2.live() as *const Message;
-                                    AssertHelper::ctor(
-                                        t_4.p(),
-                                        TestPartResult::kNonFatalFailure,
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct(
+                                        t_2.p(),
+                                        TestPartResultType::NonFatalFailure,
                                         c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                                         109,
                                         AssertionResult::failure_message(&raw const gtest_ar),
                                     );
-                                    AssertHelper::op_assign(t_4.live(), a_3);
+                                    AssertHelper::assign(t_2.live(), a);
                                 }
                             }
                         }
@@ -2827,25 +2794,25 @@ impl IrOpcodeTest_IsJsOpcode_Test {
     }
 }
 
-pub static IrOpcodeTest_IsJsOpcode_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IR_OPCODE_TEST_IS_JS_OPCODE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_IrOpcodeTest_IsJsOpcode_Test_test_info_() {
-    *IrOpcodeTest_IsJsOpcode_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_ir_opcode_test_is_js_opcode_test_test_info() {
+    *IR_OPCODE_TEST_IS_JS_OPCODE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4487);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrIrOpcodeTestIsJsOpcodeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IsJsOpcode".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2856,91 +2823,89 @@ pub unsafe fn start_IrOpcodeTest_IsJsOpcode_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 107,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 107,
             ),
-            unique_ptr_4487::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IrOpcodeTest_IsJsOpcode_Test>>(TestFactoryImpl::<
-                    IrOpcodeTest_IsJsOpcode_Test,
-                >::internal_new_189dc(
-                ));
+            UniquePtrIrOpcodeTestIsJsOpcodeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<IrOpcodeTestIsJsOpcodeTest>>(
+                    TestFactoryImplVtable::<IrOpcodeTestIsJsOpcodeTest>::new_ir_opcode_test_is_js_opcode_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl IrOpcodeTest_IsJsOpcode_Test {
+impl IrOpcodeTestIsJsOpcodeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const IR_OPCODE_TEST_IS_JS_OPCODE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IrOpcodeTest_IsConstantOpcode_Test {
+pub struct IrOpcodeTestIsJsOpcodeTestVtable {
+    pub destroy: unsafe fn(*mut IrOpcodeTestIsJsOpcodeTest),
+    pub delete: unsafe fn(*mut IrOpcodeTestIsJsOpcodeTest),
+    pub set_up: unsafe fn(*mut IrOpcodeTestIsJsOpcodeTest),
+    pub tear_down: unsafe fn(*mut IrOpcodeTestIsJsOpcodeTest),
+    pub test_body: unsafe fn(*mut IrOpcodeTestIsJsOpcodeTest),
+    pub setup: unsafe fn(*mut IrOpcodeTestIsJsOpcodeTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static IR_OPCODE_TEST_IS_JS_OPCODE_TEST_VTABLE: rt::Const<(rt::VTable<IrOpcodeTestIsJsOpcodeTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: IrOpcodeTestIsJsOpcodeTestVtable {
+            destroy: IrOpcodeTestIsJsOpcodeTest::destroy,
+            delete: |p0| unsafe {
+                IrOpcodeTestIsJsOpcodeTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: IrOpcodeTestIsJsOpcodeTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IrOpcodeTestIsConstantOpcodeTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IrOpcodeTest_IsConstantOpcode_Test_vtable {
-    pub destroy: unsafe fn(*mut IrOpcodeTest_IsConstantOpcode_Test),
-    pub delete: unsafe fn(*mut IrOpcodeTest_IsConstantOpcode_Test),
-    pub SetUp: unsafe fn(*mut IrOpcodeTest_IsConstantOpcode_Test),
-    pub TearDown: unsafe fn(*mut IrOpcodeTest_IsConstantOpcode_Test),
-    pub TestBody: unsafe fn(*mut IrOpcodeTest_IsConstantOpcode_Test),
-    pub Setup: unsafe fn(*mut IrOpcodeTest_IsConstantOpcode_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static IrOpcodeTest_IsConstantOpcode_Test_VTABLE: rt::Const<(
-    rt::VTable<IrOpcodeTest_IsConstantOpcode_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: IrOpcodeTest_IsConstantOpcode_Test_vtable {
-        destroy: IrOpcodeTest_IsConstantOpcode_Test::dtor,
-        delete: |p0| unsafe {
-            IrOpcodeTest_IsConstantOpcode_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: IrOpcodeTest_IsConstantOpcode_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl IrOpcodeTest_IsConstantOpcode_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const IrOpcodeTest_IsConstantOpcode_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        for opcode in rt::values_in(kOpcodes.p()) {
+impl IrOpcodeTestIsConstantOpcodeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        for opcode in rt::values_in(OPCODES.p()) {
             let mut opcode_done = false;
             while !opcode_done {
                 {
-                    rt::local!(gtest_trace_114, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_1, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_114,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             114,
-                            Message::op_shl_Value(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<7>(
+                            Message::shl_3::<IrOpcodeValue>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<7>(
                                         {
-                                            Message::ctor(t_1.p());
-                                            t_1.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"opcode\0"),
                                     ),
@@ -2950,32 +2915,32 @@ impl IrOpcodeTest_IsConstantOpcode_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_114 = rt::guard(gtest_trace_114);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !opcode_done {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::Compare_bool_bool(
+                            EqHelper::compare::<bool, bool>(
                                 &raw mut gtest_ar,
                                 c"IsConstantOpcode(opcode)".as_ptr(),
                                 c"IrOpcode::IsConstantOpcode(opcode)".as_ptr(),
-                                &IsConstantOpcode(opcode),
-                                &IrOpcode::IsConstantOpcode(opcode),
+                                &is_constant_opcode(opcode),
+                                &IrOpcode::is_constant_opcode(opcode),
                             );
                             let _gtest_ar = rt::guard(&raw mut gtest_ar);
                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                 {
-                                    rt::temp!(t_2, Message);
-                                    rt::temp!(t_4, AssertHelper);
-                                    Message::ctor(t_2.p());
-                                    let a_3 = t_2.live() as *const Message;
-                                    AssertHelper::ctor(
-                                        t_4.p(),
-                                        TestPartResult::kNonFatalFailure,
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct(
+                                        t_2.p(),
+                                        TestPartResultType::NonFatalFailure,
                                         c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                                         115,
                                         AssertionResult::failure_message(&raw const gtest_ar),
                                     );
-                                    AssertHelper::op_assign(t_4.live(), a_3);
+                                    AssertHelper::assign(t_2.live(), a);
                                 }
                             }
                         }
@@ -2987,25 +2952,25 @@ impl IrOpcodeTest_IsConstantOpcode_Test {
     }
 }
 
-pub static IrOpcodeTest_IsConstantOpcode_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IR_OPCODE_TEST_IS_CONSTANT_OPCODE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_IrOpcodeTest_IsConstantOpcode_Test_test_info_() {
-    *IrOpcodeTest_IsConstantOpcode_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_ir_opcode_test_is_constant_opcode_test_test_info() {
+    *IR_OPCODE_TEST_IS_CONSTANT_OPCODE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e18d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrIrOpcodeTestIsConstantOpcodeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IsConstantOpcode".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3016,91 +2981,88 @@ pub unsafe fn start_IrOpcodeTest_IsConstantOpcode_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 113,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 113,
             ),
-            unique_ptr_e18d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IrOpcodeTest_IsConstantOpcode_Test>>(TestFactoryImpl::<
-                    IrOpcodeTest_IsConstantOpcode_Test,
-                >::internal_new_11ecc(
-                ));
+            UniquePtrIrOpcodeTestIsConstantOpcodeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<IrOpcodeTestIsConstantOpcodeTest>>(TestFactoryImplVtable::<IrOpcodeTestIsConstantOpcodeTest>::new_ir_opcode_test_is_constant_opcode_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl IrOpcodeTest_IsConstantOpcode_Test {
+impl IrOpcodeTestIsConstantOpcodeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const IR_OPCODE_TEST_IS_CONSTANT_OPCODE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IrOpcodeTest_IsComparisonOpcode_Test {
-    pub base: Test,
+pub struct IrOpcodeTestIsConstantOpcodeTestVtable {
+    pub destroy: unsafe fn(*mut IrOpcodeTestIsConstantOpcodeTest),
+    pub delete: unsafe fn(*mut IrOpcodeTestIsConstantOpcodeTest),
+    pub set_up: unsafe fn(*mut IrOpcodeTestIsConstantOpcodeTest),
+    pub tear_down: unsafe fn(*mut IrOpcodeTestIsConstantOpcodeTest),
+    pub test_body: unsafe fn(*mut IrOpcodeTestIsConstantOpcodeTest),
+    pub setup: unsafe fn(*mut IrOpcodeTestIsConstantOpcodeTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IrOpcodeTest_IsComparisonOpcode_Test_vtable {
-    pub destroy: unsafe fn(*mut IrOpcodeTest_IsComparisonOpcode_Test),
-    pub delete: unsafe fn(*mut IrOpcodeTest_IsComparisonOpcode_Test),
-    pub SetUp: unsafe fn(*mut IrOpcodeTest_IsComparisonOpcode_Test),
-    pub TearDown: unsafe fn(*mut IrOpcodeTest_IsComparisonOpcode_Test),
-    pub TestBody: unsafe fn(*mut IrOpcodeTest_IsComparisonOpcode_Test),
-    pub Setup: unsafe fn(*mut IrOpcodeTest_IsComparisonOpcode_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static IrOpcodeTest_IsComparisonOpcode_Test_VTABLE: rt::Const<(
-    rt::VTable<IrOpcodeTest_IsComparisonOpcode_Test_vtable>,
+pub static IR_OPCODE_TEST_IS_CONSTANT_OPCODE_TEST_VTABLE: rt::Const<(
+    rt::VTable<IrOpcodeTestIsConstantOpcodeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: IrOpcodeTest_IsComparisonOpcode_Test_vtable {
-        destroy: IrOpcodeTest_IsComparisonOpcode_Test::dtor,
+    slots: IrOpcodeTestIsConstantOpcodeTestVtable {
+        destroy: IrOpcodeTestIsConstantOpcodeTest::destroy,
         delete: |p0| unsafe {
-            IrOpcodeTest_IsComparisonOpcode_Test::dtor(p0);
+            IrOpcodeTestIsConstantOpcodeTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: IrOpcodeTest_IsComparisonOpcode_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: IrOpcodeTestIsConstantOpcodeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl IrOpcodeTest_IsComparisonOpcode_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const IrOpcodeTest_IsComparisonOpcode_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IrOpcodeTestIsComparisonOpcodeTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        for opcode in rt::values_in(kOpcodes.p()) {
+impl IrOpcodeTestIsComparisonOpcodeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        for opcode in rt::values_in(OPCODES.p()) {
             let mut opcode_done = false;
             while !opcode_done {
                 {
-                    rt::local!(gtest_trace_120, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_1, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_120,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             120,
-                            Message::op_shl_Value(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<7>(
+                            Message::shl_3::<IrOpcodeValue>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<7>(
                                         {
-                                            Message::ctor(t_1.p());
-                                            t_1.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"opcode\0"),
                                     ),
@@ -3110,32 +3072,32 @@ impl IrOpcodeTest_IsComparisonOpcode_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_120 = rt::guard(gtest_trace_120);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !opcode_done {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::Compare_bool_bool(
+                            EqHelper::compare::<bool, bool>(
                                 &raw mut gtest_ar,
                                 c"IsComparisonOpcode(opcode)".as_ptr(),
                                 c"IrOpcode::IsComparisonOpcode(opcode)".as_ptr(),
-                                &IsComparisonOpcode(opcode),
-                                &IrOpcode::IsComparisonOpcode(opcode),
+                                &is_comparison_opcode(opcode),
+                                &IrOpcode::is_comparison_opcode(opcode),
                             );
                             let _gtest_ar = rt::guard(&raw mut gtest_ar);
                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                 {
-                                    rt::temp!(t_2, Message);
-                                    rt::temp!(t_4, AssertHelper);
-                                    Message::ctor(t_2.p());
-                                    let a_3 = t_2.live() as *const Message;
-                                    AssertHelper::ctor(
-                                        t_4.p(),
-                                        TestPartResult::kNonFatalFailure,
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct(
+                                        t_2.p(),
+                                        TestPartResultType::NonFatalFailure,
                                         c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                                         121,
                                         AssertionResult::failure_message(&raw const gtest_ar),
                                     );
-                                    AssertHelper::op_assign(t_4.live(), a_3);
+                                    AssertHelper::assign(t_2.live(), a);
                                 }
                             }
                         }
@@ -3147,25 +3109,25 @@ impl IrOpcodeTest_IsComparisonOpcode_Test {
     }
 }
 
-pub static IrOpcodeTest_IsComparisonOpcode_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IR_OPCODE_TEST_IS_COMPARISON_OPCODE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_IrOpcodeTest_IsComparisonOpcode_Test_test_info_() {
-    *IrOpcodeTest_IsComparisonOpcode_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_ir_opcode_test_is_comparison_opcode_test_test_info() {
+    *IR_OPCODE_TEST_IS_COMPARISON_OPCODE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_5c06_15c06);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrIrOpcodeTestIsComparisonOpcodeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IsComparisonOpcode".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3176,91 +3138,88 @@ pub unsafe fn start_IrOpcodeTest_IsComparisonOpcode_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 119,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 119,
             ),
-            __Cr_unique_ptr_5c06_15c06::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<IrOpcodeTest_IsComparisonOpcode_Test>>(TestFactoryImpl::<
-                        IrOpcodeTest_IsComparisonOpcode_Test,
-                    >::internal_new_f7474(
-                    ));
+            UniquePtrIrOpcodeTestIsComparisonOpcodeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<IrOpcodeTestIsComparisonOpcodeTest>>(TestFactoryImplVtable::<IrOpcodeTestIsComparisonOpcodeTest>::new_ir_opcode_test_is_comparison_opcode_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl IrOpcodeTest_IsComparisonOpcode_Test {
+impl IrOpcodeTestIsComparisonOpcodeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const IR_OPCODE_TEST_IS_COMPARISON_OPCODE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IrOpcodeTest_Mnemonic_Test {
+pub struct IrOpcodeTestIsComparisonOpcodeTestVtable {
+    pub destroy: unsafe fn(*mut IrOpcodeTestIsComparisonOpcodeTest),
+    pub delete: unsafe fn(*mut IrOpcodeTestIsComparisonOpcodeTest),
+    pub set_up: unsafe fn(*mut IrOpcodeTestIsComparisonOpcodeTest),
+    pub tear_down: unsafe fn(*mut IrOpcodeTestIsComparisonOpcodeTest),
+    pub test_body: unsafe fn(*mut IrOpcodeTestIsComparisonOpcodeTest),
+    pub setup: unsafe fn(*mut IrOpcodeTestIsComparisonOpcodeTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static IR_OPCODE_TEST_IS_COMPARISON_OPCODE_TEST_VTABLE: rt::Const<(
+    rt::VTable<IrOpcodeTestIsComparisonOpcodeTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: IrOpcodeTestIsComparisonOpcodeTestVtable {
+        destroy: IrOpcodeTestIsComparisonOpcodeTest::destroy,
+        delete: |p0| unsafe {
+            IrOpcodeTestIsComparisonOpcodeTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: IrOpcodeTestIsComparisonOpcodeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IrOpcodeTestMnemonicTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IrOpcodeTest_Mnemonic_Test_vtable {
-    pub destroy: unsafe fn(*mut IrOpcodeTest_Mnemonic_Test),
-    pub delete: unsafe fn(*mut IrOpcodeTest_Mnemonic_Test),
-    pub SetUp: unsafe fn(*mut IrOpcodeTest_Mnemonic_Test),
-    pub TearDown: unsafe fn(*mut IrOpcodeTest_Mnemonic_Test),
-    pub TestBody: unsafe fn(*mut IrOpcodeTest_Mnemonic_Test),
-    pub Setup: unsafe fn(*mut IrOpcodeTest_Mnemonic_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static IrOpcodeTest_Mnemonic_Test_VTABLE: rt::Const<(rt::VTable<IrOpcodeTest_Mnemonic_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: IrOpcodeTest_Mnemonic_Test_vtable {
-            destroy: IrOpcodeTest_Mnemonic_Test::dtor,
-            delete: |p0| unsafe {
-                IrOpcodeTest_Mnemonic_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: IrOpcodeTest_Mnemonic_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl IrOpcodeTest_Mnemonic_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const IrOpcodeTest_Mnemonic_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        for opcode in rt::values_in(kOpcodes.p()) {
+impl IrOpcodeTestMnemonicTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        for opcode in rt::values_in(OPCODES.p()) {
             let mut opcode_done = false;
             while !opcode_done {
                 {
-                    rt::local!(gtest_trace_126, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_1, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_126,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             126,
-                            Message::op_shl_Value(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<7>(
+                            Message::shl_3::<IrOpcodeValue>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<7>(
                                         {
-                                            Message::ctor(t_1.p());
-                                            t_1.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"opcode\0"),
                                     ),
@@ -3270,32 +3229,32 @@ impl IrOpcodeTest_Mnemonic_Test {
                             ),
                         );
                     }
-                    let _gtest_trace_126 = rt::guard(gtest_trace_126);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !opcode_done {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            CmpHelperSTREQ(
+                            cmp_helper_streq(
                                 &raw mut gtest_ar,
                                 c"kMnemonics[opcode]".as_ptr(),
                                 c"IrOpcode::Mnemonic(opcode)".as_ptr(),
-                                *(kMnemonics.p() as *const *const i8).offset(opcode as isize),
-                                IrOpcode::Mnemonic(opcode),
+                                *(MNEMONICS.p() as *const *const i8).offset(opcode as isize),
+                                IrOpcode::mnemonic(opcode),
                             );
                             let _gtest_ar = rt::guard(&raw mut gtest_ar);
                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                 {
-                                    rt::temp!(t_2, Message);
-                                    rt::temp!(t_4, AssertHelper);
-                                    Message::ctor(t_2.p());
-                                    let a_3 = t_2.live() as *const Message;
-                                    AssertHelper::ctor(
-                                        t_4.p(),
-                                        TestPartResult::kNonFatalFailure,
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct(
+                                        t_2.p(),
+                                        TestPartResultType::NonFatalFailure,
                                         c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                                         127,
                                         AssertionResult::failure_message(&raw const gtest_ar),
                                     );
-                                    AssertHelper::op_assign(t_4.live(), a_3);
+                                    AssertHelper::assign(t_2.live(), a);
                                 }
                             }
                         }
@@ -3307,56 +3266,90 @@ impl IrOpcodeTest_Mnemonic_Test {
     }
 }
 
-pub static IrOpcodeTest_Mnemonic_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IR_OPCODE_TEST_MNEMONIC_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_IrOpcodeTest_Mnemonic_Test_test_info_() {
-    *IrOpcodeTest_Mnemonic_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ed91);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Mnemonic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+pub unsafe fn start_ir_opcode_test_mnemonic_test_test_info() {
+    *IR_OPCODE_TEST_MNEMONIC_TEST_TEST_INFO.start() =
+        {
+            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, UniquePtrIrOpcodeTestMnemonicTest);
+            <basic_string<i8>>::construct_with_s(t.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            make_and_register_test_info(
+                t.live(),
+                c"Mnemonic".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::construct(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::construct_with_s(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        125,
+                    );
+                    t_2.live()
+                },
+                get_test_type_id(),
+                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                    c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                     125,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                125,
-            ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                125,
-            ),
-            unique_ptr_ed91::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IrOpcodeTest_Mnemonic_Test>>(TestFactoryImpl::<
-                    IrOpcodeTest_Mnemonic_Test,
-                >::internal_new_27733(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                    c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
+                    125,
+                ),
+                UniquePtrIrOpcodeTestMnemonicTest::release({
+                    *t_4.p() = make_unique::<TestFactoryImplVtable<IrOpcodeTestMnemonicTest>>(
+                        TestFactoryImplVtable::<IrOpcodeTestMnemonicTest>::new_ir_opcode_test_mnemonic_test(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
-impl IrOpcodeTest_Mnemonic_Test {
+impl IrOpcodeTestMnemonicTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const IR_OPCODE_TEST_MNEMONIC_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IrOpcodeTestMnemonicTestVtable {
+    pub destroy: unsafe fn(*mut IrOpcodeTestMnemonicTest),
+    pub delete: unsafe fn(*mut IrOpcodeTestMnemonicTest),
+    pub set_up: unsafe fn(*mut IrOpcodeTestMnemonicTest),
+    pub tear_down: unsafe fn(*mut IrOpcodeTestMnemonicTest),
+    pub test_body: unsafe fn(*mut IrOpcodeTestMnemonicTest),
+    pub setup: unsafe fn(*mut IrOpcodeTestMnemonicTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static IR_OPCODE_TEST_MNEMONIC_TEST_VTABLE: rt::Const<(rt::VTable<IrOpcodeTestMnemonicTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: IrOpcodeTestMnemonicTestVtable {
+            destroy: IrOpcodeTestMnemonicTest::destroy,
+            delete: |p0| unsafe {
+                IrOpcodeTestMnemonicTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: IrOpcodeTestMnemonicTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));

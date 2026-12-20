@@ -4,364 +4,364 @@
 //
 // From test/unittests/regexp/regexp-grammar.h
 
-use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::InGrammarImpl_PatternNode;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::InGrammarImpl;
 
-pub static kStrLiteral0: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"$".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL0: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"$".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral14: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"&&".as_ptr(),
-        __size_: 2,
+pub static STR_LITERAL14: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"&&".as_ptr(),
+        __size: 2,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral43: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"(".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL43: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"(".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral38: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"(?!".as_ptr(),
-        __size_: 3,
+pub static STR_LITERAL38: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"(?!".as_ptr(),
+        __size: 3,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral44: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"(?:".as_ptr(),
-        __size_: 3,
+pub static STR_LITERAL44: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"(?:".as_ptr(),
+        __size: 3,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral40: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"(?<!".as_ptr(),
-        __size_: 4,
+pub static STR_LITERAL40: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"(?<!".as_ptr(),
+        __size: 4,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral39: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"(?<=".as_ptr(),
-        __size_: 4,
+pub static STR_LITERAL39: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"(?<=".as_ptr(),
+        __size: 4,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral36: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"(?=".as_ptr(),
-        __size_: 3,
+pub static STR_LITERAL36: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"(?=".as_ptr(),
+        __size: 3,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral37: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c")".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL37: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c")".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral41: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c",".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL41: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c",".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral8: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"-".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL8: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"-".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral50: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"--".as_ptr(),
-        __size_: 2,
+pub static STR_LITERAL50: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"--".as_ptr(),
+        __size: 2,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral2: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c".".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL2: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c".".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral7: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"/".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL7: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"/".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral3: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"0".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL3: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"0".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral5: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"<".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL5: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"<".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral48: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"=".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL48: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"=".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral6: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c">".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL6: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c">".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral4: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"?".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL4: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"?".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral35: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"B".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL35: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"B".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral9: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL9: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral47: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"\\\\u".as_ptr(),
-        __size_: 3,
+pub static STR_LITERAL47: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"\\\\u".as_ptr(),
+        __size: 3,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral10: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"]".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL10: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"]".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral49: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"^".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL49: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"^".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral1: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"_".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL1: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"_".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral11: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"b".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL11: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"b".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral46: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"c".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL46: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"c".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral45: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"k".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL45: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"k".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral12: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"q{".as_ptr(),
-        __size_: 2,
+pub static STR_LITERAL12: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"q{".as_ptr(),
+        __size: 2,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral33: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"u".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL33: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"u".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral34: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"u{".as_ptr(),
-        __size_: 2,
+pub static STR_LITERAL34: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"u{".as_ptr(),
+        __size: 2,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral42: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"{".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL42: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"{".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrLiteral13: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"}".as_ptr(),
-        __size_: 1,
+pub static STR_LITERAL13: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"}".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet0: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c".".as_ptr(),
-        __size_: 1,
+pub static STR_CHAR_SET0: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c".".as_ptr(),
+        __size: 1,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet17: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[&!#%,:;<=>@`~-]".as_ptr(),
-        __size_: 16,
+pub static STR_CHAR_SET17: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[&!#%,:;<=>@`~-]".as_ptr(),
+        __size: 16,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet9: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[*+?]".as_ptr(),
-        __size_: 5,
+pub static STR_CHAR_SET9: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[*+?]".as_ptr(),
+        __size: 5,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet5: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[0-9]".as_ptr(),
-        __size_: 5,
+pub static STR_CHAR_SET5: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[0-9]".as_ptr(),
+        __size: 5,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet7: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[0-9a-fA-F]".as_ptr(),
-        __size_: 11,
+pub static STR_CHAR_SET7: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[0-9a-fA-F]".as_ptr(),
+        __size: 11,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet6: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[1-9]".as_ptr(),
-        __size_: 5,
+pub static STR_CHAR_SET6: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[1-9]".as_ptr(),
+        __size: 5,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet15: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[\\\\]".as_ptr(),
-        __size_: 4,
+pub static STR_CHAR_SET15: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[\\\\]".as_ptr(),
+        __size: 4,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet2: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[\\p{Lu}\\p{Ll}\\p{Lt}\\p{Lm}\\p{Lo}\\p{Nl}\\p{Mn}\\p{Mc}\\p{Nd}\\p{Pc}]".as_ptr(),
-        __size_: 62,
+pub static STR_CHAR_SET2: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[\\p{Lu}\\p{Ll}\\p{Lt}\\p{Lm}\\p{Lo}\\p{Nl}\\p{Mn}\\p{Mc}\\p{Nd}\\p{Pc}]".as_ptr(),
+        __size: 62,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet1: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[\\p{Lu}\\p{Ll}\\p{Lt}\\p{Lm}\\p{Lo}\\p{Nl}]".as_ptr(),
-        __size_: 38,
+pub static STR_CHAR_SET1: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[\\p{Lu}\\p{Ll}\\p{Lt}\\p{Lm}\\p{Lo}\\p{Nl}]".as_ptr(),
+        __size: 38,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet3: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[\\x{200C}\\x{200D}]".as_ptr(),
-        __size_: 18,
+pub static STR_CHAR_SET3: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[\\x{200C}\\x{200D}]".as_ptr(),
+        __size: 18,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet12: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[\\x{D800}-\\x{DBFF}]".as_ptr(),
-        __size_: 19,
+pub static STR_CHAR_SET12: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[\\x{D800}-\\x{DBFF}]".as_ptr(),
+        __size: 19,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet13: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[\\x{DC00}-\\x{DFFF}]".as_ptr(),
-        __size_: 19,
+pub static STR_CHAR_SET13: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[\\x{DC00}-\\x{DFFF}]".as_ptr(),
+        __size: 19,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet10: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[^$\\\\.*+?()[\\]{}|]".as_ptr(),
-        __size_: 18,
+pub static STR_CHAR_SET10: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[^$\\\\.*+?()[\\]{}|]".as_ptr(),
+        __size: 18,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet8: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[^$]".as_ptr(),
-        __size_: 4,
+pub static STR_CHAR_SET8: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[^$]".as_ptr(),
+        __size: 4,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet4: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[a-zA-Z]".as_ptr(),
-        __size_: 8,
+pub static STR_CHAR_SET4: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[a-zA-Z]".as_ptr(),
+        __size: 8,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet14: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[dDsSwW]".as_ptr(),
-        __size_: 8,
+pub static STR_CHAR_SET14: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[dDsSwW]".as_ptr(),
+        __size: 8,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet11: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[fnrtv]".as_ptr(),
-        __size_: 7,
+pub static STR_CHAR_SET11: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[fnrtv]".as_ptr(),
+        __size: 7,
         _of: std::marker::PhantomData,
     });
 
-pub static kStrCharSet18: rt::Const<basic_string_view<i8, char_traits_i8>> =
-    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
-        __data_: c"[pP]".as_ptr(),
-        __size_: 4,
+pub static STR_CHAR_SET18: rt::Const<basic_string_view<i8, CharTraitsI8>> =
+    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
+        __data: c"[pP]".as_ptr(),
+        __size: 4,
         _of: std::marker::PhantomData,
     });
 
@@ -1446,4 +1446,4 @@ pub struct CharSet18 {
 }
 
 #[inline]
-pub unsafe fn InPatternGrammar(ret: *mut InGrammarImpl_PatternNode) { *ret = InGrammarImpl_PatternNode::new(); }
+pub unsafe fn in_pattern_grammar(ret: *mut InGrammarImpl) { *ret = InGrammarImpl::new(); }

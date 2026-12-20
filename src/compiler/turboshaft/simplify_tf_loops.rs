@@ -4,98 +4,15 @@
 //
 // From src/compiler/turboshaft/simplify-tf-loops.cc, src/compiler/turboshaft/simplify-tf-loops.h
 
-use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_b0ac7};
-use crate::src::compiler::common_operator::{CommonOperatorBuilder, PhiRepresentationOf};
+use crate::src::base::small_vector::SmallVector;
+use crate::src::compiler::common_operator::{CommonOperatorBuilder, phi_representation_of};
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, Reducer, Reduction};
 use crate::src::compiler::machine_graph::MachineGraph;
-use crate::src::compiler::node::{Edge, Node, Node_UseEdges_iterator};
+use crate::src::compiler::node::{Edge, Node, UseEdgesIterator};
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::IrOpcode;
+use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::turbofan_graph::TFGraph;
-
-impl SimplifyTFLoops {
-    pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        if Node::opcode(node) != IrOpcode::kLoop {
-            return Reducer::NoChange();
-        }
-        if Node::InputCount(node) <= 2 {
-            return Reducer::NoChange();
-        }
-        let new_loop = TFGraph::NewNode_Node_ptr_Node_ptr(
-            MachineGraph::graph((*this).mcgraph_),
-            CommonOperatorBuilder::Loop(MachineGraph::common((*this).mcgraph_), 2, &FeedbackSource::new()),
-            Node::InputAt(node, 0),
-            node,
-        );
-        Node::RemoveInput(node, 0);
-        NodeProperties::ChangeOp(
-            node,
-            CommonOperatorBuilder::Merge(MachineGraph::common((*this).mcgraph_), Node::InputCount(node)),
-        );
-        rt::local!(control_uses, base_SmallVector_fb147<Edge, 4>);
-        <base_SmallVector_fb147<Edge, 4>>::ctor::<{ base_kInlineSize_b0ac7 }>(control_uses);
-        let _control_uses = rt::guard(control_uses);
-        let range_1 = Node::use_edges(node);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            'next: {
-                let mut edge = begin_1.op_deref();
-                let use_ = edge.from();
-                if !NodeProperties::IsPhi(use_) {
-                    <base_SmallVector_fb147<Edge, 4>>::base_emplace_back_T_219_b70d1(control_uses, &raw mut edge);
-                    break 'next;
-                }
-                let dominating_input = Node::InputAt(use_, 0);
-                Node::RemoveInput(use_, 0);
-                NodeProperties::ChangeOp(
-                    use_,
-                    if Node::opcode(use_) == IrOpcode::kPhi {
-                        CommonOperatorBuilder::Phi(
-                            MachineGraph::common((*this).mcgraph_),
-                            PhiRepresentationOf(Node::op(use_)),
-                            Node::InputCount(use_).wrapping_sub(1),
-                        )
-                    } else {
-                        CommonOperatorBuilder::EffectPhi(
-                            MachineGraph::common((*this).mcgraph_),
-                            Node::InputCount(use_).wrapping_sub(1),
-                        )
-                    },
-                );
-                let new_phi = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    MachineGraph::graph((*this).mcgraph_),
-                    if Node::opcode(use_) == IrOpcode::kPhi {
-                        CommonOperatorBuilder::Phi(
-                            MachineGraph::common((*this).mcgraph_),
-                            PhiRepresentationOf(Node::op(use_)),
-                            2,
-                        )
-                    } else {
-                        CommonOperatorBuilder::EffectPhi(MachineGraph::common((*this).mcgraph_), 2)
-                    },
-                    dominating_input,
-                    use_,
-                    new_loop,
-                );
-                AdvancedReducer::ReplaceWithValue(this as *mut AdvancedReducer, use_, new_phi, new_phi, new_phi);
-                // Restore the use <- new_phi edge we just broke.
-                Node::ReplaceInput(new_phi, 1, use_);
-            }
-            Node_UseEdges_iterator::op_inc(&raw mut begin_1);
-        }
-        for edge in rt::values(
-            <base_SmallVector_fb147<Edge, 4>>::begin(control_uses),
-            <base_SmallVector_fb147<Edge, 4>>::end(control_uses),
-        ) {
-            if edge.from() != new_loop {
-                Node::ReplaceInput(edge.from(), edge.index(), new_loop);
-            }
-        }
-        Reducer::NoChange()
-    }
-}
 
 /// Constrain loop nodes to have at most two inputs, by introducing additional
 /// merges as needed.
@@ -103,38 +20,116 @@ impl SimplifyTFLoops {
 #[derive(Clone, Copy)]
 pub struct SimplifyTFLoops {
     pub base: AdvancedReducer,
-    pub mcgraph_: *mut MachineGraph,
+    pub mcgraph: *mut MachineGraph,
+}
+
+impl SimplifyTFLoops {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { AdvancedReducer::destroy(this as *mut AdvancedReducer); }
+
+    #[inline]
+    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"SimplifyTFLoops".as_ptr() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SimplifyTFLoops_vtable {
+pub struct SimplifyTFLoopsVtable {
     pub destroy: unsafe fn(*mut SimplifyTFLoops),
     pub delete: unsafe fn(*mut SimplifyTFLoops),
     pub reducer_name: unsafe fn(*const SimplifyTFLoops) -> *const i8,
-    pub Finalize: unsafe fn(*mut SimplifyTFLoops),
-    pub Reduce: unsafe fn(*mut SimplifyTFLoops, *mut Node) -> Reduction,
+    pub finalize: unsafe fn(*mut SimplifyTFLoops),
+    pub reduce: unsafe fn(*mut SimplifyTFLoops, *mut Node) -> Reduction,
 }
 
-pub static SimplifyTFLoops_VTABLE: rt::Const<(rt::VTable<SimplifyTFLoops_vtable>,)> = rt::Const::new((rt::VTable {
+pub static SIMPLIFY_TF_LOOPS_VTABLE: rt::Const<(rt::VTable<SimplifyTFLoopsVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SimplifyTFLoops_vtable {
-        destroy: SimplifyTFLoops::dtor,
+    slots: SimplifyTFLoopsVtable {
+        destroy: SimplifyTFLoops::destroy,
         delete: |p0| unsafe {
-            SimplifyTFLoops::dtor(p0);
+            SimplifyTFLoops::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         reducer_name: SimplifyTFLoops::reducer_name,
-        Finalize: |p0| unsafe { Reducer::Finalize(p0 as *mut Reducer) },
-        Reduce: SimplifyTFLoops::Reduce,
+        finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
+        reduce: SimplifyTFLoops::reduce,
     },
 },));
 
 impl SimplifyTFLoops {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { AdvancedReducer::dtor(this as *mut AdvancedReducer); }
-
-    #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"SimplifyTFLoops".as_ptr() }
+    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
+        if !matches!(Node::opcode(node), IrOpcodeValue::Loop) {
+            return Reducer::no_change();
+        }
+        if Node::input_count(node) <= 2 {
+            return Reducer::no_change();
+        }
+        let new_loop = TFGraph::new_node_node_operator_node(
+            MachineGraph::graph((*this).mcgraph),
+            CommonOperatorBuilder::loop_(MachineGraph::common((*this).mcgraph), 2, &FeedbackSource::new()),
+            Node::input_at(node, 0),
+            node,
+        );
+        Node::remove_input(node, 0);
+        NodeProperties::change_op(
+            node,
+            CommonOperatorBuilder::merge(MachineGraph::common((*this).mcgraph), Node::input_count(node)),
+        );
+        rt::object!(SmallVector<Edge, 4>, control_uses = <SmallVector<Edge, 4>>::construct_5());
+        let range = Node::use_edges(node);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            'next: {
+                let mut edge = begin.deref();
+                let use_ = edge.from();
+                if !NodeProperties::is_phi(use_) {
+                    <SmallVector<Edge, 4>>::emplace_back(control_uses, &raw mut edge);
+                    break 'next;
+                }
+                let dominating_input = Node::input_at(use_, 0);
+                Node::remove_input(use_, 0);
+                NodeProperties::change_op(
+                    use_,
+                    if matches!(Node::opcode(use_), IrOpcodeValue::Phi) {
+                        CommonOperatorBuilder::phi(
+                            MachineGraph::common((*this).mcgraph),
+                            phi_representation_of(Node::op(use_)),
+                            Node::input_count(use_).wrapping_sub(1),
+                        )
+                    } else {
+                        CommonOperatorBuilder::effect_phi(
+                            MachineGraph::common((*this).mcgraph),
+                            Node::input_count(use_).wrapping_sub(1),
+                        )
+                    },
+                );
+                let new_phi = TFGraph::new_node_node_node_operator_3(
+                    MachineGraph::graph((*this).mcgraph),
+                    if matches!(Node::opcode(use_), IrOpcodeValue::Phi) {
+                        CommonOperatorBuilder::phi(
+                            MachineGraph::common((*this).mcgraph),
+                            phi_representation_of(Node::op(use_)),
+                            2,
+                        )
+                    } else {
+                        CommonOperatorBuilder::effect_phi(MachineGraph::common((*this).mcgraph), 2)
+                    },
+                    dominating_input,
+                    use_,
+                    new_loop,
+                );
+                AdvancedReducer::replace_with_value(this as *mut AdvancedReducer, use_, new_phi, new_phi, new_phi);
+                // Restore the use <- new_phi edge we just broke.
+                Node::replace_input(new_phi, 1, use_);
+            }
+            UseEdgesIterator::inc(&raw mut begin);
+        }
+        for edge in rt::values(<SmallVector<Edge, 4>>::begin(control_uses), <SmallVector<Edge, 4>>::end(control_uses)) {
+            if edge.from() != new_loop {
+                Node::replace_input(edge.from(), edge.index(), new_loop);
+            }
+        }
+        Reducer::no_change()
+    }
 }

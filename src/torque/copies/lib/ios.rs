@@ -7,9 +7,12 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/ios
+// From third_party/libc++/src/include/__ios/fpos.h, third_party/libc++/src/include/ios
 
-use crate::lib::ios::ios_base_TYPE_INFO;
+use crate::lib::ios::{IOS_BASE_TYPE_INFO, fpos};
 
-pub static ios_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"NSt4__Cr9basic_iosIcNS_11char_traitsIcEEEE", ios_base_TYPE_INFO.p()));
+#[inline]
+pub unsafe fn ne(__x: fpos, __y: fpos) -> bool { __x.to_i64() != __y.to_i64() }
+
+pub static BASIC_IOS_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(c"NSt4__Cr9basic_iosIcNS_11char_traitsIcEEEE", IOS_BASE_TYPE_INFO.p()));

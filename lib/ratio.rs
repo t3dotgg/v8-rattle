@@ -11,6 +11,6 @@
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ratio<const _Num: isize, const _Den: isize = 1> {
+pub struct ratio<const NUM: isize, const DEN: isize = 1> {
     pub _empty: u8,
 }

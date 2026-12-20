@@ -4,19 +4,21 @@
 //
 // From src/wasm/wasm-result.h
 
-use crate::lib::__utility::pair::pair_968c;
-use crate::src::wasm::wasm_result::{Result_, WasmError};
+use crate::lib::utility::PairWasmModuleSignatureStorage;
+use crate::src::wasm::wasm_result::{Result, WasmError};
 
-/// Either a result of type T, or a WasmError.
-impl rt::Destroy for Result_<pair_968c> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Result_<pair_968c>) { Result_::<pair_968c>::wasm_dtor_4d20c(this) }
+impl Result<PairWasmModuleSignatureStorage> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WasmError::destroy(&raw mut (*this).error);
+        PairWasmModuleSignatureStorage::destroy_4(&raw mut (*this).value);
+    }
 }
 
-impl Result_<pair_968c> {
-    #[inline]
-    pub unsafe fn wasm_dtor_4d20c(this: *mut Self) {
-        WasmError::dtor(&raw mut (*this).error_);
-        pair_968c::__Cr_dtor_e003a(&raw mut (*this).value_);
+/// Either a result of type T, or a WasmError.
+impl rt::Destroy for Result<PairWasmModuleSignatureStorage> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Result<PairWasmModuleSignatureStorage>) {
+        Result::<PairWasmModuleSignatureStorage>::destroy(this)
     }
 }

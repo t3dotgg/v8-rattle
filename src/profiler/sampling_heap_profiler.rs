@@ -4,97 +4,393 @@
 //
 // From src/profiler/sampling-heap-profiler.cc, src/profiler/sampling-heap-profiler.h
 
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::imports::exp;
-use crate::include::v8_callbacks::kNoGCCallbackFlags;
-use crate::include::v8_isolate::Isolate;
+use crate::include::{v8_isolate, v8_profiler};
+use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_primitive::String_;
+use crate::include::v8_primitive::String;
 use crate::include::v8_profiler::{
-    AllocationProfile_Allocation, AllocationProfile_Node, AllocationProfile_Sample, HeapProfiler,
-    HeapProfiler_SamplingFlags,
+    AllocationProfileAllocation, AllocationProfileNode, AllocationProfileSample, HeapProfiler, SamplingFlags,
 };
 use crate::include::v8_script::UnboundScript;
-use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_unwinder::{
-    ATOMICS_WAIT, BYTECODE_COMPILER, COMPILER, EXTERNAL, GC, IDLE, IDLE_EXTERNAL, JS, LOGGING, OTHER, PARSER,
-};
+use crate::include::v8_unwinder::StateTag;
 use crate::include::v8_value::Value;
-use crate::include::v8_weak_callback_info::{WeakCallbackInfo, weak_callback_type};
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_usize};
-use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__hash_table::{__hash_const_iterator, __hash_node_0605};
-use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_5f9c1, reverse_iterator_a57e};
-use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_AllocationNode, unique_ptr_Sample};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{
-    __Cr___tree_node_c55ed, __tree_const_iterator_c797, __tree_iterator_5a2f, __tree_iterator_a2d6,
-    __tree_iterator_e9f8, __tree_node_43a7, __tree_node___value_type_usize_u32_void_ptr,
-};
-use crate::lib::__utility::pair::{
-    __Cr_make_pair_T_T_525_a8df9, pair, pair_const_i32_Handle_Script, pair_const_pair_usize_usize_u32,
-};
-use crate::lib::__vector::vector::{
-    __Cr_vector_Allocation_53012, __Cr_vector_Node_ptr_71f02, vector_Sample, vector_Tagged_SharedFunctionInfo,
-};
-use crate::lib::deque::__Cr_deque_04573;
+use crate::include::v8_weak_callback_info::{WeakCallbackInfo, WeakCallbackType};
+use crate::lib::atomic::{AtomicBaseUsize, AtomicUsize, MEMORY_ORDER_RELAXED};
+use crate::lib::deque::deque;
+use crate::lib::hash_table::{HashNodeSamplingHeapProfilerSample, __hash_const_iterator};
+use crate::lib::iterator::{ReverseIteratorSharedFunctionInfoTaggedPtrWrapIter, ne_ptr___wrap_iter};
 use crate::lib::map::{
-    __Cr_op_ne_T_T_02a41, __Cr_op_ne_T_T_c0603, __map_const_iterator, __map_iterator, map_i32_Handle_Script,
-    map_pair_usize_usize_u32, map_usize_u32, map_usize_unique_ptr_AllocationNode,
+    MapAllocationNode, MapScript, MapU32UsizePairAllocator, MapU32UsizePairPairAllocator, __map_const_iterator,
+    __map_iterator, ne, ne_tree_const_iterator,
 };
+use crate::lib::memory::{
+    AllocatorUsizePairValueTypeTreeNodeU32, UniquePtrAllocationNode, UniquePtrSamplingHeapProfilerSample, make_unique,
+};
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::unordered_map::{
-    __Cr_op_eq_T_T_7a4cb, __hash_map_const_iterator, unordered_map_Sample_ptr_unique_ptr_Sample,
+use crate::lib::tree::{
+    TreeConstIteratorI32ValueTypeScript, TreeIteratorAllocationNode, TreeIteratorU32UsizePairValueType,
+    TreeIteratorU32UsizeValueType, TreeNodeAllocationNode, TreeNodeU32Usize, __tree_node,
 };
-use crate::opaque::{PerformHeapLimitCheckTag, __value_type_i32_Handle_Script, __value_type_pair_usize_usize_u32};
-use crate::src::api::api::ToApiHandle;
+use crate::lib::unordered_map::{UnorderedMapSamplingHeapProfilerSample, __hash_map_const_iterator, eq_hash_const_iterator};
+use crate::lib::utility::{PairI32ConstScript, PairUsizePairConstU32, make_pair_2, pair};
+use crate::lib::vector::{
+    VectorAllocationProfileAllocation, VectorAllocationProfileNode, VectorAllocationProfileSample,
+    VectorSharedFunctionInfoTaggedAllocator,
+};
+use crate::opaque::{PerformHeapLimitCheckTag, ValueTypeScript, ValueTypeU32};
+use crate::src::api::api::to_api_handle;
 use crate::src::base::flags::Flags;
 use crate::src::base::ieee754::log;
-use crate::src::base::iterator::base_Reversed_T_104_3096f;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::iterator::reversed;
+use crate::src::base::logging::v8_fatal;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-use crate::src::common::globals::{garbage_collection_reason, kTaggedSize};
-use crate::src::copies::base::logging::CmpGTImpl_usize_u32;
-use crate::src::copies::lib::__memory::unique_ptr::make_unique_AllocationNode_0;
+use crate::src::common::globals::{GarbageCollectionReason, TAGGED_SIZE};
+use crate::src::copies::base::logging::cmp_gt_impl_lhs_usize;
+use crate::src::copies::lib::memory::make_unique_allocation_node;
 use crate::src::execution::frames::{JavaScriptFrame, JavaScriptStackFrameIterator};
-use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    DirectHandle, Handle, HandleScope, internal_direct_handle_T_Isolate_ptr_140_6c2a3,
-    internal_handle_T_Isolate_ptr_72_3c72b,
-};
+use crate::src::execution::isolate::Isolate;
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged, handle};
 use crate::src::heap::allocation_observer::AllocationObserver;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::heap::{Heap, gc_flag};
-use crate::src::objects::casting::{
-    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
-};
-use crate::src::objects::heap_object::{HeapObject, IsJSFunction, IsScript_Tagged_HeapObject, IsString, IsSymbol};
+use crate::src::heap::heap::{GCFlag, Heap};
+use crate::src::objects::string;
+use crate::src::objects::casting::cast;
+use crate::src::objects::heap_object::{HeapObject, is_js_function, is_script_heap_object, is_string, is_symbol};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::objects::Object;
-use crate::src::objects::script::{Script, Script_Iterator_, Script_PositionInfo, script_offset_flag};
+use crate::src::objects::script::{OffsetFlag, Script, ScriptIterator, ScriptPositionInfo};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::string::InternalizedString;
-use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
 use crate::src::profiler::strings_storage::StringsStorage;
 
-impl SamplingHeapProfiler_Observer {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AllocationProfile {
+    pub base: v8_profiler::AllocationProfile,
+    pub nodes: deque<AllocationProfileNode>,
+    pub samples: VectorAllocationProfileSample,
+}
+
+impl AllocationProfile {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const ALLOCATION_PROFILE_VTABLE.0.0.slots as *const rt::Table;
+        VectorAllocationProfileSample::destroy(&raw mut (*this).samples);
+        deque::<AllocationProfileNode>::destroy_2::<5, 5>(&raw mut (*this).nodes);
+        v8_profiler::AllocationProfile::destroy(this as *mut v8_profiler::AllocationProfile);
+    }
+
+    #[inline]
+    pub unsafe fn new() -> Self {
+        let mut this = Self {
+            base: v8_profiler::AllocationProfile::new(),
+            nodes: deque::<AllocationProfileNode>::new(),
+            samples: VectorAllocationProfileSample::new(),
+        };
+        this.base.vptr = &raw const ALLOCATION_PROFILE_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn get_root_node(this: *mut Self) -> *mut AllocationProfileNode {
+        if deque::<AllocationProfileNode>::size(&raw const (*this).nodes) == 0 {
+            std::ptr::null_mut::<AllocationProfileNode>()
+        } else {
+            deque::<AllocationProfileNode>::front::<5>(&raw mut (*this).nodes)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn get_samples(this: *mut Self) -> *const VectorAllocationProfileSample { &raw const (*this).samples }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AllocationProfileVtable {
+    pub get_root_node: unsafe fn(*mut AllocationProfile) -> *mut AllocationProfileNode,
+    pub get_samples: unsafe fn(*mut AllocationProfile) -> *const VectorAllocationProfileSample,
+    pub destroy: unsafe fn(*mut AllocationProfile),
+    pub delete: unsafe fn(*mut AllocationProfile),
+}
+
+pub static ALLOCATION_PROFILE_VTABLE: rt::Const<(rt::VTable<AllocationProfileVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: AllocationProfileVtable {
+            get_root_node: AllocationProfile::get_root_node,
+            get_samples: AllocationProfile::get_samples,
+            destroy: AllocationProfile::destroy,
+            delete: |p0| unsafe {
+                AllocationProfile::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SamplingHeapProfiler {
+    pub isolate: *mut Isolate,
+    pub heap: *mut Heap,
+    pub last_sample_id: usize,
+    pub last_node_id: u32,
+    pub allocation_observer: SamplingHeapProfilerObserver,
+    pub names: *mut StringsStorage,
+    pub profile_root: AllocationNode,
+    pub samples: UnorderedMapSamplingHeapProfilerSample,
+    pub stack_depth: i32,
+    pub interval: AtomicUsize,
+    pub flags: SamplingFlags,
+    pub sample_context_extractor: Option<unsafe fn(*mut v8_isolate::Isolate) -> *mut rt::c_void>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AllocationNode {
+    /// Keyed by (allocation size, sampling interval at draw time) so that
+    /// samples drawn under different intervals are scaled with the correct
+    /// weight when the tree is translated.
+    /// TODO(alph): make use of unordered_map's here. Pay attention to
+    /// iterator invalidation during translate_allocation_node.
+    pub allocations: MapU32UsizePairPairAllocator,
+    pub children: MapAllocationNode,
+    pub parent: *mut AllocationNode,
+    pub script_id: i32,
+    pub script_position: i32,
+    pub name: *const i8,
+    pub id: u32,
+    pub pinned: bool,
+}
+
+impl AllocationNode {
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        parent: *mut Self,
+        name: *const i8,
+        script_id: i32,
+        start_position: i32,
+        id: u32,
+    ) {
+        MapU32UsizePairPairAllocator::construct(&raw mut (*this).allocations);
+        MapAllocationNode::construct(&raw mut (*this).children);
+        (*this).parent = parent;
+        (*this).script_id = script_id;
+        (*this).script_position = start_position;
+        (*this).name = name;
+        (*this).id = id;
+        (*this).pinned = false;
+    }
+
+    #[inline]
+    pub unsafe fn find_child_node(this: *mut Self, id: usize) -> *mut Self {
+        let it = MapAllocationNode::find(&raw mut (*this).children, &raw const id);
+        if ne::<usize, UniquePtrAllocationNode, TreeNodeAllocationNode>(
+            it,
+            MapAllocationNode::end(&raw mut (*this).children),
+        ) {
+            (*__map_iterator::<TreeIteratorAllocationNode>::arrow(&raw const it)).second.get()
+        } else {
+            std::ptr::null_mut::<Self>()
+        }
+    }
+
+    #[inline]
+    pub unsafe fn add_child_node(this: *mut Self, mut id: usize, mut node: UniquePtrAllocationNode) -> *mut Self {
+        let _node = rt::guard(&raw mut node);
+        (*__map_iterator::<TreeIteratorAllocationNode>::arrow(
+            &MapAllocationNode::emplace_move::<usize>(&raw mut (*this).children, &raw mut id, &raw mut node).first,
+        ))
+        .second
+        .get()
+    }
+
+    #[inline]
+    pub unsafe fn function_id(script_id: i32, start_position: i32, name: *const i8) -> usize {
+        // script_id == NO_SCRIPT_ID case:
+        //   Use function name pointer as an id. Names derived from VM state
+        //   must not collide with the builtin names. The least significant bit
+        //   of the id is set to 1.
+        if script_id == UnboundScript::NO_SCRIPT_ID {
+            return name as usize | 1;
+        }
+        // script_id != NO_SCRIPT_ID case:
+        //   Use script_id, start_position pair to uniquelly identify the node.
+        //   The least significant bit of the id is set to 0.
+        ((script_id as usize) << 32).wrapping_add((start_position << 1) as usize)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SamplingHeapProfilerSample {
+    pub size: usize,
+    pub owner: *mut AllocationNode,
+    pub global: Global<Value>,
+    pub profiler: *mut SamplingHeapProfiler,
+    pub sample_id: usize,
+    pub sample_interval: usize,
+    pub context: *mut rt::c_void,
+}
+
+impl SamplingHeapProfilerSample {
+    #[inline]
+    pub unsafe fn new(
+        size_: usize,
+        owner_: *mut AllocationNode,
+        local_: Local<Value>,
+        profiler_: *mut SamplingHeapProfiler,
+        sample_id_: usize,
+        sample_interval_: usize,
+        context_: *mut rt::c_void,
+    ) -> Self {
+        Self {
+            size: size_,
+            owner: owner_,
+            global: Global::<Value>::with_isolate((*profiler_).isolate as *mut v8_isolate::Isolate, local_),
+            profiler: profiler_,
+            sample_id: sample_id_,
+            sample_interval: sample_interval_,
+            context: context_,
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SamplingHeapProfilerObserver {
+    pub base: AllocationObserver,
+    pub profiler: *mut SamplingHeapProfiler,
+    pub heap: *mut Heap,
+    pub random: *mut RandomNumberGenerator,
+}
+
+impl SamplingHeapProfilerObserver {
+    #[inline]
+    pub unsafe fn new(
+        heap: *mut Heap,
+        step_size: isize,
+        profiler: *mut SamplingHeapProfiler,
+        random: *mut RandomNumberGenerator,
+    ) -> Self {
+        let mut this = Self { base: AllocationObserver::new(step_size), profiler, heap, random };
+        this.base.vptr = &raw const SAMPLING_HEAP_PROFILER_OBSERVER_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn step(this: *mut Self, bytes_allocated: i32, soon_object: usize, size: usize) {
+        if soon_object != 0 {
+            // TODO(ofrobots): it would be better to sample the next object rather
+            // than skipping this sample epoch if soon_object happens to be null.
+            SamplingHeapProfiler::sample_object((*this).profiler, soon_object, size);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn get_next_step_size(this: *mut Self) -> isize {
+        Self::get_next_sample_interval(
+            this,
+            AtomicBaseUsize::load(&raw const (*(*this).profiler).interval.base.base, MEMORY_ORDER_RELAXED),
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SamplingHeapProfilerObserverVtable {
+    pub destroy: unsafe fn(*mut SamplingHeapProfilerObserver),
+    pub delete: unsafe fn(*mut SamplingHeapProfilerObserver),
+    pub step: unsafe fn(*mut SamplingHeapProfilerObserver, i32, usize, usize),
+    pub get_next_step_size: unsafe fn(*mut SamplingHeapProfilerObserver) -> isize,
+}
+
+impl AllocationNode {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        MapAllocationNode::destroy_6(&raw mut (*this).children);
+        MapU32UsizePairPairAllocator::destroy_4::<AllocatorUsizePairValueTypeTreeNodeU32>(&raw mut (*this).allocations);
+    }
+}
+
+impl SamplingHeapProfilerSample {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Global::<Value>::destroy(&raw mut (*this).global); }
+}
+
+impl SamplingHeapProfiler {
+    #[inline]
+    pub unsafe fn names(this: *const Self) -> *mut StringsStorage { (*this).names }
+}
+
+impl SamplingHeapProfilerObserver {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { AllocationObserver::destroy(this as *mut AllocationObserver); }
+}
+
+pub static SAMPLING_HEAP_PROFILER_OBSERVER_VTABLE: rt::Const<(rt::VTable<SamplingHeapProfilerObserverVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: SamplingHeapProfilerObserverVtable {
+            destroy: SamplingHeapProfilerObserver::destroy,
+            delete: |p0| unsafe {
+                SamplingHeapProfilerObserver::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            step: SamplingHeapProfilerObserver::step,
+            get_next_step_size: SamplingHeapProfilerObserver::get_next_step_size,
+        },
+    },));
+
+impl SamplingHeapProfiler {
+    #[inline]
+    pub unsafe fn next_node_id(this: *mut Self) -> u32 {
+        (*this).last_node_id = (*this).last_node_id.wrapping_add(1);
+        (*this).last_node_id
+    }
+
+    #[inline]
+    pub unsafe fn next_sample_id(this: *mut Self) -> usize {
+        (*this).last_sample_id = (*this).last_sample_id.wrapping_add(1);
+        (*this).last_sample_id
+    }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for AllocationNode {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { AllocationNode::destroy(this) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for SamplingHeapProfilerSample {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { SamplingHeapProfilerSample::destroy(this) }
+}
+
+impl SamplingHeapProfilerObserver {
     /// We sample with a Poisson process, with constant average sampling interval.
     /// This follows the exponential probability distribution with parameter
     /// λ = 1/rate where rate is the average number of bytes between samples.
     ///
     /// Let u be a uniformly distributed random number between 0 and 1, then
     /// next_sample = (- ln u) / λ
-    pub unsafe fn GetNextSampleInterval(this: *mut Self, rate: usize) -> isize {
-        if (*v8_flags.p()).sampling_heap_profiler_suppress_randomness.to_bool() {
+    pub unsafe fn get_next_sample_interval(this: *mut Self, rate: usize) -> isize {
+        if (*V8_FLAGS.p()).sampling_heap_profiler_suppress_randomness.to_bool() {
             return rate as isize;
         }
-        let u = RandomNumberGenerator::NextDouble((*this).random_);
+        let u = RandomNumberGenerator::next_double((*this).random);
         let next = -log(u) * rate as f64;
-        if next < kTaggedSize as f64 {
-            kTaggedSize as isize
+        if next < TAGGED_SIZE as f64 {
+            TAGGED_SIZE as isize
         } else if next > 2147483647.0 {
             2147483647
         } else {
@@ -111,300 +407,253 @@ impl SamplingHeapProfiler {
     /// be sampled is 1-exp(-S/I). This function uses the above probability to
     /// approximate the true number of allocations with size *size* given that
     /// *count* samples were observed.
-    pub unsafe fn ScaleSample(
+    pub unsafe fn scale_sample(
         this: *const Self,
         size: usize,
         count: u32,
         sample_interval: usize,
-    ) -> AllocationProfile_Allocation {
+    ) -> AllocationProfileAllocation {
         let scale: f64 = 1.0 / (1.0 - exp(-(size as f64) / sample_interval as f64));
         // Round count instead of truncating.
-        AllocationProfile_Allocation { size, count: rt::f64_to_u32(count as f64 * scale + 0.5) }
+        AllocationProfileAllocation { size, count: rt::f64_to_u32(count as f64 * scale + 0.5) }
     }
 
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         heap: *mut Heap,
         names: *mut StringsStorage,
         rate: usize,
         stack_depth: i32,
-        flags: HeapProfiler_SamplingFlags,
-        sample_context_extractor: Option<unsafe fn(*mut Isolate) -> *mut rt::c_void>,
+        flags: SamplingFlags,
+        sample_context_extractor: Option<unsafe fn(*mut v8_isolate::Isolate) -> *mut rt::c_void>,
     ) {
-        (*this).isolate_ = crate::src::execution::isolate::Isolate::FromHeap(heap);
-        (*this).heap_ = heap;
-        (*this).last_sample_id_ = 0;
-        (*this).last_node_id_ = 0;
-        (*this).allocation_observer_ = SamplingHeapProfiler_Observer::new(
-            (*this).heap_,
+        (*this).isolate = Isolate::from_heap(heap);
+        (*this).heap = heap;
+        (*this).last_sample_id = 0;
+        (*this).last_node_id = 0;
+        (*this).allocation_observer = SamplingHeapProfilerObserver::new(
+            (*this).heap,
             rate as isize,
             this,
-            crate::src::execution::isolate::Isolate::random_number_generator((*this).isolate_),
+            Isolate::random_number_generator((*this).isolate),
         );
-        (*this).names_ = names;
-        SamplingHeapProfiler_AllocationNode::ctor(
-            &raw mut (*this).profile_root_,
-            std::ptr::null_mut::<SamplingHeapProfiler_AllocationNode>(),
+        (*this).names = names;
+        AllocationNode::construct(
+            &raw mut (*this).profile_root,
+            std::ptr::null_mut::<AllocationNode>(),
             c"(root)".as_ptr(),
-            UnboundScript::kNoScriptId,
+            UnboundScript::NO_SCRIPT_ID,
             0,
             Self::next_node_id(this),
         );
-        (*this).samples_ = unordered_map_Sample_ptr_unique_ptr_Sample::new();
-        (*this).stack_depth_ = stack_depth;
-        (*this).interval_ = atomic_usize::__Cr_new_T_c444d(rate);
-        (*this).flags_ = flags;
-        (*this).sample_context_extractor_ = sample_context_extractor;
-        let _cmp = CmpGTImpl_usize_u32(
-            <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
-                &raw const (*this).interval_.base.base,
-                memory_order_relaxed,
-            ),
+        (*this).samples = UnorderedMapSamplingHeapProfilerSample::new();
+        (*this).stack_depth = stack_depth;
+        (*this).interval = AtomicUsize::from_d(rate);
+        (*this).flags = flags;
+        (*this).sample_context_extractor = sample_context_extractor;
+        let _cmp = cmp_gt_impl_lhs_usize(
+            AtomicBaseUsize::load(&raw const (*this).interval.base.base, MEMORY_ORDER_RELAXED),
             0,
         );
-        rt::check!(_cmp, V8_Fatal, c"interval_.load(std::memory_order_relaxed) > 0u");
-        Heap::AddAllocationObserversToAllSpaces(
-            (*this).heap_,
-            &raw mut (*this).allocation_observer_ as *mut AllocationObserver,
-            &raw mut (*this).allocation_observer_ as *mut AllocationObserver,
+        rt::check!(_cmp, v8_fatal, c"interval_.load(std::memory_order_relaxed) > 0u");
+        Heap::add_allocation_observers_to_all_spaces(
+            (*this).heap,
+            &raw mut (*this).allocation_observer as *mut AllocationObserver,
+            &raw mut (*this).allocation_observer as *mut AllocationObserver,
         );
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
-        Heap::RemoveAllocationObserversFromAllSpaces(
-            (*this).heap_,
-            &raw mut (*this).allocation_observer_ as *mut AllocationObserver,
-            &raw mut (*this).allocation_observer_ as *mut AllocationObserver,
+    pub unsafe fn destroy(this: *mut Self) {
+        Heap::remove_allocation_observers_from_all_spaces(
+            (*this).heap,
+            &raw mut (*this).allocation_observer as *mut AllocationObserver,
+            &raw mut (*this).allocation_observer as *mut AllocationObserver,
         );
-        unordered_map_Sample_ptr_unique_ptr_Sample::__Cr_dtor_343bc(&raw mut (*this).samples_);
-        SamplingHeapProfiler_AllocationNode::dtor(&raw mut (*this).profile_root_);
-        SamplingHeapProfiler_Observer::dtor(&raw mut (*this).allocation_observer_);
+        UnorderedMapSamplingHeapProfilerSample::destroy_4(&raw mut (*this).samples);
+        AllocationNode::destroy(&raw mut (*this).profile_root);
+        SamplingHeapProfilerObserver::destroy(&raw mut (*this).allocation_observer);
     }
+}
 
-    pub unsafe fn SampleObject(this: *mut Self, soon_object: usize, size: usize) {
+impl Destroy<(), (), (), 0, 0, 0> for SamplingHeapProfiler {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { SamplingHeapProfiler::destroy(this) }
+}
+
+impl SamplingHeapProfiler {
+    pub unsafe fn sample_object(this: *mut Self, soon_object: usize, size: usize) {
         // Check if the area is iterable by confirming that it starts with a map.
-        let _scope = rt::scoped(HandleScope::new((*this).isolate_));
-        let heap_object = HeapObject::FromAddress(soon_object);
-        let obj = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
-            Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-            (*this).isolate_,
-        );
+        let _scope = rt::scoped(HandleScope::new((*this).isolate));
+        let heap_object = HeapObject::from_address(soon_object);
+        let obj =
+            Handle::<Object>::with_object_object(TaggedObject::from_tagged_impl(heap_object.base), (*this).isolate);
         // Since soon_object can be in code space or trusted space we can't use
         // v8::Utils::ToLocal.
-        let loc = Local::<Value>::FromSlot(obj.base.location());
+        let loc = Local::<Value>::from_slot(obj.base.location());
         // Record the current sampling interval so that this sample is scaled
         // with the exact weight in effect at draw time.
-        let interval_at_sample = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).interval_.base.base,
-            memory_order_relaxed,
-        );
+        let interval_at_sample = AtomicBaseUsize::load(&raw const (*this).interval.base.base, MEMORY_ORDER_RELAXED);
         let mut context: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
-        if !(*this).sample_context_extractor_.is_none() {
-            context = rt::known((*this).sample_context_extractor_)((*this).isolate_ as *mut Isolate);
+        if !(*this).sample_context_extractor.is_none() {
+            context = rt::known((*this).sample_context_extractor)((*this).isolate as *mut v8_isolate::Isolate);
         }
-        let node = Self::AddStack(this);
-        let mut t_2 = pair::<usize, usize>::__Cr_new_T_T_155_a811d(size, interval_at_sample);
-        let p_1 = map_pair_usize_usize_u32::__Cr_op_index_pair_usize_usize_ref_39a35(
-            &raw mut (*node).allocations_,
-            &raw mut t_2,
+        let node = Self::add_stack(this);
+        let mut t = pair::<usize, usize>::with_u1(size, interval_at_sample);
+        let p = MapU32UsizePairPairAllocator::index_move(&raw mut (*node).allocations, &raw mut t);
+        *p = (*p).wrapping_add(1);
+        rt::scoped!(
+            UniquePtrSamplingHeapProfilerSample,
+            sample = make_unique::<SamplingHeapProfilerSample>(SamplingHeapProfilerSample::new(
+                size,
+                node,
+                loc,
+                this,
+                Self::next_sample_id(this),
+                interval_at_sample,
+                context
+            ))
         );
-        *p_1 = (*p_1).wrapping_add(1);
-        let mut sample = make_unique_T_712::<SamplingHeapProfiler_Sample>(SamplingHeapProfiler_Sample::new(
-            size,
-            node,
-            loc,
-            this,
-            Self::next_sample_id(this),
-            interval_at_sample,
-            context,
-        ));
-        let _sample = rt::guard(&raw mut sample);
-        PersistentBase::<Value>::SetWeak_T::<SamplingHeapProfiler_Sample>(
-            &raw mut (*sample.op_arrow()).global.base,
+        PersistentBase::<Value>::set_weak_with_parameter::<SamplingHeapProfilerSample>(
+            &raw mut (*sample.arrow()).global.base,
             sample.get(),
-            Some(Self::OnWeakCallback),
-            weak_callback_type::kParameter,
+            Some(Self::on_weak_callback),
+            WeakCallbackType::Parameter,
         );
-        unordered_map_Sample_ptr_unique_ptr_Sample::__Cr_emplace_T_T_1090_7eeb5::<SamplingHeapProfiler_Sample>(
-            &raw mut (*this).samples_,
-            &mut sample.get(),
-            &raw mut sample,
-        );
+        UnorderedMapSamplingHeapProfilerSample::emplace::<
+            *mut *mut SamplingHeapProfilerSample,
+            *mut UniquePtrSamplingHeapProfilerSample,
+            *mut SamplingHeapProfilerSample,
+            UniquePtrSamplingHeapProfilerSample,
+        >(&raw mut (*this).samples, &mut sample.get(), &raw mut sample);
     }
 
-    pub unsafe fn OnWeakCallback(data: *const WeakCallbackInfo<SamplingHeapProfiler_Sample>) {
-        let sample = <WeakCallbackInfo<SamplingHeapProfiler_Sample>>::GetParameter(data);
-        let heap = crate::src::execution::isolate::Isolate::heap(
-            <WeakCallbackInfo<SamplingHeapProfiler_Sample>>::GetIsolate(data)
-                as *mut crate::src::execution::isolate::Isolate,
-        );
-        let is_minor_gc = Heap::IsYoungGenerationCollector(Heap::current_or_last_garbage_collector(heap));
+    pub unsafe fn on_weak_callback(data: *const WeakCallbackInfo<SamplingHeapProfilerSample>) {
+        let sample = <WeakCallbackInfo<SamplingHeapProfilerSample>>::get_parameter(data);
+        let heap = Isolate::heap(<WeakCallbackInfo<SamplingHeapProfilerSample>>::get_isolate(data) as *mut Isolate);
+        let is_minor_gc = Heap::is_young_generation_collector(Heap::current_or_last_garbage_collector(heap));
         let should_keep_sample = if is_minor_gc {
-            ((*(*sample).profiler).flags_ & HeapProfiler::kSamplingIncludeObjectsCollectedByMinorGC) as i32
+            ((*(*sample).profiler).flags & HeapProfiler::SAMPLING_INCLUDE_OBJECTS_COLLECTED_BY_MINOR_GC) as i32
         } else {
-            ((*(*sample).profiler).flags_ & HeapProfiler::kSamplingIncludeObjectsCollectedByMajorGC) as i32
+            ((*(*sample).profiler).flags & HeapProfiler::SAMPLING_INCLUDE_OBJECTS_COLLECTED_BY_MAJOR_GC) as i32
         } != 0;
         if should_keep_sample {
-            PersistentBase::<Value>::Reset(&raw mut (*sample).global.base);
+            PersistentBase::<Value>::reset(&raw mut (*sample).global.base);
             return;
         }
         let mut node = (*sample).owner;
-        let key = __Cr_make_pair_T_T_525_a8df9::<usize, usize>((*sample).size, (*sample).sample_interval);
-        let p_1 = map_pair_usize_usize_u32::__Cr_op_index_pair_usize_usize_ref_98668(
-            &raw mut (*node).allocations_,
-            &raw const key,
-        );
-        *p_1 = (*p_1).wrapping_sub(1);
-        if *map_pair_usize_usize_u32::__Cr_op_index_pair_usize_usize_ref_98668(
-            &raw mut (*node).allocations_,
-            &raw const key,
-        ) == 0
-        {
-            map_pair_usize_usize_u32::erase_pair_usize_usize_ref(&raw mut (*node).allocations_, &raw const key);
-            while map_pair_usize_usize_u32::empty(&raw const (*node).allocations_)
-                && map_usize_unique_ptr_AllocationNode::empty(&raw const (*node).children_)
-                && !(*node).parent_.is_null()
-                && !(*(*node).parent_).pinned_
+        let key = make_pair_2::<usize, usize>((*sample).size, (*sample).sample_interval);
+        let p = MapU32UsizePairPairAllocator::index_4(&raw mut (*node).allocations, &raw const key);
+        *p = (*p).wrapping_sub(1);
+        if *MapU32UsizePairPairAllocator::index_4(&raw mut (*node).allocations, &raw const key) == 0 {
+            MapU32UsizePairPairAllocator::erase_k(&raw mut (*node).allocations, &raw const key);
+            while MapU32UsizePairPairAllocator::empty(&raw const (*node).allocations)
+                && MapAllocationNode::empty(&raw const (*node).children)
+                && !(*node).parent.is_null()
+                && !(*(*node).parent).pinned
             {
-                let parent = (*node).parent_;
-                let id = SamplingHeapProfiler_AllocationNode::function_id(
-                    (*node).script_id_,
-                    (*node).script_position_,
-                    (*node).name_,
-                );
-                map_usize_unique_ptr_AllocationNode::__Cr_erase_usize_ref_35071(
-                    &raw mut (*parent).children_,
-                    &raw const id,
-                );
+                let parent = (*node).parent;
+                let id = AllocationNode::function_id((*node).script_id, (*node).script_position, (*node).name);
+                MapAllocationNode::erase_k_4(&raw mut (*parent).children, &raw const id);
                 node = parent;
             }
         }
-        unordered_map_Sample_ptr_unique_ptr_Sample::__Cr_erase_T_053dd(
-            &raw mut (*(*sample).profiler).samples_,
-            &raw const sample,
-        );
-        // sample is deleted because its unique ptr was erased from samples_.
+        UnorderedMapSamplingHeapProfilerSample::erase_k(&raw mut (*(*sample).profiler).samples, &raw const sample);
+        // sample is deleted because its unique ptr was erased from samples.
     }
 
-    pub unsafe fn FindOrAddChildNode(
+    pub unsafe fn find_or_add_child_node(
         this: *mut Self,
-        parent: *mut SamplingHeapProfiler_AllocationNode,
+        parent: *mut AllocationNode,
         name: *const i8,
         script_id: i32,
         start_position: i32,
-    ) -> *mut SamplingHeapProfiler_AllocationNode {
-        let id = SamplingHeapProfiler_AllocationNode::function_id(script_id, start_position, name);
-        let child = SamplingHeapProfiler_AllocationNode::FindChildNode(parent, id);
+    ) -> *mut AllocationNode {
+        let id = AllocationNode::function_id(script_id, start_position, name);
+        let child = AllocationNode::find_child_node(parent, id);
         if !child.is_null() {
             // For script functions, the inferred debug name may change across bytecode
             // flushing and SFI reclamation, or synthetic functions (e.g. default class
             // constructors at offset 0) may share (script_id, start_position) with the
-            // top-level script. Only kNoScriptId nodes are keyed by name pointer.
+            // top-level script. Only NO_SCRIPT_ID nodes are keyed by name pointer.
             return child;
         }
-        let mut new_child =
-            make_unique_AllocationNode_0(parent, name, script_id, start_position, Self::next_node_id(this));
-        let _new_child = rt::guard(&raw mut new_child);
-        SamplingHeapProfiler_AllocationNode::AddChildNode(
-            parent,
-            id,
-            unique_ptr_AllocationNode::new(&raw mut new_child),
-        )
+        rt::scoped!(
+            UniquePtrAllocationNode,
+            new_child = make_unique_allocation_node(parent, name, script_id, start_position, Self::next_node_id(this))
+        );
+        AllocationNode::add_child_node(parent, id, UniquePtrAllocationNode::new_move(&raw mut new_child))
     }
 
-    pub unsafe fn AddStack(this: *mut Self) -> *mut SamplingHeapProfiler_AllocationNode {
-        let mut node = &raw mut (*this).profile_root_;
-        let mut stack = vector_Tagged_SharedFunctionInfo::new();
-        let _stack = rt::guard(&raw mut stack);
-        rt::local!(frame_it, JavaScriptStackFrameIterator);
-        JavaScriptStackFrameIterator::ctor(frame_it, (*this).isolate_);
+    pub unsafe fn add_stack(this: *mut Self) -> *mut AllocationNode {
+        let mut node = &raw mut (*this).profile_root;
+        rt::scoped!(VectorSharedFunctionInfoTaggedAllocator, stack = VectorSharedFunctionInfoTaggedAllocator::new());
+        rt::local!(frame_it = JavaScriptStackFrameIterator::construct((*this).isolate));
         let mut frames_captured: i32 = 0;
         let mut found_arguments_marker_frames = false;
-        while !JavaScriptStackFrameIterator::done(frame_it) && frames_captured < (*this).stack_depth_ {
+        while !JavaScriptStackFrameIterator::done(frame_it) && frames_captured < (*this).stack_depth {
             let frame = JavaScriptStackFrameIterator::frame(frame_it);
             // If we are materializing objects during deoptimization, inlined
             // closures may not yet be materialized, and this includes the
             // closure on the stack. Skip over any such frames (they'll be
             // in the top frames of the stack). The allocations made in this
             // sensitive moment belong to the formerly optimized frame anyway.
-            if IsJSFunction(JavaScriptFrame::unchecked_function(frame)) {
-                let shared = JSFunction::shared(JavaScriptFrame::function(frame).op_arrow());
-                vector_Tagged_SharedFunctionInfo::__Cr_push_back_T_7444b(&raw mut stack, shared);
+            if is_js_function(JavaScriptFrame::unchecked_function(frame)) {
+                let shared = JSFunction::shared(JavaScriptFrame::function(frame).arrow());
+                VectorSharedFunctionInfoTaggedAllocator::push_back(&raw mut stack, shared);
                 frames_captured += 1;
             } else {
                 found_arguments_marker_frames = true;
             }
-            JavaScriptStackFrameIterator::Advance(frame_it);
+            JavaScriptStackFrameIterator::advance(frame_it);
         }
         if frames_captured == 0 {
-            let mut name: *const i8 = std::ptr::null::<i8>();
-            match crate::src::execution::isolate::Isolate::current_vm_state((*this).isolate_) {
-                GC => {
-                    name = c"(GC)".as_ptr();
-                }
-                PARSER => {
-                    name = c"(PARSER)".as_ptr();
-                }
-                COMPILER => {
-                    name = c"(COMPILER)".as_ptr();
-                }
-                BYTECODE_COMPILER => {
-                    name = c"(BYTECODE_COMPILER)".as_ptr();
-                }
-                OTHER => {
-                    name = c"(V8 API)".as_ptr();
-                }
-                EXTERNAL => {
-                    name = c"(EXTERNAL)".as_ptr();
-                }
-                LOGGING => {
-                    name = c"(LOGGING)".as_ptr();
-                }
-                IDLE_EXTERNAL => {
-                    name = c"(IDLE_EXTERNAL)".as_ptr();
-                }
-                IDLE => {
-                    name = c"(IDLE)".as_ptr();
-                }
-                // Treat atomics wait as a normal JS event; we don't care about the
-                // difference for allocations.
-                ATOMICS_WAIT | JS => {
-                    name = c"(JS)".as_ptr();
-                }
-                _ => {}
-            }
-            return Self::FindOrAddChildNode(this, node, name, UnboundScript::kNoScriptId, 0);
+            let name: *const i8 = match Isolate::current_vm_state((*this).isolate) {
+                StateTag::GC => c"(GC)".as_ptr(),
+                StateTag::PARSER => c"(PARSER)".as_ptr(),
+                StateTag::COMPILER => c"(COMPILER)".as_ptr(),
+                StateTag::BYTECODE_COMPILER => c"(BYTECODE_COMPILER)".as_ptr(),
+                StateTag::OTHER => c"(V8 API)".as_ptr(),
+                StateTag::EXTERNAL => c"(EXTERNAL)".as_ptr(),
+                StateTag::LOGGING => c"(LOGGING)".as_ptr(),
+                StateTag::IDLE_EXTERNAL => c"(IDLE_EXTERNAL)".as_ptr(),
+                StateTag::IDLE => c"(IDLE)".as_ptr(),
+                StateTag::ATOMICS_WAIT | StateTag::JS => c"(JS)".as_ptr(),
+            };
+            return Self::find_or_add_child_node(this, node, name, UnboundScript::NO_SCRIPT_ID, 0);
         }
         // We need to process the stack in reverse order as the top of the stack is
         // the first element in the list.
-        let range_1 = base_Reversed_T_104_3096f::<internal_Tagged_c3d49<SharedFunctionInfo>>(&raw mut stack);
-        let mut begin_1 = range_1.base_begin_const_9c209();
-        let end_1 = range_1.base_end_const_3780d();
-        while __Cr_op_ne_T_T_222_5f9c1::<internal_Tagged_c3d49<SharedFunctionInfo>>(begin_1, end_1) {
-            let shared = *begin_1.__Cr_op_deref_const_390b9();
-            let mut name = StringsStorage::GetCopy(
+        let range = reversed::<
+            *mut VectorSharedFunctionInfoTaggedAllocator,
+            ReverseIteratorSharedFunctionInfoTaggedPtrWrapIter,
+            VectorSharedFunctionInfoTaggedAllocator,
+        >(&raw mut stack);
+        let mut begin = range.begin();
+        let end = range.end();
+        while ne_ptr___wrap_iter::<*mut Tagged<SharedFunctionInfo>>(begin, end) {
+            let shared = *begin.deref_4();
+            let name = StringsStorage::get_copy(
                 Self::names(this),
-                rt::scoped(SharedFunctionInfo::DebugNameCStr(shared.op_arrow())).0.get(),
+                rt::scoped(SharedFunctionInfo::debug_name_c_str(shared.arrow())).0.get(),
             );
-            let mut script_id = UnboundScript::kNoScriptId;
-            if IsScript_Tagged_HeapObject(SharedFunctionInfo::script(shared.op_arrow())) {
-                let script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
-                    SharedFunctionInfo::script(shared.op_arrow()),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                script_id = Script::id(script.op_arrow());
+            let mut script_id = UnboundScript::NO_SCRIPT_ID;
+            if is_script_heap_object(SharedFunctionInfo::script(shared.arrow())) {
+                let script = cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+                    shared.arrow(),
+                ));
+                script_id = Script::id(script.arrow());
             }
-            node = Self::FindOrAddChildNode(
+            node = Self::find_or_add_child_node(
                 this,
                 node,
                 name,
                 script_id,
-                SharedFunctionInfo::StartPosition(shared.op_arrow()),
+                SharedFunctionInfo::start_position(shared.arrow()),
             );
-            reverse_iterator_a57e::__Cr_op_inc_993af(&raw mut begin_1);
+            ReverseIteratorSharedFunctionInfoTaggedPtrWrapIter::inc(&raw mut begin);
         }
         if found_arguments_marker_frames {
-            node = Self::FindOrAddChildNode(this, node, c"(deopt)".as_ptr(), UnboundScript::kNoScriptId, 0);
+            node = Self::find_or_add_child_node(this, node, c"(deopt)".as_ptr(), UnboundScript::NO_SCRIPT_ID, 0);
         }
         node
     }
@@ -416,87 +665,67 @@ impl SamplingHeapProfiler {
     /// to the provided AllocationProfile *profile*. Line numbers, column numbers,
     /// and script names are resolved using *scripts* which maps all currently
     /// loaded scripts keyed by their script id.
-    pub unsafe fn TranslateAllocationNode(
+    pub unsafe fn translate_allocation_node(
         this: *mut Self,
         profile: *mut AllocationProfile,
-        node: *mut SamplingHeapProfiler_AllocationNode,
-        scripts: *const map_i32_Handle_Script,
-    ) -> *mut AllocationProfile_Node {
+        node: *mut AllocationNode,
+        scripts: *const MapScript,
+    ) -> *mut AllocationProfileNode {
         // By pinning the node we make sure its children won't get disposed if
         // a GC kicks in during the tree retrieval.
-        (*node).pinned_ = true;
-        let mut script_name = ToApiHandle::<String_>(DirectHandle::<Object>::internal_new_T_674_84c5b::<
-            InternalizedString,
-        >(FactoryBase::<Factory>::internal_empty_string_2ea47(
-            crate::src::execution::isolate::Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>,
-        )));
-        let mut line = crate::include::v8_profiler::AllocationProfile::kNoLineNumberInfo;
-        let mut column = crate::include::v8_profiler::AllocationProfile::kNoColumnNumberInfo;
-        let mut allocations = __Cr_vector_Allocation_53012::new();
-        let _allocations = rt::guard(&raw mut allocations);
-        __Cr_vector_Allocation_53012::__Cr_reserve_usize_4df19(
+        (*node).pinned = true;
+        let mut script_name = to_api_handle::<String>(DirectHandle::<Object>::from_handle_internalized_string(
+            FactoryBase::<Factory>::empty_string(Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>),
+        ));
+        let mut line = v8_profiler::AllocationProfile::NO_LINE_NUMBER_INFO;
+        let mut column = v8_profiler::AllocationProfile::NO_COLUMN_NUMBER_INFO;
+        rt::scoped!(VectorAllocationProfileAllocation, allocations = VectorAllocationProfileAllocation::new());
+        VectorAllocationProfileAllocation::reserve(
             &raw mut allocations,
-            map_pair_usize_usize_u32::size(&raw const (*node).allocations_),
+            MapU32UsizePairPairAllocator::size(&raw const (*node).allocations),
         );
-        if (*node).script_id_ != UnboundScript::kNoScriptId {
-            let script_iterator =
-                map_i32_Handle_Script::__Cr_find_i32_ref_const_dff29(scripts, &raw const (*node).script_id_);
-            if __Cr_op_ne_T_T_02a41::<
-                i32,
-                Handle<Script>,
-                __Cr___tree_node_c55ed<__value_type_i32_Handle_Script, pair_const_i32_Handle_Script>,
-            >(
+        if (*node).script_id != UnboundScript::NO_SCRIPT_ID {
+            let script_iterator = MapScript::find_const(scripts, &raw const (*node).script_id);
+            if ne_tree_const_iterator::<i32, Handle<Script>, __tree_node<ValueTypeScript, PairI32ConstScript>>(
                 script_iterator,
-                map_i32_Handle_Script::end_const::<
-                    __Cr___tree_node_c55ed<__value_type_i32_Handle_Script, pair_const_i32_Handle_Script>,
-                >(scripts),
+                MapScript::end_const(scripts),
             ) {
-                let script = DirectHandle::<Script>::internal_new_T_674_f08ef(
-                    (*__map_const_iterator::<__tree_const_iterator_c797>::__Cr_op_arrow_const_d574b(
-                        &raw const script_iterator,
-                    ))
-                    .second,
+                let script = DirectHandle::<Script>::from_handle(
+                    (*__map_const_iterator::<TreeConstIteratorI32ValueTypeScript>::arrow(&raw const script_iterator))
+                        .second,
                 );
-                if IsString(Script::name(script.op_arrow().internal_op_arrow_const_e867b().op_arrow())) {
-                    script_name = ToApiHandle::<String_>(DirectHandle::<Object>::new_T_669::<
-                        crate::src::objects::string::String_,
-                    >(
-                        Factory::InternalizeString_String__DirectHandle_String_(
-                            crate::src::execution::isolate::Isolate::factory((*this).isolate_),
-                            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<crate::src::objects::string::String_>(
-                                internal_Cast_Tagged_Object_SourceLocation_520_19179::<
-                                    crate::src::objects::string::String_,
-                                >(
-                                    Script::name(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                                    SourceLocation::CurrentIfDebug(),
-                                ),
-                                (*this).isolate_,
+                if is_string(Script::name(script.arrow().arrow().arrow())) {
+                    script_name = to_api_handle::<String>(DirectHandle::<Object>::from_direct_handle(
+                        Factory::internalize_string_direct_handle_string(
+                            Isolate::factory((*this).isolate),
+                            direct_handle_tagged::<Tagged<string::String>, string::String>(
+                                cast::<TaggedObject, Tagged<string::String>, string::String, Object>(Script::name(
+                                    script.arrow().arrow().arrow(),
+                                )),
+                                (*this).isolate,
                             ),
                         ),
                     ));
-                } else if IsSymbol(Script::name(script.op_arrow().internal_op_arrow_const_e867b().op_arrow())) {
-                    let symbol = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Symbol>(
-                        Script::name(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                        SourceLocation::CurrentIfDebug(),
-                    );
-                    script_name = ToApiHandle::<String_>(DirectHandle::<Object>::internal_new_T_674_84c5b::<
-                        crate::src::objects::string::String_,
-                    >(Factory::InternalizeUtf8String(
-                        crate::src::execution::isolate::Isolate::factory((*this).isolate_),
-                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
-                            StringsStorage::GetName_Tagged_Name(
-                                (*this).names_,
-                                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<Symbol>(symbol),
-                            ),
+                } else if is_symbol(Script::name(script.arrow().arrow().arrow())) {
+                    let symbol = cast::<TaggedObject, Tagged<Symbol>, Symbol, Object>(Script::name(
+                        script.arrow().arrow().arrow(),
+                    ));
+                    script_name = to_api_handle::<String>(DirectHandle::<Object>::from_handle_string(
+                        Factory::internalize_utf8_string(
+                            Isolate::factory((*this).isolate),
+                            basic_string_view::<i8, CharTraitsI8>::from_s(StringsStorage::get_name(
+                                (*this).names,
+                                <Tagged<Name>>::from_tagged::<Symbol>(symbol),
+                            )),
                         ),
-                    )));
+                    ));
                 }
-                let mut pos_info = Script_PositionInfo::new();
-                Script::GetPositionInfo_DirectHandle_Script(
+                let mut pos_info = ScriptPositionInfo::new();
+                Script::get_position_info_script(
                     script,
-                    (*node).script_position_,
+                    (*node).script_position,
                     &raw mut pos_info,
-                    script_offset_flag::kWithOffset,
+                    OffsetFlag::WithOffset,
                 );
                 line = pos_info.line.wrapping_add(1);
                 column = pos_info.column.wrapping_add(1);
@@ -504,474 +733,158 @@ impl SamplingHeapProfiler {
         }
         // Entries are keyed by (size, interval). Scale each with its own interval,
         // then merge by size for the public per-size Allocation output.
-        rt::local!(per_size, map_usize_u32);
-        map_usize_u32::ctor(per_size);
-        let _per_size = rt::guard(per_size);
-        let mut begin_1 = map_pair_usize_usize_u32::begin::<
-            __Cr___tree_node_c55ed<__value_type_pair_usize_usize_u32, pair_const_pair_usize_usize_u32>,
-        >(&raw mut (*node).allocations_);
-        let end_1 = map_pair_usize_usize_u32::end::<
-            __Cr___tree_node_c55ed<__value_type_pair_usize_usize_u32, pair_const_pair_usize_usize_u32>,
-        >(&raw mut (*node).allocations_);
-        while __Cr_op_ne_T_T_c0603::<
-            pair<usize, usize>,
-            u32,
-            __Cr___tree_node_c55ed<__value_type_pair_usize_usize_u32, pair_const_pair_usize_usize_u32>,
-        >(begin_1, end_1)
-        {
-            let parts = __map_iterator::<__tree_iterator_a2d6>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
-                as *const pair_const_pair_usize_usize_u32;
+        rt::object!(per_size = MapU32UsizePairAllocator::construct());
+        let mut begin = MapU32UsizePairPairAllocator::begin(&raw mut (*node).allocations);
+        let end = MapU32UsizePairPairAllocator::end(&raw mut (*node).allocations);
+        while ne::<pair<usize, usize>, u32, __tree_node<ValueTypeU32, PairUsizePairConstU32>>(begin, end) {
+            let parts = __map_iterator::<TreeIteratorU32UsizePairValueType>::deref(&raw const begin)
+                as *const PairUsizePairConstU32;
             let key = &raw const (*parts).first;
             let count = &raw const (*parts).second;
             let parts_2 = key;
             let size = &raw const (*parts_2).first;
             let interval = &raw const (*parts_2).second;
-            let v_1 = Self::ScaleSample(this, *size, *count, *interval).count;
-            let p_2 = map_usize_u32::__Cr_op_index_usize_ref_1294f(per_size, size);
-            *p_2 = (*p_2).wrapping_add(v_1);
-            __map_iterator::<__tree_iterator_a2d6>::op_inc(&raw mut begin_1);
+            let v = Self::scale_sample(this, *size, *count, *interval).count;
+            let p = MapU32UsizePairAllocator::index_4(per_size, size);
+            *p = (*p).wrapping_add(v);
+            __map_iterator::<TreeIteratorU32UsizePairValueType>::inc(&raw mut begin);
         }
-        let mut begin_2 = map_usize_u32::begin::<__tree_node___value_type_usize_u32_void_ptr>(per_size);
-        let end_2 = map_usize_u32::end::<__tree_node___value_type_usize_u32_void_ptr>(per_size);
-        while __Cr_op_ne_T_T_c0603::<usize, u32, __tree_node___value_type_usize_u32_void_ptr>(begin_2, end_2) {
-            let parts_3 = __map_iterator::<__tree_iterator_e9f8>::__Cr_op_deref_const_c8ca7(&raw const begin_2)
-                as *const pair<usize, u32>;
-            let size = &raw const (*parts_3).first;
-            let count = &raw const (*parts_3).second;
-            __Cr_vector_Allocation_53012::__Cr_push_back_T_780bf(
+        let mut begin_2 = MapU32UsizePairAllocator::begin(per_size);
+        let end_2 = MapU32UsizePairAllocator::end(per_size);
+        while ne::<usize, u32, TreeNodeU32Usize>(begin_2, end_2) {
+            let parts =
+                __map_iterator::<TreeIteratorU32UsizeValueType>::deref(&raw const begin_2) as *const pair<usize, u32>;
+            let size = &raw const (*parts).first;
+            let count = &raw const (*parts).second;
+            VectorAllocationProfileAllocation::push_back_move_move(
                 &raw mut allocations,
-                AllocationProfile_Allocation { size: *size, count: *count },
+                AllocationProfileAllocation { size: *size, count: *count },
             );
-            __map_iterator::<__tree_iterator_e9f8>::op_inc(&raw mut begin_2);
+            __map_iterator::<TreeIteratorU32UsizeValueType>::inc(&raw mut begin_2);
         }
         {
-            rt::temp!(t_3, AllocationProfile_Node);
-            let v_4 = t_3.p();
-            (*v_4).name = ToApiHandle::<String_>(DirectHandle::<Object>::internal_new_T_674_84c5b::<
-                crate::src::objects::string::String_,
-            >(Factory::InternalizeUtf8String(
-                crate::src::execution::isolate::Isolate::factory((*this).isolate_),
-                basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49((*node).name_),
-            )));
-            (*v_4).script_name = script_name;
-            (*v_4).script_id = (*node).script_id_;
-            (*v_4).start_position = (*node).script_position_;
-            (*v_4).line_number = line;
-            (*v_4).column_number = column;
-            (*v_4).node_id = (*node).id_;
-            (*v_4).children = __Cr_vector_Node_ptr_71f02::new();
-            __Cr_vector_Allocation_53012::__Cr_ctor_T_b7b0f(&raw mut (*v_4).allocations, &raw const allocations);
-            __Cr_deque_04573::<AllocationProfile_Node>::push_back_Node_ref(&raw mut (*profile).nodes_, t_3.live());
+            rt::temp!(t, AllocationProfileNode);
+            let v = t.p();
+            (*v).name =
+                to_api_handle::<String>(DirectHandle::<Object>::from_handle_string(Factory::internalize_utf8_string(
+                    Isolate::factory((*this).isolate),
+                    basic_string_view::<i8, CharTraitsI8>::from_s((*node).name),
+                )));
+            (*v).script_name = script_name;
+            (*v).script_id = (*node).script_id;
+            (*v).start_position = (*node).script_position;
+            (*v).line_number = line;
+            (*v).column_number = column;
+            (*v).node_id = (*node).id;
+            (*v).children = VectorAllocationProfileNode::new();
+            VectorAllocationProfileAllocation::construct_copy(&raw mut (*v).allocations, &raw const allocations);
+            deque::<AllocationProfileNode>::push_back_move_move::<5>(&raw mut (*profile).nodes, t.live());
         }
-        let current = __Cr_deque_04573::<AllocationProfile_Node>::__Cr_back_9931f::<5>(&raw mut (*profile).nodes_);
-        // The |children_| map may have nodes inserted into it during translation
+        let current = deque::<AllocationProfileNode>::back::<5>(&raw mut (*profile).nodes);
+        // The |children| map may have nodes inserted into it during translation
         // because the translation may allocate strings on the JS heap that have
         // the potential to be sampled. That's ok since map iterators are not
         // invalidated upon std::map insertion.
-        let mut begin_3 = map_usize_unique_ptr_AllocationNode::begin::<__tree_node_43a7>(&raw mut (*node).children_);
-        let end_3 = map_usize_unique_ptr_AllocationNode::end::<__tree_node_43a7>(&raw mut (*node).children_);
-        while __Cr_op_ne_T_T_c0603::<usize, unique_ptr_AllocationNode, __tree_node_43a7>(begin_3, end_3) {
-            let it = __map_iterator::<__tree_iterator_5a2f>::__Cr_op_deref_const_c8ca7(&raw const begin_3)
-                as *const pair<usize, unique_ptr_AllocationNode>;
-            __Cr_vector_Node_ptr_71f02::__Cr_push_back_T_780bf(
+        let mut begin_3 = MapAllocationNode::begin(&raw mut (*node).children);
+        let end_3 = MapAllocationNode::end(&raw mut (*node).children);
+        while ne::<usize, UniquePtrAllocationNode, TreeNodeAllocationNode>(begin_3, end_3) {
+            let it = __map_iterator::<TreeIteratorAllocationNode>::deref(&raw const begin_3)
+                as *const pair<usize, UniquePtrAllocationNode>;
+            VectorAllocationProfileNode::push_back_move_move(
                 &raw mut (*current).children,
-                Self::TranslateAllocationNode(this, profile, (*it).second.get(), scripts),
+                Self::translate_allocation_node(this, profile, (*it).second.get(), scripts),
             );
-            __map_iterator::<__tree_iterator_5a2f>::op_inc(&raw mut begin_3);
+            __map_iterator::<TreeIteratorAllocationNode>::inc(&raw mut begin_3);
         }
-        (*node).pinned_ = false;
+        (*node).pinned = false;
         current
     }
 
-    pub unsafe fn GetAllocationProfile(this: *mut Self) -> *mut crate::include::v8_profiler::AllocationProfile {
-        if ((*this).flags_ & HeapProfiler::kSamplingForceGC) as i32 != 0 {
-            Heap::CollectAllGarbage(
-                crate::src::execution::isolate::Isolate::heap((*this).isolate_),
-                <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
-                garbage_collection_reason::kSamplingProfiler,
-                kNoGCCallbackFlags,
-                StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+    pub unsafe fn get_allocation_profile(this: *mut Self) -> *mut v8_profiler::AllocationProfile {
+        if ((*this).flags & HeapProfiler::SAMPLING_FORCE_GC) as i32 != 0 {
+            Heap::collect_all_garbage(
+                Isolate::heap((*this).isolate),
+                <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::NoFlags),
+                GarbageCollectionReason::SamplingProfiler,
+                NO_GC_CALLBACK_FLAGS,
+                StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
             );
         }
         // To resolve positions to line/column numbers, we will need to look up
         // scripts. Build a map to allow fast mapping from script id to script.
-        rt::local!(scripts, map_i32_Handle_Script);
-        map_i32_Handle_Script::ctor(scripts);
-        let _scripts = rt::guard(scripts);
+        rt::object!(scripts = MapScript::construct());
         {
-            rt::local!(iterator, Script_Iterator_);
-            Script_Iterator_::ctor(iterator, (*this).isolate_);
-            let mut script = Script_Iterator_::Next(iterator);
+            rt::local!(iterator = ScriptIterator::construct((*this).isolate));
+            let mut script = ScriptIterator::next(iterator);
             while !script.base.is_null() {
-                *map_i32_Handle_Script::__Cr_op_index_i32_ref_373f4(scripts, &mut Script::id(script.op_arrow())) =
-                    internal_handle_T_Isolate_ptr_72_3c72b::<Script>(script, (*this).isolate_);
-                script = Script_Iterator_::Next(iterator);
+                *MapScript::index_move(scripts, &mut Script::id(script.arrow())) =
+                    handle::<Tagged<Script>, Script>(script, (*this).isolate);
+                script = ScriptIterator::next(iterator);
             }
         }
         let profile = rt::new_at(
             rt::operator_new(size_of::<AllocationProfile>()) as *mut AllocationProfile,
             AllocationProfile::new(),
         );
-        Self::TranslateAllocationNode(this, profile, &raw mut (*this).profile_root_, scripts);
+        Self::translate_allocation_node(this, profile, &raw mut (*this).profile_root, scripts);
         {
-            rt::temp!(t_2, vector_Sample);
-            Self::BuildSamples(t_2.p(), this);
-            vector_Sample::__Cr_op_assign_T_d372b(&raw mut (*profile).samples_, t_2.live());
+            rt::temp!(t, VectorAllocationProfileSample);
+            Self::build_samples(t.p(), this);
+            VectorAllocationProfileSample::assign_x(&raw mut (*profile).samples, t.live());
         }
-        profile as *mut crate::include::v8_profiler::AllocationProfile
+        profile as *mut v8_profiler::AllocationProfile
     }
 
-    pub unsafe fn BuildSamples(ret: *mut vector_Sample, this: *const Self) {
-        *ret = vector_Sample::new();
+    pub unsafe fn build_samples(ret: *mut VectorAllocationProfileSample, this: *const Self) {
+        *ret = VectorAllocationProfileSample::new();
         let _samples = rt::guard(ret);
-        vector_Sample::__Cr_reserve_usize_4df19(
+        VectorAllocationProfileSample::reserve(
             ret,
-            unordered_map_Sample_ptr_unique_ptr_Sample::size(&raw const (*this).samples_),
+            UnorderedMapSamplingHeapProfilerSample::size(&raw const (*this).samples),
         );
-        let mut begin_1 = unordered_map_Sample_ptr_unique_ptr_Sample::begin_const(&raw const (*this).samples_);
-        let end_1 = unordered_map_Sample_ptr_unique_ptr_Sample::end_const(&raw const (*this).samples_);
-        while !__Cr_op_eq_T_T_7a4cb::<*mut SamplingHeapProfiler_Sample, unique_ptr_Sample>(begin_1, end_1) {
-            let it = begin_1.op_deref();
-            let sample = (*it).second.get() as *const SamplingHeapProfiler_Sample;
-            let is_live = !(*sample).global.base.base.IsEmpty();
-            vector_Sample::__Cr_emplace_back_T_1091_6fb65(
+        let mut begin = UnorderedMapSamplingHeapProfilerSample::begin_const(&raw const (*this).samples);
+        let end = UnorderedMapSamplingHeapProfilerSample::end_const(&raw const (*this).samples);
+        while !eq_hash_const_iterator::<*mut SamplingHeapProfilerSample, UniquePtrSamplingHeapProfilerSample>(
+            begin, end,
+        ) {
+            let it = begin.deref();
+            let sample = (*it).second.get() as *const SamplingHeapProfilerSample;
+            let is_live = !(*sample).global.base.base.is_empty();
+            VectorAllocationProfileSample::emplace_back_move(
                 ret,
-                &mut AllocationProfile_Sample {
-                    node_id: (*(*sample).owner).id_,
+                &mut AllocationProfileSample {
+                    node_id: (*(*sample).owner).id,
                     size: (*sample).size,
-                    count: Self::ScaleSample(this, (*sample).size, 1, (*sample).sample_interval).count,
+                    count: Self::scale_sample(this, (*sample).size, 1, (*sample).sample_interval).count,
                     sample_id: (*sample).sample_id,
                     is_live,
                     sample_interval: (*sample).sample_interval,
                     context: (*sample).context,
                 },
             );
-            __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_0605>>::op_inc(&raw mut begin_1);
+            __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeSamplingHeapProfilerSample>>::inc(
+                &raw mut begin,
+            );
         }
         core::mem::forget(_samples);
     }
 
-    pub unsafe fn GetSamples(ret: *mut vector_Sample, this: *mut Self) {
-        if ((*this).flags_ & HeapProfiler::kSamplingForceGC) as i32 != 0 {
-            Heap::CollectAllGarbage(
-                crate::src::execution::isolate::Isolate::heap((*this).isolate_),
-                <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
-                garbage_collection_reason::kSamplingProfiler,
-                kNoGCCallbackFlags,
-                StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+    pub unsafe fn get_samples(ret: *mut VectorAllocationProfileSample, this: *mut Self) {
+        if ((*this).flags & HeapProfiler::SAMPLING_FORCE_GC) as i32 != 0 {
+            Heap::collect_all_garbage(
+                Isolate::heap((*this).isolate),
+                <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::NoFlags),
+                GarbageCollectionReason::SamplingProfiler,
+                NO_GC_CALLBACK_FLAGS,
+                StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
             );
         }
-        Self::BuildSamples(ret, this);
+        Self::build_samples(ret, this);
     }
 
-    pub unsafe fn SetSamplingInterval(this: *mut Self, sample_interval: usize) {
-        let _cmp = CmpGTImpl_usize_u32(sample_interval, 0);
-        rt::check!(_cmp, V8_Fatal, c"sample_interval > 0u");
-        <__Cr___atomic_base_65f19<usize>>::store(
-            &raw mut (*this).interval_.base.base,
-            sample_interval,
-            memory_order_relaxed,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllocationProfile_vtable {
-    pub GetRootNode: unsafe fn(*mut AllocationProfile) -> *mut AllocationProfile_Node,
-    pub GetSamples: unsafe fn(*mut AllocationProfile) -> *const vector_Sample,
-    pub destroy: unsafe fn(*mut AllocationProfile),
-    pub delete: unsafe fn(*mut AllocationProfile),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllocationProfile {
-    pub base: crate::include::v8_profiler::AllocationProfile,
-    pub nodes_: __Cr_deque_04573<AllocationProfile_Node>,
-    pub samples_: vector_Sample,
-}
-
-pub static AllocationProfile_VTABLE: rt::Const<(rt::VTable<AllocationProfile_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: AllocationProfile_vtable {
-            GetRootNode: AllocationProfile::GetRootNode,
-            GetSamples: AllocationProfile::GetSamples,
-            destroy: AllocationProfile::dtor,
-            delete: |p0| unsafe {
-                AllocationProfile::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-        },
-    },));
-
-impl AllocationProfile {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const AllocationProfile_VTABLE.0.0.slots as *const rt::Table;
-        vector_Sample::__Cr_dtor_6810b(&raw mut (*this).samples_);
-        __Cr_deque_04573::<AllocationProfile_Node>::__Cr_dtor_e7082(&raw mut (*this).nodes_);
-        crate::include::v8_profiler::AllocationProfile::dtor(
-            this as *mut crate::include::v8_profiler::AllocationProfile,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn new() -> Self {
-        let mut this = Self {
-            base: crate::include::v8_profiler::AllocationProfile::new(),
-            nodes_: __Cr_deque_04573::<AllocationProfile_Node>::new(),
-            samples_: vector_Sample::new(),
-        };
-        this.base.vptr = &raw const AllocationProfile_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn GetRootNode(this: *mut Self) -> *mut AllocationProfile_Node {
-        if __Cr_deque_04573::<AllocationProfile_Node>::size(&raw const (*this).nodes_) == 0 {
-            std::ptr::null_mut::<AllocationProfile_Node>()
-        } else {
-            __Cr_deque_04573::<AllocationProfile_Node>::front::<5>(&raw mut (*this).nodes_)
-        }
-    }
-
-    #[inline]
-    pub unsafe fn GetSamples(this: *mut Self) -> *const vector_Sample { &raw const (*this).samples_ }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SamplingHeapProfiler {
-    pub isolate_: *mut crate::src::execution::isolate::Isolate,
-    pub heap_: *mut Heap,
-    pub last_sample_id_: usize,
-    pub last_node_id_: u32,
-    pub allocation_observer_: SamplingHeapProfiler_Observer,
-    pub names_: *mut StringsStorage,
-    pub profile_root_: SamplingHeapProfiler_AllocationNode,
-    pub samples_: unordered_map_Sample_ptr_unique_ptr_Sample,
-    pub stack_depth_: i32,
-    pub interval_: atomic_usize,
-    pub flags_: HeapProfiler_SamplingFlags,
-    pub sample_context_extractor_: Option<unsafe fn(*mut Isolate) -> *mut rt::c_void>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SamplingHeapProfiler_AllocationNode {
-    /// Keyed by (allocation size, sampling interval at draw time) so that
-    /// samples drawn under different intervals are scaled with the correct
-    /// weight when the tree is translated.
-    /// TODO(alph): make use of unordered_map's here. Pay attention to
-    /// iterator invalidation during TranslateAllocationNode.
-    pub allocations_: map_pair_usize_usize_u32,
-    pub children_: map_usize_unique_ptr_AllocationNode,
-    pub parent_: *mut SamplingHeapProfiler_AllocationNode,
-    pub script_id_: i32,
-    pub script_position_: i32,
-    pub name_: *const i8,
-    pub id_: u32,
-    pub pinned_: bool,
-}
-
-impl SamplingHeapProfiler_AllocationNode {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        map_usize_unique_ptr_AllocationNode::__Cr_dtor_19055(&raw mut (*this).children_);
-        map_pair_usize_usize_u32::__Cr_dtor_d75ed(&raw mut (*this).allocations_);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        parent: *mut Self,
-        name: *const i8,
-        script_id: i32,
-        start_position: i32,
-        id: u32,
-    ) {
-        map_pair_usize_usize_u32::ctor(&raw mut (*this).allocations_);
-        map_usize_unique_ptr_AllocationNode::ctor(&raw mut (*this).children_);
-        (*this).parent_ = parent;
-        (*this).script_id_ = script_id;
-        (*this).script_position_ = start_position;
-        (*this).name_ = name;
-        (*this).id_ = id;
-        (*this).pinned_ = false;
-    }
-
-    #[inline]
-    pub unsafe fn FindChildNode(this: *mut Self, id: usize) -> *mut Self {
-        let it =
-            map_usize_unique_ptr_AllocationNode::__Cr_find_usize_ref_61bb7(&raw mut (*this).children_, &raw const id);
-        if __Cr_op_ne_T_T_c0603::<usize, unique_ptr_AllocationNode, __tree_node_43a7>(
-            it,
-            map_usize_unique_ptr_AllocationNode::end::<__tree_node_43a7>(&raw mut (*this).children_),
-        ) {
-            (*__map_iterator::<__tree_iterator_5a2f>::__Cr_op_arrow_const_f7497(&raw const it)).second.get()
-        } else {
-            std::ptr::null_mut::<Self>()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn AddChildNode(this: *mut Self, mut id: usize, mut node: unique_ptr_AllocationNode) -> *mut Self {
-        let _node = rt::guard(&raw mut node);
-        (*__map_iterator::<__tree_iterator_5a2f>::__Cr_op_arrow_const_f7497(
-            &map_usize_unique_ptr_AllocationNode::emplace_usize_ref_e9fa(
-                &raw mut (*this).children_,
-                &raw mut id,
-                &raw mut node,
-            )
-            .first,
-        ))
-        .second
-        .get()
-    }
-
-    #[inline]
-    pub unsafe fn function_id(script_id: i32, start_position: i32, name: *const i8) -> usize {
-        // script_id == kNoScriptId case:
-        //   Use function name pointer as an id. Names derived from VM state
-        //   must not collide with the builtin names. The least significant bit
-        //   of the id is set to 1.
-        if script_id == UnboundScript::kNoScriptId {
-            return name as usize | 1;
-        }
-        // script_id != kNoScriptId case:
-        //   Use script_id, start_position pair to uniquelly identify the node.
-        //   The least significant bit of the id is set to 0.
-        ((script_id as usize) << 32).wrapping_add((start_position << 1) as usize)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SamplingHeapProfiler_Sample {
-    pub size: usize,
-    pub owner: *mut SamplingHeapProfiler_AllocationNode,
-    pub global: Global<Value>,
-    pub profiler: *mut SamplingHeapProfiler,
-    pub sample_id: usize,
-    pub sample_interval: usize,
-    pub context: *mut rt::c_void,
-}
-
-impl SamplingHeapProfiler_Sample {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Global::<Value>::dtor(&raw mut (*this).global); }
-
-    #[inline]
-    pub unsafe fn new(
-        size_: usize,
-        owner_: *mut SamplingHeapProfiler_AllocationNode,
-        local_: Local<Value>,
-        profiler_: *mut SamplingHeapProfiler,
-        sample_id_: usize,
-        sample_interval_: usize,
-        context_: *mut rt::c_void,
-    ) -> Self {
-        Self {
-            size: size_,
-            owner: owner_,
-            global: Global::<Value>::new_Isolate_ptr_T_367((*profiler_).isolate_ as *mut Isolate, local_),
-            profiler: profiler_,
-            sample_id: sample_id_,
-            sample_interval: sample_interval_,
-            context: context_,
-        }
-    }
-}
-
-impl SamplingHeapProfiler {
-    #[inline]
-    pub unsafe fn names(this: *const Self) -> *mut StringsStorage { (*this).names_ }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SamplingHeapProfiler_Observer {
-    pub base: AllocationObserver,
-    pub profiler_: *mut SamplingHeapProfiler,
-    pub heap_: *mut Heap,
-    pub random_: *mut RandomNumberGenerator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SamplingHeapProfiler_Observer_vtable {
-    pub destroy: unsafe fn(*mut SamplingHeapProfiler_Observer),
-    pub delete: unsafe fn(*mut SamplingHeapProfiler_Observer),
-    pub Step: unsafe fn(*mut SamplingHeapProfiler_Observer, i32, usize, usize),
-    pub GetNextStepSize: unsafe fn(*mut SamplingHeapProfiler_Observer) -> isize,
-}
-
-pub static SamplingHeapProfiler_Observer_VTABLE: rt::Const<(rt::VTable<SamplingHeapProfiler_Observer_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: SamplingHeapProfiler_Observer_vtable {
-            destroy: SamplingHeapProfiler_Observer::dtor,
-            delete: |p0| unsafe {
-                SamplingHeapProfiler_Observer::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Step: SamplingHeapProfiler_Observer::Step,
-            GetNextStepSize: SamplingHeapProfiler_Observer::GetNextStepSize,
-        },
-    },));
-
-impl SamplingHeapProfiler_Observer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { AllocationObserver::dtor(this as *mut AllocationObserver); }
-
-    #[inline]
-    pub unsafe fn new(
-        heap: *mut Heap,
-        step_size: isize,
-        profiler: *mut SamplingHeapProfiler,
-        random: *mut RandomNumberGenerator,
-    ) -> Self {
-        let mut this =
-            Self { base: AllocationObserver::new(step_size), profiler_: profiler, heap_: heap, random_: random };
-        this.base.vptr = &raw const SamplingHeapProfiler_Observer_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn Step(this: *mut Self, bytes_allocated: i32, soon_object: usize, size: usize) {
-        if soon_object != 0 {
-            // TODO(ofrobots): it would be better to sample the next object rather
-            // than skipping this sample epoch if soon_object happens to be null.
-            SamplingHeapProfiler::SampleObject((*this).profiler_, soon_object, size);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn GetNextStepSize(this: *mut Self) -> isize {
-        Self::GetNextSampleInterval(
-            this,
-            <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
-                &raw const (*(*this).profiler_).interval_.base.base,
-                memory_order_relaxed,
-            ),
-        )
-    }
-}
-
-impl SamplingHeapProfiler {
-    #[inline]
-    pub unsafe fn next_node_id(this: *mut Self) -> u32 {
-        (*this).last_node_id_ = (*this).last_node_id_.wrapping_add(1);
-        (*this).last_node_id_
-    }
-
-    #[inline]
-    pub unsafe fn next_sample_id(this: *mut Self) -> usize {
-        (*this).last_sample_id_ = (*this).last_sample_id_.wrapping_add(1);
-        (*this).last_sample_id_
+    pub unsafe fn set_sampling_interval(this: *mut Self, sample_interval: usize) {
+        let _cmp = cmp_gt_impl_lhs_usize(sample_interval, 0);
+        rt::check!(_cmp, v8_fatal, c"sample_interval > 0u");
+        AtomicBaseUsize::store(&raw mut (*this).interval.base.base, sample_interval, MEMORY_ORDER_RELAXED);
     }
 }

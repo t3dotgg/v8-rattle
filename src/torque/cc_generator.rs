@@ -4,113 +4,189 @@
 //
 // From src/torque/cc-generator.cc, src/torque/cc-generator.h
 
-use crate::copies::lib::__ostream::basic_ostream::{
-    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+use crate::lib::algorithm::reverse_ptr___wrap_iter;
+use crate::lib::iterator::{__wrap_iter, ne_ptr___wrap_iter, reverse_iterator};
+use crate::lib::memory::allocator;
+use crate::lib::optional::{OptionalStringStack, optional};
+use crate::lib::ostream::{basic_ostream, print_str, print_string};
+use crate::lib::sstream::basic_stringstream;
+use crate::lib::string::{add_move, add_move_str, add_str, add_str_move, add_str_string, basic_string, eq, eq_str};
+use crate::lib::vector::{
+    VectorBlockPtrAllocator_2, VectorField, VectorInstruction, VectorStringAllocator, VectorTypePtrAllocator,
 };
-use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_92fb3, reverse_iterator};
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_Stack_string};
-use crate::lib::__vector::vector::{
-    __Cr_vector_Block_ptr_27b0a, vector_Field, vector_Instruction, vector_const_Type_ptr, vector_string,
-};
-use crate::lib::sstream::stringstream;
-use crate::lib::string::{
-    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, op_eq_i8_char_traits_i8_allocator_i8,
-    op_eq_i8_char_traits_i8_allocator_i8_string_ref,
-};
-use crate::src::base::iterator::{base_Reversed_T_104_62a3b, iterator_range_6e64};
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::iterator::{IteratorRangeType, reversed};
+use crate::src::base::logging::check;
 use crate::src::torque::cfg::{Block, ControlFlowGraph};
-use crate::src::torque::constants::field_synchronization;
-use crate::src::torque::copies::lib::__algorithm::reverse::reverse___wrap_iter_string_ptr;
-use crate::src::torque::declarable::{Callable, Callable_vtable};
+use crate::src::torque::constants::FieldSynchronization;
+use crate::src::torque::declarable::{Callable, CallableVtable};
 use crate::src::torque::instructions::{
-    AbortInstruction, BranchInstruction, CallBuiltinInstruction, CallBuiltinPointerInstruction,
+    AbortInstruction, AbortInstructionKind, BranchInstruction, CallBuiltinInstruction, CallBuiltinPointerInstruction,
     CallCsaMacroAndBranchInstruction, CallCsaMacroInstruction, CallIntrinsicInstruction, CallRuntimeInstruction,
     ConstexprBranchInstruction, DefinitionLocation, GotoExternalInstruction, GotoInstruction, LoadBitFieldInstruction,
     LoadReferenceInstruction, MakeLazyNodeInstruction, NamespaceConstantInstruction, PrintErrorInstruction,
     PushBuiltinPointerInstruction, PushUninitializedInstruction, ReturnInstruction, StoreBitFieldInstruction,
-    StoreReferenceInstruction, UnsafeCastInstruction, abort_instruction_kind,
+    StoreReferenceInstruction, UnsafeCastInstruction,
 };
 use crate::src::torque::source_positions::{SourceFileMap, SourcePosition};
-use crate::src::torque::torque_code_generator::{TorqueCodeGenerator, TorqueCodeGenerator_TYPE_INFO};
+use crate::src::torque::torque_code_generator::{TORQUE_CODE_GENERATOR_TYPE_INFO, TorqueCodeGenerator};
 use crate::src::torque::type_oracle::TypeOracle;
 use crate::src::torque::types::{
-    AggregateType, BitField, LowerType, LoweredSlotCount, ProjectStructField, StructType, Type, Type_vtable,
-    VisitResult,
+    AggregateType, BitField, StructType, Type, TypeVtable, VisitResult, lower_type, lowered_slot_count,
+    project_struct_field,
 };
 use crate::src::torque::utils::{
-    BottomOffset, Error_i8_array_ref_80, MessageBuilder, PrintCommaSeparatedList_vector_string, ReportError,
-    ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95, ReportError_string, Stack, StringLiteralQuote,
+    BottomOffset, MessageBuilder, Stack, error, print_comma_separated_list_string, report_error, report_error_type,
+    string_literal_quote,
 };
-use crate::third_party::libc__::src::src::string::to_string_i32;
+use crate::third_party::libc__::src::src::string::to_string;
 use rt::offset_of;
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CCGenerator {
+    pub base: TorqueCodeGenerator,
+    pub is_cc_debug: bool,
+}
+
 impl CCGenerator {
-    pub unsafe fn EmitGraph(
-        ret: *mut optional_Stack_string,
-        this: *mut Self,
-        parameters: *mut Stack<basic_string<i8>>,
-    ) {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { TorqueCodeGenerator::destroy(this as *mut TorqueCodeGenerator); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, cfg: *const ControlFlowGraph, out: *mut basic_ostream, is_cc_debug: bool) {
+        TorqueCodeGenerator::construct(this as *mut TorqueCodeGenerator, cfg, out);
+        (*this).base.vptr = &raw const CC_GENERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).is_cc_debug = is_cc_debug;
+    }
+}
+
+pub static CC_GENERATOR_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque11CCGeneratorE", TORQUE_CODE_GENERATOR_TYPE_INFO.p()));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CCGeneratorVtable {
+    pub emit_source_position: unsafe fn(*mut CCGenerator, SourcePosition, bool),
+    pub emit_instruction:
+        unsafe fn(*mut CCGenerator, *const PushUninitializedInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_2:
+        unsafe fn(*mut CCGenerator, *const PushBuiltinPointerInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_3: unsafe fn(*mut CCGenerator, *const LoadReferenceInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_4: unsafe fn(*mut CCGenerator, *const StoreReferenceInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_5: unsafe fn(*mut CCGenerator, *const LoadBitFieldInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_6: unsafe fn(*mut CCGenerator, *const StoreBitFieldInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_7: unsafe fn(*mut CCGenerator, *const CallCsaMacroInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_8: unsafe fn(*mut CCGenerator, *const CallIntrinsicInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_9:
+        unsafe fn(*mut CCGenerator, *const NamespaceConstantInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_10:
+        unsafe fn(*mut CCGenerator, *const CallCsaMacroAndBranchInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_11: unsafe fn(*mut CCGenerator, *const CallBuiltinInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_12: unsafe fn(*mut CCGenerator, *const CallRuntimeInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_13:
+        unsafe fn(*mut CCGenerator, *const CallBuiltinPointerInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_14: unsafe fn(*mut CCGenerator, *const BranchInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_15:
+        unsafe fn(*mut CCGenerator, *const ConstexprBranchInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_16: unsafe fn(*mut CCGenerator, *const GotoInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_17: unsafe fn(*mut CCGenerator, *const GotoExternalInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_18: unsafe fn(*mut CCGenerator, *const MakeLazyNodeInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_19: unsafe fn(*mut CCGenerator, *const ReturnInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_20: unsafe fn(*mut CCGenerator, *const PrintErrorInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_21: unsafe fn(*mut CCGenerator, *const AbortInstruction, *mut Stack<basic_string<i8>>),
+    pub emit_instruction_22: unsafe fn(*mut CCGenerator, *const UnsafeCastInstruction, *mut Stack<basic_string<i8>>),
+}
+
+impl rt::Destroy for CCGenerator {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut CCGenerator) { CCGenerator::destroy(this) }
+}
+
+pub static CC_GENERATOR_VTABLE: rt::Const<(rt::VTable<CCGeneratorVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: CC_GENERATOR_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: CCGeneratorVtable {
+        emit_source_position: CCGenerator::emit_source_position,
+        emit_instruction: CCGenerator::emit_instruction,
+        emit_instruction_2: CCGenerator::emit_instruction_push_builtin_pointer_instruction,
+        emit_instruction_3: CCGenerator::emit_instruction_load_reference_instruction,
+        emit_instruction_4: CCGenerator::emit_instruction_store_reference_instruction,
+        emit_instruction_5: CCGenerator::emit_instruction_load_bit_field_instruction,
+        emit_instruction_6: CCGenerator::emit_instruction_store_bit_field_instruction,
+        emit_instruction_7: CCGenerator::emit_instruction_call_csa_macro_instruction,
+        emit_instruction_8: CCGenerator::emit_instruction_call_intrinsic_instruction,
+        emit_instruction_9: CCGenerator::emit_instruction_namespace_constant_instruction,
+        emit_instruction_10: CCGenerator::emit_instruction_call_csa_macro_and_branch_instruction,
+        emit_instruction_11: CCGenerator::emit_instruction_call_builtin_instruction,
+        emit_instruction_12: CCGenerator::emit_instruction_call_runtime_instruction,
+        emit_instruction_13: CCGenerator::emit_instruction_call_builtin_pointer_instruction,
+        emit_instruction_14: CCGenerator::emit_instruction_branch_instruction,
+        emit_instruction_15: CCGenerator::emit_instruction_constexpr_branch_instruction,
+        emit_instruction_16: CCGenerator::emit_instruction_goto_instruction,
+        emit_instruction_17: CCGenerator::emit_instruction_goto_external_instruction,
+        emit_instruction_18: CCGenerator::emit_instruction_make_lazy_node_instruction,
+        emit_instruction_19: CCGenerator::emit_instruction_return_instruction,
+        emit_instruction_20: CCGenerator::emit_instruction_print_error_instruction,
+        emit_instruction_21: CCGenerator::emit_instruction_abort_instruction,
+        emit_instruction_22: CCGenerator::emit_instruction_unsafe_cast_instruction,
+    },
+},));
+
+impl CCGenerator {
+    pub unsafe fn emit_graph(ret: *mut OptionalStringStack, this: *mut Self, parameters: *mut Stack<basic_string<i8>>) {
         let mut i = BottomOffset { offset: 0 };
-        while i.op_lt(Stack::<basic_string<i8>>::AboveTop(parameters)) {
-            TorqueCodeGenerator::SetDefinitionVariable(
+        while i.lt(Stack::<basic_string<i8>>::above_top(parameters)) {
+            TorqueCodeGenerator::set_definition_variable(
                 this as *mut TorqueCodeGenerator,
-                &DefinitionLocation::Parameter(i.offset),
-                Stack::<basic_string<i8>>::Peek(parameters, i),
+                &DefinitionLocation::parameter(i.offset),
+                Stack::<basic_string<i8>>::peek(parameters, i),
             );
-            BottomOffset::op_inc(&raw mut i);
+            BottomOffset::inc(&raw mut i);
         }
         // Redirect the output of non-declarations into a buffer and only output
         // declarations right away.
-        rt::local!(out_buffer, stringstream);
-        stringstream::ctor(out_buffer);
+        rt::local!(out_buffer, basic_stringstream);
+        basic_stringstream::construct(out_buffer);
         let _out_buffer = rt::guard(out_buffer);
-        let old_out = (*this).base.out_;
-        (*this).base.out_ = (out_buffer as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream;
-        Self::EmitInstruction(
+        let old_out = (*this).base.out;
+        (*this).base.out = (out_buffer as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream;
+        Self::emit_instruction_goto_instruction(
             this,
-            &rt::scoped(GotoInstruction::new(ControlFlowGraph::start((*this).base.cfg_))).0,
+            &rt::scoped(GotoInstruction::new(ControlFlowGraph::start((*this).base.cfg))).0,
             parameters,
         );
-        let range_1: *const __Cr_vector_Block_ptr_27b0a = ControlFlowGraph::blocks((*this).base.cfg_);
+        let range: *const VectorBlockPtrAllocator_2 = ControlFlowGraph::blocks((*this).base.cfg);
         for block in rt::values(
-            __Cr_vector_Block_ptr_27b0a::begin_const(range_1).__i_,
-            __Cr_vector_Block_ptr_27b0a::end_const(range_1).__i_,
+            VectorBlockPtrAllocator_2::begin_const(range).__i,
+            VectorBlockPtrAllocator_2::end_const(range).__i,
         ) {
-            if ControlFlowGraph::end((*this).base.cfg_).__Cr_to_bool_const_b2e93()
-                && *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_cb595(&mut ControlFlowGraph::end(
-                    (*this).base.cfg_,
-                )) == block
+            if ControlFlowGraph::end((*this).base.cfg).to_bool()
+                && *optional::<*mut Block>::deref_mut_3(&mut ControlFlowGraph::end((*this).base.cfg)) == block
             {
                 continue;
             }
-            if Block::IsDead(block) {
+            if Block::is_dead(block) {
                 continue;
             }
             {
-                rt::temp!(t_1, Stack<basic_string<i8>>);
-                rt::ok!(Self::EmitBlock(t_1.p(), this, block));
-                t_1.live();
+                rt::temp!(t, Stack<basic_string<i8>>);
+                rt::ok!(Self::emit_block(t.p(), this, block));
+                t.live();
             }
         }
-        *ret = optional_Stack_string::__Cr_new_5e35f();
+        *ret = OptionalStringStack::new();
         let _result = rt::guard(ret);
-        if ControlFlowGraph::end((*this).base.cfg_).__Cr_to_bool_const_b2e93() {
+        if ControlFlowGraph::end((*this).base.cfg).to_bool() {
             {
-                let mut t_3 = rt::room!(__Cr_optional_15d95<*mut Block>);
+                let mut t = rt::room!(optional<*mut Block>);
                 rt::temp!(t_2, Stack<basic_string<i8>>);
-                optional_Stack_string::op_assign_Stack_string_0(ret, {
-                    rt::ok!(Self::EmitBlock(
+                OptionalStringStack::assign_v_move(ret, {
+                    rt::ok!(Self::emit_block(
                         t_2.p(),
                         this,
-                        *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_cb595({
-                            t_3 = ControlFlowGraph::end((*this).base.cfg_);
-                            &raw mut t_3
+                        *optional::<*mut Block>::deref_mut_3({
+                            t = ControlFlowGraph::end((*this).base.cfg);
+                            &raw mut t
                         })
                     ));
                     t_2.live()
@@ -119,121 +195,109 @@ impl CCGenerator {
         }
         // All declarations have been printed now, so we can append the buffered
         // output and redirect back to the original output stream.
-        (*this).base.out_ = old_out;
+        (*this).base.out = old_out;
         {
-            rt::temp!(t_4, basic_string<i8>);
-            op_shl_i8_char_traits_i8_allocator_i8(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), {
-                stringstream::str__const(t_4.p(), out_buffer);
-                t_4.live()
+            rt::temp!(t, basic_string<i8>);
+            print_string(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), {
+                basic_stringstream::str(t.p(), out_buffer);
+                t.live()
             });
         }
         core::mem::forget(_result);
     }
 
-    pub unsafe fn EmitBlock(ret: *mut Stack<basic_string<i8>>, this: *mut Self, block: *const Block) {
-        op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"\n".as_ptr());
+    pub unsafe fn emit_block(ret: *mut Stack<basic_string<i8>>, this: *mut Self, block: *const Block) {
+        print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"\n".as_ptr());
         {
-            rt::temp!(t_1, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(
-                        TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                        c"  ".as_ptr(),
-                    ),
-                    {
-                        TorqueCodeGenerator::BlockName(t_1.p(), this as *mut TorqueCodeGenerator, block);
-                        t_1.live()
-                    },
-                ),
+            rt::temp!(t, basic_string<i8>);
+            print_str(
+                print_string(print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  ".as_ptr()), {
+                    TorqueCodeGenerator::block_name(t.p(), this as *mut TorqueCodeGenerator, block);
+                    t.live()
+                }),
                 c":\n".as_ptr(),
             );
         }
         *ret = Stack::<basic_string<i8>>::new();
         let _stack = rt::guard(ret);
         let mut i = BottomOffset { offset: 0 };
-        while i.op_lt(Stack::<*const Type>::AboveTop(Block::InputTypes(block))) {
-            let def: *const DefinitionLocation = Stack::<DefinitionLocation>::Peek(Block::InputDefinitions(block), i);
+        while i.lt(Stack::<*const Type>::above_top(Block::input_types(block))) {
+            let def: *const DefinitionLocation = Stack::<DefinitionLocation>::peek(Block::input_definitions(block), i);
             {
-                rt::temp!(t_2, basic_string<i8>);
-                Stack::<basic_string<i8>>::Push(ret, {
-                    TorqueCodeGenerator::DefinitionToVariable(t_2.p(), this as *mut TorqueCodeGenerator, def);
-                    t_2.live()
+                rt::temp!(t, basic_string<i8>);
+                Stack::<basic_string<i8>>::push(ret, {
+                    TorqueCodeGenerator::definition_to_variable(t.p(), this as *mut TorqueCodeGenerator, def);
+                    t.live()
                 });
             }
-            if DefinitionLocation::IsPhiFromBlock(def, block) {
+            if DefinitionLocation::is_phi_from_block(def, block) {
                 {
-                    rt::temp!(t_3, basic_string<i8>);
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_i8_char_traits_i8_allocator_i8(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_i8_char_traits_i8_allocator_i8(
-                                    op_shl_char_traits_i8_i8_ptr(
-                                        op_shl_i8_char_traits_i8_allocator_i8(
-                                            op_shl_char_traits_i8_i8_ptr(
+                    rt::temp!(t, basic_string<i8>);
+                    print_str(
+                        print_string(
+                            print_str(
+                                print_string(
+                                    print_str(
+                                        print_string(
+                                            print_str(
                                                 TorqueCodeGenerator::decls(this as *mut TorqueCodeGenerator),
                                                 c"  ".as_ptr(),
                                             ),
                                             {
-                                                if (*this).is_cc_debug_ {
-                                                    let this_4 =
-                                                        *Stack::<*const Type>::Peek(Block::InputTypes(block), i);
-                                                    rt::ok!(((**(this_4 as *const *const Type_vtable)).GetDebugType)(
-                                                        t_3.p(),
-                                                        this_4
+                                                if (*this).is_cc_debug {
+                                                    let object =
+                                                        *Stack::<*const Type>::peek(Block::input_types(block), i);
+                                                    rt::ok!(((**(object as *const *const TypeVtable)).get_debug_type)(
+                                                        t.p(),
+                                                        object
                                                     ));
                                                 } else {
-                                                    let this_5 =
-                                                        *Stack::<*const Type>::Peek(Block::InputTypes(block), i);
-                                                    rt::ok!(
-                                                        ((**(this_5 as *const *const Type_vtable)).GetRuntimeType)(
-                                                            t_3.p(),
-                                                            this_5
-                                                        )
-                                                    );
+                                                    let object =
+                                                        *Stack::<*const Type>::peek(Block::input_types(block), i);
+                                                    rt::ok!(((**(object as *const *const TypeVtable))
+                                                        .get_runtime_type)(
+                                                        t.p(), object
+                                                    ));
                                                 }
-                                                t_3.live()
+                                                t.live()
                                             },
                                         ),
                                         c" ".as_ptr(),
                                     ),
-                                    Stack::<basic_string<i8>>::Top(ret),
+                                    Stack::<basic_string<i8>>::top(ret),
                                 ),
                                 c"{}; USE(".as_ptr(),
                             ),
-                            Stack::<basic_string<i8>>::Top(ret),
+                            Stack::<basic_string<i8>>::top(ret),
                         ),
                         c");\n".as_ptr(),
                     );
                 }
             }
-            BottomOffset::op_inc(&raw mut i);
+            BottomOffset::inc(&raw mut i);
         }
-        let range_1: *const vector_Instruction = Block::instructions_const(block);
-        for instruction in
-            rt::each(vector_Instruction::begin_const(range_1).__i_, vector_Instruction::end_const(range_1).__i_)
+        let range: *const VectorInstruction = Block::instructions_const(block);
+        for instruction in rt::each(VectorInstruction::begin_const(range).__i, VectorInstruction::end_const(range).__i)
         {
-            rt::ok!(TorqueCodeGenerator::EmitInstruction(this as *mut TorqueCodeGenerator, instruction, ret));
+            rt::ok!(TorqueCodeGenerator::emit_instruction(this as *mut TorqueCodeGenerator, instruction, ret));
         }
         core::mem::forget(_stack);
     }
 
-    pub unsafe fn EmitSourcePosition(this: *mut Self, pos: SourcePosition, always_emit: bool) {
+    pub unsafe fn emit_source_position(this: *mut Self, pos: SourcePosition, always_emit: bool) {
         rt::local!(file, basic_string<i8>);
-        SourceFileMap::AbsolutePath(file, pos.source);
+        SourceFileMap::absolute_path(file, pos.source);
         let _file = rt::guard(file);
         if always_emit
-            || !SourcePosition::CompareStartIgnoreColumn(&raw const (*this).base.previous_position_, &raw const pos)
+            || !SourcePosition::compare_start_ignore_column(&raw const (*this).base.previous_position, &raw const pos)
         {
             // Lines in Torque SourcePositions are zero-based, while the
             // CodeStubAssembler and downwind systems are one-based.
-            op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_i8_char_traits_i8_allocator_i8(
-                            op_shl_char_traits_i8_i8_ptr(
-                                TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                                c"  // ".as_ptr(),
-                            ),
+            print_str(
+                basic_ostream::shl_i32(
+                    print_str(
+                        print_string(
+                            print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  // ".as_ptr()),
                             file,
                         ),
                         c":".as_ptr(),
@@ -242,242 +306,244 @@ impl CCGenerator {
                 ),
                 c"\n".as_ptr(),
             );
-            (*this).base.previous_position_ = pos;
+            (*this).base.previous_position = pos;
         }
     }
 
-    pub unsafe fn EmitInstruction_PushUninitializedInstruction_ref(
+    pub unsafe fn emit_instruction(
         this: *mut Self,
         instruction: *const PushUninitializedInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<47>(rt::literal(b"Not supported in C++ output: PushUninitialized\0"));
+            report_error::<*const [i8; 47], *const [i8; 47]>(rt::literal(
+                b"Not supported in C++ output: PushUninitialized\0",
+            ));
             return rt::nothing();
         }
     }
 
-    pub unsafe fn EmitInstruction_PushBuiltinPointerInstruction_ref(
+    pub unsafe fn emit_instruction_push_builtin_pointer_instruction(
         this: *mut Self,
         instruction: *const PushBuiltinPointerInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<48>(rt::literal(b"Not supported in C++ output: PushBuiltinPointer\0"));
+            report_error::<*const [i8; 48], *const [i8; 48]>(rt::literal(
+                b"Not supported in C++ output: PushBuiltinPointer\0",
+            ));
             return rt::nothing();
         }
     }
 
-    pub unsafe fn EmitInstruction_NamespaceConstantInstruction_ref(
+    pub unsafe fn emit_instruction_namespace_constant_instruction(
         this: *mut Self,
         instruction: *const NamespaceConstantInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<58>(rt::literal(b"Not supported in C++ output: NamespaceConstantInstruction\0"));
+            report_error::<*const [i8; 58], *const [i8; 58]>(rt::literal(
+                b"Not supported in C++ output: NamespaceConstantInstruction\0",
+            ));
             return rt::nothing();
         }
     }
 
-    pub unsafe fn ProcessArgumentsCommon(
-        ret: *mut vector_string,
+    pub unsafe fn process_arguments_common(
+        ret: *mut VectorStringAllocator,
         this: *mut Self,
-        parameter_types: *const vector_const_Type_ptr,
-        constexpr_arguments: *mut vector_string,
+        parameter_types: *const VectorTypePtrAllocator,
+        constexpr_arguments: *mut VectorStringAllocator,
         stack: *mut Stack<basic_string<i8>>,
     ) {
-        *ret = vector_string::new();
+        *ret = VectorStringAllocator::new();
         let _args = rt::guard(ret);
-        let range_1: iterator_range_6e64 = base_Reversed_T_104_62a3b::<*const Type>(parameter_types);
-        let mut begin_1: reverse_iterator<__wrap_iter<*const *const Type>> = range_1.base_begin_const_9c209();
-        let end_1: reverse_iterator<__wrap_iter<*const *const Type>> = range_1.base_end_const_3780d();
-        while __Cr_op_ne_T_T_222_92fb3::<*const Type>(begin_1, end_1) {
-            let type_ = *begin_1.__Cr_op_deref_const_74643();
-            if ((**(type_ as *const *const Type_vtable)).IsConstexpr)(type_) {
-                vector_string::__Cr_push_back_string_ref_dcb97(ret, vector_string::back(constexpr_arguments));
-                vector_string::__Cr_pop_back_d0901(constexpr_arguments);
+        let range: IteratorRangeType = reversed::<
+            *const VectorTypePtrAllocator,
+            reverse_iterator<__wrap_iter<*const *const Type>>,
+            VectorTypePtrAllocator,
+        >(parameter_types);
+        let mut begin: reverse_iterator<__wrap_iter<*const *const Type>> = range.begin();
+        let end: reverse_iterator<__wrap_iter<*const *const Type>> = range.end();
+        while ne_ptr___wrap_iter::<*const *const Type>(begin, end) {
+            let type_ = *begin.deref_4();
+            if ((**(type_ as *const *const TypeVtable)).is_constexpr)(type_) {
+                VectorStringAllocator::push_back_move_move_8(ret, VectorStringAllocator::back(constexpr_arguments));
+                VectorStringAllocator::pop_back_2(constexpr_arguments);
             } else {
-                rt::local!(s, stringstream);
-                stringstream::ctor(s);
+                rt::local!(s, basic_stringstream);
+                basic_stringstream::construct(s);
                 let _s = rt::guard(s);
-                let slot_count: usize = rt::ok!(LoweredSlotCount(type_));
+                let slot_count: usize = rt::ok!(lowered_slot_count(type_));
                 rt::local!(arg, VisitResult);
-                VisitResult::ctor_Type_ptr_StackRange(
+                VisitResult::construct_with_stack_range(
                     arg,
                     type_,
-                    Stack::<basic_string<i8>>::TopRange(stack, slot_count),
+                    Stack::<basic_string<i8>>::top_range(stack, slot_count),
                 );
                 let _arg = rt::guard(arg);
                 {
-                    rt::temp!(t_1, VisitResult);
-                    rt::ok!(Self::EmitCCValue(
+                    rt::temp!(t, VisitResult);
+                    rt::ok!(Self::emit_cc_value(
                         {
-                            VisitResult::torque_ctor_VisitResult_ref_dcf38(t_1.p(), arg);
-                            t_1.live()
+                            VisitResult::construct_copy(t.p(), arg);
+                            t.live()
                         },
                         stack,
-                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream
+                        (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream
                     ));
                 }
                 {
-                    rt::temp!(t_2, basic_string<i8>);
-                    vector_string::__Cr_push_back_string_ref_dcb97(ret, {
-                        stringstream::str__const(t_2.p(), s);
-                        t_2.live()
+                    rt::temp!(t, basic_string<i8>);
+                    VectorStringAllocator::push_back_move_move_8(ret, {
+                        basic_stringstream::str(t.p(), s);
+                        t.live()
                     });
                 }
                 {
-                    rt::temp!(t_3, vector_string);
-                    Stack::<basic_string<i8>>::torque_PopMany_usize_92dbf(t_3.p(), stack, slot_count);
-                    t_3.live();
+                    rt::temp!(t, VectorStringAllocator);
+                    Stack::<basic_string<i8>>::pop_many(t.p(), stack, slot_count);
+                    t.live();
                 }
             }
-            reverse_iterator::<__wrap_iter<*const *const Type>>::__Cr_op_inc_51e05(&raw mut begin_1);
+            reverse_iterator::<__wrap_iter<*const *const Type>>::inc(&raw mut begin);
         }
-        reverse___wrap_iter_string_ptr(vector_string::begin(ret), vector_string::end(ret));
+        reverse_ptr___wrap_iter::<basic_string<i8>>(VectorStringAllocator::begin(ret), VectorStringAllocator::end(ret));
         core::mem::forget(_args);
     }
 
-    pub unsafe fn EmitInstruction_CallIntrinsicInstruction_ref(
+    pub unsafe fn emit_instruction_call_intrinsic_instruction(
         this: *mut Self,
         instruction: *const CallIntrinsicInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
-        rt::local!(parameter_types, vector_const_Type_ptr);
-        vector_const_Type_ptr::__Cr_ctor_T_7b1d7(
+        rt::local!(parameter_types, VectorTypePtrAllocator);
+        VectorTypePtrAllocator::construct_copy_2(
             parameter_types,
             &raw const (*Callable::signature((*instruction).intrinsic as *const Callable)).parameter_types.types,
         );
         let _parameter_types = rt::guard(parameter_types);
-        rt::local!(args, vector_string);
+        rt::local!(args, VectorStringAllocator);
         {
-            rt::temp!(t_1, vector_string);
-            rt::ok!(Self::ProcessArgumentsCommon(
+            rt::temp!(t, VectorStringAllocator);
+            rt::ok!(Self::process_arguments_common(
                 args,
                 this,
                 parameter_types,
                 {
-                    vector_string::__Cr_ctor_vector_string_ref_d842b(
-                        t_1.p(),
-                        &raw const (*instruction).constexpr_arguments,
-                    );
-                    t_1.live()
+                    VectorStringAllocator::construct_copy_3(t.p(), &raw const (*instruction).constexpr_arguments);
+                    t.live()
                 },
                 stack
             ));
         }
         let _args = rt::guard(args);
         rt::local!(pre_call_stack, Stack<basic_string<i8>>);
-        Stack::<basic_string<i8>>::ctor_Stack_string_ref(pre_call_stack, stack);
+        Stack::<basic_string<i8>>::construct_copy_string(pre_call_stack, stack);
         let _pre_call_stack = rt::guard(pre_call_stack);
         let return_type = (*Callable::signature((*instruction).intrinsic as *const Callable)).return_type;
-        let mut results: vector_string = vector_string::new();
-        let _results = rt::guard(&raw mut results);
-        rt::local!(lowered, vector_const_Type_ptr);
-        rt::ok!(LowerType(lowered, return_type));
+        rt::scoped!(VectorStringAllocator, results = VectorStringAllocator::new());
+        rt::local!(lowered, VectorTypePtrAllocator);
+        rt::ok!(lower_type(lowered, return_type));
         let _lowered = rt::guard(lowered);
         let mut i: usize = 0;
-        while i < vector_const_Type_ptr::size(lowered) {
+        while i < VectorTypePtrAllocator::size(lowered) {
             {
-                let mut t_3 = rt::room!(DefinitionLocation);
+                let mut t = rt::room!(DefinitionLocation);
                 rt::temp!(t_2, basic_string<i8>);
-                vector_string::__Cr_push_back_string_ref_dcb97(&raw mut results, {
-                    TorqueCodeGenerator::DefinitionToVariable(t_2.p(), this as *mut TorqueCodeGenerator, {
-                        t_3 = CallIntrinsicInstruction::GetValueDefinition(instruction, i);
-                        &raw const t_3
+                VectorStringAllocator::push_back_move_move_8(&raw mut results, {
+                    TorqueCodeGenerator::definition_to_variable(t_2.p(), this as *mut TorqueCodeGenerator, {
+                        t = CallIntrinsicInstruction::get_value_definition(instruction, i);
+                        &raw const t
                     });
                     t_2.live()
                 });
             }
             {
-                rt::temp!(t_4, basic_string<i8>);
-                Stack::<basic_string<i8>>::Push(stack, {
-                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), vector_string::back(&raw mut results));
-                    t_4.live()
+                rt::temp!(t, basic_string<i8>);
+                Stack::<basic_string<i8>>::push(stack, {
+                    <basic_string<i8>>::construct_copy(t.p(), VectorStringAllocator::back(&raw mut results));
+                    t.live()
                 });
             }
             {
-                rt::temp!(t_5, basic_string<i8>);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_i8_char_traits_i8_allocator_i8(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    op_shl_i8_char_traits_i8_allocator_i8(
-                                        op_shl_char_traits_i8_i8_ptr(
+                rt::temp!(t, basic_string<i8>);
+                print_str(
+                    print_string(
+                        print_str(
+                            print_string(
+                                print_str(
+                                    print_string(
+                                        print_str(
                                             TorqueCodeGenerator::decls(this as *mut TorqueCodeGenerator),
                                             c"  ".as_ptr(),
                                         ),
                                         {
-                                            if (*this).is_cc_debug_ {
-                                                let this_6 = *vector_const_Type_ptr::op_index_const(lowered, i);
-                                                rt::ok!(((**(this_6 as *const *const Type_vtable)).GetDebugType)(
-                                                    t_5.p(),
-                                                    this_6
+                                            if (*this).is_cc_debug {
+                                                let object = *VectorTypePtrAllocator::index_const(lowered, i);
+                                                rt::ok!(((**(object as *const *const TypeVtable)).get_debug_type)(
+                                                    t.p(),
+                                                    object
                                                 ));
                                             } else {
-                                                let this_7 = *vector_const_Type_ptr::op_index_const(lowered, i);
-                                                rt::ok!(((**(this_7 as *const *const Type_vtable)).GetRuntimeType)(
-                                                    t_5.p(),
-                                                    this_7
+                                                let object = *VectorTypePtrAllocator::index_const(lowered, i);
+                                                rt::ok!(((**(object as *const *const TypeVtable)).get_runtime_type)(
+                                                    t.p(),
+                                                    object
                                                 ));
                                             }
-                                            t_5.live()
+                                            t.live()
                                         },
                                     ),
                                     c" ".as_ptr(),
                                 ),
-                                Stack::<basic_string<i8>>::Top(stack),
+                                Stack::<basic_string<i8>>::top(stack),
                             ),
                             c"{}; USE(".as_ptr(),
                         ),
-                        Stack::<basic_string<i8>>::Top(stack),
+                        Stack::<basic_string<i8>>::top(stack),
                     ),
                     c");\n".as_ptr(),
                 );
             }
             i += 1;
         }
-        op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  ".as_ptr());
-        if Type::StructSupertype(return_type).__Cr_to_bool_const_b2e93() {
-            op_shl_char_traits_i8_i8_ptr(
-                TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                c"std::tie(".as_ptr(),
-            );
-            PrintCommaSeparatedList_vector_string(
+        print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  ".as_ptr());
+        if Type::struct_supertype(return_type).to_bool() {
+            print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"std::tie(".as_ptr());
+            print_comma_separated_list_string(
                 TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                 &raw const results,
             );
-            op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c") = ".as_ptr());
-        } else if vector_string::size(&raw const results) == 1 {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
+            print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c") = ".as_ptr());
+        } else if VectorStringAllocator::size(&raw const results) == 1 {
+            print_str(
+                print_string(
                     TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                    vector_string::op_index(&raw mut results, 0),
+                    VectorStringAllocator::index(&raw mut results, 0),
                 ),
                 c" = ".as_ptr(),
             );
         }
-        if op_eq_i8_char_traits_i8_allocator_i8(
-            Callable::ExternalName((*instruction).intrinsic as *const Callable),
-            c"%RawDownCast".as_ptr(),
-        ) {
-            if vector_const_Type_ptr::size(parameter_types) != 1 {
+        if eq_str(Callable::external_name((*instruction).intrinsic as *const Callable), c"%RawDownCast".as_ptr()) {
+            if VectorTypePtrAllocator::size(parameter_types) != 1 {
                 {
-                    ReportError::<42>(rt::literal(b"%RawDownCast must take a single parameter\0"));
+                    report_error::<*const [i8; 42], *const [i8; 42]>(rt::literal(
+                        b"%RawDownCast must take a single parameter\0",
+                    ));
                     return rt::nothing();
                 };
             }
-            let original_type = *vector_const_Type_ptr::op_index(parameter_types, 0);
-            let is_subtype = ((**(return_type as *const *const Type_vtable)).IsSubtypeOf)(return_type, original_type)
-                || (original_type == rt::ok!(TypeOracle::GetUninitializedHeapObjectType())
-                    && ((**(return_type as *const *const Type_vtable)).IsSubtypeOf)(
+            let original_type = *VectorTypePtrAllocator::index(parameter_types, 0);
+            let is_subtype = ((**(return_type as *const *const TypeVtable)).is_subtype_of)(return_type, original_type)
+                || (original_type == rt::ok!(TypeOracle::get_uninitialized_heap_object_type())
+                    && ((**(return_type as *const *const TypeVtable)).is_subtype_of)(
                         return_type,
-                        rt::ok!(TypeOracle::GetHeapObjectType()),
+                        rt::ok!(TypeOracle::get_heap_object_type()),
                     ));
             if !is_subtype {
                 {
-                    ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95::<21, 22>(
+                    report_error_type::<21, *const Type, 22>(
                         rt::literal(b"%RawDownCast error: \0"),
                         return_type,
                         rt::literal(b" is not a subtype of \0"),
@@ -487,220 +553,214 @@ impl CCGenerator {
                 };
             }
             if {
-                rt::temp!(t_8, basic_string<i8>);
-                rt::temp!(t_9, basic_string<i8>);
-                !Type::StructSupertype(original_type).__Cr_to_bool_const_b2e93()
-                    && !op_eq_i8_char_traits_i8_allocator_i8_string_ref(
+                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                !Type::struct_supertype(original_type).to_bool()
+                    && !eq(
                         {
-                            rt::ok!(((**(return_type as *const *const Type_vtable)).GetRuntimeType)(
-                                t_8.p(),
+                            rt::ok!(((**(return_type as *const *const TypeVtable)).get_runtime_type)(
+                                t.p(),
                                 return_type
                             ));
-                            t_8.live()
+                            t.live()
                         },
                         {
-                            rt::ok!(((**(original_type as *const *const Type_vtable)).GetRuntimeType)(
-                                t_9.p(),
+                            rt::ok!(((**(original_type as *const *const TypeVtable)).get_runtime_type)(
+                                t_2.p(),
                                 original_type
                             ));
-                            t_9.live()
+                            t_2.live()
                         },
                     )
             } {
                 {
-                    rt::temp!(t_10, basic_string<i8>);
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_i8_char_traits_i8_allocator_i8(
-                            op_shl_char_traits_i8_i8_ptr(
+                    rt::temp!(t, basic_string<i8>);
+                    print_str(
+                        print_string(
+                            print_str(
                                 TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                                 c"static_cast<".as_ptr(),
                             ),
                             {
-                                rt::ok!(((**(return_type as *const *const Type_vtable)).GetRuntimeType)(
-                                    t_10.p(),
+                                rt::ok!(((**(return_type as *const *const TypeVtable)).get_runtime_type)(
+                                    t.p(),
                                     return_type
                                 ));
-                                t_10.live()
+                                t.live()
                             },
                         ),
                         c">".as_ptr(),
                     );
                 }
             }
-        } else if op_eq_i8_char_traits_i8_allocator_i8(
-            Callable::ExternalName((*instruction).intrinsic as *const Callable),
+        } else if eq_str(
+            Callable::external_name((*instruction).intrinsic as *const Callable),
             c"%GetClassMapConstant".as_ptr(),
         ) {
             {
-                ReportError::<55>(rt::literal(b"C++ generator doesn't yet support %GetClassMapConstant\0"));
+                report_error::<*const [i8; 55], *const [i8; 55]>(rt::literal(
+                    b"C++ generator doesn't yet support %GetClassMapConstant\0",
+                ));
                 return rt::nothing();
             };
-        } else if op_eq_i8_char_traits_i8_allocator_i8(
-            Callable::ExternalName((*instruction).intrinsic as *const Callable),
+        } else if eq_str(
+            Callable::external_name((*instruction).intrinsic as *const Callable),
             c"%FromConstexpr".as_ptr(),
         ) {
-            if vector_const_Type_ptr::size(parameter_types) != 1
+            if VectorTypePtrAllocator::size(parameter_types) != 1
                 || !{
-                    let this_11 = *vector_const_Type_ptr::op_index(parameter_types, 0);
-                    ((**(this_11 as *const *const Type_vtable)).IsConstexpr)(this_11)
+                    let object = *VectorTypePtrAllocator::index(parameter_types, 0);
+                    ((**(object as *const *const TypeVtable)).is_constexpr)(object)
                 }
             {
                 {
-                    ReportError::<64>(rt::literal(
+                    report_error::<*const [i8; 64], *const [i8; 64]>(rt::literal(
                         b"%FromConstexpr must take a single parameter with constexpr type\0",
                     ));
                     return rt::nothing();
                 };
             }
-            if ((**(return_type as *const *const Type_vtable)).IsConstexpr)(return_type) {
+            if ((**(return_type as *const *const TypeVtable)).is_constexpr)(return_type) {
                 {
-                    ReportError::<48>(rt::literal(b"%FromConstexpr must return a non-constexpr type\0"));
+                    report_error::<*const [i8; 48], *const [i8; 48]>(rt::literal(
+                        b"%FromConstexpr must return a non-constexpr type\0",
+                    ));
                     return rt::nothing();
                 };
             }
-            if ((**(return_type as *const *const Type_vtable)).IsSubtypeOf)(
+            if ((**(return_type as *const *const TypeVtable)).is_subtype_of)(
                 return_type,
-                rt::ok!(TypeOracle::GetSmiType()),
+                rt::ok!(TypeOracle::get_smi_type()),
             ) {
-                if (*this).is_cc_debug_ {
-                    op_shl_char_traits_i8_i8_ptr(
+                if (*this).is_cc_debug {
+                    print_str(
                         TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                         c"Internals::IntToSmi".as_ptr(),
                     );
                 } else {
-                    op_shl_char_traits_i8_i8_ptr(
-                        TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                        c"Smi::FromInt".as_ptr(),
-                    );
+                    print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"Smi::FromInt".as_ptr());
                 }
             }
             // Wrap the raw constexpr value in a static_cast to ensure that
             // enums get properly casted to their backing integral value.
-            op_shl_char_traits_i8_i8_ptr(
+            print_str(
                 TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                 c"(CastToUnderlyingTypeIfEnum".as_ptr(),
             );
         } else {
             {
-                rt::temp!(t_12, basic_string<i8>);
+                rt::temp!(t, basic_string<i8>);
                 {
-                    ReportError_string({
-                        op_add_i8_char_traits_i8_allocator_i8(
-                            t_12.p(),
+                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
+                        add_str(
+                            t.p(),
                             c"no built in intrinsic with name ".as_ptr(),
-                            Callable::ExternalName((*instruction).intrinsic as *const Callable),
+                            Callable::external_name((*instruction).intrinsic as *const Callable),
                         );
-                        t_12.live()
+                        t.live()
                     });
                     return rt::nothing();
                 }
             }
         }
-        op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"(".as_ptr());
-        PrintCommaSeparatedList_vector_string(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), args);
-        if op_eq_i8_char_traits_i8_allocator_i8(
-            Callable::ExternalName((*instruction).intrinsic as *const Callable),
-            c"%FromConstexpr".as_ptr(),
-        ) {
-            op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c")".as_ptr());
+        print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"(".as_ptr());
+        print_comma_separated_list_string(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), args);
+        if eq_str(Callable::external_name((*instruction).intrinsic as *const Callable), c"%FromConstexpr".as_ptr()) {
+            print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c")".as_ptr());
         }
-        op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c");\n".as_ptr());
+        print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c");\n".as_ptr());
     }
 
-    pub unsafe fn EmitInstruction_CallCsaMacroInstruction_ref(
+    pub unsafe fn emit_instruction_call_csa_macro_instruction(
         this: *mut Self,
         instruction: *const CallCsaMacroInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
-        rt::local!(parameter_types, vector_const_Type_ptr);
-        vector_const_Type_ptr::__Cr_ctor_T_7b1d7(
+        rt::local!(parameter_types, VectorTypePtrAllocator);
+        VectorTypePtrAllocator::construct_copy_2(
             parameter_types,
             &raw const (*Callable::signature((*instruction).macro_ as *const Callable)).parameter_types.types,
         );
         let _parameter_types = rt::guard(parameter_types);
-        rt::local!(args, vector_string);
+        rt::local!(args, VectorStringAllocator);
         {
-            rt::temp!(t_1, vector_string);
-            rt::ok!(Self::ProcessArgumentsCommon(
+            rt::temp!(t, VectorStringAllocator);
+            rt::ok!(Self::process_arguments_common(
                 args,
                 this,
                 parameter_types,
                 {
-                    vector_string::__Cr_ctor_vector_string_ref_d842b(
-                        t_1.p(),
-                        &raw const (*instruction).constexpr_arguments,
-                    );
-                    t_1.live()
+                    VectorStringAllocator::construct_copy_3(t.p(), &raw const (*instruction).constexpr_arguments);
+                    t.live()
                 },
                 stack
             ));
         }
         let _args = rt::guard(args);
         rt::local!(pre_call_stack, Stack<basic_string<i8>>);
-        Stack::<basic_string<i8>>::ctor_Stack_string_ref(pre_call_stack, stack);
+        Stack::<basic_string<i8>>::construct_copy_string(pre_call_stack, stack);
         let _pre_call_stack = rt::guard(pre_call_stack);
         let return_type = (*Callable::signature((*instruction).macro_ as *const Callable)).return_type;
-        let mut results: vector_string = vector_string::new();
-        let _results = rt::guard(&raw mut results);
-        rt::local!(lowered, vector_const_Type_ptr);
-        rt::ok!(LowerType(lowered, return_type));
+        rt::scoped!(VectorStringAllocator, results = VectorStringAllocator::new());
+        rt::local!(lowered, VectorTypePtrAllocator);
+        rt::ok!(lower_type(lowered, return_type));
         let _lowered = rt::guard(lowered);
         let mut i: usize = 0;
-        while i < vector_const_Type_ptr::size(lowered) {
+        while i < VectorTypePtrAllocator::size(lowered) {
             {
-                let mut t_3 = rt::room!(DefinitionLocation);
+                let mut t = rt::room!(DefinitionLocation);
                 rt::temp!(t_2, basic_string<i8>);
-                vector_string::__Cr_push_back_string_ref_dcb97(&raw mut results, {
-                    TorqueCodeGenerator::DefinitionToVariable(t_2.p(), this as *mut TorqueCodeGenerator, {
-                        t_3 = CallCsaMacroInstruction::GetValueDefinition(instruction, i);
-                        &raw const t_3
+                VectorStringAllocator::push_back_move_move_8(&raw mut results, {
+                    TorqueCodeGenerator::definition_to_variable(t_2.p(), this as *mut TorqueCodeGenerator, {
+                        t = CallCsaMacroInstruction::get_value_definition(instruction, i);
+                        &raw const t
                     });
                     t_2.live()
                 });
             }
             {
-                rt::temp!(t_4, basic_string<i8>);
-                Stack::<basic_string<i8>>::Push(stack, {
-                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), vector_string::back(&raw mut results));
-                    t_4.live()
+                rt::temp!(t, basic_string<i8>);
+                Stack::<basic_string<i8>>::push(stack, {
+                    <basic_string<i8>>::construct_copy(t.p(), VectorStringAllocator::back(&raw mut results));
+                    t.live()
                 });
             }
             {
-                rt::temp!(t_5, basic_string<i8>);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_i8_char_traits_i8_allocator_i8(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    op_shl_i8_char_traits_i8_allocator_i8(
-                                        op_shl_char_traits_i8_i8_ptr(
+                rt::temp!(t, basic_string<i8>);
+                print_str(
+                    print_string(
+                        print_str(
+                            print_string(
+                                print_str(
+                                    print_string(
+                                        print_str(
                                             TorqueCodeGenerator::decls(this as *mut TorqueCodeGenerator),
                                             c"  ".as_ptr(),
                                         ),
                                         {
-                                            if (*this).is_cc_debug_ {
-                                                let this_6 = *vector_const_Type_ptr::op_index_const(lowered, i);
-                                                rt::ok!(((**(this_6 as *const *const Type_vtable)).GetDebugType)(
-                                                    t_5.p(),
-                                                    this_6
+                                            if (*this).is_cc_debug {
+                                                let object = *VectorTypePtrAllocator::index_const(lowered, i);
+                                                rt::ok!(((**(object as *const *const TypeVtable)).get_debug_type)(
+                                                    t.p(),
+                                                    object
                                                 ));
                                             } else {
-                                                let this_7 = *vector_const_Type_ptr::op_index_const(lowered, i);
-                                                rt::ok!(((**(this_7 as *const *const Type_vtable)).GetRuntimeType)(
-                                                    t_5.p(),
-                                                    this_7
+                                                let object = *VectorTypePtrAllocator::index_const(lowered, i);
+                                                rt::ok!(((**(object as *const *const TypeVtable)).get_runtime_type)(
+                                                    t.p(),
+                                                    object
                                                 ));
                                             }
-                                            t_5.live()
+                                            t.live()
                                         },
                                     ),
                                     c" ".as_ptr(),
                                 ),
-                                Stack::<basic_string<i8>>::Top(stack),
+                                Stack::<basic_string<i8>>::top(stack),
                             ),
                             c"{}; USE(".as_ptr(),
                         ),
-                        Stack::<basic_string<i8>>::Top(stack),
+                        Stack::<basic_string<i8>>::top(stack),
                     ),
                     c");\n".as_ptr(),
                 );
@@ -708,269 +768,252 @@ impl CCGenerator {
             i += 1;
         }
         // We should have inlined any calls requiring complex control flow.
-        rt::check!(!(*instruction).catch_block.__Cr_to_bool_const_b2e93(), V8_Fatal, c"!instruction.catch_block");
-        op_shl_char_traits_i8_i8_ptr(
+        check!(!(*instruction).catch_block.to_bool(), c"!instruction.catch_block");
+        print_str(
             TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-            if (*this).is_cc_debug_ { c"  ASSIGN_OR_RETURN(".as_ptr() } else { c"  ".as_ptr() },
+            if (*this).is_cc_debug { c"  ASSIGN_OR_RETURN(".as_ptr() } else { c"  ".as_ptr() },
         );
-        if Type::StructSupertype(return_type).base.base.base.base.base.__Cr_has_value_const_bef97() {
-            op_shl_char_traits_i8_i8_ptr(
-                TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                c"std::tie(".as_ptr(),
-            );
-            PrintCommaSeparatedList_vector_string(
+        if Type::struct_supertype(return_type).base.base.base.base.base.has_value() {
+            print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"std::tie(".as_ptr());
+            print_comma_separated_list_string(
                 TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                 &raw const results,
             );
-            op_shl_char_traits_i8_i8_ptr(
+            print_str(
                 TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                if (*this).is_cc_debug_ { c"), ".as_ptr() } else { c") = ".as_ptr() },
+                if (*this).is_cc_debug { c"), ".as_ptr() } else { c") = ".as_ptr() },
             );
-        } else if vector_string::size(&raw const results) == 1 {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
+        } else if VectorStringAllocator::size(&raw const results) == 1 {
+            print_str(
+                print_string(
                     TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                    vector_string::op_index(&raw mut results, 0),
+                    VectorStringAllocator::index(&raw mut results, 0),
                 ),
-                if (*this).is_cc_debug_ { c", ".as_ptr() } else { c" = ".as_ptr() },
+                if (*this).is_cc_debug { c", ".as_ptr() } else { c" = ".as_ptr() },
             );
         }
-        if (*this).is_cc_debug_ {
+        if (*this).is_cc_debug {
             {
-                rt::temp!(t_8, basic_string<i8>);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                        {
-                            ((**((*instruction).macro_ as *const *const Callable_vtable)).CCDebugName)(
-                                t_8.p(),
-                                (*instruction).macro_ as *const Callable,
-                            );
-                            t_8.live()
-                        },
-                    ),
+                rt::temp!(t, basic_string<i8>);
+                print_str(
+                    print_string(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), {
+                        ((**((*instruction).macro_ as *const *const CallableVtable)).cc_debug_name)(
+                            t.p(),
+                            (*instruction).macro_ as *const Callable,
+                        );
+                        t.live()
+                    }),
                     c"(accessor".as_ptr(),
                 );
             }
-            if !vector_string::empty(args) {
-                op_shl_char_traits_i8_i8_ptr(
-                    TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                    c", ".as_ptr(),
-                );
+            if !VectorStringAllocator::empty(args) {
+                print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c", ".as_ptr());
             }
         } else {
             {
-                rt::temp!(t_9, basic_string<i8>);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                        {
-                            ((**((*instruction).macro_ as *const *const Callable_vtable)).CCName)(
-                                t_9.p(),
-                                (*instruction).macro_ as *const Callable,
-                            );
-                            t_9.live()
-                        },
-                    ),
+                rt::temp!(t, basic_string<i8>);
+                print_str(
+                    print_string(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), {
+                        ((**((*instruction).macro_ as *const *const CallableVtable)).cc_name)(
+                            t.p(),
+                            (*instruction).macro_ as *const Callable,
+                        );
+                        t.live()
+                    }),
                     c"(".as_ptr(),
                 );
             }
         }
-        PrintCommaSeparatedList_vector_string(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), args);
-        if (*this).is_cc_debug_ {
-            op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"));\n".as_ptr());
+        print_comma_separated_list_string(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), args);
+        if (*this).is_cc_debug {
+            print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"));\n".as_ptr());
         } else {
-            op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c");\n".as_ptr());
+            print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c");\n".as_ptr());
         }
     }
 
-    pub unsafe fn EmitInstruction_CallCsaMacroAndBranchInstruction_ref(
+    pub unsafe fn emit_instruction_call_csa_macro_and_branch_instruction(
         this: *mut Self,
         instruction: *const CallCsaMacroAndBranchInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<51>(rt::literal(b"Not supported in C++ output: CallCsaMacroAndBranch\0"));
+            report_error::<*const [i8; 51], *const [i8; 51]>(rt::literal(
+                b"Not supported in C++ output: CallCsaMacroAndBranch\0",
+            ));
             return rt::nothing();
         }
     }
 
-    pub unsafe fn EmitInstruction_MakeLazyNodeInstruction_ref(
+    pub unsafe fn emit_instruction_make_lazy_node_instruction(
         this: *mut Self,
         instruction: *const MakeLazyNodeInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<42>(rt::literal(b"Not supported in C++ output: MakeLazyNode\0"));
+            report_error::<*const [i8; 42], *const [i8; 42]>(rt::literal(
+                b"Not supported in C++ output: MakeLazyNode\0",
+            ));
             return rt::nothing();
         }
     }
 
-    pub unsafe fn EmitInstruction_CallBuiltinInstruction_ref(
+    pub unsafe fn emit_instruction_call_builtin_instruction(
         this: *mut Self,
         instruction: *const CallBuiltinInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<41>(rt::literal(b"Not supported in C++ output: CallBuiltin\0"));
+            report_error::<*const [i8; 41], *const [i8; 41]>(rt::literal(
+                b"Not supported in C++ output: CallBuiltin\0",
+            ));
             return rt::nothing();
         }
     }
 
-    pub unsafe fn EmitInstruction_CallBuiltinPointerInstruction_ref(
+    pub unsafe fn emit_instruction_call_builtin_pointer_instruction(
         this: *mut Self,
         instruction: *const CallBuiltinPointerInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<48>(rt::literal(b"Not supported in C++ output: CallBuiltinPointer\0"));
+            report_error::<*const [i8; 48], *const [i8; 48]>(rt::literal(
+                b"Not supported in C++ output: CallBuiltinPointer\0",
+            ));
             return rt::nothing();
         }
     }
 
-    pub unsafe fn EmitInstruction_CallRuntimeInstruction_ref(
+    pub unsafe fn emit_instruction_call_runtime_instruction(
         this: *mut Self,
         instruction: *const CallRuntimeInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<41>(rt::literal(b"Not supported in C++ output: CallRuntime\0"));
+            report_error::<*const [i8; 41], *const [i8; 41]>(rt::literal(
+                b"Not supported in C++ output: CallRuntime\0",
+            ));
             return rt::nothing();
         }
     }
 
-    pub unsafe fn EmitInstruction_BranchInstruction_ref(
+    pub unsafe fn emit_instruction_branch_instruction(
         this: *mut Self,
         instruction: *const BranchInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            rt::temp!(t_1, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(
-                        TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                        c"  if (".as_ptr(),
-                    ),
+            rt::temp!(t, basic_string<i8>);
+            print_str(
+                print_string(
+                    print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  if (".as_ptr()),
                     {
-                        Stack::<basic_string<i8>>::torque_Pop_20c30(t_1.p(), stack);
-                        t_1.live()
+                        Stack::<basic_string<i8>>::pop_string(t.p(), stack);
+                        t.live()
                     },
                 ),
                 c") {\n".as_ptr(),
             );
         }
         {
-            rt::temp!(t_2, basic_string<i8>);
-            Self::EmitGoto(this, (*instruction).if_true, stack, {
-                <basic_string<i8>>::ctor_0(t_2.p(), c"    ".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_2.live()
+            rt::temp!(t, basic_string<i8>);
+            Self::emit_goto(this, (*instruction).if_true, stack, {
+                <basic_string<i8>>::construct_with_s(t.p(), c"    ".as_ptr(), rt::zeroed!(allocator<i8>));
+                t.live()
             });
         }
-        op_shl_char_traits_i8_i8_ptr(
-            TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-            c"  } else {\n".as_ptr(),
-        );
+        print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  } else {\n".as_ptr());
         {
-            rt::temp!(t_3, basic_string<i8>);
-            Self::EmitGoto(this, (*instruction).if_false, stack, {
-                <basic_string<i8>>::ctor_0(t_3.p(), c"    ".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
+            rt::temp!(t, basic_string<i8>);
+            Self::emit_goto(this, (*instruction).if_false, stack, {
+                <basic_string<i8>>::construct_with_s(t.p(), c"    ".as_ptr(), rt::zeroed!(allocator<i8>));
+                t.live()
             });
         }
-        op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  }\n".as_ptr());
+        print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  }\n".as_ptr());
     }
 
-    pub unsafe fn EmitInstruction_ConstexprBranchInstruction_ref(
+    pub unsafe fn emit_instruction_constexpr_branch_instruction(
         this: *mut Self,
         instruction: *const ConstexprBranchInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr(
-                    TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                    c"  if ((".as_ptr(),
-                ),
+        print_str(
+            print_string(
+                print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  if ((".as_ptr()),
                 &raw const (*instruction).condition,
             ),
             c")) {\n".as_ptr(),
         );
         {
-            rt::temp!(t_1, basic_string<i8>);
-            Self::EmitGoto(this, (*instruction).if_true, stack, {
-                <basic_string<i8>>::ctor_0(t_1.p(), c"    ".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_1.live()
+            rt::temp!(t, basic_string<i8>);
+            Self::emit_goto(this, (*instruction).if_true, stack, {
+                <basic_string<i8>>::construct_with_s(t.p(), c"    ".as_ptr(), rt::zeroed!(allocator<i8>));
+                t.live()
             });
         }
-        op_shl_char_traits_i8_i8_ptr(
-            TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-            c"  } else {\n".as_ptr(),
-        );
+        print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  } else {\n".as_ptr());
         {
-            rt::temp!(t_2, basic_string<i8>);
-            Self::EmitGoto(this, (*instruction).if_false, stack, {
-                <basic_string<i8>>::ctor_0(t_2.p(), c"    ".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_2.live()
+            rt::temp!(t, basic_string<i8>);
+            Self::emit_goto(this, (*instruction).if_false, stack, {
+                <basic_string<i8>>::construct_with_s(t.p(), c"    ".as_ptr(), rt::zeroed!(allocator<i8>));
+                t.live()
             });
         }
-        op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  }\n".as_ptr());
+        print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  }\n".as_ptr());
     }
 
-    pub unsafe fn EmitGoto(
+    pub unsafe fn emit_goto(
         this: *mut Self,
         destination: *const Block,
         stack: *mut Stack<basic_string<i8>>,
         indentation: *mut basic_string<i8>,
     ) {
-        let destination_definitions: *const Stack<DefinitionLocation> = Block::InputDefinitions(destination);
+        let destination_definitions: *const Stack<DefinitionLocation> = Block::input_definitions(destination);
         let mut i = BottomOffset { offset: 0 };
-        while i.op_lt(Stack::<basic_string<i8>>::AboveTop(stack)) {
-            let def = *Stack::<DefinitionLocation>::Peek(destination_definitions, i);
-            if DefinitionLocation::IsPhiFromBlock(&raw const def, destination) {
+        while i.lt(Stack::<basic_string<i8>>::above_top(stack)) {
+            let def = *Stack::<DefinitionLocation>::peek(destination_definitions, i);
+            if DefinitionLocation::is_phi_from_block(&raw const def, destination) {
                 {
-                    rt::temp!(t_1, basic_string<i8>);
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_i8_char_traits_i8_allocator_i8(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_i8_char_traits_i8_allocator_i8(
-                                    op_shl_i8_char_traits_i8_allocator_i8(
+                    rt::temp!(t, basic_string<i8>);
+                    print_str(
+                        print_string(
+                            print_str(
+                                print_string(
+                                    print_string(
                                         TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                                         indentation,
                                     ),
                                     {
-                                        TorqueCodeGenerator::DefinitionToVariable(
-                                            t_1.p(),
+                                        TorqueCodeGenerator::definition_to_variable(
+                                            t.p(),
                                             this as *mut TorqueCodeGenerator,
                                             &raw const def,
                                         );
-                                        t_1.live()
+                                        t.live()
                                     },
                                 ),
                                 c" = ".as_ptr(),
                             ),
-                            Stack::<basic_string<i8>>::Peek(stack, i),
+                            Stack::<basic_string<i8>>::peek(stack, i),
                         ),
                         c";\n".as_ptr(),
                     );
                 }
             }
-            BottomOffset::op_inc(&raw mut i);
+            BottomOffset::inc(&raw mut i);
         }
         {
-            rt::temp!(t_2, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_i8_char_traits_i8_allocator_i8(
-                            TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                            indentation,
-                        ),
+            rt::temp!(t, basic_string<i8>);
+            print_str(
+                print_string(
+                    print_str(
+                        print_string(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), indentation),
                         c"goto ".as_ptr(),
                     ),
                     {
-                        TorqueCodeGenerator::BlockName(t_2.p(), this as *mut TorqueCodeGenerator, destination);
-                        t_2.live()
+                        TorqueCodeGenerator::block_name(t.p(), this as *mut TorqueCodeGenerator, destination);
+                        t.live()
                     },
                 ),
                 c";\n".as_ptr(),
@@ -978,58 +1021,57 @@ impl CCGenerator {
         }
     }
 
-    pub unsafe fn EmitInstruction(
+    pub unsafe fn emit_instruction_goto_instruction(
         this: *mut Self,
         instruction: *const GotoInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            rt::temp!(t_1, basic_string<i8>);
-            Self::EmitGoto(this, (*instruction).destination, stack, {
-                <basic_string<i8>>::ctor_0(t_1.p(), c"  ".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_1.live()
+            rt::temp!(t, basic_string<i8>);
+            Self::emit_goto(this, (*instruction).destination, stack, {
+                <basic_string<i8>>::construct_with_s(t.p(), c"  ".as_ptr(), rt::zeroed!(allocator<i8>));
+                t.live()
             });
         }
     }
 
-    pub unsafe fn EmitInstruction_GotoExternalInstruction_ref(
+    pub unsafe fn emit_instruction_goto_external_instruction(
         this: *mut Self,
         instruction: *const GotoExternalInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<42>(rt::literal(b"Not supported in C++ output: GotoExternal\0"));
+            report_error::<*const [i8; 42], *const [i8; 42]>(rt::literal(
+                b"Not supported in C++ output: GotoExternal\0",
+            ));
             return rt::nothing();
         }
     }
 
-    pub unsafe fn EmitInstruction_ReturnInstruction_ref(
+    pub unsafe fn emit_instruction_return_instruction(
         this: *mut Self,
         instruction: *const ReturnInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<36>(rt::literal(b"Not supported in C++ output: Return\0"));
+            report_error::<*const [i8; 36], *const [i8; 36]>(rt::literal(b"Not supported in C++ output: Return\0"));
             return rt::nothing();
         }
     }
 
-    pub unsafe fn EmitInstruction_PrintErrorInstruction_ref(
+    pub unsafe fn emit_instruction_print_error_instruction(
         this: *mut Self,
         instruction: *const PrintErrorInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            rt::temp!(t_1, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(
-                        TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                        c"  std::cerr << ".as_ptr(),
-                    ),
+            rt::temp!(t, basic_string<i8>);
+            print_str(
+                print_string(
+                    print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  std::cerr << ".as_ptr()),
                     {
-                        StringLiteralQuote(t_1.p(), &raw const (*instruction).message);
-                        t_1.live()
+                        string_literal_quote(t.p(), &raw const (*instruction).message);
+                        t.live()
                     },
                 ),
                 c";\n".as_ptr(),
@@ -1037,45 +1079,42 @@ impl CCGenerator {
         }
     }
 
-    pub unsafe fn EmitInstruction_AbortInstruction_ref(
+    pub unsafe fn emit_instruction_abort_instruction(
         this: *mut Self,
         instruction: *const AbortInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         match (*instruction).kind {
-            abort_instruction_kind::kUnreachable => {
-                op_shl_char_traits_i8_i8_ptr(
-                    TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                    c"  UNREACHABLE();\n".as_ptr(),
-                );
+            AbortInstructionKind::Unreachable => {
+                print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  UNREACHABLE();\n".as_ptr());
             }
-            abort_instruction_kind::kDebugBreak => {
-                op_shl_char_traits_i8_i8_ptr(
+            AbortInstructionKind::DebugBreak => {
+                print_str(
                     TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                     c"  base::OS::DebugBreak();\n".as_ptr(),
                 );
             }
-            abort_instruction_kind::kAssertionFailure => {
+            AbortInstructionKind::AssertionFailure => {
                 rt::local!(file, basic_string<i8>);
-                StringLiteralQuote(file, SourceFileMap::PathFromV8Root((*instruction).pos.source));
+                string_literal_quote(file, SourceFileMap::path_from_v8_root((*instruction).pos.source));
                 let _file = rt::guard(file);
                 {
-                    rt::temp!(t_1, basic_string<i8>);
+                    rt::temp!(t, basic_string<i8>);
                     rt::temp!(t_3, basic_string<i8>);
                     rt::temp!(t_2, basic_string<i8>);
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_i8_char_traits_i8_allocator_i8(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_i8_char_traits_i8_allocator_i8(
-                                    op_shl_char_traits_i8_i8_ptr(
-                                        op_shl_i8_char_traits_i8_allocator_i8(
-                                            op_shl_char_traits_i8_i8_ptr(
+                    print_str(
+                        print_string(
+                            print_str(
+                                print_string(
+                                    print_str(
+                                        print_string(
+                                            print_str(
                                                 TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                                                 c"  CHECK(false, \"Failed Torque assertion: '\"".as_ptr(),
                                             ),
                                             {
-                                                StringLiteralQuote(t_1.p(), &raw const (*instruction).message);
-                                                t_1.live()
+                                                string_literal_quote(t.p(), &raw const (*instruction).message);
+                                                t.live()
                                             },
                                         ),
                                         c"\"' at \"".as_ptr(),
@@ -1085,8 +1124,8 @@ impl CCGenerator {
                                 c"\":\"".as_ptr(),
                             ),
                             {
-                                StringLiteralQuote(t_2.p(), {
-                                    to_string_i32(t_3.p(), (*instruction).pos.start.line.wrapping_add(1));
+                                string_literal_quote(t_2.p(), {
+                                    to_string(t_3.p(), (*instruction).pos.start.line.wrapping_add(1));
                                     t_3.live()
                                 });
                                 t_2.live()
@@ -1096,36 +1135,35 @@ impl CCGenerator {
                     );
                 }
             }
-            _ => {}
         }
     }
 
-    pub unsafe fn EmitInstruction_UnsafeCastInstruction_ref(
+    pub unsafe fn emit_instruction_unsafe_cast_instruction(
         this: *mut Self,
         instruction: *const UnsafeCastInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         let mut str_ = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t, basic_string<i8>);
             rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_1, basic_string<i8>);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+            rt::temp!(t_4, basic_string<i8>);
+            add_move_str(
                 &raw mut str_,
                 {
-                    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
-                        t_1.p(),
+                    add_move(
+                        t_4.p(),
                         {
-                            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                            add_move_str(
                                 t_2.p(),
                                 {
-                                    op_add_i8_char_traits_i8_allocator_i8_3740(t_3.p(), c"static_cast<".as_ptr(), {
-                                        rt::ok!(((**((*instruction).destination_type as *const *const Type_vtable))
-                                            .GetRuntimeType)(
-                                            t_4.p(), (*instruction).destination_type
+                                    add_str_move(t_3.p(), c"static_cast<".as_ptr(), {
+                                        rt::ok!(((**((*instruction).destination_type as *const *const TypeVtable))
+                                            .get_runtime_type)(
+                                            t.p(), (*instruction).destination_type
                                         ));
-                                        t_4.live()
+                                        t.live()
                                     });
                                     t_3.live()
                                 },
@@ -1133,67 +1171,67 @@ impl CCGenerator {
                             );
                             t_2.live()
                         },
-                        Stack::<basic_string<i8>>::Top(stack),
+                        Stack::<basic_string<i8>>::top(stack),
                     );
-                    t_1.live()
+                    t_4.live()
                 },
                 c")".as_ptr(),
             );
         }
         let _str = rt::guard(&raw mut str_);
         {
-            rt::temp!(t_5, basic_string<i8>);
-            Stack::<basic_string<i8>>::Poke_string(stack, Stack::<basic_string<i8>>::AboveTop(stack).op_sub(1), {
-                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_5.p(), &raw const str_);
-                t_5.live()
+            rt::temp!(t, basic_string<i8>);
+            Stack::<basic_string<i8>>::poke_string(stack, Stack::<basic_string<i8>>::above_top(stack).sub(1), {
+                <basic_string<i8>>::construct_copy(t.p(), &raw const str_);
+                t.live()
             });
         }
-        TorqueCodeGenerator::SetDefinitionVariable(
+        TorqueCodeGenerator::set_definition_variable(
             this as *mut TorqueCodeGenerator,
-            &UnsafeCastInstruction::GetValueDefinition(instruction),
+            &UnsafeCastInstruction::get_value_definition(instruction),
             &raw const str_,
         );
     }
 
-    pub unsafe fn EmitInstruction_LoadReferenceInstruction_ref(
+    pub unsafe fn emit_instruction_load_reference_instruction(
         this: *mut Self,
         instruction: *const LoadReferenceInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         let mut result_name = rt::room!(basic_string<i8>);
-        TorqueCodeGenerator::DefinitionToVariable(
+        TorqueCodeGenerator::definition_to_variable(
             &raw mut result_name,
             this as *mut TorqueCodeGenerator,
-            &LoadReferenceInstruction::GetValueDefinition(instruction),
+            &LoadReferenceInstruction::get_value_definition(instruction),
         );
         let _result_name = rt::guard(&raw mut result_name);
         let mut offset = rt::room!(basic_string<i8>);
-        Stack::<basic_string<i8>>::torque_Pop_20c30(&raw mut offset, stack);
+        Stack::<basic_string<i8>>::pop_string(&raw mut offset, stack);
         let _offset = rt::guard(&raw mut offset);
         let mut object = rt::room!(basic_string<i8>);
-        Stack::<basic_string<i8>>::torque_Pop_20c30(&raw mut object, stack);
+        Stack::<basic_string<i8>>::pop_string(&raw mut object, stack);
         let _object = rt::guard(&raw mut object);
         {
-            rt::temp!(t_1, basic_string<i8>);
-            Stack::<basic_string<i8>>::Push(stack, {
-                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const result_name);
-                t_1.live()
+            rt::temp!(t, basic_string<i8>);
+            Stack::<basic_string<i8>>::push(stack, {
+                <basic_string<i8>>::construct_copy(t.p(), &raw const result_name);
+                t.live()
             });
         }
-        if !(*this).is_cc_debug_ {
+        if !(*this).is_cc_debug {
             rt::local!(result_type, basic_string<i8>);
-            rt::ok!(((**((*instruction).type_ as *const *const Type_vtable)).GetRuntimeType)(
+            rt::ok!(((**((*instruction).type_ as *const *const TypeVtable)).get_runtime_type)(
                 result_type,
                 (*instruction).type_
             ));
             let _result_type = rt::guard(result_type);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_i8_char_traits_i8_allocator_i8(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_i8_char_traits_i8_allocator_i8(
-                                    op_shl_char_traits_i8_i8_ptr(
+            print_str(
+                print_string(
+                    print_str(
+                        print_string(
+                            print_str(
+                                print_string(
+                                    print_str(
                                         TorqueCodeGenerator::decls(this as *mut TorqueCodeGenerator),
                                         c"  ".as_ptr(),
                                     ),
@@ -1209,43 +1247,40 @@ impl CCGenerator {
                 ),
                 c");\n".as_ptr(),
             );
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(
-                        TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
-                        c"  ".as_ptr(),
-                    ),
+            print_str(
+                print_string(
+                    print_str(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"  ".as_ptr()),
                     &raw const result_name,
                 ),
                 c" = ".as_ptr(),
             );
-            if ((**((*instruction).type_ as *const *const Type_vtable)).IsSubtypeOf)(
+            if ((**((*instruction).type_ as *const *const TypeVtable)).is_subtype_of)(
                 (*instruction).type_,
-                rt::ok!(TypeOracle::GetTaggedType()),
+                rt::ok!(TypeOracle::get_tagged_type()),
             ) {
                 // Currently, all of the tagged loads we emit are for smi values, so there
                 // is no point in providing an PtrComprCageBase. If at some point we start
                 // emitting loads for tagged fields which might be HeapObjects, then we
                 // should plumb an PtrComprCageBase through the generated functions that
                 // need it.
-                if !((**((*instruction).type_ as *const *const Type_vtable)).IsSubtypeOf)(
+                if !((**((*instruction).type_ as *const *const TypeVtable)).is_subtype_of)(
                     (*instruction).type_,
-                    rt::ok!(TypeOracle::GetSmiType()),
+                    rt::ok!(TypeOracle::get_smi_type()),
                 ) {
                     {
-                        rt::temp!(t_2, MessageBuilder);
-                        Error_i8_array_ref_80::<67>(
-                            t_2.p(),
+                        rt::temp!(t, MessageBuilder);
+                        error::<*const [i8; 67], *const [i8; 67]>(
+                            t.p(),
                             rt::literal(b"Not supported in C++ output: LoadReference on non-smi tagged value\0"),
                         );
-                        t_2.live();
+                        t.live();
                     }
                 }
-                if (*instruction).synchronization != field_synchronization::kNone {
+                if !matches!((*instruction).synchronization, FieldSynchronization::None) {
                     // TODO(ishell): generate proper TaggedField<..>::load() call once
                     // there's a real use case.
                     {
-                        ReportError::<70>(rt::literal(
+                        report_error::<*const [i8; 70], *const [i8; 70]>(rt::literal(
                             b"Torque doesn't support @cppRelaxedLoad/@cppAcquireLoad on tagged data\0",
                         ));
                         return rt::nothing();
@@ -1254,13 +1289,13 @@ impl CCGenerator {
                 // References and slices can cause some values to have the Torque type
                 // HeapObject|TaggedZeroPattern, which is output as "Object". TaggedField
                 // requires HeapObject, so we need a cast.
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_i8_char_traits_i8_allocator_i8(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    op_shl_i8_char_traits_i8_allocator_i8(
-                                        op_shl_char_traits_i8_i8_ptr(
+                print_str(
+                    print_string(
+                        print_str(
+                            print_string(
+                                print_str(
+                                    print_string(
+                                        print_str(
                                             TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                                             c"TaggedField<".as_ptr(),
                                         ),
@@ -1279,33 +1314,25 @@ impl CCGenerator {
             } else {
                 // This code replicates the way we load the field in accessors, see
                 // CppClassGenerator::EmitLoadFieldStatement().
-                let mut load = std::ptr::null::<i8>();
-                match (*instruction).synchronization {
-                    field_synchronization::kNone => {
-                        load = c"ReadField".as_ptr();
+                let load: *const i8 = match (*instruction).synchronization {
+                    FieldSynchronization::None => c"ReadField".as_ptr(),
+                    FieldSynchronization::Relaxed => c"Relaxed_ReadField".as_ptr(),
+                    FieldSynchronization::AcquireRelease => {
+                        report_error::<*const [i8; 56], *const [i8; 56]>(rt::literal(
+                            b"Torque doesn't support @cppAcquireLoad on untagged data\0",
+                        ));
+                        return rt::nothing();
                     }
-                    field_synchronization::kRelaxed => {
-                        load = c"Relaxed_ReadField".as_ptr();
-                    }
-                    field_synchronization::kAcquireRelease => {
-                        {
-                            ReportError::<56>(rt::literal(
-                                b"Torque doesn't support @cppAcquireLoad on untagged data\0",
-                            ));
-                            return rt::nothing();
-                        };
-                    }
-                    _ => {}
-                }
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_i8_char_traits_i8_allocator_i8(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    op_shl_char_traits_i8_i8_ptr(
-                                        op_shl_char_traits_i8_i8_ptr(
-                                            op_shl_i8_char_traits_i8_allocator_i8(
-                                                op_shl_char_traits_i8_i8_ptr(
+                };
+                print_str(
+                    print_string(
+                        print_str(
+                            print_string(
+                                print_str(
+                                    print_str(
+                                        print_str(
+                                            print_string(
+                                                print_str(
                                                     TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                                                     c"(".as_ptr(),
                                                 ),
@@ -1328,18 +1355,18 @@ impl CCGenerator {
             }
         } else {
             rt::local!(result_type, basic_string<i8>);
-            rt::ok!(((**((*instruction).type_ as *const *const Type_vtable)).GetDebugType)(
+            rt::ok!(((**((*instruction).type_ as *const *const TypeVtable)).get_debug_type)(
                 result_type,
                 (*instruction).type_
             ));
-            let _result_type_2 = rt::guard(result_type);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_i8_char_traits_i8_allocator_i8(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_i8_char_traits_i8_allocator_i8(
-                                    op_shl_char_traits_i8_i8_ptr(
+            let _result_type = rt::guard(result_type);
+            print_str(
+                print_string(
+                    print_str(
+                        print_string(
+                            print_str(
+                                print_string(
+                                    print_str(
                                         TorqueCodeGenerator::decls(this as *mut TorqueCodeGenerator),
                                         c"  ".as_ptr(),
                                     ),
@@ -1355,17 +1382,17 @@ impl CCGenerator {
                 ),
                 c");\n".as_ptr(),
             );
-            if ((**((*instruction).type_ as *const *const Type_vtable)).IsSubtypeOf)(
+            if ((**((*instruction).type_ as *const *const TypeVtable)).is_subtype_of)(
                 (*instruction).type_,
-                rt::ok!(TypeOracle::GetTaggedType()),
+                rt::ok!(TypeOracle::get_tagged_type()),
             ) {
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_i8_char_traits_i8_allocator_i8(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    op_shl_i8_char_traits_i8_allocator_i8(
-                                        op_shl_char_traits_i8_i8_ptr(
+                print_str(
+                    print_string(
+                        print_str(
+                            print_string(
+                                print_str(
+                                    print_string(
+                                        print_str(
                                             TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                                             c"  READ_TAGGED_FIELD_OR_FAIL(".as_ptr(),
                                         ),
@@ -1382,15 +1409,15 @@ impl CCGenerator {
                     c"));\n".as_ptr(),
                 );
             } else {
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_i8_char_traits_i8_allocator_i8(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    op_shl_i8_char_traits_i8_allocator_i8(
-                                        op_shl_char_traits_i8_i8_ptr(
-                                            op_shl_i8_char_traits_i8_allocator_i8(
-                                                op_shl_char_traits_i8_i8_ptr(
+                print_str(
+                    print_string(
+                        print_str(
+                            print_string(
+                                print_str(
+                                    print_string(
+                                        print_str(
+                                            print_string(
+                                                print_str(
                                                     TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                                                     c"  READ_FIELD_OR_FAIL(".as_ptr(),
                                                 ),
@@ -1414,43 +1441,47 @@ impl CCGenerator {
         }
     }
 
-    pub unsafe fn EmitInstruction_StoreReferenceInstruction_ref(
+    pub unsafe fn emit_instruction_store_reference_instruction(
         this: *mut Self,
         instruction: *const StoreReferenceInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<44>(rt::literal(b"Not supported in C++ output: StoreReference\0"));
+            report_error::<*const [i8; 44], *const [i8; 44]>(rt::literal(
+                b"Not supported in C++ output: StoreReference\0",
+            ));
             return rt::nothing();
         }
     }
 }
 
-pub unsafe fn GetBitFieldSpecialization(ret: *mut basic_string<i8>, container: *const Type, field: *const BitField) {
-    rt::local!(stream, stringstream);
-    stringstream::ctor(stream);
+pub unsafe fn get_bit_field_specialization(ret: *mut basic_string<i8>, container: *const Type, field: *const BitField) {
+    rt::local!(stream, basic_stringstream);
+    basic_stringstream::construct(stream);
     let _stream = rt::guard(stream);
     {
-        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_i8_char_traits_i8_allocator_i8(
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_i32(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    op_shl_i8_char_traits_i8_allocator_i8(
-                                        op_shl_char_traits_i8_i8_ptr(
-                                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        print_str(
+            print_string(
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(
+                            basic_ostream::shl_i32(
+                                print_str(
+                                    print_string(
+                                        print_str(
+                                            (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
+                                                as *mut basic_ostream,
                                             c"base::BitField<".as_ptr(),
                                         ),
                                         {
-                                            rt::ok!(((**((*field).name_and_type.type_ as *const *const Type_vtable))
-                                                .GetConstexprGeneratedTypeName)(
-                                                t_1.p(), (*field).name_and_type.type_
+                                            rt::ok!(((**((*field).name_and_type.type_ as *const *const TypeVtable))
+                                                .get_constexpr_generated_type_name)(
+                                                t.p(),
+                                                (*field).name_and_type.type_
                                             ));
-                                            t_1.live()
+                                            t.live()
                                         },
                                     ),
                                     c", ".as_ptr(),
@@ -1464,7 +1495,7 @@ pub unsafe fn GetBitFieldSpecialization(ret: *mut basic_string<i8>, container: *
                     c", ".as_ptr(),
                 ),
                 {
-                    rt::ok!(((**(container as *const *const Type_vtable)).GetConstexprGeneratedTypeName)(
+                    rt::ok!(((**(container as *const *const TypeVtable)).get_constexpr_generated_type_name)(
                         t_2.p(),
                         container
                     ));
@@ -1474,52 +1505,52 @@ pub unsafe fn GetBitFieldSpecialization(ret: *mut basic_string<i8>, container: *
             c">".as_ptr(),
         );
     }
-    stringstream::str__const(ret, stream);
+    basic_stringstream::str(ret, stream);
 }
 
 impl CCGenerator {
-    pub unsafe fn EmitInstruction_LoadBitFieldInstruction_ref(
+    pub unsafe fn emit_instruction_load_bit_field_instruction(
         this: *mut Self,
         instruction: *const LoadBitFieldInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         let mut result_name = rt::room!(basic_string<i8>);
-        TorqueCodeGenerator::DefinitionToVariable(
+        TorqueCodeGenerator::definition_to_variable(
             &raw mut result_name,
             this as *mut TorqueCodeGenerator,
-            &LoadBitFieldInstruction::GetValueDefinition(instruction),
+            &LoadBitFieldInstruction::get_value_definition(instruction),
         );
         let _result_name = rt::guard(&raw mut result_name);
         let mut bit_field_struct = rt::room!(basic_string<i8>);
-        Stack::<basic_string<i8>>::torque_Pop_20c30(&raw mut bit_field_struct, stack);
+        Stack::<basic_string<i8>>::pop_string(&raw mut bit_field_struct, stack);
         let _bit_field_struct = rt::guard(&raw mut bit_field_struct);
         {
-            rt::temp!(t_1, basic_string<i8>);
-            Stack::<basic_string<i8>>::Push(stack, {
-                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const result_name);
-                t_1.live()
+            rt::temp!(t, basic_string<i8>);
+            Stack::<basic_string<i8>>::push(stack, {
+                <basic_string<i8>>::construct_copy(t.p(), &raw const result_name);
+                t.live()
             });
         }
         let mut struct_type = (*instruction).bit_field_struct_type;
         {
-            rt::temp!(t_2, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_i8_char_traits_i8_allocator_i8(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_i8_char_traits_i8_allocator_i8(
-                                    op_shl_char_traits_i8_i8_ptr(
+            rt::temp!(t, basic_string<i8>);
+            print_str(
+                print_string(
+                    print_str(
+                        print_string(
+                            print_str(
+                                print_string(
+                                    print_str(
                                         TorqueCodeGenerator::decls(this as *mut TorqueCodeGenerator),
                                         c"  ".as_ptr(),
                                     ),
                                     {
                                         rt::ok!(((**((*instruction).bit_field.name_and_type.type_
-                                            as *const *const Type_vtable))
-                                            .GetRuntimeType)(
-                                            t_2.p(), (*instruction).bit_field.name_and_type.type_
+                                            as *const *const TypeVtable))
+                                            .get_runtime_type)(
+                                            t.p(), (*instruction).bit_field.name_and_type.type_
                                         ));
-                                        t_2.live()
+                                        t.live()
                                     },
                                 ),
                                 c" ".as_ptr(),
@@ -1533,54 +1564,46 @@ impl CCGenerator {
                 c");\n".as_ptr(),
             );
         }
-        let mut smi_tagged_type: __Cr_optional_15d95<*const Type> =
-            Type::MatchUnaryGeneric(struct_type, rt::ok!(TypeOracle::GetSmiTaggedGeneric()));
-        if smi_tagged_type.__Cr_to_bool_const_b2e93() {
+        let mut smi_tagged_type: optional<*const Type> =
+            Type::match_unary_generic(struct_type, rt::ok!(TypeOracle::get_smi_tagged_generic()));
+        if smi_tagged_type.to_bool() {
             // Get the untagged value and its type.
-            if (*this).is_cc_debug_ {
+            if (*this).is_cc_debug {
                 {
-                    rt::temp!(t_4, basic_string<i8>);
-                    rt::temp!(t_3, basic_string<i8>);
-                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut bit_field_struct, {
-                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                            t_3.p(),
+                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    <basic_string<i8>>::assign_move(&raw mut bit_field_struct, {
+                        add_move_str(
+                            t_2.p(),
                             {
-                                op_add_i8_char_traits_i8_allocator_i8(
-                                    t_4.p(),
-                                    c"Internals::SmiValue(".as_ptr(),
-                                    &raw const bit_field_struct,
-                                );
-                                t_4.live()
+                                add_str(t.p(), c"Internals::SmiValue(".as_ptr(), &raw const bit_field_struct);
+                                t.live()
                             },
                             c")".as_ptr(),
                         );
-                        t_3.live()
+                        t_2.live()
                     });
                 }
             } else {
                 {
-                    rt::temp!(t_5, basic_string<i8>);
-                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut bit_field_struct, {
-                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
-                            t_5.p(),
-                            &raw const bit_field_struct,
-                            c".value()".as_ptr(),
-                        );
-                        t_5.live()
+                    rt::temp!(t, basic_string<i8>);
+                    <basic_string<i8>>::assign_move(&raw mut bit_field_struct, {
+                        add_str_string(t.p(), &raw const bit_field_struct, c".value()".as_ptr());
+                        t.live()
                     });
                 }
             }
-            struct_type = *__Cr_optional_15d95::<*const Type>::__Cr_op_deref_67575(&raw mut smi_tagged_type);
+            struct_type = *optional::<*const Type>::deref_mut(&raw mut smi_tagged_type);
         }
         {
-            rt::temp!(t_6, basic_string<i8>);
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_i8_char_traits_i8_allocator_i8(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_i8_char_traits_i8_allocator_i8(
-                                    op_shl_char_traits_i8_i8_ptr(
+            rt::temp!(t, basic_string<i8>);
+            print_str(
+                print_string(
+                    print_str(
+                        print_string(
+                            print_str(
+                                print_string(
+                                    print_str(
                                         TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
                                         c"  ".as_ptr(),
                                     ),
@@ -1589,12 +1612,12 @@ impl CCGenerator {
                                 c" = CastToUnderlyingTypeIfEnum(".as_ptr(),
                             ),
                             {
-                                rt::ok!(GetBitFieldSpecialization(
-                                    t_6.p(),
+                                rt::ok!(get_bit_field_specialization(
+                                    t.p(),
                                     struct_type,
                                     &raw const (*instruction).bit_field
                                 ));
-                                t_6.live()
+                                t.live()
                             },
                         ),
                         c"::decode(".as_ptr(),
@@ -1606,47 +1629,48 @@ impl CCGenerator {
         }
     }
 
-    pub unsafe fn EmitInstruction_StoreBitFieldInstruction_ref(
+    pub unsafe fn emit_instruction_store_bit_field_instruction(
         this: *mut Self,
         instruction: *const StoreBitFieldInstruction,
         stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            ReportError::<43>(rt::literal(b"Not supported in C++ output: StoreBitField\0"));
+            report_error::<*const [i8; 43], *const [i8; 43]>(rt::literal(
+                b"Not supported in C++ output: StoreBitField\0",
+            ));
             return rt::nothing();
         }
     }
 }
 
-pub unsafe fn CollectAllFields(
+pub unsafe fn collect_all_fields(
     result: *const VisitResult,
     values: *const Stack<basic_string<i8>>,
-    all_fields: *mut vector_string,
+    all_fields: *mut VectorStringAllocator,
 ) {
-    if !VisitResult::IsOnStack(result) {
-        vector_string::__Cr_push_back_string_ref_4b0a3(all_fields, VisitResult::constexpr_value(result));
+    if !VisitResult::is_on_stack(result) {
+        VectorStringAllocator::push_back_string_basic_string(all_fields, VisitResult::constexpr_value(result));
     } else {
-        let mut struct_type: __Cr_optional_15d95<*const StructType> = Type::StructSupertype(VisitResult::type_(result));
-        if struct_type.__Cr_to_bool_const_b2e93() {
-            let range_1: *const vector_Field = rt::ok!(AggregateType::fields(
-                *__Cr_optional_15d95::<*const StructType>::__Cr_op_deref_67575(&raw mut struct_type)
-                    as *const AggregateType
-            ));
-            for field in rt::each(vector_Field::begin_const(range_1).__i_, vector_Field::end_const(range_1).__i_) {
+        let mut struct_type: optional<*const StructType> = Type::struct_supertype(VisitResult::type_(result));
+        if struct_type.to_bool() {
+            let range: *const VectorField = rt::ok!(AggregateType::fields(*optional::<*const StructType>::deref_mut(
+                &raw mut struct_type
+            ) as *const AggregateType));
+            for field in rt::each(VectorField::begin_const(range).__i, VectorField::end_const(range).__i) {
                 {
+                    rt::temp!(t, VisitResult);
                     rt::temp!(t_2, VisitResult);
-                    rt::temp!(t_1, VisitResult);
-                    rt::ok!(CollectAllFields(
+                    rt::ok!(collect_all_fields(
                         {
-                            rt::ok!(ProjectStructField(
-                                t_1.p(),
+                            rt::ok!(project_struct_field(
+                                t_2.p(),
                                 {
-                                    VisitResult::torque_ctor_VisitResult_ref_dcf38(t_2.p(), result);
-                                    t_2.live()
+                                    VisitResult::construct_copy(t.p(), result);
+                                    t.live()
                                 },
                                 &raw const (*field).name_and_type.name
                             ));
-                            t_1.live()
+                            t_2.live()
                         },
                         values,
                         all_fields
@@ -1654,115 +1678,28 @@ pub unsafe fn CollectAllFields(
                 }
             }
         } else {
-            vector_string::__Cr_push_back_string_ref_4b0a3(
+            VectorStringAllocator::push_back_string_basic_string(
                 all_fields,
-                Stack::<basic_string<i8>>::Peek(values, (*VisitResult::stack_range(result)).begin()),
+                Stack::<basic_string<i8>>::peek(values, (*VisitResult::stack_range(result)).begin()),
             );
         }
     }
 }
 
 impl CCGenerator {
-    pub unsafe fn EmitCCValue(result: *mut VisitResult, values: *const Stack<basic_string<i8>>, out: *mut ostream) {
-        let mut all_fields: vector_string = vector_string::new();
-        let _all_fields = rt::guard(&raw mut all_fields);
-        rt::ok!(CollectAllFields(result, values, &raw mut all_fields));
-        if vector_string::size(&raw const all_fields) == 1 {
-            op_shl_i8_char_traits_i8_allocator_i8(out, vector_string::op_index(&raw mut all_fields, 0));
+    pub unsafe fn emit_cc_value(
+        result: *mut VisitResult,
+        values: *const Stack<basic_string<i8>>,
+        out: *mut basic_ostream,
+    ) {
+        rt::scoped!(VectorStringAllocator, all_fields = VectorStringAllocator::new());
+        rt::ok!(collect_all_fields(result, values, &raw mut all_fields));
+        if VectorStringAllocator::size(&raw const all_fields) == 1 {
+            print_string(out, VectorStringAllocator::index(&raw mut all_fields, 0));
         } else {
-            op_shl_char_traits_i8_i8_ptr(out, c"std::make_tuple(".as_ptr());
-            PrintCommaSeparatedList_vector_string(out, &raw const all_fields);
-            op_shl_char_traits_i8_i8_ptr(out, c")".as_ptr());
+            print_str(out, c"std::make_tuple(".as_ptr());
+            print_comma_separated_list_string(out, &raw const all_fields);
+            print_str(out, c")".as_ptr());
         }
-    }
-}
-
-pub static CCGenerator_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque11CCGeneratorE", TorqueCodeGenerator_TYPE_INFO.p()));
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CCGenerator_vtable {
-    pub EmitSourcePosition: unsafe fn(*mut CCGenerator, SourcePosition, bool),
-    pub EmitInstruction: unsafe fn(*mut CCGenerator, *const PushUninitializedInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_2:
-        unsafe fn(*mut CCGenerator, *const PushBuiltinPointerInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_3: unsafe fn(*mut CCGenerator, *const LoadReferenceInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_4: unsafe fn(*mut CCGenerator, *const StoreReferenceInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_5: unsafe fn(*mut CCGenerator, *const LoadBitFieldInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_6: unsafe fn(*mut CCGenerator, *const StoreBitFieldInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_7: unsafe fn(*mut CCGenerator, *const CallCsaMacroInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_8: unsafe fn(*mut CCGenerator, *const CallIntrinsicInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_9:
-        unsafe fn(*mut CCGenerator, *const NamespaceConstantInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_10:
-        unsafe fn(*mut CCGenerator, *const CallCsaMacroAndBranchInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_11: unsafe fn(*mut CCGenerator, *const CallBuiltinInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_12: unsafe fn(*mut CCGenerator, *const CallRuntimeInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_13:
-        unsafe fn(*mut CCGenerator, *const CallBuiltinPointerInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_14: unsafe fn(*mut CCGenerator, *const BranchInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_15:
-        unsafe fn(*mut CCGenerator, *const ConstexprBranchInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_16: unsafe fn(*mut CCGenerator, *const GotoInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_17: unsafe fn(*mut CCGenerator, *const GotoExternalInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_18: unsafe fn(*mut CCGenerator, *const MakeLazyNodeInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_19: unsafe fn(*mut CCGenerator, *const ReturnInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_20: unsafe fn(*mut CCGenerator, *const PrintErrorInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_21: unsafe fn(*mut CCGenerator, *const AbortInstruction, *mut Stack<basic_string<i8>>),
-    pub EmitInstruction_22: unsafe fn(*mut CCGenerator, *const UnsafeCastInstruction, *mut Stack<basic_string<i8>>),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CCGenerator {
-    pub base: TorqueCodeGenerator,
-    pub is_cc_debug_: bool,
-}
-
-impl rt::Destroy for CCGenerator {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut CCGenerator) { CCGenerator::dtor(this) }
-}
-
-pub static CCGenerator_VTABLE: rt::Const<(rt::VTable<CCGenerator_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: CCGenerator_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: CCGenerator_vtable {
-        EmitSourcePosition: CCGenerator::EmitSourcePosition,
-        EmitInstruction: CCGenerator::EmitInstruction_PushUninitializedInstruction_ref,
-        EmitInstruction_2: CCGenerator::EmitInstruction_PushBuiltinPointerInstruction_ref,
-        EmitInstruction_3: CCGenerator::EmitInstruction_LoadReferenceInstruction_ref,
-        EmitInstruction_4: CCGenerator::EmitInstruction_StoreReferenceInstruction_ref,
-        EmitInstruction_5: CCGenerator::EmitInstruction_LoadBitFieldInstruction_ref,
-        EmitInstruction_6: CCGenerator::EmitInstruction_StoreBitFieldInstruction_ref,
-        EmitInstruction_7: CCGenerator::EmitInstruction_CallCsaMacroInstruction_ref,
-        EmitInstruction_8: CCGenerator::EmitInstruction_CallIntrinsicInstruction_ref,
-        EmitInstruction_9: CCGenerator::EmitInstruction_NamespaceConstantInstruction_ref,
-        EmitInstruction_10: CCGenerator::EmitInstruction_CallCsaMacroAndBranchInstruction_ref,
-        EmitInstruction_11: CCGenerator::EmitInstruction_CallBuiltinInstruction_ref,
-        EmitInstruction_12: CCGenerator::EmitInstruction_CallRuntimeInstruction_ref,
-        EmitInstruction_13: CCGenerator::EmitInstruction_CallBuiltinPointerInstruction_ref,
-        EmitInstruction_14: CCGenerator::EmitInstruction_BranchInstruction_ref,
-        EmitInstruction_15: CCGenerator::EmitInstruction_ConstexprBranchInstruction_ref,
-        EmitInstruction_16: CCGenerator::EmitInstruction,
-        EmitInstruction_17: CCGenerator::EmitInstruction_GotoExternalInstruction_ref,
-        EmitInstruction_18: CCGenerator::EmitInstruction_MakeLazyNodeInstruction_ref,
-        EmitInstruction_19: CCGenerator::EmitInstruction_ReturnInstruction_ref,
-        EmitInstruction_20: CCGenerator::EmitInstruction_PrintErrorInstruction_ref,
-        EmitInstruction_21: CCGenerator::EmitInstruction_AbortInstruction_ref,
-        EmitInstruction_22: CCGenerator::EmitInstruction_UnsafeCastInstruction_ref,
-    },
-},));
-
-impl CCGenerator {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TorqueCodeGenerator::dtor(this as *mut TorqueCodeGenerator); }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, cfg: *const ControlFlowGraph, out: *mut ostream, is_cc_debug: bool) {
-        TorqueCodeGenerator::ctor(this as *mut TorqueCodeGenerator, cfg, out);
-        (*this).base.vptr = &raw const CCGenerator_VTABLE.0.0.slots as *const rt::Table;
-        (*this).is_cc_debug_ = is_cc_debug;
     }
 }

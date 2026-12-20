@@ -4,7 +4,7 @@
 //
 // From src/sandbox/code-entrypoint-tag.h
 
-use crate::src::common::globals::kBitsPerSystemPointer;
+use crate::src::common::globals::BITS_PER_SYSTEM_POINTER;
 
 // A tag to distinguish code pointers with different calling conventions.
 //
@@ -29,30 +29,30 @@ use crate::src::common::globals::kBitsPerSystemPointer;
 // TODO(saelo): on Arm64, we could probably use PAC instead of XORing the tag
 // into the pointer. This may be more efficient.
 
-pub const kCodeEntrypointTagShift: i32 = 57;
+pub const CODE_ENTRYPOINT_TAG_SHIFT: i32 = 57;
 
-pub const kCodeEntrypointTagMask: usize = 0x7f << kCodeEntrypointTagShift;
+pub const CODE_ENTRYPOINT_TAG_MASK: usize = 0x7f << CODE_ENTRYPOINT_TAG_SHIFT;
 
 pub type CodeEntrypointTag = usize;
-pub const kJSEntrypointTag: CodeEntrypointTag = 0;
-pub const kWasmEntrypointTag: CodeEntrypointTag = 1 << kCodeEntrypointTagShift;
-pub const kBytecodeHandlerEntrypointTag: CodeEntrypointTag = 2 << kCodeEntrypointTagShift;
-pub const kLoadWithVectorICHandlerEntrypointTag: CodeEntrypointTag = 3 << kCodeEntrypointTagShift;
-pub const kStoreWithVectorICHandlerEntrypointTag: CodeEntrypointTag = 4 << kCodeEntrypointTagShift;
-pub const kStoreTransitionICHandlerEntrypointTag: CodeEntrypointTag = 5 << kCodeEntrypointTagShift;
-pub const kRegExpEntrypointTag: CodeEntrypointTag = 6 << kCodeEntrypointTagShift;
+pub const JS_ENTRYPOINT_TAG: CodeEntrypointTag = 0;
+pub const WASM_ENTRYPOINT_TAG: CodeEntrypointTag = 1 << CODE_ENTRYPOINT_TAG_SHIFT;
+pub const BYTECODE_HANDLER_ENTRYPOINT_TAG: CodeEntrypointTag = 2 << CODE_ENTRYPOINT_TAG_SHIFT;
+pub const LOAD_WITH_VECTOR_IC_HANDLER_ENTRYPOINT_TAG: CodeEntrypointTag = 3 << CODE_ENTRYPOINT_TAG_SHIFT;
+pub const STORE_WITH_VECTOR_IC_HANDLER_ENTRYPOINT_TAG: CodeEntrypointTag = 4 << CODE_ENTRYPOINT_TAG_SHIFT;
+pub const STORE_TRANSITION_IC_HANDLER_ENTRYPOINT_TAG: CodeEntrypointTag = 5 << CODE_ENTRYPOINT_TAG_SHIFT;
+pub const REGEXP_ENTRYPOINT_TAG: CodeEntrypointTag = 6 << CODE_ENTRYPOINT_TAG_SHIFT;
 /// TODO(ishell): this is only necessary for wasm which generates indirect
 /// calls to WasmCEntry builtin via Code object. We should call it via
 /// builtin pointer instead and remove this tag.
-pub const kCEntryEntrypointTag: CodeEntrypointTag = 7 << kCodeEntrypointTagShift;
+pub const C_ENTRY_ENTRYPOINT_TAG: CodeEntrypointTag = 7 << CODE_ENTRYPOINT_TAG_SHIFT;
 // TODO(saelo): create more of these tags.
 
 /// Tag to use for Code objects with stub linkage created by unittests.
-pub const kCodeEntrypointTagForTesting: CodeEntrypointTag = 0x7c << kCodeEntrypointTagShift;
+pub const CODE_ENTRYPOINT_TAG_FOR_TESTING: CodeEntrypointTag = 0x7c << CODE_ENTRYPOINT_TAG_SHIFT;
 /// Tag to use for Code objects corresponding to currently disabled builtins.
-pub const kDisabledBuiltinEntrypointTag: CodeEntrypointTag = 0x7d << kCodeEntrypointTagShift;
+pub const DISABLED_BUILTIN_ENTRYPOINT_TAG: CodeEntrypointTag = 0x7d << CODE_ENTRYPOINT_TAG_SHIFT;
 /// Sentinel tag to use for code that should never be called.
-pub const kInvalidEntrypointTag: CodeEntrypointTag = 0x7f << kCodeEntrypointTagShift;
+pub const INVALID_ENTRYPOINT_TAG: CodeEntrypointTag = 0x7f << CODE_ENTRYPOINT_TAG_SHIFT;
 
 // All tags must fit into the 7 tag bits of an x64 entry on LA57.
-const _: () = assert!(kCodeEntrypointTagShift + 7 <= kBitsPerSystemPointer);
+const _: () = assert!(CODE_ENTRYPOINT_TAG_SHIFT + 7 <= BITS_PER_SYSTEM_POINTER);

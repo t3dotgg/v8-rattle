@@ -2,7 +2,6 @@
 #define _GNU_SOURCE
 #include <limits.h>
 #include <pthread.h>
-#include <sched.h>
 #include <signal.h>
 #include <stdatomic.h>
 #include <stdint.h>
@@ -99,10 +98,14 @@ __attribute__((visibility("hidden"))) void rt_library_begins(uintptr_t local) {
 }
 #endif
 
+// An `extern "C" fn` of Rattle that calls `prepare_thread` and gives a thread local's address.
+static uintptr_t (*_Atomic prepare)(void);
+
 // Before a thread starts another: looks up what the runtime makes, by letting it make a second record for this thread, which Rattle started (the main thread
-// is one). `prepare` is an `extern "C" fn` of Rattle that calls `prepare_thread` and gives a thread local's address.
-void rt_look_at_runtime(uintptr_t (*prepare)(void)) {
+// is one).
+void rt_look_at_runtime(uintptr_t (*prepare_thread)(void)) {
     static atomic_flag is_busy = ATOMIC_FLAG_INIT;
+    atomic_store_explicit(&prepare, prepare_thread, memory_order_relaxed);
     if (atomic_load_explicit(&runtime.state, memory_order_relaxed) != UNKNOWN || atomic_flag_test_and_set(&is_busy)) return;
     sigset_t all, before;
     sigfillset(&all);
@@ -114,7 +117,7 @@ void rt_look_at_runtime(uintptr_t (*prepare)(void)) {
         struct record *own = (struct record *)((uintptr_t)value - PUSHED), *made;
         if ((uintptr_t)own % 8 || (uintptr_t)own < here || (uintptr_t)own >= end) continue;
         pthread_setspecific(key, 0);
-        uintptr_t local = prepare();
+        uintptr_t local = prepare_thread();
         made = pthread_getspecific(key);
         pthread_setspecific(key, value);
         rt_r14 = r14;
@@ -144,21 +147,8 @@ static void name_stack(struct record *it, size_t size) {
     it->stack = it->own_stack = &it->limit;
 }
 
-// The size of a new thread's stack.
-size_t rt_stack_size(const pthread_attr_t *attributes) {
-    static _Atomic size_t usual;
-    size_t size = attributes ? 0 : atomic_load_explicit(&usual, memory_order_relaxed);
-    if (!size) {
-        pthread_attr_t fresh;
-        if (!attributes) pthread_attr_init(&fresh);
-        pthread_attr_getstacksize(attributes ? attributes : &fresh, &size);
-        if (!attributes) atomic_store_explicit(&usual, size, memory_order_relaxed);
-    }
-    return size;
-}
-
-// Runs first on a new thread.
-void rt_thread_begins(uintptr_t (*prepare)(void), size_t stack_size) {
+// Runs first on a new thread. `stack_size` is 0 if nobody knows it.
+void rt_thread_begins(size_t stack_size) {
 #ifdef RT_LIBRARY
     rt_adopt_thread();
     return;
@@ -171,47 +161,26 @@ void rt_thread_begins(uintptr_t (*prepare)(void), size_t stack_size) {
             return;
         }
     }
-    prepare();
+    atomic_load_explicit(&prepare, memory_order_relaxed)();
 }
 
-// What a new thread has to do. It copies this at once, so a few places are enough. They aren't from `malloc`, because the `free` would be the first thing
-// that glibc's allocator hears of on the new thread, and it maps a whole arena for that.
+// What a new thread has to do, from thread.rs, and what it runs first.
 struct beginning {
-    atomic_flag taken;
-    uintptr_t (*prepare)(void);
+    _Atomic uint32_t is_taken;
     size_t stack_size;
     void *(*start)(void *);
     void *argument;
 };
-static struct beginning beginnings[64];
 
 static void *begin(void *given) {
     struct beginning *it = given;
-    uintptr_t (*prepare)(void) = it->prepare;
     size_t stack_size = it->stack_size;
     void *(*start)(void *) = it->start;
     void *argument = it->argument;
-    atomic_flag_clear_explicit(&it->taken, memory_order_release);
-    rt_thread_begins(prepare, stack_size);
+    atomic_store_explicit(&it->is_taken, 0, memory_order_release);
+    rt_thread_begins(stack_size);
     return start(argument);
 }
-
-int rt_pthread_create(pthread_t *thread, const pthread_attr_t *attributes, uintptr_t (*prepare)(void), void *(*start)(void *), void *argument) {
-    struct beginning *it = beginnings;
-    while (atomic_flag_test_and_set_explicit(&it->taken, memory_order_acquire)) {
-        if (++it == beginnings + sizeof beginnings / sizeof *beginnings) {
-            it = beginnings;
-            sched_yield();
-        }
-    }
-    it->prepare = prepare;
-    it->stack_size = rt_stack_size(attributes);
-    it->start = start;
-    it->argument = argument;
-    rt_look_at_runtime(prepare);
-    int error = pthread_create(thread, attributes, begin, it);
-    if (error) atomic_flag_clear(&it->taken);
-    return error;
-}
+void *(*rt_begin(void))(void *) { return begin; }
 
 void *rt_libc_stack_end(void) { return __libc_stack_end; }

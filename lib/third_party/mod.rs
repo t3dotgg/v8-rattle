@@ -1,4 +1,3 @@
-pub mod abseil_cpp;
 pub mod icu;
 #[cfg(feature = "v8")]
 pub mod partition_alloc;

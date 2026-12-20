@@ -8,14 +8,14 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/atan2.h
 
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64};
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
-    add_1_f64, div_f64, exact_add_1_f64, exact_mult_f64_27,
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
+    FPBitsF64, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64,
 };
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{add, div, exact_add_fast2_sum, exact_mult};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::x86_64::nearest_integer::nearest_integer;
 use crate::third_party::llvm_libc::src::src::__support::math::atan_utils::{ATAN_I, atan_eval};
-use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
+use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 
 // There are several range reduction steps we can take for atan2(y, x) as
@@ -75,10 +75,10 @@ use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 pub unsafe fn atan2(y: f64, x: f64) -> f64 {
     // Adjustment for constant term:
     //   CONST_ADJ[x_sign][y_sign][recip]
-    let mut x_bits = FPBits_f64::new_f64_0(x);
-    let mut y_bits = FPBits_f64::new_f64_0(y);
-    let x_sign = x_bits.base.base.base.internal_sign_const_a8b5d().is_neg();
-    let y_sign = y_bits.base.base.base.internal_sign_const_a8b5d().is_neg();
+    let mut x_bits = FPBitsF64::new(x);
+    let mut y_bits = FPBitsF64::new(y);
+    let x_sign = x_bits.base.base.base.sign().is_neg();
+    let y_sign = y_bits.base.base.base.sign().is_neg();
     x_bits = x_bits.base.abs();
     y_bits = y_bits.base.abs();
     let x_abs = x_bits.base.uintval();
@@ -86,27 +86,27 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
     let recip = x_abs < y_abs;
     let mut min_abs: usize = if recip { x_abs } else { y_abs };
     let mut max_abs: usize = if !recip { x_abs } else { y_abs };
-    let mut min_exp = (min_abs >> FPLayout_2::FRACTION_LEN) as u32;
-    let mut max_exp = (max_abs >> FPLayout_2::FRACTION_LEN) as u32;
-    let mut num = FPBits_f64::get_val(&FPBits_f64::new_usize_0(min_abs));
-    let mut den = FPBits_f64::get_val(&FPBits_f64::new_usize_0(max_abs));
+    let mut min_exp = (min_abs >> FPLayoutIEEE754Binary64::FRACTION_LEN) as u32;
+    let mut max_exp = (max_abs >> FPLayoutIEEE754Binary64::FRACTION_LEN) as u32;
+    let mut num = FPBitsF64::get_val(&FPBitsF64::from_usize(min_abs));
+    let mut den = FPBitsF64::get_val(&FPBitsF64::from_usize(max_abs));
     // Check for exceptional cases, whether inputs are 0, inf, nan, or close to
     // overflow, or close to underflow.
     if max_exp > 0x7ff - 128 || min_exp < 128 {
         if x_bits.base.base.is_nan() || y_bits.base.base.is_nan() {
             if x_bits.base.base.is_signaling_nan() || y_bits.base.base.is_signaling_nan() {}
-            return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
+            return FPBitsF64::get_val(&FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0));
         }
         let x_except = if x == 0.0 {
             0i32
-        } else if FPBits_f64::new_usize_0(x_abs).base.base.is_inf() {
+        } else if FPBitsF64::from_usize(x_abs).base.base.is_inf() {
             2i32
         } else {
             1i32
         } as u32;
         let y_except = if y == 0.0 {
             0i32
-        } else if FPBits_f64::new_usize_0(y_abs).base.base.is_inf() {
+        } else if FPBitsF64::from_usize(y_abs).base.base.is_inf() {
             2i32
         } else {
             1i32
@@ -118,14 +118,14 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
         //   1: finite, non-zero
         //   2: infinity
         if x_except != 1 || y_except != 1 {
-            let mut r = *(((atan2_EXCEPTS.p() as *const [[NumberPair_f64; 2]; 3]).offset(y_except as isize)
-                as *const [NumberPair_f64; 2])
-                .offset(x_except as isize) as *const NumberPair_f64)
+            let mut r = *(((ATAN2_EXCEPTS.p() as *const [[NumberPair; 2]; 3]).offset(y_except as isize)
+                as *const [NumberPair; 2])
+                .offset(x_except as isize) as *const NumberPair)
                 .offset(x_sign as isize);
             return multiply_add(
-                *(atan2_IS_NEG.p() as *const f64).offset(y_sign as isize),
+                *(IS_NEG.p() as *const f64).offset(y_sign as isize),
                 r.hi,
-                *(atan2_IS_NEG.p() as *const f64).offset(y_sign as isize) * r.lo,
+                *(IS_NEG.p() as *const f64).offset(y_sign as isize) * r.lo,
             );
         }
         let scale_up = min_exp < 128;
@@ -143,15 +143,15 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
                 num *= 5.421010862427522e-20;
             }
         }
-        min_abs = FPBits_f64::new_f64_0(num).base.uintval();
-        max_abs = FPBits_f64::new_f64_0(den).base.uintval();
-        min_exp = (min_abs >> FPLayout_2::FRACTION_LEN) as u32;
-        max_exp = (max_abs >> FPLayout_2::FRACTION_LEN) as u32;
+        min_abs = FPBitsF64::new(num).base.uintval();
+        max_abs = FPBitsF64::new(den).base.uintval();
+        min_exp = (min_abs >> FPLayoutIEEE754Binary64::FRACTION_LEN) as u32;
+        max_exp = (max_abs >> FPLayoutIEEE754Binary64::FRACTION_LEN) as u32;
     }
-    let final_sign = *(atan2_IS_NEG.p() as *const f64).offset(((x_sign != y_sign) != recip) as isize);
-    let const_term = *(((atan2_CONST_ADJ.p() as *const [[NumberPair_f64; 2]; 2]).offset(x_sign as isize)
-        as *const [NumberPair_f64; 2])
-        .offset(y_sign as isize) as *const NumberPair_f64)
+    let final_sign = *(IS_NEG.p() as *const f64).offset(((x_sign != y_sign) != recip) as isize);
+    let const_term = *(((CONST_ADJ.p() as *const [[NumberPair; 2]; 2]).offset(x_sign as isize)
+        as *const [NumberPair; 2])
+        .offset(y_sign as isize) as *const NumberPair)
         .offset(recip as isize);
     let exp_diff = max_exp.wrapping_sub(min_exp);
     // We have the following bound for normalized n and d:
@@ -166,40 +166,40 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
     // Range reduction:
     // atan(n/d) - atan(k/64) = atan((n/d - k/64) / (1 + (n/d) * (k/64)))
     //                        = atan((n - d * k/64)) / (d + n * k/64))
-    let num_k = exact_mult_f64_27(num, k);
-    let den_k = exact_mult_f64_27(den, k);
+    let num_k = exact_mult(num, k);
+    let den_k = exact_mult(den, k);
     // num_dd = n - d * k
-    let num_dd = exact_add_1_f64(num - den_k.hi, -den_k.lo);
+    let num_dd = exact_add_fast2_sum(num - den_k.hi, -den_k.lo);
     // den_dd = d + n * k
-    let mut den_dd = exact_add_1_f64(den, num_k.hi);
+    let mut den_dd = exact_add_fast2_sum(den, num_k.hi);
     den_dd.lo += num_k.lo;
     // q = (n - d * k) / (d + n * k)
-    let q = div_f64(num_dd, den_dd);
+    let q = div(num_dd, den_dd);
     // p ~ atan(q)
     let p = atan_eval(q);
-    let mut r = add_1_f64(const_term, add_1_f64(*(ATAN_I.p() as *const NumberPair_f64).offset(idx as isize), p));
+    let mut r = add(const_term, add(*(ATAN_I.p() as *const NumberPair).offset(idx as isize), p));
     r.hi *= final_sign;
     r.lo *= final_sign;
     r.hi + r.lo
 }
 
-pub static atan2_IS_NEG: rt::Const<[f64; 2]> = rt::Const::new([1.0, -1.0]);
+pub static IS_NEG: rt::Const<[f64; 2]> = rt::Const::new([1.0, -1.0]);
 
 /// Adjustment for constant term:
 ///   CONST_ADJ[x_sign][y_sign][recip]
-pub static atan2_CONST_ADJ: rt::Const<[[[NumberPair_f64; 2]; 2]; 2]> = rt::Const::new([
+pub static CONST_ADJ: rt::Const<[[[NumberPair; 2]; 2]; 2]> = rt::Const::new([
     [
-        [NumberPair_f64 { lo: 0.0, hi: 0.0 }, NumberPair_f64 { lo: -6.123233995736766e-17, hi: -1.5707963267948966 }],
-        [NumberPair_f64 { lo: -0.0, hi: -0.0 }, NumberPair_f64 { lo: -6.123233995736766e-17, hi: -1.5707963267948966 }],
+        [NumberPair { lo: 0.0, hi: 0.0 }, NumberPair { lo: -6.123233995736766e-17, hi: -1.5707963267948966 }],
+        [NumberPair { lo: -0.0, hi: -0.0 }, NumberPair { lo: -6.123233995736766e-17, hi: -1.5707963267948966 }],
     ],
     [
         [
-            NumberPair_f64 { lo: -1.2246467991473532e-16, hi: -3.141592653589793 },
-            NumberPair_f64 { lo: 6.123233995736766e-17, hi: 1.5707963267948966 },
+            NumberPair { lo: -1.2246467991473532e-16, hi: -3.141592653589793 },
+            NumberPair { lo: 6.123233995736766e-17, hi: 1.5707963267948966 },
         ],
         [
-            NumberPair_f64 { lo: -1.2246467991473532e-16, hi: -3.141592653589793 },
-            NumberPair_f64 { lo: 6.123233995736766e-17, hi: 1.5707963267948966 },
+            NumberPair { lo: -1.2246467991473532e-16, hi: -3.141592653589793 },
+            NumberPair { lo: 6.123233995736766e-17, hi: 1.5707963267948966 },
         ],
     ],
 ]);
@@ -210,32 +210,32 @@ pub static atan2_CONST_ADJ: rt::Const<[[[NumberPair_f64; 2]; 2]; 2]> = rt::Const
 ///   0: zero
 ///   1: finite, non-zero
 ///   2: infinity
-pub static atan2_EXCEPTS: rt::Const<[[[NumberPair_f64; 2]; 3]; 3]> = rt::Const::new([
+pub static ATAN2_EXCEPTS: rt::Const<[[[NumberPair; 2]; 3]; 3]> = rt::Const::new([
     [
-        [NumberPair_f64 { lo: 0.0, hi: 0.0 }, NumberPair_f64 { lo: 1.2246467991473532e-16, hi: 3.141592653589793 }],
-        [NumberPair_f64 { lo: 0.0, hi: 0.0 }, NumberPair_f64 { lo: 1.2246467991473532e-16, hi: 3.141592653589793 }],
-        [NumberPair_f64 { lo: 0.0, hi: 0.0 }, NumberPair_f64 { lo: 1.2246467991473532e-16, hi: 3.141592653589793 }],
+        [NumberPair { lo: 0.0, hi: 0.0 }, NumberPair { lo: 1.2246467991473532e-16, hi: 3.141592653589793 }],
+        [NumberPair { lo: 0.0, hi: 0.0 }, NumberPair { lo: 1.2246467991473532e-16, hi: 3.141592653589793 }],
+        [NumberPair { lo: 0.0, hi: 0.0 }, NumberPair { lo: 1.2246467991473532e-16, hi: 3.141592653589793 }],
     ],
     [
         [
-            NumberPair_f64 { lo: 6.123233995736766e-17, hi: 1.5707963267948966 },
-            NumberPair_f64 { lo: 6.123233995736766e-17, hi: 1.5707963267948966 },
+            NumberPair { lo: 6.123233995736766e-17, hi: 1.5707963267948966 },
+            NumberPair { lo: 6.123233995736766e-17, hi: 1.5707963267948966 },
         ],
-        [NumberPair_f64 { lo: 0.0, hi: 0.0 }, NumberPair_f64 { lo: 0.0, hi: 0.0 }],
-        [NumberPair_f64 { lo: 0.0, hi: 0.0 }, NumberPair_f64 { lo: 1.2246467991473532e-16, hi: 3.141592653589793 }],
+        [NumberPair { lo: 0.0, hi: 0.0 }, NumberPair { lo: 0.0, hi: 0.0 }],
+        [NumberPair { lo: 0.0, hi: 0.0 }, NumberPair { lo: 1.2246467991473532e-16, hi: 3.141592653589793 }],
     ],
     [
         [
-            NumberPair_f64 { lo: 6.123233995736766e-17, hi: 1.5707963267948966 },
-            NumberPair_f64 { lo: 6.123233995736766e-17, hi: 1.5707963267948966 },
+            NumberPair { lo: 6.123233995736766e-17, hi: 1.5707963267948966 },
+            NumberPair { lo: 6.123233995736766e-17, hi: 1.5707963267948966 },
         ],
         [
-            NumberPair_f64 { lo: 6.123233995736766e-17, hi: 1.5707963267948966 },
-            NumberPair_f64 { lo: 6.123233995736766e-17, hi: 1.5707963267948966 },
+            NumberPair { lo: 6.123233995736766e-17, hi: 1.5707963267948966 },
+            NumberPair { lo: 6.123233995736766e-17, hi: 1.5707963267948966 },
         ],
         [
-            NumberPair_f64 { lo: 3.061616997868383e-17, hi: 0.7853981633974483 },
-            NumberPair_f64 { lo: 9.184850993605148e-17, hi: 2.356194490192345 },
+            NumberPair { lo: 3.061616997868383e-17, hi: 0.7853981633974483 },
+            NumberPair { lo: 9.184850993605148e-17, hi: 2.356194490192345 },
         ],
     ],
 ]);

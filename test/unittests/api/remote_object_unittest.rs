@@ -4,48 +4,50 @@
 //
 // From test/unittests/api/remote-object-unittest.cc
 
-use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
+use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
 use crate::include::v8_data::Data;
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo};
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_microtask_queue::MicrotaskQueue;
-use crate::include::v8_object::{Object, side_effect_type};
-use crate::include::v8_primitive::{Name, String_, String__Utf8Value, new_string_type};
+use crate::include::v8_object::{Object, SideEffectType};
+use crate::include::v8_primitive::{Name, NewStringType, String, Utf8Value};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_template::{
-    FunctionTemplate, IndexedPropertyHandlerConfiguration, Intercepted, NamedPropertyHandlerConfiguration,
-    ObjectTemplate, Signature, constructor_behavior, intercepted, property_handler_flags,
+    ConstructorBehavior, FunctionTemplate, IndexedPropertyHandlerConfiguration, Intercepted,
+    NamedPropertyHandlerConfiguration, ObjectTemplate, Signature, property_handler_flags,
 };
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    make_unique_T_712, unique_ptr_89a0, unique_ptr_8dc0, unique_ptr_9ec9, unique_ptr_c2cd, unique_ptr_c8cc,
-    unique_ptr_da71,
+use crate::lib::memory::{
+    UniquePtrRemoteObjectTestCreationContextOfRemoteContextTest,
+    UniquePtrRemoteObjectTestCreationContextOfRemoteObjectTest, UniquePtrRemoteObjectTestNormalizeRemoteObjectTest,
+    UniquePtrRemoteObjectTestRemoteContextInstanceChecksTest, UniquePtrRemoteObjectTestTypeOfRemoteContextTest,
+    UniquePtrRemoteObjectTestTypeOfRemoteObjectTest, allocator, make_unique,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_8eb79;
-use crate::test_::unittests::test_utils::TestWithIsolate;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_isolate_scope_mixin;
+use crate::test_::unittests::test_utils::{
+    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_true,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
-    CmpHelperSTREQ, GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo,
+    cmp_helper_streq, get_bool_assertion_failure_message, make_and_register_test_info,
 };
 
-pub unsafe fn AccessCheck(
+pub unsafe fn access_check(
     accessing_context: Local<Context>,
     accessed_object: Local<Object>,
     data: Local<Value>,
@@ -53,53 +55,55 @@ pub unsafe fn AccessCheck(
     false
 }
 
-pub unsafe fn AccessCheck_plain(p0: usize, p1: usize, p2: usize) -> bool {
-    AccessCheck(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
+pub unsafe fn access_check_plain(p0: usize, p1: usize, p2: usize) -> bool {
+    access_check(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
-pub unsafe fn NamedGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    NamedGetter(rt::same_bytes(p0), p1)
+pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+    named_getter(rt::same_bytes(p0), p1) as u32
 }
 
-pub unsafe fn NamedGetter(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    intercepted::kNo
+pub unsafe fn named_getter(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
+    Intercepted::No
 }
 
-pub unsafe fn Constructor(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn constructor(info: *const FunctionCallbackInfo<Value>) {
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(FunctionCallbackInfo::<Value>::IsConstructCall(info)),
-            expected_result: true,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(FunctionCallbackInfo::<Value>::is_construct_call(info)),
+                expected_result: true
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor_string_view(
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
                     t_3.p(),
-                    TestPartResult::kFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                        __size_: 50,
+                    TestPartResultType::FatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
+                        __size: 50,
                         _of: std::marker::PhantomData,
                     },
                     32,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_4.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"info.IsConstructCall()".as_ptr(),
                             c"false".as_ptr(),
                             c"true".as_ptr(),
                         );
-                        t_4.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::assign(t_3.live(), a);
             }
             return;
         }
@@ -108,64 +112,31 @@ pub unsafe fn Constructor(info: *const FunctionCallbackInfo<Value>) {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RemoteObjectTest_CreationContextOfRemoteContext_Test {
-    pub base: TestWithIsolate,
+pub struct RemoteObjectTestCreationContextOfRemoteContextTest {
+    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RemoteObjectTest_CreationContextOfRemoteContext_Test_vtable {
-    pub destroy: unsafe fn(*mut RemoteObjectTest_CreationContextOfRemoteContext_Test),
-    pub delete: unsafe fn(*mut RemoteObjectTest_CreationContextOfRemoteContext_Test),
-    pub SetUp: unsafe fn(*mut RemoteObjectTest_CreationContextOfRemoteContext_Test),
-    pub TearDown: unsafe fn(*mut RemoteObjectTest_CreationContextOfRemoteContext_Test),
-    pub TestBody: unsafe fn(*mut RemoteObjectTest_CreationContextOfRemoteContext_Test),
-    pub Setup:
-        unsafe fn(*mut RemoteObjectTest_CreationContextOfRemoteContext_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RemoteObjectTest_CreationContextOfRemoteContext_Test_VTABLE: rt::Const<(
-    rt::VTable<RemoteObjectTest_CreationContextOfRemoteContext_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: RemoteObjectTest_CreationContextOfRemoteContext_Test_vtable {
-        destroy: RemoteObjectTest_CreationContextOfRemoteContext_Test::dtor,
-        delete: |p0| unsafe {
-            RemoteObjectTest_CreationContextOfRemoteContext_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RemoteObjectTest_CreationContextOfRemoteContext_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl RemoteObjectTest_CreationContextOfRemoteContext_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const RemoteObjectTest_CreationContextOfRemoteContext_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let global_template = ObjectTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+impl RemoteObjectTestCreationContextOfRemoteContextTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let global_template = ObjectTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             Local::<FunctionTemplate>::new(),
         );
-        ObjectTemplate::SetAccessCheckCallbackAndHandler(
-            Local::<ObjectTemplate>::op_arrow(&raw const global_template),
-            Some(AccessCheck_plain),
+        ObjectTemplate::set_access_check_callback_and_handler(
+            Local::<ObjectTemplate>::arrow(&raw const global_template),
+            Some(access_check_plain),
             &NamedPropertyHandlerConfiguration::new(
-                Some(NamedGetter_plain),
+                Some(named_getter_plain),
                 None,
                 None,
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             &IndexedPropertyHandlerConfiguration::new(
                 None,
@@ -174,81 +145,92 @@ impl RemoteObjectTest_CreationContextOfRemoteContext_Test {
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             Local::<Value>::new(),
         );
-        let remote_context = MaybeLocal::<Object>::ToLocalChecked(&mut Context::NewRemoteContext(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let remote_context = MaybeLocal::<Object>::to_local_checked(&mut Context::new_remote_context(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             global_template,
             MaybeLocal::<Value>::new(),
         ));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    Object::GetCreationContext_Isolate_ptr(
-                        Local::<Object>::op_arrow(&raw const remote_context),
-                        TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    )
-                    .IsEmpty(),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        Object::get_creation_context_with_isolate(
+                            Local::<Object>::arrow(&raw const remote_context),
+                            WithIsolateScopeMixinVtable::<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >::isolate(
+                                this as *const WithIsolateScopeMixinVtable<
+                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                >
+                            )
+                        )
+                        .is_empty()
+                    ),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                            __size_: 50,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         45,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"remote_context->GetCreationContext(isolate()).IsEmpty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static RemoteObjectTest_CreationContextOfRemoteContext_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RemoteObjectTest_CreationContextOfRemoteContext_Test_test_info_() {
-    *RemoteObjectTest_CreationContextOfRemoteContext_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c8cc);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RemoteObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRemoteObjectTestCreationContextOfRemoteContextTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RemoteObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CreationContextOfRemoteContext".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -259,101 +241,112 @@ pub unsafe fn start_RemoteObjectTest_CreationContextOfRemoteContext_Test_test_in
                 );
                 t_2.live()
             },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                37,
+            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
+            SuiteApiResolver::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::get_set_up_case_or_suite(c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(), 37),
+            SuiteApiResolver::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::get_tear_down_case_or_suite(
+                c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(), 37
             ),
-            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                37,
-            ),
-            unique_ptr_c8cc::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RemoteObjectTest_CreationContextOfRemoteContext_Test>>(
-                    TestFactoryImpl::<RemoteObjectTest_CreationContextOfRemoteContext_Test>::internal_new_f1d05(),
-                );
+            UniquePtrRemoteObjectTestCreationContextOfRemoteContextTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RemoteObjectTestCreationContextOfRemoteContextTest>>(TestFactoryImplVtable::<RemoteObjectTestCreationContextOfRemoteContextTest>::new_remote_object_test_creation_context_of_remote_context_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RemoteObjectTest_CreationContextOfRemoteContext_Test {
+impl RemoteObjectTestCreationContextOfRemoteContextTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
+    pub unsafe fn construct(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const REMOTE_OBJECT_TEST_CREATION_CONTEXT_OF_REMOTE_CONTEXT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RemoteObjectTest_CreationContextOfRemoteObject_Test {
-    pub base: TestWithIsolate,
+pub struct RemoteObjectTestCreationContextOfRemoteContextTestVtable {
+    pub destroy: unsafe fn(*mut RemoteObjectTestCreationContextOfRemoteContextTest),
+    pub delete: unsafe fn(*mut RemoteObjectTestCreationContextOfRemoteContextTest),
+    pub set_up: unsafe fn(*mut RemoteObjectTestCreationContextOfRemoteContextTest),
+    pub tear_down: unsafe fn(*mut RemoteObjectTestCreationContextOfRemoteContextTest),
+    pub test_body: unsafe fn(*mut RemoteObjectTestCreationContextOfRemoteContextTest),
+    pub setup: unsafe fn(*mut RemoteObjectTestCreationContextOfRemoteContextTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RemoteObjectTest_CreationContextOfRemoteObject_Test_vtable {
-    pub destroy: unsafe fn(*mut RemoteObjectTest_CreationContextOfRemoteObject_Test),
-    pub delete: unsafe fn(*mut RemoteObjectTest_CreationContextOfRemoteObject_Test),
-    pub SetUp: unsafe fn(*mut RemoteObjectTest_CreationContextOfRemoteObject_Test),
-    pub TearDown: unsafe fn(*mut RemoteObjectTest_CreationContextOfRemoteObject_Test),
-    pub TestBody: unsafe fn(*mut RemoteObjectTest_CreationContextOfRemoteObject_Test),
-    pub Setup:
-        unsafe fn(*mut RemoteObjectTest_CreationContextOfRemoteObject_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RemoteObjectTest_CreationContextOfRemoteObject_Test_VTABLE: rt::Const<(
-    rt::VTable<RemoteObjectTest_CreationContextOfRemoteObject_Test_vtable>,
+pub static REMOTE_OBJECT_TEST_CREATION_CONTEXT_OF_REMOTE_CONTEXT_TEST_VTABLE: rt::Const<(
+    rt::VTable<RemoteObjectTestCreationContextOfRemoteContextTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RemoteObjectTest_CreationContextOfRemoteObject_Test_vtable {
-        destroy: RemoteObjectTest_CreationContextOfRemoteObject_Test::dtor,
+    slots: RemoteObjectTestCreationContextOfRemoteContextTestVtable {
+        destroy: RemoteObjectTestCreationContextOfRemoteContextTest::destroy,
         delete: |p0| unsafe {
-            RemoteObjectTest_CreationContextOfRemoteObject_Test::dtor(p0);
+            RemoteObjectTestCreationContextOfRemoteContextTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RemoteObjectTest_CreationContextOfRemoteObject_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RemoteObjectTestCreationContextOfRemoteContextTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RemoteObjectTest_CreationContextOfRemoteObject_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const RemoteObjectTest_CreationContextOfRemoteObject_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RemoteObjectTestCreationContextOfRemoteObjectTest {
+    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let constructor_template = FunctionTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(Constructor),
+impl RemoteObjectTestCreationContextOfRemoteObjectTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let constructor_template = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            Some(constructor),
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        ObjectTemplate::SetAccessCheckCallbackAndHandler(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const constructor_template),
-            )),
-            Some(AccessCheck_plain),
+        ObjectTemplate::set_access_check_callback_and_handler(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const constructor_template,
+            ))),
+            Some(access_check_plain),
             &NamedPropertyHandlerConfiguration::new(
-                Some(NamedGetter_plain),
+                Some(named_getter_plain),
                 None,
                 None,
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             &IndexedPropertyHandlerConfiguration::new(
                 None,
@@ -362,79 +355,37 @@ impl RemoteObjectTest_CreationContextOfRemoteObject_Test {
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             Local::<Value>::new(),
         );
-        let remote_object =
-            MaybeLocal::<Object>::ToLocalChecked(&mut FunctionTemplate::NewRemoteInstance(
-                Local::<FunctionTemplate>::op_arrow(&raw const constructor_template),
-            ));
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    Object::GetCreationContext_Isolate_ptr(
-                        Local::<Object>::op_arrow(&raw const remote_object),
-                        TestWithIsolate::isolate(this as *const TestWithIsolate),
-                    )
-                    .IsEmpty(),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                            __size_: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        57,
-                        <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"remote_object->GetCreationContext(isolate()).IsEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
+        let remote_object = MaybeLocal::<Object>::to_local_checked(&mut FunctionTemplate::new_remote_instance(
+            Local::<FunctionTemplate>::arrow(&raw const constructor_template),
+        ));
+        expect_true!(Object::get_creation_context_with_isolate(Local::<Object>::arrow(&raw const remote_object), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)).is_empty(), c"../../test/unittests/api/remote-object-unittest.cc", c"remote_object->GetCreationContext(isolate()).IsEmpty()");
     }
 }
 
-pub static RemoteObjectTest_CreationContextOfRemoteObject_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REMOTE_OBJECT_TEST_CREATION_CONTEXT_OF_REMOTE_OBJECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_RemoteObjectTest_CreationContextOfRemoteObject_Test_test_info_() {
-    *RemoteObjectTest_CreationContextOfRemoteObject_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_remote_object_test_creation_context_of_remote_object_test_test_info() {
+    *REMOTE_OBJECT_TEST_CREATION_CONTEXT_OF_REMOTE_OBJECT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8dc0);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RemoteObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRemoteObjectTestCreationContextOfRemoteObjectTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RemoteObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CreationContextOfRemoteObject".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -445,114 +396,129 @@ pub unsafe fn start_RemoteObjectTest_CreationContextOfRemoteObject_Test_test_inf
                 );
                 t_2.live()
             },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                48,
+            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
+            SuiteApiResolver::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::get_set_up_case_or_suite(c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(), 48),
+            SuiteApiResolver::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::get_tear_down_case_or_suite(
+                c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(), 48
             ),
-            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                48,
-            ),
-            unique_ptr_8dc0::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RemoteObjectTest_CreationContextOfRemoteObject_Test>>(
-                    TestFactoryImpl::<RemoteObjectTest_CreationContextOfRemoteObject_Test>::internal_new_263b3(),
-                );
+            UniquePtrRemoteObjectTestCreationContextOfRemoteObjectTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RemoteObjectTestCreationContextOfRemoteObjectTest>>(TestFactoryImplVtable::<RemoteObjectTestCreationContextOfRemoteObjectTest>::new_remote_object_test_creation_context_of_remote_object_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RemoteObjectTest_CreationContextOfRemoteObject_Test {
+impl RemoteObjectTestCreationContextOfRemoteObjectTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
+    pub unsafe fn construct(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const REMOTE_OBJECT_TEST_CREATION_CONTEXT_OF_REMOTE_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RemoteObjectTest_RemoteContextInstanceChecks_Test {
-    pub base: TestWithIsolate,
+pub struct RemoteObjectTestCreationContextOfRemoteObjectTestVtable {
+    pub destroy: unsafe fn(*mut RemoteObjectTestCreationContextOfRemoteObjectTest),
+    pub delete: unsafe fn(*mut RemoteObjectTestCreationContextOfRemoteObjectTest),
+    pub set_up: unsafe fn(*mut RemoteObjectTestCreationContextOfRemoteObjectTest),
+    pub tear_down: unsafe fn(*mut RemoteObjectTestCreationContextOfRemoteObjectTest),
+    pub test_body: unsafe fn(*mut RemoteObjectTestCreationContextOfRemoteObjectTest),
+    pub setup: unsafe fn(*mut RemoteObjectTestCreationContextOfRemoteObjectTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RemoteObjectTest_RemoteContextInstanceChecks_Test_vtable {
-    pub destroy: unsafe fn(*mut RemoteObjectTest_RemoteContextInstanceChecks_Test),
-    pub delete: unsafe fn(*mut RemoteObjectTest_RemoteContextInstanceChecks_Test),
-    pub SetUp: unsafe fn(*mut RemoteObjectTest_RemoteContextInstanceChecks_Test),
-    pub TearDown: unsafe fn(*mut RemoteObjectTest_RemoteContextInstanceChecks_Test),
-    pub TestBody: unsafe fn(*mut RemoteObjectTest_RemoteContextInstanceChecks_Test),
-    pub Setup:
-        unsafe fn(*mut RemoteObjectTest_RemoteContextInstanceChecks_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RemoteObjectTest_RemoteContextInstanceChecks_Test_VTABLE: rt::Const<(
-    rt::VTable<RemoteObjectTest_RemoteContextInstanceChecks_Test_vtable>,
+pub static REMOTE_OBJECT_TEST_CREATION_CONTEXT_OF_REMOTE_OBJECT_TEST_VTABLE: rt::Const<(
+    rt::VTable<RemoteObjectTestCreationContextOfRemoteObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RemoteObjectTest_RemoteContextInstanceChecks_Test_vtable {
-        destroy: RemoteObjectTest_RemoteContextInstanceChecks_Test::dtor,
+    slots: RemoteObjectTestCreationContextOfRemoteObjectTestVtable {
+        destroy: RemoteObjectTestCreationContextOfRemoteObjectTest::destroy,
         delete: |p0| unsafe {
-            RemoteObjectTest_RemoteContextInstanceChecks_Test::dtor(p0);
+            RemoteObjectTestCreationContextOfRemoteObjectTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RemoteObjectTest_RemoteContextInstanceChecks_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RemoteObjectTestCreationContextOfRemoteObjectTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RemoteObjectTest_RemoteContextInstanceChecks_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const RemoteObjectTest_RemoteContextInstanceChecks_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RemoteObjectTestRemoteContextInstanceChecksTest {
+    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let parent_template = FunctionTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(Constructor),
+impl RemoteObjectTestRemoteContextInstanceChecksTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let parent_template = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            Some(constructor),
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        let constructor_template = FunctionTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(Constructor),
+        let constructor_template = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            Some(constructor),
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        ObjectTemplate::SetAccessCheckCallbackAndHandler(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const constructor_template),
-            )),
-            Some(AccessCheck_plain),
+        ObjectTemplate::set_access_check_callback_and_handler(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const constructor_template,
+            ))),
+            Some(access_check_plain),
             &NamedPropertyHandlerConfiguration::new(
-                Some(NamedGetter_plain),
+                Some(named_getter_plain),
                 None,
                 None,
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             &IndexedPropertyHandlerConfiguration::new(
                 None,
@@ -561,121 +527,127 @@ impl RemoteObjectTest_RemoteContextInstanceChecks_Test {
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             Local::<Value>::new(),
         );
-        FunctionTemplate::Inherit(
-            Local::<FunctionTemplate>::op_arrow(&raw const constructor_template),
-            parent_template,
-        );
-        let remote_context = MaybeLocal::<Object>::ToLocalChecked(&mut Context::NewRemoteContext(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const constructor_template)),
+        FunctionTemplate::inherit(Local::<FunctionTemplate>::arrow(&raw const constructor_template), parent_template);
+        let remote_context = MaybeLocal::<Object>::to_local_checked(&mut Context::new_remote_context(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const constructor_template)),
             MaybeLocal::<Value>::new(),
         ));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(FunctionTemplate::HasInstance(
-                    Local::<FunctionTemplate>::op_arrow(&raw const parent_template),
-                    Local::<Value>::new_T_373::<Object>(remote_context),
-                )),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(FunctionTemplate::has_instance(
+                        Local::<FunctionTemplate>::arrow(&raw const parent_template),
+                        Local::<Value>::from_local_object(remote_context)
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                            __size_: 50,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         75,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"parent_template->HasInstance(remote_context)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(FunctionTemplate::HasInstance(
-                    Local::<FunctionTemplate>::op_arrow(&raw const constructor_template),
-                    Local::<Value>::new_T_373::<Object>(remote_context),
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(FunctionTemplate::has_instance(
+                        Local::<FunctionTemplate>::arrow(&raw const constructor_template),
+                        Local::<Value>::from_local_object(remote_context)
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                            __size_: 50,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
+                            __size: 50,
                             _of: std::marker::PhantomData,
                         },
                         76,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"constructor_template->HasInstance(remote_context)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static RemoteObjectTest_RemoteContextInstanceChecks_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REMOTE_OBJECT_TEST_REMOTE_CONTEXT_INSTANCE_CHECKS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_RemoteObjectTest_RemoteContextInstanceChecks_Test_test_info_() {
-    *RemoteObjectTest_RemoteContextInstanceChecks_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_remote_object_test_remote_context_instance_checks_test_test_info() {
+    *REMOTE_OBJECT_TEST_REMOTE_CONTEXT_INSTANCE_CHECKS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9ec9);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RemoteObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRemoteObjectTestRemoteContextInstanceChecksTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RemoteObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"RemoteContextInstanceChecks".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -686,89 +658,101 @@ pub unsafe fn start_RemoteObjectTest_RemoteContextInstanceChecks_Test_test_info_
                 );
                 t_2.live()
             },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                60,
+            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
+            SuiteApiResolver::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::get_set_up_case_or_suite(c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(), 60),
+            SuiteApiResolver::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::get_tear_down_case_or_suite(
+                c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(), 60
             ),
-            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                60,
-            ),
-            unique_ptr_9ec9::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RemoteObjectTest_RemoteContextInstanceChecks_Test>>(
-                    TestFactoryImpl::<RemoteObjectTest_RemoteContextInstanceChecks_Test>::internal_new_2640b(),
-                );
+            UniquePtrRemoteObjectTestRemoteContextInstanceChecksTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RemoteObjectTestRemoteContextInstanceChecksTest>>(TestFactoryImplVtable::<RemoteObjectTestRemoteContextInstanceChecksTest>::new_remote_object_test_remote_context_instance_checks_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RemoteObjectTest_RemoteContextInstanceChecks_Test {
+impl RemoteObjectTestRemoteContextInstanceChecksTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
+    pub unsafe fn construct(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const REMOTE_OBJECT_TEST_REMOTE_CONTEXT_INSTANCE_CHECKS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RemoteObjectTest_TypeOfRemoteContext_Test {
-    pub base: TestWithIsolate,
+pub struct RemoteObjectTestRemoteContextInstanceChecksTestVtable {
+    pub destroy: unsafe fn(*mut RemoteObjectTestRemoteContextInstanceChecksTest),
+    pub delete: unsafe fn(*mut RemoteObjectTestRemoteContextInstanceChecksTest),
+    pub set_up: unsafe fn(*mut RemoteObjectTestRemoteContextInstanceChecksTest),
+    pub tear_down: unsafe fn(*mut RemoteObjectTestRemoteContextInstanceChecksTest),
+    pub test_body: unsafe fn(*mut RemoteObjectTestRemoteContextInstanceChecksTest),
+    pub setup: unsafe fn(*mut RemoteObjectTestRemoteContextInstanceChecksTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RemoteObjectTest_TypeOfRemoteContext_Test_vtable {
-    pub destroy: unsafe fn(*mut RemoteObjectTest_TypeOfRemoteContext_Test),
-    pub delete: unsafe fn(*mut RemoteObjectTest_TypeOfRemoteContext_Test),
-    pub SetUp: unsafe fn(*mut RemoteObjectTest_TypeOfRemoteContext_Test),
-    pub TearDown: unsafe fn(*mut RemoteObjectTest_TypeOfRemoteContext_Test),
-    pub TestBody: unsafe fn(*mut RemoteObjectTest_TypeOfRemoteContext_Test),
-    pub Setup: unsafe fn(*mut RemoteObjectTest_TypeOfRemoteContext_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RemoteObjectTest_TypeOfRemoteContext_Test_VTABLE: rt::Const<(
-    rt::VTable<RemoteObjectTest_TypeOfRemoteContext_Test_vtable>,
+pub static REMOTE_OBJECT_TEST_REMOTE_CONTEXT_INSTANCE_CHECKS_TEST_VTABLE: rt::Const<(
+    rt::VTable<RemoteObjectTestRemoteContextInstanceChecksTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RemoteObjectTest_TypeOfRemoteContext_Test_vtable {
-        destroy: RemoteObjectTest_TypeOfRemoteContext_Test::dtor,
+    slots: RemoteObjectTestRemoteContextInstanceChecksTestVtable {
+        destroy: RemoteObjectTestRemoteContextInstanceChecksTest::destroy,
         delete: |p0| unsafe {
-            RemoteObjectTest_TypeOfRemoteContext_Test::dtor(p0);
+            RemoteObjectTestRemoteContextInstanceChecksTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RemoteObjectTest_TypeOfRemoteContext_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RemoteObjectTestRemoteContextInstanceChecksTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RemoteObjectTest_TypeOfRemoteContext_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const RemoteObjectTest_TypeOfRemoteContext_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RemoteObjectTestTypeOfRemoteContextTest {
+    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let global_template = ObjectTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+impl RemoteObjectTestTypeOfRemoteContextTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let global_template = ObjectTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             Local::<FunctionTemplate>::new(),
         );
-        ObjectTemplate::SetAccessCheckCallbackAndHandler(
-            Local::<ObjectTemplate>::op_arrow(&raw const global_template),
-            Some(AccessCheck_plain),
+        ObjectTemplate::set_access_check_callback_and_handler(
+            Local::<ObjectTemplate>::arrow(&raw const global_template),
+            Some(access_check_plain),
             &NamedPropertyHandlerConfiguration::new(
-                Some(NamedGetter_plain),
+                Some(named_getter_plain),
                 None,
                 None,
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             &IndexedPropertyHandlerConfiguration::new(
                 None,
@@ -777,179 +761,185 @@ impl RemoteObjectTest_TypeOfRemoteContext_Test {
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             Local::<Value>::new(),
         );
-        let remote_context = MaybeLocal::<Object>::ToLocalChecked(&mut Context::NewRemoteContext(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let remote_context = MaybeLocal::<Object>::to_local_checked(&mut Context::new_remote_context(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             global_template,
             MaybeLocal::<Value>::new(),
         ));
-        rt::local!(result, String__Utf8Value);
-        String__Utf8Value::ctor(
-            result,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<Value>::new_T_373::<String_>(Value::TypeOf(
-                Local::<Object>::op_arrow(&raw const remote_context) as *mut Value,
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-            )),
-        );
-        let _result = rt::guard(result);
+        rt::object!(result = Utf8Value::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Local::<Value>::from_local(Value::type_of(Local::<Object>::arrow(&raw const remote_context) as *mut Value, WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)))));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperSTREQ(
+            cmp_helper_streq(
                 &raw mut gtest_ar,
                 c"\"object\"".as_ptr(),
                 c"*result".as_ptr(),
                 c"object".as_ptr(),
-                String__Utf8Value::op_deref(result),
+                Utf8Value::deref(result),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
                         88,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static RemoteObjectTest_TypeOfRemoteContext_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REMOTE_OBJECT_TEST_TYPE_OF_REMOTE_CONTEXT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RemoteObjectTest_TypeOfRemoteContext_Test_test_info_() {
-    *RemoteObjectTest_TypeOfRemoteContext_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_c2cd);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"RemoteObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"TypeOfRemoteContext".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        79,
-                    );
-                    t_2.live()
-                },
-                internal_GetTypeId_TestWithIsolate_417_8eb79(),
-                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
+pub unsafe fn start_remote_object_test_type_of_remote_context_test_test_info() {
+    *REMOTE_OBJECT_TEST_TYPE_OF_REMOTE_CONTEXT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrRemoteObjectTestTypeOfRemoteContextTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RemoteObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"TypeOfRemoteContext".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     79,
-                ),
-                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                    79,
-                ),
-                unique_ptr_c2cd::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RemoteObjectTest_TypeOfRemoteContext_Test>>(
-                        TestFactoryImpl::<RemoteObjectTest_TypeOfRemoteContext_Test>::internal_new_72d4d(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
+            SuiteApiResolver::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::get_set_up_case_or_suite(c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(), 79),
+            SuiteApiResolver::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::get_tear_down_case_or_suite(
+                c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(), 79
+            ),
+            UniquePtrRemoteObjectTestTypeOfRemoteContextTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RemoteObjectTestTypeOfRemoteContextTest>>(TestFactoryImplVtable::<RemoteObjectTestTypeOfRemoteContextTest>::new_remote_object_test_type_of_remote_context_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl RemoteObjectTest_TypeOfRemoteContext_Test {
+impl RemoteObjectTestTypeOfRemoteContextTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
+    pub unsafe fn construct(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const REMOTE_OBJECT_TEST_TYPE_OF_REMOTE_CONTEXT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RemoteObjectTest_TypeOfRemoteObject_Test {
-    pub base: TestWithIsolate,
+pub struct RemoteObjectTestTypeOfRemoteContextTestVtable {
+    pub destroy: unsafe fn(*mut RemoteObjectTestTypeOfRemoteContextTest),
+    pub delete: unsafe fn(*mut RemoteObjectTestTypeOfRemoteContextTest),
+    pub set_up: unsafe fn(*mut RemoteObjectTestTypeOfRemoteContextTest),
+    pub tear_down: unsafe fn(*mut RemoteObjectTestTypeOfRemoteContextTest),
+    pub test_body: unsafe fn(*mut RemoteObjectTestTypeOfRemoteContextTest),
+    pub setup: unsafe fn(*mut RemoteObjectTestTypeOfRemoteContextTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RemoteObjectTest_TypeOfRemoteObject_Test_vtable {
-    pub destroy: unsafe fn(*mut RemoteObjectTest_TypeOfRemoteObject_Test),
-    pub delete: unsafe fn(*mut RemoteObjectTest_TypeOfRemoteObject_Test),
-    pub SetUp: unsafe fn(*mut RemoteObjectTest_TypeOfRemoteObject_Test),
-    pub TearDown: unsafe fn(*mut RemoteObjectTest_TypeOfRemoteObject_Test),
-    pub TestBody: unsafe fn(*mut RemoteObjectTest_TypeOfRemoteObject_Test),
-    pub Setup: unsafe fn(*mut RemoteObjectTest_TypeOfRemoteObject_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RemoteObjectTest_TypeOfRemoteObject_Test_VTABLE: rt::Const<(
-    rt::VTable<RemoteObjectTest_TypeOfRemoteObject_Test_vtable>,
+pub static REMOTE_OBJECT_TEST_TYPE_OF_REMOTE_CONTEXT_TEST_VTABLE: rt::Const<(
+    rt::VTable<RemoteObjectTestTypeOfRemoteContextTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RemoteObjectTest_TypeOfRemoteObject_Test_vtable {
-        destroy: RemoteObjectTest_TypeOfRemoteObject_Test::dtor,
+    slots: RemoteObjectTestTypeOfRemoteContextTestVtable {
+        destroy: RemoteObjectTestTypeOfRemoteContextTest::destroy,
         delete: |p0| unsafe {
-            RemoteObjectTest_TypeOfRemoteObject_Test::dtor(p0);
+            RemoteObjectTestTypeOfRemoteContextTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RemoteObjectTest_TypeOfRemoteObject_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RemoteObjectTestTypeOfRemoteContextTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RemoteObjectTest_TypeOfRemoteObject_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const RemoteObjectTest_TypeOfRemoteObject_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RemoteObjectTestTypeOfRemoteObjectTest {
+    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let constructor_template = FunctionTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(Constructor),
+impl RemoteObjectTestTypeOfRemoteObjectTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let constructor_template = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            Some(constructor),
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        ObjectTemplate::SetAccessCheckCallbackAndHandler(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const constructor_template),
-            )),
-            Some(AccessCheck_plain),
+        ObjectTemplate::set_access_check_callback_and_handler(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const constructor_template,
+            ))),
+            Some(access_check_plain),
             &NamedPropertyHandlerConfiguration::new(
-                Some(NamedGetter_plain),
+                Some(named_getter_plain),
                 None,
                 None,
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             &IndexedPropertyHandlerConfiguration::new(
                 None,
@@ -958,178 +948,179 @@ impl RemoteObjectTest_TypeOfRemoteObject_Test {
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             Local::<Value>::new(),
         );
-        let remote_object =
-            MaybeLocal::<Object>::ToLocalChecked(&mut FunctionTemplate::NewRemoteInstance(
-                Local::<FunctionTemplate>::op_arrow(&raw const constructor_template),
-            ));
-        rt::local!(result, String__Utf8Value);
-        String__Utf8Value::ctor(
-            result,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<Value>::new_T_373::<String_>(Value::TypeOf(
-                Local::<Object>::op_arrow(&raw const remote_object) as *mut Value,
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-            )),
-        );
-        let _result = rt::guard(result);
+        let remote_object = MaybeLocal::<Object>::to_local_checked(&mut FunctionTemplate::new_remote_instance(
+            Local::<FunctionTemplate>::arrow(&raw const constructor_template),
+        ));
+        rt::object!(result = Utf8Value::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Local::<Value>::from_local(Value::type_of(Local::<Object>::arrow(&raw const remote_object) as *mut Value, WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)))));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperSTREQ(
+            cmp_helper_streq(
                 &raw mut gtest_ar,
                 c"\"object\"".as_ptr(),
                 c"*result".as_ptr(),
                 c"object".as_ptr(),
-                String__Utf8Value::op_deref(result),
+                Utf8Value::deref(result),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
                         101,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static RemoteObjectTest_TypeOfRemoteObject_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REMOTE_OBJECT_TEST_TYPE_OF_REMOTE_OBJECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RemoteObjectTest_TypeOfRemoteObject_Test_test_info_() {
-    *RemoteObjectTest_TypeOfRemoteObject_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_89a0);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"RemoteObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"TypeOfRemoteObject".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        91,
-                    );
-                    t_2.live()
-                },
-                internal_GetTypeId_TestWithIsolate_417_8eb79(),
-                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
+pub unsafe fn start_remote_object_test_type_of_remote_object_test_test_info() {
+    *REMOTE_OBJECT_TEST_TYPE_OF_REMOTE_OBJECT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrRemoteObjectTestTypeOfRemoteObjectTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RemoteObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"TypeOfRemoteObject".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     91,
-                ),
-                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                    91,
-                ),
-                unique_ptr_89a0::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RemoteObjectTest_TypeOfRemoteObject_Test>>(
-                        TestFactoryImpl::<RemoteObjectTest_TypeOfRemoteObject_Test>::internal_new_f7b47(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
+            SuiteApiResolver::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::get_set_up_case_or_suite(c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(), 91),
+            SuiteApiResolver::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::get_tear_down_case_or_suite(
+                c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(), 91
+            ),
+            UniquePtrRemoteObjectTestTypeOfRemoteObjectTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RemoteObjectTestTypeOfRemoteObjectTest>>(TestFactoryImplVtable::<RemoteObjectTestTypeOfRemoteObjectTest>::new_remote_object_test_type_of_remote_object_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl RemoteObjectTest_TypeOfRemoteObject_Test {
+impl RemoteObjectTestTypeOfRemoteObjectTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
+    pub unsafe fn construct(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const REMOTE_OBJECT_TEST_TYPE_OF_REMOTE_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RemoteObjectTest_NormalizeRemoteObject_Test {
-    pub base: TestWithIsolate,
+pub struct RemoteObjectTestTypeOfRemoteObjectTestVtable {
+    pub destroy: unsafe fn(*mut RemoteObjectTestTypeOfRemoteObjectTest),
+    pub delete: unsafe fn(*mut RemoteObjectTestTypeOfRemoteObjectTest),
+    pub set_up: unsafe fn(*mut RemoteObjectTestTypeOfRemoteObjectTest),
+    pub tear_down: unsafe fn(*mut RemoteObjectTestTypeOfRemoteObjectTest),
+    pub test_body: unsafe fn(*mut RemoteObjectTestTypeOfRemoteObjectTest),
+    pub setup: unsafe fn(*mut RemoteObjectTestTypeOfRemoteObjectTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RemoteObjectTest_NormalizeRemoteObject_Test_vtable {
-    pub destroy: unsafe fn(*mut RemoteObjectTest_NormalizeRemoteObject_Test),
-    pub delete: unsafe fn(*mut RemoteObjectTest_NormalizeRemoteObject_Test),
-    pub SetUp: unsafe fn(*mut RemoteObjectTest_NormalizeRemoteObject_Test),
-    pub TearDown: unsafe fn(*mut RemoteObjectTest_NormalizeRemoteObject_Test),
-    pub TestBody: unsafe fn(*mut RemoteObjectTest_NormalizeRemoteObject_Test),
-    pub Setup: unsafe fn(*mut RemoteObjectTest_NormalizeRemoteObject_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RemoteObjectTest_NormalizeRemoteObject_Test_VTABLE: rt::Const<(
-    rt::VTable<RemoteObjectTest_NormalizeRemoteObject_Test_vtable>,
+pub static REMOTE_OBJECT_TEST_TYPE_OF_REMOTE_OBJECT_TEST_VTABLE: rt::Const<(
+    rt::VTable<RemoteObjectTestTypeOfRemoteObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RemoteObjectTest_NormalizeRemoteObject_Test_vtable {
-        destroy: RemoteObjectTest_NormalizeRemoteObject_Test::dtor,
+    slots: RemoteObjectTestTypeOfRemoteObjectTestVtable {
+        destroy: RemoteObjectTestTypeOfRemoteObjectTest::destroy,
         delete: |p0| unsafe {
-            RemoteObjectTest_NormalizeRemoteObject_Test::dtor(p0);
+            RemoteObjectTestTypeOfRemoteObjectTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RemoteObjectTest_NormalizeRemoteObject_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RemoteObjectTestTypeOfRemoteObjectTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RemoteObjectTest_NormalizeRemoteObject_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const RemoteObjectTest_NormalizeRemoteObject_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RemoteObjectTestNormalizeRemoteObjectTest {
+    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let constructor_template = FunctionTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Some(Constructor),
+impl RemoteObjectTestNormalizeRemoteObjectTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let constructor_template = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            Some(constructor),
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        ObjectTemplate::SetAccessCheckCallbackAndHandler(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const constructor_template),
-            )),
-            Some(AccessCheck_plain),
+        ObjectTemplate::set_access_check_callback_and_handler(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const constructor_template,
+            ))),
+            Some(access_check_plain),
             &NamedPropertyHandlerConfiguration::new(
-                Some(NamedGetter_plain),
+                Some(named_getter_plain),
                 None,
                 None,
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             &IndexedPropertyHandlerConfiguration::new(
                 None,
@@ -1138,16 +1129,19 @@ impl RemoteObjectTest_NormalizeRemoteObject_Test {
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
             Local::<Value>::new(),
         );
-        let remote_object =
-            MaybeLocal::<Object>::ToLocalChecked(&mut FunctionTemplate::NewRemoteInstance(
-                Local::<FunctionTemplate>::op_arrow(&raw const constructor_template),
-            ));
-        let context = Context::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let remote_object = MaybeLocal::<Object>::to_local_checked(&mut FunctionTemplate::new_remote_instance(
+            Local::<FunctionTemplate>::arrow(&raw const constructor_template),
+        ));
+        let context = Context::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -1156,43 +1150,31 @@ impl RemoteObjectTest_NormalizeRemoteObject_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        rt::local!(context_scope, Context_Scope);
-        Context_Scope::ctor(context_scope, context);
-        let _context_scope = rt::guard(context_scope);
-        Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))),
-            context,
-            Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                rt::literal(b"remoteObj\0"),
-                new_string_type::kNormal,
-            )),
-            Local::<Value>::new_T_373::<Object>(remote_object),
-        )
-        .Check();
-        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"const src = {};for (let i = 0; i < 1200; i++) src['p' + i] = 1;try { Object.assign(remoteObj, src); } catch (e) {}".as_ptr());
+        rt::object!(context_scope = ContextScope::construct(context));
+        Object::set(Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))), context, Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<10, 10>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), rt::literal(b"remoteObj\0"), NewStringType::Normal)), Local::<Value>::from_local_object(remote_object)).check();
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"const src = {};for (let i = 0; i < 1200; i++) src['p' + i] = 1;try { Object.assign(remoteObj, src); } catch (e) {}".as_ptr());
     }
 }
 
-pub static RemoteObjectTest_NormalizeRemoteObject_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REMOTE_OBJECT_TEST_NORMALIZE_REMOTE_OBJECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RemoteObjectTest_NormalizeRemoteObject_Test_test_info_() {
-    *RemoteObjectTest_NormalizeRemoteObject_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_remote_object_test_normalize_remote_object_test_test_info() {
+    *REMOTE_OBJECT_TEST_NORMALIZE_REMOTE_OBJECT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_da71);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RemoteObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRemoteObjectTestNormalizeRemoteObjectTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RemoteObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NormalizeRemoteObject".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1203,26 +1185,70 @@ pub unsafe fn start_RemoteObjectTest_NormalizeRemoteObject_Test_test_info_() {
                 );
                 t_2.live()
             },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                104,
+            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
+            SuiteApiResolver::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::get_set_up_case_or_suite(c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(), 104),
+            SuiteApiResolver::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::get_tear_down_case_or_suite(
+                c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(), 104
             ),
-            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/api/remote-object-unittest.cc".as_ptr(),
-                104,
-            ),
-            unique_ptr_da71::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RemoteObjectTest_NormalizeRemoteObject_Test>>(
-                    TestFactoryImpl::<RemoteObjectTest_NormalizeRemoteObject_Test>::internal_new_6e72b(),
-                );
+            UniquePtrRemoteObjectTestNormalizeRemoteObjectTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RemoteObjectTestNormalizeRemoteObjectTest>>(TestFactoryImplVtable::<RemoteObjectTestNormalizeRemoteObjectTest>::new_remote_object_test_normalize_remote_object_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RemoteObjectTest_NormalizeRemoteObject_Test {
+impl RemoteObjectTestNormalizeRemoteObjectTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
+    pub unsafe fn construct(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const REMOTE_OBJECT_TEST_NORMALIZE_REMOTE_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        );
+    }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RemoteObjectTestNormalizeRemoteObjectTestVtable {
+    pub destroy: unsafe fn(*mut RemoteObjectTestNormalizeRemoteObjectTest),
+    pub delete: unsafe fn(*mut RemoteObjectTestNormalizeRemoteObjectTest),
+    pub set_up: unsafe fn(*mut RemoteObjectTestNormalizeRemoteObjectTest),
+    pub tear_down: unsafe fn(*mut RemoteObjectTestNormalizeRemoteObjectTest),
+    pub test_body: unsafe fn(*mut RemoteObjectTestNormalizeRemoteObjectTest),
+    pub setup: unsafe fn(*mut RemoteObjectTestNormalizeRemoteObjectTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static REMOTE_OBJECT_TEST_NORMALIZE_REMOTE_OBJECT_TEST_VTABLE: rt::Const<(
+    rt::VTable<RemoteObjectTestNormalizeRemoteObjectTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RemoteObjectTestNormalizeRemoteObjectTestVtable {
+        destroy: RemoteObjectTestNormalizeRemoteObjectTest::destroy,
+        delete: |p0| unsafe {
+            RemoteObjectTestNormalizeRemoteObjectTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RemoteObjectTestNormalizeRemoteObjectTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

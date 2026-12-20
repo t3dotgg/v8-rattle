@@ -9,7 +9,6 @@ pub mod heap;
 pub mod logging;
 pub mod maglev;
 pub mod objects;
-pub mod parsing;
 pub mod profiler;
 pub mod torque;
 pub mod tracing;

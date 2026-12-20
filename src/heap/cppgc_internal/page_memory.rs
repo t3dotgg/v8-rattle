@@ -4,338 +4,70 @@
 //
 // From src/heap/cppgc-internal/page-memory.cc, src/heap/cppgc-internal/page-memory.h
 
-use crate::include::v8_platform::{PageAllocator, PageAllocator_vtable};
-use crate::lib::__memory::unique_ptr::unique_ptr_PageMemoryRegion;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__tree::{__tree_const_iterator_bc52, __tree_node_b1f7};
-use crate::lib::__vector::vector::vector_PageMemoryRegion_ptr;
-use crate::lib::map::{__Cr_op_eq_T_T_70eaf, __map_const_iterator, map_const_u8_ptr_15b2};
-use crate::lib::unordered_map::unordered_map_6e0e;
-use crate::src::base::logging::{CmpEQImpl_usize, V8_Fatal};
-use crate::src::base::macros::RoundUp_usize;
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::include::v8_platform::{PageAllocator, PageAllocatorPermission, PageAllocatorVtable};
+use crate::lib::iterator::next;
+use crate::lib::map::{
+    LazySynthThreeWayComparatorPageMemoryRegionStr, MapPageMemoryRegion, __map_const_iterator, eq_tree_const_iterator,
+};
+use crate::lib::memory::{UniquePtrPageMemoryRegion, allocator};
+use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::tree::{TreeConstIteratorStr, TreeNodePageMemoryRegion};
+use crate::lib::unordered_map::UnorderedMapPageMemoryRegion;
+use crate::lib::vector::VectorPageMemoryRegion;
+use crate::src::base::logging::{check, cmp_eq_impl_usize, v8_fatal};
+use crate::src::base::macros::round_up_usize;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::copies::lib::__iterator::next::next_8b09;
-use crate::src::heap::cppgc_internal::globals::kPageSize;
-
-pub unsafe fn TryUnprotect(allocator: *mut PageAllocator, memory_region: *const MemoryRegion) -> bool {
-    // The allocator needs to support committing the overall range.
-    let _cmp = CmpEQImpl_usize(
-        0,
-        rt::rem(
-            (*memory_region).size(),
-            ((**(allocator as *const *const PageAllocator_vtable)).CommitPageSize)(allocator),
-        ),
-    );
-    rt::check!(_cmp, V8_Fatal, c"0u == memory_region.size() % allocator.CommitPageSize()");
-    ((**(allocator as *const *const PageAllocator_vtable)).SetPermissions)(
-        allocator,
-        (*memory_region).base() as *mut rt::c_void,
-        (*memory_region).size(),
-        PageAllocator::kReadWrite,
-    )
-}
-
-pub unsafe fn ReserveMemoryRegion(
-    allocator: *mut PageAllocator,
-    allocation_size: usize,
-) -> __Cr_optional_15d95<MemoryRegion> {
-    let region_memory: *mut rt::c_void = ((**(allocator as *const *const PageAllocator_vtable)).AllocatePages)(
-        allocator,
-        std::ptr::null_mut::<rt::c_void>(),
-        allocation_size,
-        kPageSize,
-        PageAllocator::kNoAccess,
-    );
-    if region_memory.is_null() {
-        return __Cr_optional_15d95::<MemoryRegion>::__Cr_new_nullopt_t_7c9c5(nullopt);
-    }
-    let reserved_region = MemoryRegion::new(region_memory as *mut u8, allocation_size);
-    __Cr_optional_15d95::<MemoryRegion>::__Cr_new_T_389_124fd(reserved_region)
-}
-
-pub unsafe fn FreeMemoryRegion(allocator: *mut PageAllocator, reserved_region: MemoryRegion) {
-    // Make sure pages returned to OS are unpoisoned.
-    ((**(allocator as *const *const PageAllocator_vtable)).FreePages)(
-        allocator,
-        reserved_region.base() as *mut rt::c_void,
-        reserved_region.size(),
-    );
-}
-
-pub unsafe fn CreateNormalPageMemoryRegion(allocator: *mut PageAllocator) -> unique_ptr_PageMemoryRegion {
-    let region = ReserveMemoryRegion(allocator, kPageSize);
-    if !__Cr_optional_15d95::<MemoryRegion>::__Cr_to_bool_const_7821f(&raw const region) {
-        return unique_ptr_PageMemoryRegion::new_157();
-    }
-    let p_1 = rt::operator_new(size_of::<PageMemoryRegion>()) as *mut PageMemoryRegion;
-    PageMemoryRegion::ctor(
-        p_1,
-        allocator,
-        *__Cr_optional_15d95::<MemoryRegion>::__Cr_op_deref_const_b74bd(&raw const region),
-    );
-    let mut result = unique_ptr_PageMemoryRegion::new_165(p_1);
-    let _result = rt::guard(&raw mut result);
-    core::mem::forget(_result);
-    result
-}
-
-pub unsafe fn CreateLargePageMemoryRegion(allocator: *mut PageAllocator, length: usize) -> unique_ptr_PageMemoryRegion {
-    let region = ReserveMemoryRegion(
-        allocator,
-        RoundUp_usize(
-            length,
-            ((**(allocator as *const *const PageAllocator_vtable)).AllocatePageSize)(allocator) as isize,
-        ),
-    );
-    if !__Cr_optional_15d95::<MemoryRegion>::__Cr_to_bool_const_7821f(&raw const region) {
-        return unique_ptr_PageMemoryRegion::new_157();
-    }
-    let p_1 = rt::operator_new(size_of::<PageMemoryRegion>()) as *mut PageMemoryRegion;
-    PageMemoryRegion::ctor(
-        p_1,
-        allocator,
-        *__Cr_optional_15d95::<MemoryRegion>::__Cr_op_deref_const_b74bd(&raw const region),
-    );
-    let mut result = unique_ptr_PageMemoryRegion::new_165(p_1);
-    let _result = rt::guard(&raw mut result);
-    core::mem::forget(_result);
-    result
-}
-
-impl PageMemoryRegion {
-    pub unsafe fn ctor(this: *mut Self, allocator: *mut PageAllocator, reserved_region: MemoryRegion) {
-        (*this).allocator_ = allocator;
-        (*this).reserved_region_ = reserved_region;
-    }
-
-    pub unsafe fn dtor(this: *mut Self) { FreeMemoryRegion((*this).allocator_, Self::region(this)); }
-
-    pub unsafe fn UnprotectForTesting(this: *mut Self) {
-        rt::check!(
-            TryUnprotect((*this).allocator_, &Self::region(this)),
-            V8_Fatal,
-            c"TryUnprotect(allocator_, region())"
-        );
-    }
-}
-
-impl PageMemoryRegionTree {
-    pub unsafe fn ctor(this: *mut Self) { map_const_u8_ptr_15b2::ctor(&raw mut (*this).set_); }
-
-    pub unsafe fn dtor(this: *mut Self) { map_const_u8_ptr_15b2::__Cr_dtor_d75ed(&raw mut (*this).set_); }
-
-    pub unsafe fn Add(this: *mut Self, region: *mut PageMemoryRegion) {
-        map_const_u8_ptr_15b2::emplace_u8_ptr_PageMemoryRegion_ptr_ref(
-            &raw mut (*this).set_,
-            PageMemoryRegion::region(region).base(),
-            region,
-        );
-    }
-
-    pub unsafe fn Remove(this: *mut Self, region: *mut PageMemoryRegion) {
-        map_const_u8_ptr_15b2::erase_u8_ptr_ref(
-            &raw mut (*this).set_,
-            &PageMemoryRegion::region(region).base() as *const *mut u8 as *const *const u8,
-        );
-    }
-}
-
-impl NormalPageMemoryPool {
-    /// Adds a new entry to the pool.
-    pub unsafe fn Add(this: *mut Self, pmr: *mut PageMemoryRegion) {
-        // Oilpan requires the pages to be zero-initialized.
-        let base = PageMemoryRegion::region(pmr).base() as *mut rt::c_void;
-        // In release builds, swept page payloads are already zero-initialized by
-        // SetMemoryInaccessible(). Only the page header needs to be zeroed.
-        let size: usize = 2120;
-        rt::memset_inline(base, 0i32, size);
-        vector_PageMemoryRegion_ptr::__Cr_push_back_T_7444b(&raw mut (*this).pool_, pmr);
-    }
-
-    /// Takes a new entry entry from the pool or nullptr in case the pool is empty.
-    pub unsafe fn Take(this: *mut Self) -> *mut PageMemoryRegion {
-        if vector_PageMemoryRegion_ptr::empty(&raw const (*this).pool_) {
-            return std::ptr::null_mut::<PageMemoryRegion>();
-        }
-        let pmr = *vector_PageMemoryRegion_ptr::back(&raw mut (*this).pool_);
-        vector_PageMemoryRegion_ptr::__Cr_pop_back_a6347(&raw mut (*this).pool_);
-        pmr
-    }
-
-    /// Memory in the pool which is neither discarded nor decommitted, i.e. the
-    /// actual cost of pooled memory.
-    pub unsafe fn PooledMemory(this: *const Self) -> usize {
-        let mut total_size: usize = 0;
-        for pmr in rt::values(
-            vector_PageMemoryRegion_ptr::begin_const(&raw const (*this).pool_).__i_,
-            vector_PageMemoryRegion_ptr::end_const(&raw const (*this).pool_).__i_,
-        ) {
-            total_size = total_size.wrapping_add(PageMemoryRegion::region(pmr).size());
-        }
-        total_size
-    }
-
-    pub unsafe fn TakeAll(ret: *mut vector_PageMemoryRegion_ptr, this: *mut Self) {
-        *ret = vector_PageMemoryRegion_ptr::__Cr_new_T_8c437(&raw mut (*this).pool_);
-    }
-}
-
-impl PageBackend {
-    pub unsafe fn ctor(
-        this: *mut Self,
-        normal_page_allocator: *mut PageAllocator,
-        large_page_allocator: *mut PageAllocator,
-    ) {
-        Mutex::ctor(&raw mut (*this).mutex_);
-        (*this).normal_page_allocator_ = normal_page_allocator;
-        (*this).large_page_allocator_ = large_page_allocator;
-        (*this).page_pool_ = NormalPageMemoryPool::new();
-        PageMemoryRegionTree::ctor(&raw mut (*this).page_memory_region_tree_);
-        (*this).normal_page_memory_regions_ = unordered_map_6e0e::new();
-        (*this).large_page_memory_regions_ = unordered_map_6e0e::new();
-    }
-
-    pub unsafe fn dtor(this: *mut Self) {
-        unordered_map_6e0e::__Cr_dtor_14c1e(&raw mut (*this).large_page_memory_regions_);
-        unordered_map_6e0e::__Cr_dtor_14c1e(&raw mut (*this).normal_page_memory_regions_);
-        PageMemoryRegionTree::dtor(&raw mut (*this).page_memory_region_tree_);
-        NormalPageMemoryPool::dtor(&raw mut (*this).page_pool_);
-        Mutex::dtor(&raw mut (*this).mutex_);
-    }
-
-    /// Allocates a normal page from the backend.
-    ///
-    /// Returns the writeable base of the region.
-    pub unsafe fn TryAllocateNormalPageMemory(this: *mut Self) -> *mut u8 {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        let cached = NormalPageMemoryPool::Take(&raw mut (*this).page_pool_);
-        if !cached.is_null() {
-            let region = PageMemoryRegion::region(cached);
-            PageMemoryRegionTree::Add(&raw mut (*this).page_memory_region_tree_, cached);
-            return region.base();
-        }
-        let mut pmr = CreateNormalPageMemoryRegion((*this).normal_page_allocator_);
-        let _pmr = rt::guard(&raw mut pmr);
-        if !pmr.to_bool() {
-            return std::ptr::null_mut::<u8>();
-        }
-        let memory_region = PageMemoryRegion::region(pmr.op_arrow());
-        if TryUnprotect((*this).normal_page_allocator_, &raw const memory_region) {
-            PageMemoryRegionTree::Add(&raw mut (*this).page_memory_region_tree_, pmr.get());
-            unordered_map_6e0e::__Cr_emplace_T_T_1090_7eeb5::<PageMemoryRegion>(
-                &raw mut (*this).normal_page_memory_regions_,
-                &mut pmr.get(),
-                &raw mut pmr,
-            );
-            return memory_region.base();
-        }
-        std::ptr::null_mut::<u8>()
-    }
-
-    /// Returns normal page memory back to the backend. Expects the
-    /// |writeable_base| returned by |AllocateNormalMemory()|.
-    pub unsafe fn FreeNormalPageMemory(this: *mut Self, writeable_base: *mut u8) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        let pmr = PageMemoryRegionTree::Lookup(&raw const (*this).page_memory_region_tree_, writeable_base);
-        PageMemoryRegionTree::Remove(&raw mut (*this).page_memory_region_tree_, pmr);
-        NormalPageMemoryPool::Add(&raw mut (*this).page_pool_, pmr);
-    }
-
-    /// Allocates a large page from the backend.
-    ///
-    /// Returns the writeable base of the region.
-    pub unsafe fn TryAllocateLargePageMemory(this: *mut Self, size: usize) -> *mut u8 {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        let mut pmr = CreateLargePageMemoryRegion((*this).large_page_allocator_, size);
-        let _pmr = rt::guard(&raw mut pmr);
-        if !pmr.to_bool() {
-            return std::ptr::null_mut::<u8>();
-        }
-        let memory_region = PageMemoryRegion::region(pmr.op_arrow());
-        if TryUnprotect((*this).large_page_allocator_, &raw const memory_region) {
-            PageMemoryRegionTree::Add(&raw mut (*this).page_memory_region_tree_, pmr.get());
-            unordered_map_6e0e::__Cr_emplace_T_T_1090_7eeb5::<PageMemoryRegion>(
-                &raw mut (*this).large_page_memory_regions_,
-                &mut pmr.get(),
-                &raw mut pmr,
-            );
-            return memory_region.base();
-        }
-        std::ptr::null_mut::<u8>()
-    }
-
-    /// Returns large page memory back to the backend. Expects the |writeable_base|
-    /// returned by |AllocateLargePageMemory()|.
-    pub unsafe fn FreeLargePageMemory(this: *mut Self, writeable_base: *mut u8) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        let pmr = PageMemoryRegionTree::Lookup(&raw const (*this).page_memory_region_tree_, writeable_base);
-        PageMemoryRegionTree::Remove(&raw mut (*this).page_memory_region_tree_, pmr);
-        unordered_map_6e0e::__Cr_erase_T_053dd(&raw mut (*this).large_page_memory_regions_, &raw const pmr);
-    }
-
-    pub unsafe fn ReleasePooledPages(this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        rt::local!(pooled_regions, vector_PageMemoryRegion_ptr);
-        NormalPageMemoryPool::TakeAll(pooled_regions, &raw mut (*this).page_pool_);
-        let _pooled_regions = rt::guard(pooled_regions);
-        for region in rt::values(
-            vector_PageMemoryRegion_ptr::begin(pooled_regions).__i_,
-            vector_PageMemoryRegion_ptr::end(pooled_regions).__i_,
-        ) {
-            unordered_map_6e0e::__Cr_erase_T_053dd(&raw mut (*this).normal_page_memory_regions_, &raw const region);
-        }
-    }
-}
+use crate::src::heap::cppgc_internal::globals::PAGE_SIZE;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryRegion {
-    pub base_: *mut u8,
-    pub size_: usize,
+    pub base: *mut u8,
+    pub size: usize,
 }
 
 impl MemoryRegion {
     #[inline]
-    pub unsafe fn new(base: *mut u8, size: usize) -> Self { Self { base_: base, size_: size } }
+    pub unsafe fn new(base: *mut u8, size: usize) -> Self { Self { base, size } }
 
     #[inline]
-    pub unsafe fn base(self) -> *mut u8 { self.base_ }
+    pub unsafe fn base(self) -> *mut u8 { self.base }
 
     #[inline]
-    pub unsafe fn size(self) -> usize { self.size_ }
+    pub unsafe fn size(self) -> usize { self.size }
 
     #[inline]
-    pub unsafe fn end(self) -> *mut u8 { self.base_.add(self.size_) }
+    pub unsafe fn end(self) -> *mut u8 { self.base.add(self.size) }
 
     #[inline]
-    pub unsafe fn Contains(self, addr: *const u8) -> bool {
-        (addr as usize).wrapping_sub(self.base_ as usize) < self.size_
+    pub unsafe fn contains(self, addr: *const u8) -> bool {
+        (addr as usize).wrapping_sub(self.base as usize) < self.size
     }
 
     #[inline]
-    pub unsafe fn Contains_MemoryRegion_ref(self, other: Self) -> bool {
-        self.base_ <= other.base() && other.end() <= self.end()
+    pub unsafe fn contains_memory_region(self, other: Self) -> bool {
+        self.base <= other.base() && other.end() <= self.end()
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageMemoryRegion {
-    pub allocator_: *mut PageAllocator,
-    pub reserved_region_: MemoryRegion,
+    pub allocator: *mut PageAllocator,
+    pub reserved_region: MemoryRegion,
 }
 
 impl PageMemoryRegion {
     #[inline]
-    pub unsafe fn region(this: *const Self) -> MemoryRegion { (*this).reserved_region_ }
+    pub unsafe fn region(this: *const Self) -> MemoryRegion { (*this).reserved_region }
 
     /// Lookup writeable base for an |address| that's contained in
     /// PageMemoryRegion.
     #[inline]
-    pub unsafe fn Lookup(this: *const Self, address: *const u8) -> *mut u8 {
+    pub unsafe fn lookup(this: *const Self, address: *const u8) -> *mut u8 {
         let memory_region = Self::region(this);
-        if memory_region.Contains(address) { memory_region.base() } else { std::ptr::null_mut::<u8>() }
+        if memory_region.contains(address) { memory_region.base() } else { std::ptr::null_mut::<u8>() }
     }
 }
 
@@ -347,7 +79,7 @@ impl PageMemoryRegion {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageMemoryRegionTree {
-    pub set_: map_const_u8_ptr_15b2,
+    pub set: MapPageMemoryRegion,
 }
 
 /// A pool of PageMemory objects represented by the writeable base addresses.
@@ -356,25 +88,23 @@ pub struct PageMemoryRegionTree {
 #[derive(Clone, Copy)]
 pub struct NormalPageMemoryPool {
     /// The pool of pages that are not returned to the OS. Bounded by
-    /// `primary_pool_capacity_`.
-    pub pool_: vector_PageMemoryRegion_ptr,
+    /// `primary_pool_capacity`.
+    pub pool: VectorPageMemoryRegion,
 }
 
 impl NormalPageMemoryPool {
     #[inline]
-    pub unsafe fn new() -> Self { Self { pool_: vector_PageMemoryRegion_ptr::new() } }
+    pub unsafe fn new() -> Self { Self { pool: VectorPageMemoryRegion::new() } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_PageMemoryRegion_ptr::__Cr_dtor_6810b(&raw mut (*this).pool_); }
+    pub unsafe fn destroy(this: *mut Self) { VectorPageMemoryRegion::destroy(&raw mut (*this).pool); }
 
     /// Returns the number of entries pooled.
     #[inline]
-    pub unsafe fn pooled(this: *const Self) -> usize { vector_PageMemoryRegion_ptr::size(&raw const (*this).pool_) }
+    pub unsafe fn pooled(this: *const Self) -> usize { VectorPageMemoryRegion::size(&raw const (*this).pool) }
 
     #[inline]
-    pub unsafe fn get_raw_pool_for_testing(this: *mut Self) -> *mut vector_PageMemoryRegion_ptr {
-        &raw mut (*this).pool_
-    }
+    pub unsafe fn get_raw_pool_for_testing(this: *mut Self) -> *mut VectorPageMemoryRegion { &raw mut (*this).pool }
 }
 
 /// A backend that is used for allocating and freeing normal and large pages.
@@ -384,50 +114,55 @@ impl NormalPageMemoryPool {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageBackend {
-    /// Guards against concurrent uses of `Lookup()`.
-    pub mutex_: Mutex,
-    pub normal_page_allocator_: *mut PageAllocator,
-    pub large_page_allocator_: *mut PageAllocator,
+    /// Guards against concurrent uses of `lookup()`.
+    pub mutex: Mutex,
+    pub normal_page_allocator: *mut PageAllocator,
+    pub large_page_allocator: *mut PageAllocator,
     /// A PageMemoryRegion for a normal page is kept alive by the
-    /// `normal_page_memory_regions_` and as such is always present there.
+    /// `normal_page_memory_regions` and as such is always present there.
     /// It's present in:
-    ///  - `page_pool_` when it's not used (and available for allocation),
-    ///  - `page_memory_region_tree_` when used (i.e. allocated).
-    pub page_pool_: NormalPageMemoryPool,
-    pub page_memory_region_tree_: PageMemoryRegionTree,
-    pub normal_page_memory_regions_: unordered_map_6e0e,
-    pub large_page_memory_regions_: unordered_map_6e0e,
-}
-
-impl rt::Destroy for PageBackend {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut PageBackend) { PageBackend::dtor(this) }
+    ///  - `page_pool` when it's not used (and available for allocation),
+    ///  - `page_memory_region_tree` when used (i.e. allocated).
+    pub page_pool: NormalPageMemoryPool,
+    pub page_memory_region_tree: PageMemoryRegionTree,
+    pub normal_page_memory_regions: UnorderedMapPageMemoryRegion,
+    pub large_page_memory_regions: UnorderedMapPageMemoryRegion,
 }
 
 impl PageBackend {
     #[inline]
     pub unsafe fn get_page_memory_region_tree_for_testing(this: *mut Self) -> *mut PageMemoryRegionTree {
-        &raw mut (*this).page_memory_region_tree_
+        &raw mut (*this).page_memory_region_tree
     }
 
     #[inline]
-    pub unsafe fn page_pool(this: *mut Self) -> *mut NormalPageMemoryPool { &raw mut (*this).page_pool_ }
+    pub unsafe fn page_pool(this: *mut Self) -> *mut NormalPageMemoryPool { &raw mut (*this).page_pool }
+}
+
+impl rt::Destroy for PageBackend {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut PageBackend) { PageBackend::destroy(this) }
 }
 
 impl PageMemoryRegionTree {
     #[inline]
-    pub unsafe fn Lookup(this: *const Self, address: *const u8) -> *mut PageMemoryRegion {
-        let it = map_const_u8_ptr_15b2::upper_bound_u8_ptr_ref(&raw const (*this).set_, &raw const address);
-        // This check also covers set_.size() > 0, since for empty container it is
+    pub unsafe fn lookup(this: *const Self, address: *const u8) -> *mut PageMemoryRegion {
+        let it = MapPageMemoryRegion::upper_bound_const::<
+            TreeNodePageMemoryRegion,
+            LazySynthThreeWayComparatorPageMemoryRegionStr,
+        >(&raw const (*this).set, &raw const address);
+        // This check also covers set.size() > 0, since for empty container it is
         // guaranteed that begin() == end().
-        if __Cr_op_eq_T_T_70eaf::<*const u8, *mut PageMemoryRegion, __tree_node_b1f7>(
+        if eq_tree_const_iterator::<*const u8, *mut PageMemoryRegion, TreeNodePageMemoryRegion>(
             it,
-            map_const_u8_ptr_15b2::begin_const::<__tree_node_b1f7>(&raw const (*this).set_),
+            MapPageMemoryRegion::begin_const(&raw const (*this).set),
         ) {
             return std::ptr::null_mut::<PageMemoryRegion>();
         }
-        let result =
-            (*__map_const_iterator::<__tree_const_iterator_bc52>::__Cr_op_arrow_const_d574b(&next_8b09(it, -1))).second;
+        let result = (*__map_const_iterator::<TreeConstIteratorStr>::arrow(&next::<
+            __map_const_iterator<TreeConstIteratorStr>,
+        >(it, -1)))
+        .second;
         if address < PageMemoryRegion::region(result).end() as *const u8 {
             return result;
         }
@@ -439,9 +174,283 @@ impl PageBackend {
     /// Returns the writeable base if |address| is contained in a valid page
     /// memory.
     #[inline]
-    pub unsafe fn Lookup(this: *const Self, address: *const u8) -> *mut u8 {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex_));
-        let pmr = PageMemoryRegionTree::Lookup(&raw const (*this).page_memory_region_tree_, address);
-        if !pmr.is_null() { PageMemoryRegion::Lookup(pmr, address) } else { std::ptr::null_mut::<u8>() }
+    pub unsafe fn lookup(this: *const Self, address: *const u8) -> *mut u8 {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex));
+        let pmr = PageMemoryRegionTree::lookup(&raw const (*this).page_memory_region_tree, address);
+        if !pmr.is_null() { PageMemoryRegion::lookup(pmr, address) } else { std::ptr::null_mut::<u8>() }
+    }
+}
+
+pub unsafe fn try_unprotect(allocator: *mut PageAllocator, memory_region: *const MemoryRegion) -> bool {
+    // The allocator needs to support committing the overall range.
+    let _cmp = cmp_eq_impl_usize(
+        0,
+        rt::rem(
+            (*memory_region).size(),
+            ((**(allocator as *const *const PageAllocatorVtable)).commit_page_size)(allocator),
+        ),
+    );
+    rt::check!(_cmp, v8_fatal, c"0u == memory_region.size() % allocator.CommitPageSize()");
+    ((**(allocator as *const *const PageAllocatorVtable)).set_permissions)(
+        allocator,
+        (*memory_region).base() as *mut rt::c_void,
+        (*memory_region).size(),
+        PageAllocatorPermission::ReadWrite as u32,
+    )
+}
+
+pub unsafe fn reserve_memory_region(allocator: *mut PageAllocator, allocation_size: usize) -> optional<MemoryRegion> {
+    let region_memory: *mut rt::c_void = ((**(allocator as *const *const PageAllocatorVtable)).allocate_pages)(
+        allocator,
+        std::ptr::null_mut::<rt::c_void>(),
+        allocation_size,
+        PAGE_SIZE,
+        PageAllocatorPermission::NoAccess as u32,
+    );
+    if region_memory.is_null() {
+        return optional::from_nullopt_t(NULLOPT);
+    }
+    let reserved_region = MemoryRegion::new(region_memory as *mut u8, allocation_size);
+    optional::from_v(reserved_region)
+}
+
+pub unsafe fn free_memory_region(allocator: *mut PageAllocator, reserved_region: MemoryRegion) {
+    // Make sure pages returned to OS are unpoisoned.
+    ((**(allocator as *const *const PageAllocatorVtable)).free_pages)(
+        allocator,
+        reserved_region.base() as *mut rt::c_void,
+        reserved_region.size(),
+    );
+}
+
+pub unsafe fn create_normal_page_memory_region(allocator: *mut PageAllocator) -> UniquePtrPageMemoryRegion {
+    let region = reserve_memory_region(allocator, PAGE_SIZE);
+    if !optional::<MemoryRegion>::to_bool_2(&raw const region) {
+        return UniquePtrPageMemoryRegion::new();
+    }
+    let p = rt::operator_new(size_of::<PageMemoryRegion>()) as *mut PageMemoryRegion;
+    PageMemoryRegion::construct(p, allocator, *optional::<MemoryRegion>::deref_2(&raw const region));
+    let mut result = UniquePtrPageMemoryRegion::with_p(p);
+    let _result = rt::guard(&raw mut result);
+    core::mem::forget(_result);
+    result
+}
+
+pub unsafe fn create_large_page_memory_region(
+    allocator: *mut PageAllocator,
+    length: usize,
+) -> UniquePtrPageMemoryRegion {
+    let region = reserve_memory_region(
+        allocator,
+        round_up_usize(
+            length,
+            ((**(allocator as *const *const PageAllocatorVtable)).allocate_page_size)(allocator) as isize,
+        ),
+    );
+    if !optional::<MemoryRegion>::to_bool_2(&raw const region) {
+        return UniquePtrPageMemoryRegion::new();
+    }
+    let p = rt::operator_new(size_of::<PageMemoryRegion>()) as *mut PageMemoryRegion;
+    PageMemoryRegion::construct(p, allocator, *optional::<MemoryRegion>::deref_2(&raw const region));
+    let mut result = UniquePtrPageMemoryRegion::with_p(p);
+    let _result = rt::guard(&raw mut result);
+    core::mem::forget(_result);
+    result
+}
+
+impl PageMemoryRegion {
+    pub unsafe fn construct(this: *mut Self, allocator: *mut PageAllocator, reserved_region: MemoryRegion) {
+        (*this).allocator = allocator;
+        (*this).reserved_region = reserved_region;
+    }
+
+    pub unsafe fn destroy(this: *mut Self) { free_memory_region((*this).allocator, Self::region(this)); }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for PageMemoryRegion {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { PageMemoryRegion::destroy(this) }
+}
+
+impl PageMemoryRegion {
+    pub unsafe fn unprotect_for_testing(this: *mut Self) {
+        check!(try_unprotect((*this).allocator, &Self::region(this)), c"TryUnprotect(allocator_, region())");
+    }
+}
+
+impl PageMemoryRegionTree {
+    pub unsafe fn construct(this: *mut Self) { MapPageMemoryRegion::construct(&raw mut (*this).set); }
+
+    pub unsafe fn destroy(this: *mut Self) {
+        MapPageMemoryRegion::destroy_4::<allocator<TreeNodePageMemoryRegion>>(&raw mut (*this).set);
+    }
+
+    pub unsafe fn add(this: *mut Self, region: *mut PageMemoryRegion) {
+        MapPageMemoryRegion::emplace_u8_ptr(&raw mut (*this).set, PageMemoryRegion::region(region).base(), region);
+    }
+
+    pub unsafe fn remove(this: *mut Self, region: *mut PageMemoryRegion) {
+        MapPageMemoryRegion::erase_k(
+            &raw mut (*this).set,
+            &PageMemoryRegion::region(region).base() as *const *mut u8 as *const *const u8,
+        );
+    }
+}
+
+impl NormalPageMemoryPool {
+    /// Adds a new entry to the pool.
+    pub unsafe fn add(this: *mut Self, pmr: *mut PageMemoryRegion) {
+        // Oilpan requires the pages to be zero-initialized.
+        let base = PageMemoryRegion::region(pmr).base() as *mut rt::c_void;
+        // In release builds, swept page payloads are already zero-initialized by
+        // set_memory_inaccessible(). Only the page header needs to be zeroed.
+        let size: usize = 2120;
+        rt::memset_inline(base, 0i32, size);
+        VectorPageMemoryRegion::push_back(&raw mut (*this).pool, pmr);
+    }
+
+    /// Takes a new entry entry from the pool or nullptr in case the pool is empty.
+    pub unsafe fn take(this: *mut Self) -> *mut PageMemoryRegion {
+        if VectorPageMemoryRegion::empty(&raw const (*this).pool) {
+            return std::ptr::null_mut::<PageMemoryRegion>();
+        }
+        let pmr = *VectorPageMemoryRegion::back(&raw mut (*this).pool);
+        VectorPageMemoryRegion::pop_back(&raw mut (*this).pool);
+        pmr
+    }
+
+    /// Memory in the pool which is neither discarded nor decommitted, i.e. the
+    /// actual cost of pooled memory.
+    pub unsafe fn pooled_memory(this: *const Self) -> usize {
+        let mut total_size: usize = 0;
+        for pmr in rt::values(
+            VectorPageMemoryRegion::begin_const(&raw const (*this).pool).__i,
+            VectorPageMemoryRegion::end_const(&raw const (*this).pool).__i,
+        ) {
+            total_size = total_size.wrapping_add(PageMemoryRegion::region(pmr).size());
+        }
+        total_size
+    }
+
+    pub unsafe fn take_all(ret: *mut VectorPageMemoryRegion, this: *mut Self) {
+        *ret = VectorPageMemoryRegion::new_move(&raw mut (*this).pool);
+    }
+}
+
+impl PageBackend {
+    pub unsafe fn construct(
+        this: *mut Self,
+        normal_page_allocator: *mut PageAllocator,
+        large_page_allocator: *mut PageAllocator,
+    ) {
+        Mutex::construct(&raw mut (*this).mutex);
+        (*this).normal_page_allocator = normal_page_allocator;
+        (*this).large_page_allocator = large_page_allocator;
+        (*this).page_pool = NormalPageMemoryPool::new();
+        PageMemoryRegionTree::construct(&raw mut (*this).page_memory_region_tree);
+        (*this).normal_page_memory_regions = UnorderedMapPageMemoryRegion::new();
+        (*this).large_page_memory_regions = UnorderedMapPageMemoryRegion::new();
+    }
+
+    pub unsafe fn destroy(this: *mut Self) {
+        UnorderedMapPageMemoryRegion::destroy_4(&raw mut (*this).large_page_memory_regions);
+        UnorderedMapPageMemoryRegion::destroy_4(&raw mut (*this).normal_page_memory_regions);
+        PageMemoryRegionTree::destroy(&raw mut (*this).page_memory_region_tree);
+        NormalPageMemoryPool::destroy(&raw mut (*this).page_pool);
+        Mutex::destroy(&raw mut (*this).mutex);
+    }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for PageBackend {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { PageBackend::destroy(this) }
+}
+
+impl PageBackend {
+    /// Allocates a normal page from the backend.
+    ///
+    /// Returns the writeable base of the region.
+    pub unsafe fn try_allocate_normal_page_memory(this: *mut Self) -> *mut u8 {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let cached = NormalPageMemoryPool::take(&raw mut (*this).page_pool);
+        if !cached.is_null() {
+            let region = PageMemoryRegion::region(cached);
+            PageMemoryRegionTree::add(&raw mut (*this).page_memory_region_tree, cached);
+            return region.base();
+        }
+        rt::scoped!(UniquePtrPageMemoryRegion, pmr = create_normal_page_memory_region((*this).normal_page_allocator));
+        if !pmr.to_bool() {
+            return std::ptr::null_mut::<u8>();
+        }
+        let memory_region = PageMemoryRegion::region(pmr.arrow());
+        if try_unprotect((*this).normal_page_allocator, &raw const memory_region) {
+            PageMemoryRegionTree::add(&raw mut (*this).page_memory_region_tree, pmr.get());
+            UnorderedMapPageMemoryRegion::emplace::<
+                *mut *mut PageMemoryRegion,
+                *mut UniquePtrPageMemoryRegion,
+                *mut PageMemoryRegion,
+                UniquePtrPageMemoryRegion,
+            >(&raw mut (*this).normal_page_memory_regions, &mut pmr.get(), &raw mut pmr);
+            return memory_region.base();
+        }
+        std::ptr::null_mut::<u8>()
+    }
+
+    /// Returns normal page memory back to the backend. Expects the
+    /// |writeable_base| returned by |AllocateNormalMemory()|.
+    pub unsafe fn free_normal_page_memory(this: *mut Self, writeable_base: *mut u8) {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let pmr = PageMemoryRegionTree::lookup(&raw const (*this).page_memory_region_tree, writeable_base);
+        PageMemoryRegionTree::remove(&raw mut (*this).page_memory_region_tree, pmr);
+        NormalPageMemoryPool::add(&raw mut (*this).page_pool, pmr);
+    }
+
+    /// Allocates a large page from the backend.
+    ///
+    /// Returns the writeable base of the region.
+    pub unsafe fn try_allocate_large_page_memory(this: *mut Self, size: usize) -> *mut u8 {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        rt::scoped!(
+            UniquePtrPageMemoryRegion,
+            pmr = create_large_page_memory_region((*this).large_page_allocator, size)
+        );
+        if !pmr.to_bool() {
+            return std::ptr::null_mut::<u8>();
+        }
+        let memory_region = PageMemoryRegion::region(pmr.arrow());
+        if try_unprotect((*this).large_page_allocator, &raw const memory_region) {
+            PageMemoryRegionTree::add(&raw mut (*this).page_memory_region_tree, pmr.get());
+            UnorderedMapPageMemoryRegion::emplace::<
+                *mut *mut PageMemoryRegion,
+                *mut UniquePtrPageMemoryRegion,
+                *mut PageMemoryRegion,
+                UniquePtrPageMemoryRegion,
+            >(&raw mut (*this).large_page_memory_regions, &mut pmr.get(), &raw mut pmr);
+            return memory_region.base();
+        }
+        std::ptr::null_mut::<u8>()
+    }
+
+    /// Returns large page memory back to the backend. Expects the |writeable_base|
+    /// returned by |AllocateLargePageMemory()|.
+    pub unsafe fn free_large_page_memory(this: *mut Self, writeable_base: *mut u8) {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let pmr = PageMemoryRegionTree::lookup(&raw const (*this).page_memory_region_tree, writeable_base);
+        PageMemoryRegionTree::remove(&raw mut (*this).page_memory_region_tree, pmr);
+        UnorderedMapPageMemoryRegion::erase_k(&raw mut (*this).large_page_memory_regions, &raw const pmr);
+    }
+
+    pub unsafe fn release_pooled_pages(this: *mut Self) {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        rt::object!(
+            VectorPageMemoryRegion,
+            pooled_regions = NormalPageMemoryPool::take_all(&raw mut (*this).page_pool)
+        );
+        for region in rt::values(
+            VectorPageMemoryRegion::begin(pooled_regions).__i,
+            VectorPageMemoryRegion::end(pooled_regions).__i,
+        ) {
+            UnorderedMapPageMemoryRegion::erase_k(&raw mut (*this).normal_page_memory_regions, &raw const region);
+        }
     }
 }

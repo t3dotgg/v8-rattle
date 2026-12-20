@@ -4,611 +4,256 @@
 //
 // From experimental/redline/fast/ast.cc, experimental/redline/fast/ast.h
 
-use crate::experimental::redline::commands::selftest_selection::GeneratedKinds_Lambda;
-use crate::experimental::redline::commands::shell_command::DumpTree_Lambda;
-use crate::experimental::redline::core_::ast_builder::Anchor_Lambda;
+use crate::experimental::redline::commands::selftest_selection;
+use crate::experimental::redline::commands::selftest_selection::GeneratedKindsClosure;
+use crate::experimental::redline::commands::shell_command::Call;
+use crate::experimental::redline::core_::ast_builder::AnchorClosure;
 use crate::experimental::redline::core_::builder::{
-    Builder_BuildParentMap_Lambda, Builder_BuildParentMap_Lambda_call_Lambda, Builder_Collect_Lambda,
-    Builder_EscapingBindings_Lambda_1173, Builder_ForEachStatementList_Lambda, Builder_InsertionSlots_Lambda,
-    Builder_MemberSlots_Lambda, Builder_SlotOf_Lambda, Builder_StatementSlots_Lambda, Builder_ValueExpressions_Lambda,
-    Renumber_Lambda,
+    BuilderBuildParentMapClosure, BuilderEscapingBindingsClosure, Call_2, CollectClosure, ForEachStatementListClosure,
+    InsertionSlotsClosure, MemberSlotsClosure, SlotOfClosure, StatementSlotsClosure, ValueExpressionsClosure,
 };
-use crate::experimental::redline::fast::ast_visit::{
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_48c07,
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_5d9a1,
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_66b52,
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_70525,
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_79666,
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_7df8a,
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_972c6,
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_9994a,
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_b487f,
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_dc908, fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_11919,
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_19703, fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_197cb,
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_2f91d, fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_32497,
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_356b3, fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_4f301,
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_5752f, fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_63b47,
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_7bf55, fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_7df8b,
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_94ee5, fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_9c9a5,
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_9e76b, fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_ab607,
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_ae079, fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_d113f,
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_d1777, fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_dc0e3,
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_e0eb9, fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_f03e5,
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_f0a3f, fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_f7d13,
-};
-use crate::experimental::redline::fast::scope::{
-    ScopeBuilder_FillMissingScopes_Lambda, ScopeBuilder_FillMissingScopes_Lambda_call_Lambda,
-};
-use crate::experimental::redline::fast::tree::Tree_FindNode_Lambda;
-use crate::experimental::redline::generators::codegen::Mentions_Lambda;
+use crate::experimental::redline::fast::ast_visit::for_each_child_slot;
+use crate::experimental::redline::fast::scope::ScopeBuilderFillMissingScopesClosure;
+use crate::experimental::redline::fast::tree::FindNodeClosure;
+use crate::experimental::redline::generators::codegen::MentionsClosure;
 use crate::experimental::redline::mutators::mutators::{
-    ParallelWalk_Lambda_277, ParallelWalk_Lambda_278, RequirementsAnalyzer_Visit_Lambda_161,
-    RequirementsAnalyzer_Visit_Lambda_171, RequirementsAnalyzer_Visit_Lambda_191,
-    RequirementsAnalyzer_Visit_Lambda_196, RequirementsAnalyzer_Visit_Lambda_204,
-    RequirementsAnalyzer_Visit_Lambda_209, SpliceMutator_Splice_Lambda_2151, SpliceMutator_Splice_Lambda_2158,
-    SpliceMutator_Splice_Lambda_2199, SpliceMutator_Splice_Lambda_2224, SpliceMutator_Splice_Lambda_2246,
-    UsesPrivateNameOfEnclosingClass_Lambda, Uses_Lambda,
+    SpliceMutatorSpliceClosure, SpliceMutatorSpliceClosure_2, SpliceMutatorSpliceClosure_3,
+    SpliceMutatorSpliceClosure_4, SpliceMutatorSpliceClosure_5, UsesClosure, UsesPrivateNameOfEnclosingClassClosure,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{
-    __Cr_vector_Expression_ptr_1a37f, __Cr_vector_Node_ptr_bfb49, __Cr_vector_Statement_ptr_35b77,
-    vector_SwitchCase_ptr, vector_TemplateElement_ptr, vector_VariableDeclarator_ptr,
-};
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::{
+    VectorExpressionPtrAllocator, VectorNodePtrAllocator, VectorStatementPtrAllocator, VectorSwitchCase,
+    VectorTemplateElement, VectorVariableDeclarator,
+};
 
-pub unsafe fn NodeKindName(kind: NodeKind) -> *const i8 {
-    match kind {
-        node_kind::kExpressionStatement => return c"ExpressionStatement".as_ptr(),
-        node_kind::kBlockStatement => return c"BlockStatement".as_ptr(),
-        node_kind::kEmptyStatement => return c"EmptyStatement".as_ptr(),
-        node_kind::kDebuggerStatement => return c"DebuggerStatement".as_ptr(),
-        node_kind::kWithStatement => return c"WithStatement".as_ptr(),
-        node_kind::kReturnStatement => return c"ReturnStatement".as_ptr(),
-        node_kind::kLabeledStatement => return c"LabeledStatement".as_ptr(),
-        node_kind::kBreakStatement => return c"BreakStatement".as_ptr(),
-        node_kind::kContinueStatement => return c"ContinueStatement".as_ptr(),
-        node_kind::kIfStatement => return c"IfStatement".as_ptr(),
-        node_kind::kSwitchStatement => return c"SwitchStatement".as_ptr(),
-        node_kind::kThrowStatement => return c"ThrowStatement".as_ptr(),
-        node_kind::kTryStatement => return c"TryStatement".as_ptr(),
-        node_kind::kWhileStatement => return c"WhileStatement".as_ptr(),
-        node_kind::kDoWhileStatement => return c"DoWhileStatement".as_ptr(),
-        node_kind::kForStatement => return c"ForStatement".as_ptr(),
-        node_kind::kForInStatement => return c"ForInStatement".as_ptr(),
-        node_kind::kForOfStatement => return c"ForOfStatement".as_ptr(),
-        node_kind::kFunctionDeclaration => return c"FunctionDeclaration".as_ptr(),
-        node_kind::kVariableDeclaration => return c"VariableDeclaration".as_ptr(),
-        node_kind::kClassDeclaration => return c"ClassDeclaration".as_ptr(),
-        node_kind::kIdentifier => return c"Identifier".as_ptr(),
-        node_kind::kPrivateIdentifier => return c"PrivateIdentifier".as_ptr(),
-        node_kind::kNullLiteral => return c"NullLiteral".as_ptr(),
-        node_kind::kBooleanLiteral => return c"BooleanLiteral".as_ptr(),
-        node_kind::kNumericLiteral => return c"NumericLiteral".as_ptr(),
-        node_kind::kBigIntLiteral => return c"BigIntLiteral".as_ptr(),
-        node_kind::kStringLiteral => return c"StringLiteral".as_ptr(),
-        node_kind::kRegExpLiteral => return c"RegExpLiteral".as_ptr(),
-        node_kind::kThisExpression => return c"ThisExpression".as_ptr(),
-        node_kind::kSuper => return c"Super".as_ptr(),
-        node_kind::kArrayExpression => return c"ArrayExpression".as_ptr(),
-        node_kind::kObjectExpression => return c"ObjectExpression".as_ptr(),
-        node_kind::kFunctionExpression => return c"FunctionExpression".as_ptr(),
-        node_kind::kArrowFunctionExpression => return c"ArrowFunctionExpression".as_ptr(),
-        node_kind::kClassExpression => return c"ClassExpression".as_ptr(),
-        node_kind::kUnaryExpression => return c"UnaryExpression".as_ptr(),
-        node_kind::kUpdateExpression => return c"UpdateExpression".as_ptr(),
-        node_kind::kBinaryExpression => return c"BinaryExpression".as_ptr(),
-        node_kind::kLogicalExpression => return c"LogicalExpression".as_ptr(),
-        node_kind::kAssignmentExpression => return c"AssignmentExpression".as_ptr(),
-        node_kind::kMemberExpression => return c"MemberExpression".as_ptr(),
-        node_kind::kConditionalExpression => return c"ConditionalExpression".as_ptr(),
-        node_kind::kCallExpression => return c"CallExpression".as_ptr(),
-        node_kind::kNewExpression => return c"NewExpression".as_ptr(),
-        node_kind::kSequenceExpression => return c"SequenceExpression".as_ptr(),
-        node_kind::kYieldExpression => return c"YieldExpression".as_ptr(),
-        node_kind::kAwaitExpression => return c"AwaitExpression".as_ptr(),
-        node_kind::kTemplateLiteral => return c"TemplateLiteral".as_ptr(),
-        node_kind::kTaggedTemplateExpression => return c"TaggedTemplateExpression".as_ptr(),
-        node_kind::kMetaProperty => return c"MetaProperty".as_ptr(),
-        node_kind::kImportExpression => return c"ImportExpression".as_ptr(),
-        node_kind::kChainExpression => return c"ChainExpression".as_ptr(),
-        node_kind::kSpreadElement => return c"SpreadElement".as_ptr(),
-        node_kind::kObjectPattern => return c"ObjectPattern".as_ptr(),
-        node_kind::kArrayPattern => return c"ArrayPattern".as_ptr(),
-        node_kind::kRestElement => return c"RestElement".as_ptr(),
-        node_kind::kAssignmentPattern => return c"AssignmentPattern".as_ptr(),
-        node_kind::kNativeCallExpression => return c"NativeCallExpression".as_ptr(),
-        node_kind::kProgram => return c"Program".as_ptr(),
-        node_kind::kVariableDeclarator => return c"VariableDeclarator".as_ptr(),
-        node_kind::kSwitchCase => return c"SwitchCase".as_ptr(),
-        node_kind::kCatchClause => return c"CatchClause".as_ptr(),
-        node_kind::kProperty => return c"Property".as_ptr(),
-        node_kind::kClassBody => return c"ClassBody".as_ptr(),
-        node_kind::kMethodDefinition => return c"MethodDefinition".as_ptr(),
-        node_kind::kPropertyDefinition => return c"PropertyDefinition".as_ptr(),
-        node_kind::kStaticBlock => return c"StaticBlock".as_ptr(),
-        node_kind::kTemplateElement => return c"TemplateElement".as_ptr(),
-        _ => {}
-    }
-    c"?".as_ptr()
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum NodeKind {
+    ExpressionStatement,
+    BlockStatement,
+    EmptyStatement,
+    DebuggerStatement,
+    WithStatement,
+    ReturnStatement,
+    LabeledStatement,
+    BreakStatement,
+    ContinueStatement,
+    IfStatement,
+    SwitchStatement,
+    ThrowStatement,
+    TryStatement,
+    WhileStatement,
+    DoWhileStatement,
+    ForStatement,
+    ForInStatement,
+    ForOfStatement,
+    FunctionDeclaration,
+    VariableDeclaration,
+    ClassDeclaration,
+    Identifier,
+    PrivateIdentifier,
+    NullLiteral,
+    BooleanLiteral,
+    NumericLiteral,
+    BigIntLiteral,
+    StringLiteral,
+    RegExpLiteral,
+    ThisExpression,
+    Super,
+    ArrayExpression,
+    ObjectExpression,
+    FunctionExpression,
+    ArrowFunctionExpression,
+    ClassExpression,
+    UnaryExpression,
+    UpdateExpression,
+    BinaryExpression,
+    LogicalExpression,
+    AssignmentExpression,
+    MemberExpression,
+    ConditionalExpression,
+    CallExpression,
+    NewExpression,
+    SequenceExpression,
+    YieldExpression,
+    AwaitExpression,
+    TemplateLiteral,
+    TaggedTemplateExpression,
+    MetaProperty,
+    ImportExpression,
+    ChainExpression,
+    SpreadElement,
+    ObjectPattern,
+    ArrayPattern,
+    RestElement,
+    AssignmentPattern,
+    NativeCallExpression,
+    Program,
+    VariableDeclarator,
+    SwitchCase,
+    CatchClause,
+    Property,
+    ClassBody,
+    MethodDefinition,
+    PropertyDefinition,
+    StaticBlock,
+    TemplateElement,
 }
 
-pub unsafe fn IsStatementKind(kind: NodeKind) -> bool {
-    match kind {
-        node_kind::kExpressionStatement
-        | node_kind::kBlockStatement
-        | node_kind::kEmptyStatement
-        | node_kind::kDebuggerStatement
-        | node_kind::kWithStatement
-        | node_kind::kReturnStatement
-        | node_kind::kLabeledStatement
-        | node_kind::kBreakStatement
-        | node_kind::kContinueStatement
-        | node_kind::kIfStatement
-        | node_kind::kSwitchStatement
-        | node_kind::kThrowStatement
-        | node_kind::kTryStatement
-        | node_kind::kWhileStatement
-        | node_kind::kDoWhileStatement
-        | node_kind::kForStatement
-        | node_kind::kForInStatement
-        | node_kind::kForOfStatement
-        | node_kind::kFunctionDeclaration
-        | node_kind::kVariableDeclaration
-        | node_kind::kClassDeclaration => true,
-        _ => false,
-    }
-}
-
-pub unsafe fn IsExpressionKind(kind: NodeKind) -> bool {
-    match kind {
-        node_kind::kIdentifier
-        | node_kind::kPrivateIdentifier
-        | node_kind::kNullLiteral
-        | node_kind::kBooleanLiteral
-        | node_kind::kNumericLiteral
-        | node_kind::kBigIntLiteral
-        | node_kind::kStringLiteral
-        | node_kind::kRegExpLiteral
-        | node_kind::kThisExpression
-        | node_kind::kSuper
-        | node_kind::kArrayExpression
-        | node_kind::kObjectExpression
-        | node_kind::kFunctionExpression
-        | node_kind::kArrowFunctionExpression
-        | node_kind::kClassExpression
-        | node_kind::kUnaryExpression
-        | node_kind::kUpdateExpression
-        | node_kind::kBinaryExpression
-        | node_kind::kLogicalExpression
-        | node_kind::kAssignmentExpression
-        | node_kind::kMemberExpression
-        | node_kind::kConditionalExpression
-        | node_kind::kCallExpression
-        | node_kind::kNewExpression
-        | node_kind::kSequenceExpression
-        | node_kind::kYieldExpression
-        | node_kind::kAwaitExpression
-        | node_kind::kTemplateLiteral
-        | node_kind::kTaggedTemplateExpression
-        | node_kind::kMetaProperty
-        | node_kind::kImportExpression
-        | node_kind::kChainExpression
-        | node_kind::kSpreadElement
-        | node_kind::kObjectPattern
-        | node_kind::kArrayPattern
-        | node_kind::kRestElement
-        | node_kind::kAssignmentPattern
-        | node_kind::kNativeCallExpression => true,
-        _ => false,
-    }
-}
-
-impl Node {
-    /// ObjectPattern/ArrayPattern/AssignmentPattern/Rest
-    pub unsafe fn IsPattern(this: *const Self) -> bool {
-        match (*this).kind {
-            node_kind::kObjectPattern
-            | node_kind::kArrayPattern
-            | node_kind::kAssignmentPattern
-            | node_kind::kRestElement => true,
-            _ => false,
+impl NodeKind {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn node_kind(number: u8) -> Self {
+        if !matches!(number, 0..=68) {
+            rt::no_enumerator();
         }
+        unsafe { std::mem::transmute(number) }
     }
+}
 
-    /// FunctionDeclaration/FunctionExpression/Arrow
-    pub unsafe fn IsFunction(this: *const Self) -> bool {
-        match (*this).kind {
-            node_kind::kFunctionDeclaration | node_kind::kFunctionExpression | node_kind::kArrowFunctionExpression => {
-                true
-            }
-            _ => false,
+pub const NUM_NODE_KINDS: i32 = 69;
+
+impl UnaryOp {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn unary_op(number: u8) -> Self {
+        if !matches!(number, 0..=6) {
+            rt::no_enumerator();
         }
-    }
-
-    /// ClassDeclaration/ClassExpression
-    pub unsafe fn IsClass(this: *const Self) -> bool {
-        (*this).kind == node_kind::kClassDeclaration || (*this).kind == node_kind::kClassExpression
+        unsafe { std::mem::transmute(number) }
     }
 }
 
-pub unsafe fn OperatorText(op: UnaryOp) -> *const i8 {
-    match op {
-        unary_op::kMinus => return c"-".as_ptr(),
-        unary_op::kPlus => return c"+".as_ptr(),
-        unary_op::kNot => return c"!".as_ptr(),
-        unary_op::kBitNot => return c"~".as_ptr(),
-        unary_op::kTypeof => return c"typeof".as_ptr(),
-        unary_op::kVoid => return c"void".as_ptr(),
-        unary_op::kDelete => return c"delete".as_ptr(),
-        _ => {}
-    }
-    c"?".as_ptr()
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum UnaryOp {
+    Minus,
+    Plus,
+    Not,
+    BitNot,
+    Typeof,
+    Void,
+    Delete,
 }
 
-pub unsafe fn OperatorText_UpdateOp(op: UpdateOp) -> *const i8 {
-    match op {
-        update_op::kIncrement => return c"++".as_ptr(),
-        update_op::kDecrement => return c"--".as_ptr(),
-        _ => {}
-    }
-    c"?".as_ptr()
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum UpdateOp {
+    Increment,
+    Decrement,
 }
 
-pub unsafe fn OperatorText_BinaryOp(op: BinaryOp) -> *const i8 {
-    match op {
-        binary_op::kEq => return c"==".as_ptr(),
-        binary_op::kNotEq => return c"!=".as_ptr(),
-        binary_op::kStrictEq => return c"===".as_ptr(),
-        binary_op::kStrictNotEq => return c"!==".as_ptr(),
-        binary_op::kLessThan => return c"<".as_ptr(),
-        binary_op::kLessThanEq => return c"<=".as_ptr(),
-        binary_op::kGreaterThan => return c">".as_ptr(),
-        binary_op::kGreaterThanEq => return c">=".as_ptr(),
-        binary_op::kShiftLeft => return c"<<".as_ptr(),
-        binary_op::kShiftRight => return c">>".as_ptr(),
-        binary_op::kShiftRightLogical => return c">>>".as_ptr(),
-        binary_op::kAdd => return c"+".as_ptr(),
-        binary_op::kSub => return c"-".as_ptr(),
-        binary_op::kMul => return c"*".as_ptr(),
-        binary_op::kDiv => return c"/".as_ptr(),
-        binary_op::kMod => return c"%".as_ptr(),
-        binary_op::kExp => return c"**".as_ptr(),
-        binary_op::kBitOr => return c"|".as_ptr(),
-        binary_op::kBitXor => return c"^".as_ptr(),
-        binary_op::kBitAnd => return c"&".as_ptr(),
-        binary_op::kIn => return c"in".as_ptr(),
-        binary_op::kInstanceof => return c"instanceof".as_ptr(),
-        _ => {}
-    }
-    c"?".as_ptr()
-}
-
-pub unsafe fn OperatorText_LogicalOp(op: LogicalOp) -> *const i8 {
-    match op {
-        logical_op::kOr => return c"||".as_ptr(),
-        logical_op::kAnd => return c"&&".as_ptr(),
-        logical_op::kNullish => return c"??".as_ptr(),
-        _ => {}
-    }
-    c"?".as_ptr()
-}
-
-pub unsafe fn OperatorText_AssignOp(op: AssignOp) -> *const i8 {
-    match op {
-        assign_op::kAssign => return c"=".as_ptr(),
-        assign_op::kAddAssign => return c"+=".as_ptr(),
-        assign_op::kSubAssign => return c"-=".as_ptr(),
-        assign_op::kMulAssign => return c"*=".as_ptr(),
-        assign_op::kDivAssign => return c"/=".as_ptr(),
-        assign_op::kModAssign => return c"%=".as_ptr(),
-        assign_op::kExpAssign => return c"**=".as_ptr(),
-        assign_op::kShiftLeftAssign => return c"<<=".as_ptr(),
-        assign_op::kShiftRightAssign => return c">>=".as_ptr(),
-        assign_op::kShiftRightLogicalAssign => return c">>>=".as_ptr(),
-        assign_op::kBitOrAssign => return c"|=".as_ptr(),
-        assign_op::kBitXorAssign => return c"^=".as_ptr(),
-        assign_op::kBitAndAssign => return c"&=".as_ptr(),
-        assign_op::kOrAssign => return c"||=".as_ptr(),
-        assign_op::kAndAssign => return c"&&=".as_ptr(),
-        assign_op::kNullishAssign => return c"??=".as_ptr(),
-        _ => {}
-    }
-    c"?".as_ptr()
-}
-
-/// Binary operator precedence (higher binds tighter), 1 = `??`, 2 = `||`,
-/// 3 = `&&`, 4 = `|`, 5 = `^`, 6 = `&`, 7 = equality, 8 = relational,
-/// 9 = shift, 10 = additive, 11 = multiplicative, 12 = `**`.
-pub unsafe fn BinaryPrecedence(op: BinaryOp) -> i32 {
-    match op {
-        binary_op::kBitOr => return 4,
-        binary_op::kBitXor => return 5,
-        binary_op::kBitAnd => return 6,
-        binary_op::kEq | binary_op::kNotEq | binary_op::kStrictEq | binary_op::kStrictNotEq => return 7,
-        binary_op::kLessThan
-        | binary_op::kLessThanEq
-        | binary_op::kGreaterThan
-        | binary_op::kGreaterThanEq
-        | binary_op::kIn
-        | binary_op::kInstanceof => return 8,
-        binary_op::kShiftLeft | binary_op::kShiftRight | binary_op::kShiftRightLogical => return 9,
-        binary_op::kAdd | binary_op::kSub => return 10,
-        binary_op::kMul | binary_op::kDiv | binary_op::kMod => return 11,
-        binary_op::kExp => return 12,
-        _ => {}
-    }
-    0
-}
-
-pub unsafe fn LogicalPrecedence(op: LogicalOp) -> i32 {
-    match op {
-        logical_op::kNullish => return 1,
-        logical_op::kOr => return 2,
-        logical_op::kAnd => return 3,
-        _ => {}
-    }
-    0
-}
-
-pub unsafe fn VariableKindText(kind: VariableKind) -> *const i8 {
-    match kind {
-        variable_kind::kVar => return c"var".as_ptr(),
-        variable_kind::kLet => return c"let".as_ptr(),
-        variable_kind::kConst => return c"const".as_ptr(),
-        variable_kind::kUsing => return c"using".as_ptr(),
-        variable_kind::kAwaitUsing => return c"await using".as_ptr(),
-        _ => {}
-    }
-    c"?".as_ptr()
-}
-
-// ---------------------------------------------------------------------------
-// Helpers.
-
-/// Returns the FunctionData of a function-like node, or nullptr.
-pub unsafe fn fast_AsFunctionData_Node_ptr_f1f4a(node: *mut Node) -> *mut FunctionData {
-    if node.is_null() {
-        return std::ptr::null_mut::<FunctionData>();
-    }
-    match (*node).kind {
-        node_kind::kFunctionDeclaration => {
-            let p_ = Node::Cast::<FunctionDeclaration>(node);
-            if p_.is_null() { std::ptr::null_mut::<FunctionData>() } else { &raw mut (*p_).base_FunctionData }
+impl BinaryOp {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn binary_op(number: u8) -> Self {
+        if !matches!(number, 0..=21) {
+            rt::no_enumerator();
         }
-        node_kind::kFunctionExpression => {
-            let p_ = Node::Cast::<FunctionExpression>(node);
-            if p_.is_null() { std::ptr::null_mut::<FunctionData>() } else { &raw mut (*p_).base_FunctionData }
-        }
-        node_kind::kArrowFunctionExpression => {
-            let p_ = Node::Cast::<ArrowFunctionExpression>(node);
-            if p_.is_null() { std::ptr::null_mut::<FunctionData>() } else { &raw mut (*p_).base_FunctionData }
-        }
-        _ => std::ptr::null_mut::<FunctionData>(),
+        unsafe { std::mem::transmute(number) }
     }
 }
 
-pub unsafe fn fast_AsFunctionData_Node_ptr_fd79c(node: *const Node) -> *const FunctionData {
-    fast_AsFunctionData_Node_ptr_f1f4a(node as *mut Node)
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BinaryOp {
+    Eq,
+    NotEq,
+    StrictEq,
+    StrictNotEq,
+    LessThan,
+    LessThanEq,
+    GreaterThan,
+    GreaterThanEq,
+    ShiftLeft,
+    ShiftRight,
+    ShiftRightLogical,
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Mod,
+    Exp,
+    BitOr,
+    BitXor,
+    BitAnd,
+    In,
+    Instanceof,
 }
 
-pub unsafe fn fast_AsClassData_Node_ptr_755c8(node: *mut Node) -> *mut ClassData {
-    if node.is_null() {
-        return std::ptr::null_mut::<ClassData>();
-    }
-    match (*node).kind {
-        node_kind::kClassDeclaration => {
-            let p_ = Node::Cast::<ClassDeclaration>(node);
-            if p_.is_null() { std::ptr::null_mut::<ClassData>() } else { &raw mut (*p_).base_ClassData }
+impl LogicalOp {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn logical_op(number: u8) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
         }
-        node_kind::kClassExpression => {
-            let p_ = Node::Cast::<ClassExpression>(node);
-            if p_.is_null() { std::ptr::null_mut::<ClassData>() } else { &raw mut (*p_).base_ClassData }
-        }
-        _ => std::ptr::null_mut::<ClassData>(),
+        unsafe { std::mem::transmute(number) }
     }
 }
 
-pub unsafe fn fast_AsClassData_Node_ptr_a6891(node: *const Node) -> *const ClassData {
-    fast_AsClassData_Node_ptr_755c8(node as *mut Node)
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum LogicalOp {
+    Or,
+    And,
+    Nullish,
 }
 
-pub unsafe fn CountNodes(node: *const Node) -> usize {
-    let mut count: usize = 0;
-    fast_Walk_Node_ptr_Lambda_ref_752_7cdc9::<CountNodes_Lambda>(
-        node as *mut Node,
-        &mut CountNodes_Lambda { count: &raw mut count },
-    );
-    count
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AssignOp {
+    Assign,
+    AddAssign,
+    SubAssign,
+    MulAssign,
+    DivAssign,
+    ModAssign,
+    ExpAssign,
+    ShiftLeftAssign,
+    ShiftRightAssign,
+    ShiftRightLogicalAssign,
+    BitOrAssign,
+    BitXorAssign,
+    BitAndAssign,
+    OrAssign,
+    AndAssign,
+    NullishAssign,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CountNodes_Lambda {
-    pub count: *mut usize,
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum VariableKind {
+    Var,
+    Let,
+    Const,
+    Using,
+    AwaitUsing,
 }
 
-impl CountNodes_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, visited: *mut Node) -> bool {
-        *(*this).count = (*(*this).count).wrapping_add(1);
-        true
-    }
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PropertyKind {
+    Init,
+    Get,
+    Set,
 }
 
-pub type NodeKind = u8;
-pub mod node_kind {
-    pub const kExpressionStatement: u8 = 0;
-    pub const kBlockStatement: u8 = 1;
-    pub const kEmptyStatement: u8 = 2;
-    pub const kDebuggerStatement: u8 = 3;
-    pub const kWithStatement: u8 = 4;
-    pub const kReturnStatement: u8 = 5;
-    pub const kLabeledStatement: u8 = 6;
-    pub const kBreakStatement: u8 = 7;
-    pub const kContinueStatement: u8 = 8;
-    pub const kIfStatement: u8 = 9;
-    pub const kSwitchStatement: u8 = 10;
-    pub const kThrowStatement: u8 = 11;
-    pub const kTryStatement: u8 = 12;
-    pub const kWhileStatement: u8 = 13;
-    pub const kDoWhileStatement: u8 = 14;
-    pub const kForStatement: u8 = 15;
-    pub const kForInStatement: u8 = 16;
-    pub const kForOfStatement: u8 = 17;
-    pub const kFunctionDeclaration: u8 = 18;
-    pub const kVariableDeclaration: u8 = 19;
-    pub const kClassDeclaration: u8 = 20;
-    pub const kIdentifier: u8 = 21;
-    pub const kPrivateIdentifier: u8 = 22;
-    pub const kNullLiteral: u8 = 23;
-    pub const kBooleanLiteral: u8 = 24;
-    pub const kNumericLiteral: u8 = 25;
-    pub const kBigIntLiteral: u8 = 26;
-    pub const kStringLiteral: u8 = 27;
-    pub const kRegExpLiteral: u8 = 28;
-    pub const kThisExpression: u8 = 29;
-    pub const kSuper: u8 = 30;
-    pub const kArrayExpression: u8 = 31;
-    pub const kObjectExpression: u8 = 32;
-    pub const kFunctionExpression: u8 = 33;
-    pub const kArrowFunctionExpression: u8 = 34;
-    pub const kClassExpression: u8 = 35;
-    pub const kUnaryExpression: u8 = 36;
-    pub const kUpdateExpression: u8 = 37;
-    pub const kBinaryExpression: u8 = 38;
-    pub const kLogicalExpression: u8 = 39;
-    pub const kAssignmentExpression: u8 = 40;
-    pub const kMemberExpression: u8 = 41;
-    pub const kConditionalExpression: u8 = 42;
-    pub const kCallExpression: u8 = 43;
-    pub const kNewExpression: u8 = 44;
-    pub const kSequenceExpression: u8 = 45;
-    pub const kYieldExpression: u8 = 46;
-    pub const kAwaitExpression: u8 = 47;
-    pub const kTemplateLiteral: u8 = 48;
-    pub const kTaggedTemplateExpression: u8 = 49;
-    pub const kMetaProperty: u8 = 50;
-    pub const kImportExpression: u8 = 51;
-    pub const kChainExpression: u8 = 52;
-    pub const kSpreadElement: u8 = 53;
-    pub const kObjectPattern: u8 = 54;
-    pub const kArrayPattern: u8 = 55;
-    pub const kRestElement: u8 = 56;
-    pub const kAssignmentPattern: u8 = 57;
-    pub const kNativeCallExpression: u8 = 58;
-    pub const kProgram: u8 = 59;
-    pub const kVariableDeclarator: u8 = 60;
-    pub const kSwitchCase: u8 = 61;
-    pub const kCatchClause: u8 = 62;
-    pub const kProperty: u8 = 63;
-    pub const kClassBody: u8 = 64;
-    pub const kMethodDefinition: u8 = 65;
-    pub const kPropertyDefinition: u8 = 66;
-    pub const kStaticBlock: u8 = 67;
-    pub const kTemplateElement: u8 = 68;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MethodKind {
+    Constructor,
+    Method,
+    Get,
+    Set,
 }
 
-pub const kNumNodeKinds: i32 = 69;
-
-pub type UnaryOp = u8;
-pub mod unary_op {
-    pub const kMinus: u8 = 0;
-    pub const kPlus: u8 = 1;
-    pub const kNot: u8 = 2;
-    pub const kBitNot: u8 = 3;
-    pub const kTypeof: u8 = 4;
-    pub const kVoid: u8 = 5;
-    pub const kDelete: u8 = 6;
-}
-
-pub type UpdateOp = u8;
-pub mod update_op {
-    pub const kIncrement: u8 = 0;
-    pub const kDecrement: u8 = 1;
-}
-
-pub type BinaryOp = u8;
-pub mod binary_op {
-    pub const kEq: u8 = 0;
-    pub const kNotEq: u8 = 1;
-    pub const kStrictEq: u8 = 2;
-    pub const kStrictNotEq: u8 = 3;
-    pub const kLessThan: u8 = 4;
-    pub const kLessThanEq: u8 = 5;
-    pub const kGreaterThan: u8 = 6;
-    pub const kGreaterThanEq: u8 = 7;
-    pub const kShiftLeft: u8 = 8;
-    pub const kShiftRight: u8 = 9;
-    pub const kShiftRightLogical: u8 = 10;
-    pub const kAdd: u8 = 11;
-    pub const kSub: u8 = 12;
-    pub const kMul: u8 = 13;
-    pub const kDiv: u8 = 14;
-    pub const kMod: u8 = 15;
-    pub const kExp: u8 = 16;
-    pub const kBitOr: u8 = 17;
-    pub const kBitXor: u8 = 18;
-    pub const kBitAnd: u8 = 19;
-    pub const kIn: u8 = 20;
-    pub const kInstanceof: u8 = 21;
-}
-
-pub type LogicalOp = u8;
-pub mod logical_op {
-    pub const kOr: u8 = 0;
-    pub const kAnd: u8 = 1;
-    pub const kNullish: u8 = 2;
-}
-
-pub type AssignOp = u8;
-pub mod assign_op {
-    pub const kAssign: u8 = 0;
-    pub const kAddAssign: u8 = 1;
-    pub const kSubAssign: u8 = 2;
-    pub const kMulAssign: u8 = 3;
-    pub const kDivAssign: u8 = 4;
-    pub const kModAssign: u8 = 5;
-    pub const kExpAssign: u8 = 6;
-    pub const kShiftLeftAssign: u8 = 7;
-    pub const kShiftRightAssign: u8 = 8;
-    pub const kShiftRightLogicalAssign: u8 = 9;
-    pub const kBitOrAssign: u8 = 10;
-    pub const kBitXorAssign: u8 = 11;
-    pub const kBitAndAssign: u8 = 12;
-    pub const kOrAssign: u8 = 13;
-    pub const kAndAssign: u8 = 14;
-    pub const kNullishAssign: u8 = 15;
-}
-
-pub type VariableKind = u8;
-pub mod variable_kind {
-    pub const kVar: u8 = 0;
-    pub const kLet: u8 = 1;
-    pub const kConst: u8 = 2;
-    pub const kUsing: u8 = 3;
-    pub const kAwaitUsing: u8 = 4;
-}
-
-pub type PropertyKind = u8;
-pub mod property_kind {
-    pub const kInit: u8 = 0;
-    pub const kGet: u8 = 1;
-    pub const kSet: u8 = 2;
-}
-
-pub type MethodKind = u8;
-pub mod method_kind {
-    pub const kConstructor: u8 = 0;
-    pub const kMethod: u8 = 1;
-    pub const kGet: u8 = 2;
-    pub const kSet: u8 = 3;
-}
-
-pub type MetaPropertyKind = u8;
-pub mod meta_property_kind {
-    pub const kNewTarget: u8 = 0;
-    pub const kImportMeta: u8 = 1;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MetaPropertyKind {
+    NewTarget,
+    ImportMeta,
 }
 
 // ---------------------------------------------------------------------------
@@ -631,32 +276,32 @@ impl Node {
     pub unsafe fn new(k: NodeKind) -> Self { Self { kind: k, flags: 0, id: 0, start: -1, end: -1 } }
 
     #[inline]
-    pub unsafe fn Is<const N: u8>(self) -> bool { self.kind == N }
+    pub unsafe fn is<const N: u8>(self) -> bool { self.kind == NodeKind::node_kind(N) }
 
     #[inline]
-    pub unsafe fn As<T: Copy, const N: u8>(this: *mut Self) -> *mut T {
-        if (*this).kind == N { this as *mut T } else { std::ptr::null_mut::<T>() }
+    pub unsafe fn as_<T: Copy, const N: u8>(this: *mut Self) -> *mut T {
+        if (*this).kind == NodeKind::node_kind(N) { this as *mut T } else { std::ptr::null_mut::<T>() }
     }
 
     #[inline]
-    pub unsafe fn As_const<T: Copy, const N: u8>(this: *const Self) -> *const T {
-        if (*this).kind == N { this as *const T } else { std::ptr::null::<T>() }
+    pub unsafe fn as_const<T: Copy, const N: u8>(this: *const Self) -> *const T {
+        if (*this).kind == NodeKind::node_kind(N) { this as *const T } else { std::ptr::null::<T>() }
     }
 
     #[inline]
-    pub unsafe fn Cast<T: Copy>(this: *mut Self) -> *mut T { this as *mut T }
+    pub unsafe fn cast<T: Copy>(this: *mut Self) -> *mut T { this as *mut T }
 
     #[inline]
-    pub unsafe fn Cast_const<T: Copy>(this: *const Self) -> *const T { this as *const T }
+    pub unsafe fn cast_const<T: Copy>(this: *const Self) -> *const T { this as *const T }
 
     #[inline]
-    pub unsafe fn IsStatement(self) -> bool { IsStatementKind(self.kind) }
+    pub unsafe fn is_statement(self) -> bool { is_statement_kind(self.kind) }
 
     #[inline]
-    pub unsafe fn IsExpression(self) -> bool { IsExpressionKind(self.kind) }
+    pub unsafe fn is_expression(self) -> bool { is_expression_kind(self.kind) }
 
     #[inline]
-    pub unsafe fn kind_name(self) -> *const i8 { NodeKindName(self.kind) }
+    pub unsafe fn kind_name(self) -> *const i8 { node_kind_name(self.kind) }
 }
 
 #[repr(C)]
@@ -687,28 +332,59 @@ impl Expression {
 #[derive(Clone, Copy)]
 pub struct Program {
     pub base: Node,
-    pub body: __Cr_vector_Statement_ptr_35b77,
+    pub body: VectorStatementPtrAllocator,
     /// has a "use strict" directive
     pub strict: bool,
 }
 
+pub trait ConstructCopy: Sized {
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self);
+}
+
 impl Program {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Node) = (*p1).base;
-        __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_b7b0f(&raw mut (*this).body, &raw const (*p1).body);
+        VectorStatementPtrAllocator::construct_copy(&raw mut (*this).body, &raw const (*p1).body);
         (*this).strict = (*p1).strict;
     }
+}
 
+pub trait Destroy: Sized {
+    unsafe fn destroy(this: *mut Self);
+}
+
+impl Program {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_vector_Statement_ptr_35b77::__Cr_dtor_6810b(&raw mut (*this).body); }
+    pub unsafe fn destroy(this: *mut Self) { VectorStatementPtrAllocator::destroy(&raw mut (*this).body); }
+}
 
+impl ConstructCopy for Program {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { Program::construct_copy(this, p1) }
+}
+
+impl Destroy for Program {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Program::destroy(this) }
+}
+
+impl Program {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Node::new(node_kind::kProgram), body: __Cr_vector_Statement_ptr_35b77::new(), strict: false }
+        Self { base: Node::new(NodeKind::Program), body: VectorStatementPtrAllocator::new(), strict: false }
     }
 
-    pub const kKind: NodeKind = node_kind::kProgram;
+    pub const KIND: NodeKind = NodeKind::Program;
+}
+
+pub trait New_2: Sized {
+    unsafe fn new() -> Self;
+}
+
+impl New_2 for Program {
+    #[inline(always)]
+    unsafe fn new() -> Self { Program::new() }
 }
 
 // --- Statements ------------------------------------------------------------
@@ -720,7 +396,7 @@ pub struct ExpressionStatement {
     pub expression: *mut Expression,
     /// For directive prologue entries (e.g. "use strict"): the raw string
     /// literal text without quotes. Empty for ordinary statements.
-    pub directive: basic_string_view<i8, char_traits_i8>,
+    pub directive: basic_string_view<i8, CharTraitsI8>,
     pub is_directive: bool,
 }
 
@@ -728,39 +404,65 @@ impl ExpressionStatement {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Statement::new(node_kind::kExpressionStatement),
+            base: Statement::new(NodeKind::ExpressionStatement),
             expression: std::ptr::null_mut::<Expression>(),
-            directive: basic_string_view::<i8, char_traits_i8>::new(),
+            directive: basic_string_view::<i8, CharTraitsI8>::new(),
             is_directive: false,
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kExpressionStatement;
+    pub const KIND: NodeKind = NodeKind::ExpressionStatement;
+}
+
+pub trait New: Sized {
+    unsafe fn new() -> Self;
+}
+
+impl New for ExpressionStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { ExpressionStatement::new() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BlockStatement {
     pub base: Statement,
-    pub body: __Cr_vector_Statement_ptr_35b77,
+    pub body: VectorStatementPtrAllocator,
 }
 
 impl BlockStatement {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Statement) = (*p1).base;
-        __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_b7b0f(&raw mut (*this).body, &raw const (*p1).body);
+        VectorStatementPtrAllocator::construct_copy(&raw mut (*this).body, &raw const (*p1).body);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_vector_Statement_ptr_35b77::__Cr_dtor_6810b(&raw mut (*this).body); }
+    pub unsafe fn destroy(this: *mut Self) { VectorStatementPtrAllocator::destroy(&raw mut (*this).body); }
+}
 
+impl ConstructCopy for BlockStatement {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { BlockStatement::construct_copy(this, p1) }
+}
+
+impl Destroy for BlockStatement {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { BlockStatement::destroy(this) }
+}
+
+impl BlockStatement {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Statement::new(node_kind::kBlockStatement), body: __Cr_vector_Statement_ptr_35b77::new() }
+        Self { base: Statement::new(NodeKind::BlockStatement), body: VectorStatementPtrAllocator::new() }
     }
 
-    pub const kKind: NodeKind = node_kind::kBlockStatement;
+    pub const KIND: NodeKind = NodeKind::BlockStatement;
+}
+
+impl New_2 for BlockStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { BlockStatement::new() }
 }
 
 #[repr(C)]
@@ -771,9 +473,14 @@ pub struct EmptyStatement {
 
 impl EmptyStatement {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: Statement::new(node_kind::kEmptyStatement) } }
+    pub unsafe fn new() -> Self { Self { base: Statement::new(NodeKind::EmptyStatement) } }
 
-    pub const kKind: NodeKind = node_kind::kEmptyStatement;
+    pub const KIND: NodeKind = NodeKind::EmptyStatement;
+}
+
+impl New for EmptyStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { EmptyStatement::new() }
 }
 
 #[repr(C)]
@@ -784,9 +491,14 @@ pub struct DebuggerStatement {
 
 impl DebuggerStatement {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: Statement::new(node_kind::kDebuggerStatement) } }
+    pub unsafe fn new() -> Self { Self { base: Statement::new(NodeKind::DebuggerStatement) } }
 
-    pub const kKind: NodeKind = node_kind::kDebuggerStatement;
+    pub const KIND: NodeKind = NodeKind::DebuggerStatement;
+}
+
+impl New for DebuggerStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { DebuggerStatement::new() }
 }
 
 #[repr(C)]
@@ -801,11 +513,16 @@ impl WithStatement {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Statement::new(node_kind::kWithStatement),
+            base: Statement::new(NodeKind::WithStatement),
             object: std::ptr::null_mut::<Expression>(),
             body: std::ptr::null_mut::<Statement>(),
         }
     }
+}
+
+impl New for WithStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { WithStatement::new() }
 }
 
 #[repr(C)]
@@ -819,10 +536,15 @@ pub struct ReturnStatement {
 impl ReturnStatement {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Statement::new(node_kind::kReturnStatement), argument: std::ptr::null_mut::<Expression>() }
+        Self { base: Statement::new(NodeKind::ReturnStatement), argument: std::ptr::null_mut::<Expression>() }
     }
 
-    pub const kKind: NodeKind = node_kind::kReturnStatement;
+    pub const KIND: NodeKind = NodeKind::ReturnStatement;
+}
+
+impl New for ReturnStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { ReturnStatement::new() }
 }
 
 #[repr(C)]
@@ -837,11 +559,16 @@ impl LabeledStatement {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Statement::new(node_kind::kLabeledStatement),
+            base: Statement::new(NodeKind::LabeledStatement),
             label: std::ptr::null_mut::<Identifier>(),
             body: std::ptr::null_mut::<Statement>(),
         }
     }
+}
+
+impl New for LabeledStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { LabeledStatement::new() }
 }
 
 #[repr(C)]
@@ -855,10 +582,15 @@ pub struct BreakStatement {
 impl BreakStatement {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Statement::new(node_kind::kBreakStatement), label: std::ptr::null_mut::<Identifier>() }
+        Self { base: Statement::new(NodeKind::BreakStatement), label: std::ptr::null_mut::<Identifier>() }
     }
 
-    pub const kKind: NodeKind = node_kind::kBreakStatement;
+    pub const KIND: NodeKind = NodeKind::BreakStatement;
+}
+
+impl New for BreakStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { BreakStatement::new() }
 }
 
 #[repr(C)]
@@ -872,10 +604,15 @@ pub struct ContinueStatement {
 impl ContinueStatement {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Statement::new(node_kind::kContinueStatement), label: std::ptr::null_mut::<Identifier>() }
+        Self { base: Statement::new(NodeKind::ContinueStatement), label: std::ptr::null_mut::<Identifier>() }
     }
 
-    pub const kKind: NodeKind = node_kind::kContinueStatement;
+    pub const KIND: NodeKind = NodeKind::ContinueStatement;
+}
+
+impl New for ContinueStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { ContinueStatement::new() }
 }
 
 #[repr(C)]
@@ -892,14 +629,19 @@ impl IfStatement {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Statement::new(node_kind::kIfStatement),
+            base: Statement::new(NodeKind::IfStatement),
             test: std::ptr::null_mut::<Expression>(),
             consequent: std::ptr::null_mut::<Statement>(),
             alternate: std::ptr::null_mut::<Statement>(),
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kIfStatement;
+    pub const KIND: NodeKind = NodeKind::IfStatement;
+}
+
+impl New for IfStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { IfStatement::new() }
 }
 
 #[repr(C)]
@@ -908,30 +650,45 @@ pub struct SwitchCase {
     pub base: Node,
     /// nullptr for `default:`
     pub test: *mut Expression,
-    pub consequent: __Cr_vector_Statement_ptr_35b77,
+    pub consequent: VectorStatementPtrAllocator,
 }
 
 impl SwitchCase {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Node) = (*p1).base;
         (*this).test = (*p1).test;
-        __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_b7b0f(&raw mut (*this).consequent, &raw const (*p1).consequent);
+        VectorStatementPtrAllocator::construct_copy(&raw mut (*this).consequent, &raw const (*p1).consequent);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_vector_Statement_ptr_35b77::__Cr_dtor_6810b(&raw mut (*this).consequent);
-    }
+    pub unsafe fn destroy(this: *mut Self) { VectorStatementPtrAllocator::destroy(&raw mut (*this).consequent); }
+}
 
+impl ConstructCopy for SwitchCase {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { SwitchCase::construct_copy(this, p1) }
+}
+
+impl Destroy for SwitchCase {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { SwitchCase::destroy(this) }
+}
+
+impl SwitchCase {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Node::new(node_kind::kSwitchCase),
+            base: Node::new(NodeKind::SwitchCase),
             test: std::ptr::null_mut::<Expression>(),
-            consequent: __Cr_vector_Statement_ptr_35b77::new(),
+            consequent: VectorStatementPtrAllocator::new(),
         }
     }
+}
+
+impl New_2 for SwitchCase {
+    #[inline(always)]
+    unsafe fn new() -> Self { SwitchCase::new() }
 }
 
 #[repr(C)]
@@ -939,28 +696,45 @@ impl SwitchCase {
 pub struct SwitchStatement {
     pub base: Statement,
     pub discriminant: *mut Expression,
-    pub cases: vector_SwitchCase_ptr,
+    pub cases: VectorSwitchCase,
 }
 
 impl SwitchStatement {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Statement) = (*p1).base;
         (*this).discriminant = (*p1).discriminant;
-        vector_SwitchCase_ptr::__Cr_ctor_T_b7b0f(&raw mut (*this).cases, &raw const (*p1).cases);
+        VectorSwitchCase::construct_copy(&raw mut (*this).cases, &raw const (*p1).cases);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_SwitchCase_ptr::__Cr_dtor_6810b(&raw mut (*this).cases); }
+    pub unsafe fn destroy(this: *mut Self) { VectorSwitchCase::destroy(&raw mut (*this).cases); }
+}
 
+impl ConstructCopy for SwitchStatement {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { SwitchStatement::construct_copy(this, p1) }
+}
+
+impl Destroy for SwitchStatement {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { SwitchStatement::destroy(this) }
+}
+
+impl SwitchStatement {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Statement::new(node_kind::kSwitchStatement),
+            base: Statement::new(NodeKind::SwitchStatement),
             discriminant: std::ptr::null_mut::<Expression>(),
-            cases: vector_SwitchCase_ptr::new(),
+            cases: VectorSwitchCase::new(),
         }
     }
+}
+
+impl New_2 for SwitchStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { SwitchStatement::new() }
 }
 
 #[repr(C)]
@@ -973,8 +747,13 @@ pub struct ThrowStatement {
 impl ThrowStatement {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Statement::new(node_kind::kThrowStatement), argument: std::ptr::null_mut::<Expression>() }
+        Self { base: Statement::new(NodeKind::ThrowStatement), argument: std::ptr::null_mut::<Expression>() }
     }
+}
+
+impl New for ThrowStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { ThrowStatement::new() }
 }
 
 #[repr(C)]
@@ -990,11 +769,16 @@ impl CatchClause {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Node::new(node_kind::kCatchClause),
+            base: Node::new(NodeKind::CatchClause),
             param: std::ptr::null_mut::<Expression>(),
             body: std::ptr::null_mut::<BlockStatement>(),
         }
     }
+}
+
+impl New for CatchClause {
+    #[inline(always)]
+    unsafe fn new() -> Self { CatchClause::new() }
 }
 
 #[repr(C)]
@@ -1012,14 +796,19 @@ impl TryStatement {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Statement::new(node_kind::kTryStatement),
+            base: Statement::new(NodeKind::TryStatement),
             block: std::ptr::null_mut::<BlockStatement>(),
             handler: std::ptr::null_mut::<CatchClause>(),
             finalizer: std::ptr::null_mut::<BlockStatement>(),
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kTryStatement;
+    pub const KIND: NodeKind = NodeKind::TryStatement;
+}
+
+impl New for TryStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { TryStatement::new() }
 }
 
 #[repr(C)]
@@ -1034,13 +823,18 @@ impl WhileStatement {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Statement::new(node_kind::kWhileStatement),
+            base: Statement::new(NodeKind::WhileStatement),
             test: std::ptr::null_mut::<Expression>(),
             body: std::ptr::null_mut::<Statement>(),
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kWhileStatement;
+    pub const KIND: NodeKind = NodeKind::WhileStatement;
+}
+
+impl New for WhileStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { WhileStatement::new() }
 }
 
 #[repr(C)]
@@ -1055,11 +849,16 @@ impl DoWhileStatement {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Statement::new(node_kind::kDoWhileStatement),
+            base: Statement::new(NodeKind::DoWhileStatement),
             body: std::ptr::null_mut::<Statement>(),
             test: std::ptr::null_mut::<Expression>(),
         }
     }
+}
+
+impl New for DoWhileStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { DoWhileStatement::new() }
 }
 
 #[repr(C)]
@@ -1079,7 +878,7 @@ impl ForStatement {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Statement::new(node_kind::kForStatement),
+            base: Statement::new(NodeKind::ForStatement),
             init: std::ptr::null_mut::<Node>(),
             test: std::ptr::null_mut::<Expression>(),
             update: std::ptr::null_mut::<Expression>(),
@@ -1087,7 +886,12 @@ impl ForStatement {
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kForStatement;
+    pub const KIND: NodeKind = NodeKind::ForStatement;
+}
+
+impl New for ForStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { ForStatement::new() }
 }
 
 #[repr(C)]
@@ -1104,14 +908,19 @@ impl ForInStatement {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Statement::new(node_kind::kForInStatement),
+            base: Statement::new(NodeKind::ForInStatement),
             left: std::ptr::null_mut::<Node>(),
             right: std::ptr::null_mut::<Expression>(),
             body: std::ptr::null_mut::<Statement>(),
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kForInStatement;
+    pub const KIND: NodeKind = NodeKind::ForInStatement;
+}
+
+impl New for ForInStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { ForInStatement::new() }
 }
 
 #[repr(C)]
@@ -1128,7 +937,7 @@ impl ForOfStatement {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Statement::new(node_kind::kForOfStatement),
+            base: Statement::new(NodeKind::ForOfStatement),
             left: std::ptr::null_mut::<Node>(),
             right: std::ptr::null_mut::<Expression>(),
             body: std::ptr::null_mut::<Statement>(),
@@ -1136,7 +945,12 @@ impl ForOfStatement {
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kForOfStatement;
+    pub const KIND: NodeKind = NodeKind::ForOfStatement;
+}
+
+impl New for ForOfStatement {
+    #[inline(always)]
+    unsafe fn new() -> Self { ForOfStatement::new() }
 }
 
 /// Fields shared by all function-like nodes. Not a Node itself.
@@ -1146,7 +960,7 @@ pub struct FunctionData {
     /// nullable (not Node::id)
     pub name: *mut Identifier,
     /// Identifier / patterns / RestElement
-    pub params: __Cr_vector_Expression_ptr_1a37f,
+    pub params: VectorExpressionPtrAllocator,
     /// nullptr for concise arrow bodies
     pub body: *mut BlockStatement,
     /// concise arrow body
@@ -1163,7 +977,7 @@ impl FunctionData {
     pub unsafe fn new() -> Self {
         Self {
             name: std::ptr::null_mut::<Identifier>(),
-            params: __Cr_vector_Expression_ptr_1a37f::new(),
+            params: VectorExpressionPtrAllocator::new(),
             body: std::ptr::null_mut::<BlockStatement>(),
             expression_body: std::ptr::null_mut::<Expression>(),
             is_async: false,
@@ -1174,9 +988,9 @@ impl FunctionData {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         (*this).name = (*p1).name;
-        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_b7b0f(&raw mut (*this).params, &raw const (*p1).params);
+        VectorExpressionPtrAllocator::construct_copy(&raw mut (*this).params, &raw const (*p1).params);
         (*this).body = (*p1).body;
         (*this).expression_body = (*p1).expression_body;
         (*this).is_async = (*p1).is_async;
@@ -1186,32 +1000,49 @@ impl FunctionData {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_vector_Expression_ptr_1a37f::__Cr_dtor_6810b(&raw mut (*this).params); }
+    pub unsafe fn destroy(this: *mut Self) { VectorExpressionPtrAllocator::destroy(&raw mut (*this).params); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionDeclaration {
-    pub base_Statement: Statement,
-    pub base_FunctionData: FunctionData,
+    pub base_statement: Statement,
+    pub base_function_data: FunctionData,
 }
 
 impl FunctionDeclaration {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        *(this as *mut Statement) = (*p1).base_Statement;
-        FunctionData::ctor(&raw mut (*this).base_FunctionData, &raw const (*p1).base_FunctionData);
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        *(this as *mut Statement) = (*p1).base_statement;
+        FunctionData::construct_copy(&raw mut (*this).base_function_data, &raw const (*p1).base_function_data);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { FunctionData::dtor(&raw mut (*this).base_FunctionData); }
+    pub unsafe fn destroy(this: *mut Self) { FunctionData::destroy(&raw mut (*this).base_function_data); }
+}
 
+impl ConstructCopy for FunctionDeclaration {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { FunctionDeclaration::construct_copy(this, p1) }
+}
+
+impl Destroy for FunctionDeclaration {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { FunctionDeclaration::destroy(this) }
+}
+
+impl FunctionDeclaration {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base_Statement: Statement::new(node_kind::kFunctionDeclaration), base_FunctionData: FunctionData::new() }
+        Self { base_statement: Statement::new(NodeKind::FunctionDeclaration), base_function_data: FunctionData::new() }
     }
 
-    pub const kKind: NodeKind = node_kind::kFunctionDeclaration;
+    pub const KIND: NodeKind = NodeKind::FunctionDeclaration;
+}
+
+impl New_2 for FunctionDeclaration {
+    #[inline(always)]
+    unsafe fn new() -> Self { FunctionDeclaration::new() }
 }
 
 #[repr(C)]
@@ -1228,13 +1059,18 @@ impl VariableDeclarator {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Node::new(node_kind::kVariableDeclarator),
+            base: Node::new(NodeKind::VariableDeclarator),
             target: std::ptr::null_mut::<Expression>(),
             init: std::ptr::null_mut::<Expression>(),
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kVariableDeclarator;
+    pub const KIND: NodeKind = NodeKind::VariableDeclarator;
+}
+
+impl New for VariableDeclarator {
+    #[inline(always)]
+    unsafe fn new() -> Self { VariableDeclarator::new() }
 }
 
 #[repr(C)]
@@ -1242,32 +1078,47 @@ impl VariableDeclarator {
 pub struct VariableDeclaration {
     pub base: Statement,
     pub declaration_kind: VariableKind,
-    pub declarations: vector_VariableDeclarator_ptr,
+    pub declarations: VectorVariableDeclarator,
 }
 
 impl VariableDeclaration {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Statement) = (*p1).base;
         (*this).declaration_kind = (*p1).declaration_kind;
-        vector_VariableDeclarator_ptr::__Cr_ctor_T_b7b0f(&raw mut (*this).declarations, &raw const (*p1).declarations);
+        VectorVariableDeclarator::construct_copy(&raw mut (*this).declarations, &raw const (*p1).declarations);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_VariableDeclarator_ptr::__Cr_dtor_6810b(&raw mut (*this).declarations);
-    }
+    pub unsafe fn destroy(this: *mut Self) { VectorVariableDeclarator::destroy(&raw mut (*this).declarations); }
+}
 
+impl ConstructCopy for VariableDeclaration {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { VariableDeclaration::construct_copy(this, p1) }
+}
+
+impl Destroy for VariableDeclaration {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { VariableDeclaration::destroy(this) }
+}
+
+impl VariableDeclaration {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Statement::new(node_kind::kVariableDeclaration),
-            declaration_kind: variable_kind::kVar,
-            declarations: vector_VariableDeclarator_ptr::new(),
+            base: Statement::new(NodeKind::VariableDeclaration),
+            declaration_kind: VariableKind::Var,
+            declarations: VectorVariableDeclarator::new(),
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kVariableDeclaration;
+    pub const KIND: NodeKind = NodeKind::VariableDeclaration;
+}
+
+impl New_2 for VariableDeclaration {
+    #[inline(always)]
+    unsafe fn new() -> Self { VariableDeclaration::new() }
 }
 
 /// Fields shared by class declarations and expressions.
@@ -1295,17 +1146,22 @@ impl ClassData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassDeclaration {
-    pub base_Statement: Statement,
-    pub base_ClassData: ClassData,
+    pub base_statement: Statement,
+    pub base_class_data: ClassData,
 }
 
 impl ClassDeclaration {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base_Statement: Statement::new(node_kind::kClassDeclaration), base_ClassData: ClassData::new() }
+        Self { base_statement: Statement::new(NodeKind::ClassDeclaration), base_class_data: ClassData::new() }
     }
 
-    pub const kKind: NodeKind = node_kind::kClassDeclaration;
+    pub const KIND: NodeKind = NodeKind::ClassDeclaration;
+}
+
+impl New for ClassDeclaration {
+    #[inline(always)]
+    unsafe fn new() -> Self { ClassDeclaration::new() }
 }
 
 // --- Expressions -----------------------------------------------------------
@@ -1315,16 +1171,21 @@ impl ClassDeclaration {
 pub struct Identifier {
     pub base: Expression,
     /// cooked (escapes resolved), UTF-8
-    pub name: basic_string_view<i8, char_traits_i8>,
+    pub name: basic_string_view<i8, CharTraitsI8>,
 }
 
 impl Identifier {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Expression::new(node_kind::kIdentifier), name: basic_string_view::<i8, char_traits_i8>::new() }
+        Self { base: Expression::new(NodeKind::Identifier), name: basic_string_view::<i8, CharTraitsI8>::new() }
     }
 
-    pub const kKind: NodeKind = node_kind::kIdentifier;
+    pub const KIND: NodeKind = NodeKind::Identifier;
+}
+
+impl New for Identifier {
+    #[inline(always)]
+    unsafe fn new() -> Self { Identifier::new() }
 }
 
 #[repr(C)]
@@ -1332,19 +1193,21 @@ impl Identifier {
 pub struct PrivateIdentifier {
     pub base: Expression,
     /// without the leading '#'
-    pub name: basic_string_view<i8, char_traits_i8>,
+    pub name: basic_string_view<i8, CharTraitsI8>,
 }
 
 impl PrivateIdentifier {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            base: Expression::new(node_kind::kPrivateIdentifier),
-            name: basic_string_view::<i8, char_traits_i8>::new(),
-        }
+        Self { base: Expression::new(NodeKind::PrivateIdentifier), name: basic_string_view::<i8, CharTraitsI8>::new() }
     }
 
-    pub const kKind: NodeKind = node_kind::kPrivateIdentifier;
+    pub const KIND: NodeKind = NodeKind::PrivateIdentifier;
+}
+
+impl New for PrivateIdentifier {
+    #[inline(always)]
+    unsafe fn new() -> Self { PrivateIdentifier::new() }
 }
 
 #[repr(C)]
@@ -1355,7 +1218,12 @@ pub struct NullLiteral {
 
 impl NullLiteral {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: Expression::new(node_kind::kNullLiteral) } }
+    pub unsafe fn new() -> Self { Self { base: Expression::new(NodeKind::NullLiteral) } }
+}
+
+impl New for NullLiteral {
+    #[inline(always)]
+    unsafe fn new() -> Self { NullLiteral::new() }
 }
 
 #[repr(C)]
@@ -1367,7 +1235,12 @@ pub struct BooleanLiteral {
 
 impl BooleanLiteral {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: Expression::new(node_kind::kBooleanLiteral), value: false } }
+    pub unsafe fn new() -> Self { Self { base: Expression::new(NodeKind::BooleanLiteral), value: false } }
+}
+
+impl New for BooleanLiteral {
+    #[inline(always)]
+    unsafe fn new() -> Self { BooleanLiteral::new() }
 }
 
 #[repr(C)]
@@ -1376,20 +1249,25 @@ pub struct NumericLiteral {
     pub base: Expression,
     pub value: f64,
     /// source text when parsed, empty when synthesized
-    pub raw: basic_string_view<i8, char_traits_i8>,
+    pub raw: basic_string_view<i8, CharTraitsI8>,
 }
 
 impl NumericLiteral {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kNumericLiteral),
+            base: Expression::new(NodeKind::NumericLiteral),
             value: 0.0,
-            raw: basic_string_view::<i8, char_traits_i8>::new(),
+            raw: basic_string_view::<i8, CharTraitsI8>::new(),
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kNumericLiteral;
+    pub const KIND: NodeKind = NodeKind::NumericLiteral;
+}
+
+impl New for NumericLiteral {
+    #[inline(always)]
+    unsafe fn new() -> Self { NumericLiteral::new() }
 }
 
 #[repr(C)]
@@ -1397,14 +1275,19 @@ impl NumericLiteral {
 pub struct BigIntLiteral {
     pub base: Expression,
     /// including the trailing 'n'
-    pub raw: basic_string_view<i8, char_traits_i8>,
+    pub raw: basic_string_view<i8, CharTraitsI8>,
 }
 
 impl BigIntLiteral {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Expression::new(node_kind::kBigIntLiteral), raw: basic_string_view::<i8, char_traits_i8>::new() }
+        Self { base: Expression::new(NodeKind::BigIntLiteral), raw: basic_string_view::<i8, CharTraitsI8>::new() }
     }
+}
+
+impl New for BigIntLiteral {
+    #[inline(always)]
+    unsafe fn new() -> Self { BigIntLiteral::new() }
 }
 
 #[repr(C)]
@@ -1414,47 +1297,73 @@ pub struct StringLiteral {
     /// cooked, WTF-8 (lone surrogates encoded as 3 bytes)
     pub value: basic_string<i8>,
     /// source text including quotes, or empty
-    pub raw: basic_string_view<i8, char_traits_i8>,
+    pub raw: basic_string_view<i8, CharTraitsI8>,
 }
 
 impl StringLiteral {
     #[inline]
-    pub unsafe fn ctor_StringLiteral_ref(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Expression) = (*p1).base;
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).value, &raw const (*p1).value);
+        <basic_string<i8>>::construct_copy(&raw mut (*this).value, &raw const (*p1).value);
         (*this).raw = (*p1).raw;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).value); }
+    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).value); }
+}
 
+impl ConstructCopy for StringLiteral {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { StringLiteral::construct_copy(this, p1) }
+}
+
+impl Destroy for StringLiteral {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { StringLiteral::destroy(this) }
+}
+
+impl StringLiteral {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        *(this as *mut Expression) = Expression::new(node_kind::kStringLiteral);
-        <basic_string<i8>>::ctor(&raw mut (*this).value);
-        (*this).raw = basic_string_view::<i8, char_traits_i8>::new();
+    pub unsafe fn construct(this: *mut Self) {
+        *(this as *mut Expression) = Expression::new(NodeKind::StringLiteral);
+        <basic_string<i8>>::construct(&raw mut (*this).value);
+        (*this).raw = basic_string_view::<i8, CharTraitsI8>::new();
     }
 
-    pub const kKind: NodeKind = node_kind::kStringLiteral;
+    pub const KIND: NodeKind = NodeKind::StringLiteral;
+}
+
+pub trait Construct: Sized {
+    unsafe fn construct(this: *mut Self);
+}
+
+impl Construct for StringLiteral {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { StringLiteral::construct(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpLiteral {
     pub base: Expression,
-    pub pattern: basic_string_view<i8, char_traits_i8>,
-    pub regexp_flags: basic_string_view<i8, char_traits_i8>,
+    pub pattern: basic_string_view<i8, CharTraitsI8>,
+    pub regexp_flags: basic_string_view<i8, CharTraitsI8>,
 }
 
 impl RegExpLiteral {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kRegExpLiteral),
-            pattern: basic_string_view::<i8, char_traits_i8>::new(),
-            regexp_flags: basic_string_view::<i8, char_traits_i8>::new(),
+            base: Expression::new(NodeKind::RegExpLiteral),
+            pattern: basic_string_view::<i8, CharTraitsI8>::new(),
+            regexp_flags: basic_string_view::<i8, CharTraitsI8>::new(),
         }
     }
+}
+
+impl New for RegExpLiteral {
+    #[inline(always)]
+    unsafe fn new() -> Self { RegExpLiteral::new() }
 }
 
 #[repr(C)]
@@ -1465,9 +1374,14 @@ pub struct ThisExpression {
 
 impl ThisExpression {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: Expression::new(node_kind::kThisExpression) } }
+    pub unsafe fn new() -> Self { Self { base: Expression::new(NodeKind::ThisExpression) } }
 
-    pub const kKind: NodeKind = node_kind::kThisExpression;
+    pub const KIND: NodeKind = NodeKind::ThisExpression;
+}
+
+impl New for ThisExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { ThisExpression::new() }
 }
 
 #[repr(C)]
@@ -1478,9 +1392,14 @@ pub struct Super {
 
 impl Super {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: Expression::new(node_kind::kSuper) } }
+    pub unsafe fn new() -> Self { Self { base: Expression::new(NodeKind::Super) } }
 
-    pub const kKind: NodeKind = node_kind::kSuper;
+    pub const KIND: NodeKind = NodeKind::Super;
+}
+
+impl New for Super {
+    #[inline(always)]
+    unsafe fn new() -> Self { Super::new() }
 }
 
 #[repr(C)]
@@ -1488,27 +1407,42 @@ impl Super {
 pub struct ArrayExpression {
     pub base: Expression,
     /// nullptr entries are holes
-    pub elements: __Cr_vector_Expression_ptr_1a37f,
+    pub elements: VectorExpressionPtrAllocator,
 }
 
 impl ArrayExpression {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Expression) = (*p1).base;
-        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_b7b0f(&raw mut (*this).elements, &raw const (*p1).elements);
+        VectorExpressionPtrAllocator::construct_copy(&raw mut (*this).elements, &raw const (*p1).elements);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_vector_Expression_ptr_1a37f::__Cr_dtor_6810b(&raw mut (*this).elements);
-    }
+    pub unsafe fn destroy(this: *mut Self) { VectorExpressionPtrAllocator::destroy(&raw mut (*this).elements); }
+}
 
+impl ConstructCopy for ArrayExpression {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { ArrayExpression::construct_copy(this, p1) }
+}
+
+impl Destroy for ArrayExpression {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ArrayExpression::destroy(this) }
+}
+
+impl ArrayExpression {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Expression::new(node_kind::kArrayExpression), elements: __Cr_vector_Expression_ptr_1a37f::new() }
+        Self { base: Expression::new(NodeKind::ArrayExpression), elements: VectorExpressionPtrAllocator::new() }
     }
 
-    pub const kKind: NodeKind = node_kind::kArrayExpression;
+    pub const KIND: NodeKind = NodeKind::ArrayExpression;
+}
+
+impl New_2 for ArrayExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { ArrayExpression::new() }
 }
 
 #[repr(C)]
@@ -1530,17 +1464,22 @@ impl Property {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Node::new(node_kind::kProperty),
+            base: Node::new(NodeKind::Property),
             key: std::ptr::null_mut::<Expression>(),
             value: std::ptr::null_mut::<Expression>(),
-            property_kind: property_kind::kInit,
+            property_kind: PropertyKind::Init,
             computed: false,
             shorthand: false,
             method: false,
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kProperty;
+    pub const KIND: NodeKind = NodeKind::Property;
+}
+
+impl New for Property {
+    #[inline(always)]
+    unsafe fn new() -> Self { Property::new() }
 }
 
 #[repr(C)]
@@ -1548,97 +1487,150 @@ impl Property {
 pub struct ObjectExpression {
     pub base: Expression,
     /// Property or SpreadElement
-    pub properties: __Cr_vector_Node_ptr_bfb49,
+    pub properties: VectorNodePtrAllocator,
 }
 
 impl ObjectExpression {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Expression) = (*p1).base;
-        __Cr_vector_Node_ptr_bfb49::__Cr_ctor_T_b7b0f(&raw mut (*this).properties, &raw const (*p1).properties);
+        VectorNodePtrAllocator::construct_copy(&raw mut (*this).properties, &raw const (*p1).properties);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_vector_Node_ptr_bfb49::__Cr_dtor_6810b(&raw mut (*this).properties); }
+    pub unsafe fn destroy(this: *mut Self) { VectorNodePtrAllocator::destroy(&raw mut (*this).properties); }
+}
 
+impl ConstructCopy for ObjectExpression {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { ObjectExpression::construct_copy(this, p1) }
+}
+
+impl Destroy for ObjectExpression {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ObjectExpression::destroy(this) }
+}
+
+impl ObjectExpression {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Expression::new(node_kind::kObjectExpression), properties: __Cr_vector_Node_ptr_bfb49::new() }
+        Self { base: Expression::new(NodeKind::ObjectExpression), properties: VectorNodePtrAllocator::new() }
     }
 
-    pub const kKind: NodeKind = node_kind::kObjectExpression;
+    pub const KIND: NodeKind = NodeKind::ObjectExpression;
+}
+
+impl New_2 for ObjectExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { ObjectExpression::new() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionExpression {
-    pub base_Expression: Expression,
-    pub base_FunctionData: FunctionData,
+    pub base_expression: Expression,
+    pub base_function_data: FunctionData,
 }
 
 impl FunctionExpression {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        *(this as *mut Expression) = (*p1).base_Expression;
-        FunctionData::ctor(&raw mut (*this).base_FunctionData, &raw const (*p1).base_FunctionData);
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        *(this as *mut Expression) = (*p1).base_expression;
+        FunctionData::construct_copy(&raw mut (*this).base_function_data, &raw const (*p1).base_function_data);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { FunctionData::dtor(&raw mut (*this).base_FunctionData); }
+    pub unsafe fn destroy(this: *mut Self) { FunctionData::destroy(&raw mut (*this).base_function_data); }
+}
 
+impl ConstructCopy for FunctionExpression {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { FunctionExpression::construct_copy(this, p1) }
+}
+
+impl Destroy for FunctionExpression {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { FunctionExpression::destroy(this) }
+}
+
+impl FunctionExpression {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            base_Expression: Expression::new(node_kind::kFunctionExpression),
-            base_FunctionData: FunctionData::new(),
-        }
+        Self { base_expression: Expression::new(NodeKind::FunctionExpression), base_function_data: FunctionData::new() }
     }
 
-    pub const kKind: NodeKind = node_kind::kFunctionExpression;
+    pub const KIND: NodeKind = NodeKind::FunctionExpression;
+}
+
+impl New_2 for FunctionExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { FunctionExpression::new() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrowFunctionExpression {
-    pub base_Expression: Expression,
-    pub base_FunctionData: FunctionData,
+    pub base_expression: Expression,
+    pub base_function_data: FunctionData,
 }
 
 impl ArrowFunctionExpression {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        *(this as *mut Expression) = (*p1).base_Expression;
-        FunctionData::ctor(&raw mut (*this).base_FunctionData, &raw const (*p1).base_FunctionData);
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        *(this as *mut Expression) = (*p1).base_expression;
+        FunctionData::construct_copy(&raw mut (*this).base_function_data, &raw const (*p1).base_function_data);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { FunctionData::dtor(&raw mut (*this).base_FunctionData); }
+    pub unsafe fn destroy(this: *mut Self) { FunctionData::destroy(&raw mut (*this).base_function_data); }
+}
 
+impl ConstructCopy for ArrowFunctionExpression {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { ArrowFunctionExpression::construct_copy(this, p1) }
+}
+
+impl Destroy for ArrowFunctionExpression {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ArrowFunctionExpression::destroy(this) }
+}
+
+impl ArrowFunctionExpression {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base_Expression: Expression::new(node_kind::kArrowFunctionExpression),
-            base_FunctionData: FunctionData::new(),
+            base_expression: Expression::new(NodeKind::ArrowFunctionExpression),
+            base_function_data: FunctionData::new(),
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kArrowFunctionExpression;
+    pub const KIND: NodeKind = NodeKind::ArrowFunctionExpression;
+}
+
+impl New_2 for ArrowFunctionExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { ArrowFunctionExpression::new() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassExpression {
-    pub base_Expression: Expression,
-    pub base_ClassData: ClassData,
+    pub base_expression: Expression,
+    pub base_class_data: ClassData,
 }
 
 impl ClassExpression {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base_Expression: Expression::new(node_kind::kClassExpression), base_ClassData: ClassData::new() }
+        Self { base_expression: Expression::new(NodeKind::ClassExpression), base_class_data: ClassData::new() }
     }
 
-    pub const kKind: NodeKind = node_kind::kClassExpression;
+    pub const KIND: NodeKind = NodeKind::ClassExpression;
+}
+
+impl New for ClassExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { ClassExpression::new() }
 }
 
 #[repr(C)]
@@ -1653,13 +1645,18 @@ impl UnaryExpression {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kUnaryExpression),
-            op: unary_op::kMinus,
+            base: Expression::new(NodeKind::UnaryExpression),
+            op: UnaryOp::Minus,
             argument: std::ptr::null_mut::<Expression>(),
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kUnaryExpression;
+    pub const KIND: NodeKind = NodeKind::UnaryExpression;
+}
+
+impl New for UnaryExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { UnaryExpression::new() }
 }
 
 #[repr(C)]
@@ -1675,14 +1672,19 @@ impl UpdateExpression {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kUpdateExpression),
-            op: update_op::kIncrement,
+            base: Expression::new(NodeKind::UpdateExpression),
+            op: UpdateOp::Increment,
             prefix: false,
             argument: std::ptr::null_mut::<Expression>(),
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kUpdateExpression;
+    pub const KIND: NodeKind = NodeKind::UpdateExpression;
+}
+
+impl New for UpdateExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { UpdateExpression::new() }
 }
 
 #[repr(C)]
@@ -1699,14 +1701,19 @@ impl BinaryExpression {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kBinaryExpression),
-            op: binary_op::kAdd,
+            base: Expression::new(NodeKind::BinaryExpression),
+            op: BinaryOp::Add,
             left: std::ptr::null_mut::<Expression>(),
             right: std::ptr::null_mut::<Expression>(),
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kBinaryExpression;
+    pub const KIND: NodeKind = NodeKind::BinaryExpression;
+}
+
+impl New for BinaryExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { BinaryExpression::new() }
 }
 
 #[repr(C)]
@@ -1722,14 +1729,19 @@ impl LogicalExpression {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kLogicalExpression),
-            op: logical_op::kAnd,
+            base: Expression::new(NodeKind::LogicalExpression),
+            op: LogicalOp::And,
             left: std::ptr::null_mut::<Expression>(),
             right: std::ptr::null_mut::<Expression>(),
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kLogicalExpression;
+    pub const KIND: NodeKind = NodeKind::LogicalExpression;
+}
+
+impl New for LogicalExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { LogicalExpression::new() }
 }
 
 #[repr(C)]
@@ -1746,14 +1758,19 @@ impl AssignmentExpression {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kAssignmentExpression),
-            op: assign_op::kAssign,
+            base: Expression::new(NodeKind::AssignmentExpression),
+            op: AssignOp::Assign,
             left: std::ptr::null_mut::<Expression>(),
             right: std::ptr::null_mut::<Expression>(),
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kAssignmentExpression;
+    pub const KIND: NodeKind = NodeKind::AssignmentExpression;
+}
+
+impl New for AssignmentExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { AssignmentExpression::new() }
 }
 
 #[repr(C)]
@@ -1773,7 +1790,7 @@ impl MemberExpression {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kMemberExpression),
+            base: Expression::new(NodeKind::MemberExpression),
             object: std::ptr::null_mut::<Expression>(),
             property: std::ptr::null_mut::<Expression>(),
             computed: false,
@@ -1781,7 +1798,12 @@ impl MemberExpression {
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kMemberExpression;
+    pub const KIND: NodeKind = NodeKind::MemberExpression;
+}
+
+impl New for MemberExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { MemberExpression::new() }
 }
 
 #[repr(C)]
@@ -1797,12 +1819,17 @@ impl ConditionalExpression {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kConditionalExpression),
+            base: Expression::new(NodeKind::ConditionalExpression),
             test: std::ptr::null_mut::<Expression>(),
             consequent: std::ptr::null_mut::<Expression>(),
             alternate: std::ptr::null_mut::<Expression>(),
         }
     }
+}
+
+impl New for ConditionalExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { ConditionalExpression::new() }
 }
 
 #[repr(C)]
@@ -1812,36 +1839,51 @@ pub struct CallExpression {
     /// may be Super
     pub callee: *mut Expression,
     /// SpreadElement allowed
-    pub arguments: __Cr_vector_Expression_ptr_1a37f,
+    pub arguments: VectorExpressionPtrAllocator,
     /// `f?.()`
     pub optional: bool,
 }
 
 impl CallExpression {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Expression) = (*p1).base;
         (*this).callee = (*p1).callee;
-        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_b7b0f(&raw mut (*this).arguments, &raw const (*p1).arguments);
+        VectorExpressionPtrAllocator::construct_copy(&raw mut (*this).arguments, &raw const (*p1).arguments);
         (*this).optional = (*p1).optional;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_vector_Expression_ptr_1a37f::__Cr_dtor_6810b(&raw mut (*this).arguments);
-    }
+    pub unsafe fn destroy(this: *mut Self) { VectorExpressionPtrAllocator::destroy(&raw mut (*this).arguments); }
+}
 
+impl ConstructCopy for CallExpression {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { CallExpression::construct_copy(this, p1) }
+}
+
+impl Destroy for CallExpression {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { CallExpression::destroy(this) }
+}
+
+impl CallExpression {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kCallExpression),
+            base: Expression::new(NodeKind::CallExpression),
             callee: std::ptr::null_mut::<Expression>(),
-            arguments: __Cr_vector_Expression_ptr_1a37f::new(),
+            arguments: VectorExpressionPtrAllocator::new(),
             optional: false,
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kCallExpression;
+    pub const KIND: NodeKind = NodeKind::CallExpression;
+}
+
+impl New_2 for CallExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { CallExpression::new() }
 }
 
 #[repr(C)]
@@ -1849,60 +1891,87 @@ impl CallExpression {
 pub struct NewExpression {
     pub base: Expression,
     pub callee: *mut Expression,
-    pub arguments: __Cr_vector_Expression_ptr_1a37f,
+    pub arguments: VectorExpressionPtrAllocator,
 }
 
 impl NewExpression {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Expression) = (*p1).base;
         (*this).callee = (*p1).callee;
-        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_b7b0f(&raw mut (*this).arguments, &raw const (*p1).arguments);
+        VectorExpressionPtrAllocator::construct_copy(&raw mut (*this).arguments, &raw const (*p1).arguments);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_vector_Expression_ptr_1a37f::__Cr_dtor_6810b(&raw mut (*this).arguments);
-    }
+    pub unsafe fn destroy(this: *mut Self) { VectorExpressionPtrAllocator::destroy(&raw mut (*this).arguments); }
+}
 
+impl ConstructCopy for NewExpression {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { NewExpression::construct_copy(this, p1) }
+}
+
+impl Destroy for NewExpression {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { NewExpression::destroy(this) }
+}
+
+impl NewExpression {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kNewExpression),
+            base: Expression::new(NodeKind::NewExpression),
             callee: std::ptr::null_mut::<Expression>(),
-            arguments: __Cr_vector_Expression_ptr_1a37f::new(),
+            arguments: VectorExpressionPtrAllocator::new(),
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kNewExpression;
+    pub const KIND: NodeKind = NodeKind::NewExpression;
+}
+
+impl New_2 for NewExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { NewExpression::new() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SequenceExpression {
     pub base: Expression,
-    pub expressions: __Cr_vector_Expression_ptr_1a37f,
+    pub expressions: VectorExpressionPtrAllocator,
 }
 
 impl SequenceExpression {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Expression) = (*p1).base;
-        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_b7b0f(&raw mut (*this).expressions, &raw const (*p1).expressions);
+        VectorExpressionPtrAllocator::construct_copy(&raw mut (*this).expressions, &raw const (*p1).expressions);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_vector_Expression_ptr_1a37f::__Cr_dtor_6810b(&raw mut (*this).expressions);
-    }
+    pub unsafe fn destroy(this: *mut Self) { VectorExpressionPtrAllocator::destroy(&raw mut (*this).expressions); }
+}
 
+impl ConstructCopy for SequenceExpression {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { SequenceExpression::construct_copy(this, p1) }
+}
+
+impl Destroy for SequenceExpression {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { SequenceExpression::destroy(this) }
+}
+
+impl SequenceExpression {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            base: Expression::new(node_kind::kSequenceExpression),
-            expressions: __Cr_vector_Expression_ptr_1a37f::new(),
-        }
+        Self { base: Expression::new(NodeKind::SequenceExpression), expressions: VectorExpressionPtrAllocator::new() }
     }
+}
+
+impl New_2 for SequenceExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { SequenceExpression::new() }
 }
 
 #[repr(C)]
@@ -1918,11 +1987,16 @@ impl YieldExpression {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kYieldExpression),
+            base: Expression::new(NodeKind::YieldExpression),
             argument: std::ptr::null_mut::<Expression>(),
             delegate: false,
         }
     }
+}
+
+impl New for YieldExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { YieldExpression::new() }
 }
 
 #[repr(C)]
@@ -1935,17 +2009,22 @@ pub struct AwaitExpression {
 impl AwaitExpression {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Expression::new(node_kind::kAwaitExpression), argument: std::ptr::null_mut::<Expression>() }
+        Self { base: Expression::new(NodeKind::AwaitExpression), argument: std::ptr::null_mut::<Expression>() }
     }
 
-    pub const kKind: NodeKind = node_kind::kAwaitExpression;
+    pub const KIND: NodeKind = NodeKind::AwaitExpression;
+}
+
+impl New for AwaitExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { AwaitExpression::new() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TemplateElement {
     pub base: Node,
-    pub raw: basic_string_view<i8, char_traits_i8>,
+    pub raw: basic_string_view<i8, CharTraitsI8>,
     pub cooked: basic_string<i8>,
     /// false for invalid escapes in tagged templates
     pub cooked_valid: bool,
@@ -1954,25 +2033,42 @@ pub struct TemplateElement {
 
 impl TemplateElement {
     #[inline]
-    pub unsafe fn ctor_TemplateElement_ref(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Node) = (*p1).base;
         (*this).raw = (*p1).raw;
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).cooked, &raw const (*p1).cooked);
+        <basic_string<i8>>::construct_copy(&raw mut (*this).cooked, &raw const (*p1).cooked);
         (*this).cooked_valid = (*p1).cooked_valid;
         (*this).tail = (*p1).tail;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).cooked); }
+    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).cooked); }
+}
 
+impl ConstructCopy for TemplateElement {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { TemplateElement::construct_copy(this, p1) }
+}
+
+impl Destroy for TemplateElement {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { TemplateElement::destroy(this) }
+}
+
+impl TemplateElement {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        *(this as *mut Node) = Node::new(node_kind::kTemplateElement);
-        (*this).raw = basic_string_view::<i8, char_traits_i8>::new();
-        <basic_string<i8>>::ctor(&raw mut (*this).cooked);
+    pub unsafe fn construct(this: *mut Self) {
+        *(this as *mut Node) = Node::new(NodeKind::TemplateElement);
+        (*this).raw = basic_string_view::<i8, CharTraitsI8>::new();
+        <basic_string<i8>>::construct(&raw mut (*this).cooked);
         (*this).cooked_valid = true;
         (*this).tail = false;
     }
+}
+
+impl Construct for TemplateElement {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { TemplateElement::construct(this) }
 }
 
 #[repr(C)]
@@ -1980,34 +2076,51 @@ impl TemplateElement {
 pub struct TemplateLiteral {
     pub base: Expression,
     /// quasis.size() == expressions.size() + 1
-    pub quasis: vector_TemplateElement_ptr,
-    pub expressions: __Cr_vector_Expression_ptr_1a37f,
+    pub quasis: VectorTemplateElement,
+    pub expressions: VectorExpressionPtrAllocator,
 }
 
 impl TemplateLiteral {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Expression) = (*p1).base;
-        vector_TemplateElement_ptr::__Cr_ctor_T_b7b0f(&raw mut (*this).quasis, &raw const (*p1).quasis);
-        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_b7b0f(&raw mut (*this).expressions, &raw const (*p1).expressions);
+        VectorTemplateElement::construct_copy(&raw mut (*this).quasis, &raw const (*p1).quasis);
+        VectorExpressionPtrAllocator::construct_copy(&raw mut (*this).expressions, &raw const (*p1).expressions);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_vector_Expression_ptr_1a37f::__Cr_dtor_6810b(&raw mut (*this).expressions);
-        vector_TemplateElement_ptr::__Cr_dtor_6810b(&raw mut (*this).quasis);
+    pub unsafe fn destroy(this: *mut Self) {
+        VectorExpressionPtrAllocator::destroy(&raw mut (*this).expressions);
+        VectorTemplateElement::destroy(&raw mut (*this).quasis);
     }
+}
 
+impl ConstructCopy for TemplateLiteral {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { TemplateLiteral::construct_copy(this, p1) }
+}
+
+impl Destroy for TemplateLiteral {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { TemplateLiteral::destroy(this) }
+}
+
+impl TemplateLiteral {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kTemplateLiteral),
-            quasis: vector_TemplateElement_ptr::new(),
-            expressions: __Cr_vector_Expression_ptr_1a37f::new(),
+            base: Expression::new(NodeKind::TemplateLiteral),
+            quasis: VectorTemplateElement::new(),
+            expressions: VectorExpressionPtrAllocator::new(),
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kTemplateLiteral;
+    pub const KIND: NodeKind = NodeKind::TemplateLiteral;
+}
+
+impl New_2 for TemplateLiteral {
+    #[inline(always)]
+    unsafe fn new() -> Self { TemplateLiteral::new() }
 }
 
 #[repr(C)]
@@ -2022,11 +2135,16 @@ impl TaggedTemplateExpression {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kTaggedTemplateExpression),
+            base: Expression::new(NodeKind::TaggedTemplateExpression),
             tag: std::ptr::null_mut::<Expression>(),
             quasi: std::ptr::null_mut::<TemplateLiteral>(),
         }
     }
+}
+
+impl New for TaggedTemplateExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { TaggedTemplateExpression::new() }
 }
 
 #[repr(C)]
@@ -2039,8 +2157,13 @@ pub struct MetaProperty {
 impl MetaProperty {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Expression::new(node_kind::kMetaProperty), meta_kind: meta_property_kind::kNewTarget }
+        Self { base: Expression::new(NodeKind::MetaProperty), meta_kind: MetaPropertyKind::NewTarget }
     }
+}
+
+impl New for MetaProperty {
+    #[inline(always)]
+    unsafe fn new() -> Self { MetaProperty::new() }
 }
 
 #[repr(C)]
@@ -2058,14 +2181,19 @@ impl ImportExpression {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kImportExpression),
+            base: Expression::new(NodeKind::ImportExpression),
             source: std::ptr::null_mut::<Expression>(),
             options: std::ptr::null_mut::<Expression>(),
             is_defer: false,
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kImportExpression;
+    pub const KIND: NodeKind = NodeKind::ImportExpression;
+}
+
+impl New for ImportExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { ImportExpression::new() }
 }
 
 /// Wraps an optional chain (`a?.b.c`) so that short-circuiting extent and
@@ -2081,10 +2209,15 @@ pub struct ChainExpression {
 impl ChainExpression {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Expression::new(node_kind::kChainExpression), expression: std::ptr::null_mut::<Expression>() }
+        Self { base: Expression::new(NodeKind::ChainExpression), expression: std::ptr::null_mut::<Expression>() }
     }
 
-    pub const kKind: NodeKind = node_kind::kChainExpression;
+    pub const KIND: NodeKind = NodeKind::ChainExpression;
+}
+
+impl New for ChainExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { ChainExpression::new() }
 }
 
 #[repr(C)]
@@ -2097,10 +2230,15 @@ pub struct SpreadElement {
 impl SpreadElement {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Expression::new(node_kind::kSpreadElement), argument: std::ptr::null_mut::<Expression>() }
+        Self { base: Expression::new(NodeKind::SpreadElement), argument: std::ptr::null_mut::<Expression>() }
     }
 
-    pub const kKind: NodeKind = node_kind::kSpreadElement;
+    pub const KIND: NodeKind = NodeKind::SpreadElement;
+}
+
+impl New for SpreadElement {
+    #[inline(always)]
+    unsafe fn new() -> Self { SpreadElement::new() }
 }
 
 #[repr(C)]
@@ -2108,23 +2246,40 @@ impl SpreadElement {
 pub struct ObjectPattern {
     pub base: Expression,
     /// Property (value is a pattern) or RestElement
-    pub properties: __Cr_vector_Node_ptr_bfb49,
+    pub properties: VectorNodePtrAllocator,
 }
 
 impl ObjectPattern {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Expression) = (*p1).base;
-        __Cr_vector_Node_ptr_bfb49::__Cr_ctor_T_b7b0f(&raw mut (*this).properties, &raw const (*p1).properties);
+        VectorNodePtrAllocator::construct_copy(&raw mut (*this).properties, &raw const (*p1).properties);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_vector_Node_ptr_bfb49::__Cr_dtor_6810b(&raw mut (*this).properties); }
+    pub unsafe fn destroy(this: *mut Self) { VectorNodePtrAllocator::destroy(&raw mut (*this).properties); }
+}
 
+impl ConstructCopy for ObjectPattern {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { ObjectPattern::construct_copy(this, p1) }
+}
+
+impl Destroy for ObjectPattern {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ObjectPattern::destroy(this) }
+}
+
+impl ObjectPattern {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Expression::new(node_kind::kObjectPattern), properties: __Cr_vector_Node_ptr_bfb49::new() }
+        Self { base: Expression::new(NodeKind::ObjectPattern), properties: VectorNodePtrAllocator::new() }
     }
+}
+
+impl New_2 for ObjectPattern {
+    #[inline(always)]
+    unsafe fn new() -> Self { ObjectPattern::new() }
 }
 
 #[repr(C)]
@@ -2132,25 +2287,40 @@ impl ObjectPattern {
 pub struct ArrayPattern {
     pub base: Expression,
     /// nullptr entries are holes
-    pub elements: __Cr_vector_Expression_ptr_1a37f,
+    pub elements: VectorExpressionPtrAllocator,
 }
 
 impl ArrayPattern {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Expression) = (*p1).base;
-        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_b7b0f(&raw mut (*this).elements, &raw const (*p1).elements);
+        VectorExpressionPtrAllocator::construct_copy(&raw mut (*this).elements, &raw const (*p1).elements);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_vector_Expression_ptr_1a37f::__Cr_dtor_6810b(&raw mut (*this).elements);
-    }
+    pub unsafe fn destroy(this: *mut Self) { VectorExpressionPtrAllocator::destroy(&raw mut (*this).elements); }
+}
 
+impl ConstructCopy for ArrayPattern {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { ArrayPattern::construct_copy(this, p1) }
+}
+
+impl Destroy for ArrayPattern {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ArrayPattern::destroy(this) }
+}
+
+impl ArrayPattern {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Expression::new(node_kind::kArrayPattern), elements: __Cr_vector_Expression_ptr_1a37f::new() }
+        Self { base: Expression::new(NodeKind::ArrayPattern), elements: VectorExpressionPtrAllocator::new() }
     }
+}
+
+impl New_2 for ArrayPattern {
+    #[inline(always)]
+    unsafe fn new() -> Self { ArrayPattern::new() }
 }
 
 #[repr(C)]
@@ -2163,10 +2333,15 @@ pub struct RestElement {
 impl RestElement {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Expression::new(node_kind::kRestElement), argument: std::ptr::null_mut::<Expression>() }
+        Self { base: Expression::new(NodeKind::RestElement), argument: std::ptr::null_mut::<Expression>() }
     }
 
-    pub const kKind: NodeKind = node_kind::kRestElement;
+    pub const KIND: NodeKind = NodeKind::RestElement;
+}
+
+impl New for RestElement {
+    #[inline(always)]
+    unsafe fn new() -> Self { RestElement::new() }
 }
 
 #[repr(C)]
@@ -2181,13 +2356,18 @@ impl AssignmentPattern {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kAssignmentPattern),
+            base: Expression::new(NodeKind::AssignmentPattern),
             left: std::ptr::null_mut::<Expression>(),
             right: std::ptr::null_mut::<Expression>(),
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kAssignmentPattern;
+    pub const KIND: NodeKind = NodeKind::AssignmentPattern;
+}
+
+impl New for AssignmentPattern {
+    #[inline(always)]
+    unsafe fn new() -> Self { AssignmentPattern::new() }
 }
 
 /// `%Name(args)` with --allow-natives-syntax.
@@ -2196,31 +2376,46 @@ impl AssignmentPattern {
 pub struct NativeCallExpression {
     pub base: Expression,
     /// without the '%'
-    pub name: basic_string_view<i8, char_traits_i8>,
-    pub arguments: __Cr_vector_Expression_ptr_1a37f,
+    pub name: basic_string_view<i8, CharTraitsI8>,
+    pub arguments: VectorExpressionPtrAllocator,
 }
 
 impl NativeCallExpression {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Expression) = (*p1).base;
         (*this).name = (*p1).name;
-        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_b7b0f(&raw mut (*this).arguments, &raw const (*p1).arguments);
+        VectorExpressionPtrAllocator::construct_copy(&raw mut (*this).arguments, &raw const (*p1).arguments);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_vector_Expression_ptr_1a37f::__Cr_dtor_6810b(&raw mut (*this).arguments);
-    }
+    pub unsafe fn destroy(this: *mut Self) { VectorExpressionPtrAllocator::destroy(&raw mut (*this).arguments); }
+}
 
+impl ConstructCopy for NativeCallExpression {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { NativeCallExpression::construct_copy(this, p1) }
+}
+
+impl Destroy for NativeCallExpression {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { NativeCallExpression::destroy(this) }
+}
+
+impl NativeCallExpression {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Expression::new(node_kind::kNativeCallExpression),
-            name: basic_string_view::<i8, char_traits_i8>::new(),
-            arguments: __Cr_vector_Expression_ptr_1a37f::new(),
+            base: Expression::new(NodeKind::NativeCallExpression),
+            name: basic_string_view::<i8, CharTraitsI8>::new(),
+            arguments: VectorExpressionPtrAllocator::new(),
         }
     }
+}
+
+impl New_2 for NativeCallExpression {
+    #[inline(always)]
+    unsafe fn new() -> Self { NativeCallExpression::new() }
 }
 
 // --- Classes ---------------------------------------------------------------
@@ -2240,16 +2435,21 @@ impl MethodDefinition {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Node::new(node_kind::kMethodDefinition),
+            base: Node::new(NodeKind::MethodDefinition),
             key: std::ptr::null_mut::<Expression>(),
             value: std::ptr::null_mut::<FunctionExpression>(),
-            method_kind: method_kind::kMethod,
+            method_kind: MethodKind::Method,
             computed: false,
             is_static: false,
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kMethodDefinition;
+    pub const KIND: NodeKind = NodeKind::MethodDefinition;
+}
+
+impl New for MethodDefinition {
+    #[inline(always)]
+    unsafe fn new() -> Self { MethodDefinition::new() }
 }
 
 #[repr(C)]
@@ -2269,7 +2469,7 @@ impl PropertyDefinition {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base: Node::new(node_kind::kPropertyDefinition),
+            base: Node::new(NodeKind::PropertyDefinition),
             key: std::ptr::null_mut::<Expression>(),
             value: std::ptr::null_mut::<Expression>(),
             computed: false,
@@ -2278,30 +2478,52 @@ impl PropertyDefinition {
         }
     }
 
-    pub const kKind: NodeKind = node_kind::kPropertyDefinition;
+    pub const KIND: NodeKind = NodeKind::PropertyDefinition;
+}
+
+impl New for PropertyDefinition {
+    #[inline(always)]
+    unsafe fn new() -> Self { PropertyDefinition::new() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StaticBlock {
     pub base: Node,
-    pub body: __Cr_vector_Statement_ptr_35b77,
+    pub body: VectorStatementPtrAllocator,
 }
 
 impl StaticBlock {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Node) = (*p1).base;
-        __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_b7b0f(&raw mut (*this).body, &raw const (*p1).body);
+        VectorStatementPtrAllocator::construct_copy(&raw mut (*this).body, &raw const (*p1).body);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_vector_Statement_ptr_35b77::__Cr_dtor_6810b(&raw mut (*this).body); }
+    pub unsafe fn destroy(this: *mut Self) { VectorStatementPtrAllocator::destroy(&raw mut (*this).body); }
+}
 
+impl ConstructCopy for StaticBlock {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { StaticBlock::construct_copy(this, p1) }
+}
+
+impl Destroy for StaticBlock {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { StaticBlock::destroy(this) }
+}
+
+impl StaticBlock {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Node::new(node_kind::kStaticBlock), body: __Cr_vector_Statement_ptr_35b77::new() }
+        Self { base: Node::new(NodeKind::StaticBlock), body: VectorStatementPtrAllocator::new() }
     }
+}
+
+impl New_2 for StaticBlock {
+    #[inline(always)]
+    unsafe fn new() -> Self { StaticBlock::new() }
 }
 
 #[repr(C)]
@@ -2309,1229 +2531,542 @@ impl StaticBlock {
 pub struct ClassBody {
     pub base: Node,
     /// MethodDefinition/PropertyDefinition/StaticBlock
-    pub members: __Cr_vector_Node_ptr_bfb49,
+    pub members: VectorNodePtrAllocator,
 }
 
 impl ClassBody {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         *(this as *mut Node) = (*p1).base;
-        __Cr_vector_Node_ptr_bfb49::__Cr_ctor_T_b7b0f(&raw mut (*this).members, &raw const (*p1).members);
+        VectorNodePtrAllocator::construct_copy(&raw mut (*this).members, &raw const (*p1).members);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { __Cr_vector_Node_ptr_bfb49::__Cr_dtor_6810b(&raw mut (*this).members); }
+    pub unsafe fn destroy(this: *mut Self) { VectorNodePtrAllocator::destroy(&raw mut (*this).members); }
+}
 
+impl ConstructCopy for ClassBody {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { ClassBody::construct_copy(this, p1) }
+}
+
+impl Destroy for ClassBody {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ClassBody::destroy(this) }
+}
+
+impl ClassBody {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: Node::new(node_kind::kClassBody), members: __Cr_vector_Node_ptr_bfb49::new() }
+        Self { base: Node::new(NodeKind::ClassBody), members: VectorNodePtrAllocator::new() }
     }
 
-    pub const kKind: NodeKind = node_kind::kClassBody;
+    pub const KIND: NodeKind = NodeKind::ClassBody;
+}
+
+impl New_2 for ClassBody {
+    #[inline(always)]
+    unsafe fn new() -> Self { ClassBody::new() }
 }
 
 /// Calls `f(Node*)` for every non-null child, in source order.
-pub unsafe fn fast_ForEachChild_Lambda_Node_ptr_Lambda_ref_741_519ca(node: *mut Node, f: *mut DumpTree_Lambda) {
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_48c07(
-        node,
-        &mut ForEachChild_Lambda_742::<DumpTree_Lambda> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Lambda_Node_ptr_Lambda_ref_741_3bfc9(node: *mut Node, f: *mut Renumber_Lambda) {
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_70525(
-        node,
-        &mut ForEachChild_Lambda_742::<Renumber_Lambda> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Lambda_Node_ptr_Lambda_ref_741_c3c7f(
-    node: *mut Node,
-    f: *mut Builder_BuildParentMap_Lambda_call_Lambda,
-) {
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_dc908(
-        node,
-        &mut ForEachChild_Lambda_742::<Builder_BuildParentMap_Lambda_call_Lambda> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_84e07<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, CountNodes_Lambda>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_ae079::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, CountNodes_Lambda>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_23015<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, Builder_ForEachStatementList_Lambda<Builder_StatementSlots_Lambda>>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_d113f::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<
-            Walk_Lambda<T, Builder_ForEachStatementList_Lambda<Builder_StatementSlots_Lambda>>,
-        > {
-            f,
-        },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_43599<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, Builder_ValueExpressions_Lambda>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_11919::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, Builder_ValueExpressions_Lambda>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_5ebe7<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, SpliceMutator_Splice_Lambda_2224>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_f7d13::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, SpliceMutator_Splice_Lambda_2224>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_21681<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, SpliceMutator_Splice_Lambda_2246>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_9c9a5::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, SpliceMutator_Splice_Lambda_2246>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_ed12b<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, SpliceMutator_Splice_Lambda_2199>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_197cb::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, SpliceMutator_Splice_Lambda_2199>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_02c3d<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, UsesPrivateNameOfEnclosingClass_Lambda>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_dc0e3::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, UsesPrivateNameOfEnclosingClass_Lambda>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_50885<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, Uses_Lambda>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_7bf55::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, Uses_Lambda>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_9297b<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, Tree_FindNode_Lambda>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_94ee5::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, Tree_FindNode_Lambda>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_4206d<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, Mentions_Lambda>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_19703::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, Mentions_Lambda>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_8b947<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, Builder_BuildParentMap_Lambda>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_2f91d::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, Builder_BuildParentMap_Lambda>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_68ca9<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, GeneratedKinds_Lambda>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_f0a3f::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, GeneratedKinds_Lambda>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_9ec6b<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, Builder_ForEachStatementList_Lambda<Builder_SlotOf_Lambda>>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_e0eb9::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, Builder_ForEachStatementList_Lambda<Builder_SlotOf_Lambda>>> {
-            f,
-        },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_ceecb<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, ScopeBuilder_FillMissingScopes_Lambda>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_5752f::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, ScopeBuilder_FillMissingScopes_Lambda>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_dd7d1<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, Builder_MemberSlots_Lambda>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_7df8b::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, Builder_MemberSlots_Lambda>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_ed577<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, SpliceMutator_Splice_Lambda_2151>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_f03e5::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, SpliceMutator_Splice_Lambda_2151>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_21bad<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, Builder_EscapingBindings_Lambda_1173>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_ab607::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, Builder_EscapingBindings_Lambda_1173>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_bf1a5<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, Builder_Collect_Lambda>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_d1777::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, Builder_Collect_Lambda>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_c0de9<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, Builder_ForEachStatementList_Lambda<Builder_InsertionSlots_Lambda>>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_32497::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<
-            Walk_Lambda<T, Builder_ForEachStatementList_Lambda<Builder_InsertionSlots_Lambda>>,
-        > {
-            f,
-        },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_8a21f<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, Anchor_Lambda>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_356b3::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, Anchor_Lambda>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_5b3ef<T: Copy>(
-    node: *mut Node,
-    f: *mut Walk_Lambda<T, SpliceMutator_Splice_Lambda_2158>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_4f301::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<Walk_Lambda<T, SpliceMutator_Splice_Lambda_2158>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Lambda_Node_ptr_Lambda_ref_741_e0fa2(
-    node: *mut Node,
-    f: *mut ScopeBuilder_FillMissingScopes_Lambda_call_Lambda,
-) {
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_79666(
-        node,
-        &mut ForEachChild_Lambda_742::<ScopeBuilder_FillMissingScopes_Lambda_call_Lambda> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Lambda_Node_ptr_Lambda_ref_741_e62bc(
-    node: *mut Node,
-    f: *mut RequirementsAnalyzer_Visit_Lambda_161,
-) {
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_66b52(
-        node,
-        &mut ForEachChild_Lambda_742::<RequirementsAnalyzer_Visit_Lambda_161> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Lambda_Node_ptr_Lambda_ref_741_3fceb(
-    node: *mut Node,
-    f: *mut RequirementsAnalyzer_Visit_Lambda_171,
-) {
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_b487f(
-        node,
-        &mut ForEachChild_Lambda_742::<RequirementsAnalyzer_Visit_Lambda_171> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Lambda_Node_ptr_Lambda_ref_741_fd196(
-    node: *mut Node,
-    f: *mut RequirementsAnalyzer_Visit_Lambda_191,
-) {
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_5d9a1(
-        node,
-        &mut ForEachChild_Lambda_742::<RequirementsAnalyzer_Visit_Lambda_191> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Lambda_Node_ptr_Lambda_ref_741_15549(
-    node: *mut Node,
-    f: *mut RequirementsAnalyzer_Visit_Lambda_196,
-) {
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_972c6(
-        node,
-        &mut ForEachChild_Lambda_742::<RequirementsAnalyzer_Visit_Lambda_196> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Lambda_Node_ptr_Lambda_ref_741_c6027(
-    node: *mut Node,
-    f: *mut RequirementsAnalyzer_Visit_Lambda_204,
-) {
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_9994a(
-        node,
-        &mut ForEachChild_Lambda_742::<RequirementsAnalyzer_Visit_Lambda_204> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Lambda_Node_ptr_Lambda_ref_741_82d65(
-    node: *mut Node,
-    f: *mut RequirementsAnalyzer_Visit_Lambda_209,
-) {
-    fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_7df8a(
-        node,
-        &mut ForEachChild_Lambda_742::<RequirementsAnalyzer_Visit_Lambda_209> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_6e2c5<T: Copy>(
-    node: *mut Node,
-    f: *mut ParallelWalk_Lambda_277<T>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_63b47::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<ParallelWalk_Lambda_277<T>> { f },
-    );
-}
-
-pub unsafe fn fast_ForEachChild_Node_ptr_Lambda_ref_741_5e23b<T: Copy>(
-    node: *mut Node,
-    f: *mut ParallelWalk_Lambda_278<T>,
-) {
-    fast_ForEachChildSlot_Node_ptr_Lambda_ref_52_9e76b::<T>(
-        node,
-        &mut ForEachChild_Lambda_742::<ParallelWalk_Lambda_278<T>> { f },
-    );
+pub unsafe fn for_each_child<F: Copy>(node: *mut Node, f: *mut F)
+where
+    F: Call,
+{
+    for_each_child_slot::<ForEachChildClosure<F>>(node, &mut ForEachChildClosure::<F> { f });
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ForEachChild_Lambda_742<F> {
+pub struct ForEachChildClosure<F> {
     pub f: *mut F,
 }
 
-pub type fast_ForEachChild_Lambda_Lambda_742_f1325 =
-    ForEachChild_Lambda_742<Walk_Lambda<*mut Builder_ValueExpressions_Lambda, Builder_ValueExpressions_Lambda>>;
+impl<F: Copy> ForEachChildClosure<F> {
+    #[inline]
+    pub unsafe fn call(this: *const Self, slot: *mut *mut Node)
+    where
+        F: Call,
+    {
+        if !(*slot).is_null() {
+            <F as Call>::call((*this).f, *slot);
+        }
+    }
+}
 
-pub type fast_ForEachChild_Lambda_Lambda_742_0ad3b =
-    ForEachChild_Lambda_742<Walk_Lambda<*mut SpliceMutator_Splice_Lambda_2246, SpliceMutator_Splice_Lambda_2246>>;
+pub type ForEachChildClosureWalkClosure_6 =
+    ForEachChildClosure<WalkClosure<*mut ValueExpressionsClosure, ValueExpressionsClosure>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_a1d01 =
-    ForEachChild_Lambda_742<Walk_Lambda<*mut SpliceMutator_Splice_Lambda_2199, SpliceMutator_Splice_Lambda_2199>>;
+pub type ForEachChildClosureWalkClosure_9 =
+    ForEachChildClosure<WalkClosure<*mut SpliceMutatorSpliceClosure_5, SpliceMutatorSpliceClosure_5>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_e3e0e =
-    ForEachChild_Lambda_742<Walk_Lambda<*mut Uses_Lambda, Uses_Lambda>>;
+pub type ForEachChildClosureWalkClosure_7 =
+    ForEachChildClosure<WalkClosure<*mut SpliceMutatorSpliceClosure_3, SpliceMutatorSpliceClosure_3>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_5be74 =
-    ForEachChild_Lambda_742<Walk_Lambda<*mut CountNodes_Lambda, CountNodes_Lambda>>;
+pub type ForEachChildClosureWalkClosure_3 = ForEachChildClosure<WalkClosure<*mut UsesClosure, UsesClosure>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_e83cd =
-    ForEachChild_Lambda_742<Walk_Lambda<*mut Tree_FindNode_Lambda, Tree_FindNode_Lambda>>;
+pub type ForEachChildClosureWalkClosure_18 =
+    ForEachChildClosure<WalkClosure<*mut CountNodesClosure, CountNodesClosure>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_68c59 =
-    ForEachChild_Lambda_742<Walk_Lambda<*mut Mentions_Lambda, Mentions_Lambda>>;
+pub type ForEachChildClosureWalkClosure_14 = ForEachChildClosure<WalkClosure<*mut FindNodeClosure, FindNodeClosure>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_3e7ff =
-    ForEachChild_Lambda_742<Walk_Lambda<*mut Builder_BuildParentMap_Lambda, Builder_BuildParentMap_Lambda>>;
+pub type ForEachChildClosureWalkClosure_12 = ForEachChildClosure<WalkClosure<*mut MentionsClosure, MentionsClosure>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_e41c4 =
-    ForEachChild_Lambda_742<Walk_Lambda<*mut GeneratedKinds_Lambda, GeneratedKinds_Lambda>>;
+pub type ForEachChildClosureWalkClosure_21 =
+    ForEachChildClosure<WalkClosure<*mut BuilderBuildParentMapClosure, BuilderBuildParentMapClosure>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_2218a =
-    ForEachChild_Lambda_742<Walk_Lambda<Builder_ForEachStatementList_Lambda<Builder_SlotOf_Lambda>>>;
+pub type ForEachChildClosureWalkClosure_15 =
+    ForEachChildClosure<WalkClosure<*mut GeneratedKindsClosure, GeneratedKindsClosure>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_c1f77 = ForEachChild_Lambda_742<
-    Walk_Lambda<*mut ScopeBuilder_FillMissingScopes_Lambda, ScopeBuilder_FillMissingScopes_Lambda>,
+pub type ForEachChildClosureWalkClosure_4 =
+    ForEachChildClosure<WalkClosure<ForEachStatementListClosure<SlotOfClosure>>>;
+
+pub type ForEachChildClosureWalkClosure_10 =
+    ForEachChildClosure<WalkClosure<*mut ScopeBuilderFillMissingScopesClosure, ScopeBuilderFillMissingScopesClosure>>;
+
+pub type ForEachChildClosureWalkClosure_20 =
+    ForEachChildClosure<WalkClosure<*mut MemberSlotsClosure, MemberSlotsClosure>>;
+
+pub type ForEachChildClosureWalkClosure =
+    ForEachChildClosure<WalkClosure<*mut BuilderEscapingBindingsClosure, BuilderEscapingBindingsClosure>>;
+
+pub type ForEachChildClosureWalkClosure_17 =
+    ForEachChildClosure<WalkClosure<*mut SpliceMutatorSpliceClosure_4, SpliceMutatorSpliceClosure_4>>;
+
+pub type ForEachChildClosureWalkClosure_16 = ForEachChildClosure<
+    WalkClosure<*mut UsesPrivateNameOfEnclosingClassClosure, UsesPrivateNameOfEnclosingClassClosure>,
 >;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_b5072 =
-    ForEachChild_Lambda_742<Walk_Lambda<*mut Builder_MemberSlots_Lambda, Builder_MemberSlots_Lambda>>;
+pub type ForEachChildClosureWalkClosure_5 = ForEachChildClosure<WalkClosure<*mut CollectClosure, CollectClosure>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_b1fa1 = ForEachChild_Lambda_742<
-    Walk_Lambda<*mut Builder_EscapingBindings_Lambda_1173, Builder_EscapingBindings_Lambda_1173>,
->;
+pub type ForEachChildClosureWalkClosure_11 =
+    ForEachChildClosure<WalkClosure<*mut SpliceMutatorSpliceClosure, SpliceMutatorSpliceClosure>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_61b1f =
-    ForEachChild_Lambda_742<Walk_Lambda<*mut SpliceMutator_Splice_Lambda_2224, SpliceMutator_Splice_Lambda_2224>>;
+pub type ForEachChildClosureWalkClosure_13 = ForEachChildClosure<WalkClosure<*mut AnchorClosure, AnchorClosure>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_40b1b = ForEachChild_Lambda_742<
-    Walk_Lambda<*mut UsesPrivateNameOfEnclosingClass_Lambda, UsesPrivateNameOfEnclosingClass_Lambda>,
->;
+pub type ForEachChildClosureWalkClosure_2 =
+    ForEachChildClosure<WalkClosure<ForEachStatementListClosure<StatementSlotsClosure>>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_e2976 =
-    ForEachChild_Lambda_742<Walk_Lambda<*mut Builder_Collect_Lambda, Builder_Collect_Lambda>>;
+pub type ForEachChildClosureWalkClosure_19 =
+    ForEachChildClosure<WalkClosure<*mut SpliceMutatorSpliceClosure_2, SpliceMutatorSpliceClosure_2>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_ff21f =
-    ForEachChild_Lambda_742<Walk_Lambda<*mut SpliceMutator_Splice_Lambda_2151, SpliceMutator_Splice_Lambda_2151>>;
+pub type ForEachChildClosureWalkClosure_8 =
+    ForEachChildClosure<WalkClosure<ForEachStatementListClosure<InsertionSlotsClosure>>>;
 
-pub type fast_ForEachChild_Lambda_Lambda_742_085de =
-    ForEachChild_Lambda_742<Walk_Lambda<*mut Anchor_Lambda, Anchor_Lambda>>;
-
-pub type fast_ForEachChild_Lambda_Lambda_742_221f4 =
-    ForEachChild_Lambda_742<Walk_Lambda<Builder_ForEachStatementList_Lambda<Builder_StatementSlots_Lambda>>>;
-
-pub type fast_ForEachChild_Lambda_Lambda_742_ad320 =
-    ForEachChild_Lambda_742<Walk_Lambda<*mut SpliceMutator_Splice_Lambda_2158, SpliceMutator_Splice_Lambda_2158>>;
-
-pub type fast_ForEachChild_Lambda_Lambda_742_7b6e3 =
-    ForEachChild_Lambda_742<Walk_Lambda<Builder_ForEachStatementList_Lambda<Builder_InsertionSlots_Lambda>>>;
-
-impl ForEachChild_Lambda_742<DumpTree_Lambda> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_97d7f(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            DumpTree_Lambda::call((*this).f, *slot);
-        }
-    }
-}
-
-impl ForEachChild_Lambda_742<Renumber_Lambda> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_28069(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Renumber_Lambda::call((*this).f, *slot);
-        }
-    }
-}
-
-impl ForEachChild_Lambda_742<Builder_BuildParentMap_Lambda_call_Lambda> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_52ab0(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Builder_BuildParentMap_Lambda_call_Lambda::call((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, Builder_ValueExpressions_Lambda>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_2d077(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, Builder_ValueExpressions_Lambda>::fast_call_Node_ptr_const_cb955((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, Builder_EscapingBindings_Lambda_1173>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_2e675(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, Builder_EscapingBindings_Lambda_1173>::fast_call_Node_ptr_const_f7877((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy>
-    ForEachChild_Lambda_742<Walk_Lambda<T, Builder_ForEachStatementList_Lambda<Builder_StatementSlots_Lambda>>>
+impl<F: Copy> Call_2 for ForEachChildClosure<F>
+where
+    F: Call,
 {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_96689(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, Builder_ForEachStatementList_Lambda<Builder_StatementSlots_Lambda>>::fast_call_Node_ptr_const_33cad((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, SpliceMutator_Splice_Lambda_2158>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_8ee19(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, SpliceMutator_Splice_Lambda_2158>::fast_call_Node_ptr_const_a2269((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, Uses_Lambda>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_702db(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, Uses_Lambda>::fast_call_Node_ptr_const_50959((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, Builder_ForEachStatementList_Lambda<Builder_SlotOf_Lambda>>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_b478b(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, Builder_ForEachStatementList_Lambda<Builder_SlotOf_Lambda>>::fast_call_Node_ptr_const_15f55((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, Builder_Collect_Lambda>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_bc935(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, Builder_Collect_Lambda>::fast_call_Node_ptr_const_5a7f1((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, SpliceMutator_Splice_Lambda_2199>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_f52ab(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, SpliceMutator_Splice_Lambda_2199>::fast_call_Node_ptr_const_479bf((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, Builder_MemberSlots_Lambda>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_178d3(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, Builder_MemberSlots_Lambda>::fast_call_Node_ptr_const_a8ec7((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, ScopeBuilder_FillMissingScopes_Lambda>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_6f5db(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, ScopeBuilder_FillMissingScopes_Lambda>::fast_call_Node_ptr_const_ee0d3((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy>
-    ForEachChild_Lambda_742<Walk_Lambda<T, Builder_ForEachStatementList_Lambda<Builder_InsertionSlots_Lambda>>>
-{
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_636ad(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, Builder_ForEachStatementList_Lambda<Builder_InsertionSlots_Lambda>>::fast_call_Node_ptr_const_b94d9((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, Mentions_Lambda>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_81c07(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, Mentions_Lambda>::fast_call_Node_ptr_const_9a3c5((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, SpliceMutator_Splice_Lambda_2246>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_e8c2b(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, SpliceMutator_Splice_Lambda_2246>::fast_call_Node_ptr_const_a08d9((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, SpliceMutator_Splice_Lambda_2151>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_81187(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, SpliceMutator_Splice_Lambda_2151>::fast_call_Node_ptr_const_d20ef((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, Builder_BuildParentMap_Lambda>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_7bc59(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, Builder_BuildParentMap_Lambda>::fast_call_Node_ptr_const_adc41((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, Anchor_Lambda>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_8fd4d(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, Anchor_Lambda>::fast_call_Node_ptr_const_d3a2d((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, UsesPrivateNameOfEnclosingClass_Lambda>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_32133(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, UsesPrivateNameOfEnclosingClass_Lambda>::fast_call_Node_ptr_const_3c54d((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, GeneratedKinds_Lambda>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_539c9(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, GeneratedKinds_Lambda>::fast_call_Node_ptr_const_2266f((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, Tree_FindNode_Lambda>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_18c6b(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, Tree_FindNode_Lambda>::fast_call_Node_ptr_const_22a51((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, SpliceMutator_Splice_Lambda_2224>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_47a39(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, SpliceMutator_Splice_Lambda_2224>::fast_call_Node_ptr_const_1aac5((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<Walk_Lambda<T, CountNodes_Lambda>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_222ff(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            Walk_Lambda::<T, CountNodes_Lambda>::fast_call_Node_ptr_const_87043((*this).f, *slot);
-        }
-    }
-}
-
-impl ForEachChild_Lambda_742<ScopeBuilder_FillMissingScopes_Lambda_call_Lambda> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_e1f8f(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            ScopeBuilder_FillMissingScopes_Lambda_call_Lambda::call((*this).f, *slot);
-        }
-    }
-}
-
-impl ForEachChild_Lambda_742<RequirementsAnalyzer_Visit_Lambda_161> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_24167(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            RequirementsAnalyzer_Visit_Lambda_161::call((*this).f, *slot);
-        }
-    }
-}
-
-impl ForEachChild_Lambda_742<RequirementsAnalyzer_Visit_Lambda_171> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_4876b(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            RequirementsAnalyzer_Visit_Lambda_171::call((*this).f, *slot);
-        }
-    }
-}
-
-impl ForEachChild_Lambda_742<RequirementsAnalyzer_Visit_Lambda_191> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_bfd6b(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            RequirementsAnalyzer_Visit_Lambda_191::call((*this).f, *slot);
-        }
-    }
-}
-
-impl ForEachChild_Lambda_742<RequirementsAnalyzer_Visit_Lambda_196> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_54528(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            RequirementsAnalyzer_Visit_Lambda_196::call((*this).f, *slot);
-        }
-    }
-}
-
-impl ForEachChild_Lambda_742<RequirementsAnalyzer_Visit_Lambda_204> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_ae059(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            RequirementsAnalyzer_Visit_Lambda_204::call((*this).f, *slot);
-        }
-    }
-}
-
-impl ForEachChild_Lambda_742<RequirementsAnalyzer_Visit_Lambda_209> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_c3fa5(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            RequirementsAnalyzer_Visit_Lambda_209::call((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<ParallelWalk_Lambda_277<T>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_90c6d(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            ParallelWalk_Lambda_277::<T>::call((*this).f, *slot);
-        }
-    }
-}
-
-impl<T: Copy> ForEachChild_Lambda_742<ParallelWalk_Lambda_278<T>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_ptr_const_e07eb(this: *const Self, slot: *mut *mut Node) {
-        if !(*slot).is_null() {
-            ParallelWalk_Lambda_278::<T>::call((*this).f, *slot);
-        }
-    }
+    #[inline(always)]
+    unsafe fn call(this: *const Self, slot: *mut *mut Node) { ForEachChildClosure::<F>::call(this, slot) }
 }
 
 /// Pre-order traversal of the whole subtree; `f(Node*)` returns false to skip
 /// the node's children.
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_4b7d9<F: Copy>(node: *mut Node, f: *mut GeneratedKinds_Lambda) {
+pub unsafe fn walk<T: Copy, F: Copy>(node: *mut Node, f: *mut T)
+where
+    T: selftest_selection::Call_2,
+{
     if node.is_null() {
         return;
     }
-    if !GeneratedKinds_Lambda::call(f, node) {
+    if !<T as selftest_selection::Call_2>::call(f, node) {
         return;
     }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_68ca9::<F>(
-        node,
-        &mut Walk_Lambda::<F, GeneratedKinds_Lambda> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_26bfb<F: Copy>(node: *mut Node, f: *mut Anchor_Lambda) {
-    if node.is_null() {
-        return;
-    }
-    if !Anchor_Lambda::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_8a21f::<F>(
-        node,
-        &mut Walk_Lambda::<F, Anchor_Lambda> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_04ae7<F: Copy>(
-    node: *mut Node,
-    f: *mut Builder_EscapingBindings_Lambda_1173,
-) {
-    if node.is_null() {
-        return;
-    }
-    if !Builder_EscapingBindings_Lambda_1173::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_21bad::<F>(
-        node,
-        &mut Walk_Lambda::<F, Builder_EscapingBindings_Lambda_1173> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_b61f1<F: Copy>(node: *mut Node, f: *mut Builder_BuildParentMap_Lambda) {
-    if node.is_null() {
-        return;
-    }
-    if !Builder_BuildParentMap_Lambda::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_8b947::<F>(
-        node,
-        &mut Walk_Lambda::<F, Builder_BuildParentMap_Lambda> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_55b3b<F: Copy>(
-    node: *mut Node,
-    f: *mut Builder_ForEachStatementList_Lambda<Builder_SlotOf_Lambda>,
-) {
-    if node.is_null() {
-        return;
-    }
-    if !Builder_ForEachStatementList_Lambda::<Builder_SlotOf_Lambda>::redline_call_Node_ptr_const_cfc2a(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_9ec6b::<F>(
-        node,
-        &mut Walk_Lambda::<F, Builder_ForEachStatementList_Lambda<Builder_SlotOf_Lambda>> {
-            f,
-            _of: std::marker::PhantomData,
-        },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_751b3<F: Copy>(
-    node: *mut Node,
-    f: *mut Builder_ForEachStatementList_Lambda<Builder_StatementSlots_Lambda>,
-) {
-    if node.is_null() {
-        return;
-    }
-    if !Builder_ForEachStatementList_Lambda::<Builder_StatementSlots_Lambda>::redline_call_Node_ptr_const_87f7f(f, node)
-    {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_23015::<F>(
-        node,
-        &mut Walk_Lambda::<F, Builder_ForEachStatementList_Lambda<Builder_StatementSlots_Lambda>> {
-            f,
-            _of: std::marker::PhantomData,
-        },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_3ec55<F: Copy>(
-    node: *mut Node,
-    f: *mut Builder_ForEachStatementList_Lambda<Builder_InsertionSlots_Lambda>,
-) {
-    if node.is_null() {
-        return;
-    }
-    if !Builder_ForEachStatementList_Lambda::<Builder_InsertionSlots_Lambda>::redline_call_Node_ptr_const_585b3(f, node)
-    {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_c0de9::<F>(
-        node,
-        &mut Walk_Lambda::<F, Builder_ForEachStatementList_Lambda<Builder_InsertionSlots_Lambda>> {
-            f,
-            _of: std::marker::PhantomData,
-        },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_4096d<F: Copy>(node: *mut Node, f: *mut Builder_MemberSlots_Lambda) {
-    if node.is_null() {
-        return;
-    }
-    if !Builder_MemberSlots_Lambda::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_dd7d1::<F>(
-        node,
-        &mut Walk_Lambda::<F, Builder_MemberSlots_Lambda> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_93e71<F: Copy>(node: *mut Node, f: *mut Builder_Collect_Lambda) {
-    if node.is_null() {
-        return;
-    }
-    if !Builder_Collect_Lambda::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_bf1a5::<F>(
-        node,
-        &mut Walk_Lambda::<F, Builder_Collect_Lambda> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_96783<F: Copy>(
-    node: *mut Node,
-    f: *mut Builder_ValueExpressions_Lambda,
-) {
-    if node.is_null() {
-        return;
-    }
-    if !Builder_ValueExpressions_Lambda::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_43599::<F>(
-        node,
-        &mut Walk_Lambda::<F, Builder_ValueExpressions_Lambda> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_7cdc9<F: Copy>(node: *mut Node, f: *mut CountNodes_Lambda) {
-    if node.is_null() {
-        return;
-    }
-    if !CountNodes_Lambda::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_84e07::<F>(
-        node,
-        &mut Walk_Lambda::<F, CountNodes_Lambda> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_2c8ff<F: Copy>(
-    node: *mut Node,
-    f: *mut ScopeBuilder_FillMissingScopes_Lambda,
-) {
-    if node.is_null() {
-        return;
-    }
-    if !ScopeBuilder_FillMissingScopes_Lambda::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_ceecb::<F>(
-        node,
-        &mut Walk_Lambda::<F, ScopeBuilder_FillMissingScopes_Lambda> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_dbb6d<F: Copy>(node: *mut Node, f: *mut Tree_FindNode_Lambda) {
-    if node.is_null() {
-        return;
-    }
-    if !Tree_FindNode_Lambda::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_9297b::<F>(
-        node,
-        &mut Walk_Lambda::<F, Tree_FindNode_Lambda> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_8550d<F: Copy>(node: *mut Node, f: *mut Mentions_Lambda) {
-    if node.is_null() {
-        return;
-    }
-    if !Mentions_Lambda::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_4206d::<F>(
-        node,
-        &mut Walk_Lambda::<F, Mentions_Lambda> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_76d79<F: Copy>(
-    node: *mut Node,
-    f: *mut SpliceMutator_Splice_Lambda_2151,
-) {
-    if node.is_null() {
-        return;
-    }
-    if !SpliceMutator_Splice_Lambda_2151::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_ed577::<F>(
-        node,
-        &mut Walk_Lambda::<F, SpliceMutator_Splice_Lambda_2151> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_24c51<F: Copy>(
-    node: *mut Node,
-    f: *mut SpliceMutator_Splice_Lambda_2158,
-) {
-    if node.is_null() {
-        return;
-    }
-    if !SpliceMutator_Splice_Lambda_2158::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_5b3ef::<F>(
-        node,
-        &mut Walk_Lambda::<F, SpliceMutator_Splice_Lambda_2158> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_51453<F: Copy>(
-    node: *mut Node,
-    f: *mut SpliceMutator_Splice_Lambda_2199,
-) {
-    if node.is_null() {
-        return;
-    }
-    if !SpliceMutator_Splice_Lambda_2199::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_ed12b::<F>(
-        node,
-        &mut Walk_Lambda::<F, SpliceMutator_Splice_Lambda_2199> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_2a0e5<F: Copy>(
-    node: *mut Node,
-    f: *mut SpliceMutator_Splice_Lambda_2224,
-) {
-    if node.is_null() {
-        return;
-    }
-    if !SpliceMutator_Splice_Lambda_2224::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_5ebe7::<F>(
-        node,
-        &mut Walk_Lambda::<F, SpliceMutator_Splice_Lambda_2224> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_fefed<F: Copy>(
-    node: *mut Node,
-    f: *mut SpliceMutator_Splice_Lambda_2246,
-) {
-    if node.is_null() {
-        return;
-    }
-    if !SpliceMutator_Splice_Lambda_2246::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_21681::<F>(
-        node,
-        &mut Walk_Lambda::<F, SpliceMutator_Splice_Lambda_2246> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_80377<F: Copy>(
-    node: *mut Node,
-    f: *mut UsesPrivateNameOfEnclosingClass_Lambda,
-) {
-    if node.is_null() {
-        return;
-    }
-    if !UsesPrivateNameOfEnclosingClass_Lambda::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_02c3d::<F>(
-        node,
-        &mut Walk_Lambda::<F, UsesPrivateNameOfEnclosingClass_Lambda> { f, _of: std::marker::PhantomData },
-    );
-}
-
-pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_cd259<F: Copy>(node: *mut Node, f: *mut Uses_Lambda) {
-    if node.is_null() {
-        return;
-    }
-    if !Uses_Lambda::call(f, node) {
-        return;
-    }
-    fast_ForEachChild_Node_ptr_Lambda_ref_741_50885::<F>(
-        node,
-        &mut Walk_Lambda::<F, Uses_Lambda> { f, _of: std::marker::PhantomData },
-    );
+    for_each_child::<WalkClosure<F, T>>(node, &mut WalkClosure::<F, T> { f, _of: std::marker::PhantomData });
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Walk_Lambda<F, T = F> {
+pub struct WalkClosure<F, T = F> {
     pub f: *mut T,
     pub _of: std::marker::PhantomData<F>,
 }
 
-pub type fast_Walk_Lambda_ref_Lambda_759_8cfbe = Walk_Lambda<
-    *mut Builder_ForEachStatementList_Lambda<Builder_SlotOf_Lambda>,
-    Builder_ForEachStatementList_Lambda<Builder_SlotOf_Lambda>,
+impl<F: Copy, T: Copy> WalkClosure<F, T> {
+    #[inline]
+    pub unsafe fn call(this: *const Self, child: *mut Node)
+    where
+        T: selftest_selection::Call_2,
+    {
+        walk::<T, *mut T>(child, (*this).f);
+    }
+}
+
+pub type WalkClosureForEachStatementListClosure_3 =
+    WalkClosure<*mut ForEachStatementListClosure<SlotOfClosure>, ForEachStatementListClosure<SlotOfClosure>>;
+
+pub type WalkClosureForEachStatementListClosure = WalkClosure<
+    *mut ForEachStatementListClosure<StatementSlotsClosure>,
+    ForEachStatementListClosure<StatementSlotsClosure>,
 >;
 
-pub type fast_Walk_Lambda_ref_Lambda_759_e4171 = Walk_Lambda<
-    *mut Builder_ForEachStatementList_Lambda<Builder_StatementSlots_Lambda>,
-    Builder_ForEachStatementList_Lambda<Builder_StatementSlots_Lambda>,
+pub type WalkClosureForEachStatementListClosure_2 = WalkClosure<
+    *mut ForEachStatementListClosure<InsertionSlotsClosure>,
+    ForEachStatementListClosure<InsertionSlotsClosure>,
 >;
 
-pub type fast_Walk_Lambda_ref_Lambda_759_ec891 = Walk_Lambda<
-    *mut Builder_ForEachStatementList_Lambda<Builder_InsertionSlots_Lambda>,
-    Builder_ForEachStatementList_Lambda<Builder_InsertionSlots_Lambda>,
->;
+impl<F: Copy, T: Copy> Call for WalkClosure<F, T>
+where
+    T: selftest_selection::Call_2,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, child: *mut Node) { WalkClosure::<F, T>::call(this, child) }
+}
 
-impl<F: Copy> Walk_Lambda<F, GeneratedKinds_Lambda> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_2266f(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_4b7d9::<*mut GeneratedKinds_Lambda>(child, (*this).f);
+pub unsafe fn node_kind_name(kind: NodeKind) -> *const i8 {
+    match kind {
+        NodeKind::ExpressionStatement => c"ExpressionStatement".as_ptr(),
+        NodeKind::BlockStatement => c"BlockStatement".as_ptr(),
+        NodeKind::EmptyStatement => c"EmptyStatement".as_ptr(),
+        NodeKind::DebuggerStatement => c"DebuggerStatement".as_ptr(),
+        NodeKind::WithStatement => c"WithStatement".as_ptr(),
+        NodeKind::ReturnStatement => c"ReturnStatement".as_ptr(),
+        NodeKind::LabeledStatement => c"LabeledStatement".as_ptr(),
+        NodeKind::BreakStatement => c"BreakStatement".as_ptr(),
+        NodeKind::ContinueStatement => c"ContinueStatement".as_ptr(),
+        NodeKind::IfStatement => c"IfStatement".as_ptr(),
+        NodeKind::SwitchStatement => c"SwitchStatement".as_ptr(),
+        NodeKind::ThrowStatement => c"ThrowStatement".as_ptr(),
+        NodeKind::TryStatement => c"TryStatement".as_ptr(),
+        NodeKind::WhileStatement => c"WhileStatement".as_ptr(),
+        NodeKind::DoWhileStatement => c"DoWhileStatement".as_ptr(),
+        NodeKind::ForStatement => c"ForStatement".as_ptr(),
+        NodeKind::ForInStatement => c"ForInStatement".as_ptr(),
+        NodeKind::ForOfStatement => c"ForOfStatement".as_ptr(),
+        NodeKind::FunctionDeclaration => c"FunctionDeclaration".as_ptr(),
+        NodeKind::VariableDeclaration => c"VariableDeclaration".as_ptr(),
+        NodeKind::ClassDeclaration => c"ClassDeclaration".as_ptr(),
+        NodeKind::Identifier => c"Identifier".as_ptr(),
+        NodeKind::PrivateIdentifier => c"PrivateIdentifier".as_ptr(),
+        NodeKind::NullLiteral => c"NullLiteral".as_ptr(),
+        NodeKind::BooleanLiteral => c"BooleanLiteral".as_ptr(),
+        NodeKind::NumericLiteral => c"NumericLiteral".as_ptr(),
+        NodeKind::BigIntLiteral => c"BigIntLiteral".as_ptr(),
+        NodeKind::StringLiteral => c"StringLiteral".as_ptr(),
+        NodeKind::RegExpLiteral => c"RegExpLiteral".as_ptr(),
+        NodeKind::ThisExpression => c"ThisExpression".as_ptr(),
+        NodeKind::Super => c"Super".as_ptr(),
+        NodeKind::ArrayExpression => c"ArrayExpression".as_ptr(),
+        NodeKind::ObjectExpression => c"ObjectExpression".as_ptr(),
+        NodeKind::FunctionExpression => c"FunctionExpression".as_ptr(),
+        NodeKind::ArrowFunctionExpression => c"ArrowFunctionExpression".as_ptr(),
+        NodeKind::ClassExpression => c"ClassExpression".as_ptr(),
+        NodeKind::UnaryExpression => c"UnaryExpression".as_ptr(),
+        NodeKind::UpdateExpression => c"UpdateExpression".as_ptr(),
+        NodeKind::BinaryExpression => c"BinaryExpression".as_ptr(),
+        NodeKind::LogicalExpression => c"LogicalExpression".as_ptr(),
+        NodeKind::AssignmentExpression => c"AssignmentExpression".as_ptr(),
+        NodeKind::MemberExpression => c"MemberExpression".as_ptr(),
+        NodeKind::ConditionalExpression => c"ConditionalExpression".as_ptr(),
+        NodeKind::CallExpression => c"CallExpression".as_ptr(),
+        NodeKind::NewExpression => c"NewExpression".as_ptr(),
+        NodeKind::SequenceExpression => c"SequenceExpression".as_ptr(),
+        NodeKind::YieldExpression => c"YieldExpression".as_ptr(),
+        NodeKind::AwaitExpression => c"AwaitExpression".as_ptr(),
+        NodeKind::TemplateLiteral => c"TemplateLiteral".as_ptr(),
+        NodeKind::TaggedTemplateExpression => c"TaggedTemplateExpression".as_ptr(),
+        NodeKind::MetaProperty => c"MetaProperty".as_ptr(),
+        NodeKind::ImportExpression => c"ImportExpression".as_ptr(),
+        NodeKind::ChainExpression => c"ChainExpression".as_ptr(),
+        NodeKind::SpreadElement => c"SpreadElement".as_ptr(),
+        NodeKind::ObjectPattern => c"ObjectPattern".as_ptr(),
+        NodeKind::ArrayPattern => c"ArrayPattern".as_ptr(),
+        NodeKind::RestElement => c"RestElement".as_ptr(),
+        NodeKind::AssignmentPattern => c"AssignmentPattern".as_ptr(),
+        NodeKind::NativeCallExpression => c"NativeCallExpression".as_ptr(),
+        NodeKind::Program => c"Program".as_ptr(),
+        NodeKind::VariableDeclarator => c"VariableDeclarator".as_ptr(),
+        NodeKind::SwitchCase => c"SwitchCase".as_ptr(),
+        NodeKind::CatchClause => c"CatchClause".as_ptr(),
+        NodeKind::Property => c"Property".as_ptr(),
+        NodeKind::ClassBody => c"ClassBody".as_ptr(),
+        NodeKind::MethodDefinition => c"MethodDefinition".as_ptr(),
+        NodeKind::PropertyDefinition => c"PropertyDefinition".as_ptr(),
+        NodeKind::StaticBlock => c"StaticBlock".as_ptr(),
+        NodeKind::TemplateElement => c"TemplateElement".as_ptr(),
     }
 }
 
-impl<F: Copy> Walk_Lambda<F, Anchor_Lambda> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_d3a2d(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_26bfb::<*mut Anchor_Lambda>(child, (*this).f);
+pub unsafe fn is_statement_kind(kind: NodeKind) -> bool {
+    match kind {
+        NodeKind::ExpressionStatement
+        | NodeKind::BlockStatement
+        | NodeKind::EmptyStatement
+        | NodeKind::DebuggerStatement
+        | NodeKind::WithStatement
+        | NodeKind::ReturnStatement
+        | NodeKind::LabeledStatement
+        | NodeKind::BreakStatement
+        | NodeKind::ContinueStatement
+        | NodeKind::IfStatement
+        | NodeKind::SwitchStatement
+        | NodeKind::ThrowStatement
+        | NodeKind::TryStatement
+        | NodeKind::WhileStatement
+        | NodeKind::DoWhileStatement
+        | NodeKind::ForStatement
+        | NodeKind::ForInStatement
+        | NodeKind::ForOfStatement
+        | NodeKind::FunctionDeclaration
+        | NodeKind::VariableDeclaration
+        | NodeKind::ClassDeclaration => true,
+        _ => false,
     }
 }
 
-impl<F: Copy> Walk_Lambda<F, Builder_EscapingBindings_Lambda_1173> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_f7877(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_04ae7::<*mut Builder_EscapingBindings_Lambda_1173>(child, (*this).f);
+pub unsafe fn is_expression_kind(kind: NodeKind) -> bool {
+    match kind {
+        NodeKind::Identifier
+        | NodeKind::PrivateIdentifier
+        | NodeKind::NullLiteral
+        | NodeKind::BooleanLiteral
+        | NodeKind::NumericLiteral
+        | NodeKind::BigIntLiteral
+        | NodeKind::StringLiteral
+        | NodeKind::RegExpLiteral
+        | NodeKind::ThisExpression
+        | NodeKind::Super
+        | NodeKind::ArrayExpression
+        | NodeKind::ObjectExpression
+        | NodeKind::FunctionExpression
+        | NodeKind::ArrowFunctionExpression
+        | NodeKind::ClassExpression
+        | NodeKind::UnaryExpression
+        | NodeKind::UpdateExpression
+        | NodeKind::BinaryExpression
+        | NodeKind::LogicalExpression
+        | NodeKind::AssignmentExpression
+        | NodeKind::MemberExpression
+        | NodeKind::ConditionalExpression
+        | NodeKind::CallExpression
+        | NodeKind::NewExpression
+        | NodeKind::SequenceExpression
+        | NodeKind::YieldExpression
+        | NodeKind::AwaitExpression
+        | NodeKind::TemplateLiteral
+        | NodeKind::TaggedTemplateExpression
+        | NodeKind::MetaProperty
+        | NodeKind::ImportExpression
+        | NodeKind::ChainExpression
+        | NodeKind::SpreadElement
+        | NodeKind::ObjectPattern
+        | NodeKind::ArrayPattern
+        | NodeKind::RestElement
+        | NodeKind::AssignmentPattern
+        | NodeKind::NativeCallExpression => true,
+        _ => false,
     }
 }
 
-impl<F: Copy> Walk_Lambda<F, Builder_BuildParentMap_Lambda> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_adc41(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_b61f1::<*mut Builder_BuildParentMap_Lambda>(child, (*this).f);
+impl Node {
+    /// ObjectPattern/ArrayPattern/AssignmentPattern/Rest
+    pub unsafe fn is_pattern(this: *const Self) -> bool {
+        match (*this).kind {
+            NodeKind::ObjectPattern | NodeKind::ArrayPattern | NodeKind::AssignmentPattern | NodeKind::RestElement => {
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// FunctionDeclaration/FunctionExpression/Arrow
+    pub unsafe fn is_function(this: *const Self) -> bool {
+        match (*this).kind {
+            NodeKind::FunctionDeclaration | NodeKind::FunctionExpression | NodeKind::ArrowFunctionExpression => true,
+            _ => false,
+        }
+    }
+
+    /// ClassDeclaration/ClassExpression
+    pub unsafe fn is_class(this: *const Self) -> bool {
+        matches!((*this).kind, NodeKind::ClassDeclaration | NodeKind::ClassExpression)
     }
 }
 
-impl<F: Copy> Walk_Lambda<F, Builder_ForEachStatementList_Lambda<Builder_SlotOf_Lambda>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_15f55(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_55b3b::<*mut Builder_ForEachStatementList_Lambda<Builder_SlotOf_Lambda>>(
-            child,
-            (*this).f,
-        );
+pub unsafe fn operator_text(op: UnaryOp) -> *const i8 {
+    match op {
+        UnaryOp::Minus => c"-".as_ptr(),
+        UnaryOp::Plus => c"+".as_ptr(),
+        UnaryOp::Not => c"!".as_ptr(),
+        UnaryOp::BitNot => c"~".as_ptr(),
+        UnaryOp::Typeof => c"typeof".as_ptr(),
+        UnaryOp::Void => c"void".as_ptr(),
+        UnaryOp::Delete => c"delete".as_ptr(),
     }
 }
 
-impl<F: Copy> Walk_Lambda<F, Builder_ForEachStatementList_Lambda<Builder_StatementSlots_Lambda>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_33cad(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_751b3::<
-            *mut Builder_ForEachStatementList_Lambda<Builder_StatementSlots_Lambda>,
-        >(child, (*this).f);
+pub unsafe fn operator_text_update_op(op: UpdateOp) -> *const i8 {
+    match op {
+        UpdateOp::Increment => c"++".as_ptr(),
+        UpdateOp::Decrement => c"--".as_ptr(),
     }
 }
 
-impl<F: Copy> Walk_Lambda<F, Builder_ForEachStatementList_Lambda<Builder_InsertionSlots_Lambda>> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_b94d9(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_3ec55::<
-            *mut Builder_ForEachStatementList_Lambda<Builder_InsertionSlots_Lambda>,
-        >(child, (*this).f);
+pub unsafe fn operator_text_binary_op(op: BinaryOp) -> *const i8 {
+    match op {
+        BinaryOp::Eq => c"==".as_ptr(),
+        BinaryOp::NotEq => c"!=".as_ptr(),
+        BinaryOp::StrictEq => c"===".as_ptr(),
+        BinaryOp::StrictNotEq => c"!==".as_ptr(),
+        BinaryOp::LessThan => c"<".as_ptr(),
+        BinaryOp::LessThanEq => c"<=".as_ptr(),
+        BinaryOp::GreaterThan => c">".as_ptr(),
+        BinaryOp::GreaterThanEq => c">=".as_ptr(),
+        BinaryOp::ShiftLeft => c"<<".as_ptr(),
+        BinaryOp::ShiftRight => c">>".as_ptr(),
+        BinaryOp::ShiftRightLogical => c">>>".as_ptr(),
+        BinaryOp::Add => c"+".as_ptr(),
+        BinaryOp::Sub => c"-".as_ptr(),
+        BinaryOp::Mul => c"*".as_ptr(),
+        BinaryOp::Div => c"/".as_ptr(),
+        BinaryOp::Mod => c"%".as_ptr(),
+        BinaryOp::Exp => c"**".as_ptr(),
+        BinaryOp::BitOr => c"|".as_ptr(),
+        BinaryOp::BitXor => c"^".as_ptr(),
+        BinaryOp::BitAnd => c"&".as_ptr(),
+        BinaryOp::In => c"in".as_ptr(),
+        BinaryOp::Instanceof => c"instanceof".as_ptr(),
     }
 }
 
-impl<F: Copy> Walk_Lambda<F, Builder_MemberSlots_Lambda> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_a8ec7(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_4096d::<*mut Builder_MemberSlots_Lambda>(child, (*this).f);
+pub unsafe fn operator_text_logical_op(op: LogicalOp) -> *const i8 {
+    match op {
+        LogicalOp::Or => c"||".as_ptr(),
+        LogicalOp::And => c"&&".as_ptr(),
+        LogicalOp::Nullish => c"??".as_ptr(),
     }
 }
 
-impl<F: Copy> Walk_Lambda<F, Builder_Collect_Lambda> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_5a7f1(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_93e71::<*mut Builder_Collect_Lambda>(child, (*this).f);
+pub unsafe fn operator_text_assign_op(op: AssignOp) -> *const i8 {
+    match op {
+        AssignOp::Assign => c"=".as_ptr(),
+        AssignOp::AddAssign => c"+=".as_ptr(),
+        AssignOp::SubAssign => c"-=".as_ptr(),
+        AssignOp::MulAssign => c"*=".as_ptr(),
+        AssignOp::DivAssign => c"/=".as_ptr(),
+        AssignOp::ModAssign => c"%=".as_ptr(),
+        AssignOp::ExpAssign => c"**=".as_ptr(),
+        AssignOp::ShiftLeftAssign => c"<<=".as_ptr(),
+        AssignOp::ShiftRightAssign => c">>=".as_ptr(),
+        AssignOp::ShiftRightLogicalAssign => c">>>=".as_ptr(),
+        AssignOp::BitOrAssign => c"|=".as_ptr(),
+        AssignOp::BitXorAssign => c"^=".as_ptr(),
+        AssignOp::BitAndAssign => c"&=".as_ptr(),
+        AssignOp::OrAssign => c"||=".as_ptr(),
+        AssignOp::AndAssign => c"&&=".as_ptr(),
+        AssignOp::NullishAssign => c"??=".as_ptr(),
     }
 }
 
-impl<F: Copy> Walk_Lambda<F, Builder_ValueExpressions_Lambda> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_cb955(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_96783::<*mut Builder_ValueExpressions_Lambda>(child, (*this).f);
+/// Binary operator precedence (higher binds tighter), 1 = `??`, 2 = `||`,
+/// 3 = `&&`, 4 = `|`, 5 = `^`, 6 = `&`, 7 = equality, 8 = relational,
+/// 9 = shift, 10 = additive, 11 = multiplicative, 12 = `**`.
+pub unsafe fn binary_precedence(op: BinaryOp) -> i32 {
+    match op {
+        BinaryOp::BitOr => 4,
+        BinaryOp::BitXor => 5,
+        BinaryOp::BitAnd => 6,
+        BinaryOp::Eq | BinaryOp::NotEq | BinaryOp::StrictEq | BinaryOp::StrictNotEq => 7,
+        BinaryOp::LessThan
+        | BinaryOp::LessThanEq
+        | BinaryOp::GreaterThan
+        | BinaryOp::GreaterThanEq
+        | BinaryOp::In
+        | BinaryOp::Instanceof => 8,
+        BinaryOp::ShiftLeft | BinaryOp::ShiftRight | BinaryOp::ShiftRightLogical => 9,
+        BinaryOp::Add | BinaryOp::Sub => 10,
+        BinaryOp::Mul | BinaryOp::Div | BinaryOp::Mod => 11,
+        BinaryOp::Exp => 12,
     }
 }
 
-impl<F: Copy> Walk_Lambda<F, CountNodes_Lambda> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_87043(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_7cdc9::<*mut CountNodes_Lambda>(child, (*this).f);
+pub unsafe fn logical_precedence(op: LogicalOp) -> i32 {
+    match op {
+        LogicalOp::Nullish => 1,
+        LogicalOp::Or => 2,
+        LogicalOp::And => 3,
     }
 }
 
-impl<F: Copy> Walk_Lambda<F, ScopeBuilder_FillMissingScopes_Lambda> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_ee0d3(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_2c8ff::<*mut ScopeBuilder_FillMissingScopes_Lambda>(child, (*this).f);
+pub unsafe fn variable_kind_text(kind: VariableKind) -> *const i8 {
+    match kind {
+        VariableKind::Var => c"var".as_ptr(),
+        VariableKind::Let => c"let".as_ptr(),
+        VariableKind::Const => c"const".as_ptr(),
+        VariableKind::Using => c"using".as_ptr(),
+        VariableKind::AwaitUsing => c"await using".as_ptr(),
     }
 }
 
-impl<F: Copy> Walk_Lambda<F, Tree_FindNode_Lambda> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_22a51(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_dbb6d::<*mut Tree_FindNode_Lambda>(child, (*this).f);
+// ---------------------------------------------------------------------------
+// Helpers.
+
+/// Returns the FunctionData of a function-like node, or nullptr.
+pub unsafe fn as_function_data(node: *mut Node) -> *mut FunctionData {
+    if node.is_null() {
+        return std::ptr::null_mut::<FunctionData>();
+    }
+    match (*node).kind {
+        NodeKind::FunctionDeclaration => {
+            let p_ = Node::cast::<FunctionDeclaration>(node);
+            if p_.is_null() { std::ptr::null_mut::<FunctionData>() } else { &raw mut (*p_).base_function_data }
+        }
+        NodeKind::FunctionExpression => {
+            let p_ = Node::cast::<FunctionExpression>(node);
+            if p_.is_null() { std::ptr::null_mut::<FunctionData>() } else { &raw mut (*p_).base_function_data }
+        }
+        NodeKind::ArrowFunctionExpression => {
+            let p_ = Node::cast::<ArrowFunctionExpression>(node);
+            if p_.is_null() { std::ptr::null_mut::<FunctionData>() } else { &raw mut (*p_).base_function_data }
+        }
+        _ => std::ptr::null_mut::<FunctionData>(),
     }
 }
 
-impl<F: Copy> Walk_Lambda<F, Mentions_Lambda> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_9a3c5(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_8550d::<*mut Mentions_Lambda>(child, (*this).f);
+pub unsafe fn as_function_data_2(node: *const Node) -> *const FunctionData { as_function_data(node as *mut Node) }
+
+pub unsafe fn as_class_data(node: *mut Node) -> *mut ClassData {
+    if node.is_null() {
+        return std::ptr::null_mut::<ClassData>();
+    }
+    match (*node).kind {
+        NodeKind::ClassDeclaration => {
+            let p_ = Node::cast::<ClassDeclaration>(node);
+            if p_.is_null() { std::ptr::null_mut::<ClassData>() } else { &raw mut (*p_).base_class_data }
+        }
+        NodeKind::ClassExpression => {
+            let p_ = Node::cast::<ClassExpression>(node);
+            if p_.is_null() { std::ptr::null_mut::<ClassData>() } else { &raw mut (*p_).base_class_data }
+        }
+        _ => std::ptr::null_mut::<ClassData>(),
     }
 }
 
-impl<F: Copy> Walk_Lambda<F, SpliceMutator_Splice_Lambda_2151> {
+pub unsafe fn as_class_data_2(node: *const Node) -> *const ClassData { as_class_data(node as *mut Node) }
+
+pub unsafe fn count_nodes(node: *const Node) -> usize {
+    let mut count: usize = 0;
+    walk::<CountNodesClosure, CountNodesClosure>(node as *mut Node, &mut CountNodesClosure { count: &raw mut count });
+    count
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CountNodesClosure {
+    pub count: *mut usize,
+}
+
+impl CountNodesClosure {
     #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_d20ef(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_76d79::<*mut SpliceMutator_Splice_Lambda_2151>(child, (*this).f);
+    pub unsafe fn call(this: *const Self, visited: *mut Node) -> bool {
+        *(*this).count = (*(*this).count).wrapping_add(1);
+        true
     }
 }
 
-impl<F: Copy> Walk_Lambda<F, SpliceMutator_Splice_Lambda_2158> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_a2269(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_24c51::<*mut SpliceMutator_Splice_Lambda_2158>(child, (*this).f);
-    }
-}
-
-impl<F: Copy> Walk_Lambda<F, SpliceMutator_Splice_Lambda_2199> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_479bf(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_51453::<*mut SpliceMutator_Splice_Lambda_2199>(child, (*this).f);
-    }
-}
-
-impl<F: Copy> Walk_Lambda<F, SpliceMutator_Splice_Lambda_2224> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_1aac5(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_2a0e5::<*mut SpliceMutator_Splice_Lambda_2224>(child, (*this).f);
-    }
-}
-
-impl<F: Copy> Walk_Lambda<F, SpliceMutator_Splice_Lambda_2246> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_a08d9(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_fefed::<*mut SpliceMutator_Splice_Lambda_2246>(child, (*this).f);
-    }
-}
-
-impl<F: Copy> Walk_Lambda<F, UsesPrivateNameOfEnclosingClass_Lambda> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_3c54d(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_80377::<*mut UsesPrivateNameOfEnclosingClass_Lambda>(child, (*this).f);
-    }
-}
-
-impl<F: Copy> Walk_Lambda<F, Uses_Lambda> {
-    #[inline]
-    pub unsafe fn fast_call_Node_ptr_const_50959(this: *const Self, child: *mut Node) {
-        fast_Walk_Node_ptr_Lambda_ref_752_cd259::<*mut Uses_Lambda>(child, (*this).f);
-    }
+impl selftest_selection::Call_2 for CountNodesClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, visited: *mut Node) -> bool { CountNodesClosure::call(this, visited) }
 }

@@ -4,7 +4,9 @@
 //
 // From test/cctest/test-trace-event.cc
 
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::imports::strncmp;
+use crate::include::v8_primitive;
 use crate::include::v8_context::{Context, ExtensionConfiguration};
 use crate::include::v8_data::Data;
 use crate::include::v8_function::Function;
@@ -12,40 +14,38 @@ use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
-use crate::include::v8_object::{Object, side_effect_type};
+use crate::include::v8_object::{Object, SideEffectType};
 use crate::include::v8_platform::{
     BlockingType, HighAllocationThroughputObserver, PageAllocator, Platform, TaskPriority, TaskRunner,
-    ThreadIsolatedAllocator, TracingController, TracingController_TraceStateObserver, TracingController_vtable,
+    ThreadIsolatedAllocator, TraceStateObserver, TracingController, TracingControllerVtable,
 };
-use crate::include::v8_primitive::{Boolean, Integer, Primitive, String_, Symbol, Undefined};
+use crate::include::v8_primitive::{Boolean, Integer, Primitive, Symbol, undefined};
 use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_template::{ObjectTemplate, constructor_behavior};
+use crate::include::v8_template::{ConstructorBehavior, ObjectTemplate};
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::lib::__memory::unique_ptr::{
-    make_unique_T_712, unique_ptr_ConvertableToTraceFormat, unique_ptr_JobHandle, unique_ptr_MockTraceObject,
-    unique_ptr_ScopedBlockingCall, unique_ptr_ScopedBoostablePriority, unique_ptr_TestPlatform,
+use crate::lib::memory::{
+    UniquePtrConvertableToTraceFormat, UniquePtrJobHandle, UniquePtrMockTraceObject, UniquePtrMockTracingPlatform,
+    UniquePtrScopedBlockingCall, UniquePtrScopedBoostablePriority, UniquePtrTestPlatform, allocator, make_unique,
+    shared_ptr,
 };
-use crate::lib::__vector::vector::vector_unique_ptr_MockTraceObject;
 use crate::lib::string::basic_string;
-use crate::src::base::atomicops::{Acquire_Load_isize, Relaxed_Load_i8, Release_Store_isize};
-use crate::src::base::logging::{
-    CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3,
-};
-use crate::src::copies::base::logging::{CmpEQImpl_i32_isize, CmpEQImpl_i8_i8};
+use crate::lib::vector::VectorMockTraceObject;
+use crate::src::base::atomicops::{acquire_load_isize, relaxed_load_i8, release_store_isize};
+use crate::src::base::logging::{check, check_eq, check_eq_2, check_eq_3, cmp_eq_impl_i32_usize, v8_fatal};
+use crate::src::copies::base::logging::{cmp_eq_impl_i8, cmp_eq_impl_isize_i32};
 use crate::src::init::v8::V8;
 use crate::src::tracing::trace_event::{
-    AddTraceEvent, AddTraceEventWithTimestamp, AddTraceEvent_i8_ptr, ScopedTracer, TraceEventHelper, TraceID,
-    kEnabledForEventCallback_CategoryGroupEnabledFlags, kEnabledForRecording_CategoryGroupEnabledFlags, kNoId,
+    ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS, ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS, NO_ID,
+    ScopedTracer, TraceEventHelper, TraceID, add_trace_event, add_trace_event_with_arg1_name,
+    add_trace_event_with_timestamp,
 };
 use crate::test_::cctest::cctest::{CcTest, LocalContext, TestPlatform, v8_str};
-use crate::test_::cctest::copies::lib::__memory::unique_ptr::make_unique_MockTraceObject_8786;
+use crate::test_::cctest::copies::lib::memory::make_unique_i8;
+use crate::test_::cctest::copies::src::tracing::trace_event;
 use crate::test_::cctest::copies::src::tracing::trace_event::{
-    AddTraceEventWithTimestamp_i32, AddTraceEventWithTimestamp_i32_i32, AddTraceEvent_i32_i8_array_ref,
-    AddTraceEvent_i8_array_ref, AddTraceEvent_i8_array_ref_i32,
+    add_trace_event_arg1_val_i32, add_trace_event_arg1_val_i8, add_trace_event_with_timestamp_with_arg2_name,
 };
-use crate::test_::shared::copies::src::base::logging::CmpEQImpl_const_i8_ptr_string_ref;
+use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_str;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -61,10 +61,17 @@ pub struct MockTraceObject {
 
 impl MockTraceObject {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name); }
+    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).name); }
+}
 
+impl Destroy<(), (), (), 0, 0, 0> for MockTraceObject {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { MockTraceObject::destroy(this) }
+}
+
+impl MockTraceObject {
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         phase: i8,
         name: *mut basic_string<i8>,
@@ -75,7 +82,7 @@ impl MockTraceObject {
         timestamp: isize,
     ) {
         (*this).phase = phase;
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).name, name);
+        <basic_string<i8>>::construct_copy(&raw mut (*this).name, name);
         (*this).id = id;
         (*this).bind_id = bind_id;
         (*this).num_args = num_args;
@@ -88,92 +95,26 @@ impl MockTraceObject {
 #[derive(Clone, Copy)]
 pub struct MockTracingController {
     pub base: TracingController,
-    pub trace_objects_: vector_unique_ptr_MockTraceObject,
+    pub trace_objects: VectorMockTraceObject,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MockTracingController_vtable {
-    pub destroy: unsafe fn(*mut MockTracingController),
-    pub delete: unsafe fn(*mut MockTracingController),
-    pub GetCategoryGroupEnabled: unsafe fn(*mut MockTracingController, *const i8) -> *const u8,
-    pub AddTraceEvent: unsafe fn(
-        *mut MockTracingController,
-        i8,
-        *const u8,
-        *const i8,
-        *const i8,
-        usize,
-        usize,
-        i32,
-        *mut *const i8,
-        *const u8,
-        *const usize,
-        *mut unique_ptr_ConvertableToTraceFormat,
-        u32,
-    ) -> usize,
-    pub AddTraceEventWithTimestamp: unsafe fn(
-        *mut MockTracingController,
-        i8,
-        *const u8,
-        *const i8,
-        *const i8,
-        usize,
-        usize,
-        i32,
-        *mut *const i8,
-        *const u8,
-        *const usize,
-        *mut unique_ptr_ConvertableToTraceFormat,
-        u32,
-        isize,
-    ) -> usize,
-    pub UpdateTraceEventDuration: unsafe fn(*mut MockTracingController, *const u8, *const i8, usize),
-    pub AddTraceStateObserver: unsafe fn(*mut MockTracingController, *mut TracingController_TraceStateObserver),
-    pub RemoveTraceStateObserver: unsafe fn(*mut MockTracingController, *mut TracingController_TraceStateObserver),
-}
-
-pub static MockTracingController_VTABLE: rt::Const<(rt::VTable<MockTracingController_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MockTracingController_vtable {
-            destroy: MockTracingController::dtor,
-            delete: |p0| unsafe {
-                MockTracingController::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            GetCategoryGroupEnabled: MockTracingController::GetCategoryGroupEnabled,
-            AddTraceEvent: MockTracingController::AddTraceEvent,
-            AddTraceEventWithTimestamp: MockTracingController::AddTraceEventWithTimestamp,
-            UpdateTraceEventDuration: MockTracingController::UpdateTraceEventDuration,
-            AddTraceStateObserver: |p0, p1| unsafe {
-                TracingController::AddTraceStateObserver(p0 as *mut TracingController, p1)
-            },
-            RemoveTraceStateObserver: |p0, p1| unsafe {
-                TracingController::RemoveTraceStateObserver(p0 as *mut TracingController, p1)
-            },
-        },
-    },));
 
 impl MockTracingController {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const MockTracingController_VTABLE.0.0.slots as *const rt::Table;
-        vector_unique_ptr_MockTraceObject::__Cr_dtor_d069e(&raw mut (*this).trace_objects_);
-        TracingController::dtor(this as *mut TracingController);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const MOCK_TRACING_CONTROLLER_VTABLE.0.0.slots as *const rt::Table;
+        VectorMockTraceObject::destroy_12(&raw mut (*this).trace_objects);
+        TracingController::destroy(this as *mut TracingController);
     }
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this =
-            Self { base: TracingController::new(), trace_objects_: vector_unique_ptr_MockTraceObject::new() };
-        this.base.vptr = &raw const MockTracingController_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: TracingController::new(), trace_objects: VectorMockTraceObject::new() };
+        this.base.vptr = &raw const MOCK_TRACING_CONTROLLER_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn AddTraceEvent(
+    pub unsafe fn add_trace_event(
         this: *mut Self,
         phase: i8,
         category_enabled_flag: *const u8,
@@ -185,10 +126,10 @@ impl MockTracingController {
         arg_names: *mut *const i8,
         arg_types: *const u8,
         arg_values: *const usize,
-        arg_convertables: *mut unique_ptr_ConvertableToTraceFormat,
+        arg_convertables: *mut UniquePtrConvertableToTraceFormat,
         flags: u32,
     ) -> usize {
-        Self::AddTraceEventWithTimestamp(
+        Self::add_trace_event_with_timestamp(
             this,
             phase,
             category_enabled_flag,
@@ -207,7 +148,7 @@ impl MockTracingController {
     }
 
     #[inline]
-    pub unsafe fn AddTraceEventWithTimestamp(
+    pub unsafe fn add_trace_event_with_timestamp(
         this: *mut Self,
         phase: i8,
         category_enabled_flag: *const u8,
@@ -219,31 +160,33 @@ impl MockTracingController {
         arg_names: *mut *const i8,
         arg_types: *const u8,
         arg_values: *const usize,
-        arg_convertables: *mut unique_ptr_ConvertableToTraceFormat,
+        arg_convertables: *mut UniquePtrConvertableToTraceFormat,
         mut flags: u32,
         mut timestamp: isize,
     ) -> usize {
-        let mut to: unique_ptr_MockTraceObject = {
-            rt::temp!(t_2, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_2.p(), name, rt::zeroed!(allocator<i8>));
-            let a_3 = t_2.live();
-            make_unique_MockTraceObject_8786(
-                phase,
-                a_3,
-                &raw mut id,
-                &raw mut bind_id,
-                &raw mut num_args,
-                &raw mut flags,
-                &raw mut timestamp,
-            )
-        };
-        let _to = rt::guard(&raw mut to);
-        vector_unique_ptr_MockTraceObject::__Cr_push_back_T_73067(&raw mut (*this).trace_objects_, &raw mut to);
+        rt::scoped!(
+            UniquePtrMockTraceObject,
+            to = {
+                rt::temp!(t, basic_string<i8>);
+                <basic_string<i8>>::construct_with_s(t.p(), name, rt::zeroed!(allocator<i8>));
+                let a = t.live();
+                make_unique_i8(
+                    phase,
+                    a,
+                    &raw mut id,
+                    &raw mut bind_id,
+                    &raw mut num_args,
+                    &raw mut flags,
+                    &raw mut timestamp,
+                )
+            }
+        );
+        VectorMockTraceObject::push_back_move(&raw mut (*this).trace_objects, &raw mut to);
         0
     }
 
     #[inline]
-    pub unsafe fn UpdateTraceEventDuration(
+    pub unsafe fn update_trace_event_duration(
         this: *mut Self,
         category_enabled_flag: *const u8,
         name: *const i8,
@@ -252,144 +195,129 @@ impl MockTracingController {
     }
 
     #[inline]
-    pub unsafe fn GetCategoryGroupEnabled(this: *mut Self, name: *const i8) -> *const u8 {
+    pub unsafe fn get_category_group_enabled(this: *mut Self, name: *const i8) -> *const u8 {
         if strncmp(name, c"v8-cat".as_ptr(), 6) != 0 {
-            MockTracingController_GetCategoryGroupEnabled_no.p()
+            GET_CATEGORY_GROUP_ENABLED_NO.p()
         } else {
-            MockTracingController_GetCategoryGroupEnabled_yes.p()
+            GET_CATEGORY_GROUP_ENABLED_YES.p()
         }
     }
 }
 
-pub static MockTracingController_GetCategoryGroupEnabled_no: rt::Global<u8> = rt::Global::new(0);
+pub static GET_CATEGORY_GROUP_ENABLED_NO: rt::Global<u8> = rt::Global::new(0);
 
-pub static MockTracingController_GetCategoryGroupEnabled_yes: rt::Global<u8> = rt::Global::new(7);
+pub static GET_CATEGORY_GROUP_ENABLED_YES: rt::Global<u8> = rt::Global::new(7);
 
 impl MockTracingController {
     #[inline]
-    pub unsafe fn GetMockTraceObjects(this: *const Self) -> *const vector_unique_ptr_MockTraceObject {
-        &raw const (*this).trace_objects_
+    pub unsafe fn get_mock_trace_objects(this: *const Self) -> *const VectorMockTraceObject {
+        &raw const (*this).trace_objects
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MockTracingControllerVtable {
+    pub destroy: unsafe fn(*mut MockTracingController),
+    pub delete: unsafe fn(*mut MockTracingController),
+    pub get_category_group_enabled: unsafe fn(*mut MockTracingController, *const i8) -> *const u8,
+    pub add_trace_event: unsafe fn(
+        *mut MockTracingController,
+        i8,
+        *const u8,
+        *const i8,
+        *const i8,
+        usize,
+        usize,
+        i32,
+        *mut *const i8,
+        *const u8,
+        *const usize,
+        *mut UniquePtrConvertableToTraceFormat,
+        u32,
+    ) -> usize,
+    pub add_trace_event_with_timestamp: unsafe fn(
+        *mut MockTracingController,
+        i8,
+        *const u8,
+        *const i8,
+        *const i8,
+        usize,
+        usize,
+        i32,
+        *mut *const i8,
+        *const u8,
+        *const usize,
+        *mut UniquePtrConvertableToTraceFormat,
+        u32,
+        isize,
+    ) -> usize,
+    pub update_trace_event_duration: unsafe fn(*mut MockTracingController, *const u8, *const i8, usize),
+    pub add_trace_state_observer: unsafe fn(*mut MockTracingController, *mut TraceStateObserver),
+    pub remove_trace_state_observer: unsafe fn(*mut MockTracingController, *mut TraceStateObserver),
+}
+
+pub static MOCK_TRACING_CONTROLLER_VTABLE: rt::Const<(rt::VTable<MockTracingControllerVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MockTracingControllerVtable {
+            destroy: MockTracingController::destroy,
+            delete: |p0| unsafe {
+                MockTracingController::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            get_category_group_enabled: MockTracingController::get_category_group_enabled,
+            add_trace_event: MockTracingController::add_trace_event,
+            add_trace_event_with_timestamp: MockTracingController::add_trace_event_with_timestamp,
+            update_trace_event_duration: MockTracingController::update_trace_event_duration,
+            add_trace_state_observer: |p0, p1| unsafe {
+                TracingController::add_trace_state_observer(p0 as *mut TracingController, p1)
+            },
+            remove_trace_state_observer: |p0, p1| unsafe {
+                TracingController::remove_trace_state_observer(p0 as *mut TracingController, p1)
+            },
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MockTracingPlatform {
     pub base: TestPlatform,
-    pub tracing_controller_: MockTracingController,
+    pub tracing_controller: MockTracingController,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MockTracingPlatform_vtable {
-    pub destroy: unsafe fn(*mut MockTracingPlatform),
-    pub delete: unsafe fn(*mut MockTracingPlatform),
-    pub GetPageAllocator: unsafe fn(*mut MockTracingPlatform) -> *mut PageAllocator,
-    pub GetThreadIsolatedAllocator: unsafe fn(*mut MockTracingPlatform) -> *mut ThreadIsolatedAllocator,
-    pub GetZeroSegmentSize: unsafe fn(*mut MockTracingPlatform) -> usize,
-    pub OnCriticalMemoryPressure: unsafe fn(*mut MockTracingPlatform),
-    pub NumberOfWorkerThreads: unsafe fn(*mut MockTracingPlatform) -> i32,
-    pub GetForegroundTaskRunner:
-        unsafe fn(*mut MockTracingPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner>,
-    pub IdleTasksEnabled: unsafe fn(*mut MockTracingPlatform, *mut Isolate) -> bool,
-    pub CreateBoostablePriorityScope: unsafe fn(*mut MockTracingPlatform) -> unique_ptr_ScopedBoostablePriority,
-    pub CreateBlockingScope: unsafe fn(*mut MockTracingPlatform, BlockingType) -> unique_ptr_ScopedBlockingCall,
-    pub MonotonicallyIncreasingTime: unsafe fn(*mut MockTracingPlatform) -> f64,
-    pub CurrentClockTimeMilliseconds: unsafe fn(*mut MockTracingPlatform) -> isize,
-    pub CurrentClockTimeMillis: unsafe fn(*mut MockTracingPlatform) -> f64,
-    pub CurrentClockTimeMillisecondsHighResolution: unsafe fn(*mut MockTracingPlatform) -> f64,
-    pub GetStackTracePrinter: unsafe fn(*mut MockTracingPlatform) -> Option<unsafe fn()>,
-    pub GetTracingController: unsafe fn(*mut MockTracingPlatform) -> *mut TracingController,
-    pub DumpWithoutCrashing: unsafe fn(*mut MockTracingPlatform),
-    pub GetHighAllocationThroughputObserver:
-        unsafe fn(*mut MockTracingPlatform) -> *mut HighAllocationThroughputObserver,
-    pub CreateJobImpl:
-        unsafe fn(*mut MockTracingPlatform, TaskPriority, usize, *const SourceLocation) -> unique_ptr_JobHandle,
-    pub PostTaskOnWorkerThreadImpl: unsafe fn(*mut MockTracingPlatform, TaskPriority, usize, *const SourceLocation),
-    pub PostDelayedTaskOnWorkerThreadImpl:
-        unsafe fn(*mut MockTracingPlatform, TaskPriority, usize, f64, *const SourceLocation),
-}
-
-pub static MockTracingPlatform_VTABLE: rt::Const<(rt::VTable<MockTracingPlatform_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MockTracingPlatform_vtable {
-            destroy: MockTracingPlatform::dtor,
-            delete: |p0| unsafe {
-                MockTracingPlatform::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            GetPageAllocator: |p0| unsafe { TestPlatform::GetPageAllocator(p0 as *mut TestPlatform) },
-            GetThreadIsolatedAllocator: |p0| unsafe {
-                TestPlatform::GetThreadIsolatedAllocator(p0 as *mut TestPlatform)
-            },
-            GetZeroSegmentSize: |p0| unsafe { Platform::GetZeroSegmentSize(p0 as *mut Platform) },
-            OnCriticalMemoryPressure: |p0| unsafe { TestPlatform::OnCriticalMemoryPressure(p0 as *mut TestPlatform) },
-            NumberOfWorkerThreads: |p0| unsafe { TestPlatform::NumberOfWorkerThreads(p0 as *mut TestPlatform) },
-            GetForegroundTaskRunner: |p0, p1, p2| unsafe {
-                TestPlatform::GetForegroundTaskRunner(p0 as *mut TestPlatform, p1, p2)
-            },
-            IdleTasksEnabled: |p0, p1| unsafe { TestPlatform::IdleTasksEnabled(p0 as *mut TestPlatform, p1) },
-            CreateBoostablePriorityScope: |p0| unsafe { Platform::CreateBoostablePriorityScope(p0 as *mut Platform) },
-            CreateBlockingScope: |p0, p1| unsafe { Platform::CreateBlockingScope(p0 as *mut Platform, p1) },
-            MonotonicallyIncreasingTime: |p0| unsafe {
-                TestPlatform::MonotonicallyIncreasingTime(p0 as *mut TestPlatform)
-            },
-            CurrentClockTimeMilliseconds: |p0| unsafe { Platform::CurrentClockTimeMilliseconds(p0 as *mut Platform) },
-            CurrentClockTimeMillis: |p0| unsafe { TestPlatform::CurrentClockTimeMillis(p0 as *mut TestPlatform) },
-            CurrentClockTimeMillisecondsHighResolution: |p0| unsafe {
-                Platform::CurrentClockTimeMillisecondsHighResolution(p0 as *mut Platform)
-            },
-            GetStackTracePrinter: |p0| unsafe { Platform::GetStackTracePrinter(p0 as *mut Platform) },
-            GetTracingController: MockTracingPlatform::GetTracingController,
-            DumpWithoutCrashing: |p0| unsafe { Platform::DumpWithoutCrashing(p0 as *mut Platform) },
-            GetHighAllocationThroughputObserver: |p0| unsafe {
-                Platform::GetHighAllocationThroughputObserver(p0 as *mut Platform)
-            },
-            CreateJobImpl: |p0, p1, p2, p3| unsafe {
-                TestPlatform::CreateJobImpl(p0 as *mut TestPlatform, p1, rt::same_bytes(p2), p3)
-            },
-            PostTaskOnWorkerThreadImpl: |p0, p1, p2, p3| unsafe {
-                TestPlatform::PostTaskOnWorkerThreadImpl(p0 as *mut TestPlatform, p1, rt::same_bytes(p2), p3)
-            },
-            PostDelayedTaskOnWorkerThreadImpl: |p0, p1, p2, p3, p4| unsafe {
-                TestPlatform::PostDelayedTaskOnWorkerThreadImpl(p0 as *mut TestPlatform, p1, rt::same_bytes(p2), p3, p4)
-            },
-        },
-    },));
 
 impl MockTracingPlatform {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: TestPlatform::new(), tracing_controller_: MockTracingController::new() };
-        this.base.base.vptr = &raw const MockTracingPlatform_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: TestPlatform::new(), tracing_controller: MockTracingController::new() };
+        this.base.base.vptr = &raw const MOCK_TRACING_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.base.vptr = &raw const MockTracingPlatform_VTABLE.0.0.slots as *const rt::Table;
-        MockTracingController::dtor(&raw mut (*this).tracing_controller_);
-        TestPlatform::dtor(this as *mut TestPlatform);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.base.vptr = &raw const MOCK_TRACING_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+        MockTracingController::destroy(&raw mut (*this).tracing_controller);
+        TestPlatform::destroy(this as *mut TestPlatform);
     }
 
     #[inline]
-    pub unsafe fn GetTracingController(this: *mut Self) -> *mut TracingController {
-        &raw mut (*this).tracing_controller_ as *mut TracingController
+    pub unsafe fn get_tracing_controller(this: *mut Self) -> *mut TracingController {
+        &raw mut (*this).tracing_controller as *mut TracingController
     }
 
     #[inline]
-    pub unsafe fn NumberOfTraceObjects(this: *mut Self) -> usize {
-        vector_unique_ptr_MockTraceObject::size(MockTracingController::GetMockTraceObjects(
-            &raw const (*this).tracing_controller_,
+    pub unsafe fn number_of_trace_objects(this: *mut Self) -> usize {
+        VectorMockTraceObject::size(MockTracingController::get_mock_trace_objects(
+            &raw const (*this).tracing_controller,
         ))
     }
 
     #[inline]
-    pub unsafe fn GetTraceObject(this: *mut Self, index: usize) -> *mut MockTraceObject {
-        (*vector_unique_ptr_MockTraceObject::__Cr_at_usize_const_2bde3(
-            MockTracingController::GetMockTraceObjects(&raw const (*this).tracing_controller_),
+    pub unsafe fn get_trace_object(this: *mut Self, index: usize) -> *mut MockTraceObject {
+        (*VectorMockTraceObject::at_const(
+            MockTracingController::get_mock_trace_objects(&raw const (*this).tracing_controller),
             index,
         ))
         .get()
@@ -398,449 +326,571 @@ impl MockTracingPlatform {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Lambda_108 {
+pub struct MockTracingPlatformVtable {
+    pub destroy: unsafe fn(*mut MockTracingPlatform),
+    pub delete: unsafe fn(*mut MockTracingPlatform),
+    pub get_page_allocator: unsafe fn(*mut MockTracingPlatform) -> *mut PageAllocator,
+    pub get_thread_isolated_allocator: unsafe fn(*mut MockTracingPlatform) -> *mut ThreadIsolatedAllocator,
+    pub get_zero_segment_size: unsafe fn(*mut MockTracingPlatform) -> usize,
+    pub on_critical_memory_pressure: unsafe fn(*mut MockTracingPlatform),
+    pub number_of_worker_threads: unsafe fn(*mut MockTracingPlatform) -> i32,
+    pub get_foreground_task_runner: unsafe fn(*mut MockTracingPlatform, *mut Isolate, u8) -> shared_ptr<TaskRunner>,
+    pub idle_tasks_enabled: unsafe fn(*mut MockTracingPlatform, *mut Isolate) -> bool,
+    pub create_boostable_priority_scope: unsafe fn(*mut MockTracingPlatform) -> UniquePtrScopedBoostablePriority,
+    pub create_blocking_scope: unsafe fn(*mut MockTracingPlatform, i32) -> UniquePtrScopedBlockingCall,
+    pub monotonically_increasing_time: unsafe fn(*mut MockTracingPlatform) -> f64,
+    pub current_clock_time_milliseconds: unsafe fn(*mut MockTracingPlatform) -> isize,
+    pub current_clock_time_millis: unsafe fn(*mut MockTracingPlatform) -> f64,
+    pub current_clock_time_milliseconds_high_resolution: unsafe fn(*mut MockTracingPlatform) -> f64,
+    pub get_stack_trace_printer: unsafe fn(*mut MockTracingPlatform) -> Option<unsafe fn()>,
+    pub get_tracing_controller: unsafe fn(*mut MockTracingPlatform) -> *mut TracingController,
+    pub dump_without_crashing: unsafe fn(*mut MockTracingPlatform),
+    pub get_high_allocation_throughput_observer:
+        unsafe fn(*mut MockTracingPlatform) -> *mut HighAllocationThroughputObserver,
+    pub create_job_impl: unsafe fn(*mut MockTracingPlatform, u8, usize, *const SourceLocation) -> UniquePtrJobHandle,
+    pub post_task_on_worker_thread_impl: unsafe fn(*mut MockTracingPlatform, u8, usize, *const SourceLocation),
+    pub post_delayed_task_on_worker_thread_impl:
+        unsafe fn(*mut MockTracingPlatform, u8, usize, f64, *const SourceLocation),
+}
+
+pub static MOCK_TRACING_PLATFORM_VTABLE: rt::Const<(rt::VTable<MockTracingPlatformVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MockTracingPlatformVtable {
+            destroy: MockTracingPlatform::destroy,
+            delete: |p0| unsafe {
+                MockTracingPlatform::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            get_page_allocator: |p0| unsafe { TestPlatform::get_page_allocator(p0 as *mut TestPlatform) },
+            get_thread_isolated_allocator: |p0| unsafe {
+                TestPlatform::get_thread_isolated_allocator(p0 as *mut TestPlatform)
+            },
+            get_zero_segment_size: |p0| unsafe { Platform::get_zero_segment_size(p0 as *mut Platform) },
+            on_critical_memory_pressure: |p0| unsafe {
+                TestPlatform::on_critical_memory_pressure(p0 as *mut TestPlatform)
+            },
+            number_of_worker_threads: |p0| unsafe { TestPlatform::number_of_worker_threads(p0 as *mut TestPlatform) },
+            get_foreground_task_runner: |p0, p1, p2| unsafe {
+                TestPlatform::get_foreground_task_runner(p0 as *mut TestPlatform, p1, TaskPriority::task_priority(p2))
+            },
+            idle_tasks_enabled: |p0, p1| unsafe { TestPlatform::idle_tasks_enabled(p0 as *mut TestPlatform, p1) },
+            create_boostable_priority_scope: |p0| unsafe {
+                Platform::create_boostable_priority_scope(p0 as *mut Platform)
+            },
+            create_blocking_scope: |p0, p1| unsafe {
+                Platform::create_blocking_scope(p0 as *mut Platform, BlockingType::blocking_type(p1))
+            },
+            monotonically_increasing_time: |p0| unsafe {
+                TestPlatform::monotonically_increasing_time(p0 as *mut TestPlatform)
+            },
+            current_clock_time_milliseconds: |p0| unsafe {
+                Platform::current_clock_time_milliseconds(p0 as *mut Platform)
+            },
+            current_clock_time_millis: |p0| unsafe { TestPlatform::current_clock_time_millis(p0 as *mut TestPlatform) },
+            current_clock_time_milliseconds_high_resolution: |p0| unsafe {
+                Platform::current_clock_time_milliseconds_high_resolution(p0 as *mut Platform)
+            },
+            get_stack_trace_printer: |p0| unsafe { Platform::get_stack_trace_printer(p0 as *mut Platform) },
+            get_tracing_controller: MockTracingPlatform::get_tracing_controller,
+            dump_without_crashing: |p0| unsafe { Platform::dump_without_crashing(p0 as *mut Platform) },
+            get_high_allocation_throughput_observer: |p0| unsafe {
+                Platform::get_high_allocation_throughput_observer(p0 as *mut Platform)
+            },
+            create_job_impl: |p0, p1, p2, p3| unsafe {
+                TestPlatform::create_job_impl(
+                    p0 as *mut TestPlatform,
+                    TaskPriority::task_priority(p1),
+                    rt::same_bytes(p2),
+                    p3,
+                )
+            },
+            post_task_on_worker_thread_impl: |p0, p1, p2, p3| unsafe {
+                TestPlatform::post_task_on_worker_thread_impl(
+                    p0 as *mut TestPlatform,
+                    TaskPriority::task_priority(p1),
+                    rt::same_bytes(p2),
+                    p3,
+                )
+            },
+            post_delayed_task_on_worker_thread_impl: |p0, p1, p2, p3, p4| unsafe {
+                TestPlatform::post_delayed_task_on_worker_thread_impl(
+                    p0 as *mut TestPlatform,
+                    TaskPriority::task_priority(p1),
+                    rt::same_bytes(p2),
+                    p3,
+                    p4,
+                )
+            },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Closure {
     pub _empty: u8,
 }
 
-impl Lambda_108 {
+impl Closure {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr_TestPlatform { Self::call(std::ptr::null::<Self>()) }
+    pub unsafe fn __invoke() -> UniquePtrTestPlatform { Self::call(std::ptr::null::<Self>()) }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> unique_ptr_TestPlatform> { Some(Self::__invoke) }
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> UniquePtrTestPlatform> { Some(Self::__invoke) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self) -> unique_ptr_TestPlatform {
-        unique_ptr_TestPlatform::__Cr_new_T_192_5224d::<MockTracingPlatform>(
-            &mut rt::scoped(make_unique_T_712::<MockTracingPlatform>(MockTracingPlatform::new())).0,
+    pub unsafe fn call(this: *const Self) -> UniquePtrTestPlatform {
+        UniquePtrTestPlatform::from_unique_ptr::<UniquePtrMockTracingPlatform, MockTracingPlatform>(
+            &mut rt::scoped(make_unique::<MockTracingPlatform>(MockTracingPlatform::new())).0,
         )
     }
 }
 
-pub unsafe fn TestTraceEventDisabledCategory(platform: *mut MockTracingPlatform) {
+pub unsafe fn test_trace_event_disabled_category(platform: *mut MockTracingPlatform) {
     // Disabled category, will not add events.
-    let mut trace_event_unique_category_group_enabled110 =
-        Acquire_Load_isize(TestTraceEventDisabledCategory_trace_event_unique_atomic110.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled110.is_null() {
-        let this_1 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled110 =
-            ((**(this_1 as *const *const TracingController_vtable)).GetCategoryGroupEnabled)(this_1, c"cat".as_ptr());
-        Release_Store_isize(
-            TestTraceEventDisabledCategory_trace_event_unique_atomic110.p(),
-            trace_event_unique_category_group_enabled110 as usize as isize,
+    let mut trace_event_unique_category_group_enabled =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC110.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled =
+            ((**(object as *const *const TracingControllerVtable)).get_category_group_enabled)(object, c"cat".as_ptr());
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC110.p(),
+            trace_event_unique_category_group_enabled as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled110 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        AddTraceEvent(
+        add_trace_event(
             b'B' as i8,
-            trace_event_unique_category_group_enabled110,
+            trace_event_unique_category_group_enabled,
             c"e1".as_ptr(),
             std::ptr::null::<i8>(),
-            kNoId,
-            kNoId,
+            NO_ID,
+            NO_ID,
             0,
         );
     }
-    let mut trace_event_unique_category_group_enabled111 =
-        Acquire_Load_isize(TestTraceEventDisabledCategory_trace_event_unique_atomic111.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled111.is_null() {
-        let this_2 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled111 =
-            ((**(this_2 as *const *const TracingController_vtable)).GetCategoryGroupEnabled)(this_2, c"cat".as_ptr());
-        Release_Store_isize(
-            TestTraceEventDisabledCategory_trace_event_unique_atomic111.p(),
-            trace_event_unique_category_group_enabled111 as usize as isize,
+    let mut trace_event_unique_category_group_enabled_2 =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC111.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled_2.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled_2 =
+            ((**(object as *const *const TracingControllerVtable)).get_category_group_enabled)(object, c"cat".as_ptr());
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC111.p(),
+            trace_event_unique_category_group_enabled_2 as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled111 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled_2 as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        AddTraceEvent(
+        add_trace_event(
             b'E' as i8,
-            trace_event_unique_category_group_enabled111,
+            trace_event_unique_category_group_enabled_2,
             c"e1".as_ptr(),
             std::ptr::null::<i8>(),
-            kNoId,
-            kNoId,
+            NO_ID,
+            NO_ID,
             0,
         );
     }
-    let _cmp = CmpEQImpl_i32_usize(0, MockTracingPlatform::NumberOfTraceObjects(platform));
-    rt::check!(_cmp, V8_Fatal, c"0 == platform.NumberOfTraceObjects()");
+    let _cmp = cmp_eq_impl_i32_usize(0, MockTracingPlatform::number_of_trace_objects(platform));
+    rt::check!(_cmp, v8_fatal, c"0 == platform.NumberOfTraceObjects()");
 }
 
-pub unsafe fn TestWithoutPlatformTraceEventDisabledCategory() {
-    TestTraceEventDisabledCategory(V8::GetCurrentPlatform() as *mut MockTracingPlatform);
+pub unsafe fn test_without_platform_trace_event_disabled_category() {
+    test_trace_event_disabled_category(V8::get_current_platform() as *mut MockTracingPlatform);
 }
 
-pub static register_test_TraceEventDisabledCategory: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_TRACE_EVENT_DISABLED_CATEGORY: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_TraceEventDisabledCategory() {
-    CcTest::ctor(
-        register_test_TraceEventDisabledCategory.p(),
-        Some(TestWithoutPlatformTraceEventDisabledCategory),
+pub unsafe fn start_register_test_trace_event_disabled_category() {
+    CcTest::construct(
+        REGISTER_TEST_TRACE_EVENT_DISABLED_CATEGORY.p(),
+        Some(test_without_platform_trace_event_disabled_category),
         c"../../test/cctest/test-trace-event.cc".as_ptr(),
         c"TraceEventDisabledCategory".as_ptr(),
         true,
         true,
         std::ptr::null::<i8>(),
-        Lambda_108::to_fn(&Lambda_108 { _empty: 0 }),
+        Closure::to_fn(&Closure { _empty: 0 }),
     );
-    rt::at_exit!(register_test_TraceEventDisabledCategory.p());
+    rt::at_exit!(REGISTER_TEST_TRACE_EVENT_DISABLED_CATEGORY.p());
 }
 
 /// Disabled category, will not add events.
-pub static TestTraceEventDisabledCategory_trace_event_unique_atomic110: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC110: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestTraceEventDisabledCategory_trace_event_unique_atomic111: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC111: rt::Global<isize> = rt::Global::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Lambda_115 {
+pub struct Closure_2 {
     pub _empty: u8,
 }
 
-impl Lambda_115 {
+impl Closure_2 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr_TestPlatform { Self::call(std::ptr::null::<Self>()) }
+    pub unsafe fn __invoke() -> UniquePtrTestPlatform { Self::call(std::ptr::null::<Self>()) }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> unique_ptr_TestPlatform> { Some(Self::__invoke) }
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> UniquePtrTestPlatform> { Some(Self::__invoke) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self) -> unique_ptr_TestPlatform {
-        unique_ptr_TestPlatform::__Cr_new_T_192_5224d::<MockTracingPlatform>(
-            &mut rt::scoped(make_unique_T_712::<MockTracingPlatform>(MockTracingPlatform::new())).0,
+    pub unsafe fn call(this: *const Self) -> UniquePtrTestPlatform {
+        UniquePtrTestPlatform::from_unique_ptr::<UniquePtrMockTracingPlatform, MockTracingPlatform>(
+            &mut rt::scoped(make_unique::<MockTracingPlatform>(MockTracingPlatform::new())).0,
         )
     }
 }
 
-pub unsafe fn TestTraceEventNoArgs(platform: *mut MockTracingPlatform) {
+pub unsafe fn test_trace_event_no_args(platform: *mut MockTracingPlatform) {
     // Enabled category will add 2 events.
-    let mut trace_event_unique_category_group_enabled117 =
-        Acquire_Load_isize(TestTraceEventNoArgs_trace_event_unique_atomic117.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled117.is_null() {
-        let this_1 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled117 = ((**(this_1 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_1, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTraceEventNoArgs_trace_event_unique_atomic117.p(),
-            trace_event_unique_category_group_enabled117 as usize as isize,
+    let mut trace_event_unique_category_group_enabled =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC117.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(object, c"v8-cat".as_ptr());
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC117.p(),
+            trace_event_unique_category_group_enabled as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled117 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        AddTraceEvent(
+        add_trace_event(
             b'B' as i8,
-            trace_event_unique_category_group_enabled117,
+            trace_event_unique_category_group_enabled,
             c"e1".as_ptr(),
             std::ptr::null::<i8>(),
-            kNoId,
-            kNoId,
+            NO_ID,
+            NO_ID,
             0,
         );
     }
-    let mut trace_event_unique_category_group_enabled118 =
-        Acquire_Load_isize(TestTraceEventNoArgs_trace_event_unique_atomic118.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled118.is_null() {
-        let this_2 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled118 = ((**(this_2 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_2, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTraceEventNoArgs_trace_event_unique_atomic118.p(),
-            trace_event_unique_category_group_enabled118 as usize as isize,
+    let mut trace_event_unique_category_group_enabled_2 =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC118.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled_2.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled_2 = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(
+            object, c"v8-cat".as_ptr()
+        );
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC118.p(),
+            trace_event_unique_category_group_enabled_2 as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled118 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled_2 as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        AddTraceEvent(
+        add_trace_event(
             b'E' as i8,
-            trace_event_unique_category_group_enabled118,
+            trace_event_unique_category_group_enabled_2,
             c"e1".as_ptr(),
             std::ptr::null::<i8>(),
-            kNoId,
-            kNoId,
+            NO_ID,
+            NO_ID,
             0,
         );
     }
-    let _cmp = CmpEQImpl_i32_usize(2, MockTracingPlatform::NumberOfTraceObjects(platform));
-    rt::check!(_cmp, V8_Fatal, c"2 == platform.NumberOfTraceObjects()");
-    let _cmp = CmpEQImpl_i8_i8(b'B' as i8, (*MockTracingPlatform::GetTraceObject(platform, 0)).phase);
-    rt::check!(_cmp, V8_Fatal, c"'B' == platform.GetTraceObject(0)->phase");
-    let _cmp = CmpEQImpl_const_i8_ptr_string_ref(
-        c"e1".as_ptr(),
-        &raw const (*MockTracingPlatform::GetTraceObject(platform, 0)).name,
+    let _cmp = cmp_eq_impl_i32_usize(2, MockTracingPlatform::number_of_trace_objects(platform));
+    rt::check!(_cmp, v8_fatal, c"2 == platform.NumberOfTraceObjects()");
+    let _cmp = cmp_eq_impl_i8(b'B' as i8, (*MockTracingPlatform::get_trace_object(platform, 0)).phase);
+    rt::check!(_cmp, v8_fatal, c"'B' == platform.GetTraceObject(0)->phase");
+    let _cmp = cmp_eq_impl_str(c"e1".as_ptr(), &raw const (*MockTracingPlatform::get_trace_object(platform, 0)).name);
+    rt::check!(_cmp, v8_fatal, c"\"e1\" == platform.GetTraceObject(0)->name");
+    check_eq!(
+        0,
+        (*MockTracingPlatform::get_trace_object(platform, 0)).num_args,
+        c"0 == platform.GetTraceObject(0)->num_args"
     );
-    rt::check!(_cmp, V8_Fatal, c"\"e1\" == platform.GetTraceObject(0)->name");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, (*MockTracingPlatform::GetTraceObject(platform, 0)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"0 == platform.GetTraceObject(0)->num_args");
-    let _cmp = CmpEQImpl_i8_i8(b'E' as i8, (*MockTracingPlatform::GetTraceObject(platform, 1)).phase);
-    rt::check!(_cmp, V8_Fatal, c"'E' == platform.GetTraceObject(1)->phase");
-    let _cmp = CmpEQImpl_const_i8_ptr_string_ref(
-        c"e1".as_ptr(),
-        &raw const (*MockTracingPlatform::GetTraceObject(platform, 1)).name,
+    let _cmp = cmp_eq_impl_i8(b'E' as i8, (*MockTracingPlatform::get_trace_object(platform, 1)).phase);
+    rt::check!(_cmp, v8_fatal, c"'E' == platform.GetTraceObject(1)->phase");
+    let _cmp = cmp_eq_impl_str(c"e1".as_ptr(), &raw const (*MockTracingPlatform::get_trace_object(platform, 1)).name);
+    rt::check!(_cmp, v8_fatal, c"\"e1\" == platform.GetTraceObject(1)->name");
+    check_eq!(
+        0,
+        (*MockTracingPlatform::get_trace_object(platform, 1)).num_args,
+        c"0 == platform.GetTraceObject(1)->num_args"
     );
-    rt::check!(_cmp, V8_Fatal, c"\"e1\" == platform.GetTraceObject(1)->name");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, (*MockTracingPlatform::GetTraceObject(platform, 1)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"0 == platform.GetTraceObject(1)->num_args");
 }
 
-pub unsafe fn TestWithoutPlatformTraceEventNoArgs() {
-    TestTraceEventNoArgs(V8::GetCurrentPlatform() as *mut MockTracingPlatform);
+pub unsafe fn test_without_platform_trace_event_no_args() {
+    test_trace_event_no_args(V8::get_current_platform() as *mut MockTracingPlatform);
 }
 
-pub static register_test_TraceEventNoArgs: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_TRACE_EVENT_NO_ARGS: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_TraceEventNoArgs() {
-    CcTest::ctor(
-        register_test_TraceEventNoArgs.p(),
-        Some(TestWithoutPlatformTraceEventNoArgs),
+pub unsafe fn start_register_test_trace_event_no_args() {
+    CcTest::construct(
+        REGISTER_TEST_TRACE_EVENT_NO_ARGS.p(),
+        Some(test_without_platform_trace_event_no_args),
         c"../../test/cctest/test-trace-event.cc".as_ptr(),
         c"TraceEventNoArgs".as_ptr(),
         true,
         true,
         std::ptr::null::<i8>(),
-        Lambda_115::to_fn(&Lambda_115 { _empty: 0 }),
+        Closure_2::to_fn(&Closure_2 { _empty: 0 }),
     );
-    rt::at_exit!(register_test_TraceEventNoArgs.p());
+    rt::at_exit!(REGISTER_TEST_TRACE_EVENT_NO_ARGS.p());
 }
 
 /// Enabled category will add 2 events.
-pub static TestTraceEventNoArgs_trace_event_unique_atomic117: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC117: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestTraceEventNoArgs_trace_event_unique_atomic118: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC118: rt::Global<isize> = rt::Global::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Lambda_130 {
+pub struct Closure_3 {
     pub _empty: u8,
 }
 
-impl Lambda_130 {
+impl Closure_3 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr_TestPlatform { Self::call(std::ptr::null::<Self>()) }
+    pub unsafe fn __invoke() -> UniquePtrTestPlatform { Self::call(std::ptr::null::<Self>()) }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> unique_ptr_TestPlatform> { Some(Self::__invoke) }
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> UniquePtrTestPlatform> { Some(Self::__invoke) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self) -> unique_ptr_TestPlatform {
-        unique_ptr_TestPlatform::__Cr_new_T_192_5224d::<MockTracingPlatform>(
-            &mut rt::scoped(make_unique_T_712::<MockTracingPlatform>(MockTracingPlatform::new())).0,
+    pub unsafe fn call(this: *const Self) -> UniquePtrTestPlatform {
+        UniquePtrTestPlatform::from_unique_ptr::<UniquePtrMockTracingPlatform, MockTracingPlatform>(
+            &mut rt::scoped(make_unique::<MockTracingPlatform>(MockTracingPlatform::new())).0,
         )
     }
 }
 
-pub unsafe fn TestTraceEventWithOneArg(platform: *mut MockTracingPlatform) {
-    let mut trace_event_unique_category_group_enabled131 =
-        Acquire_Load_isize(TestTraceEventWithOneArg_trace_event_unique_atomic131.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled131.is_null() {
-        let this_1 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled131 = ((**(this_1 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_1, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTraceEventWithOneArg_trace_event_unique_atomic131.p(),
-            trace_event_unique_category_group_enabled131 as usize as isize,
+pub unsafe fn test_trace_event_with_one_arg(platform: *mut MockTracingPlatform) {
+    let mut trace_event_unique_category_group_enabled =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC131.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(object, c"v8-cat".as_ptr());
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC131.p(),
+            trace_event_unique_category_group_enabled as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled131 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        AddTraceEvent_i8_ptr(
+        add_trace_event_with_arg1_name::<i32>(
             b'B' as i8,
-            trace_event_unique_category_group_enabled131,
+            trace_event_unique_category_group_enabled,
             c"e1".as_ptr(),
             std::ptr::null::<i8>(),
-            kNoId,
-            kNoId,
+            NO_ID,
+            NO_ID,
             0,
             c"arg1".as_ptr(),
             42,
         );
     }
-    let mut trace_event_unique_category_group_enabled132 =
-        Acquire_Load_isize(TestTraceEventWithOneArg_trace_event_unique_atomic132.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled132.is_null() {
-        let this_2 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled132 = ((**(this_2 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_2, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTraceEventWithOneArg_trace_event_unique_atomic132.p(),
-            trace_event_unique_category_group_enabled132 as usize as isize,
+    let mut trace_event_unique_category_group_enabled_2 =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC132.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled_2.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled_2 = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(
+            object, c"v8-cat".as_ptr()
+        );
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC132.p(),
+            trace_event_unique_category_group_enabled_2 as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled132 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled_2 as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        AddTraceEvent_i8_ptr(
+        add_trace_event_with_arg1_name::<i32>(
             b'E' as i8,
-            trace_event_unique_category_group_enabled132,
+            trace_event_unique_category_group_enabled_2,
             c"e1".as_ptr(),
             std::ptr::null::<i8>(),
-            kNoId,
-            kNoId,
+            NO_ID,
+            NO_ID,
             0,
             c"arg1".as_ptr(),
             42,
         );
     }
-    let mut trace_event_unique_category_group_enabled133 =
-        Acquire_Load_isize(TestTraceEventWithOneArg_trace_event_unique_atomic133.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled133.is_null() {
-        let this_3 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled133 = ((**(this_3 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_3, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTraceEventWithOneArg_trace_event_unique_atomic133.p(),
-            trace_event_unique_category_group_enabled133 as usize as isize,
+    let mut trace_event_unique_category_group_enabled_3 =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC133.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled_3.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled_3 = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(
+            object, c"v8-cat".as_ptr()
+        );
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC133.p(),
+            trace_event_unique_category_group_enabled_3 as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled133 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled_3 as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        AddTraceEvent_i8_array_ref(
+        trace_event::add_trace_event(
             b'B' as i8,
-            trace_event_unique_category_group_enabled133,
+            trace_event_unique_category_group_enabled_3,
             c"e2".as_ptr(),
             std::ptr::null::<i8>(),
-            kNoId,
-            kNoId,
+            NO_ID,
+            NO_ID,
             0,
             c"arg1".as_ptr(),
             rt::literal(b"abc\0"),
         );
     }
-    let mut trace_event_unique_category_group_enabled134 =
-        Acquire_Load_isize(TestTraceEventWithOneArg_trace_event_unique_atomic134.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled134.is_null() {
-        let this_4 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled134 = ((**(this_4 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_4, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTraceEventWithOneArg_trace_event_unique_atomic134.p(),
-            trace_event_unique_category_group_enabled134 as usize as isize,
+    let mut trace_event_unique_category_group_enabled_4 =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC134.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled_4.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled_4 = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(
+            object, c"v8-cat".as_ptr()
+        );
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC134.p(),
+            trace_event_unique_category_group_enabled_4 as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled134 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled_4 as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        AddTraceEvent_i8_array_ref(
+        trace_event::add_trace_event(
             b'E' as i8,
-            trace_event_unique_category_group_enabled134,
+            trace_event_unique_category_group_enabled_4,
             c"e2".as_ptr(),
             std::ptr::null::<i8>(),
-            kNoId,
-            kNoId,
+            NO_ID,
+            NO_ID,
             0,
             c"arg1".as_ptr(),
             rt::literal(b"abc\0"),
         );
     }
-    let _cmp = CmpEQImpl_i32_usize(4, MockTracingPlatform::NumberOfTraceObjects(platform));
-    rt::check!(_cmp, V8_Fatal, c"4 == platform.NumberOfTraceObjects()");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, (*MockTracingPlatform::GetTraceObject(platform, 0)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"1 == platform.GetTraceObject(0)->num_args");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, (*MockTracingPlatform::GetTraceObject(platform, 1)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"1 == platform.GetTraceObject(1)->num_args");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, (*MockTracingPlatform::GetTraceObject(platform, 2)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"1 == platform.GetTraceObject(2)->num_args");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, (*MockTracingPlatform::GetTraceObject(platform, 3)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"1 == platform.GetTraceObject(3)->num_args");
+    let _cmp = cmp_eq_impl_i32_usize(4, MockTracingPlatform::number_of_trace_objects(platform));
+    rt::check!(_cmp, v8_fatal, c"4 == platform.NumberOfTraceObjects()");
+    check_eq!(
+        1,
+        (*MockTracingPlatform::get_trace_object(platform, 0)).num_args,
+        c"1 == platform.GetTraceObject(0)->num_args"
+    );
+    check_eq!(
+        1,
+        (*MockTracingPlatform::get_trace_object(platform, 1)).num_args,
+        c"1 == platform.GetTraceObject(1)->num_args"
+    );
+    check_eq!(
+        1,
+        (*MockTracingPlatform::get_trace_object(platform, 2)).num_args,
+        c"1 == platform.GetTraceObject(2)->num_args"
+    );
+    check_eq!(
+        1,
+        (*MockTracingPlatform::get_trace_object(platform, 3)).num_args,
+        c"1 == platform.GetTraceObject(3)->num_args"
+    );
 }
 
-pub unsafe fn TestWithoutPlatformTraceEventWithOneArg() {
-    TestTraceEventWithOneArg(V8::GetCurrentPlatform() as *mut MockTracingPlatform);
+pub unsafe fn test_without_platform_trace_event_with_one_arg() {
+    test_trace_event_with_one_arg(V8::get_current_platform() as *mut MockTracingPlatform);
 }
 
-pub static register_test_TraceEventWithOneArg: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_TRACE_EVENT_WITH_ONE_ARG: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_TraceEventWithOneArg() {
-    CcTest::ctor(
-        register_test_TraceEventWithOneArg.p(),
-        Some(TestWithoutPlatformTraceEventWithOneArg),
+pub unsafe fn start_register_test_trace_event_with_one_arg() {
+    CcTest::construct(
+        REGISTER_TEST_TRACE_EVENT_WITH_ONE_ARG.p(),
+        Some(test_without_platform_trace_event_with_one_arg),
         c"../../test/cctest/test-trace-event.cc".as_ptr(),
         c"TraceEventWithOneArg".as_ptr(),
         true,
         true,
         std::ptr::null::<i8>(),
-        Lambda_130::to_fn(&Lambda_130 { _empty: 0 }),
+        Closure_3::to_fn(&Closure_3 { _empty: 0 }),
     );
-    rt::at_exit!(register_test_TraceEventWithOneArg.p());
+    rt::at_exit!(REGISTER_TEST_TRACE_EVENT_WITH_ONE_ARG.p());
 }
 
-pub static TestTraceEventWithOneArg_trace_event_unique_atomic131: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC131: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestTraceEventWithOneArg_trace_event_unique_atomic132: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC132: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestTraceEventWithOneArg_trace_event_unique_atomic133: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC133: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestTraceEventWithOneArg_trace_event_unique_atomic134: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC134: rt::Global<isize> = rt::Global::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Lambda_144 {
+pub struct Closure_4 {
     pub _empty: u8,
 }
 
-impl Lambda_144 {
+impl Closure_4 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr_TestPlatform { Self::call(std::ptr::null::<Self>()) }
+    pub unsafe fn __invoke() -> UniquePtrTestPlatform { Self::call(std::ptr::null::<Self>()) }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> unique_ptr_TestPlatform> { Some(Self::__invoke) }
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> UniquePtrTestPlatform> { Some(Self::__invoke) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self) -> unique_ptr_TestPlatform {
-        unique_ptr_TestPlatform::__Cr_new_T_192_5224d::<MockTracingPlatform>(
-            &mut rt::scoped(make_unique_T_712::<MockTracingPlatform>(MockTracingPlatform::new())).0,
+    pub unsafe fn call(this: *const Self) -> UniquePtrTestPlatform {
+        UniquePtrTestPlatform::from_unique_ptr::<UniquePtrMockTracingPlatform, MockTracingPlatform>(
+            &mut rt::scoped(make_unique::<MockTracingPlatform>(MockTracingPlatform::new())).0,
         )
     }
 }
 
-pub unsafe fn TestTraceEventWithTwoArgs(platform: *mut MockTracingPlatform) {
-    let mut trace_event_unique_category_group_enabled145 =
-        Acquire_Load_isize(TestTraceEventWithTwoArgs_trace_event_unique_atomic145.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled145.is_null() {
-        let this_1 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled145 = ((**(this_1 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_1, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTraceEventWithTwoArgs_trace_event_unique_atomic145.p(),
-            trace_event_unique_category_group_enabled145 as usize as isize,
+pub unsafe fn test_trace_event_with_two_args(platform: *mut MockTracingPlatform) {
+    let mut trace_event_unique_category_group_enabled =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC145.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(object, c"v8-cat".as_ptr());
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC145.p(),
+            trace_event_unique_category_group_enabled as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled145 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        AddTraceEvent_i32_i8_array_ref(
+        add_trace_event_arg1_val_i32(
             b'B' as i8,
-            trace_event_unique_category_group_enabled145,
+            trace_event_unique_category_group_enabled,
             c"e1".as_ptr(),
             std::ptr::null::<i8>(),
-            kNoId,
-            kNoId,
+            NO_ID,
+            NO_ID,
             0,
             c"arg1".as_ptr(),
             42,
@@ -848,29 +898,31 @@ pub unsafe fn TestTraceEventWithTwoArgs(platform: *mut MockTracingPlatform) {
             rt::literal(b"abc\0"),
         );
     }
-    let mut trace_event_unique_category_group_enabled146 =
-        Acquire_Load_isize(TestTraceEventWithTwoArgs_trace_event_unique_atomic146.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled146.is_null() {
-        let this_2 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled146 = ((**(this_2 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_2, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTraceEventWithTwoArgs_trace_event_unique_atomic146.p(),
-            trace_event_unique_category_group_enabled146 as usize as isize,
+    let mut trace_event_unique_category_group_enabled_2 =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC146.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled_2.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled_2 = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(
+            object, c"v8-cat".as_ptr()
+        );
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC146.p(),
+            trace_event_unique_category_group_enabled_2 as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled146 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled_2 as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        AddTraceEvent_i32_i8_array_ref(
+        add_trace_event_arg1_val_i32(
             b'E' as i8,
-            trace_event_unique_category_group_enabled146,
+            trace_event_unique_category_group_enabled_2,
             c"e1".as_ptr(),
             std::ptr::null::<i8>(),
-            kNoId,
-            kNoId,
+            NO_ID,
+            NO_ID,
             0,
             c"arg1".as_ptr(),
             42,
@@ -878,29 +930,31 @@ pub unsafe fn TestTraceEventWithTwoArgs(platform: *mut MockTracingPlatform) {
             rt::literal(b"abc\0"),
         );
     }
-    let mut trace_event_unique_category_group_enabled147 =
-        Acquire_Load_isize(TestTraceEventWithTwoArgs_trace_event_unique_atomic147.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled147.is_null() {
-        let this_3 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled147 = ((**(this_3 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_3, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTraceEventWithTwoArgs_trace_event_unique_atomic147.p(),
-            trace_event_unique_category_group_enabled147 as usize as isize,
+    let mut trace_event_unique_category_group_enabled_3 =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC147.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled_3.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled_3 = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(
+            object, c"v8-cat".as_ptr()
+        );
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC147.p(),
+            trace_event_unique_category_group_enabled_3 as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled147 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled_3 as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        AddTraceEvent_i8_array_ref_i32(
+        add_trace_event_arg1_val_i8(
             b'B' as i8,
-            trace_event_unique_category_group_enabled147,
+            trace_event_unique_category_group_enabled_3,
             c"e2".as_ptr(),
             std::ptr::null::<i8>(),
-            kNoId,
-            kNoId,
+            NO_ID,
+            NO_ID,
             0,
             c"arg1".as_ptr(),
             rt::literal(b"abc\0"),
@@ -908,29 +962,31 @@ pub unsafe fn TestTraceEventWithTwoArgs(platform: *mut MockTracingPlatform) {
             &mut 43,
         );
     }
-    let mut trace_event_unique_category_group_enabled148 =
-        Acquire_Load_isize(TestTraceEventWithTwoArgs_trace_event_unique_atomic148.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled148.is_null() {
-        let this_4 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled148 = ((**(this_4 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_4, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTraceEventWithTwoArgs_trace_event_unique_atomic148.p(),
-            trace_event_unique_category_group_enabled148 as usize as isize,
+    let mut trace_event_unique_category_group_enabled_4 =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC148.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled_4.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled_4 = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(
+            object, c"v8-cat".as_ptr()
+        );
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC148.p(),
+            trace_event_unique_category_group_enabled_4 as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled148 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled_4 as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        AddTraceEvent_i8_array_ref_i32(
+        add_trace_event_arg1_val_i8(
             b'E' as i8,
-            trace_event_unique_category_group_enabled148,
+            trace_event_unique_category_group_enabled_4,
             c"e2".as_ptr(),
             std::ptr::null::<i8>(),
-            kNoId,
-            kNoId,
+            NO_ID,
+            NO_ID,
             0,
             c"arg1".as_ptr(),
             rt::literal(b"abc\0"),
@@ -938,650 +994,672 @@ pub unsafe fn TestTraceEventWithTwoArgs(platform: *mut MockTracingPlatform) {
             &mut 43,
         );
     }
-    let _cmp = CmpEQImpl_i32_usize(4, MockTracingPlatform::NumberOfTraceObjects(platform));
-    rt::check!(_cmp, V8_Fatal, c"4 == platform.NumberOfTraceObjects()");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(2, (*MockTracingPlatform::GetTraceObject(platform, 0)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"2 == platform.GetTraceObject(0)->num_args");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(2, (*MockTracingPlatform::GetTraceObject(platform, 1)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"2 == platform.GetTraceObject(1)->num_args");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(2, (*MockTracingPlatform::GetTraceObject(platform, 2)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"2 == platform.GetTraceObject(2)->num_args");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(2, (*MockTracingPlatform::GetTraceObject(platform, 3)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"2 == platform.GetTraceObject(3)->num_args");
+    let _cmp = cmp_eq_impl_i32_usize(4, MockTracingPlatform::number_of_trace_objects(platform));
+    rt::check!(_cmp, v8_fatal, c"4 == platform.NumberOfTraceObjects()");
+    check_eq!(
+        2,
+        (*MockTracingPlatform::get_trace_object(platform, 0)).num_args,
+        c"2 == platform.GetTraceObject(0)->num_args"
+    );
+    check_eq!(
+        2,
+        (*MockTracingPlatform::get_trace_object(platform, 1)).num_args,
+        c"2 == platform.GetTraceObject(1)->num_args"
+    );
+    check_eq!(
+        2,
+        (*MockTracingPlatform::get_trace_object(platform, 2)).num_args,
+        c"2 == platform.GetTraceObject(2)->num_args"
+    );
+    check_eq!(
+        2,
+        (*MockTracingPlatform::get_trace_object(platform, 3)).num_args,
+        c"2 == platform.GetTraceObject(3)->num_args"
+    );
 }
 
-pub unsafe fn TestWithoutPlatformTraceEventWithTwoArgs() {
-    TestTraceEventWithTwoArgs(V8::GetCurrentPlatform() as *mut MockTracingPlatform);
+pub unsafe fn test_without_platform_trace_event_with_two_args() {
+    test_trace_event_with_two_args(V8::get_current_platform() as *mut MockTracingPlatform);
 }
 
-pub static register_test_TraceEventWithTwoArgs: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_TRACE_EVENT_WITH_TWO_ARGS: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_TraceEventWithTwoArgs() {
-    CcTest::ctor(
-        register_test_TraceEventWithTwoArgs.p(),
-        Some(TestWithoutPlatformTraceEventWithTwoArgs),
+pub unsafe fn start_register_test_trace_event_with_two_args() {
+    CcTest::construct(
+        REGISTER_TEST_TRACE_EVENT_WITH_TWO_ARGS.p(),
+        Some(test_without_platform_trace_event_with_two_args),
         c"../../test/cctest/test-trace-event.cc".as_ptr(),
         c"TraceEventWithTwoArgs".as_ptr(),
         true,
         true,
         std::ptr::null::<i8>(),
-        Lambda_144::to_fn(&Lambda_144 { _empty: 0 }),
+        Closure_4::to_fn(&Closure_4 { _empty: 0 }),
     );
-    rt::at_exit!(register_test_TraceEventWithTwoArgs.p());
+    rt::at_exit!(REGISTER_TEST_TRACE_EVENT_WITH_TWO_ARGS.p());
 }
 
-pub static TestTraceEventWithTwoArgs_trace_event_unique_atomic145: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC145: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestTraceEventWithTwoArgs_trace_event_unique_atomic146: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC146: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestTraceEventWithTwoArgs_trace_event_unique_atomic147: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC147: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestTraceEventWithTwoArgs_trace_event_unique_atomic148: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC148: rt::Global<isize> = rt::Global::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Lambda_158 {
+pub struct Closure_5 {
     pub _empty: u8,
 }
 
-impl Lambda_158 {
+impl Closure_5 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr_TestPlatform { Self::call(std::ptr::null::<Self>()) }
+    pub unsafe fn __invoke() -> UniquePtrTestPlatform { Self::call(std::ptr::null::<Self>()) }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> unique_ptr_TestPlatform> { Some(Self::__invoke) }
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> UniquePtrTestPlatform> { Some(Self::__invoke) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self) -> unique_ptr_TestPlatform {
-        unique_ptr_TestPlatform::__Cr_new_T_192_5224d::<MockTracingPlatform>(
-            &mut rt::scoped(make_unique_T_712::<MockTracingPlatform>(MockTracingPlatform::new())).0,
+    pub unsafe fn call(this: *const Self) -> UniquePtrTestPlatform {
+        UniquePtrTestPlatform::from_unique_ptr::<UniquePtrMockTracingPlatform, MockTracingPlatform>(
+            &mut rt::scoped(make_unique::<MockTracingPlatform>(MockTracingPlatform::new())).0,
         )
     }
 }
 
-pub unsafe fn TestScopedTraceEvent(platform: *mut MockTracingPlatform) {
+pub unsafe fn test_scoped_trace_event(platform: *mut MockTracingPlatform) {
     {
-        let mut trace_event_unique_category_group_enabled159 =
-            Acquire_Load_isize(TestScopedTraceEvent_trace_event_unique_atomic159.p()) as usize as *const u8;
-        if trace_event_unique_category_group_enabled159.is_null() {
-            let this_1 = TraceEventHelper::GetTracingController();
-            trace_event_unique_category_group_enabled159 = ((**(this_1 as *const *const TracingController_vtable))
-                .GetCategoryGroupEnabled)(
-                this_1, c"v8-cat".as_ptr()
+        let mut trace_event_unique_category_group_enabled =
+            acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC159.p()) as usize as *const u8;
+        if trace_event_unique_category_group_enabled.is_null() {
+            let object = TraceEventHelper::get_tracing_controller();
+            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
+                .get_category_group_enabled)(
+                object, c"v8-cat".as_ptr()
             );
-            Release_Store_isize(
-                TestScopedTraceEvent_trace_event_unique_atomic159.p(),
-                trace_event_unique_category_group_enabled159 as usize as isize,
+            release_store_isize(
+                TRACE_EVENT_UNIQUE_ATOMIC159.p(),
+                trace_event_unique_category_group_enabled as usize as isize,
             );
         }
-        let mut trace_event_unique_tracer159 = ScopedTracer::new();
-        let _trace_event_unique_tracer159 = rt::guard(&raw mut trace_event_unique_tracer159);
-        if (Relaxed_Load_i8(trace_event_unique_category_group_enabled159 as *const i8) as i32
-            & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-                | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+        rt::scoped!(ScopedTracer, trace_event_unique_tracer = ScopedTracer::new());
+        if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+            & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+                | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
             != 0
         {
-            let h = AddTraceEvent(
+            let h = add_trace_event(
                 b'X' as i8,
-                trace_event_unique_category_group_enabled159,
+                trace_event_unique_category_group_enabled,
                 c"e".as_ptr(),
                 std::ptr::null::<i8>(),
-                kNoId,
-                kNoId,
+                NO_ID,
+                NO_ID,
                 0,
             );
-            ScopedTracer::Initialize(
-                &raw mut trace_event_unique_tracer159,
-                trace_event_unique_category_group_enabled159,
+            ScopedTracer::initialize(
+                &raw mut trace_event_unique_tracer,
+                trace_event_unique_category_group_enabled,
                 c"e".as_ptr(),
                 h,
             );
         }
     }
-    let _cmp = CmpEQImpl_i32_usize(1, MockTracingPlatform::NumberOfTraceObjects(platform));
-    rt::check!(_cmp, V8_Fatal, c"1 == platform.NumberOfTraceObjects()");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, (*MockTracingPlatform::GetTraceObject(platform, 0)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"0 == platform.GetTraceObject(0)->num_args");
+    let _cmp = cmp_eq_impl_i32_usize(1, MockTracingPlatform::number_of_trace_objects(platform));
+    rt::check!(_cmp, v8_fatal, c"1 == platform.NumberOfTraceObjects()");
+    check_eq!(
+        0,
+        (*MockTracingPlatform::get_trace_object(platform, 0)).num_args,
+        c"0 == platform.GetTraceObject(0)->num_args"
+    );
     {
-        let mut trace_event_unique_category_group_enabled164 =
-            Acquire_Load_isize(TestScopedTraceEvent_trace_event_unique_atomic164.p()) as usize as *const u8;
-        if trace_event_unique_category_group_enabled164.is_null() {
-            let this_2 = TraceEventHelper::GetTracingController();
-            trace_event_unique_category_group_enabled164 = ((**(this_2 as *const *const TracingController_vtable))
-                .GetCategoryGroupEnabled)(
-                this_2, c"v8-cat".as_ptr()
+        let mut trace_event_unique_category_group_enabled =
+            acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC164.p()) as usize as *const u8;
+        if trace_event_unique_category_group_enabled.is_null() {
+            let object = TraceEventHelper::get_tracing_controller();
+            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
+                .get_category_group_enabled)(
+                object, c"v8-cat".as_ptr()
             );
-            Release_Store_isize(
-                TestScopedTraceEvent_trace_event_unique_atomic164.p(),
-                trace_event_unique_category_group_enabled164 as usize as isize,
+            release_store_isize(
+                TRACE_EVENT_UNIQUE_ATOMIC164.p(),
+                trace_event_unique_category_group_enabled as usize as isize,
             );
         }
-        let mut trace_event_unique_tracer164 = ScopedTracer::new();
-        let _trace_event_unique_tracer164 = rt::guard(&raw mut trace_event_unique_tracer164);
-        if (Relaxed_Load_i8(trace_event_unique_category_group_enabled164 as *const i8) as i32
-            & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-                | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+        rt::scoped!(ScopedTracer, trace_event_unique_tracer = ScopedTracer::new());
+        if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+            & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+                | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
             != 0
         {
-            let h = AddTraceEvent_i8_array_ref(
+            let h = trace_event::add_trace_event(
                 b'X' as i8,
-                trace_event_unique_category_group_enabled164,
+                trace_event_unique_category_group_enabled,
                 c"e1".as_ptr(),
                 std::ptr::null::<i8>(),
-                kNoId,
-                kNoId,
+                NO_ID,
+                NO_ID,
                 0,
                 c"arg1".as_ptr(),
                 rt::literal(b"abc\0"),
             );
-            ScopedTracer::Initialize(
-                &raw mut trace_event_unique_tracer164,
-                trace_event_unique_category_group_enabled164,
+            ScopedTracer::initialize(
+                &raw mut trace_event_unique_tracer,
+                trace_event_unique_category_group_enabled,
                 c"e1".as_ptr(),
                 h,
             );
         }
     }
-    let _cmp = CmpEQImpl_i32_usize(2, MockTracingPlatform::NumberOfTraceObjects(platform));
-    rt::check!(_cmp, V8_Fatal, c"2 == platform.NumberOfTraceObjects()");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, (*MockTracingPlatform::GetTraceObject(platform, 1)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"1 == platform.GetTraceObject(1)->num_args");
+    let _cmp = cmp_eq_impl_i32_usize(2, MockTracingPlatform::number_of_trace_objects(platform));
+    rt::check!(_cmp, v8_fatal, c"2 == platform.NumberOfTraceObjects()");
+    check_eq!(
+        1,
+        (*MockTracingPlatform::get_trace_object(platform, 1)).num_args,
+        c"1 == platform.GetTraceObject(1)->num_args"
+    );
     {
-        let mut trace_event_unique_category_group_enabled169 =
-            Acquire_Load_isize(TestScopedTraceEvent_trace_event_unique_atomic169.p()) as usize as *const u8;
-        if trace_event_unique_category_group_enabled169.is_null() {
-            let this_3 = TraceEventHelper::GetTracingController();
-            trace_event_unique_category_group_enabled169 = ((**(this_3 as *const *const TracingController_vtable))
-                .GetCategoryGroupEnabled)(
-                this_3, c"v8-cat".as_ptr()
+        let mut trace_event_unique_category_group_enabled =
+            acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC169.p()) as usize as *const u8;
+        if trace_event_unique_category_group_enabled.is_null() {
+            let object = TraceEventHelper::get_tracing_controller();
+            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
+                .get_category_group_enabled)(
+                object, c"v8-cat".as_ptr()
             );
-            Release_Store_isize(
-                TestScopedTraceEvent_trace_event_unique_atomic169.p(),
-                trace_event_unique_category_group_enabled169 as usize as isize,
+            release_store_isize(
+                TRACE_EVENT_UNIQUE_ATOMIC169.p(),
+                trace_event_unique_category_group_enabled as usize as isize,
             );
         }
-        let mut trace_event_unique_tracer169 = ScopedTracer::new();
-        let _trace_event_unique_tracer169 = rt::guard(&raw mut trace_event_unique_tracer169);
-        if (Relaxed_Load_i8(trace_event_unique_category_group_enabled169 as *const i8) as i32
-            & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-                | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+        rt::scoped!(ScopedTracer, trace_event_unique_tracer = ScopedTracer::new());
+        if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+            & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+                | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
             != 0
         {
-            let h = AddTraceEvent_i8_array_ref_i32(
+            let h = add_trace_event_arg1_val_i8(
                 b'X' as i8,
-                trace_event_unique_category_group_enabled169,
+                trace_event_unique_category_group_enabled,
                 c"e1".as_ptr(),
                 std::ptr::null::<i8>(),
-                kNoId,
-                kNoId,
+                NO_ID,
+                NO_ID,
                 0,
                 c"arg1".as_ptr(),
                 rt::literal(b"abc\0"),
                 c"arg2".as_ptr(),
                 &mut 42,
             );
-            ScopedTracer::Initialize(
-                &raw mut trace_event_unique_tracer169,
-                trace_event_unique_category_group_enabled169,
+            ScopedTracer::initialize(
+                &raw mut trace_event_unique_tracer,
+                trace_event_unique_category_group_enabled,
                 c"e1".as_ptr(),
                 h,
             );
         }
     }
-    let _cmp = CmpEQImpl_i32_usize(3, MockTracingPlatform::NumberOfTraceObjects(platform));
-    rt::check!(_cmp, V8_Fatal, c"3 == platform.NumberOfTraceObjects()");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(2, (*MockTracingPlatform::GetTraceObject(platform, 2)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"2 == platform.GetTraceObject(2)->num_args");
+    let _cmp = cmp_eq_impl_i32_usize(3, MockTracingPlatform::number_of_trace_objects(platform));
+    rt::check!(_cmp, v8_fatal, c"3 == platform.NumberOfTraceObjects()");
+    check_eq!(
+        2,
+        (*MockTracingPlatform::get_trace_object(platform, 2)).num_args,
+        c"2 == platform.GetTraceObject(2)->num_args"
+    );
 }
 
-pub unsafe fn TestWithoutPlatformScopedTraceEvent() {
-    TestScopedTraceEvent(V8::GetCurrentPlatform() as *mut MockTracingPlatform);
+pub unsafe fn test_without_platform_scoped_trace_event() {
+    test_scoped_trace_event(V8::get_current_platform() as *mut MockTracingPlatform);
 }
 
-pub static register_test_ScopedTraceEvent: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_SCOPED_TRACE_EVENT: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_ScopedTraceEvent() {
-    CcTest::ctor(
-        register_test_ScopedTraceEvent.p(),
-        Some(TestWithoutPlatformScopedTraceEvent),
+pub unsafe fn start_register_test_scoped_trace_event() {
+    CcTest::construct(
+        REGISTER_TEST_SCOPED_TRACE_EVENT.p(),
+        Some(test_without_platform_scoped_trace_event),
         c"../../test/cctest/test-trace-event.cc".as_ptr(),
         c"ScopedTraceEvent".as_ptr(),
         true,
         true,
         std::ptr::null::<i8>(),
-        Lambda_158::to_fn(&Lambda_158 { _empty: 0 }),
+        Closure_5::to_fn(&Closure_5 { _empty: 0 }),
     );
-    rt::at_exit!(register_test_ScopedTraceEvent.p());
+    rt::at_exit!(REGISTER_TEST_SCOPED_TRACE_EVENT.p());
 }
 
-pub static TestScopedTraceEvent_trace_event_unique_atomic159: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC159: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestScopedTraceEvent_trace_event_unique_atomic164: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC164: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestScopedTraceEvent_trace_event_unique_atomic169: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC169: rt::Global<isize> = rt::Global::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Lambda_175 {
+pub struct Closure_6 {
     pub _empty: u8,
 }
 
-impl Lambda_175 {
+impl Closure_6 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr_TestPlatform { Self::call(std::ptr::null::<Self>()) }
+    pub unsafe fn __invoke() -> UniquePtrTestPlatform { Self::call(std::ptr::null::<Self>()) }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> unique_ptr_TestPlatform> { Some(Self::__invoke) }
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> UniquePtrTestPlatform> { Some(Self::__invoke) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self) -> unique_ptr_TestPlatform {
-        unique_ptr_TestPlatform::__Cr_new_T_192_5224d::<MockTracingPlatform>(
-            &mut rt::scoped(make_unique_T_712::<MockTracingPlatform>(MockTracingPlatform::new())).0,
+    pub unsafe fn call(this: *const Self) -> UniquePtrTestPlatform {
+        UniquePtrTestPlatform::from_unique_ptr::<UniquePtrMockTracingPlatform, MockTracingPlatform>(
+            &mut rt::scoped(make_unique::<MockTracingPlatform>(MockTracingPlatform::new())).0,
         )
     }
 }
 
-pub unsafe fn TestTestEventWithFlow(platform: *mut MockTracingPlatform) {
+pub unsafe fn test_test_event_with_flow(platform: *mut MockTracingPlatform) {
     {
-        let mut trace_event_unique_category_group_enabled178 =
-            Acquire_Load_isize(TestTestEventWithFlow_trace_event_unique_atomic178.p()) as usize as *const u8;
-        if trace_event_unique_category_group_enabled178.is_null() {
-            let this_1 = TraceEventHelper::GetTracingController();
-            trace_event_unique_category_group_enabled178 = ((**(this_1 as *const *const TracingController_vtable))
-                .GetCategoryGroupEnabled)(
-                this_1, c"v8-cat".as_ptr()
+        let mut trace_event_unique_category_group_enabled =
+            acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC178.p()) as usize as *const u8;
+        if trace_event_unique_category_group_enabled.is_null() {
+            let object = TraceEventHelper::get_tracing_controller();
+            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
+                .get_category_group_enabled)(
+                object, c"v8-cat".as_ptr()
             );
-            Release_Store_isize(
-                TestTestEventWithFlow_trace_event_unique_atomic178.p(),
-                trace_event_unique_category_group_enabled178 as usize as isize,
+            release_store_isize(
+                TRACE_EVENT_UNIQUE_ATOMIC178.p(),
+                trace_event_unique_category_group_enabled as usize as isize,
             );
         }
-        let mut trace_event_unique_tracer178 = ScopedTracer::new();
-        let _trace_event_unique_tracer178 = rt::guard(&raw mut trace_event_unique_tracer178);
-        if (Relaxed_Load_i8(trace_event_unique_category_group_enabled178 as *const i8) as i32
-            & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-                | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+        rt::scoped!(ScopedTracer, trace_event_unique_tracer = ScopedTracer::new());
+        if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+            & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+                | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
             != 0
         {
             let mut trace_event_flags: u32 = 1 << 8;
-            let trace_event_bind_id =
-                TraceID::new_usize(*TestTestEventWithFlow_bind_id.p(), &raw mut trace_event_flags);
-            let h = AddTraceEvent(
+            let trace_event_bind_id = TraceID::new(*BIND_ID.p(), &raw mut trace_event_flags);
+            let h = add_trace_event(
                 b'X' as i8,
-                trace_event_unique_category_group_enabled178,
+                trace_event_unique_category_group_enabled,
                 c"f1".as_ptr(),
                 std::ptr::null::<i8>(),
-                kNoId,
+                NO_ID,
                 trace_event_bind_id.raw_id(),
                 trace_event_flags,
             );
-            ScopedTracer::Initialize(
-                &raw mut trace_event_unique_tracer178,
-                trace_event_unique_category_group_enabled178,
+            ScopedTracer::initialize(
+                &raw mut trace_event_unique_tracer,
+                trace_event_unique_category_group_enabled,
                 c"f1".as_ptr(),
                 h,
             );
         }
     }
     {
-        let mut trace_event_unique_category_group_enabled183 =
-            Acquire_Load_isize(TestTestEventWithFlow_trace_event_unique_atomic183.p()) as usize as *const u8;
-        if trace_event_unique_category_group_enabled183.is_null() {
-            let this_2 = TraceEventHelper::GetTracingController();
-            trace_event_unique_category_group_enabled183 = ((**(this_2 as *const *const TracingController_vtable))
-                .GetCategoryGroupEnabled)(
-                this_2, c"v8-cat".as_ptr()
+        let mut trace_event_unique_category_group_enabled =
+            acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC183.p()) as usize as *const u8;
+        if trace_event_unique_category_group_enabled.is_null() {
+            let object = TraceEventHelper::get_tracing_controller();
+            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
+                .get_category_group_enabled)(
+                object, c"v8-cat".as_ptr()
             );
-            Release_Store_isize(
-                TestTestEventWithFlow_trace_event_unique_atomic183.p(),
-                trace_event_unique_category_group_enabled183 as usize as isize,
+            release_store_isize(
+                TRACE_EVENT_UNIQUE_ATOMIC183.p(),
+                trace_event_unique_category_group_enabled as usize as isize,
             );
         }
-        let mut trace_event_unique_tracer183 = ScopedTracer::new();
-        let _trace_event_unique_tracer183 = rt::guard(&raw mut trace_event_unique_tracer183);
-        if (Relaxed_Load_i8(trace_event_unique_category_group_enabled183 as *const i8) as i32
-            & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-                | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+        rt::scoped!(ScopedTracer, trace_event_unique_tracer = ScopedTracer::new());
+        if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+            & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+                | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
             != 0
         {
             let mut trace_event_flags: u32 = (1 << 7) | (1 << 8);
-            let trace_event_bind_id =
-                TraceID::new_usize(*TestTestEventWithFlow_bind_id.p(), &raw mut trace_event_flags);
-            let h = AddTraceEvent(
+            let trace_event_bind_id = TraceID::new(*BIND_ID.p(), &raw mut trace_event_flags);
+            let h = add_trace_event(
                 b'X' as i8,
-                trace_event_unique_category_group_enabled183,
+                trace_event_unique_category_group_enabled,
                 c"f2".as_ptr(),
                 std::ptr::null::<i8>(),
-                kNoId,
+                NO_ID,
                 trace_event_bind_id.raw_id(),
                 trace_event_flags,
             );
-            ScopedTracer::Initialize(
-                &raw mut trace_event_unique_tracer183,
-                trace_event_unique_category_group_enabled183,
+            ScopedTracer::initialize(
+                &raw mut trace_event_unique_tracer,
+                trace_event_unique_category_group_enabled,
                 c"f2".as_ptr(),
                 h,
             );
         }
     }
     {
-        let mut trace_event_unique_category_group_enabled185 =
-            Acquire_Load_isize(TestTestEventWithFlow_trace_event_unique_atomic185.p()) as usize as *const u8;
-        if trace_event_unique_category_group_enabled185.is_null() {
-            let this_3 = TraceEventHelper::GetTracingController();
-            trace_event_unique_category_group_enabled185 = ((**(this_3 as *const *const TracingController_vtable))
-                .GetCategoryGroupEnabled)(
-                this_3, c"v8-cat".as_ptr()
+        let mut trace_event_unique_category_group_enabled =
+            acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC185.p()) as usize as *const u8;
+        if trace_event_unique_category_group_enabled.is_null() {
+            let object = TraceEventHelper::get_tracing_controller();
+            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
+                .get_category_group_enabled)(
+                object, c"v8-cat".as_ptr()
             );
-            Release_Store_isize(
-                TestTestEventWithFlow_trace_event_unique_atomic185.p(),
-                trace_event_unique_category_group_enabled185 as usize as isize,
+            release_store_isize(
+                TRACE_EVENT_UNIQUE_ATOMIC185.p(),
+                trace_event_unique_category_group_enabled as usize as isize,
             );
         }
-        let mut trace_event_unique_tracer185 = ScopedTracer::new();
-        let _trace_event_unique_tracer185 = rt::guard(&raw mut trace_event_unique_tracer185);
-        if (Relaxed_Load_i8(trace_event_unique_category_group_enabled185 as *const i8) as i32
-            & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-                | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+        rt::scoped!(ScopedTracer, trace_event_unique_tracer = ScopedTracer::new());
+        if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+            & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+                | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
             != 0
         {
             let mut trace_event_flags: u32 = 1 << 7;
-            let trace_event_bind_id =
-                TraceID::new_usize(*TestTestEventWithFlow_bind_id.p(), &raw mut trace_event_flags);
-            let h = AddTraceEvent(
+            let trace_event_bind_id = TraceID::new(*BIND_ID.p(), &raw mut trace_event_flags);
+            let h = add_trace_event(
                 b'X' as i8,
-                trace_event_unique_category_group_enabled185,
+                trace_event_unique_category_group_enabled,
                 c"f3".as_ptr(),
                 std::ptr::null::<i8>(),
-                kNoId,
+                NO_ID,
                 trace_event_bind_id.raw_id(),
                 trace_event_flags,
             );
-            ScopedTracer::Initialize(
-                &raw mut trace_event_unique_tracer185,
-                trace_event_unique_category_group_enabled185,
+            ScopedTracer::initialize(
+                &raw mut trace_event_unique_tracer,
+                trace_event_unique_category_group_enabled,
                 c"f3".as_ptr(),
                 h,
             );
         }
     }
-    let _cmp = CmpEQImpl_i32_usize(3, MockTracingPlatform::NumberOfTraceObjects(platform));
-    rt::check!(_cmp, V8_Fatal, c"3 == platform.NumberOfTraceObjects()");
-    let _cmp = CmpEQImpl_usize_usize(
-        *TestTestEventWithFlow_bind_id.p(),
-        (*MockTracingPlatform::GetTraceObject(platform, 0)).bind_id,
+    let _cmp = cmp_eq_impl_i32_usize(3, MockTracingPlatform::number_of_trace_objects(platform));
+    rt::check!(_cmp, v8_fatal, c"3 == platform.NumberOfTraceObjects()");
+    check_eq_3!(
+        *BIND_ID.p(),
+        (*MockTracingPlatform::get_trace_object(platform, 0)).bind_id,
+        c"bind_id == platform.GetTraceObject(0)->bind_id"
     );
-    rt::check!(_cmp, V8_Fatal, c"bind_id == platform.GetTraceObject(0)->bind_id");
-    let _cmp = base_CmpEQImpl_T_T_424_88ed3(1 << 8, (*MockTracingPlatform::GetTraceObject(platform, 0)).flags);
-    rt::check!(_cmp, V8_Fatal, c"(static_cast<unsigned int>(1 << 8)) == platform.GetTraceObject(0)->flags");
-    let _cmp = CmpEQImpl_usize_usize(
-        *TestTestEventWithFlow_bind_id.p(),
-        (*MockTracingPlatform::GetTraceObject(platform, 1)).bind_id,
+    check_eq_2!(
+        1 << 8,
+        (*MockTracingPlatform::get_trace_object(platform, 0)).flags,
+        c"(static_cast<unsigned int>(1 << 8)) == platform.GetTraceObject(0)->flags"
     );
-    rt::check!(_cmp, V8_Fatal, c"bind_id == platform.GetTraceObject(1)->bind_id");
-    let _cmp =
-        base_CmpEQImpl_T_T_424_88ed3((1 << 7) | (1 << 8), (*MockTracingPlatform::GetTraceObject(platform, 1)).flags);
-    rt::check!(_cmp, V8_Fatal, c"(static_cast<unsigned int>(1 << 7)) | (static_cast<unsigned int>(1 << 8)) == platform.GetTraceObject(1)->flags");
-    let _cmp = CmpEQImpl_usize_usize(
-        *TestTestEventWithFlow_bind_id.p(),
-        (*MockTracingPlatform::GetTraceObject(platform, 2)).bind_id,
+    check_eq_3!(
+        *BIND_ID.p(),
+        (*MockTracingPlatform::get_trace_object(platform, 1)).bind_id,
+        c"bind_id == platform.GetTraceObject(1)->bind_id"
     );
-    rt::check!(_cmp, V8_Fatal, c"bind_id == platform.GetTraceObject(2)->bind_id");
-    let _cmp = base_CmpEQImpl_T_T_424_88ed3(1 << 7, (*MockTracingPlatform::GetTraceObject(platform, 2)).flags);
-    rt::check!(_cmp, V8_Fatal, c"(static_cast<unsigned int>(1 << 7)) == platform.GetTraceObject(2)->flags");
+    check_eq_2!((1 << 7) | (1 << 8), (*MockTracingPlatform::get_trace_object(platform, 1)).flags, c"(static_cast<unsigned int>(1 << 7)) | (static_cast<unsigned int>(1 << 8)) == platform.GetTraceObject(1)->flags");
+    check_eq_3!(
+        *BIND_ID.p(),
+        (*MockTracingPlatform::get_trace_object(platform, 2)).bind_id,
+        c"bind_id == platform.GetTraceObject(2)->bind_id"
+    );
+    check_eq_2!(
+        1 << 7,
+        (*MockTracingPlatform::get_trace_object(platform, 2)).flags,
+        c"(static_cast<unsigned int>(1 << 7)) == platform.GetTraceObject(2)->flags"
+    );
 }
 
-pub unsafe fn TestWithoutPlatformTestEventWithFlow() {
-    TestTestEventWithFlow(V8::GetCurrentPlatform() as *mut MockTracingPlatform);
+pub unsafe fn test_without_platform_test_event_with_flow() {
+    test_test_event_with_flow(V8::get_current_platform() as *mut MockTracingPlatform);
 }
 
-pub static register_test_TestEventWithFlow: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_TEST_EVENT_WITH_FLOW: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_TestEventWithFlow() {
-    CcTest::ctor(
-        register_test_TestEventWithFlow.p(),
-        Some(TestWithoutPlatformTestEventWithFlow),
+pub unsafe fn start_register_test_test_event_with_flow() {
+    CcTest::construct(
+        REGISTER_TEST_TEST_EVENT_WITH_FLOW.p(),
+        Some(test_without_platform_test_event_with_flow),
         c"../../test/cctest/test-trace-event.cc".as_ptr(),
         c"TestEventWithFlow".as_ptr(),
         true,
         true,
         std::ptr::null::<i8>(),
-        Lambda_175::to_fn(&Lambda_175 { _empty: 0 }),
+        Closure_6::to_fn(&Closure_6 { _empty: 0 }),
     );
-    rt::at_exit!(register_test_TestEventWithFlow.p());
+    rt::at_exit!(REGISTER_TEST_TEST_EVENT_WITH_FLOW.p());
 }
 
-pub static TestTestEventWithFlow_bind_id: rt::Global<usize> = rt::Global::new(21);
+pub static BIND_ID: rt::Global<usize> = rt::Global::new(21);
 
-pub static TestTestEventWithFlow_trace_event_unique_atomic178: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC178: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestTestEventWithFlow_trace_event_unique_atomic183: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC183: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestTestEventWithFlow_trace_event_unique_atomic185: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC185: rt::Global<isize> = rt::Global::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Lambda_197 {
+pub struct Closure_7 {
     pub _empty: u8,
 }
 
-impl Lambda_197 {
+impl Closure_7 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr_TestPlatform { Self::call(std::ptr::null::<Self>()) }
+    pub unsafe fn __invoke() -> UniquePtrTestPlatform { Self::call(std::ptr::null::<Self>()) }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> unique_ptr_TestPlatform> { Some(Self::__invoke) }
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> UniquePtrTestPlatform> { Some(Self::__invoke) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self) -> unique_ptr_TestPlatform {
-        unique_ptr_TestPlatform::__Cr_new_T_192_5224d::<MockTracingPlatform>(
-            &mut rt::scoped(make_unique_T_712::<MockTracingPlatform>(MockTracingPlatform::new())).0,
+    pub unsafe fn call(this: *const Self) -> UniquePtrTestPlatform {
+        UniquePtrTestPlatform::from_unique_ptr::<UniquePtrMockTracingPlatform, MockTracingPlatform>(
+            &mut rt::scoped(make_unique::<MockTracingPlatform>(MockTracingPlatform::new())).0,
         )
     }
 }
 
-pub unsafe fn TestTestEventWithId(platform: *mut MockTracingPlatform) {
-    let mut trace_event_unique_category_group_enabled199 =
-        Acquire_Load_isize(TestTestEventWithId_trace_event_unique_atomic199.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled199.is_null() {
-        let this_1 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled199 = ((**(this_1 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_1, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTestEventWithId_trace_event_unique_atomic199.p(),
-            trace_event_unique_category_group_enabled199 as usize as isize,
+pub unsafe fn test_test_event_with_id(platform: *mut MockTracingPlatform) {
+    let mut trace_event_unique_category_group_enabled =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC199.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(object, c"v8-cat".as_ptr());
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC199.p(),
+            trace_event_unique_category_group_enabled as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled199 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
         let mut trace_event_flags: u32 = 0 | (1 << 1);
-        let trace_event_trace_id = TraceID::new_usize(*TestTestEventWithId_event_id.p(), &raw mut trace_event_flags);
-        AddTraceEvent(
+        let trace_event_trace_id = TraceID::new(*EVENT_ID.p(), &raw mut trace_event_flags);
+        add_trace_event(
             b'S' as i8,
-            trace_event_unique_category_group_enabled199,
+            trace_event_unique_category_group_enabled,
             c"a1".as_ptr(),
             trace_event_trace_id.scope(),
             trace_event_trace_id.raw_id(),
-            kNoId,
+            NO_ID,
             trace_event_flags,
         );
     }
-    let mut trace_event_unique_category_group_enabled200 =
-        Acquire_Load_isize(TestTestEventWithId_trace_event_unique_atomic200.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled200.is_null() {
-        let this_2 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled200 = ((**(this_2 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_2, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTestEventWithId_trace_event_unique_atomic200.p(),
-            trace_event_unique_category_group_enabled200 as usize as isize,
+    let mut trace_event_unique_category_group_enabled_2 =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC200.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled_2.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled_2 = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(
+            object, c"v8-cat".as_ptr()
+        );
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC200.p(),
+            trace_event_unique_category_group_enabled_2 as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled200 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled_2 as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
         let mut trace_event_flags: u32 = 0 | (1 << 1);
-        let trace_event_trace_id = TraceID::new_usize(*TestTestEventWithId_event_id.p(), &raw mut trace_event_flags);
-        AddTraceEvent(
+        let trace_event_trace_id = TraceID::new(*EVENT_ID.p(), &raw mut trace_event_flags);
+        add_trace_event(
             b'F' as i8,
-            trace_event_unique_category_group_enabled200,
+            trace_event_unique_category_group_enabled_2,
             c"a1".as_ptr(),
             trace_event_trace_id.scope(),
             trace_event_trace_id.raw_id(),
-            kNoId,
+            NO_ID,
             trace_event_flags,
         );
     }
-    let _cmp = CmpEQImpl_i32_usize(2, MockTracingPlatform::NumberOfTraceObjects(platform));
-    rt::check!(_cmp, V8_Fatal, c"2 == platform.NumberOfTraceObjects()");
-    let _cmp = CmpEQImpl_i8_i8(b'S' as i8, (*MockTracingPlatform::GetTraceObject(platform, 0)).phase);
-    rt::check!(_cmp, V8_Fatal, c"('S') == platform.GetTraceObject(0)->phase");
-    let _cmp = CmpEQImpl_usize_usize(
-        *TestTestEventWithId_event_id.p(),
-        (*MockTracingPlatform::GetTraceObject(platform, 0)).id,
+    let _cmp = cmp_eq_impl_i32_usize(2, MockTracingPlatform::number_of_trace_objects(platform));
+    rt::check!(_cmp, v8_fatal, c"2 == platform.NumberOfTraceObjects()");
+    let _cmp = cmp_eq_impl_i8(b'S' as i8, (*MockTracingPlatform::get_trace_object(platform, 0)).phase);
+    rt::check!(_cmp, v8_fatal, c"('S') == platform.GetTraceObject(0)->phase");
+    check_eq_3!(
+        *EVENT_ID.p(),
+        (*MockTracingPlatform::get_trace_object(platform, 0)).id,
+        c"event_id == platform.GetTraceObject(0)->id"
     );
-    rt::check!(_cmp, V8_Fatal, c"event_id == platform.GetTraceObject(0)->id");
-    let _cmp = CmpEQImpl_i8_i8(b'F' as i8, (*MockTracingPlatform::GetTraceObject(platform, 1)).phase);
-    rt::check!(_cmp, V8_Fatal, c"('F') == platform.GetTraceObject(1)->phase");
-    let _cmp = CmpEQImpl_usize_usize(
-        *TestTestEventWithId_event_id.p(),
-        (*MockTracingPlatform::GetTraceObject(platform, 1)).id,
+    let _cmp = cmp_eq_impl_i8(b'F' as i8, (*MockTracingPlatform::get_trace_object(platform, 1)).phase);
+    rt::check!(_cmp, v8_fatal, c"('F') == platform.GetTraceObject(1)->phase");
+    check_eq_3!(
+        *EVENT_ID.p(),
+        (*MockTracingPlatform::get_trace_object(platform, 1)).id,
+        c"event_id == platform.GetTraceObject(1)->id"
     );
-    rt::check!(_cmp, V8_Fatal, c"event_id == platform.GetTraceObject(1)->id");
 }
 
-pub unsafe fn TestWithoutPlatformTestEventWithId() {
-    TestTestEventWithId(V8::GetCurrentPlatform() as *mut MockTracingPlatform);
+pub unsafe fn test_without_platform_test_event_with_id() {
+    test_test_event_with_id(V8::get_current_platform() as *mut MockTracingPlatform);
 }
 
-pub static register_test_TestEventWithId: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_TEST_EVENT_WITH_ID: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_TestEventWithId() {
-    CcTest::ctor(
-        register_test_TestEventWithId.p(),
-        Some(TestWithoutPlatformTestEventWithId),
+pub unsafe fn start_register_test_test_event_with_id() {
+    CcTest::construct(
+        REGISTER_TEST_TEST_EVENT_WITH_ID.p(),
+        Some(test_without_platform_test_event_with_id),
         c"../../test/cctest/test-trace-event.cc".as_ptr(),
         c"TestEventWithId".as_ptr(),
         true,
         true,
         std::ptr::null::<i8>(),
-        Lambda_197::to_fn(&Lambda_197 { _empty: 0 }),
+        Closure_7::to_fn(&Closure_7 { _empty: 0 }),
     );
-    rt::at_exit!(register_test_TestEventWithId.p());
+    rt::at_exit!(REGISTER_TEST_TEST_EVENT_WITH_ID.p());
 }
 
-pub static TestTestEventWithId_event_id: rt::Global<usize> = rt::Global::new(21);
+pub static EVENT_ID: rt::Global<usize> = rt::Global::new(21);
 
-pub static TestTestEventWithId_trace_event_unique_atomic199: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC199: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestTestEventWithId_trace_event_unique_atomic200: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC200: rt::Global<isize> = rt::Global::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Lambda_209 {
+pub struct Closure_8 {
     pub _empty: u8,
 }
 
-impl Lambda_209 {
+impl Closure_8 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr_TestPlatform { Self::call(std::ptr::null::<Self>()) }
+    pub unsafe fn __invoke() -> UniquePtrTestPlatform { Self::call(std::ptr::null::<Self>()) }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> unique_ptr_TestPlatform> { Some(Self::__invoke) }
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> UniquePtrTestPlatform> { Some(Self::__invoke) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self) -> unique_ptr_TestPlatform {
-        unique_ptr_TestPlatform::__Cr_new_T_192_5224d::<MockTracingPlatform>(
-            &mut rt::scoped(make_unique_T_712::<MockTracingPlatform>(MockTracingPlatform::new())).0,
+    pub unsafe fn call(this: *const Self) -> UniquePtrTestPlatform {
+        UniquePtrTestPlatform::from_unique_ptr::<UniquePtrMockTracingPlatform, MockTracingPlatform>(
+            &mut rt::scoped(make_unique::<MockTracingPlatform>(MockTracingPlatform::new())).0,
         )
     }
 }
 
-pub unsafe fn TestTestEventWithTimestamp(platform: *mut MockTracingPlatform) {
-    let mut trace_event_unique_category_group_enabled211 =
-        Acquire_Load_isize(TestTestEventWithTimestamp_trace_event_unique_atomic211.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled211.is_null() {
-        let this_1 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled211 = ((**(this_1 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_1, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTestEventWithTimestamp_trace_event_unique_atomic211.p(),
-            trace_event_unique_category_group_enabled211 as usize as isize,
+pub unsafe fn test_test_event_with_timestamp(platform: *mut MockTracingPlatform) {
+    let mut trace_event_unique_category_group_enabled =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC211.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(object, c"v8-cat".as_ptr());
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC211.p(),
+            trace_event_unique_category_group_enabled as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled211 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        AddTraceEventWithTimestamp(
+        add_trace_event_with_timestamp(
             b'I' as i8,
-            trace_event_unique_category_group_enabled211,
+            trace_event_unique_category_group_enabled,
             c"0arg".as_ptr(),
             std::ptr::null::<i8>(),
-            kNoId,
-            kNoId,
+            NO_ID,
+            NO_ID,
             0 | (0 << 2),
             1729,
         );
     }
-    let mut trace_event_unique_category_group_enabled213 =
-        Acquire_Load_isize(TestTestEventWithTimestamp_trace_event_unique_atomic213.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled213.is_null() {
-        let this_2 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled213 = ((**(this_2 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_2, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTestEventWithTimestamp_trace_event_unique_atomic213.p(),
-            trace_event_unique_category_group_enabled213 as usize as isize,
+    let mut trace_event_unique_category_group_enabled_2 =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC213.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled_2.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled_2 = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(
+            object, c"v8-cat".as_ptr()
+        );
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC213.p(),
+            trace_event_unique_category_group_enabled_2 as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled213 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled_2 as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        AddTraceEventWithTimestamp_i32(
+        trace_event::add_trace_event_with_timestamp(
             b'I' as i8,
-            trace_event_unique_category_group_enabled213,
+            trace_event_unique_category_group_enabled_2,
             c"1arg".as_ptr(),
             std::ptr::null::<i8>(),
-            kNoId,
-            kNoId,
+            NO_ID,
+            NO_ID,
             0 | (0 << 2),
             4104,
             c"val".as_ptr(),
             1,
         );
     }
-    let mut trace_event_unique_category_group_enabled214 =
-        Acquire_Load_isize(TestTestEventWithTimestamp_trace_event_unique_atomic214.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled214.is_null() {
-        let this_3 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled214 = ((**(this_3 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_3, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTestEventWithTimestamp_trace_event_unique_atomic214.p(),
-            trace_event_unique_category_group_enabled214 as usize as isize,
+    let mut trace_event_unique_category_group_enabled_3 =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC214.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled_3.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled_3 = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(
+            object, c"v8-cat".as_ptr()
+        );
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC214.p(),
+            trace_event_unique_category_group_enabled_3 as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled214 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled_3 as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
-        AddTraceEventWithTimestamp_i32_i32(
+        add_trace_event_with_timestamp_with_arg2_name(
             b'R' as i8,
-            trace_event_unique_category_group_enabled214,
+            trace_event_unique_category_group_enabled_3,
             c"mark".as_ptr(),
             std::ptr::null::<i8>(),
-            kNoId,
-            kNoId,
+            NO_ID,
+            NO_ID,
             0,
             13832,
             c"a".as_ptr(),
@@ -1590,534 +1668,547 @@ pub unsafe fn TestTestEventWithTimestamp(platform: *mut MockTracingPlatform) {
             &mut 2,
         );
     }
-    let mut trace_event_unique_category_group_enabled217 =
-        Acquire_Load_isize(TestTestEventWithTimestamp_trace_event_unique_atomic217.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled217.is_null() {
-        let this_4 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled217 = ((**(this_4 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_4, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTestEventWithTimestamp_trace_event_unique_atomic217.p(),
-            trace_event_unique_category_group_enabled217 as usize as isize,
+    let mut trace_event_unique_category_group_enabled_4 =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC217.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled_4.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled_4 = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(
+            object, c"v8-cat".as_ptr()
+        );
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC217.p(),
+            trace_event_unique_category_group_enabled_4 as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled217 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled_4 as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
         let mut trace_event_flags: u32 = (1 << 0) | (1 << 1);
-        let trace_event_trace_id = TraceID::new(5, &raw mut trace_event_flags);
-        AddTraceEventWithTimestamp(
+        let trace_event_trace_id = TraceID::new_i32(5, &raw mut trace_event_flags);
+        add_trace_event_with_timestamp(
             b'b' as i8,
-            trace_event_unique_category_group_enabled217,
+            trace_event_unique_category_group_enabled_4,
             c"begin".as_ptr(),
             trace_event_trace_id.scope(),
             trace_event_trace_id.raw_id(),
-            kNoId,
+            NO_ID,
             trace_event_flags,
             20683,
         );
     }
-    let mut trace_event_unique_category_group_enabled219 =
-        Acquire_Load_isize(TestTestEventWithTimestamp_trace_event_unique_atomic219.p()) as usize as *const u8;
-    if trace_event_unique_category_group_enabled219.is_null() {
-        let this_5 = TraceEventHelper::GetTracingController();
-        trace_event_unique_category_group_enabled219 = ((**(this_5 as *const *const TracingController_vtable))
-            .GetCategoryGroupEnabled)(this_5, c"v8-cat".as_ptr());
-        Release_Store_isize(
-            TestTestEventWithTimestamp_trace_event_unique_atomic219.p(),
-            trace_event_unique_category_group_enabled219 as usize as isize,
+    let mut trace_event_unique_category_group_enabled_5 =
+        acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC219.p()) as usize as *const u8;
+    if trace_event_unique_category_group_enabled_5.is_null() {
+        let object = TraceEventHelper::get_tracing_controller();
+        trace_event_unique_category_group_enabled_5 = ((**(object as *const *const TracingControllerVtable))
+            .get_category_group_enabled)(
+            object, c"v8-cat".as_ptr()
+        );
+        release_store_isize(
+            TRACE_EVENT_UNIQUE_ATOMIC219.p(),
+            trace_event_unique_category_group_enabled_5 as usize as isize,
         );
     }
-    if (Relaxed_Load_i8(trace_event_unique_category_group_enabled219 as *const i8) as i32
-        & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-            | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+    if (relaxed_load_i8(trace_event_unique_category_group_enabled_5 as *const i8) as i32
+        & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+            | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0
     {
         let mut trace_event_flags: u32 = (1 << 0) | (1 << 1);
-        let trace_event_trace_id = TraceID::new(5, &raw mut trace_event_flags);
-        AddTraceEventWithTimestamp(
+        let trace_event_trace_id = TraceID::new_i32(5, &raw mut trace_event_flags);
+        add_trace_event_with_timestamp(
             b'e' as i8,
-            trace_event_unique_category_group_enabled219,
+            trace_event_unique_category_group_enabled_5,
             c"end".as_ptr(),
             trace_event_trace_id.scope(),
             trace_event_trace_id.raw_id(),
-            kNoId,
+            NO_ID,
             trace_event_flags,
             32832,
         );
     }
-    let _cmp = CmpEQImpl_i32_usize(5, MockTracingPlatform::NumberOfTraceObjects(platform));
-    rt::check!(_cmp, V8_Fatal, c"5 == platform.NumberOfTraceObjects()");
-    let _cmp = CmpEQImpl_i32_isize(1729, (*MockTracingPlatform::GetTraceObject(platform, 0)).timestamp);
-    rt::check!(_cmp, V8_Fatal, c"1729 == platform.GetTraceObject(0)->timestamp");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, (*MockTracingPlatform::GetTraceObject(platform, 0)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"0 == platform.GetTraceObject(0)->num_args");
-    let _cmp = CmpEQImpl_i32_isize(4104, (*MockTracingPlatform::GetTraceObject(platform, 1)).timestamp);
-    rt::check!(_cmp, V8_Fatal, c"4104 == platform.GetTraceObject(1)->timestamp");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, (*MockTracingPlatform::GetTraceObject(platform, 1)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"1 == platform.GetTraceObject(1)->num_args");
-    let _cmp = CmpEQImpl_i32_isize(13832, (*MockTracingPlatform::GetTraceObject(platform, 2)).timestamp);
-    rt::check!(_cmp, V8_Fatal, c"13832 == platform.GetTraceObject(2)->timestamp");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(2, (*MockTracingPlatform::GetTraceObject(platform, 2)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"2 == platform.GetTraceObject(2)->num_args");
-    let _cmp = CmpEQImpl_i32_isize(20683, (*MockTracingPlatform::GetTraceObject(platform, 3)).timestamp);
-    rt::check!(_cmp, V8_Fatal, c"20683 == platform.GetTraceObject(3)->timestamp");
-    let _cmp = CmpEQImpl_i32_isize(32832, (*MockTracingPlatform::GetTraceObject(platform, 4)).timestamp);
-    rt::check!(_cmp, V8_Fatal, c"32832 == platform.GetTraceObject(4)->timestamp");
+    let _cmp = cmp_eq_impl_i32_usize(5, MockTracingPlatform::number_of_trace_objects(platform));
+    rt::check!(_cmp, v8_fatal, c"5 == platform.NumberOfTraceObjects()");
+    let _cmp = cmp_eq_impl_isize_i32(1729, (*MockTracingPlatform::get_trace_object(platform, 0)).timestamp);
+    rt::check!(_cmp, v8_fatal, c"1729 == platform.GetTraceObject(0)->timestamp");
+    check_eq!(
+        0,
+        (*MockTracingPlatform::get_trace_object(platform, 0)).num_args,
+        c"0 == platform.GetTraceObject(0)->num_args"
+    );
+    let _cmp = cmp_eq_impl_isize_i32(4104, (*MockTracingPlatform::get_trace_object(platform, 1)).timestamp);
+    rt::check!(_cmp, v8_fatal, c"4104 == platform.GetTraceObject(1)->timestamp");
+    check_eq!(
+        1,
+        (*MockTracingPlatform::get_trace_object(platform, 1)).num_args,
+        c"1 == platform.GetTraceObject(1)->num_args"
+    );
+    let _cmp = cmp_eq_impl_isize_i32(13832, (*MockTracingPlatform::get_trace_object(platform, 2)).timestamp);
+    rt::check!(_cmp, v8_fatal, c"13832 == platform.GetTraceObject(2)->timestamp");
+    check_eq!(
+        2,
+        (*MockTracingPlatform::get_trace_object(platform, 2)).num_args,
+        c"2 == platform.GetTraceObject(2)->num_args"
+    );
+    let _cmp = cmp_eq_impl_isize_i32(20683, (*MockTracingPlatform::get_trace_object(platform, 3)).timestamp);
+    rt::check!(_cmp, v8_fatal, c"20683 == platform.GetTraceObject(3)->timestamp");
+    let _cmp = cmp_eq_impl_isize_i32(32832, (*MockTracingPlatform::get_trace_object(platform, 4)).timestamp);
+    rt::check!(_cmp, v8_fatal, c"32832 == platform.GetTraceObject(4)->timestamp");
 }
 
-pub unsafe fn TestWithoutPlatformTestEventWithTimestamp() {
-    TestTestEventWithTimestamp(V8::GetCurrentPlatform() as *mut MockTracingPlatform);
+pub unsafe fn test_without_platform_test_event_with_timestamp() {
+    test_test_event_with_timestamp(V8::get_current_platform() as *mut MockTracingPlatform);
 }
 
-pub static register_test_TestEventWithTimestamp: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_TEST_EVENT_WITH_TIMESTAMP: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_TestEventWithTimestamp() {
-    CcTest::ctor(
-        register_test_TestEventWithTimestamp.p(),
-        Some(TestWithoutPlatformTestEventWithTimestamp),
+pub unsafe fn start_register_test_test_event_with_timestamp() {
+    CcTest::construct(
+        REGISTER_TEST_TEST_EVENT_WITH_TIMESTAMP.p(),
+        Some(test_without_platform_test_event_with_timestamp),
         c"../../test/cctest/test-trace-event.cc".as_ptr(),
         c"TestEventWithTimestamp".as_ptr(),
         true,
         true,
         std::ptr::null::<i8>(),
-        Lambda_209::to_fn(&Lambda_209 { _empty: 0 }),
+        Closure_8::to_fn(&Closure_8 { _empty: 0 }),
     );
-    rt::at_exit!(register_test_TestEventWithTimestamp.p());
+    rt::at_exit!(REGISTER_TEST_TEST_EVENT_WITH_TIMESTAMP.p());
 }
 
-pub static TestTestEventWithTimestamp_trace_event_unique_atomic211: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC211: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestTestEventWithTimestamp_trace_event_unique_atomic213: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC213: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestTestEventWithTimestamp_trace_event_unique_atomic214: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC214: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestTestEventWithTimestamp_trace_event_unique_atomic217: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC217: rt::Global<isize> = rt::Global::new(0);
 
-pub static TestTestEventWithTimestamp_trace_event_unique_atomic219: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC219: rt::Global<isize> = rt::Global::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Lambda_236 {
+pub struct Closure_9 {
     pub _empty: u8,
 }
 
-impl Lambda_236 {
+impl Closure_9 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr_TestPlatform { Self::call(std::ptr::null::<Self>()) }
+    pub unsafe fn __invoke() -> UniquePtrTestPlatform { Self::call(std::ptr::null::<Self>()) }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> unique_ptr_TestPlatform> { Some(Self::__invoke) }
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> UniquePtrTestPlatform> { Some(Self::__invoke) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self) -> unique_ptr_TestPlatform {
-        unique_ptr_TestPlatform::__Cr_new_T_192_5224d::<MockTracingPlatform>(
-            &mut rt::scoped(make_unique_T_712::<MockTracingPlatform>(MockTracingPlatform::new())).0,
+    pub unsafe fn call(this: *const Self) -> UniquePtrTestPlatform {
+        UniquePtrTestPlatform::from_unique_ptr::<UniquePtrMockTracingPlatform, MockTracingPlatform>(
+            &mut rt::scoped(make_unique::<MockTracingPlatform>(MockTracingPlatform::new())).0,
         )
     }
 }
 
-pub unsafe fn TestBuiltinsIsTraceCategoryEnabled(platform: *mut MockTracingPlatform) {
-    CcTest::InitializeVM();
+pub unsafe fn test_builtins_is_trace_category_enabled(platform: *mut MockTracingPlatform) {
+    CcTest::initialize_vm();
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(env, LocalContext);
-    LocalContext::ctor(
-        env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local::<ObjectTemplate>::new(),
-        Local::<Value>::new(),
+    rt::object!(
+        env = LocalContext::construct(
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new()
+        )
     );
-    let _env = rt::guard(env);
-    let binding = Context::GetExtrasBindingObject(LocalContext::op_arrow(env));
-    rt::check!(!binding.base.base.IsEmpty(), V8_Fatal, c"!binding.IsEmpty()");
-    let undefined = Undefined(isolate);
-    let isTraceCategoryEnabled = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local::<Object>::op_arrow(&raw const binding),
+    let binding = Context::get_extras_binding_object(LocalContext::arrow(env));
+    check!(!binding.base.base.is_empty(), c"!binding.IsEmpty()");
+    let undefined = v8_primitive::undefined(isolate);
+    let is_trace_category_enabled = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
+        Local::<Object>::arrow(&raw const binding),
         LocalContext::local(env),
-        Local::<Value>::new_T_373::<String_>(v8_str(c"isTraceCategoryEnabled".as_ptr())),
+        Local::<Value>::from_local(v8_str(c"isTraceCategoryEnabled".as_ptr())),
     ))
-    .v8_As_const_432_fa655::<Function>();
+    .as_function();
     {
         // Test with an enabled category
-        let mut argv: [Local<Value>; 1] = [Local::<Value>::new_T_373::<String_>(v8_str(c"v8-cat".as_ptr()))];
-        let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
-            Local::<Function>::op_arrow(&raw const isTraceCategoryEnabled),
+        let mut argv: [Local<Value>; 1] = [Local::<Value>::from_local(v8_str(c"v8-cat".as_ptr()))];
+        let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
+            Local::<Function>::arrow(&raw const is_trace_category_enabled),
             LocalContext::local(env),
-            Local::<Value>::new_T_373::<Primitive>(undefined),
+            Local::<Value>::from_local_primitive(undefined),
             1,
             &raw mut argv as *mut Local<Value>,
         ))
-        .v8_As_const_432_fa655::<Boolean>();
-        rt::check!(
-            Value::BooleanValue(Local::<Boolean>::op_arrow(&raw const result) as *const Value, isolate),
-            V8_Fatal,
+        .as_boolean();
+        check!(
+            Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
             c"result->BooleanValue(isolate)"
         );
     }
     {
         // Test with a disabled category
-        let mut argv: [Local<Value>; 1] = [Local::<Value>::new_T_373::<String_>(v8_str(c"cat".as_ptr()))];
-        let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
-            Local::<Function>::op_arrow(&raw const isTraceCategoryEnabled),
+        let mut argv: [Local<Value>; 1] = [Local::<Value>::from_local(v8_str(c"cat".as_ptr()))];
+        let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
+            Local::<Function>::arrow(&raw const is_trace_category_enabled),
             LocalContext::local(env),
-            Local::<Value>::new_T_373::<Primitive>(undefined),
+            Local::<Value>::from_local_primitive(undefined),
             1,
             &raw mut argv as *mut Local<Value>,
         ))
-        .v8_As_const_432_fa655::<Boolean>();
-        rt::check!(
-            !Value::BooleanValue(Local::<Boolean>::op_arrow(&raw const result) as *const Value, isolate),
-            V8_Fatal,
+        .as_boolean();
+        check!(
+            !Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
             c"!result->BooleanValue(isolate)"
         );
     }
     // Test with an enabled utf8 category
-    let mut argv: [Local<Value>; 1] = [Local::<Value>::new_T_373::<String_>(v8_str(c"v8-cat€".as_ptr()))];
-    let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
-        Local::<Function>::op_arrow(&raw const isTraceCategoryEnabled),
+    let mut argv: [Local<Value>; 1] = [Local::<Value>::from_local(v8_str(c"v8-cat€".as_ptr()))];
+    let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
+        Local::<Function>::arrow(&raw const is_trace_category_enabled),
         LocalContext::local(env),
-        Local::<Value>::new_T_373::<Primitive>(undefined),
+        Local::<Value>::from_local_primitive(undefined),
         1,
         &raw mut argv as *mut Local<Value>,
     ))
-    .v8_As_const_432_fa655::<Boolean>();
-    rt::check!(
-        Value::BooleanValue(Local::<Boolean>::op_arrow(&raw const result) as *const Value, isolate),
-        V8_Fatal,
+    .as_boolean();
+    check!(
+        Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
         c"result->BooleanValue(isolate)"
     );
 }
 
-pub unsafe fn TestWithoutPlatformBuiltinsIsTraceCategoryEnabled() {
-    TestBuiltinsIsTraceCategoryEnabled(V8::GetCurrentPlatform() as *mut MockTracingPlatform);
+pub unsafe fn test_without_platform_builtins_is_trace_category_enabled() {
+    test_builtins_is_trace_category_enabled(V8::get_current_platform() as *mut MockTracingPlatform);
 }
 
-pub static register_test_BuiltinsIsTraceCategoryEnabled: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_BUILTINS_IS_TRACE_CATEGORY_ENABLED: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_BuiltinsIsTraceCategoryEnabled() {
-    CcTest::ctor(
-        register_test_BuiltinsIsTraceCategoryEnabled.p(),
-        Some(TestWithoutPlatformBuiltinsIsTraceCategoryEnabled),
+pub unsafe fn start_register_test_builtins_is_trace_category_enabled() {
+    CcTest::construct(
+        REGISTER_TEST_BUILTINS_IS_TRACE_CATEGORY_ENABLED.p(),
+        Some(test_without_platform_builtins_is_trace_category_enabled),
         c"../../test/cctest/test-trace-event.cc".as_ptr(),
         c"BuiltinsIsTraceCategoryEnabled".as_ptr(),
         true,
         true,
         std::ptr::null::<i8>(),
-        Lambda_236::to_fn(&Lambda_236 { _empty: 0 }),
+        Closure_9::to_fn(&Closure_9 { _empty: 0 }),
     );
-    rt::at_exit!(register_test_BuiltinsIsTraceCategoryEnabled.p());
+    rt::at_exit!(REGISTER_TEST_BUILTINS_IS_TRACE_CATEGORY_ENABLED.p());
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Lambda_283 {
+pub struct Closure_10 {
     pub _empty: u8,
 }
 
-impl Lambda_283 {
+impl Closure_10 {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr_TestPlatform { Self::call(std::ptr::null::<Self>()) }
+    pub unsafe fn __invoke() -> UniquePtrTestPlatform { Self::call(std::ptr::null::<Self>()) }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> unique_ptr_TestPlatform> { Some(Self::__invoke) }
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn() -> UniquePtrTestPlatform> { Some(Self::__invoke) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self) -> unique_ptr_TestPlatform {
-        unique_ptr_TestPlatform::__Cr_new_T_192_5224d::<MockTracingPlatform>(
-            &mut rt::scoped(make_unique_T_712::<MockTracingPlatform>(MockTracingPlatform::new())).0,
+    pub unsafe fn call(this: *const Self) -> UniquePtrTestPlatform {
+        UniquePtrTestPlatform::from_unique_ptr::<UniquePtrMockTracingPlatform, MockTracingPlatform>(
+            &mut rt::scoped(make_unique::<MockTracingPlatform>(MockTracingPlatform::new())).0,
         )
     }
 }
 
-pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
-    CcTest::InitializeVM();
+pub unsafe fn test_builtins_trace(platform: *mut MockTracingPlatform) {
+    CcTest::initialize_vm();
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let context = Isolate::GetCurrentContext(isolate);
-    rt::local!(env, LocalContext);
-    LocalContext::ctor(
-        env,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local::<ObjectTemplate>::new(),
-        Local::<Value>::new(),
+    let context = Isolate::get_current_context(isolate);
+    rt::object!(
+        env = LocalContext::construct(
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new()
+        )
     );
-    let _env = rt::guard(env);
-    let binding = Context::GetExtrasBindingObject(LocalContext::op_arrow(env));
-    rt::check!(!binding.base.base.IsEmpty(), V8_Fatal, c"!binding.IsEmpty()");
-    let undefined = Undefined(isolate);
-    let trace = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local::<Object>::op_arrow(&raw const binding),
+    let binding = Context::get_extras_binding_object(LocalContext::arrow(env));
+    check!(!binding.base.base.is_empty(), c"!binding.IsEmpty()");
+    let undefined = v8_primitive::undefined(isolate);
+    let trace = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
+        Local::<Object>::arrow(&raw const binding),
         LocalContext::local(env),
-        Local::<Value>::new_T_373::<String_>(v8_str(c"trace".as_ptr())),
+        Local::<Value>::from_local(v8_str(c"trace".as_ptr())),
     ))
-    .v8_As_const_432_fa655::<Function>();
-    let phase = Integer::New(isolate, b'b' as i32);
+    .as_function();
+    let phase = Integer::make(isolate, b'b' as i32);
     // Test with disabled category
     {
         let category = v8_str(c"cat".as_ptr());
         let name = v8_str(c"name".as_ptr());
         let mut argv: [Local<Value>; 5] = [
-            Local::<Value>::new_T_373::<Integer>(/* phase */ phase),
-            Local::<Value>::new_T_373::<String_>(category),
-            Local::<Value>::new_T_373::<String_>(name),
-            Local::<Value>::new_T_373::<Integer>(/* id */ Integer::New(isolate, 0)),
-            Local::<Value>::new_T_373::<Primitive>(/* data */ undefined),
+            Local::<Value>::from_local_integer(/* phase */ phase),
+            Local::<Value>::from_local(category),
+            Local::<Value>::from_local(name),
+            Local::<Value>::from_local_integer(/* id */ Integer::make(isolate, 0)),
+            Local::<Value>::from_local_primitive(/* data */ undefined),
         ];
-        let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
-            Local::<Function>::op_arrow(&raw const trace),
+        let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
+            Local::<Function>::arrow(&raw const trace),
             LocalContext::local(env),
-            Local::<Value>::new_T_373::<Primitive>(undefined),
+            Local::<Value>::from_local_primitive(undefined),
             5,
             &raw mut argv as *mut Local<Value>,
         ))
-        .v8_As_const_432_fa655::<Boolean>();
-        rt::check!(
-            !Value::BooleanValue(Local::<Boolean>::op_arrow(&raw const result) as *const Value, isolate),
-            V8_Fatal,
+        .as_boolean();
+        check!(
+            !Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
             c"!result->BooleanValue(isolate)"
         );
-        let _cmp = CmpEQImpl_i32_usize(0, MockTracingPlatform::NumberOfTraceObjects(platform));
-        rt::check!(_cmp, V8_Fatal, c"0 == platform.NumberOfTraceObjects()");
+        let _cmp = cmp_eq_impl_i32_usize(0, MockTracingPlatform::number_of_trace_objects(platform));
+        rt::check!(_cmp, v8_fatal, c"0 == platform.NumberOfTraceObjects()");
     }
     // Test with enabled category
     {
         let category = v8_str(c"v8-cat".as_ptr());
         let name = v8_str(c"name".as_ptr());
-        let data = Object::New(isolate);
-        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&raw const data),
+        let data = Object::make(isolate);
+        Maybe::<bool>::from_just_mut(&mut Object::set(
+            Local::<Object>::arrow(&raw const data),
             context,
-            Local::<Value>::new_T_373::<String_>(v8_str(c"foo".as_ptr())),
-            Local::<Value>::new_T_373::<String_>(v8_str(c"bar".as_ptr())),
+            Local::<Value>::from_local(v8_str(c"foo".as_ptr())),
+            Local::<Value>::from_local(v8_str(c"bar".as_ptr())),
         ));
         let mut argv: [Local<Value>; 5] = [
-            Local::<Value>::new_T_373::<Integer>(/* phase */ phase),
-            Local::<Value>::new_T_373::<String_>(category),
-            Local::<Value>::new_T_373::<String_>(name),
-            Local::<Value>::new_T_373::<Integer>(/* id */ Integer::New(isolate, 123)),
-            Local::<Value>::new_T_373::<Object>(/* data arg */ data),
+            Local::<Value>::from_local_integer(/* phase */ phase),
+            Local::<Value>::from_local(category),
+            Local::<Value>::from_local(name),
+            Local::<Value>::from_local_integer(/* id */ Integer::make(isolate, 123)),
+            Local::<Value>::from_local_object(/* data arg */ data),
         ];
-        let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
-            Local::<Function>::op_arrow(&raw const trace),
+        let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
+            Local::<Function>::arrow(&raw const trace),
             LocalContext::local(env),
-            Local::<Value>::new_T_373::<Primitive>(undefined),
+            Local::<Value>::from_local_primitive(undefined),
             5,
             &raw mut argv as *mut Local<Value>,
         ))
-        .v8_As_const_432_fa655::<Boolean>();
-        rt::check!(
-            Value::BooleanValue(Local::<Boolean>::op_arrow(&raw const result) as *const Value, isolate),
-            V8_Fatal,
+        .as_boolean();
+        check!(
+            Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
             c"result->BooleanValue(isolate)"
         );
-        let _cmp = CmpEQImpl_i32_usize(1, MockTracingPlatform::NumberOfTraceObjects(platform));
-        rt::check!(_cmp, V8_Fatal, c"1 == platform.NumberOfTraceObjects()");
-        let _cmp = CmpEQImpl_i32_usize(123, (*MockTracingPlatform::GetTraceObject(platform, 0)).id);
-        rt::check!(_cmp, V8_Fatal, c"123 == platform.GetTraceObject(0)->id");
-        let _cmp = CmpEQImpl_i8_i8(b'b' as i8, (*MockTracingPlatform::GetTraceObject(platform, 0)).phase);
-        rt::check!(_cmp, V8_Fatal, c"'b' == platform.GetTraceObject(0)->phase");
-        let _cmp = CmpEQImpl_const_i8_ptr_string_ref(
-            c"name".as_ptr(),
-            &raw const (*MockTracingPlatform::GetTraceObject(platform, 0)).name,
+        let _cmp = cmp_eq_impl_i32_usize(1, MockTracingPlatform::number_of_trace_objects(platform));
+        rt::check!(_cmp, v8_fatal, c"1 == platform.NumberOfTraceObjects()");
+        let _cmp = cmp_eq_impl_i32_usize(123, (*MockTracingPlatform::get_trace_object(platform, 0)).id);
+        rt::check!(_cmp, v8_fatal, c"123 == platform.GetTraceObject(0)->id");
+        let _cmp = cmp_eq_impl_i8(b'b' as i8, (*MockTracingPlatform::get_trace_object(platform, 0)).phase);
+        rt::check!(_cmp, v8_fatal, c"'b' == platform.GetTraceObject(0)->phase");
+        let _cmp =
+            cmp_eq_impl_str(c"name".as_ptr(), &raw const (*MockTracingPlatform::get_trace_object(platform, 0)).name);
+        rt::check!(_cmp, v8_fatal, c"\"name\" == platform.GetTraceObject(0)->name");
+        check_eq!(
+            1,
+            (*MockTracingPlatform::get_trace_object(platform, 0)).num_args,
+            c"1 == platform.GetTraceObject(0)->num_args"
         );
-        rt::check!(_cmp, V8_Fatal, c"\"name\" == platform.GetTraceObject(0)->name");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, (*MockTracingPlatform::GetTraceObject(platform, 0)).num_args);
-        rt::check!(_cmp, V8_Fatal, c"1 == platform.GetTraceObject(0)->num_args");
     }
     // Test with enabled utf8 category
     {
         let category = v8_str(c"v8-cat€".as_ptr());
         let name = v8_str(c"name€".as_ptr());
-        let data = Object::New(isolate);
-        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&raw const data),
+        let data = Object::make(isolate);
+        Maybe::<bool>::from_just_mut(&mut Object::set(
+            Local::<Object>::arrow(&raw const data),
             context,
-            Local::<Value>::new_T_373::<String_>(v8_str(c"foo".as_ptr())),
-            Local::<Value>::new_T_373::<String_>(v8_str(c"bar".as_ptr())),
+            Local::<Value>::from_local(v8_str(c"foo".as_ptr())),
+            Local::<Value>::from_local(v8_str(c"bar".as_ptr())),
         ));
         let mut argv: [Local<Value>; 5] = [
-            Local::<Value>::new_T_373::<Integer>(/* phase */ phase),
-            Local::<Value>::new_T_373::<String_>(category),
-            Local::<Value>::new_T_373::<String_>(name),
-            Local::<Value>::new_T_373::<Integer>(/* id */ Integer::New(isolate, 123)),
-            Local::<Value>::new_T_373::<Object>(/* data arg */ data),
+            Local::<Value>::from_local_integer(/* phase */ phase),
+            Local::<Value>::from_local(category),
+            Local::<Value>::from_local(name),
+            Local::<Value>::from_local_integer(/* id */ Integer::make(isolate, 123)),
+            Local::<Value>::from_local_object(/* data arg */ data),
         ];
-        let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
-            Local::<Function>::op_arrow(&raw const trace),
+        let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
+            Local::<Function>::arrow(&raw const trace),
             LocalContext::local(env),
-            Local::<Value>::new_T_373::<Primitive>(undefined),
+            Local::<Value>::from_local_primitive(undefined),
             5,
             &raw mut argv as *mut Local<Value>,
         ))
-        .v8_As_const_432_fa655::<Boolean>();
-        rt::check!(
-            Value::BooleanValue(Local::<Boolean>::op_arrow(&raw const result) as *const Value, isolate),
-            V8_Fatal,
+        .as_boolean();
+        check!(
+            Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
             c"result->BooleanValue(isolate)"
         );
-        let _cmp = CmpEQImpl_i32_usize(2, MockTracingPlatform::NumberOfTraceObjects(platform));
-        rt::check!(_cmp, V8_Fatal, c"2 == platform.NumberOfTraceObjects()");
-        let _cmp = CmpEQImpl_i32_usize(123, (*MockTracingPlatform::GetTraceObject(platform, 1)).id);
-        rt::check!(_cmp, V8_Fatal, c"123 == platform.GetTraceObject(1)->id");
-        let _cmp = CmpEQImpl_i8_i8(b'b' as i8, (*MockTracingPlatform::GetTraceObject(platform, 1)).phase);
-        rt::check!(_cmp, V8_Fatal, c"'b' == platform.GetTraceObject(1)->phase");
-        let _cmp = CmpEQImpl_const_i8_ptr_string_ref(
-            c"name€".as_ptr(),
-            &raw const (*MockTracingPlatform::GetTraceObject(platform, 1)).name,
+        let _cmp = cmp_eq_impl_i32_usize(2, MockTracingPlatform::number_of_trace_objects(platform));
+        rt::check!(_cmp, v8_fatal, c"2 == platform.NumberOfTraceObjects()");
+        let _cmp = cmp_eq_impl_i32_usize(123, (*MockTracingPlatform::get_trace_object(platform, 1)).id);
+        rt::check!(_cmp, v8_fatal, c"123 == platform.GetTraceObject(1)->id");
+        let _cmp = cmp_eq_impl_i8(b'b' as i8, (*MockTracingPlatform::get_trace_object(platform, 1)).phase);
+        rt::check!(_cmp, v8_fatal, c"'b' == platform.GetTraceObject(1)->phase");
+        let _cmp =
+            cmp_eq_impl_str(c"name€".as_ptr(), &raw const (*MockTracingPlatform::get_trace_object(platform, 1)).name);
+        rt::check!(_cmp, v8_fatal, c"\"name\\u20ac\" == platform.GetTraceObject(1)->name");
+        check_eq!(
+            1,
+            (*MockTracingPlatform::get_trace_object(platform, 1)).num_args,
+            c"1 == platform.GetTraceObject(1)->num_args"
         );
-        rt::check!(_cmp, V8_Fatal, c"\"name\\u20ac\" == platform.GetTraceObject(1)->name");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, (*MockTracingPlatform::GetTraceObject(platform, 1)).num_args);
-        rt::check!(_cmp, V8_Fatal, c"1 == platform.GetTraceObject(1)->num_args");
     }
     // Test with non-JSON-serializable data (e.g. function)
     {
         let category = v8_str(c"v8-cat".as_ptr());
         let name = v8_str(c"name".as_ptr());
-        let data = MaybeLocal::<Function>::ToLocalChecked(&mut Function::New(
+        let data = MaybeLocal::<Function>::to_local_checked(&mut Function::make(
             LocalContext::local(env),
-            TestBuiltinsTrace_Lambda_371::to_fn(&TestBuiltinsTrace_Lambda_371 { _empty: 0 }),
+            TestBuiltinsTraceClosure::to_fn(&TestBuiltinsTraceClosure { _empty: 0 }),
             Local::<Data>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
         ));
         let mut argv: [Local<Value>; 5] = [
-            Local::<Value>::new_T_373::<Integer>(/* phase */ Integer::New(isolate, b'b' as i32)),
-            Local::<Value>::new_T_373::<String_>(category),
-            Local::<Value>::new_T_373::<String_>(name),
-            Local::<Value>::new_T_373::<Integer>(/* id */ Integer::New(isolate, 456)),
-            Local::<Value>::new_T_373::<Function>(/* data arg */ data),
+            Local::<Value>::from_local_integer(/* phase */ Integer::make(isolate, b'b' as i32)),
+            Local::<Value>::from_local(category),
+            Local::<Value>::from_local(name),
+            Local::<Value>::from_local_integer(/* id */ Integer::make(isolate, 456)),
+            Local::<Value>::from_local_function(/* data arg */ data),
         ];
-        let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
-            Local::<Function>::op_arrow(&raw const trace),
+        let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
+            Local::<Function>::arrow(&raw const trace),
             LocalContext::local(env),
-            Local::<Value>::new_T_373::<Primitive>(undefined),
+            Local::<Value>::from_local_primitive(undefined),
             5,
             &raw mut argv as *mut Local<Value>,
         ))
-        .v8_As_const_432_fa655::<Boolean>();
-        rt::check!(
-            Value::BooleanValue(Local::<Boolean>::op_arrow(&raw const result) as *const Value, isolate),
-            V8_Fatal,
+        .as_boolean();
+        check!(
+            Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
             c"result->BooleanValue(isolate)"
         );
-        let _cmp = CmpEQImpl_i32_usize(3, MockTracingPlatform::NumberOfTraceObjects(platform));
-        rt::check!(_cmp, V8_Fatal, c"3 == platform.NumberOfTraceObjects()");
-        let _cmp = CmpEQImpl_i32_usize(456, (*MockTracingPlatform::GetTraceObject(platform, 2)).id);
-        rt::check!(_cmp, V8_Fatal, c"456 == platform.GetTraceObject(2)->id");
-        let _cmp = CmpEQImpl_i8_i8(b'b' as i8, (*MockTracingPlatform::GetTraceObject(platform, 2)).phase);
-        rt::check!(_cmp, V8_Fatal, c"'b' == platform.GetTraceObject(2)->phase");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, (*MockTracingPlatform::GetTraceObject(platform, 2)).num_args);
-        rt::check!(_cmp, V8_Fatal, c"0 == platform.GetTraceObject(2)->num_args");
+        let _cmp = cmp_eq_impl_i32_usize(3, MockTracingPlatform::number_of_trace_objects(platform));
+        rt::check!(_cmp, v8_fatal, c"3 == platform.NumberOfTraceObjects()");
+        let _cmp = cmp_eq_impl_i32_usize(456, (*MockTracingPlatform::get_trace_object(platform, 2)).id);
+        rt::check!(_cmp, v8_fatal, c"456 == platform.GetTraceObject(2)->id");
+        let _cmp = cmp_eq_impl_i8(b'b' as i8, (*MockTracingPlatform::get_trace_object(platform, 2)).phase);
+        rt::check!(_cmp, v8_fatal, c"'b' == platform.GetTraceObject(2)->phase");
+        check_eq!(
+            0,
+            (*MockTracingPlatform::get_trace_object(platform, 2)).num_args,
+            c"0 == platform.GetTraceObject(2)->num_args"
+        );
     }
     // Test with Symbol data
     {
         let category = v8_str(c"v8-cat".as_ptr());
         let name = v8_str(c"name".as_ptr());
-        let data = Symbol::New(isolate, v8_str(c"foo".as_ptr()));
+        let data = Symbol::make(isolate, v8_str(c"foo".as_ptr()));
         let mut argv: [Local<Value>; 5] = [
-            Local::<Value>::new_T_373::<Integer>(/* phase */ phase),
-            Local::<Value>::new_T_373::<String_>(category),
-            Local::<Value>::new_T_373::<String_>(name),
-            Local::<Value>::new_T_373::<Integer>(/* id */ Integer::New(isolate, 789)),
-            Local::<Value>::new_T_373::<Symbol>(/* data arg */ data),
+            Local::<Value>::from_local_integer(/* phase */ phase),
+            Local::<Value>::from_local(category),
+            Local::<Value>::from_local(name),
+            Local::<Value>::from_local_integer(/* id */ Integer::make(isolate, 789)),
+            Local::<Value>::from_local_symbol(/* data arg */ data),
         ];
-        let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
-            Local::<Function>::op_arrow(&raw const trace),
+        let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
+            Local::<Function>::arrow(&raw const trace),
             LocalContext::local(env),
-            Local::<Value>::new_T_373::<Primitive>(undefined),
+            Local::<Value>::from_local_primitive(undefined),
             5,
             &raw mut argv as *mut Local<Value>,
         ))
-        .v8_As_const_432_fa655::<Boolean>();
-        rt::check!(
-            Value::BooleanValue(Local::<Boolean>::op_arrow(&raw const result) as *const Value, isolate),
-            V8_Fatal,
+        .as_boolean();
+        check!(
+            Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
             c"result->BooleanValue(isolate)"
         );
-        let _cmp = CmpEQImpl_i32_usize(4, MockTracingPlatform::NumberOfTraceObjects(platform));
-        rt::check!(_cmp, V8_Fatal, c"4 == platform.NumberOfTraceObjects()");
-        let _cmp = CmpEQImpl_i32_usize(789, (*MockTracingPlatform::GetTraceObject(platform, 3)).id);
-        rt::check!(_cmp, V8_Fatal, c"789 == platform.GetTraceObject(3)->id");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, (*MockTracingPlatform::GetTraceObject(platform, 3)).num_args);
-        rt::check!(_cmp, V8_Fatal, c"0 == platform.GetTraceObject(3)->num_args");
+        let _cmp = cmp_eq_impl_i32_usize(4, MockTracingPlatform::number_of_trace_objects(platform));
+        rt::check!(_cmp, v8_fatal, c"4 == platform.NumberOfTraceObjects()");
+        let _cmp = cmp_eq_impl_i32_usize(789, (*MockTracingPlatform::get_trace_object(platform, 3)).id);
+        rt::check!(_cmp, v8_fatal, c"789 == platform.GetTraceObject(3)->id");
+        check_eq!(
+            0,
+            (*MockTracingPlatform::get_trace_object(platform, 3)).num_args,
+            c"0 == platform.GetTraceObject(3)->num_args"
+        );
     }
     // Test with object having toJSON returning undefined
     let category = v8_str(c"v8-cat".as_ptr());
     let name = v8_str(c"name".as_ptr());
-    let data = Object::New(isolate);
-    let toJSON = MaybeLocal::<Function>::ToLocalChecked(&mut Function::New(
+    let data = Object::make(isolate);
+    let to_json = MaybeLocal::<Function>::to_local_checked(&mut Function::make(
         LocalContext::local(env),
-        TestBuiltinsTrace_Lambda_420::to_fn(&TestBuiltinsTrace_Lambda_420 { _empty: 0 }),
+        TestBuiltinsTraceClosure_2::to_fn(&TestBuiltinsTraceClosure_2 { _empty: 0 }),
         Local::<Data>::new(),
         0,
-        constructor_behavior::kAllow,
-        side_effect_type::kHasSideEffect,
+        ConstructorBehavior::Allow,
+        SideEffectType::HasSideEffect,
     ));
-    Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-        Local::<Object>::op_arrow(&raw const data),
+    Maybe::<bool>::from_just_mut(&mut Object::set(
+        Local::<Object>::arrow(&raw const data),
         LocalContext::local(env),
-        Local::<Value>::new_T_373::<String_>(v8_str(c"toJSON".as_ptr())),
-        Local::<Value>::new_T_373::<Function>(toJSON),
+        Local::<Value>::from_local(v8_str(c"toJSON".as_ptr())),
+        Local::<Value>::from_local_function(to_json),
     ));
     let mut argv: [Local<Value>; 5] = [
-        Local::<Value>::new_T_373::<Integer>(/* phase */ phase),
-        Local::<Value>::new_T_373::<String_>(category),
-        Local::<Value>::new_T_373::<String_>(name),
-        Local::<Value>::new_T_373::<Integer>(/* id */ Integer::New(isolate, 202)),
-        Local::<Value>::new_T_373::<Object>(/* data arg */ data),
+        Local::<Value>::from_local_integer(/* phase */ phase),
+        Local::<Value>::from_local(category),
+        Local::<Value>::from_local(name),
+        Local::<Value>::from_local_integer(/* id */ Integer::make(isolate, 202)),
+        Local::<Value>::from_local_object(/* data arg */ data),
     ];
-    let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
-        Local::<Function>::op_arrow(&raw const trace),
+    let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
+        Local::<Function>::arrow(&raw const trace),
         LocalContext::local(env),
-        Local::<Value>::new_T_373::<Primitive>(undefined),
+        Local::<Value>::from_local_primitive(undefined),
         5,
         &raw mut argv as *mut Local<Value>,
     ))
-    .v8_As_const_432_fa655::<Boolean>();
-    rt::check!(
-        Value::BooleanValue(Local::<Boolean>::op_arrow(&raw const result) as *const Value, isolate),
-        V8_Fatal,
+    .as_boolean();
+    check!(
+        Value::boolean_value(Local::<Boolean>::arrow(&raw const result) as *const Value, isolate),
         c"result->BooleanValue(isolate)"
     );
-    let _cmp = CmpEQImpl_i32_usize(5, MockTracingPlatform::NumberOfTraceObjects(platform));
-    rt::check!(_cmp, V8_Fatal, c"5 == platform.NumberOfTraceObjects()");
-    let _cmp = CmpEQImpl_i32_usize(202, (*MockTracingPlatform::GetTraceObject(platform, 4)).id);
-    rt::check!(_cmp, V8_Fatal, c"202 == platform.GetTraceObject(4)->id");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, (*MockTracingPlatform::GetTraceObject(platform, 4)).num_args);
-    rt::check!(_cmp, V8_Fatal, c"0 == platform.GetTraceObject(4)->num_args");
+    let _cmp = cmp_eq_impl_i32_usize(5, MockTracingPlatform::number_of_trace_objects(platform));
+    rt::check!(_cmp, v8_fatal, c"5 == platform.NumberOfTraceObjects()");
+    let _cmp = cmp_eq_impl_i32_usize(202, (*MockTracingPlatform::get_trace_object(platform, 4)).id);
+    rt::check!(_cmp, v8_fatal, c"202 == platform.GetTraceObject(4)->id");
+    check_eq!(
+        0,
+        (*MockTracingPlatform::get_trace_object(platform, 4)).num_args,
+        c"0 == platform.GetTraceObject(4)->num_args"
+    );
 }
 
-pub unsafe fn TestWithoutPlatformBuiltinsTrace() {
-    TestBuiltinsTrace(V8::GetCurrentPlatform() as *mut MockTracingPlatform);
+pub unsafe fn test_without_platform_builtins_trace() {
+    test_builtins_trace(V8::get_current_platform() as *mut MockTracingPlatform);
 }
 
-pub static register_test_BuiltinsTrace: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_BUILTINS_TRACE: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_BuiltinsTrace() {
-    CcTest::ctor(
-        register_test_BuiltinsTrace.p(),
-        Some(TestWithoutPlatformBuiltinsTrace),
+pub unsafe fn start_register_test_builtins_trace() {
+    CcTest::construct(
+        REGISTER_TEST_BUILTINS_TRACE.p(),
+        Some(test_without_platform_builtins_trace),
         c"../../test/cctest/test-trace-event.cc".as_ptr(),
         c"BuiltinsTrace".as_ptr(),
         true,
         true,
         std::ptr::null::<i8>(),
-        Lambda_283::to_fn(&Lambda_283 { _empty: 0 }),
+        Closure_10::to_fn(&Closure_10 { _empty: 0 }),
     );
-    rt::at_exit!(register_test_BuiltinsTrace.p());
+    rt::at_exit!(REGISTER_TEST_BUILTINS_TRACE.p());
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestBuiltinsTrace_Lambda_371 {
+pub struct TestBuiltinsTraceClosure {
     pub _empty: u8,
 }
 
-impl TestBuiltinsTrace_Lambda_371 {
+impl TestBuiltinsTraceClosure {
     #[inline]
     pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
 
@@ -2132,11 +2223,11 @@ impl TestBuiltinsTrace_Lambda_371 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestBuiltinsTrace_Lambda_420 {
+pub struct TestBuiltinsTraceClosure_2 {
     pub _empty: u8,
 }
 
-impl TestBuiltinsTrace_Lambda_420 {
+impl TestBuiltinsTraceClosure_2 {
     #[inline]
     pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
 
@@ -2147,13 +2238,9 @@ impl TestBuiltinsTrace_Lambda_420 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
-        ReturnValue::<Value>::Set_T::<Primitive>(
-            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            Undefined(FunctionCallbackInfo::<Value>::GetIsolate::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info)),
+        ReturnValue::<Value>::set_local::<Primitive>(
+            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+            undefined(FunctionCallbackInfo::<Value>::get_isolate(info)),
         );
     }
 }

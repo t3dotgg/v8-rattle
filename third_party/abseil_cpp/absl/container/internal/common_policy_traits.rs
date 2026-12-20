@@ -14,38 +14,54 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/common_policy_traits.h
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__new::launder::launder;
-use crate::lib::__type_traits::integral_constant::integral_constant;
-use crate::lib::__utility::pair::pair;
-use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_JsType, vector__ConstructTransaction, vector_i32, vector_u16};
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::experimental::redline::fast::scope::New;
+use crate::lib::memory;
+use crate::lib::memory::{ConstructAt, allocator, allocator_traits};
+use crate::lib::new::launder;
 use crate::lib::string::basic_string;
-use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
+use crate::lib::tuple::{tuple, tuple_5};
+use crate::lib::type_traits::integral_constant;
+use crate::lib::utility::{pair, piecewise_construct_t};
+use crate::lib::vector::{VectorI32Allocator, VectorU16Allocator, VectorWasmType, vector};
 use crate::src::common::globals::WasmCodePointer;
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
+use crate::third_party::abseil_cpp::absl::container::{flat_hash_map, flat_hash_set};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{Element, FlatHashMapPolicy, Transfer};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
+    Construct, map_slot_policy, map_slot_type,
+};
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::ast::Node;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::scope::Scope;
+#[cfg(feature = "redline")]
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetStringView;
 #[cfg(feature = "torque_base")]
 use crate::third_party::abseil_cpp::absl::container::internal::node_slot_policy::node_slot_policy;
+#[cfg(feature = "torque_base")]
+use crate::third_party::abseil_cpp::absl::container::node_hash_map::DeleteElement;
 #[cfg(feature = "unittests")]
-use crate::lib::__vector::vector::vector_ASTNode_ptr;
+use crate::lib::memory::AllocatorStringDictionaryEntry;
+#[cfg(feature = "unittests")]
+use crate::lib::vector::VectorASTNodePtrAllocator;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::{SnapshotScopeId, SnapshotSourceScopeData};
 #[cfg(feature = "unittests")]
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicyString;
+#[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 #[cfg(feature = "unittests")]
-use crate::third_party::re2::src::re2::dfa::DFA_State;
+use crate::third_party::re2::src::re2::dfa::DFAState;
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::regexp::Regexp;
 #[cfg(feature = "v8")]
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 #[cfg(feature = "v8")]
-use crate::lib::__memory::unique_ptr::unique_ptr_TypedSlots;
+use crate::lib::memory::UniquePtrTypedSlots;
 #[cfg(feature = "v8")]
-use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory};
+use crate::lib::vector::{VectorPooledPage, VectorPooledVirtualMemory};
 #[cfg(feature = "v8")]
 use crate::src::ast::ast_value_factory::AstRawString;
 #[cfg(feature = "v8")]
@@ -61,9 +77,9 @@ use crate::src::compiler::turboshaft::late_load_elimination_reducer::{BaseData, 
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::AllocateOp;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::{Key, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776};
+use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTableKeyKeyDataOpIndex, SnapshotTableKeyObjectField};
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducer_6c3f_Deduplicator;
+use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducerDeduplicator;
 #[cfg(feature = "v8")]
 use crate::src::execution::isolate::Isolate;
 #[cfg(feature = "v8")]
@@ -71,41 +87,35 @@ use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 #[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 #[cfg(feature = "v8")]
-use crate::src::heap::cppgc_js::cpp_snapshot::CppGraphBuilderImpl_WrapperInfo;
+use crate::src::heap::cppgc_js::cpp_snapshot::WrapperInfo;
 #[cfg(feature = "v8")]
 use crate::src::heap::mutable_page::MutablePage;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_code_generator::{
-    ParallelMoveResolver_GapMoveTargets, ParallelMoveResolver_Register_1_GapMoveTargets,
-};
+use crate::src::maglev::maglev_code_generator::GapMoveTargetsRegister;
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabeller_NodeInfo;
+use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabellerNodeInfo;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_ir::{InlinedAllocation, LoadTaggedField, NodeBase, Phi, ValueNode};
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_regalloc::RegallocBlockInfo_RegallocLoopInfo;
+use crate::src::maglev::maglev_regalloc::RegallocLoopInfo;
 #[cfg(feature = "v8")]
 use crate::src::maglev::turbolev_escape_analysis::{CandidateStatus, ObjectField};
 #[cfg(feature = "v8")]
-use crate::src::objects::string::String_;
+use crate::src::objects::string::String;
 #[cfg(feature = "v8")]
-use crate::src::objects::tagged::{internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged, TaggedUnion};
 #[cfg(feature = "v8")]
-use crate::src::objects::union::Union_JSObject_bc8a;
+use crate::src::objects::union::UnionCppHeapExternalObject;
 #[cfg(feature = "v8")]
 use crate::src::profiler::heap_snapshot_generator::HeapEntry;
 #[cfg(feature = "v8")]
-use crate::src::wasm::turboshaft_graph_interface::TurboshaftGraphBuildingInterface_BlockPhis;
+use crate::src::wasm::turboshaft_graph_interface::BlockPhis;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_allocator::ZoneAllocator;
 #[cfg(feature = "v8")]
-use crate::src::zone::zone_containers::ZoneVector_pair_Phi_ptr_Key;
-#[cfg(feature = "v8")]
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy;
-#[cfg(feature = "v8")]
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set_string_view_8258};
+use crate::src::zone::zone_containers::ZoneVectorPhi;
 
 /// Defines how slots are initialized/destroyed/moved.
 #[repr(C)]
@@ -116,200 +126,224 @@ pub struct common_policy_traits<Policy> {
 }
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_a935 = common_policy_traits<FlatHashMapPolicy<*const HeapObjectHeader, TraceDescriptor>>;
+pub type CommonPolicyTraitsTraceDescriptor =
+    common_policy_traits<FlatHashMapPolicy<*const HeapObjectHeader, TraceDescriptor>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_d023 =
-    common_policy_traits<FlatHashMapPolicy<*const HeapObjectHeader, CppGraphBuilderImpl_WrapperInfo>>;
+pub type CommonPolicyTraitsWrapperInfo = common_policy_traits<FlatHashMapPolicy<*const HeapObjectHeader, WrapperInfo>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_34a5 = common_policy_traits<FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>>;
+pub type CommonPolicyTraitsHeapEntryHeapObjectHeader =
+    common_policy_traits<FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>>;
 
 #[cfg(feature = "redline")]
-pub type common_policy_traits_517e = common_policy_traits<FlatHashMapPolicy<*const Node, *mut Node>>;
+pub type CommonPolicyTraitsNode = common_policy_traits<FlatHashMapPolicy<*const Node, *mut Node>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_3251 = common_policy_traits<FlatHashMapPolicy<*const AstRawString, i32>>;
+pub type CommonPolicyTraitsI32AstRawString = common_policy_traits<FlatHashMapPolicy<*const AstRawString, i32>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_9f56 = common_policy_traits<FlatHashMapPolicy<*const Instruction, SourcePosition>>;
+pub type CommonPolicyTraitsSourcePosition = common_policy_traits<FlatHashMapPolicy<*const Instruction, SourcePosition>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_c855 = common_policy_traits<FlatHashMapPolicy<*const AllocateOp, *const AllocateOp>>;
+pub type CommonPolicyTraitsAllocateOp = common_policy_traits<FlatHashMapPolicy<*const AllocateOp, *const AllocateOp>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_488b = common_policy_traits<FlatHashMapPolicy<*const AllocateOp, u32>>;
+pub type CommonPolicyTraitsU32AllocateOp = common_policy_traits<FlatHashMapPolicy<*const AllocateOp, u32>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_709a = common_policy_traits<FlatHashMapPolicy<*const BasicBlock, *const BasicBlock>>;
+pub type CommonPolicyTraitsBasicBlockBasicBlock =
+    common_policy_traits<FlatHashMapPolicy<*const BasicBlock, *const BasicBlock>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_7196 =
-    common_policy_traits<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabeller_NodeInfo>>;
+pub type CommonPolicyTraitsNodeInfo =
+    common_policy_traits<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_9ab1 = common_policy_traits<FlatHashMapPolicy<*mut BasePage, isize>>;
+pub type CommonPolicyTraitsIsizeBasePage = common_policy_traits<FlatHashMapPolicy<*mut BasePage, isize>>;
+
+pub type CommonPolicyTraitsI32I32 = common_policy_traits<FlatHashMapPolicy<i32, i32>>;
 
 #[cfg(feature = "unittests")]
-pub type common_policy_traits_FlatHashMapPolicy_i32_i32 = common_policy_traits<FlatHashMapPolicy<i32, i32>>;
-
-#[cfg(feature = "unittests")]
-pub type common_policy_traits_602a = common_policy_traits<FlatHashMapPolicy<i32, vector_ASTNode_ptr>>;
+pub type CommonPolicyTraitsASTNode = common_policy_traits<FlatHashMapPolicy<i32, VectorASTNodePtrAllocator>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_8dfa = common_policy_traits<FlatHashMapPolicy<i32, *mut HeapEntry>>;
+pub type CommonPolicyTraitsHeapEntryI32 = common_policy_traits<FlatHashMapPolicy<i32, *mut HeapEntry>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_afba =
-    common_policy_traits<FlatHashMapPolicy<i32, ParallelMoveResolver_Register_1_GapMoveTargets>>;
+pub type CommonPolicyTraitsGapMoveTargets = common_policy_traits<FlatHashMapPolicy<i32, GapMoveTargetsRegister>>;
 
 #[cfg(feature = "unittests")]
-pub type common_policy_traits_FlatHashMapPolicy_State_ptr_i32 =
-    common_policy_traits<FlatHashMapPolicy<*mut DFA_State, i32>>;
+pub type CommonPolicyTraitsI32DFAState = common_policy_traits<FlatHashMapPolicy<*mut DFAState, i32>>;
 
 #[cfg(feature = "unittests")]
-pub type common_policy_traits_FlatHashMapPolicy_Regexp_ptr_i32 =
-    common_policy_traits<FlatHashMapPolicy<*mut Regexp, i32>>;
+pub type CommonPolicyTraitsI32Regexp = common_policy_traits<FlatHashMapPolicy<*mut Regexp, i32>>;
 
 #[cfg(feature = "redline")]
-pub type common_policy_traits_53d9 =
-    common_policy_traits<FlatHashMapPolicy<*mut Scope, flat_hash_set_string_view_8258>>;
+pub type CommonPolicyTraitsStringView = common_policy_traits<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>>;
+
+pub type CommonPolicyTraitsU32U32 = common_policy_traits<FlatHashMapPolicy<u32, u32>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_FlatHashMapPolicy_u32_u32 = common_policy_traits<FlatHashMapPolicy<u32, u32>>;
+pub type CommonPolicyTraitsHeapEntryU32 = common_policy_traits<FlatHashMapPolicy<u32, *mut HeapEntry>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_fcfe = common_policy_traits<FlatHashMapPolicy<u32, *mut HeapEntry>>;
+pub type CommonPolicyTraitsRegallocLoopInfo = common_policy_traits<FlatHashMapPolicy<u32, RegallocLoopInfo>>;
 
-#[cfg(feature = "v8")]
-pub type common_policy_traits_1ae7 = common_policy_traits<FlatHashMapPolicy<u32, RegallocBlockInfo_RegallocLoopInfo>>;
+pub type CommonPolicyTraitsI32Usize = common_policy_traits<FlatHashMapPolicy<usize, i32>>;
 
 #[cfg(feature = "unittests")]
-pub type common_policy_traits_FlatHashMapPolicy_usize_i32 = common_policy_traits<FlatHashMapPolicy<usize, i32>>;
-
-#[cfg(feature = "unittests")]
-pub type common_policy_traits_2cc3 =
+pub type CommonPolicyTraitsSnapshotSourceScopeData =
     common_policy_traits<FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_5079 = common_policy_traits<FlatHashMapPolicy<*mut Isolate, vector_PooledVirtualMemory>>;
+pub type CommonPolicyTraitsPooledVirtualMemory =
+    common_policy_traits<FlatHashMapPolicy<*mut Isolate, VectorPooledVirtualMemory>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_9ac8 = common_policy_traits<FlatHashMapPolicy<*mut Isolate, vector_PooledPage>>;
+pub type CommonPolicyTraitsPooledPage = common_policy_traits<FlatHashMapPolicy<*mut Isolate, VectorPooledPage>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_322b = common_policy_traits<FlatHashMapPolicy<*mut MutablePage, unique_ptr_TypedSlots>>;
+pub type CommonPolicyTraitsTypedSlots = common_policy_traits<FlatHashMapPolicy<*mut MutablePage, UniquePtrTypedSlots>>;
+
+pub type CommonPolicyTraitsU32WasmCodePointer = common_policy_traits<FlatHashMapPolicy<WasmCodePointer, u32>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_fffa = common_policy_traits<FlatHashMapPolicy<WasmCodePointer, u32>>;
+pub type CommonPolicyTraitsBlockPhis = common_policy_traits<FlatHashMapPolicy<*mut Block, BlockPhis>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_5b46 =
-    common_policy_traits<FlatHashMapPolicy<*mut Block, TurboshaftGraphBuildingInterface_BlockPhis>>;
+pub type CommonPolicyTraitsOpIndex =
+    common_policy_traits<FlatHashMapPolicy<MemoryAddress, SnapshotTableKeyKeyDataOpIndex>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_d2a3 =
-    common_policy_traits<FlatHashMapPolicy<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>>;
+pub type CommonPolicyTraitsBaseData = common_policy_traits<FlatHashMapPolicy<OpIndex, BaseData>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_85b7 = common_policy_traits<FlatHashMapPolicy<OpIndex, BaseData>>;
+pub type CommonPolicyTraitsBlockIndex = common_policy_traits<FlatHashMapPolicy<OpIndex, BlockIndex>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_fbd0 = common_policy_traits<FlatHashMapPolicy<OpIndex, BlockIndex>>;
+pub type CommonPolicyTraitsStringEscapeAnalysisReducerDeduplicator =
+    common_policy_traits<FlatHashMapPolicy<OpIndex, *mut StringEscapeAnalysisReducerDeduplicator>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_6ec9 =
-    common_policy_traits<FlatHashMapPolicy<OpIndex, *mut StringEscapeAnalysisReducer_6c3f_Deduplicator>>;
+pub type CommonPolicyTraitsPhiPtrPairZoneVectorPtr =
+    common_policy_traits<FlatHashMapPolicy<*mut BasicBlock, *mut ZoneVectorPhi>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_8aae =
-    common_policy_traits<FlatHashMapPolicy<*mut BasicBlock, *mut ZoneVector_pair_Phi_ptr_Key>>;
+pub type CommonPolicyTraitsBasicBlockBasicBlock_2 =
+    common_policy_traits<FlatHashMapPolicy<*mut BasicBlock, *mut BasicBlock>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_ab43 = common_policy_traits<FlatHashMapPolicy<*mut BasicBlock, *mut BasicBlock>>;
+pub type CommonPolicyTraitsBasicBlockInlinedAllocation =
+    common_policy_traits<FlatHashMapPolicy<*mut InlinedAllocation, *mut BasicBlock>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_b4a0 = common_policy_traits<FlatHashMapPolicy<*mut InlinedAllocation, *mut BasicBlock>>;
+pub type CommonPolicyTraitsCandidateStatus =
+    common_policy_traits<FlatHashMapPolicy<*mut InlinedAllocation, CandidateStatus>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_9679 = common_policy_traits<FlatHashMapPolicy<*mut InlinedAllocation, CandidateStatus>>;
+pub type CommonPolicyTraitsValueNodeLoadTaggedField =
+    common_policy_traits<FlatHashMapPolicy<*mut LoadTaggedField, *mut ValueNode>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_641a = common_policy_traits<FlatHashMapPolicy<*mut LoadTaggedField, *mut ValueNode>>;
+pub type CommonPolicyTraitsKey = common_policy_traits<FlatHashMapPolicy<ObjectField, SnapshotTableKeyObjectField>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_56b5 = common_policy_traits<FlatHashMapPolicy<ObjectField, Key>>;
+pub type CommonPolicyTraitsPhiPtr = common_policy_traits<FlatHashMapPolicy<*mut Phi, *mut Phi>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_e84d = common_policy_traits<FlatHashMapPolicy<*mut Phi, *mut Phi>>;
+pub type CommonPolicyTraitsIsizeValueNode = common_policy_traits<FlatHashMapPolicy<*mut ValueNode, isize>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_4c55 = common_policy_traits<FlatHashMapPolicy<*mut ValueNode, isize>>;
+pub type CommonPolicyTraitsBasicBlockValueNode =
+    common_policy_traits<FlatHashMapPolicy<*mut ValueNode, *mut BasicBlock>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_5e14 = common_policy_traits<FlatHashMapPolicy<*mut ValueNode, *mut BasicBlock>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_3486 = common_policy_traits<FlatHashMapPolicy<*mut ValueNode, *mut ValueNode>>;
+pub type CommonPolicyTraitsValueNodeValueNode = common_policy_traits<FlatHashMapPolicy<*mut ValueNode, *mut ValueNode>>;
 
 #[cfg(feature = "unittests")]
-pub type common_policy_traits_9972 = common_policy_traits<FlatHashSetPolicy<DictionaryEntry<vector_i32>>>;
+pub type CommonPolicyTraitsI32Vector = common_policy_traits<FlatHashSetPolicy<DictionaryEntry<VectorI32Allocator>>>;
 
 #[cfg(feature = "unittests")]
-pub type common_policy_traits_9307 = common_policy_traits<FlatHashSetPolicy<DictionaryEntry<vector_JsType>>>;
+pub type CommonPolicyTraitsU8 = common_policy_traits<FlatHashSetPolicy<DictionaryEntry<VectorWasmType>>>;
 
 #[cfg(feature = "unittests")]
-pub type common_policy_traits_da82 = common_policy_traits<FlatHashSetPolicy<DictionaryEntry<vector_u16>>>;
+pub type CommonPolicyTraitsU16 = common_policy_traits<FlatHashSetPolicy<DictionaryEntry<VectorU16Allocator>>>;
 
-#[cfg(feature = "unittests")]
-pub type common_policy_traits_FlatHashSetPolicy_string = common_policy_traits<FlatHashSetPolicy<basic_string<i8>>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_FlatHashSetPolicy_Tagged_String_ =
-    common_policy_traits<FlatHashSetPolicy<internal_Tagged_c3d49<String_>>>;
+pub type CommonPolicyTraitsI8 = common_policy_traits<FlatHashSetPolicy<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_2f96 =
-    common_policy_traits<FlatHashSetPolicy<internal_Tagged_351e1<Union_JSObject_bc8a>>>;
+pub type CommonPolicyTraitsString = common_policy_traits<FlatHashSetPolicy<Tagged<String>>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_FlatHashSetPolicy_V_None_ = common_policy_traits<FlatHashSetPolicy<V<None_>>>;
+pub type CommonPolicyTraitsJSObject = common_policy_traits<FlatHashSetPolicy<TaggedUnion<UnionCppHeapExternalObject>>>;
 
 #[cfg(feature = "v8")]
-impl<T: Copy, Args1: Copy> common_policy_traits<FlatHashMapPolicy<T, Args1>> {
+pub type CommonPolicyTraitsNone = common_policy_traits<FlatHashSetPolicy<V<None_>>>;
+
+/// Use go/ranked-overloads for dispatching.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CommonPolicyTraitsRank0<Policy> {
+    pub _empty: u8,
+    pub _of: std::marker::PhantomData<Policy>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CommonPolicyTraitsRank1<Policy> {
+    pub _empty: u8,
+    pub _of: std::marker::PhantomData<Policy>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CommonPolicyTraitsRank2<Policy> {
+    pub _empty: u8,
+    pub _of: std::marker::PhantomData<Policy>,
+}
+
+impl<T: Copy, U: Copy> common_policy_traits<FlatHashMapPolicy<T, U>> {
     /// PRECONDITION: `slot` is UNINITIALIZED
     /// POSTCONDITION: `slot` is INITIALIZED
     #[inline]
-    pub unsafe fn container_internal_construct_T_T_T_T_52_139b9(
-        alloc_: *mut allocator<pair<T, Args1>>,
-        slot: *mut map_slot_type<T, Args1>,
-        args: *const T,
-        args_4: *mut Args1,
-    ) {
-        FlatHashMapPolicy::<T, Args1>::container_internal_construct_T_T_T_T_691_e3ea7(alloc_, slot, args, args_4);
+    pub unsafe fn construct_2<Alloc: Copy, V: Copy, W: Copy, Args0: Copy, Args1: Copy>(
+        alloc_: *mut Alloc,
+        slot: *mut map_slot_type<T, U>,
+        args: V,
+        args_4: *mut W,
+    ) where
+        map_slot_policy<T, U>: Construct<Alloc, T, U, V, W, Args0, Args1>,
+    {
+        FlatHashMapPolicy::<T, U>::construct::<Alloc, V, W, Args0, Args1>(alloc_, slot, args, args_4);
     }
-}
 
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> common_policy_traits<FlatHashMapPolicy<T, U>> {
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn container_internal_construct_T_T_T_T_52_c250f(
+    pub unsafe fn construct_pair_allocator_piecewise_construct_t(
         alloc_: *mut allocator<pair<T, U>>,
         slot: *mut map_slot_type<T, U>,
-        args: *mut T,
-        args_4: *mut U,
-    ) {
-        FlatHashMapPolicy::<T, U>::container_internal_construct_T_T_T_T_691_130b7(alloc_, slot, args, args_4);
+        args: *const piecewise_construct_t,
+        args_4: *mut tuple<*const T>,
+        args_5: *mut tuple_5,
+    ) where
+        U: New,
+    {
+        FlatHashMapPolicy::<T, U>::construct_tuple_pair_allocator(alloc_, slot, args, args_4, args_5);
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn container_internal_construct_T_T_T_T_52_6323d(
+    pub unsafe fn construct_pair_zone_allocator<Args1: Copy, Args0: Copy>(
         alloc_: *mut ZoneAllocator<pair<T, U>>,
         slot: *mut map_slot_type<T, U>,
         args: *mut T,
-        args_4: *mut U,
-    ) {
-        FlatHashMapPolicy::<T, U>::container_internal_construct_T_T_T_T_691_421d3(alloc_, slot, args, args_4);
+        args_4: *mut Args1,
+    ) where
+        allocator_traits<ZoneAllocator<pair<T, U>>>: memory::Construct<*mut ZoneAllocator<pair<T, U>>, pair<T, U>, T, *mut Args1, Args0, Args1>
+            + memory::Construct<*mut ZoneAllocator<pair<T, U>>, pair<T, U>, T, *mut Args1, Args0, Args1>,
+    {
+        FlatHashMapPolicy::<T, U>::construct_pair_zone_allocator_ptr::<Args1, Args0>(alloc_, slot, args, args_4);
     }
 
     /// Transfers the `old_slot` to `new_slot`. Any memory allocated by the
@@ -323,45 +357,232 @@ impl<T: Copy, U: Copy> common_policy_traits<FlatHashMapPolicy<T, U>> {
     /// PRECONDITION: `new_slot` is UNINITIALIZED and `old_slot` is INITIALIZED
     /// POSTCONDITION: `new_slot` is INITIALIZED and `old_slot` is
     ///                UNINITIALIZED
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn container_internal_transfer_T_T_T_76_fdca7(
+    pub unsafe fn transfer_pair_allocator_ptr(
         alloc_: *mut allocator<pair<T, U>>,
         new_slot: *mut map_slot_type<T, U>,
         old_slot: *mut map_slot_type<T, U>,
     ) {
-        Self::container_internal_transfer_impl_T_T_T_Rank2_117_0222d(
+        Self::transfer_impl_pair_allocator_ptr(
             alloc_,
             new_slot,
             old_slot,
-            common_policy_traits_Rank2::<FlatHashMapPolicy<T, U>> { _empty: 0, _of: std::marker::PhantomData },
+            CommonPolicyTraitsRank2::<FlatHashMapPolicy<T, U>> { _empty: 0, _of: std::marker::PhantomData },
         );
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn container_internal_transfer_T_T_T_76_f04e5<V: Copy, const N: bool>(
-        alloc_: *mut ZoneAllocator<V>,
+    pub unsafe fn transfer_pair_zone_allocator_ptr(
+        alloc_: *mut ZoneAllocator<pair<T, U>>,
         new_slot: *mut map_slot_type<T, U>,
         old_slot: *mut map_slot_type<T, U>,
-    ) {
-        Self::container_internal_transfer_impl_T_T_T_Rank2_117_b1a6b::<V, N>(
+    ) where
+        pair<T, U>: ConstructCopy<*mut pair<T, U>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+            + ConstructCopy<*mut pair<T, U>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        Self::transfer_impl_pair_zone_allocator_ptr(
             alloc_,
             new_slot,
             old_slot,
-            common_policy_traits_Rank2::<FlatHashMapPolicy<T, U>> { _empty: 0, _of: std::marker::PhantomData },
+            CommonPolicyTraitsRank2::<FlatHashMapPolicy<T, U>> { _empty: 0, _of: std::marker::PhantomData },
         );
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn container_internal_transfer_T_T_T_76_fd835<const N: bool>(
+    pub unsafe fn transfer_pair_allocator_ptr_2<const N: usize, const M: usize>(
+        alloc_: *mut allocator<pair<T, U>>,
+        new_slot: *mut map_slot_type<T, U>,
+        old_slot: *mut map_slot_type<T, U>,
+    ) where
+        pair<T, U>: ConstructCopy<*mut pair<T, U>, N, (), (), (), (), (), (), (), (), (), (), M>
+            + ConstructCopy<*mut pair<T, U>, N, (), (), (), (), (), (), (), (), (), (), M>,
+        U: Destroy<(), (), (), 0, 0, 0>,
+    {
+        Self::transfer_impl_pair_allocator_ptr_2::<N, M>(
+            alloc_,
+            new_slot,
+            old_slot,
+            CommonPolicyTraitsRank2::<FlatHashMapPolicy<T, U>> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn transfer_pair_zone_allocator_ptr_2<const N: bool>(
         alloc_: *mut ZoneAllocator<pair<T, U>>,
         new_slot: *mut map_slot_type<T, U>,
         old_slot: *mut map_slot_type<T, U>,
     ) {
-        Self::container_internal_transfer_impl_T_T_T_Rank2_117_a74fd::<N>(
+        Self::transfer_impl_pair_zone_allocator_ptr_2::<N>(
             alloc_,
             new_slot,
             old_slot,
-            common_policy_traits_Rank2::<FlatHashMapPolicy<T, U>> { _empty: 0, _of: std::marker::PhantomData },
+            CommonPolicyTraitsRank2::<FlatHashMapPolicy<T, U>> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    /// Use auto -> decltype as an enabler.
+    /// P::transfer returns std::true_type if transfer uses memcpy (e.g. in
+    /// node_slot_policy).
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn transfer_impl_pair_allocator_ptr(
+        alloc_: *mut allocator<pair<T, U>>,
+        new_slot: *mut map_slot_type<T, U>,
+        old_slot: *mut map_slot_type<T, U>,
+        p4: CommonPolicyTraitsRank2<FlatHashMapPolicy<T, U>>,
+    ) -> integral_constant<bool> {
+        FlatHashMapPolicy::<T, U>::transfer_pair_allocator_ptr(alloc_, new_slot, old_slot)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn transfer_impl_pair_zone_allocator_ptr(
+        alloc_: *mut ZoneAllocator<pair<T, U>>,
+        new_slot: *mut map_slot_type<T, U>,
+        old_slot: *mut map_slot_type<T, U>,
+        p4: CommonPolicyTraitsRank2<FlatHashMapPolicy<T, U>>,
+    ) -> integral_constant<bool>
+    where
+        pair<T, U>: ConstructCopy<*mut pair<T, U>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+            + ConstructCopy<*mut pair<T, U>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        FlatHashMapPolicy::<T, U>::transfer_pair_zone_allocator_ptr(alloc_, new_slot, old_slot)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn transfer_impl_pair_allocator_ptr_2<const N: usize, const M: usize>(
+        alloc_: *mut allocator<pair<T, U>>,
+        new_slot: *mut map_slot_type<T, U>,
+        old_slot: *mut map_slot_type<T, U>,
+        p4: CommonPolicyTraitsRank2<FlatHashMapPolicy<T, U>>,
+    ) -> integral_constant<bool>
+    where
+        pair<T, U>: ConstructCopy<*mut pair<T, U>, N, (), (), (), (), (), (), (), (), (), (), M>
+            + ConstructCopy<*mut pair<T, U>, N, (), (), (), (), (), (), (), (), (), (), M>,
+        U: Destroy<(), (), (), 0, 0, 0>,
+    {
+        FlatHashMapPolicy::<T, U>::transfer_pair_allocator_ptr_2::<N, M>(alloc_, new_slot, old_slot)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn transfer_impl_pair_zone_allocator_ptr_2<const N: bool>(
+        alloc_: *mut ZoneAllocator<pair<T, U>>,
+        new_slot: *mut map_slot_type<T, U>,
+        old_slot: *mut map_slot_type<T, U>,
+        p4: CommonPolicyTraitsRank2<FlatHashMapPolicy<T, U>>,
+    ) -> integral_constant<bool> {
+        FlatHashMapPolicy::<T, U>::transfer_pair_zone_allocator_ptr_2::<N>(alloc_, new_slot, old_slot)
+    }
+}
+
+impl<T: Copy, U: Copy> common_policy_traits<FlatHashMapPolicy<*const T, U>> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct_ptr_pair_allocator<Args1: Copy>(
+        alloc_: *mut allocator<pair<*const T, U>>,
+        slot: *mut map_slot_type<*const T, U>,
+        args: *mut *const T,
+        args_4: *mut U,
+    ) where
+        *mut pair<*const T, U>:
+            ConstructAt<*const T, *mut U, *mut *const T, Args1> + ConstructAt<*const T, *mut U, *mut *const T, Args1>,
+    {
+        FlatHashMapPolicy::<*const T, U>::construct_ptr_pair_allocator_ptr::<Args1>(alloc_, slot, args, args_4);
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn transfer_ptr_pair_allocator_ptr(
+        alloc_: *mut allocator<pair<*const T, U>>,
+        new_slot: *mut map_slot_type<*const T, U>,
+        old_slot: *mut map_slot_type<*const T, U>,
+    ) {
+        Self::transfer_impl_ptr_pair_allocator_ptr(
+            alloc_,
+            new_slot,
+            old_slot,
+            CommonPolicyTraitsRank2::<FlatHashMapPolicy<*const T, U>> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn transfer_impl_ptr_pair_allocator_ptr(
+        alloc_: *mut allocator<pair<*const T, U>>,
+        new_slot: *mut map_slot_type<*const T, U>,
+        old_slot: *mut map_slot_type<*const T, U>,
+        p4: CommonPolicyTraitsRank2<FlatHashMapPolicy<*const T, U>>,
+    ) -> integral_constant<bool> {
+        FlatHashMapPolicy::<*const T, U>::transfer_ptr_pair_allocator_ptr(alloc_, new_slot, old_slot)
+    }
+}
+
+impl<Policy: Copy> common_policy_traits<Policy> {
+    #[inline]
+    pub unsafe fn construct_tuple<Alloc: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Args2: Copy>(
+        alloc_: *mut Alloc,
+        slot: *mut T,
+        args: U,
+        args_4: V,
+        args_5: W,
+    ) where
+        X: flat_hash_map::Construct<Alloc, T, U, V, W, tuple<Y>, Args2>,
+    {
+        <X as flat_hash_map::Construct<Alloc, T, U, V, W, tuple<Y>, Args2>>::construct(
+            alloc_, slot, args, args_4, args_5,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn construct<Alloc: Copy, T: Copy, U: Copy, V: Copy, Args0: Copy>(
+        alloc_: *mut Alloc,
+        slot: *mut T,
+        args: U,
+    ) where
+        V: flat_hash_set::Construct<Alloc, T, U, Args0>,
+    {
+        <V as flat_hash_set::Construct<Alloc, T, U, Args0>>::construct(alloc_, slot, args);
+    }
+
+    /// PRECONDITION: `slot` is INITIALIZED
+    /// POSTCONDITION: `slot` is UNINITIALIZED
+    /// Returns std::true_type in case destroy is trivial.
+    #[inline]
+    pub unsafe fn destroy<Alloc: Copy, T: Copy>(alloc_: *mut Alloc, slot: *mut T) -> integral_constant<bool>
+    where
+        Policy: flat_hash_map::Destroy<Alloc, T>,
+    {
+        <Policy as flat_hash_map::Destroy<Alloc, T>>::destroy(alloc_, slot)
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn destroy_allocator<T: Copy>(alloc_: *mut allocator<T>, slot: *mut *mut T)
+    where
+        Policy: DeleteElement<T, allocator<T>>,
+    {
+        node_slot_policy::<*mut T, Policy>::destroy(alloc_, slot);
+    }
+
+    #[inline]
+    pub unsafe fn transfer<Alloc: Copy, T: Copy, U: Copy, const N: bool>(
+        alloc_: *mut Alloc,
+        new_slot: *mut T,
+        old_slot: *mut T,
+    ) where
+        U: Transfer<Alloc, T, N>,
+    {
+        Self::transfer_impl::<Alloc, T, U, N>(
+            alloc_,
+            new_slot,
+            old_slot,
+            CommonPolicyTraitsRank2::<Policy> { _empty: 0, _of: std::marker::PhantomData },
         );
     }
 
@@ -370,468 +591,11 @@ impl<T: Copy, U: Copy> common_policy_traits<FlatHashMapPolicy<T, U>> {
     /// Note: we use remove_const_t so that the two overloads have different args
     /// in the case of sets with explicitly const value_types.
     #[inline]
-    pub unsafe fn container_internal_element_T_85_aed8b(slot: *mut map_slot_type<T, U>) -> *mut pair<T, U> {
-        FlatHashMapPolicy::<T, U>::element(slot)
-    }
-
-    /// Use auto -> decltype as an enabler.
-    /// P::transfer returns std::true_type if transfer uses memcpy (e.g. in
-    /// node_slot_policy).
-    #[inline]
-    pub unsafe fn container_internal_transfer_impl_T_T_T_Rank2_117_0222d(
-        alloc_: *mut allocator<pair<T, U>>,
-        new_slot: *mut map_slot_type<T, U>,
-        old_slot: *mut map_slot_type<T, U>,
-        p4: common_policy_traits_Rank2<FlatHashMapPolicy<T, U>>,
-    ) -> integral_constant<bool> {
-        FlatHashMapPolicy::<T, U>::container_internal_transfer_T_T_T_702_db2dd(alloc_, new_slot, old_slot)
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_transfer_impl_T_T_T_Rank2_117_b1a6b<V: Copy, const N: bool>(
-        alloc_: *mut ZoneAllocator<V>,
-        new_slot: *mut map_slot_type<T, U>,
-        old_slot: *mut map_slot_type<T, U>,
-        p4: common_policy_traits_Rank2<FlatHashMapPolicy<T, U>>,
-    ) -> integral_constant<bool> {
-        FlatHashMapPolicy::<T, U>::container_internal_transfer_T_T_T_702_b0f6b::<V, N>(alloc_, new_slot, old_slot)
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_transfer_impl_T_T_T_Rank2_117_a74fd<const N: bool>(
-        alloc_: *mut ZoneAllocator<pair<T, U>>,
-        new_slot: *mut map_slot_type<T, U>,
-        old_slot: *mut map_slot_type<T, U>,
-        p4: common_policy_traits_Rank2<FlatHashMapPolicy<T, U>>,
-    ) -> integral_constant<bool> {
-        FlatHashMapPolicy::<T, U>::container_internal_transfer_T_T_T_702_f46ef::<N>(alloc_, new_slot, old_slot)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> common_policy_traits<FlatHashMapPolicy<*const T, U>> {
-    #[inline]
-    pub unsafe fn container_internal_construct_T_T_T_T_52_34e85(
-        alloc_: *mut allocator<pair<*const T, U>>,
-        slot: *mut map_slot_type<*const T, U>,
-        args: *mut *const T,
-        args_4: *mut U,
-    ) {
-        FlatHashMapPolicy::<*const T, U>::container_internal_construct_T_T_T_T_691_9998f(alloc_, slot, args, args_4);
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_transfer_T_T_T_76_72f81(
-        alloc_: *mut allocator<pair<*const T, U>>,
-        new_slot: *mut map_slot_type<*const T, U>,
-        old_slot: *mut map_slot_type<*const T, U>,
-    ) {
-        Self::container_internal_transfer_impl_T_T_T_Rank2_117_1fe6d(
-            alloc_,
-            new_slot,
-            old_slot,
-            common_policy_traits_Rank2::<FlatHashMapPolicy<*const T, U>> { _empty: 0, _of: std::marker::PhantomData },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_transfer_impl_T_T_T_Rank2_117_1fe6d(
-        alloc_: *mut allocator<pair<*const T, U>>,
-        new_slot: *mut map_slot_type<*const T, U>,
-        old_slot: *mut map_slot_type<*const T, U>,
-        p4: common_policy_traits_Rank2<FlatHashMapPolicy<*const T, U>>,
-    ) -> integral_constant<bool> {
-        FlatHashMapPolicy::<*const T, U>::container_internal_transfer_T_T_T_702_4fc83(alloc_, new_slot, old_slot)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> common_policy_traits<FlatHashMapPolicy<T, __Cr_vector_a38e9<U, allocator<U>>>> {
-    #[inline]
-    pub unsafe fn container_internal_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_52_4255f(
-        alloc_: *mut allocator<pair<T, __Cr_vector_a38e9<U, allocator<U>>>>,
-        slot: *mut map_slot_type<T, __Cr_vector_a38e9<U, allocator<U>>>,
-        args: *const piecewise_construct_t,
-        args_4: *mut __Cr_tuple_39ed7<*const T>,
-        args_5: *mut __Cr_tuple_ae173,
-    ) {
-        FlatHashMapPolicy::<T, __Cr_vector_a38e9<U, allocator<U>>>::container_internal_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_691_145a5(alloc_, slot, args, args_4, args_5);
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> common_policy_traits<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>> {
-    #[inline]
-    pub unsafe fn construct_allocator_pair_const_i32_GapMoveTargets_ptr(
-        alloc_: *mut allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-        slot: *mut map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
-        args: *const piecewise_construct_t,
-        args_4: *mut __Cr_tuple_39ed7<*const i32>,
-        args_5: *mut __Cr_tuple_ae173,
-    ) {
-        FlatHashMapPolicy::<i32, ParallelMoveResolver_GapMoveTargets<T>>::construct_allocator_pair_const_i32_GapMoveTargets_ptr(alloc_, slot, args, args_4, args_5);
-    }
-
-    /// PRECONDITION: `slot` is INITIALIZED
-    /// POSTCONDITION: `slot` is UNINITIALIZED
-    /// Returns std::true_type in case destroy is trivial.
-    #[inline]
-    pub unsafe fn destroy_allocator_pair_const_i32_GapMoveTargets_ptr(
-        alloc_: *mut allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-        slot: *mut map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
-    ) -> integral_constant<bool> {
-        FlatHashMapPolicy::<i32, ParallelMoveResolver_GapMoveTargets<T>>::destroy(alloc_, slot)
-    }
-
-    #[inline]
-    pub unsafe fn transfer_allocator_pair_const_i32_GapMoveTargets_ptr(
-        alloc_: *mut allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-        new_slot: *mut map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
-        old_slot: *mut map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
-    ) {
-        Self::transfer_impl_allocator_pair_const_i32_GapMoveTargets_ptr(
-            alloc_,
-            new_slot,
-            old_slot,
-            common_policy_traits_Rank2::<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn transfer_impl_allocator_pair_const_i32_GapMoveTargets_ptr(
-        alloc_: *mut allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-        new_slot: *mut map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
-        old_slot: *mut map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
-        p4: common_policy_traits_Rank2<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
-    ) -> integral_constant<bool> {
-        FlatHashMapPolicy::<i32, ParallelMoveResolver_GapMoveTargets<T>>::transfer_allocator_pair_const_i32_GapMoveTargets_ptr(alloc_, new_slot, old_slot)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> common_policy_traits<FlatHashMapPolicy<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>> {
-    #[inline]
-    pub unsafe fn construct_Isolate_ptr_ref(
-        alloc_: *mut allocator<pair<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>>,
-        slot: *mut map_slot_type<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>,
-        args: *const *mut Isolate,
-        args_4: *mut __Cr_vector_a38e9<T, allocator<T>>,
-    ) {
-        FlatHashMapPolicy::<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>::construct_Isolate_ptr_ref(
-            alloc_, slot, args, args_4,
-        );
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> common_policy_traits<FlatHashMapPolicy<T, *mut U>> {
-    #[inline]
-    pub unsafe fn container_internal_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_52_f109f(
-        alloc_: *mut ZoneAllocator<pair<T, *mut U>>,
-        slot: *mut map_slot_type<T, *mut U>,
-        args: *const piecewise_construct_t,
-        args_4: *mut __Cr_tuple_39ed7<*const T>,
-        args_5: *mut __Cr_tuple_ae173,
-    ) {
-        FlatHashMapPolicy::<T, *mut U>::container_internal_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_691_c8cfd(alloc_, slot, args, args_4, args_5);
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> common_policy_traits<FlatHashMapPolicy<*mut T, *mut U>> {
-    #[inline]
-    pub unsafe fn container_internal_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_52_5d8e5(
-        alloc_: *mut ZoneAllocator<pair<*mut T, *mut U>>,
-        slot: *mut map_slot_type<*mut T, *mut U>,
-        args: *const piecewise_construct_t,
-        args_4: *mut __Cr_tuple_39ed7<*mut *mut T>,
-        args_5: *mut __Cr_tuple_ae173,
-    ) {
-        FlatHashMapPolicy::<*mut T, *mut U>::container_internal_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_691_05745(alloc_, slot, args, args_4, args_5);
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> common_policy_traits<FlatHashSetPolicy<T>> {
-    #[inline]
-    pub unsafe fn container_internal_construct_T_T_T_52_a276b(alloc_: *mut allocator<T>, slot: *mut T, args: T) {
-        FlatHashSetPolicy::<T>::container_internal_construct_T_T_T_568_5af8d(alloc_, slot, args);
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_construct_T_T_T_52_093e5(alloc_: *mut ZoneAllocator<T>, slot: *mut T, args: T) {
-        FlatHashSetPolicy::<T>::container_internal_construct_T_T_T_568_f86ab(alloc_, slot, args);
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_transfer_T_T_T_76_8141f<Alloc: Copy>(
-        alloc_: *mut Alloc,
-        new_slot: *mut T,
-        old_slot: *mut T,
-    ) {
-        Self::container_internal_transfer_impl_T_T_T_Rank1_129_52e4b::<Alloc>(
-            alloc_,
-            new_slot,
-            old_slot,
-            common_policy_traits_Rank1::<FlatHashSetPolicy<T>> { _empty: 0, _of: std::marker::PhantomData },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_transfer_T_T_T_76_2a9c9<Alloc: Copy>(
-        alloc_: *mut Alloc,
-        new_slot: *mut T,
-        old_slot: *mut T,
-    ) {
-        Self::container_internal_transfer_impl_T_T_T_Rank1_129_c47eb::<Alloc>(
-            alloc_,
-            new_slot,
-            old_slot,
-            common_policy_traits_Rank1::<FlatHashSetPolicy<T>> { _empty: 0, _of: std::marker::PhantomData },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_element_T_85_c9d7d(slot: *mut T) -> *mut T {
-        FlatHashSetPolicy::<T>::element(slot)
-    }
-
-    /// This overload returns true_type for the trait below.
-    /// The conditional_t is to make the enabler type dependent.
-    #[inline]
-    pub unsafe fn container_internal_transfer_impl_T_T_T_Rank1_129_52e4b<Alloc: Copy>(
-        p1: *mut Alloc,
-        new_slot: *mut T,
-        old_slot: *mut T,
-        p4: common_policy_traits_Rank1<FlatHashSetPolicy<T>>,
-    ) -> integral_constant<bool> {
-        // TODO(b/247130232): remove casts after fixing warnings.
-        // TODO(b/251814870): remove casts after fixing warnings.
-        launder::<*mut T>(Self::container_internal_element_T_85_c9d7d(new_slot))
-            .write_unaligned(*Self::container_internal_element_T_85_c9d7d(old_slot));
-        integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_transfer_impl_T_T_T_Rank1_129_c47eb<Alloc: Copy>(
-        p1: *mut Alloc,
-        new_slot: *mut T,
-        old_slot: *mut T,
-        p4: common_policy_traits_Rank1<FlatHashSetPolicy<T>>,
-    ) -> integral_constant<bool> {
-        // TODO(b/247130232): remove casts after fixing warnings.
-        // TODO(b/251814870): remove casts after fixing warnings.
-        rt::memcpy_inline(
-            launder::<*mut T>(Self::container_internal_element_T_85_c9d7d(new_slot)) as *mut rt::c_void,
-            Self::container_internal_element_T_85_c9d7d(old_slot) as *const rt::c_void,
-            size_of::<T>(),
-        );
-        integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> common_policy_traits<FlatHashSetPolicy<*const T>> {
-    #[inline]
-    pub unsafe fn container_internal_construct_T_T_T_52_5e711(
-        alloc_: *mut allocator<*const T>,
-        slot: *mut *const T,
-        args: *mut T,
-    ) {
-        FlatHashSetPolicy::<*const T>::container_internal_construct_T_T_T_568_cb1b5(alloc_, slot, args);
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> common_policy_traits<FlatHashSetPolicy<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>> {
-    #[inline]
-    pub unsafe fn container_internal_construct_T_T_T_52_6cad7(
-        alloc_: *mut allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
-        slot: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-        args: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-    ) where
-        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
+    pub unsafe fn element<T: Copy, U: Copy, V: Copy>(slot: *mut T) -> *mut U
+    where
+        V: Element<T, U>,
     {
-        FlatHashSetPolicy::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>::container_internal_construct_T_T_T_568_c1675(alloc_, slot, args);
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_construct_T_T_T_52_5dac5(
-        alloc_: *mut allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
-        slot: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-        args: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-    ) {
-        FlatHashSetPolicy::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>::container_internal_construct_T_T_T_568_c6d2d(alloc_, slot, args);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(
-        alloc_: *mut allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
-        slot: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-    ) -> integral_constant<bool> {
-        FlatHashSetPolicy::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>::destroy(alloc_, slot)
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_transfer_T_T_T_76_ea635(
-        alloc_: *mut allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
-        new_slot: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-        old_slot: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-    ) {
-        Self::transfer_impl(
-            alloc_,
-            new_slot,
-            old_slot,
-            common_policy_traits_Rank0::<FlatHashSetPolicy<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn transfer_impl(
-        alloc_: *mut allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
-        new_slot: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-        old_slot: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-        p4: common_policy_traits_Rank0<FlatHashSetPolicy<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>,
-    ) {
-        Self::container_internal_construct_T_T_T_52_5dac5(
-            alloc_,
-            new_slot,
-            Self::container_internal_element_T_85_c9d7d(old_slot),
-        );
-        Self::destroy(alloc_, old_slot);
-    }
-}
-
-#[cfg(feature = "v8")]
-impl common_policy_traits_2f96 {
-    #[inline]
-    pub unsafe fn construct_allocator_9bdd_ptr<T: Copy>(
-        alloc_: *mut allocator<internal_Tagged_351e1<Union_JSObject_bc8a>>,
-        slot: *mut internal_Tagged_351e1<Union_JSObject_bc8a>,
-        args: internal_Tagged_c3d49<T>,
-    ) {
-        FlatHashSetPolicy::<internal_Tagged_351e1<Union_JSObject_bc8a>>::construct_allocator_9bdd_ptr::<T>(
-            alloc_, slot, args,
-        );
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> common_policy_traits<FlatHashMapPolicy<basic_string<i8>, T>> {
-    #[inline]
-    pub unsafe fn container_internal_transfer_T_T_T_76_f43a1(
-        alloc_: *mut allocator<pair<basic_string<i8>, T>>,
-        new_slot: *mut map_slot_type<basic_string<i8>, T>,
-        old_slot: *mut map_slot_type<basic_string<i8>, T>,
-    ) {
-        Self::container_internal_transfer_impl_T_T_T_Rank2_117_5214f(
-            alloc_,
-            new_slot,
-            old_slot,
-            common_policy_traits_Rank2::<FlatHashMapPolicy<basic_string<i8>, T>> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_transfer_impl_T_T_T_Rank2_117_5214f(
-        alloc_: *mut allocator<pair<basic_string<i8>, T>>,
-        new_slot: *mut map_slot_type<basic_string<i8>, T>,
-        old_slot: *mut map_slot_type<basic_string<i8>, T>,
-        p4: common_policy_traits_Rank2<FlatHashMapPolicy<basic_string<i8>, T>>,
-    ) -> integral_constant<bool> {
-        FlatHashMapPolicy::<basic_string<i8>, T>::container_internal_transfer_T_T_T_702_b7ab5(
-            alloc_, new_slot, old_slot,
-        )
-    }
-}
-
-#[cfg(feature = "v8")]
-impl common_policy_traits_5079 {
-    #[inline]
-    pub unsafe fn transfer_map_slot_type_Isolate_ptr_e1d7_ptr<T: Copy>(
-        alloc_: *mut allocator<T>,
-        new_slot: *mut map_slot_type<*mut Isolate, vector_PooledVirtualMemory>,
-        old_slot: *mut map_slot_type<*mut Isolate, vector_PooledVirtualMemory>,
-    ) {
-        Self::transfer_impl_map_slot_type_Isolate_ptr_e1d7_ptr::<T>(
-            alloc_,
-            new_slot,
-            old_slot,
-            common_policy_traits_5079_Rank2 { _empty: 0, _of: std::marker::PhantomData },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn transfer_impl_map_slot_type_Isolate_ptr_e1d7_ptr<T: Copy>(
-        alloc_: *mut allocator<T>,
-        new_slot: *mut map_slot_type<*mut Isolate, vector_PooledVirtualMemory>,
-        old_slot: *mut map_slot_type<*mut Isolate, vector_PooledVirtualMemory>,
-        p4: common_policy_traits_5079_Rank2,
-    ) -> integral_constant<bool> {
-        FlatHashMapPolicy::<*mut Isolate, vector_PooledVirtualMemory>::transfer_map_slot_type_Isolate_ptr_e1d7_ptr::<T>(
-            alloc_, new_slot, old_slot,
-        )
-    }
-}
-
-#[cfg(feature = "v8")]
-impl common_policy_traits_9ac8 {
-    #[inline]
-    pub unsafe fn transfer_map_slot_type_Isolate_ptr_vector_PooledPage_ptr<T: Copy>(
-        alloc_: *mut allocator<T>,
-        new_slot: *mut map_slot_type<*mut Isolate, vector_PooledPage>,
-        old_slot: *mut map_slot_type<*mut Isolate, vector_PooledPage>,
-    ) {
-        Self::transfer_impl_map_slot_type_Isolate_ptr_vector_PooledPage_ptr::<T>(
-            alloc_,
-            new_slot,
-            old_slot,
-            common_policy_traits_9ac8_Rank2 { _empty: 0, _of: std::marker::PhantomData },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn transfer_impl_map_slot_type_Isolate_ptr_vector_PooledPage_ptr<T: Copy>(
-        alloc_: *mut allocator<T>,
-        new_slot: *mut map_slot_type<*mut Isolate, vector_PooledPage>,
-        old_slot: *mut map_slot_type<*mut Isolate, vector_PooledPage>,
-        p4: common_policy_traits_9ac8_Rank2,
-    ) -> integral_constant<bool> {
-        FlatHashMapPolicy::<*mut Isolate, vector_PooledPage>::transfer_map_slot_type_Isolate_ptr_vector_PooledPage_ptr::<
-            T,
-        >(alloc_, new_slot, old_slot)
-    }
-}
-
-impl<Policy: Copy> common_policy_traits<Policy> {
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn container_internal_transfer_T_T_T_76_208ed<T: Copy>(
-        alloc_: *mut allocator<T>,
-        new_slot: *mut *mut T,
-        old_slot: *mut *mut T,
-    ) {
-        Self::container_internal_transfer_impl_T_T_T_Rank2_117_2d3ad::<T>(
-            alloc_,
-            new_slot,
-            old_slot,
-            common_policy_traits_Rank2::<Policy> { _empty: 0, _of: std::marker::PhantomData },
-        );
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn container_internal_element_T_85_63bd5<T: Copy>(slot: *mut *mut T) -> *mut T {
-        node_slot_policy::<*mut T, Policy>::element(slot)
+        <V as Element<T, U>>::element(slot)
     }
 
     #[inline]
@@ -839,216 +603,436 @@ impl<Policy: Copy> common_policy_traits<Policy> {
 
     /// Returns true if destroy is trivial and can be omitted.
     #[inline]
-    pub unsafe fn destroy_is_trivial<const N: bool>() -> bool { N }
+    pub unsafe fn destroy_is_trivial_allocator() -> bool { true }
 
-    #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn container_internal_transfer_impl_T_T_T_Rank2_117_2d3ad<T: Copy>(
-        alloc_: *mut allocator<T>,
-        new_slot: *mut *mut T,
-        old_slot: *mut *mut T,
-        p4: common_policy_traits_Rank2<Policy>,
-    ) -> integral_constant<bool> {
-        node_slot_policy::<*mut T, Policy>::transfer(alloc_, new_slot, old_slot)
+    pub unsafe fn destroy_is_trivial() -> bool { false }
+
+    #[inline]
+    pub unsafe fn transfer_impl<Alloc: Copy, T: Copy, U: Copy, const N: bool>(
+        alloc_: *mut Alloc,
+        new_slot: *mut T,
+        old_slot: *mut T,
+        p4: CommonPolicyTraitsRank2<Policy>,
+    ) -> integral_constant<bool>
+    where
+        U: Transfer<Alloc, T, N>,
+    {
+        <U as Transfer<Alloc, T, N>>::transfer(alloc_, new_slot, old_slot)
     }
 }
 
-/// Use go/ranked-overloads for dispatching.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct common_policy_traits_Rank0<Policy> {
-    pub _empty: u8,
-    pub _of: std::marker::PhantomData<Policy>,
+impl<T: Copy, Args1: Copy> common_policy_traits<FlatHashMapPolicy<T, Args1>> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct_pair_allocator<U: Copy>(
+        alloc_: *mut allocator<pair<T, Args1>>,
+        slot: *mut map_slot_type<T, Args1>,
+        args: *const U,
+        args_4: *mut Args1,
+    ) where
+        allocator_traits<allocator<pair<T, Args1>>>: memory::Construct<allocator<pair<T, Args1>>, pair<T, Args1>, U, *mut Args1, *const U, Args1>
+            + memory::Construct<allocator<pair<T, Args1>>, pair<T, Args1>, U, *mut Args1, *const U, Args1>,
+    {
+        FlatHashMapPolicy::<T, Args1>::construct_pair_allocator_ptr::<U>(alloc_, slot, args, args_4);
+    }
+}
+
+impl<T: Copy> common_policy_traits<FlatHashSetPolicy<*const T>> {
+    #[inline]
+    pub unsafe fn construct_ptr_allocator(alloc_: *mut allocator<*const T>, slot: *mut *const T, args: *mut T) {
+        FlatHashSetPolicy::<*const T>::construct_ptr_allocator(alloc_, slot, args);
+    }
 }
 
 #[cfg(feature = "unittests")]
-pub type common_policy_traits_9972_Rank0 = common_policy_traits_Rank0<FlatHashSetPolicy<DictionaryEntry<vector_i32>>>;
+impl<T: Copy> common_policy_traits<FlatHashSetPolicy<DictionaryEntry<T>>> {
+    #[inline]
+    pub unsafe fn construct_dictionary_entry_allocator<U: Copy>(
+        alloc_: *mut allocator<DictionaryEntry<T>>,
+        slot: *mut DictionaryEntry<T>,
+        args: U,
+    ) where
+        DictionaryEntry<T>: ConstructCopy<U, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        FlatHashSetPolicy::<DictionaryEntry<T>>::construct_dictionary_entry_allocator::<U>(alloc_, slot, args);
+    }
+}
 
 #[cfg(feature = "unittests")]
-pub type common_policy_traits_9307_Rank0 =
-    common_policy_traits_Rank0<FlatHashSetPolicy<DictionaryEntry<vector_JsType>>>;
+impl<T: Copy> common_policy_traits<FlatHashSetPolicy<DictionaryEntry<vector<T, allocator<T>>>>> {
+    #[inline]
+    pub unsafe fn construct_vector_dictionary_entry_allocator(
+        alloc_: *mut allocator<DictionaryEntry<vector<T, allocator<T>>>>,
+        slot: *mut DictionaryEntry<vector<T, allocator<T>>>,
+        args: *mut DictionaryEntry<vector<T, allocator<T>>>,
+    ) {
+        FlatHashSetPolicy::<DictionaryEntry<vector<T, allocator<T>>>>::construct_vector_dictionary_entry_allocator(
+            alloc_, slot, args,
+        );
+    }
 
-#[cfg(feature = "unittests")]
-pub type common_policy_traits_da82_Rank0 = common_policy_traits_Rank0<FlatHashSetPolicy<DictionaryEntry<vector_u16>>>;
-
-#[cfg(feature = "unittests")]
-pub type common_policy_traits_FlatHashSetPolicy_string_Rank0 =
-    common_policy_traits_Rank0<FlatHashSetPolicy<basic_string<i8>>>;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct common_policy_traits_Rank1<Policy> {
-    pub _empty: u8,
-    pub _of: std::marker::PhantomData<Policy>,
+    #[inline]
+    pub unsafe fn transfer_impl_allocator(
+        alloc_: *mut allocator<DictionaryEntry<vector<T, allocator<T>>>>,
+        new_slot: *mut DictionaryEntry<vector<T, allocator<T>>>,
+        old_slot: *mut DictionaryEntry<vector<T, allocator<T>>>,
+        p4: CommonPolicyTraitsRank0<FlatHashSetPolicy<DictionaryEntry<vector<T, allocator<T>>>>>,
+    ) {
+        Self::construct_vector_dictionary_entry_allocator(
+            alloc_,
+            new_slot,
+            Self::element::<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                DictionaryEntry<vector<T, allocator<T>>>,
+                FlatHashSetPolicy<DictionaryEntry<vector<T, allocator<T>>>>,
+            >(old_slot),
+        );
+        Self::destroy::<allocator<DictionaryEntry<vector<T, allocator<T>>>>, DictionaryEntry<vector<T, allocator<T>>>>(
+            alloc_, old_slot,
+        );
+    }
 }
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_FlatHashSetPolicy_Tagged_String__Rank1 =
-    common_policy_traits_Rank1<FlatHashSetPolicy<internal_Tagged_c3d49<String_>>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_2f96_Rank1 =
-    common_policy_traits_Rank1<FlatHashSetPolicy<internal_Tagged_351e1<Union_JSObject_bc8a>>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_FlatHashSetPolicy_V_None__Rank1 = common_policy_traits_Rank1<FlatHashSetPolicy<V<None_>>>;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct common_policy_traits_Rank2<Policy> {
-    pub _empty: u8,
-    pub _of: std::marker::PhantomData<Policy>,
+impl CommonPolicyTraitsJSObject {
+    #[inline]
+    pub unsafe fn construct_js_object<T: Copy>(
+        alloc_: *mut allocator<TaggedUnion<UnionCppHeapExternalObject>>,
+        slot: *mut TaggedUnion<UnionCppHeapExternalObject>,
+        args: Tagged<T>,
+    ) {
+        FlatHashSetPolicy::<TaggedUnion<UnionCppHeapExternalObject>>::construct_js_object::<T>(alloc_, slot, args);
+    }
 }
 
-#[cfg(feature = "v8")]
-pub type common_policy_traits_a935_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*const HeapObjectHeader, TraceDescriptor>>;
+impl<T: Copy> common_policy_traits<FlatHashMapPolicy<basic_string<i8>, T>> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn transfer_string_pair_allocator_ptr(
+        alloc_: *mut allocator<pair<basic_string<i8>, T>>,
+        new_slot: *mut map_slot_type<basic_string<i8>, T>,
+        old_slot: *mut map_slot_type<basic_string<i8>, T>,
+    ) where
+        pair<basic_string<i8>, T>:
+            ConstructCopy<*mut pair<basic_string<i8>, T>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        Self::transfer_impl_string_pair_allocator_ptr(
+            alloc_,
+            new_slot,
+            old_slot,
+            CommonPolicyTraitsRank2::<FlatHashMapPolicy<basic_string<i8>, T>> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
+        );
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn transfer_impl_string_pair_allocator_ptr(
+        alloc_: *mut allocator<pair<basic_string<i8>, T>>,
+        new_slot: *mut map_slot_type<basic_string<i8>, T>,
+        old_slot: *mut map_slot_type<basic_string<i8>, T>,
+        p4: CommonPolicyTraitsRank2<FlatHashMapPolicy<basic_string<i8>, T>>,
+    ) -> integral_constant<bool>
+    where
+        pair<basic_string<i8>, T>:
+            ConstructCopy<*mut pair<basic_string<i8>, T>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        FlatHashMapPolicy::<basic_string<i8>, T>::transfer_string_pair_allocator_ptr(alloc_, new_slot, old_slot)
+    }
+}
+
+impl<T: Copy> common_policy_traits<FlatHashSetPolicy<T>> {
+    #[inline]
+    pub unsafe fn transfer_ptr<Alloc: Copy>(alloc_: *mut Alloc, new_slot: *mut T, old_slot: *mut T) {
+        Self::transfer_impl_common_policy_traits_rank1::<Alloc>(
+            alloc_,
+            new_slot,
+            old_slot,
+            CommonPolicyTraitsRank1::<FlatHashSetPolicy<T>> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn transfer_allocator_ptr(alloc_: *mut allocator<T>, new_slot: *mut T, old_slot: *mut T)
+    where
+        Self: TransferImpl<T, allocator<T>>,
+    {
+        <Self as TransferImpl<T, allocator<T>>>::transfer_impl(
+            alloc_,
+            new_slot,
+            old_slot,
+            CommonPolicyTraitsRank0::<FlatHashSetPolicy<T>> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn transfer_ptr_2<Alloc: Copy>(alloc_: *mut Alloc, new_slot: *mut T, old_slot: *mut T) {
+        Self::transfer_impl_common_policy_traits_rank1_2::<Alloc>(
+            alloc_,
+            new_slot,
+            old_slot,
+            CommonPolicyTraitsRank1::<FlatHashSetPolicy<T>> { _empty: 0, _of: std::marker::PhantomData },
+        );
+    }
+
+    /// This overload returns true_type for the trait below.
+    /// The conditional_t is to make the enabler type dependent.
+    #[inline]
+    pub unsafe fn transfer_impl_common_policy_traits_rank1<Alloc: Copy>(
+        p1: *mut Alloc,
+        new_slot: *mut T,
+        old_slot: *mut T,
+        p4: CommonPolicyTraitsRank1<FlatHashSetPolicy<T>>,
+    ) -> integral_constant<bool> {
+        // TODO(b/247130232): remove casts after fixing warnings.
+        // TODO(b/251814870): remove casts after fixing warnings.
+        launder::<*mut T>(Self::element::<T, T, FlatHashSetPolicy<T>>(new_slot)).write_unaligned(*Self::element::<
+            T,
+            T,
+            FlatHashSetPolicy<T>,
+        >(old_slot));
+        integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn transfer_impl_common_policy_traits_rank1_2<Alloc: Copy>(
+        p1: *mut Alloc,
+        new_slot: *mut T,
+        old_slot: *mut T,
+        p4: CommonPolicyTraitsRank1<FlatHashSetPolicy<T>>,
+    ) -> integral_constant<bool> {
+        // TODO(b/247130232): remove casts after fixing warnings.
+        // TODO(b/251814870): remove casts after fixing warnings.
+        rt::memcpy_inline(
+            launder::<*mut T>(Self::element::<T, T, FlatHashSetPolicy<T>>(new_slot)) as *mut rt::c_void,
+            Self::element::<T, T, FlatHashSetPolicy<T>>(old_slot) as *const rt::c_void,
+            size_of::<T>(),
+        );
+        integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }
+    }
+}
+
+#[cfg(feature = "unittests")]
+pub type CommonPolicyTraitsRank0I32 = CommonPolicyTraitsRank0<FlatHashSetPolicy<DictionaryEntry<VectorI32Allocator>>>;
+
+#[cfg(feature = "unittests")]
+pub type CommonPolicyTraitsRank0U8 = CommonPolicyTraitsRank0<FlatHashSetPolicy<DictionaryEntry<VectorWasmType>>>;
+
+#[cfg(feature = "unittests")]
+pub type CommonPolicyTraitsRank0U16 = CommonPolicyTraitsRank0<FlatHashSetPolicy<DictionaryEntry<VectorU16Allocator>>>;
+
+pub type CommonPolicyTraitsRank0String = CommonPolicyTraitsRank0<FlatHashSetPolicy<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_d023_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*const HeapObjectHeader, CppGraphBuilderImpl_WrapperInfo>>;
+pub type CommonPolicyTraitsRank1String = CommonPolicyTraitsRank1<FlatHashSetPolicy<Tagged<String>>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_34a5_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>>;
+pub type CommonPolicyTraitsRank1JSObject =
+    CommonPolicyTraitsRank1<FlatHashSetPolicy<TaggedUnion<UnionCppHeapExternalObject>>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank1None = CommonPolicyTraitsRank1<FlatHashSetPolicy<V<None_>>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2TraceDescriptor =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*const HeapObjectHeader, TraceDescriptor>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2WrapperInfo =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*const HeapObjectHeader, WrapperInfo>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2HeapEntryHeapObjectHeader =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>>;
 
 #[cfg(feature = "redline")]
-pub type common_policy_traits_517e_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<*const Node, *mut Node>>;
+pub type CommonPolicyTraitsRank2Node = CommonPolicyTraitsRank2<FlatHashMapPolicy<*const Node, *mut Node>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_3251_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<*const AstRawString, i32>>;
+pub type CommonPolicyTraitsRank2I32AstRawString = CommonPolicyTraitsRank2<FlatHashMapPolicy<*const AstRawString, i32>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_9f56_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*const Instruction, SourcePosition>>;
+pub type CommonPolicyTraitsRank2SourcePosition =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*const Instruction, SourcePosition>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_c855_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*const AllocateOp, *const AllocateOp>>;
+pub type CommonPolicyTraitsRank2AllocateOp =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*const AllocateOp, *const AllocateOp>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_488b_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<*const AllocateOp, u32>>;
+pub type CommonPolicyTraitsRank2U32AllocateOp = CommonPolicyTraitsRank2<FlatHashMapPolicy<*const AllocateOp, u32>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_709a_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*const BasicBlock, *const BasicBlock>>;
+pub type CommonPolicyTraitsRank2BasicBlockBasicBlock =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*const BasicBlock, *const BasicBlock>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_7196_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabeller_NodeInfo>>;
+pub type CommonPolicyTraitsRank2NodeInfo =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_9ab1_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<*mut BasePage, isize>>;
+pub type CommonPolicyTraitsRank2IsizeBasePage = CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut BasePage, isize>>;
+
+pub type CommonPolicyTraitsRank2I32I32 = CommonPolicyTraitsRank2<FlatHashMapPolicy<i32, i32>>;
 
 #[cfg(feature = "unittests")]
-pub type common_policy_traits_FlatHashMapPolicy_i32_i32_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<i32, i32>>;
-
-#[cfg(feature = "unittests")]
-pub type common_policy_traits_602a_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<i32, vector_ASTNode_ptr>>;
+pub type CommonPolicyTraitsRank2ASTNode = CommonPolicyTraitsRank2<FlatHashMapPolicy<i32, VectorASTNodePtrAllocator>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_8dfa_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<i32, *mut HeapEntry>>;
+pub type CommonPolicyTraitsRank2HeapEntryI32 = CommonPolicyTraitsRank2<FlatHashMapPolicy<i32, *mut HeapEntry>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_afba_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<i32, ParallelMoveResolver_Register_1_GapMoveTargets>>;
+pub type CommonPolicyTraitsRank2GapMoveTargets =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<i32, GapMoveTargetsRegister>>;
 
 #[cfg(feature = "unittests")]
-pub type common_policy_traits_FlatHashMapPolicy_State_ptr_i32_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*mut DFA_State, i32>>;
+pub type CommonPolicyTraitsRank2I32DFAState = CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut DFAState, i32>>;
 
 #[cfg(feature = "unittests")]
-pub type common_policy_traits_FlatHashMapPolicy_Regexp_ptr_i32_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*mut Regexp, i32>>;
+pub type CommonPolicyTraitsRank2I32Regexp = CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut Regexp, i32>>;
 
 #[cfg(feature = "redline")]
-pub type common_policy_traits_53d9_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*mut Scope, flat_hash_set_string_view_8258>>;
+pub type CommonPolicyTraitsRank2StringView =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>>;
+
+pub type CommonPolicyTraitsRank2U32U32 = CommonPolicyTraitsRank2<FlatHashMapPolicy<u32, u32>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_FlatHashMapPolicy_u32_u32_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<u32, u32>>;
+pub type CommonPolicyTraitsRank2HeapEntryU32 = CommonPolicyTraitsRank2<FlatHashMapPolicy<u32, *mut HeapEntry>>;
 
 #[cfg(feature = "v8")]
-pub type common_policy_traits_fcfe_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<u32, *mut HeapEntry>>;
+pub type CommonPolicyTraitsRank2RegallocLoopInfo = CommonPolicyTraitsRank2<FlatHashMapPolicy<u32, RegallocLoopInfo>>;
 
-#[cfg(feature = "v8")]
-pub type common_policy_traits_1ae7_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<u32, RegallocBlockInfo_RegallocLoopInfo>>;
+pub type CommonPolicyTraitsRank2I32Usize = CommonPolicyTraitsRank2<FlatHashMapPolicy<usize, i32>>;
 
 #[cfg(feature = "unittests")]
-pub type common_policy_traits_FlatHashMapPolicy_usize_i32_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<usize, i32>>;
+pub type CommonPolicyTraitsRank2SnapshotSourceScopeData =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2PooledVirtualMemory =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut Isolate, VectorPooledVirtualMemory>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2PooledPage = CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut Isolate, VectorPooledPage>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2TypedSlots =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut MutablePage, UniquePtrTypedSlots>>;
+
+pub type CommonPolicyTraitsRank2U32WasmCodePointer = CommonPolicyTraitsRank2<FlatHashMapPolicy<WasmCodePointer, u32>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2BlockPhis = CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut Block, BlockPhis>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2OpIndex =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<MemoryAddress, SnapshotTableKeyKeyDataOpIndex>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2BaseData = CommonPolicyTraitsRank2<FlatHashMapPolicy<OpIndex, BaseData>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2BlockIndex = CommonPolicyTraitsRank2<FlatHashMapPolicy<OpIndex, BlockIndex>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2StringEscapeAnalysisReducerDeduplicator =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<OpIndex, *mut StringEscapeAnalysisReducerDeduplicator>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2PhiPtrPairZoneVectorPtr =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut BasicBlock, *mut ZoneVectorPhi>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2BasicBlockBasicBlock_2 =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut BasicBlock, *mut BasicBlock>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2BasicBlockInlinedAllocation =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut InlinedAllocation, *mut BasicBlock>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2CandidateStatus =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut InlinedAllocation, CandidateStatus>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2ValueNodeLoadTaggedField =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut LoadTaggedField, *mut ValueNode>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2Key =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<ObjectField, SnapshotTableKeyObjectField>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2PhiPtr = CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut Phi, *mut Phi>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2IsizeValueNode = CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut ValueNode, isize>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2BasicBlockValueNode =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut ValueNode, *mut BasicBlock>>;
+
+#[cfg(feature = "v8")]
+pub type CommonPolicyTraitsRank2ValueNodeValueNode =
+    CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut ValueNode, *mut ValueNode>>;
+
+pub trait TransferImpl<T, Alloc>: Sized {
+    unsafe fn transfer_impl(
+        alloc_: *mut Alloc,
+        new_slot: *mut T,
+        old_slot: *mut T,
+        p4: CommonPolicyTraitsRank0<FlatHashSetPolicy<T>>,
+    );
+}
 
 #[cfg(feature = "unittests")]
-pub type common_policy_traits_2cc3_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>>;
+impl TransferImpl<DictionaryEntry<basic_string<i8>>, AllocatorStringDictionaryEntry>
+    for common_policy_traits<FlatHashSetPolicyString>
+{
+    #[inline(always)]
+    unsafe fn transfer_impl(
+        alloc_: *mut AllocatorStringDictionaryEntry,
+        new_slot: *mut DictionaryEntry<basic_string<i8>>,
+        old_slot: *mut DictionaryEntry<basic_string<i8>>,
+        p4: CommonPolicyTraitsRank0<FlatHashSetPolicyString>,
+    ) {
+        common_policy_traits::<FlatHashSetPolicyString>::transfer_impl_allocator_string_dictionary_entry_allocator(
+            alloc_, new_slot, old_slot, p4,
+        )
+    }
+}
 
-#[cfg(feature = "v8")]
-pub type common_policy_traits_5079_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*mut Isolate, vector_PooledVirtualMemory>>;
+#[cfg(feature = "unittests")]
+impl<T: Copy>
+    TransferImpl<DictionaryEntry<vector<T, allocator<T>>>, allocator<DictionaryEntry<vector<T, allocator<T>>>>>
+    for common_policy_traits<FlatHashSetPolicy<DictionaryEntry<vector<T, allocator<T>>>>>
+{
+    #[inline(always)]
+    unsafe fn transfer_impl(
+        alloc_: *mut allocator<DictionaryEntry<vector<T, allocator<T>>>>,
+        new_slot: *mut DictionaryEntry<vector<T, allocator<T>>>,
+        old_slot: *mut DictionaryEntry<vector<T, allocator<T>>>,
+        p4: CommonPolicyTraitsRank0<FlatHashSetPolicy<DictionaryEntry<vector<T, allocator<T>>>>>,
+    ) {
+        common_policy_traits::<FlatHashSetPolicy<DictionaryEntry<vector<T, allocator<T>>>>>::transfer_impl_allocator(
+            alloc_, new_slot, old_slot, p4,
+        )
+    }
+}
 
-#[cfg(feature = "v8")]
-pub type common_policy_traits_9ac8_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*mut Isolate, vector_PooledPage>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_322b_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*mut MutablePage, unique_ptr_TypedSlots>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_fffa_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<WasmCodePointer, u32>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_5b46_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*mut Block, TurboshaftGraphBuildingInterface_BlockPhis>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_d2a3_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_85b7_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<OpIndex, BaseData>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_fbd0_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<OpIndex, BlockIndex>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_6ec9_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<OpIndex, *mut StringEscapeAnalysisReducer_6c3f_Deduplicator>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_8aae_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*mut BasicBlock, *mut ZoneVector_pair_Phi_ptr_Key>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_ab43_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*mut BasicBlock, *mut BasicBlock>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_b4a0_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*mut InlinedAllocation, *mut BasicBlock>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_9679_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*mut InlinedAllocation, CandidateStatus>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_641a_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*mut LoadTaggedField, *mut ValueNode>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_56b5_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<ObjectField, Key>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_e84d_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<*mut Phi, *mut Phi>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_4c55_Rank2 = common_policy_traits_Rank2<FlatHashMapPolicy<*mut ValueNode, isize>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_5e14_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*mut ValueNode, *mut BasicBlock>>;
-
-#[cfg(feature = "v8")]
-pub type common_policy_traits_3486_Rank2 =
-    common_policy_traits_Rank2<FlatHashMapPolicy<*mut ValueNode, *mut ValueNode>>;
+#[cfg(feature = "unittests")]
+impl TransferImpl<basic_string<i8>, allocator<basic_string<i8>>> for CommonPolicyTraitsI8 {
+    #[inline(always)]
+    unsafe fn transfer_impl(
+        alloc_: *mut allocator<basic_string<i8>>,
+        new_slot: *mut basic_string<i8>,
+        old_slot: *mut basic_string<i8>,
+        p4: CommonPolicyTraitsRank0String,
+    ) {
+        CommonPolicyTraitsI8::transfer_impl_allocator_string_allocator(alloc_, new_slot, old_slot, p4)
+    }
+}

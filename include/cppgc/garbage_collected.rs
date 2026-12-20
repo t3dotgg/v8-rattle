@@ -51,7 +51,7 @@ impl<T: Copy> GarbageCollected<T> {
     /// The garbage collector is taking care of reclaiming the object. Also,
     /// virtual destructor requires an unambiguous, accessible 'operator delete'.
     #[inline]
-    pub unsafe fn op_delete(p1: *mut rt::c_void) {}
+    pub unsafe fn operator_delete(p1: *mut rt::c_void) {}
 }
 
 /// *
@@ -73,30 +73,32 @@ impl<T: Copy> GarbageCollected<T> {
 /// \endcode
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GarbageCollectedMixin_vtable {
-    pub Trace: unsafe fn(*const GarbageCollectedMixin, *mut Visitor),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct GarbageCollectedMixin {
     pub vptr: *const rt::Table,
 }
 
-pub static GarbageCollectedMixin_VTABLE: rt::Const<(rt::VTable<GarbageCollectedMixin_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: GarbageCollectedMixin_vtable { Trace: GarbageCollectedMixin::Trace },
-    },));
-
 impl GarbageCollectedMixin {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const GarbageCollectedMixin_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self {
+        Self { vptr: &raw const GARBAGE_COLLECTED_MIXIN_VTABLE.0.0.slots as *const rt::Table }
+    }
 
     /// *
     /// This Trace method must be overriden by objects inheriting from
     /// GarbageCollectedMixin.
     #[inline]
-    pub unsafe fn Trace(this: *const Self, p1: *mut Visitor) {}
+    pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GarbageCollectedMixinVtable {
+    pub trace: unsafe fn(*const GarbageCollectedMixin, *mut Visitor),
+}
+
+pub static GARBAGE_COLLECTED_MIXIN_VTABLE: rt::Const<(rt::VTable<GarbageCollectedMixinVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: GarbageCollectedMixinVtable { trace: GarbageCollectedMixin::trace },
+    },));

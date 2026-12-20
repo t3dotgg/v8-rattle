@@ -9,7 +9,7 @@
 //
 // From third_party/icu/source/common/unicode/usetiter.h
 
-use crate::imports::icu_78_dtor_48e02;
+use crate::imports::destroy_14;
 use crate::lib::third_party::icu::source::common::unicode::uniset::UnicodeSet;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
@@ -66,7 +66,7 @@ pub struct UnicodeSetIterator {
     /// iterating over code points using <tt>next()</tt>, or if
     /// <tt>codepoint == IS_STRING</tt>, then the value of
     /// <tt>codepointEnd</tt> is undefined.
-    pub codepointEnd: i32,
+    pub codepoint_end: i32,
     /// *
     /// If <tt>codepoint == IS_STRING</tt>, then <tt>string</tt> points
     /// to the current string.  If <tt>codepoint != IS_STRING</tt>, the
@@ -79,26 +79,21 @@ pub struct UnicodeSetIterator {
     /// * The set
     pub set: *const UnicodeSet,
     /// * End range
-    pub endRange: i32,
+    pub end_range: i32,
     /// * Range
     pub range: i32,
     /// * End element
-    pub endElement: i32,
+    pub end_element: i32,
     /// * Next element
-    pub nextElement: i32,
+    pub next_element: i32,
     /// * Next string
-    pub nextString: i32,
+    pub next_string: i32,
     /// * String count
-    pub stringCount: i32,
+    pub string_count: i32,
     /// *
     /// Points to the string to use when the caller asks for a
     /// string and the current iteration item is a code point, not a string.
-    pub cpString: *mut UnicodeString,
-}
-
-impl rt::Destroy for UnicodeSetIterator {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UnicodeSetIterator) { icu_78_dtor_48e02(this) }
+    pub cp_string: *mut UnicodeString,
 }
 
 impl UnicodeSetIterator {
@@ -111,11 +106,16 @@ impl UnicodeSetIterator {
     /// @stable ICU 70
     /// @see UnicodeSet#strings()
     #[inline]
-    pub unsafe fn skipToStrings(this: *mut Self) -> *mut Self {
+    pub unsafe fn skip_to_strings(this: *mut Self) -> *mut Self {
         // Finish code point/range iteration.
-        (*this).range = (*this).endRange;
-        (*this).endElement = -1;
-        (*this).nextElement = 0;
+        (*this).range = (*this).end_range;
+        (*this).end_element = -1;
+        (*this).next_element = 0;
         this
     }
+}
+
+impl rt::Destroy for UnicodeSetIterator {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut UnicodeSetIterator) { destroy_14(this) }
 }

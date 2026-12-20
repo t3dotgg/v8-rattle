@@ -4,7 +4,8 @@
 //
 // From src/numbers/ieee754.cc, src/numbers/ieee754.h
 
-use crate::src::flags::flags::v8_flags;
+use crate::src::base::ieee754;
+use crate::src::flags::flags::V8_FLAGS;
 
 /// `x ** y`, bit for bit what glibc's `pow` gives on a processor with FMA, so each operation has to stay as it is and where it is.
 pub unsafe fn pow(x: f64, y: f64) -> f64 {
@@ -17,8 +18,8 @@ pub unsafe fn pow(x: f64, y: f64) -> f64 {
     if !common
         || y_bits == 2.0f64.to_bits()
         || y_bits == 0.5f64.to_bits()
-        || !(*v8_flags.p()).use_std_math_pow.to_bool()
-        || (*v8_flags.p()).correctness_fuzzer_cross_arch_suppressions.to_bool()
+        || !(*V8_FLAGS.p()).use_std_math_pow.to_bool()
+        || (*V8_FLAGS.p()).correctness_fuzzer_cross_arch_suppressions.to_bool()
     {
         return rare_pow(x, y);
     }
@@ -415,8 +416,8 @@ unsafe fn rare_pow(mut x: f64, y: f64) -> f64 {
         return (x + 0.0).sqrt();
     }
 
-    if (*v8_flags.p()).use_std_math_pow.to_bool() {
-        if (*v8_flags.p()).correctness_fuzzer_cross_arch_suppressions.to_bool() {
+    if (*V8_FLAGS.p()).use_std_math_pow.to_bool() {
+        if (*V8_FLAGS.p()).correctness_fuzzer_cross_arch_suppressions.to_bool() {
             if y == 0.0 {
                 return 1.0;
             }
@@ -433,5 +434,5 @@ unsafe fn rare_pow(mut x: f64, y: f64) -> f64 {
         }
         return rt::direct::pow(x, y);
     }
-    crate::src::base::ieee754::pow(x, y)
+    ieee754::pow(x, y)
 }

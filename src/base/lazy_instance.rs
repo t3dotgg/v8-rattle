@@ -4,27 +4,28 @@
 //
 // From src/base/lazy-instance.h
 
-use crate::lib::__atomic::atomic::atomic_u8;
-use crate::lib::__functional::operations::__Cr_equal_to_7c429;
-use crate::lib::unordered_map::__Cr_unordered_map_1adad;
-use crate::src::base::once::CallOnce_void_ptr;
+use crate::experimental::redline::base::json_parser;
+use crate::experimental::redline::fast::scope::New;
+use crate::lib::atomic::AtomicU8;
+use crate::src::base::once::call_once;
+use crate::src::base::platform::mutex;
 use crate::src::base::platform::mutex::{Mutex, RecursiveMutex};
-use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 #[cfg(feature = "cctest")]
-use crate::lib::map::map_string_CcTest_ptr;
+use crate::lib::map::MapCcTest;
 #[cfg(feature = "v8")]
-use crate::lib::__vector::vector::vector_HeapBase_ptr;
+use crate::lib::vector::VectorHeapBase;
 #[cfg(feature = "v8")]
 use crate::src::ic::ic_stats::ICStats;
 #[cfg(feature = "v8")]
-use crate::src::objects::intl_objects::{
-    CheckCalendar, Intl_AvailableLocales, Intl_SkipResourceCheck, ResourceAvailableCurrencies,
-};
+use crate::src::objects::js_display_names;
+#[cfg(feature = "v8")]
+use crate::src::objects::intl_objects::{AvailableLocales, CheckCalendar, ResourceAvailableCurrencies, SkipResourceCheck};
 #[cfg(feature = "v8")]
 use crate::src::objects::js_collator::CollatorAvailableLocales;
 #[cfg(feature = "v8")]
 use crate::src::objects::js_date_time_format::{
-    CalendarCache, DateFormatCache, DateTimePatternGeneratorCache, PatternItems, SpecialTimeZoneMap,
+    CalendarCache, DateFormatCache, DateTimePatternGeneratorCache, H11Trait, H12Trait, H23Trait, H24Trait,
+    HDefaultTrait, Pattern, PatternItems, SpecialTimeZoneMap,
 };
 #[cfg(feature = "v8")]
 use crate::src::objects::js_list_format::CheckListPattern;
@@ -38,7 +39,7 @@ use crate::src::objects::js_plural_rules::PluralRulesAvailableLocales;
 // useful for places you would normally use a function-level static, but you
 // need to have guaranteed thread-safety.  The Type constructor will only ever
 // be called once, even if two threads are racing to create the object.  Get()
-// and Pointer() will always return the same, completely initialized instance.
+// and pointer() will always return the same, completely initialized instance.
 //
 // LazyInstance is completely thread safe, assuming that you create it safely.
 // The class was designed to be POD initialized, so it shouldn't require a
@@ -58,7 +59,7 @@ use crate::src::objects::js_plural_rules::PluralRulesAvailableLocales;
 //   void SomeMethod() {
 //     my_instance.Get().SomeMethod();  // MyClass::SomeMethod()
 //
-//     MyClass* ptr = my_instance.Pointer();
+//     MyClass* ptr = my_instance.pointer();
 //     ptr->DoDoDo();  // MyClass::DoDoDo
 //   }
 //
@@ -116,13 +117,22 @@ pub struct StaticallyAllocatedInstanceTrait<T> {
 
 impl<T: Copy> StaticallyAllocatedInstanceTrait<T> {
     #[inline]
-    pub unsafe fn MutableInstance<const N: usize>(storage: *mut [i8; N]) -> *mut T { storage as *mut T }
-}
+    pub unsafe fn mutable_instance<const N: usize>(storage: *mut [i8; N]) -> *mut T { storage as *mut T }
 
-impl StaticallyAllocatedInstanceTrait<Mutex> {
     #[inline]
-    pub unsafe fn InitStorageUsingTrait_DefaultConstructTrait_Mutex(storage: *mut [i8; 8]) {
-        DefaultConstructTrait::<Mutex>::base_Construct_void_ptr_53d0c(storage as *mut rt::c_void);
+    pub unsafe fn init_storage_using_trait<const N: usize, ConstructTrait: Copy>(storage: *mut [i8; N])
+    where
+        ConstructTrait: Construct,
+    {
+        <ConstructTrait as Construct>::construct(storage as *mut rt::c_void);
+    }
+
+    #[inline]
+    pub unsafe fn init_storage_using_trait_default_construct_trait<const N: usize>(storage: *mut [i8; N])
+    where
+        T: mutex::Construct,
+    {
+        DefaultConstructTrait::<T>::construct_void(storage as *mut rt::c_void);
     }
 }
 
@@ -133,12 +143,37 @@ pub struct DefaultConstructTrait<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl DefaultConstructTrait<Mutex> {
+impl<T: Copy> DefaultConstructTrait<T> {
     /// Constructs the provided object which was already allocated.
     #[inline]
-    pub unsafe fn base_Construct_void_ptr_53d0c(allocated_ptr: *mut rt::c_void) {
-        Mutex::ctor(allocated_ptr as *mut Mutex);
+    pub unsafe fn construct(allocated_ptr: *mut rt::c_void)
+    where
+        T: json_parser::Construct,
+    {
+        <T as json_parser::Construct>::construct(allocated_ptr as *mut T);
     }
+
+    #[inline]
+    pub unsafe fn construct_void(allocated_ptr: *mut rt::c_void)
+    where
+        T: mutex::Construct,
+    {
+        let p = allocated_ptr as *mut T;
+        *p = rt::zeroed::<T>();
+        <T as mutex::Construct>::construct(p);
+    }
+}
+
+pub trait Construct: Sized {
+    unsafe fn construct(allocated_ptr: *mut rt::c_void);
+}
+
+impl<T: Copy> Construct for DefaultConstructTrait<T>
+where
+    T: json_parser::Construct,
+{
+    #[inline(always)]
+    unsafe fn construct(allocated_ptr: *mut rt::c_void) { DefaultConstructTrait::<T>::construct(allocated_ptr) }
 }
 
 #[repr(C)]
@@ -149,12 +184,8 @@ pub struct ThreadSafeInitOnceTrait {
 
 impl ThreadSafeInitOnceTrait {
     #[inline]
-    pub unsafe fn Init_fn_void_ptr(
-        once: *mut atomic_u8,
-        function: Option<unsafe fn(*mut rt::c_void)>,
-        storage: *mut rt::c_void,
-    ) {
-        CallOnce_void_ptr(once, function, storage);
+    pub unsafe fn init(once: *mut AtomicU8, function: Option<unsafe fn(*mut rt::c_void)>, storage: *mut rt::c_void) {
+        call_once::<rt::c_void>(once, function, storage);
     }
 }
 
@@ -162,118 +193,262 @@ impl ThreadSafeInitOnceTrait {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LazyInstanceImpl<T, CreateTrait> {
-    pub once_: atomic_u8,
-    pub storage_: rt::Room<T>,
+    pub once: AtomicU8,
+    pub storage: rt::Room<T>,
     pub _of: std::marker::PhantomData<CreateTrait>,
 }
 
 #[cfg(feature = "cctest")]
-pub type LazyInstanceImpl_e29e = LazyInstanceImpl<map_string_CcTest_ptr, DefaultConstructTrait<map_string_CcTest_ptr>>;
+pub type LazyInstanceImplString = LazyInstanceImpl<MapCcTest, DefaultConstructTrait<MapCcTest>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_ae3c = LazyInstanceImpl<vector_HeapBase_ptr, DefaultConstructTrait<vector_HeapBase_ptr>>;
+pub type LazyInstanceImplHeapBase = LazyInstanceImpl<VectorHeapBase, DefaultConstructTrait<VectorHeapBase>>;
 
-pub type LazyMutex = LazyInstanceImpl<Mutex, DefaultConstructTrait<Mutex>>;
+pub type LazyInstanceImplMutex = LazyInstanceImpl<Mutex, DefaultConstructTrait<Mutex>>;
 
 impl<T: Copy> LazyInstanceImpl<T, DefaultConstructTrait<T>> {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            once_: atomic_u8::__Cr_new_81875(),
-            storage_: rt::zeroed::<rt::Room<T>>(),
-            _of: std::marker::PhantomData,
-        }
+        Self { once: AtomicU8::new(), storage: rt::zeroed::<rt::Room<T>>(), _of: std::marker::PhantomData }
     }
 }
 
-pub type LazyRecursiveMutex = LazyInstanceImpl<RecursiveMutex, DefaultConstructTrait<RecursiveMutex>>;
+pub type LazyInstanceImplRecursiveMutex = LazyInstanceImpl<RecursiveMutex, DefaultConstructTrait<RecursiveMutex>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_7b35 =
+pub type LazyInstanceImplResourceAvailableCurrencies =
     LazyInstanceImpl<ResourceAvailableCurrencies, DefaultConstructTrait<ResourceAvailableCurrencies>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_CalendarCache_b747 = LazyInstanceImpl<CalendarCache, DefaultConstructTrait<CalendarCache>>;
+pub type LazyInstanceImplCalendarCache = LazyInstanceImpl<CalendarCache, DefaultConstructTrait<CalendarCache>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_1469 =
+pub type LazyInstanceImplCollatorAvailableLocales =
     LazyInstanceImpl<CollatorAvailableLocales, DefaultConstructTrait<CollatorAvailableLocales>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_DateFormatCache_9311 =
-    LazyInstanceImpl<DateFormatCache, DefaultConstructTrait<DateFormatCache>>;
+pub type LazyInstanceImplDateFormatCache = LazyInstanceImpl<DateFormatCache, DefaultConstructTrait<DateFormatCache>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_3948 =
+pub type LazyInstanceImplDateTimePatternGeneratorCache =
     LazyInstanceImpl<DateTimePatternGeneratorCache, DefaultConstructTrait<DateTimePatternGeneratorCache>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_PatternItems_025c = LazyInstanceImpl<PatternItems, DefaultConstructTrait<PatternItems>>;
+pub type LazyInstanceImplPatternItems = LazyInstanceImpl<PatternItems, DefaultConstructTrait<PatternItems>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_8e6d =
+pub type LazyInstanceImplPluralRulesAvailableLocales =
     LazyInstanceImpl<PluralRulesAvailableLocales, DefaultConstructTrait<PluralRulesAvailableLocales>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_2e52 = LazyInstanceImpl<SpecialTimeZoneMap, DefaultConstructTrait<SpecialTimeZoneMap>>;
+pub type LazyInstanceImplSpecialTimeZoneMap =
+    LazyInstanceImpl<SpecialTimeZoneMap, DefaultConstructTrait<SpecialTimeZoneMap>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_UnitFactory_8ed1 = LazyInstanceImpl<UnitFactory, DefaultConstructTrait<UnitFactory>>;
+pub type LazyInstanceImplUnitFactory = LazyInstanceImpl<UnitFactory, DefaultConstructTrait<UnitFactory>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_ICStats_713d = LazyInstanceImpl<ICStats, DefaultConstructTrait<ICStats>>;
+pub type LazyInstanceImplICStats = LazyInstanceImpl<ICStats, DefaultConstructTrait<ICStats>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_cbaa =
-    LazyInstanceImpl<Intl_AvailableLocales<CheckCalendar>, DefaultConstructTrait<Intl_AvailableLocales<CheckCalendar>>>;
+pub type LazyInstanceImplCheckCalendar =
+    LazyInstanceImpl<AvailableLocales<CheckCalendar>, DefaultConstructTrait<AvailableLocales<CheckCalendar>>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_5e58 = LazyInstanceImpl<
-    Intl_AvailableLocales<crate::src::objects::js_display_names::CheckCalendar>,
-    DefaultConstructTrait<Intl_AvailableLocales<crate::src::objects::js_display_names::CheckCalendar>>,
+pub type LazyInstanceImplCheckCalendar_2 = LazyInstanceImpl<
+    AvailableLocales<js_display_names::CheckCalendar>,
+    DefaultConstructTrait<AvailableLocales<js_display_names::CheckCalendar>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_82f4 = LazyInstanceImpl<
-    Intl_AvailableLocales<CheckListPattern>,
-    DefaultConstructTrait<Intl_AvailableLocales<CheckListPattern>>,
+pub type LazyInstanceImplCheckListPattern =
+    LazyInstanceImpl<AvailableLocales<CheckListPattern>, DefaultConstructTrait<AvailableLocales<CheckListPattern>>>;
+
+#[cfg(feature = "v8")]
+pub type LazyInstanceImplCheckNumberElements = LazyInstanceImpl<
+    AvailableLocales<CheckNumberElements>,
+    DefaultConstructTrait<AvailableLocales<CheckNumberElements>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_0828 = LazyInstanceImpl<
-    Intl_AvailableLocales<CheckNumberElements>,
-    DefaultConstructTrait<Intl_AvailableLocales<CheckNumberElements>>,
->;
+pub type LazyInstanceImplSkipResourceCheck =
+    LazyInstanceImpl<AvailableLocales<SkipResourceCheck>, DefaultConstructTrait<AvailableLocales<SkipResourceCheck>>>;
 
-#[cfg(feature = "v8")]
-pub type LazyInstanceImpl_AvailableLocales_56a3 = LazyInstanceImpl<
-    Intl_AvailableLocales<Intl_SkipResourceCheck>,
-    DefaultConstructTrait<Intl_AvailableLocales<Intl_SkipResourceCheck>>,
->;
-
-impl LazyMutex {
+impl LazyInstanceImplMutex {
     #[inline]
-    pub unsafe fn base_InitInstance_void_ptr_96ed7(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<Mutex>::InitStorageUsingTrait_DefaultConstructTrait_Mutex(
+    pub unsafe fn init_instance(storage: *mut rt::c_void) {
+        StaticallyAllocatedInstanceTrait::<Mutex>::init_storage_using_trait::<8, DefaultConstructTrait<Mutex>>(
             storage as *mut [i8; 8],
         );
     }
 
     #[inline]
-    pub unsafe fn base_Init_const_94ace(this: *const Self) {
-        ThreadSafeInitOnceTrait::Init_fn_void_ptr(
-            &raw mut (*(this as *mut Self)).once_,
-            Some(Self::base_InitInstance_void_ptr_96ed7),
-            &raw mut (*(this as *mut Self)).storage_ as *mut rt::c_void,
+    pub unsafe fn init(this: *const Self) {
+        ThreadSafeInitOnceTrait::init(
+            &raw mut (*(this as *mut Self)).once,
+            Some(Self::init_instance),
+            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
         );
     }
+}
 
+impl<T: Copy, CreateTrait: Copy> LazyInstanceImpl<T, CreateTrait> {
     #[inline]
-    pub unsafe fn base_Pointer_929a2(this: *mut Self) -> *mut Mutex {
-        Self::base_Init_const_94ace(this);
-        StaticallyAllocatedInstanceTrait::<Mutex>::MutableInstance::<8>(&raw mut (*this).storage_ as *mut [i8; 8])
+    pub unsafe fn pointer<const N: usize>(this: *mut Self) -> *mut T
+    where
+        Self: Init,
+    {
+        <Self as Init>::init(this);
+        StaticallyAllocatedInstanceTrait::<T>::mutable_instance::<N>(&raw mut (*this).storage as *mut [i8; N])
     }
+}
+
+pub trait Init: Sized {
+    unsafe fn init(this: *const Self);
+}
+
+#[cfg(feature = "cctest")]
+impl Init for LazyInstanceImplString {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplString::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplHeapBase {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplHeapBase::init(this) }
+}
+
+impl Init for LazyInstanceImplMutex {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplMutex::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplRecursiveMutex {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplRecursiveMutex::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplResourceAvailableCurrencies {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplResourceAvailableCurrencies::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplCalendarCache {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplCalendarCache::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplCollatorAvailableLocales {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplCollatorAvailableLocales::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplDateFormatCache {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplDateFormatCache::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplDateTimePatternGeneratorCache {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplDateTimePatternGeneratorCache::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImpl<Pattern, H11Trait> {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImpl::<Pattern, H11Trait>::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImpl<Pattern, H12Trait> {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImpl::<Pattern, H12Trait>::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImpl<Pattern, H23Trait> {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImpl::<Pattern, H23Trait>::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImpl<Pattern, H24Trait> {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImpl::<Pattern, H24Trait>::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImpl<Pattern, HDefaultTrait> {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImpl::<Pattern, HDefaultTrait>::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplPatternItems {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplPatternItems::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplPluralRulesAvailableLocales {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplPluralRulesAvailableLocales::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplSpecialTimeZoneMap {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplSpecialTimeZoneMap::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplUnitFactory {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplUnitFactory::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplICStats {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplICStats::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplCheckCalendar {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplCheckCalendar::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplCheckCalendar_2 {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplCheckCalendar_2::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplCheckListPattern {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplCheckListPattern::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplCheckNumberElements {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplCheckNumberElements::init(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Init for LazyInstanceImplSkipResourceCheck {
+    #[inline(always)]
+    unsafe fn init(this: *const Self) { LazyInstanceImplSkipResourceCheck::init(this) }
 }
 
 /// LeakyObject<T> wraps an object of type T, which is initialized in the
@@ -282,27 +457,36 @@ impl LazyMutex {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LeakyObject<T> {
-    pub storage_: rt::Room<T>,
-}
-
-impl<T: Copy, U: Copy, V: Copy> LeakyObject<__Cr_unordered_map_1adad<T, U, V, __Cr_equal_to_7c429<T>>> {
-    #[inline]
-    pub unsafe fn base_ctor_233_999d1(this: *mut Self) {
-        rt::new_at(
-            &raw mut (*this).storage_ as *mut __Cr_unordered_map_1adad<T, U, V, __Cr_equal_to_7c429<T>>,
-            __Cr_unordered_map_1adad::<T, U, V, __Cr_equal_to_7c429<T>>::new(),
-        );
-    }
-}
-
-impl LeakyObject<RandomNumberGenerator> {
-    #[inline]
-    pub unsafe fn base_ctor_233_024fa(this: *mut Self) {
-        RandomNumberGenerator::ctor(&raw mut (*this).storage_ as *mut RandomNumberGenerator);
-    }
+    pub storage: rt::Room<T>,
 }
 
 impl<T: Copy> LeakyObject<T> {
     #[inline]
-    pub unsafe fn base_get_79fc9(this: *mut Self) -> *mut T { &raw mut (*this).storage_ as *mut T }
+    pub unsafe fn construct_2(this: *mut Self)
+    where
+        T: New,
+    {
+        rt::new_at(&raw mut (*this).storage as *mut T, <T as New>::new());
+    }
+
+    #[inline]
+    pub unsafe fn construct_3(this: *mut Self)
+    where
+        T: json_parser::Construct,
+    {
+        <T as json_parser::Construct>::construct(&raw mut (*this).storage as *mut T);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self)
+    where
+        T: mutex::Construct,
+    {
+        let p = &raw mut (*this).storage as *mut T;
+        *p = rt::zeroed::<T>();
+        <T as mutex::Construct>::construct(p);
+    }
+
+    #[inline]
+    pub unsafe fn get(this: *mut Self) -> *mut T { &raw mut (*this).storage as *mut T }
 }

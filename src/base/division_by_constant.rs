@@ -4,9 +4,40 @@
 //
 // From src/base/division-by-constant.cc, src/base/division-by-constant.h
 
+// ----------------------------------------------------------------------------
+
+/// The magic numbers for division via multiplication, see Warren's "Hacker's
+/// Delight", chapter 10.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MagicNumbersForDivision<T> {
+    pub multiplier: T,
+    pub shift: u32,
+    pub add: bool,
+}
+
+impl<T: Copy> MagicNumbersForDivision<T> {
+    #[inline]
+    pub unsafe fn new(m: T, s: u32, a: bool) -> Self { Self { multiplier: m, shift: s, add: a } }
+}
+
+impl MagicNumbersForDivision<u32> {
+    #[inline]
+    pub unsafe fn eq(self, rhs: Self) -> bool {
+        self.multiplier == rhs.multiplier && self.shift == rhs.shift && self.add == rhs.add
+    }
+}
+
+impl MagicNumbersForDivision<usize> {
+    #[inline]
+    pub unsafe fn eq(self, rhs: Self) -> bool {
+        self.multiplier == rhs.multiplier && self.shift == rhs.shift && self.add == rhs.add
+    }
+}
+
 /// Calculate the multiplier and shift for signed division via multiplication.
 /// The divisor must not be -1, 0 or 1 when interpreted as a signed value.
-pub unsafe fn SignedDivisionByConstant_u32(d: u32) -> MagicNumbersForDivision<u32> {
+pub unsafe fn signed_division_by_constant_u32(d: u32) -> MagicNumbersForDivision<u32> {
     let bits = size_of::<u32>() as u32 * 8;
     let min: u32 = 1 << (bits - 1);
     let neg = (min & d) != 0;
@@ -41,10 +72,10 @@ pub unsafe fn SignedDivisionByConstant_u32(d: u32) -> MagicNumbersForDivision<u3
         }
     }
     let mul = q2.wrapping_add(1);
-    MagicNumbersForDivision::<u32>::new(if neg { 0u32.wrapping_sub(mul) } else { mul }, p.wrapping_sub(bits), false)
+    MagicNumbersForDivision::new(if neg { 0u32.wrapping_sub(mul) } else { mul }, p.wrapping_sub(bits), false)
 }
 
-pub unsafe fn SignedDivisionByConstant_usize(d: usize) -> MagicNumbersForDivision<usize> {
+pub unsafe fn signed_division_by_constant_usize(d: usize) -> MagicNumbersForDivision<usize> {
     let bits = size_of::<usize>() as u32 * 8;
     let min: usize = 1 << (bits - 1);
     let neg = (min & d) != 0;
@@ -79,14 +110,14 @@ pub unsafe fn SignedDivisionByConstant_usize(d: usize) -> MagicNumbersForDivisio
         }
     }
     let mul = q2.wrapping_add(1);
-    MagicNumbersForDivision::<usize>::new(if neg { 0usize.wrapping_sub(mul) } else { mul }, p.wrapping_sub(bits), false)
+    MagicNumbersForDivision::new(if neg { 0usize.wrapping_sub(mul) } else { mul }, p.wrapping_sub(bits), false)
 }
 
 /// Calculate the multiplier and shift for unsigned division via multiplication,
 /// see Warren's "Hacker's Delight", chapter 10. The divisor must not be 0 and
 /// leading_zeros can be used to speed up the calculation if the given number of
 /// upper bits of the dividend value are known to be zero.
-pub unsafe fn UnsignedDivisionByConstant_u32(d: u32, leading_zeros: u32) -> MagicNumbersForDivision<u32> {
+pub unsafe fn unsigned_division_by_constant_u32(d: u32, leading_zeros: u32) -> MagicNumbersForDivision<u32> {
     let bits = size_of::<u32>() as u32 * 8;
     let ones: u32 = (!0u32).wrapping_shr(leading_zeros);
     let min: u32 = 1 << (bits - 1);
@@ -126,10 +157,10 @@ pub unsafe fn UnsignedDivisionByConstant_u32(d: u32, leading_zeros: u32) -> Magi
             break;
         }
     }
-    MagicNumbersForDivision::<u32>::new(q2.wrapping_add(1), p.wrapping_sub(bits), a)
+    MagicNumbersForDivision::new(q2.wrapping_add(1), p.wrapping_sub(bits), a)
 }
 
-pub unsafe fn UnsignedDivisionByConstant_usize(d: usize, leading_zeros: u32) -> MagicNumbersForDivision<usize> {
+pub unsafe fn unsigned_division_by_constant_usize(d: usize, leading_zeros: u32) -> MagicNumbersForDivision<usize> {
     let bits = size_of::<usize>() as u32 * 8;
     let ones: usize = (!0usize).wrapping_shr(leading_zeros);
     let min: usize = 1 << (bits - 1);
@@ -169,36 +200,5 @@ pub unsafe fn UnsignedDivisionByConstant_usize(d: usize, leading_zeros: u32) -> 
             break;
         }
     }
-    MagicNumbersForDivision::<usize>::new(q2.wrapping_add(1), p.wrapping_sub(bits), a)
-}
-
-// ----------------------------------------------------------------------------
-
-/// The magic numbers for division via multiplication, see Warren's "Hacker's
-/// Delight", chapter 10.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MagicNumbersForDivision<T> {
-    pub multiplier: T,
-    pub shift: u32,
-    pub add: bool,
-}
-
-impl<T: Copy> MagicNumbersForDivision<T> {
-    #[inline]
-    pub unsafe fn new(m: T, s: u32, a: bool) -> Self { Self { multiplier: m, shift: s, add: a } }
-}
-
-impl MagicNumbersForDivision<u32> {
-    #[inline]
-    pub unsafe fn op_eq(self, rhs: Self) -> bool {
-        self.multiplier == rhs.multiplier && self.shift == rhs.shift && self.add == rhs.add
-    }
-}
-
-impl MagicNumbersForDivision<usize> {
-    #[inline]
-    pub unsafe fn op_eq_MagicNumbersForDivision_usize_ref(self, rhs: Self) -> bool {
-        self.multiplier == rhs.multiplier && self.shift == rhs.shift && self.add == rhs.add
-    }
+    MagicNumbersForDivision::new(q2.wrapping_add(1), p.wrapping_sub(bits), a)
 }

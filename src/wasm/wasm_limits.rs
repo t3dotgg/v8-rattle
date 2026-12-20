@@ -4,8 +4,8 @@
 //
 // From src/wasm/wasm-limits.h
 
-use crate::src::common::globals::{kMaxUInt32, kSystemPointerSize};
-use crate::src::wasm::wasm_constants::kWasmPageSize;
+use crate::src::common::globals::{MAX_UINT32, SYSTEM_POINTER_SIZE};
+use crate::src::wasm::wasm_constants::WASM_PAGE_SIZE;
 use crate::src::wasm::wasm_engine::{max_mem32_pages, max_mem64_pages};
 
 /// These constants limit the amount of *declared* memory. At runtime, memory can
@@ -13,26 +13,26 @@ use crate::src::wasm::wasm_engine::{max_mem32_pages, max_mem64_pages};
 /// The spec limits are defined in
 /// https://webassembly.github.io/spec/js-api/index.html#limits.
 /// 4GB
-pub const kSpecMaxMemory32Pages: usize = 65_536;
+pub const SPEC_MAX_MEMORY32_PAGES: usize = 65_536;
 
 /// 16GB
-pub const kSpecMaxMemory64Pages: usize = 262_144;
+pub const SPEC_MAX_MEMORY64_PAGES: usize = 262_144;
 
 /// The following limits are imposed by V8 on WebAssembly modules.
 /// The limits are agreed upon with other engines for consistency.
-pub const kV8MaxWasmTypes: usize = 1_000_000;
+pub const V8_MAX_WASM_TYPES: usize = 1_000_000;
 
-pub const kV8MaxWasmDefinedFunctions: usize = 1_000_000;
+pub const V8_MAX_WASM_DEFINED_FUNCTIONS: usize = 1_000_000;
 
-pub const kV8MaxWasmImports: usize = 1_000_000;
+pub const V8_MAX_WASM_IMPORTS: usize = 1_000_000;
 
-pub const kV8MaxWasmExports: usize = 1_000_000;
+pub const V8_MAX_WASM_EXPORTS: usize = 1_000_000;
 
-pub const kV8MaxWasmGlobals: usize = 1_000_000;
+pub const V8_MAX_WASM_GLOBALS: usize = 1_000_000;
 
-pub const kV8MaxWasmTags: usize = 1_000_000;
+pub const V8_MAX_WASM_TAGS: usize = 1_000_000;
 
-pub const kV8MaxWasmDataSegments: usize = 100_000;
+pub const V8_MAX_WASM_DATA_SEGMENTS: usize = 100_000;
 
 /// This indicates the maximum memory size our implementation supports.
 /// Do not use this limit directly; use {max_mem{32,64}_pages()} instead to take
@@ -40,66 +40,68 @@ pub const kV8MaxWasmDataSegments: usize = 100_000;
 /// Also, do not use this limit to validate declared memory, use
 /// kSpecMaxMemory{32,64}Pages for that.
 /// = 4 GiB
-pub const kV8MaxWasmMemory32Pages: usize = if kSystemPointerSize == 4 { 32_767 } else { 65_536 };
+pub const V8_MAX_WASM_MEMORY32_PAGES: usize = if SYSTEM_POINTER_SIZE == 4 { 32_767 } else { 65_536 };
 
 /// = 16 GiB
-pub const kV8MaxWasmMemory64Pages: usize = if kSystemPointerSize == 4 { 32_767 } else { 262_144 };
+pub const V8_MAX_WASM_MEMORY64_PAGES: usize = if SYSTEM_POINTER_SIZE == 4 { 32_767 } else { 262_144 };
 
 /// = 1 GiB
-pub const kV8MaxWasmModuleSize: usize = 1024 * 1024 * 1024;
+pub const V8_MAX_WASM_MODULE_SIZE: usize = 1024 * 1024 * 1024;
 
-pub const kV8MaxWasmFunctionSize: usize = 7_654_321;
+pub const V8_MAX_WASM_FUNCTION_SIZE: usize = 7_654_321;
 
-pub const kV8MaxWasmFunctionLocals: usize = 50_000;
+pub const V8_MAX_WASM_FUNCTION_LOCALS: usize = 50_000;
 
-pub const kV8MaxWasmFunctionParams: usize = 1_000;
+pub const V8_MAX_WASM_FUNCTION_PARAMS: usize = 1_000;
 
-pub const kV8MaxWasmFunctionReturns: usize = 1_000;
+pub const V8_MAX_WASM_FUNCTION_RETURNS: usize = 1_000;
 
-pub const kV8MaxWasmFunctionBrTableSize: usize = 65_520;
+pub const V8_MAX_WASM_FUNCTION_BR_TABLE_SIZE: usize = 65_520;
 
-pub const kV8MaxWasmEffectHandlers: usize = 1_000;
+pub const V8_MAX_WASM_EFFECT_HANDLERS: usize = 1_000;
 
 /// Don't use this limit directly, but use the value of
 /// v8_flags.wasm_max_table_size.
-pub const kV8MaxWasmTableSize: usize = 10_000_000;
+pub const V8_MAX_WASM_TABLE_SIZE: usize = 10_000_000;
 
-pub const kV8MaxWasmTableInitEntries: usize = 10_000_000;
+pub const V8_MAX_WASM_TABLE_INIT_ENTRIES: usize = 10_000_000;
 
-pub const kV8MaxWasmTables: usize = 100_000;
+pub const V8_MAX_WASM_TABLES: usize = 100_000;
 
-pub const kV8MaxWasmMemories: usize = 100_000;
+pub const V8_MAX_WASM_MEMORIES: usize = 100_000;
 
 /// GC proposal.
 /// LINT.IfChange(WasmMaxStructFields)
-pub const kV8MaxWasmStructFields: usize = 10_000;
+pub const V8_MAX_WASM_STRUCT_FIELDS: usize = 10_000;
 
 /// LINT.ThenChange(/test/mjsunit/wasm/large-struct.js:WasmMaxStructFields)
-pub const kV8MaxRttSubtypingDepth: u32 = 63;
+pub const V8_MAX_RTT_SUBTYPING_DEPTH: u32 = 63;
 
-pub const kV8MaxWasmArrayNewFixedLength: usize = 10_000;
+pub const V8_MAX_WASM_ARRAY_NEW_FIXED_LENGTH: usize = 10_000;
 
 /// Custom-descriptors proposal.
 /// TODO(403372470): Clarify exact limit values in Spec.
-pub const kMaxConfigureAllStaticProperties: usize = 100_000;
+pub const MAX_CONFIGURE_ALL_STATIC_PROPERTIES: usize = 100_000;
 
-pub const kMaxConfigureAllMethods: usize = 100_000;
+pub const MAX_CONFIGURE_ALL_METHODS: usize = 100_000;
 
 /// Stringref proposal. This limit is not standardized yet.
-pub const kV8MaxWasmStringLiterals: usize = 1_000_000;
+pub const V8_MAX_WASM_STRING_LITERALS: usize = 1_000_000;
 
 /// Strings in import/export/name sections etc. This limit is not standardized.
 /// Discussion: https://github.com/WebAssembly/design/issues/1582
-pub const kV8MaxWasmStringLength: usize = 100_000_000;
+pub const V8_MAX_WASM_STRING_LENGTH: usize = 100_000_000;
 
-const _: () = assert!(kV8MaxWasmTableSize <= 4294967295, "v8 should not exceed WebAssembly's non-web embedding limits");
+const _: () =
+    assert!(V8_MAX_WASM_TABLE_SIZE <= 4294967295, "v8 should not exceed WebAssembly's non-web embedding limits");
 
-const _: () = assert!(kV8MaxWasmTableInitEntries <= kV8MaxWasmTableSize, "JS-API should not exceed v8's limit");
+const _: () = assert!(V8_MAX_WASM_TABLE_INIT_ENTRIES <= V8_MAX_WASM_TABLE_SIZE, "JS-API should not exceed v8's limit");
 
 // 64-bit platforms support the full spec'ed memory limits.
 const _: () = assert!(
-    kSystemPointerSize == 4
-        || (kV8MaxWasmMemory32Pages == kSpecMaxMemory32Pages && kV8MaxWasmMemory64Pages == kSpecMaxMemory64Pages)
+    SYSTEM_POINTER_SIZE == 4
+        || (V8_MAX_WASM_MEMORY32_PAGES == SPEC_MAX_MEMORY32_PAGES
+            && V8_MAX_WASM_MEMORY64_PAGES == SPEC_MAX_MEMORY64_PAGES)
 );
 
 // The following functions are defined in wasm-engine.cc.
@@ -108,13 +110,13 @@ const _: () = assert!(
 // maximum): kSpecMaxMemory{32,64}Pages.
 // Even for 64-bit memory, the number of pages is still a 32-bit number for now,
 // which allows for up to 128 TB memories (2**31 * 64k).
-const _: () = assert!(kV8MaxWasmMemory64Pages <= kMaxUInt32 as usize);
+const _: () = assert!(V8_MAX_WASM_MEMORY64_PAGES <= MAX_UINT32 as usize);
 
 #[inline]
-pub unsafe fn max_mem32_bytes() -> usize { (max_mem32_pages() as usize).wrapping_mul(kWasmPageSize) }
+pub unsafe fn max_mem32_bytes() -> usize { (max_mem32_pages() as usize).wrapping_mul(WASM_PAGE_SIZE) }
 
 #[inline]
-pub unsafe fn max_mem64_bytes() -> usize { (max_mem64_pages() as usize).wrapping_mul(kWasmPageSize) }
+pub unsafe fn max_mem64_bytes() -> usize { (max_mem64_pages() as usize).wrapping_mul(WASM_PAGE_SIZE) }
 
 /// The maximum memory64 size supported by our implementation, in bytes.
-pub const kMaxMemory64Size: usize = kV8MaxWasmMemory64Pages * kWasmPageSize;
+pub const MAX_MEMORY64_SIZE: usize = V8_MAX_WASM_MEMORY64_PAGES * WASM_PAGE_SIZE;

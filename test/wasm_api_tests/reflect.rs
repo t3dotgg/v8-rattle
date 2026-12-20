@@ -5,50 +5,46 @@
 // From test/wasm-api-tests/reflect.cc
 
 use crate::imports::strncmp;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_de2d};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::basic_string;
+use crate::lib::memory::{UniquePtrWasmCapiTestReflectTest, allocator, make_unique};
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::unreachable;
 use crate::src::codegen::signature::Signature;
-use crate::src::wasm::value_type::{ValueType, kWasmExternRef, kWasmF32, kWasmF64, kWasmFuncRef, kWasmI32, kWasmI64};
-use crate::src::wasm::wasm_constants::{kExternalMemory, kExternalTable};
+use crate::src::wasm::value_type::{ValueType, WASM_EXTERN_REF, WASM_F32, WASM_F64, WASM_FUNC_REF, WASM_I32, WASM_I64};
+use crate::src::wasm::wasm_constants::{EXTERNAL_MEMORY, EXTERNAL_TABLE};
 use crate::src::wasm::wasm_init_expr::WasmInitExpr;
-use crate::src::wasm::wasm_module::address_type;
+use crate::src::wasm::wasm_module::AddressType;
 use crate::src::wasm::wasm_module_builder::WasmModuleBuilder;
-use crate::src::wasm::wasm_opcodes::kExprUnreachable;
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmCapiTest;
+use crate::src::wasm::wasm_opcodes::EXPR_UNREACHABLE;
 use crate::test_::wasm_api_tests::wasm_api_test::WasmCapiTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, get_type_id_wasm_capi_test,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 use crate::third_party::wasm_api::wasm::{
-    ExportType, Extern, ExternType, Func, FuncType, GlobalType, MemoryType, Module, TableType, ValType, extern_kind,
-    mutability, val_kind, vec, vec_unique_ptr_ExportType_destroyer, vec_unique_ptr_Extern_destroyer,
-    vec_unique_ptr_ValType_destroyer,
+    ExportType, Extern, ExternKind, ExternType, Func, FuncType, GlobalType, MemoryType, Module, Mutability, TableType,
+    ValKind, ValType, VecExportType, VecExtern, VecValType, vec,
 };
 
-pub static kFuncName: rt::Global<*const i8> = rt::Global::new(c"func1".as_ptr());
+pub static FUNC_NAME: rt::Global<*const i8> = rt::Global::new(c"func1".as_ptr());
 
-pub static kGlobalName: rt::Global<*const i8> = rt::Global::new(c"global2".as_ptr());
+pub static GLOBAL_NAME: rt::Global<*const i8> = rt::Global::new(c"global2".as_ptr());
 
-pub static kTableName: rt::Global<*const i8> = rt::Global::new(c"table3".as_ptr());
+pub static TABLE_NAME: rt::Global<*const i8> = rt::Global::new(c"table3".as_ptr());
 
-pub static kMemoryName: rt::Global<*const i8> = rt::Global::new(c"memory4".as_ptr());
+pub static MEMORY_NAME: rt::Global<*const i8> = rt::Global::new(c"memory4".as_ptr());
 
-pub unsafe fn ExpectName(expected: *const i8, name: *const vec<i8>) {
+pub unsafe fn expect_name(expected: *const i8, name: *const vec<i8>) {
     let len: usize = rt::strlen(expected);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::Compare_usize_usize(
+        EqHelper::compare::<usize, usize>(
             &raw mut gtest_ar,
             c"len".as_ptr(),
             c"name.size()".as_ptr(),
@@ -58,45 +54,45 @@ pub unsafe fn ExpectName(expected: *const i8, name: *const vec<i8>) {
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_1, Message);
-                rt::temp!(t_3, AssertHelper);
-                Message::ctor(t_1.p());
-                let a_2 = t_1.live() as *const Message;
-                AssertHelper::ctor(
-                    t_3.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                     30,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_3.live(), a_2);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::Compare_i32_i32(
+        EqHelper::compare::<i32, i32>(
             &raw mut gtest_ar,
             c"0".as_ptr(),
             c"strncmp(expected, name.get(), len)".as_ptr(),
             &0,
-            &strncmp(expected, vec::<i8>::get_const(name), len),
+            &strncmp(expected, vec::<i8>::get(name), len),
         );
-        let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_4, Message);
-                rt::temp!(t_6, AssertHelper);
-                Message::ctor(t_4.p());
-                let a_5 = t_4.live() as *const Message;
-                AssertHelper::ctor(
-                    t_6.p(),
-                    TestPartResult::kNonFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
                     c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                     31,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_6.live(), a_5);
+                AssertHelper::assign(t_2.live(), a);
             }
         }
     }
@@ -104,725 +100,651 @@ pub unsafe fn ExpectName(expected: *const i8, name: *const vec<i8>) {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmCapiTest_Reflect_Test {
+pub struct WasmCapiTestReflectTest {
     pub base: WasmCapiTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmCapiTest_Reflect_Test_vtable {
-    pub destroy: unsafe fn(*mut WasmCapiTest_Reflect_Test),
-    pub delete: unsafe fn(*mut WasmCapiTest_Reflect_Test),
-    pub SetUp: unsafe fn(*mut WasmCapiTest_Reflect_Test),
-    pub TearDown: unsafe fn(*mut WasmCapiTest_Reflect_Test),
-    pub TestBody: unsafe fn(*mut WasmCapiTest_Reflect_Test),
-    pub Setup: unsafe fn(*mut WasmCapiTest_Reflect_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WasmCapiTest_Reflect_Test_VTABLE: rt::Const<(rt::VTable<WasmCapiTest_Reflect_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WasmCapiTest_Reflect_Test_vtable {
-            destroy: WasmCapiTest_Reflect_Test::dtor,
-            delete: |p0| unsafe {
-                WasmCapiTest_Reflect_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: WasmCapiTest_Reflect_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl WasmCapiTest_Reflect_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl WasmCapiTestReflectTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // Create a module exporting a function, a global, a table, and a memory.
-        let mut code: [u8; 1] = [kExprUnreachable as u8];
+        let mut code: [u8; 1] = [EXPR_UNREACHABLE as u8];
         let mut types: [ValueType; 6] = [
-            kWasmI32.to_ValueType(),
-            kWasmExternRef.base.to_ValueType(),
-            kWasmI32.to_ValueType(),
-            kWasmI64.to_ValueType(),
-            kWasmF32.to_ValueType(),
-            kWasmF64.to_ValueType(),
+            WASM_I32.to_value_type(),
+            WASM_EXTERN_REF.base.to_value_type(),
+            WASM_I32.to_value_type(),
+            WASM_I64.to_value_type(),
+            WASM_F32.to_value_type(),
+            WASM_F64.to_value_type(),
         ];
         let mut sig = Signature::<ValueType>::new(2, 4, &raw mut types as *const ValueType);
-        WasmCapiTest::AddExportedFunction(
+        WasmCapiTest::add_exported_function(
             this as *mut WasmCapiTest,
-            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*kFuncName.p()),
+            basic_string_view::<i8, CharTraitsI8>::from_s(*FUNC_NAME.p()),
             &raw mut code as *mut u8,
             size_of::<[u8; 1]>(),
             &raw mut sig,
         );
-        WasmModuleBuilder::AddExportedGlobal(
+        WasmModuleBuilder::add_exported_global(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            kWasmF64.to_ValueType(),
+            WASM_F64.to_value_type(),
             false,
-            WasmInitExpr::new_f64(0.0),
-            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*kGlobalName.p()),
+            WasmInitExpr::from_f64(0.0),
+            basic_string_view::<i8, CharTraitsI8>::from_s(*GLOBAL_NAME.p()),
         );
-        WasmModuleBuilder::AddTable_ValueType_u32_u32_AddressType(
+        WasmModuleBuilder::add_table_with_max_size(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            kWasmFuncRef.base.to_ValueType(),
+            WASM_FUNC_REF.base.to_value_type(),
             12,
             12,
-            address_type::kI32,
+            AddressType::I32,
         );
-        WasmModuleBuilder::AddExport_ImportExportKindCode(
+        WasmModuleBuilder::add_export_import_export_kind_code(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*kTableName.p()),
-            kExternalTable,
+            basic_string_view::<i8, CharTraitsI8>::from_s(*TABLE_NAME.p()),
+            EXTERNAL_TABLE,
             0,
         );
-        WasmModuleBuilder::AddMemory(WasmCapiTest::builder(this as *mut WasmCapiTest), 1);
-        WasmModuleBuilder::AddExport_ImportExportKindCode(
+        WasmModuleBuilder::add_memory(WasmCapiTest::builder(this as *mut WasmCapiTest), 1);
+        WasmModuleBuilder::add_export_import_export_kind_code(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*kMemoryName.p()),
-            kExternalMemory,
+            basic_string_view::<i8, CharTraitsI8>::from_s(*MEMORY_NAME.p()),
+            EXTERNAL_MEMORY,
             0,
         );
         let mut imports = rt::room!(vec<*mut Extern>);
-        vec::<*mut Extern>::wasm_make_uninitialized_usize_5e58d(&raw mut imports, 0);
+        vec::<*mut Extern>::make_uninitialized(&raw mut imports, 0);
         let _imports = rt::guard(&raw mut imports);
-        WasmCapiTest::Instantiate(this as *mut WasmCapiTest, &raw mut imports);
-        rt::local!(export_types, vec_unique_ptr_ExportType_destroyer);
-        Module::exports(export_types, WasmCapiTest::module(this as *mut WasmCapiTest));
-        let _export_types = rt::guard(export_types);
+        WasmCapiTest::instantiate(this as *mut WasmCapiTest, &raw mut imports);
+        rt::object!(VecExportType, export_types = Module::exports(WasmCapiTest::module(this as *mut WasmCapiTest)));
         let exports = WasmCapiTest::exports(this as *mut WasmCapiTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"exports.size()".as_ptr(),
                 c"export_types.size()".as_ptr(),
-                &vec_unique_ptr_Extern_destroyer::size(exports),
-                &vec_unique_ptr_ExportType_destroyer::size(export_types),
+                &VecExtern::size(exports),
+                &VecExportType::size(export_types),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                         57,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"4u".as_ptr(),
                 c"exports.size()".as_ptr(),
                 &4,
-                &vec_unique_ptr_Extern_destroyer::size(exports),
+                &VecExtern::size(exports),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                         58,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let mut i: usize = 0;
-        while i < vec_unique_ptr_Extern_destroyer::size(exports) {
-            let kind = Extern::kind(
-                (*vec_unique_ptr_Extern_destroyer::wasm_op_index_usize_const_964e9(exports, i)).op_arrow(),
-            );
-            let extern_type = ExportType::type_(
-                (*vec_unique_ptr_ExportType_destroyer::wasm_op_index_usize_9cb95(export_types, i)).op_arrow(),
-            );
+        while i < VecExtern::size(exports) {
+            let kind = Extern::kind((*VecExtern::index_const(exports, i)).arrow());
+            let extern_type = ExportType::type_((*VecExportType::index(export_types, i)).arrow());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
+                EqHelper::compare::<ExternKind, ExternKind>(
                     &raw mut gtest_ar,
                     c"kind".as_ptr(),
                     c"extern_type->kind()".as_ptr(),
                     &raw const kind,
                     &ExternType::kind(extern_type),
                 );
-                let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_7, Message);
-                        rt::temp!(t_9, AssertHelper);
-                        Message::ctor(t_7.p());
-                        let a_8 = t_7.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_9.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                             62,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_9.live(), a_8);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
-            if kind == extern_kind::FUNC {
-                ExpectName(
-                    *kFuncName.p(),
-                    ExportType::name(
-                        (*vec_unique_ptr_ExportType_destroyer::wasm_op_index_usize_9cb95(export_types, i)).op_arrow(),
-                    ),
-                );
+            if matches!(kind, ExternKind::FUNC) {
+                expect_name(*FUNC_NAME.p(), ExportType::name((*VecExportType::index(export_types, i)).arrow()));
                 let type_ = ExternType::func_const(extern_type);
                 let params = FuncType::params(type_);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_u32_usize(
+                    EqHelper::compare::<u32, usize>(
                         &raw mut gtest_ar,
                         c"4u".as_ptr(),
                         c"params.size()".as_ptr(),
                         &4,
-                        &vec_unique_ptr_ValType_destroyer::size(params),
+                        &VecValType::size(params),
                     );
-                    let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_10, Message);
-                            rt::temp!(t_12, AssertHelper);
-                            Message::ctor(t_10.p());
-                            let a_11 = t_10.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_12.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 67,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_12.live(), a_11);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
+                    EqHelper::compare::<ValKind, ValKind>(
                         &raw mut gtest_ar,
                         c"::wasm::ValKind::I32".as_ptr(),
                         c"params[0]->kind()".as_ptr(),
-                        &val_kind::I32,
-                        &ValType::kind(
-                            (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(params, 0)).op_arrow(),
-                        ),
+                        &ValKind::I32,
+                        &ValType::kind((*VecValType::index_const(params, 0)).arrow()),
                     );
-                    let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_13, Message);
-                            rt::temp!(t_15, AssertHelper);
-                            Message::ctor(t_13.p());
-                            let a_14 = t_13.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_15.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 68,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_15.live(), a_14);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
+                    EqHelper::compare::<ValKind, ValKind>(
                         &raw mut gtest_ar,
                         c"::wasm::ValKind::I64".as_ptr(),
                         c"params[1]->kind()".as_ptr(),
-                        &val_kind::I64,
-                        &ValType::kind(
-                            (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(params, 1)).op_arrow(),
-                        ),
+                        &ValKind::I64,
+                        &ValType::kind((*VecValType::index_const(params, 1)).arrow()),
                     );
-                    let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_16, Message);
-                            rt::temp!(t_18, AssertHelper);
-                            Message::ctor(t_16.p());
-                            let a_17 = t_16.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_18.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 69,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_18.live(), a_17);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
+                    EqHelper::compare::<ValKind, ValKind>(
                         &raw mut gtest_ar,
                         c"::wasm::ValKind::F32".as_ptr(),
                         c"params[2]->kind()".as_ptr(),
-                        &val_kind::F32,
-                        &ValType::kind(
-                            (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(params, 2)).op_arrow(),
-                        ),
+                        &ValKind::F32,
+                        &ValType::kind((*VecValType::index_const(params, 2)).arrow()),
                     );
-                    let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_19, Message);
-                            rt::temp!(t_21, AssertHelper);
-                            Message::ctor(t_19.p());
-                            let a_20 = t_19.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_21.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 70,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_21.live(), a_20);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
+                    EqHelper::compare::<ValKind, ValKind>(
                         &raw mut gtest_ar,
                         c"::wasm::ValKind::F64".as_ptr(),
                         c"params[3]->kind()".as_ptr(),
-                        &val_kind::F64,
-                        &ValType::kind(
-                            (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(params, 3)).op_arrow(),
-                        ),
+                        &ValKind::F64,
+                        &ValType::kind((*VecValType::index_const(params, 3)).arrow()),
                     );
-                    let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_22, Message);
-                            rt::temp!(t_24, AssertHelper);
-                            Message::ctor(t_22.p());
-                            let a_23 = t_22.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_24.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 71,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_24.live(), a_23);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 let results = FuncType::results(type_);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_u32_usize(
+                    EqHelper::compare::<u32, usize>(
                         &raw mut gtest_ar,
                         c"2u".as_ptr(),
                         c"results.size()".as_ptr(),
                         &2,
-                        &vec_unique_ptr_ValType_destroyer::size(results),
+                        &VecValType::size(results),
                     );
-                    let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_25, Message);
-                            rt::temp!(t_27, AssertHelper);
-                            Message::ctor(t_25.p());
-                            let a_26 = t_25.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_27.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 73,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_27.live(), a_26);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
+                    EqHelper::compare::<ValKind, ValKind>(
                         &raw mut gtest_ar,
                         c"::wasm::ValKind::I32".as_ptr(),
                         c"results[0]->kind()".as_ptr(),
-                        &val_kind::I32,
-                        &ValType::kind(
-                            (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(results, 0)).op_arrow(),
-                        ),
+                        &ValKind::I32,
+                        &ValType::kind((*VecValType::index_const(results, 0)).arrow()),
                     );
-                    let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_28, Message);
-                            rt::temp!(t_30, AssertHelper);
-                            Message::ctor(t_28.p());
-                            let a_29 = t_28.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_30.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 74,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_30.live(), a_29);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
+                    EqHelper::compare::<ValKind, ValKind>(
                         &raw mut gtest_ar,
                         c"::wasm::ValKind::EXTERNREF".as_ptr(),
                         c"results[1]->kind()".as_ptr(),
-                        &val_kind::EXTERNREF,
-                        &ValType::kind(
-                            (*vec_unique_ptr_ValType_destroyer::wasm_op_index_usize_const_964e9(results, 1)).op_arrow(),
-                        ),
+                        &ValKind::EXTERNREF,
+                        &ValType::kind((*VecValType::index_const(results, 1)).arrow()),
                     );
-                    let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_31, Message);
-                            rt::temp!(t_33, AssertHelper);
-                            Message::ctor(t_31.p());
-                            let a_32 = t_31.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_33.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 75,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_33.live(), a_32);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
-                let func = Extern::func(
-                    (*vec_unique_ptr_Extern_destroyer::wasm_op_index_usize_const_964e9(exports, i)).op_arrow(),
-                ) as *const Func;
+                let func = Extern::func((*VecExtern::index_const(exports, i)).arrow()) as *const Func;
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_u32_usize(
+                    EqHelper::compare::<u32, usize>(
                         &raw mut gtest_ar,
                         c"4u".as_ptr(),
                         c"func->param_arity()".as_ptr(),
                         &4,
                         &Func::param_arity(func),
                     );
-                    let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_34, Message);
-                            rt::temp!(t_36, AssertHelper);
-                            Message::ctor(t_34.p());
-                            let a_35 = t_34.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_36.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 78,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_36.live(), a_35);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_u32_usize(
+                    EqHelper::compare::<u32, usize>(
                         &raw mut gtest_ar,
                         c"2u".as_ptr(),
                         c"func->result_arity()".as_ptr(),
                         &2,
                         &Func::result_arity(func),
                     );
-                    let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_37, Message);
-                            rt::temp!(t_39, AssertHelper);
-                            Message::ctor(t_37.p());
-                            let a_38 = t_37.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_39.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 79,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_39.live(), a_38);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
-            } else if kind == extern_kind::GLOBAL {
-                ExpectName(
-                    *kGlobalName.p(),
-                    ExportType::name(
-                        (*vec_unique_ptr_ExportType_destroyer::wasm_op_index_usize_9cb95(export_types, i)).op_arrow(),
-                    ),
-                );
+            } else if matches!(kind, ExternKind::GLOBAL) {
+                expect_name(*GLOBAL_NAME.p(), ExportType::name((*VecExportType::index(export_types, i)).arrow()));
                 let type_ = ExternType::global_const(extern_type);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
+                    EqHelper::compare::<ValKind, ValKind>(
                         &raw mut gtest_ar,
                         c"::wasm::ValKind::F64".as_ptr(),
                         c"type->content()->kind()".as_ptr(),
-                        &val_kind::F64,
+                        &ValKind::F64,
                         &ValType::kind(GlobalType::content(type_)),
                     );
-                    let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_40, Message);
-                            rt::temp!(t_42, AssertHelper);
-                            Message::ctor(t_40.p());
-                            let a_41 = t_40.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_42.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 84,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_42.live(), a_41);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
+                    EqHelper::compare::<Mutability, Mutability>(
                         &raw mut gtest_ar,
                         c"::wasm::Mutability::CONST".as_ptr(),
                         c"type->mutability()".as_ptr(),
-                        &mutability::CONST,
+                        &Mutability::CONST,
                         &GlobalType::mutability(type_),
                     );
-                    let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_43, Message);
-                            rt::temp!(t_45, AssertHelper);
-                            Message::ctor(t_43.p());
-                            let a_44 = t_43.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_45.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 85,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_45.live(), a_44);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
-            } else if kind == extern_kind::TABLE {
-                ExpectName(
-                    *kTableName.p(),
-                    ExportType::name(
-                        (*vec_unique_ptr_ExportType_destroyer::wasm_op_index_usize_9cb95(export_types, i)).op_arrow(),
-                    ),
-                );
+            } else if matches!(kind, ExternKind::TABLE) {
+                expect_name(*TABLE_NAME.p(), ExportType::name((*VecExportType::index(export_types, i)).arrow()));
                 let type_ = ExternType::table_const(extern_type);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
+                    EqHelper::compare::<ValKind, ValKind>(
                         &raw mut gtest_ar,
                         c"::wasm::ValKind::FUNCREF".as_ptr(),
                         c"type->element()->kind()".as_ptr(),
-                        &val_kind::FUNCREF,
+                        &ValKind::FUNCREF,
                         &ValType::kind(TableType::element(type_)),
                     );
-                    let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_46, Message);
-                            rt::temp!(t_48, AssertHelper);
-                            Message::ctor(t_46.p());
-                            let a_47 = t_46.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_48.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 90,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_48.live(), a_47);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 let limits = *TableType::limits(type_);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_u32_u32(
+                    EqHelper::compare_u32(
                         &raw mut gtest_ar,
                         c"12u".as_ptr(),
                         c"limits.min".as_ptr(),
                         &12,
                         &raw const limits.min,
                     );
-                    let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_49, Message);
-                            rt::temp!(t_51, AssertHelper);
-                            Message::ctor(t_49.p());
-                            let a_50 = t_49.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_51.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 92,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_51.live(), a_50);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_u32_u32(
+                    EqHelper::compare_u32(
                         &raw mut gtest_ar,
                         c"12u".as_ptr(),
                         c"limits.max".as_ptr(),
                         &12,
                         &raw const limits.max,
                     );
-                    let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_52, Message);
-                            rt::temp!(t_54, AssertHelper);
-                            Message::ctor(t_52.p());
-                            let a_53 = t_52.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_54.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 93,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_54.live(), a_53);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
-            } else if kind == extern_kind::MEMORY {
-                ExpectName(
-                    *kMemoryName.p(),
-                    ExportType::name(
-                        (*vec_unique_ptr_ExportType_destroyer::wasm_op_index_usize_9cb95(export_types, i)).op_arrow(),
-                    ),
-                );
+            } else if matches!(kind, ExternKind::MEMORY) {
+                expect_name(*MEMORY_NAME.p(), ExportType::name((*VecExportType::index(export_types, i)).arrow()));
                 let type_ = ExternType::memory_const(extern_type);
                 let limits = *MemoryType::limits(type_);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_u32_u32(
+                    EqHelper::compare_u32(
                         &raw mut gtest_ar,
                         c"1u".as_ptr(),
                         c"limits.min".as_ptr(),
                         &1,
                         &raw const limits.min,
                     );
-                    let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_55, Message);
-                            rt::temp!(t_57, AssertHelper);
-                            Message::ctor(t_55.p());
-                            let a_56 = t_55.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_57.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 99,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_57.live(), a_56);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_u32_u32(
+                    EqHelper::compare_u32(
                         &raw mut gtest_ar,
                         c"std::numeric_limits<uint32_t>::max()".as_ptr(),
                         c"limits.max".as_ptr(),
                         &u32::MAX,
                         &raw const limits.max,
                     );
-                    let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
                         {
-                            rt::temp!(t_58, Message);
-                            rt::temp!(t_60, AssertHelper);
-                            Message::ctor(t_58.p());
-                            let a_59 = t_58.live() as *const Message;
-                            AssertHelper::ctor(
-                                t_60.p(),
-                                TestPartResult::kNonFatalFailure,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(
+                                t_2.p(),
+                                TestPartResultType::NonFatalFailure,
                                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                                 100,
                                 AssertionResult::failure_message(&raw const gtest_ar),
                             );
-                            AssertHelper::op_assign(t_60.live(), a_59);
+                            AssertHelper::assign(t_2.live(), a);
                         }
                     }
                 }
             } else {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
             i += 1;
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WasmCapiTest::ctor(this as *mut WasmCapiTest);
-        (*this).base.base.vptr = &raw const WasmCapiTest_Reflect_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static WasmCapiTest_Reflect_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_WasmCapiTest_Reflect_Test_test_info_() {
-    *WasmCapiTest_Reflect_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_de2d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrWasmCapiTestReflectTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Reflect".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -833,27 +755,62 @@ pub unsafe fn start_WasmCapiTest_Reflect_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_WasmCapiTest(),
-            SuiteApiResolver::<WasmCapiTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_wasm_capi_test(),
+            SuiteApiResolver::<WasmCapiTest>::get_set_up_case_or_suite(
                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                 36,
             ),
-            SuiteApiResolver::<WasmCapiTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WasmCapiTest>::get_tear_down_case_or_suite(
                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                 36,
             ),
-            unique_ptr_de2d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmCapiTest_Reflect_Test>>(TestFactoryImpl::<
-                    WasmCapiTest_Reflect_Test,
-                >::internal_new_3dfe0(
-                ));
+            UniquePtrWasmCapiTestReflectTest::release({
+                *t_4.p() =
+                    make_unique::<TestFactoryImplVtable<WasmCapiTestReflectTest>>(TestFactoryImplVtable::<
+                        WasmCapiTestReflectTest,
+                    >::new_wasm_capi_test_reflect_test(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl WasmCapiTest_Reflect_Test {
+impl WasmCapiTestReflectTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmCapiTest::dtor(this as *mut WasmCapiTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        WasmCapiTest::construct(this as *mut WasmCapiTest);
+        (*this).base.base.vptr = &raw const WASM_CAPI_TEST_REFLECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { WasmCapiTest::destroy(this as *mut WasmCapiTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WasmCapiTestReflectTestVtable {
+    pub destroy: unsafe fn(*mut WasmCapiTestReflectTest),
+    pub delete: unsafe fn(*mut WasmCapiTestReflectTest),
+    pub set_up: unsafe fn(*mut WasmCapiTestReflectTest),
+    pub tear_down: unsafe fn(*mut WasmCapiTestReflectTest),
+    pub test_body: unsafe fn(*mut WasmCapiTestReflectTest),
+    pub setup: unsafe fn(*mut WasmCapiTestReflectTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static WASM_CAPI_TEST_REFLECT_TEST_VTABLE: rt::Const<(rt::VTable<WasmCapiTestReflectTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WasmCapiTestReflectTestVtable {
+            destroy: WasmCapiTestReflectTest::destroy,
+            delete: |p0| unsafe {
+                WasmCapiTestReflectTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: WasmCapiTestReflectTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));

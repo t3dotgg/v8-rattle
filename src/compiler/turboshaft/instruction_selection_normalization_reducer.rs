@@ -4,24 +4,32 @@
 //
 // From src/compiler/turboshaft/instruction-selection-normalization-reducer.h
 
-use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::utility::swap_ref;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_46d9, Assembler_GraphVisitor_81c9,
-    Assembler_GraphVisitor_e513, EmitProjectionReducer, EmitProjectionReducer_1d91, GraphEmitter, GraphEmitter_002e,
-    GraphEmitter_2ebf, GraphEmitter_e6c1, ReducerBase, StackBottom,
+    AssemblerData, AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+    AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, AssemblerMaglevAssertTypesReducer,
+    AssemblerOpInterface, Construct, Destroy, EmitProjectionReducer,
+    EmitProjectionReducerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, Get,
+    GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer,
+    GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+    GraphEmitterMaglevAssertTypesReducer, ReducerBase,
 };
-use crate::src::compiler::turboshaft::index::{Any, ConstOrV_Word32_u32, Float, UntaggedUnion, V, Word, WordWithBits};
+use crate::src::compiler::turboshaft::index::{
+    Any, ConstOrVWord32, UntaggedUnion, UntaggedUnionFloat32, UntaggedUnionWord32, V, WordWithBits,
+};
 use crate::src::compiler::turboshaft::operations::{
-    ChangeOp, ComparisonOp, ComparisonOp_Kind, Operation, Simd128BinopOp_Kind, TaggedBitcastOp, TryChangeOp,
-    WordBinopOp, WordBinopOp_Kind, opcode, opcode_, word_binop_op_kind,
+    ChangeOp, ComparisonOp, ComparisonOpKind, OPERATION_T_OPCODE, Opcode, Operation, Simd128BinopOpKind,
+    TaggedBitcastOp, TryChangeOp, WordBinopOp, WordBinopOpKind,
 };
 use crate::src::compiler::turboshaft::representations::{RegisterRepresentation, WordRepresentation};
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::{UniformReducerAdapter, UniformReducerAdapter_3421};
-use crate::src::compiler::turboshaft::utils::{ShouldSkipOptimizationStep, op_eq, turboshaft_any_of_2aecf};
-use crate::src::compiler::turboshaft::value_numbering_reducer::{
-    ValueNumberingReducer, ValueNumberingReducer_584f, ValueNumberingReducer_5f26,
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
+    UniformReducerAdapter, UniformReducerAdapterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
 };
-use crate::src::copies::base::bits::WhichPowerOfTwo_isize;
+use crate::src::compiler::turboshaft::utils::{any_of, eq, should_skip_optimization_step};
+use crate::src::compiler::turboshaft::value_numbering_reducer::{
+    ValueNumberingReducerDeadCodeEliminationReducer, ValueNumberingReducerMaglevAssertTypesReducer,
+};
+use crate::src::copies::base::bits::which_power_of_two_isize;
 
 // InstructionSelectionNormalizationReducer performs some normalization of the
 // graph in order to simplify Instruction Selection. It should run only once,
@@ -52,142 +60,35 @@ pub struct InstructionSelectionNormalizationReducer<Next> {
     pub base: Next,
 }
 
-impl<T: Copy, U: Copy>
-    InstructionSelectionNormalizationReducer<
-        EmitProjectionReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>,
-    >
-{
+impl<T: Copy> InstructionSelectionNormalizationReducer<EmitProjectionReducer<T>> {
     #[inline]
-    pub unsafe fn turboshaft_dtor_bc2c9(this: *mut Self) {
-        EmitProjectionReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::turboshaft_dtor_1f635(this as *mut EmitProjectionReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>);
-    }
-}
-
-impl InstructionSelectionNormalizationReducer<EmitProjectionReducer_1d91> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_5a995(this: *mut Self) {
-        EmitProjectionReducer_1d91::turboshaft_ctor_9f9fe(this as *mut EmitProjectionReducer_1d91);
+    pub unsafe fn construct<U: Copy>(this: *mut Self)
+    where
+        T: Construct<U, (), (), (), (), ()>,
+    {
+        EmitProjectionReducer::<T>::construct::<U, ()>(this as *mut EmitProjectionReducer<T>);
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ReduceWordBinop_V_Word_V_Word_Kind_WordRepresentation_6d9e5(
-        this: *mut Self,
-        mut left: V<Word>,
-        mut right: V<Word>,
-        kind: WordBinopOp_Kind,
-        rep: WordRepresentation,
-    ) -> V<Word> {
-        // Putting constant on the right side.
-        if WordBinopOp::IsCommutative(kind) {
-            if !Self::turboshaft_IsSimpleConstant_V_Any_e2e53(this, V::<Any>::new_T::<Word>(right))
-                && Self::turboshaft_IsSimpleConstant_V_Any_e2e53(this, V::<Any>::new_T::<Word>(left))
-            {
-                __Cr_swap_T_T_41_4e003::<V<Word>>(&raw mut left, &raw mut right);
-            } else if !Self::turboshaft_IsComplexConstant_V_Any_84ac4(this, V::<Any>::new_T::<Word>(right))
-                && Self::turboshaft_IsComplexConstant_V_Any_84ac4(this, V::<Any>::new_T::<Word>(left))
-            {
-                __Cr_swap_T_T_41_4e003::<V<Word>>(&raw mut left, &raw mut right);
-            }
-        }
-        if op_eq(
-            kind,
-            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(&word_binop_op_kind::kAdd, &word_binop_op_kind::kSub),
-        ) && (*AssemblerOpInterface::<ReducerBase<GraphEmitter_e6c1>>::matcher(
-            &raw const (*Self::Asm::<Assembler_GraphVisitor_e513>(this))
-                .base_GraphVisitor_0378
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base,
-        ))
-        .MatchIntegralZero(V::<Any>::new_T::<Word>(right))
-        {
-            return left;
-        }
-        // Transforming multiplications by power of two constants into shifts
-        if kind == word_binop_op_kind::kMul {
-            let mut cst: isize = 0;
-            if (*AssemblerOpInterface::<ReducerBase<GraphEmitter_e6c1>>::matcher(
-                &raw const (*Self::Asm::<Assembler_GraphVisitor_e513>(this))
-                    .base_GraphVisitor_0378
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-            ))
-            .MatchPowerOfTwoWordConstant(V::<Any>::new_T::<Word>(right), &raw mut cst, rep)
-                && cst < rep.base.base.bit_width() as isize
-            {
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_e6c1>>::turboshaft_ShiftLeft_V_Word_ConstOrV_Word32_u32_WordRepresentation_5e51a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_e513>(this)).base_GraphVisitor_0378.base.base.base.base.base.base.base.base, left, ConstOrV_Word32_u32::new(WhichPowerOfTwo_isize(cst) as u32), rep);
-            }
-        }
-        V::<Word>::new_OpIndex(UniformReducerAdapter_3421::ReduceWordBinop_V_Word_V_Word_4ebd(
-            this as *mut UniformReducerAdapter_3421,
-            left,
-            right,
-            kind,
-            rep,
-        ))
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        T: Destroy,
+    {
+        EmitProjectionReducer::<T>::destroy(this as *mut EmitProjectionReducer<T>);
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ReduceComparison_V_Any_V_Any_Kind_RegisterRepresentation_1180e(
-        this: *mut Self,
-        mut left: V<Any>,
-        mut right: V<Any>,
-        kind: ComparisonOp_Kind,
-        rep: RegisterRepresentation,
-    ) -> V<WordWithBits<32>> {
-        if ComparisonOp::IsCommutative(kind) {
-            if !Self::turboshaft_IsSimpleConstant_V_Any_e2e53(this, right)
-                && Self::turboshaft_IsSimpleConstant_V_Any_e2e53(this, left)
-            {
-                __Cr_swap_T_T_41_4e003::<V<Any>>(&raw mut left, &raw mut right);
-            } else if !Self::turboshaft_IsComplexConstant_V_Any_84ac4(this, right)
-                && Self::turboshaft_IsComplexConstant_V_Any_84ac4(this, left)
-            {
-                __Cr_swap_T_T_41_4e003::<V<Any>>(&raw mut left, &raw mut right);
-            }
-        }
-        V::<WordWithBits<32>>::new_OpIndex(UniformReducerAdapter_3421::ReduceComparison_V_Any_V_Any_Kind_bce5(
-            this as *mut UniformReducerAdapter_3421,
-            left,
-            right,
-            kind,
-            rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceSimd128Binop_V_Simd128_V_Simd128_Kind_59143(
-        this: *mut Self,
-        left: V<WordWithBits<128>>,
-        right: V<WordWithBits<128>>,
-        kind: Simd128BinopOp_Kind,
-    ) -> V<WordWithBits<128>> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-        }
-        V::<WordWithBits<128>>::new_OpIndex(UniformReducerAdapter_3421::turboshaft_ReduceSimd128Binop_V_Simd128_V_Simd128_Kind_V_Simd128_V_Simd128_Kind_147_2ea9f(this as *mut UniformReducerAdapter_3421, left, right, kind))
+    pub unsafe fn asm<U: Copy>(this: *mut Self) -> *mut U {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut U
     }
 
     /// Return true if {index} is a literal ConsantOp.
     #[inline]
-    pub unsafe fn turboshaft_IsSimpleConstant_V_Any_e2e53(this: *mut Self, index: V<Any>) -> bool {
-        Operation::turboshaft_Is_const_1005_d8ecd::<{ opcode_ }>(Assembler_GraphVisitor_e513::Get(
-            Self::Asm::<Assembler_GraphVisitor_e513>(this),
-            index.base,
-        ))
+    pub unsafe fn is_simple_constant<U: Copy>(this: *mut Self, index: V<Any>) -> bool
+    where
+        U: Get,
+    {
+        Operation::is::<{ OPERATION_T_OPCODE as u8 }>(<U as Get>::get(Self::asm::<U>(this), index.base))
     }
 
     /// Return true if {index} is a ConstantOp or a (chain of) Change/Cast/Bitcast
@@ -195,300 +96,231 @@ impl InstructionSelectionNormalizationReducer<EmitProjectionReducer_1d91> {
     /// constant by the instruction selector, and as such should rather be on the
     /// right-hande side of commutative binops.
     #[inline]
-    pub unsafe fn turboshaft_IsComplexConstant_V_Any_84ac4(this: *mut Self, index: V<Any>) -> bool {
-        let op = Assembler_GraphVisitor_e513::Get(Self::Asm::<Assembler_GraphVisitor_e513>(this), index.base);
+    pub unsafe fn is_complex_constant<U: Copy>(this: *mut Self, index: V<Any>) -> bool
+    where
+        U: Get,
+    {
+        let op = <U as Get>::get(Self::asm::<U>(this), index.base);
         match (*op).opcode {
-            opcode::kConstant => true,
-            opcode::kChange => Self::turboshaft_IsComplexConstant_V_Any_84ac4(
+            Opcode::Constant => true,
+            Opcode::Change => Self::is_complex_constant::<U>(
                 this,
-                V::<Any>::new_T::<UntaggedUnion<Word, Float>>(ChangeOp::input::<UntaggedUnion<Word, Float>>(
-                    Operation::Cast_const::<ChangeOp>(op),
+                V::<Any>::from_v_untagged(ChangeOp::input::<UntaggedUnion<UntaggedUnionWord32, UntaggedUnionFloat32>>(
+                    Operation::cast_const::<ChangeOp>(op),
                 )),
             ),
-            opcode::kTaggedBitcast => Self::turboshaft_IsComplexConstant_V_Any_84ac4(
+            Opcode::TaggedBitcast => Self::is_complex_constant::<U>(
                 this,
-                V::<Any>::new_OpIndex(TaggedBitcastOp::input(Operation::Cast_const::<TaggedBitcastOp>(op))),
+                V::<Any>::from_op_index(TaggedBitcastOp::input(Operation::cast_const::<TaggedBitcastOp>(op))),
             ),
-            opcode::kTryChange => Self::turboshaft_IsComplexConstant_V_Any_84ac4(
+            Opcode::TryChange => Self::is_complex_constant::<U>(
                 this,
-                V::<Any>::new_T::<Float>(TryChangeOp::input(Operation::Cast_const::<TryChangeOp>(op))),
+                V::<Any>::from_v_float(TryChangeOp::input(Operation::cast_const::<TryChangeOp>(op))),
             ),
             _ => false,
         }
     }
 }
 
-impl InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducer_584f>> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_0d76e(this: *mut Self) {
-        EmitProjectionReducer::<ValueNumberingReducer_584f>::turboshaft_ctor_a7a30(
-            this as *mut EmitProjectionReducer<ValueNumberingReducer_584f>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceWordBinop_V_Word_V_Word_Kind_WordRepresentation_44212(
-        this: *mut Self,
-        mut left: V<Word>,
-        mut right: V<Word>,
-        kind: WordBinopOp_Kind,
-        rep: WordRepresentation,
-    ) -> V<Word> {
-        // Putting constant on the right side.
-        if WordBinopOp::IsCommutative(kind) {
-            if !Self::turboshaft_IsSimpleConstant_V_Any_838e4(this, V::<Any>::new_T::<Word>(right))
-                && Self::turboshaft_IsSimpleConstant_V_Any_838e4(this, V::<Any>::new_T::<Word>(left))
-            {
-                __Cr_swap_T_T_41_4e003::<V<Word>>(&raw mut left, &raw mut right);
-            } else if !Self::turboshaft_IsComplexConstant_V_Any_d9cba(this, V::<Any>::new_T::<Word>(right))
-                && Self::turboshaft_IsComplexConstant_V_Any_d9cba(this, V::<Any>::new_T::<Word>(left))
-            {
-                __Cr_swap_T_T_41_4e003::<V<Word>>(&raw mut left, &raw mut right);
-            }
-        }
-        if op_eq(
-            kind,
-            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(&word_binop_op_kind::kAdd, &word_binop_op_kind::kSub),
-        ) && (*AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::matcher(
-            &raw const (*Self::Asm::<Assembler_GraphVisitor_81c9>(this))
-                .base_GraphVisitor_0735
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base,
-        ))
-        .MatchIntegralZero(V::<Any>::new_T::<Word>(right))
-        {
-            return left;
-        }
-        // Transforming multiplications by power of two constants into shifts
-        if kind == word_binop_op_kind::kMul {
-            let mut cst: isize = 0;
-            if (*AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::matcher(
-                &raw const (*Self::Asm::<Assembler_GraphVisitor_81c9>(this))
-                    .base_GraphVisitor_0735
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-            ))
-            .MatchPowerOfTwoWordConstant(V::<Any>::new_T::<Word>(right), &raw mut cst, rep)
-                && cst < rep.base.base.bit_width() as isize
-            {
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ShiftLeft_V_Word_ConstOrV_Word32_u32_WordRepresentation_76639(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, left, ConstOrV_Word32_u32::new(WhichPowerOfTwo_isize(cst) as u32), rep);
-            }
-        }
-        V::<Word>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_584f>::ReduceWordBinop_V_Word_V_Word_b513(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_584f>,
-            left,
-            right,
-            kind,
-            rep,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceComparison_V_Any_V_Any_Kind_RegisterRepresentation_dbb8e(
-        this: *mut Self,
-        mut left: V<Any>,
-        mut right: V<Any>,
-        kind: ComparisonOp_Kind,
-        rep: RegisterRepresentation,
-    ) -> V<WordWithBits<32>> {
-        if ComparisonOp::IsCommutative(kind) {
-            if !Self::turboshaft_IsSimpleConstant_V_Any_838e4(this, right)
-                && Self::turboshaft_IsSimpleConstant_V_Any_838e4(this, left)
-            {
-                __Cr_swap_T_T_41_4e003::<V<Any>>(&raw mut left, &raw mut right);
-            } else if !Self::turboshaft_IsComplexConstant_V_Any_d9cba(this, right)
-                && Self::turboshaft_IsComplexConstant_V_Any_d9cba(this, left)
-            {
-                __Cr_swap_T_T_41_4e003::<V<Any>>(&raw mut left, &raw mut right);
-            }
-        }
-        V::<WordWithBits<32>>::new_OpIndex(
-            UniformReducerAdapter::<ValueNumberingReducer_584f>::ReduceComparison_V_Any_V_Any_Kind_4fa8(
-                this as *mut UniformReducerAdapter<ValueNumberingReducer_584f>,
-                left,
-                right,
-                kind,
-                rep,
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceSimd128Binop_V_Simd128_V_Simd128_Kind_fba03(
-        this: *mut Self,
-        left: V<WordWithBits<128>>,
-        right: V<WordWithBits<128>>,
-        kind: Simd128BinopOp_Kind,
-    ) -> V<WordWithBits<128>> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-        }
-        V::<WordWithBits<128>>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_584f>::turboshaft_ReduceSimd128Binop_V_Simd128_V_Simd128_Kind_V_Simd128_V_Simd128_Kind_147_95d4e(this as *mut UniformReducerAdapter<ValueNumberingReducer_584f>, left, right, kind))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_IsSimpleConstant_V_Any_838e4(this: *mut Self, index: V<Any>) -> bool {
-        Operation::turboshaft_Is_const_1005_d8ecd::<{ opcode_ }>(Assembler_GraphVisitor_81c9::Get(
-            Self::Asm::<Assembler_GraphVisitor_81c9>(this),
-            index.base,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_IsComplexConstant_V_Any_d9cba(this: *mut Self, index: V<Any>) -> bool {
-        let op = Assembler_GraphVisitor_81c9::Get(Self::Asm::<Assembler_GraphVisitor_81c9>(this), index.base);
-        match (*op).opcode {
-            opcode::kConstant => true,
-            opcode::kChange => Self::turboshaft_IsComplexConstant_V_Any_d9cba(
-                this,
-                V::<Any>::new_T::<UntaggedUnion<Word, Float>>(ChangeOp::input::<UntaggedUnion<Word, Float>>(
-                    Operation::Cast_const::<ChangeOp>(op),
-                )),
-            ),
-            opcode::kTaggedBitcast => Self::turboshaft_IsComplexConstant_V_Any_d9cba(
-                this,
-                V::<Any>::new_OpIndex(TaggedBitcastOp::input(Operation::Cast_const::<TaggedBitcastOp>(op))),
-            ),
-            opcode::kTryChange => Self::turboshaft_IsComplexConstant_V_Any_d9cba(
-                this,
-                V::<Any>::new_T::<Float>(TryChangeOp::input(Operation::Cast_const::<TryChangeOp>(op))),
-            ),
-            _ => false,
-        }
+impl<T: Copy, U: Copy> Construct<U, (), (), (), (), ()>
+    for InstructionSelectionNormalizationReducer<EmitProjectionReducer<T>>
+where
+    T: Construct<U, (), (), (), (), ()>,
+{
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) {
+        InstructionSelectionNormalizationReducer::<EmitProjectionReducer<T>>::construct::<U>(this)
     }
 }
 
-impl<T: Copy, U: Copy>
+impl<T: Copy> Destroy for InstructionSelectionNormalizationReducer<EmitProjectionReducer<T>>
+where
+    T: Destroy,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) {
+        InstructionSelectionNormalizationReducer::<EmitProjectionReducer<T>>::destroy(this)
+    }
+}
+
+impl
     InstructionSelectionNormalizationReducer<
-        EmitProjectionReducer<
-            ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>,
-        >,
+        EmitProjectionReducerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
     >
 {
     #[inline]
-    pub unsafe fn turboshaft_dtor_506fb(this: *mut Self) {
-        EmitProjectionReducer::<
-            ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>,
-        >::turboshaft_dtor_73c71(
-            this as *mut EmitProjectionReducer<
-                ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>,
-            >,
-        );
-    }
-}
-
-impl InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducer_5f26>> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_043b0(this: *mut Self) {
-        EmitProjectionReducer::<ValueNumberingReducer_5f26>::turboshaft_ctor_234cb(
-            this as *mut EmitProjectionReducer<ValueNumberingReducer_5f26>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceWordBinop_V_Word_V_Word_Kind_WordRepresentation_5d2d3(
+    pub unsafe fn reduce_word_binop(
         this: *mut Self,
-        mut left: V<Word>,
-        mut right: V<Word>,
-        kind: WordBinopOp_Kind,
+        mut left: V<UntaggedUnionWord32>,
+        mut right: V<UntaggedUnionWord32>,
+        kind: WordBinopOpKind,
         rep: WordRepresentation,
-    ) -> V<Word> {
+    ) -> V<UntaggedUnionWord32> {
         // Putting constant on the right side.
-        if WordBinopOp::IsCommutative(kind) {
-            if !Self::turboshaft_IsSimpleConstant_V_Any_879d3(this, V::<Any>::new_T::<Word>(right))
-                && Self::turboshaft_IsSimpleConstant_V_Any_879d3(this, V::<Any>::new_T::<Word>(left))
+        if WordBinopOp::is_commutative_with_kind(kind) {
+            if !Self::is_simple_constant::<
+                AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            >(this, V::<Any>::from_v(right))
+                && Self::is_simple_constant::<
+                    AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+                >(this, V::<Any>::from_v(left))
             {
-                __Cr_swap_T_T_41_4e003::<V<Word>>(&raw mut left, &raw mut right);
-            } else if !Self::turboshaft_IsComplexConstant_V_Any_9a65a(this, V::<Any>::new_T::<Word>(right))
-                && Self::turboshaft_IsComplexConstant_V_Any_9a65a(this, V::<Any>::new_T::<Word>(left))
+                swap_ref::<V<UntaggedUnionWord32>>(&raw mut left, &raw mut right);
+            } else if !Self::is_complex_constant::<
+                AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            >(this, V::<Any>::from_v(right))
+                && Self::is_complex_constant::<
+                    AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+                >(this, V::<Any>::from_v(left))
             {
-                __Cr_swap_T_T_41_4e003::<V<Word>>(&raw mut left, &raw mut right);
+                swap_ref::<V<UntaggedUnionWord32>>(&raw mut left, &raw mut right);
             }
         }
-        if op_eq(
-            kind,
-            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(&word_binop_op_kind::kAdd, &word_binop_op_kind::kSub),
-        ) && (*AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::matcher(
-            &raw const (*Self::Asm::<Assembler_GraphVisitor_46d9>(this))
-                .base_GraphVisitor_d752
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base,
-        ))
-        .MatchIntegralZero(V::<Any>::new_T::<Word>(right))
+        if eq::<WordBinopOpKind>(kind, any_of::<WordBinopOpKind>::new(&WordBinopOpKind::Add, &WordBinopOpKind::Sub))
+            && (*AssemblerOpInterface::<
+                ReducerBase<GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>,
+            >::matcher(
+                &raw mut (*Self::asm::<AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>(
+                    this,
+                ))
+                .base_reducer_stack
+                    as *const AssemblerOpInterface<
+                        ReducerBase<GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>,
+                    >,
+            ))
+            .match_integral_zero(V::<Any>::from_v(right))
         {
             return left;
         }
         // Transforming multiplications by power of two constants into shifts
-        if kind == word_binop_op_kind::kMul {
+        if matches!(kind, WordBinopOpKind::Mul) {
             let mut cst: isize = 0;
-            if (*AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::matcher(
-                &raw const (*Self::Asm::<Assembler_GraphVisitor_46d9>(this))
-                    .base_GraphVisitor_d752
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
+            if (*AssemblerOpInterface::<
+                ReducerBase<GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>,
+            >::matcher(
+                &raw mut (*Self::asm::<AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>(
+                    this,
+                ))
+                .base_reducer_stack
+                    as *const AssemblerOpInterface<
+                        ReducerBase<GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>,
+                    >,
             ))
-            .MatchPowerOfTwoWordConstant(V::<Any>::new_T::<Word>(right), &raw mut cst, rep)
+            .match_power_of_two_word_constant(V::<Any>::from_v(right), &raw mut cst, rep)
                 && cst < rep.base.base.bit_width() as isize
             {
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ShiftLeft_V_Word_ConstOrV_Word32_u32_WordRepresentation_0a0b2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, left, ConstOrV_Word32_u32::new(WhichPowerOfTwo_isize(cst) as u32), rep);
+                return AssemblerOpInterface::<
+                    ReducerBase<GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>,
+                >::shift_left(
+                    &raw mut (*Self::asm::<
+                        AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+                    >(this))
+                    .base_reducer_stack
+                        as *mut AssemblerOpInterface<
+                            ReducerBase<
+                                GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+                            >,
+                        >,
+                    left,
+                    ConstOrVWord32::new(which_power_of_two_isize(cst) as u32),
+                    rep,
+                );
             }
         }
-        V::<Word>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_5f26>::ReduceWordBinop_V_Word_V_Word_a997(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_5f26>,
+        V::from_op_index(UniformReducerAdapterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer::reduce_word_binop::<V<UntaggedUnionWord32>, EmitProjectionReducerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, ()>(this as *mut UniformReducerAdapterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, left, right, kind, rep))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_comparison(
+        this: *mut Self,
+        mut left: V<Any>,
+        mut right: V<Any>,
+        kind: ComparisonOpKind,
+        rep: RegisterRepresentation,
+    ) -> V<WordWithBits<32>> {
+        if ComparisonOp::is_commutative(kind) {
+            if !Self::is_simple_constant::<
+                AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            >(this, right)
+                && Self::is_simple_constant::<
+                    AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+                >(this, left)
+            {
+                swap_ref::<V<Any>>(&raw mut left, &raw mut right);
+            } else if !Self::is_complex_constant::<
+                AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            >(this, right)
+                && Self::is_complex_constant::<
+                    AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+                >(this, left)
+            {
+                swap_ref::<V<Any>>(&raw mut left, &raw mut right);
+            }
+        }
+        V::from_op_index(UniformReducerAdapterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer::reduce_comparison::<V<Any>, RegisterRepresentation, EmitProjectionReducerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, ()>(this as *mut UniformReducerAdapterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, left, right, kind, rep))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_simd128_binop(
+        this: *mut Self,
+        left: V<WordWithBits<128>>,
+        right: V<WordWithBits<128>>,
+        kind: Simd128BinopOpKind,
+    ) -> V<WordWithBits<128>> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+        }
+        V::from_op_index(UniformReducerAdapterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer::reduce_simd128_binop::<V<WordWithBits<128>>, EmitProjectionReducerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, (), (), (), (), (), ()>(this as *mut UniformReducerAdapterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, left, right, kind))
+    }
+}
+
+impl InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducerDeadCodeEliminationReducer>> {
+    #[inline]
+    pub unsafe fn reduce_word_binop(
+        this: *mut Self,
+        mut left: V<UntaggedUnionWord32>,
+        mut right: V<UntaggedUnionWord32>,
+        kind: WordBinopOpKind,
+        rep: WordRepresentation,
+    ) -> V<UntaggedUnionWord32> {
+        // Putting constant on the right side.
+        if WordBinopOp::is_commutative_with_kind(kind) {
+            if !Self::is_simple_constant::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(
+                this,
+                V::<Any>::from_v(right),
+            ) && Self::is_simple_constant::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(
+                this,
+                V::<Any>::from_v(left),
+            ) {
+                swap_ref::<V<UntaggedUnionWord32>>(&raw mut left, &raw mut right);
+            } else if !Self::is_complex_constant::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(
+                this,
+                V::<Any>::from_v(right),
+            ) && Self::is_complex_constant::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(
+                this,
+                V::<Any>::from_v(left),
+            ) {
+                swap_ref::<V<UntaggedUnionWord32>>(&raw mut left, &raw mut right);
+            }
+        }
+        if eq::<WordBinopOpKind>(kind, any_of::<WordBinopOpKind>::new(&WordBinopOpKind::Add, &WordBinopOpKind::Sub)) && (*AssemblerOpInterface::<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>::matcher(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack as *const AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>)).match_integral_zero(V::<Any>::from_v(right)) {
+            return left;
+        }
+        // Transforming multiplications by power of two constants into shifts
+        if matches!(kind, WordBinopOpKind::Mul) {
+            let mut cst: isize = 0;
+            if (*AssemblerOpInterface::<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>::matcher(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack as *const AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>)).match_power_of_two_word_constant(V::<Any>::from_v(right), &raw mut cst, rep) && cst < rep.base.base.bit_width() as isize {
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>::shift_left_dead_code_elimination_reducer(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>, left, ConstOrVWord32::new(which_power_of_two_isize(cst) as u32), rep);
+            }
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerDeadCodeEliminationReducer>::reduce_word_binop::<
+            V<UntaggedUnionWord32>,
+            EmitProjectionReducer<ValueNumberingReducerDeadCodeEliminationReducer>,
+            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+        >(
+            this as *mut UniformReducerAdapter<ValueNumberingReducerDeadCodeEliminationReducer>,
             left,
             right,
             kind,
@@ -497,85 +329,306 @@ impl InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberi
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ReduceComparison_V_Any_V_Any_Kind_RegisterRepresentation_d94f9(
+    pub unsafe fn reduce_comparison(
         this: *mut Self,
         mut left: V<Any>,
         mut right: V<Any>,
-        kind: ComparisonOp_Kind,
+        kind: ComparisonOpKind,
         rep: RegisterRepresentation,
     ) -> V<WordWithBits<32>> {
-        if ComparisonOp::IsCommutative(kind) {
-            if !Self::turboshaft_IsSimpleConstant_V_Any_879d3(this, right)
-                && Self::turboshaft_IsSimpleConstant_V_Any_879d3(this, left)
+        if ComparisonOp::is_commutative(kind) {
+            if !Self::is_simple_constant::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this, right)
+                && Self::is_simple_constant::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this, left)
             {
-                __Cr_swap_T_T_41_4e003::<V<Any>>(&raw mut left, &raw mut right);
-            } else if !Self::turboshaft_IsComplexConstant_V_Any_9a65a(this, right)
-                && Self::turboshaft_IsComplexConstant_V_Any_9a65a(this, left)
-            {
-                __Cr_swap_T_T_41_4e003::<V<Any>>(&raw mut left, &raw mut right);
+                swap_ref::<V<Any>>(&raw mut left, &raw mut right);
+            } else if !Self::is_complex_constant::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(
+                this, right,
+            ) && Self::is_complex_constant::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(
+                this, left,
+            ) {
+                swap_ref::<V<Any>>(&raw mut left, &raw mut right);
             }
         }
-        V::<WordWithBits<32>>::new_OpIndex(
-            UniformReducerAdapter::<ValueNumberingReducer_5f26>::ReduceComparison_V_Any_V_Any_Kind_9d29(
-                this as *mut UniformReducerAdapter<ValueNumberingReducer_5f26>,
-                left,
-                right,
-                kind,
-                rep,
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceSimd128Binop_V_Simd128_V_Simd128_Kind_d0e6c(
-        this: *mut Self,
-        left: V<WordWithBits<128>>,
-        right: V<WordWithBits<128>>,
-        kind: Simd128BinopOp_Kind,
-    ) -> V<WordWithBits<128>> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-        }
-        V::<WordWithBits<128>>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_5f26>::turboshaft_ReduceSimd128Binop_V_Simd128_V_Simd128_Kind_V_Simd128_V_Simd128_Kind_147_b0931(this as *mut UniformReducerAdapter<ValueNumberingReducer_5f26>, left, right, kind))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_IsSimpleConstant_V_Any_879d3(this: *mut Self, index: V<Any>) -> bool {
-        Operation::turboshaft_Is_const_1005_d8ecd::<{ opcode_ }>(Assembler_GraphVisitor_46d9::Get(
-            Self::Asm::<Assembler_GraphVisitor_46d9>(this),
-            index.base,
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerDeadCodeEliminationReducer>::reduce_comparison::<
+            V<Any>,
+            RegisterRepresentation,
+            EmitProjectionReducer<ValueNumberingReducerDeadCodeEliminationReducer>,
+            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+        >(
+            this as *mut UniformReducerAdapter<ValueNumberingReducerDeadCodeEliminationReducer>,
+            left,
+            right,
+            kind,
+            rep,
         ))
     }
 
     #[inline]
-    pub unsafe fn turboshaft_IsComplexConstant_V_Any_9a65a(this: *mut Self, index: V<Any>) -> bool {
-        let op = Assembler_GraphVisitor_46d9::Get(Self::Asm::<Assembler_GraphVisitor_46d9>(this), index.base);
-        match (*op).opcode {
-            opcode::kConstant => true,
-            opcode::kChange => Self::turboshaft_IsComplexConstant_V_Any_9a65a(
-                this,
-                V::<Any>::new_T::<UntaggedUnion<Word, Float>>(ChangeOp::input::<UntaggedUnion<Word, Float>>(
-                    Operation::Cast_const::<ChangeOp>(op),
-                )),
-            ),
-            opcode::kTaggedBitcast => Self::turboshaft_IsComplexConstant_V_Any_9a65a(
-                this,
-                V::<Any>::new_OpIndex(TaggedBitcastOp::input(Operation::Cast_const::<TaggedBitcastOp>(op))),
-            ),
-            opcode::kTryChange => Self::turboshaft_IsComplexConstant_V_Any_9a65a(
-                this,
-                V::<Any>::new_T::<Float>(TryChangeOp::input(Operation::Cast_const::<TryChangeOp>(op))),
-            ),
-            _ => false,
+    pub unsafe fn reduce_simd128_binop(
+        this: *mut Self,
+        left: V<WordWithBits<128>>,
+        right: V<WordWithBits<128>>,
+        kind: Simd128BinopOpKind,
+    ) -> V<WordWithBits<128>> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
         }
+        V::from_op_index(
+            UniformReducerAdapter::<ValueNumberingReducerDeadCodeEliminationReducer>::reduce_simd128_binop::<
+                V<WordWithBits<128>>,
+                EmitProjectionReducer<ValueNumberingReducerDeadCodeEliminationReducer>,
+                AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+                GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer,
+                (),
+                (),
+                (),
+                ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
+            >(
+                this as *mut UniformReducerAdapter<ValueNumberingReducerDeadCodeEliminationReducer>, left, right, kind
+            ),
+        )
     }
 }
 
-impl<T: Copy> InstructionSelectionNormalizationReducer<EmitProjectionReducer<T>> {
+impl InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducerMaglevAssertTypesReducer>> {
     #[inline]
-    pub unsafe fn Asm<U: Copy>(this: *mut Self) -> *mut U {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut U
+    pub unsafe fn reduce_word_binop(
+        this: *mut Self,
+        mut left: V<UntaggedUnionWord32>,
+        mut right: V<UntaggedUnionWord32>,
+        kind: WordBinopOpKind,
+        rep: WordRepresentation,
+    ) -> V<UntaggedUnionWord32> {
+        // Putting constant on the right side.
+        if WordBinopOp::is_commutative_with_kind(kind) {
+            if !Self::is_simple_constant::<AssemblerMaglevAssertTypesReducer>(this, V::<Any>::from_v(right))
+                && Self::is_simple_constant::<AssemblerMaglevAssertTypesReducer>(this, V::<Any>::from_v(left))
+            {
+                swap_ref::<V<UntaggedUnionWord32>>(&raw mut left, &raw mut right);
+            } else if !Self::is_complex_constant::<AssemblerMaglevAssertTypesReducer>(this, V::<Any>::from_v(right))
+                && Self::is_complex_constant::<AssemblerMaglevAssertTypesReducer>(this, V::<Any>::from_v(left))
+            {
+                swap_ref::<V<UntaggedUnionWord32>>(&raw mut left, &raw mut right);
+            }
+        }
+        if eq::<WordBinopOpKind>(kind, any_of::<WordBinopOpKind>::new(&WordBinopOpKind::Add, &WordBinopOpKind::Sub))
+            && (*AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::matcher(
+                &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack
+                    as *const AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+            ))
+            .match_integral_zero(V::<Any>::from_v(right))
+        {
+            return left;
+        }
+        // Transforming multiplications by power of two constants into shifts
+        if matches!(kind, WordBinopOpKind::Mul) {
+            let mut cst: isize = 0;
+            if (*AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::matcher(
+                &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack
+                    as *const AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+            ))
+            .match_power_of_two_word_constant(V::<Any>::from_v(right), &raw mut cst, rep)
+                && cst < rep.base.base.bit_width() as isize
+            {
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::shift_left(
+                    &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+                    left,
+                    ConstOrVWord32::new(which_power_of_two_isize(cst) as u32),
+                    rep,
+                );
+            }
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerMaglevAssertTypesReducer>::reduce_word_binop::<
+            V<UntaggedUnionWord32>,
+            EmitProjectionReducer<ValueNumberingReducerMaglevAssertTypesReducer>,
+            AssemblerMaglevAssertTypesReducer,
+        >(
+            this as *mut UniformReducerAdapter<ValueNumberingReducerMaglevAssertTypesReducer>,
+            left,
+            right,
+            kind,
+            rep,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_comparison(
+        this: *mut Self,
+        mut left: V<Any>,
+        mut right: V<Any>,
+        kind: ComparisonOpKind,
+        rep: RegisterRepresentation,
+    ) -> V<WordWithBits<32>> {
+        if ComparisonOp::is_commutative(kind) {
+            if !Self::is_simple_constant::<AssemblerMaglevAssertTypesReducer>(this, right)
+                && Self::is_simple_constant::<AssemblerMaglevAssertTypesReducer>(this, left)
+            {
+                swap_ref::<V<Any>>(&raw mut left, &raw mut right);
+            } else if !Self::is_complex_constant::<AssemblerMaglevAssertTypesReducer>(this, right)
+                && Self::is_complex_constant::<AssemblerMaglevAssertTypesReducer>(this, left)
+            {
+                swap_ref::<V<Any>>(&raw mut left, &raw mut right);
+            }
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerMaglevAssertTypesReducer>::reduce_comparison::<
+            V<Any>,
+            RegisterRepresentation,
+            EmitProjectionReducer<ValueNumberingReducerMaglevAssertTypesReducer>,
+            AssemblerMaglevAssertTypesReducer,
+        >(
+            this as *mut UniformReducerAdapter<ValueNumberingReducerMaglevAssertTypesReducer>,
+            left,
+            right,
+            kind,
+            rep,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_simd128_binop(
+        this: *mut Self,
+        left: V<WordWithBits<128>>,
+        right: V<WordWithBits<128>>,
+        kind: Simd128BinopOpKind,
+    ) -> V<WordWithBits<128>> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+        }
+        V::from_op_index(
+            UniformReducerAdapter::<ValueNumberingReducerMaglevAssertTypesReducer>::reduce_simd128_binop::<
+                V<WordWithBits<128>>,
+                EmitProjectionReducer<ValueNumberingReducerMaglevAssertTypesReducer>,
+                AssemblerMaglevAssertTypesReducer,
+                GraphEmitterMaglevAssertTypesReducer,
+                (),
+                (),
+                (),
+                ReducerBase<GraphEmitterMaglevAssertTypesReducer>,
+            >(
+                this as *mut UniformReducerAdapter<ValueNumberingReducerMaglevAssertTypesReducer>, left, right, kind
+            ),
+        )
+    }
+}
+
+pub trait ReduceWordBinop: Sized {
+    unsafe fn reduce_word_binop(
+        this: *mut Self,
+        left: V<UntaggedUnionWord32>,
+        right: V<UntaggedUnionWord32>,
+        kind: WordBinopOpKind,
+        rep: WordRepresentation,
+    ) -> V<UntaggedUnionWord32>;
+}
+
+impl ReduceWordBinop
+    for InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducerDeadCodeEliminationReducer>>
+{
+    #[inline(always)]
+    unsafe fn reduce_word_binop(
+        this: *mut Self,
+        left: V<UntaggedUnionWord32>,
+        right: V<UntaggedUnionWord32>,
+        kind: WordBinopOpKind,
+        rep: WordRepresentation,
+    ) -> V<UntaggedUnionWord32> {
+        InstructionSelectionNormalizationReducer::<EmitProjectionReducer<ValueNumberingReducerDeadCodeEliminationReducer>>::reduce_word_binop(this, left, right, kind, rep)
+    }
+}
+
+impl ReduceWordBinop
+    for InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducerMaglevAssertTypesReducer>>
+{
+    #[inline(always)]
+    unsafe fn reduce_word_binop(
+        this: *mut Self,
+        left: V<UntaggedUnionWord32>,
+        right: V<UntaggedUnionWord32>,
+        kind: WordBinopOpKind,
+        rep: WordRepresentation,
+    ) -> V<UntaggedUnionWord32> {
+        InstructionSelectionNormalizationReducer::<EmitProjectionReducer<ValueNumberingReducerMaglevAssertTypesReducer>>::reduce_word_binop(this, left, right, kind, rep)
+    }
+}
+
+pub trait ReduceComparison: Sized {
+    unsafe fn reduce_comparison(
+        this: *mut Self,
+        left: V<Any>,
+        right: V<Any>,
+        kind: ComparisonOpKind,
+        rep: RegisterRepresentation,
+    ) -> V<WordWithBits<32>>;
+}
+
+impl ReduceComparison
+    for InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducerDeadCodeEliminationReducer>>
+{
+    #[inline(always)]
+    unsafe fn reduce_comparison(
+        this: *mut Self,
+        left: V<Any>,
+        right: V<Any>,
+        kind: ComparisonOpKind,
+        rep: RegisterRepresentation,
+    ) -> V<WordWithBits<32>> {
+        InstructionSelectionNormalizationReducer::<EmitProjectionReducer<ValueNumberingReducerDeadCodeEliminationReducer>>::reduce_comparison(this, left, right, kind, rep)
+    }
+}
+
+impl ReduceComparison
+    for InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducerMaglevAssertTypesReducer>>
+{
+    #[inline(always)]
+    unsafe fn reduce_comparison(
+        this: *mut Self,
+        left: V<Any>,
+        right: V<Any>,
+        kind: ComparisonOpKind,
+        rep: RegisterRepresentation,
+    ) -> V<WordWithBits<32>> {
+        InstructionSelectionNormalizationReducer::<EmitProjectionReducer<ValueNumberingReducerMaglevAssertTypesReducer>>::reduce_comparison(this, left, right, kind, rep)
+    }
+}
+
+pub trait ReduceSimd128Binop: Sized {
+    unsafe fn reduce_simd128_binop(
+        this: *mut Self,
+        left: V<WordWithBits<128>>,
+        right: V<WordWithBits<128>>,
+        kind: Simd128BinopOpKind,
+    ) -> V<WordWithBits<128>>;
+}
+
+impl ReduceSimd128Binop
+    for InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducerDeadCodeEliminationReducer>>
+{
+    #[inline(always)]
+    unsafe fn reduce_simd128_binop(
+        this: *mut Self,
+        left: V<WordWithBits<128>>,
+        right: V<WordWithBits<128>>,
+        kind: Simd128BinopOpKind,
+    ) -> V<WordWithBits<128>> {
+        InstructionSelectionNormalizationReducer::<EmitProjectionReducer<ValueNumberingReducerDeadCodeEliminationReducer>>::reduce_simd128_binop(this, left, right, kind)
+    }
+}
+
+impl ReduceSimd128Binop
+    for InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducerMaglevAssertTypesReducer>>
+{
+    #[inline(always)]
+    unsafe fn reduce_simd128_binop(
+        this: *mut Self,
+        left: V<WordWithBits<128>>,
+        right: V<WordWithBits<128>>,
+        kind: Simd128BinopOpKind,
+    ) -> V<WordWithBits<128>> {
+        InstructionSelectionNormalizationReducer::<EmitProjectionReducer<ValueNumberingReducerMaglevAssertTypesReducer>>::reduce_simd128_binop(this, left, right, kind)
     }
 }

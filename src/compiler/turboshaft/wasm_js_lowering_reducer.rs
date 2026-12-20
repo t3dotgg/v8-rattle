@@ -7,30 +7,31 @@
 use crate::opaque::{CanThrowTag, LazyDeoptOnThrowTag};
 use crate::src::base::flags::Flags;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::vector::base_Vector_d161b;
+use crate::src::base::vector::ConstVector;
 use crate::src::codegen::source_position::SourcePosition;
-use crate::src::common::globals::{branch_hint, stub_call_mode};
+use crate::src::common::globals::{BranchHint, StubCallMode};
 use crate::src::compiler::common_operator::TrapId;
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
 use crate::src::compiler::frame_states::FrameStateInfo;
 use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::linkage::CallDescriptor;
-use crate::src::compiler::operator::Operator;
+use crate::src::compiler::operator::OperatorProperty;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_GraphVisitor_46d9,
-    ConditionWithHint, GraphEmitter_2ebf, ReducerBase,
+    AssemblerData, AssemblerMaglevAssertTypesReducer, AssemblerOpInterface, ConditionWithHint, Construct,
+    ControlFlowHelperIfState, Destroy, GraphEmitterMaglevAssertTypesReducer, ReducerBase,
 };
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
-use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer_4b8e;
+use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducerMaglevAssertTypesReducer;
 use crate::src::compiler::turboshaft::graph::Graph;
 use crate::src::compiler::turboshaft::index::{
-    CallTarget, ConstOrV_Word32_u32, EagerFrameState, LazyFrameState, None_, OpIndex, OptionalV, V, WordWithBits,
+    Any, ConstOrVWord32, EagerFrameState, LazyFrameState, None_, OpIndex, OptionalV, UntaggedUnion,
+    UntaggedUnionWord64, V, WordWithBits,
 };
 use crate::src::compiler::turboshaft::load_store_simplification_reducer::LoadStoreSimplificationReducer;
 use crate::src::compiler::turboshaft::operations::{FrameStateOp, OpEffects, Operation, OperationT, TSCallDescriptor};
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable;
-use crate::src::compiler::wasm_graph_assembler::GetBuiltinCallDescriptor;
+use crate::src::compiler::wasm_graph_assembler::get_builtin_call_descriptor;
 use crate::src::execution::isolate::Isolate;
 use crate::src::utils::utils::BytecodeOffset;
 use crate::src::zone::zone::Zone;
@@ -38,50 +39,53 @@ use crate::src::zone::zone::Zone;
 /// This reducer is part of the JavaScript pipeline and contains lowering of
 /// wasm nodes (from inlined wasm functions).
 ///
-/// The reducer replaces all TrapIf nodes with a conditional goto to deferred
+/// The reducer replaces all trap_if nodes with a conditional goto to deferred
 /// code containing a call to the trap builtin.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmJSLoweringReducer_a4ab {
-    pub base: LoadStoreSimplificationReducer<DuplicationOptimizationReducer_4b8e>,
-    pub isolate_: *mut Isolate,
-    pub source_positions_: *mut SourcePositionTable,
+pub struct WasmJSLoweringReducer {
+    pub base: LoadStoreSimplificationReducer<DuplicationOptimizationReducerMaglevAssertTypesReducer>,
+    pub isolate: *mut Isolate,
+    pub source_positions: *mut SourcePositionTable,
 }
 
-impl WasmJSLoweringReducer_a4ab {
+impl WasmJSLoweringReducer {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        LoadStoreSimplificationReducer::<DuplicationOptimizationReducer_4b8e>::turboshaft_ctor_cb315(
-            this as *mut LoadStoreSimplificationReducer<DuplicationOptimizationReducer_4b8e>,
+    pub unsafe fn construct(this: *mut Self) {
+        LoadStoreSimplificationReducer::<DuplicationOptimizationReducerMaglevAssertTypesReducer>::construct::<
+            AssemblerMaglevAssertTypesReducer,
+            (),
+            AssemblerMaglevAssertTypesReducer,
+        >(this as *mut LoadStoreSimplificationReducer<DuplicationOptimizationReducerMaglevAssertTypesReducer>);
+        (*this).isolate = PipelineData::isolate(AssemblerMaglevAssertTypesReducer::data(Self::asm(this)));
+        (*this).source_positions =
+            PipelineData::source_positions(AssemblerMaglevAssertTypesReducer::data(Self::asm(this)));
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        LoadStoreSimplificationReducer::<DuplicationOptimizationReducerMaglevAssertTypesReducer>::destroy(
+            this as *mut LoadStoreSimplificationReducer<DuplicationOptimizationReducerMaglevAssertTypesReducer>,
         );
-        (*this).isolate_ = PipelineData::isolate(Assembler_GraphVisitor_46d9::data(Self::Asm(this)));
-        (*this).source_positions_ = PipelineData::source_positions(Assembler_GraphVisitor_46d9::data(Self::Asm(this)));
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        LoadStoreSimplificationReducer::<DuplicationOptimizationReducer_4b8e>::turboshaft_dtor_6fc57(
-            this as *mut LoadStoreSimplificationReducer<DuplicationOptimizationReducer_4b8e>,
-        );
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerMaglevAssertTypesReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerMaglevAssertTypesReducer
     }
 
     #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_46d9 {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_46d9
-    }
-
-    #[inline]
-    pub unsafe fn ReduceWasmTrap(
+    pub unsafe fn reduce_wasm_trap(
         this: *mut Self,
         frame_state: OptionalV<EagerFrameState>,
         trap_id: TrapId,
     ) -> V<None_> {
-        Self::LowerWasmTrap(this, frame_state, trap_id);
-        V::<None_>::Invalid()
+        Self::lower_wasm_trap(this, frame_state, trap_id);
+        V::invalid()
     }
 
     #[inline]
-    pub unsafe fn ReduceTrapIf(
+    pub unsafe fn reduce_trap_if(
         this: *mut Self,
         condition: V<WordWithBits<32>>,
         frame_state: OptionalV<EagerFrameState>,
@@ -89,130 +93,117 @@ impl WasmJSLoweringReducer_a4ab {
         trap_id: TrapId,
     ) -> V<None_> {
         let should_trap: V<WordWithBits<32>> = if negated {
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a15a(&raw mut (*Self::Asm(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(condition), ConstOrV_Word32_u32::new(0))
+            AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::word32_equal(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+                ConstOrVWord32::from_v(condition),
+                ConstOrVWord32::new(0),
+            )
         } else {
             condition
         };
         {
-            let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_2ebf>>);
+            let mut state = rt::room!(ControlFlowHelperIfState<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>);
             let mut iteration: i32 = 0;
             let mut bound = false as i32;
             while iteration < 3 {
                 if iteration == 2 {
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_87b5b(&raw mut (*Self::Asm(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
+                    AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::control_flow_helper_end_if_maglev_assert_types_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>, &raw mut state);
                 } else if iteration == 0
                     && {
-                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_12648(&raw mut (*Self::Asm(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(should_trap, branch_hint::kFalse), &raw mut state) as i32;
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::control_flow_helper_bind_if(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>, ConditionWithHint::new(should_trap, BranchHint::False), &raw mut state) as i32;
                         bound
                     } != 0
                 {
-                    Self::LowerWasmTrap(this, frame_state, trap_id);
+                    Self::lower_wasm_trap(this, frame_state, trap_id);
                 }
                 if bound != 0 {
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6dce8(&raw mut (*Self::Asm(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
+                    AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::control_flow_helper_finish_if_block_maglev_assert_types_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>, &raw mut state);
                 }
                 bound = false as i32;
                 iteration += 1;
             }
         }
-        V::<None_>::Invalid()
+        V::invalid()
     }
 
     #[inline]
-    pub unsafe fn LowerWasmTrap(this: *mut Self, frame_state: OptionalV<EagerFrameState>, trap_id: TrapId) {
-        // All WasmTrap nodes in JS need to have a FrameState.
+    pub unsafe fn lower_wasm_trap(this: *mut Self, frame_state: OptionalV<EagerFrameState>, trap_id: TrapId) {
+        // All wasm_trap nodes in JS need to have a FrameState.
         let trap = trap_id;
         let needs_frame_state = true;
-        let tf_descriptor = GetBuiltinCallDescriptor(
+        let tf_descriptor = get_builtin_call_descriptor(
             trap,
-            Assembler_GraphVisitor_46d9::graph_zone(Self::Asm(this)),
-            stub_call_mode::kCallBuiltinPointer,
+            AssemblerMaglevAssertTypesReducer::graph_zone(Self::asm(this)),
+            StubCallMode::CallBuiltinPointer,
             needs_frame_state,
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
         ) as *const CallDescriptor;
-        let ts_descriptor = TSCallDescriptor::Create(
+        let ts_descriptor = TSCallDescriptor::create(
             tf_descriptor,
-            StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
-            Assembler_GraphVisitor_46d9::graph_zone(Self::Asm(this)),
+            StrongAlias::<CanThrowTag, bool>::from_move(true),
+            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            AssemblerMaglevAssertTypesReducer::graph_zone(Self::asm(this)),
             std::ptr::null::<JSWasmCallParameters>(),
         );
-        let new_frame_state = Self::CreateFrameStateForStackTrace(this, frame_state.value());
-        let call_target = AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_NumberConstant_f64_5ed8e(
-            &raw mut (*Self::Asm(this))
-                .base_GraphVisitor_d752
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base,
-            trap as f64,
-        )
-        .base;
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Call_AnyOrNone_V_CallTarget_OptionalV_LazyFrameState_Vector_co_8ec0e(&raw mut (*Self::Asm(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(call_target), OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(new_frame_state), base_Vector_d161b::<OpIndex>::new(), ts_descriptor, OpEffects::new().CanCallAnything());
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Unreachable_1fc23(
-            &raw mut (*Self::Asm(this))
-                .base_GraphVisitor_d752
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base,
+        let new_frame_state = Self::create_frame_state_for_stack_trace(this, frame_state.value());
+        let call_target =
+            AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::number_constant_f64::<()>(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+                trap as f64,
+            )
+            .base;
+        AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::call_lazy_frame_state::<
+            UntaggedUnion<Any, None_>,
+        >(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+            V::<UntaggedUnionWord64>::from_op_index(call_target),
+            OptionalV::<LazyFrameState>::from_v(new_frame_state),
+            ConstVector::<OpIndex>::new(),
+            ts_descriptor,
+            OpEffects::new().can_call_anything(),
+        );
+        AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::unreachable(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
         ); // The trap builtin never returns.
     }
 
     #[inline]
-    pub unsafe fn CreateFrameStateForStackTrace(this: *mut Self, frame_state: V<EagerFrameState>) -> V<LazyFrameState> {
+    pub unsafe fn create_frame_state_for_stack_trace(
+        this: *mut Self,
+        frame_state: V<EagerFrameState>,
+    ) -> V<LazyFrameState> {
         // TODO(dmercadier, dlehmann): Since this frame state is only used for stack
         // trace capturing and unwinding (as execution never resumes here), we could
         // optimize this to construct a simpler frame state (e.g., with empty/dead
         // locals) rather than copying all inputs from the original frame state.
         // Create new FrameState with the correct source position (the position of
         // the trap location).
-        let frame_state_op = Operation::Cast::<FrameStateOp>(Graph::Get(
-            Assembler_GraphVisitor_46d9::output_graph(Self::Asm(this)),
+        let frame_state_op = Operation::cast::<FrameStateOp>(Graph::get_mut(
+            AssemblerMaglevAssertTypesReducer::output_graph(Self::asm(this)),
             frame_state.base,
         )) as *const FrameStateOp;
         let data = (*frame_state_op).data;
         let info = (*data).frame_state_info;
-        let origin = Assembler_GraphVisitor_46d9::current_operation_origin(Self::Asm(this));
-        let offset = (*GrowingOpIndexSidetable::<SourcePosition>::turboshaft_op_index_OpIndex_const_67144(
-            Graph::source_positions_const(Assembler_GraphVisitor_46d9::input_graph(Self::Asm(this))),
+        let origin = AssemblerMaglevAssertTypesReducer::current_operation_origin(Self::asm(this));
+        let offset = (*GrowingOpIndexSidetable::<SourcePosition>::index_const(
+            Graph::source_positions(AssemblerMaglevAssertTypesReducer::input_graph(Self::asm(this))),
             origin.base,
         ))
-        .ScriptOffset();
-        let new_info = Zone::internal_New_T_102_41a51::<FrameStateInfo>(
-            Assembler_GraphVisitor_46d9::graph_zone(Self::Asm(this)),
+        .script_offset();
+        let new_info = Zone::make::<FrameStateInfo>(
+            AssemblerMaglevAssertTypesReducer::graph_zone(Self::asm(this)),
             FrameStateInfo::new(
                 BytecodeOffset::new(offset),
                 FrameStateInfo::state_combine(info),
                 FrameStateInfo::function_info(info),
             ),
         ) as *const FrameStateInfo;
-        let new_data = Zone::internal_New_T_102_41a51::<FrameStateData>(
-            Assembler_GraphVisitor_46d9::graph_zone(Self::Asm(this)),
+        let new_data = Zone::make::<FrameStateData>(
+            AssemblerMaglevAssertTypesReducer::graph_zone(Self::asm(this)),
             FrameStateData {
                 frame_state_info: new_info,
                 instructions: (*data).instructions,
@@ -220,6 +211,22 @@ impl WasmJSLoweringReducer_a4ab {
                 int_operands: (*data).int_operands,
             },
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_FrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_5f5df::<LazyFrameState>(&raw mut (*Self::Asm(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(frame_state_op as *const OperationT<FrameStateOp>), (*frame_state_op).inlined, new_data)
+        AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::frame_state_lazy_frame_state(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+            OperationT::<FrameStateOp>::inputs_const(frame_state_op as *const OperationT<FrameStateOp>),
+            (*frame_state_op).inlined,
+            new_data,
+        )
     }
+}
+
+impl Construct<(), (), (), (), (), ()> for WasmJSLoweringReducer {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { WasmJSLoweringReducer::construct(this) }
+}
+
+impl Destroy for WasmJSLoweringReducer {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { WasmJSLoweringReducer::destroy(this) }
 }

@@ -21,12 +21,8 @@ size_t rt_early_malloc_usable_size(void *);
 __attribute__((visibility("hidden"))) void *rt_heap[6] = {
     (void *)rt_early_malloc, (void *)rt_early_free, (void *)rt_early_calloc, (void *)rt_early_realloc, (void *)rt_early_rt_aligned, (void *)rt_early_malloc_usable_size,
 };
-static uintptr_t (*begin_thread)(void); // thread.rs
-void **rt_heap_functions(uintptr_t (*begin)(void)) {
-    begin_thread = begin;
-    return rt_heap;
-}
-void rt_thread_begins(uintptr_t (*prepare)(void), size_t stack_size); // thread.c
+void **rt_heap_functions(void) { return rt_heap; }
+void rt_thread_begins(size_t stack_size); // thread.c
 
 void *rt_aligned(size_t size, size_t align);
 
@@ -75,7 +71,7 @@ static int begins(void) {
     static __thread int is_beginning;
     if (rt_heap[0] == (void *)rt_early_malloc || is_beginning) return 0;
     is_beginning = 1;
-    rt_thread_begins(begin_thread, 0);
+    rt_thread_begins(0);
     is_beginning = 0;
     return 1;
 }

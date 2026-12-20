@@ -12,53 +12,57 @@
 //===----------------------------------------------------------------------===//
 //
 // From third_party/llvm-libc/src/src/__support/math/sin.h
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits_f64, FPRepSem_2_FPBits_f64, FPStorage};
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{exact_add_1_f64, quick_mult_27};
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add_128, quick_mul_128};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
+    FPBitsF64, FPRepSemIEEE754Binary64, FPStorage, FPType,
+};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
+    exact_add_fast2_sum, quick_mult_number_pair,
+};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add_128, quick_mul};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt;
 use crate::third_party::llvm_libc::src::src::__support::math::range_reduction_double_common::{
     LargeRangeReduction, SIN_K_PI_OVER_128_F128, range_reduction_small, range_reduction_small_f128,
 };
 use crate::third_party::llvm_libc::src::src::__support::math::range_reduction_double_fma::SIN_K_PI_OVER_128;
-use crate::third_party::llvm_libc::src::src::__support::math::sincos_eval::{sincos_eval, sincos_eval_DyadicFloat_128_ref};
-use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
+use crate::third_party::llvm_libc::src::src::__support::math::sincos_eval::{sincos_eval, sincos_eval_dyadic_float};
+use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 
 #[inline]
 pub unsafe fn sin_accurate(x: f64, x_e: u16, k: u32, range_reduction_large: *const LargeRangeReduction) -> f64 {
-    rt::local!(u_f128, DyadicFloat<128, 2>);
-    DyadicFloat::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(u_f128);
-    rt::local!(sin_u, DyadicFloat<128, 2>);
-    DyadicFloat::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(sin_u);
-    rt::local!(cos_u, DyadicFloat<128, 2>);
-    DyadicFloat::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(cos_u);
-    if (x_e as i32) < FPStorage::<2, usize>::internal_EXP_BIAS_a0991 + 16 {
+    rt::local!(DyadicFloat<128, 2>, u_f128 = DyadicFloat::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>());
+    rt::local!(DyadicFloat<128, 2>, sin_u = DyadicFloat::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>());
+    rt::local!(DyadicFloat<128, 2>, cos_u = DyadicFloat::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>());
+    if (x_e as i32) < FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS + 16 {
         *u_f128 = range_reduction_small_f128(x);
     } else {
         *u_f128 = LargeRangeReduction::accurate(range_reduction_large);
     }
-    sincos_eval_DyadicFloat_128_ref(u_f128, sin_u, cos_u);
-    let get_sin_k = sin_accurate_Lambda { _empty: 0 };
+    sincos_eval_dyadic_float(u_f128, sin_u, cos_u);
+    let get_sin_k = SinAccurateClosure { _empty: 0 };
     // cos(k * pi/128) = sin(k * pi/128 + pi/2) = sin((k + 64) * pi/128).
-    let sin_k_f128 = sin_accurate_Lambda::call(&raw const get_sin_k, k);
-    let cos_k_f128 = sin_accurate_Lambda::call(&raw const get_sin_k, k.wrapping_add(64));
+    let sin_k_f128 = SinAccurateClosure::call(&raw const get_sin_k, k);
+    let cos_k_f128 = SinAccurateClosure::call(&raw const get_sin_k, k.wrapping_add(64));
     // sin(x) = sin(k * pi/128 + u)
     //        = sin(u) * cos(k*pi/128) + cos(u) * sin(k*pi/128)
-    let r = quick_add_128(quick_mul_128(&raw const sin_k_f128, cos_u), quick_mul_128(&raw const cos_k_f128, sin_u));
+    let r = quick_add_128(
+        quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const sin_k_f128, cos_u),
+        quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const cos_k_f128, sin_u),
+    );
     // TODO: Add assertion if Ziv's accuracy tests fail in debug mode.
     // https://github.com/llvm/llvm-project/issues/96452.
 
-    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r)
+    DyadicFloat::<128, 2>::to_f64(&raw const r)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct sin_accurate_Lambda {
+pub struct SinAccurateClosure {
     pub _empty: u8,
 }
 
-impl sin_accurate_Lambda {
+impl SinAccurateClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, kk: u32) -> DyadicFloat<128, 2> {
         let idx: u32 = if (kk & 64) != 0 { 64 - (kk & 63) } else { kk & 63 };
@@ -72,17 +76,17 @@ impl sin_accurate_Lambda {
 
 #[inline]
 pub unsafe fn sin(x: f64) -> f64 {
-    let xbits = FPBits_f64::new_f64_0(x);
+    let xbits = FPBitsF64::new(x);
     let x_e = xbits.base.get_biased_exponent();
-    let mut y = NumberPair_f64::new();
+    let mut y = NumberPair::new();
     let mut range_reduction_large = LargeRangeReduction::new();
     // |x| < 2^16
     let k: u32;
-    if (x_e as i32) < FPStorage::<2, usize>::internal_EXP_BIAS_a0991 + 16 {
+    if (x_e as i32) < FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS + 16 {
         // |x| < 2^-4
-        if (x_e as i32) < FPStorage::<2, usize>::internal_EXP_BIAS_a0991 - 4 {
+        if (x_e as i32) < FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS - 4 {
             // |x| < 2^-26, |sin(x) - x| < ulp(x)/2.
-            if (x_e as i32) < FPStorage::<2, usize>::internal_EXP_BIAS_a0991 - 26 {
+            if (x_e as i32) < FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS - 26 {
                 // Signed zeros.
                 if x == 0.0 {
                     // Make sure it works with FTZ/DAZ.
@@ -100,8 +104,8 @@ pub unsafe fn sin(x: f64) -> f64 {
             // 0x1.3c2e...p-69
             // > P;
             let x_sq = x * x;
-            let c0 = multiply_add(x_sq, (*sin_COEFFS.p())[1], (*sin_COEFFS.p())[0]);
-            let c1 = multiply_add(x_sq, (*sin_COEFFS.p())[3], (*sin_COEFFS.p())[2]);
+            let c0 = multiply_add(x_sq, (*SIN_COEFFS.p())[1], (*SIN_COEFFS.p())[0]);
+            let c1 = multiply_add(x_sq, (*SIN_COEFFS.p())[3], (*SIN_COEFFS.p())[2]);
             let x4 = x_sq * x_sq;
             let x3 = x * x_sq;
             let r_lo = multiply_add(x4, c1, c0) * x3;
@@ -122,35 +126,35 @@ pub unsafe fn sin(x: f64) -> f64 {
         }
     } else {
         // Inf or NaN
-        if x_e as i32 > 2 * FPStorage::<2, usize>::internal_EXP_BIAS_a0991 {
+        if x_e as i32 > 2 * FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS {
             // sin(+-Inf) = NaN
             if xbits.base.base.is_signaling_nan() {
-                return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
+                return FPBitsF64::get_val(&FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0));
             }
             if xbits.base.get_mantissa() == 0 {}
-            return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
+            return FPBitsF64::get_val(&FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0));
         }
         // Large range reduction.
         k = LargeRangeReduction::fast(&raw mut range_reduction_large, x, &raw mut y);
     }
-    let mut sin_y = NumberPair_f64::new();
-    let mut cos_y = NumberPair_f64::new();
+    let mut sin_y = NumberPair::new();
+    let mut cos_y = NumberPair::new();
     let err = sincos_eval(y, &raw mut sin_y, &raw mut cos_y);
     // Fast look up version, but needs 256-entry table.
     // cos(k * pi/128) = sin(k * pi/128 + pi/2) = sin((k + 64) * pi/128).
-    let sin_k = *(SIN_K_PI_OVER_128.p() as *const NumberPair_f64).offset((k & 255) as isize);
-    let cos_k = *(SIN_K_PI_OVER_128.p() as *const NumberPair_f64).offset((k.wrapping_add(64) & 255) as isize);
+    let sin_k = *(SIN_K_PI_OVER_128.p() as *const NumberPair).offset((k & 255) as isize);
+    let cos_k = *(SIN_K_PI_OVER_128.p() as *const NumberPair).offset((k.wrapping_add(64) & 255) as isize);
     // After range reduction, k = round(x * 128 / pi) and y = x - k * (pi / 128).
     // So k is an integer and -pi / 256 <= y <= pi / 256.
     // Then sin(x) = sin((k * pi/128 + y)
     //             = sin(y) * cos(k*pi/128) + cos(y) * sin(k*pi/128)
-    let sin_k_cos_y = quick_mult_27(cos_y, sin_k);
-    let cos_k_sin_y = quick_mult_27(sin_y, cos_k);
+    let sin_k_cos_y = quick_mult_number_pair(cos_y, sin_k);
+    let cos_k_sin_y = quick_mult_number_pair(sin_y, cos_k);
     // When k != 0 mod 128,
     //   |sin( k * pi/128 )| > pi/128 - epsilon > |y| >= |sin(y)|,
     // and cos(y) > 1 - pi/128.  So we can use Fast2Sum for the addition:
     //   sin(y) * cos(k*pi/128) + cos(y) * sin(k*pi/128).
-    let mut rr = exact_add_1_f64(sin_k_cos_y.hi, cos_k_sin_y.hi);
+    let mut rr = exact_add_fast2_sum(sin_k_cos_y.hi, cos_k_sin_y.hi);
     rr.lo += sin_k_cos_y.lo + cos_k_sin_y.lo;
     // Accurate test and pass for correctly rounded implementation.
 
@@ -174,5 +178,5 @@ pub unsafe fn sin(x: f64) -> f64 {
 /// > dirtyinfnorm((sin(x) - x*P)/sin(x), [-2^-4, 2^-4]);
 /// 0x1.3c2e...p-69
 /// > P;
-pub static sin_COEFFS: rt::Const<[f64; 4]> =
+pub static SIN_COEFFS: rt::Const<[f64; 4]> =
     rt::Const::new([-0.16666666666666666, 0.008333333333320677, -0.00019841269299313875, 2.7549179097726733e-06]);

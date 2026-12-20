@@ -5,9 +5,1230 @@
 //
 // From src/compiler/opcodes.cc, src/compiler/opcodes.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::src::base::address_region::PrintOpcode;
 
-pub static kMnemonics: rt::Const<[*const i8; 1038]> = rt::Const::new([
+/// Declare an enumeration with all the opcodes at all levels so that they
+/// can be globally, uniquely numbered.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IrOpcode {
+    pub _empty: u8,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IrOpcodeValue {
+    Start,
+    Loop,
+    Branch,
+    Switch,
+    IfTrue,
+    IfFalse,
+    IfSuccess,
+    IfException,
+    IfValue,
+    IfDefault,
+    Merge,
+    Deoptimize,
+    DeoptimizeIf,
+    DeoptimizeUnless,
+    Assert,
+    TrapIf,
+    TrapUnless,
+    Return,
+    TailCall,
+    Terminate,
+    Throw,
+    End,
+    ExternalConstant,
+    NumberConstant,
+    PointerConstant,
+    HeapConstant,
+    TrustedHeapConstant,
+    Int32Constant,
+    Int64Constant,
+    TaggedIndexConstant,
+    Float32Constant,
+    Float64Constant,
+    CompressedHeapConstant,
+    RelocatableInt32Constant,
+    RelocatableInt64Constant,
+    Select,
+    Phi,
+    EffectPhi,
+    InductionVariablePhi,
+    Checkpoint,
+    BeginRegion,
+    FinishRegion,
+    FrameState,
+    StateValues,
+    TypedStateValues,
+    ArgumentsElementsState,
+    ArgumentsLengthState,
+    ObjectState,
+    ObjectId,
+    TypedObjectState,
+    Call,
+    Parameter,
+    OsrValue,
+    LoopExit,
+    LoopExitValue,
+    LoopExitEffect,
+    Projection,
+    Retain,
+    MapGuard,
+    TypeGuard,
+    EnterMachineGraph,
+    ExitMachineGraph,
+    Unreachable,
+    DeadValue,
+    Dead,
+    Plug,
+    SLVerifierHint,
+    MajorGCForCompilerTesting,
+    LoadTrustedPointer,
+    StaticAssert,
+    ChangeTaggedSignedToInt32,
+    ChangeTaggedSignedToInt64,
+    ChangeTaggedToInt32,
+    ChangeTaggedToInt64,
+    ChangeTaggedToUint32,
+    ChangeTaggedToFloat64,
+    ChangeTaggedToTaggedSigned,
+    ChangeTaggedToTaggedPointer,
+    ChangeSmiOrHoleToFloat64,
+    ChangeNumberOrHoleToFloat64,
+    ChangeInt31ToTaggedSigned,
+    ChangeInt32ToTagged,
+    ChangeInt64ToTagged,
+    ChangeUint32ToTagged,
+    ChangeUint64ToTagged,
+    ChangeFloat64ToTagged,
+    ChangeFloat64ToTaggedPointer,
+    ChangeFloat64OrUndefinedToTagged,
+    ChangeTaggedToBit,
+    ChangeBitToTagged,
+    ChangeInt64ToBigInt,
+    ChangeUint64ToBigInt,
+    TruncateBigIntToWord64,
+    TruncateNumberOrOddballToWord32,
+    TruncateSmiOrHoleToWord32,
+    TruncateNumberOrOddballOrHoleToWord32,
+    TruncateTaggedToFloat64,
+    TruncateTaggedToFloat64PreserveUndefined,
+    TruncateTaggedToBit,
+    TruncateTaggedPointerToBit,
+    CheckedInt32Add,
+    CheckedInt32Sub,
+    CheckedInt32Div,
+    CheckedInt32Mod,
+    CheckedUint32Div,
+    CheckedUint32Mod,
+    CheckedInt32Mul,
+    CheckedInt64Add,
+    CheckedAdditiveSafeIntegerAdd,
+    CheckedAdditiveSafeIntegerSub,
+    CheckedInt64Sub,
+    CheckedInt64Mul,
+    CheckedInt64Div,
+    CheckedInt64Mod,
+    CheckedInt32ToTaggedSigned,
+    CheckedInt64ToInt32,
+    CheckedInt64ToAdditiveSafeInteger,
+    CheckedInt64ToTaggedSigned,
+    CheckedUint32Bounds,
+    CheckedUint32ToInt32,
+    CheckedUint32ToTaggedSigned,
+    CheckedUint64Bounds,
+    CheckedUint64ToInt32,
+    CheckedUint64ToInt64,
+    CheckedUint64ToTaggedSigned,
+    CheckedFloat64ToInt32,
+    CheckedFloat64ToInt64,
+    CheckedInt32ToUint64,
+    CheckedInt64ToUint64,
+    CheckedFloat64ToUint64,
+    CheckedFloat64ToAdditiveSafeInteger,
+    CheckedTaggedSignedToInt32,
+    CheckedTaggedToInt32,
+    CheckedTaggedToArrayIndex,
+    CheckedTruncateTaggedToWord32,
+    CheckedTaggedToFloat64,
+    CheckedTaggedToAdditiveSafeInteger,
+    CheckedTaggedToInt64,
+    CheckedTaggedToUint64,
+    CheckedTaggedToTaggedSigned,
+    CheckedTaggedToTaggedPointer,
+    NumberEqual,
+    NumberLessThan,
+    NumberLessThanOrEqual,
+    SpeculativeNumberEqual,
+    SpeculativeNumberLessThan,
+    SpeculativeNumberLessThanOrEqual,
+    ReferenceEqual,
+    SameValue,
+    SameValueNumbersOnly,
+    NumberSameValue,
+    StringEqual,
+    StringLessThan,
+    StringLessThanOrEqual,
+    StringOrOddballStrictEqual,
+    BigIntEqual,
+    BigIntLessThan,
+    BigIntLessThanOrEqual,
+    SpeculativeBigIntEqual,
+    SpeculativeBigIntLessThan,
+    SpeculativeBigIntLessThanOrEqual,
+    NumberAdd,
+    NumberSubtract,
+    NumberMultiply,
+    NumberDivide,
+    NumberModulus,
+    NumberBitwiseOr,
+    NumberBitwiseXor,
+    NumberBitwiseAnd,
+    NumberShiftLeft,
+    NumberShiftRight,
+    NumberShiftRightLogical,
+    NumberAtan2,
+    NumberImul,
+    NumberMax,
+    NumberMin,
+    NumberPow,
+    BigIntAdd,
+    BigIntSubtract,
+    BigIntMultiply,
+    BigIntDivide,
+    BigIntModulus,
+    BigIntBitwiseAnd,
+    BigIntBitwiseOr,
+    BigIntBitwiseXor,
+    BigIntShiftLeft,
+    BigIntShiftRight,
+    SpeculativeNumberAdd,
+    SpeculativeNumberSubtract,
+    SpeculativeNumberMultiply,
+    SpeculativeNumberPow,
+    SpeculativeNumberDivide,
+    SpeculativeNumberModulus,
+    SpeculativeNumberBitwiseAnd,
+    SpeculativeNumberBitwiseOr,
+    SpeculativeNumberBitwiseXor,
+    SpeculativeNumberShiftLeft,
+    SpeculativeNumberShiftRight,
+    SpeculativeNumberShiftRightLogical,
+    SpeculativeAdditiveSafeIntegerAdd,
+    SpeculativeAdditiveSafeIntegerSubtract,
+    SpeculativeSmallIntegerAdd,
+    SpeculativeSmallIntegerSubtract,
+    NumberAbs,
+    NumberAcos,
+    NumberAcosh,
+    NumberAsin,
+    NumberAsinh,
+    NumberAtan,
+    NumberAtanh,
+    NumberCbrt,
+    NumberCeil,
+    NumberClz32,
+    NumberCos,
+    NumberCosh,
+    NumberExp,
+    NumberExpm1,
+    NumberFloor,
+    NumberFround,
+    NumberLog,
+    NumberLog1p,
+    NumberLog2,
+    NumberLog10,
+    NumberRound,
+    NumberSign,
+    NumberSin,
+    NumberSinh,
+    NumberSqrt,
+    NumberTan,
+    NumberTanh,
+    NumberTrunc,
+    NumberToBoolean,
+    NumberToInt32,
+    NumberToString,
+    NumberToUint32,
+    NumberToUint8Clamped,
+    Integral32OrMinusZeroToBigInt,
+    NumberSilenceNaN,
+    BigIntNegate,
+    CheckBigInt,
+    CheckedBigIntToBigInt64,
+    SpeculativeToNumber,
+    SpeculativeBigIntAsIntN,
+    SpeculativeBigIntAsUintN,
+    SpeculativeBigIntNegate,
+    SpeculativeToBigInt,
+    SpeculativeBigIntAdd,
+    SpeculativeBigIntSubtract,
+    SpeculativeBigIntMultiply,
+    SpeculativeBigIntDivide,
+    SpeculativeBigIntModulus,
+    SpeculativeBigIntBitwiseAnd,
+    SpeculativeBigIntBitwiseOr,
+    SpeculativeBigIntBitwiseXor,
+    SpeculativeBigIntShiftLeft,
+    SpeculativeBigIntShiftRight,
+    AssertNotNull,
+    IsNull,
+    IsNotNull,
+    Null,
+    RttCanon,
+    WasmTypeCast,
+    WasmTypeCastAbstract,
+    WasmTypeCheck,
+    WasmTypeCheckAbstract,
+    WasmAnyConvertExtern,
+    WasmExternConvertAny,
+    WasmStructGet,
+    WasmStructSet,
+    WasmArrayGet,
+    WasmArraySet,
+    WasmArrayLength,
+    WasmArrayInitializeLength,
+    StringAsWtf16,
+    StringPrepareForGetCodeunit,
+    Allocate,
+    AllocateRaw,
+    ArgumentsLength,
+    AssertType,
+    BooleanNot,
+    ChangeFloat64HoleToTagged,
+    ChangeFloat64OrUndefinedOrHoleToTagged,
+    CheckBounds,
+    CheckClosure,
+    CheckEqualsInternalizedString,
+    CheckEqualsSymbol,
+    CheckFloat64Hole,
+    CheckHeapObject,
+    CheckIf,
+    CheckInternalizedString,
+    CheckMaps,
+    CheckHomomorphic,
+    CheckNotTaggedHole,
+    CheckNumber,
+    CheckNumberOrUndefined,
+    CheckNumberFitsInt32,
+    CheckReceiver,
+    CheckReceiverOrNullOrUndefined,
+    CheckSmi,
+    CheckString,
+    CheckStringOrStringWrapper,
+    CheckStringOrOddball,
+    CheckSymbol,
+    CheckTurboshaftTypeOf,
+    CompareMaps,
+    ConvertReceiver,
+    ConvertTaggedHoleToUndefined,
+    DateNow,
+    DoubleArrayMax,
+    DoubleArrayMin,
+    EnsureWritableFastElements,
+    FastApiCall,
+    FindOrderedHashMapEntry,
+    FindOrderedHashMapEntryForInt32Key,
+    FindOrderedHashSetEntry,
+    WeakCollectionGet,
+    InitializeImmutableInObject,
+    LoadDataViewElement,
+    LoadDictionaryField,
+    LoadElement,
+    LoadField,
+    LoadFieldByIndex,
+    LoadFromObject,
+    LoadImmutableFromObject,
+    LoadMessage,
+    LoadStackArgument,
+    LoadTypedElement,
+    MaybeGrowFastElements,
+    NewArgumentsElements,
+    NewConsString,
+    NewDoubleElements,
+    NewSmiOrObjectElements,
+    NumberIsFinite,
+    NumberIsFloat64Hole,
+    NumberIsInteger,
+    NumberIsMinusZero,
+    NumberIsNaN,
+    NumberIsSafeInteger,
+    ObjectIsArrayBufferView,
+    ObjectIsBigInt,
+    ObjectIsCallable,
+    ObjectIsConstructor,
+    ObjectIsDetectableCallable,
+    ObjectIsFiniteNumber,
+    ObjectIsInteger,
+    ObjectIsMinusZero,
+    ObjectIsNaN,
+    ObjectIsNonCallable,
+    ObjectIsNumber,
+    ObjectIsReceiver,
+    ObjectIsSafeInteger,
+    ObjectIsSmi,
+    ObjectIsString,
+    ObjectIsSymbol,
+    ObjectIsUndetectable,
+    PlainPrimitiveToFloat64,
+    PlainPrimitiveToNumber,
+    PlainPrimitiveToWord32,
+    RestLength,
+    RuntimeAbort,
+    StoreDataViewElement,
+    StoreElement,
+    StoreField,
+    StoreMessage,
+    StoreSignedSmallElement,
+    StoreToObject,
+    StoreTypedElement,
+    StringCharCodeAt,
+    StringCodePointAt,
+    StringConcat,
+    StringFromCodePointAt,
+    StringFromSingleCharCode,
+    StringFromSingleCodePoint,
+    StringIndexOf,
+    StringLength,
+    StringWrapperLength,
+    StringSubstring,
+    StringLocaleCompareIntl,
+    StringToLowerCaseIntl,
+    StringToNumber,
+    StringToUpperCaseIntl,
+    ToBoolean,
+    TransitionAndStoreElement,
+    TransitionAndStoreNonNumberElement,
+    TransitionAndStoreNumberElement,
+    TransitionElementsKind,
+    TransitionElementsKindOrCheckMap,
+    TypedArrayLength,
+    TypeOf,
+    Unsigned32Divide,
+    VerifyType,
+    GetContinuationPreservedEmbedderData,
+    SetContinuationPreservedEmbedderData,
+    Word32Clz,
+    Word32Ctz,
+    Int32AbsWithOverflow,
+    Word32ReverseBits,
+    Word32ReverseBytes,
+    Word32And,
+    Word32Or,
+    Word32Xor,
+    Word32Shl,
+    Word32Shr,
+    Word32Sar,
+    Word32Rol,
+    Word32Ror,
+    Int32Add,
+    Int32AddWithOverflow,
+    Int32Sub,
+    Int32SubWithOverflow,
+    Int32Mul,
+    Int32MulWithOverflow,
+    Int32MulHigh,
+    Int32Div,
+    Int32Mod,
+    Uint32Div,
+    Uint32Mod,
+    Uint32MulHigh,
+    Word64And,
+    Word64Or,
+    Word64Xor,
+    Word64Shl,
+    Word64Shr,
+    Word64Sar,
+    Word64Rol,
+    Word64Ror,
+    Word64RolLowerable,
+    Word64RorLowerable,
+    Int64Add,
+    Int64AddWithOverflow,
+    Int64Sub,
+    Int64SubWithOverflow,
+    Int64Mul,
+    Int64MulHigh,
+    Int64MulWithOverflow,
+    Int64Div,
+    Int64Mod,
+    Uint64Div,
+    Uint64Mod,
+    Uint64MulHigh,
+    Word32Equal,
+    Word64Equal,
+    Int32LessThan,
+    Int32LessThanOrEqual,
+    Uint32LessThan,
+    Uint32LessThanOrEqual,
+    Int64LessThan,
+    Int64LessThanOrEqual,
+    Uint64LessThan,
+    Uint64LessThanOrEqual,
+    Float32Equal,
+    Float32LessThan,
+    Float32LessThanOrEqual,
+    Float64Equal,
+    Float64LessThan,
+    Float64LessThanOrEqual,
+    Float32Add,
+    Float32Sub,
+    Float32Mul,
+    Float32Div,
+    Float32Max,
+    Float32Min,
+    Float32Abs,
+    Float32Neg,
+    Float32RoundDown,
+    Float32RoundTiesEven,
+    Float32RoundTruncate,
+    Float32RoundUp,
+    Float32Sqrt,
+    Float64Atan2,
+    Float64Max,
+    Float64Min,
+    Float64Add,
+    Float64Sub,
+    Float64Mul,
+    Float64Div,
+    Float64Mod,
+    Float64Pow,
+    Float64Abs,
+    Float64Acos,
+    Float64Acosh,
+    Float64Asin,
+    Float64Asinh,
+    Float64Atan,
+    Float64Atanh,
+    Float64Cbrt,
+    Float64Cos,
+    Float64Cosh,
+    Float64Exp,
+    Float64Expm1,
+    Float64Log,
+    Float64Log1p,
+    Float64Log10,
+    Float64Log2,
+    Float64Neg,
+    Float64RoundDown,
+    Float64RoundTiesAway,
+    Float64RoundTiesEven,
+    Float64RoundTruncate,
+    Float64RoundUp,
+    Float64Sin,
+    Float64Sinh,
+    Float64Sqrt,
+    Float64Tan,
+    Float64Tanh,
+    Word32AtomicLoad,
+    Word32AtomicStore,
+    Word32AtomicExchange,
+    Word32AtomicCompareExchange,
+    Word32AtomicAdd,
+    Word32AtomicSub,
+    Word32AtomicAnd,
+    Word32AtomicOr,
+    Word32AtomicXor,
+    Word32AtomicPairLoad,
+    Word32AtomicPairStore,
+    Word32AtomicPairAdd,
+    Word32AtomicPairSub,
+    Word32AtomicPairAnd,
+    Word32AtomicPairOr,
+    Word32AtomicPairXor,
+    Word32AtomicPairExchange,
+    Word32AtomicPairCompareExchange,
+    Word64AtomicLoad,
+    Word64AtomicStore,
+    Word64AtomicAdd,
+    Word64AtomicSub,
+    Word64AtomicAnd,
+    Word64AtomicOr,
+    Word64AtomicXor,
+    Word64AtomicExchange,
+    Word64AtomicCompareExchange,
+    AbortCSADcheck,
+    DebugBreak,
+    Comment,
+    Load,
+    LoadImmutable,
+    Store,
+    StorePair,
+    StoreTrustedPointer,
+    StackSlot,
+    Word32Popcnt,
+    Word64Popcnt,
+    Word64Clz,
+    Word64Ctz,
+    Word64ClzLowerable,
+    Word64CtzLowerable,
+    Word64ReverseBits,
+    Word64ReverseBytes,
+    Simd128ReverseBytes,
+    Int64AbsWithOverflow,
+    BitcastTaggedToWord,
+    BitcastTaggedToWordForTagAndSmiBits,
+    BitcastWordToTagged,
+    BitcastWordToTaggedSigned,
+    TruncateFloat64ToWord32,
+    ChangeFloat32ToFloat64,
+    ChangeFloat64ToInt32,
+    ChangeFloat64ToInt64,
+    ChangeFloat64ToUint32,
+    ChangeFloat64ToUint64,
+    Float64SilenceNaN,
+    TruncateFloat64ToInt64,
+    TruncateFloat64ToUint32,
+    TruncateFloat32ToInt32,
+    TruncateFloat32ToUint32,
+    TryTruncateFloat32ToInt64,
+    TryTruncateFloat64ToInt64,
+    TryTruncateFloat32ToUint64,
+    TryTruncateFloat64ToUint64,
+    TryTruncateFloat64ToInt32,
+    TryTruncateFloat64ToUint32,
+    ChangeInt32ToFloat64,
+    ChangeInt32ToInt64,
+    ChangeInt64ToFloat64,
+    ChangeUint32ToFloat64,
+    ChangeUint32ToUint64,
+    ChangeFloat16RawBitsToFloat64,
+    TruncateFloat64ToFloat32,
+    TruncateFloat64ToFloat16RawBits,
+    TruncateInt64ToInt32,
+    RoundFloat64ToInt32,
+    RoundInt32ToFloat32,
+    RoundInt64ToFloat32,
+    RoundInt64ToFloat64,
+    RoundUint32ToFloat32,
+    RoundUint64ToFloat32,
+    RoundUint64ToFloat64,
+    BitcastFloat32ToInt32,
+    BitcastFloat64ToInt64,
+    BitcastInt32ToFloat32,
+    BitcastInt64ToFloat64,
+    Float64ExtractLowWord32,
+    Float64ExtractHighWord32,
+    Float64InsertLowWord32,
+    Float64InsertHighWord32,
+    Word32Select,
+    Word64Select,
+    Float32Select,
+    Float64Select,
+    LoadStackCheckOffset,
+    LoadFramePointer,
+    LoadStackPointer,
+    SetStackPointer,
+    LoadParentFramePointer,
+    LoadRootRegister,
+    UnalignedLoad,
+    UnalignedStore,
+    Int32PairAdd,
+    Int32PairSub,
+    Int32PairMul,
+    Word32PairShl,
+    Word32PairShr,
+    Word32PairSar,
+    TrappingLoad,
+    TrappingStore,
+    LoadTrapOnNull,
+    StoreTrapOnNull,
+    MemoryBarrier,
+    SignExtendWord8ToInt32,
+    SignExtendWord16ToInt32,
+    SignExtendWord8ToInt64,
+    SignExtendWord16ToInt64,
+    SignExtendWord32ToInt64,
+    StackPointerGreaterThan,
+    TraceInstruction,
+    F64x2Splat,
+    F64x2ExtractLane,
+    F64x2ReplaceLane,
+    F64x2MoveLane,
+    F64x2Abs,
+    F64x2Neg,
+    F64x2Sqrt,
+    F64x2Add,
+    F64x2Sub,
+    F64x2Mul,
+    F64x2Div,
+    F64x2Min,
+    F64x2Max,
+    F64x2Eq,
+    F64x2Ne,
+    F64x2Lt,
+    F64x2Le,
+    F64x2Qfma,
+    F64x2Qfms,
+    F64x2Pmin,
+    F64x2Pmax,
+    F64x2Ceil,
+    F64x2Floor,
+    F64x2Trunc,
+    F64x2NearestInt,
+    F64x2ConvertLowI32x4S,
+    F64x2ConvertLowI32x4U,
+    F64x2PromoteLowF32x4,
+    F32x4Splat,
+    F32x4ExtractLane,
+    F32x4ReplaceLane,
+    F32x4MoveLane,
+    F32x4SConvertI32x4,
+    F32x4UConvertI32x4,
+    F32x4Abs,
+    F32x4Neg,
+    F32x4Sqrt,
+    F32x4Add,
+    F32x4Sub,
+    F32x4Mul,
+    F32x4Div,
+    F32x4Min,
+    F32x4Max,
+    F32x4Eq,
+    F32x4Ne,
+    F32x4Lt,
+    F32x4Le,
+    F32x4Gt,
+    F32x4Ge,
+    F32x4Qfma,
+    F32x4Qfms,
+    F32x4Pmin,
+    F32x4Pmax,
+    F32x4Ceil,
+    F32x4Floor,
+    F32x4Trunc,
+    F32x4NearestInt,
+    F32x4DemoteF64x2Zero,
+    F16x8Splat,
+    F16x8ExtractLane,
+    F16x8ReplaceLane,
+    F16x8MoveLane,
+    F16x8Abs,
+    F16x8Neg,
+    F16x8Sqrt,
+    F16x8Ceil,
+    F16x8Floor,
+    F16x8Trunc,
+    F16x8NearestInt,
+    F16x8Add,
+    F16x8Sub,
+    F16x8Mul,
+    F16x8Div,
+    F16x8Min,
+    F16x8Max,
+    F16x8Pmin,
+    F16x8Pmax,
+    F16x8Eq,
+    F16x8Ne,
+    F16x8Lt,
+    F16x8Le,
+    F16x8Gt,
+    F16x8Ge,
+    I16x8SConvertF16x8,
+    I16x8UConvertF16x8,
+    F16x8SConvertI16x8,
+    F16x8UConvertI16x8,
+    F16x8DemoteF32x4Zero,
+    F16x8DemoteF64x2Zero,
+    F32x4PromoteLowF16x8,
+    F16x8Qfma,
+    F16x8Qfms,
+    I64x2Splat,
+    I64x2SplatI32Pair,
+    I64x2ExtractLane,
+    I64x2ReplaceLane,
+    I64x2MoveLane,
+    I64x2ReplaceLaneI32Pair,
+    I64x2Abs,
+    I64x2Neg,
+    I64x2SConvertI32x4Low,
+    I64x2SConvertI32x4High,
+    I64x2UConvertI32x4Low,
+    I64x2UConvertI32x4High,
+    I64x2BitMask,
+    I64x2Shl,
+    I64x2ShrS,
+    I64x2Add,
+    I64x2Sub,
+    I64x2Mul,
+    I64x2Eq,
+    I64x2Ne,
+    I64x2GtS,
+    I64x2GeS,
+    I64x2ShrU,
+    I64x2ExtMulLowI32x4S,
+    I64x2ExtMulHighI32x4S,
+    I64x2ExtMulLowI32x4U,
+    I64x2ExtMulHighI32x4U,
+    I32x4Splat,
+    I32x4ExtractLane,
+    I32x4ReplaceLane,
+    I32x4MoveLane,
+    I32x4SConvertF32x4,
+    I32x4SConvertI16x8Low,
+    I32x4SConvertI16x8High,
+    I32x4Neg,
+    I32x4Shl,
+    I32x4ShrS,
+    I32x4Add,
+    I32x4Sub,
+    I32x4Mul,
+    I32x4MinS,
+    I32x4MaxS,
+    I32x4Eq,
+    I32x4Ne,
+    I32x4LtS,
+    I32x4LeS,
+    I32x4GtS,
+    I32x4GeS,
+    I32x4UConvertF32x4,
+    I32x4UConvertI16x8Low,
+    I32x4UConvertI16x8High,
+    I32x4ShrU,
+    I32x4MinU,
+    I32x4MaxU,
+    I32x4LtU,
+    I32x4LeU,
+    I32x4GtU,
+    I32x4GeU,
+    I32x4Abs,
+    I32x4BitMask,
+    I32x4DotI16x8S,
+    I32x4DotI8x16S,
+    I32x4AddPairwise,
+    I32x4ExtMulLowI16x8S,
+    I32x4ExtMulHighI16x8S,
+    I32x4ExtMulLowI16x8U,
+    I32x4ExtMulHighI16x8U,
+    I32x4ExtAddPairwiseI16x8S,
+    I32x4ExtAddPairwiseI16x8U,
+    I32x4TruncSatF64x2SZero,
+    I32x4TruncSatF64x2UZero,
+    I16x8Splat,
+    I16x8ExtractLaneU,
+    I16x8ExtractLaneS,
+    I16x8ReplaceLane,
+    I16x8MoveLane,
+    I16x8SConvertI8x16Low,
+    I16x8SConvertI8x16High,
+    I16x8Neg,
+    I16x8Shl,
+    I16x8ShrS,
+    I16x8SConvertI32x4,
+    I16x8Add,
+    I16x8AddSatS,
+    I16x8Sub,
+    I16x8SubSatS,
+    I16x8Mul,
+    I16x8MinS,
+    I16x8MaxS,
+    I16x8Eq,
+    I16x8Ne,
+    I16x8LtS,
+    I16x8LeS,
+    I16x8GtS,
+    I16x8GeS,
+    I16x8UConvertI8x16Low,
+    I16x8UConvertI8x16High,
+    I16x8ShrU,
+    I16x8UConvertI32x4,
+    I16x8AddSatU,
+    I16x8SubSatU,
+    I16x8MinU,
+    I16x8MaxU,
+    I16x8LtU,
+    I16x8LeU,
+    I16x8GtU,
+    I16x8GeU,
+    I16x8RoundingAverageU,
+    I16x8Q15MulRSatS,
+    I16x8Abs,
+    I16x8BitMask,
+    I16x8ExtMulLowI8x16S,
+    I16x8ExtMulHighI8x16S,
+    I16x8ExtMulLowI8x16U,
+    I16x8ExtMulHighI8x16U,
+    I16x8ExtAddPairwiseI8x16S,
+    I16x8ExtAddPairwiseI8x16U,
+    I8x16Splat,
+    I8x16ExtractLaneU,
+    I8x16ExtractLaneS,
+    I8x16ReplaceLane,
+    I8x16MoveLane,
+    I8x16SConvertI16x8,
+    I8x16Neg,
+    I8x16Shl,
+    I8x16ShrS,
+    I8x16Add,
+    I8x16AddSatS,
+    I8x16Sub,
+    I8x16SubSatS,
+    I8x16MinS,
+    I8x16MaxS,
+    I8x16Eq,
+    I8x16Ne,
+    I8x16LtS,
+    I8x16LeS,
+    I8x16GtS,
+    I8x16GeS,
+    I8x16UConvertI16x8,
+    I8x16AddSatU,
+    I8x16SubSatU,
+    I8x16ShrU,
+    I8x16MinU,
+    I8x16MaxU,
+    I8x16LtU,
+    I8x16LeU,
+    I8x16GtU,
+    I8x16GeU,
+    I8x16RoundingAverageU,
+    I8x16Popcnt,
+    I8x16Abs,
+    I8x16BitMask,
+    S128Zero,
+    S128Const,
+    S128Not,
+    S128And,
+    S128Or,
+    S128Xor,
+    S128Select,
+    S128AndNot,
+    I8x16Swizzle,
+    I8x16RelaxedLaneSelect,
+    I16x8RelaxedLaneSelect,
+    I32x4RelaxedLaneSelect,
+    I64x2RelaxedLaneSelect,
+    F32x4RelaxedMin,
+    F32x4RelaxedMax,
+    F64x2RelaxedMin,
+    F64x2RelaxedMax,
+    I32x4RelaxedTruncF32x4S,
+    I32x4RelaxedTruncF32x4U,
+    I32x4RelaxedTruncF64x2SZero,
+    I32x4RelaxedTruncF64x2UZero,
+    I16x8RelaxedQ15MulRS,
+    I16x8DotI8x16I7x16S,
+    I32x4DotI8x16I7x16AddS,
+    I8x16AddReduce,
+    I16x8AddReduce,
+    I32x4AddReduce,
+    I64x2AddReduce,
+    F32x4AddReduce,
+    F64x2AddReduce,
+    I8x16Shuffle,
+    I8x8Shuffle,
+    I8x4Shuffle,
+    I8x2Shuffle,
+    I8x1Shuffle,
+    V128AnyTrue,
+    I64x2AllTrue,
+    I32x4AllTrue,
+    I16x8AllTrue,
+    I8x16AllTrue,
+    LoadTransform,
+    LoadLane,
+    StoreLane,
+    JSEqual,
+    JSStrictEqual,
+    JSLessThan,
+    JSGreaterThan,
+    JSLessThanOrEqual,
+    JSGreaterThanOrEqual,
+    JSBitwiseOr,
+    JSBitwiseXor,
+    JSBitwiseAnd,
+    JSShiftLeft,
+    JSShiftRight,
+    JSShiftRightLogical,
+    JSAdd,
+    JSSubtract,
+    JSMultiply,
+    JSDivide,
+    JSModulus,
+    JSExponentiate,
+    JSHasInPrototypeChain,
+    JSInstanceOf,
+    JSOrdinaryHasInstance,
+    JSDecrement,
+    JSIncrement,
+    JSBitwiseNot,
+    JSNegate,
+    JSToLength,
+    JSToName,
+    JSToNumber,
+    JSToNumberConvertBigInt,
+    JSToBigInt,
+    JSToBigIntConvertNumber,
+    JSToNumeric,
+    JSToObject,
+    JSToString,
+    JSParseInt,
+    JSCloneObject,
+    JSCreate,
+    JSCreateArguments,
+    JSCreateArray,
+    JSCreateArrayFromIterable,
+    JSCreateArrayIterator,
+    JSCreateAsyncFunctionObject,
+    JSCreateBoundFunction,
+    JSCreateClosure,
+    JSCreateCollectionIterator,
+    JSCreateEmptyLiteralArray,
+    JSCreateEmptyLiteralObject,
+    JSCreateGeneratorObject,
+    JSCreateIterResultObject,
+    JSCreateKeyValueArray,
+    JSCreateLiteralArray,
+    JSCreateLiteralObject,
+    JSCreateLiteralRegExp,
+    JSCreateObject,
+    JSCreateStringWrapper,
+    JSCreatePromise,
+    JSCreateStringIterator,
+    JSCreateTypedArray,
+    JSGetTemplateObject,
+    JSLoadProperty,
+    JSLoadNamed,
+    JSLoadNamedFromSuper,
+    JSLoadGlobal,
+    JSSetKeyedProperty,
+    JSDefineKeyedOwnProperty,
+    JSSetNamedProperty,
+    JSSetPrototypeProperties,
+    JSDefineNamedOwnProperty,
+    JSStoreGlobal,
+    JSDefineKeyedOwnPropertyInLiteral,
+    JSStoreInArrayLiteral,
+    JSDeleteProperty,
+    JSHasProperty,
+    JSGetSuperConstructor,
+    JSFindNonDefaultConstructorOrConstruct,
+    JSHasContextExtension,
+    JSLoadContextNoCell,
+    JSLoadContext,
+    JSStoreContextNoCell,
+    JSStoreContext,
+    JSCreateFunctionContext,
+    JSCreateCatchContext,
+    JSCreateWithContext,
+    JSCreateBlockContext,
+    JSCall,
+    JSCallForwardVarargs,
+    JSCallWithArrayLike,
+    JSCallWithSpread,
+    JSWasmCall,
+    JSConstructForwardVarargs,
+    JSConstructForwardAllArgs,
+    JSConstruct,
+    JSConstructWithArrayLike,
+    JSConstructWithSpread,
+    JSAsyncFunctionAwait,
+    JSAsyncFunctionEnter,
+    JSAsyncFunctionReject,
+    JSAsyncFunctionResolve,
+    JSCallRuntime,
+    JSDetachContextCell,
+    JSForInEnumerate,
+    JSForInNext,
+    JSForInPrepare,
+    JSGetIterator,
+    JSForOfNext,
+    JSLoadMessage,
+    JSStoreMessage,
+    JSLoadModule,
+    JSStoreModule,
+    JSGetImportMeta,
+    JSGeneratorStore,
+    JSGeneratorRestoreContinuation,
+    JSGeneratorRestoreContextNoCell,
+    JSGeneratorRestoreRegister,
+    JSGeneratorRestoreInputOrDebugPos,
+    JSFulfillPromise,
+    JSPerformPromiseThen,
+    JSPromiseResolve,
+    JSRejectPromise,
+    JSResolvePromise,
+    JSStackCheck,
+    JSObjectIsArray,
+    JSRegExpTest,
+    JSDebugger,
+}
+
+impl IrOpcodeValue {
+    pub const Last: Self = Self::JSDebugger;
+}
+
+impl IrOpcodeValue {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn value(number: u32) -> Self {
+        if !matches!(number, 0..=1036) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl IrOpcode {
+    /// Returns true if opcode for common operator.
+    #[inline]
+    pub unsafe fn is_common_opcode(value: IrOpcodeValue) -> bool {
+        IrOpcodeValue::Start as i32 <= value as i32 && value as i32 <= IrOpcodeValue::StaticAssert as i32
+    }
+
+    /// Returns true if opcode for control operator.
+    #[inline]
+    pub unsafe fn is_control_opcode(value: IrOpcodeValue) -> bool {
+        IrOpcodeValue::Start as i32 <= value as i32 && value as i32 <= IrOpcodeValue::End as i32
+    }
+
+    /// Returns true if opcode for JavaScript operator.
+    #[inline]
+    pub unsafe fn is_js_opcode(value: IrOpcodeValue) -> bool {
+        IrOpcodeValue::JSEqual as i32 <= value as i32 && value as i32 <= IrOpcodeValue::JSDebugger as i32
+    }
+
+    /// Returns true if opcode for machine operator.
+    #[inline]
+    pub unsafe fn is_machine_opcode(value: IrOpcodeValue) -> bool {
+        IrOpcodeValue::Word32Clz as i32 <= value as i32 && value as i32 <= IrOpcodeValue::TraceInstruction as i32
+    }
+
+    /// Returns true iff opcode is a machine-level constant.
+    #[inline]
+    pub unsafe fn is_machine_constant_opcode(value: IrOpcodeValue) -> bool {
+        match value {
+            IrOpcodeValue::Int32Constant => true,
+            IrOpcodeValue::Int64Constant => true,
+            IrOpcodeValue::TaggedIndexConstant => true,
+            IrOpcodeValue::Float32Constant => true,
+            IrOpcodeValue::Float64Constant => true,
+            IrOpcodeValue::CompressedHeapConstant => true,
+            IrOpcodeValue::RelocatableInt32Constant => true,
+            IrOpcodeValue::RelocatableInt64Constant => true,
+            _ => false,
+        }
+    }
+
+    /// Returns true if opcode for constant operator.
+    #[inline]
+    pub unsafe fn is_constant_opcode(value: IrOpcodeValue) -> bool {
+        match value {
+            IrOpcodeValue::ExternalConstant => true,
+            IrOpcodeValue::NumberConstant => true,
+            IrOpcodeValue::PointerConstant => true,
+            IrOpcodeValue::HeapConstant => true,
+            IrOpcodeValue::TrustedHeapConstant => true,
+            IrOpcodeValue::Int32Constant => true,
+            IrOpcodeValue::Int64Constant => true,
+            IrOpcodeValue::TaggedIndexConstant => true,
+            IrOpcodeValue::Float32Constant => true,
+            IrOpcodeValue::Float64Constant => true,
+            IrOpcodeValue::CompressedHeapConstant => true,
+            IrOpcodeValue::RelocatableInt32Constant => true,
+            IrOpcodeValue::RelocatableInt64Constant => true,
+            _ => false,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn is_phi_opcode(value: IrOpcodeValue) -> bool {
+        matches!(value, IrOpcodeValue::Phi | IrOpcodeValue::EffectPhi)
+    }
+
+    #[inline]
+    pub unsafe fn is_merge_opcode(value: IrOpcodeValue) -> bool {
+        matches!(value, IrOpcodeValue::Merge | IrOpcodeValue::Loop)
+    }
+
+    #[inline]
+    pub unsafe fn is_if_projection_opcode(value: IrOpcodeValue) -> bool {
+        IrOpcodeValue::IfTrue as i32 <= value as i32 && value as i32 <= IrOpcodeValue::IfDefault as i32
+    }
+
+    /// Returns true if opcode terminates control flow in a graph (i.e.
+    /// respective nodes are expected to have control uses by the graphs {End}
+    /// node only).
+    #[inline]
+    pub unsafe fn is_graph_terminator(value: IrOpcodeValue) -> bool {
+        matches!(
+            value,
+            IrOpcodeValue::Deoptimize
+                | IrOpcodeValue::Return
+                | IrOpcodeValue::TailCall
+                | IrOpcodeValue::Terminate
+                | IrOpcodeValue::Throw
+        )
+    }
+
+    /// Returns true if opcode can be inlined.
+    #[inline]
+    pub unsafe fn is_inlinee_opcode(value: IrOpcodeValue) -> bool {
+        matches!(value, IrOpcodeValue::JSConstruct | IrOpcodeValue::JSCall)
+    }
+
+    /// Returns true if opcode for comparison operator.
+    #[inline]
+    pub unsafe fn is_comparison_opcode(value: IrOpcodeValue) -> bool {
+        match value {
+            IrOpcodeValue::JSEqual => true,
+            IrOpcodeValue::JSStrictEqual => true,
+            IrOpcodeValue::JSLessThan => true,
+            IrOpcodeValue::JSGreaterThan => true,
+            IrOpcodeValue::JSLessThanOrEqual => true,
+            IrOpcodeValue::JSGreaterThanOrEqual => true,
+            IrOpcodeValue::NumberEqual => true,
+            IrOpcodeValue::NumberLessThan => true,
+            IrOpcodeValue::NumberLessThanOrEqual => true,
+            IrOpcodeValue::SpeculativeNumberEqual => true,
+            IrOpcodeValue::SpeculativeNumberLessThan => true,
+            IrOpcodeValue::SpeculativeNumberLessThanOrEqual => true,
+            IrOpcodeValue::ReferenceEqual => true,
+            IrOpcodeValue::SameValue => true,
+            IrOpcodeValue::SameValueNumbersOnly => true,
+            IrOpcodeValue::NumberSameValue => true,
+            IrOpcodeValue::StringEqual => true,
+            IrOpcodeValue::StringLessThan => true,
+            IrOpcodeValue::StringLessThanOrEqual => true,
+            IrOpcodeValue::StringOrOddballStrictEqual => true,
+            IrOpcodeValue::BigIntEqual => true,
+            IrOpcodeValue::BigIntLessThan => true,
+            IrOpcodeValue::BigIntLessThanOrEqual => true,
+            IrOpcodeValue::SpeculativeBigIntEqual => true,
+            IrOpcodeValue::SpeculativeBigIntLessThan => true,
+            IrOpcodeValue::SpeculativeBigIntLessThanOrEqual => true,
+            IrOpcodeValue::Word32Equal => true,
+            IrOpcodeValue::Word64Equal => true,
+            IrOpcodeValue::Int32LessThan => true,
+            IrOpcodeValue::Int32LessThanOrEqual => true,
+            IrOpcodeValue::Uint32LessThan => true,
+            IrOpcodeValue::Uint32LessThanOrEqual => true,
+            IrOpcodeValue::Int64LessThan => true,
+            IrOpcodeValue::Int64LessThanOrEqual => true,
+            IrOpcodeValue::Uint64LessThan => true,
+            IrOpcodeValue::Uint64LessThanOrEqual => true,
+            IrOpcodeValue::Float32Equal => true,
+            IrOpcodeValue::Float32LessThan => true,
+            IrOpcodeValue::Float32LessThanOrEqual => true,
+            IrOpcodeValue::Float64Equal => true,
+            IrOpcodeValue::Float64LessThan => true,
+            IrOpcodeValue::Float64LessThanOrEqual => true,
+            _ => false,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn is_context_chain_extending_opcode(value: IrOpcodeValue) -> bool {
+        IrOpcodeValue::JSCreateFunctionContext as i32 <= value as i32
+            && value as i32 <= IrOpcodeValue::JSCreateBlockContext as i32
+    }
+}
+
+pub static MNEMONICS: rt::Const<[*const i8; 1038]> = rt::Const::new([
     c"Start".as_ptr(),
     c"Loop".as_ptr(),
     c"Branch".as_ptr(),
@@ -1050,1207 +2271,17 @@ pub static kMnemonics: rt::Const<[*const i8; 1038]> = rt::Const::new([
 
 impl IrOpcode {
     /// Returns the mnemonic name of an opcode.
-    pub unsafe fn Mnemonic(value: IrOpcode_Value) -> *const i8 {
-        let n = (value as usize).min(rt::len(kMnemonics.p()) - 1);
-        *(kMnemonics.p() as *const *const i8).add(n)
+    pub unsafe fn mnemonic(value: IrOpcodeValue) -> *const i8 {
+        let n = (value as usize).min(rt::len(MNEMONICS.p()) - 1);
+        *(MNEMONICS.p() as *const *const i8).add(n)
     }
 }
 
-pub unsafe fn op_shl(os: *mut ostream, opcode: IrOpcode_Value) -> *mut ostream {
-    op_shl_char_traits_i8_i8_ptr(os, IrOpcode::Mnemonic(opcode))
+pub unsafe fn print_ir_opcode_value(os: *mut basic_ostream, opcode: IrOpcodeValue) -> *mut basic_ostream {
+    print_str(os, IrOpcode::mnemonic(opcode))
 }
 
-/// Declare an enumeration with all the opcodes at all levels so that they
-/// can be globally, uniquely numbered.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IrOpcode {
-    pub _empty: u8,
-}
-
-pub type IrOpcode_Value = u32;
-impl IrOpcode {
-    pub const kStart: IrOpcode_Value = 0;
-    pub const kLoop: IrOpcode_Value = 1;
-    pub const kBranch: IrOpcode_Value = 2;
-    pub const kSwitch: IrOpcode_Value = 3;
-    pub const kIfTrue: IrOpcode_Value = 4;
-    pub const kIfFalse: IrOpcode_Value = 5;
-    pub const kIfSuccess: IrOpcode_Value = 6;
-    pub const kIfException: IrOpcode_Value = 7;
-    pub const kIfValue: IrOpcode_Value = 8;
-    pub const kIfDefault: IrOpcode_Value = 9;
-    pub const kMerge: IrOpcode_Value = 10;
-    pub const kDeoptimize: IrOpcode_Value = 11;
-    pub const kDeoptimizeIf: IrOpcode_Value = 12;
-    pub const kDeoptimizeUnless: IrOpcode_Value = 13;
-    pub const kAssert: IrOpcode_Value = 14;
-    pub const kTrapIf: IrOpcode_Value = 15;
-    pub const kTrapUnless: IrOpcode_Value = 16;
-    pub const kReturn: IrOpcode_Value = 17;
-    pub const kTailCall: IrOpcode_Value = 18;
-    pub const kTerminate: IrOpcode_Value = 19;
-    pub const kThrow: IrOpcode_Value = 20;
-    pub const kEnd: IrOpcode_Value = 21;
-    pub const kExternalConstant: IrOpcode_Value = 22;
-    pub const kNumberConstant: IrOpcode_Value = 23;
-    pub const kPointerConstant: IrOpcode_Value = 24;
-    pub const kHeapConstant: IrOpcode_Value = 25;
-    pub const kTrustedHeapConstant: IrOpcode_Value = 26;
-    pub const kInt32Constant: IrOpcode_Value = 27;
-    pub const kInt64Constant: IrOpcode_Value = 28;
-    pub const kTaggedIndexConstant: IrOpcode_Value = 29;
-    pub const kFloat32Constant: IrOpcode_Value = 30;
-    pub const kFloat64Constant: IrOpcode_Value = 31;
-    pub const kCompressedHeapConstant: IrOpcode_Value = 32;
-    pub const kRelocatableInt32Constant: IrOpcode_Value = 33;
-    pub const kRelocatableInt64Constant: IrOpcode_Value = 34;
-    pub const kSelect: IrOpcode_Value = 35;
-    pub const kPhi: IrOpcode_Value = 36;
-    pub const kEffectPhi: IrOpcode_Value = 37;
-    pub const kInductionVariablePhi: IrOpcode_Value = 38;
-    pub const kCheckpoint: IrOpcode_Value = 39;
-    pub const kBeginRegion: IrOpcode_Value = 40;
-    pub const kFinishRegion: IrOpcode_Value = 41;
-    pub const kFrameState: IrOpcode_Value = 42;
-    pub const kStateValues: IrOpcode_Value = 43;
-    pub const kTypedStateValues: IrOpcode_Value = 44;
-    pub const kArgumentsElementsState: IrOpcode_Value = 45;
-    pub const kArgumentsLengthState: IrOpcode_Value = 46;
-    pub const kObjectState: IrOpcode_Value = 47;
-    pub const kObjectId: IrOpcode_Value = 48;
-    pub const kTypedObjectState: IrOpcode_Value = 49;
-    pub const kCall: IrOpcode_Value = 50;
-    pub const kParameter: IrOpcode_Value = 51;
-    pub const kOsrValue: IrOpcode_Value = 52;
-    pub const kLoopExit: IrOpcode_Value = 53;
-    pub const kLoopExitValue: IrOpcode_Value = 54;
-    pub const kLoopExitEffect: IrOpcode_Value = 55;
-    pub const kProjection: IrOpcode_Value = 56;
-    pub const kRetain: IrOpcode_Value = 57;
-    pub const kMapGuard: IrOpcode_Value = 58;
-    pub const kTypeGuard: IrOpcode_Value = 59;
-    pub const kEnterMachineGraph: IrOpcode_Value = 60;
-    pub const kExitMachineGraph: IrOpcode_Value = 61;
-    pub const kUnreachable: IrOpcode_Value = 62;
-    pub const kDeadValue: IrOpcode_Value = 63;
-    pub const kDead: IrOpcode_Value = 64;
-    pub const kPlug: IrOpcode_Value = 65;
-    pub const kSLVerifierHint: IrOpcode_Value = 66;
-    pub const kMajorGCForCompilerTesting: IrOpcode_Value = 67;
-    pub const kLoadTrustedPointer: IrOpcode_Value = 68;
-    pub const kStaticAssert: IrOpcode_Value = 69;
-    pub const kChangeTaggedSignedToInt32: IrOpcode_Value = 70;
-    pub const kChangeTaggedSignedToInt64: IrOpcode_Value = 71;
-    pub const kChangeTaggedToInt32: IrOpcode_Value = 72;
-    pub const kChangeTaggedToInt64: IrOpcode_Value = 73;
-    pub const kChangeTaggedToUint32: IrOpcode_Value = 74;
-    pub const kChangeTaggedToFloat64: IrOpcode_Value = 75;
-    pub const kChangeTaggedToTaggedSigned: IrOpcode_Value = 76;
-    pub const kChangeTaggedToTaggedPointer: IrOpcode_Value = 77;
-    pub const kChangeSmiOrHoleToFloat64: IrOpcode_Value = 78;
-    pub const kChangeNumberOrHoleToFloat64: IrOpcode_Value = 79;
-    pub const kChangeInt31ToTaggedSigned: IrOpcode_Value = 80;
-    pub const kChangeInt32ToTagged: IrOpcode_Value = 81;
-    pub const kChangeInt64ToTagged: IrOpcode_Value = 82;
-    pub const kChangeUint32ToTagged: IrOpcode_Value = 83;
-    pub const kChangeUint64ToTagged: IrOpcode_Value = 84;
-    pub const kChangeFloat64ToTagged: IrOpcode_Value = 85;
-    pub const kChangeFloat64ToTaggedPointer: IrOpcode_Value = 86;
-    pub const kChangeFloat64OrUndefinedToTagged: IrOpcode_Value = 87;
-    pub const kChangeTaggedToBit: IrOpcode_Value = 88;
-    pub const kChangeBitToTagged: IrOpcode_Value = 89;
-    pub const kChangeInt64ToBigInt: IrOpcode_Value = 90;
-    pub const kChangeUint64ToBigInt: IrOpcode_Value = 91;
-    pub const kTruncateBigIntToWord64: IrOpcode_Value = 92;
-    pub const kTruncateNumberOrOddballToWord32: IrOpcode_Value = 93;
-    pub const kTruncateSmiOrHoleToWord32: IrOpcode_Value = 94;
-    pub const kTruncateNumberOrOddballOrHoleToWord32: IrOpcode_Value = 95;
-    pub const kTruncateTaggedToFloat64: IrOpcode_Value = 96;
-    pub const kTruncateTaggedToFloat64PreserveUndefined: IrOpcode_Value = 97;
-    pub const kTruncateTaggedToBit: IrOpcode_Value = 98;
-    pub const kTruncateTaggedPointerToBit: IrOpcode_Value = 99;
-    pub const kCheckedInt32Add: IrOpcode_Value = 100;
-    pub const kCheckedInt32Sub: IrOpcode_Value = 101;
-    pub const kCheckedInt32Div: IrOpcode_Value = 102;
-    pub const kCheckedInt32Mod: IrOpcode_Value = 103;
-    pub const kCheckedUint32Div: IrOpcode_Value = 104;
-    pub const kCheckedUint32Mod: IrOpcode_Value = 105;
-    pub const kCheckedInt32Mul: IrOpcode_Value = 106;
-    pub const kCheckedInt64Add: IrOpcode_Value = 107;
-    pub const kCheckedAdditiveSafeIntegerAdd: IrOpcode_Value = 108;
-    pub const kCheckedAdditiveSafeIntegerSub: IrOpcode_Value = 109;
-    pub const kCheckedInt64Sub: IrOpcode_Value = 110;
-    pub const kCheckedInt64Mul: IrOpcode_Value = 111;
-    pub const kCheckedInt64Div: IrOpcode_Value = 112;
-    pub const kCheckedInt64Mod: IrOpcode_Value = 113;
-    pub const kCheckedInt32ToTaggedSigned: IrOpcode_Value = 114;
-    pub const kCheckedInt64ToInt32: IrOpcode_Value = 115;
-    pub const kCheckedInt64ToAdditiveSafeInteger: IrOpcode_Value = 116;
-    pub const kCheckedInt64ToTaggedSigned: IrOpcode_Value = 117;
-    pub const kCheckedUint32Bounds: IrOpcode_Value = 118;
-    pub const kCheckedUint32ToInt32: IrOpcode_Value = 119;
-    pub const kCheckedUint32ToTaggedSigned: IrOpcode_Value = 120;
-    pub const kCheckedUint64Bounds: IrOpcode_Value = 121;
-    pub const kCheckedUint64ToInt32: IrOpcode_Value = 122;
-    pub const kCheckedUint64ToInt64: IrOpcode_Value = 123;
-    pub const kCheckedUint64ToTaggedSigned: IrOpcode_Value = 124;
-    pub const kCheckedFloat64ToInt32: IrOpcode_Value = 125;
-    pub const kCheckedFloat64ToInt64: IrOpcode_Value = 126;
-    pub const kCheckedInt32ToUint64: IrOpcode_Value = 127;
-    pub const kCheckedInt64ToUint64: IrOpcode_Value = 128;
-    pub const kCheckedFloat64ToUint64: IrOpcode_Value = 129;
-    pub const kCheckedFloat64ToAdditiveSafeInteger: IrOpcode_Value = 130;
-    pub const kCheckedTaggedSignedToInt32: IrOpcode_Value = 131;
-    pub const kCheckedTaggedToInt32: IrOpcode_Value = 132;
-    pub const kCheckedTaggedToArrayIndex: IrOpcode_Value = 133;
-    pub const kCheckedTruncateTaggedToWord32: IrOpcode_Value = 134;
-    pub const kCheckedTaggedToFloat64: IrOpcode_Value = 135;
-    pub const kCheckedTaggedToAdditiveSafeInteger: IrOpcode_Value = 136;
-    pub const kCheckedTaggedToInt64: IrOpcode_Value = 137;
-    pub const kCheckedTaggedToUint64: IrOpcode_Value = 138;
-    pub const kCheckedTaggedToTaggedSigned: IrOpcode_Value = 139;
-    pub const kCheckedTaggedToTaggedPointer: IrOpcode_Value = 140;
-    pub const kNumberEqual: IrOpcode_Value = 141;
-    pub const kNumberLessThan: IrOpcode_Value = 142;
-    pub const kNumberLessThanOrEqual: IrOpcode_Value = 143;
-    pub const kSpeculativeNumberEqual: IrOpcode_Value = 144;
-    pub const kSpeculativeNumberLessThan: IrOpcode_Value = 145;
-    pub const kSpeculativeNumberLessThanOrEqual: IrOpcode_Value = 146;
-    pub const kReferenceEqual: IrOpcode_Value = 147;
-    pub const kSameValue: IrOpcode_Value = 148;
-    pub const kSameValueNumbersOnly: IrOpcode_Value = 149;
-    pub const kNumberSameValue: IrOpcode_Value = 150;
-    pub const kStringEqual: IrOpcode_Value = 151;
-    pub const kStringLessThan: IrOpcode_Value = 152;
-    pub const kStringLessThanOrEqual: IrOpcode_Value = 153;
-    pub const kStringOrOddballStrictEqual: IrOpcode_Value = 154;
-    pub const kBigIntEqual: IrOpcode_Value = 155;
-    pub const kBigIntLessThan: IrOpcode_Value = 156;
-    pub const kBigIntLessThanOrEqual: IrOpcode_Value = 157;
-    pub const kSpeculativeBigIntEqual: IrOpcode_Value = 158;
-    pub const kSpeculativeBigIntLessThan: IrOpcode_Value = 159;
-    pub const kSpeculativeBigIntLessThanOrEqual: IrOpcode_Value = 160;
-    pub const kNumberAdd: IrOpcode_Value = 161;
-    pub const kNumberSubtract: IrOpcode_Value = 162;
-    pub const kNumberMultiply: IrOpcode_Value = 163;
-    pub const kNumberDivide: IrOpcode_Value = 164;
-    pub const kNumberModulus: IrOpcode_Value = 165;
-    pub const kNumberBitwiseOr: IrOpcode_Value = 166;
-    pub const kNumberBitwiseXor: IrOpcode_Value = 167;
-    pub const kNumberBitwiseAnd: IrOpcode_Value = 168;
-    pub const kNumberShiftLeft: IrOpcode_Value = 169;
-    pub const kNumberShiftRight: IrOpcode_Value = 170;
-    pub const kNumberShiftRightLogical: IrOpcode_Value = 171;
-    pub const kNumberAtan2: IrOpcode_Value = 172;
-    pub const kNumberImul: IrOpcode_Value = 173;
-    pub const kNumberMax: IrOpcode_Value = 174;
-    pub const kNumberMin: IrOpcode_Value = 175;
-    pub const kNumberPow: IrOpcode_Value = 176;
-    pub const kBigIntAdd: IrOpcode_Value = 177;
-    pub const kBigIntSubtract: IrOpcode_Value = 178;
-    pub const kBigIntMultiply: IrOpcode_Value = 179;
-    pub const kBigIntDivide: IrOpcode_Value = 180;
-    pub const kBigIntModulus: IrOpcode_Value = 181;
-    pub const kBigIntBitwiseAnd: IrOpcode_Value = 182;
-    pub const kBigIntBitwiseOr: IrOpcode_Value = 183;
-    pub const kBigIntBitwiseXor: IrOpcode_Value = 184;
-    pub const kBigIntShiftLeft: IrOpcode_Value = 185;
-    pub const kBigIntShiftRight: IrOpcode_Value = 186;
-    pub const kSpeculativeNumberAdd: IrOpcode_Value = 187;
-    pub const kSpeculativeNumberSubtract: IrOpcode_Value = 188;
-    pub const kSpeculativeNumberMultiply: IrOpcode_Value = 189;
-    pub const kSpeculativeNumberPow: IrOpcode_Value = 190;
-    pub const kSpeculativeNumberDivide: IrOpcode_Value = 191;
-    pub const kSpeculativeNumberModulus: IrOpcode_Value = 192;
-    pub const kSpeculativeNumberBitwiseAnd: IrOpcode_Value = 193;
-    pub const kSpeculativeNumberBitwiseOr: IrOpcode_Value = 194;
-    pub const kSpeculativeNumberBitwiseXor: IrOpcode_Value = 195;
-    pub const kSpeculativeNumberShiftLeft: IrOpcode_Value = 196;
-    pub const kSpeculativeNumberShiftRight: IrOpcode_Value = 197;
-    pub const kSpeculativeNumberShiftRightLogical: IrOpcode_Value = 198;
-    pub const kSpeculativeAdditiveSafeIntegerAdd: IrOpcode_Value = 199;
-    pub const kSpeculativeAdditiveSafeIntegerSubtract: IrOpcode_Value = 200;
-    pub const kSpeculativeSmallIntegerAdd: IrOpcode_Value = 201;
-    pub const kSpeculativeSmallIntegerSubtract: IrOpcode_Value = 202;
-    pub const kNumberAbs: IrOpcode_Value = 203;
-    pub const kNumberAcos: IrOpcode_Value = 204;
-    pub const kNumberAcosh: IrOpcode_Value = 205;
-    pub const kNumberAsin: IrOpcode_Value = 206;
-    pub const kNumberAsinh: IrOpcode_Value = 207;
-    pub const kNumberAtan: IrOpcode_Value = 208;
-    pub const kNumberAtanh: IrOpcode_Value = 209;
-    pub const kNumberCbrt: IrOpcode_Value = 210;
-    pub const kNumberCeil: IrOpcode_Value = 211;
-    pub const kNumberClz32: IrOpcode_Value = 212;
-    pub const kNumberCos: IrOpcode_Value = 213;
-    pub const kNumberCosh: IrOpcode_Value = 214;
-    pub const kNumberExp: IrOpcode_Value = 215;
-    pub const kNumberExpm1: IrOpcode_Value = 216;
-    pub const kNumberFloor: IrOpcode_Value = 217;
-    pub const kNumberFround: IrOpcode_Value = 218;
-    pub const kNumberLog: IrOpcode_Value = 219;
-    pub const kNumberLog1p: IrOpcode_Value = 220;
-    pub const kNumberLog2: IrOpcode_Value = 221;
-    pub const kNumberLog10: IrOpcode_Value = 222;
-    pub const kNumberRound: IrOpcode_Value = 223;
-    pub const kNumberSign: IrOpcode_Value = 224;
-    pub const kNumberSin: IrOpcode_Value = 225;
-    pub const kNumberSinh: IrOpcode_Value = 226;
-    pub const kNumberSqrt: IrOpcode_Value = 227;
-    pub const kNumberTan: IrOpcode_Value = 228;
-    pub const kNumberTanh: IrOpcode_Value = 229;
-    pub const kNumberTrunc: IrOpcode_Value = 230;
-    pub const kNumberToBoolean: IrOpcode_Value = 231;
-    pub const kNumberToInt32: IrOpcode_Value = 232;
-    pub const kNumberToString: IrOpcode_Value = 233;
-    pub const kNumberToUint32: IrOpcode_Value = 234;
-    pub const kNumberToUint8Clamped: IrOpcode_Value = 235;
-    pub const kIntegral32OrMinusZeroToBigInt: IrOpcode_Value = 236;
-    pub const kNumberSilenceNaN: IrOpcode_Value = 237;
-    pub const kBigIntNegate: IrOpcode_Value = 238;
-    pub const kCheckBigInt: IrOpcode_Value = 239;
-    pub const kCheckedBigIntToBigInt64: IrOpcode_Value = 240;
-    pub const kSpeculativeToNumber: IrOpcode_Value = 241;
-    pub const kSpeculativeBigIntAsIntN: IrOpcode_Value = 242;
-    pub const kSpeculativeBigIntAsUintN: IrOpcode_Value = 243;
-    pub const kSpeculativeBigIntNegate: IrOpcode_Value = 244;
-    pub const kSpeculativeToBigInt: IrOpcode_Value = 245;
-    pub const kSpeculativeBigIntAdd: IrOpcode_Value = 246;
-    pub const kSpeculativeBigIntSubtract: IrOpcode_Value = 247;
-    pub const kSpeculativeBigIntMultiply: IrOpcode_Value = 248;
-    pub const kSpeculativeBigIntDivide: IrOpcode_Value = 249;
-    pub const kSpeculativeBigIntModulus: IrOpcode_Value = 250;
-    pub const kSpeculativeBigIntBitwiseAnd: IrOpcode_Value = 251;
-    pub const kSpeculativeBigIntBitwiseOr: IrOpcode_Value = 252;
-    pub const kSpeculativeBigIntBitwiseXor: IrOpcode_Value = 253;
-    pub const kSpeculativeBigIntShiftLeft: IrOpcode_Value = 254;
-    pub const kSpeculativeBigIntShiftRight: IrOpcode_Value = 255;
-    pub const kAssertNotNull: IrOpcode_Value = 256;
-    pub const kIsNull: IrOpcode_Value = 257;
-    pub const kIsNotNull: IrOpcode_Value = 258;
-    pub const kNull: IrOpcode_Value = 259;
-    pub const kRttCanon: IrOpcode_Value = 260;
-    pub const kWasmTypeCast: IrOpcode_Value = 261;
-    pub const kWasmTypeCastAbstract: IrOpcode_Value = 262;
-    pub const kWasmTypeCheck: IrOpcode_Value = 263;
-    pub const kWasmTypeCheckAbstract: IrOpcode_Value = 264;
-    pub const kWasmAnyConvertExtern: IrOpcode_Value = 265;
-    pub const kWasmExternConvertAny: IrOpcode_Value = 266;
-    pub const kWasmStructGet: IrOpcode_Value = 267;
-    pub const kWasmStructSet: IrOpcode_Value = 268;
-    pub const kWasmArrayGet: IrOpcode_Value = 269;
-    pub const kWasmArraySet: IrOpcode_Value = 270;
-    pub const kWasmArrayLength: IrOpcode_Value = 271;
-    pub const kWasmArrayInitializeLength: IrOpcode_Value = 272;
-    pub const kStringAsWtf16: IrOpcode_Value = 273;
-    pub const kStringPrepareForGetCodeunit: IrOpcode_Value = 274;
-    pub const kAllocate: IrOpcode_Value = 275;
-    pub const kAllocateRaw: IrOpcode_Value = 276;
-    pub const kArgumentsLength: IrOpcode_Value = 277;
-    pub const kAssertType: IrOpcode_Value = 278;
-    pub const kBooleanNot: IrOpcode_Value = 279;
-    pub const kChangeFloat64HoleToTagged: IrOpcode_Value = 280;
-    pub const kChangeFloat64OrUndefinedOrHoleToTagged: IrOpcode_Value = 281;
-    pub const kCheckBounds: IrOpcode_Value = 282;
-    pub const kCheckClosure: IrOpcode_Value = 283;
-    pub const kCheckEqualsInternalizedString: IrOpcode_Value = 284;
-    pub const kCheckEqualsSymbol: IrOpcode_Value = 285;
-    pub const kCheckFloat64Hole: IrOpcode_Value = 286;
-    pub const kCheckHeapObject: IrOpcode_Value = 287;
-    pub const kCheckIf: IrOpcode_Value = 288;
-    pub const kCheckInternalizedString: IrOpcode_Value = 289;
-    pub const kCheckMaps: IrOpcode_Value = 290;
-    pub const kCheckHomomorphic: IrOpcode_Value = 291;
-    pub const kCheckNotTaggedHole: IrOpcode_Value = 292;
-    pub const kCheckNumber: IrOpcode_Value = 293;
-    pub const kCheckNumberOrUndefined: IrOpcode_Value = 294;
-    pub const kCheckNumberFitsInt32: IrOpcode_Value = 295;
-    pub const kCheckReceiver: IrOpcode_Value = 296;
-    pub const kCheckReceiverOrNullOrUndefined: IrOpcode_Value = 297;
-    pub const kCheckSmi: IrOpcode_Value = 298;
-    pub const kCheckString: IrOpcode_Value = 299;
-    pub const kCheckStringOrStringWrapper: IrOpcode_Value = 300;
-    pub const kCheckStringOrOddball: IrOpcode_Value = 301;
-    pub const kCheckSymbol: IrOpcode_Value = 302;
-    pub const kCheckTurboshaftTypeOf: IrOpcode_Value = 303;
-    pub const kCompareMaps: IrOpcode_Value = 304;
-    pub const kConvertReceiver: IrOpcode_Value = 305;
-    pub const kConvertTaggedHoleToUndefined: IrOpcode_Value = 306;
-    pub const kDateNow: IrOpcode_Value = 307;
-    pub const kDoubleArrayMax: IrOpcode_Value = 308;
-    pub const kDoubleArrayMin: IrOpcode_Value = 309;
-    pub const kEnsureWritableFastElements: IrOpcode_Value = 310;
-    pub const kFastApiCall: IrOpcode_Value = 311;
-    pub const kFindOrderedHashMapEntry: IrOpcode_Value = 312;
-    pub const kFindOrderedHashMapEntryForInt32Key: IrOpcode_Value = 313;
-    pub const kFindOrderedHashSetEntry: IrOpcode_Value = 314;
-    pub const kWeakCollectionGet: IrOpcode_Value = 315;
-    pub const kInitializeImmutableInObject: IrOpcode_Value = 316;
-    pub const kLoadDataViewElement: IrOpcode_Value = 317;
-    pub const kLoadDictionaryField: IrOpcode_Value = 318;
-    pub const kLoadElement: IrOpcode_Value = 319;
-    pub const kLoadField: IrOpcode_Value = 320;
-    pub const kLoadFieldByIndex: IrOpcode_Value = 321;
-    pub const kLoadFromObject: IrOpcode_Value = 322;
-    pub const kLoadImmutableFromObject: IrOpcode_Value = 323;
-    pub const kLoadMessage: IrOpcode_Value = 324;
-    pub const kLoadStackArgument: IrOpcode_Value = 325;
-    pub const kLoadTypedElement: IrOpcode_Value = 326;
-    pub const kMaybeGrowFastElements: IrOpcode_Value = 327;
-    pub const kNewArgumentsElements: IrOpcode_Value = 328;
-    pub const kNewConsString: IrOpcode_Value = 329;
-    pub const kNewDoubleElements: IrOpcode_Value = 330;
-    pub const kNewSmiOrObjectElements: IrOpcode_Value = 331;
-    pub const kNumberIsFinite: IrOpcode_Value = 332;
-    pub const kNumberIsFloat64Hole: IrOpcode_Value = 333;
-    pub const kNumberIsInteger: IrOpcode_Value = 334;
-    pub const kNumberIsMinusZero: IrOpcode_Value = 335;
-    pub const kNumberIsNaN: IrOpcode_Value = 336;
-    pub const kNumberIsSafeInteger: IrOpcode_Value = 337;
-    pub const kObjectIsArrayBufferView: IrOpcode_Value = 338;
-    pub const kObjectIsBigInt: IrOpcode_Value = 339;
-    pub const kObjectIsCallable: IrOpcode_Value = 340;
-    pub const kObjectIsConstructor: IrOpcode_Value = 341;
-    pub const kObjectIsDetectableCallable: IrOpcode_Value = 342;
-    pub const kObjectIsFiniteNumber: IrOpcode_Value = 343;
-    pub const kObjectIsInteger: IrOpcode_Value = 344;
-    pub const kObjectIsMinusZero: IrOpcode_Value = 345;
-    pub const kObjectIsNaN: IrOpcode_Value = 346;
-    pub const kObjectIsNonCallable: IrOpcode_Value = 347;
-    pub const kObjectIsNumber: IrOpcode_Value = 348;
-    pub const kObjectIsReceiver: IrOpcode_Value = 349;
-    pub const kObjectIsSafeInteger: IrOpcode_Value = 350;
-    pub const kObjectIsSmi: IrOpcode_Value = 351;
-    pub const kObjectIsString: IrOpcode_Value = 352;
-    pub const kObjectIsSymbol: IrOpcode_Value = 353;
-    pub const kObjectIsUndetectable: IrOpcode_Value = 354;
-    pub const kPlainPrimitiveToFloat64: IrOpcode_Value = 355;
-    pub const kPlainPrimitiveToNumber: IrOpcode_Value = 356;
-    pub const kPlainPrimitiveToWord32: IrOpcode_Value = 357;
-    pub const kRestLength: IrOpcode_Value = 358;
-    pub const kRuntimeAbort: IrOpcode_Value = 359;
-    pub const kStoreDataViewElement: IrOpcode_Value = 360;
-    pub const kStoreElement: IrOpcode_Value = 361;
-    pub const kStoreField: IrOpcode_Value = 362;
-    pub const kStoreMessage: IrOpcode_Value = 363;
-    pub const kStoreSignedSmallElement: IrOpcode_Value = 364;
-    pub const kStoreToObject: IrOpcode_Value = 365;
-    pub const kStoreTypedElement: IrOpcode_Value = 366;
-    pub const kStringCharCodeAt: IrOpcode_Value = 367;
-    pub const kStringCodePointAt: IrOpcode_Value = 368;
-    pub const kStringConcat: IrOpcode_Value = 369;
-    pub const kStringFromCodePointAt: IrOpcode_Value = 370;
-    pub const kStringFromSingleCharCode: IrOpcode_Value = 371;
-    pub const kStringFromSingleCodePoint: IrOpcode_Value = 372;
-    pub const kStringIndexOf: IrOpcode_Value = 373;
-    pub const kStringLength: IrOpcode_Value = 374;
-    pub const kStringWrapperLength: IrOpcode_Value = 375;
-    pub const kStringSubstring: IrOpcode_Value = 376;
-    pub const kStringLocaleCompareIntl: IrOpcode_Value = 377;
-    pub const kStringToLowerCaseIntl: IrOpcode_Value = 378;
-    pub const kStringToNumber: IrOpcode_Value = 379;
-    pub const kStringToUpperCaseIntl: IrOpcode_Value = 380;
-    pub const kToBoolean: IrOpcode_Value = 381;
-    pub const kTransitionAndStoreElement: IrOpcode_Value = 382;
-    pub const kTransitionAndStoreNonNumberElement: IrOpcode_Value = 383;
-    pub const kTransitionAndStoreNumberElement: IrOpcode_Value = 384;
-    pub const kTransitionElementsKind: IrOpcode_Value = 385;
-    pub const kTransitionElementsKindOrCheckMap: IrOpcode_Value = 386;
-    pub const kTypedArrayLength: IrOpcode_Value = 387;
-    pub const kTypeOf: IrOpcode_Value = 388;
-    pub const kUnsigned32Divide: IrOpcode_Value = 389;
-    pub const kVerifyType: IrOpcode_Value = 390;
-    pub const kGetContinuationPreservedEmbedderData: IrOpcode_Value = 391;
-    pub const kSetContinuationPreservedEmbedderData: IrOpcode_Value = 392;
-    pub const kWord32Clz: IrOpcode_Value = 393;
-    pub const kWord32Ctz: IrOpcode_Value = 394;
-    pub const kInt32AbsWithOverflow: IrOpcode_Value = 395;
-    pub const kWord32ReverseBits: IrOpcode_Value = 396;
-    pub const kWord32ReverseBytes: IrOpcode_Value = 397;
-    pub const kWord32And: IrOpcode_Value = 398;
-    pub const kWord32Or: IrOpcode_Value = 399;
-    pub const kWord32Xor: IrOpcode_Value = 400;
-    pub const kWord32Shl: IrOpcode_Value = 401;
-    pub const kWord32Shr: IrOpcode_Value = 402;
-    pub const kWord32Sar: IrOpcode_Value = 403;
-    pub const kWord32Rol: IrOpcode_Value = 404;
-    pub const kWord32Ror: IrOpcode_Value = 405;
-    pub const kInt32Add: IrOpcode_Value = 406;
-    pub const kInt32AddWithOverflow: IrOpcode_Value = 407;
-    pub const kInt32Sub: IrOpcode_Value = 408;
-    pub const kInt32SubWithOverflow: IrOpcode_Value = 409;
-    pub const kInt32Mul: IrOpcode_Value = 410;
-    pub const kInt32MulWithOverflow: IrOpcode_Value = 411;
-    pub const kInt32MulHigh: IrOpcode_Value = 412;
-    pub const kInt32Div: IrOpcode_Value = 413;
-    pub const kInt32Mod: IrOpcode_Value = 414;
-    pub const kUint32Div: IrOpcode_Value = 415;
-    pub const kUint32Mod: IrOpcode_Value = 416;
-    pub const kUint32MulHigh: IrOpcode_Value = 417;
-    pub const kWord64And: IrOpcode_Value = 418;
-    pub const kWord64Or: IrOpcode_Value = 419;
-    pub const kWord64Xor: IrOpcode_Value = 420;
-    pub const kWord64Shl: IrOpcode_Value = 421;
-    pub const kWord64Shr: IrOpcode_Value = 422;
-    pub const kWord64Sar: IrOpcode_Value = 423;
-    pub const kWord64Rol: IrOpcode_Value = 424;
-    pub const kWord64Ror: IrOpcode_Value = 425;
-    pub const kWord64RolLowerable: IrOpcode_Value = 426;
-    pub const kWord64RorLowerable: IrOpcode_Value = 427;
-    pub const kInt64Add: IrOpcode_Value = 428;
-    pub const kInt64AddWithOverflow: IrOpcode_Value = 429;
-    pub const kInt64Sub: IrOpcode_Value = 430;
-    pub const kInt64SubWithOverflow: IrOpcode_Value = 431;
-    pub const kInt64Mul: IrOpcode_Value = 432;
-    pub const kInt64MulHigh: IrOpcode_Value = 433;
-    pub const kInt64MulWithOverflow: IrOpcode_Value = 434;
-    pub const kInt64Div: IrOpcode_Value = 435;
-    pub const kInt64Mod: IrOpcode_Value = 436;
-    pub const kUint64Div: IrOpcode_Value = 437;
-    pub const kUint64Mod: IrOpcode_Value = 438;
-    pub const kUint64MulHigh: IrOpcode_Value = 439;
-    pub const kWord32Equal: IrOpcode_Value = 440;
-    pub const kWord64Equal: IrOpcode_Value = 441;
-    pub const kInt32LessThan: IrOpcode_Value = 442;
-    pub const kInt32LessThanOrEqual: IrOpcode_Value = 443;
-    pub const kUint32LessThan: IrOpcode_Value = 444;
-    pub const kUint32LessThanOrEqual: IrOpcode_Value = 445;
-    pub const kInt64LessThan: IrOpcode_Value = 446;
-    pub const kInt64LessThanOrEqual: IrOpcode_Value = 447;
-    pub const kUint64LessThan: IrOpcode_Value = 448;
-    pub const kUint64LessThanOrEqual: IrOpcode_Value = 449;
-    pub const kFloat32Equal: IrOpcode_Value = 450;
-    pub const kFloat32LessThan: IrOpcode_Value = 451;
-    pub const kFloat32LessThanOrEqual: IrOpcode_Value = 452;
-    pub const kFloat64Equal: IrOpcode_Value = 453;
-    pub const kFloat64LessThan: IrOpcode_Value = 454;
-    pub const kFloat64LessThanOrEqual: IrOpcode_Value = 455;
-    pub const kFloat32Add: IrOpcode_Value = 456;
-    pub const kFloat32Sub: IrOpcode_Value = 457;
-    pub const kFloat32Mul: IrOpcode_Value = 458;
-    pub const kFloat32Div: IrOpcode_Value = 459;
-    pub const kFloat32Max: IrOpcode_Value = 460;
-    pub const kFloat32Min: IrOpcode_Value = 461;
-    pub const kFloat32Abs: IrOpcode_Value = 462;
-    pub const kFloat32Neg: IrOpcode_Value = 463;
-    pub const kFloat32RoundDown: IrOpcode_Value = 464;
-    pub const kFloat32RoundTiesEven: IrOpcode_Value = 465;
-    pub const kFloat32RoundTruncate: IrOpcode_Value = 466;
-    pub const kFloat32RoundUp: IrOpcode_Value = 467;
-    pub const kFloat32Sqrt: IrOpcode_Value = 468;
-    pub const kFloat64Atan2: IrOpcode_Value = 469;
-    pub const kFloat64Max: IrOpcode_Value = 470;
-    pub const kFloat64Min: IrOpcode_Value = 471;
-    pub const kFloat64Add: IrOpcode_Value = 472;
-    pub const kFloat64Sub: IrOpcode_Value = 473;
-    pub const kFloat64Mul: IrOpcode_Value = 474;
-    pub const kFloat64Div: IrOpcode_Value = 475;
-    pub const kFloat64Mod: IrOpcode_Value = 476;
-    pub const kFloat64Pow: IrOpcode_Value = 477;
-    pub const kFloat64Abs: IrOpcode_Value = 478;
-    pub const kFloat64Acos: IrOpcode_Value = 479;
-    pub const kFloat64Acosh: IrOpcode_Value = 480;
-    pub const kFloat64Asin: IrOpcode_Value = 481;
-    pub const kFloat64Asinh: IrOpcode_Value = 482;
-    pub const kFloat64Atan: IrOpcode_Value = 483;
-    pub const kFloat64Atanh: IrOpcode_Value = 484;
-    pub const kFloat64Cbrt: IrOpcode_Value = 485;
-    pub const kFloat64Cos: IrOpcode_Value = 486;
-    pub const kFloat64Cosh: IrOpcode_Value = 487;
-    pub const kFloat64Exp: IrOpcode_Value = 488;
-    pub const kFloat64Expm1: IrOpcode_Value = 489;
-    pub const kFloat64Log: IrOpcode_Value = 490;
-    pub const kFloat64Log1p: IrOpcode_Value = 491;
-    pub const kFloat64Log10: IrOpcode_Value = 492;
-    pub const kFloat64Log2: IrOpcode_Value = 493;
-    pub const kFloat64Neg: IrOpcode_Value = 494;
-    pub const kFloat64RoundDown: IrOpcode_Value = 495;
-    pub const kFloat64RoundTiesAway: IrOpcode_Value = 496;
-    pub const kFloat64RoundTiesEven: IrOpcode_Value = 497;
-    pub const kFloat64RoundTruncate: IrOpcode_Value = 498;
-    pub const kFloat64RoundUp: IrOpcode_Value = 499;
-    pub const kFloat64Sin: IrOpcode_Value = 500;
-    pub const kFloat64Sinh: IrOpcode_Value = 501;
-    pub const kFloat64Sqrt: IrOpcode_Value = 502;
-    pub const kFloat64Tan: IrOpcode_Value = 503;
-    pub const kFloat64Tanh: IrOpcode_Value = 504;
-    pub const kWord32AtomicLoad: IrOpcode_Value = 505;
-    pub const kWord32AtomicStore: IrOpcode_Value = 506;
-    pub const kWord32AtomicExchange: IrOpcode_Value = 507;
-    pub const kWord32AtomicCompareExchange: IrOpcode_Value = 508;
-    pub const kWord32AtomicAdd: IrOpcode_Value = 509;
-    pub const kWord32AtomicSub: IrOpcode_Value = 510;
-    pub const kWord32AtomicAnd: IrOpcode_Value = 511;
-    pub const kWord32AtomicOr: IrOpcode_Value = 512;
-    pub const kWord32AtomicXor: IrOpcode_Value = 513;
-    pub const kWord32AtomicPairLoad: IrOpcode_Value = 514;
-    pub const kWord32AtomicPairStore: IrOpcode_Value = 515;
-    pub const kWord32AtomicPairAdd: IrOpcode_Value = 516;
-    pub const kWord32AtomicPairSub: IrOpcode_Value = 517;
-    pub const kWord32AtomicPairAnd: IrOpcode_Value = 518;
-    pub const kWord32AtomicPairOr: IrOpcode_Value = 519;
-    pub const kWord32AtomicPairXor: IrOpcode_Value = 520;
-    pub const kWord32AtomicPairExchange: IrOpcode_Value = 521;
-    pub const kWord32AtomicPairCompareExchange: IrOpcode_Value = 522;
-    pub const kWord64AtomicLoad: IrOpcode_Value = 523;
-    pub const kWord64AtomicStore: IrOpcode_Value = 524;
-    pub const kWord64AtomicAdd: IrOpcode_Value = 525;
-    pub const kWord64AtomicSub: IrOpcode_Value = 526;
-    pub const kWord64AtomicAnd: IrOpcode_Value = 527;
-    pub const kWord64AtomicOr: IrOpcode_Value = 528;
-    pub const kWord64AtomicXor: IrOpcode_Value = 529;
-    pub const kWord64AtomicExchange: IrOpcode_Value = 530;
-    pub const kWord64AtomicCompareExchange: IrOpcode_Value = 531;
-    pub const kAbortCSADcheck: IrOpcode_Value = 532;
-    pub const kDebugBreak: IrOpcode_Value = 533;
-    pub const kComment: IrOpcode_Value = 534;
-    pub const kLoad: IrOpcode_Value = 535;
-    pub const kLoadImmutable: IrOpcode_Value = 536;
-    pub const kStore: IrOpcode_Value = 537;
-    pub const kStorePair: IrOpcode_Value = 538;
-    pub const kStoreTrustedPointer: IrOpcode_Value = 539;
-    pub const kStackSlot: IrOpcode_Value = 540;
-    pub const kWord32Popcnt: IrOpcode_Value = 541;
-    pub const kWord64Popcnt: IrOpcode_Value = 542;
-    pub const kWord64Clz: IrOpcode_Value = 543;
-    pub const kWord64Ctz: IrOpcode_Value = 544;
-    pub const kWord64ClzLowerable: IrOpcode_Value = 545;
-    pub const kWord64CtzLowerable: IrOpcode_Value = 546;
-    pub const kWord64ReverseBits: IrOpcode_Value = 547;
-    pub const kWord64ReverseBytes: IrOpcode_Value = 548;
-    pub const kSimd128ReverseBytes: IrOpcode_Value = 549;
-    pub const kInt64AbsWithOverflow: IrOpcode_Value = 550;
-    pub const kBitcastTaggedToWord: IrOpcode_Value = 551;
-    pub const kBitcastTaggedToWordForTagAndSmiBits: IrOpcode_Value = 552;
-    pub const kBitcastWordToTagged: IrOpcode_Value = 553;
-    pub const kBitcastWordToTaggedSigned: IrOpcode_Value = 554;
-    pub const kTruncateFloat64ToWord32: IrOpcode_Value = 555;
-    pub const kChangeFloat32ToFloat64: IrOpcode_Value = 556;
-    pub const kChangeFloat64ToInt32: IrOpcode_Value = 557;
-    pub const kChangeFloat64ToInt64: IrOpcode_Value = 558;
-    pub const kChangeFloat64ToUint32: IrOpcode_Value = 559;
-    pub const kChangeFloat64ToUint64: IrOpcode_Value = 560;
-    pub const kFloat64SilenceNaN: IrOpcode_Value = 561;
-    pub const kTruncateFloat64ToInt64: IrOpcode_Value = 562;
-    pub const kTruncateFloat64ToUint32: IrOpcode_Value = 563;
-    pub const kTruncateFloat32ToInt32: IrOpcode_Value = 564;
-    pub const kTruncateFloat32ToUint32: IrOpcode_Value = 565;
-    pub const kTryTruncateFloat32ToInt64: IrOpcode_Value = 566;
-    pub const kTryTruncateFloat64ToInt64: IrOpcode_Value = 567;
-    pub const kTryTruncateFloat32ToUint64: IrOpcode_Value = 568;
-    pub const kTryTruncateFloat64ToUint64: IrOpcode_Value = 569;
-    pub const kTryTruncateFloat64ToInt32: IrOpcode_Value = 570;
-    pub const kTryTruncateFloat64ToUint32: IrOpcode_Value = 571;
-    pub const kChangeInt32ToFloat64: IrOpcode_Value = 572;
-    pub const kChangeInt32ToInt64: IrOpcode_Value = 573;
-    pub const kChangeInt64ToFloat64: IrOpcode_Value = 574;
-    pub const kChangeUint32ToFloat64: IrOpcode_Value = 575;
-    pub const kChangeUint32ToUint64: IrOpcode_Value = 576;
-    pub const kChangeFloat16RawBitsToFloat64: IrOpcode_Value = 577;
-    pub const kTruncateFloat64ToFloat32: IrOpcode_Value = 578;
-    pub const kTruncateFloat64ToFloat16RawBits: IrOpcode_Value = 579;
-    pub const kTruncateInt64ToInt32: IrOpcode_Value = 580;
-    pub const kRoundFloat64ToInt32: IrOpcode_Value = 581;
-    pub const kRoundInt32ToFloat32: IrOpcode_Value = 582;
-    pub const kRoundInt64ToFloat32: IrOpcode_Value = 583;
-    pub const kRoundInt64ToFloat64: IrOpcode_Value = 584;
-    pub const kRoundUint32ToFloat32: IrOpcode_Value = 585;
-    pub const kRoundUint64ToFloat32: IrOpcode_Value = 586;
-    pub const kRoundUint64ToFloat64: IrOpcode_Value = 587;
-    pub const kBitcastFloat32ToInt32: IrOpcode_Value = 588;
-    pub const kBitcastFloat64ToInt64: IrOpcode_Value = 589;
-    pub const kBitcastInt32ToFloat32: IrOpcode_Value = 590;
-    pub const kBitcastInt64ToFloat64: IrOpcode_Value = 591;
-    pub const kFloat64ExtractLowWord32: IrOpcode_Value = 592;
-    pub const kFloat64ExtractHighWord32: IrOpcode_Value = 593;
-    pub const kFloat64InsertLowWord32: IrOpcode_Value = 594;
-    pub const kFloat64InsertHighWord32: IrOpcode_Value = 595;
-    pub const kWord32Select: IrOpcode_Value = 596;
-    pub const kWord64Select: IrOpcode_Value = 597;
-    pub const kFloat32Select: IrOpcode_Value = 598;
-    pub const kFloat64Select: IrOpcode_Value = 599;
-    pub const kLoadStackCheckOffset: IrOpcode_Value = 600;
-    pub const kLoadFramePointer: IrOpcode_Value = 601;
-    pub const kLoadStackPointer: IrOpcode_Value = 602;
-    pub const kSetStackPointer: IrOpcode_Value = 603;
-    pub const kLoadParentFramePointer: IrOpcode_Value = 604;
-    pub const kLoadRootRegister: IrOpcode_Value = 605;
-    pub const kUnalignedLoad: IrOpcode_Value = 606;
-    pub const kUnalignedStore: IrOpcode_Value = 607;
-    pub const kInt32PairAdd: IrOpcode_Value = 608;
-    pub const kInt32PairSub: IrOpcode_Value = 609;
-    pub const kInt32PairMul: IrOpcode_Value = 610;
-    pub const kWord32PairShl: IrOpcode_Value = 611;
-    pub const kWord32PairShr: IrOpcode_Value = 612;
-    pub const kWord32PairSar: IrOpcode_Value = 613;
-    pub const kTrappingLoad: IrOpcode_Value = 614;
-    pub const kTrappingStore: IrOpcode_Value = 615;
-    pub const kLoadTrapOnNull: IrOpcode_Value = 616;
-    pub const kStoreTrapOnNull: IrOpcode_Value = 617;
-    pub const kMemoryBarrier: IrOpcode_Value = 618;
-    pub const kSignExtendWord8ToInt32: IrOpcode_Value = 619;
-    pub const kSignExtendWord16ToInt32: IrOpcode_Value = 620;
-    pub const kSignExtendWord8ToInt64: IrOpcode_Value = 621;
-    pub const kSignExtendWord16ToInt64: IrOpcode_Value = 622;
-    pub const kSignExtendWord32ToInt64: IrOpcode_Value = 623;
-    pub const kStackPointerGreaterThan: IrOpcode_Value = 624;
-    pub const kTraceInstruction: IrOpcode_Value = 625;
-    pub const kF64x2Splat: IrOpcode_Value = 626;
-    pub const kF64x2ExtractLane: IrOpcode_Value = 627;
-    pub const kF64x2ReplaceLane: IrOpcode_Value = 628;
-    pub const kF64x2MoveLane: IrOpcode_Value = 629;
-    pub const kF64x2Abs: IrOpcode_Value = 630;
-    pub const kF64x2Neg: IrOpcode_Value = 631;
-    pub const kF64x2Sqrt: IrOpcode_Value = 632;
-    pub const kF64x2Add: IrOpcode_Value = 633;
-    pub const kF64x2Sub: IrOpcode_Value = 634;
-    pub const kF64x2Mul: IrOpcode_Value = 635;
-    pub const kF64x2Div: IrOpcode_Value = 636;
-    pub const kF64x2Min: IrOpcode_Value = 637;
-    pub const kF64x2Max: IrOpcode_Value = 638;
-    pub const kF64x2Eq: IrOpcode_Value = 639;
-    pub const kF64x2Ne: IrOpcode_Value = 640;
-    pub const kF64x2Lt: IrOpcode_Value = 641;
-    pub const kF64x2Le: IrOpcode_Value = 642;
-    pub const kF64x2Qfma: IrOpcode_Value = 643;
-    pub const kF64x2Qfms: IrOpcode_Value = 644;
-    pub const kF64x2Pmin: IrOpcode_Value = 645;
-    pub const kF64x2Pmax: IrOpcode_Value = 646;
-    pub const kF64x2Ceil: IrOpcode_Value = 647;
-    pub const kF64x2Floor: IrOpcode_Value = 648;
-    pub const kF64x2Trunc: IrOpcode_Value = 649;
-    pub const kF64x2NearestInt: IrOpcode_Value = 650;
-    pub const kF64x2ConvertLowI32x4S: IrOpcode_Value = 651;
-    pub const kF64x2ConvertLowI32x4U: IrOpcode_Value = 652;
-    pub const kF64x2PromoteLowF32x4: IrOpcode_Value = 653;
-    pub const kF32x4Splat: IrOpcode_Value = 654;
-    pub const kF32x4ExtractLane: IrOpcode_Value = 655;
-    pub const kF32x4ReplaceLane: IrOpcode_Value = 656;
-    pub const kF32x4MoveLane: IrOpcode_Value = 657;
-    pub const kF32x4SConvertI32x4: IrOpcode_Value = 658;
-    pub const kF32x4UConvertI32x4: IrOpcode_Value = 659;
-    pub const kF32x4Abs: IrOpcode_Value = 660;
-    pub const kF32x4Neg: IrOpcode_Value = 661;
-    pub const kF32x4Sqrt: IrOpcode_Value = 662;
-    pub const kF32x4Add: IrOpcode_Value = 663;
-    pub const kF32x4Sub: IrOpcode_Value = 664;
-    pub const kF32x4Mul: IrOpcode_Value = 665;
-    pub const kF32x4Div: IrOpcode_Value = 666;
-    pub const kF32x4Min: IrOpcode_Value = 667;
-    pub const kF32x4Max: IrOpcode_Value = 668;
-    pub const kF32x4Eq: IrOpcode_Value = 669;
-    pub const kF32x4Ne: IrOpcode_Value = 670;
-    pub const kF32x4Lt: IrOpcode_Value = 671;
-    pub const kF32x4Le: IrOpcode_Value = 672;
-    pub const kF32x4Gt: IrOpcode_Value = 673;
-    pub const kF32x4Ge: IrOpcode_Value = 674;
-    pub const kF32x4Qfma: IrOpcode_Value = 675;
-    pub const kF32x4Qfms: IrOpcode_Value = 676;
-    pub const kF32x4Pmin: IrOpcode_Value = 677;
-    pub const kF32x4Pmax: IrOpcode_Value = 678;
-    pub const kF32x4Ceil: IrOpcode_Value = 679;
-    pub const kF32x4Floor: IrOpcode_Value = 680;
-    pub const kF32x4Trunc: IrOpcode_Value = 681;
-    pub const kF32x4NearestInt: IrOpcode_Value = 682;
-    pub const kF32x4DemoteF64x2Zero: IrOpcode_Value = 683;
-    pub const kF16x8Splat: IrOpcode_Value = 684;
-    pub const kF16x8ExtractLane: IrOpcode_Value = 685;
-    pub const kF16x8ReplaceLane: IrOpcode_Value = 686;
-    pub const kF16x8MoveLane: IrOpcode_Value = 687;
-    pub const kF16x8Abs: IrOpcode_Value = 688;
-    pub const kF16x8Neg: IrOpcode_Value = 689;
-    pub const kF16x8Sqrt: IrOpcode_Value = 690;
-    pub const kF16x8Ceil: IrOpcode_Value = 691;
-    pub const kF16x8Floor: IrOpcode_Value = 692;
-    pub const kF16x8Trunc: IrOpcode_Value = 693;
-    pub const kF16x8NearestInt: IrOpcode_Value = 694;
-    pub const kF16x8Add: IrOpcode_Value = 695;
-    pub const kF16x8Sub: IrOpcode_Value = 696;
-    pub const kF16x8Mul: IrOpcode_Value = 697;
-    pub const kF16x8Div: IrOpcode_Value = 698;
-    pub const kF16x8Min: IrOpcode_Value = 699;
-    pub const kF16x8Max: IrOpcode_Value = 700;
-    pub const kF16x8Pmin: IrOpcode_Value = 701;
-    pub const kF16x8Pmax: IrOpcode_Value = 702;
-    pub const kF16x8Eq: IrOpcode_Value = 703;
-    pub const kF16x8Ne: IrOpcode_Value = 704;
-    pub const kF16x8Lt: IrOpcode_Value = 705;
-    pub const kF16x8Le: IrOpcode_Value = 706;
-    pub const kF16x8Gt: IrOpcode_Value = 707;
-    pub const kF16x8Ge: IrOpcode_Value = 708;
-    pub const kI16x8SConvertF16x8: IrOpcode_Value = 709;
-    pub const kI16x8UConvertF16x8: IrOpcode_Value = 710;
-    pub const kF16x8SConvertI16x8: IrOpcode_Value = 711;
-    pub const kF16x8UConvertI16x8: IrOpcode_Value = 712;
-    pub const kF16x8DemoteF32x4Zero: IrOpcode_Value = 713;
-    pub const kF16x8DemoteF64x2Zero: IrOpcode_Value = 714;
-    pub const kF32x4PromoteLowF16x8: IrOpcode_Value = 715;
-    pub const kF16x8Qfma: IrOpcode_Value = 716;
-    pub const kF16x8Qfms: IrOpcode_Value = 717;
-    pub const kI64x2Splat: IrOpcode_Value = 718;
-    pub const kI64x2SplatI32Pair: IrOpcode_Value = 719;
-    pub const kI64x2ExtractLane: IrOpcode_Value = 720;
-    pub const kI64x2ReplaceLane: IrOpcode_Value = 721;
-    pub const kI64x2MoveLane: IrOpcode_Value = 722;
-    pub const kI64x2ReplaceLaneI32Pair: IrOpcode_Value = 723;
-    pub const kI64x2Abs: IrOpcode_Value = 724;
-    pub const kI64x2Neg: IrOpcode_Value = 725;
-    pub const kI64x2SConvertI32x4Low: IrOpcode_Value = 726;
-    pub const kI64x2SConvertI32x4High: IrOpcode_Value = 727;
-    pub const kI64x2UConvertI32x4Low: IrOpcode_Value = 728;
-    pub const kI64x2UConvertI32x4High: IrOpcode_Value = 729;
-    pub const kI64x2BitMask: IrOpcode_Value = 730;
-    pub const kI64x2Shl: IrOpcode_Value = 731;
-    pub const kI64x2ShrS: IrOpcode_Value = 732;
-    pub const kI64x2Add: IrOpcode_Value = 733;
-    pub const kI64x2Sub: IrOpcode_Value = 734;
-    pub const kI64x2Mul: IrOpcode_Value = 735;
-    pub const kI64x2Eq: IrOpcode_Value = 736;
-    pub const kI64x2Ne: IrOpcode_Value = 737;
-    pub const kI64x2GtS: IrOpcode_Value = 738;
-    pub const kI64x2GeS: IrOpcode_Value = 739;
-    pub const kI64x2ShrU: IrOpcode_Value = 740;
-    pub const kI64x2ExtMulLowI32x4S: IrOpcode_Value = 741;
-    pub const kI64x2ExtMulHighI32x4S: IrOpcode_Value = 742;
-    pub const kI64x2ExtMulLowI32x4U: IrOpcode_Value = 743;
-    pub const kI64x2ExtMulHighI32x4U: IrOpcode_Value = 744;
-    pub const kI32x4Splat: IrOpcode_Value = 745;
-    pub const kI32x4ExtractLane: IrOpcode_Value = 746;
-    pub const kI32x4ReplaceLane: IrOpcode_Value = 747;
-    pub const kI32x4MoveLane: IrOpcode_Value = 748;
-    pub const kI32x4SConvertF32x4: IrOpcode_Value = 749;
-    pub const kI32x4SConvertI16x8Low: IrOpcode_Value = 750;
-    pub const kI32x4SConvertI16x8High: IrOpcode_Value = 751;
-    pub const kI32x4Neg: IrOpcode_Value = 752;
-    pub const kI32x4Shl: IrOpcode_Value = 753;
-    pub const kI32x4ShrS: IrOpcode_Value = 754;
-    pub const kI32x4Add: IrOpcode_Value = 755;
-    pub const kI32x4Sub: IrOpcode_Value = 756;
-    pub const kI32x4Mul: IrOpcode_Value = 757;
-    pub const kI32x4MinS: IrOpcode_Value = 758;
-    pub const kI32x4MaxS: IrOpcode_Value = 759;
-    pub const kI32x4Eq: IrOpcode_Value = 760;
-    pub const kI32x4Ne: IrOpcode_Value = 761;
-    pub const kI32x4LtS: IrOpcode_Value = 762;
-    pub const kI32x4LeS: IrOpcode_Value = 763;
-    pub const kI32x4GtS: IrOpcode_Value = 764;
-    pub const kI32x4GeS: IrOpcode_Value = 765;
-    pub const kI32x4UConvertF32x4: IrOpcode_Value = 766;
-    pub const kI32x4UConvertI16x8Low: IrOpcode_Value = 767;
-    pub const kI32x4UConvertI16x8High: IrOpcode_Value = 768;
-    pub const kI32x4ShrU: IrOpcode_Value = 769;
-    pub const kI32x4MinU: IrOpcode_Value = 770;
-    pub const kI32x4MaxU: IrOpcode_Value = 771;
-    pub const kI32x4LtU: IrOpcode_Value = 772;
-    pub const kI32x4LeU: IrOpcode_Value = 773;
-    pub const kI32x4GtU: IrOpcode_Value = 774;
-    pub const kI32x4GeU: IrOpcode_Value = 775;
-    pub const kI32x4Abs: IrOpcode_Value = 776;
-    pub const kI32x4BitMask: IrOpcode_Value = 777;
-    pub const kI32x4DotI16x8S: IrOpcode_Value = 778;
-    pub const kI32x4DotI8x16S: IrOpcode_Value = 779;
-    pub const kI32x4AddPairwise: IrOpcode_Value = 780;
-    pub const kI32x4ExtMulLowI16x8S: IrOpcode_Value = 781;
-    pub const kI32x4ExtMulHighI16x8S: IrOpcode_Value = 782;
-    pub const kI32x4ExtMulLowI16x8U: IrOpcode_Value = 783;
-    pub const kI32x4ExtMulHighI16x8U: IrOpcode_Value = 784;
-    pub const kI32x4ExtAddPairwiseI16x8S: IrOpcode_Value = 785;
-    pub const kI32x4ExtAddPairwiseI16x8U: IrOpcode_Value = 786;
-    pub const kI32x4TruncSatF64x2SZero: IrOpcode_Value = 787;
-    pub const kI32x4TruncSatF64x2UZero: IrOpcode_Value = 788;
-    pub const kI16x8Splat: IrOpcode_Value = 789;
-    pub const kI16x8ExtractLaneU: IrOpcode_Value = 790;
-    pub const kI16x8ExtractLaneS: IrOpcode_Value = 791;
-    pub const kI16x8ReplaceLane: IrOpcode_Value = 792;
-    pub const kI16x8MoveLane: IrOpcode_Value = 793;
-    pub const kI16x8SConvertI8x16Low: IrOpcode_Value = 794;
-    pub const kI16x8SConvertI8x16High: IrOpcode_Value = 795;
-    pub const kI16x8Neg: IrOpcode_Value = 796;
-    pub const kI16x8Shl: IrOpcode_Value = 797;
-    pub const kI16x8ShrS: IrOpcode_Value = 798;
-    pub const kI16x8SConvertI32x4: IrOpcode_Value = 799;
-    pub const kI16x8Add: IrOpcode_Value = 800;
-    pub const kI16x8AddSatS: IrOpcode_Value = 801;
-    pub const kI16x8Sub: IrOpcode_Value = 802;
-    pub const kI16x8SubSatS: IrOpcode_Value = 803;
-    pub const kI16x8Mul: IrOpcode_Value = 804;
-    pub const kI16x8MinS: IrOpcode_Value = 805;
-    pub const kI16x8MaxS: IrOpcode_Value = 806;
-    pub const kI16x8Eq: IrOpcode_Value = 807;
-    pub const kI16x8Ne: IrOpcode_Value = 808;
-    pub const kI16x8LtS: IrOpcode_Value = 809;
-    pub const kI16x8LeS: IrOpcode_Value = 810;
-    pub const kI16x8GtS: IrOpcode_Value = 811;
-    pub const kI16x8GeS: IrOpcode_Value = 812;
-    pub const kI16x8UConvertI8x16Low: IrOpcode_Value = 813;
-    pub const kI16x8UConvertI8x16High: IrOpcode_Value = 814;
-    pub const kI16x8ShrU: IrOpcode_Value = 815;
-    pub const kI16x8UConvertI32x4: IrOpcode_Value = 816;
-    pub const kI16x8AddSatU: IrOpcode_Value = 817;
-    pub const kI16x8SubSatU: IrOpcode_Value = 818;
-    pub const kI16x8MinU: IrOpcode_Value = 819;
-    pub const kI16x8MaxU: IrOpcode_Value = 820;
-    pub const kI16x8LtU: IrOpcode_Value = 821;
-    pub const kI16x8LeU: IrOpcode_Value = 822;
-    pub const kI16x8GtU: IrOpcode_Value = 823;
-    pub const kI16x8GeU: IrOpcode_Value = 824;
-    pub const kI16x8RoundingAverageU: IrOpcode_Value = 825;
-    pub const kI16x8Q15MulRSatS: IrOpcode_Value = 826;
-    pub const kI16x8Abs: IrOpcode_Value = 827;
-    pub const kI16x8BitMask: IrOpcode_Value = 828;
-    pub const kI16x8ExtMulLowI8x16S: IrOpcode_Value = 829;
-    pub const kI16x8ExtMulHighI8x16S: IrOpcode_Value = 830;
-    pub const kI16x8ExtMulLowI8x16U: IrOpcode_Value = 831;
-    pub const kI16x8ExtMulHighI8x16U: IrOpcode_Value = 832;
-    pub const kI16x8ExtAddPairwiseI8x16S: IrOpcode_Value = 833;
-    pub const kI16x8ExtAddPairwiseI8x16U: IrOpcode_Value = 834;
-    pub const kI8x16Splat: IrOpcode_Value = 835;
-    pub const kI8x16ExtractLaneU: IrOpcode_Value = 836;
-    pub const kI8x16ExtractLaneS: IrOpcode_Value = 837;
-    pub const kI8x16ReplaceLane: IrOpcode_Value = 838;
-    pub const kI8x16MoveLane: IrOpcode_Value = 839;
-    pub const kI8x16SConvertI16x8: IrOpcode_Value = 840;
-    pub const kI8x16Neg: IrOpcode_Value = 841;
-    pub const kI8x16Shl: IrOpcode_Value = 842;
-    pub const kI8x16ShrS: IrOpcode_Value = 843;
-    pub const kI8x16Add: IrOpcode_Value = 844;
-    pub const kI8x16AddSatS: IrOpcode_Value = 845;
-    pub const kI8x16Sub: IrOpcode_Value = 846;
-    pub const kI8x16SubSatS: IrOpcode_Value = 847;
-    pub const kI8x16MinS: IrOpcode_Value = 848;
-    pub const kI8x16MaxS: IrOpcode_Value = 849;
-    pub const kI8x16Eq: IrOpcode_Value = 850;
-    pub const kI8x16Ne: IrOpcode_Value = 851;
-    pub const kI8x16LtS: IrOpcode_Value = 852;
-    pub const kI8x16LeS: IrOpcode_Value = 853;
-    pub const kI8x16GtS: IrOpcode_Value = 854;
-    pub const kI8x16GeS: IrOpcode_Value = 855;
-    pub const kI8x16UConvertI16x8: IrOpcode_Value = 856;
-    pub const kI8x16AddSatU: IrOpcode_Value = 857;
-    pub const kI8x16SubSatU: IrOpcode_Value = 858;
-    pub const kI8x16ShrU: IrOpcode_Value = 859;
-    pub const kI8x16MinU: IrOpcode_Value = 860;
-    pub const kI8x16MaxU: IrOpcode_Value = 861;
-    pub const kI8x16LtU: IrOpcode_Value = 862;
-    pub const kI8x16LeU: IrOpcode_Value = 863;
-    pub const kI8x16GtU: IrOpcode_Value = 864;
-    pub const kI8x16GeU: IrOpcode_Value = 865;
-    pub const kI8x16RoundingAverageU: IrOpcode_Value = 866;
-    pub const kI8x16Popcnt: IrOpcode_Value = 867;
-    pub const kI8x16Abs: IrOpcode_Value = 868;
-    pub const kI8x16BitMask: IrOpcode_Value = 869;
-    pub const kS128Zero: IrOpcode_Value = 870;
-    pub const kS128Const: IrOpcode_Value = 871;
-    pub const kS128Not: IrOpcode_Value = 872;
-    pub const kS128And: IrOpcode_Value = 873;
-    pub const kS128Or: IrOpcode_Value = 874;
-    pub const kS128Xor: IrOpcode_Value = 875;
-    pub const kS128Select: IrOpcode_Value = 876;
-    pub const kS128AndNot: IrOpcode_Value = 877;
-    pub const kI8x16Swizzle: IrOpcode_Value = 878;
-    pub const kI8x16RelaxedLaneSelect: IrOpcode_Value = 879;
-    pub const kI16x8RelaxedLaneSelect: IrOpcode_Value = 880;
-    pub const kI32x4RelaxedLaneSelect: IrOpcode_Value = 881;
-    pub const kI64x2RelaxedLaneSelect: IrOpcode_Value = 882;
-    pub const kF32x4RelaxedMin: IrOpcode_Value = 883;
-    pub const kF32x4RelaxedMax: IrOpcode_Value = 884;
-    pub const kF64x2RelaxedMin: IrOpcode_Value = 885;
-    pub const kF64x2RelaxedMax: IrOpcode_Value = 886;
-    pub const kI32x4RelaxedTruncF32x4S: IrOpcode_Value = 887;
-    pub const kI32x4RelaxedTruncF32x4U: IrOpcode_Value = 888;
-    pub const kI32x4RelaxedTruncF64x2SZero: IrOpcode_Value = 889;
-    pub const kI32x4RelaxedTruncF64x2UZero: IrOpcode_Value = 890;
-    pub const kI16x8RelaxedQ15MulRS: IrOpcode_Value = 891;
-    pub const kI16x8DotI8x16I7x16S: IrOpcode_Value = 892;
-    pub const kI32x4DotI8x16I7x16AddS: IrOpcode_Value = 893;
-    pub const kI8x16AddReduce: IrOpcode_Value = 894;
-    pub const kI16x8AddReduce: IrOpcode_Value = 895;
-    pub const kI32x4AddReduce: IrOpcode_Value = 896;
-    pub const kI64x2AddReduce: IrOpcode_Value = 897;
-    pub const kF32x4AddReduce: IrOpcode_Value = 898;
-    pub const kF64x2AddReduce: IrOpcode_Value = 899;
-    pub const kI8x16Shuffle: IrOpcode_Value = 900;
-    pub const kI8x8Shuffle: IrOpcode_Value = 901;
-    pub const kI8x4Shuffle: IrOpcode_Value = 902;
-    pub const kI8x2Shuffle: IrOpcode_Value = 903;
-    pub const kI8x1Shuffle: IrOpcode_Value = 904;
-    pub const kV128AnyTrue: IrOpcode_Value = 905;
-    pub const kI64x2AllTrue: IrOpcode_Value = 906;
-    pub const kI32x4AllTrue: IrOpcode_Value = 907;
-    pub const kI16x8AllTrue: IrOpcode_Value = 908;
-    pub const kI8x16AllTrue: IrOpcode_Value = 909;
-    pub const kLoadTransform: IrOpcode_Value = 910;
-    pub const kLoadLane: IrOpcode_Value = 911;
-    pub const kStoreLane: IrOpcode_Value = 912;
-    pub const kJSEqual: IrOpcode_Value = 913;
-    pub const kJSStrictEqual: IrOpcode_Value = 914;
-    pub const kJSLessThan: IrOpcode_Value = 915;
-    pub const kJSGreaterThan: IrOpcode_Value = 916;
-    pub const kJSLessThanOrEqual: IrOpcode_Value = 917;
-    pub const kJSGreaterThanOrEqual: IrOpcode_Value = 918;
-    pub const kJSBitwiseOr: IrOpcode_Value = 919;
-    pub const kJSBitwiseXor: IrOpcode_Value = 920;
-    pub const kJSBitwiseAnd: IrOpcode_Value = 921;
-    pub const kJSShiftLeft: IrOpcode_Value = 922;
-    pub const kJSShiftRight: IrOpcode_Value = 923;
-    pub const kJSShiftRightLogical: IrOpcode_Value = 924;
-    pub const kJSAdd: IrOpcode_Value = 925;
-    pub const kJSSubtract: IrOpcode_Value = 926;
-    pub const kJSMultiply: IrOpcode_Value = 927;
-    pub const kJSDivide: IrOpcode_Value = 928;
-    pub const kJSModulus: IrOpcode_Value = 929;
-    pub const kJSExponentiate: IrOpcode_Value = 930;
-    pub const kJSHasInPrototypeChain: IrOpcode_Value = 931;
-    pub const kJSInstanceOf: IrOpcode_Value = 932;
-    pub const kJSOrdinaryHasInstance: IrOpcode_Value = 933;
-    pub const kJSDecrement: IrOpcode_Value = 934;
-    pub const kJSIncrement: IrOpcode_Value = 935;
-    pub const kJSBitwiseNot: IrOpcode_Value = 936;
-    pub const kJSNegate: IrOpcode_Value = 937;
-    pub const kJSToLength: IrOpcode_Value = 938;
-    pub const kJSToName: IrOpcode_Value = 939;
-    pub const kJSToNumber: IrOpcode_Value = 940;
-    pub const kJSToNumberConvertBigInt: IrOpcode_Value = 941;
-    pub const kJSToBigInt: IrOpcode_Value = 942;
-    pub const kJSToBigIntConvertNumber: IrOpcode_Value = 943;
-    pub const kJSToNumeric: IrOpcode_Value = 944;
-    pub const kJSToObject: IrOpcode_Value = 945;
-    pub const kJSToString: IrOpcode_Value = 946;
-    pub const kJSParseInt: IrOpcode_Value = 947;
-    pub const kJSCloneObject: IrOpcode_Value = 948;
-    pub const kJSCreate: IrOpcode_Value = 949;
-    pub const kJSCreateArguments: IrOpcode_Value = 950;
-    pub const kJSCreateArray: IrOpcode_Value = 951;
-    pub const kJSCreateArrayFromIterable: IrOpcode_Value = 952;
-    pub const kJSCreateArrayIterator: IrOpcode_Value = 953;
-    pub const kJSCreateAsyncFunctionObject: IrOpcode_Value = 954;
-    pub const kJSCreateBoundFunction: IrOpcode_Value = 955;
-    pub const kJSCreateClosure: IrOpcode_Value = 956;
-    pub const kJSCreateCollectionIterator: IrOpcode_Value = 957;
-    pub const kJSCreateEmptyLiteralArray: IrOpcode_Value = 958;
-    pub const kJSCreateEmptyLiteralObject: IrOpcode_Value = 959;
-    pub const kJSCreateGeneratorObject: IrOpcode_Value = 960;
-    pub const kJSCreateIterResultObject: IrOpcode_Value = 961;
-    pub const kJSCreateKeyValueArray: IrOpcode_Value = 962;
-    pub const kJSCreateLiteralArray: IrOpcode_Value = 963;
-    pub const kJSCreateLiteralObject: IrOpcode_Value = 964;
-    pub const kJSCreateLiteralRegExp: IrOpcode_Value = 965;
-    pub const kJSCreateObject: IrOpcode_Value = 966;
-    pub const kJSCreateStringWrapper: IrOpcode_Value = 967;
-    pub const kJSCreatePromise: IrOpcode_Value = 968;
-    pub const kJSCreateStringIterator: IrOpcode_Value = 969;
-    pub const kJSCreateTypedArray: IrOpcode_Value = 970;
-    pub const kJSGetTemplateObject: IrOpcode_Value = 971;
-    pub const kJSLoadProperty: IrOpcode_Value = 972;
-    pub const kJSLoadNamed: IrOpcode_Value = 973;
-    pub const kJSLoadNamedFromSuper: IrOpcode_Value = 974;
-    pub const kJSLoadGlobal: IrOpcode_Value = 975;
-    pub const kJSSetKeyedProperty: IrOpcode_Value = 976;
-    pub const kJSDefineKeyedOwnProperty: IrOpcode_Value = 977;
-    pub const kJSSetNamedProperty: IrOpcode_Value = 978;
-    pub const kJSSetPrototypeProperties: IrOpcode_Value = 979;
-    pub const kJSDefineNamedOwnProperty: IrOpcode_Value = 980;
-    pub const kJSStoreGlobal: IrOpcode_Value = 981;
-    pub const kJSDefineKeyedOwnPropertyInLiteral: IrOpcode_Value = 982;
-    pub const kJSStoreInArrayLiteral: IrOpcode_Value = 983;
-    pub const kJSDeleteProperty: IrOpcode_Value = 984;
-    pub const kJSHasProperty: IrOpcode_Value = 985;
-    pub const kJSGetSuperConstructor: IrOpcode_Value = 986;
-    pub const kJSFindNonDefaultConstructorOrConstruct: IrOpcode_Value = 987;
-    pub const kJSHasContextExtension: IrOpcode_Value = 988;
-    pub const kJSLoadContextNoCell: IrOpcode_Value = 989;
-    pub const kJSLoadContext: IrOpcode_Value = 990;
-    pub const kJSStoreContextNoCell: IrOpcode_Value = 991;
-    pub const kJSStoreContext: IrOpcode_Value = 992;
-    pub const kJSCreateFunctionContext: IrOpcode_Value = 993;
-    pub const kJSCreateCatchContext: IrOpcode_Value = 994;
-    pub const kJSCreateWithContext: IrOpcode_Value = 995;
-    pub const kJSCreateBlockContext: IrOpcode_Value = 996;
-    pub const kJSCall: IrOpcode_Value = 997;
-    pub const kJSCallForwardVarargs: IrOpcode_Value = 998;
-    pub const kJSCallWithArrayLike: IrOpcode_Value = 999;
-    pub const kJSCallWithSpread: IrOpcode_Value = 1000;
-    pub const kJSWasmCall: IrOpcode_Value = 1001;
-    pub const kJSConstructForwardVarargs: IrOpcode_Value = 1002;
-    pub const kJSConstructForwardAllArgs: IrOpcode_Value = 1003;
-    pub const kJSConstruct: IrOpcode_Value = 1004;
-    pub const kJSConstructWithArrayLike: IrOpcode_Value = 1005;
-    pub const kJSConstructWithSpread: IrOpcode_Value = 1006;
-    pub const kJSAsyncFunctionAwait: IrOpcode_Value = 1007;
-    pub const kJSAsyncFunctionEnter: IrOpcode_Value = 1008;
-    pub const kJSAsyncFunctionReject: IrOpcode_Value = 1009;
-    pub const kJSAsyncFunctionResolve: IrOpcode_Value = 1010;
-    pub const kJSCallRuntime: IrOpcode_Value = 1011;
-    pub const kJSDetachContextCell: IrOpcode_Value = 1012;
-    pub const kJSForInEnumerate: IrOpcode_Value = 1013;
-    pub const kJSForInNext: IrOpcode_Value = 1014;
-    pub const kJSForInPrepare: IrOpcode_Value = 1015;
-    pub const kJSGetIterator: IrOpcode_Value = 1016;
-    pub const kJSForOfNext: IrOpcode_Value = 1017;
-    pub const kJSLoadMessage: IrOpcode_Value = 1018;
-    pub const kJSStoreMessage: IrOpcode_Value = 1019;
-    pub const kJSLoadModule: IrOpcode_Value = 1020;
-    pub const kJSStoreModule: IrOpcode_Value = 1021;
-    pub const kJSGetImportMeta: IrOpcode_Value = 1022;
-    pub const kJSGeneratorStore: IrOpcode_Value = 1023;
-    pub const kJSGeneratorRestoreContinuation: IrOpcode_Value = 1024;
-    pub const kJSGeneratorRestoreContextNoCell: IrOpcode_Value = 1025;
-    pub const kJSGeneratorRestoreRegister: IrOpcode_Value = 1026;
-    pub const kJSGeneratorRestoreInputOrDebugPos: IrOpcode_Value = 1027;
-    pub const kJSFulfillPromise: IrOpcode_Value = 1028;
-    pub const kJSPerformPromiseThen: IrOpcode_Value = 1029;
-    pub const kJSPromiseResolve: IrOpcode_Value = 1030;
-    pub const kJSRejectPromise: IrOpcode_Value = 1031;
-    pub const kJSResolvePromise: IrOpcode_Value = 1032;
-    pub const kJSStackCheck: IrOpcode_Value = 1033;
-    pub const kJSObjectIsArray: IrOpcode_Value = 1034;
-    pub const kJSRegExpTest: IrOpcode_Value = 1035;
-    pub const kJSDebugger: IrOpcode_Value = 1036;
-    pub const kLast: IrOpcode_Value = 1036;
-
-    /// Returns true if opcode for common operator.
-    #[inline]
-    pub unsafe fn IsCommonOpcode(value: IrOpcode_Value) -> bool {
-        Self::kStart as i32 <= value as i32 && value as i32 <= Self::kStaticAssert as i32
-    }
-
-    /// Returns true if opcode for control operator.
-    #[inline]
-    pub unsafe fn IsControlOpcode(value: IrOpcode_Value) -> bool {
-        Self::kStart as i32 <= value as i32 && value as i32 <= Self::kEnd as i32
-    }
-
-    /// Returns true if opcode for JavaScript operator.
-    #[inline]
-    pub unsafe fn IsJsOpcode(value: IrOpcode_Value) -> bool {
-        Self::kJSEqual as i32 <= value as i32 && value as i32 <= Self::kJSDebugger as i32
-    }
-
-    /// Returns true if opcode for machine operator.
-    #[inline]
-    pub unsafe fn IsMachineOpcode(value: IrOpcode_Value) -> bool {
-        Self::kWord32Clz as i32 <= value as i32 && value as i32 <= Self::kTraceInstruction as i32
-    }
-
-    /// Returns true iff opcode is a machine-level constant.
-    #[inline]
-    pub unsafe fn IsMachineConstantOpcode(value: IrOpcode_Value) -> bool {
-        match value {
-            Self::kInt32Constant => true,
-            Self::kInt64Constant => true,
-            Self::kTaggedIndexConstant => true,
-            Self::kFloat32Constant => true,
-            Self::kFloat64Constant => true,
-            Self::kCompressedHeapConstant => true,
-            Self::kRelocatableInt32Constant => true,
-            Self::kRelocatableInt64Constant => true,
-            _ => false,
-        }
-    }
-
-    /// Returns true if opcode for constant operator.
-    #[inline]
-    pub unsafe fn IsConstantOpcode(value: IrOpcode_Value) -> bool {
-        match value {
-            Self::kExternalConstant => true,
-            Self::kNumberConstant => true,
-            Self::kPointerConstant => true,
-            Self::kHeapConstant => true,
-            Self::kTrustedHeapConstant => true,
-            Self::kInt32Constant => true,
-            Self::kInt64Constant => true,
-            Self::kTaggedIndexConstant => true,
-            Self::kFloat32Constant => true,
-            Self::kFloat64Constant => true,
-            Self::kCompressedHeapConstant => true,
-            Self::kRelocatableInt32Constant => true,
-            Self::kRelocatableInt64Constant => true,
-            _ => false,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn IsPhiOpcode(value: IrOpcode_Value) -> bool { value == Self::kPhi || value == Self::kEffectPhi }
-
-    #[inline]
-    pub unsafe fn IsMergeOpcode(value: IrOpcode_Value) -> bool { value == Self::kMerge || value == Self::kLoop }
-
-    #[inline]
-    pub unsafe fn IsIfProjectionOpcode(value: IrOpcode_Value) -> bool {
-        Self::kIfTrue as i32 <= value as i32 && value as i32 <= Self::kIfDefault as i32
-    }
-
-    /// Returns true if opcode terminates control flow in a graph (i.e.
-    /// respective nodes are expected to have control uses by the graphs {End}
-    /// node only).
-    #[inline]
-    pub unsafe fn IsGraphTerminator(value: IrOpcode_Value) -> bool {
-        value == Self::kDeoptimize
-            || value == Self::kReturn
-            || value == Self::kTailCall
-            || value == Self::kTerminate
-            || value == Self::kThrow
-    }
-
-    /// Returns true if opcode can be inlined.
-    #[inline]
-    pub unsafe fn IsInlineeOpcode(value: IrOpcode_Value) -> bool {
-        value == Self::kJSConstruct || value == Self::kJSCall
-    }
-
-    /// Returns true if opcode for comparison operator.
-    #[inline]
-    pub unsafe fn IsComparisonOpcode(value: IrOpcode_Value) -> bool {
-        match value {
-            Self::kJSEqual => true,
-            Self::kJSStrictEqual => true,
-            Self::kJSLessThan => true,
-            Self::kJSGreaterThan => true,
-            Self::kJSLessThanOrEqual => true,
-            Self::kJSGreaterThanOrEqual => true,
-            Self::kNumberEqual => true,
-            Self::kNumberLessThan => true,
-            Self::kNumberLessThanOrEqual => true,
-            Self::kSpeculativeNumberEqual => true,
-            Self::kSpeculativeNumberLessThan => true,
-            Self::kSpeculativeNumberLessThanOrEqual => true,
-            Self::kReferenceEqual => true,
-            Self::kSameValue => true,
-            Self::kSameValueNumbersOnly => true,
-            Self::kNumberSameValue => true,
-            Self::kStringEqual => true,
-            Self::kStringLessThan => true,
-            Self::kStringLessThanOrEqual => true,
-            Self::kStringOrOddballStrictEqual => true,
-            Self::kBigIntEqual => true,
-            Self::kBigIntLessThan => true,
-            Self::kBigIntLessThanOrEqual => true,
-            Self::kSpeculativeBigIntEqual => true,
-            Self::kSpeculativeBigIntLessThan => true,
-            Self::kSpeculativeBigIntLessThanOrEqual => true,
-            Self::kWord32Equal => true,
-            Self::kWord64Equal => true,
-            Self::kInt32LessThan => true,
-            Self::kInt32LessThanOrEqual => true,
-            Self::kUint32LessThan => true,
-            Self::kUint32LessThanOrEqual => true,
-            Self::kInt64LessThan => true,
-            Self::kInt64LessThanOrEqual => true,
-            Self::kUint64LessThan => true,
-            Self::kUint64LessThanOrEqual => true,
-            Self::kFloat32Equal => true,
-            Self::kFloat32LessThan => true,
-            Self::kFloat32LessThanOrEqual => true,
-            Self::kFloat64Equal => true,
-            Self::kFloat64LessThan => true,
-            Self::kFloat64LessThanOrEqual => true,
-            _ => false,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn IsContextChainExtendingOpcode(value: IrOpcode_Value) -> bool {
-        Self::kJSCreateFunctionContext as i32 <= value as i32 && value as i32 <= Self::kJSCreateBlockContext as i32
-    }
+impl PrintOpcode<IrOpcodeValue> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, opcode: IrOpcodeValue) -> Self { print_ir_opcode_value(os, opcode) }
 }

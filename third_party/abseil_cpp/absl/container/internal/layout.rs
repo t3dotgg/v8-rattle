@@ -180,12 +180,10 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/layout.h
 
-use crate::lib::__utility::integer_sequence::{
-    __Cr_integer_sequence_092f5, __Cr_integer_sequence_9525d, __Cr_integer_sequence_b4991, __Cr_integer_sequence_b668b,
-};
-use crate::lib::array::__Cr_array_b7f31;
-use crate::third_party::abseil_cpp::absl::container::internal::btree::btree_node_c0b6;
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type_u32_SmallVector_u8_8;
+use crate::lib::array::array;
+use crate::lib::utility::{IntegerSequence0, integer_sequence, integer_sequence_2, integer_sequence_3};
+use crate::third_party::abseil_cpp::absl::container::internal::btree::btree_node;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::MapSlotTypeU8;
 
 /// Note: workaround for https://gcc.gnu.org/PR88115
 #[repr(C)]
@@ -195,30 +193,30 @@ pub struct AlignOf<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl AlignOf<*mut btree_node_c0b6> {
-    pub const internal_layout_value_6a1d4: usize = align_of::<*mut btree_node_c0b6>();
+impl AlignOf<*mut btree_node> {
+    pub const VALUE: usize = align_of::<*mut btree_node>();
 }
 
-impl AlignOf<map_slot_type_u32_SmallVector_u8_8> {
-    pub const internal_layout_value_efead: usize = align_of::<map_slot_type_u32_SmallVector_u8_8>();
+impl AlignOf<MapSlotTypeU8> {
+    pub const VALUE: usize = align_of::<MapSlotTypeU8>();
 }
 
 impl AlignOf<u8> {
-    pub const internal_layout_value_a330b: usize = align_of::<u8>();
+    pub const VALUE: usize = align_of::<u8>();
 }
 
 impl AlignOf<u32> {
-    pub const internal_layout_value_00d0e: usize = align_of::<u32>();
+    pub const VALUE: usize = align_of::<u32>();
 }
 
 /// Returns `q * m` for the smallest `q` such that `q * m >= n`.
 /// Requires: `m` is a power of two. It's enforced by IsLegalElementType below.
 #[inline]
-pub unsafe fn Align(n: usize, m: usize) -> usize { n.wrapping_add(m).wrapping_sub(1) & !m.wrapping_sub(1) }
+pub unsafe fn align(n: usize, m: usize) -> usize { n.wrapping_add(m).wrapping_sub(1) & !m.wrapping_sub(1) }
 
 /// Public base class of `Layout` and the result type of `Layout::Partial()`.
 ///
-/// `Elements...` contains all template arguments of `Layout` that created this
+/// `elements...` contains all template arguments of `Layout` that created this
 /// instance.
 ///
 /// `StaticSizeSeq...` is an index_sequence containing the sizes specified at
@@ -237,23 +235,21 @@ pub unsafe fn Align(n: usize, m: usize) -> usize { n.wrapping_add(m).wrapping_su
 #[derive(Clone, Copy)]
 pub struct LayoutImpl<StaticSizeSeq, RuntimeSizeSeq, const N: usize> {
     /// Arguments of `Layout::Partial()` or `Layout::Layout()`.
-    pub size_: [usize; N],
+    pub size: [usize; N],
     pub _of: std::marker::PhantomData<(StaticSizeSeq, RuntimeSizeSeq)>,
 }
 
-pub type LayoutImpl_2625 = LayoutImpl<__Cr_integer_sequence_092f5<usize>, __Cr_integer_sequence_b4991<usize>, 1>;
+pub type LayoutImpl6 = LayoutImpl<integer_sequence_3<usize>, integer_sequence<usize>, 1>;
 
-pub type LayoutImpl_68a0 = LayoutImpl<__Cr_integer_sequence_b668b<usize>, __Cr_integer_sequence_9525d<usize>, 2>;
+pub type LayoutImplUsize = LayoutImpl<integer_sequence_2<usize>, IntegerSequence0<usize>, 2>;
 
-pub static LayoutImpl_2625_kStaticSizes: rt::Const<__Cr_array_b7f31<usize, 5>> =
-    rt::Const::new(__Cr_array_b7f31::<usize, 5> { __elems_: [1, 0, 4, 6, 7] });
+pub static STATIC_SIZES: rt::Const<array<usize, 5>> = rt::Const::new(array::<usize, 5> { __elems: [1, 0, 4, 6, 7] });
 
-pub static LayoutImpl_68a0_kStaticSizes: rt::Const<__Cr_array_b7f31<usize, 3>> =
-    rt::Const::new(__Cr_array_b7f31::<usize, 3> { __elems_: [1, 0, 4] });
+pub static STATIC_SIZES_2: rt::Const<array<usize, 3>> = rt::Const::new(array::<usize, 3> { __elems: [1, 0, 4] });
 
-impl LayoutImpl_2625 {
+impl LayoutImpl6 {
     #[inline]
-    pub unsafe fn new() -> Self { Self { size_: [0; 1], _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { size: [0; 1], _of: std::marker::PhantomData } }
 
     /// Offset in bytes of the Nth array.
     ///
@@ -264,38 +260,23 @@ impl LayoutImpl_2625 {
     ///
     /// Requires: `N <= NumSizes && N < sizeof...(Ts)`.
     #[inline]
-    pub unsafe fn internal_layout_Offset_1_const_417_1a795(self) -> usize {
-        Align(
-            self.Offset().wrapping_add(8usize.wrapping_mul(self.internal_layout_Size_const_455_05cdb::<0>())),
-            AlignOf::<u32>::internal_layout_value_00d0e,
-        )
+    pub unsafe fn offset_1(self) -> usize {
+        align(self.offset().wrapping_add(8usize.wrapping_mul(self.size::<0>())), AlignOf::<u32>::VALUE)
     }
 
     #[inline]
-    pub unsafe fn internal_layout_Offset_2_const_417_590b1(self) -> usize {
-        Align(
-            self.internal_layout_Offset_1_const_417_1a795()
-                .wrapping_add(4usize.wrapping_mul(self.internal_layout_Size_const_455_05cdb::<1>())),
-            AlignOf::<u8>::internal_layout_value_a330b,
-        )
+    pub unsafe fn offset_2(self) -> usize {
+        align(self.offset_1().wrapping_add(4usize.wrapping_mul(self.size::<1>())), AlignOf::<u8>::VALUE)
     }
 
     #[inline]
-    pub unsafe fn internal_layout_Offset_3_const_417_4cb3d(self) -> usize {
-        Align(
-            self.internal_layout_Offset_2_const_417_590b1()
-                .wrapping_add(1 * self.internal_layout_Size_const_455_05cdb::<2>()),
-            AlignOf::<map_slot_type_u32_SmallVector_u8_8>::internal_layout_value_efead,
-        )
+    pub unsafe fn offset_3(self) -> usize {
+        align(self.offset_2().wrapping_add(1 * self.size::<2>()), AlignOf::<MapSlotTypeU8>::VALUE)
     }
 
     #[inline]
-    pub unsafe fn internal_layout_Offset_4_const_417_920a9(self) -> usize {
-        Align(
-            self.internal_layout_Offset_3_const_417_4cb3d()
-                .wrapping_add(40usize.wrapping_mul(self.internal_layout_Size_const_455_05cdb::<3>())),
-            AlignOf::<*mut btree_node_c0b6>::internal_layout_value_6a1d4,
-        )
+    pub unsafe fn offset_4(self) -> usize {
+        align(self.offset_3().wrapping_add(40usize.wrapping_mul(self.size::<3>())), AlignOf::<*mut btree_node>::VALUE)
     }
 
     /// Pointer to the beginning of the Nth array.
@@ -304,130 +285,99 @@ impl LayoutImpl_2625 {
     ///
     ///   // int[3], 4 bytes of padding, double[4].
     ///   Layout<int, double> x(3, 4);
-    ///   unsigned char* p = new unsigned char[x.AllocSize()];
-    ///   int* ints = x.Pointer<0>(p);
-    ///   double* doubles = x.Pointer<1>(p);
+    ///   unsigned char* p = new unsigned char[x.alloc_size()];
+    ///   int* ints = x.pointer<0>(p);
+    ///   double* doubles = x.pointer<1>(p);
     ///
     /// Requires: `N <= NumSizes && N < sizeof...(Ts)`.
     /// Requires: `p` is aligned to `Alignment()`.
     #[inline]
-    pub unsafe fn Pointer_0_i8(self, p: *mut i8) -> *mut *mut btree_node_c0b6 {
-        p.add(self.Offset()) as *mut *mut btree_node_c0b6
+    pub unsafe fn pointer_0_i8(self, p: *mut i8) -> *mut *mut btree_node {
+        p.add(self.offset()) as *mut *mut btree_node
     }
 
     #[inline]
-    pub unsafe fn Pointer_0_const_i8(self, p: *const i8) -> *const *mut btree_node_c0b6 {
-        p.add(self.Offset()) as *const *mut btree_node_c0b6
+    pub unsafe fn pointer_0_i8_const(self, p: *const i8) -> *const *mut btree_node {
+        p.add(self.offset()) as *const *mut btree_node
     }
 
     #[inline]
-    pub unsafe fn Pointer_1_i8(self, p: *mut i8) -> *mut u32 {
-        p.add(self.internal_layout_Offset_1_const_417_1a795()) as *mut u32
+    pub unsafe fn pointer_1_i8(self, p: *mut i8) -> *mut u32 { p.add(self.offset_1()) as *mut u32 }
+
+    #[inline]
+    pub unsafe fn pointer_1_i8_const(self, p: *const i8) -> *const u32 { p.add(self.offset_1()) as *const u32 }
+
+    #[inline]
+    pub unsafe fn pointer_2_i8(self, p: *mut i8) -> *mut u8 { p.add(self.offset_2()) as *mut u8 }
+
+    #[inline]
+    pub unsafe fn pointer_2_i8_const(self, p: *const i8) -> *const u8 { p.add(self.offset_2()) as *const u8 }
+
+    #[inline]
+    pub unsafe fn pointer_3_i8(self, p: *mut i8) -> *mut MapSlotTypeU8 { p.add(self.offset_3()) as *mut MapSlotTypeU8 }
+
+    #[inline]
+    pub unsafe fn pointer_3_i8_const(self, p: *const i8) -> *const MapSlotTypeU8 {
+        p.add(self.offset_3()) as *const MapSlotTypeU8
     }
 
     #[inline]
-    pub unsafe fn Pointer_1_const_i8(self, p: *const i8) -> *const u32 {
-        p.add(self.internal_layout_Offset_1_const_417_1a795()) as *const u32
+    pub unsafe fn pointer_4_i8(self, p: *mut i8) -> *mut *mut btree_node {
+        p.add(self.offset_4()) as *mut *mut btree_node
     }
 
     #[inline]
-    pub unsafe fn Pointer_2_i8(self, p: *mut i8) -> *mut u8 {
-        p.add(self.internal_layout_Offset_2_const_417_590b1()) as *mut u8
-    }
-
-    #[inline]
-    pub unsafe fn Pointer_2_const_i8(self, p: *const i8) -> *const u8 {
-        p.add(self.internal_layout_Offset_2_const_417_590b1()) as *const u8
-    }
-
-    #[inline]
-    pub unsafe fn Pointer_3_i8(self, p: *mut i8) -> *mut map_slot_type_u32_SmallVector_u8_8 {
-        p.add(self.internal_layout_Offset_3_const_417_4cb3d()) as *mut map_slot_type_u32_SmallVector_u8_8
-    }
-
-    #[inline]
-    pub unsafe fn Pointer_3_const_i8(self, p: *const i8) -> *const map_slot_type_u32_SmallVector_u8_8 {
-        p.add(self.internal_layout_Offset_3_const_417_4cb3d()) as *const map_slot_type_u32_SmallVector_u8_8
-    }
-
-    #[inline]
-    pub unsafe fn Pointer_4_i8(self, p: *mut i8) -> *mut *mut btree_node_c0b6 {
-        p.add(self.internal_layout_Offset_4_const_417_920a9()) as *mut *mut btree_node_c0b6
-    }
-
-    #[inline]
-    pub unsafe fn Pointer_4_const_i8(self, p: *const i8) -> *const *mut btree_node_c0b6 {
-        p.add(self.internal_layout_Offset_4_const_417_920a9()) as *const *mut btree_node_c0b6
+    pub unsafe fn pointer_4_i8_const(self, p: *const i8) -> *const *mut btree_node {
+        p.add(self.offset_4()) as *const *mut btree_node
     }
 
     /// The size of the allocation that fits all arrays.
     ///
     ///   // int[3], 4 bytes of padding, double[4].
     ///   Layout<int, double> x(3, 4);
-    ///   unsigned char* p = new unsigned char[x.AllocSize()];  // 48 bytes
+    ///   unsigned char* p = new unsigned char[x.alloc_size()];  // 48 bytes
     ///
     /// Requires: `NumSizes == sizeof...(Ts)`.
     #[inline]
-    pub unsafe fn internal_layout_AllocSize_const_0b01e(self) -> usize {
-        self.internal_layout_Offset_4_const_417_920a9()
-            .wrapping_add(8usize.wrapping_mul(self.internal_layout_Size_const_455_05cdb::<4>()))
-    }
+    pub unsafe fn alloc_size(self) -> usize { self.offset_4().wrapping_add(8usize.wrapping_mul(self.size::<4>())) }
 }
 
-impl LayoutImpl_68a0 {
+impl LayoutImplUsize {
     #[inline]
-    pub unsafe fn new_usize(sizes: usize, sizes_2: usize) -> Self {
-        Self { size_: [sizes, sizes_2], _of: std::marker::PhantomData }
+    pub unsafe fn new(sizes: usize, sizes_2: usize) -> Self {
+        Self { size: [sizes, sizes_2], _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn internal_layout_Offset_1_const_417_df7d7(self) -> usize {
-        Align(
-            self.Offset().wrapping_add(8usize.wrapping_mul(self.internal_layout_Size_const_455_b6f13::<0>())),
-            AlignOf::<u32>::internal_layout_value_00d0e,
-        )
+    pub unsafe fn offset_1(self) -> usize {
+        align(self.offset().wrapping_add(8usize.wrapping_mul(self.size::<0>())), AlignOf::<u32>::VALUE)
     }
 
     #[inline]
-    pub unsafe fn internal_layout_Offset_2_const_417_08035(self) -> usize {
-        Align(
-            self.internal_layout_Offset_1_const_417_df7d7()
-                .wrapping_add(4usize.wrapping_mul(self.internal_layout_Size_const_455_b6f13::<1>())),
-            AlignOf::<u8>::internal_layout_value_a330b,
-        )
+    pub unsafe fn offset_2(self) -> usize {
+        align(self.offset_1().wrapping_add(4usize.wrapping_mul(self.size::<1>())), AlignOf::<u8>::VALUE)
     }
 
     #[inline]
-    pub unsafe fn internal_layout_Offset_3_const_417_bd865(self) -> usize {
-        Align(
-            self.internal_layout_Offset_2_const_417_08035()
-                .wrapping_add(1 * self.internal_layout_Size_const_455_b6f13::<2>()),
-            AlignOf::<map_slot_type_u32_SmallVector_u8_8>::internal_layout_value_efead,
-        )
+    pub unsafe fn offset_3(self) -> usize {
+        align(self.offset_2().wrapping_add(1 * self.size::<2>()), AlignOf::<MapSlotTypeU8>::VALUE)
     }
 
     #[inline]
-    pub unsafe fn internal_layout_Offset_4_const_417_cedd8(self) -> usize {
-        Align(
-            self.internal_layout_Offset_3_const_417_bd865()
-                .wrapping_add(40usize.wrapping_mul(self.internal_layout_Size_const_455_1f211::<0>())),
-            AlignOf::<*mut btree_node_c0b6>::internal_layout_value_6a1d4,
-        )
+    pub unsafe fn offset_4(self) -> usize {
+        align(self.offset_3().wrapping_add(40usize.wrapping_mul(self.size_2::<0>())), AlignOf::<*mut btree_node>::VALUE)
     }
 
     #[inline]
-    pub unsafe fn internal_layout_AllocSize_const_4f856(self) -> usize {
-        self.internal_layout_Offset_4_const_417_cedd8()
-            .wrapping_add(8usize.wrapping_mul(self.internal_layout_Size_const_455_1f211::<1>()))
-    }
+    pub unsafe fn alloc_size(self) -> usize { self.offset_4().wrapping_add(8usize.wrapping_mul(self.size_2::<1>())) }
 }
 
 impl<StaticSizeSeq: Copy, RuntimeSizeSeq: Copy, const N: usize> LayoutImpl<StaticSizeSeq, RuntimeSizeSeq, N> {
     #[inline]
-    pub unsafe fn Offset(self) -> usize { 0 }
+    pub unsafe fn offset(self) -> usize { 0 }
 }
 
-impl LayoutImpl_2625 {
+impl LayoutImpl6 {
     /// The number of elements in the Nth array (zero-based).
     ///
     ///   // int[3], 4 bytes of padding, double[4].
@@ -437,19 +387,15 @@ impl LayoutImpl_2625 {
     ///
     /// Requires: `N < NumSizes`.
     #[inline]
-    pub unsafe fn internal_layout_Size_const_455_05cdb<const N: usize>(self) -> usize {
-        *__Cr_array_b7f31::<usize, 5>::op_index_const(LayoutImpl_2625_kStaticSizes.p(), N)
-    }
+    pub unsafe fn size<const N: usize>(self) -> usize { *array::<usize, 5>::index_const(STATIC_SIZES.p(), N) }
 }
 
-impl LayoutImpl_68a0 {
+impl LayoutImplUsize {
     #[inline]
-    pub unsafe fn internal_layout_Size_const_455_b6f13<const N: usize>(self) -> usize {
-        *__Cr_array_b7f31::<usize, 3>::op_index_const(LayoutImpl_68a0_kStaticSizes.p(), N)
-    }
+    pub unsafe fn size<const N: usize>(self) -> usize { *array::<usize, 3>::index_const(STATIC_SIZES_2.p(), N) }
 
     #[inline]
-    pub unsafe fn internal_layout_Size_const_455_1f211<const N: usize>(self) -> usize { self.size_[N] }
+    pub unsafe fn size_2<const N: usize>(self) -> usize { self.size[N] }
 }
 
 #[repr(C)]
@@ -459,20 +405,18 @@ pub struct LayoutWithStaticSizes<StaticSizeSeq, T, const N: usize> {
     pub _of: std::marker::PhantomData<(StaticSizeSeq, T)>,
 }
 
-pub type LayoutWithStaticSizes_8726 =
-    LayoutWithStaticSizes<__Cr_integer_sequence_092f5<usize>, __Cr_integer_sequence_b4991<usize>, 1>;
+pub type LayoutWithStaticSizes6 = LayoutWithStaticSizes<integer_sequence_3<usize>, integer_sequence<usize>, 1>;
 
-impl LayoutWithStaticSizes_8726 {
+impl LayoutWithStaticSizes6 {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: LayoutImpl_2625::new(), _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { base: LayoutImpl6::new(), _of: std::marker::PhantomData } }
 }
 
-pub type LayoutWithStaticSizes_6dc5 =
-    LayoutWithStaticSizes<__Cr_integer_sequence_b668b<usize>, __Cr_integer_sequence_9525d<usize>, 2>;
+pub type LayoutWithStaticSizesU32 = LayoutWithStaticSizes<integer_sequence_2<usize>, IntegerSequence0<usize>, 2>;
 
-impl LayoutWithStaticSizes_6dc5 {
+impl LayoutWithStaticSizesU32 {
     #[inline]
-    pub unsafe fn new_usize(p1: usize, p2: usize) -> Self {
-        Self { base: LayoutImpl_68a0::new_usize(p1, p2), _of: std::marker::PhantomData }
+    pub unsafe fn with_usize(p1: usize, p2: usize) -> Self {
+        Self { base: LayoutImplUsize::new(p1, p2), _of: std::marker::PhantomData }
     }
 }

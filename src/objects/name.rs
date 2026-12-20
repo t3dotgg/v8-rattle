@@ -5,35 +5,224 @@
 // From src/objects/name-inl.h, src/objects/name.h
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_Hash_0};
-use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
-use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::atomic::{AtomicBaseNameHash, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, atomic};
+use crate::lib::optional::optional;
 use crate::src::base::bit_field::{
-    BitField_FastIterableState_0_2, BitField_PromiseState_0_2, BitField_bool_2_1, BitField_bool_3_1, BitField_bool_4_1,
-    BitField_u32_2_30, BitField_u32_4_28, base_kMask_d2c8d, base_kMask_faa4e, base_kShift_148a0, base_kShift_185f4,
-    base_kShift_26d4c, base_kShift_39a91, base_kShift_e82a8,
+    BIT_FIELD_MASK_2, BIT_FIELD_MASK_4, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_26, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4,
+    BitFieldBool2U32, BitFieldBool3U32, BitFieldBool4U32, BitFieldHashFieldType, BitFieldPrivateSymbolKind,
+    BitFieldU32_2_30, BitFieldU32_4,
 };
-use crate::src::common::globals::{AcquireLoadTag, PtrComprCageBase, ReleaseStoreTag, kAcquireLoad, kMaxUInt32};
+use crate::src::common::globals::{ACQUIRE_LOAD, AcquireLoadTag, MAX_UINT32, PtrComprCageBase, ReleaseStoreTag};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
+use crate::src::objects::api_callbacks::New;
 use crate::src::objects::bit_field_group::BitFieldGroup;
-use crate::src::objects::casting::{
-    Cast_569, Is_InternalizedString, Is_Symbol, TryCast_HeapObject_Object_Tagged, TryCast_Symbol_Object_Tagged,
-    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d1ea1, internal_Is_T_202_c8723,
-    internal_Is_T_202_cc3fb,
-};
+use crate::src::objects::casting::{cast, cast_ptr, is_2, is_heap_object, try_cast};
 use crate::src::objects::heap_object::{
-    HeapObject, IsInternalizedString_Tagged_HeapObject, IsSymbol_Tagged_HeapObject, op_eq_TaggedImpl_1_usize,
+    CastTraitsInternalizedString, CastTraitsSymbol, HeapObject, eq_tagged_impl, is_internalized_string_heap_object,
+    is_symbol_heap_object,
 };
-use crate::src::objects::instance_type::{kIsNotInternalizedMask, kIsNotStringMask, kNotInternalizedTag, kStringTag};
+use crate::src::objects::instance_type::{IS_NOT_INTERNALIZED_MASK, IS_NOT_STRING_MASK, STRING_TAG, kNotInternalizedTag};
 use crate::src::objects::map::Map;
-use crate::src::objects::objects::WriteBarrierMode;
+use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::primitive_heap_object::PrimitiveHeapObject;
-use crate::src::objects::string::{SharedStringAccessGuardIfNeeded, String_};
+use crate::src::objects::string::{InternalizedString, SharedStringAccessGuardIfNeeded, String};
 use crate::src::objects::string_forwarding_table::StringForwardingTable;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Union_String__Undefined, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::TaggedMember_Union_String__Undefined;
-use crate::src::roots::roots::GetReadOnlyRoots;
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedStringUnion};
+use crate::src::objects::tagged_field::TaggedMemberString;
+use crate::src::roots::roots::get_read_only_roots;
+
+/// The privateness kind of a symbol.
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PrivateSymbolKind {
+    /// Public == not private.
+    ///
+    /// This will be well-known symbols (e.g. Symbol.iterator) and user-generated
+    /// symbols (e.g. new Symbol). Keyed lookup works the same as for strings.
+    Public,
+    // The remaining symbol kinds are private. Private symbols can only be used to
+    // designate own properties of objects.
+    /// Internal private symbols, used by V8 for various reasons, e.g. as pseudo
+    /// names for transitions, or storing internal slots.
+    ///
+    /// Internal symbols do not throw on missing property access.
+    Internal,
+    /// Private field name symbols represent private fields in classes, i.e.
+    ///
+    ///   class C {
+    ///     #private = 1;
+    ///     get_value() {
+    ///       return this.#private;
+    ///     }
+    ///   }
+    ///
+    /// Private names throw on missing property access.
+    FieldName,
+    /// Brand symbols are similar to private field name symbols, but are used for
+    /// validating access to private methods and storing information about the
+    /// private methods.
+    ///
+    /// This is an optimisation relative to the spec, which would insert one
+    /// private symbol per name onto the instance. Brands are expected to behave
+    /// the same as private field names, aside from not being directly accessible
+    /// from user code, and not emitted in lists of private fields.
+    Brand,
+}
+
+impl PrivateSymbolKind {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn private_symbol_kind(number: u8) -> Self {
+        if !matches!(number, 0..=3) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Name {
+    pub base: PrimitiveHeapObject,
+    pub raw_hash_field: atomic<NameHash, AtomicBaseNameHash>,
+}
+// Empty hash and forwarding indices can not be used as hash.
+const _: () = assert!((Name::EMPTY_HASH_FIELD & Name::HASH_NOT_COMPUTED_MASK) != 0);
+
+/// Mask constant for checking if a name has a computed hash code and the type
+/// of information stored in the hash field. The least significant bit
+/// indicates whether the value can be used as a hash (i.e. different values
+/// imply different strings).
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum HashFieldType {
+    Hash = 2,
+    IntegerIndex = 0,
+    ForwardingIndex = 1,
+    Empty = 3,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct NameHash {
+    pub base: BitFieldGroup<NameHash, u32>,
+}
+
+impl Name {
+    #[inline]
+    pub unsafe fn raw_hash_field(this: *const Self) -> u32 {
+        AtomicBaseNameHash::load(&raw const (*this).raw_hash_field.base, MEMORY_ORDER_RELAXED).base.to_u32()
+    }
+
+    #[inline]
+    pub unsafe fn raw_hash_field_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> u32 {
+        AtomicBaseNameHash::load(&raw const (*this).raw_hash_field.base, MEMORY_ORDER_ACQUIRE).base.to_u32()
+    }
+
+    #[inline]
+    pub unsafe fn set_raw_hash_field(this: *mut Self, hash: u32) {
+        AtomicBaseNameHash::store(&raw mut (*this).raw_hash_field.base, NameHash::new(hash), MEMORY_ORDER_RELAXED);
+    }
+
+    #[inline]
+    pub unsafe fn set_raw_hash_field_with_release_store_tag(this: *mut Self, hash: u32, p2: ReleaseStoreTag) {
+        AtomicBaseNameHash::store(&raw mut (*this).raw_hash_field.base, NameHash::new(hash), MEMORY_ORDER_RELEASE);
+    }
+}
+
+impl HashFieldType {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn hash_field_type(number: u32) -> Self {
+        if !matches!(number, 0..=3) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl Name {
+    /// Array index strings this short can keep their index in the hash field.
+    pub const MAX_CACHED_ARRAY_INDEX_LENGTH: i32 = 7;
+
+    pub const MAX_ARRAY_INDEX: u32 = MAX_UINT32 - 1;
+
+    /// Maximum number of characters to consider when trying to convert a string
+    /// value into an array index.
+    pub const MAX_ARRAY_INDEX_SIZE: i32 = 10;
+
+    /// Maximum number of characters in a string that can possibly be an
+    /// "integer index" in the spec sense, i.e. a canonical representation of a
+    /// number in the range up to MAX_SAFE_INTEGER. We parse these into a size_t,
+    /// so the size of that type also factors in as a limit: 10 characters per
+    /// 32 bits of size_t width.
+    pub const MAX_INTEGER_INDEX_SIZE: i32 = 16;
+
+    /// For strings which are array indexes the hash value has the string length
+    /// mixed into the hash, mainly to avoid a hash value of zero which would be
+    /// the case for the string '0'. 24 bits are used for the array index value.
+    pub const ARRAY_INDEX_VALUE_BITS: i32 = 24;
+}
+
+impl NameHash {
+    #[inline]
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+}
+
+impl Name {
+    pub const HASH_NOT_COMPUTED_MASK: i32 = 1;
+
+    /// Value of empty hash field indicating that the hash is not computed.
+    pub const EMPTY_HASH_FIELD: i32 = 3;
+
+    pub const DOES_NOT_CONTAIN_CACHED_ARRAY_INDEX_MASK: u32 = (!(Self::MAX_CACHED_ARRAY_INDEX_LENGTH as u32)
+        << BIT_FIELD_SHIFT_26)
+        | BitFieldHashFieldType::MASK_HASH_FIELD_TYPE;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Symbol {
+    pub base: Name,
+    pub flags: SymbolFlags,
+    pub description: TaggedMemberString,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SymbolFlags {
+    pub base: BitFieldGroup<SymbolFlags, u32>,
+}
+
+impl SymbolFlags {
+    #[inline]
+    pub unsafe fn private_symbol_kind(self) -> PrivateSymbolKind {
+        self.base.get::<PrivateSymbolKind, 0, 2, 0, 0, 0, 0>()
+    }
+
+    #[inline]
+    pub unsafe fn with_private_symbol_kind(self, value: PrivateSymbolKind) -> Self {
+        self.base
+            .with::<PrivateSymbolKind, 0, 2, { BitFieldPrivateSymbolKind::MASK_PRIVATE_SYMBOL_KIND }, 0, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+}
+
+impl Symbol {
+    #[inline]
+    pub unsafe fn flags(this: *const Self) -> SymbolFlags { (*this).flags }
+
+    #[inline]
+    pub unsafe fn set_flags(this: *mut Self, value: SymbolFlags) { (*this).flags = value; }
+}
+
+impl New<u32> for SymbolFlags {
+    #[inline(always)]
+    unsafe fn new(p1: u32) -> Self { SymbolFlags::new(p1) }
+}
 
 impl Symbol {
     // Include the non-inl header before the rest of the headers.
@@ -41,14 +230,12 @@ impl Symbol {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn description(this: *const Self) -> Tagged_Union_String__Undefined {
-        (*this).description_.internal_load_const_f543d()
-    }
+    pub unsafe fn description(this: *const Self) -> TaggedStringUnion { (*this).description.load_2() }
 
     #[inline]
-    pub unsafe fn set_description(this: *mut Self, value: Tagged_Union_String__Undefined, mode: WriteBarrierMode) {
-        TaggedMember_Union_String__Undefined::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
-            &raw mut (*this).description_,
+    pub unsafe fn set_description(this: *mut Self, value: TaggedStringUnion, mode: WriteBarrierMode) {
+        TaggedMemberString::store_heap_object_ptr(
+            &raw mut (*this).description,
             &raw mut (*this).base.base.base,
             value,
             mode,
@@ -60,19 +247,16 @@ impl Symbol {
     /// a load.
     #[inline]
     pub unsafe fn is_well_known_symbol(this: *const Self) -> bool {
-        Self::flags(this).base.internal_get_const_64_fa84f::<2, { BitField_bool_2_1::base_kMask_79836 }>()
+        Self::flags(this).base.get::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, 0, 0, 0>()
     }
 
-    #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn set_is_well_known_symbol(this: *mut Self, value: bool) {
         Self::set_flags(
             this,
             Self::flags(this)
                 .base
-                .internal_with_bool_const_70_2a735::<2, { BitField_bool_2_1::base_kMask_79836 }, { base_kShift_e82a8 }>(
-                    value,
-                ),
+                .with::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value),
         );
     }
 
@@ -81,7 +265,7 @@ impl Symbol {
     /// to return the attached name.
     #[inline]
     pub unsafe fn is_in_public_symbol_table(this: *const Self) -> bool {
-        Self::flags(this).base.internal_get_const_64_fa84f::<3, { BitField_bool_3_1::base_kMask_5ca20 }>()
+        Self::flags(this).base.get::<bool, 3, 1, { BitFieldBool3U32::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -90,9 +274,7 @@ impl Symbol {
             this,
             Self::flags(this)
                 .base
-                .internal_with_bool_const_70_2a735::<3, { BitField_bool_3_1::base_kMask_5ca20 }, { base_kShift_26d4c }>(
-                    value,
-                ),
+                .with::<bool, 3, 1, { BitFieldBool3U32::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value),
         );
     }
 
@@ -102,26 +284,23 @@ impl Symbol {
     /// for a detailed description.
     #[inline]
     pub unsafe fn is_interesting_symbol(this: *const Self) -> bool {
-        Self::flags(this).base.internal_get_const_64_fa84f::<4, { BitField_bool_4_1::base_kMask_3af7d }>()
+        Self::flags(this).base.get::<bool, 4, 1, { BitFieldBool4U32::MASK_BOOL }, 0, 0, 0>()
     }
 
-    #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn set_is_interesting_symbol(this: *mut Self, value: bool) {
         Self::set_flags(
             this,
             Self::flags(this)
                 .base
-                .internal_with_bool_const_70_2a735::<4, { BitField_bool_4_1::base_kMask_3af7d }, { base_kShift_148a0 }>(
-                    value,
-                ),
+                .with::<bool, 4, 1, { BitFieldBool4U32::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value),
         );
     }
 
     /// [is_any_private]: Whether this is any kind of private symbol.
     #[inline]
     pub unsafe fn is_any_private(this: *const Self) -> bool {
-        Self::private_symbol_kind(this) != private_symbol_kind::kPublic
+        !matches!(Self::private_symbol_kind(this), PrivateSymbolKind::Public)
     }
 
     #[inline]
@@ -132,13 +311,13 @@ impl Symbol {
     /// [is_private_internal]: Whether this is an internal private symbol.
     #[inline]
     pub unsafe fn is_private_internal(this: *const Self) -> bool {
-        Self::private_symbol_kind(this) == private_symbol_kind::kInternal
+        matches!(Self::private_symbol_kind(this), PrivateSymbolKind::Internal)
     }
 
     /// [is_private_brand]: Whether this is a brand symbol.
     #[inline]
     pub unsafe fn is_private_brand(this: *const Self) -> bool {
-        Self::private_symbol_kind(this) == private_symbol_kind::kBrand
+        matches!(Self::private_symbol_kind(this), PrivateSymbolKind::Brand)
     }
 
     #[inline]
@@ -150,180 +329,158 @@ impl Symbol {
     /// or brand).
     #[inline]
     pub unsafe fn is_any_private_name(this: *const Self) -> bool {
-        Self::private_symbol_kind(this) >= private_symbol_kind::kFieldName
+        Self::private_symbol_kind(this) as u8 >= PrivateSymbolKind::FieldName as u8
     }
 }
 
 #[inline(always)]
-pub unsafe fn IsPublicSymbol(obj: Tagged_Object) -> bool {
-    let mut symbol = <internal_Tagged_c3d49<Symbol>>::new();
-    TryCast_Symbol_Object_Tagged(obj, &raw mut symbol) && !Symbol::is_any_private(symbol.op_arrow())
+pub unsafe fn is_public_symbol(obj: TaggedObject) -> bool {
+    let mut symbol = <Tagged<Symbol>>::new();
+    try_cast::<TaggedObject, Tagged<Symbol>, Symbol, Object, (), (), (), (), (), (), false>(obj, &raw mut symbol)
+        && !Symbol::is_any_private(symbol.arrow())
 }
 
 #[inline(always)]
-pub unsafe fn IsPrivateSymbol(obj: Tagged_Object) -> bool {
-    let mut symbol = <internal_Tagged_c3d49<Symbol>>::new();
-    TryCast_Symbol_Object_Tagged(obj, &raw mut symbol) && Symbol::is_any_private(symbol.op_arrow())
+pub unsafe fn is_private_symbol(obj: TaggedObject) -> bool {
+    let mut symbol = <Tagged<Symbol>>::new();
+    try_cast::<TaggedObject, Tagged<Symbol>, Symbol, Object, (), (), (), (), (), (), false>(obj, &raw mut symbol)
+        && Symbol::is_any_private(symbol.arrow())
 }
 
 #[inline(always)]
-pub unsafe fn IsUniqueName_Tagged_Object(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsUniqueName_Tagged_HeapObject(ho)
+pub unsafe fn is_unique_name(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_unique_name_heap_object(ho)
 }
 
 #[inline(always)]
-pub unsafe fn IsUniqueName_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    IsInternalizedString_Tagged_HeapObject(obj) || IsSymbol_Tagged_HeapObject(obj)
+pub unsafe fn is_unique_name_heap_object(obj: TaggedHeapObject) -> bool {
+    is_internalized_string_heap_object(obj) || is_symbol_heap_object(obj)
 }
 
 #[inline]
-pub unsafe fn IsUniqueName(obj: internal_Tagged_c3d49<Name>) -> bool {
-    let type_ = Map::instance_type(HeapObject::map(obj.op_arrow() as *const HeapObject).op_arrow()) as u32;
-    let result = (type_ & (kIsNotStringMask | kIsNotInternalizedMask)) != (kStringTag | kNotInternalizedTag);
+pub unsafe fn is_unique_name_name(obj: Tagged<Name>) -> bool {
+    let type_ = Map::instance_type(HeapObject::map(obj.arrow() as *const HeapObject).arrow()) as u32;
+    let result = (type_ & (IS_NOT_STRING_MASK | IS_NOT_INTERNALIZED_MASK)) != (STRING_TAG | kNotInternalizedTag);
     result
 }
 
 impl Name {
     /// Equality operations.
     #[inline]
-    pub unsafe fn Equals(this: *mut Self, other: internal_Tagged_c3d49<Self>) -> bool {
-        if op_eq_TaggedImpl_1_usize(other.base.base, &raw const (*this).base.base) {
+    pub unsafe fn equals(this: *mut Self, other: Tagged<Self>) -> bool {
+        if eq_tagged_impl(other.base.base, &raw const (*this).base.base) {
             return true;
         }
-        if (Is_InternalizedString(&raw const (*this).base.base) && internal_Is_T_202_cc3fb::<Self>(other))
-            || Is_Symbol(&raw const (*this).base.base)
-            || internal_Is_T_202_c8723::<Self>(other)
+        if (is_heap_object::<InternalizedString, CastTraitsInternalizedString>(&raw const (*this).base.base)
+            && is_2::<Self, TaggedHeapObject, InternalizedString, CastTraitsInternalizedString, ()>(other))
+            || is_heap_object::<Symbol, CastTraitsSymbol>(&raw const (*this).base.base)
+            || is_2::<Self, TaggedHeapObject, Symbol, CastTraitsSymbol, ()>(other)
         {
             return false;
         }
-        String_::SlowEquals(
-            Cast_569::<Self, String_>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
-            internal_Cast_T_SourceLocation_520_d1ea1::<Self, String_>(other, SourceLocation::CurrentIfDebug()),
+        String::slow_equals(
+            cast_ptr::<Self, String, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
+            cast::<Tagged<Self>, Tagged<String>, String, Self>(other),
         )
     }
 
     #[inline]
-    pub unsafe fn Equals_Isolate_ptr(isolate: *mut Isolate, one: DirectHandle<Self>, two: DirectHandle<Self>) -> bool {
-        if one.is_identical_to_711::<Self>(two) {
+    pub unsafe fn equals_isolate(isolate: *mut Isolate, one: DirectHandle<Self>, two: DirectHandle<Self>) -> bool {
+        if one.is_identical_to_direct_handle::<Self>(two) {
             return true;
         }
-        if (IsInternalizedString_Tagged_HeapObject(one.internal_op_deref_const_6bcd5().base)
-            && IsInternalizedString_Tagged_HeapObject(two.internal_op_deref_const_6bcd5().base))
-            || IsSymbol_Tagged_HeapObject(one.internal_op_deref_const_6bcd5().base)
-            || IsSymbol_Tagged_HeapObject(two.internal_op_deref_const_6bcd5().base)
+        if (is_internalized_string_heap_object(one.deref().base)
+            && is_internalized_string_heap_object(two.deref().base))
+            || is_symbol_heap_object(one.deref().base)
+            || is_symbol_heap_object(two.deref().base)
         {
             return false;
         }
-        String_::SlowEquals_Isolate_ptr(
+        String::slow_equals_isolate(
             isolate,
-            internal_Cast_T_SourceLocation_520_cef79::<Self, String_>(one, SourceLocation::CurrentIfDebug()),
-            internal_Cast_T_SourceLocation_520_cef79::<Self, String_>(two, SourceLocation::CurrentIfDebug()),
+            cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(one),
+            cast::<DirectHandle<Self>, DirectHandle<String>, String, Self>(two),
         )
     }
 
     #[inline]
-    pub unsafe fn IsHashFieldComputed(raw_hash_field: u32) -> bool {
-        (raw_hash_field & Self::kHashNotComputedMask as u32) == 0
+    pub unsafe fn is_hash_field_computed(raw_hash_field: u32) -> bool {
+        (raw_hash_field & Self::HASH_NOT_COMPUTED_MASK as u32) == 0
     }
 
     #[inline]
-    pub unsafe fn IsHash(raw_hash_field: u32) -> bool {
-        BitField_PromiseState_0_2::base_decode_u32_f0a0f::<
-            { BitField_PromiseState_0_2::base_kMask_83093 },
-            { base_kShift_185f4 },
-        >(raw_hash_field)
-            == name_hash_field_type::kHash
+    pub unsafe fn is_hash(raw_hash_field: u32) -> bool {
+        matches!(BitFieldHashFieldType::decode_hash_field_type(raw_hash_field), HashFieldType::Hash)
     }
 
     #[inline]
-    pub unsafe fn IsIntegerIndex(raw_hash_field: u32) -> bool {
-        BitField_PromiseState_0_2::base_decode_u32_f0a0f::<
-            { BitField_PromiseState_0_2::base_kMask_83093 },
-            { base_kShift_185f4 },
-        >(raw_hash_field)
-            == name_hash_field_type::kIntegerIndex
+    pub unsafe fn is_integer_index(raw_hash_field: u32) -> bool {
+        matches!(BitFieldHashFieldType::decode_hash_field_type(raw_hash_field), HashFieldType::IntegerIndex)
     }
 
     #[inline]
-    pub unsafe fn IsForwardingIndex(raw_hash_field: u32) -> bool {
-        BitField_PromiseState_0_2::base_decode_u32_f0a0f::<
-            { BitField_PromiseState_0_2::base_kMask_83093 },
-            { base_kShift_185f4 },
-        >(raw_hash_field)
-            == name_hash_field_type::kForwardingIndex
+    pub unsafe fn is_forwarding_index(raw_hash_field: u32) -> bool {
+        matches!(BitFieldHashFieldType::decode_hash_field_type(raw_hash_field), HashFieldType::ForwardingIndex)
     }
 
     #[inline]
-    pub unsafe fn IsInternalizedForwardingIndex(raw_hash_field: u32) -> bool {
-        BitField_PromiseState_0_2::base_decode_u32_f0a0f::<
-            { BitField_PromiseState_0_2::base_kMask_83093 },
-            { base_kShift_185f4 },
-        >(raw_hash_field)
-            == name_hash_field_type::kForwardingIndex
-            && BitField_bool_2_1::base_decode_u32_37bc9::<{ BitField_bool_2_1::base_kMask_79836 }>(raw_hash_field)
+    pub unsafe fn is_internalized_forwarding_index(raw_hash_field: u32) -> bool {
+        matches!(BitFieldHashFieldType::decode_hash_field_type(raw_hash_field), HashFieldType::ForwardingIndex)
+            && BitFieldBool2U32::decode::<{ BitFieldBool2U32::MASK_BOOL }>(raw_hash_field)
     }
 
     #[inline]
-    pub unsafe fn IsExternalForwardingIndex(raw_hash_field: u32) -> bool {
-        BitField_PromiseState_0_2::base_decode_u32_f0a0f::<
-            { BitField_PromiseState_0_2::base_kMask_83093 },
-            { base_kShift_185f4 },
-        >(raw_hash_field)
-            == name_hash_field_type::kForwardingIndex
-            && BitField_bool_3_1::base_decode_u32_37bc9::<{ BitField_bool_3_1::base_kMask_5ca20 }>(raw_hash_field)
+    pub unsafe fn is_external_forwarding_index(raw_hash_field: u32) -> bool {
+        matches!(BitFieldHashFieldType::decode_hash_field_type(raw_hash_field), HashFieldType::ForwardingIndex)
+            && BitFieldBool3U32::decode::<{ BitFieldBool3U32::MASK_BOOL }>(raw_hash_field)
     }
 
     #[inline]
-    pub unsafe fn CreateHashFieldValue(hash: u32, type_: Name_HashFieldType) -> u32 {
-        BitField_u32_2_30::base_encode_u32_83011::<{ BitField_u32_2_30::base_kMax_dfe65 }, { base_kShift_e82a8 }>(
-            hash & BitField_u32_2_30::base_kMax_dfe65,
-        ) | BitField_PromiseState_0_2::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(type_)
+    pub unsafe fn create_hash_field_value(hash: u32, type_: HashFieldType) -> u32 {
+        BitFieldU32_2_30::encode_u32::<{ BitFieldU32_2_30::MAX }, { BIT_FIELD_SHIFT_2 }>(hash & BitFieldU32_2_30::MAX)
+            | BitFieldHashFieldType::encode_hash_field_type(type_)
     }
 
     #[inline]
-    pub unsafe fn CreateInternalizedForwardingIndex(index: u32) -> u32 {
-        BitField_u32_4_28::base_encode_u32_83011::<{ BitField_u32_4_28::base_kMax_6151a }, { base_kShift_148a0 }>(index)
-            | BitField_bool_3_1::base_encode_bool_2f93b::<{ base_kShift_26d4c }>(false)
-            | BitField_bool_2_1::base_encode_bool_2f93b::<{ base_kShift_e82a8 }>(true)
-            | BitField_PromiseState_0_2::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(
-                name_hash_field_type::kForwardingIndex,
-            )
+    pub unsafe fn create_internalized_forwarding_index(index: u32) -> u32 {
+        BitFieldU32_4::encode_u32::<{ BitFieldU32_4::MAX }, { BIT_FIELD_SHIFT_4 }>(index)
+            | BitFieldBool3U32::encode_bool::<{ BIT_FIELD_SHIFT_3 }>(false)
+            | BitFieldBool2U32::encode_bool::<{ BIT_FIELD_SHIFT_2 }>(true)
+            | BitFieldHashFieldType::encode_hash_field_type(HashFieldType::ForwardingIndex)
     }
 
     #[inline]
-    pub unsafe fn CreateExternalForwardingIndex(index: u32) -> u32 {
-        BitField_u32_4_28::base_encode_u32_83011::<{ BitField_u32_4_28::base_kMax_6151a }, { base_kShift_148a0 }>(index)
-            | BitField_bool_3_1::base_encode_bool_2f93b::<{ base_kShift_26d4c }>(true)
-            | BitField_bool_2_1::base_encode_bool_2f93b::<{ base_kShift_e82a8 }>(false)
-            | BitField_PromiseState_0_2::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(
-                name_hash_field_type::kForwardingIndex,
-            )
+    pub unsafe fn create_external_forwarding_index(index: u32) -> u32 {
+        BitFieldU32_4::encode_u32::<{ BitFieldU32_4::MAX }, { BIT_FIELD_SHIFT_4 }>(index)
+            | BitFieldBool3U32::encode_bool::<{ BIT_FIELD_SHIFT_3 }>(true)
+            | BitFieldBool2U32::encode_bool::<{ BIT_FIELD_SHIFT_2 }>(false)
+            | BitFieldHashFieldType::encode_hash_field_type(HashFieldType::ForwardingIndex)
     }
 
     /// Tells whether the hash code has been computed.
-    /// Note: Use TryGetHash() whenever you want to use the hash, instead of a
+    /// Note: Use try_get_hash() whenever you want to use the hash, instead of a
     /// combination of HashHashCode() and hash() for thread-safety.
     #[inline]
-    pub unsafe fn HasHashCode(this: *const Self) -> bool {
+    pub unsafe fn has_hash_code(this: *const Self) -> bool {
         let field = Self::raw_hash_field(this);
-        Self::IsHashFieldComputed(field) || Self::IsForwardingIndex(field)
+        Self::is_hash_field_computed(field) || Self::is_forwarding_index(field)
     }
 
     #[inline]
-    pub unsafe fn HasExternalForwardingIndex(this: *const Self, p1: AcquireLoadTag) -> bool {
-        Self::IsExternalForwardingIndex(Self::raw_hash_field_AcquireLoadTag(this, kAcquireLoad))
+    pub unsafe fn has_external_forwarding_index(this: *const Self, p1: AcquireLoadTag) -> bool {
+        Self::is_external_forwarding_index(Self::raw_hash_field_with_acquire_load_tag(this, ACQUIRE_LOAD))
     }
 
     #[inline]
-    pub unsafe fn GetRawHashFromForwardingTable(this: *const Self, raw_hash: u32) -> u32 {
+    pub unsafe fn get_raw_hash_from_forwarding_table(this: *const Self, raw_hash: u32) -> u32 {
         // TODO(pthier): Add parameter for isolate so we don't need to calculate it.
         let isolate = Isolate::Current();
-        let index =
-            BitField_u32_4_28::base_decode_u32_f0a0f::<{ base_kMask_d2c8d }, { base_kShift_148a0 }>(raw_hash) as i32;
-        StringForwardingTable::GetRawHash(
+        let index = BitFieldU32_4::decode_u32_3::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(raw_hash) as i32;
+        StringForwardingTable::get_raw_hash(
             Isolate::string_forwarding_table(isolate),
-            PtrComprCageBase::new_Isolate_ptr(isolate),
+            PtrComprCageBase::from_isolate(isolate),
             index,
         )
     }
@@ -331,62 +488,62 @@ impl Name {
     /// The value returned is always a computed hash, even if the value stored is
     /// a forwarding index.
     #[inline]
-    pub unsafe fn EnsureRawHash(this: *mut Self) -> u32 {
-        Self::EnsureRawHash_optional_bool_ptr(this, std::ptr::null_mut::<__Cr_optional_15d95<bool>>())
+    pub unsafe fn ensure_raw_hash(this: *mut Self) -> u32 {
+        Self::ensure_raw_hash_with_out_one_byte_content(this, std::ptr::null_mut::<optional<bool>>())
     }
 
     /// If `out_one_byte_content` is non-null and the hasher actually scans the
     /// content here, it is set to whether the content fits in one byte. Stays
     /// untouched on the early-return paths (hash already computed, hashed via
-    /// the forwarding table, length > kMaxHashCalcLength).
+    /// the forwarding table, length > MAX_HASH_CALC_LENGTH).
     #[inline]
-    pub unsafe fn EnsureRawHash_optional_bool_ptr(
+    pub unsafe fn ensure_raw_hash_with_out_one_byte_content(
         this: *mut Self,
-        out_one_byte_content: *mut __Cr_optional_15d95<bool>,
+        out_one_byte_content: *mut optional<bool>,
     ) -> u32 {
         // Fast case: has hash code already been computed?
-        let field = Self::raw_hash_field_AcquireLoadTag(this, kAcquireLoad);
-        if Self::IsHashFieldComputed(field) {
+        let field = Self::raw_hash_field_with_acquire_load_tag(this, ACQUIRE_LOAD);
+        if Self::is_hash_field_computed(field) {
             return field;
         }
         // The computed hash might be stored in the forwarding table.
-        if Self::IsForwardingIndex(field) {
-            return Self::GetRawHashFromForwardingTable(this, field);
+        if Self::is_forwarding_index(field) {
+            return Self::get_raw_hash_from_forwarding_table(this, field);
         }
         // Slow case: compute hash code and set it. Has to be a string.
-        String_::ComputeAndSetRawHash_optional_bool_ptr(
-            Cast_569::<Self, String_>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+        String::compute_and_set_raw_hash_with_out_one_byte_content(
+            cast_ptr::<Self, String, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
             out_one_byte_content,
         )
     }
 
     #[inline]
-    pub unsafe fn EnsureRawHash_SharedStringAccessGuardIfNeeded_ref(
+    pub unsafe fn ensure_raw_hash_with_access_guard(
         this: *mut Self,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> u32 {
         // Fast case: has hash code already been computed?
-        let field = Self::raw_hash_field_AcquireLoadTag(this, kAcquireLoad);
-        if Self::IsHashFieldComputed(field) {
+        let field = Self::raw_hash_field_with_acquire_load_tag(this, ACQUIRE_LOAD);
+        if Self::is_hash_field_computed(field) {
             return field;
         }
         // The computed hash might be stored in the forwarding table.
-        if Self::IsForwardingIndex(field) {
-            return Self::GetRawHashFromForwardingTable(this, field);
+        if Self::is_forwarding_index(field) {
+            return Self::get_raw_hash_from_forwarding_table(this, field);
         }
         // Slow case: compute hash code and set it. Has to be a string.
-        String_::ComputeAndSetRawHash_SharedStringAccessGuardIfNeeded_ref(
-            Cast_569::<Self, String_>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+        String::compute_and_set_raw_hash_with_access_guard(
+            cast_ptr::<Self, String, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
             access_guard,
-            std::ptr::null_mut::<__Cr_optional_15d95<bool>>(),
+            std::ptr::null_mut::<optional<bool>>(),
         )
     }
 
     #[inline]
-    pub unsafe fn RawHash(this: *mut Self) -> u32 {
-        let field = Self::raw_hash_field_AcquireLoadTag(this, kAcquireLoad);
-        if Self::IsForwardingIndex(field) {
-            return Self::GetRawHashFromForwardingTable(this, field);
+    pub unsafe fn raw_hash(this: *mut Self) -> u32 {
+        let field = Self::raw_hash_field_with_acquire_load_tag(this, ACQUIRE_LOAD);
+        if Self::is_forwarding_index(field) {
+            return Self::get_raw_hash_from_forwarding_table(this, field);
         }
         field
     }
@@ -397,19 +554,17 @@ impl Name {
     /// The overload without SharedStringAccessGuardIfNeeded can only be called on
     /// the main thread.
     #[inline]
-    pub unsafe fn EnsureHash(this: *mut Self) -> u32 {
-        BitField_u32_2_30::base_decode_u32_f0a0f::<{ base_kMask_faa4e }, { base_kShift_e82a8 }>(Self::EnsureRawHash(
-            this,
-        ))
+    pub unsafe fn ensure_hash(this: *mut Self) -> u32 {
+        BitFieldU32_2_30::decode_u32_3::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(Self::ensure_raw_hash(this))
     }
 
     #[inline]
-    pub unsafe fn EnsureHash_SharedStringAccessGuardIfNeeded_ref(
+    pub unsafe fn ensure_hash_with_access_guard(
         this: *mut Self,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> u32 {
-        BitField_u32_2_30::base_decode_u32_f0a0f::<{ base_kMask_faa4e }, { base_kShift_e82a8 }>(
-            Self::EnsureRawHash_SharedStringAccessGuardIfNeeded_ref(this, access_guard),
+        BitFieldU32_2_30::decode_u32_3::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(
+            Self::ensure_raw_hash_with_access_guard(this, access_guard),
         )
     }
 
@@ -417,27 +572,27 @@ impl Name {
     /// the hash is already computed.
     #[inline]
     pub unsafe fn hash(this: *const Self) -> u32 {
-        let field = Self::raw_hash_field_AcquireLoadTag(this, kAcquireLoad);
-        if !Self::IsHashFieldComputed(field) {
-            return BitField_u32_2_30::base_decode_u32_f0a0f::<{ base_kMask_faa4e }, { base_kShift_e82a8 }>(
-                Self::GetRawHashFromForwardingTable(this, field),
+        let field = Self::raw_hash_field_with_acquire_load_tag(this, ACQUIRE_LOAD);
+        if !Self::is_hash_field_computed(field) {
+            return BitFieldU32_2_30::decode_u32_3::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(
+                Self::get_raw_hash_from_forwarding_table(this, field),
             );
         }
-        BitField_u32_2_30::base_decode_u32_f0a0f::<{ base_kMask_faa4e }, { base_kShift_e82a8 }>(field)
+        BitFieldU32_2_30::decode_u32_3::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(field)
     }
 
     /// Returns true if the hash has been computed, and sets the computed hash
     /// as out-parameter.
     #[inline]
-    pub unsafe fn TryGetHash(this: *const Self, hash: *mut u32) -> bool {
-        let field = Self::raw_hash_field_AcquireLoadTag(this, kAcquireLoad);
-        if Self::IsHashFieldComputed(field) {
-            *hash = BitField_u32_2_30::base_decode_u32_f0a0f::<{ base_kMask_faa4e }, { base_kShift_e82a8 }>(field);
+    pub unsafe fn try_get_hash(this: *const Self, hash: *mut u32) -> bool {
+        let field = Self::raw_hash_field_with_acquire_load_tag(this, ACQUIRE_LOAD);
+        if Self::is_hash_field_computed(field) {
+            *hash = BitFieldU32_2_30::decode_u32_3::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(field);
             return true;
         }
-        if Self::IsForwardingIndex(field) {
-            *hash = BitField_u32_2_30::base_decode_u32_f0a0f::<{ base_kMask_faa4e }, { base_kShift_e82a8 }>(
-                Self::GetRawHashFromForwardingTable(this, field),
+        if Self::is_forwarding_index(field) {
+            *hash = BitFieldU32_2_30::decode_u32_3::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(
+                Self::get_raw_hash_from_forwarding_table(this, field),
             );
             return true;
         }
@@ -450,224 +605,60 @@ impl Name {
     /// symbol properties are added, so we can optimize lookups on objects
     /// that don't have the flag.
     #[inline]
-    pub unsafe fn IsInteresting(this: *mut Self, isolate: *mut Isolate) -> bool {
-        // TODO(ishell): consider using ReadOnlyRoots::IsNameForProtector() trick for
+    pub unsafe fn is_interesting(this: *mut Self, isolate: *mut Isolate) -> bool {
+        // TODO(ishell): consider using ReadOnlyRoots::is_name_for_protector() trick for
         // these strings and interesting symbols.
-        if Is_Symbol(&raw const (*this).base.base)
+        if is_heap_object::<Symbol, CastTraitsSymbol>(&raw const (*this).base.base)
             && Symbol::is_interesting_symbol(
-                Cast_569::<Self, Symbol>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                cast_ptr::<Self, Symbol, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
             )
         {
             return true;
         }
-        let roots = GetReadOnlyRoots();
-        let this_tagged = <internal_Tagged_c3d49<Self>>::new_T(this);
-        this_tagged.base.base.op_eq::<1>(roots.toJSON_string().base.base.base)
-            || this_tagged.base.base.op_eq::<1>(roots.get_string().base.base.base)
-            || this_tagged.base.base.op_eq::<1>(roots.then_string().base.base.base)
+        let roots = get_read_only_roots();
+        let this_tagged = <Tagged<Self>>::from_ptr(this);
+        this_tagged.base.base.eq(roots.to_json_string().base.base.base)
+            || this_tagged.base.base.eq(roots.get_string().base.base.base)
+            || this_tagged.base.base.eq(roots.then_string().base.base.base)
     }
 
     /// If the name is private, it can only name own properties. This is any
     /// private kind, see PrivateSymbolKind.
     #[inline]
-    pub unsafe fn IsAnyPrivate(this: *mut Self) -> bool {
-        Is_Symbol(&raw const (*this).base.base)
-            && Symbol::is_any_private(Cast_569::<Self, Symbol>(this, SourceLocation::CurrentIfDebug()).op_arrow())
+    pub unsafe fn is_any_private(this: *mut Self) -> bool {
+        is_heap_object::<Symbol, CastTraitsSymbol>(&raw const (*this).base.base)
+            && Symbol::is_any_private(
+                cast_ptr::<Self, Symbol, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
+            )
     }
 
     #[inline]
-    pub unsafe fn IsPrivateInternal(this: *mut Self) -> bool {
-        Is_Symbol(&raw const (*this).base.base)
-            && Symbol::is_private_internal(Cast_569::<Self, Symbol>(this, SourceLocation::CurrentIfDebug()).op_arrow())
+    pub unsafe fn is_private_internal(this: *mut Self) -> bool {
+        is_heap_object::<Symbol, CastTraitsSymbol>(&raw const (*this).base.base)
+            && Symbol::is_private_internal(
+                cast_ptr::<Self, Symbol, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
+            )
     }
 
     #[inline]
-    pub unsafe fn IsAnyPrivateName(this: *mut Self) -> bool {
-        Is_Symbol(&raw const (*this).base.base)
-            && Symbol::is_any_private_name(Cast_569::<Self, Symbol>(this, SourceLocation::CurrentIfDebug()).op_arrow())
+    pub unsafe fn is_any_private_name(this: *mut Self) -> bool {
+        is_heap_object::<Symbol, CastTraitsSymbol>(&raw const (*this).base.base)
+            && Symbol::is_any_private_name(
+                cast_ptr::<Self, Symbol, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
+            )
     }
 
     #[inline]
-    pub unsafe fn IsPrivateBrand(this: *mut Self) -> bool {
-        let is_private_brand = Is_Symbol(&raw const (*this).base.base)
-            && Symbol::is_private_brand(Cast_569::<Self, Symbol>(this, SourceLocation::CurrentIfDebug()).op_arrow());
+    pub unsafe fn is_private_brand(this: *mut Self) -> bool {
+        let is_private_brand = is_heap_object::<Symbol, CastTraitsSymbol>(&raw const (*this).base.base)
+            && Symbol::is_private_brand(
+                cast_ptr::<Self, Symbol, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
+            );
         is_private_brand
     }
 
     #[inline]
-    pub unsafe fn ContainsCachedArrayIndex(raw_hash_field: u32) -> bool {
-        (raw_hash_field & Self::kDoesNotContainCachedArrayIndexMask) == 0
+    pub unsafe fn contains_cached_array_index(raw_hash_field: u32) -> bool {
+        (raw_hash_field & Self::DOES_NOT_CONTAIN_CACHED_ARRAY_INDEX_MASK) == 0
     }
-}
-
-/// The privateness kind of a symbol.
-pub type PrivateSymbolKind = u8;
-pub mod private_symbol_kind {
-    /// Public == not private.
-    ///
-    /// This will be well-known symbols (e.g. Symbol.iterator) and user-generated
-    /// symbols (e.g. new Symbol). Keyed lookup works the same as for strings.
-    pub const kPublic: u8 = 0;
-    // The remaining symbol kinds are private. Private symbols can only be used to
-    // designate own properties of objects.
-
-    /// Internal private symbols, used by V8 for various reasons, e.g. as pseudo
-    /// names for transitions, or storing internal slots.
-    ///
-    /// Internal symbols do not throw on missing property access.
-    pub const kInternal: u8 = 1;
-    /// Private field name symbols represent private fields in classes, i.e.
-    ///
-    ///   class C {
-    ///     #private = 1;
-    ///     get_value() {
-    ///       return this.#private;
-    ///     }
-    ///   }
-    ///
-    /// Private names throw on missing property access.
-    pub const kFieldName: u8 = 2;
-    /// Brand symbols are similar to private field name symbols, but are used for
-    /// validating access to private methods and storing information about the
-    /// private methods.
-    ///
-    /// This is an optimisation relative to the spec, which would insert one
-    /// private symbol per name onto the instance. Brands are expected to behave
-    /// the same as private field names, aside from not being directly accessible
-    /// from user code, and not emitted in lists of private fields.
-    pub const kBrand: u8 = 3;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Name {
-    pub base: PrimitiveHeapObject,
-    pub raw_hash_field_: __Cr_atomic_d82f7<Name_Hash, __atomic_base_Hash_0>,
-}
-// Empty hash and forwarding indices can not be used as hash.
-const _: () = assert!((Name::kEmptyHashField & Name::kHashNotComputedMask) != 0);
-
-impl Name {
-    #[inline]
-    pub unsafe fn raw_hash_field(this: *const Self) -> u32 {
-        __atomic_base_Hash_0::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).raw_hash_field_.base,
-            memory_order_relaxed,
-        )
-        .base
-        .to_u32()
-    }
-
-    #[inline]
-    pub unsafe fn raw_hash_field_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> u32 {
-        __atomic_base_Hash_0::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).raw_hash_field_.base,
-            memory_order_acquire,
-        )
-        .base
-        .to_u32()
-    }
-
-    #[inline]
-    pub unsafe fn set_raw_hash_field(this: *mut Self, hash: u32) {
-        __atomic_base_Hash_0::store(&raw mut (*this).raw_hash_field_.base, Name_Hash::new(hash), memory_order_relaxed);
-    }
-
-    #[inline]
-    pub unsafe fn set_raw_hash_field_ReleaseStoreTag(this: *mut Self, hash: u32, p2: ReleaseStoreTag) {
-        __atomic_base_Hash_0::store(&raw mut (*this).raw_hash_field_.base, Name_Hash::new(hash), memory_order_release);
-    }
-}
-
-/// Mask constant for checking if a name has a computed hash code and the type
-/// of information stored in the hash field. The least significant bit
-/// indicates whether the value can be used as a hash (i.e. different values
-/// imply different strings).
-pub type Name_HashFieldType = u32;
-pub mod name_hash_field_type {
-    pub const kHash: u32 = 2;
-    pub const kIntegerIndex: u32 = 0;
-    pub const kForwardingIndex: u32 = 1;
-    pub const kEmpty: u32 = 3;
-}
-
-impl Name {
-    /// Array index strings this short can keep their index in the hash field.
-    pub const kMaxCachedArrayIndexLength: i32 = 7;
-
-    pub const kMaxArrayIndex: u32 = kMaxUInt32 - 1;
-
-    /// Maximum number of characters to consider when trying to convert a string
-    /// value into an array index.
-    pub const kMaxArrayIndexSize: i32 = 10;
-
-    /// Maximum number of characters in a string that can possibly be an
-    /// "integer index" in the spec sense, i.e. a canonical representation of a
-    /// number in the range up to MAX_SAFE_INTEGER. We parse these into a size_t,
-    /// so the size of that type also factors in as a limit: 10 characters per
-    /// 32 bits of size_t width.
-    pub const kMaxIntegerIndexSize: i32 = 16;
-
-    /// For strings which are array indexes the hash value has the string length
-    /// mixed into the hash, mainly to avoid a hash value of zero which would be
-    /// the case for the string '0'. 24 bits are used for the array index value.
-    pub const kArrayIndexValueBits: i32 = 24;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Name_Hash {
-    pub base: BitFieldGroup<Name_Hash, u32>,
-}
-
-impl Name_Hash {
-    #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
-}
-
-impl Name {
-    pub const kHashNotComputedMask: i32 = 1;
-
-    /// Value of empty hash field indicating that the hash is not computed.
-    pub const kEmptyHashField: i32 = 3;
-
-    pub const kDoesNotContainCachedArrayIndexMask: u32 =
-        (!(Self::kMaxCachedArrayIndexLength as u32) << base_kShift_39a91) | BitField_PromiseState_0_2::base_kMask_83093;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Symbol {
-    pub base: Name,
-    pub flags_: Symbol_Flags,
-    pub description_: TaggedMember_Union_String__Undefined,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Symbol_Flags {
-    pub base: BitFieldGroup<Symbol_Flags, u32>,
-}
-
-impl Symbol_Flags {
-    #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
-
-    #[inline]
-    pub unsafe fn private_symbol_kind(self) -> PrivateSymbolKind {
-        self.base.internal_get_const_64_83407::<0, 2, { BitField_FastIterableState_0_2::base_kMask_c29f6 }, { base_kShift_185f4 }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_private_symbol_kind(self, value: PrivateSymbolKind) -> Self {
-        self.base.with_BitField_PrivateSymbolKind_0_2(value)
-    }
-}
-
-impl Symbol {
-    #[inline]
-    pub unsafe fn flags(this: *const Self) -> Symbol_Flags { (*this).flags_ }
-
-    #[inline]
-    pub unsafe fn set_flags(this: *mut Self, value: Symbol_Flags) { (*this).flags_ = value; }
 }

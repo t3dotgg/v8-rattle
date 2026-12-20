@@ -4,137 +4,132 @@
 //
 // From src/objects/type-hints.cc, src/objects/type-hints.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::src::base::logging::V8_Fatal;
-
-pub unsafe fn op_shl_BinaryOperationHint(os: *mut ostream, hint: BinaryOperationHint) -> *mut ostream {
-    match hint {
-        binary_operation_hint::kNone => return op_shl_char_traits_i8_i8_ptr(os, c"None".as_ptr()),
-        binary_operation_hint::kSignedSmall => return op_shl_char_traits_i8_i8_ptr(os, c"SignedSmall".as_ptr()),
-        binary_operation_hint::kSignedSmallInputs => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"SignedSmallInputs".as_ptr());
-        }
-        binary_operation_hint::kAdditiveSafeInteger => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"AdditiveSafeInteger".as_ptr());
-        }
-        binary_operation_hint::kNumber => return op_shl_char_traits_i8_i8_ptr(os, c"Number".as_ptr()),
-        binary_operation_hint::kNumberOrOddball => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"NumberOrOddball".as_ptr());
-        }
-        binary_operation_hint::kString => return op_shl_char_traits_i8_i8_ptr(os, c"String".as_ptr()),
-        binary_operation_hint::kStringOrStringWrapper => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"StringOrStringWrapper".as_ptr());
-        }
-        binary_operation_hint::kBigInt => return op_shl_char_traits_i8_i8_ptr(os, c"BigInt".as_ptr()),
-        binary_operation_hint::kBigInt64 => return op_shl_char_traits_i8_i8_ptr(os, c"BigInt64".as_ptr()),
-        binary_operation_hint::kAny => return op_shl_char_traits_i8_i8_ptr(os, c"Any".as_ptr()),
-        _ => {}
-    }
-    rt::fatal!(V8_Fatal, c"unreachable code")
-}
-
-pub unsafe fn op_shl_CompareOperationHint(os: *mut ostream, hint: CompareOperationHint) -> *mut ostream {
-    match hint {
-        compare_operation_hint::kNone => return op_shl_char_traits_i8_i8_ptr(os, c"None".as_ptr()),
-        compare_operation_hint::kSignedSmall => return op_shl_char_traits_i8_i8_ptr(os, c"SignedSmall".as_ptr()),
-        compare_operation_hint::kNumber => return op_shl_char_traits_i8_i8_ptr(os, c"Number".as_ptr()),
-        compare_operation_hint::kNumberOrBoolean => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"NumberOrBoolean".as_ptr());
-        }
-        compare_operation_hint::kNumberOrOddball => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"NumberOrOddball".as_ptr());
-        }
-        compare_operation_hint::kInternalizedString => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"InternalizedString".as_ptr());
-        }
-        compare_operation_hint::kString => return op_shl_char_traits_i8_i8_ptr(os, c"String".as_ptr()),
-        compare_operation_hint::kSymbol => return op_shl_char_traits_i8_i8_ptr(os, c"Symbol".as_ptr()),
-        compare_operation_hint::kBigInt => return op_shl_char_traits_i8_i8_ptr(os, c"BigInt".as_ptr()),
-        compare_operation_hint::kBigInt64 => return op_shl_char_traits_i8_i8_ptr(os, c"BigInt64".as_ptr()),
-        compare_operation_hint::kReceiver => return op_shl_char_traits_i8_i8_ptr(os, c"Receiver".as_ptr()),
-        compare_operation_hint::kReceiverOrNullOrUndefined => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"ReceiverOrNullOrUndefined".as_ptr());
-        }
-        compare_operation_hint::kStringOrOddball => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"StringOrOddball".as_ptr());
-        }
-        compare_operation_hint::kAny => return op_shl_char_traits_i8_i8_ptr(os, c"Any".as_ptr()),
-        _ => {}
-    }
-    rt::fatal!(V8_Fatal, c"unreachable code")
-}
-
-pub unsafe fn op_shl(os: *mut ostream, hint: ForInHint) -> *mut ostream {
-    match hint {
-        for_in_hint::kNone => return op_shl_char_traits_i8_i8_ptr(os, c"None".as_ptr()),
-        for_in_hint::kEnumCacheKeys => return op_shl_char_traits_i8_i8_ptr(os, c"EnumCacheKeys".as_ptr()),
-        for_in_hint::kEnumCacheKeysAndIndices => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"EnumCacheKeysAndIndices".as_ptr());
-        }
-        for_in_hint::kAny => return op_shl_char_traits_i8_i8_ptr(os, c"Any".as_ptr()),
-        _ => {}
-    }
-    rt::fatal!(V8_Fatal, c"unreachable code")
-}
-
-pub unsafe fn op_shl_StringAddFlags_ref(os: *mut ostream, flags: *const StringAddFlags) -> *mut ostream {
-    match *flags {
-        STRING_ADD_CHECK_NONE => return op_shl_char_traits_i8_i8_ptr(os, c"CheckNone".as_ptr()),
-        STRING_ADD_CONVERT_LEFT => return op_shl_char_traits_i8_i8_ptr(os, c"ConvertLeft".as_ptr()),
-        STRING_ADD_CONVERT_RIGHT => return op_shl_char_traits_i8_i8_ptr(os, c"ConvertRight".as_ptr()),
-        _ => {}
-    }
-    rt::fatal!(V8_Fatal, c"unreachable code")
-}
+use crate::lib::ostream::{basic_ostream, print_str};
 
 /// Type hints for an binary operation.
-pub type BinaryOperationHint = u8;
-pub mod binary_operation_hint {
-    pub const kNone: u8 = 0;
-    pub const kSignedSmall: u8 = 1;
-    pub const kSignedSmallInputs: u8 = 2;
-    pub const kAdditiveSafeInteger: u8 = 3;
-    pub const kNumber: u8 = 4;
-    pub const kNumberOrOddball: u8 = 5;
-    pub const kString: u8 = 6;
-    pub const kStringOrStringWrapper: u8 = 7;
-    pub const kBigInt: u8 = 8;
-    pub const kBigInt64: u8 = 9;
-    pub const kAny: u8 = 10;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BinaryOperationHint {
+    None,
+    SignedSmall,
+    SignedSmallInputs,
+    AdditiveSafeInteger,
+    Number,
+    NumberOrOddball,
+    String,
+    StringOrStringWrapper,
+    BigInt,
+    BigInt64,
+    Any,
 }
 
 /// Type hints for an compare operation.
-pub type CompareOperationHint = u8;
-pub mod compare_operation_hint {
-    pub const kNone: u8 = 0;
-    pub const kSignedSmall: u8 = 1;
-    pub const kNumber: u8 = 2;
-    pub const kNumberOrBoolean: u8 = 3;
-    pub const kNumberOrOddball: u8 = 4;
-    pub const kInternalizedString: u8 = 5;
-    pub const kString: u8 = 6;
-    pub const kSymbol: u8 = 7;
-    pub const kBigInt: u8 = 8;
-    pub const kBigInt64: u8 = 9;
-    pub const kReceiver: u8 = 10;
-    pub const kReceiverOrNullOrUndefined: u8 = 11;
-    pub const kStringOrOddball: u8 = 12;
-    pub const kAny: u8 = 13;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CompareOperationHint {
+    None,
+    SignedSmall,
+    Number,
+    NumberOrBoolean,
+    NumberOrOddball,
+    InternalizedString,
+    String,
+    Symbol,
+    BigInt,
+    BigInt64,
+    Receiver,
+    ReceiverOrNullOrUndefined,
+    StringOrOddball,
+    Any,
 }
 
 /// Type hints for for..in statements.
-pub type ForInHint = u8;
-pub mod for_in_hint {
-    pub const kNone: u8 = 0;
-    pub const kEnumCacheKeysAndIndices: u8 = 1;
-    pub const kEnumCacheKeys: u8 = 2;
-    pub const kAny: u8 = 3;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ForInHint {
+    None,
+    EnumCacheKeysAndIndices,
+    EnumCacheKeys,
+    Any,
 }
 
 /// TODO(ishell): make it an enum class.
-pub type StringAddFlags = u32;
-/// Omit both parameter checks.
-pub const STRING_ADD_CHECK_NONE: StringAddFlags = 0;
-/// Convert parameters when check fails (instead of throwing an exception).
-pub const STRING_ADD_CONVERT_LEFT: StringAddFlags = 1;
-pub const STRING_ADD_CONVERT_RIGHT: StringAddFlags = 2;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StringAddFlags {
+    /// Omit both parameter checks.
+    STRING_ADD_CHECK_NONE,
+    /// Convert parameters when check fails (instead of throwing an exception).
+    STRING_ADD_CONVERT_LEFT,
+    STRING_ADD_CONVERT_RIGHT,
+}
+
+pub trait PrintCompareOperationHint<T>: Sized {
+    unsafe fn print_compare_operation_hint(os: *mut basic_ostream, hint: T) -> *mut basic_ostream;
+}
+
+pub unsafe fn print_binary_operation_hint(os: *mut basic_ostream, hint: BinaryOperationHint) -> *mut basic_ostream {
+    match hint {
+        BinaryOperationHint::None => print_str(os, c"None".as_ptr()),
+        BinaryOperationHint::SignedSmall => print_str(os, c"SignedSmall".as_ptr()),
+        BinaryOperationHint::SignedSmallInputs => print_str(os, c"SignedSmallInputs".as_ptr()),
+        BinaryOperationHint::AdditiveSafeInteger => print_str(os, c"AdditiveSafeInteger".as_ptr()),
+        BinaryOperationHint::Number => print_str(os, c"Number".as_ptr()),
+        BinaryOperationHint::NumberOrOddball => print_str(os, c"NumberOrOddball".as_ptr()),
+        BinaryOperationHint::String => print_str(os, c"String".as_ptr()),
+        BinaryOperationHint::StringOrStringWrapper => print_str(os, c"StringOrStringWrapper".as_ptr()),
+        BinaryOperationHint::BigInt => print_str(os, c"BigInt".as_ptr()),
+        BinaryOperationHint::BigInt64 => print_str(os, c"BigInt64".as_ptr()),
+        BinaryOperationHint::Any => print_str(os, c"Any".as_ptr()),
+    }
+}
+
+impl PrintCompareOperationHint<BinaryOperationHint> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_compare_operation_hint(os: Self, hint: BinaryOperationHint) -> Self {
+        print_binary_operation_hint(os, hint)
+    }
+}
+
+pub unsafe fn print_compare_operation_hint(os: *mut basic_ostream, hint: CompareOperationHint) -> *mut basic_ostream {
+    match hint {
+        CompareOperationHint::None => print_str(os, c"None".as_ptr()),
+        CompareOperationHint::SignedSmall => print_str(os, c"SignedSmall".as_ptr()),
+        CompareOperationHint::Number => print_str(os, c"Number".as_ptr()),
+        CompareOperationHint::NumberOrBoolean => print_str(os, c"NumberOrBoolean".as_ptr()),
+        CompareOperationHint::NumberOrOddball => print_str(os, c"NumberOrOddball".as_ptr()),
+        CompareOperationHint::InternalizedString => print_str(os, c"InternalizedString".as_ptr()),
+        CompareOperationHint::String => print_str(os, c"String".as_ptr()),
+        CompareOperationHint::Symbol => print_str(os, c"Symbol".as_ptr()),
+        CompareOperationHint::BigInt => print_str(os, c"BigInt".as_ptr()),
+        CompareOperationHint::BigInt64 => print_str(os, c"BigInt64".as_ptr()),
+        CompareOperationHint::Receiver => print_str(os, c"Receiver".as_ptr()),
+        CompareOperationHint::ReceiverOrNullOrUndefined => print_str(os, c"ReceiverOrNullOrUndefined".as_ptr()),
+        CompareOperationHint::StringOrOddball => print_str(os, c"StringOrOddball".as_ptr()),
+        CompareOperationHint::Any => print_str(os, c"Any".as_ptr()),
+    }
+}
+
+impl PrintCompareOperationHint<CompareOperationHint> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_compare_operation_hint(os: Self, hint: CompareOperationHint) -> Self {
+        print_compare_operation_hint(os, hint)
+    }
+}
+
+pub unsafe fn print_for_in_hint(os: *mut basic_ostream, hint: ForInHint) -> *mut basic_ostream {
+    match hint {
+        ForInHint::None => print_str(os, c"None".as_ptr()),
+        ForInHint::EnumCacheKeys => print_str(os, c"EnumCacheKeys".as_ptr()),
+        ForInHint::EnumCacheKeysAndIndices => print_str(os, c"EnumCacheKeysAndIndices".as_ptr()),
+        ForInHint::Any => print_str(os, c"Any".as_ptr()),
+    }
+}
+
+pub unsafe fn print_string_add_flags(os: *mut basic_ostream, flags: *const StringAddFlags) -> *mut basic_ostream {
+    match *flags {
+        StringAddFlags::STRING_ADD_CHECK_NONE => print_str(os, c"CheckNone".as_ptr()),
+        StringAddFlags::STRING_ADD_CONVERT_LEFT => print_str(os, c"ConvertLeft".as_ptr()),
+        StringAddFlags::STRING_ADD_CONVERT_RIGHT => print_str(os, c"ConvertRight".as_ptr()),
+    }
+}

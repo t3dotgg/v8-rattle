@@ -4,22 +4,22 @@
 //
 // From src/maglev/maglev-regalloc-node-info.h
 
-use crate::lib::__utility::exchange::__Cr_exchange_T_T_42_637ed;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::codegen::machine_type::{MachineRepresentation, machine_representation};
+use crate::lib::utility::exchange_2;
+use crate::src::base::logging::check;
+use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::codegen::register_base::RegisterBase;
-use crate::src::codegen::reglist::{kEmptyDoubleRegList, kEmptyRegList};
+use crate::src::codegen::reglist::{EMPTY_DOUBLE_REG_LIST, EMPTY_REG_LIST};
 use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::compiler::backend::instruction::{
-    AllocatedOperand, ConstantOperand, InstructionOperand, LocationOperand, UnallocatedOperand,
-    UnallocatedOperand_BasicPolicy, UnallocatedOperand_ExtendedPolicy, UnallocatedOperand_Lifetime,
+    AllocatedOperand, BasicPolicy, ConstantOperand, ExtendedPolicy, InstructionOperand, LocationKind, New,
+    UnallocatedOperand, UnallocatedOperandLifetime,
 };
 use crate::src::zone::zone::Zone;
 
-pub const kInvalidNodeId: u32 = 0;
+pub const INVALID_NODE_ID: u32 = 0;
 
-pub const kFirstValidNodeId: u32 = 1;
+pub const FIRST_VALID_NODE_ID: u32 = 1;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -32,151 +32,153 @@ pub struct LiveRange {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueLocation {
-    pub operand_: InstructionOperand,
+    pub operand: InstructionOperand,
 }
 
 impl ValueLocation {
     #[inline]
-    pub unsafe fn new() -> Self { Self { operand_: InstructionOperand::new() } }
+    pub unsafe fn new() -> Self { Self { operand: InstructionOperand::new() } }
 
     #[inline]
-    pub unsafe fn SetUnallocated_i32_ref_i32(this: *mut Self, args: i32, args_2: i32) {
-        (*this).operand_ = UnallocatedOperand::new_i32_i32(args, args_2).base;
+    pub unsafe fn set_unallocated<T: Copy>(this: *mut Self, args: T, args_2: i32)
+    where
+        UnallocatedOperand: New<T>,
+    {
+        (*this).operand = <UnallocatedOperand as New<T>>::new(args, args_2).base;
     }
 
     #[inline]
-    pub unsafe fn SetUnallocated(this: *mut Self, args: UnallocatedOperand_ExtendedPolicy, args_2: i32) {
-        (*this).operand_ = UnallocatedOperand::new_ExtendedPolicy_i32(args, args_2).base;
+    pub unsafe fn set_allocated(this: *mut Self, args: AllocatedOperand) { (*this).operand = args.base.base; }
+
+    #[inline]
+    pub unsafe fn set_unallocated_u32(this: *mut Self, args: BasicPolicy, args_2: u32, args_3: i32) {
+        (*this).operand = UnallocatedOperand::with_policy_basic_policy(args, args_2 as i32, args_3).base;
     }
 
     #[inline]
-    pub unsafe fn SetAllocated(this: *mut Self, args: AllocatedOperand) { (*this).operand_ = args.base.base; }
+    pub unsafe fn set_unallocated_i8(this: *mut Self, args: ExtendedPolicy, args_2: i8, args_3: i32) {
+        (*this).operand = UnallocatedOperand::with_policy_and_virtual_register(args, args_2 as i32, args_3).base;
+    }
 
     #[inline]
-    pub unsafe fn SetUnallocated_BasicPolicy_u32_i32_ref(
+    pub unsafe fn set_unallocated_extended_policy(
         this: *mut Self,
-        args: UnallocatedOperand_BasicPolicy,
-        args_2: u32,
-        args_3: i32,
-    ) {
-        (*this).operand_ = UnallocatedOperand::new_BasicPolicy(args, args_2 as i32, args_3).base;
-    }
-
-    #[inline]
-    pub unsafe fn SetUnallocated_ExtendedPolicy_i8_i32_ref(
-        this: *mut Self,
-        args: UnallocatedOperand_ExtendedPolicy,
+        args: ExtendedPolicy,
         args_2: i8,
-        args_3: i32,
-    ) {
-        (*this).operand_ = UnallocatedOperand::new_ExtendedPolicy_i32_i32(args, args_2 as i32, args_3).base;
-    }
-
-    #[inline]
-    pub unsafe fn SetUnallocated_ExtendedPolicy_e1eb(
-        this: *mut Self,
-        args: UnallocatedOperand_ExtendedPolicy,
-        args_2: i8,
-        args_3: UnallocatedOperand_Lifetime,
+        args_3: UnallocatedOperandLifetime,
         args_4: i32,
     ) {
-        (*this).operand_ =
-            UnallocatedOperand::new_ExtendedPolicy_i32_Lifetime_i32(args, args_2 as i32, args_3, args_4).base;
+        (*this).operand =
+            UnallocatedOperand::with_policy_and_lifetime_and_index(args, args_2 as i32, args_3, args_4).base;
     }
 
     #[inline]
-    pub unsafe fn SetUnallocated_ExtendedPolicy_Lifetime_i32_ref(
+    pub unsafe fn set_unallocated_unallocated_operand_lifetime(
         this: *mut Self,
-        args: UnallocatedOperand_ExtendedPolicy,
-        args_2: UnallocatedOperand_Lifetime,
+        args: ExtendedPolicy,
+        args_2: UnallocatedOperandLifetime,
         args_3: i32,
     ) {
-        (*this).operand_ = UnallocatedOperand::new_ExtendedPolicy_Lifetime_i32(args, args_2, args_3).base;
+        (*this).operand = UnallocatedOperand::with_policy_and_lifetime(args, args_2, args_3).base;
     }
 
     /// Only to be used on inputs that inherit allocation.
     #[inline]
-    pub unsafe fn InjectLocation(this: *mut Self, location: InstructionOperand) { (*this).operand_ = location; }
+    pub unsafe fn inject_location(this: *mut Self, location: InstructionOperand) { (*this).operand = location; }
 
     /// We use USED_AT_START to indicate that the input will be clobbered.
     #[inline]
-    pub unsafe fn Cloberred(this: *mut Self) -> bool {
-        UnallocatedOperand::cast_InstructionOperand_ref(&raw const (*this).operand_).IsUsedAtStart()
+    pub unsafe fn cloberred(this: *mut Self) -> bool {
+        UnallocatedOperand::cast_instruction_operand(&raw const (*this).operand).is_used_at_start()
     }
 
     #[inline]
-    pub unsafe fn AssignedGeneralRegister(this: *const Self) -> Register {
-        AllocatedOperand::cast_InstructionOperand_ref(&raw const (*this).operand_).base.GetRegister()
+    pub unsafe fn assigned_general_register(this: *const Self) -> Register {
+        AllocatedOperand::cast_instruction_operand(&raw const (*this).operand).base.get_register()
     }
 
     #[inline]
-    pub unsafe fn AssignedDoubleRegister(this: *const Self) -> XMMRegister {
-        AllocatedOperand::cast_InstructionOperand_ref(&raw const (*this).operand_).base.GetDoubleRegister()
+    pub unsafe fn assigned_double_register(this: *const Self) -> XMMRegister {
+        AllocatedOperand::cast_instruction_operand(&raw const (*this).operand).base.get_double_register()
     }
 
     #[inline]
-    pub unsafe fn IsAnyRegister(this: *const Self) -> bool {
-        InstructionOperand::IsAnyRegister(&raw const (*this).operand_)
+    pub unsafe fn is_any_register(this: *const Self) -> bool {
+        InstructionOperand::is_any_register(&raw const (*this).operand)
     }
 
     #[inline]
-    pub unsafe fn IsGeneralRegister(this: *const Self) -> bool {
-        InstructionOperand::IsRegister(&raw const (*this).operand_)
+    pub unsafe fn is_general_register(this: *const Self) -> bool {
+        InstructionOperand::is_register(&raw const (*this).operand)
     }
 
     #[inline]
-    pub unsafe fn IsDoubleRegister(this: *const Self) -> bool {
-        InstructionOperand::IsDoubleRegister(&raw const (*this).operand_)
+    pub unsafe fn is_double_register(this: *const Self) -> bool {
+        InstructionOperand::is_double_register(&raw const (*this).operand)
     }
 
     #[inline]
-    pub unsafe fn operand_const(this: *const Self) -> *const InstructionOperand { &raw const (*this).operand_ }
+    pub unsafe fn operand(this: *const Self) -> *const InstructionOperand { &raw const (*this).operand }
 
     #[inline]
-    pub unsafe fn operand(this: *mut Self) -> *const InstructionOperand { &raw const (*this).operand_ }
+    pub unsafe fn operand_mut(this: *mut Self) -> *const InstructionOperand { &raw const (*this).operand }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InputLocation {
     pub base: ValueLocation,
-    pub next_use_id_: u32,
+    pub next_use_id: u32,
 }
 
 impl InputLocation {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: ValueLocation::new(), next_use_id_: kInvalidNodeId } }
+    pub unsafe fn new() -> Self { Self { base: ValueLocation::new(), next_use_id: INVALID_NODE_ID } }
 
     #[inline]
-    pub unsafe fn next_use_id(self) -> u32 { self.next_use_id_ }
+    pub unsafe fn next_use_id(self) -> u32 { self.next_use_id }
 
     /// Used in ValueNode::mark_use
     #[inline]
-    pub unsafe fn get_next_use_id_address(this: *mut Self) -> *mut u32 { &raw mut (*this).next_use_id_ }
+    pub unsafe fn get_next_use_id_address(this: *mut Self) -> *mut u32 { &raw mut (*this).next_use_id }
+}
+
+pub trait GetRegisterHint<RegisterT>: Sized {
+    unsafe fn get_register_hint(hint: *const InstructionOperand) -> RegisterT;
 }
 
 #[inline]
-pub unsafe fn GetRegisterHint_Register(hint: *const InstructionOperand) -> Register {
-    if (*hint).IsInvalid() {
-        return RegisterBase::<Register>::internal_no_reg_c6fc0();
+pub unsafe fn get_register_hint_register(hint: *const InstructionOperand) -> Register {
+    if (*hint).is_invalid() {
+        return RegisterBase::<Register>::no_reg();
     }
-    let operand = UnallocatedOperand::cast_InstructionOperand_ref(hint);
-    if operand.HasFixedRegisterPolicy() {
-        return RegisterBase::<Register>::internal_from_code_i8_468cf(operand.fixed_register_index() as i8);
+    let operand = UnallocatedOperand::cast_instruction_operand(hint);
+    if operand.has_fixed_register_policy() {
+        return RegisterBase::<Register>::from_code(operand.fixed_register_index() as i8);
     }
-    RegisterBase::<Register>::internal_no_reg_c6fc0()
+    RegisterBase::<Register>::no_reg()
 }
 
 #[inline]
-pub unsafe fn GetRegisterHint_XMMRegister(hint: *const InstructionOperand) -> XMMRegister {
-    if (*hint).IsInvalid() {
-        return RegisterBase::<XMMRegister>::internal_no_reg_b50a2();
+pub unsafe fn get_register_hint_xmm_register(hint: *const InstructionOperand) -> XMMRegister {
+    if (*hint).is_invalid() {
+        return RegisterBase::<XMMRegister>::no_reg();
     }
-    let operand = UnallocatedOperand::cast_InstructionOperand_ref(hint);
-    if operand.HasFixedFPRegisterPolicy() {
-        return RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(operand.fixed_register_index() as i8);
+    let operand = UnallocatedOperand::cast_instruction_operand(hint);
+    if operand.has_fixed_fp_register_policy() {
+        return RegisterBase::<XMMRegister>::from_code(operand.fixed_register_index() as i8);
     }
-    RegisterBase::<XMMRegister>::internal_no_reg_b50a2()
+    RegisterBase::<XMMRegister>::no_reg()
+}
+
+impl GetRegisterHint<Register> for *const InstructionOperand {
+    #[inline(always)]
+    unsafe fn get_register_hint(hint: Self) -> Register { get_register_hint_register(hint) }
+}
+
+impl GetRegisterHint<XMMRegister> for *const InstructionOperand {
+    #[inline(always)]
+    unsafe fn get_register_hint(hint: Self) -> XMMRegister { get_register_hint_xmm_register(hint) }
 }
 
 /// RegallocNodeInfo holds information about a node during register allocation.
@@ -185,54 +187,54 @@ pub unsafe fn GetRegisterHint_XMMRegister(hint: *const InstructionOperand) -> XM
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegallocNodeInfo {
-    pub id_: u32,
-    pub temporaries_: RegListBase<Register>,
-    pub double_temporaries_: RegListBase<XMMRegister>,
-    pub input_locations_: *mut InputLocation,
+    pub id: u32,
+    pub temporaries: RegListBase<Register>,
+    pub double_temporaries: RegListBase<XMMRegister>,
+    pub input_locations: *mut InputLocation,
 }
 
 impl RegallocNodeInfo {
     #[inline]
     pub unsafe fn new(zone: *mut Zone, input_count: i32) -> Self {
         let this = Self {
-            id_: kInvalidNodeId,
-            temporaries_: RegListBase::<Register>::new(),
-            double_temporaries_: RegListBase::<XMMRegister>::new(),
-            input_locations_: Zone::internal_AllocateArray_usize_115_76b27::<InputLocation>(zone, input_count as usize),
+            id: INVALID_NODE_ID,
+            temporaries: RegListBase::<Register>::new(),
+            double_temporaries: RegListBase::<XMMRegister>::new(),
+            input_locations: Zone::allocate_array::<InputLocation>(zone, input_count as usize),
         };
         for i in 0..input_count {
-            rt::new_at(this.input_locations_.offset(i as isize), InputLocation::new());
+            rt::new_at(this.input_locations.offset(i as isize), InputLocation::new());
         }
         this
     }
 
     #[inline]
-    pub unsafe fn id(self) -> u32 { self.id_ }
+    pub unsafe fn id(self) -> u32 { self.id }
 
     #[inline]
-    pub unsafe fn set_id(this: *mut Self, id: u32) { (*this).id_ = id; }
+    pub unsafe fn set_id(this: *mut Self, id: u32) { (*this).id = id; }
 
     #[inline]
-    pub unsafe fn temporaries_Register(this: *mut Self) -> *mut RegListBase<Register> { &raw mut (*this).temporaries_ }
+    pub unsafe fn temporaries_register(this: *mut Self) -> *mut RegListBase<Register> { &raw mut (*this).temporaries }
 
     #[inline]
-    pub unsafe fn temporaries_XMMRegister(this: *mut Self) -> *mut RegListBase<XMMRegister> {
-        &raw mut (*this).double_temporaries_
+    pub unsafe fn temporaries_xmm_register(this: *mut Self) -> *mut RegListBase<XMMRegister> {
+        &raw mut (*this).double_temporaries
     }
 
     #[inline]
     pub unsafe fn general_temporaries(this: *mut Self) -> *mut RegListBase<Register> {
-        Self::temporaries_Register(this)
+        Self::temporaries_register(this)
     }
 
     #[inline]
     pub unsafe fn double_temporaries(this: *mut Self) -> *mut RegListBase<XMMRegister> {
-        Self::temporaries_XMMRegister(this)
+        Self::temporaries_xmm_register(this)
     }
 
     #[inline]
     pub unsafe fn input_location(this: *mut Self, index: i32) -> *mut InputLocation {
-        (*this).input_locations_.offset(index as isize)
+        (*this).input_locations.offset(index as isize)
     }
 }
 
@@ -244,215 +246,248 @@ impl RegallocNodeInfo {
 #[derive(Clone, Copy)]
 pub struct RegallocValueNodeInfo {
     pub base: RegallocNodeInfo,
-    pub end_id_: u32,
-    pub next_use_: u32,
-    pub representation_: MachineRepresentation,
+    pub end_id: u32,
+    pub next_use: u32,
+    pub representation: MachineRepresentation,
     /// Pointer to the current last use's next_use_id field. Most of the time
-    /// this will be a pointer to an Input's next_use_id_ field, but it's
-    /// initialized to this node's next_use_ to track the first use.
+    /// this will be a pointer to an Input's next_use_id field, but it's
+    /// initialized to this node's next_use to track the first use.
     /// Only used by LiveRangeAndNextUseProcessor.
-    pub last_uses_next_use_id_: *mut u32,
+    pub last_uses_next_use_id: *mut u32,
     /// TODO(victorgomes): These have the location of the node?
-    pub result_: ValueLocation,
-    pub registers_with_result_: RegListBase<Register>,
-    pub hint_: InstructionOperand,
+    pub result: ValueLocation,
+    pub registers_with_result: RegListBase<Register>,
+    pub hint: InstructionOperand,
 }
 
 impl RegallocValueNodeInfo {
     /// Only used by RegAlloc.
     #[inline(always)]
-    pub unsafe fn spill_(&self) -> *mut InstructionOperand {
-        &raw const self.last_uses_next_use_id_ as *mut InstructionOperand
+    pub unsafe fn spill_value(&self) -> *mut InstructionOperand {
+        &raw const self.last_uses_next_use_id as *mut InstructionOperand
     }
 
     #[inline(always)]
-    pub unsafe fn double_registers_with_result_(&self) -> *mut RegListBase<XMMRegister> {
-        &raw const self.registers_with_result_ as *mut RegListBase<XMMRegister>
+    pub unsafe fn double_registers_with_result(&self) -> *mut RegListBase<XMMRegister> {
+        &raw const self.registers_with_result as *mut RegListBase<XMMRegister>
     }
 }
 
 impl RegallocValueNodeInfo {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, input_count: i32, representation: MachineRepresentation) {
+    pub unsafe fn construct(this: *mut Self, zone: *mut Zone, input_count: i32, representation: MachineRepresentation) {
         *(this as *mut RegallocNodeInfo) = RegallocNodeInfo::new(zone, input_count);
-        (*this).end_id_ = kInvalidNodeId;
-        (*this).next_use_ = kInvalidNodeId;
-        (*this).representation_ = representation;
-        (*this).last_uses_next_use_id_ = &raw mut (*this).next_use_;
-        (*this).result_ = ValueLocation::new();
-        (*this).hint_ = InstructionOperand::new();
+        (*this).end_id = INVALID_NODE_ID;
+        (*this).next_use = INVALID_NODE_ID;
+        (*this).representation = representation;
+        (*this).last_uses_next_use_id = &raw mut (*this).next_use;
+        (*this).result = ValueLocation::new();
+        (*this).hint = InstructionOperand::new();
         if Self::use_double_register(this) {
-            *(*this).double_registers_with_result_() = kEmptyDoubleRegList;
+            *(*this).double_registers_with_result() = EMPTY_DOUBLE_REG_LIST;
         } else {
-            (*this).registers_with_result_ = kEmptyRegList;
+            (*this).registers_with_result = EMPTY_REG_LIST;
         }
     }
 
     /// Called by the LiveRangeAndNextUseProcessor to update the node live range.
     #[inline]
     pub unsafe fn record_next_use(this: *mut Self, id: u32, input_location: *mut InputLocation) {
-        (*this).end_id_ = id;
-        *(*this).last_uses_next_use_id_ = id;
-        (*this).last_uses_next_use_id_ = InputLocation::get_next_use_id_address(input_location);
+        (*this).end_id = id;
+        *(*this).last_uses_next_use_id = id;
+        (*this).last_uses_next_use_id = InputLocation::get_next_use_id_address(input_location);
     }
 
     #[inline]
-    pub unsafe fn has_valid_live_range(this: *const Self) -> bool { (*this).end_id_ != kInvalidNodeId }
+    pub unsafe fn has_valid_live_range(this: *const Self) -> bool { (*this).end_id != INVALID_NODE_ID }
 
     #[inline]
     pub unsafe fn live_range(this: *const Self) -> LiveRange {
-        LiveRange { start: (*this).base.id_, end: (*this).end_id_ }
+        LiveRange { start: (*this).base.id, end: (*this).end_id }
     }
 
     /// The following methods should only be used during register allocation, to
     /// mark the _current_ state according to the register allocator.
     #[inline]
-    pub unsafe fn advance_next_use(this: *mut Self, use_: u32) { (*this).next_use_ = use_; }
+    pub unsafe fn advance_next_use(this: *mut Self, use_: u32) { (*this).next_use = use_; }
 
     #[inline]
-    pub unsafe fn current_next_use(this: *const Self) -> u32 { (*this).next_use_ }
+    pub unsafe fn current_next_use(this: *const Self) -> u32 { (*this).next_use }
 
     #[inline]
-    pub unsafe fn has_no_more_uses(this: *const Self) -> bool { (*this).next_use_ == kInvalidNodeId }
+    pub unsafe fn has_no_more_uses(this: *const Self) -> bool { (*this).next_use == INVALID_NODE_ID }
 
     #[inline]
     pub unsafe fn is_loadable(this: *const Self) -> bool {
-        (*(*this).spill_()).IsConstant() || InstructionOperand::IsAnyStackSlot((*this).spill_())
+        (*(*this).spill_value()).is_constant() || InstructionOperand::is_any_stack_slot((*this).spill_value())
     }
 
     #[inline]
-    pub unsafe fn is_spilled(this: *const Self) -> bool { InstructionOperand::IsAnyStackSlot((*this).spill_()) }
+    pub unsafe fn is_spilled(this: *const Self) -> bool { InstructionOperand::is_any_stack_slot((*this).spill_value()) }
 
     #[inline]
-    pub unsafe fn loadable_slot(this: *const Self) -> InstructionOperand { *(*this).spill_() }
+    pub unsafe fn loadable_slot(this: *const Self) -> InstructionOperand { *(*this).spill_value() }
 
     #[inline]
     pub unsafe fn spill_slot(this: *const Self) -> AllocatedOperand {
-        AllocatedOperand::cast_InstructionOperand_ref(&Self::loadable_slot(this))
+        AllocatedOperand::cast_instruction_operand(&Self::loadable_slot(this))
     }
 
     #[inline]
-    pub unsafe fn Spill(this: *mut Self, operand: AllocatedOperand) { *(*this).spill_() = operand.base.base; }
+    pub unsafe fn spill(this: *mut Self, operand: AllocatedOperand) { *(*this).spill_value() = operand.base.base; }
 
     #[inline]
-    pub unsafe fn SetNoSpill(this: *mut Self) { *(*this).spill_() = InstructionOperand::new(); }
+    pub unsafe fn set_no_spill(this: *mut Self) { *(*this).spill_value() = InstructionOperand::new(); }
 
     #[inline]
-    pub unsafe fn SetConstantLocation(this: *mut Self) {
-        *(*this).spill_() = ConstantOperand::new(
-            UnallocatedOperand::cast_InstructionOperand_ref(ValueLocation::operand(Self::result(this)))
+    pub unsafe fn set_constant_location(this: *mut Self) {
+        *(*this).spill_value() = ConstantOperand::new(
+            UnallocatedOperand::cast_instruction_operand(ValueLocation::operand_mut(Self::result(this)))
                 .virtual_register(),
         )
         .base;
     }
 
     #[inline]
-    pub unsafe fn AddRegister(this: *mut Self, reg: Register) {
-        RegListBase::<Register>::set(&raw mut (*this).registers_with_result_, reg);
+    pub unsafe fn add_register(this: *mut Self, reg: Register) {
+        RegListBase::<Register>::set(&raw mut (*this).registers_with_result, reg);
     }
 
     #[inline]
-    pub unsafe fn AddRegister_XMMRegister(this: *mut Self, reg: XMMRegister) {
-        RegListBase::<XMMRegister>::set_XMMRegister((*this).double_registers_with_result_(), reg);
+    pub unsafe fn add_register_xmm_register(this: *mut Self, reg: XMMRegister) {
+        RegListBase::<XMMRegister>::set((*this).double_registers_with_result(), reg);
     }
 
     #[inline]
-    pub unsafe fn RemoveRegister(this: *mut Self, reg: Register) {
-        RegListBase::<Register>::clear(&raw mut (*this).registers_with_result_, reg);
+    pub unsafe fn remove_register(this: *mut Self, reg: Register) {
+        RegListBase::<Register>::clear(&raw mut (*this).registers_with_result, reg);
     }
 
     #[inline]
-    pub unsafe fn RemoveRegister_XMMRegister(this: *mut Self, reg: XMMRegister) {
-        RegListBase::<XMMRegister>::clear_XMMRegister((*this).double_registers_with_result_(), reg);
+    pub unsafe fn remove_register_xmm_register(this: *mut Self, reg: XMMRegister) {
+        RegListBase::<XMMRegister>::clear((*this).double_registers_with_result(), reg);
     }
 
     #[inline]
     pub unsafe fn num_registers(this: *const Self) -> i32 {
         if Self::use_double_register(this) {
-            return (*(*this).double_registers_with_result_()).Count() as i32;
+            return (*(*this).double_registers_with_result()).count() as i32;
         }
-        (*this).registers_with_result_.Count() as i32
+        (*this).registers_with_result.count() as i32
     }
 
     #[inline]
     pub unsafe fn has_register(this: *const Self) -> bool {
         if Self::use_double_register(this) {
-            return (*(*this).double_registers_with_result_()).op_ne(kEmptyDoubleRegList);
+            return (*(*this).double_registers_with_result()).ne(EMPTY_DOUBLE_REG_LIST);
         }
-        (*this).registers_with_result_.op_ne(kEmptyRegList)
+        (*this).registers_with_result.ne(EMPTY_REG_LIST)
     }
 
     #[inline]
-    pub unsafe fn result_registers_Register(this: *mut Self) -> RegListBase<Register> { (*this).registers_with_result_ }
+    pub unsafe fn result_registers_register(this: *mut Self) -> RegListBase<Register> { (*this).registers_with_result }
 
     #[inline]
-    pub unsafe fn result_registers_XMMRegister(this: *mut Self) -> RegListBase<XMMRegister> {
-        *(*this).double_registers_with_result_()
+    pub unsafe fn result_registers_xmm_register(this: *mut Self) -> RegListBase<XMMRegister> {
+        *(*this).double_registers_with_result()
     }
 
     #[inline]
-    pub unsafe fn result(this: *mut Self) -> *mut ValueLocation { &raw mut (*this).result_ }
+    pub unsafe fn result(this: *mut Self) -> *mut ValueLocation { &raw mut (*this).result }
 
     #[inline]
     pub unsafe fn allocation(this: *const Self) -> InstructionOperand {
         if Self::has_register(this) {
             return AllocatedOperand::new(
-                LocationOperand::REGISTER,
-                (*this).representation_,
-                Self::FirstRegisterCode(this),
+                LocationKind::REGISTER,
+                (*this).representation,
+                Self::first_register_code(this),
             )
             .base
             .base;
         }
-        rt::check!(Self::is_loadable(this), V8_Fatal, c"is_loadable()");
+        check!(Self::is_loadable(this), c"is_loadable()");
         Self::loadable_slot(this)
     }
 
     #[inline]
-    pub unsafe fn has_hint(this: *mut Self) -> bool { !(*this).hint_.IsInvalid() }
+    pub unsafe fn has_hint(this: *mut Self) -> bool { !(*this).hint.is_invalid() }
 
     #[inline]
-    pub unsafe fn clear_hint(this: *mut Self) { (*this).hint_ = InstructionOperand::new(); }
+    pub unsafe fn clear_hint(this: *mut Self) { (*this).hint = InstructionOperand::new(); }
 
     #[inline]
-    pub unsafe fn set_hint(this: *mut Self, hint: InstructionOperand) { (*this).hint_ = hint; }
+    pub unsafe fn set_hint(this: *mut Self, hint: InstructionOperand) { (*this).hint = hint; }
 
     #[inline]
-    pub unsafe fn hint(this: *const Self) -> *const InstructionOperand { &raw const (*this).hint_ }
+    pub unsafe fn hint(this: *const Self) -> *const InstructionOperand { &raw const (*this).hint }
 
     #[inline]
-    pub unsafe fn GetRegisterHint_Register(this: *mut Self) -> Register {
-        GetRegisterHint_Register(&raw const (*this).hint_)
-    }
-
-    #[inline]
-    pub unsafe fn GetRegisterHint_XMMRegister(this: *mut Self) -> XMMRegister {
-        GetRegisterHint_XMMRegister(&raw const (*this).hint_)
+    pub unsafe fn get_register_hint<RegisterT: Copy>(this: *mut Self) -> RegisterT
+    where
+        *const InstructionOperand: GetRegisterHint<RegisterT>,
+    {
+        <*const InstructionOperand as GetRegisterHint<RegisterT>>::get_register_hint(&raw const (*this).hint)
     }
 
     #[inline]
     pub unsafe fn use_double_register(this: *const Self) -> bool {
-        (*this).representation_ == machine_representation::kFloat64
+        matches!((*this).representation, MachineRepresentation::Float64)
     }
 
     #[inline]
-    pub unsafe fn FirstRegisterCode(this: *const Self) -> i32 {
+    pub unsafe fn first_register_code(this: *const Self) -> i32 {
         if Self::use_double_register(this) {
-            return (*(*this).double_registers_with_result_()).internal_first_const_72853().base.code() as i32;
+            return (*(*this).double_registers_with_result()).first().base.code() as i32;
         }
-        (*this).registers_with_result_.internal_first_const_65b23().base.code() as i32
+        (*this).registers_with_result.first().base.code() as i32
     }
+}
 
-    #[inline]
-    pub unsafe fn ClearRegisters_Register(this: *mut Self) -> RegListBase<Register> {
-        __Cr_exchange_T_T_42_637ed::<RegListBase<Register>>(&raw mut (*this).registers_with_result_, kEmptyRegList)
+pub trait ResultRegisters<T>: Sized {
+    unsafe fn result_registers(this: *mut RegallocValueNodeInfo) -> RegListBase<T>;
+}
+
+impl ResultRegisters<Register> for RegallocValueNodeInfo {
+    #[inline(always)]
+    unsafe fn result_registers(this: *mut Self) -> RegListBase<Register> {
+        RegallocValueNodeInfo::result_registers_register(this)
     }
+}
 
+impl ResultRegisters<XMMRegister> for RegallocValueNodeInfo {
+    #[inline(always)]
+    unsafe fn result_registers(this: *mut Self) -> RegListBase<XMMRegister> {
+        RegallocValueNodeInfo::result_registers_xmm_register(this)
+    }
+}
+
+pub trait ClearRegisters<T>: Sized {
+    unsafe fn clear_registers(this: *mut RegallocValueNodeInfo) -> RegListBase<T>;
+}
+
+impl RegallocValueNodeInfo {
     #[inline]
-    pub unsafe fn ClearRegisters_XMMRegister(this: *mut Self) -> RegListBase<XMMRegister> {
-        __Cr_exchange_T_T_42_637ed::<RegListBase<XMMRegister>>(
-            (*this).double_registers_with_result_(),
-            kEmptyDoubleRegList,
-        )
+    pub unsafe fn clear_registers(this: *mut Self) -> RegListBase<Register> {
+        exchange_2::<RegListBase<Register>>(&raw mut (*this).registers_with_result, EMPTY_REG_LIST)
+    }
+}
+
+impl ClearRegisters<Register> for RegallocValueNodeInfo {
+    #[inline(always)]
+    unsafe fn clear_registers(this: *mut Self) -> RegListBase<Register> { RegallocValueNodeInfo::clear_registers(this) }
+}
+
+impl RegallocValueNodeInfo {
+    #[inline]
+    pub unsafe fn clear_registers_xmm_register(this: *mut Self) -> RegListBase<XMMRegister> {
+        exchange_2::<RegListBase<XMMRegister>>((*this).double_registers_with_result(), EMPTY_DOUBLE_REG_LIST)
+    }
+}
+
+impl ClearRegisters<XMMRegister> for RegallocValueNodeInfo {
+    #[inline(always)]
+    unsafe fn clear_registers(this: *mut Self) -> RegListBase<XMMRegister> {
+        RegallocValueNodeInfo::clear_registers_xmm_register(this)
     }
 }

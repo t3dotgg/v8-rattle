@@ -20,5 +20,5 @@ pub struct ExternalMemoryAccounter {
 
 impl rt::Destroy for ExternalMemoryAccounter {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ExternalMemoryAccounter) { ExternalMemoryAccounter::dtor(this) }
+    unsafe fn destroy(this: *mut ExternalMemoryAccounter) { ExternalMemoryAccounter::destroy(this) }
 }

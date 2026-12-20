@@ -4,67 +4,20 @@
 //
 // From src/heap/ephemeron-remembered-set.cc, src/heap/ephemeron-remembered-set.h
 
-use crate::lib::__utility::pair::{pair_0cf4, pair_4701};
-use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_5a3f};
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::lib::functional::equal_to;
+use crate::lib::unordered_map::{UnorderedMapI32FlatHashSet, eq};
+use crate::lib::utility::{
+    PairEphemeronHashTableTaggedConst, PairEphemeronHashTableTaggedHashValueTypeHashNodePtrHashIteratorHashMapIterator,
+};
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::objects::hash_table::{
-    EphemeronHashTable, EphemeronHashTableShape, HashTable, kElementsStartIndex, kEntrySize,
+    ELEMENTS_START_INDEX, ENTRY_SIZE, EphemeronHashTable, EphemeronHashTableShape, HashTable,
 };
-use crate::src::objects::tagged::internal_Tagged_c3d49;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set_i32_Hash_i32_e113};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::container_internal_raw_hash_set_60269;
-
-impl EphemeronRememberedSet {
-    pub unsafe fn RecordEphemeronKeyWrite(
-        this: *mut Self,
-        table: internal_Tagged_c3d49<EphemeronHashTable>,
-        slot: usize,
-    ) {
-        let slot_index =
-            HashTable::<EphemeronHashTable, EphemeronHashTableShape>::SlotToIndex(table.base.address(), slot);
-        let entry = HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_IndexToEntry_i32_d6ab1::<
-            { kElementsStartIndex },
-            { kEntrySize },
-        >(slot_index);
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).insertion_mutex_));
-        let it: pair_4701 = {
-            rt::temp!(t_3, flat_hash_set_i32_Hash_i32_e113);
-            rt::temp!(t_4, pair_0cf4);
-            *t_3.p() = flat_hash_set_i32_Hash_i32_e113::absl_new_5aaa5();
-            let a_2 = t_3.live();
-            *t_4.p() = pair_0cf4::new_034b(table, a_2);
-            unordered_map_5a3f::insert_pair_0cf4_ref(&raw mut (*this).tables_, t_4.live())
-        };
-        container_internal_raw_hash_set_60269::<FlatHashSetPolicy<i32>>::insert_i32(
-            &raw mut (*it.first.op_arrow()).second
-                as *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<i32>>,
-            entry.as_int(),
-        );
-    }
-
-    pub unsafe fn RecordEphemeronKeyWrites(
-        this: *mut Self,
-        table: internal_Tagged_c3d49<EphemeronHashTable>,
-        indices: *mut flat_hash_set_i32_Hash_i32_e113,
-    ) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).insertion_mutex_));
-        let it = unordered_map_5a3f::find_Tagged_EphemeronHashTable_ref(&raw mut (*this).tables_, &raw const table);
-        if !__Cr_op_eq_T_T_95895::<internal_Tagged_c3d49<EphemeronHashTable>, flat_hash_set_i32_Hash_i32_e113>(
-            it,
-            unordered_map_5a3f::end(&raw mut (*this).tables_),
-        ) {
-            container_internal_raw_hash_set_60269::<FlatHashSetPolicy<i32>>::merge_void_3423(
-                &raw mut (*it.op_arrow()).second as *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<i32>>,
-                indices as *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<i32>>,
-            );
-        } else {
-            unordered_map_5a3f::insert_pair_0cf4_ref(
-                &raw mut (*this).tables_,
-                &mut rt::scoped(pair_0cf4::new_034b(table, indices)).0,
-            );
-        }
-    }
-}
+use crate::src::objects::tagged::Tagged;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetI32Allocator, FlatHashSetPolicy};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set;
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 
 /// Stores ephemeron entries where the EphemeronHashTable is in old-space,
 /// and the key of the entry is in new-space. Such keys do not appear in the
@@ -80,23 +33,88 @@ impl EphemeronRememberedSet {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EphemeronRememberedSet {
-    pub insertion_mutex_: Mutex,
-    pub tables_: unordered_map_5a3f,
+    pub insertion_mutex: Mutex,
+    pub tables: UnorderedMapI32FlatHashSet,
 }
 
 impl EphemeronRememberedSet {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Mutex::ctor(&raw mut (*this).insertion_mutex_);
-        (*this).tables_ = unordered_map_5a3f::new();
+    pub unsafe fn construct(this: *mut Self) {
+        Mutex::construct(&raw mut (*this).insertion_mutex);
+        (*this).tables = UnorderedMapI32FlatHashSet::new();
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        unordered_map_5a3f::__Cr_dtor_63646(&raw mut (*this).tables_);
-        Mutex::dtor(&raw mut (*this).insertion_mutex_);
+    pub unsafe fn destroy(this: *mut Self) {
+        UnorderedMapI32FlatHashSet::destroy_i32_flat_hash_set(&raw mut (*this).tables);
+        Mutex::destroy(&raw mut (*this).insertion_mutex);
+    }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for EphemeronRememberedSet {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { EphemeronRememberedSet::destroy(this) }
+}
+
+impl EphemeronRememberedSet {
+    #[inline]
+    pub unsafe fn tables(this: *mut Self) -> *mut UnorderedMapI32FlatHashSet { &raw mut (*this).tables }
+
+    pub unsafe fn record_ephemeron_key_write(this: *mut Self, table: Tagged<EphemeronHashTable>, slot: usize) {
+        let slot_index =
+            HashTable::<EphemeronHashTable, EphemeronHashTableShape>::slot_to_index(table.base.address(), slot);
+        let entry = HashTable::<EphemeronHashTable, EphemeronHashTableShape>::index_to_entry::<
+            { ELEMENTS_START_INDEX },
+            { ENTRY_SIZE },
+        >(slot_index);
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).insertion_mutex));
+        let it: PairEphemeronHashTableTaggedHashValueTypeHashNodePtrHashIteratorHashMapIterator = {
+            rt::temp!(t, FlatHashSetI32Allocator);
+            rt::temp!(t_2, PairEphemeronHashTableTaggedConst);
+            *t.p() = FlatHashSetI32Allocator::new();
+            let a = t.live();
+            *t_2.p() = PairEphemeronHashTableTaggedConst::with_u1_3::<
+                FlatHashSetI32Allocator,
+                true,
+                i32,
+                Hash<i32>,
+                equal_to<i32>,
+            >(table, a);
+            UnorderedMapI32FlatHashSet::insert_move(&raw mut (*this).tables, t_2.live())
+        };
+        raw_hash_set::<FlatHashSetPolicy<i32>>::insert_2(
+            &raw mut (*it.first.arrow()).second as *mut raw_hash_set<FlatHashSetPolicy<i32>>,
+            entry.as_int(),
+        );
     }
 
-    #[inline]
-    pub unsafe fn tables(this: *mut Self) -> *mut unordered_map_5a3f { &raw mut (*this).tables_ }
+    pub unsafe fn record_ephemeron_key_writes(
+        this: *mut Self,
+        table: Tagged<EphemeronHashTable>,
+        indices: *mut FlatHashSetI32Allocator,
+    ) {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).insertion_mutex));
+        let it = UnorderedMapI32FlatHashSet::find(&raw mut (*this).tables, &raw const table);
+        if !eq::<Tagged<EphemeronHashTable>, FlatHashSetI32Allocator>(
+            it,
+            UnorderedMapI32FlatHashSet::end(&raw mut (*this).tables),
+        ) {
+            raw_hash_set::<FlatHashSetPolicy<i32>>::merge_move(
+                &raw mut (*it.arrow()).second as *mut raw_hash_set<FlatHashSetPolicy<i32>>,
+                indices as *mut raw_hash_set<FlatHashSetPolicy<i32>>,
+            );
+        } else {
+            UnorderedMapI32FlatHashSet::insert_move(
+                &raw mut (*this).tables,
+                &mut rt::scoped(PairEphemeronHashTableTaggedConst::with_u1_3::<
+                    FlatHashSetI32Allocator,
+                    true,
+                    i32,
+                    Hash<i32>,
+                    equal_to<i32>,
+                >(table, indices))
+                .0,
+            );
+        }
+    }
 }

@@ -9,26 +9,26 @@ use crate::test_::unittests::heap::cppgc::object_size_trait_unittest::{GCed, Mix
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectSizeTrait_GCed_0 {
+pub struct ObjectSizeTraitGCed {
     pub _empty: u8,
 }
 
-impl ObjectSizeTrait_GCed_0 {
+impl ObjectSizeTraitGCed {
     #[inline]
-    pub unsafe fn GetSize(object: *const GCed) -> usize {
-        BaseObjectSizeTrait::GetObjectSizeForGarbageCollected(object as *const rt::c_void)
+    pub unsafe fn get_size(object: *const GCed) -> usize {
+        BaseObjectSizeTrait::get_object_size_for_garbage_collected(object as *const rt::c_void)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectSizeTrait_Mixin_1 {
+pub struct ObjectSizeTraitMixin {
     pub _empty: u8,
 }
 
-impl ObjectSizeTrait_Mixin_1 {
+impl ObjectSizeTraitMixin {
     #[inline]
-    pub unsafe fn GetSize(object: *const Mixin) -> usize {
-        BaseObjectSizeTrait::GetObjectSizeForGarbageCollectedMixin(object as *const rt::c_void)
+    pub unsafe fn get_size(object: *const Mixin) -> usize {
+        BaseObjectSizeTrait::get_object_size_for_garbage_collected_mixin(object as *const rt::c_void)
     }
 }

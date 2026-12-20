@@ -4,47 +4,47 @@
 //
 // From src/objects/string-inl.h
 
-use crate::src::objects::instance_type::{InstanceType, kStringRepresentationAndEncodingMask};
-use crate::src::objects::string::String_;
+use crate::src::objects::instance_type::{InstanceType, STRING_REPRESENTATION_AND_ENCODING_MASK};
+use crate::src::objects::string::String;
 use crate::tools::debug_helper::debug_helper::TypeCheckResult;
-use crate::tools::debug_helper::get_object_properties::{GetTypedObjectForString_StringGetDispatcher, TypedObject};
+use crate::tools::debug_helper::get_object_properties::{StringGetDispatcher, TypedObject};
 
-impl String_ {
+impl String {
     /// Similar to the above, but using instance type. Since there is no
     /// string to cast, the dispatcher has static methods for handling
     /// each concrete type.
     /// TODO(leszeks): Remove this, preferring DispatchToSpecificType instead.
     #[inline]
-    pub unsafe fn DispatchToSpecificTypeWithoutCast_224d(
+    pub unsafe fn dispatch_to_specific_type_without_cast(
         ret: *mut TypedObject,
         instance_type: InstanceType,
         args: *mut usize,
         args_3: *mut TypeCheckResult,
     ) {
-        match instance_type as u32 & kStringRepresentationAndEncodingMask {
+        match instance_type as u32 & STRING_REPRESENTATION_AND_ENCODING_MASK {
             8 => {
-                GetTypedObjectForString_StringGetDispatcher::HandleSeqOneByteString(ret, *args, *args_3);
+                StringGetDispatcher::handle_seq_one_byte_string(ret, *args, *args_3);
             }
             0 => {
-                GetTypedObjectForString_StringGetDispatcher::HandleSeqTwoByteString(ret, *args, *args_3);
+                StringGetDispatcher::handle_seq_two_byte_string(ret, *args, *args_3);
             }
             9 | 1 => {
-                GetTypedObjectForString_StringGetDispatcher::HandleConsString(ret, *args, *args_3);
+                StringGetDispatcher::handle_cons_string(ret, *args, *args_3);
             }
             10 => {
-                GetTypedObjectForString_StringGetDispatcher::HandleExternalOneByteString(ret, *args, *args_3);
+                StringGetDispatcher::handle_external_one_byte_string(ret, *args, *args_3);
             }
             2 => {
-                GetTypedObjectForString_StringGetDispatcher::HandleExternalTwoByteString(ret, *args, *args_3);
+                StringGetDispatcher::handle_external_two_byte_string(ret, *args, *args_3);
             }
             11 | 3 => {
-                GetTypedObjectForString_StringGetDispatcher::HandleSlicedString(ret, *args, *args_3);
+                StringGetDispatcher::handle_sliced_string(ret, *args, *args_3);
             }
             13 | 5 => {
-                GetTypedObjectForString_StringGetDispatcher::HandleThinString(ret, *args, *args_3);
+                StringGetDispatcher::handle_thin_string(ret, *args, *args_3);
             }
             _ => {
-                GetTypedObjectForString_StringGetDispatcher::HandleInvalidString(ret, *args, *args_3);
+                StringGetDispatcher::handle_invalid_string(ret, *args, *args_3);
             }
         }
     }

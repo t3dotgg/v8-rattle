@@ -3,10 +3,7 @@
 //
 // From third_party/icu/source/i18n/unicode/numberformatter.h
 
-use crate::imports::{
-    icu_78_ctor_b53b6, icu_78_ctor_d8abf, icu_78_dtor_64fab, icu_78_dtor_b2a7c, impl__dtor_1d460, impl__dtor_b977b,
-    number_dtor_32e9e, number_dtor_cb80a,
-};
+use crate::imports::{construct_3, construct_8, destroy_10, destroy_24, destroy_25, destroy_26, destroy_27, destroy_28};
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::ucurr::UCurrencyUsage;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_ZERO_ERROR};
@@ -31,7 +28,7 @@ use crate::opaque::{AffixPatternProvider, DecNum, DecimalFormatWarehouse, Number
 /// using the "safe" code path. The first two calls to .format() will trigger the unsafe code path.
 ///
 /// @internal
-pub const kInternalDefaultThreshold: i32 = 3;
+pub const INTERNAL_DEFAULT_THRESHOLD: i32 = 3;
 
 /// *
 /// A class that defines the notation style to be used when formatting numbers in NumberFormatter.
@@ -40,59 +37,57 @@ pub const kInternalDefaultThreshold: i32 = 3;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Notation {
-    pub fType: Notation_NotationType,
-    pub fUnion: Notation_NotationUnion,
+    pub f_type: NotationType,
+    pub f_union: NotationUnion,
 }
 
-pub type Notation_NotationType = u32;
+pub type NotationType = u32;
 impl Notation {
-    pub const NTN_SCIENTIFIC: Notation_NotationType = 0;
-    pub const NTN_COMPACT: Notation_NotationType = 1;
-    pub const NTN_SIMPLE: Notation_NotationType = 2;
-    pub const NTN_ERROR: Notation_NotationType = 3;
+    pub const NTN_SCIENTIFIC: NotationType = 0;
+    pub const NTN_COMPACT: NotationType = 1;
+    pub const NTN_SIMPLE: NotationType = 2;
+    pub const NTN_ERROR: NotationType = 3;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Notation_NotationUnion {
+pub struct NotationUnion {
     pub bytes: [u32; 2],
 }
 
-impl Notation_NotationUnion {
+impl NotationUnion {
     /// For NTN_SCIENTIFIC
     /// * @internal (private)
     #[inline(always)]
-    pub unsafe fn scientific(&self) -> *mut Notation_NotationUnion_ScientificSettings {
-        &raw const self.bytes as *mut Notation_NotationUnion_ScientificSettings
-    }
+    pub unsafe fn scientific(&self) -> *mut ScientificSettings { &raw const self.bytes as *mut ScientificSettings }
 
     /// For NTN_COMPACT
     #[inline(always)]
-    pub unsafe fn compactStyle(&self) -> *mut UNumberCompactStyle { &raw const self.bytes as *mut UNumberCompactStyle }
+    pub unsafe fn compact_style(&self) -> *mut UNumberCompactStyle { &raw const self.bytes as *mut UNumberCompactStyle }
 
     /// For NTN_ERROR
     #[inline(always)]
-    pub unsafe fn errorCode(&self) -> *mut UErrorCode { &raw const self.bytes as *mut UErrorCode }
+    pub unsafe fn error_code(&self) -> *mut UErrorCode { &raw const self.bytes as *mut UErrorCode }
 }
 
 /// For NTN_SCIENTIFIC
 /// * @internal (private)
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Notation_NotationUnion_ScientificSettings {
+pub struct ScientificSettings {
     /// * @internal (private)
-    pub fEngineeringInterval: i8,
+    pub f_engineering_interval: i8,
     /// * @internal (private)
-    pub fRequireMinInt: bool,
+    pub f_require_min_int: bool,
     /// * @internal (private)
-    pub fMinExponentDigits: i16,
+    pub f_min_exponent_digits: i16,
     /// * @internal (private)
-    pub fExponentSignDisplay: UNumberSignDisplay,
+    pub f_exponent_sign_display: UNumberSignDisplay,
 }
 
 impl Notation {
     #[inline]
-    pub unsafe fn new() -> Self { Self { fType: Self::NTN_SIMPLE, fUnion: rt::zeroed!(Notation_NotationUnion) } }
+    pub unsafe fn new() -> Self { Self { f_type: Self::NTN_SIMPLE, f_union: rt::zeroed!(NotationUnion) } }
 }
 
 /// *
@@ -118,96 +113,94 @@ pub struct ScientificNotation {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Precision {
-    pub fType: Precision_PrecisionType,
-    pub fUnion: Precision_PrecisionUnion,
-    pub fTrailingZeroDisplay: UNumberTrailingZeroDisplay,
+    pub f_type: PrecisionType,
+    pub f_union: PrecisionUnion,
+    pub f_trailing_zero_display: UNumberTrailingZeroDisplay,
 }
 
-pub type Precision_PrecisionType = u32;
+pub type PrecisionType = u32;
 impl Precision {
-    pub const RND_BOGUS: Precision_PrecisionType = 0;
-    pub const RND_NONE: Precision_PrecisionType = 1;
-    pub const RND_FRACTION: Precision_PrecisionType = 2;
-    pub const RND_SIGNIFICANT: Precision_PrecisionType = 3;
-    pub const RND_FRACTION_SIGNIFICANT: Precision_PrecisionType = 4;
+    pub const RND_BOGUS: PrecisionType = 0;
+    pub const RND_NONE: PrecisionType = 1;
+    pub const RND_FRACTION: PrecisionType = 2;
+    pub const RND_SIGNIFICANT: PrecisionType = 3;
+    pub const RND_FRACTION_SIGNIFICANT: PrecisionType = 4;
     /// Used for strange increments like 3.14.
-    pub const RND_INCREMENT: Precision_PrecisionType = 5;
+    pub const RND_INCREMENT: PrecisionType = 5;
     /// Used for increments with 1 as the only digit. This is different than fraction
     /// rounding because it supports having additional trailing zeros. For example, this
     /// class is used to round with the increment 0.010.
-    pub const RND_INCREMENT_ONE: Precision_PrecisionType = 6;
+    pub const RND_INCREMENT_ONE: PrecisionType = 6;
     /// Used for increments with 5 as the only digit (nickel rounding).
-    pub const RND_INCREMENT_FIVE: Precision_PrecisionType = 7;
-    pub const RND_CURRENCY: Precision_PrecisionType = 8;
-    pub const RND_ERROR: Precision_PrecisionType = 9;
+    pub const RND_INCREMENT_FIVE: PrecisionType = 7;
+    pub const RND_CURRENCY: PrecisionType = 8;
+    pub const RND_ERROR: PrecisionType = 9;
 }
 
 #[repr(C, align(8))]
 #[derive(Clone, Copy)]
-pub struct Precision_PrecisionUnion {
+pub struct PrecisionUnion {
     /// * @internal (private)
-    pub fracSig: Precision_PrecisionUnion_FractionSignificantSettings,
+    pub frac_sig: FractionSignificantSettings,
 }
 
-impl Precision_PrecisionUnion {
+impl PrecisionUnion {
     /// * @internal (private)
     #[inline(always)]
-    pub unsafe fn increment(&self) -> *mut Precision_PrecisionUnion_IncrementSettings {
-        &raw const self.fracSig as *mut Precision_PrecisionUnion_IncrementSettings
-    }
+    pub unsafe fn increment(&self) -> *mut IncrementSettings { &raw const self.frac_sig as *mut IncrementSettings }
 
     /// For RND_CURRENCY
     #[inline(always)]
-    pub unsafe fn currencyUsage(&self) -> *mut UCurrencyUsage { &raw const self.fracSig as *mut UCurrencyUsage }
+    pub unsafe fn currency_usage(&self) -> *mut UCurrencyUsage { &raw const self.frac_sig as *mut UCurrencyUsage }
 
     /// For RND_ERROR
     #[inline(always)]
-    pub unsafe fn errorCode(&self) -> *mut UErrorCode { &raw const self.fracSig as *mut UErrorCode }
+    pub unsafe fn error_code(&self) -> *mut UErrorCode { &raw const self.frac_sig as *mut UErrorCode }
 }
 
 /// * @internal (private)
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Precision_PrecisionUnion_FractionSignificantSettings {
+pub struct FractionSignificantSettings {
     /// For RND_FRACTION, RND_SIGNIFICANT, and RND_FRACTION_SIGNIFICANT
     /// * @internal (private)
-    pub fMinFrac: i16,
+    pub f_min_frac: i16,
     /// * @internal (private)
-    pub fMaxFrac: i16,
+    pub f_max_frac: i16,
     /// * @internal (private)
-    pub fMinSig: i16,
+    pub f_min_sig: i16,
     /// * @internal (private)
-    pub fMaxSig: i16,
+    pub f_max_sig: i16,
     /// * @internal (private)
-    pub fPriority: UNumberRoundingPriority,
+    pub f_priority: UNumberRoundingPriority,
     /// *
     /// Whether to retain trailing zeros based on the looser strategy.
     /// @internal (private)
-    pub fRetain: bool,
+    pub f_retain: bool,
 }
 
 /// * @internal (private)
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Precision_PrecisionUnion_IncrementSettings {
+pub struct IncrementSettings {
     /// For RND_INCREMENT, RND_INCREMENT_ONE, and RND_INCREMENT_FIVE
     /// Note: This is a union, so we shouldn't own memory, since
     /// the default destructor would leak it.
     /// * @internal (private)
-    pub fIncrement: usize,
+    pub f_increment: usize,
     /// * @internal (private)
-    pub fIncrementMagnitude: i16,
+    pub f_increment_magnitude: i16,
     /// * @internal (private)
-    pub fMinFrac: i16,
+    pub f_min_frac: i16,
 }
 
 impl Precision {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            fType: Self::RND_BOGUS,
-            fUnion: rt::room!(Precision_PrecisionUnion),
-            fTrailingZeroDisplay: UNUM_TRAILING_ZERO_AUTO,
+            f_type: Self::RND_BOGUS,
+            f_union: rt::room!(PrecisionUnion),
+            f_trailing_zero_display: UNUM_TRAILING_ZERO_AUTO,
         }
     }
 }
@@ -251,35 +244,35 @@ pub struct IncrementPrecision {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntegerWidth {
-    pub fUnion: IntegerWidth_Union,
-    pub fHasError: bool,
+    pub f_union: IntegerWidthUnion,
+    pub f_has_error: bool,
 }
 
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
-pub struct IntegerWidth_Union {
-    pub minMaxInt: IntegerWidth_Union_Struct,
+pub struct IntegerWidthUnion {
+    pub min_max_int: IntegerWidthUnionStruct,
 }
 
-impl IntegerWidth_Union {
+impl IntegerWidthUnion {
     #[inline(always)]
-    pub unsafe fn errorCode(&self) -> *mut UErrorCode { &raw const self.minMaxInt as *mut UErrorCode }
+    pub unsafe fn error_code(&self) -> *mut UErrorCode { &raw const self.min_max_int as *mut UErrorCode }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IntegerWidth_Union_Struct {
-    pub fMinInt: i16,
-    pub fMaxInt: i16,
-    pub fFormatFailIfMoreThanMaxDigits: bool,
+pub struct IntegerWidthUnionStruct {
+    pub f_min_int: i16,
+    pub f_max_int: i16,
+    pub f_format_fail_if_more_than_max_digits: bool,
 }
 
 impl IntegerWidth {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { fUnion: rt::room!(IntegerWidth_Union), fHasError: false };
+        let mut this = Self { f_union: rt::room!(IntegerWidthUnion), f_has_error: false };
         // NOLINT
-        this.fUnion.minMaxInt.fMinInt = -1;
+        this.f_union.min_max_int.f_min_int = -1;
         this
     }
 }
@@ -294,21 +287,21 @@ impl IntegerWidth {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Scale {
-    pub fMagnitude: i32,
-    pub fArbitrary: *mut DecNum,
-    pub fError: UErrorCode,
-}
-
-impl rt::Destroy for Scale {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Scale) { number_dtor_32e9e(this) }
+    pub f_magnitude: i32,
+    pub f_arbitrary: *mut DecNum,
+    pub f_error: UErrorCode,
 }
 
 impl Scale {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { fMagnitude: 0, fArbitrary: std::ptr::null_mut::<DecNum>(), fError: U_ZERO_ERROR }
+        Self { f_magnitude: 0, f_arbitrary: std::ptr::null_mut::<DecNum>(), f_error: U_ZERO_ERROR }
     }
+}
+
+impl rt::Destroy for Scale {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Scale) { destroy_25(this) }
 }
 
 /// Do not enclose entire StringProp with #ifndef U_HIDE_INTERNAL_API, needed for a protected field.
@@ -319,14 +312,14 @@ impl Scale {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringProp {
-    pub fValue: *mut i8,
-    pub fLength: i16,
-    pub fError: UErrorCode,
+    pub f_value: *mut i8,
+    pub f_length: i16,
+    pub f_error: UErrorCode,
 }
 
 impl StringProp {
     #[inline]
-    pub unsafe fn new() -> Self { Self { fValue: std::ptr::null_mut::<i8>(), fLength: 0, fError: U_ZERO_ERROR } }
+    pub unsafe fn new() -> Self { Self { f_value: std::ptr::null_mut::<i8>(), f_length: 0, f_error: U_ZERO_ERROR } }
 }
 
 /// Do not enclose entire SymbolsWrapper with #ifndef U_HIDE_INTERNAL_API, needed for a protected field
@@ -334,34 +327,34 @@ impl StringProp {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SymbolsWrapper {
-    pub fType: SymbolsWrapper_SymbolsPointerType,
-    pub fPtr: SymbolsWrapper_Union,
+    pub f_type: SymbolsPointerType,
+    pub f_ptr: SymbolsWrapperUnion,
+}
+
+pub type SymbolsPointerType = u32;
+impl SymbolsWrapper {
+    pub const SYMPTR_NONE: SymbolsPointerType = 0;
+    pub const SYMPTR_DFS: SymbolsPointerType = 1;
+    pub const SYMPTR_NS: SymbolsPointerType = 2;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SymbolsWrapperUnion {
+    pub dfs: *const DecimalFormatSymbols,
+}
+
+impl SymbolsWrapperUnion {
+    #[inline(always)]
+    pub unsafe fn ns(&self) -> *mut *const NumberingSystem { &raw const self.dfs as *mut *const NumberingSystem }
 }
 
 impl SymbolsWrapper {
     /// * @internal
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { fType: Self::SYMPTR_NONE, fPtr: SymbolsWrapper_Union { dfs: std::ptr::null::<DecimalFormatSymbols>() } }
+        Self { f_type: Self::SYMPTR_NONE, f_ptr: SymbolsWrapperUnion { dfs: std::ptr::null::<DecimalFormatSymbols>() } }
     }
-}
-
-pub type SymbolsWrapper_SymbolsPointerType = u32;
-impl SymbolsWrapper {
-    pub const SYMPTR_NONE: SymbolsWrapper_SymbolsPointerType = 0;
-    pub const SYMPTR_DFS: SymbolsWrapper_SymbolsPointerType = 1;
-    pub const SYMPTR_NS: SymbolsWrapper_SymbolsPointerType = 2;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SymbolsWrapper_Union {
-    pub dfs: *const DecimalFormatSymbols,
-}
-
-impl SymbolsWrapper_Union {
-    #[inline(always)]
-    pub unsafe fn ns(&self) -> *mut *const NumberingSystem { &raw const self.dfs as *mut *const NumberingSystem }
 }
 
 /// Do not enclose entire Grouper with #ifndef U_HIDE_INTERNAL_API, needed for a protected field
@@ -376,24 +369,24 @@ pub struct Grouper {
     /// <li>-2 = needs locale data
     /// <li>-4 = fall back to Western grouping if not in locale
     /// </ul>
-    pub fGrouping1: i16,
-    pub fGrouping2: i16,
+    pub f_grouping1: i16,
+    pub f_grouping2: i16,
     /// *
     /// The minimum grouping size, with the following special values:
     /// <ul>
     /// <li>-2 = needs locale data
     /// <li>-3 = no less than 2
     /// </ul>
-    pub fMinGrouping: i16,
+    pub f_min_grouping: i16,
     /// *
     /// The UNumberGroupingStrategy that was used to create this Grouper, or UNUM_GROUPING_COUNT if this
     /// was not created from a UNumberGroupingStrategy.
-    pub fStrategy: UNumberGroupingStrategy,
+    pub f_strategy: UNumberGroupingStrategy,
 }
 
 impl Grouper {
     #[inline]
-    pub unsafe fn new() -> Self { Self { fGrouping1: -3, fGrouping2: 0, fMinGrouping: 0, fStrategy: 0 } }
+    pub unsafe fn new() -> Self { Self { f_grouping1: -3, f_grouping2: 0, f_min_grouping: 0, f_strategy: 0 } }
 }
 
 /// Do not enclose entire Padder with #ifndef U_HIDE_INTERNAL_API, needed for a protected field
@@ -402,32 +395,32 @@ impl Grouper {
 #[derive(Clone, Copy)]
 pub struct Padder {
     /// -3 = error; -2 = bogus; -1 = no padding
-    pub fWidth: i32,
-    pub fUnion: Padder_Union,
+    pub f_width: i32,
+    pub f_union: PadderUnion,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Padder_Union {
-    pub padding: Padder_Union_Struct,
+pub struct PadderUnion {
+    pub padding: PadderUnionStruct,
 }
 
-impl Padder_Union {
+impl PadderUnion {
     #[inline(always)]
-    pub unsafe fn errorCode(&self) -> *mut UErrorCode { &raw const self.padding as *mut UErrorCode }
+    pub unsafe fn error_code(&self) -> *mut UErrorCode { &raw const self.padding as *mut UErrorCode }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Padder_Union_Struct {
-    pub fCp: i32,
-    pub fPosition: UNumberFormatPadPosition,
+pub struct PadderUnionStruct {
+    pub f_cp: i32,
+    pub f_position: UNumberFormatPadPosition,
 }
 
 impl Padder {
     /// NOLINT
     #[inline]
-    pub unsafe fn new() -> Self { Self { fWidth: -2, fUnion: rt::room!(Padder_Union) } }
+    pub unsafe fn new() -> Self { Self { f_width: -2, f_union: rt::room!(PadderUnion) } }
 }
 
 /// Do not enclose entire MacroProps with #ifndef U_HIDE_INTERNAL_API, needed for a protected field.
@@ -444,12 +437,12 @@ pub struct MacroProps {
     pub unit: MeasureUnit,
     /// * @internal
     /// = MeasureUnit();  (the base dimensionless unit)
-    pub perUnit: MeasureUnit,
+    pub per_unit: MeasureUnit,
     /// * @internal
     /// = Precision();  (bogus)
     pub precision: Precision,
     /// * @internal
-    pub roundingMode: UNumberFormatRoundingMode,
+    pub rounding_mode: UNumberFormatRoundingMode,
     /// * @internal
     /// = Grouper();  (bogus)
     pub grouper: Grouper,
@@ -458,12 +451,12 @@ pub struct MacroProps {
     pub padder: Padder,
     /// * @internal
     /// = IntegerWidth(); (bogus)
-    pub integerWidth: IntegerWidth,
+    pub integer_width: IntegerWidth,
     /// * @internal
     pub symbols: SymbolsWrapper,
     // UNUM_XYZ_COUNT denotes null (bogus) values.
     /// * @internal
-    pub unitWidth: UNumberUnitWidth,
+    pub unit_width: UNumberUnitWidth,
     /// * @internal
     pub sign: UNumberSignDisplay,
     /// * @internal
@@ -478,10 +471,10 @@ pub struct MacroProps {
     pub usage: StringProp,
     /// * @internal
     /// = StringProp();  (nominative)
-    pub unitDisplayCase: StringProp,
+    pub unit_display_case: StringProp,
     /// * @internal
     /// no ownership
-    pub affixProvider: *const AffixPatternProvider,
+    pub affix_provider: *const AffixPatternProvider,
     /// * @internal
     /// no ownership
     pub rules: *const PluralRules,
@@ -493,38 +486,38 @@ pub struct MacroProps {
 
 impl MacroProps {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn construct(this: *mut Self) {
         (*this).notation = Notation::new();
-        icu_78_ctor_b53b6(&raw mut (*this).unit);
-        icu_78_ctor_b53b6(&raw mut (*this).perUnit);
+        construct_8(&raw mut (*this).unit);
+        construct_8(&raw mut (*this).per_unit);
         (*this).precision = Precision::new();
-        (*this).roundingMode = UNUM_ROUND_HALFEVEN;
+        (*this).rounding_mode = UNUM_ROUND_HALFEVEN;
         (*this).grouper = Grouper::new();
         (*this).padder = Padder::new();
-        (*this).integerWidth = IntegerWidth::new();
+        (*this).integer_width = IntegerWidth::new();
         (*this).symbols = SymbolsWrapper::new();
-        (*this).unitWidth = UNUM_UNIT_WIDTH_COUNT;
+        (*this).unit_width = UNUM_UNIT_WIDTH_COUNT;
         (*this).sign = UNUM_SIGN_COUNT;
         (*this).approximately = false;
         (*this).decimal = UNUM_DECIMAL_SEPARATOR_COUNT;
         (*this).scale = Scale::new();
         (*this).usage = StringProp::new();
-        (*this).unitDisplayCase = StringProp::new();
-        (*this).affixProvider = std::ptr::null::<AffixPatternProvider>();
+        (*this).unit_display_case = StringProp::new();
+        (*this).affix_provider = std::ptr::null::<AffixPatternProvider>();
         (*this).rules = std::ptr::null::<PluralRules>();
-        (*this).threshold = kInternalDefaultThreshold;
-        icu_78_ctor_d8abf(&raw mut (*this).locale);
+        (*this).threshold = INTERNAL_DEFAULT_THRESHOLD;
+        construct_3(&raw mut (*this).locale);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        icu_78_dtor_64fab(&raw mut (*this).locale);
-        impl__dtor_1d460(&raw mut (*this).unitDisplayCase);
-        impl__dtor_1d460(&raw mut (*this).usage);
-        number_dtor_32e9e(&raw mut (*this).scale);
-        impl__dtor_b977b(&raw mut (*this).symbols);
-        icu_78_dtor_b2a7c(&raw mut (*this).perUnit);
-        icu_78_dtor_b2a7c(&raw mut (*this).unit);
+    pub unsafe fn destroy(this: *mut Self) {
+        destroy_10(&raw mut (*this).locale);
+        destroy_26(&raw mut (*this).unit_display_case);
+        destroy_26(&raw mut (*this).usage);
+        destroy_25(&raw mut (*this).scale);
+        destroy_27(&raw mut (*this).symbols);
+        destroy_24(&raw mut (*this).per_unit);
+        destroy_24(&raw mut (*this).unit);
     }
 }
 
@@ -542,17 +535,17 @@ impl MacroProps {
 #[derive(Clone, Copy)]
 pub struct NumberFormatterSettings<Derived> {
     // NOTE: Uses default copy and move constructors.
-    pub fMacros: MacroProps,
+    pub f_macros: MacroProps,
     pub _of: std::marker::PhantomData<Derived>,
 }
 
 impl NumberFormatterSettings<UnlocalizedNumberFormatter> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MacroProps::dtor(&raw mut (*this).fMacros); }
+    pub unsafe fn destroy(this: *mut Self) { MacroProps::destroy(&raw mut (*this).f_macros); }
 
     /// Don't construct me directly!  Use (Un)LocalizedNumberFormatter.
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { MacroProps::ctor(&raw mut (*this).fMacros); }
+    pub unsafe fn construct(this: *mut Self) { MacroProps::construct(&raw mut (*this).f_macros); }
 }
 
 /// *
@@ -569,15 +562,10 @@ pub struct UnlocalizedNumberFormatter {
     pub pad_288: [u8; 8],
 }
 
-impl rt::Destroy for UnlocalizedNumberFormatter {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UnlocalizedNumberFormatter) { UnlocalizedNumberFormatter::dtor(this) }
-}
-
 impl UnlocalizedNumberFormatter {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        NumberFormatterSettings::<Self>::dtor(this as *mut NumberFormatterSettings<Self>);
+    pub unsafe fn destroy(this: *mut Self) {
+        NumberFormatterSettings::<Self>::destroy(this as *mut NumberFormatterSettings<Self>);
     }
 
     /// *
@@ -585,9 +573,14 @@ impl UnlocalizedNumberFormatter {
     ///
     /// @stable ICU 62
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        NumberFormatterSettings::<Self>::ctor(this as *mut NumberFormatterSettings<Self>);
+    pub unsafe fn construct(this: *mut Self) {
+        NumberFormatterSettings::<Self>::construct(this as *mut NumberFormatterSettings<Self>);
     }
+}
+
+impl rt::Destroy for UnlocalizedNumberFormatter {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut UnlocalizedNumberFormatter) { UnlocalizedNumberFormatter::destroy(this) }
 }
 
 /// *
@@ -603,17 +596,17 @@ pub struct LocalizedNumberFormatter {
     pub base: NumberFormatterSettings<LocalizedNumberFormatter>,
     /// Note: fCompiled can't be a LocalPointer because impl::NumberFormatterImpl is defined in an internal
     /// header, and LocalPointer needs the full class definition in order to delete the instance.
-    pub fCompiled: *const NumberFormatterImpl,
+    pub f_compiled: *const NumberFormatterImpl,
     /// internally cast to u_atomic_int32_t
-    pub fUnsafeCallCount: [i8; 8],
+    pub f_unsafe_call_count: [i8; 8],
     /// Owned pointer to a DecimalFormatWarehouse, used when copying a LocalizedNumberFormatter
     /// from a DecimalFormat.
-    pub fWarehouse: *const DecimalFormatWarehouse,
+    pub f_warehouse: *const DecimalFormatWarehouse,
 }
 
 impl rt::Destroy for LocalizedNumberFormatter {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LocalizedNumberFormatter) { number_dtor_cb80a(this) }
+    unsafe fn destroy(this: *mut LocalizedNumberFormatter) { destroy_28(this) }
 }
 
 // Warning 4661.

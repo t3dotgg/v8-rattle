@@ -14,9 +14,9 @@
 //
 // From third_party/google_benchmark_chrome/src/src/re.h
 
-use crate::lib::regex::{extended, match_default, regex};
+use crate::lib::regex::{EXTENDED, MATCH_DEFAULT, basic_regex};
 use crate::lib::string::basic_string;
-use crate::test_::benchmarks::cpp::copies::lib::regex::regex_search_char_traits_i8_723e;
+use crate::test_::benchmarks::cpp::copies::lib::regex::regex_search;
 
 // clang-format on
 
@@ -25,47 +25,49 @@ use crate::test_::benchmarks::cpp::copies::lib::regex::regex_search_char_traits_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Regex {
-    pub init_: bool,
+    pub init: bool,
     // Underlying regular expression object
-    pub re_: regex,
-}
-
-impl rt::Destroy for Regex {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Regex) { Regex::dtor(this) }
+    pub re: basic_regex,
 }
 
 impl Regex {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).init_ = false;
-        regex::ctor(&raw mut (*this).re_);
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).init = false;
+        basic_regex::construct(&raw mut (*this).re);
     }
+}
 
+impl rt::Destroy for Regex {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Regex) { Regex::destroy(this) }
+}
+
+impl Regex {
     /// Compile a regular expression matcher from spec.  Returns true on success.
     ///
     /// On failure (and if error is not nullptr), error is populated with a human
     /// readable error message if an error occurs.
     #[inline]
-    pub unsafe fn Init(this: *mut Self, spec_: *const basic_string<i8>, error: *mut basic_string<i8>) -> bool {
+    pub unsafe fn init(this: *mut Self, spec_: *const basic_string<i8>, error: *mut basic_string<i8>) -> bool {
         {
-            rt::temp!(t_1, regex);
-            regex::ctor_char_traits_i8_allocator_i8(t_1.p(), spec_, extended);
-            regex::op_assign(&raw mut (*this).re_, t_1.live());
+            rt::temp!(t, basic_regex);
+            basic_regex::construct_with_p_string(t.p(), spec_, EXTENDED);
+            basic_regex::assign_move(&raw mut (*this).re, t.live());
         }
-        (*this).init_ = true;
-        (*this).init_
+        (*this).init = true;
+        (*this).init
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { regex::dtor(&raw mut (*this).re_); }
+    pub unsafe fn destroy(this: *mut Self) { basic_regex::destroy(&raw mut (*this).re); }
 
     /// Returns whether str matches the compiled regular expression.
     #[inline]
-    pub unsafe fn Match(this: *mut Self, str_: *const basic_string<i8>) -> bool {
-        if !(*this).init_ {
+    pub unsafe fn match_(this: *mut Self, str_: *const basic_string<i8>) -> bool {
+        if !(*this).init {
             return false;
         }
-        regex_search_char_traits_i8_723e(str_, &raw const (*this).re_, match_default)
+        regex_search(str_, &raw const (*this).re, MATCH_DEFAULT)
     }
 }

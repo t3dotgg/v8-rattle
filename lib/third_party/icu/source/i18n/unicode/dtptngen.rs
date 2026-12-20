@@ -39,36 +39,36 @@ use crate::opaque::{DateTimeMatcher, DistanceInfo, FormatParser, Hashtable, Patt
 pub struct DateTimePatternGenerator {
     pub base: UObject,
     /// pattern locale
-    pub pLocale: Locale,
+    pub p_locale: Locale,
     pub fp: *mut FormatParser,
-    pub dtMatcher: *mut DateTimeMatcher,
-    pub distanceInfo: *mut DistanceInfo,
-    pub patternMap: *mut PatternMap,
-    pub appendItemFormats: [UnicodeString; UDATPG_FIELD_COUNT as usize],
-    pub fieldDisplayNames:
+    pub dt_matcher: *mut DateTimeMatcher,
+    pub distance_info: *mut DistanceInfo,
+    pub pattern_map: *mut PatternMap,
+    pub append_item_formats: [UnicodeString; UDATPG_FIELD_COUNT as usize],
+    pub field_display_names:
         [[UnicodeString; DateTimePatternGenerator::UDATPG_WIDTH_COUNT as usize]; UDATPG_FIELD_COUNT as usize],
-    pub dateTimeFormat: [UnicodeString; 4],
+    pub date_time_format: [UnicodeString; 4],
     pub decimal: UnicodeString,
-    pub skipMatcher: *mut DateTimeMatcher,
-    pub fAvailableFormatKeyHash: *mut Hashtable,
-    pub emptyString: UnicodeString,
-    pub fDefaultHourFormatChar: u16,
+    pub skip_matcher: *mut DateTimeMatcher,
+    pub f_available_format_key_hash: *mut Hashtable,
+    pub empty_string: UnicodeString,
+    pub f_default_hour_format_char: u16,
     /// Actually an array of AllowedHourFormat enum type, ending with UNKNOWN.
-    pub fAllowedHourFormats: [i32; 7],
+    pub f_allowed_hour_formats: [i32; 7],
     /// Internal error code used for recording/reporting errors that occur during methods that do not
     /// have a UErrorCode parameter. For example: the Copy Constructor, or the ::clone() method.
     /// When this is set to an error the object is in an invalid state.
-    pub internalErrorCode: UErrorCode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DateTimePatternGenerator_vtable {
-    pub destroy: unsafe extern "C" fn(*mut DateTimePatternGenerator),
-    pub delete: unsafe extern "C" fn(*mut DateTimePatternGenerator),
-    pub getDynamicClassID: unsafe extern "C" fn(*const DateTimePatternGenerator) -> *mut rt::c_void,
+    pub internal_error_code: UErrorCode,
 }
 
 impl DateTimePatternGenerator {
     pub const UDATPG_WIDTH_COUNT: i32 = UDATPG_NARROW as i32 + 1;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DateTimePatternGeneratorVtable {
+    pub destroy: unsafe extern "C" fn(*mut DateTimePatternGenerator),
+    pub delete: unsafe extern "C" fn(*mut DateTimePatternGenerator),
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const DateTimePatternGenerator) -> *mut rt::c_void,
 }

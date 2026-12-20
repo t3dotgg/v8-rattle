@@ -18,34 +18,35 @@
 #[derive(Clone, Copy)]
 pub struct Counter {
     pub value: f64,
-    pub flags: Counter_Flags,
-    pub oneK: Counter_OneK,
+    pub flags: CounterFlags,
+    pub one_k: OneK,
 }
 
-pub type Counter_Flags = i32;
-impl Counter {
-    pub const kDefaults: Counter_Flags = 0;
-    pub const kIsRate: Counter_Flags = 1 << 0;
-    pub const kAvgThreads: Counter_Flags = 1 << 1;
-    pub const kAvgThreadsRate: Counter_Flags = Self::kIsRate | Self::kAvgThreads;
-    pub const kIsIterationInvariant: Counter_Flags = 1 << 2;
-    pub const kIsIterationInvariantRate: Counter_Flags = Self::kIsRate | Self::kIsIterationInvariant;
-    pub const kAvgIterations: Counter_Flags = 1 << 3;
-    pub const kAvgIterationsRate: Counter_Flags = Self::kIsRate | Self::kAvgIterations;
-    pub const kStringifyExponent: Counter_Flags = 1 << 4;
-    pub const kInvert: Counter_Flags = 1 << 31;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CounterFlags {
+    Defaults = 0,
+    IsRate = 1 << 0,
+    AvgThreads = 1 << 1,
+    AvgThreadsRate,
+    IsIterationInvariant = 1 << 2,
+    IsIterationInvariantRate,
+    AvgIterations = 1 << 3,
+    AvgIterationsRate,
+    StringifyExponent = 1 << 4,
+    Invert = 1 << 31,
 }
 
-pub type Counter_OneK = u32;
+pub type OneK = u32;
 impl Counter {
-    pub const kIs1000: Counter_OneK = 1000;
-    pub const kIs1024: Counter_OneK = 1024;
+    pub const IS1000: OneK = 1000;
+    pub const IS1024: OneK = 1024;
 
     #[inline(always)]
-    pub unsafe fn new(v: f64, f: Counter_Flags, k: Counter_OneK) -> Self { Self { value: v, flags: f, oneK: k } }
+    pub unsafe fn new(v: f64, f: CounterFlags, k: OneK) -> Self { Self { value: v, flags: f, one_k: k } }
 
     #[inline(always)]
-    pub unsafe fn to_f64_ref_const(this: *const Self) -> *const f64 { &raw const (*this).value }
+    pub unsafe fn to_f64(this: *const Self) -> *const f64 { &raw const (*this).value }
 
     #[inline(always)]
     pub unsafe fn to_f64_ref(this: *mut Self) -> *mut f64 { &raw mut (*this).value }

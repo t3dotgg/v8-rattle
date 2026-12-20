@@ -4,80 +4,212 @@
 //
 // From src/libsampler/sampler.cc, src/libsampler/sampler.h
 
+use crate::experimental::redline::fast::scope::New;
 use crate::imports::{
-    NominalCPUFrequency, SetMutexDeadlockDetectionMode, __errno_location, pthread_kill, pthread_self, sigemptyset,
+    __errno_location, nominal_cpu_frequency, pthread_kill, pthread_self, set_mutex_deadlock_detection_mode, sigemptyset,
 };
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_unwinder::RegisterState;
-use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_a6d55;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, atomic_i32};
-use crate::lib::__atomic::memory_order::{
-    memory_order_acquire, memory_order_relaxed, memory_order_release, memory_order_seq_cst,
+use crate::lib::absl::synchronization::mutex::on_deadlock_cycle;
+use crate::lib::algorithm::find_ptr___wrap_iter_2;
+use crate::lib::atomic::{
+    AtomicBaseBool, AtomicBaseI32, AtomicBaseTrue, AtomicI32, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED,
+    MEMORY_ORDER_RELEASE, MEMORY_ORDER_SEQ_CST, atomic,
 };
-use crate::lib::__iterator::wrap_iter::__Cr_op_eq_T_T_bc68b;
-use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_PlatformData};
-use crate::lib::__vector::erase::erase;
-use crate::lib::__vector::vector::vector_Sampler_ptr;
-use crate::lib::third_party::abseil_cpp::absl::synchronization::mutex::on_deadlock_cycle;
-use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_i32_vector_Sampler_ptr};
+use crate::lib::iterator::eq_wrap_iter;
+use crate::lib::memory::{UniquePtrPlatformData, make_unique};
+use crate::lib::unordered_map::{UnorderedMapSampler, eq};
+use crate::lib::vector::{VectorSampler, erase};
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::lib::x86_64_linux_gnu::sys::ucontext::ucontext_t;
-use crate::src::base::lazy_instance::{LazyRecursiveMutex, LeakyObject};
+use crate::src::base::lazy_instance::{LazyInstanceImplRecursiveMutex, LeakyObject};
 use crate::src::base::platform::memory_protection_key::MemoryProtectionKey;
 use crate::src::base::platform::mutex::{LockGuard, RecursiveMutex};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::TimeDelta;
+
+// ----------------------------------------------------------------------------
+// Sampler
+//
+// A sampler periodically samples the state of the VM and optionally
+// (if used for profiling) the program counter and stack pointer for
+// the thread that created it.
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Sampler {
+    pub vptr: *const rt::Table,
+    /// Counts stack samples taken in various VM states.
+    pub is_counting_samples: bool,
+    pub js_sample_count: u32,
+    pub external_sample_count: u32,
+    pub isolate: *mut Isolate,
+    pub active: atomic<bool, AtomicBaseBool>,
+    pub record_sample: atomic<bool, AtomicBaseBool>,
+    /// Platform specific data.
+    pub data: UniquePtrPlatformData,
+}
+
+impl Sampler {
+    pub const MAX_FRAMES_COUNT_LOG2: i32 = 8;
+
+    pub const MAX_FRAMES_COUNT: u32 = (1 << Self::MAX_FRAMES_COUNT_LOG2) - 1;
+
+    #[inline]
+    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
+
+    /// Whether the sampler is running (start has been called).
+    #[inline]
+    pub unsafe fn is_active(this: *const Self) -> bool {
+        AtomicBaseBool::load(&raw const (*this).active.base, MEMORY_ORDER_RELAXED)
+    }
+
+    /// Returns true and consumes the pending sample bit if a sample should be
+    /// dispatched to this sampler. Uses seq_cst to pair with
+    /// signal_pending_on_thread in sampler.cc so that clearing the per-thread
+    /// pending-signal flag in the signal handler is ordered before checking
+    /// record_sample.
+    #[inline]
+    pub unsafe fn should_record_sample(this: *mut Self) -> bool {
+        AtomicBaseBool::exchange(&raw mut (*this).record_sample.base, false, MEMORY_ORDER_SEQ_CST)
+    }
+
+    /// Used in tests to make sure that stack sampling is performed.
+    #[inline]
+    pub unsafe fn js_sample_count(this: *const Self) -> u32 { (*this).js_sample_count }
+
+    #[inline]
+    pub unsafe fn external_sample_count(this: *const Self) -> u32 { (*this).external_sample_count }
+
+    #[inline]
+    pub unsafe fn start_counting_samples(this: *mut Self) {
+        (*this).js_sample_count = 0;
+        (*this).external_sample_count = 0;
+        (*this).is_counting_samples = true;
+    }
+
+    #[inline]
+    pub unsafe fn platform_data(this: *const Self) -> *mut SamplerPlatformData { (*this).data.get() }
+
+    #[inline]
+    pub unsafe fn set_active(this: *mut Self, value: bool) {
+        AtomicBaseBool::store(&raw mut (*this).active.base, value, MEMORY_ORDER_RELAXED);
+    }
+
+    /// Uses seq_cst to pair with signal_pending_on_thread in sampler.cc so that
+    /// setting record_sample in Sampler::do_sample() is ordered before checking
+    /// whether a SIGPROF is already in flight for the target thread.
+    #[inline]
+    pub unsafe fn set_should_record_sample(this: *mut Self) {
+        AtomicBaseBool::store(&raw mut (*this).record_sample.base, true, MEMORY_ORDER_SEQ_CST);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SamplerVtable {
+    pub destroy: unsafe fn(*mut Sampler),
+    pub delete: unsafe fn(*mut Sampler),
+    pub sample_stack: unsafe fn(*mut Sampler, *const RegisterState),
+}
+
+pub static SAMPLER_VTABLE: rt::Const<(rt::VTable<SamplerVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: SamplerVtable {
+        destroy: Sampler::destroy,
+        delete: |p0| unsafe {
+            Sampler::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        sample_stack: |p0, p1| rt::pure_virtual(),
+    },
+},));
+
+/// A helper that uses an std::atomic_bool to create a lock that is obtained on
+/// construction and released on destruction.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AtomicGuard {
+    pub atomic: *mut atomic<bool, AtomicBaseBool>,
+    pub is_success: bool,
+}
+
+impl rt::Destroy for AtomicGuard {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut AtomicGuard) { AtomicGuard::destroy(this) }
+}
+
+/// SamplerManager keeps a list of Samplers per thread, and allows the caller to
+/// take a sample for every Sampler on the current thread.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SamplerManager {
+    pub sampler_map: UnorderedMapSampler,
+    pub samplers_access_counter: atomic<bool, AtomicBaseBool>,
+}
+
+impl SamplerManager {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            sampler_map: UnorderedMapSampler::new(),
+            samplers_access_counter: atomic::<bool, AtomicBaseBool>::from_d(false),
+        }
+    }
+}
+
+impl New for SamplerManager {
+    #[inline(always)]
+    unsafe fn new() -> Self { SamplerManager::new() }
+}
 
 impl AtomicGuard {
     /// Attempt to obtain the lock represented by |atomic|. |is_blocking|
     /// determines whether we will block to obtain the lock, or only make one
     /// attempt to gain the lock and then stop. If we fail to gain the lock,
     /// is_success will be false.
-    pub unsafe fn ctor(this: *mut Self, atomic: *mut __Cr_atomic_d82f7<bool>, is_blocking: bool) {
-        (*this).atomic_ = atomic;
-        (*this).is_success_ = false;
+    pub unsafe fn construct(this: *mut Self, atomic: *mut atomic<bool, AtomicBaseBool>, is_blocking: bool) {
+        (*this).atomic = atomic;
+        (*this).is_success = false;
         loop {
             let mut expected = false;
             // We have to use the strong version here for the case where is_blocking
             // is false, and we will only attempt the exchange once.
-            (*this).is_success_ = <__Cr___atomic_base_65f19<bool>>::compare_exchange_strong(
-                atomic as *mut __Cr___atomic_base_65f19<bool>,
+            (*this).is_success = AtomicBaseBool::compare_exchange_strong(
+                atomic as *mut AtomicBaseBool,
                 &raw mut expected,
                 true,
-                memory_order_seq_cst,
+                MEMORY_ORDER_SEQ_CST,
             );
-            if !(is_blocking && !(*this).is_success_) {
+            if !(is_blocking && !(*this).is_success) {
                 break;
             }
         }
     }
 
     /// Releases the lock represented by atomic, if it is held by this guard.
-    pub unsafe fn dtor(this: *mut Self) {
-        if !(*this).is_success_ {
+    pub unsafe fn destroy(this: *mut Self) {
+        if !(*this).is_success {
             return;
         }
-        <__Cr___atomic_base_65f19<bool>>::store(
-            (*this).atomic_ as *mut __Cr___atomic_base_65f19<bool>,
-            false,
-            memory_order_seq_cst,
-        );
+        AtomicBaseBool::store((*this).atomic as *mut AtomicBaseBool, false, MEMORY_ORDER_SEQ_CST);
     }
 
     /// Whether the lock was successfully obtained in the constructor. This will
     /// always be true if is_blocking was true.
-    pub unsafe fn is_success(this: *const Self) -> bool { (*this).is_success_ }
+    pub unsafe fn is_success(this: *const Self) -> bool { (*this).is_success }
 }
 
-/// Tracks whether a SIGPROF sent by Sampler::DoSample() is currently in flight
+/// Tracks whether a SIGPROF sent by Sampler::do_sample() is currently in flight
 /// for this target thread. Standard SIGPROF signals do not queue in the kernel:
 /// multiple pthread_kill(tid, SIGPROF) calls to the same thread (e.g., from
-/// back-to-back DoSample() calls or multiple Samplers attached to the same
-/// thread) before HandleProfilerSignal runs coalesce into a single signal
+/// back-to-back do_sample() calls or multiple Samplers attached to the same
+/// thread) before handle_profiler_signal runs coalesce into a single signal
 /// delivery. Tracking pending state per target thread ensures at most one
 /// in-flight SIGPROF per thread and a strict 1-to-1 match between
-/// pending_signals_ increments and HandleProfilerSignal deliveries.
+/// pending_signals increments and handle_profiler_signal deliveries.
 ///
 /// Sampler::PlatformData() is constructed on the target VM thread and captures
 /// the address of this thread_local variable so that:
@@ -86,139 +218,117 @@ impl AtomicGuard {
 /// 2. HandleProfilerSignal (running on the target thread) can access
 ///    signal_pending_on_thread directly without locking or lazy TLS
 ///    initialization inside the signal handler.
-rt::thread_local! { pub static signal_pending_on_thread: __Cr_atomic_d82f7<bool>; }
+rt::thread_local! { pub static SIGNAL_PENDING_ON_THREAD: atomic<bool, AtomicBaseBool>; }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Sampler_PlatformData {
-    pub vm_tid_: i32,
-    pub vm_tself_: usize,
-    pub signal_pending_: *mut __Cr_atomic_d82f7<bool>,
+pub struct SamplerPlatformData {
+    pub vm_tid: i32,
+    pub vm_tself: usize,
+    pub signal_pending: *mut atomic<bool, AtomicBaseBool>,
 }
 
-impl Sampler_PlatformData {
+impl SamplerPlatformData {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            vm_tid_: OS::GetCurrentThreadId(),
-            vm_tself_: pthread_self(),
-            signal_pending_: signal_pending_on_thread.p(),
+            vm_tid: OS::get_current_thread_id(),
+            vm_tself: pthread_self(),
+            signal_pending: SIGNAL_PENDING_ON_THREAD.p(),
         }
     }
 
     #[inline]
-    pub unsafe fn vm_tid(this: *const Self) -> i32 { (*this).vm_tid_ }
+    pub unsafe fn vm_tid(this: *const Self) -> i32 { (*this).vm_tid }
 
     #[inline]
-    pub unsafe fn vm_tself(this: *const Self) -> usize { (*this).vm_tself_ }
+    pub unsafe fn vm_tself(this: *const Self) -> usize { (*this).vm_tself }
 
     #[inline]
-    pub unsafe fn signal_pending(this: *const Self) -> *mut __Cr_atomic_d82f7<bool> { (*this).signal_pending_ }
+    pub unsafe fn signal_pending(this: *const Self) -> *mut atomic<bool, AtomicBaseBool> { (*this).signal_pending }
 }
 
 impl SamplerManager {
     /// Add |sampler| to the map if it is not already present.
-    pub unsafe fn AddSampler(this: *mut Self, sampler: *mut Sampler) {
-        rt::local!(atomic_guard, AtomicGuard);
-        AtomicGuard::ctor(atomic_guard, &raw mut (*this).samplers_access_counter_, true);
-        let _atomic_guard = rt::guard(atomic_guard);
-        let mut thread_id = Sampler_PlatformData::vm_tid(Sampler::platform_data(sampler));
-        let it = unordered_map_i32_vector_Sampler_ptr::__Cr_find_i32_ref_9cb8f(
-            &raw mut (*this).sampler_map_,
-            &raw const thread_id,
-        );
-        if __Cr_op_eq_T_T_95895::<i32, vector_Sampler_ptr>(
-            it,
-            unordered_map_i32_vector_Sampler_ptr::end(&raw mut (*this).sampler_map_),
-        ) {
-            let mut samplers = vector_Sampler_ptr::new();
-            let _samplers = rt::guard(&raw mut samplers);
-            vector_Sampler_ptr::__Cr_push_back_T_7444b(&raw mut samplers, sampler);
-            unordered_map_i32_vector_Sampler_ptr::emplace_i32_ref(
-                &raw mut (*this).sampler_map_,
+    pub unsafe fn add_sampler(this: *mut Self, sampler: *mut Sampler) {
+        rt::object!(atomic_guard = AtomicGuard::construct(&raw mut (*this).samplers_access_counter, true));
+        let mut thread_id = SamplerPlatformData::vm_tid(Sampler::platform_data(sampler));
+        let it = UnorderedMapSampler::find(&raw mut (*this).sampler_map, &raw const thread_id);
+        if eq::<i32, VectorSampler>(it, UnorderedMapSampler::end(&raw mut (*this).sampler_map)) {
+            rt::scoped!(VectorSampler, samplers = VectorSampler::new());
+            VectorSampler::push_back(&raw mut samplers, sampler);
+            UnorderedMapSampler::emplace::<*mut i32, *mut VectorSampler, *mut i32, VectorSampler>(
+                &raw mut (*this).sampler_map,
                 &raw mut thread_id,
                 &raw mut samplers,
             );
         } else {
-            let mut samplers = &raw mut (*it.op_arrow()).second;
-            let sampler_it = __Cr_find_T_T_T_232_a6d55::<Sampler>(
-                vector_Sampler_ptr::begin(samplers),
-                vector_Sampler_ptr::end(samplers),
+            let mut samplers = &raw mut (*it.arrow()).second;
+            let sampler_it = find_ptr___wrap_iter_2::<*mut *mut Sampler, *mut Sampler, *mut Sampler>(
+                VectorSampler::begin(samplers),
+                VectorSampler::end(samplers),
                 &raw const sampler,
             );
-            if __Cr_op_eq_T_T_bc68b::<*mut Sampler>(sampler_it, vector_Sampler_ptr::end(samplers)) {
-                vector_Sampler_ptr::__Cr_push_back_T_7444b(samplers, sampler);
+            if eq_wrap_iter::<*mut Sampler>(sampler_it, VectorSampler::end(samplers)) {
+                VectorSampler::push_back(samplers, sampler);
             }
         }
     }
 
     /// If |sampler| exists in the map, remove it and delete the SamplerList if
     /// |sampler| was the last sampler in the list.
-    pub unsafe fn RemoveSampler(this: *mut Self, sampler: *mut Sampler) {
-        rt::local!(atomic_guard, AtomicGuard);
-        AtomicGuard::ctor(atomic_guard, &raw mut (*this).samplers_access_counter_, true);
-        let _atomic_guard = rt::guard(atomic_guard);
-        let thread_id = Sampler_PlatformData::vm_tid(Sampler::platform_data(sampler));
-        let it = unordered_map_i32_vector_Sampler_ptr::__Cr_find_i32_ref_9cb8f(
-            &raw mut (*this).sampler_map_,
-            &raw const thread_id,
-        );
-        let samplers = &raw mut (*it.op_arrow()).second;
+    pub unsafe fn remove_sampler(this: *mut Self, sampler: *mut Sampler) {
+        rt::object!(atomic_guard = AtomicGuard::construct(&raw mut (*this).samplers_access_counter, true));
+        let thread_id = SamplerPlatformData::vm_tid(Sampler::platform_data(sampler));
+        let it = UnorderedMapSampler::find(&raw mut (*this).sampler_map, &raw const thread_id);
+        let samplers = &raw mut (*it.arrow()).second;
         erase::<Sampler>(samplers, &raw const sampler);
-        if vector_Sampler_ptr::empty(samplers) {
-            unordered_map_i32_vector_Sampler_ptr::__Cr_erase_T_d10a5(&raw mut (*this).sampler_map_, it);
+        if VectorSampler::empty(samplers) {
+            UnorderedMapSampler::erase(&raw mut (*this).sampler_map, it);
         }
     }
 
     /// Take a sample for every sampler on the current thread. This function can
-    /// return without taking samples if AddSampler or RemoveSampler are being
+    /// return without taking samples if add_sampler or remove_sampler are being
     /// concurrently called on any thread.
-    pub unsafe fn DoSample(this: *mut Self, state: *const RegisterState) {
-        rt::local!(atomic_guard, AtomicGuard);
-        AtomicGuard::ctor(atomic_guard, &raw mut (*this).samplers_access_counter_, false);
-        let _atomic_guard = rt::guard(atomic_guard);
+    pub unsafe fn do_sample(this: *mut Self, state: *const RegisterState) {
+        rt::object!(atomic_guard = AtomicGuard::construct(&raw mut (*this).samplers_access_counter, false));
         // TODO(petermarshall): Add stat counters for the bailouts here.
         if !AtomicGuard::is_success(atomic_guard) {
             return;
         }
-        let thread_id = OS::GetCurrentThreadId();
-        let it = unordered_map_i32_vector_Sampler_ptr::__Cr_find_i32_ref_9cb8f(
-            &raw mut (*this).sampler_map_,
-            &raw const thread_id,
-        );
-        if __Cr_op_eq_T_T_95895::<i32, vector_Sampler_ptr>(
-            it,
-            unordered_map_i32_vector_Sampler_ptr::end(&raw mut (*this).sampler_map_),
-        ) {
+        let thread_id = OS::get_current_thread_id();
+        let it = UnorderedMapSampler::find(&raw mut (*this).sampler_map, &raw const thread_id);
+        if eq::<i32, VectorSampler>(it, UnorderedMapSampler::end(&raw mut (*this).sampler_map)) {
             return;
         }
-        let samplers = &raw mut (*it.op_arrow()).second;
-        for sampler in rt::values(vector_Sampler_ptr::begin(samplers).__i_, vector_Sampler_ptr::end(samplers).__i_) {
-            if !Sampler::ShouldRecordSample(sampler) {
+        let samplers = &raw mut (*it.arrow()).second;
+        for sampler in rt::values(VectorSampler::begin(samplers).__i, VectorSampler::end(samplers).__i) {
+            if !Sampler::should_record_sample(sampler) {
                 continue;
             }
             let isolate = Sampler::isolate(sampler);
             // We require a fully initialized and entered isolate.
-            if isolate.is_null() || !Isolate::IsInUse(isolate) {
+            if isolate.is_null() || !Isolate::is_in_use(isolate) {
                 continue;
             }
-            ((**(sampler as *const *const Sampler_vtable)).SampleStack)(sampler, state);
+            ((**(sampler as *const *const SamplerVtable)).sample_stack)(sampler, state);
         }
     }
 
     /// Get the lazily instantiated, global SamplerManager instance.
     pub unsafe fn instance() -> *mut Self {
-        if SamplerManager_instance_instance_guard.begin() {
-            LeakyObject::<Self>::base_ctor_233_aba82(SamplerManager_instance_instance.p());
-            SamplerManager_instance_instance_guard.end();
+        if INSTANCE_INSTANCE_GUARD.begin() {
+            LeakyObject::<Self>::construct_2(INSTANCE_INSTANCE.p());
+            INSTANCE_INSTANCE_GUARD.end();
         }
-        LeakyObject::<Self>::base_get_79fc9(SamplerManager_instance_instance.p())
+        LeakyObject::<Self>::get(INSTANCE_INSTANCE.p())
     }
 }
 
-pub static SamplerManager_instance_instance: rt::Global<LeakyObject<SamplerManager>> = rt::Global::zeroed();
+pub static INSTANCE_INSTANCE: rt::Global<LeakyObject<SamplerManager>> = rt::Global::zeroed();
 
-pub static SamplerManager_instance_instance_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static INSTANCE_INSTANCE_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -228,163 +338,139 @@ pub struct SignalHandler {
 
 impl SignalHandler {
     #[inline]
-    pub unsafe fn IncreaseSamplerCount() {
-        let _lock_guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(
-            LazyRecursiveMutex::base_Pointer_b39cb(SignalHandler_mutex_.p()),
-        ));
-        *SignalHandler_client_count_.p() = (*SignalHandler_client_count_.p()).wrapping_add(1);
-        if *SignalHandler_client_count_.p() == 1 {
-            Self::Install();
+    pub unsafe fn increase_sampler_count() {
+        let _lock_guard = rt::scoped(LockGuard::<RecursiveMutex>::new(LazyInstanceImplRecursiveMutex::pointer::<16>(
+            SIGNAL_HANDLER_MUTEX.p(),
+        )));
+        *CLIENT_COUNT.p() = (*CLIENT_COUNT.p()).wrapping_add(1);
+        if *CLIENT_COUNT.p() == 1 {
+            Self::install();
         }
     }
 
     #[inline]
-    pub unsafe fn DecreaseSamplerCount() {
-        let _lock_guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(
-            LazyRecursiveMutex::base_Pointer_b39cb(SignalHandler_mutex_.p()),
-        ));
-        // Wait (holding mutex_, so no new SIGPROF can be sent) until every
-        // in-flight SIGPROF has finished HandleProfilerSignal(). This ensures no
-        // handler still uses this sampler after Stop() returns, and that the old
+    pub unsafe fn decrease_sampler_count() {
+        let _lock_guard = rt::scoped(LockGuard::<RecursiveMutex>::new(LazyInstanceImplRecursiveMutex::pointer::<16>(
+            SIGNAL_HANDLER_MUTEX.p(),
+        )));
+        // Wait (holding mutex, so no new SIGPROF can be sent) until every
+        // in-flight SIGPROF has finished handle_profiler_signal(). This ensures no
+        // handler still uses this sampler after stop() returns, and that the old
         // handler is never restored while our SIGPROF is pending (SIG_DFL would
         // kill the process, https://crbug.com/573397777). Flushing via SIG_IGN is
         // not an option on macOS (https://crbug.com/575305420).
-        while <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*SignalHandler_pending_signals_.p()).base.base,
-            memory_order_acquire,
-        ) > 0
-        {
-            OS::Sleep(TimeDelta::FromMicroseconds(1));
+        while AtomicBaseI32::load(&raw const (*PENDING_SIGNALS.p()).base.base, MEMORY_ORDER_ACQUIRE) > 0 {
+            OS::sleep(TimeDelta::from_microseconds(1));
         }
-        *SignalHandler_client_count_.p() = (*SignalHandler_client_count_.p()).wrapping_sub(1);
-        if *SignalHandler_client_count_.p() == 0 {
-            Self::Restore();
+        *CLIENT_COUNT.p() = (*CLIENT_COUNT.p()).wrapping_sub(1);
+        if *CLIENT_COUNT.p() == 0 {
+            Self::restore();
         }
     }
 
     #[inline]
-    pub unsafe fn Installed() -> bool {
-        // mutex_ will also be used in Sampler::DoSample to guard the state below.
-        let _lock_guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(
-            LazyRecursiveMutex::base_Pointer_b39cb(SignalHandler_mutex_.p()),
-        ));
-        *SignalHandler_signal_handler_installed_.p()
+    pub unsafe fn installed() -> bool {
+        // mutex will also be used in Sampler::do_sample to guard the state below.
+        let _lock_guard = rt::scoped(LockGuard::<RecursiveMutex>::new(LazyInstanceImplRecursiveMutex::pointer::<16>(
+            SIGNAL_HANDLER_MUTEX.p(),
+        )));
+        *SIGNAL_HANDLER_INSTALLED.p()
     }
 
     #[inline]
-    pub unsafe fn SendProfilingSignal(thread: usize, signal_pending: *mut __Cr_atomic_d82f7<bool>) {
+    pub unsafe fn send_profiling_signal(thread: usize, signal_pending: *mut atomic<bool, AtomicBaseBool>) {
         // Only send SIGPROF if no signal is already in flight for this target
         // thread. This prevents the kernel from coalescing multiple SIGPROF signals
-        // into one delivery, keeping pending_signals_ accurate. Because the caller
-        // set record_sample_ with seq_cst beforehand and HandleProfilerSignal
+        // into one delivery, keeping pending_signals accurate. Because the caller
+        // set record_sample with seq_cst beforehand and handle_profiler_signal
         // clears signal_pending_on_thread with seq_cst before reading
-        // record_sample_, an already in-flight signal is guaranteed to observe
-        // record_sample_.
+        // record_sample, an already in-flight signal is guaranteed to observe
+        // record_sample.
         let mut expected = false;
-        if !<__Cr___atomic_base_65f19<bool>>::compare_exchange_strong(
-            signal_pending as *mut __Cr___atomic_base_65f19<bool>,
+        if !AtomicBaseBool::compare_exchange_strong(
+            signal_pending as *mut AtomicBaseBool,
             &raw mut expected,
             true,
-            memory_order_seq_cst,
+            MEMORY_ORDER_SEQ_CST,
         ) {
             return;
         }
-        __Cr___atomic_base_b8bb1::<i32>::fetch_add(
-            SignalHandler_pending_signals_.p() as *mut __Cr___atomic_base_b8bb1<i32>,
-            1,
-            memory_order_relaxed,
-        );
+        AtomicBaseTrue::<i32>::fetch_add(PENDING_SIGNALS.p() as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_RELAXED);
         if pthread_kill(thread, 27) != 0 {
-            if <__Cr___atomic_base_65f19<bool>>::exchange(
-                signal_pending as *mut __Cr___atomic_base_65f19<bool>,
-                false,
-                memory_order_seq_cst,
-            ) {
-                __Cr___atomic_base_b8bb1::<i32>::fetch_sub(
-                    SignalHandler_pending_signals_.p() as *mut __Cr___atomic_base_b8bb1<i32>,
+            if AtomicBaseBool::exchange(signal_pending as *mut AtomicBaseBool, false, MEMORY_ORDER_SEQ_CST) {
+                AtomicBaseTrue::<i32>::fetch_sub(
+                    PENDING_SIGNALS.p() as *mut AtomicBaseTrue<i32>,
                     1,
-                    memory_order_release,
+                    MEMORY_ORDER_RELEASE,
                 );
             }
         }
     }
 
     #[inline]
-    pub unsafe fn mutex() -> *mut RecursiveMutex { LazyRecursiveMutex::base_Pointer_b39cb(SignalHandler_mutex_.p()) }
-
-    #[inline]
-    pub unsafe fn Install() {
-        rt::local!(sa, sigaction);
-        *(*sa).__sigaction_handler.sa_sigaction() =
-            rt::c_callback(Some(Self::HandleProfilerSignal as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
-        sigemptyset(&raw mut (*sa).sa_mask);
-        (*sa).sa_flags = 0x10000000 | 4 | 0x08000000;
-        *SignalHandler_signal_handler_installed_.p() =
-            rt::sigaction(27i32, sa as *const rt::c_void, SignalHandler_old_signal_handler_.p() as *mut rt::c_void)
-                == 0;
+    pub unsafe fn mutex() -> *mut RecursiveMutex {
+        LazyInstanceImplRecursiveMutex::pointer::<16>(SIGNAL_HANDLER_MUTEX.p())
     }
 
     #[inline]
-    pub unsafe fn Restore() {
-        if *SignalHandler_signal_handler_installed_.p() {
-            // DecreaseSamplerCount() already drained pending_signals_ to 0 while
-            // holding mutex_, so no SIGPROF is pending or mid-delivery when we
+    pub unsafe fn install() {
+        rt::local!(sa, sigaction);
+        *(*sa).__sigaction_handler.sa_sigaction() =
+            rt::c_callback(Some(Self::handle_profiler_signal as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
+        sigemptyset(&raw mut (*sa).sa_mask);
+        (*sa).sa_flags = 0x10000000 | 4 | 0x08000000;
+        *SIGNAL_HANDLER_INSTALLED.p() =
+            rt::sigaction(27i32, sa as *const rt::c_void, OLD_SIGNAL_HANDLER.p() as *mut rt::c_void) == 0;
+    }
+
+    #[inline]
+    pub unsafe fn restore() {
+        if *SIGNAL_HANDLER_INSTALLED.p() {
+            // decrease_sampler_count() already drained pending_signals to 0 while
+            // holding mutex, so no SIGPROF is pending or mid-delivery when we
             // restore the previous signal handler.
-            *SignalHandler_signal_handler_installed_.p() = false;
-            rt::sigaction(
-                27i32,
-                SignalHandler_old_signal_handler_.p() as *const rt::c_void,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            *SIGNAL_HANDLER_INSTALLED.p() = false;
+            rt::sigaction(27i32, OLD_SIGNAL_HANDLER.p() as *const rt::c_void, std::ptr::null_mut::<rt::c_void>());
         }
     }
 }
 
-pub static SignalHandler_mutex_: rt::Global<LazyRecursiveMutex> = rt::Global::zeroed();
+pub static SIGNAL_HANDLER_MUTEX: rt::Global<LazyInstanceImplRecursiveMutex> = rt::Global::zeroed();
 
-pub static SignalHandler_client_count_: rt::Global<i32> = rt::Global::new(0);
+pub static CLIENT_COUNT: rt::Global<i32> = rt::Global::new(0);
 
-pub static SignalHandler_old_signal_handler_: rt::Global<sigaction> = rt::Global::zeroed();
+pub static OLD_SIGNAL_HANDLER: rt::Global<sigaction> = rt::Global::zeroed();
 
-pub static SignalHandler_signal_handler_installed_: rt::Global<bool> = rt::Global::new(false);
+pub static SIGNAL_HANDLER_INSTALLED: rt::Global<bool> = rt::Global::new(false);
 
-pub static SignalHandler_pending_signals_: rt::Global<atomic_i32> = rt::Global::zeroed();
+pub static PENDING_SIGNALS: rt::Global<AtomicI32> = rt::Global::zeroed();
 
 impl SignalHandler {
-    pub unsafe fn HandleProfilerSignal(signal: i32, info: *mut siginfo_t, context: *mut rt::c_void) {
+    pub unsafe fn handle_profiler_signal(signal: i32, info: *mut siginfo_t, context: *mut rt::c_void) {
         if signal != 27 {
             return;
         }
         let saved_errno = *__errno_location();
         // Clear signal_pending_on_thread with seq_cst *before* SamplerManager::
-        // DoSample() consumes record_sample_ so that any concurrent Sampler::
-        // DoSample() call that sets record_sample_ after DoSample() has checked this
+        // do_sample() consumes record_sample so that any concurrent Sampler::
+        // do_sample() call that sets record_sample after do_sample() has checked this
         // sampler will see signal_pending_on_thread == false and send a new SIGPROF.
-        let was_pending = <__Cr___atomic_base_65f19<bool>>::exchange(
-            signal_pending_on_thread.p() as *mut __Cr___atomic_base_65f19<bool>,
-            false,
-            memory_order_seq_cst,
-        );
-        MemoryProtectionKey::SetDefaultPermissionsForAllKeysInSignalHandler(false);
-        rt::local!(state, RegisterState);
-        RegisterState::ctor(state);
-        let _state = rt::guard(state);
-        Self::FillRegisterState(context, state);
-        SamplerManager::DoSample(SamplerManager::instance(), state);
-        // Decrement pending_signals_ only after SamplerManager::DoSample() completes,
-        // and only if this SIGPROF was sent by SendProfilingSignal() (guarded by
+        let was_pending =
+            AtomicBaseBool::exchange(SIGNAL_PENDING_ON_THREAD.p() as *mut AtomicBaseBool, false, MEMORY_ORDER_SEQ_CST);
+        MemoryProtectionKey::set_default_permissions_for_all_keys_in_signal_handler(false);
+        rt::object!(state = RegisterState::construct());
+        Self::fill_register_state(context, state);
+        SamplerManager::do_sample(SamplerManager::instance(), state);
+        // Decrement pending_signals only after SamplerManager::do_sample() completes,
+        // and only if this SIGPROF was sent by send_profiling_signal() (guarded by
         // was_pending in case an external SIGPROF arrives).
         if was_pending {
-            __Cr___atomic_base_b8bb1::<i32>::fetch_sub(
-                SignalHandler_pending_signals_.p() as *mut __Cr___atomic_base_b8bb1<i32>,
-                1,
-                memory_order_release,
-            );
+            AtomicBaseTrue::<i32>::fetch_sub(PENDING_SIGNALS.p() as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_RELEASE);
         }
         *__errno_location() = saved_errno;
     }
 
-    pub unsafe fn FillRegisterState(context: *mut rt::c_void, state: *mut RegisterState) {
+    pub unsafe fn fill_register_state(context: *mut rt::c_void, state: *mut RegisterState) {
         // Extracting the sample from the context is extremely machine dependent.
         let ucontext = context as *mut ucontext_t;
         let mcontext = &raw mut (*ucontext).uc_mcontext;
@@ -396,191 +482,57 @@ impl SignalHandler {
 
 impl Sampler {
     /// Initialize sampler.
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        (*this).vptr = &raw const Sampler_VTABLE.0.0.slots as *const rt::Table;
-        (*this).is_counting_samples_ = false;
-        (*this).js_sample_count_ = 0;
-        (*this).external_sample_count_ = 0;
-        (*this).isolate_ = isolate;
-        (*this).active_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
-        (*this).record_sample_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
-        (*this).data_ = make_unique_T_712::<Sampler_PlatformData>(Sampler_PlatformData::new());
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
+        (*this).vptr = &raw const SAMPLER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).is_counting_samples = false;
+        (*this).js_sample_count = 0;
+        (*this).external_sample_count = 0;
+        (*this).isolate = isolate;
+        (*this).active = atomic::<bool, AtomicBaseBool>::from_d(false);
+        (*this).record_sample = atomic::<bool, AtomicBaseBool>::from_d(false);
+        (*this).data = make_unique::<SamplerPlatformData>(SamplerPlatformData::new());
         // Abseil's deadlock detection uses locks. If we end up taking a sample absl
         // internally holds this lock, we can end up deadlocking.
-        SetMutexDeadlockDetectionMode(on_deadlock_cycle::kIgnore);
+        set_mutex_deadlock_detection_mode(on_deadlock_cycle::IGNORE);
         // Abseil's Mutex contention path lazily calibrates the nominal CPU frequency
         // on first contention using a 1ms nanosleep loop. If SIGPROF signals arrive
         // at high frequency during that calibration, Linux's timer slack on relative
         // nanosleep restarts can cause the remaining sleep time to grow on every
         // EINTR, livelocking the thread. Trigger the one-time initialization before
         // sampling starts.
-        NominalCPUFrequency();
+        nominal_cpu_frequency();
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).vptr = &raw const Sampler_VTABLE.0.0.slots as *const rt::Table;
-        unique_ptr_PlatformData::__Cr_dtor_e449d(&raw mut (*this).data_);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).vptr = &raw const SAMPLER_VTABLE.0.0.slots as *const rt::Table;
+        UniquePtrPlatformData::destroy_3(&raw mut (*this).data);
     }
 
     /// Start and stop sampler.
-    pub unsafe fn Start(this: *mut Self) {
-        Self::SetActive(this, true);
-        SignalHandler::IncreaseSamplerCount();
-        SamplerManager::AddSampler(SamplerManager::instance(), this);
+    pub unsafe fn start(this: *mut Self) {
+        Self::set_active(this, true);
+        SignalHandler::increase_sampler_count();
+        SamplerManager::add_sampler(SamplerManager::instance(), this);
     }
 
-    pub unsafe fn Stop(this: *mut Self) {
-        SamplerManager::RemoveSampler(SamplerManager::instance(), this);
-        // Clear active_ before DecreaseSamplerCount() so that a concurrent
-        // Sampler::DoSample() on this sampler cannot send a new SIGPROF even if
-        // another active sampler keeps SignalHandler::Installed() true.
-        Self::SetActive(this, false);
-        SignalHandler::DecreaseSamplerCount();
+    pub unsafe fn stop(this: *mut Self) {
+        SamplerManager::remove_sampler(SamplerManager::instance(), this);
+        // Clear active before decrease_sampler_count() so that a concurrent
+        // Sampler::do_sample() on this sampler cannot send a new SIGPROF even if
+        // another active sampler keeps SignalHandler::installed() true.
+        Self::set_active(this, false);
+        SignalHandler::decrease_sampler_count();
     }
 
-    pub unsafe fn DoSample(this: *mut Self) {
-        let _lock_guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(SignalHandler::mutex()));
-        if !SignalHandler::Installed() || !Self::IsActive(this) {
+    pub unsafe fn do_sample(this: *mut Self) {
+        let _lock_guard = rt::scoped(LockGuard::<RecursiveMutex>::new(SignalHandler::mutex()));
+        if !SignalHandler::installed() || !Self::is_active(this) {
             return;
         }
-        Self::SetShouldRecordSample(this);
-        SignalHandler::SendProfilingSignal(
-            Sampler_PlatformData::vm_tself(Self::platform_data(this)),
-            Sampler_PlatformData::signal_pending(Self::platform_data(this)),
+        Self::set_should_record_sample(this);
+        SignalHandler::send_profiling_signal(
+            SamplerPlatformData::vm_tself(Self::platform_data(this)),
+            SamplerPlatformData::signal_pending(Self::platform_data(this)),
         );
-    }
-}
-
-// ----------------------------------------------------------------------------
-// Sampler
-//
-// A sampler periodically samples the state of the VM and optionally
-// (if used for profiling) the program counter and stack pointer for
-// the thread that created it.
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Sampler_vtable {
-    pub destroy: unsafe fn(*mut Sampler),
-    pub delete: unsafe fn(*mut Sampler),
-    pub SampleStack: unsafe fn(*mut Sampler, *const RegisterState),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Sampler {
-    pub vptr: *const rt::Table,
-    /// Counts stack samples taken in various VM states.
-    pub is_counting_samples_: bool,
-    pub js_sample_count_: u32,
-    pub external_sample_count_: u32,
-    pub isolate_: *mut Isolate,
-    pub active_: __Cr_atomic_d82f7<bool>,
-    pub record_sample_: __Cr_atomic_d82f7<bool>,
-    /// Platform specific data.
-    pub data_: unique_ptr_PlatformData,
-}
-
-pub static Sampler_VTABLE: rt::Const<(rt::VTable<Sampler_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: Sampler_vtable {
-        destroy: Sampler::dtor,
-        delete: |p0| unsafe {
-            Sampler::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SampleStack: |p0, p1| rt::pure_virtual(),
-    },
-},));
-
-impl Sampler {
-    pub const kMaxFramesCountLog2: i32 = 8;
-
-    pub const kMaxFramesCount: u32 = (1 << Self::kMaxFramesCountLog2) - 1;
-
-    #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
-
-    /// Whether the sampler is running (start has been called).
-    #[inline]
-    pub unsafe fn IsActive(this: *const Self) -> bool {
-        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).active_.base,
-            memory_order_relaxed,
-        )
-    }
-
-    /// Returns true and consumes the pending sample bit if a sample should be
-    /// dispatched to this sampler. Uses seq_cst to pair with
-    /// signal_pending_on_thread in sampler.cc so that clearing the per-thread
-    /// pending-signal flag in the signal handler is ordered before checking
-    /// record_sample_.
-    #[inline]
-    pub unsafe fn ShouldRecordSample(this: *mut Self) -> bool {
-        <__Cr___atomic_base_65f19<bool>>::exchange(&raw mut (*this).record_sample_.base, false, memory_order_seq_cst)
-    }
-
-    /// Used in tests to make sure that stack sampling is performed.
-    #[inline]
-    pub unsafe fn js_sample_count(this: *const Self) -> u32 { (*this).js_sample_count_ }
-
-    #[inline]
-    pub unsafe fn external_sample_count(this: *const Self) -> u32 { (*this).external_sample_count_ }
-
-    #[inline]
-    pub unsafe fn StartCountingSamples(this: *mut Self) {
-        (*this).js_sample_count_ = 0;
-        (*this).external_sample_count_ = 0;
-        (*this).is_counting_samples_ = true;
-    }
-
-    #[inline]
-    pub unsafe fn platform_data(this: *const Self) -> *mut Sampler_PlatformData { (*this).data_.get() }
-
-    #[inline]
-    pub unsafe fn SetActive(this: *mut Self, value: bool) {
-        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).active_.base, value, memory_order_relaxed);
-    }
-
-    /// Uses seq_cst to pair with signal_pending_on_thread in sampler.cc so that
-    /// setting record_sample_ in Sampler::DoSample() is ordered before checking
-    /// whether a SIGPROF is already in flight for the target thread.
-    #[inline]
-    pub unsafe fn SetShouldRecordSample(this: *mut Self) {
-        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).record_sample_.base, true, memory_order_seq_cst);
-    }
-}
-
-/// A helper that uses an std::atomic_bool to create a lock that is obtained on
-/// construction and released on destruction.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AtomicGuard {
-    pub atomic_: *mut __Cr_atomic_d82f7<bool>,
-    pub is_success_: bool,
-}
-
-impl rt::Destroy for AtomicGuard {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut AtomicGuard) { AtomicGuard::dtor(this) }
-}
-
-/// SamplerManager keeps a list of Samplers per thread, and allows the caller to
-/// take a sample for every Sampler on the current thread.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SamplerManager {
-    pub sampler_map_: unordered_map_i32_vector_Sampler_ptr,
-    pub samplers_access_counter_: __Cr_atomic_d82f7<bool>,
-}
-
-impl SamplerManager {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            sampler_map_: unordered_map_i32_vector_Sampler_ptr::new(),
-            samplers_access_counter_: <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false),
-        }
     }
 }

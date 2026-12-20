@@ -5,14 +5,20 @@
 //
 // From src/diagnostics/disassembler.cc, src/diagnostics/disassembler.h
 
-use crate::copies::lib::__ostream::basic_ostream::ostream;
+use crate::lib::ostream::basic_ostream;
 use crate::src::codegen::code_reference::CodeReference;
 use crate::src::execution::isolate::Isolate;
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Disassembler {
+    pub _empty: u8,
+}
+
 impl Disassembler {
-    pub unsafe fn Decode(
+    pub unsafe fn decode(
         isolate: *mut Isolate,
-        os: *mut ostream,
+        os: *mut basic_ostream,
         begin: *mut u8,
         end: *mut u8,
         code: CodeReference,
@@ -21,10 +27,4 @@ impl Disassembler {
     ) -> i32 {
         0
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Disassembler {
-    pub _empty: u8,
 }

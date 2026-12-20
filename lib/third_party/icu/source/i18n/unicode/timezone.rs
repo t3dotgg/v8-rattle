@@ -28,7 +28,7 @@
 //
 // From third_party/icu/source/i18n/unicode/timezone.h
 
-use crate::imports::icu_78_op_assign_UnicodeString_ref_5ecf9;
+use crate::imports::assign_unicode_string;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
@@ -118,70 +118,72 @@ use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 pub struct TimeZone {
     pub base: UObject,
     /// this time zone's ID
-    pub fID: UnicodeString,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimeZone_vtable {
-    pub destroy: unsafe extern "C" fn(*mut TimeZone),
-    pub delete: unsafe extern "C" fn(*mut TimeZone),
-    pub getDynamicClassID: unsafe extern "C" fn(*const TimeZone) -> *mut rt::c_void,
-    pub op_eq: unsafe extern "C" fn(*const TimeZone, *const TimeZone) -> bool,
-    pub getOffset: unsafe extern "C" fn(*const TimeZone, u8, i32, i32, i32, u8, i32, *mut UErrorCode) -> i32,
-    pub getOffset_2: unsafe extern "C" fn(*const TimeZone, u8, i32, i32, i32, u8, i32, i32, *mut UErrorCode) -> i32,
-    pub getOffset_3: unsafe extern "C" fn(*const TimeZone, f64, i8, *mut i32, *mut i32, *mut UErrorCode),
-    pub setRawOffset: unsafe extern "C" fn(*mut TimeZone, i32),
-    pub getRawOffset: unsafe extern "C" fn(*const TimeZone) -> i32,
-    pub useDaylightTime: unsafe extern "C" fn(*const TimeZone) -> i8,
-    pub inDaylightTime: unsafe extern "C" fn(*const TimeZone, f64, *mut UErrorCode) -> i8,
-    pub hasSameRules: unsafe extern "C" fn(*const TimeZone, *const TimeZone) -> i8,
-    pub clone: unsafe extern "C" fn(*const TimeZone) -> *mut TimeZone,
-    pub getDSTSavings: unsafe extern "C" fn(*const TimeZone) -> i32,
+    pub f_id: UnicodeString,
 }
 
 /// *
 /// Enum for use with getDisplayName
 /// @stable ICU 2.4
-pub type TimeZone_EDisplayType = u32;
+pub type EDisplayType = u32;
 impl TimeZone {
     /// *
     /// Selector for short display name
     /// @stable ICU 2.4
-    pub const SHORT: TimeZone_EDisplayType = 1;
+    pub const SHORT: EDisplayType = 1;
     /// *
     /// Selector for long display name
     /// @stable ICU 2.4
-    pub const LONG: TimeZone_EDisplayType = 2;
+    pub const LONG: EDisplayType = 2;
     /// *
     /// Selector for short generic display name
     /// @stable ICU 4.4
-    pub const SHORT_GENERIC: TimeZone_EDisplayType = 3;
+    pub const SHORT_GENERIC: EDisplayType = 3;
     /// *
     /// Selector for long generic display name
     /// @stable ICU 4.4
-    pub const LONG_GENERIC: TimeZone_EDisplayType = 4;
+    pub const LONG_GENERIC: EDisplayType = 4;
     /// *
     /// Selector for short display name derived
     /// from time zone offset
     /// @stable ICU 4.4
-    pub const SHORT_GMT: TimeZone_EDisplayType = 5;
+    pub const SHORT_GMT: EDisplayType = 5;
     /// *
     /// Selector for long display name derived
     /// from time zone offset
     /// @stable ICU 4.4
-    pub const LONG_GMT: TimeZone_EDisplayType = 6;
+    pub const LONG_GMT: EDisplayType = 6;
     /// *
     /// Selector for short display name derived
     /// from the time zone's fallback name
     /// @stable ICU 4.4
-    pub const SHORT_COMMONLY_USED: TimeZone_EDisplayType = 7;
+    pub const SHORT_COMMONLY_USED: EDisplayType = 7;
     /// *
     /// Selector for long display name derived
     /// from the time zone's fallback name
     /// @stable ICU 4.4
-    pub const GENERIC_LOCATION: TimeZone_EDisplayType = 8;
+    pub const GENERIC_LOCATION: EDisplayType = 8;
+}
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TimeZoneVtable {
+    pub destroy: unsafe extern "C" fn(*mut TimeZone),
+    pub delete: unsafe extern "C" fn(*mut TimeZone),
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const TimeZone) -> *mut rt::c_void,
+    pub eq: unsafe extern "C" fn(*const TimeZone, *const TimeZone) -> bool,
+    pub get_offset: unsafe extern "C" fn(*const TimeZone, u8, i32, i32, i32, u8, i32, *mut UErrorCode) -> i32,
+    pub get_offset_2: unsafe extern "C" fn(*const TimeZone, u8, i32, i32, i32, u8, i32, i32, *mut UErrorCode) -> i32,
+    pub get_offset_3: unsafe extern "C" fn(*const TimeZone, f64, i8, *mut i32, *mut i32, *mut UErrorCode),
+    pub set_raw_offset: unsafe extern "C" fn(*mut TimeZone, i32),
+    pub get_raw_offset: unsafe extern "C" fn(*const TimeZone) -> i32,
+    pub use_daylight_time: unsafe extern "C" fn(*const TimeZone) -> i8,
+    pub in_daylight_time: unsafe extern "C" fn(*const TimeZone, f64, *mut UErrorCode) -> i8,
+    pub has_same_rules: unsafe extern "C" fn(*const TimeZone, *const TimeZone) -> i8,
+    pub clone: unsafe extern "C" fn(*const TimeZone) -> *mut TimeZone,
+    pub get_dst_savings: unsafe extern "C" fn(*const TimeZone) -> i32,
+}
+
+impl TimeZone {
     // -------------------------------------
 
     /// *
@@ -191,8 +193,8 @@ impl TimeZone {
     /// @return    A reference to 'ID'
     /// @stable ICU 2.0
     #[inline]
-    pub unsafe fn getID(this: *const Self, ID: *mut UnicodeString) -> *mut UnicodeString {
-        icu_78_op_assign_UnicodeString_ref_5ecf9(ID, &raw const (*this).fID);
-        ID
+    pub unsafe fn get_id(this: *const Self, id: *mut UnicodeString) -> *mut UnicodeString {
+        assign_unicode_string(id, &raw const (*this).f_id);
+        id
     }
 }

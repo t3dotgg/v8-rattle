@@ -6,9 +6,9 @@
 
 use crate::builtin_definitions::builtin;
 use crate::opaque::{LazyDeoptOnThrowTag, SharedFlagTag};
-use crate::src::ast::ast::AggregateLiteral;
+use crate::src::ast::ast::AggregateLiteralFlags;
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::unreachable;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::builtins::builtins_constructor::ConstructorBuiltins;
@@ -16,41 +16,41 @@ use crate::src::codegen::callable::Callable;
 use crate::src::codegen::code_factory::CodeFactory;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::ArrayConstructorDescriptor;
-use crate::src::common::globals::{JSParameterCount, argv_mode, create_arguments_type, stub_call_mode};
+use crate::src::common::globals::{ArgvMode, CreateArgumentsType, StubCallMode, js_parameter_count};
 use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::feedback_source::FeedbackSource;
-use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducer_Editor, Reducer, Reduction};
-use crate::src::compiler::heap_refs::{
-    AccessMode, MapRef, NameRef, ObjectBoilerplateDescriptionRef, OptionalRef, access_mode,
-};
+use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
+use crate::src::compiler::heap_refs::{AccessMode, MapRef, NameRef, ObjectBoilerplateDescriptionRef, OptionalRef};
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::js_operator::{
-    CallForwardVarargsParametersOf, CallParameters, CallRuntimeParametersOf, CloneObjectParameters,
-    ConstructForwardVarargsParametersOf, ConstructParameters, CreateArgumentsTypeOf, CreateArrayParameters,
-    CreateArrayParametersOf, CreateFunctionContextParametersOf, CreateLiteralParameters,
+    CallParameters, CloneObjectParameters, ConstructParameters, CreateArrayParameters, CreateLiteralParameters,
     DefineNamedOwnPropertyParameters, FeedbackParameter, ForOfNextParameters, GetIteratorParameters,
-    GetTemplateObjectParameters, JSBinaryOpNode, JSCallNodeBase, JSCallOrConstructNode, JSCloneObjectNode,
-    JSConstructNodeBase, JSCreateClosureNode, JSCreateEmptyLiteralArrayNode, JSCreateLiteralOpNode,
+    GetTemplateObjectParameters, JSBinaryOpNode, JSCallNodeBaseVtable, JSCallOrConstructNode, JSCloneObjectNode,
+    JSConstructNodeBaseVtable, JSCreateClosureNode, JSCreateEmptyLiteralArrayNode, JSCreateLiteralOpNode,
     JSDefineKeyedOwnPropertyInLiteralNode, JSDefineKeyedOwnPropertyNode, JSDefineNamedOwnPropertyNode, JSForOfNextNode,
     JSGetIteratorNode, JSGetTemplateObjectNode, JSHasPropertyNode, JSLoadGlobalNode, JSLoadNamedFromSuperNode,
     JSLoadNamedNode, JSLoadPropertyNode, JSSetKeyedPropertyNode, JSSetNamedPropertyNode, JSStoreGlobalNode,
-    JSStoreInArrayLiteralNode, LoadGlobalParameters, NamedAccess, PropertyAccess, ScopeInfoOf,
-    SetPrototypePropertiesParametersOf, StoreGlobalParameters,
+    JSStoreInArrayLiteralNode, LoadGlobalParameters, NamedAccess, PropertyAccess, StoreGlobalParameters,
+    call_forward_varargs_parameters_of, call_runtime_parameters_of, construct_forward_varargs_parameters_of,
+    create_arguments_type_of, create_array_parameters_of, create_function_context_parameters_of, scope_info_of,
+    set_prototype_properties_parameters_of,
 };
-use crate::src::compiler::linkage::{CallDescriptor, Linkage};
+use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::machine_operator::MachineOperatorBuilder;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::IrOpcode;
-use crate::src::compiler::operator::{OpParameter, Operator, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5, op_or};
+use crate::src::compiler::opcodes::IrOpcodeValue;
+use crate::src::compiler::operator::{OpEqualTo, OpHash, Operator, OperatorProperty, bitor, op_parameter};
 use crate::src::compiler::operator_properties::OperatorProperties;
-use crate::src::compiler::processed_feedback::{ElementAccessFeedback, NamedAccessFeedback, ProcessedFeedback};
+use crate::src::compiler::processed_feedback::{
+    ElementAccessFeedback, NamedAccessFeedback, ProcessedFeedback, ProcessedFeedbackKind,
+};
 use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::compiler::write_barrier_kind::kMapWriteBarrier;
+use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::Handle;
 use crate::src::objects::code::Code;
@@ -58,503 +58,556 @@ use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackVec
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::literal_objects::ObjectBoilerplateDescription;
 use crate::src::objects::objects::Object;
-use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
+use crate::src::runtime::runtime::{FunctionId, Runtime};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 
-pub unsafe fn FrameStateFlagForCall(node: *mut Node) -> Flags<u32> {
-    <Flags<u32>>::base_new_T_a7beb(if OperatorProperties::HasFrameStateInput(Node::op(node)) {
-        CallDescriptor::kNeedsFrameState
-    } else {
-        CallDescriptor::kNoFlags
-    })
+/// Lowers JS-level operators to runtime and IC calls in the "generic" case.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSGenericLowering {
+    pub base: AdvancedReducer,
+    pub jsgraph: *mut JSGraph,
+    pub broker: *mut JSHeapBroker,
 }
 
 impl JSGenericLowering {
-    pub unsafe fn ctor(
+    #[inline]
+    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"JSGenericLowering".as_ptr() }
+
+    #[inline]
+    pub unsafe fn jsgraph(this: *const Self) -> *mut JSGraph { (*this).jsgraph }
+
+    #[inline]
+    pub unsafe fn broker(this: *const Self) -> *mut JSHeapBroker { (*this).broker }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSGenericLoweringVtable {
+    pub destroy: unsafe fn(*mut JSGenericLowering),
+    pub delete: unsafe fn(*mut JSGenericLowering),
+    pub reducer_name: unsafe fn(*const JSGenericLowering) -> *const i8,
+    pub finalize: unsafe fn(*mut JSGenericLowering),
+    pub reduce: unsafe fn(*mut JSGenericLowering, *mut Node) -> Reduction,
+}
+
+impl rt::Destroy for JSGenericLowering {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut JSGenericLowering) { JSGenericLowering::destroy(this) }
+}
+
+pub static JS_GENERIC_LOWERING_VTABLE: rt::Const<(rt::VTable<JSGenericLoweringVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: JSGenericLoweringVtable {
+            destroy: JSGenericLowering::destroy,
+            delete: |p0| unsafe {
+                JSGenericLowering::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            reducer_name: JSGenericLowering::reducer_name,
+            finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
+            reduce: JSGenericLowering::reduce,
+        },
+    },));
+
+pub unsafe fn frame_state_flag_for_call(node: *mut Node) -> Flags<CallDescriptorFlag, u32> {
+    <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+        if OperatorProperties::has_frame_state_input(Node::op(node)) {
+            CallDescriptorFlag::NeedsFrameState
+        } else {
+            CallDescriptorFlag::NoFlags
+        },
+    )
+}
+
+impl JSGenericLowering {
+    pub unsafe fn construct(
         this: *mut Self,
         jsgraph: *mut JSGraph,
-        editor: *mut AdvancedReducer_Editor,
+        editor: *mut AdvancedReducerEditor,
         broker: *mut JSHeapBroker,
     ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const JSGenericLowering_VTABLE.0.0.slots as *const rt::Table;
-        (*this).jsgraph_ = jsgraph;
-        (*this).broker_ = broker;
+        (*this).base.base.vptr = &raw const JS_GENERIC_LOWERING_VTABLE.0.0.slots as *const rt::Table;
+        (*this).jsgraph = jsgraph;
+        (*this).broker = broker;
     }
 
-    pub unsafe fn dtor(this: *mut Self) { AdvancedReducer::dtor(this as *mut AdvancedReducer); }
+    pub unsafe fn destroy(this: *mut Self) { AdvancedReducer::destroy(this as *mut AdvancedReducer); }
 
-    pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
+    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
         match Node::opcode(node) {
-            IrOpcode::kJSEqual => {
-                Self::LowerJSEqual(this, node);
+            IrOpcodeValue::JSEqual => {
+                Self::lower_js_equal(this, node);
             }
-            IrOpcode::kJSStrictEqual => {
-                Self::LowerJSStrictEqual(this, node);
+            IrOpcodeValue::JSStrictEqual => {
+                Self::lower_js_strict_equal(this, node);
             }
-            IrOpcode::kJSLessThan => {
-                Self::LowerJSLessThan(this, node);
+            IrOpcodeValue::JSLessThan => {
+                Self::lower_js_less_than(this, node);
             }
-            IrOpcode::kJSGreaterThan => {
-                Self::LowerJSGreaterThan(this, node);
+            IrOpcodeValue::JSGreaterThan => {
+                Self::lower_js_greater_than(this, node);
             }
-            IrOpcode::kJSLessThanOrEqual => {
-                Self::LowerJSLessThanOrEqual(this, node);
+            IrOpcodeValue::JSLessThanOrEqual => {
+                Self::lower_js_less_than_or_equal(this, node);
             }
-            IrOpcode::kJSGreaterThanOrEqual => {
-                Self::LowerJSGreaterThanOrEqual(this, node);
+            IrOpcodeValue::JSGreaterThanOrEqual => {
+                Self::lower_js_greater_than_or_equal(this, node);
             }
-            IrOpcode::kJSBitwiseOr => {
-                Self::LowerJSBitwiseOr(this, node);
+            IrOpcodeValue::JSBitwiseOr => {
+                Self::lower_js_bitwise_or(this, node);
             }
-            IrOpcode::kJSBitwiseXor => {
-                Self::LowerJSBitwiseXor(this, node);
+            IrOpcodeValue::JSBitwiseXor => {
+                Self::lower_js_bitwise_xor(this, node);
             }
-            IrOpcode::kJSBitwiseAnd => {
-                Self::LowerJSBitwiseAnd(this, node);
+            IrOpcodeValue::JSBitwiseAnd => {
+                Self::lower_js_bitwise_and(this, node);
             }
-            IrOpcode::kJSShiftLeft => {
-                Self::LowerJSShiftLeft(this, node);
+            IrOpcodeValue::JSShiftLeft => {
+                Self::lower_js_shift_left(this, node);
             }
-            IrOpcode::kJSShiftRight => {
-                Self::LowerJSShiftRight(this, node);
+            IrOpcodeValue::JSShiftRight => {
+                Self::lower_js_shift_right(this, node);
             }
-            IrOpcode::kJSShiftRightLogical => {
-                Self::LowerJSShiftRightLogical(this, node);
+            IrOpcodeValue::JSShiftRightLogical => {
+                Self::lower_js_shift_right_logical(this, node);
             }
-            IrOpcode::kJSAdd => {
-                Self::LowerJSAdd(this, node);
+            IrOpcodeValue::JSAdd => {
+                Self::lower_js_add(this, node);
             }
-            IrOpcode::kJSSubtract => {
-                Self::LowerJSSubtract(this, node);
+            IrOpcodeValue::JSSubtract => {
+                Self::lower_js_subtract(this, node);
             }
-            IrOpcode::kJSMultiply => {
-                Self::LowerJSMultiply(this, node);
+            IrOpcodeValue::JSMultiply => {
+                Self::lower_js_multiply(this, node);
             }
-            IrOpcode::kJSDivide => {
-                Self::LowerJSDivide(this, node);
+            IrOpcodeValue::JSDivide => {
+                Self::lower_js_divide(this, node);
             }
-            IrOpcode::kJSModulus => {
-                Self::LowerJSModulus(this, node);
+            IrOpcodeValue::JSModulus => {
+                Self::lower_js_modulus(this, node);
             }
-            IrOpcode::kJSExponentiate => {
-                Self::LowerJSExponentiate(this, node);
+            IrOpcodeValue::JSExponentiate => {
+                Self::lower_js_exponentiate(this, node);
             }
-            IrOpcode::kJSHasInPrototypeChain => {
-                Self::LowerJSHasInPrototypeChain(this, node);
+            IrOpcodeValue::JSHasInPrototypeChain => {
+                Self::lower_js_has_in_prototype_chain(this, node);
             }
-            IrOpcode::kJSInstanceOf => {
-                Self::LowerJSInstanceOf(this, node);
+            IrOpcodeValue::JSInstanceOf => {
+                Self::lower_js_instance_of(this, node);
             }
-            IrOpcode::kJSOrdinaryHasInstance => {
-                Self::LowerJSOrdinaryHasInstance(this, node);
+            IrOpcodeValue::JSOrdinaryHasInstance => {
+                Self::lower_js_ordinary_has_instance(this, node);
             }
-            IrOpcode::kJSDecrement => {
-                Self::LowerJSDecrement(this, node);
+            IrOpcodeValue::JSDecrement => {
+                Self::lower_js_decrement(this, node);
             }
-            IrOpcode::kJSIncrement => {
-                Self::LowerJSIncrement(this, node);
+            IrOpcodeValue::JSIncrement => {
+                Self::lower_js_increment(this, node);
             }
-            IrOpcode::kJSBitwiseNot => {
-                Self::LowerJSBitwiseNot(this, node);
+            IrOpcodeValue::JSBitwiseNot => {
+                Self::lower_js_bitwise_not(this, node);
             }
-            IrOpcode::kJSNegate => {
-                Self::LowerJSNegate(this, node);
+            IrOpcodeValue::JSNegate => {
+                Self::lower_js_negate(this, node);
             }
-            IrOpcode::kJSToLength => {
-                Self::LowerJSToLength(this, node);
+            IrOpcodeValue::JSToLength => {
+                Self::lower_js_to_length(this, node);
             }
-            IrOpcode::kJSToName => {
-                Self::LowerJSToName(this, node);
+            IrOpcodeValue::JSToName => {
+                Self::lower_js_to_name(this, node);
             }
-            IrOpcode::kJSToNumber => {
-                Self::LowerJSToNumber(this, node);
+            IrOpcodeValue::JSToNumber => {
+                Self::lower_js_to_number(this, node);
             }
-            IrOpcode::kJSToNumberConvertBigInt => {
-                Self::LowerJSToNumberConvertBigInt(this, node);
+            IrOpcodeValue::JSToNumberConvertBigInt => {
+                Self::lower_js_to_number_convert_bigint(this, node);
             }
-            IrOpcode::kJSToBigInt => {
-                Self::LowerJSToBigInt(this, node);
+            IrOpcodeValue::JSToBigInt => {
+                Self::lower_js_to_bigint(this, node);
             }
-            IrOpcode::kJSToBigIntConvertNumber => {
-                Self::LowerJSToBigIntConvertNumber(this, node);
+            IrOpcodeValue::JSToBigIntConvertNumber => {
+                Self::lower_js_to_bigint_convert_number(this, node);
             }
-            IrOpcode::kJSToNumeric => {
-                Self::LowerJSToNumeric(this, node);
+            IrOpcodeValue::JSToNumeric => {
+                Self::lower_js_to_numeric(this, node);
             }
-            IrOpcode::kJSToObject => {
-                Self::LowerJSToObject(this, node);
+            IrOpcodeValue::JSToObject => {
+                Self::lower_js_to_object(this, node);
             }
-            IrOpcode::kJSToString => {
-                Self::LowerJSToString(this, node);
+            IrOpcodeValue::JSToString => {
+                Self::lower_js_to_string(this, node);
             }
-            IrOpcode::kJSParseInt => {
-                Self::LowerJSParseInt(this, node);
+            IrOpcodeValue::JSParseInt => {
+                Self::lower_js_parse_int(this, node);
             }
-            IrOpcode::kJSCloneObject => {
-                Self::LowerJSCloneObject(this, node);
+            IrOpcodeValue::JSCloneObject => {
+                Self::lower_js_clone_object(this, node);
             }
-            IrOpcode::kJSCreate => {
-                Self::LowerJSCreate(this, node);
+            IrOpcodeValue::JSCreate => {
+                Self::lower_js_create(this, node);
             }
-            IrOpcode::kJSCreateArguments => {
-                Self::LowerJSCreateArguments(this, node);
+            IrOpcodeValue::JSCreateArguments => {
+                Self::lower_js_create_arguments(this, node);
             }
-            IrOpcode::kJSCreateArray => {
-                Self::LowerJSCreateArray(this, node);
+            IrOpcodeValue::JSCreateArray => {
+                Self::lower_js_create_array(this, node);
             }
-            IrOpcode::kJSCreateArrayFromIterable => {
-                Self::LowerJSCreateArrayFromIterable(this, node);
+            IrOpcodeValue::JSCreateArrayFromIterable => {
+                Self::lower_js_create_array_from_iterable(this, node);
             }
-            IrOpcode::kJSCreateArrayIterator => {
-                Self::LowerJSCreateArrayIterator(this, node);
+            IrOpcodeValue::JSCreateArrayIterator => {
+                Self::lower_js_create_array_iterator(this, node);
             }
-            IrOpcode::kJSCreateAsyncFunctionObject => {
-                Self::LowerJSCreateAsyncFunctionObject(this, node);
+            IrOpcodeValue::JSCreateAsyncFunctionObject => {
+                Self::lower_js_create_async_function_object(this, node);
             }
-            IrOpcode::kJSCreateBoundFunction => {
-                Self::LowerJSCreateBoundFunction(this, node);
+            IrOpcodeValue::JSCreateBoundFunction => {
+                Self::lower_js_create_bound_function(this, node);
             }
-            IrOpcode::kJSCreateClosure => {
-                Self::LowerJSCreateClosure(this, node);
+            IrOpcodeValue::JSCreateClosure => {
+                Self::lower_js_create_closure(this, node);
             }
-            IrOpcode::kJSCreateCollectionIterator => {
-                Self::LowerJSCreateCollectionIterator(this, node);
+            IrOpcodeValue::JSCreateCollectionIterator => {
+                Self::lower_js_create_collection_iterator(this, node);
             }
-            IrOpcode::kJSCreateEmptyLiteralArray => {
-                Self::LowerJSCreateEmptyLiteralArray(this, node);
+            IrOpcodeValue::JSCreateEmptyLiteralArray => {
+                Self::lower_js_create_empty_literal_array(this, node);
             }
-            IrOpcode::kJSCreateEmptyLiteralObject => {
-                Self::LowerJSCreateEmptyLiteralObject(this, node);
+            IrOpcodeValue::JSCreateEmptyLiteralObject => {
+                Self::lower_js_create_empty_literal_object(this, node);
             }
-            IrOpcode::kJSCreateGeneratorObject => {
-                Self::LowerJSCreateGeneratorObject(this, node);
+            IrOpcodeValue::JSCreateGeneratorObject => {
+                Self::lower_js_create_generator_object(this, node);
             }
-            IrOpcode::kJSCreateIterResultObject => {
-                Self::LowerJSCreateIterResultObject(this, node);
+            IrOpcodeValue::JSCreateIterResultObject => {
+                Self::lower_js_create_iter_result_object(this, node);
             }
-            IrOpcode::kJSCreateKeyValueArray => {
-                Self::LowerJSCreateKeyValueArray(this, node);
+            IrOpcodeValue::JSCreateKeyValueArray => {
+                Self::lower_js_create_key_value_array(this, node);
             }
-            IrOpcode::kJSCreateLiteralArray => {
-                Self::LowerJSCreateLiteralArray(this, node);
+            IrOpcodeValue::JSCreateLiteralArray => {
+                Self::lower_js_create_literal_array(this, node);
             }
-            IrOpcode::kJSCreateLiteralObject => {
-                Self::LowerJSCreateLiteralObject(this, node);
+            IrOpcodeValue::JSCreateLiteralObject => {
+                Self::lower_js_create_literal_object(this, node);
             }
-            IrOpcode::kJSCreateLiteralRegExp => {
-                Self::LowerJSCreateLiteralRegExp(this, node);
+            IrOpcodeValue::JSCreateLiteralRegExp => {
+                Self::lower_js_create_literal_regexp(this, node);
             }
-            IrOpcode::kJSCreateObject => {
-                Self::LowerJSCreateObject(this, node);
+            IrOpcodeValue::JSCreateObject => {
+                Self::lower_js_create_object(this, node);
             }
-            IrOpcode::kJSCreateStringWrapper => {
-                Self::LowerJSCreateStringWrapper(this, node);
+            IrOpcodeValue::JSCreateStringWrapper => {
+                Self::lower_js_create_string_wrapper(this, node);
             }
-            IrOpcode::kJSCreatePromise => {
-                Self::LowerJSCreatePromise(this, node);
+            IrOpcodeValue::JSCreatePromise => {
+                Self::lower_js_create_promise(this, node);
             }
-            IrOpcode::kJSCreateStringIterator => {
-                Self::LowerJSCreateStringIterator(this, node);
+            IrOpcodeValue::JSCreateStringIterator => {
+                Self::lower_js_create_string_iterator(this, node);
             }
-            IrOpcode::kJSCreateTypedArray => {
-                Self::LowerJSCreateTypedArray(this, node);
+            IrOpcodeValue::JSCreateTypedArray => {
+                Self::lower_js_create_typed_array(this, node);
             }
-            IrOpcode::kJSGetTemplateObject => {
-                Self::LowerJSGetTemplateObject(this, node);
+            IrOpcodeValue::JSGetTemplateObject => {
+                Self::lower_js_get_template_object(this, node);
             }
-            IrOpcode::kJSLoadProperty => {
-                Self::LowerJSLoadProperty(this, node);
+            IrOpcodeValue::JSLoadProperty => {
+                Self::lower_js_load_property(this, node);
             }
-            IrOpcode::kJSLoadNamed => {
-                Self::LowerJSLoadNamed(this, node);
+            IrOpcodeValue::JSLoadNamed => {
+                Self::lower_js_load_named(this, node);
             }
-            IrOpcode::kJSLoadNamedFromSuper => {
-                Self::LowerJSLoadNamedFromSuper(this, node);
+            IrOpcodeValue::JSLoadNamedFromSuper => {
+                Self::lower_js_load_named_from_super(this, node);
             }
-            IrOpcode::kJSLoadGlobal => {
-                Self::LowerJSLoadGlobal(this, node);
+            IrOpcodeValue::JSLoadGlobal => {
+                Self::lower_js_load_global(this, node);
             }
-            IrOpcode::kJSSetKeyedProperty => {
-                Self::LowerJSSetKeyedProperty(this, node);
+            IrOpcodeValue::JSSetKeyedProperty => {
+                Self::lower_js_set_keyed_property(this, node);
             }
-            IrOpcode::kJSDefineKeyedOwnProperty => {
-                Self::LowerJSDefineKeyedOwnProperty(this, node);
+            IrOpcodeValue::JSDefineKeyedOwnProperty => {
+                Self::lower_js_define_keyed_own_property(this, node);
             }
-            IrOpcode::kJSSetNamedProperty => {
-                Self::LowerJSSetNamedProperty(this, node);
+            IrOpcodeValue::JSSetNamedProperty => {
+                Self::lower_js_set_named_property(this, node);
             }
-            IrOpcode::kJSSetPrototypeProperties => {
-                Self::LowerJSSetPrototypeProperties(this, node);
+            IrOpcodeValue::JSSetPrototypeProperties => {
+                Self::lower_js_set_prototype_properties(this, node);
             }
-            IrOpcode::kJSDefineNamedOwnProperty => {
-                Self::LowerJSDefineNamedOwnProperty(this, node);
+            IrOpcodeValue::JSDefineNamedOwnProperty => {
+                Self::lower_js_define_named_own_property(this, node);
             }
-            IrOpcode::kJSStoreGlobal => {
-                Self::LowerJSStoreGlobal(this, node);
+            IrOpcodeValue::JSStoreGlobal => {
+                Self::lower_js_store_global(this, node);
             }
-            IrOpcode::kJSDefineKeyedOwnPropertyInLiteral => {
-                Self::LowerJSDefineKeyedOwnPropertyInLiteral(this, node);
+            IrOpcodeValue::JSDefineKeyedOwnPropertyInLiteral => {
+                Self::lower_js_define_keyed_own_property_in_literal(this, node);
             }
-            IrOpcode::kJSStoreInArrayLiteral => {
-                Self::LowerJSStoreInArrayLiteral(this, node);
+            IrOpcodeValue::JSStoreInArrayLiteral => {
+                Self::lower_js_store_in_array_literal(this, node);
             }
-            IrOpcode::kJSDeleteProperty => {
-                Self::LowerJSDeleteProperty(this, node);
+            IrOpcodeValue::JSDeleteProperty => {
+                Self::lower_js_delete_property(this, node);
             }
-            IrOpcode::kJSHasProperty => {
-                Self::LowerJSHasProperty(this, node);
+            IrOpcodeValue::JSHasProperty => {
+                Self::lower_js_has_property(this, node);
             }
-            IrOpcode::kJSGetSuperConstructor => {
-                Self::LowerJSGetSuperConstructor(this, node);
+            IrOpcodeValue::JSGetSuperConstructor => {
+                Self::lower_js_get_super_constructor(this, node);
             }
-            IrOpcode::kJSFindNonDefaultConstructorOrConstruct => {
-                Self::LowerJSFindNonDefaultConstructorOrConstruct(this, node);
+            IrOpcodeValue::JSFindNonDefaultConstructorOrConstruct => {
+                Self::lower_js_find_non_default_constructor_or_construct(this, node);
             }
-            IrOpcode::kJSHasContextExtension => {
-                Self::LowerJSHasContextExtension(this, node);
+            IrOpcodeValue::JSHasContextExtension => {
+                Self::lower_js_has_context_extension(this, node);
             }
-            IrOpcode::kJSLoadContextNoCell => {
-                Self::LowerJSLoadContextNoCell(this, node);
+            IrOpcodeValue::JSLoadContextNoCell => {
+                Self::lower_js_load_context_no_cell(this, node);
             }
-            IrOpcode::kJSLoadContext => {
-                Self::LowerJSLoadContext(this, node);
+            IrOpcodeValue::JSLoadContext => {
+                Self::lower_js_load_context(this, node);
             }
-            IrOpcode::kJSStoreContextNoCell => {
-                Self::LowerJSStoreContextNoCell(this, node);
+            IrOpcodeValue::JSStoreContextNoCell => {
+                Self::lower_js_store_context_no_cell(this, node);
             }
-            IrOpcode::kJSStoreContext => {
-                Self::LowerJSStoreContext(this, node);
+            IrOpcodeValue::JSStoreContext => {
+                Self::lower_js_store_context(this, node);
             }
-            IrOpcode::kJSCreateFunctionContext => {
-                Self::LowerJSCreateFunctionContext(this, node);
+            IrOpcodeValue::JSCreateFunctionContext => {
+                Self::lower_js_create_function_context(this, node);
             }
-            IrOpcode::kJSCreateCatchContext => {
-                Self::LowerJSCreateCatchContext(this, node);
+            IrOpcodeValue::JSCreateCatchContext => {
+                Self::lower_js_create_catch_context(this, node);
             }
-            IrOpcode::kJSCreateWithContext => {
-                Self::LowerJSCreateWithContext(this, node);
+            IrOpcodeValue::JSCreateWithContext => {
+                Self::lower_js_create_with_context(this, node);
             }
-            IrOpcode::kJSCreateBlockContext => {
-                Self::LowerJSCreateBlockContext(this, node);
+            IrOpcodeValue::JSCreateBlockContext => {
+                Self::lower_js_create_block_context(this, node);
             }
-            IrOpcode::kJSCall => {
-                Self::LowerJSCall(this, node);
+            IrOpcodeValue::JSCall => {
+                Self::lower_js_call(this, node);
             }
-            IrOpcode::kJSCallForwardVarargs => {
-                Self::LowerJSCallForwardVarargs(this, node);
+            IrOpcodeValue::JSCallForwardVarargs => {
+                Self::lower_js_call_forward_varargs(this, node);
             }
-            IrOpcode::kJSCallWithArrayLike => {
-                Self::LowerJSCallWithArrayLike(this, node);
+            IrOpcodeValue::JSCallWithArrayLike => {
+                Self::lower_js_call_with_array_like(this, node);
             }
-            IrOpcode::kJSCallWithSpread => {
-                Self::LowerJSCallWithSpread(this, node);
+            IrOpcodeValue::JSCallWithSpread => {
+                Self::lower_js_call_with_spread(this, node);
             }
-            IrOpcode::kJSWasmCall => {
-                Self::LowerJSWasmCall(this, node);
+            IrOpcodeValue::JSWasmCall => {
+                Self::lower_js_wasm_call(this, node);
             }
-            IrOpcode::kJSConstructForwardVarargs => {
-                Self::LowerJSConstructForwardVarargs(this, node);
+            IrOpcodeValue::JSConstructForwardVarargs => {
+                Self::lower_js_construct_forward_varargs(this, node);
             }
-            IrOpcode::kJSConstructForwardAllArgs => {
-                Self::LowerJSConstructForwardAllArgs(this, node);
+            IrOpcodeValue::JSConstructForwardAllArgs => {
+                Self::lower_js_construct_forward_all_args(this, node);
             }
-            IrOpcode::kJSConstruct => {
-                Self::LowerJSConstruct(this, node);
+            IrOpcodeValue::JSConstruct => {
+                Self::lower_js_construct(this, node);
             }
-            IrOpcode::kJSConstructWithArrayLike => {
-                Self::LowerJSConstructWithArrayLike(this, node);
+            IrOpcodeValue::JSConstructWithArrayLike => {
+                Self::lower_js_construct_with_array_like(this, node);
             }
-            IrOpcode::kJSConstructWithSpread => {
-                Self::LowerJSConstructWithSpread(this, node);
+            IrOpcodeValue::JSConstructWithSpread => {
+                Self::lower_js_construct_with_spread(this, node);
             }
-            IrOpcode::kJSAsyncFunctionAwait => {
-                Self::LowerJSAsyncFunctionAwait(this, node);
+            IrOpcodeValue::JSAsyncFunctionAwait => {
+                Self::lower_js_async_function_await(this, node);
             }
-            IrOpcode::kJSAsyncFunctionEnter => {
-                Self::LowerJSAsyncFunctionEnter(this, node);
+            IrOpcodeValue::JSAsyncFunctionEnter => {
+                Self::lower_js_async_function_enter(this, node);
             }
-            IrOpcode::kJSAsyncFunctionReject => {
-                Self::LowerJSAsyncFunctionReject(this, node);
+            IrOpcodeValue::JSAsyncFunctionReject => {
+                Self::lower_js_async_function_reject(this, node);
             }
-            IrOpcode::kJSAsyncFunctionResolve => {
-                Self::LowerJSAsyncFunctionResolve(this, node);
+            IrOpcodeValue::JSAsyncFunctionResolve => {
+                Self::lower_js_async_function_resolve(this, node);
             }
-            IrOpcode::kJSCallRuntime => {
-                Self::LowerJSCallRuntime(this, node);
+            IrOpcodeValue::JSCallRuntime => {
+                Self::lower_js_call_runtime(this, node);
             }
-            IrOpcode::kJSDetachContextCell => {
-                Self::LowerJSDetachContextCell(this, node);
+            IrOpcodeValue::JSDetachContextCell => {
+                Self::lower_js_detach_context_cell(this, node);
             }
-            IrOpcode::kJSForInEnumerate => {
-                Self::LowerJSForInEnumerate(this, node);
+            IrOpcodeValue::JSForInEnumerate => {
+                Self::lower_js_for_in_enumerate(this, node);
             }
-            IrOpcode::kJSForInNext => {
-                Self::LowerJSForInNext(this, node);
+            IrOpcodeValue::JSForInNext => {
+                Self::lower_js_for_in_next(this, node);
             }
-            IrOpcode::kJSForInPrepare => {
-                Self::LowerJSForInPrepare(this, node);
+            IrOpcodeValue::JSForInPrepare => {
+                Self::lower_js_for_in_prepare(this, node);
             }
-            IrOpcode::kJSGetIterator => {
-                Self::LowerJSGetIterator(this, node);
+            IrOpcodeValue::JSGetIterator => {
+                Self::lower_js_get_iterator(this, node);
             }
-            IrOpcode::kJSForOfNext => {
-                Self::LowerJSForOfNext(this, node);
+            IrOpcodeValue::JSForOfNext => {
+                Self::lower_js_for_of_next(this, node);
             }
-            IrOpcode::kJSLoadMessage => {
-                Self::LowerJSLoadMessage(this, node);
+            IrOpcodeValue::JSLoadMessage => {
+                Self::lower_js_load_message(this, node);
             }
-            IrOpcode::kJSStoreMessage => {
-                Self::LowerJSStoreMessage(this, node);
+            IrOpcodeValue::JSStoreMessage => {
+                Self::lower_js_store_message(this, node);
             }
-            IrOpcode::kJSLoadModule => {
-                Self::LowerJSLoadModule(this, node);
+            IrOpcodeValue::JSLoadModule => {
+                Self::lower_js_load_module(this, node);
             }
-            IrOpcode::kJSStoreModule => {
-                Self::LowerJSStoreModule(this, node);
+            IrOpcodeValue::JSStoreModule => {
+                Self::lower_js_store_module(this, node);
             }
-            IrOpcode::kJSGetImportMeta => {
-                Self::LowerJSGetImportMeta(this, node);
+            IrOpcodeValue::JSGetImportMeta => {
+                Self::lower_js_get_import_meta(this, node);
             }
-            IrOpcode::kJSGeneratorStore => {
-                Self::LowerJSGeneratorStore(this, node);
+            IrOpcodeValue::JSGeneratorStore => {
+                Self::lower_js_generator_store(this, node);
             }
-            IrOpcode::kJSGeneratorRestoreContinuation => {
-                Self::LowerJSGeneratorRestoreContinuation(this, node);
+            IrOpcodeValue::JSGeneratorRestoreContinuation => {
+                Self::lower_js_generator_restore_continuation(this, node);
             }
-            IrOpcode::kJSGeneratorRestoreContextNoCell => {
-                Self::LowerJSGeneratorRestoreContextNoCell(this, node);
+            IrOpcodeValue::JSGeneratorRestoreContextNoCell => {
+                Self::lower_js_generator_restore_context_no_cell(this, node);
             }
-            IrOpcode::kJSGeneratorRestoreRegister => {
-                Self::LowerJSGeneratorRestoreRegister(this, node);
+            IrOpcodeValue::JSGeneratorRestoreRegister => {
+                Self::lower_js_generator_restore_register(this, node);
             }
-            IrOpcode::kJSGeneratorRestoreInputOrDebugPos => {
-                Self::LowerJSGeneratorRestoreInputOrDebugPos(this, node);
+            IrOpcodeValue::JSGeneratorRestoreInputOrDebugPos => {
+                Self::lower_js_generator_restore_input_or_debug_pos(this, node);
             }
-            IrOpcode::kJSFulfillPromise => {
-                Self::LowerJSFulfillPromise(this, node);
+            IrOpcodeValue::JSFulfillPromise => {
+                Self::lower_js_fulfill_promise(this, node);
             }
-            IrOpcode::kJSPerformPromiseThen => {
-                Self::LowerJSPerformPromiseThen(this, node);
+            IrOpcodeValue::JSPerformPromiseThen => {
+                Self::lower_js_perform_promise_then(this, node);
             }
-            IrOpcode::kJSPromiseResolve => {
-                Self::LowerJSPromiseResolve(this, node);
+            IrOpcodeValue::JSPromiseResolve => {
+                Self::lower_js_promise_resolve(this, node);
             }
-            IrOpcode::kJSRejectPromise => {
-                Self::LowerJSRejectPromise(this, node);
+            IrOpcodeValue::JSRejectPromise => {
+                Self::lower_js_reject_promise(this, node);
             }
-            IrOpcode::kJSResolvePromise => {
-                Self::LowerJSResolvePromise(this, node);
+            IrOpcodeValue::JSResolvePromise => {
+                Self::lower_js_resolve_promise(this, node);
             }
-            IrOpcode::kJSStackCheck => return Reducer::NoChange(),
-            IrOpcode::kJSObjectIsArray => {
-                Self::LowerJSObjectIsArray(this, node);
+            IrOpcodeValue::JSStackCheck => return Reducer::no_change(),
+            IrOpcodeValue::JSObjectIsArray => {
+                Self::lower_js_object_is_array(this, node);
             }
-            IrOpcode::kJSRegExpTest => {
-                Self::LowerJSRegExpTest(this, node);
+            IrOpcodeValue::JSRegExpTest => {
+                Self::lower_js_regexp_test(this, node);
             }
-            IrOpcode::kJSDebugger => {
-                Self::LowerJSDebugger(this, node);
+            IrOpcodeValue::JSDebugger => {
+                Self::lower_js_debugger(this, node);
             }
             _ => {
                 // Nothing to see.
-                return Reducer::NoChange();
+                return Reducer::no_change();
             }
         }
-        Reducer::Changed(node)
+        Reducer::changed(node)
     }
 
-    pub unsafe fn LowerJSToLength(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::ToLength);
+    pub unsafe fn lower_js_to_length(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::ToLength);
     }
 
-    pub unsafe fn LowerJSToNumber(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::ToNumber);
+    pub unsafe fn lower_js_to_number(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::ToNumber);
     }
 
-    pub unsafe fn LowerJSToNumberConvertBigInt(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::ToNumberConvertBigInt);
+    pub unsafe fn lower_js_to_number_convert_bigint(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::ToNumberConvertBigInt);
     }
 
-    pub unsafe fn LowerJSToBigInt(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::ToBigInt);
+    pub unsafe fn lower_js_to_bigint(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::ToBigInt);
     }
 
-    pub unsafe fn LowerJSToBigIntConvertNumber(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::ToBigIntConvertNumber);
+    pub unsafe fn lower_js_to_bigint_convert_number(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::ToBigIntConvertNumber);
     }
 
-    pub unsafe fn LowerJSToNumeric(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::ToNumeric);
+    pub unsafe fn lower_js_to_numeric(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::ToNumeric);
     }
 
-    pub unsafe fn LowerJSToName(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::ToName);
+    pub unsafe fn lower_js_to_name(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::ToName);
     }
 
-    pub unsafe fn LowerJSToObject(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::ToObject);
+    pub unsafe fn lower_js_to_object(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::ToObject);
     }
 
-    pub unsafe fn LowerJSToString(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::ToString);
+    pub unsafe fn lower_js_to_string(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::ToString);
     }
 
-    pub unsafe fn LowerJSForInEnumerate(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::ForInEnumerate);
+    pub unsafe fn lower_js_for_in_enumerate(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::ForInEnumerate);
     }
 
-    pub unsafe fn LowerJSAsyncFunctionEnter(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::AsyncFunctionEnter);
+    pub unsafe fn lower_js_async_function_enter(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::AsyncFunctionEnter);
     }
 
-    pub unsafe fn LowerJSAsyncFunctionReject(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::AsyncFunctionReject);
+    pub unsafe fn lower_js_async_function_reject(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::AsyncFunctionReject);
     }
 
-    pub unsafe fn LowerJSAsyncFunctionResolve(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::AsyncFunctionResolve);
+    pub unsafe fn lower_js_async_function_resolve(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::AsyncFunctionResolve);
     }
 
-    pub unsafe fn LowerJSFulfillPromise(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::FulfillPromise);
+    pub unsafe fn lower_js_fulfill_promise(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::FulfillPromise);
     }
 
-    pub unsafe fn LowerJSPerformPromiseThen(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::PerformPromiseThen);
+    pub unsafe fn lower_js_perform_promise_then(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::PerformPromiseThen);
     }
 
-    pub unsafe fn LowerJSPromiseResolve(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::PromiseResolve);
+    pub unsafe fn lower_js_promise_resolve(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::PromiseResolve);
     }
 
-    pub unsafe fn LowerJSRejectPromise(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::RejectPromise);
+    pub unsafe fn lower_js_reject_promise(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::RejectPromise);
     }
 
-    pub unsafe fn LowerJSResolvePromise(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::ResolvePromise);
+    pub unsafe fn lower_js_resolve_promise(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::ResolvePromise);
     }
 
-    pub unsafe fn LowerJSAsyncFunctionAwait(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::AsyncFunctionAwait);
+    pub unsafe fn lower_js_async_function_await(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::AsyncFunctionAwait);
     }
 
     /// Helpers to replace existing nodes with a generic call.
-    pub unsafe fn ReplaceWithBuiltinCall(this: *mut Self, node: *mut Node, builtin: Builtin) {
-        let flags = FrameStateFlagForCall(node);
+    pub unsafe fn replace_with_builtin_call(this: *mut Self, node: *mut Node, builtin: Builtin) {
+        let flags = frame_state_flag_for_call(node);
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
-        Self::ReplaceWithBuiltinCall_Node_ptr_Callable_Flags_Flag_u32(this, node, callable, flags);
+        Self::replace_with_builtin_call_callable(this, node, callable, flags);
     }
 
-    pub unsafe fn ReplaceWithBuiltinCall_Node_ptr_Callable_Flags_Flag_u32(
+    pub unsafe fn replace_with_builtin_call_callable(
         this: *mut Self,
         node: *mut Node,
         callable: Callable,
-        flags: Flags<u32>,
+        flags: Flags<CallDescriptorFlag, u32>,
     ) {
-        Self::ReplaceWithBuiltinCall_Node_ptr_Callable_Flags_Flag_u32_Flags_Property(
+        Self::replace_with_builtin_call_callable_with_properties(
             this,
             node,
             callable,
@@ -563,133 +616,140 @@ impl JSGenericLowering {
         );
     }
 
-    pub unsafe fn ReplaceWithBuiltinCall_Node_ptr_Callable_Flags_Flag_u32_Flags_Property(
+    pub unsafe fn replace_with_builtin_call_callable_with_properties(
         this: *mut Self,
         node: *mut Node,
         callable: Callable,
-        flags: Flags<u32>,
-        properties: Flags<u8>,
+        flags: Flags<CallDescriptorFlag, u32>,
+        properties: Flags<OperatorProperty, u8>,
     ) {
         let descriptor = callable.descriptor();
-        let call_descriptor = Linkage::GetStubCallDescriptor(
+        let call_descriptor = Linkage::get_stub_call_descriptor(
             Self::zone(this),
             &raw const descriptor,
-            descriptor.GetStackParameterCount(),
+            descriptor.get_stack_parameter_count(),
             flags,
             properties,
-            stub_call_mode::kCallCodeObject,
+            StubCallMode::CallCodeObject,
         );
-        let stub_code =
-            JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle::<HeapObject>::new_T_172::<Code>(callable.code()));
-        Node::InsertInput(node, Self::zone(this), 0, stub_code);
-        NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
+        let stub_code = JSGraph::heap_constant_no_hole(
+            Self::jsgraph(this),
+            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
+        );
+        Node::insert_input(node, Self::zone(this), 0, stub_code);
+        NodeProperties::change_op(node, CommonOperatorBuilder::call(Self::common(this), call_descriptor));
     }
 
-    pub unsafe fn ReplaceWithRuntimeCall(this: *mut Self, node: *mut Node, f: Runtime_FunctionId, nargs_override: i32) {
-        let flags = FrameStateFlagForCall(node);
+    pub unsafe fn replace_with_runtime_call(this: *mut Self, node: *mut Node, f: FunctionId, nargs_override: i32) {
+        let flags = frame_state_flag_for_call(node);
         let properties = Operator::properties(Node::op(node));
-        let fun = Runtime::FunctionForId(f);
+        let fun = Runtime::function_for_id(f);
         let nargs: i32 = if nargs_override < 0 { (*fun).nargs as i32 } else { nargs_override };
-        let call_descriptor = Linkage::GetRuntimeCallDescriptor(
+        let call_descriptor = Linkage::get_runtime_call_descriptor(
             Self::zone(this),
             f,
             nargs,
             properties,
             flags,
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
+            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
         );
-        let ref_ = MachineGraph::ExternalConstant_ExternalReference(
+        let ref_ = MachineGraph::external_constant(
             Self::jsgraph(this) as *mut MachineGraph,
-            ExternalReference::Create(f),
+            ExternalReference::create_function_id(f),
         );
-        let arity = MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, nargs);
-        Node::InsertInput(
+        let arity = MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, nargs);
+        Node::insert_input(
             node,
             Self::zone(this),
             0,
-            JSGraph::CEntryStubConstant(Self::jsgraph(this), (*fun).result_size as i32, argv_mode::kStack, false),
+            JSGraph::c_entry_stub_constant(Self::jsgraph(this), (*fun).result_size as i32, ArgvMode::Stack, false),
         );
-        Node::InsertInput(node, Self::zone(this), nargs.wrapping_add(1), ref_);
-        Node::InsertInput(node, Self::zone(this), nargs.wrapping_add(2), arity);
-        NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
+        Node::insert_input(node, Self::zone(this), nargs.wrapping_add(1), ref_);
+        Node::insert_input(node, Self::zone(this), nargs.wrapping_add(2), arity);
+        NodeProperties::change_op(node, CommonOperatorBuilder::call(Self::common(this), call_descriptor));
     }
 
-    pub unsafe fn ReplaceUnaryOpWithBuiltinCall(this: *mut Self, node: *mut Node, builtin: Builtin) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin);
+    pub unsafe fn replace_unary_op_with_builtin_call(this: *mut Self, node: *mut Node, builtin: Builtin) {
+        Self::replace_with_builtin_call(this, node, builtin);
     }
 
-    pub unsafe fn LowerJSBitwiseNot(this: *mut Self, node: *mut Node) {
-        Self::ReplaceUnaryOpWithBuiltinCall(this, node, builtin::BitwiseNot);
+    pub unsafe fn lower_js_bitwise_not(this: *mut Self, node: *mut Node) {
+        Self::replace_unary_op_with_builtin_call(this, node, builtin::BitwiseNot);
     }
 
-    pub unsafe fn LowerJSDecrement(this: *mut Self, node: *mut Node) {
-        Self::ReplaceUnaryOpWithBuiltinCall(this, node, builtin::Decrement);
+    pub unsafe fn lower_js_decrement(this: *mut Self, node: *mut Node) {
+        Self::replace_unary_op_with_builtin_call(this, node, builtin::Decrement);
     }
 
-    pub unsafe fn LowerJSIncrement(this: *mut Self, node: *mut Node) {
-        Self::ReplaceUnaryOpWithBuiltinCall(this, node, builtin::Increment);
+    pub unsafe fn lower_js_increment(this: *mut Self, node: *mut Node) {
+        Self::replace_unary_op_with_builtin_call(this, node, builtin::Increment);
     }
 
-    pub unsafe fn LowerJSNegate(this: *mut Self, node: *mut Node) {
-        Self::ReplaceUnaryOpWithBuiltinCall(this, node, builtin::Negate);
+    pub unsafe fn lower_js_negate(this: *mut Self, node: *mut Node) {
+        Self::replace_unary_op_with_builtin_call(this, node, builtin::Negate);
     }
 
-    pub unsafe fn ReplaceBinaryOpWithBuiltinCall(
+    pub unsafe fn replace_binary_op_with_builtin_call(
         this: *mut Self,
         node: *mut Node,
         builtin_without_feedback: Builtin,
         builtin_with_feedback: Builtin,
     ) {
-        if Operator::ValueInputCount(Node::op(node)) > 2 {
-            Node::RemoveInput(node, JSBinaryOpNode::FeedbackVectorIndex());
+        if Operator::value_input_count(Node::op(node)) > 2 {
+            Node::remove_input(node, JSBinaryOpNode::feedback_vector_index());
         }
-        Self::ReplaceWithBuiltinCall(this, node, builtin_without_feedback);
+        Self::replace_with_builtin_call(this, node, builtin_without_feedback);
     }
 
     /// Binary ops.
-    pub unsafe fn LowerJSAdd(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_add(this: *mut Self, node: *mut Node) {
         // Binary ops.
-        Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::Add, builtin::Add_WithFeedback);
+        Self::replace_binary_op_with_builtin_call(this, node, builtin::Add, builtin::Add_WithFeedback);
     }
 
-    pub unsafe fn LowerJSBitwiseAnd(this: *mut Self, node: *mut Node) {
-        Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::BitwiseAnd, builtin::BitwiseAnd_WithFeedback);
+    pub unsafe fn lower_js_bitwise_and(this: *mut Self, node: *mut Node) {
+        Self::replace_binary_op_with_builtin_call(this, node, builtin::BitwiseAnd, builtin::BitwiseAnd_WithFeedback);
     }
 
-    pub unsafe fn LowerJSBitwiseOr(this: *mut Self, node: *mut Node) {
-        Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::BitwiseOr, builtin::BitwiseOr_WithFeedback);
+    pub unsafe fn lower_js_bitwise_or(this: *mut Self, node: *mut Node) {
+        Self::replace_binary_op_with_builtin_call(this, node, builtin::BitwiseOr, builtin::BitwiseOr_WithFeedback);
     }
 
-    pub unsafe fn LowerJSBitwiseXor(this: *mut Self, node: *mut Node) {
-        Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::BitwiseXor, builtin::BitwiseXor_WithFeedback);
+    pub unsafe fn lower_js_bitwise_xor(this: *mut Self, node: *mut Node) {
+        Self::replace_binary_op_with_builtin_call(this, node, builtin::BitwiseXor, builtin::BitwiseXor_WithFeedback);
     }
 
-    pub unsafe fn LowerJSDivide(this: *mut Self, node: *mut Node) {
-        Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::Divide, builtin::Divide_WithFeedback);
+    pub unsafe fn lower_js_divide(this: *mut Self, node: *mut Node) {
+        Self::replace_binary_op_with_builtin_call(this, node, builtin::Divide, builtin::Divide_WithFeedback);
     }
 
-    pub unsafe fn LowerJSExponentiate(this: *mut Self, node: *mut Node) {
-        Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::Exponentiate, builtin::Exponentiate_WithFeedback);
+    pub unsafe fn lower_js_exponentiate(this: *mut Self, node: *mut Node) {
+        Self::replace_binary_op_with_builtin_call(
+            this,
+            node,
+            builtin::Exponentiate,
+            builtin::Exponentiate_WithFeedback,
+        );
     }
 
-    pub unsafe fn LowerJSModulus(this: *mut Self, node: *mut Node) {
-        Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::Modulus, builtin::Modulus_WithFeedback);
+    pub unsafe fn lower_js_modulus(this: *mut Self, node: *mut Node) {
+        Self::replace_binary_op_with_builtin_call(this, node, builtin::Modulus, builtin::Modulus_WithFeedback);
     }
 
-    pub unsafe fn LowerJSMultiply(this: *mut Self, node: *mut Node) {
-        Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::Multiply, builtin::Multiply_WithFeedback);
+    pub unsafe fn lower_js_multiply(this: *mut Self, node: *mut Node) {
+        Self::replace_binary_op_with_builtin_call(this, node, builtin::Multiply, builtin::Multiply_WithFeedback);
     }
 
-    pub unsafe fn LowerJSShiftLeft(this: *mut Self, node: *mut Node) {
-        Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::ShiftLeft, builtin::ShiftLeft_WithFeedback);
+    pub unsafe fn lower_js_shift_left(this: *mut Self, node: *mut Node) {
+        Self::replace_binary_op_with_builtin_call(this, node, builtin::ShiftLeft, builtin::ShiftLeft_WithFeedback);
     }
 
-    pub unsafe fn LowerJSShiftRight(this: *mut Self, node: *mut Node) {
-        Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::ShiftRight, builtin::ShiftRight_WithFeedback);
+    pub unsafe fn lower_js_shift_right(this: *mut Self, node: *mut Node) {
+        Self::replace_binary_op_with_builtin_call(this, node, builtin::ShiftRight, builtin::ShiftRight_WithFeedback);
     }
 
-    pub unsafe fn LowerJSShiftRightLogical(this: *mut Self, node: *mut Node) {
-        Self::ReplaceBinaryOpWithBuiltinCall(
+    pub unsafe fn lower_js_shift_right_logical(this: *mut Self, node: *mut Node) {
+        Self::replace_binary_op_with_builtin_call(
             this,
             node,
             builtin::ShiftRightLogical,
@@ -697,18 +757,18 @@ impl JSGenericLowering {
         );
     }
 
-    pub unsafe fn LowerJSSubtract(this: *mut Self, node: *mut Node) {
-        Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::Subtract, builtin::Subtract_WithFeedback);
+    pub unsafe fn lower_js_subtract(this: *mut Self, node: *mut Node) {
+        Self::replace_binary_op_with_builtin_call(this, node, builtin::Subtract, builtin::Subtract_WithFeedback);
     }
 
     /// Compare ops.
-    pub unsafe fn LowerJSEqual(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_equal(this: *mut Self, node: *mut Node) {
         // Compare ops.
-        Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::Equal, builtin::Equal_WithEmbeddedFeedback);
+        Self::replace_binary_op_with_builtin_call(this, node, builtin::Equal, builtin::Equal_WithEmbeddedFeedback);
     }
 
-    pub unsafe fn LowerJSGreaterThan(this: *mut Self, node: *mut Node) {
-        Self::ReplaceBinaryOpWithBuiltinCall(
+    pub unsafe fn lower_js_greater_than(this: *mut Self, node: *mut Node) {
+        Self::replace_binary_op_with_builtin_call(
             this,
             node,
             builtin::GreaterThan,
@@ -716,8 +776,8 @@ impl JSGenericLowering {
         );
     }
 
-    pub unsafe fn LowerJSGreaterThanOrEqual(this: *mut Self, node: *mut Node) {
-        Self::ReplaceBinaryOpWithBuiltinCall(
+    pub unsafe fn lower_js_greater_than_or_equal(this: *mut Self, node: *mut Node) {
+        Self::replace_binary_op_with_builtin_call(
             this,
             node,
             builtin::GreaterThanOrEqual,
@@ -725,16 +785,21 @@ impl JSGenericLowering {
         );
     }
 
-    pub unsafe fn LowerJSInstanceOf(this: *mut Self, node: *mut Node) {
-        Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::InstanceOf, builtin::InstanceOf_WithFeedback);
+    pub unsafe fn lower_js_instance_of(this: *mut Self, node: *mut Node) {
+        Self::replace_binary_op_with_builtin_call(this, node, builtin::InstanceOf, builtin::InstanceOf_WithFeedback);
     }
 
-    pub unsafe fn LowerJSLessThan(this: *mut Self, node: *mut Node) {
-        Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::LessThan, builtin::LessThan_WithEmbeddedFeedback);
+    pub unsafe fn lower_js_less_than(this: *mut Self, node: *mut Node) {
+        Self::replace_binary_op_with_builtin_call(
+            this,
+            node,
+            builtin::LessThan,
+            builtin::LessThan_WithEmbeddedFeedback,
+        );
     }
 
-    pub unsafe fn LowerJSLessThanOrEqual(this: *mut Self, node: *mut Node) {
-        Self::ReplaceBinaryOpWithBuiltinCall(
+    pub unsafe fn lower_js_less_than_or_equal(this: *mut Self, node: *mut Node) {
+        Self::replace_binary_op_with_builtin_call(
             this,
             node,
             builtin::LessThanOrEqual,
@@ -742,17 +807,17 @@ impl JSGenericLowering {
         );
     }
 
-    pub unsafe fn LowerJSStrictEqual(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_strict_equal(this: *mut Self, node: *mut Node) {
         // The === operator doesn't need the current context.
-        NodeProperties::ReplaceContextInput(node, JSGraph::NoContextConstant(Self::jsgraph(this)).to_Node_ptr());
-        Node::RemoveInput(node, NodeProperties::FirstControlIndex(node));
+        NodeProperties::replace_context_input(node, JSGraph::no_context_constant(Self::jsgraph(this)).to_node_ptr());
+        Node::remove_input(node, NodeProperties::first_control_index(node));
         let callable = Builtins::CallableFor(Self::isolate(this), builtin::StrictEqual);
-        Self::ReplaceWithBuiltinCall_Node_ptr_Callable_Flags_Flag_u32_Flags_Property(
+        Self::replace_with_builtin_call_callable_with_properties(
             this,
             node,
             callable,
-            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags),
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable),
         );
     }
 }
@@ -760,80 +825,81 @@ impl JSGenericLowering {
 /// The megamorphic load/store builtin can be used as a performance optimization
 /// in some cases - unlike the full builtin, the megamorphic builtin does fewer
 /// checks and does not collect feedback.
-pub unsafe fn ShouldUseMegamorphicAccessBuiltin(
+pub unsafe fn should_use_megamorphic_access_builtin(
     source: *const FeedbackSource,
     name: OptionalRef<NameRef>,
     mode: AccessMode,
     broker: *mut JSHeapBroker,
 ) -> bool {
-    let feedback = JSHeapBroker::GetFeedbackForPropertyAccess(broker, source, mode, name, false);
-    if (*feedback).kind() == ProcessedFeedback::kElementAccess {
+    let feedback = JSHeapBroker::get_feedback_for_property_access(broker, source, mode, name, false);
+    if matches!((*feedback).kind(), ProcessedFeedbackKind::ElementAccess) {
         return ZoneVector::<ZoneVector<MapRef>>::empty(ElementAccessFeedback::transition_groups(
-            ProcessedFeedback::AsElementAccess(feedback),
+            ProcessedFeedback::as_element_access(feedback),
         ));
-    } else if (*feedback).kind() == ProcessedFeedback::kNamedAccess {
-        return ZoneVector::<MapRef>::empty(NamedAccessFeedback::maps(ProcessedFeedback::AsNamedAccess(feedback)));
-    } else if (*feedback).kind() == ProcessedFeedback::kInsufficient || (*feedback).kind() == ProcessedFeedback::kProxy
+    } else if matches!((*feedback).kind(), ProcessedFeedbackKind::NamedAccess) {
+        return ZoneVector::<MapRef>::empty(NamedAccessFeedback::maps(ProcessedFeedback::as_named_access(feedback)));
+    } else if matches!((*feedback).kind(), ProcessedFeedbackKind::Insufficient)
+        || matches!((*feedback).kind(), ProcessedFeedbackKind::Proxy)
     {
         return false;
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
+    unreachable!()
 }
 
 impl JSGenericLowering {
-    pub unsafe fn LowerJSDetachContextCell(this: *mut Self, node: *mut Node) {
-        let index = *OpParameter::<i32, compiler_OpEqualTo_686cf<i32>, compiler_OpHash_b52b5<i32>>(Node::op(node));
-        Node::ReplaceInput(
+    pub unsafe fn lower_js_detach_context_cell(this: *mut Self, node: *mut Node) {
+        let index = *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(Node::op(node));
+        Node::replace_input(
             node,
             2,
-            MachineGraph::IntPtrConstant(Self::jsgraph(this) as *mut MachineGraph, index as isize),
+            MachineGraph::int_ptr_constant(Self::jsgraph(this) as *mut MachineGraph, index as isize),
         );
-        Self::ReplaceWithBuiltinCall(this, node, builtin::DetachContextCell);
+        Self::replace_with_builtin_call(this, node, builtin::DetachContextCell);
     }
 
-    pub unsafe fn LowerJSHasProperty(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_has_property(this: *mut Self, node: *mut Node) {
         let n = JSHasPropertyNode::new(node);
-        let p = n.Parameters();
-        if !(*PropertyAccess::feedback(p)).IsValid() {
-            Node::RemoveInput(node, JSHasPropertyNode::FeedbackVectorIndex());
-            Self::ReplaceWithBuiltinCall(this, node, builtin::HasProperty);
+        let p = n.parameters();
+        if !(*PropertyAccess::feedback(p)).is_valid() {
+            Node::remove_input(node, JSHasPropertyNode::feedback_vector_index());
+            Self::replace_with_builtin_call(this, node, builtin::HasProperty);
         } else {
-            Node::InsertInput(
-                n.base.base.op_arrow(),
+            Node::insert_input(
+                n.base.base.arrow(),
                 Self::zone(this),
                 2,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(PropertyAccess::feedback(p)) as isize,
                 ),
             );
-            Self::ReplaceWithBuiltinCall(this, node, builtin::KeyedHasIC);
+            Self::replace_with_builtin_call(this, node, builtin::KeyedHasIC);
         }
     }
 
-    pub unsafe fn LowerJSLoadProperty(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_load_property(this: *mut Self, node: *mut Node) {
         let n = JSLoadPropertyNode::new(node);
-        let p = n.Parameters();
+        let p = n.parameters();
         let frame_state = n.base.frame_state();
         let outer_state = frame_state.outer_frame_state();
-        if Node::opcode(outer_state) != IrOpcode::kFrameState {
-            Node::RemoveInput(n.base.base.op_arrow(), JSLoadPropertyNode::FeedbackVectorIndex());
-            Node::InsertInput(
-                n.base.base.op_arrow(),
+        if !matches!(Node::opcode(outer_state), IrOpcodeValue::FrameState) {
+            Node::remove_input(n.base.base.arrow(), JSLoadPropertyNode::feedback_vector_index());
+            Node::insert_input(
+                n.base.base.arrow(),
                 Self::zone(this),
                 2,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(PropertyAccess::feedback(p)) as isize,
                 ),
             );
-            Self::ReplaceWithBuiltinCall(
+            Self::replace_with_builtin_call(
                 this,
                 node,
-                if ShouldUseMegamorphicAccessBuiltin(
+                if should_use_megamorphic_access_builtin(
                     PropertyAccess::feedback(p),
                     OptionalRef::<NameRef>::new(),
-                    access_mode::kLoad,
+                    AccessMode::Load,
                     Self::broker(this),
                 ) {
                     builtin::KeyedLoadICTrampoline_Megamorphic
@@ -842,22 +908,22 @@ impl JSGenericLowering {
                 },
             );
         } else {
-            Node::InsertInput(
-                n.base.base.op_arrow(),
+            Node::insert_input(
+                n.base.base.arrow(),
                 Self::zone(this),
                 2,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(PropertyAccess::feedback(p)) as isize,
                 ),
             );
-            Self::ReplaceWithBuiltinCall(
+            Self::replace_with_builtin_call(
                 this,
                 node,
-                if ShouldUseMegamorphicAccessBuiltin(
+                if should_use_megamorphic_access_builtin(
                     PropertyAccess::feedback(p),
                     OptionalRef::<NameRef>::new(),
-                    access_mode::kLoad,
+                    AccessMode::Load,
                     Self::broker(this),
                 ) {
                     builtin::KeyedLoadIC_Megamorphic
@@ -868,52 +934,52 @@ impl JSGenericLowering {
         }
     }
 
-    pub unsafe fn LowerJSLoadNamed(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_load_named(this: *mut Self, node: *mut Node) {
         let n = JSLoadNamedNode::new(node);
-        let p = n.Parameters();
+        let p = n.parameters();
         let frame_state = n.base.frame_state();
         let outer_state = frame_state.outer_frame_state();
-        if !(*NamedAccess::feedback(p)).IsValid() {
-            Node::RemoveInput(n.base.base.op_arrow(), JSLoadNamedNode::FeedbackVectorIndex());
-            Node::InsertInput(
+        if !(*NamedAccess::feedback(p)).is_valid() {
+            Node::remove_input(n.base.base.arrow(), JSLoadNamedNode::feedback_vector_index());
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 1,
-                JSGraph::ConstantNoHole_ObjectRef(
+                JSGraph::constant_no_hole_object_ref(
                     Self::jsgraph(this),
                     NamedAccess::name(p).base.base,
                     Self::broker(this),
                 ),
             );
-            Self::ReplaceWithBuiltinCall(this, node, builtin::GetProperty);
-        } else if Node::opcode(outer_state) != IrOpcode::kFrameState {
-            Node::RemoveInput(n.base.base.op_arrow(), JSLoadNamedNode::FeedbackVectorIndex());
-            Node::InsertInput(
+            Self::replace_with_builtin_call(this, node, builtin::GetProperty);
+        } else if !matches!(Node::opcode(outer_state), IrOpcodeValue::FrameState) {
+            Node::remove_input(n.base.base.arrow(), JSLoadNamedNode::feedback_vector_index());
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 1,
-                JSGraph::ConstantNoHole_ObjectRef(
+                JSGraph::constant_no_hole_object_ref(
                     Self::jsgraph(this),
                     NamedAccess::name(p).base.base,
                     Self::broker(this),
                 ),
             );
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 2,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(NamedAccess::feedback(p)) as isize,
                 ),
             );
-            Self::ReplaceWithBuiltinCall(
+            Self::replace_with_builtin_call(
                 this,
                 node,
-                if ShouldUseMegamorphicAccessBuiltin(
+                if should_use_megamorphic_access_builtin(
                     NamedAccess::feedback(p),
-                    OptionalRef::<NameRef>::new_NameRef(NamedAccess::name(p)),
-                    access_mode::kLoad,
+                    OptionalRef::<NameRef>::from_ref_name_ref(NamedAccess::name(p)),
+                    AccessMode::Load,
                     Self::broker(this),
                 ) {
                     builtin::LoadICTrampoline_Megamorphic
@@ -922,32 +988,32 @@ impl JSGenericLowering {
                 },
             );
         } else {
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 1,
-                JSGraph::ConstantNoHole_ObjectRef(
+                JSGraph::constant_no_hole_object_ref(
                     Self::jsgraph(this),
                     NamedAccess::name(p).base.base,
                     Self::broker(this),
                 ),
             );
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 2,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(NamedAccess::feedback(p)) as isize,
                 ),
             );
-            Self::ReplaceWithBuiltinCall(
+            Self::replace_with_builtin_call(
                 this,
                 node,
-                if ShouldUseMegamorphicAccessBuiltin(
+                if should_use_megamorphic_access_builtin(
                     NamedAccess::feedback(p),
-                    OptionalRef::<NameRef>::new_NameRef(NamedAccess::name(p)),
-                    access_mode::kLoad,
+                    OptionalRef::<NameRef>::from_ref_name_ref(NamedAccess::name(p)),
+                    AccessMode::Load,
                     Self::broker(this),
                 ) {
                     builtin::LoadIC_Megamorphic
@@ -958,115 +1024,124 @@ impl JSGenericLowering {
         }
     }
 
-    pub unsafe fn LowerJSLoadNamedFromSuper(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_load_named_from_super(this: *mut Self, node: *mut Node) {
         let n = JSLoadNamedFromSuperNode::new(node);
-        let p = n.Parameters();
-        let mut effect = NodeProperties::GetEffectInput(node, 0);
-        let control = NodeProperties::GetControlInput(node, 0);
+        let p = n.parameters();
+        let mut effect = NodeProperties::get_effect_input(node, 0);
+        let control = NodeProperties::get_control_input(node, 0);
         // Node inputs: receiver, home object, FeedbackVector.
         // LoadSuperIC expects: receiver, lookup start object, name, slot,
         // FeedbackVector.
-        effect = TFGraph::NewNode_Operator_ptr_T_Node_ptr_Node_ptr_70::<Object>(
+        effect = TFGraph::new_node_node_node_operator::<Object>(
             Self::graph(this),
-            SimplifiedOperatorBuilder::LoadField(
+            SimplifiedOperatorBuilder::load_field(
                 JSGraph::simplified(Self::jsgraph(this)),
-                &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                &AccessBuilder::for_map(
+                    WriteBarrierKind::MapWriteBarrier,
+                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                ),
             ),
             n.home_object(),
             effect,
             control,
         );
         let home_object_map = effect;
-        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+        effect = TFGraph::new_node_node_node_operator_3(
             Self::graph(this),
-            SimplifiedOperatorBuilder::LoadField(
+            SimplifiedOperatorBuilder::load_field(
                 JSGraph::simplified(Self::jsgraph(this)),
-                &AccessBuilder::ForMapPrototype(),
+                &AccessBuilder::for_map_prototype(),
             ),
             home_object_map,
             effect,
             control,
         );
         let home_object_proto = effect;
-        Node::ReplaceInput(n.base.base.op_arrow(), JSLoadNamedFromSuperNode::HomeObjectIndex(), home_object_proto);
-        NodeProperties::ReplaceEffectInput(node, effect, 0);
+        Node::replace_input(n.base.base.arrow(), JSLoadNamedFromSuperNode::home_object_index(), home_object_proto);
+        NodeProperties::replace_effect_input(node, effect, 0);
         // If the code below will be used for the invalid feedback case, it needs to
         // be double-checked that the FeedbackVector parameter will be the
         // UndefinedConstant.
-        Node::InsertInput(
+        Node::insert_input(
             node,
             Self::zone(this),
             2,
-            JSGraph::ConstantNoHole_ObjectRef(Self::jsgraph(this), NamedAccess::name(p).base.base, Self::broker(this)),
+            JSGraph::constant_no_hole_object_ref(
+                Self::jsgraph(this),
+                NamedAccess::name(p).base.base,
+                Self::broker(this),
+            ),
         );
-        Node::InsertInput(
+        Node::insert_input(
             node,
             Self::zone(this),
             3,
-            MachineGraph::TaggedIndexConstant(
+            MachineGraph::tagged_index_constant(
                 Self::jsgraph(this) as *mut MachineGraph,
                 FeedbackSource::index(NamedAccess::feedback(p)) as isize,
             ),
         );
-        Self::ReplaceWithBuiltinCall(this, node, builtin::LoadSuperIC);
+        Self::replace_with_builtin_call(this, node, builtin::LoadSuperIC);
     }
 
-    pub unsafe fn LowerJSLoadGlobal(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_load_global(this: *mut Self, node: *mut Node) {
         let n = JSLoadGlobalNode::new(node);
-        let p = n.Parameters();
-        let flags = FrameStateFlagForCall(node);
+        let p = n.parameters();
+        let flags = frame_state_flag_for_call(node);
         let frame_state = n.base.frame_state();
         let outer_state = frame_state.outer_frame_state();
-        if Node::opcode(outer_state) != IrOpcode::kFrameState {
-            Node::RemoveInput(n.base.base.op_arrow(), JSLoadGlobalNode::FeedbackVectorIndex());
-            Node::InsertInput(
+        if !matches!(Node::opcode(outer_state), IrOpcodeValue::FrameState) {
+            Node::remove_input(n.base.base.arrow(), JSLoadGlobalNode::feedback_vector_index());
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 0,
-                JSGraph::ConstantNoHole_ObjectRef(
+                JSGraph::constant_no_hole_object_ref(
                     Self::jsgraph(this),
                     LoadGlobalParameters::name(p).base.base,
                     Self::broker(this),
                 ),
             );
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 1,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(LoadGlobalParameters::feedback(p)) as isize,
                 ),
             );
-            let callable = CodeFactory::LoadGlobalIC(Self::isolate(this), LoadGlobalParameters::typeof_mode(p));
-            Self::ReplaceWithBuiltinCall_Node_ptr_Callable_Flags_Flag_u32(this, node, callable, flags);
+            let callable = CodeFactory::load_global_ic(Self::isolate(this), LoadGlobalParameters::typeof_mode(p));
+            Self::replace_with_builtin_call_callable(this, node, callable, flags);
         } else {
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 0,
-                JSGraph::ConstantNoHole_ObjectRef(
+                JSGraph::constant_no_hole_object_ref(
                     Self::jsgraph(this),
                     LoadGlobalParameters::name(p).base.base,
                     Self::broker(this),
                 ),
             );
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 1,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(LoadGlobalParameters::feedback(p)) as isize,
                 ),
             );
-            let callable =
-                CodeFactory::LoadGlobalICInOptimizedCode(Self::isolate(this), LoadGlobalParameters::typeof_mode(p));
-            Self::ReplaceWithBuiltinCall_Node_ptr_Callable_Flags_Flag_u32(this, node, callable, flags);
+            let callable = CodeFactory::load_global_ic_in_optimized_code(
+                Self::isolate(this),
+                LoadGlobalParameters::typeof_mode(p),
+            );
+            Self::replace_with_builtin_call_callable(this, node, callable, flags);
         }
     }
 
-    pub unsafe fn LowerJSGetIterator(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_get_iterator(this: *mut Self, node: *mut Node) {
         // TODO(v8:9625): Currently, the GetIterator operator is desugared in the
         // native context specialization phase. Thus, the following generic lowering
         // is not reachable unless that phase is disabled (e.g. for
@@ -1074,36 +1149,36 @@ impl JSGenericLowering {
         // We can add a check in native context specialization to avoid desugaring
         // the GetIterator operator when feedback is megamorphic. This would reduce
         // the size of the compiled code as it would insert 1 call to the builtin
-        // instead of 2 calls resulting from the generic lowering of the LoadNamed
+        // instead of 2 calls resulting from the generic lowering of the load_named
         // and Call operators.
 
         let n = JSGetIteratorNode::new(node);
-        let p = n.Parameters();
-        let load_slot = MachineGraph::TaggedIndexConstant(
+        let p = n.parameters();
+        let load_slot = MachineGraph::tagged_index_constant(
             Self::jsgraph(this) as *mut MachineGraph,
-            (*GetIteratorParameters::loadFeedback(p)).slot.ToInt() as isize,
+            (*GetIteratorParameters::load_feedback(p)).slot.to_int() as isize,
         );
-        let call_slot = MachineGraph::TaggedIndexConstant(
+        let call_slot = MachineGraph::tagged_index_constant(
             Self::jsgraph(this) as *mut MachineGraph,
-            (*GetIteratorParameters::callFeedback(p)).slot.ToInt() as isize,
+            (*GetIteratorParameters::call_feedback(p)).slot.to_int() as isize,
         );
-        Node::InsertInput(node, Self::zone(this), 1, load_slot);
-        Node::InsertInput(node, Self::zone(this), 2, call_slot);
-        Self::ReplaceWithBuiltinCall(this, node, builtin::GetIteratorWithFeedback);
+        Node::insert_input(node, Self::zone(this), 1, load_slot);
+        Node::insert_input(node, Self::zone(this), 2, call_slot);
+        Self::replace_with_builtin_call(this, node, builtin::GetIteratorWithFeedback);
     }
 
-    pub unsafe fn LowerJSSetKeyedProperty(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_set_keyed_property(this: *mut Self, node: *mut Node) {
         let n = JSSetKeyedPropertyNode::new(node);
-        let p = n.Parameters();
+        let p = n.parameters();
         let frame_state = n.base.frame_state();
         let outer_state = frame_state.outer_frame_state();
-        if Node::opcode(outer_state) != IrOpcode::kFrameState {
-            Node::RemoveInput(n.base.base.op_arrow(), JSSetKeyedPropertyNode::FeedbackVectorIndex());
-            Node::InsertInput(
+        if !matches!(Node::opcode(outer_state), IrOpcodeValue::FrameState) {
+            Node::remove_input(n.base.base.arrow(), JSSetKeyedPropertyNode::feedback_vector_index());
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 3,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(PropertyAccess::feedback(p)) as isize,
                 ),
@@ -1113,13 +1188,13 @@ impl JSGenericLowering {
             // the paths are controlled by feedback.
             // TODO(v8:12548): refactor SetKeyedIC as a subclass of KeyedStoreIC, which
             // can be called here.
-            Self::ReplaceWithBuiltinCall(
+            Self::replace_with_builtin_call(
                 this,
                 node,
-                if ShouldUseMegamorphicAccessBuiltin(
+                if should_use_megamorphic_access_builtin(
                     PropertyAccess::feedback(p),
                     OptionalRef::<NameRef>::new(),
-                    access_mode::kStore,
+                    AccessMode::Store,
                     Self::broker(this),
                 ) {
                     builtin::KeyedStoreICTrampoline_Megamorphic
@@ -1128,22 +1203,22 @@ impl JSGenericLowering {
                 },
             );
         } else {
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 3,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(PropertyAccess::feedback(p)) as isize,
                 ),
             );
-            Self::ReplaceWithBuiltinCall(
+            Self::replace_with_builtin_call(
                 this,
                 node,
-                if ShouldUseMegamorphicAccessBuiltin(
+                if should_use_megamorphic_access_builtin(
                     PropertyAccess::feedback(p),
                     OptionalRef::<NameRef>::new(),
-                    access_mode::kStore,
+                    AccessMode::Store,
                     Self::broker(this),
                 ) {
                     builtin::KeyedStoreIC_Megamorphic
@@ -1154,72 +1229,72 @@ impl JSGenericLowering {
         }
     }
 
-    pub unsafe fn LowerJSDefineKeyedOwnProperty(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_define_keyed_own_property(this: *mut Self, node: *mut Node) {
         let n = JSDefineKeyedOwnPropertyNode::new(node);
-        let p = n.Parameters();
+        let p = n.parameters();
         let frame_state = n.base.frame_state();
         let outer_state = frame_state.outer_frame_state();
-        if Node::opcode(outer_state) != IrOpcode::kFrameState {
-            Node::RemoveInput(n.base.base.op_arrow(), JSDefineKeyedOwnPropertyNode::FeedbackVectorIndex());
-            Node::InsertInput(
+        if !matches!(Node::opcode(outer_state), IrOpcodeValue::FrameState) {
+            Node::remove_input(n.base.base.arrow(), JSDefineKeyedOwnPropertyNode::feedback_vector_index());
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 4,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(PropertyAccess::feedback(p)) as isize,
                 ),
             );
-            Self::ReplaceWithBuiltinCall(this, node, builtin::DefineKeyedOwnICTrampoline);
+            Self::replace_with_builtin_call(this, node, builtin::DefineKeyedOwnICTrampoline);
         } else {
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 4,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(PropertyAccess::feedback(p)) as isize,
                 ),
             );
-            Self::ReplaceWithBuiltinCall(this, node, builtin::DefineKeyedOwnIC);
+            Self::replace_with_builtin_call(this, node, builtin::DefineKeyedOwnIC);
         }
     }
 
-    pub unsafe fn LowerJSSetNamedProperty(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_set_named_property(this: *mut Self, node: *mut Node) {
         let n = JSSetNamedPropertyNode::new(node);
-        let p = n.Parameters();
+        let p = n.parameters();
         let frame_state = n.base.frame_state();
         let outer_state = frame_state.outer_frame_state();
-        if !(*NamedAccess::feedback(p)).IsValid() {
-            Node::RemoveInput(n.base.base.op_arrow(), JSSetNamedPropertyNode::FeedbackVectorIndex());
-            Node::InsertInput(
+        if !(*NamedAccess::feedback(p)).is_valid() {
+            Node::remove_input(n.base.base.arrow(), JSSetNamedPropertyNode::feedback_vector_index());
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 1,
-                JSGraph::ConstantNoHole_ObjectRef(
+                JSGraph::constant_no_hole_object_ref(
                     Self::jsgraph(this),
                     NamedAccess::name(p).base.base,
                     Self::broker(this),
                 ),
             );
-            Self::ReplaceWithRuntimeCall(this, node, Runtime::kSetNamedProperty, -1);
-        } else if Node::opcode(outer_state) != IrOpcode::kFrameState {
-            Node::RemoveInput(n.base.base.op_arrow(), JSSetNamedPropertyNode::FeedbackVectorIndex());
-            Node::InsertInput(
+            Self::replace_with_runtime_call(this, node, FunctionId::SetNamedProperty, -1);
+        } else if !matches!(Node::opcode(outer_state), IrOpcodeValue::FrameState) {
+            Node::remove_input(n.base.base.arrow(), JSSetNamedPropertyNode::feedback_vector_index());
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 1,
-                JSGraph::ConstantNoHole_ObjectRef(
+                JSGraph::constant_no_hole_object_ref(
                     Self::jsgraph(this),
                     NamedAccess::name(p).base.base,
                     Self::broker(this),
                 ),
             );
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 3,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(NamedAccess::feedback(p)) as isize,
                 ),
@@ -1229,13 +1304,13 @@ impl JSGenericLowering {
             // the paths are controlled by feedback.
             // TODO(v8:12548): refactor SetNamedIC as a subclass of StoreIC, which can
             // be called here.
-            Self::ReplaceWithBuiltinCall(
+            Self::replace_with_builtin_call(
                 this,
                 node,
-                if ShouldUseMegamorphicAccessBuiltin(
+                if should_use_megamorphic_access_builtin(
                     NamedAccess::feedback(p),
                     OptionalRef::<NameRef>::new(),
-                    access_mode::kStore,
+                    AccessMode::Store,
                     Self::broker(this),
                 ) {
                     builtin::StoreICTrampoline_Megamorphic
@@ -1244,32 +1319,32 @@ impl JSGenericLowering {
                 },
             );
         } else {
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 1,
-                JSGraph::ConstantNoHole_ObjectRef(
+                JSGraph::constant_no_hole_object_ref(
                     Self::jsgraph(this),
                     NamedAccess::name(p).base.base,
                     Self::broker(this),
                 ),
             );
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 3,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(NamedAccess::feedback(p)) as isize,
                 ),
             );
-            Self::ReplaceWithBuiltinCall(
+            Self::replace_with_builtin_call(
                 this,
                 node,
-                if ShouldUseMegamorphicAccessBuiltin(
+                if should_use_megamorphic_access_builtin(
                     NamedAccess::feedback(p),
                     OptionalRef::<NameRef>::new(),
-                    access_mode::kStore,
+                    AccessMode::Store,
                     Self::broker(this),
                 ) {
                     builtin::StoreIC_Megamorphic
@@ -1280,1038 +1355,1051 @@ impl JSGenericLowering {
         }
     }
 
-    pub unsafe fn LowerJSDefineNamedOwnProperty(this: *mut Self, node: *mut Node) {
-        let flags = FrameStateFlagForCall(node);
+    pub unsafe fn lower_js_define_named_own_property(this: *mut Self, node: *mut Node) {
+        let flags = frame_state_flag_for_call(node);
         let n = JSDefineNamedOwnPropertyNode::new(node);
-        let p = n.Parameters();
+        let p = n.parameters();
         let frame_state = n.base.frame_state();
         let outer_state = frame_state.outer_frame_state();
-        if Node::opcode(outer_state) != IrOpcode::kFrameState {
-            Node::RemoveInput(n.base.base.op_arrow(), JSDefineNamedOwnPropertyNode::FeedbackVectorIndex());
-            Node::InsertInput(
+        if !matches!(Node::opcode(outer_state), IrOpcodeValue::FrameState) {
+            Node::remove_input(n.base.base.arrow(), JSDefineNamedOwnPropertyNode::feedback_vector_index());
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 1,
-                JSGraph::ConstantNoHole_ObjectRef(
+                JSGraph::constant_no_hole_object_ref(
                     Self::jsgraph(this),
                     DefineNamedOwnPropertyParameters::name(p).base.base,
                     Self::broker(this),
                 ),
             );
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 3,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(DefineNamedOwnPropertyParameters::feedback(p)) as isize,
                 ),
             );
             let callable: Callable = if DefineNamedOwnPropertyParameters::in_literal(p) {
-                CodeFactory::DefineNamedOwnInLiteralIC(Self::isolate(this))
+                CodeFactory::define_named_own_in_literal_ic(Self::isolate(this))
             } else {
-                CodeFactory::DefineNamedOwnIC(Self::isolate(this))
+                CodeFactory::define_named_own_ic(Self::isolate(this))
             };
-            Self::ReplaceWithBuiltinCall_Node_ptr_Callable_Flags_Flag_u32(this, node, callable, flags);
+            Self::replace_with_builtin_call_callable(this, node, callable, flags);
         } else {
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 1,
-                JSGraph::ConstantNoHole_ObjectRef(
+                JSGraph::constant_no_hole_object_ref(
                     Self::jsgraph(this),
                     DefineNamedOwnPropertyParameters::name(p).base.base,
                     Self::broker(this),
                 ),
             );
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 3,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(DefineNamedOwnPropertyParameters::feedback(p)) as isize,
                 ),
             );
             let callable: Callable = if DefineNamedOwnPropertyParameters::in_literal(p) {
-                CodeFactory::DefineNamedOwnInLiteralICInOptimizedCode(Self::isolate(this))
+                CodeFactory::define_named_own_in_literal_ic_in_optimized_code(Self::isolate(this))
             } else {
-                CodeFactory::DefineNamedOwnICInOptimizedCode(Self::isolate(this))
+                CodeFactory::define_named_own_ic_in_optimized_code(Self::isolate(this))
             };
-            Self::ReplaceWithBuiltinCall_Node_ptr_Callable_Flags_Flag_u32(this, node, callable, flags);
+            Self::replace_with_builtin_call_callable(this, node, callable, flags);
         }
     }
 
-    pub unsafe fn LowerJSStoreGlobal(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_store_global(this: *mut Self, node: *mut Node) {
         let n = JSStoreGlobalNode::new(node);
-        let p = n.Parameters();
+        let p = n.parameters();
         let frame_state = n.base.frame_state();
         let outer_state = frame_state.outer_frame_state();
-        if Node::opcode(outer_state) != IrOpcode::kFrameState {
-            Node::RemoveInput(n.base.base.op_arrow(), JSStoreGlobalNode::FeedbackVectorIndex());
-            Node::InsertInput(
+        if !matches!(Node::opcode(outer_state), IrOpcodeValue::FrameState) {
+            Node::remove_input(n.base.base.arrow(), JSStoreGlobalNode::feedback_vector_index());
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 0,
-                JSGraph::ConstantNoHole_ObjectRef(
+                JSGraph::constant_no_hole_object_ref(
                     Self::jsgraph(this),
                     StoreGlobalParameters::name(p).base.base,
                     Self::broker(this),
                 ),
             );
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 2,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(StoreGlobalParameters::feedback(p)) as isize,
                 ),
             );
-            Self::ReplaceWithBuiltinCall(this, node, builtin::StoreGlobalICTrampoline);
+            Self::replace_with_builtin_call(this, node, builtin::StoreGlobalICTrampoline);
         } else {
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 0,
-                JSGraph::ConstantNoHole_ObjectRef(
+                JSGraph::constant_no_hole_object_ref(
                     Self::jsgraph(this),
                     StoreGlobalParameters::name(p).base.base,
                     Self::broker(this),
                 ),
             );
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 2,
-                MachineGraph::TaggedIndexConstant(
+                MachineGraph::tagged_index_constant(
                     Self::jsgraph(this) as *mut MachineGraph,
                     FeedbackSource::index(StoreGlobalParameters::feedback(p)) as isize,
                 ),
             );
-            Self::ReplaceWithBuiltinCall(this, node, builtin::StoreGlobalIC);
+            Self::replace_with_builtin_call(this, node, builtin::StoreGlobalIC);
         }
     }
 
-    pub unsafe fn LowerJSDefineKeyedOwnPropertyInLiteral(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_define_keyed_own_property_in_literal(this: *mut Self, node: *mut Node) {
         let n = JSDefineKeyedOwnPropertyInLiteralNode::new(node);
-        let p = n.Parameters();
-        AdvancedReducer::RelaxControls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
-        Node::InsertInput(
+        let p = n.parameters();
+        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
+        Node::insert_input(
             node,
             Self::zone(this),
             5,
-            MachineGraph::TaggedIndexConstant(
+            MachineGraph::tagged_index_constant(
                 Self::jsgraph(this) as *mut MachineGraph,
                 FeedbackSource::index(FeedbackParameter::feedback(p)) as isize,
             ),
         );
-        Self::ReplaceWithRuntimeCall(this, node, Runtime::kDefineKeyedOwnPropertyInLiteral, -1);
+        Self::replace_with_runtime_call(this, node, FunctionId::DefineKeyedOwnPropertyInLiteral, -1);
     }
 
-    pub unsafe fn LowerJSStoreInArrayLiteral(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_store_in_array_literal(this: *mut Self, node: *mut Node) {
         let n = JSStoreInArrayLiteralNode::new(node);
-        let p = n.Parameters();
-        AdvancedReducer::RelaxControls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
-        Node::InsertInput(
+        let p = n.parameters();
+        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
+        Node::insert_input(
             node,
             Self::zone(this),
             3,
-            MachineGraph::TaggedIndexConstant(
+            MachineGraph::tagged_index_constant(
                 Self::jsgraph(this) as *mut MachineGraph,
                 FeedbackSource::index(FeedbackParameter::feedback(p)) as isize,
             ),
         );
-        Self::ReplaceWithBuiltinCall(this, node, builtin::StoreInArrayLiteralIC);
+        Self::replace_with_builtin_call(this, node, builtin::StoreInArrayLiteralIC);
     }
 
-    pub unsafe fn LowerJSDeleteProperty(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::DeleteProperty);
+    pub unsafe fn lower_js_delete_property(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::DeleteProperty);
     }
 
-    pub unsafe fn LowerJSGetSuperConstructor(this: *mut Self, node: *mut Node) {
-        let active_function = NodeProperties::GetValueInput(node, 0);
-        let mut effect = NodeProperties::GetEffectInput(node, 0);
-        let control = NodeProperties::GetControlInput(node, 0);
-        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+    pub unsafe fn lower_js_get_super_constructor(this: *mut Self, node: *mut Node) {
+        let active_function = NodeProperties::get_value_input(node, 0);
+        let mut effect = NodeProperties::get_effect_input(node, 0);
+        let control = NodeProperties::get_control_input(node, 0);
+        effect = TFGraph::new_node_node_node_operator_3(
             Self::graph(this),
-            SimplifiedOperatorBuilder::LoadField(
+            SimplifiedOperatorBuilder::load_field(
                 JSGraph::simplified(Self::jsgraph(this)),
-                &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                &AccessBuilder::for_map(
+                    WriteBarrierKind::MapWriteBarrier,
+                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                ),
             ),
             active_function,
             effect,
             control,
         );
         let function_map = effect;
-        AdvancedReducer::RelaxControls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
-        Node::ReplaceInput(node, 0, function_map);
-        Node::ReplaceInput(node, 1, effect);
-        Node::ReplaceInput(node, 2, control);
-        Node::TrimInputCount(node, 3);
-        NodeProperties::ChangeOp(
+        AdvancedReducer::relax_controls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
+        Node::replace_input(node, 0, function_map);
+        Node::replace_input(node, 1, effect);
+        Node::replace_input(node, 2, control);
+        Node::trim_input_count(node, 3);
+        NodeProperties::change_op(
             node,
-            SimplifiedOperatorBuilder::LoadField(
+            SimplifiedOperatorBuilder::load_field(
                 JSGraph::simplified(Self::jsgraph(this)),
-                &AccessBuilder::ForMapPrototype(),
+                &AccessBuilder::for_map_prototype(),
             ),
         );
     }
 
-    pub unsafe fn LowerJSFindNonDefaultConstructorOrConstruct(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::FindNonDefaultConstructorOrConstruct);
+    pub unsafe fn lower_js_find_non_default_constructor_or_construct(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::FindNonDefaultConstructorOrConstruct);
     }
 
-    pub unsafe fn LowerJSHasInPrototypeChain(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithRuntimeCall(this, node, Runtime::kHasInPrototypeChain, -1);
+    pub unsafe fn lower_js_has_in_prototype_chain(this: *mut Self, node: *mut Node) {
+        Self::replace_with_runtime_call(this, node, FunctionId::HasInPrototypeChain, -1);
     }
 
-    pub unsafe fn LowerJSOrdinaryHasInstance(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::OrdinaryHasInstance);
+    pub unsafe fn lower_js_ordinary_has_instance(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::OrdinaryHasInstance);
     }
 
-    pub unsafe fn LowerJSHasContextExtension(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_has_context_extension(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSLoadContextNoCell(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_load_context_no_cell(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSLoadContext(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_load_context(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSStoreContextNoCell(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_store_context_no_cell(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSStoreContext(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_store_context(this: *mut Self, node: *mut Node) {
         // Eliminated in context specialization.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSCreate(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::FastNewObject);
+    pub unsafe fn lower_js_create(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::FastNewObject);
     }
 
-    pub unsafe fn LowerJSCreateArguments(this: *mut Self, node: *mut Node) {
-        let type_ = *CreateArgumentsTypeOf(Node::op(node));
+    pub unsafe fn lower_js_create_arguments(this: *mut Self, node: *mut Node) {
+        let type_ = *create_arguments_type_of(Node::op(node));
         match type_ {
-            create_arguments_type::kMappedArguments => {
-                Self::ReplaceWithRuntimeCall(this, node, Runtime::kNewSloppyArguments, -1);
+            CreateArgumentsType::MappedArguments => {
+                Self::replace_with_runtime_call(this, node, FunctionId::NewSloppyArguments, -1);
             }
-            create_arguments_type::kUnmappedArguments => {
-                Self::ReplaceWithRuntimeCall(this, node, Runtime::kNewStrictArguments, -1);
+            CreateArgumentsType::UnmappedArguments => {
+                Self::replace_with_runtime_call(this, node, FunctionId::NewStrictArguments, -1);
             }
-            create_arguments_type::kRestParameter => {
-                Self::ReplaceWithRuntimeCall(this, node, Runtime::kNewRestParameter, -1);
+            CreateArgumentsType::RestParameter => {
+                Self::replace_with_runtime_call(this, node, FunctionId::NewRestParameter, -1);
             }
-            _ => {}
         }
     }
 
-    pub unsafe fn LowerJSCreateArray(this: *mut Self, node: *mut Node) {
-        let p = CreateArrayParametersOf(Node::op(node));
+    pub unsafe fn lower_js_create_array(this: *mut Self, node: *mut Node) {
+        let p = create_array_parameters_of(Node::op(node));
         let arity = CreateArrayParameters::arity(p) as i32;
         let interface_descriptor = ArrayConstructorDescriptor::new();
-        let call_descriptor = Linkage::GetStubCallDescriptor(
+        let call_descriptor = Linkage::get_stub_call_descriptor(
             Self::zone(this),
             &raw const interface_descriptor.base.base.base,
             arity.wrapping_add(1),
-            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NeedsFrameState),
             Operator::properties(Node::op(node)),
-            stub_call_mode::kCallCodeObject,
+            StubCallMode::CallCodeObject,
         );
         // If this fails, we might need to update the parameter reordering code
         // to ensure that the additional arguments passed via stack are pushed
         // between top of stack and JS arguments.
-        let stub_code = JSGraph::ArrayConstructorStubConstant(Self::jsgraph(this)).to_Node_ptr();
-        let stub_arity = MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, JSParameterCount(arity));
+        let stub_code = JSGraph::array_constructor_stub_constant(Self::jsgraph(this)).to_node_ptr();
+        let stub_arity =
+            MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, js_parameter_count(arity));
         let site = CreateArrayParameters::site(p);
         let type_info: *mut Node = if site.has_value() {
-            JSGraph::ConstantNoHole_ObjectRef(
-                Self::jsgraph(this),
-                site.compiler_value_const_e3572().base.base,
-                Self::broker(this),
-            )
+            JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), site.value().base.base, Self::broker(this))
         } else {
-            JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr()
+            JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr()
         };
-        let receiver = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
-        Node::InsertInput(node, Self::zone(this), 0, stub_code);
-        Node::InsertInput(node, Self::zone(this), 3, stub_arity);
-        Node::InsertInput(node, Self::zone(this), 4, type_info);
-        Node::InsertInput(node, Self::zone(this), 5, receiver);
-        NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
+        let receiver = JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr();
+        Node::insert_input(node, Self::zone(this), 0, stub_code);
+        Node::insert_input(node, Self::zone(this), 3, stub_arity);
+        Node::insert_input(node, Self::zone(this), 4, type_info);
+        Node::insert_input(node, Self::zone(this), 5, receiver);
+        NodeProperties::change_op(node, CommonOperatorBuilder::call(Self::common(this), call_descriptor));
     }
 
-    pub unsafe fn LowerJSCreateArrayIterator(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_create_array_iterator(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSCreateAsyncFunctionObject(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_create_async_function_object(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSCreateCollectionIterator(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_create_collection_iterator(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSCreateBoundFunction(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_create_bound_function(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSObjectIsArray(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_object_is_array(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSCreateObject(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::CreateObjectWithoutProperties);
+    pub unsafe fn lower_js_create_object(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::CreateObjectWithoutProperties);
     }
 
-    pub unsafe fn LowerJSCreateStringWrapper(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_create_string_wrapper(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSParseInt(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::ParseInt);
+    pub unsafe fn lower_js_parse_int(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::ParseInt);
     }
 
-    pub unsafe fn LowerJSRegExpTest(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::RegExpPrototypeTestFast);
+    pub unsafe fn lower_js_regexp_test(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::RegExpPrototypeTestFast);
     }
 
-    pub unsafe fn LowerJSCreateClosure(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_create_closure(this: *mut Self, node: *mut Node) {
         let n = JSCreateClosureNode::new(node);
         let shared_info = n.shared_info();
-        Node::InsertInput(
+        Node::insert_input(
             node,
             Self::zone(this),
             0,
-            JSGraph::ConstantNoHole_ObjectRef(Self::jsgraph(this), shared_info.base.base, Self::broker(this)),
+            JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), shared_info.base.base, Self::broker(this)),
         );
         // Preserve the control input so the call cannot float above a resumable
-        // loop's SwitchOnGeneratorState where its context input may be undefined.
+        // loop's switch_on_generator_state where its context input may be undefined.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin::FastNewClosure);
-        Self::ReplaceWithBuiltinCall_Node_ptr_Callable_Flags_Flag_u32_Flags_Property(
+        Self::replace_with_builtin_call_callable_with_properties(
             this,
             node,
             callable,
-            FrameStateFlagForCall(node),
-            op_or(Operator::kNoDeopt, Operator::kNoThrow),
+            frame_state_flag_for_call(node),
+            bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
         );
     }
 
-    pub unsafe fn LowerJSCreateFunctionContext(this: *mut Self, node: *mut Node) {
-        let parameters = CreateFunctionContextParametersOf(Node::op(node));
+    pub unsafe fn lower_js_create_function_context(this: *mut Self, node: *mut Node) {
+        let parameters = create_function_context_parameters_of(Node::op(node));
         let scope_info = (*parameters).scope_info();
         let slot_count = (*parameters).slot_count();
         let scope_type = (*parameters).scope_type();
-        let flags = FrameStateFlagForCall(node);
-        if slot_count <= ConstructorBuiltins::MaximumFunctionContextSlots() {
-            let callable = CodeFactory::FastNewFunctionContext(Self::isolate(this), scope_type);
-            Node::InsertInput(
+        let flags = frame_state_flag_for_call(node);
+        if slot_count <= ConstructorBuiltins::maximum_function_context_slots() {
+            let callable = CodeFactory::fast_new_function_context(Self::isolate(this), scope_type);
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 0,
-                JSGraph::ConstantNoHole_ObjectRef(Self::jsgraph(this), scope_info.base.base, Self::broker(this)),
+                JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), scope_info.base.base, Self::broker(this)),
             );
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 1,
-                MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, slot_count),
+                MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, slot_count),
             );
-            Self::ReplaceWithBuiltinCall_Node_ptr_Callable_Flags_Flag_u32(this, node, callable, flags);
+            Self::replace_with_builtin_call_callable(this, node, callable, flags);
         } else {
-            Node::InsertInput(
+            Node::insert_input(
                 node,
                 Self::zone(this),
                 0,
-                JSGraph::ConstantNoHole_ObjectRef(Self::jsgraph(this), scope_info.base.base, Self::broker(this)),
+                JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), scope_info.base.base, Self::broker(this)),
             );
-            Self::ReplaceWithRuntimeCall(this, node, Runtime::kNewFunctionContext, -1);
+            Self::replace_with_runtime_call(this, node, FunctionId::NewFunctionContext, -1);
         }
     }
 
-    pub unsafe fn LowerJSCreateGeneratorObject(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::CreateGeneratorObject);
+    pub unsafe fn lower_js_create_generator_object(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::CreateGeneratorObject);
     }
 
-    pub unsafe fn LowerJSCreateIterResultObject(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::CreateIterResultObject);
+    pub unsafe fn lower_js_create_iter_result_object(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::CreateIterResultObject);
     }
 
-    pub unsafe fn LowerJSCreateStringIterator(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_create_string_iterator(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSCreateKeyValueArray(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_create_key_value_array(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSCreatePromise(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_create_promise(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSCreateTypedArray(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::CreateTypedArray);
+    pub unsafe fn lower_js_create_typed_array(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::CreateTypedArray);
     }
 
-    pub unsafe fn LowerJSCreateLiteralArray(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_create_literal_array(this: *mut Self, node: *mut Node) {
         let n = JSCreateLiteralOpNode::new(node);
-        let p = n.Parameters();
-        Node::InsertInput(
+        let p = n.parameters();
+        Node::insert_input(
             node,
             Self::zone(this),
             1,
-            MachineGraph::TaggedIndexConstant(
+            MachineGraph::tagged_index_constant(
                 Self::jsgraph(this) as *mut MachineGraph,
                 FeedbackSource::index(CreateLiteralParameters::feedback(p)) as isize,
             ),
         );
-        Node::InsertInput(
+        Node::insert_input(
             node,
             Self::zone(this),
             2,
-            JSGraph::ConstantNoHole_ObjectRef(
+            JSGraph::constant_no_hole_object_ref(
                 Self::jsgraph(this),
                 CreateLiteralParameters::constant(p).base,
                 Self::broker(this),
             ),
         );
-        Node::InsertInput(
+        Node::insert_input(
             node,
             Self::zone(this),
             3,
-            JSGraph::SmiConstant(Self::jsgraph(this), CreateLiteralParameters::flags(p)),
+            JSGraph::smi_constant(Self::jsgraph(this), CreateLiteralParameters::flags(p)),
         );
         // Use the CreateShallowArrayLiteral builtin only for shallow boilerplates
         // without properties up to the number of elements that the stubs can handle.
-        if (CreateLiteralParameters::flags(p) & AggregateLiteral::kIsShallow as i32) != 0
-            && CreateLiteralParameters::length(p) < ConstructorBuiltins::kMaximumClonedShallowArrayElements
+        if (CreateLiteralParameters::flags(p) & AggregateLiteralFlags::IsShallow as i32) != 0
+            && CreateLiteralParameters::length(p) < ConstructorBuiltins::MAXIMUM_CLONED_SHALLOW_ARRAY_ELEMENTS
         {
-            Self::ReplaceWithBuiltinCall(this, node, builtin::CreateShallowArrayLiteral);
+            Self::replace_with_builtin_call(this, node, builtin::CreateShallowArrayLiteral);
         } else {
-            Self::ReplaceWithBuiltinCall(this, node, builtin::CreateArrayFromSlowBoilerplate);
+            Self::replace_with_builtin_call(this, node, builtin::CreateArrayFromSlowBoilerplate);
         }
     }
 
-    pub unsafe fn LowerJSGetTemplateObject(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_get_template_object(this: *mut Self, node: *mut Node) {
         let n = JSGetTemplateObjectNode::new(node);
-        let p = n.Parameters();
+        let p = n.parameters();
         let shared = GetTemplateObjectParameters::shared(p);
         let description = GetTemplateObjectParameters::description(p);
-        Node::InsertInput(
+        Node::insert_input(
             node,
             Self::zone(this),
             0,
-            JSGraph::ConstantNoHole_ObjectRef(Self::jsgraph(this), shared.base.base, Self::broker(this)),
+            JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), shared.base.base, Self::broker(this)),
         );
-        Node::InsertInput(
+        Node::insert_input(
             node,
             Self::zone(this),
             1,
-            JSGraph::ConstantNoHole_ObjectRef(Self::jsgraph(this), description.base.base, Self::broker(this)),
+            JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), description.base.base, Self::broker(this)),
         );
-        Node::InsertInput(
+        Node::insert_input(
             node,
             Self::zone(this),
             2,
-            MachineGraph::UintPtrConstant(
+            MachineGraph::uint_ptr_constant(
                 Self::jsgraph(this) as *mut MachineGraph,
                 FeedbackSource::index(GetTemplateObjectParameters::feedback(p)) as usize,
             ),
         );
-        Self::ReplaceWithBuiltinCall(this, node, builtin::GetTemplateObject);
+        Self::replace_with_builtin_call(this, node, builtin::GetTemplateObject);
     }
 
-    pub unsafe fn LowerJSCreateEmptyLiteralArray(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_create_empty_literal_array(this: *mut Self, node: *mut Node) {
         let n = JSCreateEmptyLiteralArrayNode::new(node);
-        let p = n.Parameters();
-        Node::InsertInput(
+        let p = n.parameters();
+        Node::insert_input(
             node,
             Self::zone(this),
             1,
-            MachineGraph::TaggedIndexConstant(
+            MachineGraph::tagged_index_constant(
                 Self::jsgraph(this) as *mut MachineGraph,
                 FeedbackSource::index(FeedbackParameter::feedback(p)) as isize,
             ),
         );
         // Preserve the control input so the call cannot float above a resumable
-        // loop's SwitchOnGeneratorState.
+        // loop's switch_on_generator_state.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin::CreateEmptyArrayLiteral);
-        Self::ReplaceWithBuiltinCall_Node_ptr_Callable_Flags_Flag_u32_Flags_Property(
+        Self::replace_with_builtin_call_callable_with_properties(
             this,
             node,
             callable,
-            FrameStateFlagForCall(node),
-            op_or(Operator::kNoDeopt, Operator::kNoThrow),
+            frame_state_flag_for_call(node),
+            bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
         );
     }
 
-    pub unsafe fn LowerJSCreateArrayFromIterable(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::IterableToListWithSymbolLookup);
+    pub unsafe fn lower_js_create_array_from_iterable(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::IterableToListWithSymbolLookup);
     }
 
-    pub unsafe fn LowerJSSetPrototypeProperties(this: *mut Self, node: *mut Node) {
-        let p = SetPrototypePropertiesParametersOf(Node::op(node));
-        let boilerplate_desc = JSGraph::HeapConstantNoHole(
+    pub unsafe fn lower_js_set_prototype_properties(this: *mut Self, node: *mut Node) {
+        let p = set_prototype_properties_parameters_of(Node::op(node));
+        let boilerplate_desc = JSGraph::heap_constant_no_hole(
             Self::jsgraph(this),
-            Handle::<HeapObject>::new_T_172::<ObjectBoilerplateDescription>(ObjectBoilerplateDescriptionRef::object(
+            Handle::<HeapObject>::from_handle::<ObjectBoilerplateDescription>(ObjectBoilerplateDescriptionRef::object(
                 &raw const p.constant,
             )),
         );
-        let feedback_array = JSGraph::HeapConstantNoHole(
+        let feedback_array = JSGraph::heap_constant_no_hole(
             Self::jsgraph(this),
-            Handle::<HeapObject>::new_T_172::<ClosureFeedbackCellArray>(
-                JSHeapBroker::compiler_CanonicalPersistentHandle_T_293_084a3::<ClosureFeedbackCellArray>(
-                    Self::broker(this),
-                    FeedbackVector::closure_feedback_cell_array(
-                        p.source.vector.internal_op_arrow_const_e867b().op_arrow(),
-                    ),
-                ),
-            ),
+            Handle::<HeapObject>::from_handle::<ClosureFeedbackCellArray>(JSHeapBroker::canonical_persistent_handle::<
+                ClosureFeedbackCellArray,
+            >(
+                Self::broker(this),
+                FeedbackVector::closure_feedback_cell_array(p.source.vector.arrow().arrow()),
+            )),
         );
-        let slot = JSGraph::SmiConstant(Self::jsgraph(this), FeedbackSource::index(&raw const p.source));
+        let slot = JSGraph::smi_constant(Self::jsgraph(this), FeedbackSource::index(&raw const p.source));
         // Shuffling inputs.
         // Before (from BytecodeGraphBuilder): {acc}
-        Node::InsertInput(node, Self::zone(this), 1, boilerplate_desc);
-        Node::InsertInput(node, Self::zone(this), 2, feedback_array);
-        Node::InsertInput(node, Self::zone(this), 3, slot);
+        Node::insert_input(node, Self::zone(this), 1, boilerplate_desc);
+        Node::insert_input(node, Self::zone(this), 2, feedback_array);
+        Node::insert_input(node, Self::zone(this), 3, slot);
         // After: {acc, boileplate, feedback_array, slot_idx}
-        Self::ReplaceWithRuntimeCall(this, node, Runtime::kSetPrototypeProperties, -1);
+        Self::replace_with_runtime_call(this, node, FunctionId::SetPrototypeProperties, -1);
     }
 
-    pub unsafe fn LowerJSCreateLiteralObject(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_create_literal_object(this: *mut Self, node: *mut Node) {
         let n = JSCreateLiteralOpNode::new(node);
-        let p = n.Parameters();
-        Node::InsertInput(
+        let p = n.parameters();
+        Node::insert_input(
             node,
             Self::zone(this),
             1,
-            MachineGraph::TaggedIndexConstant(
+            MachineGraph::tagged_index_constant(
                 Self::jsgraph(this) as *mut MachineGraph,
                 FeedbackSource::index(CreateLiteralParameters::feedback(p)) as isize,
             ),
         );
-        Node::InsertInput(
+        Node::insert_input(
             node,
             Self::zone(this),
             2,
-            JSGraph::ConstantNoHole_ObjectRef(
+            JSGraph::constant_no_hole_object_ref(
                 Self::jsgraph(this),
                 CreateLiteralParameters::constant(p).base,
                 Self::broker(this),
             ),
         );
-        Node::InsertInput(
+        Node::insert_input(
             node,
             Self::zone(this),
             3,
-            JSGraph::SmiConstant(Self::jsgraph(this), CreateLiteralParameters::flags(p)),
+            JSGraph::smi_constant(Self::jsgraph(this), CreateLiteralParameters::flags(p)),
         );
         // Use the CreateShallowObjectLiteratal builtin only for shallow boilerplates
         // without elements up to the number of properties that the stubs can handle.
-        if (CreateLiteralParameters::flags(p) & AggregateLiteral::kIsShallow as i32) != 0
-            && CreateLiteralParameters::length(p) <= ConstructorBuiltins::kMaximumClonedShallowObjectProperties
+        if (CreateLiteralParameters::flags(p) & AggregateLiteralFlags::IsShallow as i32) != 0
+            && CreateLiteralParameters::length(p) <= ConstructorBuiltins::MAXIMUM_CLONED_SHALLOW_OBJECT_PROPERTIES
         {
-            Self::ReplaceWithBuiltinCall(this, node, builtin::CreateShallowObjectLiteral);
+            Self::replace_with_builtin_call(this, node, builtin::CreateShallowObjectLiteral);
         } else {
-            Self::ReplaceWithBuiltinCall(this, node, builtin::CreateObjectFromSlowBoilerplate);
+            Self::replace_with_builtin_call(this, node, builtin::CreateObjectFromSlowBoilerplate);
         }
     }
 
-    pub unsafe fn LowerJSCloneObject(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_clone_object(this: *mut Self, node: *mut Node) {
         let n = JSCloneObjectNode::new(node);
-        let p = n.Parameters();
-        Node::InsertInput(
+        let p = n.parameters();
+        Node::insert_input(
             node,
             Self::zone(this),
             1,
-            JSGraph::SmiConstant(Self::jsgraph(this), CloneObjectParameters::flags(p)),
+            JSGraph::smi_constant(Self::jsgraph(this), CloneObjectParameters::flags(p)),
         );
-        Node::InsertInput(
+        Node::insert_input(
             node,
             Self::zone(this),
             2,
-            MachineGraph::TaggedIndexConstant(
+            MachineGraph::tagged_index_constant(
                 Self::jsgraph(this) as *mut MachineGraph,
                 FeedbackSource::index(CloneObjectParameters::feedback(p)) as isize,
             ),
         );
-        Self::ReplaceWithBuiltinCall(this, node, builtin::CloneObjectIC);
+        Self::replace_with_builtin_call(this, node, builtin::CloneObjectIC);
     }
 
-    pub unsafe fn LowerJSCreateEmptyLiteralObject(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithBuiltinCall(this, node, builtin::CreateEmptyLiteralObject);
+    pub unsafe fn lower_js_create_empty_literal_object(this: *mut Self, node: *mut Node) {
+        Self::replace_with_builtin_call(this, node, builtin::CreateEmptyLiteralObject);
     }
 
-    pub unsafe fn LowerJSCreateLiteralRegExp(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_create_literal_regexp(this: *mut Self, node: *mut Node) {
         let n = JSCreateLiteralOpNode::new(node);
-        let p = n.Parameters();
-        Node::InsertInput(
+        let p = n.parameters();
+        Node::insert_input(
             node,
             Self::zone(this),
             1,
-            MachineGraph::TaggedIndexConstant(
+            MachineGraph::tagged_index_constant(
                 Self::jsgraph(this) as *mut MachineGraph,
                 FeedbackSource::index(CreateLiteralParameters::feedback(p)) as isize,
             ),
         );
-        Node::InsertInput(
+        Node::insert_input(
             node,
             Self::zone(this),
             2,
-            JSGraph::ConstantNoHole_ObjectRef(
+            JSGraph::constant_no_hole_object_ref(
                 Self::jsgraph(this),
                 CreateLiteralParameters::constant(p).base,
                 Self::broker(this),
             ),
         );
-        Node::InsertInput(
+        Node::insert_input(
             node,
             Self::zone(this),
             3,
-            JSGraph::SmiConstant(Self::jsgraph(this), CreateLiteralParameters::flags(p)),
+            JSGraph::smi_constant(Self::jsgraph(this), CreateLiteralParameters::flags(p)),
         );
-        Self::ReplaceWithBuiltinCall(this, node, builtin::CreateRegExpLiteral);
+        Self::replace_with_builtin_call(this, node, builtin::CreateRegExpLiteral);
     }
 
-    pub unsafe fn LowerJSCreateCatchContext(this: *mut Self, node: *mut Node) {
-        let scope_info = ScopeInfoOf(Node::op(node));
-        Node::InsertInput(
+    pub unsafe fn lower_js_create_catch_context(this: *mut Self, node: *mut Node) {
+        let scope_info = scope_info_of(Node::op(node));
+        Node::insert_input(
             node,
             Self::zone(this),
             1,
-            JSGraph::ConstantNoHole_ObjectRef(Self::jsgraph(this), scope_info.base.base, Self::broker(this)),
+            JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), scope_info.base.base, Self::broker(this)),
         );
-        Self::ReplaceWithRuntimeCall(this, node, Runtime::kPushCatchContext, -1);
+        Self::replace_with_runtime_call(this, node, FunctionId::PushCatchContext, -1);
     }
 
-    pub unsafe fn LowerJSCreateWithContext(this: *mut Self, node: *mut Node) {
-        let scope_info = ScopeInfoOf(Node::op(node));
-        Node::InsertInput(
+    pub unsafe fn lower_js_create_with_context(this: *mut Self, node: *mut Node) {
+        let scope_info = scope_info_of(Node::op(node));
+        Node::insert_input(
             node,
             Self::zone(this),
             1,
-            JSGraph::ConstantNoHole_ObjectRef(Self::jsgraph(this), scope_info.base.base, Self::broker(this)),
+            JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), scope_info.base.base, Self::broker(this)),
         );
-        Self::ReplaceWithRuntimeCall(this, node, Runtime::kPushWithContext, -1);
+        Self::replace_with_runtime_call(this, node, FunctionId::PushWithContext, -1);
     }
 
-    pub unsafe fn LowerJSCreateBlockContext(this: *mut Self, node: *mut Node) {
-        let scope_info = ScopeInfoOf(Node::op(node));
-        Node::InsertInput(
+    pub unsafe fn lower_js_create_block_context(this: *mut Self, node: *mut Node) {
+        let scope_info = scope_info_of(Node::op(node));
+        Node::insert_input(
             node,
             Self::zone(this),
             0,
-            JSGraph::ConstantNoHole_ObjectRef(Self::jsgraph(this), scope_info.base.base, Self::broker(this)),
+            JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), scope_info.base.base, Self::broker(this)),
         );
-        Self::ReplaceWithRuntimeCall(this, node, Runtime::kPushBlockContext, -1);
+        Self::replace_with_runtime_call(this, node, FunctionId::PushBlockContext, -1);
     }
 
     /// TODO(jgruber,v8:8888): Should this collect feedback?
-    pub unsafe fn LowerJSConstructForwardVarargs(this: *mut Self, node: *mut Node) {
-        let p = *ConstructForwardVarargsParametersOf(Node::op(node));
+    pub unsafe fn lower_js_construct_forward_varargs(this: *mut Self, node: *mut Node) {
+        let p = *construct_forward_varargs_parameters_of(Node::op(node));
         let arg_count = p.arity().wrapping_sub(2) as i32;
-        let flags = FrameStateFlagForCall(node);
-        let callable = CodeFactory::ConstructForwardVarargs(Self::isolate(this));
+        let flags = frame_state_flag_for_call(node);
+        let callable = CodeFactory::construct_forward_varargs(Self::isolate(this));
         // If this fails, we might need to update the parameter reordering code
         // to ensure that the additional arguments passed via stack are pushed
         // between top of stack and JS arguments.
-        let call_descriptor = Linkage::GetStubCallDescriptor(
+        let call_descriptor = Linkage::get_stub_call_descriptor(
             Self::zone(this),
             &callable.descriptor(),
             arg_count.wrapping_add(1),
             flags,
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
-            stub_call_mode::kCallCodeObject,
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+            StubCallMode::CallCodeObject,
         );
-        let stub_code =
-            JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle::<HeapObject>::new_T_172::<Code>(callable.code()));
+        let stub_code = JSGraph::heap_constant_no_hole(
+            Self::jsgraph(this),
+            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
+        );
         let stub_arity =
-            MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, JSParameterCount(arg_count));
-        let start_index = MachineGraph::Uint32Constant(Self::jsgraph(this) as *mut MachineGraph, p.start_index());
-        let receiver = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
-        Node::InsertInput(node, Self::zone(this), 0, stub_code);
-        Node::InsertInput(node, Self::zone(this), 3, stub_arity);
-        Node::InsertInput(node, Self::zone(this), 4, start_index);
-        Node::InsertInput(node, Self::zone(this), 5, receiver);
-        NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
+            MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, js_parameter_count(arg_count));
+        let start_index = MachineGraph::uint32_constant(Self::jsgraph(this) as *mut MachineGraph, p.start_index());
+        let receiver = JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr();
+        Node::insert_input(node, Self::zone(this), 0, stub_code);
+        Node::insert_input(node, Self::zone(this), 3, stub_arity);
+        Node::insert_input(node, Self::zone(this), 4, start_index);
+        Node::insert_input(node, Self::zone(this), 5, receiver);
+        NodeProperties::change_op(node, CommonOperatorBuilder::call(Self::common(this), call_descriptor));
     }
 
-    pub unsafe fn LowerJSConstructForwardAllArgs(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_construct_forward_all_args(this: *mut Self, node: *mut Node) {
         // Inlined JSConstructForwardAllArgs are reduced earlier in the pipeline in
         // JSCallReducer.
-        let n = JSConstructNodeBase::<1003>::compiler_new_Node_ptr_a5509(node);
+        let n = JSConstructNodeBaseVtable::<1003>::new(node);
         // Call a builtin for forwarding the arguments of non-inlined (i.e. outermost)
         // frames.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin::ConstructForwardAllArgs);
-        let call_descriptor = Linkage::GetStubCallDescriptor(
+        let call_descriptor = Linkage::get_stub_call_descriptor(
             Self::zone(this),
             &callable.descriptor(),
             0,
-            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
-            stub_call_mode::kCallCodeObject,
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NeedsFrameState),
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+            StubCallMode::CallCodeObject,
         );
-        let stub_code =
-            JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle::<HeapObject>::new_T_172::<Code>(callable.code()));
+        let stub_code = JSGraph::heap_constant_no_hole(
+            Self::jsgraph(this),
+            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
+        );
         // Shuffling inputs.
         // Before: {target, new target, feedback vector}
-        Node::RemoveInput(node, JSCallOrConstructNode::FeedbackVectorIndex(&raw const n.base));
-        Node::InsertInput(node, Self::zone(this), 0, stub_code);
+        Node::remove_input(node, JSCallOrConstructNode::feedback_vector_index(&raw const n.base));
+        Node::insert_input(node, Self::zone(this), 0, stub_code);
         // After: {code, target, new target}
-        NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
+        NodeProperties::change_op(node, CommonOperatorBuilder::call(Self::common(this), call_descriptor));
     }
 
-    pub unsafe fn LowerJSConstruct(this: *mut Self, node: *mut Node) {
-        let n = JSConstructNodeBase::<1004>::compiler_new_Node_ptr_98690(node);
-        let p = JSConstructNodeBase::<1004>::Parameters(&raw const n);
+    pub unsafe fn lower_js_construct(this: *mut Self, node: *mut Node) {
+        let n = JSConstructNodeBaseVtable::<1004>::new(node);
+        let p = JSConstructNodeBaseVtable::<1004>::parameters(&raw const n);
         let arg_count = ConstructParameters::arity_without_implicit_args(p);
-        let flags = FrameStateFlagForCall(node);
-        let stack_argument_count = arg_count.wrapping_add(JSGenericLowering_LowerJSConstruct_kReceiver);
+        let flags = frame_state_flag_for_call(node);
+        let stack_argument_count = arg_count.wrapping_add(LOWER_JS_CONSTRUCT_RECEIVER);
         let callable = Builtins::CallableFor(Self::isolate(this), builtin::Construct);
-        let call_descriptor = Linkage::GetStubCallDescriptor(
+        let call_descriptor = Linkage::get_stub_call_descriptor(
             Self::zone(this),
             &callable.descriptor(),
             stack_argument_count,
             flags,
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
-            stub_call_mode::kCallCodeObject,
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+            StubCallMode::CallCodeObject,
         );
-        let stub_code =
-            JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle::<HeapObject>::new_T_172::<Code>(callable.code()));
+        let stub_code = JSGraph::heap_constant_no_hole(
+            Self::jsgraph(this),
+            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
+        );
         let stub_arity =
-            MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, JSParameterCount(arg_count));
-        let receiver = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
-        Node::RemoveInput(node, JSCallOrConstructNode::FeedbackVectorIndex(&raw const n.base));
-        Node::InsertInput(node, Self::zone(this), 0, stub_code);
-        Node::InsertInput(node, Self::zone(this), 3, stub_arity);
-        Node::InsertInput(node, Self::zone(this), 4, receiver);
+            MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, js_parameter_count(arg_count));
+        let receiver = JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr();
+        Node::remove_input(node, JSCallOrConstructNode::feedback_vector_index(&raw const n.base));
+        Node::insert_input(node, Self::zone(this), 0, stub_code);
+        Node::insert_input(node, Self::zone(this), 3, stub_arity);
+        Node::insert_input(node, Self::zone(this), 4, receiver);
         // After: {code, target, new_target, arity, receiver, ...args}.
 
-        NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
+        NodeProperties::change_op(node, CommonOperatorBuilder::call(Self::common(this), call_descriptor));
     }
 }
 
-pub const JSGenericLowering_LowerJSConstruct_kReceiver: i32 = 1;
+pub const LOWER_JS_CONSTRUCT_RECEIVER: i32 = 1;
 
 impl JSGenericLowering {
-    pub unsafe fn LowerJSConstructWithArrayLike(this: *mut Self, node: *mut Node) {
-        let n = JSConstructNodeBase::<1005>::compiler_new_Node_ptr_e9986(node);
-        let p = JSConstructNodeBase::<1005>::Parameters(&raw const n);
-        let flags = FrameStateFlagForCall(node);
+    pub unsafe fn lower_js_construct_with_array_like(this: *mut Self, node: *mut Node) {
+        let n = JSConstructNodeBaseVtable::<1005>::new(node);
+        let p = JSConstructNodeBaseVtable::<1005>::parameters(&raw const n);
+        let flags = frame_state_flag_for_call(node);
         let arg_count = ConstructParameters::arity_without_implicit_args(p);
-        let stack_argument_count = arg_count
-            .wrapping_sub(JSGenericLowering_LowerJSConstructWithArrayLike_kArgumentList)
-            .wrapping_add(JSGenericLowering_LowerJSConstructWithArrayLike_kReceiver);
+        let stack_argument_count =
+            arg_count.wrapping_sub(ARGUMENT_LIST).wrapping_add(LOWER_JS_CONSTRUCT_WITH_ARRAY_LIKE_RECEIVER);
         let callable = Builtins::CallableFor(Self::isolate(this), builtin::ConstructWithArrayLike);
         // If this fails, we might need to update the parameter reordering code
         // to ensure that the additional arguments passed via stack are pushed
         // between top of stack and JS arguments.
-        let call_descriptor = Linkage::GetStubCallDescriptor(
+        let call_descriptor = Linkage::get_stub_call_descriptor(
             Self::zone(this),
             &callable.descriptor(),
             stack_argument_count,
             flags,
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
-            stub_call_mode::kCallCodeObject,
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+            StubCallMode::CallCodeObject,
         );
-        let stub_code =
-            JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle::<HeapObject>::new_T_172::<Code>(callable.code()));
-        let receiver = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
-        Node::RemoveInput(node, JSCallOrConstructNode::FeedbackVectorIndex(&raw const n.base));
-        Node::InsertInput(node, Self::zone(this), 0, stub_code);
-        Node::InsertInput(node, Self::zone(this), 4, receiver);
+        let stub_code = JSGraph::heap_constant_no_hole(
+            Self::jsgraph(this),
+            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
+        );
+        let receiver = JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr();
+        Node::remove_input(node, JSCallOrConstructNode::feedback_vector_index(&raw const n.base));
+        Node::insert_input(node, Self::zone(this), 0, stub_code);
+        Node::insert_input(node, Self::zone(this), 4, receiver);
         // After: {code, target, new_target, arguments_list, receiver}.
 
-        NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
+        NodeProperties::change_op(node, CommonOperatorBuilder::call(Self::common(this), call_descriptor));
     }
 }
 
-pub const JSGenericLowering_LowerJSConstructWithArrayLike_kReceiver: i32 = 1;
+pub const LOWER_JS_CONSTRUCT_WITH_ARRAY_LIKE_RECEIVER: i32 = 1;
 
-pub const JSGenericLowering_LowerJSConstructWithArrayLike_kArgumentList: i32 = 1;
+pub const ARGUMENT_LIST: i32 = 1;
 
 impl JSGenericLowering {
-    pub unsafe fn LowerJSConstructWithSpread(this: *mut Self, node: *mut Node) {
-        let n = JSConstructNodeBase::<1006>::compiler_new_Node_ptr_e2dc7(node);
-        let p = JSConstructNodeBase::<1006>::Parameters(&raw const n);
+    pub unsafe fn lower_js_construct_with_spread(this: *mut Self, node: *mut Node) {
+        let n = JSConstructNodeBaseVtable::<1006>::new(node);
+        let p = JSConstructNodeBaseVtable::<1006>::parameters(&raw const n);
         let arg_count = ConstructParameters::arity_without_implicit_args(p);
-        let flags = FrameStateFlagForCall(node);
-        let stack_argument_count = arg_count
-            .wrapping_add(JSGenericLowering_LowerJSConstructWithSpread_kReceiver)
-            .wrapping_sub(JSGenericLowering_LowerJSConstructWithSpread_kTheSpread);
-        let callable = CodeFactory::ConstructWithSpread(Self::isolate(this));
+        let flags = frame_state_flag_for_call(node);
+        let stack_argument_count =
+            arg_count.wrapping_add(LOWER_JS_CONSTRUCT_WITH_SPREAD_RECEIVER).wrapping_sub(THE_SPREAD);
+        let callable = CodeFactory::construct_with_spread(Self::isolate(this));
         // If this fails, we might need to update the parameter reordering code
         // to ensure that the additional arguments passed via stack are pushed
         // between top of stack and JS arguments.
-        let call_descriptor = Linkage::GetStubCallDescriptor(
+        let call_descriptor = Linkage::get_stub_call_descriptor(
             Self::zone(this),
             &callable.descriptor(),
             stack_argument_count,
             flags,
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
-            stub_call_mode::kCallCodeObject,
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+            StubCallMode::CallCodeObject,
         );
-        let stub_code =
-            JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle::<HeapObject>::new_T_172::<Code>(callable.code()));
+        let stub_code = JSGraph::heap_constant_no_hole(
+            Self::jsgraph(this),
+            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
+        );
         // We pass the spread in a register, not on the stack.
-        let stub_arity = MachineGraph::Int32Constant(
+        let stub_arity = MachineGraph::int32_constant(
             Self::jsgraph(this) as *mut MachineGraph,
-            JSParameterCount(arg_count.wrapping_sub(JSGenericLowering_LowerJSConstructWithSpread_kTheSpread)),
+            js_parameter_count(arg_count.wrapping_sub(THE_SPREAD)),
         );
-        let receiver = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
-        Node::RemoveInput(node, JSCallOrConstructNode::FeedbackVectorIndex(&raw const n.base));
-        let spread = Node::RemoveInput(node, JSCallOrConstructNode::LastArgumentIndex(&raw const n.base));
-        Node::InsertInput(node, Self::zone(this), 0, stub_code);
-        Node::InsertInput(node, Self::zone(this), 3, stub_arity);
-        Node::InsertInput(node, Self::zone(this), 4, spread);
-        Node::InsertInput(node, Self::zone(this), 5, receiver);
+        let receiver = JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr();
+        Node::remove_input(node, JSCallOrConstructNode::feedback_vector_index(&raw const n.base));
+        let spread = Node::remove_input(node, JSCallOrConstructNode::last_argument_index(&raw const n.base));
+        Node::insert_input(node, Self::zone(this), 0, stub_code);
+        Node::insert_input(node, Self::zone(this), 3, stub_arity);
+        Node::insert_input(node, Self::zone(this), 4, spread);
+        Node::insert_input(node, Self::zone(this), 5, receiver);
         // After: {code, target, new_target, arity, spread, receiver, ...args}.
 
-        NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
+        NodeProperties::change_op(node, CommonOperatorBuilder::call(Self::common(this), call_descriptor));
     }
 }
 
-pub const JSGenericLowering_LowerJSConstructWithSpread_kReceiver: i32 = 1;
+pub const LOWER_JS_CONSTRUCT_WITH_SPREAD_RECEIVER: i32 = 1;
 
 /// Included in `arg_count`.
-pub const JSGenericLowering_LowerJSConstructWithSpread_kTheSpread: i32 = 1;
+pub const THE_SPREAD: i32 = 1;
 
 impl JSGenericLowering {
-    pub unsafe fn LowerJSCallForwardVarargs(this: *mut Self, node: *mut Node) {
-        let p = *CallForwardVarargsParametersOf(Node::op(node));
+    pub unsafe fn lower_js_call_forward_varargs(this: *mut Self, node: *mut Node) {
+        let p = *call_forward_varargs_parameters_of(Node::op(node));
         let arg_count = p.arity().wrapping_sub(2) as i32;
-        let flags = FrameStateFlagForCall(node);
-        let callable = CodeFactory::CallForwardVarargs(Self::isolate(this));
-        let call_descriptor = Linkage::GetStubCallDescriptor(
+        let flags = frame_state_flag_for_call(node);
+        let callable = CodeFactory::call_forward_varargs(Self::isolate(this));
+        let call_descriptor = Linkage::get_stub_call_descriptor(
             Self::zone(this),
             &callable.descriptor(),
             arg_count.wrapping_add(1),
             flags,
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
-            stub_call_mode::kCallCodeObject,
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+            StubCallMode::CallCodeObject,
         );
-        let stub_code =
-            JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle::<HeapObject>::new_T_172::<Code>(callable.code()));
+        let stub_code = JSGraph::heap_constant_no_hole(
+            Self::jsgraph(this),
+            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
+        );
         let stub_arity =
-            MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, JSParameterCount(arg_count));
-        let start_index = MachineGraph::Uint32Constant(Self::jsgraph(this) as *mut MachineGraph, p.start_index());
-        Node::InsertInput(node, Self::zone(this), 0, stub_code);
-        Node::InsertInput(node, Self::zone(this), 2, stub_arity);
-        Node::InsertInput(node, Self::zone(this), 3, start_index);
-        NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
+            MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, js_parameter_count(arg_count));
+        let start_index = MachineGraph::uint32_constant(Self::jsgraph(this) as *mut MachineGraph, p.start_index());
+        Node::insert_input(node, Self::zone(this), 0, stub_code);
+        Node::insert_input(node, Self::zone(this), 2, stub_arity);
+        Node::insert_input(node, Self::zone(this), 3, start_index);
+        NodeProperties::change_op(node, CommonOperatorBuilder::call(Self::common(this), call_descriptor));
     }
 
-    pub unsafe fn LowerJSCall(this: *mut Self, node: *mut Node) {
-        let n = JSCallNodeBase::<997>::compiler_new_Node_ptr_08751(node);
-        let p = JSCallNodeBase::<997>::Parameters(&raw const n);
+    pub unsafe fn lower_js_call(this: *mut Self, node: *mut Node) {
+        let n = JSCallNodeBaseVtable::<997>::new(node);
+        let p = JSCallNodeBaseVtable::<997>::parameters(&raw const n);
         let arg_count = CallParameters::arity_without_implicit_args(p);
         let mode = CallParameters::convert_mode(p);
-        Node::RemoveInput(node, JSCallOrConstructNode::FeedbackVectorIndex(&raw const n.base));
-        let callable = CodeFactory::Call(Self::isolate(this), mode);
-        let flags = FrameStateFlagForCall(node);
-        let call_descriptor = Linkage::GetStubCallDescriptor(
+        Node::remove_input(node, JSCallOrConstructNode::feedback_vector_index(&raw const n.base));
+        let callable = CodeFactory::call(Self::isolate(this), mode);
+        let flags = frame_state_flag_for_call(node);
+        let call_descriptor = Linkage::get_stub_call_descriptor(
             Self::zone(this),
             &callable.descriptor(),
             arg_count.wrapping_add(1),
             flags,
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
-            stub_call_mode::kCallCodeObject,
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+            StubCallMode::CallCodeObject,
         );
-        let stub_code =
-            JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle::<HeapObject>::new_T_172::<Code>(callable.code()));
+        let stub_code = JSGraph::heap_constant_no_hole(
+            Self::jsgraph(this),
+            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
+        );
         let stub_arity =
-            MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, JSParameterCount(arg_count));
-        Node::InsertInput(node, Self::zone(this), 0, stub_code);
-        Node::InsertInput(node, Self::zone(this), 2, stub_arity);
-        NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
+            MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, js_parameter_count(arg_count));
+        Node::insert_input(node, Self::zone(this), 0, stub_code);
+        Node::insert_input(node, Self::zone(this), 2, stub_arity);
+        NodeProperties::change_op(node, CommonOperatorBuilder::call(Self::common(this), call_descriptor));
     }
 
-    pub unsafe fn LowerJSCallWithArrayLike(this: *mut Self, node: *mut Node) {
-        let n = JSCallNodeBase::<999>::compiler_new_Node_ptr_3024e(node);
-        let p = JSCallNodeBase::<999>::Parameters(&raw const n);
+    pub unsafe fn lower_js_call_with_array_like(this: *mut Self, node: *mut Node) {
+        let n = JSCallNodeBaseVtable::<999>::new(node);
+        let p = JSCallNodeBaseVtable::<999>::parameters(&raw const n);
         let arg_count = CallParameters::arity_without_implicit_args(p);
-        let flags = FrameStateFlagForCall(node);
-        let stack_argument_count = arg_count
-            .wrapping_sub(JSGenericLowering_LowerJSCallWithArrayLike_kArgumentsList)
-            .wrapping_add(JSGenericLowering_LowerJSCallWithArrayLike_kReceiver);
-        let callable = CodeFactory::CallWithArrayLike(Self::isolate(this));
-        let call_descriptor = Linkage::GetStubCallDescriptor(
+        let flags = frame_state_flag_for_call(node);
+        let stack_argument_count =
+            arg_count.wrapping_sub(ARGUMENTS_LIST).wrapping_add(LOWER_JS_CALL_WITH_ARRAY_LIKE_RECEIVER);
+        let callable = CodeFactory::call_with_array_like(Self::isolate(this));
+        let call_descriptor = Linkage::get_stub_call_descriptor(
             Self::zone(this),
             &callable.descriptor(),
             stack_argument_count,
             flags,
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
-            stub_call_mode::kCallCodeObject,
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+            StubCallMode::CallCodeObject,
         );
-        let stub_code =
-            JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle::<HeapObject>::new_T_172::<Code>(callable.code()));
-        let receiver = JSCallNodeBase::<999>::receiver(&raw const n).to_Node_ptr();
-        let arguments_list = JSCallOrConstructNode::Argument(&raw const n.base, 0).to_Node_ptr();
+        let stub_code = JSGraph::heap_constant_no_hole(
+            Self::jsgraph(this),
+            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
+        );
+        let receiver = JSCallNodeBaseVtable::<999>::receiver(&raw const n).to_node_ptr();
+        let arguments_list = JSCallOrConstructNode::argument(&raw const n.base, 0).to_node_ptr();
         // Shuffling inputs.
         // Before: {target, receiver, arguments_list, vector}.
 
-        Node::RemoveInput(node, JSCallOrConstructNode::FeedbackVectorIndex(&raw const n.base));
-        Node::InsertInput(node, Self::zone(this), 0, stub_code);
-        Node::ReplaceInput(node, 2, arguments_list);
-        Node::ReplaceInput(node, 3, receiver);
+        Node::remove_input(node, JSCallOrConstructNode::feedback_vector_index(&raw const n.base));
+        Node::insert_input(node, Self::zone(this), 0, stub_code);
+        Node::replace_input(node, 2, arguments_list);
+        Node::replace_input(node, 3, receiver);
         // After: {code, target, arguments_list, receiver}.
 
-        NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
+        NodeProperties::change_op(node, CommonOperatorBuilder::call(Self::common(this), call_descriptor));
     }
 }
 
-pub const JSGenericLowering_LowerJSCallWithArrayLike_kArgumentsList: i32 = 1;
+pub const ARGUMENTS_LIST: i32 = 1;
 
-pub const JSGenericLowering_LowerJSCallWithArrayLike_kReceiver: i32 = 1;
+pub const LOWER_JS_CALL_WITH_ARRAY_LIKE_RECEIVER: i32 = 1;
 
 impl JSGenericLowering {
-    pub unsafe fn LowerJSCallWithSpread(this: *mut Self, node: *mut Node) {
-        let n = JSCallNodeBase::<1000>::compiler_new_Node_ptr_f0610(node);
-        let p = JSCallNodeBase::<1000>::Parameters(&raw const n);
+    pub unsafe fn lower_js_call_with_spread(this: *mut Self, node: *mut Node) {
+        let n = JSCallNodeBaseVtable::<1000>::new(node);
+        let p = JSCallNodeBaseVtable::<1000>::parameters(&raw const n);
         let arg_count = CallParameters::arity_without_implicit_args(p);
-        let flags = FrameStateFlagForCall(node);
+        let flags = frame_state_flag_for_call(node);
         let stack_argument_count = arg_count
-            .wrapping_sub(JSGenericLowering_LowerJSCallWithSpread_kTheSpread)
-            .wrapping_add(JSGenericLowering_LowerJSCallWithSpread_kReceiver);
-        let callable = CodeFactory::CallWithSpread(Self::isolate(this));
+            .wrapping_sub(LOWER_JS_CALL_WITH_SPREAD_THE_SPREAD)
+            .wrapping_add(LOWER_JS_CALL_WITH_SPREAD_RECEIVER);
+        let callable = CodeFactory::call_with_spread(Self::isolate(this));
         // If this fails, we might need to update the parameter reordering code
         // to ensure that the additional arguments passed via stack are pushed
         // between top of stack and JS arguments.
-        let call_descriptor = Linkage::GetStubCallDescriptor(
+        let call_descriptor = Linkage::get_stub_call_descriptor(
             Self::zone(this),
             &callable.descriptor(),
             stack_argument_count,
             flags,
-            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
-            stub_call_mode::kCallCodeObject,
+            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+            StubCallMode::CallCodeObject,
         );
-        let stub_code =
-            JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle::<HeapObject>::new_T_172::<Code>(callable.code()));
+        let stub_code = JSGraph::heap_constant_no_hole(
+            Self::jsgraph(this),
+            Handle::<HeapObject>::from_handle::<Code>(callable.code()),
+        );
         // We pass the spread in a register, not on the stack.
-        let stub_arity = MachineGraph::Int32Constant(
+        let stub_arity = MachineGraph::int32_constant(
             Self::jsgraph(this) as *mut MachineGraph,
-            JSParameterCount(arg_count.wrapping_sub(JSGenericLowering_LowerJSCallWithSpread_kTheSpread)),
+            js_parameter_count(arg_count.wrapping_sub(LOWER_JS_CALL_WITH_SPREAD_THE_SPREAD)),
         );
         // Shuffling inputs.
         // Before: {target, receiver, ...args, spread, vector}.
 
-        Node::RemoveInput(node, JSCallOrConstructNode::FeedbackVectorIndex(&raw const n.base));
-        let spread = Node::RemoveInput(node, JSCallOrConstructNode::LastArgumentIndex(&raw const n.base));
-        Node::InsertInput(node, Self::zone(this), 0, stub_code);
-        Node::InsertInput(node, Self::zone(this), 2, stub_arity);
-        Node::InsertInput(node, Self::zone(this), 3, spread);
+        Node::remove_input(node, JSCallOrConstructNode::feedback_vector_index(&raw const n.base));
+        let spread = Node::remove_input(node, JSCallOrConstructNode::last_argument_index(&raw const n.base));
+        Node::insert_input(node, Self::zone(this), 0, stub_code);
+        Node::insert_input(node, Self::zone(this), 2, stub_arity);
+        Node::insert_input(node, Self::zone(this), 3, spread);
         // After: {code, target, arity, spread, receiver, ...args}.
 
-        NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
+        NodeProperties::change_op(node, CommonOperatorBuilder::call(Self::common(this), call_descriptor));
     }
 }
 
-pub const JSGenericLowering_LowerJSCallWithSpread_kReceiver: i32 = 1;
+pub const LOWER_JS_CALL_WITH_SPREAD_RECEIVER: i32 = 1;
 
-pub const JSGenericLowering_LowerJSCallWithSpread_kTheSpread: i32 = 1;
+pub const LOWER_JS_CALL_WITH_SPREAD_THE_SPREAD: i32 = 1;
 
 impl JSGenericLowering {
-    pub unsafe fn LowerJSCallRuntime(this: *mut Self, node: *mut Node) {
-        let p = CallRuntimeParametersOf(Node::op(node));
-        Self::ReplaceWithRuntimeCall(this, node, (*p).id(), (*p).arity() as i32);
+    pub unsafe fn lower_js_call_runtime(this: *mut Self, node: *mut Node) {
+        let p = call_runtime_parameters_of(Node::op(node));
+        Self::replace_with_runtime_call(this, node, (*p).id(), (*p).arity() as i32);
     }
 
     /// Will be lowered in SimplifiedLowering.
-    pub unsafe fn LowerJSWasmCall(this: *mut Self, node: *mut Node) {}
+    pub unsafe fn lower_js_wasm_call(this: *mut Self, node: *mut Node) {}
 
-    pub unsafe fn LowerJSForInPrepare(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_for_in_prepare(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSForInNext(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_for_in_next(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSForOfNext(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_for_of_next(this: *mut Self, node: *mut Node) {
         let n = JSForOfNextNode::new(node);
-        let p = n.Parameters();
-        let call_slot = JSGraph::SmiConstant(Self::jsgraph(this), (*ForOfNextParameters::callFeedback(p)).slot.ToInt());
-        Node::InsertInput(node, Self::zone(this), 3, call_slot);
-        Self::ReplaceWithBuiltinCall(this, node, builtin::ForOfNext);
+        let p = n.parameters();
+        let call_slot =
+            JSGraph::smi_constant(Self::jsgraph(this), (*ForOfNextParameters::call_feedback(p)).slot.to_int());
+        Node::insert_input(node, Self::zone(this), 3, call_slot);
+        Self::replace_with_builtin_call(this, node, builtin::ForOfNext);
     }
 
-    pub unsafe fn LowerJSLoadMessage(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_load_message(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSStoreMessage(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_store_message(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSLoadModule(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_load_module(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSStoreModule(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_store_module(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSGetImportMeta(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithRuntimeCall(this, node, Runtime::kGetImportMetaObject, -1);
+    pub unsafe fn lower_js_get_import_meta(this: *mut Self, node: *mut Node) {
+        Self::replace_with_runtime_call(this, node, FunctionId::GetImportMetaObject, -1);
     }
 
-    pub unsafe fn LowerJSGeneratorStore(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_generator_store(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSGeneratorRestoreContinuation(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_generator_restore_continuation(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSGeneratorRestoreContextNoCell(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_generator_restore_context_no_cell(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSGeneratorRestoreInputOrDebugPos(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_generator_restore_input_or_debug_pos(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSGeneratorRestoreRegister(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_generator_restore_register(this: *mut Self, node: *mut Node) {
         // Eliminated in typed lowering.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSStackCheck(this: *mut Self, node: *mut Node) {
+    pub unsafe fn lower_js_stack_check(this: *mut Self, node: *mut Node) {
         // Lowered later in Turboshaft.
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
-    pub unsafe fn LowerJSDebugger(this: *mut Self, node: *mut Node) {
-        Self::ReplaceWithRuntimeCall(this, node, Runtime::kHandleDebuggerStatement, -1);
+    pub unsafe fn lower_js_debugger(this: *mut Self, node: *mut Node) {
+        Self::replace_with_runtime_call(this, node, FunctionId::HandleDebuggerStatement, -1);
     }
 
     pub unsafe fn zone(this: *const Self) -> *mut Zone { TFGraph::zone(Self::graph(this)) }
@@ -2329,55 +2417,4 @@ impl JSGenericLowering {
     pub unsafe fn machine(this: *const Self) -> *mut MachineOperatorBuilder {
         MachineGraph::machine(Self::jsgraph(this) as *const MachineGraph)
     }
-}
-
-/// Lowers JS-level operators to runtime and IC calls in the "generic" case.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSGenericLowering {
-    pub base: AdvancedReducer,
-    pub jsgraph_: *mut JSGraph,
-    pub broker_: *mut JSHeapBroker,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSGenericLowering_vtable {
-    pub destroy: unsafe fn(*mut JSGenericLowering),
-    pub delete: unsafe fn(*mut JSGenericLowering),
-    pub reducer_name: unsafe fn(*const JSGenericLowering) -> *const i8,
-    pub Finalize: unsafe fn(*mut JSGenericLowering),
-    pub Reduce: unsafe fn(*mut JSGenericLowering, *mut Node) -> Reduction,
-}
-
-impl rt::Destroy for JSGenericLowering {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut JSGenericLowering) { JSGenericLowering::dtor(this) }
-}
-
-pub static JSGenericLowering_VTABLE: rt::Const<(rt::VTable<JSGenericLowering_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: JSGenericLowering_vtable {
-            destroy: JSGenericLowering::dtor,
-            delete: |p0| unsafe {
-                JSGenericLowering::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            reducer_name: JSGenericLowering::reducer_name,
-            Finalize: |p0| unsafe { Reducer::Finalize(p0 as *mut Reducer) },
-            Reduce: JSGenericLowering::Reduce,
-        },
-    },));
-
-impl JSGenericLowering {
-    #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"JSGenericLowering".as_ptr() }
-
-    #[inline]
-    pub unsafe fn jsgraph(this: *const Self) -> *mut JSGraph { (*this).jsgraph_ }
-
-    #[inline]
-    pub unsafe fn broker(this: *const Self) -> *mut JSHeapBroker { (*this).broker_ }
 }

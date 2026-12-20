@@ -9,38 +9,42 @@
 //
 // From third_party/libc++/src/include/istream
 
-use crate::lib::ios::{ios, ios_base};
-use crate::lib::istream::{istream, istream_sentry};
-use crate::lib::streambuf::streambuf;
+use crate::copies::lib::istream::{basic_istream, basic_istream_sentry};
+use crate::lib::ios::{basic_ios, ios_base};
+use crate::lib::streambuf::basic_streambuf;
 
-impl istream {
+impl basic_istream {
     pub unsafe fn read(this: *mut Self, __s: *mut i8, __n: isize) -> *mut Self {
-        let mut state = ios_base::goodbit;
-        (*this).__gc_ = 0;
-        let sen: istream_sentry = istream_sentry::new(this, true);
-        if istream_sentry::to_bool(&raw const sen) {
+        let mut state = ios_base::GOODBIT;
+        (*this).__gc = 0;
+        let sen: basic_istream_sentry = basic_istream_sentry::new(this, true);
+        if basic_istream_sentry::to_bool(&raw const sen) {
             'tried: {
                 'caught: {
                     rt::tried!();
-                    (*this).__gc_ = streambuf::sgetn(ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3)), __s, __n);
-                    if (*this).__gc_ != __n {
-                        state |= ios_base::failbit | ios_base::eofbit;
+                    (*this).__gc = basic_streambuf::sgetn(
+                        basic_ios::rdbuf(rt::virtual_base::<Self, basic_ios>(this, -3)),
+                        __s,
+                        __n,
+                    );
+                    if (*this).__gc != __n {
+                        state |= ios_base::FAILBIT | ios_base::EOFBIT;
                     }
                     break 'tried;
                 }
                 if let Some(caught) = rt::caught_any() {
-                    state |= ios_base::badbit;
+                    state |= ios_base::BADBIT;
                     ios_base::__setstate_nothrow(rt::virtual_base::<Self, ios_base>(this, -3), state);
-                    if (ios::exceptions_const(rt::virtual_base::<Self, ios>(this, -3)) & ios_base::badbit) != 0 {
+                    if (basic_ios::exceptions(rt::virtual_base::<Self, basic_ios>(this, -3)) & ios_base::BADBIT) != 0 {
                         rt::throw_again();
                         return rt::nothing();
                     }
                 }
             }
         } else {
-            state |= ios_base::failbit;
+            state |= ios_base::FAILBIT;
         }
-        ios::setstate(rt::virtual_base::<Self, ios>(this, -3), state);
+        basic_ios::setstate(rt::virtual_base::<Self, basic_ios>(this, -3), state);
         this
     }
 }

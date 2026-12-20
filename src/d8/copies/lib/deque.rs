@@ -9,25 +9,24 @@
 //
 // From third_party/libc++/src/include/deque
 
-use crate::imports::__libcpp_verbose_abort_87ddb;
-use crate::lib::__split_buffer::__Cr___split_buffer_pointer_layout_dd893;
-use crate::lib::deque::__Cr_deque_04573;
+use crate::imports::__libcpp_verbose_abort;
+use crate::lib::deque::deque;
+use crate::lib::split_buffer::__split_buffer_pointer_layout;
 use crate::src::d8::async_hooks_wrapper::AsyncContext;
 
-impl __Cr_deque_04573<AsyncContext> {
+impl deque<AsyncContext> {
     #[inline]
     pub unsafe fn back_const(this: *const Self) -> *const AsyncContext {
         rt::check!(
             !Self::empty(this),
-            __libcpp_verbose_abort_87ddb(
+            __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"deque:1589: libc++ Hardening assertion !empty() failed: deque::back called on an empty deque\n"
                     .as_ptr()
             )
         );
-        let p = Self::size(this).wrapping_add((*this).__start_).wrapping_sub(1);
-        (*__Cr___split_buffer_pointer_layout_dd893::<*mut AsyncContext>::begin_const(&raw const (*this).__map_.base)
-            .add(p / 32))
-        .add(p % 32)
+        let p = Self::size(this).wrapping_add((*this).__start).wrapping_sub(1);
+        (*__split_buffer_pointer_layout::<*mut AsyncContext>::begin_const(&raw const (*this).__map.base).add(p / 32))
+            .add(p % 32)
     }
 }

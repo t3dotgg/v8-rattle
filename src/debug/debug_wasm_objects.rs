@@ -5,210 +5,215 @@
 // From src/debug/debug-wasm-objects-inl.h, src/debug/debug-wasm-objects.cc, src/debug/debug-wasm-objects.h
 
 use crate::instance_types;
+use crate::include::{v8_isolate, v8_object, v8_primitive};
 use crate::include::v8_container::Array;
 use crate::include::v8_data::Data;
 use crate::include::v8_fast_api_calls::CFunction;
-use crate::include::v8_function_callback::{PropertyCallbackInfo, ReturnValue};
-use crate::include::v8_internal::kNullAddress;
+use crate::include::v8_function_callback::{GetIsolate, Holder, PropertyCallbackInfo, ReturnValue};
+use crate::include::v8_internal::NULL_ADDRESS;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_maybe::{kNullMaybe, v8_Just_T_148_b0ff5, v8_Nothing_135_f3b17};
-use crate::include::v8_object::{DontDelete, None_, ReadOnly, side_effect_type};
-use crate::include::v8_primitive::{Integer, Number, new_string_type};
-use crate::include::v8_source_location::SourceLocation;
+use crate::include::v8_maybe::{just_move, nothing_should_throw};
+use crate::include::v8_object::{DONT_DELETE, NONE, READ_ONLY, SideEffectType};
+use crate::include::v8_primitive::{Integer, NewStringType, Number};
 use crate::include::v8_template::{
-    FunctionTemplate, IndexedPropertyHandlerConfiguration, Intercepted, NamedPropertyHandlerConfiguration,
-    ObjectTemplate, Signature, Template, constructor_behavior, intercepted, property_handler_flags,
+    ConstructorBehavior, FunctionTemplate, IndexedPropertyHandlerConfiguration, Intercepted,
+    NamedPropertyHandlerConfiguration, ObjectTemplate, Signature, Template, property_handler_flags,
 };
 use crate::include::v8_value::Value;
-use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_ScopeIterator};
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{vector_WasmFunction, vector_WasmGlobal};
-use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::array::array;
+use crate::lib::memory::{UniquePtrDebugWasmScopeIterator, UniquePtrScopeIterator, make_unique};
+use crate::lib::optional::optional;
+use crate::lib::span::span;
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::{VectorWasmFunction, VectorWasmGlobal};
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::api::api::Utils;
 use crate::src::api::api_natives::ApiNatives;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::memory::Memory;
-use crate::src::base::strings::SNPrintF;
+use crate::src::base::logging::{check_le_3, unreachable};
+use crate::src::base::memory::memory;
+use crate::src::base::strings::sn_print_f;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{
-    AllocationHint, ShouldThrow, USE_DEFAULT_MINIMUM_CAPACITY, allocation_type, kDontThrow, kTaggedSize, kThrowOnError,
-    new_js_object_type, store_origin,
+    AllocationHint, AllocationType, MinimumCapacity, NewJSObjectType, ShouldThrow, StoreOrigin, TAGGED_SIZE,
 };
 use crate::src::common::simd128::Simd128;
-use crate::src::copies::base::logging::CmpLEImpl_u32_u32;
-use crate::src::debug::debug_interface::{
-    ScopeIterator, ScopeIterator_ScopeType, ScopeIterator_VariableInfo, scope_iterator_variable_info,
-};
+use crate::src::debug::debug_interface::{ScopeIterator, ScopeIteratorScopeType, ScopeIteratorVariableInfo};
 use crate::src::debug::interface_types::Location;
 use crate::src::execution::frame_constants::TypedFrameConstants;
-use crate::src::execution::frames::{StackFrame, WasmFrame, WasmFrame_vtable};
-use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandle_JSPrototype, HandleScope, direct_handle_Object,
-    internal_direct_handle_T_Isolate_ptr_140_6c2a3,
-};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle, kNullMaybeHandle};
+use crate::src::execution::frames::{StackFrame, WasmFrame, WasmFrameVtable};
+use crate::src::execution::isolate::{Isolate, assign_return_on_exception};
+use crate::src::handles::handles::{DirectHandle, DirectHandleNullJSPrototype, Handle, HandleScope, direct_handle_tagged};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::bigint::BigInt;
-use crate::src::objects::casting::{
-    Cast_HeapObject_Object_Tagged, Cast_Smi_Object_Tagged, internal_Cast_T_SourceLocation_520_bf315,
-    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d4b93,
-    internal_Cast_Tagged_Object_SourceLocation_520_19179,
-};
+use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::Context;
-use crate::src::objects::dictionary::{BaseNameDictionary, Dictionary, NameDictionary, NameDictionaryShape};
-use crate::src::objects::elements_kind::{PACKED_ELEMENTS, PACKED_SMI_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND};
-use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase, kDefaultMode};
+use crate::src::objects::dictionary::{
+    BaseDictionaryShape, BaseNameDictionary, BaseNameDictionaryShape, Dictionary, NameDictionary, NameDictionaryShape,
+};
+use crate::src::objects::elements_kind::ElementsKind;
+use crate::src::objects::fixed_array::{ArrayList, DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::hash_table::HashTable;
-use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::hash_table::{BaseShape, HashTable};
 use crate::src::objects::heap_object::{
-    HeapObject, IsJSFunction, IsString, IsWasmArray, IsWasmCustomMap, IsWasmFuncRef, IsWasmStruct,
+    HeapObject, is_js_function, is_string, is_wasm_array, is_wasm_custom_map, is_wasm_func_ref, is_wasm_struct,
 };
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
-use crate::src::objects::managed::CppGCManaged_Ptr;
+use crate::src::objects::managed::CppGCManagedPtr;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::{Name, Symbol};
-use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER, WriteBarrierMode};
-use crate::src::objects::oddball::Null;
-use crate::src::objects::oddball_predicates::{IsNull, IsUndefined, IsWasmNull};
+use crate::src::objects::objects::{Object, WriteBarrierMode};
+use crate::src::objects::oddball_predicates::{is_null_object, is_undefined_object, is_wasm_null};
 use crate::src::objects::property::Descriptor;
 use crate::src::objects::property_descriptor::PropertyDescriptor;
-use crate::src::objects::property_details::{FROZEN, PropertyDetails, Representation, property_cell_type};
+use crate::src::objects::property_details::{FROZEN, PropertyCellType, PropertyDetails, Representation};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::string::{InternalizedString, String};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_field::TaggedField;
-use crate::src::objects::union::{JSAny, internal_Union_e13b5};
+use crate::src::objects::union::UnionHeapNumberBigInt;
 use crate::src::sandbox::isolate::IsolateForSandbox;
-use crate::src::wasm::canonical_types::{GetTypeCanonicalizer, TypeCanonicalizer};
-use crate::src::wasm::module_instantiate::kPrecreateExternal;
-use crate::src::wasm::names_provider::{CanonicalTypeNamesProvider, NamesProvider};
+use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalizer};
+use crate::src::wasm::module_instantiate::PrecreateExternal;
+use crate::src::wasm::names_provider::{CanonicalTypeNamesProvider, FunctionNamesBehavior, IndexAsComment, NamesProvider};
 use crate::src::wasm::string_builder::StringBuilder;
 use crate::src::wasm::struct_types::StructTypeBase;
-use crate::src::wasm::value_type::{
-    CanonicalValueType, generic_kind, kBottom, kF16, kF32, kF64, kI16, kI32, kI64, kI8, kRef, kRefNull, kS128, kTop,
-    kVoid,
-};
+use crate::src::wasm::value_type::{CanonicalValueType, ValueKind, generic_kind};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_debug::DebugInfo;
-use crate::src::wasm::wasm_engine::GetCanonicalTypeNamesProvider;
-use crate::src::wasm::wasm_module::{GetExports, GetImports, WasmModule};
+use crate::src::wasm::wasm_engine::get_canonical_type_names_provider;
+use crate::src::wasm::wasm_module::{WasmModule, get_exports, get_imports};
 use crate::src::wasm::wasm_objects::{
-    WasmArray, WasmCustomMap, WasmFuncRef, WasmInstanceObject, WasmInternalFunction, WasmMemoryObject,
+    GetFieldValue, WasmArray, WasmCustomMap, WasmFuncRef, WasmInstanceObject, WasmInternalFunction, WasmMemoryObject,
     WasmModuleObject, WasmStruct, WasmTableObject, WasmTrustedInstanceData, WasmTypeInfo,
 };
 use crate::src::wasm::wasm_value::WasmValue;
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WasmValueObject {
+    pub base: JSObject,
+}
+
+pub type WasmValueObjectEnum = u32;
 impl WasmValueObject {
+    pub const WASM_VALUE_FIELDS_START_OFFSET: WasmValueObjectEnum = (JSObject::HEADER_SIZE - 1) as u32;
+    pub const TYPE_OFFSET: WasmValueObjectEnum = Self::WASM_VALUE_FIELDS_START_OFFSET + 1;
+    pub const TYPE_OFFSET_END: WasmValueObjectEnum = Self::TYPE_OFFSET.wrapping_add(TAGGED_SIZE as u32).wrapping_sub(1);
+    pub const VALUE_OFFSET: WasmValueObjectEnum = Self::TYPE_OFFSET_END + 1;
+    pub const VALUE_OFFSET_END: WasmValueObjectEnum =
+        Self::VALUE_OFFSET.wrapping_add(TAGGED_SIZE as u32).wrapping_sub(1);
+    pub const SIZE: WasmValueObjectEnum = Self::VALUE_OFFSET_END + 1;
+    pub const SIZE_END: WasmValueObjectEnum = Self::SIZE.wrapping_add(0).wrapping_sub(1);
+
     // Include the non-inl header before the rest of the headers.
 
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn set_type(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
-        <TaggedField<String_, 12>>::store::<12>(
-            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
+    pub unsafe fn set_type(this: *mut Self, value: Tagged<String>, mode: WriteBarrierMode) {
+        <TaggedField<String, 12>>::store::<12>(
+            TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::ForValue_CompressedMaybeObjectSlot::<String_>(
+        WriteBarrier::for_value_ptr_compressed_maybe_object_slot::<String>(
             &raw mut (*this).base.base.base,
-            HeapObject::RawMaybeWeakField(&raw const (*this).base.base.base, Self::kTypeOffset as i32),
+            HeapObject::raw_maybe_weak_field(&raw const (*this).base.base.base, Self::TYPE_OFFSET as i32),
             value,
             mode,
         );
     }
 
     #[inline]
-    pub unsafe fn type_(this: *const Self) -> internal_Tagged_c3d49<String_> {
-        let value = <TaggedField<String_, 12>>::internal_load_Tagged_HeapObject_i32_bc127::<12>(
-            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
+    pub unsafe fn type_(this: *const Self) -> Tagged<String> {
+        let value = <TaggedField<String, 12>>::load::<Tagged<String>, 12>(
+            TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         );
         value
     }
 
     #[inline]
-    pub unsafe fn set_value(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        <TaggedField<Object, 16>>::store_Tagged_Object::<16>(
-            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
+    pub unsafe fn set_value(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
+        <TaggedField<Object, 16>>::store_object::<16>(
+            TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::ForValue_Object_CompressedMaybeObjectSlot(
+        WriteBarrier::for_value_ptr_compressed_maybe_object_slot_object(
             &raw mut (*this).base.base.base,
-            HeapObject::RawMaybeWeakField(&raw const (*this).base.base.base, Self::kValueOffset as i32),
+            HeapObject::raw_maybe_weak_field(&raw const (*this).base.base.base, Self::VALUE_OFFSET as i32),
             value,
             mode,
         );
     }
 }
 
-pub unsafe fn ToInternalString(sb: *mut StringBuilder, isolate: *mut Isolate) -> DirectHandle<String_> {
-    DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
+pub unsafe fn to_internal_string(sb: *mut StringBuilder, isolate: *mut Isolate) -> DirectHandle<String> {
+    DirectHandle::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, char_traits_i8>::new_T(StringBuilder::start(sb), StringBuilder::length(sb)),
+        basic_string_view::<i8, CharTraitsI8>::with_s(StringBuilder::start(sb), StringBuilder::length(sb)),
     ))
 }
 
-pub unsafe fn GetDebugBreakFp(frame: *mut WasmFrame) -> usize {
+pub unsafe fn get_debug_break_fp(frame: *mut WasmFrame) -> usize {
     let callee_fp = StackFrame::callee_fp(frame as *const StackFrame);
-    if callee_fp == kNullAddress {
-        return kNullAddress;
+    if callee_fp == NULL_ADDRESS {
+        return NULL_ADDRESS;
     }
-    let marker = *Memory::<isize>(callee_fp.wrapping_add(TypedFrameConstants::kFrameTypeOffset as usize));
-    if marker != StackFrame::TypeToMarker(StackFrame::WASM_DEBUG_BREAK) as isize {
-        return kNullAddress;
+    let marker = *memory::<isize>(callee_fp.wrapping_add(TypedFrameConstants::FRAME_TYPE_OFFSET as usize));
+    if marker != StackFrame::type_to_marker(StackFrame::WASM_DEBUG_BREAK) as isize {
+        return NULL_ADDRESS;
     }
     callee_fp
 }
 
-pub type DebugProxyId = u32;
-pub const kFunctionsProxy: DebugProxyId = 0;
-pub const kGlobalsProxy: DebugProxyId = 1;
-pub const kMemoriesProxy: DebugProxyId = 2;
-pub const kTablesProxy: DebugProxyId = 3;
-pub const kLastInstanceProxyId: DebugProxyId = kTablesProxy;
-pub const kContextProxy: DebugProxyId = kLastInstanceProxyId + 1;
-pub const kLocalsProxy: DebugProxyId = kContextProxy + 1;
-pub const kStackProxy: DebugProxyId = kLocalsProxy + 1;
-pub const kStructProxy: DebugProxyId = kStackProxy + 1;
-pub const kCustomMapProxy: DebugProxyId = kStructProxy + 1;
-pub const kArrayProxy: DebugProxyId = kCustomMapProxy + 1;
-pub const kLastProxyId: DebugProxyId = kArrayProxy;
-pub const kNumProxies: DebugProxyId = kLastProxyId.wrapping_add(1);
-pub const kNumInstanceProxies: DebugProxyId = kLastInstanceProxyId.wrapping_add(1);
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum DebugProxyId {
+    FunctionsProxy,
+    GlobalsProxy,
+    MemoriesProxy,
+    TablesProxy,
+    ContextProxy,
+    LocalsProxy,
+    StackProxy,
+    StructProxy,
+    CustomMapProxy,
+    ArrayProxy,
+    NumProxies,
+}
 
-pub const kWasmValueMapIndex: i32 = kNumProxies as i32;
+impl DebugProxyId {
+    pub const LastInstanceProxyId: Self = Self::TablesProxy;
 
-pub const kNumDebugMaps: i32 = kWasmValueMapIndex + 1;
+    pub const LastProxyId: Self = Self::ArrayProxy;
 
-pub unsafe fn GetOrCreateDebugMaps(isolate: *mut Isolate) -> DirectHandle<FixedArray> {
-    let mut maps = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(Isolate::wasm_debug_maps(isolate));
-    if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-        maps.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+    pub const NumInstanceProxies: Self = Self::ContextProxy;
+}
+
+pub const WASM_VALUE_MAP_INDEX: i32 = DebugProxyId::NumProxies as i32;
+
+pub const NUM_DEBUG_MAPS: i32 = WASM_VALUE_MAP_INDEX + 1;
+
+pub unsafe fn get_or_create_debug_maps(isolate: *mut Isolate) -> DirectHandle<FixedArray> {
+    let mut maps = DirectHandle::<FixedArray>::from_handle(Isolate::wasm_debug_maps(isolate));
+    if *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        maps.arrow().arrow().arrow() as *const FixedArrayBase
     )) == 0
     {
-        maps = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewFixedArrayWithHoles_u32_AllocationType_83282(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                kNumDebugMaps as u32,
-                allocation_type::kYoung,
-            ),
-        );
-        Context::set_wasm_debug_maps(
-            Isolate::native_context(isolate).internal_op_arrow_const_e867b().op_arrow() as *mut Context,
-            maps.internal_op_deref_const_6bcd5(),
-        );
+        maps = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array_with_holes::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            NUM_DEBUG_MAPS as u32,
+            AllocationType::Young,
+        ));
+        Context::set_wasm_debug_maps(Isolate::native_context(isolate).arrow().arrow() as *mut Context, maps.deref());
     }
     maps
 }
@@ -219,65 +224,60 @@ pub unsafe fn GetOrCreateDebugMaps(isolate: *mut Isolate) -> DirectHandle<FixedA
 /// set to |null| and is marked non-extensible (by default).
 /// TODO(bmeurer): remove the extensibility opt-out and replace it with a proper
 /// way to add non-intercepted named properties.
-pub unsafe fn GetOrCreateDebugProxyMap(
+pub unsafe fn get_or_create_debug_proxy_map(
     isolate: *mut Isolate,
     id: DebugProxyId,
-    create_template_fn: Option<unsafe fn(*mut crate::include::v8_isolate::Isolate) -> Local<FunctionTemplate>>,
+    create_template_fn: Option<unsafe fn(*mut v8_isolate::Isolate) -> Local<FunctionTemplate>>,
     make_non_extensible: bool,
 ) -> DirectHandle<Map> {
-    let maps = GetOrCreateDebugMaps(isolate);
-    let _cmp = CmpLEImpl_u32_u32(
-        kNumProxies,
-        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            maps.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+    let maps = get_or_create_debug_maps(isolate);
+    check_le_3!(
+        DebugProxyId::NumProxies as u32,
+        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            maps.arrow().arrow().arrow() as *const FixedArrayBase
         )),
+        c"static_cast<uint32_t>(kNumProxies) <= maps->ulength().value()"
     );
-    rt::check!(_cmp, V8_Fatal, c"static_cast<uint32_t>(kNumProxies) <= maps->ulength().value()");
-    if !FixedArray::is_the_hole(maps.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate, id) {
-        return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Map>(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    maps.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    id,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            ),
+    if !FixedArray::is_the_hole(maps.arrow().arrow().arrow(), isolate, id as u32) {
+        return direct_handle_tagged::<Tagged<Map>, Map>(
+            cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+                maps.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                id as u32,
+            )),
             isolate,
         );
     }
-    let tmp: Local<FunctionTemplate> =
-        rt::known(create_template_fn)(isolate as *mut crate::include::v8_isolate::Isolate);
-    let fun = ApiNatives::InstantiateFunction(
+    let tmp: Local<FunctionTemplate> = rt::known(create_template_fn)(isolate as *mut v8_isolate::Isolate);
+    let fun = ApiNatives::instantiate_function(
         isolate,
-        Utils::OpenDirectHandle_FunctionTemplate_ptr(Local::<FunctionTemplate>::op_deref(&raw const tmp), false),
+        Utils::open_direct_handle_function_template(Local::<FunctionTemplate>::deref(&raw const tmp)),
         MaybeDirectHandle::<Name>::new(),
     )
-    .ToHandleChecked();
-    let map = JSFunction::GetDerivedMap(
+    .to_handle_checked();
+    let map = JSFunction::get_derived_map(
         isolate,
-        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(fun),
-        DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSFunction>(fun),
+        DirectHandle::<JSFunction>::from_handle(fun),
+        DirectHandle::<JSReceiver>::from_handle_js_function(fun),
     )
-    .ToHandleChecked();
-    Map::SetPrototype(
+    .to_handle_checked();
+    Map::set_prototype_isolate(
         isolate,
-        DirectHandle::<Map>::internal_new_T_674_f08ef(map),
-        DirectHandle_JSPrototype::internal_new_T_674_84c5b::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        DirectHandle::<Map>::from_handle(map),
+        DirectHandleNullJSPrototype::from_handle_null(FactoryBase::<Factory>::null_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         )),
         true,
     );
     if make_non_extensible {
-        Map::set_is_extensible(map.internal_op_arrow_const_e867b().op_arrow(), false);
+        Map::set_is_extensible(map.arrow().arrow(), false);
     }
-    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        maps.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-        id,
-        Tagged_Object::new_TaggedImpl_1_usize(map.internal_op_deref_const_a21ff().base.base),
-        kDefaultMode,
+    <TaggedArrayBase<FixedArray, Object>>::set_value(
+        maps.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+        id as u32,
+        TaggedObject::from_tagged_impl(map.deref().base.base),
+        DEFAULT_MODE,
     );
-    DirectHandle::<Map>::internal_new_T_674_f08ef(map)
+    DirectHandle::from_handle(map)
 }
 
 /// Base class for debug proxies, offers indexed access. The subclasses
@@ -289,1762 +289,1112 @@ pub struct IndexedDebugProxy<T, const ID: u32, Provider> {
     pub _of: std::marker::PhantomData<(T, Provider)>,
 }
 
-pub type IndexedDebugProxy_FunctionsProxy_0_e7f0 = IndexedDebugProxy<FunctionsProxy, 0, WasmInstanceObject>;
+pub type IndexedDebugProxyFunctionsProxy =
+    IndexedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, WasmInstanceObject>;
 
-pub type IndexedDebugProxy_GlobalsProxy_1_a672 = IndexedDebugProxy<GlobalsProxy, 1, WasmInstanceObject>;
+pub type IndexedDebugProxyGlobalsProxy =
+    IndexedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, WasmInstanceObject>;
 
-pub type IndexedDebugProxy_LocalsProxy_5_FixedArray = IndexedDebugProxy<LocalsProxy, 5, FixedArray>;
+pub type IndexedDebugProxyLocalsProxy =
+    IndexedDebugProxy<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArray>;
 
-pub type IndexedDebugProxy_MemoriesProxy_2_acf6 = IndexedDebugProxy<MemoriesProxy, 2, WasmInstanceObject>;
+pub type IndexedDebugProxyMemoriesProxy =
+    IndexedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, WasmInstanceObject>;
 
-pub type IndexedDebugProxy_StackProxy_6_FixedArray = IndexedDebugProxy<StackProxy, 6, FixedArray>;
+pub type IndexedDebugProxyStackProxy = IndexedDebugProxy<StackProxy, { DebugProxyId::StackProxy as u32 }, FixedArray>;
 
-pub type IndexedDebugProxy_TablesProxy_3_WasmInstanceObject = IndexedDebugProxy<TablesProxy, 3, WasmInstanceObject>;
+pub type IndexedDebugProxyTablesProxy =
+    IndexedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmInstanceObject>;
 
-pub type IndexedDebugProxy_ArrayProxy_9_WasmArray = IndexedDebugProxy<ArrayProxy, 9, WasmArray>;
+pub type IndexedDebugProxyArrayProxy = IndexedDebugProxy<ArrayProxy, { DebugProxyId::ArrayProxy as u32 }, WasmArray>;
 
-pub type IndexedDebugProxy_CustomMapProxy_8_WasmCustomMap = IndexedDebugProxy<CustomMapProxy, 8, WasmCustomMap>;
+pub type IndexedDebugProxyCustomMapProxy =
+    IndexedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>;
 
-pub type IndexedDebugProxy_StructProxy_7_WasmStruct = IndexedDebugProxy<StructProxy, 7, WasmStruct>;
+pub type IndexedDebugProxyStructProxy =
+    IndexedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>;
 
-impl IndexedDebugProxy_FunctionsProxy_0_e7f0 {
-    pub const local_kId_c9490: DebugProxyId = 0;
+pub type IndexedDebugProxyEnum = u32;
+pub const PROVIDER_FIELD: IndexedDebugProxyEnum = 0;
+pub const FIELD_COUNT: IndexedDebugProxyEnum = 1;
+
+impl IndexedDebugProxyFunctionsProxy {
+    pub const ID: DebugProxyId = DebugProxyId::FunctionsProxy;
 
     #[inline]
-    pub unsafe fn local_Create_Isolate_ptr_DirectHandle_WasmInstanceObject_boo_ae67b(
+    pub unsafe fn create(
         isolate: *mut Isolate,
         provider: DirectHandle<WasmInstanceObject>,
         make_map_non_extensible: bool,
     ) -> DirectHandle<JSObject> {
-        let object_map = GetOrCreateDebugProxyMap(
+        let object_map = get_or_create_debug_proxy_map(
             isolate,
-            Self::local_kId_c9490,
-            Some(<NamedDebugProxy<FunctionsProxy, 0>>::local_CreateTemplate_Isolate_ptr_4be11),
+            Self::ID,
+            Some(<NamedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }>>::create_template),
             make_map_non_extensible,
         );
-        let object = Factory::NewFastOrSlowJSObjectFromMap_i32(
+        let object = Factory::new_fast_or_slow_js_object_from_map_with_number_of_slow_properties(
             Isolate::factory(isolate),
             object_map,
             0,
-            allocation_type::kYoung,
-            MaybeDirectHandle::<AllocationSite>::new_T_259::<AllocationSite>(DirectHandle::<AllocationSite>::null()),
-            new_js_object_type::kMaybeEmbedderFieldsAndApiWrapper,
+            AllocationType::Young,
+            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
-        JSObject::SetEmbedderField_Tagged_Object(
-            object.internal_op_arrow_const_e867b().op_arrow(),
-            kProviderField as i32,
-            Tagged_Object::new_TaggedImpl_1_usize(provider.internal_op_deref_const_6bcd5().base.base),
+        JSObject::set_embedder_field(
+            object.arrow().arrow(),
+            PROVIDER_FIELD as i32,
+            TaggedObject::from_tagged_impl(provider.deref().base.base),
         );
-        DirectHandle::<JSObject>::internal_new_T_674_f08ef(object)
+        DirectHandle::from_handle(object)
     }
 
     #[inline]
-    pub unsafe fn local_CreateTemplate_Isolate_ptr_7d585(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-    ) -> Local<FunctionTemplate> {
-        let templ = FunctionTemplate::New(
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = FunctionTemplate::make(
             isolate,
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        FunctionTemplate::SetClassName(
-            Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
-                &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                    isolate,
-                    *FunctionsProxy_kClassName.p(),
-                    new_string_type::kNormal,
-                    -1,
-                ),
-            ),
-        );
-        ObjectTemplate::SetInternalFieldCount(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
+        FunctionTemplate::set_class_name(
+            Local::<FunctionTemplate>::arrow(&raw const templ),
+            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+                isolate,
+                *CLASS_NAME.p(),
+                NewStringType::Normal,
+                -1,
             )),
-            kFieldCount as i32,
         );
-        ObjectTemplate::SetHandler_IndexedPropertyHandlerConfiguration_ref(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            &IndexedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                Some(Self::local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_5bf3f),
+        ObjectTemplate::set_internal_field_count(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            FIELD_COUNT as i32,
+        );
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::indexed_getter_plain),
                 None,
-                Some(Self::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_15c4a),
+                Some(Self::indexed_query_plain),
                 None,
-                Some(
-                    <NamedDebugProxy<FunctionsProxy, 0>>::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_d546c,
-                ),
+                Some(<NamedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }>>::indexed_enumerator),
                 None,
-                Some(Self::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_c376f),
+                Some(Self::indexed_descriptor_plain),
                 Local::<Data>::new(),
-                property_handler_flags::kHasNoSideEffect,
+                property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
         templ
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_5bf3f(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < FunctionsProxy::Count(isolate, provider) {
-            let value = FunctionsProxy::Get(isolate, provider, index);
-            ReturnValue::<Value>::Set_T::<Value>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_Object(value),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_getter::<FunctionsProxy>(p0, p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_c376f(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < FunctionsProxy::Count(isolate, provider) {
-            let mut descriptor = PropertyDescriptor::new();
-            PropertyDescriptor::set_configurable(&raw mut descriptor, false);
-            PropertyDescriptor::set_enumerable(&raw mut descriptor, true);
-            PropertyDescriptor::set_writable(&raw mut descriptor, false);
-            PropertyDescriptor::set_value(
-                &raw mut descriptor,
-                internal_Cast_T_SourceLocation_520_cef79::<Object, JSAny>(
-                    FunctionsProxy::Get(isolate, provider, index),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-            ReturnValue::<Value>::Set_T::<crate::include::v8_object::Object>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_JSObject(PropertyDescriptor::ToObject(&raw mut descriptor, isolate)),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_descriptor::<FunctionsProxy>(p0, p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_15c4a(
-        index: u32,
-        info: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        if index
-            < FunctionsProxy::Count(
-                Self::GetIsolate::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-                Self::GetProvider::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex },
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-            )
-        {
-            ReturnValue::<Integer>::Set_Integer(
-                &mut PropertyCallbackInfo::<Integer>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kReturnValueIndex },
-                >(info),
-                Integer::New(
-                    PropertyCallbackInfo::<Integer>::GetIsolate::<
-                        { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                    >(info),
-                    DontDelete as i32 | ReadOnly as i32,
-                ),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::indexed_query::<FunctionsProxy>(p0, p1) as u32
     }
 }
 
-impl IndexedDebugProxy_GlobalsProxy_1_a672 {
-    pub const local_kId_be190: DebugProxyId = 1;
+impl IndexedDebugProxyGlobalsProxy {
+    pub const ID: DebugProxyId = DebugProxyId::GlobalsProxy;
 
     #[inline]
-    pub unsafe fn local_Create_Isolate_ptr_DirectHandle_WasmInstanceObject_boo_76153(
+    pub unsafe fn create(
         isolate: *mut Isolate,
         provider: DirectHandle<WasmInstanceObject>,
         make_map_non_extensible: bool,
     ) -> DirectHandle<JSObject> {
-        let object_map = GetOrCreateDebugProxyMap(
+        let object_map = get_or_create_debug_proxy_map(
             isolate,
-            Self::local_kId_be190,
-            Some(<NamedDebugProxy<GlobalsProxy, 1>>::local_CreateTemplate_Isolate_ptr_8c32f),
+            Self::ID,
+            Some(<NamedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }>>::create_template),
             make_map_non_extensible,
         );
-        let object = Factory::NewFastOrSlowJSObjectFromMap_i32(
+        let object = Factory::new_fast_or_slow_js_object_from_map_with_number_of_slow_properties(
             Isolate::factory(isolate),
             object_map,
             0,
-            allocation_type::kYoung,
-            MaybeDirectHandle::<AllocationSite>::new_T_259::<AllocationSite>(DirectHandle::<AllocationSite>::null()),
-            new_js_object_type::kMaybeEmbedderFieldsAndApiWrapper,
+            AllocationType::Young,
+            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
-        JSObject::SetEmbedderField_Tagged_Object(
-            object.internal_op_arrow_const_e867b().op_arrow(),
-            kProviderField as i32,
-            Tagged_Object::new_TaggedImpl_1_usize(provider.internal_op_deref_const_6bcd5().base.base),
+        JSObject::set_embedder_field(
+            object.arrow().arrow(),
+            PROVIDER_FIELD as i32,
+            TaggedObject::from_tagged_impl(provider.deref().base.base),
         );
-        DirectHandle::<JSObject>::internal_new_T_674_f08ef(object)
+        DirectHandle::from_handle(object)
     }
 
     #[inline]
-    pub unsafe fn local_CreateTemplate_Isolate_ptr_e0792(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-    ) -> Local<FunctionTemplate> {
-        let templ = FunctionTemplate::New(
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = FunctionTemplate::make(
             isolate,
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        FunctionTemplate::SetClassName(
-            Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
-                &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                    isolate,
-                    *GlobalsProxy_kClassName.p(),
-                    new_string_type::kNormal,
-                    -1,
-                ),
-            ),
-        );
-        ObjectTemplate::SetInternalFieldCount(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
+        FunctionTemplate::set_class_name(
+            Local::<FunctionTemplate>::arrow(&raw const templ),
+            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+                isolate,
+                *GLOBALS_PROXY_CLASS_NAME.p(),
+                NewStringType::Normal,
+                -1,
             )),
-            kFieldCount as i32,
         );
-        ObjectTemplate::SetHandler_IndexedPropertyHandlerConfiguration_ref(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            &IndexedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                Some(Self::local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_9c320),
+        ObjectTemplate::set_internal_field_count(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            FIELD_COUNT as i32,
+        );
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::indexed_getter_plain),
                 None,
-                Some(Self::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_a8214),
+                Some(Self::indexed_query_plain),
                 None,
-                Some(<NamedDebugProxy<GlobalsProxy, 1>>::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_24825),
+                Some(<NamedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }>>::indexed_enumerator),
                 None,
-                Some(Self::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_ceae3),
+                Some(Self::indexed_descriptor_plain),
                 Local::<Data>::new(),
-                property_handler_flags::kHasNoSideEffect,
+                property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
         templ
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_9c320(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < GlobalsProxy::Count(isolate, provider) {
-            let value = GlobalsProxy::Get(isolate, provider, index);
-            ReturnValue::<Value>::Set_T::<Value>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_Object(value),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_getter::<GlobalsProxy>(p0, p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_ceae3(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < GlobalsProxy::Count(isolate, provider) {
-            let mut descriptor = PropertyDescriptor::new();
-            PropertyDescriptor::set_configurable(&raw mut descriptor, false);
-            PropertyDescriptor::set_enumerable(&raw mut descriptor, true);
-            PropertyDescriptor::set_writable(&raw mut descriptor, false);
-            PropertyDescriptor::set_value(
-                &raw mut descriptor,
-                internal_Cast_T_SourceLocation_520_cef79::<Object, JSAny>(
-                    GlobalsProxy::Get(isolate, provider, index),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-            ReturnValue::<Value>::Set_T::<crate::include::v8_object::Object>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_JSObject(PropertyDescriptor::ToObject(&raw mut descriptor, isolate)),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_descriptor::<GlobalsProxy>(p0, p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_a8214(
-        index: u32,
-        info: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        if index
-            < GlobalsProxy::Count(
-                Self::GetIsolate::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-                Self::GetProvider::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex },
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-            )
-        {
-            ReturnValue::<Integer>::Set_Integer(
-                &mut PropertyCallbackInfo::<Integer>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kReturnValueIndex },
-                >(info),
-                Integer::New(
-                    PropertyCallbackInfo::<Integer>::GetIsolate::<
-                        { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                    >(info),
-                    DontDelete as i32 | ReadOnly as i32,
-                ),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::indexed_query::<GlobalsProxy>(p0, p1) as u32
     }
 }
 
-impl IndexedDebugProxy_LocalsProxy_5_FixedArray {
-    pub const local_kId_12eee: DebugProxyId = 5;
+impl IndexedDebugProxyLocalsProxy {
+    pub const ID: DebugProxyId = DebugProxyId::LocalsProxy;
 
     #[inline]
-    pub unsafe fn local_Create_Isolate_ptr_DirectHandle_FixedArray_bool_3f8d6(
+    pub unsafe fn create(
         isolate: *mut Isolate,
         provider: DirectHandle<FixedArray>,
         make_map_non_extensible: bool,
     ) -> DirectHandle<JSObject> {
-        let object_map = GetOrCreateDebugProxyMap(
+        let object_map = get_or_create_debug_proxy_map(
             isolate,
-            Self::local_kId_12eee,
-            Some(NamedDebugProxy_LocalsProxy_5_FixedArray::local_CreateTemplate_Isolate_ptr_98512),
+            Self::ID,
+            Some(NamedDebugProxyLocalsProxy::create_template),
             make_map_non_extensible,
         );
-        let object = Factory::NewFastOrSlowJSObjectFromMap_i32(
+        let object = Factory::new_fast_or_slow_js_object_from_map_with_number_of_slow_properties(
             Isolate::factory(isolate),
             object_map,
             0,
-            allocation_type::kYoung,
-            MaybeDirectHandle::<AllocationSite>::new_T_259::<AllocationSite>(DirectHandle::<AllocationSite>::null()),
-            new_js_object_type::kMaybeEmbedderFieldsAndApiWrapper,
+            AllocationType::Young,
+            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
-        JSObject::SetEmbedderField_Tagged_Object(
-            object.internal_op_arrow_const_e867b().op_arrow(),
-            kProviderField as i32,
-            Tagged_Object::new_TaggedImpl_1_usize(provider.internal_op_deref_const_6bcd5().base.base),
+        JSObject::set_embedder_field(
+            object.arrow().arrow(),
+            PROVIDER_FIELD as i32,
+            TaggedObject::from_tagged_impl(provider.deref().base.base),
         );
-        DirectHandle::<JSObject>::internal_new_T_674_f08ef(object)
+        DirectHandle::from_handle(object)
     }
 
     #[inline]
-    pub unsafe fn local_CreateTemplate_Isolate_ptr_9f85b(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-    ) -> Local<FunctionTemplate> {
-        let templ = FunctionTemplate::New(
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = FunctionTemplate::make(
             isolate,
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        FunctionTemplate::SetClassName(
-            Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
-                &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                    isolate,
-                    *LocalsProxy_kClassName.p(),
-                    new_string_type::kNormal,
-                    -1,
-                ),
+        FunctionTemplate::set_class_name(
+            Local::<FunctionTemplate>::arrow(&raw const templ),
+            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+                isolate,
+                *LOCALS_PROXY_CLASS_NAME.p(),
+                NewStringType::Normal,
+                -1,
+            )),
+        );
+        ObjectTemplate::set_internal_field_count(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            FIELD_COUNT as i32,
+        );
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::indexed_getter_plain),
+                None,
+                Some(Self::indexed_query_plain),
+                None,
+                Some(NamedDebugProxyLocalsProxy::indexed_enumerator),
+                None,
+                Some(Self::indexed_descriptor_plain),
+                Local::<Data>::new(),
+                property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
-        ObjectTemplate::SetInternalFieldCount(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            kFieldCount as i32,
-        );
-        ObjectTemplate::SetHandler_IndexedPropertyHandlerConfiguration_ref(Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(Some(Self::local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_e9b17), None, Some(Self::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_9c203), None, Some(NamedDebugProxy_LocalsProxy_5_FixedArray::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_f62ab), None, Some(Self::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_db364), Local::<Data>::new(), property_handler_flags::kHasNoSideEffect));
         templ
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_e9b17(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < LocalsProxy::Count(isolate, provider) {
-            let value = LocalsProxy::Get(isolate, provider, index);
-            ReturnValue::<Value>::Set_T::<Value>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_Object(value),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_getter::<LocalsProxy>(p0, p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_db364(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < LocalsProxy::Count(isolate, provider) {
-            let mut descriptor = PropertyDescriptor::new();
-            PropertyDescriptor::set_configurable(&raw mut descriptor, false);
-            PropertyDescriptor::set_enumerable(&raw mut descriptor, true);
-            PropertyDescriptor::set_writable(&raw mut descriptor, false);
-            PropertyDescriptor::set_value(
-                &raw mut descriptor,
-                internal_Cast_T_SourceLocation_520_cef79::<Object, JSAny>(
-                    LocalsProxy::Get(isolate, provider, index),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-            ReturnValue::<Value>::Set_T::<crate::include::v8_object::Object>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_JSObject(PropertyDescriptor::ToObject(&raw mut descriptor, isolate)),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_descriptor::<LocalsProxy>(p0, p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_9c203(
-        index: u32,
-        info: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        if index
-            < LocalsProxy::Count(
-                Self::GetIsolate::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-                Self::GetProvider::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex },
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-            )
-        {
-            ReturnValue::<Integer>::Set_Integer(
-                &mut PropertyCallbackInfo::<Integer>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kReturnValueIndex },
-                >(info),
-                Integer::New(
-                    PropertyCallbackInfo::<Integer>::GetIsolate::<
-                        { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                    >(info),
-                    DontDelete as i32 | ReadOnly as i32,
-                ),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::indexed_query::<LocalsProxy>(p0, p1) as u32
     }
 }
 
-impl IndexedDebugProxy_MemoriesProxy_2_acf6 {
-    pub const local_kId_859af: DebugProxyId = 2;
+impl IndexedDebugProxyMemoriesProxy {
+    pub const ID: DebugProxyId = DebugProxyId::MemoriesProxy;
 
     #[inline]
-    pub unsafe fn local_Create_Isolate_ptr_DirectHandle_WasmInstanceObject_boo_a72d4(
+    pub unsafe fn create(
         isolate: *mut Isolate,
         provider: DirectHandle<WasmInstanceObject>,
         make_map_non_extensible: bool,
     ) -> DirectHandle<JSObject> {
-        let object_map = GetOrCreateDebugProxyMap(
+        let object_map = get_or_create_debug_proxy_map(
             isolate,
-            Self::local_kId_859af,
-            Some(<NamedDebugProxy<MemoriesProxy, 2>>::local_CreateTemplate_Isolate_ptr_1e5e2),
+            Self::ID,
+            Some(<NamedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }>>::create_template),
             make_map_non_extensible,
         );
-        let object = Factory::NewFastOrSlowJSObjectFromMap_i32(
+        let object = Factory::new_fast_or_slow_js_object_from_map_with_number_of_slow_properties(
             Isolate::factory(isolate),
             object_map,
             0,
-            allocation_type::kYoung,
-            MaybeDirectHandle::<AllocationSite>::new_T_259::<AllocationSite>(DirectHandle::<AllocationSite>::null()),
-            new_js_object_type::kMaybeEmbedderFieldsAndApiWrapper,
+            AllocationType::Young,
+            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
-        JSObject::SetEmbedderField_Tagged_Object(
-            object.internal_op_arrow_const_e867b().op_arrow(),
-            kProviderField as i32,
-            Tagged_Object::new_TaggedImpl_1_usize(provider.internal_op_deref_const_6bcd5().base.base),
+        JSObject::set_embedder_field(
+            object.arrow().arrow(),
+            PROVIDER_FIELD as i32,
+            TaggedObject::from_tagged_impl(provider.deref().base.base),
         );
-        DirectHandle::<JSObject>::internal_new_T_674_f08ef(object)
+        DirectHandle::from_handle(object)
     }
 
     #[inline]
-    pub unsafe fn local_CreateTemplate_Isolate_ptr_9a9fd(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-    ) -> Local<FunctionTemplate> {
-        let templ = FunctionTemplate::New(
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = FunctionTemplate::make(
             isolate,
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        FunctionTemplate::SetClassName(
-            Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
-                &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                    isolate,
-                    *MemoriesProxy_kClassName.p(),
-                    new_string_type::kNormal,
-                    -1,
-                ),
-            ),
-        );
-        ObjectTemplate::SetInternalFieldCount(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
+        FunctionTemplate::set_class_name(
+            Local::<FunctionTemplate>::arrow(&raw const templ),
+            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+                isolate,
+                *MEMORIES_PROXY_CLASS_NAME.p(),
+                NewStringType::Normal,
+                -1,
             )),
-            kFieldCount as i32,
         );
-        ObjectTemplate::SetHandler_IndexedPropertyHandlerConfiguration_ref(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            &IndexedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                Some(Self::local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_7ab70),
+        ObjectTemplate::set_internal_field_count(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            FIELD_COUNT as i32,
+        );
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::indexed_getter_plain),
                 None,
-                Some(Self::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_061f4),
+                Some(Self::indexed_query_plain),
                 None,
-                Some(<NamedDebugProxy<MemoriesProxy, 2>>::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_7c986),
+                Some(<NamedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }>>::indexed_enumerator),
                 None,
-                Some(Self::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_b3602),
+                Some(Self::indexed_descriptor_plain),
                 Local::<Data>::new(),
-                property_handler_flags::kHasNoSideEffect,
+                property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
         templ
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_7ab70(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < MemoriesProxy::Count(isolate, provider) {
-            let value = MemoriesProxy::Get(isolate, provider, index);
-            ReturnValue::<Value>::Set_T::<Value>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_Object(value),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_getter::<MemoriesProxy>(p0, p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_b3602(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < MemoriesProxy::Count(isolate, provider) {
-            let mut descriptor = PropertyDescriptor::new();
-            PropertyDescriptor::set_configurable(&raw mut descriptor, false);
-            PropertyDescriptor::set_enumerable(&raw mut descriptor, true);
-            PropertyDescriptor::set_writable(&raw mut descriptor, false);
-            PropertyDescriptor::set_value(
-                &raw mut descriptor,
-                internal_Cast_T_SourceLocation_520_cef79::<Object, JSAny>(
-                    MemoriesProxy::Get(isolate, provider, index),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-            ReturnValue::<Value>::Set_T::<crate::include::v8_object::Object>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_JSObject(PropertyDescriptor::ToObject(&raw mut descriptor, isolate)),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_descriptor::<MemoriesProxy>(p0, p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_061f4(
-        index: u32,
-        info: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        if index
-            < MemoriesProxy::Count(
-                Self::GetIsolate::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-                Self::GetProvider::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex },
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-            )
-        {
-            ReturnValue::<Integer>::Set_Integer(
-                &mut PropertyCallbackInfo::<Integer>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kReturnValueIndex },
-                >(info),
-                Integer::New(
-                    PropertyCallbackInfo::<Integer>::GetIsolate::<
-                        { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                    >(info),
-                    DontDelete as i32 | ReadOnly as i32,
-                ),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::indexed_query::<MemoriesProxy>(p0, p1) as u32
     }
 }
 
-impl IndexedDebugProxy_StackProxy_6_FixedArray {
-    pub const local_kId_f4498: DebugProxyId = 6;
+impl IndexedDebugProxyStackProxy {
+    pub const ID: DebugProxyId = DebugProxyId::StackProxy;
 
     #[inline]
-    pub unsafe fn local_Create_Isolate_ptr_DirectHandle_FixedArray_bool_3eae4(
+    pub unsafe fn create(
         isolate: *mut Isolate,
         provider: DirectHandle<FixedArray>,
         make_map_non_extensible: bool,
     ) -> DirectHandle<JSObject> {
-        let object_map = GetOrCreateDebugProxyMap(
-            isolate,
-            Self::local_kId_f4498,
-            Some(Self::local_CreateTemplate_Isolate_ptr_44367),
-            make_map_non_extensible,
-        );
-        let object = Factory::NewFastOrSlowJSObjectFromMap_i32(
+        let object_map =
+            get_or_create_debug_proxy_map(isolate, Self::ID, Some(Self::create_template), make_map_non_extensible);
+        let object = Factory::new_fast_or_slow_js_object_from_map_with_number_of_slow_properties(
             Isolate::factory(isolate),
             object_map,
             0,
-            allocation_type::kYoung,
-            MaybeDirectHandle::<AllocationSite>::new_T_259::<AllocationSite>(DirectHandle::<AllocationSite>::null()),
-            new_js_object_type::kMaybeEmbedderFieldsAndApiWrapper,
+            AllocationType::Young,
+            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
-        JSObject::SetEmbedderField_Tagged_Object(
-            object.internal_op_arrow_const_e867b().op_arrow(),
-            kProviderField as i32,
-            Tagged_Object::new_TaggedImpl_1_usize(provider.internal_op_deref_const_6bcd5().base.base),
+        JSObject::set_embedder_field(
+            object.arrow().arrow(),
+            PROVIDER_FIELD as i32,
+            TaggedObject::from_tagged_impl(provider.deref().base.base),
         );
-        DirectHandle::<JSObject>::internal_new_T_674_f08ef(object)
+        DirectHandle::from_handle(object)
     }
 
     #[inline]
-    pub unsafe fn local_CreateTemplate_Isolate_ptr_44367(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-    ) -> Local<FunctionTemplate> {
-        let templ = FunctionTemplate::New(
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = FunctionTemplate::make(
             isolate,
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        FunctionTemplate::SetClassName(
-            Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
-                &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                    isolate,
-                    *StackProxy_kClassName.p(),
-                    new_string_type::kNormal,
-                    -1,
-                ),
-            ),
-        );
-        ObjectTemplate::SetInternalFieldCount(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
+        FunctionTemplate::set_class_name(
+            Local::<FunctionTemplate>::arrow(&raw const templ),
+            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+                isolate,
+                *STACK_PROXY_CLASS_NAME.p(),
+                NewStringType::Normal,
+                -1,
             )),
-            kFieldCount as i32,
         );
-        ObjectTemplate::SetHandler_IndexedPropertyHandlerConfiguration_ref(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            &IndexedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                Some(Self::local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_60db4),
+        ObjectTemplate::set_internal_field_count(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            FIELD_COUNT as i32,
+        );
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::indexed_getter_plain),
                 None,
-                Some(Self::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_fbd32),
+                Some(Self::indexed_query_plain),
                 None,
-                Some(Self::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_0c843),
+                Some(Self::indexed_enumerator),
                 None,
-                Some(Self::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_7aa7c),
+                Some(Self::indexed_descriptor_plain),
                 Local::<Data>::new(),
-                property_handler_flags::kHasNoSideEffect,
+                property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
         templ
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_60db4(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < StackProxy::Count(isolate, provider) {
-            let value = StackProxy::Get(isolate, provider, index);
-            ReturnValue::<Value>::Set_T::<Value>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_Object(value),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_getter::<StackProxy>(p0, p1) as u32
+    }
+
+    pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_descriptor::<StackProxy>(p0, p1) as u32
+    }
+
+    pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::indexed_query::<StackProxy>(p0, p1) as u32
     }
 
     #[inline]
-    pub unsafe fn local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_7aa7c(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < StackProxy::Count(isolate, provider) {
-            let mut descriptor = PropertyDescriptor::new();
-            PropertyDescriptor::set_configurable(&raw mut descriptor, false);
-            PropertyDescriptor::set_enumerable(&raw mut descriptor, true);
-            PropertyDescriptor::set_writable(&raw mut descriptor, false);
-            PropertyDescriptor::set_value(
-                &raw mut descriptor,
-                internal_Cast_T_SourceLocation_520_cef79::<Object, JSAny>(
-                    StackProxy::Get(isolate, provider, index),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-            ReturnValue::<Value>::Set_T::<crate::include::v8_object::Object>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_JSObject(PropertyDescriptor::ToObject(&raw mut descriptor, isolate)),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
-    }
-
-    #[inline]
-    pub unsafe fn local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_fbd32(
-        index: u32,
-        info: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        if index
-            < StackProxy::Count(
-                Self::GetIsolate::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-                Self::GetProvider::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex },
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-            )
-        {
-            ReturnValue::<Integer>::Set_Integer(
-                &mut PropertyCallbackInfo::<Integer>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kReturnValueIndex },
-                >(info),
-                Integer::New(
-                    PropertyCallbackInfo::<Integer>::GetIsolate::<
-                        { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                    >(info),
-                    DontDelete as i32 | ReadOnly as i32,
-                ),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
-    }
-
-    #[inline]
-    pub unsafe fn local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_0c843(
-        info: *const PropertyCallbackInfo<Array>,
-    ) {
-        let isolate = Self::GetIsolate::<
-            Array,
-            { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-        >(info);
-        let count = StackProxy::Count(
-            isolate,
-            Self::GetProvider::<
-                Array,
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kHolderIndex },
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-            >(info),
-        );
-        let indices = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+    pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        let isolate = Self::get_isolate::<Array>(info);
+        let count = StackProxy::count(isolate, Self::get_provider::<Array>(info));
+        let indices = FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             count,
-            allocation_type::kYoung,
+            AllocationType::Young,
             AllocationHint::new(),
         );
         for index in 0..count {
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                indices.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            <TaggedArrayBase<FixedArray, Object>>::set(
+                indices.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 index,
-                Smi::FromInt(index as i32),
+                Smi::from_int(index as i32),
             );
         }
-        ReturnValue::<Array>::Set_T::<Array>(
-            &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-            >(info),
-            Utils::ToLocal_Handle_JSArray(Factory::NewJSArrayWithElements(
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
                 Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::internal_new_T_674_84c5b::<FixedArray>(indices),
-                PACKED_SMI_ELEMENTS,
-                allocation_type::kYoung,
+                DirectHandle::<FixedArrayBase>::from_handle_fixed_array(indices),
+                ElementsKind::PACKED_SMI_ELEMENTS,
+                AllocationType::Young,
             )),
         );
     }
 }
 
-impl IndexedDebugProxy_TablesProxy_3_WasmInstanceObject {
-    pub const local_kId_f29ab: DebugProxyId = 3;
+impl IndexedDebugProxyTablesProxy {
+    pub const ID: DebugProxyId = DebugProxyId::TablesProxy;
 
     #[inline]
-    pub unsafe fn local_Create_Isolate_ptr_DirectHandle_WasmInstanceObject_boo_3411f(
+    pub unsafe fn create(
         isolate: *mut Isolate,
         provider: DirectHandle<WasmInstanceObject>,
         make_map_non_extensible: bool,
     ) -> DirectHandle<JSObject> {
-        let object_map = GetOrCreateDebugProxyMap(
+        let object_map = get_or_create_debug_proxy_map(
             isolate,
-            Self::local_kId_f29ab,
-            Some(<NamedDebugProxy<TablesProxy, 3>>::local_CreateTemplate_Isolate_ptr_935dd),
+            Self::ID,
+            Some(<NamedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }>>::create_template),
             make_map_non_extensible,
         );
-        let object = Factory::NewFastOrSlowJSObjectFromMap_i32(
+        let object = Factory::new_fast_or_slow_js_object_from_map_with_number_of_slow_properties(
             Isolate::factory(isolate),
             object_map,
             0,
-            allocation_type::kYoung,
-            MaybeDirectHandle::<AllocationSite>::new_T_259::<AllocationSite>(DirectHandle::<AllocationSite>::null()),
-            new_js_object_type::kMaybeEmbedderFieldsAndApiWrapper,
+            AllocationType::Young,
+            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
-        JSObject::SetEmbedderField_Tagged_Object(
-            object.internal_op_arrow_const_e867b().op_arrow(),
-            kProviderField as i32,
-            Tagged_Object::new_TaggedImpl_1_usize(provider.internal_op_deref_const_6bcd5().base.base),
+        JSObject::set_embedder_field(
+            object.arrow().arrow(),
+            PROVIDER_FIELD as i32,
+            TaggedObject::from_tagged_impl(provider.deref().base.base),
         );
-        DirectHandle::<JSObject>::internal_new_T_674_f08ef(object)
+        DirectHandle::from_handle(object)
     }
 
     #[inline]
-    pub unsafe fn local_CreateTemplate_Isolate_ptr_55bed(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-    ) -> Local<FunctionTemplate> {
-        let templ = FunctionTemplate::New(
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = FunctionTemplate::make(
             isolate,
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        FunctionTemplate::SetClassName(
-            Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
-                &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                    isolate,
-                    *TablesProxy_kClassName.p(),
-                    new_string_type::kNormal,
-                    -1,
-                ),
-            ),
-        );
-        ObjectTemplate::SetInternalFieldCount(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
+        FunctionTemplate::set_class_name(
+            Local::<FunctionTemplate>::arrow(&raw const templ),
+            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+                isolate,
+                *TABLES_PROXY_CLASS_NAME.p(),
+                NewStringType::Normal,
+                -1,
             )),
-            kFieldCount as i32,
         );
-        ObjectTemplate::SetHandler_IndexedPropertyHandlerConfiguration_ref(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            &IndexedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                Some(Self::local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_4f544),
+        ObjectTemplate::set_internal_field_count(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            FIELD_COUNT as i32,
+        );
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::indexed_getter_plain),
                 None,
-                Some(Self::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_70d01),
+                Some(Self::indexed_query_plain),
                 None,
-                Some(<NamedDebugProxy<TablesProxy, 3>>::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_6ad5c),
+                Some(<NamedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }>>::indexed_enumerator),
                 None,
-                Some(Self::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_d0125),
+                Some(Self::indexed_descriptor_plain),
                 Local::<Data>::new(),
-                property_handler_flags::kHasNoSideEffect,
+                property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
         templ
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_4f544(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < TablesProxy::Count(isolate, provider) {
-            let value = TablesProxy::Get(isolate, provider, index);
-            ReturnValue::<Value>::Set_T::<Value>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_Object(value),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_getter::<TablesProxy>(p0, p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_d0125(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < TablesProxy::Count(isolate, provider) {
-            let mut descriptor = PropertyDescriptor::new();
-            PropertyDescriptor::set_configurable(&raw mut descriptor, false);
-            PropertyDescriptor::set_enumerable(&raw mut descriptor, true);
-            PropertyDescriptor::set_writable(&raw mut descriptor, false);
-            PropertyDescriptor::set_value(
-                &raw mut descriptor,
-                internal_Cast_T_SourceLocation_520_cef79::<Object, JSAny>(
-                    TablesProxy::Get(isolate, provider, index),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-            ReturnValue::<Value>::Set_T::<crate::include::v8_object::Object>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_JSObject(PropertyDescriptor::ToObject(&raw mut descriptor, isolate)),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_descriptor::<TablesProxy>(p0, p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_70d01(
-        index: u32,
-        info: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        if index
-            < TablesProxy::Count(
-                Self::GetIsolate::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-                Self::GetProvider::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex },
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-            )
-        {
-            ReturnValue::<Integer>::Set_Integer(
-                &mut PropertyCallbackInfo::<Integer>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kReturnValueIndex },
-                >(info),
-                Integer::New(
-                    PropertyCallbackInfo::<Integer>::GetIsolate::<
-                        { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                    >(info),
-                    DontDelete as i32 | ReadOnly as i32,
-                ),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::indexed_query::<TablesProxy>(p0, p1) as u32
     }
 }
 
-impl IndexedDebugProxy_ArrayProxy_9_WasmArray {
-    pub const local_kId_c44e3: DebugProxyId = 9;
+impl IndexedDebugProxyArrayProxy {
+    pub const ID: DebugProxyId = DebugProxyId::ArrayProxy;
 
     #[inline]
-    pub unsafe fn Create(
+    pub unsafe fn create(
         isolate: *mut Isolate,
         provider: DirectHandle<WasmArray>,
         make_map_non_extensible: bool,
     ) -> DirectHandle<JSObject> {
-        let object_map = GetOrCreateDebugProxyMap(
+        let object_map = get_or_create_debug_proxy_map(
             isolate,
-            Self::local_kId_c44e3,
-            Some(ArrayProxy::CreateTemplate),
+            Self::ID,
+            Some(ArrayProxy::create_template),
             make_map_non_extensible,
         );
-        let object = Factory::NewFastOrSlowJSObjectFromMap_i32(
+        let object = Factory::new_fast_or_slow_js_object_from_map_with_number_of_slow_properties(
             Isolate::factory(isolate),
             object_map,
             0,
-            allocation_type::kYoung,
-            MaybeDirectHandle::<AllocationSite>::new_T_259::<AllocationSite>(DirectHandle::<AllocationSite>::null()),
-            new_js_object_type::kMaybeEmbedderFieldsAndApiWrapper,
+            AllocationType::Young,
+            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
-        JSObject::SetEmbedderField_Tagged_Object(
-            object.internal_op_arrow_const_e867b().op_arrow(),
-            kProviderField as i32,
-            Tagged_Object::new_TaggedImpl_1_usize(provider.internal_op_deref_const_6bcd5().base.base),
+        JSObject::set_embedder_field(
+            object.arrow().arrow(),
+            PROVIDER_FIELD as i32,
+            TaggedObject::from_tagged_impl(provider.deref().base.base),
         );
-        DirectHandle::<JSObject>::internal_new_T_674_f08ef(object)
+        DirectHandle::from_handle(object)
     }
 
     #[inline]
-    pub unsafe fn local_CreateTemplate_Isolate_ptr_8e4cb(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-    ) -> Local<FunctionTemplate> {
-        let templ = FunctionTemplate::New(
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = FunctionTemplate::make(
             isolate,
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        FunctionTemplate::SetClassName(
-            Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
-                &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                    isolate,
-                    *ArrayProxy_kClassName.p(),
-                    new_string_type::kNormal,
-                    -1,
-                ),
-            ),
-        );
-        ObjectTemplate::SetInternalFieldCount(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
+        FunctionTemplate::set_class_name(
+            Local::<FunctionTemplate>::arrow(&raw const templ),
+            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+                isolate,
+                *ARRAY_PROXY_CLASS_NAME.p(),
+                NewStringType::Normal,
+                -1,
             )),
-            kFieldCount as i32,
         );
-        ObjectTemplate::SetHandler_IndexedPropertyHandlerConfiguration_ref(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            &IndexedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                Some(Self::local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_14e73),
+        ObjectTemplate::set_internal_field_count(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            FIELD_COUNT as i32,
+        );
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::indexed_getter_plain),
                 None,
-                Some(Self::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_2d874),
+                Some(Self::indexed_query_plain),
                 None,
-                Some(Self::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_f7492),
+                Some(Self::indexed_enumerator),
                 None,
-                Some(Self::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_27481),
+                Some(Self::indexed_descriptor_plain),
                 Local::<Data>::new(),
-                property_handler_flags::kHasNoSideEffect,
+                property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
         templ
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_14e73(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < ArrayProxy::Count(isolate, provider) {
-            let value = ArrayProxy::Get(isolate, provider, index);
-            ReturnValue::<Value>::Set_T::<Value>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_Object(value),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_getter::<ArrayProxy>(p0, p1) as u32
+    }
+
+    pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_descriptor::<ArrayProxy>(p0, p1) as u32
+    }
+
+    pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::indexed_query::<ArrayProxy>(p0, p1) as u32
     }
 
     #[inline]
-    pub unsafe fn local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_27481(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < ArrayProxy::Count(isolate, provider) {
-            let mut descriptor = PropertyDescriptor::new();
-            PropertyDescriptor::set_configurable(&raw mut descriptor, false);
-            PropertyDescriptor::set_enumerable(&raw mut descriptor, true);
-            PropertyDescriptor::set_writable(&raw mut descriptor, false);
-            PropertyDescriptor::set_value(
-                &raw mut descriptor,
-                internal_Cast_T_SourceLocation_520_cef79::<Object, JSAny>(
-                    ArrayProxy::Get(isolate, provider, index),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-            ReturnValue::<Value>::Set_T::<crate::include::v8_object::Object>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_JSObject(PropertyDescriptor::ToObject(&raw mut descriptor, isolate)),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
-    }
-
-    #[inline]
-    pub unsafe fn local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_2d874(
-        index: u32,
-        info: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        if index
-            < ArrayProxy::Count(
-                Self::GetIsolate::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-                Self::GetProvider::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex },
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-            )
-        {
-            ReturnValue::<Integer>::Set_Integer(
-                &mut PropertyCallbackInfo::<Integer>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kReturnValueIndex },
-                >(info),
-                Integer::New(
-                    PropertyCallbackInfo::<Integer>::GetIsolate::<
-                        { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                    >(info),
-                    DontDelete as i32 | ReadOnly as i32,
-                ),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
-    }
-
-    #[inline]
-    pub unsafe fn local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_f7492(
-        info: *const PropertyCallbackInfo<Array>,
-    ) {
-        let isolate = Self::GetIsolate::<
-            Array,
-            { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-        >(info);
-        let count = ArrayProxy::Count(
-            isolate,
-            Self::GetProvider::<
-                Array,
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kHolderIndex },
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-            >(info),
-        );
-        let indices = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+    pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        let isolate = Self::get_isolate::<Array>(info);
+        let count = ArrayProxy::count(isolate, Self::get_provider::<Array>(info));
+        let indices = FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             count,
-            allocation_type::kYoung,
+            AllocationType::Young,
             AllocationHint::new(),
         );
         for index in 0..count {
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                indices.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            <TaggedArrayBase<FixedArray, Object>>::set(
+                indices.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 index,
-                Smi::FromInt(index as i32),
+                Smi::from_int(index as i32),
             );
         }
-        ReturnValue::<Array>::Set_T::<Array>(
-            &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-            >(info),
-            Utils::ToLocal_Handle_JSArray(Factory::NewJSArrayWithElements(
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
                 Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::internal_new_T_674_84c5b::<FixedArray>(indices),
-                PACKED_SMI_ELEMENTS,
-                allocation_type::kYoung,
+                DirectHandle::<FixedArrayBase>::from_handle_fixed_array(indices),
+                ElementsKind::PACKED_SMI_ELEMENTS,
+                AllocationType::Young,
             )),
         );
     }
 }
 
-impl IndexedDebugProxy_CustomMapProxy_8_WasmCustomMap {
-    pub const local_kId_361ac: DebugProxyId = 8;
+impl IndexedDebugProxyCustomMapProxy {
+    pub const ID: DebugProxyId = DebugProxyId::CustomMapProxy;
 
     #[inline]
-    pub unsafe fn Create_DirectHandle_WasmCustomMap(
+    pub unsafe fn create(
         isolate: *mut Isolate,
         provider: DirectHandle<WasmCustomMap>,
         make_map_non_extensible: bool,
     ) -> DirectHandle<JSObject> {
-        let object_map = GetOrCreateDebugProxyMap(
+        let object_map = get_or_create_debug_proxy_map(
             isolate,
-            Self::local_kId_361ac,
-            Some(NamedDebugProxy_CustomMapProxy_8_WasmCustomMap::local_CreateTemplate_Isolate_ptr_e1423),
+            Self::ID,
+            Some(NamedDebugProxyCustomMapProxy::create_template),
             make_map_non_extensible,
         );
-        let object = Factory::NewFastOrSlowJSObjectFromMap_i32(
+        let object = Factory::new_fast_or_slow_js_object_from_map_with_number_of_slow_properties(
             Isolate::factory(isolate),
             object_map,
             0,
-            allocation_type::kYoung,
-            MaybeDirectHandle::<AllocationSite>::new_T_259::<AllocationSite>(DirectHandle::<AllocationSite>::null()),
-            new_js_object_type::kMaybeEmbedderFieldsAndApiWrapper,
+            AllocationType::Young,
+            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
-        JSObject::SetEmbedderField_Tagged_Object(
-            object.internal_op_arrow_const_e867b().op_arrow(),
-            kProviderField as i32,
-            Tagged_Object::new_TaggedImpl_1_usize(provider.internal_op_deref_const_6bcd5().base.base),
+        JSObject::set_embedder_field(
+            object.arrow().arrow(),
+            PROVIDER_FIELD as i32,
+            TaggedObject::from_tagged_impl(provider.deref().base.base),
         );
-        DirectHandle::<JSObject>::internal_new_T_674_f08ef(object)
+        DirectHandle::from_handle(object)
     }
 
     #[inline]
-    pub unsafe fn local_CreateTemplate_Isolate_ptr_aaaa2(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-    ) -> Local<FunctionTemplate> {
-        let templ = FunctionTemplate::New(
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = FunctionTemplate::make(
             isolate,
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        FunctionTemplate::SetClassName(
-            Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
-                &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                    isolate,
-                    *StructProxyImpl_kClassName.p(),
-                    new_string_type::kNormal,
-                    -1,
-                ),
+        FunctionTemplate::set_class_name(
+            Local::<FunctionTemplate>::arrow(&raw const templ),
+            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+                isolate,
+                *STRUCT_PROXY_IMPL_CLASS_NAME.p(),
+                NewStringType::Normal,
+                -1,
+            )),
+        );
+        ObjectTemplate::set_internal_field_count(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            FIELD_COUNT as i32,
+        );
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::indexed_getter_plain),
+                None,
+                Some(Self::indexed_query_plain),
+                None,
+                Some(NamedDebugProxyCustomMapProxy::indexed_enumerator),
+                None,
+                Some(Self::indexed_descriptor_plain),
+                Local::<Data>::new(),
+                property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
-        ObjectTemplate::SetInternalFieldCount(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            kFieldCount as i32,
-        );
-        ObjectTemplate::SetHandler_IndexedPropertyHandlerConfiguration_ref(Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(Some(Self::local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_d78a1), None, Some(Self::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_add04), None, Some(NamedDebugProxy_CustomMapProxy_8_WasmCustomMap::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_9c130), None, Some(Self::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_e3248), Local::<Data>::new(), property_handler_flags::kHasNoSideEffect));
         templ
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_d78a1(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < StructProxyImpl_CustomMapProxy_8_WasmCustomMap::Count(isolate, provider) {
-            let value = StructProxyImpl_CustomMapProxy_8_WasmCustomMap::Get_DirectHandle_WasmCustomMap(
-                isolate, provider, index,
-            );
-            ReturnValue::<Value>::Set_T::<Value>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_Object(value),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_getter::<StructProxyImplCustomMapProxy>(p0, p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_e3248(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < StructProxyImpl_CustomMapProxy_8_WasmCustomMap::Count(isolate, provider) {
-            let mut descriptor = PropertyDescriptor::new();
-            PropertyDescriptor::set_configurable(&raw mut descriptor, false);
-            PropertyDescriptor::set_enumerable(&raw mut descriptor, true);
-            PropertyDescriptor::set_writable(&raw mut descriptor, false);
-            PropertyDescriptor::set_value(
-                &raw mut descriptor,
-                internal_Cast_T_SourceLocation_520_cef79::<Object, JSAny>(
-                    StructProxyImpl_CustomMapProxy_8_WasmCustomMap::Get_DirectHandle_WasmCustomMap(
-                        isolate, provider, index,
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-            ReturnValue::<Value>::Set_T::<crate::include::v8_object::Object>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_JSObject(PropertyDescriptor::ToObject(&raw mut descriptor, isolate)),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_descriptor::<StructProxyImplCustomMapProxy>(p0, p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_add04(
-        index: u32,
-        info: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        if index
-            < StructProxyImpl_CustomMapProxy_8_WasmCustomMap::Count(
-                Self::GetIsolate::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-                Self::GetProvider::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex },
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-            )
-        {
-            ReturnValue::<Integer>::Set_Integer(
-                &mut PropertyCallbackInfo::<Integer>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kReturnValueIndex },
-                >(info),
-                Integer::New(
-                    PropertyCallbackInfo::<Integer>::GetIsolate::<
-                        { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                    >(info),
-                    DontDelete as i32 | ReadOnly as i32,
-                ),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::indexed_query::<StructProxyImplCustomMapProxy>(p0, p1) as u32
     }
 }
 
-impl IndexedDebugProxy_StructProxy_7_WasmStruct {
-    pub const local_kId_51cb2: DebugProxyId = 7;
+impl IndexedDebugProxyStructProxy {
+    pub const ID: DebugProxyId = DebugProxyId::StructProxy;
 
     #[inline]
-    pub unsafe fn Create_DirectHandle_WasmStruct(
+    pub unsafe fn create(
         isolate: *mut Isolate,
         provider: DirectHandle<WasmStruct>,
         make_map_non_extensible: bool,
     ) -> DirectHandle<JSObject> {
-        let object_map = GetOrCreateDebugProxyMap(
+        let object_map = get_or_create_debug_proxy_map(
             isolate,
-            Self::local_kId_51cb2,
-            Some(NamedDebugProxy_StructProxy_7_WasmStruct::local_CreateTemplate_Isolate_ptr_d81fb),
+            Self::ID,
+            Some(NamedDebugProxyStructProxy::create_template),
             make_map_non_extensible,
         );
-        let object = Factory::NewFastOrSlowJSObjectFromMap_i32(
+        let object = Factory::new_fast_or_slow_js_object_from_map_with_number_of_slow_properties(
             Isolate::factory(isolate),
             object_map,
             0,
-            allocation_type::kYoung,
-            MaybeDirectHandle::<AllocationSite>::new_T_259::<AllocationSite>(DirectHandle::<AllocationSite>::null()),
-            new_js_object_type::kMaybeEmbedderFieldsAndApiWrapper,
+            AllocationType::Young,
+            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
-        JSObject::SetEmbedderField_Tagged_Object(
-            object.internal_op_arrow_const_e867b().op_arrow(),
-            kProviderField as i32,
-            Tagged_Object::new_TaggedImpl_1_usize(provider.internal_op_deref_const_6bcd5().base.base),
+        JSObject::set_embedder_field(
+            object.arrow().arrow(),
+            PROVIDER_FIELD as i32,
+            TaggedObject::from_tagged_impl(provider.deref().base.base),
         );
-        DirectHandle::<JSObject>::internal_new_T_674_f08ef(object)
+        DirectHandle::from_handle(object)
     }
 
     #[inline]
-    pub unsafe fn local_CreateTemplate_Isolate_ptr_651dc(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-    ) -> Local<FunctionTemplate> {
-        let templ = FunctionTemplate::New(
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = FunctionTemplate::make(
             isolate,
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        FunctionTemplate::SetClassName(
-            Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
-                &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                    isolate,
-                    *StructProxyImpl_kClassName.p(),
-                    new_string_type::kNormal,
-                    -1,
-                ),
+        FunctionTemplate::set_class_name(
+            Local::<FunctionTemplate>::arrow(&raw const templ),
+            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+                isolate,
+                *STRUCT_PROXY_IMPL_CLASS_NAME.p(),
+                NewStringType::Normal,
+                -1,
+            )),
+        );
+        ObjectTemplate::set_internal_field_count(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            FIELD_COUNT as i32,
+        );
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::indexed_getter_plain),
+                None,
+                Some(Self::indexed_query_plain),
+                None,
+                Some(NamedDebugProxyStructProxy::indexed_enumerator),
+                None,
+                Some(Self::indexed_descriptor_plain),
+                Local::<Data>::new(),
+                property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
-        ObjectTemplate::SetInternalFieldCount(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            kFieldCount as i32,
-        );
-        ObjectTemplate::SetHandler_IndexedPropertyHandlerConfiguration_ref(Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(Some(Self::local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_08abf), None, Some(Self::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_778d6), None, Some(NamedDebugProxy_StructProxy_7_WasmStruct::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_9ea38), None, Some(Self::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_000a2), Local::<Data>::new(), property_handler_flags::kHasNoSideEffect));
         templ
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_08abf(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < StructProxyImpl_StructProxy_7_WasmStruct::Count(isolate, provider) {
-            let value = StructProxyImpl_StructProxy_7_WasmStruct::Get(isolate, provider, index);
-            ReturnValue::<Value>::Set_T::<Value>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_Object(value),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_getter::<StructProxyImplStructProxy>(p0, p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_000a2(
-        index: u32,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let isolate = Self::GetIsolate::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        let provider = Self::GetProvider::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        if index < StructProxyImpl_StructProxy_7_WasmStruct::Count(isolate, provider) {
-            let mut descriptor = PropertyDescriptor::new();
-            PropertyDescriptor::set_configurable(&raw mut descriptor, false);
-            PropertyDescriptor::set_enumerable(&raw mut descriptor, true);
-            PropertyDescriptor::set_writable(&raw mut descriptor, false);
-            PropertyDescriptor::set_value(
-                &raw mut descriptor,
-                internal_Cast_T_SourceLocation_520_cef79::<Object, JSAny>(
-                    StructProxyImpl_StructProxy_7_WasmStruct::Get(isolate, provider, index),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            );
-            ReturnValue::<Value>::Set_T::<crate::include::v8_object::Object>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_JSObject(PropertyDescriptor::ToObject(&raw mut descriptor, isolate)),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_descriptor::<StructProxyImplStructProxy>(p0, p1) as u32
     }
 
-    #[inline]
-    pub unsafe fn local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_778d6(
-        index: u32,
-        info: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        if index
-            < StructProxyImpl_StructProxy_7_WasmStruct::Count(
-                Self::GetIsolate::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-                Self::GetProvider::<
-                    Integer,
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex },
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                >(info),
-            )
-        {
-            ReturnValue::<Integer>::Set_Integer(
-                &mut PropertyCallbackInfo::<Integer>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kReturnValueIndex },
-                >(info),
-                Integer::New(
-                    PropertyCallbackInfo::<Integer>::GetIsolate::<
-                        { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-                    >(info),
-                    DontDelete as i32 | ReadOnly as i32,
-                ),
-            );
-            return intercepted::kYes;
-        }
-        intercepted::kNo
+    pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::indexed_query::<StructProxyImplStructProxy>(p0, p1) as u32
     }
 }
 
-pub type IndexedDebugProxy_Enum = u32;
-pub const kProviderField: IndexedDebugProxy_Enum = 0;
-pub const kFieldCount: IndexedDebugProxy_Enum = 1;
-
 impl<T: Copy, const ID: u32, Provider: Copy> IndexedDebugProxy<T, ID, Provider> {
     #[inline]
-    pub unsafe fn GetIsolate<V: Copy, const N: u32>(info: *const PropertyCallbackInfo<V>) -> *mut Isolate {
-        PropertyCallbackInfo::<V>::GetIsolate::<N>(info) as *mut Isolate
+    pub unsafe fn get_isolate<V: Copy>(info: *const PropertyCallbackInfo<V>) -> *mut Isolate
+    where
+        PropertyCallbackInfo<V>: GetIsolate,
+    {
+        <PropertyCallbackInfo<V> as GetIsolate>::get_isolate(info) as *mut Isolate
     }
 
     #[inline]
-    pub unsafe fn GetHolder<V: Copy, const N: u32>(info: *const PropertyCallbackInfo<V>) -> DirectHandle<JSObject> {
-        DirectHandle::<JSObject>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-            JSReceiver,
-            JSObject,
-        >(
-            Utils::OpenHandle_Object_ptr(
-                Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<V>::Holder::<N>(info)),
-                false,
-            ),
-            SourceLocation::CurrentIfDebug(),
+    pub unsafe fn get_holder<V: Copy>(info: *const PropertyCallbackInfo<V>) -> DirectHandle<JSObject>
+    where
+        PropertyCallbackInfo<V>: Holder,
+    {
+        DirectHandle::<JSObject>::from_handle(cast::<Handle<JSReceiver>, Handle<JSObject>, JSObject, JSReceiver>(
+            Utils::open_handle_object(Local::<v8_object::Object>::deref(&<PropertyCallbackInfo<V> as Holder>::holder(
+                info,
+            ))),
         ))
     }
 
     #[inline]
-    pub unsafe fn GetProvider_DirectHandle_JSObject(
+    pub unsafe fn get_provider_js_object(
         holder: DirectHandle<JSObject>,
         isolate: *mut Isolate,
     ) -> DirectHandle<Provider> {
-        internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Provider>(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Provider>(
-                JSObject::GetEmbedderField(
-                    holder.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    kProviderField as i32,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            ),
+        direct_handle_tagged::<Tagged<Provider>, Provider>(
+            cast::<TaggedObject, Tagged<Provider>, Provider, Object>(JSObject::get_embedder_field(
+                holder.arrow().arrow().arrow(),
+                PROVIDER_FIELD as i32,
+            )),
             isolate,
         )
     }
 
     #[inline]
-    pub unsafe fn GetProvider<V: Copy, const N: u32, const M: u32>(
-        info: *const PropertyCallbackInfo<V>,
-    ) -> DirectHandle<Provider> {
-        Self::GetProvider_DirectHandle_JSObject(Self::GetHolder::<V, N>(info), Self::GetIsolate::<V, M>(info))
+    pub unsafe fn get_provider<V: Copy>(info: *const PropertyCallbackInfo<V>) -> DirectHandle<Provider>
+    where
+        PropertyCallbackInfo<V>: Holder + GetIsolate,
+    {
+        Self::get_provider_js_object(Self::get_holder::<V>(info), Self::get_isolate::<V>(info))
+    }
+
+    #[inline]
+    pub unsafe fn indexed_getter<U: Copy>(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted
+    where
+        U: Count<Provider> + Get<Provider>,
+    {
+        let isolate = Self::get_isolate::<Value>(info);
+        let provider = Self::get_provider::<Value>(info);
+        if index < <U as Count<Provider>>::count(isolate, provider) {
+            let value = <U as Get<Provider>>::get(isolate, provider, index);
+            ReturnValue::<Value>::set_local::<Value>(
+                &mut PropertyCallbackInfo::<Value>::get_return_value(info),
+                Utils::to_local_object(value),
+            );
+            return Intercepted::Yes;
+        }
+        Intercepted::No
+    }
+
+    #[inline]
+    pub unsafe fn indexed_descriptor<U: Copy>(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted
+    where
+        U: Count<Provider> + Get<Provider>,
+    {
+        let isolate = Self::get_isolate::<Value>(info);
+        let provider = Self::get_provider::<Value>(info);
+        if index < <U as Count<Provider>>::count(isolate, provider) {
+            let mut descriptor = PropertyDescriptor::new();
+            PropertyDescriptor::set_configurable(&raw mut descriptor, false);
+            PropertyDescriptor::set_enumerable(&raw mut descriptor, true);
+            PropertyDescriptor::set_writable(&raw mut descriptor, false);
+            PropertyDescriptor::set_value(
+                &raw mut descriptor,
+                cast::<DirectHandle<Object>, DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
+                    <U as Get<Provider>>::get(isolate, provider, index),
+                ),
+            );
+            ReturnValue::<Value>::set_local::<v8_object::Object>(
+                &mut PropertyCallbackInfo::<Value>::get_return_value(info),
+                Utils::to_local_js_object(PropertyDescriptor::to_object(&raw mut descriptor, isolate)),
+            );
+            return Intercepted::Yes;
+        }
+        Intercepted::No
+    }
+
+    #[inline]
+    pub unsafe fn indexed_query<U: Copy>(index: u32, info: *const PropertyCallbackInfo<Integer>) -> Intercepted
+    where
+        U: Count<Provider>,
+    {
+        if index
+            < <U as Count<Provider>>::count(Self::get_isolate::<Integer>(info), Self::get_provider::<Integer>(info))
+        {
+            ReturnValue::<Integer>::set_local::<Integer>(
+                &mut PropertyCallbackInfo::<Integer>::get_return_value(info),
+                Integer::make(
+                    PropertyCallbackInfo::<Integer>::get_isolate(info),
+                    DONT_DELETE as i32 | READ_ONLY as i32,
+                ),
+            );
+            return Intercepted::Yes;
+        }
+        Intercepted::No
+    }
+}
+
+pub trait Create: Sized {
+    unsafe fn create(
+        isolate: *mut Isolate,
+        provider: DirectHandle<WasmInstanceObject>,
+        make_map_non_extensible: bool,
+    ) -> DirectHandle<JSObject>;
+}
+
+pub trait Create_2<Provider>: Sized {
+    unsafe fn create(
+        isolate: *mut Isolate,
+        provider: DirectHandle<Provider>,
+        make_map_non_extensible: bool,
+    ) -> DirectHandle<JSObject>;
+}
+
+impl Create for IndexedDebugProxyFunctionsProxy {
+    #[inline(always)]
+    unsafe fn create(
+        isolate: *mut Isolate,
+        provider: DirectHandle<WasmInstanceObject>,
+        make_map_non_extensible: bool,
+    ) -> DirectHandle<JSObject> {
+        IndexedDebugProxyFunctionsProxy::create(isolate, provider, make_map_non_extensible)
+    }
+}
+
+impl Create for IndexedDebugProxyGlobalsProxy {
+    #[inline(always)]
+    unsafe fn create(
+        isolate: *mut Isolate,
+        provider: DirectHandle<WasmInstanceObject>,
+        make_map_non_extensible: bool,
+    ) -> DirectHandle<JSObject> {
+        IndexedDebugProxyGlobalsProxy::create(isolate, provider, make_map_non_extensible)
+    }
+}
+
+impl Create for IndexedDebugProxyMemoriesProxy {
+    #[inline(always)]
+    unsafe fn create(
+        isolate: *mut Isolate,
+        provider: DirectHandle<WasmInstanceObject>,
+        make_map_non_extensible: bool,
+    ) -> DirectHandle<JSObject> {
+        IndexedDebugProxyMemoriesProxy::create(isolate, provider, make_map_non_extensible)
+    }
+}
+
+impl Create for IndexedDebugProxyTablesProxy {
+    #[inline(always)]
+    unsafe fn create(
+        isolate: *mut Isolate,
+        provider: DirectHandle<WasmInstanceObject>,
+        make_map_non_extensible: bool,
+    ) -> DirectHandle<JSObject> {
+        IndexedDebugProxyTablesProxy::create(isolate, provider, make_map_non_extensible)
+    }
+}
+
+impl Create_2<WasmCustomMap> for IndexedDebugProxyCustomMapProxy {
+    #[inline(always)]
+    unsafe fn create(
+        isolate: *mut Isolate,
+        provider: DirectHandle<WasmCustomMap>,
+        make_map_non_extensible: bool,
+    ) -> DirectHandle<JSObject> {
+        IndexedDebugProxyCustomMapProxy::create(isolate, provider, make_map_non_extensible)
+    }
+}
+
+impl Create_2<WasmStruct> for IndexedDebugProxyStructProxy {
+    #[inline(always)]
+    unsafe fn create(
+        isolate: *mut Isolate,
+        provider: DirectHandle<WasmStruct>,
+        make_map_non_extensible: bool,
+    ) -> DirectHandle<JSObject> {
+        IndexedDebugProxyStructProxy::create(isolate, provider, make_map_non_extensible)
     }
 }
 
@@ -2059,1466 +1409,558 @@ pub struct NamedDebugProxy<T, const ID: u32, Provider = WasmInstanceObject> {
     pub _of: std::marker::PhantomData<(T, Provider)>,
 }
 
-pub type NamedDebugProxy_LocalsProxy_5_FixedArray = NamedDebugProxy<LocalsProxy, 5, FixedArray>;
+pub type NamedDebugProxyLocalsProxy = NamedDebugProxy<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArray>;
 
-pub type NamedDebugProxy_CustomMapProxy_8_WasmCustomMap = NamedDebugProxy<CustomMapProxy, 8, WasmCustomMap>;
+pub type NamedDebugProxyCustomMapProxy =
+    NamedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>;
 
-pub type NamedDebugProxy_StructProxy_7_WasmStruct = NamedDebugProxy<StructProxy, 7, WasmStruct>;
+pub type NamedDebugProxyStructProxy = NamedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>;
 
-impl NamedDebugProxy<FunctionsProxy, 0> {
+impl NamedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }> {
     #[inline]
-    pub unsafe fn local_CreateTemplate_Isolate_ptr_4be11(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-    ) -> Local<FunctionTemplate> {
-        let templ = IndexedDebugProxy_FunctionsProxy_0_e7f0::local_CreateTemplate_Isolate_ptr_7d585(isolate);
-        ObjectTemplate::SetHandler(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            &NamedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                Some(Self::local_NamedGetter_plain_Local_Name_PropertyCallbackInfo_Value_ref_e2235),
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = IndexedDebugProxyFunctionsProxy::create_template(isolate);
+        ObjectTemplate::set_handler(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::named_getter_plain),
                 None,
-                Some(Self::local_NamedQuery_plain_Local_Name_PropertyCallbackInfo_Integer_ref_edc42),
+                Some(Self::named_query_plain),
                 None,
-                Some(Self::local_NamedEnumerator_PropertyCallbackInfo_Array_ref_84520),
+                Some(Self::named_enumerator),
                 None,
-                Some(Self::local_NamedDescriptor_plain_Local_Name_PropertyCallbackInfo_Value_ref_d417f),
+                Some(Self::named_descriptor_plain),
                 Local::<Data>::new(),
-                property_handler_flags::kHasNoSideEffect,
+                property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
         templ
     }
 
     #[inline]
-    pub unsafe fn local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_d546c(
-        info: *const PropertyCallbackInfo<Array>,
-    ) {
-        ReturnValue::<Array>::Set_T::<Array>(
-            &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-            >(info),
-            Array::New(
-                PropertyCallbackInfo::<Array>::GetIsolate::<
-                    { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-                >(info),
-                0,
-            ),
+    pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Array::make(PropertyCallbackInfo::<Array>::get_isolate(info), 0),
         );
     }
 
-    #[inline]
-    pub unsafe fn local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_a645d(
-        holder: DirectHandle<JSObject>,
-        isolate: *mut Isolate,
-    ) -> DirectHandle<NameDictionary> {
-        let symbol = DirectHandle::<Symbol>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_wasm_debug_proxy_names_symbol_17de0(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        );
-        let table_or_undefined = DirectHandle::<Object>::internal_new_T_674_f08ef(
-            JSReceiver::GetProperty_DirectHandle_Name(
-                isolate,
-                DirectHandle::<JSReceiver>::new_T_669::<JSObject>(holder),
-                DirectHandle::<Name>::new_T_669::<Symbol>(symbol),
-            )
-            .ToHandleChecked(),
-        );
-        if !IsUndefined(table_or_undefined.internal_op_deref_const_1a7e3()) {
-            return internal_Cast_T_SourceLocation_520_cef79::<Object, NameDictionary>(
-                table_or_undefined,
-                SourceLocation::CurrentIfDebug(),
-            );
-        }
-        let provider = IndexedDebugProxy_FunctionsProxy_0_e7f0::GetProvider_DirectHandle_JSObject(holder, isolate);
-        let count = FunctionsProxy::Count(isolate, provider);
-        let mut table =
-            NameDictionary::New_Isolate(isolate, count as i32, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
-        for index in 0..count {
-            let _scope = rt::scoped(HandleScope::new(isolate));
-            let key = FunctionsProxy::GetName(isolate, provider, index);
-            if HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
-                { NameDictionaryShape::kMatchNeedsHoleCheck },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>,
-                isolate,
-                DirectHandle::<Name>::new_T_669::<String_>(key),
-            )
-            .is_found()
-            {
-                continue;
-            }
-            let value = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(index as i32), isolate);
-            table = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::Add_Handle(
-                isolate,
-                table,
-                DirectHandle::<Name>::new_T_669::<String_>(key),
-                DirectHandle::<Object>::new_T_669::<Smi>(value),
-                PropertyDetails::Empty(property_cell_type::kNoCell),
-                std::ptr::null_mut::<InternalIndex>(),
-            )
-            .ToHandleChecked();
-        }
-        Object::SetProperty_Isolate_ptr(
-            isolate,
-            DirectHandle::<JSAny>::new_T_669::<JSObject>(holder),
-            DirectHandle::<Name>::new_T_669::<Symbol>(symbol),
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<NameDictionary>(table),
-            store_origin::kMaybeKeyed,
-            v8_Nothing_135_f3b17(),
-        )
-        .Check();
-        DirectHandle::<NameDictionary>::internal_new_T_674_f08ef(table)
+    pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_getter::<FunctionsProxy>(rt::same_bytes(p0), p1) as u32
+    }
+
+    pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::named_query::<FunctionsProxy>(rt::same_bytes(p0), p1) as u32
+    }
+
+    pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_descriptor::<FunctionsProxy>(rt::same_bytes(p0), p1) as u32
     }
 
     #[inline]
-    pub unsafe fn local_NamedGetter_Local_Name_PropertyCallbackInfo_Value_ref_1ccf7(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_98e1b::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_FunctionsProxy_0_e7f0::local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_5bf3f(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedGetter_plain_Local_Name_PropertyCallbackInfo_Value_ref_e2235(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        Self::local_NamedGetter_Local_Name_PropertyCallbackInfo_Value_ref_1ccf7(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedQuery_Local_Name_PropertyCallbackInfo_Integer_ref_4407b(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_98e1b::<
-            Integer,
-            { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_FunctionsProxy_0_e7f0::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_15c4a(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedQuery_plain_Local_Name_PropertyCallbackInfo_Integer_ref_edc42(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        Self::local_NamedQuery_Local_Name_PropertyCallbackInfo_Integer_ref_4407b(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedDescriptor_Local_Name_PropertyCallbackInfo_Value_ref_c6be4(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_98e1b::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_FunctionsProxy_0_e7f0::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_c376f(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedDescriptor_plain_Local_Name_PropertyCallbackInfo_Value_ref_d417f(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        Self::local_NamedDescriptor_Local_Name_PropertyCallbackInfo_Value_ref_c6be4(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedEnumerator_PropertyCallbackInfo_Array_ref_84520(info: *const PropertyCallbackInfo<Array>) {
-        let isolate = IndexedDebugProxy_FunctionsProxy_0_e7f0::GetIsolate::<
-            Array,
-            { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-        >(info);
-        let table = Self::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_a645d(
-            IndexedDebugProxy_FunctionsProxy_0_e7f0::GetHolder::<
-                Array,
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kHolderIndex },
-            >(info),
-            isolate,
-        );
-        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::IterationIndices(isolate, table);
-        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+    pub unsafe fn named_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        let isolate = IndexedDebugProxyFunctionsProxy::get_isolate::<Array>(info);
+        let table =
+            Self::get_name_table::<FunctionsProxy>(IndexedDebugProxyFunctionsProxy::get_holder::<Array>(info), isolate);
+        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
+            BaseShape<DirectHandle<Name>>,
+        >(isolate, table);
+        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            names.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..names_len {
-            let entry =
-                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    i,
-                )) as usize);
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            let entry = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
+                names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    NameDictionary::NameAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry)
-                        .base
-                        .base,
-                ),
-                kDefaultMode,
+            )) as usize);
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                names.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                i,
+                TaggedObject::from_tagged_impl(NameDictionary::name_at(table.arrow().arrow().arrow(), entry).base.base),
+                DEFAULT_MODE,
             );
         }
-        ReturnValue::<Array>::Set_T::<Array>(
-            &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-            >(info),
-            Utils::ToLocal_Handle_JSArray(Factory::NewJSArrayWithElements(
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
                 Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(names),
-                PACKED_ELEMENTS,
-                allocation_type::kYoung,
+                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(names),
+                ElementsKind::PACKED_ELEMENTS,
+                AllocationType::Young,
             )),
         );
     }
 }
 
-impl NamedDebugProxy<GlobalsProxy, 1> {
+impl NamedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }> {
     #[inline]
-    pub unsafe fn local_CreateTemplate_Isolate_ptr_8c32f(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-    ) -> Local<FunctionTemplate> {
-        let templ = IndexedDebugProxy_GlobalsProxy_1_a672::local_CreateTemplate_Isolate_ptr_e0792(isolate);
-        ObjectTemplate::SetHandler(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            &NamedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                Some(Self::local_NamedGetter_plain_Local_Name_PropertyCallbackInfo_Value_ref_5ceb7),
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = IndexedDebugProxyGlobalsProxy::create_template(isolate);
+        ObjectTemplate::set_handler(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::named_getter_plain),
                 None,
-                Some(Self::local_NamedQuery_plain_Local_Name_PropertyCallbackInfo_Integer_ref_9cdcd),
+                Some(Self::named_query_plain),
                 None,
-                Some(Self::local_NamedEnumerator_PropertyCallbackInfo_Array_ref_34ac0),
+                Some(Self::named_enumerator),
                 None,
-                Some(Self::local_NamedDescriptor_plain_Local_Name_PropertyCallbackInfo_Value_ref_fa2c8),
+                Some(Self::named_descriptor_plain),
                 Local::<Data>::new(),
-                property_handler_flags::kHasNoSideEffect,
+                property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
         templ
     }
 
     #[inline]
-    pub unsafe fn local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_24825(
-        info: *const PropertyCallbackInfo<Array>,
-    ) {
-        ReturnValue::<Array>::Set_T::<Array>(
-            &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-            >(info),
-            Array::New(
-                PropertyCallbackInfo::<Array>::GetIsolate::<
-                    { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-                >(info),
-                0,
-            ),
+    pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Array::make(PropertyCallbackInfo::<Array>::get_isolate(info), 0),
         );
     }
 
-    #[inline]
-    pub unsafe fn local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_305c0(
-        holder: DirectHandle<JSObject>,
-        isolate: *mut Isolate,
-    ) -> DirectHandle<NameDictionary> {
-        let symbol = DirectHandle::<Symbol>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_wasm_debug_proxy_names_symbol_17de0(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        );
-        let table_or_undefined = DirectHandle::<Object>::internal_new_T_674_f08ef(
-            JSReceiver::GetProperty_DirectHandle_Name(
-                isolate,
-                DirectHandle::<JSReceiver>::new_T_669::<JSObject>(holder),
-                DirectHandle::<Name>::new_T_669::<Symbol>(symbol),
-            )
-            .ToHandleChecked(),
-        );
-        if !IsUndefined(table_or_undefined.internal_op_deref_const_1a7e3()) {
-            return internal_Cast_T_SourceLocation_520_cef79::<Object, NameDictionary>(
-                table_or_undefined,
-                SourceLocation::CurrentIfDebug(),
-            );
-        }
-        let provider = IndexedDebugProxy_GlobalsProxy_1_a672::GetProvider_DirectHandle_JSObject(holder, isolate);
-        let count = GlobalsProxy::Count(isolate, provider);
-        let mut table =
-            NameDictionary::New_Isolate(isolate, count as i32, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
-        for index in 0..count {
-            let _scope = rt::scoped(HandleScope::new(isolate));
-            let key = GlobalsProxy::GetName(isolate, provider, index);
-            if HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
-                { NameDictionaryShape::kMatchNeedsHoleCheck },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>,
-                isolate,
-                DirectHandle::<Name>::new_T_669::<String_>(key),
-            )
-            .is_found()
-            {
-                continue;
-            }
-            let value = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(index as i32), isolate);
-            table = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::Add_Handle(
-                isolate,
-                table,
-                DirectHandle::<Name>::new_T_669::<String_>(key),
-                DirectHandle::<Object>::new_T_669::<Smi>(value),
-                PropertyDetails::Empty(property_cell_type::kNoCell),
-                std::ptr::null_mut::<InternalIndex>(),
-            )
-            .ToHandleChecked();
-        }
-        Object::SetProperty_Isolate_ptr(
-            isolate,
-            DirectHandle::<JSAny>::new_T_669::<JSObject>(holder),
-            DirectHandle::<Name>::new_T_669::<Symbol>(symbol),
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<NameDictionary>(table),
-            store_origin::kMaybeKeyed,
-            v8_Nothing_135_f3b17(),
-        )
-        .Check();
-        DirectHandle::<NameDictionary>::internal_new_T_674_f08ef(table)
+    pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_getter::<GlobalsProxy>(rt::same_bytes(p0), p1) as u32
+    }
+
+    pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::named_query::<GlobalsProxy>(rt::same_bytes(p0), p1) as u32
+    }
+
+    pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_descriptor::<GlobalsProxy>(rt::same_bytes(p0), p1) as u32
     }
 
     #[inline]
-    pub unsafe fn local_NamedGetter_Local_Name_PropertyCallbackInfo_Value_ref_898e7(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_ca2e5::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_GlobalsProxy_1_a672::local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_9c320(
-                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index),
-                info,
-            );
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedGetter_plain_Local_Name_PropertyCallbackInfo_Value_ref_5ceb7(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        Self::local_NamedGetter_Local_Name_PropertyCallbackInfo_Value_ref_898e7(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedQuery_Local_Name_PropertyCallbackInfo_Integer_ref_c7835(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_ca2e5::<
-            Integer,
-            { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_GlobalsProxy_1_a672::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_a8214(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedQuery_plain_Local_Name_PropertyCallbackInfo_Integer_ref_9cdcd(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        Self::local_NamedQuery_Local_Name_PropertyCallbackInfo_Integer_ref_c7835(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedDescriptor_Local_Name_PropertyCallbackInfo_Value_ref_25cc7(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_ca2e5::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_GlobalsProxy_1_a672::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_ceae3(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedDescriptor_plain_Local_Name_PropertyCallbackInfo_Value_ref_fa2c8(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        Self::local_NamedDescriptor_Local_Name_PropertyCallbackInfo_Value_ref_25cc7(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedEnumerator_PropertyCallbackInfo_Array_ref_34ac0(info: *const PropertyCallbackInfo<Array>) {
-        let isolate = IndexedDebugProxy_GlobalsProxy_1_a672::GetIsolate::<
-            Array,
-            { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-        >(info);
-        let table = Self::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_305c0(
-            IndexedDebugProxy_GlobalsProxy_1_a672::GetHolder::<
-                Array,
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kHolderIndex },
-            >(info),
-            isolate,
-        );
-        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::IterationIndices(isolate, table);
-        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+    pub unsafe fn named_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        let isolate = IndexedDebugProxyGlobalsProxy::get_isolate::<Array>(info);
+        let table =
+            Self::get_name_table::<GlobalsProxy>(IndexedDebugProxyGlobalsProxy::get_holder::<Array>(info), isolate);
+        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
+            BaseShape<DirectHandle<Name>>,
+        >(isolate, table);
+        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            names.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..names_len {
-            let entry =
-                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    i,
-                )) as usize);
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            let entry = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
+                names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    NameDictionary::NameAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry)
-                        .base
-                        .base,
-                ),
-                kDefaultMode,
+            )) as usize);
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                names.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                i,
+                TaggedObject::from_tagged_impl(NameDictionary::name_at(table.arrow().arrow().arrow(), entry).base.base),
+                DEFAULT_MODE,
             );
         }
-        ReturnValue::<Array>::Set_T::<Array>(
-            &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-            >(info),
-            Utils::ToLocal_Handle_JSArray(Factory::NewJSArrayWithElements(
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
                 Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(names),
-                PACKED_ELEMENTS,
-                allocation_type::kYoung,
+                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(names),
+                ElementsKind::PACKED_ELEMENTS,
+                AllocationType::Young,
             )),
         );
     }
 }
 
-impl NamedDebugProxy_LocalsProxy_5_FixedArray {
+impl NamedDebugProxyLocalsProxy {
     #[inline]
-    pub unsafe fn local_CreateTemplate_Isolate_ptr_98512(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-    ) -> Local<FunctionTemplate> {
-        let templ = IndexedDebugProxy_LocalsProxy_5_FixedArray::local_CreateTemplate_Isolate_ptr_9f85b(isolate);
-        ObjectTemplate::SetHandler(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            &NamedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                Some(Self::local_NamedGetter_plain_Local_Name_PropertyCallbackInfo_Value_ref_33f5d),
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = IndexedDebugProxyLocalsProxy::create_template(isolate);
+        ObjectTemplate::set_handler(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::named_getter_plain),
                 None,
-                Some(Self::local_NamedQuery_plain_Local_Name_PropertyCallbackInfo_Integer_ref_3ff82),
+                Some(Self::named_query_plain),
                 None,
-                Some(Self::local_NamedEnumerator_PropertyCallbackInfo_Array_ref_fa857),
+                Some(Self::named_enumerator),
                 None,
-                Some(Self::local_NamedDescriptor_plain_Local_Name_PropertyCallbackInfo_Value_ref_b7b15),
+                Some(Self::named_descriptor_plain),
                 Local::<Data>::new(),
-                property_handler_flags::kHasNoSideEffect,
+                property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
         templ
     }
 
     #[inline]
-    pub unsafe fn local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_f62ab(
-        info: *const PropertyCallbackInfo<Array>,
-    ) {
-        ReturnValue::<Array>::Set_T::<Array>(
-            &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-            >(info),
-            Array::New(
-                PropertyCallbackInfo::<Array>::GetIsolate::<
-                    { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-                >(info),
-                0,
-            ),
+    pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Array::make(PropertyCallbackInfo::<Array>::get_isolate(info), 0),
         );
     }
 
-    #[inline]
-    pub unsafe fn local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_c99ea(
-        holder: DirectHandle<JSObject>,
-        isolate: *mut Isolate,
-    ) -> DirectHandle<NameDictionary> {
-        let symbol = DirectHandle::<Symbol>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_wasm_debug_proxy_names_symbol_17de0(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        );
-        let table_or_undefined = DirectHandle::<Object>::internal_new_T_674_f08ef(
-            JSReceiver::GetProperty_DirectHandle_Name(
-                isolate,
-                DirectHandle::<JSReceiver>::new_T_669::<JSObject>(holder),
-                DirectHandle::<Name>::new_T_669::<Symbol>(symbol),
-            )
-            .ToHandleChecked(),
-        );
-        if !IsUndefined(table_or_undefined.internal_op_deref_const_1a7e3()) {
-            return internal_Cast_T_SourceLocation_520_cef79::<Object, NameDictionary>(
-                table_or_undefined,
-                SourceLocation::CurrentIfDebug(),
-            );
-        }
-        let provider = IndexedDebugProxy_LocalsProxy_5_FixedArray::GetProvider_DirectHandle_JSObject(holder, isolate);
-        let count = LocalsProxy::Count(isolate, provider);
-        let mut table =
-            NameDictionary::New_Isolate(isolate, count as i32, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
-        for index in 0..count {
-            let _scope = rt::scoped(HandleScope::new(isolate));
-            let key = LocalsProxy::GetName(isolate, provider, index);
-            if HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
-                { NameDictionaryShape::kMatchNeedsHoleCheck },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>,
-                isolate,
-                DirectHandle::<Name>::new_T_669::<String_>(key),
-            )
-            .is_found()
-            {
-                continue;
-            }
-            let value = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(index as i32), isolate);
-            table = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::Add_Handle(
-                isolate,
-                table,
-                DirectHandle::<Name>::new_T_669::<String_>(key),
-                DirectHandle::<Object>::new_T_669::<Smi>(value),
-                PropertyDetails::Empty(property_cell_type::kNoCell),
-                std::ptr::null_mut::<InternalIndex>(),
-            )
-            .ToHandleChecked();
-        }
-        Object::SetProperty_Isolate_ptr(
-            isolate,
-            DirectHandle::<JSAny>::new_T_669::<JSObject>(holder),
-            DirectHandle::<Name>::new_T_669::<Symbol>(symbol),
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<NameDictionary>(table),
-            store_origin::kMaybeKeyed,
-            v8_Nothing_135_f3b17(),
-        )
-        .Check();
-        DirectHandle::<NameDictionary>::internal_new_T_674_f08ef(table)
+    pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_getter::<LocalsProxy>(rt::same_bytes(p0), p1) as u32
+    }
+
+    pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::named_query::<LocalsProxy>(rt::same_bytes(p0), p1) as u32
+    }
+
+    pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_descriptor::<LocalsProxy>(rt::same_bytes(p0), p1) as u32
     }
 
     #[inline]
-    pub unsafe fn local_NamedGetter_Local_Name_PropertyCallbackInfo_Value_ref_3691f(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_d7f2d::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_LocalsProxy_5_FixedArray::local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_e9b17(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedGetter_plain_Local_Name_PropertyCallbackInfo_Value_ref_33f5d(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        Self::local_NamedGetter_Local_Name_PropertyCallbackInfo_Value_ref_3691f(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedQuery_Local_Name_PropertyCallbackInfo_Integer_ref_2cf67(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_d7f2d::<
-            Integer,
-            { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_LocalsProxy_5_FixedArray::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_9c203(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedQuery_plain_Local_Name_PropertyCallbackInfo_Integer_ref_3ff82(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        Self::local_NamedQuery_Local_Name_PropertyCallbackInfo_Integer_ref_2cf67(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedDescriptor_Local_Name_PropertyCallbackInfo_Value_ref_7f448(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_d7f2d::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_LocalsProxy_5_FixedArray::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_db364(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedDescriptor_plain_Local_Name_PropertyCallbackInfo_Value_ref_b7b15(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        Self::local_NamedDescriptor_Local_Name_PropertyCallbackInfo_Value_ref_7f448(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedEnumerator_PropertyCallbackInfo_Array_ref_fa857(info: *const PropertyCallbackInfo<Array>) {
-        let isolate = IndexedDebugProxy_LocalsProxy_5_FixedArray::GetIsolate::<
-            Array,
-            { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-        >(info);
-        let table = Self::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_c99ea(
-            IndexedDebugProxy_LocalsProxy_5_FixedArray::GetHolder::<
-                Array,
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kHolderIndex },
-            >(info),
-            isolate,
-        );
-        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::IterationIndices(isolate, table);
-        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+    pub unsafe fn named_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        let isolate = IndexedDebugProxyLocalsProxy::get_isolate::<Array>(info);
+        let table =
+            Self::get_name_table::<LocalsProxy>(IndexedDebugProxyLocalsProxy::get_holder::<Array>(info), isolate);
+        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
+            BaseShape<DirectHandle<Name>>,
+        >(isolate, table);
+        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            names.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..names_len {
-            let entry =
-                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    i,
-                )) as usize);
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            let entry = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
+                names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    NameDictionary::NameAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry)
-                        .base
-                        .base,
-                ),
-                kDefaultMode,
+            )) as usize);
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                names.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                i,
+                TaggedObject::from_tagged_impl(NameDictionary::name_at(table.arrow().arrow().arrow(), entry).base.base),
+                DEFAULT_MODE,
             );
         }
-        ReturnValue::<Array>::Set_T::<Array>(
-            &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-            >(info),
-            Utils::ToLocal_Handle_JSArray(Factory::NewJSArrayWithElements(
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
                 Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(names),
-                PACKED_ELEMENTS,
-                allocation_type::kYoung,
+                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(names),
+                ElementsKind::PACKED_ELEMENTS,
+                AllocationType::Young,
             )),
         );
     }
 }
 
-impl NamedDebugProxy<MemoriesProxy, 2> {
+impl NamedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }> {
     #[inline]
-    pub unsafe fn local_CreateTemplate_Isolate_ptr_1e5e2(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-    ) -> Local<FunctionTemplate> {
-        let templ = IndexedDebugProxy_MemoriesProxy_2_acf6::local_CreateTemplate_Isolate_ptr_9a9fd(isolate);
-        ObjectTemplate::SetHandler(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            &NamedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                Some(Self::local_NamedGetter_plain_Local_Name_PropertyCallbackInfo_Value_ref_bc1d7),
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = IndexedDebugProxyMemoriesProxy::create_template(isolate);
+        ObjectTemplate::set_handler(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::named_getter_plain),
                 None,
-                Some(Self::local_NamedQuery_plain_Local_Name_PropertyCallbackInfo_Integer_ref_22ba6),
+                Some(Self::named_query_plain),
                 None,
-                Some(Self::local_NamedEnumerator_PropertyCallbackInfo_Array_ref_2f8f0),
+                Some(Self::named_enumerator),
                 None,
-                Some(Self::local_NamedDescriptor_plain_Local_Name_PropertyCallbackInfo_Value_ref_55f0e),
+                Some(Self::named_descriptor_plain),
                 Local::<Data>::new(),
-                property_handler_flags::kHasNoSideEffect,
+                property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
         templ
     }
 
     #[inline]
-    pub unsafe fn local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_7c986(
-        info: *const PropertyCallbackInfo<Array>,
-    ) {
-        ReturnValue::<Array>::Set_T::<Array>(
-            &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-            >(info),
-            Array::New(
-                PropertyCallbackInfo::<Array>::GetIsolate::<
-                    { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-                >(info),
-                0,
-            ),
+    pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Array::make(PropertyCallbackInfo::<Array>::get_isolate(info), 0),
         );
     }
 
-    #[inline]
-    pub unsafe fn local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_74b72(
-        holder: DirectHandle<JSObject>,
-        isolate: *mut Isolate,
-    ) -> DirectHandle<NameDictionary> {
-        let symbol = DirectHandle::<Symbol>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_wasm_debug_proxy_names_symbol_17de0(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        );
-        let table_or_undefined = DirectHandle::<Object>::internal_new_T_674_f08ef(
-            JSReceiver::GetProperty_DirectHandle_Name(
-                isolate,
-                DirectHandle::<JSReceiver>::new_T_669::<JSObject>(holder),
-                DirectHandle::<Name>::new_T_669::<Symbol>(symbol),
-            )
-            .ToHandleChecked(),
-        );
-        if !IsUndefined(table_or_undefined.internal_op_deref_const_1a7e3()) {
-            return internal_Cast_T_SourceLocation_520_cef79::<Object, NameDictionary>(
-                table_or_undefined,
-                SourceLocation::CurrentIfDebug(),
-            );
-        }
-        let provider = IndexedDebugProxy_MemoriesProxy_2_acf6::GetProvider_DirectHandle_JSObject(holder, isolate);
-        let count = MemoriesProxy::Count(isolate, provider);
-        let mut table =
-            NameDictionary::New_Isolate(isolate, count as i32, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
-        for index in 0..count {
-            let _scope = rt::scoped(HandleScope::new(isolate));
-            let key = MemoriesProxy::GetName(isolate, provider, index);
-            if HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
-                { NameDictionaryShape::kMatchNeedsHoleCheck },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>,
-                isolate,
-                DirectHandle::<Name>::new_T_669::<String_>(key),
-            )
-            .is_found()
-            {
-                continue;
-            }
-            let value = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(index as i32), isolate);
-            table = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::Add_Handle(
-                isolate,
-                table,
-                DirectHandle::<Name>::new_T_669::<String_>(key),
-                DirectHandle::<Object>::new_T_669::<Smi>(value),
-                PropertyDetails::Empty(property_cell_type::kNoCell),
-                std::ptr::null_mut::<InternalIndex>(),
-            )
-            .ToHandleChecked();
-        }
-        Object::SetProperty_Isolate_ptr(
-            isolate,
-            DirectHandle::<JSAny>::new_T_669::<JSObject>(holder),
-            DirectHandle::<Name>::new_T_669::<Symbol>(symbol),
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<NameDictionary>(table),
-            store_origin::kMaybeKeyed,
-            v8_Nothing_135_f3b17(),
-        )
-        .Check();
-        DirectHandle::<NameDictionary>::internal_new_T_674_f08ef(table)
+    pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_getter::<MemoriesProxy>(rt::same_bytes(p0), p1) as u32
+    }
+
+    pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::named_query::<MemoriesProxy>(rt::same_bytes(p0), p1) as u32
+    }
+
+    pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_descriptor::<MemoriesProxy>(rt::same_bytes(p0), p1) as u32
     }
 
     #[inline]
-    pub unsafe fn local_NamedGetter_Local_Name_PropertyCallbackInfo_Value_ref_4a535(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_2b1f5::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_MemoriesProxy_2_acf6::local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_7ab70(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedGetter_plain_Local_Name_PropertyCallbackInfo_Value_ref_bc1d7(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        Self::local_NamedGetter_Local_Name_PropertyCallbackInfo_Value_ref_4a535(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedQuery_Local_Name_PropertyCallbackInfo_Integer_ref_ec850(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_2b1f5::<
-            Integer,
-            { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_MemoriesProxy_2_acf6::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_061f4(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedQuery_plain_Local_Name_PropertyCallbackInfo_Integer_ref_22ba6(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        Self::local_NamedQuery_Local_Name_PropertyCallbackInfo_Integer_ref_ec850(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedDescriptor_Local_Name_PropertyCallbackInfo_Value_ref_d9f5e(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_2b1f5::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_MemoriesProxy_2_acf6::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_b3602(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedDescriptor_plain_Local_Name_PropertyCallbackInfo_Value_ref_55f0e(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        Self::local_NamedDescriptor_Local_Name_PropertyCallbackInfo_Value_ref_d9f5e(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedEnumerator_PropertyCallbackInfo_Array_ref_2f8f0(info: *const PropertyCallbackInfo<Array>) {
-        let isolate = IndexedDebugProxy_MemoriesProxy_2_acf6::GetIsolate::<
-            Array,
-            { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-        >(info);
-        let table = Self::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_74b72(
-            IndexedDebugProxy_MemoriesProxy_2_acf6::GetHolder::<
-                Array,
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kHolderIndex },
-            >(info),
-            isolate,
-        );
-        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::IterationIndices(isolate, table);
-        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+    pub unsafe fn named_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        let isolate = IndexedDebugProxyMemoriesProxy::get_isolate::<Array>(info);
+        let table =
+            Self::get_name_table::<MemoriesProxy>(IndexedDebugProxyMemoriesProxy::get_holder::<Array>(info), isolate);
+        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
+            BaseShape<DirectHandle<Name>>,
+        >(isolate, table);
+        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            names.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..names_len {
-            let entry =
-                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    i,
-                )) as usize);
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            let entry = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
+                names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    NameDictionary::NameAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry)
-                        .base
-                        .base,
-                ),
-                kDefaultMode,
+            )) as usize);
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                names.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                i,
+                TaggedObject::from_tagged_impl(NameDictionary::name_at(table.arrow().arrow().arrow(), entry).base.base),
+                DEFAULT_MODE,
             );
         }
-        ReturnValue::<Array>::Set_T::<Array>(
-            &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-            >(info),
-            Utils::ToLocal_Handle_JSArray(Factory::NewJSArrayWithElements(
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
                 Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(names),
-                PACKED_ELEMENTS,
-                allocation_type::kYoung,
+                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(names),
+                ElementsKind::PACKED_ELEMENTS,
+                AllocationType::Young,
             )),
         );
     }
 }
 
-impl NamedDebugProxy<TablesProxy, 3> {
+impl NamedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }> {
     #[inline]
-    pub unsafe fn local_CreateTemplate_Isolate_ptr_935dd(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-    ) -> Local<FunctionTemplate> {
-        let templ = IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::local_CreateTemplate_Isolate_ptr_55bed(isolate);
-        ObjectTemplate::SetHandler(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            &NamedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                Some(Self::local_NamedGetter_plain_Local_Name_PropertyCallbackInfo_Value_ref_ded86),
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = IndexedDebugProxyTablesProxy::create_template(isolate);
+        ObjectTemplate::set_handler(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::named_getter_plain),
                 None,
-                Some(Self::local_NamedQuery_plain_Local_Name_PropertyCallbackInfo_Integer_ref_14491),
+                Some(Self::named_query_plain),
                 None,
-                Some(Self::local_NamedEnumerator_PropertyCallbackInfo_Array_ref_106af),
+                Some(Self::named_enumerator),
                 None,
-                Some(Self::local_NamedDescriptor_plain_Local_Name_PropertyCallbackInfo_Value_ref_5ddc0),
+                Some(Self::named_descriptor_plain),
                 Local::<Data>::new(),
-                property_handler_flags::kHasNoSideEffect,
+                property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
         templ
     }
 
     #[inline]
-    pub unsafe fn local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_6ad5c(
-        info: *const PropertyCallbackInfo<Array>,
-    ) {
-        ReturnValue::<Array>::Set_T::<Array>(
-            &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-            >(info),
-            Array::New(
-                PropertyCallbackInfo::<Array>::GetIsolate::<
-                    { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-                >(info),
-                0,
-            ),
+    pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Array::make(PropertyCallbackInfo::<Array>::get_isolate(info), 0),
         );
     }
 
-    #[inline]
-    pub unsafe fn local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_cf2d4(
-        holder: DirectHandle<JSObject>,
-        isolate: *mut Isolate,
-    ) -> DirectHandle<NameDictionary> {
-        let symbol = DirectHandle::<Symbol>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_wasm_debug_proxy_names_symbol_17de0(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        );
-        let table_or_undefined = DirectHandle::<Object>::internal_new_T_674_f08ef(
-            JSReceiver::GetProperty_DirectHandle_Name(
-                isolate,
-                DirectHandle::<JSReceiver>::new_T_669::<JSObject>(holder),
-                DirectHandle::<Name>::new_T_669::<Symbol>(symbol),
-            )
-            .ToHandleChecked(),
-        );
-        if !IsUndefined(table_or_undefined.internal_op_deref_const_1a7e3()) {
-            return internal_Cast_T_SourceLocation_520_cef79::<Object, NameDictionary>(
-                table_or_undefined,
-                SourceLocation::CurrentIfDebug(),
-            );
-        }
-        let provider =
-            IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::GetProvider_DirectHandle_JSObject(holder, isolate);
-        let count = TablesProxy::Count(isolate, provider);
-        let mut table =
-            NameDictionary::New_Isolate(isolate, count as i32, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
-        for index in 0..count {
-            let _scope = rt::scoped(HandleScope::new(isolate));
-            let key = TablesProxy::GetName(isolate, provider, index);
-            if HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
-                { NameDictionaryShape::kMatchNeedsHoleCheck },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-            >(
-                table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>,
-                isolate,
-                DirectHandle::<Name>::new_T_669::<String_>(key),
-            )
-            .is_found()
-            {
-                continue;
-            }
-            let value = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(index as i32), isolate);
-            table = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::Add_Handle(
-                isolate,
-                table,
-                DirectHandle::<Name>::new_T_669::<String_>(key),
-                DirectHandle::<Object>::new_T_669::<Smi>(value),
-                PropertyDetails::Empty(property_cell_type::kNoCell),
-                std::ptr::null_mut::<InternalIndex>(),
-            )
-            .ToHandleChecked();
-        }
-        Object::SetProperty_Isolate_ptr(
-            isolate,
-            DirectHandle::<JSAny>::new_T_669::<JSObject>(holder),
-            DirectHandle::<Name>::new_T_669::<Symbol>(symbol),
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<NameDictionary>(table),
-            store_origin::kMaybeKeyed,
-            v8_Nothing_135_f3b17(),
-        )
-        .Check();
-        DirectHandle::<NameDictionary>::internal_new_T_674_f08ef(table)
+    pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_getter::<TablesProxy>(rt::same_bytes(p0), p1) as u32
+    }
+
+    pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::named_query::<TablesProxy>(rt::same_bytes(p0), p1) as u32
+    }
+
+    pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_descriptor::<TablesProxy>(rt::same_bytes(p0), p1) as u32
     }
 
     #[inline]
-    pub unsafe fn local_NamedGetter_Local_Name_PropertyCallbackInfo_Value_ref_cd8b0(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_e00ef::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_4f544(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedGetter_plain_Local_Name_PropertyCallbackInfo_Value_ref_ded86(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        Self::local_NamedGetter_Local_Name_PropertyCallbackInfo_Value_ref_cd8b0(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedQuery_Local_Name_PropertyCallbackInfo_Integer_ref_89bb2(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_e00ef::<
-            Integer,
-            { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_70d01(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedQuery_plain_Local_Name_PropertyCallbackInfo_Integer_ref_14491(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        Self::local_NamedQuery_Local_Name_PropertyCallbackInfo_Integer_ref_89bb2(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedDescriptor_Local_Name_PropertyCallbackInfo_Value_ref_ccf93(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_e00ef::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_d0125(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedDescriptor_plain_Local_Name_PropertyCallbackInfo_Value_ref_5ddc0(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        Self::local_NamedDescriptor_Local_Name_PropertyCallbackInfo_Value_ref_ccf93(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedEnumerator_PropertyCallbackInfo_Array_ref_106af(info: *const PropertyCallbackInfo<Array>) {
-        let isolate = IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::GetIsolate::<
-            Array,
-            { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-        >(info);
-        let table = Self::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_cf2d4(
-            IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::GetHolder::<
-                Array,
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kHolderIndex },
-            >(info),
-            isolate,
-        );
-        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::IterationIndices(isolate, table);
-        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+    pub unsafe fn named_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        let isolate = IndexedDebugProxyTablesProxy::get_isolate::<Array>(info);
+        let table =
+            Self::get_name_table::<TablesProxy>(IndexedDebugProxyTablesProxy::get_holder::<Array>(info), isolate);
+        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
+            BaseShape<DirectHandle<Name>>,
+        >(isolate, table);
+        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            names.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..names_len {
-            let entry =
-                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    i,
-                )) as usize);
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            let entry = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
+                names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    NameDictionary::NameAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry)
-                        .base
-                        .base,
-                ),
-                kDefaultMode,
+            )) as usize);
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                names.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                i,
+                TaggedObject::from_tagged_impl(NameDictionary::name_at(table.arrow().arrow().arrow(), entry).base.base),
+                DEFAULT_MODE,
             );
         }
-        ReturnValue::<Array>::Set_T::<Array>(
-            &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-            >(info),
-            Utils::ToLocal_Handle_JSArray(Factory::NewJSArrayWithElements(
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
                 Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(names),
-                PACKED_ELEMENTS,
-                allocation_type::kYoung,
+                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(names),
+                ElementsKind::PACKED_ELEMENTS,
+                AllocationType::Young,
             )),
         );
     }
 }
 
-impl NamedDebugProxy_CustomMapProxy_8_WasmCustomMap {
+impl NamedDebugProxyCustomMapProxy {
     #[inline]
-    pub unsafe fn local_CreateTemplate_Isolate_ptr_e1423(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-    ) -> Local<FunctionTemplate> {
-        let templ = IndexedDebugProxy_CustomMapProxy_8_WasmCustomMap::local_CreateTemplate_Isolate_ptr_aaaa2(isolate);
-        ObjectTemplate::SetHandler(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            &NamedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                Some(Self::local_NamedGetter_plain_Local_Name_PropertyCallbackInfo_Value_ref_6dd16),
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = IndexedDebugProxyCustomMapProxy::create_template(isolate);
+        ObjectTemplate::set_handler(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::named_getter_plain),
                 None,
-                Some(Self::local_NamedQuery_plain_Local_Name_PropertyCallbackInfo_Integer_ref_0f891),
+                Some(Self::named_query_plain),
                 None,
-                Some(Self::local_NamedEnumerator_PropertyCallbackInfo_Array_ref_9a4f2),
+                Some(Self::named_enumerator),
                 None,
-                Some(Self::local_NamedDescriptor_plain_Local_Name_PropertyCallbackInfo_Value_ref_7a788),
+                Some(Self::named_descriptor_plain),
                 Local::<Data>::new(),
-                property_handler_flags::kHasNoSideEffect,
+                property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
         templ
     }
 
     #[inline]
-    pub unsafe fn local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_9c130(
-        info: *const PropertyCallbackInfo<Array>,
-    ) {
-        ReturnValue::<Array>::Set_T::<Array>(
-            &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-            >(info),
-            Array::New(
-                PropertyCallbackInfo::<Array>::GetIsolate::<
-                    { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-                >(info),
-                0,
-            ),
+    pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Array::make(PropertyCallbackInfo::<Array>::get_isolate(info), 0),
         );
     }
 
-    #[inline]
-    pub unsafe fn local_NamedGetter_Local_Name_PropertyCallbackInfo_Value_ref_51860(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_abecd::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_CustomMapProxy_8_WasmCustomMap::local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_d78a1(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
+    pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_getter::<StructProxyImplCustomMapProxy>(rt::same_bytes(p0), p1) as u32
     }
 
-    pub unsafe fn local_NamedGetter_plain_Local_Name_PropertyCallbackInfo_Value_ref_6dd16(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        Self::local_NamedGetter_Local_Name_PropertyCallbackInfo_Value_ref_51860(rt::same_bytes(p0), p1)
+    pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::named_query::<StructProxyImplCustomMapProxy>(rt::same_bytes(p0), p1) as u32
+    }
+
+    pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_descriptor::<StructProxyImplCustomMapProxy>(rt::same_bytes(p0), p1) as u32
     }
 
     #[inline]
-    pub unsafe fn local_NamedQuery_Local_Name_PropertyCallbackInfo_Integer_ref_83c58(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_abecd::<
-            Integer,
-            { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_CustomMapProxy_8_WasmCustomMap::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_add04(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedQuery_plain_Local_Name_PropertyCallbackInfo_Integer_ref_0f891(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        Self::local_NamedQuery_Local_Name_PropertyCallbackInfo_Integer_ref_83c58(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedDescriptor_Local_Name_PropertyCallbackInfo_Value_ref_7400e(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_abecd::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_CustomMapProxy_8_WasmCustomMap::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_e3248(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedDescriptor_plain_Local_Name_PropertyCallbackInfo_Value_ref_7a788(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        Self::local_NamedDescriptor_Local_Name_PropertyCallbackInfo_Value_ref_7400e(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedEnumerator_PropertyCallbackInfo_Array_ref_9a4f2(info: *const PropertyCallbackInfo<Array>) {
-        let isolate = IndexedDebugProxy_CustomMapProxy_8_WasmCustomMap::GetIsolate::<
-            Array,
-            { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-        >(info);
-        let table = Self::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_0f4af(
-            IndexedDebugProxy_CustomMapProxy_8_WasmCustomMap::GetHolder::<
-                Array,
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kHolderIndex },
-            >(info),
+    pub unsafe fn named_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        let isolate = IndexedDebugProxyCustomMapProxy::get_isolate::<Array>(info);
+        let table = Self::get_name_table::<StructProxyImplCustomMapProxy>(
+            IndexedDebugProxyCustomMapProxy::get_holder::<Array>(info),
             isolate,
         );
-        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::IterationIndices(isolate, table);
-        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
+            BaseShape<DirectHandle<Name>>,
+        >(isolate, table);
+        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            names.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..names_len {
-            let entry =
-                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    i,
-                )) as usize);
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            let entry = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
+                names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    NameDictionary::NameAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry)
-                        .base
-                        .base,
-                ),
-                kDefaultMode,
+            )) as usize);
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                names.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                i,
+                TaggedObject::from_tagged_impl(NameDictionary::name_at(table.arrow().arrow().arrow(), entry).base.base),
+                DEFAULT_MODE,
             );
         }
-        ReturnValue::<Array>::Set_T::<Array>(
-            &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-            >(info),
-            Utils::ToLocal_Handle_JSArray(Factory::NewJSArrayWithElements(
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
                 Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(names),
-                PACKED_ELEMENTS,
-                allocation_type::kYoung,
+                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(names),
+                ElementsKind::PACKED_ELEMENTS,
+                AllocationType::Young,
             )),
         );
     }
 }
 
-impl NamedDebugProxy_StructProxy_7_WasmStruct {
+impl NamedDebugProxyStructProxy {
     #[inline]
-    pub unsafe fn local_CreateTemplate_Isolate_ptr_d81fb(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-    ) -> Local<FunctionTemplate> {
-        let templ = IndexedDebugProxy_StructProxy_7_WasmStruct::local_CreateTemplate_Isolate_ptr_651dc(isolate);
-        ObjectTemplate::SetHandler(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            &NamedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                Some(Self::local_NamedGetter_plain_Local_Name_PropertyCallbackInfo_Value_ref_9f275),
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = IndexedDebugProxyStructProxy::create_template(isolate);
+        ObjectTemplate::set_handler(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::named_getter_plain),
                 None,
-                Some(Self::local_NamedQuery_plain_Local_Name_PropertyCallbackInfo_Integer_ref_f0b45),
+                Some(Self::named_query_plain),
                 None,
-                Some(Self::local_NamedEnumerator_PropertyCallbackInfo_Array_ref_984c3),
+                Some(Self::named_enumerator),
                 None,
-                Some(Self::local_NamedDescriptor_plain_Local_Name_PropertyCallbackInfo_Value_ref_6bc5a),
+                Some(Self::named_descriptor_plain),
                 Local::<Data>::new(),
-                property_handler_flags::kHasNoSideEffect,
+                property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
         templ
     }
 
     #[inline]
-    pub unsafe fn local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_9ea38(
-        info: *const PropertyCallbackInfo<Array>,
-    ) {
-        ReturnValue::<Array>::Set_T::<Array>(
-            &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-            >(info),
-            Array::New(
-                PropertyCallbackInfo::<Array>::GetIsolate::<
-                    { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-                >(info),
-                0,
-            ),
+    pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Array::make(PropertyCallbackInfo::<Array>::get_isolate(info), 0),
         );
     }
 
-    #[inline]
-    pub unsafe fn local_NamedGetter_Local_Name_PropertyCallbackInfo_Value_ref_c3da7(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_abecd::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_StructProxy_7_WasmStruct::local_IndexedGetter_u32_PropertyCallbackInfo_Value_ref_08abf(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
+    pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_getter::<StructProxyImplStructProxy>(rt::same_bytes(p0), p1) as u32
     }
 
-    pub unsafe fn local_NamedGetter_plain_Local_Name_PropertyCallbackInfo_Value_ref_9f275(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        Self::local_NamedGetter_Local_Name_PropertyCallbackInfo_Value_ref_c3da7(rt::same_bytes(p0), p1)
+    pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::named_query::<StructProxyImplStructProxy>(rt::same_bytes(p0), p1) as u32
+    }
+
+    pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_descriptor::<StructProxyImplStructProxy>(rt::same_bytes(p0), p1) as u32
     }
 
     #[inline]
-    pub unsafe fn local_NamedQuery_Local_Name_PropertyCallbackInfo_Integer_ref_2e0b6(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_abecd::<
-            Integer,
-            { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_StructProxy_7_WasmStruct::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_778d6(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedQuery_plain_Local_Name_PropertyCallbackInfo_Integer_ref_f0b45(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Integer>,
-    ) -> Intercepted {
-        Self::local_NamedQuery_Local_Name_PropertyCallbackInfo_Integer_ref_2e0b6(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedDescriptor_Local_Name_PropertyCallbackInfo_Value_ref_797b3(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        let mut index = Self::local_FindName_Local_Name_T_264_abecd::<
-            Value,
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-        >(name, info);
-        if index.__Cr_to_bool_const_b2e93() {
-            return IndexedDebugProxy_StructProxy_7_WasmStruct::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_000a2(*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index), info);
-        }
-        intercepted::kNo
-    }
-
-    pub unsafe fn local_NamedDescriptor_plain_Local_Name_PropertyCallbackInfo_Value_ref_6bc5a(
-        p0: usize,
-        p1: *const PropertyCallbackInfo<Value>,
-    ) -> Intercepted {
-        Self::local_NamedDescriptor_Local_Name_PropertyCallbackInfo_Value_ref_797b3(rt::same_bytes(p0), p1)
-    }
-
-    #[inline]
-    pub unsafe fn local_NamedEnumerator_PropertyCallbackInfo_Array_ref_984c3(info: *const PropertyCallbackInfo<Array>) {
-        let isolate = IndexedDebugProxy_StructProxy_7_WasmStruct::GetIsolate::<
-            Array,
-            { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
-        >(info);
-        let table = Self::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_0f4af(
-            IndexedDebugProxy_StructProxy_7_WasmStruct::GetHolder::<
-                Array,
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kHolderIndex },
-            >(info),
+    pub unsafe fn named_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        let isolate = IndexedDebugProxyStructProxy::get_isolate::<Array>(info);
+        let table = Self::get_name_table::<StructProxyImplStructProxy>(
+            IndexedDebugProxyStructProxy::get_holder::<Array>(info),
             isolate,
         );
-        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::IterationIndices(isolate, table);
-        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+        let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
+            BaseShape<DirectHandle<Name>>,
+        >(isolate, table);
+        let names_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            names.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..names_len {
-            let entry =
-                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    i,
-                )) as usize);
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            let entry = InternalIndex::new(Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
+                names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    NameDictionary::NameAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry)
-                        .base
-                        .base,
-                ),
-                kDefaultMode,
+            )) as usize);
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                names.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                i,
+                TaggedObject::from_tagged_impl(NameDictionary::name_at(table.arrow().arrow().arrow(), entry).base.base),
+                DEFAULT_MODE,
             );
         }
-        ReturnValue::<Array>::Set_T::<Array>(
-            &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
-                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
-            >(info),
-            Utils::ToLocal_Handle_JSArray(Factory::NewJSArrayWithElements(
+        ReturnValue::<Array>::set_local::<Array>(
+            &mut PropertyCallbackInfo::<Array>::get_return_value(info),
+            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
                 Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(names),
-                PACKED_ELEMENTS,
-                allocation_type::kYoung,
+                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(names),
+                ElementsKind::PACKED_ELEMENTS,
+                AllocationType::Young,
             )),
         );
     }
@@ -3526,381 +1968,176 @@ impl NamedDebugProxy_StructProxy_7_WasmStruct {
 
 impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
     #[inline]
-    pub unsafe fn local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_0f4af(
+    pub unsafe fn get_name_table<U: Copy>(
         holder: DirectHandle<JSObject>,
         isolate: *mut Isolate,
-    ) -> DirectHandle<NameDictionary> {
-        let symbol = DirectHandle::<Symbol>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_wasm_debug_proxy_names_symbol_17de0(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        );
-        let table_or_undefined = DirectHandle::<Object>::internal_new_T_674_f08ef(
-            JSReceiver::GetProperty_DirectHandle_Name(
+    ) -> DirectHandle<NameDictionary>
+    where
+        U: Count<Provider> + GetName<Provider>,
+    {
+        let symbol =
+            DirectHandle::<Symbol>::from_handle(FactoryBase::<Factory>::wasm_debug_proxy_names_symbol::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            ));
+        let table_or_undefined = DirectHandle::<Object>::from_handle(
+            JSReceiver::get_property(
                 isolate,
-                DirectHandle::<JSReceiver>::new_T_669::<JSObject>(holder),
-                DirectHandle::<Name>::new_T_669::<Symbol>(symbol),
+                DirectHandle::<JSReceiver>::from_direct_handle_js_object(holder),
+                DirectHandle::<Name>::from_direct_handle_symbol(symbol),
             )
-            .ToHandleChecked(),
+            .to_handle_checked(),
         );
-        if !IsUndefined(table_or_undefined.internal_op_deref_const_1a7e3()) {
-            return internal_Cast_T_SourceLocation_520_cef79::<Object, NameDictionary>(
+        if !is_undefined_object(table_or_undefined.deref_object()) {
+            return cast::<DirectHandle<Object>, DirectHandle<NameDictionary>, NameDictionary, Object>(
                 table_or_undefined,
-                SourceLocation::CurrentIfDebug(),
             );
         }
-        let provider = IndexedDebugProxy::<T, ID, Provider>::GetProvider_DirectHandle_JSObject(holder, isolate);
-        let count = StructProxyImpl::<T, ID, Provider>::Count(isolate, provider);
-        let mut table =
-            NameDictionary::New_Isolate(isolate, count as i32, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
+        let provider = IndexedDebugProxy::<T, ID, Provider>::get_provider_js_object(holder, isolate);
+        let count = <U as Count<Provider>>::count(isolate, provider);
+        let mut table = NameDictionary::make::<Isolate>(
+            isolate,
+            count as i32,
+            AllocationType::Young,
+            MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
+        );
         for index in 0..count {
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let key = StructProxyImpl::<T, ID, Provider>::GetName(isolate, provider, index);
-            if HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
-                { NameDictionaryShape::kMatchNeedsHoleCheck },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+            let key = <U as GetName<Provider>>::get_name(isolate, provider, index);
+            if HashTable::<NameDictionary, NameDictionaryShape>::find_entry::<
+                DirectHandle<Name>,
+                { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
+                BaseNameDictionaryShape,
+                BaseNameDictionaryShape,
             >(
-                table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>,
+                table.arrow().arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>,
                 isolate,
-                DirectHandle::<Name>::new_T_669::<String_>(key),
+                DirectHandle::<Name>::from_direct_handle(key),
             )
             .is_found()
             {
                 continue;
             }
-            let value = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(index as i32), isolate);
-            table = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::Add_Handle(
+            let value = DirectHandle::<Smi>::with_object_smi(Smi::from_int(index as i32), isolate);
+            table = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::add_handle::<
+                BaseShape<DirectHandle<Name>>,
+                BaseDictionaryShape<DirectHandle<Name>>,
+                NameDictionaryShape,
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                { NameDictionary::ENTRY_DETAILS_INDEX },
+            >(
                 isolate,
                 table,
-                DirectHandle::<Name>::new_T_669::<String_>(key),
-                DirectHandle::<Object>::new_T_669::<Smi>(value),
-                PropertyDetails::Empty(property_cell_type::kNoCell),
+                DirectHandle::<Name>::from_direct_handle(key),
+                DirectHandle::<Object>::from_direct_handle_smi(value),
+                PropertyDetails::empty(PropertyCellType::NoCell),
                 std::ptr::null_mut::<InternalIndex>(),
             )
-            .ToHandleChecked();
+            .to_handle_checked();
         }
-        Object::SetProperty_Isolate_ptr(
+        Object::set_property_isolate(
             isolate,
-            DirectHandle::<JSAny>::new_T_669::<JSObject>(holder),
-            DirectHandle::<Name>::new_T_669::<Symbol>(symbol),
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<NameDictionary>(table),
-            store_origin::kMaybeKeyed,
-            v8_Nothing_135_f3b17(),
+            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(holder),
+            DirectHandle::<Name>::from_direct_handle_symbol(symbol),
+            DirectHandle::<Object>::from_handle_name_dictionary(table),
+            StoreOrigin::MaybeKeyed,
+            nothing_should_throw(),
         )
-        .Check();
-        DirectHandle::<NameDictionary>::internal_new_T_674_f08ef(table)
+        .check();
+        DirectHandle::from_handle(table)
     }
 
     #[inline]
-    pub unsafe fn local_FindName_Local_Name_T_264_abecd<V: Copy, const N: u32, const M: u32>(
-        name: Local<crate::include::v8_primitive::Name>,
+    pub unsafe fn find_name<V: Copy, U: Copy>(
+        name: Local<v8_primitive::Name>,
         info: *const PropertyCallbackInfo<V>,
-    ) -> __Cr_optional_15d95<u32> {
-        if !Value::IsString(Local::<crate::include::v8_primitive::Name>::op_arrow(&raw const name) as *const Value) {
-            return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
+    ) -> optional<u32>
+    where
+        PropertyCallbackInfo<V>: GetIsolate + Holder,
+        U: Count<Provider> + GetName<Provider>,
+    {
+        if !Value::is_string(Local::<v8_primitive::Name>::arrow(&raw const name) as *const Value) {
+            return optional::<u32>::new_2();
         }
-        let name_str = Utils::OpenHandle_String__ptr(
-            Local::<crate::include::v8_primitive::String_>::op_deref(
-                &name.v8_As_const_432_fa655::<crate::include::v8_primitive::String_>(),
-            ),
-            false,
-        );
-        if String_::length(name_str.internal_op_arrow_const_e867b().op_arrow()) == 0
-            || String_::Get(name_str.internal_op_arrow_const_e867b().op_arrow(), 0) != b'$' as u16
-        {
-            return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
+        let name_str = Utils::open_handle_ptr(Local::<v8_primitive::String>::deref(&name.as_string()));
+        if String::length(name_str.arrow().arrow()) == 0 || String::get(name_str.arrow().arrow(), 0) != b'$' as u16 {
+            return optional::<u32>::new_2();
         }
-        let isolate = IndexedDebugProxy::<T, ID, Provider>::GetIsolate::<V, N>(info);
-        let table = Self::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_0f4af(
-            IndexedDebugProxy::<T, ID, Provider>::GetHolder::<V, M>(info),
-            isolate,
-        );
-        let entry = HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
-            { NameDictionaryShape::kMatchNeedsHoleCheck },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+        let isolate = IndexedDebugProxy::<T, ID, Provider>::get_isolate::<V>(info);
+        let table = Self::get_name_table::<U>(IndexedDebugProxy::<T, ID, Provider>::get_holder::<V>(info), isolate);
+        let entry = HashTable::<NameDictionary, NameDictionaryShape>::find_entry::<
+            DirectHandle<Name>,
+            { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
+            BaseNameDictionaryShape,
+            BaseNameDictionaryShape,
         >(
-            table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut HashTable<NameDictionary, NameDictionaryShape>,
+            table.arrow().arrow().arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>,
             isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name_str),
+            DirectHandle::<Name>::from_handle_string(name_str),
         );
         if entry.is_found() {
-            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(
-                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-                    { NameDictionary::kEntryValueIndex },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                >(
-                    table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+            return optional::<u32>::from_v_i32(Smi::to_int(
+                Dictionary::<NameDictionary, NameDictionaryShape>::value_at::<{ NameDictionary::ENTRY_VALUE_INDEX }>(
+                    table.arrow().arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
                     entry,
                 ),
             ));
         }
-        __Cr_optional_15d95::<u32>::__Cr_new_dfa05()
+        optional::<u32>::new_2()
     }
-}
 
-impl NamedDebugProxy<FunctionsProxy, 0> {
     #[inline]
-    pub unsafe fn local_FindName_Local_Name_T_264_98e1b<V: Copy, const N: u32, const M: u32>(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<V>,
-    ) -> __Cr_optional_15d95<u32> {
-        if !Value::IsString(Local::<crate::include::v8_primitive::Name>::op_arrow(&raw const name) as *const Value) {
-            return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
-        }
-        let name_str = Utils::OpenHandle_String__ptr(
-            Local::<crate::include::v8_primitive::String_>::op_deref(
-                &name.v8_As_const_432_fa655::<crate::include::v8_primitive::String_>(),
-            ),
-            false,
-        );
-        if String_::length(name_str.internal_op_arrow_const_e867b().op_arrow()) == 0
-            || String_::Get(name_str.internal_op_arrow_const_e867b().op_arrow(), 0) != b'$' as u16
-        {
-            return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
-        }
-        let isolate = IndexedDebugProxy_FunctionsProxy_0_e7f0::GetIsolate::<V, N>(info);
-        let table = <NamedDebugProxy<FunctionsProxy, 0>>::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_a645d(
-            IndexedDebugProxy_FunctionsProxy_0_e7f0::GetHolder::<V, M>(info),
-            isolate,
-        );
-        let entry = HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
-            { NameDictionaryShape::kMatchNeedsHoleCheck },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-        >(
-            table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut HashTable<NameDictionary, NameDictionaryShape>,
-            isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name_str),
-        );
-        if entry.is_found() {
-            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(
-                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-                    { NameDictionary::kEntryValueIndex },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                >(
-                    table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                    entry,
-                ),
-            ));
-        }
-        __Cr_optional_15d95::<u32>::__Cr_new_dfa05()
-    }
-}
-
-impl NamedDebugProxy<GlobalsProxy, 1> {
-    #[inline]
-    pub unsafe fn local_FindName_Local_Name_T_264_ca2e5<V: Copy, const N: u32, const M: u32>(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<V>,
-    ) -> __Cr_optional_15d95<u32> {
-        if !Value::IsString(Local::<crate::include::v8_primitive::Name>::op_arrow(&raw const name) as *const Value) {
-            return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
-        }
-        let name_str = Utils::OpenHandle_String__ptr(
-            Local::<crate::include::v8_primitive::String_>::op_deref(
-                &name.v8_As_const_432_fa655::<crate::include::v8_primitive::String_>(),
-            ),
-            false,
-        );
-        if String_::length(name_str.internal_op_arrow_const_e867b().op_arrow()) == 0
-            || String_::Get(name_str.internal_op_arrow_const_e867b().op_arrow(), 0) != b'$' as u16
-        {
-            return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
-        }
-        let isolate = IndexedDebugProxy_GlobalsProxy_1_a672::GetIsolate::<V, N>(info);
-        let table = <NamedDebugProxy<GlobalsProxy, 1>>::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_305c0(
-            IndexedDebugProxy_GlobalsProxy_1_a672::GetHolder::<V, M>(info),
-            isolate,
-        );
-        let entry = HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
-            { NameDictionaryShape::kMatchNeedsHoleCheck },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-        >(
-            table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut HashTable<NameDictionary, NameDictionaryShape>,
-            isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name_str),
-        );
-        if entry.is_found() {
-            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(
-                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-                    { NameDictionary::kEntryValueIndex },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                >(
-                    table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                    entry,
-                ),
-            ));
-        }
-        __Cr_optional_15d95::<u32>::__Cr_new_dfa05()
-    }
-}
-
-impl NamedDebugProxy_LocalsProxy_5_FixedArray {
-    #[inline]
-    pub unsafe fn local_FindName_Local_Name_T_264_d7f2d<V: Copy, const N: u32, const M: u32>(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<V>,
-    ) -> __Cr_optional_15d95<u32> {
-        if !Value::IsString(Local::<crate::include::v8_primitive::Name>::op_arrow(&raw const name) as *const Value) {
-            return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
-        }
-        let name_str = Utils::OpenHandle_String__ptr(
-            Local::<crate::include::v8_primitive::String_>::op_deref(
-                &name.v8_As_const_432_fa655::<crate::include::v8_primitive::String_>(),
-            ),
-            false,
-        );
-        if String_::length(name_str.internal_op_arrow_const_e867b().op_arrow()) == 0
-            || String_::Get(name_str.internal_op_arrow_const_e867b().op_arrow(), 0) != b'$' as u16
-        {
-            return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
-        }
-        let isolate = IndexedDebugProxy_LocalsProxy_5_FixedArray::GetIsolate::<V, N>(info);
-        let table =
-            NamedDebugProxy_LocalsProxy_5_FixedArray::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_c99ea(
-                IndexedDebugProxy_LocalsProxy_5_FixedArray::GetHolder::<V, M>(info),
-                isolate,
+    pub unsafe fn named_getter<U: Copy>(
+        name: Local<v8_primitive::Name>,
+        info: *const PropertyCallbackInfo<Value>,
+    ) -> Intercepted
+    where
+        U: Count<Provider> + GetName<Provider> + Get<Provider>,
+    {
+        let mut index = Self::find_name::<Value, U>(name, info);
+        if index.to_bool() {
+            return IndexedDebugProxy::<T, ID, Provider>::indexed_getter::<U>(
+                *optional::<u32>::deref_mut(&raw mut index),
+                info,
             );
-        let entry = HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
-            { NameDictionaryShape::kMatchNeedsHoleCheck },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-        >(
-            table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut HashTable<NameDictionary, NameDictionaryShape>,
-            isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name_str),
-        );
-        if entry.is_found() {
-            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(
-                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-                    { NameDictionary::kEntryValueIndex },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                >(
-                    table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                    entry,
-                ),
-            ));
         }
-        __Cr_optional_15d95::<u32>::__Cr_new_dfa05()
+        Intercepted::No
     }
-}
 
-impl NamedDebugProxy<MemoriesProxy, 2> {
     #[inline]
-    pub unsafe fn local_FindName_Local_Name_T_264_2b1f5<V: Copy, const N: u32, const M: u32>(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<V>,
-    ) -> __Cr_optional_15d95<u32> {
-        if !Value::IsString(Local::<crate::include::v8_primitive::Name>::op_arrow(&raw const name) as *const Value) {
-            return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
+    pub unsafe fn named_query<U: Copy>(
+        name: Local<v8_primitive::Name>,
+        info: *const PropertyCallbackInfo<Integer>,
+    ) -> Intercepted
+    where
+        U: Count<Provider> + GetName<Provider>,
+    {
+        let mut index = Self::find_name::<Integer, U>(name, info);
+        if index.to_bool() {
+            return IndexedDebugProxy::<T, ID, Provider>::indexed_query::<U>(
+                *optional::<u32>::deref_mut(&raw mut index),
+                info,
+            );
         }
-        let name_str = Utils::OpenHandle_String__ptr(
-            Local::<crate::include::v8_primitive::String_>::op_deref(
-                &name.v8_As_const_432_fa655::<crate::include::v8_primitive::String_>(),
-            ),
-            false,
-        );
-        if String_::length(name_str.internal_op_arrow_const_e867b().op_arrow()) == 0
-            || String_::Get(name_str.internal_op_arrow_const_e867b().op_arrow(), 0) != b'$' as u16
-        {
-            return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
-        }
-        let isolate = IndexedDebugProxy_MemoriesProxy_2_acf6::GetIsolate::<V, N>(info);
-        let table = <NamedDebugProxy<MemoriesProxy, 2>>::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_74b72(
-            IndexedDebugProxy_MemoriesProxy_2_acf6::GetHolder::<V, M>(info),
-            isolate,
-        );
-        let entry = HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
-            { NameDictionaryShape::kMatchNeedsHoleCheck },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-        >(
-            table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut HashTable<NameDictionary, NameDictionaryShape>,
-            isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name_str),
-        );
-        if entry.is_found() {
-            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(
-                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-                    { NameDictionary::kEntryValueIndex },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                >(
-                    table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                    entry,
-                ),
-            ));
-        }
-        __Cr_optional_15d95::<u32>::__Cr_new_dfa05()
+        Intercepted::No
     }
-}
 
-impl NamedDebugProxy<TablesProxy, 3> {
     #[inline]
-    pub unsafe fn local_FindName_Local_Name_T_264_e00ef<V: Copy, const N: u32, const M: u32>(
-        name: Local<crate::include::v8_primitive::Name>,
-        info: *const PropertyCallbackInfo<V>,
-    ) -> __Cr_optional_15d95<u32> {
-        if !Value::IsString(Local::<crate::include::v8_primitive::Name>::op_arrow(&raw const name) as *const Value) {
-            return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
+    pub unsafe fn named_descriptor<U: Copy>(
+        name: Local<v8_primitive::Name>,
+        info: *const PropertyCallbackInfo<Value>,
+    ) -> Intercepted
+    where
+        U: Count<Provider> + GetName<Provider> + Get<Provider>,
+    {
+        let mut index = Self::find_name::<Value, U>(name, info);
+        if index.to_bool() {
+            return IndexedDebugProxy::<T, ID, Provider>::indexed_descriptor::<U>(
+                *optional::<u32>::deref_mut(&raw mut index),
+                info,
+            );
         }
-        let name_str = Utils::OpenHandle_String__ptr(
-            Local::<crate::include::v8_primitive::String_>::op_deref(
-                &name.v8_As_const_432_fa655::<crate::include::v8_primitive::String_>(),
-            ),
-            false,
-        );
-        if String_::length(name_str.internal_op_arrow_const_e867b().op_arrow()) == 0
-            || String_::Get(name_str.internal_op_arrow_const_e867b().op_arrow(), 0) != b'$' as u16
-        {
-            return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
-        }
-        let isolate = IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::GetIsolate::<V, N>(info);
-        let table = <NamedDebugProxy<TablesProxy, 3>>::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_cf2d4(
-            IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::GetHolder::<V, M>(info),
-            isolate,
-        );
-        let entry = HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
-            { NameDictionaryShape::kMatchNeedsHoleCheck },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-            { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-        >(
-            table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut HashTable<NameDictionary, NameDictionaryShape>,
-            isolate,
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name_str),
-        );
-        if entry.is_found() {
-            return __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(Smi::ToInt(
-                Dictionary::<NameDictionary, NameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-                    { NameDictionary::kEntryValueIndex },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
-                    { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
-                >(
-                    table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                    entry,
-                ),
-            ));
-        }
-        __Cr_optional_15d95::<u32>::__Cr_new_dfa05()
+        Intercepted::No
     }
 }
 
@@ -3911,62 +2148,104 @@ pub struct FunctionsProxy {
     pub _empty: u8,
 }
 
-pub static FunctionsProxy_kClassName: rt::Const<*const i8> = rt::Const::new(c"Functions".as_ptr());
+pub static CLASS_NAME: rt::Const<*const i8> = rt::Const::new(c"Functions".as_ptr());
 
 impl FunctionsProxy {
     #[inline]
-    pub unsafe fn Count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
-        vector_WasmFunction::size(
+    pub unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
+        VectorWasmFunction::size(
             &raw const (*WasmTrustedInstanceData::module(
                 WasmInstanceObject::trusted_data(
-                    instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    IsolateForSandbox::new_Isolate(isolate),
+                    instance.arrow().arrow().arrow(),
+                    IsolateForSandbox::new::<Isolate>(isolate),
                 )
-                .op_arrow(),
+                .arrow(),
             ))
             .functions,
         ) as u32
     }
 
     #[inline]
-    pub unsafe fn Get(
+    pub unsafe fn get(
         isolate: *mut Isolate,
         instance: DirectHandle<WasmInstanceObject>,
         index: u32,
     ) -> DirectHandle<Object> {
-        let trusted_data = DirectHandle::<WasmTrustedInstanceData>::internal_new_T_Isolate_ptr_439a9(
+        let trusted_data = DirectHandle::<WasmTrustedInstanceData>::with_object(
             WasmInstanceObject::trusted_data(
-                instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                IsolateForSandbox::new_Isolate(isolate),
+                instance.arrow().arrow().arrow(),
+                IsolateForSandbox::new::<Isolate>(isolate),
             ),
             isolate,
         );
-        let func_ref =
-            WasmTrustedInstanceData::GetOrCreateFuncRef(isolate, trusted_data, index as i32, kPrecreateExternal);
-        let internal_function = DirectHandle::<WasmInternalFunction>::internal_new_T_Isolate_ptr_439a9(
-            WasmFuncRef::internal(
-                func_ref.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                IsolateForSandbox::new_Isolate(isolate),
-            ),
+        let func_ref = WasmTrustedInstanceData::get_or_create_func_ref(
+            isolate,
+            trusted_data,
+            index as i32,
+            PrecreateExternal::PrecreateExternal,
+        );
+        let internal_function = DirectHandle::<WasmInternalFunction>::with_object(
+            WasmFuncRef::internal(func_ref.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)),
             isolate,
         );
-        DirectHandle::<Object>::new_T_669::<JSFunction>(WasmInternalFunction::GetOrCreateExternal(internal_function))
+        DirectHandle::from_direct_handle_js_function(WasmInternalFunction::get_or_create_external(internal_function))
     }
 
     #[inline]
-    pub unsafe fn GetName(
+    pub unsafe fn get_name(
         isolate: *mut Isolate,
         instance: DirectHandle<WasmInstanceObject>,
         index: u32,
-    ) -> DirectHandle<String_> {
-        let instance_data = DirectHandle::<WasmTrustedInstanceData>::internal_new_T_Isolate_ptr_439a9(
+    ) -> DirectHandle<String> {
+        let instance_data = DirectHandle::<WasmTrustedInstanceData>::with_object(
             WasmInstanceObject::trusted_data(
-                instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                IsolateForSandbox::new_Isolate(isolate),
+                instance.arrow().arrow().arrow(),
+                IsolateForSandbox::new::<Isolate>(isolate),
             ),
             isolate,
         );
-        GetWasmFunctionDebugName(isolate, instance_data, index)
+        get_wasm_function_debug_name(isolate, instance_data, index)
+    }
+}
+
+pub trait Count<T>: Sized {
+    unsafe fn count(isolate: *mut Isolate, obj: DirectHandle<T>) -> u32;
+}
+
+impl Count<WasmInstanceObject> for FunctionsProxy {
+    #[inline(always)]
+    unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
+        FunctionsProxy::count(isolate, instance)
+    }
+}
+
+pub trait Get<T>: Sized {
+    unsafe fn get(isolate: *mut Isolate, obj: DirectHandle<T>, index: u32) -> DirectHandle<Object>;
+}
+
+impl Get<WasmInstanceObject> for FunctionsProxy {
+    #[inline(always)]
+    unsafe fn get(
+        isolate: *mut Isolate,
+        instance: DirectHandle<WasmInstanceObject>,
+        index: u32,
+    ) -> DirectHandle<Object> {
+        FunctionsProxy::get(isolate, instance, index)
+    }
+}
+
+pub trait GetName<T>: Sized {
+    unsafe fn get_name(isolate: *mut Isolate, obj: DirectHandle<T>, index: u32) -> DirectHandle<String>;
+}
+
+impl GetName<WasmInstanceObject> for FunctionsProxy {
+    #[inline(always)]
+    unsafe fn get_name(
+        isolate: *mut Isolate,
+        instance: DirectHandle<WasmInstanceObject>,
+        index: u32,
+    ) -> DirectHandle<String> {
+        FunctionsProxy::get_name(isolate, instance, index)
     }
 }
 
@@ -3977,40 +2256,40 @@ pub struct GlobalsProxy {
     pub _empty: u8,
 }
 
-pub static GlobalsProxy_kClassName: rt::Const<*const i8> = rt::Const::new(c"Globals".as_ptr());
+pub static GLOBALS_PROXY_CLASS_NAME: rt::Const<*const i8> = rt::Const::new(c"Globals".as_ptr());
 
 impl GlobalsProxy {
     #[inline]
-    pub unsafe fn Count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
-        vector_WasmGlobal::size(
+    pub unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
+        VectorWasmGlobal::size(
             &raw const (*WasmTrustedInstanceData::module(
                 WasmInstanceObject::trusted_data(
-                    instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    IsolateForSandbox::new_Isolate(isolate),
+                    instance.arrow().arrow().arrow(),
+                    IsolateForSandbox::new::<Isolate>(isolate),
                 )
-                .op_arrow(),
+                .arrow(),
             ))
             .globals,
         ) as u32
     }
 
     #[inline]
-    pub unsafe fn Get(
+    pub unsafe fn get(
         isolate: *mut Isolate,
         instance: DirectHandle<WasmInstanceObject>,
         index: u32,
     ) -> DirectHandle<Object> {
         let trusted_instance_data = WasmInstanceObject::trusted_data(
-            instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            IsolateForSandbox::new_Isolate(isolate),
+            instance.arrow().arrow().arrow(),
+            IsolateForSandbox::new::<Isolate>(isolate),
         );
-        DirectHandle::<Object>::new_T_669::<WasmValueObject>(WasmValueObject::New(
+        DirectHandle::<Object>::from_direct_handle_wasm_value_object(WasmValueObject::make(
             isolate,
-            &WasmTrustedInstanceData::GetGlobalValue(
-                trusted_instance_data.op_arrow(),
+            &WasmTrustedInstanceData::get_global_value(
+                trusted_instance_data.arrow(),
                 isolate,
-                vector_WasmGlobal::op_index_const(
-                    &raw const (*WasmTrustedInstanceData::module(trusted_instance_data.op_arrow())).globals,
+                VectorWasmGlobal::index_const(
+                    &raw const (*WasmTrustedInstanceData::module(trusted_instance_data.arrow())).globals,
                     index as usize,
                 ),
             ),
@@ -4018,22 +2297,50 @@ impl GlobalsProxy {
     }
 
     #[inline]
-    pub unsafe fn GetName(
+    pub unsafe fn get_name(
         isolate: *mut Isolate,
         instance: DirectHandle<WasmInstanceObject>,
         index: u32,
-    ) -> DirectHandle<String_> {
-        let mut native_module = WasmModuleObject::native_module(
-            WasmInstanceObject::module_object(instance.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                .op_arrow(),
+    ) -> DirectHandle<String> {
+        rt::scoped!(
+            CppGCManagedPtr<NativeModule>,
+            native_module = WasmModuleObject::native_module(
+                WasmInstanceObject::module_object(instance.arrow().arrow().arrow()).arrow()
+            )
         );
-        let _native_module = rt::guard(&raw mut native_module);
-        let names = NativeModule::GetNamesProvider(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
-        rt::local!(sb, StringBuilder);
-        StringBuilder::ctor(sb);
-        let _sb = rt::guard(sb);
-        NamesProvider::PrintGlobalName(names, sb, index, NamesProvider::kDontPrintIndex);
-        ToInternalString(sb, isolate)
+        let names = NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+        rt::object!(sb = StringBuilder::construct());
+        NamesProvider::print_global_name(names, sb, index, IndexAsComment::DontPrintIndex);
+        to_internal_string(sb, isolate)
+    }
+}
+
+impl Count<WasmInstanceObject> for GlobalsProxy {
+    #[inline(always)]
+    unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
+        GlobalsProxy::count(isolate, instance)
+    }
+}
+
+impl Get<WasmInstanceObject> for GlobalsProxy {
+    #[inline(always)]
+    unsafe fn get(
+        isolate: *mut Isolate,
+        instance: DirectHandle<WasmInstanceObject>,
+        index: u32,
+    ) -> DirectHandle<Object> {
+        GlobalsProxy::get(isolate, instance, index)
+    }
+}
+
+impl GetName<WasmInstanceObject> for GlobalsProxy {
+    #[inline(always)]
+    unsafe fn get_name(
+        isolate: *mut Isolate,
+        instance: DirectHandle<WasmInstanceObject>,
+        index: u32,
+    ) -> DirectHandle<String> {
+        GlobalsProxy::get_name(isolate, instance, index)
     }
 }
 
@@ -4044,38 +2351,39 @@ pub struct MemoriesProxy {
     pub _empty: u8,
 }
 
-pub static MemoriesProxy_kClassName: rt::Const<*const i8> = rt::Const::new(c"Memories".as_ptr());
+pub static MEMORIES_PROXY_CLASS_NAME: rt::Const<*const i8> = rt::Const::new(c"Memories".as_ptr());
 
 impl MemoriesProxy {
     #[inline]
-    pub unsafe fn Count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
-        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+    pub unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
+        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
             WasmTrustedInstanceData::memory_objects(
                 WasmInstanceObject::trusted_data(
-                    instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    IsolateForSandbox::new_Isolate(isolate),
+                    instance.arrow().arrow().arrow(),
+                    IsolateForSandbox::new::<Isolate>(isolate),
                 )
-                .op_arrow(),
+                .arrow(),
             )
-            .op_arrow() as *const FixedArrayBase,
+            .arrow() as *const FixedArrayBase,
         ))
     }
 
     #[inline]
-    pub unsafe fn Get(
+    pub unsafe fn get(
         isolate: *mut Isolate,
         instance: DirectHandle<WasmInstanceObject>,
         index: u32,
     ) -> DirectHandle<Object> {
-        DirectHandle::<Object>::new_T_669::<WasmMemoryObject>(internal_direct_handle_T_Isolate_ptr_140_6c2a3::<
+        DirectHandle::<Object>::from_direct_handle_wasm_memory_object(direct_handle_tagged::<
+            Tagged<WasmMemoryObject>,
             WasmMemoryObject,
         >(
             WasmTrustedInstanceData::memory_object(
                 WasmInstanceObject::trusted_data(
-                    instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    IsolateForSandbox::new_Isolate(isolate),
+                    instance.arrow().arrow().arrow(),
+                    IsolateForSandbox::new::<Isolate>(isolate),
                 )
-                .op_arrow(),
+                .arrow(),
                 index as i32,
             ),
             isolate,
@@ -4083,22 +2391,50 @@ impl MemoriesProxy {
     }
 
     #[inline]
-    pub unsafe fn GetName(
+    pub unsafe fn get_name(
         isolate: *mut Isolate,
         instance: DirectHandle<WasmInstanceObject>,
         index: u32,
-    ) -> DirectHandle<String_> {
-        let mut native_module = WasmModuleObject::native_module(
-            WasmInstanceObject::module_object(instance.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                .op_arrow(),
+    ) -> DirectHandle<String> {
+        rt::scoped!(
+            CppGCManagedPtr<NativeModule>,
+            native_module = WasmModuleObject::native_module(
+                WasmInstanceObject::module_object(instance.arrow().arrow().arrow()).arrow()
+            )
         );
-        let _native_module = rt::guard(&raw mut native_module);
-        let names = NativeModule::GetNamesProvider(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
-        rt::local!(sb, StringBuilder);
-        StringBuilder::ctor(sb);
-        let _sb = rt::guard(sb);
-        NamesProvider::PrintMemoryName(names, sb, index, NamesProvider::kDontPrintIndex);
-        ToInternalString(sb, isolate)
+        let names = NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+        rt::object!(sb = StringBuilder::construct());
+        NamesProvider::print_memory_name(names, sb, index, IndexAsComment::DontPrintIndex);
+        to_internal_string(sb, isolate)
+    }
+}
+
+impl Count<WasmInstanceObject> for MemoriesProxy {
+    #[inline(always)]
+    unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
+        MemoriesProxy::count(isolate, instance)
+    }
+}
+
+impl Get<WasmInstanceObject> for MemoriesProxy {
+    #[inline(always)]
+    unsafe fn get(
+        isolate: *mut Isolate,
+        instance: DirectHandle<WasmInstanceObject>,
+        index: u32,
+    ) -> DirectHandle<Object> {
+        MemoriesProxy::get(isolate, instance, index)
+    }
+}
+
+impl GetName<WasmInstanceObject> for MemoriesProxy {
+    #[inline(always)]
+    unsafe fn get_name(
+        isolate: *mut Isolate,
+        instance: DirectHandle<WasmInstanceObject>,
+        index: u32,
+    ) -> DirectHandle<String> {
+        MemoriesProxy::get_name(isolate, instance, index)
     }
 }
 
@@ -4109,39 +2445,39 @@ pub struct TablesProxy {
     pub _empty: u8,
 }
 
-pub static TablesProxy_kClassName: rt::Const<*const i8> = rt::Const::new(c"Tables".as_ptr());
+pub static TABLES_PROXY_CLASS_NAME: rt::Const<*const i8> = rt::Const::new(c"Tables".as_ptr());
 
 impl TablesProxy {
     #[inline]
-    pub unsafe fn Count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
-        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+    pub unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
+        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
             WasmTrustedInstanceData::tables(
                 WasmInstanceObject::trusted_data(
-                    instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    IsolateForSandbox::new_Isolate(isolate),
+                    instance.arrow().arrow().arrow(),
+                    IsolateForSandbox::new::<Isolate>(isolate),
                 )
-                .op_arrow(),
+                .arrow(),
             )
-            .op_arrow() as *const FixedArrayBase,
+            .arrow() as *const FixedArrayBase,
         ))
     }
 
     #[inline]
-    pub unsafe fn Get(
+    pub unsafe fn get(
         isolate: *mut Isolate,
         instance: DirectHandle<WasmInstanceObject>,
         index: u32,
     ) -> DirectHandle<Object> {
-        direct_handle_Object(
-            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+        direct_handle_tagged::<TaggedObject, Object>(
+            <TaggedArrayBase<FixedArray, Object>>::get(
                 WasmTrustedInstanceData::tables(
                     WasmInstanceObject::trusted_data(
-                        instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                        IsolateForSandbox::new_Isolate(isolate),
+                        instance.arrow().arrow().arrow(),
+                        IsolateForSandbox::new::<Isolate>(isolate),
                     )
-                    .op_arrow(),
+                    .arrow(),
                 )
-                .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                .arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 index,
             ),
             isolate,
@@ -4149,22 +2485,50 @@ impl TablesProxy {
     }
 
     #[inline]
-    pub unsafe fn GetName(
+    pub unsafe fn get_name(
         isolate: *mut Isolate,
         instance: DirectHandle<WasmInstanceObject>,
         index: u32,
-    ) -> DirectHandle<String_> {
-        let mut native_module = WasmModuleObject::native_module(
-            WasmInstanceObject::module_object(instance.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                .op_arrow(),
+    ) -> DirectHandle<String> {
+        rt::scoped!(
+            CppGCManagedPtr<NativeModule>,
+            native_module = WasmModuleObject::native_module(
+                WasmInstanceObject::module_object(instance.arrow().arrow().arrow()).arrow()
+            )
         );
-        let _native_module = rt::guard(&raw mut native_module);
-        let names = NativeModule::GetNamesProvider(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
-        rt::local!(sb, StringBuilder);
-        StringBuilder::ctor(sb);
-        let _sb = rt::guard(sb);
-        NamesProvider::PrintTableName(names, sb, index, NamesProvider::kDontPrintIndex);
-        ToInternalString(sb, isolate)
+        let names = NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+        rt::object!(sb = StringBuilder::construct());
+        NamesProvider::print_table_name(names, sb, index, IndexAsComment::DontPrintIndex);
+        to_internal_string(sb, isolate)
+    }
+}
+
+impl Count<WasmInstanceObject> for TablesProxy {
+    #[inline(always)]
+    unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
+        TablesProxy::count(isolate, instance)
+    }
+}
+
+impl Get<WasmInstanceObject> for TablesProxy {
+    #[inline(always)]
+    unsafe fn get(
+        isolate: *mut Isolate,
+        instance: DirectHandle<WasmInstanceObject>,
+        index: u32,
+    ) -> DirectHandle<Object> {
+        TablesProxy::get(isolate, instance, index)
+    }
+}
+
+impl GetName<WasmInstanceObject> for TablesProxy {
+    #[inline(always)]
+    unsafe fn get_name(
+        isolate: *mut Isolate,
+        instance: DirectHandle<WasmInstanceObject>,
+        index: u32,
+    ) -> DirectHandle<String> {
+        TablesProxy::get_name(isolate, instance, index)
     }
 }
 
@@ -4175,80 +2539,75 @@ pub struct LocalsProxy {
     pub _empty: u8,
 }
 
-pub static LocalsProxy_kClassName: rt::Const<*const i8> = rt::Const::new(c"Locals".as_ptr());
+pub static LOCALS_PROXY_CLASS_NAME: rt::Const<*const i8> = rt::Const::new(c"Locals".as_ptr());
 
 impl LocalsProxy {
     #[inline]
-    pub unsafe fn Create(frame: *mut WasmFrame) -> DirectHandle<JSObject> {
+    pub unsafe fn create(frame: *mut WasmFrame) -> DirectHandle<JSObject> {
         let isolate = StackFrame::isolate(frame as *const StackFrame);
-        let debug_info = NativeModule::GetDebugInfo(WasmFrame::native_module(frame));
+        let debug_info = NativeModule::get_debug_info(WasmFrame::native_module(frame));
         // TODO(bmeurer): Check if pc is inspectable.
-        let count = DebugInfo::GetNumLocals(debug_info, StackFrame::pc(frame as *const StackFrame), isolate);
+        let count = DebugInfo::get_num_locals(debug_info, StackFrame::pc(frame as *const StackFrame), isolate);
         let function =
-            *DebugInfo::GetFunctionAtAddress(debug_info, StackFrame::pc(frame as *const StackFrame), isolate);
-        let values = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+            *DebugInfo::get_function_at_address(debug_info, StackFrame::pc(frame as *const StackFrame), isolate);
+        let values = FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             count.wrapping_add(2) as u32,
-            allocation_type::kYoung,
+            AllocationType::Young,
             AllocationHint::new(),
         );
         for i in 0..count {
-            let value = WasmValueObject::New(
+            let value = WasmValueObject::make(
                 isolate,
-                &DebugInfo::GetLocalValue(
+                &DebugInfo::get_local_value(
                     debug_info,
                     i,
                     StackFrame::pc(frame as *const StackFrame),
                     StackFrame::fp(frame as *const StackFrame),
-                    GetDebugBreakFp(frame),
+                    get_debug_break_fp(frame),
                     isolate,
                 ),
             );
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                values.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                values.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_6bcd5().base.base),
-                kDefaultMode,
+                TaggedObject::from_tagged_impl(value.deref().base.base),
+                DEFAULT_MODE,
             );
         }
-        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            values.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+        <TaggedArrayBase<FixedArray, Object>>::set_value(
+            values.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             count as u32,
-            Tagged_Object::new_TaggedImpl_1_usize(
+            TaggedObject::from_tagged_impl(
                 WasmInstanceObject::module_object(
-                    ((**(frame as *const *const WasmFrame_vtable)).wasm_instance)(frame).op_arrow(),
+                    ((**(frame as *const *const WasmFrameVtable)).wasm_instance)(frame).arrow(),
                 )
                 .base
                 .base,
             ),
-            kDefaultMode,
+            DEFAULT_MODE,
         );
-        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            values.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+        <TaggedArrayBase<FixedArray, Object>>::set(
+            values.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             count.wrapping_add(1) as u32,
-            Smi::FromInt(function.func_index as i32),
+            Smi::from_int(function.func_index as i32),
         );
-        IndexedDebugProxy_LocalsProxy_5_FixedArray::local_Create_Isolate_ptr_DirectHandle_FixedArray_bool_3f8d6(
-            isolate,
-            DirectHandle::<FixedArray>::internal_new_T_674_f08ef(values),
-            true,
-        )
+        IndexedDebugProxyLocalsProxy::create(isolate, DirectHandle::<FixedArray>::from_handle(values), true)
     }
 
     #[inline]
-    pub unsafe fn Count(isolate: *mut Isolate, values: DirectHandle<FixedArray>) -> u32 {
-        let len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            values.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+    pub unsafe fn count(isolate: *mut Isolate, values: DirectHandle<FixedArray>) -> u32 {
+        let len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            values.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         len.wrapping_sub(2)
     }
 
     #[inline]
-    pub unsafe fn Get(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<Object> {
-        direct_handle_Object(
-            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase<FixedArray, Object>,
+    pub unsafe fn get(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<Object> {
+        direct_handle_tagged::<TaggedObject, Object>(
+            <TaggedArrayBase<FixedArray, Object>>::get(
+                values.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 index,
             ),
             isolate,
@@ -4256,41 +2615,57 @@ impl LocalsProxy {
     }
 
     #[inline]
-    pub unsafe fn GetName(
+    pub unsafe fn get_name(
         isolate: *mut Isolate,
         values: DirectHandle<FixedArray>,
         index: u32,
-    ) -> DirectHandle<String_> {
-        let count = Self::Count(isolate, values);
-        let mut native_module = WasmModuleObject::native_module(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmModuleObject>(
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    count,
-                ),
-                SourceLocation::CurrentIfDebug(),
+    ) -> DirectHandle<String> {
+        let count = Self::count(isolate, values);
+        rt::scoped!(
+            CppGCManagedPtr<NativeModule>,
+            native_module = WasmModuleObject::native_module(
+                cast::<TaggedObject, Tagged<WasmModuleObject>, WasmModuleObject, Object>(<TaggedArrayBase<
+                    FixedArray,
+                    Object,
+                >>::get(
+                    values.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    count
+                ))
+                .arrow()
             )
-            .op_arrow(),
         );
-        let _native_module = rt::guard(&raw mut native_module);
-        let function_index = Smi::ToInt(Tagged_Object::new_TaggedImpl_1_usize(
-            Cast_Smi_Object_Tagged(
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    count.wrapping_add(1),
-                ),
-                SourceLocation::CurrentIfDebug(),
-            )
+        let function_index = Smi::to_int(TaggedObject::from_tagged_impl(
+            cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+                values.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                count.wrapping_add(1),
+            ))
             .base,
         ));
-        let names = NativeModule::GetNamesProvider(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
-        rt::local!(sb, StringBuilder);
-        StringBuilder::ctor(sb);
-        let _sb = rt::guard(sb);
-        NamesProvider::PrintLocalName(names, sb, function_index as u32, index, NamesProvider::kDontPrintIndex);
-        ToInternalString(sb, isolate)
+        let names = NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+        rt::object!(sb = StringBuilder::construct());
+        NamesProvider::print_local_name(names, sb, function_index as u32, index, IndexAsComment::DontPrintIndex);
+        to_internal_string(sb, isolate)
+    }
+}
+
+impl Count<FixedArray> for LocalsProxy {
+    #[inline(always)]
+    unsafe fn count(isolate: *mut Isolate, values: DirectHandle<FixedArray>) -> u32 {
+        LocalsProxy::count(isolate, values)
+    }
+}
+
+impl Get<FixedArray> for LocalsProxy {
+    #[inline(always)]
+    unsafe fn get(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<Object> {
+        LocalsProxy::get(isolate, values, index)
+    }
+}
+
+impl GetName<FixedArray> for LocalsProxy {
+    #[inline(always)]
+    unsafe fn get_name(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<String> {
+        LocalsProxy::get_name(isolate, values, index)
     }
 }
 
@@ -4301,61 +2676,56 @@ pub struct StackProxy {
     pub _empty: u8,
 }
 
-pub static StackProxy_kClassName: rt::Const<*const i8> = rt::Const::new(c"Stack".as_ptr());
+pub static STACK_PROXY_CLASS_NAME: rt::Const<*const i8> = rt::Const::new(c"Stack".as_ptr());
 
 impl StackProxy {
     #[inline]
-    pub unsafe fn Create(frame: *mut WasmFrame) -> DirectHandle<JSObject> {
+    pub unsafe fn create(frame: *mut WasmFrame) -> DirectHandle<JSObject> {
         let isolate = StackFrame::isolate(frame as *const StackFrame);
-        let debug_info = NativeModule::GetDebugInfo(WasmTrustedInstanceData::native_module(
-            ((**(frame as *const *const WasmFrame_vtable)).trusted_instance_data)(frame).op_arrow(),
+        let debug_info = NativeModule::get_debug_info(WasmTrustedInstanceData::native_module(
+            ((**(frame as *const *const WasmFrameVtable)).trusted_instance_data)(frame).arrow(),
         ));
-        let count = DebugInfo::GetStackDepth(debug_info, StackFrame::pc(frame as *const StackFrame), isolate);
-        let values = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+        let count = DebugInfo::get_stack_depth(debug_info, StackFrame::pc(frame as *const StackFrame), isolate);
+        let values = FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             count as u32,
-            allocation_type::kYoung,
+            AllocationType::Young,
             AllocationHint::new(),
         );
         for i in 0..count {
-            let value = WasmValueObject::New(
+            let value = WasmValueObject::make(
                 isolate,
-                &DebugInfo::GetStackValue(
+                &DebugInfo::get_stack_value(
                     debug_info,
                     i,
                     StackFrame::pc(frame as *const StackFrame),
                     StackFrame::fp(frame as *const StackFrame),
-                    GetDebugBreakFp(frame),
+                    get_debug_break_fp(frame),
                     isolate,
                 ),
             );
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                values.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                values.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_6bcd5().base.base),
-                kDefaultMode,
+                TaggedObject::from_tagged_impl(value.deref().base.base),
+                DEFAULT_MODE,
             );
         }
-        IndexedDebugProxy_StackProxy_6_FixedArray::local_Create_Isolate_ptr_DirectHandle_FixedArray_bool_3eae4(
-            isolate,
-            DirectHandle::<FixedArray>::internal_new_T_674_f08ef(values),
-            true,
-        )
+        IndexedDebugProxyStackProxy::create(isolate, DirectHandle::<FixedArray>::from_handle(values), true)
     }
 
     #[inline]
-    pub unsafe fn Count(isolate: *mut Isolate, values: DirectHandle<FixedArray>) -> u32 {
-        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            values.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+    pub unsafe fn count(isolate: *mut Isolate, values: DirectHandle<FixedArray>) -> u32 {
+        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            values.arrow().arrow().arrow() as *const FixedArrayBase
         ))
     }
 
     #[inline]
-    pub unsafe fn Get(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<Object> {
-        direct_handle_Object(
-            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase<FixedArray, Object>,
+    pub unsafe fn get(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<Object> {
+        direct_handle_tagged::<TaggedObject, Object>(
+            <TaggedArrayBase<FixedArray, Object>>::get(
+                values.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 index,
             ),
             isolate,
@@ -4363,183 +2733,85 @@ impl StackProxy {
     }
 }
 
-/// Creates FixedArray with size |kNumInstanceProxies| as cache on-demand
+impl Count<FixedArray> for StackProxy {
+    #[inline(always)]
+    unsafe fn count(isolate: *mut Isolate, values: DirectHandle<FixedArray>) -> u32 {
+        StackProxy::count(isolate, values)
+    }
+}
+
+impl Get<FixedArray> for StackProxy {
+    #[inline(always)]
+    unsafe fn get(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<Object> {
+        StackProxy::get(isolate, values, index)
+    }
+}
+
+/// Creates FixedArray with size |NumInstanceProxies| as cache on-demand
 /// on the |instance|, stored under the |wasm_debug_proxy_cache_symbol|.
 /// This is used to cache the various instance debug proxies (functions,
 /// globals, tables, and memories) on the WasmInstanceObject.
-pub unsafe fn GetOrCreateInstanceProxyCache(
+pub unsafe fn get_or_create_instance_proxy_cache(
     isolate: *mut Isolate,
     instance: DirectHandle<WasmInstanceObject>,
 ) -> DirectHandle<FixedArray> {
     let mut cache = DirectHandle::<Object>::new();
-    let symbol = DirectHandle::<Symbol>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_wasm_debug_proxy_cache_symbol_a22b8(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-        ),
-    );
-    if !Object::GetProperty_Isolate_ptr(
+    let symbol = DirectHandle::<Symbol>::from_handle(FactoryBase::<Factory>::wasm_debug_proxy_cache_symbol::<Isolate>(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+    ));
+    if !Object::get_property_isolate(
         isolate,
-        DirectHandle::<JSAny>::new_T_669::<WasmInstanceObject>(instance),
-        DirectHandle::<Name>::new_T_669::<Symbol>(symbol),
+        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_wasm_instance_object(instance),
+        DirectHandle::<Name>::from_direct_handle_symbol(symbol),
     )
-    .internal_ToHandle_T_const_35_257d1(&raw mut cache)
-        || IsUndefined(cache.internal_op_deref_const_1a7e3())
+    .to_handle_direct_handle(&raw mut cache)
+        || is_undefined_object(cache.deref_object())
     {
-        cache = DirectHandle::<Object>::internal_new_T_674_84c5b::<FixedArray>(
-            FactoryBase::<Factory>::internal_NewFixedArrayWithHoles_u32_AllocationType_83282(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                kNumInstanceProxies,
-                allocation_type::kYoung,
-            ),
-        );
-        Object::SetProperty_Isolate_ptr(
+        cache = DirectHandle::<Object>::from_handle_fixed_array(FactoryBase::<Factory>::new_fixed_array_with_holes::<
+            Isolate,
+        >(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            DebugProxyId::NumInstanceProxies as u32,
+            AllocationType::Young,
+        ));
+        Object::set_property_isolate(
             isolate,
-            DirectHandle::<JSAny>::new_T_669::<WasmInstanceObject>(instance),
-            DirectHandle::<Name>::new_T_669::<Symbol>(symbol),
+            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_wasm_instance_object(instance),
+            DirectHandle::<Name>::from_direct_handle_symbol(symbol),
             cache,
-            store_origin::kMaybeKeyed,
-            v8_Nothing_135_f3b17(),
+            StoreOrigin::MaybeKeyed,
+            nothing_should_throw(),
         )
-        .Check();
+        .check();
     }
-    internal_Cast_T_SourceLocation_520_cef79::<Object, FixedArray>(cache, SourceLocation::CurrentIfDebug())
+    cast::<DirectHandle<Object>, DirectHandle<FixedArray>, FixedArray, Object>(cache)
 }
 
 /// Creates an instance of the |Proxy| on-demand and caches that on the
 /// |instance|.
-pub unsafe fn GetOrCreateInstanceProxy_FunctionsProxy(
+pub unsafe fn get_or_create_instance_proxy<const N: u32, Proxy: Copy, const M: u32>(
     isolate: *mut Isolate,
     instance: DirectHandle<WasmInstanceObject>,
-) -> DirectHandle<JSObject> {
-    let proxies = GetOrCreateInstanceProxyCache(isolate, instance);
-    if !FixedArray::is_the_hole(
-        proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        isolate,
-        IndexedDebugProxy_FunctionsProxy_0_e7f0::local_kId_c9490,
-    ) {
-        return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSObject>(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    IndexedDebugProxy_FunctionsProxy_0_e7f0::local_kId_c9490,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            ),
+) -> DirectHandle<JSObject>
+where
+    IndexedDebugProxy<Proxy, M, WasmInstanceObject>: Create,
+{
+    let proxies = get_or_create_instance_proxy_cache(isolate, instance);
+    if !FixedArray::is_the_hole(proxies.arrow().arrow().arrow(), isolate, N as u32) {
+        return direct_handle_tagged::<Tagged<JSObject>, JSObject>(
+            cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+                proxies.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                N as u32,
+            )),
             isolate,
         );
     }
-    let proxy =
-        IndexedDebugProxy_FunctionsProxy_0_e7f0::local_Create_Isolate_ptr_DirectHandle_WasmInstanceObject_boo_ae67b(
-            isolate, instance, true,
-        );
-    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-        IndexedDebugProxy_FunctionsProxy_0_e7f0::local_kId_c9490,
-        Tagged_Object::new_TaggedImpl_1_usize(proxy.internal_op_deref_const_6bcd5().base.base),
-        kDefaultMode,
-    );
-    proxy
-}
-
-pub unsafe fn GetOrCreateInstanceProxy_GlobalsProxy(
-    isolate: *mut Isolate,
-    instance: DirectHandle<WasmInstanceObject>,
-) -> DirectHandle<JSObject> {
-    let proxies = GetOrCreateInstanceProxyCache(isolate, instance);
-    if !FixedArray::is_the_hole(
-        proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        isolate,
-        IndexedDebugProxy_GlobalsProxy_1_a672::local_kId_be190,
-    ) {
-        return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSObject>(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    IndexedDebugProxy_GlobalsProxy_1_a672::local_kId_be190,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        );
-    }
-    let proxy =
-        IndexedDebugProxy_GlobalsProxy_1_a672::local_Create_Isolate_ptr_DirectHandle_WasmInstanceObject_boo_76153(
-            isolate, instance, true,
-        );
-    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-        IndexedDebugProxy_GlobalsProxy_1_a672::local_kId_be190,
-        Tagged_Object::new_TaggedImpl_1_usize(proxy.internal_op_deref_const_6bcd5().base.base),
-        kDefaultMode,
-    );
-    proxy
-}
-
-pub unsafe fn GetOrCreateInstanceProxy_MemoriesProxy(
-    isolate: *mut Isolate,
-    instance: DirectHandle<WasmInstanceObject>,
-) -> DirectHandle<JSObject> {
-    let proxies = GetOrCreateInstanceProxyCache(isolate, instance);
-    if !FixedArray::is_the_hole(
-        proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        isolate,
-        IndexedDebugProxy_MemoriesProxy_2_acf6::local_kId_859af,
-    ) {
-        return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSObject>(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    IndexedDebugProxy_MemoriesProxy_2_acf6::local_kId_859af,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        );
-    }
-    let proxy =
-        IndexedDebugProxy_MemoriesProxy_2_acf6::local_Create_Isolate_ptr_DirectHandle_WasmInstanceObject_boo_a72d4(
-            isolate, instance, true,
-        );
-    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-        IndexedDebugProxy_MemoriesProxy_2_acf6::local_kId_859af,
-        Tagged_Object::new_TaggedImpl_1_usize(proxy.internal_op_deref_const_6bcd5().base.base),
-        kDefaultMode,
-    );
-    proxy
-}
-
-pub unsafe fn GetOrCreateInstanceProxy_TablesProxy(
-    isolate: *mut Isolate,
-    instance: DirectHandle<WasmInstanceObject>,
-) -> DirectHandle<JSObject> {
-    let proxies = GetOrCreateInstanceProxyCache(isolate, instance);
-    if !FixedArray::is_the_hole(
-        proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        isolate,
-        IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::local_kId_f29ab,
-    ) {
-        return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSObject>(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::local_kId_f29ab,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            ),
-            isolate,
-        );
-    }
-    let proxy = IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::local_Create_Isolate_ptr_DirectHandle_WasmInstanceObject_boo_3411f(isolate, instance, true);
-    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-        IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::local_kId_f29ab,
-        Tagged_Object::new_TaggedImpl_1_usize(proxy.internal_op_deref_const_6bcd5().base.base),
-        kDefaultMode,
+    let proxy = <IndexedDebugProxy<Proxy, M, WasmInstanceObject> as Create>::create(isolate, instance, true);
+    <TaggedArrayBase<FixedArray, Object>>::set_value(
+        proxies.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+        N as u32,
+        TaggedObject::from_tagged_impl(proxy.deref().base.base),
+        DEFAULT_MODE,
     );
     proxy
 }
@@ -4593,111 +2865,128 @@ pub struct ContextProxy {
 
 impl ContextProxy {
     #[inline]
-    pub unsafe fn Create(frame: *mut WasmFrame) -> DirectHandle<JSObject> {
+    pub unsafe fn create(frame: *mut WasmFrame) -> DirectHandle<JSObject> {
         let isolate = StackFrame::isolate(frame as *const StackFrame);
         // leave map extensible
-        let object_map = GetOrCreateDebugProxyMap(isolate, kContextProxy, Some(Self::CreateTemplate), false);
-        let object = Factory::NewJSObjectFromMap(
+        let object_map =
+            get_or_create_debug_proxy_map(isolate, DebugProxyId::ContextProxy, Some(Self::create_template), false);
+        let object = Factory::new_js_object_from_map(
             Isolate::factory(isolate),
             object_map,
-            allocation_type::kYoung,
-            MaybeDirectHandle::<AllocationSite>::new_T_259::<AllocationSite>(DirectHandle::<AllocationSite>::null()),
-            new_js_object_type::kMaybeEmbedderFieldsAndApiWrapper,
+            AllocationType::Young,
+            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
-        let instance = DirectHandle::<WasmInstanceObject>::internal_new_T_Isolate_ptr_439a9(
-            ((**(frame as *const *const WasmFrame_vtable)).wasm_instance)(frame),
+        let instance = DirectHandle::<WasmInstanceObject>::with_object(
+            ((**(frame as *const *const WasmFrameVtable)).wasm_instance)(frame),
             isolate,
         );
-        JSObject::AddProperty(
+        JSObject::add_property_str(
             isolate,
-            DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
+            DirectHandle::<JSObject>::from_handle(object),
             c"instance".as_ptr(),
-            DirectHandle::<Object>::new_T_669::<WasmInstanceObject>(instance),
+            DirectHandle::<Object>::from_direct_handle_wasm_instance_object(instance),
             FROZEN,
         );
-        let module_object = DirectHandle::<WasmModuleObject>::internal_new_T_Isolate_ptr_439a9(
-            WasmInstanceObject::module_object(instance.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        let module_object = DirectHandle::<WasmModuleObject>::with_object(
+            WasmInstanceObject::module_object(instance.arrow().arrow().arrow()),
             isolate,
         );
-        JSObject::AddProperty(
+        JSObject::add_property_str(
             isolate,
-            DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
+            DirectHandle::<JSObject>::from_handle(object),
             c"module".as_ptr(),
-            DirectHandle::<Object>::new_T_669::<WasmModuleObject>(module_object),
+            DirectHandle::<Object>::from_direct_handle_wasm_module_object(module_object),
             FROZEN,
         );
-        let locals = LocalsProxy::Create(frame);
-        JSObject::AddProperty(
+        let locals = LocalsProxy::create(frame);
+        JSObject::add_property_str(
             isolate,
-            DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
+            DirectHandle::<JSObject>::from_handle(object),
             c"locals".as_ptr(),
-            DirectHandle::<Object>::new_T_669::<JSObject>(locals),
+            DirectHandle::<Object>::from_direct_handle_js_object(locals),
             FROZEN,
         );
-        let stack = StackProxy::Create(frame);
-        JSObject::AddProperty(
+        let stack = StackProxy::create(frame);
+        JSObject::add_property_str(
             isolate,
-            DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
+            DirectHandle::<JSObject>::from_handle(object),
             c"stack".as_ptr(),
-            DirectHandle::<Object>::new_T_669::<JSObject>(stack),
+            DirectHandle::<Object>::from_direct_handle_js_object(stack),
             FROZEN,
         );
-        let memories = GetOrCreateInstanceProxy_MemoriesProxy(isolate, instance);
-        JSObject::AddProperty(
+        let memories = get_or_create_instance_proxy::<
+            { IndexedDebugProxyMemoriesProxy::ID as u32 },
+            MemoriesProxy,
+            { DebugProxyId::MemoriesProxy as u32 },
+        >(isolate, instance);
+        JSObject::add_property_str(
             isolate,
-            DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
+            DirectHandle::<JSObject>::from_handle(object),
             c"memories".as_ptr(),
-            DirectHandle::<Object>::new_T_669::<JSObject>(memories),
+            DirectHandle::<Object>::from_direct_handle_js_object(memories),
             FROZEN,
         );
-        let tables = GetOrCreateInstanceProxy_TablesProxy(isolate, instance);
-        JSObject::AddProperty(
+        let tables = get_or_create_instance_proxy::<
+            { IndexedDebugProxyTablesProxy::ID as u32 },
+            TablesProxy,
+            { DebugProxyId::TablesProxy as u32 },
+        >(isolate, instance);
+        JSObject::add_property_str(
             isolate,
-            DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
+            DirectHandle::<JSObject>::from_handle(object),
             c"tables".as_ptr(),
-            DirectHandle::<Object>::new_T_669::<JSObject>(tables),
+            DirectHandle::<Object>::from_direct_handle_js_object(tables),
             FROZEN,
         );
-        let globals = GetOrCreateInstanceProxy_GlobalsProxy(isolate, instance);
-        JSObject::AddProperty(
+        let globals = get_or_create_instance_proxy::<
+            { IndexedDebugProxyGlobalsProxy::ID as u32 },
+            GlobalsProxy,
+            { DebugProxyId::GlobalsProxy as u32 },
+        >(isolate, instance);
+        JSObject::add_property_str(
             isolate,
-            DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
+            DirectHandle::<JSObject>::from_handle(object),
             c"globals".as_ptr(),
-            DirectHandle::<Object>::new_T_669::<JSObject>(globals),
+            DirectHandle::<Object>::from_direct_handle_js_object(globals),
             FROZEN,
         );
-        let functions = GetOrCreateInstanceProxy_FunctionsProxy(isolate, instance);
-        JSObject::AddProperty(
+        let functions = get_or_create_instance_proxy::<
+            { IndexedDebugProxyFunctionsProxy::ID as u32 },
+            FunctionsProxy,
+            { DebugProxyId::FunctionsProxy as u32 },
+        >(isolate, instance);
+        JSObject::add_property_str(
             isolate,
-            DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
+            DirectHandle::<JSObject>::from_handle(object),
             c"functions".as_ptr(),
-            DirectHandle::<Object>::new_T_669::<JSObject>(functions),
+            DirectHandle::<Object>::from_direct_handle_js_object(functions),
             FROZEN,
         );
-        DirectHandle::<JSObject>::internal_new_T_674_f08ef(object)
+        DirectHandle::from_handle(object)
     }
 
     #[inline]
-    pub unsafe fn CreateTemplate(isolate: *mut crate::include::v8_isolate::Isolate) -> Local<FunctionTemplate> {
-        let templ = FunctionTemplate::New(
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = FunctionTemplate::make(
             isolate,
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        ObjectTemplate::SetHandler(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const templ),
-            )),
-            &NamedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                Some(Self::NamedGetter_plain),
+        ObjectTemplate::set_handler(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const templ,
+            ))),
+            &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::named_getter_plain),
                 None,
                 None,
                 None,
@@ -4705,104 +2994,90 @@ impl ContextProxy {
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kOnlyInterceptStrings | property_handler_flags::kHasNoSideEffect,
+                property_handler_flags::ONLY_INTERCEPT_STRINGS | property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
         templ
     }
 
     #[inline]
-    pub unsafe fn GetNamedProperty(
+    pub unsafe fn get_named_property(
         isolate: *mut Isolate,
         receiver: DirectHandle<JSObject>,
-        name: DirectHandle<String_>,
+        name: DirectHandle<String>,
     ) -> MaybeDirectHandle<Object> {
-        if String_::length(name.op_arrow().internal_op_arrow_const_e867b().op_arrow()) != 0
-            && String_::Get(name.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 0) == b'$' as u16
+        if String::length(name.arrow().arrow().arrow()) != 0
+            && String::get(name.arrow().arrow().arrow(), 0) == b'$' as u16
         {
-            let kDelegateNames: [*const i8; 5] = [
+            let delegate_names: [*const i8; 5] = [
                 c"memories".as_ptr(),
                 c"locals".as_ptr(),
                 c"tables".as_ptr(),
                 c"functions".as_ptr(),
                 c"globals".as_ptr(),
             ];
-            for delegate_name in rt::values_in(&raw const kDelegateNames) {
-                let mut delegate = DirectHandle::<JSAny>::new();
-                if !internal_Cast_T_SourceLocation_520_bf315::<Object, JSAny>(
-                    JSReceiver::GetProperty(
-                        isolate,
-                        DirectHandle::<JSReceiver>::new_T_669::<JSObject>(receiver),
-                        delegate_name,
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .internal_To_T_const_85_50569(&raw mut delegate)
-                {
-                    return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
-                }
-                if !IsUndefined(delegate.internal_op_deref_const_8c205().base) {
-                    let mut value = DirectHandle::<Object>::new();
-                    if !Object::GetProperty_Isolate_ptr(
-                        isolate,
-                        delegate,
-                        DirectHandle::<Name>::new_T_669::<String_>(name),
+            for delegate_name in rt::values_in(&raw const delegate_names) {
+                let mut delegate = DirectHandle::<UnionHeapNumberBigInt>::new();
+                assign_return_on_exception!(
+                    &raw mut delegate,
+                    cast::<MaybeHandle<Object>, MaybeHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
+                        JSReceiver::get_property_str(
+                            isolate,
+                            DirectHandle::<JSReceiver>::from_direct_handle_js_object(receiver),
+                            delegate_name
+                        )
                     )
-                    .internal_To_T_const_85_50569(&raw mut value)
-                    {
-                        return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
-                    }
-                    if !IsUndefined(value.internal_op_deref_const_1a7e3()) {
-                        return MaybeDirectHandle::<Object>::new_T_259::<Object>(value);
+                );
+                if !is_undefined_object(delegate.deref_3().base) {
+                    let mut value = DirectHandle::<Object>::new();
+                    assign_return_on_exception!(
+                        &raw mut value,
+                        Object::get_property_isolate(isolate, delegate, DirectHandle::<Name>::from_direct_handle(name))
+                    );
+                    if !is_undefined_object(value.deref_object()) {
+                        return MaybeDirectHandle::from_direct_handle(value);
                     }
                 }
             }
         }
-        MaybeDirectHandle::<Object>::new()
+        MaybeDirectHandle::new()
     }
 
     #[inline]
-    pub unsafe fn NamedGetter(
-        name: Local<crate::include::v8_primitive::Name>,
+    pub unsafe fn named_getter(
+        name: Local<v8_primitive::Name>,
         info: *const PropertyCallbackInfo<Value>,
     ) -> Intercepted {
-        let name_string = internal_Cast_T_SourceLocation_520_d4b93::<Name, String_>(
-            Utils::OpenHandle_Name_ptr(Local::<crate::include::v8_primitive::Name>::op_deref(&raw const name), false),
-            SourceLocation::CurrentIfDebug(),
-        );
-        let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info) as *mut Isolate;
-        let holder = internal_Cast_T_SourceLocation_520_d4b93::<JSReceiver, JSObject>(
-            Utils::OpenHandle_Object_ptr(
-                Local::<crate::include::v8_object::Object>::op_deref(&PropertyCallbackInfo::<Value>::Holder::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
-                >(info)),
-                false,
-            ),
-            SourceLocation::CurrentIfDebug(),
-        );
+        let name_string =
+            cast::<Handle<Name>, Handle<String>, String, Name>(Utils::open_handle_name(
+                Local::<v8_primitive::Name>::deref(&raw const name),
+            ));
+        let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
+        let holder =
+            cast::<Handle<JSReceiver>, Handle<JSObject>, JSObject, JSReceiver>(Utils::open_handle_object(Local::<
+                v8_object::Object,
+            >::deref(
+                &PropertyCallbackInfo::<Value>::holder(info),
+            )));
         let mut value = DirectHandle::<Object>::new();
-        if Self::GetNamedProperty(
+        if Self::get_named_property(
             isolate,
-            DirectHandle::<JSObject>::internal_new_T_674_f08ef(holder),
-            DirectHandle::<String_>::internal_new_T_674_f08ef(name_string),
+            DirectHandle::<JSObject>::from_handle(holder),
+            DirectHandle::<String>::from_handle(name_string),
         )
-        .internal_ToHandle_T_const_282_87837(&raw mut value)
+        .to_handle(&raw mut value)
         {
-            ReturnValue::<Value>::Set_T::<Value>(
-                &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-                >(info),
-                Utils::ToLocal_DirectHandle_Object(value),
+            ReturnValue::<Value>::set_local::<Value>(
+                &mut PropertyCallbackInfo::<Value>::get_return_value(info),
+                Utils::to_local_object(value),
             );
-            return intercepted::kYes;
+            return Intercepted::Yes;
         }
-        intercepted::kNo
+        Intercepted::No
     }
 
-    pub unsafe fn NamedGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> Intercepted {
-        Self::NamedGetter(rt::same_bytes(p0), p1)
+    pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_getter(rt::same_bytes(p0), p1) as u32
     }
 }
 
@@ -4810,375 +3085,354 @@ impl ContextProxy {
 #[derive(Clone, Copy)]
 pub struct DebugWasmScopeIterator {
     pub base: ScopeIterator,
-    pub frame_: *mut WasmFrame,
-    pub type_: ScopeIterator_ScopeType,
+    pub frame: *mut WasmFrame,
+    pub type_: ScopeIteratorScopeType,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DebugWasmScopeIterator_vtable {
-    pub destroy: unsafe fn(*mut DebugWasmScopeIterator),
-    pub delete: unsafe fn(*mut DebugWasmScopeIterator),
-    pub Done: unsafe fn(*mut DebugWasmScopeIterator) -> bool,
-    pub Advance: unsafe fn(*mut DebugWasmScopeIterator),
-    pub GetType: unsafe fn(*mut DebugWasmScopeIterator) -> ScopeIterator_ScopeType,
-    pub GetObject: unsafe fn(*mut DebugWasmScopeIterator) -> Local<crate::include::v8_object::Object>,
-    pub GetFunctionDebugName: unsafe fn(*mut DebugWasmScopeIterator) -> Local<Value>,
-    pub GetScriptId: unsafe fn(*mut DebugWasmScopeIterator) -> i32,
-    pub HasLocationInfo: unsafe fn(*mut DebugWasmScopeIterator) -> bool,
-    pub GetStartLocation: unsafe fn(*mut DebugWasmScopeIterator) -> Location,
-    pub GetEndLocation: unsafe fn(*mut DebugWasmScopeIterator) -> Location,
-    pub GetVariableInfo: unsafe fn(*mut DebugWasmScopeIterator) -> ScopeIterator_VariableInfo,
-    pub SetVariableValue: unsafe fn(*mut DebugWasmScopeIterator, usize, usize) -> bool,
-}
-
-pub static DebugWasmScopeIterator_VTABLE: rt::Const<(rt::VTable<DebugWasmScopeIterator_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: DebugWasmScopeIterator_vtable {
-            destroy: DebugWasmScopeIterator::dtor,
-            delete: |p0| unsafe {
-                DebugWasmScopeIterator::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Done: DebugWasmScopeIterator::Done,
-            Advance: DebugWasmScopeIterator::Advance,
-            GetType: DebugWasmScopeIterator::GetType,
-            GetObject: DebugWasmScopeIterator::GetObject,
-            GetFunctionDebugName: DebugWasmScopeIterator::GetFunctionDebugName,
-            GetScriptId: DebugWasmScopeIterator::GetScriptId,
-            HasLocationInfo: DebugWasmScopeIterator::HasLocationInfo,
-            GetStartLocation: DebugWasmScopeIterator::GetStartLocation,
-            GetEndLocation: DebugWasmScopeIterator::GetEndLocation,
-            GetVariableInfo: DebugWasmScopeIterator::GetVariableInfo,
-            SetVariableValue: |p0, p1, p2| unsafe {
-                DebugWasmScopeIterator::SetVariableValue(p0, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
-        },
-    },));
 
 impl DebugWasmScopeIterator {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ScopeIterator::dtor(this as *mut ScopeIterator); }
+    pub unsafe fn destroy(this: *mut Self) { ScopeIterator::destroy(this as *mut ScopeIterator); }
 
     #[inline]
     pub unsafe fn new(frame: *mut WasmFrame) -> Self {
         let mut this =
-            Self { base: ScopeIterator::new(), frame_: frame, type_: ScopeIterator::ScopeTypeWasmExpressionStack };
-        this.base.vptr = &raw const DebugWasmScopeIterator_VTABLE.0.0.slots as *const rt::Table;
+            Self { base: ScopeIterator::new(), frame, type_: ScopeIteratorScopeType::ScopeTypeWasmExpressionStack };
+        this.base.vptr = &raw const DEBUG_WASM_SCOPE_ITERATOR_VTABLE.0.0.slots as *const rt::Table;
         // Skip local scope and expression stack scope if the frame is not
         // inspectable.
         if !WasmFrame::is_inspectable(frame) {
-            this.type_ = ScopeIterator::ScopeTypeModule;
+            this.type_ = ScopeIteratorScopeType::ScopeTypeModule;
         }
         this
     }
 
     #[inline]
-    pub unsafe fn Done(this: *mut Self) -> bool { (*this).type_ == ScopeIterator::ScopeTypeWith }
+    pub unsafe fn done(this: *mut Self) -> bool { matches!((*this).type_, ScopeIteratorScopeType::ScopeTypeWith) }
 
     #[inline]
-    pub unsafe fn Advance(this: *mut Self) {
+    pub unsafe fn advance(this: *mut Self) {
         match (*this).type_ {
-            ScopeIterator::ScopeTypeWasmExpressionStack => {
-                (*this).type_ = ScopeIterator::ScopeTypeLocal;
+            ScopeIteratorScopeType::ScopeTypeWasmExpressionStack => {
+                (*this).type_ = ScopeIteratorScopeType::ScopeTypeLocal;
             }
-            ScopeIterator::ScopeTypeLocal => {
-                (*this).type_ = ScopeIterator::ScopeTypeModule;
+            ScopeIteratorScopeType::ScopeTypeLocal => {
+                (*this).type_ = ScopeIteratorScopeType::ScopeTypeModule;
             }
-            ScopeIterator::ScopeTypeModule => {
+            ScopeIteratorScopeType::ScopeTypeModule => {
                 // We use ScopeTypeWith type as marker for done.
-                (*this).type_ = ScopeIterator::ScopeTypeWith;
+                (*this).type_ = ScopeIteratorScopeType::ScopeTypeWith;
             }
             _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
         }
     }
 
     #[inline]
-    pub unsafe fn GetType(this: *mut Self) -> ScopeIterator_ScopeType { (*this).type_ }
+    pub unsafe fn get_type(this: *mut Self) -> ScopeIteratorScopeType { (*this).type_ }
 
     #[inline]
-    pub unsafe fn GetVariableInfo(this: *mut Self) -> ScopeIterator_VariableInfo {
-        scope_iterator_variable_info::kAvailable
+    pub unsafe fn get_variable_info(this: *mut Self) -> ScopeIteratorVariableInfo {
+        ScopeIteratorVariableInfo::Available
     }
 
     #[inline]
-    pub unsafe fn GetObject(this: *mut Self) -> Local<crate::include::v8_object::Object> {
-        let isolate = StackFrame::isolate((*this).frame_ as *const StackFrame);
+    pub unsafe fn get_object(this: *mut Self) -> Local<v8_object::Object> {
+        let isolate = StackFrame::isolate((*this).frame as *const StackFrame);
         match (*this).type_ {
-            ScopeIterator::ScopeTypeModule => {
-                let instance = DirectHandle::<WasmInstanceObject>::internal_new_T_Isolate_ptr_439a9(
-                    ((**((*this).frame_ as *const *const WasmFrame_vtable)).wasm_instance)((*this).frame_),
+            ScopeIteratorScopeType::ScopeTypeModule => {
+                let instance = DirectHandle::<WasmInstanceObject>::with_object(
+                    ((**((*this).frame as *const *const WasmFrameVtable)).wasm_instance)((*this).frame),
                     isolate,
                 );
-                let object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewSlowJSObjectWithNullProto(
+                let object = DirectHandle::<JSObject>::from_handle(Factory::new_slow_js_object_with_null_proto(
                     Isolate::factory(isolate),
                 ));
-                JSObject::AddProperty(
+                JSObject::add_property_str(
                     isolate,
                     object,
                     c"instance".as_ptr(),
-                    DirectHandle::<Object>::new_T_669::<WasmInstanceObject>(instance),
+                    DirectHandle::<Object>::from_direct_handle_wasm_instance_object(instance),
                     FROZEN,
                 );
-                let module_object = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-                    <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<WasmModuleObject>(
-                        WasmInstanceObject::module_object(
-                            instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                        ),
-                    ),
+                let module_object = DirectHandle::<JSObject>::with_object(
+                    <Tagged<JSObject>>::from_tagged::<WasmModuleObject>(WasmInstanceObject::module_object(
+                        instance.arrow().arrow().arrow(),
+                    )),
                     isolate,
                 );
-                JSObject::AddProperty(
+                JSObject::add_property_str(
                     isolate,
                     object,
                     c"module".as_ptr(),
-                    DirectHandle::<Object>::new_T_669::<JSObject>(module_object),
+                    DirectHandle::<Object>::from_direct_handle_js_object(module_object),
                     FROZEN,
                 );
-                if FunctionsProxy::Count(isolate, instance) != 0 {
-                    JSObject::AddProperty(
+                if FunctionsProxy::count(isolate, instance) != 0 {
+                    JSObject::add_property_str(
                         isolate,
                         object,
                         c"functions".as_ptr(),
-                        DirectHandle::<Object>::new_T_669::<JSObject>(GetOrCreateInstanceProxy_FunctionsProxy(
-                            isolate, instance,
+                        DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                            { IndexedDebugProxyFunctionsProxy::ID as u32 },
+                            FunctionsProxy,
+                            { DebugProxyId::FunctionsProxy as u32 },
+                        >(
+                            isolate, instance
                         )),
                         FROZEN,
                     );
                 }
-                if GlobalsProxy::Count(isolate, instance) != 0 {
-                    JSObject::AddProperty(
+                if GlobalsProxy::count(isolate, instance) != 0 {
+                    JSObject::add_property_str(
                         isolate,
                         object,
                         c"globals".as_ptr(),
-                        DirectHandle::<Object>::new_T_669::<JSObject>(GetOrCreateInstanceProxy_GlobalsProxy(
-                            isolate, instance,
+                        DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                            { IndexedDebugProxyGlobalsProxy::ID as u32 },
+                            GlobalsProxy,
+                            { DebugProxyId::GlobalsProxy as u32 },
+                        >(
+                            isolate, instance
                         )),
                         FROZEN,
                     );
                 }
-                if MemoriesProxy::Count(isolate, instance) != 0 {
-                    JSObject::AddProperty(
+                if MemoriesProxy::count(isolate, instance) != 0 {
+                    JSObject::add_property_str(
                         isolate,
                         object,
                         c"memories".as_ptr(),
-                        DirectHandle::<Object>::new_T_669::<JSObject>(GetOrCreateInstanceProxy_MemoriesProxy(
-                            isolate, instance,
+                        DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                            { IndexedDebugProxyMemoriesProxy::ID as u32 },
+                            MemoriesProxy,
+                            { DebugProxyId::MemoriesProxy as u32 },
+                        >(
+                            isolate, instance
                         )),
                         FROZEN,
                     );
                 }
-                if TablesProxy::Count(isolate, instance) != 0 {
-                    JSObject::AddProperty(
+                if TablesProxy::count(isolate, instance) != 0 {
+                    JSObject::add_property_str(
                         isolate,
                         object,
                         c"tables".as_ptr(),
-                        DirectHandle::<Object>::new_T_669::<JSObject>(GetOrCreateInstanceProxy_TablesProxy(
-                            isolate, instance,
+                        DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                            { IndexedDebugProxyTablesProxy::ID as u32 },
+                            TablesProxy,
+                            { DebugProxyId::TablesProxy as u32 },
+                        >(
+                            isolate, instance
                         )),
                         FROZEN,
                     );
                 }
-                Utils::ToLocal_DirectHandle_JSObject(object)
+                Utils::to_local_js_object(object)
             }
-            ScopeIterator::ScopeTypeLocal => Utils::ToLocal_DirectHandle_JSObject(LocalsProxy::Create((*this).frame_)),
-            ScopeIterator::ScopeTypeWasmExpressionStack => {
-                let object = Factory::NewSlowJSObjectWithNullProto(Isolate::factory(isolate));
-                let stack = StackProxy::Create((*this).frame_);
-                JSObject::AddProperty(
+            ScopeIteratorScopeType::ScopeTypeLocal => Utils::to_local_js_object(LocalsProxy::create((*this).frame)),
+            ScopeIteratorScopeType::ScopeTypeWasmExpressionStack => {
+                let object = Factory::new_slow_js_object_with_null_proto(Isolate::factory(isolate));
+                let stack = StackProxy::create((*this).frame);
+                JSObject::add_property_str(
                     isolate,
-                    DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
+                    DirectHandle::<JSObject>::from_handle(object),
                     c"stack".as_ptr(),
-                    DirectHandle::<Object>::new_T_669::<JSObject>(stack),
+                    DirectHandle::<Object>::from_direct_handle_js_object(stack),
                     FROZEN,
                 );
-                Utils::ToLocal_Handle_JSObject(object)
+                Utils::to_local::<JSObject, v8_object::Object>(object)
             }
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+            _ => unreachable!(),
         }
     }
 
     #[inline]
-    pub unsafe fn GetFunctionDebugName(this: *mut Self) -> Local<Value> {
-        Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(Utils::ToLocal_Handle_InternalizedString(
-            FactoryBase::<Factory>::internal_empty_string_2ea47(Isolate::factory(StackFrame::isolate(
-                (*this).frame_ as *const StackFrame,
+    pub unsafe fn get_function_debug_name(this: *mut Self) -> Local<Value> {
+        Local::<Value>::from_local(Utils::to_local::<InternalizedString, v8_primitive::String>(
+            FactoryBase::<Factory>::empty_string(Isolate::factory(StackFrame::isolate(
+                (*this).frame as *const StackFrame,
             )) as *mut FactoryBase<Factory>),
         ))
     }
 
     #[inline]
-    pub unsafe fn GetScriptId(this: *mut Self) -> i32 { -1 }
+    pub unsafe fn get_script_id(this: *mut Self) -> i32 { -1 }
 
     #[inline]
-    pub unsafe fn HasLocationInfo(this: *mut Self) -> bool { false }
+    pub unsafe fn has_location_info(this: *mut Self) -> bool { false }
 
     #[inline]
-    pub unsafe fn GetStartLocation(this: *mut Self) -> Location {
-        rt::local!(v_1, Location);
-        Location::ctor(v_1);
-        *v_1
+    pub unsafe fn get_start_location(this: *mut Self) -> Location {
+        rt::local!(v = Location::construct());
+        *v
     }
 
     #[inline]
-    pub unsafe fn GetEndLocation(this: *mut Self) -> Location {
-        rt::local!(v_1, Location);
-        Location::ctor(v_1);
-        *v_1
+    pub unsafe fn get_end_location(this: *mut Self) -> Location {
+        rt::local!(v = Location::construct());
+        *v
     }
 
     #[inline]
-    pub unsafe fn SetVariableValue(
-        this: *mut Self,
-        name: Local<crate::include::v8_primitive::String_>,
-        value: Local<Value>,
-    ) -> bool {
+    pub unsafe fn set_variable_value(this: *mut Self, name: Local<v8_primitive::String>, value: Local<Value>) -> bool {
         false
     }
 }
 
-pub unsafe fn WasmSimd128ToString(isolate: *mut Isolate, s128: Simd128) -> DirectHandle<String_> {
-    // We use the canonical format as described in:
-    // https://github.com/WebAssembly/simd/blob/master/proposals/simd/TextSIMD.md
-    rt::local!(buffer, __Cr_array_b7f31<i8, 50>);
-    let mut i32x4 = Simd128::to_i32x4(&raw const s128);
-    SNPrintF(
-        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<50>(buffer),
-        c"i32x4 0x%08X 0x%08X 0x%08X 0x%08X".as_ptr(),
-        rt::va!(
-            *__Cr_array_b7f31::<i32, 4>::op_index(&raw mut i32x4, 0),
-            *__Cr_array_b7f31::<i32, 4>::op_index(&raw mut i32x4, 1),
-            *__Cr_array_b7f31::<i32, 4>::op_index(&raw mut i32x4, 2),
-            *__Cr_array_b7f31::<i32, 4>::op_index(&raw mut i32x4, 3)
-        ),
-    );
-    DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            __Cr_array_b7f31::<i8, 50>::data(buffer),
-            allocation_type::kYoung,
-        ),
-    )
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DebugWasmScopeIteratorVtable {
+    pub destroy: unsafe fn(*mut DebugWasmScopeIterator),
+    pub delete: unsafe fn(*mut DebugWasmScopeIterator),
+    pub done: unsafe fn(*mut DebugWasmScopeIterator) -> bool,
+    pub advance: unsafe fn(*mut DebugWasmScopeIterator),
+    pub get_type: unsafe fn(*mut DebugWasmScopeIterator) -> u32,
+    pub get_object: unsafe fn(*mut DebugWasmScopeIterator) -> Local<v8_object::Object>,
+    pub get_function_debug_name: unsafe fn(*mut DebugWasmScopeIterator) -> Local<Value>,
+    pub get_script_id: unsafe fn(*mut DebugWasmScopeIterator) -> i32,
+    pub has_location_info: unsafe fn(*mut DebugWasmScopeIterator) -> bool,
+    pub get_start_location: unsafe fn(*mut DebugWasmScopeIterator) -> Location,
+    pub get_end_location: unsafe fn(*mut DebugWasmScopeIterator) -> Location,
+    pub get_variable_info: unsafe fn(*mut DebugWasmScopeIterator) -> i32,
+    pub set_variable_value: unsafe fn(*mut DebugWasmScopeIterator, usize, usize) -> bool,
 }
 
-pub unsafe fn GetRefTypeName(isolate: *mut Isolate, type_: CanonicalValueType) -> DirectHandle<String_> {
-    rt::local!(name, StringBuilder);
-    StringBuilder::ctor(name);
-    let _name = rt::guard(name);
-    CanonicalTypeNamesProvider::PrintValueType(GetCanonicalTypeNamesProvider(), name, type_);
-    ToInternalString(name, isolate)
+pub static DEBUG_WASM_SCOPE_ITERATOR_VTABLE: rt::Const<(rt::VTable<DebugWasmScopeIteratorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: DebugWasmScopeIteratorVtable {
+            destroy: DebugWasmScopeIterator::destroy,
+            delete: |p0| unsafe {
+                DebugWasmScopeIterator::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            done: DebugWasmScopeIterator::done,
+            advance: DebugWasmScopeIterator::advance,
+            get_type: |p0| unsafe { DebugWasmScopeIterator::get_type(p0) as u32 },
+            get_object: DebugWasmScopeIterator::get_object,
+            get_function_debug_name: DebugWasmScopeIterator::get_function_debug_name,
+            get_script_id: DebugWasmScopeIterator::get_script_id,
+            has_location_info: DebugWasmScopeIterator::has_location_info,
+            get_start_location: DebugWasmScopeIterator::get_start_location,
+            get_end_location: DebugWasmScopeIterator::get_end_location,
+            get_variable_info: |p0| unsafe { DebugWasmScopeIterator::get_variable_info(p0) as i32 },
+            set_variable_value: |p0, p1, p2| unsafe {
+                DebugWasmScopeIterator::set_variable_value(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+            },
+        },
+    },));
+
+pub unsafe fn wasm_simd128_to_string(isolate: *mut Isolate, s128: Simd128) -> DirectHandle<String> {
+    // We use the canonical format as described in:
+    // https://github.com/WebAssembly/simd/blob/master/proposals/simd/TextSIMD.md
+    rt::local!(buffer, array<i8, 50>);
+    let mut i32x4 = Simd128::to_i32x4(&raw const s128);
+    sn_print_f(
+        <span<i8>>::from_array::<array<i8, 50>, 50>(buffer),
+        c"i32x4 0x%08X 0x%08X 0x%08X 0x%08X".as_ptr(),
+        rt::va!(
+            *array::<i32, 4>::index(&raw mut i32x4, 0),
+            *array::<i32, 4>::index(&raw mut i32x4, 1),
+            *array::<i32, 4>::index(&raw mut i32x4, 2),
+            *array::<i32, 4>::index(&raw mut i32x4, 3)
+        ),
+    );
+    DirectHandle::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        array::<i8, 50>::data(buffer),
+        AllocationType::Young,
+    ))
+}
+
+pub unsafe fn get_ref_type_name(isolate: *mut Isolate, type_: CanonicalValueType) -> DirectHandle<String> {
+    rt::object!(name = StringBuilder::construct());
+    CanonicalTypeNamesProvider::print_value_type(get_canonical_type_names_provider(), name, type_);
+    to_internal_string(name, isolate)
 }
 
 impl WasmValueObject {
-    pub unsafe fn New_DirectHandle_String_(
+    pub unsafe fn make_string(
         isolate: *mut Isolate,
-        type_: DirectHandle<String_>,
+        type_: DirectHandle<String>,
         value: DirectHandle<Object>,
     ) -> DirectHandle<Self> {
-        let maps = GetOrCreateDebugMaps(isolate);
-        if FixedArray::is_the_hole(
-            maps.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            isolate,
-            kWasmValueMapIndex as u32,
-        ) {
-            let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::NewContextfulMapForCurrentContext(
+        let maps = get_or_create_debug_maps(isolate);
+        if FixedArray::is_the_hole(maps.arrow().arrow().arrow(), isolate, WASM_VALUE_MAP_INDEX as u32) {
+            let map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
                 Isolate::factory(isolate),
                 instance_types::WASM_VALUE_OBJECT_TYPE,
-                Self::kSize as i32,
-                TERMINAL_FAST_ELEMENTS_KIND,
+                Self::SIZE as i32,
+                ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
                 2,
-                allocation_type::kMap,
+                AllocationType::Map,
             ));
-            Map::EnsureDescriptorSlack(isolate, map, 2);
-            Map::SetConstructor(
-                map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    Isolate::object_function(isolate).internal_op_deref_const_a21ff().base.base,
-                ),
-                UPDATE_WRITE_BARRIER,
+            Map::ensure_descriptor_slack(isolate, map, 2);
+            Map::set_constructor(
+                map.arrow().arrow().arrow(),
+                TaggedObject::from_tagged_impl(Isolate::object_function(isolate).deref().base.base),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             // type
-            let mut d = Descriptor::DataField(
+            let mut d = Descriptor::data_field_isolate(
                 isolate,
-                DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                    FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"type".as_ptr(),
-                            __size_: 4,
-                            _of: std::marker::PhantomData,
-                        },
-                    ),
-                ),
-                Self::kTypeOffset as i32,
+                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::internalize_string(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"type".as_ptr(),
+                        __size: 4,
+                        _of: std::marker::PhantomData,
+                    },
+                )),
+                Self::TYPE_OFFSET as i32,
                 FROZEN,
-                Representation::Tagged(),
+                Representation::tagged(),
                 true,
             );
-            Map::AppendDescriptor(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate, &raw mut d);
+            Map::append_descriptor(map.arrow().arrow().arrow(), isolate, &raw mut d);
             // value
-            let mut d = Descriptor::DataField(
+            let mut d = Descriptor::data_field_isolate(
                 isolate,
-                DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                    FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"value".as_ptr(),
-                            __size_: 5,
-                            _of: std::marker::PhantomData,
-                        },
-                    ),
-                ),
-                Self::kValueOffset as i32,
+                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::internalize_string(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"value".as_ptr(),
+                        __size: 5,
+                        _of: std::marker::PhantomData,
+                    },
+                )),
+                Self::VALUE_OFFSET as i32,
                 FROZEN,
-                Representation::Tagged(),
+                Representation::tagged(),
                 true,
             );
-            Map::AppendDescriptor(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate, &raw mut d);
-            Map::set_is_extensible(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), false);
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                maps.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                kWasmValueMapIndex as u32,
-                Tagged_Object::new_TaggedImpl_1_usize(map.internal_op_deref_const_6bcd5().base.base),
-                kDefaultMode,
+            Map::append_descriptor(map.arrow().arrow().arrow(), isolate, &raw mut d);
+            Map::set_is_extensible(map.arrow().arrow().arrow(), false);
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                maps.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                WASM_VALUE_MAP_INDEX as u32,
+                TaggedObject::from_tagged_impl(map.deref().base.base),
+                DEFAULT_MODE,
             );
         }
-        let value_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    maps.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    kWasmValueMapIndex as u32,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            ),
+        let value_map = DirectHandle::<Map>::with_object(
+            cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+                maps.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                WASM_VALUE_MAP_INDEX as u32,
+            )),
             isolate,
         );
-        let object = internal_Cast_T_SourceLocation_520_d4b93::<JSObject, Self>(
-            Factory::NewJSObjectFromMap(
-                Isolate::factory(isolate),
-                value_map,
-                allocation_type::kYoung,
-                MaybeDirectHandle::<AllocationSite>::new_NullMaybeHandleType(kNullMaybeHandle),
-                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
-            ),
-            SourceLocation::CurrentIfDebug(),
-        );
-        Self::set_type(
-            object.internal_op_arrow_const_e867b().op_arrow(),
-            type_.internal_op_deref_const_6bcd5(),
-            UPDATE_WRITE_BARRIER,
-        );
-        Self::set_value(
-            object.internal_op_arrow_const_e867b().op_arrow(),
-            value.internal_op_deref_const_1a7e3(),
-            UPDATE_WRITE_BARRIER,
-        );
-        DirectHandle::<Self>::internal_new_T_674_f08ef(object)
+        let object = cast::<Handle<JSObject>, Handle<Self>, Self, JSObject>(Factory::new_js_object_from_map(
+            Isolate::factory(isolate),
+            value_map,
+            AllocationType::Young,
+            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+            NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+        ));
+        Self::set_type(object.arrow().arrow(), type_.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        Self::set_value(object.arrow().arrow(), value.deref_object(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        DirectHandle::from_handle(object)
     }
 }
 
@@ -5190,80 +3444,77 @@ pub struct StructProxyImpl<Subclass, const ID: u32, Struct> {
     pub _of: std::marker::PhantomData<(Subclass, Struct)>,
 }
 
-pub type StructProxyImpl_CustomMapProxy_8_WasmCustomMap = StructProxyImpl<CustomMapProxy, 8, WasmCustomMap>;
+pub type StructProxyImplCustomMapProxy =
+    StructProxyImpl<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>;
 
-pub type StructProxyImpl_StructProxy_7_WasmStruct = StructProxyImpl<StructProxy, 7, WasmStruct>;
+pub type StructProxyImplStructProxy = StructProxyImpl<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>;
 
-pub static StructProxyImpl_kClassName: rt::Const<*const i8> = rt::Const::new(c"Struct".as_ptr());
-
-impl StructProxyImpl_CustomMapProxy_8_WasmCustomMap {
-    #[inline]
-    pub unsafe fn Create_DirectHandle_WasmCustomMap(
-        isolate: *mut Isolate,
-        value: DirectHandle<WasmCustomMap>,
-    ) -> DirectHandle<JSObject> {
-        IndexedDebugProxy_CustomMapProxy_8_WasmCustomMap::Create_DirectHandle_WasmCustomMap(isolate, value, true)
-    }
-
-    #[inline]
-    pub unsafe fn Get_DirectHandle_WasmCustomMap(
-        isolate: *mut Isolate,
-        obj: DirectHandle<WasmCustomMap>,
-        index: u32,
-    ) -> DirectHandle<Object> {
-        DirectHandle::<Object>::new_T_669::<WasmValueObject>(WasmValueObject::New(
-            isolate,
-            &WasmCustomMap::GetFieldValue(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow(), index),
-        ))
-    }
-}
-
-impl StructProxyImpl_StructProxy_7_WasmStruct {
-    #[inline]
-    pub unsafe fn Create(isolate: *mut Isolate, value: DirectHandle<WasmStruct>) -> DirectHandle<JSObject> {
-        IndexedDebugProxy_StructProxy_7_WasmStruct::Create_DirectHandle_WasmStruct(isolate, value, true)
-    }
-
-    #[inline]
-    pub unsafe fn Get(isolate: *mut Isolate, obj: DirectHandle<WasmStruct>, index: u32) -> DirectHandle<Object> {
-        DirectHandle::<Object>::new_T_669::<WasmValueObject>(WasmValueObject::New(
-            isolate,
-            &WasmStruct::GetFieldValue(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow(), index),
-        ))
-    }
-}
+pub static STRUCT_PROXY_IMPL_CLASS_NAME: rt::Const<*const i8> = rt::Const::new(c"Struct".as_ptr());
 
 impl<Subclass: Copy, const ID: u32, Struct: Copy> StructProxyImpl<Subclass, ID, Struct> {
     #[inline]
-    pub unsafe fn Count(isolate: *mut Isolate, obj: DirectHandle<Struct>) -> u32 {
+    pub unsafe fn create(isolate: *mut Isolate, value: DirectHandle<Struct>) -> DirectHandle<JSObject>
+    where
+        IndexedDebugProxy<Subclass, ID, Struct>: Create_2<Struct>,
+    {
+        <IndexedDebugProxy<Subclass, ID, Struct> as Create_2<Struct>>::create(isolate, value, true)
+    }
+
+    #[inline]
+    pub unsafe fn count(isolate: *mut Isolate, obj: DirectHandle<Struct>) -> u32 {
         let type_index = WasmTypeInfo::type_(
-            Map::wasm_type_info(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            )
-            .op_arrow(),
+            Map::wasm_type_info(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()).arrow(),
         )
         .ref_index();
         StructTypeBase::field_count(
-            TypeCanonicalizer::LookupStruct(GetTypeCanonicalizer(), type_index) as *const StructTypeBase
+            TypeCanonicalizer::lookup_struct(get_type_canonicalizer(), type_index) as *const StructTypeBase
         )
     }
 
     #[inline]
-    pub unsafe fn GetName(isolate: *mut Isolate, obj: DirectHandle<Struct>, index: u32) -> DirectHandle<String_> {
+    pub unsafe fn get(isolate: *mut Isolate, obj: DirectHandle<Struct>, index: u32) -> DirectHandle<Object>
+    where
+        Struct: GetFieldValue,
+    {
+        DirectHandle::<Object>::from_direct_handle_wasm_value_object(WasmValueObject::make(
+            isolate,
+            &<Struct as GetFieldValue>::get_field_value(obj.arrow().arrow().arrow(), index),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn get_name(isolate: *mut Isolate, obj: DirectHandle<Struct>, index: u32) -> DirectHandle<String> {
         let struct_index = WasmTypeInfo::type_(
-            Map::wasm_type_info(
-                HeapObject::map(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            )
-            .op_arrow(),
+            Map::wasm_type_info(HeapObject::map(obj.arrow().arrow().arrow() as *const HeapObject).arrow()).arrow(),
         )
         .ref_index();
-        rt::local!(sb, StringBuilder);
-        StringBuilder::ctor(sb);
-        let _sb = rt::guard(sb);
-        CanonicalTypeNamesProvider::PrintFieldName(GetCanonicalTypeNamesProvider(), sb, struct_index, index);
-        ToInternalString(sb, isolate)
+        rt::object!(sb = StringBuilder::construct());
+        CanonicalTypeNamesProvider::print_field_name(get_canonical_type_names_provider(), sb, struct_index, index);
+        to_internal_string(sb, isolate)
+    }
+}
+
+impl<Struct: Copy, Subclass: Copy, const ID: u32> Count<Struct> for StructProxyImpl<Subclass, ID, Struct> {
+    #[inline(always)]
+    unsafe fn count(isolate: *mut Isolate, obj: DirectHandle<Struct>) -> u32 {
+        StructProxyImpl::<Subclass, ID, Struct>::count(isolate, obj)
+    }
+}
+
+impl<Struct: Copy, Subclass: Copy, const ID: u32> Get<Struct> for StructProxyImpl<Subclass, ID, Struct>
+where
+    Struct: GetFieldValue,
+{
+    #[inline(always)]
+    unsafe fn get(isolate: *mut Isolate, obj: DirectHandle<Struct>, index: u32) -> DirectHandle<Object> {
+        StructProxyImpl::<Subclass, ID, Struct>::get(isolate, obj, index)
+    }
+}
+
+impl<Struct: Copy, Subclass: Copy, const ID: u32> GetName<Struct> for StructProxyImpl<Subclass, ID, Struct> {
+    #[inline(always)]
+    unsafe fn get_name(isolate: *mut Isolate, obj: DirectHandle<Struct>, index: u32) -> DirectHandle<String> {
+        StructProxyImpl::<Subclass, ID, Struct>::get_name(isolate, obj, index)
     }
 }
 
@@ -5286,581 +3537,526 @@ pub struct ArrayProxy {
     pub _empty: u8,
 }
 
-pub static ArrayProxy_kClassName: rt::Const<*const i8> = rt::Const::new(c"Array".as_ptr());
+pub static ARRAY_PROXY_CLASS_NAME: rt::Const<*const i8> = rt::Const::new(c"Array".as_ptr());
 
 impl ArrayProxy {
     #[inline]
-    pub unsafe fn Create(isolate: *mut Isolate, value: DirectHandle<WasmArray>) -> DirectHandle<JSObject> {
+    pub unsafe fn create(isolate: *mut Isolate, value: DirectHandle<WasmArray>) -> DirectHandle<JSObject> {
         // leave map extensible
-        let proxy = IndexedDebugProxy_ArrayProxy_9_WasmArray::Create(isolate, value, false);
-        let length = WasmArray::length(value.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        let length_obj = DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
-            FactoryBase::<Factory>::NewNumberFromUint::<0>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                length,
-            ),
-        );
-        Object::SetProperty_Isolate_ptr(
+        let proxy = IndexedDebugProxyArrayProxy::create(isolate, value, false);
+        let length = WasmArray::length(value.arrow().arrow().arrow());
+        let length_obj = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_uint::<
+            Isolate,
+            { AllocationType::Young as u8 },
+        >(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            length,
+        ));
+        Object::set_property_isolate(
             isolate,
-            DirectHandle::<JSAny>::new_T_669::<JSObject>(proxy),
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_length_string_e82f3(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
+            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(proxy),
+            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
             length_obj,
-            store_origin::kNamed,
-            v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError),
+            StoreOrigin::Named,
+            just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
         )
-        .Check();
+        .check();
         proxy
     }
 
     #[inline]
-    pub unsafe fn CreateTemplate(isolate: *mut crate::include::v8_isolate::Isolate) -> Local<FunctionTemplate> {
-        let templ = IndexedDebugProxy_ArrayProxy_9_WasmArray::local_CreateTemplate_Isolate_ptr_8e4cb(isolate);
-        Template::Set_Isolate_ptr(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
+    pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
+        let templ = IndexedDebugProxyArrayProxy::create_template(isolate);
+        Template::set_isolate(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
                 &raw const templ,
             ))) as *mut Template,
             isolate,
             c"length".as_ptr(),
-            Local::<Data>::new_T_373::<Number>(Number::New_i32(isolate, 0)),
-            None_,
+            Local::<Data>::from_local_number(Number::make_i32(isolate, 0)),
+            NONE,
         );
         templ
     }
 
     #[inline]
-    pub unsafe fn Count(isolate: *mut Isolate, array: DirectHandle<WasmArray>) -> u32 {
-        WasmArray::length(array.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+    pub unsafe fn count(isolate: *mut Isolate, array: DirectHandle<WasmArray>) -> u32 {
+        WasmArray::length(array.arrow().arrow().arrow())
     }
 
     #[inline]
-    pub unsafe fn Get(isolate: *mut Isolate, array: DirectHandle<WasmArray>, index: u32) -> DirectHandle<Object> {
-        DirectHandle::<Object>::new_T_669::<WasmValueObject>(WasmValueObject::New(
+    pub unsafe fn get(isolate: *mut Isolate, array: DirectHandle<WasmArray>, index: u32) -> DirectHandle<Object> {
+        DirectHandle::<Object>::from_direct_handle_wasm_value_object(WasmValueObject::make(
             isolate,
-            &WasmArray::GetElement(array.op_arrow().internal_op_arrow_const_e867b().op_arrow(), index),
+            &WasmArray::get_element(array.arrow().arrow().arrow(), index),
         ))
     }
 }
 
+impl Count<WasmArray> for ArrayProxy {
+    #[inline(always)]
+    unsafe fn count(isolate: *mut Isolate, array: DirectHandle<WasmArray>) -> u32 { ArrayProxy::count(isolate, array) }
+}
+
+impl Get<WasmArray> for ArrayProxy {
+    #[inline(always)]
+    unsafe fn get(isolate: *mut Isolate, array: DirectHandle<WasmArray>, index: u32) -> DirectHandle<Object> {
+        ArrayProxy::get(isolate, array, index)
+    }
+}
+
 impl WasmValueObject {
-    pub unsafe fn New(isolate: *mut Isolate, value: *const WasmValue) -> DirectHandle<Self> {
-        let mut t = DirectHandle::<String_>::new();
+    pub unsafe fn make(isolate: *mut Isolate, value: *const WasmValue) -> DirectHandle<Self> {
+        let mut t = DirectHandle::<String>::new();
         let mut v = DirectHandle::<Object>::new();
         match WasmValue::type_(value).base.kind() {
-            kI8 => {
+            ValueKind::I8 => {
                 // This can't be reached for most "top-level" things, only via nested
                 // calls for struct/array fields.
-                t = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                    FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
+                t = DirectHandle::<String>::from_handle_internalized_string(
+                    FactoryBase::<Factory>::internalize_string(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"i8".as_ptr(),
-                            __size_: 2,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"i8".as_ptr(),
+                            __size: 2,
                             _of: std::marker::PhantomData,
                         },
                     ),
                 );
-                v = DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
-                    FactoryBase::<Factory>::NewNumber::<0>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        WasmValue::to_i8_unchecked(value) as f64,
-                    ),
-                );
-            }
-            kI16 => {
-                // This can't be reached for most "top-level" things, only via nested
-                // calls for struct/array fields.
-                t = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                    FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"i16".as_ptr(),
-                            __size_: 3,
-                            _of: std::marker::PhantomData,
-                        },
-                    ),
-                );
-                v = DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
-                    FactoryBase::<Factory>::NewNumber::<0>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        WasmValue::to_i16_unchecked(value) as f64,
-                    ),
-                );
-            }
-            kI32 => {
-                t = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                    FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"i32".as_ptr(),
-                            __size_: 3,
-                            _of: std::marker::PhantomData,
-                        },
-                    ),
-                );
-                v = DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
-                    FactoryBase::<Factory>::NewNumberFromInt_0(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        WasmValue::to_i32_unchecked(value),
-                    ),
-                );
-            }
-            kI64 => {
-                t = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                    FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"i64".as_ptr(),
-                            __size_: 3,
-                            _of: std::marker::PhantomData,
-                        },
-                    ),
-                );
-                v = DirectHandle::<Object>::internal_new_T_674_84c5b::<BigInt>(BigInt::FromInt64_Isolate(
-                    isolate,
-                    WasmValue::to_i64_unchecked(value),
-                    allocation_type::kYoung,
+                v = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    WasmValue::to_i8_unchecked(value) as f64,
                 ));
             }
-            kF16 => {
+            ValueKind::I16 => {
                 // This can't be reached for most "top-level" things, only via nested
                 // calls for struct/array fields.
-                t = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                    FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
+                t = DirectHandle::<String>::from_handle_internalized_string(
+                    FactoryBase::<Factory>::internalize_string(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"f16".as_ptr(),
-                            __size_: 3,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"i16".as_ptr(),
+                            __size: 3,
                             _of: std::marker::PhantomData,
                         },
                     ),
                 );
-                v = DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
-                    FactoryBase::<Factory>::NewNumber::<0>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        WasmValue::to_f16_unchecked(value) as f64,
-                    ),
-                );
+                v = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    WasmValue::to_i16_unchecked(value) as f64,
+                ));
             }
-            kF32 => {
-                t = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                    FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
+            ValueKind::I32 => {
+                t = DirectHandle::<String>::from_handle_internalized_string(
+                    FactoryBase::<Factory>::internalize_string(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"f32".as_ptr(),
-                            __size_: 3,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"i32".as_ptr(),
+                            __size: 3,
                             _of: std::marker::PhantomData,
                         },
                     ),
                 );
-                v = DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
-                    FactoryBase::<Factory>::NewNumber::<0>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        WasmValue::to_f32_unchecked(value) as f64,
-                    ),
-                );
+                v = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    WasmValue::to_i32_unchecked(value),
+                ));
             }
-            kF64 => {
-                t = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                    FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
+            ValueKind::I64 => {
+                t = DirectHandle::<String>::from_handle_internalized_string(
+                    FactoryBase::<Factory>::internalize_string(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"f64".as_ptr(),
-                            __size_: 3,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"i64".as_ptr(),
+                            __size: 3,
                             _of: std::marker::PhantomData,
                         },
                     ),
                 );
-                v = DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
-                    FactoryBase::<Factory>::NewNumber::<0>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        WasmValue::to_f64_unchecked(value),
-                    ),
-                );
+                v = DirectHandle::<Object>::from_handle_bigint(BigInt::from_int64::<Isolate, Factory>(
+                    isolate,
+                    WasmValue::to_i64_unchecked(value),
+                    AllocationType::Young,
+                ));
             }
-            kS128 => {
-                t = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
-                    FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
+            ValueKind::F16 => {
+                // This can't be reached for most "top-level" things, only via nested
+                // calls for struct/array fields.
+                t = DirectHandle::<String>::from_handle_internalized_string(
+                    FactoryBase::<Factory>::internalize_string(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"v128".as_ptr(),
-                            __size_: 4,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"f16".as_ptr(),
+                            __size: 3,
                             _of: std::marker::PhantomData,
                         },
                     ),
                 );
-                v = DirectHandle::<Object>::new_T_669::<String_>(WasmSimd128ToString(
+                v = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    WasmValue::to_f16_unchecked(value) as f64,
+                ));
+            }
+            ValueKind::F32 => {
+                t = DirectHandle::<String>::from_handle_internalized_string(
+                    FactoryBase::<Factory>::internalize_string(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"f32".as_ptr(),
+                            __size: 3,
+                            _of: std::marker::PhantomData,
+                        },
+                    ),
+                );
+                v = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    WasmValue::to_f32_unchecked(value) as f64,
+                ));
+            }
+            ValueKind::F64 => {
+                t = DirectHandle::<String>::from_handle_internalized_string(
+                    FactoryBase::<Factory>::internalize_string(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"f64".as_ptr(),
+                            __size: 3,
+                            _of: std::marker::PhantomData,
+                        },
+                    ),
+                );
+                v = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    WasmValue::to_f64_unchecked(value),
+                ));
+            }
+            ValueKind::S128 => {
+                t = DirectHandle::<String>::from_handle_internalized_string(
+                    FactoryBase::<Factory>::internalize_string(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"v128".as_ptr(),
+                            __size: 4,
+                            _of: std::marker::PhantomData,
+                        },
+                    ),
+                );
+                v = DirectHandle::<Object>::from_direct_handle(wasm_simd128_to_string(
                     isolate,
                     WasmValue::to_s128_unchecked(value),
                 ));
             }
-            kRefNull | kRef => 'switch: {
+            ValueKind::RefNull | ValueKind::Ref => 'switch: {
                 let ref_ = WasmValue::to_ref(value);
-                if IsWasmNull(ref_.internal_op_deref_const_1a7e3()) {
-                    v = DirectHandle::<Object>::internal_new_T_674_84c5b::<Null>(
-                        FactoryBase::<Factory>::internal_null_value_df4cf(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                        ),
-                    );
-                    t = GetRefTypeName(isolate, WasmValue::type_(value));
+                if is_wasm_null(ref_.deref_object()) {
+                    v = DirectHandle::<Object>::from_handle_null(FactoryBase::<Factory>::null_value(Isolate::factory(
+                        isolate,
+                    )
+                        as *mut FactoryBase<Factory>));
+                    t = get_ref_type_name(isolate, WasmValue::type_(value));
                     break 'switch;
                 }
-                if IsWasmStruct(ref_.internal_op_deref_const_1a7e3()) {
+                if is_wasm_struct(ref_.deref_object()) {
                     let type_info = Map::wasm_type_info(
                         HeapObject::map(
-                            Cast_HeapObject_Object_Tagged(
-                                ref_.internal_op_deref_const_1a7e3(),
-                                SourceLocation::CurrentIfDebug(),
-                            )
-                            .op_arrow(),
+                            cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(ref_.deref_object()).arrow(),
                         )
-                        .op_arrow(),
+                        .arrow(),
                     );
-                    t = GetRefTypeName(isolate, WasmTypeInfo::type_(type_info.op_arrow()));
-                    v = DirectHandle::<Object>::new_T_669::<JSObject>(
-                        StructProxyImpl_StructProxy_7_WasmStruct::Create(
-                            isolate,
-                            internal_Cast_T_SourceLocation_520_cef79::<Object, WasmStruct>(
-                                ref_,
-                                SourceLocation::CurrentIfDebug(),
-                            ),
-                        ),
-                    );
-                } else if IsWasmCustomMap(ref_.internal_op_deref_const_1a7e3()) {
-                    let type_info = Map::wasm_type_info(
-                        HeapObject::map(
-                            Cast_HeapObject_Object_Tagged(
-                                ref_.internal_op_deref_const_1a7e3(),
-                                SourceLocation::CurrentIfDebug(),
-                            )
-                            .op_arrow(),
-                        )
-                        .op_arrow(),
-                    );
-                    t = GetRefTypeName(isolate, WasmTypeInfo::type_(type_info.op_arrow()));
-                    v = DirectHandle::<Object>::new_T_669::<JSObject>(
-                        StructProxyImpl_CustomMapProxy_8_WasmCustomMap::Create_DirectHandle_WasmCustomMap(
-                            isolate,
-                            internal_Cast_T_SourceLocation_520_cef79::<Object, WasmCustomMap>(
-                                ref_,
-                                SourceLocation::CurrentIfDebug(),
-                            ),
-                        ),
-                    );
-                } else if IsWasmArray(ref_.internal_op_deref_const_1a7e3()) {
-                    let type_info = Map::wasm_type_info(
-                        HeapObject::map(
-                            Cast_HeapObject_Object_Tagged(
-                                ref_.internal_op_deref_const_1a7e3(),
-                                SourceLocation::CurrentIfDebug(),
-                            )
-                            .op_arrow(),
-                        )
-                        .op_arrow(),
-                    );
-                    t = GetRefTypeName(isolate, WasmTypeInfo::type_(type_info.op_arrow()));
-                    v = DirectHandle::<Object>::new_T_669::<JSObject>(ArrayProxy::Create(
+                    t = get_ref_type_name(isolate, WasmTypeInfo::type_(type_info.arrow()));
+                    v = DirectHandle::<Object>::from_direct_handle_js_object(StructProxyImplStructProxy::create(
                         isolate,
-                        internal_Cast_T_SourceLocation_520_cef79::<Object, WasmArray>(
-                            ref_,
-                            SourceLocation::CurrentIfDebug(),
-                        ),
+                        cast::<DirectHandle<Object>, DirectHandle<WasmStruct>, WasmStruct, Object>(ref_),
                     ));
-                } else if IsWasmFuncRef(ref_.internal_op_deref_const_1a7e3()) {
-                    let internal_fct = DirectHandle::<WasmInternalFunction>::internal_new_T_Isolate_ptr_439a9(
+                } else if is_wasm_custom_map(ref_.deref_object()) {
+                    let type_info = Map::wasm_type_info(
+                        HeapObject::map(
+                            cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(ref_.deref_object()).arrow(),
+                        )
+                        .arrow(),
+                    );
+                    t = get_ref_type_name(isolate, WasmTypeInfo::type_(type_info.arrow()));
+                    v = DirectHandle::<Object>::from_direct_handle_js_object(StructProxyImplCustomMapProxy::create(
+                        isolate,
+                        cast::<DirectHandle<Object>, DirectHandle<WasmCustomMap>, WasmCustomMap, Object>(ref_),
+                    ));
+                } else if is_wasm_array(ref_.deref_object()) {
+                    let type_info = Map::wasm_type_info(
+                        HeapObject::map(
+                            cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(ref_.deref_object()).arrow(),
+                        )
+                        .arrow(),
+                    );
+                    t = get_ref_type_name(isolate, WasmTypeInfo::type_(type_info.arrow()));
+                    v = DirectHandle::<Object>::from_direct_handle_js_object(ArrayProxy::create(
+                        isolate,
+                        cast::<DirectHandle<Object>, DirectHandle<WasmArray>, WasmArray, Object>(ref_),
+                    ));
+                } else if is_wasm_func_ref(ref_.deref_object()) {
+                    let internal_fct = DirectHandle::<WasmInternalFunction>::with_object(
                         WasmFuncRef::internal(
-                            internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmFuncRef>(
-                                ref_.internal_op_deref_const_1a7e3(),
-                                SourceLocation::CurrentIfDebug(),
-                            )
-                            .op_arrow(),
-                            IsolateForSandbox::new_Isolate(isolate),
+                            cast::<TaggedObject, Tagged<WasmFuncRef>, WasmFuncRef, Object>(ref_.deref_object()).arrow(),
+                            IsolateForSandbox::new::<Isolate>(isolate),
                         ),
                         isolate,
                     );
-                    v = DirectHandle::<Object>::new_T_669::<JSFunction>(WasmInternalFunction::GetOrCreateExternal(
-                        internal_fct,
-                    ));
-                    t = GetRefTypeName(isolate, WasmValue::type_(value));
-                } else if IsJSFunction(ref_.internal_op_deref_const_1a7e3())
-                    || HeapObject::IsSmi_Object(ref_.internal_op_deref_const_1a7e3())
-                    || IsNull(ref_.internal_op_deref_const_1a7e3())
-                    || IsString(ref_.internal_op_deref_const_1a7e3())
-                    || WasmValue::type_(value).base.is_reference_to(generic_kind::kExtern)
-                    || WasmValue::type_(value).base.is_reference_to(generic_kind::kAny)
-                    || WasmValue::type_(value).base.is_reference_to(generic_kind::kExn)
+                    v = DirectHandle::<Object>::from_direct_handle_js_function(
+                        WasmInternalFunction::get_or_create_external(internal_fct),
+                    );
+                    t = get_ref_type_name(isolate, WasmValue::type_(value));
+                } else if is_js_function(ref_.deref_object())
+                    || HeapObject::is_smi_object(ref_.deref_object())
+                    || is_null_object(ref_.deref_object())
+                    || is_string(ref_.deref_object())
+                    || WasmValue::type_(value).base.is_reference_to(generic_kind::EXTERN)
+                    || WasmValue::type_(value).base.is_reference_to(generic_kind::ANY)
+                    || WasmValue::type_(value).base.is_reference_to(generic_kind::EXN)
                 {
-                    t = GetRefTypeName(isolate, WasmValue::type_(value));
+                    t = get_ref_type_name(isolate, WasmValue::type_(value));
                     v = ref_;
                 } else {
                     // Fail gracefully.
-                    rt::local!(error, __Cr_array_b7f31<i8, 64>);
-                    let len = SNPrintF(
-                        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<64>(error),
+                    rt::local!(error, array<i8, 64>);
+                    let len = sn_print_f(
+                        <span<i8>>::from_array::<array<i8, 64>, 64>(error),
                         c"unimplemented object type: %d".as_ptr(),
                         rt::va!(Map::instance_type(
                             HeapObject::map(
-                                Cast_HeapObject_Object_Tagged(
-                                    ref_.internal_op_deref_const_1a7e3(),
-                                    SourceLocation::CurrentIfDebug()
-                                )
-                                .op_arrow()
+                                cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(ref_.deref_object()).arrow()
                             )
-                            .op_arrow()
+                            .arrow()
                         ) as i32),
                     );
-                    t = GetRefTypeName(isolate, WasmValue::type_(value));
-                    v = DirectHandle::<Object>::internal_new_T_674_84c5b::<InternalizedString>(
-                        FactoryBase::<Factory>::internal_InternalizeString_string_view_d7074(
+                    t = get_ref_type_name(isolate, WasmValue::type_(value));
+                    v = DirectHandle::<Object>::from_handle_internalized_string(
+                        FactoryBase::<Factory>::internalize_string(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                            basic_string_view::<i8, char_traits_i8>::new_T(
-                                __Cr_array_b7f31::<i8, 64>::data(error),
-                                len as usize,
-                            ),
+                            basic_string_view::<i8, CharTraitsI8>::with_s(array::<i8, 64>::data(error), len as usize),
                         ),
                     );
                 }
             }
-            kVoid | kTop | kBottom => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+            ValueKind::Void | ValueKind::Top | ValueKind::Bottom => {
+                unreachable!();
             }
-            _ => {}
         }
-        Self::New_DirectHandle_String_(isolate, t, v)
+        Self::make_string(isolate, t, v)
     }
 }
 
-pub unsafe fn GetWasmDebugProxy(frame: *mut WasmFrame) -> DirectHandle<JSObject> { ContextProxy::Create(frame) }
+pub unsafe fn get_wasm_debug_proxy(frame: *mut WasmFrame) -> DirectHandle<JSObject> { ContextProxy::create(frame) }
 
-pub unsafe fn GetWasmScopeIterator(frame: *mut WasmFrame) -> unique_ptr_ScopeIterator {
-    unique_ptr_ScopeIterator::__Cr_new_T_192_5224d::<DebugWasmScopeIterator>(
-        &mut rt::scoped(make_unique_T_712::<DebugWasmScopeIterator>(DebugWasmScopeIterator::new(frame))).0,
+pub unsafe fn get_wasm_scope_iterator(frame: *mut WasmFrame) -> UniquePtrScopeIterator {
+    UniquePtrScopeIterator::from_unique_ptr::<UniquePtrDebugWasmScopeIterator, DebugWasmScopeIterator>(
+        &mut rt::scoped(make_unique::<DebugWasmScopeIterator>(DebugWasmScopeIterator::new(frame))).0,
     )
 }
 
-pub unsafe fn GetWasmFunctionDebugName(
+pub unsafe fn get_wasm_function_debug_name(
     isolate: *mut Isolate,
     instance_data: DirectHandle<WasmTrustedInstanceData>,
     func_index: u32,
-) -> DirectHandle<String_> {
-    let native_module =
-        WasmTrustedInstanceData::native_module(instance_data.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-    let names = NativeModule::GetNamesProvider(native_module);
-    rt::local!(sb, StringBuilder);
-    StringBuilder::ctor(sb);
-    let _sb = rt::guard(sb);
-    let behavior = NamesProvider::kDevTools;
-    NamesProvider::PrintFunctionName(names, sb, func_index, behavior, NamesProvider::kDontPrintIndex);
-    ToInternalString(sb, isolate)
+) -> DirectHandle<String> {
+    let native_module = WasmTrustedInstanceData::native_module(instance_data.arrow().arrow().arrow());
+    let names = NativeModule::get_names_provider(native_module);
+    rt::object!(sb = StringBuilder::construct());
+    let behavior = FunctionNamesBehavior::DevTools;
+    NamesProvider::print_function_name(names, sb, func_index, behavior, IndexAsComment::DontPrintIndex);
+    to_internal_string(sb, isolate)
 }
 
-pub unsafe fn AddWasmInstanceObjectInternalProperties(
+pub unsafe fn add_wasm_instance_object_internal_properties(
     isolate: *mut Isolate,
     mut result: DirectHandle<ArrayList>,
     instance: DirectHandle<WasmInstanceObject>,
 ) -> DirectHandle<ArrayList> {
-    result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+    result = ArrayList::add_object_object(
         isolate,
         result,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                c"[[Module]]".as_ptr(),
-                allocation_type::kYoung,
-            ),
-        ),
-        DirectHandle::<Object>::new_T_669::<WasmModuleObject>(internal_direct_handle_T_Isolate_ptr_140_6c2a3::<
+        DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            c"[[Module]]".as_ptr(),
+            AllocationType::Young,
+        )),
+        DirectHandle::<Object>::from_direct_handle_wasm_module_object(direct_handle_tagged::<
+            Tagged<WasmModuleObject>,
             WasmModuleObject,
         >(
-            WasmInstanceObject::module_object(instance.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            WasmInstanceObject::module_object(instance.arrow().arrow().arrow()),
             isolate,
         )),
-        allocation_type::kYoung,
+        AllocationType::Young,
     );
-    if FunctionsProxy::Count(isolate, instance) != 0 {
-        result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+    if FunctionsProxy::count(isolate, instance) != 0 {
+        result = ArrayList::add_object_object(
             isolate,
             result,
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    c"[[Functions]]".as_ptr(),
-                    allocation_type::kYoung,
-                ),
-            ),
-            DirectHandle::<Object>::new_T_669::<JSObject>(GetOrCreateInstanceProxy_FunctionsProxy(isolate, instance)),
-            allocation_type::kYoung,
+            DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                c"[[Functions]]".as_ptr(),
+                AllocationType::Young,
+            )),
+            DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                { IndexedDebugProxyFunctionsProxy::ID as u32 },
+                FunctionsProxy,
+                { DebugProxyId::FunctionsProxy as u32 },
+            >(isolate, instance)),
+            AllocationType::Young,
         );
     }
-    if GlobalsProxy::Count(isolate, instance) != 0 {
-        result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+    if GlobalsProxy::count(isolate, instance) != 0 {
+        result = ArrayList::add_object_object(
             isolate,
             result,
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    c"[[Globals]]".as_ptr(),
-                    allocation_type::kYoung,
-                ),
-            ),
-            DirectHandle::<Object>::new_T_669::<JSObject>(GetOrCreateInstanceProxy_GlobalsProxy(isolate, instance)),
-            allocation_type::kYoung,
+            DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                c"[[Globals]]".as_ptr(),
+                AllocationType::Young,
+            )),
+            DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                { IndexedDebugProxyGlobalsProxy::ID as u32 },
+                GlobalsProxy,
+                { DebugProxyId::GlobalsProxy as u32 },
+            >(isolate, instance)),
+            AllocationType::Young,
         );
     }
-    if MemoriesProxy::Count(isolate, instance) != 0 {
-        result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+    if MemoriesProxy::count(isolate, instance) != 0 {
+        result = ArrayList::add_object_object(
             isolate,
             result,
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    c"[[Memories]]".as_ptr(),
-                    allocation_type::kYoung,
-                ),
-            ),
-            DirectHandle::<Object>::new_T_669::<JSObject>(GetOrCreateInstanceProxy_MemoriesProxy(isolate, instance)),
-            allocation_type::kYoung,
+            DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                c"[[Memories]]".as_ptr(),
+                AllocationType::Young,
+            )),
+            DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                { IndexedDebugProxyMemoriesProxy::ID as u32 },
+                MemoriesProxy,
+                { DebugProxyId::MemoriesProxy as u32 },
+            >(isolate, instance)),
+            AllocationType::Young,
         );
     }
-    if TablesProxy::Count(isolate, instance) != 0 {
-        result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+    if TablesProxy::count(isolate, instance) != 0 {
+        result = ArrayList::add_object_object(
             isolate,
             result,
-            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    c"[[Tables]]".as_ptr(),
-                    allocation_type::kYoung,
-                ),
-            ),
-            DirectHandle::<Object>::new_T_669::<JSObject>(GetOrCreateInstanceProxy_TablesProxy(isolate, instance)),
-            allocation_type::kYoung,
+            DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                c"[[Tables]]".as_ptr(),
+                AllocationType::Young,
+            )),
+            DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                { IndexedDebugProxyTablesProxy::ID as u32 },
+                TablesProxy,
+                { DebugProxyId::TablesProxy as u32 },
+            >(isolate, instance)),
+            AllocationType::Young,
         );
     }
     result
 }
 
-pub unsafe fn AddWasmModuleObjectInternalProperties(
+pub unsafe fn add_wasm_module_object_internal_properties(
     isolate: *mut Isolate,
     mut result: DirectHandle<ArrayList>,
     module_object: DirectHandle<WasmModuleObject>,
 ) -> DirectHandle<ArrayList> {
-    result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+    result = ArrayList::add_object_object(
         isolate,
         result,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(Factory::NewStringFromStaticChars::<12>(
+        DirectHandle::<Object>::from_handle_string(Factory::new_string_from_static_chars::<12>(
             Isolate::factory(isolate),
             rt::literal(b"[[Exports]]\0"),
-            allocation_type::kYoung,
+            AllocationType::Young,
         )),
-        DirectHandle::<Object>::new_T_669::<JSArray>(GetExports(isolate, module_object)),
-        allocation_type::kYoung,
+        DirectHandle::<Object>::from_direct_handle_js_array(get_exports(isolate, module_object)),
+        AllocationType::Young,
     );
-    result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+    result = ArrayList::add_object_object(
         isolate,
         result,
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(Factory::NewStringFromStaticChars::<12>(
+        DirectHandle::<Object>::from_handle_string(Factory::new_string_from_static_chars::<12>(
             Isolate::factory(isolate),
             rt::literal(b"[[Imports]]\0"),
-            allocation_type::kYoung,
+            AllocationType::Young,
         )),
-        DirectHandle::<Object>::new_T_669::<JSArray>(GetImports(isolate, module_object)),
-        allocation_type::kYoung,
+        DirectHandle::<Object>::from_direct_handle_js_array(get_imports(isolate, module_object)),
+        AllocationType::Young,
     );
     result
 }
 
-pub unsafe fn AddWasmTableObjectInternalProperties(
+pub unsafe fn add_wasm_table_object_internal_properties(
     isolate: *mut Isolate,
     mut result: DirectHandle<ArrayList>,
     table: DirectHandle<WasmTableObject>,
 ) -> DirectHandle<ArrayList> {
-    let int_length = WasmTableObject::current_length(table.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+    let int_length = WasmTableObject::current_length(table.arrow().arrow().arrow());
     let length = int_length as u32;
-    let entries = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            length,
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        ),
-    );
+    let entries = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        length,
+        AllocationType::Young,
+        AllocationHint::new(),
+    ));
     for i in 0..length {
-        let entry = WasmTableObject::Get(isolate, table, i);
+        let entry = WasmTableObject::get(isolate, table, i);
         let mut mod_: *const WasmModule = std::ptr::null::<WasmModule>();
-        if WasmTableObject::has_trusted_data(table.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+        if WasmTableObject::has_trusted_data(table.arrow().arrow().arrow()) {
             mod_ = WasmTrustedInstanceData::module(
                 WasmTableObject::trusted_data(
-                    table.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    IsolateForSandbox::new_Isolate(isolate),
+                    table.arrow().arrow().arrow(),
+                    IsolateForSandbox::new::<Isolate>(isolate),
                 )
-                .op_arrow(),
+                .arrow(),
             );
         }
-        rt::local!(wasm_value, WasmValue);
-        WasmValue::ctor_DirectHandle_Object(
-            wasm_value,
-            entry,
-            WasmTableObject::canonical_type(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), mod_),
+        rt::local!(
+            wasm_value = WasmValue::construct_with_ref(
+                entry,
+                WasmTableObject::canonical_type(table.arrow().arrow().arrow(), mod_)
+            )
         );
         let debug_value =
-            DirectHandle::<Object>::new_T_669::<WasmValueObject>(WasmValueObject::New(isolate, wasm_value));
-        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            entries.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            DirectHandle::<Object>::from_direct_handle_wasm_value_object(WasmValueObject::make(isolate, wasm_value));
+        <TaggedArrayBase<FixedArray, Object>>::set_value(
+            entries.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i,
-            debug_value.internal_op_deref_const_1a7e3(),
-            kDefaultMode,
+            debug_value.deref_object(),
+            DEFAULT_MODE,
         );
     }
-    let final_entries = DirectHandle::<JSArray>::internal_new_T_674_f08ef(Factory::NewJSArrayWithElements_u32(
+    let final_entries = DirectHandle::<JSArray>::from_handle(Factory::new_js_array_with_elements_u32(
         Isolate::factory(isolate),
-        DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(entries),
-        PACKED_ELEMENTS,
+        DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(entries),
+        ElementsKind::PACKED_ELEMENTS,
         length,
-        allocation_type::kYoung,
+        AllocationType::Young,
     ));
-    JSObject::SetPrototype(
+    JSObject::set_prototype(
         isolate,
-        DirectHandle::<JSObject>::new_T_669::<JSArray>(final_entries),
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        DirectHandle::<JSObject>::from_direct_handle_js_array(final_entries),
+        DirectHandle::<Object>::from_handle_null(FactoryBase::<Factory>::null_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         )),
         false,
-        kDontThrow,
+        ShouldThrow::DontThrow,
     )
-    .Check();
-    let entries_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewStringFromStaticChars::<12>(
+    .check();
+    let entries_string = DirectHandle::<String>::from_handle(Factory::new_string_from_static_chars::<12>(
         Isolate::factory(isolate),
         rt::literal(b"[[Entries]]\0"),
-        allocation_type::kYoung,
+        AllocationType::Young,
     ));
-    result = ArrayList::internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
+    result = ArrayList::add_object_object(
         isolate,
         result,
-        DirectHandle::<Object>::new_T_669::<String_>(entries_string),
-        DirectHandle::<Object>::new_T_669::<JSArray>(final_entries),
-        allocation_type::kYoung,
+        DirectHandle::<Object>::from_direct_handle(entries_string),
+        DirectHandle::<Object>::from_direct_handle_js_array(final_entries),
+        AllocationType::Young,
     );
     result
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmValueObject {
-    pub base: JSObject,
-}
-
-pub type WasmValueObject_Enum = u32;
-impl WasmValueObject {
-    pub const WASM_VALUE_FIELDS_StartOffset: WasmValueObject_Enum = (JSObject::kHeaderSize - 1) as u32;
-    pub const kTypeOffset: WasmValueObject_Enum = Self::WASM_VALUE_FIELDS_StartOffset + 1;
-    pub const kTypeOffsetEnd: WasmValueObject_Enum = Self::kTypeOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
-    pub const kValueOffset: WasmValueObject_Enum = Self::kTypeOffsetEnd + 1;
-    pub const kValueOffsetEnd: WasmValueObject_Enum =
-        Self::kValueOffset.wrapping_add(kTaggedSize as u32).wrapping_sub(1);
-    pub const kSize: WasmValueObject_Enum = Self::kValueOffsetEnd + 1;
-    pub const kSizeEnd: WasmValueObject_Enum = Self::kSize.wrapping_add(0).wrapping_sub(1);
 }

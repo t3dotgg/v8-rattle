@@ -4,41 +4,35 @@
 //
 // From src/objects/tagged.h
 
-use crate::include::v8_internal::{kHeapObjectTag, kWeakHeapObjectTag};
+use crate::include::v8_internal::{HEAP_OBJECT_TAG, WEAK_HEAP_OBJECT_TAG};
+use crate::src::common::globals::HeapObjectReferenceType;
+use crate::src::objects::string::String;
 use crate::src::objects::tagged::{
-    Tagged_6c12, Tagged_ClearedWeakValue, Tagged_HeapObject, Tagged_ReadOnly_HeapObject,
-    Tagged_Union_FixedArray_ByteArray, Tagged_Weak_HeapObject,
+    Tagged, TaggedClearedWeakValue, TaggedHeapObject, TaggedHeapObjectWeak, TaggedInternalizedString,
 };
 use crate::src::objects::tagged_impl::TaggedImpl;
 
-impl Tagged_Weak_HeapObject {
+impl TaggedHeapObjectWeak {
     /// Implicit conversion for subclasses.
     #[inline(always)]
-    pub unsafe fn new_ClearedWeakValue(other: Tagged_ClearedWeakValue) -> Self {
-        Self { base: TaggedImpl::<0, usize>::new_T(other.base.ptr()) }
+    pub unsafe fn from_cleared_weak_value(other: TaggedClearedWeakValue) -> Self {
+        Self { base: TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::with_ptr(other.base.ptr()) }
     }
 }
 
-impl Tagged_ReadOnly_HeapObject {
+impl Tagged<String> {
+    /// Implicit conversion for subclasses.
     #[inline(always)]
-    pub unsafe fn internal_new_usize_555a8(ptr: usize) -> Self {
-        Self { base: Tagged_HeapObject::new_usize(ptr), _of: std::marker::PhantomData }
+    pub unsafe fn assign_internalized_string(this: *mut Self, other: TaggedInternalizedString) -> *mut Self {
+        *this = Self::from_tagged_internalized_string(other);
+        this
     }
 }
 
 /// Convert a (maybe) weak reference to T into a strong reference to T.
 #[inline]
-pub unsafe fn MakeStrong_b80c(value: Tagged_6c12) -> Tagged_Union_FixedArray_ByteArray {
+pub unsafe fn make_strong(value: TaggedHeapObjectWeak) -> TaggedHeapObject {
     // Clearing the weak tag bit would clobber Smi payload bit 1 under 31-bit Smi
     // tagging.
-    Tagged_Union_FixedArray_ByteArray::internal_new_usize_eb8cf(
-        value.base.ptr() & (!kWeakHeapObjectTag | kHeapObjectTag) as usize,
-    )
-}
-
-#[inline]
-pub unsafe fn MakeStrong_Weak_HeapObject(value: Tagged_Weak_HeapObject) -> Tagged_HeapObject {
-    // Clearing the weak tag bit would clobber Smi payload bit 1 under 31-bit Smi
-    // tagging.
-    Tagged_HeapObject::new_usize(value.base.ptr() & (!kWeakHeapObjectTag | kHeapObjectTag) as usize)
+    TaggedHeapObject::with_ptr(value.base.ptr() & (!WEAK_HEAP_OBJECT_TAG | HEAP_OBJECT_TAG) as usize)
 }

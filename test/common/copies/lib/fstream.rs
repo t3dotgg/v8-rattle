@@ -9,22 +9,22 @@
 //
 // From third_party/libc++/src/include/fstream
 
-use crate::lib::__filesystem::path::path;
-use crate::lib::fstream::{filebuf, ifstream, ofstream};
+use crate::lib::filesystem::path;
+use crate::lib::fstream::{basic_filebuf, basic_ifstream, basic_ofstream};
 
-impl ifstream {
+impl basic_ifstream {
     #[inline]
-    pub unsafe fn ctor_path_void(this: *mut Self, __p: *const path, __mode: u32) {
-        Self::ctor(this, path::c_str(__p), __mode);
+    pub unsafe fn construct(this: *mut Self, __p: *const path, __mode: u32) {
+        Self::construct_with_s(this, path::c_str(__p), __mode);
     }
 
     #[inline]
-    pub unsafe fn is_open(this: *const Self) -> bool { filebuf::is_open(&raw const (*this).__sb_) }
+    pub unsafe fn is_open(this: *const Self) -> bool { basic_filebuf::is_open(&raw const (*this).__sb) }
 }
 
-impl ofstream {
+impl basic_ofstream {
     #[inline]
-    pub unsafe fn open_path_ref(this: *mut Self, __p: *const path, __mode: u32) {
-        Self::open(this, path::c_str(__p), __mode);
+    pub unsafe fn open(this: *mut Self, __p: *const path, __mode: u32) {
+        Self::open_str(this, path::c_str(__p), __mode);
     }
 }

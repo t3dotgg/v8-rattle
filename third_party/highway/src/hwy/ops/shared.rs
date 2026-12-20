@@ -28,14 +28,14 @@
 /// means two/four/eight full vectors ganged together. The largest supported
 /// kPow2 is `HWY_MAX_POW2` and the aliases below take care of clamping
 /// user-specified values to that. Note that `Simd<T, 1, 0>` and `Simd<T, 2, -1>`
-/// have the same `MaxLanes` and `Lanes`.
+/// have the same `max_lanes` and `Lanes`.
 ///
 /// We can theoretically keep halving Lanes(), but recursive instantiations of
 /// kPow2 - 1 will eventually fail e.g. because -64 is not a valid shift count.
 /// Users must terminate such compile-time recursions at or above HWY_MIN_POW2.
 ///
 /// WARNING: do not use N directly because it may be a special representation of
-/// a fractional MaxLanes. This arises when we Rebind Simd<uint8_t, 1, 0> to
+/// a fractional max_lanes. This arises when we Rebind Simd<uint8_t, 1, 0> to
 /// Simd<uint32_t, ??, 2>. RVV requires that the last argument (kPow2) be two,
 /// but we want MaxLanes to be the same in both cases. Hence ?? is a
 /// fixed-point encoding of 1/4.
@@ -48,7 +48,7 @@
 /// - FixedTag<T, kNumLanes> for a vector with exactly kNumLanes lanes.
 ///
 /// Instead of N, use Lanes(D()) for the actual number of lanes at runtime and
-/// D().MaxLanes() for a constexpr upper bound. Both are powers of two.
+/// D().max_lanes() for a constexpr upper bound. Both are powers of two.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Simd<Lane, const N: usize> {
@@ -74,13 +74,13 @@ pub struct Simd<Lane, const N: usize> {
 ///
 /// Do not use this directly - only 'public' so it is visible from the accessor
 /// macro required by MSVC.
-pub const kPrivateLanes: usize = 16;
+pub const PRIVATE_LANES: usize = 16;
 
 impl Simd<u16, 8> {
-    pub const kPrivateLanes: usize = 8;
+    pub const PRIVATE_LANES: usize = 8;
 }
 
 impl<Lane: Copy, const N: usize> Simd<Lane, N> {
     #[inline]
-    pub unsafe fn MaxLanes<const M: usize>(self) -> usize { M }
+    pub unsafe fn max_lanes<const M: usize>(self) -> usize { M }
 }

@@ -8,58 +8,59 @@ use crate::include::v8_sandbox::{CppHeapPointerTag, cpp_heap_pointer_tag};
 
 pub type WrappableCppHeapPointerTag = u16;
 pub mod wrappable_cpp_heap_pointer_tag {
-    pub const kFirst: u16 = 28416;
+    pub const FIRST: u16 = 28416;
     /// Repeat kFirst so the first macro entry gets value kFirst.
-    pub const kBeforeFirst: u16 = kFirst.wrapping_sub(1);
-    pub const kTagForTesting: u16 = kBeforeFirst + 1;
-    pub const kInspectorTaskInfoTag: u16 = kTagForTesting + 1;
-    pub const kWasmMemoryMapDescriptorTag: u16 = kInspectorTaskInfoTag + 1;
-    pub const kLast: u16 = kWasmMemoryMapDescriptorTag + 1;
+    pub const BEFORE_FIRST: u16 = FIRST.wrapping_sub(1);
+    pub const TAG_FOR_TESTING: u16 = BEFORE_FIRST + 1;
+    pub const INSPECTOR_TASK_INFO_TAG: u16 = TAG_FOR_TESTING + 1;
+    pub const WASM_MEMORY_MAP_DESCRIPTOR_TAG: u16 = INSPECTOR_TASK_INFO_TAG + 1;
+    pub const LAST: u16 = WASM_MEMORY_MAP_DESCRIPTOR_TAG + 1;
 }
 
 const _: () = assert!(
-    wrappable_cpp_heap_pointer_tag::kLast as i32 - 1 <= cpp_heap_pointer_tag::kLastV8InternalWrappableTag as i32,
+    wrappable_cpp_heap_pointer_tag::LAST as i32 - 1 <= cpp_heap_pointer_tag::LAST_V8_INTERNAL_WRAPPABLE_TAG as i32,
     "WrappableCppHeapPointerTag exceeds kV8InternalWrappableTagRange"
 );
 
-pub const kTagForTesting: CppHeapPointerTag = wrappable_cpp_heap_pointer_tag::kTagForTesting;
+pub const TAG_FOR_TESTING: CppHeapPointerTag = wrappable_cpp_heap_pointer_tag::TAG_FOR_TESTING;
 
 pub type NonWrappableCppHeapPointerTag = u16;
 pub mod non_wrappable_cpp_heap_pointer_tag {
-    pub const kFirst: u16 = 28672;
-    pub const kBeforeFirst: u16 = kFirst.wrapping_sub(1);
-    pub const kMicrotaskQueueTag: u16 = kBeforeFirst + 1;
-    pub const kCppGCManagedTag: u16 = kMicrotaskQueueTag + 1;
-    pub const kEmbedderDataSlotTag: u16 = kCppGCManagedTag + 1;
-    pub const kExternalStringResourceTag: u16 = kEmbedderDataSlotTag + 1;
-    pub const kInspectorV8ConsoleTag: u16 = kExternalStringResourceTag + 1;
-    pub const kInspectorCommandLineAPIDataTag: u16 = kInspectorV8ConsoleTag + 1;
-    pub const kInspectorCommandLineAPIScopeDataTag: u16 = kInspectorCommandLineAPIDataTag + 1;
-    pub const kLast: u16 = kInspectorCommandLineAPIScopeDataTag + 1;
+    pub const FIRST: u16 = 28672;
+    pub const BEFORE_FIRST: u16 = FIRST.wrapping_sub(1);
+    pub const MICROTASK_QUEUE_TAG: u16 = BEFORE_FIRST + 1;
+    pub const CPP_GC_MANAGED_TAG: u16 = MICROTASK_QUEUE_TAG + 1;
+    pub const EMBEDDER_DATA_SLOT_TAG: u16 = CPP_GC_MANAGED_TAG + 1;
+    pub const EXTERNAL_STRING_RESOURCE_TAG: u16 = EMBEDDER_DATA_SLOT_TAG + 1;
+    pub const INSPECTOR_V8_CONSOLE_TAG: u16 = EXTERNAL_STRING_RESOURCE_TAG + 1;
+    pub const INSPECTOR_COMMAND_LINE_API_DATA_TAG: u16 = INSPECTOR_V8_CONSOLE_TAG + 1;
+    pub const INSPECTOR_COMMAND_LINE_API_SCOPE_DATA_TAG: u16 = INSPECTOR_COMMAND_LINE_API_DATA_TAG + 1;
+    pub const LAST: u16 = INSPECTOR_COMMAND_LINE_API_SCOPE_DATA_TAG + 1;
 }
 
 const _: () = assert!(
-    non_wrappable_cpp_heap_pointer_tag::kLast as i32 - 1 <= cpp_heap_pointer_tag::kLastV8InternalNonWrappableTag as i32,
+    non_wrappable_cpp_heap_pointer_tag::LAST as i32 - 1
+        <= cpp_heap_pointer_tag::LAST_V8_INTERNAL_NON_WRAPPABLE_TAG as i32,
     "NonWrappableCppHeapPointerTag exceeds kV8InternalNonWrappableTagRange"
 );
 
-pub const kCppGCManagedTag: CppHeapPointerTag = non_wrappable_cpp_heap_pointer_tag::kCppGCManagedTag;
+pub const CPP_GC_MANAGED_TAG: CppHeapPointerTag = non_wrappable_cpp_heap_pointer_tag::CPP_GC_MANAGED_TAG;
 
-pub const kEmbedderDataSlotTag: CppHeapPointerTag = non_wrappable_cpp_heap_pointer_tag::kEmbedderDataSlotTag;
+pub const EMBEDDER_DATA_SLOT_TAG: CppHeapPointerTag = non_wrappable_cpp_heap_pointer_tag::EMBEDDER_DATA_SLOT_TAG;
 
-pub const kExternalStringResourceTag: CppHeapPointerTag =
-    non_wrappable_cpp_heap_pointer_tag::kExternalStringResourceTag;
+pub const EXTERNAL_STRING_RESOURCE_TAG: CppHeapPointerTag =
+    non_wrappable_cpp_heap_pointer_tag::EXTERNAL_STRING_RESOURCE_TAG;
 
-pub const kInspectorCommandLineAPIDataTag: CppHeapPointerTag =
-    non_wrappable_cpp_heap_pointer_tag::kInspectorCommandLineAPIDataTag;
+pub const INSPECTOR_COMMAND_LINE_API_DATA_TAG: CppHeapPointerTag =
+    non_wrappable_cpp_heap_pointer_tag::INSPECTOR_COMMAND_LINE_API_DATA_TAG;
 
-pub const kInspectorCommandLineAPIScopeDataTag: CppHeapPointerTag =
-    non_wrappable_cpp_heap_pointer_tag::kInspectorCommandLineAPIScopeDataTag;
+pub const INSPECTOR_COMMAND_LINE_API_SCOPE_DATA_TAG: CppHeapPointerTag =
+    non_wrappable_cpp_heap_pointer_tag::INSPECTOR_COMMAND_LINE_API_SCOPE_DATA_TAG;
 
-pub const kInspectorV8ConsoleTag: CppHeapPointerTag = non_wrappable_cpp_heap_pointer_tag::kInspectorV8ConsoleTag;
+pub const INSPECTOR_V8_CONSOLE_TAG: CppHeapPointerTag = non_wrappable_cpp_heap_pointer_tag::INSPECTOR_V8_CONSOLE_TAG;
 
-pub const kMicrotaskQueueTag: CppHeapPointerTag = non_wrappable_cpp_heap_pointer_tag::kMicrotaskQueueTag;
+pub const MICROTASK_QUEUE_TAG: CppHeapPointerTag = non_wrappable_cpp_heap_pointer_tag::MICROTASK_QUEUE_TAG;
 
 // The external string resource tag is also part of the public API, as the
 // inline fast paths in include/v8-primitive.h need it.
-const _: () = assert!(kExternalStringResourceTag == cpp_heap_pointer_tag::kExternalStringResourceTag);
+const _: () = assert!(EXTERNAL_STRING_RESOURCE_TAG == cpp_heap_pointer_tag::EXTERNAL_STRING_RESOURCE_TAG);

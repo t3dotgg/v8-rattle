@@ -1,108 +1,115 @@
 // From third_party/fuzztest/src/fuzztest/internal/status.cc
 
-use crate::imports::StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::basic_string;
+use crate::experimental::redline::fast::scope::Call;
+use crate::imports::str_cat_with_c;
+use crate::lib::absl::functional::function_ref::FunctionRef_17;
+use crate::lib::absl::strings::cord::Cord;
+use crate::lib::absl::strings::str_cat::AlphaNum;
+use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_99a9d;
-use crate::lib::third_party::abseil_cpp::absl::strings::cord::Cord;
-use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
-use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
 use crate::third_party::abseil_cpp::absl::status::status::Status;
 
-pub unsafe fn SetMessage(ret: *mut Status, status: *const Status, message: basic_string_view<i8, char_traits_i8>) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(
+pub unsafe fn set_message(ret: *mut Status, status: *const Status, message: basic_string_view<i8, CharTraitsI8>) {
+    *ret = Status::with_code_and_msg(
         Status::code(status),
         message,
         SourceLocation::current(
-            rt::zeroed!(SourceLocation_PrivateTag),
+            rt::zeroed!(PrivateTag),
             9,
             c"../../third_party/fuzztest/src/fuzztest/internal/status.cc".as_ptr(),
         ),
     );
     let _result = rt::guard(ret);
-    Status::ForEachPayload(
+    Status::for_each_payload(
         status,
-        absl_FunctionRef_fn_99a9d::absl_new_Lambda_void_Lambda_ref_111_80b72(&mut SetMessage_Lambda { result: ret }),
+        FunctionRef_17::new::<*mut SetMessageClosure, SetMessageClosure>(&mut SetMessageClosure { result: ret }),
     );
     core::mem::forget(_result);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SetMessage_Lambda {
+pub struct SetMessageClosure {
     pub result: *mut Status,
 }
 
-impl SetMessage_Lambda {
+impl SetMessageClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, type_url: basic_string_view<i8, char_traits_i8>, payload: *const Cord) {
+    pub unsafe fn call(this: *const Self, type_url: basic_string_view<i8, CharTraitsI8>, payload: *const Cord) {
         {
-            rt::temp!(t_1, Cord);
-            Status::SetPayload((*this).result, type_url, {
-                Cord::ctor(t_1.p(), payload);
-                t_1.live()
+            rt::temp!(t, Cord);
+            Status::set_payload((*this).result, type_url, {
+                Cord::construct_copy(t.p(), payload);
+                t.live()
             });
         }
     }
 }
 
+impl Call<basic_string_view<i8, CharTraitsI8>, *const Cord> for SetMessageClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, type_url: basic_string_view<i8, CharTraitsI8>, payload: *const Cord) {
+        SetMessageClosure::call(this, type_url, payload)
+    }
+}
+
 /// Prefix status error message with `prefix`, if `status` is not OK.
-pub unsafe fn Prefix(ret: *mut Status, status: *const Status, prefix: basic_string_view<i8, char_traits_i8>) {
+pub unsafe fn prefix(ret: *mut Status, status: *const Status, prefix: basic_string_view<i8, CharTraitsI8>) {
     if Status::ok(status) || prefix.empty() {
-        *ret = Status::absl_new_Status_ref_6cf16(status);
+        *ret = Status::new_copy(status);
         return;
     }
     {
+        let mut t = rt::room!(AlphaNum);
         let mut t_2 = rt::room!(AlphaNum);
         let mut t_3 = rt::room!(AlphaNum);
-        let mut t_4 = rt::room!(AlphaNum);
-        rt::temp!(t_1, basic_string<i8>);
-        StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
-            t_1.p(),
+        rt::temp!(t_4, basic_string<i8>);
+        str_cat_with_c(
+            t_4.p(),
             {
-                t_2 = AlphaNum::new_string_view(prefix);
+                t = AlphaNum::from_string_view(prefix);
+                &raw const t
+            },
+            {
+                t_2 = AlphaNum::new(c" >> ".as_ptr());
                 &raw const t_2
             },
             {
-                t_3 = AlphaNum::new(c" >> ".as_ptr());
+                t_3 = AlphaNum::from_string_view(Status::message(status));
                 &raw const t_3
             },
-            {
-                t_4 = AlphaNum::new_string_view(Status::message(status));
-                &raw const t_4
-            },
         );
-        SetMessage(ret, status, <basic_string<i8>>::to_string_view(t_1.live()));
+        set_message(ret, status, <basic_string<i8>>::to_string_view(t_4.live()));
     }
 }
 
 /// Postfix status error message with `postfix`, if `status` is not OK.
-pub unsafe fn Postfix(ret: *mut Status, status: *const Status, postfix: basic_string_view<i8, char_traits_i8>) {
+pub unsafe fn postfix(ret: *mut Status, status: *const Status, postfix: basic_string_view<i8, CharTraitsI8>) {
     if Status::ok(status) || postfix.empty() {
-        *ret = Status::absl_new_Status_ref_6cf16(status);
+        *ret = Status::new_copy(status);
         return;
     }
     {
+        let mut t = rt::room!(AlphaNum);
         let mut t_2 = rt::room!(AlphaNum);
         let mut t_3 = rt::room!(AlphaNum);
-        let mut t_4 = rt::room!(AlphaNum);
-        rt::temp!(t_1, basic_string<i8>);
-        StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
-            t_1.p(),
+        rt::temp!(t_4, basic_string<i8>);
+        str_cat_with_c(
+            t_4.p(),
             {
-                t_2 = AlphaNum::new_string_view(Status::message(status));
+                t = AlphaNum::from_string_view(Status::message(status));
+                &raw const t
+            },
+            {
+                t_2 = AlphaNum::new(c" >> ".as_ptr());
                 &raw const t_2
             },
             {
-                t_3 = AlphaNum::new(c" >> ".as_ptr());
+                t_3 = AlphaNum::from_string_view(postfix);
                 &raw const t_3
             },
-            {
-                t_4 = AlphaNum::new_string_view(postfix);
-                &raw const t_4
-            },
         );
-        SetMessage(ret, status, <basic_string<i8>>::to_string_view(t_1.live()));
+        set_message(ret, status, <basic_string<i8>>::to_string_view(t_4.live()));
     }
 }

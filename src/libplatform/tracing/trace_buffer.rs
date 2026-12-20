@@ -4,128 +4,180 @@
 //
 // From src/libplatform/tracing/trace-buffer.cc, src/libplatform/tracing/trace-buffer.h
 
-use crate::include::libplatform::v8_tracing::{TraceBuffer, TraceBufferChunk, TraceObject, TraceWriter, TraceWriter_vtable};
-use crate::lib::__memory::unique_ptr::{unique_ptr_TraceBufferChunk, unique_ptr_TraceWriter};
-use crate::lib::__vector::vector::vector_unique_ptr_TraceBufferChunk;
+use crate::include::libplatform::v8_tracing::{TraceBuffer, TraceBufferChunk, TraceObject, TraceWriter, TraceWriterVtable};
+use crate::lib::memory::{UniquePtrTraceBufferChunk, UniquePtrTraceWriter};
+use crate::lib::vector::VectorTraceBufferChunk;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TraceBufferRingBuffer {
+    pub base: TraceBuffer,
+    pub mutex: Mutex,
+    pub max_chunks: usize,
+    pub trace_writer: UniquePtrTraceWriter,
+    pub chunks: VectorTraceBufferChunk,
+    pub chunk_index: usize,
+    pub is_empty: bool,
+    pub current_chunk_seq: u32,
+}
+
+impl TraceBufferRingBuffer {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const TRACE_BUFFER_RING_BUFFER_VTABLE.0.0.slots as *const rt::Table;
+        VectorTraceBufferChunk::destroy_12(&raw mut (*this).chunks);
+        UniquePtrTraceWriter::destroy::<(), (), ()>(&raw mut (*this).trace_writer);
+        Mutex::destroy(&raw mut (*this).mutex);
+        TraceBuffer::destroy(this as *mut TraceBuffer);
+    }
+
+    #[inline]
+    pub unsafe fn capacity(this: *const Self) -> usize { (*this).max_chunks.wrapping_mul(TraceBufferChunk::CHUNK_SIZE) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TraceBufferRingBufferVtable {
+    pub destroy: unsafe fn(*mut TraceBufferRingBuffer),
+    pub delete: unsafe fn(*mut TraceBufferRingBuffer),
+    pub add_trace_event: unsafe fn(*mut TraceBufferRingBuffer, *mut usize) -> *mut TraceObject,
+    pub get_event_by_handle: unsafe fn(*mut TraceBufferRingBuffer, usize) -> *mut TraceObject,
+    pub flush: unsafe fn(*mut TraceBufferRingBuffer) -> bool,
+}
+
+pub static TRACE_BUFFER_RING_BUFFER_VTABLE: rt::Const<(rt::VTable<TraceBufferRingBufferVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TraceBufferRingBufferVtable {
+            destroy: TraceBufferRingBuffer::destroy,
+            delete: |p0| unsafe {
+                TraceBufferRingBuffer::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            add_trace_event: TraceBufferRingBuffer::add_trace_event,
+            get_event_by_handle: TraceBufferRingBuffer::get_event_by_handle,
+            flush: TraceBufferRingBuffer::flush,
+        },
+    },));
 
 impl TraceBufferRingBuffer {
     /// Takes ownership of |trace_writer|.
-    pub unsafe fn ctor(this: *mut Self, max_chunks: usize, trace_writer: *mut TraceWriter) {
+    pub unsafe fn construct(this: *mut Self, max_chunks: usize, trace_writer: *mut TraceWriter) {
         *(this as *mut TraceBuffer) = TraceBuffer::new();
-        (*this).base.vptr = &raw const TraceBufferRingBuffer_VTABLE.0.0.slots as *const rt::Table;
-        Mutex::ctor(&raw mut (*this).mutex_);
-        (*this).max_chunks_ = max_chunks;
-        (*this).trace_writer_ = unique_ptr_TraceWriter::new_157();
-        (*this).chunks_ = vector_unique_ptr_TraceBufferChunk::new();
-        (*this).is_empty_ = true;
-        (*this).current_chunk_seq_ = 1;
-        unique_ptr_TraceWriter::reset_TraceWriter_ptr(&raw mut (*this).trace_writer_, trace_writer);
-        vector_unique_ptr_TraceBufferChunk::__Cr_resize_usize_5969e(&raw mut (*this).chunks_, max_chunks);
+        (*this).base.vptr = &raw const TRACE_BUFFER_RING_BUFFER_VTABLE.0.0.slots as *const rt::Table;
+        Mutex::construct(&raw mut (*this).mutex);
+        (*this).max_chunks = max_chunks;
+        (*this).trace_writer = UniquePtrTraceWriter::new();
+        (*this).chunks = VectorTraceBufferChunk::new();
+        (*this).is_empty = true;
+        (*this).current_chunk_seq = 1;
+        UniquePtrTraceWriter::reset_trace_writer(&raw mut (*this).trace_writer, trace_writer);
+        VectorTraceBufferChunk::resize_trace_buffer_chunk(&raw mut (*this).chunks, max_chunks);
     }
 
-    pub unsafe fn AddTraceEvent(this: *mut Self, handle: *mut usize) -> *mut TraceObject {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        if (*this).is_empty_
-            || TraceBufferChunk::IsFull(
-                (*vector_unique_ptr_TraceBufferChunk::op_index(&raw mut (*this).chunks_, (*this).chunk_index_))
-                    .op_arrow(),
+    pub unsafe fn add_trace_event(this: *mut Self, handle: *mut usize) -> *mut TraceObject {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        if (*this).is_empty
+            || TraceBufferChunk::is_full(
+                (*VectorTraceBufferChunk::index(&raw mut (*this).chunks, (*this).chunk_index)).arrow(),
             )
         {
-            (*this).chunk_index_ = if (*this).is_empty_ { 0 } else { Self::NextChunkIndex(this, (*this).chunk_index_) };
-            (*this).is_empty_ = false;
-            let chunk = vector_unique_ptr_TraceBufferChunk::op_index(&raw mut (*this).chunks_, (*this).chunk_index_);
+            (*this).chunk_index = if (*this).is_empty { 0 } else { Self::next_chunk_index(this, (*this).chunk_index) };
+            (*this).is_empty = false;
+            let chunk = VectorTraceBufferChunk::index(&raw mut (*this).chunks, (*this).chunk_index);
             if (*chunk).to_bool() {
-                TraceBufferChunk::Reset((*chunk).op_arrow(), {
-                    let v_1 = (*this).current_chunk_seq_;
-                    (*this).current_chunk_seq_ = v_1.wrapping_add(1);
-                    v_1
+                TraceBufferChunk::reset((*chunk).arrow(), {
+                    let v = (*this).current_chunk_seq;
+                    (*this).current_chunk_seq = v.wrapping_add(1);
+                    v
                 });
             } else {
-                let p_2 = rt::operator_new(size_of::<TraceBufferChunk>()) as *mut TraceBufferChunk;
-                let v_3 = (*this).current_chunk_seq_;
-                (*this).current_chunk_seq_ = v_3.wrapping_add(1);
-                TraceBufferChunk::ctor(p_2, v_3);
-                unique_ptr_TraceBufferChunk::reset_TraceBufferChunk_ptr(chunk, p_2);
+                let p = rt::operator_new(size_of::<TraceBufferChunk>()) as *mut TraceBufferChunk;
+                let v = (*this).current_chunk_seq;
+                (*this).current_chunk_seq = v.wrapping_add(1);
+                TraceBufferChunk::construct(p, v);
+                UniquePtrTraceBufferChunk::reset::<()>(chunk, p);
             }
         }
-        let chunk = vector_unique_ptr_TraceBufferChunk::op_index(&raw mut (*this).chunks_, (*this).chunk_index_);
+        let chunk = VectorTraceBufferChunk::index(&raw mut (*this).chunks, (*this).chunk_index);
         let mut event_index: usize = 0;
-        let trace_object = TraceBufferChunk::AddTraceEvent((*chunk).op_arrow(), &raw mut event_index);
-        *handle = Self::MakeHandle(this, (*this).chunk_index_, TraceBufferChunk::seq((*chunk).op_arrow()), event_index);
+        let trace_object = TraceBufferChunk::add_trace_event((*chunk).arrow(), &raw mut event_index);
+        *handle = Self::make_handle(this, (*this).chunk_index, TraceBufferChunk::seq((*chunk).arrow()), event_index);
         trace_object
     }
 
-    pub unsafe fn GetEventByHandle(this: *mut Self, handle: usize) -> *mut TraceObject {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+    pub unsafe fn get_event_by_handle(this: *mut Self, handle: usize) -> *mut TraceObject {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
         let mut chunk_index: usize = 0;
         let mut event_index: usize = 0;
         let mut chunk_seq: u32 = 0;
-        Self::ExtractHandle(this, handle, &raw mut chunk_index, &raw mut chunk_seq, &raw mut event_index);
-        if chunk_index >= vector_unique_ptr_TraceBufferChunk::size(&raw const (*this).chunks_) {
+        Self::extract_handle(this, handle, &raw mut chunk_index, &raw mut chunk_seq, &raw mut event_index);
+        if chunk_index >= VectorTraceBufferChunk::size(&raw const (*this).chunks) {
             return std::ptr::null_mut::<TraceObject>();
         }
-        let chunk = vector_unique_ptr_TraceBufferChunk::op_index(&raw mut (*this).chunks_, chunk_index);
-        if !(*chunk).to_bool() || TraceBufferChunk::seq((*chunk).op_arrow()) != chunk_seq {
+        let chunk = VectorTraceBufferChunk::index(&raw mut (*this).chunks, chunk_index);
+        if !(*chunk).to_bool() || TraceBufferChunk::seq((*chunk).arrow()) != chunk_seq {
             return std::ptr::null_mut::<TraceObject>();
         }
-        TraceBufferChunk::GetEventAt((*chunk).op_arrow(), event_index)
+        TraceBufferChunk::get_event_at((*chunk).arrow(), event_index)
     }
 
-    pub unsafe fn Flush(this: *mut Self) -> bool {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+    pub unsafe fn flush(this: *mut Self) -> bool {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
         // This flushes all the traces stored in the buffer.
-        if !(*this).is_empty_ {
-            let mut i = Self::NextChunkIndex(this, (*this).chunk_index_);
+        if !(*this).is_empty {
+            let mut i = Self::next_chunk_index(this, (*this).chunk_index);
             loop {
-                let chunk = vector_unique_ptr_TraceBufferChunk::op_index(&raw mut (*this).chunks_, i);
+                let chunk = VectorTraceBufferChunk::index(&raw mut (*this).chunks, i);
                 if (*chunk).to_bool() {
                     let mut j: usize = 0;
-                    while j < TraceBufferChunk::size((*chunk).op_arrow()) {
-                        let this_1 = (*this).trace_writer_.op_arrow();
-                        ((**(this_1 as *const *const TraceWriter_vtable)).AppendTraceEvent)(
-                            this_1,
-                            TraceBufferChunk::GetEventAt((*chunk).op_arrow(), j),
+                    while j < TraceBufferChunk::size((*chunk).arrow()) {
+                        let object = (*this).trace_writer.arrow();
+                        ((**(object as *const *const TraceWriterVtable)).append_trace_event)(
+                            object,
+                            TraceBufferChunk::get_event_at((*chunk).arrow(), j),
                         );
                         j += 1;
                     }
                 }
-                if i == (*this).chunk_index_ {
+                if i == (*this).chunk_index {
                     break;
                 }
-                i = Self::NextChunkIndex(this, i);
+                i = Self::next_chunk_index(this, i);
             }
         }
-        let this_2 = (*this).trace_writer_.op_arrow();
-        ((**(this_2 as *const *const TraceWriter_vtable)).Flush)(this_2);
+        let object = (*this).trace_writer.arrow();
+        ((**(object as *const *const TraceWriterVtable)).flush)(object);
         // This resets the trace buffer.
-        (*this).is_empty_ = true;
+        (*this).is_empty = true;
         true
     }
 
-    pub unsafe fn MakeHandle(this: *const Self, chunk_index: usize, chunk_seq: u32, event_index: usize) -> usize {
+    pub unsafe fn make_handle(this: *const Self, chunk_index: usize, chunk_seq: u32, event_index: usize) -> usize {
         (chunk_seq as usize)
-            .wrapping_mul(Self::Capacity(this))
-            .wrapping_add(chunk_index.wrapping_mul(TraceBufferChunk::kChunkSize))
+            .wrapping_mul(Self::capacity(this))
+            .wrapping_add(chunk_index.wrapping_mul(TraceBufferChunk::CHUNK_SIZE))
             .wrapping_add(event_index)
     }
 
-    pub unsafe fn ExtractHandle(
+    pub unsafe fn extract_handle(
         this: *const Self,
         handle: usize,
         chunk_index: *mut usize,
         chunk_seq: *mut u32,
         event_index: *mut usize,
     ) {
-        *chunk_seq = rt::div(handle, Self::Capacity(this)) as u32;
-        let indices: usize = rt::rem(handle, Self::Capacity(this));
-        *chunk_index = indices / TraceBufferChunk::kChunkSize;
-        *event_index = indices % TraceBufferChunk::kChunkSize;
+        *chunk_seq = rt::div(handle, Self::capacity(this)) as u32;
+        let indices: usize = rt::rem(handle, Self::capacity(this));
+        *chunk_index = indices / TraceBufferChunk::CHUNK_SIZE;
+        *event_index = indices % TraceBufferChunk::CHUNK_SIZE;
     }
 
-    pub unsafe fn NextChunkIndex(this: *const Self, mut index: usize) -> usize {
+    pub unsafe fn next_chunk_index(this: *const Self, mut index: usize) -> usize {
         index = index.wrapping_add(1);
-        if index >= (*this).max_chunks_ {
+        if index >= (*this).max_chunks {
             index = 0;
         }
         index
@@ -133,86 +185,31 @@ impl TraceBufferRingBuffer {
 }
 
 impl TraceBufferChunk {
-    pub unsafe fn ctor(this: *mut Self, seq: u32) {
-        (*this).next_free_ = 0;
-        rt::construct_array(&raw mut (*this).chunk_ as *mut TraceObject, rt::len(&raw const (*this).chunk_), |e_1| {
-            TraceObject::ctor(e_1)
+    pub unsafe fn construct(this: *mut Self, seq: u32) {
+        (*this).next_free = 0;
+        rt::construct_array(&raw mut (*this).chunk as *mut TraceObject, rt::len(&raw const (*this).chunk), |e_1| {
+            TraceObject::construct(e_1)
         });
-        (*this).seq_ = seq;
+        (*this).seq = seq;
     }
 
-    pub unsafe fn Reset(this: *mut Self, new_seq: u32) {
-        (*this).next_free_ = 0;
-        (*this).seq_ = new_seq;
+    pub unsafe fn reset(this: *mut Self, new_seq: u32) {
+        (*this).next_free = 0;
+        (*this).seq = new_seq;
     }
 
-    pub unsafe fn AddTraceEvent(this: *mut Self, event_index: *mut usize) -> *mut TraceObject {
-        let v_1 = (*this).next_free_;
-        (*this).next_free_ = v_1.wrapping_add(1);
-        *event_index = v_1;
-        (&raw mut (*this).chunk_ as *mut TraceObject).add(*event_index)
+    pub unsafe fn add_trace_event(this: *mut Self, event_index: *mut usize) -> *mut TraceObject {
+        let v = (*this).next_free;
+        (*this).next_free = v.wrapping_add(1);
+        *event_index = v;
+        (&raw mut (*this).chunk as *mut TraceObject).add(*event_index)
     }
 }
 
 impl TraceBuffer {
-    pub unsafe fn CreateTraceBufferRingBuffer(max_chunks: usize, trace_writer: *mut TraceWriter) -> *mut Self {
-        let p_1 = rt::operator_new(size_of::<TraceBufferRingBuffer>()) as *mut TraceBufferRingBuffer;
-        TraceBufferRingBuffer::ctor(p_1, max_chunks, trace_writer);
-        p_1 as *mut Self
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceBufferRingBuffer {
-    pub base: TraceBuffer,
-    pub mutex_: Mutex,
-    pub max_chunks_: usize,
-    pub trace_writer_: unique_ptr_TraceWriter,
-    pub chunks_: vector_unique_ptr_TraceBufferChunk,
-    pub chunk_index_: usize,
-    pub is_empty_: bool,
-    pub current_chunk_seq_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceBufferRingBuffer_vtable {
-    pub destroy: unsafe fn(*mut TraceBufferRingBuffer),
-    pub delete: unsafe fn(*mut TraceBufferRingBuffer),
-    pub AddTraceEvent: unsafe fn(*mut TraceBufferRingBuffer, *mut usize) -> *mut TraceObject,
-    pub GetEventByHandle: unsafe fn(*mut TraceBufferRingBuffer, usize) -> *mut TraceObject,
-    pub Flush: unsafe fn(*mut TraceBufferRingBuffer) -> bool,
-}
-
-pub static TraceBufferRingBuffer_VTABLE: rt::Const<(rt::VTable<TraceBufferRingBuffer_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TraceBufferRingBuffer_vtable {
-            destroy: TraceBufferRingBuffer::dtor,
-            delete: |p0| unsafe {
-                TraceBufferRingBuffer::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            AddTraceEvent: TraceBufferRingBuffer::AddTraceEvent,
-            GetEventByHandle: TraceBufferRingBuffer::GetEventByHandle,
-            Flush: TraceBufferRingBuffer::Flush,
-        },
-    },));
-
-impl TraceBufferRingBuffer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const TraceBufferRingBuffer_VTABLE.0.0.slots as *const rt::Table;
-        vector_unique_ptr_TraceBufferChunk::__Cr_dtor_a86f6(&raw mut (*this).chunks_);
-        unique_ptr_TraceWriter::__Cr_dtor_fd2c6(&raw mut (*this).trace_writer_);
-        Mutex::dtor(&raw mut (*this).mutex_);
-        TraceBuffer::dtor(this as *mut TraceBuffer);
-    }
-
-    #[inline]
-    pub unsafe fn Capacity(this: *const Self) -> usize {
-        (*this).max_chunks_.wrapping_mul(TraceBufferChunk::kChunkSize)
+    pub unsafe fn create_trace_buffer_ring_buffer(max_chunks: usize, trace_writer: *mut TraceWriter) -> *mut Self {
+        let p = rt::operator_new(size_of::<TraceBufferRingBuffer>()) as *mut TraceBufferRingBuffer;
+        TraceBufferRingBuffer::construct(p, max_chunks, trace_writer);
+        p as *mut Self
     }
 }

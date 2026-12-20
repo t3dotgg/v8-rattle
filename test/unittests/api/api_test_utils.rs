@@ -4,7 +4,7 @@
 //
 // From test/unittests/api/api-test-utils.h
 
-use crate::include::v8_array_buffer::ArrayBuffer_Allocator;
+use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_context::{Context, ExtensionConfiguration};
 use crate::include::v8_data::Data;
 use crate::include::v8_internal::ValueHelper;
@@ -14,17 +14,18 @@ use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_persistent_handle::{Persistent, PersistentBase};
-use crate::include::v8_primitive::{Integer, Number, String_, new_string_type};
+use crate::include::v8_primitive::{Integer, NewStringType, Number, String};
 use crate::include::v8_script::{
-    Script, ScriptCompiler, ScriptCompiler_CachedData, ScriptCompiler_ConsumeCodeCacheTask, ScriptCompiler_Source,
+    CachedData, ConsumeCodeCacheTask, NoCacheReason, Script, ScriptCompiler, ScriptCompilerSource,
 };
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
-use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
-use crate::src::debug::debug_interface::{DebugDelegate, DebugDelegate_VTABLE, SetDebugDelegate};
+use crate::src::base::logging::{check, check_eq, check_eq_4};
+use crate::src::debug::debug_interface::{DEBUG_DELEGATE_VTABLE, DebugDelegate, set_debug_delegate};
+use crate::src::execution::isolate;
 
 // -----------------------------------------------------------------------------
 // Context and script helpers that work on the isolate entered on the current
@@ -34,200 +35,199 @@ use crate::src::debug::debug_interface::{DebugDelegate, DebugDelegate_VTABLE, Se
 /// lifetime.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LocalContext_vtable {
-    pub destroy: unsafe fn(*mut LocalContext),
-    pub delete: unsafe fn(*mut LocalContext),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct LocalContext {
     pub vptr: *const rt::Table,
-    pub context_: Persistent<Context>,
-    pub isolate_: *mut Isolate,
+    pub context: Persistent<Context>,
+    pub isolate: *mut Isolate,
 }
-
-impl rt::Destroy for LocalContext {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut LocalContext) { LocalContext::dtor(this) }
-}
-
-pub static LocalContext_VTABLE: rt::Const<(rt::VTable<LocalContext_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: LocalContext_vtable {
-        destroy: LocalContext::dtor,
-        delete: |p0| unsafe {
-            LocalContext::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
 
 impl LocalContext {
     #[inline]
-    pub unsafe fn ctor_Isolate_ptr(
+    pub unsafe fn construct_with_isolate(
         this: *mut Self,
         isolate: *mut Isolate,
         extensions: *mut ExtensionConfiguration,
         global_template: Local<ObjectTemplate>,
         global_object: Local<Value>,
     ) {
-        (*this).vptr = &raw const LocalContext_VTABLE.0.0.slots as *const rt::Table;
-        (*this).context_ = Persistent::<Context>::new();
-        (*this).isolate_ = isolate;
-        Self::Initialize(this, extensions, global_template, global_object);
+        (*this).vptr = &raw const LOCAL_CONTEXT_VTABLE.0.0.slots as *const rt::Table;
+        (*this).context = Persistent::<Context>::new();
+        (*this).isolate = isolate;
+        Self::initialize(this, extensions, global_template, global_object);
     }
 
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         extensions: *mut ExtensionConfiguration,
         global_template: Local<ObjectTemplate>,
         global_object: Local<Value>,
     ) {
-        Self::ctor_Isolate_ptr(this, Isolate::GetCurrent(), extensions, global_template, global_object);
+        Self::construct_with_isolate(this, Isolate::get_current(), extensions, global_template, global_object);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).vptr = &raw const LocalContext_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).vptr = &raw const LOCAL_CONTEXT_VTABLE.0.0.slots as *const rt::Table;
         {
-            let _scope = rt::scoped(HandleScope::new((*this).isolate_));
-            Context::Exit(Local::<Context>::op_arrow(&Local::<Context>::v8_New_Isolate_ptr_T_4951b(
-                (*this).isolate_,
-                &raw const (*this).context_.base,
+            let _scope = rt::scoped(HandleScope::new((*this).isolate));
+            Context::exit(Local::<Context>::arrow(&Local::<Context>::make_persistent_base(
+                (*this).isolate,
+                &raw const (*this).context.base,
             )));
-            PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
+            PersistentBase::<Context>::reset(&raw mut (*this).context.base);
         }
-        Persistent::<Context>::dtor(&raw mut (*this).context_);
+        Persistent::<Context>::destroy(&raw mut (*this).context);
     }
 
     #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut Context {
-        ValueHelper::HandleAsValue_Persistent_c05f(&raw const (*this).context_)
+    pub unsafe fn arrow(this: *mut Self) -> *mut Context {
+        ValueHelper::handle_as_value_persistent(&raw const (*this).context)
     }
 
     #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
+    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
 
     #[inline]
-    pub unsafe fn i_isolate(this: *const Self) -> *mut crate::src::execution::isolate::Isolate {
-        (*this).isolate_ as *mut crate::src::execution::isolate::Isolate
-    }
+    pub unsafe fn i_isolate(this: *const Self) -> *mut isolate::Isolate { (*this).isolate as *mut isolate::Isolate }
 
     #[inline]
     pub unsafe fn local(this: *const Self) -> Local<Context> {
-        Local::<Context>::v8_New_Isolate_ptr_T_4951b((*this).isolate_, &raw const (*this).context_.base)
+        Local::<Context>::make_persistent_base((*this).isolate, &raw const (*this).context.base)
     }
 
     #[inline]
-    pub unsafe fn Initialize(
+    pub unsafe fn initialize(
         this: *mut Self,
         extensions: *mut ExtensionConfiguration,
         global_template: Local<ObjectTemplate>,
         global_object: Local<Value>,
     ) {
-        let _scope = rt::scoped(HandleScope::new((*this).isolate_));
-        let context = Context::New(
-            (*this).isolate_,
+        let _scope = rt::scoped(HandleScope::new((*this).isolate));
+        let context = Context::make(
+            (*this).isolate,
             extensions,
-            MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
-            MaybeLocal::<Value>::v8_new_T_741_65e77(global_object),
+            MaybeLocal::<ObjectTemplate>::from_local(global_template),
+            MaybeLocal::<Value>::from_local(global_object),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
-            &raw mut (*this).context_.base,
-            (*this).isolate_,
+        PersistentBase::<Context>::reset_with_isolate(
+            &raw mut (*this).context.base,
+            (*this).isolate,
             &raw const context,
         );
-        Context::Enter(Local::<Context>::op_arrow(&raw const context));
+        Context::enter(Local::<Context>::arrow(&raw const context));
     }
 }
 
-#[inline]
-pub unsafe fn v8_num(x: f64) -> Local<Number> { Number::New(Isolate::GetCurrent(), x) }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LocalContextVtable {
+    pub destroy: unsafe fn(*mut LocalContext),
+    pub delete: unsafe fn(*mut LocalContext),
+}
+
+impl rt::Destroy for LocalContext {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut LocalContext) { LocalContext::destroy(this) }
+}
+
+pub static LOCAL_CONTEXT_VTABLE: rt::Const<(rt::VTable<LocalContextVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: LocalContextVtable {
+        destroy: LocalContext::destroy,
+        delete: |p0| unsafe {
+            LocalContext::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+    },
+},));
 
 #[inline]
-pub unsafe fn v8_int(x: i32) -> Local<Integer> { Integer::New(Isolate::GetCurrent(), x) }
+pub unsafe fn v8_num(x: f64) -> Local<Number> { Number::make_f64(Isolate::get_current(), x) }
 
 #[inline]
-pub unsafe fn v8_str(x: *const i8) -> Local<String_> {
-    MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-        Isolate::GetCurrent(),
+pub unsafe fn v8_int(x: i32) -> Local<Integer> { Integer::make(Isolate::get_current(), x) }
+
+#[inline]
+pub unsafe fn v8_str(x: *const i8) -> Local<String> {
+    MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        Isolate::get_current(),
         x,
-        new_string_type::kNormal,
+        NewStringType::Normal,
         -1,
     ))
 }
 
 #[inline]
-pub unsafe fn v8_str_Isolate_ptr(isolate: *mut Isolate, x: *const i8) -> Local<String_> {
-    MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(isolate, x, new_string_type::kNormal, -1))
+pub unsafe fn v8_str_isolate(isolate: *mut Isolate, x: *const i8) -> Local<String> {
+    MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(isolate, x, NewStringType::Normal, -1))
 }
 
 #[inline]
-pub unsafe fn v8_compile(x: Local<String_>) -> Local<Script> {
+pub unsafe fn v8_compile(x: Local<String>) -> Local<Script> {
     let mut result = Local::<Script>::new();
-    rt::check!(
-        MaybeLocal::<Script>::v8_ToLocal_T_const_756_2b9e9(
-            &Script::Compile(
-                Isolate::GetCurrentContext(Isolate::GetCurrent()),
+    check!(
+        MaybeLocal::<Script>::to_local(
+            &Script::compile(
+                Isolate::get_current_context(Isolate::get_current()),
                 x,
                 std::ptr::null_mut::<ScriptOrigin>()
             ),
             &raw mut result
         ),
-        V8_Fatal,
         c"v8::Script::Compile(v8::Isolate::GetCurrent()->GetCurrentContext(), x) .ToLocal(&result)"
     );
     result
 }
 
 #[inline]
-pub unsafe fn CompileWithOrigin(
-    source: Local<String_>,
-    origin_url: Local<String_>,
+pub unsafe fn compile_with_origin(
+    source: Local<String>,
+    origin_url: Local<String>,
     is_shared_cross_origin: bool,
 ) -> Local<Script> {
-    let isolate = Isolate::GetCurrent();
-    rt::local!(origin, ScriptOrigin);
-    ScriptOrigin::ctor(
-        origin,
-        Local::<Value>::new_T_373::<String_>(origin_url),
-        0,
-        0,
-        is_shared_cross_origin,
-        -1,
-        Local::<Value>::new(),
-        false,
-        false,
-        false,
-        Local::<Data>::new(),
+    let isolate = Isolate::get_current();
+    rt::local!(
+        origin = ScriptOrigin::construct(
+            Local::<Value>::from_local(origin_url),
+            0,
+            0,
+            is_shared_cross_origin,
+            -1,
+            Local::<Value>::new(),
+            false,
+            false,
+            false,
+            Local::<Data>::new()
+        )
     );
-    let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-        source,
-        origin,
-        std::ptr::null_mut::<ScriptCompiler_CachedData>(),
-        std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
+    rt::scoped!(
+        ScriptCompilerSource,
+        script_source = ScriptCompilerSource::with_origin(
+            source,
+            origin,
+            std::ptr::null_mut::<CachedData>(),
+            std::ptr::null_mut::<ConsumeCodeCacheTask>()
+        )
     );
-    let _script_source = rt::guard(&raw mut script_source);
-    MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-        Isolate::GetCurrentContext(isolate),
+    MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
+        Isolate::get_current_context(isolate),
         &raw mut script_source,
-        ScriptCompiler::kNoCompileOptions,
-        ScriptCompiler::kNoCacheNoReason,
+        ScriptCompiler::NO_COMPILE_OPTIONS,
+        NoCacheReason::NoCacheNoReason,
     ))
 }
 
 /// Helper functions that compile and run the source.
 #[inline]
-pub unsafe fn CompileRun_Local_Context(context: Local<Context>, source: *const i8) -> MaybeLocal<Value> {
-    Script::Run(
-        Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
+pub unsafe fn compile_run_context(context: Local<Context>, source: *const i8) -> MaybeLocal<Value> {
+    Script::run(
+        Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
             context,
             v8_str(source),
             std::ptr::null_mut::<ScriptOrigin>(),
@@ -237,86 +237,82 @@ pub unsafe fn CompileRun_Local_Context(context: Local<Context>, source: *const i
 }
 
 #[inline]
-pub unsafe fn CompileRunChecked(isolate: *mut Isolate, source: *const i8) -> Local<Value> {
+pub unsafe fn compile_run_checked(isolate: *mut Isolate, source: *const i8) -> Local<Value> {
     let source_string =
-        MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(isolate, source, new_string_type::kNormal, -1));
-    let context = Isolate::GetCurrentContext(isolate);
-    let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
+        MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(isolate, source, NewStringType::Normal, -1));
+    let context = Isolate::get_current_context(isolate);
+    let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
         context,
         source_string,
         std::ptr::null_mut::<ScriptOrigin>(),
     ));
-    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(Local::<Script>::op_arrow(&raw const script), context))
+    MaybeLocal::<Value>::to_local_checked(&mut Script::run(Local::<Script>::arrow(&raw const script), context))
 }
 
-/// Unlike RunJS() in test-utils.h, CompileRun() returns an empty handle instead
+/// Unlike run_js() in test-utils.h, compile_run() returns an empty handle instead
 /// of crashing if the script throws.
 #[inline]
-pub unsafe fn CompileRun_Local_String_(source: Local<String_>) -> Local<Value> {
+pub unsafe fn compile_run(source: Local<String>) -> Local<Value> {
     let mut result = Local::<Value>::new();
-    if MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-        &Script::Run(Local::<Script>::op_arrow(&v8_compile(source)), Isolate::GetCurrentContext(Isolate::GetCurrent())),
+    if MaybeLocal::<Value>::to_local(
+        &Script::run(Local::<Script>::arrow(&v8_compile(source)), Isolate::get_current_context(Isolate::get_current())),
         &raw mut result,
     ) {
         return result;
     }
-    Local::<Value>::new()
+    Local::new()
 }
 
 #[inline]
-pub unsafe fn CompileRun(source: *const i8) -> Local<Value> { CompileRun_Local_String_(v8_str(source)) }
+pub unsafe fn compile_run_str(source: *const i8) -> Local<Value> { compile_run(v8_str(source)) }
 
 #[inline]
-pub unsafe fn ExpectInt32(code: *const i8, expected: i32) {
-    let result = CompileRun(code);
-    rt::check!(Value::IsInt32(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsInt32()");
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+pub unsafe fn expect_int32(code: *const i8, expected: i32) {
+    let result = compile_run_str(code);
+    check!(Value::is_int32(Local::<Value>::arrow(&raw const result)), c"result->IsInt32()");
+    check_eq!(
         expected,
-        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
-            Local::<Value>::op_arrow(&raw const result),
-            Isolate::GetCurrentContext(Isolate::GetCurrent()),
+        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+            Local::<Value>::arrow(&raw const result),
+            Isolate::get_current_context(Isolate::get_current())
         )),
-    );
-    rt::check!(
-        _cmp,
-        V8_Fatal,
         c"expected == result->Int32Value(v8::Isolate::GetCurrent()->GetCurrentContext()) .FromJust()"
     );
 }
 
 #[inline]
-pub unsafe fn ExpectBoolean(code: *const i8, expected: bool) {
-    let result = CompileRun(code);
-    rt::check!(Value::IsBoolean(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsBoolean()");
-    let _cmp = CmpEQImpl_bool_bool(
+pub unsafe fn expect_boolean(code: *const i8, expected: bool) {
+    let result = compile_run_str(code);
+    check!(Value::is_boolean(Local::<Value>::arrow(&raw const result)), c"result->IsBoolean()");
+    check_eq_4!(
         expected,
-        Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), Isolate::GetCurrent()),
+        Value::boolean_value(Local::<Value>::arrow(&raw const result), Isolate::get_current()),
+        c"expected == result->BooleanValue(v8::Isolate::GetCurrent())"
     );
-    rt::check!(_cmp, V8_Fatal, c"expected == result->BooleanValue(v8::Isolate::GetCurrent())");
 }
 
 #[inline]
-pub unsafe fn EnableDebugger(isolate: *mut Isolate) { SetDebugDelegate(isolate, EnableDebugger_dummy_delegate.p()); }
+pub unsafe fn enable_debugger(isolate: *mut Isolate) { set_debug_delegate(isolate, DUMMY_DELEGATE.p()); }
 
-pub static EnableDebugger_dummy_delegate: rt::Global<DebugDelegate> =
-    rt::Global::new(DebugDelegate { vptr: &raw const DebugDelegate_VTABLE.0.0.slots as *const rt::Table });
+pub static DUMMY_DELEGATE: rt::Global<DebugDelegate> =
+    rt::Global::new(DebugDelegate { vptr: &raw const DEBUG_DELEGATE_VTABLE.0.0.slots as *const rt::Table });
 
 #[inline]
-pub unsafe fn DisableDebugger(isolate: *mut Isolate) {
-    SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+pub unsafe fn disable_debugger(isolate: *mut Isolate) {
+    set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
 }
 
 /// Process-wide ArrayBuffer allocator shared by all isolates that tests create
 /// themselves (e.g. in TestWithPlatform-based fixtures).
 #[inline]
-pub unsafe fn DefaultArrayBufferAllocator() -> *mut ArrayBuffer_Allocator {
-    if DefaultArrayBufferAllocator_allocator_guard.begin() {
-        *DefaultArrayBufferAllocator_allocator.p() = ArrayBuffer_Allocator::NewDefaultAllocator();
-        DefaultArrayBufferAllocator_allocator_guard.end();
+pub unsafe fn default_array_buffer_allocator() -> *mut ArrayBufferAllocator {
+    if DEFAULT_ARRAY_BUFFER_ALLOCATOR_ALLOCATOR_GUARD.begin() {
+        *DEFAULT_ARRAY_BUFFER_ALLOCATOR_ALLOCATOR.p() = ArrayBufferAllocator::new_default_allocator();
+        DEFAULT_ARRAY_BUFFER_ALLOCATOR_ALLOCATOR_GUARD.end();
     }
-    *DefaultArrayBufferAllocator_allocator.p()
+    *DEFAULT_ARRAY_BUFFER_ALLOCATOR_ALLOCATOR.p()
 }
 
-pub static DefaultArrayBufferAllocator_allocator: rt::Global<*mut ArrayBuffer_Allocator> = rt::Global::zeroed();
+pub static DEFAULT_ARRAY_BUFFER_ALLOCATOR_ALLOCATOR: rt::Global<*mut ArrayBufferAllocator> = rt::Global::zeroed();
 
-pub static DefaultArrayBufferAllocator_allocator_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static DEFAULT_ARRAY_BUFFER_ALLOCATOR_ALLOCATOR_GUARD: rt::StaticGuard = rt::StaticGuard::new();

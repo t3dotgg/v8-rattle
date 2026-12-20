@@ -29,10 +29,10 @@
 //
 // From third_party/googletest/src/googlemock/include/gmock/gmock-more-matchers.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::lib::unordered_set::unordered_set_string;
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::unordered_set::UnorderedSetString;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    MakePolymorphicMatcher, MatchResultListener, PolymorphicMatcher,
+    MatchResultListener, PolymorphicMatcher, make_polymorphic_matcher_2,
 };
 
 /// Implements the polymorphic IsEmpty matcher, which
@@ -47,35 +47,29 @@ pub struct IsEmptyMatcher {
 impl IsEmptyMatcher {
     /// Matches anything that defines empty() and size().
     #[inline]
-    pub unsafe fn MatchAndExplain_unordered_set_string(
-        self,
-        c: *const unordered_set_string,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        if unordered_set_string::empty(c) {
+    pub unsafe fn match_and_explain(self, c: *const UnorderedSetString, listener: *mut MatchResultListener) -> bool {
+        if UnorderedSetString::empty(c) {
             return true;
         }
-        MatchResultListener::op_shl_usize(
-            MatchResultListener::op_shl::<15>(listener, rt::literal(b"whose size is \0")),
-            &unordered_set_string::__Cr_size_const_25261(c),
+        MatchResultListener::shl::<usize>(
+            MatchResultListener::shl_i8::<15>(listener, rt::literal(b"whose size is \0")),
+            &UnorderedSetString::size(c),
         );
         false
     }
 
     /// Describes what this matcher matches.
     #[inline]
-    pub unsafe fn DescribeTo(self, os: *mut ostream) { op_shl_char_traits_i8_i8_ptr(os, c"is empty".as_ptr()); }
+    pub unsafe fn describe_to(self, os: *mut basic_ostream) { print_str(os, c"is empty".as_ptr()); }
 
     #[inline]
-    pub unsafe fn DescribeNegationTo(self, os: *mut ostream) {
-        op_shl_char_traits_i8_i8_ptr(os, c"isn't empty".as_ptr());
-    }
+    pub unsafe fn describe_negation_to(self, os: *mut basic_ostream) { print_str(os, c"isn't empty".as_ptr()); }
 }
 
 /// Creates a polymorphic matcher that matches an empty container or C-style
 /// string. The container must support both size() and empty(), which all
 /// STL-like containers provide.
 #[inline]
-pub unsafe fn IsEmpty() -> PolymorphicMatcher<IsEmptyMatcher> {
-    MakePolymorphicMatcher::<IsEmptyMatcher>(rt::zeroed!(IsEmptyMatcher))
+pub unsafe fn is_empty() -> PolymorphicMatcher<IsEmptyMatcher> {
+    make_polymorphic_matcher_2::<IsEmptyMatcher>(rt::zeroed!(IsEmptyMatcher))
 }

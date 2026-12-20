@@ -5,72 +5,84 @@
 //
 // From src/heap/cppgc-internal/platform.cc, src/heap/cppgc-internal/platform.h
 
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::cppgc::common::StackStartScope;
 use crate::include::cppgc::platform::Platform;
 use crate::include::v8_platform::{PageAllocator, TracingController};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::string::basic_string;
+use crate::src::base::{logging, page_allocator};
 use crate::src::base::lazy_instance::LeakyObject;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::platform::platform::{Stack, Stack_StackSlot};
+use crate::src::base::logging::{check, check_not_null, v8_fatal};
+use crate::src::base::platform::platform::{Stack, StackSlot};
 use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
 use crate::src::heap::cppgc_internal::caged_heap::CagedHeap;
 use crate::src::heap::cppgc_internal::gc_info_table::GlobalGCInfoTable;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 
-pub static g_page_allocator: rt::Global<*mut PageAllocator> = rt::Global::new(std::ptr::null_mut::<PageAllocator>());
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FatalOutOfMemoryHandler {
+    pub heap: *mut HeapBase,
+    pub custom_handler: Option<unsafe fn(*const basic_string<i8>, usize, *mut HeapBase)>,
+}
 
-pub unsafe fn CreateAllocatorIfNeeded(mut page_allocator: *mut PageAllocator) -> *mut PageAllocator {
+impl FatalOutOfMemoryHandler {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { heap: std::ptr::null_mut::<HeapBase>(), custom_handler: None } }
+
+    #[inline]
+    pub unsafe fn with_heap(heap: *mut HeapBase) -> Self { Self { heap, custom_handler: None } }
+}
+
+pub static G_PAGE_ALLOCATOR: rt::Global<*mut PageAllocator> = rt::Global::new(std::ptr::null_mut::<PageAllocator>());
+
+pub unsafe fn create_allocator_if_needed(mut page_allocator: *mut PageAllocator) -> *mut PageAllocator {
     if page_allocator.is_null() {
-        if CreateAllocatorIfNeeded_default_page_allocator_guard.begin() {
-            LeakyObject::<crate::src::base::page_allocator::PageAllocator>::base_ctor_233_39f90(
-                CreateAllocatorIfNeeded_default_page_allocator.p(),
-            );
-            CreateAllocatorIfNeeded_default_page_allocator_guard.end();
+        if DEFAULT_PAGE_ALLOCATOR_GUARD.begin() {
+            LeakyObject::<page_allocator::PageAllocator>::construct_3(DEFAULT_PAGE_ALLOCATOR.p());
+            DEFAULT_PAGE_ALLOCATOR_GUARD.end();
         }
-        page_allocator = LeakyObject::<crate::src::base::page_allocator::PageAllocator>::base_get_79fc9(
-            CreateAllocatorIfNeeded_default_page_allocator.p(),
-        ) as *mut PageAllocator;
+        page_allocator =
+            LeakyObject::<page_allocator::PageAllocator>::get(DEFAULT_PAGE_ALLOCATOR.p()) as *mut PageAllocator;
     }
     page_allocator
 }
 
-pub static CreateAllocatorIfNeeded_default_page_allocator: rt::Global<
-    LeakyObject<crate::src::base::page_allocator::PageAllocator>,
-> = rt::Global::zeroed();
+pub static DEFAULT_PAGE_ALLOCATOR: rt::Global<LeakyObject<page_allocator::PageAllocator>> = rt::Global::zeroed();
 
-pub static CreateAllocatorIfNeeded_default_page_allocator_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static DEFAULT_PAGE_ALLOCATOR_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub unsafe fn Fatal(reason: *const basic_string<i8>, loc: SourceLocation) {
-    V8_Fatal(c"%s".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(reason)))
+pub unsafe fn fatal(reason: *const basic_string<i8>, loc: SourceLocation) {
+    v8_fatal(c"%s".as_ptr(), rt::va!(<basic_string<i8>>::c_str(reason)))
 }
 
 impl FatalOutOfMemoryHandler {
     pub unsafe fn call(this: *const Self, reason: *const basic_string<i8>, loc: SourceLocation) -> ! {
-        if (*this).custom_handler_.is_some() {
-            rt::known((*this).custom_handler_)(reason, rt::same_bytes(loc), (*this).heap_);
-            rt::fatal!(V8_Fatal, c"Custom out of memory handler should not have returned");
+        if (*this).custom_handler.is_some() {
+            rt::known((*this).custom_handler)(reason, rt::same_bytes(loc), (*this).heap);
+            logging::fatal!(c"Custom out of memory handler should not have returned");
         }
-        V8_Fatal(c"Oilpan: Out of memory (%s)".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(reason)))
+        v8_fatal(c"Oilpan: Out of memory (%s)".as_ptr(), rt::va!(<basic_string<i8>>::c_str(reason)))
     }
 
-    pub unsafe fn SetCustomHandler(
+    pub unsafe fn set_custom_handler(
         this: *mut Self,
         callback: Option<unsafe fn(*const basic_string<i8>, usize, *mut HeapBase)>,
     ) {
-        (*this).custom_handler_ = callback;
+        (*this).custom_handler = callback;
     }
 }
 
 /// Gets the global OOM handler that is not bound to any specific Heap instance.
-pub unsafe fn GetGlobalOOMHandler() -> *mut FatalOutOfMemoryHandler { GetGlobalOOMHandler_oom_handler.p() }
+pub unsafe fn get_global_oom_handler() -> *mut FatalOutOfMemoryHandler { OOM_HANDLER.p() }
 
-pub static GetGlobalOOMHandler_oom_handler: rt::Global<FatalOutOfMemoryHandler> = rt::Global::zeroed();
+pub static OOM_HANDLER: rt::Global<FatalOutOfMemoryHandler> = rt::Global::zeroed();
 
 /// Gets the gobal PageAllocator that is not bound to any specific Heap instance.
-pub unsafe fn GetGlobalPageAllocator() -> *mut PageAllocator {
-    rt::check!(!(*g_page_allocator.p()).is_null(), V8_Fatal, c"(g_page_allocator) != nullptr");
-    *g_page_allocator.p()
+pub unsafe fn get_global_page_allocator() -> *mut PageAllocator {
+    check_not_null!(*G_PAGE_ALLOCATOR.p(), c"(g_page_allocator) != nullptr");
+    *G_PAGE_ALLOCATOR.p()
 }
 
 impl Platform {
@@ -78,68 +90,56 @@ impl Platform {
     /// Returns an instance of a `TracingController`. This must be non-nullptr. The
     /// default implementation returns an empty `TracingController` that consumes
     /// trace data without effect.
-    pub unsafe fn GetTracingController(this: *mut Self) -> *mut TracingController {
-        if Platform_GetTracingController_tracing_controller_guard.begin() {
-            LeakyObject::<TracingController>::base_ctor_233_9b7d5(Platform_GetTracingController_tracing_controller.p());
-            Platform_GetTracingController_tracing_controller_guard.end();
+    pub unsafe fn get_tracing_controller(this: *mut Self) -> *mut TracingController {
+        if TRACING_CONTROLLER_GUARD.begin() {
+            LeakyObject::<TracingController>::construct_2(TRACING_CONTROLLER.p());
+            TRACING_CONTROLLER_GUARD.end();
         }
-        LeakyObject::<TracingController>::base_get_79fc9(Platform_GetTracingController_tracing_controller.p())
+        LeakyObject::<TracingController>::get(TRACING_CONTROLLER.p())
     }
 }
 
-pub static Platform_GetTracingController_tracing_controller: rt::Global<LeakyObject<TracingController>> =
-    rt::Global::zeroed();
+pub static TRACING_CONTROLLER: rt::Global<LeakyObject<TracingController>> = rt::Global::zeroed();
 
-pub static Platform_GetTracingController_tracing_controller_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static TRACING_CONTROLLER_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub unsafe fn IsInitialized() -> bool { !(*g_page_allocator.p()).is_null() }
+pub unsafe fn is_initialized() -> bool { !(*G_PAGE_ALLOCATOR.p()).is_null() }
 
-pub unsafe fn InitializeProcess(page_allocator: *mut PageAllocator, desired_heap_size: usize) {
-    let allocator = CreateAllocatorIfNeeded(page_allocator);
-    rt::check!((*g_page_allocator.p()).is_null(), V8_Fatal, c"!internal::g_page_allocator");
-    SynchronizationPointSupport::Initialize();
-    GlobalGCInfoTable::Initialize(allocator);
-    CagedHeap::InitializeIfNeeded(allocator, desired_heap_size);
-    *g_page_allocator.p() = allocator;
+pub unsafe fn initialize_process(page_allocator: *mut PageAllocator, desired_heap_size: usize) {
+    let allocator = create_allocator_if_needed(page_allocator);
+    check!((*G_PAGE_ALLOCATOR.p()).is_null(), c"!internal::g_page_allocator");
+    SynchronizationPointSupport::initialize();
+    GlobalGCInfoTable::initialize(allocator);
+    CagedHeap::initialize_if_needed(allocator, desired_heap_size);
+    *G_PAGE_ALLOCATOR.p() = allocator;
 }
 
-pub unsafe fn ShutdownProcess() { *g_page_allocator.p() = std::ptr::null_mut::<PageAllocator>(); }
+pub unsafe fn shutdown_process() { *G_PAGE_ALLOCATOR.p() = std::ptr::null_mut::<PageAllocator>(); }
 
 impl StackStartScope {
-    pub unsafe fn ctor(this: *mut Self, stack_start: *mut rt::c_void) {
-        (*this).previous_stack_start_ =
-            Stack::SetCurrentThreadStackStart(Stack_StackSlot::new(stack_start)).to_void_ptr();
-        rt::check!(!stack_start.is_null(), V8_Fatal, c"(stack_start) != nullptr");
+    pub unsafe fn construct(this: *mut Self, stack_start: *mut rt::c_void) {
+        (*this).previous_stack_start = Stack::set_current_thread_stack_start(StackSlot::new(stack_start)).to_void_ptr();
+        check_not_null!(stack_start, c"(stack_start) != nullptr");
         rt::check!(
-            (*this).previous_stack_start_.is_null() || stack_start <= (*this).previous_stack_start_,
-            V8_Fatal,
+            (*this).previous_stack_start.is_null() || stack_start <= (*this).previous_stack_start,
+            v8_fatal,
             c"previous_stack_start_ implies stack_start <= previous_stack_start_"
         );
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn destroy(this: *mut Self) {
         let stack_start =
-            Stack::SetCurrentThreadStackStart(Stack_StackSlot::new((*this).previous_stack_start_)).to_void_ptr();
-        rt::check!(!stack_start.is_null(), V8_Fatal, c"(stack_start) != nullptr");
+            Stack::set_current_thread_stack_start(StackSlot::new((*this).previous_stack_start)).to_void_ptr();
+        check_not_null!(stack_start, c"(stack_start) != nullptr");
         rt::check!(
-            (*this).previous_stack_start_.is_null() || stack_start <= (*this).previous_stack_start_,
-            V8_Fatal,
+            (*this).previous_stack_start.is_null() || stack_start <= (*this).previous_stack_start,
+            v8_fatal,
             c"previous_stack_start_ implies stack_start <= previous_stack_start_"
         );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FatalOutOfMemoryHandler {
-    pub heap_: *mut HeapBase,
-    pub custom_handler_: Option<unsafe fn(*const basic_string<i8>, usize, *mut HeapBase)>,
-}
-
-impl FatalOutOfMemoryHandler {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { heap_: std::ptr::null_mut::<HeapBase>(), custom_handler_: None } }
-
-    #[inline]
-    pub unsafe fn new_HeapBase_ptr(heap: *mut HeapBase) -> Self { Self { heap_: heap, custom_handler_: None } }
+impl Destroy<(), (), (), 0, 0, 0> for StackStartScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { StackStartScope::destroy(this) }
 }

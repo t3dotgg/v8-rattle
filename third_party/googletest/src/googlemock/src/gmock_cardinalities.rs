@@ -29,79 +29,45 @@
 //
 // From third_party/googletest/src/googlemock/src/gmock-cardinalities.cc
 
-use crate::copies::lib::__ostream::basic_ostream::{
-    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
-};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::sstream::stringstream;
+use crate::lib::memory::allocator;
+use crate::lib::ostream::{basic_ostream, print_str, print_string};
+use crate::lib::sstream::basic_stringstream;
 use crate::lib::string::basic_string;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_cardinalities::{
     Cardinality, CardinalityInterface,
 };
-use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::Expect;
+use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::expect;
 use rt::offset_of;
 
 // Google Mock - a framework for writing C++ mock classes.
 //
 // This file implements cardinalities.
 
-/// Implements the Between(m, n) cardinality.
+/// Implements the between(m, n) cardinality.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BetweenCardinalityImpl {
     pub base: CardinalityInterface,
-    pub min_: i32,
-    pub max_: i32,
+    pub min: i32,
+    pub max: i32,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BetweenCardinalityImpl_vtable {
-    pub destroy: unsafe fn(*mut BetweenCardinalityImpl),
-    pub delete: unsafe fn(*mut BetweenCardinalityImpl),
-    pub ConservativeLowerBound: unsafe fn(*const BetweenCardinalityImpl) -> i32,
-    pub ConservativeUpperBound: unsafe fn(*const BetweenCardinalityImpl) -> i32,
-    pub IsSatisfiedByCallCount: unsafe fn(*const BetweenCardinalityImpl, i32) -> bool,
-    pub IsSaturatedByCallCount: unsafe fn(*const BetweenCardinalityImpl, i32) -> bool,
-    pub DescribeTo: unsafe fn(*const BetweenCardinalityImpl, *mut ostream),
-}
-
-pub static BetweenCardinalityImpl_VTABLE: rt::Const<(rt::VTable<BetweenCardinalityImpl_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: BetweenCardinalityImpl_vtable {
-            destroy: BetweenCardinalityImpl::dtor,
-            delete: |p0| unsafe {
-                BetweenCardinalityImpl::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            ConservativeLowerBound: BetweenCardinalityImpl::ConservativeLowerBound,
-            ConservativeUpperBound: BetweenCardinalityImpl::ConservativeUpperBound,
-            IsSatisfiedByCallCount: BetweenCardinalityImpl::IsSatisfiedByCallCount,
-            IsSaturatedByCallCount: BetweenCardinalityImpl::IsSaturatedByCallCount,
-            DescribeTo: BetweenCardinalityImpl::DescribeTo,
-        },
-    },));
 
 impl BetweenCardinalityImpl {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CardinalityInterface::dtor(this as *mut CardinalityInterface); }
+    pub unsafe fn destroy(this: *mut Self) { CardinalityInterface::destroy(this as *mut CardinalityInterface); }
 
     #[inline]
     pub unsafe fn new(min: i32, max: i32) -> Self {
-        let mut this = Self { base: CardinalityInterface::new(), min_: if min >= 0 { min } else { 0 }, max_: 0 };
-        this.base.vptr = &raw const BetweenCardinalityImpl_VTABLE.0.0.slots as *const rt::Table;
-        this.max_ = if max >= this.min_ { max } else { this.min_ };
-        rt::local!(ss, stringstream);
-        stringstream::ctor(ss);
-        let _ss = rt::guard(ss);
+        let mut this = Self { base: CardinalityInterface::new(), min: if min >= 0 { min } else { 0 }, max: 0 };
+        this.base.vptr = &raw const BETWEEN_CARDINALITY_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        this.max = if max >= this.min { max } else { this.min };
+        rt::object!(ss = basic_stringstream::construct());
         if min < 0 {
-            op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            print_str(
+                basic_ostream::shl_i32(
+                    print_str(
+                        print_str(
+                            (ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
                             c"The invocation lower bound must be >= 0, ".as_ptr(),
                         ),
                         c"but is actually ".as_ptr(),
@@ -111,23 +77,23 @@ impl BetweenCardinalityImpl {
                 c".".as_ptr(),
             );
             {
-                rt::temp!(t_1, basic_string<i8>);
-                Expect(
+                rt::temp!(t, basic_string<i8>);
+                expect(
                     false,
                     c"../../third_party/googletest/src/googlemock/src/gmock-cardinalities.cc".as_ptr(),
                     58,
                     {
-                        stringstream::str__const(t_1.p(), ss);
-                        t_1.live()
+                        basic_stringstream::str(t.p(), ss);
+                        t.live()
                     },
                 );
             }
         } else if max < 0 {
-            op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            print_str(
+                basic_ostream::shl_i32(
+                    print_str(
+                        print_str(
+                            (ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
                             c"The invocation upper bound must be >= 0, ".as_ptr(),
                         ),
                         c"but is actually ".as_ptr(),
@@ -137,24 +103,24 @@ impl BetweenCardinalityImpl {
                 c".".as_ptr(),
             );
             {
-                rt::temp!(t_2, basic_string<i8>);
-                Expect(
+                rt::temp!(t, basic_string<i8>);
+                expect(
                     false,
                     c"../../third_party/googletest/src/googlemock/src/gmock-cardinalities.cc".as_ptr(),
                     62,
                     {
-                        stringstream::str__const(t_2.p(), ss);
-                        t_2.live()
+                        basic_stringstream::str(t.p(), ss);
+                        t.live()
                     },
                 );
             }
         } else if min > max {
-            op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_i32(
-                            op_shl_char_traits_i8_i8_ptr(
-                                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            print_str(
+                basic_ostream::shl_i32(
+                    print_str(
+                        basic_ostream::shl_i32(
+                            print_str(
+                                (ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
                                 c"The invocation upper bound (".as_ptr(),
                             ),
                             max,
@@ -166,14 +132,14 @@ impl BetweenCardinalityImpl {
                 c").".as_ptr(),
             );
             {
-                rt::temp!(t_3, basic_string<i8>);
-                Expect(
+                rt::temp!(t, basic_string<i8>);
+                expect(
                     false,
                     c"../../third_party/googletest/src/googlemock/src/gmock-cardinalities.cc".as_ptr(),
                     66,
                     {
-                        stringstream::str__const(t_3.p(), ss);
-                        t_3.live()
+                        basic_stringstream::str(t.p(), ss);
+                        t.live()
                     },
                 );
             }
@@ -184,92 +150,114 @@ impl BetweenCardinalityImpl {
     /// Conservative estimate on the lower/upper bound of the number of
     /// calls allowed.
     #[inline]
-    pub unsafe fn ConservativeLowerBound(this: *const Self) -> i32 { (*this).min_ }
+    pub unsafe fn conservative_lower_bound(this: *const Self) -> i32 { (*this).min }
 
     #[inline]
-    pub unsafe fn ConservativeUpperBound(this: *const Self) -> i32 { (*this).max_ }
+    pub unsafe fn conservative_upper_bound(this: *const Self) -> i32 { (*this).max }
 
     #[inline]
-    pub unsafe fn IsSatisfiedByCallCount(this: *const Self, call_count: i32) -> bool {
-        (*this).min_ <= call_count && call_count <= (*this).max_
+    pub unsafe fn is_satisfied_by_call_count(this: *const Self, call_count: i32) -> bool {
+        (*this).min <= call_count && call_count <= (*this).max
     }
 
     #[inline]
-    pub unsafe fn IsSaturatedByCallCount(this: *const Self, call_count: i32) -> bool { call_count >= (*this).max_ }
+    pub unsafe fn is_saturated_by_call_count(this: *const Self, call_count: i32) -> bool { call_count >= (*this).max }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BetweenCardinalityImplVtable {
+    pub destroy: unsafe fn(*mut BetweenCardinalityImpl),
+    pub delete: unsafe fn(*mut BetweenCardinalityImpl),
+    pub conservative_lower_bound: unsafe fn(*const BetweenCardinalityImpl) -> i32,
+    pub conservative_upper_bound: unsafe fn(*const BetweenCardinalityImpl) -> i32,
+    pub is_satisfied_by_call_count: unsafe fn(*const BetweenCardinalityImpl, i32) -> bool,
+    pub is_saturated_by_call_count: unsafe fn(*const BetweenCardinalityImpl, i32) -> bool,
+    pub describe_to: unsafe fn(*const BetweenCardinalityImpl, *mut basic_ostream),
+}
+
+pub static BETWEEN_CARDINALITY_IMPL_VTABLE: rt::Const<(rt::VTable<BetweenCardinalityImplVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: BetweenCardinalityImplVtable {
+            destroy: BetweenCardinalityImpl::destroy,
+            delete: |p0| unsafe {
+                BetweenCardinalityImpl::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            conservative_lower_bound: BetweenCardinalityImpl::conservative_lower_bound,
+            conservative_upper_bound: BetweenCardinalityImpl::conservative_upper_bound,
+            is_satisfied_by_call_count: BetweenCardinalityImpl::is_satisfied_by_call_count,
+            is_saturated_by_call_count: BetweenCardinalityImpl::is_saturated_by_call_count,
+            describe_to: BetweenCardinalityImpl::describe_to,
+        },
+    },));
 
 /// Formats "n times" in a human-friendly way.
 #[inline]
-pub unsafe fn FormatTimes(ret: *mut basic_string<i8>, n: i32) {
+pub unsafe fn format_times(ret: *mut basic_string<i8>, n: i32) {
     if n == 1 {
-        <basic_string<i8>>::ctor_0(ret, c"once".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::construct_with_s(ret, c"once".as_ptr(), rt::zeroed!(allocator<i8>));
     } else if n == 2 {
-        <basic_string<i8>>::ctor_0(ret, c"twice".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::construct_with_s(ret, c"twice".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     } else {
-        rt::local!(ss, stringstream);
-        stringstream::ctor(ss);
-        let _ss = rt::guard(ss);
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::op_shl_i32((ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, n),
+        rt::object!(ss = basic_stringstream::construct());
+        print_str(
+            basic_ostream::shl_i32(
+                (ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                n,
+            ),
             c" times".as_ptr(),
         );
-        stringstream::str__const(ret, ss);
+        basic_stringstream::str(ret, ss);
         return;
     }
 }
 
 impl BetweenCardinalityImpl {
-    /// Describes the Between(m, n) cardinality in human-friendly text.
-    pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
-        if (*this).min_ == 0 {
-            if (*this).max_ == 0 {
-                op_shl_char_traits_i8_i8_ptr(os, c"never called".as_ptr());
-            } else if (*this).max_ == i32::MAX {
-                op_shl_char_traits_i8_i8_ptr(os, c"called any number of times".as_ptr());
+    /// Describes the between(m, n) cardinality in human-friendly text.
+    pub unsafe fn describe_to(this: *const Self, os: *mut basic_ostream) {
+        if (*this).min == 0 {
+            if (*this).max == 0 {
+                print_str(os, c"never called".as_ptr());
+            } else if (*this).max == i32::MAX {
+                print_str(os, c"called any number of times".as_ptr());
             } else {
                 {
-                    rt::temp!(t_1, basic_string<i8>);
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(os, c"called at most ".as_ptr()),
-                        {
-                            FormatTimes(t_1.p(), (*this).max_);
-                            t_1.live()
-                        },
-                    );
+                    rt::temp!(t, basic_string<i8>);
+                    print_string(print_str(os, c"called at most ".as_ptr()), {
+                        format_times(t.p(), (*this).max);
+                        t.live()
+                    });
                 }
             }
-        } else if (*this).min_ == (*this).max_ {
+        } else if (*this).min == (*this).max {
             {
-                rt::temp!(t_2, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c"called ".as_ptr()), {
-                    FormatTimes(t_2.p(), (*this).min_);
-                    t_2.live()
+                rt::temp!(t, basic_string<i8>);
+                print_string(print_str(os, c"called ".as_ptr()), {
+                    format_times(t.p(), (*this).min);
+                    t.live()
                 });
             }
-        } else if (*this).max_ == i32::MAX {
+        } else if (*this).max == i32::MAX {
             {
-                rt::temp!(t_3, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(os, c"called at least ".as_ptr()),
-                    {
-                        FormatTimes(t_3.p(), (*this).min_);
-                        t_3.live()
-                    },
-                );
+                rt::temp!(t, basic_string<i8>);
+                print_string(print_str(os, c"called at least ".as_ptr()), {
+                    format_times(t.p(), (*this).min);
+                    t.live()
+                });
             }
         } else {
-            // 0 < min_ < max_ < INT_MAX
-            op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_i32(
-                            op_shl_char_traits_i8_i8_ptr(os, c"called between ".as_ptr()),
-                            (*this).min_,
-                        ),
+            // 0 < min < max < INT_MAX
+            print_str(
+                basic_ostream::shl_i32(
+                    print_str(
+                        basic_ostream::shl_i32(print_str(os, c"called between ".as_ptr()), (*this).min),
                         c" and ".as_ptr(),
                     ),
-                    (*this).max_,
+                    (*this).max,
                 ),
                 c" times".as_ptr(),
             );
@@ -280,32 +268,32 @@ impl BetweenCardinalityImpl {
 impl Cardinality {
     /// Describes the given actual call count to an ostream.
     /// Describes the given call count to an ostream.
-    pub unsafe fn DescribeActualCallCountTo(actual_call_count: i32, os: *mut ostream) {
+    pub unsafe fn describe_actual_call_count_to(actual_call_count: i32, os: *mut basic_ostream) {
         if actual_call_count > 0 {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c"called ".as_ptr()), {
-                    FormatTimes(t_1.p(), actual_call_count);
-                    t_1.live()
+                rt::temp!(t, basic_string<i8>);
+                print_string(print_str(os, c"called ".as_ptr()), {
+                    format_times(t.p(), actual_call_count);
+                    t.live()
                 });
             }
         } else {
-            op_shl_char_traits_i8_i8_ptr(os, c"never called".as_ptr());
+            print_str(os, c"never called".as_ptr());
         }
     }
 }
 
-pub unsafe fn AtLeast(n: i32) -> Cardinality { Between(n, i32::MAX) }
+pub unsafe fn at_least(n: i32) -> Cardinality { between(n, i32::MAX) }
 
-pub unsafe fn AtMost(n: i32) -> Cardinality { Between(0, n) }
+pub unsafe fn at_most(n: i32) -> Cardinality { between(0, n) }
 
-pub unsafe fn AnyNumber() -> Cardinality { AtLeast(0) }
+pub unsafe fn any_number() -> Cardinality { at_least(0) }
 
-pub unsafe fn Between(min: i32, max: i32) -> Cardinality {
+pub unsafe fn between(min: i32, max: i32) -> Cardinality {
     Cardinality::new(rt::new_at(
         rt::operator_new(size_of::<BetweenCardinalityImpl>()) as *mut BetweenCardinalityImpl,
         BetweenCardinalityImpl::new(min, max),
     ) as *const CardinalityInterface)
 }
 
-pub unsafe fn Exactly(n: i32) -> Cardinality { Between(n, n) }
+pub unsafe fn exactly(n: i32) -> Cardinality { between(n, n) }

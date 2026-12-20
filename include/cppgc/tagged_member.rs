@@ -4,7 +4,7 @@
 //
 // From include/cppgc/tagged-member.h
 
-use crate::include::cppgc::member::BasicMember_GCed_89ac;
+use crate::include::cppgc::member::BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9;
 use crate::test_::unittests::heap::cppgc::member_unittest::{GCed, TestTag1, TestTag2};
 
 /// The class allows to store a Member along with a single bit tag. It uses
@@ -20,81 +20,85 @@ use crate::test_::unittests::heap::cppgc::member_unittest::{GCed, TestTag1, Test
 ///       m(ParentTag{}, parent);
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TaggedUncompressedMember_GCed_TestTag1_TestTag2 {
-    pub ptr_: BasicMember_GCed_89ac,
+pub struct TaggedUncompressedMember {
+    pub ptr: BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9,
 }
 
-impl TaggedUncompressedMember_GCed_TestTag1_TestTag2 {
-    pub const kTagBit: usize = 1;
+impl TaggedUncompressedMember {
+    pub const TAG_BIT: usize = 1;
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: TestTag1, ptr: *mut GCed) {
-        BasicMember_GCed_89ac::internal_ctor_GCed_ptr_3a504(&raw mut (*this).ptr_, ptr);
+    pub unsafe fn construct(this: *mut Self, p1: TestTag1, ptr: *mut GCed) {
+        BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::construct(&raw mut (*this).ptr, ptr);
     }
 
     #[inline]
-    pub unsafe fn ctor_TestTag2(this: *mut Self, p1: TestTag2, ptr: *mut GCed) {
-        BasicMember_GCed_89ac::internal_ctor_GCed_ptr_3a504(
-            &raw mut (*this).ptr_,
-            (ptr as usize | Self::kTagBit) as *mut GCed,
+    pub unsafe fn construct_test_tag2(this: *mut Self, p1: TestTag2, ptr: *mut GCed) {
+        BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::construct(
+            &raw mut (*this).ptr,
+            (ptr as usize | Self::TAG_BIT) as *mut GCed,
         );
     }
 
     #[inline]
-    pub unsafe fn GetAs_TestTag1(this: *const Self) -> *mut GCed {
-        let raw = BasicMember_GCed_89ac::internal_Get_const_669eb(&raw const (*this).ptr_);
+    pub unsafe fn get_as_test_tag1(this: *const Self) -> *mut GCed {
+        let raw = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::get(&raw const (*this).ptr);
         raw
     }
 
     #[inline]
-    pub unsafe fn GetAs_TestTag2(this: *const Self) -> *mut GCed { Self::GetUntagged(this) }
+    pub unsafe fn get_as_test_tag2(this: *const Self) -> *mut GCed { Self::get_untagged(this) }
 
     #[inline]
-    pub unsafe fn TryGetAs_TestTag1(this: *const Self) -> *mut GCed {
-        let raw = BasicMember_GCed_89ac::internal_Get_const_669eb(&raw const (*this).ptr_);
-        if (raw as usize & Self::kTagBit) != 0 { std::ptr::null_mut::<GCed>() } else { raw }
+    pub unsafe fn try_get_as_test_tag1(this: *const Self) -> *mut GCed {
+        let raw = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::get(&raw const (*this).ptr);
+        if (raw as usize & Self::TAG_BIT) != 0 { std::ptr::null_mut::<GCed>() } else { raw }
     }
 
     #[inline]
-    pub unsafe fn TryGetAs_TestTag2(this: *const Self) -> *mut GCed {
-        let raw = BasicMember_GCed_89ac::internal_Get_const_669eb(&raw const (*this).ptr_);
-        if (raw as usize & Self::kTagBit) != 0 {
-            (raw as usize & !Self::kTagBit) as *mut GCed
+    pub unsafe fn try_get_as_test_tag2(this: *const Self) -> *mut GCed {
+        let raw = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::get(&raw const (*this).ptr);
+        if (raw as usize & Self::TAG_BIT) != 0 {
+            (raw as usize & !Self::TAG_BIT) as *mut GCed
         } else {
             std::ptr::null_mut::<GCed>()
         }
     }
 
     #[inline]
-    pub unsafe fn GetUntagged(this: *const Self) -> *mut GCed {
-        (BasicMember_GCed_89ac::internal_Get_const_669eb(&raw const (*this).ptr_) as usize & !Self::kTagBit)
-            as *mut GCed
+    pub unsafe fn get_untagged(this: *const Self) -> *mut GCed {
+        (BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::get(&raw const (*this).ptr) as usize
+            & !Self::TAG_BIT) as *mut GCed
     }
 
     #[inline]
-    pub unsafe fn SetAs_TestTag1(this: *mut Self, pointee: *mut GCed) {
-        BasicMember_GCed_89ac::internal_op_assign_T_4d667(&raw mut (*this).ptr_, pointee);
+    pub unsafe fn set_as_test_tag1(this: *mut Self, pointee: *mut GCed) {
+        BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::assign_ptr(&raw mut (*this).ptr, pointee);
     }
 
     #[inline]
-    pub unsafe fn SetAs_TestTag2(this: *mut Self, pointee: *mut GCed) {
-        BasicMember_GCed_89ac::internal_op_assign_T_4d667(
-            &raw mut (*this).ptr_,
-            (pointee as usize | Self::kTagBit) as *mut GCed,
+    pub unsafe fn set_as_test_tag2(this: *mut Self, pointee: *mut GCed) {
+        BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::assign_ptr(
+            &raw mut (*this).ptr,
+            (pointee as usize | Self::TAG_BIT) as *mut GCed,
         );
     }
 
     #[inline]
-    pub unsafe fn Is_TestTag1(this: *const Self) -> bool {
-        let tag_set =
-            (BasicMember_GCed_89ac::internal_Get_const_669eb(&raw const (*this).ptr_) as usize & Self::kTagBit) != 0;
+    pub unsafe fn is_test_tag1(this: *const Self) -> bool {
+        let tag_set = (BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::get(&raw const (*this).ptr)
+            as usize
+            & Self::TAG_BIT)
+            != 0;
         !tag_set
     }
 
     #[inline]
-    pub unsafe fn Is_TestTag2(this: *const Self) -> bool {
-        let tag_set =
-            (BasicMember_GCed_89ac::internal_Get_const_669eb(&raw const (*this).ptr_) as usize & Self::kTagBit) != 0;
+    pub unsafe fn is_test_tag2(this: *const Self) -> bool {
+        let tag_set = (BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::get(&raw const (*this).ptr)
+            as usize
+            & Self::TAG_BIT)
+            != 0;
         tag_set
     }
 }

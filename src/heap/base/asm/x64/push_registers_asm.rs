@@ -7,7 +7,7 @@
 use crate::src::heap::base::stack::Stack;
 
 // Push all callee-saved registers to get them on the stack for conservative stack scanning.
-pub unsafe fn PushAllRegistersAndIterateStack(
+pub unsafe fn push_all_registers_and_iterate_stack(
     stack: *mut Stack,
     argument: *mut rt::c_void,
     callback: Option<unsafe fn(*mut Stack, *mut rt::c_void, *const rt::c_void)>,

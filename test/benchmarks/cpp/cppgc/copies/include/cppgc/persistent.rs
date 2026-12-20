@@ -12,76 +12,51 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::test_::benchmarks::cpp::cppgc::binary_trees_perf::TreeNode;
 use crate::test_::benchmarks::cpp::cppgc::trace_perf::Holder;
 
-/// The basic class from which all Persistent classes are generated.
-impl rt::Destroy for BasicPersistent<TreeNode, StrongPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut BasicPersistent<TreeNode, StrongPersistentPolicy>) {
-        BasicPersistent::<TreeNode, StrongPersistentPolicy>::internal_dtor_5e6fd(this)
-    }
-}
-
-impl rt::Destroy for BasicPersistent<Holder, StrongPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut BasicPersistent<Holder, StrongPersistentPolicy>) {
-        BasicPersistent::<Holder, StrongPersistentPolicy>::internal_dtor_5e6fd(this)
-    }
-}
-
 impl BasicPersistent<TreeNode, StrongPersistentPolicy> {
     /// Raw value constructors.
     #[inline]
-    pub unsafe fn ctor_TreeNode_ptr(this: *mut Self, raw: *mut TreeNode, loc: SourceLocation) {
-        *(this as *mut PersistentBase) = PersistentBase::new_void_ptr(raw as *const rt::c_void);
-        (*this).base_KeepLocationPolicy = KeepLocationPolicy::new_SourceLocation(loc);
-        if !Self::IsValid(this) {
+    pub unsafe fn construct_tree_node(this: *mut Self, raw: *mut TreeNode, loc: SourceLocation) {
+        *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
+        (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
+        if !Self::is_valid(this) {
             return;
         }
-        PersistentBase::SetNode(
+        PersistentBase::set_node(
             this as *mut PersistentBase,
-            PersistentRegion::AllocateNode(
-                StrongPersistentPolicy::GetPersistentRegion(PersistentBase::GetValue(this as *const PersistentBase)),
+            PersistentRegion::allocate_node(
+                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 this as *mut rt::c_void,
-                Some(Self::internal_TraceAsRoot_RootVisitor_ref_void_ptr_bb2b4),
+                Some(Self::trace_as_root_tree_node),
             ),
         );
     }
 
     #[inline]
-    pub unsafe fn internal_TraceAsRoot_RootVisitor_ref_void_ptr_bb2b4(
-        root_visitor: *mut RootVisitor,
-        ptr: *const rt::c_void,
-    ) {
-        RootVisitor::Trace_d1be(root_visitor, ptr as *const Self);
+    pub unsafe fn trace_as_root_tree_node(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
+        RootVisitor::trace::<TreeNode>(root_visitor, ptr as *const Self);
     }
 }
 
 impl BasicPersistent<Holder, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn internal_ctor_Holder_ptr_SourceLocation_c1df3(
-        this: *mut Self,
-        raw: *mut Holder,
-        loc: SourceLocation,
-    ) {
-        *(this as *mut PersistentBase) = PersistentBase::new_void_ptr(raw as *const rt::c_void);
-        (*this).base_KeepLocationPolicy = KeepLocationPolicy::new_SourceLocation(loc);
-        if !Self::IsValid(this) {
+    pub unsafe fn construct_holder(this: *mut Self, raw: *mut Holder, loc: SourceLocation) {
+        *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
+        (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
+        if !Self::is_valid(this) {
             return;
         }
-        PersistentBase::SetNode(
+        PersistentBase::set_node(
             this as *mut PersistentBase,
-            PersistentRegion::AllocateNode(
-                StrongPersistentPolicy::GetPersistentRegion(PersistentBase::GetValue(this as *const PersistentBase)),
+            PersistentRegion::allocate_node(
+                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 this as *mut rt::c_void,
-                Some(Self::internal_TraceAsRoot_RootVisitor_ref_void_ptr_a4064),
+                Some(Self::trace_as_root_holder),
             ),
         );
     }
 
     #[inline]
-    pub unsafe fn internal_TraceAsRoot_RootVisitor_ref_void_ptr_a4064(
-        root_visitor: *mut RootVisitor,
-        ptr: *const rt::c_void,
-    ) {
-        RootVisitor::Trace_ecf5(root_visitor, ptr as *const Self);
+    pub unsafe fn trace_as_root_holder(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
+        RootVisitor::trace::<Holder>(root_visitor, ptr as *const Self);
     }
 }

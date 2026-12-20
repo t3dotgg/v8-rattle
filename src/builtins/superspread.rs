@@ -11,13 +11,13 @@ pub struct SuperSpreadArgs {
 }
 
 impl SuperSpreadArgs {
-    pub const kNumExtraArgs: i32 = 4;
+    pub const NUM_EXTRA_ARGS: i32 = 4;
 
-    pub const kReceiverOffsetFromEnd: i32 = Self::kNumExtraArgs;
+    pub const RECEIVER_OFFSET_FROM_END: i32 = Self::NUM_EXTRA_ARGS;
 
-    pub const kTargetOffsetFromEnd: i32 = Self::kNumExtraArgs - 1;
+    pub const TARGET_OFFSET_FROM_END: i32 = Self::NUM_EXTRA_ARGS - 1;
 
-    pub const kArglistOffsetFromEnd: i32 = Self::kNumExtraArgs - 2;
+    pub const ARGLIST_OFFSET_FROM_END: i32 = Self::NUM_EXTRA_ARGS - 2;
 
-    pub const kArglistLengthOffsetFromEnd: i32 = 1;
+    pub const ARGLIST_LENGTH_OFFSET_FROM_END: i32 = 1;
 }

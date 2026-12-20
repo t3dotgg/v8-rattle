@@ -1,6 +1,6 @@
 // From src/gen/intl-wasm/interface-descriptors.inc
 
-use crate::src::codegen::interface_descriptors::{StaticCallInterfaceDescriptor, kMaxTFSBuiltinRegisterParams};
+use crate::src::codegen::interface_descriptors::{MAX_TFS_BUILTIN_REGISTER_PARAMS, StaticCallInterfaceDescriptor};
 
 #[cfg(feature = "cctest")]
 #[repr(C)]
@@ -10,24 +10,31 @@ pub struct FlattenIntoArrayWithMapFnDescriptor {
 }
 
 #[cfg(feature = "cctest")]
-pub type FlattenIntoArrayWithMapFnDescriptor_ParameterIndices = i32;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FlattenIntoArrayWithMapFnDescriptorParameterIndices {
+    __dummy = -1,
+    Target,
+    Source,
+    SourceLength,
+    Start,
+    Depth,
+    Mapfn,
+    ThisArgs,
+    ParameterCount,
+}
+
+#[cfg(feature = "cctest")]
+impl FlattenIntoArrayWithMapFnDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
 #[cfg(feature = "cctest")]
 impl FlattenIntoArrayWithMapFnDescriptor {
-    pub const __dummy: FlattenIntoArrayWithMapFnDescriptor_ParameterIndices = -1;
-    pub const kTarget: FlattenIntoArrayWithMapFnDescriptor_ParameterIndices = 0;
-    pub const kSource: FlattenIntoArrayWithMapFnDescriptor_ParameterIndices = 1;
-    pub const kSourceLength: FlattenIntoArrayWithMapFnDescriptor_ParameterIndices = 2;
-    pub const kStart: FlattenIntoArrayWithMapFnDescriptor_ParameterIndices = 3;
-    pub const kDepth: FlattenIntoArrayWithMapFnDescriptor_ParameterIndices = 4;
-    pub const kMapfn: FlattenIntoArrayWithMapFnDescriptor_ParameterIndices = 5;
-    pub const kThisArgs: FlattenIntoArrayWithMapFnDescriptor_ParameterIndices = 6;
-    pub const kParameterCount: FlattenIntoArrayWithMapFnDescriptor_ParameterIndices = 7;
-    pub const kContext: FlattenIntoArrayWithMapFnDescriptor_ParameterIndices = Self::kParameterCount;
-
     #[inline]
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 
-    pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
+    pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
 #[repr(C)]
@@ -36,15 +43,21 @@ pub struct BigIntAddNoThrowDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntAddNoThrowDescriptor>,
 }
 
-pub type BigIntAddNoThrowDescriptor_ParameterIndices = i32;
-impl BigIntAddNoThrowDescriptor {
-    pub const __dummy: BigIntAddNoThrowDescriptor_ParameterIndices = -1;
-    pub const kX: BigIntAddNoThrowDescriptor_ParameterIndices = 0;
-    pub const kY: BigIntAddNoThrowDescriptor_ParameterIndices = 1;
-    pub const kParameterCount: BigIntAddNoThrowDescriptor_ParameterIndices = 2;
-    pub const kContext: BigIntAddNoThrowDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BigIntAddNoThrowDescriptorParameterIndices {
+    __dummy = -1,
+    X,
+    Y,
+    ParameterCount,
+}
 
-    pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
+impl BigIntAddNoThrowDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl BigIntAddNoThrowDescriptor {
+    pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
 #[repr(C)]
@@ -107,15 +120,21 @@ pub struct BigIntEqualDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntEqualDescriptor>,
 }
 
-pub type BigIntEqualDescriptor_ParameterIndices = i32;
-impl BigIntEqualDescriptor {
-    pub const __dummy: BigIntEqualDescriptor_ParameterIndices = -1;
-    pub const kX: BigIntEqualDescriptor_ParameterIndices = 0;
-    pub const kY: BigIntEqualDescriptor_ParameterIndices = 1;
-    pub const kParameterCount: BigIntEqualDescriptor_ParameterIndices = 2;
-    pub const kContext: BigIntEqualDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BigIntEqualDescriptorParameterIndices {
+    __dummy = -1,
+    X,
+    Y,
+    ParameterCount,
+}
 
-    pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
+impl BigIntEqualDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl BigIntEqualDescriptor {
+    pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
 #[repr(C)]
@@ -136,14 +155,20 @@ pub struct BigIntUnaryMinusDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntUnaryMinusDescriptor>,
 }
 
-pub type BigIntUnaryMinusDescriptor_ParameterIndices = i32;
-impl BigIntUnaryMinusDescriptor {
-    pub const __dummy: BigIntUnaryMinusDescriptor_ParameterIndices = -1;
-    pub const kBigint: BigIntUnaryMinusDescriptor_ParameterIndices = 0;
-    pub const kParameterCount: BigIntUnaryMinusDescriptor_ParameterIndices = 1;
-    pub const kContext: BigIntUnaryMinusDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BigIntUnaryMinusDescriptorParameterIndices {
+    __dummy = -1,
+    Bigint,
+    ParameterCount,
+}
 
-    pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
+impl BigIntUnaryMinusDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl BigIntUnaryMinusDescriptor {
+    pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
 #[repr(C)]
@@ -152,14 +177,20 @@ pub struct ToStringDescriptor {
     pub base: StaticCallInterfaceDescriptor<ToStringDescriptor>,
 }
 
-pub type ToStringDescriptor_ParameterIndices = i32;
-impl ToStringDescriptor {
-    pub const __dummy: ToStringDescriptor_ParameterIndices = -1;
-    pub const kO: ToStringDescriptor_ParameterIndices = 0;
-    pub const kParameterCount: ToStringDescriptor_ParameterIndices = 1;
-    pub const kContext: ToStringDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ToStringDescriptorParameterIndices {
+    __dummy = -1,
+    O,
+    ParameterCount,
+}
 
-    pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
+impl ToStringDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl ToStringDescriptor {
+    pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
 #[repr(C)]
@@ -174,15 +205,21 @@ pub struct FastNewClosureBaselineDescriptor {
     pub base: StaticCallInterfaceDescriptor<FastNewClosureBaselineDescriptor>,
 }
 
-pub type FastNewClosureBaselineDescriptor_ParameterIndices = i32;
-impl FastNewClosureBaselineDescriptor {
-    pub const __dummy: FastNewClosureBaselineDescriptor_ParameterIndices = -1;
-    pub const kSharedFunctionInfo: FastNewClosureBaselineDescriptor_ParameterIndices = 0;
-    pub const kFeedbackCell: FastNewClosureBaselineDescriptor_ParameterIndices = 1;
-    pub const kParameterCount: FastNewClosureBaselineDescriptor_ParameterIndices = 2;
-    pub const kContext: FastNewClosureBaselineDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FastNewClosureBaselineDescriptorParameterIndices {
+    __dummy = -1,
+    SharedFunctionInfo,
+    FeedbackCell,
+    ParameterCount,
+}
 
-    pub const kNoContext: bool = true;
+impl FastNewClosureBaselineDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl FastNewClosureBaselineDescriptor {
+    pub const NO_CONTEXT: bool = true;
 }
 
 #[repr(C)]
@@ -191,15 +228,21 @@ pub struct FastNewFunctionContextEvalDescriptor {
     pub base: StaticCallInterfaceDescriptor<FastNewFunctionContextEvalDescriptor>,
 }
 
-pub type FastNewFunctionContextEvalDescriptor_ParameterIndices = i32;
-impl FastNewFunctionContextEvalDescriptor {
-    pub const __dummy: FastNewFunctionContextEvalDescriptor_ParameterIndices = -1;
-    pub const kScopeInfo: FastNewFunctionContextEvalDescriptor_ParameterIndices = 0;
-    pub const kSlots: FastNewFunctionContextEvalDescriptor_ParameterIndices = 1;
-    pub const kParameterCount: FastNewFunctionContextEvalDescriptor_ParameterIndices = 2;
-    pub const kContext: FastNewFunctionContextEvalDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FastNewFunctionContextEvalDescriptorParameterIndices {
+    __dummy = -1,
+    ScopeInfo,
+    Slots,
+    ParameterCount,
+}
 
-    pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
+impl FastNewFunctionContextEvalDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl FastNewFunctionContextEvalDescriptor {
+    pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
 #[repr(C)]
@@ -208,15 +251,21 @@ pub struct FastNewFunctionContextFunctionDescriptor {
     pub base: StaticCallInterfaceDescriptor<FastNewFunctionContextFunctionDescriptor>,
 }
 
-pub type FastNewFunctionContextFunctionDescriptor_ParameterIndices = i32;
-impl FastNewFunctionContextFunctionDescriptor {
-    pub const __dummy: FastNewFunctionContextFunctionDescriptor_ParameterIndices = -1;
-    pub const kScopeInfo: FastNewFunctionContextFunctionDescriptor_ParameterIndices = 0;
-    pub const kSlots: FastNewFunctionContextFunctionDescriptor_ParameterIndices = 1;
-    pub const kParameterCount: FastNewFunctionContextFunctionDescriptor_ParameterIndices = 2;
-    pub const kContext: FastNewFunctionContextFunctionDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FastNewFunctionContextFunctionDescriptorParameterIndices {
+    __dummy = -1,
+    ScopeInfo,
+    Slots,
+    ParameterCount,
+}
 
-    pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
+impl FastNewFunctionContextFunctionDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl FastNewFunctionContextFunctionDescriptor {
+    pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
 #[repr(C)]
@@ -231,17 +280,23 @@ pub struct CreateRegExpLiteralDescriptor {
     pub base: StaticCallInterfaceDescriptor<CreateRegExpLiteralDescriptor>,
 }
 
-pub type CreateRegExpLiteralDescriptor_ParameterIndices = i32;
-impl CreateRegExpLiteralDescriptor {
-    pub const __dummy: CreateRegExpLiteralDescriptor_ParameterIndices = -1;
-    pub const kMaybeFeedbackVector: CreateRegExpLiteralDescriptor_ParameterIndices = 0;
-    pub const kSlot: CreateRegExpLiteralDescriptor_ParameterIndices = 1;
-    pub const kPattern: CreateRegExpLiteralDescriptor_ParameterIndices = 2;
-    pub const kFlags: CreateRegExpLiteralDescriptor_ParameterIndices = 3;
-    pub const kParameterCount: CreateRegExpLiteralDescriptor_ParameterIndices = 4;
-    pub const kContext: CreateRegExpLiteralDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CreateRegExpLiteralDescriptorParameterIndices {
+    __dummy = -1,
+    MaybeFeedbackVector,
+    Slot,
+    Pattern,
+    Flags,
+    ParameterCount,
+}
 
-    pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
+impl CreateRegExpLiteralDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl CreateRegExpLiteralDescriptor {
+    pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
 #[repr(C)]
@@ -250,17 +305,23 @@ pub struct CreateShallowArrayLiteralDescriptor {
     pub base: StaticCallInterfaceDescriptor<CreateShallowArrayLiteralDescriptor>,
 }
 
-pub type CreateShallowArrayLiteralDescriptor_ParameterIndices = i32;
-impl CreateShallowArrayLiteralDescriptor {
-    pub const __dummy: CreateShallowArrayLiteralDescriptor_ParameterIndices = -1;
-    pub const kMaybeFeedbackVector: CreateShallowArrayLiteralDescriptor_ParameterIndices = 0;
-    pub const kSlot: CreateShallowArrayLiteralDescriptor_ParameterIndices = 1;
-    pub const kConstantElements: CreateShallowArrayLiteralDescriptor_ParameterIndices = 2;
-    pub const kFlags: CreateShallowArrayLiteralDescriptor_ParameterIndices = 3;
-    pub const kParameterCount: CreateShallowArrayLiteralDescriptor_ParameterIndices = 4;
-    pub const kContext: CreateShallowArrayLiteralDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CreateShallowArrayLiteralDescriptorParameterIndices {
+    __dummy = -1,
+    MaybeFeedbackVector,
+    Slot,
+    ConstantElements,
+    Flags,
+    ParameterCount,
+}
 
-    pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
+impl CreateShallowArrayLiteralDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl CreateShallowArrayLiteralDescriptor {
+    pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
 #[repr(C)]
@@ -275,17 +336,23 @@ pub struct CreateShallowObjectLiteralDescriptor {
     pub base: StaticCallInterfaceDescriptor<CreateShallowObjectLiteralDescriptor>,
 }
 
-pub type CreateShallowObjectLiteralDescriptor_ParameterIndices = i32;
-impl CreateShallowObjectLiteralDescriptor {
-    pub const __dummy: CreateShallowObjectLiteralDescriptor_ParameterIndices = -1;
-    pub const kMaybeFeedbackVector: CreateShallowObjectLiteralDescriptor_ParameterIndices = 0;
-    pub const kSlot: CreateShallowObjectLiteralDescriptor_ParameterIndices = 1;
-    pub const kDesc: CreateShallowObjectLiteralDescriptor_ParameterIndices = 2;
-    pub const kFlags: CreateShallowObjectLiteralDescriptor_ParameterIndices = 3;
-    pub const kParameterCount: CreateShallowObjectLiteralDescriptor_ParameterIndices = 4;
-    pub const kContext: CreateShallowObjectLiteralDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CreateShallowObjectLiteralDescriptorParameterIndices {
+    __dummy = -1,
+    MaybeFeedbackVector,
+    Slot,
+    Desc,
+    Flags,
+    ParameterCount,
+}
 
-    pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
+impl CreateShallowObjectLiteralDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl CreateShallowObjectLiteralDescriptor {
+    pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
 #[repr(C)]
@@ -306,12 +373,16 @@ pub struct NumberToStringDescriptor {
     pub base: StaticCallInterfaceDescriptor<NumberToStringDescriptor>,
 }
 
-pub type NumberToStringDescriptor_ParameterIndices = i32;
-impl NumberToStringDescriptor {
-    pub const __dummy: NumberToStringDescriptor_ParameterIndices = -1;
-    pub const kInput: NumberToStringDescriptor_ParameterIndices = 0;
-    pub const kParameterCount: NumberToStringDescriptor_ParameterIndices = 1;
-    pub const kContext: NumberToStringDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum NumberToStringDescriptorParameterIndices {
+    __dummy = -1,
+    Input,
+    ParameterCount,
+}
+
+impl NumberToStringDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
 }
 
 #[repr(C)]
@@ -320,12 +391,16 @@ pub struct SmiToStringDescriptor {
     pub base: StaticCallInterfaceDescriptor<SmiToStringDescriptor>,
 }
 
-pub type SmiToStringDescriptor_ParameterIndices = i32;
-impl SmiToStringDescriptor {
-    pub const __dummy: SmiToStringDescriptor_ParameterIndices = -1;
-    pub const kInput: SmiToStringDescriptor_ParameterIndices = 0;
-    pub const kParameterCount: SmiToStringDescriptor_ParameterIndices = 1;
-    pub const kContext: SmiToStringDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SmiToStringDescriptorParameterIndices {
+    __dummy = -1,
+    Input,
+    ParameterCount,
+}
+
+impl SmiToStringDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
 }
 
 #[repr(C)]
@@ -334,12 +409,16 @@ pub struct Int32ToStringDescriptor {
     pub base: StaticCallInterfaceDescriptor<Int32ToStringDescriptor>,
 }
 
-pub type Int32ToStringDescriptor_ParameterIndices = i32;
-impl Int32ToStringDescriptor {
-    pub const __dummy: Int32ToStringDescriptor_ParameterIndices = -1;
-    pub const kInput: Int32ToStringDescriptor_ParameterIndices = 0;
-    pub const kParameterCount: Int32ToStringDescriptor_ParameterIndices = 1;
-    pub const kContext: Int32ToStringDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Int32ToStringDescriptorParameterIndices {
+    __dummy = -1,
+    Input,
+    ParameterCount,
+}
+
+impl Int32ToStringDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
 }
 
 #[repr(C)]
@@ -349,7 +428,7 @@ pub struct ToBooleanDescriptor {
 }
 
 impl ToBooleanDescriptor {
-    pub const kNoContext: bool = true;
+    pub const NO_CONTEXT: bool = true;
 }
 
 #[repr(C)]
@@ -359,7 +438,7 @@ pub struct ToBooleanForBaselineJumpDescriptor {
 }
 
 impl ToBooleanForBaselineJumpDescriptor {
-    pub const kNoContext: bool = true;
+    pub const NO_CONTEXT: bool = true;
 }
 
 #[repr(C)]
@@ -368,14 +447,20 @@ pub struct ToNameDescriptor {
     pub base: StaticCallInterfaceDescriptor<ToNameDescriptor>,
 }
 
-pub type ToNameDescriptor_ParameterIndices = i32;
-impl ToNameDescriptor {
-    pub const __dummy: ToNameDescriptor_ParameterIndices = -1;
-    pub const kInput: ToNameDescriptor_ParameterIndices = 0;
-    pub const kParameterCount: ToNameDescriptor_ParameterIndices = 1;
-    pub const kContext: ToNameDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ToNameDescriptorParameterIndices {
+    __dummy = -1,
+    Input,
+    ParameterCount,
+}
 
-    pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
+impl ToNameDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl ToNameDescriptor {
+    pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
 #[repr(C)]
@@ -384,14 +469,20 @@ pub struct ToObjectDescriptor {
     pub base: StaticCallInterfaceDescriptor<ToObjectDescriptor>,
 }
 
-pub type ToObjectDescriptor_ParameterIndices = i32;
-impl ToObjectDescriptor {
-    pub const __dummy: ToObjectDescriptor_ParameterIndices = -1;
-    pub const kInput: ToObjectDescriptor_ParameterIndices = 0;
-    pub const kParameterCount: ToObjectDescriptor_ParameterIndices = 1;
-    pub const kContext: ToObjectDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ToObjectDescriptorParameterIndices {
+    __dummy = -1,
+    Input,
+    ParameterCount,
+}
 
-    pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
+impl ToObjectDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl ToObjectDescriptor {
+    pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
 #[repr(C)]
@@ -406,17 +497,23 @@ pub struct GetTemplateObjectDescriptor {
     pub base: StaticCallInterfaceDescriptor<GetTemplateObjectDescriptor>,
 }
 
-pub type GetTemplateObjectDescriptor_ParameterIndices = i32;
-impl GetTemplateObjectDescriptor {
-    pub const __dummy: GetTemplateObjectDescriptor_ParameterIndices = -1;
-    pub const kShared: GetTemplateObjectDescriptor_ParameterIndices = 0;
-    pub const kDescription: GetTemplateObjectDescriptor_ParameterIndices = 1;
-    pub const kSlot: GetTemplateObjectDescriptor_ParameterIndices = 2;
-    pub const kMaybeFeedbackVector: GetTemplateObjectDescriptor_ParameterIndices = 3;
-    pub const kParameterCount: GetTemplateObjectDescriptor_ParameterIndices = 4;
-    pub const kContext: GetTemplateObjectDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum GetTemplateObjectDescriptorParameterIndices {
+    __dummy = -1,
+    Shared,
+    Description,
+    Slot,
+    MaybeFeedbackVector,
+    ParameterCount,
+}
 
-    pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
+impl GetTemplateObjectDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl GetTemplateObjectDescriptor {
+    pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
 #[repr(C)]
@@ -425,19 +522,25 @@ pub struct ForInNextDescriptor {
     pub base: StaticCallInterfaceDescriptor<ForInNextDescriptor>,
 }
 
-pub type ForInNextDescriptor_ParameterIndices = i32;
-impl ForInNextDescriptor {
-    pub const __dummy: ForInNextDescriptor_ParameterIndices = -1;
-    pub const kSlot: ForInNextDescriptor_ParameterIndices = 0;
-    pub const kReceiver: ForInNextDescriptor_ParameterIndices = 1;
-    pub const kCacheArray: ForInNextDescriptor_ParameterIndices = 2;
-    pub const kCacheType: ForInNextDescriptor_ParameterIndices = 3;
-    pub const kCacheIndex: ForInNextDescriptor_ParameterIndices = 4;
-    pub const kFeedbackVector: ForInNextDescriptor_ParameterIndices = 5;
-    pub const kParameterCount: ForInNextDescriptor_ParameterIndices = 6;
-    pub const kContext: ForInNextDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ForInNextDescriptorParameterIndices {
+    __dummy = -1,
+    Slot,
+    Receiver,
+    CacheArray,
+    CacheType,
+    CacheIndex,
+    FeedbackVector,
+    ParameterCount,
+}
 
-    pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
+impl ForInNextDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl ForInNextDescriptor {
+    pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
 #[repr(C)]
@@ -447,7 +550,7 @@ pub struct GetImportMetaObjectBaselineDescriptor {
 }
 
 impl GetImportMetaObjectBaselineDescriptor {
-    pub const kNoContext: bool = true;
+    pub const NO_CONTEXT: bool = true;
 }
 
 #[repr(C)]
@@ -456,17 +559,23 @@ pub struct GetIteratorWithFeedbackDescriptor {
     pub base: StaticCallInterfaceDescriptor<GetIteratorWithFeedbackDescriptor>,
 }
 
-pub type GetIteratorWithFeedbackDescriptor_ParameterIndices = i32;
-impl GetIteratorWithFeedbackDescriptor {
-    pub const __dummy: GetIteratorWithFeedbackDescriptor_ParameterIndices = -1;
-    pub const kReceiver: GetIteratorWithFeedbackDescriptor_ParameterIndices = 0;
-    pub const kLoadSlot: GetIteratorWithFeedbackDescriptor_ParameterIndices = 1;
-    pub const kCallSlot: GetIteratorWithFeedbackDescriptor_ParameterIndices = 2;
-    pub const kMaybeFeedbackVector: GetIteratorWithFeedbackDescriptor_ParameterIndices = 3;
-    pub const kParameterCount: GetIteratorWithFeedbackDescriptor_ParameterIndices = 4;
-    pub const kContext: GetIteratorWithFeedbackDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum GetIteratorWithFeedbackDescriptorParameterIndices {
+    __dummy = -1,
+    Receiver,
+    LoadSlot,
+    CallSlot,
+    MaybeFeedbackVector,
+    ParameterCount,
+}
 
-    pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
+impl GetIteratorWithFeedbackDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl GetIteratorWithFeedbackDescriptor {
+    pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
 #[repr(C)]
@@ -476,7 +585,7 @@ pub struct GetIteratorBaselineDescriptor {
 }
 
 impl GetIteratorBaselineDescriptor {
-    pub const kNoContext: bool = true;
+    pub const NO_CONTEXT: bool = true;
 }
 
 #[repr(C)]
@@ -486,7 +595,7 @@ pub struct CreateAsyncFromSyncIteratorBaselineDescriptor {
 }
 
 impl CreateAsyncFromSyncIteratorBaselineDescriptor {
-    pub const kNoContext: bool = true;
+    pub const NO_CONTEXT: bool = true;
 }
 
 #[repr(C)]
@@ -507,14 +616,20 @@ pub struct FulfillPromiseDescriptor {
     pub base: StaticCallInterfaceDescriptor<FulfillPromiseDescriptor>,
 }
 
-pub type FulfillPromiseDescriptor_ParameterIndices = i32;
-impl FulfillPromiseDescriptor {
-    pub const __dummy: FulfillPromiseDescriptor_ParameterIndices = -1;
-    pub const kPromise: FulfillPromiseDescriptor_ParameterIndices = 0;
-    pub const kValue: FulfillPromiseDescriptor_ParameterIndices = 1;
-    pub const kParameterCount: FulfillPromiseDescriptor_ParameterIndices = 2;
-    pub const kContext: FulfillPromiseDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FulfillPromiseDescriptorParameterIndices {
+    __dummy = -1,
+    Promise,
+    Value,
+    ParameterCount,
+}
 
+impl FulfillPromiseDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl FulfillPromiseDescriptor {
     #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
@@ -539,14 +654,18 @@ pub struct NewSloppyArgumentsElementsDescriptor {
     pub base: StaticCallInterfaceDescriptor<NewSloppyArgumentsElementsDescriptor>,
 }
 
-pub type NewSloppyArgumentsElementsDescriptor_ParameterIndices = i32;
-impl NewSloppyArgumentsElementsDescriptor {
-    pub const __dummy: NewSloppyArgumentsElementsDescriptor_ParameterIndices = -1;
-    pub const kFrame: NewSloppyArgumentsElementsDescriptor_ParameterIndices = 0;
-    pub const kFormalParameterCount: NewSloppyArgumentsElementsDescriptor_ParameterIndices = 1;
-    pub const kArgumentCount: NewSloppyArgumentsElementsDescriptor_ParameterIndices = 2;
-    pub const kParameterCount: NewSloppyArgumentsElementsDescriptor_ParameterIndices = 3;
-    pub const kContext: NewSloppyArgumentsElementsDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum NewSloppyArgumentsElementsDescriptorParameterIndices {
+    __dummy = -1,
+    Frame,
+    FormalParameterCount,
+    ArgumentCount,
+    ParameterCount,
+}
+
+impl NewSloppyArgumentsElementsDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
 }
 
 #[repr(C)]
@@ -586,7 +705,7 @@ pub struct LoadFromContextCellDescriptor {
 }
 
 impl LoadFromContextCellDescriptor {
-    pub const kNoContext: bool = true;
+    pub const NO_CONTEXT: bool = true;
 }
 
 #[repr(C)]
@@ -596,7 +715,7 @@ pub struct StoreCurrentContextElementBaselineDescriptor {
 }
 
 impl StoreCurrentContextElementBaselineDescriptor {
-    pub const kNoContext: bool = true;
+    pub const NO_CONTEXT: bool = true;
 }
 
 #[repr(C)]
@@ -606,7 +725,7 @@ pub struct StoreContextElementBaselineDescriptor {
 }
 
 impl StoreContextElementBaselineDescriptor {
-    pub const kNoContext: bool = true;
+    pub const NO_CONTEXT: bool = true;
 }
 
 #[repr(C)]
@@ -615,14 +734,18 @@ pub struct DetachContextCellDescriptor {
     pub base: StaticCallInterfaceDescriptor<DetachContextCellDescriptor>,
 }
 
-pub type DetachContextCellDescriptor_ParameterIndices = i32;
-impl DetachContextCellDescriptor {
-    pub const __dummy: DetachContextCellDescriptor_ParameterIndices = -1;
-    pub const kTheContext: DetachContextCellDescriptor_ParameterIndices = 0;
-    pub const kNewValue: DetachContextCellDescriptor_ParameterIndices = 1;
-    pub const kI: DetachContextCellDescriptor_ParameterIndices = 2;
-    pub const kParameterCount: DetachContextCellDescriptor_ParameterIndices = 3;
-    pub const kContext: DetachContextCellDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum DetachContextCellDescriptorParameterIndices {
+    __dummy = -1,
+    TheContext,
+    NewValue,
+    I,
+    ParameterCount,
+}
+
+impl DetachContextCellDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
 }
 
 #[repr(C)]
@@ -659,6 +782,15 @@ impl WasmTaggedNonSmiToInt32Descriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
+pub trait New: Sized {
+    unsafe fn new() -> Self;
+}
+
+impl New for WasmTaggedNonSmiToInt32Descriptor {
+    #[inline(always)]
+    unsafe fn new() -> Self { WasmTaggedNonSmiToInt32Descriptor::new() }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmTaggedToFloat64Descriptor {
@@ -668,6 +800,11 @@ pub struct WasmTaggedToFloat64Descriptor {
 impl WasmTaggedToFloat64Descriptor {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
+}
+
+impl New for WasmTaggedToFloat64Descriptor {
+    #[inline(always)]
+    unsafe fn new() -> Self { WasmTaggedToFloat64Descriptor::new() }
 }
 
 #[repr(C)]
@@ -687,6 +824,11 @@ impl WasmInternalFunctionCreateExternalDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
+impl New for WasmInternalFunctionCreateExternalDescriptor {
+    #[inline(always)]
+    unsafe fn new() -> Self { WasmInternalFunctionCreateExternalDescriptor::new() }
+}
+
 #[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -700,18 +842,24 @@ pub struct WasmRethrowExplicitContextDescriptor {
     pub base: StaticCallInterfaceDescriptor<WasmRethrowExplicitContextDescriptor>,
 }
 
-pub type WasmRethrowExplicitContextDescriptor_ParameterIndices = i32;
-impl WasmRethrowExplicitContextDescriptor {
-    pub const __dummy: WasmRethrowExplicitContextDescriptor_ParameterIndices = -1;
-    pub const kException: WasmRethrowExplicitContextDescriptor_ParameterIndices = 0;
-    pub const kExplicitContext: WasmRethrowExplicitContextDescriptor_ParameterIndices = 1;
-    pub const kParameterCount: WasmRethrowExplicitContextDescriptor_ParameterIndices = 2;
-    pub const kContext: WasmRethrowExplicitContextDescriptor_ParameterIndices = Self::kParameterCount;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum WasmRethrowExplicitContextDescriptorParameterIndices {
+    __dummy = -1,
+    Exception,
+    ExplicitContext,
+    ParameterCount,
+}
 
+impl WasmRethrowExplicitContextDescriptorParameterIndices {
+    pub const Context: Self = Self::ParameterCount;
+}
+
+impl WasmRethrowExplicitContextDescriptor {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 
-    pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
+    pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
 #[repr(C)]
@@ -763,4 +911,9 @@ pub struct WasmAllocateJSArrayDescriptor {
 impl WasmAllocateJSArrayDescriptor {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
+}
+
+impl New for WasmAllocateJSArrayDescriptor {
+    #[inline(always)]
+    unsafe fn new() -> Self { WasmAllocateJSArrayDescriptor::new() }
 }

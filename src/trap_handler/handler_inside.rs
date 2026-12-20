@@ -4,10 +4,9 @@
 //
 // From src/trap-handler/handler-inside.cc
 
-use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
-use crate::lib::__atomic::memory_order::memory_order_relaxed;
+use crate::lib::atomic::{AtomicBaseUsize, MEMORY_ORDER_RELAXED};
 use crate::src::trap_handler::handler_shared::{
-    gCodeObjects, gCoveredMemoryRecordsHead, gNumCodeObjects, gRecoveredTrapCount,
+    G_CODE_OBJECTS, G_COVERED_MEMORY_RECORDS_HEAD, G_NUM_CODE_OBJECTS, G_RECOVERED_TRAP_COUNT,
 };
 use crate::src::trap_handler::trap_handler::TrappingInstructionData;
 use crate::src::trap_handler::trap_handler_internal::{CodeProtectionInfo, CoveredMemoryRecordsLock, MetadataLock};
@@ -36,7 +35,7 @@ use crate::src::trap_handler::trap_handler_internal::{CodeProtectionInfo, Covere
 
 /// This function contains the platform independent portions of fault
 /// classification.
-pub unsafe fn IsFaultAddressCovered(fault_addr: usize) -> bool {
+pub unsafe fn is_fault_address_covered(fault_addr: usize) -> bool {
     // TODO(eholk): broad code range check
 
     // Taking locks in the trap handler is risky because a fault in the trap
@@ -45,13 +44,11 @@ pub unsafe fn IsFaultAddressCovered(fault_addr: usize) -> bool {
     // only be taken when the guard is active on the current thread (the lock
     // constructor ensures this), in which case the trap handler will bail out
     // before trying to take the lock.
-    rt::local!(lock_holder, MetadataLock);
-    MetadataLock::ctor(lock_holder);
-    let _lock_holder = rt::guard(lock_holder);
+    rt::object!(lock_holder = MetadataLock::construct());
     let mut i: usize = 0;
-    while i < *gNumCodeObjects.p() {
+    while i < *G_NUM_CODE_OBJECTS.p() {
         'next: {
-            let data = (*(*gCodeObjects.p()).add(i)).code_info as *const CodeProtectionInfo;
+            let data = (*(*G_CODE_OBJECTS.p()).add(i)).code_info as *const CodeProtectionInfo;
             if data.is_null() {
                 break 'next;
             }
@@ -68,14 +65,14 @@ pub unsafe fn IsFaultAddressCovered(fault_addr: usize) -> bool {
                         == offset
                     {
                         // Hurray again, we found the actual instruction.
-                        <__Cr___atomic_base_65f19<usize>>::store(
-                            &raw mut (*gRecoveredTrapCount.p()).base.base,
-                            <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
-                                &raw const (*gRecoveredTrapCount.p()).base.base,
-                                memory_order_relaxed,
+                        AtomicBaseUsize::store(
+                            &raw mut (*G_RECOVERED_TRAP_COUNT.p()).base.base,
+                            AtomicBaseUsize::load(
+                                &raw const (*G_RECOVERED_TRAP_COUNT.p()).base.base,
+                                MEMORY_ORDER_RELAXED,
                             )
                             .wrapping_add(1),
-                            memory_order_relaxed,
+                            MEMORY_ORDER_RELAXED,
                         );
                         return true;
                     }
@@ -88,13 +85,11 @@ pub unsafe fn IsFaultAddressCovered(fault_addr: usize) -> bool {
     false
 }
 
-pub unsafe fn IsAccessedMemoryCovered(addr: usize) -> bool {
-    rt::local!(lock_holder, CoveredMemoryRecordsLock);
-    CoveredMemoryRecordsLock::ctor(lock_holder);
-    let _lock_holder = rt::guard(lock_holder);
+pub unsafe fn is_accessed_memory_covered(addr: usize) -> bool {
+    rt::object!(lock_holder = CoveredMemoryRecordsLock::construct());
     // Check if the access is inside any registered memory (including its
     // guard regions).
-    let mut current = *gCoveredMemoryRecordsHead.p();
+    let mut current = *G_COVERED_MEMORY_RECORDS_HEAD.p();
     while !current.is_null() {
         if addr >= (*current).base && addr < (*current).base.wrapping_add((*current).size) {
             return true;

@@ -4,13 +4,23 @@
 //
 // From src/objects/cell-inl.h, src/objects/cell.h
 
-use crate::src::common::globals::{RelaxedLoadTag, kRelaxedLoad};
+use crate::src::common::globals::{HeapObjectReferenceType, RELAXED_LOAD, RelaxedLoadTag};
+use crate::src::objects::arguments;
+use crate::src::objects::api_callbacks::Construct;
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
 use crate::src::objects::objects::WriteBarrierMode;
-use crate::src::objects::tagged::{Tagged_ClearedWeakValue, Tagged_MaybeObject, Tagged_Object, Tagged_Smi};
+use crate::src::objects::oddball::Undefined;
+use crate::src::objects::tagged::{TaggedClearedWeakValue, TaggedMaybeObject, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::MaybeObject;
+use crate::src::objects::union::UnionHeapObject;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Cell {
+    pub base: HeapObject,
+    pub maybe_value: TaggedMember<UnionHeapObject>,
+}
 
 impl Cell {
     // Include the non-inl header before the rest of the headers.
@@ -18,46 +28,63 @@ impl Cell {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness) {
-        HeapObject::ctor(this as *mut HeapObject, AllocationWitness::roots(witness).cell_map());
-        <TaggedMember<MaybeObject>>::internal_ctor_Undefined_Tagged_ReadOnly_Undefined_77_64d2b(
-            &raw mut (*this).maybe_value_,
+    pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness) {
+        HeapObject::construct(this as *mut HeapObject, AllocationWitness::roots(witness).cell_map());
+        <TaggedMember<UnionHeapObject>>::construct_from_read_only::<Undefined, TaggedMaybeObject>(
+            &raw mut (*this).maybe_value,
             AllocationWitness::roots(witness).undefined_value(),
         );
     }
+}
 
+impl Construct for Cell {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness) { Cell::construct(this, witness) }
+}
+
+impl Cell {
     #[inline]
-    pub unsafe fn ctor_Tagged_Smi(this: *mut Self, witness: *const AllocationWitness, value: Tagged_Smi) {
-        HeapObject::ctor(this as *mut HeapObject, AllocationWitness::roots(witness).cell_map());
-        <TaggedMember<MaybeObject>>::internal_ctor_Tagged_Smi_a7638(&raw mut (*this).maybe_value_, value);
+    pub unsafe fn construct_with_value(this: *mut Self, witness: *const AllocationWitness, value: TaggedSmi) {
+        HeapObject::construct(this as *mut HeapObject, AllocationWitness::roots(witness).cell_map());
+        <TaggedMember<UnionHeapObject>>::construct::<TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>(
+            &raw mut (*this).maybe_value,
+            value,
+        );
     }
+}
 
+impl arguments::Construct<TaggedSmi> for Cell {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, value: TaggedSmi) {
+        Cell::construct_with_value(this, witness, value)
+    }
+}
+
+impl Cell {
     #[cfg(feature = "builtins")]
     #[inline]
-    pub unsafe fn ctor_Tagged_ClearedWeakValue(
+    pub unsafe fn construct_with_value_cleared_weak_value(
         this: *mut Self,
         witness: *const AllocationWitness,
-        value: Tagged_ClearedWeakValue,
+        value: TaggedClearedWeakValue,
     ) {
-        HeapObject::ctor(this as *mut HeapObject, AllocationWitness::roots(witness).cell_map());
-        <TaggedMember<MaybeObject>>::ctor_Tagged_ClearedWeakValue(&raw mut (*this).maybe_value_, value);
+        HeapObject::construct(this as *mut HeapObject, AllocationWitness::roots(witness).cell_map());
+        <TaggedMember<UnionHeapObject>>::construct_from_cleared_weak_value(&raw mut (*this).maybe_value, value);
     }
 
     /// [maybe_value]: field containing a possibly weak reference to an object.
     #[inline]
-    pub unsafe fn maybe_value(this: *const Self) -> Tagged_MaybeObject {
-        (*this).maybe_value_.internal_load_const_41185()
+    pub unsafe fn maybe_value(this: *const Self) -> TaggedMaybeObject { (*this).maybe_value.load_4() }
+
+    #[inline]
+    pub unsafe fn maybe_value_with_relaxed_load_tag(this: *const Self, p1: RelaxedLoadTag) -> TaggedMaybeObject {
+        <TaggedMember<UnionHeapObject>>::relaxed_load::<TaggedMaybeObject>(&raw const (*this).maybe_value)
     }
 
     #[inline]
-    pub unsafe fn maybe_value_RelaxedLoadTag(this: *const Self, p1: RelaxedLoadTag) -> Tagged_MaybeObject {
-        <TaggedMember<MaybeObject>>::internal_Relaxed_Load_const_40835(&raw const (*this).maybe_value_)
-    }
-
-    #[inline]
-    pub unsafe fn set_maybe_value(this: *mut Self, value: Tagged_MaybeObject, mode: WriteBarrierMode) {
-        <TaggedMember<MaybeObject>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_2bccf(
-            &raw mut (*this).maybe_value_,
+    pub unsafe fn set_maybe_value(this: *mut Self, value: TaggedMaybeObject, mode: WriteBarrierMode) {
+        <TaggedMember<UnionHeapObject>>::store_heap_object_ptr_3(
+            &raw mut (*this).maybe_value,
             this as *mut HeapObject,
             value,
             mode,
@@ -67,26 +94,19 @@ impl Cell {
     /// These strong accessors are for the cases when a Cell is known to contain
     /// only Objects.
     #[inline]
-    pub unsafe fn value(this: *const Self) -> Tagged_Object {
+    pub unsafe fn value(this: *const Self) -> TaggedObject {
         let v = Self::maybe_value(this);
-        v.base.GetHeapObjectOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
+        v.base.get_heap_object_or_smi()
     }
 
     #[inline]
-    pub unsafe fn value_RelaxedLoadTag(this: *const Self, p1: RelaxedLoadTag) -> Tagged_Object {
-        let v = Self::maybe_value_RelaxedLoadTag(this, kRelaxedLoad);
-        v.base.GetHeapObjectOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
+    pub unsafe fn value_with_relaxed_load_tag(this: *const Self, p1: RelaxedLoadTag) -> TaggedObject {
+        let v = Self::maybe_value_with_relaxed_load_tag(this, RELAXED_LOAD);
+        v.base.get_heap_object_or_smi()
     }
 
     #[inline]
-    pub unsafe fn set_value(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        Self::set_maybe_value(this, Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(value), mode);
+    pub unsafe fn set_value(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
+        Self::set_maybe_value(this, TaggedMaybeObject::from_tagged_object(value), mode);
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Cell {
-    pub base: HeapObject,
-    pub maybe_value_: TaggedMember<MaybeObject>,
 }

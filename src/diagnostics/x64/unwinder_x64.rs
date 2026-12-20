@@ -6,4 +6,4 @@
 
 use crate::include::v8_unwinder::RegisterState;
 
-pub unsafe fn GetCalleeSavedRegistersFromEntryFrame(fp: *mut rt::c_void, register_state: *mut RegisterState) {}
+pub unsafe fn get_callee_saved_registers_from_entry_frame(fp: *mut rt::c_void, register_state: *mut RegisterState) {}

@@ -16,36 +16,36 @@ use crate::src::zone::zone::Zone;
 #[derive(Clone, Copy)]
 pub struct GraphAndBuilders {
     /// Prefixed with main_ to avoid naming conflicts.
-    pub main_graph_: *mut TFGraph,
-    pub main_common_: CommonOperatorBuilder,
-    pub main_machine_: MachineOperatorBuilder,
-    pub main_simplified_: SimplifiedOperatorBuilder,
+    pub main_graph: *mut TFGraph,
+    pub main_common: CommonOperatorBuilder,
+    pub main_machine: MachineOperatorBuilder,
+    pub main_simplified: SimplifiedOperatorBuilder,
 }
 
 impl GraphAndBuilders {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
-        (*this).main_graph_ = Zone::New_TFGraph(zone, zone);
-        CommonOperatorBuilder::ctor(&raw mut (*this).main_common_, zone);
-        MachineOperatorBuilder::ctor(
-            &raw mut (*this).main_machine_,
+    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
+        (*this).main_graph = Zone::make_zone::<TFGraph>(zone, zone);
+        CommonOperatorBuilder::construct(&raw mut (*this).main_common, zone);
+        MachineOperatorBuilder::construct(
+            &raw mut (*this).main_machine,
             zone,
             MachineType::PointerRepresentation(),
-            InstructionSelector::SupportedMachineOperatorFlags(),
-            InstructionSelector::AlignmentRequirements(),
+            InstructionSelector::supported_machine_operator_flags(),
+            InstructionSelector::alignment_requirements(),
         );
-        SimplifiedOperatorBuilder::ctor(&raw mut (*this).main_simplified_, zone);
+        SimplifiedOperatorBuilder::construct(&raw mut (*this).main_simplified, zone);
     }
 
     #[inline]
-    pub unsafe fn graph(this: *const Self) -> *mut TFGraph { (*this).main_graph_ }
+    pub unsafe fn graph(this: *const Self) -> *mut TFGraph { (*this).main_graph }
 
     #[inline]
     pub unsafe fn zone(this: *const Self) -> *mut Zone { TFGraph::zone(Self::graph(this)) }
 
     #[inline]
-    pub unsafe fn common(this: *mut Self) -> *mut CommonOperatorBuilder { &raw mut (*this).main_common_ }
+    pub unsafe fn common(this: *mut Self) -> *mut CommonOperatorBuilder { &raw mut (*this).main_common }
 
     #[inline]
-    pub unsafe fn machine(this: *mut Self) -> *mut MachineOperatorBuilder { &raw mut (*this).main_machine_ }
+    pub unsafe fn machine(this: *mut Self) -> *mut MachineOperatorBuilder { &raw mut (*this).main_machine }
 }

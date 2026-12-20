@@ -4,72 +4,358 @@
 //
 // From src/objects/debug-objects-inl.h, src/objects/debug-objects.cc, src/objects/debug-objects.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
+use crate::lib::memory::UniquePtrI8Array;
+use crate::lib::optional::optional;
+use crate::lib::ostream::{basic_ostream, print_str};
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::ast::ast_source_ranges::SourceRange;
 use crate::src::base::bit_field::{
-    BitField_bool_0_1, BitField_bool_1_1, BitField_bool_2_1, BitField_bool_3_1, BitField_bool_4_1, BitField_bool_5_1,
-    BitField_bool_6_1, BitField_i32_0_2, BitField_i32_4_20, base_kShift_148a0, base_kShift_185f4, base_kShift_1b599,
-    base_kShift_26d4c, base_kShift_41d33, base_kShift_aba77, base_kShift_e82a8,
+    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_5,
+    BIT_FIELD_SHIFT_6, BitFieldBool0U32, BitFieldBool1U32, BitFieldBool2U32, BitFieldBool3U32, BitFieldBool4U32,
+    BitFieldBool5U32, BitFieldBool6U32, BitFieldI32_0_2, BitFieldI32_4_20,
 };
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{
-    AcquireLoadTag, AllocationHint, RelaxedLoadTag, RelaxedStoreTag, ReleaseStoreTag, allocation_type, kAcquireLoad,
-    kObjectAlignmentMask, kRelaxedLoad, kRelaxedStore,
+    ACQUIRE_LOAD, AcquireLoadTag, AllocationHint, AllocationType, OBJECT_ALIGNMENT_MASK, RELAXED_LOAD, RELAXED_STORE,
+    RelaxedLoadTag, RelaxedStoreTag, ReleaseStoreTag,
 };
-use crate::src::copies::lib::__memory::unique_ptr::op_eq_i8_array_default_delete_i8_array;
+use crate::src::copies::lib::memory::eq_i8;
+use crate::src::copies::lib::ostream::endl;
 use crate::src::debug::debug_evaluate::DebugEvaluate;
-use crate::src::debug::debug_frames::{RedirectActiveFunctions, redirect_active_functions_mode};
+use crate::src::debug::debug_frames::{RedirectActiveFunctions, RedirectActiveFunctionsMode};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::v8threads::{ThreadManager, ThreadVisitor};
-use crate::src::handles::handles::{DirectHandle, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
+use crate::src::handles::handles::{DirectHandle, direct_handle_tagged};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::arguments;
 use crate::src::objects::abstract_code::AbstractCode;
+use crate::src::objects::api_callbacks::New;
 use crate::src::objects::bit_field_group::BitFieldGroup;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::casting::{
-    internal_Cast_T_SourceLocation_520_31341, internal_Cast_T_SourceLocation_520_7b03b,
-    internal_Cast_T_SourceLocation_520_9973d, internal_Cast_T_SourceLocation_520_cef79,
-    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
-    internal_TrustedCast_T_SourceLocation_390_44d53,
-};
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
+use crate::src::objects::casting::{cast, trusted_cast};
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::ByteArray;
 use crate::src::objects::heap_object::{
-    AllocationWitness, HeapObject, IsFixedArray, IsFixedArray_Tagged_HeapObject, IsScript_Tagged_HeapObject,
-    IsSharedFunctionInfo_Tagged_HeapObject,
+    AllocationWitness, HeapObject, is_fixed_array, is_fixed_array_heap_object, is_script_heap_object,
+    is_shared_function_info_heap_object,
 };
-use crate::src::objects::objects::{Object, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::oddball::Undefined;
-use crate::src::objects::oddball_predicates::{IsUndefined, IsUndefined_Tagged_HeapObject};
+use crate::src::objects::oddball_predicates::{is_undefined, is_undefined_object};
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String_;
+use crate::src::objects::string::String;
 use crate::src::objects::struct_::Struct;
 use crate::src::objects::tagged::{
-    Tagged_Object, Tagged_Union_CoverageInfo_Undefined, Tagged_Union_SharedFunctionInfo_Script,
-    Tagged_Union_Smi_BytecodeArray, internal_Tagged_351e1, internal_Tagged_c3d49,
+    Tagged, TaggedCoverageInfo, TaggedHeapObject, TaggedObject, TaggedSharedFunctionInfoScript,
+    TaggedSmiUnionBytecodeArray, TaggedUnion,
 };
 use crate::src::objects::tagged_field::{
-    SmiBitFieldMember, TaggedMember, TaggedMember_923b, TaggedMember_Union_CoverageInfo_Undefined,
-    TaggedMember_Union_SharedFunctionInfo_Script,
+    SmiBitFieldMember, TaggedMember, TaggedMemberCoverageInfo, TaggedMemberSharedFunctionInfoScript,
+    TaggedMemberSmiBytecodeArray,
 };
 use crate::src::objects::trusted_object::ExposedTrustedObject;
-use crate::src::objects::union::{
-    JSAny, Union_FixedArray_BreakPoint_Undefined, Union_Smi_FixedArray_bcbc, internal_Union_e13b5,
-};
+use crate::src::objects::union::{Union, UnionBreakPoint, UnionFixedArraySmiHeapNumber, UnionHeapNumberBigInt};
 use crate::src::roots::roots::ReadOnlyRoots;
-use crate::src::wasm::wasm_limits::kV8MaxWasmModuleSize;
+use crate::src::wasm::wasm_limits::V8_MAX_WASM_MODULE_SIZE;
 use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DebugInfo {
+    pub base: ExposedTrustedObject,
+    pub shared: TaggedMember<SharedFunctionInfo>,
+    pub debugger_hints: SmiBitFieldMember<DebuggerHints>,
+    pub break_points: TaggedMember<FixedArray>,
+    pub flags: SmiBitFieldMember<DebugInfoFlags>,
+    pub coverage_info: TaggedMemberCoverageInfo,
+    pub original_bytecode_array: TaggedMemberSmiBytecodeArray,
+    pub debug_bytecode_array: TaggedMemberSmiBytecodeArray,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DebugInfoFlags {
+    pub base: BitFieldGroup<DebugInfoFlags, u32>,
+}
+
+impl DebugInfoFlags {
+    #[inline]
+    pub unsafe fn has_break_info(self) -> bool {
+        self.base.get::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, 0, 0, 0>()
+    }
+
+    #[inline]
+    pub unsafe fn with_has_break_info(self, value: bool) -> Self {
+        self.base.with::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn prepared_for_debug_execution(self) -> bool {
+        self.base.get::<bool, 1, 1, { BitFieldBool1U32::MASK_BOOL }, 0, 0, 0>()
+    }
+
+    #[inline]
+    pub unsafe fn with_prepared_for_debug_execution(self, value: bool) -> Self {
+        self.base.with::<bool, 1, 1, { BitFieldBool1U32::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn has_coverage_info(self) -> bool {
+        self.base.get::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, 0, 0, 0>()
+    }
+
+    #[inline]
+    pub unsafe fn with_has_coverage_info(self, value: bool) -> Self {
+        self.base.with::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn break_at_entry(self) -> bool {
+        self.base.get::<bool, 3, 1, { BitFieldBool3U32::MASK_BOOL }, 0, 0, 0>()
+    }
+
+    #[inline]
+    pub unsafe fn with_break_at_entry(self, value: bool) -> Self {
+        self.base.with::<bool, 3, 1, { BitFieldBool3U32::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn can_break_at_entry(self) -> bool {
+        self.base.get::<bool, 4, 1, { BitFieldBool4U32::MASK_BOOL }, 0, 0, 0>()
+    }
+
+    #[inline]
+    pub unsafe fn with_can_break_at_entry(self, value: bool) -> Self {
+        self.base.with::<bool, 4, 1, { BitFieldBool4U32::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn debug_execution_mode(self) -> bool {
+        self.base.get::<bool, 5, 1, { BitFieldBool5U32::MASK_BOOL }, 0, 0, 0>()
+    }
+
+    #[inline]
+    pub unsafe fn with_debug_execution_mode(self, value: bool) -> Self {
+        self.base.with::<bool, 5, 1, { BitFieldBool5U32::MASK_BOOL }, { BIT_FIELD_SHIFT_5 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn deoptimized_for_break_info(self) -> bool {
+        self.base.get::<bool, 6, 1, { BitFieldBool6U32::MASK_BOOL }, 0, 0, 0>()
+    }
+
+    #[inline]
+    pub unsafe fn with_deoptimized_for_break_info(self, value: bool) -> Self {
+        self.base.with::<bool, 6, 1, { BitFieldBool6U32::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0, 0, 0>(value)
+    }
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum DebugInfoFlag {
+    None = 0,
+    HasBreakInfo,
+    PreparedForDebugExecution,
+    HasCoverageInfo = 4,
+    BreakAtEntry = 8,
+    CanBreakAtEntry = 16,
+    DebugExecutionMode = 32,
+    DeoptimizedForBreakInfo = 64,
+}
+
+// --- Debug execution ---
+// -----------------------
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ExecutionMode {
+    Breakpoints = 0,
+    SideEffects = 32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SideEffectState {
+    NotComputed = 0,
+    HasSideEffects = 1,
+    RequiresRuntimeChecks = 2,
+    HasNoSideEffect = 3,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DebuggerHints {
+    pub base: BitFieldGroup<DebuggerHints, u32>,
+}
+
+impl DebugInfoFlags {
+    #[inline]
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+}
+
+impl SideEffectState {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn side_effect_state(number: u32) -> Self {
+        if !matches!(number, 0..=3) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl DebuggerHints {
+    #[inline]
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+}
+
+impl DebugInfo {
+    pub const NO_DEBUGGING_ID: i32 = 0;
+
+    pub const ESTIMATED_NOF_BREAK_POINTS_IN_FUNCTION: i32 = 4;
+}
+
+impl New<u32> for DebugInfoFlags {
+    #[inline(always)]
+    unsafe fn new(p1: u32) -> Self { DebugInfoFlags::new(p1) }
+}
+
+impl New<u32> for DebuggerHints {
+    #[inline(always)]
+    unsafe fn new(p1: u32) -> Self { DebuggerHints::new(p1) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BreakPointInfo {
+    pub base: Struct,
+    pub source_position: TaggedMember<Smi>,
+    pub break_points: TaggedMember<UnionBreakPoint>,
+}
+
+/// Layout of a single slot within CoverageInfo.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CoverageInfoSlot {
+    pub start_source_position: i32,
+    pub end_source_position: i32,
+    pub block_count: i32,
+    pub padding: i32,
+}
+
+const _: () = assert!(size_of::<CoverageInfoSlot>() == 16);
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CoverageInfo {
+    pub base: HeapObject,
+    pub slot_count: i32,
+    pub flexible_array_member_data: [CoverageInfoSlot; 0],
+}
+
+impl CoverageInfo {
+    #[inline]
+    pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
+
+    #[inline]
+    pub unsafe fn slots_const(this: *const Self) -> *const [CoverageInfoSlot; 0] {
+        &raw const (*this).flexible_array_member_data
+    }
+
+    #[inline]
+    pub unsafe fn slots(this: *mut Self) -> *mut [CoverageInfoSlot; 0] { &raw mut (*this).flexible_array_member_data }
+
+    /// Computes the size for a CoverageInfo instance of a given length.
+    #[inline]
+    pub unsafe fn size_for(slot_count: i32) -> i32 {
+        ((Self::offset_of_data_start() as isize)
+            .wrapping_add((slot_count as isize).wrapping_mul(size_of::<CoverageInfoSlot>() as isize))
+            .wrapping_add(OBJECT_ALIGNMENT_MASK)
+            & !OBJECT_ALIGNMENT_MASK) as i32
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BreakPoint {
+    pub base: Struct,
+    pub id: TaggedMember<Smi>,
+    pub condition: TaggedMember<String>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StackFrameInfo {
+    pub base: Struct,
+    pub shared_or_script: TaggedMemberSharedFunctionInfoScript,
+    pub function_name: TaggedMember<String>,
+    pub flags: SmiBitFieldMember<StackFrameInfoFlags>,
+    pub bytecode_offset_or_source_position: TaggedMember<Smi>,
+}
+// Wasm wire byte offsets are 0-indexed instruction positions within a module
+// buffer of max size V8_MAX_WASM_MODULE_SIZE (1 GiB). The maximum possible
+// offset is V8_MAX_WASM_MODULE_SIZE - 1, which fits exactly within a signed
+// 31-bit Smi.
+const _: () = assert!(V8_MAX_WASM_MODULE_SIZE - 1 <= Smi::MAX_VALUE as usize);
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StackFrameInfoFlags {
+    pub base: BitFieldGroup<StackFrameInfoFlags, u32>,
+}
+
+impl StackFrameInfoFlags {
+    #[inline]
+    pub unsafe fn is_constructor(self) -> bool {
+        self.base.get::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, 0, 0, 0>()
+    }
+
+    #[inline]
+    pub unsafe fn with_is_constructor(self, value: bool) -> Self {
+        self.base.with::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn from_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+
+    #[inline]
+    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::new() } }
+}
+
+impl New<u32> for StackFrameInfoFlags {
+    #[inline(always)]
+    unsafe fn new(p1: u32) -> Self { StackFrameInfoFlags::from_u32(p1) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StackTraceInfo {
+    pub base: Struct,
+    pub id: TaggedMember<Smi>,
+    pub frames: TaggedMember<FixedArray>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ErrorStackData {
+    pub base: Struct,
+    pub raw_data_for_call_site_infos_or_formatted_stack: TaggedMember<UnionFixedArraySmiHeapNumber>,
+    pub stack_trace: TaggedMember<StackTraceInfo>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DebugScriptScopeInfo {
+    pub base: Struct,
+    pub numeric_data: TaggedMember<ByteArray>,
+    pub string_table: TaggedMember<FixedArray>,
+}
 
 impl BreakPointInfo {
     // Include the non-inl header before the rest of the headers.
@@ -77,37 +363,35 @@ impl BreakPointInfo {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, source_position: i32) {
-        Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).break_point_info_map());
-        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(
-            &raw mut (*this).source_position_,
-            Smi::FromInt(source_position),
-        );
-        <TaggedMember<Union_FixedArray_BreakPoint_Undefined>>::internal_ctor_T_77_b5e59::<Undefined>(
-            &raw mut (*this).break_points_,
+    pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, source_position: i32) {
+        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).break_point_info_map());
+        <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).source_position, Smi::from_int(source_position));
+        <TaggedMember<UnionBreakPoint>>::construct_from_read_only::<Undefined, TaggedUnion<UnionBreakPoint>>(
+            &raw mut (*this).break_points,
             AllocationWitness::roots(witness).undefined_value(),
         );
     }
+}
 
+impl arguments::Construct<i32> for BreakPointInfo {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, source_position: i32) {
+        BreakPointInfo::construct(this, witness, source_position)
+    }
+}
+
+impl BreakPointInfo {
     /// Accessors
     #[inline]
-    pub unsafe fn source_position(this: *const Self) -> i32 {
-        (*this).source_position_.internal_load_const_f32e3().value()
-    }
+    pub unsafe fn source_position(this: *const Self) -> i32 { (*this).source_position.load_smi().value() }
 
     #[inline]
-    pub unsafe fn break_points(this: *const Self) -> internal_Tagged_351e1<Union_FixedArray_BreakPoint_Undefined> {
-        (*this).break_points_.internal_load_const_f543d()
-    }
+    pub unsafe fn break_points(this: *const Self) -> TaggedUnion<UnionBreakPoint> { (*this).break_points.load_2() }
 
     #[inline]
-    pub unsafe fn set_break_points(
-        this: *mut Self,
-        value: internal_Tagged_351e1<Union_FixedArray_BreakPoint_Undefined>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<Union_FixedArray_BreakPoint_Undefined>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
-            &raw mut (*this).break_points_,
+    pub unsafe fn set_break_points(this: *mut Self, value: TaggedUnion<UnionBreakPoint>, mode: WriteBarrierMode) {
+        <TaggedMember<UnionBreakPoint>>::store_heap_object_ptr(
+            &raw mut (*this).break_points,
             &raw mut (*this).base.base,
             value,
             mode,
@@ -115,47 +399,47 @@ impl BreakPointInfo {
     }
 }
 
+pub trait Construct_2<T, U>: Sized {
+    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, id: T, condition: Tagged<U>);
+}
+
 impl BreakPoint {
     #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        id: i32,
-        condition: internal_Tagged_c3d49<String_>,
-    ) {
-        Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).break_point_map());
-        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).id_, Smi::FromInt(id));
-        <TaggedMember<String_>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).condition_,
+    pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, id: i32, condition: Tagged<String>) {
+        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).break_point_map());
+        <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).id, Smi::from_int(id));
+        <TaggedMember<String>>::construct_with_witness::<Tagged<String>>(
+            &raw mut (*this).condition,
             witness,
             condition,
         );
     }
+}
 
+impl Construct_2<i32, String> for BreakPoint {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, id: i32, condition: Tagged<String>) {
+        BreakPoint::construct(this, witness, id, condition)
+    }
+}
+
+impl BreakPoint {
     /// Accessors
     #[inline]
-    pub unsafe fn id(this: *const Self) -> i32 { (*this).id_.internal_load_const_f32e3().value() }
+    pub unsafe fn id(this: *const Self) -> i32 { (*this).id.load_smi().value() }
 
     #[inline]
-    pub unsafe fn condition(this: *const Self) -> internal_Tagged_c3d49<String_> {
-        (*this).condition_.internal_load_const_2c95f()
-    }
+    pub unsafe fn condition(this: *const Self) -> Tagged<String> { (*this).condition.load() }
 }
 
 impl DebugInfo {
     #[inline]
-    pub unsafe fn shared(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
-        (*this).shared_.internal_load_const_2c95f()
-    }
+    pub unsafe fn shared(this: *const Self) -> Tagged<SharedFunctionInfo> { (*this).shared.load() }
 
     #[inline]
-    pub unsafe fn set_shared(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<SharedFunctionInfo>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<SharedFunctionInfo>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
-            &raw mut (*this).shared_,
+    pub unsafe fn set_shared(this: *mut Self, value: Tagged<SharedFunctionInfo>, mode: WriteBarrierMode) {
+        <TaggedMember<SharedFunctionInfo>>::store(
+            &raw mut (*this).shared,
             &raw mut (*this).base.base.base,
             value,
             mode,
@@ -163,24 +447,38 @@ impl DebugInfo {
     }
 
     #[inline]
-    pub unsafe fn debugger_hints(this: *const Self) -> DebugInfo_DebuggerHints {
-        (*this).debugger_hints_.internal_load_const_1cfe8()
+    pub unsafe fn debugger_hints(this: *const Self) -> DebuggerHints { (*this).debugger_hints.load() }
+
+    #[inline]
+    pub unsafe fn set_debugger_hints(this: *mut Self, value: DebuggerHints) {
+        SmiBitFieldMember::<DebuggerHints>::store(&raw mut (*this).debugger_hints, value);
     }
 
     #[inline]
-    pub unsafe fn set_debugger_hints(this: *mut Self, value: DebugInfo_DebuggerHints) {
-        SmiBitFieldMember::<DebugInfo_DebuggerHints>::store_DebuggerHints(&raw mut (*this).debugger_hints_, value);
+    pub unsafe fn break_points(this: *const Self) -> Tagged<FixedArray> { (*this).break_points.load() }
+
+    #[inline]
+    pub unsafe fn set_break_points(this: *mut Self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
+        <TaggedMember<FixedArray>>::store(&raw mut (*this).break_points, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
-    pub unsafe fn break_points(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
-        (*this).break_points_.internal_load_const_2c95f()
+    pub unsafe fn flags(this: *const Self, p1: RelaxedLoadTag) -> DebugInfoFlags {
+        SmiBitFieldMember::<DebugInfoFlags>::relaxed_load(&raw const (*this).flags)
     }
 
     #[inline]
-    pub unsafe fn set_break_points(this: *mut Self, value: internal_Tagged_c3d49<FixedArray>, mode: WriteBarrierMode) {
-        <TaggedMember<FixedArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
-            &raw mut (*this).break_points_,
+    pub unsafe fn set_flags(this: *mut Self, value: DebugInfoFlags, p2: RelaxedStoreTag) {
+        SmiBitFieldMember::<DebugInfoFlags>::relaxed_store(&raw mut (*this).flags, value);
+    }
+
+    #[inline]
+    pub unsafe fn coverage_info(this: *const Self) -> TaggedCoverageInfo { (*this).coverage_info.load_2() }
+
+    #[inline]
+    pub unsafe fn set_coverage_info(this: *mut Self, value: TaggedCoverageInfo, mode: WriteBarrierMode) {
+        TaggedMemberCoverageInfo::store_heap_object_ptr(
+            &raw mut (*this).coverage_info,
             &raw mut (*this).base.base.base,
             value,
             mode,
@@ -188,130 +486,104 @@ impl DebugInfo {
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self, p1: RelaxedLoadTag) -> DebugInfo_Flags {
-        SmiBitFieldMember::<DebugInfo_Flags>::internal_Relaxed_Load_const_fb775(&raw const (*this).flags_)
-    }
-
-    #[inline]
-    pub unsafe fn set_flags(this: *mut Self, value: DebugInfo_Flags, p2: RelaxedStoreTag) {
-        SmiBitFieldMember::<DebugInfo_Flags>::internal_Relaxed_Store_Flags_2a399(&raw mut (*this).flags_, value);
-    }
-
-    #[inline]
-    pub unsafe fn coverage_info(this: *const Self) -> Tagged_Union_CoverageInfo_Undefined {
-        (*this).coverage_info_.internal_load_const_f543d()
-    }
-
-    #[inline]
-    pub unsafe fn set_coverage_info(
-        this: *mut Self,
-        value: Tagged_Union_CoverageInfo_Undefined,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_Union_CoverageInfo_Undefined::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
-            &raw mut (*this).coverage_info_,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn original_bytecode_array(
-        this: *const Self,
-        p1: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<BytecodeArray> {
-        internal_TrustedCast_T_SourceLocation_390_44d53::<BytecodeArray, BytecodeArray>(
-            TaggedMember_923b::internal_Acquire_Load_const_25723(&raw const (*this).original_bytecode_array_),
-            SourceLocation::CurrentIfDebug(),
+    pub unsafe fn original_bytecode_array(this: *const Self, p1: AcquireLoadTag) -> Tagged<BytecodeArray> {
+        trusted_cast::<TaggedSmiUnionBytecodeArray, Tagged<BytecodeArray>, BytecodeArray, Union<Smi, BytecodeArray>>(
+            TaggedMemberSmiBytecodeArray::acquire_load::<TaggedSmiUnionBytecodeArray>(
+                &raw const (*this).original_bytecode_array,
+            ),
         )
     }
 
     #[inline]
     pub unsafe fn set_original_bytecode_array(
         this: *mut Self,
-        value: internal_Tagged_c3d49<BytecodeArray>,
+        value: Tagged<BytecodeArray>,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_923b::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_ba59f(
-            &raw mut (*this).original_bytecode_array_,
+        TaggedMemberSmiBytecodeArray::release_store::<TaggedSmiUnionBytecodeArray>(
+            &raw mut (*this).original_bytecode_array,
             &raw mut (*this).base.base.base,
-            Tagged_Union_Smi_BytecodeArray::internal_new_T_674_97d97::<BytecodeArray>(value),
+            TaggedSmiUnionBytecodeArray::from_tagged::<BytecodeArray>(value),
             mode,
         );
     }
 
     #[inline]
     pub unsafe fn clear_original_bytecode_array(this: *mut Self) {
-        TaggedMember_923b::store_Tagged_Union_Smi_BytecodeArray(
-            &raw mut (*this).original_bytecode_array_,
+        TaggedMemberSmiBytecodeArray::store_heap_object_ptr_2(
+            &raw mut (*this).original_bytecode_array,
             &raw mut (*this).base.base.base,
-            Tagged_Union_Smi_BytecodeArray::internal_new_Tagged_Smi_674_36c61(Smi::zero()),
-            SKIP_WRITE_BARRIER,
+            TaggedSmiUnionBytecodeArray::from_tagged_smi(Smi::zero()),
+            WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
     }
 
     #[inline]
-    pub unsafe fn debug_bytecode_array(this: *const Self) -> internal_Tagged_c3d49<BytecodeArray> {
-        internal_TrustedCast_T_SourceLocation_390_44d53::<BytecodeArray, BytecodeArray>(
-            (*this).debug_bytecode_array_.internal_load_const_323bb(),
-            SourceLocation::CurrentIfDebug(),
+    pub unsafe fn debug_bytecode_array(this: *const Self) -> Tagged<BytecodeArray> {
+        trusted_cast::<TaggedSmiUnionBytecodeArray, Tagged<BytecodeArray>, BytecodeArray, Union<Smi, BytecodeArray>>(
+            (*this).debug_bytecode_array.load_3(),
         )
     }
 
     #[inline]
-    pub unsafe fn debug_bytecode_array_AcquireLoadTag(
+    pub unsafe fn debug_bytecode_array_with_acquire_load_tag(
         this: *const Self,
         p1: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<BytecodeArray> {
-        internal_TrustedCast_T_SourceLocation_390_44d53::<BytecodeArray, BytecodeArray>(
-            TaggedMember_923b::internal_Acquire_Load_const_25723(&raw const (*this).debug_bytecode_array_),
-            SourceLocation::CurrentIfDebug(),
+    ) -> Tagged<BytecodeArray> {
+        trusted_cast::<TaggedSmiUnionBytecodeArray, Tagged<BytecodeArray>, BytecodeArray, Union<Smi, BytecodeArray>>(
+            TaggedMemberSmiBytecodeArray::acquire_load::<TaggedSmiUnionBytecodeArray>(
+                &raw const (*this).debug_bytecode_array,
+            ),
         )
     }
 
     #[inline]
     pub unsafe fn set_debug_bytecode_array(
         this: *mut Self,
-        value: internal_Tagged_c3d49<BytecodeArray>,
+        value: Tagged<BytecodeArray>,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_923b::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_ba59f(
-            &raw mut (*this).debug_bytecode_array_,
+        TaggedMemberSmiBytecodeArray::release_store::<TaggedSmiUnionBytecodeArray>(
+            &raw mut (*this).debug_bytecode_array,
             &raw mut (*this).base.base.base,
-            Tagged_Union_Smi_BytecodeArray::internal_new_T_674_97d97::<BytecodeArray>(value),
+            TaggedSmiUnionBytecodeArray::from_tagged::<BytecodeArray>(value),
             mode,
         );
     }
 
     #[inline]
     pub unsafe fn has_debug_bytecode_array(this: *const Self) -> bool {
-        (*this).debug_bytecode_array_.internal_load_const_323bb().base.base.op_ne::<1>(Smi::zero().base)
+        (*this).debug_bytecode_array.load_3().base.base.ne(Smi::zero().base)
     }
 
     #[inline]
     pub unsafe fn clear_debug_bytecode_array(this: *mut Self) {
-        TaggedMember_923b::store_Tagged_Union_Smi_BytecodeArray(
-            &raw mut (*this).debug_bytecode_array_,
+        TaggedMemberSmiBytecodeArray::store_heap_object_ptr_2(
+            &raw mut (*this).debug_bytecode_array,
             &raw mut (*this).base.base.base,
-            Tagged_Union_Smi_BytecodeArray::internal_new_Tagged_Smi_674_36c61(Smi::zero()),
-            SKIP_WRITE_BARRIER,
+            TaggedSmiUnionBytecodeArray::from_tagged_smi(Smi::zero()),
+            WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
     }
 
     #[inline]
     pub unsafe fn set_side_effect_state(this: *mut Self, value: i32) {
-        Self::set_debugger_hints(this, Self::debugger_hints(this).base.internal_with_i32_const_70_ef1f9::<0, 2, { BitField_i32_0_2::base_kMask_30f76 }, { BitField_i32_0_2::base_kMax_6f39f }, { base_kShift_185f4 }>(value));
+        Self::set_debugger_hints(
+            this,
+            Self::debugger_hints(this)
+                .base
+                .with_i32::<0, 2, { BitFieldI32_0_2::MASK_I32 }, { BitFieldI32_0_2::MAX }, { BIT_FIELD_SHIFT_0 }>(
+                    value,
+                ),
+        );
     }
 
     /// Indicates the side effect state.
     #[inline]
     pub unsafe fn side_effect_state(this: *const Self) -> i32 {
-        Self::debugger_hints(this)
-            .base
-            .internal_get_const_64_83e79::<0, 2, { BitField_i32_0_2::base_kMask_30f76 }, { base_kShift_185f4 }>()
+        Self::debugger_hints(this).base.get::<i32, 0, 2, { BitFieldI32_0_2::MASK_I32 }, { BIT_FIELD_SHIFT_0 }, 0, 0>()
     }
 
     // --- Debugger hint flags ---
@@ -320,7 +592,7 @@ impl DebugInfo {
     /// Indicates that the function should be skipped during stepping.
     #[inline]
     pub unsafe fn debug_is_blackboxed(this: *const Self) -> bool {
-        Self::debugger_hints(this).base.internal_get_const_64_fa84f::<2, { BitField_bool_2_1::base_kMask_79836 }>()
+        Self::debugger_hints(this).base.get::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -329,16 +601,14 @@ impl DebugInfo {
             this,
             Self::debugger_hints(this)
                 .base
-                .internal_with_bool_const_70_47cf7::<2, { BitField_bool_2_1::base_kMask_79836 }, { base_kShift_e82a8 }>(
-                    value,
-                ),
+                .with::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value),
         );
     }
 
     /// Indicates that |debug_is_blackboxed| has been computed and set.
     #[inline]
     pub unsafe fn computed_debug_is_blackboxed(this: *const Self) -> bool {
-        Self::debugger_hints(this).base.internal_get_const_64_fa84f::<3, { BitField_bool_3_1::base_kMask_5ca20 }>()
+        Self::debugger_hints(this).base.get::<bool, 3, 1, { BitFieldBool3U32::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -347,9 +617,7 @@ impl DebugInfo {
             this,
             Self::debugger_hints(this)
                 .base
-                .internal_with_bool_const_70_47cf7::<3, { BitField_bool_3_1::base_kMask_5ca20 }, { base_kShift_26d4c }>(
-                    value,
-                ),
+                .with::<bool, 3, 1, { BitFieldBool3U32::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value),
         );
     }
 
@@ -357,81 +625,113 @@ impl DebugInfo {
     /// This could also be implemented as a weak hash table.
     #[inline]
     pub unsafe fn debugging_id(this: *const Self) -> i32 {
-        Self::debugger_hints(this)
-            .base
-            .internal_get_const_64_83e79::<4, 20, { BitField_i32_4_20::base_kMask_f492f }, { base_kShift_148a0 }>()
+        Self::debugger_hints(this).base.get::<i32, 4, 20, { BitFieldI32_4_20::MASK_I32 }, { BIT_FIELD_SHIFT_4 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn set_debugging_id(this: *mut Self, value: i32) {
-        Self::set_debugger_hints(this, Self::debugger_hints(this).base.internal_with_i32_const_70_ef1f9::<4, 20, { BitField_i32_4_20::base_kMask_f492f }, { BitField_i32_4_20::base_kMax_753e4 }, { base_kShift_148a0 }>(value));
+        Self::set_debugger_hints(
+            this,
+            Self::debugger_hints(this)
+                .base
+                .with_i32::<4, 20, { BitFieldI32_4_20::MASK_I32 }, { BitFieldI32_4_20::MAX }, { BIT_FIELD_SHIFT_4 }>(
+                    value,
+                ),
+        );
     }
 
     /// Specifies whether the associated function has an instrumented bytecode
-    /// array. If so, OriginalBytecodeArray returns the non-instrumented bytecode,
-    /// and DebugBytecodeArray returns the instrumented bytecode.
+    /// array. If so, original_bytecode_array returns the non-instrumented bytecode,
+    /// and debug_bytecode_array returns the instrumented bytecode.
     #[inline]
-    pub unsafe fn HasInstrumentedBytecodeArray(this: *mut Self) -> bool { Self::has_debug_bytecode_array(this) }
+    pub unsafe fn has_instrumented_bytecode_array(this: *mut Self) -> bool { Self::has_debug_bytecode_array(this) }
 
     #[inline]
-    pub unsafe fn OriginalBytecodeArray(
-        this: *mut Self,
-        isolate: *mut Isolate,
-    ) -> internal_Tagged_c3d49<BytecodeArray> {
-        Self::original_bytecode_array(this, kAcquireLoad)
+    pub unsafe fn original_bytecode_array_isolate(this: *mut Self, isolate: *mut Isolate) -> Tagged<BytecodeArray> {
+        Self::original_bytecode_array(this, ACQUIRE_LOAD)
     }
 
     #[inline]
-    pub unsafe fn DebugBytecodeArray(this: *mut Self, isolate: *mut Isolate) -> internal_Tagged_c3d49<BytecodeArray> {
-        let result = Self::debug_bytecode_array_AcquireLoadTag(this, kAcquireLoad);
+    pub unsafe fn debug_bytecode_array_with_isolate(this: *mut Self, isolate: *mut Isolate) -> Tagged<BytecodeArray> {
+        let result = Self::debug_bytecode_array_with_acquire_load_tag(this, ACQUIRE_LOAD);
         result
+    }
+}
+
+pub trait Construct_3<T, U, V, W>: Sized {
+    unsafe fn construct(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        shared_or_script: T,
+        bytecode_offset_or_source_position: U,
+        function_name: Tagged<V>,
+        is_constructor: W,
+    );
+}
+
+impl StackFrameInfo {
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        shared_or_script: TaggedSharedFunctionInfoScript,
+        bytecode_offset_or_source_position: i32,
+        function_name: Tagged<String>,
+        is_constructor: bool,
+    ) {
+        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).stack_frame_info_map());
+        TaggedMemberSharedFunctionInfoScript::construct_with_witness::<TaggedSharedFunctionInfoScript>(
+            &raw mut (*this).shared_or_script,
+            witness,
+            shared_or_script,
+        );
+        <TaggedMember<String>>::construct_with_witness::<Tagged<String>>(
+            &raw mut (*this).function_name,
+            witness,
+            function_name,
+        );
+        SmiBitFieldMember::<StackFrameInfoFlags>::construct(
+            &raw mut (*this).flags,
+            StackFrameInfoFlags::new().with_is_constructor(is_constructor),
+        );
+        <TaggedMember<Smi>>::construct_from_smi(
+            &raw mut (*this).bytecode_offset_or_source_position,
+            Smi::from_int(bytecode_offset_or_source_position),
+        );
+    }
+}
+
+impl Construct_3<TaggedSharedFunctionInfoScript, i32, String, bool> for StackFrameInfo {
+    #[inline(always)]
+    unsafe fn construct(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        shared_or_script: TaggedSharedFunctionInfoScript,
+        bytecode_offset_or_source_position: i32,
+        function_name: Tagged<String>,
+        is_constructor: bool,
+    ) {
+        StackFrameInfo::construct(
+            this,
+            witness,
+            shared_or_script,
+            bytecode_offset_or_source_position,
+            function_name,
+            is_constructor,
+        )
     }
 }
 
 impl StackFrameInfo {
     #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        shared_or_script: Tagged_Union_SharedFunctionInfo_Script,
-        bytecode_offset_or_source_position: i32,
-        function_name: internal_Tagged_c3d49<String_>,
-        is_constructor: bool,
-    ) {
-        Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).stack_frame_info_map());
-        TaggedMember_Union_SharedFunctionInfo_Script::internal_ctor_AllocationWitness_ref_T_e5ded(
-            &raw mut (*this).shared_or_script_,
-            witness,
-            shared_or_script,
-        );
-        <TaggedMember<String_>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).function_name_,
-            witness,
-            function_name,
-        );
-        SmiBitFieldMember::<StackFrameInfo_Flags>::internal_ctor_Flags_f0523(
-            &raw mut (*this).flags_,
-            StackFrameInfo_Flags::new().with_is_constructor(is_constructor),
-        );
-        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(
-            &raw mut (*this).bytecode_offset_or_source_position_,
-            Smi::FromInt(bytecode_offset_or_source_position),
-        );
+    pub unsafe fn shared_or_script(this: *const Self) -> TaggedSharedFunctionInfoScript {
+        (*this).shared_or_script.load_2()
     }
 
     #[inline]
-    pub unsafe fn shared_or_script(this: *const Self) -> Tagged_Union_SharedFunctionInfo_Script {
-        (*this).shared_or_script_.internal_load_const_f543d()
-    }
-
-    #[inline]
-    pub unsafe fn set_shared_or_script(
-        this: *mut Self,
-        value: Tagged_Union_SharedFunctionInfo_Script,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_Union_SharedFunctionInfo_Script::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
-            &raw mut (*this).shared_or_script_,
+    pub unsafe fn set_shared_or_script(this: *mut Self, value: TaggedSharedFunctionInfoScript, mode: WriteBarrierMode) {
+        TaggedMemberSharedFunctionInfoScript::store_heap_object_ptr(
+            &raw mut (*this).shared_or_script,
             &raw mut (*this).base.base,
             value,
             mode,
@@ -439,42 +739,36 @@ impl StackFrameInfo {
     }
 
     #[inline]
-    pub unsafe fn function_name(this: *const Self) -> internal_Tagged_c3d49<String_> {
-        (*this).function_name_.internal_load_const_2c95f()
-    }
+    pub unsafe fn function_name(this: *const Self) -> Tagged<String> { (*this).function_name.load() }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> StackFrameInfo_Flags { (*this).flags_.internal_load_const_60e3b() }
+    pub unsafe fn flags(this: *const Self) -> StackFrameInfoFlags { (*this).flags.load() }
 
     /// The script for the stack frame.
     #[inline]
-    pub unsafe fn script(this: *const Self) -> internal_Tagged_c3d49<Script> {
+    pub unsafe fn script(this: *const Self) -> Tagged<Script> {
         let mut object = Self::shared_or_script(this).base;
-        if IsSharedFunctionInfo_Tagged_HeapObject(object) {
+        if is_shared_function_info_heap_object(object) {
             object = SharedFunctionInfo::script(
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
-                    object,
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
+                cast::<TaggedHeapObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, HeapObject>(object).arrow(),
             );
         }
-        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(object, SourceLocation::CurrentIfDebug())
+        cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(object)
     }
 
     /// The bytecode offset or source position for the stack frame.
     #[inline]
     pub unsafe fn bytecode_offset_or_source_position(this: *const Self) -> i32 {
-        (*this).bytecode_offset_or_source_position_.internal_load_const_f32e3().value()
+        (*this).bytecode_offset_or_source_position.load_smi().value()
     }
 
     #[inline]
     pub unsafe fn set_bytecode_offset_or_source_position(this: *mut Self, value: i32) {
-        <TaggedMember<Smi>>::store_Tagged_Smi(
-            &raw mut (*this).bytecode_offset_or_source_position_,
+        <TaggedMember<Smi>>::store_smi(
+            &raw mut (*this).bytecode_offset_or_source_position,
             &raw mut (*this).base.base,
-            Smi::FromInt(value),
-            UPDATE_WRITE_BARRIER,
+            Smi::from_int(value),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
@@ -485,164 +779,184 @@ impl StackFrameInfo {
 
 impl StackTraceInfo {
     #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        id: i32,
-        frames: internal_Tagged_c3d49<FixedArray>,
-    ) {
-        Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).stack_trace_info_map());
-        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).id_, Smi::FromInt(id));
-        <TaggedMember<FixedArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).frames_,
+    pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, id: i32, frames: Tagged<FixedArray>) {
+        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).stack_trace_info_map());
+        <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).id, Smi::from_int(id));
+        <TaggedMember<FixedArray>>::construct_with_witness::<Tagged<FixedArray>>(
+            &raw mut (*this).frames,
             witness,
             frames,
         );
     }
+}
 
+impl Construct_2<i32, FixedArray> for StackTraceInfo {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, id: i32, frames: Tagged<FixedArray>) {
+        StackTraceInfo::construct(this, witness, id, frames)
+    }
+}
+
+impl StackTraceInfo {
     /// Accessors
     #[inline]
-    pub unsafe fn id(this: *const Self) -> i32 { (*this).id_.internal_load_const_f32e3().value() }
+    pub unsafe fn id(this: *const Self) -> i32 { (*this).id.load_smi().value() }
 
     #[inline]
-    pub unsafe fn frames(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
-        (*this).frames_.internal_load_const_2c95f()
-    }
+    pub unsafe fn frames(this: *const Self) -> Tagged<FixedArray> { (*this).frames.load() }
 
     /// Access to the stack frames.
     #[inline]
     pub unsafe fn length(this: *const Self) -> i32 {
         // TODO(375937549): Convert to uint32_t.
-        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            Self::frames(this).op_arrow() as *const FixedArrayBase,
+        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            Self::frames(this).arrow() as *const FixedArrayBase
         )) as i32
     }
 
     #[inline]
-    pub unsafe fn get(this: *const Self, index: i32) -> internal_Tagged_c3d49<StackFrameInfo> {
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<StackFrameInfo>(
-            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                Self::frames(this).op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+    pub unsafe fn get(this: *const Self, index: i32) -> Tagged<StackFrameInfo> {
+        cast::<TaggedObject, Tagged<StackFrameInfo>, StackFrameInfo, Object>(
+            <TaggedArrayBase<FixedArray, Object>>::get(
+                Self::frames(this).arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 index as u32,
             ),
-            SourceLocation::CurrentIfDebug(),
         )
     }
 }
 
 impl ErrorStackData {
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         witness: *const AllocationWitness,
-        raw_data_for_call_site_infos_or_formatted_stack: internal_Tagged_351e1<
-            Union_Smi_FixedArray_bcbc,
-            Tagged_Object,
-        >,
-        stack_trace: internal_Tagged_c3d49<StackTraceInfo>,
+        raw_data_for_call_site_infos_or_formatted_stack: TaggedUnion<UnionFixedArraySmiHeapNumber, TaggedObject>,
+        stack_trace: Tagged<StackTraceInfo>,
     ) {
-        Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).error_stack_data_map());
-        <TaggedMember<Union_Smi_FixedArray_bcbc>>::internal_ctor_AllocationWitness_ref_T_f6ca3(
-            &raw mut (*this).raw_data_for_call_site_infos_or_formatted_stack_,
+        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).error_stack_data_map());
+        <TaggedMember<UnionFixedArraySmiHeapNumber>>::construct_with_witness::<
+            TaggedUnion<UnionFixedArraySmiHeapNumber, TaggedObject>,
+        >(
+            &raw mut (*this).raw_data_for_call_site_infos_or_formatted_stack,
             witness,
             raw_data_for_call_site_infos_or_formatted_stack,
         );
-        <TaggedMember<StackTraceInfo>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).stack_trace_,
+        <TaggedMember<StackTraceInfo>>::construct_with_witness::<Tagged<StackTraceInfo>>(
+            &raw mut (*this).stack_trace,
             witness,
             stack_trace,
         );
     }
 
     #[inline]
-    pub unsafe fn HasFormattedStack(this: *const Self) -> bool {
-        !IsFixedArray(Self::raw_data_for_call_site_infos_or_formatted_stack(this).base)
+    pub unsafe fn has_formatted_stack(this: *const Self) -> bool {
+        !is_fixed_array(Self::raw_data_for_call_site_infos_or_formatted_stack(this).base)
     }
 
     #[inline]
-    pub unsafe fn formatted_stack(this: *const Self) -> internal_Tagged_351e1<JSAny, Tagged_Object> {
-        internal_Cast_T_SourceLocation_520_9973d::<Union_Smi_FixedArray_bcbc, JSAny>(
-            <TaggedMember<Union_Smi_FixedArray_bcbc>>::internal_Relaxed_Load_const_9bd37(
-                &raw const (*this).raw_data_for_call_site_infos_or_formatted_stack_,
-            ),
-            SourceLocation::CurrentIfDebug(),
-        )
+    pub unsafe fn formatted_stack(this: *const Self) -> TaggedUnion<UnionHeapNumberBigInt, TaggedObject> {
+        cast::<
+            TaggedUnion<UnionFixedArraySmiHeapNumber, TaggedObject>,
+            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
+            UnionHeapNumberBigInt,
+            UnionFixedArraySmiHeapNumber,
+        >(<TaggedMember<UnionFixedArraySmiHeapNumber>>::relaxed_load::<
+            TaggedUnion<UnionFixedArraySmiHeapNumber, TaggedObject>,
+        >(&raw const (*this).raw_data_for_call_site_infos_or_formatted_stack))
     }
 
     #[inline]
     pub unsafe fn set_formatted_stack(
         this: *mut Self,
-        value: internal_Tagged_351e1<JSAny, Tagged_Object>,
+        value: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union_Smi_FixedArray_bcbc>>::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_b1fd5(
-            &raw mut (*this).raw_data_for_call_site_infos_or_formatted_stack_,
+        <TaggedMember<UnionFixedArraySmiHeapNumber>>::relaxed_store::<
+            TaggedUnion<UnionFixedArraySmiHeapNumber, TaggedObject>,
+        >(
+            &raw mut (*this).raw_data_for_call_site_infos_or_formatted_stack,
             &raw mut (*this).base.base,
-            internal_Tagged_351e1::<Union_Smi_FixedArray_bcbc, Tagged_Object>::internal_new_T_674_ebd87::<JSAny>(value),
+            TaggedUnion::<UnionFixedArraySmiHeapNumber, TaggedObject>::from_tagged_union_2::<UnionHeapNumberBigInt>(
+                value,
+            ),
             mode,
         );
     }
 
     #[inline]
-    pub unsafe fn HasRawDataForCallSiteInfos(this: *const Self) -> bool { !Self::HasFormattedStack(this) }
+    pub unsafe fn has_raw_data_for_call_site_infos(this: *const Self) -> bool { !Self::has_formatted_stack(this) }
 
     #[inline]
-    pub unsafe fn raw_data_for_call_site_infos(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
-        internal_Cast_T_SourceLocation_520_7b03b::<Union_Smi_FixedArray_bcbc, FixedArray>(
-            Self::raw_data_for_call_site_infos_or_formatted_stack(this),
-            SourceLocation::CurrentIfDebug(),
-        )
+    pub unsafe fn raw_data_for_call_site_infos(this: *const Self) -> Tagged<FixedArray> {
+        cast::<
+            TaggedUnion<UnionFixedArraySmiHeapNumber, TaggedObject>,
+            Tagged<FixedArray>,
+            FixedArray,
+            UnionFixedArraySmiHeapNumber,
+        >(Self::raw_data_for_call_site_infos_or_formatted_stack(this))
     }
 
     #[inline]
     pub unsafe fn raw_data_for_call_site_infos_or_formatted_stack(
         this: *const Self,
-    ) -> internal_Tagged_351e1<Union_Smi_FixedArray_bcbc, Tagged_Object> {
-        (*this).raw_data_for_call_site_infos_or_formatted_stack_.internal_load_const_8b84d()
+    ) -> TaggedUnion<UnionFixedArraySmiHeapNumber, TaggedObject> {
+        (*this).raw_data_for_call_site_infos_or_formatted_stack.load_3()
     }
 
     #[inline]
-    pub unsafe fn stack_trace(this: *const Self) -> internal_Tagged_c3d49<StackTraceInfo> {
-        (*this).stack_trace_.internal_load_const_2c95f()
+    pub unsafe fn stack_trace(this: *const Self) -> Tagged<StackTraceInfo> { (*this).stack_trace.load() }
+}
+
+pub trait Construct<T, U>: Sized {
+    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, internal: T, rtt: U);
+}
+
+impl DebugScriptScopeInfo {
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        numeric_data: Tagged<ByteArray>,
+        string_table: Tagged<FixedArray>,
+    ) {
+        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).debug_script_scope_info_map());
+        <TaggedMember<ByteArray>>::construct_with_witness::<Tagged<ByteArray>>(
+            &raw mut (*this).numeric_data,
+            witness,
+            numeric_data,
+        );
+        <TaggedMember<FixedArray>>::construct_with_witness::<Tagged<FixedArray>>(
+            &raw mut (*this).string_table,
+            witness,
+            string_table,
+        );
+    }
+}
+
+impl Construct<Tagged<ByteArray>, Tagged<FixedArray>> for DebugScriptScopeInfo {
+    #[inline(always)]
+    unsafe fn construct(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        numeric_data: Tagged<ByteArray>,
+        string_table: Tagged<FixedArray>,
+    ) {
+        DebugScriptScopeInfo::construct(this, witness, numeric_data, string_table)
     }
 }
 
 impl DebugScriptScopeInfo {
     #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        numeric_data: internal_Tagged_c3d49<ByteArray>,
-        string_table: internal_Tagged_c3d49<FixedArray>,
-    ) {
-        Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).debug_script_scope_info_map());
-        <TaggedMember<ByteArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).numeric_data_,
-            witness,
-            numeric_data,
-        );
-        <TaggedMember<FixedArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
-            &raw mut (*this).string_table_,
-            witness,
-            string_table,
-        );
-    }
+    pub unsafe fn numeric_data(this: *const Self) -> Tagged<ByteArray> { (*this).numeric_data.load() }
 
     #[inline]
-    pub unsafe fn numeric_data(this: *const Self) -> internal_Tagged_c3d49<ByteArray> {
-        (*this).numeric_data_.internal_load_const_2c95f()
-    }
-
-    #[inline]
-    pub unsafe fn string_table(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
-        (*this).string_table_.internal_load_const_2c95f()
-    }
+    pub unsafe fn string_table(this: *const Self) -> Tagged<FixedArray> { (*this).string_table.load() }
 }
 
 impl CoverageInfo {
     /// CoverageInfo.
     #[inline]
-    pub unsafe fn slot_count(this: *const Self) -> i32 { (*this).slot_count_ }
+    pub unsafe fn slot_count(this: *const Self) -> i32 { (*this).slot_count }
 
     #[inline]
     pub unsafe fn slots_start_source_position(this: *const Self, i: i32) -> i32 {
@@ -667,162 +981,161 @@ impl CoverageInfo {
 
 impl DebugInfo {
     /// DebugInfo can be detached from the SharedFunctionInfo iff it is empty.
-    pub unsafe fn IsEmpty(this: *const Self) -> bool {
-        Self::flags(this, kRelaxedLoad).base.to_u32() == Self::kNone && Self::debugger_hints(this).base.to_u32() == 0
+    pub unsafe fn is_empty(this: *const Self) -> bool {
+        Self::flags(this, RELAXED_LOAD).base.to_u32() == DebugInfoFlag::None as u32
+            && Self::debugger_hints(this).base.to_u32() == 0
     }
 
     // --- Break points ---
     // --------------------
 
-    pub unsafe fn HasBreakInfo(this: *const Self) -> bool { Self::flags(this, kRelaxedLoad).has_break_info() }
+    pub unsafe fn has_break_info(this: *const Self) -> bool { Self::flags(this, RELAXED_LOAD).has_break_info() }
 
     /// Returns current debug execution mode. Debug execution mode defines by
     /// applied to bytecode patching. False for breakpoints, true for side effect
     /// checks.
-    pub unsafe fn DebugExecutionMode(this: *const Self) -> DebugInfo_ExecutionMode {
-        if Self::flags(this, kRelaxedLoad).debug_execution_mode() { Self::kSideEffects } else { Self::kBreakpoints }
+    pub unsafe fn debug_execution_mode(this: *const Self) -> ExecutionMode {
+        if Self::flags(this, RELAXED_LOAD).debug_execution_mode() {
+            ExecutionMode::SideEffects
+        } else {
+            ExecutionMode::Breakpoints
+        }
     }
 
-    pub unsafe fn SetDebugExecutionMode(this: *mut Self, value: DebugInfo_ExecutionMode) {
+    pub unsafe fn set_debug_execution_mode(this: *mut Self, value: ExecutionMode) {
         Self::set_flags(
             this,
-            Self::flags(this, kRelaxedLoad).with_debug_execution_mode(value == Self::kSideEffects),
-            kRelaxedStore,
+            Self::flags(this, RELAXED_LOAD).with_debug_execution_mode(matches!(value, ExecutionMode::SideEffects)),
+            RELAXED_STORE,
         );
     }
 
-    pub unsafe fn ClearBreakInfo(this: *mut Self, isolate: *mut Isolate) {
-        if Self::HasInstrumentedBytecodeArray(this) {
+    pub unsafe fn clear_break_info(this: *mut Self, isolate: *mut Isolate) {
+        if Self::has_instrumented_bytecode_array(this) {
             // If the function is currently running on the stack, we need to update the
             // bytecode pointers on the stack so they point to the original
             // BytecodeArray before releasing that BytecodeArray from this DebugInfo.
             // Otherwise, it could be flushed and cause problems on resume. See v8:9067.
             {
-                rt::local!(redirect_visitor, RedirectActiveFunctions);
-                RedirectActiveFunctions::ctor(
-                    redirect_visitor,
-                    isolate,
-                    Self::shared(this),
-                    redirect_active_functions_mode::kUseOriginalBytecode,
+                rt::local!(
+                    redirect_visitor = RedirectActiveFunctions::construct(
+                        isolate,
+                        Self::shared(this),
+                        RedirectActiveFunctionsMode::UseOriginalBytecode
+                    )
                 );
-                RedirectActiveFunctions::VisitThread(redirect_visitor, isolate, Isolate::thread_local_top(isolate));
-                ThreadManager::IterateArchivedThreads(
+                RedirectActiveFunctions::visit_thread(redirect_visitor, isolate, Isolate::thread_local_top(isolate));
+                ThreadManager::iterate_archived_threads(
                     Isolate::thread_manager(isolate),
                     redirect_visitor as *mut ThreadVisitor,
                 );
             }
-            SharedFunctionInfo::UninstallDebugBytecode(Self::shared(this), isolate);
+            SharedFunctionInfo::uninstall_debug_bytecode(Self::shared(this), isolate);
         }
         Self::set_break_points(
             this,
-            <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_ad19d::<FixedArray>(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).empty_fixed_array(),
-            ),
-            UPDATE_WRITE_BARRIER,
+            <Tagged<FixedArray>>::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).empty_fixed_array()),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        let new_flags = Self::flags(this, kRelaxedLoad)
+        let new_flags = Self::flags(this, RELAXED_LOAD)
             .with_has_break_info(false)
             .with_prepared_for_debug_execution(false)
             .with_break_at_entry(false)
             .with_can_break_at_entry(false)
             .with_debug_execution_mode(false)
             .with_deoptimized_for_break_info(false);
-        Self::set_flags(this, new_flags, kRelaxedStore);
+        Self::set_flags(this, new_flags, RELAXED_STORE);
     }
 
     /// Accessors to flag whether to break before entering the function.
     /// This is used to break for functions with no source, e.g. builtins.
-    pub unsafe fn SetBreakAtEntry(this: *mut Self) {
-        Self::set_flags(this, Self::flags(this, kRelaxedLoad).with_break_at_entry(true), kRelaxedStore);
+    pub unsafe fn set_break_at_entry(this: *mut Self) {
+        Self::set_flags(this, Self::flags(this, RELAXED_LOAD).with_break_at_entry(true), RELAXED_STORE);
     }
 
-    pub unsafe fn ClearBreakAtEntry(this: *mut Self) {
-        Self::set_flags(this, Self::flags(this, kRelaxedLoad).with_break_at_entry(false), kRelaxedStore);
+    pub unsafe fn clear_break_at_entry(this: *mut Self) {
+        Self::set_flags(this, Self::flags(this, RELAXED_LOAD).with_break_at_entry(false), RELAXED_STORE);
     }
 
-    pub unsafe fn BreakAtEntry(this: *const Self) -> bool { Self::flags(this, kRelaxedLoad).break_at_entry() }
+    pub unsafe fn break_at_entry(this: *const Self) -> bool { Self::flags(this, RELAXED_LOAD).break_at_entry() }
 
     /// Returns whether we should be able to break before entering the function.
     /// This is true for functions with no source, e.g. builtins.
-    pub unsafe fn CanBreakAtEntry(this: *const Self) -> bool { Self::flags(this, kRelaxedLoad).can_break_at_entry() }
+    pub unsafe fn can_break_at_entry(this: *const Self) -> bool { Self::flags(this, RELAXED_LOAD).can_break_at_entry() }
 
     /// Check if there is a break point at a source position.
     /// Check if there is a break point at this source position.
-    pub unsafe fn HasBreakPoint(this: *mut Self, isolate: *mut Isolate, source_position: i32) -> bool {
+    pub unsafe fn has_break_point(this: *mut Self, isolate: *mut Isolate, source_position: i32) -> bool {
         // Get the break point info object for this code offset.
-        let break_point_info = Self::GetBreakPointInfo(this, isolate, source_position);
+        let break_point_info = Self::get_break_point_info(this, isolate, source_position);
         // If there is no break point info object or no break points in the break
         // point info object there is no break point at this code offset.
-        if IsUndefined(break_point_info) {
+        if is_undefined_object(break_point_info) {
             return false;
         }
-        BreakPointInfo::GetBreakPointCount(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<BreakPointInfo>(
-                break_point_info,
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow(),
+        BreakPointInfo::get_break_point_count(
+            cast::<TaggedObject, Tagged<BreakPointInfo>, BreakPointInfo, Object>(break_point_info).arrow(),
             isolate,
         ) > 0
     }
 
     /// Get the break point info object for a source position.
     /// Get the break point info object for this source position.
-    pub unsafe fn GetBreakPointInfo(this: *mut Self, isolate: *mut Isolate, source_position: i32) -> Tagged_Object {
-        let break_points_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            Self::break_points(this).op_arrow() as *const FixedArrayBase,
+    pub unsafe fn get_break_point_info(this: *mut Self, isolate: *mut Isolate, source_position: i32) -> TaggedObject {
+        let break_points_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            Self::break_points(this).arrow() as *const FixedArrayBase,
         ));
         for i in 0..break_points_len {
-            if !IsUndefined(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                Self::break_points(this).op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+            if !is_undefined_object(<TaggedArrayBase<FixedArray, Object>>::get(
+                Self::break_points(this).arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             )) {
-                let break_point_info = internal_Cast_Tagged_Object_SourceLocation_520_19179::<BreakPointInfo>(
-                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        Self::break_points(this).op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                let break_point_info =
+                    cast::<TaggedObject, Tagged<BreakPointInfo>, BreakPointInfo, Object>(<TaggedArrayBase<
+                        FixedArray,
+                        Object,
+                    >>::get(
+                        Self::break_points(this).arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                if BreakPointInfo::source_position(break_point_info.op_arrow()) == source_position {
-                    return Tagged_Object::new_TaggedImpl_1_usize(break_point_info.base.base);
+                    ));
+                if BreakPointInfo::source_position(break_point_info.arrow()) == source_position {
+                    return TaggedObject::from_tagged_impl(break_point_info.base.base);
                 }
             }
         }
-        Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+        TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
     }
 
     /// Attempt to clear a break point. Return true if successful.
-    pub unsafe fn ClearBreakPoint(
+    pub unsafe fn clear_break_point(
         isolate: *mut Isolate,
         debug_info: DirectHandle<Self>,
         break_point: DirectHandle<BreakPoint>,
     ) -> bool {
-        let break_points_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            Self::break_points(debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                as *const FixedArrayBase,
+        let break_points_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            Self::break_points(debug_info.arrow().arrow().arrow()).arrow() as *const FixedArrayBase,
         ));
         for i in 0..break_points_len {
-            if IsUndefined(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                Self::break_points(debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
+            if is_undefined_object(<TaggedArrayBase<FixedArray, Object>>::get(
+                Self::break_points(debug_info.arrow().arrow().arrow()).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             )) {
                 continue;
             }
-            let break_point_info = DirectHandle::<BreakPointInfo>::internal_new_T_Isolate_ptr_439a9(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<BreakPointInfo>(
-                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        Self::break_points(debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                            as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                ),
+            let break_point_info = DirectHandle::<BreakPointInfo>::with_object(
+                cast::<TaggedObject, Tagged<BreakPointInfo>, BreakPointInfo, Object>(<TaggedArrayBase<
+                    FixedArray,
+                    Object,
+                >>::get(
+                    Self::break_points(debug_info.arrow().arrow().arrow()).arrow()
+                        as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )),
                 isolate,
             );
-            if BreakPointInfo::HasBreakPoint(isolate, break_point_info, break_point) {
-                BreakPointInfo::ClearBreakPoint(isolate, break_point_info, break_point);
+            if BreakPointInfo::has_break_point(isolate, break_point_info, break_point) {
+                BreakPointInfo::clear_break_point(isolate, break_point_info, break_point);
                 return true;
             }
         }
@@ -830,114 +1143,99 @@ impl DebugInfo {
     }
 
     /// Set a break point.
-    pub unsafe fn SetBreakPoint(
+    pub unsafe fn set_break_point(
         isolate: *mut Isolate,
         debug_info: DirectHandle<Self>,
         source_position: i32,
         break_point: DirectHandle<BreakPoint>,
     ) {
-        let break_point_info = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-            Self::GetBreakPointInfo(
-                debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                isolate,
-                source_position,
-            ),
+        let break_point_info = DirectHandle::<Object>::with_object_object(
+            Self::get_break_point_info(debug_info.arrow().arrow().arrow(), isolate, source_position),
             isolate,
         );
-        if !IsUndefined(break_point_info.internal_op_deref_const_1a7e3()) {
-            BreakPointInfo::SetBreakPoint(
+        if !is_undefined_object(break_point_info.deref_object()) {
+            BreakPointInfo::set_break_point(
                 isolate,
-                internal_Cast_T_SourceLocation_520_cef79::<Object, BreakPointInfo>(
-                    break_point_info,
-                    SourceLocation::CurrentIfDebug(),
-                ),
+                cast::<DirectHandle<Object>, DirectHandle<BreakPointInfo>, BreakPointInfo, Object>(break_point_info),
                 break_point,
             );
             return;
         }
         // Adding a new break point for a code offset which did not have any
         // break points before. Try to find a free slot.
-        let mut index = __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
-        let break_points_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            Self::break_points(debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                as *const FixedArrayBase,
+        let mut index = optional::<u32>::new_2();
+        let break_points_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            Self::break_points(debug_info.arrow().arrow().arrow()).arrow() as *const FixedArrayBase,
         ));
         let mut i: u32 = 0;
         while i < break_points_len {
-            if IsUndefined(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                Self::break_points(debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
+            if is_undefined_object(<TaggedArrayBase<FixedArray, Object>>::get(
+                Self::break_points(debug_info.arrow().arrow().arrow()).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             )) {
-                index = __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(i);
+                index = optional::<u32>::from_v_ref(i);
                 break;
             }
             i = i.wrapping_add(1);
         }
-        if !index.__Cr_to_bool_const_b2e93() {
+        if !index.to_bool() {
             // No free slot - extend break point info array.
-            let old_break_points = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
-                Self::break_points(debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            let old_break_points = DirectHandle::<FixedArray>::with_object(
+                Self::break_points(debug_info.arrow().arrow().arrow()),
                 isolate,
             );
-            let new_break_points = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-                FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    break_points_len.wrapping_add(Self::kEstimatedNofBreakPointsInFunction as u32),
-                    allocation_type::kYoung,
-                    AllocationHint::new(),
-                ),
-            );
+            let new_break_points = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                break_points_len.wrapping_add(Self::ESTIMATED_NOF_BREAK_POINTS_IN_FUNCTION as u32),
+                AllocationType::Young,
+                AllocationHint::new(),
+            ));
             Self::set_break_points(
-                debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                new_break_points.internal_op_deref_const_6bcd5(),
-                UPDATE_WRITE_BARRIER,
+                debug_info.arrow().arrow().arrow(),
+                new_break_points.deref(),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             for i in 0..break_points_len {
-                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    new_break_points.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase<FixedArray, Object>,
+                <TaggedArrayBase<FixedArray, Object>>::set_value(
+                    new_break_points.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
-                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        old_break_points.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase<FixedArray, Object>,
+                    <TaggedArrayBase<FixedArray, Object>>::get(
+                        old_break_points.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
-                    kDefaultMode,
+                    DEFAULT_MODE,
                 );
             }
-            index = __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(break_points_len);
+            index = optional::<u32>::from_v_2(break_points_len);
         }
         // Allocate new BreakPointInfo object and set the break point.
-        let new_break_point_info = Factory::NewBreakPointInfo(Isolate::factory(isolate), source_position);
-        BreakPointInfo::SetBreakPoint(isolate, new_break_point_info, break_point);
-        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            Self::break_points(debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                as *mut TaggedArrayBase<FixedArray, Object>,
-            *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index),
-            Tagged_Object::new_TaggedImpl_1_usize(new_break_point_info.internal_op_deref_const_6bcd5().base.base),
-            kDefaultMode,
+        let new_break_point_info = Factory::new_break_point_info(Isolate::factory(isolate), source_position);
+        BreakPointInfo::set_break_point(isolate, new_break_point_info, break_point);
+        <TaggedArrayBase<FixedArray, Object>>::set_value(
+            Self::break_points(debug_info.arrow().arrow().arrow()).arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            *optional::<u32>::deref_mut(&raw mut index),
+            TaggedObject::from_tagged_impl(new_break_point_info.deref().base.base),
+            DEFAULT_MODE,
         );
     }
 
     /// Get the break point objects for a source position.
-    pub unsafe fn GetBreakPoints(this: *mut Self, isolate: *mut Isolate, source_position: i32) -> DirectHandle<Object> {
-        let break_point_info = Self::GetBreakPointInfo(this, isolate, source_position);
-        if IsUndefined(break_point_info) {
-            return DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
-                FactoryBase::<Factory>::internal_undefined_value_cd139(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            );
+    pub unsafe fn get_break_points(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        source_position: i32,
+    ) -> DirectHandle<Object> {
+        let break_point_info = Self::get_break_point_info(this, isolate, source_position);
+        if is_undefined_object(break_point_info) {
+            return DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            ));
         }
-        DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-            Tagged_Object::new_TaggedImpl_1_usize(
+        DirectHandle::<Object>::with_object_object(
+            TaggedObject::from_tagged_impl(
                 BreakPointInfo::break_points(
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<BreakPointInfo>(
-                        break_point_info,
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow(),
+                    cast::<TaggedObject, Tagged<BreakPointInfo>, BreakPointInfo, Object>(break_point_info).arrow(),
                 )
                 .base
                 .base,
@@ -948,371 +1246,321 @@ impl DebugInfo {
 
     /// Get the number of break points for this function.
     /// Get the total number of break points.
-    pub unsafe fn GetBreakPointCount(this: *mut Self, isolate: *mut Isolate) -> u32 {
+    pub unsafe fn get_break_point_count(this: *mut Self, isolate: *mut Isolate) -> u32 {
         let mut count: u32 = 0;
-        let break_points_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            Self::break_points(this).op_arrow() as *const FixedArrayBase,
+        let break_points_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            Self::break_points(this).arrow() as *const FixedArrayBase,
         ));
         for i in 0..break_points_len {
-            if !IsUndefined(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                Self::break_points(this).op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+            if !is_undefined_object(<TaggedArrayBase<FixedArray, Object>>::get(
+                Self::break_points(this).arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             )) {
-                let break_point_info = internal_Cast_Tagged_Object_SourceLocation_520_19179::<BreakPointInfo>(
-                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        Self::break_points(this).op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                let break_point_info =
+                    cast::<TaggedObject, Tagged<BreakPointInfo>, BreakPointInfo, Object>(<TaggedArrayBase<
+                        FixedArray,
+                        Object,
+                    >>::get(
+                        Self::break_points(this).arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                count = count.wrapping_add(BreakPointInfo::GetBreakPointCount(break_point_info.op_arrow(), isolate));
+                    ));
+                count = count.wrapping_add(BreakPointInfo::get_break_point_count(break_point_info.arrow(), isolate));
             }
         }
         count
     }
 
     /// Find the break point info holding this break point object.
-    pub unsafe fn FindBreakPointInfo(
+    pub unsafe fn find_break_point_info(
         isolate: *mut Isolate,
         debug_info: DirectHandle<Self>,
         break_point: DirectHandle<BreakPoint>,
     ) -> DirectHandle<Object> {
-        let break_points_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            Self::break_points(debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                as *const FixedArrayBase,
+        let break_points_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            Self::break_points(debug_info.arrow().arrow().arrow()).arrow() as *const FixedArrayBase,
         ));
         for i in 0..break_points_len {
-            if !IsUndefined(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                Self::break_points(debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
+            if !is_undefined_object(<TaggedArrayBase<FixedArray, Object>>::get(
+                Self::break_points(debug_info.arrow().arrow().arrow()).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             )) {
-                let break_point_info = DirectHandle::<BreakPointInfo>::internal_new_T_Isolate_ptr_439a9(
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<BreakPointInfo>(
-                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                            Self::break_points(debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                                .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                            i,
-                        ),
-                        SourceLocation::CurrentIfDebug(),
-                    ),
+                let break_point_info = DirectHandle::<BreakPointInfo>::with_object(
+                    cast::<TaggedObject, Tagged<BreakPointInfo>, BreakPointInfo, Object>(<TaggedArrayBase<
+                        FixedArray,
+                        Object,
+                    >>::get(
+                        Self::break_points(debug_info.arrow().arrow().arrow()).arrow()
+                            as *const TaggedArrayBase<FixedArray, Object>,
+                        i,
+                    )),
                     isolate,
                 );
-                if BreakPointInfo::HasBreakPoint(isolate, break_point_info, break_point) {
-                    return DirectHandle::<Object>::new_T_669::<BreakPointInfo>(break_point_info);
+                if BreakPointInfo::has_break_point(isolate, break_point_info, break_point) {
+                    return DirectHandle::<Object>::from_direct_handle_break_point_info(break_point_info);
                 }
             }
         }
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
-            FactoryBase::<Factory>::internal_undefined_value_cd139(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        )
+        DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        ))
     }
 
     // --- Block Coverage ---
     // ----------------------
 
-    pub unsafe fn HasCoverageInfo(this: *const Self) -> bool { Self::flags(this, kRelaxedLoad).has_coverage_info() }
+    pub unsafe fn has_coverage_info(this: *const Self) -> bool { Self::flags(this, RELAXED_LOAD).has_coverage_info() }
 
     /// Clears all fields related to block coverage.
-    pub unsafe fn ClearCoverageInfo(this: *mut Self, isolate: *mut Isolate) {
-        if Self::HasCoverageInfo(this) {
+    pub unsafe fn clear_coverage_info(this: *mut Self, isolate: *mut Isolate) {
+        if Self::has_coverage_info(this) {
             Self::set_coverage_info(
                 this,
-                Tagged_Union_CoverageInfo_Undefined::internal_new_T_674_75701::<Undefined>(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
+                TaggedCoverageInfo::from_tagged_read_only::<Undefined>(
+                    ReadOnlyRoots::from_isolate(isolate).undefined_value(),
                 ),
-                UPDATE_WRITE_BARRIER,
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            let new_flags = Self::flags(this, kRelaxedLoad).with_has_coverage_info(false);
-            Self::set_flags(this, new_flags, kRelaxedStore);
+            let new_flags = Self::flags(this, RELAXED_LOAD).with_has_coverage_info(false);
+            Self::set_flags(this, new_flags, RELAXED_STORE);
         }
     }
 
-    pub unsafe fn GetSideEffectState(this: *mut Self, isolate: *mut Isolate) -> DebugInfo_SideEffectState {
-        if Self::side_effect_state(this) == Self::kNotComputed as i32 {
-            let has_no_side_effect = DebugEvaluate::FunctionGetSideEffectState(
+    pub unsafe fn get_side_effect_state(this: *mut Self, isolate: *mut Isolate) -> SideEffectState {
+        if Self::side_effect_state(this) == SideEffectState::NotComputed as i32 {
+            let has_no_side_effect = DebugEvaluate::function_get_side_effect_state(
                 isolate,
-                internal_direct_handle_T_Isolate_ptr_140_6c2a3::<SharedFunctionInfo>(Self::shared(this), isolate),
+                direct_handle_tagged::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(Self::shared(this), isolate),
             );
             Self::set_side_effect_state(this, has_no_side_effect as i32);
         }
-        Self::side_effect_state(this) as DebugInfo_SideEffectState
+        SideEffectState::side_effect_state(Self::side_effect_state(this) as u32)
     }
 }
 
-pub unsafe fn IsEqual(
-    break_point1: internal_Tagged_c3d49<BreakPoint>,
-    break_point2: internal_Tagged_c3d49<BreakPoint>,
-) -> bool {
-    BreakPoint::id(break_point1.op_arrow()) == BreakPoint::id(break_point2.op_arrow())
+pub unsafe fn is_equal(break_point1: Tagged<BreakPoint>, break_point2: Tagged<BreakPoint>) -> bool {
+    BreakPoint::id(break_point1.arrow()) == BreakPoint::id(break_point2.arrow())
 }
 
 impl BreakPointInfo {
     /// Removes a break point.
     /// Remove the specified break point object.
-    pub unsafe fn ClearBreakPoint(
+    pub unsafe fn clear_break_point(
         isolate: *mut Isolate,
         break_point_info: DirectHandle<Self>,
         break_point: DirectHandle<BreakPoint>,
     ) {
         // If there are no break points just ignore.
-        if IsUndefined_Tagged_HeapObject(
-            Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-        ) {
+        if is_undefined(Self::break_points(break_point_info.arrow().arrow().arrow()).base) {
             return;
         }
         // If there is a single break point clear it if it is the same.
-        if !IsFixedArray_Tagged_HeapObject(
-            Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-        ) {
-            if IsEqual(
-                internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_BreakPoint_Undefined, BreakPoint>(
-                    Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                    SourceLocation::CurrentIfDebug(),
+        if !is_fixed_array_heap_object(Self::break_points(break_point_info.arrow().arrow().arrow()).base) {
+            if is_equal(
+                cast::<TaggedUnion<UnionBreakPoint>, Tagged<BreakPoint>, BreakPoint, UnionBreakPoint>(
+                    Self::break_points(break_point_info.arrow().arrow().arrow()),
                 ),
-                break_point.internal_op_deref_const_6bcd5(),
+                break_point.deref(),
             ) {
                 Self::set_break_points(
-                    break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    <internal_Tagged_351e1<Union_FixedArray_BreakPoint_Undefined>>::internal_new_T_674_75701::<Undefined>(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
+                    break_point_info.arrow().arrow().arrow(),
+                    <TaggedUnion<UnionBreakPoint>>::from_tagged_read_only::<Undefined>(
+                        ReadOnlyRoots::from_isolate(isolate).undefined_value(),
                     ),
-                    UPDATE_WRITE_BARRIER,
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
             return;
         }
         // If there are multiple break points shrink the array
-        let old_array = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
-            internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_BreakPoint_Undefined, FixedArray>(
-                Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                SourceLocation::CurrentIfDebug(),
-            ),
+        let old_array = DirectHandle::<FixedArray>::with_object(
+            cast::<TaggedUnion<UnionBreakPoint>, Tagged<FixedArray>, FixedArray, UnionBreakPoint>(Self::break_points(
+                break_point_info.arrow().arrow().arrow(),
+            )),
             isolate,
         );
-        let old_array_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            old_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+        let old_array_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            old_array.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
-        let new_array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                old_array_len.wrapping_sub(1),
-                allocation_type::kYoung,
-                AllocationHint::new(),
-            ),
-        );
+        let new_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            old_array_len.wrapping_sub(1),
+            AllocationType::Young,
+            AllocationHint::new(),
+        ));
         let mut found_count: u32 = 0;
         for i in 0..old_array_len {
-            if IsEqual(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<BreakPoint>(
-                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        old_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase<FixedArray, Object>,
+            if is_equal(
+                cast::<TaggedObject, Tagged<BreakPoint>, BreakPoint, Object>(
+                    <TaggedArrayBase<FixedArray, Object>>::get(
+                        old_array.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
-                    SourceLocation::CurrentIfDebug(),
                 ),
-                break_point.internal_op_deref_const_6bcd5(),
+                break_point.deref(),
             ) {
                 found_count = found_count.wrapping_add(1);
             } else {
-                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    new_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase<FixedArray, Object>,
+                <TaggedArrayBase<FixedArray, Object>>::set_value(
+                    new_array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     i.wrapping_sub(found_count),
-                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        old_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase<FixedArray, Object>,
+                    <TaggedArrayBase<FixedArray, Object>>::get(
+                        old_array.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
-                    kDefaultMode,
+                    DEFAULT_MODE,
                 );
             }
         }
         // If the break point was found in the list change it.
         if found_count > 0 {
             Self::set_break_points(
-                break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                <internal_Tagged_351e1<Union_FixedArray_BreakPoint_Undefined>>::internal_new_T_674_418ab::<FixedArray>(
-                    new_array.internal_op_deref_const_6bcd5(),
-                ),
-                UPDATE_WRITE_BARRIER,
+                break_point_info.arrow().arrow().arrow(),
+                <TaggedUnion<UnionBreakPoint>>::from_tagged::<FixedArray>(new_array.deref()),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
     }
 
     /// Set a break point.
     /// Add the specified break point object.
-    pub unsafe fn SetBreakPoint(
+    pub unsafe fn set_break_point(
         isolate: *mut Isolate,
         break_point_info: DirectHandle<Self>,
         break_point: DirectHandle<BreakPoint>,
     ) {
         // If there was no break point objects before just set it.
-        if IsUndefined_Tagged_HeapObject(
-            Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-        ) {
+        if is_undefined(Self::break_points(break_point_info.arrow().arrow().arrow()).base) {
             Self::set_break_points(
-                break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                <internal_Tagged_351e1<Union_FixedArray_BreakPoint_Undefined>>::internal_new_T_674_418ab::<BreakPoint>(
-                    break_point.internal_op_deref_const_6bcd5(),
-                ),
-                UPDATE_WRITE_BARRIER,
+                break_point_info.arrow().arrow().arrow(),
+                <TaggedUnion<UnionBreakPoint>>::from_tagged::<BreakPoint>(break_point.deref()),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             return;
         }
         // If there was one break point object before replace with array.
-        if !IsFixedArray_Tagged_HeapObject(
-            Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-        ) {
-            if IsEqual(
-                internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_BreakPoint_Undefined, BreakPoint>(
-                    Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                    SourceLocation::CurrentIfDebug(),
+        if !is_fixed_array_heap_object(Self::break_points(break_point_info.arrow().arrow().arrow()).base) {
+            if is_equal(
+                cast::<TaggedUnion<UnionBreakPoint>, Tagged<BreakPoint>, BreakPoint, UnionBreakPoint>(
+                    Self::break_points(break_point_info.arrow().arrow().arrow()),
                 ),
-                break_point.internal_op_deref_const_6bcd5(),
+                break_point.deref(),
             ) {
                 return;
             }
-            let array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-                FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    2,
-                    allocation_type::kYoung,
-                    AllocationHint::new(),
-                ),
-            );
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            let array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                2,
+                AllocationType::Young,
+                AllocationHint::new(),
+            ));
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 0,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                        .base
-                        .base,
-                ),
-                kDefaultMode,
+                TaggedObject::from_tagged_impl(Self::break_points(break_point_info.arrow().arrow().arrow()).base.base),
+                DEFAULT_MODE,
             );
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 1,
-                Tagged_Object::new_TaggedImpl_1_usize(break_point.internal_op_deref_const_6bcd5().base.base),
-                kDefaultMode,
+                TaggedObject::from_tagged_impl(break_point.deref().base.base),
+                DEFAULT_MODE,
             );
             Self::set_break_points(
-                break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                <internal_Tagged_351e1<Union_FixedArray_BreakPoint_Undefined>>::internal_new_T_674_418ab::<FixedArray>(
-                    array.internal_op_deref_const_6bcd5(),
-                ),
-                UPDATE_WRITE_BARRIER,
+                break_point_info.arrow().arrow().arrow(),
+                <TaggedUnion<UnionBreakPoint>>::from_tagged::<FixedArray>(array.deref()),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             return;
         }
         // If there was more than one break point before extend array.
-        let old_array = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
-            internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_BreakPoint_Undefined, FixedArray>(
-                Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                SourceLocation::CurrentIfDebug(),
-            ),
+        let old_array = DirectHandle::<FixedArray>::with_object(
+            cast::<TaggedUnion<UnionBreakPoint>, Tagged<FixedArray>, FixedArray, UnionBreakPoint>(Self::break_points(
+                break_point_info.arrow().arrow().arrow(),
+            )),
             isolate,
         );
-        let old_array_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            old_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
+        let old_array_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            old_array.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
-        let new_array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                old_array_len.wrapping_add(1),
-                allocation_type::kYoung,
-                AllocationHint::new(),
-            ),
-        );
+        let new_array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            old_array_len.wrapping_add(1),
+            AllocationType::Young,
+            AllocationHint::new(),
+        ));
         for i in 0..old_array_len {
             // If the break point was there before just ignore.
-            if IsEqual(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<BreakPoint>(
-                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        old_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase<FixedArray, Object>,
+            if is_equal(
+                cast::<TaggedObject, Tagged<BreakPoint>, BreakPoint, Object>(
+                    <TaggedArrayBase<FixedArray, Object>>::get(
+                        old_array.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
-                    SourceLocation::CurrentIfDebug(),
                 ),
-                break_point.internal_op_deref_const_6bcd5(),
+                break_point.deref(),
             ) {
                 return;
             }
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                new_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase<FixedArray, Object>,
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                new_array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    old_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
+                <TaggedArrayBase<FixedArray, Object>>::get(
+                    old_array.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
-                kDefaultMode,
+                DEFAULT_MODE,
             );
         }
         // Add the new break point.
-        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            new_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+        <TaggedArrayBase<FixedArray, Object>>::set_value(
+            new_array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             old_array_len,
-            Tagged_Object::new_TaggedImpl_1_usize(break_point.internal_op_deref_const_6bcd5().base.base),
-            kDefaultMode,
+            TaggedObject::from_tagged_impl(break_point.deref().base.base),
+            DEFAULT_MODE,
         );
         Self::set_break_points(
-            break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            <internal_Tagged_351e1<Union_FixedArray_BreakPoint_Undefined>>::internal_new_T_674_418ab::<FixedArray>(
-                new_array.internal_op_deref_const_6bcd5(),
-            ),
-            UPDATE_WRITE_BARRIER,
+            break_point_info.arrow().arrow().arrow(),
+            <TaggedUnion<UnionBreakPoint>>::from_tagged::<FixedArray>(new_array.deref()),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
     /// Check if break point info has this break point.
-    pub unsafe fn HasBreakPoint(
+    pub unsafe fn has_break_point(
         isolate: *mut Isolate,
         break_point_info: DirectHandle<Self>,
         break_point: DirectHandle<BreakPoint>,
     ) -> bool {
         // No break point.
-        if IsUndefined_Tagged_HeapObject(
-            Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-        ) {
+        if is_undefined(Self::break_points(break_point_info.arrow().arrow().arrow()).base) {
             return false;
         }
         // Single break point.
-        if !IsFixedArray_Tagged_HeapObject(
-            Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-        ) {
-            return IsEqual(
-                internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_BreakPoint_Undefined, BreakPoint>(
-                    Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                    SourceLocation::CurrentIfDebug(),
+        if !is_fixed_array_heap_object(Self::break_points(break_point_info.arrow().arrow().arrow()).base) {
+            return is_equal(
+                cast::<TaggedUnion<UnionBreakPoint>, Tagged<BreakPoint>, BreakPoint, UnionBreakPoint>(
+                    Self::break_points(break_point_info.arrow().arrow().arrow()),
                 ),
-                break_point.internal_op_deref_const_6bcd5(),
+                break_point.deref(),
             );
         }
         // Multiple break points.
-        let array = internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_BreakPoint_Undefined, FixedArray>(
-            Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            SourceLocation::CurrentIfDebug(),
+        let array = cast::<TaggedUnion<UnionBreakPoint>, Tagged<FixedArray>, FixedArray, UnionBreakPoint>(
+            Self::break_points(break_point_info.arrow().arrow().arrow()),
         );
-        let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            array.op_arrow() as *const FixedArrayBase,
+        let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            array.arrow() as *const FixedArrayBase
         ));
         for i in 0..array_len {
-            if IsEqual(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<BreakPoint>(
-                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+            if is_equal(
+                cast::<TaggedObject, Tagged<BreakPoint>, BreakPoint, Object>(
+                    <TaggedArrayBase<FixedArray, Object>>::get(
+                        array.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
-                    SourceLocation::CurrentIfDebug(),
                 ),
-                break_point.internal_op_deref_const_6bcd5(),
+                break_point.deref(),
             ) {
                 return true;
             }
@@ -1321,86 +1569,78 @@ impl BreakPointInfo {
     }
 
     /// Check if break point info has break point with this id.
-    pub unsafe fn GetBreakPointById(
+    pub unsafe fn get_break_point_by_id(
         isolate: *mut Isolate,
         break_point_info: DirectHandle<Self>,
         breakpoint_id: i32,
     ) -> MaybeDirectHandle<BreakPoint> {
         // No break point.
-        if IsUndefined_Tagged_HeapObject(
-            Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-        ) {
-            return MaybeDirectHandle::<BreakPoint>::new();
+        if is_undefined(Self::break_points(break_point_info.arrow().arrow().arrow()).base) {
+            return MaybeDirectHandle::new();
         }
         // Single break point.
-        if !IsFixedArray_Tagged_HeapObject(
-            Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-        ) {
-            let breakpoint =
-                internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_BreakPoint_Undefined, BreakPoint>(
-                    Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                    SourceLocation::CurrentIfDebug(),
-                );
-            if BreakPoint::id(breakpoint.op_arrow()) == breakpoint_id {
-                return MaybeDirectHandle::<BreakPoint>::new_T_259::<BreakPoint>(
-                    internal_direct_handle_T_Isolate_ptr_140_6c2a3::<BreakPoint>(breakpoint, isolate),
-                );
+        if !is_fixed_array_heap_object(Self::break_points(break_point_info.arrow().arrow().arrow()).base) {
+            let breakpoint = cast::<TaggedUnion<UnionBreakPoint>, Tagged<BreakPoint>, BreakPoint, UnionBreakPoint>(
+                Self::break_points(break_point_info.arrow().arrow().arrow()),
+            );
+            if BreakPoint::id(breakpoint.arrow()) == breakpoint_id {
+                return MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<Tagged<BreakPoint>, BreakPoint>(
+                    breakpoint, isolate,
+                ));
             }
         } else {
             // Multiple break points.
-            let array = internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_BreakPoint_Undefined, FixedArray>(
-                Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                SourceLocation::CurrentIfDebug(),
+            let array = cast::<TaggedUnion<UnionBreakPoint>, Tagged<FixedArray>, FixedArray, UnionBreakPoint>(
+                Self::break_points(break_point_info.arrow().arrow().arrow()),
             );
-            let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-                array.op_arrow() as *const FixedArrayBase,
+            let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                array.arrow() as *const FixedArrayBase,
             ));
             for i in 0..array_len {
-                let breakpoint = internal_Cast_Tagged_Object_SourceLocation_520_19179::<BreakPoint>(
-                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                );
-                if BreakPoint::id(breakpoint.op_arrow()) == breakpoint_id {
-                    return MaybeDirectHandle::<BreakPoint>::new_T_259::<BreakPoint>(
-                        internal_direct_handle_T_Isolate_ptr_140_6c2a3::<BreakPoint>(breakpoint, isolate),
+                let breakpoint = cast::<TaggedObject, Tagged<BreakPoint>, BreakPoint, Object>(<TaggedArrayBase<
+                    FixedArray,
+                    Object,
+                >>::get(
+                    array.arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                ));
+                if BreakPoint::id(breakpoint.arrow()) == breakpoint_id {
+                    return MaybeDirectHandle::from_direct_handle(
+                        direct_handle_tagged::<Tagged<BreakPoint>, BreakPoint>(breakpoint, isolate),
                     );
                 }
             }
         }
-        MaybeDirectHandle::<BreakPoint>::new()
+        MaybeDirectHandle::new()
     }
 
     /// Get the number of break points for this code offset.
     /// Get the number of break points.
-    pub unsafe fn GetBreakPointCount(this: *mut Self, isolate: *mut Isolate) -> u32 {
+    pub unsafe fn get_break_point_count(this: *mut Self, isolate: *mut Isolate) -> u32 {
         // No break point.
-        if IsUndefined_Tagged_HeapObject(Self::break_points(this).base) {
+        if is_undefined(Self::break_points(this).base) {
             return 0;
         }
         // Single break point.
-        if !IsFixedArray_Tagged_HeapObject(Self::break_points(this).base) {
+        if !is_fixed_array_heap_object(Self::break_points(this).base) {
             return 1;
         }
         // Multiple break points.
-        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
-            internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_BreakPoint_Undefined, FixedArray>(
-                Self::break_points(this),
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow() as *const FixedArrayBase,
+        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            cast::<TaggedUnion<UnionBreakPoint>, Tagged<FixedArray>, FixedArray, UnionBreakPoint>(Self::break_points(
+                this,
+            ))
+            .arrow() as *const FixedArrayBase,
         ))
     }
 }
 
 impl CoverageInfo {
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, slots: *const ZoneVector<SourceRange>) {
-        HeapObject::ctor(this as *mut HeapObject, AllocationWitness::roots(witness).coverage_info_map());
-        (*this).slot_count_ = ZoneVector::<SourceRange>::size(slots) as i32;
-        for i in 0..(*this).slot_count_ {
-            let range = *ZoneVector::<SourceRange>::op_index_const(slots, i as usize);
+    pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, slots: *const ZoneVector<SourceRange>) {
+        HeapObject::construct(this as *mut HeapObject, AllocationWitness::roots(witness).coverage_info_map());
+        (*this).slot_count = ZoneVector::<SourceRange>::size(slots) as i32;
+        for i in 0..(*this).slot_count {
+            let range = *ZoneVector::<SourceRange>::index_const(slots, i as usize);
             rt::new_at(
                 (Self::slots(this) as *mut CoverageInfoSlot).offset(i as isize),
                 CoverageInfoSlot {
@@ -1413,30 +1653,30 @@ impl CoverageInfo {
         }
     }
 
-    pub unsafe fn ResetBlockCount(this: *mut Self, slot_index: i32) {
+    pub unsafe fn reset_block_count(this: *mut Self, slot_index: i32) {
         Self::set_slots_block_count(this, slot_index, 0);
     }
 
     /// Print debug info.
-    pub unsafe fn CoverageInfoPrint(this: *mut Self, os: *mut ostream, mut function_name: unique_ptr_i8_array) {
+    pub unsafe fn coverage_info_print(this: *mut Self, os: *mut basic_ostream, mut function_name: UniquePtrI8Array) {
         let _function_name = rt::guard(&raw mut function_name);
-        op_shl_char_traits_i8_i8_ptr(os, c"Coverage info (".as_ptr());
-        if op_eq_i8_array_default_delete_i8_array(function_name, std::ptr::null_mut::<rt::c_void>()) {
-            op_shl_char_traits_i8_i8_ptr(os, c"{unknown}".as_ptr());
+        print_str(os, c"Coverage info (".as_ptr());
+        if eq_i8(function_name, std::ptr::null_mut::<rt::c_void>()) {
+            print_str(os, c"{unknown}".as_ptr());
         } else if rt::strlen(function_name.get()) > 0 {
-            op_shl_char_traits_i8_i8_ptr(os, function_name.get());
+            print_str(os, function_name.get());
         } else {
-            op_shl_char_traits_i8_i8_ptr(os, c"{anonymous}".as_ptr());
+            print_str(os, c"{anonymous}".as_ptr());
         }
-        ostream::__Cr_op_shl_fn_54236(op_shl_char_traits_i8_i8_ptr(os, c"):".as_ptr()), Some(endl_i8_char_traits_i8));
+        basic_ostream::shl(print_str(os, c"):".as_ptr()), Some(endl));
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
-            ostream::__Cr_op_shl_fn_54236(
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_i32(
-                                op_shl_char_traits_i8_i8_ptr(os, c"{".as_ptr()),
+            basic_ostream::shl(
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(
+                            basic_ostream::shl_i32(
+                                print_str(os, c"{".as_ptr()),
                                 Self::slots_start_source_position(this, i),
                             ),
                             c",".as_ptr(),
@@ -1445,7 +1685,7 @@ impl CoverageInfo {
                     ),
                     c"}".as_ptr(),
                 ),
-                Some(endl_i8_char_traits_i8),
+                Some(endl),
             );
             i += 1;
         }
@@ -1453,328 +1693,39 @@ impl CoverageInfo {
 }
 
 impl StackFrameInfo {
-    pub unsafe fn GetSourcePosition(info: DirectHandle<Self>) -> i32 {
-        if IsScript_Tagged_HeapObject(
-            Self::shared_or_script(info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-        ) {
-            return Self::bytecode_offset_or_source_position(
-                info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            );
+    pub unsafe fn get_source_position(info: DirectHandle<Self>) -> i32 {
+        if is_script_heap_object(Self::shared_or_script(info.arrow().arrow().arrow()).base) {
+            return Self::bytecode_offset_or_source_position(info.arrow().arrow().arrow());
         }
         let isolate = Isolate::Current();
-        let shared = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
-            internal_Cast_T_SourceLocation_520_31341::<
-                internal_Union_e13b5<SharedFunctionInfo, Script>,
+        let shared = DirectHandle::<SharedFunctionInfo>::with_object(
+            cast::<
+                TaggedSharedFunctionInfoScript,
+                Tagged<SharedFunctionInfo>,
                 SharedFunctionInfo,
-            >(
-                Self::shared_or_script(info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                SourceLocation::CurrentIfDebug(),
-            ),
+                Union<SharedFunctionInfo, Script>,
+            >(Self::shared_or_script(info.arrow().arrow().arrow())),
             isolate,
         );
-        SharedFunctionInfo::EnsureSourcePositionsAvailable(isolate, shared);
-        let source_position = AbstractCode::SourcePosition(
-            SharedFunctionInfo::abstract_code(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate)
-                .op_arrow(),
+        SharedFunctionInfo::ensure_source_positions_available(isolate, shared);
+        let source_position = AbstractCode::source_position(
+            SharedFunctionInfo::abstract_code(shared.arrow().arrow().arrow(), isolate).arrow(),
             isolate,
-            Self::bytecode_offset_or_source_position(info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            Self::bytecode_offset_or_source_position(info.arrow().arrow().arrow()),
         );
         Self::set_shared_or_script(
-            info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            Tagged_Union_SharedFunctionInfo_Script::internal_new_T_674_418ab::<Script>(
-                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
-                    SharedFunctionInfo::script(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-            ),
-            UPDATE_WRITE_BARRIER,
+            info.arrow().arrow().arrow(),
+            TaggedSharedFunctionInfoScript::from_tagged::<Script>(cast::<
+                TaggedHeapObject,
+                Tagged<Script>,
+                Script,
+                HeapObject,
+            >(SharedFunctionInfo::script(
+                shared.arrow().arrow().arrow(),
+            ))),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        Self::set_bytecode_offset_or_source_position(
-            info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            source_position,
-        );
+        Self::set_bytecode_offset_or_source_position(info.arrow().arrow().arrow(), source_position);
         source_position
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DebugInfo {
-    pub base: ExposedTrustedObject,
-    pub shared_: TaggedMember<SharedFunctionInfo>,
-    pub debugger_hints_: SmiBitFieldMember<DebugInfo_DebuggerHints>,
-    pub break_points_: TaggedMember<FixedArray>,
-    pub flags_: SmiBitFieldMember<DebugInfo_Flags>,
-    pub coverage_info_: TaggedMember_Union_CoverageInfo_Undefined,
-    pub original_bytecode_array_: TaggedMember_923b,
-    pub debug_bytecode_array_: TaggedMember_923b,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DebugInfo_Flags {
-    pub base: BitFieldGroup<DebugInfo_Flags, u32>,
-}
-
-impl DebugInfo_Flags {
-    #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
-
-    #[inline]
-    pub unsafe fn has_break_info(self) -> bool {
-        self.base.internal_get_const_64_fa84f::<0, { BitField_bool_0_1::base_kMask_7f9bd }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_has_break_info(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_0ffa7::<0, { BitField_bool_0_1::base_kMask_7f9bd }, { base_kShift_185f4 }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn prepared_for_debug_execution(self) -> bool {
-        self.base.internal_get_const_64_fa84f::<1, { BitField_bool_1_1::base_kMask_abb4b }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_prepared_for_debug_execution(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_0ffa7::<1, { BitField_bool_1_1::base_kMask_abb4b }, { base_kShift_41d33 }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn has_coverage_info(self) -> bool {
-        self.base.internal_get_const_64_fa84f::<2, { BitField_bool_2_1::base_kMask_79836 }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_has_coverage_info(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_0ffa7::<2, { BitField_bool_2_1::base_kMask_79836 }, { base_kShift_e82a8 }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn break_at_entry(self) -> bool {
-        self.base.internal_get_const_64_fa84f::<3, { BitField_bool_3_1::base_kMask_5ca20 }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_break_at_entry(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_0ffa7::<3, { BitField_bool_3_1::base_kMask_5ca20 }, { base_kShift_26d4c }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn can_break_at_entry(self) -> bool {
-        self.base.internal_get_const_64_fa84f::<4, { BitField_bool_4_1::base_kMask_3af7d }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_can_break_at_entry(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_0ffa7::<4, { BitField_bool_4_1::base_kMask_3af7d }, { base_kShift_148a0 }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn debug_execution_mode(self) -> bool {
-        self.base.internal_get_const_64_fa84f::<5, { BitField_bool_5_1::base_kMask_1b288 }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_debug_execution_mode(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_0ffa7::<5, { BitField_bool_5_1::base_kMask_1b288 }, { base_kShift_aba77 }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn deoptimized_for_break_info(self) -> bool {
-        self.base.internal_get_const_64_fa84f::<6, { BitField_bool_6_1::base_kMask_f0941 }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_deoptimized_for_break_info(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_0ffa7::<6, { BitField_bool_6_1::base_kMask_f0941 }, { base_kShift_1b599 }>(
-                value,
-            )
-    }
-}
-
-pub type DebugInfo_Flag = u32;
-impl DebugInfo {
-    pub const kNone: DebugInfo_Flag = 0;
-    pub const kHasBreakInfo: DebugInfo_Flag = BitField_bool_0_1::base_kMask_7f9bd;
-    pub const kPreparedForDebugExecution: DebugInfo_Flag = BitField_bool_1_1::base_kMask_abb4b;
-    pub const kHasCoverageInfo: DebugInfo_Flag = BitField_bool_2_1::base_kMask_79836;
-    pub const kBreakAtEntry: DebugInfo_Flag = BitField_bool_3_1::base_kMask_5ca20;
-    pub const kCanBreakAtEntry: DebugInfo_Flag = BitField_bool_4_1::base_kMask_3af7d;
-    pub const kDebugExecutionMode: DebugInfo_Flag = BitField_bool_5_1::base_kMask_1b288;
-    pub const kDeoptimizedForBreakInfo: DebugInfo_Flag = BitField_bool_6_1::base_kMask_f0941;
-}
-
-// --- Debug execution ---
-// -----------------------
-
-pub type DebugInfo_ExecutionMode = u8;
-impl DebugInfo {
-    pub const kBreakpoints: DebugInfo_ExecutionMode = 0;
-    pub const kSideEffects: DebugInfo_ExecutionMode = Self::kDebugExecutionMode as u8;
-}
-
-pub type DebugInfo_SideEffectState = u32;
-impl DebugInfo {
-    pub const kNotComputed: DebugInfo_SideEffectState = 0;
-    pub const kHasSideEffects: DebugInfo_SideEffectState = 1;
-    pub const kRequiresRuntimeChecks: DebugInfo_SideEffectState = 2;
-    pub const kHasNoSideEffect: DebugInfo_SideEffectState = 3;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DebugInfo_DebuggerHints {
-    pub base: BitFieldGroup<DebugInfo_DebuggerHints, u32>,
-}
-
-impl DebugInfo_DebuggerHints {
-    #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
-}
-
-impl DebugInfo {
-    pub const kNoDebuggingId: i32 = 0;
-
-    pub const kEstimatedNofBreakPointsInFunction: i32 = 4;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BreakPointInfo {
-    pub base: Struct,
-    pub source_position_: TaggedMember<Smi>,
-    pub break_points_: TaggedMember<Union_FixedArray_BreakPoint_Undefined>,
-}
-
-/// Layout of a single slot within CoverageInfo.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CoverageInfoSlot {
-    pub start_source_position: i32,
-    pub end_source_position: i32,
-    pub block_count: i32,
-    pub padding: i32,
-}
-
-const _: () = assert!(size_of::<CoverageInfoSlot>() == 16);
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CoverageInfo {
-    pub base: HeapObject,
-    pub slot_count_: i32,
-    pub flexible_array_member_data_: [CoverageInfoSlot; 0],
-}
-
-impl CoverageInfo {
-    #[inline]
-    pub unsafe fn OffsetOfDataStart_CoverageInfo() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
-
-    #[inline]
-    pub unsafe fn slots_const(this: *const Self) -> *const [CoverageInfoSlot; 0] {
-        &raw const (*this).flexible_array_member_data_
-    }
-
-    #[inline]
-    pub unsafe fn slots(this: *mut Self) -> *mut [CoverageInfoSlot; 0] { &raw mut (*this).flexible_array_member_data_ }
-
-    /// Computes the size for a CoverageInfo instance of a given length.
-    #[inline]
-    pub unsafe fn SizeFor(slot_count: i32) -> i32 {
-        ((Self::OffsetOfDataStart_CoverageInfo() as isize)
-            .wrapping_add((slot_count as isize).wrapping_mul(size_of::<CoverageInfoSlot>() as isize))
-            .wrapping_add(kObjectAlignmentMask)
-            & !kObjectAlignmentMask) as i32
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BreakPoint {
-    pub base: Struct,
-    pub id_: TaggedMember<Smi>,
-    pub condition_: TaggedMember<String_>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StackFrameInfo {
-    pub base: Struct,
-    pub shared_or_script_: TaggedMember_Union_SharedFunctionInfo_Script,
-    pub function_name_: TaggedMember<String_>,
-    pub flags_: SmiBitFieldMember<StackFrameInfo_Flags>,
-    pub bytecode_offset_or_source_position_: TaggedMember<Smi>,
-}
-// Wasm wire byte offsets are 0-indexed instruction positions within a module
-// buffer of max size kV8MaxWasmModuleSize (1 GiB). The maximum possible
-// offset is kV8MaxWasmModuleSize - 1, which fits exactly within a signed
-// 31-bit Smi.
-const _: () = assert!(kV8MaxWasmModuleSize - 1 <= Smi::kMaxValue as usize);
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StackFrameInfo_Flags {
-    pub base: BitFieldGroup<StackFrameInfo_Flags, u32>,
-}
-
-impl StackFrameInfo_Flags {
-    #[inline]
-    pub unsafe fn new_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
-
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::internal_new_19a1f() } }
-
-    #[inline]
-    pub unsafe fn is_constructor(self) -> bool {
-        self.base.internal_get_const_64_fa84f::<0, { BitField_bool_0_1::base_kMask_7f9bd }>()
-    }
-
-    #[inline]
-    pub unsafe fn with_is_constructor(self, value: bool) -> Self {
-        self.base.internal_with_BitField_bool_0_1_bool_const_70_f816a(value)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StackTraceInfo {
-    pub base: Struct,
-    pub id_: TaggedMember<Smi>,
-    pub frames_: TaggedMember<FixedArray>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ErrorStackData {
-    pub base: Struct,
-    pub raw_data_for_call_site_infos_or_formatted_stack_: TaggedMember<Union_Smi_FixedArray_bcbc>,
-    pub stack_trace_: TaggedMember<StackTraceInfo>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DebugScriptScopeInfo {
-    pub base: Struct,
-    pub numeric_data_: TaggedMember<ByteArray>,
-    pub string_table_: TaggedMember<FixedArray>,
 }

@@ -5,29 +5,72 @@
 //
 // From src/base/platform/platform-linux.cc, src/base/platform/platform-linux.h
 
+use crate::experimental::redline::commands::minimize_command::Call;
 use crate::imports::{
-    __errno_location, close, fclose, fileno, fopen, mmap, mprotect, mremap, open64_a3272, strerror, syscall_3e46a,
-    sysconf, uname,
+    __errno_location, close, fclose, fileno, fopen, mmap, mprotect, mremap, open64, strerror, syscall_2, sysconf, uname,
 };
-use crate::include::v8_platform::{PagePermissions, op_or_assign, page_permissions};
-use crate::lib::__functional::function::__Cr_function_8eaa9;
-use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_vector_MemoryRegion};
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__vector::vector::{vector_MemoryRegion, vector_SharedLibraryAddress};
+use crate::include::v8_platform::{PagePermissions, bitor_assign};
+use crate::lib::functional::function_3;
+use crate::lib::memory::{UniquePtrMemoryRegion, make_unique};
+use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::vector::{VectorMemoryRegion, VectorSharedLibraryAddress};
 use crate::lib::x86_64_linux_gnu::bits::confname::_SC_PAGESIZE;
 use crate::lib::x86_64_linux_gnu::bits::stat::stat;
-use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
+use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
 use crate::lib::x86_64_linux_gnu::sys::stat::fstat;
 use crate::lib::x86_64_linux_gnu::sys::sysmacros::gnu_dev_makedev;
 use crate::lib::x86_64_linux_gnu::sys::utsname::utsname;
-use crate::src::base::logging::{CmpEQImpl_void_ptr_void_ptr, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
-use crate::src::base::macros::{RoundDown_usize, RoundUp_usize};
-use crate::src::base::platform::platform::{OS, OS_MemoryPermission, OS_MemoryRange};
-use crate::src::base::platform::platform_posix::GetProtectionFromMemoryPermission;
+use crate::src::base::logging::{check, check_eq, cmp_eq_impl_void, fatal, unreachable, v8_fatal};
+use crate::src::base::macros::{round_down_usize, round_up_usize};
+use crate::src::base::platform::platform::{MemoryPermission, OS, OSMemoryRange};
+use crate::src::base::platform::platform_posix::get_protection_from_memory_permission;
 use crate::src::base::platform::platform_posix_time::PosixDefaultTimezoneCache;
 use crate::src::base::timezone_cache::TimezoneCache;
+
+/// Represents a memory region, as parsed from /proc/PID/maps.
+/// Visible for testing.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemoryRegion {
+    pub start: usize,
+    pub end: usize,
+    pub raw_permissions: [i8; 5],
+    pub permissions: PagePermissions,
+    pub offset: usize,
+    pub dev: usize,
+    pub inode: usize,
+    pub pathname: [i8; MemoryRegion::MAX_PATHNAME_SIZE],
+}
+
+impl MemoryRegion {
+    pub const MAX_PATHNAME_SIZE: usize = 128;
+}
+
+/// A /proc/self/maps parser that is safe to use in signal handlers.
+/// It uses only async-signal-safe functions (open, read, close).
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SignalSafeMapsParser {
+    pub fd: i32,
+    pub should_close_fd: bool,
+    pub buffer: [i8; SignalSafeMapsParser::BUFFER_SIZE],
+    pub buffer_pos: isize,
+    pub buffer_end: isize,
+}
+
+impl SignalSafeMapsParser {
+    /// Returns true if the file was successfully opened.
+    #[inline]
+    pub unsafe fn is_valid(this: *const Self) -> bool { (*this).fd >= 0 }
+
+    pub const BUFFER_SIZE: usize = 1024;
+}
+
+impl rt::Destroy for SignalSafeMapsParser {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SignalSafeMapsParser) { SignalSafeMapsParser::destroy(this) }
+}
 
 impl OS {
     // Platform-specific code for Linux goes here. For the POSIX-compatible
@@ -40,7 +83,7 @@ impl OS {
     // We define this to support building against versions that do not yet expose
     // it. Instead, we check at runtime in KernelSupportsRemapDontUnmap.
 
-    pub unsafe fn CreateTimezoneCache() -> *mut TimezoneCache {
+    pub unsafe fn create_timezone_cache() -> *mut TimezoneCache {
         &raw mut (*rt::new_at(
             rt::operator_new(size_of::<PosixDefaultTimezoneCache>()) as *mut PosixDefaultTimezoneCache,
             PosixDefaultTimezoneCache::new(),
@@ -53,7 +96,7 @@ impl OS {
     /// process that a code moving garbage collection starts.  Can do
     /// nothing, in which case the code objects must not move (e.g., by
     /// using --never-compact) if accurate profiling is desired.
-    pub unsafe fn SignalCodeMovingGC() {
+    pub unsafe fn signal_code_moving_gc() {
         // Support for ll_prof.py.
         //
         // The Linux profiler built into the kernel logs all mmap's with
@@ -63,21 +106,18 @@ impl OS {
         // by the kernel and allows us to synchronize V8 code log and the
         // kernel log.
         let size = sysconf(_SC_PAGESIZE as i32); // NOLINT(runtime/int)
-        let f = fopen(Self::GetGCFakeMMapFile(), c"w+".as_ptr());
+        let f = fopen(Self::get_gc_fake_m_map_file(), c"w+".as_ptr());
         if f.is_null() {
-            V8_Fatal(
-                c"Failed to open %s: %s".as_ptr(),
-                rt::va!(Self::GetGCFakeMMapFile(), strerror(*__errno_location())),
-            );
+            fatal!(c"Failed to open %s: %s".as_ptr(), Self::get_gc_fake_m_map_file(), strerror(*__errno_location()));
         }
-        let addr = mmap(Self::GetRandomMmapAddr(), size as usize, 1 | 4, 2, fileno(f), 0);
-        Self::Free(addr, size as usize);
+        let addr = mmap(Self::get_random_mmap_addr(), size as usize, 1 | 4, 2, fileno(f), 0);
+        Self::free(addr, size as usize);
         fclose(f);
     }
 
-    pub unsafe fn AdjustSchedulingParams() {}
+    pub unsafe fn adjust_scheduling_params() {}
 
-    pub unsafe fn RemapShared(
+    pub unsafe fn remap_shared(
         old_address: *mut rt::c_void,
         new_address: *mut rt::c_void,
         size: usize,
@@ -92,18 +132,16 @@ impl OS {
     /// Find the first gap between existing virtual memory ranges that has enough
     /// space to place a region with minimum_size within (boundary_start,
     /// boundary_end)
-    pub unsafe fn GetFirstFreeMemoryRangeWithin(
+    pub unsafe fn get_first_free_memory_range_within(
         boundary_start: usize,
         boundary_end: usize,
         minimum_size: usize,
         alignment: usize,
-    ) -> __Cr_optional_15d95<OS_MemoryRange> {
-        let mut result = __Cr_optional_15d95::<OS_MemoryRange>::__Cr_new_0c043();
-        rt::local!(parser, SignalSafeMapsParser);
-        SignalSafeMapsParser::ctor(parser, -1, true);
-        let _parser = rt::guard(parser);
-        if !SignalSafeMapsParser::IsValid(parser) {
-            return __Cr_optional_15d95::<OS_MemoryRange>::__Cr_new_0c043();
+    ) -> optional<OSMemoryRange> {
+        let mut result = optional::<OSMemoryRange>::new();
+        rt::object!(parser = SignalSafeMapsParser::construct(-1, true));
+        if !SignalSafeMapsParser::is_valid(parser) {
+            return optional::new();
         }
         // Search for the gaps between existing virtual memory (vm) areas. If the gap
         // contains enough space for the requested-size range that is within the
@@ -112,28 +150,28 @@ impl OS {
         // This loop will terminate once the scanning hits an EOF or reaches the gap
         // at the higher address to the end of boundary.
         loop {
-            let mut entry = SignalSafeMapsParser::Next(parser);
-            if !__Cr_optional_15d95::<MemoryRegion>::__Cr_to_bool_const_58295(&raw const entry) {
+            let mut entry = SignalSafeMapsParser::next(parser);
+            if !optional::<MemoryRegion>::to_bool_3(&raw const entry) {
                 break;
             }
             // Visit the gap at the lower address to this vm.
-            let gap_end = (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).start;
+            let gap_end = (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).start;
             // Skip the gaps at the lower address to the start of boundary.
             if gap_end > boundary_start {
                 // The available area is the overlap of the gap and boundary. Push
                 // the overlapped memory range to the vector if there is enough space.
-                let overlap_start = RoundUp_usize(gap_start.max(boundary_start), alignment as isize);
-                let overlap_end = RoundDown_usize(gap_end.min(boundary_end), alignment as isize);
+                let overlap_start = round_up_usize(gap_start.max(boundary_start), alignment as isize);
+                let overlap_end = round_down_usize(gap_end.min(boundary_end), alignment as isize);
                 if overlap_start < overlap_end && overlap_end.wrapping_sub(overlap_start) >= minimum_size {
-                    __Cr_optional_15d95::<OS_MemoryRange>::__Cr_op_assign_T_444_c0b3f(
+                    optional::<OSMemoryRange>::assign_v_3(
                         &raw mut result,
-                        OS_MemoryRange { start: overlap_start, end: overlap_end },
+                        OSMemoryRange { start: overlap_start, end: overlap_end },
                     );
                     break;
                 }
             }
             // Continue to visit the next gap.
-            gap_start = (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).end;
+            gap_start = (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).end;
             if gap_start >= boundary_end {
                 break;
             }
@@ -143,151 +181,158 @@ impl OS {
 }
 
 /// Parses /proc/self/maps.
-pub unsafe fn ParseProcSelfMaps(
-    fp: *mut _IO_FILE,
-    predicate: *mut __Cr_function_8eaa9<*const MemoryRegion>,
+pub unsafe fn parse_proc_self_maps(
+    fp: *mut IOFILE,
+    predicate: *mut function_3<*const MemoryRegion>,
     early_stopping: bool,
-) -> unique_ptr_vector_MemoryRegion {
-    let mut result = make_unique_T_712::<vector_MemoryRegion>(vector_MemoryRegion::new());
-    let _result = rt::guard(&raw mut result);
+) -> UniquePtrMemoryRegion {
+    rt::scoped!(UniquePtrMemoryRegion, result = make_unique::<VectorMemoryRegion>(VectorMemoryRegion::new()));
     // Create parser. If fp is provided, use its fd.
     // Note: we must not close the fd if it belongs to fp.
     let fd: i32 = if !fp.is_null() { fileno(fp) } else { -1 };
-    rt::local!(parser, SignalSafeMapsParser);
-    SignalSafeMapsParser::ctor(parser, fd, /* should_close_fd= */ fp.is_null());
-    let _parser = rt::guard(parser);
-    if !SignalSafeMapsParser::IsValid(parser) {
-        return unique_ptr_vector_MemoryRegion::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+    rt::object!(parser = SignalSafeMapsParser::construct(fd, /* should_close_fd= */ fp.is_null()));
+    if !SignalSafeMapsParser::is_valid(parser) {
+        return UniquePtrMemoryRegion::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     }
     loop {
-        let mut region = SignalSafeMapsParser::Next(parser);
-        if !__Cr_optional_15d95::<MemoryRegion>::__Cr_to_bool_const_58295(&raw const region) {
+        let mut region = SignalSafeMapsParser::next(parser);
+        if !optional::<MemoryRegion>::to_bool_3(&raw const region) {
             break;
         }
-        if <__Cr_function_8eaa9<*const MemoryRegion>>::__Cr_call_T_const_a7ced(
+        if <function_3<*const MemoryRegion>>::call(
             predicate,
-            __Cr_optional_15d95::<MemoryRegion>::__Cr_op_deref_79d14(&raw mut region),
+            optional::<MemoryRegion>::deref_mut_memory_region(&raw mut region),
         ) {
-            vector_MemoryRegion::push_back_MemoryRegion_ref(
-                result.op_arrow(),
-                __Cr_optional_15d95::<MemoryRegion>::__Cr_op_deref_79d14(&raw mut region),
+            VectorMemoryRegion::push_back_move_memory_region(
+                result.arrow(),
+                optional::<MemoryRegion>::deref_mut_memory_region(&raw mut region),
             );
             if early_stopping {
                 break;
             }
         }
     }
-    if !vector_MemoryRegion::empty(result.op_arrow()) {
-        return unique_ptr_vector_MemoryRegion::new(&raw mut result);
+    if !VectorMemoryRegion::empty(result.arrow()) {
+        return UniquePtrMemoryRegion::new_move(&raw mut result);
     }
-    unique_ptr_vector_MemoryRegion::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    UniquePtrMemoryRegion::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
-pub unsafe fn FindEnclosingMapping(target_start: usize, size: usize) -> MemoryRegion {
-    let mut result: unique_ptr_vector_MemoryRegion = {
-        rt::temp!(t_1, __Cr_function_8eaa9<*const MemoryRegion>);
-        <__Cr_function_8eaa9<*const MemoryRegion>>::__Cr_ctor_Lambda_void_Lambda_647_a0c73(
-            t_1.p(),
-            FindEnclosingMapping_Lambda { target_start, size },
-        );
-        ParseProcSelfMaps(std::ptr::null_mut::<_IO_FILE>(), t_1.live(), true)
-    };
-    let _result = rt::guard(&raw mut result);
+pub unsafe fn find_enclosing_mapping(target_start: usize, size: usize) -> MemoryRegion {
+    rt::scoped!(
+        UniquePtrMemoryRegion,
+        result = {
+            rt::temp!(t, function_3<*const MemoryRegion>);
+            <function_3<*const MemoryRegion>>::construct_2::<FindEnclosingMappingClosure>(
+                t.p(),
+                FindEnclosingMappingClosure { target_start, size },
+            );
+            parse_proc_self_maps(std::ptr::null_mut::<IOFILE>(), t.live(), true)
+        }
+    );
     if result.to_bool() {
-        *vector_MemoryRegion::op_index(result.op_deref(), 0)
+        *VectorMemoryRegion::index(result.deref(), 0)
     } else {
         MemoryRegion {
             start: 0,
             end: 0,
             raw_permissions: [0; 5],
-            permissions: 0,
+            permissions: PagePermissions::NoAccess,
             offset: 0,
             dev: 0,
             inode: 0,
-            pathname: [0; MemoryRegion::kMaxPathnameSize],
+            pathname: [0; MemoryRegion::MAX_PATHNAME_SIZE],
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FindEnclosingMapping_Lambda {
+pub struct FindEnclosingMappingClosure {
     pub target_start: usize,
     pub size: usize,
 }
 
-impl FindEnclosingMapping_Lambda {
+impl FindEnclosingMappingClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, region: *const MemoryRegion) -> bool {
         (*region).start <= (*this).target_start && (*this).target_start.wrapping_add((*this).size) < (*region).end
     }
 }
 
-pub unsafe fn KernelSupportsRemapDontUnmap() -> bool {
-    if KernelSupportsRemapDontUnmap_supported_guard.begin() {
-        *KernelSupportsRemapDontUnmap_supported.p() =
-            KernelSupportsRemapDontUnmap_Lambda::call(&KernelSupportsRemapDontUnmap_Lambda { _empty: 0 });
-        KernelSupportsRemapDontUnmap_supported_guard.end();
+impl Call<*const MemoryRegion, bool, 0, (), 0> for FindEnclosingMappingClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, region: *const MemoryRegion) -> bool {
+        FindEnclosingMappingClosure::call(this, region)
     }
-    *KernelSupportsRemapDontUnmap_supported.p()
+}
+
+pub unsafe fn kernel_supports_remap_dont_unmap() -> bool {
+    if KERNEL_SUPPORTS_REMAP_DONT_UNMAP_SUPPORTED_GUARD.begin() {
+        *KERNEL_SUPPORTS_REMAP_DONT_UNMAP_SUPPORTED.p() =
+            KernelSupportsRemapDontUnmapClosure::call(&KernelSupportsRemapDontUnmapClosure { _empty: 0 });
+        KERNEL_SUPPORTS_REMAP_DONT_UNMAP_SUPPORTED_GUARD.end();
+    }
+    *KERNEL_SUPPORTS_REMAP_DONT_UNMAP_SUPPORTED.p()
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KernelSupportsRemapDontUnmap_Lambda {
+pub struct KernelSupportsRemapDontUnmapClosure {
     pub _empty: u8,
 }
 
-pub static KernelSupportsRemapDontUnmap_supported: rt::Global<bool> = rt::Global::zeroed();
+pub static KERNEL_SUPPORTS_REMAP_DONT_UNMAP_SUPPORTED: rt::Global<bool> = rt::Global::zeroed();
 
-pub static KernelSupportsRemapDontUnmap_supported_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static KERNEL_SUPPORTS_REMAP_DONT_UNMAP_SUPPORTED_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-impl KernelSupportsRemapDontUnmap_Lambda {
+impl KernelSupportsRemapDontUnmapClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> bool {
         rt::local!(buffer, utsname);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(uname(buffer), 0);
-        rt::check!(_cmp, V8_Fatal, c"uname(&buffer) == 0");
+        check_eq!(uname(buffer), 0, c"uname(&buffer) == 0");
         let mut major: i32 = 0;
         let mut minor: i32 = 0;
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             rt::sscanf(
                 &raw mut (*buffer).release as *const i8,
                 c"%d.%d".as_ptr(),
-                rt::va!(&raw mut major, &raw mut minor),
+                rt::va!(&raw mut major, &raw mut minor)
             ),
             2,
+            c"sscanf(buffer.release, \"%d.%d\", &major, &minor) == 2"
         );
-        rt::check!(_cmp, V8_Fatal, c"sscanf(buffer.release, \"%d.%d\", &major, &minor) == 2");
         // MREMAP_DONTUNMAP was added in Linux 5.7, but before Linux 5.13 it only
-        // worked on private anonymous mappings, whereas RemapPages() needs it on
+        // worked on private anonymous mappings, whereas remap_pages() needs it on
         // the file-backed mapping. On older kernels mremap() may fail or have
         // the wrong semantics.
         major > 5 || (major == 5 && minor >= 13)
     }
 }
 
-pub unsafe fn GetSharedLibraryAddresses(ret: *mut vector_SharedLibraryAddress, fp: *mut _IO_FILE) {
-    let mut regions: unique_ptr_vector_MemoryRegion = {
-        rt::temp!(t_1, __Cr_function_8eaa9<*const MemoryRegion>);
-        <__Cr_function_8eaa9<*const MemoryRegion>>::__Cr_ctor_Lambda_void_Lambda_647_1ccdb(
-            t_1.p(),
-            GetSharedLibraryAddresses_Lambda { _empty: 0 },
-        );
-        ParseProcSelfMaps(fp, t_1.live(), false)
-    };
-    let _regions = rt::guard(&raw mut regions);
+pub unsafe fn get_shared_library_addresses(ret: *mut VectorSharedLibraryAddress, fp: *mut IOFILE) {
+    rt::scoped!(
+        UniquePtrMemoryRegion,
+        regions = {
+            rt::temp!(t, function_3<*const MemoryRegion>);
+            <function_3<*const MemoryRegion>>::construct_2::<GetSharedLibraryAddressesClosure>(
+                t.p(),
+                GetSharedLibraryAddressesClosure { _empty: 0 },
+            );
+            parse_proc_self_maps(fp, t.live(), false)
+        }
+    );
     if !regions.to_bool() {
-        *ret = vector_SharedLibraryAddress::new();
+        *ret = VectorSharedLibraryAddress::new();
         return;
     }
-    *ret = vector_SharedLibraryAddress::new();
+    *ret = VectorSharedLibraryAddress::new();
     let _result = rt::guard(ret);
-    let range_1 = regions.op_deref();
-    for region in rt::each(vector_MemoryRegion::begin(range_1).__i_, vector_MemoryRegion::end(range_1).__i_) {
+    let range = regions.deref();
+    for region in rt::each(VectorMemoryRegion::begin(range).__i, VectorMemoryRegion::end(range).__i) {
         let mut start = (*region).start;
         start = start.wrapping_sub((*region).offset);
-        vector_SharedLibraryAddress::emplace_back_i8_array_ref_usize_ref_usize_ref(
+        VectorSharedLibraryAddress::emplace_back_ref::<*const [i8; 128], usize, *const usize>(
             ret,
             &raw const (*region).pathname,
             &raw mut start,
@@ -299,20 +344,27 @@ pub unsafe fn GetSharedLibraryAddresses(ret: *mut vector_SharedLibraryAddress, f
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GetSharedLibraryAddresses_Lambda {
+pub struct GetSharedLibraryAddressesClosure {
     pub _empty: u8,
 }
 
-impl GetSharedLibraryAddresses_Lambda {
+impl GetSharedLibraryAddressesClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, region: *const MemoryRegion) -> bool {
-        (*region).permissions == page_permissions::kReadExecute
+        matches!((*region).permissions, PagePermissions::ReadExecute)
+    }
+}
+
+impl Call<*const MemoryRegion, bool, 0, (), 0> for GetSharedLibraryAddressesClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, region: *const MemoryRegion) -> bool {
+        GetSharedLibraryAddressesClosure::call(this, region)
     }
 }
 
 impl OS {
-    pub unsafe fn GetSharedLibraryAddresses(ret: *mut vector_SharedLibraryAddress) {
-        GetSharedLibraryAddresses(ret, std::ptr::null_mut::<_IO_FILE>());
+    pub unsafe fn get_shared_library_addresses(ret: *mut VectorSharedLibraryAddress) {
+        get_shared_library_addresses(ret, std::ptr::null_mut::<IOFILE>());
     }
 
     /// Remaps already-mapped memory at |new_address| with |access| permissions.
@@ -326,31 +378,33 @@ impl OS {
     ///
     /// Must not be called if |IsRemapPagesSupported()| return false.
     /// Returns true for success.
-    pub unsafe fn RemapPages(
+    pub unsafe fn remap_pages(
         address: *const rt::c_void,
         size: usize,
         new_address: *mut rt::c_void,
-        access: OS_MemoryPermission,
+        access: MemoryPermission,
     ) -> bool {
         let address_addr = address as usize;
-        let protection = GetProtectionFromMemoryPermission(access);
-        if KernelSupportsRemapDontUnmap() {
+        let protection = get_protection_from_memory_permission(access);
+        if kernel_supports_remap_dont_unmap() {
             let result = mremap(address as *mut rt::c_void, size, size, 1 | 2 | 4, new_address);
             if result != usize::MAX as *mut rt::c_void {
-                let _cmp = CmpEQImpl_void_ptr_void_ptr(result, new_address);
-                rt::check!(_cmp, V8_Fatal, c"result == new_address");
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, mprotect(new_address, size, protection));
-                rt::check!(_cmp, V8_Fatal, c"0 == mprotect(new_address, size, protection)");
+                let _cmp = cmp_eq_impl_void(result, new_address);
+                rt::check!(_cmp, v8_fatal, c"result == new_address");
+                check_eq!(0, mprotect(new_address, size, protection), c"0 == mprotect(new_address, size, protection)");
                 // If a remap faultily involves an anonymous mapping, the source will have
                 // been zero'd. Short sanity check in non-debug mode.
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(0, rt::memcmp(address, new_address, size_of::<usize>()));
-                rt::check!(_cmp, V8_Fatal, c"0 == memcmp(address, new_address, sizeof(uint64_t))");
+                check_eq!(
+                    0,
+                    rt::memcmp(address, new_address, size_of::<usize>()),
+                    c"0 == memcmp(address, new_address, sizeof(uint64_t))"
+                );
                 // Long-form sanity check in debug mode.
                 return true;
             }
         }
         // Fallback to reading /proc/self/maps if mremap approach fails.
-        let mut enclosing_region = FindEnclosingMapping(address_addr, size);
+        let mut enclosing_region = find_enclosing_mapping(address_addr, size);
         // Not found.
         if enclosing_region.start == 0 {
             return false;
@@ -366,7 +420,7 @@ impl OS {
         // open(). However, the libc uses openat() in its open() wrapper, and the
         // SELinux restrictions allow us to read from the path we want to look at,
         // so we are in the clear.
-        let fd = open64_a3272(&raw mut enclosing_region.pathname as *const i8, 0);
+        let fd = open64(&raw mut enclosing_region.pathname as *const i8, 0);
         if fd == -1 {
             return false;
         }
@@ -396,155 +450,141 @@ impl OS {
         close(fd);
         if mapped_address != new_address {
             // Should not happen, MAP_FIXED should always map where we want.
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
         true
     }
 }
 
 impl SignalSafeMapsParser {
-    pub unsafe fn ctor(this: *mut Self, fd: i32, should_close_fd: bool) {
-        (*this).fd_ = if fd >= 0 { fd } else { open64_a3272(c"/proc/self/maps".as_ptr(), 0) };
-        (*this).should_close_fd_ = if fd >= 0 { should_close_fd } else { true };
-        (*this).buffer_pos_ = 0;
-        (*this).buffer_end_ = 0;
+    pub unsafe fn construct(this: *mut Self, fd: i32, should_close_fd: bool) {
+        (*this).fd = if fd >= 0 { fd } else { open64(c"/proc/self/maps".as_ptr(), 0) };
+        (*this).should_close_fd = if fd >= 0 { should_close_fd } else { true };
+        (*this).buffer_pos = 0;
+        (*this).buffer_end = 0;
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
-        if (*this).should_close_fd_ && (*this).fd_ >= 0 {
-            close((*this).fd_);
+    pub unsafe fn destroy(this: *mut Self) {
+        if (*this).should_close_fd && (*this).fd >= 0 {
+            close((*this).fd);
         }
     }
 
     /// Reads the next line and extracts the MemoryRegion from it.
     /// Returns a MemoryRegion on success, or std::nullopt on EOF or error.
-    pub unsafe fn Next(this: *mut Self) -> __Cr_optional_15d95<MemoryRegion> {
-        rt::check!(Self::IsValid(this), V8_Fatal, c"IsValid()");
+    pub unsafe fn next(this: *mut Self) -> optional<MemoryRegion> {
+        check!(Self::is_valid(this), c"IsValid()");
         // The maps file consists of the following kind of lines:
         // 55ac243aa000-55ac243ac000 r--p 00000000 fe:01 31594735 /usr/bin/foo
 
         rt::local!(entry, MemoryRegion);
         let mut delim: i8 = 0;
-        if !Self::ReadHex(this, &raw mut (*entry).start, &raw mut delim) {
+        if !Self::read_hex(this, &raw mut (*entry).start, &raw mut delim) {
             return {
-                rt::local!(v_1, __Cr_optional_15d95<MemoryRegion>);
-                __Cr_optional_15d95::<MemoryRegion>::ctor_nullopt_t(v_1, nullopt);
-                *v_1
+                rt::local!(v = optional::<MemoryRegion>::construct_from_nullopt_t(NULLOPT));
+                *v
             };
         }
         if delim as u8 != b'-' {
             return {
-                rt::local!(v_2, __Cr_optional_15d95<MemoryRegion>);
-                __Cr_optional_15d95::<MemoryRegion>::ctor_nullopt_t(v_2, nullopt);
-                *v_2
+                rt::local!(v = optional::<MemoryRegion>::construct_from_nullopt_t(NULLOPT));
+                *v
             };
         }
-        if !Self::ReadHex(this, &raw mut (*entry).end, &raw mut delim) {
+        if !Self::read_hex(this, &raw mut (*entry).end, &raw mut delim) {
             return {
-                rt::local!(v_3, __Cr_optional_15d95<MemoryRegion>);
-                __Cr_optional_15d95::<MemoryRegion>::ctor_nullopt_t(v_3, nullopt);
-                *v_3
+                rt::local!(v = optional::<MemoryRegion>::construct_from_nullopt_t(NULLOPT));
+                *v
             };
         }
         if delim as u8 != b' ' {
             return {
-                rt::local!(v_4, __Cr_optional_15d95<MemoryRegion>);
-                __Cr_optional_15d95::<MemoryRegion>::ctor_nullopt_t(v_4, nullopt);
-                *v_4
+                rt::local!(v = optional::<MemoryRegion>::construct_from_nullopt_t(NULLOPT));
+                *v
             };
         }
         for i in 0..4i32 {
-            if !Self::ReadChar(this, (&raw mut (*entry).raw_permissions as *mut i8).offset(i as isize)) {
+            if !Self::read_char(this, (&raw mut (*entry).raw_permissions as *mut i8).offset(i as isize)) {
                 return {
-                    rt::local!(v_5, __Cr_optional_15d95<MemoryRegion>);
-                    __Cr_optional_15d95::<MemoryRegion>::ctor_nullopt_t(v_5, nullopt);
-                    *v_5
+                    rt::local!(v = optional::<MemoryRegion>::construct_from_nullopt_t(NULLOPT));
+                    *v
                 };
             }
         }
         (*entry).raw_permissions[4] = 0;
-        (*entry).permissions = page_permissions::kNoAccess;
+        (*entry).permissions = PagePermissions::NoAccess;
         if (*entry).raw_permissions[0] as u8 == b'r' {
-            op_or_assign(&raw mut (*entry).permissions, page_permissions::kRead);
+            bitor_assign(&raw mut (*entry).permissions, PagePermissions::Read);
         }
         if (*entry).raw_permissions[1] as u8 == b'w' {
-            op_or_assign(&raw mut (*entry).permissions, page_permissions::kWrite);
+            bitor_assign(&raw mut (*entry).permissions, PagePermissions::Write);
         }
         if (*entry).raw_permissions[2] as u8 == b'x' {
-            op_or_assign(&raw mut (*entry).permissions, page_permissions::kExecute);
+            bitor_assign(&raw mut (*entry).permissions, PagePermissions::Execute);
         }
         let mut c: i8 = 0;
-        if !Self::ReadChar(this, &raw mut c) {
+        if !Self::read_char(this, &raw mut c) {
             return {
-                rt::local!(v_6, __Cr_optional_15d95<MemoryRegion>);
-                __Cr_optional_15d95::<MemoryRegion>::ctor_nullopt_t(v_6, nullopt);
-                *v_6
+                rt::local!(v = optional::<MemoryRegion>::construct_from_nullopt_t(NULLOPT));
+                *v
             };
         }
         if c as u8 != b' ' {
             return {
-                rt::local!(v_7, __Cr_optional_15d95<MemoryRegion>);
-                __Cr_optional_15d95::<MemoryRegion>::ctor_nullopt_t(v_7, nullopt);
-                *v_7
+                rt::local!(v = optional::<MemoryRegion>::construct_from_nullopt_t(NULLOPT));
+                *v
             };
         }
-        if !Self::ReadHex(this, &raw mut (*entry).offset, &raw mut delim) {
+        if !Self::read_hex(this, &raw mut (*entry).offset, &raw mut delim) {
             return {
-                rt::local!(v_8, __Cr_optional_15d95<MemoryRegion>);
-                __Cr_optional_15d95::<MemoryRegion>::ctor_nullopt_t(v_8, nullopt);
-                *v_8
+                rt::local!(v = optional::<MemoryRegion>::construct_from_nullopt_t(NULLOPT));
+                *v
             };
         }
         if delim as u8 != b' ' {
             return {
-                rt::local!(v_9, __Cr_optional_15d95<MemoryRegion>);
-                __Cr_optional_15d95::<MemoryRegion>::ctor_nullopt_t(v_9, nullopt);
-                *v_9
+                rt::local!(v = optional::<MemoryRegion>::construct_from_nullopt_t(NULLOPT));
+                *v
             };
         }
         let mut major: usize = 0;
         let mut minor: usize = 0;
-        if !Self::ReadHex(this, &raw mut major, &raw mut delim) {
+        if !Self::read_hex(this, &raw mut major, &raw mut delim) {
             return {
-                rt::local!(v_10, __Cr_optional_15d95<MemoryRegion>);
-                __Cr_optional_15d95::<MemoryRegion>::ctor_nullopt_t(v_10, nullopt);
-                *v_10
+                rt::local!(v = optional::<MemoryRegion>::construct_from_nullopt_t(NULLOPT));
+                *v
             };
         }
         if delim as u8 != b':' {
             return {
-                rt::local!(v_11, __Cr_optional_15d95<MemoryRegion>);
-                __Cr_optional_15d95::<MemoryRegion>::ctor_nullopt_t(v_11, nullopt);
-                *v_11
+                rt::local!(v = optional::<MemoryRegion>::construct_from_nullopt_t(NULLOPT));
+                *v
             };
         }
-        if !Self::ReadHex(this, &raw mut minor, &raw mut delim) {
+        if !Self::read_hex(this, &raw mut minor, &raw mut delim) {
             return {
-                rt::local!(v_12, __Cr_optional_15d95<MemoryRegion>);
-                __Cr_optional_15d95::<MemoryRegion>::ctor_nullopt_t(v_12, nullopt);
-                *v_12
+                rt::local!(v = optional::<MemoryRegion>::construct_from_nullopt_t(NULLOPT));
+                *v
             };
         }
         if delim as u8 != b' ' {
             return {
-                rt::local!(v_13, __Cr_optional_15d95<MemoryRegion>);
-                __Cr_optional_15d95::<MemoryRegion>::ctor_nullopt_t(v_13, nullopt);
-                *v_13
+                rt::local!(v = optional::<MemoryRegion>::construct_from_nullopt_t(NULLOPT));
+                *v
             };
         }
         (*entry).dev = gnu_dev_makedev(major as u32, minor as u32);
         let mut inode: usize = 0;
-        if !Self::ReadDecimal(this, &raw mut inode, &raw mut delim) {
+        if !Self::read_decimal(this, &raw mut inode, &raw mut delim) {
             return {
-                rt::local!(v_14, __Cr_optional_15d95<MemoryRegion>);
-                __Cr_optional_15d95::<MemoryRegion>::ctor_nullopt_t(v_14, nullopt);
-                *v_14
+                rt::local!(v = optional::<MemoryRegion>::construct_from_nullopt_t(NULLOPT));
+                *v
             };
         }
         (*entry).inode = inode;
         // Skip spaces.
         while delim as u8 == b' ' {
-            if !Self::ReadChar(this, &raw mut delim) {
+            if !Self::read_char(this, &raw mut delim) {
                 break;
             }
         }
@@ -552,43 +592,42 @@ impl SignalSafeMapsParser {
         let mut current_char = delim;
         let mut path_len: usize = 0;
         while current_char as u8 != b'\n' {
-            if path_len < MemoryRegion::kMaxPathnameSize - 1 {
-                let v_15 = path_len;
+            if path_len < MemoryRegion::MAX_PATHNAME_SIZE - 1 {
+                let v = path_len;
                 path_len += 1;
-                *(&raw mut (*entry).pathname as *mut i8).add(v_15) = current_char;
+                *(&raw mut (*entry).pathname as *mut i8).add(v) = current_char;
             }
-            if !Self::ReadChar(this, &raw mut current_char) {
+            if !Self::read_char(this, &raw mut current_char) {
                 break;
             }
         }
         *(&raw mut (*entry).pathname as *mut i8).add(path_len) = 0;
         {
-            rt::local!(v_16, __Cr_optional_15d95<MemoryRegion>);
-            __Cr_optional_15d95::<MemoryRegion>::ctor_MemoryRegion_0(v_16, entry);
-            *v_16
+            rt::local!(v = optional::<MemoryRegion>::construct_from_memory_region(entry));
+            *v
         }
     }
 
-    pub unsafe fn ReadChar(this: *mut Self, out: *mut i8) -> bool {
-        if (*this).buffer_pos_ >= (*this).buffer_end_ {
-            (*this).buffer_pos_ = 0;
-            let bytes = read((*this).fd_, &raw mut (*this).buffer_ as *mut rt::c_void, Self::kBufferSize);
+    pub unsafe fn read_char(this: *mut Self, out: *mut i8) -> bool {
+        if (*this).buffer_pos >= (*this).buffer_end {
+            (*this).buffer_pos = 0;
+            let bytes = read((*this).fd, &raw mut (*this).buffer as *mut rt::c_void, Self::BUFFER_SIZE);
             if bytes <= 0 {
                 return false;
             }
-            (*this).buffer_end_ = bytes;
+            (*this).buffer_end = bytes;
         }
-        let v_1 = (*this).buffer_pos_;
-        (*this).buffer_pos_ = v_1.wrapping_add(1);
-        *out = *(&raw mut (*this).buffer_ as *mut i8).offset(v_1);
+        let v = (*this).buffer_pos;
+        (*this).buffer_pos = v.wrapping_add(1);
+        *out = *(&raw mut (*this).buffer as *mut i8).offset(v);
         true
     }
 
-    pub unsafe fn ReadHex(this: *mut Self, out_val: *mut usize, out_delim: *mut i8) -> bool {
+    pub unsafe fn read_hex(this: *mut Self, out_val: *mut usize, out_delim: *mut i8) -> bool {
         *out_val = 0;
         loop {
             let mut c: i8 = 0;
-            if !Self::ReadChar(this, &raw mut c) {
+            if !Self::read_char(this, &raw mut c) {
                 return false;
             }
             if c >= b'0' as i8 && c <= b'9' as i8 {
@@ -604,11 +643,11 @@ impl SignalSafeMapsParser {
         }
     }
 
-    pub unsafe fn ReadDecimal(this: *mut Self, out_val: *mut usize, out_delim: *mut i8) -> bool {
+    pub unsafe fn read_decimal(this: *mut Self, out_val: *mut usize, out_delim: *mut i8) -> bool {
         *out_val = 0;
         loop {
             let mut c: i8 = 0;
-            if !Self::ReadChar(this, &raw mut c) {
+            if !Self::read_char(this, &raw mut c) {
                 return false;
             }
             if c >= b'0' as i8 && c <= b'9' as i8 {
@@ -624,55 +663,11 @@ impl SignalSafeMapsParser {
 impl OS {
     // Returns the address untag mask for the current process (~0ULL if disabled).
 
-    pub unsafe fn GetAddressUntagMask() -> usize {
+    pub unsafe fn get_address_untag_mask() -> usize {
         let mut untag_mask: usize = !0;
-        if syscall_3e46a(158, 0x4001, &raw mut untag_mask) == 0 {
+        if syscall_2(158, 0x4001, &raw mut untag_mask) == 0 {
             return untag_mask;
         }
         !0
     }
-}
-
-/// Represents a memory region, as parsed from /proc/PID/maps.
-/// Visible for testing.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemoryRegion {
-    pub start: usize,
-    pub end: usize,
-    pub raw_permissions: [i8; 5],
-    pub permissions: PagePermissions,
-    pub offset: usize,
-    pub dev: usize,
-    pub inode: usize,
-    pub pathname: [i8; MemoryRegion::kMaxPathnameSize],
-}
-
-impl MemoryRegion {
-    pub const kMaxPathnameSize: usize = 128;
-}
-
-/// A /proc/self/maps parser that is safe to use in signal handlers.
-/// It uses only async-signal-safe functions (open, read, close).
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SignalSafeMapsParser {
-    pub fd_: i32,
-    pub should_close_fd_: bool,
-    pub buffer_: [i8; SignalSafeMapsParser::kBufferSize],
-    pub buffer_pos_: isize,
-    pub buffer_end_: isize,
-}
-
-impl rt::Destroy for SignalSafeMapsParser {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SignalSafeMapsParser) { SignalSafeMapsParser::dtor(this) }
-}
-
-impl SignalSafeMapsParser {
-    /// Returns true if the file was successfully opened.
-    #[inline]
-    pub unsafe fn IsValid(this: *const Self) -> bool { (*this).fd_ >= 0 }
-
-    pub const kBufferSize: usize = 1024;
 }

@@ -4,32 +4,72 @@
 //
 // From experimental/redline/base/flags.cc, experimental/redline/base/flags.h
 
-use crate::experimental::redline::base::log::Fatal;
+use crate::experimental::redline::base::log::fatal;
 use crate::imports::{__errno_location, strtod, strtoll};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{
-    __Cr___tree_node_c55ed, __Cr_op_eq_T_T_750d1, __tree_const_iterator_717c, __tree_node_string_void_ptr,
-};
-use crate::lib::__utility::pair::pair_const_string_const_string;
-use crate::lib::__vector::vector::vector_string;
-use crate::lib::map::{
-    __Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_02a41, __map_const_iterator, map_const_string_const_string_less,
-};
-use crate::lib::set::set_string_less;
-use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
-use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
-use crate::opaque::__value_type_const_string_const_string;
+use crate::lib::{string_view, tree};
+use crate::lib::map::{MapStringBasicStringConst, __map_const_iterator, eq_tree_const_iterator, ne_tree_const_iterator};
+use crate::lib::memory::allocator;
+use crate::lib::set::SetStringVoid;
+use crate::lib::string::{CharTraitsI8, basic_string, eq_str};
+use crate::lib::string_view::basic_string_view;
+use crate::lib::tree::{TreeConstIteratorStringValueTypeStringBasicStringConst, TreeNodeI8CharTraitsString, __tree_node};
+use crate::lib::utility::PairStringBasicStringConstStringBasicStringConst;
+use crate::lib::vector::VectorStringAllocator;
+use crate::opaque::ValueTypeStringBasicStringConst;
+
+/// A deliberately small command line parser. Every redline command accepts
+/// flags of the form "--name=value", "--name" (boolean true) and "--no-name"
+/// (boolean false). Everything else is a positional argument. "--" ends flag
+/// parsing. Flags are recorded as strings and converted on access, so a
+/// command can report unknown flags via unused_flags() after it has queried
+/// everything it understands.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Flags {
+    pub values: MapStringBasicStringConst,
+    pub queried: SetStringVoid,
+    pub positional: VectorStringAllocator,
+}
+
+impl Flags {
+    #[inline]
+    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
+        MapStringBasicStringConst::assign_move(&raw mut (*this).values, &raw mut (*p1).values);
+        SetStringVoid::assign_move_string(&raw mut (*this).queried, &raw mut (*p1).queried);
+        VectorStringAllocator::assign_move_move(&raw mut (*this).positional, &raw mut (*p1).positional);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        VectorStringAllocator::destroy_2(&raw mut (*this).positional);
+        SetStringVoid::destroy_3(&raw mut (*this).queried);
+        MapStringBasicStringConst::destroy_3(&raw mut (*this).values);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        MapStringBasicStringConst::construct(&raw mut (*this).values);
+        SetStringVoid::construct(&raw mut (*this).queried);
+        (*this).positional = VectorStringAllocator::new();
+    }
+
+    #[inline]
+    pub unsafe fn positional(this: *const Self) -> *const VectorStringAllocator { &raw const (*this).positional }
+}
+
+impl rt::Destroy for Flags {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Flags) { Flags::destroy(this) }
+}
 
 /// Parses an integer with an optional size suffix (k, m, g). Returns false
 /// on malformed input.
-pub unsafe fn ParseInt64(text: basic_string_view<i8, char_traits_i8>, out: *mut isize) -> bool {
+pub unsafe fn parse_int64(text: basic_string_view<i8, CharTraitsI8>, out: *mut isize) -> bool {
     if text.empty() {
         return false;
     }
-    rt::local!(buffer, basic_string<i8>);
-    <basic_string<i8>>::ctor_string_view_0(buffer, text, rt::zeroed!(allocator<i8>));
-    let _buffer = rt::guard(buffer);
+    rt::object!(basic_string<i8>, buffer = <basic_string<i8>>::construct_with_t(text, rt::zeroed!(allocator<i8>)));
     let mut multiplier: isize = 1;
     let last = *<basic_string<i8>>::back(buffer);
     if last as u8 == b'k' || last as u8 == b'K' {
@@ -42,12 +82,12 @@ pub unsafe fn ParseInt64(text: basic_string_view<i8, char_traits_i8>, out: *mut 
     if multiplier != 1 {
         <basic_string<i8>>::pop_back(buffer);
     }
-    if <basic_string<i8>>::__Cr_empty_const_672c8(buffer) {
+    if <basic_string<i8>>::empty(buffer) {
         return false;
     }
     *__errno_location() = 0;
     let mut end: *mut i8 = std::ptr::null_mut::<i8>();
-    let value = strtoll(<basic_string<i8>>::__Cr_c_str_const_e0295(buffer), &raw mut end, 0);
+    let value = strtoll(<basic_string<i8>>::c_str(buffer), &raw mut end, 0);
     if *__errno_location() != 0 || end.is_null() || *end != 0 {
         return false;
     }
@@ -57,77 +97,67 @@ pub unsafe fn ParseInt64(text: basic_string_view<i8, char_traits_i8>, out: *mut 
 
 impl Flags {
     /// Parses argv[start_index..argc).
-    pub unsafe fn Parse(ret: *mut Self, argc: i32, argv: *const *const i8, start_index: i32) {
-        Self::ctor(ret);
+    pub unsafe fn parse(ret: *mut Self, argc: i32, argv: *const *const i8, start_index: i32) {
+        Self::construct(ret);
         let _flags = rt::guard(ret);
         let mut only_positional = false;
         for i in start_index..argc {
-            let mut arg = basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*argv.offset(i as isize));
-            if only_positional || !arg.__Cr_starts_with_i8_ptr_const_e23b3(c"--".as_ptr()) {
-                vector_string::emplace_back_string_view_ref_1091(&raw mut (*ret).positional_, &raw mut arg);
+            let mut arg = basic_string_view::<i8, CharTraitsI8>::from_s(*argv.offset(i as isize));
+            if only_positional || !arg.starts_with_str_2(c"--".as_ptr()) {
+                VectorStringAllocator::emplace_back_18::<basic_string_view<i8, CharTraitsI8>>(
+                    &raw mut (*ret).positional,
+                    &raw mut arg,
+                );
                 continue;
             }
-            if op_eq_i8_char_traits_i8_1(
+            if string_view::eq(
                 arg,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"--".as_ptr(),
-                    __size_: 2,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"--".as_ptr(),
+                    __size: 2,
                     _of: std::marker::PhantomData,
                 },
             ) {
                 only_positional = true;
                 continue;
             }
-            basic_string_view::<i8, char_traits_i8>::remove_prefix(&raw mut arg, 2);
-            let eq = arg.find(b'=' as i8, 0);
+            basic_string_view::<i8, CharTraitsI8>::remove_prefix(&raw mut arg, 2);
+            let eq = arg.find_i8(b'=' as i8, 0);
             if eq != usize::MAX {
                 {
-                    rt::temp!(t_1, basic_string<i8>);
-                    rt::temp!(t_3, basic_string<i8>);
-                    <basic_string<i8>>::ctor_string_view_0(
-                        t_1.p(),
-                        arg.__Cr_substr_usize_usize_const_620df(eq + 1, usize::MAX),
+                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    <basic_string<i8>>::construct_with_t(
+                        t.p(),
+                        arg.substr_i8(eq + 1, usize::MAX),
                         rt::zeroed!(allocator<i8>),
                     );
-                    let a_2 = t_1.live();
-                    <basic_string<i8>>::ctor_string_view_0(
-                        t_3.p(),
-                        arg.__Cr_substr_usize_usize_const_620df(0, eq),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
-                        map_const_string_const_string_less::__Cr_op_index_string_ref_be01f(
-                            &raw mut (*ret).values_,
-                            t_3.live(),
-                        ),
-                        a_2,
+                    let a = t.live();
+                    <basic_string<i8>>::construct_with_t(t_2.p(), arg.substr_i8(0, eq), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::assign_move(
+                        MapStringBasicStringConst::index_move_string(&raw mut (*ret).values, t_2.live()),
+                        a,
                     );
                 }
-            } else if arg.size() > 3 && arg.__Cr_starts_with_i8_ptr_const_e23b3(c"no-".as_ptr()) {
+            } else if arg.size() > 3 && arg.starts_with_str_2(c"no-".as_ptr()) {
                 {
-                    rt::temp!(t_4, basic_string<i8>);
-                    <basic_string<i8>>::ctor_string_view_0(
-                        t_4.p(),
-                        arg.__Cr_substr_usize_usize_const_620df(3, usize::MAX),
+                    rt::temp!(t, basic_string<i8>);
+                    <basic_string<i8>>::construct_with_t(
+                        t.p(),
+                        arg.substr_i8(3, usize::MAX),
                         rt::zeroed!(allocator<i8>),
                     );
-                    <basic_string<i8>>::op_assign_i8_ptr(
-                        map_const_string_const_string_less::__Cr_op_index_string_ref_be01f(
-                            &raw mut (*ret).values_,
-                            t_4.live(),
-                        ),
+                    <basic_string<i8>>::assign_str_2(
+                        MapStringBasicStringConst::index_move_string(&raw mut (*ret).values, t.live()),
                         c"false".as_ptr(),
                     );
                 }
             } else {
                 {
-                    rt::temp!(t_5, basic_string<i8>);
-                    <basic_string<i8>>::ctor_string_view_0(t_5.p(), arg, rt::zeroed!(allocator<i8>));
-                    <basic_string<i8>>::op_assign_i8_ptr(
-                        map_const_string_const_string_less::__Cr_op_index_string_ref_be01f(
-                            &raw mut (*ret).values_,
-                            t_5.live(),
-                        ),
+                    rt::temp!(t, basic_string<i8>);
+                    <basic_string<i8>>::construct_with_t(t.p(), arg, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::assign_str_2(
+                        MapStringBasicStringConst::index_move_string(&raw mut (*ret).values, t.live()),
                         c"true".as_ptr(),
                     );
                 }
@@ -136,80 +166,72 @@ impl Flags {
         core::mem::forget(_flags);
     }
 
-    pub unsafe fn Has(this: *const Self, mut name: basic_string_view<i8, char_traits_i8>) -> bool {
-        set_string_less::emplace_string_view_ref(&raw mut (*(this as *mut Self)).queried_, &raw mut name);
-        __Cr_op_ne_T_T_02a41::<
+    pub unsafe fn has(this: *const Self, mut name: basic_string_view<i8, CharTraitsI8>) -> bool {
+        SetStringVoid::emplace(&raw mut (*(this as *mut Self)).queried, &raw mut name);
+        ne_tree_const_iterator::<
             basic_string<i8>,
             basic_string<i8>,
-            __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            __tree_node<ValueTypeStringBasicStringConst, PairStringBasicStringConstStringBasicStringConst>,
         >(
-            map_const_string_const_string_less::find_string_view_ref_const_1404(
-                &raw const (*this).values_,
+            MapStringBasicStringConst::find_const_less::<basic_string_view<i8, CharTraitsI8>>(
+                &raw const (*this).values,
                 &raw const name,
             ),
-            map_const_string_const_string_less::end_const::<
-                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
-            >(&raw const (*this).values_),
+            MapStringBasicStringConst::end_const_4(&raw const (*this).values),
         )
     }
 
-    pub unsafe fn GetString(
+    pub unsafe fn get_string(
         ret: *mut basic_string<i8>,
         this: *const Self,
-        mut name: basic_string_view<i8, char_traits_i8>,
+        mut name: basic_string_view<i8, CharTraitsI8>,
         default_value: *mut basic_string<i8>,
     ) {
-        set_string_less::emplace_string_view_ref(&raw mut (*(this as *mut Self)).queried_, &raw mut name);
-        let it = map_const_string_const_string_less::find_string_view_ref_const_1404(
-            &raw const (*this).values_,
+        SetStringVoid::emplace(&raw mut (*(this as *mut Self)).queried, &raw mut name);
+        let it = MapStringBasicStringConst::find_const_less::<basic_string_view<i8, CharTraitsI8>>(
+            &raw const (*this).values,
             &raw const name,
         );
-        if __Cr_op_eq_T_T_70eaf::<
+        if eq_tree_const_iterator::<
             basic_string<i8>,
             basic_string<i8>,
-            __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
-        >(
-            it,
-            map_const_string_const_string_less::end_const::<
-                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
-            >(&raw const (*this).values_),
-        ) {
-            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, default_value);
+            __tree_node<ValueTypeStringBasicStringConst, PairStringBasicStringConstStringBasicStringConst>,
+        >(it, MapStringBasicStringConst::end_const_4(&raw const (*this).values))
+        {
+            <basic_string<i8>>::construct_move(ret, default_value);
             return;
         }
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+        <basic_string<i8>>::construct_copy(
             ret,
-            &raw const (*__map_const_iterator::<__tree_const_iterator_717c>::__Cr_op_arrow_const_d574b(&raw const it))
-                .second,
+            &raw const (*__map_const_iterator::<TreeConstIteratorStringValueTypeStringBasicStringConst>::arrow(
+                &raw const it,
+            ))
+            .second,
         );
     }
 
-    pub unsafe fn GetInt(
+    pub unsafe fn get_int(
         this: *const Self,
-        mut name: basic_string_view<i8, char_traits_i8>,
+        mut name: basic_string_view<i8, CharTraitsI8>,
         default_value: isize,
     ) -> isize {
-        set_string_less::emplace_string_view_ref(&raw mut (*(this as *mut Self)).queried_, &raw mut name);
-        let it = map_const_string_const_string_less::find_string_view_ref_const_1404(
-            &raw const (*this).values_,
+        SetStringVoid::emplace(&raw mut (*(this as *mut Self)).queried, &raw mut name);
+        let it = MapStringBasicStringConst::find_const_less::<basic_string_view<i8, CharTraitsI8>>(
+            &raw const (*this).values,
             &raw const name,
         );
-        if __Cr_op_eq_T_T_70eaf::<
+        if eq_tree_const_iterator::<
             basic_string<i8>,
             basic_string<i8>,
-            __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
-        >(
-            it,
-            map_const_string_const_string_less::end_const::<
-                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
-            >(&raw const (*this).values_),
-        ) {
+            __tree_node<ValueTypeStringBasicStringConst, PairStringBasicStringConstStringBasicStringConst>,
+        >(it, MapStringBasicStringConst::end_const_4(&raw const (*this).values))
+        {
             return default_value;
         }
         let mut value: isize = 0;
-        if !ParseInt64(
+        if !parse_int64(
             <basic_string<i8>>::to_string_view(
-                &raw const (*__map_const_iterator::<__tree_const_iterator_717c>::__Cr_op_arrow_const_d574b(
+                &raw const (*__map_const_iterator::<TreeConstIteratorStringValueTypeStringBasicStringConst>::arrow(
                     &raw const it,
                 ))
                 .second,
@@ -217,53 +239,38 @@ impl Flags {
             &raw mut value,
         ) {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                Fatal(
-                    c"Flag --%s expects an integer, got '%s'".as_ptr(),
-                    rt::va!(
-                        <basic_string<i8>>::__Cr_c_str_const_e0295({
-                            <basic_string<i8>>::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
-                            t_1.live()
-                        }),
-                        <basic_string<i8>>::__Cr_c_str_const_e0295(
-                            &raw const (*__map_const_iterator::<__tree_const_iterator_717c>::__Cr_op_arrow_const_d574b(
-                                &raw const it
-                            ))
-                            .second
-                        )
-                    ),
-                )
+                rt::temp!(t, basic_string<i8>);
+                fatal(c"Flag --%s expects an integer, got '%s'".as_ptr(), rt::va!(<basic_string<i8>>::c_str({
+                    <basic_string<i8>>::construct_with_t(t.p(), name, rt::zeroed!(allocator<i8>));
+                    t.live()
+                }), <basic_string<i8>>::c_str(&raw const (*__map_const_iterator::<TreeConstIteratorStringValueTypeStringBasicStringConst>::arrow(&raw const it)).second)))
             }
         }
         value
     }
 
-    pub unsafe fn GetDouble(
+    pub unsafe fn get_double(
         this: *const Self,
-        mut name: basic_string_view<i8, char_traits_i8>,
+        mut name: basic_string_view<i8, CharTraitsI8>,
         default_value: f64,
     ) -> f64 {
-        set_string_less::emplace_string_view_ref(&raw mut (*(this as *mut Self)).queried_, &raw mut name);
-        let it = map_const_string_const_string_less::find_string_view_ref_const_1404(
-            &raw const (*this).values_,
+        SetStringVoid::emplace(&raw mut (*(this as *mut Self)).queried, &raw mut name);
+        let it = MapStringBasicStringConst::find_const_less::<basic_string_view<i8, CharTraitsI8>>(
+            &raw const (*this).values,
             &raw const name,
         );
-        if __Cr_op_eq_T_T_70eaf::<
+        if eq_tree_const_iterator::<
             basic_string<i8>,
             basic_string<i8>,
-            __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
-        >(
-            it,
-            map_const_string_const_string_less::end_const::<
-                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
-            >(&raw const (*this).values_),
-        ) {
+            __tree_node<ValueTypeStringBasicStringConst, PairStringBasicStringConstStringBasicStringConst>,
+        >(it, MapStringBasicStringConst::end_const_4(&raw const (*this).values))
+        {
             return default_value;
         }
         let mut end: *mut i8 = std::ptr::null_mut::<i8>();
         let value = strtod(
-            <basic_string<i8>>::__Cr_c_str_const_e0295(
-                &raw const (*__map_const_iterator::<__tree_const_iterator_717c>::__Cr_op_arrow_const_d574b(
+            <basic_string<i8>>::c_str(
+                &raw const (*__map_const_iterator::<TreeConstIteratorStringValueTypeStringBasicStringConst>::arrow(
                     &raw const it,
                 ))
                 .second,
@@ -272,121 +279,102 @@ impl Flags {
         );
         if end.is_null()
             || *end != 0
-            || <basic_string<i8>>::__Cr_empty_const_672c8(
-                &raw const (*__map_const_iterator::<__tree_const_iterator_717c>::__Cr_op_arrow_const_d574b(
+            || <basic_string<i8>>::empty(
+                &raw const (*__map_const_iterator::<TreeConstIteratorStringValueTypeStringBasicStringConst>::arrow(
                     &raw const it,
                 ))
                 .second,
             )
         {
             {
-                rt::temp!(t_1, basic_string<i8>);
-                Fatal(
-                    c"Flag --%s expects a number, got '%s'".as_ptr(),
-                    rt::va!(
-                        <basic_string<i8>>::__Cr_c_str_const_e0295({
-                            <basic_string<i8>>::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
-                            t_1.live()
-                        }),
-                        <basic_string<i8>>::__Cr_c_str_const_e0295(
-                            &raw const (*__map_const_iterator::<__tree_const_iterator_717c>::__Cr_op_arrow_const_d574b(
-                                &raw const it
-                            ))
-                            .second
-                        )
-                    ),
-                )
+                rt::temp!(t, basic_string<i8>);
+                fatal(c"Flag --%s expects a number, got '%s'".as_ptr(), rt::va!(<basic_string<i8>>::c_str({
+                    <basic_string<i8>>::construct_with_t(t.p(), name, rt::zeroed!(allocator<i8>));
+                    t.live()
+                }), <basic_string<i8>>::c_str(&raw const (*__map_const_iterator::<TreeConstIteratorStringValueTypeStringBasicStringConst>::arrow(&raw const it)).second)))
             }
         }
         value
     }
 
-    pub unsafe fn GetBool(
+    pub unsafe fn get_bool(
         this: *const Self,
-        mut name: basic_string_view<i8, char_traits_i8>,
+        mut name: basic_string_view<i8, CharTraitsI8>,
         default_value: bool,
     ) -> bool {
-        set_string_less::emplace_string_view_ref(&raw mut (*(this as *mut Self)).queried_, &raw mut name);
-        let it = map_const_string_const_string_less::find_string_view_ref_const_1404(
-            &raw const (*this).values_,
+        SetStringVoid::emplace(&raw mut (*(this as *mut Self)).queried, &raw mut name);
+        let it = MapStringBasicStringConst::find_const_less::<basic_string_view<i8, CharTraitsI8>>(
+            &raw const (*this).values,
             &raw const name,
         );
-        if __Cr_op_eq_T_T_70eaf::<
+        if eq_tree_const_iterator::<
             basic_string<i8>,
             basic_string<i8>,
-            __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
-        >(
-            it,
-            map_const_string_const_string_less::end_const::<
-                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
-            >(&raw const (*this).values_),
-        ) {
+            __tree_node<ValueTypeStringBasicStringConst, PairStringBasicStringConstStringBasicStringConst>,
+        >(it, MapStringBasicStringConst::end_const_4(&raw const (*this).values))
+        {
             return default_value;
         }
-        let v =
-            &raw const (*__map_const_iterator::<__tree_const_iterator_717c>::__Cr_op_arrow_const_d574b(&raw const it))
-                .second;
-        if op_eq_i8_char_traits_i8_allocator_i8(v, c"true".as_ptr())
-            || op_eq_i8_char_traits_i8_allocator_i8(v, c"1".as_ptr())
-            || op_eq_i8_char_traits_i8_allocator_i8(v, c"yes".as_ptr())
-            || op_eq_i8_char_traits_i8_allocator_i8(v, c"on".as_ptr())
+        let v = &raw const (*__map_const_iterator::<TreeConstIteratorStringValueTypeStringBasicStringConst>::arrow(
+            &raw const it,
+        ))
+        .second;
+        if eq_str(v, c"true".as_ptr())
+            || eq_str(v, c"1".as_ptr())
+            || eq_str(v, c"yes".as_ptr())
+            || eq_str(v, c"on".as_ptr())
         {
             return true;
         }
-        if op_eq_i8_char_traits_i8_allocator_i8(v, c"false".as_ptr())
-            || op_eq_i8_char_traits_i8_allocator_i8(v, c"0".as_ptr())
-            || op_eq_i8_char_traits_i8_allocator_i8(v, c"no".as_ptr())
-            || op_eq_i8_char_traits_i8_allocator_i8(v, c"off".as_ptr())
+        if eq_str(v, c"false".as_ptr())
+            || eq_str(v, c"0".as_ptr())
+            || eq_str(v, c"no".as_ptr())
+            || eq_str(v, c"off".as_ptr())
         {
             return false;
         }
         {
-            rt::temp!(t_1, basic_string<i8>);
-            Fatal(
+            rt::temp!(t, basic_string<i8>);
+            fatal(
                 c"Flag --%s expects a boolean, got '%s'".as_ptr(),
                 rt::va!(
-                    <basic_string<i8>>::__Cr_c_str_const_e0295({
-                        <basic_string<i8>>::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
-                        t_1.live()
+                    <basic_string<i8>>::c_str({
+                        <basic_string<i8>>::construct_with_t(t.p(), name, rt::zeroed!(allocator<i8>));
+                        t.live()
                     }),
-                    <basic_string<i8>>::__Cr_c_str_const_e0295(v)
+                    <basic_string<i8>>::c_str(v)
                 ),
             )
         }
     }
 
     /// Splits a flag value on `separator`, dropping empty pieces.
-    pub unsafe fn GetList(
-        ret: *mut vector_string,
+    pub unsafe fn get_list(
+        ret: *mut VectorStringAllocator,
         this: *const Self,
-        name: basic_string_view<i8, char_traits_i8>,
+        name: basic_string_view<i8, CharTraitsI8>,
         separator: i8,
     ) {
-        *ret = vector_string::new();
+        *ret = VectorStringAllocator::new();
         let _result = rt::guard(ret);
         rt::local!(value, basic_string<i8>);
         {
-            rt::temp!(t_1, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-            Self::GetString(value, this, name, t_1.live());
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            Self::get_string(value, this, name, t.live());
         }
         let _value = rt::guard(value);
         let mut start: usize = 0;
-        while start <= <basic_string<i8>>::__Cr_size_const_a6eef(value) {
-            let mut end = <basic_string<i8>>::find(value, separator, start);
+        while start <= <basic_string<i8>>::size(value) {
+            let mut end = <basic_string<i8>>::find_2(value, separator, start);
             if end == usize::MAX {
-                end = <basic_string<i8>>::__Cr_size_const_a6eef(value);
+                end = <basic_string<i8>>::size(value);
             }
             if end > start {
                 {
-                    rt::temp!(t_2, basic_string<i8>);
-                    <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
-                        t_2.p(),
-                        value,
-                        start,
-                        end.wrapping_sub(start),
-                    );
-                    vector_string::__Cr_push_back_string_ref_206d1(ret, t_2.live());
+                    rt::temp!(t, basic_string<i8>);
+                    <basic_string<i8>>::substr(t.p(), value, start, end.wrapping_sub(start));
+                    VectorStringAllocator::push_back_move_string_basic_string(ret, t.live());
                 }
             }
             start = end.wrapping_add(1);
@@ -395,124 +383,68 @@ impl Flags {
     }
 
     /// Flags that were given but never queried through one of the getters.
-    pub unsafe fn UnusedFlags(ret: *mut vector_string, this: *const Self) {
-        *ret = vector_string::new();
+    pub unsafe fn unused_flags(ret: *mut VectorStringAllocator, this: *const Self) {
+        *ret = VectorStringAllocator::new();
         let _unused = rt::guard(ret);
-        let mut begin_1 = map_const_string_const_string_less::begin_const::<
-            __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
-        >(&raw const (*this).values_);
-        let end_1 = map_const_string_const_string_less::end_const::<
-            __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
-        >(&raw const (*this).values_);
-        while __Cr_op_ne_T_T_02a41::<
+        let mut begin = MapStringBasicStringConst::begin_const_string(&raw const (*this).values);
+        let end = MapStringBasicStringConst::end_const_4(&raw const (*this).values);
+        while ne_tree_const_iterator::<
             basic_string<i8>,
             basic_string<i8>,
-            __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
-        >(begin_1, end_1)
+            __tree_node<ValueTypeStringBasicStringConst, PairStringBasicStringConstStringBasicStringConst>,
+        >(begin, end)
         {
             let parts =
-                __map_const_iterator::<__tree_const_iterator_717c>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
+                __map_const_iterator::<TreeConstIteratorStringValueTypeStringBasicStringConst>::deref(&raw const begin);
             let name = &raw const (*parts).first;
-            if __Cr_op_eq_T_T_750d1::<basic_string<i8>, __tree_node_string_void_ptr>(
-                set_string_less::find_string_ref(&raw mut (*(this as *mut Self)).queried_, name),
-                set_string_less::__Cr_end_f4c17::<__tree_node_string_void_ptr>(
-                    &raw mut (*(this as *mut Self)).queried_,
+            if tree::eq_tree_const_iterator::<basic_string<i8>, TreeNodeI8CharTraitsString>(
+                SetStringVoid::find::<TreeNodeI8CharTraitsString, (), ()>(
+                    &raw mut (*(this as *mut Self)).queried,
+                    name,
                 ),
+                SetStringVoid::end(&raw mut (*(this as *mut Self)).queried),
             ) {
-                vector_string::__Cr_push_back_string_ref_ccded(ret, name);
+                VectorStringAllocator::push_back_string_basic_string_2(ret, name);
             }
-            __map_const_iterator::<__tree_const_iterator_717c>::op_inc(&raw mut begin_1);
+            __map_const_iterator::<TreeConstIteratorStringValueTypeStringBasicStringConst>::inc(&raw mut begin);
         }
         core::mem::forget(_unused);
     }
 
     /// Human readable rendering of all flags (for logs and event files).
-    pub unsafe fn ToString(ret: *mut basic_string<i8>, this: *const Self) {
-        <basic_string<i8>>::ctor(ret);
+    pub unsafe fn to_string(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::construct(ret);
         let _result = rt::guard(ret);
-        let mut begin_1 = map_const_string_const_string_less::begin_const::<
-            __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
-        >(&raw const (*this).values_);
-        let end_1 = map_const_string_const_string_less::end_const::<
-            __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
-        >(&raw const (*this).values_);
-        while __Cr_op_ne_T_T_02a41::<
+        let mut begin = MapStringBasicStringConst::begin_const_string(&raw const (*this).values);
+        let end = MapStringBasicStringConst::end_const_4(&raw const (*this).values);
+        while ne_tree_const_iterator::<
             basic_string<i8>,
             basic_string<i8>,
-            __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
-        >(begin_1, end_1)
+            __tree_node<ValueTypeStringBasicStringConst, PairStringBasicStringConstStringBasicStringConst>,
+        >(begin, end)
         {
             let parts =
-                __map_const_iterator::<__tree_const_iterator_717c>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
+                __map_const_iterator::<TreeConstIteratorStringValueTypeStringBasicStringConst>::deref(&raw const begin);
             let name = &raw const (*parts).first;
             let value = &raw const (*parts).second;
-            if !<basic_string<i8>>::__Cr_empty_const_672c8(ret) {
-                <basic_string<i8>>::op_add_assign(ret, b' ' as i8);
+            if !<basic_string<i8>>::empty(ret) {
+                <basic_string<i8>>::add_assign_i8(ret, b' ' as i8);
             }
-            <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"--".as_ptr());
-            <basic_string<i8>>::op_add_assign_string_ref(ret, name);
-            <basic_string<i8>>::op_add_assign(ret, b'=' as i8);
-            <basic_string<i8>>::op_add_assign_string_ref(ret, value);
-            __map_const_iterator::<__tree_const_iterator_717c>::op_inc(&raw mut begin_1);
+            <basic_string<i8>>::add_assign_2(ret, c"--".as_ptr());
+            <basic_string<i8>>::add_assign(ret, name);
+            <basic_string<i8>>::add_assign_i8(ret, b'=' as i8);
+            <basic_string<i8>>::add_assign(ret, value);
+            __map_const_iterator::<TreeConstIteratorStringValueTypeStringBasicStringConst>::inc(&raw mut begin);
         }
         for p in rt::each(
-            vector_string::begin_const(&raw const (*this).positional_).__i_,
-            vector_string::end_const(&raw const (*this).positional_).__i_,
+            VectorStringAllocator::begin_const(&raw const (*this).positional).__i,
+            VectorStringAllocator::end_const(&raw const (*this).positional).__i,
         ) {
-            if !<basic_string<i8>>::__Cr_empty_const_672c8(ret) {
-                <basic_string<i8>>::op_add_assign(ret, b' ' as i8);
+            if !<basic_string<i8>>::empty(ret) {
+                <basic_string<i8>>::add_assign_i8(ret, b' ' as i8);
             }
-            <basic_string<i8>>::op_add_assign_string_ref(ret, p);
+            <basic_string<i8>>::add_assign(ret, p);
         }
         core::mem::forget(_result);
     }
-}
-
-/// A deliberately small command line parser. Every redline command accepts
-/// flags of the form "--name=value", "--name" (boolean true) and "--no-name"
-/// (boolean false). Everything else is a positional argument. "--" ends flag
-/// parsing. Flags are recorded as strings and converted on access, so a
-/// command can report unknown flags via UnusedFlags() after it has queried
-/// everything it understands.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Flags {
-    pub values_: map_const_string_const_string_less,
-    pub queried_: set_string_less,
-    pub positional_: vector_string,
-}
-
-impl rt::Destroy for Flags {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Flags) { Flags::dtor(this) }
-}
-
-impl Flags {
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        map_const_string_const_string_less::op_assign_map_string_string_less_ref(
-            &raw mut (*this).values_,
-            &raw mut (*p1).values_,
-        );
-        set_string_less::__Cr_op_assign_T_027f1(&raw mut (*this).queried_, &raw mut (*p1).queried_);
-        vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*this).positional_, &raw mut (*p1).positional_);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_string::__Cr_dtor_617c0(&raw mut (*this).positional_);
-        set_string_less::__Cr_dtor_f64a5(&raw mut (*this).queried_);
-        map_const_string_const_string_less::__Cr_dtor_66949(&raw mut (*this).values_);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        map_const_string_const_string_less::ctor(&raw mut (*this).values_);
-        set_string_less::ctor(&raw mut (*this).queried_);
-        (*this).positional_ = vector_string::new();
-    }
-
-    #[inline]
-    pub unsafe fn positional(this: *const Self) -> *const vector_string { &raw const (*this).positional_ }
 }

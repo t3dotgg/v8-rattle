@@ -5,13 +5,13 @@
 // From src/codegen/signature.h
 
 use crate::src::codegen::signature::Signature;
-use crate::src::common::globals::kSizetSize;
+use crate::src::common::globals::SIZET_SIZE;
 use crate::src::wasm::value_type::ValueType;
 
 impl Signature<ValueType> {
-    pub const kReturnCountOffset: usize = 0;
+    pub const RETURN_COUNT_OFFSET: usize = 0;
 
-    pub const kParameterCountOffset: usize = Self::kReturnCountOffset + kSizetSize as usize;
+    pub const PARAMETER_COUNT_OFFSET: usize = Self::RETURN_COUNT_OFFSET + SIZET_SIZE as usize;
 
-    pub const kRepsOffset: usize = Self::kParameterCountOffset + kSizetSize as usize;
+    pub const REPS_OFFSET: usize = Self::PARAMETER_COUNT_OFFSET + SIZET_SIZE as usize;
 }

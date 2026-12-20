@@ -5,18 +5,112 @@
 // From src/objects/property-descriptor-object-inl.h, src/objects/property-descriptor-object.h
 
 use crate::src::base::bit_field::{
-    BitField_bool_0_1, BitField_bool_1_1, BitField_bool_2_1, BitField_bool_3_1, BitField_bool_4_1, BitField_bool_5_1,
-    BitField_bool_6_1, BitField_bool_7_1, BitField_bool_8_1, base_kShift_0b8df, base_kShift_148a0, base_kShift_185f4,
-    base_kShift_1b599, base_kShift_20d63, base_kShift_26d4c, base_kShift_41d33, base_kShift_aba77, base_kShift_e82a8,
+    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_5,
+    BIT_FIELD_SHIFT_6, BIT_FIELD_SHIFT_7, BIT_FIELD_SHIFT_8, BitFieldBool0U32, BitFieldBool1U32, BitFieldBool2U32,
+    BitFieldBool3U32, BitFieldBool4U32, BitFieldBool5U32, BitFieldBool6U32, BitFieldBool7U32, BitFieldBool8U32,
 };
+use crate::src::objects::api_callbacks::{Construct, New};
 use crate::src::objects::bit_field_group::BitFieldGroup;
 use crate::src::objects::heap_object::AllocationWitness;
 use crate::src::objects::hole::TheHole;
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_351e1};
+use crate::src::objects::tagged::{TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
-use crate::src::objects::union::{Union_Smi_57b0, Union_Smi_HeapNumber_912c};
+use crate::src::objects::union::{UnionFunctionTemplateInfo, UnionHeapNumberTheHole};
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PropertyDescriptorObject {
+    pub base: Struct,
+    pub flags: SmiBitFieldMember<PropertyDescriptorObjectFlags>,
+    pub value: TaggedMember<UnionHeapNumberTheHole>,
+    pub get: TaggedMember<UnionFunctionTemplateInfo>,
+    pub set: TaggedMember<UnionFunctionTemplateInfo>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PropertyDescriptorObjectFlags {
+    pub base: BitFieldGroup<PropertyDescriptorObjectFlags, u32>,
+}
+
+impl PropertyDescriptorObjectFlags {
+    #[inline]
+    pub unsafe fn with_is_enumerable(self, value: bool) -> Self {
+        self.base.with::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn with_has_enumerable(self, value: bool) -> Self {
+        self.base.with::<bool, 1, 1, { BitFieldBool1U32::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn with_is_configurable(self, value: bool) -> Self {
+        self.base.with::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn with_has_configurable(self, value: bool) -> Self {
+        self.base.with::<bool, 3, 1, { BitFieldBool3U32::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn with_is_writable(self, value: bool) -> Self {
+        self.base.with::<bool, 4, 1, { BitFieldBool4U32::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn with_has_writable(self, value: bool) -> Self {
+        self.base.with::<bool, 5, 1, { BitFieldBool5U32::MASK_BOOL }, { BIT_FIELD_SHIFT_5 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn with_has_value(self, value: bool) -> Self {
+        self.base.with::<bool, 6, 1, { BitFieldBool6U32::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn with_has_get(self, value: bool) -> Self {
+        self.base.with::<bool, 7, 1, { BitFieldBool7U32::MASK_BOOL }, { BIT_FIELD_SHIFT_7 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn with_has_set(self, value: bool) -> Self {
+        self.base.with::<bool, 8, 1, { BitFieldBool8U32::MASK_BOOL }, { BIT_FIELD_SHIFT_8 }, 0, 0, 0>(value)
+    }
+
+    #[inline]
+    pub unsafe fn from_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+
+    #[inline]
+    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::new() } }
+}
+
+impl PropertyDescriptorObject {
+    pub const REGULAR_ACCESSOR_PROPERTY_BITS: i32 = (BitFieldBool1U32::MASK_BOOL
+        | BitFieldBool3U32::MASK_BOOL
+        | BitFieldBool7U32::MASK_BOOL
+        | BitFieldBool8U32::MASK_BOOL) as i32;
+
+    pub const REGULAR_DATA_PROPERTY_BITS: i32 = (BitFieldBool1U32::MASK_BOOL
+        | BitFieldBool3U32::MASK_BOOL
+        | BitFieldBool5U32::MASK_BOOL
+        | BitFieldBool6U32::MASK_BOOL) as i32;
+
+    pub const HAS_MASK: i32 = (BitFieldBool1U32::MASK_BOOL
+        | BitFieldBool3U32::MASK_BOOL
+        | BitFieldBool5U32::MASK_BOOL
+        | BitFieldBool6U32::MASK_BOOL
+        | BitFieldBool7U32::MASK_BOOL
+        | BitFieldBool8U32::MASK_BOOL) as i32;
+}
+
+impl New<u32> for PropertyDescriptorObjectFlags {
+    #[inline(always)]
+    unsafe fn new(p1: u32) -> Self { PropertyDescriptorObjectFlags::from_u32(p1) }
+}
 
 impl PropertyDescriptorObject {
     // Include the non-inl header before the rest of the headers.
@@ -24,39 +118,48 @@ impl PropertyDescriptorObject {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness) {
-        Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).property_descriptor_object_map());
-        SmiBitFieldMember::<PropertyDescriptorObject_Flags>::internal_ctor_Flags_ff639(
-            &raw mut (*this).flags_,
-            PropertyDescriptorObject_Flags::new(),
+    pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness) {
+        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).property_descriptor_object_map());
+        SmiBitFieldMember::<PropertyDescriptorObjectFlags>::construct(
+            &raw mut (*this).flags,
+            PropertyDescriptorObjectFlags::new(),
         );
-        <TaggedMember<Union_Smi_HeapNumber_912c>>::internal_ctor_T_77_4f343::<TheHole>(
-            &raw mut (*this).value_,
-            AllocationWitness::roots(witness).the_hole_value(),
-        );
-        <TaggedMember<Union_Smi_57b0>>::internal_ctor_T_77_4f343::<TheHole>(
-            &raw mut (*this).get_,
-            AllocationWitness::roots(witness).the_hole_value(),
-        );
-        <TaggedMember<Union_Smi_57b0>>::internal_ctor_T_77_4f343::<TheHole>(
-            &raw mut (*this).set_,
-            AllocationWitness::roots(witness).the_hole_value(),
-        );
+        <TaggedMember<UnionHeapNumberTheHole>>::construct_from_read_only::<
+            TheHole,
+            TaggedUnion<UnionHeapNumberTheHole, TaggedObject>,
+        >(&raw mut (*this).value, AllocationWitness::roots(witness).the_hole_value());
+        <TaggedMember<UnionFunctionTemplateInfo>>::construct_from_read_only::<
+            TheHole,
+            TaggedUnion<UnionFunctionTemplateInfo, TaggedObject>,
+        >(&raw mut (*this).get, AllocationWitness::roots(witness).the_hole_value());
+        <TaggedMember<UnionFunctionTemplateInfo>>::construct_from_read_only::<
+            TheHole,
+            TaggedUnion<UnionFunctionTemplateInfo, TaggedObject>,
+        >(&raw mut (*this).set, AllocationWitness::roots(witness).the_hole_value());
     }
+}
 
+impl Construct for PropertyDescriptorObject {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness) {
+        PropertyDescriptorObject::construct(this, witness)
+    }
+}
+
+impl PropertyDescriptorObject {
     #[inline]
-    pub unsafe fn set_flags(this: *mut Self, value: PropertyDescriptorObject_Flags) {
-        SmiBitFieldMember::<PropertyDescriptorObject_Flags>::internal_store_Flags_1699f(&raw mut (*this).flags_, value);
+    pub unsafe fn set_flags(this: *mut Self, value: PropertyDescriptorObjectFlags) {
+        SmiBitFieldMember::<PropertyDescriptorObjectFlags>::store(&raw mut (*this).flags, value);
     }
 
     #[inline]
     pub unsafe fn set_value(
         this: *mut Self,
-        value: internal_Tagged_351e1<Union_Smi_HeapNumber_912c, Tagged_Object>,
+        value: TaggedUnion<UnionHeapNumberTheHole, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union_Smi_HeapNumber_912c>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
-            &raw mut (*this).value_,
+        <TaggedMember<UnionHeapNumberTheHole>>::store_heap_object_ptr_2(
+            &raw mut (*this).value,
             &raw mut (*this).base.base,
             value,
             mode,
@@ -66,11 +169,11 @@ impl PropertyDescriptorObject {
     #[inline]
     pub unsafe fn set_get(
         this: *mut Self,
-        value: internal_Tagged_351e1<Union_Smi_57b0, Tagged_Object>,
+        value: TaggedUnion<UnionFunctionTemplateInfo, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union_Smi_57b0>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
-            &raw mut (*this).get_,
+        <TaggedMember<UnionFunctionTemplateInfo>>::store_heap_object_ptr_2(
+            &raw mut (*this).get,
             &raw mut (*this).base.base,
             value,
             mode,
@@ -80,129 +183,14 @@ impl PropertyDescriptorObject {
     #[inline]
     pub unsafe fn set_set(
         this: *mut Self,
-        value: internal_Tagged_351e1<Union_Smi_57b0, Tagged_Object>,
+        value: TaggedUnion<UnionFunctionTemplateInfo, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union_Smi_57b0>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
-            &raw mut (*this).set_,
+        <TaggedMember<UnionFunctionTemplateInfo>>::store_heap_object_ptr_2(
+            &raw mut (*this).set,
             &raw mut (*this).base.base,
             value,
             mode,
         );
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PropertyDescriptorObject {
-    pub base: Struct,
-    pub flags_: SmiBitFieldMember<PropertyDescriptorObject_Flags>,
-    pub value_: TaggedMember<Union_Smi_HeapNumber_912c>,
-    pub get_: TaggedMember<Union_Smi_57b0>,
-    pub set_: TaggedMember<Union_Smi_57b0>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PropertyDescriptorObject_Flags {
-    pub base: BitFieldGroup<PropertyDescriptorObject_Flags, u32>,
-}
-
-impl PropertyDescriptorObject_Flags {
-    #[inline]
-    pub unsafe fn new_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
-
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::internal_new_19a1f() } }
-
-    #[inline]
-    pub unsafe fn with_is_enumerable(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_86ff1::<0, { BitField_bool_0_1::base_kMask_7f9bd }, { base_kShift_185f4 }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn with_has_enumerable(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_86ff1::<1, { BitField_bool_1_1::base_kMask_abb4b }, { base_kShift_41d33 }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn with_is_configurable(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_86ff1::<2, { BitField_bool_2_1::base_kMask_79836 }, { base_kShift_e82a8 }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn with_has_configurable(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_86ff1::<3, { BitField_bool_3_1::base_kMask_5ca20 }, { base_kShift_26d4c }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn with_is_writable(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_86ff1::<4, { BitField_bool_4_1::base_kMask_3af7d }, { base_kShift_148a0 }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn with_has_writable(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_86ff1::<5, { BitField_bool_5_1::base_kMask_1b288 }, { base_kShift_aba77 }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn with_has_value(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_86ff1::<6, { BitField_bool_6_1::base_kMask_f0941 }, { base_kShift_1b599 }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn with_has_get(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_86ff1::<7, { BitField_bool_7_1::base_kMask_b92b5 }, { base_kShift_0b8df }>(
-                value,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn with_has_set(self, value: bool) -> Self {
-        self.base
-            .internal_with_bool_const_70_86ff1::<8, { BitField_bool_8_1::base_kMask_60a10 }, { base_kShift_20d63 }>(
-                value,
-            )
-    }
-}
-
-impl PropertyDescriptorObject {
-    pub const kRegularAccessorPropertyBits: i32 = (BitField_bool_1_1::base_kMask_abb4b
-        | BitField_bool_3_1::base_kMask_5ca20
-        | BitField_bool_7_1::base_kMask_b92b5
-        | BitField_bool_8_1::base_kMask_60a10) as i32;
-
-    pub const kRegularDataPropertyBits: i32 = (BitField_bool_1_1::base_kMask_abb4b
-        | BitField_bool_3_1::base_kMask_5ca20
-        | BitField_bool_5_1::base_kMask_1b288
-        | BitField_bool_6_1::base_kMask_f0941) as i32;
-
-    pub const kHasMask: i32 = (BitField_bool_1_1::base_kMask_abb4b
-        | BitField_bool_3_1::base_kMask_5ca20
-        | BitField_bool_5_1::base_kMask_1b288
-        | BitField_bool_6_1::base_kMask_f0941
-        | BitField_bool_7_1::base_kMask_b92b5
-        | BitField_bool_8_1::base_kMask_60a10) as i32;
 }

@@ -4,128 +4,13 @@
 //
 // From src/compiler/backend/bitcast-elider.cc, src/compiler/backend/bitcast-elider.h
 
-use crate::lib::queue::queue_Node_ptr_ZoneDeque_Node_ptr;
-use crate::src::compiler::node::{Edge, Node, Node_UseEdges_iterator, Node_Uses_const_iterator};
+use crate::lib::queue::QueueNodePtrZoneDeque;
+use crate::src::compiler::node::{Edge, Node, UseEdgesIterator, UsesConstIterator};
 use crate::src::compiler::node_marker::NodeMarker;
-use crate::src::compiler::opcodes::IrOpcode;
+use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneQueue;
-
-pub unsafe fn IsBitcast(node: *mut Node) -> bool {
-    // We can only elide kBitcastTaggedToWordForTagAndSmiBits and
-    // kBitcastWordToTaggedSigned because others might affect GC / safepoint
-    // tables.
-    Node::opcode(node) == IrOpcode::kBitcastTaggedToWordForTagAndSmiBits
-        || Node::opcode(node) == IrOpcode::kBitcastWordToTaggedSigned
-}
-
-pub unsafe fn OwnedByWord32Op(node: *mut Node) -> bool {
-    let range_1 = Node::uses(node);
-    let mut begin_1 = range_1.begin();
-    let end_1 = range_1.end();
-    while begin_1.op_ne(end_1) {
-        let use_ = begin_1.op_deref();
-        match Node::opcode(use_) {
-            IrOpcode::kWord32Equal
-            | IrOpcode::kInt32LessThan
-            | IrOpcode::kInt32LessThanOrEqual
-            | IrOpcode::kUint32LessThan
-            | IrOpcode::kUint32LessThanOrEqual
-            | IrOpcode::kChangeInt32ToInt64
-            | IrOpcode::kWord32And
-            | IrOpcode::kWord32Or
-            | IrOpcode::kWord32Xor
-            | IrOpcode::kWord32Shl
-            | IrOpcode::kWord32Shr
-            | IrOpcode::kWord32Sar
-            | IrOpcode::kWord32Rol
-            | IrOpcode::kWord32Ror
-            | IrOpcode::kInt32Add
-            | IrOpcode::kInt32AddWithOverflow
-            | IrOpcode::kInt32Sub
-            | IrOpcode::kInt32SubWithOverflow
-            | IrOpcode::kInt32Mul
-            | IrOpcode::kInt32MulWithOverflow
-            | IrOpcode::kInt32MulHigh
-            | IrOpcode::kInt32Div
-            | IrOpcode::kInt32Mod
-            | IrOpcode::kUint32Div
-            | IrOpcode::kUint32Mod
-            | IrOpcode::kUint32MulHigh => {}
-            _ => return false,
-        }
-        Node_Uses_const_iterator::op_inc(&raw mut begin_1);
-    }
-    true
-}
-
-pub unsafe fn Replace(node: *mut Node, replacement: *mut Node) {
-    let range_1 = Node::use_edges(node);
-    let mut begin_1 = range_1.begin();
-    let end_1 = range_1.end();
-    while begin_1.op_ne(end_1) {
-        let mut edge = begin_1.op_deref();
-        Edge::UpdateTo(&raw mut edge, replacement);
-        Node_UseEdges_iterator::op_inc(&raw mut begin_1);
-    }
-    Node::Kill(node);
-}
-
-impl BitcastElider {
-    pub unsafe fn Enqueue(this: *mut Self, node: *mut Node) {
-        if NodeMarker::<bool>::compiler_Get_Node_ptr_4777c(&raw mut (*this).seen_, node) {
-            return;
-        }
-        NodeMarker::<bool>::Set(&raw mut (*this).seen_, node, true);
-        queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_T_64019(&raw mut (*this).to_visit_.base, &raw const node);
-    }
-
-    pub unsafe fn Revisit(this: *mut Self, node: *mut Node) {
-        queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_T_64019(&raw mut (*this).to_visit_.base, &raw const node);
-    }
-
-    pub unsafe fn VisitNode(this: *mut Self, node: *mut Node) {
-        let mut i: i32 = 0;
-        while i < Node::InputCount(node) {
-            'next: {
-                let input = Node::InputAt(node, i);
-                // This can happen as a result of previous replacements.
-                if input.is_null() {
-                    break 'next;
-                }
-                if Node::opcode(input) == IrOpcode::kTruncateInt64ToInt32 && OwnedByWord32Op(input) {
-                    Replace(input, Node::InputAt(input, 0));
-                    Self::Revisit(this, node);
-                } else if (*this).is_builtin_ && IsBitcast(input) {
-                    Replace(input, Node::InputAt(input, 0));
-                    Self::Revisit(this, node);
-                } else {
-                    Self::Enqueue(this, input);
-                }
-            }
-            i += 1;
-        }
-    }
-
-    pub unsafe fn ProcessGraph(this: *mut Self) {
-        Self::Enqueue(this, TFGraph::end((*this).graph_));
-        while !queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_empty_const_58325(&raw const (*this).to_visit_.base) {
-            let node = *queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_front_c336d::<64>(&raw mut (*this).to_visit_.base);
-            queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_pop_d05ad::<64>(&raw mut (*this).to_visit_.base);
-            Self::VisitNode(this, node);
-        }
-    }
-
-    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, graph: *mut TFGraph, is_builtin: bool) {
-        (*this).graph_ = graph;
-        (*this).to_visit_ = ZoneQueue::<*mut Node>::new(zone);
-        NodeMarker::<bool>::ctor(&raw mut (*this).seen_, graph, 2);
-        (*this).is_builtin_ = is_builtin;
-    }
-
-    pub unsafe fn Reduce(this: *mut Self) { Self::ProcessGraph(this); }
-}
 
 /// Elide all the Bitcast and TruncateInt64ToInt32 nodes which are required by
 /// MachineGraphVerifier. This avoid generating redundant move instructions in
@@ -133,8 +18,123 @@ impl BitcastElider {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitcastElider {
-    pub graph_: *mut TFGraph,
-    pub to_visit_: ZoneQueue<*mut Node>,
-    pub seen_: NodeMarker<bool>,
-    pub is_builtin_: bool,
+    pub graph: *mut TFGraph,
+    pub to_visit: ZoneQueue<*mut Node>,
+    pub seen: NodeMarker<bool>,
+    pub is_builtin: bool,
+}
+
+pub unsafe fn is_bitcast(node: *mut Node) -> bool {
+    // We can only elide BitcastTaggedToWordForTagAndSmiBits and
+    // BitcastWordToTaggedSigned because others might affect GC / safepoint
+    // tables.
+    matches!(Node::opcode(node), IrOpcodeValue::BitcastTaggedToWordForTagAndSmiBits)
+        || matches!(Node::opcode(node), IrOpcodeValue::BitcastWordToTaggedSigned)
+}
+
+pub unsafe fn owned_by_word32_op(node: *mut Node) -> bool {
+    let range = Node::uses(node);
+    let mut begin = range.begin();
+    let end = range.end();
+    while begin.ne(end) {
+        let use_ = begin.deref();
+        match Node::opcode(use_) {
+            IrOpcodeValue::Word32Equal
+            | IrOpcodeValue::Int32LessThan
+            | IrOpcodeValue::Int32LessThanOrEqual
+            | IrOpcodeValue::Uint32LessThan
+            | IrOpcodeValue::Uint32LessThanOrEqual
+            | IrOpcodeValue::ChangeInt32ToInt64
+            | IrOpcodeValue::Word32And
+            | IrOpcodeValue::Word32Or
+            | IrOpcodeValue::Word32Xor
+            | IrOpcodeValue::Word32Shl
+            | IrOpcodeValue::Word32Shr
+            | IrOpcodeValue::Word32Sar
+            | IrOpcodeValue::Word32Rol
+            | IrOpcodeValue::Word32Ror
+            | IrOpcodeValue::Int32Add
+            | IrOpcodeValue::Int32AddWithOverflow
+            | IrOpcodeValue::Int32Sub
+            | IrOpcodeValue::Int32SubWithOverflow
+            | IrOpcodeValue::Int32Mul
+            | IrOpcodeValue::Int32MulWithOverflow
+            | IrOpcodeValue::Int32MulHigh
+            | IrOpcodeValue::Int32Div
+            | IrOpcodeValue::Int32Mod
+            | IrOpcodeValue::Uint32Div
+            | IrOpcodeValue::Uint32Mod
+            | IrOpcodeValue::Uint32MulHigh => {}
+            _ => return false,
+        }
+        UsesConstIterator::inc(&raw mut begin);
+    }
+    true
+}
+
+pub unsafe fn replace(node: *mut Node, replacement: *mut Node) {
+    let range = Node::use_edges(node);
+    let mut begin = range.begin();
+    let end = range.end();
+    while begin.ne(end) {
+        let mut edge = begin.deref();
+        Edge::update_to(&raw mut edge, replacement);
+        UseEdgesIterator::inc(&raw mut begin);
+    }
+    Node::kill(node);
+}
+
+impl BitcastElider {
+    pub unsafe fn enqueue(this: *mut Self, node: *mut Node) {
+        if NodeMarker::<bool>::get(&raw mut (*this).seen, node) {
+            return;
+        }
+        NodeMarker::<bool>::set(&raw mut (*this).seen, node, true);
+        QueueNodePtrZoneDeque::push(&raw mut (*this).to_visit.base, &raw const node);
+    }
+
+    pub unsafe fn revisit(this: *mut Self, node: *mut Node) {
+        QueueNodePtrZoneDeque::push(&raw mut (*this).to_visit.base, &raw const node);
+    }
+
+    pub unsafe fn visit_node(this: *mut Self, node: *mut Node) {
+        let mut i: i32 = 0;
+        while i < Node::input_count(node) {
+            'next: {
+                let input = Node::input_at(node, i);
+                // This can happen as a result of previous replacements.
+                if input.is_null() {
+                    break 'next;
+                }
+                if matches!(Node::opcode(input), IrOpcodeValue::TruncateInt64ToInt32) && owned_by_word32_op(input) {
+                    replace(input, Node::input_at(input, 0));
+                    Self::revisit(this, node);
+                } else if (*this).is_builtin && is_bitcast(input) {
+                    replace(input, Node::input_at(input, 0));
+                    Self::revisit(this, node);
+                } else {
+                    Self::enqueue(this, input);
+                }
+            }
+            i += 1;
+        }
+    }
+
+    pub unsafe fn process_graph(this: *mut Self) {
+        Self::enqueue(this, TFGraph::end((*this).graph));
+        while !QueueNodePtrZoneDeque::empty_2(&raw const (*this).to_visit.base) {
+            let node = *QueueNodePtrZoneDeque::front_2(&raw mut (*this).to_visit.base);
+            QueueNodePtrZoneDeque::pop::<64>(&raw mut (*this).to_visit.base);
+            Self::visit_node(this, node);
+        }
+    }
+
+    pub unsafe fn construct(this: *mut Self, zone: *mut Zone, graph: *mut TFGraph, is_builtin: bool) {
+        (*this).graph = graph;
+        (*this).to_visit = ZoneQueue::<*mut Node>::new(zone);
+        NodeMarker::<bool>::construct(&raw mut (*this).seen, graph, 2);
+        (*this).is_builtin = is_builtin;
+    }
+
+    pub unsafe fn reduce(this: *mut Self) { Self::process_graph(this); }
 }

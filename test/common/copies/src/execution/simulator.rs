@@ -5,26 +5,14 @@
 // From src/execution/simulator.h
 
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::simulator::internal_GeneratedCode_f6563;
-use crate::src::objects::code::Code;
-use crate::src::objects::tagged::internal_Tagged_c3d49;
+use crate::src::execution::simulator::GeneratedCode_3;
 
-impl internal_GeneratedCode_f6563<i32> {
+impl GeneratedCode_3<i32> {
     #[inline]
-    pub unsafe fn internal_FromAddress_Isolate_ptr_usize_095f4(isolate: *mut Isolate, addr: usize) -> Self {
-        Self { isolate_: isolate.into(), fn_ptr_: rt::fn_from_word(addr), _of: std::marker::PhantomData }
+    pub unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self {
+        Self { isolate: isolate.into(), fn_ptr: rt::fn_from_word(addr), _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn internal_FromCode_Isolate_ptr_Tagged_Code_be08f(
-        isolate: *mut Isolate,
-        code: internal_Tagged_c3d49<Code>,
-    ) -> Self {
-        Self::internal_FromAddress_Isolate_ptr_usize_095f4(isolate, Code::instruction_start(code.op_arrow()))
-    }
-
-    #[inline]
-    pub unsafe fn internal_Call_4eda5(this: *mut Self) -> i32 {
-        rt::call_machine_code::<i32, ()>(rt::fn_address((*this).fn_ptr_), ())
-    }
+    pub unsafe fn call(this: *mut Self) -> i32 { rt::call_machine_code::<i32, ()>(rt::fn_address((*this).fn_ptr), ()) }
 }

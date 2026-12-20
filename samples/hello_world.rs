@@ -5,54 +5,54 @@
 // From samples/hello-world.cc
 
 use crate::imports::stderr;
-use crate::include::libplatform::libplatform::{idle_task_support, in_process_stack_dumping, priority_mode};
-use crate::include::v8_array_buffer::{ArrayBuffer_Allocator, ArrayBuffer_Allocator_vtable};
-use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
+use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, PriorityMode};
+use crate::include::v8_array_buffer::{ArrayBufferAllocator, ArrayBufferAllocatorVtable};
+use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
 use crate::include::v8_initialization::V8;
-use crate::include::v8_isolate::{Isolate, Isolate_CreateParams, Isolate_Scope};
+use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
-use crate::include::v8_primitive::{String_, String__Utf8Value, new_string_type};
+use crate::include::v8_primitive::{NewStringType, String, Utf8Value};
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
-use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_TracingController_f7ec3;
-use crate::src::libplatform::default_platform::NewDefaultPlatform;
+use crate::lib::memory::{UniquePtrPlatform, UniquePtrTracingController};
+use crate::src::libplatform::default_platform::new_default_platform;
 
 pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
     // Initialize V8.
-    if !V8::InitializeICUDefaultLocation(*argv.add(0), std::ptr::null::<i8>()) {
+    if !V8::initialize_icu_default_location(*argv.add(0), std::ptr::null::<i8>()) {
         rt::fprintf(*stderr.p(), c"Failed to initialize ICU\n".as_ptr(), rt::va!());
         return 1;
     }
-    V8::InitializeExternalStartupData(*argv.add(0));
-    let mut platform = NewDefaultPlatform(
-        0,
-        idle_task_support::kDisabled,
-        in_process_stack_dumping::kDisabled,
-        __Cr_unique_ptr_TracingController_f7ec3::new_157(),
-        priority_mode::kDontApply,
+    V8::initialize_external_startup_data(*argv.add(0));
+    rt::scoped!(
+        UniquePtrPlatform,
+        platform = new_default_platform(
+            0,
+            IdleTaskSupport::Disabled,
+            InProcessStackDumping::Disabled,
+            UniquePtrTracingController::new(),
+            PriorityMode::DontApply
+        )
     );
-    let _platform = rt::guard(&raw mut platform);
-    V8::InitializePlatform(platform.get());
-    V8::Initialize();
+    V8::initialize_platform(platform.get());
+    V8::initialize();
     // Create a new Isolate and make it the current one.
-    rt::local!(create_params, Isolate_CreateParams);
-    Isolate_CreateParams::ctor(create_params);
-    let _create_params = rt::guard(create_params);
-    (*create_params).array_buffer_allocator = ArrayBuffer_Allocator::NewDefaultAllocator();
-    let isolate = Isolate::New(create_params);
+    rt::object!(create_params = CreateParams::construct());
+    (*create_params).array_buffer_allocator = ArrayBufferAllocator::new_default_allocator();
+    let isolate = Isolate::make(create_params);
     {
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
+        let _isolate_scope = rt::scoped(IsolateScope::new(isolate));
         // Create a stack-allocated handle scope.
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         // Create a new context.
-        let context = Context::New(
+        let context = Context::make(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -63,32 +63,28 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         // Enter the context for compiling and running the hello world script.
-        rt::local!(context_scope, Context_Scope);
-        Context_Scope::ctor(context_scope, context);
-        let _context_scope = rt::guard(context_scope);
+        rt::object!(context_scope = ContextScope::construct(context));
         {
             // Create a string containing the JavaScript source code.
-            let source = String_::NewFromUtf8Literal_i8_array_ref::<21, 21>(
+            let source = String::new_from_utf8_literal_with_type::<21, 21>(
                 isolate,
                 rt::literal(b"'Hello' + ', World!'\0"),
-                new_string_type::kNormal,
+                NewStringType::Normal,
             );
             // Compile the source code.
-            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
                 context,
                 source,
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             // Run the script to get the result.
-            let result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
-                Local::<Script>::op_arrow(&raw const script),
+            let result = MaybeLocal::<Value>::to_local_checked(&mut Script::run(
+                Local::<Script>::arrow(&raw const script),
                 context,
             ));
             // Convert the result to an UTF8 string and print it.
-            rt::local!(utf8, String__Utf8Value);
-            String__Utf8Value::ctor(utf8, isolate, result);
-            let _utf8 = rt::guard(utf8);
-            rt::printf(c"%s\n".as_ptr(), rt::va!(String__Utf8Value::op_deref(utf8)));
+            rt::object!(utf8 = Utf8Value::construct(isolate, result));
+            rt::printf(c"%s\n".as_ptr(), rt::va!(Utf8Value::deref(utf8)));
         }
         // Use the JavaScript API to generate a WebAssembly module.
         //
@@ -101,31 +97,26 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
         //
         // Create a string containing the JavaScript source code.
         let source =
-            String_::NewFromUtf8Literal_i8_array_ref::<487, 487>(isolate, main__csource.p(), new_string_type::kNormal);
+            String::new_from_utf8_literal_with_type::<487, 487>(isolate, MAIN_CSOURCE.p(), NewStringType::Normal);
         // Compile the source code.
-        let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
+        let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
             context,
             source,
             std::ptr::null_mut::<ScriptOrigin>(),
         ));
         // Run the script to get the result.
-        let result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
-            Local::<Script>::op_arrow(&raw const script),
-            context,
-        ));
+        let result =
+            MaybeLocal::<Value>::to_local_checked(&mut Script::run(Local::<Script>::arrow(&raw const script), context));
         // Convert the result to a uint32 and print it.
-        let number = Maybe::<u32>::v8_ToChecked_const_dd023(&Value::Uint32Value(
-            Local::<Value>::op_arrow(&raw const result),
-            context,
-        ));
+        let number = Maybe::<u32>::to_checked(&Value::uint32_value(Local::<Value>::arrow(&raw const result), context));
         rt::printf(c"3 + 4 = %u\n".as_ptr(), rt::va!(number));
     }
     // Dispose the isolate and tear down V8.
-    Isolate::Dispose(isolate);
-    V8::Dispose();
-    V8::DisposePlatform();
+    Isolate::dispose(isolate);
+    V8::dispose();
+    V8::dispose_platform();
     if !(*create_params).array_buffer_allocator.is_null() {
-        ((**((*create_params).array_buffer_allocator as *const *const ArrayBuffer_Allocator_vtable)).delete)(
+        ((**((*create_params).array_buffer_allocator as *const *const ArrayBufferAllocatorVtable)).delete)(
             (*create_params).array_buffer_allocator,
         );
     }
@@ -141,6 +132,6 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
 ///       get_local 1
 ///       i32.add)
 ///
-pub static main__csource: rt::Const<[i8; 487]> = rt::Const::new(unsafe {
+pub static MAIN_CSOURCE: rt::Const<[i8; 487]> = rt::Const::new(unsafe {
     rt::chars(b"\n        let bytes = new Uint8Array([\n          0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x07, 0x01,\n          0x60, 0x02, 0x7f, 0x7f, 0x01, 0x7f, 0x03, 0x02, 0x01, 0x00, 0x07,\n          0x07, 0x01, 0x03, 0x61, 0x64, 0x64, 0x00, 0x00, 0x0a, 0x09, 0x01,\n          0x07, 0x00, 0x20, 0x00, 0x20, 0x01, 0x6a, 0x0b\n        ]);\n        let module = new WebAssembly.Module(bytes);\n        let instance = new WebAssembly.Instance(module);\n        instance.exports.add(3, 4);\n      ")
 });

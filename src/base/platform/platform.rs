@@ -5,103 +5,12 @@
 //
 // From src/base/platform/platform.cc, src/base/platform/platform.h
 
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::lib::string::basic_string;
-use crate::src::base::logging::{CmpLEImpl_const_void_ptr_const_void_ptr, V8_Fatal};
-use crate::src::base::platform::platform_posix::Thread_PlatformData;
+use crate::src::base::logging::{check, check_not_null, cmp_le_impl_void, v8_fatal};
+use crate::src::base::platform::platform_posix::ThreadPlatformData;
 use crate::src::base::platform::semaphore::Semaphore;
-
-/// A pointer to current thread's stack beginning, as reported by the OS.
-rt::thread_local! { pub static os_thread_stack_start: *mut rt::c_void; }
-
-/// A pointer to current thread's stack start, as overridden by V8 or by the
-/// embedder.
-rt::thread_local! { pub static custom_thread_stack_start: *mut rt::c_void; }
-
-/// A pointer to current thread's reserved stack limit.
-rt::thread_local! { pub static thread_reserved_stack_limit: *mut rt::c_void; }
-
-impl Stack {
-    /// Gets the lowest address that the stack can grow to.
-    pub unsafe fn GetReservedStackLimit() -> Stack_StackSlot {
-        if (*thread_reserved_stack_limit.p()).is_null() {
-            *thread_reserved_stack_limit.p() = Self::ObtainCurrentThreadStackReservedLimit().to_void_ptr();
-        }
-        Stack_StackSlot::new(*thread_reserved_stack_limit.p())
-    }
-
-    /// Gets the start of the stack of the current thread.
-    pub unsafe fn GetStackStart() -> Stack_StackSlot {
-        if (*os_thread_stack_start.p()).is_null() {
-            *os_thread_stack_start.p() = Self::ObtainCurrentThreadStackStart().to_void_ptr();
-        }
-        Stack_StackSlot::new(*os_thread_stack_start.p())
-    }
-
-    /// Gets the custom start of the stack of the current thread if set, otherwise
-    /// the OS-reported stack start.
-    pub unsafe fn GetEffectiveStackStart() -> Stack_StackSlot {
-        if !(*custom_thread_stack_start.p()).is_null() {
-            return Stack_StackSlot::new(*custom_thread_stack_start.p());
-        }
-        Self::GetStackStart()
-    }
-
-    /// Sets the start of the stack of the current thread and returns the previous
-    /// value.
-    pub unsafe fn SetCurrentThreadStackStart(stack_start: Stack_StackSlot) -> Stack_StackSlot {
-        if !op_eq_mutrtcvoid(stack_start, std::ptr::null_mut::<rt::c_void>()) {}
-        let previous = Stack_StackSlot::new(*custom_thread_stack_start.p());
-        *custom_thread_stack_start.p() = stack_start.to_void_ptr();
-        previous
-    }
-
-    /// TODO(540324230): Remove once Blink correctly sets the stack start for
-    /// all non-main threads.
-    pub unsafe fn HasCustomCurrentThreadStackStart() -> bool { !(*custom_thread_stack_start.p()).is_null() }
-
-    /// Checks that [top, start) is a valid stack segment.
-    pub unsafe fn ValidateStackSegment(start: *const rt::c_void, top: *const rt::c_void, check_for_tls: bool) {
-        rt::check!(!start.is_null(), V8_Fatal, c"(start) != nullptr");
-        rt::check!(!top.is_null(), V8_Fatal, c"(top) != nullptr");
-        let _cmp = CmpLEImpl_const_void_ptr_const_void_ptr(top, start);
-        rt::check!(_cmp, V8_Fatal, c"top <= start");
-        let current_stack_start = Self::GetStackStart().to_void_ptr() as *const rt::c_void;
-        let current_stack_top = Self::GetCurrentStackPosition().to_void_ptr() as *const rt::c_void;
-        let _cmp = CmpLEImpl_const_void_ptr_const_void_ptr(current_stack_top, top);
-        rt::check!(_cmp, V8_Fatal, c"current_stack_top <= top");
-        let _cmp = CmpLEImpl_const_void_ptr_const_void_ptr(start, current_stack_start);
-        rt::check!(_cmp, V8_Fatal, c"start <= current_stack_start");
-        // TODO(540324230): Remove check_for_tls entirely and check this
-        // unconditionally, once embedders correctly set the stack start for all
-        // threads.
-        if check_for_tls {
-            // Check that the stack segment does not contain TLS data. This may be
-            // violated on Linux with glibc, because pthread_create allocates a
-            // single memory region for TLS data and for the stack and all threads
-            // except the main thread of the process report the wrong stack start.
-            //
-            // If this check fails, it probably means that an embedder using V8
-            // should have used v8::StackStartScope to appropriately set the stack
-            // start for the current thread.
-            let tls = os_thread_stack_start.p() as *const rt::c_void;
-            rt::check!(!(top <= tls && tls < start), V8_Fatal, c"!(top <= tls && tls < start)");
-        }
-    }
-}
-
-impl OS {
-    pub unsafe fn GetCurrentThreadId() -> i32 {
-        if !*OS_GetCurrentThreadId_id_guard.p() {
-            *OS_GetCurrentThreadId_id.p() = Self::GetCurrentThreadIdInternal();
-            *OS_GetCurrentThreadId_id_guard.p() = true;
-        }
-        *OS_GetCurrentThreadId_id.p()
-    }
-}
-
-rt::thread_local! { pub static OS_GetCurrentThreadId_id_guard: bool; }
-
-rt::thread_local! { pub static OS_GetCurrentThreadId_id: i32; }
 
 // ----------------------------------------------------------------------------
 // OS
@@ -118,90 +27,61 @@ pub struct OS {
 
 /// Memory permissions. These should be kept in sync with the ones in
 /// v8::PageAllocator and v8::PagePermissions.
-pub type OS_MemoryPermission = i32;
-pub mod os_memory_permission {
-    pub const kNoAccess: i32 = 0;
-    pub const kRead: i32 = 1;
-    pub const kReadWrite: i32 = 2;
-    pub const kReadWriteExecute: i32 = 3;
-    pub const kReadExecute: i32 = 4;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MemoryPermission {
+    NoAccess,
+    Read,
+    ReadWrite,
+    ReadWriteExecute,
+    ReadExecute,
     /// TODO(jkummerow): Remove this when Wasm has a platform-independent
     /// w^x implementation.
-    pub const kNoAccessWillJitLater: i32 = 5;
+    NoAccessWillJitLater,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OS_MemoryMappedFile_vtable {
-    pub destroy: unsafe fn(*mut OS_MemoryMappedFile),
-    pub delete: unsafe fn(*mut OS_MemoryMappedFile),
-    pub memory: unsafe fn(*const OS_MemoryMappedFile) -> *mut rt::c_void,
-    pub size: unsafe fn(*const OS_MemoryMappedFile) -> usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OS_MemoryMappedFile {
+pub struct MemoryMappedFile {
     pub vptr: *const rt::Table,
 }
 
-pub static OS_MemoryMappedFile_VTABLE: rt::Const<(rt::VTable<OS_MemoryMappedFile_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: OS_MemoryMappedFile_vtable {
-            destroy: OS_MemoryMappedFile::dtor,
-            delete: |p0| unsafe {
-                OS_MemoryMappedFile::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            memory: |p0| rt::pure_virtual(),
-            size: |p0| rt::pure_virtual(),
-        },
-    },));
-
-impl OS_MemoryMappedFile {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const OS_MemoryMappedFile_VTABLE.0.0.slots as *const rt::Table } }
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FileMode {
+    ReadOnly,
+    ReadWrite,
 }
 
-pub type OS_MemoryMappedFile_FileMode = i32;
-pub mod os_memory_mapped_file_file_mode {
-    pub const kReadOnly: i32 = 0;
-    pub const kReadWrite: i32 = 1;
+impl MemoryMappedFile {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
 }
 
-impl OS_MemoryMappedFile {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemoryMappedFileVtable {
+    pub destroy: unsafe fn(*mut MemoryMappedFile),
+    pub delete: unsafe fn(*mut MemoryMappedFile),
+    pub memory: unsafe fn(*const MemoryMappedFile) -> *mut rt::c_void,
+    pub size: unsafe fn(*const MemoryMappedFile) -> usize,
 }
 
 /// Support for the profiler.  Can do nothing, in which case ticks
 /// occurring in shared libraries will not be properly accounted for.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OS_SharedLibraryAddress {
+pub struct SharedLibraryAddress {
     pub library_path: basic_string<i8>,
     pub start: usize,
     pub end: usize,
     pub aslr_slide: isize,
 }
 
-impl OS_SharedLibraryAddress {
+impl SharedLibraryAddress {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).library_path, &raw mut (*p1).library_path);
-        (*this).start = (*p1).start;
-        (*this).end = (*p1).end;
-        (*this).aslr_slide = (*p1).aslr_slide;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).library_path); }
-
-    #[inline]
-    pub unsafe fn ctor_string_ref(this: *mut Self, library_path: *const basic_string<i8>, start: usize, end: usize) {
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).library_path, library_path);
+    pub unsafe fn construct(this: *mut Self, library_path: *const basic_string<i8>, start: usize, end: usize) {
+        <basic_string<i8>>::construct_copy(&raw mut (*this).library_path, library_path);
         (*this).start = start;
         (*this).end = end;
         (*this).aslr_slide = 0;
@@ -210,9 +90,62 @@ impl OS_SharedLibraryAddress {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OS_MemoryRange {
+pub struct OSMemoryRange {
     pub start: usize,
     pub end: usize,
+}
+
+impl MemoryPermission {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn memory_permission(number: i32) -> Self {
+        if !matches!(number, 0..=5) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl MemoryMappedFile {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { vptr: &raw const MEMORY_MAPPED_FILE_VTABLE.0.0.slots as *const rt::Table } }
+}
+
+pub static MEMORY_MAPPED_FILE_VTABLE: rt::Const<(rt::VTable<MemoryMappedFileVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MemoryMappedFileVtable {
+        destroy: MemoryMappedFile::destroy,
+        delete: |p0| unsafe {
+            MemoryMappedFile::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        memory: |p0| rt::pure_virtual(),
+        size: |p0| rt::pure_virtual(),
+    },
+},));
+
+impl SharedLibraryAddress {
+    #[inline]
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        <basic_string<i8>>::construct_move(&raw mut (*this).library_path, &raw mut (*p1).library_path);
+        (*this).start = (*p1).start;
+        (*this).end = (*p1).end;
+        (*this).aslr_slide = (*p1).aslr_slide;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).library_path); }
+}
+
+impl ConstructCopy<*mut SharedLibraryAddress, 0, (), (), (), (), (), (), (), (), (), (), 0> for SharedLibraryAddress {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { SharedLibraryAddress::construct_move(this, p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for SharedLibraryAddress {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { SharedLibraryAddress::destroy(this) }
 }
 
 /// ----------------------------------------------------------------------------
@@ -227,24 +160,24 @@ pub struct OS_MemoryRange {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AddressSpaceReservation {
-    pub base_: *mut rt::c_void,
-    pub size_: usize,
+    pub base: *mut rt::c_void,
+    pub size: usize,
 }
 
 impl AddressSpaceReservation {
     #[inline]
-    pub unsafe fn base(self) -> *mut rt::c_void { self.base_ }
+    pub unsafe fn base(self) -> *mut rt::c_void { self.base }
 
     #[inline]
-    pub unsafe fn size(self) -> usize { self.size_ }
+    pub unsafe fn size(self) -> usize { self.size }
 
     #[inline]
-    pub unsafe fn SetName(this: *mut Self, name: *const i8) -> bool {
-        OS::SetMemoryRegionName((*this).base_, (*this).size_, name)
+    pub unsafe fn set_name(this: *mut Self, name: *const i8) -> bool {
+        OS::set_memory_region_name((*this).base, (*this).size, name)
     }
 
     #[inline]
-    pub unsafe fn new(base: *mut rt::c_void, size: usize) -> Self { Self { base_: base, size_: size } }
+    pub unsafe fn new(base: *mut rt::c_void, size: usize) -> Self { Self { base, size } }
 }
 
 // ----------------------------------------------------------------------------
@@ -257,133 +190,134 @@ impl AddressSpaceReservation {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Thread_vtable {
-    pub destroy: unsafe fn(*mut Thread),
-    pub delete: unsafe fn(*mut Thread),
-    pub Run: unsafe fn(*mut Thread),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut Thread),
-    pub Dispatch: unsafe fn(*mut Thread),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct Thread {
     pub vptr: *const rt::Table,
-    pub data_: *mut Thread_PlatformData,
-    pub name_: [i8; Thread::kMaxThreadNameLength as usize],
-    pub stack_size_: i32,
-    pub priority_: Thread_Priority,
-    pub start_semaphore_: *mut Semaphore,
+    pub data: *mut ThreadPlatformData,
+    pub name: [i8; Thread::MAX_THREAD_NAME_LENGTH as usize],
+    pub stack_size: i32,
+    pub priority: ThreadPriority,
+    pub start_semaphore: *mut Semaphore,
 }
-
-pub static Thread_VTABLE: rt::Const<(rt::VTable<Thread_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: Thread_vtable {
-        destroy: Thread::dtor,
-        delete: |p0| unsafe {
-            Thread::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: |p0| rt::pure_virtual(),
-        NotifyStartedAndDispatch: Thread::NotifyStartedAndDispatch,
-        Dispatch: Thread::Dispatch,
-    },
-},));
 
 /// Priority class for the thread. Use kDefault to keep the priority
 /// unchanged.
-pub type Thread_Priority = i32;
-pub mod thread_priority {
-    pub const kBestEffort: i32 = 0;
-    pub const kUserVisible: i32 = 1;
-    pub const kUserBlocking: i32 = 2;
-    pub const kDefault: i32 = 3;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ThreadPriority {
+    BestEffort,
+    UserVisible,
+    UserBlocking,
+    Default,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Thread_Options {
-    pub name_: *const i8,
-    pub priority_: Thread_Priority,
-    pub stack_size_: i32,
+pub struct ThreadOptions {
+    pub name: *const i8,
+    pub priority: ThreadPriority,
+    pub stack_size: i32,
 }
 
-impl Thread_Options {
+impl ThreadOptions {
     #[inline]
-    pub unsafe fn new() -> Self { Self::new_i8_ptr_i32(c"v8:<unknown>".as_ptr(), 0) }
+    pub unsafe fn new() -> Self { Self::with_name(c"v8:<unknown>".as_ptr(), 0) }
 
     #[inline]
-    pub unsafe fn new_i8_ptr_i32(name: *const i8, stack_size: i32) -> Self {
-        Self::new_i8_ptr_Priority_i32(name, thread_priority::kDefault, stack_size)
+    pub unsafe fn with_name(name: *const i8, stack_size: i32) -> Self {
+        Self::with_name_and_priority(name, ThreadPriority::Default, stack_size)
     }
 
     #[inline]
-    pub unsafe fn new_i8_ptr_Priority_i32(name: *const i8, priority: Thread_Priority, stack_size: i32) -> Self {
-        Self { name_: name, priority_: priority, stack_size_: stack_size }
+    pub unsafe fn with_name_and_priority(name: *const i8, priority: ThreadPriority, stack_size: i32) -> Self {
+        Self { name, priority, stack_size }
     }
 
     #[inline]
-    pub unsafe fn name(self) -> *const i8 { self.name_ }
+    pub unsafe fn name(self) -> *const i8 { self.name }
 
     #[inline]
-    pub unsafe fn stack_size(self) -> i32 { self.stack_size_ }
+    pub unsafe fn stack_size(self) -> i32 { self.stack_size }
 
     #[inline]
-    pub unsafe fn priority(self) -> Thread_Priority { self.priority_ }
+    pub unsafe fn priority(self) -> ThreadPriority { self.priority }
 }
 
 impl Thread {
     /// Start new thread and wait until Run() method is called on the new thread.
     #[inline]
-    pub unsafe fn StartSynchronously(this: *mut Self) -> bool {
-        let p_1 = rt::operator_new(size_of::<Semaphore>()) as *mut Semaphore;
-        Semaphore::ctor(p_1, 0);
-        (*this).start_semaphore_ = p_1;
-        if !Self::Start(this) {
+    pub unsafe fn start_synchronously(this: *mut Self) -> bool {
+        let p = rt::operator_new(size_of::<Semaphore>()) as *mut Semaphore;
+        Semaphore::construct(p, 0);
+        (*this).start_semaphore = p;
+        if !Self::start(this) {
             return false;
         }
-        Semaphore::Wait((*this).start_semaphore_);
-        if !(*this).start_semaphore_.is_null() {
-            Semaphore::dtor((*this).start_semaphore_);
-            rt::operator_delete((*this).start_semaphore_ as *mut rt::c_void);
+        Semaphore::wait((*this).start_semaphore);
+        if !(*this).start_semaphore.is_null() {
+            Semaphore::destroy((*this).start_semaphore);
+            rt::operator_delete((*this).start_semaphore as *mut rt::c_void);
         }
-        (*this).start_semaphore_ = std::ptr::null_mut::<Semaphore>();
+        (*this).start_semaphore = std::ptr::null_mut::<Semaphore>();
         true
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const i8 { &raw const (*this).name_ as *const i8 }
+    pub unsafe fn name(this: *const Self) -> *const i8 { &raw const (*this).name as *const i8 }
 
     #[inline]
-    pub unsafe fn HasThreadLocal(key: i32) -> bool { !Self::GetThreadLocal(key).is_null() }
+    pub unsafe fn has_thread_local(key: i32) -> bool { !Self::get_thread_local(key).is_null() }
 
     #[inline]
-    pub unsafe fn GetExistingThreadLocal(key: i32) -> *mut rt::c_void { Self::GetThreadLocal(key) }
+    pub unsafe fn get_existing_thread_local(key: i32) -> *mut rt::c_void { Self::get_thread_local(key) }
 
     /// The thread name length is limited to 16 based on Linux's implementation of
     /// prctl().
-    pub const kMaxThreadNameLength: i32 = 16;
+    pub const MAX_THREAD_NAME_LENGTH: i32 = 16;
 
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut Thread_PlatformData { (*this).data_ }
+    pub unsafe fn data(this: *mut Self) -> *mut ThreadPlatformData { (*this).data }
 
     #[inline]
-    pub unsafe fn priority(this: *const Self) -> Thread_Priority { (*this).priority_ }
+    pub unsafe fn priority(this: *const Self) -> ThreadPriority { (*this).priority }
 
     #[inline]
-    pub unsafe fn NotifyStartedAndDispatch(this: *mut Self) {
-        if !(*this).start_semaphore_.is_null() {
-            Semaphore::Signal((*this).start_semaphore_);
+    pub unsafe fn notify_started_and_dispatch(this: *mut Self) {
+        if !(*this).start_semaphore.is_null() {
+            Semaphore::signal((*this).start_semaphore);
         }
-        ((**(this as *const *const Thread_vtable)).Dispatch)(this);
+        ((**(this as *const *const ThreadVtable)).dispatch)(this);
     }
 
     /// The default implementation simply calls Run().
     /// This can be overridden to perform initialization before Run() is called.
     #[inline]
-    pub unsafe fn Dispatch(this: *mut Self) { ((**(this as *const *const Thread_vtable)).Run)(this); }
+    pub unsafe fn dispatch(this: *mut Self) { ((**(this as *const *const ThreadVtable)).run)(this); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ThreadVtable {
+    pub destroy: unsafe fn(*mut Thread),
+    pub delete: unsafe fn(*mut Thread),
+    pub run: unsafe fn(*mut Thread),
+    pub notify_started_and_dispatch: unsafe fn(*mut Thread),
+    pub dispatch: unsafe fn(*mut Thread),
+}
+
+pub static THREAD_VTABLE: rt::Const<(rt::VTable<ThreadVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ThreadVtable {
+        destroy: Thread::destroy,
+        delete: |p0| unsafe {
+            Thread::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        run: |p0| rt::pure_virtual(),
+        notify_started_and_dispatch: Thread::notify_started_and_dispatch,
+        dispatch: Thread::dispatch,
+    },
+},));
 
 /// TODO(v8:10354): Make use of the stack utilities here in V8.
 #[repr(C)]
@@ -394,7 +328,7 @@ pub struct Stack {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Stack_PreventNonDefaultParameters {
+pub struct PreventNonDefaultParameters {
     pub _empty: u8,
 }
 
@@ -402,11 +336,11 @@ pub struct Stack_PreventNonDefaultParameters {
 /// pointers.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Stack_StackSlot {
+pub struct StackSlot {
     pub value: usize,
 }
 
-impl Stack_StackSlot {
+impl StackSlot {
     /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn new(value: *mut rt::c_void) -> Self { Self { value: value as usize } }
@@ -421,24 +355,117 @@ impl Stack_StackSlot {
 }
 
 #[inline]
-pub unsafe fn op_eq_mutrtcvoid(slot: Stack_StackSlot, other: *mut rt::c_void) -> bool {
-    slot.value == Stack_StackSlot::new(std::ptr::null_mut::<rt::c_void>()).value
+pub unsafe fn eq(slot: StackSlot, other: *mut rt::c_void) -> bool {
+    slot.value == StackSlot::new(std::ptr::null_mut::<rt::c_void>()).value
 }
 
 impl Stack {
-    /// Same as `GetCurrentStackPosition()` with the difference that it uses a
+    /// Same as `get_current_stack_position()` with the difference that it uses a
     /// default parameter value and thus always returns the current frame's stack
     /// top even if this method is not inlined.
     #[inline(always)]
-    pub unsafe fn GetCurrentFrameAddress(
-        p1: Stack_PreventNonDefaultParameters,
+    pub unsafe fn get_current_frame_address(
+        p1: PreventNonDefaultParameters,
         frame_address: *mut rt::c_void,
-    ) -> Stack_StackSlot {
-        Stack_StackSlot::new(frame_address)
+    ) -> StackSlot {
+        StackSlot::new(frame_address)
     }
 
     /// Returns the real stack frame if slot is part of a fake frame, and slot
     /// otherwise.
     #[inline]
-    pub unsafe fn GetRealStackAddressForSlot(slot: Stack_StackSlot) -> Stack_StackSlot { slot }
+    pub unsafe fn get_real_stack_address_for_slot(slot: StackSlot) -> StackSlot { slot }
 }
+
+/// A pointer to current thread's stack beginning, as reported by the OS.
+rt::thread_local! { pub static OS_THREAD_STACK_START: *mut rt::c_void; }
+
+/// A pointer to current thread's stack start, as overridden by V8 or by the
+/// embedder.
+rt::thread_local! { pub static CUSTOM_THREAD_STACK_START: *mut rt::c_void; }
+
+/// A pointer to current thread's reserved stack limit.
+rt::thread_local! { pub static THREAD_RESERVED_STACK_LIMIT: *mut rt::c_void; }
+
+impl Stack {
+    /// Gets the lowest address that the stack can grow to.
+    pub unsafe fn get_reserved_stack_limit() -> StackSlot {
+        if (*THREAD_RESERVED_STACK_LIMIT.p()).is_null() {
+            *THREAD_RESERVED_STACK_LIMIT.p() = Self::obtain_current_thread_stack_reserved_limit().to_void_ptr();
+        }
+        StackSlot::new(*THREAD_RESERVED_STACK_LIMIT.p())
+    }
+
+    /// Gets the start of the stack of the current thread.
+    pub unsafe fn get_stack_start() -> StackSlot {
+        if (*OS_THREAD_STACK_START.p()).is_null() {
+            *OS_THREAD_STACK_START.p() = Self::obtain_current_thread_stack_start().to_void_ptr();
+        }
+        StackSlot::new(*OS_THREAD_STACK_START.p())
+    }
+
+    /// Gets the custom start of the stack of the current thread if set, otherwise
+    /// the OS-reported stack start.
+    pub unsafe fn get_effective_stack_start() -> StackSlot {
+        if !(*CUSTOM_THREAD_STACK_START.p()).is_null() {
+            return StackSlot::new(*CUSTOM_THREAD_STACK_START.p());
+        }
+        Self::get_stack_start()
+    }
+
+    /// Sets the start of the stack of the current thread and returns the previous
+    /// value.
+    pub unsafe fn set_current_thread_stack_start(stack_start: StackSlot) -> StackSlot {
+        if !eq(stack_start, std::ptr::null_mut::<rt::c_void>()) {}
+        let previous = StackSlot::new(*CUSTOM_THREAD_STACK_START.p());
+        *CUSTOM_THREAD_STACK_START.p() = stack_start.to_void_ptr();
+        previous
+    }
+
+    /// TODO(540324230): Remove once Blink correctly sets the stack start for
+    /// all non-main threads.
+    pub unsafe fn has_custom_current_thread_stack_start() -> bool { !(*CUSTOM_THREAD_STACK_START.p()).is_null() }
+
+    /// Checks that [top, start) is a valid stack segment.
+    pub unsafe fn validate_stack_segment(start: *const rt::c_void, top: *const rt::c_void, check_for_tls: bool) {
+        check_not_null!(start, c"(start) != nullptr");
+        check_not_null!(top, c"(top) != nullptr");
+        let _cmp = cmp_le_impl_void(top, start);
+        rt::check!(_cmp, v8_fatal, c"top <= start");
+        let current_stack_start = Self::get_stack_start().to_void_ptr() as *const rt::c_void;
+        let current_stack_top = Self::get_current_stack_position().to_void_ptr() as *const rt::c_void;
+        let _cmp = cmp_le_impl_void(current_stack_top, top);
+        rt::check!(_cmp, v8_fatal, c"current_stack_top <= top");
+        let _cmp = cmp_le_impl_void(start, current_stack_start);
+        rt::check!(_cmp, v8_fatal, c"start <= current_stack_start");
+        // TODO(540324230): Remove check_for_tls entirely and check this
+        // unconditionally, once embedders correctly set the stack start for all
+        // threads.
+        if check_for_tls {
+            // Check that the stack segment does not contain TLS data. This may be
+            // violated on Linux with glibc, because pthread_create allocates a
+            // single memory region for TLS data and for the stack and all threads
+            // except the main thread of the process report the wrong stack start.
+            //
+            // If this check fails, it probably means that an embedder using V8
+            // should have used v8::StackStartScope to appropriately set the stack
+            // start for the current thread.
+            let tls = OS_THREAD_STACK_START.p() as *const rt::c_void;
+            check!(!(top <= tls && tls < start), c"!(top <= tls && tls < start)");
+        }
+    }
+}
+
+impl OS {
+    pub unsafe fn get_current_thread_id() -> i32 {
+        if !*GET_CURRENT_THREAD_ID_ID_GUARD.p() {
+            *GET_CURRENT_THREAD_ID_ID.p() = Self::get_current_thread_id_internal();
+            *GET_CURRENT_THREAD_ID_ID_GUARD.p() = true;
+        }
+        *GET_CURRENT_THREAD_ID_ID.p()
+    }
+}
+
+rt::thread_local! { pub static GET_CURRENT_THREAD_ID_ID_GUARD: bool; }
+
+rt::thread_local! { pub static GET_CURRENT_THREAD_ID_ID: i32; }

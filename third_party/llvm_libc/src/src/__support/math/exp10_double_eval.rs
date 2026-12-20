@@ -13,18 +13,18 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/exp10_double_eval.h
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBits_f64;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::exact_mult_f64_27;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::fp_and_f64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBitsF64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::exact_mult;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::fp_and;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::math::exp2_accurate_128::LOG2_10_192;
 use crate::third_party::llvm_libc::src::src::__support::math::exp_utils::{
     EXP_MASK, EXP_N_BITS, ROUND_BIAS, ROUND_MASK, ROUND_SHIFT, exp2_eval, set_exceptional,
 };
-use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
+use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 
 /// log(10) = 0x1.26bb1bbb55516p+1 - 0x1.f48ad494ea3e9p-53
-pub const LOG_10: NumberPair_f64 = NumberPair_f64 { lo: -2.1707562233822494e-16, hi: 2.302585092994046 };
+pub const LOG_10: NumberPair = NumberPair { lo: -2.1707562233822494e-16, hi: 2.302585092994046 };
 
 /// Fast-path Ziv error bound for exp10:
 pub const EXP10_ERR_D: f64 = 8.131516293641283e-20;
@@ -37,26 +37,26 @@ pub static EXP10_EXACT: rt::Const<[f64; 22]> = rt::Const::new([
 
 #[inline(always)]
 pub unsafe fn exp10(x: f64) -> f64 {
-    let xbits = FPBits_f64::new_f64_0(x);
+    let xbits = FPBitsF64::new(x);
     let x_u = xbits.base.uintval();
     let x_abs = xbits.base.abs().base.uintval();
     // Bound constants (with biased exponent and mantissa bits):
     // - Tiny bound: 10^x ~ 1 when |x| <= 2^-54 / log(10)
     //   > round(2^-54 / log(10), D, RD) = 0x1.bcb7b1526e50ep-56
     //   > round(2^-54 / log(10), D, RU) = 0x1.bcb7b1526e50fp-56
-    let TINY_BOUND: usize = 0x3c7b_cb7b_1526_e50f;
+    let tiny_bound: usize = 0x3c7b_cb7b_1526_e50f;
     // - Overflow bound: 10^x overflows when x >= log10(2^1024)
     //   > round(log10(2^1024), D, RU) = 0x1.34413509f79ffp+8
     // -0x1.34413509f79ffp+8:
-    let NEG_OVERFLOW_BOUND: usize = 0xc073_4413_509f_79ff;
+    let neg_overflow_bound: usize = 0xc073_4413_509f_79ff;
     // - Underflow bound: 10^x underflows to 0 when x <= log10(2^-1075)
     //   > round(log10(2^-1075), D, RD) = -0x1.439b746e36b53p+8
-    let UNDERFLOW_BOUND: usize = 0xc074_39b7_46e3_6b53;
+    let underflow_bound: usize = 0xc074_39b7_46e3_6b53;
     // Normal non-tiny range: TINY_BOUND <= |x| < OVERFLOW_BOUND.
-    if x_abs.wrapping_sub(TINY_BOUND) >= 0x4073_4413_509f_79ff - 0x3c7b_cb7b_1526_e50f {
+    if x_abs.wrapping_sub(tiny_bound) >= 0x4073_4413_509f_79ff - 0x3c7b_cb7b_1526_e50f {
         // Exclude non-underflowing negative inputs in
         // (UNDERFLOW_BOUND, NEG_OVERFLOW_BOUND].
-        if x_u < NEG_OVERFLOW_BOUND || x_u >= UNDERFLOW_BOUND {
+        if x_u < neg_overflow_bound || x_u >= underflow_bound {
             return set_exceptional(x);
         }
     }
@@ -89,9 +89,9 @@ pub unsafe fn exp10(x: f64) -> f64 {
     //   kd  = (k_biased & ROUND_MASK) - ROUND_SHIFT
     //   hi  = (int32_t)(k_bits >> 19) >> (13 + N)
     //   idx = (k_bits >> 32) & (2^N - 1).
-    let LOG2_10_SCALE: f64 = 425.20679614558236;
-    let k_biased = multiply_add(x, LOG2_10_SCALE, ROUND_BIAS);
-    let kd = fp_and_f64(k_biased, ROUND_MASK) - ROUND_SHIFT;
+    let log2_10_scale: f64 = 425.20679614558236;
+    let k_biased = multiply_add(x, log2_10_scale, ROUND_BIAS);
+    let kd = fp_and(k_biased, ROUND_MASK) - ROUND_SHIFT;
     let k_bits = bit_cast::<f64, usize>(&raw const k_biased);
     let hi = ((k_bits >> 19) as i32).wrapping_shr((13 + EXP_N_BITS) as u32);
     let idx = ((k_bits >> 32) as i32 & EXP_MASK) as u32;
@@ -110,11 +110,11 @@ pub unsafe fn exp10(x: f64) -> f64 {
     //   exp(u.hi + d) = exp(u.hi) * exp(d)
     //                 ~ (1 + u.hi + u.hi^2 * P(u.hi)) * (1 + d),
     // we fold the linear cross-term u.hi * corr into u.lo.
-    let MLOG10_2_HI_53: f64 = -0.002351796841124853;
-    let MLOG10_2_MID_53_LOG10: f64 = 5.0436113998798737e-20;
-    let t1 = multiply_add(kd, MLOG10_2_HI_53, x); // exact
-    let corr = kd * MLOG10_2_MID_53_LOG10;
-    let mut u = exact_mult_f64_27(t1, LOG_10.hi);
+    let mlog10_2_hi_53: f64 = -0.002351796841124853;
+    let mlog10_2_mid_53_log10: f64 = 5.0436113998798737e-20;
+    let t1 = multiply_add(kd, mlog10_2_hi_53, x); // exact
+    let corr = kd * mlog10_2_mid_53_log10;
+    let mut u = exact_mult(t1, LOG_10.hi);
     let lo1 = multiply_add(t1, LOG_10.lo, corr);
     let lo2 = multiply_add(u.hi, corr, lo1);
     u.lo += lo2;

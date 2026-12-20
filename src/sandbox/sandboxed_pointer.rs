@@ -4,27 +4,27 @@
 //
 // From src/sandbox/sandboxed-pointer-inl.h
 
-use crate::include::v8_internal::kSandboxedPointerShift;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::memory::{base_ReadUnalignedValue_usize_28_77a81, base_WriteUnalignedValue_usize_T_53_e5471};
+use crate::include::v8_internal::SANDBOXED_POINTER_SHIFT;
+use crate::src::base::logging::check;
+use crate::src::base::memory::{read_unaligned_value, write_unaligned_value};
 use crate::src::common::globals::PtrComprCageBase;
 use crate::src::sandbox::sandbox::Sandbox;
 
 // Include the non-inl header before the rest of the headers.
 
 #[inline(always)]
-pub unsafe fn ReadSandboxedPointerField(field_address: usize, cage_base: PtrComprCageBase) -> usize {
-    let sandboxed_pointer = base_ReadUnalignedValue_usize_28_77a81::<usize>(field_address);
-    let offset = sandboxed_pointer >> kSandboxedPointerShift;
+pub unsafe fn read_sandboxed_pointer_field(field_address: usize, cage_base: PtrComprCageBase) -> usize {
+    let sandboxed_pointer = read_unaligned_value::<usize>(field_address);
+    let offset = sandboxed_pointer >> SANDBOXED_POINTER_SHIFT;
     let pointer = cage_base.address().wrapping_add(offset);
     pointer
 }
 
 #[inline(always)]
-pub unsafe fn WriteSandboxedPointerField(field_address: usize, cage_base: PtrComprCageBase, pointer: usize) {
+pub unsafe fn write_sandboxed_pointer_field(field_address: usize, cage_base: PtrComprCageBase, pointer: usize) {
     // The pointer must point into the sandbox.
-    rt::check!(Sandbox::Contains(Sandbox::current(), pointer), V8_Fatal, c"Sandbox::current()->Contains(pointer)");
+    check!(Sandbox::contains(Sandbox::current(), pointer), c"Sandbox::current()->Contains(pointer)");
     let offset = pointer.wrapping_sub(cage_base.address());
-    let sandboxed_pointer = offset << kSandboxedPointerShift;
-    base_WriteUnalignedValue_usize_T_53_e5471::<usize>(field_address, sandboxed_pointer);
+    let sandboxed_pointer = offset << SANDBOXED_POINTER_SHIFT;
+    write_unaligned_value::<usize>(field_address, sandboxed_pointer);
 }

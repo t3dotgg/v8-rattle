@@ -10,9 +10,9 @@
 // From third_party/libc++/src/include/initializer_list
 
 use crate::lib::initializer_list::initializer_list;
-use crate::src::objects::js_duration_format::JSDurationFormat_FieldStyle;
+use crate::src::objects::js_duration_format::FieldStyle;
 
-impl initializer_list<i32> {
+impl initializer_list<FieldStyle> {
     #[inline]
-    pub unsafe fn data(self) -> *const JSDurationFormat_FieldStyle { self.__begin_ }
+    pub unsafe fn data(self) -> *const FieldStyle { self.__begin }
 }

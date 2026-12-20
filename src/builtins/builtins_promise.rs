@@ -4,7 +4,7 @@
 //
 // From src/builtins/builtins-promise.h
 
-use crate::src::objects::contexts::Context;
+use crate::src::objects::contexts::ContextField;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -12,73 +12,71 @@ pub struct PromiseBuiltins {
     pub _empty: u8,
 }
 
-pub type PromiseBuiltins_PromiseResolvingFunctionContextSlot = u32;
+pub type PromiseResolvingFunctionContextSlot = u32;
 impl PromiseBuiltins {
     /// The promise which resolve/reject callbacks fulfill, or Undefined
     /// if already resolved.
-    pub const kPromiseIfNotResolvedSlot: PromiseBuiltins_PromiseResolvingFunctionContextSlot =
-        Context::MIN_CONTEXT_SLOTS;
+    pub const PROMISE_IF_NOT_RESOLVED_SLOT: PromiseResolvingFunctionContextSlot =
+        ContextField::MIN_CONTEXT_SLOTS as u32;
     /// Whether to trigger a debug event or not. Used in catch
     /// prediction.
-    pub const kDebugEventSlot: PromiseBuiltins_PromiseResolvingFunctionContextSlot =
-        Self::kPromiseIfNotResolvedSlot + 1;
-    pub const kPromiseContextLength: PromiseBuiltins_PromiseResolvingFunctionContextSlot = Self::kDebugEventSlot + 1;
+    pub const DEBUG_EVENT_SLOT: PromiseResolvingFunctionContextSlot = Self::PROMISE_IF_NOT_RESOLVED_SLOT + 1;
+    pub const PROMISE_CONTEXT_LENGTH: PromiseResolvingFunctionContextSlot = Self::DEBUG_EVENT_SLOT + 1;
 }
 
 /// TODO(bmeurer): Move this to a proper context map in contexts.h?
 /// Similar to the AwaitContext that we introduced for await closures.
-pub type PromiseBuiltins_PromiseAllResolveElementContextSlots = u32;
+pub type PromiseAllResolveElementContextSlots = u32;
 impl PromiseBuiltins {
     /// Remaining elements count
-    pub const kPromiseAllResolveElementRemainingSlot: PromiseBuiltins_PromiseAllResolveElementContextSlots =
-        Context::MIN_CONTEXT_SLOTS;
+    pub const PROMISE_ALL_RESOLVE_ELEMENT_REMAINING_SLOT: PromiseAllResolveElementContextSlots =
+        ContextField::MIN_CONTEXT_SLOTS as u32;
     /// Promise capability from Promise.all
-    pub const kPromiseAllResolveElementCapabilitySlot: PromiseBuiltins_PromiseAllResolveElementContextSlots =
-        Self::kPromiseAllResolveElementRemainingSlot + 1;
+    pub const PROMISE_ALL_RESOLVE_ELEMENT_CAPABILITY_SLOT: PromiseAllResolveElementContextSlots =
+        Self::PROMISE_ALL_RESOLVE_ELEMENT_REMAINING_SLOT + 1;
     /// Values array from Promise.all
-    pub const kPromiseAllResolveElementValuesSlot: PromiseBuiltins_PromiseAllResolveElementContextSlots =
-        Self::kPromiseAllResolveElementCapabilitySlot + 1;
-    pub const kPromiseAllResolveElementLength: PromiseBuiltins_PromiseAllResolveElementContextSlots =
-        Self::kPromiseAllResolveElementValuesSlot + 1;
+    pub const PROMISE_ALL_RESOLVE_ELEMENT_VALUES_SLOT: PromiseAllResolveElementContextSlots =
+        Self::PROMISE_ALL_RESOLVE_ELEMENT_CAPABILITY_SLOT + 1;
+    pub const PROMISE_ALL_RESOLVE_ELEMENT_LENGTH: PromiseAllResolveElementContextSlots =
+        Self::PROMISE_ALL_RESOLVE_ELEMENT_VALUES_SLOT + 1;
 }
 
-pub type PromiseBuiltins_PromiseAnyRejectElementContextSlots = u32;
+pub type PromiseAnyRejectElementContextSlots = u32;
 impl PromiseBuiltins {
     /// Remaining elements count
-    pub const kPromiseAnyRejectElementRemainingSlot: PromiseBuiltins_PromiseAnyRejectElementContextSlots =
-        Context::MIN_CONTEXT_SLOTS;
+    pub const PROMISE_ANY_REJECT_ELEMENT_REMAINING_SLOT: PromiseAnyRejectElementContextSlots =
+        ContextField::MIN_CONTEXT_SLOTS as u32;
     /// Promise capability from Promise.any
-    pub const kPromiseAnyRejectElementCapabilitySlot: PromiseBuiltins_PromiseAnyRejectElementContextSlots =
-        Self::kPromiseAnyRejectElementRemainingSlot + 1;
+    pub const PROMISE_ANY_REJECT_ELEMENT_CAPABILITY_SLOT: PromiseAnyRejectElementContextSlots =
+        Self::PROMISE_ANY_REJECT_ELEMENT_REMAINING_SLOT + 1;
     /// errors array from Promise.any
-    pub const kPromiseAnyRejectElementErrorsSlot: PromiseBuiltins_PromiseAnyRejectElementContextSlots =
-        Self::kPromiseAnyRejectElementCapabilitySlot + 1;
-    pub const kPromiseAnyRejectElementLength: PromiseBuiltins_PromiseAnyRejectElementContextSlots =
-        Self::kPromiseAnyRejectElementErrorsSlot + 1;
+    pub const PROMISE_ANY_REJECT_ELEMENT_ERRORS_SLOT: PromiseAnyRejectElementContextSlots =
+        Self::PROMISE_ANY_REJECT_ELEMENT_CAPABILITY_SLOT + 1;
+    pub const PROMISE_ANY_REJECT_ELEMENT_LENGTH: PromiseAnyRejectElementContextSlots =
+        Self::PROMISE_ANY_REJECT_ELEMENT_ERRORS_SLOT + 1;
 }
 
-pub type PromiseBuiltins_FunctionContextSlot = u32;
+pub type FunctionContextSlot = u32;
 impl PromiseBuiltins {
-    pub const kCapabilitySlot: PromiseBuiltins_FunctionContextSlot = Context::MIN_CONTEXT_SLOTS;
-    pub const kCapabilitiesContextLength: PromiseBuiltins_FunctionContextSlot = Self::kCapabilitySlot + 1;
+    pub const CAPABILITY_SLOT: FunctionContextSlot = ContextField::MIN_CONTEXT_SLOTS as u32;
+    pub const CAPABILITIES_CONTEXT_LENGTH: FunctionContextSlot = Self::CAPABILITY_SLOT + 1;
 }
 
 /// This is used by the Promise.prototype.finally builtin to store
 /// onFinally callback and the Promise constructor.
 /// TODO(gsathya): For native promises we can create a variant of
 /// this without extra space for the constructor to save memory.
-pub type PromiseBuiltins_PromiseFinallyContextSlot = u32;
+pub type PromiseFinallyContextSlot = u32;
 impl PromiseBuiltins {
-    pub const kOnFinallySlot: PromiseBuiltins_PromiseFinallyContextSlot = Context::MIN_CONTEXT_SLOTS;
-    pub const kConstructorSlot: PromiseBuiltins_PromiseFinallyContextSlot = Self::kOnFinallySlot + 1;
-    pub const kPromiseFinallyContextLength: PromiseBuiltins_PromiseFinallyContextSlot = Self::kConstructorSlot + 1;
+    pub const ON_FINALLY_SLOT: PromiseFinallyContextSlot = ContextField::MIN_CONTEXT_SLOTS as u32;
+    pub const CONSTRUCTOR_SLOT: PromiseFinallyContextSlot = Self::ON_FINALLY_SLOT + 1;
+    pub const PROMISE_FINALLY_CONTEXT_LENGTH: PromiseFinallyContextSlot = Self::CONSTRUCTOR_SLOT + 1;
 }
 
 /// This is used by the ThenFinally and CatchFinally builtins to
 /// store the value to return or reason to throw.
-pub type PromiseBuiltins_PromiseValueThunkOrReasonContextSlot = u32;
+pub type PromiseValueThunkOrReasonContextSlot = u32;
 impl PromiseBuiltins {
-    pub const kValueSlot: PromiseBuiltins_PromiseValueThunkOrReasonContextSlot = Context::MIN_CONTEXT_SLOTS;
-    pub const kPromiseValueThunkOrReasonContextLength: PromiseBuiltins_PromiseValueThunkOrReasonContextSlot =
-        Self::kValueSlot + 1;
+    pub const VALUE_SLOT: PromiseValueThunkOrReasonContextSlot = ContextField::MIN_CONTEXT_SLOTS as u32;
+    pub const PROMISE_VALUE_THUNK_OR_REASON_CONTEXT_LENGTH: PromiseValueThunkOrReasonContextSlot = Self::VALUE_SLOT + 1;
 }

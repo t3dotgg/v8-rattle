@@ -9,7 +9,5 @@ use crate::src::d8::d8_console::D8Console;
 
 impl SentinelPointer {
     #[inline]
-    pub unsafe fn to_D8Console_ptr_const_D8Console(self) -> *const D8Console {
-        Self::kSentinelValue as usize as *const D8Console
-    }
+    pub unsafe fn to_d8_console_ptr(self) -> *const D8Console { Self::SENTINEL_VALUE as usize as *const D8Console }
 }

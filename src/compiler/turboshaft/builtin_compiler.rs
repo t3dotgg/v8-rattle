@@ -4,21 +4,21 @@
 //
 // From src/compiler/turboshaft/builtin-compiler.cc
 
-use crate::lib::__functional::function::__Cr_function_8eaa9;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::functional::function_3;
+use crate::lib::optional::optional;
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::builtins::profile_data_reader::ProfileDataFromFile;
 use crate::src::codegen::assembler::AssemblerOptions;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
-use crate::src::common::globals::kNoSourcePosition;
+use crate::src::common::globals::NO_SOURCE_POSITION;
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
 use crate::src::compiler::linkage::CallDescriptor;
 use crate::src::compiler::pipeline::Pipeline;
-use crate::src::compiler::turboshaft::graph::{Graph, graph_origin};
-use crate::src::compiler::turboshaft::phase::{PipelineData, turboshaft_pipeline_kind};
-use crate::src::compiler::turboshaft::pipelines::kTempZoneName;
+use crate::src::compiler::turboshaft::graph::{Graph, GraphOrigin};
+use crate::src::compiler::turboshaft::phase::{PipelineData, TurboshaftPipelineKind};
+use crate::src::compiler::turboshaft::pipelines::TEMP_ZONE_NAME;
 use crate::src::compiler::turboshaft::zone_with_name::ZoneWithName;
 use crate::src::compiler::zone_stats::ZoneStats;
 use crate::src::execution::isolate::Isolate;
@@ -28,65 +28,62 @@ use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::zone::zone::Zone;
 
-pub static kBuiltinCompilationZoneName: rt::Const<[i8; 25]> = rt::Const::new(rt::chars(b"builtin-compilation-zone"));
+pub static BUILTIN_COMPILATION_ZONE_NAME: rt::Const<[i8; 25]> = rt::Const::new(rt::chars(b"builtin-compilation-zone"));
 
-pub unsafe fn BuildWithTurboshaftAssemblerImpl(
+pub unsafe fn build_with_turboshaft_assembler_impl(
     isolate: *mut Isolate,
     builtin: Builtin,
     generator: Option<unsafe fn(*mut PipelineData, *mut Isolate, *mut Graph, *mut Zone)>,
-    call_descriptor_builder: *mut __Cr_function_8eaa9<*mut Zone, *mut CallDescriptor>,
+    call_descriptor_builder: *mut function_3<*mut Zone, *mut CallDescriptor>,
     name: *const i8,
     options: *const AssemblerOptions,
     code_kind: CodeKind,
-    bytecode_handler_data: __Cr_optional_15d95<BytecodeHandlerData>,
+    bytecode_handler_data: optional<BytecodeHandlerData>,
 ) -> DirectHandle<Code> {
-    rt::local!(zone_stats, ZoneStats);
-    ZoneStats::ctor(zone_stats, Isolate::allocator(isolate));
-    let _zone_stats = rt::guard(zone_stats);
-    let mut zone = ZoneWithName::new(zone_stats, kBuiltinCompilationZoneName.p() as *const i8, false);
-    let _zone = rt::guard(&raw mut zone);
-    rt::local!(info, OptimizedCompilationInfo);
-    OptimizedCompilationInfo::ctor(
-        info,
-        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
-        ZoneWithName::to_Zone_ptr(&raw mut zone),
-        code_kind,
-        builtin,
+    rt::object!(zone_stats = ZoneStats::construct(Isolate::allocator(isolate)));
+    rt::scoped!(
+        ZoneWithName,
+        zone = ZoneWithName::new(zone_stats, BUILTIN_COMPILATION_ZONE_NAME.p() as *const i8, false)
     );
-    let _info = rt::guard(info);
-    let call_descriptor = __Cr_function_8eaa9::<*mut Zone, *mut CallDescriptor>::__Cr_call_T_const_a7ced(
+    rt::object!(
+        info = OptimizedCompilationInfo::construct(
+            basic_string_view::<i8, CharTraitsI8>::from_s(name),
+            ZoneWithName::to_zone_ptr(&raw mut zone),
+            code_kind,
+            builtin
+        )
+    );
+    let call_descriptor = function_3::<*mut Zone, *mut CallDescriptor>::call(
         call_descriptor_builder,
-        ZoneWithName::to_Zone_ptr(&raw mut zone),
+        ZoneWithName::to_zone_ptr(&raw mut zone),
     );
-    rt::local!(data, PipelineData);
-    PipelineData::ctor(
-        data,
-        zone_stats,
-        turboshaft_pipeline_kind::kTSABuiltin,
-        isolate,
-        info,
-        options,
-        kNoSourcePosition,
+    rt::object!(
+        data = PipelineData::construct(
+            zone_stats,
+            TurboshaftPipelineKind::TSABuiltin,
+            isolate,
+            info,
+            options,
+            NO_SOURCE_POSITION
+        )
     );
-    let _data = rt::guard(data);
-    PipelineData::InitializeBuiltinComponent(data, call_descriptor, bytecode_handler_data);
-    PipelineData::InitializeGraphComponent(
+    PipelineData::initialize_builtin_component(data, call_descriptor, bytecode_handler_data);
+    PipelineData::initialize_graph_component(
         data,
         std::ptr::null_mut::<SourcePositionTable>(),
-        graph_origin::kPureTurboshaft,
+        GraphOrigin::PureTurboshaft,
     );
-    let mut temp_zone = ZoneWithName::new(zone_stats, kTempZoneName.p() as *const i8, false);
-    let _temp_zone = rt::guard(&raw mut temp_zone);
-    rt::known(generator)(data, isolate, PipelineData::graph(data), ZoneWithName::to_Zone_ptr(&raw mut temp_zone));
-    let code = DirectHandle::<Code>::internal_new_T_674_f08ef(
-        Pipeline::GenerateCodeForTurboshaftBuiltin(
+    rt::scoped!(ZoneWithName, temp_zone = ZoneWithName::new(zone_stats, TEMP_ZONE_NAME.p() as *const i8, false));
+    rt::known(generator)(data, isolate, PipelineData::graph(data), ZoneWithName::to_zone_ptr(&raw mut temp_zone));
+    let code = DirectHandle::<Code>::from_handle(
+        Pipeline::generate_code_for_turboshaft_builtin(
             data,
             call_descriptor,
             builtin,
             name,
-            ProfileDataFromFile::TryRead(name),
+            ProfileDataFromFile::try_read(name),
         )
-        .ToHandleChecked(),
+        .to_handle_checked(),
     );
     code
 }

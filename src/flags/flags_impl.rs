@@ -4,8 +4,8 @@
 //
 // From src/flags/flags-impl.h
 
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::src::copies::lib::__optional::comparison::op_ne_bool_bool_0_optional_bool_ref;
+use crate::lib::optional::optional;
+use crate::src::copies::lib::optional::ne_bool;
 use crate::src::flags::flags::FlagValue;
 
 #[repr(C)]
@@ -16,16 +16,16 @@ pub struct FlagHelpers {
 
 impl FlagHelpers {
     #[inline]
-    pub unsafe fn NormalizeChar(ch: i8) -> i8 { if ch as u8 == b'_' { b'-' as i8 } else { ch } }
+    pub unsafe fn normalize_char(ch: i8) -> i8 { if ch as u8 == b'_' { b'-' as i8 } else { ch } }
 
     #[inline]
-    pub unsafe fn FlagNamesCmp(a: *const i8, b: *const i8) -> i32 {
+    pub unsafe fn flag_names_cmp(a: *const i8, b: *const i8) -> i32 {
         let mut i: i32 = 0;
         let mut ac: i8 = 0;
         let mut bc: i8 = 0;
         loop {
-            ac = Self::NormalizeChar(*a.offset(i as isize));
-            bc = Self::NormalizeChar(*b.offset(i as isize));
+            ac = Self::normalize_char(*a.offset(i as isize));
+            bc = Self::normalize_char(*b.offset(i as isize));
             if ac < bc {
                 return -1;
             }
@@ -41,7 +41,7 @@ impl FlagHelpers {
     }
 
     #[inline]
-    pub unsafe fn EqualNames(a: *const i8, b: *const i8) -> bool { Self::FlagNamesCmp(a, b) == 0 }
+    pub unsafe fn equal_names(a: *const i8, b: *const i8) -> bool { Self::flag_names_cmp(a, b) == 0 }
 }
 
 /// Helper struct for printing normalized flag names.
@@ -54,11 +54,11 @@ pub struct FlagName {
 
 impl FlagName {
     #[inline]
-    pub unsafe fn new_bool(name: *const i8, negated: bool) -> Self { Self { name, negated } }
+    pub unsafe fn with_negated(name: *const i8, negated: bool) -> Self { Self { name, negated } }
 
     #[inline]
     pub unsafe fn new(name: *const i8) -> Self {
-        Self::new_bool(if *name.add(0) as u8 == b'!' { name.add(1) } else { name }, *name.add(0) as u8 == b'!')
+        Self::with_negated(if *name.add(0) as u8 == b'!' { name.add(1) } else { name }, *name.add(0) as u8 == b'!')
     }
 }
 
@@ -69,254 +69,250 @@ impl FlagName {
 #[derive(Clone, Copy)]
 pub struct Flag {
     /// What type of flag, bool, int, or string.
-    pub type_: Flag_FlagType,
+    pub type_: FlagType,
     /// Pointer to the global flag variable.
-    pub valptr_: *mut rt::c_void,
+    pub valptr: *mut rt::c_void,
     /// Pointer to the default value.
-    pub defptr_: *const rt::c_void,
+    pub defptr: *const rt::c_void,
     /// Does the flag own its string value?
-    pub owns_ptr_: bool,
-    pub set_by_: Flag_SetBy,
+    pub owns_ptr: bool,
+    pub set_by: SetBy,
     /// Name of the flag implying this flag, if any.
-    pub implied_by_: *const i8,
+    pub implied_by: *const i8,
 }
 
-pub type Flag_FlagType = u32;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FlagType {
+    TYPE_BOOL,
+    TYPE_MAYBE_BOOL,
+    TYPE_INT,
+    TYPE_UINT,
+    TYPE_UINT64,
+    TYPE_FLOAT,
+    TYPE_SIZE_T,
+    TYPE_STRING,
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SetBy {
+    Default,
+    WeakImplication,
+    Implication,
+    CommandLine,
+}
+
 impl Flag {
-    pub const TYPE_BOOL: Flag_FlagType = 0;
-    pub const TYPE_MAYBE_BOOL: Flag_FlagType = 1;
-    pub const TYPE_INT: Flag_FlagType = 2;
-    pub const TYPE_UINT: Flag_FlagType = 3;
-    pub const TYPE_UINT64: Flag_FlagType = 4;
-    pub const TYPE_FLOAT: Flag_FlagType = 5;
-    pub const TYPE_SIZE_T: Flag_FlagType = 6;
-    pub const TYPE_STRING: Flag_FlagType = 7;
-}
-
-pub type Flag_SetBy = i32;
-pub mod flag_set_by {
-    pub const kDefault: i32 = 0;
-    pub const kWeakImplication: i32 = 1;
-    pub const kImplication: i32 = 2;
-    pub const kCommandLine: i32 = 3;
-}
-
-impl Flag {
     #[inline]
-    pub unsafe fn IsAnyImplication(this: *mut Self, set_by: Flag_SetBy) -> bool {
-        set_by == flag_set_by::kWeakImplication || set_by == flag_set_by::kImplication
+    pub unsafe fn is_any_implication(this: *mut Self, set_by: SetBy) -> bool {
+        matches!(set_by, SetBy::WeakImplication | SetBy::Implication)
     }
 
     #[inline]
-    pub unsafe fn type_(this: *const Self) -> Flag_FlagType { (*this).type_ }
+    pub unsafe fn type_(this: *const Self) -> FlagType { (*this).type_ }
 
     #[inline]
-    pub unsafe fn PointsTo(this: *const Self, ptr: *const rt::c_void) -> bool {
-        (*this).valptr_ as *const rt::c_void == ptr
+    pub unsafe fn points_to(this: *const Self, ptr: *const rt::c_void) -> bool {
+        (*this).valptr as *const rt::c_void == ptr
     }
 
     #[inline]
-    pub unsafe fn bool_variable(this: *const Self) -> bool { Self::GetValue_0_bool(this) }
+    pub unsafe fn bool_variable(this: *const Self) -> bool { Self::get_value_type_bool(this) }
 
     #[inline]
-    pub unsafe fn set_bool_variable(this: *mut Self, value: bool, set_by: Flag_SetBy) {
-        Self::SetValue_0_bool(this, value, set_by);
+    pub unsafe fn set_bool_variable(this: *mut Self, value: bool, set_by: SetBy) {
+        Self::set_value_type_bool(this, value, set_by);
     }
 
     #[inline]
-    pub unsafe fn maybe_bool_variable(this: *const Self) -> __Cr_optional_15d95<bool> {
-        Self::GetValue_1_optional_bool(this)
+    pub unsafe fn maybe_bool_variable(this: *const Self) -> optional<bool> { Self::get_value_type_maybe_bool(this) }
+
+    #[inline]
+    pub unsafe fn set_maybe_bool_variable(this: *mut Self, value: optional<bool>, set_by: SetBy) {
+        Self::set_value_type_maybe_bool(this, value, set_by);
     }
 
     #[inline]
-    pub unsafe fn set_maybe_bool_variable(this: *mut Self, value: __Cr_optional_15d95<bool>, set_by: Flag_SetBy) {
-        Self::SetValue_1_optional_bool(this, value, set_by);
+    pub unsafe fn int_variable(this: *const Self) -> i32 { Self::get_value_type_int(this) }
+
+    #[inline]
+    pub unsafe fn set_int_variable(this: *mut Self, value: i32, set_by: SetBy) {
+        Self::set_value_type_int(this, value, set_by);
     }
 
     #[inline]
-    pub unsafe fn int_variable(this: *const Self) -> i32 { Self::GetValue_2_i32(this) }
+    pub unsafe fn uint_variable(this: *const Self) -> u32 { Self::get_value_type_uint(this) }
 
     #[inline]
-    pub unsafe fn set_int_variable(this: *mut Self, value: i32, set_by: Flag_SetBy) {
-        Self::SetValue_2_i32(this, value, set_by);
+    pub unsafe fn set_uint_variable(this: *mut Self, value: u32, set_by: SetBy) {
+        Self::set_value_type_uint(this, value, set_by);
     }
 
     #[inline]
-    pub unsafe fn uint_variable(this: *const Self) -> u32 { Self::GetValue_3_u32(this) }
+    pub unsafe fn uint64_variable(this: *const Self) -> usize { Self::get_value(this) }
 
     #[inline]
-    pub unsafe fn set_uint_variable(this: *mut Self, value: u32, set_by: Flag_SetBy) {
-        Self::SetValue_3_u32(this, value, set_by);
+    pub unsafe fn set_uint64_variable(this: *mut Self, value: usize, set_by: SetBy) {
+        Self::set_value(this, value, set_by);
     }
 
     #[inline]
-    pub unsafe fn uint64_variable(this: *const Self) -> usize { Self::GetValue(this) }
+    pub unsafe fn float_variable(this: *const Self) -> f64 { Self::get_value_type_float(this) }
 
     #[inline]
-    pub unsafe fn set_uint64_variable(this: *mut Self, value: usize, set_by: Flag_SetBy) {
-        Self::SetValue(this, value, set_by);
+    pub unsafe fn set_float_variable(this: *mut Self, value: f64, set_by: SetBy) {
+        Self::set_value_type_float(this, value, set_by);
     }
 
     #[inline]
-    pub unsafe fn float_variable(this: *const Self) -> f64 { Self::GetValue_5_f64(this) }
+    pub unsafe fn size_t_variable(this: *const Self) -> usize { Self::get_value(this) }
 
     #[inline]
-    pub unsafe fn set_float_variable(this: *mut Self, value: f64, set_by: Flag_SetBy) {
-        Self::SetValue_5_f64(this, value, set_by);
+    pub unsafe fn set_size_t_variable(this: *mut Self, value: usize, set_by: SetBy) {
+        Self::set_value(this, value, set_by);
     }
 
     #[inline]
-    pub unsafe fn size_t_variable(this: *const Self) -> usize { Self::GetValue(this) }
+    pub unsafe fn string_value(this: *const Self) -> *const i8 { Self::get_value_type_string(this) }
 
     #[inline]
-    pub unsafe fn set_size_t_variable(this: *mut Self, value: usize, set_by: Flag_SetBy) {
-        Self::SetValue(this, value, set_by);
-    }
+    pub unsafe fn get_default_value<T: Copy>(this: *const Self) -> T { *((*this).defptr as *const T) }
 
     #[inline]
-    pub unsafe fn string_value(this: *const Self) -> *const i8 { Self::GetValue_7_const_i8_ptr(this) }
-
-    #[inline]
-    pub unsafe fn GetDefaultValue<T: Copy>(this: *const Self) -> T { *((*this).defptr_ as *const T) }
-
-    #[inline]
-    pub unsafe fn GetValue(this: *const Self) -> usize {
-        if Self::IsReadOnly(this) {
-            return Self::GetDefaultValue::<usize>(this);
+    pub unsafe fn get_value(this: *const Self) -> usize {
+        if Self::is_read_only(this) {
+            return Self::get_default_value::<usize>(this);
         }
-        (*((*this).valptr_ as *const FlagValue<usize>)).to_usize()
+        (*((*this).valptr as *const FlagValue<usize>)).to_usize()
     }
 
     #[inline]
-    pub unsafe fn SetValue(this: *mut Self, new_value: usize, set_by: Flag_SetBy) {
-        let mut change_flag = Self::GetValue(this) != new_value;
-        change_flag = Self::CheckFlagChange(this, set_by, change_flag, std::ptr::null::<i8>());
+    pub unsafe fn set_value(this: *mut Self, new_value: usize, set_by: SetBy) {
+        let mut change_flag = Self::get_value(this) != new_value;
+        change_flag = Self::check_flag_change(this, set_by, change_flag, std::ptr::null::<i8>());
         if change_flag {
-            FlagValue::<usize>::Overwrite_usize((*this).valptr_ as *mut FlagValue<usize>, new_value);
+            FlagValue::<usize>::overwrite((*this).valptr as *mut FlagValue<usize>, new_value);
         }
     }
 
     #[inline]
-    pub unsafe fn bool_default(this: *const Self) -> bool { Self::GetDefaultValue::<bool>(this) }
+    pub unsafe fn bool_default(this: *const Self) -> bool { Self::get_default_value::<bool>(this) }
 
     #[inline]
-    pub unsafe fn int_default(this: *const Self) -> i32 { Self::GetDefaultValue::<i32>(this) }
+    pub unsafe fn int_default(this: *const Self) -> i32 { Self::get_default_value::<i32>(this) }
 
     #[inline]
-    pub unsafe fn uint_default(this: *const Self) -> u32 { Self::GetDefaultValue::<u32>(this) }
+    pub unsafe fn uint_default(this: *const Self) -> u32 { Self::get_default_value::<u32>(this) }
 
     #[inline]
-    pub unsafe fn uint64_default(this: *const Self) -> usize { Self::GetDefaultValue::<usize>(this) }
+    pub unsafe fn uint64_default(this: *const Self) -> usize { Self::get_default_value::<usize>(this) }
 
     #[inline]
-    pub unsafe fn float_default(this: *const Self) -> f64 { Self::GetDefaultValue::<f64>(this) }
+    pub unsafe fn float_default(this: *const Self) -> f64 { Self::get_default_value::<f64>(this) }
 
     #[inline]
-    pub unsafe fn size_t_default(this: *const Self) -> usize { Self::GetDefaultValue::<usize>(this) }
+    pub unsafe fn size_t_default(this: *const Self) -> usize { Self::get_default_value::<usize>(this) }
 
     #[inline]
-    pub unsafe fn string_default(this: *const Self) -> *const i8 { Self::GetDefaultValue::<*const i8>(this) }
+    pub unsafe fn string_default(this: *const Self) -> *const i8 { Self::get_default_value::<*const i8>(this) }
 
     #[inline]
-    pub unsafe fn IsReadOnly(this: *const Self) -> bool {
+    pub unsafe fn is_read_only(this: *const Self) -> bool {
         // See the FLAG_READONLY definition for FLAG_MODE_META.
-        (*this).valptr_.is_null()
+        (*this).valptr.is_null()
     }
 
     #[inline]
-    pub unsafe fn GetValue_0_bool(this: *const Self) -> bool {
-        if Self::IsReadOnly(this) {
-            return Self::GetDefaultValue::<bool>(this);
+    pub unsafe fn get_value_type_bool(this: *const Self) -> bool {
+        if Self::is_read_only(this) {
+            return Self::get_default_value::<bool>(this);
         }
-        (*((*this).valptr_ as *const FlagValue<bool>)).to_bool()
+        (*((*this).valptr as *const FlagValue<bool>)).to_bool()
     }
 
     #[inline]
-    pub unsafe fn GetValue_5_f64(this: *const Self) -> f64 {
-        if Self::IsReadOnly(this) {
-            return Self::GetDefaultValue::<f64>(this);
+    pub unsafe fn get_value_type_float(this: *const Self) -> f64 {
+        if Self::is_read_only(this) {
+            return Self::get_default_value::<f64>(this);
         }
-        (*((*this).valptr_ as *const FlagValue<f64>)).to_f64()
+        (*((*this).valptr as *const FlagValue<f64>)).to_f64()
     }
 
     #[inline]
-    pub unsafe fn GetValue_2_i32(this: *const Self) -> i32 {
-        if Self::IsReadOnly(this) {
-            return Self::GetDefaultValue::<i32>(this);
+    pub unsafe fn get_value_type_int(this: *const Self) -> i32 {
+        if Self::is_read_only(this) {
+            return Self::get_default_value::<i32>(this);
         }
-        (*((*this).valptr_ as *const FlagValue<i32>)).to_i32()
+        (*((*this).valptr as *const FlagValue<i32>)).to_i32()
     }
 
     #[inline]
-    pub unsafe fn GetValue_1_optional_bool(this: *const Self) -> __Cr_optional_15d95<bool> {
-        if Self::IsReadOnly(this) {
-            return Self::GetDefaultValue::<__Cr_optional_15d95<bool>>(this);
+    pub unsafe fn get_value_type_maybe_bool(this: *const Self) -> optional<bool> {
+        if Self::is_read_only(this) {
+            return Self::get_default_value::<optional<bool>>(this);
         }
-        (*((*this).valptr_ as *const FlagValue<__Cr_optional_15d95<bool>>)).to_optional_bool()
+        (*((*this).valptr as *const FlagValue<optional<bool>>)).to_bool_optional()
     }
 
     #[inline]
-    pub unsafe fn GetValue_7_const_i8_ptr(this: *const Self) -> *const i8 {
-        if Self::IsReadOnly(this) {
-            return Self::GetDefaultValue::<*const i8>(this);
+    pub unsafe fn get_value_type_string(this: *const Self) -> *const i8 {
+        if Self::is_read_only(this) {
+            return Self::get_default_value::<*const i8>(this);
         }
-        (*((*this).valptr_ as *const FlagValue<*const i8>)).to_i8_ptr()
+        (*((*this).valptr as *const FlagValue<*const i8>)).to_str()
     }
 
     #[inline]
-    pub unsafe fn GetValue_3_u32(this: *const Self) -> u32 {
-        if Self::IsReadOnly(this) {
-            return Self::GetDefaultValue::<u32>(this);
+    pub unsafe fn get_value_type_uint(this: *const Self) -> u32 {
+        if Self::is_read_only(this) {
+            return Self::get_default_value::<u32>(this);
         }
-        (*((*this).valptr_ as *const FlagValue<u32>)).to_u32()
+        (*((*this).valptr as *const FlagValue<u32>)).to_u32()
     }
 
     #[inline]
-    pub unsafe fn SetValue_0_bool(this: *mut Self, new_value: bool, set_by: Flag_SetBy) {
-        let mut change_flag = Self::GetValue_0_bool(this) != new_value;
-        change_flag = Self::CheckFlagChange(this, set_by, change_flag, std::ptr::null::<i8>());
+    pub unsafe fn set_value_type_bool(this: *mut Self, new_value: bool, set_by: SetBy) {
+        let mut change_flag = Self::get_value_type_bool(this) != new_value;
+        change_flag = Self::check_flag_change(this, set_by, change_flag, std::ptr::null::<i8>());
         if change_flag {
-            FlagValue::<bool>::Overwrite_bool((*this).valptr_ as *mut FlagValue<bool>, new_value);
+            FlagValue::<bool>::overwrite((*this).valptr as *mut FlagValue<bool>, new_value);
         }
     }
 
     #[inline]
-    pub unsafe fn SetValue_5_f64(this: *mut Self, new_value: f64, set_by: Flag_SetBy) {
-        let mut change_flag = Self::GetValue_5_f64(this) != new_value;
-        change_flag = Self::CheckFlagChange(this, set_by, change_flag, std::ptr::null::<i8>());
+    pub unsafe fn set_value_type_float(this: *mut Self, new_value: f64, set_by: SetBy) {
+        let mut change_flag = Self::get_value_type_float(this) != new_value;
+        change_flag = Self::check_flag_change(this, set_by, change_flag, std::ptr::null::<i8>());
         if change_flag {
-            FlagValue::<f64>::Overwrite((*this).valptr_ as *mut FlagValue<f64>, new_value);
+            FlagValue::<f64>::overwrite((*this).valptr as *mut FlagValue<f64>, new_value);
         }
     }
 
     #[inline]
-    pub unsafe fn SetValue_2_i32(this: *mut Self, new_value: i32, set_by: Flag_SetBy) {
-        let mut change_flag = Self::GetValue_2_i32(this) != new_value;
-        change_flag = Self::CheckFlagChange(this, set_by, change_flag, std::ptr::null::<i8>());
+    pub unsafe fn set_value_type_int(this: *mut Self, new_value: i32, set_by: SetBy) {
+        let mut change_flag = Self::get_value_type_int(this) != new_value;
+        change_flag = Self::check_flag_change(this, set_by, change_flag, std::ptr::null::<i8>());
         if change_flag {
-            FlagValue::<i32>::Overwrite_i32((*this).valptr_ as *mut FlagValue<i32>, new_value);
+            FlagValue::<i32>::overwrite((*this).valptr as *mut FlagValue<i32>, new_value);
         }
     }
 
     #[inline]
-    pub unsafe fn SetValue_1_optional_bool(this: *mut Self, new_value: __Cr_optional_15d95<bool>, set_by: Flag_SetBy) {
-        let mut change_flag =
-            op_ne_bool_bool_0_optional_bool_ref(&Self::GetValue_1_optional_bool(this), &raw const new_value);
-        change_flag = Self::CheckFlagChange(this, set_by, change_flag, std::ptr::null::<i8>());
+    pub unsafe fn set_value_type_maybe_bool(this: *mut Self, new_value: optional<bool>, set_by: SetBy) {
+        let mut change_flag = ne_bool(&Self::get_value_type_maybe_bool(this), &raw const new_value);
+        change_flag = Self::check_flag_change(this, set_by, change_flag, std::ptr::null::<i8>());
         if change_flag {
-            FlagValue::<__Cr_optional_15d95<bool>>::Overwrite_optional_bool(
-                (*this).valptr_ as *mut FlagValue<__Cr_optional_15d95<bool>>,
-                new_value,
-            );
+            FlagValue::<optional<bool>>::overwrite((*this).valptr as *mut FlagValue<optional<bool>>, new_value);
         }
     }
 
     #[inline]
-    pub unsafe fn SetValue_3_u32(this: *mut Self, new_value: u32, set_by: Flag_SetBy) {
-        let mut change_flag = Self::GetValue_3_u32(this) != new_value;
-        change_flag = Self::CheckFlagChange(this, set_by, change_flag, std::ptr::null::<i8>());
+    pub unsafe fn set_value_type_uint(this: *mut Self, new_value: u32, set_by: SetBy) {
+        let mut change_flag = Self::get_value_type_uint(this) != new_value;
+        change_flag = Self::check_flag_change(this, set_by, change_flag, std::ptr::null::<i8>());
         if change_flag {
-            FlagValue::<u32>::Overwrite_u32((*this).valptr_ as *mut FlagValue<u32>, new_value);
+            FlagValue::<u32>::overwrite((*this).valptr as *mut FlagValue<u32>, new_value);
         }
     }
 }

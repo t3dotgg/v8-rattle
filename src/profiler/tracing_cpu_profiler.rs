@@ -4,123 +4,152 @@
 //
 // From src/profiler/tracing-cpu-profiler.cc, src/profiler/tracing-cpu-profiler.h
 
+use crate::include::v8_isolate;
 use crate::include::v8_context::Context;
 use crate::include::v8_local_handle::MaybeLocal;
-use crate::include::v8_platform::{
-    Platform, Platform_vtable, Task, TaskRunner, TracingController_TraceStateObserver, TracingController_vtable,
-};
+use crate::include::v8_platform::{Platform, PlatformVtable, Task, TaskRunner, TraceStateObserver, TracingControllerVtable};
 use crate::include::v8_profiler::{
-    CpuProfilingOptions, cpu_profile_source, kDebugNaming, kLazyLogging, kLeafNodeLineNumbers,
+    CpuProfileSource, CpuProfilingLoggingMode, CpuProfilingMode, CpuProfilingNamingMode, CpuProfilingOptions,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Task_abff1, make_unique_T_712, unique_ptr_CpuProfiler, unique_ptr_DiscardedSamplesDelegate,
+use crate::lib::memory::{
+    UniquePtrCpuProfiler, UniquePtrDiscardedSamplesDelegate, UniquePtrRunInterruptsTask, UniquePtrTask, make_unique,
 };
-use crate::lib::source_location::{__Cr_source_location___impl_value_f7aab, source_location};
-use crate::src::base::atomicops::{Acquire_Load_isize, Relaxed_Load_i8, Release_Store_isize};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_127_VALUE, source_location};
+use crate::src::base::atomicops::{acquire_load_isize, relaxed_load_i8, release_store_isize};
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::stack_guard::{StackGuard, stack_guard_interrupt_level};
+use crate::src::execution::stack_guard::{InterruptLevel, StackGuard};
 use crate::src::init::v8::V8;
 use crate::src::profiler::cpu_profiler::CpuProfiler;
 use crate::src::tracing::trace_event::{
-    TraceEventHelper, kEnabledForEventCallback_CategoryGroupEnabledFlags,
-    kEnabledForRecording_CategoryGroupEnabledFlags,
+    ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS, ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS,
+    TraceEventHelper,
 };
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TracingCpuProfilerImpl {
+    pub base: TraceStateObserver,
+    pub isolate: *mut Isolate,
+    pub profiler: UniquePtrCpuProfiler,
+    pub profiling_enabled: bool,
+    pub mutex: Mutex,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TracingCpuProfilerImplVtable {
+    pub destroy: unsafe fn(*mut TracingCpuProfilerImpl),
+    pub delete: unsafe fn(*mut TracingCpuProfilerImpl),
+    pub on_trace_enabled: unsafe fn(*mut TracingCpuProfilerImpl),
+    pub on_trace_disabled: unsafe fn(*mut TracingCpuProfilerImpl),
+}
+
+pub static TRACING_CPU_PROFILER_IMPL_VTABLE: rt::Const<(rt::VTable<TracingCpuProfilerImplVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TracingCpuProfilerImplVtable {
+            destroy: TracingCpuProfilerImpl::destroy,
+            delete: |p0| unsafe {
+                TracingCpuProfilerImpl::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            on_trace_enabled: TracingCpuProfilerImpl::on_trace_enabled,
+            on_trace_disabled: TracingCpuProfilerImpl::on_trace_disabled,
+        },
+    },));
+
 impl TracingCpuProfilerImpl {
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        *(this as *mut TracingController_TraceStateObserver) = TracingController_TraceStateObserver::new();
-        (*this).base.vptr = &raw const TracingCpuProfilerImpl_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_ = isolate;
-        (*this).profiler_ = unique_ptr_CpuProfiler::new_157();
-        (*this).profiling_enabled_ = false;
-        Mutex::ctor(&raw mut (*this).mutex_);
-        let this_1 = V8::GetCurrentPlatform();
-        let this_2 = ((**(this_1 as *const *const Platform_vtable)).GetTracingController)(this_1);
-        ((**(this_2 as *const *const TracingController_vtable)).AddTraceStateObserver)(
-            this_2,
-            this as *mut TracingController_TraceStateObserver,
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
+        *(this as *mut TraceStateObserver) = TraceStateObserver::new();
+        (*this).base.vptr = &raw const TRACING_CPU_PROFILER_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).isolate = isolate;
+        (*this).profiler = UniquePtrCpuProfiler::new();
+        (*this).profiling_enabled = false;
+        Mutex::construct(&raw mut (*this).mutex);
+        let object = V8::get_current_platform();
+        let object_2 = ((**(object as *const *const PlatformVtable)).get_tracing_controller)(object);
+        ((**(object_2 as *const *const TracingControllerVtable)).add_trace_state_observer)(
+            object_2,
+            this as *mut TraceStateObserver,
         );
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
-        Self::StopProfiling(this);
-        let this_1 = V8::GetCurrentPlatform();
-        let this_2 = ((**(this_1 as *const *const Platform_vtable)).GetTracingController)(this_1);
-        ((**(this_2 as *const *const TracingController_vtable)).RemoveTraceStateObserver)(
-            this_2,
-            this as *mut TracingController_TraceStateObserver,
+    pub unsafe fn destroy(this: *mut Self) {
+        Self::stop_profiling(this);
+        let object = V8::get_current_platform();
+        let object_2 = ((**(object as *const *const PlatformVtable)).get_tracing_controller)(object);
+        ((**(object_2 as *const *const TracingControllerVtable)).remove_trace_state_observer)(
+            object_2,
+            this as *mut TraceStateObserver,
         );
-        Mutex::dtor(&raw mut (*this).mutex_);
-        unique_ptr_CpuProfiler::__Cr_dtor_cff89(&raw mut (*this).profiler_);
-        TracingController_TraceStateObserver::dtor(this as *mut TracingController_TraceStateObserver);
+        Mutex::destroy(&raw mut (*this).mutex);
+        UniquePtrCpuProfiler::destroy_2::<()>(&raw mut (*this).profiler);
+        TraceStateObserver::destroy(this as *mut TraceStateObserver);
     }
 
     /// v8::TracingController::TraceStateObserver
-    pub unsafe fn OnTraceEnabled(this: *mut Self) {
-        let mut trace_event_unique_category_group_enabled44 =
-            Acquire_Load_isize(TracingCpuProfilerImpl_OnTraceEnabled_trace_event_unique_atomic44.p()) as usize
-                as *const u8;
-        if trace_event_unique_category_group_enabled44.is_null() {
-            let this_1 = TraceEventHelper::GetTracingController();
-            trace_event_unique_category_group_enabled44 = ((**(this_1 as *const *const TracingController_vtable))
-                .GetCategoryGroupEnabled)(
-                this_1, c"disabled-by-default-v8.cpu_profiler".as_ptr()
+    pub unsafe fn on_trace_enabled(this: *mut Self) {
+        let mut enabled = false;
+        let mut trace_event_unique_category_group_enabled =
+            acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC44.p()) as usize as *const u8;
+        if trace_event_unique_category_group_enabled.is_null() {
+            let object = TraceEventHelper::get_tracing_controller();
+            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
+                .get_category_group_enabled)(
+                object, c"disabled-by-default-v8.cpu_profiler".as_ptr()
             );
-            Release_Store_isize(
-                TracingCpuProfilerImpl_OnTraceEnabled_trace_event_unique_atomic44.p(),
-                trace_event_unique_category_group_enabled44 as usize as isize,
+            release_store_isize(
+                TRACE_EVENT_UNIQUE_ATOMIC44.p(),
+                trace_event_unique_category_group_enabled as usize as isize,
             );
         }
-        let enabled: bool = if (Relaxed_Load_i8(trace_event_unique_category_group_enabled44 as *const i8) as i32
-            & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
-                | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
+        if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+            & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
+                | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
             != 0
         {
-            true
+            enabled = true;
         } else {
-            false
-        };
+            enabled = false;
+        }
         if !enabled {
             return;
         }
-        (*this).profiling_enabled_ = true;
-        Isolate::RequestInterrupt(
-            (*this).isolate_,
-            TracingCpuProfilerImpl_OnTraceEnabled_Lambda::to_fn(&TracingCpuProfilerImpl_OnTraceEnabled_Lambda {
-                _empty: 0,
-            }),
+        (*this).profiling_enabled = true;
+        Isolate::request_interrupt(
+            (*this).isolate,
+            OnTraceEnabledClosure::to_fn(&OnTraceEnabledClosure { _empty: 0 }),
             this as *mut rt::c_void,
         );
     }
 }
 
-pub static TracingCpuProfilerImpl_OnTraceEnabled_trace_event_unique_atomic44: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC44: rt::Global<isize> = rt::Global::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TracingCpuProfilerImpl_OnTraceEnabled_Lambda {
+pub struct OnTraceEnabledClosure {
     pub _empty: u8,
 }
 
-impl TracingCpuProfilerImpl_OnTraceEnabled_Lambda {
+impl OnTraceEnabledClosure {
     #[inline]
-    pub unsafe fn __invoke(p1: *mut crate::include::v8_isolate::Isolate, data: *mut rt::c_void) {
+    pub unsafe fn __invoke(p1: *mut v8_isolate::Isolate, data: *mut rt::c_void) {
         Self::call(std::ptr::null::<Self>(), p1, data);
     }
 
     #[inline]
-    pub unsafe fn to_fn(
-        this: *const Self,
-    ) -> Option<unsafe fn(*mut crate::include::v8_isolate::Isolate, *mut rt::c_void)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)> {
         Some(Self::__invoke)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: *mut crate::include::v8_isolate::Isolate, data: *mut rt::c_void) {
-        TracingCpuProfilerImpl::StartProfiling(data as *mut TracingCpuProfilerImpl);
+    pub unsafe fn call(this: *const Self, p1: *mut v8_isolate::Isolate, data: *mut rt::c_void) {
+        TracingCpuProfilerImpl::start_profiling(data as *mut TracingCpuProfilerImpl);
     }
 }
 
@@ -128,183 +157,149 @@ impl TracingCpuProfilerImpl_OnTraceEnabled_Lambda {
 #[derive(Clone, Copy)]
 pub struct RunInterruptsTask {
     pub base: Task,
-    pub isolate_: *mut Isolate,
+    pub isolate: *mut Isolate,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RunInterruptsTask_vtable {
-    pub destroy: unsafe fn(*mut RunInterruptsTask),
-    pub delete: unsafe fn(*mut RunInterruptsTask),
-    pub Run: unsafe fn(*mut RunInterruptsTask),
-}
-
-pub static RunInterruptsTask_VTABLE: rt::Const<(rt::VTable<RunInterruptsTask_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: RunInterruptsTask_vtable {
-            destroy: RunInterruptsTask::dtor,
-            delete: |p0| unsafe {
-                RunInterruptsTask::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Run: RunInterruptsTask::Run,
-        },
-    },));
 
 impl RunInterruptsTask {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Task::dtor(this as *mut Task); }
+    pub unsafe fn destroy(this: *mut Self) { Task::destroy(this as *mut Task); }
 
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
-        let mut this = Self { base: Task::new(), isolate_: isolate };
-        this.base.vptr = &raw const RunInterruptsTask_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: Task::new(), isolate };
+        this.base.vptr = &raw const RUN_INTERRUPTS_TASK_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        StackGuard::HandleInterrupts(Isolate::stack_guard((*this).isolate_), stack_guard_interrupt_level::kAnyEffect);
+    pub unsafe fn run(this: *mut Self) {
+        StackGuard::handle_interrupts(Isolate::stack_guard((*this).isolate), InterruptLevel::AnyEffect);
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunInterruptsTaskVtable {
+    pub destroy: unsafe fn(*mut RunInterruptsTask),
+    pub delete: unsafe fn(*mut RunInterruptsTask),
+    pub run: unsafe fn(*mut RunInterruptsTask),
+}
+
+pub static RUN_INTERRUPTS_TASK_VTABLE: rt::Const<(rt::VTable<RunInterruptsTaskVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: RunInterruptsTaskVtable {
+            destroy: RunInterruptsTask::destroy,
+            delete: |p0| unsafe {
+                RunInterruptsTask::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            run: RunInterruptsTask::run,
+        },
+    },));
+
 impl TracingCpuProfilerImpl {
-    pub unsafe fn OnTraceDisabled(this: *mut Self) {
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        if !(*this).profiling_enabled_ {
+    pub unsafe fn on_trace_disabled(this: *mut Self) {
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        if !(*this).profiling_enabled {
             return;
         }
-        (*this).profiling_enabled_ = false;
-        Isolate::RequestInterrupt(
-            (*this).isolate_,
-            TracingCpuProfilerImpl_OnTraceDisabled_Lambda::to_fn(&TracingCpuProfilerImpl_OnTraceDisabled_Lambda {
-                _empty: 0,
-            }),
+        (*this).profiling_enabled = false;
+        Isolate::request_interrupt(
+            (*this).isolate,
+            OnTraceDisabledClosure::to_fn(&OnTraceDisabledClosure { _empty: 0 }),
             this as *mut rt::c_void,
         );
         // It could be a long time until the Isolate next runs any JS which could be
         // interrupted, and we'd rather not leave the sampler thread running during
         // that time, so also post a task to run any interrupts.
-        TaskRunner::PostTask(
-            rt::scoped(Platform::GetForegroundTaskRunner(
-                V8::GetCurrentPlatform(),
-                (*this).isolate_ as *mut crate::include::v8_isolate::Isolate,
+        TaskRunner::post_task(
+            rt::scoped(Platform::get_foreground_task_runner(
+                V8::get_current_platform(),
+                (*this).isolate as *mut v8_isolate::Isolate,
             ))
             .0
-            .op_arrow(),
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<RunInterruptsTask>(
-                &mut rt::scoped(make_unique_T_712::<RunInterruptsTask>(RunInterruptsTask::new((*this).isolate_))).0,
+            .arrow(),
+            UniquePtrTask::from_unique_ptr::<UniquePtrRunInterruptsTask, RunInterruptsTask>(
+                &mut rt::scoped(make_unique::<RunInterruptsTask>(RunInterruptsTask::new((*this).isolate))).0,
             ),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f7aab.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_127_VALUE.p() }),
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TracingCpuProfilerImpl_OnTraceDisabled_Lambda {
+pub struct OnTraceDisabledClosure {
     pub _empty: u8,
 }
 
-impl TracingCpuProfilerImpl_OnTraceDisabled_Lambda {
+impl OnTraceDisabledClosure {
     #[inline]
-    pub unsafe fn __invoke(p1: *mut crate::include::v8_isolate::Isolate, data: *mut rt::c_void) {
+    pub unsafe fn __invoke(p1: *mut v8_isolate::Isolate, data: *mut rt::c_void) {
         Self::call(std::ptr::null::<Self>(), p1, data);
     }
 
     #[inline]
-    pub unsafe fn to_fn(
-        this: *const Self,
-    ) -> Option<unsafe fn(*mut crate::include::v8_isolate::Isolate, *mut rt::c_void)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)> {
         Some(Self::__invoke)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: *mut crate::include::v8_isolate::Isolate, data: *mut rt::c_void) {
-        TracingCpuProfilerImpl::StopProfiling(data as *mut TracingCpuProfilerImpl);
+    pub unsafe fn call(this: *const Self, p1: *mut v8_isolate::Isolate, data: *mut rt::c_void) {
+        TracingCpuProfilerImpl::stop_profiling(data as *mut TracingCpuProfilerImpl);
     }
 }
 
 impl TracingCpuProfilerImpl {
-    pub unsafe fn StartProfiling(this: *mut Self) {
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        if !(*this).profiling_enabled_ || (*this).profiler_.to_bool() {
+    pub unsafe fn start_profiling(this: *mut Self) {
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        if !(*this).profiling_enabled || (*this).profiler.to_bool() {
             return;
         }
         let sampling_interval_us: i32 = 100;
-        let p_1 = rt::operator_new(size_of::<CpuProfiler>()) as *mut CpuProfiler;
-        CpuProfiler::ctor(p_1, (*this).isolate_, kDebugNaming, kLazyLogging);
-        unique_ptr_CpuProfiler::reset_CpuProfiler_ptr(&raw mut (*this).profiler_, p_1);
+        let p = rt::operator_new(size_of::<CpuProfiler>()) as *mut CpuProfiler;
+        CpuProfiler::construct(
+            p,
+            (*this).isolate,
+            CpuProfilingNamingMode::DebugNaming,
+            CpuProfilingLoggingMode::LazyLogging,
+        );
+        UniquePtrCpuProfiler::reset::<()>(&raw mut (*this).profiler, p);
         CpuProfiler::set_sampling_interval(
-            (*this).profiler_.op_arrow(),
-            TimeDelta::FromMicroseconds(sampling_interval_us as isize),
+            (*this).profiler.arrow(),
+            TimeDelta::from_microseconds(sampling_interval_us as isize),
         );
-        rt::local!(options, CpuProfilingOptions);
-        CpuProfilingOptions::ctor_CpuProfilingMode(
-            options,
-            kLeafNodeLineNumbers,
-            CpuProfilingOptions::kNoSampleLimit,
-            /* sampling_interval_us */ 0,
-            MaybeLocal::<Context>::new(),
-            cpu_profile_source::kInternal,
+        rt::object!(
+            options = CpuProfilingOptions::construct(
+                CpuProfilingMode::LeafNodeLineNumbers,
+                CpuProfilingOptions::NO_SAMPLE_LIMIT,
+                /* sampling_interval_us */ 0,
+                MaybeLocal::<Context>::new(),
+                CpuProfileSource::Internal
+            )
         );
-        let _options = rt::guard(options);
         {
-            rt::temp!(t_2, CpuProfilingOptions);
-            CpuProfiler::StartProfiling_i8_ptr(
-                (*this).profiler_.op_arrow(),
+            rt::temp!(t, CpuProfilingOptions);
+            CpuProfiler::start_profiling_str(
+                (*this).profiler.arrow(),
                 rt::EMPTY.as_ptr(),
                 {
-                    CpuProfilingOptions::ctor(t_2.p(), options);
-                    t_2.live()
+                    CpuProfilingOptions::construct_move(t.p(), options);
+                    t.live()
                 },
-                unique_ptr_DiscardedSamplesDelegate::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
             );
         }
     }
 
-    pub unsafe fn StopProfiling(this: *mut Self) {
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        if !(*this).profiler_.to_bool() {
+    pub unsafe fn stop_profiling(this: *mut Self) {
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        if !(*this).profiler.to_bool() {
             return;
         }
-        CpuProfiler::StopProfiling_i8_ptr((*this).profiler_.op_arrow(), rt::EMPTY.as_ptr());
-        unique_ptr_CpuProfiler::reset_CpuProfiler_ptr(&raw mut (*this).profiler_, std::ptr::null_mut::<CpuProfiler>());
+        CpuProfiler::stop_profiling((*this).profiler.arrow(), rt::EMPTY.as_ptr());
+        UniquePtrCpuProfiler::reset::<()>(&raw mut (*this).profiler, std::ptr::null_mut::<CpuProfiler>());
     }
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TracingCpuProfilerImpl {
-    pub base: TracingController_TraceStateObserver,
-    pub isolate_: *mut Isolate,
-    pub profiler_: unique_ptr_CpuProfiler,
-    pub profiling_enabled_: bool,
-    pub mutex_: Mutex,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TracingCpuProfilerImpl_vtable {
-    pub destroy: unsafe fn(*mut TracingCpuProfilerImpl),
-    pub delete: unsafe fn(*mut TracingCpuProfilerImpl),
-    pub OnTraceEnabled: unsafe fn(*mut TracingCpuProfilerImpl),
-    pub OnTraceDisabled: unsafe fn(*mut TracingCpuProfilerImpl),
-}
-
-pub static TracingCpuProfilerImpl_VTABLE: rt::Const<(rt::VTable<TracingCpuProfilerImpl_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TracingCpuProfilerImpl_vtable {
-            destroy: TracingCpuProfilerImpl::dtor,
-            delete: |p0| unsafe {
-                TracingCpuProfilerImpl::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            OnTraceEnabled: TracingCpuProfilerImpl::OnTraceEnabled,
-            OnTraceDisabled: TracingCpuProfilerImpl::OnTraceDisabled,
-        },
-    },));

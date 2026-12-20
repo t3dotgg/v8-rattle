@@ -29,8 +29,11 @@
 //
 // From third_party/libpfm4/src/include/perfmon/pfmlib.h
 
-pub type pfm_os_t = u32;
-pub const PFM_OS_NONE: pfm_os_t = 0;
-pub const PFM_OS_PERF_EVENT: pfm_os_t = 1;
-pub const PFM_OS_PERF_EVENT_EXT: pfm_os_t = 2;
-pub const PFM_OS_MAX: pfm_os_t = 3;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum pfm_os_t {
+    PFM_OS_NONE = 0,
+    PFM_OS_PERF_EVENT,
+    PFM_OS_PERF_EVENT_EXT,
+    PFM_OS_MAX,
+}

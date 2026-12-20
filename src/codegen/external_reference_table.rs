@@ -5,29 +5,116 @@
 // From src/codegen/external-reference-table.cc, src/codegen/external-reference-table.h
 
 use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo};
-use crate::include::v8_internal::kNullAddress;
+use crate::include::v8_internal::NULL_ADDRESS;
 use crate::include::v8_primitive::Boolean;
 use crate::include::v8_value::Value;
-use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_8e2cf;
-use crate::lib::__atomic::atomic::atomic_i32;
-use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::span::__Cr_span_af3c9;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
+use crate::lib::algorithm::copy;
+use crate::lib::array::array;
+use crate::lib::atomic::AtomicI32;
+use crate::lib::span::span;
+use crate::src::base::logging::{check_eq, cmp_eq_impl_i32, unreachable, v8_fatal};
 use crate::src::builtins::accessors::Accessors;
-use crate::src::builtins::builtins::{Builtins, op_inc};
-use crate::src::codegen::external_reference::ExternalReference;
-use crate::src::common::globals::{kSystemPointerSize, kUInt32Size};
+use crate::src::builtins::builtins::{Builtins, inc};
+use crate::src::codegen::external_reference::{ExternalReference, ExternalReferenceType};
+use crate::src::common::globals::{SYSTEM_POINTER_SIZE, UINT32_SIZE};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
-use crate::src::execution::isolate_data_fields::{IsolateFieldId, kNumIsolateFieldIds};
-use crate::src::ic::stub_cache::StubCache;
+use crate::src::execution::isolate_data_fields::{IsolateFieldId, NUM_ISOLATE_FIELD_IDS};
+use crate::src::ic::stub_cache::{StubCache, StubCacheTable};
 use crate::src::logging::counters::{Counters, StatsCounter};
-use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
+use crate::src::runtime::runtime::{FunctionId, Runtime};
+
+/// ExternalReferenceTable is a helper class that defines the relationship
+/// between external references and their encodings. It is used to build
+/// hashmaps in ExternalReferenceEncoder and ExternalReferenceDecoder.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ExternalReferenceTable {
+    pub ref_addr: [usize; ExternalReferenceTable::SIZE as usize],
+    pub is_initialized: ExternalReferenceTableInitializationState,
+    /// Redirect disabled stats counters to this field. This is done to make sure
+    /// we can have a snapshot that includes native counters even when the embedder
+    /// isn't collecting them.
+    /// This field is uint32_t since the MacroAssembler and CodeStubAssembler
+    /// accesses this field as a uint32_t.
+    pub dummy_stats_counter: u32,
+}
+const _: () = assert!(size_of::<usize>() == ExternalReferenceTable::ENTRY_SIZE as usize);
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ExternalReferenceTableInitializationState {
+    Uninitialized,
+    InitializedIsolateIndependent,
+    Initialized,
+}
+
+impl ExternalReferenceTable {
+    /// For the nullptr ref, see the constructor.
+    pub const SPECIAL_REFERENCE_COUNT: i32 = 1;
+
+    pub const EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT: i32 =
+        ExternalReference::EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT;
+
+    pub const EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT: i32 =
+        ExternalReference::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT;
+
+    /// Don't count dupe kInline... functions.
+    pub const RUNTIME_REFERENCE_COUNT: i32 = FunctionId::NumFunctions as i32 - Runtime::NUM_INLINE_FUNCTIONS;
+
+    pub const ISOLATE_FIELD_REFERENCE_COUNT: i32 = NUM_ISOLATE_FIELD_IDS as i32;
+
+    pub const ACCESSOR_REFERENCE_COUNT: i32 = Accessors::ACCESSOR_INFO_COUNT
+        + Accessors::ACCESSOR_GETTER_COUNT
+        + Accessors::ACCESSOR_SETTER_COUNT
+        + Accessors::ACCESSOR_CALLBACK_COUNT;
+
+    /// The number of stub cache external references, see add_stub_cache.
+    /// 4 stub caches
+    pub const STUB_CACHE_REFERENCE_COUNT: i32 = 6 * 4;
+
+    pub const STATS_COUNTERS_REFERENCE_COUNT: i32 = 8;
+
+    pub const SIZE_ISOLATE_INDEPENDENT: i32 = Self::SPECIAL_REFERENCE_COUNT
+        + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT
+        + crate::builtin_definitions::CPP_COUNT
+        + Self::RUNTIME_REFERENCE_COUNT
+        + Self::ACCESSOR_REFERENCE_COUNT;
+
+    pub const SIZE: i32 = Self::SIZE_ISOLATE_INDEPENDENT
+        + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT
+        + Self::ISOLATE_FIELD_REFERENCE_COUNT
+        + Self::STUB_CACHE_REFERENCE_COUNT
+        + Self::STATS_COUNTERS_REFERENCE_COUNT;
+
+    pub const ENTRY_SIZE: u32 = SYSTEM_POINTER_SIZE as u32;
+
+    pub const SIZE_IN_BYTES: u32 = Self::SIZE as u32 * Self::ENTRY_SIZE + (2 * UINT32_SIZE) as u32;
+
+    #[inline]
+    pub unsafe fn address(this: *const Self, i: u32) -> usize {
+        *(&raw const (*this).ref_addr as *const usize).offset(i as isize)
+    }
+
+    #[inline]
+    pub unsafe fn offset_of_entry(i: u32) -> u32 {
+        // Used in CodeAssembler::LookupExternalReference.
+        i.wrapping_mul(Self::ENTRY_SIZE)
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).is_initialized = ExternalReferenceTableInitializationState::Uninitialized;
+        (*this).dummy_stats_counter = 0;
+    }
+}
+
+const _: () = assert!(ExternalReferenceTable::SIZE_IN_BYTES as usize == size_of::<ExternalReferenceTable>());
 
 /// static
 /// clang-format off
-pub static ExternalReferenceTable_other_names_: rt::Const<
-    [*const i8; (ExternalReferenceTable::kSize - crate::builtin_definitions::CPP_COUNT) as usize],
+pub static OTHER_NAMES: rt::Const<
+    [*const i8; (ExternalReferenceTable::SIZE - crate::builtin_definitions::CPP_COUNT) as usize],
 > = rt::Const::new([
     c"nullptr".as_ptr(),
     c"abort_with_reason".as_ptr(),
@@ -1203,1677 +1290,1673 @@ impl ExternalReferenceTable {
     // clang-format on
 
     pub unsafe fn name(i: u32) -> *const i8 {
-        let kFirstBuiltin = (Self::kSpecialReferenceCount + Self::kExternalReferenceCountIsolateIndependent) as u32;
-        if i < kFirstBuiltin {
-            return *(ExternalReferenceTable_other_names_.p() as *const *const i8).offset(i as isize);
+        let first_builtin = (Self::SPECIAL_REFERENCE_COUNT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT) as u32;
+        if i < first_builtin {
+            return *(OTHER_NAMES.p() as *const *const i8).offset(i as isize);
         }
-        if i >= (Self::kSpecialReferenceCount + Self::kExternalReferenceCountIsolateIndependent) as u32
+        if i >= (Self::SPECIAL_REFERENCE_COUNT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT) as u32
             + crate::builtin_definitions::CPP_COUNT as u32
         {
-            return *(ExternalReferenceTable_other_names_.p() as *const *const i8)
+            return *(OTHER_NAMES.p() as *const *const i8)
                 .offset((i - crate::builtin_definitions::CPP_COUNT as u32) as isize);
         }
-        let mut next = kFirstBuiltin;
+        let mut next = first_builtin;
         let mut builtin = Builtins::kFirst;
         while builtin <= Builtins::kLast {
             if Builtins::IsCpp(builtin) && {
-                let v_1 = next;
-                next = v_1.wrapping_add(1);
-                v_1
+                let v = next;
+                next = v.wrapping_add(1);
+                v
             } == i
             {
                 return crate::builtin_table::ReferenceName(builtin);
             }
-            op_inc(&raw mut builtin);
+            inc(&raw mut builtin);
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
     /// Step 1.
-    pub unsafe fn InitIsolateIndependent(this: *mut Self, shared_external_references: __Cr_span_af3c9<usize>) {
+    pub unsafe fn init_isolate_independent(this: *mut Self, shared_external_references: span<usize>) {
         let mut index: i32 = 0;
-        Self::CopyIsolateIndependentReferences(this, &raw mut index, shared_external_references);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(Self::kSizeIsolateIndependent, index);
-        rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent == index");
-        (*this).is_initialized_ = Self::kInitializedIsolateIndependent;
+        Self::copy_isolate_independent_references(this, &raw mut index, shared_external_references);
+        let _cmp = cmp_eq_impl_i32(Self::SIZE_ISOLATE_INDEPENDENT, index);
+        rt::check!(_cmp, v8_fatal, c"kSizeIsolateIndependent == index");
+        (*this).is_initialized = ExternalReferenceTableInitializationState::InitializedIsolateIndependent;
     }
 
     /// Step 2.
-    pub unsafe fn Init(this: *mut Self, isolate: *mut Isolate) {
-        let mut index = Self::kSizeIsolateIndependent;
-        Self::AddIsolateDependentReferences(this, isolate, &raw mut index);
-        Self::AddIsolateFields(this, isolate, &raw mut index);
-        Self::AddStubCache(this, isolate, &raw mut index);
-        Self::AddNativeCodeStatsCounters(this, isolate, &raw mut index);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(Self::kSize, index);
-        rt::check!(_cmp, V8_Fatal, c"kSize == index");
-        (*this).is_initialized_ = Self::kInitialized;
+    pub unsafe fn init(this: *mut Self, isolate: *mut Isolate) {
+        let mut index = Self::SIZE_ISOLATE_INDEPENDENT;
+        Self::add_isolate_dependent_references(this, isolate, &raw mut index);
+        Self::add_isolate_fields(this, isolate, &raw mut index);
+        Self::add_stub_cache(this, isolate, &raw mut index);
+        Self::add_native_code_stats_counters(this, isolate, &raw mut index);
+        let _cmp = cmp_eq_impl_i32(Self::SIZE, index);
+        rt::check!(_cmp, v8_fatal, c"kSize == index");
+        (*this).is_initialized = ExternalReferenceTableInitializationState::Initialized;
     }
 
-    pub unsafe fn ResolveSymbol(address: *mut rt::c_void) -> *const i8 { c"<unresolved>".as_ptr() }
+    pub unsafe fn resolve_symbol(address: *mut rt::c_void) -> *const i8 { c"<unresolved>".as_ptr() }
 
-    pub unsafe fn InitializeOncePerIsolateGroup(shared_external_references: __Cr_span_af3c9<usize>) {
+    pub unsafe fn initialize_once_per_isolate_group(shared_external_references: span<usize>) {
         let mut index: i32 = 0;
-        // kNullAddress is preserved through serialization/deserialization.
-        Self::AddIsolateIndependent(kNullAddress, &raw mut index, shared_external_references);
-        Self::AddIsolateIndependentReferences(&raw mut index, shared_external_references);
-        Self::AddBuiltins(&raw mut index, shared_external_references);
-        Self::AddRuntimeFunctions(&raw mut index, shared_external_references);
-        Self::AddAccessors(&raw mut index, shared_external_references);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(Self::kSizeIsolateIndependent, index);
-        rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent == index");
+        // NULL_ADDRESS is preserved through serialization/deserialization.
+        Self::add_isolate_independent(NULL_ADDRESS, &raw mut index, shared_external_references);
+        Self::add_isolate_independent_references(&raw mut index, shared_external_references);
+        Self::add_builtins(&raw mut index, shared_external_references);
+        Self::add_runtime_functions(&raw mut index, shared_external_references);
+        Self::add_accessors(&raw mut index, shared_external_references);
+        let _cmp = cmp_eq_impl_i32(Self::SIZE_ISOLATE_INDEPENDENT, index);
+        rt::check!(_cmp, v8_fatal, c"kSizeIsolateIndependent == index");
     }
 
-    pub unsafe fn NameOfIsolateIndependentAddress(
+    pub unsafe fn name_of_isolate_independent_address(
         address: usize,
-        shared_external_references: __Cr_span_af3c9<usize>,
+        shared_external_references: span<usize>,
     ) -> *const i8 {
-        for i in 0..Self::kSizeIsolateIndependent {
-            if *shared_external_references.__Cr_op_index_usize_const_83f89(i as usize) == address {
+        for i in 0..Self::SIZE_ISOLATE_INDEPENDENT {
+            if *shared_external_references.index_2(i as usize) == address {
                 return Self::name(i as u32);
             }
         }
         c"<unknown>".as_ptr()
     }
 
-    pub unsafe fn Add(this: *mut Self, address: usize, index: *mut i32) {
-        let v_1 = *index;
-        *index = v_1.wrapping_add(1);
-        *(&raw mut (*this).ref_addr_ as *mut usize).offset(v_1 as isize) = address;
+    pub unsafe fn add(this: *mut Self, address: usize, index: *mut i32) {
+        let v = *index;
+        *index = v.wrapping_add(1);
+        *(&raw mut (*this).ref_addr as *mut usize).offset(v as isize) = address;
     }
 
-    pub unsafe fn AddIsolateIndependent(
-        address: usize,
-        index: *mut i32,
-        shared_external_references: __Cr_span_af3c9<usize>,
-    ) {
-        let v_1 = *index;
-        *index = v_1.wrapping_add(1);
-        *shared_external_references.__Cr_op_index_usize_const_83f89(v_1 as usize) = address;
+    pub unsafe fn add_isolate_independent(address: usize, index: *mut i32, shared_external_references: span<usize>) {
+        let v = *index;
+        *index = v.wrapping_add(1);
+        *shared_external_references.index_2(v as usize) = address;
     }
 
-    pub unsafe fn AddIsolateIndependentReferences(index: *mut i32, shared_external_references: __Cr_span_af3c9<usize>) {
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(Self::kSpecialReferenceCount, *index);
-        rt::check!(_cmp, V8_Fatal, c"kSpecialReferenceCount == *index");
-        Self::AddIsolateIndependent(
+    pub unsafe fn add_isolate_independent_references(index: *mut i32, shared_external_references: span<usize>) {
+        let _cmp = cmp_eq_impl_i32(Self::SPECIAL_REFERENCE_COUNT, *index);
+        rt::check!(_cmp, v8_fatal, c"kSpecialReferenceCount == *index");
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::abort_with_reason()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::abort_with_sandbox_violation()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_log_or_trace_osr()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_builtin_subclassing_flag()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_double_abs_constant()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_double_neg_constant()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_enable_experimental_regexp_engine()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_fp16_abs_constant()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_fp16_neg_constant()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_float_abs_constant()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_float_neg_constant()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_log10_offset_table()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_min_int()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_js_pr_3883_flag()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_mock_arraybuffer_allocator_flag()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_one_half()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_runtime_stats_flag()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_the_hole_nan()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_track_array_buffer_views_flag()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_uint32_bias()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::allocate_and_initialize_young_external_pointer_table_entry()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::baseline_pc_for_next_executed_bytecode()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::bytecode_size_table_address()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::check_object_type()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::compute_integer_hash()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::compute_output_frames_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::copy_fast_number_jsarray_elements_to_typed_array()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::copy_typed_array_elements_slice()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::copy_typed_array_elements_to_typed_array()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::cpu_features()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::debug_break_at_entry_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::debug_get_coverage_info_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::delete_handle_scope_extensions()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ephemeron_key_write_barrier_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::get_date_field_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::get_or_create_hash_raw()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::gsab_byte_length()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_fp64_to_fp16_raw_bits()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_fp64_raw_bits_to_fp16_raw_bits_for_32bit_arch()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_fp16_raw_bits_to_fp32_raw_bits()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_acos_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_acosh_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_asin_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_asinh_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_atan_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_atan2_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_atanh_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_cbrt_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_cos_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_cosh_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_exp_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_expm1_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_log_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_log10_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_log1p_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_log2_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_pow_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_sin_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_sinh_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_tan_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::ieee754_tanh_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::insert_remembered_set_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::invalidate_prototype_chains_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::invoke_accessor_getter_callback()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::invoke_named_interceptor_getter_callback()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::invoke_named_interceptor_setter_callback()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::invoke_function_callback_generic()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::invoke_function_callback_optimized()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::jsarray_array_join_concat_to_sequential_string()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::jsreceiver_create_identity_hash()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::libc_memchr_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::libc_memcpy_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::libc_memmove_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::libc_memset_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::relaxed_memcpy_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::relaxed_memmove_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mod_two_doubles_operation()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mutable_big_int_absolute_add_and_canonicalize_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mutable_big_int_absolute_sub_and_canonicalize_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mutable_big_int_absolute_mul_and_canonicalize_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mutable_big_int_absolute_div_and_canonicalize_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mutable_big_int_absolute_mod_and_canonicalize_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_and_pp_and_canonicalize_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_and_nn_and_canonicalize_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_and_pn_and_canonicalize_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_or_pp_and_canonicalize_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_or_nn_and_canonicalize_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_or_pn_and_canonicalize_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_xor_pp_and_canonicalize_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_xor_nn_and_canonicalize_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_xor_pn_and_canonicalize_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mutable_big_int_left_shift_and_canonicalize_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::big_int_right_shift_result_length_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::mutable_big_int_right_shift_and_canonicalize_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::new_deoptimizer_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::orderedhashmap_gethash_raw()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::printf_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::initialize_and_maybe_refill_math_random()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::search_string_raw_one_one()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::search_string_raw_one_two()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::search_string_raw_two_one()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::search_string_raw_two_two()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::string_write_to_flat_one_byte()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::string_write_to_flat_two_byte()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::additive_safe_int_feedback_flag()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::external_one_byte_string_get_chars()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::external_two_byte_string_get_chars()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::smi_lexicographic_compare_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::string_to_array_index_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::array_indexof_includes_smi_or_object()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::array_indexof_includes_double()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::has_unpaired_surrogate()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::replace_unpaired_surrogates()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::try_string_to_index_or_lookup_existing()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::verify_skipped_trusted_write_barrier()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::verify_skipped_write_barrier()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_start_stack()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_suspender_has_js_frames()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_suspend_stack()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_resume_jspi_stack()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_resume_wasmfx_stack()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_suspend_wasmfx_stack()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_switch_wasmfx_stack()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_return_jspi_stack()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_return_wasmfx_stack()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_retire_stack()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasmfx_set_wasm_code()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_cont_bind()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_switch_to_the_central_stack()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_switch_from_the_central_stack()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_switch_to_the_central_stack_for_js()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_switch_from_the_central_stack_for_js()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_code_pointer_table()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_grow_stack()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_shrink_stack()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f32_ceil()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f32_floor()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f32_nearest_int()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f32_trunc()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f64_ceil()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f64_floor()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f64_nearest_int()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f64_trunc()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_float32_to_int64()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_float32_to_uint64()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_float32_to_int64_sat()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_float32_to_uint64_sat()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_float64_pow()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_float64_to_int64()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_float64_to_uint64()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_float64_to_int64_sat()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_float64_to_uint64_sat()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_float16_to_float32()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_float32_to_float16()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_int64_to_float32()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_int64_to_float64()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_uint64_to_float32()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_uint64_to_float64()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_word32_ctz()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_word32_popcnt()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_word32_rol()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_word32_ror()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_word64_rol()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_word64_ror()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_int128_add()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_int128_sub()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_int64_mul_wide_s()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_int64_mul_wide_u()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_word64_ctz()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_word64_popcnt()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f64x2_ceil()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f64x2_floor()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f64x2_trunc()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f64x2_nearest_int()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f32x4_ceil()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f32x4_floor()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f32x4_trunc()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f32x4_nearest_int()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_abs()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_neg()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_sqrt()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_ceil()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_floor()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_trunc()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_nearest_int()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_eq()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_ne()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_lt()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_le()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_add()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_sub()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_mul()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_div()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_min()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_max()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_pmin()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_pmax()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_i16x8_sconvert_f16x8()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_i16x8_uconvert_f16x8()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_sconvert_i16x8()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_uconvert_i16x8()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f32x4_promote_low_f16x8()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_demote_f32x4_zero()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_demote_f64x2_zero()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_qfma()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_f16x8_qfms()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_data_drop()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_memory_init()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_memory_copy()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_memory_fill()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_array_copy()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_array_fill()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_string_to_f64()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_atomic_notify()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::wasm_waitqueue_notify()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyCompile()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_compile()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyExceptionGetArg()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_exception_get_arg()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyExceptionIs()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_exception_is()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyExceptionGetStack()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_exception_get_stack()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyGlobalGetValue()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_global_get_value()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyGlobalSetValue()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_global_set_value()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyGlobalValueOf()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_global_value_of()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyInstanceGetExports()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_instance_get_exports()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyInstantiate()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_instantiate()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyMemoryMapDescriptor()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_map_descriptor()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyMemoryGetBuffer()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_get_buffer()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyMemoryGrow()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_grow()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyMemoryMapDescriptorMap()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_map_descriptor_map()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyMemoryMapDescriptorUnmap()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_map_descriptor_unmap()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyMemoryToFixedLengthBuffer()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_to_fixed_length_buffer()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyMemoryToResizableBuffer()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_to_resizable_buffer()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyModuleCustomSections()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_module_custom_sections()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyModuleExports()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_module_exports()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyModuleImports()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_module_imports()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyTableGet()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_table_get()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyTableGetLength()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_table_get_length()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyTableGrow()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_table_grow()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyTableSet()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_table_set()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyValidate()),
+        Self::add_isolate_independent(
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_validate()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_wasm_i8x16_swizzle_mask()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_wasm_i8x16_popcnt_mask()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_wasm_i8x16_splat_0x01()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_wasm_i8x16_splat_0x0f()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_wasm_i8x16_splat_0x33()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_wasm_i8x16_splat_0x55()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_wasm_i16x8_splat_0x0001()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_wasm_f64x2_convert_low_i32x4_u_int_mask()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::supports_simd_128_address()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_wasm_double_2_power_52()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_wasm_int32_max_as_double()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_wasm_uint32_max_as_double()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_wasm_int32_overflow_as_float()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::address_of_wasm_i32x8_int32_overflow_as_float()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::supports_cetss_address()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::write_barrier_marking_from_code_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::write_barrier_trusted_pointer_marking_from_code_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::write_barrier_shared_marking_from_code_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::shared_barrier_from_code_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::call_enqueue_microtask_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::call_enter_context_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::int64_mul_high_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::atomic_pair_load_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::atomic_pair_store_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::atomic_pair_add_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::atomic_pair_sub_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::atomic_pair_and_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::atomic_pair_or_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::atomic_pair_xor_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::atomic_pair_exchange_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::atomic_pair_compare_exchange_function()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::re_case_insensitive_compare_unicode()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::re_case_insensitive_compare_non_unicode()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::re_is_character_in_range_array()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::re_check_stack_guard_state()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::re_grow_stack()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::re_word_character_map()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::re_match_for_call_from_js()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::re_experimental_match_for_call_from_js()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::re_atom_exec_raw()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::re_split_cache_enter()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::allocate_regexp_result_vector()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::free_regexp_result_vector()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::typed_array_and_rab_gsab_typed_array_elements_kind_shifts()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::typed_array_and_rab_gsab_typed_array_elements_kind_sizes()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::allocate_buffer()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::compare_operation_feedback_transition_table()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::compare_operation_feedback_encode_table()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::binary_operation_feedback_transition_table()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::binary_operation_feedback_encode_table()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::intl_convert_one_byte_to_lower()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::intl_to_latin1_lower_table()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::intl_ascii_collation_weights_l1()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::intl_ascii_collation_weights_l3()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::sandbox_base_address()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::sandbox_end_address()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::sandboxed_mode_pkey_mask_address()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::empty_backing_store_buffer()),
             index,
             shared_external_references,
         );
-        Self::AddIsolateIndependent(
+        Self::add_isolate_independent(
             ExternalReference::address(&ExternalReference::memory_chunk_metadata_table_address()),
             index,
             shared_external_references,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Self::kSpecialReferenceCount + Self::kExternalReferenceCountIsolateIndependent,
+        check_eq!(
+            Self::SPECIAL_REFERENCE_COUNT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT,
             *index,
+            c"kSpecialReferenceCount + kExternalReferenceCountIsolateIndependent == *index"
         );
-        rt::check!(_cmp, V8_Fatal, c"kSpecialReferenceCount + kExternalReferenceCountIsolateIndependent == *index");
     }
 
-    pub unsafe fn AddIsolateDependentReferences(this: *mut Self, isolate: *mut Isolate, index: *mut i32) {
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(Self::kSizeIsolateIndependent, *index);
-        rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent == *index");
-        Self::Add(this, ExternalReference::address(&ExternalReference::isolate_address_Isolate_ptr(isolate)), index);
-        Self::Add(
+    pub unsafe fn add_isolate_dependent_references(this: *mut Self, isolate: *mut Isolate, index: *mut i32) {
+        let _cmp = cmp_eq_impl_i32(Self::SIZE_ISOLATE_INDEPENDENT, *index);
+        rt::check!(_cmp, v8_fatal, c"kSizeIsolateIndependent == *index");
+        Self::add(this, ExternalReference::address(&ExternalReference::isolate_address_with_isolate(isolate)), index);
+        Self::add(
             this,
             ExternalReference::address(&ExternalReference::address_of_interpreter_entry_trampoline_instruction_start(
                 isolate,
             )),
             index,
         );
-        Self::Add(
+        Self::add(
             this,
             ExternalReference::address(&ExternalReference::interpreter_dispatch_table_address(isolate)),
             index,
         );
-        Self::Add(this, ExternalReference::address(&ExternalReference::force_slow_path(isolate)), index);
-        Self::Add(this, ExternalReference::address(&ExternalReference::isolate_root(isolate)), index);
-        Self::Add(this, ExternalReference::address(&ExternalReference::address_of_jslimit(isolate)), index);
-        Self::Add(
+        Self::add(this, ExternalReference::address(&ExternalReference::force_slow_path(isolate)), index);
+        Self::add(this, ExternalReference::address(&ExternalReference::isolate_root(isolate)), index);
+        Self::add(this, ExternalReference::address(&ExternalReference::address_of_jslimit(isolate)), index);
+        Self::add(
             this,
             ExternalReference::address(&ExternalReference::address_of_no_heap_write_interrupt_request(isolate)),
             index,
         );
-        Self::Add(this, ExternalReference::address(&ExternalReference::address_of_real_jslimit(isolate)), index);
-        Self::Add(this, ExternalReference::address(&ExternalReference::heap_is_marking_flag_address(isolate)), index);
-        Self::Add(
+        Self::add(this, ExternalReference::address(&ExternalReference::address_of_real_jslimit(isolate)), index);
+        Self::add(this, ExternalReference::address(&ExternalReference::heap_is_marking_flag_address(isolate)), index);
+        Self::add(
             this,
             ExternalReference::address(&ExternalReference::is_shared_space_isolate_flag_address(isolate)),
             index,
         );
-        Self::Add(this, ExternalReference::address(&ExternalReference::last_young_allocation_address(isolate)), index);
-        Self::Add(
+        Self::add(this, ExternalReference::address(&ExternalReference::last_young_allocation_address(isolate)), index);
+        Self::add(
             this,
             ExternalReference::address(&ExternalReference::array_buffer_max_allocation_address(isolate)),
             index,
         );
-        Self::Add(this, ExternalReference::address(&ExternalReference::handle_scope_level_address(isolate)), index);
-        Self::Add(this, ExternalReference::address(&ExternalReference::handle_scope_next_address(isolate)), index);
-        Self::Add(this, ExternalReference::address(&ExternalReference::handle_scope_limit_address(isolate)), index);
-        Self::Add(this, ExternalReference::address(&ExternalReference::exception_address(isolate)), index);
-        Self::Add(this, ExternalReference::address(&ExternalReference::address_of_pending_message(isolate)), index);
-        Self::Add(this, ExternalReference::address(&ExternalReference::promise_hook_flags_address(isolate)), index);
-        Self::Add(this, ExternalReference::address(&ExternalReference::promise_hook_address(isolate)), index);
-        Self::Add(this, ExternalReference::address(&ExternalReference::async_event_delegate_address(isolate)), index);
-        Self::Add(this, ExternalReference::address(&ExternalReference::debug_is_active_address(isolate)), index);
-        Self::Add(
+        Self::add(this, ExternalReference::address(&ExternalReference::handle_scope_level_address(isolate)), index);
+        Self::add(this, ExternalReference::address(&ExternalReference::handle_scope_next_address(isolate)), index);
+        Self::add(this, ExternalReference::address(&ExternalReference::handle_scope_limit_address(isolate)), index);
+        Self::add(this, ExternalReference::address(&ExternalReference::exception_address(isolate)), index);
+        Self::add(this, ExternalReference::address(&ExternalReference::address_of_pending_message(isolate)), index);
+        Self::add(this, ExternalReference::address(&ExternalReference::promise_hook_flags_address(isolate)), index);
+        Self::add(this, ExternalReference::address(&ExternalReference::promise_hook_address(isolate)), index);
+        Self::add(this, ExternalReference::address(&ExternalReference::async_event_delegate_address(isolate)), index);
+        Self::add(this, ExternalReference::address(&ExternalReference::debug_is_active_address(isolate)), index);
+        Self::add(
             this,
             ExternalReference::address(&ExternalReference::debug_hook_on_function_call_address(isolate)),
             index,
         );
-        Self::Add(this, ExternalReference::address(&ExternalReference::runtime_function_table_address(isolate)), index);
-        Self::Add(
+        Self::add(this, ExternalReference::address(&ExternalReference::runtime_function_table_address(isolate)), index);
+        Self::add(
             this,
             ExternalReference::address(&ExternalReference::debug_suspended_generator_address(isolate)),
             index,
         );
-        Self::Add(this, ExternalReference::address(&ExternalReference::context_address(isolate)), index);
-        Self::Add(
+        Self::add(this, ExternalReference::address(&ExternalReference::context_address(isolate)), index);
+        Self::add(
             this,
             ExternalReference::address(&ExternalReference::address_of_regexp_stack_thread_local(isolate)),
             index,
         );
-        Self::Add(
+        Self::add(
             this,
             ExternalReference::address(&ExternalReference::address_of_regexp_static_result_offsets_vector(isolate)),
             index,
         );
-        Self::Add(this, ExternalReference::address(&ExternalReference::js_dispatch_table_address(isolate)), index);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Self::kSizeIsolateIndependent + Self::kExternalReferenceCountIsolateDependent,
+        Self::add(this, ExternalReference::address(&ExternalReference::js_dispatch_table_address(isolate)), index);
+        check_eq!(
+            Self::SIZE_ISOLATE_INDEPENDENT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT,
             *index,
+            c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent == *index"
         );
-        rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent == *index");
     }
 
-    pub unsafe fn AddBuiltins(index: *mut i32, shared_external_references: __Cr_span_af3c9<usize>) {
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Self::kSpecialReferenceCount + Self::kExternalReferenceCountIsolateIndependent,
+    pub unsafe fn add_builtins(index: *mut i32, shared_external_references: span<usize>) {
+        check_eq!(
+            Self::SPECIAL_REFERENCE_COUNT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT,
             *index,
+            c"kSpecialReferenceCount + kExternalReferenceCountIsolateIndependent == *index"
         );
-        rt::check!(_cmp, V8_Fatal, c"kSpecialReferenceCount + kExternalReferenceCountIsolateIndependent == *index");
         let mut builtin = Builtins::kFirst;
         while builtin <= Builtins::kLast {
             'next: {
@@ -2881,864 +2964,824 @@ impl ExternalReferenceTable {
                     break 'next;
                 }
                 let entry = Builtins::CppEntryOf(builtin);
-                Self::AddIsolateIndependent(
-                    ExternalReference::address(&ExternalReference::Create_usize(
+                Self::add_isolate_independent(
+                    ExternalReference::address(&ExternalReference::create_usize(
                         entry,
-                        ExternalReference::BUILTIN_CALL,
+                        ExternalReferenceType::BUILTIN_CALL,
                     )),
                     index,
                     shared_external_references,
                 );
             }
-            op_inc(&raw mut builtin);
+            inc(&raw mut builtin);
         }
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Self::kSpecialReferenceCount
-                + Self::kExternalReferenceCountIsolateIndependent
+        check_eq!(
+            Self::SPECIAL_REFERENCE_COUNT
+                + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT
                 + crate::builtin_definitions::CPP_COUNT,
             *index,
-        );
-        rt::check!(
-            _cmp,
-            V8_Fatal,
             c"kSpecialReferenceCount + kExternalReferenceCountIsolateIndependent + kBuiltinsReferenceCount == *index"
         );
     }
 
-    pub unsafe fn AddRuntimeFunctions(index: *mut i32, shared_external_references: __Cr_span_af3c9<usize>) {
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Self::kSpecialReferenceCount
-                + Self::kExternalReferenceCountIsolateIndependent
+    pub unsafe fn add_runtime_functions(index: *mut i32, shared_external_references: span<usize>) {
+        check_eq!(
+            Self::SPECIAL_REFERENCE_COUNT
+                + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT
                 + crate::builtin_definitions::CPP_COUNT,
             *index,
-        );
-        rt::check!(
-            _cmp,
-            V8_Fatal,
             c"kSpecialReferenceCount + kExternalReferenceCountIsolateIndependent + kBuiltinsReferenceCount == *index"
         );
-        for fId in rt::values_in(ExternalReferenceTable_AddRuntimeFunctions_runtime_functions.p()) {
-            Self::AddIsolateIndependent(
-                ExternalReference::address(&ExternalReference::Create(fId)),
+        for f_id in rt::values_in(RUNTIME_FUNCTIONS.p()) {
+            Self::add_isolate_independent(
+                ExternalReference::address(&ExternalReference::create_function_id(f_id)),
                 index,
                 shared_external_references,
             );
         }
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Self::kSpecialReferenceCount
-                + Self::kExternalReferenceCountIsolateIndependent
-                + crate::builtin_definitions::CPP_COUNT
-                + Self::kRuntimeReferenceCount,
-            *index,
-        );
-        rt::check!(_cmp, V8_Fatal, c"kSpecialReferenceCount + kExternalReferenceCountIsolateIndependent + kBuiltinsReferenceCount + kRuntimeReferenceCount == *index");
+        check_eq!(Self::SPECIAL_REFERENCE_COUNT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT + crate::builtin_definitions::CPP_COUNT + Self::RUNTIME_REFERENCE_COUNT, *index, c"kSpecialReferenceCount + kExternalReferenceCountIsolateIndependent + kBuiltinsReferenceCount + kRuntimeReferenceCount == *index");
     }
 }
 
-pub static ExternalReferenceTable_AddRuntimeFunctions_runtime_functions: rt::Const<[Runtime_FunctionId; 702]> =
-    rt::Const::new([
-        Runtime::kDebugBreakOnBytecode,
-        Runtime::kLoadLookupSlotForCall,
-        Runtime::kArrayIncludes_Slow,
-        Runtime::kArrayIndexOf,
-        Runtime::kArrayIsArray,
-        Runtime::kArraySpeciesConstructor,
-        Runtime::kGrowArrayElements,
-        Runtime::kIsArray,
-        Runtime::kNewArray,
-        Runtime::kNormalizeElements,
-        Runtime::kTransitionElementsKind,
-        Runtime::kTransitionElementsKindWithKind,
-        Runtime::kAtomicsLoad64,
-        Runtime::kAtomicsStore64,
-        Runtime::kAtomicsAdd,
-        Runtime::kAtomicsAnd,
-        Runtime::kAtomicsCompareExchange,
-        Runtime::kAtomicsExchange,
-        Runtime::kAtomicsNumWaitersForTesting,
-        Runtime::kAtomicsNumUnresolvedAsyncPromisesForTesting,
-        Runtime::kAtomicsOr,
-        Runtime::kAtomicsSub,
-        Runtime::kAtomicsXor,
-        Runtime::kSetAllowAtomicsWait,
-        Runtime::kBigIntCompareToNumber,
-        Runtime::kBigIntCompareToString,
-        Runtime::kBigIntEqualToBigInt,
-        Runtime::kBigIntEqualToNumber,
-        Runtime::kBigIntEqualToString,
-        Runtime::kBigIntExponentiate,
-        Runtime::kBigIntToNumber,
-        Runtime::kBigIntUnaryOp,
-        Runtime::kToBigInt,
-        Runtime::kToBigIntConvertNumber,
-        Runtime::kThrowConstructorNonCallableError,
-        Runtime::kThrowNotSuperConstructor,
-        Runtime::kThrowStaticPrototypeError,
-        Runtime::kThrowSuperAlreadyCalledError,
-        Runtime::kThrowSuperNotCalled,
-        Runtime::kThrowUnsupportedSuperError,
-        Runtime::kDefineClass,
-        Runtime::kLoadFromSuper,
-        Runtime::kLoadKeyedFromSuper,
-        Runtime::kStoreKeyedToSuper,
-        Runtime::kStoreToSuper,
-        Runtime::kMapGrow,
-        Runtime::kMapShrink,
-        Runtime::kOrderedHashSetGrow,
-        Runtime::kSetGrow,
-        Runtime::kSetShrink,
-        Runtime::kOrderedHashSetShrink,
-        Runtime::kTheHole,
-        Runtime::kWeakCollectionDelete,
-        Runtime::kWeakCollectionSet,
-        Runtime::kOrderedHashMapGrow,
-        Runtime::kCompileOptimizedOSR,
-        Runtime::kCompileOptimizedOSRFromMaglev,
-        Runtime::kCompileOptimizedOSRFromMaglevInlined,
-        Runtime::kLogOrTraceOptimizedOSREntry,
-        Runtime::kCompileLazy,
-        Runtime::kInstallBaselineCode,
-        Runtime::kInstallSFICode,
-        Runtime::kNotifyDeoptimized,
-        Runtime::kObserveNode,
-        Runtime::kResolvePossiblyDirectEval,
-        Runtime::kVerifyType,
-        Runtime::kCheckTurboshaftTypeOf,
-        Runtime::kPatchCompareOpBaselineCode,
-        Runtime::kPatchCompareOpBaselineCodeAndThrow,
-        Runtime::kPatchBinopBaselineCode,
-        Runtime::kPatchBinopBaselineCodeAndThrow,
-        Runtime::kPatchUnaryOpBaselineCode,
-        Runtime::kPatchUnaryOpBaselineCodeAndThrow,
-        Runtime::kFunctionLogNextExecution,
-        Runtime::kOptimizeMaglevEager,
-        Runtime::kStartMaglevOptimizeJob,
-        Runtime::kOptimizeTurbofanEager,
-        Runtime::kStartTurbofanOptimizeJob,
-        Runtime::kMarkLazyDeoptimizedOrFlushed,
-        Runtime::kDateCurrentTime,
-        Runtime::kClearStepping,
-        Runtime::kCollectGarbage,
-        Runtime::kDebugAsyncFunctionSuspended,
-        Runtime::kDebugBreakAtEntry,
-        Runtime::kDebugCollectCoverage,
-        Runtime::kDebugGetLoadedScriptIds,
-        Runtime::kDebugOnFunctionCall,
-        Runtime::kDebugPrepareStepInSuspendedGenerator,
-        Runtime::kDebugPromiseThen,
-        Runtime::kDebugToggleBlockCoverage,
-        Runtime::kDebugTogglePreciseCoverage,
-        Runtime::kFunctionGetInferredName,
-        Runtime::kGetBreakLocations,
-        Runtime::kGetGeneratorScopeCount,
-        Runtime::kGetGeneratorScopeDetails,
-        Runtime::kHandleDebuggerStatement,
-        Runtime::kIsBreakOnException,
-        Runtime::kIterableForEach,
-        Runtime::kProfileCreateSnapshotDataBlob,
-        Runtime::kScheduleBreak,
-        Runtime::kScriptLocationFromLine2,
-        Runtime::kSetGeneratorScopeVariableValue,
-        Runtime::kIncBlockCounter,
-        Runtime::kForInEnumerate,
-        Runtime::kForInHasProperty,
-        Runtime::kCall,
-        Runtime::kFunctionGetScriptSource,
-        Runtime::kFunctionGetScriptId,
-        Runtime::kFunctionGetScriptSourcePosition,
-        Runtime::kFunctionGetSourceCode,
-        Runtime::kFunctionIsAPIFunction,
-        Runtime::kAsyncFunctionAwait,
-        Runtime::kAsyncFunctionEnter,
-        Runtime::kAsyncFunctionReject,
-        Runtime::kAsyncFunctionResolve,
-        Runtime::kAsyncGeneratorAwait,
-        Runtime::kAsyncGeneratorReject,
-        Runtime::kAsyncGeneratorResolve,
-        Runtime::kAsyncGeneratorYieldWithAwait,
-        Runtime::kCreateJSGeneratorObject,
-        Runtime::kGeneratorClose,
-        Runtime::kGeneratorGetFunction,
-        Runtime::kGeneratorGetResumeMode,
-        Runtime::kElementsTransitionAndStoreIC_Miss,
-        Runtime::kKeyedLoadIC_Miss,
-        Runtime::kKeyedStoreIC_Miss,
-        Runtime::kDefineKeyedOwnIC_Miss,
-        Runtime::kStoreInArrayLiteralIC_Miss,
-        Runtime::kDefineNamedOwnIC_Slow,
-        Runtime::kKeyedStoreIC_Slow,
-        Runtime::kDefineKeyedOwnIC_Slow,
-        Runtime::kLoadElementWithInterceptor,
-        Runtime::kLoadGlobalIC_Miss,
-        Runtime::kLoadGlobalIC_Slow,
-        Runtime::kLoadIC_Miss,
-        Runtime::kLoadIC_Miss_FromBaseline,
-        Runtime::kPatchLoadICUninitializedBaseline,
-        Runtime::kGetStringLengthAndUpdateFeedback,
-        Runtime::kLoadNoFeedbackIC_Miss,
-        Runtime::kLoadWithReceiverIC_Miss,
-        Runtime::kLoadWithReceiverNoFeedbackIC_Miss,
-        Runtime::kLoadPropertyPastInterceptor,
-        Runtime::kStoreCallbackProperty,
-        Runtime::kStoreGlobalIC_Miss,
-        Runtime::kStoreGlobalICNoFeedback_Miss,
-        Runtime::kStoreGlobalIC_Slow,
-        Runtime::kStoreIC_Miss,
-        Runtime::kDefineNamedOwnIC_Miss,
-        Runtime::kStoreInArrayLiteralIC_Slow,
-        Runtime::kStorePropertyPastInterceptor,
-        Runtime::kCloneObjectIC_Slow,
-        Runtime::kCloneObjectIC_Miss,
-        Runtime::kKeyedHasIC_Miss,
-        Runtime::kHasElementWithInterceptor,
-        Runtime::kObjectAssignTryFastcase,
-        Runtime::kThrow,
-        Runtime::kThrowTargetNonFunction,
-        Runtime::kThrowCalledNonCallable,
-        Runtime::kThrowConstructedNonConstructable,
-        Runtime::kThrowConstructorReturnedNonObject,
-        Runtime::kThrowInvalidStringLength,
-        Runtime::kThrowInvalidTypedArrayAlignment,
-        Runtime::kThrowIteratorError,
-        Runtime::kThrowSpreadArgError,
-        Runtime::kThrowIteratorResultNotAnObject,
-        Runtime::kThrowNoAccess,
-        Runtime::kThrowNotConstructor,
-        Runtime::kThrowPatternAssignmentNonCoercible,
-        Runtime::kThrowRangeError,
-        Runtime::kThrowReferenceError,
-        Runtime::kThrowAccessedUninitializedVariable,
-        Runtime::kVarargStackOverflow,
-        Runtime::kThrowStackOverflow,
-        Runtime::kThrowSymbolAsyncIteratorInvalid,
-        Runtime::kThrowSymbolIteratorInvalid,
-        Runtime::kThrowThrowMethodMissing,
-        Runtime::kThrowTypeError,
-        Runtime::kThrowTypeErrorIfStrict,
-        Runtime::kReThrow,
-        Runtime::kReThrowWithMessage,
-        Runtime::kAccessCheck,
-        Runtime::kAllocateByteArray,
-        Runtime::kAllocateInYoungGeneration,
-        Runtime::kAllocateInOldGeneration,
-        Runtime::kAllocateInSharedHeap,
-        Runtime::kAllowDynamicFunction,
-        Runtime::kCreateAsyncFromSyncIterator,
-        Runtime::kCreateListFromArrayLike,
-        Runtime::kDoubleToStringWithRadix,
-        Runtime::kFatalProcessOutOfMemoryInAllocateRaw,
-        Runtime::kFatalProcessOutOfMemoryInvalidArrayLength,
-        Runtime::kFatalInvalidSize,
-        Runtime::kGetAndResetRuntimeCallStats,
-        Runtime::kGetAndResetTurboProfilingData,
-        Runtime::kGetTemplateObject,
-        Runtime::kIncrementUseCounter,
-        Runtime::kInvalidateStringWrapperToPrimitiveProtector,
-        Runtime::kBytecodeBudgetInterrupt_Ignition,
-        Runtime::kBytecodeBudgetInterruptWithStackCheck_Ignition,
-        Runtime::kBytecodeBudgetInterrupt_Sparkplug,
-        Runtime::kBytecodeBudgetInterruptWithStackCheck_Sparkplug,
-        Runtime::kBytecodeBudgetInterrupt_Maglev,
-        Runtime::kBytecodeBudgetLoopInterrupt_Maglev,
-        Runtime::kNotifyContextCellStateWillChange,
-        Runtime::kNewError,
-        Runtime::kNewReferenceError,
-        Runtime::kNewTypeError,
-        Runtime::kOrdinaryHasInstance,
-        Runtime::kPropagateException,
-        Runtime::kReportMessageFromMicrotask,
-        Runtime::kRunMicrotaskCallback,
-        Runtime::kPerformMicrotaskCheckpoint,
-        Runtime::kStackGuard,
-        Runtime::kHandleNoHeapWritesInterrupts,
-        Runtime::kStackGuardWithGap,
-        Runtime::kTerminateExecution,
-        Runtime::kTypeof,
-        Runtime::kUnwindAndFindExceptionHandler,
-        Runtime::kAddLhsIsStringConstantInternalize,
-        Runtime::kAddRhsIsStringConstantInternalize,
-        Runtime::kFormatList,
-        Runtime::kFormatListToParts,
-        Runtime::kStringToLowerCaseIntl,
-        Runtime::kStringToLocaleLowerCase,
-        Runtime::kStringToUpperCaseIntl,
-        Runtime::kCreateArrayLiteral,
-        Runtime::kCreateObjectLiteral,
-        Runtime::kSetPrototypeProperties,
-        Runtime::kCreateRegExpLiteral,
-        Runtime::kDynamicImportCall,
-        Runtime::kGetImportMetaObject,
-        Runtime::kGetModuleNamespace,
-        Runtime::kGetModuleNamespaceExport,
-        Runtime::kArrayBufferMaxByteLength,
-        Runtime::kIsSmi,
-        Runtime::kMaxSmi,
-        Runtime::kNumberToStringSlow,
-        Runtime::kFloat64ToStringSlow,
-        Runtime::kStringParseFloat,
-        Runtime::kStringParseInt,
-        Runtime::kStringToNumber,
-        Runtime::kAddAsyncDisposableValue,
-        Runtime::kAddDictionaryProperty,
-        Runtime::kAddDisposableValue,
-        Runtime::kAddPrivateBrand,
-        Runtime::kAllocateHeapNumber,
-        Runtime::kCompleteInobjectSlackTrackingForMap,
-        Runtime::kCopyDataProperties,
-        Runtime::kCopyDataPropertiesWithExcludedPropertiesOnStack,
-        Runtime::kCreateDataProperty,
-        Runtime::kCreateIterResultObject,
-        Runtime::kIterableToListWithInterceptor,
-        Runtime::kCheckFastIterableToListPrototype,
-        Runtime::kCreatePrivateAccessors,
-        Runtime::kDefineAccessorPropertyUnchecked,
-        Runtime::kDefineKeyedOwnPropertyInLiteral,
-        Runtime::kDefineGetterPropertyUnchecked,
-        Runtime::kDefineSetterPropertyUnchecked,
-        Runtime::kDeleteProperty,
-        Runtime::kDisposeDisposableStack,
-        Runtime::kGeneratorYieldResult,
-        Runtime::kGetDerivedMap,
-        Runtime::kGetFunctionName,
-        Runtime::kGetOwnPropertyDescriptorObject,
-        Runtime::kGetOwnPropertyKeys,
-        Runtime::kGetPrivateMember,
-        Runtime::kGetProperty,
-        Runtime::kHandleExceptionsInDisposeDisposableStack,
-        Runtime::kHasFastPackedElements,
-        Runtime::kHasInPrototypeChain,
-        Runtime::kHasPrivateMember,
-        Runtime::kHasProperty,
-        Runtime::kInitializeDisposableStack,
-        Runtime::kInternalSetPrototype,
-        Runtime::kIsJSReceiver,
-        Runtime::kJSReceiverPreventExtensionsDontThrow,
-        Runtime::kJSReceiverPreventExtensionsThrow,
-        Runtime::kJSReceiverGetPrototypeOf,
-        Runtime::kJSReceiverSetPrototypeOfDontThrow,
-        Runtime::kJSReceiverSetPrototypeOfThrow,
-        Runtime::kLoadPrivateGetter,
-        Runtime::kLoadPrivateSetter,
-        Runtime::kNewObject,
-        Runtime::kObjectCreate,
-        Runtime::kObjectEntries,
-        Runtime::kObjectEntriesSkipFastPath,
-        Runtime::kObjectGetOwnPropertyNames,
-        Runtime::kObjectGetOwnPropertyNamesTryFast,
-        Runtime::kObjectHasOwnProperty,
-        Runtime::kHasOwnConstDataProperty,
-        Runtime::kObjectIsExtensible,
-        Runtime::kObjectKeys,
-        Runtime::kObjectValues,
-        Runtime::kObjectValuesSkipFastPath,
-        Runtime::kOptimizeObjectForAddingMultipleProperties,
-        Runtime::kSetDataProperties,
-        Runtime::kSetFunctionName,
-        Runtime::kSetKeyedProperty,
-        Runtime::kDefineObjectOwnProperty,
-        Runtime::kSetNamedProperty,
-        Runtime::kSetOwnPropertyIgnoreAttributes,
-        Runtime::kShrinkNameDictionary,
-        Runtime::kShrinkSwissNameDictionary,
-        Runtime::kToFastProperties,
-        Runtime::kToLength,
-        Runtime::kToName,
-        Runtime::kToNumber,
-        Runtime::kToNumeric,
-        Runtime::kToObject,
-        Runtime::kToString,
-        Runtime::kTryMigrateInstance,
-        Runtime::kTryMigrateInstanceAndMarkMapAsMigrationTarget,
-        Runtime::kSetPrivateMember,
-        Runtime::kSwissTableAdd,
-        Runtime::kSwissTableAllocate,
-        Runtime::kSwissTableDelete,
-        Runtime::kSwissTableDetailsAt,
-        Runtime::kSwissTableElementsCount,
-        Runtime::kSwissTableEquals,
-        Runtime::kSwissTableFindEntry,
-        Runtime::kSwissTableUpdate,
-        Runtime::kSwissTableValueAt,
-        Runtime::kSwissTableKeyAt,
-        Runtime::kAdd,
-        Runtime::kEqual,
-        Runtime::kGreaterThan,
-        Runtime::kGreaterThanOrEqual,
-        Runtime::kLessThan,
-        Runtime::kLessThanOrEqual,
-        Runtime::kNotEqual,
-        Runtime::kStrictEqual,
-        Runtime::kStrictNotEqual,
-        Runtime::kReferenceEqual,
-        Runtime::kEnqueueMicrotask,
-        Runtime::kPromiseHookAfter,
-        Runtime::kPromiseHookBefore,
-        Runtime::kPromiseHookInit,
-        Runtime::kPromiseRejectEventFromStack,
-        Runtime::kPromiseRevokeReject,
-        Runtime::kRejectPromise,
-        Runtime::kResolvePromise,
-        Runtime::kConstructSuppressedError,
-        Runtime::kConstructAggregateErrorHelper,
-        Runtime::kConstructInternalAggregateErrorHelper,
-        Runtime::kCheckProxyGetSetTrapResult,
-        Runtime::kCheckProxyHasTrapResult,
-        Runtime::kCheckProxyDeleteTrapResult,
-        Runtime::kGetPropertyWithReceiver,
-        Runtime::kIsJSProxy,
-        Runtime::kJSProxyGetHandler,
-        Runtime::kJSProxyGetTarget,
-        Runtime::kSetPropertyWithReceiver,
-        Runtime::kRegExpBuildIndices,
-        Runtime::kRegExpGrowRegExpMatchInfo,
-        Runtime::kRegExpExecMultiple,
-        Runtime::kRegExpInitializeAndCompile,
-        Runtime::kRegExpMatchGlobalAtom,
-        Runtime::kRegExpReplaceRT,
-        Runtime::kRegExpSplit,
-        Runtime::kRegExpStringFromFlags,
-        Runtime::kStringReplaceNonGlobalRegExpWithFunction,
-        Runtime::kStringSplit,
-        Runtime::kRegExpExec,
-        Runtime::kRegExpExperimentalOneshotExec,
-        Runtime::kThrowConstAssignError,
-        Runtime::kThrowUsingAssignError,
-        Runtime::kThrowAwaitUsingAssignError,
-        Runtime::kDeclareEvalFunction,
-        Runtime::kDeclareEvalVar,
-        Runtime::kDeclareGlobals,
-        Runtime::kDeclareModuleExports,
-        Runtime::kDeleteLookupSlot,
-        Runtime::kLoadLookupSlot,
-        Runtime::kLoadLookupSlotInsideTypeof,
-        Runtime::kLoadLookupSlotForCall_Baseline,
-        Runtime::kNewClosure,
-        Runtime::kNewFunctionContext,
-        Runtime::kNewRestParameter,
-        Runtime::kNewSloppyArguments,
-        Runtime::kNewStrictArguments,
-        Runtime::kPushBlockContext,
-        Runtime::kPushCatchContext,
-        Runtime::kPushWithContext,
-        Runtime::kStoreGlobalNoHoleCheckForReplLetOrConst,
-        Runtime::kStoreLookupSlot_Sloppy,
-        Runtime::kStoreLookupSlot_SloppyHoisting,
-        Runtime::kStoreLookupSlot_Strict,
-        Runtime::kShadowRealmWrappedFunctionCreate,
-        Runtime::kShadowRealmImportValue,
-        Runtime::kShadowRealmThrow,
-        Runtime::kFlattenString,
-        Runtime::kGetSubstitution,
-        Runtime::kInternalizeString,
-        Runtime::kStringAdd,
-        Runtime::kStringAdd_LhsIsStringConstant_Internalize,
-        Runtime::kStringAdd_RhsIsStringConstant_Internalize,
-        Runtime::kStringBuilderConcat,
-        Runtime::kStringCharCodeAt,
-        Runtime::kStringCodePointAt,
-        Runtime::kStringCompare,
-        Runtime::kStringEqual,
-        Runtime::kStringEscapeQuotes,
-        Runtime::kStringGreaterThan,
-        Runtime::kStringGreaterThanOrEqual,
-        Runtime::kStringIsWellFormed,
-        Runtime::kStringLastIndexOf,
-        Runtime::kStringLessThan,
-        Runtime::kStringLessThanOrEqual,
-        Runtime::kStringMaxLength,
-        Runtime::kStringReplaceOneCharWithString,
-        Runtime::kStringSubstring,
-        Runtime::kStringToArray,
-        Runtime::kStringToWellFormed,
-        Runtime::kCreatePrivateNameSymbol,
-        Runtime::kCreatePrivateBrandSymbol,
-        Runtime::kCreatePrivateSymbol,
-        Runtime::kSymbolDescriptiveString,
-        Runtime::kSymbolIsPrivate,
-        Runtime::kAbort,
-        Runtime::kAbortCSADcheck,
-        Runtime::kAbortJS,
-        Runtime::kActiveTierIsIgnition,
-        Runtime::kActiveTierIsSparkplug,
-        Runtime::kActiveTierIsMaglev,
-        Runtime::kActiveTierIsTurbofan,
-        Runtime::kAllocateHeapNumberWithValue,
-        Runtime::kArrayBufferDetachForceWasm,
-        Runtime::kArrayIteratorProtector,
-        Runtime::kArraySpeciesProtector,
-        Runtime::kAssertNotPeeled,
-        Runtime::kAssertPeeled,
-        Runtime::kBaselineOsr,
-        Runtime::kBenchMaglev,
-        Runtime::kBenchTurbofan,
-        Runtime::kBigIntMaxBits,
-        Runtime::kBlockAt,
-        Runtime::kVerifyGetJSBuiltinState,
-        Runtime::kClearFunctionFeedback,
-        Runtime::kClearMegamorphicStubCache,
-        Runtime::kCompileBaseline,
-        Runtime::kCompleteInobjectSlackTracking,
-        Runtime::kConstructConsString,
-        Runtime::kConstructDouble,
-        Runtime::kConstructInternalizedString,
-        Runtime::kConstructSlicedString,
-        Runtime::kConstructThinString,
-        Runtime::kConsumeCodeCache,
-        Runtime::kCurrentFrameIsTurbofan,
-        Runtime::kDebugPrint,
-        Runtime::kDebugPrintCppHeapPointerTable,
-        Runtime::kDebugPrintCppHeapPointerTableFilterTag,
-        Runtime::kDebugPrintExternalPointerTable,
-        Runtime::kDebugPrintExternalPointerTableFilterTag,
-        Runtime::kDebugPrintGeneric,
-        Runtime::kDebugPrintFloat,
-        Runtime::kDebugPrintPtr,
-        Runtime::kDebugPrintWord,
-        Runtime::kDebugTrace,
-        Runtime::kDebugTraceMinimal,
-        Runtime::kDeoptimizeFunction,
-        Runtime::kDisableEagerInlining,
-        Runtime::kDisableOptimizationFinalization,
-        Runtime::kDisallowCodegenFromStrings,
-        Runtime::kDisassembleFunction,
-        Runtime::kEnableCodeLoggingForTesting,
-        Runtime::kEnsureFeedbackVectorForFunction,
-        Runtime::kFinalizeOptimization,
-        Runtime::kForceFlush,
-        Runtime::kMajorGCForCompilerTesting,
-        Runtime::kGetAbstractModuleSource,
-        Runtime::kGetBytecode,
-        Runtime::kExhaustInterruptBudget,
-        Runtime::kGetCallable,
-        Runtime::kGetCodeCache,
-        Runtime::kGetFeedback,
-        Runtime::kGetFunctionForCurrentFrame,
-        Runtime::kGetInitializerFunction,
-        Runtime::kGetOptimizationStatus,
-        Runtime::kGetUndetectable,
-        Runtime::kGetWeakCollectionSize,
-        Runtime::kGlobalPrint,
-        Runtime::kHasCowElements,
-        Runtime::kHasDictionaryElements,
-        Runtime::kHasDoubleElements,
-        Runtime::kHasElementsInALargeObjectSpace,
-        Runtime::kHasFastElements,
-        Runtime::kHasFastProperties,
-        Runtime::kHasFixedBigInt64Elements,
-        Runtime::kHasFixedBigUint64Elements,
-        Runtime::kHasFixedFloat16Elements,
-        Runtime::kHasFixedFloat32Elements,
-        Runtime::kHasFixedFloat64Elements,
-        Runtime::kHasFixedInt16Elements,
-        Runtime::kHasFixedInt32Elements,
-        Runtime::kHasFixedInt8Elements,
-        Runtime::kHasFixedUint16Elements,
-        Runtime::kHasFixedUint32Elements,
-        Runtime::kHasFixedUint8ClampedElements,
-        Runtime::kHasFixedUint8Elements,
-        Runtime::kHasHoleyElements,
-        Runtime::kHasObjectElements,
-        Runtime::kHasPackedElements,
-        Runtime::kHasSloppyArgumentsElements,
-        Runtime::kHasSmiElements,
-        Runtime::kHasSmiOrObjectElements,
-        Runtime::kHaveSameMap,
-        Runtime::kHeapObjectVerify,
-        Runtime::kICsAreEnabled,
-        Runtime::kInLargeObjectSpace,
-        Runtime::kInstallBytecode,
-        Runtime::kInYoungGeneration,
-        Runtime::kIs64Bit,
-        Runtime::kIsAtomicsWaitAllowed,
-        Runtime::kIsBeingInterpreted,
-        Runtime::kIsConcatSpreadableProtector,
-        Runtime::kIsConcurrentRecompilationSupported,
-        Runtime::kIsDictPropertyConstTrackingEnabled,
-        Runtime::kIsEfficiencyModeEnabled,
-        Runtime::kIsInPlaceInternalizableString,
-        Runtime::kIsInternalizedString,
-        Runtime::kStringToCString,
-        Runtime::kStringUtf8Value,
-        Runtime::kIsUndefinedDoubleEnabled,
-        Runtime::kIsMaglevEnabled,
-        Runtime::kIsSameHeapObject,
-        Runtime::kIsSharedString,
-        Runtime::kIsInWritableSharedSpace,
-        Runtime::kIsSparkplugEnabled,
-        Runtime::kIsTurbofanEnabled,
-        Runtime::kIsWasmTieringPredictable,
-        Runtime::kMapIteratorProtector,
-        Runtime::kNeverOptimizeFunction,
-        Runtime::kNewRegExpWithBacktrackLimit,
-        Runtime::kNoElementsProtector,
-        Runtime::kNotifyContextDisposed,
-        Runtime::kSetPriorityBestEffort,
-        Runtime::kSetPriorityUserVisible,
-        Runtime::kSetPriorityUserBlocking,
-        Runtime::kOptimizeMaglevOnNextCall,
-        Runtime::kOptimizeFunctionOnNextCall,
-        Runtime::kOptimizeOsr,
-        Runtime::kPrepareFunctionForOptimization,
-        Runtime::kPrintWithNameForAssert,
-        Runtime::kPromiseSpeciesProtector,
-        Runtime::kRegExpSpeciesProtector,
-        Runtime::kRegexpHasBytecode,
-        Runtime::kRegexpHasNativeCode,
-        Runtime::kRegexpIsUnmodified,
-        Runtime::kRegexpQuickCheckRejects,
-        Runtime::kRegexpTypeTag,
-        Runtime::kResume,
-        Runtime::kRunningInSimulator,
-        Runtime::kRuntimeEvaluateREPL,
-        Runtime::kScheduleGCInStackCheck,
-        Runtime::kSerializeDeserializeNow,
-        Runtime::kSetAllocationTimeout,
-        Runtime::kSetDispatchTableGCInterval,
-        Runtime::kSetBatterySaverMode,
-        Runtime::kSetForceSlowPath,
-        Runtime::kSetIteratorProtector,
-        Runtime::kSharedGC,
-        Runtime::kShareObject,
-        Runtime::kSimulateNewspaceFull,
-        Runtime::kStringIsFlat,
-        Runtime::kStringIsOneByteRepresentation,
-        Runtime::kStringIteratorProtector,
-        Runtime::kStringWrapperToPrimitiveProtector,
-        Runtime::kSystemBreak,
-        Runtime::kTakeHeapSnapshot,
-        Runtime::kTraceEnter,
-        Runtime::kTraceExit,
-        Runtime::kTurbofanStaticAssert,
-        Runtime::kAssertEscapeAnalysisElided,
-        Runtime::kTypedArraySpeciesProtector,
-        Runtime::kWaitForBackgroundOptimization,
-        Runtime::kWaitUntilBlocked,
-        Runtime::kDeoptimizeNow,
-        Runtime::kLeakHole,
-        Runtime::kGetHoleNaNLower,
-        Runtime::kGetHoleNaNUpper,
-        Runtime::kGetHoleNaN,
-        Runtime::kGetUndefinedNaN,
-        Runtime::kArrayBufferDetach,
-        Runtime::kArrayBufferSetDetachKey,
-        Runtime::kGrowableSharedArrayBufferByteLength,
-        Runtime::kTypedArrayCopyElements,
-        Runtime::kTypedArrayGetBuffer,
-        Runtime::kTypedArraySet,
-        Runtime::kTypedArraySortFast,
-        Runtime::kThrowWasmJSPISuspendError,
-        Runtime::kThrowWasmFXSuspendError,
-        Runtime::kThrowWasmError,
-        Runtime::kThrowWasmStackOverflow,
-        Runtime::kWasmI32AtomicWait,
-        Runtime::kWasmI64AtomicWait,
-        Runtime::kWasmManagedObjectWait32,
-        Runtime::kWasmManagedObjectWait64,
-        Runtime::kWasmManagedObjectWaitRef,
-        Runtime::kWasmWaitqueueNew,
-        Runtime::kWasmMemoryGrow,
-        Runtime::kWasmStackGuard,
-        Runtime::kWasmStackGuardLoop,
-        Runtime::kWasmThrow,
-        Runtime::kWasmReThrow,
-        Runtime::kWasmThrowJSTypeError,
-        Runtime::kWasmThrowTypeError,
-        Runtime::kWasmThrowRangeError,
-        Runtime::kWasmThrowDataViewTypeError,
-        Runtime::kWasmThrowDataViewDetachedError,
-        Runtime::kWasmRefFunc,
-        Runtime::kWasmInternalFunctionCreateExternal,
-        Runtime::kWasmFunctionTableGet,
-        Runtime::kWasmFunctionTableSet,
-        Runtime::kWasmTableInit,
-        Runtime::kWasmTableCopy,
-        Runtime::kWasmTableGrow,
-        Runtime::kWasmTableFill,
-        Runtime::kWasmJSToWasmObject,
-        Runtime::kWasmWasmToJSObject,
-        Runtime::kWasmExternConvertAny,
-        Runtime::kWasmCompileLazy,
-        Runtime::kWasmAllocateFeedbackVector,
-        Runtime::kWasmLiftoffDeoptFinish,
-        Runtime::kTierUpJSToWasmWrapper,
-        Runtime::kIsWasmExternalFunction,
-        Runtime::kTierUpWasmToJSWrapper,
-        Runtime::kWasmTriggerTierUp,
-        Runtime::kWasmDebugBreak,
-        Runtime::kWasmAllocateDescriptorStruct,
-        Runtime::kWasmArrayCopy,
-        Runtime::kWasmArrayNewSegment,
-        Runtime::kWasmArrayInitSegment,
-        Runtime::kWasmAllocateSuspender,
-        Runtime::kWasmSuspended,
-        Runtime::kWasmAllocateContinuation,
-        Runtime::kClearWasmSuspenderResumeField,
-        Runtime::kWasmCastToSpecialPrimitiveArray,
-        Runtime::kWasmStringAdd_NoMapCheck_Shared,
-        Runtime::kWasmStringNewSegmentWtf8,
-        Runtime::kWasmStringNewWtf8,
-        Runtime::kWasmStringNewWtf8Array,
-        Runtime::kWasmStringNewWtf16,
-        Runtime::kWasmStringNewWtf16Array,
-        Runtime::kWasmStringConst,
-        Runtime::kWasmStringMeasureUtf8,
-        Runtime::kWasmStringMeasureWtf8,
-        Runtime::kWasmStringEncodeWtf8,
-        Runtime::kWasmStringEncodeWtf16,
-        Runtime::kWasmStringEncodeWtf8Array,
-        Runtime::kWasmStringToUtf8Array,
-        Runtime::kWasmStringAsWtf8,
-        Runtime::kWasmStringViewWtf8Encode,
-        Runtime::kWasmStringViewWtf8Slice,
-        Runtime::kWasmStringFromCodePoint,
-        Runtime::kWasmStringHash,
-        Runtime::kWasmSubstring,
-        Runtime::kWasmSubstringShared,
-        Runtime::kWasmConfigureAllPrototypes,
-        Runtime::kWasmConfigureAllPrototypesOpt,
-        Runtime::kDebugCollectWasmCoverage,
-        Runtime::kWasmTypeAssertionFailed,
-        Runtime::kBuildRefTypeBitfield,
-        Runtime::kCheckIsOnCentralStack,
-        Runtime::kCountUnoptimizedWasmToJSWrapper,
-        Runtime::kDisallowWasmCodegen,
-        Runtime::kEstimateCurrentMemoryConsumption,
-        Runtime::kFlushLiftoffCode,
-        Runtime::kFreezeWasmLazyCompilation,
-        Runtime::kGenerateWasmCompilationHints,
-        Runtime::kGetWasmExceptionTagId,
-        Runtime::kGetWasmExceptionValues,
-        Runtime::kGetWasmRecoveredTrapCount,
-        Runtime::kHasUnoptimizedWasmToJSWrapper,
-        Runtime::kIsLiftoffFunction,
-        Runtime::kIsTurboFanFunction,
-        Runtime::kIsUncompiledWasmFunction,
-        Runtime::kIsWasmCode,
-        Runtime::kIsWasmDebugFunction,
-        Runtime::kIsWasmPartialOOBWriteNoop,
-        Runtime::kIsWasmTrapHandlerEnabled,
-        Runtime::kSetWasmCompileControls,
-        Runtime::kSetWasmInstantiateControls,
-        Runtime::kWasmArray,
-        Runtime::kWasmCompiledExportWrappersCount,
-        Runtime::kWasmDeoptsExecutedCount,
-        Runtime::kWasmDeoptsExecutedForFunction,
-        Runtime::kWasmEnterDebugging,
-        Runtime::kWasmGenerateRandomModule,
-        Runtime::kWasmGetNumberOfInstances,
-        Runtime::kWasmLeaveDebugging,
-        Runtime::kWasmNumCodeSpaces,
-        Runtime::kWasmStruct,
-        Runtime::kWasmSwitchToTheCentralStackCount,
-        Runtime::kWasmTierUpFunction,
-        Runtime::kWasmTraceEnter,
-        Runtime::kWasmTraceExit,
-        Runtime::kWasmTraceMemory,
-        Runtime::kWasmTriggerCodeGC,
-        Runtime::kWasmTraceGlobal,
-        Runtime::kWasmTriggerTierUpForTesting,
-        Runtime::kJSFinalizationRegistryRegisterWeakCellWithUnregisterToken,
-        Runtime::kJSWeakRefAddToKeptObjects,
-    ]);
-
-impl ExternalReferenceTable {
-    pub unsafe fn CopyIsolateIndependentReferences(
-        this: *mut Self,
-        index: *mut i32,
-        shared_external_references: __Cr_span_af3c9<usize>,
-    ) {
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *index);
-        rt::check!(_cmp, V8_Fatal, c"0 == *index");
-        __Cr_copy_T_T_T_128_8e2cf::<usize>(
-            shared_external_references.data(),
-            shared_external_references.data().offset(Self::kSizeIsolateIndependent as isize),
-            &raw mut (*this).ref_addr_ as *mut usize,
-        );
-        *index = (*index).wrapping_add(Self::kSizeIsolateIndependent);
-    }
-
-    pub unsafe fn AddIsolateFields(this: *mut Self, isolate: *mut Isolate, index: *mut i32) {
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Self::kSizeIsolateIndependent + Self::kExternalReferenceCountIsolateDependent,
-            *index,
-        );
-        rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent == *index");
-        for i in 0..kNumIsolateFieldIds as i32 {
-            let field_id = i as IsolateFieldId;
-            Self::Add(this, IsolateData::GetAddress(Isolate::isolate_data(isolate), field_id), index);
-        }
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Self::kSizeIsolateIndependent
-                + Self::kExternalReferenceCountIsolateDependent
-                + Self::kIsolateFieldReferenceCount,
-            *index,
-        );
-        rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount == *index");
-    }
-
-    pub unsafe fn AddAccessors(index: *mut i32, shared_external_references: __Cr_span_af3c9<usize>) {
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Self::kSpecialReferenceCount
-                + Self::kExternalReferenceCountIsolateIndependent
-                + crate::builtin_definitions::CPP_COUNT
-                + Self::kRuntimeReferenceCount,
-            *index,
-        );
-        rt::check!(_cmp, V8_Fatal, c"kSpecialReferenceCount + kExternalReferenceCountIsolateIndependent + kBuiltinsReferenceCount + kRuntimeReferenceCount == *index");
-        for addr in rt::values_in(ExternalReferenceTable_AddAccessors_accessors.p()) {
-            Self::AddIsolateIndependent(addr, index, shared_external_references);
-        }
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Self::kSpecialReferenceCount
-                + Self::kExternalReferenceCountIsolateIndependent
-                + crate::builtin_definitions::CPP_COUNT
-                + Self::kRuntimeReferenceCount
-                + Self::kAccessorReferenceCount,
-            *index,
-        );
-        rt::check!(_cmp, V8_Fatal, c"kSpecialReferenceCount + kExternalReferenceCountIsolateIndependent + kBuiltinsReferenceCount + kRuntimeReferenceCount + kAccessorReferenceCount == *index");
-    }
-}
-
-pub static ExternalReferenceTable_AddAccessors_accessors: rt::ConstWords<[usize; 20], 20> = rt::ConstWords::new([
-    rt::word(Accessors::ArgumentsIteratorGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
-    rt::word(Accessors::ArrayLengthGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
-    rt::word(Accessors::BoundFunctionLengthGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
-    rt::word(Accessors::BoundFunctionNameGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
-    rt::word(Accessors::FunctionNameGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
-    rt::word(Accessors::FunctionLengthGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
-    rt::word(Accessors::FunctionPrototypeGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
-    rt::word(Accessors::ModuleNamespaceEntryGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
-    rt::word(Accessors::StringLengthGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
-    rt::word(Accessors::ValueUnavailableGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
-    rt::word(Accessors::WrappedFunctionLengthGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
-    rt::word(Accessors::WrappedFunctionNameGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
-    rt::word(Accessors::InstantiateLazyClosureGetter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
-    rt::word(Accessors::ArrayLengthSetter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>)),
-    rt::word(Accessors::FunctionPrototypeSetter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>)),
-    rt::word(
-        Accessors::ModuleNamespaceEntrySetter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>),
-    ),
-    rt::word(
-        Accessors::ReconfigureToDataProperty_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>),
-    ),
-    rt::word(Accessors::ValueUnavailableSetter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>)),
-    rt::word(Accessors::ErrorStackGetter as unsafe fn(*const FunctionCallbackInfo<Value>)),
-    rt::word(Accessors::ErrorStackSetter as unsafe fn(*const FunctionCallbackInfo<Value>)),
+pub static RUNTIME_FUNCTIONS: rt::Const<[FunctionId; 702]> = rt::Const::new([
+    FunctionId::DebugBreakOnBytecode,
+    FunctionId::LoadLookupSlotForCall,
+    FunctionId::ArrayIncludes_Slow,
+    FunctionId::ArrayIndexOf,
+    FunctionId::ArrayIsArray,
+    FunctionId::ArraySpeciesConstructor,
+    FunctionId::GrowArrayElements,
+    FunctionId::IsArray,
+    FunctionId::NewArray,
+    FunctionId::NormalizeElements,
+    FunctionId::TransitionElementsKind,
+    FunctionId::TransitionElementsKindWithKind,
+    FunctionId::AtomicsLoad64,
+    FunctionId::AtomicsStore64,
+    FunctionId::AtomicsAdd,
+    FunctionId::AtomicsAnd,
+    FunctionId::AtomicsCompareExchange,
+    FunctionId::AtomicsExchange,
+    FunctionId::AtomicsNumWaitersForTesting,
+    FunctionId::AtomicsNumUnresolvedAsyncPromisesForTesting,
+    FunctionId::AtomicsOr,
+    FunctionId::AtomicsSub,
+    FunctionId::AtomicsXor,
+    FunctionId::SetAllowAtomicsWait,
+    FunctionId::BigIntCompareToNumber,
+    FunctionId::BigIntCompareToString,
+    FunctionId::BigIntEqualToBigInt,
+    FunctionId::BigIntEqualToNumber,
+    FunctionId::BigIntEqualToString,
+    FunctionId::BigIntExponentiate,
+    FunctionId::BigIntToNumber,
+    FunctionId::BigIntUnaryOp,
+    FunctionId::ToBigInt,
+    FunctionId::ToBigIntConvertNumber,
+    FunctionId::ThrowConstructorNonCallableError,
+    FunctionId::ThrowNotSuperConstructor,
+    FunctionId::ThrowStaticPrototypeError,
+    FunctionId::ThrowSuperAlreadyCalledError,
+    FunctionId::ThrowSuperNotCalled,
+    FunctionId::ThrowUnsupportedSuperError,
+    FunctionId::DefineClass,
+    FunctionId::LoadFromSuper,
+    FunctionId::LoadKeyedFromSuper,
+    FunctionId::StoreKeyedToSuper,
+    FunctionId::StoreToSuper,
+    FunctionId::MapGrow,
+    FunctionId::MapShrink,
+    FunctionId::OrderedHashSetGrow,
+    FunctionId::SetGrow,
+    FunctionId::SetShrink,
+    FunctionId::OrderedHashSetShrink,
+    FunctionId::TheHole,
+    FunctionId::WeakCollectionDelete,
+    FunctionId::WeakCollectionSet,
+    FunctionId::OrderedHashMapGrow,
+    FunctionId::CompileOptimizedOSR,
+    FunctionId::CompileOptimizedOSRFromMaglev,
+    FunctionId::CompileOptimizedOSRFromMaglevInlined,
+    FunctionId::LogOrTraceOptimizedOSREntry,
+    FunctionId::CompileLazy,
+    FunctionId::InstallBaselineCode,
+    FunctionId::InstallSFICode,
+    FunctionId::NotifyDeoptimized,
+    FunctionId::ObserveNode,
+    FunctionId::ResolvePossiblyDirectEval,
+    FunctionId::VerifyType,
+    FunctionId::CheckTurboshaftTypeOf,
+    FunctionId::PatchCompareOpBaselineCode,
+    FunctionId::PatchCompareOpBaselineCodeAndThrow,
+    FunctionId::PatchBinopBaselineCode,
+    FunctionId::PatchBinopBaselineCodeAndThrow,
+    FunctionId::PatchUnaryOpBaselineCode,
+    FunctionId::PatchUnaryOpBaselineCodeAndThrow,
+    FunctionId::FunctionLogNextExecution,
+    FunctionId::OptimizeMaglevEager,
+    FunctionId::StartMaglevOptimizeJob,
+    FunctionId::OptimizeTurbofanEager,
+    FunctionId::StartTurbofanOptimizeJob,
+    FunctionId::MarkLazyDeoptimizedOrFlushed,
+    FunctionId::DateCurrentTime,
+    FunctionId::ClearStepping,
+    FunctionId::CollectGarbage,
+    FunctionId::DebugAsyncFunctionSuspended,
+    FunctionId::DebugBreakAtEntry,
+    FunctionId::DebugCollectCoverage,
+    FunctionId::DebugGetLoadedScriptIds,
+    FunctionId::DebugOnFunctionCall,
+    FunctionId::DebugPrepareStepInSuspendedGenerator,
+    FunctionId::DebugPromiseThen,
+    FunctionId::DebugToggleBlockCoverage,
+    FunctionId::DebugTogglePreciseCoverage,
+    FunctionId::FunctionGetInferredName,
+    FunctionId::GetBreakLocations,
+    FunctionId::GetGeneratorScopeCount,
+    FunctionId::GetGeneratorScopeDetails,
+    FunctionId::HandleDebuggerStatement,
+    FunctionId::IsBreakOnException,
+    FunctionId::IterableForEach,
+    FunctionId::ProfileCreateSnapshotDataBlob,
+    FunctionId::ScheduleBreak,
+    FunctionId::ScriptLocationFromLine2,
+    FunctionId::SetGeneratorScopeVariableValue,
+    FunctionId::IncBlockCounter,
+    FunctionId::ForInEnumerate,
+    FunctionId::ForInHasProperty,
+    FunctionId::Call,
+    FunctionId::FunctionGetScriptSource,
+    FunctionId::FunctionGetScriptId,
+    FunctionId::FunctionGetScriptSourcePosition,
+    FunctionId::FunctionGetSourceCode,
+    FunctionId::FunctionIsAPIFunction,
+    FunctionId::AsyncFunctionAwait,
+    FunctionId::AsyncFunctionEnter,
+    FunctionId::AsyncFunctionReject,
+    FunctionId::AsyncFunctionResolve,
+    FunctionId::AsyncGeneratorAwait,
+    FunctionId::AsyncGeneratorReject,
+    FunctionId::AsyncGeneratorResolve,
+    FunctionId::AsyncGeneratorYieldWithAwait,
+    FunctionId::CreateJSGeneratorObject,
+    FunctionId::GeneratorClose,
+    FunctionId::GeneratorGetFunction,
+    FunctionId::GeneratorGetResumeMode,
+    FunctionId::ElementsTransitionAndStoreIC_Miss,
+    FunctionId::KeyedLoadIC_Miss,
+    FunctionId::KeyedStoreIC_Miss,
+    FunctionId::DefineKeyedOwnIC_Miss,
+    FunctionId::StoreInArrayLiteralIC_Miss,
+    FunctionId::DefineNamedOwnIC_Slow,
+    FunctionId::KeyedStoreIC_Slow,
+    FunctionId::DefineKeyedOwnIC_Slow,
+    FunctionId::LoadElementWithInterceptor,
+    FunctionId::LoadGlobalIC_Miss,
+    FunctionId::LoadGlobalIC_Slow,
+    FunctionId::LoadIC_Miss,
+    FunctionId::LoadIC_Miss_FromBaseline,
+    FunctionId::PatchLoadICUninitializedBaseline,
+    FunctionId::GetStringLengthAndUpdateFeedback,
+    FunctionId::LoadNoFeedbackIC_Miss,
+    FunctionId::LoadWithReceiverIC_Miss,
+    FunctionId::LoadWithReceiverNoFeedbackIC_Miss,
+    FunctionId::LoadPropertyPastInterceptor,
+    FunctionId::StoreCallbackProperty,
+    FunctionId::StoreGlobalIC_Miss,
+    FunctionId::StoreGlobalICNoFeedback_Miss,
+    FunctionId::StoreGlobalIC_Slow,
+    FunctionId::StoreIC_Miss,
+    FunctionId::DefineNamedOwnIC_Miss,
+    FunctionId::StoreInArrayLiteralIC_Slow,
+    FunctionId::StorePropertyPastInterceptor,
+    FunctionId::CloneObjectIC_Slow,
+    FunctionId::CloneObjectIC_Miss,
+    FunctionId::KeyedHasIC_Miss,
+    FunctionId::HasElementWithInterceptor,
+    FunctionId::ObjectAssignTryFastcase,
+    FunctionId::Throw,
+    FunctionId::ThrowTargetNonFunction,
+    FunctionId::ThrowCalledNonCallable,
+    FunctionId::ThrowConstructedNonConstructable,
+    FunctionId::ThrowConstructorReturnedNonObject,
+    FunctionId::ThrowInvalidStringLength,
+    FunctionId::ThrowInvalidTypedArrayAlignment,
+    FunctionId::ThrowIteratorError,
+    FunctionId::ThrowSpreadArgError,
+    FunctionId::ThrowIteratorResultNotAnObject,
+    FunctionId::ThrowNoAccess,
+    FunctionId::ThrowNotConstructor,
+    FunctionId::ThrowPatternAssignmentNonCoercible,
+    FunctionId::ThrowRangeError,
+    FunctionId::ThrowReferenceError,
+    FunctionId::ThrowAccessedUninitializedVariable,
+    FunctionId::VarargStackOverflow,
+    FunctionId::ThrowStackOverflow,
+    FunctionId::ThrowSymbolAsyncIteratorInvalid,
+    FunctionId::ThrowSymbolIteratorInvalid,
+    FunctionId::ThrowThrowMethodMissing,
+    FunctionId::ThrowTypeError,
+    FunctionId::ThrowTypeErrorIfStrict,
+    FunctionId::ReThrow,
+    FunctionId::ReThrowWithMessage,
+    FunctionId::AccessCheck,
+    FunctionId::AllocateByteArray,
+    FunctionId::AllocateInYoungGeneration,
+    FunctionId::AllocateInOldGeneration,
+    FunctionId::AllocateInSharedHeap,
+    FunctionId::AllowDynamicFunction,
+    FunctionId::CreateAsyncFromSyncIterator,
+    FunctionId::CreateListFromArrayLike,
+    FunctionId::DoubleToStringWithRadix,
+    FunctionId::FatalProcessOutOfMemoryInAllocateRaw,
+    FunctionId::FatalProcessOutOfMemoryInvalidArrayLength,
+    FunctionId::FatalInvalidSize,
+    FunctionId::GetAndResetRuntimeCallStats,
+    FunctionId::GetAndResetTurboProfilingData,
+    FunctionId::GetTemplateObject,
+    FunctionId::IncrementUseCounter,
+    FunctionId::InvalidateStringWrapperToPrimitiveProtector,
+    FunctionId::BytecodeBudgetInterrupt_Ignition,
+    FunctionId::BytecodeBudgetInterruptWithStackCheck_Ignition,
+    FunctionId::BytecodeBudgetInterrupt_Sparkplug,
+    FunctionId::BytecodeBudgetInterruptWithStackCheck_Sparkplug,
+    FunctionId::BytecodeBudgetInterrupt_Maglev,
+    FunctionId::BytecodeBudgetLoopInterrupt_Maglev,
+    FunctionId::NotifyContextCellStateWillChange,
+    FunctionId::NewError,
+    FunctionId::NewReferenceError,
+    FunctionId::NewTypeError,
+    FunctionId::OrdinaryHasInstance,
+    FunctionId::PropagateException,
+    FunctionId::ReportMessageFromMicrotask,
+    FunctionId::RunMicrotaskCallback,
+    FunctionId::PerformMicrotaskCheckpoint,
+    FunctionId::StackGuard,
+    FunctionId::HandleNoHeapWritesInterrupts,
+    FunctionId::StackGuardWithGap,
+    FunctionId::TerminateExecution,
+    FunctionId::Typeof,
+    FunctionId::UnwindAndFindExceptionHandler,
+    FunctionId::AddLhsIsStringConstantInternalize,
+    FunctionId::AddRhsIsStringConstantInternalize,
+    FunctionId::FormatList,
+    FunctionId::FormatListToParts,
+    FunctionId::StringToLowerCaseIntl,
+    FunctionId::StringToLocaleLowerCase,
+    FunctionId::StringToUpperCaseIntl,
+    FunctionId::CreateArrayLiteral,
+    FunctionId::CreateObjectLiteral,
+    FunctionId::SetPrototypeProperties,
+    FunctionId::CreateRegExpLiteral,
+    FunctionId::DynamicImportCall,
+    FunctionId::GetImportMetaObject,
+    FunctionId::GetModuleNamespace,
+    FunctionId::GetModuleNamespaceExport,
+    FunctionId::ArrayBufferMaxByteLength,
+    FunctionId::IsSmi,
+    FunctionId::MaxSmi,
+    FunctionId::NumberToStringSlow,
+    FunctionId::Float64ToStringSlow,
+    FunctionId::StringParseFloat,
+    FunctionId::StringParseInt,
+    FunctionId::StringToNumber,
+    FunctionId::AddAsyncDisposableValue,
+    FunctionId::AddDictionaryProperty,
+    FunctionId::AddDisposableValue,
+    FunctionId::AddPrivateBrand,
+    FunctionId::AllocateHeapNumber,
+    FunctionId::CompleteInobjectSlackTrackingForMap,
+    FunctionId::CopyDataProperties,
+    FunctionId::CopyDataPropertiesWithExcludedPropertiesOnStack,
+    FunctionId::CreateDataProperty,
+    FunctionId::CreateIterResultObject,
+    FunctionId::IterableToListWithInterceptor,
+    FunctionId::CheckFastIterableToListPrototype,
+    FunctionId::CreatePrivateAccessors,
+    FunctionId::DefineAccessorPropertyUnchecked,
+    FunctionId::DefineKeyedOwnPropertyInLiteral,
+    FunctionId::DefineGetterPropertyUnchecked,
+    FunctionId::DefineSetterPropertyUnchecked,
+    FunctionId::DeleteProperty,
+    FunctionId::DisposeDisposableStack,
+    FunctionId::GeneratorYieldResult,
+    FunctionId::GetDerivedMap,
+    FunctionId::GetFunctionName,
+    FunctionId::GetOwnPropertyDescriptorObject,
+    FunctionId::GetOwnPropertyKeys,
+    FunctionId::GetPrivateMember,
+    FunctionId::GetProperty,
+    FunctionId::HandleExceptionsInDisposeDisposableStack,
+    FunctionId::HasFastPackedElements,
+    FunctionId::HasInPrototypeChain,
+    FunctionId::HasPrivateMember,
+    FunctionId::HasProperty,
+    FunctionId::InitializeDisposableStack,
+    FunctionId::InternalSetPrototype,
+    FunctionId::IsJSReceiver,
+    FunctionId::JSReceiverPreventExtensionsDontThrow,
+    FunctionId::JSReceiverPreventExtensionsThrow,
+    FunctionId::JSReceiverGetPrototypeOf,
+    FunctionId::JSReceiverSetPrototypeOfDontThrow,
+    FunctionId::JSReceiverSetPrototypeOfThrow,
+    FunctionId::LoadPrivateGetter,
+    FunctionId::LoadPrivateSetter,
+    FunctionId::NewObject,
+    FunctionId::ObjectCreate,
+    FunctionId::ObjectEntries,
+    FunctionId::ObjectEntriesSkipFastPath,
+    FunctionId::ObjectGetOwnPropertyNames,
+    FunctionId::ObjectGetOwnPropertyNamesTryFast,
+    FunctionId::ObjectHasOwnProperty,
+    FunctionId::HasOwnConstDataProperty,
+    FunctionId::ObjectIsExtensible,
+    FunctionId::ObjectKeys,
+    FunctionId::ObjectValues,
+    FunctionId::ObjectValuesSkipFastPath,
+    FunctionId::OptimizeObjectForAddingMultipleProperties,
+    FunctionId::SetDataProperties,
+    FunctionId::SetFunctionName,
+    FunctionId::SetKeyedProperty,
+    FunctionId::DefineObjectOwnProperty,
+    FunctionId::SetNamedProperty,
+    FunctionId::SetOwnPropertyIgnoreAttributes,
+    FunctionId::ShrinkNameDictionary,
+    FunctionId::ShrinkSwissNameDictionary,
+    FunctionId::ToFastProperties,
+    FunctionId::ToLength,
+    FunctionId::ToName,
+    FunctionId::ToNumber,
+    FunctionId::ToNumeric,
+    FunctionId::ToObject,
+    FunctionId::ToString,
+    FunctionId::TryMigrateInstance,
+    FunctionId::TryMigrateInstanceAndMarkMapAsMigrationTarget,
+    FunctionId::SetPrivateMember,
+    FunctionId::SwissTableAdd,
+    FunctionId::SwissTableAllocate,
+    FunctionId::SwissTableDelete,
+    FunctionId::SwissTableDetailsAt,
+    FunctionId::SwissTableElementsCount,
+    FunctionId::SwissTableEquals,
+    FunctionId::SwissTableFindEntry,
+    FunctionId::SwissTableUpdate,
+    FunctionId::SwissTableValueAt,
+    FunctionId::SwissTableKeyAt,
+    FunctionId::Add,
+    FunctionId::Equal,
+    FunctionId::GreaterThan,
+    FunctionId::GreaterThanOrEqual,
+    FunctionId::LessThan,
+    FunctionId::LessThanOrEqual,
+    FunctionId::NotEqual,
+    FunctionId::StrictEqual,
+    FunctionId::StrictNotEqual,
+    FunctionId::ReferenceEqual,
+    FunctionId::EnqueueMicrotask,
+    FunctionId::PromiseHookAfter,
+    FunctionId::PromiseHookBefore,
+    FunctionId::PromiseHookInit,
+    FunctionId::PromiseRejectEventFromStack,
+    FunctionId::PromiseRevokeReject,
+    FunctionId::RejectPromise,
+    FunctionId::ResolvePromise,
+    FunctionId::ConstructSuppressedError,
+    FunctionId::ConstructAggregateErrorHelper,
+    FunctionId::ConstructInternalAggregateErrorHelper,
+    FunctionId::CheckProxyGetSetTrapResult,
+    FunctionId::CheckProxyHasTrapResult,
+    FunctionId::CheckProxyDeleteTrapResult,
+    FunctionId::GetPropertyWithReceiver,
+    FunctionId::IsJSProxy,
+    FunctionId::JSProxyGetHandler,
+    FunctionId::JSProxyGetTarget,
+    FunctionId::SetPropertyWithReceiver,
+    FunctionId::RegExpBuildIndices,
+    FunctionId::RegExpGrowRegExpMatchInfo,
+    FunctionId::RegExpExecMultiple,
+    FunctionId::RegExpInitializeAndCompile,
+    FunctionId::RegExpMatchGlobalAtom,
+    FunctionId::RegExpReplaceRT,
+    FunctionId::RegExpSplit,
+    FunctionId::RegExpStringFromFlags,
+    FunctionId::StringReplaceNonGlobalRegExpWithFunction,
+    FunctionId::StringSplit,
+    FunctionId::RegExpExec,
+    FunctionId::RegExpExperimentalOneshotExec,
+    FunctionId::ThrowConstAssignError,
+    FunctionId::ThrowUsingAssignError,
+    FunctionId::ThrowAwaitUsingAssignError,
+    FunctionId::DeclareEvalFunction,
+    FunctionId::DeclareEvalVar,
+    FunctionId::DeclareGlobals,
+    FunctionId::DeclareModuleExports,
+    FunctionId::DeleteLookupSlot,
+    FunctionId::LoadLookupSlot,
+    FunctionId::LoadLookupSlotInsideTypeof,
+    FunctionId::LoadLookupSlotForCall_Baseline,
+    FunctionId::NewClosure,
+    FunctionId::NewFunctionContext,
+    FunctionId::NewRestParameter,
+    FunctionId::NewSloppyArguments,
+    FunctionId::NewStrictArguments,
+    FunctionId::PushBlockContext,
+    FunctionId::PushCatchContext,
+    FunctionId::PushWithContext,
+    FunctionId::StoreGlobalNoHoleCheckForReplLetOrConst,
+    FunctionId::StoreLookupSlot_Sloppy,
+    FunctionId::StoreLookupSlot_SloppyHoisting,
+    FunctionId::StoreLookupSlot_Strict,
+    FunctionId::ShadowRealmWrappedFunctionCreate,
+    FunctionId::ShadowRealmImportValue,
+    FunctionId::ShadowRealmThrow,
+    FunctionId::FlattenString,
+    FunctionId::GetSubstitution,
+    FunctionId::InternalizeString,
+    FunctionId::StringAdd,
+    FunctionId::StringAdd_LhsIsStringConstant_Internalize,
+    FunctionId::StringAdd_RhsIsStringConstant_Internalize,
+    FunctionId::StringBuilderConcat,
+    FunctionId::StringCharCodeAt,
+    FunctionId::StringCodePointAt,
+    FunctionId::StringCompare,
+    FunctionId::StringEqual,
+    FunctionId::StringEscapeQuotes,
+    FunctionId::StringGreaterThan,
+    FunctionId::StringGreaterThanOrEqual,
+    FunctionId::StringIsWellFormed,
+    FunctionId::StringLastIndexOf,
+    FunctionId::StringLessThan,
+    FunctionId::StringLessThanOrEqual,
+    FunctionId::StringMaxLength,
+    FunctionId::StringReplaceOneCharWithString,
+    FunctionId::StringSubstring,
+    FunctionId::StringToArray,
+    FunctionId::StringToWellFormed,
+    FunctionId::CreatePrivateNameSymbol,
+    FunctionId::CreatePrivateBrandSymbol,
+    FunctionId::CreatePrivateSymbol,
+    FunctionId::SymbolDescriptiveString,
+    FunctionId::SymbolIsPrivate,
+    FunctionId::Abort,
+    FunctionId::AbortCSADcheck,
+    FunctionId::AbortJS,
+    FunctionId::ActiveTierIsIgnition,
+    FunctionId::ActiveTierIsSparkplug,
+    FunctionId::ActiveTierIsMaglev,
+    FunctionId::ActiveTierIsTurbofan,
+    FunctionId::AllocateHeapNumberWithValue,
+    FunctionId::ArrayBufferDetachForceWasm,
+    FunctionId::ArrayIteratorProtector,
+    FunctionId::ArraySpeciesProtector,
+    FunctionId::AssertNotPeeled,
+    FunctionId::AssertPeeled,
+    FunctionId::BaselineOsr,
+    FunctionId::BenchMaglev,
+    FunctionId::BenchTurbofan,
+    FunctionId::BigIntMaxBits,
+    FunctionId::BlockAt,
+    FunctionId::VerifyGetJSBuiltinState,
+    FunctionId::ClearFunctionFeedback,
+    FunctionId::ClearMegamorphicStubCache,
+    FunctionId::CompileBaseline,
+    FunctionId::CompleteInobjectSlackTracking,
+    FunctionId::ConstructConsString,
+    FunctionId::ConstructDouble,
+    FunctionId::ConstructInternalizedString,
+    FunctionId::ConstructSlicedString,
+    FunctionId::ConstructThinString,
+    FunctionId::ConsumeCodeCache,
+    FunctionId::CurrentFrameIsTurbofan,
+    FunctionId::DebugPrint,
+    FunctionId::DebugPrintCppHeapPointerTable,
+    FunctionId::DebugPrintCppHeapPointerTableFilterTag,
+    FunctionId::DebugPrintExternalPointerTable,
+    FunctionId::DebugPrintExternalPointerTableFilterTag,
+    FunctionId::DebugPrintGeneric,
+    FunctionId::DebugPrintFloat,
+    FunctionId::DebugPrintPtr,
+    FunctionId::DebugPrintWord,
+    FunctionId::DebugTrace,
+    FunctionId::DebugTraceMinimal,
+    FunctionId::DeoptimizeFunction,
+    FunctionId::DisableEagerInlining,
+    FunctionId::DisableOptimizationFinalization,
+    FunctionId::DisallowCodegenFromStrings,
+    FunctionId::DisassembleFunction,
+    FunctionId::EnableCodeLoggingForTesting,
+    FunctionId::EnsureFeedbackVectorForFunction,
+    FunctionId::FinalizeOptimization,
+    FunctionId::ForceFlush,
+    FunctionId::MajorGCForCompilerTesting,
+    FunctionId::GetAbstractModuleSource,
+    FunctionId::GetBytecode,
+    FunctionId::ExhaustInterruptBudget,
+    FunctionId::GetCallable,
+    FunctionId::GetCodeCache,
+    FunctionId::GetFeedback,
+    FunctionId::GetFunctionForCurrentFrame,
+    FunctionId::GetInitializerFunction,
+    FunctionId::GetOptimizationStatus,
+    FunctionId::GetUndetectable,
+    FunctionId::GetWeakCollectionSize,
+    FunctionId::GlobalPrint,
+    FunctionId::HasCowElements,
+    FunctionId::HasDictionaryElements,
+    FunctionId::HasDoubleElements,
+    FunctionId::HasElementsInALargeObjectSpace,
+    FunctionId::HasFastElements,
+    FunctionId::HasFastProperties,
+    FunctionId::HasFixedBigInt64Elements,
+    FunctionId::HasFixedBigUint64Elements,
+    FunctionId::HasFixedFloat16Elements,
+    FunctionId::HasFixedFloat32Elements,
+    FunctionId::HasFixedFloat64Elements,
+    FunctionId::HasFixedInt16Elements,
+    FunctionId::HasFixedInt32Elements,
+    FunctionId::HasFixedInt8Elements,
+    FunctionId::HasFixedUint16Elements,
+    FunctionId::HasFixedUint32Elements,
+    FunctionId::HasFixedUint8ClampedElements,
+    FunctionId::HasFixedUint8Elements,
+    FunctionId::HasHoleyElements,
+    FunctionId::HasObjectElements,
+    FunctionId::HasPackedElements,
+    FunctionId::HasSloppyArgumentsElements,
+    FunctionId::HasSmiElements,
+    FunctionId::HasSmiOrObjectElements,
+    FunctionId::HaveSameMap,
+    FunctionId::HeapObjectVerify,
+    FunctionId::ICsAreEnabled,
+    FunctionId::InLargeObjectSpace,
+    FunctionId::InstallBytecode,
+    FunctionId::InYoungGeneration,
+    FunctionId::Is64Bit,
+    FunctionId::IsAtomicsWaitAllowed,
+    FunctionId::IsBeingInterpreted,
+    FunctionId::IsConcatSpreadableProtector,
+    FunctionId::IsConcurrentRecompilationSupported,
+    FunctionId::IsDictPropertyConstTrackingEnabled,
+    FunctionId::IsEfficiencyModeEnabled,
+    FunctionId::IsInPlaceInternalizableString,
+    FunctionId::IsInternalizedString,
+    FunctionId::StringToCString,
+    FunctionId::StringUtf8Value,
+    FunctionId::IsUndefinedDoubleEnabled,
+    FunctionId::IsMaglevEnabled,
+    FunctionId::IsSameHeapObject,
+    FunctionId::IsSharedString,
+    FunctionId::IsInWritableSharedSpace,
+    FunctionId::IsSparkplugEnabled,
+    FunctionId::IsTurbofanEnabled,
+    FunctionId::IsWasmTieringPredictable,
+    FunctionId::MapIteratorProtector,
+    FunctionId::NeverOptimizeFunction,
+    FunctionId::NewRegExpWithBacktrackLimit,
+    FunctionId::NoElementsProtector,
+    FunctionId::NotifyContextDisposed,
+    FunctionId::SetPriorityBestEffort,
+    FunctionId::SetPriorityUserVisible,
+    FunctionId::SetPriorityUserBlocking,
+    FunctionId::OptimizeMaglevOnNextCall,
+    FunctionId::OptimizeFunctionOnNextCall,
+    FunctionId::OptimizeOsr,
+    FunctionId::PrepareFunctionForOptimization,
+    FunctionId::PrintWithNameForAssert,
+    FunctionId::PromiseSpeciesProtector,
+    FunctionId::RegExpSpeciesProtector,
+    FunctionId::RegexpHasBytecode,
+    FunctionId::RegexpHasNativeCode,
+    FunctionId::RegexpIsUnmodified,
+    FunctionId::RegexpQuickCheckRejects,
+    FunctionId::RegexpTypeTag,
+    FunctionId::Resume,
+    FunctionId::RunningInSimulator,
+    FunctionId::RuntimeEvaluateREPL,
+    FunctionId::ScheduleGCInStackCheck,
+    FunctionId::SerializeDeserializeNow,
+    FunctionId::SetAllocationTimeout,
+    FunctionId::SetDispatchTableGCInterval,
+    FunctionId::SetBatterySaverMode,
+    FunctionId::SetForceSlowPath,
+    FunctionId::SetIteratorProtector,
+    FunctionId::SharedGC,
+    FunctionId::ShareObject,
+    FunctionId::SimulateNewspaceFull,
+    FunctionId::StringIsFlat,
+    FunctionId::StringIsOneByteRepresentation,
+    FunctionId::StringIteratorProtector,
+    FunctionId::StringWrapperToPrimitiveProtector,
+    FunctionId::SystemBreak,
+    FunctionId::TakeHeapSnapshot,
+    FunctionId::TraceEnter,
+    FunctionId::TraceExit,
+    FunctionId::TurbofanStaticAssert,
+    FunctionId::AssertEscapeAnalysisElided,
+    FunctionId::TypedArraySpeciesProtector,
+    FunctionId::WaitForBackgroundOptimization,
+    FunctionId::WaitUntilBlocked,
+    FunctionId::DeoptimizeNow,
+    FunctionId::LeakHole,
+    FunctionId::GetHoleNaNLower,
+    FunctionId::GetHoleNaNUpper,
+    FunctionId::GetHoleNaN,
+    FunctionId::GetUndefinedNaN,
+    FunctionId::ArrayBufferDetach,
+    FunctionId::ArrayBufferSetDetachKey,
+    FunctionId::GrowableSharedArrayBufferByteLength,
+    FunctionId::TypedArrayCopyElements,
+    FunctionId::TypedArrayGetBuffer,
+    FunctionId::TypedArraySet,
+    FunctionId::TypedArraySortFast,
+    FunctionId::ThrowWasmJSPISuspendError,
+    FunctionId::ThrowWasmFXSuspendError,
+    FunctionId::ThrowWasmError,
+    FunctionId::ThrowWasmStackOverflow,
+    FunctionId::WasmI32AtomicWait,
+    FunctionId::WasmI64AtomicWait,
+    FunctionId::WasmManagedObjectWait32,
+    FunctionId::WasmManagedObjectWait64,
+    FunctionId::WasmManagedObjectWaitRef,
+    FunctionId::WasmWaitqueueNew,
+    FunctionId::WasmMemoryGrow,
+    FunctionId::WasmStackGuard,
+    FunctionId::WasmStackGuardLoop,
+    FunctionId::WasmThrow,
+    FunctionId::WasmReThrow,
+    FunctionId::WasmThrowJSTypeError,
+    FunctionId::WasmThrowTypeError,
+    FunctionId::WasmThrowRangeError,
+    FunctionId::WasmThrowDataViewTypeError,
+    FunctionId::WasmThrowDataViewDetachedError,
+    FunctionId::WasmRefFunc,
+    FunctionId::WasmInternalFunctionCreateExternal,
+    FunctionId::WasmFunctionTableGet,
+    FunctionId::WasmFunctionTableSet,
+    FunctionId::WasmTableInit,
+    FunctionId::WasmTableCopy,
+    FunctionId::WasmTableGrow,
+    FunctionId::WasmTableFill,
+    FunctionId::WasmJSToWasmObject,
+    FunctionId::WasmWasmToJSObject,
+    FunctionId::WasmExternConvertAny,
+    FunctionId::WasmCompileLazy,
+    FunctionId::WasmAllocateFeedbackVector,
+    FunctionId::WasmLiftoffDeoptFinish,
+    FunctionId::TierUpJSToWasmWrapper,
+    FunctionId::IsWasmExternalFunction,
+    FunctionId::TierUpWasmToJSWrapper,
+    FunctionId::WasmTriggerTierUp,
+    FunctionId::WasmDebugBreak,
+    FunctionId::WasmAllocateDescriptorStruct,
+    FunctionId::WasmArrayCopy,
+    FunctionId::WasmArrayNewSegment,
+    FunctionId::WasmArrayInitSegment,
+    FunctionId::WasmAllocateSuspender,
+    FunctionId::WasmSuspended,
+    FunctionId::WasmAllocateContinuation,
+    FunctionId::ClearWasmSuspenderResumeField,
+    FunctionId::WasmCastToSpecialPrimitiveArray,
+    FunctionId::WasmStringAdd_NoMapCheck_Shared,
+    FunctionId::WasmStringNewSegmentWtf8,
+    FunctionId::WasmStringNewWtf8,
+    FunctionId::WasmStringNewWtf8Array,
+    FunctionId::WasmStringNewWtf16,
+    FunctionId::WasmStringNewWtf16Array,
+    FunctionId::WasmStringConst,
+    FunctionId::WasmStringMeasureUtf8,
+    FunctionId::WasmStringMeasureWtf8,
+    FunctionId::WasmStringEncodeWtf8,
+    FunctionId::WasmStringEncodeWtf16,
+    FunctionId::WasmStringEncodeWtf8Array,
+    FunctionId::WasmStringToUtf8Array,
+    FunctionId::WasmStringAsWtf8,
+    FunctionId::WasmStringViewWtf8Encode,
+    FunctionId::WasmStringViewWtf8Slice,
+    FunctionId::WasmStringFromCodePoint,
+    FunctionId::WasmStringHash,
+    FunctionId::WasmSubstring,
+    FunctionId::WasmSubstringShared,
+    FunctionId::WasmConfigureAllPrototypes,
+    FunctionId::WasmConfigureAllPrototypesOpt,
+    FunctionId::DebugCollectWasmCoverage,
+    FunctionId::WasmTypeAssertionFailed,
+    FunctionId::BuildRefTypeBitfield,
+    FunctionId::CheckIsOnCentralStack,
+    FunctionId::CountUnoptimizedWasmToJSWrapper,
+    FunctionId::DisallowWasmCodegen,
+    FunctionId::EstimateCurrentMemoryConsumption,
+    FunctionId::FlushLiftoffCode,
+    FunctionId::FreezeWasmLazyCompilation,
+    FunctionId::GenerateWasmCompilationHints,
+    FunctionId::GetWasmExceptionTagId,
+    FunctionId::GetWasmExceptionValues,
+    FunctionId::GetWasmRecoveredTrapCount,
+    FunctionId::HasUnoptimizedWasmToJSWrapper,
+    FunctionId::IsLiftoffFunction,
+    FunctionId::IsTurboFanFunction,
+    FunctionId::IsUncompiledWasmFunction,
+    FunctionId::IsWasmCode,
+    FunctionId::IsWasmDebugFunction,
+    FunctionId::IsWasmPartialOOBWriteNoop,
+    FunctionId::IsWasmTrapHandlerEnabled,
+    FunctionId::SetWasmCompileControls,
+    FunctionId::SetWasmInstantiateControls,
+    FunctionId::WasmArray,
+    FunctionId::WasmCompiledExportWrappersCount,
+    FunctionId::WasmDeoptsExecutedCount,
+    FunctionId::WasmDeoptsExecutedForFunction,
+    FunctionId::WasmEnterDebugging,
+    FunctionId::WasmGenerateRandomModule,
+    FunctionId::WasmGetNumberOfInstances,
+    FunctionId::WasmLeaveDebugging,
+    FunctionId::WasmNumCodeSpaces,
+    FunctionId::WasmStruct,
+    FunctionId::WasmSwitchToTheCentralStackCount,
+    FunctionId::WasmTierUpFunction,
+    FunctionId::WasmTraceEnter,
+    FunctionId::WasmTraceExit,
+    FunctionId::WasmTraceMemory,
+    FunctionId::WasmTriggerCodeGC,
+    FunctionId::WasmTraceGlobal,
+    FunctionId::WasmTriggerTierUpForTesting,
+    FunctionId::JSFinalizationRegistryRegisterWeakCellWithUnregisterToken,
+    FunctionId::JSWeakRefAddToKeptObjects,
 ]);
 
 impl ExternalReferenceTable {
-    pub unsafe fn AddStubCache(this: *mut Self, isolate: *mut Isolate, index: *mut i32) {
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Self::kSizeIsolateIndependent
-                + Self::kExternalReferenceCountIsolateDependent
-                + Self::kIsolateFieldReferenceCount,
-            *index,
+    pub unsafe fn copy_isolate_independent_references(
+        this: *mut Self,
+        index: *mut i32,
+        shared_external_references: span<usize>,
+    ) {
+        check_eq!(0, *index, c"0 == *index");
+        copy::<*mut usize, *mut usize, *mut usize>(
+            shared_external_references.data(),
+            shared_external_references.data().offset(Self::SIZE_ISOLATE_INDEPENDENT as isize),
+            &raw mut (*this).ref_addr as *mut usize,
         );
-        rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount == *index");
+        *index = (*index).wrapping_add(Self::SIZE_ISOLATE_INDEPENDENT);
+    }
+
+    pub unsafe fn add_isolate_fields(this: *mut Self, isolate: *mut Isolate, index: *mut i32) {
+        check_eq!(
+            Self::SIZE_ISOLATE_INDEPENDENT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT,
+            *index,
+            c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent == *index"
+        );
+        for i in 0..NUM_ISOLATE_FIELD_IDS as i32 {
+            let field_id = IsolateFieldId::isolate_field_id(i as u8);
+            Self::add(this, IsolateData::get_address(Isolate::isolate_data_mut(isolate), field_id), index);
+        }
+        check_eq!(Self::SIZE_ISOLATE_INDEPENDENT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT + Self::ISOLATE_FIELD_REFERENCE_COUNT, *index, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount == *index");
+    }
+
+    pub unsafe fn add_accessors(index: *mut i32, shared_external_references: span<usize>) {
+        check_eq!(Self::SPECIAL_REFERENCE_COUNT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT + crate::builtin_definitions::CPP_COUNT + Self::RUNTIME_REFERENCE_COUNT, *index, c"kSpecialReferenceCount + kExternalReferenceCountIsolateIndependent + kBuiltinsReferenceCount + kRuntimeReferenceCount == *index");
+        for addr in rt::values_in(ADD_ACCESSORS_ACCESSORS.p()) {
+            Self::add_isolate_independent(addr, index, shared_external_references);
+        }
+        check_eq!(Self::SPECIAL_REFERENCE_COUNT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT + crate::builtin_definitions::CPP_COUNT + Self::RUNTIME_REFERENCE_COUNT + Self::ACCESSOR_REFERENCE_COUNT, *index, c"kSpecialReferenceCount + kExternalReferenceCountIsolateIndependent + kBuiltinsReferenceCount + kRuntimeReferenceCount + kAccessorReferenceCount == *index");
+    }
+}
+
+pub static ADD_ACCESSORS_ACCESSORS: rt::ConstWords<[usize; 20], 20> = rt::ConstWords::new([
+    rt::word(Accessors::arguments_iterator_getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::array_length_getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::bound_function_length_getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::bound_function_name_getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::function_name_getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::function_length_getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::function_prototype_getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::module_namespace_entry_getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::string_length_getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::value_unavailable_getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::wrapped_function_length_getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::wrapped_function_name_getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::instantiate_lazy_closure_getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>)),
+    rt::word(Accessors::array_length_setter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>)),
+    rt::word(
+        Accessors::function_prototype_setter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>),
+    ),
+    rt::word(
+        Accessors::module_namespace_entry_setter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>),
+    ),
+    rt::word(
+        Accessors::reconfigure_to_data_property_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>),
+    ),
+    rt::word(
+        Accessors::value_unavailable_setter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>),
+    ),
+    rt::word(Accessors::error_stack_getter as unsafe fn(*const FunctionCallbackInfo<Value>)),
+    rt::word(Accessors::error_stack_setter as unsafe fn(*const FunctionCallbackInfo<Value>)),
+]);
+
+impl ExternalReferenceTable {
+    pub unsafe fn add_stub_cache(this: *mut Self, isolate: *mut Isolate, index: *mut i32) {
+        check_eq!(Self::SIZE_ISOLATE_INDEPENDENT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT + Self::ISOLATE_FIELD_REFERENCE_COUNT, *index, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount == *index");
         // Stub cache tables
-        let mut stub_caches = __Cr_array_b7f31::<*mut StubCache, 4> {
-            __elems_: [
+        let mut stub_caches = array::<*mut StubCache, 4> {
+            __elems: [
                 Isolate::load_stub_cache(isolate),
                 Isolate::store_stub_cache(isolate),
                 Isolate::define_own_stub_cache(isolate),
@@ -3746,156 +3789,65 @@ impl ExternalReferenceTable {
             ],
         };
         for stub_cache in rt::values(
-            __Cr_array_b7f31::<*mut StubCache, 4>::begin(&raw mut stub_caches).__i_,
-            __Cr_array_b7f31::<*mut StubCache, 4>::end(&raw mut stub_caches).__i_,
+            array::<*mut StubCache, 4>::begin(&raw mut stub_caches).__i,
+            array::<*mut StubCache, 4>::end(&raw mut stub_caches).__i,
         ) {
-            Self::Add(this, StubCache::key_reference(stub_cache, StubCache::kPrimary).address(), index);
-            Self::Add(this, StubCache::value_reference(stub_cache, StubCache::kPrimary).address(), index);
-            Self::Add(this, StubCache::map_reference(stub_cache, StubCache::kPrimary).address(), index);
-            Self::Add(this, StubCache::key_reference(stub_cache, StubCache::kSecondary).address(), index);
-            Self::Add(this, StubCache::value_reference(stub_cache, StubCache::kSecondary).address(), index);
-            Self::Add(this, StubCache::map_reference(stub_cache, StubCache::kSecondary).address(), index);
+            Self::add(this, StubCache::key_reference(stub_cache, StubCacheTable::Primary).address(), index);
+            Self::add(this, StubCache::value_reference(stub_cache, StubCacheTable::Primary).address(), index);
+            Self::add(this, StubCache::map_reference(stub_cache, StubCacheTable::Primary).address(), index);
+            Self::add(this, StubCache::key_reference(stub_cache, StubCacheTable::Secondary).address(), index);
+            Self::add(this, StubCache::value_reference(stub_cache, StubCacheTable::Secondary).address(), index);
+            Self::add(this, StubCache::map_reference(stub_cache, StubCacheTable::Secondary).address(), index);
         }
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Self::kSizeIsolateIndependent
-                + Self::kExternalReferenceCountIsolateDependent
-                + Self::kIsolateFieldReferenceCount
-                + Self::kStubCacheReferenceCount,
-            *index,
-        );
-        rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount + kStubCacheReferenceCount == *index");
+        check_eq!(Self::SIZE_ISOLATE_INDEPENDENT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT + Self::ISOLATE_FIELD_REFERENCE_COUNT + Self::STUB_CACHE_REFERENCE_COUNT, *index, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount + kStubCacheReferenceCount == *index");
     }
 
-    pub unsafe fn GetStatsCounterAddress(this: *mut Self, counter: *mut StatsCounter) -> usize {
-        if !StatsCounter::Enabled(counter) {
-            return &raw mut (*this).dummy_stats_counter_ as usize;
+    pub unsafe fn get_stats_counter_address(this: *mut Self, counter: *mut StatsCounter) -> usize {
+        if !StatsCounter::enabled(counter) {
+            return &raw mut (*this).dummy_stats_counter as usize;
         }
-        let address = StatsCounter::GetInternalPointer(counter);
-        const { assert!(size_of::<*mut atomic_i32>() == size_of::<usize>()) };
+        let address = StatsCounter::get_internal_pointer(counter);
+        const { assert!(size_of::<*mut AtomicI32>() == size_of::<usize>()) };
         address as usize
     }
 
-    pub unsafe fn AddNativeCodeStatsCounters(this: *mut Self, isolate: *mut Isolate, index: *mut i32) {
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Self::kSizeIsolateIndependent
-                + Self::kExternalReferenceCountIsolateDependent
-                + Self::kIsolateFieldReferenceCount
-                + Self::kStubCacheReferenceCount,
-            *index,
-        );
-        rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount + kStubCacheReferenceCount == *index");
+    pub unsafe fn add_native_code_stats_counters(this: *mut Self, isolate: *mut Isolate, index: *mut i32) {
+        check_eq!(Self::SIZE_ISOLATE_INDEPENDENT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT + Self::ISOLATE_FIELD_REFERENCE_COUNT + Self::STUB_CACHE_REFERENCE_COUNT, *index, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount + kStubCacheReferenceCount == *index");
         let counters = Isolate::counters(isolate);
-        Self::Add(this, Self::GetStatsCounterAddress(this, Counters::write_barriers(counters)), index);
-        Self::Add(this, Self::GetStatsCounterAddress(this, Counters::regexp_entry_native(counters)), index);
-        Self::Add(this, Self::GetStatsCounterAddress(this, Counters::megamorphic_stub_cache_probes(counters)), index);
-        Self::Add(this, Self::GetStatsCounterAddress(this, Counters::megamorphic_stub_cache_misses(counters)), index);
-        Self::Add(this, Self::GetStatsCounterAddress(this, Counters::number_string_cache_smi_probes(counters)), index);
-        Self::Add(this, Self::GetStatsCounterAddress(this, Counters::number_string_cache_smi_misses(counters)), index);
-        Self::Add(
+        Self::add(this, Self::get_stats_counter_address(this, Counters::write_barriers(counters)), index);
+        Self::add(this, Self::get_stats_counter_address(this, Counters::regexp_entry_native(counters)), index);
+        Self::add(
             this,
-            Self::GetStatsCounterAddress(this, Counters::number_string_cache_double_probes(counters)),
+            Self::get_stats_counter_address(this, Counters::megamorphic_stub_cache_probes(counters)),
             index,
         );
-        Self::Add(
+        Self::add(
             this,
-            Self::GetStatsCounterAddress(this, Counters::number_string_cache_double_misses(counters)),
+            Self::get_stats_counter_address(this, Counters::megamorphic_stub_cache_misses(counters)),
             index,
         );
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            Self::kSizeIsolateIndependent
-                + Self::kExternalReferenceCountIsolateDependent
-                + Self::kIsolateFieldReferenceCount
-                + Self::kStubCacheReferenceCount
-                + Self::kStatsCountersReferenceCount,
-            *index,
+        Self::add(
+            this,
+            Self::get_stats_counter_address(this, Counters::number_string_cache_smi_probes(counters)),
+            index,
         );
-        rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount + kStubCacheReferenceCount + kStatsCountersReferenceCount == *index");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(Self::kSize, *index);
-        rt::check!(_cmp, V8_Fatal, c"kSize == *index");
+        Self::add(
+            this,
+            Self::get_stats_counter_address(this, Counters::number_string_cache_smi_misses(counters)),
+            index,
+        );
+        Self::add(
+            this,
+            Self::get_stats_counter_address(this, Counters::number_string_cache_double_probes(counters)),
+            index,
+        );
+        Self::add(
+            this,
+            Self::get_stats_counter_address(this, Counters::number_string_cache_double_misses(counters)),
+            index,
+        );
+        check_eq!(Self::SIZE_ISOLATE_INDEPENDENT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT + Self::ISOLATE_FIELD_REFERENCE_COUNT + Self::STUB_CACHE_REFERENCE_COUNT + Self::STATS_COUNTERS_REFERENCE_COUNT, *index, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount + kStubCacheReferenceCount + kStatsCountersReferenceCount == *index");
+        let _cmp = cmp_eq_impl_i32(Self::SIZE, *index);
+        rt::check!(_cmp, v8_fatal, c"kSize == *index");
     }
 }
-
-/// ExternalReferenceTable is a helper class that defines the relationship
-/// between external references and their encodings. It is used to build
-/// hashmaps in ExternalReferenceEncoder and ExternalReferenceDecoder.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExternalReferenceTable {
-    pub ref_addr_: [usize; ExternalReferenceTable::kSize as usize],
-    pub is_initialized_: ExternalReferenceTable_InitializationState,
-    /// Redirect disabled stats counters to this field. This is done to make sure
-    /// we can have a snapshot that includes native counters even when the embedder
-    /// isn't collecting them.
-    /// This field is uint32_t since the MacroAssembler and CodeStubAssembler
-    /// accesses this field as a uint32_t.
-    pub dummy_stats_counter_: u32,
-}
-const _: () = assert!(size_of::<usize>() == ExternalReferenceTable::kEntrySize as usize);
-
-impl ExternalReferenceTable {
-    /// For the nullptr ref, see the constructor.
-    pub const kSpecialReferenceCount: i32 = 1;
-
-    pub const kExternalReferenceCountIsolateIndependent: i32 =
-        ExternalReference::kExternalReferenceCountIsolateIndependent;
-
-    pub const kExternalReferenceCountIsolateDependent: i32 = ExternalReference::kExternalReferenceCountIsolateDependent;
-
-    /// Don't count dupe kInline... functions.
-    pub const kRuntimeReferenceCount: i32 = Runtime::kNumFunctions - Runtime::kNumInlineFunctions;
-
-    pub const kIsolateFieldReferenceCount: i32 = kNumIsolateFieldIds as i32;
-
-    pub const kAccessorReferenceCount: i32 = Accessors::kAccessorInfoCount
-        + Accessors::kAccessorGetterCount
-        + Accessors::kAccessorSetterCount
-        + Accessors::kAccessorCallbackCount;
-
-    /// The number of stub cache external references, see AddStubCache.
-    /// 4 stub caches
-    pub const kStubCacheReferenceCount: i32 = 6 * 4;
-
-    pub const kStatsCountersReferenceCount: i32 = 8;
-
-    pub const kSizeIsolateIndependent: i32 = Self::kSpecialReferenceCount
-        + Self::kExternalReferenceCountIsolateIndependent
-        + crate::builtin_definitions::CPP_COUNT
-        + Self::kRuntimeReferenceCount
-        + Self::kAccessorReferenceCount;
-
-    pub const kSize: i32 = Self::kSizeIsolateIndependent
-        + Self::kExternalReferenceCountIsolateDependent
-        + Self::kIsolateFieldReferenceCount
-        + Self::kStubCacheReferenceCount
-        + Self::kStatsCountersReferenceCount;
-
-    pub const kEntrySize: u32 = kSystemPointerSize as u32;
-
-    pub const kSizeInBytes: u32 = Self::kSize as u32 * Self::kEntrySize + (2 * kUInt32Size) as u32;
-
-    #[inline]
-    pub unsafe fn address(this: *const Self, i: u32) -> usize {
-        *(&raw const (*this).ref_addr_ as *const usize).offset(i as isize)
-    }
-
-    #[inline]
-    pub unsafe fn OffsetOfEntry(i: u32) -> u32 {
-        // Used in CodeAssembler::LookupExternalReference.
-        i.wrapping_mul(Self::kEntrySize)
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).is_initialized_ = Self::kUninitialized;
-        (*this).dummy_stats_counter_ = 0;
-    }
-}
-
-pub type ExternalReferenceTable_InitializationState = u32;
-impl ExternalReferenceTable {
-    pub const kUninitialized: ExternalReferenceTable_InitializationState = 0;
-    pub const kInitializedIsolateIndependent: ExternalReferenceTable_InitializationState = 1;
-    pub const kInitialized: ExternalReferenceTable_InitializationState = 2;
-}
-
-const _: () = assert!(ExternalReferenceTable::kSizeInBytes as usize == size_of::<ExternalReferenceTable>());

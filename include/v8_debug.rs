@@ -4,6 +4,7 @@
 //
 // From include/v8-debug.h
 
+use crate::experimental::redline::fast::scope::New;
 use crate::include::v8_context::Context;
 use crate::include::v8_function::Function;
 use crate::include::v8_local_handle::Local;
@@ -20,23 +21,23 @@ pub struct StackFrame {
 impl StackFrame {
     /// *
     /// Returns the number, 1-based, of the line for the associate function call.
-    /// This method will return Message::kNoLineNumberInfo if it is unable to
-    /// retrieve the line number, or if kLineNumber was not passed as an option
+    /// This method will return Message::NO_LINE_NUMBER_INFO if it is unable to
+    /// retrieve the line number, or if LINE_NUMBER was not passed as an option
     /// when capturing the StackTrace.
     #[inline]
-    pub unsafe fn GetLineNumber(this: *const Self) -> i32 {
-        Location::GetLineNumber(&mut Self::GetLocation(this)).wrapping_add(1)
+    pub unsafe fn get_line_number(this: *const Self) -> i32 {
+        Location::get_line_number(&mut Self::get_location(this)).wrapping_add(1)
     }
 
     /// *
     /// Returns the 1-based column offset on the line for the associated function
     /// call.
-    /// This method will return Message::kNoColumnInfo if it is unable to retrieve
-    /// the column number, or if kColumnOffset was not passed as an option when
+    /// This method will return Message::NO_COLUMN_INFO if it is unable to retrieve
+    /// the column number, or if COLUMN_OFFSET was not passed as an option when
     /// capturing the StackTrace.
     #[inline]
-    pub unsafe fn GetColumn(this: *const Self) -> i32 {
-        Location::GetColumnNumber(&mut Self::GetLocation(this)).wrapping_add(1)
+    pub unsafe fn get_column(this: *const Self) -> i32 {
+        Location::get_column_number(&mut Self::get_location(this)).wrapping_add(1)
     }
 }
 
@@ -55,44 +56,54 @@ pub struct StackTrace {
 /// StackFrame when grabbing the current stack trace.
 /// Note: these options are deprecated and we always collect all available
 /// information (kDetailed).
-pub type StackTrace_StackTraceOptions = u32;
+pub type StackTraceOptions = u32;
 impl StackTrace {
-    pub const kLineNumber: StackTrace_StackTraceOptions = 1;
-    pub const kColumnOffset: StackTrace_StackTraceOptions = (1 << 1) | Self::kLineNumber;
-    pub const kScriptName: StackTrace_StackTraceOptions = 1 << 2;
-    pub const kFunctionName: StackTrace_StackTraceOptions = 1 << 3;
-    pub const kIsEval: StackTrace_StackTraceOptions = 1 << 4;
-    pub const kIsConstructor: StackTrace_StackTraceOptions = 1 << 5;
-    pub const kScriptNameOrSourceURL: StackTrace_StackTraceOptions = 1 << 6;
-    pub const kScriptId: StackTrace_StackTraceOptions = 1 << 7;
-    pub const kExposeFramesAcrossSecurityOrigins: StackTrace_StackTraceOptions = 1 << 8;
-    pub const kOverview: StackTrace_StackTraceOptions =
-        Self::kLineNumber | Self::kColumnOffset | Self::kScriptName | Self::kFunctionName;
-    pub const kDetailed: StackTrace_StackTraceOptions =
-        Self::kOverview | Self::kIsEval | Self::kIsConstructor | Self::kScriptNameOrSourceURL;
+    pub const LINE_NUMBER: StackTraceOptions = 1;
+    pub const COLUMN_OFFSET: StackTraceOptions = (1 << 1) | Self::LINE_NUMBER;
+    pub const SCRIPT_NAME: StackTraceOptions = 1 << 2;
+    pub const FUNCTION_NAME: StackTraceOptions = 1 << 3;
+    pub const IS_EVAL: StackTraceOptions = 1 << 4;
+    pub const IS_CONSTRUCTOR: StackTraceOptions = 1 << 5;
+    pub const SCRIPT_NAME_OR_SOURCE_URL: StackTraceOptions = 1 << 6;
+    pub const SCRIPT_ID: StackTraceOptions = 1 << 7;
+    pub const EXPOSE_FRAMES_ACROSS_SECURITY_ORIGINS: StackTraceOptions = 1 << 8;
+    pub const OVERVIEW: StackTraceOptions =
+        Self::LINE_NUMBER | Self::COLUMN_OFFSET | Self::SCRIPT_NAME | Self::FUNCTION_NAME;
+    pub const DETAILED: StackTraceOptions =
+        Self::OVERVIEW | Self::IS_EVAL | Self::IS_CONSTRUCTOR | Self::SCRIPT_NAME_OR_SOURCE_URL;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StackTrace_ScriptIdAndContext {
+pub struct ScriptIdAndContext {
     pub id: i32,
     pub context: Local<Context>,
 }
 
-impl StackTrace_ScriptIdAndContext {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { id: 0, context: Local::<Context>::new() } }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StackTrace_ScriptData {
+pub struct StackTraceScriptData {
     pub id: i32,
     pub function: Local<Function>,
     pub context: Local<Context>,
 }
 
-impl StackTrace_ScriptData {
+impl ScriptIdAndContext {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { id: 0, context: Local::<Context>::new() } }
+}
+
+impl StackTraceScriptData {
     #[inline]
     pub unsafe fn new() -> Self { Self { id: 0, function: Local::<Function>::new(), context: Local::<Context>::new() } }
+}
+
+impl New for ScriptIdAndContext {
+    #[inline(always)]
+    unsafe fn new() -> Self { ScriptIdAndContext::new() }
+}
+
+impl New for StackTraceScriptData {
+    #[inline(always)]
+    unsafe fn new() -> Self { StackTraceScriptData::new() }
 }

@@ -1,20 +1,22 @@
-// Copyright 2006-2008 the V8 project authors. All rights reserved.
+// Copyright 2011 the V8 project authors. All rights reserved.
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 //
-// From src/handles/handles-inl.h
+// From src/handles/handles.h
 
-use crate::src::handles::handles::Handle;
-use crate::src::objects::casting::internal_Is_T_202_e82f9;
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::objects::Object;
-use crate::src::objects::union::JSAny;
 
-#[inline]
-pub unsafe fn Is_Smi_Object(value: Handle<Object>) -> bool {
-    crate::src::objects::casting::Is_Smi_Object(value.internal_op_deref_const_2e33d())
-}
+impl DirectHandle<Object> {
+    #[inline(always)]
+    pub unsafe fn from_handle_fixed_array_base(handle: Handle<FixedArrayBase>) -> Self {
+        Self { handle: Handle::<Object>::from_handle::<FixedArrayBase>(handle), _of: std::marker::PhantomData }
+    }
 
-#[inline]
-pub unsafe fn Is_Smi_JSAny(value: Handle<JSAny>) -> bool {
-    internal_Is_T_202_e82f9::<JSAny>(value.internal_op_deref_const_fd519())
+    #[inline(always)]
+    pub unsafe fn from_handle_fixed_double_array(handle: Handle<FixedDoubleArray>) -> Self {
+        Self { handle: Handle::<Object>::from_handle::<FixedDoubleArray>(handle), _of: std::marker::PhantomData }
+    }
 }

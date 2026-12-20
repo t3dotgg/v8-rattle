@@ -12,11 +12,11 @@ impl ZoneList<CharacterRange> {
     /// pointer type; moves all elements above i "down". Returns the
     /// removed element.  This function's complexity is linear in the
     /// size of the list.
-    pub unsafe fn internal_Remove_i32_70d5e(this: *mut Self, mut i: i32) -> CharacterRange {
+    pub unsafe fn remove_character_range(this: *mut Self, mut i: i32) -> CharacterRange {
         let element = *Self::at(this, i);
-        (*this).length_ = (*this).length_.wrapping_sub(1);
-        while i < (*this).length_ {
-            *(*this).data_.offset(i as isize) = *(*this).data_.offset((i + 1) as isize);
+        (*this).length = (*this).length.wrapping_sub(1);
+        while i < (*this).length {
+            *(*this).data.offset(i as isize) = *(*this).data.offset((i + 1) as isize);
             i += 1;
         }
         element

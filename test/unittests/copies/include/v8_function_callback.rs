@@ -9,5 +9,5 @@ use crate::include::v8_primitive::Boolean;
 
 impl ReturnValue<Boolean> {
     #[inline(always)]
-    pub unsafe fn SetFalse(this: *mut Self) { Self::SetInternal(this, crate::static_roots::FalseValue as usize); }
+    pub unsafe fn set_false(this: *mut Self) { Self::set_internal(this, crate::static_roots::FalseValue as usize); }
 }

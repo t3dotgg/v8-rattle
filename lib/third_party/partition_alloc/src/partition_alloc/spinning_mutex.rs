@@ -4,7 +4,7 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/spinning_mutex.h
 
-use crate::lib::__atomic::atomic::atomic_i32;
+use crate::lib::atomic::AtomicI32;
 
 /// The behavior of this class depends on platform support:
 /// 1. When platform supports is available:
@@ -19,7 +19,7 @@ use crate::lib::__atomic::atomic::atomic_i32;
 ///   low contention cases.
 /// - base::Lock: Good behavior in case of contention.
 ///
-/// We don't rely on base::Lock which we could make spin (by calling Try() in a
+/// We don't rely on base::Lock which we could make spin (by calling try() in a
 /// loop), as performance is below a custom spinlock as seen on high-level
 /// benchmarks. Instead this implements a simple non-recursive mutex on top of:
 /// - Linux   : futex()
@@ -40,5 +40,5 @@ use crate::lib::__atomic::atomic::atomic_i32;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpinningMutex {
-    pub state_: atomic_i32,
+    pub state: AtomicI32,
 }

@@ -27,96 +27,58 @@
 //
 // From test/unittests/numbers/diy-fp-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_5b21_75b21, make_unique_T_712, unique_ptr_df73};
+use crate::lib::memory::{UniquePtrDiyFpTestMultiplyTest, UniquePtrDiyFpTestSubtractTest, allocator, make_unique};
 use crate::lib::string::basic_string;
-use crate::src::base::logging::{CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
+use crate::src::base::logging::{check_eq, check_eq_3, cmp_eq_impl_i32_usize, v8_fatal};
 use crate::src::base::numbers::diy_fp::DiyFp;
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, get_type_id_test,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DiyFpTest_Subtract_Test {
+pub struct DiyFpTestSubtractTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DiyFpTest_Subtract_Test_vtable {
-    pub destroy: unsafe fn(*mut DiyFpTest_Subtract_Test),
-    pub delete: unsafe fn(*mut DiyFpTest_Subtract_Test),
-    pub SetUp: unsafe fn(*mut DiyFpTest_Subtract_Test),
-    pub TearDown: unsafe fn(*mut DiyFpTest_Subtract_Test),
-    pub TestBody: unsafe fn(*mut DiyFpTest_Subtract_Test),
-    pub Setup: unsafe fn(*mut DiyFpTest_Subtract_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DiyFpTest_Subtract_Test_VTABLE: rt::Const<(rt::VTable<DiyFpTest_Subtract_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: DiyFpTest_Subtract_Test_vtable {
-            destroy: DiyFpTest_Subtract_Test::dtor,
-            delete: |p0| unsafe {
-                DiyFpTest_Subtract_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: DiyFpTest_Subtract_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl DiyFpTest_Subtract_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const DiyFpTest_Subtract_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut diy_fp1 = DiyFp::new_usize(3, 0);
-        let diy_fp2 = DiyFp::new_usize(1, 0);
-        let diff = DiyFp::Minus(diy_fp1, diy_fp2);
-        let _cmp = CmpEQImpl_i32_usize(2, diff.f());
-        rt::check!(_cmp, V8_Fatal, c"2 == diff.f()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, diff.e());
-        rt::check!(_cmp, V8_Fatal, c"0 == diff.e()");
-        DiyFp::Subtract(&raw mut diy_fp1, diy_fp2);
-        let _cmp = CmpEQImpl_i32_usize(2, diy_fp1.f());
-        rt::check!(_cmp, V8_Fatal, c"2 == diy_fp1.f()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, diy_fp1.e());
-        rt::check!(_cmp, V8_Fatal, c"0 == diy_fp1.e()");
+impl DiyFpTestSubtractTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let mut diy_fp1 = DiyFp::with_f(3, 0);
+        let diy_fp2 = DiyFp::with_f(1, 0);
+        let diff = DiyFp::minus(diy_fp1, diy_fp2);
+        let _cmp = cmp_eq_impl_i32_usize(2, diff.f());
+        rt::check!(_cmp, v8_fatal, c"2 == diff.f()");
+        check_eq!(0, diff.e(), c"0 == diff.e()");
+        DiyFp::subtract(&raw mut diy_fp1, diy_fp2);
+        let _cmp = cmp_eq_impl_i32_usize(2, diy_fp1.f());
+        rt::check!(_cmp, v8_fatal, c"2 == diy_fp1.f()");
+        check_eq!(0, diy_fp1.e(), c"0 == diy_fp1.e()");
     }
 }
 
-pub static DiyFpTest_Subtract_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_DiyFpTest_Subtract_Test_test_info_() {
-    *DiyFpTest_Subtract_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_df73);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DiyFpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDiyFpTestSubtractTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"DiyFpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Subtract".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -127,19 +89,19 @@ pub unsafe fn start_DiyFpTest_Subtract_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_Test(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
                 42,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
                 42,
             ),
-            unique_ptr_df73::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DiyFpTest_Subtract_Test>>(TestFactoryImpl::<
-                    DiyFpTest_Subtract_Test,
-                >::internal_new_2524b(
+            UniquePtrDiyFpTestSubtractTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DiyFpTestSubtractTest>>(TestFactoryImplVtable::<
+                    DiyFpTestSubtractTest,
+                >::new_diy_fp_test_subtract_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -147,120 +109,113 @@ pub unsafe fn start_DiyFpTest_Subtract_Test_test_info_() {
     };
 }
 
-impl DiyFpTest_Subtract_Test {
+impl DiyFpTestSubtractTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const DIY_FP_TEST_SUBTRACT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DiyFpTest_Multiply_Test {
-    pub base: Test,
+pub struct DiyFpTestSubtractTestVtable {
+    pub destroy: unsafe fn(*mut DiyFpTestSubtractTest),
+    pub delete: unsafe fn(*mut DiyFpTestSubtractTest),
+    pub set_up: unsafe fn(*mut DiyFpTestSubtractTest),
+    pub tear_down: unsafe fn(*mut DiyFpTestSubtractTest),
+    pub test_body: unsafe fn(*mut DiyFpTestSubtractTest),
+    pub setup: unsafe fn(*mut DiyFpTestSubtractTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DiyFpTest_Multiply_Test_vtable {
-    pub destroy: unsafe fn(*mut DiyFpTest_Multiply_Test),
-    pub delete: unsafe fn(*mut DiyFpTest_Multiply_Test),
-    pub SetUp: unsafe fn(*mut DiyFpTest_Multiply_Test),
-    pub TearDown: unsafe fn(*mut DiyFpTest_Multiply_Test),
-    pub TestBody: unsafe fn(*mut DiyFpTest_Multiply_Test),
-    pub Setup: unsafe fn(*mut DiyFpTest_Multiply_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static DiyFpTest_Multiply_Test_VTABLE: rt::Const<(rt::VTable<DiyFpTest_Multiply_Test_vtable>,)> =
+pub static DIY_FP_TEST_SUBTRACT_TEST_VTABLE: rt::Const<(rt::VTable<DiyFpTestSubtractTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: DiyFpTest_Multiply_Test_vtable {
-            destroy: DiyFpTest_Multiply_Test::dtor,
+        slots: DiyFpTestSubtractTestVtable {
+            destroy: DiyFpTestSubtractTest::destroy,
             delete: |p0| unsafe {
-                DiyFpTest_Multiply_Test::dtor(p0);
+                DiyFpTestSubtractTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: DiyFpTest_Multiply_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: DiyFpTestSubtractTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl DiyFpTest_Multiply_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const DiyFpTest_Multiply_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DiyFpTestMultiplyTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut diy_fp1 = DiyFp::new_usize(3, 0);
-        let mut diy_fp2 = DiyFp::new_usize(2, 0);
-        let mut product = DiyFp::Times(diy_fp1, diy_fp2);
-        let _cmp = CmpEQImpl_i32_usize(0, product.f());
-        rt::check!(_cmp, V8_Fatal, c"0 == product.f()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(64, product.e());
-        rt::check!(_cmp, V8_Fatal, c"64 == product.e()");
-        DiyFp::Multiply(&raw mut diy_fp1, diy_fp2);
-        let _cmp = CmpEQImpl_i32_usize(0, diy_fp1.f());
-        rt::check!(_cmp, V8_Fatal, c"0 == diy_fp1.f()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(64, diy_fp1.e());
-        rt::check!(_cmp, V8_Fatal, c"64 == diy_fp1.e()");
-        diy_fp1 = DiyFp::new_usize(0x8000_0000_0000_0000, 11);
-        diy_fp2 = DiyFp::new_usize(2, 13);
-        product = DiyFp::Times(diy_fp1, diy_fp2);
-        let _cmp = CmpEQImpl_i32_usize(1, product.f());
-        rt::check!(_cmp, V8_Fatal, c"1 == product.f()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(11 + 13 + 64, product.e());
-        rt::check!(_cmp, V8_Fatal, c"11 + 13 + 64 == product.e()");
+impl DiyFpTestMultiplyTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let mut diy_fp1 = DiyFp::with_f(3, 0);
+        let mut diy_fp2 = DiyFp::with_f(2, 0);
+        let mut product = DiyFp::times(diy_fp1, diy_fp2);
+        let _cmp = cmp_eq_impl_i32_usize(0, product.f());
+        rt::check!(_cmp, v8_fatal, c"0 == product.f()");
+        check_eq!(64, product.e(), c"64 == product.e()");
+        DiyFp::multiply(&raw mut diy_fp1, diy_fp2);
+        let _cmp = cmp_eq_impl_i32_usize(0, diy_fp1.f());
+        rt::check!(_cmp, v8_fatal, c"0 == diy_fp1.f()");
+        check_eq!(64, diy_fp1.e(), c"64 == diy_fp1.e()");
+        diy_fp1 = DiyFp::with_f(0x8000_0000_0000_0000, 11);
+        diy_fp2 = DiyFp::with_f(2, 13);
+        product = DiyFp::times(diy_fp1, diy_fp2);
+        let _cmp = cmp_eq_impl_i32_usize(1, product.f());
+        rt::check!(_cmp, v8_fatal, c"1 == product.f()");
+        check_eq!(11 + 13 + 64, product.e(), c"11 + 13 + 64 == product.e()");
         // Test rounding.
-        diy_fp1 = DiyFp::new_usize(0x8000_0000_0000_0001, 11);
-        diy_fp2 = DiyFp::new_usize(1, 13);
-        product = DiyFp::Times(diy_fp1, diy_fp2);
-        let _cmp = CmpEQImpl_i32_usize(1, product.f());
-        rt::check!(_cmp, V8_Fatal, c"1 == product.f()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(11 + 13 + 64, product.e());
-        rt::check!(_cmp, V8_Fatal, c"11 + 13 + 64 == product.e()");
-        diy_fp1 = DiyFp::new_usize(0x7FFF_FFFF_FFFF_FFFF, 11);
-        diy_fp2 = DiyFp::new_usize(1, 13);
-        product = DiyFp::Times(diy_fp1, diy_fp2);
-        let _cmp = CmpEQImpl_i32_usize(0, product.f());
-        rt::check!(_cmp, V8_Fatal, c"0 == product.f()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(11 + 13 + 64, product.e());
-        rt::check!(_cmp, V8_Fatal, c"11 + 13 + 64 == product.e()");
+        diy_fp1 = DiyFp::with_f(0x8000_0000_0000_0001, 11);
+        diy_fp2 = DiyFp::with_f(1, 13);
+        product = DiyFp::times(diy_fp1, diy_fp2);
+        let _cmp = cmp_eq_impl_i32_usize(1, product.f());
+        rt::check!(_cmp, v8_fatal, c"1 == product.f()");
+        check_eq!(11 + 13 + 64, product.e(), c"11 + 13 + 64 == product.e()");
+        diy_fp1 = DiyFp::with_f(0x7FFF_FFFF_FFFF_FFFF, 11);
+        diy_fp2 = DiyFp::with_f(1, 13);
+        product = DiyFp::times(diy_fp1, diy_fp2);
+        let _cmp = cmp_eq_impl_i32_usize(0, product.f());
+        rt::check!(_cmp, v8_fatal, c"0 == product.f()");
+        check_eq!(11 + 13 + 64, product.e(), c"11 + 13 + 64 == product.e()");
         // Halfway cases are allowed to round either way. So don't check for it.
 
         // Big numbers.
-        diy_fp1 = DiyFp::new_usize(0xFFFF_FFFF_FFFF_FFFF, 11);
-        diy_fp2 = DiyFp::new_usize(0xFFFF_FFFF_FFFF_FFFF, 13);
+        diy_fp1 = DiyFp::with_f(0xFFFF_FFFF_FFFF_FFFF, 11);
+        diy_fp2 = DiyFp::with_f(0xFFFF_FFFF_FFFF_FFFF, 13);
         // 128bit result: 0xFFFFFFFFFFFFFFFE0000000000000001
-        product = DiyFp::Times(diy_fp1, diy_fp2);
-        let _cmp = CmpEQImpl_usize_usize(0xFFFF_FFFF_FFFF_FFFE, product.f());
-        rt::check!(_cmp, V8_Fatal, c"0xFFFF'FFFF'FFFF'FFFE == product.f()");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(11 + 13 + 64, product.e());
-        rt::check!(_cmp, V8_Fatal, c"11 + 13 + 64 == product.e()");
+        product = DiyFp::times(diy_fp1, diy_fp2);
+        check_eq_3!(0xFFFF_FFFF_FFFF_FFFE, product.f(), c"0xFFFF'FFFF'FFFF'FFFE == product.f()");
+        check_eq!(11 + 13 + 64, product.e(), c"11 + 13 + 64 == product.e()");
     }
 }
 
-pub static DiyFpTest_Multiply_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DIY_FP_TEST_MULTIPLY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_DiyFpTest_Multiply_Test_test_info_() {
-    *DiyFpTest_Multiply_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_diy_fp_test_multiply_test_test_info() {
+    *DIY_FP_TEST_MULTIPLY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_5b21_75b21);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"DiyFpTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrDiyFpTestMultiplyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"DiyFpTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Multiply".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -271,19 +226,19 @@ pub unsafe fn start_DiyFpTest_Multiply_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_Test(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
                 54,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
                 54,
             ),
-            __Cr_unique_ptr_5b21_75b21::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DiyFpTest_Multiply_Test>>(TestFactoryImpl::<
-                    DiyFpTest_Multiply_Test,
-                >::internal_new_42f90(
+            UniquePtrDiyFpTestMultiplyTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<DiyFpTestMultiplyTest>>(TestFactoryImplVtable::<
+                    DiyFpTestMultiplyTest,
+                >::new_diy_fp_test_multiply_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -291,7 +246,41 @@ pub unsafe fn start_DiyFpTest_Multiply_Test_test_info_() {
     };
 }
 
-impl DiyFpTest_Multiply_Test {
+impl DiyFpTestMultiplyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const DIY_FP_TEST_MULTIPLY_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DiyFpTestMultiplyTestVtable {
+    pub destroy: unsafe fn(*mut DiyFpTestMultiplyTest),
+    pub delete: unsafe fn(*mut DiyFpTestMultiplyTest),
+    pub set_up: unsafe fn(*mut DiyFpTestMultiplyTest),
+    pub tear_down: unsafe fn(*mut DiyFpTestMultiplyTest),
+    pub test_body: unsafe fn(*mut DiyFpTestMultiplyTest),
+    pub setup: unsafe fn(*mut DiyFpTestMultiplyTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static DIY_FP_TEST_MULTIPLY_TEST_VTABLE: rt::Const<(rt::VTable<DiyFpTestMultiplyTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: DiyFpTestMultiplyTestVtable {
+            destroy: DiyFpTestMultiplyTest::destroy,
+            delete: |p0| unsafe {
+                DiyFpTestMultiplyTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: DiyFpTestMultiplyTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));

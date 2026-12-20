@@ -13,15 +13,15 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/sinhcosh_utils.h
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBits_f64;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{exact_add_1_f64, exact_sub_1_f64};
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::{fp_and_f64, fp_xor_f64, scale_exp2_f64};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBitsF64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{exact_add_fast2_sum, exact_sub};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::{fp_and, fp_xor, scale_exp2};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::math::exp_utils::{
     EXP2_MID, EXP_MASK, EXP_N_BITS, EXP_P_COEFFS, MLOG_2_EXP2_HI, MLOG_2_EXP2_MID, ROUND_BIAS, ROUND_MASK, ROUND_SHIFT,
 };
 use crate::third_party::llvm_libc::src::src::__support::math::sinhcosh_accurate_128::exp_pm_accurate_128;
-use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
+use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 
 /// Evaluate:
 ///   sinh(x) = (e^x - e^-x) / 2   (when is_sinh is true)
@@ -56,15 +56,15 @@ use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_
 /// [1024 * log(2), 1025 * log(2)) without a separate branch.
 #[inline(always)]
 pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
-    let xbits = FPBits_f64::new_f64_0(x);
-    let x_a = FPBits_f64::get_val(&xbits.base.abs());
-    let LOG2_E_SCALE: f64 = 184.6649652337873;
+    let xbits = FPBitsF64::new(x);
+    let x_a = FPBitsF64::get_val(&xbits.base.abs());
+    let log2_e_scale: f64 = 184.6649652337873;
     // Using ROUND_BIAS, ROUND_SHIFT, and ROUND_MASK (see exp_utils.h), we compute
     // k_biased = fma(x_a, LOG2_E_SCALE, ROUND_BIAS) and extract in parallel:
     //   kd  = (k_biased & ROUND_MASK) - ROUND_SHIFT
     //   k_p = (k_bits >> 32) & 0x3'ffff.
-    let k_biased = multiply_add(x_a, LOG2_E_SCALE, ROUND_BIAS);
-    let kd = fp_and_f64(k_biased, ROUND_MASK) - ROUND_SHIFT;
+    let k_biased = multiply_add(x_a, log2_e_scale, ROUND_BIAS);
+    let kd = fp_and(k_biased, ROUND_MASK) - ROUND_SHIFT;
     let k_p = (bit_cast::<f64, usize>(&raw const k_biased) >> 32) as i32 & 0x3_ffff;
     let k_m = -k_p;
     let hi_p = k_p >> EXP_N_BITS;
@@ -82,15 +82,15 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     // left by 52 in scale_exp2:
     let sign_shift = (is_sinh as i32) << 11;
     let scale_m = clamped_diff - sign_shift;
-    let m_p = *(EXP2_MID.p() as *const NumberPair_f64).offset(idx_p as isize);
+    let m_p = *(EXP2_MID.p() as *const NumberPair).offset(idx_p as isize);
     // Scale m_m = EXP2_MID[idx_m] by (-/+ 1) * 2^clamped_diff:
     // - Since m_m.hi is in [1, 2), we use scale_exp2(m_m.hi, scale_m) directly.
     // - Since EXP2_MID[0].lo == 0.0, we scale m_m.lo by multiplying by:
     //     s_m = scale_exp2(1.0, scale_m).
-    let s_m = scale_exp2_f64(1.0, scale_m);
-    let mut m_m = *(EXP2_MID.p() as *const NumberPair_f64).offset(idx_m as isize);
+    let s_m = scale_exp2(1.0, scale_m);
+    let mut m_m = *(EXP2_MID.p() as *const NumberPair).offset(idx_m as isize);
     m_m.lo *= s_m;
-    m_m.hi = scale_exp2_f64(m_m.hi, scale_m);
+    m_m.hi = scale_exp2(m_m.hi, scale_m);
     // Reduced argument:
     //   u = (x_a + kd * MLOG_2_EXP2_HI) + kd * MLOG_2_EXP2_MID.
     // Since MLOG_2_EXP2_HI has 35 significant bits and |kd| < 2^18,
@@ -122,8 +122,8 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     // For |x| >= 2^-2, k_p >= 46 so hi_p >= 0 and hi_m <= -1, hence
     // m_p.hi >= 1.0 > |m_m.hi|. By Sterbenz's lemma, both (s.hi - m_p.hi) and
     // (m_p.hi - d.hi) are exact in all rounding modes.
-    let s = exact_add_1_f64(m_p.hi, m_m.hi);
-    let d = exact_sub_1_f64(m_p.hi, m_m.hi);
+    let s = exact_add_fast2_sum(m_p.hi, m_m.hi);
+    let d = exact_sub(m_p.hi, m_m.hi);
     // Leading term r_hi = round(s.hi + d.hi * t1) and its rounding error r_err:
     // Since |d.hi * t1| <= 2^-7 * log(2) < 2^-7 and s.hi > 2^-2, (s.hi - r_hi) is
     // exact by Sterbenz's lemma.
@@ -155,16 +155,16 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     // test additions so that (r_hi + lo_u) and (r_hi + lo_l) round in the active
     // rounding direction for negative inputs (for cosh, the caller passes x >= 0
     // so sign_x == +0.0):
-    let sign_x = fp_xor_f64(x, x_a);
-    r_hi = fp_xor_f64(r_hi, sign_x);
-    mm_lo = fp_xor_f64(mm_lo, sign_x);
-    poly_lo = fp_xor_f64(poly_lo, sign_x);
-    err_tot = fp_xor_f64(err_tot, sign_x);
-    // Fold +/-SINH_ERR_D into mm_lo off the critical path so tail_{u,l} and
+    let sign_x = fp_xor(x, x_a);
+    r_hi = fp_xor(r_hi, sign_x);
+    mm_lo = fp_xor(mm_lo, sign_x);
+    poly_lo = fp_xor(poly_lo, sign_x);
+    err_tot = fp_xor(err_tot, sign_x);
+    // Fold +/-SINH_ERR_D into mm_lo off the critical path so tail{u,l} and
     // err_tot finish in parallel:
-    let SINH_ERR_D: f64 = 6.776263578034403e-20;
-    let mm_lo_u = mm_lo + SINH_ERR_D;
-    let mm_lo_l = mm_lo - SINH_ERR_D;
+    let sinh_err_d: f64 = 6.776263578034403e-20;
+    let mm_lo_u = mm_lo + sinh_err_d;
+    let mm_lo_l = mm_lo - sinh_err_d;
     let tail_u = poly_lo + mm_lo_u;
     let tail_l = poly_lo + mm_lo_l;
     let lo_u = err_tot + tail_u;
@@ -173,7 +173,7 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     let upper = r_hi + lo_u;
     let lower = r_hi + lo_l;
     if upper == lower {
-        return scale_exp2_f64(upper, hi_p - 1);
+        return scale_exp2(upper, hi_p - 1);
     }
     exp_pm_accurate_128(x, is_sinh)
 }

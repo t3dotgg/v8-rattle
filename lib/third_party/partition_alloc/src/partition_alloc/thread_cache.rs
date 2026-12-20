@@ -4,7 +4,7 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/thread_cache.h
 
-pub const kInvalidThreadCacheIndex: usize = usize::MAX;
+pub const INVALID_THREAD_CACHE_INDEX: usize = usize::MAX;
 
 /// Static only struct, working as a wrapper of internal::ThreadCache.
 #[repr(C)]

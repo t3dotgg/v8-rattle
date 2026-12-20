@@ -4,199 +4,356 @@
 //
 // From src/compiler/simplified-lowering-verifier.cc, src/compiler/simplified-lowering-verifier.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::include::v8_internal::Is64;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__vector::vector::vector_Type;
+use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_internal::is64;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::sstream::ostringstream;
+use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::sstream::basic_ostringstream;
 use crate::lib::string::basic_string;
-use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_Node_ptr_6cb6};
-use crate::src::base::container_utils::vector_append_ZoneVector_Node_ptr_Uses;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_6562b, base_CmpNEImpl_T_T_425_f2b8f};
-use crate::src::codegen::machine_type::{MachineType, machine_representation, machine_semantic};
+use crate::lib::unordered_map::{UnorderedMapNodePtrZoneVector, eq};
+use crate::lib::vector::VectorTypeAllocator;
+use crate::src::base::logging::{check, unreachable, v8_fatal};
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, MachineType};
 use crate::src::compiler::common_operator::{
-    BranchParametersOf, MachineTypesOf, SLVerifierHintParameters, SLVerifierHintParametersOf, ValueInputCountOfReturn,
-    branch_semantics,
+    BranchSemantics, SLVerifierHintParameters, branch_parameters_of, machine_types_of, sl_verifier_hint_parameters_of,
+    value_input_count_of_return,
 };
-use crate::src::compiler::globals::check_for_minus_zero_mode;
-use crate::src::compiler::node::{Node, Node_Uses};
+use crate::src::compiler::globals::CheckForMinusZeroMode;
+use crate::src::compiler::node::{Node, NodeUses};
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
+use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
 use crate::src::compiler::operation_typer::OperationTyper;
-use crate::src::compiler::operator::{OpParameter, Operator, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5};
-use crate::src::compiler::simplified_operator::{CheckMinusZeroParameters, CheckMinusZeroParametersOf};
+use crate::src::compiler::operator::{OpEqualTo, OpHash, Operator, op_parameter};
+use crate::src::compiler::simplified_operator::{CheckMinusZeroParameters, check_minus_zero_parameters_of};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::type_cache::TypeCache;
-use crate::src::compiler::use_info::{
-    IdentifyZeros, Truncation, Truncation_TruncationKind, kDistinguishZeros, truncation_truncation_kind,
-};
-use crate::src::copies::base::logging::CmpEQImpl_Truncation_ref_Truncation_ref;
+use crate::src::compiler::use_info::{IdentifyZeros, Truncation, TruncationKind};
+use crate::src::copies::base::container_utils::vector_append;
+use crate::src::copies::base::logging::{cmp_eq_impl_branch_semantics, cmp_eq_impl_truncation, cmp_ne_impl_ir_opcode_value};
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneUnorderedMap_Node_ptr_ZoneVector_Node_ptr, ZoneVector};
+use crate::src::zone::zone_containers::{ZoneUnorderedMapNodePtrZoneVector, ZoneVector};
 
-pub unsafe fn IsNonTruncatingMachineTypeFor(mt: *const MachineType, type_: *const Type, graph_zone: *mut Zone) -> bool {
-    if (*type_).IsNone() {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SimplifiedLoweringVerifier {
+    pub hints: ZoneVector<*mut Node>,
+    pub machine_uses_of_constants: ZoneUnorderedMapNodePtrZoneVector,
+    pub data: ZoneVector<PerNodeData>,
+    pub graph: *mut TFGraph,
+    pub zone: *mut Zone,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PerNodeData {
+    pub type_: optional<Type>,
+    pub truncation: Truncation,
+}
+
+impl PerNodeData {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            type_: optional::<Type>::from_nullopt_t(NULLOPT),
+            truncation: Truncation::any(IdentifyZeros::DistinguishZeros, false),
+        }
+    }
+}
+
+impl SimplifiedLoweringVerifier {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, zone: *mut Zone, graph: *mut TFGraph) {
+        (*this).hints = ZoneVector::<*mut Node>::new(zone);
+        ZoneUnorderedMapNodePtrZoneVector::construct(&raw mut (*this).machine_uses_of_constants, zone, 0);
+        (*this).data = ZoneVector::<PerNodeData>::new(zone);
+        (*this).graph = graph;
+        (*this).zone = zone;
+    }
+
+    #[inline]
+    pub unsafe fn record_hint(this: *mut Self, node: *mut Node) {
+        ZoneVector::<*mut Node>::push_back(&raw mut (*this).hints, &raw const node);
+    }
+
+    #[inline]
+    pub unsafe fn inserted_hints(this: *const Self) -> *const ZoneVector<*mut Node> { &raw const (*this).hints }
+
+    #[inline]
+    pub unsafe fn record_machine_uses_of_constant(this: *mut Self, mut constant: *mut Node, uses: NodeUses) {
+        let mut it = UnorderedMapNodePtrZoneVector::find_node(
+            &raw mut (*this).machine_uses_of_constants.base,
+            &raw const constant,
+        );
+        if eq::<*mut Node, ZoneVector<*mut Node>>(
+            it,
+            UnorderedMapNodePtrZoneVector::end(&raw mut (*this).machine_uses_of_constants.base),
+        ) {
+            it = UnorderedMapNodePtrZoneVector::emplace::<*mut *mut Node, ZoneVector<*mut Node>>(
+                &raw mut (*this).machine_uses_of_constants.base,
+                &raw mut constant,
+                &mut ZoneVector::<*mut Node>::new((*this).zone),
+            )
+            .first;
+        }
+        vector_append(&raw mut (*it.arrow()).second, uses);
+    }
+
+    #[inline]
+    pub unsafe fn machine_uses_of_constants(this: *const Self) -> *const ZoneUnorderedMapNodePtrZoneVector {
+        &raw const (*this).machine_uses_of_constants
+    }
+
+    #[inline]
+    pub unsafe fn get_type(this: *const Self, node: *mut Node) -> optional<Type> {
+        if NodeProperties::is_typed(node) {
+            let type_ = NodeProperties::get_type(node);
+            // We do not use the static type for constants, even if we have one,
+            // because those are cached in the graph and shared between machine
+            // and non-machine subgraphs. The former might have assigned
+            // Type::machine() to them.
+            if !IrOpcode::is_machine_constant_opcode(Node::opcode(node)) {
+                return optional::from_v(type_);
+            }
+        }
+        // For nodes that have not been typed before SL, we use the type that has
+        // been inferred by the verifier.
+        if (Node::id(node) as usize) < ZoneVector::<PerNodeData>::size(&raw const (*this).data) {
+            return (*ZoneVector::<PerNodeData>::index_const(&raw const (*this).data, Node::id(node) as usize)).type_;
+        }
+        optional::from_nullopt_t(NULLOPT)
+    }
+
+    #[inline]
+    pub unsafe fn resize_data_if_necessary(this: *mut Self, node: *mut Node) {
+        if ZoneVector::<PerNodeData>::size(&raw const (*this).data) <= Node::id(node) as usize {
+            ZoneVector::<PerNodeData>::resize_usize_3(&raw mut (*this).data, Node::id(node).wrapping_add(1) as usize);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn set_type(this: *mut Self, node: *mut Node, type_: *const Type) {
+        Self::resize_data_if_necessary(this, node);
+        optional::<Type>::assign_v(
+            &raw mut (*ZoneVector::<PerNodeData>::index(&raw mut (*this).data, Node::id(node) as usize)).type_,
+            *type_,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn input_type(this: *const Self, node: *mut Node, input_index: i32) -> Type {
+        // TODO(nicohartmann): Check that inputs are typed, once all operators are
+        // supported.
+        let mut type_opt = Self::get_type(this, Node::input_at(node, input_index));
+        if type_opt.base.base.base.base.base.has_value() {
+            *optional::<Type>::deref_mut(&raw mut type_opt)
+        } else {
+            Type::none()
+        }
+    }
+
+    #[inline]
+    pub unsafe fn set_truncation(this: *mut Self, node: *mut Node, truncation: *const Truncation) {
+        Self::resize_data_if_necessary(this, node);
+        (*ZoneVector::<PerNodeData>::index(&raw mut (*this).data, Node::id(node) as usize)).truncation = *truncation;
+    }
+
+    #[inline]
+    pub unsafe fn input_truncation(this: *const Self, node: *mut Node, input_index: i32) -> Truncation {
+        if ANY_TRUNCATION_GUARD.begin() {
+            *ANY_TRUNCATION.start() = Truncation::any(IdentifyZeros::DistinguishZeros, false);
+            ANY_TRUNCATION_GUARD.end();
+        }
+        let input = Node::input_at(node, input_index);
+        if (Node::id(input) as usize) < ZoneVector::<PerNodeData>::size(&raw const (*this).data) {
+            return (*ZoneVector::<PerNodeData>::index_const(&raw const (*this).data, Node::id(input) as usize))
+                .truncation;
+        }
+        *ANY_TRUNCATION.p()
+    }
+}
+
+pub static ANY_TRUNCATION: rt::Late<Truncation> = rt::Late::zeroed();
+
+pub static ANY_TRUNCATION_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+impl SimplifiedLoweringVerifier {
+    #[inline]
+    pub unsafe fn join_truncation_with_t3(
+        this: *mut Self,
+        t1: *const Truncation,
+        t2: *const Truncation,
+        t3: *const Truncation,
+    ) -> Truncation {
+        Self::join_truncation(this, &Self::join_truncation(this, t1, t2), t3)
+    }
+
+    #[inline]
+    pub unsafe fn graph_zone(this: *const Self) -> *mut Zone { TFGraph::zone((*this).graph) }
+}
+
+impl New for PerNodeData {
+    #[inline(always)]
+    unsafe fn new() -> Self { PerNodeData::new() }
+}
+
+pub unsafe fn is_non_truncating_machine_type_for(
+    mt: *const MachineType,
+    type_: *const Type,
+    graph_zone: *mut Zone,
+) -> bool {
+    if (*type_).is_none() {
         return true;
     }
     // TODO(nicohartmann@): Add more cases here.
-    if Type::Is(type_, Type::BigInt()) {
-        if (*mt).representation() == machine_representation::kWord64 {
-            return Type::Is(type_, Type::SignedBigInt64()) || Type::Is(type_, Type::UnsignedBigInt64());
+    if Type::is(type_, Type::bigint()) {
+        if matches!((*mt).representation(), MachineRepresentation::Word64) {
+            return Type::is(type_, Type::signed_bigint64()) || Type::is(type_, Type::unsigned_bigint64());
         }
-        return (*mt).representation() == machine_representation::kTaggedPointer
-            || (*mt).representation() == machine_representation::kTagged;
+        return matches!((*mt).representation(), MachineRepresentation::TaggedPointer)
+            || matches!((*mt).representation(), MachineRepresentation::Tagged);
     }
     match (*mt).representation() {
-        machine_representation::kBit => {
-            rt::check!(
-                (*mt).semantic() == machine_semantic::kBool || (*mt).semantic() == machine_semantic::kAny,
-                V8_Fatal,
+        MachineRepresentation::Bit => {
+            check!(
+                matches!((*mt).semantic(), MachineSemantic::Bool) || matches!((*mt).semantic(), MachineSemantic::Any),
                 c"mt.semantic() == MachineSemantic::kBool || mt.semantic() == MachineSemantic::kAny"
             );
-            Type::Is(type_, Type::Boolean()) || Type::Is(type_, Type::Range_f64(0.0, 1.0, graph_zone))
+            Type::is(type_, Type::boolean()) || Type::is(type_, Type::range_f64(0.0, 1.0, graph_zone))
         }
         _ => true,
     }
 }
 
 impl SimplifiedLoweringVerifier {
-    pub unsafe fn CheckType(this: *mut Self, node: *mut Node, type_: *const Type) {
-        rt::check!(NodeProperties::IsTyped(node), V8_Fatal, c"NodeProperties::IsTyped(node)");
-        let node_type = NodeProperties::GetType(node);
-        if !Type::Is(type_, node_type) {
-            rt::local!(type_str, ostringstream);
-            ostringstream::ctor(type_str);
-            let _type_str = rt::guard(type_str);
-            Type::PrintTo(type_, type_str as *mut ostream);
-            rt::local!(node_type_str, ostringstream);
-            ostringstream::ctor(node_type_str);
-            let _node_type_str = rt::guard(node_type_str);
-            Type::PrintTo(&raw const node_type, node_type_str as *mut ostream);
+    pub unsafe fn check_type(this: *mut Self, node: *mut Node, type_: *const Type) {
+        check!(NodeProperties::is_typed(node), c"NodeProperties::IsTyped(node)");
+        let node_type = NodeProperties::get_type(node);
+        if !Type::is(type_, node_type) {
+            rt::object!(type_str = basic_ostringstream::construct());
+            Type::print_to(type_, type_str as *mut basic_ostream);
+            rt::object!(node_type_str = basic_ostringstream::construct());
+            Type::print_to(&raw const node_type, node_type_str as *mut basic_ostream);
             {
-                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t, basic_string<i8>);
                 rt::temp!(t_2, basic_string<i8>);
-                V8_Fatal(c"SimplifiedLoweringVerifierError: verified type %s of node #%d:%s does not match with type %s assigned during lowering".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
-                    ostringstream::str__const(t_1.p(), type_str);
-                    t_1.live()
-                }), Node::id(node), Operator::mnemonic(Node::op(node)), <basic_string<i8>>::__Cr_c_str_const_e0295({
-                    ostringstream::str__const(t_2.p(), node_type_str);
+                v8_fatal(c"SimplifiedLoweringVerifierError: verified type %s of node #%d:%s does not match with type %s assigned during lowering".as_ptr(), rt::va!(<basic_string<i8>>::c_str({
+                    basic_ostringstream::str(t.p(), type_str);
+                    t.live()
+                }), Node::id(node), Operator::mnemonic(Node::op(node)), <basic_string<i8>>::c_str({
+                    basic_ostringstream::str(t_2.p(), node_type_str);
                     t_2.live()
                 })))
             }
         }
     }
 
-    pub unsafe fn CheckAndSet(this: *mut Self, node: *mut Node, type_: *const Type, trunc: *const Truncation) {
-        if NodeProperties::IsTyped(node) {
-            Self::CheckType(this, node, type_);
+    pub unsafe fn check_and_set(this: *mut Self, node: *mut Node, type_: *const Type, trunc: *const Truncation) {
+        if NodeProperties::is_typed(node) {
+            Self::check_type(this, node, type_);
         } else {
             // We store the type inferred by the verification pass. We do not update
             // the node's type directly, because following phases might encounter
             // unsound types as long as the verification is not complete.
-            Self::SetType(this, node, type_);
+            Self::set_type(this, node, type_);
         }
-        Self::SetTruncation(this, node, &Self::GeneralizeTruncation(this, trunc, type_));
+        Self::set_truncation(this, node, &Self::generalize_truncation(this, trunc, type_));
     }
 
-    pub unsafe fn ReportInvalidTypeCombination(this: *mut Self, node: *mut Node, types: *const vector_Type) {
-        rt::local!(types_str, ostringstream);
-        ostringstream::ctor(types_str);
-        let _types_str = rt::guard(types_str);
+    pub unsafe fn report_invalid_type_combination(this: *mut Self, node: *mut Node, types: *const VectorTypeAllocator) {
+        rt::object!(types_str = basic_ostringstream::construct());
         let mut i: usize = 0;
-        while i < vector_Type::size(types) {
+        while i < VectorTypeAllocator::size(types) {
             if i != 0 {
-                op_shl_char_traits_i8_i8_ptr(types_str as *mut ostream, c", ".as_ptr());
+                print_str(types_str as *mut basic_ostream, c", ".as_ptr());
             }
-            Type::PrintTo(vector_Type::op_index_const(types, i), types_str as *mut ostream);
+            Type::print_to(VectorTypeAllocator::index_const(types, i), types_str as *mut basic_ostream);
             i += 1;
         }
-        rt::local!(graph_str, ostringstream);
-        ostringstream::ctor(graph_str);
-        let _graph_str = rt::guard(graph_str);
-        Node::Print_ostream_ref(node, graph_str as *mut ostream, 2);
+        rt::object!(graph_str = basic_ostringstream::construct());
+        Node::print_with_os(node, graph_str as *mut basic_ostream, 2);
         {
-            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t, basic_string<i8>);
             rt::temp!(t_2, basic_string<i8>);
-            V8_Fatal(c"SimplifiedLoweringVerifierError: invalid combination of input types %s  for node #%d:%s.\n\nGraph is: %s".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
-                ostringstream::str__const(t_1.p(), types_str);
-                t_1.live()
-            }), Node::id(node), Operator::mnemonic(Node::op(node)), <basic_string<i8>>::__Cr_c_str_const_e0295({
-                ostringstream::str__const(t_2.p(), graph_str);
+            v8_fatal(c"SimplifiedLoweringVerifierError: invalid combination of input types %s  for node #%d:%s.\n\nGraph is: %s".as_ptr(), rt::va!(<basic_string<i8>>::c_str({
+                basic_ostringstream::str(t.p(), types_str);
+                t.live()
+            }), Node::id(node), Operator::mnemonic(Node::op(node)), <basic_string<i8>>::c_str({
+                basic_ostringstream::str(t_2.p(), graph_str);
                 t_2.live()
             })))
         }
     }
 }
 
-pub unsafe fn IsModuloTruncation(truncation: *const Truncation) -> bool {
-    (*truncation).IsUsedAsWord32()
-        || (Is64() && (*truncation).IsUsedAsWord64())
-        || Truncation::IsLessGeneralThan(&Truncation::Any(kDistinguishZeros, false), *truncation)
+pub unsafe fn is_modulo_truncation(truncation: *const Truncation) -> bool {
+    (*truncation).is_used_as_word32()
+        || (is64() && (*truncation).is_used_as_word64())
+        || Truncation::is_less_general_than(&Truncation::any(IdentifyZeros::DistinguishZeros, false), *truncation)
 }
 
 impl SimplifiedLoweringVerifier {
     /// Generalize to a less strict truncation in the context of a given type. For
-    /// example, a Truncation::kWord32[kIdentifyZeros] does not have any effect on
+    /// example, a Truncation::kWord32[IdentifyZeros] does not have any effect on
     /// a type Range(0, 100), because all equivalence classes are singleton, for
-    /// the values of the given type. We can use Truncation::Any[kDistinguishZeros]
+    /// the values of the given type. We can use Truncation::Any[DistinguishZeros]
     /// instead to avoid a combinatorial explosion of occurring type-truncation-
     /// pairs.
-    pub unsafe fn GeneralizeTruncation(
+    pub unsafe fn generalize_truncation(
         this: *const Self,
         truncation: *const Truncation,
         type_: *const Type,
     ) -> Truncation {
         let mut identify_zeros = (*truncation).identify_zeros();
-        if !Type::Maybe(type_, Type::MinusZero()) {
-            identify_zeros = kDistinguishZeros;
+        if !Type::maybe(type_, Type::minus_zero()) {
+            identify_zeros = IdentifyZeros::DistinguishZeros;
         }
         match (*truncation).kind() {
-            truncation_truncation_kind::kAny => Truncation::Any(identify_zeros, false),
-            truncation_truncation_kind::kBool => {
-                if Type::Is(type_, Type::Boolean()) {
-                    return Truncation::Any(kDistinguishZeros, false);
+            TruncationKind::Any => Truncation::any(identify_zeros, false),
+            TruncationKind::Bool => {
+                if Type::is(type_, Type::boolean()) {
+                    return Truncation::any(IdentifyZeros::DistinguishZeros, false);
                 }
-                Truncation::new(truncation_truncation_kind::kBool, identify_zeros, false)
+                Truncation::new(TruncationKind::Bool, identify_zeros, false)
             }
-            truncation_truncation_kind::kWord32 => {
-                if Type::Is(type_, Type::Signed32OrMinusZero()) || Type::Is(type_, Type::Unsigned32OrMinusZero()) {
-                    return Truncation::Any(identify_zeros, false);
+            TruncationKind::Word32 => {
+                if Type::is(type_, Type::signed32_or_minus_zero()) || Type::is(type_, Type::unsigned32_or_minus_zero())
+                {
+                    return Truncation::any(identify_zeros, false);
                 }
-                Truncation::new(truncation_truncation_kind::kWord32, identify_zeros, false)
+                Truncation::new(TruncationKind::Word32, identify_zeros, false)
             }
-            truncation_truncation_kind::kWord64 => {
-                if Type::Is(type_, Type::BigInt()) {
-                    if Type::Is(type_, Type::SignedBigInt64()) || Type::Is(type_, Type::UnsignedBigInt64()) {
-                        return Truncation::Any(kDistinguishZeros, false);
+            TruncationKind::Word64 => {
+                if Type::is(type_, Type::bigint()) {
+                    if Type::is(type_, Type::signed_bigint64()) || Type::is(type_, Type::unsigned_bigint64()) {
+                        return Truncation::any(IdentifyZeros::DistinguishZeros, false);
                     }
-                } else if Type::Is(type_, (*TypeCache::Get()).kSafeIntegerOrMinusZero) {
-                    return Truncation::Any(identify_zeros, false);
+                } else if Type::is(type_, (*TypeCache::get()).safe_integer_or_minus_zero) {
+                    return Truncation::any(identify_zeros, false);
                 }
-                Truncation::new(truncation_truncation_kind::kWord64, identify_zeros, false)
+                Truncation::new(TruncationKind::Word64, identify_zeros, false)
             }
             _ => {
                 // TODO(nicohartmann): Support remaining truncations.
-                rt::fatal!(V8_Fatal, c"unreachable code")
+                unreachable!()
             }
         }
     }
 
-    pub unsafe fn JoinTruncation(this: *mut Self, t1: *const Truncation, t2: *const Truncation) -> Truncation {
-        let kind: Truncation_TruncationKind = if Truncation::LessGeneral((*t1).kind(), (*t2).kind()) {
-            (*t1).kind()
+    pub unsafe fn join_truncation(this: *mut Self, t1: *const Truncation, t2: *const Truncation) -> Truncation {
+        let mut kind = TruncationKind::None;
+        if Truncation::less_general((*t1).kind(), (*t2).kind()) {
+            kind = (*t1).kind();
         } else {
-            rt::check!(
-                Truncation::LessGeneral((*t2).kind(), (*t1).kind()),
-                V8_Fatal,
+            check!(
+                Truncation::less_general((*t2).kind(), (*t1).kind()),
                 c"Truncation::LessGeneral(t2.kind(), t1.kind())"
             );
-            (*t2).kind()
-        };
+            kind = (*t2).kind();
+        }
         let identify_zeros: IdentifyZeros =
-            if Truncation::LessGeneralIdentifyZeros((*t1).identify_zeros(), (*t2).identify_zeros()) {
+            if Truncation::less_general_identify_zeros((*t1).identify_zeros(), (*t2).identify_zeros()) {
                 (*t1).identify_zeros()
             } else {
                 (*t2).identify_zeros()
@@ -204,413 +361,419 @@ impl SimplifiedLoweringVerifier {
         Truncation::new(kind, identify_zeros, false)
     }
 
-    pub unsafe fn VisitNode(this: *mut Self, node: *mut Node, op_typer: *mut OperationTyper) {
+    pub unsafe fn visit_node(this: *mut Self, node: *mut Node, op_typer: *mut OperationTyper) {
         match Node::opcode(node) {
-            IrOpcode::kStart
-            | IrOpcode::kIfTrue
-            | IrOpcode::kIfFalse
-            | IrOpcode::kMerge
-            | IrOpcode::kEnd
-            | IrOpcode::kEffectPhi
-            | IrOpcode::kCheckpoint
-            | IrOpcode::kFrameState
-            | IrOpcode::kJSStackCheck => {}
-            IrOpcode::kInt32Constant => {
+            IrOpcodeValue::Start
+            | IrOpcodeValue::IfTrue
+            | IrOpcodeValue::IfFalse
+            | IrOpcodeValue::Merge
+            | IrOpcodeValue::End
+            | IrOpcodeValue::EffectPhi
+            | IrOpcodeValue::Checkpoint
+            | IrOpcodeValue::FrameState
+            | IrOpcodeValue::JSStackCheck => {}
+            IrOpcodeValue::Int32Constant => {
                 // NOTE: Constants require special handling as they are shared between
                 // machine graphs and non-machine graphs lowered during SL. The former
-                // might have assigned Type::Machine() to the constant, but to be able
+                // might have assigned Type::machine() to the constant, but to be able
                 // to provide a different type for uses of constants that don't come
                 // from machine graphs, the machine-uses of Int32Constants have been
                 // put behind additional SLVerifierHints to provide the required
-                // Type::Machine() to them, such that we can treat constants here as
+                // Type::machine() to them, such that we can treat constants here as
                 // having JS types to satisfy their non-machine uses.
-                let value =
-                    *OpParameter::<i32, compiler_OpEqualTo_686cf<i32>, compiler_OpHash_b52b5<i32>>(Node::op(node));
-                let type_ = Type::Constant(value as f64, Self::graph_zone(this));
-                Self::SetType(this, node, &raw const type_);
-                Self::SetTruncation(
+                let value = *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(Node::op(node));
+                let type_ = Type::constant(value as f64, Self::graph_zone(this));
+                Self::set_type(this, node, &raw const type_);
+                Self::set_truncation(
                     this,
                     node,
-                    &Self::GeneralizeTruncation(this, &Truncation::Word32(), &raw const type_),
+                    &Self::generalize_truncation(this, &Truncation::word32(), &raw const type_),
                 );
             }
-            IrOpcode::kInt64Constant | IrOpcode::kFloat64Constant => {
+            IrOpcodeValue::Int64Constant | IrOpcodeValue::Float64Constant => {
                 // Constants might be untyped, because they are cached in the graph and
                 // used in different contexts such that no single type can be assigned.
-                // Their type is provided by an introduced TypeGuard where necessary.
+                // Their type is provided by an introduced type_guard where necessary.
             }
-            IrOpcode::kHeapConstant => {}
-            IrOpcode::kCheckedFloat64ToInt32 => {
-                let mut input_type = Self::InputType(this, node, 0);
-                let p = CheckMinusZeroParametersOf(Node::op(node));
-                if CheckMinusZeroParameters::mode(p) == check_for_minus_zero_mode::kCheckForMinusZero {
+            IrOpcodeValue::HeapConstant => {}
+            IrOpcodeValue::CheckedFloat64ToInt32 => {
+                let mut input_type = Self::input_type(this, node, 0);
+                let p = check_minus_zero_parameters_of(Node::op(node));
+                if matches!(CheckMinusZeroParameters::mode(p), CheckForMinusZeroMode::CheckForMinusZero) {
                     // Remove -0 from input_type.
-                    input_type = Type::Intersect(input_type, Type::Signed32(), Self::graph_zone(this));
+                    input_type = Type::intersect(input_type, Type::signed32(), Self::graph_zone(this));
                 } else {
-                    input_type = Type::Intersect(input_type, Type::Signed32OrMinusZero(), Self::graph_zone(this));
+                    input_type = Type::intersect(input_type, Type::signed32_or_minus_zero(), Self::graph_zone(this));
                 }
-                Self::CheckAndSet(this, node, &raw const input_type, &Truncation::Word32());
+                Self::check_and_set(this, node, &raw const input_type, &Truncation::word32());
             }
-            IrOpcode::kCheckedTaggedToTaggedSigned => {
-                let mut input_type = Self::InputType(this, node, 0);
-                let mut output_type = Type::Intersect(input_type, Type::SignedSmall(), Self::graph_zone(this));
-                let output_trunc = Self::InputTruncation(this, node, 0);
-                Self::CheckAndSet(this, node, &raw const output_type, &raw const output_trunc);
+            IrOpcodeValue::CheckedTaggedToTaggedSigned => {
+                let mut input_type = Self::input_type(this, node, 0);
+                let mut output_type = Type::intersect(input_type, Type::signed_small(), Self::graph_zone(this));
+                let output_trunc = Self::input_truncation(this, node, 0);
+                Self::check_and_set(this, node, &raw const output_type, &raw const output_trunc);
             }
-            IrOpcode::kCheckedTaggedToTaggedPointer => {
-                Self::CheckAndSet(this, node, &Self::InputType(this, node, 0), &Self::InputTruncation(this, node, 0));
-            }
-            IrOpcode::kTruncateTaggedToBit => {
-                let mut input_type = Self::InputType(this, node, 0);
-                let mut input_trunc = Self::InputTruncation(this, node, 0);
-                // Cannot have other truncation here, because identified values lead to
-                // different results when converted to bit.
-                rt::check!(
-                    input_trunc.op_eq(Truncation::Bool())
-                        || input_trunc.op_eq(Truncation::Any(kDistinguishZeros, false)),
-                    V8_Fatal,
-                    c"input_trunc == Truncation::Bool() || input_trunc == Truncation::Any()"
-                );
-                let mut output_type = OperationTyper::ToBoolean(op_typer, input_type);
-                Self::CheckAndSet(this, node, &raw const output_type, &Truncation::Bool());
-            }
-            IrOpcode::kInt32Add => {
-                let mut left_type = Self::InputType(this, node, 0);
-                let mut right_type = Self::InputType(this, node, 1);
-                let mut output_type = Type::new();
-                if left_type.IsNone() && right_type.IsNone() {
-                    output_type = Type::None_();
-                } else if Type::Is(&raw const left_type, Type::Machine())
-                    && Type::Is(&raw const right_type, Type::Machine())
-                {
-                    output_type = Type::Machine();
-                } else if Type::Is(&raw const left_type, Type::NumberOrOddball())
-                    && Type::Is(&raw const right_type, Type::NumberOrOddball())
-                {
-                    left_type = OperationTyper::ToNumber(op_typer, left_type);
-                    right_type = OperationTyper::ToNumber(op_typer, right_type);
-                    output_type = OperationTyper::NumberAdd(op_typer, left_type, right_type);
-                } else {
-                    {
-                        let mut t_2 = rt::room!([Type; 2]);
-                        rt::temp!(t_1, vector_Type);
-                        vector_Type::__Cr_ctor_T_494ed(
-                            t_1.p(),
-                            initializer_list::<Type> {
-                                __begin_: {
-                                    t_2 = [left_type, right_type];
-                                    &raw const t_2
-                                } as *const Type,
-                                __size_: 2,
-                            },
-                        );
-                        Self::ReportInvalidTypeCombination(this, node, t_1.live());
-                    }
-                }
-                let output_trunc = Self::JoinTruncation_Truncation_ref(
-                    this,
-                    &Self::InputTruncation(this, node, 0),
-                    &Self::InputTruncation(this, node, 1),
-                    &Truncation::Word32(),
-                );
-                rt::check!(IsModuloTruncation(&raw const output_trunc), V8_Fatal, c"IsModuloTruncation(output_trunc)");
-                Self::CheckAndSet(this, node, &raw const output_type, &raw const output_trunc);
-            }
-            IrOpcode::kInt32Sub => {
-                let mut left_type = Self::InputType(this, node, 0);
-                let mut right_type = Self::InputType(this, node, 1);
-                let mut output_type = Type::new();
-                if left_type.IsNone() && right_type.IsNone() {
-                    output_type = Type::None_();
-                } else if Type::Is(&raw const left_type, Type::Machine())
-                    && Type::Is(&raw const right_type, Type::Machine())
-                {
-                    output_type = Type::Machine();
-                } else if Type::Is(&raw const left_type, Type::NumberOrOddball())
-                    && Type::Is(&raw const right_type, Type::NumberOrOddball())
-                {
-                    left_type = OperationTyper::ToNumber(op_typer, left_type);
-                    right_type = OperationTyper::ToNumber(op_typer, right_type);
-                    output_type = OperationTyper::NumberSubtract(op_typer, left_type, right_type);
-                } else {
-                    {
-                        let mut t_4 = rt::room!([Type; 2]);
-                        rt::temp!(t_3, vector_Type);
-                        vector_Type::__Cr_ctor_T_494ed(
-                            t_3.p(),
-                            initializer_list::<Type> {
-                                __begin_: {
-                                    t_4 = [left_type, right_type];
-                                    &raw const t_4
-                                } as *const Type,
-                                __size_: 2,
-                            },
-                        );
-                        Self::ReportInvalidTypeCombination(this, node, t_3.live());
-                    }
-                }
-                let output_trunc = Self::JoinTruncation_Truncation_ref(
-                    this,
-                    &Self::InputTruncation(this, node, 0),
-                    &Self::InputTruncation(this, node, 1),
-                    &Truncation::Word32(),
-                );
-                rt::check!(IsModuloTruncation(&raw const output_trunc), V8_Fatal, c"IsModuloTruncation(output_trunc)");
-                Self::CheckAndSet(this, node, &raw const output_type, &raw const output_trunc);
-            }
-            IrOpcode::kChangeInt31ToTaggedSigned
-            | IrOpcode::kChangeInt32ToTagged
-            | IrOpcode::kChangeFloat32ToFloat64
-            | IrOpcode::kChangeInt32ToInt64
-            | IrOpcode::kChangeUint32ToUint64
-            | IrOpcode::kChangeUint64ToTagged => {
-                // These change operators do not truncate any values and can simply
-                // forward input type and truncation.
-                Self::CheckAndSet(this, node, &Self::InputType(this, node, 0), &Self::InputTruncation(this, node, 0));
-            }
-            IrOpcode::kChangeFloat64ToInt64 | IrOpcode::kTruncateFloat64ToInt64 => {
-                let output_trunc =
-                    Self::JoinTruncation(this, &Self::InputTruncation(this, node, 0), &Truncation::Word64());
-                Self::CheckAndSet(this, node, &Self::InputType(this, node, 0), &raw const output_trunc);
-            }
-            IrOpcode::kInt64Add => {
-                let mut left_type = Self::InputType(this, node, 0);
-                let mut right_type = Self::InputType(this, node, 1);
-                let mut output_type = Type::new();
-                if left_type.IsNone() && right_type.IsNone() {
-                    // None x None -> None
-                    output_type = Type::None_();
-                } else if Type::Is(&raw const left_type, Type::Machine())
-                    && Type::Is(&raw const right_type, Type::Machine())
-                {
-                    // Machine x Machine -> Machine
-                    output_type = Type::Machine();
-                } else if Type::Is(&raw const left_type, Type::BigInt())
-                    && Type::Is(&raw const right_type, Type::BigInt())
-                {
-                    // BigInt x BigInt -> BigInt
-                    output_type = OperationTyper::BigIntAdd(op_typer, left_type, right_type);
-                } else if Type::Is(&raw const left_type, Type::NumberOrOddball())
-                    && Type::Is(&raw const right_type, Type::NumberOrOddball())
-                {
-                    // Number x Number -> Number
-                    left_type = OperationTyper::ToNumber(op_typer, left_type);
-                    right_type = OperationTyper::ToNumber(op_typer, right_type);
-                    output_type = OperationTyper::NumberAdd(op_typer, left_type, right_type);
-                } else {
-                    // Invalid type combination.
-                    {
-                        let mut t_6 = rt::room!([Type; 2]);
-                        rt::temp!(t_5, vector_Type);
-                        vector_Type::__Cr_ctor_T_494ed(
-                            t_5.p(),
-                            initializer_list::<Type> {
-                                __begin_: {
-                                    t_6 = [left_type, right_type];
-                                    &raw const t_6
-                                } as *const Type,
-                                __size_: 2,
-                            },
-                        );
-                        Self::ReportInvalidTypeCombination(this, node, t_5.live());
-                    }
-                }
-                let output_trunc = Self::JoinTruncation_Truncation_ref(
-                    this,
-                    &Self::InputTruncation(this, node, 0),
-                    &Self::InputTruncation(this, node, 1),
-                    &Truncation::Word64(),
-                );
-                rt::check!(IsModuloTruncation(&raw const output_trunc), V8_Fatal, c"IsModuloTruncation(output_trunc)");
-                Self::CheckAndSet(this, node, &raw const output_type, &raw const output_trunc);
-            }
-            IrOpcode::kInt64Sub => {
-                let mut left_type = Self::InputType(this, node, 0);
-                let mut right_type = Self::InputType(this, node, 1);
-                let mut output_type = Type::new();
-                if left_type.IsNone() && right_type.IsNone() {
-                    // None x None -> None
-                    output_type = Type::None_();
-                } else if Type::Is(&raw const left_type, Type::Machine())
-                    && Type::Is(&raw const right_type, Type::Machine())
-                {
-                    // Machine x Machine -> Machine
-                    output_type = Type::Machine();
-                } else if Type::Is(&raw const left_type, Type::BigInt())
-                    && Type::Is(&raw const right_type, Type::BigInt())
-                {
-                    // BigInt x BigInt -> BigInt
-                    output_type = OperationTyper::BigIntSubtract(op_typer, left_type, right_type);
-                } else if Type::Is(&raw const left_type, Type::NumberOrOddball())
-                    && Type::Is(&raw const right_type, Type::NumberOrOddball())
-                {
-                    // Number x Number -> Number
-                    left_type = OperationTyper::ToNumber(op_typer, left_type);
-                    right_type = OperationTyper::ToNumber(op_typer, right_type);
-                    output_type = OperationTyper::NumberSubtract(op_typer, left_type, right_type);
-                } else {
-                    // Invalid type combination.
-                    {
-                        let mut t_8 = rt::room!([Type; 2]);
-                        rt::temp!(t_7, vector_Type);
-                        vector_Type::__Cr_ctor_T_494ed(
-                            t_7.p(),
-                            initializer_list::<Type> {
-                                __begin_: {
-                                    t_8 = [left_type, right_type];
-                                    &raw const t_8
-                                } as *const Type,
-                                __size_: 2,
-                            },
-                        );
-                        Self::ReportInvalidTypeCombination(this, node, t_7.live());
-                    }
-                }
-                let output_trunc = Self::JoinTruncation_Truncation_ref(
-                    this,
-                    &Self::InputTruncation(this, node, 0),
-                    &Self::InputTruncation(this, node, 1),
-                    &Truncation::Word64(),
-                );
-                rt::check!(IsModuloTruncation(&raw const output_trunc), V8_Fatal, c"IsModuloTruncation(output_trunc)");
-                Self::CheckAndSet(this, node, &raw const output_type, &raw const output_trunc);
-            }
-            IrOpcode::kDeadValue => {
-                for i in 0..Operator::ValueInputCount(Node::op(node)) {
-                    let input = NodeProperties::GetValueInput(node, i);
-                    rt::check!(
-                        !IrOpcode::IsConstantOpcode(Node::opcode(input)),
-                        V8_Fatal,
-                        c"!IrOpcode::IsConstantOpcode(input->opcode())"
-                    );
-                    rt::check!(
-                        !IrOpcode::IsMachineConstantOpcode(Node::opcode(input)),
-                        V8_Fatal,
-                        c"!IrOpcode::IsMachineConstantOpcode(input->opcode())"
-                    );
-                    let _cmp = base_CmpNEImpl_T_T_425_f2b8f(Node::opcode(input), IrOpcode::kPlug);
-                    rt::check!(_cmp, V8_Fatal, c"input->opcode() != IrOpcode::kPlug");
-                    rt::check!(Self::InputType(this, node, i).IsNone(), V8_Fatal, c"InputType(node, i).IsNone()");
-                }
-                Self::CheckAndSet(this, node, &Type::None_(), &Truncation::Any(kDistinguishZeros, false));
-            }
-            IrOpcode::kTypeGuard => {
-                let mut output_type =
-                    OperationTyper::TypeTypeGuard(op_typer, Node::op(node), Self::InputType(this, node, 0));
-                // TypeGuard has no effect on trunction, but the restricted type may help
-                // generalize it.
-                Self::CheckAndSet(this, node, &raw const output_type, &Self::InputTruncation(this, node, 0));
-            }
-            IrOpcode::kTruncateBigIntToWord64 => {
-                let mut input_type = Self::InputType(this, node, 0);
-                rt::check!(Type::Is(&raw const input_type, Type::BigInt()), V8_Fatal, c"input_type.Is(Type::BigInt())");
-                rt::check!(
-                    Truncation::IsLessGeneralThan(&Truncation::Word64(), Self::InputTruncation(this, node, 0)),
-                    V8_Fatal,
-                    c"Truncation::Word64().IsLessGeneralThan(InputTruncation(node, 0))"
-                );
-                Self::CheckAndSet(this, node, &raw const input_type, &Truncation::Word64());
-            }
-            IrOpcode::kChangeTaggedSignedToInt64 => {
-                let mut input_type = Self::InputType(this, node, 0);
-                rt::check!(Type::Is(&raw const input_type, Type::Number()), V8_Fatal, c"input_type.Is(Type::Number())");
-                let output_trunc =
-                    Self::JoinTruncation(this, &Self::InputTruncation(this, node, 0), &Truncation::Word64());
-                Self::CheckAndSet(this, node, &raw const input_type, &raw const output_trunc);
-            }
-            IrOpcode::kCheckBigInt => {
-                let mut input_type = Self::InputType(this, node, 0);
-                input_type = Type::Intersect(input_type, Type::BigInt(), Self::graph_zone(this));
-                Self::CheckAndSet(this, node, &raw const input_type, &Self::InputTruncation(this, node, 0));
-            }
-            IrOpcode::kCheckedBigIntToBigInt64 => {
-                let mut input_type = Self::InputType(this, node, 0);
-                rt::check!(Type::Is(&raw const input_type, Type::BigInt()), V8_Fatal, c"input_type.Is(Type::BigInt())");
-                input_type = Type::Intersect(input_type, Type::SignedBigInt64(), Self::graph_zone(this));
-                Self::CheckAndSet(this, node, &raw const input_type, &Self::InputTruncation(this, node, 0));
-            }
-            IrOpcode::kReturn => {
-                let return_value_count = ValueInputCountOfReturn(Node::op(node));
-                for i in 0..return_value_count {
-                    let mut input_type = Self::InputType(this, node, 1 + i);
-                    let mut input_trunc = Self::InputTruncation(this, node, 1 + i);
-                    input_trunc = Self::GeneralizeTruncation(this, &raw const input_trunc, &raw const input_type);
-                    // No values must be lost due to truncation.
-                    let _cmp =
-                        CmpEQImpl_Truncation_ref_Truncation_ref(input_trunc, Truncation::Any(kDistinguishZeros, false));
-                    rt::check!(_cmp, V8_Fatal, c"input_trunc == Truncation::Any()");
-                }
-            }
-            IrOpcode::kSLVerifierHint => {
-                let mut output_type = Self::InputType(this, node, 0);
-                let output_trunc = Self::InputTruncation(this, node, 0);
-                let p = SLVerifierHintParametersOf(Node::op(node));
-                let semantics = SLVerifierHintParameters::semantics(p);
-                if !semantics.is_null() {
-                    match Operator::opcode(semantics) as IrOpcode_Value {
-                        IrOpcode::kPlainPrimitiveToNumber => {
-                            output_type = OperationTyper::ToNumber(op_typer, output_type);
-                        }
-                        _ => {
-                            rt::fatal!(V8_Fatal, c"unreachable code");
-                        }
-                    }
-                }
-                if (*SLVerifierHintParameters::override_output_type(p)).__Cr_to_bool_const_b2e93() {
-                    output_type = *__Cr_optional_15d95::<Type>::__Cr_op_deref_const_d5249(
-                        SLVerifierHintParameters::override_output_type(p),
-                    );
-                }
-                Self::SetType(this, node, &raw const output_type);
-                Self::SetTruncation(
+            IrOpcodeValue::CheckedTaggedToTaggedPointer => {
+                Self::check_and_set(
                     this,
                     node,
-                    &Self::GeneralizeTruncation(this, &raw const output_trunc, &raw const output_type),
+                    &Self::input_type(this, node, 0),
+                    &Self::input_truncation(this, node, 0),
                 );
             }
-            IrOpcode::kBranch => {
-                let _cmp = base_CmpEQImpl_T_T_424_6562b(
-                    (*BranchParametersOf(Node::op(node))).semantics(),
-                    branch_semantics::kMachine,
+            IrOpcodeValue::TruncateTaggedToBit => {
+                let mut input_type = Self::input_type(this, node, 0);
+                let mut input_trunc = Self::input_truncation(this, node, 0);
+                // Cannot have other truncation here, because identified values lead to
+                // different results when converted to bit.
+                check!(
+                    input_trunc.eq(Truncation::bool())
+                        || input_trunc.eq(Truncation::any(IdentifyZeros::DistinguishZeros, false)),
+                    c"input_trunc == Truncation::Bool() || input_trunc == Truncation::Any()"
                 );
-                rt::check!(_cmp, V8_Fatal, c"BranchParametersOf(node->op()).semantics() == BranchSemantics::kMachine");
-                let mut input_type = Self::InputType(this, node, 0);
-                rt::check!(
-                    Type::Is(&raw const input_type, Type::Boolean())
-                        || Type::Is(&raw const input_type, Type::Machine()),
-                    V8_Fatal,
+                let mut output_type = OperationTyper::to_boolean(op_typer, input_type);
+                Self::check_and_set(this, node, &raw const output_type, &Truncation::bool());
+            }
+            IrOpcodeValue::Int32Add => {
+                let mut left_type = Self::input_type(this, node, 0);
+                let mut right_type = Self::input_type(this, node, 1);
+                let mut output_type = Type::new();
+                if left_type.is_none() && right_type.is_none() {
+                    output_type = Type::none();
+                } else if Type::is(&raw const left_type, Type::machine())
+                    && Type::is(&raw const right_type, Type::machine())
+                {
+                    output_type = Type::machine();
+                } else if Type::is(&raw const left_type, Type::number_or_oddball())
+                    && Type::is(&raw const right_type, Type::number_or_oddball())
+                {
+                    left_type = OperationTyper::to_number(op_typer, left_type);
+                    right_type = OperationTyper::to_number(op_typer, right_type);
+                    output_type = OperationTyper::number_add(op_typer, left_type, right_type);
+                } else {
+                    {
+                        let mut t = rt::room!([Type; 2]);
+                        rt::temp!(t_2, VectorTypeAllocator);
+                        VectorTypeAllocator::construct_from_initializer_list(
+                            t_2.p(),
+                            initializer_list::<Type> {
+                                __begin: {
+                                    t = [left_type, right_type];
+                                    &raw const t
+                                } as *const Type,
+                                __size: 2,
+                            },
+                        );
+                        Self::report_invalid_type_combination(this, node, t_2.live());
+                    }
+                }
+                let output_trunc = Self::join_truncation_with_t3(
+                    this,
+                    &Self::input_truncation(this, node, 0),
+                    &Self::input_truncation(this, node, 1),
+                    &Truncation::word32(),
+                );
+                check!(is_modulo_truncation(&raw const output_trunc), c"IsModuloTruncation(output_trunc)");
+                Self::check_and_set(this, node, &raw const output_type, &raw const output_trunc);
+            }
+            IrOpcodeValue::Int32Sub => {
+                let mut left_type = Self::input_type(this, node, 0);
+                let mut right_type = Self::input_type(this, node, 1);
+                let mut output_type = Type::new();
+                if left_type.is_none() && right_type.is_none() {
+                    output_type = Type::none();
+                } else if Type::is(&raw const left_type, Type::machine())
+                    && Type::is(&raw const right_type, Type::machine())
+                {
+                    output_type = Type::machine();
+                } else if Type::is(&raw const left_type, Type::number_or_oddball())
+                    && Type::is(&raw const right_type, Type::number_or_oddball())
+                {
+                    left_type = OperationTyper::to_number(op_typer, left_type);
+                    right_type = OperationTyper::to_number(op_typer, right_type);
+                    output_type = OperationTyper::number_subtract(op_typer, left_type, right_type);
+                } else {
+                    {
+                        let mut t = rt::room!([Type; 2]);
+                        rt::temp!(t_2, VectorTypeAllocator);
+                        VectorTypeAllocator::construct_from_initializer_list(
+                            t_2.p(),
+                            initializer_list::<Type> {
+                                __begin: {
+                                    t = [left_type, right_type];
+                                    &raw const t
+                                } as *const Type,
+                                __size: 2,
+                            },
+                        );
+                        Self::report_invalid_type_combination(this, node, t_2.live());
+                    }
+                }
+                let output_trunc = Self::join_truncation_with_t3(
+                    this,
+                    &Self::input_truncation(this, node, 0),
+                    &Self::input_truncation(this, node, 1),
+                    &Truncation::word32(),
+                );
+                check!(is_modulo_truncation(&raw const output_trunc), c"IsModuloTruncation(output_trunc)");
+                Self::check_and_set(this, node, &raw const output_type, &raw const output_trunc);
+            }
+            IrOpcodeValue::ChangeInt31ToTaggedSigned
+            | IrOpcodeValue::ChangeInt32ToTagged
+            | IrOpcodeValue::ChangeFloat32ToFloat64
+            | IrOpcodeValue::ChangeInt32ToInt64
+            | IrOpcodeValue::ChangeUint32ToUint64
+            | IrOpcodeValue::ChangeUint64ToTagged => {
+                // These change operators do not truncate any values and can simply
+                // forward input type and truncation.
+                Self::check_and_set(
+                    this,
+                    node,
+                    &Self::input_type(this, node, 0),
+                    &Self::input_truncation(this, node, 0),
+                );
+            }
+            IrOpcodeValue::ChangeFloat64ToInt64 | IrOpcodeValue::TruncateFloat64ToInt64 => {
+                let output_trunc =
+                    Self::join_truncation(this, &Self::input_truncation(this, node, 0), &Truncation::word64());
+                Self::check_and_set(this, node, &Self::input_type(this, node, 0), &raw const output_trunc);
+            }
+            IrOpcodeValue::Int64Add => {
+                let mut left_type = Self::input_type(this, node, 0);
+                let mut right_type = Self::input_type(this, node, 1);
+                let mut output_type = Type::new();
+                if left_type.is_none() && right_type.is_none() {
+                    // None x None -> None
+                    output_type = Type::none();
+                } else if Type::is(&raw const left_type, Type::machine())
+                    && Type::is(&raw const right_type, Type::machine())
+                {
+                    // Machine x Machine -> Machine
+                    output_type = Type::machine();
+                } else if Type::is(&raw const left_type, Type::bigint())
+                    && Type::is(&raw const right_type, Type::bigint())
+                {
+                    // BigInt x BigInt -> BigInt
+                    output_type = OperationTyper::bigint_add(op_typer, left_type, right_type);
+                } else if Type::is(&raw const left_type, Type::number_or_oddball())
+                    && Type::is(&raw const right_type, Type::number_or_oddball())
+                {
+                    // Number x Number -> Number
+                    left_type = OperationTyper::to_number(op_typer, left_type);
+                    right_type = OperationTyper::to_number(op_typer, right_type);
+                    output_type = OperationTyper::number_add(op_typer, left_type, right_type);
+                } else {
+                    // Invalid type combination.
+                    {
+                        let mut t = rt::room!([Type; 2]);
+                        rt::temp!(t_2, VectorTypeAllocator);
+                        VectorTypeAllocator::construct_from_initializer_list(
+                            t_2.p(),
+                            initializer_list::<Type> {
+                                __begin: {
+                                    t = [left_type, right_type];
+                                    &raw const t
+                                } as *const Type,
+                                __size: 2,
+                            },
+                        );
+                        Self::report_invalid_type_combination(this, node, t_2.live());
+                    }
+                }
+                let output_trunc = Self::join_truncation_with_t3(
+                    this,
+                    &Self::input_truncation(this, node, 0),
+                    &Self::input_truncation(this, node, 1),
+                    &Truncation::word64(),
+                );
+                check!(is_modulo_truncation(&raw const output_trunc), c"IsModuloTruncation(output_trunc)");
+                Self::check_and_set(this, node, &raw const output_type, &raw const output_trunc);
+            }
+            IrOpcodeValue::Int64Sub => {
+                let mut left_type = Self::input_type(this, node, 0);
+                let mut right_type = Self::input_type(this, node, 1);
+                let mut output_type = Type::new();
+                if left_type.is_none() && right_type.is_none() {
+                    // None x None -> None
+                    output_type = Type::none();
+                } else if Type::is(&raw const left_type, Type::machine())
+                    && Type::is(&raw const right_type, Type::machine())
+                {
+                    // Machine x Machine -> Machine
+                    output_type = Type::machine();
+                } else if Type::is(&raw const left_type, Type::bigint())
+                    && Type::is(&raw const right_type, Type::bigint())
+                {
+                    // BigInt x BigInt -> BigInt
+                    output_type = OperationTyper::bigint_subtract(op_typer, left_type, right_type);
+                } else if Type::is(&raw const left_type, Type::number_or_oddball())
+                    && Type::is(&raw const right_type, Type::number_or_oddball())
+                {
+                    // Number x Number -> Number
+                    left_type = OperationTyper::to_number(op_typer, left_type);
+                    right_type = OperationTyper::to_number(op_typer, right_type);
+                    output_type = OperationTyper::number_subtract(op_typer, left_type, right_type);
+                } else {
+                    // Invalid type combination.
+                    {
+                        let mut t = rt::room!([Type; 2]);
+                        rt::temp!(t_2, VectorTypeAllocator);
+                        VectorTypeAllocator::construct_from_initializer_list(
+                            t_2.p(),
+                            initializer_list::<Type> {
+                                __begin: {
+                                    t = [left_type, right_type];
+                                    &raw const t
+                                } as *const Type,
+                                __size: 2,
+                            },
+                        );
+                        Self::report_invalid_type_combination(this, node, t_2.live());
+                    }
+                }
+                let output_trunc = Self::join_truncation_with_t3(
+                    this,
+                    &Self::input_truncation(this, node, 0),
+                    &Self::input_truncation(this, node, 1),
+                    &Truncation::word64(),
+                );
+                check!(is_modulo_truncation(&raw const output_trunc), c"IsModuloTruncation(output_trunc)");
+                Self::check_and_set(this, node, &raw const output_type, &raw const output_trunc);
+            }
+            IrOpcodeValue::DeadValue => {
+                for i in 0..Operator::value_input_count(Node::op(node)) {
+                    let input = NodeProperties::get_value_input(node, i);
+                    check!(
+                        !IrOpcode::is_constant_opcode(Node::opcode(input)),
+                        c"!IrOpcode::IsConstantOpcode(input->opcode())"
+                    );
+                    check!(
+                        !IrOpcode::is_machine_constant_opcode(Node::opcode(input)),
+                        c"!IrOpcode::IsMachineConstantOpcode(input->opcode())"
+                    );
+                    let _cmp = cmp_ne_impl_ir_opcode_value(Node::opcode(input), IrOpcodeValue::Plug);
+                    rt::check!(_cmp, v8_fatal, c"input->opcode() != IrOpcode::kPlug");
+                    check!(Self::input_type(this, node, i).is_none(), c"InputType(node, i).IsNone()");
+                }
+                Self::check_and_set(
+                    this,
+                    node,
+                    &Type::none(),
+                    &Truncation::any(IdentifyZeros::DistinguishZeros, false),
+                );
+            }
+            IrOpcodeValue::TypeGuard => {
+                let mut output_type =
+                    OperationTyper::type_type_guard(op_typer, Node::op(node), Self::input_type(this, node, 0));
+                // type_guard has no effect on trunction, but the restricted type may help
+                // generalize it.
+                Self::check_and_set(this, node, &raw const output_type, &Self::input_truncation(this, node, 0));
+            }
+            IrOpcodeValue::TruncateBigIntToWord64 => {
+                let mut input_type = Self::input_type(this, node, 0);
+                check!(Type::is(&raw const input_type, Type::bigint()), c"input_type.Is(Type::BigInt())");
+                check!(
+                    Truncation::is_less_general_than(&Truncation::word64(), Self::input_truncation(this, node, 0)),
+                    c"Truncation::Word64().IsLessGeneralThan(InputTruncation(node, 0))"
+                );
+                Self::check_and_set(this, node, &raw const input_type, &Truncation::word64());
+            }
+            IrOpcodeValue::ChangeTaggedSignedToInt64 => {
+                let mut input_type = Self::input_type(this, node, 0);
+                check!(Type::is(&raw const input_type, Type::number()), c"input_type.Is(Type::Number())");
+                let output_trunc =
+                    Self::join_truncation(this, &Self::input_truncation(this, node, 0), &Truncation::word64());
+                Self::check_and_set(this, node, &raw const input_type, &raw const output_trunc);
+            }
+            IrOpcodeValue::CheckBigInt => {
+                let mut input_type = Self::input_type(this, node, 0);
+                input_type = Type::intersect(input_type, Type::bigint(), Self::graph_zone(this));
+                Self::check_and_set(this, node, &raw const input_type, &Self::input_truncation(this, node, 0));
+            }
+            IrOpcodeValue::CheckedBigIntToBigInt64 => {
+                let mut input_type = Self::input_type(this, node, 0);
+                check!(Type::is(&raw const input_type, Type::bigint()), c"input_type.Is(Type::BigInt())");
+                input_type = Type::intersect(input_type, Type::signed_bigint64(), Self::graph_zone(this));
+                Self::check_and_set(this, node, &raw const input_type, &Self::input_truncation(this, node, 0));
+            }
+            IrOpcodeValue::Return => {
+                let return_value_count = value_input_count_of_return(Node::op(node));
+                for i in 0..return_value_count {
+                    let mut input_type = Self::input_type(this, node, 1 + i);
+                    let mut input_trunc = Self::input_truncation(this, node, 1 + i);
+                    input_trunc = Self::generalize_truncation(this, &raw const input_trunc, &raw const input_type);
+                    // No values must be lost due to truncation.
+                    let _cmp =
+                        cmp_eq_impl_truncation(input_trunc, Truncation::any(IdentifyZeros::DistinguishZeros, false));
+                    rt::check!(_cmp, v8_fatal, c"input_trunc == Truncation::Any()");
+                }
+            }
+            IrOpcodeValue::SLVerifierHint => {
+                let mut output_type = Self::input_type(this, node, 0);
+                let output_trunc = Self::input_truncation(this, node, 0);
+                let p = sl_verifier_hint_parameters_of(Node::op(node));
+                let semantics = SLVerifierHintParameters::semantics(p);
+                if !semantics.is_null() {
+                    match Operator::opcode(semantics) {
+                        356 /* kPlainPrimitiveToNumber */ => {
+                            output_type = OperationTyper::to_number(op_typer, output_type);
+                        }
+                        _ => {
+                            unreachable!();
+                        }
+                    }
+                }
+                if (*SLVerifierHintParameters::override_output_type(p)).to_bool() {
+                    output_type = *optional::<Type>::deref(SLVerifierHintParameters::override_output_type(p));
+                }
+                Self::set_type(this, node, &raw const output_type);
+                Self::set_truncation(
+                    this,
+                    node,
+                    &Self::generalize_truncation(this, &raw const output_trunc, &raw const output_type),
+                );
+            }
+            IrOpcodeValue::Branch => {
+                let _cmp = cmp_eq_impl_branch_semantics(
+                    (*branch_parameters_of(Node::op(node))).semantics(),
+                    BranchSemantics::Machine,
+                );
+                rt::check!(_cmp, v8_fatal, c"BranchParametersOf(node->op()).semantics() == BranchSemantics::kMachine");
+                let mut input_type = Self::input_type(this, node, 0);
+                check!(
+                    Type::is(&raw const input_type, Type::boolean())
+                        || Type::is(&raw const input_type, Type::machine()),
                     c"input_type.Is(Type::Boolean()) || input_type.Is(Type::Machine())"
                 );
             }
-            IrOpcode::kTypedStateValues => {
-                let machine_types = MachineTypesOf(Node::op(node));
+            IrOpcodeValue::TypedStateValues => {
+                let machine_types = machine_types_of(Node::op(node));
                 let mut i: i32 = 0;
                 while i < ZoneVector::<MachineType>::size(machine_types) as i32 {
                     // Inputs must not be truncated.
-                    let _cmp = CmpEQImpl_Truncation_ref_Truncation_ref(
-                        Self::InputTruncation(this, node, i),
-                        Truncation::Any(kDistinguishZeros, false),
+                    let _cmp = cmp_eq_impl_truncation(
+                        Self::input_truncation(this, node, i),
+                        Truncation::any(IdentifyZeros::DistinguishZeros, false),
                     );
-                    rt::check!(_cmp, V8_Fatal, c"InputTruncation(node, i) == Truncation::Any()");
-                    rt::check!(
-                        IsNonTruncatingMachineTypeFor(
+                    rt::check!(_cmp, v8_fatal, c"InputTruncation(node, i) == Truncation::Any()");
+                    check!(
+                        is_non_truncating_machine_type_for(
                             ZoneVector::<MachineType>::at_const(machine_types, i as usize),
-                            &Self::InputType(this, node, i),
+                            &Self::input_type(this, node, i),
                             Self::graph_zone(this)
                         ),
-                        V8_Fatal,
                         c"IsNonTruncatingMachineTypeFor(machine_types->at(i), InputType(node, i), graph_zone())"
                     );
                     i += 1;
                 }
             }
-            IrOpcode::kParameter => {
-                rt::check!(NodeProperties::IsTyped(node), V8_Fatal, c"NodeProperties::IsTyped(node)");
-                Self::SetTruncation(this, node, &Truncation::Any(kDistinguishZeros, false));
+            IrOpcodeValue::Parameter => {
+                check!(NodeProperties::is_typed(node), c"NodeProperties::IsTyped(node)");
+                Self::set_truncation(this, node, &Truncation::any(IdentifyZeros::DistinguishZeros, false));
             }
-            IrOpcode::kEnterMachineGraph | IrOpcode::kExitMachineGraph => {
+            IrOpcodeValue::EnterMachineGraph | IrOpcodeValue::ExitMachineGraph => {
                 // Eliminated during lowering.
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
             // Control operators
             // Constant operators
@@ -620,1194 +783,1006 @@ impl SimplifiedLoweringVerifier {
             // Simplified unary bigint operators
             // Binary 32bit machine operators
             // Binary 64bit machine operators
-            IrOpcode::kLoop
-            | IrOpcode::kSwitch
-            | IrOpcode::kIfSuccess
-            | IrOpcode::kIfException
-            | IrOpcode::kIfValue
-            | IrOpcode::kIfDefault
-            | IrOpcode::kDeoptimize
-            | IrOpcode::kDeoptimizeIf
-            | IrOpcode::kDeoptimizeUnless
-            | IrOpcode::kTrapIf
-            | IrOpcode::kTrapUnless
-            | IrOpcode::kAssert
-            | IrOpcode::kTailCall
-            | IrOpcode::kTerminate
-            | IrOpcode::kThrow
-            | IrOpcode::kTraceInstruction
-            | IrOpcode::kTaggedIndexConstant
-            | IrOpcode::kFloat32Constant
-            | IrOpcode::kExternalConstant
-            | IrOpcode::kNumberConstant
-            | IrOpcode::kPointerConstant
-            | IrOpcode::kCompressedHeapConstant
-            | IrOpcode::kTrustedHeapConstant
-            | IrOpcode::kRelocatableInt32Constant
-            | IrOpcode::kRelocatableInt64Constant
-            | IrOpcode::kSelect
-            | IrOpcode::kPhi
-            | IrOpcode::kInductionVariablePhi
-            | IrOpcode::kBeginRegion
-            | IrOpcode::kFinishRegion
-            | IrOpcode::kStateValues
-            | IrOpcode::kArgumentsElementsState
-            | IrOpcode::kArgumentsLengthState
-            | IrOpcode::kObjectState
-            | IrOpcode::kObjectId
-            | IrOpcode::kTypedObjectState
-            | IrOpcode::kCall
-            | IrOpcode::kOsrValue
-            | IrOpcode::kLoopExit
-            | IrOpcode::kLoopExitValue
-            | IrOpcode::kLoopExitEffect
-            | IrOpcode::kProjection
-            | IrOpcode::kRetain
-            | IrOpcode::kMapGuard
-            | IrOpcode::kUnreachable
-            | IrOpcode::kDead
-            | IrOpcode::kPlug
-            | IrOpcode::kMajorGCForCompilerTesting
-            | IrOpcode::kLoadTrustedPointer
-            | IrOpcode::kStaticAssert
-            | IrOpcode::kChangeTaggedSignedToInt32
-            | IrOpcode::kChangeTaggedToInt32
-            | IrOpcode::kChangeTaggedToInt64
-            | IrOpcode::kChangeTaggedToUint32
-            | IrOpcode::kChangeTaggedToFloat64
-            | IrOpcode::kChangeTaggedToTaggedSigned
-            | IrOpcode::kChangeTaggedToTaggedPointer
-            | IrOpcode::kChangeSmiOrHoleToFloat64
-            | IrOpcode::kChangeNumberOrHoleToFloat64
-            | IrOpcode::kChangeInt64ToTagged
-            | IrOpcode::kChangeUint32ToTagged
-            | IrOpcode::kChangeFloat64ToTagged
-            | IrOpcode::kChangeFloat64ToTaggedPointer
-            | IrOpcode::kChangeFloat64OrUndefinedToTagged
-            | IrOpcode::kChangeTaggedToBit
-            | IrOpcode::kChangeBitToTagged
-            | IrOpcode::kChangeInt64ToBigInt
-            | IrOpcode::kChangeUint64ToBigInt
-            | IrOpcode::kTruncateNumberOrOddballToWord32
-            | IrOpcode::kTruncateSmiOrHoleToWord32
-            | IrOpcode::kTruncateNumberOrOddballOrHoleToWord32
-            | IrOpcode::kTruncateTaggedToFloat64
-            | IrOpcode::kTruncateTaggedToFloat64PreserveUndefined
-            | IrOpcode::kTruncateTaggedPointerToBit
-            | IrOpcode::kCheckedInt32Add
-            | IrOpcode::kCheckedInt32Sub
-            | IrOpcode::kCheckedInt32Div
-            | IrOpcode::kCheckedInt32Mod
-            | IrOpcode::kCheckedUint32Div
-            | IrOpcode::kCheckedUint32Mod
-            | IrOpcode::kCheckedInt32Mul
-            | IrOpcode::kCheckedAdditiveSafeIntegerAdd
-            | IrOpcode::kCheckedAdditiveSafeIntegerSub
-            | IrOpcode::kCheckedInt64Add
-            | IrOpcode::kCheckedInt64Sub
-            | IrOpcode::kCheckedInt64Mul
-            | IrOpcode::kCheckedInt64Div
-            | IrOpcode::kCheckedInt64Mod
-            | IrOpcode::kCheckedInt32ToTaggedSigned
-            | IrOpcode::kCheckedInt64ToInt32
-            | IrOpcode::kCheckedInt64ToAdditiveSafeInteger
-            | IrOpcode::kCheckedInt64ToTaggedSigned
-            | IrOpcode::kCheckedUint32Bounds
-            | IrOpcode::kCheckedUint32ToInt32
-            | IrOpcode::kCheckedUint32ToTaggedSigned
-            | IrOpcode::kCheckedUint64Bounds
-            | IrOpcode::kCheckedUint64ToInt32
-            | IrOpcode::kCheckedUint64ToInt64
-            | IrOpcode::kCheckedUint64ToTaggedSigned
-            | IrOpcode::kCheckedFloat64ToAdditiveSafeInteger
-            | IrOpcode::kCheckedFloat64ToInt64
-            | IrOpcode::kCheckedInt32ToUint64
-            | IrOpcode::kCheckedInt64ToUint64
-            | IrOpcode::kCheckedFloat64ToUint64
-            | IrOpcode::kCheckedTaggedSignedToInt32
-            | IrOpcode::kCheckedTaggedToInt32
-            | IrOpcode::kCheckedTaggedToArrayIndex
-            | IrOpcode::kCheckedTruncateTaggedToWord32
-            | IrOpcode::kCheckedTaggedToFloat64
-            | IrOpcode::kCheckedTaggedToAdditiveSafeInteger
-            | IrOpcode::kCheckedTaggedToInt64
-            | IrOpcode::kCheckedTaggedToUint64
-            | IrOpcode::kNumberEqual
-            | IrOpcode::kNumberLessThan
-            | IrOpcode::kNumberLessThanOrEqual
-            | IrOpcode::kSpeculativeNumberEqual
-            | IrOpcode::kSpeculativeNumberLessThan
-            | IrOpcode::kSpeculativeNumberLessThanOrEqual
-            | IrOpcode::kReferenceEqual
-            | IrOpcode::kSameValue
-            | IrOpcode::kSameValueNumbersOnly
-            | IrOpcode::kNumberSameValue
-            | IrOpcode::kStringEqual
-            | IrOpcode::kStringLessThan
-            | IrOpcode::kStringLessThanOrEqual
-            | IrOpcode::kStringOrOddballStrictEqual
-            | IrOpcode::kBigIntEqual
-            | IrOpcode::kBigIntLessThan
-            | IrOpcode::kBigIntLessThanOrEqual
-            | IrOpcode::kSpeculativeBigIntEqual
-            | IrOpcode::kSpeculativeBigIntLessThan
-            | IrOpcode::kSpeculativeBigIntLessThanOrEqual
-            | IrOpcode::kNumberAdd
-            | IrOpcode::kNumberSubtract
-            | IrOpcode::kNumberMultiply
-            | IrOpcode::kNumberDivide
-            | IrOpcode::kNumberModulus
-            | IrOpcode::kNumberBitwiseOr
-            | IrOpcode::kNumberBitwiseXor
-            | IrOpcode::kNumberBitwiseAnd
-            | IrOpcode::kNumberShiftLeft
-            | IrOpcode::kNumberShiftRight
-            | IrOpcode::kNumberShiftRightLogical
-            | IrOpcode::kNumberAtan2
-            | IrOpcode::kNumberImul
-            | IrOpcode::kNumberMax
-            | IrOpcode::kNumberMin
-            | IrOpcode::kNumberPow
-            | IrOpcode::kBigIntAdd
-            | IrOpcode::kBigIntSubtract
-            | IrOpcode::kBigIntMultiply
-            | IrOpcode::kBigIntDivide
-            | IrOpcode::kBigIntModulus
-            | IrOpcode::kBigIntBitwiseAnd
-            | IrOpcode::kBigIntBitwiseOr
-            | IrOpcode::kBigIntBitwiseXor
-            | IrOpcode::kBigIntShiftLeft
-            | IrOpcode::kBigIntShiftRight
-            | IrOpcode::kSpeculativeNumberAdd
-            | IrOpcode::kSpeculativeNumberSubtract
-            | IrOpcode::kSpeculativeNumberMultiply
-            | IrOpcode::kSpeculativeNumberPow
-            | IrOpcode::kSpeculativeNumberDivide
-            | IrOpcode::kSpeculativeNumberModulus
-            | IrOpcode::kSpeculativeNumberBitwiseAnd
-            | IrOpcode::kSpeculativeNumberBitwiseOr
-            | IrOpcode::kSpeculativeNumberBitwiseXor
-            | IrOpcode::kSpeculativeNumberShiftLeft
-            | IrOpcode::kSpeculativeNumberShiftRight
-            | IrOpcode::kSpeculativeNumberShiftRightLogical
-            | IrOpcode::kSpeculativeAdditiveSafeIntegerAdd
-            | IrOpcode::kSpeculativeAdditiveSafeIntegerSubtract
-            | IrOpcode::kSpeculativeSmallIntegerAdd
-            | IrOpcode::kSpeculativeSmallIntegerSubtract
-            | IrOpcode::kNumberAbs
-            | IrOpcode::kNumberAcos
-            | IrOpcode::kNumberAcosh
-            | IrOpcode::kNumberAsin
-            | IrOpcode::kNumberAsinh
-            | IrOpcode::kNumberAtan
-            | IrOpcode::kNumberAtanh
-            | IrOpcode::kNumberCbrt
-            | IrOpcode::kNumberCeil
-            | IrOpcode::kNumberClz32
-            | IrOpcode::kNumberCos
-            | IrOpcode::kNumberCosh
-            | IrOpcode::kNumberExp
-            | IrOpcode::kNumberExpm1
-            | IrOpcode::kNumberFloor
-            | IrOpcode::kNumberFround
-            | IrOpcode::kNumberLog
-            | IrOpcode::kNumberLog1p
-            | IrOpcode::kNumberLog2
-            | IrOpcode::kNumberLog10
-            | IrOpcode::kNumberRound
-            | IrOpcode::kNumberSign
-            | IrOpcode::kNumberSin
-            | IrOpcode::kNumberSinh
-            | IrOpcode::kNumberSqrt
-            | IrOpcode::kNumberTan
-            | IrOpcode::kNumberTanh
-            | IrOpcode::kNumberTrunc
-            | IrOpcode::kNumberToBoolean
-            | IrOpcode::kNumberToInt32
-            | IrOpcode::kNumberToString
-            | IrOpcode::kNumberToUint32
-            | IrOpcode::kNumberToUint8Clamped
-            | IrOpcode::kIntegral32OrMinusZeroToBigInt
-            | IrOpcode::kNumberSilenceNaN
-            | IrOpcode::kBigIntNegate
-            | IrOpcode::kSpeculativeToNumber
-            | IrOpcode::kSpeculativeBigIntAsIntN
-            | IrOpcode::kSpeculativeBigIntAsUintN
-            | IrOpcode::kSpeculativeBigIntNegate
-            | IrOpcode::kSpeculativeToBigInt
-            | IrOpcode::kSpeculativeBigIntAdd
-            | IrOpcode::kSpeculativeBigIntSubtract
-            | IrOpcode::kSpeculativeBigIntMultiply
-            | IrOpcode::kSpeculativeBigIntDivide
-            | IrOpcode::kSpeculativeBigIntModulus
-            | IrOpcode::kSpeculativeBigIntBitwiseAnd
-            | IrOpcode::kSpeculativeBigIntBitwiseOr
-            | IrOpcode::kSpeculativeBigIntBitwiseXor
-            | IrOpcode::kSpeculativeBigIntShiftLeft
-            | IrOpcode::kSpeculativeBigIntShiftRight
-            | IrOpcode::kAllocate
-            | IrOpcode::kAllocateRaw
-            | IrOpcode::kArgumentsLength
-            | IrOpcode::kAssertType
-            | IrOpcode::kBooleanNot
-            | IrOpcode::kChangeFloat64HoleToTagged
-            | IrOpcode::kChangeFloat64OrUndefinedOrHoleToTagged
-            | IrOpcode::kCheckBounds
-            | IrOpcode::kCheckClosure
-            | IrOpcode::kCheckEqualsInternalizedString
-            | IrOpcode::kCheckEqualsSymbol
-            | IrOpcode::kCheckFloat64Hole
-            | IrOpcode::kCheckHeapObject
-            | IrOpcode::kCheckIf
-            | IrOpcode::kCheckInternalizedString
-            | IrOpcode::kCheckMaps
-            | IrOpcode::kCheckHomomorphic
-            | IrOpcode::kCheckNotTaggedHole
-            | IrOpcode::kCheckNumber
-            | IrOpcode::kCheckNumberOrUndefined
-            | IrOpcode::kCheckNumberFitsInt32
-            | IrOpcode::kCheckReceiver
-            | IrOpcode::kCheckReceiverOrNullOrUndefined
-            | IrOpcode::kCheckSmi
-            | IrOpcode::kCheckString
-            | IrOpcode::kCheckStringOrStringWrapper
-            | IrOpcode::kCheckStringOrOddball
-            | IrOpcode::kCheckSymbol
-            | IrOpcode::kCheckTurboshaftTypeOf
-            | IrOpcode::kCompareMaps
-            | IrOpcode::kConvertReceiver
-            | IrOpcode::kConvertTaggedHoleToUndefined
-            | IrOpcode::kDateNow
-            | IrOpcode::kDoubleArrayMax
-            | IrOpcode::kDoubleArrayMin
-            | IrOpcode::kEnsureWritableFastElements
-            | IrOpcode::kFastApiCall
-            | IrOpcode::kFindOrderedHashMapEntry
-            | IrOpcode::kFindOrderedHashMapEntryForInt32Key
-            | IrOpcode::kFindOrderedHashSetEntry
-            | IrOpcode::kWeakCollectionGet
-            | IrOpcode::kInitializeImmutableInObject
-            | IrOpcode::kLoadDataViewElement
-            | IrOpcode::kLoadDictionaryField
-            | IrOpcode::kLoadElement
-            | IrOpcode::kLoadField
-            | IrOpcode::kLoadFieldByIndex
-            | IrOpcode::kLoadFromObject
-            | IrOpcode::kLoadImmutableFromObject
-            | IrOpcode::kLoadMessage
-            | IrOpcode::kLoadStackArgument
-            | IrOpcode::kLoadTypedElement
-            | IrOpcode::kMaybeGrowFastElements
-            | IrOpcode::kNewArgumentsElements
-            | IrOpcode::kNewConsString
-            | IrOpcode::kNewDoubleElements
-            | IrOpcode::kNewSmiOrObjectElements
-            | IrOpcode::kNumberIsFinite
-            | IrOpcode::kNumberIsFloat64Hole
-            | IrOpcode::kNumberIsInteger
-            | IrOpcode::kNumberIsMinusZero
-            | IrOpcode::kNumberIsNaN
-            | IrOpcode::kNumberIsSafeInteger
-            | IrOpcode::kObjectIsArrayBufferView
-            | IrOpcode::kObjectIsBigInt
-            | IrOpcode::kObjectIsCallable
-            | IrOpcode::kObjectIsConstructor
-            | IrOpcode::kObjectIsDetectableCallable
-            | IrOpcode::kObjectIsFiniteNumber
-            | IrOpcode::kObjectIsInteger
-            | IrOpcode::kObjectIsMinusZero
-            | IrOpcode::kObjectIsNaN
-            | IrOpcode::kObjectIsNonCallable
-            | IrOpcode::kObjectIsNumber
-            | IrOpcode::kObjectIsReceiver
-            | IrOpcode::kObjectIsSafeInteger
-            | IrOpcode::kObjectIsSmi
-            | IrOpcode::kObjectIsString
-            | IrOpcode::kObjectIsSymbol
-            | IrOpcode::kObjectIsUndetectable
-            | IrOpcode::kPlainPrimitiveToFloat64
-            | IrOpcode::kPlainPrimitiveToNumber
-            | IrOpcode::kPlainPrimitiveToWord32
-            | IrOpcode::kRestLength
-            | IrOpcode::kRuntimeAbort
-            | IrOpcode::kStoreDataViewElement
-            | IrOpcode::kStoreElement
-            | IrOpcode::kStoreField
-            | IrOpcode::kStoreMessage
-            | IrOpcode::kStoreSignedSmallElement
-            | IrOpcode::kStoreToObject
-            | IrOpcode::kStoreTypedElement
-            | IrOpcode::kStringCharCodeAt
-            | IrOpcode::kStringCodePointAt
-            | IrOpcode::kStringConcat
-            | IrOpcode::kStringFromCodePointAt
-            | IrOpcode::kStringFromSingleCharCode
-            | IrOpcode::kStringFromSingleCodePoint
-            | IrOpcode::kStringIndexOf
-            | IrOpcode::kStringLength
-            | IrOpcode::kStringWrapperLength
-            | IrOpcode::kStringSubstring
-            | IrOpcode::kStringLocaleCompareIntl
-            | IrOpcode::kStringToLowerCaseIntl
-            | IrOpcode::kStringToNumber
-            | IrOpcode::kStringToUpperCaseIntl
-            | IrOpcode::kToBoolean
-            | IrOpcode::kTransitionAndStoreElement
-            | IrOpcode::kTransitionAndStoreNonNumberElement
-            | IrOpcode::kTransitionAndStoreNumberElement
-            | IrOpcode::kTransitionElementsKind
-            | IrOpcode::kTransitionElementsKindOrCheckMap
-            | IrOpcode::kTypedArrayLength
-            | IrOpcode::kTypeOf
-            | IrOpcode::kUnsigned32Divide
-            | IrOpcode::kVerifyType
-            | IrOpcode::kGetContinuationPreservedEmbedderData
-            | IrOpcode::kSetContinuationPreservedEmbedderData
-            | IrOpcode::kWord32Equal
-            | IrOpcode::kWord64Equal
-            | IrOpcode::kInt32LessThan
-            | IrOpcode::kInt32LessThanOrEqual
-            | IrOpcode::kUint32LessThan
-            | IrOpcode::kUint32LessThanOrEqual
-            | IrOpcode::kInt64LessThan
-            | IrOpcode::kInt64LessThanOrEqual
-            | IrOpcode::kUint64LessThan
-            | IrOpcode::kUint64LessThanOrEqual
-            | IrOpcode::kFloat32Equal
-            | IrOpcode::kFloat32LessThan
-            | IrOpcode::kFloat32LessThanOrEqual
-            | IrOpcode::kFloat64Equal
-            | IrOpcode::kFloat64LessThan
-            | IrOpcode::kFloat64LessThanOrEqual
-            | IrOpcode::kWord32Clz
-            | IrOpcode::kWord32Ctz
-            | IrOpcode::kInt32AbsWithOverflow
-            | IrOpcode::kWord32ReverseBits
-            | IrOpcode::kWord32ReverseBytes
-            | IrOpcode::kWord32And
-            | IrOpcode::kWord32Or
-            | IrOpcode::kWord32Xor
-            | IrOpcode::kWord32Shl
-            | IrOpcode::kWord32Shr
-            | IrOpcode::kWord32Sar
-            | IrOpcode::kWord32Rol
-            | IrOpcode::kWord32Ror
-            | IrOpcode::kInt32AddWithOverflow
-            | IrOpcode::kInt32SubWithOverflow
-            | IrOpcode::kInt32Mul
-            | IrOpcode::kInt32MulWithOverflow
-            | IrOpcode::kInt32MulHigh
-            | IrOpcode::kInt32Div
-            | IrOpcode::kInt32Mod
-            | IrOpcode::kUint32Div
-            | IrOpcode::kUint32Mod
-            | IrOpcode::kUint32MulHigh
-            | IrOpcode::kWord64And
-            | IrOpcode::kWord64Or
-            | IrOpcode::kWord64Xor
-            | IrOpcode::kWord64Shl
-            | IrOpcode::kWord64Shr
-            | IrOpcode::kWord64Sar
-            | IrOpcode::kWord64Rol
-            | IrOpcode::kWord64Ror
-            | IrOpcode::kWord64RolLowerable
-            | IrOpcode::kWord64RorLowerable
-            | IrOpcode::kInt64AddWithOverflow
-            | IrOpcode::kInt64SubWithOverflow
-            | IrOpcode::kInt64Mul
-            | IrOpcode::kInt64MulHigh
-            | IrOpcode::kUint64MulHigh
-            | IrOpcode::kInt64MulWithOverflow
-            | IrOpcode::kInt64Div
-            | IrOpcode::kInt64Mod
-            | IrOpcode::kUint64Div
-            | IrOpcode::kUint64Mod
-            | IrOpcode::kFloat32Abs
-            | IrOpcode::kFloat32Neg
-            | IrOpcode::kFloat32RoundDown
-            | IrOpcode::kFloat32RoundTiesEven
-            | IrOpcode::kFloat32RoundTruncate
-            | IrOpcode::kFloat32RoundUp
-            | IrOpcode::kFloat32Sqrt
-            | IrOpcode::kFloat32Add
-            | IrOpcode::kFloat32Sub
-            | IrOpcode::kFloat32Mul
-            | IrOpcode::kFloat32Div
-            | IrOpcode::kFloat32Max
-            | IrOpcode::kFloat32Min
-            | IrOpcode::kFloat64Abs
-            | IrOpcode::kFloat64Acos
-            | IrOpcode::kFloat64Acosh
-            | IrOpcode::kFloat64Asin
-            | IrOpcode::kFloat64Asinh
-            | IrOpcode::kFloat64Atan
-            | IrOpcode::kFloat64Atanh
-            | IrOpcode::kFloat64Cbrt
-            | IrOpcode::kFloat64Cos
-            | IrOpcode::kFloat64Cosh
-            | IrOpcode::kFloat64Exp
-            | IrOpcode::kFloat64Expm1
-            | IrOpcode::kFloat64Log
-            | IrOpcode::kFloat64Log1p
-            | IrOpcode::kFloat64Log10
-            | IrOpcode::kFloat64Log2
-            | IrOpcode::kFloat64Neg
-            | IrOpcode::kFloat64RoundDown
-            | IrOpcode::kFloat64RoundTiesAway
-            | IrOpcode::kFloat64RoundTiesEven
-            | IrOpcode::kFloat64RoundTruncate
-            | IrOpcode::kFloat64RoundUp
-            | IrOpcode::kFloat64Sin
-            | IrOpcode::kFloat64Sinh
-            | IrOpcode::kFloat64Sqrt
-            | IrOpcode::kFloat64Tan
-            | IrOpcode::kFloat64Tanh
-            | IrOpcode::kFloat64Atan2
-            | IrOpcode::kFloat64Max
-            | IrOpcode::kFloat64Min
-            | IrOpcode::kFloat64Add
-            | IrOpcode::kFloat64Sub
-            | IrOpcode::kFloat64Mul
-            | IrOpcode::kFloat64Div
-            | IrOpcode::kFloat64Mod
-            | IrOpcode::kFloat64Pow
-            | IrOpcode::kWord32AtomicLoad
-            | IrOpcode::kWord32AtomicStore
-            | IrOpcode::kWord32AtomicExchange
-            | IrOpcode::kWord32AtomicCompareExchange
-            | IrOpcode::kWord32AtomicAdd
-            | IrOpcode::kWord32AtomicSub
-            | IrOpcode::kWord32AtomicAnd
-            | IrOpcode::kWord32AtomicOr
-            | IrOpcode::kWord32AtomicXor
-            | IrOpcode::kWord32AtomicPairLoad
-            | IrOpcode::kWord32AtomicPairStore
-            | IrOpcode::kWord32AtomicPairAdd
-            | IrOpcode::kWord32AtomicPairSub
-            | IrOpcode::kWord32AtomicPairAnd
-            | IrOpcode::kWord32AtomicPairOr
-            | IrOpcode::kWord32AtomicPairXor
-            | IrOpcode::kWord32AtomicPairExchange
-            | IrOpcode::kWord32AtomicPairCompareExchange
-            | IrOpcode::kWord64AtomicLoad
-            | IrOpcode::kWord64AtomicStore
-            | IrOpcode::kWord64AtomicAdd
-            | IrOpcode::kWord64AtomicSub
-            | IrOpcode::kWord64AtomicAnd
-            | IrOpcode::kWord64AtomicOr
-            | IrOpcode::kWord64AtomicXor
-            | IrOpcode::kWord64AtomicExchange
-            | IrOpcode::kWord64AtomicCompareExchange
-            | IrOpcode::kAbortCSADcheck
-            | IrOpcode::kDebugBreak
-            | IrOpcode::kComment
-            | IrOpcode::kLoad
-            | IrOpcode::kLoadImmutable
-            | IrOpcode::kStore
-            | IrOpcode::kStorePair
-            | IrOpcode::kStoreTrustedPointer
-            | IrOpcode::kStackSlot
-            | IrOpcode::kWord32Popcnt
-            | IrOpcode::kWord64Popcnt
-            | IrOpcode::kWord64Clz
-            | IrOpcode::kWord64Ctz
-            | IrOpcode::kWord64ClzLowerable
-            | IrOpcode::kWord64CtzLowerable
-            | IrOpcode::kWord64ReverseBits
-            | IrOpcode::kWord64ReverseBytes
-            | IrOpcode::kSimd128ReverseBytes
-            | IrOpcode::kInt64AbsWithOverflow
-            | IrOpcode::kBitcastTaggedToWord
-            | IrOpcode::kBitcastTaggedToWordForTagAndSmiBits
-            | IrOpcode::kBitcastWordToTagged
-            | IrOpcode::kBitcastWordToTaggedSigned
-            | IrOpcode::kTruncateFloat64ToWord32
-            | IrOpcode::kChangeFloat64ToInt32
-            | IrOpcode::kChangeFloat64ToUint32
-            | IrOpcode::kChangeFloat64ToUint64
-            | IrOpcode::kFloat64SilenceNaN
-            | IrOpcode::kTruncateFloat64ToUint32
-            | IrOpcode::kTruncateFloat32ToInt32
-            | IrOpcode::kTruncateFloat32ToUint32
-            | IrOpcode::kTryTruncateFloat32ToInt64
-            | IrOpcode::kTryTruncateFloat64ToInt64
-            | IrOpcode::kTryTruncateFloat32ToUint64
-            | IrOpcode::kTryTruncateFloat64ToUint64
-            | IrOpcode::kTryTruncateFloat64ToInt32
-            | IrOpcode::kTryTruncateFloat64ToUint32
-            | IrOpcode::kChangeInt32ToFloat64
-            | IrOpcode::kChangeInt64ToFloat64
-            | IrOpcode::kChangeUint32ToFloat64
-            | IrOpcode::kChangeFloat16RawBitsToFloat64
-            | IrOpcode::kTruncateFloat64ToFloat32
-            | IrOpcode::kTruncateFloat64ToFloat16RawBits
-            | IrOpcode::kTruncateInt64ToInt32
-            | IrOpcode::kRoundFloat64ToInt32
-            | IrOpcode::kRoundInt32ToFloat32
-            | IrOpcode::kRoundInt64ToFloat32
-            | IrOpcode::kRoundInt64ToFloat64
-            | IrOpcode::kRoundUint32ToFloat32
-            | IrOpcode::kRoundUint64ToFloat32
-            | IrOpcode::kRoundUint64ToFloat64
-            | IrOpcode::kBitcastFloat32ToInt32
-            | IrOpcode::kBitcastFloat64ToInt64
-            | IrOpcode::kBitcastInt32ToFloat32
-            | IrOpcode::kBitcastInt64ToFloat64
-            | IrOpcode::kFloat64ExtractLowWord32
-            | IrOpcode::kFloat64ExtractHighWord32
-            | IrOpcode::kFloat64InsertLowWord32
-            | IrOpcode::kFloat64InsertHighWord32
-            | IrOpcode::kWord32Select
-            | IrOpcode::kWord64Select
-            | IrOpcode::kFloat32Select
-            | IrOpcode::kFloat64Select
-            | IrOpcode::kLoadStackCheckOffset
-            | IrOpcode::kLoadFramePointer
-            | IrOpcode::kLoadStackPointer
-            | IrOpcode::kSetStackPointer
-            | IrOpcode::kLoadParentFramePointer
-            | IrOpcode::kLoadRootRegister
-            | IrOpcode::kUnalignedLoad
-            | IrOpcode::kUnalignedStore
-            | IrOpcode::kInt32PairAdd
-            | IrOpcode::kInt32PairSub
-            | IrOpcode::kInt32PairMul
-            | IrOpcode::kWord32PairShl
-            | IrOpcode::kWord32PairShr
-            | IrOpcode::kWord32PairSar
-            | IrOpcode::kTrappingLoad
-            | IrOpcode::kTrappingStore
-            | IrOpcode::kLoadTrapOnNull
-            | IrOpcode::kStoreTrapOnNull
-            | IrOpcode::kMemoryBarrier
-            | IrOpcode::kSignExtendWord8ToInt32
-            | IrOpcode::kSignExtendWord16ToInt32
-            | IrOpcode::kSignExtendWord8ToInt64
-            | IrOpcode::kSignExtendWord16ToInt64
-            | IrOpcode::kSignExtendWord32ToInt64
-            | IrOpcode::kStackPointerGreaterThan
-            | IrOpcode::kJSEqual
-            | IrOpcode::kJSStrictEqual
-            | IrOpcode::kJSLessThan
-            | IrOpcode::kJSGreaterThan
-            | IrOpcode::kJSLessThanOrEqual
-            | IrOpcode::kJSGreaterThanOrEqual
-            | IrOpcode::kJSBitwiseOr
-            | IrOpcode::kJSBitwiseXor
-            | IrOpcode::kJSBitwiseAnd
-            | IrOpcode::kJSShiftLeft
-            | IrOpcode::kJSShiftRight
-            | IrOpcode::kJSShiftRightLogical
-            | IrOpcode::kJSAdd
-            | IrOpcode::kJSSubtract
-            | IrOpcode::kJSMultiply
-            | IrOpcode::kJSDivide
-            | IrOpcode::kJSModulus
-            | IrOpcode::kJSExponentiate
-            | IrOpcode::kJSHasInPrototypeChain
-            | IrOpcode::kJSInstanceOf
-            | IrOpcode::kJSOrdinaryHasInstance
-            | IrOpcode::kJSDecrement
-            | IrOpcode::kJSIncrement
-            | IrOpcode::kJSBitwiseNot
-            | IrOpcode::kJSNegate
-            | IrOpcode::kJSToLength
-            | IrOpcode::kJSToName
-            | IrOpcode::kJSToNumber
-            | IrOpcode::kJSToNumberConvertBigInt
-            | IrOpcode::kJSToBigInt
-            | IrOpcode::kJSToBigIntConvertNumber
-            | IrOpcode::kJSToNumeric
-            | IrOpcode::kJSToObject
-            | IrOpcode::kJSToString
-            | IrOpcode::kJSParseInt
-            | IrOpcode::kJSCloneObject
-            | IrOpcode::kJSCreate
-            | IrOpcode::kJSCreateArguments
-            | IrOpcode::kJSCreateArray
-            | IrOpcode::kJSCreateArrayFromIterable
-            | IrOpcode::kJSCreateArrayIterator
-            | IrOpcode::kJSCreateAsyncFunctionObject
-            | IrOpcode::kJSCreateBoundFunction
-            | IrOpcode::kJSCreateClosure
-            | IrOpcode::kJSCreateCollectionIterator
-            | IrOpcode::kJSCreateEmptyLiteralArray
-            | IrOpcode::kJSCreateEmptyLiteralObject
-            | IrOpcode::kJSCreateGeneratorObject
-            | IrOpcode::kJSCreateIterResultObject
-            | IrOpcode::kJSCreateKeyValueArray
-            | IrOpcode::kJSCreateLiteralArray
-            | IrOpcode::kJSCreateLiteralObject
-            | IrOpcode::kJSCreateLiteralRegExp
-            | IrOpcode::kJSCreateObject
-            | IrOpcode::kJSCreateStringWrapper
-            | IrOpcode::kJSCreatePromise
-            | IrOpcode::kJSCreateStringIterator
-            | IrOpcode::kJSCreateTypedArray
-            | IrOpcode::kJSGetTemplateObject
-            | IrOpcode::kJSLoadProperty
-            | IrOpcode::kJSLoadNamed
-            | IrOpcode::kJSLoadNamedFromSuper
-            | IrOpcode::kJSLoadGlobal
-            | IrOpcode::kJSSetKeyedProperty
-            | IrOpcode::kJSDefineKeyedOwnProperty
-            | IrOpcode::kJSSetNamedProperty
-            | IrOpcode::kJSSetPrototypeProperties
-            | IrOpcode::kJSDefineNamedOwnProperty
-            | IrOpcode::kJSStoreGlobal
-            | IrOpcode::kJSDefineKeyedOwnPropertyInLiteral
-            | IrOpcode::kJSStoreInArrayLiteral
-            | IrOpcode::kJSDeleteProperty
-            | IrOpcode::kJSHasProperty
-            | IrOpcode::kJSGetSuperConstructor
-            | IrOpcode::kJSFindNonDefaultConstructorOrConstruct
-            | IrOpcode::kJSHasContextExtension
-            | IrOpcode::kJSLoadContextNoCell
-            | IrOpcode::kJSLoadContext
-            | IrOpcode::kJSStoreContextNoCell
-            | IrOpcode::kJSStoreContext
-            | IrOpcode::kJSCreateFunctionContext
-            | IrOpcode::kJSCreateCatchContext
-            | IrOpcode::kJSCreateWithContext
-            | IrOpcode::kJSCreateBlockContext
-            | IrOpcode::kJSCall
-            | IrOpcode::kJSCallForwardVarargs
-            | IrOpcode::kJSCallWithArrayLike
-            | IrOpcode::kJSCallWithSpread
-            | IrOpcode::kJSWasmCall
-            | IrOpcode::kJSConstructForwardVarargs
-            | IrOpcode::kJSConstructForwardAllArgs
-            | IrOpcode::kJSConstruct
-            | IrOpcode::kJSConstructWithArrayLike
-            | IrOpcode::kJSConstructWithSpread
-            | IrOpcode::kJSAsyncFunctionAwait
-            | IrOpcode::kJSAsyncFunctionEnter
-            | IrOpcode::kJSAsyncFunctionReject
-            | IrOpcode::kJSAsyncFunctionResolve
-            | IrOpcode::kJSCallRuntime
-            | IrOpcode::kJSDetachContextCell
-            | IrOpcode::kJSForInEnumerate
-            | IrOpcode::kJSForInNext
-            | IrOpcode::kJSForInPrepare
-            | IrOpcode::kJSForOfNext
-            | IrOpcode::kJSGetIterator
-            | IrOpcode::kJSLoadMessage
-            | IrOpcode::kJSStoreMessage
-            | IrOpcode::kJSLoadModule
-            | IrOpcode::kJSStoreModule
-            | IrOpcode::kJSGetImportMeta
-            | IrOpcode::kJSGeneratorStore
-            | IrOpcode::kJSGeneratorRestoreContinuation
-            | IrOpcode::kJSGeneratorRestoreContextNoCell
-            | IrOpcode::kJSGeneratorRestoreRegister
-            | IrOpcode::kJSGeneratorRestoreInputOrDebugPos
-            | IrOpcode::kJSFulfillPromise
-            | IrOpcode::kJSPerformPromiseThen
-            | IrOpcode::kJSPromiseResolve
-            | IrOpcode::kJSRejectPromise
-            | IrOpcode::kJSResolvePromise
-            | IrOpcode::kJSObjectIsArray
-            | IrOpcode::kJSRegExpTest
-            | IrOpcode::kJSDebugger => {
+            IrOpcodeValue::Loop
+            | IrOpcodeValue::Switch
+            | IrOpcodeValue::IfSuccess
+            | IrOpcodeValue::IfException
+            | IrOpcodeValue::IfValue
+            | IrOpcodeValue::IfDefault
+            | IrOpcodeValue::Deoptimize
+            | IrOpcodeValue::DeoptimizeIf
+            | IrOpcodeValue::DeoptimizeUnless
+            | IrOpcodeValue::TrapIf
+            | IrOpcodeValue::TrapUnless
+            | IrOpcodeValue::Assert
+            | IrOpcodeValue::TailCall
+            | IrOpcodeValue::Terminate
+            | IrOpcodeValue::Throw
+            | IrOpcodeValue::TraceInstruction
+            | IrOpcodeValue::TaggedIndexConstant
+            | IrOpcodeValue::Float32Constant
+            | IrOpcodeValue::ExternalConstant
+            | IrOpcodeValue::NumberConstant
+            | IrOpcodeValue::PointerConstant
+            | IrOpcodeValue::CompressedHeapConstant
+            | IrOpcodeValue::TrustedHeapConstant
+            | IrOpcodeValue::RelocatableInt32Constant
+            | IrOpcodeValue::RelocatableInt64Constant
+            | IrOpcodeValue::Select
+            | IrOpcodeValue::Phi
+            | IrOpcodeValue::InductionVariablePhi
+            | IrOpcodeValue::BeginRegion
+            | IrOpcodeValue::FinishRegion
+            | IrOpcodeValue::StateValues
+            | IrOpcodeValue::ArgumentsElementsState
+            | IrOpcodeValue::ArgumentsLengthState
+            | IrOpcodeValue::ObjectState
+            | IrOpcodeValue::ObjectId
+            | IrOpcodeValue::TypedObjectState
+            | IrOpcodeValue::Call
+            | IrOpcodeValue::OsrValue
+            | IrOpcodeValue::LoopExit
+            | IrOpcodeValue::LoopExitValue
+            | IrOpcodeValue::LoopExitEffect
+            | IrOpcodeValue::Projection
+            | IrOpcodeValue::Retain
+            | IrOpcodeValue::MapGuard
+            | IrOpcodeValue::Unreachable
+            | IrOpcodeValue::Dead
+            | IrOpcodeValue::Plug
+            | IrOpcodeValue::MajorGCForCompilerTesting
+            | IrOpcodeValue::LoadTrustedPointer
+            | IrOpcodeValue::StaticAssert
+            | IrOpcodeValue::ChangeTaggedSignedToInt32
+            | IrOpcodeValue::ChangeTaggedToInt32
+            | IrOpcodeValue::ChangeTaggedToInt64
+            | IrOpcodeValue::ChangeTaggedToUint32
+            | IrOpcodeValue::ChangeTaggedToFloat64
+            | IrOpcodeValue::ChangeTaggedToTaggedSigned
+            | IrOpcodeValue::ChangeTaggedToTaggedPointer
+            | IrOpcodeValue::ChangeSmiOrHoleToFloat64
+            | IrOpcodeValue::ChangeNumberOrHoleToFloat64
+            | IrOpcodeValue::ChangeInt64ToTagged
+            | IrOpcodeValue::ChangeUint32ToTagged
+            | IrOpcodeValue::ChangeFloat64ToTagged
+            | IrOpcodeValue::ChangeFloat64ToTaggedPointer
+            | IrOpcodeValue::ChangeFloat64OrUndefinedToTagged
+            | IrOpcodeValue::ChangeTaggedToBit
+            | IrOpcodeValue::ChangeBitToTagged
+            | IrOpcodeValue::ChangeInt64ToBigInt
+            | IrOpcodeValue::ChangeUint64ToBigInt
+            | IrOpcodeValue::TruncateNumberOrOddballToWord32
+            | IrOpcodeValue::TruncateSmiOrHoleToWord32
+            | IrOpcodeValue::TruncateNumberOrOddballOrHoleToWord32
+            | IrOpcodeValue::TruncateTaggedToFloat64
+            | IrOpcodeValue::TruncateTaggedToFloat64PreserveUndefined
+            | IrOpcodeValue::TruncateTaggedPointerToBit
+            | IrOpcodeValue::CheckedInt32Add
+            | IrOpcodeValue::CheckedInt32Sub
+            | IrOpcodeValue::CheckedInt32Div
+            | IrOpcodeValue::CheckedInt32Mod
+            | IrOpcodeValue::CheckedUint32Div
+            | IrOpcodeValue::CheckedUint32Mod
+            | IrOpcodeValue::CheckedInt32Mul
+            | IrOpcodeValue::CheckedAdditiveSafeIntegerAdd
+            | IrOpcodeValue::CheckedAdditiveSafeIntegerSub
+            | IrOpcodeValue::CheckedInt64Add
+            | IrOpcodeValue::CheckedInt64Sub
+            | IrOpcodeValue::CheckedInt64Mul
+            | IrOpcodeValue::CheckedInt64Div
+            | IrOpcodeValue::CheckedInt64Mod
+            | IrOpcodeValue::CheckedInt32ToTaggedSigned
+            | IrOpcodeValue::CheckedInt64ToInt32
+            | IrOpcodeValue::CheckedInt64ToAdditiveSafeInteger
+            | IrOpcodeValue::CheckedInt64ToTaggedSigned
+            | IrOpcodeValue::CheckedUint32Bounds
+            | IrOpcodeValue::CheckedUint32ToInt32
+            | IrOpcodeValue::CheckedUint32ToTaggedSigned
+            | IrOpcodeValue::CheckedUint64Bounds
+            | IrOpcodeValue::CheckedUint64ToInt32
+            | IrOpcodeValue::CheckedUint64ToInt64
+            | IrOpcodeValue::CheckedUint64ToTaggedSigned
+            | IrOpcodeValue::CheckedFloat64ToAdditiveSafeInteger
+            | IrOpcodeValue::CheckedFloat64ToInt64
+            | IrOpcodeValue::CheckedInt32ToUint64
+            | IrOpcodeValue::CheckedInt64ToUint64
+            | IrOpcodeValue::CheckedFloat64ToUint64
+            | IrOpcodeValue::CheckedTaggedSignedToInt32
+            | IrOpcodeValue::CheckedTaggedToInt32
+            | IrOpcodeValue::CheckedTaggedToArrayIndex
+            | IrOpcodeValue::CheckedTruncateTaggedToWord32
+            | IrOpcodeValue::CheckedTaggedToFloat64
+            | IrOpcodeValue::CheckedTaggedToAdditiveSafeInteger
+            | IrOpcodeValue::CheckedTaggedToInt64
+            | IrOpcodeValue::CheckedTaggedToUint64
+            | IrOpcodeValue::NumberEqual
+            | IrOpcodeValue::NumberLessThan
+            | IrOpcodeValue::NumberLessThanOrEqual
+            | IrOpcodeValue::SpeculativeNumberEqual
+            | IrOpcodeValue::SpeculativeNumberLessThan
+            | IrOpcodeValue::SpeculativeNumberLessThanOrEqual
+            | IrOpcodeValue::ReferenceEqual
+            | IrOpcodeValue::SameValue
+            | IrOpcodeValue::SameValueNumbersOnly
+            | IrOpcodeValue::NumberSameValue
+            | IrOpcodeValue::StringEqual
+            | IrOpcodeValue::StringLessThan
+            | IrOpcodeValue::StringLessThanOrEqual
+            | IrOpcodeValue::StringOrOddballStrictEqual
+            | IrOpcodeValue::BigIntEqual
+            | IrOpcodeValue::BigIntLessThan
+            | IrOpcodeValue::BigIntLessThanOrEqual
+            | IrOpcodeValue::SpeculativeBigIntEqual
+            | IrOpcodeValue::SpeculativeBigIntLessThan
+            | IrOpcodeValue::SpeculativeBigIntLessThanOrEqual
+            | IrOpcodeValue::NumberAdd
+            | IrOpcodeValue::NumberSubtract
+            | IrOpcodeValue::NumberMultiply
+            | IrOpcodeValue::NumberDivide
+            | IrOpcodeValue::NumberModulus
+            | IrOpcodeValue::NumberBitwiseOr
+            | IrOpcodeValue::NumberBitwiseXor
+            | IrOpcodeValue::NumberBitwiseAnd
+            | IrOpcodeValue::NumberShiftLeft
+            | IrOpcodeValue::NumberShiftRight
+            | IrOpcodeValue::NumberShiftRightLogical
+            | IrOpcodeValue::NumberAtan2
+            | IrOpcodeValue::NumberImul
+            | IrOpcodeValue::NumberMax
+            | IrOpcodeValue::NumberMin
+            | IrOpcodeValue::NumberPow
+            | IrOpcodeValue::BigIntAdd
+            | IrOpcodeValue::BigIntSubtract
+            | IrOpcodeValue::BigIntMultiply
+            | IrOpcodeValue::BigIntDivide
+            | IrOpcodeValue::BigIntModulus
+            | IrOpcodeValue::BigIntBitwiseAnd
+            | IrOpcodeValue::BigIntBitwiseOr
+            | IrOpcodeValue::BigIntBitwiseXor
+            | IrOpcodeValue::BigIntShiftLeft
+            | IrOpcodeValue::BigIntShiftRight
+            | IrOpcodeValue::SpeculativeNumberAdd
+            | IrOpcodeValue::SpeculativeNumberSubtract
+            | IrOpcodeValue::SpeculativeNumberMultiply
+            | IrOpcodeValue::SpeculativeNumberPow
+            | IrOpcodeValue::SpeculativeNumberDivide
+            | IrOpcodeValue::SpeculativeNumberModulus
+            | IrOpcodeValue::SpeculativeNumberBitwiseAnd
+            | IrOpcodeValue::SpeculativeNumberBitwiseOr
+            | IrOpcodeValue::SpeculativeNumberBitwiseXor
+            | IrOpcodeValue::SpeculativeNumberShiftLeft
+            | IrOpcodeValue::SpeculativeNumberShiftRight
+            | IrOpcodeValue::SpeculativeNumberShiftRightLogical
+            | IrOpcodeValue::SpeculativeAdditiveSafeIntegerAdd
+            | IrOpcodeValue::SpeculativeAdditiveSafeIntegerSubtract
+            | IrOpcodeValue::SpeculativeSmallIntegerAdd
+            | IrOpcodeValue::SpeculativeSmallIntegerSubtract
+            | IrOpcodeValue::NumberAbs
+            | IrOpcodeValue::NumberAcos
+            | IrOpcodeValue::NumberAcosh
+            | IrOpcodeValue::NumberAsin
+            | IrOpcodeValue::NumberAsinh
+            | IrOpcodeValue::NumberAtan
+            | IrOpcodeValue::NumberAtanh
+            | IrOpcodeValue::NumberCbrt
+            | IrOpcodeValue::NumberCeil
+            | IrOpcodeValue::NumberClz32
+            | IrOpcodeValue::NumberCos
+            | IrOpcodeValue::NumberCosh
+            | IrOpcodeValue::NumberExp
+            | IrOpcodeValue::NumberExpm1
+            | IrOpcodeValue::NumberFloor
+            | IrOpcodeValue::NumberFround
+            | IrOpcodeValue::NumberLog
+            | IrOpcodeValue::NumberLog1p
+            | IrOpcodeValue::NumberLog2
+            | IrOpcodeValue::NumberLog10
+            | IrOpcodeValue::NumberRound
+            | IrOpcodeValue::NumberSign
+            | IrOpcodeValue::NumberSin
+            | IrOpcodeValue::NumberSinh
+            | IrOpcodeValue::NumberSqrt
+            | IrOpcodeValue::NumberTan
+            | IrOpcodeValue::NumberTanh
+            | IrOpcodeValue::NumberTrunc
+            | IrOpcodeValue::NumberToBoolean
+            | IrOpcodeValue::NumberToInt32
+            | IrOpcodeValue::NumberToString
+            | IrOpcodeValue::NumberToUint32
+            | IrOpcodeValue::NumberToUint8Clamped
+            | IrOpcodeValue::Integral32OrMinusZeroToBigInt
+            | IrOpcodeValue::NumberSilenceNaN
+            | IrOpcodeValue::BigIntNegate
+            | IrOpcodeValue::SpeculativeToNumber
+            | IrOpcodeValue::SpeculativeBigIntAsIntN
+            | IrOpcodeValue::SpeculativeBigIntAsUintN
+            | IrOpcodeValue::SpeculativeBigIntNegate
+            | IrOpcodeValue::SpeculativeToBigInt
+            | IrOpcodeValue::SpeculativeBigIntAdd
+            | IrOpcodeValue::SpeculativeBigIntSubtract
+            | IrOpcodeValue::SpeculativeBigIntMultiply
+            | IrOpcodeValue::SpeculativeBigIntDivide
+            | IrOpcodeValue::SpeculativeBigIntModulus
+            | IrOpcodeValue::SpeculativeBigIntBitwiseAnd
+            | IrOpcodeValue::SpeculativeBigIntBitwiseOr
+            | IrOpcodeValue::SpeculativeBigIntBitwiseXor
+            | IrOpcodeValue::SpeculativeBigIntShiftLeft
+            | IrOpcodeValue::SpeculativeBigIntShiftRight
+            | IrOpcodeValue::Allocate
+            | IrOpcodeValue::AllocateRaw
+            | IrOpcodeValue::ArgumentsLength
+            | IrOpcodeValue::AssertType
+            | IrOpcodeValue::BooleanNot
+            | IrOpcodeValue::ChangeFloat64HoleToTagged
+            | IrOpcodeValue::ChangeFloat64OrUndefinedOrHoleToTagged
+            | IrOpcodeValue::CheckBounds
+            | IrOpcodeValue::CheckClosure
+            | IrOpcodeValue::CheckEqualsInternalizedString
+            | IrOpcodeValue::CheckEqualsSymbol
+            | IrOpcodeValue::CheckFloat64Hole
+            | IrOpcodeValue::CheckHeapObject
+            | IrOpcodeValue::CheckIf
+            | IrOpcodeValue::CheckInternalizedString
+            | IrOpcodeValue::CheckMaps
+            | IrOpcodeValue::CheckHomomorphic
+            | IrOpcodeValue::CheckNotTaggedHole
+            | IrOpcodeValue::CheckNumber
+            | IrOpcodeValue::CheckNumberOrUndefined
+            | IrOpcodeValue::CheckNumberFitsInt32
+            | IrOpcodeValue::CheckReceiver
+            | IrOpcodeValue::CheckReceiverOrNullOrUndefined
+            | IrOpcodeValue::CheckSmi
+            | IrOpcodeValue::CheckString
+            | IrOpcodeValue::CheckStringOrStringWrapper
+            | IrOpcodeValue::CheckStringOrOddball
+            | IrOpcodeValue::CheckSymbol
+            | IrOpcodeValue::CheckTurboshaftTypeOf
+            | IrOpcodeValue::CompareMaps
+            | IrOpcodeValue::ConvertReceiver
+            | IrOpcodeValue::ConvertTaggedHoleToUndefined
+            | IrOpcodeValue::DateNow
+            | IrOpcodeValue::DoubleArrayMax
+            | IrOpcodeValue::DoubleArrayMin
+            | IrOpcodeValue::EnsureWritableFastElements
+            | IrOpcodeValue::FastApiCall
+            | IrOpcodeValue::FindOrderedHashMapEntry
+            | IrOpcodeValue::FindOrderedHashMapEntryForInt32Key
+            | IrOpcodeValue::FindOrderedHashSetEntry
+            | IrOpcodeValue::WeakCollectionGet
+            | IrOpcodeValue::InitializeImmutableInObject
+            | IrOpcodeValue::LoadDataViewElement
+            | IrOpcodeValue::LoadDictionaryField
+            | IrOpcodeValue::LoadElement
+            | IrOpcodeValue::LoadField
+            | IrOpcodeValue::LoadFieldByIndex
+            | IrOpcodeValue::LoadFromObject
+            | IrOpcodeValue::LoadImmutableFromObject
+            | IrOpcodeValue::LoadMessage
+            | IrOpcodeValue::LoadStackArgument
+            | IrOpcodeValue::LoadTypedElement
+            | IrOpcodeValue::MaybeGrowFastElements
+            | IrOpcodeValue::NewArgumentsElements
+            | IrOpcodeValue::NewConsString
+            | IrOpcodeValue::NewDoubleElements
+            | IrOpcodeValue::NewSmiOrObjectElements
+            | IrOpcodeValue::NumberIsFinite
+            | IrOpcodeValue::NumberIsFloat64Hole
+            | IrOpcodeValue::NumberIsInteger
+            | IrOpcodeValue::NumberIsMinusZero
+            | IrOpcodeValue::NumberIsNaN
+            | IrOpcodeValue::NumberIsSafeInteger
+            | IrOpcodeValue::ObjectIsArrayBufferView
+            | IrOpcodeValue::ObjectIsBigInt
+            | IrOpcodeValue::ObjectIsCallable
+            | IrOpcodeValue::ObjectIsConstructor
+            | IrOpcodeValue::ObjectIsDetectableCallable
+            | IrOpcodeValue::ObjectIsFiniteNumber
+            | IrOpcodeValue::ObjectIsInteger
+            | IrOpcodeValue::ObjectIsMinusZero
+            | IrOpcodeValue::ObjectIsNaN
+            | IrOpcodeValue::ObjectIsNonCallable
+            | IrOpcodeValue::ObjectIsNumber
+            | IrOpcodeValue::ObjectIsReceiver
+            | IrOpcodeValue::ObjectIsSafeInteger
+            | IrOpcodeValue::ObjectIsSmi
+            | IrOpcodeValue::ObjectIsString
+            | IrOpcodeValue::ObjectIsSymbol
+            | IrOpcodeValue::ObjectIsUndetectable
+            | IrOpcodeValue::PlainPrimitiveToFloat64
+            | IrOpcodeValue::PlainPrimitiveToNumber
+            | IrOpcodeValue::PlainPrimitiveToWord32
+            | IrOpcodeValue::RestLength
+            | IrOpcodeValue::RuntimeAbort
+            | IrOpcodeValue::StoreDataViewElement
+            | IrOpcodeValue::StoreElement
+            | IrOpcodeValue::StoreField
+            | IrOpcodeValue::StoreMessage
+            | IrOpcodeValue::StoreSignedSmallElement
+            | IrOpcodeValue::StoreToObject
+            | IrOpcodeValue::StoreTypedElement
+            | IrOpcodeValue::StringCharCodeAt
+            | IrOpcodeValue::StringCodePointAt
+            | IrOpcodeValue::StringConcat
+            | IrOpcodeValue::StringFromCodePointAt
+            | IrOpcodeValue::StringFromSingleCharCode
+            | IrOpcodeValue::StringFromSingleCodePoint
+            | IrOpcodeValue::StringIndexOf
+            | IrOpcodeValue::StringLength
+            | IrOpcodeValue::StringWrapperLength
+            | IrOpcodeValue::StringSubstring
+            | IrOpcodeValue::StringLocaleCompareIntl
+            | IrOpcodeValue::StringToLowerCaseIntl
+            | IrOpcodeValue::StringToNumber
+            | IrOpcodeValue::StringToUpperCaseIntl
+            | IrOpcodeValue::ToBoolean
+            | IrOpcodeValue::TransitionAndStoreElement
+            | IrOpcodeValue::TransitionAndStoreNonNumberElement
+            | IrOpcodeValue::TransitionAndStoreNumberElement
+            | IrOpcodeValue::TransitionElementsKind
+            | IrOpcodeValue::TransitionElementsKindOrCheckMap
+            | IrOpcodeValue::TypedArrayLength
+            | IrOpcodeValue::TypeOf
+            | IrOpcodeValue::Unsigned32Divide
+            | IrOpcodeValue::VerifyType
+            | IrOpcodeValue::GetContinuationPreservedEmbedderData
+            | IrOpcodeValue::SetContinuationPreservedEmbedderData
+            | IrOpcodeValue::Word32Equal
+            | IrOpcodeValue::Word64Equal
+            | IrOpcodeValue::Int32LessThan
+            | IrOpcodeValue::Int32LessThanOrEqual
+            | IrOpcodeValue::Uint32LessThan
+            | IrOpcodeValue::Uint32LessThanOrEqual
+            | IrOpcodeValue::Int64LessThan
+            | IrOpcodeValue::Int64LessThanOrEqual
+            | IrOpcodeValue::Uint64LessThan
+            | IrOpcodeValue::Uint64LessThanOrEqual
+            | IrOpcodeValue::Float32Equal
+            | IrOpcodeValue::Float32LessThan
+            | IrOpcodeValue::Float32LessThanOrEqual
+            | IrOpcodeValue::Float64Equal
+            | IrOpcodeValue::Float64LessThan
+            | IrOpcodeValue::Float64LessThanOrEqual
+            | IrOpcodeValue::Word32Clz
+            | IrOpcodeValue::Word32Ctz
+            | IrOpcodeValue::Int32AbsWithOverflow
+            | IrOpcodeValue::Word32ReverseBits
+            | IrOpcodeValue::Word32ReverseBytes
+            | IrOpcodeValue::Word32And
+            | IrOpcodeValue::Word32Or
+            | IrOpcodeValue::Word32Xor
+            | IrOpcodeValue::Word32Shl
+            | IrOpcodeValue::Word32Shr
+            | IrOpcodeValue::Word32Sar
+            | IrOpcodeValue::Word32Rol
+            | IrOpcodeValue::Word32Ror
+            | IrOpcodeValue::Int32AddWithOverflow
+            | IrOpcodeValue::Int32SubWithOverflow
+            | IrOpcodeValue::Int32Mul
+            | IrOpcodeValue::Int32MulWithOverflow
+            | IrOpcodeValue::Int32MulHigh
+            | IrOpcodeValue::Int32Div
+            | IrOpcodeValue::Int32Mod
+            | IrOpcodeValue::Uint32Div
+            | IrOpcodeValue::Uint32Mod
+            | IrOpcodeValue::Uint32MulHigh
+            | IrOpcodeValue::Word64And
+            | IrOpcodeValue::Word64Or
+            | IrOpcodeValue::Word64Xor
+            | IrOpcodeValue::Word64Shl
+            | IrOpcodeValue::Word64Shr
+            | IrOpcodeValue::Word64Sar
+            | IrOpcodeValue::Word64Rol
+            | IrOpcodeValue::Word64Ror
+            | IrOpcodeValue::Word64RolLowerable
+            | IrOpcodeValue::Word64RorLowerable
+            | IrOpcodeValue::Int64AddWithOverflow
+            | IrOpcodeValue::Int64SubWithOverflow
+            | IrOpcodeValue::Int64Mul
+            | IrOpcodeValue::Int64MulHigh
+            | IrOpcodeValue::Uint64MulHigh
+            | IrOpcodeValue::Int64MulWithOverflow
+            | IrOpcodeValue::Int64Div
+            | IrOpcodeValue::Int64Mod
+            | IrOpcodeValue::Uint64Div
+            | IrOpcodeValue::Uint64Mod
+            | IrOpcodeValue::Float32Abs
+            | IrOpcodeValue::Float32Neg
+            | IrOpcodeValue::Float32RoundDown
+            | IrOpcodeValue::Float32RoundTiesEven
+            | IrOpcodeValue::Float32RoundTruncate
+            | IrOpcodeValue::Float32RoundUp
+            | IrOpcodeValue::Float32Sqrt
+            | IrOpcodeValue::Float32Add
+            | IrOpcodeValue::Float32Sub
+            | IrOpcodeValue::Float32Mul
+            | IrOpcodeValue::Float32Div
+            | IrOpcodeValue::Float32Max
+            | IrOpcodeValue::Float32Min
+            | IrOpcodeValue::Float64Abs
+            | IrOpcodeValue::Float64Acos
+            | IrOpcodeValue::Float64Acosh
+            | IrOpcodeValue::Float64Asin
+            | IrOpcodeValue::Float64Asinh
+            | IrOpcodeValue::Float64Atan
+            | IrOpcodeValue::Float64Atanh
+            | IrOpcodeValue::Float64Cbrt
+            | IrOpcodeValue::Float64Cos
+            | IrOpcodeValue::Float64Cosh
+            | IrOpcodeValue::Float64Exp
+            | IrOpcodeValue::Float64Expm1
+            | IrOpcodeValue::Float64Log
+            | IrOpcodeValue::Float64Log1p
+            | IrOpcodeValue::Float64Log10
+            | IrOpcodeValue::Float64Log2
+            | IrOpcodeValue::Float64Neg
+            | IrOpcodeValue::Float64RoundDown
+            | IrOpcodeValue::Float64RoundTiesAway
+            | IrOpcodeValue::Float64RoundTiesEven
+            | IrOpcodeValue::Float64RoundTruncate
+            | IrOpcodeValue::Float64RoundUp
+            | IrOpcodeValue::Float64Sin
+            | IrOpcodeValue::Float64Sinh
+            | IrOpcodeValue::Float64Sqrt
+            | IrOpcodeValue::Float64Tan
+            | IrOpcodeValue::Float64Tanh
+            | IrOpcodeValue::Float64Atan2
+            | IrOpcodeValue::Float64Max
+            | IrOpcodeValue::Float64Min
+            | IrOpcodeValue::Float64Add
+            | IrOpcodeValue::Float64Sub
+            | IrOpcodeValue::Float64Mul
+            | IrOpcodeValue::Float64Div
+            | IrOpcodeValue::Float64Mod
+            | IrOpcodeValue::Float64Pow
+            | IrOpcodeValue::Word32AtomicLoad
+            | IrOpcodeValue::Word32AtomicStore
+            | IrOpcodeValue::Word32AtomicExchange
+            | IrOpcodeValue::Word32AtomicCompareExchange
+            | IrOpcodeValue::Word32AtomicAdd
+            | IrOpcodeValue::Word32AtomicSub
+            | IrOpcodeValue::Word32AtomicAnd
+            | IrOpcodeValue::Word32AtomicOr
+            | IrOpcodeValue::Word32AtomicXor
+            | IrOpcodeValue::Word32AtomicPairLoad
+            | IrOpcodeValue::Word32AtomicPairStore
+            | IrOpcodeValue::Word32AtomicPairAdd
+            | IrOpcodeValue::Word32AtomicPairSub
+            | IrOpcodeValue::Word32AtomicPairAnd
+            | IrOpcodeValue::Word32AtomicPairOr
+            | IrOpcodeValue::Word32AtomicPairXor
+            | IrOpcodeValue::Word32AtomicPairExchange
+            | IrOpcodeValue::Word32AtomicPairCompareExchange
+            | IrOpcodeValue::Word64AtomicLoad
+            | IrOpcodeValue::Word64AtomicStore
+            | IrOpcodeValue::Word64AtomicAdd
+            | IrOpcodeValue::Word64AtomicSub
+            | IrOpcodeValue::Word64AtomicAnd
+            | IrOpcodeValue::Word64AtomicOr
+            | IrOpcodeValue::Word64AtomicXor
+            | IrOpcodeValue::Word64AtomicExchange
+            | IrOpcodeValue::Word64AtomicCompareExchange
+            | IrOpcodeValue::AbortCSADcheck
+            | IrOpcodeValue::DebugBreak
+            | IrOpcodeValue::Comment
+            | IrOpcodeValue::Load
+            | IrOpcodeValue::LoadImmutable
+            | IrOpcodeValue::Store
+            | IrOpcodeValue::StorePair
+            | IrOpcodeValue::StoreTrustedPointer
+            | IrOpcodeValue::StackSlot
+            | IrOpcodeValue::Word32Popcnt
+            | IrOpcodeValue::Word64Popcnt
+            | IrOpcodeValue::Word64Clz
+            | IrOpcodeValue::Word64Ctz
+            | IrOpcodeValue::Word64ClzLowerable
+            | IrOpcodeValue::Word64CtzLowerable
+            | IrOpcodeValue::Word64ReverseBits
+            | IrOpcodeValue::Word64ReverseBytes
+            | IrOpcodeValue::Simd128ReverseBytes
+            | IrOpcodeValue::Int64AbsWithOverflow
+            | IrOpcodeValue::BitcastTaggedToWord
+            | IrOpcodeValue::BitcastTaggedToWordForTagAndSmiBits
+            | IrOpcodeValue::BitcastWordToTagged
+            | IrOpcodeValue::BitcastWordToTaggedSigned
+            | IrOpcodeValue::TruncateFloat64ToWord32
+            | IrOpcodeValue::ChangeFloat64ToInt32
+            | IrOpcodeValue::ChangeFloat64ToUint32
+            | IrOpcodeValue::ChangeFloat64ToUint64
+            | IrOpcodeValue::Float64SilenceNaN
+            | IrOpcodeValue::TruncateFloat64ToUint32
+            | IrOpcodeValue::TruncateFloat32ToInt32
+            | IrOpcodeValue::TruncateFloat32ToUint32
+            | IrOpcodeValue::TryTruncateFloat32ToInt64
+            | IrOpcodeValue::TryTruncateFloat64ToInt64
+            | IrOpcodeValue::TryTruncateFloat32ToUint64
+            | IrOpcodeValue::TryTruncateFloat64ToUint64
+            | IrOpcodeValue::TryTruncateFloat64ToInt32
+            | IrOpcodeValue::TryTruncateFloat64ToUint32
+            | IrOpcodeValue::ChangeInt32ToFloat64
+            | IrOpcodeValue::ChangeInt64ToFloat64
+            | IrOpcodeValue::ChangeUint32ToFloat64
+            | IrOpcodeValue::ChangeFloat16RawBitsToFloat64
+            | IrOpcodeValue::TruncateFloat64ToFloat32
+            | IrOpcodeValue::TruncateFloat64ToFloat16RawBits
+            | IrOpcodeValue::TruncateInt64ToInt32
+            | IrOpcodeValue::RoundFloat64ToInt32
+            | IrOpcodeValue::RoundInt32ToFloat32
+            | IrOpcodeValue::RoundInt64ToFloat32
+            | IrOpcodeValue::RoundInt64ToFloat64
+            | IrOpcodeValue::RoundUint32ToFloat32
+            | IrOpcodeValue::RoundUint64ToFloat32
+            | IrOpcodeValue::RoundUint64ToFloat64
+            | IrOpcodeValue::BitcastFloat32ToInt32
+            | IrOpcodeValue::BitcastFloat64ToInt64
+            | IrOpcodeValue::BitcastInt32ToFloat32
+            | IrOpcodeValue::BitcastInt64ToFloat64
+            | IrOpcodeValue::Float64ExtractLowWord32
+            | IrOpcodeValue::Float64ExtractHighWord32
+            | IrOpcodeValue::Float64InsertLowWord32
+            | IrOpcodeValue::Float64InsertHighWord32
+            | IrOpcodeValue::Word32Select
+            | IrOpcodeValue::Word64Select
+            | IrOpcodeValue::Float32Select
+            | IrOpcodeValue::Float64Select
+            | IrOpcodeValue::LoadStackCheckOffset
+            | IrOpcodeValue::LoadFramePointer
+            | IrOpcodeValue::LoadStackPointer
+            | IrOpcodeValue::SetStackPointer
+            | IrOpcodeValue::LoadParentFramePointer
+            | IrOpcodeValue::LoadRootRegister
+            | IrOpcodeValue::UnalignedLoad
+            | IrOpcodeValue::UnalignedStore
+            | IrOpcodeValue::Int32PairAdd
+            | IrOpcodeValue::Int32PairSub
+            | IrOpcodeValue::Int32PairMul
+            | IrOpcodeValue::Word32PairShl
+            | IrOpcodeValue::Word32PairShr
+            | IrOpcodeValue::Word32PairSar
+            | IrOpcodeValue::TrappingLoad
+            | IrOpcodeValue::TrappingStore
+            | IrOpcodeValue::LoadTrapOnNull
+            | IrOpcodeValue::StoreTrapOnNull
+            | IrOpcodeValue::MemoryBarrier
+            | IrOpcodeValue::SignExtendWord8ToInt32
+            | IrOpcodeValue::SignExtendWord16ToInt32
+            | IrOpcodeValue::SignExtendWord8ToInt64
+            | IrOpcodeValue::SignExtendWord16ToInt64
+            | IrOpcodeValue::SignExtendWord32ToInt64
+            | IrOpcodeValue::StackPointerGreaterThan
+            | IrOpcodeValue::JSEqual
+            | IrOpcodeValue::JSStrictEqual
+            | IrOpcodeValue::JSLessThan
+            | IrOpcodeValue::JSGreaterThan
+            | IrOpcodeValue::JSLessThanOrEqual
+            | IrOpcodeValue::JSGreaterThanOrEqual
+            | IrOpcodeValue::JSBitwiseOr
+            | IrOpcodeValue::JSBitwiseXor
+            | IrOpcodeValue::JSBitwiseAnd
+            | IrOpcodeValue::JSShiftLeft
+            | IrOpcodeValue::JSShiftRight
+            | IrOpcodeValue::JSShiftRightLogical
+            | IrOpcodeValue::JSAdd
+            | IrOpcodeValue::JSSubtract
+            | IrOpcodeValue::JSMultiply
+            | IrOpcodeValue::JSDivide
+            | IrOpcodeValue::JSModulus
+            | IrOpcodeValue::JSExponentiate
+            | IrOpcodeValue::JSHasInPrototypeChain
+            | IrOpcodeValue::JSInstanceOf
+            | IrOpcodeValue::JSOrdinaryHasInstance
+            | IrOpcodeValue::JSDecrement
+            | IrOpcodeValue::JSIncrement
+            | IrOpcodeValue::JSBitwiseNot
+            | IrOpcodeValue::JSNegate
+            | IrOpcodeValue::JSToLength
+            | IrOpcodeValue::JSToName
+            | IrOpcodeValue::JSToNumber
+            | IrOpcodeValue::JSToNumberConvertBigInt
+            | IrOpcodeValue::JSToBigInt
+            | IrOpcodeValue::JSToBigIntConvertNumber
+            | IrOpcodeValue::JSToNumeric
+            | IrOpcodeValue::JSToObject
+            | IrOpcodeValue::JSToString
+            | IrOpcodeValue::JSParseInt
+            | IrOpcodeValue::JSCloneObject
+            | IrOpcodeValue::JSCreate
+            | IrOpcodeValue::JSCreateArguments
+            | IrOpcodeValue::JSCreateArray
+            | IrOpcodeValue::JSCreateArrayFromIterable
+            | IrOpcodeValue::JSCreateArrayIterator
+            | IrOpcodeValue::JSCreateAsyncFunctionObject
+            | IrOpcodeValue::JSCreateBoundFunction
+            | IrOpcodeValue::JSCreateClosure
+            | IrOpcodeValue::JSCreateCollectionIterator
+            | IrOpcodeValue::JSCreateEmptyLiteralArray
+            | IrOpcodeValue::JSCreateEmptyLiteralObject
+            | IrOpcodeValue::JSCreateGeneratorObject
+            | IrOpcodeValue::JSCreateIterResultObject
+            | IrOpcodeValue::JSCreateKeyValueArray
+            | IrOpcodeValue::JSCreateLiteralArray
+            | IrOpcodeValue::JSCreateLiteralObject
+            | IrOpcodeValue::JSCreateLiteralRegExp
+            | IrOpcodeValue::JSCreateObject
+            | IrOpcodeValue::JSCreateStringWrapper
+            | IrOpcodeValue::JSCreatePromise
+            | IrOpcodeValue::JSCreateStringIterator
+            | IrOpcodeValue::JSCreateTypedArray
+            | IrOpcodeValue::JSGetTemplateObject
+            | IrOpcodeValue::JSLoadProperty
+            | IrOpcodeValue::JSLoadNamed
+            | IrOpcodeValue::JSLoadNamedFromSuper
+            | IrOpcodeValue::JSLoadGlobal
+            | IrOpcodeValue::JSSetKeyedProperty
+            | IrOpcodeValue::JSDefineKeyedOwnProperty
+            | IrOpcodeValue::JSSetNamedProperty
+            | IrOpcodeValue::JSSetPrototypeProperties
+            | IrOpcodeValue::JSDefineNamedOwnProperty
+            | IrOpcodeValue::JSStoreGlobal
+            | IrOpcodeValue::JSDefineKeyedOwnPropertyInLiteral
+            | IrOpcodeValue::JSStoreInArrayLiteral
+            | IrOpcodeValue::JSDeleteProperty
+            | IrOpcodeValue::JSHasProperty
+            | IrOpcodeValue::JSGetSuperConstructor
+            | IrOpcodeValue::JSFindNonDefaultConstructorOrConstruct
+            | IrOpcodeValue::JSHasContextExtension
+            | IrOpcodeValue::JSLoadContextNoCell
+            | IrOpcodeValue::JSLoadContext
+            | IrOpcodeValue::JSStoreContextNoCell
+            | IrOpcodeValue::JSStoreContext
+            | IrOpcodeValue::JSCreateFunctionContext
+            | IrOpcodeValue::JSCreateCatchContext
+            | IrOpcodeValue::JSCreateWithContext
+            | IrOpcodeValue::JSCreateBlockContext
+            | IrOpcodeValue::JSCall
+            | IrOpcodeValue::JSCallForwardVarargs
+            | IrOpcodeValue::JSCallWithArrayLike
+            | IrOpcodeValue::JSCallWithSpread
+            | IrOpcodeValue::JSWasmCall
+            | IrOpcodeValue::JSConstructForwardVarargs
+            | IrOpcodeValue::JSConstructForwardAllArgs
+            | IrOpcodeValue::JSConstruct
+            | IrOpcodeValue::JSConstructWithArrayLike
+            | IrOpcodeValue::JSConstructWithSpread
+            | IrOpcodeValue::JSAsyncFunctionAwait
+            | IrOpcodeValue::JSAsyncFunctionEnter
+            | IrOpcodeValue::JSAsyncFunctionReject
+            | IrOpcodeValue::JSAsyncFunctionResolve
+            | IrOpcodeValue::JSCallRuntime
+            | IrOpcodeValue::JSDetachContextCell
+            | IrOpcodeValue::JSForInEnumerate
+            | IrOpcodeValue::JSForInNext
+            | IrOpcodeValue::JSForInPrepare
+            | IrOpcodeValue::JSForOfNext
+            | IrOpcodeValue::JSGetIterator
+            | IrOpcodeValue::JSLoadMessage
+            | IrOpcodeValue::JSStoreMessage
+            | IrOpcodeValue::JSLoadModule
+            | IrOpcodeValue::JSStoreModule
+            | IrOpcodeValue::JSGetImportMeta
+            | IrOpcodeValue::JSGeneratorStore
+            | IrOpcodeValue::JSGeneratorRestoreContinuation
+            | IrOpcodeValue::JSGeneratorRestoreContextNoCell
+            | IrOpcodeValue::JSGeneratorRestoreRegister
+            | IrOpcodeValue::JSGeneratorRestoreInputOrDebugPos
+            | IrOpcodeValue::JSFulfillPromise
+            | IrOpcodeValue::JSPerformPromiseThen
+            | IrOpcodeValue::JSPromiseResolve
+            | IrOpcodeValue::JSRejectPromise
+            | IrOpcodeValue::JSResolvePromise
+            | IrOpcodeValue::JSObjectIsArray
+            | IrOpcodeValue::JSRegExpTest
+            | IrOpcodeValue::JSDebugger => {
                 // TODO(nicohartmann@): These operators might need to be supported.
             }
-            IrOpcode::kF64x2Splat
-            | IrOpcode::kF64x2ExtractLane
-            | IrOpcode::kF64x2ReplaceLane
-            | IrOpcode::kF64x2MoveLane
-            | IrOpcode::kF64x2Abs
-            | IrOpcode::kF64x2Neg
-            | IrOpcode::kF64x2Sqrt
-            | IrOpcode::kF64x2Add
-            | IrOpcode::kF64x2Sub
-            | IrOpcode::kF64x2Mul
-            | IrOpcode::kF64x2Div
-            | IrOpcode::kF64x2Min
-            | IrOpcode::kF64x2Max
-            | IrOpcode::kF64x2Eq
-            | IrOpcode::kF64x2Ne
-            | IrOpcode::kF64x2Lt
-            | IrOpcode::kF64x2Le
-            | IrOpcode::kF64x2Qfma
-            | IrOpcode::kF64x2Qfms
-            | IrOpcode::kF64x2Pmin
-            | IrOpcode::kF64x2Pmax
-            | IrOpcode::kF64x2Ceil
-            | IrOpcode::kF64x2Floor
-            | IrOpcode::kF64x2Trunc
-            | IrOpcode::kF64x2NearestInt
-            | IrOpcode::kF64x2ConvertLowI32x4S
-            | IrOpcode::kF64x2ConvertLowI32x4U
-            | IrOpcode::kF64x2PromoteLowF32x4
-            | IrOpcode::kF32x4Splat
-            | IrOpcode::kF32x4ExtractLane
-            | IrOpcode::kF32x4ReplaceLane
-            | IrOpcode::kF32x4MoveLane
-            | IrOpcode::kF32x4SConvertI32x4
-            | IrOpcode::kF32x4UConvertI32x4
-            | IrOpcode::kF32x4Abs
-            | IrOpcode::kF32x4Neg
-            | IrOpcode::kF32x4Sqrt
-            | IrOpcode::kF32x4Add
-            | IrOpcode::kF32x4Sub
-            | IrOpcode::kF32x4Mul
-            | IrOpcode::kF32x4Div
-            | IrOpcode::kF32x4Min
-            | IrOpcode::kF32x4Max
-            | IrOpcode::kF32x4Eq
-            | IrOpcode::kF32x4Ne
-            | IrOpcode::kF32x4Lt
-            | IrOpcode::kF32x4Le
-            | IrOpcode::kF32x4Gt
-            | IrOpcode::kF32x4Ge
-            | IrOpcode::kF32x4Qfma
-            | IrOpcode::kF32x4Qfms
-            | IrOpcode::kF32x4Pmin
-            | IrOpcode::kF32x4Pmax
-            | IrOpcode::kF32x4Ceil
-            | IrOpcode::kF32x4Floor
-            | IrOpcode::kF32x4Trunc
-            | IrOpcode::kF32x4NearestInt
-            | IrOpcode::kF32x4DemoteF64x2Zero
-            | IrOpcode::kF16x8Splat
-            | IrOpcode::kF16x8ExtractLane
-            | IrOpcode::kF16x8ReplaceLane
-            | IrOpcode::kF16x8MoveLane
-            | IrOpcode::kF16x8Abs
-            | IrOpcode::kF16x8Neg
-            | IrOpcode::kF16x8Sqrt
-            | IrOpcode::kF16x8Ceil
-            | IrOpcode::kF16x8Floor
-            | IrOpcode::kF16x8Trunc
-            | IrOpcode::kF16x8NearestInt
-            | IrOpcode::kF16x8Add
-            | IrOpcode::kF16x8Sub
-            | IrOpcode::kF16x8Mul
-            | IrOpcode::kF16x8Div
-            | IrOpcode::kF16x8Min
-            | IrOpcode::kF16x8Max
-            | IrOpcode::kF16x8Pmin
-            | IrOpcode::kF16x8Pmax
-            | IrOpcode::kF16x8Eq
-            | IrOpcode::kF16x8Ne
-            | IrOpcode::kF16x8Lt
-            | IrOpcode::kF16x8Le
-            | IrOpcode::kF16x8Gt
-            | IrOpcode::kF16x8Ge
-            | IrOpcode::kI16x8SConvertF16x8
-            | IrOpcode::kI16x8UConvertF16x8
-            | IrOpcode::kF16x8SConvertI16x8
-            | IrOpcode::kF16x8UConvertI16x8
-            | IrOpcode::kF16x8DemoteF32x4Zero
-            | IrOpcode::kF16x8DemoteF64x2Zero
-            | IrOpcode::kF32x4PromoteLowF16x8
-            | IrOpcode::kF16x8Qfma
-            | IrOpcode::kF16x8Qfms
-            | IrOpcode::kI64x2Splat
-            | IrOpcode::kI64x2SplatI32Pair
-            | IrOpcode::kI64x2ExtractLane
-            | IrOpcode::kI64x2ReplaceLane
-            | IrOpcode::kI64x2MoveLane
-            | IrOpcode::kI64x2ReplaceLaneI32Pair
-            | IrOpcode::kI64x2Abs
-            | IrOpcode::kI64x2Neg
-            | IrOpcode::kI64x2SConvertI32x4Low
-            | IrOpcode::kI64x2SConvertI32x4High
-            | IrOpcode::kI64x2UConvertI32x4Low
-            | IrOpcode::kI64x2UConvertI32x4High
-            | IrOpcode::kI64x2BitMask
-            | IrOpcode::kI64x2Shl
-            | IrOpcode::kI64x2ShrS
-            | IrOpcode::kI64x2Add
-            | IrOpcode::kI64x2Sub
-            | IrOpcode::kI64x2Mul
-            | IrOpcode::kI64x2Eq
-            | IrOpcode::kI64x2Ne
-            | IrOpcode::kI64x2GtS
-            | IrOpcode::kI64x2GeS
-            | IrOpcode::kI64x2ShrU
-            | IrOpcode::kI64x2ExtMulLowI32x4S
-            | IrOpcode::kI64x2ExtMulHighI32x4S
-            | IrOpcode::kI64x2ExtMulLowI32x4U
-            | IrOpcode::kI64x2ExtMulHighI32x4U
-            | IrOpcode::kI32x4Splat
-            | IrOpcode::kI32x4ExtractLane
-            | IrOpcode::kI32x4ReplaceLane
-            | IrOpcode::kI32x4MoveLane
-            | IrOpcode::kI32x4SConvertF32x4
-            | IrOpcode::kI32x4SConvertI16x8Low
-            | IrOpcode::kI32x4SConvertI16x8High
-            | IrOpcode::kI32x4Neg
-            | IrOpcode::kI32x4Shl
-            | IrOpcode::kI32x4ShrS
-            | IrOpcode::kI32x4Add
-            | IrOpcode::kI32x4Sub
-            | IrOpcode::kI32x4Mul
-            | IrOpcode::kI32x4MinS
-            | IrOpcode::kI32x4MaxS
-            | IrOpcode::kI32x4Eq
-            | IrOpcode::kI32x4Ne
-            | IrOpcode::kI32x4LtS
-            | IrOpcode::kI32x4LeS
-            | IrOpcode::kI32x4GtS
-            | IrOpcode::kI32x4GeS
-            | IrOpcode::kI32x4UConvertF32x4
-            | IrOpcode::kI32x4UConvertI16x8Low
-            | IrOpcode::kI32x4UConvertI16x8High
-            | IrOpcode::kI32x4ShrU
-            | IrOpcode::kI32x4MinU
-            | IrOpcode::kI32x4MaxU
-            | IrOpcode::kI32x4LtU
-            | IrOpcode::kI32x4LeU
-            | IrOpcode::kI32x4GtU
-            | IrOpcode::kI32x4GeU
-            | IrOpcode::kI32x4Abs
-            | IrOpcode::kI32x4BitMask
-            | IrOpcode::kI32x4DotI16x8S
-            | IrOpcode::kI32x4DotI8x16S
-            | IrOpcode::kI32x4AddPairwise
-            | IrOpcode::kI32x4ExtMulLowI16x8S
-            | IrOpcode::kI32x4ExtMulHighI16x8S
-            | IrOpcode::kI32x4ExtMulLowI16x8U
-            | IrOpcode::kI32x4ExtMulHighI16x8U
-            | IrOpcode::kI32x4ExtAddPairwiseI16x8S
-            | IrOpcode::kI32x4ExtAddPairwiseI16x8U
-            | IrOpcode::kI32x4TruncSatF64x2SZero
-            | IrOpcode::kI32x4TruncSatF64x2UZero
-            | IrOpcode::kI16x8Splat
-            | IrOpcode::kI16x8ExtractLaneU
-            | IrOpcode::kI16x8ExtractLaneS
-            | IrOpcode::kI16x8ReplaceLane
-            | IrOpcode::kI16x8MoveLane
-            | IrOpcode::kI16x8SConvertI8x16Low
-            | IrOpcode::kI16x8SConvertI8x16High
-            | IrOpcode::kI16x8Neg
-            | IrOpcode::kI16x8Shl
-            | IrOpcode::kI16x8ShrS
-            | IrOpcode::kI16x8SConvertI32x4
-            | IrOpcode::kI16x8Add
-            | IrOpcode::kI16x8AddSatS
-            | IrOpcode::kI16x8Sub
-            | IrOpcode::kI16x8SubSatS
-            | IrOpcode::kI16x8Mul
-            | IrOpcode::kI16x8MinS
-            | IrOpcode::kI16x8MaxS
-            | IrOpcode::kI16x8Eq
-            | IrOpcode::kI16x8Ne
-            | IrOpcode::kI16x8LtS
-            | IrOpcode::kI16x8LeS
-            | IrOpcode::kI16x8GtS
-            | IrOpcode::kI16x8GeS
-            | IrOpcode::kI16x8UConvertI8x16Low
-            | IrOpcode::kI16x8UConvertI8x16High
-            | IrOpcode::kI16x8ShrU
-            | IrOpcode::kI16x8UConvertI32x4
-            | IrOpcode::kI16x8AddSatU
-            | IrOpcode::kI16x8SubSatU
-            | IrOpcode::kI16x8MinU
-            | IrOpcode::kI16x8MaxU
-            | IrOpcode::kI16x8LtU
-            | IrOpcode::kI16x8LeU
-            | IrOpcode::kI16x8GtU
-            | IrOpcode::kI16x8GeU
-            | IrOpcode::kI16x8RoundingAverageU
-            | IrOpcode::kI16x8Q15MulRSatS
-            | IrOpcode::kI16x8Abs
-            | IrOpcode::kI16x8BitMask
-            | IrOpcode::kI16x8ExtMulLowI8x16S
-            | IrOpcode::kI16x8ExtMulHighI8x16S
-            | IrOpcode::kI16x8ExtMulLowI8x16U
-            | IrOpcode::kI16x8ExtMulHighI8x16U
-            | IrOpcode::kI16x8ExtAddPairwiseI8x16S
-            | IrOpcode::kI16x8ExtAddPairwiseI8x16U
-            | IrOpcode::kI8x16Splat
-            | IrOpcode::kI8x16ExtractLaneU
-            | IrOpcode::kI8x16ExtractLaneS
-            | IrOpcode::kI8x16ReplaceLane
-            | IrOpcode::kI8x16MoveLane
-            | IrOpcode::kI8x16SConvertI16x8
-            | IrOpcode::kI8x16Neg
-            | IrOpcode::kI8x16Shl
-            | IrOpcode::kI8x16ShrS
-            | IrOpcode::kI8x16Add
-            | IrOpcode::kI8x16AddSatS
-            | IrOpcode::kI8x16Sub
-            | IrOpcode::kI8x16SubSatS
-            | IrOpcode::kI8x16MinS
-            | IrOpcode::kI8x16MaxS
-            | IrOpcode::kI8x16Eq
-            | IrOpcode::kI8x16Ne
-            | IrOpcode::kI8x16LtS
-            | IrOpcode::kI8x16LeS
-            | IrOpcode::kI8x16GtS
-            | IrOpcode::kI8x16GeS
-            | IrOpcode::kI8x16UConvertI16x8
-            | IrOpcode::kI8x16AddSatU
-            | IrOpcode::kI8x16SubSatU
-            | IrOpcode::kI8x16ShrU
-            | IrOpcode::kI8x16MinU
-            | IrOpcode::kI8x16MaxU
-            | IrOpcode::kI8x16LtU
-            | IrOpcode::kI8x16LeU
-            | IrOpcode::kI8x16GtU
-            | IrOpcode::kI8x16GeU
-            | IrOpcode::kI8x16RoundingAverageU
-            | IrOpcode::kI8x16Popcnt
-            | IrOpcode::kI8x16Abs
-            | IrOpcode::kI8x16BitMask
-            | IrOpcode::kS128Zero
-            | IrOpcode::kS128Const
-            | IrOpcode::kS128Not
-            | IrOpcode::kS128And
-            | IrOpcode::kS128Or
-            | IrOpcode::kS128Xor
-            | IrOpcode::kS128Select
-            | IrOpcode::kS128AndNot
-            | IrOpcode::kI8x16Swizzle
-            | IrOpcode::kI8x16RelaxedLaneSelect
-            | IrOpcode::kI16x8RelaxedLaneSelect
-            | IrOpcode::kI32x4RelaxedLaneSelect
-            | IrOpcode::kI64x2RelaxedLaneSelect
-            | IrOpcode::kF32x4RelaxedMin
-            | IrOpcode::kF32x4RelaxedMax
-            | IrOpcode::kF64x2RelaxedMin
-            | IrOpcode::kF64x2RelaxedMax
-            | IrOpcode::kI32x4RelaxedTruncF32x4S
-            | IrOpcode::kI32x4RelaxedTruncF32x4U
-            | IrOpcode::kI32x4RelaxedTruncF64x2SZero
-            | IrOpcode::kI32x4RelaxedTruncF64x2UZero
-            | IrOpcode::kI16x8RelaxedQ15MulRS
-            | IrOpcode::kI16x8DotI8x16I7x16S
-            | IrOpcode::kI32x4DotI8x16I7x16AddS
-            | IrOpcode::kI8x16AddReduce
-            | IrOpcode::kI16x8AddReduce
-            | IrOpcode::kI32x4AddReduce
-            | IrOpcode::kI64x2AddReduce
-            | IrOpcode::kF32x4AddReduce
-            | IrOpcode::kF64x2AddReduce
-            | IrOpcode::kI8x16Shuffle
-            | IrOpcode::kI8x8Shuffle
-            | IrOpcode::kI8x4Shuffle
-            | IrOpcode::kI8x2Shuffle
-            | IrOpcode::kI8x1Shuffle
-            | IrOpcode::kV128AnyTrue
-            | IrOpcode::kI64x2AllTrue
-            | IrOpcode::kI32x4AllTrue
-            | IrOpcode::kI16x8AllTrue
-            | IrOpcode::kI8x16AllTrue
-            | IrOpcode::kLoadTransform
-            | IrOpcode::kLoadLane
-            | IrOpcode::kStoreLane
-            | IrOpcode::kAssertNotNull
-            | IrOpcode::kIsNull
-            | IrOpcode::kIsNotNull
-            | IrOpcode::kNull
-            | IrOpcode::kRttCanon
-            | IrOpcode::kWasmTypeCast
-            | IrOpcode::kWasmTypeCastAbstract
-            | IrOpcode::kWasmTypeCheck
-            | IrOpcode::kWasmTypeCheckAbstract
-            | IrOpcode::kWasmAnyConvertExtern
-            | IrOpcode::kWasmExternConvertAny
-            | IrOpcode::kWasmStructGet
-            | IrOpcode::kWasmStructSet
-            | IrOpcode::kWasmArrayGet
-            | IrOpcode::kWasmArraySet
-            | IrOpcode::kWasmArrayLength
-            | IrOpcode::kWasmArrayInitializeLength
-            | IrOpcode::kStringAsWtf16
-            | IrOpcode::kStringPrepareForGetCodeunit => {
+            IrOpcodeValue::F64x2Splat
+            | IrOpcodeValue::F64x2ExtractLane
+            | IrOpcodeValue::F64x2ReplaceLane
+            | IrOpcodeValue::F64x2MoveLane
+            | IrOpcodeValue::F64x2Abs
+            | IrOpcodeValue::F64x2Neg
+            | IrOpcodeValue::F64x2Sqrt
+            | IrOpcodeValue::F64x2Add
+            | IrOpcodeValue::F64x2Sub
+            | IrOpcodeValue::F64x2Mul
+            | IrOpcodeValue::F64x2Div
+            | IrOpcodeValue::F64x2Min
+            | IrOpcodeValue::F64x2Max
+            | IrOpcodeValue::F64x2Eq
+            | IrOpcodeValue::F64x2Ne
+            | IrOpcodeValue::F64x2Lt
+            | IrOpcodeValue::F64x2Le
+            | IrOpcodeValue::F64x2Qfma
+            | IrOpcodeValue::F64x2Qfms
+            | IrOpcodeValue::F64x2Pmin
+            | IrOpcodeValue::F64x2Pmax
+            | IrOpcodeValue::F64x2Ceil
+            | IrOpcodeValue::F64x2Floor
+            | IrOpcodeValue::F64x2Trunc
+            | IrOpcodeValue::F64x2NearestInt
+            | IrOpcodeValue::F64x2ConvertLowI32x4S
+            | IrOpcodeValue::F64x2ConvertLowI32x4U
+            | IrOpcodeValue::F64x2PromoteLowF32x4
+            | IrOpcodeValue::F32x4Splat
+            | IrOpcodeValue::F32x4ExtractLane
+            | IrOpcodeValue::F32x4ReplaceLane
+            | IrOpcodeValue::F32x4MoveLane
+            | IrOpcodeValue::F32x4SConvertI32x4
+            | IrOpcodeValue::F32x4UConvertI32x4
+            | IrOpcodeValue::F32x4Abs
+            | IrOpcodeValue::F32x4Neg
+            | IrOpcodeValue::F32x4Sqrt
+            | IrOpcodeValue::F32x4Add
+            | IrOpcodeValue::F32x4Sub
+            | IrOpcodeValue::F32x4Mul
+            | IrOpcodeValue::F32x4Div
+            | IrOpcodeValue::F32x4Min
+            | IrOpcodeValue::F32x4Max
+            | IrOpcodeValue::F32x4Eq
+            | IrOpcodeValue::F32x4Ne
+            | IrOpcodeValue::F32x4Lt
+            | IrOpcodeValue::F32x4Le
+            | IrOpcodeValue::F32x4Gt
+            | IrOpcodeValue::F32x4Ge
+            | IrOpcodeValue::F32x4Qfma
+            | IrOpcodeValue::F32x4Qfms
+            | IrOpcodeValue::F32x4Pmin
+            | IrOpcodeValue::F32x4Pmax
+            | IrOpcodeValue::F32x4Ceil
+            | IrOpcodeValue::F32x4Floor
+            | IrOpcodeValue::F32x4Trunc
+            | IrOpcodeValue::F32x4NearestInt
+            | IrOpcodeValue::F32x4DemoteF64x2Zero
+            | IrOpcodeValue::F16x8Splat
+            | IrOpcodeValue::F16x8ExtractLane
+            | IrOpcodeValue::F16x8ReplaceLane
+            | IrOpcodeValue::F16x8MoveLane
+            | IrOpcodeValue::F16x8Abs
+            | IrOpcodeValue::F16x8Neg
+            | IrOpcodeValue::F16x8Sqrt
+            | IrOpcodeValue::F16x8Ceil
+            | IrOpcodeValue::F16x8Floor
+            | IrOpcodeValue::F16x8Trunc
+            | IrOpcodeValue::F16x8NearestInt
+            | IrOpcodeValue::F16x8Add
+            | IrOpcodeValue::F16x8Sub
+            | IrOpcodeValue::F16x8Mul
+            | IrOpcodeValue::F16x8Div
+            | IrOpcodeValue::F16x8Min
+            | IrOpcodeValue::F16x8Max
+            | IrOpcodeValue::F16x8Pmin
+            | IrOpcodeValue::F16x8Pmax
+            | IrOpcodeValue::F16x8Eq
+            | IrOpcodeValue::F16x8Ne
+            | IrOpcodeValue::F16x8Lt
+            | IrOpcodeValue::F16x8Le
+            | IrOpcodeValue::F16x8Gt
+            | IrOpcodeValue::F16x8Ge
+            | IrOpcodeValue::I16x8SConvertF16x8
+            | IrOpcodeValue::I16x8UConvertF16x8
+            | IrOpcodeValue::F16x8SConvertI16x8
+            | IrOpcodeValue::F16x8UConvertI16x8
+            | IrOpcodeValue::F16x8DemoteF32x4Zero
+            | IrOpcodeValue::F16x8DemoteF64x2Zero
+            | IrOpcodeValue::F32x4PromoteLowF16x8
+            | IrOpcodeValue::F16x8Qfma
+            | IrOpcodeValue::F16x8Qfms
+            | IrOpcodeValue::I64x2Splat
+            | IrOpcodeValue::I64x2SplatI32Pair
+            | IrOpcodeValue::I64x2ExtractLane
+            | IrOpcodeValue::I64x2ReplaceLane
+            | IrOpcodeValue::I64x2MoveLane
+            | IrOpcodeValue::I64x2ReplaceLaneI32Pair
+            | IrOpcodeValue::I64x2Abs
+            | IrOpcodeValue::I64x2Neg
+            | IrOpcodeValue::I64x2SConvertI32x4Low
+            | IrOpcodeValue::I64x2SConvertI32x4High
+            | IrOpcodeValue::I64x2UConvertI32x4Low
+            | IrOpcodeValue::I64x2UConvertI32x4High
+            | IrOpcodeValue::I64x2BitMask
+            | IrOpcodeValue::I64x2Shl
+            | IrOpcodeValue::I64x2ShrS
+            | IrOpcodeValue::I64x2Add
+            | IrOpcodeValue::I64x2Sub
+            | IrOpcodeValue::I64x2Mul
+            | IrOpcodeValue::I64x2Eq
+            | IrOpcodeValue::I64x2Ne
+            | IrOpcodeValue::I64x2GtS
+            | IrOpcodeValue::I64x2GeS
+            | IrOpcodeValue::I64x2ShrU
+            | IrOpcodeValue::I64x2ExtMulLowI32x4S
+            | IrOpcodeValue::I64x2ExtMulHighI32x4S
+            | IrOpcodeValue::I64x2ExtMulLowI32x4U
+            | IrOpcodeValue::I64x2ExtMulHighI32x4U
+            | IrOpcodeValue::I32x4Splat
+            | IrOpcodeValue::I32x4ExtractLane
+            | IrOpcodeValue::I32x4ReplaceLane
+            | IrOpcodeValue::I32x4MoveLane
+            | IrOpcodeValue::I32x4SConvertF32x4
+            | IrOpcodeValue::I32x4SConvertI16x8Low
+            | IrOpcodeValue::I32x4SConvertI16x8High
+            | IrOpcodeValue::I32x4Neg
+            | IrOpcodeValue::I32x4Shl
+            | IrOpcodeValue::I32x4ShrS
+            | IrOpcodeValue::I32x4Add
+            | IrOpcodeValue::I32x4Sub
+            | IrOpcodeValue::I32x4Mul
+            | IrOpcodeValue::I32x4MinS
+            | IrOpcodeValue::I32x4MaxS
+            | IrOpcodeValue::I32x4Eq
+            | IrOpcodeValue::I32x4Ne
+            | IrOpcodeValue::I32x4LtS
+            | IrOpcodeValue::I32x4LeS
+            | IrOpcodeValue::I32x4GtS
+            | IrOpcodeValue::I32x4GeS
+            | IrOpcodeValue::I32x4UConvertF32x4
+            | IrOpcodeValue::I32x4UConvertI16x8Low
+            | IrOpcodeValue::I32x4UConvertI16x8High
+            | IrOpcodeValue::I32x4ShrU
+            | IrOpcodeValue::I32x4MinU
+            | IrOpcodeValue::I32x4MaxU
+            | IrOpcodeValue::I32x4LtU
+            | IrOpcodeValue::I32x4LeU
+            | IrOpcodeValue::I32x4GtU
+            | IrOpcodeValue::I32x4GeU
+            | IrOpcodeValue::I32x4Abs
+            | IrOpcodeValue::I32x4BitMask
+            | IrOpcodeValue::I32x4DotI16x8S
+            | IrOpcodeValue::I32x4DotI8x16S
+            | IrOpcodeValue::I32x4AddPairwise
+            | IrOpcodeValue::I32x4ExtMulLowI16x8S
+            | IrOpcodeValue::I32x4ExtMulHighI16x8S
+            | IrOpcodeValue::I32x4ExtMulLowI16x8U
+            | IrOpcodeValue::I32x4ExtMulHighI16x8U
+            | IrOpcodeValue::I32x4ExtAddPairwiseI16x8S
+            | IrOpcodeValue::I32x4ExtAddPairwiseI16x8U
+            | IrOpcodeValue::I32x4TruncSatF64x2SZero
+            | IrOpcodeValue::I32x4TruncSatF64x2UZero
+            | IrOpcodeValue::I16x8Splat
+            | IrOpcodeValue::I16x8ExtractLaneU
+            | IrOpcodeValue::I16x8ExtractLaneS
+            | IrOpcodeValue::I16x8ReplaceLane
+            | IrOpcodeValue::I16x8MoveLane
+            | IrOpcodeValue::I16x8SConvertI8x16Low
+            | IrOpcodeValue::I16x8SConvertI8x16High
+            | IrOpcodeValue::I16x8Neg
+            | IrOpcodeValue::I16x8Shl
+            | IrOpcodeValue::I16x8ShrS
+            | IrOpcodeValue::I16x8SConvertI32x4
+            | IrOpcodeValue::I16x8Add
+            | IrOpcodeValue::I16x8AddSatS
+            | IrOpcodeValue::I16x8Sub
+            | IrOpcodeValue::I16x8SubSatS
+            | IrOpcodeValue::I16x8Mul
+            | IrOpcodeValue::I16x8MinS
+            | IrOpcodeValue::I16x8MaxS
+            | IrOpcodeValue::I16x8Eq
+            | IrOpcodeValue::I16x8Ne
+            | IrOpcodeValue::I16x8LtS
+            | IrOpcodeValue::I16x8LeS
+            | IrOpcodeValue::I16x8GtS
+            | IrOpcodeValue::I16x8GeS
+            | IrOpcodeValue::I16x8UConvertI8x16Low
+            | IrOpcodeValue::I16x8UConvertI8x16High
+            | IrOpcodeValue::I16x8ShrU
+            | IrOpcodeValue::I16x8UConvertI32x4
+            | IrOpcodeValue::I16x8AddSatU
+            | IrOpcodeValue::I16x8SubSatU
+            | IrOpcodeValue::I16x8MinU
+            | IrOpcodeValue::I16x8MaxU
+            | IrOpcodeValue::I16x8LtU
+            | IrOpcodeValue::I16x8LeU
+            | IrOpcodeValue::I16x8GtU
+            | IrOpcodeValue::I16x8GeU
+            | IrOpcodeValue::I16x8RoundingAverageU
+            | IrOpcodeValue::I16x8Q15MulRSatS
+            | IrOpcodeValue::I16x8Abs
+            | IrOpcodeValue::I16x8BitMask
+            | IrOpcodeValue::I16x8ExtMulLowI8x16S
+            | IrOpcodeValue::I16x8ExtMulHighI8x16S
+            | IrOpcodeValue::I16x8ExtMulLowI8x16U
+            | IrOpcodeValue::I16x8ExtMulHighI8x16U
+            | IrOpcodeValue::I16x8ExtAddPairwiseI8x16S
+            | IrOpcodeValue::I16x8ExtAddPairwiseI8x16U
+            | IrOpcodeValue::I8x16Splat
+            | IrOpcodeValue::I8x16ExtractLaneU
+            | IrOpcodeValue::I8x16ExtractLaneS
+            | IrOpcodeValue::I8x16ReplaceLane
+            | IrOpcodeValue::I8x16MoveLane
+            | IrOpcodeValue::I8x16SConvertI16x8
+            | IrOpcodeValue::I8x16Neg
+            | IrOpcodeValue::I8x16Shl
+            | IrOpcodeValue::I8x16ShrS
+            | IrOpcodeValue::I8x16Add
+            | IrOpcodeValue::I8x16AddSatS
+            | IrOpcodeValue::I8x16Sub
+            | IrOpcodeValue::I8x16SubSatS
+            | IrOpcodeValue::I8x16MinS
+            | IrOpcodeValue::I8x16MaxS
+            | IrOpcodeValue::I8x16Eq
+            | IrOpcodeValue::I8x16Ne
+            | IrOpcodeValue::I8x16LtS
+            | IrOpcodeValue::I8x16LeS
+            | IrOpcodeValue::I8x16GtS
+            | IrOpcodeValue::I8x16GeS
+            | IrOpcodeValue::I8x16UConvertI16x8
+            | IrOpcodeValue::I8x16AddSatU
+            | IrOpcodeValue::I8x16SubSatU
+            | IrOpcodeValue::I8x16ShrU
+            | IrOpcodeValue::I8x16MinU
+            | IrOpcodeValue::I8x16MaxU
+            | IrOpcodeValue::I8x16LtU
+            | IrOpcodeValue::I8x16LeU
+            | IrOpcodeValue::I8x16GtU
+            | IrOpcodeValue::I8x16GeU
+            | IrOpcodeValue::I8x16RoundingAverageU
+            | IrOpcodeValue::I8x16Popcnt
+            | IrOpcodeValue::I8x16Abs
+            | IrOpcodeValue::I8x16BitMask
+            | IrOpcodeValue::S128Zero
+            | IrOpcodeValue::S128Const
+            | IrOpcodeValue::S128Not
+            | IrOpcodeValue::S128And
+            | IrOpcodeValue::S128Or
+            | IrOpcodeValue::S128Xor
+            | IrOpcodeValue::S128Select
+            | IrOpcodeValue::S128AndNot
+            | IrOpcodeValue::I8x16Swizzle
+            | IrOpcodeValue::I8x16RelaxedLaneSelect
+            | IrOpcodeValue::I16x8RelaxedLaneSelect
+            | IrOpcodeValue::I32x4RelaxedLaneSelect
+            | IrOpcodeValue::I64x2RelaxedLaneSelect
+            | IrOpcodeValue::F32x4RelaxedMin
+            | IrOpcodeValue::F32x4RelaxedMax
+            | IrOpcodeValue::F64x2RelaxedMin
+            | IrOpcodeValue::F64x2RelaxedMax
+            | IrOpcodeValue::I32x4RelaxedTruncF32x4S
+            | IrOpcodeValue::I32x4RelaxedTruncF32x4U
+            | IrOpcodeValue::I32x4RelaxedTruncF64x2SZero
+            | IrOpcodeValue::I32x4RelaxedTruncF64x2UZero
+            | IrOpcodeValue::I16x8RelaxedQ15MulRS
+            | IrOpcodeValue::I16x8DotI8x16I7x16S
+            | IrOpcodeValue::I32x4DotI8x16I7x16AddS
+            | IrOpcodeValue::I8x16AddReduce
+            | IrOpcodeValue::I16x8AddReduce
+            | IrOpcodeValue::I32x4AddReduce
+            | IrOpcodeValue::I64x2AddReduce
+            | IrOpcodeValue::F32x4AddReduce
+            | IrOpcodeValue::F64x2AddReduce
+            | IrOpcodeValue::I8x16Shuffle
+            | IrOpcodeValue::I8x8Shuffle
+            | IrOpcodeValue::I8x4Shuffle
+            | IrOpcodeValue::I8x2Shuffle
+            | IrOpcodeValue::I8x1Shuffle
+            | IrOpcodeValue::V128AnyTrue
+            | IrOpcodeValue::I64x2AllTrue
+            | IrOpcodeValue::I32x4AllTrue
+            | IrOpcodeValue::I16x8AllTrue
+            | IrOpcodeValue::I8x16AllTrue
+            | IrOpcodeValue::LoadTransform
+            | IrOpcodeValue::LoadLane
+            | IrOpcodeValue::StoreLane
+            | IrOpcodeValue::AssertNotNull
+            | IrOpcodeValue::IsNull
+            | IrOpcodeValue::IsNotNull
+            | IrOpcodeValue::Null
+            | IrOpcodeValue::RttCanon
+            | IrOpcodeValue::WasmTypeCast
+            | IrOpcodeValue::WasmTypeCastAbstract
+            | IrOpcodeValue::WasmTypeCheck
+            | IrOpcodeValue::WasmTypeCheckAbstract
+            | IrOpcodeValue::WasmAnyConvertExtern
+            | IrOpcodeValue::WasmExternConvertAny
+            | IrOpcodeValue::WasmStructGet
+            | IrOpcodeValue::WasmStructSet
+            | IrOpcodeValue::WasmArrayGet
+            | IrOpcodeValue::WasmArraySet
+            | IrOpcodeValue::WasmArrayLength
+            | IrOpcodeValue::WasmArrayInitializeLength
+            | IrOpcodeValue::StringAsWtf16
+            | IrOpcodeValue::StringPrepareForGetCodeunit => {
                 // SIMD operators should not be in the graph, yet.
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            _ => {}
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimplifiedLoweringVerifier {
-    pub hints_: ZoneVector<*mut Node>,
-    pub machine_uses_of_constants_: ZoneUnorderedMap_Node_ptr_ZoneVector_Node_ptr,
-    pub data_: ZoneVector<SimplifiedLoweringVerifier_PerNodeData>,
-    pub graph_: *mut TFGraph,
-    pub zone_: *mut Zone,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimplifiedLoweringVerifier_PerNodeData {
-    pub type_: __Cr_optional_15d95<Type>,
-    pub truncation: Truncation,
-}
-
-impl SimplifiedLoweringVerifier_PerNodeData {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            type_: __Cr_optional_15d95::<Type>::__Cr_new_nullopt_t_7c9c5(nullopt),
-            truncation: Truncation::Any(kDistinguishZeros, false),
-        }
-    }
-}
-
-impl SimplifiedLoweringVerifier {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, graph: *mut TFGraph) {
-        (*this).hints_ = ZoneVector::<*mut Node>::new(zone);
-        ZoneUnorderedMap_Node_ptr_ZoneVector_Node_ptr::ctor_Zone_ptr(
-            &raw mut (*this).machine_uses_of_constants_,
-            zone,
-            0,
-        );
-        (*this).data_ = ZoneVector::<SimplifiedLoweringVerifier_PerNodeData>::new(zone);
-        (*this).graph_ = graph;
-        (*this).zone_ = zone;
-    }
-
-    #[inline]
-    pub unsafe fn RecordHint(this: *mut Self, node: *mut Node) {
-        ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(&raw mut (*this).hints_, &raw const node);
-    }
-
-    #[inline]
-    pub unsafe fn inserted_hints(this: *const Self) -> *const ZoneVector<*mut Node> { &raw const (*this).hints_ }
-
-    #[inline]
-    pub unsafe fn RecordMachineUsesOfConstant(this: *mut Self, mut constant: *mut Node, uses: Node_Uses) {
-        let mut it = unordered_map_Node_ptr_6cb6::find_Node_ptr_ref(
-            &raw mut (*this).machine_uses_of_constants_.base,
-            &raw const constant,
-        );
-        if __Cr_op_eq_T_T_95895::<*mut Node, ZoneVector<*mut Node>>(
-            it,
-            unordered_map_Node_ptr_6cb6::end(&raw mut (*this).machine_uses_of_constants_.base),
-        ) {
-            it = unordered_map_Node_ptr_6cb6::emplace_Node_ptr_ref_ZoneVector_Node_ptr(
-                &raw mut (*this).machine_uses_of_constants_.base,
-                &raw mut constant,
-                &mut ZoneVector::<*mut Node>::new((*this).zone_),
-            )
-            .first;
-        }
-        vector_append_ZoneVector_Node_ptr_Uses(&raw mut (*it.op_arrow()).second, uses);
-    }
-
-    #[inline]
-    pub unsafe fn machine_uses_of_constants(this: *const Self) -> *const ZoneUnorderedMap_Node_ptr_ZoneVector_Node_ptr {
-        &raw const (*this).machine_uses_of_constants_
-    }
-
-    #[inline]
-    pub unsafe fn GetType(this: *const Self, node: *mut Node) -> __Cr_optional_15d95<Type> {
-        if NodeProperties::IsTyped(node) {
-            let type_ = NodeProperties::GetType(node);
-            // We do not use the static type for constants, even if we have one,
-            // because those are cached in the graph and shared between machine
-            // and non-machine subgraphs. The former might have assigned
-            // Type::Machine() to them.
-            if !IrOpcode::IsMachineConstantOpcode(Node::opcode(node)) {
-                return __Cr_optional_15d95::<Type>::__Cr_new_T_389_124fd(type_);
+                unreachable!();
             }
         }
-        // For nodes that have not been typed before SL, we use the type that has
-        // been inferred by the verifier.
-        if (Node::id(node) as usize)
-            < ZoneVector::<SimplifiedLoweringVerifier_PerNodeData>::size(&raw const (*this).data_)
-        {
-            return (*ZoneVector::<SimplifiedLoweringVerifier_PerNodeData>::op_index_const(
-                &raw const (*this).data_,
-                Node::id(node) as usize,
-            ))
-            .type_;
-        }
-        __Cr_optional_15d95::<Type>::__Cr_new_nullopt_t_7c9c5(nullopt)
     }
-
-    #[inline]
-    pub unsafe fn ResizeDataIfNecessary(this: *mut Self, node: *mut Node) {
-        if ZoneVector::<SimplifiedLoweringVerifier_PerNodeData>::size(&raw const (*this).data_)
-            <= Node::id(node) as usize
-        {
-            ZoneVector::<SimplifiedLoweringVerifier_PerNodeData>::internal_resize_usize_ce6cc(
-                &raw mut (*this).data_,
-                Node::id(node).wrapping_add(1) as usize,
-            );
-        }
-    }
-
-    #[inline]
-    pub unsafe fn SetType(this: *mut Self, node: *mut Node, type_: *const Type) {
-        Self::ResizeDataIfNecessary(this, node);
-        __Cr_optional_15d95::<Type>::__Cr_op_assign_T_444_1bbeb(
-            &raw mut (*ZoneVector::<SimplifiedLoweringVerifier_PerNodeData>::op_index(
-                &raw mut (*this).data_,
-                Node::id(node) as usize,
-            ))
-            .type_,
-            *type_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn InputType(this: *const Self, node: *mut Node, input_index: i32) -> Type {
-        // TODO(nicohartmann): Check that inputs are typed, once all operators are
-        // supported.
-        let mut type_opt = Self::GetType(this, Node::InputAt(node, input_index));
-        if type_opt.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            *__Cr_optional_15d95::<Type>::__Cr_op_deref_67575(&raw mut type_opt)
-        } else {
-            Type::None_()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn SetTruncation(this: *mut Self, node: *mut Node, truncation: *const Truncation) {
-        Self::ResizeDataIfNecessary(this, node);
-        (*ZoneVector::<SimplifiedLoweringVerifier_PerNodeData>::op_index(
-            &raw mut (*this).data_,
-            Node::id(node) as usize,
-        ))
-        .truncation = *truncation;
-    }
-
-    #[inline]
-    pub unsafe fn InputTruncation(this: *const Self, node: *mut Node, input_index: i32) -> Truncation {
-        if SimplifiedLoweringVerifier_InputTruncation_any_truncation_guard.begin() {
-            *SimplifiedLoweringVerifier_InputTruncation_any_truncation.start() =
-                Truncation::Any(kDistinguishZeros, false);
-            SimplifiedLoweringVerifier_InputTruncation_any_truncation_guard.end();
-        }
-        let input = Node::InputAt(node, input_index);
-        if (Node::id(input) as usize)
-            < ZoneVector::<SimplifiedLoweringVerifier_PerNodeData>::size(&raw const (*this).data_)
-        {
-            return (*ZoneVector::<SimplifiedLoweringVerifier_PerNodeData>::op_index_const(
-                &raw const (*this).data_,
-                Node::id(input) as usize,
-            ))
-            .truncation;
-        }
-        *SimplifiedLoweringVerifier_InputTruncation_any_truncation.p()
-    }
-}
-
-pub static SimplifiedLoweringVerifier_InputTruncation_any_truncation: rt::Late<Truncation> = rt::Late::zeroed();
-
-pub static SimplifiedLoweringVerifier_InputTruncation_any_truncation_guard: rt::StaticGuard = rt::StaticGuard::new();
-
-impl SimplifiedLoweringVerifier {
-    #[inline]
-    pub unsafe fn JoinTruncation_Truncation_ref(
-        this: *mut Self,
-        t1: *const Truncation,
-        t2: *const Truncation,
-        t3: *const Truncation,
-    ) -> Truncation {
-        Self::JoinTruncation(this, &Self::JoinTruncation(this, t1, t2), t3)
-    }
-
-    #[inline]
-    pub unsafe fn graph_zone(this: *const Self) -> *mut Zone { TFGraph::zone((*this).graph_) }
 }

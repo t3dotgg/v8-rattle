@@ -4,7 +4,7 @@
 //
 // From src/interpreter/bytecode-register-allocator.h
 
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
+use crate::src::base::logging::check_eq;
 use crate::src::interpreter::bytecode_register::{Register, RegisterList};
 use crate::src::interpreter::bytecode_register_optimizer::BytecodeRegisterOptimizer;
 
@@ -12,89 +12,91 @@ use crate::src::interpreter::bytecode_register_optimizer::BytecodeRegisterOptimi
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeRegisterAllocator {
-    pub next_register_index_: i32,
-    pub max_register_count_: i32,
-    pub observer_: *mut BytecodeRegisterAllocator_Observer,
+    pub next_register_index: i32,
+    pub max_register_count: i32,
+    pub observer: *mut BytecodeRegisterAllocatorObserver,
 }
 
 /// Enables observation of register allocation and free events.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeRegisterAllocator_Observer_vtable {
-    pub destroy: unsafe fn(*mut BytecodeRegisterAllocator_Observer),
-    pub delete: unsafe fn(*mut BytecodeRegisterAllocator_Observer),
-    pub RegisterAllocateEvent: unsafe fn(*mut BytecodeRegisterAllocator_Observer, u32),
-    pub RegisterListAllocateEvent: unsafe fn(*mut BytecodeRegisterAllocator_Observer, usize),
-    pub RegisterListFreeEvent: unsafe fn(*mut BytecodeRegisterAllocator_Observer, usize),
-    pub RegisterFreeEvent: unsafe fn(*mut BytecodeRegisterAllocator_Observer, u32),
+pub struct BytecodeRegisterAllocatorObserver {
+    pub vptr: *const rt::Table,
+}
+
+impl BytecodeRegisterAllocatorObserver {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeRegisterAllocator_Observer {
-    pub vptr: *const rt::Table,
+pub struct BytecodeRegisterAllocatorObserverVtable {
+    pub destroy: unsafe fn(*mut BytecodeRegisterAllocatorObserver),
+    pub delete: unsafe fn(*mut BytecodeRegisterAllocatorObserver),
+    pub register_allocate_event: unsafe fn(*mut BytecodeRegisterAllocatorObserver, u32),
+    pub register_list_allocate_event: unsafe fn(*mut BytecodeRegisterAllocatorObserver, usize),
+    pub register_list_free_event: unsafe fn(*mut BytecodeRegisterAllocatorObserver, usize),
+    pub register_free_event: unsafe fn(*mut BytecodeRegisterAllocatorObserver, u32),
 }
 
-pub static BytecodeRegisterAllocator_Observer_VTABLE: rt::Const<(
-    rt::VTable<BytecodeRegisterAllocator_Observer_vtable>,
+impl BytecodeRegisterAllocatorObserver {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self { vptr: &raw const BYTECODE_REGISTER_ALLOCATOR_OBSERVER_VTABLE.0.0.slots as *const rt::Table }
+    }
+}
+
+pub static BYTECODE_REGISTER_ALLOCATOR_OBSERVER_VTABLE: rt::Const<(
+    rt::VTable<BytecodeRegisterAllocatorObserverVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BytecodeRegisterAllocator_Observer_vtable {
-        destroy: BytecodeRegisterAllocator_Observer::dtor,
+    slots: BytecodeRegisterAllocatorObserverVtable {
+        destroy: BytecodeRegisterAllocatorObserver::destroy,
         delete: |p0| unsafe {
-            BytecodeRegisterAllocator_Observer::dtor(p0);
+            BytecodeRegisterAllocatorObserver::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        RegisterAllocateEvent: |p0, p1| rt::pure_virtual(),
-        RegisterListAllocateEvent: |p0, p1| rt::pure_virtual(),
-        RegisterListFreeEvent: |p0, p1| rt::pure_virtual(),
-        RegisterFreeEvent: |p0, p1| rt::pure_virtual(),
+        register_allocate_event: |p0, p1| rt::pure_virtual(),
+        register_list_allocate_event: |p0, p1| rt::pure_virtual(),
+        register_list_free_event: |p0, p1| rt::pure_virtual(),
+        register_free_event: |p0, p1| rt::pure_virtual(),
     },
 },));
-
-impl BytecodeRegisterAllocator_Observer {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const BytecodeRegisterAllocator_Observer_VTABLE.0.0.slots as *const rt::Table }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
 
 impl BytecodeRegisterAllocator {
     #[inline]
     pub unsafe fn new(start_index: i32) -> Self {
         Self {
-            next_register_index_: start_index,
-            max_register_count_: start_index,
-            observer_: std::ptr::null_mut::<BytecodeRegisterAllocator_Observer>(),
+            next_register_index: start_index,
+            max_register_count: start_index,
+            observer: std::ptr::null_mut::<BytecodeRegisterAllocatorObserver>(),
         }
     }
 
     /// Returns a new register.
     #[inline]
-    pub unsafe fn NewRegister(this: *mut Self) -> Register {
-        let v_1 = (*this).next_register_index_;
-        (*this).next_register_index_ = v_1.wrapping_add(1);
-        let reg = Register::new(v_1);
-        (*this).max_register_count_ = (*this).next_register_index_.max((*this).max_register_count_);
-        if !(*this).observer_.is_null() {
-            BytecodeRegisterOptimizer::RegisterAllocateEvent((*this).observer_ as *mut BytecodeRegisterOptimizer, reg);
+    pub unsafe fn new_register(this: *mut Self) -> Register {
+        let v = (*this).next_register_index;
+        (*this).next_register_index = v.wrapping_add(1);
+        let reg = Register::new(v);
+        (*this).max_register_count = (*this).next_register_index.max((*this).max_register_count);
+        if !(*this).observer.is_null() {
+            BytecodeRegisterOptimizer::register_allocate_event((*this).observer as *mut BytecodeRegisterOptimizer, reg);
         }
         reg
     }
 
     /// Returns a consecutive list of |count| new registers.
     #[inline]
-    pub unsafe fn NewRegisterList(this: *mut Self, count: i32) -> RegisterList {
-        let reg_list = RegisterList::new_i32((*this).next_register_index_, count);
-        (*this).next_register_index_ = (*this).next_register_index_.wrapping_add(count);
-        (*this).max_register_count_ = (*this).next_register_index_.max((*this).max_register_count_);
-        if !(*this).observer_.is_null() {
-            BytecodeRegisterOptimizer::RegisterListAllocateEvent(
-                (*this).observer_ as *mut BytecodeRegisterOptimizer,
+    pub unsafe fn new_register_list(this: *mut Self, count: i32) -> RegisterList {
+        let reg_list = RegisterList::with_first_reg_index((*this).next_register_index, count);
+        (*this).next_register_index = (*this).next_register_index.wrapping_add(count);
+        (*this).max_register_count = (*this).next_register_index.max((*this).max_register_count);
+        if !(*this).observer.is_null() {
+            BytecodeRegisterOptimizer::register_list_allocate_event(
+                (*this).observer as *mut BytecodeRegisterOptimizer,
                 reg_list,
             );
         }
@@ -103,8 +105,8 @@ impl BytecodeRegisterAllocator {
 
     /// Returns a growable register list.
     #[inline]
-    pub unsafe fn NewGrowableRegisterList(this: *mut Self) -> RegisterList {
-        let reg_list = RegisterList::new_i32((*this).next_register_index_, 0);
+    pub unsafe fn new_growable_register_list(this: *mut Self) -> RegisterList {
+        let reg_list = RegisterList::with_first_reg_index((*this).next_register_index, 0);
         reg_list
     }
 
@@ -114,59 +116,62 @@ impl BytecodeRegisterAllocator {
     /// Note: no other new registers must be currently allocated since the register
     /// list was originally allocated.
     #[inline]
-    pub unsafe fn GrowRegisterList(this: *mut Self, reg_list: *mut RegisterList) -> Register {
-        let reg = Self::NewRegister(this);
-        RegisterList::IncrementRegisterCount(reg_list);
+    pub unsafe fn grow_register_list(this: *mut Self, reg_list: *mut RegisterList) -> Register {
+        let reg = Self::new_register(this);
+        RegisterList::increment_register_count(reg_list);
         // If the following CHECK fails then a register was allocated (and not
         // freed) between the creation of the RegisterList and this call to add a
         // Register.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg.index(), (*reg_list).last_register().index());
-        rt::check!(_cmp, V8_Fatal, c"reg.index() == reg_list->last_register().index()");
+        check_eq!(
+            reg.index(),
+            (*reg_list).last_register().index(),
+            c"reg.index() == reg_list->last_register().index()"
+        );
         reg
     }
 
     /// Release all registers above |register_index|.
     #[inline]
-    pub unsafe fn ReleaseRegisters(this: *mut Self, register_index: i32) {
-        let count = (*this).next_register_index_.wrapping_sub(register_index);
-        (*this).next_register_index_ = register_index;
-        if !(*this).observer_.is_null() {
-            BytecodeRegisterOptimizer::RegisterListFreeEvent(
-                (*this).observer_ as *mut BytecodeRegisterOptimizer,
-                RegisterList::new_i32(register_index, count),
+    pub unsafe fn release_registers(this: *mut Self, register_index: i32) {
+        let count = (*this).next_register_index.wrapping_sub(register_index);
+        (*this).next_register_index = register_index;
+        if !(*this).observer.is_null() {
+            BytecodeRegisterOptimizer::register_list_free_event(
+                (*this).observer as *mut BytecodeRegisterOptimizer,
+                RegisterList::with_first_reg_index(register_index, count),
             );
         }
     }
 
     /// Release last allocated register
     #[inline]
-    pub unsafe fn ReleaseRegister(this: *mut Self, reg: Register) {
-        if !(*this).observer_.is_null() {
-            BytecodeRegisterOptimizer::RegisterFreeEvent((*this).observer_ as *mut BytecodeRegisterOptimizer, reg);
+    pub unsafe fn release_register(this: *mut Self, reg: Register) {
+        if !(*this).observer.is_null() {
+            BytecodeRegisterOptimizer::register_free_event((*this).observer as *mut BytecodeRegisterOptimizer, reg);
         }
-        (*this).next_register_index_ = (*this).next_register_index_.wrapping_sub(1);
+        (*this).next_register_index = (*this).next_register_index.wrapping_sub(1);
     }
 
     /// Returns true if the register |reg| is a live register.
     #[inline]
-    pub unsafe fn RegisterIsLive(this: *const Self, reg: Register) -> bool {
-        reg.index() < (*this).next_register_index_
+    pub unsafe fn register_is_live(this: *const Self, reg: Register) -> bool {
+        reg.index() < (*this).next_register_index
     }
 
     /// Returns a register list for all currently live registers.
     #[inline]
-    pub unsafe fn AllLiveRegisters(this: *const Self) -> RegisterList {
-        RegisterList::new_i32(0, Self::next_register_index(this))
+    pub unsafe fn all_live_registers(this: *const Self) -> RegisterList {
+        RegisterList::with_first_reg_index(0, Self::next_register_index(this))
     }
 
     #[inline]
-    pub unsafe fn set_observer(this: *mut Self, observer: *mut BytecodeRegisterAllocator_Observer) {
-        (*this).observer_ = observer;
+    pub unsafe fn set_observer(this: *mut Self, observer: *mut BytecodeRegisterAllocatorObserver) {
+        (*this).observer = observer;
     }
 
     #[inline]
-    pub unsafe fn next_register_index(this: *const Self) -> i32 { (*this).next_register_index_ }
+    pub unsafe fn next_register_index(this: *const Self) -> i32 { (*this).next_register_index }
 
     #[inline]
-    pub unsafe fn maximum_register_count(this: *const Self) -> i32 { (*this).max_register_count_ }
+    pub unsafe fn maximum_register_count(this: *const Self) -> i32 { (*this).max_register_count }
 }

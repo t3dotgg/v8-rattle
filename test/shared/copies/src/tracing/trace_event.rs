@@ -9,7 +9,7 @@
 /// structures so that it is portable to third_party libraries.
 /// This is the base implementation for integer types (including bool) and enums.
 #[inline(always)]
-pub unsafe fn SetTraceValue_i32(arg: i32, type_: *mut u8, value: *mut usize) {
+pub unsafe fn set_trace_value(arg: i32, type_: *mut u8, value: *mut usize) {
     *type_ = 3;
     *value = arg as usize;
 }

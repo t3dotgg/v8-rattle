@@ -4,85 +4,12 @@
 //
 // From src/compiler/wasm-escape-analysis.cc, src/compiler/wasm-escape-analysis.h
 
-use crate::lib::__vector::vector::__Cr_vector_Edge_bf4dd;
-use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducer_Editor, Reducer, Reduction};
+use crate::lib::vector::VectorEdge;
+use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::machine_graph::MachineGraph;
-use crate::src::compiler::node::{Node, Node_UseEdges, Node_UseEdges_iterator};
+use crate::src::compiler::node::{Node, UseEdges, UseEdgesIterator};
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::IrOpcode;
-
-impl WasmEscapeAnalysis {
-    pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        match Node::opcode(node) {
-            IrOpcode::kAllocateRaw => Self::ReduceAllocateRaw(this, node),
-            _ => Reducer::NoChange(),
-        }
-    }
-
-    pub unsafe fn ReduceAllocateRaw(this: *mut Self, node: *mut Node) -> Reduction {
-        // TODO(manoskouk): Account for phis that still have uses.
-
-        // Collect all value edges of {node} in this vector.
-        let mut value_edges = __Cr_vector_Edge_bf4dd::new();
-        let _value_edges = rt::guard(&raw mut value_edges);
-        let range_1 = Node::use_edges(node);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let edge = begin_1.op_deref();
-            if NodeProperties::IsValueEdge(edge) {
-                if (Node::opcode(edge.from()) == IrOpcode::kPhi && Node_UseEdges::empty(&Node::use_edges(edge.from())))
-                    || (edge.index() == 0
-                        && (Node::opcode(edge.from()) == IrOpcode::kStoreToObject
-                            || Node::opcode(edge.from()) == IrOpcode::kInitializeImmutableInObject))
-                {
-                    // StoreToObject, InitializeImmutableInObject and phis without uses can
-                    // be replaced and do not require the allocation.
-                    __Cr_vector_Edge_bf4dd::__Cr_push_back_T_7444b(&raw mut value_edges, edge);
-                } else {
-                    // Allocation not reducible.
-                    return Reducer::NoChange();
-                }
-            }
-            Node_UseEdges_iterator::op_inc(&raw mut begin_1);
-        }
-        // Remove all discovered stores from the effect chain.
-        for edge in rt::values(
-            __Cr_vector_Edge_bf4dd::begin(&raw mut value_edges).__i_,
-            __Cr_vector_Edge_bf4dd::end(&raw mut value_edges).__i_,
-        ) {
-            let use_ = edge.from();
-            if Node::opcode(use_) == IrOpcode::kPhi {
-                // Useless phi. Kill it.
-                Node::Kill(use_);
-            } else {
-                // The value stored by this StoreToObject node might be another allocation
-                // which has no more uses. Therefore we have to revisit it. Note that this
-                // will not happen automatically: ReplaceWithValue does not trigger
-                // revisits of former inputs of the replaced node.
-                let stored_value = NodeProperties::GetValueInput(use_, 2);
-                AdvancedReducer::Revisit(this as *mut AdvancedReducer, stored_value);
-                AdvancedReducer::ReplaceWithValue(
-                    this as *mut AdvancedReducer,
-                    use_,
-                    MachineGraph::Dead((*this).mcgraph_),
-                    NodeProperties::GetEffectInput(use_, 0),
-                    MachineGraph::Dead((*this).mcgraph_),
-                );
-                Node::Kill(use_);
-            }
-        }
-        // Remove the allocation from the effect and control chains.
-        AdvancedReducer::ReplaceWithValue(
-            this as *mut AdvancedReducer,
-            node,
-            MachineGraph::Dead((*this).mcgraph_),
-            NodeProperties::GetEffectInput(node, 0),
-            NodeProperties::GetControlInput(node, 0),
-        );
-        Reducer::Changed(node)
-    }
-}
+use crate::src::compiler::opcodes::IrOpcodeValue;
 
 /// Eliminate allocated objects with no uses other than as store targets.
 /// Future work: Also exclude phis and renamings from uses.
@@ -90,46 +17,116 @@ impl WasmEscapeAnalysis {
 #[derive(Clone, Copy)]
 pub struct WasmEscapeAnalysis {
     pub base: AdvancedReducer,
-    pub mcgraph_: *mut MachineGraph,
+    pub mcgraph: *mut MachineGraph,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmEscapeAnalysis_vtable {
-    pub destroy: unsafe fn(*mut WasmEscapeAnalysis),
-    pub delete: unsafe fn(*mut WasmEscapeAnalysis),
-    pub reducer_name: unsafe fn(*const WasmEscapeAnalysis) -> *const i8,
-    pub Finalize: unsafe fn(*mut WasmEscapeAnalysis),
-    pub Reduce: unsafe fn(*mut WasmEscapeAnalysis, *mut Node) -> Reduction,
-}
-
-pub static WasmEscapeAnalysis_VTABLE: rt::Const<(rt::VTable<WasmEscapeAnalysis_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WasmEscapeAnalysis_vtable {
-            destroy: WasmEscapeAnalysis::dtor,
-            delete: |p0| unsafe {
-                WasmEscapeAnalysis::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            reducer_name: WasmEscapeAnalysis::reducer_name,
-            Finalize: |p0| unsafe { Reducer::Finalize(p0 as *mut Reducer) },
-            Reduce: WasmEscapeAnalysis::Reduce,
-        },
-    },));
 
 impl WasmEscapeAnalysis {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { AdvancedReducer::dtor(this as *mut AdvancedReducer); }
+    pub unsafe fn destroy(this: *mut Self) { AdvancedReducer::destroy(this as *mut AdvancedReducer); }
 
     #[inline]
-    pub unsafe fn new(editor: *mut AdvancedReducer_Editor, mcgraph: *mut MachineGraph) -> Self {
-        let mut this = Self { base: AdvancedReducer::new(editor), mcgraph_: mcgraph };
-        this.base.base.vptr = &raw const WasmEscapeAnalysis_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn new(editor: *mut AdvancedReducerEditor, mcgraph: *mut MachineGraph) -> Self {
+        let mut this = Self { base: AdvancedReducer::new(editor), mcgraph };
+        this.base.base.vptr = &raw const WASM_ESCAPE_ANALYSIS_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
     pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"WasmEscapeAnalysis".as_ptr() }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WasmEscapeAnalysisVtable {
+    pub destroy: unsafe fn(*mut WasmEscapeAnalysis),
+    pub delete: unsafe fn(*mut WasmEscapeAnalysis),
+    pub reducer_name: unsafe fn(*const WasmEscapeAnalysis) -> *const i8,
+    pub finalize: unsafe fn(*mut WasmEscapeAnalysis),
+    pub reduce: unsafe fn(*mut WasmEscapeAnalysis, *mut Node) -> Reduction,
+}
+
+pub static WASM_ESCAPE_ANALYSIS_VTABLE: rt::Const<(rt::VTable<WasmEscapeAnalysisVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WasmEscapeAnalysisVtable {
+            destroy: WasmEscapeAnalysis::destroy,
+            delete: |p0| unsafe {
+                WasmEscapeAnalysis::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            reducer_name: WasmEscapeAnalysis::reducer_name,
+            finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
+            reduce: WasmEscapeAnalysis::reduce,
+        },
+    },));
+
+impl WasmEscapeAnalysis {
+    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
+        match Node::opcode(node) {
+            IrOpcodeValue::AllocateRaw => Self::reduce_allocate_raw(this, node),
+            _ => Reducer::no_change(),
+        }
+    }
+
+    pub unsafe fn reduce_allocate_raw(this: *mut Self, node: *mut Node) -> Reduction {
+        // TODO(manoskouk): Account for phis that still have uses.
+
+        // Collect all value edges of {node} in this vector.
+        rt::scoped!(VectorEdge, value_edges = VectorEdge::new());
+        let range = Node::use_edges(node);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let edge = begin.deref();
+            if NodeProperties::is_value_edge(edge) {
+                if (matches!(Node::opcode(edge.from()), IrOpcodeValue::Phi)
+                    && UseEdges::empty(&Node::use_edges(edge.from())))
+                    || (edge.index() == 0
+                        && (matches!(Node::opcode(edge.from()), IrOpcodeValue::StoreToObject)
+                            || matches!(Node::opcode(edge.from()), IrOpcodeValue::InitializeImmutableInObject)))
+                {
+                    // store_to_object, initialize_immutable_in_object and phis without uses can
+                    // be replaced and do not require the allocation.
+                    VectorEdge::push_back(&raw mut value_edges, edge);
+                } else {
+                    // Allocation not reducible.
+                    return Reducer::no_change();
+                }
+            }
+            UseEdgesIterator::inc(&raw mut begin);
+        }
+        // Remove all discovered stores from the effect chain.
+        for edge in rt::values(VectorEdge::begin(&raw mut value_edges).__i, VectorEdge::end(&raw mut value_edges).__i) {
+            let use_ = edge.from();
+            if matches!(Node::opcode(use_), IrOpcodeValue::Phi) {
+                // Useless phi. Kill it.
+                Node::kill(use_);
+            } else {
+                // The value stored by this store_to_object node might be another allocation
+                // which has no more uses. Therefore we have to revisit it. Note that this
+                // will not happen automatically: replace_with_value does not trigger
+                // revisits of former inputs of the replaced node.
+                let stored_value = NodeProperties::get_value_input(use_, 2);
+                AdvancedReducer::revisit(this as *mut AdvancedReducer, stored_value);
+                AdvancedReducer::replace_with_value(
+                    this as *mut AdvancedReducer,
+                    use_,
+                    MachineGraph::dead((*this).mcgraph),
+                    NodeProperties::get_effect_input(use_, 0),
+                    MachineGraph::dead((*this).mcgraph),
+                );
+                Node::kill(use_);
+            }
+        }
+        // Remove the allocation from the effect and control chains.
+        AdvancedReducer::replace_with_value(
+            this as *mut AdvancedReducer,
+            node,
+            MachineGraph::dead((*this).mcgraph),
+            NodeProperties::get_effect_input(node, 0),
+            NodeProperties::get_control_input(node, 0),
+        );
+        Reducer::changed(node)
+    }
 }

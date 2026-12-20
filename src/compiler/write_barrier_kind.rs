@@ -4,37 +4,49 @@
 //
 // From src/compiler/write-barrier-kind.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::src::base::logging::V8_Fatal;
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::src::base::address_region::PrintOpcode;
+use crate::src::base::hashing::HashValue;
 
 /// Write barrier kinds supported by compiler.
-pub type WriteBarrierKind = u8;
-pub const kNoWriteBarrier: WriteBarrierKind = 0;
-pub const kAssertNoWriteBarrier: WriteBarrierKind = 1;
-/// Used in write barrier verification to mark stores with eliminated write
-/// barriers.
-pub const kSkippedWriteBarrier: WriteBarrierKind = 2;
-pub const kMapWriteBarrier: WriteBarrierKind = 3;
-pub const kPointerWriteBarrier: WriteBarrierKind = 4;
-pub const kTrustedPointerWriteBarrier: WriteBarrierKind = 5;
-pub const kEphemeronKeyWriteBarrier: WriteBarrierKind = 6;
-pub const kFullWriteBarrier: WriteBarrierKind = 7;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum WriteBarrierKind {
+    NoWriteBarrier,
+    AssertNoWriteBarrier,
+    /// Used in write barrier verification to mark stores with eliminated write
+    /// barriers.
+    SkippedWriteBarrier,
+    MapWriteBarrier,
+    PointerWriteBarrier,
+    TrustedPointerWriteBarrier,
+    EphemeronKeyWriteBarrier,
+    FullWriteBarrier,
+}
 
 #[inline]
 pub unsafe fn hash_value(kind: WriteBarrierKind) -> usize { kind as usize }
 
+impl HashValue for WriteBarrierKind {
+    #[inline(always)]
+    unsafe fn hash_value(kind: Self) -> usize { hash_value(kind) }
+}
+
 #[inline]
-pub unsafe fn op_shl(os: *mut ostream, kind: WriteBarrierKind) -> *mut ostream {
+pub unsafe fn print_write_barrier_kind(os: *mut basic_ostream, kind: WriteBarrierKind) -> *mut basic_ostream {
     match kind {
-        kNoWriteBarrier => return op_shl_char_traits_i8_i8_ptr(os, c"NoWriteBarrier".as_ptr()),
-        kAssertNoWriteBarrier => return op_shl_char_traits_i8_i8_ptr(os, c"AssertNoWriteBarrier".as_ptr()),
-        kSkippedWriteBarrier => return op_shl_char_traits_i8_i8_ptr(os, c"SkippedWriteBarrier".as_ptr()),
-        kMapWriteBarrier => return op_shl_char_traits_i8_i8_ptr(os, c"MapWriteBarrier".as_ptr()),
-        kPointerWriteBarrier => return op_shl_char_traits_i8_i8_ptr(os, c"PointerWriteBarrier".as_ptr()),
-        kTrustedPointerWriteBarrier => return op_shl_char_traits_i8_i8_ptr(os, c"TrustedPointerWriteBarrier".as_ptr()),
-        kEphemeronKeyWriteBarrier => return op_shl_char_traits_i8_i8_ptr(os, c"EphemeronKeyWriteBarrier".as_ptr()),
-        kFullWriteBarrier => return op_shl_char_traits_i8_i8_ptr(os, c"FullWriteBarrier".as_ptr()),
-        _ => {}
+        WriteBarrierKind::NoWriteBarrier => print_str(os, c"NoWriteBarrier".as_ptr()),
+        WriteBarrierKind::AssertNoWriteBarrier => print_str(os, c"AssertNoWriteBarrier".as_ptr()),
+        WriteBarrierKind::SkippedWriteBarrier => print_str(os, c"SkippedWriteBarrier".as_ptr()),
+        WriteBarrierKind::MapWriteBarrier => print_str(os, c"MapWriteBarrier".as_ptr()),
+        WriteBarrierKind::PointerWriteBarrier => print_str(os, c"PointerWriteBarrier".as_ptr()),
+        WriteBarrierKind::TrustedPointerWriteBarrier => print_str(os, c"TrustedPointerWriteBarrier".as_ptr()),
+        WriteBarrierKind::EphemeronKeyWriteBarrier => print_str(os, c"EphemeronKeyWriteBarrier".as_ptr()),
+        WriteBarrierKind::FullWriteBarrier => print_str(os, c"FullWriteBarrier".as_ptr()),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
+}
+
+impl PrintOpcode<WriteBarrierKind> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, kind: WriteBarrierKind) -> Self { print_write_barrier_kind(os, kind) }
 }

@@ -4,269 +4,31 @@
 //
 // From src/heap/normal-page-inl.h, src/heap/normal-page.cc, src/heap/normal-page.h
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::map::map_u32_u32;
-use crate::src::base::build_config::kRegularPageSize;
-use crate::src::base::flags::Flags;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::{Executability, kTaggedSize, page_size};
-use crate::src::copies::base::flags::op_and;
+use crate::lib::map::MapU32U32;
+use crate::src::base::build_config::REGULAR_PAGE_SIZE;
+use crate::src::base::flags::{Flags, bitand_4};
+use crate::src::base::logging::check;
+use crate::src::common::globals::{AccessMode, Executability, PageSize, TAGGED_SIZE};
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::base::active_system_pages::ActiveSystemPages;
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::base_space::BaseSpace;
-use crate::src::heap::free_list::{
-    FreeList, FreeListCategory, FreeList_EvictFreeListItems_Lambda, FreeMode, kFirstCategory,
-};
+use crate::src::heap::free_list::{Call, FIRST_CATEGORY, FreeList, FreeListCategory, FreeMode};
 use crate::src::heap::heap::Heap;
 use crate::src::heap::incremental_marking::IncrementalMarking;
+use crate::src::heap::large_page::{AllowFrom, NextPage};
 use crate::src::heap::list::ListNode;
 use crate::src::heap::marking::MarkingBitmap;
-use crate::src::heap::memory_chunk::{MemoryChunk, MemoryChunk_Flag};
+use crate::src::heap::memory_chunk::{MemoryChunk, MemoryChunkFlag};
 use crate::src::heap::mutable_page::MutablePage;
-use crate::src::heap::paged_spaces::{
-    OldSpace, PagedSpaceBase, PagedSpaceBase_RelinkFreeListCategories_Lambda,
-    PagedSpaceBase_UnlinkFreeListCategories_Lambda,
-};
+use crate::src::heap::paged_spaces::{OldSpace, PagedSpaceBase};
 use crate::src::heap::slot_set::TypedSlotSet;
-use crate::src::heap::spaces::{Space, Space_vtable};
-use crate::src::objects::casting::SbxCast_NormalPage_BasePage;
-use crate::src::objects::tagged::Tagged_HeapObject;
+use crate::src::heap::spaces::{Space, SpaceVtable};
+use crate::src::objects::casting::sbx_cast_ptr;
+use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::utils::allocation::VirtualMemory;
 
-impl NormalPage {
-    // Include the non-inl header before the rest of the headers.
-
-    /// Returns the page containing a given address. The address ranges
-    /// from [page_addr .. page_addr + kPageSize]. This only works if the object is
-    /// in fact in a page.
-    #[inline(always)]
-    pub unsafe fn FromAddress(addr: usize) -> *mut Self {
-        SbxCast_NormalPage_BasePage(
-            MemoryChunk::Metadata(MemoryChunk::FromAddress(addr)),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn FromAddress_Isolate_ptr(isolate: *const Isolate, addr: usize) -> *mut Self {
-        SbxCast_NormalPage_BasePage(
-            MemoryChunk::Metadata_Isolate_ptr(MemoryChunk::FromAddress(addr), isolate),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn FromHeapObject(o: Tagged_HeapObject) -> *mut Self { Self::FromAddress(o.base.ptr()) }
-
-    /// Returns the page containing the address provided. The address can
-    /// potentially point righter after the page. To be also safe for tagged values
-    /// we subtract a hole word. The valid address ranges from
-    /// [page_addr + area_start_ .. page_addr + kPageSize + kTaggedSize].
-    #[inline(always)]
-    pub unsafe fn FromAllocationAreaAddress(address: usize) -> *mut Self {
-        Self::FromAddress(address.wrapping_sub(kTaggedSize as usize))
-    }
-
-    #[inline]
-    pub unsafe fn internal_ForAllFreeListCategories_Lambda_Lambda_38_54a7f(
-        this: *mut Self,
-        callback: FreeList_EvictFreeListItems_Lambda,
-    ) {
-        for i in kFirstCategory..FreeList::kNumberOfCategories {
-            FreeList_EvictFreeListItems_Lambda::call(&raw const callback, (*this).base.categories_.offset(i as isize));
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_ForAllFreeListCategories_Lambda_Lambda_38_aba8b(
-        this: *mut Self,
-        callback: NormalPage_AvailableInFreeList_Lambda,
-    ) {
-        for i in kFirstCategory..FreeList::kNumberOfCategories {
-            NormalPage_AvailableInFreeList_Lambda::call(
-                &raw const callback,
-                (*this).base.categories_.offset(i as isize),
-            );
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_ForAllFreeListCategories_Lambda_Lambda_38_b9b8d(
-        this: *mut Self,
-        callback: PagedSpaceBase_UnlinkFreeListCategories_Lambda,
-    ) {
-        for i in kFirstCategory..FreeList::kNumberOfCategories {
-            PagedSpaceBase_UnlinkFreeListCategories_Lambda::call(
-                &raw const callback,
-                (*this).base.categories_.offset(i as isize),
-            );
-        }
-    }
-
-    #[inline]
-    pub unsafe fn internal_ForAllFreeListCategories_Lambda_Lambda_38_3fb61(
-        this: *mut Self,
-        callback: PagedSpaceBase_RelinkFreeListCategories_Lambda,
-    ) {
-        for i in kFirstCategory..FreeList::kNumberOfCategories {
-            PagedSpaceBase_RelinkFreeListCategories_Lambda::call(
-                &raw const callback,
-                (*this).base.categories_.offset(i as isize),
-            );
-        }
-    }
-
-    pub unsafe fn ctor(
-        this: *mut Self,
-        heap: *mut Heap,
-        space: *mut BaseSpace,
-        size: usize,
-        area_start: usize,
-        area_end: usize,
-        reservation: *mut VirtualMemory,
-        executability: Executability,
-        trusted_flags: *mut Flags<MemoryChunk_Flag>,
-    ) {
-        {
-            rt::temp!(t_1, VirtualMemory);
-            VirtualMemory::ctor_VirtualMemory_ref(t_1.p(), reservation);
-            MutablePage::ctor(
-                this as *mut MutablePage,
-                heap,
-                space,
-                size,
-                area_start,
-                area_end,
-                t_1.live(),
-                page_size::kRegular,
-                executability,
-            );
-        }
-        (*this).base.trusted_main_thread_flags_ =
-            MutablePage::ComputeInitialFlags(this as *const MutablePage, executability);
-        if op_and((*this).base.trusted_main_thread_flags_, MemoryChunk::BLACK_ALLOCATED).to_usize() != 0 {
-            BasePage::set_is_black_allocated(this as *mut BasePage, true);
-        }
-        *trusted_flags = (*this).base.trusted_main_thread_flags_;
-    }
-
-    pub unsafe fn AllocateFreeListCategories(this: *mut Self) {
-        let p_1 = rt::operator_new(size_of::<[FreeListCategory; 24]>()) as *mut FreeListCategory;
-        rt::construct_array(p_1, 24usize, |e_2| *e_2 = FreeListCategory::new());
-        (*this).base.categories_ = p_1;
-    }
-
-    pub unsafe fn InitializeFreeListCategories(this: *mut Self) {
-        let mut i = kFirstCategory;
-        while i <= FreeList::kLastCategory {
-            FreeListCategory::Initialize((*this).base.categories_.offset(i as isize), i);
-            i += 1;
-        }
-    }
-
-    pub unsafe fn ReleaseFreeListCategories(this: *mut Self) {
-        if !(*this).base.categories_.is_null() {
-            rt::operator_delete((*this).base.categories_ as *mut rt::c_void);
-        }
-        (*this).base.categories_ = std::ptr::null_mut::<FreeListCategory>();
-    }
-
-    pub unsafe fn ConvertNewToOld(old_page: *mut Self, free_mode: FreeMode) -> *mut Self {
-        MutablePage::ResetAgeInNewSpace(old_page as *mut MutablePage);
-        let old_space = Heap::old_space(BasePage::heap(old_page as *const BasePage));
-        BasePage::set_owner(old_page as *mut BasePage, old_space as *mut BaseSpace);
-        MutablePage::ClearFlagsNonExecutable(old_page as *mut MutablePage, MemoryChunk::kAllFlagsMask);
-        MutablePage::SetOldGenerationPageFlags(
-            old_page as *mut MutablePage,
-            IncrementalMarking::marking_mode(Heap::incremental_marking(BasePage::heap(old_page as *const BasePage))),
-        );
-        let new_page: *mut Self =
-            PagedSpaceBase::InitializePage(old_space as *mut PagedSpaceBase, old_page as *mut MutablePage);
-        OldSpace::AddPromotedPage(old_space, new_page, free_mode);
-        new_page
-    }
-
-    pub unsafe fn AvailableInFreeList(this: *mut Self) -> usize {
-        let mut sum: usize = 0;
-        Self::internal_ForAllFreeListCategories_Lambda_Lambda_38_aba8b(
-            this,
-            NormalPage_AvailableInFreeList_Lambda { sum: &raw mut sum },
-        );
-        sum
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NormalPage_AvailableInFreeList_Lambda {
-    pub sum: *mut usize,
-}
-
-impl NormalPage_AvailableInFreeList_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, category: *mut FreeListCategory) {
-        *(*this).sum = (*(*this).sum).wrapping_add(FreeListCategory::available(category) as usize);
-    }
-}
-
-impl NormalPage {
-    pub unsafe fn MarkNeverAllocateForTesting(this: *mut Self) {
-        BasePage::set_never_allocate_on_chunk(this as *mut BasePage, true);
-        BasePage::set_never_evacuate(this as *mut BasePage);
-        FreeList::EvictFreeListItems(Space::free_list(MutablePage::owner(this as *const MutablePage)), this);
-    }
-
-    pub unsafe fn CreateBlackArea(this: *mut Self, start: usize, end: usize) {
-        MarkingBitmap::SetRange_0(
-            MutablePage::marking_bitmap(this as *mut MutablePage),
-            MarkingBitmap::AddressToIndex(start),
-            MarkingBitmap::LimitAddressToIndex(end),
-        );
-        MutablePage::IncrementLiveBytesAtomically(this as *mut MutablePage, end.wrapping_sub(start) as isize);
-        let this_1 = MutablePage::owner(this as *const MutablePage);
-        ((**(this_1 as *const *const Space_vtable)).NotifyBlackAreaCreated)(this_1, end.wrapping_sub(start));
-    }
-
-    pub unsafe fn DestroyBlackArea(this: *mut Self, start: usize, end: usize) {
-        MarkingBitmap::ClearRange_0(
-            MutablePage::marking_bitmap(this as *mut MutablePage),
-            MarkingBitmap::AddressToIndex(start),
-            MarkingBitmap::LimitAddressToIndex(end),
-        );
-        MutablePage::IncrementLiveBytesAtomically(
-            this as *mut MutablePage,
-            (end.wrapping_sub(start) as isize).wrapping_neg(),
-        );
-        let this_1 = MutablePage::owner(this as *const MutablePage);
-        ((**(this_1 as *const *const Space_vtable)).NotifyBlackAreaDestroyed)(this_1, end.wrapping_sub(start));
-    }
-
-    pub unsafe fn ClearBlackAllocation(this: *mut Self) {
-        MutablePage::ClearFlagUnlocked(this as *mut MutablePage, MemoryChunk::BLACK_ALLOCATED);
-        BasePage::set_is_black_allocated(this as *mut BasePage, false);
-    }
-
-    pub unsafe fn MarkEvacuationCandidate(this: *mut Self) {
-        BasePage::set_is_evacuation_candidate(this as *mut BasePage, true);
-        MutablePage::SetFlagMaybeExecutable(this as *mut MutablePage, MemoryChunk::EVACUATION_CANDIDATE);
-        FreeList::EvictFreeListItems(Space::free_list(MutablePage::owner(this as *const MutablePage)), this);
-    }
-
-    pub unsafe fn ClearEvacuationCandidate(this: *mut Self) {
-        rt::check!(BasePage::evacuation_was_aborted(this as *const BasePage), V8_Fatal, c"evacuation_was_aborted()");
-        BasePage::set_evacuation_was_aborted(this as *mut BasePage, false);
-        BasePage::set_is_evacuation_candidate(this as *mut BasePage, false);
-        MutablePage::ClearFlagMaybeExecutable(this as *mut MutablePage, MemoryChunk::EVACUATION_CANDIDATE);
-        Self::InitializeFreeListCategories(this);
-    }
-
-    pub unsafe fn AbortEvacuation(this: *mut Self) {
-        BasePage::set_evacuation_was_aborted(this as *mut BasePage, true);
-    }
-}
-
-/// A mutable page of `kRegularPageSize` bytes.
+/// A mutable page of `REGULAR_PAGE_SIZE` bytes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NormalPage {
@@ -275,56 +37,271 @@ pub struct NormalPage {
 
 impl NormalPage {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MutablePage::dtor(this as *mut MutablePage); }
+    pub unsafe fn destroy(this: *mut Self) { MutablePage::destroy(this as *mut MutablePage); }
 
     /// Page size in bytes. This must be a multiple of the OS page size.
-    pub const kPageSize: i32 = kRegularPageSize;
+    pub const PAGE_SIZE: i32 = REGULAR_PAGE_SIZE;
 
     /// Checks whether an address is page aligned.
     #[inline]
-    pub unsafe fn IsAlignedToPageSize(addr: usize) -> bool { MemoryChunk::IsAligned(addr) }
+    pub unsafe fn is_aligned_to_page_size(addr: usize) -> bool { MemoryChunk::is_aligned(addr) }
 
     #[inline]
     pub unsafe fn next_page(this: *mut Self) -> *mut Self {
-        ListNode::<MutablePage>::next(&raw mut (*this).base.list_node_) as *mut Self
+        ListNode::<MutablePage>::next(&raw mut (*this).base.list_node) as *mut Self
     }
 
     #[inline]
     pub unsafe fn prev_page(this: *mut Self) -> *mut Self {
-        ListNode::<MutablePage>::prev(&raw mut (*this).base.list_node_) as *mut Self
+        ListNode::<MutablePage>::prev(&raw mut (*this).base.list_node) as *mut Self
     }
 
     #[inline]
     pub unsafe fn next_page_const(this: *const Self) -> *const Self {
-        (*this).base.list_node_.next_const() as *const Self
+        (*this).base.list_node.next_const() as *const Self
     }
 
     #[inline]
     pub unsafe fn free_list_category(this: *mut Self, type_: i32) -> *mut FreeListCategory {
-        (*this).base.categories_.offset(type_ as isize)
+        (*this).base.categories.offset(type_ as isize)
     }
 
     #[inline]
     pub unsafe fn active_system_pages(this: *mut Self) -> *mut ActiveSystemPages {
-        (*this).base.active_system_pages_.get()
+        (*this).base.active_system_pages.get()
     }
 
     #[inline]
-    pub unsafe fn ClearTypedSlotsInFreeMemory<const N: usize>(this: *mut Self, ranges: *const map_u32_u32) {
-        let typed_slot_set = MutablePage::internal_typed_slot_set_140_b3f8d::<N>(this as *mut MutablePage);
+    pub unsafe fn clear_typed_slots_in_free_memory<const N: usize>(this: *mut Self, ranges: *const MapU32U32) {
+        let typed_slot_set = MutablePage::typed_slot_set::<N>(this as *mut MutablePage);
         if !typed_slot_set.is_null() {
-            TypedSlotSet::ClearInvalidSlots(typed_slot_set, ranges);
+            TypedSlotSet::clear_invalid_slots(typed_slot_set, ranges);
         }
+    }
+
+    #[inline]
+    pub unsafe fn for_all_free_list_categories<Callback: Copy>(this: *mut Self, callback: Callback)
+    where
+        Callback: Call,
+    {
+        for i in FIRST_CATEGORY..FreeList::NUMBER_OF_CATEGORIES {
+            <Callback as Call>::call(&raw const callback, (*this).base.categories.offset(i as isize));
+        }
+    }
+}
+
+impl NextPage<*mut NormalPage> for NormalPage {
+    #[inline(always)]
+    unsafe fn next_page(this: *mut Self) -> *mut Self { NormalPage::next_page(this) }
+}
+
+impl NextPage<*const NormalPage> for NormalPage {
+    #[inline(always)]
+    unsafe fn next_page(this: *const Self) -> *const Self { NormalPage::next_page_const(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CastTraitsNormalPage {
+    pub _empty: u8,
+}
+
+impl CastTraitsNormalPage {
+    #[inline]
+    pub unsafe fn allow_from(page: *const BasePage) -> bool { BasePage::is_normal_page(page) }
+}
+
+impl AllowFrom for CastTraitsNormalPage {
+    #[inline(always)]
+    unsafe fn allow_from(page: *const BasePage) -> bool { CastTraitsNormalPage::allow_from(page) }
+}
+
+impl NormalPage {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Returns the page containing a given address. The address ranges
+    /// from [page_addr .. page_addr + PAGE_SIZE]. This only works if the object is
+    /// in fact in a page.
+    #[inline(always)]
+    pub unsafe fn from_address(addr: usize) -> *mut Self {
+        sbx_cast_ptr::<BasePage, Self, CastTraitsNormalPage>(MemoryChunk::metadata(MemoryChunk::from_address(addr)))
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_address_isolate(isolate: *const Isolate, addr: usize) -> *mut Self {
+        sbx_cast_ptr::<BasePage, Self, CastTraitsNormalPage>(MemoryChunk::metadata_with_isolate(
+            MemoryChunk::from_address(addr),
+            isolate,
+        ))
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_heap_object(o: TaggedHeapObject) -> *mut Self { Self::from_address(o.base.ptr()) }
+
+    /// Returns the page containing the address provided. The address can
+    /// potentially point righter after the page. To be also safe for tagged values
+    /// we subtract a hole word. The valid address ranges from
+    /// [page_addr + area_start .. page_addr + PAGE_SIZE + TAGGED_SIZE].
+    #[inline(always)]
+    pub unsafe fn from_allocation_area_address(address: usize) -> *mut Self {
+        Self::from_address(address.wrapping_sub(TAGGED_SIZE as usize))
+    }
+
+    pub unsafe fn construct(
+        this: *mut Self,
+        heap: *mut Heap,
+        space: *mut BaseSpace,
+        size: usize,
+        area_start: usize,
+        area_end: usize,
+        reservation: *mut VirtualMemory,
+        executability: Executability,
+        trusted_flags: *mut Flags<MemoryChunkFlag, usize>,
+    ) {
+        {
+            rt::temp!(t, VirtualMemory);
+            VirtualMemory::construct_move(t.p(), reservation);
+            MutablePage::construct(
+                this as *mut MutablePage,
+                heap,
+                space,
+                size,
+                area_start,
+                area_end,
+                t.live(),
+                PageSize::Regular,
+                executability,
+            );
+        }
+        (*this).base.trusted_main_thread_flags =
+            MutablePage::compute_initial_flags(this as *const MutablePage, executability);
+        if bitand_4::<MemoryChunkFlag, usize>((*this).base.trusted_main_thread_flags, MemoryChunkFlag::BLACK_ALLOCATED)
+            .to_usize()
+            != 0
+        {
+            BasePage::set_is_black_allocated(this as *mut BasePage, true);
+        }
+        *trusted_flags = (*this).base.trusted_main_thread_flags;
+    }
+
+    pub unsafe fn allocate_free_list_categories(this: *mut Self) {
+        let p = rt::operator_new(size_of::<[FreeListCategory; 24]>()) as *mut FreeListCategory;
+        rt::construct_array(p, 24usize, |e_2| *e_2 = FreeListCategory::new());
+        (*this).base.categories = p;
+    }
+
+    pub unsafe fn initialize_free_list_categories(this: *mut Self) {
+        let mut i = FIRST_CATEGORY;
+        while i <= FreeList::LAST_CATEGORY {
+            FreeListCategory::initialize((*this).base.categories.offset(i as isize), i);
+            i += 1;
+        }
+    }
+
+    pub unsafe fn release_free_list_categories(this: *mut Self) {
+        if !(*this).base.categories.is_null() {
+            rt::operator_delete((*this).base.categories as *mut rt::c_void);
+        }
+        (*this).base.categories = std::ptr::null_mut::<FreeListCategory>();
+    }
+
+    pub unsafe fn convert_new_to_old(old_page: *mut Self, free_mode: FreeMode) -> *mut Self {
+        MutablePage::reset_age_in_new_space(old_page as *mut MutablePage);
+        let old_space = Heap::old_space(BasePage::heap(old_page as *const BasePage));
+        BasePage::set_owner(old_page as *mut BasePage, old_space as *mut BaseSpace);
+        MutablePage::clear_flags_non_executable(old_page as *mut MutablePage, MemoryChunk::ALL_FLAGS_MASK);
+        MutablePage::set_old_generation_page_flags(
+            old_page as *mut MutablePage,
+            IncrementalMarking::marking_mode(Heap::incremental_marking(BasePage::heap(old_page as *const BasePage))),
+        );
+        let new_page: *mut Self =
+            PagedSpaceBase::initialize_page(old_space as *mut PagedSpaceBase, old_page as *mut MutablePage);
+        OldSpace::add_promoted_page(old_space, new_page, free_mode);
+        new_page
+    }
+
+    pub unsafe fn available_in_free_list(this: *mut Self) -> usize {
+        let mut sum: usize = 0;
+        Self::for_all_free_list_categories::<AvailableInFreeListClosure>(
+            this,
+            AvailableInFreeListClosure { sum: &raw mut sum },
+        );
+        sum
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CastTraits_NormalPage {
-    pub _empty: u8,
+pub struct AvailableInFreeListClosure {
+    pub sum: *mut usize,
 }
 
-impl CastTraits_NormalPage {
+impl AvailableInFreeListClosure {
     #[inline]
-    pub unsafe fn AllowFrom(page: *const BasePage) -> bool { BasePage::IsNormalPage(page) }
+    pub unsafe fn call(this: *const Self, category: *mut FreeListCategory) {
+        *(*this).sum = (*(*this).sum).wrapping_add(FreeListCategory::available(category) as usize);
+    }
+}
+
+impl Call for AvailableInFreeListClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, category: *mut FreeListCategory) {
+        AvailableInFreeListClosure::call(this, category)
+    }
+}
+
+impl NormalPage {
+    pub unsafe fn mark_never_allocate_for_testing(this: *mut Self) {
+        BasePage::set_never_allocate_on_chunk(this as *mut BasePage, true);
+        BasePage::set_never_evacuate(this as *mut BasePage);
+        FreeList::evict_free_list_items(Space::free_list(MutablePage::owner(this as *const MutablePage)), this);
+    }
+
+    pub unsafe fn create_black_area(this: *mut Self, start: usize, end: usize) {
+        MarkingBitmap::set_range::<{ AccessMode::ATOMIC as i32 }>(
+            MutablePage::marking_bitmap(this as *mut MutablePage),
+            MarkingBitmap::address_to_index(start),
+            MarkingBitmap::limit_address_to_index(end),
+        );
+        MutablePage::increment_live_bytes_atomically(this as *mut MutablePage, end.wrapping_sub(start) as isize);
+        let object = MutablePage::owner(this as *const MutablePage);
+        ((**(object as *const *const SpaceVtable)).notify_black_area_created)(object, end.wrapping_sub(start));
+    }
+
+    pub unsafe fn destroy_black_area(this: *mut Self, start: usize, end: usize) {
+        MarkingBitmap::clear_range::<{ AccessMode::ATOMIC as i32 }>(
+            MutablePage::marking_bitmap(this as *mut MutablePage),
+            MarkingBitmap::address_to_index(start),
+            MarkingBitmap::limit_address_to_index(end),
+        );
+        MutablePage::increment_live_bytes_atomically(
+            this as *mut MutablePage,
+            (end.wrapping_sub(start) as isize).wrapping_neg(),
+        );
+        let object = MutablePage::owner(this as *const MutablePage);
+        ((**(object as *const *const SpaceVtable)).notify_black_area_destroyed)(object, end.wrapping_sub(start));
+    }
+
+    pub unsafe fn clear_black_allocation(this: *mut Self) {
+        MutablePage::clear_flag_unlocked(this as *mut MutablePage, MemoryChunkFlag::BLACK_ALLOCATED);
+        BasePage::set_is_black_allocated(this as *mut BasePage, false);
+    }
+
+    pub unsafe fn mark_evacuation_candidate(this: *mut Self) {
+        BasePage::set_is_evacuation_candidate(this as *mut BasePage, true);
+        MutablePage::set_flag_maybe_executable(this as *mut MutablePage, MemoryChunkFlag::EVACUATION_CANDIDATE);
+        FreeList::evict_free_list_items(Space::free_list(MutablePage::owner(this as *const MutablePage)), this);
+    }
+
+    pub unsafe fn clear_evacuation_candidate(this: *mut Self) {
+        check!(BasePage::evacuation_was_aborted(this as *const BasePage), c"evacuation_was_aborted()");
+        BasePage::set_evacuation_was_aborted(this as *mut BasePage, false);
+        BasePage::set_is_evacuation_candidate(this as *mut BasePage, false);
+        MutablePage::clear_flag_maybe_executable(this as *mut MutablePage, MemoryChunkFlag::EVACUATION_CANDIDATE);
+        Self::initialize_free_list_categories(this);
+    }
+
+    pub unsafe fn abort_evacuation(this: *mut Self) {
+        BasePage::set_evacuation_was_aborted(this as *mut BasePage, true);
+    }
 }

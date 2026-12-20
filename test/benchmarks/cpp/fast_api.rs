@@ -4,42 +4,46 @@
 //
 // From test/benchmarks/cpp/fast-api.cc
 
+use crate::experimental::redline::base::json_parser::Construct;
 use crate::include::v8_context::{Context, ExtensionConfiguration};
 use crate::include::v8_data::Data;
 use crate::include::v8_fast_api_calls::{
-    CFunction, FastApiCallbackOptions, FastOneByteString, c_function_info_int64_representation,
+    CFunction, CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidCTypeInfoBuilderValue,
+    CFunctionBuilderWithFunctionValueFastOneByteString, CFunctionBuilderWithFunctionValueValue, FastApiCallbackOptions,
+    FastOneByteString, Int64Representation,
 };
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{EscapableHandleScope, HandleScope, Local, MaybeLocal};
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
-use crate::include::v8_object::{None_, side_effect_type};
+use crate::include::v8_object::{NONE, SideEffectType};
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_primitive::{String_, String__ValueView, new_string_type};
+use crate::include::v8_primitive::{NewStringType, String, ValueView};
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, Template, constructor_behavior};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::unique_ptr_Benchmark;
+use crate::lib::memory::{
+    UniquePtrBenchmark, UniquePtrFastApiBenchmarkFastCallToEmptyCallbackBenchmark,
+    UniquePtrFastApiBenchmarkFastOneByteStringBenchmark, UniquePtrFastApiBenchmarkFastStringValueViewBenchmark,
+    UniquePtrFastApiBenchmarkRegularCallToEmptyCallbackBenchmark, UniquePtrFastApiBenchmarkRegularStringBenchmark,
+    allocator, make_unique_2,
+};
 use crate::lib::string::basic_string;
 use crate::test_::benchmarks::cpp::benchmark_utils::BenchmarkWithIsolate;
-use crate::test_::benchmarks::cpp::copies::lib::__memory::unique_ptr::{
-    make_unique_001e, make_unique_276c, make_unique_49cc, make_unique_4f48, make_unique_5121,
-};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, Fixture};
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, State_StateIterator};
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::utils::DoNotOptimize;
-use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::RegisterBenchmarkInternal;
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, StateIterator};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::utils::do_not_optimize;
+use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::register_benchmark_internal;
 
-pub unsafe fn v8_str(x: *const i8) -> Local<String_> {
-    MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-        Isolate::GetCurrent(),
+pub unsafe fn v8_str(x: *const i8) -> Local<String> {
+    MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        Isolate::get_current(),
         x,
-        new_string_type::kNormal,
+        NewStringType::Normal,
         -1,
     ))
 }
@@ -48,84 +52,51 @@ pub unsafe fn v8_str(x: *const i8) -> Local<String_> {
 #[derive(Clone, Copy)]
 pub struct FastApiBenchmark {
     pub base: BenchmarkWithIsolate,
-    pub context_: Global<Context>,
+    pub context: Global<Context>,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FastApiBenchmark_vtable {
-    pub destroy: unsafe fn(*mut FastApiBenchmark),
-    pub delete: unsafe fn(*mut FastApiBenchmark),
-    pub Run: unsafe fn(*mut FastApiBenchmark, *mut State),
-    pub SetUp: unsafe fn(*mut FastApiBenchmark, *const State),
-    pub TearDown: unsafe fn(*mut FastApiBenchmark, *const State),
-    pub SetUp_2: unsafe fn(*mut FastApiBenchmark, *mut State),
-    pub TearDown_2: unsafe fn(*mut FastApiBenchmark, *mut State),
-    pub BenchmarkCase: unsafe fn(*mut FastApiBenchmark, *mut State),
-}
-
-pub static FastApiBenchmark_VTABLE: rt::Const<(rt::VTable<FastApiBenchmark_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: FastApiBenchmark_vtable {
-        destroy: FastApiBenchmark::dtor,
-        delete: |p0| unsafe {
-            FastApiBenchmark::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: |p0, p1| unsafe { Fixture::Run(p0 as *mut Fixture, p1) },
-        SetUp: |p0, p1| unsafe { Fixture::benchmark_SetUp_State_ref_f0140(p0 as *mut Fixture, p1) },
-        TearDown: |p0, p1| unsafe { Fixture::benchmark_TearDown_State_ref_170b5(p0 as *mut Fixture, p1) },
-        SetUp_2: FastApiBenchmark::SetUp,
-        TearDown_2: FastApiBenchmark::TearDown,
-        BenchmarkCase: |p0, p1| rt::pure_virtual(),
-    },
-},));
 
 impl FastApiBenchmark {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        BenchmarkWithIsolate::ctor(this as *mut BenchmarkWithIsolate);
-        *(this as *mut *const rt::Table) = &raw const FastApiBenchmark_VTABLE.0.0.slots as *const rt::Table;
-        (*this).context_ = Global::<Context>::new();
+    pub unsafe fn construct(this: *mut Self) {
+        BenchmarkWithIsolate::construct(this as *mut BenchmarkWithIsolate);
+        *(this as *mut *const rt::Table) = &raw const FAST_API_BENCHMARK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).context = Global::<Context>::new();
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const FastApiBenchmark_VTABLE.0.0.slots as *const rt::Table;
-        Global::<Context>::dtor(&raw mut (*this).context_);
-        BenchmarkWithIsolate::dtor(this as *mut BenchmarkWithIsolate);
+    pub unsafe fn destroy(this: *mut Self) {
+        *(this as *mut *const rt::Table) = &raw const FAST_API_BENCHMARK_VTABLE.0.0.slots as *const rt::Table;
+        Global::<Context>::destroy(&raw mut (*this).context);
+        BenchmarkWithIsolate::destroy(this as *mut BenchmarkWithIsolate);
     }
 
     #[inline]
-    pub unsafe fn RegularCallback(info: *const FunctionCallbackInfo<Value>) {}
+    pub unsafe fn regular_callback(info: *const FunctionCallbackInfo<Value>) {}
 
     #[inline]
-    pub unsafe fn FastCallback(receiver: Local<Value>, options: *mut FastApiCallbackOptions) {}
+    pub unsafe fn fast_callback(receiver: Local<Value>, options: *mut FastApiCallbackOptions) {}
 
-    pub unsafe fn FastCallback_plain(p0: usize, p1: *mut FastApiCallbackOptions) {
-        Self::FastCallback(rt::same_bytes(p0), p1)
+    pub unsafe fn fast_callback_plain(p0: usize, p1: *mut FastApiCallbackOptions) {
+        Self::fast_callback(rt::same_bytes(p0), p1)
     }
 
     #[inline]
-    pub unsafe fn FastStringValueView(
+    pub unsafe fn fast_string_value_view(
         receiver: Local<Value>,
         value: Local<Value>,
         options: FastApiCallbackOptions,
     ) -> u32 {
-        let str_ = value.v8_As_const_432_fa655::<String_>();
-        rt::local!(view, String__ValueView);
-        String__ValueView::ctor(view, options.isolate, str_);
-        let _view = rt::guard(view);
-        String__ValueView::length(view)
+        let str_ = value.as_string();
+        rt::object!(view = ValueView::construct(options.isolate, str_));
+        ValueView::length(view)
     }
 
-    pub unsafe fn FastStringValueView_plain(p0: usize, p1: usize, p2: *mut FastApiCallbackOptions) -> u32 {
-        Self::FastStringValueView(rt::same_bytes(p0), rt::same_bytes(p1), *p2)
+    pub unsafe fn fast_string_value_view_plain(p0: usize, p1: usize, p2: *mut FastApiCallbackOptions) -> u32 {
+        Self::fast_string_value_view(rt::same_bytes(p0), rt::same_bytes(p1), *p2)
     }
 
     #[inline]
-    pub unsafe fn FastOneByteString(
+    pub unsafe fn fast_one_byte_string(
         receiver: Local<Value>,
         str_: FastOneByteString,
         options: *mut FastApiCallbackOptions,
@@ -133,233 +104,218 @@ impl FastApiBenchmark {
         str_.length
     }
 
-    pub unsafe fn FastOneByteString_plain(
+    pub unsafe fn fast_one_byte_string_plain(
         p0: usize,
         p1: *const FastOneByteString,
         p2: *mut FastApiCallbackOptions,
     ) -> u32 {
-        Self::FastOneByteString(rt::same_bytes(p0), *p1, p2)
+        Self::fast_one_byte_string(rt::same_bytes(p0), *p1, p2)
     }
 
     #[inline]
-    pub unsafe fn RegularString(info: *const FunctionCallbackInfo<Value>) {
-        let str_ = FunctionCallbackInfo::<Value>::op_index::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info, 0)
-        .v8_As_const_432_fa655::<String_>();
-        rt::local!(view, String__ValueView);
-        String__ValueView::ctor(
-            view,
-            FunctionCallbackInfo::<Value>::GetIsolate::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-            >(info),
-            str_,
-        );
-        let _view = rt::guard(view);
-        ReturnValue::<Value>::Set_u32(
-            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            String__ValueView::length(view),
+    pub unsafe fn regular_string(info: *const FunctionCallbackInfo<Value>) {
+        let str_ = FunctionCallbackInfo::<Value>::index(info, 0).as_string();
+        rt::object!(view = ValueView::construct(FunctionCallbackInfo::<Value>::get_isolate(info), str_));
+        ReturnValue::<Value>::set_u32(
+            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+            ValueView::length(view),
         );
     }
 
     #[inline]
-    pub unsafe fn SetUp(this: *mut Self, state: *mut State) {
+    pub unsafe fn set_up(this: *mut Self, state: *mut State) {
         let isolate = BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let proxy_template_function = FunctionTemplate::New(
+        let proxy_template_function = FunctionTemplate::make(
             isolate,
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
         let object_template =
-            FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const proxy_template_function));
-        if FastApiBenchmark_SetUp_fast_callback_guard_56.begin() {
-            *FastApiBenchmark_SetUp_fast_callback_56.p() = CFunction::v8_Make_fn_fn_Int64Representation_405_d2670(
-                Some(Self::FastCallback_plain),
-                c_function_info_int64_representation::kNumber,
-            );
-            FastApiBenchmark_SetUp_fast_callback_guard_56.end();
+            FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const proxy_template_function));
+        if FAST_CALLBACK_GUARD.begin() {
+            *FAST_CALLBACK.p() = CFunction::make::<
+                unsafe fn(usize, *mut FastApiCallbackOptions),
+                CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidCTypeInfoBuilderValue,
+            >(Some(Self::fast_callback_plain), Int64Representation::Number);
+            FAST_CALLBACK_GUARD.end();
         }
-        Template::Set_Isolate_ptr(
-            Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
+        Template::set_isolate(
+            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
             isolate,
             c"fastApiCall".as_ptr(),
-            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
+            Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
-                Some(Self::RegularCallback),
-                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
+                Some(Self::regular_callback),
+                Local::<Data>::from_local_value(Local::<Value>::new()),
                 Local::<Signature>::new(),
                 1,
-                constructor_behavior::kThrow,
-                side_effect_type::kHasSideEffect,
-                FastApiBenchmark_SetUp_fast_callback_56.p(),
+                ConstructorBehavior::Throw,
+                SideEffectType::HasSideEffect,
+                FAST_CALLBACK.p(),
                 0,
                 0,
                 0,
             )),
-            None_,
+            NONE,
         );
-        Template::Set_Isolate_ptr(
-            Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
+        Template::set_isolate(
+            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
             isolate,
             c"regularApiCall".as_ptr(),
-            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
+            Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
-                Some(Self::RegularCallback),
+                Some(Self::regular_callback),
                 Local::<Data>::new(),
                 Local::<Signature>::new(),
                 0,
-                constructor_behavior::kAllow,
-                side_effect_type::kHasSideEffect,
+                ConstructorBehavior::Allow,
+                SideEffectType::HasSideEffect,
                 std::ptr::null::<CFunction>(),
                 0,
                 0,
                 0,
             )),
-            None_,
+            NONE,
         );
-        if FastApiBenchmark_SetUp_fast_callback_guard_73.begin() {
-            *FastApiBenchmark_SetUp_fast_callback_73.p() = CFunction::v8_Make_fn_fn_Int64Representation_405_58435(
-                Some(Self::FastOneByteString_plain),
-                c_function_info_int64_representation::kNumber,
-            );
-            FastApiBenchmark_SetUp_fast_callback_guard_73.end();
+        if SET_UP_FAST_CALLBACK_GUARD.begin() {
+            *SET_UP_FAST_CALLBACK.p() =
+                CFunction::make::<
+                    unsafe fn(usize, *const FastOneByteString, *mut FastApiCallbackOptions) -> u32,
+                    CFunctionBuilderWithFunctionValueFastOneByteString,
+                >(Some(Self::fast_one_byte_string_plain), Int64Representation::Number);
+            SET_UP_FAST_CALLBACK_GUARD.end();
         }
-        Template::Set_Isolate_ptr(
-            Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
+        Template::set_isolate(
+            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
             isolate,
             c"fastOneByteString".as_ptr(),
-            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
+            Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
-                Some(Self::RegularString),
-                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
+                Some(Self::regular_string),
+                Local::<Data>::from_local_value(Local::<Value>::new()),
                 Local::<Signature>::new(),
                 1,
-                constructor_behavior::kThrow,
-                side_effect_type::kHasSideEffect,
-                FastApiBenchmark_SetUp_fast_callback_73.p(),
+                ConstructorBehavior::Throw,
+                SideEffectType::HasSideEffect,
+                SET_UP_FAST_CALLBACK.p(),
                 0,
                 0,
                 0,
             )),
-            None_,
+            NONE,
         );
-        if FastApiBenchmark_SetUp_fast_callback_guard_84.begin() {
-            *FastApiBenchmark_SetUp_fast_callback_84.p() = CFunction::v8_Make_fn_fn_Int64Representation_405_7295f(
-                Some(Self::FastStringValueView_plain),
-                c_function_info_int64_representation::kNumber,
-            );
-            FastApiBenchmark_SetUp_fast_callback_guard_84.end();
+        if FAST_API_BENCHMARK_SET_UP_FAST_CALLBACK_GUARD.begin() {
+            *FAST_API_BENCHMARK_SET_UP_FAST_CALLBACK.p() =
+                CFunction::make::<
+                    unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> u32,
+                    CFunctionBuilderWithFunctionValueValue,
+                >(Some(Self::fast_string_value_view_plain), Int64Representation::Number);
+            FAST_API_BENCHMARK_SET_UP_FAST_CALLBACK_GUARD.end();
         }
-        Template::Set_Isolate_ptr(
-            Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
+        Template::set_isolate(
+            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
             isolate,
             c"fastStringValueView".as_ptr(),
-            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
+            Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
-                Some(Self::RegularString),
-                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
+                Some(Self::regular_string),
+                Local::<Data>::from_local_value(Local::<Value>::new()),
                 Local::<Signature>::new(),
                 1,
-                constructor_behavior::kThrow,
-                side_effect_type::kHasSideEffect,
-                FastApiBenchmark_SetUp_fast_callback_84.p(),
+                ConstructorBehavior::Throw,
+                SideEffectType::HasSideEffect,
+                FAST_API_BENCHMARK_SET_UP_FAST_CALLBACK.p(),
                 0,
                 0,
                 0,
             )),
-            None_,
+            NONE,
         );
-        Template::Set_Isolate_ptr(
-            Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
+        Template::set_isolate(
+            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
             isolate,
             c"regularString".as_ptr(),
-            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
+            Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
-                Some(Self::RegularString),
+                Some(Self::regular_string),
                 Local::<Data>::new(),
                 Local::<Signature>::new(),
                 0,
-                constructor_behavior::kAllow,
-                side_effect_type::kHasSideEffect,
+                ConstructorBehavior::Allow,
+                SideEffectType::HasSideEffect,
                 std::ptr::null::<CFunction>(),
                 0,
                 0,
                 0,
             )),
-            None_,
+            NONE,
         );
-        let context = Context::New(
+        let context = Context::make(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(object_template),
+            MaybeLocal::<ObjectTemplate>::from_local(object_template),
             MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
-            &raw mut (*this).context_.base,
-            isolate,
-            &raw const context,
-        );
-        Context::Enter(Local::<Context>::op_arrow(&raw const context));
+        PersistentBase::<Context>::reset_with_isolate(&raw mut (*this).context.base, isolate, &raw const context);
+        Context::enter(Local::<Context>::arrow(&raw const context));
     }
 }
 
-pub static FastApiBenchmark_SetUp_fast_callback_56: rt::Global<CFunction> = rt::Global::zeroed();
+pub static FAST_CALLBACK: rt::Global<CFunction> = rt::Global::zeroed();
 
-pub static FastApiBenchmark_SetUp_fast_callback_guard_56: rt::StaticGuard = rt::StaticGuard::new();
+pub static FAST_CALLBACK_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static FastApiBenchmark_SetUp_fast_callback_73: rt::Global<CFunction> = rt::Global::zeroed();
+pub static SET_UP_FAST_CALLBACK: rt::Global<CFunction> = rt::Global::zeroed();
 
-pub static FastApiBenchmark_SetUp_fast_callback_guard_73: rt::StaticGuard = rt::StaticGuard::new();
+pub static SET_UP_FAST_CALLBACK_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static FastApiBenchmark_SetUp_fast_callback_84: rt::Global<CFunction> = rt::Global::zeroed();
+pub static FAST_API_BENCHMARK_SET_UP_FAST_CALLBACK: rt::Global<CFunction> = rt::Global::zeroed();
 
-pub static FastApiBenchmark_SetUp_fast_callback_guard_84: rt::StaticGuard = rt::StaticGuard::new();
+pub static FAST_API_BENCHMARK_SET_UP_FAST_CALLBACK_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl FastApiBenchmark {
     #[inline]
-    pub unsafe fn TearDown(this: *mut Self, state: *mut State) {
+    pub unsafe fn tear_down(this: *mut Self, state: *mut State) {
         let isolate = BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let context = PersistentBase::<Context>::Get(&raw const (*this).context_.base, isolate);
-        Context::Exit(Local::<Context>::op_arrow(&raw const context));
-        PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
+        let context = PersistentBase::<Context>::get(&raw const (*this).context.base, isolate);
+        Context::exit(Local::<Context>::arrow(&raw const context));
+        PersistentBase::<Context>::reset(&raw mut (*this).context.base);
     }
 
     #[inline]
-    pub unsafe fn CompileBenchmarkScript(this: *mut Self, source: *const i8) -> Local<Script> {
-        rt::local!(handle_scope, EscapableHandleScope);
-        EscapableHandleScope::ctor(handle_scope, BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate));
-        let _handle_scope = rt::guard(handle_scope);
+    pub unsafe fn compile_benchmark_script(this: *mut Self, source: *const i8) -> Local<Script> {
+        rt::object!(
+            handle_scope =
+                EscapableHandleScope::construct(BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate))
+        );
         let context = Self::v8_context(this);
         let v8_source = v8_str(source);
-        let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
+        let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
             context,
             v8_source,
             std::ptr::null_mut::<ScriptOrigin>(),
         ));
-        EscapableHandleScope::Escape::<Script>(handle_scope, script)
+        EscapableHandleScope::escape::<Script>(handle_scope, script)
     }
 
     #[inline]
     pub unsafe fn v8_context(this: *mut Self) -> Local<Context> {
-        PersistentBase::<Context>::Get(
-            &raw const (*this).context_.base,
+        PersistentBase::<Context>::get(
+            &raw const (*this).context.base,
             BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate),
         )
     }
@@ -367,451 +323,536 @@ impl FastApiBenchmark {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FastApiBenchmark_FastCallToEmptyCallback_Benchmark {
-    pub base: FastApiBenchmark,
+pub struct FastApiBenchmarkVtable {
+    pub destroy: unsafe fn(*mut FastApiBenchmark),
+    pub delete: unsafe fn(*mut FastApiBenchmark),
+    pub run: unsafe fn(*mut FastApiBenchmark, *mut State),
+    pub set_up: unsafe fn(*mut FastApiBenchmark, *const State),
+    pub tear_down: unsafe fn(*mut FastApiBenchmark, *const State),
+    pub set_up_2: unsafe fn(*mut FastApiBenchmark, *mut State),
+    pub tear_down_2: unsafe fn(*mut FastApiBenchmark, *mut State),
+    pub benchmark_case: unsafe fn(*mut FastApiBenchmark, *mut State),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FastApiBenchmark_FastCallToEmptyCallback_Benchmark_vtable {
-    pub destroy: unsafe fn(*mut FastApiBenchmark_FastCallToEmptyCallback_Benchmark),
-    pub delete: unsafe fn(*mut FastApiBenchmark_FastCallToEmptyCallback_Benchmark),
-    pub Run: unsafe fn(*mut FastApiBenchmark_FastCallToEmptyCallback_Benchmark, *mut State),
-    pub SetUp: unsafe fn(*mut FastApiBenchmark_FastCallToEmptyCallback_Benchmark, *const State),
-    pub TearDown: unsafe fn(*mut FastApiBenchmark_FastCallToEmptyCallback_Benchmark, *const State),
-    pub SetUp_2: unsafe fn(*mut FastApiBenchmark_FastCallToEmptyCallback_Benchmark, *mut State),
-    pub TearDown_2: unsafe fn(*mut FastApiBenchmark_FastCallToEmptyCallback_Benchmark, *mut State),
-    pub BenchmarkCase: unsafe fn(*mut FastApiBenchmark_FastCallToEmptyCallback_Benchmark, *mut State),
-}
-
-pub static FastApiBenchmark_FastCallToEmptyCallback_Benchmark_VTABLE: rt::Const<(
-    rt::VTable<FastApiBenchmark_FastCallToEmptyCallback_Benchmark_vtable>,
-)> = rt::Const::new((rt::VTable {
+pub static FAST_API_BENCHMARK_VTABLE: rt::Const<(rt::VTable<FastApiBenchmarkVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: FastApiBenchmark_FastCallToEmptyCallback_Benchmark_vtable {
-        destroy: FastApiBenchmark_FastCallToEmptyCallback_Benchmark::dtor,
+    slots: FastApiBenchmarkVtable {
+        destroy: FastApiBenchmark::destroy,
         delete: |p0| unsafe {
-            FastApiBenchmark_FastCallToEmptyCallback_Benchmark::dtor(p0);
+            FastApiBenchmark::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Run: |p0, p1| unsafe { Fixture::Run(p0 as *mut Fixture, p1) },
-        SetUp: |p0, p1| unsafe { Fixture::benchmark_SetUp_State_ref_f0140(p0 as *mut Fixture, p1) },
-        TearDown: |p0, p1| unsafe { Fixture::benchmark_TearDown_State_ref_170b5(p0 as *mut Fixture, p1) },
-        SetUp_2: |p0, p1| unsafe { FastApiBenchmark::SetUp(p0 as *mut FastApiBenchmark, p1) },
-        TearDown_2: |p0, p1| unsafe { FastApiBenchmark::TearDown(p0 as *mut FastApiBenchmark, p1) },
-        BenchmarkCase: FastApiBenchmark_FastCallToEmptyCallback_Benchmark::BenchmarkCase,
+        run: |p0, p1| unsafe { Fixture::run(p0 as *mut Fixture, p1) },
+        set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
+        tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
+        set_up_2: FastApiBenchmark::set_up,
+        tear_down_2: FastApiBenchmark::tear_down,
+        benchmark_case: |p0, p1| rt::pure_virtual(),
     },
 },));
 
-impl FastApiBenchmark_FastCallToEmptyCallback_Benchmark {
-    pub unsafe fn BenchmarkCase(this: *mut Self, st: *mut State) {
-        let kScript: *const i8 = c"function invoke() { globalThis.fastApiCall(); }%PrepareFunctionForOptimization(invoke);invoke();%OptimizeFunctionOnNextCall(invoke);for (var i =0; i < 1_000_000; i++) invoke();".as_ptr();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastApiBenchmarkFastCallToEmptyCallbackBenchmark {
+    pub base: FastApiBenchmark,
+}
+
+impl FastApiBenchmarkFastCallToEmptyCallbackBenchmark {
+    pub unsafe fn benchmark_case(this: *mut Self, st: *mut State) {
+        let script: *const i8 = c"function invoke() { globalThis.fastApiCall(); }%PrepareFunctionForOptimization(invoke);invoke();%OptimizeFunctionOnNextCall(invoke);for (var i =0; i < 1_000_000; i++) invoke();".as_ptr();
         let _handle_scope =
             rt::scoped(HandleScope::new(BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate)));
         let context = FastApiBenchmark::v8_context(this as *mut FastApiBenchmark);
-        let script = FastApiBenchmark::CompileBenchmarkScript(this as *mut FastApiBenchmark, kScript);
+        let script_2 = FastApiBenchmark::compile_benchmark_script(this as *mut FastApiBenchmark, script);
         let _benchmark_handle_scope =
             rt::scoped(HandleScope::new(BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate)));
-        let mut begin_1 = State::begin(st);
-        let end_1 = State::end(st);
-        while begin_1.op_ne(&raw const end_1) {
-            let mut result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
-                Local::<Script>::op_arrow(&raw const script),
+        let mut begin = State::begin(st);
+        let end = State::end(st);
+        while begin.ne(&raw const end) {
+            let mut result = MaybeLocal::<Value>::to_local_checked(&mut Script::run(
+                Local::<Script>::arrow(&raw const script_2),
                 context,
             ));
-            DoNotOptimize::<Local<Value>>(&raw mut result);
-            State_StateIterator::op_inc(&raw mut begin_1);
+            do_not_optimize::<Local<Value>>(&raw mut result);
+            StateIterator::inc(&raw mut begin);
         }
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        FastApiBenchmark::ctor(this as *mut FastApiBenchmark);
+    pub unsafe fn destroy(this: *mut Self) { FastApiBenchmark::destroy(this as *mut FastApiBenchmark); }
+}
+
+pub static BENCHMARK_UNIQ_2_FAST_API_BENCHMARK_FAST_CALL_TO_EMPTY_CALLBACK_BENCHMARK: rt::Late<*const Benchmark> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_benchmark_uniq_2_fast_api_benchmark_fast_call_to_empty_callback_benchmark() {
+    *BENCHMARK_UNIQ_2_FAST_API_BENCHMARK_FAST_CALL_TO_EMPTY_CALLBACK_BENCHMARK.start() = {
+        register_benchmark_internal(UniquePtrBenchmark::from_unique_ptr::<
+            UniquePtrFastApiBenchmarkFastCallToEmptyCallbackBenchmark,
+            FastApiBenchmarkFastCallToEmptyCallbackBenchmark,
+        >(
+            &mut rt::scoped(make_unique_2::<FastApiBenchmarkFastCallToEmptyCallbackBenchmark>()).0,
+        ))
+    };
+}
+
+impl Construct for FastApiBenchmarkFastCallToEmptyCallbackBenchmark {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { FastApiBenchmarkFastCallToEmptyCallbackBenchmark::construct(this) }
+}
+
+impl FastApiBenchmarkFastCallToEmptyCallbackBenchmark {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        FastApiBenchmark::construct(this as *mut FastApiBenchmark);
         *(this as *mut *const rt::Table) =
-            &raw const FastApiBenchmark_FastCallToEmptyCallback_Benchmark_VTABLE.0.0.slots as *const rt::Table;
+            &raw const FAST_API_BENCHMARK_FAST_CALL_TO_EMPTY_CALLBACK_BENCHMARK_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(
-                t_1.p(),
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(
+                t.p(),
                 c"FastApiBenchmark/FastCallToEmptyCallback".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
-            Benchmark::SetName(this as *mut Benchmark, t_1.live());
+            Benchmark::set_name(this as *mut Benchmark, t.live());
         }
     }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { FastApiBenchmark::dtor(this as *mut FastApiBenchmark); }
-}
-
-pub static benchmark_uniq_2FastApiBenchmark_FastCallToEmptyCallback_Benchmark: rt::Late<*const Benchmark> =
-    rt::Late::zeroed();
-
-pub unsafe fn start_benchmark_uniq_2FastApiBenchmark_FastCallToEmptyCallback_Benchmark() {
-    *benchmark_uniq_2FastApiBenchmark_FastCallToEmptyCallback_Benchmark.start() = {
-        RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<
-            FastApiBenchmark_FastCallToEmptyCallback_Benchmark,
-        >(&mut rt::scoped(make_unique_4f48()).0))
-    };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FastApiBenchmark_RegularCallToEmptyCallback_Benchmark {
-    pub base: FastApiBenchmark,
+pub struct FastApiBenchmarkFastCallToEmptyCallbackBenchmarkVtable {
+    pub destroy: unsafe fn(*mut FastApiBenchmarkFastCallToEmptyCallbackBenchmark),
+    pub delete: unsafe fn(*mut FastApiBenchmarkFastCallToEmptyCallbackBenchmark),
+    pub run: unsafe fn(*mut FastApiBenchmarkFastCallToEmptyCallbackBenchmark, *mut State),
+    pub set_up: unsafe fn(*mut FastApiBenchmarkFastCallToEmptyCallbackBenchmark, *const State),
+    pub tear_down: unsafe fn(*mut FastApiBenchmarkFastCallToEmptyCallbackBenchmark, *const State),
+    pub set_up_2: unsafe fn(*mut FastApiBenchmarkFastCallToEmptyCallbackBenchmark, *mut State),
+    pub tear_down_2: unsafe fn(*mut FastApiBenchmarkFastCallToEmptyCallbackBenchmark, *mut State),
+    pub benchmark_case: unsafe fn(*mut FastApiBenchmarkFastCallToEmptyCallbackBenchmark, *mut State),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FastApiBenchmark_RegularCallToEmptyCallback_Benchmark_vtable {
-    pub destroy: unsafe fn(*mut FastApiBenchmark_RegularCallToEmptyCallback_Benchmark),
-    pub delete: unsafe fn(*mut FastApiBenchmark_RegularCallToEmptyCallback_Benchmark),
-    pub Run: unsafe fn(*mut FastApiBenchmark_RegularCallToEmptyCallback_Benchmark, *mut State),
-    pub SetUp: unsafe fn(*mut FastApiBenchmark_RegularCallToEmptyCallback_Benchmark, *const State),
-    pub TearDown: unsafe fn(*mut FastApiBenchmark_RegularCallToEmptyCallback_Benchmark, *const State),
-    pub SetUp_2: unsafe fn(*mut FastApiBenchmark_RegularCallToEmptyCallback_Benchmark, *mut State),
-    pub TearDown_2: unsafe fn(*mut FastApiBenchmark_RegularCallToEmptyCallback_Benchmark, *mut State),
-    pub BenchmarkCase: unsafe fn(*mut FastApiBenchmark_RegularCallToEmptyCallback_Benchmark, *mut State),
-}
-
-pub static FastApiBenchmark_RegularCallToEmptyCallback_Benchmark_VTABLE: rt::Const<(
-    rt::VTable<FastApiBenchmark_RegularCallToEmptyCallback_Benchmark_vtable>,
+pub static FAST_API_BENCHMARK_FAST_CALL_TO_EMPTY_CALLBACK_BENCHMARK_VTABLE: rt::Const<(
+    rt::VTable<FastApiBenchmarkFastCallToEmptyCallbackBenchmarkVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: FastApiBenchmark_RegularCallToEmptyCallback_Benchmark_vtable {
-        destroy: FastApiBenchmark_RegularCallToEmptyCallback_Benchmark::dtor,
+    slots: FastApiBenchmarkFastCallToEmptyCallbackBenchmarkVtable {
+        destroy: FastApiBenchmarkFastCallToEmptyCallbackBenchmark::destroy,
         delete: |p0| unsafe {
-            FastApiBenchmark_RegularCallToEmptyCallback_Benchmark::dtor(p0);
+            FastApiBenchmarkFastCallToEmptyCallbackBenchmark::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Run: |p0, p1| unsafe { Fixture::Run(p0 as *mut Fixture, p1) },
-        SetUp: |p0, p1| unsafe { Fixture::benchmark_SetUp_State_ref_f0140(p0 as *mut Fixture, p1) },
-        TearDown: |p0, p1| unsafe { Fixture::benchmark_TearDown_State_ref_170b5(p0 as *mut Fixture, p1) },
-        SetUp_2: |p0, p1| unsafe { FastApiBenchmark::SetUp(p0 as *mut FastApiBenchmark, p1) },
-        TearDown_2: |p0, p1| unsafe { FastApiBenchmark::TearDown(p0 as *mut FastApiBenchmark, p1) },
-        BenchmarkCase: FastApiBenchmark_RegularCallToEmptyCallback_Benchmark::BenchmarkCase,
+        run: |p0, p1| unsafe { Fixture::run(p0 as *mut Fixture, p1) },
+        set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
+        tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
+        set_up_2: |p0, p1| unsafe { FastApiBenchmark::set_up(p0 as *mut FastApiBenchmark, p1) },
+        tear_down_2: |p0, p1| unsafe { FastApiBenchmark::tear_down(p0 as *mut FastApiBenchmark, p1) },
+        benchmark_case: FastApiBenchmarkFastCallToEmptyCallbackBenchmark::benchmark_case,
     },
 },));
 
-impl FastApiBenchmark_RegularCallToEmptyCallback_Benchmark {
-    pub unsafe fn BenchmarkCase(this: *mut Self, st: *mut State) {
-        let kScript: *const i8 = c"function invoke() { globalThis.regularApiCall(); }%PrepareFunctionForOptimization(invoke);invoke();%OptimizeFunctionOnNextCall(invoke);for (var i =0; i < 1_000_000; i++) invoke();".as_ptr();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastApiBenchmarkRegularCallToEmptyCallbackBenchmark {
+    pub base: FastApiBenchmark,
+}
+
+impl FastApiBenchmarkRegularCallToEmptyCallbackBenchmark {
+    pub unsafe fn benchmark_case(this: *mut Self, st: *mut State) {
+        let script: *const i8 = c"function invoke() { globalThis.regularApiCall(); }%PrepareFunctionForOptimization(invoke);invoke();%OptimizeFunctionOnNextCall(invoke);for (var i =0; i < 1_000_000; i++) invoke();".as_ptr();
         let _handle_scope =
             rt::scoped(HandleScope::new(BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate)));
         let context = FastApiBenchmark::v8_context(this as *mut FastApiBenchmark);
-        let script = FastApiBenchmark::CompileBenchmarkScript(this as *mut FastApiBenchmark, kScript);
+        let script_2 = FastApiBenchmark::compile_benchmark_script(this as *mut FastApiBenchmark, script);
         let _benchmark_handle_scope =
             rt::scoped(HandleScope::new(BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate)));
-        let mut begin_1 = State::begin(st);
-        let end_1 = State::end(st);
-        while begin_1.op_ne(&raw const end_1) {
-            let mut result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
-                Local::<Script>::op_arrow(&raw const script),
+        let mut begin = State::begin(st);
+        let end = State::end(st);
+        while begin.ne(&raw const end) {
+            let mut result = MaybeLocal::<Value>::to_local_checked(&mut Script::run(
+                Local::<Script>::arrow(&raw const script_2),
                 context,
             ));
-            DoNotOptimize::<Local<Value>>(&raw mut result);
-            State_StateIterator::op_inc(&raw mut begin_1);
+            do_not_optimize::<Local<Value>>(&raw mut result);
+            StateIterator::inc(&raw mut begin);
         }
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        FastApiBenchmark::ctor(this as *mut FastApiBenchmark);
+    pub unsafe fn destroy(this: *mut Self) { FastApiBenchmark::destroy(this as *mut FastApiBenchmark); }
+}
+
+pub static BENCHMARK_UNIQ_3_FAST_API_BENCHMARK_REGULAR_CALL_TO_EMPTY_CALLBACK_BENCHMARK: rt::Late<*const Benchmark> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_benchmark_uniq_3_fast_api_benchmark_regular_call_to_empty_callback_benchmark() {
+    *BENCHMARK_UNIQ_3_FAST_API_BENCHMARK_REGULAR_CALL_TO_EMPTY_CALLBACK_BENCHMARK.start() = {
+        register_benchmark_internal(UniquePtrBenchmark::from_unique_ptr::<
+            UniquePtrFastApiBenchmarkRegularCallToEmptyCallbackBenchmark,
+            FastApiBenchmarkRegularCallToEmptyCallbackBenchmark,
+        >(
+            &mut rt::scoped(make_unique_2::<FastApiBenchmarkRegularCallToEmptyCallbackBenchmark>()).0,
+        ))
+    };
+}
+
+impl Construct for FastApiBenchmarkRegularCallToEmptyCallbackBenchmark {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { FastApiBenchmarkRegularCallToEmptyCallbackBenchmark::construct(this) }
+}
+
+impl FastApiBenchmarkRegularCallToEmptyCallbackBenchmark {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        FastApiBenchmark::construct(this as *mut FastApiBenchmark);
         *(this as *mut *const rt::Table) =
-            &raw const FastApiBenchmark_RegularCallToEmptyCallback_Benchmark_VTABLE.0.0.slots as *const rt::Table;
+            &raw const FAST_API_BENCHMARK_REGULAR_CALL_TO_EMPTY_CALLBACK_BENCHMARK_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(
-                t_1.p(),
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(
+                t.p(),
                 c"FastApiBenchmark/RegularCallToEmptyCallback".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
-            Benchmark::SetName(this as *mut Benchmark, t_1.live());
+            Benchmark::set_name(this as *mut Benchmark, t.live());
         }
     }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { FastApiBenchmark::dtor(this as *mut FastApiBenchmark); }
-}
-
-pub static benchmark_uniq_3FastApiBenchmark_RegularCallToEmptyCallback_Benchmark: rt::Late<*const Benchmark> =
-    rt::Late::zeroed();
-
-pub unsafe fn start_benchmark_uniq_3FastApiBenchmark_RegularCallToEmptyCallback_Benchmark() {
-    *benchmark_uniq_3FastApiBenchmark_RegularCallToEmptyCallback_Benchmark.start() = {
-        RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<
-            FastApiBenchmark_RegularCallToEmptyCallback_Benchmark,
-        >(&mut rt::scoped(make_unique_5121()).0))
-    };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FastApiBenchmark_FastOneByteString_Benchmark {
-    pub base: FastApiBenchmark,
+pub struct FastApiBenchmarkRegularCallToEmptyCallbackBenchmarkVtable {
+    pub destroy: unsafe fn(*mut FastApiBenchmarkRegularCallToEmptyCallbackBenchmark),
+    pub delete: unsafe fn(*mut FastApiBenchmarkRegularCallToEmptyCallbackBenchmark),
+    pub run: unsafe fn(*mut FastApiBenchmarkRegularCallToEmptyCallbackBenchmark, *mut State),
+    pub set_up: unsafe fn(*mut FastApiBenchmarkRegularCallToEmptyCallbackBenchmark, *const State),
+    pub tear_down: unsafe fn(*mut FastApiBenchmarkRegularCallToEmptyCallbackBenchmark, *const State),
+    pub set_up_2: unsafe fn(*mut FastApiBenchmarkRegularCallToEmptyCallbackBenchmark, *mut State),
+    pub tear_down_2: unsafe fn(*mut FastApiBenchmarkRegularCallToEmptyCallbackBenchmark, *mut State),
+    pub benchmark_case: unsafe fn(*mut FastApiBenchmarkRegularCallToEmptyCallbackBenchmark, *mut State),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FastApiBenchmark_FastOneByteString_Benchmark_vtable {
-    pub destroy: unsafe fn(*mut FastApiBenchmark_FastOneByteString_Benchmark),
-    pub delete: unsafe fn(*mut FastApiBenchmark_FastOneByteString_Benchmark),
-    pub Run: unsafe fn(*mut FastApiBenchmark_FastOneByteString_Benchmark, *mut State),
-    pub SetUp: unsafe fn(*mut FastApiBenchmark_FastOneByteString_Benchmark, *const State),
-    pub TearDown: unsafe fn(*mut FastApiBenchmark_FastOneByteString_Benchmark, *const State),
-    pub SetUp_2: unsafe fn(*mut FastApiBenchmark_FastOneByteString_Benchmark, *mut State),
-    pub TearDown_2: unsafe fn(*mut FastApiBenchmark_FastOneByteString_Benchmark, *mut State),
-    pub BenchmarkCase: unsafe fn(*mut FastApiBenchmark_FastOneByteString_Benchmark, *mut State),
-}
-
-pub static FastApiBenchmark_FastOneByteString_Benchmark_VTABLE: rt::Const<(
-    rt::VTable<FastApiBenchmark_FastOneByteString_Benchmark_vtable>,
+pub static FAST_API_BENCHMARK_REGULAR_CALL_TO_EMPTY_CALLBACK_BENCHMARK_VTABLE: rt::Const<(
+    rt::VTable<FastApiBenchmarkRegularCallToEmptyCallbackBenchmarkVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: FastApiBenchmark_FastOneByteString_Benchmark_vtable {
-        destroy: FastApiBenchmark_FastOneByteString_Benchmark::dtor,
+    slots: FastApiBenchmarkRegularCallToEmptyCallbackBenchmarkVtable {
+        destroy: FastApiBenchmarkRegularCallToEmptyCallbackBenchmark::destroy,
         delete: |p0| unsafe {
-            FastApiBenchmark_FastOneByteString_Benchmark::dtor(p0);
+            FastApiBenchmarkRegularCallToEmptyCallbackBenchmark::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Run: |p0, p1| unsafe { Fixture::Run(p0 as *mut Fixture, p1) },
-        SetUp: |p0, p1| unsafe { Fixture::benchmark_SetUp_State_ref_f0140(p0 as *mut Fixture, p1) },
-        TearDown: |p0, p1| unsafe { Fixture::benchmark_TearDown_State_ref_170b5(p0 as *mut Fixture, p1) },
-        SetUp_2: |p0, p1| unsafe { FastApiBenchmark::SetUp(p0 as *mut FastApiBenchmark, p1) },
-        TearDown_2: |p0, p1| unsafe { FastApiBenchmark::TearDown(p0 as *mut FastApiBenchmark, p1) },
-        BenchmarkCase: FastApiBenchmark_FastOneByteString_Benchmark::BenchmarkCase,
+        run: |p0, p1| unsafe { Fixture::run(p0 as *mut Fixture, p1) },
+        set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
+        tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
+        set_up_2: |p0, p1| unsafe { FastApiBenchmark::set_up(p0 as *mut FastApiBenchmark, p1) },
+        tear_down_2: |p0, p1| unsafe { FastApiBenchmark::tear_down(p0 as *mut FastApiBenchmark, p1) },
+        benchmark_case: FastApiBenchmarkRegularCallToEmptyCallbackBenchmark::benchmark_case,
     },
 },));
 
-impl FastApiBenchmark_FastOneByteString_Benchmark {
-    pub unsafe fn BenchmarkCase(this: *mut Self, st: *mut State) {
-        let kScript: *const i8 = c"function invoke() { globalThis.fastOneByteString('Hello World'); }%PrepareFunctionForOptimization(invoke);invoke();%OptimizeFunctionOnNextCall(invoke);for (var i =0; i < 1_000_000; i++) invoke();".as_ptr();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastApiBenchmarkFastOneByteStringBenchmark {
+    pub base: FastApiBenchmark,
+}
+
+impl FastApiBenchmarkFastOneByteStringBenchmark {
+    pub unsafe fn benchmark_case(this: *mut Self, st: *mut State) {
+        let script: *const i8 = c"function invoke() { globalThis.fastOneByteString('Hello World'); }%PrepareFunctionForOptimization(invoke);invoke();%OptimizeFunctionOnNextCall(invoke);for (var i =0; i < 1_000_000; i++) invoke();".as_ptr();
         let _handle_scope =
             rt::scoped(HandleScope::new(BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate)));
         let context = FastApiBenchmark::v8_context(this as *mut FastApiBenchmark);
-        let script = FastApiBenchmark::CompileBenchmarkScript(this as *mut FastApiBenchmark, kScript);
+        let script_2 = FastApiBenchmark::compile_benchmark_script(this as *mut FastApiBenchmark, script);
         let _benchmark_handle_scope =
             rt::scoped(HandleScope::new(BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate)));
-        let mut begin_1 = State::begin(st);
-        let end_1 = State::end(st);
-        while begin_1.op_ne(&raw const end_1) {
-            let mut result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
-                Local::<Script>::op_arrow(&raw const script),
+        let mut begin = State::begin(st);
+        let end = State::end(st);
+        while begin.ne(&raw const end) {
+            let mut result = MaybeLocal::<Value>::to_local_checked(&mut Script::run(
+                Local::<Script>::arrow(&raw const script_2),
                 context,
             ));
-            DoNotOptimize::<Local<Value>>(&raw mut result);
-            State_StateIterator::op_inc(&raw mut begin_1);
+            do_not_optimize::<Local<Value>>(&raw mut result);
+            StateIterator::inc(&raw mut begin);
         }
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        FastApiBenchmark::ctor(this as *mut FastApiBenchmark);
+    pub unsafe fn destroy(this: *mut Self) { FastApiBenchmark::destroy(this as *mut FastApiBenchmark); }
+}
+
+pub static BENCHMARK_UNIQ_4_FAST_API_BENCHMARK_FAST_ONE_BYTE_STRING_BENCHMARK: rt::Late<*const Benchmark> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_benchmark_uniq_4_fast_api_benchmark_fast_one_byte_string_benchmark() {
+    *BENCHMARK_UNIQ_4_FAST_API_BENCHMARK_FAST_ONE_BYTE_STRING_BENCHMARK.start() = {
+        register_benchmark_internal(UniquePtrBenchmark::from_unique_ptr::<
+            UniquePtrFastApiBenchmarkFastOneByteStringBenchmark,
+            FastApiBenchmarkFastOneByteStringBenchmark,
+        >(
+            &mut rt::scoped(make_unique_2::<FastApiBenchmarkFastOneByteStringBenchmark>()).0
+        ))
+    };
+}
+
+impl Construct for FastApiBenchmarkFastOneByteStringBenchmark {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { FastApiBenchmarkFastOneByteStringBenchmark::construct(this) }
+}
+
+impl FastApiBenchmarkFastOneByteStringBenchmark {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        FastApiBenchmark::construct(this as *mut FastApiBenchmark);
         *(this as *mut *const rt::Table) =
-            &raw const FastApiBenchmark_FastOneByteString_Benchmark_VTABLE.0.0.slots as *const rt::Table;
+            &raw const FAST_API_BENCHMARK_FAST_ONE_BYTE_STRING_BENCHMARK_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(
-                t_1.p(),
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(
+                t.p(),
                 c"FastApiBenchmark/FastOneByteString".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
-            Benchmark::SetName(this as *mut Benchmark, t_1.live());
+            Benchmark::set_name(this as *mut Benchmark, t.live());
         }
     }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { FastApiBenchmark::dtor(this as *mut FastApiBenchmark); }
-}
-
-pub static benchmark_uniq_4FastApiBenchmark_FastOneByteString_Benchmark: rt::Late<*const Benchmark> =
-    rt::Late::zeroed();
-
-pub unsafe fn start_benchmark_uniq_4FastApiBenchmark_FastOneByteString_Benchmark() {
-    *benchmark_uniq_4FastApiBenchmark_FastOneByteString_Benchmark.start() = {
-        RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<
-            FastApiBenchmark_FastOneByteString_Benchmark,
-        >(&mut rt::scoped(make_unique_49cc()).0))
-    };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FastApiBenchmark_FastStringValueView_Benchmark {
-    pub base: FastApiBenchmark,
+pub struct FastApiBenchmarkFastOneByteStringBenchmarkVtable {
+    pub destroy: unsafe fn(*mut FastApiBenchmarkFastOneByteStringBenchmark),
+    pub delete: unsafe fn(*mut FastApiBenchmarkFastOneByteStringBenchmark),
+    pub run: unsafe fn(*mut FastApiBenchmarkFastOneByteStringBenchmark, *mut State),
+    pub set_up: unsafe fn(*mut FastApiBenchmarkFastOneByteStringBenchmark, *const State),
+    pub tear_down: unsafe fn(*mut FastApiBenchmarkFastOneByteStringBenchmark, *const State),
+    pub set_up_2: unsafe fn(*mut FastApiBenchmarkFastOneByteStringBenchmark, *mut State),
+    pub tear_down_2: unsafe fn(*mut FastApiBenchmarkFastOneByteStringBenchmark, *mut State),
+    pub benchmark_case: unsafe fn(*mut FastApiBenchmarkFastOneByteStringBenchmark, *mut State),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FastApiBenchmark_FastStringValueView_Benchmark_vtable {
-    pub destroy: unsafe fn(*mut FastApiBenchmark_FastStringValueView_Benchmark),
-    pub delete: unsafe fn(*mut FastApiBenchmark_FastStringValueView_Benchmark),
-    pub Run: unsafe fn(*mut FastApiBenchmark_FastStringValueView_Benchmark, *mut State),
-    pub SetUp: unsafe fn(*mut FastApiBenchmark_FastStringValueView_Benchmark, *const State),
-    pub TearDown: unsafe fn(*mut FastApiBenchmark_FastStringValueView_Benchmark, *const State),
-    pub SetUp_2: unsafe fn(*mut FastApiBenchmark_FastStringValueView_Benchmark, *mut State),
-    pub TearDown_2: unsafe fn(*mut FastApiBenchmark_FastStringValueView_Benchmark, *mut State),
-    pub BenchmarkCase: unsafe fn(*mut FastApiBenchmark_FastStringValueView_Benchmark, *mut State),
-}
-
-pub static FastApiBenchmark_FastStringValueView_Benchmark_VTABLE: rt::Const<(
-    rt::VTable<FastApiBenchmark_FastStringValueView_Benchmark_vtable>,
+pub static FAST_API_BENCHMARK_FAST_ONE_BYTE_STRING_BENCHMARK_VTABLE: rt::Const<(
+    rt::VTable<FastApiBenchmarkFastOneByteStringBenchmarkVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: FastApiBenchmark_FastStringValueView_Benchmark_vtable {
-        destroy: FastApiBenchmark_FastStringValueView_Benchmark::dtor,
+    slots: FastApiBenchmarkFastOneByteStringBenchmarkVtable {
+        destroy: FastApiBenchmarkFastOneByteStringBenchmark::destroy,
         delete: |p0| unsafe {
-            FastApiBenchmark_FastStringValueView_Benchmark::dtor(p0);
+            FastApiBenchmarkFastOneByteStringBenchmark::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Run: |p0, p1| unsafe { Fixture::Run(p0 as *mut Fixture, p1) },
-        SetUp: |p0, p1| unsafe { Fixture::benchmark_SetUp_State_ref_f0140(p0 as *mut Fixture, p1) },
-        TearDown: |p0, p1| unsafe { Fixture::benchmark_TearDown_State_ref_170b5(p0 as *mut Fixture, p1) },
-        SetUp_2: |p0, p1| unsafe { FastApiBenchmark::SetUp(p0 as *mut FastApiBenchmark, p1) },
-        TearDown_2: |p0, p1| unsafe { FastApiBenchmark::TearDown(p0 as *mut FastApiBenchmark, p1) },
-        BenchmarkCase: FastApiBenchmark_FastStringValueView_Benchmark::BenchmarkCase,
+        run: |p0, p1| unsafe { Fixture::run(p0 as *mut Fixture, p1) },
+        set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
+        tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
+        set_up_2: |p0, p1| unsafe { FastApiBenchmark::set_up(p0 as *mut FastApiBenchmark, p1) },
+        tear_down_2: |p0, p1| unsafe { FastApiBenchmark::tear_down(p0 as *mut FastApiBenchmark, p1) },
+        benchmark_case: FastApiBenchmarkFastOneByteStringBenchmark::benchmark_case,
     },
 },));
 
-impl FastApiBenchmark_FastStringValueView_Benchmark {
-    pub unsafe fn BenchmarkCase(this: *mut Self, st: *mut State) {
-        let kScript: *const i8 = c"function invoke() { globalThis.fastStringValueView('Hello World'); }%PrepareFunctionForOptimization(invoke);invoke();%OptimizeFunctionOnNextCall(invoke);for (var i =0; i < 1_000_000; i++) invoke();".as_ptr();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastApiBenchmarkFastStringValueViewBenchmark {
+    pub base: FastApiBenchmark,
+}
+
+impl FastApiBenchmarkFastStringValueViewBenchmark {
+    pub unsafe fn benchmark_case(this: *mut Self, st: *mut State) {
+        let script: *const i8 = c"function invoke() { globalThis.fastStringValueView('Hello World'); }%PrepareFunctionForOptimization(invoke);invoke();%OptimizeFunctionOnNextCall(invoke);for (var i =0; i < 1_000_000; i++) invoke();".as_ptr();
         let _handle_scope =
             rt::scoped(HandleScope::new(BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate)));
         let context = FastApiBenchmark::v8_context(this as *mut FastApiBenchmark);
-        let script = FastApiBenchmark::CompileBenchmarkScript(this as *mut FastApiBenchmark, kScript);
+        let script_2 = FastApiBenchmark::compile_benchmark_script(this as *mut FastApiBenchmark, script);
         let _benchmark_handle_scope =
             rt::scoped(HandleScope::new(BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate)));
-        let mut begin_1 = State::begin(st);
-        let end_1 = State::end(st);
-        while begin_1.op_ne(&raw const end_1) {
-            let mut result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
-                Local::<Script>::op_arrow(&raw const script),
+        let mut begin = State::begin(st);
+        let end = State::end(st);
+        while begin.ne(&raw const end) {
+            let mut result = MaybeLocal::<Value>::to_local_checked(&mut Script::run(
+                Local::<Script>::arrow(&raw const script_2),
                 context,
             ));
-            DoNotOptimize::<Local<Value>>(&raw mut result);
-            State_StateIterator::op_inc(&raw mut begin_1);
+            do_not_optimize::<Local<Value>>(&raw mut result);
+            StateIterator::inc(&raw mut begin);
         }
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        FastApiBenchmark::ctor(this as *mut FastApiBenchmark);
+    pub unsafe fn destroy(this: *mut Self) { FastApiBenchmark::destroy(this as *mut FastApiBenchmark); }
+}
+
+pub static BENCHMARK_UNIQ_5_FAST_API_BENCHMARK_FAST_STRING_VALUE_VIEW_BENCHMARK: rt::Late<*const Benchmark> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_benchmark_uniq_5_fast_api_benchmark_fast_string_value_view_benchmark() {
+    *BENCHMARK_UNIQ_5_FAST_API_BENCHMARK_FAST_STRING_VALUE_VIEW_BENCHMARK.start() = {
+        register_benchmark_internal(UniquePtrBenchmark::from_unique_ptr::<
+            UniquePtrFastApiBenchmarkFastStringValueViewBenchmark,
+            FastApiBenchmarkFastStringValueViewBenchmark,
+        >(
+            &mut rt::scoped(make_unique_2::<FastApiBenchmarkFastStringValueViewBenchmark>()).0,
+        ))
+    };
+}
+
+impl Construct for FastApiBenchmarkFastStringValueViewBenchmark {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { FastApiBenchmarkFastStringValueViewBenchmark::construct(this) }
+}
+
+impl FastApiBenchmarkFastStringValueViewBenchmark {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        FastApiBenchmark::construct(this as *mut FastApiBenchmark);
         *(this as *mut *const rt::Table) =
-            &raw const FastApiBenchmark_FastStringValueView_Benchmark_VTABLE.0.0.slots as *const rt::Table;
+            &raw const FAST_API_BENCHMARK_FAST_STRING_VALUE_VIEW_BENCHMARK_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(
-                t_1.p(),
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(
+                t.p(),
                 c"FastApiBenchmark/FastStringValueView".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
-            Benchmark::SetName(this as *mut Benchmark, t_1.live());
+            Benchmark::set_name(this as *mut Benchmark, t.live());
         }
     }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { FastApiBenchmark::dtor(this as *mut FastApiBenchmark); }
-}
-
-pub static benchmark_uniq_5FastApiBenchmark_FastStringValueView_Benchmark: rt::Late<*const Benchmark> =
-    rt::Late::zeroed();
-
-pub unsafe fn start_benchmark_uniq_5FastApiBenchmark_FastStringValueView_Benchmark() {
-    *benchmark_uniq_5FastApiBenchmark_FastStringValueView_Benchmark.start() = {
-        RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<
-            FastApiBenchmark_FastStringValueView_Benchmark,
-        >(&mut rt::scoped(make_unique_001e()).0))
-    };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FastApiBenchmark_RegularString_Benchmark {
-    pub base: FastApiBenchmark,
+pub struct FastApiBenchmarkFastStringValueViewBenchmarkVtable {
+    pub destroy: unsafe fn(*mut FastApiBenchmarkFastStringValueViewBenchmark),
+    pub delete: unsafe fn(*mut FastApiBenchmarkFastStringValueViewBenchmark),
+    pub run: unsafe fn(*mut FastApiBenchmarkFastStringValueViewBenchmark, *mut State),
+    pub set_up: unsafe fn(*mut FastApiBenchmarkFastStringValueViewBenchmark, *const State),
+    pub tear_down: unsafe fn(*mut FastApiBenchmarkFastStringValueViewBenchmark, *const State),
+    pub set_up_2: unsafe fn(*mut FastApiBenchmarkFastStringValueViewBenchmark, *mut State),
+    pub tear_down_2: unsafe fn(*mut FastApiBenchmarkFastStringValueViewBenchmark, *mut State),
+    pub benchmark_case: unsafe fn(*mut FastApiBenchmarkFastStringValueViewBenchmark, *mut State),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FastApiBenchmark_RegularString_Benchmark_vtable {
-    pub destroy: unsafe fn(*mut FastApiBenchmark_RegularString_Benchmark),
-    pub delete: unsafe fn(*mut FastApiBenchmark_RegularString_Benchmark),
-    pub Run: unsafe fn(*mut FastApiBenchmark_RegularString_Benchmark, *mut State),
-    pub SetUp: unsafe fn(*mut FastApiBenchmark_RegularString_Benchmark, *const State),
-    pub TearDown: unsafe fn(*mut FastApiBenchmark_RegularString_Benchmark, *const State),
-    pub SetUp_2: unsafe fn(*mut FastApiBenchmark_RegularString_Benchmark, *mut State),
-    pub TearDown_2: unsafe fn(*mut FastApiBenchmark_RegularString_Benchmark, *mut State),
-    pub BenchmarkCase: unsafe fn(*mut FastApiBenchmark_RegularString_Benchmark, *mut State),
-}
-
-pub static FastApiBenchmark_RegularString_Benchmark_VTABLE: rt::Const<(
-    rt::VTable<FastApiBenchmark_RegularString_Benchmark_vtable>,
+pub static FAST_API_BENCHMARK_FAST_STRING_VALUE_VIEW_BENCHMARK_VTABLE: rt::Const<(
+    rt::VTable<FastApiBenchmarkFastStringValueViewBenchmarkVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: FastApiBenchmark_RegularString_Benchmark_vtable {
-        destroy: FastApiBenchmark_RegularString_Benchmark::dtor,
+    slots: FastApiBenchmarkFastStringValueViewBenchmarkVtable {
+        destroy: FastApiBenchmarkFastStringValueViewBenchmark::destroy,
         delete: |p0| unsafe {
-            FastApiBenchmark_RegularString_Benchmark::dtor(p0);
+            FastApiBenchmarkFastStringValueViewBenchmark::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Run: |p0, p1| unsafe { Fixture::Run(p0 as *mut Fixture, p1) },
-        SetUp: |p0, p1| unsafe { Fixture::benchmark_SetUp_State_ref_f0140(p0 as *mut Fixture, p1) },
-        TearDown: |p0, p1| unsafe { Fixture::benchmark_TearDown_State_ref_170b5(p0 as *mut Fixture, p1) },
-        SetUp_2: |p0, p1| unsafe { FastApiBenchmark::SetUp(p0 as *mut FastApiBenchmark, p1) },
-        TearDown_2: |p0, p1| unsafe { FastApiBenchmark::TearDown(p0 as *mut FastApiBenchmark, p1) },
-        BenchmarkCase: FastApiBenchmark_RegularString_Benchmark::BenchmarkCase,
+        run: |p0, p1| unsafe { Fixture::run(p0 as *mut Fixture, p1) },
+        set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
+        tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
+        set_up_2: |p0, p1| unsafe { FastApiBenchmark::set_up(p0 as *mut FastApiBenchmark, p1) },
+        tear_down_2: |p0, p1| unsafe { FastApiBenchmark::tear_down(p0 as *mut FastApiBenchmark, p1) },
+        benchmark_case: FastApiBenchmarkFastStringValueViewBenchmark::benchmark_case,
     },
 },));
 
-impl FastApiBenchmark_RegularString_Benchmark {
-    pub unsafe fn BenchmarkCase(this: *mut Self, st: *mut State) {
-        let kScript: *const i8 = c"function invoke() { globalThis.regularString('Hello World'); }%PrepareFunctionForOptimization(invoke);invoke();%OptimizeFunctionOnNextCall(invoke);for (var i =0; i < 1_000_000; i++) invoke();".as_ptr();
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastApiBenchmarkRegularStringBenchmark {
+    pub base: FastApiBenchmark,
+}
+
+impl FastApiBenchmarkRegularStringBenchmark {
+    pub unsafe fn benchmark_case(this: *mut Self, st: *mut State) {
+        let script: *const i8 = c"function invoke() { globalThis.regularString('Hello World'); }%PrepareFunctionForOptimization(invoke);invoke();%OptimizeFunctionOnNextCall(invoke);for (var i =0; i < 1_000_000; i++) invoke();".as_ptr();
         let _handle_scope =
             rt::scoped(HandleScope::new(BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate)));
         let context = FastApiBenchmark::v8_context(this as *mut FastApiBenchmark);
-        let script = FastApiBenchmark::CompileBenchmarkScript(this as *mut FastApiBenchmark, kScript);
+        let script_2 = FastApiBenchmark::compile_benchmark_script(this as *mut FastApiBenchmark, script);
         let _benchmark_handle_scope =
             rt::scoped(HandleScope::new(BenchmarkWithIsolate::v8_isolate(this as *mut BenchmarkWithIsolate)));
-        let mut begin_1 = State::begin(st);
-        let end_1 = State::end(st);
-        while begin_1.op_ne(&raw const end_1) {
-            let mut result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
-                Local::<Script>::op_arrow(&raw const script),
+        let mut begin = State::begin(st);
+        let end = State::end(st);
+        while begin.ne(&raw const end) {
+            let mut result = MaybeLocal::<Value>::to_local_checked(&mut Script::run(
+                Local::<Script>::arrow(&raw const script_2),
                 context,
             ));
-            DoNotOptimize::<Local<Value>>(&raw mut result);
-            State_StateIterator::op_inc(&raw mut begin_1);
+            do_not_optimize::<Local<Value>>(&raw mut result);
+            StateIterator::inc(&raw mut begin);
         }
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        FastApiBenchmark::ctor(this as *mut FastApiBenchmark);
+    pub unsafe fn destroy(this: *mut Self) { FastApiBenchmark::destroy(this as *mut FastApiBenchmark); }
+}
+
+pub static BENCHMARK_UNIQ_6_FAST_API_BENCHMARK_REGULAR_STRING_BENCHMARK: rt::Late<*const Benchmark> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_benchmark_uniq_6_fast_api_benchmark_regular_string_benchmark() {
+    *BENCHMARK_UNIQ_6_FAST_API_BENCHMARK_REGULAR_STRING_BENCHMARK.start() = {
+        register_benchmark_internal(UniquePtrBenchmark::from_unique_ptr::<
+            UniquePtrFastApiBenchmarkRegularStringBenchmark,
+            FastApiBenchmarkRegularStringBenchmark,
+        >(
+            &mut rt::scoped(make_unique_2::<FastApiBenchmarkRegularStringBenchmark>()).0
+        ))
+    };
+}
+
+impl Construct for FastApiBenchmarkRegularStringBenchmark {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { FastApiBenchmarkRegularStringBenchmark::construct(this) }
+}
+
+impl FastApiBenchmarkRegularStringBenchmark {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        FastApiBenchmark::construct(this as *mut FastApiBenchmark);
         *(this as *mut *const rt::Table) =
-            &raw const FastApiBenchmark_RegularString_Benchmark_VTABLE.0.0.slots as *const rt::Table;
+            &raw const FAST_API_BENCHMARK_REGULAR_STRING_BENCHMARK_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"FastApiBenchmark/RegularString".as_ptr(), rt::zeroed!(allocator<i8>));
-            Benchmark::SetName(this as *mut Benchmark, t_1.live());
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(
+                t.p(),
+                c"FastApiBenchmark/RegularString".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
+            Benchmark::set_name(this as *mut Benchmark, t.live());
         }
     }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { FastApiBenchmark::dtor(this as *mut FastApiBenchmark); }
 }
 
-pub static benchmark_uniq_6FastApiBenchmark_RegularString_Benchmark: rt::Late<*const Benchmark> = rt::Late::zeroed();
-
-pub unsafe fn start_benchmark_uniq_6FastApiBenchmark_RegularString_Benchmark() {
-    *benchmark_uniq_6FastApiBenchmark_RegularString_Benchmark.start() =
-        {
-            RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<
-                FastApiBenchmark_RegularString_Benchmark,
-            >(&mut rt::scoped(make_unique_276c()).0))
-        };
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastApiBenchmarkRegularStringBenchmarkVtable {
+    pub destroy: unsafe fn(*mut FastApiBenchmarkRegularStringBenchmark),
+    pub delete: unsafe fn(*mut FastApiBenchmarkRegularStringBenchmark),
+    pub run: unsafe fn(*mut FastApiBenchmarkRegularStringBenchmark, *mut State),
+    pub set_up: unsafe fn(*mut FastApiBenchmarkRegularStringBenchmark, *const State),
+    pub tear_down: unsafe fn(*mut FastApiBenchmarkRegularStringBenchmark, *const State),
+    pub set_up_2: unsafe fn(*mut FastApiBenchmarkRegularStringBenchmark, *mut State),
+    pub tear_down_2: unsafe fn(*mut FastApiBenchmarkRegularStringBenchmark, *mut State),
+    pub benchmark_case: unsafe fn(*mut FastApiBenchmarkRegularStringBenchmark, *mut State),
 }
+
+pub static FAST_API_BENCHMARK_REGULAR_STRING_BENCHMARK_VTABLE: rt::Const<(
+    rt::VTable<FastApiBenchmarkRegularStringBenchmarkVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: FastApiBenchmarkRegularStringBenchmarkVtable {
+        destroy: FastApiBenchmarkRegularStringBenchmark::destroy,
+        delete: |p0| unsafe {
+            FastApiBenchmarkRegularStringBenchmark::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        run: |p0, p1| unsafe { Fixture::run(p0 as *mut Fixture, p1) },
+        set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
+        tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
+        set_up_2: |p0, p1| unsafe { FastApiBenchmark::set_up(p0 as *mut FastApiBenchmark, p1) },
+        tear_down_2: |p0, p1| unsafe { FastApiBenchmark::tear_down(p0 as *mut FastApiBenchmark, p1) },
+        benchmark_case: FastApiBenchmarkRegularStringBenchmark::benchmark_case,
+    },
+},));

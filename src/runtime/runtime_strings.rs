@@ -4,781 +4,766 @@
 //
 // From src/runtime/runtime-strings.cc
 
-use crate::include::v8_maybe::kNullMaybe;
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator;
 use crate::lib::initializer_list::initializer_list;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_be768};
-use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
+use crate::lib::memory::allocator;
+use crate::src::base::logging::unreachable;
+use crate::src::base::small_vector::SmallVector;
+use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
 use crate::src::common::globals::{
-    AddStringConstantAndInternalizeVariant, AllocationHint, USE_DEFAULT_MINIMUM_CAPACITY,
-    add_string_constant_and_internalize_variant, allocation_type, to_primitive_hint,
+    AddStringConstantAndInternalizeVariant, AllocationHint, AllocationType, ArgumentsType, MinimumCapacity,
+    ToPrimitiveHint,
 };
-use crate::src::common::operation::operation;
+use crate::src::common::operation::Operation;
+use crate::src::copies::base::small_vector::INLINE_SIZE_2;
 use crate::src::execution::arguments::Arguments;
-use crate::src::execution::isolate::{Isolate, StackLimitCheck};
+use crate::src::execution::isolate::{
+    Isolate, StackLimitCheck, assign_return_failure_on_exception, assign_return_failure_on_exception_2,
+    assign_return_on_exception_4, return_result_or_failure_2,
+};
 use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
-use crate::src::numbers::conversions::NumberToUint32;
-use crate::src::objects::casting::{
-    internal_Cast_T_SourceLocation_520_82c5b, internal_Cast_T_SourceLocation_520_cef79,
-    internal_Cast_T_SourceLocation_520_d1ea1, internal_Cast_T_SourceLocation_520_d4b93,
-    internal_Cast_Tagged_Object_SourceLocation_520_19179,
+use crate::src::numbers::conversions::number_to_uint32;
+use crate::src::objects::casting::cast;
+use crate::src::objects::dictionary::{
+    BaseNameDictionaryShape, Dictionary, SimpleNameDictionary, SimpleNameDictionaryShape,
 };
-use crate::src::objects::dictionary::{Dictionary, SimpleNameDictionary, SimpleNameDictionaryShape};
-use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
+use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::feedback_vector::{FeedbackNexus, FeedbackVector};
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::HashTable;
-use crate::src::objects::heap_object::{HeapObject, IsConsString, IsInternalizedString_Tagged_HeapObject, IsString};
+use crate::src::objects::heap_object::{HeapObject, is_cons_string, is_internalized_string_heap_object, is_string};
 use crate::src::objects::name::Name;
-use crate::src::objects::objects::{ComparisonResultToBool, Object, SKIP_WRITE_BARRIER};
-use crate::src::objects::oddball::Undefined;
-use crate::src::objects::oddball_predicates::IsUndefined_Tagged_HeapObject;
+use crate::src::objects::objects::{Object, WriteBarrierMode, comparison_result_to_bool};
+use crate::src::objects::oddball_predicates::is_undefined;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{
-    ConsString, InternalizedString, SeqOneByteString, SeqTwoByteString, String_, String__FlatContent, String__Match,
-    String__Match_CaptureState,
+    CaptureState, ConsString, FlatContent, InternalizedString, SeqOneByteString, SeqTwoByteString, String, StringMatch,
 };
-use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
-use crate::src::objects::union::MaybeObject;
+use crate::src::objects::tagged::{Tagged, TaggedMaybeObject, TaggedObject};
+use crate::src::objects::union::UnionHeapObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::strings::string_builder::{
-    StringBuilderConcatHelper_u16, StringBuilderConcatHelper_u8, StringBuilderConcatLength,
+    string_builder_concat_helper, string_builder_concat_helper_u16, string_builder_concat_length,
 };
 use crate::src::strings::unicode::Utf16;
-use crate::src::utils::memcopy::{CopyChars_i8_u16, CopyChars_i8_u8, CopyChars_u16_u16, CopyChars_u8_u8};
+use crate::src::utils::memcopy::{CopyChars, CopyChars_2};
 
-pub unsafe fn Runtime_GetSubstitution(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_GetSubstitution(args, isolate).base.ptr()
+pub unsafe fn runtime_get_substitution(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_get_substitution_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_GetSubstitution(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_get_substitution_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let matched = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    let subject = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(1));
+    let matched = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let subject = DirectHandle::<String>::from_handle(args.at::<String>(1));
     let position = args.smi_value_at(2);
-    let replacement = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(3));
+    let replacement = DirectHandle::<String>::from_handle(args.at::<String>(3));
     let start_index = args.smi_value_at(4);
     // A simple match without captures.
-    let prefix = Factory::NewSubString_String__DirectHandle(Isolate::factory(isolate), subject, 0, position as u32);
-    let suffix = Factory::NewSubString_String__DirectHandle(
+    let prefix = Factory::new_sub_string_direct_handle(Isolate::factory(isolate), subject, 0, position as u32);
+    let suffix = Factory::new_sub_string_direct_handle(
         Isolate::factory(isolate),
         subject,
-        (position as u32).wrapping_add(String_::length(matched.op_arrow().internal_op_arrow_const_e867b().op_arrow())),
-        String_::length(subject.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        (position as u32).wrapping_add(String::length(matched.arrow().arrow().arrow())),
+        String::length(subject.arrow().arrow().arrow()),
     );
-    let mut match_ = __RT_impl_Runtime_GetSubstitution_SimpleMatch::new(matched, prefix, suffix);
-    let mut result = DirectHandle::<String_>::new();
-    if !String_::GetSubstitution(isolate, &raw mut match_ as *mut String__Match, replacement, start_index as u32)
-        .internal_To_T_const_289_0bbc7(&raw mut result)
-    {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
-    }
-    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
+    let mut match_ = SimpleMatch::new(matched, prefix, suffix);
+    return_result_or_failure_2!(
+        String::get_substitution(isolate, &raw mut match_ as *mut StringMatch, replacement, start_index as u32),
+        isolate
+    );
 }
 
 /// A simple match without captures.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __RT_impl_Runtime_GetSubstitution_SimpleMatch_vtable {
-    pub GetMatch: unsafe fn(*mut __RT_impl_Runtime_GetSubstitution_SimpleMatch) -> DirectHandle<String_>,
-    pub GetPrefix: unsafe fn(*mut __RT_impl_Runtime_GetSubstitution_SimpleMatch) -> DirectHandle<String_>,
-    pub GetSuffix: unsafe fn(*mut __RT_impl_Runtime_GetSubstitution_SimpleMatch) -> DirectHandle<String_>,
-    pub CaptureCount: unsafe fn(*mut __RT_impl_Runtime_GetSubstitution_SimpleMatch) -> i32,
-    pub HasNamedCaptures: unsafe fn(*mut __RT_impl_Runtime_GetSubstitution_SimpleMatch) -> bool,
-    pub GetCapture:
-        unsafe fn(*mut __RT_impl_Runtime_GetSubstitution_SimpleMatch, i32, *mut bool) -> MaybeDirectHandle<String_>,
-    pub GetNamedCapture: unsafe fn(
-        *mut __RT_impl_Runtime_GetSubstitution_SimpleMatch,
-        usize,
-        *mut String__Match_CaptureState,
-    ) -> MaybeDirectHandle<String_>,
-    pub destroy: unsafe fn(*mut __RT_impl_Runtime_GetSubstitution_SimpleMatch),
-    pub delete: unsafe fn(*mut __RT_impl_Runtime_GetSubstitution_SimpleMatch),
+pub struct SimpleMatch {
+    pub base: StringMatch,
+    pub match_: DirectHandle<String>,
+    pub prefix: DirectHandle<String>,
+    pub suffix: DirectHandle<String>,
+}
+
+impl SimpleMatch {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { StringMatch::destroy(this as *mut StringMatch); }
+
+    #[inline]
+    pub unsafe fn new(
+        match_: DirectHandle<String>,
+        prefix: DirectHandle<String>,
+        suffix: DirectHandle<String>,
+    ) -> Self {
+        let mut this = Self { base: StringMatch::new(), match_, prefix, suffix };
+        *(&raw mut this as *mut *const rt::Table) = &raw const SIMPLE_MATCH_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn get_match(this: *mut Self) -> DirectHandle<String> { (*this).match_ }
+
+    #[inline]
+    pub unsafe fn get_prefix(this: *mut Self) -> DirectHandle<String> { (*this).prefix }
+
+    #[inline]
+    pub unsafe fn get_suffix(this: *mut Self) -> DirectHandle<String> { (*this).suffix }
+
+    #[inline]
+    pub unsafe fn capture_count(this: *mut Self) -> i32 { 0 }
+
+    #[inline]
+    pub unsafe fn has_named_captures(this: *mut Self) -> bool { false }
+
+    #[inline]
+    pub unsafe fn get_capture(this: *mut Self, i: i32, capture_exists: *mut bool) -> MaybeDirectHandle<String> {
+        *capture_exists = false;
+        // Return arbitrary string handle.
+        MaybeDirectHandle::from_direct_handle((*this).match_)
+    }
+
+    #[inline]
+    pub unsafe fn get_named_capture(
+        this: *mut Self,
+        name: DirectHandle<String>,
+        state: *mut CaptureState,
+    ) -> MaybeDirectHandle<String> {
+        unreachable!()
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __RT_impl_Runtime_GetSubstitution_SimpleMatch {
-    pub base: String__Match,
-    pub match_: DirectHandle<String_>,
-    pub prefix_: DirectHandle<String_>,
-    pub suffix_: DirectHandle<String_>,
+pub struct SimpleMatchVtable {
+    pub get_match: unsafe fn(*mut SimpleMatch) -> DirectHandle<String>,
+    pub get_prefix: unsafe fn(*mut SimpleMatch) -> DirectHandle<String>,
+    pub get_suffix: unsafe fn(*mut SimpleMatch) -> DirectHandle<String>,
+    pub capture_count: unsafe fn(*mut SimpleMatch) -> i32,
+    pub has_named_captures: unsafe fn(*mut SimpleMatch) -> bool,
+    pub get_capture: unsafe fn(*mut SimpleMatch, i32, *mut bool) -> MaybeDirectHandle<String>,
+    pub get_named_capture: unsafe fn(*mut SimpleMatch, usize, *mut CaptureState) -> MaybeDirectHandle<String>,
+    pub destroy: unsafe fn(*mut SimpleMatch),
+    pub delete: unsafe fn(*mut SimpleMatch),
 }
 
-pub static __RT_impl_Runtime_GetSubstitution_SimpleMatch_VTABLE: rt::Const<(
-    rt::VTable<__RT_impl_Runtime_GetSubstitution_SimpleMatch_vtable>,
-)> = rt::Const::new((rt::VTable {
+pub static SIMPLE_MATCH_VTABLE: rt::Const<(rt::VTable<SimpleMatchVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: __RT_impl_Runtime_GetSubstitution_SimpleMatch_vtable {
-        GetMatch: __RT_impl_Runtime_GetSubstitution_SimpleMatch::GetMatch,
-        GetPrefix: __RT_impl_Runtime_GetSubstitution_SimpleMatch::GetPrefix,
-        GetSuffix: __RT_impl_Runtime_GetSubstitution_SimpleMatch::GetSuffix,
-        CaptureCount: __RT_impl_Runtime_GetSubstitution_SimpleMatch::CaptureCount,
-        HasNamedCaptures: __RT_impl_Runtime_GetSubstitution_SimpleMatch::HasNamedCaptures,
-        GetCapture: __RT_impl_Runtime_GetSubstitution_SimpleMatch::GetCapture,
-        GetNamedCapture: |p0, p1, p2| unsafe {
-            __RT_impl_Runtime_GetSubstitution_SimpleMatch::GetNamedCapture(p0, rt::same_bytes(p1), p2)
-        },
-        destroy: __RT_impl_Runtime_GetSubstitution_SimpleMatch::dtor,
+    slots: SimpleMatchVtable {
+        get_match: SimpleMatch::get_match,
+        get_prefix: SimpleMatch::get_prefix,
+        get_suffix: SimpleMatch::get_suffix,
+        capture_count: SimpleMatch::capture_count,
+        has_named_captures: SimpleMatch::has_named_captures,
+        get_capture: SimpleMatch::get_capture,
+        get_named_capture: |p0, p1, p2| unsafe { SimpleMatch::get_named_capture(p0, rt::same_bytes(p1), p2) },
+        destroy: SimpleMatch::destroy,
         delete: |p0| unsafe {
-            __RT_impl_Runtime_GetSubstitution_SimpleMatch::dtor(p0);
+            SimpleMatch::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
     },
 },));
 
-impl __RT_impl_Runtime_GetSubstitution_SimpleMatch {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { String__Match::dtor(this as *mut String__Match); }
-
-    #[inline]
-    pub unsafe fn new(
-        match_: DirectHandle<String_>,
-        prefix: DirectHandle<String_>,
-        suffix: DirectHandle<String_>,
-    ) -> Self {
-        let mut this = Self { base: String__Match::new(), match_, prefix_: prefix, suffix_: suffix };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const __RT_impl_Runtime_GetSubstitution_SimpleMatch_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn GetMatch(this: *mut Self) -> DirectHandle<String_> { (*this).match_ }
-
-    #[inline]
-    pub unsafe fn GetPrefix(this: *mut Self) -> DirectHandle<String_> { (*this).prefix_ }
-
-    #[inline]
-    pub unsafe fn GetSuffix(this: *mut Self) -> DirectHandle<String_> { (*this).suffix_ }
-
-    #[inline]
-    pub unsafe fn CaptureCount(this: *mut Self) -> i32 { 0 }
-
-    #[inline]
-    pub unsafe fn HasNamedCaptures(this: *mut Self) -> bool { false }
-
-    #[inline]
-    pub unsafe fn GetCapture(this: *mut Self, i: i32, capture_exists: *mut bool) -> MaybeDirectHandle<String_> {
-        *capture_exists = false;
-        // Return arbitrary string handle.
-        MaybeDirectHandle::<String_>::new_T_259::<String_>((*this).match_)
-    }
-
-    #[inline]
-    pub unsafe fn GetNamedCapture(
-        this: *mut Self,
-        name: DirectHandle<String_>,
-        state: *mut String__Match_CaptureState,
-    ) -> MaybeDirectHandle<String_> {
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
 /// This may return an empty MaybeDirectHandle if an exception is thrown or
 /// we abort due to reaching the recursion limit.
-pub unsafe fn StringReplaceOneCharWithString(
+pub unsafe fn string_replace_one_char_with_string(
     isolate: *mut Isolate,
-    subject: DirectHandle<String_>,
-    search: DirectHandle<String_>,
-    replace: DirectHandle<String_>,
+    subject: DirectHandle<String>,
+    search: DirectHandle<String>,
+    replace: DirectHandle<String>,
     found: *mut bool,
     mut recursion_limit: i32,
-) -> MaybeDirectHandle<String_> {
-    let stackLimitCheck = StackLimitCheck::new(isolate);
-    if stackLimitCheck.HasOverflowed() || recursion_limit == 0 {
-        return MaybeDirectHandle::<String_>::new();
+) -> MaybeDirectHandle<String> {
+    let stack_limit_check = StackLimitCheck::new(isolate);
+    if stack_limit_check.has_overflowed() || recursion_limit == 0 {
+        return MaybeDirectHandle::new();
     }
     recursion_limit = recursion_limit.wrapping_sub(1);
-    if IsConsString(subject.internal_op_deref_const_6bcd5().base) {
-        let cons = internal_Cast_T_SourceLocation_520_d1ea1::<String_, ConsString>(
-            subject.internal_op_deref_const_6bcd5(),
-            SourceLocation::CurrentIfDebug(),
-        );
-        let first =
-            DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(ConsString::first(cons.op_arrow()), isolate);
-        let second =
-            DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(ConsString::second(cons.op_arrow()), isolate);
-        let mut new_first = DirectHandle::<String_>::new();
-        if !StringReplaceOneCharWithString(isolate, first, search, replace, found, recursion_limit)
-            .internal_ToHandle_T_const_282_87837(&raw mut new_first)
+    if is_cons_string(subject.deref().base) {
+        let cons = cast::<Tagged<String>, Tagged<ConsString>, ConsString, String>(subject.deref());
+        let first = DirectHandle::<String>::with_object(ConsString::first(cons.arrow()), isolate);
+        let second = DirectHandle::<String>::with_object(ConsString::second(cons.arrow()), isolate);
+        let mut new_first = DirectHandle::<String>::new();
+        if !string_replace_one_char_with_string(isolate, first, search, replace, found, recursion_limit)
+            .to_handle(&raw mut new_first)
         {
-            return MaybeDirectHandle::<String_>::new();
+            return MaybeDirectHandle::new();
         }
         if *found {
-            return FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(Isolate::factory(isolate) as *mut FactoryBase<Factory>, new_first, second, allocation_type::kYoung);
+            return FactoryBase::<Factory>::new_cons_string_left_direct_handle(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                new_first,
+                second,
+                AllocationType::Young,
+            );
         }
-        let mut new_second = DirectHandle::<String_>::new();
-        if !StringReplaceOneCharWithString(isolate, second, search, replace, found, recursion_limit)
-            .internal_ToHandle_T_const_282_87837(&raw mut new_second)
+        let mut new_second = DirectHandle::<String>::new();
+        if !string_replace_one_char_with_string(isolate, second, search, replace, found, recursion_limit)
+            .to_handle(&raw mut new_second)
         {
-            return MaybeDirectHandle::<String_>::new();
+            return MaybeDirectHandle::new();
         }
         if *found {
-            return FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(Isolate::factory(isolate) as *mut FactoryBase<Factory>, first, new_second, allocation_type::kYoung);
+            return FactoryBase::<Factory>::new_cons_string_left_direct_handle(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                first,
+                new_second,
+                AllocationType::Young,
+            );
         }
-        MaybeDirectHandle::<String_>::new_T_259::<String_>(subject)
+        MaybeDirectHandle::<String>::from_direct_handle(subject)
     } else {
-        let index = String_::IndexOf(isolate, subject, search, 0);
+        let index = String::index_of_string(isolate, subject, search, 0);
         if index == -1 {
-            return MaybeDirectHandle::<String_>::new_T_259::<String_>(subject);
+            return MaybeDirectHandle::from_direct_handle(subject);
         }
         *found = true;
-        let first = Factory::NewSubString_String__DirectHandle(Isolate::factory(isolate), subject, 0, index as u32);
-        let mut cons1 = DirectHandle::<String_>::new();
-        if !FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(Isolate::factory(isolate) as *mut FactoryBase<Factory>, first, replace, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut cons1) {
-            return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
-        }
-        let second = Factory::NewSubString_String__DirectHandle(
+        let first = Factory::new_sub_string_direct_handle(Isolate::factory(isolate), subject, 0, index as u32);
+        let mut cons1 = DirectHandle::<String>::new();
+        assign_return_on_exception_4!(
+            &raw mut cons1,
+            FactoryBase::<Factory>::new_cons_string_left_direct_handle(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                first,
+                replace,
+                AllocationType::Young
+            )
+        );
+        let second = Factory::new_sub_string_direct_handle(
             Isolate::factory(isolate),
             subject,
             index.wrapping_add(1) as u32,
-            String_::length(subject.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            String::length(subject.arrow().arrow().arrow()),
         );
-        FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(Isolate::factory(isolate) as *mut FactoryBase<Factory>, cons1, second, allocation_type::kYoung)
+        FactoryBase::<Factory>::new_cons_string_left_direct_handle(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            cons1,
+            second,
+            AllocationType::Young,
+        )
     }
 }
 
-pub unsafe fn Runtime_StringReplaceOneCharWithString(
+pub unsafe fn runtime_string_replace_one_char_with_string(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringReplaceOneCharWithString(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_replace_one_char_with_string_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringReplaceOneCharWithString(
-    args: Arguments<0>,
+pub unsafe fn runtime_string_replace_one_char_with_string_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut subject = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    let search = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(1));
-    let replace = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(2));
+    let mut subject = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let search = DirectHandle::<String>::from_handle(args.at::<String>(1));
+    let replace = DirectHandle::<String>::from_handle(args.at::<String>(2));
     // If the cons string tree is too deep, we simply abort the recursion and
     // retry with a flattened subject string.
-    let kRecursionLimit: i32 = 0x1000;
+    let recursion_limit: i32 = 0x1000;
     let mut found = false;
-    let mut result = DirectHandle::<String_>::new();
-    if StringReplaceOneCharWithString(isolate, subject, search, replace, &raw mut found, kRecursionLimit)
-        .internal_ToHandle_T_const_282_87837(&raw mut result)
+    let mut result = DirectHandle::<String>::new();
+    if string_replace_one_char_with_string(isolate, subject, search, replace, &raw mut found, recursion_limit)
+        .to_handle(&raw mut result)
     {
-        return Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base);
+        return TaggedObject::from_tagged_impl(result.deref().base.base);
     }
     if Isolate::has_exception(isolate) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    subject = String_::Flatten_String__DirectHandle(isolate, subject, allocation_type::kYoung);
-    if StringReplaceOneCharWithString(isolate, subject, search, replace, &raw mut found, kRecursionLimit)
-        .internal_ToHandle_T_const_282_87837(&raw mut result)
+    subject = String::flatten_isolate_string_direct_handle(isolate, subject, AllocationType::Young);
+    if string_replace_one_char_with_string(isolate, subject, search, replace, &raw mut found, recursion_limit)
+        .to_handle(&raw mut result)
     {
-        return Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base);
+        return TaggedObject::from_tagged_impl(result.deref().base.base);
     }
     if Isolate::has_exception(isolate) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     // In case of empty handle and no exception we have stack overflow.
-    Isolate::StackOverflow(isolate)
+    Isolate::stack_overflow(isolate)
 }
 
-pub unsafe fn Runtime_StringLastIndexOf(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringLastIndexOf(args, isolate).base.ptr()
+pub unsafe fn runtime_string_last_index_of(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_last_index_of_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringLastIndexOf(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_string_last_index_of_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    String_::LastIndexOf(
+    String::last_index_of(
         isolate,
-        DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0)),
-        DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1)),
-        DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
-            FactoryBase::<Factory>::internal_undefined_value_cd139(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ),
-        ),
+        DirectHandle::<Object>::from_handle(args.at::<Object>(0)),
+        DirectHandle::<Object>::from_handle(args.at::<Object>(1)),
+        DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        )),
     )
 }
 
-pub unsafe fn Runtime_StringSubstring(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringSubstring(args, isolate).base.ptr()
+pub unsafe fn runtime_string_substring(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_substring_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringSubstring(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_string_substring_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let string = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
+    let string = DirectHandle::<String>::from_handle(args.at::<String>(0));
     let start = args.smi_value_at(1);
     let end = args.smi_value_at(2);
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Factory::NewSubString_String__DirectHandle(Isolate::factory(isolate), string, start as u32, end as u32)
-            .internal_op_deref_const_6bcd5()
+    TaggedObject::from_tagged_impl(
+        Factory::new_sub_string_direct_handle(Isolate::factory(isolate), string, start as u32, end as u32)
+            .deref()
             .base
             .base,
     )
 }
 
-pub unsafe fn Runtime_StringAdd(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringAdd(args, isolate).base.ptr()
+pub unsafe fn runtime_string_add(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_add_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringAdd(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_string_add_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let str1 = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    let str2 = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(1));
-    let mut result = DirectHandle::<String_>::new();
-    if !FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(Isolate::factory(isolate) as *mut FactoryBase<Factory>, str1, str2, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut result) {
-        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base);
-    }
-    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
+    let str1 = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let str2 = DirectHandle::<String>::from_handle(args.at::<String>(1));
+    return_result_or_failure_2!(
+        FactoryBase::<Factory>::new_cons_string_left_direct_handle(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            str1,
+            str2,
+            AllocationType::Young
+        ),
+        isolate
+    );
 }
 
-pub unsafe fn StringAdd_StringConstant_Internalize(
+pub unsafe fn string_add_string_constant_internalize(
     isolate: *mut Isolate,
     mut lhs: DirectHandle<Object>,
     mut rhs: DirectHandle<Object>,
     maybe_feedback_vector: Handle<HeapObject>,
     slot_index: i32,
     as_variant: AddStringConstantAndInternalizeVariant,
-) -> Tagged_Object {
-    let lhs_is_string_constant = as_variant == add_string_constant_and_internalize_variant::kLhsIsStringConstant;
+) -> TaggedObject {
+    let lhs_is_string_constant = matches!(as_variant, AddStringConstantAndInternalizeVariant::LhsIsStringConstant);
     let const_str_operand = *if lhs_is_string_constant { &raw mut lhs } else { &raw mut rhs };
     let mut other_operand = *if lhs_is_string_constant { &raw mut rhs } else { &raw mut lhs };
-    let mut other_operand_string = DirectHandle::<String_>::new();
-    if IsString(other_operand.internal_op_deref_const_1a7e3()) {
-        other_operand_string = internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(
-            other_operand,
-            SourceLocation::CurrentIfDebug(),
-        );
+    let mut other_operand_string = DirectHandle::<String>::new();
+    if is_string(other_operand.deref_object()) {
+        other_operand_string = cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(other_operand);
     } else {
-        // According to spec we first have to do ToPrimitive and only then
+        // According to spec we first have to do to_primitive and only then
         // ToString.
         // https://tc39.es/ecma262/#sec-applystringornumericbinaryoperator
-        if !Object::ToPrimitive_Object_DirectHandle(isolate, other_operand, to_primitive_hint::kDefault)
-            .internal_To_T_const_289_0bbc7(&raw mut other_operand)
-        {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
-        }
-        if !Object::ToString_Object_DirectHandle(isolate, other_operand)
-            .internal_To_T_const_289_0bbc7(&raw mut other_operand_string)
-        {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
-        }
-    }
-    let f = Isolate::factory(isolate);
-    let other_operand_internalize: DirectHandle<String_> =
-        if IsInternalizedString_Tagged_HeapObject(other_operand_string.internal_op_deref_const_6bcd5().base) {
-            DirectHandle::<String_>::new_T_669::<InternalizedString>(internal_Cast_T_SourceLocation_520_cef79::<
-                String_,
-                InternalizedString,
-            >(
-                other_operand_string,
-                SourceLocation::CurrentIfDebug(),
-            ))
-        } else {
-            Factory::InternalizeString_String__DirectHandle_String_(f, other_operand_string)
-        };
-    let lhs_internalize: DirectHandle<String_> = if lhs_is_string_constant {
-        internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(const_str_operand, SourceLocation::CurrentIfDebug())
-    } else {
-        internal_Cast_T_SourceLocation_520_cef79::<String_, String_>(
-            other_operand_internalize,
-            SourceLocation::CurrentIfDebug(),
-        )
-    };
-    let rhs_internalize: DirectHandle<String_> = if lhs_is_string_constant {
-        internal_Cast_T_SourceLocation_520_cef79::<String_, String_>(
-            other_operand_internalize,
-            SourceLocation::CurrentIfDebug(),
-        )
-    } else {
-        internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(const_str_operand, SourceLocation::CurrentIfDebug())
-    };
-    if IsUndefined_Tagged_HeapObject(maybe_feedback_vector.internal_op_deref_const_34859()) {
-        let mut cons = DirectHandle::<String_>::new();
-        if !FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(f as *mut FactoryBase<Factory>, lhs_internalize, rhs_internalize, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut cons) {
-            return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base);
-        }
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::InternalizeString_String__DirectHandle_String_(f, cons).internal_op_deref_const_6bcd5().base.base,
+        assign_return_failure_on_exception!(
+            &raw mut other_operand,
+            Object::to_primitive_object_direct_handle(isolate, other_operand, ToPrimitiveHint::Default),
+            isolate
+        );
+        assign_return_failure_on_exception!(
+            &raw mut other_operand_string,
+            Object::to_string_object_direct_handle(isolate, other_operand),
+            isolate
         );
     }
-    let feedback_vector = internal_Cast_T_SourceLocation_520_d4b93::<HeapObject, FeedbackVector>(
-        maybe_feedback_vector,
-        SourceLocation::CurrentIfDebug(),
-    );
+    let f = Isolate::factory(isolate);
+    let other_operand_internalize: DirectHandle<String> =
+        if is_internalized_string_heap_object(other_operand_string.deref().base) {
+            DirectHandle::<String>::from_direct_handle_internalized_string(cast::<
+                DirectHandle<String>,
+                DirectHandle<InternalizedString>,
+                InternalizedString,
+                String,
+            >(other_operand_string))
+        } else {
+            Factory::internalize_string_direct_handle_string(f, other_operand_string)
+        };
+    let lhs_internalize: DirectHandle<String> = if lhs_is_string_constant {
+        cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(const_str_operand)
+    } else {
+        cast::<DirectHandle<String>, DirectHandle<String>, String, String>(other_operand_internalize)
+    };
+    let rhs_internalize: DirectHandle<String> = if lhs_is_string_constant {
+        cast::<DirectHandle<String>, DirectHandle<String>, String, String>(other_operand_internalize)
+    } else {
+        cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(const_str_operand)
+    };
+    if is_undefined(maybe_feedback_vector.deref_heap_object()) {
+        let mut cons = DirectHandle::<String>::new();
+        assign_return_failure_on_exception!(
+            &raw mut cons,
+            FactoryBase::<Factory>::new_cons_string_left_direct_handle(
+                f as *mut FactoryBase<Factory>,
+                lhs_internalize,
+                rhs_internalize,
+                AllocationType::Young
+            ),
+            isolate
+        );
+        return TaggedObject::from_tagged_impl(
+            Factory::internalize_string_direct_handle_string(f, cons).deref().base.base,
+        );
+    }
+    let feedback_vector =
+        cast::<Handle<HeapObject>, Handle<FeedbackVector>, FeedbackVector, HeapObject>(maybe_feedback_vector);
     // The cache is stored in the extra slot of the feedback slot group.
-    let slot = FeedbackVector::ToSlot(slot_index as isize);
-    rt::local!(nexus, FeedbackNexus);
-    FeedbackNexus::ctor(nexus, isolate, feedback_vector, slot);
-    let cache_obj = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
-        internal_Cast_T_SourceLocation_520_82c5b::<MaybeObject>(
-            FeedbackNexus::GetFeedbackExtra(nexus),
-            SourceLocation::CurrentIfDebug(),
-        ),
+    let slot = FeedbackVector::to_slot(slot_index as isize);
+    rt::local!(nexus = FeedbackNexus::construct(isolate, feedback_vector, slot));
+    let cache_obj = Handle::<Object>::with_object_object(
+        cast::<TaggedMaybeObject, TaggedObject, Object, UnionHeapObject>(FeedbackNexus::get_feedback_extra(nexus)),
         isolate,
     );
     let cache: Handle<SimpleNameDictionary>;
-    if cache_obj
-        .internal_op_deref_const_2e33d()
-        .base
-        .op_eq::<1>(ReadOnlyRoots::new_Isolate_ptr(isolate).uninitialized_symbol().base.base.base)
-    {
-        cache = HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_New_Isolate_Isolate_ptr_u32_AllocationType_MinimumCapacity__0d386(isolate, 1, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
-        FeedbackNexus::ConfigureStringAddInternalizeCache(nexus, cache.internal_op_deref_const_a21ff());
-    } else {
-        cache = internal_Cast_T_SourceLocation_520_d4b93::<Object, SimpleNameDictionary>(
-            cache_obj,
-            SourceLocation::CurrentIfDebug(),
+    if cache_obj.deref_object().base.eq(ReadOnlyRoots::from_isolate(isolate).uninitialized_symbol().base.base.base) {
+        cache = HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::make(
+            isolate,
+            1,
+            AllocationType::Young,
+            MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
         );
+        FeedbackNexus::configure_string_add_internalize_cache(nexus, cache.deref());
+    } else {
+        cache = cast::<Handle<Object>, Handle<SimpleNameDictionary>, SimpleNameDictionary, Object>(cache_obj);
     }
-    let entry = HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::FindEntry_DirectHandle_Name::<
-        { SimpleNameDictionaryShape::kMatchNeedsHoleCheck },
-        { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kEntrySize_ee09f },
-        { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kElementsStartIndex_862f2 },
+    let entry = HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::find_entry::<
+        DirectHandle<Name>,
+        { SimpleNameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
+        BaseNameDictionaryShape,
+        BaseNameDictionaryShape,
     >(
-        cache.internal_op_arrow_const_e867b().op_arrow()
-            as *mut HashTable<SimpleNameDictionary, SimpleNameDictionaryShape>,
+        cache.arrow().arrow() as *mut HashTable<SimpleNameDictionary, SimpleNameDictionaryShape>,
         isolate,
-        DirectHandle::<Name>::new_T_669::<String_>(other_operand_internalize),
+        DirectHandle::<Name>::from_direct_handle(other_operand_internalize),
     );
     if entry.is_found() {
-        let result =
-            Dictionary::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_ValueAt_InternalIndex_cb55b::<
-                { SimpleNameDictionary::kEntryValueIndex },
-                { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kEntrySize_ee09f },
-                { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kElementsStartIndex_862f2 },
-            >(
-                cache.internal_op_arrow_const_e867b().op_arrow()
-                    as *mut Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape>,
-                entry,
-            );
+        let result = Dictionary::<SimpleNameDictionary, SimpleNameDictionaryShape>::value_at::<
+            { SimpleNameDictionary::ENTRY_VALUE_INDEX },
+        >(
+            cache.arrow().arrow() as *mut Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape>, entry
+        );
         return result;
     }
-    let mut cons = DirectHandle::<String_>::new();
-    if !FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(f as *mut FactoryBase<Factory>, lhs_internalize, rhs_internalize, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut cons) {
-        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base);
-    }
-    let internalized = Factory::InternalizeString_String__DirectHandle_String_(f, cons);
-    let new_cache = SimpleNameDictionary::Set(
+    let mut cons = DirectHandle::<String>::new();
+    assign_return_failure_on_exception!(
+        &raw mut cons,
+        FactoryBase::<Factory>::new_cons_string_left_direct_handle(
+            f as *mut FactoryBase<Factory>,
+            lhs_internalize,
+            rhs_internalize,
+            AllocationType::Young
+        ),
+        isolate
+    );
+    let internalized = Factory::internalize_string_direct_handle_string(f, cons);
+    let new_cache = SimpleNameDictionary::set(
         isolate,
         cache,
-        DirectHandle::<Name>::new_T_669::<String_>(other_operand_internalize),
-        DirectHandle::<Object>::new_T_669::<String_>(internalized),
+        DirectHandle::<Name>::from_direct_handle(other_operand_internalize),
+        DirectHandle::<Object>::from_direct_handle(internalized),
     );
-    if new_cache.internal_op_deref_const_a21ff().base.base.op_ne::<1>(cache.internal_op_deref_const_a21ff().base.base) {
-        FeedbackNexus::ConfigureStringAddInternalizeCache(nexus, new_cache.internal_op_deref_const_a21ff());
+    if new_cache.deref().base.base.ne(cache.deref().base.base) {
+        FeedbackNexus::configure_string_add_internalize_cache(nexus, new_cache.deref());
     }
-    Tagged_Object::new_TaggedImpl_1_usize(internalized.internal_op_deref_const_6bcd5().base.base)
+    TaggedObject::from_tagged_impl(internalized.deref().base.base)
 }
 
-pub unsafe fn Runtime_StringAdd_LhsIsStringConstant_Internalize(
+pub unsafe fn runtime_string_add_lhs_is_string_constant_internalize(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringAdd_LhsIsStringConstant_Internalize(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_add_lhs_is_string_constant_internalize_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringAdd_LhsIsStringConstant_Internalize(
-    args: Arguments<0>,
+pub unsafe fn runtime_string_add_lhs_is_string_constant_internalize_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let lhs = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    let rhs = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
+    let lhs = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let rhs = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
     let maybe_feedback_vector = args.at::<HeapObject>(2);
     let slot_index = args.tagged_index_value_at(3);
-    StringAdd_StringConstant_Internalize(
+    string_add_string_constant_internalize(
         isolate,
-        DirectHandle::<Object>::new_T_669::<String_>(lhs),
+        DirectHandle::<Object>::from_direct_handle(lhs),
         rhs,
         maybe_feedback_vector,
         slot_index,
-        add_string_constant_and_internalize_variant::kLhsIsStringConstant,
+        AddStringConstantAndInternalizeVariant::LhsIsStringConstant,
     )
 }
 
-pub unsafe fn Runtime_StringAdd_RhsIsStringConstant_Internalize(
+pub unsafe fn runtime_string_add_rhs_is_string_constant_internalize(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringAdd_RhsIsStringConstant_Internalize(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_add_rhs_is_string_constant_internalize_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringAdd_RhsIsStringConstant_Internalize(
-    args: Arguments<0>,
+pub unsafe fn runtime_string_add_rhs_is_string_constant_internalize_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let lhs = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
-    let rhs = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(1));
+    let lhs = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    let rhs = DirectHandle::<String>::from_handle(args.at::<String>(1));
     let maybe_feedback_vector = args.at::<HeapObject>(2);
     let slot_index = args.tagged_index_value_at(3);
-    StringAdd_StringConstant_Internalize(
+    string_add_string_constant_internalize(
         isolate,
         lhs,
-        DirectHandle::<Object>::new_T_669::<String_>(rhs),
+        DirectHandle::<Object>::from_direct_handle(rhs),
         maybe_feedback_vector,
         slot_index,
-        add_string_constant_and_internalize_variant::kRhsIsStringConstant,
+        AddStringConstantAndInternalizeVariant::RhsIsStringConstant,
     )
 }
 
-pub unsafe fn Runtime_InternalizeString(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_InternalizeString(args, isolate).base.ptr()
+pub unsafe fn runtime_internalize_string(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_internalize_string_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_InternalizeString(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_internalize_string_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _handles = rt::scoped(HandleScope::new(isolate));
-    let string = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Factory::InternalizeString_String__DirectHandle_String_(Isolate::factory(isolate), string)
-            .internal_op_deref_const_6bcd5()
-            .base
-            .base,
+    let string = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    TaggedObject::from_tagged_impl(
+        Factory::internalize_string_direct_handle_string(Isolate::factory(isolate), string).deref().base.base,
     )
 }
 
-pub unsafe fn Runtime_StringCharCodeAt(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringCharCodeAt(args, isolate).base.ptr()
+pub unsafe fn runtime_string_char_code_at(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_char_code_at_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringCharCodeAt(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_string_char_code_at_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut subject = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    let i = NumberToUint32(args.op_index(1));
+    let mut subject = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let i = number_to_uint32(args.index(1));
     // Flatten the string.  If someone wants to get a char at an index
     // in a cons string, it is likely that more indices will be
     // accessed.
-    subject = String_::Flatten_String__DirectHandle(isolate, subject, allocation_type::kYoung);
-    if i >= String_::length(subject.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).nan_value().base.base.base,
-        );
+    subject = String::flatten_isolate_string_direct_handle(isolate, subject, AllocationType::Young);
+    if i >= String::length(subject.arrow().arrow().arrow()) {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).nan_value().base.base.base);
     }
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Smi::FromInt(String_::Get(subject.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i) as i32).base,
-    )
+    TaggedObject::from_tagged_impl(Smi::from_int(String::get(subject.arrow().arrow().arrow(), i) as i32).base)
 }
 
-pub unsafe fn Runtime_StringCodePointAt(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringCodePointAt(args, isolate).base.ptr()
+pub unsafe fn runtime_string_code_point_at(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_code_point_at_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringCodePointAt(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_string_code_point_at_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut subject = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    let i = NumberToUint32(args.op_index(1));
+    let mut subject = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let i = number_to_uint32(args.index(1));
     // Flatten the string.  If someone wants to get a char at an index
     // in a cons string, it is likely that more indices will be
     // accessed.
-    subject = String_::Flatten_String__DirectHandle(isolate, subject, allocation_type::kYoung);
-    if i >= String_::length(subject.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).nan_value().base.base.base,
-        );
+    subject = String::flatten_isolate_string_direct_handle(isolate, subject, AllocationType::Young);
+    if i >= String::length(subject.arrow().arrow().arrow()) {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).nan_value().base.base.base);
     }
-    let first_code_point = String_::Get(subject.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i) as i32;
+    let first_code_point = String::get(subject.arrow().arrow().arrow(), i) as i32;
     if (first_code_point & 0xFC00) != 0xD800 {
-        return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(first_code_point).base);
+        return TaggedObject::from_tagged_impl(Smi::from_int(first_code_point).base);
     }
-    if i + 1 >= String_::length(subject.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-        return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(first_code_point).base);
+    if i + 1 >= String::length(subject.arrow().arrow().arrow()) {
+        return TaggedObject::from_tagged_impl(Smi::from_int(first_code_point).base);
     }
-    let second_code_point = String_::Get(subject.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i + 1) as i32;
+    let second_code_point = String::get(subject.arrow().arrow().arrow(), i + 1) as i32;
     if (second_code_point & 0xFC00) != 0xDC00 {
-        return Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(first_code_point).base);
+        return TaggedObject::from_tagged_impl(Smi::from_int(first_code_point).base);
     }
     let surrogate_offset: i32 = 0x10000 - (0xD800 << 10) - 0xDC00;
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Smi::FromInt((first_code_point << 10) + (second_code_point + surrogate_offset)).base,
+    TaggedObject::from_tagged_impl(
+        Smi::from_int((first_code_point << 10) + (second_code_point + surrogate_offset)).base,
     )
 }
 
-pub unsafe fn Runtime_StringBuilderConcat(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringBuilderConcat(args, isolate).base.ptr()
+pub unsafe fn runtime_string_builder_concat(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_builder_concat_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringBuilderConcat(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_string_builder_concat_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(args.at::<FixedArray>(0));
+    let array = DirectHandle::<FixedArray>::from_handle(args.at::<FixedArray>(0));
     let array_length = args.smi_value_at(1);
-    let special = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(2));
+    let special = DirectHandle::<String>::from_handle(args.at::<String>(2));
     // This assumption is used by the slice encoding in one or two smis.
-    let special_length = String_::length(special.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32;
-    let mut one_byte = String_::IsOneByteRepresentation(special.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-    let fixed_array = array.internal_op_deref_const_6bcd5();
+    let special_length = String::length(special.arrow().arrow().arrow()) as i32;
+    let mut one_byte = String::is_one_byte_representation(special.arrow().arrow().arrow());
+    let fixed_array = array.deref();
     if array_length == 0 {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string().base.base.base,
-        );
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).empty_string().base.base.base);
     } else if array_length == 1 {
-        let first = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-            fixed_array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
+        let first = <TaggedArrayBase<FixedArray, Object>>::get(
+            fixed_array.arrow() as *const TaggedArrayBase<FixedArray, Object>,
             0,
         );
-        if IsString(first) {
+        if is_string(first) {
             return first;
         }
     }
-    let length = StringBuilderConcatLength(special_length, fixed_array, array_length, &raw mut one_byte);
+    let length = string_builder_concat_length(special_length, fixed_array, array_length, &raw mut one_byte);
     if length == -1 {
-        return Isolate::Throw(
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).illegal_argument_string().base.base.base,
+            TaggedObject::from_tagged_impl(
+                ReadOnlyRoots::from_isolate(isolate).illegal_argument_string().base.base.base,
             ),
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
     }
     if length == 0 {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string().base.base.base,
-        );
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).empty_string().base.base.base);
     }
     if one_byte {
         let mut answer = DirectHandle::<SeqOneByteString>::new();
-        if !FactoryBase::<Factory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            length as u32,
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        )
-        .internal_To_T_const_85_50569(&raw mut answer)
-        {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
-        }
-        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-        StringBuilderConcatHelper_u8(
-            special.internal_op_deref_const_6bcd5(),
-            SeqOneByteString::GetChars(answer.op_arrow().internal_op_arrow_const_e867b().op_arrow(), no_gc),
-            array.internal_op_deref_const_6bcd5(),
+        assign_return_failure_on_exception_2!(
+            &raw mut answer,
+            FactoryBase::<Factory>::new_raw_one_byte_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                length as u32,
+                AllocationType::Young,
+                AllocationHint::new()
+            ),
+            isolate
+        );
+        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        string_builder_concat_helper(
+            special.deref(),
+            SeqOneByteString::get_chars(answer.arrow().arrow().arrow(), no_gc),
+            array.deref(),
             array_length as u32,
         );
-        Tagged_Object::new_TaggedImpl_1_usize(answer.internal_op_deref_const_6bcd5().base.base)
+        TaggedObject::from_tagged_impl(answer.deref().base.base)
     } else {
         let mut answer = DirectHandle::<SeqTwoByteString>::new();
-        if !FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            length as u32,
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        )
-        .internal_To_T_const_85_50569(&raw mut answer)
-        {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
-        }
-        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-        StringBuilderConcatHelper_u16(
-            special.internal_op_deref_const_6bcd5(),
-            SeqTwoByteString::GetChars(answer.op_arrow().internal_op_arrow_const_e867b().op_arrow(), no_gc),
-            array.internal_op_deref_const_6bcd5(),
+        assign_return_failure_on_exception_2!(
+            &raw mut answer,
+            FactoryBase::<Factory>::new_raw_two_byte_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                length as u32,
+                AllocationType::Young,
+                AllocationHint::new()
+            ),
+            isolate
+        );
+        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        string_builder_concat_helper_u16(
+            special.deref(),
+            SeqTwoByteString::get_chars(answer.arrow().arrow().arrow(), no_gc),
+            array.deref(),
             array_length as u32,
         );
-        Tagged_Object::new_TaggedImpl_1_usize(answer.internal_op_deref_const_6bcd5().base.base)
+        TaggedObject::from_tagged_impl(answer.deref().base.base)
     }
 }
 
 /// Converts a String to JSArray.
 /// For example, "foo" => ["f", "o", "o"].
-pub unsafe fn Runtime_StringToArray(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+pub unsafe fn runtime_string_to_array(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // Converts a String to JSArray.
     // For example, "foo" => ["f", "o", "o"].
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringToArray(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_to_array_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringToArray(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_string_to_array_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut s = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    let limit = NumberToUint32(args.op_index(1));
-    s = String_::Flatten_String__DirectHandle(isolate, s, allocation_type::kYoung);
-    let length = String_::length(s.op_arrow().internal_op_arrow_const_e867b().op_arrow()).min(limit) as i32;
-    let elements = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            length as u32,
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        ),
-    );
+    let mut s = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let limit = number_to_uint32(args.index(1));
+    s = String::flatten_isolate_string_direct_handle(isolate, s, AllocationType::Young);
+    let length = String::length(s.arrow().arrow().arrow()).min(limit) as i32;
+    let elements = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        length as u32,
+        AllocationType::Young,
+        AllocationHint::new(),
+    ));
     let mut elements_are_initialized = false;
-    if String_::IsFlat(s.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-        && String_::IsOneByteRepresentation(s.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-    {
-        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-        let mut content = rt::room!(String__FlatContent);
-        String_::GetFlatContent(
-            &raw mut content,
-            s.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            &raw const no_gc,
-        );
+    if String::is_flat(s.arrow().arrow().arrow()) && String::is_one_byte_representation(s.arrow().arrow().arrow()) {
+        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let mut content = rt::room!(FlatContent);
+        String::get_flat_content(&raw mut content, s.arrow().arrow().arrow(), &raw const no_gc);
         // Use pre-initialized single characters to initialize all the elements.
         // This can be false if the string is sliced from an externalized
         // two-byte string that has only one-byte chars, in that case we will do
-        // a LookupSingleCharacterStringFromCode for each of the characters.
-        if String__FlatContent::IsOneByte(&raw const content) {
-            let chars = String__FlatContent::ToOneByteVector(&raw const content);
-            let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
+        // a lookup_single_character_string_from_code for each of the characters.
+        if FlatContent::is_one_byte(&raw const content) {
+            let chars = FlatContent::to_one_byte_vector(&raw const content);
+            let roots = ReadOnlyRoots::from_isolate(isolate);
             for i in 0..length {
-                let value = <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<String_>(
-                    roots.single_character_string(*chars.op_index(i as usize) as i32),
+                let value = <Tagged<String>>::from_tagged_read_only(
+                    roots.single_character_string(*chars.index(i as usize) as i32),
                 );
                 // The single-character strings are in RO space so it should
                 // be safe to skip the write barriers.
-                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase<FixedArray, Object>,
+                <TaggedArrayBase<FixedArray, Object>>::set_value(
+                    elements.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     i as u32,
-                    Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
-                    SKIP_WRITE_BARRIER,
+                    TaggedObject::from_tagged_impl(value.base.base),
+                    WriteBarrierMode::SKIP_WRITE_BARRIER,
                 );
             }
             elements_are_initialized = true;
@@ -786,111 +771,131 @@ pub unsafe fn __RT_impl_Runtime_StringToArray(args: Arguments<0>, isolate: *mut 
     }
     if !elements_are_initialized {
         for i in 0..length {
-            let str_ = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
-                FactoryBase::<Factory>::internal_LookupSingleCharacterStringFromCode_u16_1a98a(
+            let str_ = DirectHandle::<Object>::from_handle_string(
+                FactoryBase::<Factory>::lookup_single_character_string_from_code(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    String_::Get(s.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i as u32),
+                    String::get(s.arrow().arrow().arrow(), i as u32),
                 ),
             );
-            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase<FixedArray, Object>,
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                elements.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                str_.internal_op_deref_const_1a7e3(),
-                kDefaultMode,
+                str_.deref_object(),
+                DEFAULT_MODE,
             );
         }
     }
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Factory::NewJSArrayWithElements(
+    TaggedObject::from_tagged_impl(
+        Factory::new_js_array_with_elements(
             Isolate::factory(isolate),
-            DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(elements),
-            TERMINAL_FAST_ELEMENTS_KIND,
-            allocation_type::kYoung,
+            DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(elements),
+            ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
+            AllocationType::Young,
         )
-        .internal_op_deref_const_a21ff()
+        .deref()
         .base
         .base,
     )
 }
 
-pub unsafe fn Runtime_StringLessThan(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringLessThan(args, isolate).base.ptr()
+pub unsafe fn runtime_string_less_than(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_less_than_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringLessThan(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_string_less_than_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let x = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    let y = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(1));
-    let result = String_::Compare(isolate, x, y);
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Heap::ToBoolean(Isolate::heap(isolate), ComparisonResultToBool(operation::kLessThan, result)).base.base,
+    let x = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let y = DirectHandle::<String>::from_handle(args.at::<String>(1));
+    let result = String::compare(isolate, x, y);
+    TaggedObject::from_tagged_impl(
+        Heap::to_boolean(Isolate::heap(isolate), comparison_result_to_bool(Operation::LessThan, result)).base.base,
     )
 }
 
-pub unsafe fn Runtime_StringLessThanOrEqual(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringLessThanOrEqual(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringLessThanOrEqual(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let x = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    let y = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(1));
-    let result = String_::Compare(isolate, x, y);
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Heap::ToBoolean(Isolate::heap(isolate), ComparisonResultToBool(operation::kLessThanOrEqual, result)).base.base,
-    )
-}
-
-pub unsafe fn Runtime_StringGreaterThan(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringGreaterThan(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringGreaterThan(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let x = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    let y = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(1));
-    let result = String_::Compare(isolate, x, y);
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Heap::ToBoolean(Isolate::heap(isolate), ComparisonResultToBool(operation::kGreaterThan, result)).base.base,
-    )
-}
-
-pub unsafe fn Runtime_StringGreaterThanOrEqual(
+pub unsafe fn runtime_string_less_than_or_equal(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringGreaterThanOrEqual(args, isolate).base.ptr()
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_less_than_or_equal_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringGreaterThanOrEqual(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_string_less_than_or_equal_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let x = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    let y = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(1));
-    let result = String_::Compare(isolate, x, y);
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Heap::ToBoolean(Isolate::heap(isolate), ComparisonResultToBool(operation::kGreaterThanOrEqual, result))
+    let x = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let y = DirectHandle::<String>::from_handle(args.at::<String>(1));
+    let result = String::compare(isolate, x, y);
+    TaggedObject::from_tagged_impl(
+        Heap::to_boolean(Isolate::heap(isolate), comparison_result_to_bool(Operation::LessThanOrEqual, result))
             .base
             .base,
     )
 }
 
-pub unsafe fn Runtime_StringEqual(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringEqual(args, isolate).base.ptr()
+pub unsafe fn runtime_string_greater_than(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_greater_than_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringEqual(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_string_greater_than_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    let _handle_scope = rt::scoped(HandleScope::new(isolate));
+    let x = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let y = DirectHandle::<String>::from_handle(args.at::<String>(1));
+    let result = String::compare(isolate, x, y);
+    TaggedObject::from_tagged_impl(
+        Heap::to_boolean(Isolate::heap(isolate), comparison_result_to_bool(Operation::GreaterThan, result)).base.base,
+    )
+}
+
+pub unsafe fn runtime_string_greater_than_or_equal(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_greater_than_or_equal_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_string_greater_than_or_equal_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    let _handle_scope = rt::scoped(HandleScope::new(isolate));
+    let x = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let y = DirectHandle::<String>::from_handle(args.at::<String>(1));
+    let result = String::compare(isolate, x, y);
+    TaggedObject::from_tagged_impl(
+        Heap::to_boolean(Isolate::heap(isolate), comparison_result_to_bool(Operation::GreaterThanOrEqual, result))
+            .base
+            .base,
+    )
+}
+
+pub unsafe fn runtime_string_equal(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_equal_impl(args, isolate).base.ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_string_equal_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     // This function can be called from Wasm: optimized Wasm code calls
     // straight to the "StringEqual" builtin, which tail-calls here. So on
@@ -907,96 +912,93 @@ pub unsafe fn __RT_impl_Runtime_StringEqual(args: Arguments<0>, isolate: *mut Is
     //
     // TODO(42203211): Don't create new handles here once direct handles and CSS
     // are enabled by default.
-    let x = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
-        args.at::<String_>(0).internal_op_deref_const_a21ff(),
-        isolate,
-    );
-    let y = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
-        args.at::<String_>(1).internal_op_deref_const_a21ff(),
-        isolate,
-    );
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Heap::ToBoolean(Isolate::heap(isolate), String_::Equals_Isolate_ptr(isolate, x, y)).base.base,
+    let x = DirectHandle::<String>::with_object(args.at::<String>(0).deref(), isolate);
+    let y = DirectHandle::<String>::with_object(args.at::<String>(1).deref(), isolate);
+    TaggedObject::from_tagged_impl(
+        Heap::to_boolean(Isolate::heap(isolate), String::equals_isolate(isolate, x, y)).base.base,
     )
 }
 
-pub unsafe fn Runtime_StringCompare(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringCompare(args, isolate).base.ptr()
+pub unsafe fn runtime_string_compare(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_compare_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringCompare(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_string_compare_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let lhs = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-            args.op_index(0),
-            SourceLocation::CurrentIfDebug(),
-        ),
+    let lhs = DirectHandle::<String>::with_object(
+        cast::<TaggedObject, Tagged<String>, String, Object>(args.index(0)),
         isolate,
     );
-    let rhs = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-            args.op_index(1),
-            SourceLocation::CurrentIfDebug(),
-        ),
+    let rhs = DirectHandle::<String>::with_object(
+        cast::<TaggedObject, Tagged<String>, String, Object>(args.index(1)),
         isolate,
     );
-    let result = String_::Compare(isolate, lhs, rhs);
-    Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(result).base)
+    let result = String::compare(isolate, lhs, rhs);
+    TaggedObject::from_tagged_impl(Smi::from_int(result as i32).base)
 }
 
-pub unsafe fn Runtime_FlattenString(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_FlattenString(args, isolate).base.ptr()
+pub unsafe fn runtime_flatten_string(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_flatten_string_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_FlattenString(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_flatten_string_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let str_ = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    Tagged_Object::new_TaggedImpl_1_usize(
-        String_::Flatten_String__DirectHandle(isolate, str_, allocation_type::kYoung)
-            .internal_op_deref_const_6bcd5()
-            .base
-            .base,
+    let str_ = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    TaggedObject::from_tagged_impl(
+        String::flatten_isolate_string_direct_handle(isolate, str_, AllocationType::Young).deref().base.base,
     )
 }
 
-pub unsafe fn Runtime_StringMaxLength(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringMaxLength(args, isolate).base.ptr()
+pub unsafe fn runtime_string_max_length(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_max_length_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringMaxLength(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(String_::kMaxLength as i32).base)
+pub unsafe fn runtime_string_max_length_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    TaggedObject::from_tagged_impl(Smi::from_int(String::MAX_LENGTH as i32).base)
 }
 
-pub unsafe fn CopyEscapedRaw_replacement_u8_SmallVector_i32_2(
-    dst: *mut u8,
-    src: *const u8,
+pub unsafe fn copy_escaped_raw<Char: Copy>(
+    dst: *mut Char,
+    src: *const Char,
     src_length: i32,
-    indices: *const base_SmallVector_fb147<i32, 2>,
-    no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
-) {
+    indices: *const SmallVector<i32, 2>,
+    no_gc: PerThreadAssertScopeEmpty<false>,
+) where
+    *mut Char: CopyChars<Char> + CopyChars_2,
+{
     let replacement_length: usize = 6;
     let mut prev_index: i32 = -1; // Start at -1 to avoid special-casing the first match.
     let mut dst_index: i32 = 0;
-    for index in rt::values(
-        <base_SmallVector_fb147<i32, 2>>::begin_const(indices),
-        <base_SmallVector_fb147<i32, 2>>::end_const(indices),
-    ) {
+    for index in rt::values(<SmallVector<i32, 2>>::begin_const(indices), <SmallVector<i32, 2>>::end_const(indices)) {
         let slice_start = prev_index.wrapping_add(1);
         let slice_end = index;
         if slice_end > slice_start {
             let slice_length = slice_end.wrapping_sub(slice_start);
-            CopyChars_u8_u8(dst.offset(dst_index as isize), src.offset(slice_start as isize), slice_length as usize);
+            <*mut Char as CopyChars<Char>>::copy_chars(
+                dst.offset(dst_index as isize),
+                src.offset(slice_start as isize),
+                slice_length as usize,
+            );
             dst_index = dst_index.wrapping_add(slice_length);
         }
-        CopyChars_i8_u8(
+        <*mut Char as CopyChars_2>::copy_chars(
             dst.offset(dst_index as isize),
-            __RT_impl_Runtime_StringEscapeQuotes_replacement.p() as *const i8,
+            RUNTIME_STRING_ESCAPE_QUOTES_IMPL_REPLACEMENT.p() as *const i8,
             replacement_length,
         );
         dst_index = dst_index.wrapping_add(replacement_length as i32);
@@ -1004,7 +1006,7 @@ pub unsafe fn CopyEscapedRaw_replacement_u8_SmallVector_i32_2(
     }
     if prev_index < src_length.wrapping_sub(1) {
         let remaining_length = src_length.wrapping_sub(prev_index).wrapping_sub(1);
-        CopyChars_u8_u8(
+        <*mut Char as CopyChars<Char>>::copy_chars(
             dst.offset(dst_index as isize),
             src.offset(prev_index as isize).add(1),
             remaining_length as usize,
@@ -1012,202 +1014,146 @@ pub unsafe fn CopyEscapedRaw_replacement_u8_SmallVector_i32_2(
     }
 }
 
-pub unsafe fn CopyEscapedRaw_replacement_u16_382b(
-    dst: *mut u16,
-    src: *const u16,
-    src_length: i32,
-    indices: *const base_SmallVector_fb147<i32, 2>,
-    no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
-) {
-    let replacement_length: usize = 6;
-    let mut prev_index: i32 = -1; // Start at -1 to avoid special-casing the first match.
-    let mut dst_index: i32 = 0;
-    for index in rt::values(
-        <base_SmallVector_fb147<i32, 2>>::begin_const(indices),
-        <base_SmallVector_fb147<i32, 2>>::end_const(indices),
-    ) {
-        let slice_start = prev_index.wrapping_add(1);
-        let slice_end = index;
-        if slice_end > slice_start {
-            let slice_length = slice_end.wrapping_sub(slice_start);
-            CopyChars_u16_u16(dst.offset(dst_index as isize), src.offset(slice_start as isize), slice_length as usize);
-            dst_index = dst_index.wrapping_add(slice_length);
-        }
-        CopyChars_i8_u16(
-            dst.offset(dst_index as isize),
-            __RT_impl_Runtime_StringEscapeQuotes_replacement.p() as *const i8,
-            replacement_length,
-        );
-        dst_index = dst_index.wrapping_add(replacement_length as i32);
-        prev_index = index;
-    }
-    if prev_index < src_length.wrapping_sub(1) {
-        let remaining_length = src_length.wrapping_sub(prev_index).wrapping_sub(1);
-        CopyChars_u16_u16(
-            dst.offset(dst_index as isize),
-            src.offset(prev_index as isize).add(1),
-            remaining_length as usize,
-        );
-    }
-}
-
-pub unsafe fn Runtime_StringEscapeQuotes(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringEscapeQuotes(args, isolate).base.ptr()
+pub unsafe fn runtime_string_escape_quotes(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_escape_quotes_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringEscapeQuotes(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_string_escape_quotes_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut string = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
+    let mut string = DirectHandle::<String>::from_handle(args.at::<String>(0));
     // Equivalent to global replacement `string.replace(/"/g, "&quot")`, but this
     // does not modify any global state (e.g. the regexp match info).
 
-    let string_length = String_::length(string.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32;
-    let quotes = DirectHandle::<String_>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_LookupSingleCharacterStringFromCode_u16_1a98a(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            b'"' as u16,
-        ),
-    );
-    string = String_::Flatten_String__DirectHandle(isolate, string, allocation_type::kYoung);
-    let mut quote_index = String_::IndexOf(isolate, string, quotes, 0);
+    let string_length = String::length(string.arrow().arrow().arrow()) as i32;
+    let quotes = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::lookup_single_character_string_from_code(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        b'"' as u16,
+    ));
+    string = String::flatten_isolate_string_direct_handle(isolate, string, AllocationType::Young);
+    let mut quote_index = String::index_of_string(isolate, string, quotes, 0);
     // No quotes, nothing to do.
     if quote_index == -1 {
-        return Tagged_Object::new_TaggedImpl_1_usize(string.internal_op_deref_const_6bcd5().base.base);
+        return TaggedObject::from_tagged_impl(string.deref().base.base);
     }
     // Find all quotes.
-    rt::local!(indices, base_SmallVector_fb147<i32, 2>);
-    <base_SmallVector_fb147<i32, 2>>::base_ctor_T_T_d881b::<{ base_kInlineSize_be768 }>(
-        indices,
-        initializer_list::<i32> { __begin_: &[quote_index] as *const [i32; 1] as *const i32, __size_: 1 },
-        rt::zeroed!(allocator<i32>),
-    );
-    let _indices = rt::guard(indices);
+    rt::object!(SmallVector<i32, 2>, indices = <SmallVector<i32, 2>>::construct_with_init::<{ INLINE_SIZE_2 }>(initializer_list::<i32> { __begin: &[quote_index] as *const [i32; 1] as *const i32, __size: 1 }, rt::zeroed!(allocator<i32>)));
     while quote_index.wrapping_add(1) < string_length {
-        quote_index = String_::IndexOf(isolate, string, quotes, quote_index.wrapping_add(1) as u32);
+        quote_index = String::index_of_string(isolate, string, quotes, quote_index.wrapping_add(1) as u32);
         if quote_index == -1 {
             break;
         }
-        <base_SmallVector_fb147<i32, 2>>::base_emplace_back_T_219_b70d1(indices, &raw mut quote_index);
+        <SmallVector<i32, 2>>::emplace_back(indices, &raw mut quote_index);
     }
     // original '"'
     let replace_length_factor: usize = 5;
     let result_length = (string_length as usize)
-        .wrapping_add(<base_SmallVector_fb147<i32, 2>>::size(indices) as u32 as usize * replace_length_factor)
+        .wrapping_add(<SmallVector<i32, 2>>::size(indices) as u32 as usize * replace_length_factor)
         as u32;
-    let is_one_byte = String_::IsOneByteRepresentationUnderneath(string.internal_op_deref_const_6bcd5());
-    let mut result = DirectHandle::<String_>::new();
+    let is_one_byte = String::is_one_byte_representation_underneath(string.deref());
+    let mut result = DirectHandle::<String>::new();
     if is_one_byte {
-        if !FactoryBase::<Factory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
+        if !FactoryBase::<Factory>::new_raw_one_byte_string(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             result_length,
-            allocation_type::kYoung,
+            AllocationType::Young,
             AllocationHint::new(),
         )
-        .internal_To_T_const_85_94851::<String_>(&raw mut result)
+        .to_direct_handle_2::<String>(&raw mut result)
         {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-            );
+            return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
-    } else if !FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
+    } else if !FactoryBase::<Factory>::new_raw_two_byte_string(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         result_length,
-        allocation_type::kYoung,
+        AllocationType::Young,
         AllocationHint::new(),
     )
-    .internal_To_T_const_85_94851::<String_>(&raw mut result)
+    .to_direct_handle_2::<String>(&raw mut result)
     {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
-        );
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-    let mut flat_string = rt::room!(String__FlatContent);
-    String_::GetFlatContent(
-        &raw mut flat_string,
-        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        &raw const no_gc,
-    );
+    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let mut flat_string = rt::room!(FlatContent);
+    String::get_flat_content(&raw mut flat_string, string.arrow().arrow().arrow(), &raw const no_gc);
     if is_one_byte {
-        let string_vec = String__FlatContent::ToOneByteVector(&raw const flat_string);
-        let dst = SeqOneByteString::GetChars(
-            internal_Cast_T_SourceLocation_520_cef79::<String_, SeqOneByteString>(
-                result,
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow()
-            .internal_op_arrow_const_e867b()
-            .op_arrow(),
+        let string_vec = FlatContent::to_one_byte_vector(&raw const flat_string);
+        let dst = SeqOneByteString::get_chars(
+            cast::<DirectHandle<String>, DirectHandle<SeqOneByteString>, SeqOneByteString, String>(result)
+                .arrow()
+                .arrow()
+                .arrow(),
             no_gc,
         );
-        CopyEscapedRaw_replacement_u8_SmallVector_i32_2(dst, string_vec.data(), string_vec.length(), indices, no_gc);
+        copy_escaped_raw::<u8>(dst, string_vec.data(), string_vec.length(), indices, no_gc);
     } else {
-        let string_vec = String__FlatContent::ToUC16Vector(&raw const flat_string);
-        let dst = SeqTwoByteString::GetChars(
-            internal_Cast_T_SourceLocation_520_cef79::<String_, SeqTwoByteString>(
-                result,
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow()
-            .internal_op_arrow_const_e867b()
-            .op_arrow(),
+        let string_vec = FlatContent::to_uc16_vector(&raw const flat_string);
+        let dst = SeqTwoByteString::get_chars(
+            cast::<DirectHandle<String>, DirectHandle<SeqTwoByteString>, SeqTwoByteString, String>(result)
+                .arrow()
+                .arrow()
+                .arrow(),
             no_gc,
         );
-        CopyEscapedRaw_replacement_u16_382b(dst, string_vec.data(), string_vec.length(), indices, no_gc);
+        copy_escaped_raw::<u16>(dst, string_vec.data(), string_vec.length(), indices, no_gc);
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
+    TaggedObject::from_tagged_impl(result.deref().base.base)
 }
 
-pub static __RT_impl_Runtime_StringEscapeQuotes_replacement: rt::Const<[i8; 7]> = rt::Const::new(rt::chars(b"&quot;"));
+pub static RUNTIME_STRING_ESCAPE_QUOTES_IMPL_REPLACEMENT: rt::Const<[i8; 7]> = rt::Const::new(rt::chars(b"&quot;"));
 
-pub unsafe fn Runtime_StringIsWellFormed(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringIsWellFormed(args, isolate).base.ptr()
+pub unsafe fn runtime_string_is_well_formed(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_is_well_formed_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringIsWellFormed(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_string_is_well_formed_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let string = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    Tagged_Object::new_TaggedImpl_1_usize(
-        Heap::ToBoolean(Isolate::heap(isolate), String_::IsWellFormedUnicode(isolate, string)).base.base,
+    let string = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    TaggedObject::from_tagged_impl(
+        Heap::to_boolean(Isolate::heap(isolate), String::is_well_formed_unicode(isolate, string)).base.base,
     )
 }
 
-pub unsafe fn Runtime_StringToWellFormed(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_StringToWellFormed(args, isolate).base.ptr()
+pub unsafe fn runtime_string_to_well_formed(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_string_to_well_formed_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_StringToWellFormed(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_string_to_well_formed_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let source = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
-    if String_::IsWellFormedUnicode(isolate, source) {
-        return Tagged_Object::new_TaggedImpl_1_usize(source.internal_op_deref_const_6bcd5().base.base);
+    let source = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    if String::is_well_formed_unicode(isolate, source) {
+        return TaggedObject::from_tagged_impl(source.deref().base.base);
     }
-    // String::IsWellFormedUnicode would have returned true above otherwise.
-    let length = String_::length(source.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32;
-    let dest = DirectHandle::<SeqTwoByteString>::internal_new_T_674_f08ef(
-        FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
+    // String::is_well_formed_unicode would have returned true above otherwise.
+    let length = String::length(source.arrow().arrow().arrow()) as i32;
+    let dest = DirectHandle::<SeqTwoByteString>::from_handle(
+        FactoryBase::<Factory>::new_raw_two_byte_string(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             length as u32,
-            allocation_type::kYoung,
+            AllocationType::Young,
             AllocationHint::new(),
         )
-        .ToHandleChecked(),
+        .to_handle_checked(),
     );
-    let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-    let mut source_contents = rt::room!(String__FlatContent);
-    String_::GetFlatContent(
-        &raw mut source_contents,
-        source.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-        &raw const no_gc,
-    );
-    let source_data = String__FlatContent::ToUC16Vector(&raw const source_contents).begin();
-    let dest_data = SeqTwoByteString::GetChars(dest.op_arrow().internal_op_arrow_const_e867b().op_arrow(), no_gc);
-    Utf16::ReplaceUnpairedSurrogates(source_data, dest_data, length as usize);
-    Tagged_Object::new_TaggedImpl_1_usize(dest.internal_op_deref_const_6bcd5().base.base)
+    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let mut source_contents = rt::room!(FlatContent);
+    String::get_flat_content(&raw mut source_contents, source.arrow().arrow().arrow(), &raw const no_gc);
+    let source_data = FlatContent::to_uc16_vector(&raw const source_contents).begin();
+    let dest_data = SeqTwoByteString::get_chars(dest.arrow().arrow().arrow(), no_gc);
+    Utf16::replace_unpaired_surrogates(source_data, dest_data, length as usize);
+    TaggedObject::from_tagged_impl(dest.deref().base.base)
 }

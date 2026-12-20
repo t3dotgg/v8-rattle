@@ -8,54 +8,18 @@ use crate::src::objects::js_collection_iterator::OrderedHashTableIterator;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet};
-use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::tagged::TaggedObject;
 use crate::src::objects::tagged_field::TaggedMember;
-
-impl JSCollection {
-    // Include the non-inl header before the rest of the headers.
-
-    // Has to be the last include (doesn't have include guards):
-
-    /// The backing hash table.
-    #[inline]
-    pub unsafe fn table(this: *const Self) -> Tagged_Object { (*this).table_.internal_load_const_8fdac() }
-
-    #[inline]
-    pub unsafe fn set_table(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        <TaggedMember<Object>>::store_Tagged_Object(
-            &raw mut (*this).table_,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
-    }
-}
-
-impl JSWeakCollection {
-    /// The backing hash table mapping keys to values.
-    #[inline]
-    pub unsafe fn table(this: *const Self) -> Tagged_Object { (*this).table_.internal_load_const_8fdac() }
-
-    #[inline]
-    pub unsafe fn set_table(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        <TaggedMember<Object>>::store_Tagged_Object(
-            &raw mut (*this).table_,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCollection {
     pub base: JSObject,
-    pub table_: TaggedMember<Object>,
+    pub table: TaggedMember<Object>,
 }
 
 impl JSCollection {
-    pub const kAddFunctionDescriptorIndex: i32 = 3;
+    pub const ADD_FUNCTION_DESCRIPTOR_INDEX: i32 = 3;
 }
 
 #[repr(C)]
@@ -86,11 +50,11 @@ pub struct JSMapIterator {
 #[derive(Clone, Copy)]
 pub struct JSWeakCollection {
     pub base: JSObject,
-    pub table_: TaggedMember<Object>,
+    pub table: TaggedMember<Object>,
 }
 
 impl JSWeakCollection {
-    pub const kHeaderSize: i32 = size_of::<Self>() as i32;
+    pub const HEADER_SIZE: i32 = size_of::<Self>() as i32;
 }
 
 #[repr(C)]
@@ -133,4 +97,30 @@ pub struct JSSetKeyValueIterator {
 #[derive(Clone, Copy)]
 pub struct JSSetValueIterator {
     pub base: JSSetIterator,
+}
+
+impl JSCollection {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// The backing hash table.
+    #[inline]
+    pub unsafe fn table(this: *const Self) -> TaggedObject { (*this).table.load_object() }
+
+    #[inline]
+    pub unsafe fn set_table(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
+        <TaggedMember<Object>>::store_object(&raw mut (*this).table, &raw mut (*this).base.base.base, value, mode);
+    }
+}
+
+impl JSWeakCollection {
+    /// The backing hash table mapping keys to values.
+    #[inline]
+    pub unsafe fn table(this: *const Self) -> TaggedObject { (*this).table.load_object() }
+
+    #[inline]
+    pub unsafe fn set_table(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
+        <TaggedMember<Object>>::store_object(&raw mut (*this).table, &raw mut (*this).base.base.base, value, mode);
+    }
 }

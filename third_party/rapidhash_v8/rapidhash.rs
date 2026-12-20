@@ -34,7 +34,7 @@
 //
 // From third_party/rapidhash-v8/rapidhash.h
 
-use crate::lib::__utility::pair::pair;
+use crate::lib::utility::pair;
 
 /// Chromium has some local modifications to upstream rapidhash,
 /// mostly around the concept of HashReaders (including slightly
@@ -93,18 +93,18 @@ impl PlainHashReader {
     /// the reader produces 64 bits, it needs to move its input 128 bits
     /// ahead. This is used when e.g. a reader converts from UTF-16 to ASCII,
     /// by removing zeros. The input length must divide the compression factor.
-    pub const kCompressionFactor: u32 = 1;
+    pub const COMPRESSION_FACTOR: u32 = 1;
 
-    /// This is the opposite of kExpansionFactor. It does not make sense to have
-    /// both kCompressionFactor and kExpansionFactor different from 1.
+    /// This is the opposite of EXPANSION_FACTOR. It does not make sense to have
+    /// both COMPRESSION_FACTOR and EXPANSION_FACTOR different from 1.
     /// The output length must divide the expansion factor.
-    pub const kExpansionFactor: u32 = 1;
+    pub const EXPANSION_FACTOR: u32 = 1;
 
     /// Read 64 little-endian bits from the input, taking into account
     /// the expansion/compression if relevant. Unaligned reads must be
     /// supported.
     #[inline]
-    pub unsafe fn Read64(p: *const u8) -> usize {
+    pub unsafe fn read64(p: *const u8) -> usize {
         let v: usize = (p as *const usize).read_unaligned();
         v
     }
@@ -113,7 +113,7 @@ impl PlainHashReader {
     /// this must return uint64_t, _not_ uint32_t, as the hasher assumes
     /// it can freely shift such numbers up and down.
     #[inline]
-    pub unsafe fn Read32(p: *const u8) -> usize {
+    pub unsafe fn read32(p: *const u8) -> usize {
         let v: u32 = (p as *const u32).read_unaligned();
         v as usize
     }
@@ -125,10 +125,10 @@ impl PlainHashReader {
     ///
     /// This is only used in the case where we hash a string of exactly
     /// 1, 2 or 3 bytes; if the hash is e.g. 7 bytes, two overlapping 32-bit
-    /// reads will be done instead. Note that if you have kCompressionFactor == 2,
+    /// reads will be done instead. Note that if you have COMPRESSION_FACTOR == 2,
     /// this means that this will only ever be called with k = 2.
     #[inline]
-    pub unsafe fn ReadSmall(p: *const u8, k: usize) -> usize {
+    pub unsafe fn read_small(p: *const u8, k: usize) -> usize {
         ((*p.add(0) as usize) << 56) | ((*p.add(k >> 1) as usize) << 32) | *p.add(k.wrapping_sub(1)) as usize
     }
 }
@@ -142,10 +142,10 @@ impl PlainHashReader {
 ///
 /// Calculates 128-bit C = *A * *B.
 #[inline]
-pub unsafe fn rapid_mul128(A: usize, B: usize) -> pair<usize, usize> {
-    let mut r = A as u128;
-    r = r.wrapping_mul(B as u128);
-    pair::<usize, usize>::__Cr_new_T_T_155_a811d(r as usize, (r >> 64) as usize)
+pub unsafe fn rapid_mul128(a: usize, b: usize) -> pair<usize, usize> {
+    let mut r = a as u128;
+    r = r.wrapping_mul(b as u128);
+    pair::with_u1(r as usize, (r >> 64) as usize)
 }
 
 /// Multiply and xor mix function.
@@ -156,7 +156,7 @@ pub unsafe fn rapid_mul128(A: usize, B: usize) -> pair<usize, usize> {
 /// Calculates 128-bit C = A * B.
 /// Returns 64-bit xor between high and low 64 bits of C.
 #[inline]
-pub unsafe fn rapid_mix(mut A: usize, mut B: usize) -> usize {
-    pair { first: A, second: B } = rapid_mul128(A, B);
-    A ^ B
+pub unsafe fn rapid_mix(mut a: usize, mut b: usize) -> usize {
+    pair { first: a, second: b } = rapid_mul128(a, b);
+    a ^ b
 }

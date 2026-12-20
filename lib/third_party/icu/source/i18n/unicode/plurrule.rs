@@ -165,19 +165,19 @@ use crate::opaque::{RuleChain, StandardPluralRanges};
 #[derive(Clone, Copy)]
 pub struct PluralRules {
     pub base: UObject,
-    pub mRules: *mut RuleChain,
-    pub mStandardPluralRanges: *mut StandardPluralRanges,
+    pub m_rules: *mut RuleChain,
+    pub m_standard_plural_ranges: *mut StandardPluralRanges,
     /// *
     /// An internal status variable used to indicate that the object is in an 'invalid' state.
     /// Used by copy constructor, the assignment operator and the clone method.
-    pub mInternalStatus: UErrorCode,
+    pub m_internal_status: UErrorCode,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PluralRules_vtable {
+pub struct PluralRulesVtable {
     pub destroy: unsafe extern "C" fn(*mut PluralRules),
     pub delete: unsafe extern "C" fn(*mut PluralRules),
-    pub getDynamicClassID: unsafe extern "C" fn(*const PluralRules) -> *mut rt::c_void,
-    pub op_eq: unsafe extern "C" fn(*const PluralRules, *const PluralRules) -> bool,
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const PluralRules) -> *mut rt::c_void,
+    pub eq: unsafe extern "C" fn(*const PluralRules, *const PluralRules) -> bool,
 }

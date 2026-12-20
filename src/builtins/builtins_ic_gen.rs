@@ -5,721 +5,503 @@
 // From src/builtins/builtins-ic-gen.cc
 
 use crate::src::builtins::builtins::Generate;
-use crate::src::common::globals::{context_mode, typeof_mode};
+use crate::src::common::globals::{ContextMode, TypeofMode};
 use crate::src::compiler::code_assembler::CodeAssemblerState;
-use crate::src::ic::accessor_assembler::{
-    AccessorAssembler, accessor_assembler_field_kind, accessor_assembler_field_location,
-};
+use crate::src::ic::accessor_assembler::{AccessorAssembler, FieldKind, FieldLocation};
 
-pub const kNotSpecifiedFieldIndex: i32 = AccessorAssembler::kNotSpecifiedFieldIndex;
+pub const NOT_SPECIFIED_FIELD_INDEX: i32 = AccessorAssembler::NOT_SPECIFIED_FIELD_INDEX;
 
 impl Generate {
     pub unsafe fn LoadIC(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadIC(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic(assembler);
     }
 
     pub unsafe fn LoadIC_Megamorphic(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadIC_Megamorphic(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_megamorphic(assembler);
     }
 
     pub unsafe fn LoadIC_Noninlined(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadIC_Noninlined(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_noninlined(assembler);
     }
 
     pub unsafe fn LoadIC_NoFeedback(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadIC_NoFeedback(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_no_feedback(assembler);
     }
 
     pub unsafe fn LoadICTrampoline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICTrampoline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_trampoline(assembler);
     }
 
     pub unsafe fn LoadICUninitializedBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICUninitializedBaseline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_uninitialized_baseline(assembler);
     }
 
     pub unsafe fn LoadICInObjectNonDoubleFieldBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICFieldBaseline(
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_field_baseline(
             assembler,
-            accessor_assembler_field_location::kInObject,
-            accessor_assembler_field_kind::kNonDouble,
-            kNotSpecifiedFieldIndex,
+            FieldLocation::InObject,
+            FieldKind::NonDouble,
+            NOT_SPECIFIED_FIELD_INDEX,
         );
     }
 
     pub unsafe fn LoadICOutOfObjectNonDoubleFieldBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICFieldBaseline(
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_field_baseline(
             assembler,
-            accessor_assembler_field_location::kOutOfObject,
-            accessor_assembler_field_kind::kNonDouble,
-            kNotSpecifiedFieldIndex,
+            FieldLocation::OutOfObject,
+            FieldKind::NonDouble,
+            NOT_SPECIFIED_FIELD_INDEX,
         );
     }
 
     pub unsafe fn LoadICDoubleFieldBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICFieldBaseline(
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_field_baseline(
             assembler,
-            accessor_assembler_field_location::kNotSpecified,
-            accessor_assembler_field_kind::kDouble,
-            kNotSpecifiedFieldIndex,
+            FieldLocation::NotSpecified,
+            FieldKind::Double,
+            NOT_SPECIFIED_FIELD_INDEX,
         );
     }
 
     pub unsafe fn LoadICInObjectNonDoubleField0Baseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICFieldBaseline(
-            assembler,
-            accessor_assembler_field_location::kInObject,
-            accessor_assembler_field_kind::kNonDouble,
-            0,
-        );
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_field_baseline(assembler, FieldLocation::InObject, FieldKind::NonDouble, 0);
     }
 
     pub unsafe fn LoadICInObjectNonDoubleField1Baseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICFieldBaseline(
-            assembler,
-            accessor_assembler_field_location::kInObject,
-            accessor_assembler_field_kind::kNonDouble,
-            1,
-        );
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_field_baseline(assembler, FieldLocation::InObject, FieldKind::NonDouble, 1);
     }
 
     pub unsafe fn LoadICInObjectNonDoubleField2Baseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICFieldBaseline(
-            assembler,
-            accessor_assembler_field_location::kInObject,
-            accessor_assembler_field_kind::kNonDouble,
-            2,
-        );
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_field_baseline(assembler, FieldLocation::InObject, FieldKind::NonDouble, 2);
     }
 
     pub unsafe fn LoadICInObjectNonDoubleField3Baseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICFieldBaseline(
-            assembler,
-            accessor_assembler_field_location::kInObject,
-            accessor_assembler_field_kind::kNonDouble,
-            3,
-        );
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_field_baseline(assembler, FieldLocation::InObject, FieldKind::NonDouble, 3);
     }
 
     pub unsafe fn LoadICInObjectNonDoubleField4Baseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICFieldBaseline(
-            assembler,
-            accessor_assembler_field_location::kInObject,
-            accessor_assembler_field_kind::kNonDouble,
-            4,
-        );
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_field_baseline(assembler, FieldLocation::InObject, FieldKind::NonDouble, 4);
     }
 
     pub unsafe fn LoadICInObjectNonDoubleField5Baseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICFieldBaseline(
-            assembler,
-            accessor_assembler_field_location::kInObject,
-            accessor_assembler_field_kind::kNonDouble,
-            5,
-        );
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_field_baseline(assembler, FieldLocation::InObject, FieldKind::NonDouble, 5);
     }
 
     pub unsafe fn LoadICInObjectNonDoubleField6Baseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICFieldBaseline(
-            assembler,
-            accessor_assembler_field_location::kInObject,
-            accessor_assembler_field_kind::kNonDouble,
-            6,
-        );
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_field_baseline(assembler, FieldLocation::InObject, FieldKind::NonDouble, 6);
     }
 
     pub unsafe fn LoadICInObjectNonDoubleField7Baseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICFieldBaseline(
-            assembler,
-            accessor_assembler_field_location::kInObject,
-            accessor_assembler_field_kind::kNonDouble,
-            7,
-        );
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_field_baseline(assembler, FieldLocation::InObject, FieldKind::NonDouble, 7);
     }
 
     pub unsafe fn LoadICOutOfObjectNonDoubleField0Baseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICFieldBaseline(
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_field_baseline(
             assembler,
-            accessor_assembler_field_location::kOutOfObject,
-            accessor_assembler_field_kind::kNonDouble,
+            FieldLocation::OutOfObject,
+            FieldKind::NonDouble,
             0,
         );
     }
 
     pub unsafe fn LoadICOutOfObjectNonDoubleField1Baseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICFieldBaseline(
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_field_baseline(
             assembler,
-            accessor_assembler_field_location::kOutOfObject,
-            accessor_assembler_field_kind::kNonDouble,
+            FieldLocation::OutOfObject,
+            FieldKind::NonDouble,
             1,
         );
     }
 
     pub unsafe fn LoadICOutOfObjectNonDoubleField2Baseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICFieldBaseline(
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_field_baseline(
             assembler,
-            accessor_assembler_field_location::kOutOfObject,
-            accessor_assembler_field_kind::kNonDouble,
+            FieldLocation::OutOfObject,
+            FieldKind::NonDouble,
             2,
         );
     }
 
     pub unsafe fn LoadICOutOfObjectNonDoubleField3Baseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICFieldBaseline(
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_field_baseline(
             assembler,
-            accessor_assembler_field_location::kOutOfObject,
-            accessor_assembler_field_kind::kNonDouble,
+            FieldLocation::OutOfObject,
+            FieldKind::NonDouble,
             3,
         );
     }
 
     pub unsafe fn LoadICConstantFromPrototypeBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICConstantFromPrototypeBaseline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_constant_from_prototype_baseline(assembler);
     }
 
     pub unsafe fn LoadICStringLengthBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICStringLengthBaseline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_string_length_baseline(assembler);
     }
 
     pub unsafe fn LoadICGenericBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICGenericBaseline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_generic_baseline(assembler);
     }
 
     pub unsafe fn LoadICTrampoline_Megamorphic(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadICTrampoline_Megamorphic(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_ic_trampoline_megamorphic(assembler);
     }
 
     pub unsafe fn LoadSuperIC(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadSuperIC(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_super_ic(assembler);
     }
 
     pub unsafe fn LoadSuperICBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadSuperICBaseline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_super_ic_baseline(assembler);
     }
 
     pub unsafe fn KeyedLoadIC(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateKeyedLoadIC(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_keyed_load_ic(assembler);
     }
 
     pub unsafe fn EnumeratedKeyedLoadIC(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateEnumeratedKeyedLoadIC(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_enumerated_keyed_load_ic(assembler);
     }
 
     pub unsafe fn EnumeratedKeyedLoadICBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateEnumeratedKeyedLoadICBaseline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_enumerated_keyed_load_ic_baseline(assembler);
     }
 
     pub unsafe fn KeyedLoadIC_Megamorphic(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateKeyedLoadIC_Megamorphic(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_keyed_load_ic_megamorphic(assembler);
     }
 
     pub unsafe fn KeyedLoadIC_PolymorphicName(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateKeyedLoadIC_PolymorphicName(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_keyed_load_ic_polymorphic_name(assembler);
     }
 
     pub unsafe fn KeyedLoadICTrampoline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateKeyedLoadICTrampoline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_keyed_load_ic_trampoline(assembler);
     }
 
     pub unsafe fn KeyedLoadICBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateKeyedLoadICBaseline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_keyed_load_ic_baseline(assembler);
     }
 
     pub unsafe fn KeyedLoadICTrampoline_Megamorphic(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateKeyedLoadICTrampoline_Megamorphic(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_keyed_load_ic_trampoline_megamorphic(assembler);
     }
 
     pub unsafe fn LoadGlobalIC_NoFeedback(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadGlobalIC_NoFeedback(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_global_ic_no_feedback(assembler);
     }
 
     pub unsafe fn StoreGlobalIC(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateStoreGlobalIC(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_store_global_ic(assembler);
     }
 
     pub unsafe fn StoreGlobalICTrampoline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateStoreGlobalICTrampoline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_store_global_ic_trampoline(assembler);
     }
 
     pub unsafe fn StoreGlobalICBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateStoreGlobalICBaseline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_store_global_ic_baseline(assembler);
     }
 
     pub unsafe fn StoreIC(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateStoreIC(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_store_ic(assembler);
     }
 
     pub unsafe fn StoreIC_Megamorphic(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateStoreIC_Megamorphic(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_store_ic_megamorphic(assembler);
     }
 
     pub unsafe fn StoreICTrampoline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateStoreICTrampoline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_store_ic_trampoline(assembler);
     }
 
     pub unsafe fn StoreICTrampoline_Megamorphic(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateStoreICTrampoline_Megamorphic(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_store_ic_trampoline_megamorphic(assembler);
     }
 
     pub unsafe fn StoreICBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateStoreICBaseline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_store_ic_baseline(assembler);
     }
 
     pub unsafe fn DefineNamedOwnIC(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateDefineNamedOwnIC(assembler, false);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_define_named_own_ic(assembler, false);
     }
 
     pub unsafe fn DefineNamedOwnICTrampoline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateDefineNamedOwnICTrampoline(assembler, false);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_define_named_own_ic_trampoline(assembler, false);
     }
 
     pub unsafe fn DefineNamedOwnICBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateDefineNamedOwnICBaseline(assembler, false);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_define_named_own_ic_baseline(assembler, false);
     }
 
     pub unsafe fn DefineNamedOwnInLiteralIC(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateDefineNamedOwnIC(assembler, true);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_define_named_own_ic(assembler, true);
     }
 
     pub unsafe fn DefineNamedOwnInLiteralICTrampoline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateDefineNamedOwnICTrampoline(assembler, true);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_define_named_own_ic_trampoline(assembler, true);
     }
 
     pub unsafe fn DefineNamedOwnInLiteralICBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateDefineNamedOwnICBaseline(assembler, true);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_define_named_own_ic_baseline(assembler, true);
     }
 
     pub unsafe fn KeyedStoreIC(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateKeyedStoreIC(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_keyed_store_ic(assembler);
     }
 
     pub unsafe fn KeyedStoreICTrampoline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateKeyedStoreICTrampoline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_keyed_store_ic_trampoline(assembler);
     }
 
     pub unsafe fn KeyedStoreICTrampoline_Megamorphic(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateKeyedStoreICTrampoline_Megamorphic(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_keyed_store_ic_trampoline_megamorphic(assembler);
     }
 
     pub unsafe fn KeyedStoreICBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateKeyedStoreICBaseline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_keyed_store_ic_baseline(assembler);
     }
 
     pub unsafe fn DefineKeyedOwnIC(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateDefineKeyedOwnIC(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_define_keyed_own_ic(assembler);
     }
 
     pub unsafe fn DefineKeyedOwnICTrampoline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateDefineKeyedOwnICTrampoline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_define_keyed_own_ic_trampoline(assembler);
     }
 
     pub unsafe fn DefineKeyedOwnICBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateDefineKeyedOwnICBaseline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_define_keyed_own_ic_baseline(assembler);
     }
 
     pub unsafe fn StoreInArrayLiteralIC(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateStoreInArrayLiteralIC(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_store_in_array_literal_ic(assembler);
     }
 
     pub unsafe fn StoreInArrayLiteralICBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateStoreInArrayLiteralICBaseline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_store_in_array_literal_ic_baseline(assembler);
     }
 
     pub unsafe fn CloneObjectIC(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateCloneObjectIC(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_clone_object_ic(assembler);
     }
 
     pub unsafe fn CloneObjectICBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateCloneObjectICBaseline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_clone_object_ic_baseline(assembler);
     }
 
     pub unsafe fn CloneObjectIC_Slow(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateCloneObjectIC_Slow(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_clone_object_ic_slow(assembler);
     }
 
     pub unsafe fn KeyedHasIC(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateKeyedHasIC(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_keyed_has_ic(assembler);
     }
 
     pub unsafe fn KeyedHasICBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateKeyedHasICBaseline(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_keyed_has_ic_baseline(assembler);
     }
 
     pub unsafe fn KeyedHasIC_Megamorphic(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateKeyedHasIC_Megamorphic(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_keyed_has_ic_megamorphic(assembler);
     }
 
     pub unsafe fn KeyedHasIC_PolymorphicName(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateKeyedHasIC_PolymorphicName(assembler);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_keyed_has_ic_polymorphic_name(assembler);
     }
 
     pub unsafe fn LoadGlobalIC(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadGlobalIC(assembler, typeof_mode::kNotInside);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_global_ic(assembler, TypeofMode::NotInside);
     }
 
     pub unsafe fn LoadGlobalICInsideTypeof(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadGlobalIC(assembler, typeof_mode::kInside);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_global_ic(assembler, TypeofMode::Inside);
     }
 
     pub unsafe fn LoadGlobalICTrampoline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadGlobalICTrampoline(assembler, typeof_mode::kNotInside);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_global_ic_trampoline(assembler, TypeofMode::NotInside);
     }
 
     pub unsafe fn LoadGlobalICInsideTypeofTrampoline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadGlobalICTrampoline(assembler, typeof_mode::kInside);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_global_ic_trampoline(assembler, TypeofMode::Inside);
     }
 
     pub unsafe fn LoadGlobalICBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadGlobalICBaseline(assembler, typeof_mode::kNotInside);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_global_ic_baseline(assembler, TypeofMode::NotInside);
     }
 
     pub unsafe fn LoadGlobalICInsideTypeofBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLoadGlobalICBaseline(assembler, typeof_mode::kInside);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_load_global_ic_baseline(assembler, TypeofMode::Inside);
     }
 
     pub unsafe fn LookupGlobalIC(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLookupGlobalIC(assembler, typeof_mode::kNotInside);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_lookup_global_ic(assembler, TypeofMode::NotInside);
     }
 
     pub unsafe fn LookupGlobalICTrampoline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLookupGlobalICTrampoline(assembler, typeof_mode::kNotInside);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_lookup_global_ic_trampoline(assembler, TypeofMode::NotInside);
     }
 
     pub unsafe fn LookupGlobalICBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLookupGlobalICBaseline(assembler, typeof_mode::kNotInside);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_lookup_global_ic_baseline(assembler, TypeofMode::NotInside);
     }
 
     pub unsafe fn LookupGlobalICInsideTypeof(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLookupGlobalIC(assembler, typeof_mode::kInside);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_lookup_global_ic(assembler, TypeofMode::Inside);
     }
 
     pub unsafe fn LookupGlobalICInsideTypeofTrampoline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLookupGlobalICTrampoline(assembler, typeof_mode::kInside);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_lookup_global_ic_trampoline(assembler, TypeofMode::Inside);
     }
 
     pub unsafe fn LookupGlobalICInsideTypeofBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLookupGlobalICBaseline(assembler, typeof_mode::kInside);
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_lookup_global_ic_baseline(assembler, TypeofMode::Inside);
     }
 
     pub unsafe fn LookupContextNoCellTrampoline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLookupContextTrampoline(
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_lookup_context_trampoline(
             assembler,
-            typeof_mode::kNotInside,
-            context_mode::kNoContextCells,
+            TypeofMode::NotInside,
+            ContextMode::NoContextCells,
         );
     }
 
     pub unsafe fn LookupContextTrampoline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLookupContextTrampoline(
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_lookup_context_trampoline(
             assembler,
-            typeof_mode::kNotInside,
-            context_mode::kHasContextCells,
+            TypeofMode::NotInside,
+            ContextMode::HasContextCells,
         );
     }
 
     pub unsafe fn LookupContextNoCellBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLookupContextBaseline(
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_lookup_context_baseline(
             assembler,
-            typeof_mode::kNotInside,
-            context_mode::kNoContextCells,
+            TypeofMode::NotInside,
+            ContextMode::NoContextCells,
         );
     }
 
     pub unsafe fn LookupScriptContextBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLookupContextBaseline(
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_lookup_context_baseline(
             assembler,
-            typeof_mode::kNotInside,
-            context_mode::kHasContextCells,
+            TypeofMode::NotInside,
+            ContextMode::HasContextCells,
         );
     }
 
     pub unsafe fn LookupContextNoCellInsideTypeofTrampoline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLookupContextTrampoline(
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_lookup_context_trampoline(
             assembler,
-            typeof_mode::kInside,
-            context_mode::kNoContextCells,
+            TypeofMode::Inside,
+            ContextMode::NoContextCells,
         );
     }
 
     pub unsafe fn LookupContextInsideTypeofTrampoline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLookupContextTrampoline(
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_lookup_context_trampoline(
             assembler,
-            typeof_mode::kInside,
-            context_mode::kHasContextCells,
+            TypeofMode::Inside,
+            ContextMode::HasContextCells,
         );
     }
 
     pub unsafe fn LookupContextNoCellInsideTypeofBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLookupContextBaseline(
-            assembler,
-            typeof_mode::kInside,
-            context_mode::kNoContextCells,
-        );
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_lookup_context_baseline(assembler, TypeofMode::Inside, ContextMode::NoContextCells);
     }
 
     pub unsafe fn LookupContextInsideTypeofBaseline(state: *mut CodeAssemblerState) {
-        rt::local!(assembler, AccessorAssembler);
-        AccessorAssembler::ctor(assembler, state);
-        let _assembler = rt::guard(assembler);
-        AccessorAssembler::GenerateLookupContextBaseline(
+        rt::object!(assembler = AccessorAssembler::construct(state));
+        AccessorAssembler::generate_lookup_context_baseline(
             assembler,
-            typeof_mode::kInside,
-            context_mode::kHasContextCells,
+            TypeofMode::Inside,
+            ContextMode::HasContextCells,
         );
     }
 }

@@ -4,9 +4,9 @@
 //
 // From src/heap/memory-chunk-layout.h
 
-use crate::src::base::build_config::kRegularPageSize;
-use crate::src::base::macros::RoundUp_usize;
-use crate::src::common::globals::{AllocationSpace, CODE_SPACE, IsAnyCodeSpace, kCodeAlignment, kDoubleSize};
+use crate::src::base::build_config::REGULAR_PAGE_SIZE;
+use crate::src::base::macros::round_up_usize;
+use crate::src::common::globals::{AllocationSpace, CODE_ALIGNMENT, DOUBLE_SIZE, is_any_code_space};
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::objects::instruction_stream::InstructionStream;
 
@@ -20,50 +20,50 @@ impl MemoryChunkLayout {
     /// Code pages have padding on the first page for code alignment, so the
     /// ObjectStartOffset will not be page aligned.
     #[inline]
-    pub unsafe fn ObjectStartOffsetInCodePage() -> isize {
+    pub unsafe fn object_start_offset_in_code_page() -> isize {
         // The instruction stream data (so after the header) should be aligned to
-        // kCodeAlignment.
-        RoundUp_usize(size_of::<MemoryChunk>() + InstructionStream::kHeaderSize as usize, kCodeAlignment)
-            .wrapping_sub(InstructionStream::kHeaderSize as usize) as isize
+        // CODE_ALIGNMENT.
+        round_up_usize(size_of::<MemoryChunk>() + InstructionStream::HEADER_SIZE as usize, CODE_ALIGNMENT)
+            .wrapping_sub(InstructionStream::HEADER_SIZE as usize) as isize
     }
 
     #[inline]
-    pub unsafe fn AllocatableMemoryInCodePage() -> usize {
-        (kRegularPageSize as isize).wrapping_sub(Self::ObjectStartOffsetInCodePage()) as usize
+    pub unsafe fn allocatable_memory_in_code_page() -> usize {
+        (REGULAR_PAGE_SIZE as isize).wrapping_sub(Self::object_start_offset_in_code_page()) as usize
     }
 
     #[inline]
-    pub unsafe fn ObjectStartOffsetInDataPage() -> usize {
-        RoundUp_usize(size_of::<MemoryChunk>(), kDoubleSize as isize)
+    pub unsafe fn object_start_offset_in_data_page() -> usize {
+        round_up_usize(size_of::<MemoryChunk>(), DOUBLE_SIZE as isize)
     }
 
     #[inline]
-    pub unsafe fn AllocatableMemoryInDataPage() -> usize {
-        let kAllocatableMemoryInDataPage: usize = 0x3fff0;
-        kAllocatableMemoryInDataPage
+    pub unsafe fn allocatable_memory_in_data_page() -> usize {
+        let allocatable_memory_in_data_page: usize = 0x3fff0;
+        allocatable_memory_in_data_page
     }
 
     #[inline]
-    pub unsafe fn ObjectStartOffsetInMemoryChunk(space: AllocationSpace) -> usize {
-        if IsAnyCodeSpace(space) {
-            return Self::ObjectStartOffsetInCodePage() as usize;
+    pub unsafe fn object_start_offset_in_memory_chunk(space: AllocationSpace) -> usize {
+        if is_any_code_space(space) {
+            return Self::object_start_offset_in_code_page() as usize;
         }
         // Read-only pages use the same layout as regular pages.
-        Self::ObjectStartOffsetInDataPage()
+        Self::object_start_offset_in_data_page()
     }
 
     #[inline]
-    pub unsafe fn AllocatableMemoryInMemoryChunk(space: AllocationSpace) -> usize {
-        if space == CODE_SPACE {
-            return Self::AllocatableMemoryInCodePage();
+    pub unsafe fn allocatable_memory_in_memory_chunk(space: AllocationSpace) -> usize {
+        if matches!(space, AllocationSpace::CODE_SPACE) {
+            return Self::allocatable_memory_in_code_page();
         }
         // Read-only pages use the same layout as regular pages.
-        Self::AllocatableMemoryInDataPage()
+        Self::allocatable_memory_in_data_page()
     }
 
     #[inline]
-    pub unsafe fn MaxRegularCodeObjectSize() -> i32 {
-        let kMaxRegularCodeObjectSize: i32 = 131048;
-        kMaxRegularCodeObjectSize
+    pub unsafe fn max_regular_code_object_size() -> i32 {
+        let max_regular_code_object_size: i32 = 131048;
+        max_regular_code_object_size
     }
 }

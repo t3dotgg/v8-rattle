@@ -4,157 +4,162 @@
 //
 // From test/common/assembler-tester.h
 
-use crate::include::v8_platform::{PageAllocator, PageAllocator_AllocationHint};
-use crate::lib::__memory::unique_ptr::{unique_ptr_AssemblerBuffer, unique_ptr_TestingAssemblerBuffer};
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::macros::RoundUp_usize;
-use crate::src::codegen::assembler::{AssemblerBuffer, ExternalAssemblerBuffer};
-use crate::src::codegen::flush_instruction_cache::FlushInstructionCache_void_ptr;
+use crate::include::v8_platform::{PageAllocatorAllocationHint, PageAllocatorPermission};
+use crate::lib::memory::{UniquePtrAssemblerBuffer, UniquePtrTestingAssemblerBuffer};
+use crate::src::base::logging::{check, cmp_ge_impl_i32, fatal, v8_fatal};
+use crate::src::base::macros::round_up_usize;
+use crate::src::codegen::assembler::{AssemblerBuffer, external_assembler_buffer};
+use crate::src::codegen::flush_instruction_cache::flush_instruction_cache_void;
 use crate::src::common::code_memory_access::RwxMemoryWriteScopeForTesting;
-use crate::src::common::globals::kMaxInt;
-use crate::src::copies::base::logging::CmpGEImpl_i32_usize;
+use crate::src::common::globals::MAX_INT;
 use crate::src::utils::allocation::{
-    AllocatePageSize, GetPlatformPageAllocator, JitPermission, SetPermissions_void_ptr, VirtualMemory, jit_permission,
+    JitPermission, VirtualMemory, allocate_page_size, get_platform_page_allocator, set_permissions_void,
 };
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::make_unique_TestingAssemblerBuffer_0;
+use crate::test_::unittests::copies::lib::memory::make_unique_0_testing_assembler_buffer;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestingAssemblerBuffer {
     pub base: AssemblerBuffer,
-    pub reservation_: VirtualMemory,
-    pub protection_reconfiguration_is_allowed_: bool,
+    pub reservation: VirtualMemory,
+    pub protection_reconfiguration_is_allowed: bool,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestingAssemblerBuffer_vtable {
-    pub destroy: unsafe fn(*mut TestingAssemblerBuffer),
-    pub delete: unsafe fn(*mut TestingAssemblerBuffer),
-    pub start: unsafe fn(*const TestingAssemblerBuffer) -> *mut u8,
-    pub size: unsafe fn(*const TestingAssemblerBuffer) -> i32,
-    pub Grow: unsafe fn(*mut TestingAssemblerBuffer, i32) -> unique_ptr_AssemblerBuffer,
-}
-
-pub static TestingAssemblerBuffer_VTABLE: rt::Const<(rt::VTable<TestingAssemblerBuffer_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestingAssemblerBuffer_vtable {
-            destroy: TestingAssemblerBuffer::dtor,
-            delete: |p0| unsafe {
-                TestingAssemblerBuffer::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            start: TestingAssemblerBuffer::start,
-            size: TestingAssemblerBuffer::size,
-            Grow: TestingAssemblerBuffer::Grow,
-        },
-    },));
 
 impl TestingAssemblerBuffer {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, requested: usize, address: *mut rt::c_void, jit_permission: JitPermission) {
+    pub unsafe fn construct(
+        this: *mut Self,
+        requested: usize,
+        address: *mut rt::c_void,
+        jit_permission: JitPermission,
+    ) {
         *(this as *mut AssemblerBuffer) = AssemblerBuffer::new();
-        (*this).base.vptr = &raw const TestingAssemblerBuffer_VTABLE.0.0.slots as *const rt::Table;
-        VirtualMemory::ctor(&raw mut (*this).reservation_);
-        (*this).protection_reconfiguration_is_allowed_ = true;
-        let page_size = AllocatePageSize();
-        let alloc_size = RoundUp_usize(requested, page_size as isize);
-        let _cmp = CmpGEImpl_i32_usize(kMaxInt, alloc_size);
-        rt::check!(_cmp, V8_Fatal, c"kMaxInt >= alloc_size");
+        (*this).base.vptr = &raw const TESTING_ASSEMBLER_BUFFER_VTABLE.0.0.slots as *const rt::Table;
+        VirtualMemory::construct(&raw mut (*this).reservation);
+        (*this).protection_reconfiguration_is_allowed = true;
+        let page_size = allocate_page_size();
+        let alloc_size = round_up_usize(requested, page_size as isize);
+        let _cmp = cmp_ge_impl_i32::<usize>(MAX_INT, alloc_size);
+        rt::check!(_cmp, v8_fatal, c"kMaxInt >= alloc_size");
         {
-            rt::temp!(t_1, VirtualMemory);
-            VirtualMemory::ctor_PageAllocator_ptr(
-                t_1.p(),
-                GetPlatformPageAllocator(),
+            rt::temp!(t, VirtualMemory);
+            VirtualMemory::construct_with_page_allocator(
+                t.p(),
+                get_platform_page_allocator(),
                 alloc_size,
-                PageAllocator_AllocationHint::new().WithAddress(address),
+                PageAllocatorAllocationHint::new().with_address(address),
                 page_size,
-                if jit_permission == jit_permission::kNoJit {
-                    PageAllocator::kNoAccess
+                if matches!(jit_permission, JitPermission::NoJit) {
+                    PageAllocatorPermission::NoAccess
                 } else {
-                    PageAllocator::kNoAccessWillJitLater
+                    PageAllocatorPermission::NoAccessWillJitLater
                 },
             );
-            VirtualMemory::op_assign(&raw mut (*this).reservation_, t_1.live());
+            VirtualMemory::assign_move(&raw mut (*this).reservation, t.live());
         }
-        rt::check!(VirtualMemory::IsReserved(&raw const (*this).reservation_), V8_Fatal, c"reservation_.IsReserved()");
-        Self::MakeWritable(this);
+        check!(VirtualMemory::is_reserved(&raw const (*this).reservation), c"reservation_.IsReserved()");
+        Self::make_writable(this);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const TestingAssemblerBuffer_VTABLE.0.0.slots as *const rt::Table;
-        VirtualMemory::Free(&raw mut (*this).reservation_);
-        VirtualMemory::dtor(&raw mut (*this).reservation_);
-        AssemblerBuffer::dtor(this as *mut AssemblerBuffer);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const TESTING_ASSEMBLER_BUFFER_VTABLE.0.0.slots as *const rt::Table;
+        VirtualMemory::free(&raw mut (*this).reservation);
+        VirtualMemory::destroy(&raw mut (*this).reservation);
+        AssemblerBuffer::destroy(this as *mut AssemblerBuffer);
     }
 
     #[inline]
     pub unsafe fn start(this: *const Self) -> *mut u8 {
-        VirtualMemory::address(&raw const (*this).reservation_) as *mut u8
+        VirtualMemory::address(&raw const (*this).reservation) as *mut u8
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> i32 { VirtualMemory::size(&raw const (*this).reservation_) as i32 }
+    pub unsafe fn size(this: *const Self) -> i32 { VirtualMemory::size(&raw const (*this).reservation) as i32 }
 
     #[inline]
-    pub unsafe fn Grow(this: *mut Self, new_size: i32) -> unique_ptr_AssemblerBuffer {
-        rt::fatal!(V8_Fatal, c"Cannot grow TestingAssemblerBuffer")
+    pub unsafe fn grow(this: *mut Self, new_size: i32) -> UniquePtrAssemblerBuffer {
+        fatal!(c"Cannot grow TestingAssemblerBuffer")
     }
 
     #[inline]
-    pub unsafe fn CreateView(this: *const Self) -> unique_ptr_AssemblerBuffer {
-        ExternalAssemblerBuffer(Self::start(this) as *mut rt::c_void, Self::size(this))
+    pub unsafe fn create_view(this: *const Self) -> UniquePtrAssemblerBuffer {
+        external_assembler_buffer(Self::start(this) as *mut rt::c_void, Self::size(this))
     }
 
     #[inline]
-    pub unsafe fn MakeExecutable(this: *mut Self) {
+    pub unsafe fn make_executable(this: *mut Self) {
         // Flush the instruction cache as part of making the buffer executable.
         // Note: we do this before setting permissions to ReadExecute because on
         // some older ARM kernels there is a bug which causes an access error on
         // cache flush instructions to trigger access error on non-writable memory.
         // See https://bugs.chromium.org/p/v8/issues/detail?id=8157
-        FlushInstructionCache_void_ptr(Self::start(this) as *mut rt::c_void, Self::size(this) as usize);
-        if (*this).protection_reconfiguration_is_allowed_ {
-            let result = SetPermissions_void_ptr(
-                GetPlatformPageAllocator(),
+        flush_instruction_cache_void(Self::start(this) as *mut rt::c_void, Self::size(this) as usize);
+        if (*this).protection_reconfiguration_is_allowed {
+            let result = set_permissions_void(
+                get_platform_page_allocator(),
                 Self::start(this) as *mut rt::c_void,
                 Self::size(this) as usize,
-                PageAllocator::kReadExecute,
+                PageAllocatorPermission::ReadExecute,
             );
-            rt::check!(result, V8_Fatal, c"result");
+            check!(result, c"result");
         }
     }
 
     #[inline]
-    pub unsafe fn MakeWritable(this: *mut Self) {
-        if (*this).protection_reconfiguration_is_allowed_ {
-            let result = SetPermissions_void_ptr(
-                GetPlatformPageAllocator(),
+    pub unsafe fn make_writable(this: *mut Self) {
+        if (*this).protection_reconfiguration_is_allowed {
+            let result = set_permissions_void(
+                get_platform_page_allocator(),
                 Self::start(this) as *mut rt::c_void,
                 Self::size(this) as usize,
-                PageAllocator::kReadWrite,
+                PageAllocatorPermission::ReadWrite,
             );
-            rt::check!(result, V8_Fatal, c"result");
+            check!(result, c"result");
         }
     }
 
     #[inline]
-    pub unsafe fn MakeWritableAndExecutable(this: *mut Self) {
-        let result = SetPermissions_void_ptr(
-            GetPlatformPageAllocator(),
+    pub unsafe fn make_writable_and_executable(this: *mut Self) {
+        let result = set_permissions_void(
+            get_platform_page_allocator(),
             Self::start(this) as *mut rt::c_void,
             Self::size(this) as usize,
-            PageAllocator::kReadWriteExecute,
+            PageAllocatorPermission::ReadWriteExecute,
         );
-        rt::check!(result, V8_Fatal, c"result");
+        check!(result, c"result");
         // Once buffer protection is set to RWX it might not be allowed to be
         // changed anymore.
-        (*this).protection_reconfiguration_is_allowed_ = (*this).protection_reconfiguration_is_allowed_;
+        (*this).protection_reconfiguration_is_allowed =
+            !false && !false && (*this).protection_reconfiguration_is_allowed;
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TestingAssemblerBufferVtable {
+    pub destroy: unsafe fn(*mut TestingAssemblerBuffer),
+    pub delete: unsafe fn(*mut TestingAssemblerBuffer),
+    pub start: unsafe fn(*const TestingAssemblerBuffer) -> *mut u8,
+    pub size: unsafe fn(*const TestingAssemblerBuffer) -> i32,
+    pub grow: unsafe fn(*mut TestingAssemblerBuffer, i32) -> UniquePtrAssemblerBuffer,
+}
+
+pub static TESTING_ASSEMBLER_BUFFER_VTABLE: rt::Const<(rt::VTable<TestingAssemblerBufferVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestingAssemblerBufferVtable {
+            destroy: TestingAssemblerBuffer::destroy,
+            delete: |p0| unsafe {
+                TestingAssemblerBuffer::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            start: TestingAssemblerBuffer::start,
+            size: TestingAssemblerBuffer::size,
+            grow: TestingAssemblerBuffer::grow,
+        },
+    },));
 
 /// This scope class is mostly necesasry for arm64 tests running on Apple Silicon
 /// (M1) which prohibits reconfiguration of page permissions for RWX pages.
@@ -164,35 +169,35 @@ impl TestingAssemblerBuffer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerBufferWriteScope {
-    pub rwx_write_scope_: RwxMemoryWriteScopeForTesting,
-    pub buffer_: *mut TestingAssemblerBuffer,
-}
-
-impl rt::Destroy for AssemblerBufferWriteScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut AssemblerBufferWriteScope) { AssemblerBufferWriteScope::dtor(this) }
+    pub rwx_write_scope: RwxMemoryWriteScopeForTesting,
+    pub buffer: *mut TestingAssemblerBuffer,
 }
 
 impl AssemblerBufferWriteScope {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, buffer: *mut TestingAssemblerBuffer) {
-        RwxMemoryWriteScopeForTesting::ctor(&raw mut (*this).rwx_write_scope_);
-        (*this).buffer_ = buffer;
-        TestingAssemblerBuffer::MakeWritable((*this).buffer_);
+    pub unsafe fn construct(this: *mut Self, buffer: *mut TestingAssemblerBuffer) {
+        RwxMemoryWriteScopeForTesting::construct(&raw mut (*this).rwx_write_scope);
+        (*this).buffer = buffer;
+        TestingAssemblerBuffer::make_writable((*this).buffer);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestingAssemblerBuffer::MakeExecutable((*this).buffer_);
-        RwxMemoryWriteScopeForTesting::dtor(&raw mut (*this).rwx_write_scope_);
+    pub unsafe fn destroy(this: *mut Self) {
+        TestingAssemblerBuffer::make_executable((*this).buffer);
+        RwxMemoryWriteScopeForTesting::destroy(&raw mut (*this).rwx_write_scope);
     }
 }
 
+impl rt::Destroy for AssemblerBufferWriteScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut AssemblerBufferWriteScope) { AssemblerBufferWriteScope::destroy(this) }
+}
+
 #[inline]
-pub unsafe fn AllocateAssemblerBuffer(
+pub unsafe fn allocate_assembler_buffer(
     requested: usize,
     address: *mut rt::c_void,
     jit_permission: JitPermission,
-) -> unique_ptr_TestingAssemblerBuffer {
-    make_unique_TestingAssemblerBuffer_0(requested, address, jit_permission)
+) -> UniquePtrTestingAssemblerBuffer {
+    make_unique_0_testing_assembler_buffer(requested, address, jit_permission)
 }

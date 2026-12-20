@@ -4,11 +4,8 @@
 //
 // From src/diagnostics/gdb-jit.h
 
-use crate::lib::string::{
-    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
-};
-use crate::third_party::libc__::src::src::string::to_string_i32;
+use crate::lib::string::{add_move_move, add_move_str, add_str, basic_string};
+use crate::third_party::libc__::src::src::string::to_string;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -19,30 +16,30 @@ pub struct MaglevVariableInfo {
 }
 
 #[inline]
-pub unsafe fn GetMaglevGraphFilename(ret: *mut basic_string<i8>, func_name: *const basic_string<i8>, opt_id: i32) {
+pub unsafe fn get_maglev_graph_filename(ret: *mut basic_string<i8>, func_name: *const basic_string<i8>, opt_id: i32) {
     {
-        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_4, basic_string<i8>);
-        rt::temp!(t_1, basic_string<i8>);
-        op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-            t_1.p(),
+        add_move_move(
+            t_4.p(),
             {
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                add_move_str(
                     t_2.p(),
                     {
-                        op_add_i8_char_traits_i8_allocator_i8(t_3.p(), c"maglev-".as_ptr(), func_name);
-                        t_3.live()
+                        add_str(t.p(), c"maglev-".as_ptr(), func_name);
+                        t.live()
                     },
                     c"-".as_ptr(),
                 );
                 t_2.live()
             },
             {
-                to_string_i32(t_4.p(), opt_id);
-                t_4.live()
+                to_string(t_3.p(), opt_id);
+                t_3.live()
             },
         );
-        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_1.live(), c".mgl".as_ptr());
+        add_move_str(ret, t_4.live(), c".mgl".as_ptr());
     }
 }

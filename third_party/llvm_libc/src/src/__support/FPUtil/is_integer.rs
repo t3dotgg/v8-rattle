@@ -12,34 +12,38 @@
 //===----------------------------------------------------------------------===//
 //
 // From third_party/llvm-libc/src/src/__support/FPUtil/is_integer.h
-use crate::third_party::llvm_libc::src::src::__support::CPP::bit::countr_zero_usize;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits_f64, FPLayout_2, FPStorage};
+use crate::third_party::llvm_libc::src::src::__support::CPP::bit::countr_zero;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
+    FPBitsF64, FPLayoutIEEE754Binary64, FPStorage, FPType,
+};
 
 // These helpers require finite inputs.
 
 /// Check if x is an odd integer: its lowest set significand bit must be at the
 /// unit position, so x_e + lsb == UNIT_EXPONENT.
 #[inline]
-pub unsafe fn is_odd_integer_f64(x: f64) -> bool {
-    let xbits = FPBits_f64::new_f64_0(x);
+pub unsafe fn is_odd_integer(x: f64) -> bool {
+    let xbits = FPBitsF64::new(x);
     let x_u = xbits.base.uintval();
     let x_e = xbits.base.get_biased_exponent() as u32;
-    let lsb = countr_zero_usize(x_u | FPStorage::<2, usize>::internal_EXP_MASK_ff9c6) as u32;
-    let UNIT_EXPONENT = (FPStorage::<2, usize>::internal_EXP_BIAS_a0991 + FPLayout_2::FRACTION_LEN) as u32;
-    x_e.wrapping_add(lsb) == UNIT_EXPONENT
+    let lsb = countr_zero(x_u | FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_MASK) as u32;
+    let unit_exponent = (FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS
+        + FPLayoutIEEE754Binary64::FRACTION_LEN) as u32;
+    x_e.wrapping_add(lsb) == unit_exponent
 }
 
 /// Check if x is an integer: its lowest set significand bit must be at or above
 /// the unit position, so x_e + lsb >= UNIT_EXPONENT.
 #[inline]
-pub unsafe fn is_integer_f64(x: f64) -> bool {
-    let xbits = FPBits_f64::new_f64_0(x);
-    if xbits.base.base.internal_is_zero_const_8cafa() {
+pub unsafe fn is_integer(x: f64) -> bool {
+    let xbits = FPBitsF64::new(x);
+    if xbits.base.base.is_zero() {
         return true;
     }
     let x_u = xbits.base.uintval();
     let x_e = xbits.base.get_biased_exponent() as u32;
-    let lsb = countr_zero_usize(x_u | FPStorage::<2, usize>::internal_EXP_MASK_ff9c6) as u32;
-    let UNIT_EXPONENT = (FPStorage::<2, usize>::internal_EXP_BIAS_a0991 + FPLayout_2::FRACTION_LEN) as u32;
-    x_e.wrapping_add(lsb) >= UNIT_EXPONENT
+    let lsb = countr_zero(x_u | FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_MASK) as u32;
+    let unit_exponent = (FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS
+        + FPLayoutIEEE754Binary64::FRACTION_LEN) as u32;
+    x_e.wrapping_add(lsb) >= unit_exponent
 }

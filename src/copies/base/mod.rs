@@ -1,7 +1,9 @@
 pub mod address_region;
 pub mod bits;
+pub mod container_utils;
 pub mod contextual;
 pub mod division_by_constant;
+pub mod enum_set;
 pub mod flags;
 pub mod hashing;
 pub mod iterator;
@@ -9,5 +11,6 @@ pub mod lazy_instance;
 pub mod logging;
 pub mod macros;
 pub mod once;
-pub mod overflowing_math;
 pub mod platform;
+pub mod small_vector;
+pub mod unique_array;

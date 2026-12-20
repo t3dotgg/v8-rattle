@@ -5,58 +5,96 @@
 // From src/compiler/turboshaft/block-instrumentation-reducer.cc, src/compiler/turboshaft/block-instrumentation-reducer.h
 
 use crate::include::v8_internal::TagRange;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::array::array;
+use crate::lib::optional::optional;
 use crate::opaque::{LazyDeoptOnThrowTag, SharedFlagTag};
 use crate::src::base::flags::Flags;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
+use crate::src::base::vector::{ConstVector, Vector};
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::common::globals::{
     AllocationAlignment, AllocationType, BranchHint, ConvertReceiverMode, CreateArgumentsType, ExternalArrayType,
-    kInt32Size,
+    INT32_SIZE,
 };
 use crate::src::compiler::common_operator::{DeoptimizeParameters, TrapId};
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::globals::{CheckForMinusZeroMode, MemoryAccessKind, StackCheckKind};
 use crate::src::compiler::heap_refs::{MapRef, NameRef, WeakHomomorphicFixedArrayRef};
 use crate::src::compiler::simplified_operator::{
-    ElementsTransition, ElementsTransitionWithMultipleSources, GrowFastElementsMode,
+    CheckMapsFlag, ElementsTransition, ElementsTransitionWithMultipleSources, GrowFastElementsMode,
 };
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_a18e, EmitProjectionReducer, GraphEmitter_9ba4,
-    ReducerBase,
+    AssemblerBlockInstrumentationReducer, AssemblerData, AssemblerOpInterface, Construct, Destroy,
+    EmitProjectionReducer, GraphEmitterBlockInstrumentationReducer, ReduceComparison, ReduceFrameState,
+    ReduceMakeTuple, ReduceOperation, ReduceOperation_10, ReduceOperation_100, ReduceOperation_101,
+    ReduceOperation_102, ReduceOperation_103, ReduceOperation_104, ReduceOperation_105, ReduceOperation_106,
+    ReduceOperation_107, ReduceOperation_108, ReduceOperation_109, ReduceOperation_11, ReduceOperation_110,
+    ReduceOperation_111, ReduceOperation_112, ReduceOperation_113, ReduceOperation_114, ReduceOperation_115,
+    ReduceOperation_116, ReduceOperation_117, ReduceOperation_118, ReduceOperation_119, ReduceOperation_12,
+    ReduceOperation_120, ReduceOperation_121, ReduceOperation_123, ReduceOperation_124, ReduceOperation_125,
+    ReduceOperation_126, ReduceOperation_127, ReduceOperation_128, ReduceOperation_129, ReduceOperation_13,
+    ReduceOperation_130, ReduceOperation_131, ReduceOperation_132, ReduceOperation_133, ReduceOperation_134,
+    ReduceOperation_135, ReduceOperation_136, ReduceOperation_137, ReduceOperation_138, ReduceOperation_139,
+    ReduceOperation_14, ReduceOperation_140, ReduceOperation_141, ReduceOperation_142, ReduceOperation_143,
+    ReduceOperation_144, ReduceOperation_145, ReduceOperation_146, ReduceOperation_147, ReduceOperation_148,
+    ReduceOperation_149, ReduceOperation_15, ReduceOperation_150, ReduceOperation_151, ReduceOperation_152,
+    ReduceOperation_153, ReduceOperation_154, ReduceOperation_155, ReduceOperation_156, ReduceOperation_157,
+    ReduceOperation_158, ReduceOperation_159, ReduceOperation_16, ReduceOperation_160, ReduceOperation_161,
+    ReduceOperation_162, ReduceOperation_163, ReduceOperation_164, ReduceOperation_165, ReduceOperation_166,
+    ReduceOperation_167, ReduceOperation_168, ReduceOperation_169, ReduceOperation_17, ReduceOperation_170,
+    ReduceOperation_171, ReduceOperation_172, ReduceOperation_173, ReduceOperation_174, ReduceOperation_175,
+    ReduceOperation_176, ReduceOperation_177, ReduceOperation_178, ReduceOperation_179, ReduceOperation_18,
+    ReduceOperation_180, ReduceOperation_181, ReduceOperation_182, ReduceOperation_183, ReduceOperation_187,
+    ReduceOperation_188, ReduceOperation_19, ReduceOperation_2, ReduceOperation_20, ReduceOperation_21,
+    ReduceOperation_22, ReduceOperation_23, ReduceOperation_24, ReduceOperation_25, ReduceOperation_26,
+    ReduceOperation_27, ReduceOperation_28, ReduceOperation_29, ReduceOperation_3, ReduceOperation_30,
+    ReduceOperation_31, ReduceOperation_32, ReduceOperation_33, ReduceOperation_34, ReduceOperation_35,
+    ReduceOperation_36, ReduceOperation_37, ReduceOperation_38, ReduceOperation_39, ReduceOperation_4,
+    ReduceOperation_40, ReduceOperation_41, ReduceOperation_42, ReduceOperation_43, ReduceOperation_44,
+    ReduceOperation_45, ReduceOperation_46, ReduceOperation_47, ReduceOperation_48, ReduceOperation_49,
+    ReduceOperation_5, ReduceOperation_50, ReduceOperation_51, ReduceOperation_52, ReduceOperation_53,
+    ReduceOperation_54, ReduceOperation_55, ReduceOperation_56, ReduceOperation_57, ReduceOperation_58,
+    ReduceOperation_59, ReduceOperation_6, ReduceOperation_60, ReduceOperation_61, ReduceOperation_62,
+    ReduceOperation_63, ReduceOperation_64, ReduceOperation_65, ReduceOperation_66, ReduceOperation_67,
+    ReduceOperation_68, ReduceOperation_69, ReduceOperation_7, ReduceOperation_70, ReduceOperation_71,
+    ReduceOperation_72, ReduceOperation_73, ReduceOperation_74, ReduceOperation_75, ReduceOperation_76,
+    ReduceOperation_77, ReduceOperation_78, ReduceOperation_79, ReduceOperation_8, ReduceOperation_80,
+    ReduceOperation_81, ReduceOperation_82, ReduceOperation_83, ReduceOperation_84, ReduceOperation_85,
+    ReduceOperation_86, ReduceOperation_87, ReduceOperation_88, ReduceOperation_89, ReduceOperation_9,
+    ReduceOperation_90, ReduceOperation_91, ReduceOperation_92, ReduceOperation_93, ReduceOperation_94,
+    ReduceOperation_95, ReduceOperation_96, ReduceOperation_97, ReduceOperation_98, ReduceOperation_99, ReduceRttCanon,
+    ReduceShift, ReduceWordBinop, ReducerBase,
 };
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
-use crate::src::compiler::turboshaft::graph::Block;
+use crate::src::compiler::turboshaft::graph::{Add, Block, Graph};
 use crate::src::compiler::turboshaft::index::{
-    Any, CallTarget, ConstOrV_Word32_u32, LazyFrameState, None_, OpIndex, OptionalOpIndex, OptionalV, V, WordWithBits,
+    Any, ConstOrVWord32, LazyFrameState, None_, OpIndex, OptionalOpIndex, OptionalV, UntaggedUnionWord64, V,
+    WordWithBits,
 };
 use crate::src::compiler::turboshaft::load_store_simplification_reducer::LoadStoreSimplificationReducer;
 use crate::src::compiler::turboshaft::operations::{
-    ArgumentsLengthOp_Kind, ArraySetOp_Kind, AtomicRMWOp_BinOp, AtomicWord32PairOp_Kind, BigIntBinopOp_Kind,
-    BigIntComparisonOp_Kind, BigIntUnaryOp_Kind, BranchOp, ChangeOp_Assumption, ChangeOp_Kind, ChangeOrDeoptOp_Kind,
-    ComparisonOp_Kind, ConstantOp_Kind, ConstantOp_Storage, ConvertJSPrimitiveToUntaggedOp_InputAssumptions,
-    ConvertJSPrimitiveToUntaggedOp_UntaggedKind, ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind,
-    ConvertJSPrimitiveToUntaggedOrDeoptOp_UntaggedKind, ConvertOp_Kind,
-    ConvertUntaggedToJSPrimitiveOp_InputInterpretation, ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
-    ConvertWordToSmiOrDeoptOp_InputInterpretation, DoubleArrayMinMaxOp_Kind, FastApiCallParameters,
-    FindOrderedHashEntryOp_Kind, FloatBinopOp_Kind, FloatUnaryOp_Kind, FrameConstantOp_Kind, GenericBinopOp_Kind,
-    GenericUnopOp_Kind, JSStackCheckOp_Kind, LoadOp_Kind, NewArrayOp_Kind, NumericKind, ObjectIsOp_InputAssumptions,
-    ObjectIsOp_Kind, OpEffects, OverflowCheckedBinopOp_Kind, OverflowCheckedUnaryOp_Kind, SameValueOp_Mode,
-    SelectOp_Implementation, ShiftOp_Kind, Simd128BinopOp_Kind, Simd128ExtractLaneOp_Kind,
-    Simd128LaneMemoryOp_LaneKind, Simd128LaneMemoryOp_Mode, Simd128LoadPairDeinterleaveOp_Kind,
-    Simd128LoadTransformOp_TransformKind, Simd128ReduceOp_Kind, Simd128ReplaceLaneOp_Kind, Simd128ShiftOp_Kind,
-    Simd128ShuffleOp_Kind, Simd128SplatOp_Kind, Simd128TernaryOp_Kind, Simd128TestOp_Kind, Simd128UnaryOp_Kind,
-    Simd256BinopOp_Kind, Simd256LoadTransformOp_TransformKind, Simd256ShiftOp_Kind, Simd256SplatOp_Kind,
-    Simd256TernaryOp_Kind, Simd256UnaryOp_Kind, Simd256UnpackOp_Kind, StringAtOp_Kind, StringComparisonOp_Kind,
-    StringToCaseIntlOp_Kind, StructSetOp_Kind, SwitchOp_Case, TSCallDescriptor, TaggedBitcastOp_Kind,
-    TransitionAndStoreArrayElementOp_Kind, TruncateJSPrimitiveToUntaggedOp_InputAssumptions,
-    TruncateJSPrimitiveToUntaggedOp_UntaggedKind, TryChangeOp_Kind, Word32PairBinopOp_Kind,
-    Word64AddSub128BinopOp_Kind, Word64MulWideOp_Kind, WordBinopDeoptOnOverflowOp_Kind, WordBinopOp_Kind,
-    WordUnaryOp_Kind,
+    ArgumentsLengthOpKind, ArraySetOpKind, AtomicRMWOp, AtomicRMWOpBinOp, AtomicWord32PairOpKind, BigIntBinopOpKind,
+    BigIntComparisonOpKind, BigIntUnaryOpKind, BranchOp, ChangeOpAssumption, ChangeOpKind, ChangeOrDeoptOpKind,
+    ComparisonOpKind, ConstantOp, ConstantOpKind, ConvertJSPrimitiveToUntaggedOpInputAssumptions,
+    ConvertJSPrimitiveToUntaggedOpUntaggedKind, ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
+    ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind, ConvertOpKind,
+    ConvertUntaggedToJSPrimitiveOpInputInterpretation, ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
+    ConvertWordToSmiOrDeoptOpInputInterpretation, DoubleArrayMinMaxOpKind, FastApiCallParameters,
+    FindOrderedHashEntryOpKind, FloatBinopOpKind, FloatUnaryOpKind, FrameConstantOpKind, GenericBinopOpKind,
+    GenericUnopOpKind, JSStackCheckOpKind, LaneKind, LoadOpKind, NewArrayOpKind, NumericKind,
+    ObjectIsOpInputAssumptions, ObjectIsOpKind, OpEffects, OperationT, OverflowCheckedBinopOpKind,
+    OverflowCheckedUnaryOpKind, SameValueOpMode, SelectOpImplementation, ShiftOpKind, Simd128BinopOpKind,
+    Simd128ExtractLaneOpKind, Simd128LaneMemoryOpMode, Simd128LoadPairDeinterleaveOpKind,
+    Simd128LoadTransformOpTransformKind, Simd128ReduceOpKind, Simd128ReplaceLaneOpKind, Simd128ShiftOpKind,
+    Simd128ShuffleOpKind, Simd128SplatOpKind, Simd128TernaryOpKind, Simd128TestOpKind, Simd128UnaryOpKind,
+    Simd256BinopOpKind, Simd256LoadTransformOpTransformKind, Simd256ShiftOpKind, Simd256SplatOpKind,
+    Simd256TernaryOpKind, Simd256UnaryOpKind, Simd256UnpackOpKind, StringAtOpKind, StringComparisonOpKind,
+    StringToCaseIntlOpKind, StructSetOpKind, SwitchOpCase, TSCallDescriptor, TaggedBitcastOpKind,
+    TransitionAndStoreArrayElementOpKind, TruncateJSPrimitiveToUntaggedOpInputAssumptions,
+    TruncateJSPrimitiveToUntaggedOpUntaggedKind, TryChangeOpKind, Word32PairBinopOpKind, Word64AddSub128BinopOpKind,
+    Word64MulWideOpKind, WordBinopDeoptOnOverflowOpKind, WordBinopOpKind, WordUnaryOpKind,
 };
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::representations::{
@@ -64,163 +102,195 @@ use crate::src::compiler::turboshaft::representations::{
 };
 use crate::src::compiler::turboshaft::types::Type;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
-    UniformReducerAdapter, UniformReducerAdapter_9b64, UniformReducerAdapter_9b64_ReduceAbortCSADcheckContinuation,
-    UniformReducerAdapter_9b64_ReduceAllocateContinuation,
-    UniformReducerAdapter_9b64_ReduceAnyConvertExternContinuation,
-    UniformReducerAdapter_9b64_ReduceArgumentsLengthContinuation,
-    UniformReducerAdapter_9b64_ReduceArrayAtomicRMWContinuation, UniformReducerAdapter_9b64_ReduceArrayGetContinuation,
-    UniformReducerAdapter_9b64_ReduceArrayLengthContinuation, UniformReducerAdapter_9b64_ReduceArraySetContinuation,
-    UniformReducerAdapter_9b64_ReduceAssertNotNullContinuation, UniformReducerAdapter_9b64_ReduceAssumeMapContinuation,
-    UniformReducerAdapter_9b64_ReduceAtomicRMWContinuation,
-    UniformReducerAdapter_9b64_ReduceAtomicWord32PairContinuation,
-    UniformReducerAdapter_9b64_ReduceBigIntBinopContinuation,
-    UniformReducerAdapter_9b64_ReduceBigIntComparisonContinuation,
-    UniformReducerAdapter_9b64_ReduceBigIntUnaryContinuation,
-    UniformReducerAdapter_9b64_ReduceBitcastWord32PairToFloat64Continuation,
-    UniformReducerAdapter_9b64_ReduceBranchContinuation, UniformReducerAdapter_9b64_ReduceCallContinuation,
-    UniformReducerAdapter_9b64_ReduceChangeContinuation, UniformReducerAdapter_9b64_ReduceChangeOrDeoptContinuation,
-    UniformReducerAdapter_9b64_ReduceCheckEqualsInternalizedStringContinuation,
-    UniformReducerAdapter_9b64_ReduceCheckHomomorphicContinuation,
-    UniformReducerAdapter_9b64_ReduceCheckMaglevTypeContinuation,
-    UniformReducerAdapter_9b64_ReduceCheckMapsContinuation,
-    UniformReducerAdapter_9b64_ReduceCheckTurboshaftTypeOfContinuation,
-    UniformReducerAdapter_9b64_ReduceCheckedClosureContinuation, UniformReducerAdapter_9b64_ReduceCommentContinuation,
-    UniformReducerAdapter_9b64_ReduceCompareMapsContinuation, UniformReducerAdapter_9b64_ReduceComparisonContinuation,
-    UniformReducerAdapter_9b64_ReduceConstantContinuation, UniformReducerAdapter_9b64_ReduceConvertContinuation,
-    UniformReducerAdapter_9b64_ReduceConvertJSPrimitiveToObjectContinuation,
-    UniformReducerAdapter_9b64_ReduceConvertJSPrimitiveToUntaggedContinuation,
-    UniformReducerAdapter_9b64_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation,
-    UniformReducerAdapter_9b64_ReduceConvertUntaggedToJSPrimitiveContinuation,
-    UniformReducerAdapter_9b64_ReduceConvertWordToSmiOrDeoptContinuation,
-    UniformReducerAdapter_9b64_ReduceDeadContinuation, UniformReducerAdapter_9b64_ReduceDebugBreakContinuation,
-    UniformReducerAdapter_9b64_ReduceDebugPrintContinuation, UniformReducerAdapter_9b64_ReduceDeoptimizeContinuation,
-    UniformReducerAdapter_9b64_ReduceDeoptimizeIfContinuation,
-    UniformReducerAdapter_9b64_ReduceDoubleArrayMinMaxContinuation,
-    UniformReducerAdapter_9b64_ReduceEnsureWritableFastElementsContinuation,
-    UniformReducerAdapter_9b64_ReduceExternConvertAnyContinuation,
-    UniformReducerAdapter_9b64_ReduceFastApiCallContinuation,
-    UniformReducerAdapter_9b64_ReduceFindOrderedHashEntryContinuation,
-    UniformReducerAdapter_9b64_ReduceFloat64SameValueContinuation,
-    UniformReducerAdapter_9b64_ReduceFloatBinopContinuation, UniformReducerAdapter_9b64_ReduceFloatIsContinuation,
-    UniformReducerAdapter_9b64_ReduceFloatUnaryContinuation,
-    UniformReducerAdapter_9b64_ReduceFrameConstantContinuation,
-    UniformReducerAdapter_9b64_ReduceFrameStateContinuation, UniformReducerAdapter_9b64_ReduceGenericBinopContinuation,
-    UniformReducerAdapter_9b64_ReduceGenericUnopContinuation,
-    UniformReducerAdapter_9b64_ReduceGetContinuationPreservedEmbedderDataContinuation,
-    UniformReducerAdapter_9b64_ReduceGlobalGetContinuation, UniformReducerAdapter_9b64_ReduceGlobalSetContinuation,
-    UniformReducerAdapter_9b64_ReduceGotoContinuation, UniformReducerAdapter_9b64_ReduceIsNullContinuation,
-    UniformReducerAdapter_9b64_ReduceIsRootConstantContinuation,
-    UniformReducerAdapter_9b64_ReduceJSStackCheckContinuation, UniformReducerAdapter_9b64_ReduceLoadContinuation,
-    UniformReducerAdapter_9b64_ReduceLoadDataViewElementContinuation,
-    UniformReducerAdapter_9b64_ReduceLoadDictionaryFieldContinuation,
-    UniformReducerAdapter_9b64_ReduceLoadExternalPointerContinuation,
-    UniformReducerAdapter_9b64_ReduceLoadFieldByIndexContinuation,
-    UniformReducerAdapter_9b64_ReduceLoadMessageContinuation,
-    UniformReducerAdapter_9b64_ReduceLoadRootRegisterContinuation,
-    UniformReducerAdapter_9b64_ReduceLoadStackArgumentContinuation,
-    UniformReducerAdapter_9b64_ReduceLoadStackPointerContinuation,
-    UniformReducerAdapter_9b64_ReduceLoadTrustedPointerContinuation,
-    UniformReducerAdapter_9b64_ReduceLoadTypedElementContinuation,
-    UniformReducerAdapter_9b64_ReduceMajorGCForCompilerTestingContinuation,
-    UniformReducerAdapter_9b64_ReduceMakeTupleContinuation,
-    UniformReducerAdapter_9b64_ReduceMaybeGrowFastElementsContinuation,
-    UniformReducerAdapter_9b64_ReduceMemoryBarrierContinuation,
-    UniformReducerAdapter_9b64_ReduceMemoryCopyContinuation, UniformReducerAdapter_9b64_ReduceMemoryFillContinuation,
-    UniformReducerAdapter_9b64_ReduceNewArgumentsElementsContinuation,
-    UniformReducerAdapter_9b64_ReduceNewArrayContinuation, UniformReducerAdapter_9b64_ReduceNewConsStringContinuation,
-    UniformReducerAdapter_9b64_ReduceNullContinuation, UniformReducerAdapter_9b64_ReduceObjectIsContinuation,
-    UniformReducerAdapter_9b64_ReduceObjectIsNumericValueContinuation,
-    UniformReducerAdapter_9b64_ReduceOsrValueContinuation,
-    UniformReducerAdapter_9b64_ReduceOverflowCheckedBinopContinuation,
-    UniformReducerAdapter_9b64_ReduceOverflowCheckedUnaryContinuation,
-    UniformReducerAdapter_9b64_ReducePauseContinuation, UniformReducerAdapter_9b64_ReducePendingLoopPhiContinuation,
-    UniformReducerAdapter_9b64_ReducePhiContinuation, UniformReducerAdapter_9b64_ReducePrepareForLoopContinuation,
-    UniformReducerAdapter_9b64_ReduceProcessWasmArgumentContinuation,
-    UniformReducerAdapter_9b64_ReduceProjectionContinuation, UniformReducerAdapter_9b64_ReduceRetainContinuation,
-    UniformReducerAdapter_9b64_ReduceReturnContinuation, UniformReducerAdapter_9b64_ReduceRootConstantContinuation,
-    UniformReducerAdapter_9b64_ReduceRttCanonContinuation, UniformReducerAdapter_9b64_ReduceRuntimeAbortContinuation,
-    UniformReducerAdapter_9b64_ReduceSameValueContinuation, UniformReducerAdapter_9b64_ReduceSelectContinuation,
-    UniformReducerAdapter_9b64_ReduceSetContinuationPreservedEmbedderDataContinuation,
-    UniformReducerAdapter_9b64_ReduceSetStackPointerContinuation, UniformReducerAdapter_9b64_ReduceShiftContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd128BinopContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd128ConstantContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd128ExtractLaneContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd128LaneMemoryContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd128LoadPairDeinterleaveContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd128LoadTransformContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd128MoveLaneContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd128ReduceContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd128ReplaceLaneContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd128ShiftContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd128ShuffleContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd128SplatContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd128TernaryContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd128TestContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd128UnaryContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd256BinopContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd256ConstantContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd256Extract128LaneContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd256LoadTransformContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd256ShiftContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd256ShufdContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd256ShufpsContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd256SplatContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd256TernaryContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd256UnaryContinuation,
-    UniformReducerAdapter_9b64_ReduceSimd256UnpackContinuation,
-    UniformReducerAdapter_9b64_ReduceSimdPack128To256Continuation,
-    UniformReducerAdapter_9b64_ReduceStackPointerGreaterThanContinuation,
-    UniformReducerAdapter_9b64_ReduceStackSlotContinuation, UniformReducerAdapter_9b64_ReduceStaticAssertContinuation,
-    UniformReducerAdapter_9b64_ReduceStoreContinuation,
-    UniformReducerAdapter_9b64_ReduceStoreDataViewElementContinuation,
-    UniformReducerAdapter_9b64_ReduceStoreMessageContinuation,
-    UniformReducerAdapter_9b64_ReduceStoreTypedElementContinuation,
-    UniformReducerAdapter_9b64_ReduceStringAsWtf16Continuation, UniformReducerAdapter_9b64_ReduceStringAtContinuation,
-    UniformReducerAdapter_9b64_ReduceStringComparisonContinuation,
-    UniformReducerAdapter_9b64_ReduceStringConcatContinuation,
-    UniformReducerAdapter_9b64_ReduceStringFromCodePointAtContinuation,
-    UniformReducerAdapter_9b64_ReduceStringIndexOfContinuation,
-    UniformReducerAdapter_9b64_ReduceStringLengthContinuation,
-    UniformReducerAdapter_9b64_ReduceStringLocaleCompareIntlContinuation,
-    UniformReducerAdapter_9b64_ReduceStringOrOddballStrictEqualContinuation,
-    UniformReducerAdapter_9b64_ReduceStringPrepareForGetCodeUnitContinuation,
-    UniformReducerAdapter_9b64_ReduceStringSliceContinuation,
-    UniformReducerAdapter_9b64_ReduceStringSubstringContinuation,
-    UniformReducerAdapter_9b64_ReduceStringToCaseIntlContinuation,
-    UniformReducerAdapter_9b64_ReduceStructAtomicRMWContinuation,
-    UniformReducerAdapter_9b64_ReduceStructGetContinuation, UniformReducerAdapter_9b64_ReduceStructSetContinuation,
-    UniformReducerAdapter_9b64_ReduceSwitchContinuation, UniformReducerAdapter_9b64_ReduceTaggedBitcastContinuation,
-    UniformReducerAdapter_9b64_ReduceTailCallContinuation,
-    UniformReducerAdapter_9b64_ReduceToNumberOrNumericContinuation,
-    UniformReducerAdapter_9b64_ReduceTransitionAndStoreArrayElementContinuation,
-    UniformReducerAdapter_9b64_ReduceTransitionElementsKindContinuation,
-    UniformReducerAdapter_9b64_ReduceTransitionElementsKindOrCheckMapContinuation,
-    UniformReducerAdapter_9b64_ReduceTrapIfContinuation,
-    UniformReducerAdapter_9b64_ReduceTruncateJSPrimitiveToUntaggedContinuation,
-    UniformReducerAdapter_9b64_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation,
-    UniformReducerAdapter_9b64_ReduceTryChangeContinuation,
-    UniformReducerAdapter_9b64_ReduceTypedArrayLengthContinuation,
-    UniformReducerAdapter_9b64_ReduceUnreachableContinuation,
-    UniformReducerAdapter_9b64_ReduceWasmAllocateArrayContinuation,
-    UniformReducerAdapter_9b64_ReduceWasmAllocateStructContinuation,
-    UniformReducerAdapter_9b64_ReduceWasmFXArgBufferContinuation,
-    UniformReducerAdapter_9b64_ReduceWasmIncCoverageCounterContinuation,
-    UniformReducerAdapter_9b64_ReduceWasmRefFuncContinuation,
-    UniformReducerAdapter_9b64_ReduceWasmStackCheckContinuation, UniformReducerAdapter_9b64_ReduceWasmTrapContinuation,
-    UniformReducerAdapter_9b64_ReduceWasmTypeAnnotationContinuation,
-    UniformReducerAdapter_9b64_ReduceWasmTypeCastContinuation,
-    UniformReducerAdapter_9b64_ReduceWasmTypeCheckContinuation,
-    UniformReducerAdapter_9b64_ReduceWeakCollectionGetContinuation,
-    UniformReducerAdapter_9b64_ReduceWord32PairBinopContinuation,
-    UniformReducerAdapter_9b64_ReduceWord64Add3Continuation,
-    UniformReducerAdapter_9b64_ReduceWord64AddSub128BinopContinuation,
-    UniformReducerAdapter_9b64_ReduceWord64MulWideContinuation, UniformReducerAdapter_9b64_ReduceWordBinopContinuation,
-    UniformReducerAdapter_9b64_ReduceWordBinopDeoptOnOverflowContinuation,
-    UniformReducerAdapter_9b64_ReduceWordUnaryContinuation,
+    UniformReducerAdapter, UniformReducerAdapterAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceAbortCSADcheckContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceAllocateContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceAnyConvertExternContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceArgumentsLengthContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceArrayAtomicRMWContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceArrayGetContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceArrayLengthContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceArraySetContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceAssertNotNullContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceAssumeMapContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceAtomicRMWContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceAtomicWord32PairContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceBigIntBinopContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceBigIntComparisonContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceBigIntUnaryContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceBitcastWord32PairToFloat64ContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceBranchContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceCallContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceChangeContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceChangeOrDeoptContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceCheckEqualsInternalizedStringContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceCheckHomomorphicContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceCheckMaglevTypeContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceCheckMapsContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceCheckTurboshaftTypeOfContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceCheckedClosureContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceCommentContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceCompareMapsContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceComparisonContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceConstantContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceConvertContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceConvertJSPrimitiveToObjectContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceConvertJSPrimitiveToUntaggedContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceConvertJSPrimitiveToUntaggedOrDeoptContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceConvertUntaggedToJSPrimitiveContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceConvertWordToSmiOrDeoptContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceDeadContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceDebugBreakContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceDebugPrintContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceDeoptimizeContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceDeoptimizeIfContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceDoubleArrayMinMaxContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceEnsureWritableFastElementsContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceExternConvertAnyContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceFastApiCallContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceFindOrderedHashEntryContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceFloat64SameValueContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceFloatBinopContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceFloatIsContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceFloatUnaryContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceFrameConstantContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceFrameStateContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceGenericBinopContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceGenericUnopContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceGetContinuationPreservedEmbedderDataContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceGlobalGetContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceGlobalSetContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceGotoContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceIsNullContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceIsRootConstantContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceJSStackCheckContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceLoadContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceLoadDataViewElementContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceLoadDictionaryFieldContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceLoadExternalPointerContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceLoadFieldByIndexContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceLoadMessageContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceLoadRootRegisterContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceLoadStackArgumentContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceLoadStackPointerContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceLoadTrustedPointerContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceLoadTypedElementContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceMajorGCForCompilerTestingContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceMakeTupleContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceMaybeGrowFastElementsContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceMemoryBarrierContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceMemoryCopyContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceMemoryFillContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceNewArgumentsElementsContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceNewArrayContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceNewConsStringContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceNullContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceObjectIsContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceObjectIsNumericValueContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceOsrValueContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceOverflowCheckedBinopContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceOverflowCheckedUnaryContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReducePauseContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReducePendingLoopPhiContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReducePhiContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReducePrepareForLoopContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceProcessWasmArgumentContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceProjectionContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceRetainContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceReturnContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceRootConstantContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceRttCanonContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceRuntimeAbortContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSameValueContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSelectContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSetContinuationPreservedEmbedderDataContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSetStackPointerContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceShiftContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd128BinopContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd128ConstantContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd128ExtractLaneContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd128LaneMemoryContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd128LoadPairDeinterleaveContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd128LoadTransformContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd128MoveLaneContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd128ReduceContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd128ReplaceLaneContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd128ShiftContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd128ShuffleContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd128SplatContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd128TernaryContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd128TestContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd128UnaryContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd256BinopContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd256ConstantContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd256Extract128LaneContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd256LoadTransformContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd256ShiftContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd256ShufdContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd256ShufpsContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd256SplatContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd256TernaryContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd256UnaryContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimd256UnpackContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSimdPack128To256ContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStackPointerGreaterThanContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStackSlotContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStaticAssertContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStoreContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStoreDataViewElementContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStoreMessageContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStoreTypedElementContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStringAsWtf16ContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStringAtContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStringComparisonContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStringConcatContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStringFromCodePointAtContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStringIndexOfContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStringLengthContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStringLocaleCompareIntlContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStringOrOddballStrictEqualContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStringPrepareForGetCodeUnitContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStringSliceContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStringSubstringContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStringToCaseIntlContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStructAtomicRMWContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStructGetContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceStructSetContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceSwitchContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceTaggedBitcastContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceTailCallContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceToNumberOrNumericContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceTransitionAndStoreArrayElementContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceTransitionElementsKindContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceTransitionElementsKindOrCheckMapContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceTrapIfContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceTruncateJSPrimitiveToUntaggedContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceTruncateJSPrimitiveToWord32OrDeoptContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceTryChangeContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceTypedArrayLengthContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceUnreachableContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWasmAllocateArrayContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWasmAllocateStructContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWasmFXArgBufferContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWasmIncCoverageCounterContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWasmRefFuncContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWasmStackCheckContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWasmTrapContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWasmTypeAnnotationContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWasmTypeCastContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWasmTypeCheckContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWeakCollectionGetContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWord32PairBinopContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWord64Add3ContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWord64AddSub128BinopContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWord64MulWideContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWordBinopContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWordBinopDeoptOnOverflowContinuationAssemblerBlockInstrumentationReducer,
+    UniformReducerAdapterReduceWordUnaryContinuationAssemblerBlockInstrumentationReducer,
 };
-use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_d617;
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducerBlockInstrumentationReducer;
 use crate::src::compiler::wasm_compiler_definitions::{CheckForNull, WasmTypeCheckConfig};
-use crate::src::compiler::write_barrier_kind::{WriteBarrierKind, kNoWriteBarrier};
+use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::diagnostics::basic_block_profiler::BasicBlockProfilerData;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::Handle;
@@ -229,92 +299,93 @@ use crate::src::maglev::maglev_node_type::NodeType;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::feedback_cell::FeedbackCell;
-use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::fixed_primitive_array::ByteArray;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::Map;
-use crate::src::objects::objects::{Object, Object_Conversion};
+use crate::src::objects::objects::{Object, ObjectConversion};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
-use crate::src::sandbox::trusted_pointer_tag::{TrustedPointerTag, kTrustedPointerNullTag};
+use crate::src::sandbox::trusted_pointer_tag::{TRUSTED_POINTER_NULL_TAG, TrustedPointerTag};
 use crate::src::wasm::struct_types::{ArrayType, StructType};
 use crate::src::wasm::value_type::{ModuleTypeIndex, ValueType};
 use crate::src::wasm::wasm_module::WasmGlobal;
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 
-pub unsafe fn CreateCountersArray(isolate: *mut Isolate) -> Handle<HeapObject> {
-    Handle::<HeapObject>::New_Tagged_HeapObject(
-        ReadOnlyRoots::new_Isolate_ptr(isolate).basic_block_counters_marker().base.base,
-        isolate,
-    )
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BlockInstrumentationReducer_813f {
-    pub base: UniformReducerAdapter_9b64,
-    pub isolate_: *mut Isolate,
-    pub data_: *mut BasicBlockProfilerData,
-    pub on_heap_counters_: bool,
-    pub operations_emitted_in_current_block_: usize,
-    pub counters_array_handle_: Handle<HeapObject>,
+pub struct BlockInstrumentationReducer {
+    pub base: UniformReducerAdapterAssemblerBlockInstrumentationReducer,
+    pub isolate: *mut Isolate,
+    pub data: *mut BasicBlockProfilerData,
+    pub on_heap_counters: bool,
+    pub operations_emitted_in_current_block: usize,
+    pub counters_array_handle: Handle<HeapObject>,
 }
 
-impl BlockInstrumentationReducer_813f {
+impl BlockInstrumentationReducer {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        UniformReducerAdapter_9b64::turboshaft_dtor_9c4c8(this as *mut UniformReducerAdapter_9b64);
+    pub unsafe fn destroy(this: *mut Self) {
+        UniformReducerAdapterAssemblerBlockInstrumentationReducer::destroy(
+            this as *mut UniformReducerAdapterAssemblerBlockInstrumentationReducer,
+        );
     }
 
     #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_a18e {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut Assembler_GraphVisitor_a18e
+    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerBlockInstrumentationReducer {
+        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerBlockInstrumentationReducer
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UniformReducerAdapter_9b64::turboshaft_ctor_68004(this as *mut UniformReducerAdapter_9b64);
-        (*this).isolate_ = PipelineData::isolate(Assembler_GraphVisitor_a18e::data(Self::Asm(this)));
-        (*this).data_ = OptimizedCompilationInfo::profiler_data(PipelineData::info(Assembler_GraphVisitor_a18e::data(
-            Self::Asm(this),
-        )));
-        (*this).on_heap_counters_ =
-            !(*this).isolate_.is_null() && Isolate::IsGeneratingEmbeddedBuiltins((*this).isolate_);
-        (*this).operations_emitted_in_current_block_ = 0;
-        (*this).counters_array_handle_ = Handle::<HeapObject>::new();
-        if (*this).on_heap_counters_ {
-            (*this).counters_array_handle_ = CreateCountersArray((*this).isolate_);
+    pub unsafe fn construct(this: *mut Self) {
+        UniformReducerAdapterAssemblerBlockInstrumentationReducer::construct::<
+            AssemblerBlockInstrumentationReducer,
+            AssemblerBlockInstrumentationReducer,
+            (),
+            AssemblerBlockInstrumentationReducer,
+            AssemblerBlockInstrumentationReducer,
+        >(this as *mut UniformReducerAdapterAssemblerBlockInstrumentationReducer);
+        (*this).isolate = PipelineData::isolate(AssemblerBlockInstrumentationReducer::data(Self::asm(this)));
+        (*this).data = OptimizedCompilationInfo::profiler_data(PipelineData::info(
+            AssemblerBlockInstrumentationReducer::data(Self::asm(this)),
+        ));
+        (*this).on_heap_counters =
+            !(*this).isolate.is_null() && Isolate::is_generating_embedded_builtins((*this).isolate);
+        (*this).operations_emitted_in_current_block = 0;
+        (*this).counters_array_handle = Handle::<HeapObject>::new();
+        if (*this).on_heap_counters {
+            (*this).counters_array_handle = create_counters_array((*this).isolate);
         }
     }
 
     #[inline]
-    pub unsafe fn Bind(this: *mut Self, new_block: *mut Block) {
-        ValueNumberingReducer_d617::turboshaft_Bind_Block_ptr_57ab7(this as *mut ValueNumberingReducer_d617, new_block);
+    pub unsafe fn bind(this: *mut Self, new_block: *mut Block) {
+        ValueNumberingReducerBlockInstrumentationReducer::bind(
+            this as *mut ValueNumberingReducerBlockInstrumentationReducer,
+            new_block,
+        );
         let block_number = Block::index(new_block).id() as i32;
-        BasicBlockProfilerData::SetBlockId((*this).data_, block_number as usize, block_number);
+        BasicBlockProfilerData::set_block_id((*this).data, block_number as usize, block_number);
         // Reset counter.
-        (*this).operations_emitted_in_current_block_ = 0;
+        (*this).operations_emitted_in_current_block = 0;
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_114_f3f1(this: *mut Self, args: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_abort_csa_dcheck(this: *mut Self, args: OpIndex) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceAbortCSADcheckContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_const_147_87e1c(args)
+        UniformReducerAdapterReduceAbortCSADcheckContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_184_018d(
+    pub unsafe fn reduce_operation_allocate(
         this: *mut Self,
         args: OpIndex,
         args_2: AllocationType,
@@ -322,22 +393,20 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceAllocateContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_b89c(args, args_2, args_3)
+        UniformReducerAdapterReduceAllocateContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_21_eb4e(
+    pub unsafe fn reduce_operation_any_convert_extern(
         this: *mut Self,
         args: OpIndex,
         args_2: StrongAlias<SharedFlagTag, bool>,
@@ -345,94 +414,90 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceAnyConvertExternContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_SharedFlag_bool_OpIndex_SharedFlag_bool_const_147_ae22c(args, args_2, args_3)
+        UniformReducerAdapterReduceAnyConvertExternContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_118_215d(this: *mut Self, args: ArgumentsLengthOp_Kind, args_2: i32) -> OpIndex {
+    pub unsafe fn reduce_operation_arguments_length(
+        this: *mut Self,
+        args: ArgumentsLengthOpKind,
+        args_2: i32,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceArgumentsLengthContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_Kind_i32_Kind_i32_const_147_6e99e(args, args_2)
+        UniformReducerAdapterReduceArgumentsLengthContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_29_4d55(
+    pub unsafe fn reduce_operation_array_atomic_rmw(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: OptionalOpIndex,
-        args_5: AtomicRMWOp_BinOp,
+        args_5: AtomicRMWOpBinOp,
         args_6: ValueType,
         args_7: StrongAlias<SharedFlagTag, bool>,
         args_8: AtomicMemoryOrder,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceArrayAtomicRMWContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_b2b1(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
+        UniformReducerAdapterReduceArrayAtomicRMWContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, OpIndex, OptionalOpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_27_6689(
+    pub unsafe fn reduce_operation_array_get(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: *const ArrayType,
         args_4: bool,
-        args_5: __Cr_optional_15d95<u8>,
+        args_5: optional<u8>,
         args_6: StrongAlias<SharedFlagTag, bool>,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceArrayGetContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_976f(args, args_2, args_3, args_4, args_5, args_6)
+        UniformReducerAdapterReduceArrayGetContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args, args_2, args_3, args_4, args_5, args_6)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_30_5531(
+    pub unsafe fn reduce_operation_array_length(
         this: *mut Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
@@ -441,50 +506,46 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceArrayLengthContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_8976(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceArrayLengthContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OptionalOpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_28_730b(
+    pub unsafe fn reduce_operation_array_set(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: ValueType,
         args_5: StrongAlias<SharedFlagTag, bool>,
-        args_6: __Cr_optional_15d95<u8>,
+        args_6: optional<u8>,
         args_7: WriteBarrierKind,
-        args_8: ArraySetOp_Kind,
+        args_8: ArraySetOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceArraySetContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_a335(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
+        UniformReducerAdapterReduceArraySetContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_17_473c(
+    pub unsafe fn reduce_operation_assert_not_null(
         this: *mut Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
@@ -493,46 +554,46 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceAssertNotNullContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_42da(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceAssertNotNullContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OptionalOpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_108_7d68(this: *mut Self, args: OpIndex, args_2: ZoneCompactSet<MapRef>) -> OpIndex {
+    pub unsafe fn reduce_operation_assume_map(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: ZoneCompactSet<MapRef>,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceAssumeMapContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_ZoneCompactSet_MapRef_OpIndex_ZoneCompactSet_MapRef_const_147_474cd(args, args_2)
+        UniformReducerAdapterReduceAssumeMapContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_109_eca0(
+    pub unsafe fn reduce_operation_atomic_rmw(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: OptionalOpIndex,
-        args_5: AtomicRMWOp_BinOp,
+        args_5: AtomicRMWOpBinOp,
         args_6: RegisterRepresentation,
         args_7: MemoryRepresentation,
         args_8: MemoryAccessKind,
@@ -540,22 +601,20 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceAtomicRMWContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_a249(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
+        UniformReducerAdapterReduceAtomicRMWContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, OptionalOpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, 0, { OperationT::<AtomicRMWOp>::OPCODE as u8 }, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), (), { OperationT::<AtomicRMWOp>::OPCODE as u8 }>(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_110_d61c(
+    pub unsafe fn reduce_operation_atomic_word32_pair(
         this: *mut Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
@@ -563,112 +622,109 @@ impl BlockInstrumentationReducer_813f {
         args_4: OptionalOpIndex,
         args_5: OptionalOpIndex,
         args_6: OptionalOpIndex,
-        args_7: AtomicWord32PairOp_Kind,
+        args_7: AtomicWord32PairOpKind,
         args_8: i32,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceAtomicWord32PairContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
+        UniformReducerAdapterReduceAtomicWord32PairContinuationAssemblerBlockInstrumentationReducer::new(
+            this as *mut LoadStoreSimplificationReducer<
+                EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>,
+            >,
         )
-        .Reduce_OpIndex_8f45(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
+        .reduce_block_instrumentation_reducer(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_119_3c9d(
+    pub unsafe fn reduce_operation_bigint_binop(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
-        args_4: BigIntBinopOp_Kind,
+        args_4: BigIntBinopOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceBigIntBinopContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_Kind_OpIndex_OpIndex_OpIndex_Kind_const_147_e5fc5(
-            args, args_2, args_3, args_4,
-        )
+        UniformReducerAdapterReduceBigIntBinopContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_120_dbe6(
+    pub unsafe fn reduce_operation_bigint_comparison(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: BigIntComparisonOp_Kind,
+        args_3: BigIntComparisonOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceBigIntComparisonContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_147_18898(args, args_2, args_3)
+        UniformReducerAdapterReduceBigIntComparisonContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_121_a6b6(this: *mut Self, args: OpIndex, args_2: BigIntUnaryOp_Kind) -> OpIndex {
+    pub unsafe fn reduce_operation_bigint_unary(this: *mut Self, args: OpIndex, args_2: BigIntUnaryOpKind) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceBigIntUnaryContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_Kind_OpIndex_Kind_const_147_dec79(args, args_2)
+        UniformReducerAdapterReduceBigIntUnaryContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_78_ce3c(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_bitcast_word32_pair_to_float64(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceBitcastWord32PairToFloat64Continuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_31702(args, args_2)
+        UniformReducerAdapterReduceBitcastWord32PairToFloat64ContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_5_2289(
+    pub unsafe fn reduce_operation_branch(
         this: *mut Self,
         args: V<WordWithBits<32>>,
         args_2: *mut Block,
@@ -677,97 +733,89 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceBranchContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_V_Word32_4f74(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceBranchContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<V<WordWithBits<32>>, ValueNumberingReducerBlockInstrumentationReducer, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_102_7537(
+    pub unsafe fn reduce_operation_call(
         this: *mut Self,
-        args: V<CallTarget>,
+        args: V<UntaggedUnionWord64>,
         args_2: OptionalV<LazyFrameState>,
-        args_3: base_Vector_02473<OpIndex>,
+        args_3: Vector<OpIndex>,
         args_4: *const TSCallDescriptor,
         args_5: OpEffects,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceCallContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_V_CallTarget_45b3(args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapterReduceCallContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<Vector<OpIndex>, ValueNumberingReducerBlockInstrumentationReducer, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer>(args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_76_c6d2(
+    pub unsafe fn reduce_operation_change(
         this: *mut Self,
         args: OpIndex,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
+        args_2: ChangeOpKind,
+        args_3: ChangeOpAssumption,
         args_4: RegisterRepresentation,
         args_5: RegisterRepresentation,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceChangeContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_Kind_d3dc(args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapterReduceChangeContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, RegisterRepresentation, RegisterRepresentation, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_133_9f1b(
+    pub unsafe fn reduce_operation_change_or_deopt(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: ChangeOrDeoptOp_Kind,
+        args_3: ChangeOrDeoptOpKind,
         args_4: CheckForMinusZeroMode,
         args_5: FeedbackSource,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceChangeOrDeoptContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_06e7(args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapterReduceChangeOrDeoptContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_124_ca60(
+    pub unsafe fn reduce_operation_check_equals_internalized_string(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -775,22 +823,20 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceCheckEqualsInternalizedStringContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_147_b9904(args, args_2, args_3)
+        UniformReducerAdapterReduceCheckEqualsInternalizedStringContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_125_0506(
+    pub unsafe fn reduce_operation_check_homomorphic(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -802,66 +848,60 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceCheckHomomorphicContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_e221(args, args_2, args_3, args_4, args_5, args_6, args_7)
+        UniformReducerAdapterReduceCheckHomomorphicContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5, args_6, args_7)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_176_512e(this: *mut Self, args: OpIndex, args_2: NodeType) -> OpIndex {
+    pub unsafe fn reduce_operation_check_maglev_type(this: *mut Self, args: OpIndex, args_2: NodeType) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceCheckMaglevTypeContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_NodeType_OpIndex_NodeType_const_147_a7747(args, args_2)
+        UniformReducerAdapterReduceCheckMaglevTypeContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_126_36bd(
+    pub unsafe fn reduce_operation_check_maps(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8>,
+        args_5: Flags<CheckMapsFlag, u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceCheckMapsContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_24eb(args, args_2, args_3, args_4, args_5, args_6)
+        UniformReducerAdapterReduceCheckMapsContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, OptionalOpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5, args_6)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_175_920d(
+    pub unsafe fn reduce_operation_check_turboshaft_type_of(
         this: *mut Self,
         args: OpIndex,
         args_2: RegisterRepresentation,
@@ -870,22 +910,20 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceCheckTurboshaftTypeOfContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_d17d(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceCheckTurboshaftTypeOfContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_122_beb9(
+    pub unsafe fn reduce_operation_checked_closure(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -893,40 +931,36 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceCheckedClosureContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_e4c5(args, args_2, args_3)
+        UniformReducerAdapterReduceCheckedClosureContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_112_b408(this: *mut Self, args: *const i8) -> OpIndex {
+    pub unsafe fn reduce_operation_comment(this: *mut Self, args: *const i8) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceCommentContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_const_i8_ptr_i8_ptr_const_147_48fe6(args)
+        UniformReducerAdapterReduceCommentContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), ()>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_127_906e(
+    pub unsafe fn reduce_operation_compare_maps(
         this: *mut Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
@@ -934,133 +968,94 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceCompareMapsContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_3c8b(args, args_2, args_3)
+        UniformReducerAdapterReduceCompareMapsContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OptionalOpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_75_e8ae(
+    pub unsafe fn reduce_operation_comparison<Args0: Copy, Args3: Copy>(
+        this: *mut Self,
+        args: Args0,
+        args_2: Args0,
+        args_3: ComparisonOpKind,
+        args_4: Args3,
+    ) -> OpIndex
+    where
+        GraphEmitterBlockInstrumentationReducer: ReduceComparison<Args0, Args3, (), ()>,
+    {
+        // Those operations must be skipped here because we want to keep them at the
+        // beginning of their blocks.
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
+            // If this is the first (non-skipped) operation in this block, emit
+            // instrumentation.
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
+        }
+        UniformReducerAdapterReduceComparisonContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<Args0, Args3, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer>(args, args_2, args_3, args_4)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_operation_constant<Args1: Copy>(
+        this: *mut Self,
+        args: ConstantOpKind,
+        args_2: Args1,
+    ) -> OpIndex
+    where
+        Graph: Add<ConstantOpKind, Args1, ConstantOp>,
+    {
+        // Those operations must be skipped here because we want to keep them at the
+        // beginning of their blocks.
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
+            // If this is the first (non-skipped) operation in this block, emit
+            // instrumentation.
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
+        }
+        UniformReducerAdapterReduceConstantContinuationAssemblerBlockInstrumentationReducer::new(
+            this as *mut LoadStoreSimplificationReducer<
+                EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>,
+            >,
+        )
+        .reduce::<Args1, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>>(args, args_2)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_operation_convert(
         this: *mut Self,
         args: OpIndex,
-        args_2: OpIndex,
-        args_3: ComparisonOp_Kind,
-        args_4: RegisterRepresentation,
+        args_2: ConvertOpKind,
+        args_3: ConvertOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceComparisonContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_a9bf(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceConvertContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_75_257f(
-        this: *mut Self,
-        args: V<WordWithBits<32>>,
-        args_2: V<WordWithBits<32>>,
-        args_3: ComparisonOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        // Those operations must be skipped here because we want to keep them at the
-        // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
-            // If this is the first (non-skipped) operation in this block, emit
-            // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
-        }
-        UniformReducerAdapter_9b64_ReduceComparisonContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_V_Word32_1f6f(args, args_2, args_3, args_4)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_82_2386(this: *mut Self, args: ConstantOp_Kind, args_2: usize) -> OpIndex {
-        // Those operations must be skipped here because we want to keep them at the
-        // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
-            // If this is the first (non-skipped) operation in this block, emit
-            // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
-        }
-        UniformReducerAdapter_9b64_ReduceConstantContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_Kind_usize_Kind_usize_const_147_169d4(args, args_2)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_82_2ebb(
-        this: *mut Self,
-        args: ConstantOp_Kind,
-        args_2: ConstantOp_Storage,
-    ) -> OpIndex {
-        // Those operations must be skipped here because we want to keep them at the
-        // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
-            // If this is the first (non-skipped) operation in this block, emit
-            // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
-        }
-        UniformReducerAdapter_9b64_ReduceConstantContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_Kind_Storage_Kind_Storage_const_147_e4304(args, args_2)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_134_82f7(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: ConvertOp_Kind,
-        args_3: ConvertOp_Kind,
-    ) -> OpIndex {
-        // Those operations must be skipped here because we want to keep them at the
-        // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
-            // If this is the first (non-skipped) operation in this block, emit
-            // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
-        }
-        UniformReducerAdapter_9b64_ReduceConvertContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_Kind_Kind_OpIndex_Kind_Kind_const_147_6ed9f(args, args_2, args_3)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_135_d7d6(
+    pub unsafe fn reduce_operation_convert_js_primitive_to_object(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -1069,157 +1064,143 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceConvertJSPrimitiveToObjectContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_d2cf(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceConvertJSPrimitiveToObjectContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_136_de33(
+    pub unsafe fn reduce_operation_convert_js_primitive_to_untagged(
         this: *mut Self,
         args: OpIndex,
-        args_2: ConvertJSPrimitiveToUntaggedOp_UntaggedKind,
-        args_3: ConvertJSPrimitiveToUntaggedOp_InputAssumptions,
+        args_2: ConvertJSPrimitiveToUntaggedOpUntaggedKind,
+        args_3: ConvertJSPrimitiveToUntaggedOpInputAssumptions,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceConvertJSPrimitiveToUntaggedContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_ba66(args, args_2, args_3)
+        UniformReducerAdapterReduceConvertJSPrimitiveToUntaggedContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_137_2b25(
+    pub unsafe fn reduce_operation_convert_js_primitive_to_untagged_or_deopt(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind,
-        args_4: ConvertJSPrimitiveToUntaggedOrDeoptOp_UntaggedKind,
+        args_3: ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
+        args_4: ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind,
         args_5: CheckForMinusZeroMode,
         args_6: FeedbackSource,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_aa73(args, args_2, args_3, args_4, args_5, args_6)
+        UniformReducerAdapterReduceConvertJSPrimitiveToUntaggedOrDeoptContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5, args_6)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_138_707e(
+    pub unsafe fn reduce_operation_convert_untagged_to_js_primitive(
         this: *mut Self,
         args: OpIndex,
-        args_2: ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
+        args_2: ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
         args_3: RegisterRepresentation,
-        args_4: ConvertUntaggedToJSPrimitiveOp_InputInterpretation,
+        args_4: ConvertUntaggedToJSPrimitiveOpInputInterpretation,
         args_5: CheckForMinusZeroMode,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceConvertUntaggedToJSPrimitiveContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_2e02(args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapterReduceConvertUntaggedToJSPrimitiveContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_139_4518(
+    pub unsafe fn reduce_operation_convert_word_to_smi_or_deopt(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: RegisterRepresentation,
-        args_4: ConvertWordToSmiOrDeoptOp_InputInterpretation,
+        args_4: ConvertWordToSmiOrDeoptOpInputInterpretation,
         args_5: FeedbackSource,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceConvertWordToSmiOrDeoptContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_c0a4(args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapterReduceConvertWordToSmiOrDeoptContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_113_ReduceDeadContinuation(this: *mut Self) -> OpIndex {
+    pub unsafe fn reduce_operation_dead(this: *mut Self) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceDeadContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_const_147_3a729()
+        UniformReducerAdapterReduceDeadContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>()
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_107_ReduceDebugBreakContinuation(this: *mut Self) -> OpIndex {
+    pub unsafe fn reduce_operation_debug_break(this: *mut Self) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceDebugBreakContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_const_147_bd8fb()
+        UniformReducerAdapterReduceDebugBreakContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>()
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_174_4e42(
+    pub unsafe fn reduce_operation_debug_print(
         this: *mut Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
@@ -1227,44 +1208,40 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceDebugPrintContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_70d8(args, args_2, args_3)
+        UniformReducerAdapterReduceDebugPrintContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_7_05b6(
+    pub unsafe fn reduce_operation_deoptimize(
         this: *mut Self,
         args: OpIndex,
         args_2: *const DeoptimizeParameters,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceDeoptimizeContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_8631(args, args_2)
+        UniformReducerAdapterReduceDeoptimizeContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), ()>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_93_e00c(
+    pub unsafe fn reduce_operation_deoptimize_if(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -1273,171 +1250,159 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceDeoptimizeIfContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_bf52(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceDeoptimizeIfContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_142_9398(
+    pub unsafe fn reduce_operation_double_array_min_max(
         this: *mut Self,
         args: OpIndex,
-        args_2: DoubleArrayMinMaxOp_Kind,
+        args_2: DoubleArrayMinMaxOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceDoubleArrayMinMaxContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_Kind_OpIndex_Kind_const_147_35c6c(args, args_2)
+        UniformReducerAdapterReduceDoubleArrayMinMaxContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_143_622a(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_ensure_writable_fast_elements(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceEnsureWritableFastElementsContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_c2ea9(args, args_2)
+        UniformReducerAdapterReduceEnsureWritableFastElementsContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_22_6f4a(this: *mut Self, args: OpIndex, args_2: bool) -> OpIndex {
+    pub unsafe fn reduce_operation_extern_convert_any(this: *mut Self, args: OpIndex, args_2: bool) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceExternConvertAnyContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_bool_OpIndex_bool_const_147_858c3(args, args_2)
+        UniformReducerAdapterReduceExternConvertAnyContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_144_521b(
+    pub unsafe fn reduce_operation_fast_api_call(
         this: *mut Self,
         args: V<LazyFrameState>,
         args_2: OpIndex,
         args_3: V<Context>,
-        args_4: base_Vector_02473<OpIndex>,
+        args_4: Vector<OpIndex>,
         args_5: *const FastApiCallParameters,
-        args_6: base_Vector_d161b<RegisterRepresentation>,
+        args_6: ConstVector<RegisterRepresentation>,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceFastApiCallContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_V_LazyFrameState_d724(args, args_2, args_3, args_4, args_5, args_6)
+        UniformReducerAdapterReduceFastApiCallContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, Vector<OpIndex>, ValueNumberingReducerBlockInstrumentationReducer, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer>(args, args_2, args_3, args_4, args_5, args_6)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_145_9d53(
+    pub unsafe fn reduce_operation_find_ordered_hash_entry(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: FindOrderedHashEntryOp_Kind,
+        args_3: FindOrderedHashEntryOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceFindOrderedHashEntryContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_147_393ac(args, args_2, args_3)
+        UniformReducerAdapterReduceFindOrderedHashEntryContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_131_a0e1(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_float64_same_value(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceFloat64SameValueContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_83c4f(args, args_2)
+        UniformReducerAdapterReduceFloat64SameValueContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_65_5077(
+    pub unsafe fn reduce_operation_float_binop(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: FloatBinopOp_Kind,
+        args_3: FloatBinopOpKind,
         args_4: FloatRepresentation,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceFloatBinopContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_0752(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceFloatBinopContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_128_20b6(
+    pub unsafe fn reduce_operation_float_is(
         this: *mut Self,
         args: OpIndex,
         args_2: NumericKind,
@@ -1445,198 +1410,160 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceFloatIsContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_3daa(args, args_2, args_3)
+        UniformReducerAdapterReduceFloatIsContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_73_0ec7(
+    pub unsafe fn reduce_operation_float_unary(
         this: *mut Self,
         args: OpIndex,
-        args_2: FloatUnaryOp_Kind,
+        args_2: FloatUnaryOpKind,
         args_3: FloatRepresentation,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceFloatUnaryContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_Kind_FloatRepresentation_OpIndex_Kind_FloatRepresentation_const_147_f4fb7(
-            args, args_2, args_3,
-        )
+        UniformReducerAdapterReduceFloatUnaryContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_92_734d(this: *mut Self, args: FrameConstantOp_Kind) -> OpIndex {
+    pub unsafe fn reduce_operation_frame_constant(this: *mut Self, args: FrameConstantOpKind) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceFrameConstantContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_Kind_Kind_const_147_8c06a(args)
+        UniformReducerAdapterReduceFrameConstantContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_101_3966(
+    pub unsafe fn reduce_operation_frame_state<Args0: Copy>(
         this: *mut Self,
-        args: base_Vector_d161b<OpIndex>,
+        args: Args0,
         args_2: bool,
         args_3: *const FrameStateData,
-    ) -> OpIndex {
+    ) -> OpIndex
+    where
+        GraphEmitterBlockInstrumentationReducer: ReduceFrameState<Args0, (), (), (), (), (), (), ()>,
+    {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceFrameStateContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_53a0(args, args_2, args_3)
+        UniformReducerAdapterReduceFrameStateContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<Args0, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_101_9c9e(
-        this: *mut Self,
-        args: base_Vector_02473<OpIndex>,
-        args_2: bool,
-        args_3: *const FrameStateData,
-    ) -> OpIndex {
-        // Those operations must be skipped here because we want to keep them at the
-        // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
-            // If this is the first (non-skipped) operation in this block, emit
-            // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
-        }
-        UniformReducerAdapter_9b64_ReduceFrameStateContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_Vector_OpIndex_7a75(args, args_2, args_3)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_178_ed8b(
+    pub unsafe fn reduce_operation_generic_binop(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: OpIndex,
-        args_5: GenericBinopOp_Kind,
+        args_5: GenericBinopOpKind,
         args_6: StrongAlias<LazyDeoptOnThrowTag, bool>,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceGenericBinopContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_6324(args, args_2, args_3, args_4, args_5, args_6)
+        UniformReducerAdapterReduceGenericBinopContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer>(args, args_2, args_3, args_4, args_5, args_6)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_179_ba0d(
+    pub unsafe fn reduce_operation_generic_unop(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
-        args_4: GenericUnopOp_Kind,
+        args_4: GenericUnopOpKind,
         args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceGenericUnopContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_b838(args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapterReduceGenericUnopContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer>(args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_116_4d8b(this: *mut Self) -> OpIndex {
+    pub unsafe fn reduce_operation_get_continuation_preserved_embedder_data(this: *mut Self) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceGetContinuationPreservedEmbedderDataContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_const_147_283ae()
+        UniformReducerAdapterReduceGetContinuationPreservedEmbedderDataContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>()
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_11_474f(this: *mut Self, args: OpIndex, args_2: *const WasmGlobal) -> OpIndex {
+    pub unsafe fn reduce_operation_global_get(this: *mut Self, args: OpIndex, args_2: *const WasmGlobal) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceGlobalGetContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_const_WasmGlobal_ptr_OpIndex_WasmGlobal_ptr_const_147_f6545(args, args_2)
+        UniformReducerAdapterReduceGlobalGetContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_12_e252(
+    pub unsafe fn reduce_operation_global_set(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -1644,105 +1571,93 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceGlobalSetContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_ac77(args, args_2, args_3)
+        UniformReducerAdapterReduceGlobalSetContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_1_9384(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex {
+    pub unsafe fn reduce_operation_goto(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceGotoContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_Block_ptr_bool_Block_ptr_bool_const_147_b9117(args, args_2)
+        UniformReducerAdapterReduceGotoContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce_2::<ValueNumberingReducerBlockInstrumentationReducer, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_16_edc7(this: *mut Self, args: OpIndex, args_2: ValueType) -> OpIndex {
+    pub unsafe fn reduce_operation_is_null(this: *mut Self, args: OpIndex, args_2: ValueType) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceIsNullContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_ValueType_OpIndex_ValueType_const_147_1deee(args, args_2)
+        UniformReducerAdapterReduceIsNullContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_14_0480(this: *mut Self, args: OpIndex, args_2: RootIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_is_root_constant(this: *mut Self, args: OpIndex, args_2: RootIndex) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceIsRootConstantContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_RootIndex_OpIndex_RootIndex_const_147_59566(args, args_2)
+        UniformReducerAdapterReduceIsRootConstantContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_186_cc57(
+    pub unsafe fn reduce_operation_js_stack_check(
         this: *mut Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
-        args_3: JSStackCheckOp_Kind,
+        args_3: JSStackCheckOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceJSStackCheckContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OptionalOpIndex_Kind_OpIndex_OptionalOpIndex_Kind_const_147_c4f9b(
-            args, args_2, args_3,
-        )
+        UniformReducerAdapterReduceJSStackCheckContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OptionalOpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_84_563a(
+    pub unsafe fn reduce_operation_load(
         this: *mut Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
-        args_3: LoadOp_Kind,
+        args_3: LoadOpKind,
         args_4: MemoryRepresentation,
         args_5: RegisterRepresentation,
         args_6: i32,
@@ -1750,22 +1665,25 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceLoadContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
+        UniformReducerAdapterReduceLoadContinuationAssemblerBlockInstrumentationReducer::new(
+            this as *mut LoadStoreSimplificationReducer<
+                EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>,
+            >,
         )
-        .Reduce_OpIndex_191c(args, args_2, args_3, args_4, args_5, args_6, args_7)
+        .reduce_block_instrumentation_reducer(args, args_2, args_3, args_4, args_5, args_6, args_7)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_147_5875(
+    pub unsafe fn reduce_operation_load_data_view_element(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -1775,22 +1693,20 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceLoadDataViewElementContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_0024(args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapterReduceLoadDataViewElementContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_183_4779(
+    pub unsafe fn reduce_operation_load_dictionary_field(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -1804,155 +1720,139 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceLoadDictionaryFieldContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_df3d(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
+        UniformReducerAdapterReduceLoadDictionaryFieldContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, OpIndex, OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, 0, AssemblerBlockInstrumentationReducer>(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_187_7af6(this: *mut Self, args: OpIndex, args_2: TagRange) -> OpIndex {
+    pub unsafe fn reduce_operation_load_external_pointer(this: *mut Self, args: OpIndex, args_2: TagRange) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceLoadExternalPointerContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_ExternalPointerTagRange_OpIndex_ExternalPointerTagRange_const_147_50d9a(args, args_2)
+        UniformReducerAdapterReduceLoadExternalPointerContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, TagRange, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_148_f3d2(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_load_field_by_index(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceLoadFieldByIndexContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_95ea2(args, args_2)
+        UniformReducerAdapterReduceLoadFieldByIndexContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_149_e836(this: *mut Self, args: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_load_message(this: *mut Self, args: OpIndex) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceLoadMessageContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_const_147_8cf50(args)
+        UniformReducerAdapterReduceLoadMessageContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_83_85d2(this: *mut Self) -> OpIndex {
+    pub unsafe fn reduce_operation_load_root_register(this: *mut Self) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceLoadRootRegisterContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_const_147_98abb()
+        UniformReducerAdapterReduceLoadRootRegisterContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>()
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_150_ab93(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_load_stack_argument(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceLoadStackArgumentContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_75f1e(args, args_2)
+        UniformReducerAdapterReduceLoadStackArgumentContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_95_5bb0(this: *mut Self) -> OpIndex {
+    pub unsafe fn reduce_operation_load_stack_pointer(this: *mut Self) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceLoadStackPointerContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_const_147_6b6f2()
+        UniformReducerAdapterReduceLoadStackPointerContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>()
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_85_363f(
+    pub unsafe fn reduce_operation_load_trusted_pointer(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: LoadOp_Kind,
+        args_3: LoadOpKind,
         args_4: TagRange,
         args_5: i32,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceLoadTrustedPointerContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_5577(args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapterReduceLoadTrustedPointerContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_151_0b5c(
+    pub unsafe fn reduce_operation_load_typed_element(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -1962,76 +1862,55 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceLoadTypedElementContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_b299(args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapterReduceLoadTypedElementContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_185_3483(this: *mut Self) -> OpIndex {
+    pub unsafe fn reduce_operation_major_gc_for_compiler_testing(this: *mut Self) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceMajorGCForCompilerTestingContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_const_147_3d862()
+        UniformReducerAdapterReduceMajorGCForCompilerTestingContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>()
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_105_a7d4(this: *mut Self, args: base_Vector_d161b<V<Any>>) -> OpIndex {
+    pub unsafe fn reduce_operation_make_tuple<Args0: Copy>(this: *mut Self, args: Args0) -> OpIndex
+    where
+        GraphEmitterBlockInstrumentationReducer: ReduceMakeTuple<Args0, (), (), (), (), (), (), (), ()>,
+    {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceMakeTupleContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_Vector_const_V_Any_Vector_const_V_Any_const_147_a49c5(args)
+        UniformReducerAdapterReduceMakeTupleContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<Args0, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_105_0c12(this: *mut Self, args: base_Vector_02473<OpIndex>) -> OpIndex {
-        // Those operations must be skipped here because we want to keep them at the
-        // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
-            // If this is the first (non-skipped) operation in this block, emit
-            // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
-        }
-        UniformReducerAdapter_9b64_ReduceMakeTupleContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_Vector_OpIndex_Vector_OpIndex_const_147_0a8b3(args)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_155_c50b(
+    pub unsafe fn reduce_operation_maybe_grow_fast_elements(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -2043,76 +1922,78 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceMaybeGrowFastElementsContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_55ab(args, args_2, args_3, args_4, args_5, args_6, args_7)
+        UniformReducerAdapterReduceMaybeGrowFastElementsContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5, args_6, args_7)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_111_49b7(this: *mut Self, args: AtomicMemoryOrder) -> OpIndex {
+    pub unsafe fn reduce_operation_memory_barrier(this: *mut Self, args: AtomicMemoryOrder) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceMemoryBarrierContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_AtomicMemoryOrder_AtomicMemoryOrder_const_147_14633(args)
+        UniformReducerAdapterReduceMemoryBarrierContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_97_06da(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_memory_copy(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceMemoryCopyContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_147_fe257(args, args_2, args_3)
+        UniformReducerAdapterReduceMemoryCopyContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_98_95bc(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_memory_fill(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceMemoryFillContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_147_5c470(args, args_2, args_3)
+        UniformReducerAdapterReduceMemoryFillContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_156_aea1(
+    pub unsafe fn reduce_operation_new_arguments_elements(
         this: *mut Self,
         args: OpIndex,
         args_2: CreateArgumentsType,
@@ -2120,47 +2001,41 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceNewArgumentsElementsContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_CreateArgumentsType_i32_OpIndex_CreateArgumentsType_i32_const_147_32a8e(
-            args, args_2, args_3,
-        )
+        UniformReducerAdapterReduceNewArgumentsElementsContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_157_6c5d(
+    pub unsafe fn reduce_operation_new_array(
         this: *mut Self,
         args: OpIndex,
-        args_2: NewArrayOp_Kind,
+        args_2: NewArrayOpKind,
         args_3: AllocationType,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceNewArrayContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_Kind_AllocationType_OpIndex_Kind_AllocationType_const_147_8566d(args, args_2, args_3)
+        UniformReducerAdapterReduceNewArrayContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_170_9084(
+    pub unsafe fn reduce_operation_new_cons_string(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -2168,65 +2043,57 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceNewConsStringContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_147_bf082(args, args_2, args_3)
+        UniformReducerAdapterReduceNewConsStringContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_15_cb82(this: *mut Self, args: ValueType) -> OpIndex {
+    pub unsafe fn reduce_operation_null(this: *mut Self, args: ValueType) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceNullContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_ValueType_ValueType_const_147_182b4(args)
+        UniformReducerAdapterReduceNullContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_129_b6c6(
+    pub unsafe fn reduce_operation_object_is(
         this: *mut Self,
         args: OpIndex,
-        args_2: ObjectIsOp_Kind,
-        args_3: ObjectIsOp_InputAssumptions,
+        args_2: ObjectIsOpKind,
+        args_3: ObjectIsOpInputAssumptions,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceObjectIsContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_Kind_InputAssumptions_OpIndex_Kind_InputAssumptions_const_147_19c79(
-            args, args_2, args_3,
-        )
+        UniformReducerAdapterReduceObjectIsContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_130_867e(
+    pub unsafe fn reduce_operation_object_is_numeric_value(
         this: *mut Self,
         args: OpIndex,
         args_2: NumericKind,
@@ -2234,183 +2101,167 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceObjectIsNumericValueContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_9dc4(args, args_2, args_3)
+        UniformReducerAdapterReduceObjectIsNumericValueContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_89_1d9c(this: *mut Self, args: i32) -> OpIndex {
+    pub unsafe fn reduce_operation_osr_value(this: *mut Self, args: i32) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceOsrValueContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_i32_i32_const_147_24f2e(args)
+        UniformReducerAdapterReduceOsrValueContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_70_b9d6(
+    pub unsafe fn reduce_operation_overflow_checked_binop(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: OverflowCheckedBinopOp_Kind,
+        args_3: OverflowCheckedBinopOpKind,
         args_4: WordRepresentation,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceOverflowCheckedBinopContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_50d9(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceOverflowCheckedBinopContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_72_f3f5(
+    pub unsafe fn reduce_operation_overflow_checked_unary(
         this: *mut Self,
         args: OpIndex,
-        args_2: OverflowCheckedUnaryOp_Kind,
+        args_2: OverflowCheckedUnaryOpKind,
         args_3: WordRepresentation,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceOverflowCheckedUnaryContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_Kind_WordRepresentation_OpIndex_Kind_WordRepresentation_const_147_de1c3(
-            args, args_2, args_3,
-        )
+        UniformReducerAdapterReduceOverflowCheckedUnaryContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_115_ReducePauseContinuation(this: *mut Self) -> OpIndex {
+    pub unsafe fn reduce_operation_pause(this: *mut Self) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReducePauseContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_const_147_22a34()
+        UniformReducerAdapterReducePauseContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>()
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_81_661f(this: *mut Self, args: OpIndex, args_2: RegisterRepresentation) -> OpIndex {
-        // Those operations must be skipped here because we want to keep them at the
-        // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
-            // If this is the first (non-skipped) operation in this block, emit
-            // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
-        }
-        UniformReducerAdapter_9b64_ReducePendingLoopPhiContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_RegisterRepresentation_OpIndex_RegisterRepresentation_const_147_b846d(args, args_2)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_100_efd1(
+    pub unsafe fn reduce_operation_pending_loop_phi(
         this: *mut Self,
-        args: base_Vector_d161b<OpIndex>,
+        args: OpIndex,
         args_2: RegisterRepresentation,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReducePhiContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_2721(args, args_2)
+        UniformReducerAdapterReducePendingLoopPhiContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<ValueNumberingReducerBlockInstrumentationReducer, AssemblerBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_177_1c38(this: *mut Self, args: OpIndex, args_2: FeedbackSource) -> OpIndex {
+    pub unsafe fn reduce_operation_phi(
+        this: *mut Self,
+        args: ConstVector<OpIndex>,
+        args_2: RegisterRepresentation,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReducePrepareForLoopContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_FeedbackSource_OpIndex_FeedbackSource_const_147_585f7(args, args_2)
+        UniformReducerAdapterReducePhiContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce_op_index::<ValueNumberingReducerBlockInstrumentationReducer, AssemblerBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_36_f894(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_prepare_for_loop(this: *mut Self, args: OpIndex, args_2: FeedbackSource) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceProcessWasmArgumentContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_417ae(args, args_2)
+        UniformReducerAdapterReducePrepareForLoopContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_106_d6b0(
+    pub unsafe fn reduce_operation_process_wasm_argument(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+        // Those operations must be skipped here because we want to keep them at the
+        // beginning of their blocks.
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
+            // If this is the first (non-skipped) operation in this block, emit
+            // instrumentation.
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
+        }
+        UniformReducerAdapterReduceProcessWasmArgumentContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce_op_index::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_operation_projection(
         this: *mut Self,
         args: V<Any>,
         args_2: u16,
@@ -2418,918 +2269,817 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceProjectionContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_V_Any_u16_RegisterRepresentation_V_Any_u16_RegisterRepresentation_const_147_7dcbd(
-            args, args_2, args_3,
-        )
+        UniformReducerAdapterReduceProjectionContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<V<Any>, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_87_4238(this: *mut Self, args: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_retain(this: *mut Self, args: OpIndex) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceRetainContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_const_147_b6b66(args)
+        UniformReducerAdapterReduceRetainContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_4_6212(
+    pub unsafe fn reduce_operation_return(this: *mut Self, args: OpIndex, args_2: Vector<OpIndex>) -> OpIndex {
+        // Those operations must be skipped here because we want to keep them at the
+        // beginning of their blocks.
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
+            // If this is the first (non-skipped) operation in this block, emit
+            // instrumentation.
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
+        }
+        UniformReducerAdapterReduceReturnContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, Vector<OpIndex>, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), ()>(args, args_2)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_operation_root_constant(this: *mut Self, args: RootIndex) -> OpIndex {
+        // Those operations must be skipped here because we want to keep them at the
+        // beginning of their blocks.
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
+            // If this is the first (non-skipped) operation in this block, emit
+            // instrumentation.
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
+        }
+        UniformReducerAdapterReduceRootConstantContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_operation_rtt_canon<Args0: Copy>(
         this: *mut Self,
-        args: OpIndex,
-        args_2: base_Vector_02473<OpIndex>,
-    ) -> OpIndex {
+        args: Args0,
+        args_2: ModuleTypeIndex,
+    ) -> OpIndex
+    where
+        GraphEmitterBlockInstrumentationReducer: ReduceRttCanon<Args0, (), (), (), (), (), ()>,
+    {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceReturnContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_147_095d8(args, args_2)
+        UniformReducerAdapterReduceRttCanonContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<Args0, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_13_7b8e(this: *mut Self, args: RootIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_runtime_abort(this: *mut Self, args: AbortReason) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceRootConstantContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_RootIndex_RootIndex_const_147_c0adb(args)
+        UniformReducerAdapterReduceRuntimeAbortContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_18_8b79(this: *mut Self, args: OpIndex, args_2: ModuleTypeIndex) -> OpIndex {
-        // Those operations must be skipped here because we want to keep them at the
-        // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
-            // If this is the first (non-skipped) operation in this block, emit
-            // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
-        }
-        UniformReducerAdapter_9b64_ReduceRttCanonContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_ModuleTypeIndex_OpIndex_ModuleTypeIndex_const_147_21e8f(args, args_2)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_18_4a85(this: *mut Self, args: V<FixedArray>, args_2: ModuleTypeIndex) -> OpIndex {
-        // Those operations must be skipped here because we want to keep them at the
-        // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
-            // If this is the first (non-skipped) operation in this block, emit
-            // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
-        }
-        UniformReducerAdapter_9b64_ReduceRttCanonContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_V_FixedArray_ModuleTypeIndex_V_FixedArray_ModuleTypeIndex_const_147_d9c17(args, args_2)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_158_7710(this: *mut Self, args: AbortReason) -> OpIndex {
-        // Those operations must be skipped here because we want to keep them at the
-        // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
-            // If this is the first (non-skipped) operation in this block, emit
-            // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
-        }
-        UniformReducerAdapter_9b64_ReduceRuntimeAbortContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_AbortReason_AbortReason_const_147_11464(args)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_132_615f(
+    pub unsafe fn reduce_operation_same_value(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: SameValueOp_Mode,
+        args_3: SameValueOpMode,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSameValueContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_Mode_OpIndex_OpIndex_Mode_const_147_397df(args, args_2, args_3)
+        UniformReducerAdapterReduceSameValueContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_80_3459(
+    pub unsafe fn reduce_operation_select(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: RegisterRepresentation,
         args_5: BranchHint,
-        args_6: SelectOp_Implementation,
+        args_6: SelectOpImplementation,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSelectContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_3814(args, args_2, args_3, args_4, args_5, args_6)
+        UniformReducerAdapterReduceSelectContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, 0, 0, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5, args_6)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_117_efdb(this: *mut Self, args: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_set_continuation_preserved_embedder_data(this: *mut Self, args: OpIndex) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSetContinuationPreservedEmbedderDataContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_const_147_6ea0f(args)
+        UniformReducerAdapterReduceSetContinuationPreservedEmbedderDataContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_96_16ae(this: *mut Self, args: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_set_stack_pointer(this: *mut Self, args: OpIndex) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSetStackPointerContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_const_147_67d08(args)
+        UniformReducerAdapterReduceSetStackPointerContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_74_5f4a(
+    pub unsafe fn reduce_operation_shift<Args0: Copy, Args1: Copy>(
+        this: *mut Self,
+        args: Args0,
+        args_2: Args1,
+        args_3: ShiftOpKind,
+        args_4: WordRepresentation,
+    ) -> OpIndex
+    where
+        GraphEmitterBlockInstrumentationReducer: ReduceShift<Args0, Args1, (), (), (), (), (), (), ()>,
+    {
+        // Those operations must be skipped here because we want to keep them at the
+        // beginning of their blocks.
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
+            // If this is the first (non-skipped) operation in this block, emit
+            // instrumentation.
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
+        }
+        UniformReducerAdapterReduceShiftContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<Args0, Args1, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_operation_simd128_binop(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: ShiftOp_Kind,
-        args_4: WordRepresentation,
+        args_3: Simd128BinopOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceShiftContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_9b0a(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceSimd128BinopContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_74_5749(
-        this: *mut Self,
-        args: V<WordWithBits<64>>,
-        args_2: V<WordWithBits<32>>,
-        args_3: ShiftOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
+    pub unsafe fn reduce_operation_simd128_constant(this: *mut Self, args: array<u8, 16>) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceShiftContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_V_Word64_e7b6(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceSimd128ConstantContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<array<u8, 16>, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_38_f3c9(
+    pub unsafe fn reduce_operation_simd128_extract_lane(
         this: *mut Self,
         args: OpIndex,
-        args_2: OpIndex,
-        args_3: Simd128BinopOp_Kind,
-    ) -> OpIndex {
-        // Those operations must be skipped here because we want to keep them at the
-        // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
-            // If this is the first (non-skipped) operation in this block, emit
-            // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
-        }
-        UniformReducerAdapter_9b64_ReduceSimd128BinopContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_147_0985e(args, args_2, args_3)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_37_f57e(this: *mut Self, args: __Cr_array_b7f31<u8, 16>) -> OpIndex {
-        // Those operations must be skipped here because we want to keep them at the
-        // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
-            // If this is the first (non-skipped) operation in this block, emit
-            // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
-        }
-        UniformReducerAdapter_9b64_ReduceSimd128ConstantContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_array_u8_16_array_u8_16_const_147_78023(args)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_45_b370(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: Simd128ExtractLaneOp_Kind,
+        args_2: Simd128ExtractLaneOpKind,
         args_3: u8,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd128ExtractLaneContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_Kind_u8_OpIndex_Kind_u8_const_147_63db2(args, args_2, args_3)
+        UniformReducerAdapterReduceSimd128ExtractLaneContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_48_3f87(
+    pub unsafe fn reduce_operation_simd128_lane_memory(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
-        args_4: Simd128LaneMemoryOp_Mode,
-        args_5: LoadOp_Kind,
-        args_6: Simd128LaneMemoryOp_LaneKind,
+        args_4: Simd128LaneMemoryOpMode,
+        args_5: LoadOpKind,
+        args_6: LaneKind,
         args_7: u8,
         args_8: i32,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd128LaneMemoryContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_5142(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
+        UniformReducerAdapterReduceSimd128LaneMemoryContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_63_8bb0(
+    pub unsafe fn reduce_operation_simd128_load_pair_deinterleave(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: LoadOp_Kind,
-        args_4: Simd128LoadPairDeinterleaveOp_Kind,
+        args_3: LoadOpKind,
+        args_4: Simd128LoadPairDeinterleaveOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd128LoadPairDeinterleaveContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_Kind_Kind_OpIndex_OpIndex_Kind_Kind_const_147_03c59(
-            args, args_2, args_3, args_4,
-        )
+        UniformReducerAdapterReduceSimd128LoadPairDeinterleaveContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_49_47aa(
+    pub unsafe fn reduce_operation_simd128_load_transform(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: LoadOp_Kind,
-        args_4: Simd128LoadTransformOp_TransformKind,
+        args_3: LoadOpKind,
+        args_4: Simd128LoadTransformOpTransformKind,
         args_5: i32,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd128LoadTransformContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_d990(args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapterReduceSimd128LoadTransformContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_47_e4b5(
+    pub unsafe fn reduce_operation_simd128_move_lane(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: Simd128ReplaceLaneOp_Kind,
+        args_3: Simd128ReplaceLaneOpKind,
         args_4: u8,
         args_5: u8,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd128MoveLaneContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_Kind_u8_u8_OpIndex_OpIndex_Kind_u8_u8_const_147_f8d15(
-            args, args_2, args_3, args_4, args_5,
-        )
+        UniformReducerAdapterReduceSimd128MoveLaneContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_40_861d(this: *mut Self, args: OpIndex, args_2: Simd128ReduceOp_Kind) -> OpIndex {
+    pub unsafe fn reduce_operation_simd128_reduce(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: Simd128ReduceOpKind,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd128ReduceContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_Kind_OpIndex_Kind_const_147_a5132(args, args_2)
+        UniformReducerAdapterReduceSimd128ReduceContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_46_70e5(
+    pub unsafe fn reduce_operation_simd128_replace_lane(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: Simd128ReplaceLaneOp_Kind,
+        args_3: Simd128ReplaceLaneOpKind,
         args_4: u8,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd128ReplaceLaneContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_Kind_u8_OpIndex_OpIndex_Kind_u8_const_147_c08a4(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceSimd128ReplaceLaneContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_41_afd1(
+    pub unsafe fn reduce_operation_simd128_shift(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: Simd128ShiftOp_Kind,
+        args_3: Simd128ShiftOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd128ShiftContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_147_9b7f5(args, args_2, args_3)
+        UniformReducerAdapterReduceSimd128ShiftContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_50_3065(
+    pub unsafe fn reduce_operation_simd128_shuffle(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: Simd128ShuffleOp_Kind,
-        args_4: __Cr_array_b7f31<u8, 16>,
+        args_3: Simd128ShuffleOpKind,
+        args_4: array<u8, 16>,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd128ShuffleContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_Kind_array_u8_16_OpIndex_OpIndex_Kind_array_u8_16_const_147_8f0c7(
-            args, args_2, args_3, args_4,
-        )
+        UniformReducerAdapterReduceSimd128ShuffleContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, array<u8, 16>, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_43_f27b(this: *mut Self, args: OpIndex, args_2: Simd128SplatOp_Kind) -> OpIndex {
+    pub unsafe fn reduce_operation_simd128_splat(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: Simd128SplatOpKind,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd128SplatContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_Kind_OpIndex_Kind_const_147_0e628(args, args_2)
+        UniformReducerAdapterReduceSimd128SplatContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_44_d012(
+    pub unsafe fn reduce_operation_simd128_ternary(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
-        args_4: Simd128TernaryOp_Kind,
+        args_4: Simd128TernaryOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd128TernaryContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_Kind_OpIndex_OpIndex_OpIndex_Kind_const_147_4a044(
-            args, args_2, args_3, args_4,
-        )
+        UniformReducerAdapterReduceSimd128TernaryContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_42_dc6d(this: *mut Self, args: OpIndex, args_2: Simd128TestOp_Kind) -> OpIndex {
+    pub unsafe fn reduce_operation_simd128_test(this: *mut Self, args: OpIndex, args_2: Simd128TestOpKind) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd128TestContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_Kind_OpIndex_Kind_const_147_2351d(args, args_2)
+        UniformReducerAdapterReduceSimd128TestContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_39_573c(this: *mut Self, args: OpIndex, args_2: Simd128UnaryOp_Kind) -> OpIndex {
-        // Those operations must be skipped here because we want to keep them at the
-        // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
-            // If this is the first (non-skipped) operation in this block, emit
-            // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
-        }
-        UniformReducerAdapter_9b64_ReduceSimd128UnaryContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_Kind_OpIndex_Kind_const_147_54bea(args, args_2)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_55_8c67(
+    pub unsafe fn reduce_operation_simd128_unary(
         this: *mut Self,
         args: OpIndex,
-        args_2: OpIndex,
-        args_3: Simd256BinopOp_Kind,
+        args_2: Simd128UnaryOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd256BinopContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_147_80b89(args, args_2, args_3)
+        UniformReducerAdapterReduceSimd128UnaryContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_51_45bf(this: *mut Self, args: __Cr_array_b7f31<u8, 32>) -> OpIndex {
-        // Those operations must be skipped here because we want to keep them at the
-        // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
-            // If this is the first (non-skipped) operation in this block, emit
-            // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
-        }
-        UniformReducerAdapter_9b64_ReduceSimd256ConstantContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_array_u8_32_array_u8_32_const_147_8ff84(args)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_52_2ef7(this: *mut Self, args: OpIndex, args_2: u8) -> OpIndex {
-        // Those operations must be skipped here because we want to keep them at the
-        // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
-            // If this is the first (non-skipped) operation in this block, emit
-            // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
-        }
-        UniformReducerAdapter_9b64_ReduceSimd256Extract128LaneContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_u8_OpIndex_u8_const_147_f34cb(args, args_2)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_53_e1f6(
+    pub unsafe fn reduce_operation_simd256_binop(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: LoadOp_Kind,
-        args_4: Simd256LoadTransformOp_TransformKind,
+        args_3: Simd256BinopOpKind,
+    ) -> OpIndex {
+        // Those operations must be skipped here because we want to keep them at the
+        // beginning of their blocks.
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
+            // If this is the first (non-skipped) operation in this block, emit
+            // instrumentation.
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
+        }
+        UniformReducerAdapterReduceSimd256BinopContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_operation_simd256_constant(this: *mut Self, args: array<u8, 32>) -> OpIndex {
+        // Those operations must be skipped here because we want to keep them at the
+        // beginning of their blocks.
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
+            // If this is the first (non-skipped) operation in this block, emit
+            // instrumentation.
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
+        }
+        UniformReducerAdapterReduceSimd256ConstantContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<array<u8, 32>, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_operation_simd256_extract128_lane(this: *mut Self, args: OpIndex, args_2: u8) -> OpIndex {
+        // Those operations must be skipped here because we want to keep them at the
+        // beginning of their blocks.
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
+            // If this is the first (non-skipped) operation in this block, emit
+            // instrumentation.
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
+        }
+        UniformReducerAdapterReduceSimd256Extract128LaneContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_operation_simd256_load_transform(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: LoadOpKind,
+        args_4: Simd256LoadTransformOpTransformKind,
         args_5: i32,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd256LoadTransformContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_1520(args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapterReduceSimd256LoadTransformContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ()>(args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_56_1a3a(
+    pub unsafe fn reduce_operation_simd256_shift(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: Simd256ShiftOp_Kind,
+        args_3: Simd256ShiftOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd256ShiftContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_147_afa31(args, args_2, args_3)
+        UniformReducerAdapterReduceSimd256ShiftContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_60_538b(this: *mut Self, args: OpIndex, args_2: u8) -> OpIndex {
+    pub unsafe fn reduce_operation_simd256_shufd(this: *mut Self, args: OpIndex, args_2: u8) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd256ShufdContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_u8_OpIndex_u8_const_147_bb8f5(args, args_2)
+        UniformReducerAdapterReduceSimd256ShufdContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_61_5408(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: u8) -> OpIndex {
+    pub unsafe fn reduce_operation_simd256_shufps(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: u8,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd256ShufpsContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_u8_OpIndex_OpIndex_u8_const_147_00684(args, args_2, args_3)
+        UniformReducerAdapterReduceSimd256ShufpsContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_58_ff82(this: *mut Self, args: OpIndex, args_2: Simd256SplatOp_Kind) -> OpIndex {
+    pub unsafe fn reduce_operation_simd256_splat(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: Simd256SplatOpKind,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd256SplatContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_Kind_OpIndex_Kind_const_147_26bbd(args, args_2)
+        UniformReducerAdapterReduceSimd256SplatContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_57_d67a(
+    pub unsafe fn reduce_operation_simd256_ternary(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
-        args_4: Simd256TernaryOp_Kind,
+        args_4: Simd256TernaryOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd256TernaryContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_Kind_OpIndex_OpIndex_OpIndex_Kind_const_147_f0728(
-            args, args_2, args_3, args_4,
-        )
+        UniformReducerAdapterReduceSimd256TernaryContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_54_2836(this: *mut Self, args: OpIndex, args_2: Simd256UnaryOp_Kind) -> OpIndex {
+    pub unsafe fn reduce_operation_simd256_unary(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: Simd256UnaryOpKind,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd256UnaryContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_Kind_OpIndex_Kind_const_147_fb0ad(args, args_2)
+        UniformReducerAdapterReduceSimd256UnaryContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_62_02e1(
+    pub unsafe fn reduce_operation_simd256_unpack(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: Simd256UnpackOp_Kind,
+        args_3: Simd256UnpackOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimd256UnpackContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_147_16ce4(args, args_2, args_3)
+        UniformReducerAdapterReduceSimd256UnpackContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_59_107c(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_simd_pack128_to256(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSimdPack128To256Continuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_f794f(args, args_2)
+        UniformReducerAdapterReduceSimdPack128To256ContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_90_1c3b(this: *mut Self, args: OpIndex, args_2: StackCheckKind) -> OpIndex {
+    pub unsafe fn reduce_operation_stack_pointer_greater_than(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: StackCheckKind,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStackPointerGreaterThanContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_StackCheckKind_OpIndex_StackCheckKind_const_147_f3a35(args, args_2)
+        UniformReducerAdapterReduceStackPointerGreaterThanContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_91_6ec7(this: *mut Self, args: i32, args_2: i32, args_3: bool) -> OpIndex {
+    pub unsafe fn reduce_operation_stack_slot(this: *mut Self, args: i32, args_2: i32, args_3: bool) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStackSlotContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_i32_i32_bool_i32_i32_bool_const_147_660d0(args, args_2, args_3)
+        UniformReducerAdapterReduceStackSlotContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_159_c5fa(this: *mut Self, args: OpIndex, args_2: *const i8) -> OpIndex {
+    pub unsafe fn reduce_operation_static_assert(this: *mut Self, args: OpIndex, args_2: *const i8) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStaticAssertContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_const_i8_ptr_OpIndex_i8_ptr_const_147_426d6(args, args_2)
+        UniformReducerAdapterReduceStaticAssertContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_86_cd61(
+    pub unsafe fn reduce_operation_store(
         this: *mut Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
         args_3: OpIndex,
-        args_4: LoadOp_Kind,
+        args_4: LoadOpKind,
         args_5: MemoryRepresentation,
         args_6: WriteBarrierKind,
-        args_7: __Cr_optional_15d95<u8>,
+        args_7: optional<u8>,
         args_8: i32,
         args_9: u8,
         args_10: bool,
@@ -3337,22 +3087,27 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStoreContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
+        UniformReducerAdapterReduceStoreContinuationAssemblerBlockInstrumentationReducer::new(
+            this as *mut LoadStoreSimplificationReducer<
+                EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>,
+            >,
         )
-        .Reduce_OpIndex_e8db(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11)
+        .reduce_block_instrumentation_reducer(
+            args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11,
+        )
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_152_664d(
+    pub unsafe fn reduce_operation_store_data_view_element(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -3363,40 +3118,36 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStoreDataViewElementContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_da44(args, args_2, args_3, args_4, args_5, args_6)
+        UniformReducerAdapterReduceStoreDataViewElementContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5, args_6)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_153_a29e(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_store_message(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStoreMessageContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_8a150(args, args_2)
+        UniformReducerAdapterReduceStoreMessageContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_154_b62d(
+    pub unsafe fn reduce_operation_store_typed_element(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -3407,86 +3158,78 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStoreTypedElementContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_1527(args, args_2, args_3, args_4, args_5, args_6)
+        UniformReducerAdapterReduceStoreTypedElementContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5, args_6)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_34_3c32(this: *mut Self, args: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_string_as_wtf16(this: *mut Self, args: OpIndex) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStringAsWtf16Continuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_const_147_5cdc3(args)
+        UniformReducerAdapterReduceStringAsWtf16ContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_160_9315(
+    pub unsafe fn reduce_operation_string_at(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: StringAtOp_Kind,
+        args_3: StringAtOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStringAtContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_147_52128(args, args_2, args_3)
+        UniformReducerAdapterReduceStringAtContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_161_c4eb(
+    pub unsafe fn reduce_operation_string_comparison(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: StringComparisonOp_Kind,
+        args_3: StringComparisonOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStringComparisonContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_147_df737(args, args_2, args_3)
+        UniformReducerAdapterReduceStringComparisonContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_162_8691(
+    pub unsafe fn reduce_operation_string_concat(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -3494,40 +3237,40 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStringConcatContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_147_bc5c4(args, args_2, args_3)
+        UniformReducerAdapterReduceStringConcatContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_163_d0d8(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_string_from_code_point_at(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStringFromCodePointAtContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_92d73(args, args_2)
+        UniformReducerAdapterReduceStringFromCodePointAtContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_164_4527(
+    pub unsafe fn reduce_operation_string_index_of(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -3535,40 +3278,36 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStringIndexOfContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_147_b4531(args, args_2, args_3)
+        UniformReducerAdapterReduceStringIndexOfContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_165_c166(this: *mut Self, args: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_string_length(this: *mut Self, args: OpIndex) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStringLengthContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_const_147_a591f(args)
+        UniformReducerAdapterReduceStringLengthContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_180_ea1d(
+    pub unsafe fn reduce_operation_string_locale_compare_intl(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -3580,58 +3319,56 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStringLocaleCompareIntlContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_1b38(args, args_2, args_3, args_4, args_5, args_6, args_7)
+        UniformReducerAdapterReduceStringLocaleCompareIntlContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, OpIndex, OpIndex, OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer>(args, args_2, args_3, args_4, args_5, args_6, args_7)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_166_7ee0(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_string_or_oddball_strict_equal(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStringOrOddballStrictEqualContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_db034(args, args_2)
+        UniformReducerAdapterReduceStringOrOddballStrictEqualContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_35_bb55(this: *mut Self, args: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_string_prepare_for_get_code_unit(this: *mut Self, args: OpIndex) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStringPrepareForGetCodeUnitContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_const_147_9f46a(args)
+        UniformReducerAdapterReduceStringPrepareForGetCodeUnitContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), ()>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_169_d805(
+    pub unsafe fn reduce_operation_string_slice(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -3639,22 +3376,20 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStringSliceContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_147_83894(args, args_2, args_3)
+        UniformReducerAdapterReduceStringSliceContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce_op_index::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_168_8b32(
+    pub unsafe fn reduce_operation_string_substring(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -3662,52 +3397,48 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStringSubstringContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_147_e85e0(args, args_2, args_3)
+        UniformReducerAdapterReduceStringSubstringContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_181_91a8(
+    pub unsafe fn reduce_operation_string_to_case_intl(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
-        args_4: StringToCaseIntlOp_Kind,
+        args_4: StringToCaseIntlOpKind,
         args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStringToCaseIntlContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_0e0c(args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapterReduceStringToCaseIntlContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer>(args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_26_969b(
+    pub unsafe fn reduce_operation_struct_atomic_rmw(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OptionalOpIndex,
-        args_4: AtomicRMWOp_BinOp,
+        args_4: AtomicRMWOpBinOp,
         args_5: *const StructType,
         args_6: ModuleTypeIndex,
         args_7: i32,
@@ -3716,22 +3447,20 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStructAtomicRMWContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_baea(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
+        UniformReducerAdapterReduceStructAtomicRMWContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, OptionalOpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_24_4973(
+    pub unsafe fn reduce_operation_struct_get(
         this: *mut Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
@@ -3740,26 +3469,24 @@ impl BlockInstrumentationReducer_813f {
         args_5: i32,
         args_6: bool,
         args_7: CheckForNull,
-        args_8: __Cr_optional_15d95<u8>,
+        args_8: optional<u8>,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStructGetContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_19c8(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
+        UniformReducerAdapterReduceStructGetContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OptionalOpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_25_c390(
+    pub unsafe fn reduce_operation_struct_set(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -3768,168 +3495,158 @@ impl BlockInstrumentationReducer_813f {
         args_5: ModuleTypeIndex,
         args_6: i32,
         args_7: CheckForNull,
-        args_8: __Cr_optional_15d95<u8>,
+        args_8: optional<u8>,
         args_9: WriteBarrierKind,
-        args_10: StructSetOp_Kind,
+        args_10: StructSetOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceStructSetContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_911e(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10)
+        UniformReducerAdapterReduceStructSetContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, OptionalOpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_6_7096(
+    pub unsafe fn reduce_operation_switch(
         this: *mut Self,
         args: V<WordWithBits<32>>,
-        args_2: base_Vector_02473<SwitchOp_Case>,
+        args_2: Vector<SwitchOpCase>,
         args_3: *mut Block,
         args_4: BranchHint,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceSwitchContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_V_Word32_c43c(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceSwitchContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<V<WordWithBits<32>>, ValueNumberingReducerBlockInstrumentationReducer, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_79_3a72(
+    pub unsafe fn reduce_operation_tagged_bitcast(
         this: *mut Self,
         args: OpIndex,
         args_2: RegisterRepresentation,
         args_3: RegisterRepresentation,
-        args_4: TaggedBitcastOp_Kind,
+        args_4: TaggedBitcastOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceTaggedBitcastContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_7b70(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceTaggedBitcastContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_2_9d1f(
+    pub unsafe fn reduce_operation_tail_call(
         this: *mut Self,
         args: OpIndex,
-        args_2: base_Vector_02473<OpIndex>,
+        args_2: Vector<OpIndex>,
         args_3: *const TSCallDescriptor,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceTailCallContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_8490(args, args_2, args_3)
+        UniformReducerAdapterReduceTailCallContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, Vector<OpIndex>, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), ()>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_182_7641(
+    pub unsafe fn reduce_operation_to_number_or_numeric(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
-        args_4: Object_Conversion,
+        args_4: ObjectConversion,
         args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceToNumberOrNumericContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_ad34(args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapterReduceToNumberOrNumericContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer>(args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_171_07ce(
+    pub unsafe fn reduce_operation_transition_and_store_array_element(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
-        args_4: TransitionAndStoreArrayElementOp_Kind,
+        args_4: TransitionAndStoreArrayElementOpKind,
         args_5: MaybeHandle<Map>,
         args_6: MaybeHandle<Map>,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceTransitionAndStoreArrayElementContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_de01(args, args_2, args_3, args_4, args_5, args_6)
+        UniformReducerAdapterReduceTransitionAndStoreArrayElementContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5, args_6)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_172_1b58(this: *mut Self, args: OpIndex, args_2: ElementsTransition) -> OpIndex {
+    pub unsafe fn reduce_operation_transition_elements_kind(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: ElementsTransition,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceTransitionElementsKindContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_ElementsTransition_OpIndex_ElementsTransition_const_147_9cc6a(args, args_2)
+        UniformReducerAdapterReduceTransitionElementsKindContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_173_9a15(
+    pub unsafe fn reduce_operation_transition_elements_kind_or_check_map(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -3938,22 +3655,20 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceTransitionElementsKindOrCheckMapContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_cc59(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceTransitionElementsKindOrCheckMapContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_94_ec8d(
+    pub unsafe fn reduce_operation_trap_if(
         this: *mut Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
@@ -3962,129 +3677,117 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceTrapIfContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_bb7f(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceTrapIfContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OptionalOpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_140_3696(
+    pub unsafe fn reduce_operation_truncate_js_primitive_to_untagged(
         this: *mut Self,
         args: OpIndex,
-        args_2: TruncateJSPrimitiveToUntaggedOp_UntaggedKind,
-        args_3: TruncateJSPrimitiveToUntaggedOp_InputAssumptions,
+        args_2: TruncateJSPrimitiveToUntaggedOpUntaggedKind,
+        args_3: TruncateJSPrimitiveToUntaggedOpInputAssumptions,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceTruncateJSPrimitiveToUntaggedContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_7ec5(args, args_2, args_3)
+        UniformReducerAdapterReduceTruncateJSPrimitiveToUntaggedContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_141_04c2(
+    pub unsafe fn reduce_operation_truncate_js_primitive_to_word32_or_deopt(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind,
+        args_3: ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
         args_4: FeedbackSource,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_f298(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceTruncateJSPrimitiveToWord32OrDeoptContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_77_4198(
+    pub unsafe fn reduce_operation_try_change(
         this: *mut Self,
         args: OpIndex,
-        args_2: TryChangeOp_Kind,
+        args_2: TryChangeOpKind,
         args_3: FloatRepresentation,
         args_4: WordRepresentation,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceTryChangeContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_Kind_2338(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceTryChangeContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_167_da68(this: *mut Self, args: OpIndex, args_2: ElementsKind) -> OpIndex {
+    pub unsafe fn reduce_operation_typed_array_length(this: *mut Self, args: OpIndex, args_2: ElementsKind) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceTypedArrayLengthContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_ElementsKind_OpIndex_ElementsKind_const_147_817e5(args, args_2)
+        UniformReducerAdapterReduceTypedArrayLengthContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_3_ReduceUnreachableContinuation(this: *mut Self) -> OpIndex {
+    pub unsafe fn reduce_operation_unreachable(this: *mut Self) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceUnreachableContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_const_147_4fea0()
+        UniformReducerAdapterReduceUnreachableContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), ()>()
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_31_9ee9(
+    pub unsafe fn reduce_operation_wasm_allocate_array(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -4092,22 +3795,20 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWasmAllocateArrayContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_98f2(args, args_2, args_3)
+        UniformReducerAdapterReduceWasmAllocateArrayContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_32_fd15(
+    pub unsafe fn reduce_operation_wasm_allocate_struct(
         this: *mut Self,
         args: OpIndex,
         args_2: *const StructType,
@@ -4115,130 +3816,116 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWasmAllocateStructContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_3b84(args, args_2, args_3)
+        UniformReducerAdapterReduceWasmAllocateStructContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_99_d9de(this: *mut Self) -> OpIndex {
+    pub unsafe fn reduce_operation_wasm_fx_arg_buffer(this: *mut Self) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWasmFXArgBufferContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_const_147_f97ff()
+        UniformReducerAdapterReduceWasmFXArgBufferContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>()
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_10_57e2(this: *mut Self, args: usize) -> OpIndex {
+    pub unsafe fn reduce_operation_wasm_inc_coverage_counter(this: *mut Self, args: usize) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWasmIncCoverageCounterContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_usize_usize_const_147_b9d30(args)
+        UniformReducerAdapterReduceWasmIncCoverageCounterContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_33_7abc(this: *mut Self, args: OpIndex, args_2: u32) -> OpIndex {
+    pub unsafe fn reduce_operation_wasm_ref_func(this: *mut Self, args: OpIndex, args_2: u32) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWasmRefFuncContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_u32_OpIndex_u32_const_147_cdcb6(args, args_2)
+        UniformReducerAdapterReduceWasmRefFuncContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_9_0c0f(this: *mut Self, args: JSStackCheckOp_Kind) -> OpIndex {
+    pub unsafe fn reduce_operation_wasm_stack_check(this: *mut Self, args: JSStackCheckOpKind) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWasmStackCheckContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_Kind_Kind_const_147_7746c(args)
+        UniformReducerAdapterReduceWasmStackCheckContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, ReducerBase<GraphEmitterBlockInstrumentationReducer>, ReducerBase<GraphEmitterBlockInstrumentationReducer>, (), (), ()>(args)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_8_d3d4(this: *mut Self, args: OptionalOpIndex, args_2: TrapId) -> OpIndex {
+    pub unsafe fn reduce_operation_wasm_trap(this: *mut Self, args: OptionalOpIndex, args_2: TrapId) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWasmTrapContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OptionalOpIndex_TrapId_OptionalOpIndex_TrapId_const_147_3395b(args, args_2)
+        UniformReducerAdapterReduceWasmTrapContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OptionalOpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), ()>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_23_6a20(this: *mut Self, args: OpIndex, args_2: ValueType) -> OpIndex {
+    pub unsafe fn reduce_operation_wasm_type_annotation(this: *mut Self, args: OpIndex, args_2: ValueType) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWasmTypeAnnotationContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_ValueType_OpIndex_ValueType_const_147_29266(args, args_2)
+        UniformReducerAdapterReduceWasmTypeAnnotationContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_20_3aa1(
+    pub unsafe fn reduce_operation_wasm_type_cast(
         this: *mut Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
@@ -4247,22 +3934,20 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWasmTypeCastContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_1cd8(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceWasmTypeCastContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OptionalOpIndex, OptionalOpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_19_7cf6(
+    pub unsafe fn reduce_operation_wasm_type_check(
         this: *mut Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
@@ -4270,231 +3955,195 @@ impl BlockInstrumentationReducer_813f {
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWasmTypeCheckContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_6704(args, args_2, args_3)
+        UniformReducerAdapterReduceWasmTypeCheckContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OptionalOpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_146_3e2f(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_weak_collection_get(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWeakCollectionGetContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_5c01f(args, args_2)
+        UniformReducerAdapterReduceWeakCollectionGetContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_66_9de9(
+    pub unsafe fn reduce_operation_word32_pair_binop(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: OpIndex,
-        args_5: Word32PairBinopOp_Kind,
+        args_5: Word32PairBinopOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWord32PairBinopContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_126b(args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapterReduceWord32PairBinopContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_68_d622(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex) -> OpIndex {
+    pub unsafe fn reduce_operation_word64_add3(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+    ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWord64Add3Continuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_147_8c6b2(args, args_2, args_3)
+        UniformReducerAdapterReduceWord64Add3ContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_67_1736(
+    pub unsafe fn reduce_operation_word64_add_sub128_binop(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: OpIndex,
-        args_5: Word64AddSub128BinopOp_Kind,
+        args_5: Word64AddSub128BinopOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWord64AddSub128BinopContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_100d(args, args_2, args_3, args_4, args_5)
+        UniformReducerAdapterReduceWord64AddSub128BinopContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), GraphEmitterBlockInstrumentationReducer, (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_69_813d(
+    pub unsafe fn reduce_operation_word64_mul_wide(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: Word64MulWideOp_Kind,
+        args_3: Word64MulWideOpKind,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWord64MulWideContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_147_2c02d(args, args_2, args_3)
+        UniformReducerAdapterReduceWord64MulWideContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_64_38d9(
+    pub unsafe fn reduce_operation<Args0: Copy>(
         this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: WordBinopOp_Kind,
+        args: Args0,
+        args_2: Args0,
+        args_3: WordBinopOpKind,
         args_4: WordRepresentation,
-    ) -> OpIndex {
+    ) -> OpIndex
+    where
+        GraphEmitterBlockInstrumentationReducer: ReduceWordBinop<Args0, (), ()>,
+    {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWordBinopContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_dc67(args, args_2, args_3, args_4)
+        UniformReducerAdapterReduceWordBinopContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<Args0, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer>(args, args_2, args_3, args_4)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation<const N: usize>(
-        this: *mut Self,
-        args: V<WordWithBits<N>>,
-        args_2: V<WordWithBits<N>>,
-        args_3: WordBinopOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        // Those operations must be skipped here because we want to keep them at the
-        // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
-            // If this is the first (non-skipped) operation in this block, emit
-            // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
-        }
-        UniformReducerAdapter_9b64_ReduceWordBinopContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_T_T_Kind_WordRepresentation_const_147_fe149::<N>(args, args_2, args_3, args_4)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_123_adb7(
+    pub unsafe fn reduce_operation_word_binop_deopt_on_overflow(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
-        args_4: WordBinopDeoptOnOverflowOp_Kind,
+        args_4: WordBinopDeoptOnOverflowOpKind,
         args_5: WordRepresentation,
         args_6: FeedbackSource,
         args_7: CheckForMinusZeroMode,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWordBinopDeoptOnOverflowContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .Reduce_OpIndex_OpIndex_af10(args, args_2, args_3, args_4, args_5, args_6, args_7)
+        UniformReducerAdapterReduceWordBinopDeoptOnOverflowContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3, args_4, args_5, args_6, args_7)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_71_f2fd(
+    pub unsafe fn reduce_operation_word_unary(
         this: *mut Self,
         args: OpIndex,
-        args_2: WordUnaryOp_Kind,
+        args_2: WordUnaryOpKind,
         args_3: WordRepresentation,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the
         // beginning of their blocks.
-        let v_1 = (*this).operations_emitted_in_current_block_;
-        (*this).operations_emitted_in_current_block_ = v_1.wrapping_add(1);
-        if 0 == v_1 {
+        let v = (*this).operations_emitted_in_current_block;
+        (*this).operations_emitted_in_current_block = v.wrapping_add(1);
+        if 0 == v {
             // If this is the first (non-skipped) operation in this block, emit
             // instrumentation.
-            let block_number = Block::index(Assembler_GraphVisitor_a18e::current_block(Self::Asm(this))).id() as i32;
-            Self::EmitBlockInstrumentation(this, block_number);
+            let block_number =
+                Block::index(AssemblerBlockInstrumentationReducer::current_block(Self::asm(this))).id() as i32;
+            Self::emit_block_instrumentation(this, block_number);
         }
-        UniformReducerAdapter_9b64_ReduceWordUnaryContinuation::new(
-            this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_d617>>,
-        )
-        .turboshaft_Reduce_OpIndex_Kind_WordRepresentation_OpIndex_Kind_WordRepresentation_const_147_1e95e(
-            args, args_2, args_3,
-        )
+        UniformReducerAdapterReduceWordUnaryContinuationAssemblerBlockInstrumentationReducer::new(this as *mut LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>>).reduce::<OpIndex, UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>, EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>, AssemblerBlockInstrumentationReducer, GraphEmitterBlockInstrumentationReducer, (), (), (), ReducerBase<GraphEmitterBlockInstrumentationReducer>>(args, args_2, args_3)
     }
 
     #[inline]
-    pub unsafe fn ReduceParameter(
+    pub unsafe fn reduce_parameter(
         this: *mut Self,
         parameter_index: i32,
         rep: RegisterRepresentation,
@@ -4502,8 +4151,18 @@ impl BlockInstrumentationReducer_813f {
     ) -> V<Object> {
         // Skip generic callback as we don't want to emit instrumentation BEFORE
         // this operation.
-        V::<Object>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_d617>::ReduceParameter_i32_f426(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_d617>,
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerBlockInstrumentationReducer>::reduce_parameter::<
+            EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>,
+            AssemblerBlockInstrumentationReducer,
+            GraphEmitterBlockInstrumentationReducer,
+            (),
+            (),
+            GraphEmitterBlockInstrumentationReducer,
+            (),
+            (),
+            ReducerBase<GraphEmitterBlockInstrumentationReducer>,
+        >(
+            this as *mut UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>,
             parameter_index,
             rep,
             debug_name,
@@ -4511,110 +4170,4104 @@ impl BlockInstrumentationReducer_813f {
     }
 
     #[inline]
-    pub unsafe fn ReduceCatchBlockBegin(this: *mut Self) -> V<Any> {
+    pub unsafe fn reduce_catch_block_begin(this: *mut Self) -> V<Any> {
         // Skip generic callback as we don't want to emit instrumentation BEFORE
         // this operation.
-        V::<Any>::new_T::<Object>(
-            EmitProjectionReducer::<ValueNumberingReducer_d617>::turboshaft_ReduceCatchBlockBegin_98f82(
-                this as *mut EmitProjectionReducer<ValueNumberingReducer_d617>,
+        V::from_v_object(
+            EmitProjectionReducer::<ValueNumberingReducerBlockInstrumentationReducer>::reduce_catch_block_begin_2(
+                this as *mut EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>,
             ),
         )
     }
 
     #[inline]
-    pub unsafe fn LoadCounterValue(this: *mut Self, block_number: i32) -> V<WordWithBits<32>> {
-        let mut offset_to_counter_value = block_number.wrapping_mul(kInt32Size);
-        if (*this).on_heap_counters_ {
-            offset_to_counter_value = offset_to_counter_value.wrapping_add(ByteArray::OffsetOfDataStart_ByteArray());
+    pub unsafe fn load_counter_value(this: *mut Self, block_number: i32) -> V<WordWithBits<32>> {
+        let mut offset_to_counter_value = block_number.wrapping_mul(INT32_SIZE);
+        if (*this).on_heap_counters {
+            offset_to_counter_value = offset_to_counter_value.wrapping_add(ByteArray::offset_of_data_start());
             // Allocation is disallowed here, so rather than referring to an actual
             // counters array, create a reference to a special marker object. This
             // object will get fixed up later in the constants table (see
-            // PatchBasicBlockCountersReference). An important and subtle point: we
+            // patch_basic_block_counters_reference). An important and subtle point: we
             // cannot use the root handle basic_block_counters_marker_handle() and
             // must create a new separate handle. Otherwise
-            // MacroAssemblerBase::IndirectLoadConstant would helpfully emit a
+            // MacroAssemblerBase::indirect_load_constant would helpfully emit a
             // root-relative load rather than putting this value in the constants
             // table where we expect it to be for patching.
-            let counter_array = AssemblerOpInterface::<ReducerBase<GraphEmitter_9ba4>>::turboshaft_HeapConstant_HeapObject_Handle_HeapObject_2471_33a6f(&raw mut (*Self::Asm(this)).base_GraphVisitor_d150.base.base.base.base.base.base.base.base.base.base, (*this).counters_array_handle_);
-            V::<WordWithBits<32>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_9ba4>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_9a4cd(&raw mut (*Self::Asm(this)).base_GraphVisitor_d150.base.base.base.base.base.base.base.base.base.base, counter_array.base, LoadOp_Kind::TaggedBase(), MemoryRepresentation::Uint32(), offset_to_counter_value))
+            let counter_array =
+                AssemblerOpInterface::<ReducerBase<GraphEmitterBlockInstrumentationReducer>>::heap_constant_heap_object(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
+                    (*this).counters_array_handle,
+                );
+            V::<WordWithBits<32>>::from_op_index(AssemblerOpInterface::<
+                ReducerBase<GraphEmitterBlockInstrumentationReducer>,
+            >::load(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
+                counter_array.base,
+                LoadOpKind::tagged_base(),
+                MemoryRepresentation::uint32(),
+                offset_to_counter_value,
+            ))
         } else {
             let counter_array =
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_9ba4>>::turboshaft_WordPtrConstant_usize_fd93f(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_d150
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    BasicBlockProfilerData::counts((*this).data_) as usize,
+                AssemblerOpInterface::<ReducerBase<GraphEmitterBlockInstrumentationReducer>>::word_ptr_constant(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
+                    BasicBlockProfilerData::counts((*this).data) as usize,
                 );
-            V::<WordWithBits<32>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_9ba4>>::turboshaft_LoadOffHeap_OpIndex_i32_MemoryRepresentation_a11d4(&raw mut (*Self::Asm(this)).base_GraphVisitor_d150.base.base.base.base.base.base.base.base.base.base, counter_array.base, offset_to_counter_value, MemoryRepresentation::Uint32()))
+            V::<WordWithBits<32>>::from_op_index(AssemblerOpInterface::<
+                ReducerBase<GraphEmitterBlockInstrumentationReducer>,
+            >::load_off_heap_i32(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
+                counter_array.base,
+                offset_to_counter_value,
+                MemoryRepresentation::uint32(),
+            ))
         }
     }
 
     #[inline]
-    pub unsafe fn StoreCounterValue(this: *mut Self, block_number: i32, value: V<WordWithBits<32>>) {
-        let mut offset_to_counter_value = block_number.wrapping_mul(kInt32Size);
-        if (*this).on_heap_counters_ {
-            offset_to_counter_value = offset_to_counter_value.wrapping_add(ByteArray::OffsetOfDataStart_ByteArray());
+    pub unsafe fn store_counter_value(this: *mut Self, block_number: i32, value: V<WordWithBits<32>>) {
+        let mut offset_to_counter_value = block_number.wrapping_mul(INT32_SIZE);
+        if (*this).on_heap_counters {
+            offset_to_counter_value = offset_to_counter_value.wrapping_add(ByteArray::offset_of_data_start());
             // Allocation is disallowed here, so rather than referring to an actual
             // counters array, create a reference to a special marker object. This
             // object will get fixed up later in the constants table (see
-            // PatchBasicBlockCountersReference). An important and subtle point: we
+            // patch_basic_block_counters_reference). An important and subtle point: we
             // cannot use the root handle basic_block_counters_marker_handle() and
             // must create a new separate handle. Otherwise
-            // MacroAssemblerBase::IndirectLoadConstant would helpfully emit a
+            // MacroAssemblerBase::indirect_load_constant would helpfully emit a
             // root-relative load rather than putting this value in the constants
             // table where we expect it to be for patching.
-            let counter_array = AssemblerOpInterface::<ReducerBase<GraphEmitter_9ba4>>::turboshaft_HeapConstant_HeapObject_Handle_HeapObject_2471_33a6f(&raw mut (*Self::Asm(this)).base_GraphVisitor_d150.base.base.base.base.base.base.base.base.base.base, (*this).counters_array_handle_);
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_9ba4>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_4191f(&raw mut (*Self::Asm(this)).base_GraphVisitor_d150.base.base.base.base.base.base.base.base.base.base, counter_array.base, value.base, LoadOp_Kind::TaggedBase(), MemoryRepresentation::Uint32(), kNoWriteBarrier, offset_to_counter_value, false, kTrustedPointerNullTag);
+            let counter_array =
+                AssemblerOpInterface::<ReducerBase<GraphEmitterBlockInstrumentationReducer>>::heap_constant_heap_object(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
+                    (*this).counters_array_handle,
+                );
+            AssemblerOpInterface::<ReducerBase<GraphEmitterBlockInstrumentationReducer>>::store(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
+                counter_array.base,
+                value.base,
+                LoadOpKind::tagged_base(),
+                MemoryRepresentation::uint32(),
+                WriteBarrierKind::NoWriteBarrier,
+                offset_to_counter_value,
+                false,
+                TRUSTED_POINTER_NULL_TAG,
+            );
         } else {
             let counter_array =
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_9ba4>>::turboshaft_WordPtrConstant_usize_fd93f(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_d150
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    BasicBlockProfilerData::counts((*this).data_) as usize,
+                AssemblerOpInterface::<ReducerBase<GraphEmitterBlockInstrumentationReducer>>::word_ptr_constant(
+                    &raw mut (*Self::asm(this)).base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
+                    BasicBlockProfilerData::counts((*this).data) as usize,
                 );
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_9ba4>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_f2015(&raw mut (*Self::Asm(this)).base_GraphVisitor_d150.base.base.base.base.base.base.base.base.base.base, counter_array.base, value.base, MemoryRepresentation::Uint32(), offset_to_counter_value);
+            AssemblerOpInterface::<ReducerBase<GraphEmitterBlockInstrumentationReducer>>::store_off_heap(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
+                counter_array.base,
+                value.base,
+                MemoryRepresentation::uint32(),
+                offset_to_counter_value,
+            );
         }
     }
 
     #[inline]
-    pub unsafe fn EmitBlockInstrumentation(this: *mut Self, block_number: i32) {
+    pub unsafe fn emit_block_instrumentation(this: *mut Self, block_number: i32) {
         // Load the current counter value from the array.
-        let value = Self::LoadCounterValue(this, block_number);
+        let value = Self::load_counter_value(this, block_number);
         // Increment the counter value.
-        let incremented_value = AssemblerOpInterface::<ReducerBase<GraphEmitter_9ba4>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c5866(&raw mut (*Self::Asm(this)).base_GraphVisitor_d150.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(value), ConstOrV_Word32_u32::new(1));
+        let incremented_value =
+            AssemblerOpInterface::<ReducerBase<GraphEmitterBlockInstrumentationReducer>>::word32_add(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
+                ConstOrVWord32::from_v(value),
+                ConstOrVWord32::new(1),
+            );
         // Branchless saturation, because we don't want to introduce additional
         // control flow here.
-        let overflow = AssemblerOpInterface::<ReducerBase<GraphEmitter_9ba4>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_13829(&raw mut (*Self::Asm(this)).base_GraphVisitor_d150.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(incremented_value), ConstOrV_Word32_u32::new_Word32(value));
-        let overflow_mask = AssemblerOpInterface::<ReducerBase<GraphEmitter_9ba4>>::turboshaft_Word32Sub_ConstOrV_Word32_u32_ConstOrV_Word32_u32_102ec(&raw mut (*Self::Asm(this)).base_GraphVisitor_d150.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(0), ConstOrV_Word32_u32::new_Word32(overflow));
-        let saturated_value = AssemblerOpInterface::<ReducerBase<GraphEmitter_9ba4>>::turboshaft_Word32BitwiseOr_ConstOrV_Word32_u32_ConstOrV_Word32_u32_524eb(&raw mut (*Self::Asm(this)).base_GraphVisitor_d150.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(incremented_value), ConstOrV_Word32_u32::new_Word32(overflow_mask));
+        let overflow = AssemblerOpInterface::<ReducerBase<GraphEmitterBlockInstrumentationReducer>>::uint32_less_than(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
+            ConstOrVWord32::from_v(incremented_value),
+            ConstOrVWord32::from_v(value),
+        );
+        let overflow_mask = AssemblerOpInterface::<ReducerBase<GraphEmitterBlockInstrumentationReducer>>::word32_sub(
+            &raw mut (*Self::asm(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
+            ConstOrVWord32::new(0),
+            ConstOrVWord32::from_v(overflow),
+        );
+        let saturated_value =
+            AssemblerOpInterface::<ReducerBase<GraphEmitterBlockInstrumentationReducer>>::word32_bitwise_or(
+                &raw mut (*Self::asm(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
+                ConstOrVWord32::from_v(incremented_value),
+                ConstOrVWord32::from_v(overflow_mask),
+            );
         // Store the incremented counter value back into the array.
-        Self::StoreCounterValue(this, block_number, saturated_value);
+        Self::store_counter_value(this, block_number, saturated_value);
     }
 
     #[inline]
-    pub unsafe fn ReduceInputGraphBranch(this: *mut Self, ig_index: V<None_>, branch: *const BranchOp) -> V<None_> {
+    pub unsafe fn reduce_input_graph_branch(this: *mut Self, ig_index: V<None_>, branch: *const BranchOp) -> V<None_> {
         let true_id = Block::index((*branch).if_true).id() as i32;
         let false_id = Block::index((*branch).if_false).id() as i32;
-        BasicBlockProfilerData::AddBranch((*this).data_, true_id, false_id);
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_d617>::turboshaft_ReduceInputGraphBranch_OpIndex_BranchOp_ref_2a3b1(this as *mut UniformReducerAdapter<ValueNumberingReducer_d617>, ig_index.base, branch))
+        BasicBlockProfilerData::add_branch((*this).data, true_id, false_id);
+        V::from_op_index(
+            UniformReducerAdapter::<ValueNumberingReducerBlockInstrumentationReducer>::reduce_input_graph_branch(
+                this as *mut UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>,
+                ig_index.base,
+                branch,
+            ),
+        )
     }
+}
+
+impl Destroy for BlockInstrumentationReducer {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { BlockInstrumentationReducer::destroy(this) }
+}
+
+impl Construct<(), (), (), (), (), ()> for BlockInstrumentationReducer {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { BlockInstrumentationReducer::construct(this) }
+}
+
+impl
+    ReduceOperation_79<
+        OpIndex,
+        UniformReducerAdapterReduceAbortCSADcheckContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_abort_csa_dcheck(this, args)
+    }
+}
+
+impl
+    ReduceOperation_12<
+        OpIndex,
+        UniformReducerAdapterReduceAllocateContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: AllocationType,
+        args_3: AllocationAlignment,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_allocate(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_129<
+        OpIndex,
+        UniformReducerAdapterReduceAnyConvertExternContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: StrongAlias<SharedFlagTag, bool>,
+        args_3: bool,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_any_convert_extern(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_13<
+        UniformReducerAdapterReduceArgumentsLengthContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: ArgumentsLengthOpKind, args_2: i32) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_arguments_length(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_130<
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        OptionalOpIndex,
+        UniformReducerAdapterReduceArrayAtomicRMWContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: OptionalOpIndex,
+        args_5: AtomicRMWOpBinOp,
+        args_6: ValueType,
+        args_7: StrongAlias<SharedFlagTag, bool>,
+        args_8: AtomicMemoryOrder,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_array_atomic_rmw(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8,
+        )
+    }
+}
+
+impl
+    ReduceOperation_131<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceArrayGetContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: *const ArrayType,
+        args_4: bool,
+        args_5: optional<u8>,
+        args_6: StrongAlias<SharedFlagTag, bool>,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_array_get(this, args, args_2, args_3, args_4, args_5, args_6)
+    }
+}
+
+impl
+    ReduceOperation_132<
+        OpIndex,
+        OptionalOpIndex,
+        UniformReducerAdapterReduceArrayLengthContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OptionalOpIndex,
+        args_3: CheckForNull,
+        args_4: StrongAlias<SharedFlagTag, bool>,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_array_length(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_133<
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceArraySetContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: ValueType,
+        args_5: StrongAlias<SharedFlagTag, bool>,
+        args_6: optional<u8>,
+        args_7: WriteBarrierKind,
+        args_8: ArraySetOpKind,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_array_set(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8,
+        )
+    }
+}
+
+impl
+    ReduceOperation_134<
+        OpIndex,
+        OptionalOpIndex,
+        UniformReducerAdapterReduceAssertNotNullContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OptionalOpIndex,
+        args_3: ValueType,
+        args_4: TrapId,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_assert_not_null(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_117<
+        OpIndex,
+        UniformReducerAdapterReduceAssumeMapContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: ZoneCompactSet<MapRef>) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_assume_map(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_80<
+        OpIndex,
+        OpIndex,
+        OptionalOpIndex,
+        UniformReducerAdapterReduceAtomicRMWContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        0,
+        0,
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: OptionalOpIndex,
+        args_5: AtomicRMWOpBinOp,
+        args_6: RegisterRepresentation,
+        args_7: MemoryRepresentation,
+        args_8: MemoryAccessKind,
+        args_9: RegisterRepresentation,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_atomic_rmw(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9,
+        )
+    }
+}
+
+impl
+    ReduceOperation_81<
+        OpIndex,
+        OptionalOpIndex,
+        OptionalOpIndex,
+        UniformReducerAdapterReduceAtomicWord32PairContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        0,
+        0,
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OptionalOpIndex,
+        args_3: OptionalOpIndex,
+        args_4: OptionalOpIndex,
+        args_5: OptionalOpIndex,
+        args_6: OptionalOpIndex,
+        args_7: AtomicWord32PairOpKind,
+        args_8: i32,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_atomic_word32_pair(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8,
+        )
+    }
+}
+
+impl
+    ReduceOperation_14<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceBigIntBinopContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: BigIntBinopOpKind,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_bigint_binop(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_15<
+        OpIndex,
+        UniformReducerAdapterReduceBigIntComparisonContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: BigIntComparisonOpKind,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_bigint_comparison(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_16<
+        OpIndex,
+        UniformReducerAdapterReduceBigIntUnaryContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: BigIntUnaryOpKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_bigint_unary(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_82<
+        OpIndex,
+        UniformReducerAdapterReduceBitcastWord32PairToFloat64ContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_bitcast_word32_pair_to_float64(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_3<
+        V<WordWithBits<32>>,
+        UniformReducerAdapterReduceBranchContinuationAssemblerBlockInstrumentationReducer,
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: V<WordWithBits<32>>,
+        args_2: *mut Block,
+        args_3: *mut Block,
+        args_4: BranchHint,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_branch(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation<
+        Vector<OpIndex>,
+        UniformReducerAdapterReduceCallContinuationAssemblerBlockInstrumentationReducer,
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: V<UntaggedUnionWord64>,
+        args_2: OptionalV<LazyFrameState>,
+        args_3: Vector<OpIndex>,
+        args_4: *const TSCallDescriptor,
+        args_5: OpEffects,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_call(this, args, args_2, args_3, args_4, args_5)
+    }
+}
+
+impl
+    ReduceOperation_17<
+        OpIndex,
+        RegisterRepresentation,
+        RegisterRepresentation,
+        UniformReducerAdapterReduceChangeContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: ChangeOpKind,
+        args_3: ChangeOpAssumption,
+        args_4: RegisterRepresentation,
+        args_5: RegisterRepresentation,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_change(this, args, args_2, args_3, args_4, args_5)
+    }
+}
+
+impl
+    ReduceOperation_18<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceChangeOrDeoptContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: ChangeOrDeoptOpKind,
+        args_4: CheckForMinusZeroMode,
+        args_5: FeedbackSource,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_change_or_deopt(this, args, args_2, args_3, args_4, args_5)
+    }
+}
+
+impl
+    ReduceOperation_83<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceCheckEqualsInternalizedStringContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_check_equals_internalized_string(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_19<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceCheckHomomorphicContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: NameRef,
+        args_4: WeakHomomorphicFixedArrayRef,
+        args_5: i32,
+        args_6: bool,
+        args_7: FeedbackSource,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_check_homomorphic(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7,
+        )
+    }
+}
+
+impl
+    ReduceOperation_118<
+        OpIndex,
+        UniformReducerAdapterReduceCheckMaglevTypeContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: NodeType) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_check_maglev_type(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_20<
+        OpIndex,
+        OpIndex,
+        OptionalOpIndex,
+        UniformReducerAdapterReduceCheckMapsContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OptionalOpIndex,
+        args_4: ZoneCompactSet<MapRef>,
+        args_5: Flags<CheckMapsFlag, u8>,
+        args_6: FeedbackSource,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_check_maps(this, args, args_2, args_3, args_4, args_5, args_6)
+    }
+}
+
+impl
+    ReduceOperation_128<
+        UniformReducerAdapterReduceCheckTurboshaftTypeOfContinuationAssemblerBlockInstrumentationReducer,
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: RegisterRepresentation,
+        args_3: Type,
+        args_4: bool,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_check_turboshaft_type_of(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_84<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceCheckedClosureContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: Handle<FeedbackCell>,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_checked_closure(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_85<
+        UniformReducerAdapterReduceCommentContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: *const i8) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_comment(this, args)
+    }
+}
+
+impl
+    ReduceOperation_86<
+        OpIndex,
+        OptionalOpIndex,
+        UniformReducerAdapterReduceCompareMapsContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OptionalOpIndex,
+        args_3: ZoneCompactSet<MapRef>,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_compare_maps(this, args, args_2, args_3)
+    }
+}
+
+impl<Args0: Copy, Args3: Copy>
+    ReduceOperation_119<
+        Args0,
+        Args3,
+        UniformReducerAdapterReduceComparisonContinuationAssemblerBlockInstrumentationReducer,
+        (),
+    > for BlockInstrumentationReducer
+where
+    GraphEmitterBlockInstrumentationReducer: ReduceComparison<Args0, Args3, (), ()>,
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: Args0,
+        args_2: Args0,
+        args_3: ComparisonOpKind,
+        args_4: Args3,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_comparison::<Args0, Args3>(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl<Args1: Copy>
+    ReduceOperation_188<Args1, UniformReducerAdapterReduceConstantContinuationAssemblerBlockInstrumentationReducer, ()>
+    for BlockInstrumentationReducer
+where
+    Graph: Add<ConstantOpKind, Args1, ConstantOp>,
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: ConstantOpKind, args_2: Args1) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_constant::<Args1>(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_87<
+        OpIndex,
+        UniformReducerAdapterReduceConvertContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: ConvertOpKind,
+        args_3: ConvertOpKind,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_convert(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_88<
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceConvertJSPrimitiveToObjectContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: ConvertReceiverMode,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_convert_js_primitive_to_object(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_21<
+        OpIndex,
+        UniformReducerAdapterReduceConvertJSPrimitiveToUntaggedContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: ConvertJSPrimitiveToUntaggedOpUntaggedKind,
+        args_3: ConvertJSPrimitiveToUntaggedOpInputAssumptions,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_convert_js_primitive_to_untagged(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_22<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceConvertJSPrimitiveToUntaggedOrDeoptContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
+        args_4: ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind,
+        args_5: CheckForMinusZeroMode,
+        args_6: FeedbackSource,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_convert_js_primitive_to_untagged_or_deopt(
+            this, args, args_2, args_3, args_4, args_5, args_6,
+        )
+    }
+}
+
+impl
+    ReduceOperation_23<
+        OpIndex,
+        UniformReducerAdapterReduceConvertUntaggedToJSPrimitiveContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
+        args_3: RegisterRepresentation,
+        args_4: ConvertUntaggedToJSPrimitiveOpInputInterpretation,
+        args_5: CheckForMinusZeroMode,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_convert_untagged_to_js_primitive(
+            this, args, args_2, args_3, args_4, args_5,
+        )
+    }
+}
+
+impl
+    ReduceOperation_24<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceConvertWordToSmiOrDeoptContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: RegisterRepresentation,
+        args_4: ConvertWordToSmiOrDeoptOpInputInterpretation,
+        args_5: FeedbackSource,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_convert_word_to_smi_or_deopt(
+            this, args, args_2, args_3, args_4, args_5,
+        )
+    }
+}
+
+impl
+    ReduceOperation_135<
+        UniformReducerAdapterReduceDeadContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self) -> OpIndex { BlockInstrumentationReducer::reduce_operation_dead(this) }
+}
+
+impl
+    ReduceOperation_25<
+        UniformReducerAdapterReduceDebugBreakContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_debug_break(this)
+    }
+}
+
+impl
+    ReduceOperation_136<
+        UniformReducerAdapterReduceDebugPrintContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OptionalOpIndex,
+        args_3: RegisterRepresentation,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_debug_print(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_26<
+        OpIndex,
+        UniformReducerAdapterReduceDeoptimizeContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: *const DeoptimizeParameters) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_deoptimize(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_27<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceDeoptimizeIfContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: bool,
+        args_4: *const DeoptimizeParameters,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_deoptimize_if(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_89<
+        OpIndex,
+        UniformReducerAdapterReduceDoubleArrayMinMaxContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: DoubleArrayMinMaxOpKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_double_array_min_max(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_28<
+        OpIndex,
+        UniformReducerAdapterReduceEnsureWritableFastElementsContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_ensure_writable_fast_elements(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_137<
+        OpIndex,
+        UniformReducerAdapterReduceExternConvertAnyContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: bool) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_extern_convert_any(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_10<
+        OpIndex,
+        Vector<OpIndex>,
+        UniformReducerAdapterReduceFastApiCallContinuationAssemblerBlockInstrumentationReducer,
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: V<LazyFrameState>,
+        args_2: OpIndex,
+        args_3: V<Context>,
+        args_4: Vector<OpIndex>,
+        args_5: *const FastApiCallParameters,
+        args_6: ConstVector<RegisterRepresentation>,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_fast_api_call(this, args, args_2, args_3, args_4, args_5, args_6)
+    }
+}
+
+impl
+    ReduceOperation_29<
+        OpIndex,
+        UniformReducerAdapterReduceFindOrderedHashEntryContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: FindOrderedHashEntryOpKind,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_find_ordered_hash_entry(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_30<
+        OpIndex,
+        UniformReducerAdapterReduceFloat64SameValueContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_float64_same_value(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_120<
+        OpIndex,
+        UniformReducerAdapterReduceFloatBinopContinuationAssemblerBlockInstrumentationReducer,
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: FloatBinopOpKind,
+        args_4: FloatRepresentation,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_float_binop(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_31<
+        OpIndex,
+        UniformReducerAdapterReduceFloatIsContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: NumericKind,
+        args_3: FloatRepresentation,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_float_is(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_32<
+        OpIndex,
+        UniformReducerAdapterReduceFloatUnaryContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: FloatUnaryOpKind,
+        args_3: FloatRepresentation,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_float_unary(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_90<
+        UniformReducerAdapterReduceFrameConstantContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: FrameConstantOpKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_frame_constant(this, args)
+    }
+}
+
+impl<Args0: Copy>
+    ReduceOperation_33<
+        Args0,
+        UniformReducerAdapterReduceFrameStateContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+where
+    GraphEmitterBlockInstrumentationReducer: ReduceFrameState<Args0, (), (), (), (), (), (), ()>,
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: Args0, args_2: bool, args_3: *const FrameStateData) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_frame_state::<Args0>(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_34<
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceGenericBinopContinuationAssemblerBlockInstrumentationReducer,
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: OpIndex,
+        args_5: GenericBinopOpKind,
+        args_6: StrongAlias<LazyDeoptOnThrowTag, bool>,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_generic_binop(this, args, args_2, args_3, args_4, args_5, args_6)
+    }
+}
+
+impl
+    ReduceOperation_35<
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceGenericUnopContinuationAssemblerBlockInstrumentationReducer,
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: GenericUnopOpKind,
+        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_generic_unop(this, args, args_2, args_3, args_4, args_5)
+    }
+}
+
+impl
+    ReduceOperation_36<
+        UniformReducerAdapterReduceGetContinuationPreservedEmbedderDataContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_get_continuation_preserved_embedder_data(this)
+    }
+}
+
+impl
+    ReduceOperation_138<
+        OpIndex,
+        UniformReducerAdapterReduceGlobalGetContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: *const WasmGlobal) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_global_get(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_139<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceGlobalSetContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: *const WasmGlobal) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_global_set(this, args, args_2, args_3)
+    }
+}
+
+impl ReduceOperation_2<UniformReducerAdapterReduceGotoContinuationAssemblerBlockInstrumentationReducer, ()>
+    for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_goto(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_140<
+        OpIndex,
+        UniformReducerAdapterReduceIsNullContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: ValueType) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_is_null(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_141<
+        OpIndex,
+        UniformReducerAdapterReduceIsRootConstantContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: RootIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_is_root_constant(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_37<
+        OpIndex,
+        OptionalOpIndex,
+        UniformReducerAdapterReduceJSStackCheckContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OptionalOpIndex,
+        args_3: JSStackCheckOpKind,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_js_stack_check(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_38<
+        UniformReducerAdapterReduceLoadContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        0,
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OptionalOpIndex,
+        args_3: LoadOpKind,
+        args_4: MemoryRepresentation,
+        args_5: RegisterRepresentation,
+        args_6: i32,
+        args_7: u8,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_load(this, args, args_2, args_3, args_4, args_5, args_6, args_7)
+    }
+}
+
+impl
+    ReduceOperation_39<
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceLoadDataViewElementContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: OpIndex,
+        args_5: ExternalArrayType,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_load_data_view_element(this, args, args_2, args_3, args_4, args_5)
+    }
+}
+
+impl
+    ReduceOperation_4<
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceLoadDictionaryFieldContinuationAssemblerBlockInstrumentationReducer,
+        0,
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: OpIndex,
+        args_5: usize,
+        args_6: NameRef,
+        args_7: FeedbackSource,
+        args_8: bool,
+        args_9: StrongAlias<LazyDeoptOnThrowTag, bool>,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_load_dictionary_field(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9,
+        )
+    }
+}
+
+impl
+    ReduceOperation_40<
+        OpIndex,
+        TagRange,
+        UniformReducerAdapterReduceLoadExternalPointerContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: TagRange) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_load_external_pointer(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_41<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceLoadFieldByIndexContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_load_field_by_index(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_42<
+        OpIndex,
+        UniformReducerAdapterReduceLoadMessageContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_load_message(this, args)
+    }
+}
+
+impl
+    ReduceOperation_43<
+        UniformReducerAdapterReduceLoadRootRegisterContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_load_root_register(this)
+    }
+}
+
+impl
+    ReduceOperation_91<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceLoadStackArgumentContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_load_stack_argument(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_92<
+        UniformReducerAdapterReduceLoadStackPointerContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_load_stack_pointer(this)
+    }
+}
+
+impl
+    ReduceOperation_93<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceLoadTrustedPointerContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: LoadOpKind,
+        args_4: TagRange,
+        args_5: i32,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_load_trusted_pointer(this, args, args_2, args_3, args_4, args_5)
+    }
+}
+
+impl
+    ReduceOperation_44<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceLoadTypedElementContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: OpIndex,
+        args_5: ExternalArrayType,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_load_typed_element(this, args, args_2, args_3, args_4, args_5)
+    }
+}
+
+impl
+    ReduceOperation_5<
+        UniformReducerAdapterReduceMajorGCForCompilerTestingContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_major_gc_for_compiler_testing(this)
+    }
+}
+
+impl<Args0: Copy>
+    ReduceOperation_45<
+        Args0,
+        UniformReducerAdapterReduceMakeTupleContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+where
+    GraphEmitterBlockInstrumentationReducer: ReduceMakeTuple<Args0, (), (), (), (), (), (), (), ()>,
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: Args0) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_make_tuple::<Args0>(this, args)
+    }
+}
+
+impl
+    ReduceOperation_46<
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceMaybeGrowFastElementsContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: OpIndex,
+        args_5: OpIndex,
+        args_6: GrowFastElementsMode,
+        args_7: FeedbackSource,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_maybe_grow_fast_elements(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7,
+        )
+    }
+}
+
+impl
+    ReduceOperation_94<
+        UniformReducerAdapterReduceMemoryBarrierContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: AtomicMemoryOrder) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_memory_barrier(this, args)
+    }
+}
+
+impl
+    ReduceOperation_142<
+        UniformReducerAdapterReduceMemoryCopyContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_memory_copy(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_143<
+        UniformReducerAdapterReduceMemoryFillContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_memory_fill(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_47<
+        OpIndex,
+        UniformReducerAdapterReduceNewArgumentsElementsContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: CreateArgumentsType, args_3: i32) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_new_arguments_elements(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_48<
+        OpIndex,
+        UniformReducerAdapterReduceNewArrayContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: NewArrayOpKind,
+        args_3: AllocationType,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_new_array(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_49<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceNewConsStringContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_new_cons_string(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_144<
+        UniformReducerAdapterReduceNullContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: ValueType) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_null(this, args)
+    }
+}
+
+impl
+    ReduceOperation_50<
+        OpIndex,
+        UniformReducerAdapterReduceObjectIsContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: ObjectIsOpKind,
+        args_3: ObjectIsOpInputAssumptions,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_object_is(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_95<
+        OpIndex,
+        UniformReducerAdapterReduceObjectIsNumericValueContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: NumericKind,
+        args_3: FloatRepresentation,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_object_is_numeric_value(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_51<
+        UniformReducerAdapterReduceOsrValueContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: i32) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_osr_value(this, args)
+    }
+}
+
+impl
+    ReduceOperation_121<
+        OpIndex,
+        UniformReducerAdapterReduceOverflowCheckedBinopContinuationAssemblerBlockInstrumentationReducer,
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OverflowCheckedBinopOpKind,
+        args_4: WordRepresentation,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_overflow_checked_binop(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_96<
+        OpIndex,
+        UniformReducerAdapterReduceOverflowCheckedUnaryContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OverflowCheckedUnaryOpKind,
+        args_3: WordRepresentation,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_overflow_checked_unary(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_145<
+        UniformReducerAdapterReducePauseContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self) -> OpIndex { BlockInstrumentationReducer::reduce_operation_pause(this) }
+}
+
+impl
+    ReduceOperation_123<
+        UniformReducerAdapterReducePendingLoopPhiContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: RegisterRepresentation) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_pending_loop_phi(this, args, args_2)
+    }
+}
+
+impl ReduceOperation_52<UniformReducerAdapterReducePhiContinuationAssemblerBlockInstrumentationReducer, (), ()>
+    for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: ConstVector<OpIndex>, args_2: RegisterRepresentation) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_phi(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_97<
+        OpIndex,
+        UniformReducerAdapterReducePrepareForLoopContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: FeedbackSource) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_prepare_for_loop(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_124<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceProcessWasmArgumentContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_process_wasm_argument(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_125<
+        V<Any>,
+        UniformReducerAdapterReduceProjectionContinuationAssemblerBlockInstrumentationReducer,
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: V<Any>, args_2: u16, args_3: RegisterRepresentation) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_projection(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_53<
+        OpIndex,
+        UniformReducerAdapterReduceRetainContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_retain(this, args)
+    }
+}
+
+impl
+    ReduceOperation_54<
+        OpIndex,
+        Vector<OpIndex>,
+        UniformReducerAdapterReduceReturnContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: Vector<OpIndex>) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_return(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_146<
+        UniformReducerAdapterReduceRootConstantContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: RootIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_root_constant(this, args)
+    }
+}
+
+impl<Args0: Copy>
+    ReduceOperation_187<
+        Args0,
+        UniformReducerAdapterReduceRttCanonContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+where
+    GraphEmitterBlockInstrumentationReducer: ReduceRttCanon<Args0, (), (), (), (), (), ()>,
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: Args0, args_2: ModuleTypeIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_rtt_canon::<Args0>(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_55<
+        UniformReducerAdapterReduceRuntimeAbortContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: AbortReason) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_runtime_abort(this, args)
+    }
+}
+
+impl
+    ReduceOperation_98<
+        OpIndex,
+        UniformReducerAdapterReduceSameValueContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: SameValueOpMode) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_same_value(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_6<
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceSelectContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        0,
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: RegisterRepresentation,
+        args_5: BranchHint,
+        args_6: SelectOpImplementation,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_select(this, args, args_2, args_3, args_4, args_5, args_6)
+    }
+}
+
+impl
+    ReduceOperation_56<
+        OpIndex,
+        UniformReducerAdapterReduceSetContinuationPreservedEmbedderDataContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_set_continuation_preserved_embedder_data(this, args)
+    }
+}
+
+impl
+    ReduceOperation_99<
+        OpIndex,
+        UniformReducerAdapterReduceSetStackPointerContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_set_stack_pointer(this, args)
+    }
+}
+
+impl<Args0: Copy, Args1: Copy>
+    ReduceOperation_57<
+        Args0,
+        Args1,
+        UniformReducerAdapterReduceShiftContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+where
+    GraphEmitterBlockInstrumentationReducer: ReduceShift<Args0, Args1, (), (), (), (), (), (), ()>,
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: Args0,
+        args_2: Args1,
+        args_3: ShiftOpKind,
+        args_4: WordRepresentation,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_shift::<Args0, Args1>(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_100<
+        OpIndex,
+        UniformReducerAdapterReduceSimd128BinopContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: Simd128BinopOpKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd128_binop(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_147<
+        array<u8, 16>,
+        UniformReducerAdapterReduceSimd128ConstantContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: array<u8, 16>) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd128_constant(this, args)
+    }
+}
+
+impl
+    ReduceOperation_101<
+        OpIndex,
+        UniformReducerAdapterReduceSimd128ExtractLaneContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: Simd128ExtractLaneOpKind,
+        args_3: u8,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd128_extract_lane(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_148<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceSimd128LaneMemoryContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: Simd128LaneMemoryOpMode,
+        args_5: LoadOpKind,
+        args_6: LaneKind,
+        args_7: u8,
+        args_8: i32,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd128_lane_memory(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8,
+        )
+    }
+}
+
+impl
+    ReduceOperation_149<
+        UniformReducerAdapterReduceSimd128LoadPairDeinterleaveContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: LoadOpKind,
+        args_4: Simd128LoadPairDeinterleaveOpKind,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd128_load_pair_deinterleave(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_150<
+        OpIndex,
+        UniformReducerAdapterReduceSimd128LoadTransformContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: LoadOpKind,
+        args_4: Simd128LoadTransformOpTransformKind,
+        args_5: i32,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd128_load_transform(this, args, args_2, args_3, args_4, args_5)
+    }
+}
+
+impl
+    ReduceOperation_151<
+        UniformReducerAdapterReduceSimd128MoveLaneContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: Simd128ReplaceLaneOpKind,
+        args_4: u8,
+        args_5: u8,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd128_move_lane(this, args, args_2, args_3, args_4, args_5)
+    }
+}
+
+impl
+    ReduceOperation_152<
+        UniformReducerAdapterReduceSimd128ReduceContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: Simd128ReduceOpKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd128_reduce(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_102<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceSimd128ReplaceLaneContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: Simd128ReplaceLaneOpKind,
+        args_4: u8,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd128_replace_lane(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_103<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceSimd128ShiftContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: Simd128ShiftOpKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd128_shift(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_153<
+        OpIndex,
+        array<u8, 16>,
+        UniformReducerAdapterReduceSimd128ShuffleContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: Simd128ShuffleOpKind,
+        args_4: array<u8, 16>,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd128_shuffle(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_104<
+        OpIndex,
+        UniformReducerAdapterReduceSimd128SplatContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: Simd128SplatOpKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd128_splat(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_105<
+        OpIndex,
+        UniformReducerAdapterReduceSimd128TernaryContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: Simd128TernaryOpKind,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd128_ternary(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_106<
+        OpIndex,
+        UniformReducerAdapterReduceSimd128TestContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: Simd128TestOpKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd128_test(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_107<
+        OpIndex,
+        UniformReducerAdapterReduceSimd128UnaryContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: Simd128UnaryOpKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd128_unary(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_154<
+        OpIndex,
+        UniformReducerAdapterReduceSimd256BinopContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: Simd256BinopOpKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd256_binop(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_155<
+        array<u8, 32>,
+        UniformReducerAdapterReduceSimd256ConstantContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: array<u8, 32>) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd256_constant(this, args)
+    }
+}
+
+impl
+    ReduceOperation_156<
+        OpIndex,
+        UniformReducerAdapterReduceSimd256Extract128LaneContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: u8) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd256_extract128_lane(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_157<
+        OpIndex,
+        UniformReducerAdapterReduceSimd256LoadTransformContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: LoadOpKind,
+        args_4: Simd256LoadTransformOpTransformKind,
+        args_5: i32,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd256_load_transform(this, args, args_2, args_3, args_4, args_5)
+    }
+}
+
+impl
+    ReduceOperation_158<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceSimd256ShiftContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: Simd256ShiftOpKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd256_shift(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_159<
+        OpIndex,
+        UniformReducerAdapterReduceSimd256ShufdContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: u8) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd256_shufd(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_160<
+        OpIndex,
+        UniformReducerAdapterReduceSimd256ShufpsContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: u8) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd256_shufps(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_161<
+        UniformReducerAdapterReduceSimd256SplatContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: Simd256SplatOpKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd256_splat(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_162<
+        OpIndex,
+        UniformReducerAdapterReduceSimd256TernaryContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: Simd256TernaryOpKind,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd256_ternary(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_163<
+        OpIndex,
+        UniformReducerAdapterReduceSimd256UnaryContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: Simd256UnaryOpKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd256_unary(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_164<
+        OpIndex,
+        UniformReducerAdapterReduceSimd256UnpackContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: Simd256UnpackOpKind,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd256_unpack(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_165<
+        OpIndex,
+        UniformReducerAdapterReduceSimdPack128To256ContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_simd_pack128_to256(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_108<
+        OpIndex,
+        UniformReducerAdapterReduceStackPointerGreaterThanContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: StackCheckKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_stack_pointer_greater_than(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_109<
+        UniformReducerAdapterReduceStackSlotContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: i32, args_2: i32, args_3: bool) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_stack_slot(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_7<
+        OpIndex,
+        UniformReducerAdapterReduceStaticAssertContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: *const i8) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_static_assert(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_58<
+        UniformReducerAdapterReduceStoreContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OptionalOpIndex,
+        args_3: OpIndex,
+        args_4: LoadOpKind,
+        args_5: MemoryRepresentation,
+        args_6: WriteBarrierKind,
+        args_7: optional<u8>,
+        args_8: i32,
+        args_9: u8,
+        args_10: bool,
+        args_11: TrustedPointerTag,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_store(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11,
+        )
+    }
+}
+
+impl
+    ReduceOperation_59<
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceStoreDataViewElementContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: OpIndex,
+        args_5: OpIndex,
+        args_6: ExternalArrayType,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_store_data_view_element(
+            this, args, args_2, args_3, args_4, args_5, args_6,
+        )
+    }
+}
+
+impl
+    ReduceOperation_60<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceStoreMessageContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_store_message(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_61<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceStoreTypedElementContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: OpIndex,
+        args_5: OpIndex,
+        args_6: ExternalArrayType,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_store_typed_element(
+            this, args, args_2, args_3, args_4, args_5, args_6,
+        )
+    }
+}
+
+impl
+    ReduceOperation_166<
+        OpIndex,
+        UniformReducerAdapterReduceStringAsWtf16ContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_string_as_wtf16(this, args)
+    }
+}
+
+impl
+    ReduceOperation_62<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceStringAtContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: StringAtOpKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_string_at(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_63<
+        OpIndex,
+        UniformReducerAdapterReduceStringComparisonContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: StringComparisonOpKind,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_string_comparison(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_64<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceStringConcatContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_string_concat(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_110<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceStringFromCodePointAtContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_string_from_code_point_at(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_65<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceStringIndexOfContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_string_index_of(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_66<
+        OpIndex,
+        UniformReducerAdapterReduceStringLengthContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_string_length(this, args)
+    }
+}
+
+impl
+    ReduceOperation_8<
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceStringLocaleCompareIntlContinuationAssemblerBlockInstrumentationReducer,
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: OpIndex,
+        args_5: OpIndex,
+        args_6: OpIndex,
+        args_7: StrongAlias<LazyDeoptOnThrowTag, bool>,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_string_locale_compare_intl(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7,
+        )
+    }
+}
+
+impl
+    ReduceOperation_67<
+        OpIndex,
+        UniformReducerAdapterReduceStringOrOddballStrictEqualContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_string_or_oddball_strict_equal(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_167<
+        OpIndex,
+        UniformReducerAdapterReduceStringPrepareForGetCodeUnitContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_string_prepare_for_get_code_unit(this, args)
+    }
+}
+
+impl
+    ReduceOperation_126<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceStringSliceContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_string_slice(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_68<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceStringSubstringContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_string_substring(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_11<
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceStringToCaseIntlContinuationAssemblerBlockInstrumentationReducer,
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: StringToCaseIntlOpKind,
+        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_string_to_case_intl(this, args, args_2, args_3, args_4, args_5)
+    }
+}
+
+impl
+    ReduceOperation_168<
+        OpIndex,
+        OpIndex,
+        OptionalOpIndex,
+        UniformReducerAdapterReduceStructAtomicRMWContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OptionalOpIndex,
+        args_4: AtomicRMWOpBinOp,
+        args_5: *const StructType,
+        args_6: ModuleTypeIndex,
+        args_7: i32,
+        args_8: CheckForNull,
+        args_9: AtomicMemoryOrder,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_struct_atomic_rmw(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9,
+        )
+    }
+}
+
+impl
+    ReduceOperation_169<
+        OpIndex,
+        OptionalOpIndex,
+        UniformReducerAdapterReduceStructGetContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OptionalOpIndex,
+        args_3: *const StructType,
+        args_4: ModuleTypeIndex,
+        args_5: i32,
+        args_6: bool,
+        args_7: CheckForNull,
+        args_8: optional<u8>,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_struct_get(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8,
+        )
+    }
+}
+
+impl
+    ReduceOperation_170<
+        OpIndex,
+        OpIndex,
+        OptionalOpIndex,
+        UniformReducerAdapterReduceStructSetContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OptionalOpIndex,
+        args_4: *const StructType,
+        args_5: ModuleTypeIndex,
+        args_6: i32,
+        args_7: CheckForNull,
+        args_8: optional<u8>,
+        args_9: WriteBarrierKind,
+        args_10: StructSetOpKind,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_struct_set(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10,
+        )
+    }
+}
+
+impl
+    ReduceOperation_9<
+        V<WordWithBits<32>>,
+        UniformReducerAdapterReduceSwitchContinuationAssemblerBlockInstrumentationReducer,
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: V<WordWithBits<32>>,
+        args_2: Vector<SwitchOpCase>,
+        args_3: *mut Block,
+        args_4: BranchHint,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_switch(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_69<
+        OpIndex,
+        UniformReducerAdapterReduceTaggedBitcastContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: RegisterRepresentation,
+        args_3: RegisterRepresentation,
+        args_4: TaggedBitcastOpKind,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_tagged_bitcast(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_111<
+        OpIndex,
+        Vector<OpIndex>,
+        UniformReducerAdapterReduceTailCallContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: Vector<OpIndex>,
+        args_3: *const TSCallDescriptor,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_tail_call(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_70<
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceToNumberOrNumericContinuationAssemblerBlockInstrumentationReducer,
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: ObjectConversion,
+        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_to_number_or_numeric(this, args, args_2, args_3, args_4, args_5)
+    }
+}
+
+impl
+    ReduceOperation_71<
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceTransitionAndStoreArrayElementContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: TransitionAndStoreArrayElementOpKind,
+        args_5: MaybeHandle<Map>,
+        args_6: MaybeHandle<Map>,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_transition_and_store_array_element(
+            this, args, args_2, args_3, args_4, args_5, args_6,
+        )
+    }
+}
+
+impl
+    ReduceOperation_112<
+        OpIndex,
+        UniformReducerAdapterReduceTransitionElementsKindContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: ElementsTransition) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_transition_elements_kind(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_72<
+        OpIndex,
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceTransitionElementsKindOrCheckMapContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: ElementsTransitionWithMultipleSources,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_transition_elements_kind_or_check_map(
+            this, args, args_2, args_3, args_4,
+        )
+    }
+}
+
+impl
+    ReduceOperation_113<
+        OpIndex,
+        OptionalOpIndex,
+        UniformReducerAdapterReduceTrapIfContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OptionalOpIndex,
+        args_3: bool,
+        args_4: TrapId,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_trap_if(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_73<
+        OpIndex,
+        UniformReducerAdapterReduceTruncateJSPrimitiveToUntaggedContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: TruncateJSPrimitiveToUntaggedOpUntaggedKind,
+        args_3: TruncateJSPrimitiveToUntaggedOpInputAssumptions,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_truncate_js_primitive_to_untagged(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_74<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceTruncateJSPrimitiveToWord32OrDeoptContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
+        args_4: FeedbackSource,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_truncate_js_primitive_to_word32_or_deopt(
+            this, args, args_2, args_3, args_4,
+        )
+    }
+}
+
+impl
+    ReduceOperation_114<
+        OpIndex,
+        UniformReducerAdapterReduceTryChangeContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: TryChangeOpKind,
+        args_3: FloatRepresentation,
+        args_4: WordRepresentation,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_try_change(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_115<
+        OpIndex,
+        UniformReducerAdapterReduceTypedArrayLengthContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: ElementsKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_typed_array_length(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_75<
+        UniformReducerAdapterReduceUnreachableContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_unreachable(this)
+    }
+}
+
+impl
+    ReduceOperation_171<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceWasmAllocateArrayContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: *const ArrayType) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_wasm_allocate_array(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_172<
+        OpIndex,
+        UniformReducerAdapterReduceWasmAllocateStructContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: *const StructType,
+        args_3: ModuleTypeIndex,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_wasm_allocate_struct(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_173<
+        UniformReducerAdapterReduceWasmFXArgBufferContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_wasm_fx_arg_buffer(this)
+    }
+}
+
+impl
+    ReduceOperation_174<
+        UniformReducerAdapterReduceWasmIncCoverageCounterContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: usize) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_wasm_inc_coverage_counter(this, args)
+    }
+}
+
+impl
+    ReduceOperation_175<
+        OpIndex,
+        UniformReducerAdapterReduceWasmRefFuncContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: u32) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_wasm_ref_func(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_176<
+        UniformReducerAdapterReduceWasmStackCheckContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: JSStackCheckOpKind) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_wasm_stack_check(this, args)
+    }
+}
+
+impl
+    ReduceOperation_177<
+        OptionalOpIndex,
+        UniformReducerAdapterReduceWasmTrapContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OptionalOpIndex, args_2: TrapId) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_wasm_trap(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_178<
+        OpIndex,
+        UniformReducerAdapterReduceWasmTypeAnnotationContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: ValueType) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_wasm_type_annotation(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_179<
+        OpIndex,
+        OptionalOpIndex,
+        OptionalOpIndex,
+        UniformReducerAdapterReduceWasmTypeCastContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OptionalOpIndex,
+        args_3: OptionalOpIndex,
+        args_4: WasmTypeCheckConfig,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_wasm_type_cast(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_180<
+        OpIndex,
+        OptionalOpIndex,
+        UniformReducerAdapterReduceWasmTypeCheckContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OptionalOpIndex,
+        args_3: WasmTypeCheckConfig,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_wasm_type_check(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_76<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceWeakCollectionGetContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_weak_collection_get(this, args, args_2)
+    }
+}
+
+impl
+    ReduceOperation_116<
+        OpIndex,
+        UniformReducerAdapterReduceWord32PairBinopContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: OpIndex,
+        args_5: Word32PairBinopOpKind,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_word32_pair_binop(this, args, args_2, args_3, args_4, args_5)
+    }
+}
+
+impl
+    ReduceOperation_181<
+        OpIndex,
+        UniformReducerAdapterReduceWord64Add3ContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_word64_add3(this, args, args_2, args_3)
+    }
+}
+
+impl
+    ReduceOperation_182<
+        OpIndex,
+        UniformReducerAdapterReduceWord64AddSub128BinopContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: OpIndex,
+        args_5: Word64AddSub128BinopOpKind,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_word64_add_sub128_binop(
+            this, args, args_2, args_3, args_4, args_5,
+        )
+    }
+}
+
+impl
+    ReduceOperation_183<
+        OpIndex,
+        UniformReducerAdapterReduceWord64MulWideContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: Word64MulWideOpKind,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_word64_mul_wide(this, args, args_2, args_3)
+    }
+}
+
+impl<Args0: Copy>
+    ReduceOperation_127<Args0, UniformReducerAdapterReduceWordBinopContinuationAssemblerBlockInstrumentationReducer, ()>
+    for BlockInstrumentationReducer
+where
+    GraphEmitterBlockInstrumentationReducer: ReduceWordBinop<Args0, (), ()>,
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: Args0,
+        args_2: Args0,
+        args_3: WordBinopOpKind,
+        args_4: WordRepresentation,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation::<Args0>(this, args, args_2, args_3, args_4)
+    }
+}
+
+impl
+    ReduceOperation_77<
+        OpIndex,
+        OpIndex,
+        UniformReducerAdapterReduceWordBinopDeoptOnOverflowContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: OpIndex,
+        args_3: OpIndex,
+        args_4: WordBinopDeoptOnOverflowOpKind,
+        args_5: WordRepresentation,
+        args_6: FeedbackSource,
+        args_7: CheckForMinusZeroMode,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_word_binop_deopt_on_overflow(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7,
+        )
+    }
+}
+
+impl
+    ReduceOperation_78<
+        OpIndex,
+        UniformReducerAdapterReduceWordUnaryContinuationAssemblerBlockInstrumentationReducer,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for BlockInstrumentationReducer
+{
+    #[inline(always)]
+    unsafe fn reduce_operation(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: WordUnaryOpKind,
+        args_3: WordRepresentation,
+    ) -> OpIndex {
+        BlockInstrumentationReducer::reduce_operation_word_unary(this, args, args_2, args_3)
+    }
+}
+
+pub unsafe fn create_counters_array(isolate: *mut Isolate) -> Handle<HeapObject> {
+    Handle::<HeapObject>::make_heap_object(
+        ReadOnlyRoots::from_isolate(isolate).basic_block_counters_marker().base.base,
+        isolate,
+    )
 }

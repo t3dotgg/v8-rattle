@@ -4,148 +4,55 @@
 //
 // From src/base/unique-array.h
 
-use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_T_315_6a32d;
-use crate::lib::__algorithm::fill_n::fill_n_T_usize_T_67;
-use crate::lib::__iterator::data::{
-    __Cr_data_T_31_0dfef, __Cr_data_T_31_1abc7, __Cr_data_T_31_4bc01, __Cr_data_T_31_cfca7, __Cr_data_T_31_f04cd,
-    __Cr_data_T_37_40e5b, data_ZoneBuffer,
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::fast::scope;
+use crate::include::v8_local_handle::{Data, Size};
+use crate::lib::iterator;
+use crate::lib::algorithm::{Equal, EqualImpl, __equal_to, equal_with_last2, fill_n};
+use crate::lib::functional::__identity;
+use crate::lib::iterator::{__wrap_iter, data_array_const, reverse_iterator, size_array_3};
+use crate::lib::memory::{
+    DefaultDeleteArray, New_7, Release_2, Reset_2, Reset_4, UniquePtrArrayDefaultDelete, make_unique_for_overwrite,
+    make_unique_for_overwrite_2, make_unique_with_n,
 };
-use crate::lib::__iterator::reverse_iterator::{make_reverse_iterator, reverse_iterator};
-use crate::lib::__iterator::size::{
-    __Cr_size_T_29_1840f, __Cr_size_T_29_8d5b5, __Cr_size_T_29_9d331, __Cr_size_T_29_b1df7, __Cr_size_T_29_d889f,
-    size_34,
-};
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_80a71, make_unique_for_overwrite, make_unique_usize, unique_ptr_CallSiteFeedback_array,
-    unique_ptr_OptimizingCompileTaskState_array, unique_ptr_WasmFunctionCoverageData, unique_ptr_const_u8_array,
-};
-use crate::lib::__vector::vector::vector_BigO;
-use crate::lib::span::__Cr_span_af3c9;
-use crate::src::base::algorithm::{base_Copy__T_T_T_31_09d57, base_Copy__T_T_T_31_963a7};
-use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
-use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileTaskState;
-use crate::src::copies::lib::__algorithm::equal::equal_const_i32_ptr_84e4;
-use crate::src::copies::lib::__iterator::size::size_ZoneBuffer;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_18cf, make_unique_WasmDeoptEntry_array_0, make_unique_a40d,
-    make_unique_for_overwrite_CallSiteFeedback_array_0, make_unique_for_overwrite_Unit_array_0,
-    make_unique_for_overwrite_ValueType_array_0, make_unique_for_overwrite_Value_array_0,
-    make_unique_for_overwrite_WasmCodeRange_array_0,
-};
-use crate::src::wasm::module_compiler::ValidateFunctionsStreamingJobData_Unit;
+use crate::lib::span::{New, span};
+use crate::src::base::iterator::{Rbegin, Rend};
+#[cfg(feature = "v8")]
+use crate::src::base::algorithm::{copy, copy_str};
+#[cfg(feature = "v8")]
+use crate::src::copies::base::unique_array;
+#[cfg(feature = "v8")]
 use crate::src::wasm::value_type::ValueType;
+#[cfg(feature = "v8")]
 use crate::src::wasm::wasm_code_coverage::WasmCodeRange;
-use crate::src::wasm::wasm_debug::DebugSideTable_Entry_Value;
-use crate::src::wasm::wasm_deopt_data::WasmDeoptEntry;
-use crate::src::wasm::wasm_module::CallSiteFeedback;
-use crate::src::wasm::wasm_module_builder::ZoneBuffer;
-use crate::src::zone::zone_containers::ZoneVector;
 
 /// A dynamically allocated `unique_ptr<T[]>` keeping track of the size. This is
 /// analogous to std::dynarray or base::HeapArray in Chromium.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UniqueArray<T, U = *mut T> {
-    pub data_: __Cr_unique_ptr_80a71<[T; 0], U>,
-    pub length_: usize,
+    pub data: UniquePtrArrayDefaultDelete<[T; 0], U>,
+    pub length: usize,
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl rt::Destroy for UniqueArray<*mut i8> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<*mut i8>) { <UniqueArray<*mut i8>>::base_dtor_4cf7b(this) }
-}
-
-impl<T: Copy> UniqueArray<T> {
+impl<T: Copy, U: Copy> UniqueArray<T, U> {
     #[inline]
-    pub unsafe fn base_dtor_4cf7b(this: *mut Self) {
-        __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_dtor_1d923(&raw mut (*this).data_);
-    }
-
-    #[inline]
-    pub unsafe fn base_dtor_aa88d(this: *mut Self)
+    pub unsafe fn destroy(this: *mut Self)
     where
-        T: rt::Destroy,
+        UniquePtrArrayDefaultDelete<[T; 0], U>: Reset_4,
     {
-        __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_dtor_67e15(&raw mut (*this).data_);
+        UniquePtrArrayDefaultDelete::<[T; 0], U>::destroy(&raw mut (*this).data);
     }
 
-    /// Allocates a new array of the specified size via the default allocator.
-    /// Elements in the new array are value-initialized.
     #[inline]
-    pub unsafe fn base_New_usize_ecb4d(ret: *mut Self, size: usize)
+    pub unsafe fn new() -> Self
     where
-        __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
+        UniquePtrArrayDefaultDelete<[T; 0], U>: New_7<DefaultDeleteArray<[T; 0]>>,
     {
-        if size == 0 {
-            *ret = Self::base_new_491a7();
-            return;
-        }
-        *ret = Self::new_T(make_unique_usize::<T>(size), size);
-    }
-
-    /// Allocates a new array of the specified size via the default allocator and
-    /// initializes all elements by assigning from `init`.
-    #[inline]
-    pub unsafe fn New_T(ret: *mut Self, size: usize, init: T)
-    where
-        UniqueArray<T>: rt::Destroy,
-        __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
-    {
-        if size == 0 {
-            *ret = Self::base_new_491a7();
-            return;
-        }
-        Self::base_NewForOverwrite_usize_e4919(ret, size);
-        let _arr = rt::guard(ret);
-        fill_n_T_usize_T_67::<T>(Self::begin(ret), size, &raw const init);
-        core::mem::forget(_arr);
-    }
-
-    /// Allocates a new array of the specified size via the default allocator.
-    /// Elements in the new array are default-initialized.
-    #[inline]
-    pub unsafe fn base_NewForOverwrite_usize_e4919(ret: *mut Self, size: usize)
-    where
-        __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
-    {
-        if size == 0 {
-            *ret = Self::base_new_491a7();
-            return;
-        }
-        *ret = Self::new_T(make_unique_for_overwrite::<T>(size), size);
-    }
-
-    /// Allocates a new array containing the specified collection of values.
-    #[inline]
-    pub unsafe fn base_CopiedFrom_T_usize_1ef89(ret: *mut Self, data: *const T, size: usize)
-    where
-        UniqueArray<T>: rt::Destroy,
-        __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
-    {
-        Self::base_NewForOverwrite_usize_e4919(ret, size);
-        let _result = rt::guard(ret);
-        base_Copy__T_T_T_31_09d57::<T>(data, data.add(size), Self::begin(ret));
-        core::mem::forget(_result);
-    }
-
-    #[inline]
-    pub unsafe fn base_CopiedFrom_T_usize_261f5(ret: *mut Self, data: *const T, size: usize)
-    where
-        UniqueArray<T>: rt::Destroy,
-        __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
-    {
-        Self::base_NewForOverwrite_usize_e4919(ret, size);
-        let _result = rt::guard(ret);
-        base_Copy__T_T_T_31_963a7::<T>(data, data.add(size), Self::begin(ret));
-        core::mem::forget(_result);
-    }
-
-    #[inline]
-    pub unsafe fn base_new_491a7() -> Self {
         Self {
-            data_: __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_new_435_2f58f(),
-            length_: 0,
+            data: <UniquePtrArrayDefaultDelete<[T; 0], U> as New_7<DefaultDeleteArray<[T; 0]>>>::new(),
+            length: 0,
             _of: std::marker::PhantomData,
         }
     }
@@ -157,511 +64,466 @@ impl<T: Copy> UniqueArray<T> {
     /// These also function as the standard move construction/assignment operator.
     /// `other` is left as an empty array.
     #[inline]
-    pub unsafe fn base_ctor_T_79_06f03(this: *mut Self, other: *mut Self) {
-        (*this).data_ = __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_new_435_2f58f();
-        (*this).length_ = 0;
-        Self::base_op_assign_T_85_a9415(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn base_op_assign_T_85_a9415(this: *mut Self, other: *mut Self) -> *mut Self {
-        __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_op_assign_T_2ad63(
-            &raw mut (*this).data_,
-            &raw mut (*other).data_,
-        );
-        (*this).length_ = (*other).length_;
-        (*other).length_ = 0;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn base_op_assign_T_85_e5aff(this: *mut Self, other: *mut Self) -> *mut Self
+    pub unsafe fn construct(this: *mut Self, other: *mut Self)
     where
-        T: rt::Destroy,
+        UniquePtrArrayDefaultDelete<[T; 0], U>: New_7<DefaultDeleteArray<[T; 0]>> + Reset_2<U> + Release_2<U>,
     {
-        __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_op_assign_T_ad569(
-            &raw mut (*this).data_,
-            &raw mut (*other).data_,
-        );
-        (*this).length_ = (*other).length_;
-        (*other).length_ = 0;
-        this
+        (*this).data = <UniquePtrArrayDefaultDelete<[T; 0], U> as New_7<DefaultDeleteArray<[T; 0]>>>::new();
+        (*this).length = 0;
+        Self::assign(this, other);
     }
 
     #[inline]
-    pub unsafe fn base_end_const_b725b(this: *const Self) -> *mut T { Self::begin(this).add((*this).length_) }
-
-    /// Access individual array elements - checks bounds in debug mode.
-    #[inline]
-    pub unsafe fn base_op_index_usize_const_9276d(this: *const Self, index: usize) -> *mut T {
-        (*this).data_.__Cr_op_index_usize_const_49957(index)
-    }
-
-    #[inline]
-    pub unsafe fn base_op_index_usize_const_a2667(this: *const Self, index: usize) -> *mut T {
-        __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_op_index_usize_const_7c687(&raw const (*this).data_, index)
-    }
-
-    /// Returns a `std::span<T>` view of the data in this array.
-    #[inline]
-    pub unsafe fn base_as_span_const_05b4d(this: *const Self) -> __Cr_span_af3c9<T> {
-        <__Cr_span_af3c9<T>>::__Cr_new_T_usize_439_06eeb(Self::begin(this), Self::size(this))
-    }
-
-    #[inline]
-    pub unsafe fn base_subspan_usize_usize_const_a4915(
-        this: *const Self,
-        offset: usize,
-        count: usize,
-    ) -> __Cr_span_af3c9<T> {
-        Self::base_as_span_const_05b4d(this).__Cr_subspan_usize_usize_const_0928d(offset, count)
-    }
-
-    /// Releases the backing data from this array and transfers ownership to the
-    /// caller. This array will be empty afterwards.
-    #[inline]
-    pub unsafe fn base_ReleaseData_a075d(this: *mut Self) -> __Cr_unique_ptr_80a71<[T; 0], *mut T> {
-        (*this).length_ = 0;
-        __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_new_T_79e49(&raw mut (*this).data_)
-    }
-
-    #[inline]
-    pub unsafe fn new_T(mut data: __Cr_unique_ptr_80a71<[T; 0], *mut T>, length: usize) -> Self
+    pub unsafe fn assign(this: *mut Self, other: *mut Self) -> *mut Self
     where
-        __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
+        UniquePtrArrayDefaultDelete<[T; 0], U>: Reset_2<U> + Release_2<U>,
     {
-        let _data = rt::guard(&raw mut data);
-        Self {
-            data_: __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_new_T_79e49(&raw mut data),
-            length_: length,
-            _of: std::marker::PhantomData,
-        }
-    }
-}
-
-impl rt::Destroy for UniqueArray<i8> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<i8>) { <UniqueArray<i8>>::base_dtor_4cf7b(this) }
-}
-
-impl<T: Copy> UniqueArray<T, *const T> {
-    #[inline]
-    pub unsafe fn base_dtor_e54b7(this: *mut Self) {
-        __Cr_unique_ptr_80a71::<[T; 0], *const T>::__Cr_dtor_a338f(&raw mut (*this).data_);
-    }
-
-    #[inline]
-    pub unsafe fn base_new_b2129() -> Self {
-        Self {
-            data_: __Cr_unique_ptr_80a71::<[T; 0], *const T>::__Cr_new_435_25e41(),
-            length_: 0,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn base_ctor_T_79_7626b(this: *mut Self, other: *mut UniqueArray<T>) {
-        (*this).data_ = __Cr_unique_ptr_80a71::<[T; 0], *const T>::__Cr_new_435_25e41();
-        (*this).length_ = 0;
-        Self::base_op_assign_T_85_ede2f(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn base_ctor_T_79_54fb1(this: *mut Self, other: *mut Self) {
-        (*this).data_ = __Cr_unique_ptr_80a71::<[T; 0], *const T>::__Cr_new_435_25e41();
-        (*this).length_ = 0;
-        Self::base_op_assign_T_85_47bdb(this, other);
-    }
-
-    #[inline]
-    pub unsafe fn base_op_assign_T_85_ede2f(this: *mut Self, other: *mut UniqueArray<T>) -> *mut Self {
-        __Cr_unique_ptr_80a71::<[T; 0], *const T>::op_assign_515(&raw mut (*this).data_, &raw mut (*other).data_);
-        (*this).length_ = (*other).length_;
-        (*other).length_ = 0;
+        UniquePtrArrayDefaultDelete::<[T; 0], U>::assign_move(&raw mut (*this).data, &raw mut (*other).data);
+        (*this).length = (*other).length;
+        (*other).length = 0;
         this
     }
 
-    #[inline]
-    pub unsafe fn base_op_assign_T_85_47bdb(this: *mut Self, other: *mut Self) -> *mut Self {
-        __Cr_unique_ptr_80a71::<[T; 0], *const T>::__Cr_op_assign_T_9af7d(
-            &raw mut (*this).data_,
-            &raw mut (*other).data_,
-        );
-        (*this).length_ = (*other).length_;
-        (*other).length_ = 0;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn base_end_const_300d1(this: *const Self) -> *const T { Self::begin(this).add((*this).length_) }
-
-    #[inline]
-    pub unsafe fn base_op_index_usize_const_40485(this: *const Self, index: usize) -> *const T {
-        (*this).data_.__Cr_op_index_usize_const_37e07(index)
-    }
-
-    #[inline]
-    pub unsafe fn base_as_span_const_38485(this: *const Self) -> __Cr_span_af3c9<T, *const T> {
-        __Cr_span_af3c9::<T, *const T>::__Cr_new_T_usize_439_c8865(Self::begin(this), Self::size(this))
-    }
-}
-
-impl rt::Destroy for UniqueArray<*const u8> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<*const u8>) { <UniqueArray<*const u8>>::base_dtor_4cf7b(this) }
-}
-
-impl rt::Destroy for UniqueArray<u8, *const u8> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<u8, *const u8>) { UniqueArray::<u8, *const u8>::base_dtor_e54b7(this) }
-}
-
-impl rt::Destroy for UniqueArray<u16, *const u16> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<u16, *const u16>) { UniqueArray::<u16, *const u16>::base_dtor_e54b7(this) }
-}
-
-impl rt::Destroy for UniqueArray<i32> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<i32>) { <UniqueArray<i32>>::base_dtor_4cf7b(this) }
-}
-
-impl rt::Destroy for UniqueArray<unique_ptr_WasmFunctionCoverageData> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<unique_ptr_WasmFunctionCoverageData>) {
-        <UniqueArray<unique_ptr_WasmFunctionCoverageData>>::base_dtor_aa88d(this)
-    }
-}
-
-impl rt::Destroy for UniqueArray<u8> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<u8>) { <UniqueArray<u8>>::base_dtor_4cf7b(this) }
-}
-
-impl rt::Destroy for UniqueArray<u32> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<u32>) { <UniqueArray<u32>>::base_dtor_4cf7b(this) }
-}
-
-impl rt::Destroy for UniqueArray<u16> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<u16>) { <UniqueArray<u16>>::base_dtor_4cf7b(this) }
-}
-
-impl rt::Destroy for UniqueArray<OptimizingCompileTaskState> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<OptimizingCompileTaskState>) {
-        <UniqueArray<OptimizingCompileTaskState>>::base_dtor_f33b6(this)
-    }
-}
-
-impl UniqueArray<OptimizingCompileTaskState> {
-    #[inline]
-    pub unsafe fn base_dtor_f33b6(this: *mut Self) {
-        unique_ptr_OptimizingCompileTaskState_array::__Cr_dtor_2006b(&raw mut (*this).data_);
-    }
-
-    #[inline]
-    pub unsafe fn base_New_usize_c3aae(ret: *mut Self, size: usize) {
-        if size == 0 {
-            *ret = Self::base_new_491a7();
-            return;
-        }
-        *ret = Self::new_T(make_unique_18cf(size), size);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_OptimizingCompileTaskState(this: *mut Self, other: *mut Self) -> *mut Self {
-        unique_ptr_OptimizingCompileTaskState_array::op_assign_unique_ptr_OptimizingCompileTaskState_array_ref(
-            &raw mut (*this).data_,
-            &raw mut (*other).data_,
-        );
-        (*this).length_ = (*other).length_;
-        (*other).length_ = 0;
-        this
-    }
-}
-
-impl rt::Destroy for UniqueArray<CallSiteFeedback> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<CallSiteFeedback>) {
-        <UniqueArray<CallSiteFeedback>>::base_dtor_aa88d(this)
-    }
-}
-
-impl rt::Destroy for UniqueArray<DebugSideTable_Entry_Value> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<DebugSideTable_Entry_Value>) {
-        <UniqueArray<DebugSideTable_Entry_Value>>::base_dtor_4cf7b(this)
-    }
-}
-
-impl rt::Destroy for UniqueArray<ValidateFunctionsStreamingJobData_Unit> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<ValidateFunctionsStreamingJobData_Unit>) {
-        <UniqueArray<ValidateFunctionsStreamingJobData_Unit>>::base_dtor_4cf7b(this)
-    }
-}
-
-impl rt::Destroy for UniqueArray<ValueType> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<ValueType>) { <UniqueArray<ValueType>>::base_dtor_4cf7b(this) }
-}
-
-impl rt::Destroy for UniqueArray<WasmCodeRange> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<WasmCodeRange>) { <UniqueArray<WasmCodeRange>>::base_dtor_4cf7b(this) }
-}
-
-impl rt::Destroy for UniqueArray<WasmDeoptEntry> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<WasmDeoptEntry>) { <UniqueArray<WasmDeoptEntry>>::base_dtor_4cf7b(this) }
-}
-
-impl UniqueArray<unique_ptr_WasmFunctionCoverageData> {
-    #[inline]
-    pub unsafe fn base_New_usize_ba98b(ret: *mut Self, size: usize) {
-        if size == 0 {
-            *ret = Self::base_new_491a7();
-            return;
-        }
-        *ret = Self::new_T(make_unique_a40d(size), size);
-    }
-}
-
-impl UniqueArray<WasmDeoptEntry> {
-    #[inline]
-    pub unsafe fn base_New_usize_e6ee6(ret: *mut Self, size: usize) {
-        if size == 0 {
-            *ret = Self::base_new_491a7();
-            return;
-        }
-        *ret = Self::new_T(make_unique_WasmDeoptEntry_array_0(size), size);
-    }
-}
-
-impl UniqueArray<CallSiteFeedback> {
-    #[inline]
-    pub unsafe fn base_NewForOverwrite_usize_f29bb(ret: *mut Self, size: usize) {
-        if size == 0 {
-            *ret = Self::base_new_491a7();
-            return;
-        }
-        *ret = Self::new_T(make_unique_for_overwrite_CallSiteFeedback_array_0(size), size);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_CallSiteFeedback(this: *mut Self, other: *mut Self) {
-        (*this).data_ = unique_ptr_CallSiteFeedback_array::__Cr_new_435_2f58f();
-        (*this).length_ = 0;
-        Self::base_op_assign_T_85_e5aff(this, other);
-    }
-}
-
-impl UniqueArray<DebugSideTable_Entry_Value> {
-    #[inline]
-    pub unsafe fn base_NewForOverwrite_usize_bf2b1(ret: *mut Self, size: usize) {
-        if size == 0 {
-            *ret = Self::base_new_491a7();
-            return;
-        }
-        *ret = Self::new_T(make_unique_for_overwrite_Value_array_0(size), size);
-    }
-}
-
-impl UniqueArray<ValidateFunctionsStreamingJobData_Unit> {
-    #[inline]
-    pub unsafe fn base_NewForOverwrite_usize_175d6(ret: *mut Self, size: usize) {
-        if size == 0 {
-            *ret = Self::base_new_491a7();
-            return;
-        }
-        *ret = Self::new_T(make_unique_for_overwrite_Unit_array_0(size), size);
-    }
-}
-
-impl UniqueArray<ValueType> {
-    #[inline]
-    pub unsafe fn base_NewForOverwrite_usize_1f720(ret: *mut Self, size: usize) {
-        if size == 0 {
-            *ret = Self::base_new_491a7();
-            return;
-        }
-        *ret = Self::new_T(make_unique_for_overwrite_ValueType_array_0(size), size);
-    }
-
-    #[inline]
-    pub unsafe fn rbegin(this: *const Self) -> reverse_iterator<*mut ValueType> {
-        make_reverse_iterator::<*mut ValueType>(Self::base_end_const_b725b(this))
-    }
-
-    #[inline]
-    pub unsafe fn rend(this: *const Self) -> reverse_iterator<*mut ValueType> {
-        make_reverse_iterator::<*mut ValueType>(Self::begin(this))
-    }
-}
-
-impl UniqueArray<WasmCodeRange> {
-    #[inline]
-    pub unsafe fn base_NewForOverwrite_usize_50894(ret: *mut Self, size: usize) {
-        if size == 0 {
-            *ret = Self::base_new_491a7();
-            return;
-        }
-        *ret = Self::new_T(make_unique_for_overwrite_WasmCodeRange_array_0(size), size);
-    }
-
-    #[inline]
-    pub unsafe fn CopiedFrom_WasmCodeRange_ptr(ret: *mut Self, data: *const WasmCodeRange, size: usize) {
-        Self::base_NewForOverwrite_usize_50894(ret, size);
-        let _result = rt::guard(ret);
-        base_Copy__T_T_T_31_963a7::<WasmCodeRange>(data, data.add(size), Self::begin(ret));
-        core::mem::forget(_result);
-    }
-}
-
-impl UniqueArray<u8> {
-    #[inline]
-    pub unsafe fn CopiedFrom(ret: *mut Self, that: __Cr_span_af3c9<u8, *const u8>) {
-        Self::base_CopiedFrom_T_usize_1ef89(ret, that.data(), that.size());
-    }
-}
-
-impl<T: Copy, U: Copy> UniqueArray<T, U> {
     /// Returns the length of the array as a size_t.
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).length_ }
+    pub unsafe fn size(this: *const Self) -> usize { (*this).length }
 
     /// Returns whether or not the array is empty.
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { (*this).length_ == 0 }
+    pub unsafe fn empty(this: *const Self) -> bool { (*this).length == 0 }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> U { (*this).data_.get() }
+    pub unsafe fn begin(this: *const Self) -> U { (*this).data.get() }
 
     /// In addition to `begin`, do provide a `data()` accessor for API
     /// compatibility with other sequential containers.
     #[inline]
     pub unsafe fn data(this: *const Self) -> U { Self::begin(this) }
+
+    /// Returns a `std::span<T>` view of the data in this array.
+    #[inline]
+    pub unsafe fn as_span(this: *const Self) -> span<T, U>
+    where
+        span<T, U>: New<U>,
+    {
+        <span<T, U> as New<U>>::new(Self::begin(this), Self::size(this))
+    }
+
+    /// Releases the backing data from this array and transfers ownership to the
+    /// caller. This array will be empty afterwards.
+    #[inline]
+    pub unsafe fn release_data(this: *mut Self) -> UniquePtrArrayDefaultDelete<[T; 0], U>
+    where
+        UniquePtrArrayDefaultDelete<[T; 0], U>: Release_2<U>,
+    {
+        (*this).length = 0;
+        UniquePtrArrayDefaultDelete::<[T; 0], U>::new_move(&raw mut (*this).data)
+    }
 }
 
-impl UniqueArray<u8, *const u8> {
+impl<T: Copy> UniqueArray<T> {
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn base_subspan_usize_usize_const_9dbaf(
-        this: *const Self,
-        offset: usize,
-        count: usize,
-    ) -> __Cr_span_af3c9<u8, *const u8> {
-        Self::base_as_span_const_38485(this).__Cr_subspan_usize_usize_const_b53e7(offset, count)
+    pub unsafe fn destroy_2(this: *mut Self)
+    where
+        T: rt::Destroy,
+    {
+        UniquePtrArrayDefaultDelete::<[T; 0], *mut T>::destroy_2(&raw mut (*this).data);
+    }
+
+    /// Allocates a new array of the specified size via the default allocator.
+    /// Elements in the new array are value-initialized.
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn make(ret: *mut Self, size: usize)
+    where
+        UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+    {
+        if size == 0 {
+            *ret = Self::new();
+            return;
+        }
+        *ret = Self::with_data(make_unique_with_n::<T>(size), size);
+    }
+
+    /// Allocates a new array of the specified size via the default allocator and
+    /// initializes all elements by assigning from `init`.
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn make_with_init(ret: *mut Self, size: usize, init: T)
+    where
+        UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+        Self: rt::Destroy,
+    {
+        if size == 0 {
+            *ret = Self::new();
+            return;
+        }
+        Self::new_for_overwrite(ret, size);
+        let _arr = rt::guard(ret);
+        fill_n::<*mut T, usize, T>(Self::begin(ret), size, &raw const init);
+        core::mem::forget(_arr);
+    }
+
+    /// Allocates a new array of the specified size via the default allocator.
+    /// Elements in the new array are default-initialized.
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn new_for_overwrite(ret: *mut Self, size: usize)
+    where
+        UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+    {
+        if size == 0 {
+            *ret = Self::new();
+            return;
+        }
+        *ret = Self::with_data(make_unique_for_overwrite::<T>(size), size);
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn new_for_overwrite_usize(ret: *mut Self, size: usize)
+    where
+        UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+        T: scope::New,
+    {
+        if size == 0 {
+            *ret = Self::new();
+            return;
+        }
+        *ret = Self::with_data(make_unique_for_overwrite_2::<T>(size), size);
+    }
+
+    /// Allocates a new array containing the specified collection of values.
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn copied_from_data(ret: *mut Self, data: *const T, size: usize)
+    where
+        UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+        Self: rt::Destroy,
+    {
+        Self::new_for_overwrite(ret, size);
+        let _result = rt::guard(ret);
+        copy_str::<T>(data, data.add(size), Self::begin(ret));
+        core::mem::forget(_result);
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn copied_from_data_ptr(ret: *mut Self, data: *const T, size: usize)
+    where
+        UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+        Self: rt::Destroy,
+    {
+        Self::new_for_overwrite(ret, size);
+        let _result = rt::guard(ret);
+        copy::<T>(data, data.add(size), Self::begin(ret));
+        core::mem::forget(_result);
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn assign_3(this: *mut Self, other: *mut Self) -> *mut Self
+    where
+        T: rt::Destroy,
+    {
+        UniquePtrArrayDefaultDelete::<[T; 0], *mut T>::assign_move_array_unique_ptr_move(
+            &raw mut (*this).data,
+            &raw mut (*other).data,
+        );
+        (*this).length = (*other).length;
+        (*other).length = 0;
+        this
     }
 
     #[inline]
-    pub unsafe fn base_ReleaseData_714b8(this: *mut Self) -> unique_ptr_const_u8_array {
-        (*this).length_ = 0;
-        unique_ptr_const_u8_array::__Cr_new_T_288ed(&raw mut (*this).data_)
+    pub unsafe fn end(this: *const Self) -> *mut T { Self::begin(this).add((*this).length) }
+
+    /// Access individual array elements - checks bounds in debug mode.
+    #[inline]
+    pub unsafe fn index(this: *const Self, index: usize) -> *mut T { (*this).data.index(index) }
+
+    #[inline]
+    pub unsafe fn index_3(this: *const Self, index: usize) -> *mut T {
+        UniquePtrArrayDefaultDelete::<[T; 0], *mut T>::index_3(&raw const (*this).data, index)
     }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn subspan(this: *const Self, offset: usize, count: usize) -> span<T> {
+        Self::as_span(this).subspan_2(offset, count)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn with_data(mut data: UniquePtrArrayDefaultDelete<[T; 0], *mut T>, length: usize) -> Self
+    where
+        UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+    {
+        let _data = rt::guard(&raw mut data);
+        Self {
+            data: UniquePtrArrayDefaultDelete::<[T; 0], *mut T>::new_move(&raw mut data),
+            length,
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl<T: Copy, U: Copy> Destroy<(), (), (), 0, 0, 0> for UniqueArray<T, U>
+where
+    UniquePtrArrayDefaultDelete<[T; 0], U>: Reset_4,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { UniqueArray::<T, U>::destroy(this) }
+}
+
+impl<T: Copy> UniqueArray<i32, T> {
+    #[inline]
+    pub unsafe fn copied_from(ret: *mut Self, that: span<i32, *const i32>)
+    where
+        Self: CopiedFrom<i32>,
+    {
+        <Self as CopiedFrom<i32>>::copied_from(ret, that.data(), that.size());
+    }
+}
+
+impl<T: Copy> UniqueArray<T, *const T> {
+    #[inline]
+    pub unsafe fn construct_2(this: *mut Self, other: *mut UniqueArray<T>) {
+        (*this).data = UniquePtrArrayDefaultDelete::<[T; 0], *const T>::new_2();
+        (*this).length = 0;
+        Self::assign_2(this, other);
+    }
+
+    #[inline]
+    pub unsafe fn assign_2(this: *mut Self, other: *mut UniqueArray<T>) -> *mut Self {
+        UniquePtrArrayDefaultDelete::<[T; 0], *const T>::assign(&raw mut (*this).data, &raw mut (*other).data);
+        (*this).length = (*other).length;
+        (*other).length = 0;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn end_2(this: *const Self) -> *const T { Self::begin(this).add((*this).length) }
+
+    #[inline]
+    pub unsafe fn index_2(this: *const Self, index: usize) -> *const T { (*this).data.index_2(index) }
+}
+
+pub trait CopiedFrom<T>: Sized {
+    unsafe fn copied_from(ret: *mut Self, data: *const T, size: usize);
+}
+
+#[cfg(feature = "unittests")]
+impl CopiedFrom<i32> for UniqueArray<i32, *const i32> {
+    #[inline(always)]
+    unsafe fn copied_from(ret: *mut Self, data: *const i32, size: usize) {
+        UniqueArray::<i32, *const i32>::copied_from_data_i32(ret, data, size)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> CopiedFrom<T> for UniqueArray<T>
+where
+    UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+    Self: rt::Destroy,
+{
+    #[inline(always)]
+    unsafe fn copied_from(ret: *mut Self, data: *const T, size: usize) {
+        <UniqueArray<T>>::copied_from_data_ptr(ret, data, size)
+    }
+}
+
+impl<T: Copy, U: Copy> scope::New for UniqueArray<T, U>
+where
+    UniquePtrArrayDefaultDelete<[T; 0], U>: New_7<DefaultDeleteArray<[T; 0]>>,
+{
+    #[inline(always)]
+    unsafe fn new() -> Self { UniqueArray::<T, U>::new() }
+}
+
+impl<T: Copy, U: Copy> Size for UniqueArray<T, U> {
+    #[inline(always)]
+    unsafe fn size(this: *const Self) -> usize { UniqueArray::<T, U>::size(this) }
+}
+
+pub trait End<T>: Sized {
+    unsafe fn end(this: *const Self) -> T;
+}
+
+impl<T: Copy> End<*mut T> for UniqueArray<T> {
+    #[inline(always)]
+    unsafe fn end(this: *const Self) -> *mut T { <UniqueArray<T>>::end(this) }
+}
+
+impl<T: Copy> End<*const T> for UniqueArray<T, *const T> {
+    #[inline(always)]
+    unsafe fn end(this: *const Self) -> *const T { UniqueArray::<T, *const T>::end_2(this) }
+}
+
+impl<T: Copy, U: Copy> Data<*const UniqueArray<T, U>, U> for UniqueArray<T, U> {
+    #[inline(always)]
+    unsafe fn data(this: *const Self) -> U { UniqueArray::<T, U>::data(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Rbegin<*mut ValueType> for UniqueArray<ValueType> {
+    #[inline(always)]
+    unsafe fn rbegin(this: *const Self) -> reverse_iterator<*mut ValueType> { <UniqueArray<ValueType>>::rbegin(this) }
+}
+
+#[cfg(feature = "v8")]
+impl Rend<*mut ValueType> for UniqueArray<ValueType> {
+    #[inline(always)]
+    unsafe fn rend(this: *const Self) -> reverse_iterator<*mut ValueType> { <UniqueArray<ValueType>>::rend(this) }
 }
 
 #[inline]
-pub unsafe fn op_eq<T: Copy>(lhs: *const UniqueArray<T>, rhs: *const UniqueArray<T>) -> bool {
-    __Cr_equal_T_T_T_T_315_6a32d::<T>(
+pub unsafe fn eq<T: Copy>(lhs: *const UniqueArray<T>, rhs: *const UniqueArray<T>) -> bool
+where
+    *mut T: EqualImpl<*mut T, __equal_to, __identity>,
+{
+    equal_with_last2::<*mut T, *mut T>(
         <UniqueArray<T>>::begin(lhs),
-        <UniqueArray<T>>::base_end_const_b725b(lhs),
+        <UniqueArray<T>>::end(lhs),
         <UniqueArray<T>>::begin(rhs),
-        <UniqueArray<T>>::base_end_const_b725b(rhs),
+        <UniqueArray<T>>::end(rhs),
     )
 }
 
+pub trait Eq<_Iter>: Sized {
+    unsafe fn eq(p1: Self, p2: Self) -> bool;
+}
+
+impl<T: Copy> Eq<T> for *const UniqueArray<T>
+where
+    *mut T: EqualImpl<*mut T, __equal_to, __identity>,
+{
+    #[inline(always)]
+    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq::<T>(lhs, rhs) }
+}
+
 #[inline]
-pub unsafe fn op_eq_const_i32(lhs: *const UniqueArray<i32, *const i32>, rhs: __Cr_span_af3c9<i32, *const i32>) -> bool {
-    equal_const_i32_ptr_84e4(
-        UniqueArray::<i32, *const i32>::begin(lhs),
-        UniqueArray::<i32, *const i32>::base_end_const_300d1(lhs),
+pub unsafe fn eq_span<T: Copy, U: Copy>(lhs: *const UniqueArray<T, U>, rhs: span<T, *const T>) -> bool
+where
+    U: Equal<__wrap_iter<*const T>>,
+    UniqueArray<T, U>: End<U>,
+{
+    equal_with_last2::<U, __wrap_iter<*const T>>(
+        UniqueArray::<T, U>::begin(lhs),
+        <UniqueArray<T, U> as End<U>>::end(lhs),
         rhs.begin(),
-        rhs.__Cr_end_const_2c54d(),
+        rhs.end(),
     )
 }
 
 /// Construct a UniqueArray from a start pointer and a size.
 /// The data will be copied.
+#[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn base_UniqueCopyOf_T_usize_181_0ae59<T: Copy>(ret: *mut UniqueArray<T>, data: *const T, size: usize)
+pub unsafe fn unique_copy_of_with_size<T: Copy>(ret: *mut UniqueArray<T>, data: *const T, size: usize)
 where
+    UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
     UniqueArray<T>: rt::Destroy,
-    __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
 {
-    <UniqueArray<T>>::base_CopiedFrom_T_usize_1ef89(ret, data, size);
+    <UniqueArray<T>>::copied_from_data(ret, data, size);
 }
 
-#[inline]
-pub unsafe fn base_UniqueCopyOf_T_usize_181_41b79<T: Copy>(ret: *mut UniqueArray<T>, data: *const T, size: usize)
-where
-    UniqueArray<T>: rt::Destroy,
-    __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
-{
-    <UniqueArray<T>>::base_CopiedFrom_T_usize_261f5(ret, data, size);
+pub trait UniqueCopyOf<T>: Sized {
+    unsafe fn unique_copy_of(ret: Self, data: *const T, size: usize);
 }
 
+#[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn UniqueCopyOf_WasmCodeRange(
-    ret: *mut UniqueArray<WasmCodeRange>,
-    data: *const WasmCodeRange,
-    size: usize,
-) {
-    <UniqueArray<WasmCodeRange>>::CopiedFrom_WasmCodeRange_ptr(ret, data, size);
+pub unsafe fn unique_copy_of_with_size_ptr<T: Copy>(ret: *mut UniqueArray<T>, data: *const T, size: usize)
+where
+    UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+    UniqueArray<T>: rt::Destroy,
+{
+    <UniqueArray<T>>::copied_from_data_ptr(ret, data, size);
+}
+
+#[cfg(feature = "unittests")]
+impl UniqueCopyOf<i8> for *mut UniqueArray<i8> {
+    #[inline(always)]
+    unsafe fn unique_copy_of(ret: Self, data: *const i8, size: usize) {
+        unique_copy_of_with_size::<i8>(ret, data, size)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl UniqueCopyOf<u8> for *mut UniqueArray<u8> {
+    #[inline(always)]
+    unsafe fn unique_copy_of(ret: Self, data: *const u8, size: usize) {
+        unique_copy_of_with_size::<u8>(ret, data, size)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl UniqueCopyOf<i32> for *mut UniqueArray<i32> {
+    #[inline(always)]
+    unsafe fn unique_copy_of(ret: Self, data: *const i32, size: usize) {
+        unique_copy_of_with_size_ptr::<i32>(ret, data, size)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl UniqueCopyOf<u32> for *mut UniqueArray<u32> {
+    #[inline(always)]
+    unsafe fn unique_copy_of(ret: Self, data: *const u32, size: usize) {
+        unique_copy_of_with_size_ptr::<u32>(ret, data, size)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl UniqueCopyOf<u16> for *mut UniqueArray<u16> {
+    #[inline(always)]
+    unsafe fn unique_copy_of(ret: Self, data: *const u16, size: usize) {
+        unique_copy_of_with_size_ptr::<u16>(ret, data, size)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl UniqueCopyOf<WasmCodeRange> for *mut UniqueArray<WasmCodeRange> {
+    #[inline(always)]
+    unsafe fn unique_copy_of(ret: Self, data: *const WasmCodeRange, size: usize) {
+        unique_array::unique_copy_of(ret, data, size)
+    }
 }
 
 /// Construct a UniqueArray from anything compatible with std::data and
 /// std::size (e.g. an array, or a container providing a `data()` and `size()`
 /// accessor). The data will be copied.
 #[inline]
-pub unsafe fn UniqueCopyOf_span_const_u8(ret: *mut UniqueArray<u8>, c: __Cr_span_af3c9<u8, *const u8>) {
-    base_UniqueCopyOf_T_usize_181_0ae59::<u8>(ret, __Cr_data_T_31_0dfef::<u8>(c), __Cr_size_T_29_1840f::<u8>(c));
-}
-
-#[inline]
-pub unsafe fn UniqueCopyOf_vector_u32(ret: *mut UniqueArray<u32>, c: *const vector_BigO) {
-    base_UniqueCopyOf_T_usize_181_41b79::<u32>(ret, __Cr_data_T_31_f04cd::<u32>(c), __Cr_size_T_29_8d5b5::<u32>(c));
-}
-
-#[inline]
-pub unsafe fn UniqueCopyOf_u8_array_ref<const N: usize>(ret: *mut UniqueArray<u8>, c: *const [u8; N]) {
-    base_UniqueCopyOf_T_usize_181_0ae59::<u8>(ret, __Cr_data_T_37_40e5b::<u8, N>(c), size_34::<u8, N>(c));
-}
-
-#[inline]
-pub unsafe fn UniqueCopyOf<T: Copy>(ret: *mut UniqueArray<T>, c: base_Vector_d161b<T>)
+pub unsafe fn unique_copy_of_array<T: Copy, const N: usize>(ret: *mut UniqueArray<T>, c: *const [T; N])
 where
-    UniqueArray<T>: rt::Destroy,
-    __Cr_unique_ptr_80a71<[T; 0], *mut T>: rt::Destroy,
+    *mut UniqueArray<T>: UniqueCopyOf<T>,
 {
-    base_UniqueCopyOf_T_usize_181_41b79::<T>(ret, __Cr_data_T_31_1abc7::<T>(c), __Cr_size_T_29_b1df7::<T>(c));
+    <*mut UniqueArray<T> as UniqueCopyOf<T>>::unique_copy_of(ret, data_array_const::<T, N>(c), size_array_3::<T, N>(c));
 }
 
 #[inline]
-pub unsafe fn UniqueCopyOf_Vector_const_u8(ret: *mut UniqueArray<u8>, c: base_Vector_d161b<u8>) {
-    base_UniqueCopyOf_T_usize_181_0ae59::<u8>(ret, __Cr_data_T_31_1abc7::<u8>(c), __Cr_size_T_29_b1df7::<u8>(c));
+pub unsafe fn unique_copy_of<T: Copy, U: Copy, Container: Copy>(ret: *mut UniqueArray<T>, c: U)
+where
+    *mut UniqueArray<T>: UniqueCopyOf<T>,
+    U: iterator::Data<*const T, Container> + iterator::Size<Container>,
+{
+    <*mut UniqueArray<T> as UniqueCopyOf<T>>::unique_copy_of(
+        ret,
+        <U as iterator::Data<*const T, Container>>::data(c),
+        <U as iterator::Size<Container>>::size(c),
+    );
 }
 
 #[inline]
-pub unsafe fn UniqueCopyOf_Vector_const_WasmCodeRange(
-    ret: *mut UniqueArray<WasmCodeRange>,
-    c: base_Vector_d161b<WasmCodeRange>,
-) {
-    UniqueCopyOf_WasmCodeRange(ret, __Cr_data_T_31_1abc7::<WasmCodeRange>(c), __Cr_size_T_29_b1df7::<WasmCodeRange>(c));
-}
-
-#[inline]
-pub unsafe fn UniqueCopyOf_Vector_u8(ret: *mut UniqueArray<u8>, c: base_Vector_02473<u8>) {
-    base_UniqueCopyOf_T_usize_181_0ae59::<u8>(ret, __Cr_data_T_31_cfca7::<u8>(c), __Cr_size_T_29_d889f::<u8>(c));
-}
-
-#[inline]
-pub unsafe fn UniqueCopyOf_ZoneVector_u8(ret: *mut UniqueArray<u8>, c: *const ZoneVector<u8>) {
-    base_UniqueCopyOf_T_usize_181_0ae59::<u8>(ret, __Cr_data_T_31_4bc01::<u8>(c), __Cr_size_T_29_9d331::<u8>(c));
-}
-
-#[inline]
-pub unsafe fn UniqueCopyOf_ZoneBuffer(ret: *mut UniqueArray<u8>, c: *const ZoneBuffer) {
-    base_UniqueCopyOf_T_usize_181_0ae59::<u8>(ret, data_ZoneBuffer(c), size_ZoneBuffer(c));
+pub unsafe fn unique_copy_of_2<T: Copy, U: Copy, Container: Copy>(ret: *mut UniqueArray<T>, c: U)
+where
+    *mut UniqueArray<T>: UniqueCopyOf<T>,
+    U: iterator::Data<*mut T, Container> + iterator::Size<Container>,
+{
+    <*mut UniqueArray<T> as UniqueCopyOf<T>>::unique_copy_of(
+        ret,
+        <U as iterator::Data<*mut T, Container>>::data(c),
+        <U as iterator::Size<Container>>::size(c),
+    );
 }

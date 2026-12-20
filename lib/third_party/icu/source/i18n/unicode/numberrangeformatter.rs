@@ -3,10 +3,10 @@
 //
 // From third_party/icu/source/i18n/unicode/numberrangeformatter.h
 
-use crate::imports::{
-    FormattedNumberRange_VTABLE, icu_78_ctor_d8abf, icu_78_dtor_64fab, number_dtor_86a19, number_dtor_d4274,
-};
-use crate::lib::__atomic::atomic::__Cr_atomic_d8969;
+use crate::experimental::redline::base::json_parser::Construct;
+use crate::experimental::redline::fast::scope::New;
+use crate::imports::{construct_3, destroy_10, destroy_29, destroy_30, formatted_number_range_vtable};
+use crate::lib::atomic::AtomicPtr;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_INVALID_STATE_ERROR};
 use crate::lib::third_party::icu::source::i18n::unicode::formattedvalue::FormattedValue;
@@ -31,31 +31,31 @@ pub struct RangeMacroProps {
     /// = NumberFormatter::with();
     pub formatter2: UnlocalizedNumberFormatter,
     /// * @internal
-    pub singleFormatter: bool,
+    pub single_formatter: bool,
     /// * @internal
     pub collapse: UNumberRangeCollapse,
     /// * @internal
-    pub identityFallback: UNumberRangeIdentityFallback,
+    pub identity_fallback: UNumberRangeIdentityFallback,
     /// * @internal
     pub locale: Locale,
 }
 
 impl RangeMacroProps {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UnlocalizedNumberFormatter::ctor(&raw mut (*this).formatter1);
-        UnlocalizedNumberFormatter::ctor(&raw mut (*this).formatter2);
-        (*this).singleFormatter = true;
+    pub unsafe fn construct(this: *mut Self) {
+        UnlocalizedNumberFormatter::construct(&raw mut (*this).formatter1);
+        UnlocalizedNumberFormatter::construct(&raw mut (*this).formatter2);
+        (*this).single_formatter = true;
         (*this).collapse = UNUM_RANGE_COLLAPSE_AUTO;
-        (*this).identityFallback = UNUM_IDENTITY_FALLBACK_APPROXIMATELY;
-        icu_78_ctor_d8abf(&raw mut (*this).locale);
+        (*this).identity_fallback = UNUM_IDENTITY_FALLBACK_APPROXIMATELY;
+        construct_3(&raw mut (*this).locale);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        icu_78_dtor_64fab(&raw mut (*this).locale);
-        UnlocalizedNumberFormatter::dtor(&raw mut (*this).formatter2);
-        UnlocalizedNumberFormatter::dtor(&raw mut (*this).formatter1);
+    pub unsafe fn destroy(this: *mut Self) {
+        destroy_10(&raw mut (*this).locale);
+        UnlocalizedNumberFormatter::destroy(&raw mut (*this).formatter2);
+        UnlocalizedNumberFormatter::destroy(&raw mut (*this).formatter1);
     }
 }
 
@@ -67,19 +67,19 @@ impl RangeMacroProps {
 #[derive(Clone, Copy)]
 pub struct NumberRangeFormatterSettings<Derived> {
     // NOTE: Uses default copy and move constructors.
-    pub fMacros: RangeMacroProps,
+    pub f_macros: RangeMacroProps,
     pub _of: std::marker::PhantomData<Derived>,
 }
 
 impl NumberRangeFormatterSettings<UnlocalizedNumberRangeFormatter> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { RangeMacroProps::dtor(&raw mut (*this).fMacros); }
+    pub unsafe fn destroy(this: *mut Self) { RangeMacroProps::destroy(&raw mut (*this).f_macros); }
 }
 
 impl<Derived: Copy> NumberRangeFormatterSettings<Derived> {
     /// Don't construct me directly!  Use (Un)LocalizedNumberFormatter.
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { RangeMacroProps::ctor(&raw mut (*this).fMacros); }
+    pub unsafe fn construct(this: *mut Self) { RangeMacroProps::construct(&raw mut (*this).f_macros); }
 }
 
 /// *
@@ -96,15 +96,10 @@ pub struct UnlocalizedNumberRangeFormatter {
     pub pad_656: [u8; 8],
 }
 
-impl rt::Destroy for UnlocalizedNumberRangeFormatter {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UnlocalizedNumberRangeFormatter) { UnlocalizedNumberRangeFormatter::dtor(this) }
-}
-
 impl UnlocalizedNumberRangeFormatter {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        NumberRangeFormatterSettings::<Self>::dtor(this as *mut NumberRangeFormatterSettings<Self>);
+    pub unsafe fn destroy(this: *mut Self) {
+        NumberRangeFormatterSettings::<Self>::destroy(this as *mut NumberRangeFormatterSettings<Self>);
     }
 
     /// *
@@ -112,9 +107,14 @@ impl UnlocalizedNumberRangeFormatter {
     ///
     /// @stable ICU 63
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        NumberRangeFormatterSettings::<Self>::ctor(this as *mut NumberRangeFormatterSettings<Self>);
+    pub unsafe fn construct(this: *mut Self) {
+        NumberRangeFormatterSettings::<Self>::construct(this as *mut NumberRangeFormatterSettings<Self>);
     }
+}
+
+impl rt::Destroy for UnlocalizedNumberRangeFormatter {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut UnlocalizedNumberRangeFormatter) { UnlocalizedNumberRangeFormatter::destroy(this) }
 }
 
 /// *
@@ -128,20 +128,25 @@ impl UnlocalizedNumberRangeFormatter {
 #[derive(Clone, Copy)]
 pub struct LocalizedNumberRangeFormatter {
     pub base: NumberRangeFormatterSettings<LocalizedNumberRangeFormatter>,
-    pub fAtomicFormatter: __Cr_atomic_d8969<*mut NumberRangeFormatterImpl>,
-}
-
-impl rt::Destroy for LocalizedNumberRangeFormatter {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut LocalizedNumberRangeFormatter) { number_dtor_d4274(this) }
+    pub f_atomic_formatter: AtomicPtr<*mut NumberRangeFormatterImpl>,
 }
 
 impl LocalizedNumberRangeFormatter {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        NumberRangeFormatterSettings::<Self>::ctor(this as *mut NumberRangeFormatterSettings<Self>);
-        (*this).fAtomicFormatter = __Cr_atomic_d8969::<*mut NumberRangeFormatterImpl>::__Cr_new_4d469();
+    pub unsafe fn construct(this: *mut Self) {
+        NumberRangeFormatterSettings::<Self>::construct(this as *mut NumberRangeFormatterSettings<Self>);
+        (*this).f_atomic_formatter = AtomicPtr::<*mut NumberRangeFormatterImpl>::new();
     }
+}
+
+impl rt::Destroy for LocalizedNumberRangeFormatter {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut LocalizedNumberRangeFormatter) { destroy_29(this) }
+}
+
+impl Construct for LocalizedNumberRangeFormatter {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { LocalizedNumberRangeFormatter::construct(this) }
 }
 
 /// *
@@ -156,14 +161,9 @@ impl LocalizedNumberRangeFormatter {
 pub struct FormattedNumberRange {
     pub base: FormattedValue,
     /// Can't use LocalPointer because UFormattedNumberRangeData is forward-declared
-    pub fData: *const UFormattedNumberRangeData,
+    pub f_data: *const UFormattedNumberRangeData,
     /// Error code for the terminal methods
-    pub fErrorCode: UErrorCode,
-}
-
-impl rt::Destroy for FormattedNumberRange {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut FormattedNumberRange) { number_dtor_86a19(this) }
+    pub f_error_code: UErrorCode,
 }
 
 impl FormattedNumberRange {
@@ -174,10 +174,20 @@ impl FormattedNumberRange {
     pub unsafe fn new() -> Self {
         let mut this = Self {
             base: FormattedValue::new(),
-            fData: std::ptr::null::<UFormattedNumberRangeData>(),
-            fErrorCode: U_INVALID_STATE_ERROR,
+            f_data: std::ptr::null::<UFormattedNumberRangeData>(),
+            f_error_code: U_INVALID_STATE_ERROR,
         };
-        this.base.vptr = (FormattedNumberRange_VTABLE.p() as *const usize).add(2) as *const rt::Table;
+        this.base.vptr = (formatted_number_range_vtable.p() as *const usize).add(2) as *const rt::Table;
         this
     }
+}
+
+impl rt::Destroy for FormattedNumberRange {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut FormattedNumberRange) { destroy_30(this) }
+}
+
+impl New for FormattedNumberRange {
+    #[inline(always)]
+    unsafe fn new() -> Self { FormattedNumberRange::new() }
 }

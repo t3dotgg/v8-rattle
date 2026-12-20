@@ -4,15 +4,19 @@
 //
 // From src/objects/maybe-object-inl.h, src/objects/maybe-object.h
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::src::common::globals::{kClearedWeakHeapObjectLower32, kWeakHeapObjectMask};
+use crate::src::common::globals::{CLEARED_WEAK_HEAP_OBJECT_LOWER32, HeapObjectReferenceType, WEAK_HEAP_OBJECT_MASK};
 use crate::src::common::ptr_compr::{MainCage, TrustedCage, V8HeapCompressionSchemeImpl};
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_e3679;
+use crate::src::objects::casting::cast;
 use crate::src::objects::compressed_slots::CompressedHeapObjectSlot;
 use crate::src::objects::slots::FullHeapObjectSlot;
-use crate::src::objects::tagged::{Tagged_ClearedWeakValue, Tagged_HeapObject, Tagged_MaybeObject};
+use crate::src::objects::tagged::{TaggedClearedWeakValue, TaggedHeapObject, TaggedHeapObjectReference, TaggedMaybeObject};
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::{HeapObjectReference, MaybeObject};
+use crate::src::objects::union::{UnionHeapObject, UnionHeapObjectWeakHeapObject};
+
+/// Cleared weak value with unset upper part, i.e. which does not belong to
+/// any particular pointer compression cage.
+pub const CLEARED_WEAK_VALUE: TaggedClearedWeakValue =
+    TaggedClearedWeakValue { base: TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize> { ptr: 3 } };
 
 // Include the non-inl header before the rest of the headers.
 
@@ -20,43 +24,57 @@ use crate::src::objects::union::{HeapObjectReference, MaybeObject};
 /// cage. This is useful for ensuring that a cleared value does not accidentally
 /// leak into another pointer compression cage.
 #[inline]
-pub unsafe fn ClearedValue() -> Tagged_ClearedWeakValue {
-    Tagged_ClearedWeakValue::new(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(
-        kClearedWeakHeapObjectLower32,
+pub unsafe fn cleared_value() -> TaggedClearedWeakValue {
+    TaggedClearedWeakValue::new(V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(
+        CLEARED_WEAK_HEAP_OBJECT_LOWER32,
     ))
 }
 
 #[inline]
-pub unsafe fn ClearedTrustedValue() -> Tagged_ClearedWeakValue {
-    Tagged_ClearedWeakValue::new(V8HeapCompressionSchemeImpl::<TrustedCage>::internal_DecompressTagged_u32_72e3b(
-        kClearedWeakHeapObjectLower32,
+pub unsafe fn cleared_trusted_value() -> TaggedClearedWeakValue {
+    TaggedClearedWeakValue::new(V8HeapCompressionSchemeImpl::<TrustedCage>::decompress_tagged(
+        CLEARED_WEAK_HEAP_OBJECT_LOWER32,
     ))
 }
 
+pub trait UpdateHeapObjectReferenceSlot: Sized {
+    unsafe fn update_heap_object_reference_slot(slot: Self, value: TaggedHeapObject);
+}
+
 #[inline]
-pub unsafe fn UpdateHeapObjectReferenceSlot_CompressedHeapObjectSlot(
+pub unsafe fn update_heap_object_reference_slot_compressed_heap_object_slot(
     slot: CompressedHeapObjectSlot,
-    value: Tagged_HeapObject,
+    value: TaggedHeapObject,
 ) {
-    let old_value = slot.op_deref().base.ptr();
+    let old_value = slot.deref().base.ptr();
     let new_value = value.base.ptr();
-    slot.store(internal_Cast_T_SourceLocation_520_e3679::<MaybeObject, HeapObjectReference>(
-        Tagged_MaybeObject::internal_new_usize_ac83d(new_value | (old_value & kWeakHeapObjectMask)),
-        SourceLocation::CurrentIfDebug(),
+    slot.store(cast::<TaggedMaybeObject, TaggedHeapObjectReference, UnionHeapObjectWeakHeapObject, UnionHeapObject>(
+        TaggedMaybeObject::with_ptr(new_value | (old_value & WEAK_HEAP_OBJECT_MASK)),
     ));
 }
 
 #[inline]
-pub unsafe fn UpdateHeapObjectReferenceSlot_FullHeapObjectSlot(slot: FullHeapObjectSlot, value: Tagged_HeapObject) {
-    let old_value = slot.op_deref().base.ptr();
+pub unsafe fn update_heap_object_reference_slot_full_heap_object_slot(
+    slot: FullHeapObjectSlot,
+    value: TaggedHeapObject,
+) {
+    let old_value = slot.deref().base.ptr();
     let new_value = value.base.ptr();
-    slot.store(internal_Cast_T_SourceLocation_520_e3679::<MaybeObject, HeapObjectReference>(
-        Tagged_MaybeObject::internal_new_usize_ac83d(new_value | (old_value & kWeakHeapObjectMask)),
-        SourceLocation::CurrentIfDebug(),
+    slot.store(cast::<TaggedMaybeObject, TaggedHeapObjectReference, UnionHeapObjectWeakHeapObject, UnionHeapObject>(
+        TaggedMaybeObject::with_ptr(new_value | (old_value & WEAK_HEAP_OBJECT_MASK)),
     ));
 }
 
-/// Cleared weak value with unset upper part, i.e. which does not belong to
-/// any particular pointer compression cage.
-pub const kClearedWeakValue: Tagged_ClearedWeakValue =
-    Tagged_ClearedWeakValue { base: TaggedImpl::<0, usize> { ptr_: 3 } };
+impl UpdateHeapObjectReferenceSlot for CompressedHeapObjectSlot {
+    #[inline(always)]
+    unsafe fn update_heap_object_reference_slot(slot: Self, value: TaggedHeapObject) {
+        update_heap_object_reference_slot_compressed_heap_object_slot(slot, value)
+    }
+}
+
+impl UpdateHeapObjectReferenceSlot for FullHeapObjectSlot {
+    #[inline(always)]
+    unsafe fn update_heap_object_reference_slot(slot: Self, value: TaggedHeapObject) {
+        update_heap_object_reference_slot_full_heap_object_slot(slot, value)
+    }
+}

@@ -16,7 +16,7 @@ use crate::third_party::llvm_libc::src::src::__support::ctype_utils::b36_char_to
 
 /// Creates a T by reading digits from an array.
 #[inline]
-pub unsafe fn accumulate_u128(base: i32, mut digits: *const u8, mut size: usize) -> u128 {
+pub unsafe fn accumulate(base: i32, mut digits: *const u8, mut size: usize) -> u128 {
     let mut value: u128 = 0;
     while size != 0 {
         value = value.wrapping_mul(base as u32 as u128);
@@ -40,28 +40,28 @@ impl DigitBuffer<10, 42> {
     /// Base 2 and 16 provide exactly one and four bits per character respectively.
     /// For base 10, a character provides log2(10) ≈ 3.32... which we round to 3
     /// for the purpose of buffer allocation.
-    pub const internal_BITS_PER_DIGIT_66800: usize = 3;
+    pub const BITS_PER_DIGIT: usize = 3;
 
-    pub const internal_MAX_DIGITS_ed9c5: usize = size_of::<u128>() * 8 / Self::internal_BITS_PER_DIGIT_66800;
+    pub const MAX_DIGITS: usize = size_of::<u128>() * 8 / Self::BITS_PER_DIGIT;
 }
 
 impl DigitBuffer<16, 32> {
-    pub const internal_BITS_PER_DIGIT_84aeb: usize = 4;
+    pub const BITS_PER_DIGIT: usize = 4;
 
-    pub const internal_MAX_DIGITS_e1e1c: usize = size_of::<u128>() * 8 / Self::internal_BITS_PER_DIGIT_84aeb;
+    pub const MAX_DIGITS: usize = size_of::<u128>() * 8 / Self::BITS_PER_DIGIT;
 }
 
 impl DigitBuffer<2, 128> {
-    pub const internal_BITS_PER_DIGIT_9bb46: usize = 1;
+    pub const BITS_PER_DIGIT: usize = 1;
 
-    pub const internal_MAX_DIGITS_d49e4: usize = size_of::<u128>() * 8 / Self::internal_BITS_PER_DIGIT_9bb46;
+    pub const MAX_DIGITS: usize = size_of::<u128>() * 8 / Self::BITS_PER_DIGIT;
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, mut str_: *const i8) {
+    pub unsafe fn construct(this: *mut Self, mut str_: *const i8) {
         (*this).digits = [0; 128];
         (*this).size = 0;
         while *str_ != 0 {
-            Self::push::<{ Self::internal_MAX_DIGITS_d49e4 }>(this, *str_);
+            Self::push::<{ Self::MAX_DIGITS }>(this, *str_);
             str_ = str_.add(1);
         }
     }
@@ -107,41 +107,40 @@ impl<const BASE: i32, const N: usize> DigitBuffer<BASE, N> {
 /// where available).
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Parser_u128 {
+pub struct Parser {
     pub _empty: u8,
 }
 
-impl Parser_u128 {
+impl Parser {
     #[inline]
     pub unsafe fn parse<const BASE: i32, const N: usize, const M: usize>(str_: *const i8) -> u128 {
         let buffer = DigitBuffer::<BASE, N>::new::<M>(str_);
-        accumulate_u128(BASE, &raw const buffer.digits as *const u8, buffer.size)
+        accumulate(BASE, &raw const buffer.digits as *const u8, buffer.size)
     }
 
     #[inline]
     pub unsafe fn parse_2(str_: *const i8) -> u128 {
-        rt::local!(buffer, DigitBuffer<2, 128>);
-        DigitBuffer::<2, 128>::ctor(buffer, str_);
-        accumulate_u128(2, &raw const (*buffer).digits as *const u8, (*buffer).size)
+        rt::local!(buffer = DigitBuffer::<2, 128>::construct(str_));
+        accumulate(2, &raw const (*buffer).digits as *const u8, (*buffer).size)
     }
 }
 
 /// Detects the base of the number and dispatches to the right implementation.
 #[inline]
-pub unsafe fn parse_with_prefix_u128(ptr: *const i8) -> u128 {
+pub unsafe fn parse_with_prefix(ptr: *const i8) -> u128 {
     if ptr.is_null() {
         return 0;
     }
     if *ptr.add(0) as u8 == b'0' {
         if *ptr.add(1) as u8 == b'b' {
-            return Parser_u128::parse_2(ptr.add(2));
+            return Parser::parse_2(ptr.add(2));
         }
         if *ptr.add(1) as u8 == b'x' {
-            return Parser_u128::parse::<16, 32, { DigitBuffer::<16, 32>::internal_MAX_DIGITS_e1e1c }>(ptr.add(2));
+            return Parser::parse::<16, 32, { DigitBuffer::<16, 32>::MAX_DIGITS }>(ptr.add(2));
         }
     }
-    Parser_u128::parse::<10, 42, { DigitBuffer::<10, 42>::internal_MAX_DIGITS_ed9c5 }>(ptr)
+    Parser::parse::<10, 42, { DigitBuffer::<10, 42>::MAX_DIGITS }>(ptr)
 }
 
 #[inline]
-pub unsafe fn lit_u128(x: *const i8) -> u128 { parse_with_prefix_u128(x) }
+pub unsafe fn lit_u128(x: *const i8) -> u128 { parse_with_prefix(x) }

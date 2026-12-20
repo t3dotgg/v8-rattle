@@ -4,339 +4,554 @@
 //
 // From src/wasm/constant-expression-interface.cc, src/wasm/constant-expression-interface.h
 
-use crate::include::v8_internal::{kSmiShiftSize, kSmiTagSize};
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::lib::__vector::vector::{
-    vector_WasmElemSegment, vector_WasmFunction, vector_WasmGlobal, vector_WasmStringRefLiteral,
-};
+use crate::include::v8_internal::{SMI_SHIFT_SIZE, SMI_TAG_SIZE};
+use crate::lib::memory::{make_shared_2, shared_ptr};
+use crate::lib::vector::{VectorWasmElemSegment, VectorWasmFunction, VectorWasmGlobal, VectorWasmStringRefLiteral};
 use crate::opaque::SharedFlagTag;
-use crate::src::base::bounds::{IsInBounds_u32, IsInBounds_usize};
-use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::globals::{AllocationType, allocation_type};
-use crate::src::common::message_template::{MessageTemplate, message_template};
-use crate::src::common::simd128::Simd128;
-use crate::src::copies::base::overflowing_math::{
-    AddWithWraparound_i32, AddWithWraparound_isize, MulWithWraparound_i32, MulWithWraparound_isize,
-    SubWithWraparound_i32, SubWithWraparound_isize,
+use crate::src::base::bounds::{is_in_bounds_u32, is_in_bounds_usize};
+use crate::src::base::logging::{unimplemented, unreachable, v8_fatal};
+use crate::src::base::overflowing_math::{
+    add_with_wraparound, add_with_wraparound_isize, mul_with_wraparound_i32, mul_with_wraparound_isize,
+    sub_with_wraparound_i32, sub_with_wraparound_isize,
 };
-use crate::src::copies::lib::__memory::shared_ptr::make_shared_FutexManagedObjectWaitList_0;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::common::globals::AllocationType;
+use crate::src::common::message_template::MessageTemplate;
+use crate::src::common::simd128::Simd128;
+use crate::src::compiler::turboshaft::wasm_in_js_inlining_reducer::{New, New_2, New_3, Trap};
 use crate::src::execution::futex_emulation::FutexManagedObjectWaitList;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{DirectHandle, direct_handle_Smi, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
-use crate::src::objects::casting::{
-    Cast_Smi_Object_Tagged, internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d4b93,
-    internal_Cast_Tagged_Object_SourceLocation_520_19179,
-};
+use crate::src::objects::casting::cast;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::managed::Managed;
 use crate::src::objects::map::Map;
-use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
-use crate::src::objects::objects::{
-    Object, SKIP_WRITE_BARRIER, SharedObjectConditionalSafePublishGuard, UPDATE_WRITE_BARRIER, WriteBarrierMode,
-};
+use crate::src::objects::object_predicates::is_smi_object;
+use crate::src::objects::objects::{Object, SharedObjectConditionalSafePublishGuard, WriteBarrierMode};
 use crate::src::objects::oddball::Null;
-use crate::src::objects::oddball_predicates::IsWasmNull;
+use crate::src::objects::oddball_predicates::is_wasm_null;
 use crate::src::objects::pod_array::PodArrayBase;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi};
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_field::TaggedField;
-use crate::src::strings::unicode::utf8_variant;
-use crate::src::wasm::decoder::Decoder;
+use crate::src::strings::unicode::Utf8Variant;
+use crate::src::wasm::baseline::liftoff_compiler::{BinOp, S128Const};
+use crate::src::wasm::decoder::{Decoder, FullValidationTag};
 use crate::src::wasm::function_body_decoder_impl::{
-    ArrayIndexImmediate, GlobalIndexImmediate, IndexImmediate, MemoryAccessImmediate, MemoryOrderImmediate,
-    PcForErrors_1, Simd128Immediate, StringConstImmediate, StructIndexImmediate, ValueBase_FullValidationTag,
-    WasmFullDecoder_a2bc, wasm_ControlBase_6524d,
+    ArrayIndexImmediate, ControlBaseFullValidationTag, DecodingMode, GlobalIndexImmediate, IndexImmediate,
+    MemoryAccessImmediate, MemoryOrderImmediate, PcForErrorsValidate, Simd128Immediate, StringConstImmediate,
+    StructIndexImmediate, ValueBaseFullValidationTag, WasmFullDecoderConstantExpressionInterface,
 };
-use crate::src::wasm::module_instantiate::kOnlyInternalFunction;
+use crate::src::wasm::module_instantiate::PrecreateExternal;
 use crate::src::wasm::struct_types::{StructType, StructTypeBase};
 use crate::src::wasm::value_type::{
-    CanonicalValueType, IndependentHeapType, ModuleTypeIndex, ValueType, kBottom, kExact, kF16, kF32, kF64, kI16, kI32,
-    kI64, kI8, kRef, kRefNull, kS128, kTop, kVoid, kWasmRefI31, kWasmRefString, kWasmS128, kWasmWaitqueueRef,
-    ref_type_kind,
+    CanonicalValueType, Exactness, IndependentHeapType, ModuleTypeIndex, RefTypeKind, ValueKind, ValueType,
+    WASM_REF_I31, WASM_REF_STRING, WASM_S128, WASM_WAITQUEUE_REF,
 };
 use crate::src::wasm::wasm_code_manager::NativeModule;
-use crate::src::wasm::wasm_module::{TypeDefinition, WasmElemSegment, WasmModule, WireBytesRef};
+use crate::src::wasm::wasm_module::{TypeDefinition, WasmElemSegmentStatus, WasmModule, WireBytesRef};
 use crate::src::wasm::wasm_objects::{
-    JSToWasmObject, WasmArray, WasmCustomMap, WasmFuncRef, WasmNull, WasmStruct, WasmToJSObject,
-    WasmTrustedInstanceData, WasmTypeInfo, kKeepSharedStrings,
+    UnshareStringsMode, WasmArray, WasmCustomMap, WasmNull, WasmStruct, WasmTrustedInstanceData, WasmTypeInfo,
+    js_to_wasm_object, wasm_to_js_object,
 };
 use crate::src::wasm::wasm_opcodes::{
-    TrapReason, WasmOpcode, kExprAnyConvertExtern, kExprEnd, kExprExternConvertAny, kExprI32Add, kExprI32Mul,
-    kExprI32Sub, kExprI64Add, kExprI64Mul, kExprI64Sub,
+    EXPR_ANY_CONVERT_EXTERN, EXPR_END, EXPR_EXTERN_CONVERT_ANY, EXPR_I32_ADD, EXPR_I32_MUL, EXPR_I32_SUB, EXPR_I64_ADD,
+    EXPR_I64_MUL, EXPR_I64_SUB, TrapReason, WasmOpcode,
 };
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::src::zone::zone::Zone;
 
+/// An interface for WasmFullDecoder used to decode constant expressions.
+/// This interface has two modes: only validation (when {isolate == nullptr}),
+/// and code-generation (when {isolate != nullptr}). We merge two distinct
+/// functionalities in one class to reduce the number of WasmFullDecoder
+/// instantiations, and thus V8 binary code size.
+/// In code-generation mode, the result can be retrieved with {computed_value()}
+/// if {!has_error()}, or with {error()} otherwise.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ConstantExpressionInterface {
+    pub end_found: bool,
+    pub ends_with_struct_new: bool,
+    pub computed_value: WasmValue,
+    pub error: MessageTemplate,
+    pub module: *const WasmModule,
+    pub outer_module: *mut WasmModule,
+    pub isolate: *mut Isolate,
+    pub trusted_instance_data: DirectHandle<WasmTrustedInstanceData>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ConstantExpressionInterfaceValue {
+    pub base: PcForErrorsValidate,
+    pub type_: ValueType,
+    pub runtime_value: WasmValue,
+}
+
+impl ConstantExpressionInterfaceValue {
+    #[inline]
+    pub unsafe fn new_str(args: *const u8, args_2: IndependentHeapType) -> Self {
+        let mut this = Self {
+            base: rt::room!(PcForErrorsValidate),
+            type_: rt::room!(ValueType),
+            runtime_value: rt::room!(WasmValue),
+        };
+        *(&raw mut this as *mut ValueBaseFullValidationTag) =
+            ValueBaseFullValidationTag::new(args, args_2.base.to_value_type());
+        this.runtime_value = WasmValue::new();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new(args: *const u8, args_2: ValueType) -> Self {
+        let mut this = Self {
+            base: rt::room!(PcForErrorsValidate),
+            type_: rt::room!(ValueType),
+            runtime_value: rt::room!(WasmValue),
+        };
+        *(&raw mut this as *mut ValueBaseFullValidationTag) = ValueBaseFullValidationTag::new(args, args_2);
+        this.runtime_value = WasmValue::new();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_mutrtcvoid(args: *mut *mut rt::c_void, args_2: IndependentHeapType) -> Self {
+        let mut this = Self {
+            base: rt::room!(PcForErrorsValidate),
+            type_: rt::room!(ValueType),
+            runtime_value: rt::room!(WasmValue),
+        };
+        *(&raw mut this as *mut ValueBaseFullValidationTag) =
+            ValueBaseFullValidationTag::new(std::ptr::null::<u8>(), args_2.base.to_value_type());
+        this.runtime_value = WasmValue::new();
+        this
+    }
+}
+
 impl ConstantExpressionInterface {
-    pub unsafe fn I32Const(
+    #[inline]
+    pub unsafe fn construct(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
-        result: *mut ConstantExpressionInterface_Value,
+        module: *const WasmModule,
+        isolate: *mut Isolate,
+        trusted_instance_data: DirectHandle<WasmTrustedInstanceData>,
+    ) {
+        (*this).end_found = false;
+        (*this).ends_with_struct_new = false;
+        (*this).computed_value = WasmValue::new();
+        (*this).error = MessageTemplate::None;
+        (*this).module = module;
+        (*this).outer_module = std::ptr::null_mut::<WasmModule>();
+        (*this).isolate = isolate;
+        (*this).trusted_instance_data = trusted_instance_data;
+    }
+
+    #[inline]
+    pub unsafe fn new(outer_module: *mut WasmModule) -> Self {
+        Self {
+            end_found: false,
+            ends_with_struct_new: false,
+            computed_value: WasmValue::new(),
+            error: MessageTemplate::None,
+            module: std::ptr::null::<WasmModule>(),
+            outer_module,
+            isolate: std::ptr::null_mut::<Isolate>(),
+            trusted_instance_data: DirectHandle::<WasmTrustedInstanceData>::new(),
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn atomic_fence(
+        this: *mut Self,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        imm: *const MemoryOrderImmediate,
+    ) {
+        rt::fatal!(v8_fatal, c"unreachable code")
+    }
+
+    #[inline(always)]
+    pub unsafe fn atomic_op(
+        this: *mut Self,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        opcode: WasmOpcode,
+        args: *const ConstantExpressionInterfaceValue,
+        argc: usize,
+        imm: *const MemoryAccessImmediate,
+        result: *mut ConstantExpressionInterfaceValue,
+    ) {
+        rt::fatal!(v8_fatal, c"unreachable code")
+    }
+
+    #[inline(always)]
+    pub unsafe fn local_get(
+        this: *mut Self,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        result: *mut ConstantExpressionInterfaceValue,
+        imm: *const IndexImmediate,
+    ) {
+        rt::fatal!(v8_fatal, c"unreachable code")
+    }
+
+    #[inline(always)]
+    pub unsafe fn pop_control(
+        this: *mut Self,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        block: *mut ControlBaseFullValidationTag<ConstantExpressionInterfaceValue>,
+    ) {
+        rt::fatal!(v8_fatal, c"unreachable code")
+    }
+
+    #[inline(always)]
+    pub unsafe fn trap(this: *mut Self, decoder: *mut WasmFullDecoderConstantExpressionInterface, reason: TrapReason) {
+        rt::fatal!(v8_fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn computed_value(this: *const Self) -> WasmValue {
+        // The value has to be initialized.
+        (*this).computed_value
+    }
+
+    #[inline]
+    pub unsafe fn end_found(this: *const Self) -> bool { (*this).end_found }
+
+    #[inline]
+    pub unsafe fn ends_with_struct_new(this: *const Self) -> bool { (*this).ends_with_struct_new }
+
+    #[inline]
+    pub unsafe fn has_error(this: *const Self) -> bool { !matches!((*this).error, MessageTemplate::None) }
+
+    #[inline]
+    pub unsafe fn error(this: *const Self) -> MessageTemplate { (*this).error }
+
+    #[inline]
+    pub unsafe fn generate_value(this: *const Self) -> bool { !(*this).isolate.is_null() && !Self::has_error(this) }
+}
+
+impl New_2 for ConstantExpressionInterfaceValue {
+    #[inline(always)]
+    unsafe fn new(args: *const u8, args_2: IndependentHeapType) -> Self {
+        ConstantExpressionInterfaceValue::new_str(args, args_2)
+    }
+}
+
+impl<T: Copy, U: Copy> New<T, U> for ConstantExpressionInterfaceValue {
+    #[inline(always)]
+    unsafe fn new(args: *const u8, args_2: ValueType) -> Self { ConstantExpressionInterfaceValue::new(args, args_2) }
+}
+
+impl New_3 for ConstantExpressionInterfaceValue {
+    #[inline(always)]
+    unsafe fn new(args: *mut *mut rt::c_void, args_2: IndependentHeapType) -> Self {
+        ConstantExpressionInterfaceValue::new_mutrtcvoid(args, args_2)
+    }
+}
+
+impl
+    Trap<
+        FullValidationTag,
+        { DecodingMode::ConstantExpression as u32 },
+        ConstantExpressionInterfaceValue,
+        ControlBaseFullValidationTag<ConstantExpressionInterfaceValue>,
+    > for ConstantExpressionInterface
+{
+    #[inline(always)]
+    unsafe fn trap(this: *mut Self, decoder: *mut WasmFullDecoderConstantExpressionInterface, reason: TrapReason) {
+        ConstantExpressionInterface::trap(this, decoder, reason)
+    }
+}
+
+impl ConstantExpressionInterface {
+    pub unsafe fn i32_const(
+        this: *mut Self,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        result: *mut ConstantExpressionInterfaceValue,
         value: i32,
     ) {
         if Self::generate_value(this) {
             {
-                rt::local!(t_1, WasmValue);
-                WasmValue::ctor_i32(t_1, value);
-                (*result).runtime_value = *t_1;
+                rt::local!(t = WasmValue::construct_from_i32(value));
+                (*result).runtime_value = *t;
             }
         }
     }
 
-    pub unsafe fn I64Const(
+    pub unsafe fn i64_const(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
-        result: *mut ConstantExpressionInterface_Value,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        result: *mut ConstantExpressionInterfaceValue,
         value: isize,
     ) {
         if Self::generate_value(this) {
             {
-                rt::local!(t_1, WasmValue);
-                WasmValue::ctor_isize(t_1, value);
-                (*result).runtime_value = *t_1;
+                rt::local!(t = WasmValue::construct_from_isize(value));
+                (*result).runtime_value = *t;
             }
         }
     }
 
-    pub unsafe fn F32Const(
+    pub unsafe fn f32_const(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
-        result: *mut ConstantExpressionInterface_Value,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        result: *mut ConstantExpressionInterfaceValue,
         value: f32,
     ) {
         if Self::generate_value(this) {
             {
-                rt::local!(t_1, WasmValue);
-                WasmValue::ctor_f32(t_1, value);
-                (*result).runtime_value = *t_1;
+                rt::local!(t = WasmValue::construct_from_f32(value));
+                (*result).runtime_value = *t;
             }
         }
     }
 
-    pub unsafe fn F64Const(
+    pub unsafe fn f64_const(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
-        result: *mut ConstantExpressionInterface_Value,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        result: *mut ConstantExpressionInterfaceValue,
         value: f64,
     ) {
         if Self::generate_value(this) {
             {
-                rt::local!(t_1, WasmValue);
-                WasmValue::ctor_f64(t_1, value);
-                (*result).runtime_value = *t_1;
+                rt::local!(t = WasmValue::construct_from_f64(value));
+                (*result).runtime_value = *t;
             }
         }
     }
 
-    pub unsafe fn S128Const(
+    pub unsafe fn s128_const(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
         imm: *const Simd128Immediate,
-        result: *mut ConstantExpressionInterface_Value,
+        result: *mut ConstantExpressionInterfaceValue,
     ) {
         if !Self::generate_value(this) {
             return;
         }
         (*result).runtime_value =
-            WasmValue::new_u8_ptr(&raw const (*imm).value as *const u8, kWasmS128.to_CanonicalValueType());
+            WasmValue::with_raw_bytes(&raw const (*imm).value as *const u8, WASM_S128.to_canonical_value_type());
     }
+}
 
-    pub unsafe fn UnOp(
+impl
+    S128Const<
+        FullValidationTag,
+        { DecodingMode::ConstantExpression as u32 },
+        ConstantExpressionInterfaceValue,
+        ControlBaseFullValidationTag<ConstantExpressionInterfaceValue>,
+    > for ConstantExpressionInterface
+{
+    #[inline(always)]
+    unsafe fn s128_const(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        imm: *const Simd128Immediate,
+        result: *mut ConstantExpressionInterfaceValue,
+    ) {
+        ConstantExpressionInterface::s128_const(this, decoder, imm, result)
+    }
+}
+
+impl ConstantExpressionInterface {
+    pub unsafe fn un_op(
+        this: *mut Self,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
         opcode: WasmOpcode,
-        input: *const ConstantExpressionInterface_Value,
-        result: *mut ConstantExpressionInterface_Value,
+        input: *const ConstantExpressionInterfaceValue,
+        result: *mut ConstantExpressionInterfaceValue,
     ) {
         if !Self::generate_value(this) {
             return;
         }
         match opcode {
-            kExprExternConvertAny => {
+            EXPR_EXTERN_CONVERT_ANY => {
                 // We should not unshare strings; otherwise we might end up with an
                 // unshared string in a shared externref field. Note: for non-shared
                 // anyref it is not possible to get a shared string here, because that
-                // could only come from any.convert_extern, or via the JS->Wasm
+                // could only come from any.convert_extern, or via the JS->wasm
                 // boundary; but JS strings are unshared.
                 {
-                    rt::local!(t_1, WasmValue);
-                    WasmValue::ctor_DirectHandle_Object(
-                        t_1,
-                        WasmToJSObject(
-                            (*this).isolate_,
-                            WasmValue::to_ref(&raw const (*input).runtime_value),
-                            kKeepSharedStrings,
-                        ),
-                        CanonicalValueType::RefMaybeNull(
-                            CanonicalValueType { base: (*result).type_.base },
-                            (*input).type_.base.nullability(),
-                        ),
+                    rt::local!(
+                        t = WasmValue::construct_with_ref(
+                            wasm_to_js_object(
+                                (*this).isolate,
+                                WasmValue::to_ref(&raw const (*input).runtime_value),
+                                UnshareStringsMode::KeepSharedStrings
+                            ),
+                            CanonicalValueType::ref_maybe_null(
+                                CanonicalValueType { base: (*result).type_.base },
+                                (*input).type_.base.nullability()
+                            )
+                        )
                     );
-                    (*result).runtime_value = *t_1;
+                    (*result).runtime_value = *t;
                 }
             }
-            kExprAnyConvertExtern => {
+            EXPR_ANY_CONVERT_EXTERN => {
                 let mut error_message: *const i8 = std::ptr::null::<i8>();
                 {
-                    rt::local!(t_2, WasmValue);
-                    WasmValue::ctor_DirectHandle_Object(
-                        t_2,
-                        JSToWasmObject(
-                            (*this).isolate_,
-                            WasmValue::to_ref(&raw const (*input).runtime_value),
-                            CanonicalValueType { base: (*result).type_.base },
-                            &raw mut error_message,
+                    rt::local!(
+                        t = WasmValue::construct_with_ref(
+                            js_to_wasm_object(
+                                (*this).isolate,
+                                WasmValue::to_ref(&raw const (*input).runtime_value),
+                                CanonicalValueType { base: (*result).type_.base },
+                                &raw mut error_message
+                            )
+                            .to_handle_checked(),
+                            CanonicalValueType::ref_maybe_null(
+                                CanonicalValueType { base: (*result).type_.base },
+                                (*input).type_.base.nullability()
+                            )
                         )
-                        .ToHandleChecked(),
-                        CanonicalValueType::RefMaybeNull(
-                            CanonicalValueType { base: (*result).type_.base },
-                            (*input).type_.base.nullability(),
-                        ),
                     );
-                    (*result).runtime_value = *t_2;
+                    (*result).runtime_value = *t;
                 }
             }
             _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
         }
     }
 
-    pub unsafe fn BinOp(
+    pub unsafe fn bin_op(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
         opcode: WasmOpcode,
-        lhs: *const ConstantExpressionInterface_Value,
-        rhs: *const ConstantExpressionInterface_Value,
-        result: *mut ConstantExpressionInterface_Value,
+        lhs: *const ConstantExpressionInterfaceValue,
+        rhs: *const ConstantExpressionInterfaceValue,
+        result: *mut ConstantExpressionInterfaceValue,
     ) {
         if !Self::generate_value(this) {
             return;
         }
         match opcode {
-            kExprI32Add => {
-                rt::local!(t_1, WasmValue);
-                WasmValue::ctor_i32(
-                    t_1,
-                    AddWithWraparound_i32(
+            EXPR_I32_ADD => {
+                rt::local!(
+                    t = WasmValue::construct_from_i32(add_with_wraparound(
                         WasmValue::to_i32(&raw const (*lhs).runtime_value),
-                        WasmValue::to_i32(&raw const (*rhs).runtime_value),
-                    ),
+                        WasmValue::to_i32(&raw const (*rhs).runtime_value)
+                    ))
                 );
-                (*result).runtime_value = *t_1;
+                (*result).runtime_value = *t;
             }
-            kExprI32Sub => {
-                rt::local!(t_2, WasmValue);
-                WasmValue::ctor_i32(
-                    t_2,
-                    SubWithWraparound_i32(
+            EXPR_I32_SUB => {
+                rt::local!(
+                    t = WasmValue::construct_from_i32(sub_with_wraparound_i32(
                         WasmValue::to_i32(&raw const (*lhs).runtime_value),
-                        WasmValue::to_i32(&raw const (*rhs).runtime_value),
-                    ),
+                        WasmValue::to_i32(&raw const (*rhs).runtime_value)
+                    ))
                 );
-                (*result).runtime_value = *t_2;
+                (*result).runtime_value = *t;
             }
-            kExprI32Mul => {
-                rt::local!(t_3, WasmValue);
-                WasmValue::ctor_i32(
-                    t_3,
-                    MulWithWraparound_i32(
+            EXPR_I32_MUL => {
+                rt::local!(
+                    t = WasmValue::construct_from_i32(mul_with_wraparound_i32(
                         WasmValue::to_i32(&raw const (*lhs).runtime_value),
-                        WasmValue::to_i32(&raw const (*rhs).runtime_value),
-                    ),
+                        WasmValue::to_i32(&raw const (*rhs).runtime_value)
+                    ))
                 );
-                (*result).runtime_value = *t_3;
+                (*result).runtime_value = *t;
             }
-            kExprI64Add => {
-                rt::local!(t_4, WasmValue);
-                WasmValue::ctor_isize(
-                    t_4,
-                    AddWithWraparound_isize(
+            EXPR_I64_ADD => {
+                rt::local!(
+                    t = WasmValue::construct_from_isize(add_with_wraparound_isize(
                         WasmValue::to_i64(&raw const (*lhs).runtime_value),
-                        WasmValue::to_i64(&raw const (*rhs).runtime_value),
-                    ),
+                        WasmValue::to_i64(&raw const (*rhs).runtime_value)
+                    ))
                 );
-                (*result).runtime_value = *t_4;
+                (*result).runtime_value = *t;
             }
-            kExprI64Sub => {
-                rt::local!(t_5, WasmValue);
-                WasmValue::ctor_isize(
-                    t_5,
-                    SubWithWraparound_isize(
+            EXPR_I64_SUB => {
+                rt::local!(
+                    t = WasmValue::construct_from_isize(sub_with_wraparound_isize(
                         WasmValue::to_i64(&raw const (*lhs).runtime_value),
-                        WasmValue::to_i64(&raw const (*rhs).runtime_value),
-                    ),
+                        WasmValue::to_i64(&raw const (*rhs).runtime_value)
+                    ))
                 );
-                (*result).runtime_value = *t_5;
+                (*result).runtime_value = *t;
             }
-            kExprI64Mul => {
-                rt::local!(t_6, WasmValue);
-                WasmValue::ctor_isize(
-                    t_6,
-                    MulWithWraparound_isize(
+            EXPR_I64_MUL => {
+                rt::local!(
+                    t = WasmValue::construct_from_isize(mul_with_wraparound_isize(
                         WasmValue::to_i64(&raw const (*lhs).runtime_value),
-                        WasmValue::to_i64(&raw const (*rhs).runtime_value),
-                    ),
+                        WasmValue::to_i64(&raw const (*rhs).runtime_value)
+                    ))
                 );
-                (*result).runtime_value = *t_6;
+                (*result).runtime_value = *t;
             }
             _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
         }
     }
+}
 
-    pub unsafe fn RefNull(
+impl
+    BinOp<
+        FullValidationTag,
+        { DecodingMode::ConstantExpression as u32 },
+        ConstantExpressionInterfaceValue,
+        ControlBaseFullValidationTag<ConstantExpressionInterfaceValue>,
+    > for ConstantExpressionInterface
+{
+    #[inline(always)]
+    unsafe fn bin_op(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        opcode: WasmOpcode,
+        lhs: *const ConstantExpressionInterfaceValue,
+        rhs: *const ConstantExpressionInterfaceValue,
+        result: *mut ConstantExpressionInterfaceValue,
+    ) {
+        ConstantExpressionInterface::bin_op(this, decoder, opcode, lhs, rhs, result)
+    }
+}
+
+impl ConstantExpressionInterface {
+    pub unsafe fn ref_null(
+        this: *mut Self,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
         type_: ValueType,
-        result: *mut ConstantExpressionInterface_Value,
+        result: *mut ConstantExpressionInterfaceValue,
     ) {
         if !Self::generate_value(this) {
             return;
         }
         {
-            rt::local!(t_1, WasmValue);
-            WasmValue::ctor_DirectHandle_Object(
-                t_1,
-                DirectHandle::<Object>::internal_new_T_674_f08ef(if type_.base.use_wasm_null() {
-                    internal_Cast_T_SourceLocation_520_d4b93::<WasmNull, Object>(
-                        FactoryBase::<Factory>::internal_wasm_null_b62c8(
-                            Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
-                        ),
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                } else {
-                    internal_Cast_T_SourceLocation_520_d4b93::<Null, Object>(
-                        FactoryBase::<Factory>::internal_null_value_df4cf(
-                            Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
-                        ),
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                }),
-                WasmModule::canonical_type((*decoder).base.module_, type_),
+            rt::local!(
+                t = WasmValue::construct_with_ref(
+                    DirectHandle::<Object>::from_handle(if type_.base.use_wasm_null() {
+                        cast::<Handle<WasmNull>, Handle<Object>, Object, WasmNull>(FactoryBase::<Factory>::wasm_null(
+                            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+                        ))
+                    } else {
+                        cast::<Handle<Null>, Handle<Object>, Object, Null>(FactoryBase::<Factory>::null_value(
+                            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+                        ))
+                    }),
+                    WasmModule::canonical_type((*decoder).base.module, type_)
+                )
             );
-            (*result).runtime_value = *t_1;
+            (*result).runtime_value = *t;
         }
     }
 
-    pub unsafe fn RefFunc(
+    pub unsafe fn ref_func(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
         function_index: u32,
-        result: *mut ConstantExpressionInterface_Value,
+        result: *mut ConstantExpressionInterfaceValue,
     ) {
-        if (*this).isolate_.is_null() {
-            (*vector_WasmFunction::op_index(&raw mut (*(*this).outer_module_).functions, function_index as usize))
+        if (*this).isolate.is_null() {
+            (*VectorWasmFunction::index(&raw mut (*(*this).outer_module).functions, function_index as usize))
                 .declared = true;
             return;
         }
@@ -344,124 +559,115 @@ impl ConstantExpressionInterface {
             return;
         }
         let sig_index =
-            (*vector_WasmFunction::op_index_const(&raw const (*(*this).module_).functions, function_index as usize))
+            (*VectorWasmFunction::index_const(&raw const (*(*this).module).functions, function_index as usize))
                 .sig_index;
-        let mut type_ = CanonicalValueType::Ref(
-            WasmModule::canonical_type_id((*this).module_, sig_index),
-            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-            ref_type_kind::kFunction,
+        let mut type_ = CanonicalValueType::ref_(
+            WasmModule::canonical_type_id((*this).module, sig_index),
+            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            RefTypeKind::Function,
         );
         // Imported functions can be subtypes of their static import type; for
         // non-imported or exactly imported functions we can return an exact type.
-        if (*decoder).base.enabled_.has_custom_descriptors()
-            && (function_index >= (*(*this).module_).num_imported_functions
-                || (*vector_WasmFunction::op_index_const(
-                    &raw const (*(*this).module_).functions,
-                    function_index as usize,
-                ))
-                .exact)
+        if (*decoder).base.enabled.has_custom_descriptors()
+            && (function_index >= (*(*this).module).num_imported_functions
+                || (*VectorWasmFunction::index_const(&raw const (*(*this).module).functions, function_index as usize))
+                    .exact)
         {
-            type_ = type_.AsExact(kExact);
+            type_ = type_.as_exact(Exactness::Exact);
         }
-        let func_ref = WasmTrustedInstanceData::GetOrCreateFuncRef(
-            (*this).isolate_,
-            (*this).trusted_instance_data_,
+        let func_ref = WasmTrustedInstanceData::get_or_create_func_ref(
+            (*this).isolate,
+            (*this).trusted_instance_data,
             function_index as i32,
-            kOnlyInternalFunction,
+            PrecreateExternal::OnlyInternalFunction,
         );
         {
-            rt::local!(t_1, WasmValue);
-            WasmValue::ctor_DirectHandle_Object(t_1, DirectHandle::<Object>::new_T_669::<WasmFuncRef>(func_ref), type_);
-            (*result).runtime_value = *t_1;
+            rt::local!(
+                t = WasmValue::construct_with_ref(
+                    DirectHandle::<Object>::from_direct_handle_wasm_func_ref(func_ref),
+                    type_
+                )
+            );
+            (*result).runtime_value = *t;
         }
     }
 
-    pub unsafe fn GlobalGet(
+    pub unsafe fn global_get(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
-        result: *mut ConstantExpressionInterface_Value,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        result: *mut ConstantExpressionInterfaceValue,
         imm: *const GlobalIndexImmediate,
     ) {
         if !Self::generate_value(this) {
             return;
         }
-        let global =
-            vector_WasmGlobal::op_index_const(&raw const (*(*this).module_).globals, (*imm).base.index as usize);
-        (*result).runtime_value = WasmTrustedInstanceData::GetGlobalValue(
-            (*this).trusted_instance_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            (*this).isolate_,
+        let global = VectorWasmGlobal::index_const(&raw const (*(*this).module).globals, (*imm).base.index as usize);
+        (*result).runtime_value = WasmTrustedInstanceData::get_global_value(
+            (*this).trusted_instance_data.arrow().arrow().arrow(),
+            (*this).isolate,
             global,
         );
     }
 
-    pub unsafe fn GetRtt(
+    pub unsafe fn get_rtt(
         this: *mut Self,
         index: ModuleTypeIndex,
         type_: *const TypeDefinition,
-        descriptor: *const ConstantExpressionInterface_Value,
+        descriptor: *const ConstantExpressionInterfaceValue,
     ) -> DirectHandle<Map> {
         if !TypeDefinition::has_descriptor(type_) {
-            return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Map>(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
-                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                        WasmTrustedInstanceData::managed_object_maps(
-                            (*this).trusted_instance_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                        )
-                        .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        index.base.index,
-                    ),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-                (*this).isolate_,
+            return direct_handle_tagged::<Tagged<Map>, Map>(
+                cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    WasmTrustedInstanceData::managed_object_maps((*this).trusted_instance_data.arrow().arrow().arrow())
+                        .arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    index.base.index,
+                )),
+                (*this).isolate,
             );
         }
         let desc = (*descriptor).runtime_value;
         let maybe_obj = WasmValue::to_ref(&raw const desc);
-        if IsWasmNull(maybe_obj.internal_op_deref_const_1a7e3()) {
-            (*this).error_ = message_template::kWasmTrapNullDereference;
-            return DirectHandle::<Map>::new();
+        if is_wasm_null(maybe_obj.deref_object()) {
+            (*this).error = MessageTemplate::WasmTrapNullDereference;
+            return DirectHandle::new();
         }
-        if (*v8_flags.p()).wasm_merged_descriptors.to_bool() {
-            return DirectHandle::<Map>::new_T_669::<WasmCustomMap>(internal_Cast_T_SourceLocation_520_cef79::<
-                Object,
+        if (*V8_FLAGS.p()).wasm_merged_descriptors.to_bool() {
+            return DirectHandle::from_direct_handle_wasm_custom_map(cast::<
+                DirectHandle<Object>,
+                DirectHandle<WasmCustomMap>,
                 WasmCustomMap,
-            >(
-                maybe_obj, SourceLocation::CurrentIfDebug()
-            ));
+                Object,
+            >(maybe_obj));
         }
-        internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Map>(
+        direct_handle_tagged::<Tagged<Map>, Map>(
             WasmStruct::described_rtt(
-                internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmStruct>(
-                    maybe_obj.internal_op_deref_const_1a7e3(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
+                cast::<TaggedObject, Tagged<WasmStruct>, WasmStruct, Object>(maybe_obj.deref_object()).arrow(),
             ),
-            (*this).isolate_,
+            (*this).isolate,
         )
     }
 
-    pub unsafe fn StructNew(
+    pub unsafe fn struct_new(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
         imm: *const StructIndexImmediate,
-        descriptor: *const ConstantExpressionInterface_Value,
-        args: *const ConstantExpressionInterface_Value,
-        result: *mut ConstantExpressionInterface_Value,
+        descriptor: *const ConstantExpressionInterfaceValue,
+        args: *const ConstantExpressionInterfaceValue,
+        result: *mut ConstantExpressionInterfaceValue,
     ) {
         // Declaratively adding a prototype is only permitted if the initializer
         // ends with struct.new[_default]. Since no control flow is allowed in
         // initializers, an 'end' instruction indicates the end of the initializer.
         // prefix, opcode
         let offset_to_next_instr = 2u32.wrapping_add((*imm).base.length) as i32;
-        (*this).ends_with_struct_new_ =
-            Decoder::lookahead(decoder as *mut Decoder, offset_to_next_instr, kExprEnd as u8);
+        (*this).ends_with_struct_new =
+            Decoder::lookahead(decoder as *mut Decoder, offset_to_next_instr, EXPR_END as u8);
         if !Self::generate_value(this) {
             return;
         }
-        let type_ = WasmModule::type_((*this).module_, (*imm).base.index);
+        let type_ = WasmModule::type_((*this).module, (*imm).base.index);
         let struct_type = *(*type_).struct_type();
-        let rtt = Self::GetRtt(this, (*imm).base.index, type_, descriptor);
+        let rtt = Self::get_rtt(this, (*imm).base.index, type_, descriptor);
         if rtt.is_null() {
             // Trap (descriptor was null).
             return;
@@ -470,232 +676,201 @@ impl ConstantExpressionInterface {
         let header_size: i32;
         if TypeDefinition::is_descriptor(type_) {
             // TODO(14616): Support shared custom descriptors.
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*type_).is_shared) {
-                FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*type_).is_shared) {
+                unimplemented!();
             }
             let first_field: DirectHandle<Object> =
                 if StructTypeBase::first_field_can_be_prototype(struct_type as *const StructTypeBase) {
                     WasmValue::to_ref(&raw const (*args.add(0)).runtime_value)
                 } else {
-                    DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(Smi::zero(), (*this).isolate_))
+                    DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+                        Smi::zero(),
+                        (*this).isolate,
+                    ))
                 };
-            if (*v8_flags.p()).wasm_merged_descriptors.to_bool() {
-                obj = DirectHandle::<HeapObject>::new_T_669::<WasmCustomMap>(WasmCustomMap::AllocateUninitialized(
-                    (*this).isolate_,
-                    (*this).trusted_instance_data_,
-                    (*imm).base.index,
-                    rtt,
-                    first_field,
-                ));
-                header_size = WasmCustomMap::kHeaderSize;
+            if (*V8_FLAGS.p()).wasm_merged_descriptors.to_bool() {
+                obj = DirectHandle::<HeapObject>::from_direct_handle_wasm_custom_map(
+                    WasmCustomMap::allocate_uninitialized(
+                        (*this).isolate,
+                        (*this).trusted_instance_data,
+                        (*imm).base.index,
+                        rtt,
+                        first_field,
+                    ),
+                );
+                header_size = WasmCustomMap::HEADER_SIZE;
             } else {
-                obj = DirectHandle::<HeapObject>::new_T_669::<WasmStruct>(WasmStruct::AllocateDescriptorUninitialized(
-                    (*this).isolate_,
-                    (*this).trusted_instance_data_,
-                    (*imm).base.index,
-                    rtt,
-                    first_field,
-                ));
-                header_size = WasmStruct::kHeaderSize;
+                obj = DirectHandle::<HeapObject>::from_direct_handle_wasm_struct(
+                    WasmStruct::allocate_descriptor_uninitialized(
+                        (*this).isolate,
+                        (*this).trusted_instance_data,
+                        (*imm).base.index,
+                        rtt,
+                        first_field,
+                    ),
+                );
+                header_size = WasmStruct::HEADER_SIZE;
             }
         } else {
             // Allocate in old space, because we expect values in globals to be
             // long-lived.
-            obj = DirectHandle::<HeapObject>::internal_new_T_674_84c5b::<WasmStruct>(
-                Factory::NewWasmStructUninitialized(
-                    Isolate::factory((*this).isolate_),
-                    struct_type,
-                    rtt,
-                    if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*type_).is_shared) {
-                        allocation_type::kSharedOld
-                    } else {
-                        allocation_type::kOld
-                    },
-                ),
-            );
-            header_size = WasmStruct::kHeaderSize;
+            obj = DirectHandle::<HeapObject>::from_handle_wasm_struct(Factory::new_wasm_struct_uninitialized(
+                Isolate::factory((*this).isolate),
+                struct_type,
+                rtt,
+                if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*type_).is_shared) {
+                    AllocationType::SharedOld
+                } else {
+                    AllocationType::Old
+                },
+            ));
+            header_size = WasmStruct::HEADER_SIZE;
         }
-        let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::new(
-            obj.internal_op_deref_const_e170f(),
-            (*type_).is_shared,
-        ));
+        let _publish_guard =
+            rt::scoped(SharedObjectConditionalSafePublishGuard::new(obj.deref_heap_object(), (*type_).is_shared));
         let mut i: u32 = 0;
         while i < StructTypeBase::field_count(struct_type as *const StructTypeBase) {
             let offset =
                 header_size.wrapping_add(StructTypeBase::field_offset(struct_type as *const StructTypeBase, i) as i32);
             if StructType::field(struct_type, i).base.is_numeric() {
-                let address =
-                    HeapObject::GetFieldAddress(obj.op_arrow().internal_op_arrow_const_3ce6b().op_arrow(), offset)
-                        as *mut u8;
-                WasmValue::CopyTo(
-                    &WasmValue::Packed(
+                let address = HeapObject::get_field_address(obj.arrow().arrow_heap_object().arrow(), offset) as *mut u8;
+                WasmValue::copy_to(
+                    &WasmValue::packed(
                         &raw const (*args.offset(i as isize)).runtime_value,
                         StructType::field(struct_type, i),
                     ),
                     address,
                 );
             } else {
-                let value = WasmValue::to_ref(&raw const (*args.offset(i as isize)).runtime_value)
-                    .internal_op_deref_const_1a7e3();
-                <TaggedField<Object>>::store_Tagged_HeapObject_i32_Tagged_Object(
-                    obj.internal_op_deref_const_e170f(),
-                    offset,
+                let value = WasmValue::to_ref(&raw const (*args.offset(i as isize)).runtime_value).deref_object();
+                <TaggedField<Object>>::store_i32::<TaggedObject>(obj.deref_heap_object(), offset, value);
+                WriteBarrier::for_value_object(
+                    obj.deref_heap_object(),
+                    HeapObject::raw_maybe_weak_field(obj.arrow().arrow_heap_object().arrow(), offset),
                     value,
-                );
-                WriteBarrier::ForValue_Object_Tagged_HeapObject(
-                    obj.internal_op_deref_const_e170f(),
-                    HeapObject::RawMaybeWeakField(obj.op_arrow().internal_op_arrow_const_3ce6b().op_arrow(), offset),
-                    value,
-                    UPDATE_WRITE_BARRIER,
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
             i += 1;
         }
         {
-            rt::local!(t_1, WasmValue);
-            WasmValue::ctor_DirectHandle_Object(
-                t_1,
-                DirectHandle::<Object>::new_T_669::<HeapObject>(obj),
-                WasmModule::canonical_type(
-                    (*decoder).base.module_,
-                    ValueType::Ref(StructIndexImmediate::heap_type(imm))
-                        .AsExactIfEnabled((*decoder).base.enabled_, kExact),
-                ),
+            rt::local!(
+                t = WasmValue::construct_with_ref(
+                    DirectHandle::<Object>::from_direct_handle_heap_object(obj),
+                    WasmModule::canonical_type(
+                        (*decoder).base.module,
+                        ValueType::ref_(StructIndexImmediate::heap_type(imm))
+                            .as_exact_if_enabled((*decoder).base.enabled, Exactness::Exact)
+                    )
+                )
             );
-            (*result).runtime_value = *t_1;
+            (*result).runtime_value = *t;
         }
     }
 
-    pub unsafe fn StringConst(
+    pub unsafe fn string_const(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
         imm: *const StringConstImmediate,
-        result: *mut ConstantExpressionInterface_Value,
+        result: *mut ConstantExpressionInterfaceValue,
     ) {
         if !Self::generate_value(this) {
             return;
         }
-        let literal = vector_WasmStringRefLiteral::op_index_const(
-            &raw const (*(*this).module_).stringref_literals,
+        let literal = VectorWasmStringRefLiteral::index_const(
+            &raw const (*(*this).module).stringref_literals,
             (*imm).index as usize,
         );
         let module_bytes = NativeModule::wire_bytes(WasmTrustedInstanceData::native_module(
-            (*this).trusted_instance_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            (*this).trusted_instance_data.arrow().arrow().arrow(),
         ));
         let string_bytes =
-            module_bytes.SubVector((*literal).source.offset() as usize, (*literal).source.end_offset() as usize);
-        let string = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            Factory::NewStringFromUtf8_Vector_const_u8_Utf8Variant_AllocationType(
-                Isolate::factory((*this).isolate_),
+            module_bytes.sub_vector((*literal).source.offset() as usize, (*literal).source.end_offset() as usize);
+        let string = DirectHandle::<String>::from_handle(
+            Factory::new_string_from_utf8_u8(
+                Isolate::factory((*this).isolate),
                 string_bytes,
-                utf8_variant::kWtf8,
-                allocation_type::kYoung,
+                Utf8Variant::Wtf8,
+                AllocationType::Young,
             )
-            .ToHandleChecked(),
+            .to_handle_checked(),
         );
         {
-            rt::local!(t_1, WasmValue);
-            WasmValue::ctor_DirectHandle_Object(
-                t_1,
-                DirectHandle::<Object>::new_T_669::<String_>(string),
-                kWasmRefString.base.to_CanonicalValueType(),
+            rt::local!(
+                t = WasmValue::construct_with_ref(
+                    DirectHandle::<Object>::from_direct_handle(string),
+                    WASM_REF_STRING.base.to_canonical_value_type()
+                )
             );
-            (*result).runtime_value = *t_1;
+            (*result).runtime_value = *t;
         }
     }
 }
 
-pub unsafe fn DefaultValueForType(type_: ValueType, isolate: *mut Isolate, module: *const WasmModule) -> WasmValue {
+pub unsafe fn default_value_for_type(type_: ValueType, isolate: *mut Isolate, module: *const WasmModule) -> WasmValue {
     match type_.base.kind() {
-        kI32 | kI8 | kI16 => {
-            return {
-                rt::local!(v_1, WasmValue);
-                WasmValue::ctor_i32(v_1, 0);
-                *v_1
-            };
+        ValueKind::I32 | ValueKind::I8 | ValueKind::I16 => {
+            rt::local!(v = WasmValue::construct_from_i32(0));
+            *v
         }
-        kI64 => {
-            return {
-                rt::local!(v_2, WasmValue);
-                WasmValue::ctor_isize(v_2, 0);
-                *v_2
-            };
+        ValueKind::I64 => {
+            rt::local!(v = WasmValue::construct_from_isize(0));
+            *v
         }
-        kF16 | kF32 => {
-            return {
-                rt::local!(v_3, WasmValue);
-                WasmValue::ctor_f32(v_3, 0.0);
-                *v_3
-            };
+        ValueKind::F16 | ValueKind::F32 => {
+            rt::local!(v = WasmValue::construct_from_f32(0.0));
+            *v
         }
-        kF64 => {
-            return {
-                rt::local!(v_4, WasmValue);
-                WasmValue::ctor_f64(v_4, 0.0);
-                *v_4
-            };
+        ValueKind::F64 => {
+            rt::local!(v = WasmValue::construct_from_f64(0.0));
+            *v
         }
-        kS128 => {
-            return {
-                rt::local!(v_5, WasmValue);
-                WasmValue::ctor_Simd128(v_5, Simd128::new());
-                *v_5
-            };
+        ValueKind::S128 => {
+            rt::local!(v = WasmValue::construct_from_simd128(Simd128::new()));
+            *v
         }
-        kRefNull => {
-            return {
-                rt::local!(v_6, WasmValue);
-                WasmValue::ctor_DirectHandle_Object(
-                    v_6,
-                    DirectHandle::<Object>::internal_new_T_674_f08ef(if type_.base.use_wasm_null() {
-                        internal_Cast_T_SourceLocation_520_d4b93::<WasmNull, Object>(
-                            FactoryBase::<Factory>::internal_wasm_null_b62c8(
-                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                            ),
-                            SourceLocation::CurrentIfDebug(),
-                        )
+        ValueKind::RefNull => {
+            rt::local!(
+                v = WasmValue::construct_with_ref(
+                    DirectHandle::<Object>::from_handle(if type_.base.use_wasm_null() {
+                        cast::<Handle<WasmNull>, Handle<Object>, Object, WasmNull>(FactoryBase::<Factory>::wasm_null(
+                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        ))
                     } else {
-                        internal_Cast_T_SourceLocation_520_d4b93::<Null, Object>(
-                            FactoryBase::<Factory>::internal_null_value_df4cf(
-                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                            ),
-                            SourceLocation::CurrentIfDebug(),
-                        )
+                        cast::<Handle<Null>, Handle<Object>, Object, Null>(FactoryBase::<Factory>::null_value(
+                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        ))
                     }),
-                    WasmModule::canonical_type(module, type_),
-                );
-                *v_6
-            };
+                    WasmModule::canonical_type(module, type_)
+                )
+            );
+            *v
         }
-        kVoid | kRef | kTop | kBottom => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
-        }
-        _ => {}
+        ValueKind::Void | ValueKind::Ref | ValueKind::Top | ValueKind::Bottom => unreachable!(),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
 impl ConstantExpressionInterface {
-    pub unsafe fn StructNewDefault(
+    pub unsafe fn struct_new_default(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
         imm: *const StructIndexImmediate,
-        descriptor: *const ConstantExpressionInterface_Value,
-        result: *mut ConstantExpressionInterface_Value,
+        descriptor: *const ConstantExpressionInterfaceValue,
+        result: *mut ConstantExpressionInterfaceValue,
     ) {
         // Declaratively adding a prototype is only permitted if the initializer
         // ends with struct.new[_default]. Since no control flow is allowed in
         // initializers, an 'end' instruction indicates the end of the initializer.
         // prefix, opcode
         let offset_to_next_instr = 2u32.wrapping_add((*imm).base.length) as i32;
-        (*this).ends_with_struct_new_ =
-            Decoder::lookahead(decoder as *mut Decoder, offset_to_next_instr, kExprEnd as u8);
+        (*this).ends_with_struct_new =
+            Decoder::lookahead(decoder as *mut Decoder, offset_to_next_instr, EXPR_END as u8);
         if !Self::generate_value(this) {
             return;
         }
-        let type_ = WasmModule::type_((*this).module_, (*imm).base.index);
+        let type_ = WasmModule::type_((*this).module, (*imm).base.index);
         let struct_type = *(*type_).struct_type();
-        let rtt = Self::GetRtt(this, (*imm).base.index, type_, descriptor);
+        let rtt = Self::get_rtt(this, (*imm).base.index, type_, descriptor);
         if rtt.is_null() {
             // Trap (descriptor was null).
             return;
@@ -704,161 +879,159 @@ impl ConstantExpressionInterface {
         let header_size: i32;
         if TypeDefinition::is_descriptor(type_) {
             // TODO(14616): Implement shared custom descriptors.
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*type_).is_shared) {
-                FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
+            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*type_).is_shared) {
+                unimplemented!();
             }
-            let first_field = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base),
-                (*this).isolate_,
+            let first_field = DirectHandle::<Object>::with_object_object(
+                TaggedObject::from_tagged_impl(Smi::zero().base),
+                (*this).isolate,
             );
-            if (*v8_flags.p()).wasm_merged_descriptors.to_bool() {
-                obj = DirectHandle::<HeapObject>::new_T_669::<WasmCustomMap>(WasmCustomMap::AllocateUninitialized(
-                    (*this).isolate_,
-                    (*this).trusted_instance_data_,
-                    (*imm).base.index,
-                    rtt,
-                    first_field,
-                ));
-                header_size = WasmCustomMap::kHeaderSize;
+            if (*V8_FLAGS.p()).wasm_merged_descriptors.to_bool() {
+                obj = DirectHandle::<HeapObject>::from_direct_handle_wasm_custom_map(
+                    WasmCustomMap::allocate_uninitialized(
+                        (*this).isolate,
+                        (*this).trusted_instance_data,
+                        (*imm).base.index,
+                        rtt,
+                        first_field,
+                    ),
+                );
+                header_size = WasmCustomMap::HEADER_SIZE;
             } else {
-                obj = DirectHandle::<HeapObject>::new_T_669::<WasmStruct>(WasmStruct::AllocateDescriptorUninitialized(
-                    (*this).isolate_,
-                    (*this).trusted_instance_data_,
-                    (*imm).base.index,
-                    rtt,
-                    first_field,
-                ));
-                header_size = WasmStruct::kHeaderSize;
+                obj = DirectHandle::<HeapObject>::from_direct_handle_wasm_struct(
+                    WasmStruct::allocate_descriptor_uninitialized(
+                        (*this).isolate,
+                        (*this).trusted_instance_data,
+                        (*imm).base.index,
+                        rtt,
+                        first_field,
+                    ),
+                );
+                header_size = WasmStruct::HEADER_SIZE;
             }
         } else {
             // Allocate in old space, because we expect values in globals to be
             // long-lived.
-            obj = DirectHandle::<HeapObject>::internal_new_T_674_84c5b::<WasmStruct>(
-                Factory::NewWasmStructUninitialized(
-                    Isolate::factory((*this).isolate_),
-                    struct_type,
-                    rtt,
-                    if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*type_).is_shared) {
-                        allocation_type::kSharedOld
-                    } else {
-                        allocation_type::kOld
-                    },
-                ),
-            );
-            header_size = WasmStruct::kHeaderSize;
+            obj = DirectHandle::<HeapObject>::from_handle_wasm_struct(Factory::new_wasm_struct_uninitialized(
+                Isolate::factory((*this).isolate),
+                struct_type,
+                rtt,
+                if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*type_).is_shared) {
+                    AllocationType::SharedOld
+                } else {
+                    AllocationType::Old
+                },
+            ));
+            header_size = WasmStruct::HEADER_SIZE;
         }
-        let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::new(
-            obj.internal_op_deref_const_e170f(),
-            (*type_).is_shared,
-        ));
+        let _publish_guard =
+            rt::scoped(SharedObjectConditionalSafePublishGuard::new(obj.deref_heap_object(), (*type_).is_shared));
         let mut i: u32 = 0;
         while i < StructTypeBase::field_count(struct_type as *const StructTypeBase) {
             let offset =
                 header_size.wrapping_add(StructTypeBase::field_offset(struct_type as *const StructTypeBase, i) as i32);
             let ftype = StructType::field(struct_type, i);
             if ftype.base.is_numeric() {
-                let address =
-                    HeapObject::GetFieldAddress(obj.op_arrow().internal_op_arrow_const_3ce6b().op_arrow(), offset)
-                        as *mut u8;
-                WasmValue::CopyTo(
-                    &WasmValue::Packed(&DefaultValueForType(ftype, (*this).isolate_, (*this).module_), ftype),
+                let address = HeapObject::get_field_address(obj.arrow().arrow_heap_object().arrow(), offset) as *mut u8;
+                WasmValue::copy_to(
+                    &WasmValue::packed(&default_value_for_type(ftype, (*this).isolate, (*this).module), ftype),
                     address,
                 );
             } else {
                 // No write barrier needed, as read-only-space objects never move.
-                <TaggedField<Object>>::store_Tagged_HeapObject_i32_Tagged_Object(
-                    obj.internal_op_deref_const_e170f(),
+                <TaggedField<Object>>::store_i32::<TaggedObject>(
+                    obj.deref_heap_object(),
                     offset,
-                    WasmValue::to_ref(&DefaultValueForType(ftype, (*this).isolate_, (*this).module_))
-                        .internal_op_deref_const_1a7e3(),
+                    WasmValue::to_ref(&default_value_for_type(ftype, (*this).isolate, (*this).module)).deref_object(),
                 );
             }
             i += 1;
         }
         {
-            rt::local!(t_1, WasmValue);
-            WasmValue::ctor_DirectHandle_Object(
-                t_1,
-                DirectHandle::<Object>::new_T_669::<HeapObject>(obj),
-                WasmModule::canonical_type(
-                    (*decoder).base.module_,
-                    ValueType::Ref(StructIndexImmediate::heap_type(imm))
-                        .AsExactIfEnabled((*decoder).base.enabled_, kExact),
-                ),
+            rt::local!(
+                t = WasmValue::construct_with_ref(
+                    DirectHandle::<Object>::from_direct_handle_heap_object(obj),
+                    WasmModule::canonical_type(
+                        (*decoder).base.module,
+                        ValueType::ref_(StructIndexImmediate::heap_type(imm))
+                            .as_exact_if_enabled((*decoder).base.enabled, Exactness::Exact)
+                    )
+                )
             );
-            (*result).runtime_value = *t_1;
+            (*result).runtime_value = *t;
         }
     }
 
-    pub unsafe fn ArrayNew(
+    pub unsafe fn array_new(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
         imm: *const ArrayIndexImmediate,
-        length: *const ConstantExpressionInterface_Value,
-        initial_value: *const ConstantExpressionInterface_Value,
-        result: *mut ConstantExpressionInterface_Value,
+        length: *const ConstantExpressionInterfaceValue,
+        initial_value: *const ConstantExpressionInterfaceValue,
+        result: *mut ConstantExpressionInterfaceValue,
     ) {
         if !Self::generate_value(this) {
             return;
         }
-        Self::ArrayNewImpl(this, decoder, imm, length, initial_value, result, UPDATE_WRITE_BARRIER);
+        Self::array_new_impl(this, decoder, imm, length, initial_value, result, WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
 
-    pub unsafe fn ArrayNewDefault(
+    pub unsafe fn array_new_default(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
         imm: *const ArrayIndexImmediate,
-        length: *const ConstantExpressionInterface_Value,
-        result: *mut ConstantExpressionInterface_Value,
+        length: *const ConstantExpressionInterfaceValue,
+        result: *mut ConstantExpressionInterfaceValue,
     ) {
         if !Self::generate_value(this) {
             return;
         }
-        let mut initial_value = ConstantExpressionInterface_Value::new(
+        let mut initial_value = ConstantExpressionInterfaceValue::new(
             Decoder::pc(decoder as *const Decoder),
             (*(*imm).array_type).element_type(),
         );
         initial_value.runtime_value =
-            DefaultValueForType((*(*imm).array_type).element_type(), (*this).isolate_, (*decoder).base.module_);
+            default_value_for_type((*(*imm).array_type).element_type(), (*this).isolate, (*decoder).base.module);
         // We can skip the write barriers because default values live in RO-space.
-        Self::ArrayNewImpl(this, decoder, imm, length, &raw const initial_value, result, SKIP_WRITE_BARRIER);
+        Self::array_new_impl(
+            this,
+            decoder,
+            imm,
+            length,
+            &raw const initial_value,
+            result,
+            WriteBarrierMode::SKIP_WRITE_BARRIER,
+        );
     }
 
-    pub unsafe fn ArrayNewImpl(
+    pub unsafe fn array_new_impl(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
         imm: *const ArrayIndexImmediate,
-        length: *const ConstantExpressionInterface_Value,
-        initial_value: *const ConstantExpressionInterface_Value,
-        result: *mut ConstantExpressionInterface_Value,
+        length: *const ConstantExpressionInterfaceValue,
+        initial_value: *const ConstantExpressionInterfaceValue,
+        result: *mut ConstantExpressionInterfaceValue,
         write_barrier: WriteBarrierMode,
     ) {
-        let rtt = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    WasmTrustedInstanceData::managed_object_maps(
-                        (*this).trusted_instance_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    )
-                    .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    (*imm).base.index.base.index,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            ),
-            (*this).isolate_,
+        let rtt = DirectHandle::<Map>::with_object(
+            cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+                WasmTrustedInstanceData::managed_object_maps((*this).trusted_instance_data.arrow().arrow().arrow())
+                    .arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                (*imm).base.index.base.index,
+            )),
+            (*this).isolate,
         );
-        if WasmValue::to_u32(&raw const (*length).runtime_value)
-            > WasmArray::MaxLength_ArrayType_ptr((*imm).array_type) as u32
-        {
-            (*this).error_ = message_template::kWasmTrapArrayTooLarge;
+        if WasmValue::to_u32(&raw const (*length).runtime_value) > WasmArray::max_length((*imm).array_type) as u32 {
+            (*this).error = MessageTemplate::WasmTrapArrayTooLarge;
             return;
         }
-        let allocation: AllocationType = if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*imm).shared) {
-            allocation_type::kSharedOld
+        let allocation: AllocationType = if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*imm).shared) {
+            AllocationType::SharedOld
         } else {
-            allocation_type::kOld
+            AllocationType::Old
         };
-        let obj = Factory::NewWasmArray(
-            Isolate::factory((*this).isolate_),
+        let obj = Factory::new_wasm_array(
+            Isolate::factory((*this).isolate),
             (*(*imm).array_type).element_type(),
             WasmValue::to_u32(&raw const (*length).runtime_value),
             (*initial_value).runtime_value,
@@ -867,194 +1040,171 @@ impl ConstantExpressionInterface {
             write_barrier,
         );
         {
-            rt::local!(t_1, WasmValue);
-            WasmValue::ctor_DirectHandle_Object(
-                t_1,
-                DirectHandle::<Object>::new_T_669::<WasmArray>(obj),
-                WasmModule::canonical_type(
-                    (*decoder).base.module_,
-                    ValueType::Ref(ArrayIndexImmediate::heap_type(imm))
-                        .AsExactIfEnabled((*decoder).base.enabled_, kExact),
-                ),
+            rt::local!(
+                t = WasmValue::construct_with_ref(
+                    DirectHandle::<Object>::from_direct_handle_wasm_array(obj),
+                    WasmModule::canonical_type(
+                        (*decoder).base.module,
+                        ValueType::ref_(ArrayIndexImmediate::heap_type(imm))
+                            .as_exact_if_enabled((*decoder).base.enabled, Exactness::Exact)
+                    )
+                )
             );
-            (*result).runtime_value = *t_1;
+            (*result).runtime_value = *t;
         }
     }
 
-    pub unsafe fn ArrayNewFixed(
+    pub unsafe fn array_new_fixed(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
         array_imm: *const ArrayIndexImmediate,
         length_imm: *const IndexImmediate,
-        elements: *const ConstantExpressionInterface_Value,
-        result: *mut ConstantExpressionInterface_Value,
+        elements: *const ConstantExpressionInterfaceValue,
+        result: *mut ConstantExpressionInterfaceValue,
     ) {
         if !Self::generate_value(this) {
             return;
         }
-        let rtt = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    WasmTrustedInstanceData::managed_object_maps(
-                        (*this).trusted_instance_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    )
-                    .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    (*array_imm).base.index.base.index,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            ),
-            (*this).isolate_,
+        let rtt = DirectHandle::<Map>::with_object(
+            cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+                WasmTrustedInstanceData::managed_object_maps((*this).trusted_instance_data.arrow().arrow().arrow())
+                    .arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                (*array_imm).base.index.base.index,
+            )),
+            (*this).isolate,
         );
-        let element_values = Zone::internal_AllocateVector_usize_126_c0b9f::<WasmValue>(
-            (*decoder).base.zone_,
-            (*length_imm).index as usize,
-        );
+        let element_values = Zone::allocate_vector::<WasmValue>((*decoder).base.zone, (*length_imm).index as usize);
         let mut i: usize = 0;
         while i < (*length_imm).index as usize {
-            *element_values.op_index(i) = (*elements.add(i)).runtime_value;
+            *element_values.index(i) = (*elements.add(i)).runtime_value;
             i += 1;
         }
-        let allocation: AllocationType =
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*array_imm).shared) {
-                allocation_type::kSharedOld
-            } else {
-                allocation_type::kOld
-            };
-        let obj = Factory::NewWasmArrayFromElements(
-            Isolate::factory((*this).isolate_),
+        let allocation: AllocationType = if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*array_imm).shared)
+        {
+            AllocationType::SharedOld
+        } else {
+            AllocationType::Old
+        };
+        let obj = Factory::new_wasm_array_from_elements(
+            Isolate::factory((*this).isolate),
             (*array_imm).array_type,
             element_values,
             rtt,
             allocation,
         );
-        let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::new(
-            obj.internal_op_deref_const_6bcd5().base,
-            (*array_imm).shared,
-        ));
+        let _publish_guard =
+            rt::scoped(SharedObjectConditionalSafePublishGuard::new(obj.deref().base, (*array_imm).shared));
         {
-            rt::local!(t_1, WasmValue);
-            WasmValue::ctor_DirectHandle_Object(
-                t_1,
-                DirectHandle::<Object>::new_T_669::<WasmArray>(obj),
-                WasmModule::canonical_type(
-                    (*decoder).base.module_,
-                    ValueType::Ref(ArrayIndexImmediate::heap_type(array_imm))
-                        .AsExactIfEnabled((*decoder).base.enabled_, kExact),
-                ),
+            rt::local!(
+                t = WasmValue::construct_with_ref(
+                    DirectHandle::<Object>::from_direct_handle_wasm_array(obj),
+                    WasmModule::canonical_type(
+                        (*decoder).base.module,
+                        ValueType::ref_(ArrayIndexImmediate::heap_type(array_imm))
+                            .as_exact_if_enabled((*decoder).base.enabled, Exactness::Exact)
+                    )
+                )
             );
-            (*result).runtime_value = *t_1;
+            (*result).runtime_value = *t;
         }
     }
 
     /// TODO(14034): These expressions are non-constant for now. There are plans to
     /// make them constant in the future, so we retain the required infrastructure
     /// here.
-    pub unsafe fn ArrayNewSegment(
+    pub unsafe fn array_new_segment(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
         array_imm: *const ArrayIndexImmediate,
         segment_imm: *const IndexImmediate,
-        offset_value: *const ConstantExpressionInterface_Value,
-        length_value: *const ConstantExpressionInterface_Value,
-        result: *mut ConstantExpressionInterface_Value,
+        offset_value: *const ConstantExpressionInterfaceValue,
+        length_value: *const ConstantExpressionInterfaceValue,
+        result: *mut ConstantExpressionInterfaceValue,
     ) {
         if !Self::generate_value(this) {
             return;
         }
-        let rtt = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
-                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
-                    WasmTrustedInstanceData::managed_object_maps(
-                        (*this).trusted_instance_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    )
-                    .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    (*array_imm).base.index.base.index,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            ),
-            (*this).isolate_,
+        let rtt = DirectHandle::<Map>::with_object(
+            cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+                WasmTrustedInstanceData::managed_object_maps((*this).trusted_instance_data.arrow().arrow().arrow())
+                    .arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                (*array_imm).base.index.base.index,
+            )),
+            (*this).isolate,
         );
         let length = WasmValue::to_u32(&raw const (*length_value).runtime_value);
         let offset = WasmValue::to_u32(&raw const (*offset_value).runtime_value);
-        if length > WasmArray::MaxLength_ArrayType_ptr((*array_imm).array_type) as u32 {
-            (*this).error_ = message_template::kWasmTrapArrayTooLarge;
+        if length > WasmArray::max_length((*array_imm).array_type) as u32 {
+            (*this).error = MessageTemplate::WasmTrapArrayTooLarge;
             return;
         }
-        let element_type = WasmTypeInfo::element_type(
-            Map::wasm_type_info(rtt.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-        );
-        let result_type = WasmTypeInfo::type_(
-            Map::wasm_type_info(rtt.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-        )
-        .AsExactIfEnabled((*decoder).base.enabled_, kExact);
-        let allocation: AllocationType =
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*array_imm).shared) {
-                allocation_type::kSharedOld
-            } else {
-                allocation_type::kOld
-            };
+        let element_type = WasmTypeInfo::element_type(Map::wasm_type_info(rtt.arrow().arrow().arrow()).arrow());
+        let result_type = WasmTypeInfo::type_(Map::wasm_type_info(rtt.arrow().arrow().arrow()).arrow())
+            .as_exact_if_enabled((*decoder).base.enabled, Exactness::Exact);
+        let allocation: AllocationType = if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*array_imm).shared)
+        {
+            AllocationType::SharedOld
+        } else {
+            AllocationType::Old
+        };
         if element_type.base.is_numeric() {
             let length_in_bytes =
                 length.wrapping_mul((*(*array_imm).array_type).element_type().base.value_kind_size() as u32);
-            let segment_source = PodArrayBase::<WireBytesRef, TrustedByteArray>::internal_get_u32_7cafc(
-                WasmTrustedInstanceData::data_segments(
-                    (*this).trusted_instance_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                )
-                .op_arrow() as *mut PodArrayBase<WireBytesRef, TrustedByteArray>,
+            let segment_source = PodArrayBase::<WireBytesRef, TrustedByteArray>::get(
+                WasmTrustedInstanceData::data_segments((*this).trusted_instance_data.arrow().arrow().arrow()).arrow()
+                    as *mut PodArrayBase<WireBytesRef, TrustedByteArray>,
                 (*segment_imm).index,
             );
-            if !IsInBounds_u32(offset, length_in_bytes, segment_source.length()) {
-                (*this).error_ = message_template::kWasmTrapDataSegmentOutOfBounds;
+            if !is_in_bounds_u32(offset, length_in_bytes, segment_source.length()) {
+                (*this).error = MessageTemplate::WasmTrapDataSegmentOutOfBounds;
                 return;
             }
             let source = NativeModule::wire_bytes(WasmTrustedInstanceData::native_module(
-                (*this).trusted_instance_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                (*this).trusted_instance_data.arrow().arrow().arrow(),
             ))
-            .op_add(offset as usize);
-            let array_value = Factory::NewWasmArrayFromMemory(
-                Isolate::factory((*this).isolate_),
+            .add(offset as usize);
+            let array_value = Factory::new_wasm_array_from_memory(
+                Isolate::factory((*this).isolate),
                 length,
                 rtt,
                 allocation,
                 element_type,
                 source,
             );
-            let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::new(
-                array_value.internal_op_deref_const_6bcd5().base,
-                (*array_imm).shared,
-            ));
+            let _publish_guard =
+                rt::scoped(SharedObjectConditionalSafePublishGuard::new(array_value.deref().base, (*array_imm).shared));
             {
-                rt::local!(t_1, WasmValue);
-                WasmValue::ctor_DirectHandle_Object(
-                    t_1,
-                    DirectHandle::<Object>::new_T_669::<WasmArray>(array_value),
-                    result_type,
+                rt::local!(
+                    t = WasmValue::construct_with_ref(
+                        DirectHandle::<Object>::from_direct_handle_wasm_array(array_value),
+                        result_type
+                    )
                 );
-                (*result).runtime_value = *t_1;
+                (*result).runtime_value = *t;
             }
         } else {
-            let elem_segment = vector_WasmElemSegment::op_index_const(
-                &raw const (*(*decoder).base.module_).elem_segments,
+            let elem_segment = VectorWasmElemSegment::index_const(
+                &raw const (*(*decoder).base.module).elem_segments,
                 (*segment_imm).index as usize,
             );
             // A constant expression should not observe if a passive segment_source is
             // dropped. However, it should consider active and declarative segments as
             // empty.
-            if !IsInBounds_usize(
+            if !is_in_bounds_usize(
                 offset as usize,
                 length as usize,
-                if (*elem_segment).status == WasmElemSegment::kStatusPassive {
+                if matches!((*elem_segment).status, WasmElemSegmentStatus::StatusPassive) {
                     (*elem_segment).element_count
                 } else {
                     0u32
                 } as usize,
             ) {
-                (*this).error_ = message_template::kWasmTrapElementSegmentOutOfBounds;
+                (*this).error = MessageTemplate::WasmTrapElementSegmentOutOfBounds;
                 return;
             }
-            let array_object = Factory::NewWasmArrayFromElementSegment(
-                Isolate::factory((*this).isolate_),
-                (*this).trusted_instance_data_,
+            let array_object = Factory::new_wasm_array_from_element_segment(
+                Isolate::factory((*this).isolate),
+                (*this).trusted_instance_data,
                 (*segment_imm).index,
                 offset,
                 length,
@@ -1062,36 +1212,29 @@ impl ConstantExpressionInterface {
                 allocation,
                 element_type,
             );
-            if IsSmi_Tagged_Object(array_object.internal_op_deref_const_1a7e3()) {
+            if is_smi_object(array_object.deref_object()) {
                 // A smi result stands for an error code.
-                (*this).error_ = Cast_Smi_Object_Tagged(
-                    array_object.internal_op_deref_const_1a7e3(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .value();
+                (*this).error = MessageTemplate::message_template(
+                    cast::<TaggedObject, TaggedSmi, Smi, Object>(array_object.deref_object()).value(),
+                );
             } else {
-                let _publish_guard_2 = rt::scoped(SharedObjectConditionalSafePublishGuard::new(
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmArray>(
-                        array_object.internal_op_deref_const_1a7e3(),
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .base,
+                let _publish_guard = rt::scoped(SharedObjectConditionalSafePublishGuard::new(
+                    cast::<TaggedObject, Tagged<WasmArray>, WasmArray, Object>(array_object.deref_object()).base,
                     (*array_imm).shared,
                 ));
                 {
-                    rt::local!(t_2, WasmValue);
-                    WasmValue::ctor_DirectHandle_Object(t_2, array_object, result_type);
-                    (*result).runtime_value = *t_2;
+                    rt::local!(t = WasmValue::construct_with_ref(array_object, result_type));
+                    (*result).runtime_value = *t;
                 }
             }
         }
     }
 
-    pub unsafe fn RefI31(
+    pub unsafe fn ref_i31(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
-        input: *const ConstantExpressionInterface_Value,
-        result: *mut ConstantExpressionInterface_Value,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        input: *const ConstantExpressionInterfaceValue,
+        result: *mut ConstantExpressionInterfaceValue,
     ) {
         if !Self::generate_value(this) {
             return;
@@ -1101,211 +1244,56 @@ impl ConstantExpressionInterface {
         // For 32-bit Smi builds, set the topmost bit to sign-extend the second bit.
         // This way, interpretation in JS (if this value escapes there) will be the
         // same as i31.get_s.
-        let shifted = (raw << (kSmiTagSize + kSmiShiftSize)) as isize;
+        let shifted = (raw << (SMI_TAG_SIZE + SMI_SHIFT_SIZE)) as isize;
         {
-            rt::local!(t_1, WasmValue);
-            WasmValue::ctor_DirectHandle_Object(
-                t_1,
-                DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(
-                    Tagged_Smi::new_usize(shifted as usize),
-                    (*this).isolate_,
-                )),
-                kWasmRefI31.base.to_CanonicalValueType(),
+            rt::local!(
+                t = WasmValue::construct_with_ref(
+                    DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+                        TaggedSmi::with_ptr(shifted as usize),
+                        (*this).isolate
+                    )),
+                    WASM_REF_I31.base.to_canonical_value_type()
+                )
             );
-            (*result).runtime_value = *t_1;
+            (*result).runtime_value = *t;
         }
     }
 
-    pub unsafe fn WaitqueueNew(
+    pub unsafe fn waitqueue_new(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
-        result: *mut ConstantExpressionInterface_Value,
+        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        result: *mut ConstantExpressionInterfaceValue,
     ) {
         if !Self::generate_value(this) {
             return;
         }
-        // Memory fence is implemented in Managed<>::From.
-        let mut ptr = make_shared_FutexManagedObjectWaitList_0();
-        let _ptr = rt::guard(&raw mut ptr);
-        let managed = Managed::<FutexManagedObjectWaitList>::From_shared_ptr_FutexManagedObjectWaitList(
-            (*this).isolate_,
+        // Memory fence is implemented in Managed<>::from.
+        rt::scoped!(shared_ptr<FutexManagedObjectWaitList>, ptr = make_shared_2::<FutexManagedObjectWaitList>());
+        let managed = Managed::<FutexManagedObjectWaitList>::from(
+            (*this).isolate,
             size_of::<FutexManagedObjectWaitList>(),
-            <shared_ptr<FutexManagedObjectWaitList>>::__Cr_new_T_d58d3(ptr),
-            allocation_type::kSharedOld,
+            <shared_ptr<FutexManagedObjectWaitList>>::new_copy(ptr),
+            AllocationType::SharedOld,
         );
         {
-            rt::local!(t_1, WasmValue);
-            WasmValue::ctor_DirectHandle_Object(
-                t_1,
-                DirectHandle::<Object>::new_T_669::<Managed<FutexManagedObjectWaitList>>(managed),
-                kWasmWaitqueueRef.AsNonNull().base.to_CanonicalValueType(),
+            rt::local!(
+                t = WasmValue::construct_with_ref(
+                    DirectHandle::<Object>::from_direct_handle_futex_managed_object_wait_list(managed),
+                    WASM_WAITQUEUE_REF.as_non_null().base.to_canonical_value_type()
+                )
             );
-            (*result).runtime_value = *t_1;
+            (*result).runtime_value = *t;
         }
     }
 
-    pub unsafe fn DoReturn(this: *mut Self, decoder: *mut WasmFullDecoder_a2bc, p2: u32) {
-        (*this).end_found_ = true;
+    pub unsafe fn do_return(this: *mut Self, decoder: *mut WasmFullDecoderConstantExpressionInterface, p2: u32) {
+        (*this).end_found = true;
         // End decoding on "end". Note: We need this because we do not know the length
         // of a constant expression while decoding it.
         Decoder::set_end(decoder as *mut Decoder, Decoder::pc(decoder as *const Decoder).add(1));
         if Self::generate_value(this) {
-            (*this).computed_value_ = (*WasmFullDecoder_a2bc::stack_value(decoder, 1)).runtime_value;
+            (*this).computed_value =
+                (*WasmFullDecoderConstantExpressionInterface::stack_value(decoder, 1)).runtime_value;
         }
     }
-}
-
-/// An interface for WasmFullDecoder used to decode constant expressions.
-/// This interface has two modes: only validation (when {isolate_ == nullptr}),
-/// and code-generation (when {isolate_ != nullptr}). We merge two distinct
-/// functionalities in one class to reduce the number of WasmFullDecoder
-/// instantiations, and thus V8 binary code size.
-/// In code-generation mode, the result can be retrieved with {computed_value()}
-/// if {!has_error()}, or with {error()} otherwise.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConstantExpressionInterface {
-    pub end_found_: bool,
-    pub ends_with_struct_new_: bool,
-    pub computed_value_: WasmValue,
-    pub error_: MessageTemplate,
-    pub module_: *const WasmModule,
-    pub outer_module_: *mut WasmModule,
-    pub isolate_: *mut Isolate,
-    pub trusted_instance_data_: DirectHandle<WasmTrustedInstanceData>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConstantExpressionInterface_Value {
-    pub base: PcForErrors_1,
-    pub type_: ValueType,
-    pub runtime_value: WasmValue,
-}
-
-impl ConstantExpressionInterface_Value {
-    #[inline]
-    pub unsafe fn new_u8_ptr_ref_fd04(args: *const u8, args_2: IndependentHeapType) -> Self {
-        let mut this =
-            Self { base: rt::room!(PcForErrors_1), type_: rt::room!(ValueType), runtime_value: rt::room!(WasmValue) };
-        *(&raw mut this as *mut ValueBase_FullValidationTag) =
-            ValueBase_FullValidationTag::new(args, args_2.base.to_ValueType());
-        this.runtime_value = WasmValue::new();
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new(args: *const u8, args_2: ValueType) -> Self {
-        let mut this =
-            Self { base: rt::room!(PcForErrors_1), type_: rt::room!(ValueType), runtime_value: rt::room!(WasmValue) };
-        *(&raw mut this as *mut ValueBase_FullValidationTag) = ValueBase_FullValidationTag::new(args, args_2);
-        this.runtime_value = WasmValue::new();
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_mutrtcvoid_34f8(args: *mut *mut rt::c_void, args_2: IndependentHeapType) -> Self {
-        let mut this =
-            Self { base: rt::room!(PcForErrors_1), type_: rt::room!(ValueType), runtime_value: rt::room!(WasmValue) };
-        *(&raw mut this as *mut ValueBase_FullValidationTag) =
-            ValueBase_FullValidationTag::new(std::ptr::null::<u8>(), args_2.base.to_ValueType());
-        this.runtime_value = WasmValue::new();
-        this
-    }
-}
-
-impl ConstantExpressionInterface {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        module: *const WasmModule,
-        isolate: *mut Isolate,
-        trusted_instance_data: DirectHandle<WasmTrustedInstanceData>,
-    ) {
-        (*this).end_found_ = false;
-        (*this).ends_with_struct_new_ = false;
-        (*this).computed_value_ = WasmValue::new();
-        (*this).error_ = message_template::kNone;
-        (*this).module_ = module;
-        (*this).outer_module_ = std::ptr::null_mut::<WasmModule>();
-        (*this).isolate_ = isolate;
-        (*this).trusted_instance_data_ = trusted_instance_data;
-    }
-
-    #[inline]
-    pub unsafe fn new(outer_module: *mut WasmModule) -> Self {
-        Self {
-            end_found_: false,
-            ends_with_struct_new_: false,
-            computed_value_: WasmValue::new(),
-            error_: message_template::kNone,
-            module_: std::ptr::null::<WasmModule>(),
-            outer_module_: outer_module,
-            isolate_: std::ptr::null_mut::<Isolate>(),
-            trusted_instance_data_: DirectHandle::<WasmTrustedInstanceData>::new(),
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn AtomicFence(this: *mut Self, decoder: *mut WasmFullDecoder_a2bc, imm: *const MemoryOrderImmediate) {
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    #[inline(always)]
-    pub unsafe fn AtomicOp(
-        this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
-        opcode: WasmOpcode,
-        args: *const ConstantExpressionInterface_Value,
-        argc: usize,
-        imm: *const MemoryAccessImmediate,
-        result: *mut ConstantExpressionInterface_Value,
-    ) {
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    #[inline(always)]
-    pub unsafe fn LocalGet(
-        this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
-        result: *mut ConstantExpressionInterface_Value,
-        imm: *const IndexImmediate,
-    ) {
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    #[inline(always)]
-    pub unsafe fn PopControl(
-        this: *mut Self,
-        decoder: *mut WasmFullDecoder_a2bc,
-        block: *mut wasm_ControlBase_6524d<ConstantExpressionInterface_Value>,
-    ) {
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    #[inline(always)]
-    pub unsafe fn Trap(this: *mut Self, decoder: *mut WasmFullDecoder_a2bc, reason: TrapReason) {
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    #[inline]
-    pub unsafe fn computed_value(this: *const Self) -> WasmValue {
-        // The value has to be initialized.
-        (*this).computed_value_
-    }
-
-    #[inline]
-    pub unsafe fn end_found(this: *const Self) -> bool { (*this).end_found_ }
-
-    #[inline]
-    pub unsafe fn ends_with_struct_new(this: *const Self) -> bool { (*this).ends_with_struct_new_ }
-
-    #[inline]
-    pub unsafe fn has_error(this: *const Self) -> bool { (*this).error_ != message_template::kNone }
-
-    #[inline]
-    pub unsafe fn error(this: *const Self) -> MessageTemplate { (*this).error_ }
-
-    #[inline]
-    pub unsafe fn generate_value(this: *const Self) -> bool { !(*this).isolate_.is_null() && !Self::has_error(this) }
 }

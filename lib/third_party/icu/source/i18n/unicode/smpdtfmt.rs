@@ -373,24 +373,24 @@ pub struct SimpleDateFormat {
     pub base: DateFormat,
     /// *
     /// The formatting pattern for this formatter.
-    pub fPattern: UnicodeString,
+    pub f_pattern: UnicodeString,
     /// *
     /// The numbering system override for dates.
-    pub fDateOverride: UnicodeString,
+    pub f_date_override: UnicodeString,
     /// *
     /// The numbering system override for times.
-    pub fTimeOverride: UnicodeString,
+    pub f_time_override: UnicodeString,
     /// *
     /// The original locale used (for reloading symbols)
-    pub fLocale: Locale,
+    pub f_locale: Locale,
     /// *
     /// A pointer to an object containing the strings to use in formatting (e.g.,
     /// month and day names, AM and PM strings, time zone names, etc.)
     /// Owned
-    pub fSymbols: *mut DateFormatSymbols,
+    pub f_symbols: *mut DateFormatSymbols,
     /// *
     /// The time zone formatter
-    pub fTimeZoneFormat: *mut TimeZoneFormat,
+    pub f_time_zone_format: *mut TimeZoneFormat,
     /// *
     /// If dates have ambiguous years, we map them into the century starting
     /// at defaultCenturyStart, which may be any date.  If defaultCenturyStart is
@@ -398,38 +398,38 @@ pub struct SimpleDateFormat {
     /// values are used.  The instance values defaultCenturyStart and
     /// defaultCenturyStartYear are only used if explicitly set by the user
     /// through the API method parseAmbiguousDatesAsAfter().
-    pub fDefaultCenturyStart: f64,
-    pub fHasMinute: i8,
-    pub fHasSecond: i8,
+    pub f_default_century_start: f64,
+    pub f_has_minute: i8,
+    pub f_has_second: i8,
     /// pattern contains the Han year character \u5E74
-    pub fHasHanYearChar: i8,
+    pub f_has_han_year_char: i8,
     /// *
     /// See documentation for defaultCenturyStart.
     /// /
     /// transient
-    pub fDefaultCenturyStartYear: i32,
+    pub f_default_century_start_year: i32,
     /// *
     /// The number format in use for each date field. nullptr means fall back
     /// to fNumberFormat in DateFormat.
-    pub fSharedNumberFormatters: *mut *const SharedNumberFormat,
+    pub f_shared_number_formatters: *mut *const SharedNumberFormat,
     /// *
     /// Number formatter pre-allocated for fast performance
     ///
     /// This references the decimal symbols from fNumberFormatter if it is an instance
     /// of DecimalFormat (and is otherwise null). This should always be cleaned up before
     /// destroying fNumberFormatter.
-    pub fSimpleNumberFormatter: *const SimpleNumberFormatter,
-    pub fHaveDefaultCentury: i8,
-    pub fCapitalizationBrkIter: *const BreakIterator,
+    pub f_simple_number_formatter: *const SimpleNumberFormatter,
+    pub f_have_default_century: i8,
+    pub f_capitalization_brk_iter: *const BreakIterator,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SimpleDateFormat_vtable {
+pub struct SimpleDateFormatVtable {
     pub destroy: unsafe extern "C" fn(*mut SimpleDateFormat),
     pub delete: unsafe extern "C" fn(*mut SimpleDateFormat),
-    pub getDynamicClassID: unsafe extern "C" fn(*const SimpleDateFormat) -> *mut rt::c_void,
-    pub op_eq: unsafe extern "C" fn(*const SimpleDateFormat, *const Format) -> bool,
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const SimpleDateFormat) -> *mut rt::c_void,
+    pub eq: unsafe extern "C" fn(*const SimpleDateFormat, *const Format) -> bool,
     pub clone: unsafe extern "C" fn(*const SimpleDateFormat) -> *mut SimpleDateFormat,
     pub format: unsafe extern "C" fn(
         *const SimpleDateFormat,
@@ -445,7 +445,7 @@ pub struct SimpleDateFormat_vtable {
         *mut FieldPositionIterator,
         *mut UErrorCode,
     ) -> *mut UnicodeString,
-    pub parseObject:
+    pub parse_object:
         unsafe extern "C" fn(*const SimpleDateFormat, *const UnicodeString, *mut Formattable, *mut ParsePosition),
     pub format_3: unsafe extern "C" fn(
         *const SimpleDateFormat,
@@ -462,40 +462,40 @@ pub struct SimpleDateFormat_vtable {
     ) -> *mut UnicodeString,
     pub parse: unsafe extern "C" fn(*const SimpleDateFormat, *const UnicodeString, *mut UErrorCode) -> f64,
     pub parse_2: unsafe extern "C" fn(*const SimpleDateFormat, *const UnicodeString, *mut Calendar, *mut ParsePosition),
-    pub isLenient: unsafe extern "C" fn(*const SimpleDateFormat) -> i8,
-    pub setLenient: unsafe extern "C" fn(*mut SimpleDateFormat, i8),
-    pub isCalendarLenient: unsafe extern "C" fn(*const SimpleDateFormat) -> i8,
-    pub setCalendarLenient: unsafe extern "C" fn(*mut SimpleDateFormat, i8),
-    pub getCalendar: unsafe extern "C" fn(*const SimpleDateFormat) -> *const Calendar,
-    pub adoptCalendar: unsafe extern "C" fn(*mut SimpleDateFormat, *mut Calendar),
-    pub setCalendar: unsafe extern "C" fn(*mut SimpleDateFormat, *const Calendar),
-    pub getNumberFormat: unsafe extern "C" fn(*const SimpleDateFormat) -> *const NumberFormat,
-    pub adoptNumberFormat: unsafe extern "C" fn(*mut SimpleDateFormat, *mut NumberFormat),
-    pub setNumberFormat: unsafe extern "C" fn(*mut SimpleDateFormat, *const NumberFormat),
-    pub getTimeZone: unsafe extern "C" fn(*const SimpleDateFormat) -> *const TimeZone,
-    pub adoptTimeZone: unsafe extern "C" fn(*mut SimpleDateFormat, *mut TimeZone),
-    pub setTimeZone: unsafe extern "C" fn(*mut SimpleDateFormat, *const TimeZone),
-    pub setContext: unsafe extern "C" fn(*mut SimpleDateFormat, UDisplayContext, *mut UErrorCode),
-    pub getContext:
+    pub is_lenient: unsafe extern "C" fn(*const SimpleDateFormat) -> i8,
+    pub set_lenient: unsafe extern "C" fn(*mut SimpleDateFormat, i8),
+    pub is_calendar_lenient: unsafe extern "C" fn(*const SimpleDateFormat) -> i8,
+    pub set_calendar_lenient: unsafe extern "C" fn(*mut SimpleDateFormat, i8),
+    pub get_calendar: unsafe extern "C" fn(*const SimpleDateFormat) -> *const Calendar,
+    pub adopt_calendar: unsafe extern "C" fn(*mut SimpleDateFormat, *mut Calendar),
+    pub set_calendar: unsafe extern "C" fn(*mut SimpleDateFormat, *const Calendar),
+    pub get_number_format: unsafe extern "C" fn(*const SimpleDateFormat) -> *const NumberFormat,
+    pub adopt_number_format: unsafe extern "C" fn(*mut SimpleDateFormat, *mut NumberFormat),
+    pub set_number_format: unsafe extern "C" fn(*mut SimpleDateFormat, *const NumberFormat),
+    pub get_time_zone: unsafe extern "C" fn(*const SimpleDateFormat) -> *const TimeZone,
+    pub adopt_time_zone: unsafe extern "C" fn(*mut SimpleDateFormat, *mut TimeZone),
+    pub set_time_zone: unsafe extern "C" fn(*mut SimpleDateFormat, *const TimeZone),
+    pub set_context: unsafe extern "C" fn(*mut SimpleDateFormat, UDisplayContext, *mut UErrorCode),
+    pub get_context:
         unsafe extern "C" fn(*const SimpleDateFormat, UDisplayContextType, *mut UErrorCode) -> UDisplayContext,
-    pub setBooleanAttribute: unsafe extern "C" fn(
+    pub set_boolean_attribute: unsafe extern "C" fn(
         *mut SimpleDateFormat,
         UDateFormatBooleanAttribute,
         i8,
         *mut UErrorCode,
     ) -> *mut DateFormat,
-    pub getBooleanAttribute:
+    pub get_boolean_attribute:
         unsafe extern "C" fn(*const SimpleDateFormat, UDateFormatBooleanAttribute, *mut UErrorCode) -> i8,
-    pub set2DigitYearStart: unsafe extern "C" fn(*mut SimpleDateFormat, f64, *mut UErrorCode),
-    pub toPattern: unsafe extern "C" fn(*const SimpleDateFormat, *mut UnicodeString) -> *mut UnicodeString,
-    pub toLocalizedPattern:
+    pub set2_digit_year_start: unsafe extern "C" fn(*mut SimpleDateFormat, f64, *mut UErrorCode),
+    pub to_pattern: unsafe extern "C" fn(*const SimpleDateFormat, *mut UnicodeString) -> *mut UnicodeString,
+    pub to_localized_pattern:
         unsafe extern "C" fn(*const SimpleDateFormat, *mut UnicodeString, *mut UErrorCode) -> *mut UnicodeString,
-    pub applyPattern: unsafe extern "C" fn(*mut SimpleDateFormat, *const UnicodeString),
-    pub applyLocalizedPattern: unsafe extern "C" fn(*mut SimpleDateFormat, *const UnicodeString, *mut UErrorCode),
-    pub getDateFormatSymbols: unsafe extern "C" fn(*const SimpleDateFormat) -> *const DateFormatSymbols,
-    pub adoptDateFormatSymbols: unsafe extern "C" fn(*mut SimpleDateFormat, *mut DateFormatSymbols),
-    pub setDateFormatSymbols: unsafe extern "C" fn(*mut SimpleDateFormat, *const DateFormatSymbols),
-    pub adoptTimeZoneFormat: unsafe extern "C" fn(*mut SimpleDateFormat, *mut TimeZoneFormat),
-    pub setTimeZoneFormat: unsafe extern "C" fn(*mut SimpleDateFormat, *const TimeZoneFormat),
-    pub getTimeZoneFormat: unsafe extern "C" fn(*const SimpleDateFormat) -> *const TimeZoneFormat,
+    pub apply_pattern: unsafe extern "C" fn(*mut SimpleDateFormat, *const UnicodeString),
+    pub apply_localized_pattern: unsafe extern "C" fn(*mut SimpleDateFormat, *const UnicodeString, *mut UErrorCode),
+    pub get_date_format_symbols: unsafe extern "C" fn(*const SimpleDateFormat) -> *const DateFormatSymbols,
+    pub adopt_date_format_symbols: unsafe extern "C" fn(*mut SimpleDateFormat, *mut DateFormatSymbols),
+    pub set_date_format_symbols: unsafe extern "C" fn(*mut SimpleDateFormat, *const DateFormatSymbols),
+    pub adopt_time_zone_format: unsafe extern "C" fn(*mut SimpleDateFormat, *mut TimeZoneFormat),
+    pub set_time_zone_format: unsafe extern "C" fn(*mut SimpleDateFormat, *const TimeZoneFormat),
+    pub get_time_zone_format: unsafe extern "C" fn(*const SimpleDateFormat) -> *const TimeZoneFormat,
 }

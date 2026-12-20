@@ -4,16 +4,91 @@
 //
 // From src/utils/identity-map.h
 
-use crate::lib::__memory::uninitialized_algorithms::uninitialized_fill_n_usize;
+use crate::lib::memory::uninitialized_fill_n;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::heap::Heap;
 use crate::src::objects::objects::Object;
-use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::tagged::TaggedObject;
 use crate::src::utils::identity_map::{
-    IdentityMapBase, IdentityMap_i32_ZoneAllocationPolicy_vtable, IdentityMap_void_ptr_ZoneAllocationPolicy_Iterator_,
-    IdentityMap_void_ptr_ZoneAllocationPolicy_vtable, internal_IdentityMap_77165,
+    IdentityMapBase, IdentityMapIteratorVoid, IdentityMapVtableI32, IdentityMapVtableVoid,
+    IdentityMapZoneAllocationPolicy,
 };
 use crate::src::zone::zone::ZoneAllocationPolicy;
+
+impl IdentityMapIteratorVoid {
+    #[inline]
+    pub unsafe fn deref(this: *mut Self) -> *mut *mut rt::c_void { (*this).entry() }
+}
+
+impl IdentityMapZoneAllocationPolicy<i32> {
+    #[inline]
+    pub unsafe fn new(heap: *mut Heap, allocator: ZoneAllocationPolicy) -> Self {
+        let mut this = Self { base: IdentityMapBase::new(heap), allocator, _of: std::marker::PhantomData };
+        this.base.base.vptr = &raw const IDENTITY_MAP_I32_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.base.vptr = &raw const IDENTITY_MAP_I32_VTABLE.0.0.slots as *const rt::Table;
+        Self::clear(this);
+        IdentityMapBase::destroy(this as *mut IdentityMapBase);
+    }
+
+    /// TODO(ishell): consider removing virtual methods in favor of combining
+    /// IdentityMapBase and IdentityMap into one class. This would also save
+    /// space when sizeof(V) is less than sizeof(uintptr_t).
+    #[inline]
+    pub unsafe fn new_pointer_array(this: *mut Self, length: usize, value: usize) -> *mut usize {
+        let result = ZoneAllocationPolicy::allocate_array::<usize>(&raw mut (*this).allocator, length);
+        uninitialized_fill_n::<usize, usize>(result, length, &raw const value);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn delete_pointer_array(this: *mut Self, array: *mut usize, length: usize) {}
+}
+
+impl IdentityMapZoneAllocationPolicy<*mut rt::c_void> {
+    #[inline]
+    pub unsafe fn new(heap: *mut Heap, allocator: ZoneAllocationPolicy) -> Self {
+        let mut this = Self { base: IdentityMapBase::new(heap), allocator, _of: std::marker::PhantomData };
+        this.base.base.vptr = &raw const IDENTITY_MAP_VOID_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.base.vptr = &raw const IDENTITY_MAP_VOID_VTABLE.0.0.slots as *const rt::Table;
+        Self::clear(this);
+        IdentityMapBase::destroy(this as *mut IdentityMapBase);
+    }
+
+    #[inline]
+    pub unsafe fn delete(this: *mut Self, key: DirectHandle<Object>, deleted_value: *mut *mut rt::c_void) -> bool {
+        Self::delete_tagged(this, key.deref_object(), deleted_value)
+    }
+
+    #[inline]
+    pub unsafe fn delete_tagged(this: *mut Self, key: TaggedObject, deleted_value: *mut *mut rt::c_void) -> bool {
+        let mut v: usize = 0;
+        let deleted_something = IdentityMapBase::delete_entry(this as *mut IdentityMapBase, key.base.ptr(), &raw mut v);
+        if !deleted_value.is_null() && deleted_something {
+            *deleted_value = *(&raw mut v as *mut *mut rt::c_void);
+        }
+        deleted_something
+    }
+
+    #[inline]
+    pub unsafe fn new_pointer_array(this: *mut Self, length: usize, value: usize) -> *mut usize {
+        let result = ZoneAllocationPolicy::allocate_array::<usize>(&raw mut (*this).allocator, length);
+        uninitialized_fill_n::<usize, usize>(result, length, &raw const value);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn delete_pointer_array(this: *mut Self, array: *mut usize, length: usize) {}
+}
 
 /// Implements an identity map from object addresses to a given value type {V}.
 /// The map is robust w.r.t. garbage collection by synchronization with the
@@ -28,148 +103,47 @@ use crate::src::zone::zone::ZoneAllocationPolicy;
 /// Note: When using IdentityMap in concurrent settings, be aware that reads
 /// (e.g. `Find`) may trigger lazy rehashing and thus must be treated as write
 /// operations wrt synchronization.
-impl rt::Destroy for internal_IdentityMap_77165<i32> {
+impl rt::Destroy for IdentityMapZoneAllocationPolicy<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut internal_IdentityMap_77165<i32>) {
-        internal_IdentityMap_77165::<i32>::internal_dtor_2be73(this)
+    unsafe fn destroy(this: *mut IdentityMapZoneAllocationPolicy<i32>) {
+        IdentityMapZoneAllocationPolicy::<i32>::destroy(this)
     }
 }
 
-pub static IdentityMap_i32_ZoneAllocationPolicy_VTABLE: rt::Const<(
-    rt::VTable<IdentityMap_i32_ZoneAllocationPolicy_vtable>,
-)> = rt::Const::new((rt::VTable {
+pub static IDENTITY_MAP_I32_VTABLE: rt::Const<(rt::VTable<IdentityMapVtableI32>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: IdentityMap_i32_ZoneAllocationPolicy_vtable {
-        destroy: internal_IdentityMap_77165::<i32>::internal_dtor_2be73,
+    slots: IdentityMapVtableI32 {
+        destroy: IdentityMapZoneAllocationPolicy::<i32>::destroy,
         delete: |p0| unsafe {
-            internal_IdentityMap_77165::<i32>::internal_dtor_2be73(p0);
+            IdentityMapZoneAllocationPolicy::<i32>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Iterate: |p0, p1| unsafe { IdentityMapBase::Iterate(p0 as *mut IdentityMapBase, p1) },
-        GCEpilogueInSafepoint: |p0, p1| unsafe {
-            IdentityMapBase::GCEpilogueInSafepoint(p0 as *mut IdentityMapBase, p1)
+        iterate: |p0, p1| unsafe { IdentityMapBase::iterate(p0 as *mut IdentityMapBase, p1) },
+        gc_epilogue_in_safepoint: |p0, p1| unsafe {
+            IdentityMapBase::gc_epilogue_in_safepoint(p0 as *mut IdentityMapBase, p1)
         },
-        NewPointerArray: internal_IdentityMap_77165::<i32>::internal_NewPointerArray_usize_usize_d2b3c,
-        DeletePointerArray: internal_IdentityMap_77165::<i32>::internal_DeletePointerArray_usize_ptr_usize_bfb48,
+        new_pointer_array: IdentityMapZoneAllocationPolicy::<i32>::new_pointer_array,
+        delete_pointer_array: IdentityMapZoneAllocationPolicy::<i32>::delete_pointer_array,
         _of: std::marker::PhantomData,
     },
 },));
 
-pub static IdentityMap_void_ptr_ZoneAllocationPolicy_VTABLE: rt::Const<(
-    rt::VTable<IdentityMap_void_ptr_ZoneAllocationPolicy_vtable>,
-)> = rt::Const::new((rt::VTable {
+pub static IDENTITY_MAP_VOID_VTABLE: rt::Const<(rt::VTable<IdentityMapVtableVoid>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: IdentityMap_void_ptr_ZoneAllocationPolicy_vtable {
-        destroy: internal_IdentityMap_77165::<*mut rt::c_void>::internal_dtor_ef133,
+    slots: IdentityMapVtableVoid {
+        destroy: IdentityMapZoneAllocationPolicy::<*mut rt::c_void>::destroy,
         delete: |p0| unsafe {
-            internal_IdentityMap_77165::<*mut rt::c_void>::internal_dtor_ef133(p0);
+            IdentityMapZoneAllocationPolicy::<*mut rt::c_void>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Iterate: |p0, p1| unsafe { IdentityMapBase::Iterate(p0 as *mut IdentityMapBase, p1) },
-        GCEpilogueInSafepoint: |p0, p1| unsafe {
-            IdentityMapBase::GCEpilogueInSafepoint(p0 as *mut IdentityMapBase, p1)
+        iterate: |p0, p1| unsafe { IdentityMapBase::iterate(p0 as *mut IdentityMapBase, p1) },
+        gc_epilogue_in_safepoint: |p0, p1| unsafe {
+            IdentityMapBase::gc_epilogue_in_safepoint(p0 as *mut IdentityMapBase, p1)
         },
-        NewPointerArray: internal_IdentityMap_77165::<*mut rt::c_void>::internal_NewPointerArray_usize_usize_7cd3b,
-        DeletePointerArray:
-            internal_IdentityMap_77165::<*mut rt::c_void>::internal_DeletePointerArray_usize_ptr_usize_f26c8,
+        new_pointer_array: IdentityMapZoneAllocationPolicy::<*mut rt::c_void>::new_pointer_array,
+        delete_pointer_array: IdentityMapZoneAllocationPolicy::<*mut rt::c_void>::delete_pointer_array,
         _of: std::marker::PhantomData,
     },
 },));
-
-impl internal_IdentityMap_77165<i32> {
-    #[inline]
-    pub unsafe fn internal_new_Heap_ptr_ZoneAllocationPolicy_a6b14(
-        heap: *mut Heap,
-        allocator: ZoneAllocationPolicy,
-    ) -> Self {
-        let mut this = Self { base: IdentityMapBase::new(heap), allocator_: allocator, _of: std::marker::PhantomData };
-        this.base.base.vptr = &raw const IdentityMap_i32_ZoneAllocationPolicy_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_2be73(this: *mut Self) {
-        (*this).base.base.vptr = &raw const IdentityMap_i32_ZoneAllocationPolicy_VTABLE.0.0.slots as *const rt::Table;
-        Self::Clear(this);
-        IdentityMapBase::dtor(this as *mut IdentityMapBase);
-    }
-
-    /// TODO(ishell): consider removing virtual methods in favor of combining
-    /// IdentityMapBase and IdentityMap into one class. This would also save
-    /// space when sizeof(V) is less than sizeof(uintptr_t).
-    #[inline]
-    pub unsafe fn internal_NewPointerArray_usize_usize_d2b3c(
-        this: *mut Self,
-        length: usize,
-        value: usize,
-    ) -> *mut usize {
-        let result = ZoneAllocationPolicy::AllocateArray::<usize>(&raw mut (*this).allocator_, length);
-        uninitialized_fill_n_usize::<usize>(result, length, &raw const value);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn internal_DeletePointerArray_usize_ptr_usize_bfb48(this: *mut Self, array: *mut usize, length: usize) {
-    }
-}
-
-impl internal_IdentityMap_77165<*mut rt::c_void> {
-    #[inline]
-    pub unsafe fn internal_new_Heap_ptr_ZoneAllocationPolicy_3ab29(
-        heap: *mut Heap,
-        allocator: ZoneAllocationPolicy,
-    ) -> Self {
-        let mut this = Self { base: IdentityMapBase::new(heap), allocator_: allocator, _of: std::marker::PhantomData };
-        this.base.base.vptr = &raw const IdentityMap_void_ptr_ZoneAllocationPolicy_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_ef133(this: *mut Self) {
-        (*this).base.base.vptr =
-            &raw const IdentityMap_void_ptr_ZoneAllocationPolicy_VTABLE.0.0.slots as *const rt::Table;
-        Self::Clear(this);
-        IdentityMapBase::dtor(this as *mut IdentityMapBase);
-    }
-
-    #[inline]
-    pub unsafe fn Delete_DirectHandle_Object(
-        this: *mut Self,
-        key: DirectHandle<Object>,
-        deleted_value: *mut *mut rt::c_void,
-    ) -> bool {
-        Self::Delete(this, key.internal_op_deref_const_1a7e3(), deleted_value)
-    }
-
-    #[inline]
-    pub unsafe fn Delete(this: *mut Self, key: Tagged_Object, deleted_value: *mut *mut rt::c_void) -> bool {
-        let mut v: usize = 0;
-        let deleted_something = IdentityMapBase::DeleteEntry(this as *mut IdentityMapBase, key.base.ptr(), &raw mut v);
-        if !deleted_value.is_null() && deleted_something {
-            *deleted_value = *(&raw mut v as *mut *mut rt::c_void);
-        }
-        deleted_something
-    }
-
-    #[inline]
-    pub unsafe fn internal_NewPointerArray_usize_usize_7cd3b(
-        this: *mut Self,
-        length: usize,
-        value: usize,
-    ) -> *mut usize {
-        let result = ZoneAllocationPolicy::AllocateArray::<usize>(&raw mut (*this).allocator_, length);
-        uninitialized_fill_n_usize::<usize>(result, length, &raw const value);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn internal_DeletePointerArray_usize_ptr_usize_f26c8(this: *mut Self, array: *mut usize, length: usize) {
-    }
-}
-
-impl IdentityMap_void_ptr_ZoneAllocationPolicy_Iterator_ {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut *mut rt::c_void { (*this).entry() }
-}

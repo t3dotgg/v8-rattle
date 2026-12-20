@@ -19,9 +19,9 @@
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/stdio.h
 
 use crate::imports::fclose;
-use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
+use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 
-pub unsafe fn fclose_plain(p0: *mut _IO_FILE) -> i32 { fclose(p0) }
+pub unsafe fn fclose_plain(p0: *mut IOFILE) -> i32 { fclose(p0) }
 
 pub unsafe fn printf_plain(p0: *const i8, p1: rt::Varargs) -> i32 { rt::printf(p0, p1) }
 

@@ -9,43 +9,45 @@
 //
 // From third_party/libc++/src/include/regex
 
-use crate::lib::__iterator::distance::__Cr_distance_T_T_73_c1179;
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::regex::{__no_update_pos_, match_flag_type, match_results, op_and, regex, sub_match};
+use crate::lib::iterator::{__wrap_iter, distance_4};
+use crate::lib::regex::{NO_UPDATE_POS, basic_regex, bitand_match_flag_type, match_flag_type, match_results, sub_match};
 use crate::lib::string::basic_string;
 
 impl sub_match<__wrap_iter<*const i8>> {
     #[inline]
     pub unsafe fn length(this: *const Self) -> isize {
-        if (*this).matched { __Cr_distance_T_T_73_c1179::<i8>((*this).base.first, (*this).base.second) } else { 0 }
+        if (*this).matched {
+            distance_4::<__wrap_iter<*const i8>, *const i8>((*this).base.first, (*this).base.second)
+        } else {
+            0
+        }
     }
 
     #[inline]
-    pub unsafe fn to_string(ret: *mut basic_string<i8>, this: *const Self) { Self::str_(ret, this); }
+    pub unsafe fn to_string(ret: *mut basic_string<i8>, this: *const Self) { Self::str(ret, this); }
 }
 
 #[inline]
-pub unsafe fn regex_search_char_traits_i8_a955(
+pub unsafe fn regex_search(
     __s: *const basic_string<i8>,
     __m: *mut match_results<__wrap_iter<*const i8>>,
-    __e: *const regex,
+    __e: *const basic_regex,
     __flags: match_flag_type,
 ) -> bool {
-    let mut mc = match_results::<*const i8>::__Cr_new_2ab3a();
-    let _mc = rt::guard(&raw mut mc);
-    let r = regex::__search_allocator_csub_match(
+    rt::scoped!(match_results<*const i8>, mc = match_results::<*const i8>::new());
+    let r = basic_regex::__search(
         __e,
-        <basic_string<i8>>::__Cr_data_const_40dc9(__s),
-        <basic_string<i8>>::__Cr_data_const_40dc9(__s).add(<basic_string<i8>>::__Cr_size_const_a6eef(__s)),
+        <basic_string<i8>>::data(__s),
+        <basic_string<i8>>::data(__s).add(<basic_string<i8>>::size(__s)),
         &raw mut mc,
         __flags,
     );
-    match_results::<__wrap_iter<*const i8>>::__assign_const_i8_ptr_b80f(
+    match_results::<__wrap_iter<*const i8>>::__assign(
         __m,
-        <basic_string<i8>>::__Cr_begin_const_a7072(__s),
-        <basic_string<i8>>::__Cr_end_const_83253(__s),
+        <basic_string<i8>>::begin_const(__s),
+        <basic_string<i8>>::end_const(__s),
         &raw const mc,
-        op_and(__flags, __no_update_pos_) != 0,
+        bitand_match_flag_type(__flags, NO_UPDATE_POS) != 0,
     );
     r
 }

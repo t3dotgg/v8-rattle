@@ -155,26 +155,71 @@ use crate::opaque::DecimalQuantity;
 #[derive(Clone, Copy)]
 pub struct NumberFormat {
     pub base: Format,
-    pub fGroupingUsed: i8,
-    pub fMaxIntegerDigits: i32,
-    pub fMinIntegerDigits: i32,
-    pub fMaxFractionDigits: i32,
-    pub fMinFractionDigits: i32,
-    pub fParseIntegerOnly: i8,
+    pub f_grouping_used: i8,
+    pub f_max_integer_digits: i32,
+    pub f_min_integer_digits: i32,
+    pub f_max_fraction_digits: i32,
+    pub f_min_fraction_digits: i32,
+    pub f_parse_integer_only: i8,
     /// true => lenient parse is enabled
-    pub fLenient: i8,
+    pub f_lenient: i8,
     /// ISO currency code
-    pub fCurrency: [u16; 4],
-    pub fCapitalizationContext: UDisplayContext,
+    pub f_currency: [u16; 4],
+    pub f_capitalization_context: UDisplayContext,
+}
+
+/// *
+/// Rounding mode.
+///
+/// <p>
+/// For more detail on rounding modes, see:
+/// https://unicode-org.github.io/icu/userguide/format_parse/numbers/rounding-modes
+///
+/// @stable ICU 2.4
+pub type ERoundingMode = u32;
+impl NumberFormat {
+    /// *< Round towards positive infinity
+    pub const ROUND_CEILING: ERoundingMode = 0;
+    /// *< Round towards negative infinity
+    pub const ROUND_FLOOR: ERoundingMode = 1;
+    /// *< Round towards zero
+    pub const ROUND_DOWN: ERoundingMode = 2;
+    /// *< Round away from zero
+    pub const ROUND_UP: ERoundingMode = 3;
+    /// *< Round towards the nearest integer, or
+    /// towards the nearest even integer if equidistant
+    pub const ROUND_HALF_EVEN: ERoundingMode = 4;
+    /// *< Round towards the nearest integer, or
+    /// towards zero if equidistant
+    pub const ROUND_HALF_DOWN: ERoundingMode = 5;
+    /// *< Round towards the nearest integer, or
+    /// away from zero if equidistant
+    pub const ROUND_HALF_UP: ERoundingMode = 6;
+    /// *
+    /// Return U_FORMAT_INEXACT_ERROR if number does not format exactly.
+    /// @stable ICU 4.8
+    pub const ROUND_UNNECESSARY: ERoundingMode = 7;
+    /// *
+    /// Rounds ties toward the odd number.
+    /// @stable ICU 73
+    pub const ROUND_HALF_ODD: ERoundingMode = 8;
+    /// *
+    /// Rounds ties toward +∞.
+    /// @stable ICU 73
+    pub const ROUND_HALF_CEILING: ERoundingMode = 9;
+    /// *
+    /// Rounds ties toward -∞.
+    /// @stable ICU 73
+    pub const ROUND_HALF_FLOOR: ERoundingMode = 10;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct NumberFormat_vtable {
+pub struct NumberFormatVtable {
     pub destroy: unsafe extern "C" fn(*mut NumberFormat),
     pub delete: unsafe extern "C" fn(*mut NumberFormat),
-    pub getDynamicClassID: unsafe extern "C" fn(*const NumberFormat) -> *mut rt::c_void,
-    pub op_eq: unsafe extern "C" fn(*const NumberFormat, *const Format) -> bool,
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const NumberFormat) -> *mut rt::c_void,
+    pub eq: unsafe extern "C" fn(*const NumberFormat, *const Format) -> bool,
     pub clone: unsafe extern "C" fn(*const NumberFormat) -> *mut NumberFormat,
     pub format: unsafe extern "C" fn(
         *const NumberFormat,
@@ -190,7 +235,7 @@ pub struct NumberFormat_vtable {
         *mut FieldPositionIterator,
         *mut UErrorCode,
     ) -> *mut UnicodeString,
-    pub parseObject:
+    pub parse_object:
         unsafe extern "C" fn(*const NumberFormat, *const UnicodeString, *mut Formattable, *mut ParsePosition),
     pub format_3:
         unsafe extern "C" fn(*const NumberFormat, f64, *mut UnicodeString, *mut FieldPosition) -> *mut UnicodeString,
@@ -263,65 +308,20 @@ pub struct NumberFormat_vtable {
     ) -> *mut UnicodeString,
     pub parse: unsafe extern "C" fn(*const NumberFormat, *const UnicodeString, *mut Formattable, *mut ParsePosition),
     pub parse_2: unsafe extern "C" fn(*const NumberFormat, *const UnicodeString, *mut Formattable, *mut UErrorCode),
-    pub parseCurrency:
+    pub parse_currency:
         unsafe extern "C" fn(*const NumberFormat, *const UnicodeString, *mut ParsePosition) -> *mut CurrencyAmount,
-    pub setParseIntegerOnly: unsafe extern "C" fn(*mut NumberFormat, i8),
-    pub setLenient: unsafe extern "C" fn(*mut NumberFormat, i8),
-    pub isLenient: unsafe extern "C" fn(*const NumberFormat) -> i8,
-    pub setGroupingUsed: unsafe extern "C" fn(*mut NumberFormat, i8),
-    pub setMaximumIntegerDigits: unsafe extern "C" fn(*mut NumberFormat, i32),
-    pub setMinimumIntegerDigits: unsafe extern "C" fn(*mut NumberFormat, i32),
-    pub setMaximumFractionDigits: unsafe extern "C" fn(*mut NumberFormat, i32),
-    pub setMinimumFractionDigits: unsafe extern "C" fn(*mut NumberFormat, i32),
-    pub setCurrency: unsafe extern "C" fn(*mut NumberFormat, *const u16, *mut UErrorCode),
-    pub setContext: unsafe extern "C" fn(*mut NumberFormat, UDisplayContext, *mut UErrorCode),
-    pub getContext: unsafe extern "C" fn(*const NumberFormat, UDisplayContextType, *mut UErrorCode) -> UDisplayContext,
-    pub getRoundingMode: unsafe extern "C" fn(*const NumberFormat) -> NumberFormat_ERoundingMode,
-    pub setRoundingMode: unsafe extern "C" fn(*mut NumberFormat, NumberFormat_ERoundingMode),
-    pub getEffectiveCurrency: unsafe extern "C" fn(*const NumberFormat, *mut u16, *mut UErrorCode),
-}
-
-/// *
-/// Rounding mode.
-///
-/// <p>
-/// For more detail on rounding modes, see:
-/// https://unicode-org.github.io/icu/userguide/format_parse/numbers/rounding-modes
-///
-/// @stable ICU 2.4
-pub type NumberFormat_ERoundingMode = u32;
-impl NumberFormat {
-    /// *< Round towards positive infinity
-    pub const kRoundCeiling: NumberFormat_ERoundingMode = 0;
-    /// *< Round towards negative infinity
-    pub const kRoundFloor: NumberFormat_ERoundingMode = 1;
-    /// *< Round towards zero
-    pub const kRoundDown: NumberFormat_ERoundingMode = 2;
-    /// *< Round away from zero
-    pub const kRoundUp: NumberFormat_ERoundingMode = 3;
-    /// *< Round towards the nearest integer, or
-    /// towards the nearest even integer if equidistant
-    pub const kRoundHalfEven: NumberFormat_ERoundingMode = 4;
-    /// *< Round towards the nearest integer, or
-    /// towards zero if equidistant
-    pub const kRoundHalfDown: NumberFormat_ERoundingMode = 5;
-    /// *< Round towards the nearest integer, or
-    /// away from zero if equidistant
-    pub const kRoundHalfUp: NumberFormat_ERoundingMode = 6;
-    /// *
-    /// Return U_FORMAT_INEXACT_ERROR if number does not format exactly.
-    /// @stable ICU 4.8
-    pub const kRoundUnnecessary: NumberFormat_ERoundingMode = 7;
-    /// *
-    /// Rounds ties toward the odd number.
-    /// @stable ICU 73
-    pub const kRoundHalfOdd: NumberFormat_ERoundingMode = 8;
-    /// *
-    /// Rounds ties toward +∞.
-    /// @stable ICU 73
-    pub const kRoundHalfCeiling: NumberFormat_ERoundingMode = 9;
-    /// *
-    /// Rounds ties toward -∞.
-    /// @stable ICU 73
-    pub const kRoundHalfFloor: NumberFormat_ERoundingMode = 10;
+    pub set_parse_integer_only: unsafe extern "C" fn(*mut NumberFormat, i8),
+    pub set_lenient: unsafe extern "C" fn(*mut NumberFormat, i8),
+    pub is_lenient: unsafe extern "C" fn(*const NumberFormat) -> i8,
+    pub set_grouping_used: unsafe extern "C" fn(*mut NumberFormat, i8),
+    pub set_maximum_integer_digits: unsafe extern "C" fn(*mut NumberFormat, i32),
+    pub set_minimum_integer_digits: unsafe extern "C" fn(*mut NumberFormat, i32),
+    pub set_maximum_fraction_digits: unsafe extern "C" fn(*mut NumberFormat, i32),
+    pub set_minimum_fraction_digits: unsafe extern "C" fn(*mut NumberFormat, i32),
+    pub set_currency: unsafe extern "C" fn(*mut NumberFormat, *const u16, *mut UErrorCode),
+    pub set_context: unsafe extern "C" fn(*mut NumberFormat, UDisplayContext, *mut UErrorCode),
+    pub get_context: unsafe extern "C" fn(*const NumberFormat, UDisplayContextType, *mut UErrorCode) -> UDisplayContext,
+    pub get_rounding_mode: unsafe extern "C" fn(*const NumberFormat) -> ERoundingMode,
+    pub set_rounding_mode: unsafe extern "C" fn(*mut NumberFormat, ERoundingMode),
+    pub get_effective_currency: unsafe extern "C" fn(*const NumberFormat, *mut u16, *mut UErrorCode),
 }

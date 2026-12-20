@@ -5,82 +5,122 @@
 // From src/objects/property-array-inl.h, src/objects/property-array.h
 
 use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::bit_field::{BitField_i32_0_10, BitField_i32_10_20, base_kShift_185f4, base_kShift_f0bc7};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_10, BitFieldI32_0_10, BitFieldI32_10_20};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::globals::{AcquireLoadTag, ReleaseStoreTag, kAcquireLoad, kReleaseStore, kTaggedSize};
+use crate::src::common::globals::{
+    ACQUIRE_LOAD, AcquireLoadTag, HeapObjectReferenceType, RELEASE_STORE, ReleaseStoreTag, TAGGED_SIZE,
+};
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap::Heap;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::tagged_impl::TaggedImpl;
 use rt::offset_of;
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PropertyArray {
+    pub base: HeapObject,
+    pub length_and_hash: TaggedMember<Smi>,
+    pub flexible_array_member_data: [TaggedMember<Object>; 0],
+}
+
 impl PropertyArray {
+    pub const NO_HASH_SENTINEL: i32 = 0;
+
+    #[inline]
+    pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
+
+    #[inline]
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<Object>; 0] {
+        &raw const (*this).flexible_array_member_data
+    }
+
+    #[inline]
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
+        &raw mut (*this).flexible_array_member_data
+    }
+
+    /// Garbage collection support. Defined out of line so they can use
+    /// OFFSET_OF_DATA_START, which references the FLEXIBLE_ARRAY_MEMBER
+    /// declared below the class body.
+    #[inline]
+    pub unsafe fn size_for(length: i32) -> i32 {
+        Self::offset_of_data_start().wrapping_add(length.wrapping_mul(TAGGED_SIZE))
+    }
+
+    #[inline]
+    pub unsafe fn offset_of_element_at(index: i32) -> i32 { Self::size_for(index) }
+
+    #[inline]
+    pub unsafe fn offset_in_words_to_index(offset_in_words: i32) -> i32 {
+        offset_in_words.wrapping_sub(Self::offset_of_data_start() / TAGGED_SIZE)
+    }
+
     // Include the non-inl header before the rest of the headers.
 
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn length_and_hash(this: *const Self) -> i32 {
-        (*this).length_and_hash_.internal_load_const_f32e3().value()
-    }
+    pub unsafe fn length_and_hash(this: *const Self) -> i32 { (*this).length_and_hash.load_smi().value() }
 
     #[inline]
-    pub unsafe fn length_and_hash_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> i32 {
-        <TaggedMember<Smi>>::internal_Acquire_Load_const_11e33(&raw const (*this).length_and_hash_).value()
+    pub unsafe fn length_and_hash_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> i32 {
+        <TaggedMember<Smi>>::acquire_load_smi(&raw const (*this).length_and_hash).value()
     }
 
     #[inline]
     pub unsafe fn set_length_and_hash(this: *mut Self, value: i32) {
-        <TaggedMember<Smi>>::store_Tagged_Smi(
-            &raw mut (*this).length_and_hash_,
+        <TaggedMember<Smi>>::store_smi(
+            &raw mut (*this).length_and_hash,
             this as *mut HeapObject,
-            Smi::FromInt(value),
-            UPDATE_WRITE_BARRIER,
+            Smi::from_int(value),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
     #[inline]
-    pub unsafe fn set_length_and_hash_ReleaseStoreTag(this: *mut Self, value: i32, p2: ReleaseStoreTag) {
-        <TaggedMember<Smi>>::Release_Store_Tagged_Smi(
-            &raw mut (*this).length_and_hash_,
+    pub unsafe fn set_length_and_hash_with_release_store_tag(this: *mut Self, value: i32, p2: ReleaseStoreTag) {
+        <TaggedMember<Smi>>::release_store_smi(
+            &raw mut (*this).length_and_hash,
             this as *mut HeapObject,
-            Smi::FromInt(value),
-            UPDATE_WRITE_BARRIER,
+            Smi::from_int(value),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
     #[inline]
-    pub unsafe fn get(this: *const Self, index: i32) -> Tagged_Object {
-        <TaggedMember<Object>>::internal_Relaxed_Load_const_40312(
+    pub unsafe fn get(this: *const Self, index: i32) -> TaggedObject {
+        <TaggedMember<Object>>::relaxed_load::<TaggedObject>(
             (Self::objects_const(this) as *const TaggedMember<Object>).offset(index as isize),
         )
     }
 
     #[inline]
-    pub unsafe fn set(this: *mut Self, index: i32, value: Tagged_Object) {
-        <TaggedMember<Object>>::Relaxed_Store_Tagged_Object(
+    pub unsafe fn set(this: *mut Self, index: i32, value: TaggedObject) {
+        <TaggedMember<Object>>::relaxed_store::<TaggedObject>(
             (Self::objects(this) as *mut TaggedMember<Object>).offset(index as isize),
             this as *mut HeapObject,
             value,
-            UPDATE_WRITE_BARRIER,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
     /// Gives access to raw memory which stores the array's data.
     #[inline]
-    pub unsafe fn data_start(this: *mut Self) -> CompressedObjectSlot { Self::RawFieldOfElementAt(this, 0) }
+    pub unsafe fn data_start(this: *mut Self) -> CompressedObjectSlot { Self::raw_field_of_element_at(this, 0) }
 
     /// TODO(jgruber): Remove this method entirely; callers should access
     /// elements directly via objects()[index] when possible.
     #[inline]
-    pub unsafe fn RawFieldOfElementAt(this: *mut Self, index: i32) -> CompressedObjectSlot {
-        CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (Self::objects(this) as *mut TaggedMember<Object>).offset(index as isize) as *const TaggedImpl<0, u32>,
+    pub unsafe fn raw_field_of_element_at(this: *mut Self, index: i32) -> CompressedObjectSlot {
+        CompressedObjectSlot::from_tagged_impl(
+            (Self::objects(this) as *mut TaggedMember<Object>).offset(index as isize)
+                as *const TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
         )
     }
 
@@ -89,11 +129,10 @@ impl PropertyArray {
     /// the callsites without missing any implicit casts.
     #[inline]
     pub unsafe fn length(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
-        let len = BitField_i32_0_10::base_decode_u32_94e85::<
-            { BitField_i32_0_10::base_kMask_8d526 },
-            { base_kShift_185f4 },
-        >(Self::length_and_hash(this) as u32);
-        StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_68e01(len as u32)
+        let len = BitFieldI32_0_10::decode_u32::<{ BitFieldI32_0_10::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
+            Self::length_and_hash(this) as u32,
+        );
+        StrongAlias::from_move(len as u32)
     }
 
     /// This is only used on a newly allocated PropertyArray which
@@ -102,39 +141,41 @@ impl PropertyArray {
     pub unsafe fn initialize_length(this: *mut Self, len: u32) { Self::set_length_and_hash(this, len as i32); }
 
     #[inline]
-    pub unsafe fn length_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> StrongAlias<HeapObjectSizeTag, u32> {
-        let len = BitField_i32_0_10::base_decode_u32_94e85::<
-            { BitField_i32_0_10::base_kMask_8d526 },
-            { base_kShift_185f4 },
-        >(Self::length_and_hash_AcquireLoadTag(this, kAcquireLoad) as u32);
-        StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_68e01(len as u32)
+    pub unsafe fn length_with_acquire_load_tag(
+        this: *const Self,
+        p1: AcquireLoadTag,
+    ) -> StrongAlias<HeapObjectSizeTag, u32> {
+        let len = BitFieldI32_0_10::decode_u32::<{ BitFieldI32_0_10::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
+            Self::length_and_hash_with_acquire_load_tag(this, ACQUIRE_LOAD) as u32,
+        );
+        StrongAlias::from_move(len as u32)
     }
 
     #[inline]
-    pub unsafe fn Hash(this: *const Self) -> i32 {
-        BitField_i32_10_20::base_decode_u32_94e85::<{ BitField_i32_10_20::base_kMask_7f76e }, { base_kShift_f0bc7 }>(
-            Self::length_and_hash(this) as u32,
-        )
+    pub unsafe fn hash(this: *const Self) -> i32 {
+        BitFieldI32_10_20::decode_u32::<{ BitFieldI32_10_20::MASK_I32 }, { BIT_FIELD_SHIFT_10 }>(Self::length_and_hash(
+            this,
+        ) as u32)
     }
 
     #[inline]
-    pub unsafe fn SetHash(this: *mut Self, hash: i32) {
+    pub unsafe fn set_hash(this: *mut Self, hash: i32) {
         let mut value = Self::length_and_hash(this);
-        value = BitField_i32_10_20::update_u32_i32::<
-            { BitField_i32_10_20::base_kMask_7f76e },
-            { BitField_i32_10_20::base_kMax_ad7df },
-            { base_kShift_f0bc7 },
+        value = BitFieldI32_10_20::update_u32_i32::<
+            { BitFieldI32_10_20::MASK_I32 },
+            { BitFieldI32_10_20::MAX },
+            { BIT_FIELD_SHIFT_10 },
         >(value as u32, hash) as i32;
-        Self::set_length_and_hash_ReleaseStoreTag(this, value, kReleaseStore);
+        Self::set_length_and_hash_with_release_store_tag(this, value, RELEASE_STORE);
     }
 
-    /// Signature must be in sync with FixedArray::CopyElements().
+    /// Signature must be in sync with FixedArray::copy_elements().
     #[inline]
-    pub unsafe fn CopyElements(
+    pub unsafe fn copy_elements(
         isolate: *mut Isolate,
-        dst: internal_Tagged_c3d49<Self>,
+        dst: Tagged<Self>,
         dst_index: i32,
-        src: internal_Tagged_c3d49<Self>,
+        src: Tagged<Self>,
         src_index: i32,
         len: i32,
         mode: WriteBarrierMode,
@@ -142,49 +183,15 @@ impl PropertyArray {
         if len == 0 {
             return;
         }
-        let dst_slot = Self::data_start(dst.op_arrow()).base.internal_op_add_u32_const_c2153(dst_index as u32);
-        let src_slot = Self::data_start(src.op_arrow()).base.internal_op_add_u32_const_c2153(src_index as u32);
-        Heap::CopyRange_CompressedObjectSlot(Isolate::heap(isolate), dst.base, dst_slot, src_slot, len as u32, mode);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PropertyArray {
-    pub base: HeapObject,
-    pub length_and_hash_: TaggedMember<Smi>,
-    pub flexible_array_member_data_: [TaggedMember<Object>; 0],
-}
-
-impl PropertyArray {
-    pub const kNoHashSentinel: i32 = 0;
-
-    #[inline]
-    pub unsafe fn OffsetOfDataStart_PropertyArray() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
-
-    #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<Object>; 0] {
-        &raw const (*this).flexible_array_member_data_
-    }
-
-    #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
-        &raw mut (*this).flexible_array_member_data_
-    }
-
-    /// Garbage collection support. Defined out of line so they can use
-    /// OFFSET_OF_DATA_START, which references the FLEXIBLE_ARRAY_MEMBER
-    /// declared below the class body.
-    #[inline]
-    pub unsafe fn SizeFor(length: i32) -> i32 {
-        Self::OffsetOfDataStart_PropertyArray().wrapping_add(length.wrapping_mul(kTaggedSize))
-    }
-
-    #[inline]
-    pub unsafe fn OffsetOfElementAt(index: i32) -> i32 { Self::SizeFor(index) }
-
-    #[inline]
-    pub unsafe fn OffsetInWordsToIndex(offset_in_words: i32) -> i32 {
-        offset_in_words.wrapping_sub(Self::OffsetOfDataStart_PropertyArray() / kTaggedSize)
+        let dst_slot = Self::data_start(dst.arrow()).base.add(dst_index as u32);
+        let src_slot = Self::data_start(src.arrow()).base.add(src_index as u32);
+        Heap::copy_range::<CompressedObjectSlot>(
+            Isolate::heap(isolate),
+            dst.base,
+            dst_slot,
+            src_slot,
+            len as u32,
+            mode,
+        );
     }
 }

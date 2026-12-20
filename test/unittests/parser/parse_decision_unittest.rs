@@ -6,32 +6,38 @@
 
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_message::ScriptOrigin;
-use crate::include::v8_primitive::{String_, new_string_type};
+use crate::include::v8_primitive::{NewStringType, String};
 use crate::include::v8_script::Script;
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_591b, unique_ptr_a7ad, unique_ptr_b36f};
-use crate::lib::__utility::pair::__Cr_make_pair_T_T_525_9be21;
+use crate::lib::memory::{
+    UniquePtrI8Array, UniquePtrParseDecisionTestCommaFunctionSequenceTest,
+    UniquePtrParseDecisionTestEagerlyCompileImmediateUseFunctionsTest,
+    UniquePtrParseDecisionTestGetTopLevelFunctionInfoTest, allocator, make_unique,
+};
 use crate::lib::string::basic_string;
-use crate::lib::unordered_map::unordered_map_string_bool;
+use crate::lib::unordered_map::UnorderedMapBoolString;
+use crate::lib::utility::make_pair;
 use crate::src::api::api::Utils;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::HandleScope;
-use crate::src::objects::casting::{
-    internal_Cast_T_SourceLocation_520_d1ea1, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
-};
+use crate::src::objects::{script, string};
+use crate::src::objects::casting::cast;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfo_ScriptIterator};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ParseDecisionTest;
-use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin};
+use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfoScriptIterator};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_parse_decision_test;
+use crate::test_::unittests::test_utils::{
+    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+    WithIsolateScopeMixinVtable,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 // Test specific cases of the lazy/eager-parse decision.
 //
@@ -41,193 +47,151 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParseDecisionTest {
-    pub base: WithContextMixin<TestWithIsolate>,
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ParseDecisionTest_vtable {
-    pub destroy: unsafe fn(*mut ParseDecisionTest),
-    pub delete: unsafe fn(*mut ParseDecisionTest),
-    pub SetUp: unsafe fn(*mut ParseDecisionTest),
-    pub TearDown: unsafe fn(*mut ParseDecisionTest),
-    pub TestBody: unsafe fn(*mut ParseDecisionTest),
-    pub Setup: unsafe fn(*mut ParseDecisionTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ParseDecisionTest_VTABLE: rt::Const<(rt::VTable<ParseDecisionTest_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ParseDecisionTest_vtable {
-            destroy: ParseDecisionTest::dtor,
-            delete: |p0| unsafe {
-                ParseDecisionTest::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
 
 impl ParseDecisionTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) = &raw const ParseDecisionTest_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) = &raw const PARSE_DECISION_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 
     #[inline]
-    pub unsafe fn Compile(this: *mut Self, source: *const i8) -> Local<Script> {
-        MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
-            ),
-            MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                source,
-                new_string_type::kNormal,
-                -1,
-            )),
-            std::ptr::null_mut::<ScriptOrigin>(),
-        ))
+    pub unsafe fn compile(this: *mut Self, source: *const i8) -> Local<Script> {
+        MaybeLocal::<Script>::to_local_checked(&mut Script::compile(WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>::context(this as *const WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>), MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), source, NewStringType::Normal, -1)), std::ptr::null_mut::<ScriptOrigin>()))
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ParseDecisionTestVtable {
+    pub destroy: unsafe fn(*mut ParseDecisionTest),
+    pub delete: unsafe fn(*mut ParseDecisionTest),
+    pub set_up: unsafe fn(*mut ParseDecisionTest),
+    pub tear_down: unsafe fn(*mut ParseDecisionTest),
+    pub test_body: unsafe fn(*mut ParseDecisionTest),
+    pub setup: unsafe fn(*mut ParseDecisionTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static PARSE_DECISION_TEST_VTABLE: rt::Const<(rt::VTable<ParseDecisionTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ParseDecisionTestVtable {
+            destroy: ParseDecisionTest::destroy,
+            delete: |p0| unsafe {
+                ParseDecisionTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
 /// Record the 'compiled' state of all top level functions.
-pub unsafe fn GetTopLevelFunctionInfo(
+pub unsafe fn get_top_level_function_info(
     isolate: *mut Isolate,
     script: Local<Script>,
-    is_compiled: *mut unordered_map_string_bool,
+    is_compiled: *mut UnorderedMapBoolString,
 ) {
     // Get the v8::internal::Script object from the API v8::Script.
     // The API object 'wraps' the compiled top-level function, not the i::Script.
-    let toplevel_fn =
-        Utils::v8_OpenDirectHandle_Script_ptr_bool_c5fad(Local::<Script>::op_deref(&raw const script), false);
-    rt::local!(iterator, SharedFunctionInfo_ScriptIterator);
-    SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(
-        iterator,
-        isolate,
-        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<crate::src::objects::script::Script>(
-            SharedFunctionInfo::script(
-                JSFunction::shared(toplevel_fn.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-            ),
-            SourceLocation::CurrentIfDebug(),
-        ),
+    let toplevel_fn = Utils::open_direct_handle_script(Local::<Script>::deref(&raw const script));
+    rt::local!(
+        iterator = SharedFunctionInfoScriptIterator::construct_with_isolate(
+            isolate,
+            cast::<TaggedHeapObject, Tagged<script::Script>, script::Script, HeapObject>(SharedFunctionInfo::script(
+                JSFunction::shared(toplevel_fn.arrow().arrow().arrow()).arrow()
+            ))
+        )
     );
-    let mut shared = SharedFunctionInfo_ScriptIterator::Next(iterator);
+    let mut shared = SharedFunctionInfoScriptIterator::next(iterator);
     while !shared.base.is_null() {
         {
-            let mut name = crate::src::objects::string::String_::ToCString(
-                internal_Cast_T_SourceLocation_520_d1ea1::<
-                    crate::src::objects::string::String_,
-                    crate::src::objects::string::String_,
-                >(SharedFunctionInfo::Name(shared.op_arrow()), SourceLocation::CurrentIfDebug())
-                .op_arrow(),
-                std::ptr::null_mut::<usize>(),
+            rt::scoped!(
+                UniquePtrI8Array,
+                name = string::String::to_c_string(
+                    cast::<Tagged<string::String>, Tagged<string::String>, string::String, string::String>(
+                        SharedFunctionInfo::name(shared.arrow())
+                    )
+                    .arrow(),
+                    std::ptr::null_mut::<usize>()
+                )
             );
-            let _name = rt::guard(&raw mut name);
-            unordered_map_string_bool::insert_pair_i8_ptr_bool_0(
+            UnorderedMapBoolString::insert_x_string(
                 is_compiled,
-                &mut __Cr_make_pair_T_T_525_9be21::<*mut i8, bool>(
-                    name.get(),
-                    SharedFunctionInfo::is_compiled(shared.op_arrow()),
-                ),
+                &mut make_pair::<*mut i8, bool>(name.get(), SharedFunctionInfo::is_compiled(shared.arrow())),
             );
         }
-        shared = SharedFunctionInfo_ScriptIterator::Next(iterator);
+        shared = SharedFunctionInfoScriptIterator::next(iterator);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParseDecisionTest_GetTopLevelFunctionInfo_Test {
+pub struct ParseDecisionTestGetTopLevelFunctionInfoTest {
     pub base: ParseDecisionTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ParseDecisionTest_GetTopLevelFunctionInfo_Test_vtable {
-    pub destroy: unsafe fn(*mut ParseDecisionTest_GetTopLevelFunctionInfo_Test),
-    pub delete: unsafe fn(*mut ParseDecisionTest_GetTopLevelFunctionInfo_Test),
-    pub SetUp: unsafe fn(*mut ParseDecisionTest_GetTopLevelFunctionInfo_Test),
-    pub TearDown: unsafe fn(*mut ParseDecisionTest_GetTopLevelFunctionInfo_Test),
-    pub TestBody: unsafe fn(*mut ParseDecisionTest_GetTopLevelFunctionInfo_Test),
-    pub Setup:
-        unsafe fn(*mut ParseDecisionTest_GetTopLevelFunctionInfo_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ParseDecisionTest_GetTopLevelFunctionInfo_Test_VTABLE: rt::Const<(
-    rt::VTable<ParseDecisionTest_GetTopLevelFunctionInfo_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ParseDecisionTest_GetTopLevelFunctionInfo_Test_vtable {
-        destroy: ParseDecisionTest_GetTopLevelFunctionInfo_Test::dtor,
-        delete: |p0| unsafe {
-            ParseDecisionTest_GetTopLevelFunctionInfo_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ParseDecisionTest_GetTopLevelFunctionInfo_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl ParseDecisionTest_GetTopLevelFunctionInfo_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ParseDecisionTest::ctor(this as *mut ParseDecisionTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ParseDecisionTest_GetTopLevelFunctionInfo_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        if !(*v8_flags.p()).lazy.to_bool() {
+impl ParseDecisionTestGetTopLevelFunctionInfoTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if !(*V8_FLAGS.p()).lazy.to_bool() {
             return;
         }
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        let mut is_compiled = unordered_map_string_bool::new();
-        let _is_compiled = rt::guard(&raw mut is_compiled);
-        GetTopLevelFunctionInfo(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            ParseDecisionTest::Compile(
-                this as *mut ParseDecisionTest,
-                ParseDecisionTest_GetTopLevelFunctionInfo_Test_TestBody_src.p() as *const i8,
-            ),
-            &raw mut is_compiled,
-        );
-        // Test that our helper function GetTopLevelFunctionInfo does what it claims:
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        rt::scoped!(UnorderedMapBoolString, is_compiled = UnorderedMapBoolString::new());
+        get_top_level_function_info(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), ParseDecisionTest::compile(this as *mut ParseDecisionTest, TEST_BODY_SRC.p() as *const i8), &raw mut is_compiled);
+        // Test that our helper function get_top_level_function_info does what it claims:
     }
 }
 
-pub static ParseDecisionTest_GetTopLevelFunctionInfo_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_ParseDecisionTest_GetTopLevelFunctionInfo_Test_test_info_() {
-    *ParseDecisionTest_GetTopLevelFunctionInfo_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b36f);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ParseDecisionTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrParseDecisionTestGetTopLevelFunctionInfoTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ParseDecisionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"GetTopLevelFunctionInfo".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/parser/parse-decision-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -238,119 +202,112 @@ pub unsafe fn start_ParseDecisionTest_GetTopLevelFunctionInfo_Test_test_info_() 
                 );
                 t_2.live()
             },
-            GetTypeId_ParseDecisionTest(),
-            SuiteApiResolver::<ParseDecisionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_parse_decision_test(),
+            SuiteApiResolver::<ParseDecisionTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/parser/parse-decision-unittest.cc".as_ptr(),
                 57,
             ),
-            SuiteApiResolver::<ParseDecisionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ParseDecisionTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/parser/parse-decision-unittest.cc".as_ptr(),
                 57,
             ),
-            unique_ptr_b36f::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ParseDecisionTest_GetTopLevelFunctionInfo_Test>>(
-                    TestFactoryImpl::<ParseDecisionTest_GetTopLevelFunctionInfo_Test>::internal_new_a2524(),
-                );
+            UniquePtrParseDecisionTestGetTopLevelFunctionInfoTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseDecisionTestGetTopLevelFunctionInfoTest>>(TestFactoryImplVtable::<ParseDecisionTestGetTopLevelFunctionInfoTest>::new_parse_decision_test_get_top_level_function_info_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ParseDecisionTest_GetTopLevelFunctionInfo_Test {
+pub static TEST_BODY_SRC: rt::Const<[i8; 27]> = rt::Const::new(rt::chars(b"function foo() { var a; }\n"));
+
+impl ParseDecisionTestGetTopLevelFunctionInfoTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ParseDecisionTest::dtor(this as *mut ParseDecisionTest); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        ParseDecisionTest::construct(this as *mut ParseDecisionTest);
+        *(this as *mut *const rt::Table) =
+            &raw const PARSE_DECISION_TEST_GET_TOP_LEVEL_FUNCTION_INFO_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
 
-pub static ParseDecisionTest_GetTopLevelFunctionInfo_Test_TestBody_src: rt::Const<[i8; 27]> =
-    rt::Const::new(rt::chars(b"function foo() { var a; }\n"));
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseDecisionTest::destroy(this as *mut ParseDecisionTest); }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test {
-    pub base: ParseDecisionTest,
+pub struct ParseDecisionTestGetTopLevelFunctionInfoTestVtable {
+    pub destroy: unsafe fn(*mut ParseDecisionTestGetTopLevelFunctionInfoTest),
+    pub delete: unsafe fn(*mut ParseDecisionTestGetTopLevelFunctionInfoTest),
+    pub set_up: unsafe fn(*mut ParseDecisionTestGetTopLevelFunctionInfoTest),
+    pub tear_down: unsafe fn(*mut ParseDecisionTestGetTopLevelFunctionInfoTest),
+    pub test_body: unsafe fn(*mut ParseDecisionTestGetTopLevelFunctionInfoTest),
+    pub setup: unsafe fn(*mut ParseDecisionTestGetTopLevelFunctionInfoTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test_vtable {
-    pub destroy: unsafe fn(*mut ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test),
-    pub delete: unsafe fn(*mut ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test),
-    pub SetUp: unsafe fn(*mut ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test),
-    pub TearDown: unsafe fn(*mut ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test),
-    pub TestBody: unsafe fn(*mut ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test),
-    pub Setup: unsafe fn(
-        *mut ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test_VTABLE: rt::Const<(
-    rt::VTable<ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test_vtable>,
+pub static PARSE_DECISION_TEST_GET_TOP_LEVEL_FUNCTION_INFO_TEST_VTABLE: rt::Const<(
+    rt::VTable<ParseDecisionTestGetTopLevelFunctionInfoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test_vtable {
-        destroy: ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test::dtor,
+    slots: ParseDecisionTestGetTopLevelFunctionInfoTestVtable {
+        destroy: ParseDecisionTestGetTopLevelFunctionInfoTest::destroy,
         delete: |p0| unsafe {
-            ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test::dtor(p0);
+            ParseDecisionTestGetTopLevelFunctionInfoTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ParseDecisionTestGetTopLevelFunctionInfoTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ParseDecisionTest::ctor(this as *mut ParseDecisionTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ParseDecisionTestEagerlyCompileImmediateUseFunctionsTest {
+    pub base: ParseDecisionTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        if !(*v8_flags.p()).lazy.to_bool() {
+impl ParseDecisionTestEagerlyCompileImmediateUseFunctionsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if !(*V8_FLAGS.p()).lazy.to_bool() {
             return;
         }
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
         // Test parenthesized, exclaimed, and regular functions. Make sure these
         // occur both intermixed and after each other, to make sure the 'reset'
         // mechanism works.
-        let mut is_compiled = unordered_map_string_bool::new();
-        let _is_compiled = rt::guard(&raw mut is_compiled);
-        GetTopLevelFunctionInfo(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            ParseDecisionTest::Compile(
-                this as *mut ParseDecisionTest,
-                ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test_TestBody_src.p() as *const i8,
-            ),
-            &raw mut is_compiled,
-        );
+        rt::scoped!(UnorderedMapBoolString, is_compiled = UnorderedMapBoolString::new());
+        get_top_level_function_info(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), ParseDecisionTest::compile(this as *mut ParseDecisionTest, PARSE_DECISION_TEST_EAGERLY_COMPILE_IMMEDIATE_USE_FUNCTIONS_TEST_TEST_BODY_SRC.p() as *const i8), &raw mut is_compiled);
     }
 }
 
-pub static ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static PARSE_DECISION_TEST_EAGERLY_COMPILE_IMMEDIATE_USE_FUNCTIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test_test_info_() {
-    *ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_parse_decision_test_eagerly_compile_immediate_use_functions_test_test_info() {
+    *PARSE_DECISION_TEST_EAGERLY_COMPILE_IMMEDIATE_USE_FUNCTIONS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_591b);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ParseDecisionTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrParseDecisionTestEagerlyCompileImmediateUseFunctionsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ParseDecisionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"EagerlyCompileImmediateUseFunctions".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/parser/parse-decision-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -361,117 +318,113 @@ pub unsafe fn start_ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test_t
                 );
                 t_2.live()
             },
-            GetTypeId_ParseDecisionTest(),
-            SuiteApiResolver::<ParseDecisionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_parse_decision_test(),
+            SuiteApiResolver::<ParseDecisionTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/parser/parse-decision-unittest.cc".as_ptr(),
                 71,
             ),
-            SuiteApiResolver::<ParseDecisionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ParseDecisionTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/parser/parse-decision-unittest.cc".as_ptr(),
                 71,
             ),
-            unique_ptr_591b::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test>,
-                >(TestFactoryImpl::<
-                    ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test,
-                >::internal_new_98971());
+            UniquePtrParseDecisionTestEagerlyCompileImmediateUseFunctionsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseDecisionTestEagerlyCompileImmediateUseFunctionsTest>>(TestFactoryImplVtable::<ParseDecisionTestEagerlyCompileImmediateUseFunctionsTest>::new_parse_decision_test_eagerly_compile_immediate_use_functions_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ParseDecisionTest::dtor(this as *mut ParseDecisionTest); }
-}
-
 /// Test parenthesized, exclaimed, and regular functions. Make sure these
 /// occur both intermixed and after each other, to make sure the 'reset'
 /// mechanism works.
-pub static ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test_TestBody_src: rt::Const<[i8; 274]> = rt::Const::new(rt::chars(b"function normal() { var a; }\n(function parenthesized() { var b; })()\n!function exclaimed() { var c; }() \nfunction normal2() { var d; }\n(function parenthesized2() { var e; })()\nfunction normal3() { var f; }\n!function exclaimed2() { var g; }() \nfunction normal4() { var h; }\n"));
+pub static PARSE_DECISION_TEST_EAGERLY_COMPILE_IMMEDIATE_USE_FUNCTIONS_TEST_TEST_BODY_SRC: rt::Const<[i8; 274]> = rt::Const::new(rt::chars(b"function normal() { var a; }\n(function parenthesized() { var b; })()\n!function exclaimed() { var c; }() \nfunction normal2() { var d; }\n(function parenthesized2() { var e; })()\nfunction normal3() { var f; }\n!function exclaimed2() { var g; }() \nfunction normal4() { var h; }\n"));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ParseDecisionTest_CommaFunctionSequence_Test {
-    pub base: ParseDecisionTest,
+impl ParseDecisionTestEagerlyCompileImmediateUseFunctionsTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        ParseDecisionTest::construct(this as *mut ParseDecisionTest);
+        *(this as *mut *const rt::Table) =
+            &raw const PARSE_DECISION_TEST_EAGERLY_COMPILE_IMMEDIATE_USE_FUNCTIONS_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseDecisionTest::destroy(this as *mut ParseDecisionTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParseDecisionTest_CommaFunctionSequence_Test_vtable {
-    pub destroy: unsafe fn(*mut ParseDecisionTest_CommaFunctionSequence_Test),
-    pub delete: unsafe fn(*mut ParseDecisionTest_CommaFunctionSequence_Test),
-    pub SetUp: unsafe fn(*mut ParseDecisionTest_CommaFunctionSequence_Test),
-    pub TearDown: unsafe fn(*mut ParseDecisionTest_CommaFunctionSequence_Test),
-    pub TestBody: unsafe fn(*mut ParseDecisionTest_CommaFunctionSequence_Test),
-    pub Setup: unsafe fn(*mut ParseDecisionTest_CommaFunctionSequence_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct ParseDecisionTestEagerlyCompileImmediateUseFunctionsTestVtable {
+    pub destroy: unsafe fn(*mut ParseDecisionTestEagerlyCompileImmediateUseFunctionsTest),
+    pub delete: unsafe fn(*mut ParseDecisionTestEagerlyCompileImmediateUseFunctionsTest),
+    pub set_up: unsafe fn(*mut ParseDecisionTestEagerlyCompileImmediateUseFunctionsTest),
+    pub tear_down: unsafe fn(*mut ParseDecisionTestEagerlyCompileImmediateUseFunctionsTest),
+    pub test_body: unsafe fn(*mut ParseDecisionTestEagerlyCompileImmediateUseFunctionsTest),
+    pub setup:
+        unsafe fn(*mut ParseDecisionTestEagerlyCompileImmediateUseFunctionsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static ParseDecisionTest_CommaFunctionSequence_Test_VTABLE: rt::Const<(
-    rt::VTable<ParseDecisionTest_CommaFunctionSequence_Test_vtable>,
+pub static PARSE_DECISION_TEST_EAGERLY_COMPILE_IMMEDIATE_USE_FUNCTIONS_TEST_VTABLE: rt::Const<(
+    rt::VTable<ParseDecisionTestEagerlyCompileImmediateUseFunctionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ParseDecisionTest_CommaFunctionSequence_Test_vtable {
-        destroy: ParseDecisionTest_CommaFunctionSequence_Test::dtor,
+    slots: ParseDecisionTestEagerlyCompileImmediateUseFunctionsTestVtable {
+        destroy: ParseDecisionTestEagerlyCompileImmediateUseFunctionsTest::destroy,
         delete: |p0| unsafe {
-            ParseDecisionTest_CommaFunctionSequence_Test::dtor(p0);
+            ParseDecisionTestEagerlyCompileImmediateUseFunctionsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ParseDecisionTest_CommaFunctionSequence_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ParseDecisionTestEagerlyCompileImmediateUseFunctionsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl ParseDecisionTest_CommaFunctionSequence_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ParseDecisionTest::ctor(this as *mut ParseDecisionTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ParseDecisionTest_CommaFunctionSequence_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ParseDecisionTestCommaFunctionSequenceTest {
+    pub base: ParseDecisionTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        if !(*v8_flags.p()).lazy.to_bool() {
+impl ParseDecisionTestCommaFunctionSequenceTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if !(*V8_FLAGS.p()).lazy.to_bool() {
             return;
         }
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        let mut is_compiled = unordered_map_string_bool::new();
-        let _is_compiled = rt::guard(&raw mut is_compiled);
-        GetTopLevelFunctionInfo(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            ParseDecisionTest::Compile(
-                this as *mut ParseDecisionTest,
-                ParseDecisionTest_CommaFunctionSequence_Test_TestBody_src.p() as *const i8,
-            ),
-            &raw mut is_compiled,
-        );
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        rt::scoped!(UnorderedMapBoolString, is_compiled = UnorderedMapBoolString::new());
+        get_top_level_function_info(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), ParseDecisionTest::compile(this as *mut ParseDecisionTest, PARSE_DECISION_TEST_COMMA_FUNCTION_SEQUENCE_TEST_TEST_BODY_SRC.p() as *const i8), &raw mut is_compiled);
     }
 }
 
-pub static ParseDecisionTest_CommaFunctionSequence_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PARSE_DECISION_TEST_COMMA_FUNCTION_SEQUENCE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_ParseDecisionTest_CommaFunctionSequence_Test_test_info_() {
-    *ParseDecisionTest_CommaFunctionSequence_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_parse_decision_test_comma_function_sequence_test_test_info() {
+    *PARSE_DECISION_TEST_COMMA_FUNCTION_SEQUENCE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a7ad);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ParseDecisionTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrParseDecisionTestCommaFunctionSequenceTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ParseDecisionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CommaFunctionSequence".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/parser/parse-decision-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -482,29 +435,63 @@ pub unsafe fn start_ParseDecisionTest_CommaFunctionSequence_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_ParseDecisionTest(),
-            SuiteApiResolver::<ParseDecisionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_parse_decision_test(),
+            SuiteApiResolver::<ParseDecisionTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/parser/parse-decision-unittest.cc".as_ptr(),
                 102,
             ),
-            SuiteApiResolver::<ParseDecisionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ParseDecisionTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/parser/parse-decision-unittest.cc".as_ptr(),
                 102,
             ),
-            unique_ptr_a7ad::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ParseDecisionTest_CommaFunctionSequence_Test>>(
-                    TestFactoryImpl::<ParseDecisionTest_CommaFunctionSequence_Test>::internal_new_f20c4(),
-                );
+            UniquePtrParseDecisionTestCommaFunctionSequenceTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseDecisionTestCommaFunctionSequenceTest>>(TestFactoryImplVtable::<ParseDecisionTestCommaFunctionSequenceTest>::new_parse_decision_test_comma_function_sequence_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ParseDecisionTest_CommaFunctionSequence_Test {
+pub static PARSE_DECISION_TEST_COMMA_FUNCTION_SEQUENCE_TEST_TEST_BODY_SRC: rt::Const<[i8; 53]> =
+    rt::Const::new(rt::chars(b"!function a(){}(),function b(){}(),function c(){}();"));
+
+impl ParseDecisionTestCommaFunctionSequenceTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ParseDecisionTest::dtor(this as *mut ParseDecisionTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        ParseDecisionTest::construct(this as *mut ParseDecisionTest);
+        *(this as *mut *const rt::Table) =
+            &raw const PARSE_DECISION_TEST_COMMA_FUNCTION_SEQUENCE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseDecisionTest::destroy(this as *mut ParseDecisionTest); }
 }
 
-pub static ParseDecisionTest_CommaFunctionSequence_Test_TestBody_src: rt::Const<[i8; 53]> =
-    rt::Const::new(rt::chars(b"!function a(){}(),function b(){}(),function c(){}();"));
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ParseDecisionTestCommaFunctionSequenceTestVtable {
+    pub destroy: unsafe fn(*mut ParseDecisionTestCommaFunctionSequenceTest),
+    pub delete: unsafe fn(*mut ParseDecisionTestCommaFunctionSequenceTest),
+    pub set_up: unsafe fn(*mut ParseDecisionTestCommaFunctionSequenceTest),
+    pub tear_down: unsafe fn(*mut ParseDecisionTestCommaFunctionSequenceTest),
+    pub test_body: unsafe fn(*mut ParseDecisionTestCommaFunctionSequenceTest),
+    pub setup: unsafe fn(*mut ParseDecisionTestCommaFunctionSequenceTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static PARSE_DECISION_TEST_COMMA_FUNCTION_SEQUENCE_TEST_VTABLE: rt::Const<(
+    rt::VTable<ParseDecisionTestCommaFunctionSequenceTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ParseDecisionTestCommaFunctionSequenceTestVtable {
+        destroy: ParseDecisionTestCommaFunctionSequenceTest::destroy,
+        delete: |p0| unsafe {
+            ParseDecisionTestCommaFunctionSequenceTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ParseDecisionTestCommaFunctionSequenceTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

@@ -4,102 +4,15 @@
 //
 // From src/interpreter/bytecode-flags-and-tokens.cc, src/interpreter/bytecode-flags-and-tokens.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::ostream::{basic_ostream, print_str};
 use crate::src::ast::ast::Literal;
 use crate::src::ast::ast_value_factory::AstStringConstants;
+use crate::src::base::address_region::PrintOpcode;
 use crate::src::base::bit_field::{
-    BitField_bool_0_1, BitField_bool_0_1_u8, BitField_bool_1_1, BitField_bool_1_1_u8, BitField_bool_5_1_u8,
-    BitField_i32_0_5_u8, base_kShift_185f4, base_kShift_41d33, base_kShift_aba77,
+    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_5, BitFieldBool0U8, BitFieldBool1U32, BitFieldBool1U8,
+    BitFieldBool5U8, BitFieldI32_0_5, BitFieldLanguageMode0U32, BitFieldLanguageMode0U8,
 };
 use crate::src::common::globals::{LanguageMode, LookupHoistingMode};
-
-impl CreateArrayLiteralFlags {
-    pub unsafe fn Encode(use_fast_shallow_clone: bool, runtime_flags: i32) -> u8 {
-        let mut result = BitField_i32_0_5_u8::base_encode_i32_d7a86(runtime_flags);
-        result |= BitField_bool_5_1_u8::base_encode_bool_14005::<{ base_kShift_aba77 }>(use_fast_shallow_clone);
-        result
-    }
-}
-
-impl CreateObjectLiteralFlags {
-    pub unsafe fn Encode(runtime_flags: i32, fast_clone_supported: bool) -> u8 {
-        let mut result = BitField_i32_0_5_u8::base_encode_i32_d7a86(runtime_flags);
-        result |= BitField_bool_5_1_u8::base_encode_bool_14005::<{ base_kShift_aba77 }>(fast_clone_supported);
-        result
-    }
-}
-
-impl CreateClosureFlags {
-    pub unsafe fn Encode(is_function_scope: bool) -> u8 {
-        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(is_function_scope)
-    }
-}
-
-impl TestTypeOfFlags {
-    pub unsafe fn GetFlagForLiteral(
-        ast_constants: *const AstStringConstants,
-        literal: *mut Literal,
-    ) -> TestTypeOfFlags_LiteralFlag {
-        let raw_literal = Literal::AsRawString(literal);
-        if raw_literal == AstStringConstants::number_string(ast_constants) {
-            test_type_of_flags_literal_flag::kNumber
-        } else if raw_literal == AstStringConstants::string_string(ast_constants) {
-            test_type_of_flags_literal_flag::kString
-        } else if raw_literal == AstStringConstants::symbol_string(ast_constants) {
-            test_type_of_flags_literal_flag::kSymbol
-        } else if raw_literal == AstStringConstants::boolean_string(ast_constants) {
-            test_type_of_flags_literal_flag::kBoolean
-        } else if raw_literal == AstStringConstants::bigint_string(ast_constants) {
-            test_type_of_flags_literal_flag::kBigInt
-        } else if raw_literal == AstStringConstants::undefined_string(ast_constants) {
-            test_type_of_flags_literal_flag::kUndefined
-        } else if raw_literal == AstStringConstants::function_string(ast_constants) {
-            test_type_of_flags_literal_flag::kFunction
-        } else if raw_literal == AstStringConstants::object_string(ast_constants) {
-            test_type_of_flags_literal_flag::kObject
-        } else {
-            test_type_of_flags_literal_flag::kOther
-        }
-    }
-
-    pub unsafe fn Encode(literal_flag: TestTypeOfFlags_LiteralFlag) -> u8 { literal_flag }
-
-    pub unsafe fn Decode(raw_flag: u8) -> TestTypeOfFlags_LiteralFlag { raw_flag }
-
-    pub unsafe fn ToString(literal_flag: TestTypeOfFlags_LiteralFlag) -> *const i8 {
-        match literal_flag {
-            test_type_of_flags_literal_flag::kNumber => c"number".as_ptr(),
-            test_type_of_flags_literal_flag::kString => c"string".as_ptr(),
-            test_type_of_flags_literal_flag::kSymbol => c"symbol".as_ptr(),
-            test_type_of_flags_literal_flag::kBoolean => c"boolean".as_ptr(),
-            test_type_of_flags_literal_flag::kBigInt => c"bigint".as_ptr(),
-            test_type_of_flags_literal_flag::kUndefined => c"undefined".as_ptr(),
-            test_type_of_flags_literal_flag::kFunction => c"function".as_ptr(),
-            test_type_of_flags_literal_flag::kObject => c"object".as_ptr(),
-            test_type_of_flags_literal_flag::kOther => c"other".as_ptr(),
-            _ => c"<invalid>".as_ptr(),
-        }
-    }
-}
-
-pub unsafe fn op_shl(os: *mut ostream, type_: TestTypeOfFlags_LiteralFlag) -> *mut ostream {
-    op_shl_char_traits_i8_i8_ptr(os, TestTypeOfFlags::ToString(type_))
-}
-
-impl StoreLookupSlotFlags {
-    pub unsafe fn Encode(language_mode: LanguageMode, lookup_hoisting_mode: LookupHoistingMode) -> u8 {
-        BitField_bool_0_1_u8::base_encode_LanguageMode_ddffa(language_mode)
-            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(lookup_hoisting_mode != 0)
-    }
-
-    pub unsafe fn GetLanguageMode(flags: u8) -> LanguageMode {
-        BitField_bool_0_1_u8::base_decode_u8_9a98b::<{ BitField_bool_0_1_u8::base_kMask_78c06 }>(flags)
-    }
-
-    pub unsafe fn IsLookupHoistingMode(flags: u8) -> bool {
-        BitField_bool_1_1_u8::base_decode_u8_9a98b::<{ BitField_bool_1_1_u8::base_kMask_66d35 }>(flags)
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -125,17 +38,29 @@ pub struct TestTypeOfFlags {
     pub _empty: u8,
 }
 
-pub type TestTypeOfFlags_LiteralFlag = u8;
-pub mod test_type_of_flags_literal_flag {
-    pub const kNumber: u8 = 0;
-    pub const kString: u8 = 1;
-    pub const kSymbol: u8 = 2;
-    pub const kBoolean: u8 = 3;
-    pub const kBigInt: u8 = 4;
-    pub const kUndefined: u8 = 5;
-    pub const kFunction: u8 = 6;
-    pub const kObject: u8 = 7;
-    pub const kOther: u8 = 8;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum LiteralFlag {
+    Number,
+    String,
+    Symbol,
+    Boolean,
+    BigInt,
+    Undefined,
+    Function,
+    Object,
+    Other,
+}
+
+impl LiteralFlag {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn literal_flag(number: u8) -> Self {
+        if !matches!(number, 0..=8) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 #[repr(C)]
@@ -152,22 +77,113 @@ pub struct ResolveEvalFlags {
 
 impl ResolveEvalFlags {
     #[inline]
-    pub unsafe fn Encode(language_mode: LanguageMode, private_name_lookup_skips_outer_class: bool) -> i32 {
-        (BitField_bool_0_1::base_encode_LanguageMode_dc14f::<{ base_kShift_185f4 }>(language_mode)
-            | BitField_bool_1_1::base_encode_bool_2f93b::<{ base_kShift_41d33 }>(private_name_lookup_skips_outer_class))
+    pub unsafe fn encode(language_mode: LanguageMode, private_name_lookup_skips_outer_class: bool) -> i32 {
+        (BitFieldLanguageMode0U32::encode_language_mode::<{ BIT_FIELD_SHIFT_0 }>(language_mode)
+            | BitFieldBool1U32::encode_bool::<{ BIT_FIELD_SHIFT_1 }>(private_name_lookup_skips_outer_class))
             as i32
     }
 }
 
-pub type TryFinallyContinuationToken = i32;
-pub mod try_finally_continuation_token {
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TryFinallyContinuationToken {
     /// Fixed value tokens for paths we know we need.
     /// Fallthrough is set to -1 to make it the fallthrough case of the jump table,
     /// where the remaining cases start at 0.
-    pub const kFallthroughToken: i32 = -1;
+    FallthroughToken = -1,
     /// TODO(leszeks): Rethrow being 0 makes it use up a valuable LdaZero, which
     /// means that other commands (such as break or return) have to use LdaSmi.
     /// This can very slightly bloat bytecode, so perhaps token values should all
     /// be shifted down by 1.
-    pub const kRethrowToken: i32 = 0;
+    RethrowToken = 0,
+}
+
+impl CreateArrayLiteralFlags {
+    pub unsafe fn encode(use_fast_shallow_clone: bool, runtime_flags: i32) -> u8 {
+        let mut result = BitFieldI32_0_5::encode_i32_0(runtime_flags);
+        result |= BitFieldBool5U8::encode::<{ BIT_FIELD_SHIFT_5 }>(use_fast_shallow_clone);
+        result
+    }
+}
+
+impl CreateObjectLiteralFlags {
+    pub unsafe fn encode(runtime_flags: i32, fast_clone_supported: bool) -> u8 {
+        let mut result = BitFieldI32_0_5::encode_i32_0(runtime_flags);
+        result |= BitFieldBool5U8::encode::<{ BIT_FIELD_SHIFT_5 }>(fast_clone_supported);
+        result
+    }
+}
+
+impl CreateClosureFlags {
+    pub unsafe fn encode(is_function_scope: bool) -> u8 {
+        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(is_function_scope)
+    }
+}
+
+impl TestTypeOfFlags {
+    pub unsafe fn get_flag_for_literal(ast_constants: *const AstStringConstants, literal: *mut Literal) -> LiteralFlag {
+        let raw_literal = Literal::as_raw_string(literal);
+        if raw_literal == AstStringConstants::number_string(ast_constants) {
+            LiteralFlag::Number
+        } else if raw_literal == AstStringConstants::string_string(ast_constants) {
+            LiteralFlag::String
+        } else if raw_literal == AstStringConstants::symbol_string(ast_constants) {
+            LiteralFlag::Symbol
+        } else if raw_literal == AstStringConstants::boolean_string(ast_constants) {
+            LiteralFlag::Boolean
+        } else if raw_literal == AstStringConstants::bigint_string(ast_constants) {
+            LiteralFlag::BigInt
+        } else if raw_literal == AstStringConstants::undefined_string(ast_constants) {
+            LiteralFlag::Undefined
+        } else if raw_literal == AstStringConstants::function_string(ast_constants) {
+            LiteralFlag::Function
+        } else if raw_literal == AstStringConstants::object_string(ast_constants) {
+            LiteralFlag::Object
+        } else {
+            LiteralFlag::Other
+        }
+    }
+
+    pub unsafe fn encode(literal_flag: LiteralFlag) -> u8 { literal_flag as u8 }
+
+    pub unsafe fn decode(raw_flag: u8) -> LiteralFlag { LiteralFlag::literal_flag(raw_flag) }
+
+    pub unsafe fn to_string(literal_flag: LiteralFlag) -> *const i8 {
+        match literal_flag {
+            LiteralFlag::Number => c"number".as_ptr(),
+            LiteralFlag::String => c"string".as_ptr(),
+            LiteralFlag::Symbol => c"symbol".as_ptr(),
+            LiteralFlag::Boolean => c"boolean".as_ptr(),
+            LiteralFlag::BigInt => c"bigint".as_ptr(),
+            LiteralFlag::Undefined => c"undefined".as_ptr(),
+            LiteralFlag::Function => c"function".as_ptr(),
+            LiteralFlag::Object => c"object".as_ptr(),
+            LiteralFlag::Other => c"other".as_ptr(),
+        }
+    }
+}
+
+pub unsafe fn print_literal_flag(os: *mut basic_ostream, type_: LiteralFlag) -> *mut basic_ostream {
+    print_str(os, TestTypeOfFlags::to_string(type_))
+}
+
+impl PrintOpcode<LiteralFlag> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, type_: LiteralFlag) -> Self { print_literal_flag(os, type_) }
+}
+
+impl StoreLookupSlotFlags {
+    pub unsafe fn encode(language_mode: LanguageMode, lookup_hoisting_mode: LookupHoistingMode) -> u8 {
+        BitFieldLanguageMode0U8::encode_language_mode_0(language_mode)
+            | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(!matches!(
+                lookup_hoisting_mode,
+                LookupHoistingMode::Normal
+            ))
+    }
+
+    pub unsafe fn get_language_mode(flags: u8) -> LanguageMode { BitFieldLanguageMode0U8::decode_language_mode(flags) }
+
+    pub unsafe fn is_lookup_hoisting_mode(flags: u8) -> bool {
+        BitFieldBool1U8::decode_u8::<{ BitFieldBool1U8::MASK_BOOL }>(flags)
+    }
 }

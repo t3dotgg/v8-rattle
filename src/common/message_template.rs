@@ -4,503 +4,517 @@
 //
 // From src/common/message-template.h
 
-pub type MessageTemplate = i32;
-pub mod message_template {
-    pub const kNone: i32 = 0;
-    pub const kConflictingPrivateName: i32 = 1;
-    pub const kCyclicProto: i32 = 2;
-    pub const kDebugger: i32 = 3;
-    pub const kDebuggerLoading: i32 = 4;
-    pub const kDefaultOptionsMissing: i32 = 5;
-    pub const kDeletePrivateField: i32 = 6;
-    pub const kPlaceholderOnly: i32 = 7;
-    pub const kUncaughtException: i32 = 8;
-    pub const kUnsupported: i32 = 9;
-    pub const kWrongServiceType: i32 = 10;
-    pub const kWrongValueType: i32 = 11;
-    pub const kIcuError: i32 = 12;
-    pub const kTargetNonFunction: i32 = 13;
-    pub const kArgumentsDisallowedInInitializerAndStaticBlock: i32 = 14;
-    pub const kArgumentIsNonObject: i32 = 15;
-    pub const kArgumentIsNonString: i32 = 16;
-    pub const kArrayBufferDetachKeyDoesntMatch: i32 = 17;
-    pub const kArrayBufferTooShort: i32 = 18;
-    pub const kArrayBufferSpeciesThis: i32 = 19;
-    pub const kAwaitNotInAsyncContext: i32 = 20;
-    pub const kAwaitNotInDebugEvaluate: i32 = 21;
-    pub const kAtomicsOperationNotAllowed: i32 = 22;
-    pub const kBadRoundingType: i32 = 23;
-    pub const kBadSortComparisonFunction: i32 = 24;
-    pub const kBigIntFromNumber: i32 = 25;
-    pub const kBigIntFromObject: i32 = 26;
-    pub const kBigIntMixedTypes: i32 = 27;
-    pub const kBigIntSerializeJSON: i32 = 28;
-    pub const kBigIntShr: i32 = 29;
-    pub const kBigIntToNumber: i32 = 30;
-    pub const kCalledNonCallable: i32 = 31;
-    pub const kCalledOnNonObject: i32 = 32;
-    pub const kCalledOnNullOrUndefined: i32 = 33;
-    pub const kCallShadowRealmEvaluateThrew: i32 = 34;
-    pub const kCallSiteExpectsFunction: i32 = 35;
-    pub const kCallSiteMethod: i32 = 36;
-    pub const kCallSiteMethodCrossedShadowRealmBoundary: i32 = 37;
-    pub const kCallWrappedFunctionThrew: i32 = 38;
-    pub const kCannotBeShared: i32 = 39;
-    pub const kCannotConvertToPrimitive: i32 = 40;
-    pub const kCannotPreventExt: i32 = 41;
-    pub const kCannotFreeze: i32 = 42;
-    pub const kCannotFreezeArrayBufferView: i32 = 43;
-    pub const kCannotSeal: i32 = 44;
-    pub const kCannotSealArrayBufferView: i32 = 45;
-    pub const kCannotWrap: i32 = 46;
-    pub const kCircularStructure: i32 = 47;
-    pub const kConstructAbstractClass: i32 = 48;
-    pub const kConstAssign: i32 = 49;
-    pub const kConstructorClassField: i32 = 50;
-    pub const kConstructorNonCallable: i32 = 51;
-    pub const kAnonymousConstructorNonCallable: i32 = 52;
-    pub const kConstructorNotFunction: i32 = 53;
-    pub const kConstructorNotReceiver: i32 = 54;
-    pub const kCurrencyCode: i32 = 55;
-    pub const kCyclicModuleDependency: i32 = 56;
-    pub const kDataViewNotArrayBuffer: i32 = 57;
-    pub const kDateType: i32 = 58;
-    pub const kDebuggerFrame: i32 = 59;
-    pub const kDebuggerType: i32 = 60;
-    pub const kDeclarationMissingInitializer: i32 = 61;
-    pub const kDefineDisallowed: i32 = 62;
-    pub const kTypedArrayDetachedErrorOperation: i32 = 63;
-    pub const kTypedArrayOOBErrorOperation: i32 = 64;
-    pub const kTypedArrayValidateErrorOperation: i32 = 65;
-    pub const kTypedArrayValidateWriteErrorOperation: i32 = 66;
-    pub const kTypedArrayImmutableBufferErrorOperation: i32 = 67;
-    pub const kDoNotUse: i32 = 68;
-    pub const kDuplicateTemplateProperty: i32 = 69;
-    pub const kExtendsValueNotConstructor: i32 = 70;
-    pub const kFirstArgumentNotRegExp: i32 = 71;
-    pub const kFunctionBind: i32 = 72;
-    pub const kGeneratorRunning: i32 = 73;
-    pub const kIllegalInvocation: i32 = 74;
-    pub const kImmutablePrototypeSet: i32 = 75;
-    pub const kImportAttributesDuplicateKey: i32 = 76;
-    pub const kImportCallNotNewExpression: i32 = 77;
-    pub const kImportOutsideModule: i32 = 78;
-    pub const kImportMetaOutsideModule: i32 = 79;
-    pub const kImportMissingSpecifier: i32 = 80;
-    pub const kImportShadowRealmRejected: i32 = 81;
-    pub const kIncompatibleMethodReceiver: i32 = 82;
-    pub const kInstanceofNonobjectProto: i32 = 83;
-    pub const kInvalidArgument: i32 = 84;
-    pub const kInvalidArgumentForTemporal: i32 = 85;
-    pub const kInvalidOption: i32 = 86;
-    pub const kInvalidInOperatorUse: i32 = 87;
-    pub const kInvalidRawJsonValue: i32 = 88;
-    pub const kInvalidRegExpExecResult: i32 = 89;
-    pub const kInvalidUnit: i32 = 90;
-    pub const kIsNotNumber: i32 = 91;
-    pub const kIterableYieldedNonString: i32 = 92;
-    pub const kIteratorReduceNoInitial: i32 = 93;
-    pub const kIteratorResultNotAnObject: i32 = 94;
-    pub const kInvalidIteratorZipMode: i32 = 95;
-    pub const kIteratorZipStrictMismatch: i32 = 96;
-    pub const kSpreadIteratorSymbolNonCallable: i32 = 97;
-    pub const kFirstArgumentIteratorSymbolNonCallable: i32 = 98;
-    pub const kFirstArgumentAsyncIteratorSymbolNonCallable: i32 = 99;
-    pub const kIteratorValueNotAnObject: i32 = 100;
-    pub const kKeysMethodInvalid: i32 = 101;
-    pub const kLanguageID: i32 = 102;
-    pub const kLocaleNotEmpty: i32 = 103;
-    pub const kLocaleBadParameters: i32 = 104;
-    pub const kListFormatBadParameters: i32 = 105;
-    pub const kMapperFunctionNonCallable: i32 = 106;
-    pub const kMethodInvokedOnWrongType: i32 = 107;
-    pub const kNoAccess: i32 = 108;
-    pub const kNonCallableInInstanceOfCheck: i32 = 109;
-    pub const kNonCoercible: i32 = 110;
-    pub const kNonCoercibleWithProperty: i32 = 111;
-    pub const kNonExtensibleProto: i32 = 112;
-    pub const kNonObjectAttributesOption: i32 = 113;
-    pub const kNonObjectInInstanceOfCheck: i32 = 114;
-    pub const kNonObjectPrivateNameAccess: i32 = 115;
-    pub const kNonObjectPropertyLoad: i32 = 116;
-    pub const kNonObjectPropertyLoadWithProperty: i32 = 117;
-    pub const kNonObjectPropertyStore: i32 = 118;
-    pub const kNonObjectPropertyStoreWithProperty: i32 = 119;
-    pub const kNonObjectImportArgument: i32 = 120;
-    pub const kNonStringImportAttributeValue: i32 = 121;
-    pub const kNoSetterInCallback: i32 = 122;
-    pub const kNotAnIterator: i32 = 123;
-    pub const kNotReadyForSyncExec: i32 = 124;
-    pub const kPromiseNewTargetUndefined: i32 = 125;
-    pub const kNotConstructor: i32 = 126;
-    pub const kNotDateObject: i32 = 127;
-    pub const kNotGeneric: i32 = 128;
-    pub const kNotCallable: i32 = 129;
-    pub const kNotCallableOrIterable: i32 = 130;
-    pub const kNotCallableOrAsyncIterable: i32 = 131;
-    pub const kNotFiniteNumber: i32 = 132;
-    pub const kNotIterable: i32 = 133;
-    pub const kNotIterableNoSymbolLoad: i32 = 134;
-    pub const kNotAsyncIterable: i32 = 135;
-    pub const kNotPropertyName: i32 = 136;
-    pub const kNotTypedArray: i32 = 137;
-    pub const kNotSuperConstructor: i32 = 138;
-    pub const kNotSuperConstructorAnonymousClass: i32 = 139;
-    pub const kNotIntegerTypedArray: i32 = 140;
-    pub const kNotInt32OrBigInt64TypedArray: i32 = 141;
-    pub const kNotSharedTypedArray: i32 = 142;
-    pub const kObjectGetterExpectingFunction: i32 = 143;
-    pub const kObjectGetterCallable: i32 = 144;
-    pub const kObjectNotExtensible: i32 = 145;
-    pub const kObjectSetterExpectingFunction: i32 = 146;
-    pub const kObjectSetterCallable: i32 = 147;
-    pub const kOrdinaryFunctionCalledAsConstructor: i32 = 148;
-    pub const kPromiseCyclic: i32 = 149;
-    pub const kPromiseExecutorAlreadyInvoked: i32 = 150;
-    pub const kPromiseNonCallable: i32 = 151;
-    pub const kPropertyDescObject: i32 = 152;
-    pub const kPropertyNotFunction: i32 = 153;
-    pub const kProtoObjectOrNull: i32 = 154;
-    pub const kPrototypeParentNotAnObject: i32 = 155;
-    pub const kProxyConstructNonObject: i32 = 156;
-    pub const kProxyDefinePropertyNonConfigurable: i32 = 157;
-    pub const kProxyDefinePropertyNonConfigurableWritable: i32 = 158;
-    pub const kProxyDefinePropertyNonExtensible: i32 = 159;
-    pub const kProxyDefinePropertyIncompatible: i32 = 160;
-    pub const kProxyDeletePropertyNonConfigurable: i32 = 161;
-    pub const kProxyDeletePropertyNonExtensible: i32 = 162;
-    pub const kProxyGetNonConfigurableData: i32 = 163;
-    pub const kProxyGetNonConfigurableAccessor: i32 = 164;
-    pub const kProxyGetOwnPropertyDescriptorIncompatible: i32 = 165;
-    pub const kProxyGetOwnPropertyDescriptorInvalid: i32 = 166;
-    pub const kProxyGetOwnPropertyDescriptorNonConfigurable: i32 = 167;
-    pub const kProxyGetOwnPropertyDescriptorNonConfigurableWritable: i32 = 168;
-    pub const kProxyGetOwnPropertyDescriptorNonExtensible: i32 = 169;
-    pub const kProxyGetOwnPropertyDescriptorUndefined: i32 = 170;
-    pub const kProxyGetPrototypeOfInvalid: i32 = 171;
-    pub const kProxyGetPrototypeOfNonExtensible: i32 = 172;
-    pub const kProxyHasNonConfigurable: i32 = 173;
-    pub const kProxyHasNonExtensible: i32 = 174;
-    pub const kProxyIsExtensibleInconsistent: i32 = 175;
-    pub const kProxyNonObject: i32 = 176;
-    pub const kProxyOwnKeysMissing: i32 = 177;
-    pub const kProxyOwnKeysNonExtensible: i32 = 178;
-    pub const kProxyOwnKeysDuplicateEntries: i32 = 179;
-    pub const kProxyPreventExtensionsExtensible: i32 = 180;
-    pub const kProxyPrivate: i32 = 181;
-    pub const kProxyRevoked: i32 = 182;
-    pub const kProxySetFrozenData: i32 = 183;
-    pub const kProxySetFrozenAccessor: i32 = 184;
-    pub const kProxySetPrototypeOfNonExtensible: i32 = 185;
-    pub const kProxyTrapReturnedFalsish: i32 = 186;
-    pub const kProxyTrapReturnedFalsishFor: i32 = 187;
-    pub const kRedefineDisallowed: i32 = 188;
-    pub const kRedefineExternalArray: i32 = 189;
-    pub const kReduceNoInitial: i32 = 190;
-    pub const kRegExpFlags: i32 = 191;
-    pub const kRegExpNonObject: i32 = 192;
-    pub const kRegExpNonRegExp: i32 = 193;
-    pub const kRegExpGlobalInvokedOnNonGlobal: i32 = 194;
-    pub const kRelativeDateTimeFormatterBadParameters: i32 = 195;
-    pub const kResolverNotAFunction: i32 = 196;
-    pub const kReturnMethodNotCallable: i32 = 197;
-    pub const kSizeIsNaN: i32 = 198;
-    pub const kShadowRealmErrorStackNonString: i32 = 199;
-    pub const kShadowRealmErrorStackThrows: i32 = 200;
-    pub const kSharedArrayBufferTooShort: i32 = 201;
-    pub const kSharedArrayBufferSpeciesThis: i32 = 202;
-    pub const kStaticPrototype: i32 = 203;
-    pub const kStrictCannotCreateProperty: i32 = 204;
-    pub const kStrictCannotDeleteProperty: i32 = 205;
-    pub const kStrictCannotSetProperty: i32 = 206;
-    pub const kStrictPoisonPill: i32 = 207;
-    pub const kStrictReadOnlyProperty: i32 = 208;
-    pub const kStringMatchAllNullOrUndefinedFlags: i32 = 209;
-    pub const kSymbolIteratorInvalid: i32 = 210;
-    pub const kSymbolAsyncIteratorInvalid: i32 = 211;
-    pub const kSymbolKeyFor: i32 = 212;
-    pub const kSymbolToNumber: i32 = 213;
-    pub const kSymbolToString: i32 = 214;
-    pub const kTemporal: i32 = 215;
-    pub const kTemporalWithArg: i32 = 216;
-    pub const kThrowMethodMissing: i32 = 217;
-    pub const kTopLevelAwaitStalled: i32 = 218;
-    pub const kUndefinedOrNullToObject: i32 = 219;
-    pub const kAwaitUsingAssign: i32 = 220;
-    pub const kUsingAssign: i32 = 221;
-    pub const kValueAndAccessor: i32 = 222;
-    pub const kVarRedeclaration: i32 = 223;
-    pub const kVarNotAllowedInEvalScope: i32 = 224;
-    pub const kWrongArgs: i32 = 225;
-    pub const kNotDefined: i32 = 226;
-    pub const kSuperAlreadyCalled: i32 = 227;
-    pub const kAccessedUninitializedVariable: i32 = 228;
-    pub const kUnsupportedSuper: i32 = 229;
-    pub const kAccessedUnavailableVariable: i32 = 230;
-    pub const kDisposableStackIsDisposed: i32 = 231;
-    pub const kNotAnAsyncDisposableStack: i32 = 232;
-    pub const kBigIntDivZero: i32 = 233;
-    pub const kBigIntTooBig: i32 = 234;
-    pub const kCantSetOptionXWhenYIsUsed: i32 = 235;
-    pub const kDateRange: i32 = 236;
-    pub const kExpectedLocation: i32 = 237;
-    pub const kInvalidArrayBufferLength: i32 = 238;
-    pub const kInvalidArrayBufferMaxLength: i32 = 239;
-    pub const kInvalidArrayBufferResizeLength: i32 = 240;
-    pub const kArrayBufferAllocationFailed: i32 = 241;
-    pub const kInvalid: i32 = 242;
-    pub const kInvalidArrayLength: i32 = 243;
-    pub const kInvalidAtomicAccessIndex: i32 = 244;
-    pub const kInvalidCalendar: i32 = 245;
-    pub const kInvalidCodePoint: i32 = 246;
-    pub const kInvalidCountValue: i32 = 247;
-    pub const kInvalidDataViewAccessorOffset: i32 = 248;
-    pub const kInvalidDataViewLength: i32 = 249;
-    pub const kInvalidOffset: i32 = 250;
-    pub const kInvalidHint: i32 = 251;
-    pub const kInvalidIndex: i32 = 252;
-    pub const kInvalidLanguageTag: i32 = 253;
-    pub const kInvalidWeakMapKey: i32 = 254;
-    pub const kInvalidWeakSetValue: i32 = 255;
-    pub const kInvalidShadowRealmEvaluateSourceText: i32 = 256;
-    pub const kInvalidStringLength: i32 = 257;
-    pub const kInvalidTimeValue: i32 = 258;
-    pub const kInvalidTimeZone: i32 = 259;
-    pub const kInvalidTypedArrayAlignment: i32 = 260;
-    pub const kInvalidTypedArrayIndex: i32 = 261;
-    pub const kInvalidTypedArrayLength: i32 = 262;
-    pub const kLetInLexicalBinding: i32 = 263;
-    pub const kLocaleMatcher: i32 = 264;
-    pub const kMaximumFractionDigitsNotEqualMinimumFractionDigits: i32 = 265;
-    pub const kNormalizationForm: i32 = 266;
-    pub const kOutOfMemory: i32 = 267;
-    pub const kZeroDigitNumericSeparator: i32 = 268;
-    pub const kNumberFormatRange: i32 = 269;
-    pub const kTrailingNumericSeparator: i32 = 270;
-    pub const kContinuousNumericSeparator: i32 = 271;
-    pub const kPropertyValueOutOfRange: i32 = 272;
-    pub const kStackOverflow: i32 = 273;
-    pub const kToPrecisionFormatRange: i32 = 274;
-    pub const kToRadixFormatRange: i32 = 275;
-    pub const kTypedArraySetOffsetOutOfBounds: i32 = 276;
-    pub const kTypedArraySetSourceTooLarge: i32 = 277;
-    pub const kTypedArrayTooLargeToSort: i32 = 278;
-    pub const kIterableTooLargeToSum: i32 = 279;
-    pub const kValueOutOfRange: i32 = 280;
-    pub const kCollectionGrowFailed: i32 = 281;
-    pub const kMustBePositive: i32 = 282;
-    pub const kArgumentIsNotUndefinedOrInteger: i32 = 283;
-    pub const kAmbiguousExport: i32 = 284;
-    pub const kBadGetterArity: i32 = 285;
-    pub const kBadSetterArity: i32 = 286;
-    pub const kBase64ExtraBits: i32 = 287;
-    pub const kBase64InputRemainder: i32 = 288;
-    pub const kBigIntInvalidString: i32 = 289;
-    pub const kConstructorIsAccessor: i32 = 290;
-    pub const kConstructorIsGenerator: i32 = 291;
-    pub const kConstructorIsAsync: i32 = 292;
-    pub const kConstructorIsPrivate: i32 = 293;
-    pub const kDerivedConstructorReturnedNonObject: i32 = 294;
-    pub const kDuplicateConstructor: i32 = 295;
-    pub const kDuplicateExport: i32 = 296;
-    pub const kDuplicateProto: i32 = 297;
-    pub const kForInOfLoopInitializer: i32 = 298;
-    pub const kForOfLet: i32 = 299;
-    pub const kForOfAsync: i32 = 300;
-    pub const kForInOfLoopMultiBindings: i32 = 301;
-    pub const kGeneratorInSingleStatementContext: i32 = 302;
-    pub const kAsyncFunctionInSingleStatementContext: i32 = 303;
-    pub const kIllegalBreak: i32 = 304;
-    pub const kModuleExportNameWithoutFromClause: i32 = 305;
-    pub const kNoIterationStatement: i32 = 306;
-    pub const kIllegalContinue: i32 = 307;
-    pub const kIllegalLanguageModeDirective: i32 = 308;
-    pub const kIllegalReturn: i32 = 309;
-    pub const kIntrinsicWithSpread: i32 = 310;
-    pub const kInvalidBase64Character: i32 = 311;
-    pub const kInvalidRestBindingPattern: i32 = 312;
-    pub const kInvalidPropertyBindingPattern: i32 = 313;
-    pub const kInvalidRestAssignmentPattern: i32 = 314;
-    pub const kInvalidEscapedReservedWord: i32 = 315;
-    pub const kInvalidEscapedMetaProperty: i32 = 316;
-    pub const kInvalidLhsInAssignment: i32 = 317;
-    pub const kInvalidCoverInitializedName: i32 = 318;
-    pub const kInvalidDestructuringTarget: i32 = 319;
-    pub const kInvalidLhsInFor: i32 = 320;
-    pub const kInvalidLhsInPostfixOp: i32 = 321;
-    pub const kInvalidLhsInPrefixOp: i32 = 322;
-    pub const kInvalidHexString: i32 = 323;
-    pub const kInvalidModuleExportName: i32 = 324;
-    pub const kInvalidRegExpFlags: i32 = 325;
-    pub const kInvalidOrUnexpectedToken: i32 = 326;
-    pub const kInvalidPrivateBrandInstance: i32 = 327;
-    pub const kInvalidPrivateBrandStatic: i32 = 328;
-    pub const kInvalidPrivateBrandReinitialization: i32 = 329;
-    pub const kInvalidPrivateFieldReinitialization: i32 = 330;
-    pub const kInvalidPrivateFieldResolution: i32 = 331;
-    pub const kInvalidPrivateMemberRead: i32 = 332;
-    pub const kInvalidPrivateMemberWrite: i32 = 333;
-    pub const kInvalidPrivateMethodWrite: i32 = 334;
-    pub const kInvalidPrivateGetterAccess: i32 = 335;
-    pub const kInvalidPrivateSetterAccess: i32 = 336;
-    pub const kInvalidSizeValue: i32 = 337;
-    pub const kInvalidUnusedPrivateStaticMethodAccessedByDebugger: i32 = 338;
-    pub const kInvalidUsingInForInLoop: i32 = 339;
-    pub const kJsonParseUnexpectedEOS: i32 = 340;
-    pub const kJsonParseUnexpectedTokenNumber: i32 = 341;
-    pub const kJsonParseUnexpectedTokenString: i32 = 342;
-    pub const kJsonParseUnterminatedString: i32 = 343;
-    pub const kJsonParseExpectedPropNameOrRBrace: i32 = 344;
-    pub const kJsonParseExpectedCommaOrRBrack: i32 = 345;
-    pub const kJsonParseExpectedCommaOrRBrace: i32 = 346;
-    pub const kJsonParseExpectedDoubleQuotedPropertyName: i32 = 347;
-    pub const kJsonParseExponentPartMissingNumber: i32 = 348;
-    pub const kJsonParseExpectedColonAfterPropertyName: i32 = 349;
-    pub const kJsonParseUnterminatedFractionalNumber: i32 = 350;
-    pub const kJsonParseUnexpectedNonWhiteSpaceCharacter: i32 = 351;
-    pub const kJsonParseBadEscapedCharacter: i32 = 352;
-    pub const kJsonParseBadControlCharacter: i32 = 353;
-    pub const kJsonParseBadUnicodeEscape: i32 = 354;
-    pub const kJsonParseNoNumberAfterMinusSign: i32 = 355;
-    pub const kJsonParseShortString: i32 = 356;
-    pub const kJsonParseUnexpectedTokenShortString: i32 = 357;
-    pub const kJsonParseUnexpectedTokenSurroundStringWithContext: i32 = 358;
-    pub const kJsonParseUnexpectedTokenEndStringWithContext: i32 = 359;
-    pub const kJsonParseUnexpectedTokenStartStringWithContext: i32 = 360;
-    pub const kLabelRedeclaration: i32 = 361;
-    pub const kLabelledFunctionDeclaration: i32 = 362;
-    pub const kMalformedArrowFunParamList: i32 = 363;
-    pub const kMalformedRegExp: i32 = 364;
-    pub const kMalformedRegExpFlags: i32 = 365;
-    pub const kModuleExportUndefined: i32 = 366;
-    pub const kMissingFunctionName: i32 = 367;
-    pub const kMismatchedCalendars: i32 = 368;
-    pub const kHtmlCommentInModule: i32 = 369;
-    pub const kMultipleDefaultsInSwitch: i32 = 370;
-    pub const kNewlineAfterThrow: i32 = 371;
-    pub const kNoCatchOrFinally: i32 = 372;
-    pub const kParamAfterRest: i32 = 373;
-    pub const kFlattenPastSafeLength: i32 = 374;
-    pub const kPushPastSafeLength: i32 = 375;
-    pub const kElementAfterRest: i32 = 376;
-    pub const kBadSetterRestParameter: i32 = 377;
-    pub const kParamDupe: i32 = 378;
-    pub const kArgStringTerminatesParametersEarly: i32 = 379;
-    pub const kUnexpectedEndOfArgString: i32 = 380;
-    pub const kRestDefaultInitializer: i32 = 381;
-    pub const kRuntimeWrongNumArgs: i32 = 382;
-    pub const kSuperNotCalled: i32 = 383;
-    pub const kSingleFunctionLiteral: i32 = 384;
-    pub const kSloppyFunction: i32 = 385;
-    pub const kSpeciesNotConstructor: i32 = 386;
-    pub const kStrictDelete: i32 = 387;
-    pub const kStrictEvalArguments: i32 = 388;
-    pub const kStrictFunction: i32 = 389;
-    pub const kStrictOctalLiteral: i32 = 390;
-    pub const kStrictDecimalWithLeadingZero: i32 = 391;
-    pub const kStrictOctalEscape: i32 = 392;
-    pub const kStrict8Or9Escape: i32 = 393;
-    pub const kStrictWith: i32 = 394;
-    pub const kTemplateOctalLiteral: i32 = 395;
-    pub const kTemplate8Or9Escape: i32 = 396;
-    pub const kThisFormalParameter: i32 = 397;
-    pub const kAwaitBindingIdentifier: i32 = 398;
-    pub const kAwaitExpressionFormalParameter: i32 = 399;
-    pub const kTooManyArguments: i32 = 400;
-    pub const kTooManyParameters: i32 = 401;
-    pub const kTooManyProperties: i32 = 402;
-    pub const kTooManySpreads: i32 = 403;
-    pub const kTooManyVariables: i32 = 404;
-    pub const kTooManyEvals: i32 = 405;
-    pub const kTooManyElementsInPromiseCombinator: i32 = 406;
-    pub const kTypedArrayTooShort: i32 = 407;
-    pub const kUnexpectedEOS: i32 = 408;
-    pub const kUnexpectedPrivateField: i32 = 409;
-    pub const kUnexpectedReserved: i32 = 410;
-    pub const kUnexpectedStrictReserved: i32 = 411;
-    pub const kUnexpectedSuper: i32 = 412;
-    pub const kUnexpectedNewTarget: i32 = 413;
-    pub const kUnexpectedTemplateString: i32 = 414;
-    pub const kUnexpectedToken: i32 = 415;
-    pub const kUnexpectedTokenUnaryExponentiation: i32 = 416;
-    pub const kUnexpectedTokenIdentifier: i32 = 417;
-    pub const kUnexpectedTokenNumber: i32 = 418;
-    pub const kUnexpectedTokenString: i32 = 419;
-    pub const kUnexpectedTokenRegExp: i32 = 420;
-    pub const kUnexpectedLexicalDeclaration: i32 = 421;
-    pub const kUnknownLabel: i32 = 422;
-    pub const kUnresolvableExport: i32 = 423;
-    pub const kUnterminatedArgList: i32 = 424;
-    pub const kUnterminatedRegExp: i32 = 425;
-    pub const kUnterminatedTemplate: i32 = 426;
-    pub const kUnterminatedTemplateExpr: i32 = 427;
-    pub const kFoundNonCallableHasInstance: i32 = 428;
-    pub const kInvalidHexEscapeSequence: i32 = 429;
-    pub const kInvalidUnicodeEscapeSequence: i32 = 430;
-    pub const kUndefinedUnicodeCodePoint: i32 = 431;
-    pub const kYieldInParameter: i32 = 432;
-    pub const kCodeGenFromStrings: i32 = 433;
-    pub const kNoSideEffectDebugEvaluate: i32 = 434;
-    pub const kURIMalformed: i32 = 435;
-    pub const kWasmTrapUnreachable: i32 = 436;
-    pub const kWasmTrapMemOutOfBounds: i32 = 437;
-    pub const kWasmTrapUnalignedAccess: i32 = 438;
-    pub const kWasmTrapDivByZero: i32 = 439;
-    pub const kWasmTrapDivUnrepresentable: i32 = 440;
-    pub const kWasmTrapRemByZero: i32 = 441;
-    pub const kWasmTrapFloatUnrepresentable: i32 = 442;
-    pub const kWasmTrapTableOutOfBounds: i32 = 443;
-    pub const kWasmTrapNullFunc: i32 = 444;
-    pub const kWasmTrapFuncSigMismatch: i32 = 445;
-    pub const kWasmTrapMultiReturnLengthMismatch: i32 = 446;
-    pub const kWasmTrapJSTypeError: i32 = 447;
-    pub const kWasmTrapDataSegmentOutOfBounds: i32 = 448;
-    pub const kWasmTrapElementSegmentOutOfBounds: i32 = 449;
-    pub const kWasmTrapRethrowNull: i32 = 450;
-    pub const kWasmTrapNullDereference: i32 = 451;
-    pub const kWasmTrapIllegalCast: i32 = 452;
-    pub const kWasmTrapArrayOutOfBounds: i32 = 453;
-    pub const kWasmTrapArrayTooLarge: i32 = 454;
-    pub const kWasmTrapStringInvalidUtf8: i32 = 455;
-    pub const kWasmTrapStringInvalidWtf8: i32 = 456;
-    pub const kWasmTrapStringOffsetOutOfBounds: i32 = 457;
-    pub const kWasmTrapResume: i32 = 458;
-    pub const kWasmTrapSuspend: i32 = 459;
-    pub const kWasmTrapSwitch: i32 = 460;
-    pub const kWasmSuspendError: i32 = 461;
-    pub const kWasmFXSuspendError: i32 = 462;
-    pub const kWasmTrapStringIsolatedSurrogate: i32 = 463;
-    pub const kWasmSuspendJSFrames: i32 = 464;
-    pub const kWasmExceptionError: i32 = 465;
-    pub const kWasmObjectsAreOpaque: i32 = 466;
-    pub const kDataCloneError: i32 = 467;
-    pub const kDataCloneErrorOutOfMemory: i32 = 468;
-    pub const kDataCloneErrorDetachedArrayBuffer: i32 = 469;
-    pub const kDataCloneErrorNonDetachableArrayBuffer: i32 = 470;
-    pub const kDataCloneErrorSharedArrayBufferTransferred: i32 = 471;
-    pub const kDataCloneDeserializationError: i32 = 472;
-    pub const kDataCloneDeserializationVersionError: i32 = 473;
-    pub const kTraceEventCategoryError: i32 = 474;
-    pub const kTraceEventNameError: i32 = 475;
-    pub const kTraceEventNameLengthError: i32 = 476;
-    pub const kTraceEventPhaseError: i32 = 477;
-    pub const kTraceEventIDError: i32 = 478;
-    pub const kInvalidWeakRefsUnregisterToken: i32 = 479;
-    pub const kWeakRefsCleanupMustBeCallable: i32 = 480;
-    pub const kInvalidWeakRefsRegisterTarget: i32 = 481;
-    pub const kWeakRefsRegisterTargetAndHoldingsMustNotBeSame: i32 = 482;
-    pub const kInvalidWeakRefsWeakRefConstructorTarget: i32 = 483;
-    pub const kOptionalChainingNoNew: i32 = 484;
-    pub const kOptionalChainingNoSuper: i32 = 485;
-    pub const kOptionalChainingNoTemplate: i32 = 486;
-    pub const kAllPromisesRejected: i32 = 487;
-    pub const kCannotDeepFreezeObject: i32 = 488;
-    pub const kCannotDeepFreezeValue: i32 = 489;
-    pub const kSuppressedErrorDuringDisposal: i32 = 490;
-    pub const kExpectAnObjectWithUsing: i32 = 491;
-    pub const kDefineDisallowedPrivateMethod: i32 = 492;
-    pub const kMessageCount: i32 = 493;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MessageTemplate {
+    None,
+    ConflictingPrivateName,
+    CyclicProto,
+    Debugger,
+    DebuggerLoading,
+    DefaultOptionsMissing,
+    DeletePrivateField,
+    PlaceholderOnly,
+    UncaughtException,
+    Unsupported,
+    WrongServiceType,
+    WrongValueType,
+    IcuError,
+    TargetNonFunction,
+    ArgumentsDisallowedInInitializerAndStaticBlock,
+    ArgumentIsNonObject,
+    ArgumentIsNonString,
+    ArrayBufferDetachKeyDoesntMatch,
+    ArrayBufferTooShort,
+    ArrayBufferSpeciesThis,
+    AwaitNotInAsyncContext,
+    AwaitNotInDebugEvaluate,
+    AtomicsOperationNotAllowed,
+    BadRoundingType,
+    BadSortComparisonFunction,
+    BigIntFromNumber,
+    BigIntFromObject,
+    BigIntMixedTypes,
+    BigIntSerializeJSON,
+    BigIntShr,
+    BigIntToNumber,
+    CalledNonCallable,
+    CalledOnNonObject,
+    CalledOnNullOrUndefined,
+    CallShadowRealmEvaluateThrew,
+    CallSiteExpectsFunction,
+    CallSiteMethod,
+    CallSiteMethodCrossedShadowRealmBoundary,
+    CallWrappedFunctionThrew,
+    CannotBeShared,
+    CannotConvertToPrimitive,
+    CannotPreventExt,
+    CannotFreeze,
+    CannotFreezeArrayBufferView,
+    CannotSeal,
+    CannotSealArrayBufferView,
+    CannotWrap,
+    CircularStructure,
+    ConstructAbstractClass,
+    ConstAssign,
+    ConstructorClassField,
+    ConstructorNonCallable,
+    AnonymousConstructorNonCallable,
+    ConstructorNotFunction,
+    ConstructorNotReceiver,
+    CurrencyCode,
+    CyclicModuleDependency,
+    DataViewNotArrayBuffer,
+    DateType,
+    DebuggerFrame,
+    DebuggerType,
+    DeclarationMissingInitializer,
+    DefineDisallowed,
+    TypedArrayDetachedErrorOperation,
+    TypedArrayOOBErrorOperation,
+    TypedArrayValidateErrorOperation,
+    TypedArrayValidateWriteErrorOperation,
+    TypedArrayImmutableBufferErrorOperation,
+    DoNotUse,
+    DuplicateTemplateProperty,
+    ExtendsValueNotConstructor,
+    FirstArgumentNotRegExp,
+    FunctionBind,
+    GeneratorRunning,
+    IllegalInvocation,
+    ImmutablePrototypeSet,
+    ImportAttributesDuplicateKey,
+    ImportCallNotNewExpression,
+    ImportOutsideModule,
+    ImportMetaOutsideModule,
+    ImportMissingSpecifier,
+    ImportShadowRealmRejected,
+    IncompatibleMethodReceiver,
+    InstanceofNonobjectProto,
+    InvalidArgument,
+    InvalidArgumentForTemporal,
+    InvalidOption,
+    InvalidInOperatorUse,
+    InvalidRawJsonValue,
+    InvalidRegExpExecResult,
+    InvalidUnit,
+    IsNotNumber,
+    IterableYieldedNonString,
+    IteratorReduceNoInitial,
+    IteratorResultNotAnObject,
+    InvalidIteratorZipMode,
+    IteratorZipStrictMismatch,
+    SpreadIteratorSymbolNonCallable,
+    FirstArgumentIteratorSymbolNonCallable,
+    FirstArgumentAsyncIteratorSymbolNonCallable,
+    IteratorValueNotAnObject,
+    KeysMethodInvalid,
+    LanguageID,
+    LocaleNotEmpty,
+    LocaleBadParameters,
+    ListFormatBadParameters,
+    MapperFunctionNonCallable,
+    MethodInvokedOnWrongType,
+    NoAccess,
+    NonCallableInInstanceOfCheck,
+    NonCoercible,
+    NonCoercibleWithProperty,
+    NonExtensibleProto,
+    NonObjectAttributesOption,
+    NonObjectInInstanceOfCheck,
+    NonObjectPrivateNameAccess,
+    NonObjectPropertyLoad,
+    NonObjectPropertyLoadWithProperty,
+    NonObjectPropertyStore,
+    NonObjectPropertyStoreWithProperty,
+    NonObjectImportArgument,
+    NonStringImportAttributeValue,
+    NoSetterInCallback,
+    NotAnIterator,
+    NotReadyForSyncExec,
+    PromiseNewTargetUndefined,
+    NotConstructor,
+    NotDateObject,
+    NotGeneric,
+    NotCallable,
+    NotCallableOrIterable,
+    NotCallableOrAsyncIterable,
+    NotFiniteNumber,
+    NotIterable,
+    NotIterableNoSymbolLoad,
+    NotAsyncIterable,
+    NotPropertyName,
+    NotTypedArray,
+    NotSuperConstructor,
+    NotSuperConstructorAnonymousClass,
+    NotIntegerTypedArray,
+    NotInt32OrBigInt64TypedArray,
+    NotSharedTypedArray,
+    ObjectGetterExpectingFunction,
+    ObjectGetterCallable,
+    ObjectNotExtensible,
+    ObjectSetterExpectingFunction,
+    ObjectSetterCallable,
+    OrdinaryFunctionCalledAsConstructor,
+    PromiseCyclic,
+    PromiseExecutorAlreadyInvoked,
+    PromiseNonCallable,
+    PropertyDescObject,
+    PropertyNotFunction,
+    ProtoObjectOrNull,
+    PrototypeParentNotAnObject,
+    ProxyConstructNonObject,
+    ProxyDefinePropertyNonConfigurable,
+    ProxyDefinePropertyNonConfigurableWritable,
+    ProxyDefinePropertyNonExtensible,
+    ProxyDefinePropertyIncompatible,
+    ProxyDeletePropertyNonConfigurable,
+    ProxyDeletePropertyNonExtensible,
+    ProxyGetNonConfigurableData,
+    ProxyGetNonConfigurableAccessor,
+    ProxyGetOwnPropertyDescriptorIncompatible,
+    ProxyGetOwnPropertyDescriptorInvalid,
+    ProxyGetOwnPropertyDescriptorNonConfigurable,
+    ProxyGetOwnPropertyDescriptorNonConfigurableWritable,
+    ProxyGetOwnPropertyDescriptorNonExtensible,
+    ProxyGetOwnPropertyDescriptorUndefined,
+    ProxyGetPrototypeOfInvalid,
+    ProxyGetPrototypeOfNonExtensible,
+    ProxyHasNonConfigurable,
+    ProxyHasNonExtensible,
+    ProxyIsExtensibleInconsistent,
+    ProxyNonObject,
+    ProxyOwnKeysMissing,
+    ProxyOwnKeysNonExtensible,
+    ProxyOwnKeysDuplicateEntries,
+    ProxyPreventExtensionsExtensible,
+    ProxyPrivate,
+    ProxyRevoked,
+    ProxySetFrozenData,
+    ProxySetFrozenAccessor,
+    ProxySetPrototypeOfNonExtensible,
+    ProxyTrapReturnedFalsish,
+    ProxyTrapReturnedFalsishFor,
+    RedefineDisallowed,
+    RedefineExternalArray,
+    ReduceNoInitial,
+    RegExpFlags,
+    RegExpNonObject,
+    RegExpNonRegExp,
+    RegExpGlobalInvokedOnNonGlobal,
+    RelativeDateTimeFormatterBadParameters,
+    ResolverNotAFunction,
+    ReturnMethodNotCallable,
+    SizeIsNaN,
+    ShadowRealmErrorStackNonString,
+    ShadowRealmErrorStackThrows,
+    SharedArrayBufferTooShort,
+    SharedArrayBufferSpeciesThis,
+    StaticPrototype,
+    StrictCannotCreateProperty,
+    StrictCannotDeleteProperty,
+    StrictCannotSetProperty,
+    StrictPoisonPill,
+    StrictReadOnlyProperty,
+    StringMatchAllNullOrUndefinedFlags,
+    SymbolIteratorInvalid,
+    SymbolAsyncIteratorInvalid,
+    SymbolKeyFor,
+    SymbolToNumber,
+    SymbolToString,
+    Temporal,
+    TemporalWithArg,
+    ThrowMethodMissing,
+    TopLevelAwaitStalled,
+    UndefinedOrNullToObject,
+    AwaitUsingAssign,
+    UsingAssign,
+    ValueAndAccessor,
+    VarRedeclaration,
+    VarNotAllowedInEvalScope,
+    WrongArgs,
+    NotDefined,
+    SuperAlreadyCalled,
+    AccessedUninitializedVariable,
+    UnsupportedSuper,
+    AccessedUnavailableVariable,
+    DisposableStackIsDisposed,
+    NotAnAsyncDisposableStack,
+    BigIntDivZero,
+    BigIntTooBig,
+    CantSetOptionXWhenYIsUsed,
+    DateRange,
+    ExpectedLocation,
+    InvalidArrayBufferLength,
+    InvalidArrayBufferMaxLength,
+    InvalidArrayBufferResizeLength,
+    ArrayBufferAllocationFailed,
+    Invalid,
+    InvalidArrayLength,
+    InvalidAtomicAccessIndex,
+    InvalidCalendar,
+    InvalidCodePoint,
+    InvalidCountValue,
+    InvalidDataViewAccessorOffset,
+    InvalidDataViewLength,
+    InvalidOffset,
+    InvalidHint,
+    InvalidIndex,
+    InvalidLanguageTag,
+    InvalidWeakMapKey,
+    InvalidWeakSetValue,
+    InvalidShadowRealmEvaluateSourceText,
+    InvalidStringLength,
+    InvalidTimeValue,
+    InvalidTimeZone,
+    InvalidTypedArrayAlignment,
+    InvalidTypedArrayIndex,
+    InvalidTypedArrayLength,
+    LetInLexicalBinding,
+    LocaleMatcher,
+    MaximumFractionDigitsNotEqualMinimumFractionDigits,
+    NormalizationForm,
+    OutOfMemory,
+    ZeroDigitNumericSeparator,
+    NumberFormatRange,
+    TrailingNumericSeparator,
+    ContinuousNumericSeparator,
+    PropertyValueOutOfRange,
+    StackOverflow,
+    ToPrecisionFormatRange,
+    ToRadixFormatRange,
+    TypedArraySetOffsetOutOfBounds,
+    TypedArraySetSourceTooLarge,
+    TypedArrayTooLargeToSort,
+    IterableTooLargeToSum,
+    ValueOutOfRange,
+    CollectionGrowFailed,
+    MustBePositive,
+    ArgumentIsNotUndefinedOrInteger,
+    AmbiguousExport,
+    BadGetterArity,
+    BadSetterArity,
+    Base64ExtraBits,
+    Base64InputRemainder,
+    BigIntInvalidString,
+    ConstructorIsAccessor,
+    ConstructorIsGenerator,
+    ConstructorIsAsync,
+    ConstructorIsPrivate,
+    DerivedConstructorReturnedNonObject,
+    DuplicateConstructor,
+    DuplicateExport,
+    DuplicateProto,
+    ForInOfLoopInitializer,
+    ForOfLet,
+    ForOfAsync,
+    ForInOfLoopMultiBindings,
+    GeneratorInSingleStatementContext,
+    AsyncFunctionInSingleStatementContext,
+    IllegalBreak,
+    ModuleExportNameWithoutFromClause,
+    NoIterationStatement,
+    IllegalContinue,
+    IllegalLanguageModeDirective,
+    IllegalReturn,
+    IntrinsicWithSpread,
+    InvalidBase64Character,
+    InvalidRestBindingPattern,
+    InvalidPropertyBindingPattern,
+    InvalidRestAssignmentPattern,
+    InvalidEscapedReservedWord,
+    InvalidEscapedMetaProperty,
+    InvalidLhsInAssignment,
+    InvalidCoverInitializedName,
+    InvalidDestructuringTarget,
+    InvalidLhsInFor,
+    InvalidLhsInPostfixOp,
+    InvalidLhsInPrefixOp,
+    InvalidHexString,
+    InvalidModuleExportName,
+    InvalidRegExpFlags,
+    InvalidOrUnexpectedToken,
+    InvalidPrivateBrandInstance,
+    InvalidPrivateBrandStatic,
+    InvalidPrivateBrandReinitialization,
+    InvalidPrivateFieldReinitialization,
+    InvalidPrivateFieldResolution,
+    InvalidPrivateMemberRead,
+    InvalidPrivateMemberWrite,
+    InvalidPrivateMethodWrite,
+    InvalidPrivateGetterAccess,
+    InvalidPrivateSetterAccess,
+    InvalidSizeValue,
+    InvalidUnusedPrivateStaticMethodAccessedByDebugger,
+    InvalidUsingInForInLoop,
+    JsonParseUnexpectedEOS,
+    JsonParseUnexpectedTokenNumber,
+    JsonParseUnexpectedTokenString,
+    JsonParseUnterminatedString,
+    JsonParseExpectedPropNameOrRBrace,
+    JsonParseExpectedCommaOrRBrack,
+    JsonParseExpectedCommaOrRBrace,
+    JsonParseExpectedDoubleQuotedPropertyName,
+    JsonParseExponentPartMissingNumber,
+    JsonParseExpectedColonAfterPropertyName,
+    JsonParseUnterminatedFractionalNumber,
+    JsonParseUnexpectedNonWhiteSpaceCharacter,
+    JsonParseBadEscapedCharacter,
+    JsonParseBadControlCharacter,
+    JsonParseBadUnicodeEscape,
+    JsonParseNoNumberAfterMinusSign,
+    JsonParseShortString,
+    JsonParseUnexpectedTokenShortString,
+    JsonParseUnexpectedTokenSurroundStringWithContext,
+    JsonParseUnexpectedTokenEndStringWithContext,
+    JsonParseUnexpectedTokenStartStringWithContext,
+    LabelRedeclaration,
+    LabelledFunctionDeclaration,
+    MalformedArrowFunParamList,
+    MalformedRegExp,
+    MalformedRegExpFlags,
+    ModuleExportUndefined,
+    MissingFunctionName,
+    MismatchedCalendars,
+    HtmlCommentInModule,
+    MultipleDefaultsInSwitch,
+    NewlineAfterThrow,
+    NoCatchOrFinally,
+    ParamAfterRest,
+    FlattenPastSafeLength,
+    PushPastSafeLength,
+    ElementAfterRest,
+    BadSetterRestParameter,
+    ParamDupe,
+    ArgStringTerminatesParametersEarly,
+    UnexpectedEndOfArgString,
+    RestDefaultInitializer,
+    RuntimeWrongNumArgs,
+    SuperNotCalled,
+    SingleFunctionLiteral,
+    SloppyFunction,
+    SpeciesNotConstructor,
+    StrictDelete,
+    StrictEvalArguments,
+    StrictFunction,
+    StrictOctalLiteral,
+    StrictDecimalWithLeadingZero,
+    StrictOctalEscape,
+    Strict8Or9Escape,
+    StrictWith,
+    TemplateOctalLiteral,
+    Template8Or9Escape,
+    ThisFormalParameter,
+    AwaitBindingIdentifier,
+    AwaitExpressionFormalParameter,
+    TooManyArguments,
+    TooManyParameters,
+    TooManyProperties,
+    TooManySpreads,
+    TooManyVariables,
+    TooManyEvals,
+    TooManyElementsInPromiseCombinator,
+    TypedArrayTooShort,
+    UnexpectedEOS,
+    UnexpectedPrivateField,
+    UnexpectedReserved,
+    UnexpectedStrictReserved,
+    UnexpectedSuper,
+    UnexpectedNewTarget,
+    UnexpectedTemplateString,
+    UnexpectedToken,
+    UnexpectedTokenUnaryExponentiation,
+    UnexpectedTokenIdentifier,
+    UnexpectedTokenNumber,
+    UnexpectedTokenString,
+    UnexpectedTokenRegExp,
+    UnexpectedLexicalDeclaration,
+    UnknownLabel,
+    UnresolvableExport,
+    UnterminatedArgList,
+    UnterminatedRegExp,
+    UnterminatedTemplate,
+    UnterminatedTemplateExpr,
+    FoundNonCallableHasInstance,
+    InvalidHexEscapeSequence,
+    InvalidUnicodeEscapeSequence,
+    UndefinedUnicodeCodePoint,
+    YieldInParameter,
+    CodeGenFromStrings,
+    NoSideEffectDebugEvaluate,
+    URIMalformed,
+    WasmTrapUnreachable,
+    WasmTrapMemOutOfBounds,
+    WasmTrapUnalignedAccess,
+    WasmTrapDivByZero,
+    WasmTrapDivUnrepresentable,
+    WasmTrapRemByZero,
+    WasmTrapFloatUnrepresentable,
+    WasmTrapTableOutOfBounds,
+    WasmTrapNullFunc,
+    WasmTrapFuncSigMismatch,
+    WasmTrapMultiReturnLengthMismatch,
+    WasmTrapJSTypeError,
+    WasmTrapDataSegmentOutOfBounds,
+    WasmTrapElementSegmentOutOfBounds,
+    WasmTrapRethrowNull,
+    WasmTrapNullDereference,
+    WasmTrapIllegalCast,
+    WasmTrapArrayOutOfBounds,
+    WasmTrapArrayTooLarge,
+    WasmTrapStringInvalidUtf8,
+    WasmTrapStringInvalidWtf8,
+    WasmTrapStringOffsetOutOfBounds,
+    WasmTrapResume,
+    WasmTrapSuspend,
+    WasmTrapSwitch,
+    WasmSuspendError,
+    WasmFXSuspendError,
+    WasmTrapStringIsolatedSurrogate,
+    WasmSuspendJSFrames,
+    WasmExceptionError,
+    WasmObjectsAreOpaque,
+    DataCloneError,
+    DataCloneErrorOutOfMemory,
+    DataCloneErrorDetachedArrayBuffer,
+    DataCloneErrorNonDetachableArrayBuffer,
+    DataCloneErrorSharedArrayBufferTransferred,
+    DataCloneDeserializationError,
+    DataCloneDeserializationVersionError,
+    TraceEventCategoryError,
+    TraceEventNameError,
+    TraceEventNameLengthError,
+    TraceEventPhaseError,
+    TraceEventIDError,
+    InvalidWeakRefsUnregisterToken,
+    WeakRefsCleanupMustBeCallable,
+    InvalidWeakRefsRegisterTarget,
+    WeakRefsRegisterTargetAndHoldingsMustNotBeSame,
+    InvalidWeakRefsWeakRefConstructorTarget,
+    OptionalChainingNoNew,
+    OptionalChainingNoSuper,
+    OptionalChainingNoTemplate,
+    AllPromisesRejected,
+    CannotDeepFreezeObject,
+    CannotDeepFreezeValue,
+    SuppressedErrorDuringDisposal,
+    ExpectAnObjectWithUsing,
+    DefineDisallowedPrivateMethod,
+    MessageCount,
+}
+
+impl MessageTemplate {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn message_template(number: i32) -> Self {
+        if !matches!(number, 0..=493) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 #[inline]
-pub unsafe fn MessageTemplateFromInt(message_id: i32) -> MessageTemplate { message_id }
+pub unsafe fn message_template_from_int(message_id: i32) -> MessageTemplate {
+    MessageTemplate::message_template(message_id)
+}

@@ -4,42 +4,76 @@
 //
 // From src/base/flags.h
 
-use crate::src::base::flags::Flags;
-use crate::src::torque::constants::AbstractTypeFlag;
-use crate::src::torque::cpp_builder::Function_FunctionFlag;
-use crate::src::torque::types::StructType_ClassificationFlag;
+use crate::src::base::flags::{Flags, FlagsFooEnum};
+use crate::src::torque::constants::{AbstractTypeFlag, ClassFlag, StructFlag};
+use crate::src::torque::cpp_builder::FunctionFlag;
+use crate::src::torque::declarable::BuiltinFlag;
+use crate::src::torque::implementation_visitor::FieldSectionType;
+use crate::src::torque::types::ClassificationFlag;
 
-impl Flags<i32> {
+impl Flags<FieldSectionType, u32> {
     #[inline]
-    pub unsafe fn op_eq_ClassificationFlag(self, flag: StructType_ClassificationFlag) -> bool { self.mask_ == flag }
+    pub unsafe fn from_flag_field_section_type(flag: FieldSectionType) -> Self {
+        Self { mask: flag as u32, _of: std::marker::PhantomData }
+    }
 }
 
-impl Flags<u32> {
+impl Flags<AbstractTypeFlag, i32> {
     #[inline]
-    pub unsafe fn op_eq_FunctionFlag(self, flag: Function_FunctionFlag) -> bool { self.mask_ == flag }
-
-    /// Sets or clears given flag.
-    #[inline]
-    pub unsafe fn set_FunctionFlag(this: *mut Self, flag: Function_FunctionFlag, value: bool) -> *mut Self {
-        Self::set_Flags_FunctionFlag_u32_ref(this, &Self::base_new_T_a7beb(flag), value)
+    pub unsafe fn from_flag_abstract_type_flag(flag: AbstractTypeFlag) -> Self {
+        Self { mask: flag as i32, _of: std::marker::PhantomData }
     }
+}
+
+impl Flags<BuiltinFlag, i32> {
+    #[inline]
+    pub unsafe fn from_flag_builtin_flag(flag: BuiltinFlag) -> Self {
+        Self { mask: flag as i32, _of: std::marker::PhantomData }
+    }
+}
+
+impl Flags<ClassFlag, i32> {
+    #[inline]
+    pub unsafe fn from_flag_class_flag(flag: ClassFlag) -> Self {
+        Self { mask: flag as i32, _of: std::marker::PhantomData }
+    }
+}
+
+impl Flags<StructFlag, i32> {
+    #[inline]
+    pub unsafe fn from_flag_struct_flag(flag: StructFlag) -> Self {
+        Self { mask: flag as i32, _of: std::marker::PhantomData }
+    }
+}
+
+impl Flags<ClassificationFlag, i32> {
+    #[inline]
+    pub unsafe fn from_flag_classification_flag(flag: ClassificationFlag) -> Self {
+        Self { mask: flag as i32, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn eq_3(self, flag: ClassificationFlag) -> bool { self.mask == flag as i32 }
+}
+
+impl FlagsFooEnum {
+    #[inline]
+    pub unsafe fn eq_3(self, flag: FunctionFlag) -> bool { self.mask == flag }
 
     /// Sets or clears given flags.
     #[inline]
-    pub unsafe fn set_Flags_FunctionFlag_u32_ref(this: *mut Self, flags: *const Self, value: bool) -> *mut Self {
+    pub unsafe fn set_2(this: *mut Self, flags: *const Self, value: bool) -> *mut Self {
         if value {
-            return Self::base_op_or_assign_T_81149(this, *flags);
+            return Self::bitor_assign_2(this, *flags);
         }
-        Self::base_op_and_assign_T_6de1b(this, (*flags).base_op_not_const_0d4b9())
+        Self::bitand_assign_flags(this, (*flags).bitnot())
     }
 }
 
 #[inline]
-pub unsafe fn op_or(flags: Flags<i32>, flag: AbstractTypeFlag) -> Flags<i32> {
-    op_or_AbstractTypeFlags_ref(flags, <Flags<i32>>::base_new_T_a7beb(flag))
-}
-
-#[inline]
-pub unsafe fn op_or_AbstractTypeFlags_ref(flags1: Flags<i32>, flags2: Flags<i32>) -> Flags<i32> {
-    <Flags<i32>>::base_new_T_8f479(flags1.mask_ | flags2.mask_)
+pub unsafe fn bitor(
+    flags1: Flags<AbstractTypeFlag, i32>,
+    flags2: Flags<AbstractTypeFlag, i32>,
+) -> Flags<AbstractTypeFlag, i32> {
+    <Flags<AbstractTypeFlag, i32>>::with_mask(flags1.mask | flags2.mask)
 }

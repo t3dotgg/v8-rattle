@@ -14,7 +14,7 @@ impl ValueHelper {
     /// it is equivalent to `*handle`. The variadic parameters support handle
     /// types with extra type parameters, like `Persistent<T, M>`.
     #[inline(always)]
-    pub unsafe fn HandleAsValue_Global_Promise(handle: *const Global<Promise>) -> *mut Promise {
+    pub unsafe fn handle_as_value_global(handle: *const Global<Promise>) -> *mut Promise {
         IndirectHandleBase::value::<Promise>(&raw const (*handle).base.base)
     }
 }

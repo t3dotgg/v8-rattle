@@ -4,236 +4,142 @@
 //
 // From test/unittests/zone/zone-allocator-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    make_unique_T_712, unique_ptr_1ca8, unique_ptr_1f98, unique_ptr_5fdf, unique_ptr_8973, unique_ptr_a30f,
-    unique_ptr_b521, unique_ptr_f7fa,
+use crate::experimental::fuzztests::modules_fuzztest::New;
+use crate::lib::functional::less;
+use crate::lib::list::{CreateNode_2, __list_imp_2, __list_iterator, __list_node, list_2, ne};
+use crate::lib::memory::{
+    UniquePtrRecyclingZoneAllocatorTestDontChainSmallerSizesTest,
+    UniquePtrRecyclingZoneAllocatorTestDontReuseTooSmallSizeTest,
+    UniquePtrRecyclingZoneAllocatorTestReuseMultipleSizeTest, UniquePtrRecyclingZoneAllocatorTestReuseSameSizeTest,
+    UniquePtrRecyclingZoneAllocatorTestReuseSmallerSizeTest,
+    UniquePtrRecyclingZoneAllocatorTestUseWithStdContainersTest, UniquePtrZoneAllocatorTestUseWithStdContainersTest,
+    allocator, make_unique, unique_ptr_2,
 };
-use crate::lib::__tree::{__Cr___tree_node_51565, __Cr_op_ne_T_T_76893, __tree_const_iterator_i32_50d3};
-use crate::lib::__vector::vector::{vector_i32_RecyclingZoneAllocator_i32, vector_i32_ZoneIntAllocator};
-use crate::lib::list::{
-    __Cr_op_ne_T_T_62e59, __list_iterator, list_i32_RecyclingZoneAllocator_i32, list_i32_ZoneIntAllocator,
-};
-use crate::lib::set::{set_i32_less_i32_0a0e, set_i32_less_i32_ZoneIntAllocator};
+use crate::lib::set::set;
+use crate::lib::split_buffer::__split_buffer_2;
 use crate::lib::string::basic_string;
-use crate::src::base::logging::{
-    V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_a67a9, base_CmpNEImpl_T_T_425_71631,
-};
+use crate::lib::tree::{TreeConstIteratorI32, __tree_2, __tree_node_2, __tree_node_destructor, ne_tree_const_iterator};
+use crate::lib::vector::{VectorConstructTransaction, vector_2};
+use crate::src::base::logging::{check_eq, cmp_eq_impl_ptr_2, cmp_ne_impl_ptr, v8_fatal};
+use crate::src::common::code_memory_access;
+use crate::src::common::code_memory_access::Allocate;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_allocator::{RecyclingZoneAllocator, ZoneAllocator};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithPlatform;
-use crate::test_::unittests::test_utils::WithDefaultPlatformMixin;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_platform_with_default_platform_mixin;
+use crate::test_::unittests::test_utils::WithDefaultPlatformMixinVtable;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
-pub unsafe fn TestWithStdContainers_RecyclingZoneAllocator() {
-    rt::local!(accounting_allocator, AccountingAllocator);
-    AccountingAllocator::ctor(accounting_allocator);
-    let _accounting_allocator = rt::guard(accounting_allocator);
-    rt::local!(zone, Zone);
-    Zone::ctor(zone, accounting_allocator, c"TestWithStdContainers".as_ptr());
-    let _zone = rt::guard(zone);
-    let zone_allocator = RecyclingZoneAllocator::<i32>::new(zone);
+pub unsafe fn test_with_std_containers<T: Copy, U: Copy, V: Copy>()
+where
+    VectorConstructTransaction<i32, T, vector_2<i32, T>>: rt::Destroy,
+    __split_buffer_2<i32, T>: rt::Destroy,
+    unique_ptr_2<__tree_node_2<i32>, __tree_node_destructor<V>>: rt::Destroy,
+    vector_2<i32, T>: rt::Destroy,
+    list_2<i32, T, U>: rt::Destroy,
+    set<i32, less<i32>, T, __tree_2<i32, less<i32>, T, V>>: rt::Destroy,
+    T: New<*mut Zone, false, (), (), (), false> + Allocate<i32>,
+    U: code_memory_access::New<T, i32>,
+    __list_imp_2<i32, T, U>: CreateNode_2<i32, *const i32>,
+    V: code_memory_access::New<T, i32> + Allocate<__tree_node_2<i32>>,
+{
+    rt::object!(accounting_allocator = AccountingAllocator::construct());
+    rt::object!(zone = Zone::construct(accounting_allocator, c"TestWithStdContainers".as_ptr()));
+    let zone_allocator = <T as New<*mut Zone, false, (), (), (), false>>::new(zone);
     // Vector does not require allocator rebinding, list and set do.
     {
-        rt::local!(v, vector_i32_RecyclingZoneAllocator_i32);
-        vector_i32_RecyclingZoneAllocator_i32::ctor_RecyclingZoneAllocator_i32_ref(v, 10, zone_allocator);
-        let _v = rt::guard(v);
+        rt::object!(v = vector_2::<i32, T>::construct(10, zone_allocator));
         let mut i: i32 = 1;
         while i <= 100 {
-            vector_i32_RecyclingZoneAllocator_i32::__Cr_push_back_i32_ref_23fa6(v, &raw const i);
+            vector_2::<i32, T>::push_back(v, &raw const i);
             i = i.wrapping_add(1);
         }
         let mut sum_of_v: i32 = 0;
-        for i in rt::values(
-            vector_i32_RecyclingZoneAllocator_i32::begin(v).__i_,
-            vector_i32_RecyclingZoneAllocator_i32::end(v).__i_,
-        ) {
+        for i in rt::values(vector_2::<i32, T>::begin(v).__i, vector_2::<i32, T>::end(v).__i) {
             sum_of_v = sum_of_v.wrapping_add(i);
         }
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(5050, sum_of_v);
-        rt::check!(_cmp, V8_Fatal, c"5050 == sum_of_v");
+        check_eq!(5050, sum_of_v, c"5050 == sum_of_v");
     }
     {
-        rt::local!(l, list_i32_RecyclingZoneAllocator_i32);
-        list_i32_RecyclingZoneAllocator_i32::ctor_RecyclingZoneAllocator_i32_ref(l, zone_allocator);
-        let _l = rt::guard(l);
+        rt::object!(l = list_2::<i32, T, U>::construct(zone_allocator));
         let mut i: i32 = 1;
         while i <= 100 {
-            list_i32_RecyclingZoneAllocator_i32::__Cr_push_back_i32_ref_a5b70(l, &raw const i);
+            list_2::<i32, T, U>::push_back(l, &raw const i);
             i = i.wrapping_add(1);
         }
         let mut sum_of_l: i32 = 0;
-        let mut begin_2 = list_i32_RecyclingZoneAllocator_i32::begin(l);
-        let end_2 = list_i32_RecyclingZoneAllocator_i32::end(l);
-        while __Cr_op_ne_T_T_62e59::<i32>(begin_2, end_2) {
-            let mut i = *begin_2.op_deref();
+        let mut begin = list_2::<i32, T, U>::begin(l);
+        let end = list_2::<i32, T, U>::end(l);
+        while ne::<i32>(begin, end) {
+            let mut i = *begin.deref();
             sum_of_l = sum_of_l.wrapping_add(i);
-            __list_iterator::<i32>::op_inc(&raw mut begin_2);
+            __list_iterator::<i32>::inc(&raw mut begin);
         }
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(5050, sum_of_l);
-        rt::check!(_cmp, V8_Fatal, c"5050 == sum_of_l");
+        check_eq!(5050, sum_of_l, c"5050 == sum_of_l");
     }
     {
-        rt::local!(s, set_i32_less_i32_0a0e);
-        set_i32_less_i32_0a0e::ctor_RecyclingZoneAllocator_i32_ref(s, zone_allocator);
-        let _s = rt::guard(s);
+        rt::object!(set<i32, less<i32>, T, __tree_2<i32, less<i32>, T, V>>, s = set::<i32, less<i32>, T, __tree_2<i32, less<i32>, T, V>>::construct_with_a::<T>(zone_allocator));
         let mut i: i32 = 1;
         while i <= 100 {
-            set_i32_less_i32_0a0e::__Cr_insert_i32_ref_509ea(s, &raw const i);
+            set::<i32, less<i32>, T, __tree_2<i32, less<i32>, T, V>>::insert::<__tree_node_2<i32>, (), (), ()>(
+                s,
+                &raw const i,
+            );
             i = i.wrapping_add(1);
         }
         let mut sum_of_s: i32 = 0;
-        let mut begin_3 = set_i32_less_i32_0a0e::__Cr_begin_7a6e7::<__Cr___tree_node_51565<i32>>(s);
-        let end_3 = set_i32_less_i32_0a0e::__Cr_end_fab3b::<__Cr___tree_node_51565<i32>>(s);
-        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32>>(begin_3, end_3) {
-            let mut i = *__tree_const_iterator_i32_50d3::__Cr_op_deref_const_d92db(&raw const begin_3);
+        let mut begin = set::<i32, less<i32>, T, __tree_2<i32, less<i32>, T, V>>::begin_2(s);
+        let end = set::<i32, less<i32>, T, __tree_2<i32, less<i32>, T, V>>::end_2(s);
+        while ne_tree_const_iterator::<i32, __tree_node_2<i32>>(begin, end) {
+            let mut i = *TreeConstIteratorI32::deref::<i32>(&raw const begin);
             sum_of_s = sum_of_s.wrapping_add(i);
-            __tree_const_iterator_i32_50d3::op_inc(&raw mut begin_3);
+            TreeConstIteratorI32::inc(&raw mut begin);
         }
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(5050, sum_of_s);
-        rt::check!(_cmp, V8_Fatal, c"5050 == sum_of_s");
-    }
-}
-
-pub unsafe fn TestWithStdContainers_ZoneAllocator() {
-    rt::local!(accounting_allocator, AccountingAllocator);
-    AccountingAllocator::ctor(accounting_allocator);
-    let _accounting_allocator = rt::guard(accounting_allocator);
-    rt::local!(zone, Zone);
-    Zone::ctor(zone, accounting_allocator, c"TestWithStdContainers".as_ptr());
-    let _zone = rt::guard(zone);
-    let zone_allocator = ZoneAllocator::<i32>::new(zone);
-    // Vector does not require allocator rebinding, list and set do.
-    {
-        rt::local!(v, vector_i32_ZoneIntAllocator);
-        vector_i32_ZoneIntAllocator::ctor(v, 10, zone_allocator);
-        let _v = rt::guard(v);
-        let mut i: i32 = 1;
-        while i <= 100 {
-            vector_i32_ZoneIntAllocator::__Cr_push_back_i32_ref_21c4a(v, &raw const i);
-            i = i.wrapping_add(1);
-        }
-        let mut sum_of_v: i32 = 0;
-        for i in rt::values(vector_i32_ZoneIntAllocator::begin(v).__i_, vector_i32_ZoneIntAllocator::end(v).__i_) {
-            sum_of_v = sum_of_v.wrapping_add(i);
-        }
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(5050, sum_of_v);
-        rt::check!(_cmp, V8_Fatal, c"5050 == sum_of_v");
-    }
-    {
-        rt::local!(l, list_i32_ZoneIntAllocator);
-        list_i32_ZoneIntAllocator::ctor(l, zone_allocator);
-        let _l = rt::guard(l);
-        let mut i: i32 = 1;
-        while i <= 100 {
-            list_i32_ZoneIntAllocator::__Cr_push_back_i32_ref_a7d40(l, &raw const i);
-            i = i.wrapping_add(1);
-        }
-        let mut sum_of_l: i32 = 0;
-        let mut begin_2 = list_i32_ZoneIntAllocator::begin(l);
-        let end_2 = list_i32_ZoneIntAllocator::end(l);
-        while __Cr_op_ne_T_T_62e59::<i32>(begin_2, end_2) {
-            let mut i = *begin_2.op_deref();
-            sum_of_l = sum_of_l.wrapping_add(i);
-            __list_iterator::<i32>::op_inc(&raw mut begin_2);
-        }
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(5050, sum_of_l);
-        rt::check!(_cmp, V8_Fatal, c"5050 == sum_of_l");
-    }
-    {
-        rt::local!(s, set_i32_less_i32_ZoneIntAllocator);
-        set_i32_less_i32_ZoneIntAllocator::ctor_ZoneIntAllocator_ref(s, zone_allocator);
-        let _s = rt::guard(s);
-        let mut i: i32 = 1;
-        while i <= 100 {
-            set_i32_less_i32_ZoneIntAllocator::__Cr_insert_i32_ref_c7de8(s, &raw const i);
-            i = i.wrapping_add(1);
-        }
-        let mut sum_of_s: i32 = 0;
-        let mut begin_3 = set_i32_less_i32_ZoneIntAllocator::__Cr_begin_7a6e7::<__Cr___tree_node_51565<i32>>(s);
-        let end_3 = set_i32_less_i32_ZoneIntAllocator::__Cr_end_fab3b::<__Cr___tree_node_51565<i32>>(s);
-        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32>>(begin_3, end_3) {
-            let mut i = *__tree_const_iterator_i32_50d3::__Cr_op_deref_const_d92db(&raw const begin_3);
-            sum_of_s = sum_of_s.wrapping_add(i);
-            __tree_const_iterator_i32_50d3::op_inc(&raw mut begin_3);
-        }
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(5050, sum_of_s);
-        rt::check!(_cmp, V8_Fatal, c"5050 == sum_of_s");
+        check_eq!(5050, sum_of_s, c"5050 == sum_of_s");
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ZoneAllocatorTest_UseWithStdContainers_Test {
-    pub base: WithDefaultPlatformMixin<Test>,
+pub struct ZoneAllocatorTestUseWithStdContainersTest {
+    pub base: WithDefaultPlatformMixinVtable<Test>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ZoneAllocatorTest_UseWithStdContainers_Test_vtable {
-    pub destroy: unsafe fn(*mut ZoneAllocatorTest_UseWithStdContainers_Test),
-    pub delete: unsafe fn(*mut ZoneAllocatorTest_UseWithStdContainers_Test),
-    pub SetUp: unsafe fn(*mut ZoneAllocatorTest_UseWithStdContainers_Test),
-    pub TearDown: unsafe fn(*mut ZoneAllocatorTest_UseWithStdContainers_Test),
-    pub TestBody: unsafe fn(*mut ZoneAllocatorTest_UseWithStdContainers_Test),
-    pub Setup: unsafe fn(*mut ZoneAllocatorTest_UseWithStdContainers_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ZoneAllocatorTest_UseWithStdContainers_Test_VTABLE: rt::Const<(
-    rt::VTable<ZoneAllocatorTest_UseWithStdContainers_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ZoneAllocatorTest_UseWithStdContainers_Test_vtable {
-        destroy: ZoneAllocatorTest_UseWithStdContainers_Test::dtor,
-        delete: |p0| unsafe {
-            ZoneAllocatorTest_UseWithStdContainers_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ZoneAllocatorTest_UseWithStdContainers_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl ZoneAllocatorTest_UseWithStdContainers_Test {
-    pub unsafe fn TestBody(this: *mut Self) { TestWithStdContainers_ZoneAllocator(); }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
-        (*this).base.base.vptr =
-            &raw const ZoneAllocatorTest_UseWithStdContainers_Test_VTABLE.0.0.slots as *const rt::Table;
+impl ZoneAllocatorTestUseWithStdContainersTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        test_with_std_containers::<
+            ZoneAllocator<i32>,
+            ZoneAllocator<__list_node<i32>>,
+            ZoneAllocator<__tree_node_2<i32>>,
+        >();
     }
 }
 
-pub static ZoneAllocatorTest_UseWithStdContainers_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_ZoneAllocatorTest_UseWithStdContainers_Test_test_info_() {
-    *ZoneAllocatorTest_UseWithStdContainers_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1f98);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrZoneAllocatorTestUseWithStdContainersTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"UseWithStdContainers".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -244,112 +150,104 @@ pub unsafe fn start_ZoneAllocatorTest_UseWithStdContainers_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithPlatform(),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_platform_with_default_platform_mixin(),
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
                 c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                 50,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                 50,
             ),
-            unique_ptr_1f98::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ZoneAllocatorTest_UseWithStdContainers_Test>>(
-                    TestFactoryImpl::<ZoneAllocatorTest_UseWithStdContainers_Test>::internal_new_7d0c8(),
-                );
+            UniquePtrZoneAllocatorTestUseWithStdContainersTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ZoneAllocatorTestUseWithStdContainersTest>>(TestFactoryImplVtable::<ZoneAllocatorTestUseWithStdContainersTest>::new_zone_allocator_test_use_with_std_containers_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ZoneAllocatorTest_UseWithStdContainers_Test {
+impl ZoneAllocatorTestUseWithStdContainersTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        (*this).base.base.vptr =
+            &raw const ZONE_ALLOCATOR_TEST_USE_WITH_STD_CONTAINERS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RecyclingZoneAllocatorTest_ReuseSameSize_Test {
-    pub base: WithDefaultPlatformMixin<Test>,
+pub struct ZoneAllocatorTestUseWithStdContainersTestVtable {
+    pub destroy: unsafe fn(*mut ZoneAllocatorTestUseWithStdContainersTest),
+    pub delete: unsafe fn(*mut ZoneAllocatorTestUseWithStdContainersTest),
+    pub set_up: unsafe fn(*mut ZoneAllocatorTestUseWithStdContainersTest),
+    pub tear_down: unsafe fn(*mut ZoneAllocatorTestUseWithStdContainersTest),
+    pub test_body: unsafe fn(*mut ZoneAllocatorTestUseWithStdContainersTest),
+    pub setup: unsafe fn(*mut ZoneAllocatorTestUseWithStdContainersTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RecyclingZoneAllocatorTest_ReuseSameSize_Test_vtable {
-    pub destroy: unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseSameSize_Test),
-    pub delete: unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseSameSize_Test),
-    pub SetUp: unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseSameSize_Test),
-    pub TearDown: unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseSameSize_Test),
-    pub TestBody: unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseSameSize_Test),
-    pub Setup: unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseSameSize_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RecyclingZoneAllocatorTest_ReuseSameSize_Test_VTABLE: rt::Const<(
-    rt::VTable<RecyclingZoneAllocatorTest_ReuseSameSize_Test_vtable>,
+pub static ZONE_ALLOCATOR_TEST_USE_WITH_STD_CONTAINERS_TEST_VTABLE: rt::Const<(
+    rt::VTable<ZoneAllocatorTestUseWithStdContainersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RecyclingZoneAllocatorTest_ReuseSameSize_Test_vtable {
-        destroy: RecyclingZoneAllocatorTest_ReuseSameSize_Test::dtor,
+    slots: ZoneAllocatorTestUseWithStdContainersTestVtable {
+        destroy: ZoneAllocatorTestUseWithStdContainersTest::destroy,
         delete: |p0| unsafe {
-            RecyclingZoneAllocatorTest_ReuseSameSize_Test::dtor(p0);
+            ZoneAllocatorTestUseWithStdContainersTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RecyclingZoneAllocatorTest_ReuseSameSize_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ZoneAllocatorTestUseWithStdContainersTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RecyclingZoneAllocatorTest_ReuseSameSize_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
-        (*this).base.base.vptr =
-            &raw const RecyclingZoneAllocatorTest_ReuseSameSize_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RecyclingZoneAllocatorTestReuseSameSizeTest {
+    pub base: WithDefaultPlatformMixinVtable<Test>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(accounting_allocator, AccountingAllocator);
-        AccountingAllocator::ctor(accounting_allocator);
-        let _accounting_allocator = rt::guard(accounting_allocator);
-        rt::local!(zone, Zone);
-        Zone::ctor(zone, accounting_allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(zone);
+impl RecyclingZoneAllocatorTestReuseSameSizeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(accounting_allocator = AccountingAllocator::construct());
+        rt::object!(zone = Zone::construct(accounting_allocator, c"TestBody".as_ptr()));
         let mut zone_allocator = RecyclingZoneAllocator::<i32>::new(zone);
         let allocated = RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 10);
         RecyclingZoneAllocator::<i32>::deallocate(&raw mut zone_allocator, allocated, 10);
-        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<i32>(
-            RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 10),
-            allocated,
-        );
-        rt::check!(_cmp, V8_Fatal, c"zone_allocator.allocate(10) == allocated");
+        let _cmp =
+            cmp_eq_impl_ptr_2::<i32>(RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 10), allocated);
+        rt::check!(_cmp, v8_fatal, c"zone_allocator.allocate(10) == allocated");
     }
 }
 
-pub static RecyclingZoneAllocatorTest_ReuseSameSize_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RECYCLING_ZONE_ALLOCATOR_TEST_REUSE_SAME_SIZE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_RecyclingZoneAllocatorTest_ReuseSameSize_Test_test_info_() {
-    *RecyclingZoneAllocatorTest_ReuseSameSize_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_recycling_zone_allocator_test_reuse_same_size_test_test_info() {
+    *RECYCLING_ZONE_ALLOCATOR_TEST_REUSE_SAME_SIZE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f7fa);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRecyclingZoneAllocatorTestReuseSameSizeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ReuseSameSize".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -360,113 +258,105 @@ pub unsafe fn start_RecyclingZoneAllocatorTest_ReuseSameSize_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithPlatform(),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_platform_with_default_platform_mixin(),
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
                 c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                 56,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                 56,
             ),
-            unique_ptr_f7fa::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RecyclingZoneAllocatorTest_ReuseSameSize_Test>>(
-                    TestFactoryImpl::<RecyclingZoneAllocatorTest_ReuseSameSize_Test>::internal_new_877e4(),
-                );
+            UniquePtrRecyclingZoneAllocatorTestReuseSameSizeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RecyclingZoneAllocatorTestReuseSameSizeTest>>(TestFactoryImplVtable::<RecyclingZoneAllocatorTestReuseSameSizeTest>::new_recycling_zone_allocator_test_reuse_same_size_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RecyclingZoneAllocatorTest_ReuseSameSize_Test {
+impl RecyclingZoneAllocatorTestReuseSameSizeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        (*this).base.base.vptr =
+            &raw const RECYCLING_ZONE_ALLOCATOR_TEST_REUSE_SAME_SIZE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RecyclingZoneAllocatorTest_ReuseSmallerSize_Test {
-    pub base: WithDefaultPlatformMixin<Test>,
+pub struct RecyclingZoneAllocatorTestReuseSameSizeTestVtable {
+    pub destroy: unsafe fn(*mut RecyclingZoneAllocatorTestReuseSameSizeTest),
+    pub delete: unsafe fn(*mut RecyclingZoneAllocatorTestReuseSameSizeTest),
+    pub set_up: unsafe fn(*mut RecyclingZoneAllocatorTestReuseSameSizeTest),
+    pub tear_down: unsafe fn(*mut RecyclingZoneAllocatorTestReuseSameSizeTest),
+    pub test_body: unsafe fn(*mut RecyclingZoneAllocatorTestReuseSameSizeTest),
+    pub setup: unsafe fn(*mut RecyclingZoneAllocatorTestReuseSameSizeTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RecyclingZoneAllocatorTest_ReuseSmallerSize_Test_vtable {
-    pub destroy: unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseSmallerSize_Test),
-    pub delete: unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseSmallerSize_Test),
-    pub SetUp: unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseSmallerSize_Test),
-    pub TearDown: unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseSmallerSize_Test),
-    pub TestBody: unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseSmallerSize_Test),
-    pub Setup:
-        unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseSmallerSize_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RecyclingZoneAllocatorTest_ReuseSmallerSize_Test_VTABLE: rt::Const<(
-    rt::VTable<RecyclingZoneAllocatorTest_ReuseSmallerSize_Test_vtable>,
+pub static RECYCLING_ZONE_ALLOCATOR_TEST_REUSE_SAME_SIZE_TEST_VTABLE: rt::Const<(
+    rt::VTable<RecyclingZoneAllocatorTestReuseSameSizeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RecyclingZoneAllocatorTest_ReuseSmallerSize_Test_vtable {
-        destroy: RecyclingZoneAllocatorTest_ReuseSmallerSize_Test::dtor,
+    slots: RecyclingZoneAllocatorTestReuseSameSizeTestVtable {
+        destroy: RecyclingZoneAllocatorTestReuseSameSizeTest::destroy,
         delete: |p0| unsafe {
-            RecyclingZoneAllocatorTest_ReuseSmallerSize_Test::dtor(p0);
+            RecyclingZoneAllocatorTestReuseSameSizeTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RecyclingZoneAllocatorTest_ReuseSmallerSize_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RecyclingZoneAllocatorTestReuseSameSizeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RecyclingZoneAllocatorTest_ReuseSmallerSize_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
-        (*this).base.base.vptr =
-            &raw const RecyclingZoneAllocatorTest_ReuseSmallerSize_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RecyclingZoneAllocatorTestReuseSmallerSizeTest {
+    pub base: WithDefaultPlatformMixinVtable<Test>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(accounting_allocator, AccountingAllocator);
-        AccountingAllocator::ctor(accounting_allocator);
-        let _accounting_allocator = rt::guard(accounting_allocator);
-        rt::local!(zone, Zone);
-        Zone::ctor(zone, accounting_allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(zone);
+impl RecyclingZoneAllocatorTestReuseSmallerSizeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(accounting_allocator = AccountingAllocator::construct());
+        rt::object!(zone = Zone::construct(accounting_allocator, c"TestBody".as_ptr()));
         let mut zone_allocator = RecyclingZoneAllocator::<i32>::new(zone);
         let allocated = RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 100);
         RecyclingZoneAllocator::<i32>::deallocate(&raw mut zone_allocator, allocated, 100);
-        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<i32>(
-            RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 10),
-            allocated,
-        );
-        rt::check!(_cmp, V8_Fatal, c"zone_allocator.allocate(10) == allocated");
+        let _cmp =
+            cmp_eq_impl_ptr_2::<i32>(RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 10), allocated);
+        rt::check!(_cmp, v8_fatal, c"zone_allocator.allocate(10) == allocated");
     }
 }
 
-pub static RecyclingZoneAllocatorTest_ReuseSmallerSize_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RECYCLING_ZONE_ALLOCATOR_TEST_REUSE_SMALLER_SIZE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_RecyclingZoneAllocatorTest_ReuseSmallerSize_Test_test_info_() {
-    *RecyclingZoneAllocatorTest_ReuseSmallerSize_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_recycling_zone_allocator_test_reuse_smaller_size_test_test_info() {
+    *RECYCLING_ZONE_ALLOCATOR_TEST_REUSE_SMALLER_SIZE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b521);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRecyclingZoneAllocatorTestReuseSmallerSizeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ReuseSmallerSize".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -477,117 +367,107 @@ pub unsafe fn start_RecyclingZoneAllocatorTest_ReuseSmallerSize_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithPlatform(),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_platform_with_default_platform_mixin(),
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
                 c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                 66,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                 66,
             ),
-            unique_ptr_b521::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RecyclingZoneAllocatorTest_ReuseSmallerSize_Test>>(
-                    TestFactoryImpl::<RecyclingZoneAllocatorTest_ReuseSmallerSize_Test>::internal_new_aec35(),
-                );
+            UniquePtrRecyclingZoneAllocatorTestReuseSmallerSizeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RecyclingZoneAllocatorTestReuseSmallerSizeTest>>(TestFactoryImplVtable::<RecyclingZoneAllocatorTestReuseSmallerSizeTest>::new_recycling_zone_allocator_test_reuse_smaller_size_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RecyclingZoneAllocatorTest_ReuseSmallerSize_Test {
+impl RecyclingZoneAllocatorTestReuseSmallerSizeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        (*this).base.base.vptr =
+            &raw const RECYCLING_ZONE_ALLOCATOR_TEST_REUSE_SMALLER_SIZE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test {
-    pub base: WithDefaultPlatformMixin<Test>,
+pub struct RecyclingZoneAllocatorTestReuseSmallerSizeTestVtable {
+    pub destroy: unsafe fn(*mut RecyclingZoneAllocatorTestReuseSmallerSizeTest),
+    pub delete: unsafe fn(*mut RecyclingZoneAllocatorTestReuseSmallerSizeTest),
+    pub set_up: unsafe fn(*mut RecyclingZoneAllocatorTestReuseSmallerSizeTest),
+    pub tear_down: unsafe fn(*mut RecyclingZoneAllocatorTestReuseSmallerSizeTest),
+    pub test_body: unsafe fn(*mut RecyclingZoneAllocatorTestReuseSmallerSizeTest),
+    pub setup: unsafe fn(*mut RecyclingZoneAllocatorTestReuseSmallerSizeTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test_vtable {
-    pub destroy: unsafe fn(*mut RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test),
-    pub delete: unsafe fn(*mut RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test),
-    pub SetUp: unsafe fn(*mut RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test),
-    pub TearDown: unsafe fn(*mut RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test),
-    pub TestBody: unsafe fn(*mut RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test),
-    pub Setup: unsafe fn(
-        *mut RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test_VTABLE: rt::Const<(
-    rt::VTable<RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test_vtable>,
+pub static RECYCLING_ZONE_ALLOCATOR_TEST_REUSE_SMALLER_SIZE_TEST_VTABLE: rt::Const<(
+    rt::VTable<RecyclingZoneAllocatorTestReuseSmallerSizeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test_vtable {
-        destroy: RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test::dtor,
+    slots: RecyclingZoneAllocatorTestReuseSmallerSizeTestVtable {
+        destroy: RecyclingZoneAllocatorTestReuseSmallerSizeTest::destroy,
         delete: |p0| unsafe {
-            RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test::dtor(p0);
+            RecyclingZoneAllocatorTestReuseSmallerSizeTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RecyclingZoneAllocatorTestReuseSmallerSizeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
-        (*this).base.base.vptr =
-            &raw const RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RecyclingZoneAllocatorTestDontReuseTooSmallSizeTest {
+    pub base: WithDefaultPlatformMixinVtable<Test>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(accounting_allocator, AccountingAllocator);
-        AccountingAllocator::ctor(accounting_allocator);
-        let _accounting_allocator = rt::guard(accounting_allocator);
-        rt::local!(zone, Zone);
-        Zone::ctor(zone, accounting_allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(zone);
+impl RecyclingZoneAllocatorTestDontReuseTooSmallSizeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(accounting_allocator = AccountingAllocator::construct());
+        rt::object!(zone = Zone::construct(accounting_allocator, c"TestBody".as_ptr()));
         let mut zone_allocator = RecyclingZoneAllocator::<i32>::new(zone);
         // The sizeof(FreeBlock) will be larger than a single int, so we can't keep
         // store the free list in the deallocated block.
         let allocated = RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 1);
         RecyclingZoneAllocator::<i32>::deallocate(&raw mut zone_allocator, allocated, 1);
-        let _cmp = base_CmpNEImpl_T_T_425_71631::<i32>(
-            RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 1),
-            allocated,
-        );
-        rt::check!(_cmp, V8_Fatal, c"zone_allocator.allocate(1) != allocated");
+        let _cmp =
+            cmp_ne_impl_ptr::<i32>(RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 1), allocated);
+        rt::check!(_cmp, v8_fatal, c"zone_allocator.allocate(1) != allocated");
     }
 }
 
-pub static RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static RECYCLING_ZONE_ALLOCATOR_TEST_DONT_REUSE_TOO_SMALL_SIZE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test_test_info_() {
-    *RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_recycling_zone_allocator_test_dont_reuse_too_small_size_test_test_info() {
+    *RECYCLING_ZONE_ALLOCATOR_TEST_DONT_REUSE_TOO_SMALL_SIZE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1ca8);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRecyclingZoneAllocatorTestDontReuseTooSmallSizeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"DontReuseTooSmallSize".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -598,83 +478,78 @@ pub unsafe fn start_RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test_test_i
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithPlatform(),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_platform_with_default_platform_mixin(),
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
                 c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                 76,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                 76,
             ),
-            unique_ptr_1ca8::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test>>(
-                    TestFactoryImpl::<RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test>::internal_new_11a31(),
-                );
+            UniquePtrRecyclingZoneAllocatorTestDontReuseTooSmallSizeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RecyclingZoneAllocatorTestDontReuseTooSmallSizeTest>>(TestFactoryImplVtable::<RecyclingZoneAllocatorTestDontReuseTooSmallSizeTest>::new_recycling_zone_allocator_test_dont_reuse_too_small_size_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RecyclingZoneAllocatorTest_DontReuseTooSmallSize_Test {
+impl RecyclingZoneAllocatorTestDontReuseTooSmallSizeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        (*this).base.base.vptr =
+            &raw const RECYCLING_ZONE_ALLOCATOR_TEST_DONT_REUSE_TOO_SMALL_SIZE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RecyclingZoneAllocatorTest_ReuseMultipleSize_Test {
-    pub base: WithDefaultPlatformMixin<Test>,
+pub struct RecyclingZoneAllocatorTestDontReuseTooSmallSizeTestVtable {
+    pub destroy: unsafe fn(*mut RecyclingZoneAllocatorTestDontReuseTooSmallSizeTest),
+    pub delete: unsafe fn(*mut RecyclingZoneAllocatorTestDontReuseTooSmallSizeTest),
+    pub set_up: unsafe fn(*mut RecyclingZoneAllocatorTestDontReuseTooSmallSizeTest),
+    pub tear_down: unsafe fn(*mut RecyclingZoneAllocatorTestDontReuseTooSmallSizeTest),
+    pub test_body: unsafe fn(*mut RecyclingZoneAllocatorTestDontReuseTooSmallSizeTest),
+    pub setup:
+        unsafe fn(*mut RecyclingZoneAllocatorTestDontReuseTooSmallSizeTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RecyclingZoneAllocatorTest_ReuseMultipleSize_Test_vtable {
-    pub destroy: unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseMultipleSize_Test),
-    pub delete: unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseMultipleSize_Test),
-    pub SetUp: unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseMultipleSize_Test),
-    pub TearDown: unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseMultipleSize_Test),
-    pub TestBody: unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseMultipleSize_Test),
-    pub Setup:
-        unsafe fn(*mut RecyclingZoneAllocatorTest_ReuseMultipleSize_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RecyclingZoneAllocatorTest_ReuseMultipleSize_Test_VTABLE: rt::Const<(
-    rt::VTable<RecyclingZoneAllocatorTest_ReuseMultipleSize_Test_vtable>,
+pub static RECYCLING_ZONE_ALLOCATOR_TEST_DONT_REUSE_TOO_SMALL_SIZE_TEST_VTABLE: rt::Const<(
+    rt::VTable<RecyclingZoneAllocatorTestDontReuseTooSmallSizeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RecyclingZoneAllocatorTest_ReuseMultipleSize_Test_vtable {
-        destroy: RecyclingZoneAllocatorTest_ReuseMultipleSize_Test::dtor,
+    slots: RecyclingZoneAllocatorTestDontReuseTooSmallSizeTestVtable {
+        destroy: RecyclingZoneAllocatorTestDontReuseTooSmallSizeTest::destroy,
         delete: |p0| unsafe {
-            RecyclingZoneAllocatorTest_ReuseMultipleSize_Test::dtor(p0);
+            RecyclingZoneAllocatorTestDontReuseTooSmallSizeTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RecyclingZoneAllocatorTest_ReuseMultipleSize_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RecyclingZoneAllocatorTestDontReuseTooSmallSizeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RecyclingZoneAllocatorTest_ReuseMultipleSize_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
-        (*this).base.base.vptr =
-            &raw const RecyclingZoneAllocatorTest_ReuseMultipleSize_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RecyclingZoneAllocatorTestReuseMultipleSizeTest {
+    pub base: WithDefaultPlatformMixinVtable<Test>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(accounting_allocator, AccountingAllocator);
-        AccountingAllocator::ctor(accounting_allocator);
-        let _accounting_allocator = rt::guard(accounting_allocator);
-        rt::local!(zone, Zone);
-        Zone::ctor(zone, accounting_allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(zone);
+impl RecyclingZoneAllocatorTestReuseMultipleSizeTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(accounting_allocator = AccountingAllocator::construct());
+        rt::object!(zone = Zone::construct(accounting_allocator, c"TestBody".as_ptr()));
         let mut zone_allocator = RecyclingZoneAllocator::<i32>::new(zone);
         let allocated1 = RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 10);
         let allocated2 = RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 20);
@@ -682,43 +557,38 @@ impl RecyclingZoneAllocatorTest_ReuseMultipleSize_Test {
         RecyclingZoneAllocator::<i32>::deallocate(&raw mut zone_allocator, allocated1, 10);
         RecyclingZoneAllocator::<i32>::deallocate(&raw mut zone_allocator, allocated2, 20);
         RecyclingZoneAllocator::<i32>::deallocate(&raw mut zone_allocator, allocated3, 30);
-        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<i32>(
-            RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 10),
-            allocated3,
-        );
-        rt::check!(_cmp, V8_Fatal, c"zone_allocator.allocate(10) == allocated3");
-        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<i32>(
-            RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 10),
-            allocated2,
-        );
-        rt::check!(_cmp, V8_Fatal, c"zone_allocator.allocate(10) == allocated2");
-        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<i32>(
-            RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 10),
-            allocated1,
-        );
-        rt::check!(_cmp, V8_Fatal, c"zone_allocator.allocate(10) == allocated1");
+        let _cmp =
+            cmp_eq_impl_ptr_2::<i32>(RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 10), allocated3);
+        rt::check!(_cmp, v8_fatal, c"zone_allocator.allocate(10) == allocated3");
+        let _cmp =
+            cmp_eq_impl_ptr_2::<i32>(RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 10), allocated2);
+        rt::check!(_cmp, v8_fatal, c"zone_allocator.allocate(10) == allocated2");
+        let _cmp =
+            cmp_eq_impl_ptr_2::<i32>(RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 10), allocated1);
+        rt::check!(_cmp, v8_fatal, c"zone_allocator.allocate(10) == allocated1");
     }
 }
 
-pub static RecyclingZoneAllocatorTest_ReuseMultipleSize_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RECYCLING_ZONE_ALLOCATOR_TEST_REUSE_MULTIPLE_SIZE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_RecyclingZoneAllocatorTest_ReuseMultipleSize_Test_test_info_() {
-    *RecyclingZoneAllocatorTest_ReuseMultipleSize_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_recycling_zone_allocator_test_reuse_multiple_size_test_test_info() {
+    *RECYCLING_ZONE_ALLOCATOR_TEST_REUSE_MULTIPLE_SIZE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8973);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRecyclingZoneAllocatorTestReuseMultipleSizeTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ReuseMultipleSize".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -729,84 +599,76 @@ pub unsafe fn start_RecyclingZoneAllocatorTest_ReuseMultipleSize_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithPlatform(),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_platform_with_default_platform_mixin(),
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
                 c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                 88,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                 88,
             ),
-            unique_ptr_8973::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RecyclingZoneAllocatorTest_ReuseMultipleSize_Test>>(
-                    TestFactoryImpl::<RecyclingZoneAllocatorTest_ReuseMultipleSize_Test>::internal_new_5e7cc(),
-                );
+            UniquePtrRecyclingZoneAllocatorTestReuseMultipleSizeTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RecyclingZoneAllocatorTestReuseMultipleSizeTest>>(TestFactoryImplVtable::<RecyclingZoneAllocatorTestReuseMultipleSizeTest>::new_recycling_zone_allocator_test_reuse_multiple_size_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RecyclingZoneAllocatorTest_ReuseMultipleSize_Test {
+impl RecyclingZoneAllocatorTestReuseMultipleSizeTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        (*this).base.base.vptr =
+            &raw const RECYCLING_ZONE_ALLOCATOR_TEST_REUSE_MULTIPLE_SIZE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test {
-    pub base: WithDefaultPlatformMixin<Test>,
+pub struct RecyclingZoneAllocatorTestReuseMultipleSizeTestVtable {
+    pub destroy: unsafe fn(*mut RecyclingZoneAllocatorTestReuseMultipleSizeTest),
+    pub delete: unsafe fn(*mut RecyclingZoneAllocatorTestReuseMultipleSizeTest),
+    pub set_up: unsafe fn(*mut RecyclingZoneAllocatorTestReuseMultipleSizeTest),
+    pub tear_down: unsafe fn(*mut RecyclingZoneAllocatorTestReuseMultipleSizeTest),
+    pub test_body: unsafe fn(*mut RecyclingZoneAllocatorTestReuseMultipleSizeTest),
+    pub setup: unsafe fn(*mut RecyclingZoneAllocatorTestReuseMultipleSizeTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test_vtable {
-    pub destroy: unsafe fn(*mut RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test),
-    pub delete: unsafe fn(*mut RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test),
-    pub SetUp: unsafe fn(*mut RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test),
-    pub TearDown: unsafe fn(*mut RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test),
-    pub TestBody: unsafe fn(*mut RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test),
-    pub Setup: unsafe fn(
-        *mut RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test_VTABLE: rt::Const<(
-    rt::VTable<RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test_vtable>,
+pub static RECYCLING_ZONE_ALLOCATOR_TEST_REUSE_MULTIPLE_SIZE_TEST_VTABLE: rt::Const<(
+    rt::VTable<RecyclingZoneAllocatorTestReuseMultipleSizeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test_vtable {
-        destroy: RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test::dtor,
+    slots: RecyclingZoneAllocatorTestReuseMultipleSizeTestVtable {
+        destroy: RecyclingZoneAllocatorTestReuseMultipleSizeTest::destroy,
         delete: |p0| unsafe {
-            RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test::dtor(p0);
+            RecyclingZoneAllocatorTestReuseMultipleSizeTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RecyclingZoneAllocatorTestReuseMultipleSizeTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
-        (*this).base.base.vptr =
-            &raw const RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RecyclingZoneAllocatorTestDontChainSmallerSizesTest {
+    pub base: WithDefaultPlatformMixinVtable<Test>,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(accounting_allocator, AccountingAllocator);
-        AccountingAllocator::ctor(accounting_allocator);
-        let _accounting_allocator = rt::guard(accounting_allocator);
-        rt::local!(zone, Zone);
-        Zone::ctor(zone, accounting_allocator, c"TestBody".as_ptr());
-        let _zone = rt::guard(zone);
+impl RecyclingZoneAllocatorTestDontChainSmallerSizesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(accounting_allocator = AccountingAllocator::construct());
+        rt::object!(zone = Zone::construct(accounting_allocator, c"TestBody".as_ptr()));
         let mut zone_allocator = RecyclingZoneAllocator::<i32>::new(zone);
         let allocated1 = RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 10);
         let allocated2 = RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 5);
@@ -814,44 +676,38 @@ impl RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test {
         RecyclingZoneAllocator::<i32>::deallocate(&raw mut zone_allocator, allocated1, 10);
         RecyclingZoneAllocator::<i32>::deallocate(&raw mut zone_allocator, allocated2, 5);
         RecyclingZoneAllocator::<i32>::deallocate(&raw mut zone_allocator, allocated3, 10);
-        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<i32>(
-            RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 5),
-            allocated3,
-        );
-        rt::check!(_cmp, V8_Fatal, c"zone_allocator.allocate(5) == allocated3");
-        let _cmp = base_CmpEQImpl_T_T_424_a67a9::<i32>(
-            RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 5),
-            allocated1,
-        );
-        rt::check!(_cmp, V8_Fatal, c"zone_allocator.allocate(5) == allocated1");
-        let _cmp = base_CmpNEImpl_T_T_425_71631::<i32>(
-            RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 5),
-            allocated2,
-        );
-        rt::check!(_cmp, V8_Fatal, c"zone_allocator.allocate(5) != allocated2");
+        let _cmp =
+            cmp_eq_impl_ptr_2::<i32>(RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 5), allocated3);
+        rt::check!(_cmp, v8_fatal, c"zone_allocator.allocate(5) == allocated3");
+        let _cmp =
+            cmp_eq_impl_ptr_2::<i32>(RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 5), allocated1);
+        rt::check!(_cmp, v8_fatal, c"zone_allocator.allocate(5) == allocated1");
+        let _cmp =
+            cmp_ne_impl_ptr::<i32>(RecyclingZoneAllocator::<i32>::allocate(&raw mut zone_allocator, 5), allocated2);
+        rt::check!(_cmp, v8_fatal, c"zone_allocator.allocate(5) != allocated2");
     }
 }
 
-pub static RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static RECYCLING_ZONE_ALLOCATOR_TEST_DONT_CHAIN_SMALLER_SIZES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test_test_info_() {
-    *RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_recycling_zone_allocator_test_dont_chain_smaller_sizes_test_test_info() {
+    *RECYCLING_ZONE_ALLOCATOR_TEST_DONT_CHAIN_SMALLER_SIZES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5fdf);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRecyclingZoneAllocatorTestDontChainSmallerSizesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"DontChainSmallerSizes".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -862,99 +718,103 @@ pub unsafe fn start_RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test_test_i
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithPlatform(),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_platform_with_default_platform_mixin(),
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
                 c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                 104,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                 104,
             ),
-            unique_ptr_5fdf::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test>>(
-                    TestFactoryImpl::<RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test>::internal_new_161b9(),
-                );
+            UniquePtrRecyclingZoneAllocatorTestDontChainSmallerSizesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RecyclingZoneAllocatorTestDontChainSmallerSizesTest>>(TestFactoryImplVtable::<RecyclingZoneAllocatorTestDontChainSmallerSizesTest>::new_recycling_zone_allocator_test_dont_chain_smaller_sizes_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RecyclingZoneAllocatorTest_DontChainSmallerSizes_Test {
+impl RecyclingZoneAllocatorTestDontChainSmallerSizesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        (*this).base.base.vptr =
+            &raw const RECYCLING_ZONE_ALLOCATOR_TEST_DONT_CHAIN_SMALLER_SIZES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RecyclingZoneAllocatorTest_UseWithStdContainers_Test {
-    pub base: WithDefaultPlatformMixin<Test>,
+pub struct RecyclingZoneAllocatorTestDontChainSmallerSizesTestVtable {
+    pub destroy: unsafe fn(*mut RecyclingZoneAllocatorTestDontChainSmallerSizesTest),
+    pub delete: unsafe fn(*mut RecyclingZoneAllocatorTestDontChainSmallerSizesTest),
+    pub set_up: unsafe fn(*mut RecyclingZoneAllocatorTestDontChainSmallerSizesTest),
+    pub tear_down: unsafe fn(*mut RecyclingZoneAllocatorTestDontChainSmallerSizesTest),
+    pub test_body: unsafe fn(*mut RecyclingZoneAllocatorTestDontChainSmallerSizesTest),
+    pub setup:
+        unsafe fn(*mut RecyclingZoneAllocatorTestDontChainSmallerSizesTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RecyclingZoneAllocatorTest_UseWithStdContainers_Test_vtable {
-    pub destroy: unsafe fn(*mut RecyclingZoneAllocatorTest_UseWithStdContainers_Test),
-    pub delete: unsafe fn(*mut RecyclingZoneAllocatorTest_UseWithStdContainers_Test),
-    pub SetUp: unsafe fn(*mut RecyclingZoneAllocatorTest_UseWithStdContainers_Test),
-    pub TearDown: unsafe fn(*mut RecyclingZoneAllocatorTest_UseWithStdContainers_Test),
-    pub TestBody: unsafe fn(*mut RecyclingZoneAllocatorTest_UseWithStdContainers_Test),
-    pub Setup:
-        unsafe fn(*mut RecyclingZoneAllocatorTest_UseWithStdContainers_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static RecyclingZoneAllocatorTest_UseWithStdContainers_Test_VTABLE: rt::Const<(
-    rt::VTable<RecyclingZoneAllocatorTest_UseWithStdContainers_Test_vtable>,
+pub static RECYCLING_ZONE_ALLOCATOR_TEST_DONT_CHAIN_SMALLER_SIZES_TEST_VTABLE: rt::Const<(
+    rt::VTable<RecyclingZoneAllocatorTestDontChainSmallerSizesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RecyclingZoneAllocatorTest_UseWithStdContainers_Test_vtable {
-        destroy: RecyclingZoneAllocatorTest_UseWithStdContainers_Test::dtor,
+    slots: RecyclingZoneAllocatorTestDontChainSmallerSizesTestVtable {
+        destroy: RecyclingZoneAllocatorTestDontChainSmallerSizesTest::destroy,
         delete: |p0| unsafe {
-            RecyclingZoneAllocatorTest_UseWithStdContainers_Test::dtor(p0);
+            RecyclingZoneAllocatorTestDontChainSmallerSizesTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: RecyclingZoneAllocatorTest_UseWithStdContainers_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RecyclingZoneAllocatorTestDontChainSmallerSizesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl RecyclingZoneAllocatorTest_UseWithStdContainers_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
-        (*this).base.base.vptr =
-            &raw const RecyclingZoneAllocatorTest_UseWithStdContainers_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) { TestWithStdContainers_RecyclingZoneAllocator(); }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RecyclingZoneAllocatorTestUseWithStdContainersTest {
+    pub base: WithDefaultPlatformMixinVtable<Test>,
 }
 
-pub static RecyclingZoneAllocatorTest_UseWithStdContainers_Test_test_info_: rt::Late<*mut TestInfo> =
+impl RecyclingZoneAllocatorTestUseWithStdContainersTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        test_with_std_containers::<
+            RecyclingZoneAllocator<i32>,
+            RecyclingZoneAllocator<__list_node<i32>>,
+            RecyclingZoneAllocator<__tree_node_2<i32>>,
+        >();
+    }
+}
+
+pub static RECYCLING_ZONE_ALLOCATOR_TEST_USE_WITH_STD_CONTAINERS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_RecyclingZoneAllocatorTest_UseWithStdContainers_Test_test_info_() {
-    *RecyclingZoneAllocatorTest_UseWithStdContainers_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_recycling_zone_allocator_test_use_with_std_containers_test_test_info() {
+    *RECYCLING_ZONE_ALLOCATOR_TEST_USE_WITH_STD_CONTAINERS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a30f);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrRecyclingZoneAllocatorTestUseWithStdContainersTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"RecyclingZoneAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"UseWithStdContainers".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -965,28 +825,62 @@ pub unsafe fn start_RecyclingZoneAllocatorTest_UseWithStdContainers_Test_test_in
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithPlatform(),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_platform_with_default_platform_mixin(),
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_set_up_case_or_suite(
                 c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                 120,
             ),
-            SuiteApiResolver::<WithDefaultPlatformMixin<Test>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithDefaultPlatformMixinVtable<Test>>::get_tear_down_case_or_suite(
                 c"../../test/unittests/zone/zone-allocator-unittest.cc".as_ptr(),
                 120,
             ),
-            unique_ptr_a30f::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RecyclingZoneAllocatorTest_UseWithStdContainers_Test>>(
-                    TestFactoryImpl::<RecyclingZoneAllocatorTest_UseWithStdContainers_Test>::internal_new_87a60(),
-                );
+            UniquePtrRecyclingZoneAllocatorTestUseWithStdContainersTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<RecyclingZoneAllocatorTestUseWithStdContainersTest>>(TestFactoryImplVtable::<RecyclingZoneAllocatorTestUseWithStdContainersTest>::new_recycling_zone_allocator_test_use_with_std_containers_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl RecyclingZoneAllocatorTest_UseWithStdContainers_Test {
+impl RecyclingZoneAllocatorTestUseWithStdContainersTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        (*this).base.base.vptr =
+            &raw const RECYCLING_ZONE_ALLOCATOR_TEST_USE_WITH_STD_CONTAINERS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RecyclingZoneAllocatorTestUseWithStdContainersTestVtable {
+    pub destroy: unsafe fn(*mut RecyclingZoneAllocatorTestUseWithStdContainersTest),
+    pub delete: unsafe fn(*mut RecyclingZoneAllocatorTestUseWithStdContainersTest),
+    pub set_up: unsafe fn(*mut RecyclingZoneAllocatorTestUseWithStdContainersTest),
+    pub tear_down: unsafe fn(*mut RecyclingZoneAllocatorTestUseWithStdContainersTest),
+    pub test_body: unsafe fn(*mut RecyclingZoneAllocatorTestUseWithStdContainersTest),
+    pub setup: unsafe fn(*mut RecyclingZoneAllocatorTestUseWithStdContainersTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static RECYCLING_ZONE_ALLOCATOR_TEST_USE_WITH_STD_CONTAINERS_TEST_VTABLE: rt::Const<(
+    rt::VTable<RecyclingZoneAllocatorTestUseWithStdContainersTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RecyclingZoneAllocatorTestUseWithStdContainersTestVtable {
+        destroy: RecyclingZoneAllocatorTestUseWithStdContainersTest::destroy,
+        delete: |p0| unsafe {
+            RecyclingZoneAllocatorTestUseWithStdContainersTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: RecyclingZoneAllocatorTestUseWithStdContainersTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

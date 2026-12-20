@@ -4,23 +4,28 @@
 //
 // From src/objects/js-raw-json-inl.h, src/objects/js-raw-json.cc, src/objects/js-raw-json.h
 
-use crate::include::v8_maybe::kNullMaybe;
-use crate::include::v8_source_location::SourceLocation;
-use crate::src::common::globals::{allocation_type, kThrowOnError, new_js_object_type};
+use crate::include::v8_maybe::NULL_MAYBE;
+use crate::src::common::globals::{AllocationType, NewJSObjectType, ShouldThrow};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle, kNullMaybeHandle};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::Factory;
 use crate::src::json::json_parser::JsonParser;
 use crate::src::objects::allocation_site::AllocationSite;
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
+use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::map::Map;
-use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
+use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::property_details::FROZEN;
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::TaggedObject;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JSRawJson {
+    pub base: JSObject,
+}
 
 impl JSRawJson {
     // Include the non-inl header before the rest of the headers.
@@ -30,56 +35,49 @@ impl JSRawJson {
     /// Returns whether this raw JSON object has the initial layout and the
     /// "rawJSON" property can be directly accessed at sizeof(JSRawJson).
     #[inline]
-    pub unsafe fn HasInitialLayout(this: *const Self, isolate: *mut Isolate) -> bool {
+    pub unsafe fn has_initial_layout(this: *const Self, isolate: *mut Isolate) -> bool {
         HeapObject::map(&raw const (*this).base.base.base)
             .base
             .base
-            .op_eq::<1>(Isolate::js_raw_json_map(isolate).internal_op_deref_const_a21ff().base.base)
+            .eq(Isolate::js_raw_json_map(isolate).deref().base.base)
     }
 
     /// https://tc39.es/proposal-json-parse-with-source/#sec-json.rawjson
-    pub unsafe fn Create(isolate: *mut Isolate, text: Handle<Object>) -> MaybeDirectHandle<Self> {
-        let mut json_string = Handle::<String_>::new();
-        if !Object::ToString_Object_Handle(isolate, text).internal_To_T_const_80_722a3(&raw mut json_string) {
-            return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
+    pub unsafe fn create(isolate: *mut Isolate, text: Handle<Object>) -> MaybeDirectHandle<Self> {
+        let mut json_string = Handle::<String>::new();
+        if !Object::to_string_object_handle(isolate, text).to(&raw mut json_string) {
+            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        let flat = String_::Flatten_String__Handle(isolate, json_string, allocation_type::kYoung);
-        if String_::IsOneByteRepresentationUnderneath(flat.internal_op_deref_const_a21ff()) {
-            if !JsonParser::<u8>::internal_CheckRawJson_Isolate_ptr_Handle_String__8f84d(isolate, flat) {
-                return MaybeDirectHandle::<Self>::new();
+        let flat = String::flatten_isolate_string_handle(isolate, json_string, AllocationType::Young);
+        if String::is_one_byte_representation_underneath(flat.deref()) {
+            if !JsonParser::<u8>::check_raw_json(isolate, flat) {
+                return MaybeDirectHandle::new();
             }
-        } else if !JsonParser::<u16>::internal_CheckRawJson_Isolate_ptr_Handle_String__236b9(isolate, flat) {
-            return MaybeDirectHandle::<Self>::new();
+        } else if !JsonParser::<u16>::check_raw_json(isolate, flat) {
+            return MaybeDirectHandle::new();
         }
-        let result = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObjectFromMap(
+        let result = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_from_map(
             Isolate::factory(isolate),
-            DirectHandle::<Map>::internal_new_T_674_f08ef(Isolate::js_raw_json_map(isolate)),
-            allocation_type::kYoung,
-            MaybeDirectHandle::<AllocationSite>::new_NullMaybeHandleType(kNullMaybeHandle),
-            new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+            DirectHandle::<Map>::from_handle(Isolate::js_raw_json_map(isolate)),
+            AllocationType::Young,
+            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+            NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        JSObject::InObjectPropertyPutAtOffset(
-            result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        JSObject::in_object_property_put_at_offset(
+            result.arrow().arrow().arrow(),
             size_of::<Self>() as i32,
-            Tagged_Object::new_TaggedImpl_1_usize(flat.internal_op_deref_const_a21ff().base.base),
-            UPDATE_WRITE_BARRIER,
+            TaggedObject::from_tagged_impl(flat.deref().base.base),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        JSReceiver::SetIntegrityLevel(
+        JSReceiver::set_integrity_level(
             isolate,
-            DirectHandle::<JSReceiver>::new_T_669::<JSObject>(result),
+            DirectHandle::<JSReceiver>::from_direct_handle_js_object(result),
             FROZEN,
-            kThrowOnError,
+            ShouldThrow::ThrowOnError,
         )
-        .Check();
-        MaybeDirectHandle::<Self>::new_T_259::<Self>(internal_Cast_T_SourceLocation_520_cef79::<JSObject, Self>(
+        .check();
+        MaybeDirectHandle::from_direct_handle(cast::<DirectHandle<JSObject>, DirectHandle<Self>, Self, JSObject>(
             result,
-            SourceLocation::CurrentIfDebug(),
         ))
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSRawJson {
-    pub base: JSObject,
 }

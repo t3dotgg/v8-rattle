@@ -44,10 +44,10 @@ pub struct UParseError {
     /// Textual context before the error.  Null-terminated.  The empty
     /// string if not supported by parser.
     /// @stable ICU 2.0
-    pub preContext: [u16; U_PARSE_CONTEXT_LEN as usize],
+    pub pre_context: [u16; U_PARSE_CONTEXT_LEN as usize],
     /// *
     /// The error itself and/or textual context after the error.
     /// Null-terminated.  The empty string if not supported by parser.
     /// @stable ICU 2.0
-    pub postContext: [u16; U_PARSE_CONTEXT_LEN as usize],
+    pub post_context: [u16; U_PARSE_CONTEXT_LEN as usize],
 }

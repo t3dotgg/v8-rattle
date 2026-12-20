@@ -4,13 +4,13 @@
 //
 // From src/builtins/builtins-data-view-gen.h
 
-use crate::src::base::bit_field::{BitField_bool_0_1, base_kMask_65ab0, base_kShift_185f4, base_kShift_20d63};
+use crate::src::base::bit_field::{BIT_FIELD_MASK_8, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_8, BitFieldBool0U32};
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
-use crate::src::codegen::machine_type::{MachineType, machine_representation};
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::codegen::tnode::{Int8T, RawPtrT, TNode, Uint32T, Uint8T, UintPtrT, Word32T};
 use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerState};
 use crate::src::objects::bigint::BigInt;
-use crate::src::objects::elements_kind::{ElementsKind, ElementsKindToByteSize};
+use crate::src::objects::elements_kind::{ElementsKind, elements_kind_to_byte_size};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -18,82 +18,82 @@ pub struct DataViewBuiltinsAssembler {
     pub base: CodeStubAssembler,
 }
 
-impl rt::Destroy for DataViewBuiltinsAssembler {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut DataViewBuiltinsAssembler) { DataViewBuiltinsAssembler::dtor(this) }
-}
-
 impl DataViewBuiltinsAssembler {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CodeStubAssembler::dtor(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
+        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
     }
 
     #[inline]
-    pub unsafe fn LoadUint8(this: *mut Self, data_pointer: TNode<RawPtrT>, offset: TNode<UintPtrT>) -> TNode<Uint8T> {
-        CodeAssembler::UncheckedCast_Node_ptr::<Uint8T>(
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssembler::Load_MachineType_Node_ptr_Node_ptr(
-                &raw mut (*this).base.base_CodeAssembler,
+    pub unsafe fn load_uint8(this: *mut Self, data_pointer: TNode<RawPtrT>, offset: TNode<UintPtrT>) -> TNode<Uint8T> {
+        CodeAssembler::unchecked_cast::<Uint8T>(
+            &raw mut (*this).base.base_code_assembler,
+            CodeAssembler::load_machine_type_with_offset(
+                &raw mut (*this).base.base_code_assembler,
                 MachineType::Uint8(),
-                data_pointer.to_Node_ptr(),
-                offset.to_Node_ptr(),
+                data_pointer.to_node_ptr(),
+                offset.to_node_ptr(),
             ),
         )
     }
 
     #[inline]
-    pub unsafe fn LoadInt8(this: *mut Self, data_pointer: TNode<RawPtrT>, offset: TNode<UintPtrT>) -> TNode<Int8T> {
-        CodeAssembler::UncheckedCast_Node_ptr::<Int8T>(
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeAssembler::Load_MachineType_Node_ptr_Node_ptr(
-                &raw mut (*this).base.base_CodeAssembler,
+    pub unsafe fn load_int8(this: *mut Self, data_pointer: TNode<RawPtrT>, offset: TNode<UintPtrT>) -> TNode<Int8T> {
+        CodeAssembler::unchecked_cast::<Int8T>(
+            &raw mut (*this).base.base_code_assembler,
+            CodeAssembler::load_machine_type_with_offset(
+                &raw mut (*this).base.base_code_assembler,
                 MachineType::Int8(),
-                data_pointer.to_Node_ptr(),
-                offset.to_Node_ptr(),
+                data_pointer.to_node_ptr(),
+                offset.to_node_ptr(),
             ),
         )
     }
 
     #[inline]
-    pub unsafe fn StoreWord8(
+    pub unsafe fn store_word8(
         this: *mut Self,
         data_pointer: TNode<RawPtrT>,
         offset: TNode<UintPtrT>,
         value: TNode<Word32T>,
     ) {
-        CodeAssembler::StoreNoWriteBarrier_Node_ptr(
-            &raw mut (*this).base.base_CodeAssembler,
-            machine_representation::kWord8,
-            data_pointer.to_Node_ptr(),
-            offset.to_Node_ptr(),
-            value.to_Node_ptr(),
+        CodeAssembler::store_no_write_barrier_with_value(
+            &raw mut (*this).base.base_code_assembler,
+            MachineRepresentation::Word8,
+            data_pointer.to_node_ptr(),
+            offset.to_node_ptr(),
+            value.to_node_ptr(),
         );
     }
 
     #[inline]
-    pub unsafe fn DataViewElementSize(this: *mut Self, elements_kind: ElementsKind) -> i32 {
-        ElementsKindToByteSize(elements_kind)
+    pub unsafe fn data_view_element_size(this: *mut Self, elements_kind: ElementsKind) -> i32 {
+        elements_kind_to_byte_size(elements_kind)
     }
 
     #[inline]
-    pub unsafe fn DataViewDecodeBigIntLength(this: *mut Self, value: TNode<BigInt>) -> TNode<Uint32T> {
-        let bitfield = CodeStubAssembler::LoadBigIntBitfield(this as *mut CodeStubAssembler, value);
-        CodeStubAssembler::DecodeWord32::<{ base_kShift_20d63 }, { base_kMask_65ab0 }>(
+    pub unsafe fn data_view_decode_bigint_length(this: *mut Self, value: TNode<BigInt>) -> TNode<Uint32T> {
+        let bitfield = CodeStubAssembler::load_bigint_bitfield(this as *mut CodeStubAssembler, value);
+        CodeStubAssembler::decode_word32::<{ BIT_FIELD_SHIFT_8 }, { BIT_FIELD_MASK_8 }>(
             this as *mut CodeStubAssembler,
             bitfield,
         )
     }
 
     #[inline]
-    pub unsafe fn DataViewDecodeBigIntSign(this: *mut Self, value: TNode<BigInt>) -> TNode<Uint32T> {
-        let bitfield = CodeStubAssembler::LoadBigIntBitfield(this as *mut CodeStubAssembler, value);
-        CodeStubAssembler::DecodeWord32::<{ base_kShift_185f4 }, { BitField_bool_0_1::base_kMask_7f9bd }>(
+    pub unsafe fn data_view_decode_bigint_sign(this: *mut Self, value: TNode<BigInt>) -> TNode<Uint32T> {
+        let bitfield = CodeStubAssembler::load_bigint_bitfield(this as *mut CodeStubAssembler, value);
+        CodeStubAssembler::decode_word32::<{ BIT_FIELD_SHIFT_0 }, { BitFieldBool0U32::MASK_BOOL }>(
             this as *mut CodeStubAssembler,
             bitfield,
         )
     }
+}
+
+impl rt::Destroy for DataViewBuiltinsAssembler {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut DataViewBuiltinsAssembler) { DataViewBuiltinsAssembler::destroy(this) }
 }

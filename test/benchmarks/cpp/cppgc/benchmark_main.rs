@@ -6,19 +6,19 @@
 
 use crate::test_::benchmarks::cpp::cppgc::benchmark_utils::BenchmarkWithHeap;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark::{
-    Initialize, PrintDefaultHelp, ReportUnrecognizedArguments, RunSpecifiedBenchmarks, Shutdown,
+    initialize, print_default_help, report_unrecognized_arguments, run_specified_benchmarks, shutdown,
 };
 
 /// Expanded macro BENCHMARK_MAIN() to allow per-process setup.
 pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
-    BenchmarkWithHeap::InitializeProcess();
+    BenchmarkWithHeap::initialize_process();
     // Contents of BENCHMARK_MAIN().
-    Initialize(&raw mut argc, argv, Some(PrintDefaultHelp));
-    if ReportUnrecognizedArguments(argc, argv) {
+    initialize(&raw mut argc, argv, Some(print_default_help));
+    if report_unrecognized_arguments(argc, argv) {
         return 1;
     }
-    RunSpecifiedBenchmarks();
-    Shutdown();
-    BenchmarkWithHeap::ShutdownProcess();
+    run_specified_benchmarks();
+    shutdown();
+    BenchmarkWithHeap::shutdown_process();
     0
 }

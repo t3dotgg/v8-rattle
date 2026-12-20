@@ -5,118 +5,21 @@
 // From src/snapshot/roots-serializer.cc, src/snapshot/roots-serializer.h
 
 use crate::include::v8_internal::ExternalPointerTag;
-use crate::lib::__bit_reference::__bit_reference___bitset_18_1146_1;
-use crate::lib::bitset::bitset_1146;
-use crate::src::base::flags::Flags;
-use crate::src::common::globals::GarbageCollector;
+use crate::lib::bit_reference::BitReference18;
+use crate::lib::bitset::Bitset1146;
+use crate::src::base::flags::FlagsFooEnum;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::Handle;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::slots::{FullObjectSlot, SlotBase_FullObjectSlot_usize_8, internal_kSlotDataSize_e5c4a};
-use crate::src::objects::tagged::Tagged_HeapObject;
-use crate::src::objects::visitors::{Root, RootVisitor, VisitorSynchronization_SyncTag};
+use crate::src::objects::slots::{FullObjectSlot, SLOT_DATA_SIZE_USIZE, SlotBaseFullObjectSlot};
+use crate::src::objects::tagged::TaggedHeapObject;
+use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::roots::roots::{RootIndex, RootsTable};
 use crate::src::snapshot::serializer::{ObjectCacheIndexMap, Serializer};
-use crate::src::snapshot::serializer_deserializer::{
-    SerializerDeserializer, SerializerDeserializer_SlotType, serializer_deserializer_slot_type,
-};
+use crate::src::snapshot::serializer_deserializer::{SerializerDeserializer, SerializerDeserializerSlotType};
 use crate::src::snapshot::snapshot_source_sink::SnapshotByteSink;
 use crate::src::snapshot::trusted_section_serializer::TrustedSectionSerializer;
 use crate::src::utils::address_map::RootIndexMap;
-
-impl RootsSerializer {
-    /// The serializer expects that all roots before |first_root_to_be_serialized|
-    /// are already serialized.
-    pub unsafe fn ctor(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        flags: Flags<u32>,
-        first_root_to_be_serialized: RootIndex,
-    ) {
-        Serializer::ctor(this as *mut Serializer, isolate, flags);
-        *(this as *mut *const rt::Table) = &raw const RootsSerializer_VTABLE.0.0.slots as *const rt::Table;
-        (*this).first_root_to_be_serialized_ = first_root_to_be_serialized;
-        bitset_1146::ctor(&raw mut (*this).root_has_been_serialized_);
-        (*this).object_cache_index_map_ = ObjectCacheIndexMap::new(Isolate::heap(isolate));
-        (*this).can_be_rehashed_ = true;
-        for i in 0..first_root_to_be_serialized as usize {
-            __bit_reference___bitset_18_1146_1::op_assign(
-                &mut bitset_1146::op_index(&raw mut (*this).root_has_been_serialized_, i),
-                true,
-            );
-        }
-    }
-
-    /// Serializes |object| if not previously seen and returns its cache index.
-    pub unsafe fn SerializeInObjectCache(this: *mut Self, heap_object: Handle<HeapObject>) -> i32 {
-        let mut index: i32 = 0;
-        if !ObjectCacheIndexMap::LookupOrInsert(
-            &raw mut (*this).object_cache_index_map_,
-            heap_object.internal_op_deref_const_34859(),
-            &raw mut index,
-        ) {
-            // This object is not part of the object cache yet. Add it to the cache so
-            // we can refer to it via cache index from the delegating snapshot.
-            Serializer::SerializeObject(
-                this as *mut Serializer,
-                heap_object,
-                serializer_deserializer_slot_type::kAnySlot,
-            );
-        }
-        index
-    }
-
-    pub unsafe fn Synchronize(this: *mut Self, tag: VisitorSynchronization_SyncTag) {
-        SnapshotByteSink::Put(
-            &raw mut (*this).base.sink_,
-            SerializerDeserializer::kSynchronize,
-            c"Synchronize".as_ptr(),
-        );
-    }
-
-    pub unsafe fn VisitRootPointers(
-        this: *mut Self,
-        root: Root,
-        description: *const i8,
-        start: FullObjectSlot,
-        end: FullObjectSlot,
-    ) {
-        let roots_table = Isolate::roots_table(Serializer::isolate(this as *const Serializer));
-        if start.base.op_eq(
-            RootsTable::begin(roots_table)
-                .base
-                .internal_op_add_u32_const_8235e((*this).first_root_to_be_serialized_ as u32)
-                .base,
-        ) {
-            // Serializing the root list needs special handling:
-            // - Only root list elements that have been fully serialized can be
-            //   referenced using kRootArray bytecodes.
-            let mut current = start;
-            while current.base.op_lt(end.base) {
-                Serializer::SerializeRootObject(this as *mut Serializer, current);
-                let root_index =
-                    current.base.op_sub_T::<{ internal_kSlotDataSize_e5c4a }>(RootsTable::begin(roots_table).base);
-                bitset_1146::set_usize(&raw mut (*this).root_has_been_serialized_, root_index, true);
-                SlotBase_FullObjectSlot_usize_8::op_inc::<{ internal_kSlotDataSize_e5c4a }>(&raw mut current.base);
-            }
-        } else {
-            Serializer::VisitRootPointers(this as *mut Serializer, root, description, start, end);
-        }
-    }
-
-    pub unsafe fn CheckRehashability(this: *mut Self, obj: Tagged_HeapObject) {
-        if !(*this).can_be_rehashed_ {
-            return;
-        }
-        if !HeapObject::NeedsRehashing(obj.op_arrow()) {
-            return;
-        }
-        if HeapObject::CanBeRehashed(obj.op_arrow()) {
-            return;
-        }
-        (*this).can_be_rehashed_ = false;
-    }
-}
 
 /// Base class for serializer that iterate over roots. Also maintains a cache
 /// that can be used to share non-root objects with other serializers.
@@ -124,97 +27,174 @@ impl RootsSerializer {
 #[derive(Clone, Copy)]
 pub struct RootsSerializer {
     pub base: Serializer,
-    pub first_root_to_be_serialized_: RootIndex,
-    pub root_has_been_serialized_: bitset_1146,
-    pub object_cache_index_map_: ObjectCacheIndexMap,
+    pub first_root_to_be_serialized: RootIndex,
+    pub root_has_been_serialized: Bitset1146,
+    pub object_cache_index_map: ObjectCacheIndexMap,
     /// Indicates whether we only serialized hash tables that we can rehash.
     /// TODO(yangguo): generalize rehashing, and remove this flag.
-    pub can_be_rehashed_: bool,
+    pub can_be_rehashed: bool,
+}
+
+impl RootsSerializer {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        *(this as *mut *const rt::Table) = &raw const ROOTS_SERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+        ObjectCacheIndexMap::destroy(&raw mut (*this).object_cache_index_map);
+        Serializer::destroy(this as *mut Serializer);
+    }
+
+    #[inline]
+    pub unsafe fn can_be_rehashed(this: *const Self) -> bool { (*this).can_be_rehashed }
+
+    #[inline]
+    pub unsafe fn root_has_been_serialized(this: *const Self, root_index: RootIndex) -> bool {
+        Bitset1146::test(&raw const (*this).root_has_been_serialized, root_index as usize)
+    }
+
+    #[inline]
+    pub unsafe fn is_root_and_has_been_serialized(this: *const Self, obj: TaggedHeapObject) -> bool {
+        let mut root_index = RootIndex::UndefinedValue;
+        RootIndexMap::lookup(Serializer::root_index_map(this as *const Serializer), obj, &raw mut root_index)
+            && Self::root_has_been_serialized(this, root_index)
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RootsSerializer_vtable {
+pub struct RootsSerializerVtable {
     pub destroy: unsafe fn(*mut RootsSerializer),
     pub delete: unsafe fn(*mut RootsSerializer),
-    pub VisitRootPointers: unsafe fn(*mut RootsSerializer, Root, *const i8, usize, usize),
-    pub VisitRootPointer: unsafe fn(*mut RootsSerializer, Root, *const i8, usize),
-    pub VisitCompressedRootPointers: unsafe fn(*mut RootsSerializer, Root, *const i8, usize, usize),
-    pub VisitRunningCode: unsafe fn(*mut RootsSerializer, usize, usize),
-    pub Synchronize: unsafe fn(*mut RootsSerializer, VisitorSynchronization_SyncTag),
-    pub collector: unsafe fn(*const RootsSerializer) -> GarbageCollector,
-    pub SerializeDeferredObject: unsafe fn(*mut RootsSerializer, usize),
-    pub SerializeObjectImpl: unsafe fn(*mut RootsSerializer, usize, SerializerDeserializer_SlotType),
-    pub MustBeDeferred: unsafe fn(*mut RootsSerializer, usize) -> bool,
-    pub SerializeSlicedStringsAsSequentialStrings: unsafe fn(*const RootsSerializer) -> bool,
+    pub visit_root_pointers: unsafe fn(*mut RootsSerializer, i32, *const i8, usize, usize),
+    pub visit_root_pointer: unsafe fn(*mut RootsSerializer, i32, *const i8, usize),
+    pub visit_compressed_root_pointers: unsafe fn(*mut RootsSerializer, i32, *const i8, usize, usize),
+    pub visit_running_code: unsafe fn(*mut RootsSerializer, usize, usize),
+    pub synchronize: unsafe fn(*mut RootsSerializer, u32),
+    pub collector: unsafe fn(*const RootsSerializer) -> i32,
+    pub serialize_deferred_object: unsafe fn(*mut RootsSerializer, usize),
+    pub serialize_object_impl: unsafe fn(*mut RootsSerializer, usize, i32),
+    pub must_be_deferred: unsafe fn(*mut RootsSerializer, usize) -> bool,
+    pub serialize_sliced_strings_as_sequential_strings: unsafe fn(*const RootsSerializer) -> bool,
     pub trusted_serializer: unsafe fn(*mut RootsSerializer) -> *mut TrustedSectionSerializer,
-    pub SerializeTrustedExternalReference: unsafe fn(*mut RootsSerializer, u32, ExternalPointerTag) -> bool,
+    pub serialize_trusted_external_reference: unsafe fn(*mut RootsSerializer, u32, ExternalPointerTag) -> bool,
 }
 
-pub static RootsSerializer_VTABLE: rt::Const<(rt::VTable<RootsSerializer_vtable>,)> = rt::Const::new((rt::VTable {
+pub static ROOTS_SERIALIZER_VTABLE: rt::Const<(rt::VTable<RootsSerializerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: RootsSerializer_vtable {
-        destroy: RootsSerializer::dtor,
+    slots: RootsSerializerVtable {
+        destroy: RootsSerializer::destroy,
         delete: |p0| unsafe {
-            RootsSerializer::dtor(p0);
+            RootsSerializer::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        VisitRootPointers: |p0, p1, p2, p3, p4| unsafe {
-            RootsSerializer::VisitRootPointers(p0, p1, p2, rt::same_bytes(p3), rt::same_bytes(p4))
+        visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
+            RootsSerializer::visit_root_pointers(p0, Root::root(p1), p2, rt::same_bytes(p3), rt::same_bytes(p4))
         },
-        VisitRootPointer: |p0, p1, p2, p3| unsafe {
-            RootVisitor::VisitRootPointer(p0 as *mut RootVisitor, p1, p2, rt::same_bytes(p3))
+        visit_root_pointer: |p0, p1, p2, p3| unsafe {
+            RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
         },
-        VisitCompressedRootPointers: |p0, p1, p2, p3, p4| unsafe {
-            RootVisitor::VisitCompressedRootPointers(
+        visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
+            RootVisitor::visit_compressed_root_pointers(
                 p0 as *mut RootVisitor,
-                p1,
+                Root::root(p1),
                 p2,
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
             )
         },
-        VisitRunningCode: |p0, p1, p2| unsafe {
-            RootVisitor::VisitRunningCode(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+        visit_running_code: |p0, p1, p2| unsafe {
+            RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
         },
-        Synchronize: RootsSerializer::Synchronize,
-        collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) },
-        SerializeDeferredObject: |p0, p1| unsafe {
-            Serializer::SerializeDeferredObject(p0 as *mut Serializer, rt::same_bytes(p1))
+        synchronize: |p0, p1| unsafe { RootsSerializer::synchronize(p0, SyncTag::sync_tag(p1)) },
+        collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
+        serialize_deferred_object: |p0, p1| unsafe {
+            Serializer::serialize_deferred_object(p0 as *mut Serializer, rt::same_bytes(p1))
         },
-        SerializeObjectImpl: |p0, p1, p2| rt::pure_virtual(),
-        MustBeDeferred: |p0, p1| unsafe { Serializer::MustBeDeferred(p0 as *mut Serializer, rt::same_bytes(p1)) },
-        SerializeSlicedStringsAsSequentialStrings: |p0| unsafe {
-            Serializer::SerializeSlicedStringsAsSequentialStrings(p0 as *const Serializer)
+        serialize_object_impl: |p0, p1, p2| rt::pure_virtual(),
+        must_be_deferred: |p0, p1| unsafe { Serializer::must_be_deferred(p0 as *mut Serializer, rt::same_bytes(p1)) },
+        serialize_sliced_strings_as_sequential_strings: |p0| unsafe {
+            Serializer::serialize_sliced_strings_as_sequential_strings(p0 as *const Serializer)
         },
         trusted_serializer: |p0| unsafe { Serializer::trusted_serializer(p0 as *mut Serializer) },
-        SerializeTrustedExternalReference: |p0, p1, p2| unsafe {
-            Serializer::SerializeTrustedExternalReference(p0 as *mut Serializer, rt::same_bytes(p1), p2)
+        serialize_trusted_external_reference: |p0, p1, p2| unsafe {
+            Serializer::serialize_trusted_external_reference(p0 as *mut Serializer, rt::same_bytes(p1), p2)
         },
     },
 },));
 
 impl RootsSerializer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const RootsSerializer_VTABLE.0.0.slots as *const rt::Table;
-        ObjectCacheIndexMap::dtor(&raw mut (*this).object_cache_index_map_);
-        Serializer::dtor(this as *mut Serializer);
+    /// The serializer expects that all roots before |first_root_to_be_serialized|
+    /// are already serialized.
+    pub unsafe fn construct(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        flags: FlagsFooEnum,
+        first_root_to_be_serialized: RootIndex,
+    ) {
+        Serializer::construct(this as *mut Serializer, isolate, flags);
+        *(this as *mut *const rt::Table) = &raw const ROOTS_SERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).first_root_to_be_serialized = first_root_to_be_serialized;
+        Bitset1146::construct(&raw mut (*this).root_has_been_serialized);
+        (*this).object_cache_index_map = ObjectCacheIndexMap::new(Isolate::heap(isolate));
+        (*this).can_be_rehashed = true;
+        for i in 0..first_root_to_be_serialized as usize {
+            BitReference18::assign(&mut Bitset1146::index_mut(&raw mut (*this).root_has_been_serialized, i), true);
+        }
     }
 
-    #[inline]
-    pub unsafe fn can_be_rehashed(this: *const Self) -> bool { (*this).can_be_rehashed_ }
-
-    #[inline]
-    pub unsafe fn root_has_been_serialized(this: *const Self, root_index: RootIndex) -> bool {
-        bitset_1146::test(&raw const (*this).root_has_been_serialized_, root_index as usize)
+    /// Serializes |object| if not previously seen and returns its cache index.
+    pub unsafe fn serialize_in_object_cache(this: *mut Self, heap_object: Handle<HeapObject>) -> i32 {
+        let mut index: i32 = 0;
+        if !ObjectCacheIndexMap::lookup_or_insert(
+            &raw mut (*this).object_cache_index_map,
+            heap_object.deref_heap_object(),
+            &raw mut index,
+        ) {
+            // This object is not part of the object cache yet. Add it to the cache so
+            // we can refer to it via cache index from the delegating snapshot.
+            Serializer::serialize_object(this as *mut Serializer, heap_object, SerializerDeserializerSlotType::AnySlot);
+        }
+        index
     }
 
-    #[inline]
-    pub unsafe fn IsRootAndHasBeenSerialized(this: *const Self, obj: Tagged_HeapObject) -> bool {
-        let mut root_index: RootIndex = 0;
-        RootIndexMap::Lookup(Serializer::root_index_map(this as *const Serializer), obj, &raw mut root_index)
-            && Self::root_has_been_serialized(this, root_index)
+    pub unsafe fn synchronize(this: *mut Self, tag: SyncTag) {
+        SnapshotByteSink::put(&raw mut (*this).base.sink, SerializerDeserializer::SYNCHRONIZE, c"Synchronize".as_ptr());
+    }
+
+    pub unsafe fn visit_root_pointers(
+        this: *mut Self,
+        root: Root,
+        description: *const i8,
+        start: FullObjectSlot,
+        end: FullObjectSlot,
+    ) {
+        let roots_table = Isolate::roots_table(Serializer::isolate(this as *const Serializer));
+        if start.base.eq(RootsTable::begin(roots_table).base.add_u32((*this).first_root_to_be_serialized as u32).base) {
+            // Serializing the root list needs special handling:
+            // - Only root list elements that have been fully serialized can be
+            //   referenced using ROOT_ARRAY bytecodes.
+            let mut current = start;
+            while current.base.lt(end.base) {
+                Serializer::serialize_root_object(this as *mut Serializer, current);
+                let root_index = current.base.sub::<{ SLOT_DATA_SIZE_USIZE }>(RootsTable::begin(roots_table).base);
+                Bitset1146::set_with_pos(&raw mut (*this).root_has_been_serialized, root_index, true);
+                SlotBaseFullObjectSlot::inc_2(&raw mut current.base);
+            }
+        } else {
+            Serializer::visit_root_pointers(this as *mut Serializer, root, description, start, end);
+        }
+    }
+
+    pub unsafe fn check_rehashability(this: *mut Self, obj: TaggedHeapObject) {
+        if !(*this).can_be_rehashed {
+            return;
+        }
+        if !HeapObject::needs_rehashing(obj.arrow()) {
+            return;
+        }
+        if HeapObject::can_be_rehashed(obj.arrow()) {
+            return;
+        }
+        (*this).can_be_rehashed = false;
     }
 }

@@ -6,7 +6,7 @@
 
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_primitive::String_;
+use crate::include::v8_primitive::String;
 use crate::include::v8_script::UnboundScript;
 
 /// *
@@ -17,8 +17,8 @@ use crate::include::v8_script::UnboundScript;
 #[derive(Clone, Copy)]
 pub struct JitCodeEvent {
     /// Type of event.
-    pub type_: JitCodeEvent_EventType,
-    pub code_type: JitCodeEvent_CodeType,
+    pub type_: JitCodeEventEventType,
+    pub code_type: JitCodeEventCodeType,
     /// Start of the instructions.
     pub code_start: *mut rt::c_void,
     /// Size of the instructions.
@@ -30,47 +30,57 @@ pub struct JitCodeEvent {
     /// CODE_START_LINE_INFO_RECORDING event. And it's passed to subsequent
     /// CODE_ADD_LINE_POS_INFO and CODE_END_LINE_INFO_RECORDING events.
     pub user_data: *mut rt::c_void,
-    pub wasm_source_info: *mut JitCodeEvent_wasm_source_info_t,
+    pub wasm_source_info: *mut wasm_source_info_t,
     /// Only valid for CODE_ADD_LINE_POS_INFO
-    pub line_info: JitCodeEvent_line_info_t,
+    pub line_info: line_info_t,
     pub isolate: *mut Isolate,
 }
 
 impl JitCodeEvent {
     /// Only valid for CODE_ADDED.
     #[inline(always)]
-    pub unsafe fn name(&self) -> *mut JitCodeEvent_name_t { &raw const self.line_info as *mut JitCodeEvent_name_t }
+    pub unsafe fn name(&self) -> *mut name_t { &raw const self.line_info as *mut name_t }
 
     /// New location of instructions. Only valid for CODE_MOVED.
     #[inline(always)]
     pub unsafe fn new_code_start(&self) -> *mut *mut rt::c_void { &raw const self.line_info as *mut *mut rt::c_void }
 }
 
+pub trait New: Sized {
+    unsafe fn new() -> Self;
+}
+
 impl JitCodeEvent {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            type_: 0,
-            code_type: 0,
+            type_: JitCodeEventEventType::CODE_ADDED,
+            code_type: JitCodeEventCodeType::BYTE_CODE,
             code_start: std::ptr::null_mut::<rt::c_void>(),
             code_len: 0,
             script: Local::<UnboundScript>::new(),
             user_data: std::ptr::null_mut::<rt::c_void>(),
-            wasm_source_info: std::ptr::null_mut::<JitCodeEvent_wasm_source_info_t>(),
-            line_info: rt::zeroed!(JitCodeEvent_line_info_t),
+            wasm_source_info: std::ptr::null_mut::<wasm_source_info_t>(),
+            line_info: rt::zeroed!(line_info_t),
             isolate: std::ptr::null_mut::<Isolate>(),
         }
     }
 }
 
-pub type JitCodeEvent_EventType = u32;
-impl JitCodeEvent {
-    pub const CODE_ADDED: JitCodeEvent_EventType = 0;
-    pub const CODE_MOVED: JitCodeEvent_EventType = 1;
-    pub const CODE_REMOVED: JitCodeEvent_EventType = 2;
-    pub const CODE_ADD_LINE_POS_INFO: JitCodeEvent_EventType = 3;
-    pub const CODE_START_LINE_INFO_RECORDING: JitCodeEvent_EventType = 4;
-    pub const CODE_END_LINE_INFO_RECORDING: JitCodeEvent_EventType = 5;
+impl New for JitCodeEvent {
+    #[inline(always)]
+    unsafe fn new() -> Self { JitCodeEvent::new() }
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum JitCodeEventEventType {
+    CODE_ADDED,
+    CODE_MOVED,
+    CODE_REMOVED,
+    CODE_ADD_LINE_POS_INFO,
+    CODE_START_LINE_INFO_RECORDING,
+    CODE_END_LINE_INFO_RECORDING,
 }
 
 /// Definition of the code position type. The "POSITION" type means the place
@@ -78,10 +88,11 @@ impl JitCodeEvent {
 /// pin-point the source location of a stack frame as close as possible.
 /// The "STATEMENT_POSITION" means the place at the beginning of each
 /// statement, and is used to indicate possible break locations.
-pub type JitCodeEvent_PositionType = u32;
-impl JitCodeEvent {
-    pub const POSITION: JitCodeEvent_PositionType = 0;
-    pub const STATEMENT_POSITION: JitCodeEvent_PositionType = 1;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum JitCodeEventPositionType {
+    POSITION,
+    STATEMENT_POSITION,
 }
 
 /// There are three different kinds of CodeType, one for JIT code generated
@@ -90,16 +101,17 @@ impl JitCodeEvent {
 /// WASM_CODE, |code_start| points to the beginning of jitted assembly code,
 /// while for BYTE_CODE events, |code_start| points to the first bytecode of
 /// the interpreted function.
-pub type JitCodeEvent_CodeType = u32;
-impl JitCodeEvent {
-    pub const BYTE_CODE: JitCodeEvent_CodeType = 0;
-    pub const JIT_CODE: JitCodeEvent_CodeType = 1;
-    pub const WASM_CODE: JitCodeEvent_CodeType = 2;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum JitCodeEventCodeType {
+    BYTE_CODE,
+    JIT_CODE,
+    WASM_CODE,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JitCodeEvent_name_t {
+pub struct name_t {
     /// Name of the object associated with the code, note that the string is not
     /// zero-terminated.
     pub str_: *const i8,
@@ -109,36 +121,42 @@ pub struct JitCodeEvent_name_t {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JitCodeEvent_line_info_t {
+pub struct line_info_t {
     /// PC offset
     pub offset: usize,
     /// Code position
     pub pos: usize,
     /// The position type.
-    pub position_type: JitCodeEvent_PositionType,
+    pub position_type: JitCodeEventPositionType,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JitCodeEvent_wasm_source_info_t {
+pub struct wasm_source_info_t {
     /// Source file name.
     pub filename: *const i8,
     /// Length of filename.
     pub filename_size: usize,
     /// Line number table, which maps offsets of JITted code to line numbers of
     /// source file.
-    pub line_number_table: *const JitCodeEvent_line_info_t,
+    pub line_number_table: *const line_info_t,
     /// Number of entries in the line number table.
     pub line_number_table_size: usize,
 }
 
 /// *
-/// Option flags passed to the SetJitCodeEventHandler function.
-pub type JitCodeEventOptions = u32;
-pub const kJitCodeEventDefault: JitCodeEventOptions = 0;
-/// Generate callbacks for already existent code.
-pub const kJitCodeEventEnumExisting: JitCodeEventOptions = 1;
-pub const kLastJitCodeEventOption: JitCodeEventOptions = kJitCodeEventEnumExisting;
+/// Option flags passed to the set_jit_code_event_handler function.
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum JitCodeEventOptions {
+    JitCodeEventDefault = 0,
+    /// Generate callbacks for already existent code.
+    JitCodeEventEnumExisting = 1,
+}
+
+impl JitCodeEventOptions {
+    pub const LastJitCodeEventOption: Self = Self::JitCodeEventEnumExisting;
+}
 
 // --- Garbage Collection Callbacks ---
 
@@ -148,41 +166,41 @@ pub const kLastJitCodeEventOption: JitCodeEventOptions = kJitCodeEventEnumExisti
 /// the callback functions, you therefore cannot manipulate objects (set or
 /// delete properties for example) since it is possible such operations will
 /// result in the allocation of objects.
-/// TODO(v8:12612): Deprecate kGCTypeMinorMarkSweep after updating blink.
+/// TODO(v8:12612): Deprecate GC_TYPE_MINOR_MARK_SWEEP after updating blink.
 pub type GCType = u32;
-pub const kGCTypeScavenge: GCType = 1 << 0;
-pub const kGCTypeMinorMarkSweep: GCType = 1 << 1;
-pub const kGCTypeMarkSweepCompact: GCType = 1 << 2;
-pub const kGCTypeIncrementalMarking: GCType = 1 << 3;
-pub const kGCTypeProcessWeakCallbacks: GCType = 1 << 4;
-pub const kGCTypeAll: GCType = kGCTypeScavenge
-    | kGCTypeMinorMarkSweep
-    | kGCTypeMarkSweepCompact
-    | kGCTypeIncrementalMarking
-    | kGCTypeProcessWeakCallbacks;
+pub const GC_TYPE_SCAVENGE: GCType = 1 << 0;
+pub const GC_TYPE_MINOR_MARK_SWEEP: GCType = 1 << 1;
+pub const GC_TYPE_MARK_SWEEP_COMPACT: GCType = 1 << 2;
+pub const GC_TYPE_INCREMENTAL_MARKING: GCType = 1 << 3;
+pub const GC_TYPE_PROCESS_WEAK_CALLBACKS: GCType = 1 << 4;
+pub const GC_TYPE_ALL: GCType = GC_TYPE_SCAVENGE
+    | GC_TYPE_MINOR_MARK_SWEEP
+    | GC_TYPE_MARK_SWEEP_COMPACT
+    | GC_TYPE_INCREMENTAL_MARKING
+    | GC_TYPE_PROCESS_WEAK_CALLBACKS;
 
 /// *
 /// GCCallbackFlags is used to notify additional information about the GC
 /// callback.
-///  - kGCCallbackFlagConstructRetainedObjectInfos: The GC callback is for
+///  - GC_CALLBACK_FLAG_CONSTRUCT_RETAINED_OBJECT_INFOS: The GC callback is for
 ///    constructing retained object infos.
-///  - kGCCallbackFlagForced: The GC callback is for a forced GC for testing.
-///  - kGCCallbackFlagSynchronousPhantomCallbackProcessing: The GC callback
+///  - GC_CALLBACK_FLAG_FORCED: The GC callback is for a forced GC for testing.
+///  - GC_CALLBACK_FLAG_SYNCHRONOUS_PHANTOM_CALLBACK_PROCESSING: The GC callback
 ///    is called synchronously without getting posted to an idle task.
-///  - kGCCallbackFlagCollectAllAvailableGarbage: The GC callback is called
+///  - GC_CALLBACK_FLAG_COLLECT_ALL_AVAILABLE_GARBAGE: The GC callback is called
 ///    in a phase where V8 is trying to collect all available garbage
 ///    (e.g., handling a low memory notification).
-///  - kGCCallbackScheduleIdleGarbageCollection: The GC callback is called to
+///  - GC_CALLBACK_SCHEDULE_IDLE_GARBAGE_COLLECTION: The GC callback is called to
 ///    trigger an idle garbage collection.
 pub type GCCallbackFlags = u32;
-pub const kNoGCCallbackFlags: GCCallbackFlags = 0;
-pub const kGCCallbackFlagConstructRetainedObjectInfos: GCCallbackFlags = 1 << 1;
-pub const kGCCallbackFlagForced: GCCallbackFlags = 1 << 2;
-pub const kGCCallbackFlagSynchronousPhantomCallbackProcessing: GCCallbackFlags = 1 << 3;
-pub const kGCCallbackFlagCollectAllAvailableGarbage: GCCallbackFlags = 1 << 4;
-pub const kGCCallbackFlagCollectAllExternalMemory: GCCallbackFlags = 1 << 5;
-pub const kGCCallbackScheduleIdleGarbageCollection: GCCallbackFlags = 1 << 6;
-pub const kGCCallbackFlagLastResort: GCCallbackFlags = 1 << 7;
+pub const NO_GC_CALLBACK_FLAGS: GCCallbackFlags = 0;
+pub const GC_CALLBACK_FLAG_CONSTRUCT_RETAINED_OBJECT_INFOS: GCCallbackFlags = 1 << 1;
+pub const GC_CALLBACK_FLAG_FORCED: GCCallbackFlags = 1 << 2;
+pub const GC_CALLBACK_FLAG_SYNCHRONOUS_PHANTOM_CALLBACK_PROCESSING: GCCallbackFlags = 1 << 3;
+pub const GC_CALLBACK_FLAG_COLLECT_ALL_AVAILABLE_GARBAGE: GCCallbackFlags = 1 << 4;
+pub const GC_CALLBACK_FLAG_COLLECT_ALL_EXTERNAL_MEMORY: GCCallbackFlags = 1 << 5;
+pub const GC_CALLBACK_SCHEDULE_IDLE_GARBAGE_COLLECTION: GCCallbackFlags = 1 << 6;
+pub const GC_CALLBACK_FLAG_LAST_RESORT: GCCallbackFlags = 1 << 7;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -196,34 +214,75 @@ impl OOMDetails {
     pub unsafe fn new() -> Self { Self { is_heap_oom: false, detail: std::ptr::null::<i8>() } }
 }
 
-// --- Tracing ---
-
-pub type LogEventStatus = i32;
-pub const kStart: LogEventStatus = 0;
-pub const kEnd: LogEventStatus = 1;
-pub const kLog: LogEventStatus = 2;
-
-/// --- Crashkeys Callback ---
-/// Deprecated: use V8::SetCrashKeyCallbacks instead.
-pub type CrashKeyId = i32;
-pub mod crash_key_id {
-    pub const kIsolateAddress: i32 = 0;
-    pub const kReadonlySpaceFirstPageAddress: i32 = 1;
-    pub const kMapSpaceFirstPageAddress: i32 = 2;
-    pub const kOldSpaceFirstPageAddress: i32 = 3;
-    pub const kCodeRangeBaseAddress: i32 = 4;
-    pub const kCodeSpaceFirstPageAddress: i32 = 5;
-    pub const kDumpType: i32 = 6;
-    pub const kSnapshotChecksumCalculated: i32 = 7;
-    pub const kSnapshotChecksumExpected: i32 = 8;
+impl New for OOMDetails {
+    #[inline(always)]
+    unsafe fn new() -> Self { OOMDetails::new() }
 }
 
-pub type CrashKeySize = i32;
-pub mod crash_key_size {
-    pub const Size32: i32 = 0;
-    pub const Size64: i32 = 1;
-    pub const Size256: i32 = 2;
-    pub const Size1024: i32 = 3;
+impl LogEventStatus {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn log_event_status(number: i32) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum LogEventStatus {
+    Start = 0,
+    End = 1,
+    Log = 2,
+}
+
+/// --- Crashkeys Callback ---
+/// Deprecated: use V8::set_crash_key_callbacks instead.
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CrashKeyId {
+    IsolateAddress,
+    ReadonlySpaceFirstPageAddress,
+    MapSpaceFirstPageAddress,
+    OldSpaceFirstPageAddress,
+    CodeRangeBaseAddress,
+    CodeSpaceFirstPageAddress,
+    DumpType,
+    SnapshotChecksumCalculated,
+    SnapshotChecksumExpected,
+}
+
+impl CrashKeyId {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn crash_key_id(number: i32) -> Self {
+        if !matches!(number, 0..=8) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl CrashKeySize {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn crash_key_size(number: i32) -> Self {
+        if !matches!(number, 0..=3) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CrashKeySize {
+    Size32,
+    Size64,
+    Size256,
+    Size1024,
 }
 
 /// --- Modify Code Generation From Strings Callback ---
@@ -235,31 +294,69 @@ pub struct ModifyCodeGenerationFromStringsResult {
     /// Overwrite the original source with this string, if present.
     /// Use the original source if empty.
     /// This field is considered only if codegen_allowed is true.
-    pub modified_source: MaybeLocal<String_>,
+    pub modified_source: MaybeLocal<String>,
 }
 
 // --- Failed Access Check Callback ---
 
 /// *
 /// Access type specification.
-pub type AccessType = u32;
-pub const ACCESS_GET: AccessType = 0;
-pub const ACCESS_SET: AccessType = 1;
-pub const ACCESS_HAS: AccessType = 2;
-pub const ACCESS_DELETE: AccessType = 3;
-pub const ACCESS_KEYS: AccessType = 4;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AccessType {
+    ACCESS_GET,
+    ACCESS_SET,
+    ACCESS_HAS,
+    ACCESS_DELETE,
+    ACCESS_KEYS,
+}
 
-pub type WasmAsyncSuccess = i32;
-pub mod wasm_async_success {
-    pub const kSuccess: i32 = 0;
-    pub const kFail: i32 = 1;
+impl AccessType {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn access_type(number: u32) -> Self {
+        if !matches!(number, 0..=4) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl WasmAsyncSuccess {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn wasm_async_success(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum WasmAsyncSuccess {
+    Success,
+    Fail,
 }
 
 /// *
 /// Import phases in import requests.
-pub type ModuleImportPhase = i32;
-pub mod module_import_phase {
-    pub const kSource: i32 = 0;
-    pub const kDefer: i32 = 1;
-    pub const kEvaluation: i32 = 2;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ModuleImportPhase {
+    Source,
+    Defer,
+    Evaluation,
+}
+
+impl ModuleImportPhase {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn module_import_phase(number: i32) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }

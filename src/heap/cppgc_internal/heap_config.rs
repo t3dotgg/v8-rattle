@@ -4,25 +4,27 @@
 //
 // From src/heap/cppgc-internal/heap-config.h
 
-use crate::include::cppgc::common::{EmbedderStackState, embedder_stack_state};
-use crate::include::cppgc::heap::{Heap_MarkingType, Heap_SweepingType, heap_marking_type, heap_sweeping_type};
+use crate::include::cppgc::common::EmbedderStackState;
+use crate::include::cppgc::heap::{HeapMarkingType, HeapSweepingType};
 
-pub type CollectionType = u8;
-pub mod collection_type {
-    pub const kMinor: u8 = 0;
-    pub const kMajor: u8 = 1;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CollectionType {
+    Minor,
+    Major,
 }
 
 /// Specifies how free memory should be returned to the system.
-pub type FreeMemoryHandling = u8;
-pub mod free_memory_handling {
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FreeMemoryHandling {
     /// Do not discard or decommit free memory.
-    pub const kRetainMemory: u8 = 0;
+    RetainMemory,
     /// Return memory to the system as much as possible:
     /// - Discard free address ranges as they are found, if supported by the
-    ///   current build configuration (see CanDiscardMemory()).
+    ///   current build configuration (see can_discard_memory()).
     /// - Decommit pooled pages at the end of a sweep cycle.
-    pub const kReleaseMemory: u8 = 1;
+    ReleaseMemory,
 }
 
 #[repr(C)]
@@ -30,24 +32,25 @@ pub mod free_memory_handling {
 pub struct MarkingConfig {
     pub collection_type: CollectionType,
     pub stack_state: EmbedderStackState,
-    pub marking_type: Heap_MarkingType,
-    pub is_forced_gc: MarkingConfig_IsForcedGC,
+    pub marking_type: HeapMarkingType,
+    pub is_forced_gc: IsForcedGC,
 }
 
-pub type MarkingConfig_IsForcedGC = u8;
-pub mod marking_config_is_forced_gc {
-    pub const kNotForced: u8 = 0;
-    pub const kForced: u8 = 1;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IsForcedGC {
+    NotForced,
+    Forced,
 }
 
 impl MarkingConfig {
     #[inline]
-    pub unsafe fn Default_() -> Self {
+    pub unsafe fn default() -> Self {
         Self {
-            collection_type: collection_type::kMajor,
-            stack_state: embedder_stack_state::kMayContainHeapPointers,
-            marking_type: heap_marking_type::kIncremental,
-            is_forced_gc: marking_config_is_forced_gc::kNotForced,
+            collection_type: CollectionType::Major,
+            stack_state: EmbedderStackState::MayContainHeapPointers,
+            marking_type: HeapMarkingType::Incremental,
+            is_forced_gc: IsForcedGC::NotForced,
         }
     }
 }
@@ -55,8 +58,8 @@ impl MarkingConfig {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SweepingConfig {
-    pub sweeping_type: Heap_SweepingType,
-    pub compactable_space_handling: SweepingConfig_CompactableSpaceHandling,
+    pub sweeping_type: HeapSweepingType,
+    pub compactable_space_handling: CompactableSpaceHandling,
     pub free_memory_handling: FreeMemoryHandling,
 }
 
@@ -64,17 +67,18 @@ impl SweepingConfig {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            sweeping_type: heap_sweeping_type::kIncrementalAndConcurrent,
-            compactable_space_handling: sweeping_config_compactable_space_handling::kSweep,
-            free_memory_handling: free_memory_handling::kRetainMemory,
+            sweeping_type: HeapSweepingType::IncrementalAndConcurrent,
+            compactable_space_handling: CompactableSpaceHandling::Sweep,
+            free_memory_handling: FreeMemoryHandling::RetainMemory,
         }
     }
 }
 
-pub type SweepingConfig_CompactableSpaceHandling = i32;
-pub mod sweeping_config_compactable_space_handling {
-    pub const kSweep: i32 = 0;
-    pub const kIgnore: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CompactableSpaceHandling {
+    Sweep,
+    Ignore,
 }
 
 #[repr(C)]
@@ -82,118 +86,118 @@ pub mod sweeping_config_compactable_space_handling {
 pub struct GCConfig {
     pub collection_type: CollectionType,
     pub stack_state: EmbedderStackState,
-    pub marking_type: Heap_MarkingType,
-    pub sweeping_type: Heap_SweepingType,
+    pub marking_type: HeapMarkingType,
+    pub sweeping_type: HeapSweepingType,
     pub free_memory_handling: FreeMemoryHandling,
-    pub is_forced_gc: MarkingConfig_IsForcedGC,
+    pub is_forced_gc: IsForcedGC,
 }
 
 impl GCConfig {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            collection_type: collection_type::kMajor,
-            stack_state: embedder_stack_state::kMayContainHeapPointers,
-            marking_type: heap_marking_type::kAtomic,
-            sweeping_type: heap_sweeping_type::kAtomic,
-            free_memory_handling: free_memory_handling::kRetainMemory,
-            is_forced_gc: marking_config_is_forced_gc::kNotForced,
+            collection_type: CollectionType::Major,
+            stack_state: EmbedderStackState::MayContainHeapPointers,
+            marking_type: HeapMarkingType::Atomic,
+            sweeping_type: HeapSweepingType::Atomic,
+            free_memory_handling: FreeMemoryHandling::RetainMemory,
+            is_forced_gc: IsForcedGC::NotForced,
         }
     }
 
     #[inline]
-    pub unsafe fn ConservativeAtomicConfig() -> Self {
+    pub unsafe fn conservative_atomic_config() -> Self {
         Self {
-            collection_type: collection_type::kMajor,
-            stack_state: embedder_stack_state::kMayContainHeapPointers,
-            marking_type: heap_marking_type::kAtomic,
-            sweeping_type: heap_sweeping_type::kAtomic,
-            free_memory_handling: free_memory_handling::kRetainMemory,
-            is_forced_gc: marking_config_is_forced_gc::kNotForced,
+            collection_type: CollectionType::Major,
+            stack_state: EmbedderStackState::MayContainHeapPointers,
+            marking_type: HeapMarkingType::Atomic,
+            sweeping_type: HeapSweepingType::Atomic,
+            free_memory_handling: FreeMemoryHandling::RetainMemory,
+            is_forced_gc: IsForcedGC::NotForced,
         }
     }
 
     #[inline]
-    pub unsafe fn PreciseAtomicConfig() -> Self {
+    pub unsafe fn precise_atomic_config() -> Self {
         Self {
-            collection_type: collection_type::kMajor,
-            stack_state: embedder_stack_state::kNoHeapPointers,
-            marking_type: heap_marking_type::kAtomic,
-            sweeping_type: heap_sweeping_type::kAtomic,
-            free_memory_handling: free_memory_handling::kRetainMemory,
-            is_forced_gc: marking_config_is_forced_gc::kNotForced,
+            collection_type: CollectionType::Major,
+            stack_state: EmbedderStackState::NoHeapPointers,
+            marking_type: HeapMarkingType::Atomic,
+            sweeping_type: HeapSweepingType::Atomic,
+            free_memory_handling: FreeMemoryHandling::RetainMemory,
+            is_forced_gc: IsForcedGC::NotForced,
         }
     }
 
     #[inline]
-    pub unsafe fn ConservativeIncrementalConfig() -> Self {
+    pub unsafe fn conservative_incremental_config() -> Self {
         Self {
-            collection_type: collection_type::kMajor,
-            stack_state: embedder_stack_state::kMayContainHeapPointers,
-            marking_type: heap_marking_type::kIncremental,
-            sweeping_type: heap_sweeping_type::kAtomic,
-            free_memory_handling: free_memory_handling::kRetainMemory,
-            is_forced_gc: marking_config_is_forced_gc::kNotForced,
+            collection_type: CollectionType::Major,
+            stack_state: EmbedderStackState::MayContainHeapPointers,
+            marking_type: HeapMarkingType::Incremental,
+            sweeping_type: HeapSweepingType::Atomic,
+            free_memory_handling: FreeMemoryHandling::RetainMemory,
+            is_forced_gc: IsForcedGC::NotForced,
         }
     }
 
     #[inline]
-    pub unsafe fn PreciseIncrementalConfig() -> Self {
+    pub unsafe fn precise_incremental_config() -> Self {
         Self {
-            collection_type: collection_type::kMajor,
-            stack_state: embedder_stack_state::kNoHeapPointers,
-            marking_type: heap_marking_type::kIncremental,
-            sweeping_type: heap_sweeping_type::kAtomic,
-            free_memory_handling: free_memory_handling::kRetainMemory,
-            is_forced_gc: marking_config_is_forced_gc::kNotForced,
+            collection_type: CollectionType::Major,
+            stack_state: EmbedderStackState::NoHeapPointers,
+            marking_type: HeapMarkingType::Incremental,
+            sweeping_type: HeapSweepingType::Atomic,
+            free_memory_handling: FreeMemoryHandling::RetainMemory,
+            is_forced_gc: IsForcedGC::NotForced,
         }
     }
 
     #[inline]
-    pub unsafe fn PreciseIncrementalMarkingConcurrentSweepingConfig() -> Self {
+    pub unsafe fn precise_incremental_marking_concurrent_sweeping_config() -> Self {
         Self {
-            collection_type: collection_type::kMajor,
-            stack_state: embedder_stack_state::kNoHeapPointers,
-            marking_type: heap_marking_type::kIncremental,
-            sweeping_type: heap_sweeping_type::kIncrementalAndConcurrent,
-            free_memory_handling: free_memory_handling::kRetainMemory,
-            is_forced_gc: marking_config_is_forced_gc::kNotForced,
+            collection_type: CollectionType::Major,
+            stack_state: EmbedderStackState::NoHeapPointers,
+            marking_type: HeapMarkingType::Incremental,
+            sweeping_type: HeapSweepingType::IncrementalAndConcurrent,
+            free_memory_handling: FreeMemoryHandling::RetainMemory,
+            is_forced_gc: IsForcedGC::NotForced,
         }
     }
 
     #[inline]
-    pub unsafe fn PreciseConcurrentConfig() -> Self {
+    pub unsafe fn precise_concurrent_config() -> Self {
         Self {
-            collection_type: collection_type::kMajor,
-            stack_state: embedder_stack_state::kNoHeapPointers,
-            marking_type: heap_marking_type::kIncrementalAndConcurrent,
-            sweeping_type: heap_sweeping_type::kIncrementalAndConcurrent,
-            free_memory_handling: free_memory_handling::kRetainMemory,
-            is_forced_gc: marking_config_is_forced_gc::kNotForced,
+            collection_type: CollectionType::Major,
+            stack_state: EmbedderStackState::NoHeapPointers,
+            marking_type: HeapMarkingType::IncrementalAndConcurrent,
+            sweeping_type: HeapSweepingType::IncrementalAndConcurrent,
+            free_memory_handling: FreeMemoryHandling::RetainMemory,
+            is_forced_gc: IsForcedGC::NotForced,
         }
     }
 
     #[inline]
-    pub unsafe fn MinorPreciseAtomicConfig() -> Self {
+    pub unsafe fn minor_precise_atomic_config() -> Self {
         Self {
-            collection_type: collection_type::kMinor,
-            stack_state: embedder_stack_state::kNoHeapPointers,
-            marking_type: heap_marking_type::kAtomic,
-            sweeping_type: heap_sweeping_type::kAtomic,
-            free_memory_handling: free_memory_handling::kRetainMemory,
-            is_forced_gc: marking_config_is_forced_gc::kNotForced,
+            collection_type: CollectionType::Minor,
+            stack_state: EmbedderStackState::NoHeapPointers,
+            marking_type: HeapMarkingType::Atomic,
+            sweeping_type: HeapSweepingType::Atomic,
+            free_memory_handling: FreeMemoryHandling::RetainMemory,
+            is_forced_gc: IsForcedGC::NotForced,
         }
     }
 
     #[inline]
-    pub unsafe fn MinorConservativeAtomicConfig() -> Self {
+    pub unsafe fn minor_conservative_atomic_config() -> Self {
         Self {
-            collection_type: collection_type::kMinor,
-            stack_state: embedder_stack_state::kMayContainHeapPointers,
-            marking_type: heap_marking_type::kAtomic,
-            sweeping_type: heap_sweeping_type::kAtomic,
-            free_memory_handling: free_memory_handling::kRetainMemory,
-            is_forced_gc: marking_config_is_forced_gc::kNotForced,
+            collection_type: CollectionType::Minor,
+            stack_state: EmbedderStackState::MayContainHeapPointers,
+            marking_type: HeapMarkingType::Atomic,
+            sweeping_type: HeapSweepingType::Atomic,
+            free_memory_handling: FreeMemoryHandling::RetainMemory,
+            is_forced_gc: IsForcedGC::NotForced,
         }
     }
 }

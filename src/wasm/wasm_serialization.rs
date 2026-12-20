@@ -4,323 +4,342 @@
 //
 // From src/wasm/wasm-serialization.cc, src/wasm/wasm-serialization.h
 
-use crate::copies::lib::__ostream::basic_ostream::ostream;
-use crate::include::v8_internal::{MB, kNullAddress};
-use crate::include::v8_platform::{JobDelegate, JobDelegate_vtable, JobHandle_vtable, JobTask, Platform, task_priority};
+use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy, New};
+use crate::experimental::redline::core_::tunable;
+use crate::include::v8_internal::{MB, NULL_ADDRESS};
+use crate::include::v8_platform::{JobDelegate, JobDelegateVtable, JobHandleVtable, JobTask, Platform, TaskPriority};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__algorithm::lower_bound::lower_bound_const_u32_ptr_usize_Lambda;
-use crate::lib::__algorithm::sort::sort_u32_ptr_Lambda;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
-use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__iterator::access::{
-    __Cr_begin_T_23_2e67b, __Cr_begin_T_23_a9371, __Cr_end_T_28_45b61, __Cr_end_T_28_6c3bd,
+use crate::lib::algorithm::{lower_bound_with_comp, sort_with_comp_ptr};
+use crate::lib::atomic::{AtomicBaseBool, AtomicBasePerThreadSynchState, MEMORY_ORDER_RELAXED, atomic};
+use crate::lib::iterator::{__wrap_iter, begin, begin_const, end, end_const, make_move_iterator};
+use crate::lib::memory::{
+    UniquePtrAssumptionsJournal, UniquePtrDeserializeCodeTask, UniquePtrJobHandle, UniquePtrJobTask,
+    UniquePtrU8ArrayConst, UniquePtrWasmCode, allocator, eq_x, shared_ptr,
 };
-use crate::lib::__iterator::move_iterator::make_move_iterator;
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::shared_ptr::{__Cr_op_eq_T_mutrtcvoid_1005_5d793, shared_ptr};
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_JobTask_1a2db, unique_ptr_AssumptionsJournal, unique_ptr_WasmCode, unique_ptr_const_u8_array,
-};
-use crate::lib::__ostream::basic_ostream::{endl_i8_char_traits_i8, op_shl_StdoutStream_usize_0, op_shl_i8_array_ref};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_Vector_u8_JumpTablesRef};
-use crate::lib::__vector::vector::{
-    vector_DeserializationUnit, vector_JsType, vector_TypeDefinition, vector_UnpublishedWasmCode, vector_WasmCode_ptr,
-    vector_i32,
-};
-use crate::lib::queue::queue_vector_DeserializationUnit;
-use crate::lib::source_location::{__Cr_source_location___impl_value_925b7, source_location};
-use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::basic_string;
+use crate::lib::ostream::{basic_ostream, shl, shl_3};
+use crate::lib::queue::QueueDeserializationUnit;
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_236_VALUE, source_location};
+use crate::lib::span::span;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::tuple_d4c2;
-use crate::lib::unordered_map::{unordered_map_dce0, unordered_map_u32_u32};
-use crate::src::base::enum_set::EnumSet;
-use crate::src::base::logging::{CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, V8_Fatal};
-use crate::src::base::macros::Use;
-use crate::src::base::memory::{base_ReadUnalignedValue_usize_28_77a81, base_WriteUnalignedValue_usize_T_53_e5471};
-use crate::src::base::numerics::safe_conversions::checked_cast_u32_CheckOnFailure_usize;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ac348};
-use crate::src::base::unique_array::UniqueArray;
-use crate::src::base::vector::{
-    VectorOf_Vector_const_WellKnownImport_ref, base_VectorOf_T_256_0bc23, base_VectorOf_T_256_5c07f,
-    base_VectorOf_T_256_c0fd9, base_VectorOf_string_ref_string_ref_256_1bdf2, base_Vector_02473, base_Vector_d161b,
+use crate::lib::tuple::{tie, tuple_2};
+use crate::lib::unordered_map::{UnorderedMapU32U32, UnorderedMapU8};
+use crate::lib::utility::{PairU8Vector, make_pair, pair};
+use crate::lib::vector::{
+    VectorDeserializationUnit, VectorI32Allocator, VectorTypeDefinition, VectorUnpublishedWasmCode,
+    VectorWasmCodePtrAllocator, VectorWasmType, VectorWellKnownImport,
 };
+use crate::src::base::enum_set::EnumSet;
+use crate::src::base::logging::{check, check_eq_3, cmp_eq_impl_i32_usize, unreachable, v8_fatal};
+use crate::src::base::macros::{Use, use_};
+use crate::src::base::memory::{
+    read_unaligned_value, read_unaligned_value_execution_tier, read_unaligned_value_wasm_code_kind,
+    write_unaligned_value,
+};
+use crate::src::base::numerics::safe_conversions::checked_cast_u32_usize;
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::small_vector::SmallVector;
+use crate::src::base::unique_array::UniqueArray;
+use crate::src::base::vector::{Cast, ConstVector, Vector, vector_of, vector_of_2};
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::cpu_features::CpuFeatures;
 use crate::src::codegen::external_reference::ExternalReference;
-use crate::src::codegen::flush_instruction_cache::FlushInstructionCache_void_ptr;
+use crate::src::codegen::flush_instruction_cache::flush_instruction_cache_void;
 use crate::src::codegen::reloc_info::{
-    RelocInfo, RelocIterator, RelocIteratorBase, SKIP_ICACHE_FLUSH, WritableRelocInfo, WritableRelocIterator,
+    ICacheFlushMode, RelocInfo, RelocInfoMode, RelocIterator, RelocIteratorBase, WritableRelocInfo,
+    WritableRelocIterator,
 };
 use crate::src::codegen::x64::assembler_x64::Assembler;
-use crate::src::common::code_memory_access::{ThreadIsolation, WritableJitAllocation, thread_isolation_jit_allocation_type};
-use crate::src::common::globals::{WasmCodePointer, kUInt32Size};
-use crate::src::copies::base::logging::CmpLEImpl_u32_usize;
-use crate::src::copies::base::macros::RoundUp_64_u32;
-use crate::src::copies::lib::__memory::unique_ptr::make_unique_DeserializeCodeTask_0;
-use crate::src::copies::lib::tuple::tie_eb29;
+use crate::src::common::code_memory_access::{JitAllocationType, ThreadIsolation, WritableJitAllocation};
+use crate::src::common::globals::{UINT32_SIZE, WasmCodePointer};
+use crate::src::copies::base::logging::cmp_le_impl_usize_2;
+use crate::src::copies::base::macros::round_up;
+use crate::src::copies::base::small_vector::INLINE_SIZE_32;
+use crate::src::copies::lib::memory::make_unique_deserialize_code_task;
+use crate::src::copies::lib::ostream::endl;
 use crate::src::debug::debug::Debug;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagList, FlagValues, v8_flags};
+use crate::src::flags::flags::{FlagList, FlagValues, V8_FLAGS};
 use crate::src::handles::handles::DirectHandle;
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::init::v8::V8;
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::map::Map;
-use crate::src::runtime::runtime::Runtime;
-use crate::src::snapshot::snapshot_data::SerializedData_kMagicNumber_;
-use crate::src::trap_handler::trap_handler::IsTrapHandlerEnabled;
+use crate::src::runtime::runtime::FunctionId;
+use crate::src::snapshot::snapshot_data::MAGIC_NUMBER_STATIC;
+use crate::src::trap_handler::trap_handler::is_trap_handler_enabled;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::version::Version;
 use crate::src::wasm::compilation_environment::CompilationState;
 use crate::src::wasm::effect_handler::EffectHandlerTagIndex;
-use crate::src::wasm::leb_helper::{LEBHelper, kMaxVarInt32Size};
-use crate::src::wasm::module_compiler::PublishDetectedFeatures;
-use crate::src::wasm::module_decoder::{DecodeWasmModule_Isolate_ptr, decoding_method};
+use crate::src::wasm::leb_helper::{LEBHelper, MAX_VAR_INT32_SIZE};
+use crate::src::wasm::module_compiler::publish_detected_features;
+use crate::src::wasm::module_decoder::{DecodingMethod, decode_wasm_module_isolate};
 use crate::src::wasm::value_type::{ModuleTypeIndex, TypeIndex};
 use crate::src::wasm::wasm_code_manager::{
-    NativeModule, NativeModule_JumpTablesRef, UnpublishedWasmCode, UnpublishedWasmCode_kNoAssumptions, WasmCode,
-    WasmCodeManager, WasmCodeRefScope, WasmCode_Kind,
+    JumpTablesRef, NO_ASSUMPTIONS, NativeModule, UnpublishedWasmCode, WasmCode, WasmCodeKind, WasmCodeManager,
+    WasmCodeRefScope,
 };
-use crate::src::wasm::wasm_engine::{GetWasmEngine, WasmEngine};
+use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmDetectedFeature, WasmDetectedFeatures, WasmEnabledFeatures};
-use crate::src::wasm::wasm_module::{IsWasmCodegenAllowed, WasmModule, declared_function_index};
+use crate::src::wasm::wasm_module::{WasmModule, declared_function_index, is_wasm_codegen_allowed};
 use crate::src::wasm::wasm_objects::WasmModuleObject;
-use crate::src::wasm::wasm_result::Result_;
-use crate::src::wasm::wasm_tier::{ExecutionTier, execution_tier};
+use crate::src::wasm::wasm_result::Result;
+use crate::src::wasm::wasm_tier::ExecutionTier;
 use crate::src::wasm::well_known_imports::{WellKnownImport, WellKnownImportsList};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_WasmCodePointer_5673;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_991b;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapU32WasmCodePointer;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::RawHashMapU32;
 
-pub const kLazyFunction: u8 = 2;
+/// Support for serializing WebAssembly {NativeModule} objects. This class takes
+/// a snapshot of the module state at instantiation, and other code that modifies
+/// the module after that won't affect the serialized result.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WasmSerializer {
+    pub native_module: *mut NativeModule,
+    /// The {WasmCodeRefScope} keeps the pointers in {code_table} alive.
+    pub code_ref_scope: WasmCodeRefScope,
+    pub code_table: VectorWasmCodePtrAllocator,
+    pub import_statuses: VectorWellKnownImport,
+}
 
-pub static kLazyFunction_: rt::Const<u8> = rt::Const::new(kLazyFunction);
+impl WasmSerializer {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        VectorWellKnownImport::destroy(&raw mut (*this).import_statuses);
+        VectorWasmCodePtrAllocator::destroy(&raw mut (*this).code_table);
+        WasmCodeRefScope::destroy(&raw mut (*this).code_ref_scope);
+    }
 
-pub const kEagerFunction: u8 = 3;
+    /// The data header consists of (see {write_header}):
+    /// [0] magic number (uint32_t)
+    /// [1] version hash (uint32_t)
+    /// [2] supported CPU features (uint32_t)
+    /// [3] flag hash (uint32_t)
+    /// [4] enabled features (via flags and OT), with the trap handler state in the
+    ///     most significant bit (uint32_t)
+    /// [5] compile time imports (variable size)
+    pub const VERSION_HASH_OFFSET: usize = UINT32_SIZE as usize;
+}
 
-pub static kEagerFunction_: rt::Const<u8> = rt::Const::new(kEagerFunction);
+impl rt::Destroy for WasmSerializer {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut WasmSerializer) { WasmSerializer::destroy(this) }
+}
 
-pub const kTurboFanFunction: u8 = 4;
+pub const LAZY_FUNCTION: u8 = 2;
 
-pub static kTurboFanFunction_: rt::Const<u8> = rt::Const::new(kTurboFanFunction);
+pub static LAZY_FUNCTION_STATIC: rt::Const<u8> = rt::Const::new(LAZY_FUNCTION);
+
+pub const EAGER_FUNCTION: u8 = 3;
+
+pub static EAGER_FUNCTION_STATIC: rt::Const<u8> = rt::Const::new(EAGER_FUNCTION);
+
+pub const TURBO_FAN_FUNCTION: u8 = 4;
+
+pub static TURBO_FAN_FUNCTION_STATIC: rt::Const<u8> = rt::Const::new(TURBO_FAN_FUNCTION);
 
 /// TODO(bbudge) Try to unify the various implementations of readers and writers
 /// in Wasm, e.g. StreamProcessor and ZoneBuffer, with these.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Writer {
-    pub start_: *mut u8,
-    pub end_: *mut u8,
-    pub pos_: *mut u8,
+    pub start: *mut u8,
+    pub end: *mut u8,
+    pub pos: *mut u8,
 }
 
 impl Writer {
     #[inline]
-    pub unsafe fn new(buffer: base_Vector_02473<u8>) -> Self {
-        Self { start_: buffer.begin(), end_: buffer.end(), pos_: buffer.begin() }
+    pub unsafe fn new(buffer: Vector<u8>) -> Self {
+        Self { start: buffer.begin(), end: buffer.end(), pos: buffer.begin() }
     }
 
     #[inline]
-    pub unsafe fn current_location(this: *const Self) -> *mut u8 { (*this).pos_ }
+    pub unsafe fn current_location(this: *const Self) -> *mut u8 { (*this).pos }
 
     #[inline]
-    pub unsafe fn current_size(this: *const Self) -> usize { rt::ptr_diff((*this).end_, (*this).pos_) as usize }
+    pub unsafe fn current_size(this: *const Self) -> usize { rt::ptr_diff((*this).end, (*this).pos) as usize }
 
     #[inline]
-    pub unsafe fn current_buffer(this: *const Self) -> base_Vector_02473<u8> {
-        base_Vector_02473::<u8>::new_T_usize(Self::current_location(this), Self::current_size(this))
+    pub unsafe fn current_buffer(this: *const Self) -> Vector<u8> {
+        Vector::<u8>::with_data(Self::current_location(this), Self::current_size(this))
     }
 
     #[inline]
-    pub unsafe fn Write_i32(this: *mut Self, value: *const i32) {
-        base_WriteUnalignedValue_usize_T_53_e5471::<i32>(Self::current_location(this) as usize, *value);
-        (*this).pos_ = (*this).pos_.add(size_of::<i32>());
-        if FlagValues::trace_wasm_serialization.to_bool() {
+    pub unsafe fn write_i32(this: *mut Self, value: *const i32) {
+        write_unaligned_value::<i32>(Self::current_location(this) as usize, *value);
+        (*this).pos = (*this).pos.add(size_of::<i32>());
+        if FlagValues::TRACE_WASM_SERIALIZATION.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_usize_0(
-                        op_shl_i8_array_ref::<StdoutStream, 9>(
-                            op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 8>(t_1.live(), rt::literal(b"wrote: \0")),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_3::<StdoutStream, usize>(
+                        shl::<StdoutStream, 9>(
+                            shl_3::<StdoutStream, usize>(
+                                shl::<StdoutStream, 8>(t.live(), rt::literal(b"wrote: \0")),
                                 *value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<i32>(),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
     }
 
     #[inline]
-    pub unsafe fn Write_u8(this: *mut Self, value: *const u8) {
-        base_WriteUnalignedValue_usize_T_53_e5471::<u8>(Self::current_location(this) as usize, *value);
-        (*this).pos_ = (*this).pos_.add(size_of::<u8>());
-        if FlagValues::trace_wasm_serialization.to_bool() {
+    pub unsafe fn write_u8(this: *mut Self, value: *const u8) {
+        write_unaligned_value::<u8>(Self::current_location(this) as usize, *value);
+        (*this).pos = (*this).pos.add(size_of::<u8>());
+        if FlagValues::TRACE_WASM_SERIALIZATION.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_usize_0(
-                        op_shl_i8_array_ref::<StdoutStream, 9>(
-                            op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 8>(t_1.live(), rt::literal(b"wrote: \0")),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_3::<StdoutStream, usize>(
+                        shl::<StdoutStream, 9>(
+                            shl_3::<StdoutStream, usize>(
+                                shl::<StdoutStream, 8>(t.live(), rt::literal(b"wrote: \0")),
                                 *value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<u8>(),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
     }
 
     #[inline]
-    pub unsafe fn Write(this: *mut Self, value: *const u32) {
-        base_WriteUnalignedValue_usize_T_53_e5471::<u32>(Self::current_location(this) as usize, *value);
-        (*this).pos_ = (*this).pos_.add(size_of::<u32>());
-        if FlagValues::trace_wasm_serialization.to_bool() {
+    pub unsafe fn write_u32(this: *mut Self, value: *const u32) {
+        write_unaligned_value::<u32>(Self::current_location(this) as usize, *value);
+        (*this).pos = (*this).pos.add(size_of::<u32>());
+        if FlagValues::TRACE_WASM_SERIALIZATION.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_usize_0(
-                        op_shl_i8_array_ref::<StdoutStream, 9>(
-                            op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 8>(t_1.live(), rt::literal(b"wrote: \0")),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_3::<StdoutStream, usize>(
+                        shl::<StdoutStream, 9>(
+                            shl_3::<StdoutStream, usize>(
+                                shl::<StdoutStream, 8>(t.live(), rt::literal(b"wrote: \0")),
                                 *value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<u32>(),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
     }
 
     #[inline]
-    pub unsafe fn WriteVector<T: Copy>(this: *mut Self, v: base_Vector_d161b<T>) {
-        let bytes = base_Vector_d161b::<u8>::base_cast_T_189_0723f::<T>(v);
-        if !bytes.empty() {
-            rt::memcpy(
-                Self::current_location(this) as *mut rt::c_void,
-                bytes.begin() as *const rt::c_void,
-                bytes.size(),
-            );
-            (*this).pos_ = (*this).pos_.add(bytes.size());
-        }
-        if FlagValues::trace_wasm_serialization.to_bool() {
+    pub unsafe fn write_usize(this: *mut Self, value: *const usize) {
+        write_unaligned_value::<usize>(Self::current_location(this) as usize, *value);
+        (*this).pos = (*this).pos.add(size_of::<usize>());
+        if FlagValues::TRACE_WASM_SERIALIZATION.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_i8_array_ref::<StdoutStream, 8>(
-                        op_shl_StdoutStream_usize_0(
-                            op_shl_i8_array_ref::<StdoutStream, 23>(
-                                op_shl_StdoutStream_usize_0(
-                                    op_shl_i8_array_ref::<StdoutStream, 17>(
-                                        t_1.live(),
-                                        rt::literal(b"wrote vector of \0"),
-                                    ),
-                                    v.size(),
-                                ),
-                                rt::literal(b" elements (total size \0"),
-                            ),
-                            bytes.size(),
-                        ),
-                        rt::literal(b" bytes)\0"),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
-                );
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Write_usize(this: *mut Self, value: *const usize) {
-        base_WriteUnalignedValue_usize_T_53_e5471::<usize>(Self::current_location(this) as usize, *value);
-        (*this).pos_ = (*this).pos_.add(size_of::<usize>());
-        if FlagValues::trace_wasm_serialization.to_bool() {
-            {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_usize_0(
-                        op_shl_i8_array_ref::<StdoutStream, 9>(
-                            op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 8>(t_1.live(), rt::literal(b"wrote: \0")),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_3::<StdoutStream, usize>(
+                        shl::<StdoutStream, 9>(
+                            shl_3::<StdoutStream, usize>(
+                                shl::<StdoutStream, 8>(t.live(), rt::literal(b"wrote: \0")),
                                 *value,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<usize>(),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
     }
 
     #[inline]
-    pub unsafe fn Write_ExecutionTier(this: *mut Self, value: *const ExecutionTier) {
-        base_WriteUnalignedValue_usize_T_53_e5471::<ExecutionTier>(Self::current_location(this) as usize, *value);
-        (*this).pos_ = (*this).pos_.add(size_of::<ExecutionTier>());
-        if FlagValues::trace_wasm_serialization.to_bool() {
+    pub unsafe fn write_execution_tier(this: *mut Self, value: *const ExecutionTier) {
+        write_unaligned_value::<ExecutionTier>(Self::current_location(this) as usize, *value);
+        (*this).pos = (*this).pos.add(size_of::<ExecutionTier>());
+        if FlagValues::TRACE_WASM_SERIALIZATION.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_usize_0(
-                        op_shl_i8_array_ref::<StdoutStream, 9>(
-                            op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 8>(t_1.live(), rt::literal(b"wrote: \0")),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_3::<StdoutStream, usize>(
+                        shl::<StdoutStream, 9>(
+                            shl_3::<StdoutStream, usize>(
+                                shl::<StdoutStream, 8>(t.live(), rt::literal(b"wrote: \0")),
                                 *value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<ExecutionTier>(),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
     }
 
     #[inline]
-    pub unsafe fn WriteVector_const_u8(this: *mut Self, v: base_Vector_d161b<u8>) {
-        let bytes = base_Vector_d161b::<u8>::cast_const_u8(v);
+    pub unsafe fn write_wasm_code_kind(this: *mut Self, value: *const WasmCodeKind) {
+        write_unaligned_value::<WasmCodeKind>(Self::current_location(this) as usize, *value);
+        (*this).pos = (*this).pos.add(size_of::<WasmCodeKind>());
+        if FlagValues::TRACE_WASM_SERIALIZATION.to_bool() {
+            {
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_3::<StdoutStream, usize>(
+                        shl::<StdoutStream, 9>(
+                            shl_3::<StdoutStream, usize>(
+                                shl::<StdoutStream, 8>(t.live(), rt::literal(b"wrote: \0")),
+                                *value as usize,
+                            ),
+                            rt::literal(b" sized: \0"),
+                        ),
+                        size_of::<WasmCodeKind>(),
+                    ) as *mut basic_ostream,
+                    Some(endl),
+                );
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn write_vector<T: Copy>(this: *mut Self, v: ConstVector<T>)
+    where
+        ConstVector<u8>: Cast<T>,
+    {
+        let bytes = <ConstVector<u8> as Cast<T>>::cast(v);
         if !bytes.empty() {
             rt::memcpy(
                 Self::current_location(this) as *mut rt::c_void,
                 bytes.begin() as *const rt::c_void,
                 bytes.size(),
             );
-            (*this).pos_ = (*this).pos_.add(bytes.size());
+            (*this).pos = (*this).pos.add(bytes.size());
         }
-        if FlagValues::trace_wasm_serialization.to_bool() {
+        if FlagValues::TRACE_WASM_SERIALIZATION.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_i8_array_ref::<StdoutStream, 8>(
-                        op_shl_StdoutStream_usize_0(
-                            op_shl_i8_array_ref::<StdoutStream, 23>(
-                                op_shl_StdoutStream_usize_0(
-                                    op_shl_i8_array_ref::<StdoutStream, 17>(
-                                        t_1.live(),
-                                        rt::literal(b"wrote vector of \0"),
-                                    ),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl::<StdoutStream, 8>(
+                        shl_3::<StdoutStream, usize>(
+                            shl::<StdoutStream, 23>(
+                                shl_3::<StdoutStream, usize>(
+                                    shl::<StdoutStream, 17>(t.live(), rt::literal(b"wrote vector of \0")),
                                     v.size(),
                                 ),
                                 rt::literal(b" elements (total size \0"),
@@ -328,57 +347,57 @@ impl Writer {
                             bytes.size(),
                         ),
                         rt::literal(b" bytes)\0"),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
     }
 
     #[inline]
-    pub unsafe fn Skip(this: *mut Self, size: usize) { (*this).pos_ = (*this).pos_.add(size); }
+    pub unsafe fn skip(this: *mut Self, size: usize) { (*this).pos = (*this).pos.add(size); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Reader {
-    pub start_: *const u8,
-    pub end_: *const u8,
-    pub pos_: *const u8,
+    pub start: *const u8,
+    pub end: *const u8,
+    pub pos: *const u8,
 }
 
 impl Reader {
     #[inline]
-    pub unsafe fn new(buffer: base_Vector_d161b<u8>) -> Self {
-        Self { start_: buffer.begin(), end_: buffer.end(), pos_: buffer.begin() }
+    pub unsafe fn new(buffer: ConstVector<u8>) -> Self {
+        Self { start: buffer.begin(), end: buffer.end(), pos: buffer.begin() }
     }
 
     #[inline]
-    pub unsafe fn current_location(this: *const Self) -> *const u8 { (*this).pos_ }
+    pub unsafe fn current_location(this: *const Self) -> *const u8 { (*this).pos }
 
     #[inline]
-    pub unsafe fn current_size(this: *const Self) -> usize { rt::ptr_diff((*this).end_, (*this).pos_) as usize }
+    pub unsafe fn current_size(this: *const Self) -> usize { rt::ptr_diff((*this).end, (*this).pos) as usize }
 
     #[inline]
-    pub unsafe fn Read_i32(this: *mut Self) -> i32 {
-        let value = base_ReadUnalignedValue_usize_28_77a81::<i32>(Self::current_location(this) as usize);
-        (*this).pos_ = (*this).pos_.add(size_of::<i32>());
-        if FlagValues::trace_wasm_serialization.to_bool() {
+    pub unsafe fn read_i32(this: *mut Self) -> i32 {
+        let value = read_unaligned_value::<i32>(Self::current_location(this) as usize);
+        (*this).pos = (*this).pos.add(size_of::<i32>());
+        if FlagValues::TRACE_WASM_SERIALIZATION.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_usize_0(
-                        op_shl_i8_array_ref::<StdoutStream, 9>(
-                            op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 7>(t_1.live(), rt::literal(b"read: \0")),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_3::<StdoutStream, usize>(
+                        shl::<StdoutStream, 9>(
+                            shl_3::<StdoutStream, usize>(
+                                shl::<StdoutStream, 7>(t.live(), rt::literal(b"read: \0")),
                                 value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<i32>(),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
@@ -386,25 +405,25 @@ impl Reader {
     }
 
     #[inline]
-    pub unsafe fn Read_u8(this: *mut Self) -> u8 {
-        let value = base_ReadUnalignedValue_usize_28_77a81::<u8>(Self::current_location(this) as usize);
-        (*this).pos_ = (*this).pos_.add(size_of::<u8>());
-        if FlagValues::trace_wasm_serialization.to_bool() {
+    pub unsafe fn read_u8(this: *mut Self) -> u8 {
+        let value = read_unaligned_value::<u8>(Self::current_location(this) as usize);
+        (*this).pos = (*this).pos.add(size_of::<u8>());
+        if FlagValues::TRACE_WASM_SERIALIZATION.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_usize_0(
-                        op_shl_i8_array_ref::<StdoutStream, 9>(
-                            op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 7>(t_1.live(), rt::literal(b"read: \0")),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_3::<StdoutStream, usize>(
+                        shl::<StdoutStream, 9>(
+                            shl_3::<StdoutStream, usize>(
+                                shl::<StdoutStream, 7>(t.live(), rt::literal(b"read: \0")),
                                 value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<u8>(),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
@@ -412,25 +431,25 @@ impl Reader {
     }
 
     #[inline]
-    pub unsafe fn Read(this: *mut Self) -> u32 {
-        let value = base_ReadUnalignedValue_usize_28_77a81::<u32>(Self::current_location(this) as usize);
-        (*this).pos_ = (*this).pos_.add(size_of::<u32>());
-        if FlagValues::trace_wasm_serialization.to_bool() {
+    pub unsafe fn read_u32(this: *mut Self) -> u32 {
+        let value = read_unaligned_value::<u32>(Self::current_location(this) as usize);
+        (*this).pos = (*this).pos.add(size_of::<u32>());
+        if FlagValues::TRACE_WASM_SERIALIZATION.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_usize_0(
-                        op_shl_i8_array_ref::<StdoutStream, 9>(
-                            op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 7>(t_1.live(), rt::literal(b"read: \0")),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_3::<StdoutStream, usize>(
+                        shl::<StdoutStream, 9>(
+                            shl_3::<StdoutStream, usize>(
+                                shl::<StdoutStream, 7>(t.live(), rt::literal(b"read: \0")),
                                 value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<u32>(),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
@@ -438,63 +457,25 @@ impl Reader {
     }
 
     #[inline]
-    pub unsafe fn ReadVector(this: *mut Self, size: usize) -> base_Vector_d161b<u8> {
-        let bytes = base_Vector_d161b::<u8>::new_T_usize((*this).pos_, size * size_of::<u8>());
-        (*this).pos_ = (*this).pos_.add(size * size_of::<u8>());
-        if FlagValues::trace_wasm_serialization.to_bool() {
+    pub unsafe fn read_usize(this: *mut Self) -> usize {
+        let value = read_unaligned_value::<usize>(Self::current_location(this) as usize);
+        (*this).pos = (*this).pos.add(size_of::<usize>());
+        if FlagValues::TRACE_WASM_SERIALIZATION.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_i8_array_ref::<StdoutStream, 2>(
-                        op_shl_StdoutStream_usize_0(
-                            op_shl_i8_array_ref::<StdoutStream, 14>(
-                                op_shl_StdoutStream_usize_0(
-                                    op_shl_i8_array_ref::<StdoutStream, 19>(
-                                        op_shl_StdoutStream_usize_0(
-                                            op_shl_i8_array_ref::<StdoutStream, 16>(
-                                                t_1.live(),
-                                                rt::literal(b"read vector of \0"),
-                                            ),
-                                            size,
-                                        ),
-                                        rt::literal(b" elements of size \0"),
-                                    ),
-                                    size_of::<u8>(),
-                                ),
-                                rt::literal(b" (total size \0"),
-                            ),
-                            size * size_of::<u8>(),
-                        ),
-                        rt::literal(b")\0"),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
-                );
-            }
-        }
-        base_Vector_d161b::<u8>::cast_const_u8(bytes)
-    }
-
-    #[inline]
-    pub unsafe fn Read_usize(this: *mut Self) -> usize {
-        let value = base_ReadUnalignedValue_usize_28_77a81::<usize>(Self::current_location(this) as usize);
-        (*this).pos_ = (*this).pos_.add(size_of::<usize>());
-        if FlagValues::trace_wasm_serialization.to_bool() {
-            {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_usize_0(
-                        op_shl_i8_array_ref::<StdoutStream, 9>(
-                            op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 7>(t_1.live(), rt::literal(b"read: \0")),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_3::<StdoutStream, usize>(
+                        shl::<StdoutStream, 9>(
+                            shl_3::<StdoutStream, usize>(
+                                shl::<StdoutStream, 7>(t.live(), rt::literal(b"read: \0")),
                                 value,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<usize>(),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
@@ -502,25 +483,25 @@ impl Reader {
     }
 
     #[inline]
-    pub unsafe fn Read_ExecutionTier(this: *mut Self) -> ExecutionTier {
-        let value = base_ReadUnalignedValue_usize_28_77a81::<ExecutionTier>(Self::current_location(this) as usize);
-        (*this).pos_ = (*this).pos_.add(size_of::<ExecutionTier>());
-        if FlagValues::trace_wasm_serialization.to_bool() {
+    pub unsafe fn read_execution_tier(this: *mut Self) -> ExecutionTier {
+        let value = read_unaligned_value_execution_tier(Self::current_location(this) as usize);
+        (*this).pos = (*this).pos.add(size_of::<ExecutionTier>());
+        if FlagValues::TRACE_WASM_SERIALIZATION.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_usize_0(
-                        op_shl_i8_array_ref::<StdoutStream, 9>(
-                            op_shl_StdoutStream_usize_0(
-                                op_shl_i8_array_ref::<StdoutStream, 7>(t_1.live(), rt::literal(b"read: \0")),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_3::<StdoutStream, usize>(
+                        shl::<StdoutStream, 9>(
+                            shl_3::<StdoutStream, usize>(
+                                shl::<StdoutStream, 7>(t.live(), rt::literal(b"read: \0")),
                                 value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<ExecutionTier>(),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
@@ -528,75 +509,103 @@ impl Reader {
     }
 
     #[inline]
-    pub unsafe fn ReadVector_WellKnownImport(this: *mut Self, size: usize) -> base_Vector_d161b<u8> {
-        let bytes = base_Vector_d161b::<u8>::new_T_usize((*this).pos_, size * size_of::<WellKnownImport>());
-        (*this).pos_ = (*this).pos_.add(size * size_of::<WellKnownImport>());
-        if FlagValues::trace_wasm_serialization.to_bool() {
+    pub unsafe fn read_wasm_code_kind(this: *mut Self) -> WasmCodeKind {
+        let value = read_unaligned_value_wasm_code_kind(Self::current_location(this) as usize);
+        (*this).pos = (*this).pos.add(size_of::<WasmCodeKind>());
+        if FlagValues::TRACE_WASM_SERIALIZATION.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_i8_array_ref::<StdoutStream, 2>(
-                        op_shl_StdoutStream_usize_0(
-                            op_shl_i8_array_ref::<StdoutStream, 14>(
-                                op_shl_StdoutStream_usize_0(
-                                    op_shl_i8_array_ref::<StdoutStream, 19>(
-                                        op_shl_StdoutStream_usize_0(
-                                            op_shl_i8_array_ref::<StdoutStream, 16>(
-                                                t_1.live(),
-                                                rt::literal(b"read vector of \0"),
-                                            ),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_3::<StdoutStream, usize>(
+                        shl::<StdoutStream, 9>(
+                            shl_3::<StdoutStream, usize>(
+                                shl::<StdoutStream, 7>(t.live(), rt::literal(b"read: \0")),
+                                value as usize,
+                            ),
+                            rt::literal(b" sized: \0"),
+                        ),
+                        size_of::<WasmCodeKind>(),
+                    ) as *mut basic_ostream,
+                    Some(endl),
+                );
+            }
+        }
+        value
+    }
+
+    #[inline]
+    pub unsafe fn read_vector<T: Copy>(this: *mut Self, size: usize) -> ConstVector<T>
+    where
+        ConstVector<T>: Cast<u8>,
+    {
+        let bytes = ConstVector::<u8>::with_data((*this).pos, size * size_of::<T>());
+        (*this).pos = (*this).pos.add(size * size_of::<T>());
+        if FlagValues::TRACE_WASM_SERIALIZATION.to_bool() {
+            {
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl::<StdoutStream, 2>(
+                        shl_3::<StdoutStream, usize>(
+                            shl::<StdoutStream, 14>(
+                                shl_3::<StdoutStream, usize>(
+                                    shl::<StdoutStream, 19>(
+                                        shl_3::<StdoutStream, usize>(
+                                            shl::<StdoutStream, 16>(t.live(), rt::literal(b"read vector of \0")),
                                             size,
                                         ),
                                         rt::literal(b" elements of size \0"),
                                     ),
-                                    size_of::<WellKnownImport>(),
+                                    size_of::<T>(),
                                 ),
                                 rt::literal(b" (total size \0"),
                             ),
-                            size * size_of::<WellKnownImport>(),
+                            size * size_of::<T>(),
                         ),
                         rt::literal(b")\0"),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
-        base_Vector_d161b::<u8>::base_cast_T_189_0723f::<u8>(bytes)
+        <ConstVector<T> as Cast<u8>>::cast(bytes)
     }
 }
 
-pub unsafe fn MeasureHeader(compile_imports: *const CompileTimeImports) -> usize {
+pub unsafe fn measure_header(compile_imports: *const CompileTimeImports) -> usize {
     // magic number, version hash, cpu features, flags
     // hash, enabled features (incl. trap handler)
     // length of constants_module.
-    ((5 * kUInt32Size) as usize + size_of::<i32>() + size_of::<u32>()).wrapping_add(
-        <basic_string<i8>>::__Cr_size_const_a6eef(CompileTimeImports::constants_module_const(compile_imports)),
-    )
+    ((5 * UINT32_SIZE) as usize + size_of::<i32>() + size_of::<u32>())
+        .wrapping_add(<basic_string<i8>>::size(CompileTimeImports::constants_module_const(compile_imports)))
 }
 
-pub unsafe fn WriteHeader(
+pub unsafe fn write_header(
     writer: *mut Writer,
     enabled_features: WasmEnabledFeatures,
     compile_imports: *const CompileTimeImports,
 ) {
-    Writer::Write(writer, SerializedData_kMagicNumber_.p());
-    Writer::Write(writer, &Version::Hash());
-    Writer::Write(writer, &CpuFeatures::SupportedFeatures().ToIntegral());
-    Writer::Write(writer, &FlagList::Hash());
+    Writer::write_u32(writer, MAGIC_NUMBER_STATIC.p());
+    Writer::write_u32(writer, &Version::hash());
+    Writer::write_u32(writer, &CpuFeatures::supported_features().to_integral());
+    Writer::write_u32(writer, &FlagList::hash());
     // Code compiled for the trap handler relies on it for bounds and null checks,
     // and embedders enable the trap handler independently of the flags, so its
     // state is stored in the most significant bit of the enabled features.
-    let kTrapHandlerBit: u32 = 1 << 31;
-    let mut features = enabled_features.base.ToIntegral() as u32;
-    if IsTrapHandlerEnabled() {
-        features |= kTrapHandlerBit;
+    let trap_handler_bit: u32 = 1 << 31;
+    let mut features = enabled_features.base.to_integral() as u32;
+    if is_trap_handler_enabled() {
+        features |= trap_handler_bit;
     }
-    Writer::Write(writer, &raw const features);
-    Writer::Write_i32(writer, &CompileTimeImports::flags(compile_imports).ToIntegral());
+    Writer::write_u32(writer, &raw const features);
+    Writer::write_i32(writer, &CompileTimeImports::flags(compile_imports).to_integral());
     let constants_module = CompileTimeImports::constants_module_const(compile_imports);
-    Writer::Write(writer, &(<basic_string<i8>>::__Cr_size_const_a6eef(constants_module) as u32));
-    Writer::WriteVector::<i8>(writer, base_VectorOf_string_ref_string_ref_256_1bdf2(constants_module));
+    Writer::write_u32(writer, &(<basic_string<i8>>::size(constants_module) as u32));
+    Writer::write_vector::<i8>(
+        writer,
+        vector_of_2::<*const basic_string<i8>, ConstVector<i8>, *const i8, basic_string<i8>>(constants_module),
+    );
 }
 
 /// On Intel, call sites are encoded as a displacement. For linking and for
@@ -604,16 +613,16 @@ pub unsafe fn WriteHeader(
 /// index). On Intel, that means accessing the raw displacement.
 /// On ARM64, call sites are encoded as either a literal load or a direct branch.
 /// Other platforms simply require accessing the target address.
-pub unsafe fn SetWasmCalleeTag(rinfo: *mut WritableRelocInfo, tag: u32) {
-    base_WriteUnalignedValue_usize_T_53_e5471::<u32>(RelocInfo::target_address_address(rinfo as *mut RelocInfo), tag);
+pub unsafe fn set_wasm_callee_tag(rinfo: *mut WritableRelocInfo, tag: u32) {
+    write_unaligned_value::<u32>(RelocInfo::target_address_address(rinfo as *mut RelocInfo), tag);
 }
 
-pub unsafe fn GetWasmCalleeTag(rinfo: *mut RelocInfo) -> u32 {
-    base_ReadUnalignedValue_usize_28_77a81::<u32>(RelocInfo::target_address_address(rinfo))
+pub unsafe fn get_wasm_callee_tag(rinfo: *mut RelocInfo) -> u32 {
+    read_unaligned_value::<u32>(RelocInfo::target_address_address(rinfo))
 }
 
 /// tier
-pub const kCodeHeaderSize: usize = size_of::<u8>()
+pub const CODE_HEADER_SIZE: usize = size_of::<u8>()
     + size_of::<i32>()
     + size_of::<i32>()
     + size_of::<i32>()
@@ -630,7 +639,7 @@ pub const kCodeHeaderSize: usize = size_of::<u8>()
     + size_of::<i32>()
     + size_of::<i32>()
     + size_of::<i32>()
-    + size_of::<WasmCode_Kind>()
+    + size_of::<WasmCodeKind>()
     + size_of::<ExecutionTier>();
 
 /// A List of all isolate-independent external references. This is used to create
@@ -638,17 +647,17 @@ pub const kCodeHeaderSize: usize = size_of::<u8>()
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalReferenceList {
-    pub external_reference_by_tag_: [usize; ExternalReferenceList::kNumExternalReferences as usize],
-    pub tags_ordered_by_address_: [u32; ExternalReferenceList::kNumExternalReferences as usize],
+    pub external_reference_by_tag: [usize; ExternalReferenceList::NUM_EXTERNAL_REFERENCES as usize],
+    pub tags_ordered_by_address: [u32; ExternalReferenceList::NUM_EXTERNAL_REFERENCES as usize],
 }
 
 impl ExternalReferenceList {
     #[inline]
     pub unsafe fn tag_from_address(this: *const Self, ext_ref_address: usize) -> u32 {
-        let tag_addr_less_than = ExternalReferenceList_tag_from_address_Lambda { this_: this };
-        let it = lower_bound_const_u32_ptr_usize_Lambda(
-            __Cr_begin_T_23_2e67b::<u32, 1000>(&raw const (*this).tags_ordered_by_address_),
-            __Cr_end_T_28_45b61::<u32, 1000>(&raw const (*this).tags_ordered_by_address_),
+        let tag_addr_less_than = TagFromAddressClosure { this_: this };
+        let it = lower_bound_with_comp::<*const u32, usize, TagFromAddressClosure>(
+            begin_const::<u32, 1000>(&raw const (*this).tags_ordered_by_address),
+            end_const::<u32, 1000>(&raw const (*this).tags_ordered_by_address),
             &raw const ext_ref_address,
             tag_addr_less_than,
         );
@@ -659,43 +668,43 @@ impl ExternalReferenceList {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ExternalReferenceList_tag_from_address_Lambda {
+pub struct TagFromAddressClosure {
     pub this_: *const ExternalReferenceList,
 }
 
-impl ExternalReferenceList_tag_from_address_Lambda {
+impl TagFromAddressClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, tag: u32, searched_addr: usize) -> bool {
-        *(&raw const (*(*this).this_).external_reference_by_tag_ as *const usize).offset(tag as isize) < searched_addr
+        *(&raw const (*(*this).this_).external_reference_by_tag as *const usize).offset(tag as isize) < searched_addr
     }
 }
 
 impl ExternalReferenceList {
     #[inline]
     pub unsafe fn address_from_tag(this: *const Self, tag: u32) -> usize {
-        *(&raw const (*this).external_reference_by_tag_ as *const usize).offset(tag as isize)
+        *(&raw const (*this).external_reference_by_tag as *const usize).offset(tag as isize)
     }
 
     #[inline]
-    pub unsafe fn Get() -> *const Self {
-        if ExternalReferenceList_Get_list_guard.begin() {
-            Self::ctor(ExternalReferenceList_Get_list.p());
-            ExternalReferenceList_Get_list_guard.end();
+    pub unsafe fn get() -> *const Self {
+        if GET_LIST_GUARD.begin() {
+            Self::construct(GET_LIST.p());
+            GET_LIST_GUARD.end();
         } // Lazily initialized.
-        ExternalReferenceList_Get_list.p()
+        GET_LIST.p()
     }
 }
 
 /// Lazily initialized.
-pub static ExternalReferenceList_Get_list: rt::Global<ExternalReferenceList> = rt::Global::zeroed();
+pub static GET_LIST: rt::Global<ExternalReferenceList> = rt::Global::zeroed();
 
-pub static ExternalReferenceList_Get_list_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static GET_LIST_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl ExternalReferenceList {
     /// Private constructor. There will only be a single instance of this object.
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).external_reference_by_tag_ = [
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).external_reference_by_tag = [
             ExternalReference::address(&ExternalReference::abort_with_reason()),
             ExternalReference::address(&ExternalReference::abort_with_sandbox_violation()),
             ExternalReference::address(&ExternalReference::address_of_log_or_trace_osr()),
@@ -911,30 +920,30 @@ impl ExternalReferenceList {
             ExternalReference::address(&ExternalReference::wasm_string_to_f64()),
             ExternalReference::address(&ExternalReference::wasm_atomic_notify()),
             ExternalReference::address(&ExternalReference::wasm_waitqueue_notify()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyCompile()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyExceptionGetArg()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyExceptionIs()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyExceptionGetStack()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyGlobalGetValue()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyGlobalSetValue()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyGlobalValueOf()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyInstanceGetExports()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyInstantiate()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyMemoryMapDescriptor()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyMemoryGetBuffer()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyMemoryGrow()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyMemoryMapDescriptorMap()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyMemoryMapDescriptorUnmap()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyMemoryToFixedLengthBuffer()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyMemoryToResizableBuffer()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyModuleCustomSections()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyModuleExports()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyModuleImports()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyTableGet()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyTableGetLength()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyTableGrow()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyTableSet()),
-            ExternalReference::address(&ExternalReference::wasm_WebAssemblyValidate()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_compile()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_exception_get_arg()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_exception_is()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_exception_get_stack()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_global_get_value()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_global_set_value()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_global_value_of()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_instance_get_exports()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_instantiate()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_map_descriptor()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_get_buffer()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_grow()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_map_descriptor_map()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_map_descriptor_unmap()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_to_fixed_length_buffer()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_to_resizable_buffer()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_module_custom_sections()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_module_exports()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_module_imports()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_table_get()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_table_get_length()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_table_grow()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_table_set()),
+            ExternalReference::address(&ExternalReference::wasm_web_assembly_validate()),
             ExternalReference::address(&ExternalReference::address_of_wasm_i8x16_swizzle_mask()),
             ExternalReference::address(&ExternalReference::address_of_wasm_i8x16_popcnt_mask()),
             ExternalReference::address(&ExternalReference::address_of_wasm_i8x16_splat_0x01()),
@@ -994,730 +1003,924 @@ impl ExternalReferenceList {
             ExternalReference::address(&ExternalReference::sandboxed_mode_pkey_mask_address()),
             ExternalReference::address(&ExternalReference::empty_backing_store_buffer()),
             ExternalReference::address(&ExternalReference::memory_chunk_metadata_table_address()),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugBreakOnBytecode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadLookupSlotForCall)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kArrayIncludes_Slow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kArrayIndexOf)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kArrayIsArray)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kArraySpeciesConstructor)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGrowArrayElements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsArray)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNewArray)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNormalizeElements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTransitionElementsKind)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTransitionElementsKindWithKind)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAtomicsLoad64)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAtomicsStore64)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAtomicsAdd)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAtomicsAnd)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAtomicsCompareExchange)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAtomicsExchange)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAtomicsNumWaitersForTesting)),
-            ExternalReference::address(&ExternalReference::Create(
-                Runtime::kAtomicsNumUnresolvedAsyncPromisesForTesting,
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugBreakOnBytecode)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LoadLookupSlotForCall)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ArrayIncludes_Slow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ArrayIndexOf)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ArrayIsArray)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ArraySpeciesConstructor)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GrowArrayElements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsArray)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NewArray)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NormalizeElements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::TransitionElementsKind)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::TransitionElementsKindWithKind,
             )),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAtomicsOr)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAtomicsSub)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAtomicsXor)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetAllowAtomicsWait)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBigIntCompareToNumber)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBigIntCompareToString)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBigIntEqualToBigInt)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBigIntEqualToNumber)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBigIntEqualToString)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBigIntExponentiate)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBigIntToNumber)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBigIntUnaryOp)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kToBigInt)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kToBigIntConvertNumber)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowConstructorNonCallableError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowNotSuperConstructor)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowStaticPrototypeError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowSuperAlreadyCalledError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowSuperNotCalled)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowUnsupportedSuperError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDefineClass)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadFromSuper)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadKeyedFromSuper)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStoreKeyedToSuper)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStoreToSuper)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kMapGrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kMapShrink)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kOrderedHashSetGrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetGrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetShrink)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kOrderedHashSetShrink)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTheHole)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWeakCollectionDelete)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWeakCollectionSet)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kOrderedHashMapGrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCompileOptimizedOSR)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCompileOptimizedOSRFromMaglev)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCompileOptimizedOSRFromMaglevInlined)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLogOrTraceOptimizedOSREntry)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCompileLazy)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kInstallBaselineCode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kInstallSFICode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNotifyDeoptimized)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kObserveNode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kResolvePossiblyDirectEval)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kVerifyType)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCheckTurboshaftTypeOf)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPatchCompareOpBaselineCode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPatchCompareOpBaselineCodeAndThrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPatchBinopBaselineCode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPatchBinopBaselineCodeAndThrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPatchUnaryOpBaselineCode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPatchUnaryOpBaselineCodeAndThrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFunctionLogNextExecution)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kOptimizeMaglevEager)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStartMaglevOptimizeJob)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kOptimizeTurbofanEager)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStartTurbofanOptimizeJob)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kMarkLazyDeoptimizedOrFlushed)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDateCurrentTime)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kClearStepping)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCollectGarbage)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugAsyncFunctionSuspended)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugBreakAtEntry)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugCollectCoverage)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugGetLoadedScriptIds)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugOnFunctionCall)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugPrepareStepInSuspendedGenerator)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugPromiseThen)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugToggleBlockCoverage)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugTogglePreciseCoverage)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFunctionGetInferredName)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetBreakLocations)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetGeneratorScopeCount)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetGeneratorScopeDetails)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHandleDebuggerStatement)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsBreakOnException)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIterableForEach)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kProfileCreateSnapshotDataBlob)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kScheduleBreak)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kScriptLocationFromLine2)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetGeneratorScopeVariableValue)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIncBlockCounter)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kForInEnumerate)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kForInHasProperty)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCall)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFunctionGetScriptSource)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFunctionGetScriptId)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFunctionGetScriptSourcePosition)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFunctionGetSourceCode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFunctionIsAPIFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAsyncFunctionAwait)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAsyncFunctionEnter)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAsyncFunctionReject)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAsyncFunctionResolve)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAsyncGeneratorAwait)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAsyncGeneratorReject)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAsyncGeneratorResolve)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAsyncGeneratorYieldWithAwait)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCreateJSGeneratorObject)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGeneratorClose)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGeneratorGetFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGeneratorGetResumeMode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kElementsTransitionAndStoreIC_Miss)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kKeyedLoadIC_Miss)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kKeyedStoreIC_Miss)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDefineKeyedOwnIC_Miss)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStoreInArrayLiteralIC_Miss)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDefineNamedOwnIC_Slow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kKeyedStoreIC_Slow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDefineKeyedOwnIC_Slow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadElementWithInterceptor)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadGlobalIC_Miss)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadGlobalIC_Slow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadIC_Miss)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadIC_Miss_FromBaseline)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPatchLoadICUninitializedBaseline)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetStringLengthAndUpdateFeedback)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadNoFeedbackIC_Miss)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadWithReceiverIC_Miss)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadWithReceiverNoFeedbackIC_Miss)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadPropertyPastInterceptor)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStoreCallbackProperty)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStoreGlobalIC_Miss)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStoreGlobalICNoFeedback_Miss)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStoreGlobalIC_Slow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStoreIC_Miss)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDefineNamedOwnIC_Miss)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStoreInArrayLiteralIC_Slow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStorePropertyPastInterceptor)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCloneObjectIC_Slow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCloneObjectIC_Miss)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kKeyedHasIC_Miss)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasElementWithInterceptor)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kObjectAssignTryFastcase)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowTargetNonFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowCalledNonCallable)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowConstructedNonConstructable)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowConstructorReturnedNonObject)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowInvalidStringLength)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowInvalidTypedArrayAlignment)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowIteratorError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowSpreadArgError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowIteratorResultNotAnObject)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowNoAccess)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowNotConstructor)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowPatternAssignmentNonCoercible)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowRangeError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowReferenceError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowAccessedUninitializedVariable)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kVarargStackOverflow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowStackOverflow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowSymbolAsyncIteratorInvalid)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowSymbolIteratorInvalid)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowThrowMethodMissing)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowTypeError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowTypeErrorIfStrict)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kReThrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kReThrowWithMessage)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAccessCheck)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAllocateByteArray)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAllocateInYoungGeneration)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAllocateInOldGeneration)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAllocateInSharedHeap)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAllowDynamicFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCreateAsyncFromSyncIterator)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCreateListFromArrayLike)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDoubleToStringWithRadix)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFatalProcessOutOfMemoryInAllocateRaw)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFatalProcessOutOfMemoryInvalidArrayLength)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFatalInvalidSize)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetAndResetRuntimeCallStats)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetAndResetTurboProfilingData)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetTemplateObject)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIncrementUseCounter)),
-            ExternalReference::address(&ExternalReference::Create(
-                Runtime::kInvalidateStringWrapperToPrimitiveProtector,
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AtomicsLoad64)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AtomicsStore64)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AtomicsAdd)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AtomicsAnd)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AtomicsCompareExchange)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AtomicsExchange)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AtomicsNumWaitersForTesting)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::AtomicsNumUnresolvedAsyncPromisesForTesting,
             )),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBytecodeBudgetInterrupt_Ignition)),
-            ExternalReference::address(&ExternalReference::Create(
-                Runtime::kBytecodeBudgetInterruptWithStackCheck_Ignition,
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AtomicsOr)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AtomicsSub)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AtomicsXor)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetAllowAtomicsWait)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::BigIntCompareToNumber)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::BigIntCompareToString)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::BigIntEqualToBigInt)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::BigIntEqualToNumber)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::BigIntEqualToString)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::BigIntExponentiate)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::BigIntToNumber)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::BigIntUnaryOp)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ToBigInt)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ToBigIntConvertNumber)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::ThrowConstructorNonCallableError,
             )),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBytecodeBudgetInterrupt_Sparkplug)),
-            ExternalReference::address(&ExternalReference::Create(
-                Runtime::kBytecodeBudgetInterruptWithStackCheck_Sparkplug,
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowNotSuperConstructor)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowStaticPrototypeError)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::ThrowSuperAlreadyCalledError,
             )),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBytecodeBudgetInterrupt_Maglev)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBytecodeBudgetLoopInterrupt_Maglev)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNotifyContextCellStateWillChange)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNewError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNewReferenceError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNewTypeError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kOrdinaryHasInstance)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPropagateException)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kReportMessageFromMicrotask)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRunMicrotaskCallback)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPerformMicrotaskCheckpoint)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStackGuard)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHandleNoHeapWritesInterrupts)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStackGuardWithGap)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTerminateExecution)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTypeof)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kUnwindAndFindExceptionHandler)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAddLhsIsStringConstantInternalize)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAddRhsIsStringConstantInternalize)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFormatList)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFormatListToParts)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringToLowerCaseIntl)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringToLocaleLowerCase)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringToUpperCaseIntl)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCreateArrayLiteral)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCreateObjectLiteral)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetPrototypeProperties)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCreateRegExpLiteral)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDynamicImportCall)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetImportMetaObject)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetModuleNamespace)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetModuleNamespaceExport)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kArrayBufferMaxByteLength)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsSmi)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kMaxSmi)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNumberToStringSlow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFloat64ToStringSlow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringParseFloat)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringParseInt)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringToNumber)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAddAsyncDisposableValue)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAddDictionaryProperty)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAddDisposableValue)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAddPrivateBrand)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAllocateHeapNumber)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCompleteInobjectSlackTrackingForMap)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCopyDataProperties)),
-            ExternalReference::address(&ExternalReference::Create(
-                Runtime::kCopyDataPropertiesWithExcludedPropertiesOnStack,
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowSuperNotCalled)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowUnsupportedSuperError)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DefineClass)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LoadFromSuper)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LoadKeyedFromSuper)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StoreKeyedToSuper)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StoreToSuper)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::MapGrow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::MapShrink)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::OrderedHashSetGrow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetGrow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetShrink)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::OrderedHashSetShrink)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::TheHole)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WeakCollectionDelete)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WeakCollectionSet)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::OrderedHashMapGrow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CompileOptimizedOSR)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::CompileOptimizedOSRFromMaglev,
             )),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCreateDataProperty)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCreateIterResultObject)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIterableToListWithInterceptor)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCheckFastIterableToListPrototype)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCreatePrivateAccessors)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDefineAccessorPropertyUnchecked)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDefineKeyedOwnPropertyInLiteral)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDefineGetterPropertyUnchecked)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDefineSetterPropertyUnchecked)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDeleteProperty)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDisposeDisposableStack)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGeneratorYieldResult)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetDerivedMap)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetFunctionName)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetOwnPropertyDescriptorObject)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetOwnPropertyKeys)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetPrivateMember)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetProperty)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHandleExceptionsInDisposeDisposableStack)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasFastPackedElements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasInPrototypeChain)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasPrivateMember)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasProperty)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kInitializeDisposableStack)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kInternalSetPrototype)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsJSReceiver)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kJSReceiverPreventExtensionsDontThrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kJSReceiverPreventExtensionsThrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kJSReceiverGetPrototypeOf)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kJSReceiverSetPrototypeOfDontThrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kJSReceiverSetPrototypeOfThrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadPrivateGetter)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadPrivateSetter)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNewObject)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kObjectCreate)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kObjectEntries)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kObjectEntriesSkipFastPath)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kObjectGetOwnPropertyNames)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kObjectGetOwnPropertyNamesTryFast)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kObjectHasOwnProperty)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasOwnConstDataProperty)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kObjectIsExtensible)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kObjectKeys)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kObjectValues)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kObjectValuesSkipFastPath)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kOptimizeObjectForAddingMultipleProperties)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetDataProperties)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetFunctionName)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetKeyedProperty)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDefineObjectOwnProperty)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetNamedProperty)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetOwnPropertyIgnoreAttributes)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kShrinkNameDictionary)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kShrinkSwissNameDictionary)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kToFastProperties)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kToLength)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kToName)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kToNumber)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kToNumeric)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kToObject)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kToString)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTryMigrateInstance)),
-            ExternalReference::address(&ExternalReference::Create(
-                Runtime::kTryMigrateInstanceAndMarkMapAsMigrationTarget,
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::CompileOptimizedOSRFromMaglevInlined,
             )),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetPrivateMember)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSwissTableAdd)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSwissTableAllocate)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSwissTableDelete)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSwissTableDetailsAt)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSwissTableElementsCount)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSwissTableEquals)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSwissTableFindEntry)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSwissTableUpdate)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSwissTableValueAt)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSwissTableKeyAt)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAdd)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kEqual)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGreaterThan)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGreaterThanOrEqual)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLessThan)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLessThanOrEqual)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNotEqual)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStrictEqual)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStrictNotEqual)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kReferenceEqual)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kEnqueueMicrotask)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPromiseHookAfter)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPromiseHookBefore)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPromiseHookInit)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPromiseRejectEventFromStack)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPromiseRevokeReject)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRejectPromise)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kResolvePromise)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kConstructSuppressedError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kConstructAggregateErrorHelper)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kConstructInternalAggregateErrorHelper)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCheckProxyGetSetTrapResult)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCheckProxyHasTrapResult)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCheckProxyDeleteTrapResult)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetPropertyWithReceiver)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsJSProxy)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kJSProxyGetHandler)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kJSProxyGetTarget)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetPropertyWithReceiver)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRegExpBuildIndices)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRegExpGrowRegExpMatchInfo)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRegExpExecMultiple)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRegExpInitializeAndCompile)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRegExpMatchGlobalAtom)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRegExpReplaceRT)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRegExpSplit)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRegExpStringFromFlags)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringReplaceNonGlobalRegExpWithFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringSplit)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRegExpExec)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRegExpExperimentalOneshotExec)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowConstAssignError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowUsingAssignError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowAwaitUsingAssignError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDeclareEvalFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDeclareEvalVar)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDeclareGlobals)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDeclareModuleExports)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDeleteLookupSlot)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadLookupSlot)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadLookupSlotInsideTypeof)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLoadLookupSlotForCall_Baseline)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNewClosure)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNewFunctionContext)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNewRestParameter)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNewSloppyArguments)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNewStrictArguments)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPushBlockContext)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPushCatchContext)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPushWithContext)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStoreGlobalNoHoleCheckForReplLetOrConst)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStoreLookupSlot_Sloppy)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStoreLookupSlot_SloppyHoisting)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStoreLookupSlot_Strict)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kShadowRealmWrappedFunctionCreate)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kShadowRealmImportValue)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kShadowRealmThrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFlattenString)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetSubstitution)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kInternalizeString)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringAdd)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringAdd_LhsIsStringConstant_Internalize)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringAdd_RhsIsStringConstant_Internalize)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringBuilderConcat)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringCharCodeAt)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringCodePointAt)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringCompare)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringEqual)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringEscapeQuotes)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringGreaterThan)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringGreaterThanOrEqual)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringIsWellFormed)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringLastIndexOf)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringLessThan)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringLessThanOrEqual)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringMaxLength)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringReplaceOneCharWithString)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringSubstring)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringToArray)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringToWellFormed)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCreatePrivateNameSymbol)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCreatePrivateBrandSymbol)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCreatePrivateSymbol)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSymbolDescriptiveString)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSymbolIsPrivate)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAbort)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAbortCSADcheck)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAbortJS)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kActiveTierIsIgnition)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kActiveTierIsSparkplug)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kActiveTierIsMaglev)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kActiveTierIsTurbofan)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAllocateHeapNumberWithValue)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kArrayBufferDetachForceWasm)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kArrayIteratorProtector)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kArraySpeciesProtector)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAssertNotPeeled)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAssertPeeled)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBaselineOsr)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBenchMaglev)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBenchTurbofan)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBigIntMaxBits)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBlockAt)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kVerifyGetJSBuiltinState)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kClearFunctionFeedback)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kClearMegamorphicStubCache)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCompileBaseline)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCompleteInobjectSlackTracking)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kConstructConsString)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kConstructDouble)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kConstructInternalizedString)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kConstructSlicedString)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kConstructThinString)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kConsumeCodeCache)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCurrentFrameIsTurbofan)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugPrint)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugPrintCppHeapPointerTable)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugPrintCppHeapPointerTableFilterTag)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugPrintExternalPointerTable)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugPrintExternalPointerTableFilterTag)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugPrintGeneric)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugPrintFloat)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugPrintPtr)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugPrintWord)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugTrace)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugTraceMinimal)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDeoptimizeFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDisableEagerInlining)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDisableOptimizationFinalization)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDisallowCodegenFromStrings)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDisassembleFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kEnableCodeLoggingForTesting)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kEnsureFeedbackVectorForFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFinalizeOptimization)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kForceFlush)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kMajorGCForCompilerTesting)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetAbstractModuleSource)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetBytecode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kExhaustInterruptBudget)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetCallable)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetCodeCache)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetFeedback)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetFunctionForCurrentFrame)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetInitializerFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetOptimizationStatus)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetUndetectable)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetWeakCollectionSize)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGlobalPrint)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasCowElements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasDictionaryElements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasDoubleElements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasElementsInALargeObjectSpace)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasFastElements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasFastProperties)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasFixedBigInt64Elements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasFixedBigUint64Elements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasFixedFloat16Elements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasFixedFloat32Elements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasFixedFloat64Elements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasFixedInt16Elements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasFixedInt32Elements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasFixedInt8Elements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasFixedUint16Elements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasFixedUint32Elements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasFixedUint8ClampedElements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasFixedUint8Elements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasHoleyElements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasObjectElements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasPackedElements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasSloppyArgumentsElements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasSmiElements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasSmiOrObjectElements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHaveSameMap)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHeapObjectVerify)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kICsAreEnabled)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kInLargeObjectSpace)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kInstallBytecode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kInYoungGeneration)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIs64Bit)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsAtomicsWaitAllowed)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsBeingInterpreted)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsConcatSpreadableProtector)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsConcurrentRecompilationSupported)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsDictPropertyConstTrackingEnabled)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsEfficiencyModeEnabled)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsInPlaceInternalizableString)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsInternalizedString)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringToCString)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringUtf8Value)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsUndefinedDoubleEnabled)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsMaglevEnabled)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsSameHeapObject)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsSharedString)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsInWritableSharedSpace)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsSparkplugEnabled)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsTurbofanEnabled)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsWasmTieringPredictable)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kMapIteratorProtector)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNeverOptimizeFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNewRegExpWithBacktrackLimit)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNoElementsProtector)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kNotifyContextDisposed)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetPriorityBestEffort)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetPriorityUserVisible)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetPriorityUserBlocking)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kOptimizeMaglevOnNextCall)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kOptimizeFunctionOnNextCall)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kOptimizeOsr)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPrepareFunctionForOptimization)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPrintWithNameForAssert)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kPromiseSpeciesProtector)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRegExpSpeciesProtector)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRegexpHasBytecode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRegexpHasNativeCode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRegexpIsUnmodified)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRegexpQuickCheckRejects)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRegexpTypeTag)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kResume)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRunningInSimulator)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kRuntimeEvaluateREPL)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kScheduleGCInStackCheck)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSerializeDeserializeNow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetAllocationTimeout)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetDispatchTableGCInterval)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetBatterySaverMode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetForceSlowPath)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetIteratorProtector)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSharedGC)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kShareObject)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSimulateNewspaceFull)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringIsFlat)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringIsOneByteRepresentation)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringIteratorProtector)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kStringWrapperToPrimitiveProtector)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSystemBreak)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTakeHeapSnapshot)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTraceEnter)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTraceExit)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTurbofanStaticAssert)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kAssertEscapeAnalysisElided)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTypedArraySpeciesProtector)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWaitForBackgroundOptimization)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWaitUntilBlocked)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDeoptimizeNow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kLeakHole)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetHoleNaNLower)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetHoleNaNUpper)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetHoleNaN)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetUndefinedNaN)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kArrayBufferDetach)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kArrayBufferSetDetachKey)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGrowableSharedArrayBufferByteLength)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTypedArrayCopyElements)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTypedArrayGetBuffer)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTypedArraySet)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTypedArraySortFast)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowWasmJSPISuspendError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowWasmFXSuspendError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowWasmError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kThrowWasmStackOverflow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmI32AtomicWait)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmI64AtomicWait)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmManagedObjectWait32)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmManagedObjectWait64)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmManagedObjectWaitRef)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmWaitqueueNew)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmMemoryGrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStackGuard)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStackGuardLoop)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmThrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmReThrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmThrowJSTypeError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmThrowTypeError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmThrowRangeError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmThrowDataViewTypeError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmThrowDataViewDetachedError)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmRefFunc)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmInternalFunctionCreateExternal)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmFunctionTableGet)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmFunctionTableSet)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmTableInit)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmTableCopy)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmTableGrow)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmTableFill)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmJSToWasmObject)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmWasmToJSObject)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmExternConvertAny)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmCompileLazy)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmAllocateFeedbackVector)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmLiftoffDeoptFinish)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTierUpJSToWasmWrapper)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsWasmExternalFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kTierUpWasmToJSWrapper)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmTriggerTierUp)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmDebugBreak)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmAllocateDescriptorStruct)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmArrayCopy)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmArrayNewSegment)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmArrayInitSegment)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmAllocateSuspender)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmSuspended)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmAllocateContinuation)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kClearWasmSuspenderResumeField)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmCastToSpecialPrimitiveArray)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringAdd_NoMapCheck_Shared)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringNewSegmentWtf8)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringNewWtf8)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringNewWtf8Array)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringNewWtf16)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringNewWtf16Array)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringConst)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringMeasureUtf8)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringMeasureWtf8)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringEncodeWtf8)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringEncodeWtf16)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringEncodeWtf8Array)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringToUtf8Array)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringAsWtf8)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringViewWtf8Encode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringViewWtf8Slice)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringFromCodePoint)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStringHash)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmSubstring)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmSubstringShared)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmConfigureAllPrototypes)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmConfigureAllPrototypesOpt)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDebugCollectWasmCoverage)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmTypeAssertionFailed)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kBuildRefTypeBitfield)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCheckIsOnCentralStack)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kCountUnoptimizedWasmToJSWrapper)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kDisallowWasmCodegen)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kEstimateCurrentMemoryConsumption)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFlushLiftoffCode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kFreezeWasmLazyCompilation)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGenerateWasmCompilationHints)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetWasmExceptionTagId)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetWasmExceptionValues)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kGetWasmRecoveredTrapCount)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kHasUnoptimizedWasmToJSWrapper)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsLiftoffFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsTurboFanFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsUncompiledWasmFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsWasmCode)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsWasmDebugFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsWasmPartialOOBWriteNoop)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kIsWasmTrapHandlerEnabled)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetWasmCompileControls)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kSetWasmInstantiateControls)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmArray)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmCompiledExportWrappersCount)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmDeoptsExecutedCount)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmDeoptsExecutedForFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmEnterDebugging)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmGenerateRandomModule)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmGetNumberOfInstances)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmLeaveDebugging)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmNumCodeSpaces)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmStruct)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmSwitchToTheCentralStackCount)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmTierUpFunction)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmTraceEnter)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmTraceExit)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmTraceMemory)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmTriggerCodeGC)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmTraceGlobal)),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kWasmTriggerTierUpForTesting)),
-            ExternalReference::address(&ExternalReference::Create(
-                Runtime::kJSFinalizationRegistryRegisterWeakCellWithUnregisterToken,
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LogOrTraceOptimizedOSREntry)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CompileLazy)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::InstallBaselineCode)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::InstallSFICode)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NotifyDeoptimized)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ObserveNode)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ResolvePossiblyDirectEval)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::VerifyType)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CheckTurboshaftTypeOf)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::PatchCompareOpBaselineCode)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::PatchCompareOpBaselineCodeAndThrow,
             )),
-            ExternalReference::address(&ExternalReference::Create(Runtime::kJSWeakRefAddToKeptObjects)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::PatchBinopBaselineCode)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::PatchBinopBaselineCodeAndThrow,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::PatchUnaryOpBaselineCode)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::PatchUnaryOpBaselineCodeAndThrow,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::FunctionLogNextExecution)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::OptimizeMaglevEager)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StartMaglevOptimizeJob)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::OptimizeTurbofanEager)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StartTurbofanOptimizeJob)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::MarkLazyDeoptimizedOrFlushed,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DateCurrentTime)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ClearStepping)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CollectGarbage)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugAsyncFunctionSuspended)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugBreakAtEntry)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugCollectCoverage)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugGetLoadedScriptIds)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugOnFunctionCall)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::DebugPrepareStepInSuspendedGenerator,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugPromiseThen)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugToggleBlockCoverage)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugTogglePreciseCoverage)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::FunctionGetInferredName)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetBreakLocations)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetGeneratorScopeCount)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetGeneratorScopeDetails)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HandleDebuggerStatement)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsBreakOnException)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IterableForEach)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::ProfileCreateSnapshotDataBlob,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ScheduleBreak)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ScriptLocationFromLine2)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::SetGeneratorScopeVariableValue,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IncBlockCounter)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ForInEnumerate)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ForInHasProperty)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::Call)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::FunctionGetScriptSource)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::FunctionGetScriptId)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::FunctionGetScriptSourcePosition,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::FunctionGetSourceCode)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::FunctionIsAPIFunction)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AsyncFunctionAwait)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AsyncFunctionEnter)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AsyncFunctionReject)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AsyncFunctionResolve)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AsyncGeneratorAwait)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AsyncGeneratorReject)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AsyncGeneratorResolve)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::AsyncGeneratorYieldWithAwait,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CreateJSGeneratorObject)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GeneratorClose)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GeneratorGetFunction)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GeneratorGetResumeMode)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::ElementsTransitionAndStoreIC_Miss,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::KeyedLoadIC_Miss)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::KeyedStoreIC_Miss)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DefineKeyedOwnIC_Miss)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StoreInArrayLiteralIC_Miss)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DefineNamedOwnIC_Slow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::KeyedStoreIC_Slow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DefineKeyedOwnIC_Slow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LoadElementWithInterceptor)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LoadGlobalIC_Miss)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LoadGlobalIC_Slow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LoadIC_Miss)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LoadIC_Miss_FromBaseline)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::PatchLoadICUninitializedBaseline,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::GetStringLengthAndUpdateFeedback,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LoadNoFeedbackIC_Miss)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LoadWithReceiverIC_Miss)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::LoadWithReceiverNoFeedbackIC_Miss,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LoadPropertyPastInterceptor)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StoreCallbackProperty)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StoreGlobalIC_Miss)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::StoreGlobalICNoFeedback_Miss,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StoreGlobalIC_Slow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StoreIC_Miss)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DefineNamedOwnIC_Miss)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StoreInArrayLiteralIC_Slow)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::StorePropertyPastInterceptor,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CloneObjectIC_Slow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CloneObjectIC_Miss)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::KeyedHasIC_Miss)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasElementWithInterceptor)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ObjectAssignTryFastcase)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::Throw)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowTargetNonFunction)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowCalledNonCallable)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::ThrowConstructedNonConstructable,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::ThrowConstructorReturnedNonObject,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowInvalidStringLength)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::ThrowInvalidTypedArrayAlignment,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowIteratorError)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowSpreadArgError)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::ThrowIteratorResultNotAnObject,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowNoAccess)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowNotConstructor)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::ThrowPatternAssignmentNonCoercible,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowRangeError)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowReferenceError)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::ThrowAccessedUninitializedVariable,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::VarargStackOverflow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowStackOverflow)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::ThrowSymbolAsyncIteratorInvalid,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowSymbolIteratorInvalid)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowThrowMethodMissing)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowTypeError)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowTypeErrorIfStrict)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ReThrow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ReThrowWithMessage)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AccessCheck)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AllocateByteArray)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AllocateInYoungGeneration)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AllocateInOldGeneration)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AllocateInSharedHeap)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AllowDynamicFunction)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CreateAsyncFromSyncIterator)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CreateListFromArrayLike)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DoubleToStringWithRadix)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::FatalProcessOutOfMemoryInAllocateRaw,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::FatalProcessOutOfMemoryInvalidArrayLength,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::FatalInvalidSize)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetAndResetRuntimeCallStats)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::GetAndResetTurboProfilingData,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetTemplateObject)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IncrementUseCounter)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::InvalidateStringWrapperToPrimitiveProtector,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::BytecodeBudgetInterrupt_Ignition,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::BytecodeBudgetInterruptWithStackCheck_Ignition,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::BytecodeBudgetInterrupt_Sparkplug,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::BytecodeBudgetInterruptWithStackCheck_Sparkplug,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::BytecodeBudgetInterrupt_Maglev,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::BytecodeBudgetLoopInterrupt_Maglev,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::NotifyContextCellStateWillChange,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NewError)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NewReferenceError)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NewTypeError)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::OrdinaryHasInstance)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::PropagateException)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ReportMessageFromMicrotask)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RunMicrotaskCallback)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::PerformMicrotaskCheckpoint)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StackGuard)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::HandleNoHeapWritesInterrupts,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StackGuardWithGap)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::TerminateExecution)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::Typeof)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::UnwindAndFindExceptionHandler,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::AddLhsIsStringConstantInternalize,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::AddRhsIsStringConstantInternalize,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::FormatList)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::FormatListToParts)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringToLowerCaseIntl)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringToLocaleLowerCase)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringToUpperCaseIntl)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CreateArrayLiteral)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CreateObjectLiteral)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetPrototypeProperties)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CreateRegExpLiteral)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DynamicImportCall)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetImportMetaObject)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetModuleNamespace)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetModuleNamespaceExport)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ArrayBufferMaxByteLength)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsSmi)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::MaxSmi)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NumberToStringSlow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::Float64ToStringSlow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringParseFloat)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringParseInt)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringToNumber)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AddAsyncDisposableValue)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AddDictionaryProperty)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AddDisposableValue)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AddPrivateBrand)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AllocateHeapNumber)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::CompleteInobjectSlackTrackingForMap,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CopyDataProperties)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::CopyDataPropertiesWithExcludedPropertiesOnStack,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CreateDataProperty)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CreateIterResultObject)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::IterableToListWithInterceptor,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::CheckFastIterableToListPrototype,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CreatePrivateAccessors)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::DefineAccessorPropertyUnchecked,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::DefineKeyedOwnPropertyInLiteral,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::DefineGetterPropertyUnchecked,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::DefineSetterPropertyUnchecked,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DeleteProperty)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DisposeDisposableStack)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GeneratorYieldResult)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetDerivedMap)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetFunctionName)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::GetOwnPropertyDescriptorObject,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetOwnPropertyKeys)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetPrivateMember)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetProperty)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::HandleExceptionsInDisposeDisposableStack,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasFastPackedElements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasInPrototypeChain)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasPrivateMember)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasProperty)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::InitializeDisposableStack)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::InternalSetPrototype)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsJSReceiver)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::JSReceiverPreventExtensionsDontThrow,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::JSReceiverPreventExtensionsThrow,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::JSReceiverGetPrototypeOf)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::JSReceiverSetPrototypeOfDontThrow,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::JSReceiverSetPrototypeOfThrow,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LoadPrivateGetter)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LoadPrivateSetter)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NewObject)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ObjectCreate)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ObjectEntries)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ObjectEntriesSkipFastPath)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ObjectGetOwnPropertyNames)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::ObjectGetOwnPropertyNamesTryFast,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ObjectHasOwnProperty)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasOwnConstDataProperty)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ObjectIsExtensible)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ObjectKeys)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ObjectValues)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ObjectValuesSkipFastPath)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::OptimizeObjectForAddingMultipleProperties,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetDataProperties)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetFunctionName)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetKeyedProperty)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DefineObjectOwnProperty)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetNamedProperty)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::SetOwnPropertyIgnoreAttributes,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ShrinkNameDictionary)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ShrinkSwissNameDictionary)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ToFastProperties)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ToLength)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ToName)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ToNumber)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ToNumeric)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ToObject)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ToString)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::TryMigrateInstance)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::TryMigrateInstanceAndMarkMapAsMigrationTarget,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetPrivateMember)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SwissTableAdd)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SwissTableAllocate)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SwissTableDelete)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SwissTableDetailsAt)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SwissTableElementsCount)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SwissTableEquals)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SwissTableFindEntry)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SwissTableUpdate)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SwissTableValueAt)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SwissTableKeyAt)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::Add)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::Equal)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GreaterThan)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GreaterThanOrEqual)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LessThan)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LessThanOrEqual)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NotEqual)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StrictEqual)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StrictNotEqual)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ReferenceEqual)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::EnqueueMicrotask)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::PromiseHookAfter)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::PromiseHookBefore)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::PromiseHookInit)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::PromiseRejectEventFromStack)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::PromiseRevokeReject)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RejectPromise)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ResolvePromise)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ConstructSuppressedError)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::ConstructAggregateErrorHelper,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::ConstructInternalAggregateErrorHelper,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CheckProxyGetSetTrapResult)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CheckProxyHasTrapResult)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CheckProxyDeleteTrapResult)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetPropertyWithReceiver)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsJSProxy)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::JSProxyGetHandler)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::JSProxyGetTarget)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetPropertyWithReceiver)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RegExpBuildIndices)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RegExpGrowRegExpMatchInfo)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RegExpExecMultiple)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RegExpInitializeAndCompile)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RegExpMatchGlobalAtom)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RegExpReplaceRT)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RegExpSplit)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RegExpStringFromFlags)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::StringReplaceNonGlobalRegExpWithFunction,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringSplit)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RegExpExec)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::RegExpExperimentalOneshotExec,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowConstAssignError)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowUsingAssignError)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowAwaitUsingAssignError)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DeclareEvalFunction)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DeclareEvalVar)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DeclareGlobals)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DeclareModuleExports)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DeleteLookupSlot)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LoadLookupSlot)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LoadLookupSlotInsideTypeof)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::LoadLookupSlotForCall_Baseline,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NewClosure)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NewFunctionContext)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NewRestParameter)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NewSloppyArguments)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NewStrictArguments)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::PushBlockContext)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::PushCatchContext)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::PushWithContext)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::StoreGlobalNoHoleCheckForReplLetOrConst,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StoreLookupSlot_Sloppy)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::StoreLookupSlot_SloppyHoisting,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StoreLookupSlot_Strict)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::ShadowRealmWrappedFunctionCreate,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ShadowRealmImportValue)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ShadowRealmThrow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::FlattenString)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetSubstitution)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::InternalizeString)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringAdd)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::StringAdd_LhsIsStringConstant_Internalize,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::StringAdd_RhsIsStringConstant_Internalize,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringBuilderConcat)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringCharCodeAt)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringCodePointAt)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringCompare)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringEqual)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringEscapeQuotes)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringGreaterThan)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringGreaterThanOrEqual)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringIsWellFormed)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringLastIndexOf)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringLessThan)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringLessThanOrEqual)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringMaxLength)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::StringReplaceOneCharWithString,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringSubstring)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringToArray)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringToWellFormed)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CreatePrivateNameSymbol)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CreatePrivateBrandSymbol)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CreatePrivateSymbol)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SymbolDescriptiveString)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SymbolIsPrivate)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::Abort)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AbortCSADcheck)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AbortJS)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ActiveTierIsIgnition)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ActiveTierIsSparkplug)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ActiveTierIsMaglev)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ActiveTierIsTurbofan)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AllocateHeapNumberWithValue)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ArrayBufferDetachForceWasm)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ArrayIteratorProtector)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ArraySpeciesProtector)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AssertNotPeeled)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AssertPeeled)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::BaselineOsr)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::BenchMaglev)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::BenchTurbofan)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::BigIntMaxBits)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::BlockAt)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::VerifyGetJSBuiltinState)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ClearFunctionFeedback)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ClearMegamorphicStubCache)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CompileBaseline)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::CompleteInobjectSlackTracking,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ConstructConsString)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ConstructDouble)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ConstructInternalizedString)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ConstructSlicedString)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ConstructThinString)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ConsumeCodeCache)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CurrentFrameIsTurbofan)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugPrint)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::DebugPrintCppHeapPointerTable,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::DebugPrintCppHeapPointerTableFilterTag,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::DebugPrintExternalPointerTable,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::DebugPrintExternalPointerTableFilterTag,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugPrintGeneric)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugPrintFloat)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugPrintPtr)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugPrintWord)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugTrace)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugTraceMinimal)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DeoptimizeFunction)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DisableEagerInlining)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::DisableOptimizationFinalization,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DisallowCodegenFromStrings)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DisassembleFunction)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::EnableCodeLoggingForTesting)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::EnsureFeedbackVectorForFunction,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::FinalizeOptimization)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ForceFlush)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::MajorGCForCompilerTesting)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetAbstractModuleSource)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetBytecode)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ExhaustInterruptBudget)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetCallable)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetCodeCache)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetFeedback)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetFunctionForCurrentFrame)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetInitializerFunction)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetOptimizationStatus)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetUndetectable)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetWeakCollectionSize)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GlobalPrint)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasCowElements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasDictionaryElements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasDoubleElements)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::HasElementsInALargeObjectSpace,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasFastElements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasFastProperties)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasFixedBigInt64Elements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasFixedBigUint64Elements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasFixedFloat16Elements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasFixedFloat32Elements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasFixedFloat64Elements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasFixedInt16Elements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasFixedInt32Elements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasFixedInt8Elements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasFixedUint16Elements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasFixedUint32Elements)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::HasFixedUint8ClampedElements,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasFixedUint8Elements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasHoleyElements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasObjectElements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasPackedElements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasSloppyArgumentsElements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasSmiElements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HasSmiOrObjectElements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HaveSameMap)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::HeapObjectVerify)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ICsAreEnabled)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::InLargeObjectSpace)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::InstallBytecode)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::InYoungGeneration)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::Is64Bit)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsAtomicsWaitAllowed)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsBeingInterpreted)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsConcatSpreadableProtector)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::IsConcurrentRecompilationSupported,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::IsDictPropertyConstTrackingEnabled,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsEfficiencyModeEnabled)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::IsInPlaceInternalizableString,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsInternalizedString)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringToCString)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringUtf8Value)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsUndefinedDoubleEnabled)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsMaglevEnabled)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsSameHeapObject)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsSharedString)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsInWritableSharedSpace)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsSparkplugEnabled)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsTurbofanEnabled)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsWasmTieringPredictable)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::MapIteratorProtector)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NeverOptimizeFunction)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NewRegExpWithBacktrackLimit)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NoElementsProtector)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::NotifyContextDisposed)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetPriorityBestEffort)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetPriorityUserVisible)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetPriorityUserBlocking)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::OptimizeMaglevOnNextCall)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::OptimizeFunctionOnNextCall)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::OptimizeOsr)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::PrepareFunctionForOptimization,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::PrintWithNameForAssert)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::PromiseSpeciesProtector)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RegExpSpeciesProtector)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RegexpHasBytecode)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RegexpHasNativeCode)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RegexpIsUnmodified)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RegexpQuickCheckRejects)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RegexpTypeTag)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::Resume)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RunningInSimulator)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::RuntimeEvaluateREPL)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ScheduleGCInStackCheck)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SerializeDeserializeNow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetAllocationTimeout)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetDispatchTableGCInterval)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetBatterySaverMode)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetForceSlowPath)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetIteratorProtector)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SharedGC)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ShareObject)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SimulateNewspaceFull)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringIsFlat)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::StringIsOneByteRepresentation,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::StringIteratorProtector)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::StringWrapperToPrimitiveProtector,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SystemBreak)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::TakeHeapSnapshot)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::TraceEnter)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::TraceExit)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::TurbofanStaticAssert)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::AssertEscapeAnalysisElided)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::TypedArraySpeciesProtector)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::WaitForBackgroundOptimization,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WaitUntilBlocked)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DeoptimizeNow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::LeakHole)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetHoleNaNLower)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetHoleNaNUpper)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetHoleNaN)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetUndefinedNaN)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ArrayBufferDetach)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ArrayBufferSetDetachKey)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::GrowableSharedArrayBufferByteLength,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::TypedArrayCopyElements)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::TypedArrayGetBuffer)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::TypedArraySet)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::TypedArraySortFast)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowWasmJSPISuspendError)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowWasmFXSuspendError)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowWasmError)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::ThrowWasmStackOverflow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmI32AtomicWait)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmI64AtomicWait)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmManagedObjectWait32)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmManagedObjectWait64)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmManagedObjectWaitRef)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmWaitqueueNew)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmMemoryGrow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStackGuard)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStackGuardLoop)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmThrow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmReThrow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmThrowJSTypeError)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmThrowTypeError)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmThrowRangeError)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmThrowDataViewTypeError)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::WasmThrowDataViewDetachedError,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmRefFunc)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::WasmInternalFunctionCreateExternal,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmFunctionTableGet)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmFunctionTableSet)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmTableInit)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmTableCopy)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmTableGrow)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmTableFill)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmJSToWasmObject)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmWasmToJSObject)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmExternConvertAny)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmCompileLazy)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmAllocateFeedbackVector)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmLiftoffDeoptFinish)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::TierUpJSToWasmWrapper)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsWasmExternalFunction)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::TierUpWasmToJSWrapper)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmTriggerTierUp)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmDebugBreak)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::WasmAllocateDescriptorStruct,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmArrayCopy)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmArrayNewSegment)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmArrayInitSegment)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmAllocateSuspender)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmSuspended)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmAllocateContinuation)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::ClearWasmSuspenderResumeField,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::WasmCastToSpecialPrimitiveArray,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::WasmStringAdd_NoMapCheck_Shared,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringNewSegmentWtf8)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringNewWtf8)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringNewWtf8Array)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringNewWtf16)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringNewWtf16Array)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringConst)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringMeasureUtf8)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringMeasureWtf8)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringEncodeWtf8)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringEncodeWtf16)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringEncodeWtf8Array)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringToUtf8Array)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringAsWtf8)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringViewWtf8Encode)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringViewWtf8Slice)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringFromCodePoint)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStringHash)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmSubstring)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmSubstringShared)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmConfigureAllPrototypes)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::WasmConfigureAllPrototypesOpt,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DebugCollectWasmCoverage)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmTypeAssertionFailed)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::BuildRefTypeBitfield)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::CheckIsOnCentralStack)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::CountUnoptimizedWasmToJSWrapper,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::DisallowWasmCodegen)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::EstimateCurrentMemoryConsumption,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::FlushLiftoffCode)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::FreezeWasmLazyCompilation)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::GenerateWasmCompilationHints,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetWasmExceptionTagId)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetWasmExceptionValues)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::GetWasmRecoveredTrapCount)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::HasUnoptimizedWasmToJSWrapper,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsLiftoffFunction)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsTurboFanFunction)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsUncompiledWasmFunction)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsWasmCode)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsWasmDebugFunction)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsWasmPartialOOBWriteNoop)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::IsWasmTrapHandlerEnabled)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetWasmCompileControls)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::SetWasmInstantiateControls)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmArray)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::WasmCompiledExportWrappersCount,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmDeoptsExecutedCount)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::WasmDeoptsExecutedForFunction,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmEnterDebugging)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmGenerateRandomModule)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmGetNumberOfInstances)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmLeaveDebugging)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmNumCodeSpaces)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmStruct)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::WasmSwitchToTheCentralStackCount,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmTierUpFunction)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmTraceEnter)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmTraceExit)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmTraceMemory)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmTriggerCodeGC)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmTraceGlobal)),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::WasmTriggerTierUpForTesting)),
+            ExternalReference::address(&ExternalReference::create_function_id(
+                FunctionId::JSFinalizationRegistryRegisterWeakCellWithUnregisterToken,
+            )),
+            ExternalReference::address(&ExternalReference::create_function_id(FunctionId::JSWeakRefAddToKeptObjects)),
         ];
-        for i in 0..Self::kNumExternalReferences {
-            *(&raw mut (*this).tags_ordered_by_address_ as *mut u32).offset(i as isize) = i;
+        for i in 0..Self::NUM_EXTERNAL_REFERENCES {
+            *(&raw mut (*this).tags_ordered_by_address as *mut u32).offset(i as isize) = i;
         }
-        let addr_by_tag_less_than = ExternalReferenceList_ctor_Lambda { this_: this };
-        sort_u32_ptr_Lambda(
-            __Cr_begin_T_23_a9371::<u32, 1000>(&raw mut (*this).tags_ordered_by_address_),
-            __Cr_end_T_28_6c3bd::<u32, 1000>(&raw mut (*this).tags_ordered_by_address_),
+        let addr_by_tag_less_than = ExternalReferenceListClosure { this_: this };
+        sort_with_comp_ptr::<u32, ExternalReferenceListClosure>(
+            begin::<u32, 1000>(&raw mut (*this).tags_ordered_by_address),
+            end::<u32, 1000>(&raw mut (*this).tags_ordered_by_address),
             addr_by_tag_less_than,
         );
     }
@@ -1725,233 +1928,180 @@ impl ExternalReferenceList {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ExternalReferenceList_ctor_Lambda {
+pub struct ExternalReferenceListClosure {
     pub this_: *mut ExternalReferenceList,
 }
 
-impl ExternalReferenceList_ctor_Lambda {
+impl ExternalReferenceListClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, a: u32, b: u32) -> bool {
-        *(&raw mut (*(*this).this_).external_reference_by_tag_ as *mut usize).offset(a as isize)
-            < *(&raw mut (*(*this).this_).external_reference_by_tag_ as *mut usize).offset(b as isize)
+        *(&raw mut (*(*this).this_).external_reference_by_tag as *mut usize).offset(a as isize)
+            < *(&raw mut (*(*this).this_).external_reference_by_tag as *mut usize).offset(b as isize)
     }
 }
 
 impl ExternalReferenceList {
-    pub const kNumExternalReferencesList: u32 = 298;
+    pub const NUM_EXTERNAL_REFERENCES_LIST: u32 = 298;
 
-    pub const kNumExternalReferencesIntrinsics: u32 = 702;
+    pub const NUM_EXTERNAL_REFERENCES_INTRINSICS: u32 = 702;
 
-    pub const kNumExternalReferences: u32 = Self::kNumExternalReferencesList + Self::kNumExternalReferencesIntrinsics;
+    pub const NUM_EXTERNAL_REFERENCES: u32 =
+        Self::NUM_EXTERNAL_REFERENCES_LIST + Self::NUM_EXTERNAL_REFERENCES_INTRINSICS;
+}
+
+impl tunable::Call<u32, usize, bool> for TagFromAddressClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, tag: u32, searched_addr: usize) -> bool {
+        TagFromAddressClosure::call(this, tag, searched_addr)
+    }
+}
+
+impl tunable::Call<u32, u32, bool> for ExternalReferenceListClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, a: u32, b: u32) -> bool { ExternalReferenceListClosure::call(this, a, b) }
 }
 
 /// Translate the signature IDs in the effect handler table from canonical to
 /// module-relative or vice-versa.
-pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_336_80e61(
+pub unsafe fn translate_effect_handlers_table<TranslateSigIdCallback: Copy>(
     ret: *mut UniqueArray<u8>,
-    effect_handlers: base_Vector_d161b<u8>,
-    translate_sig_id: NativeModuleDeserializer_TranslateEffectHandlersToCanonical_Lambda,
-) {
+    effect_handlers: ConstVector<u8>,
+    translate_sig_id: TranslateSigIdCallback,
+) where
+    TranslateSigIdCallback: Call,
+{
     if effect_handlers.empty() {
-        *ret = <UniqueArray<u8>>::base_new_491a7();
+        *ret = <UniqueArray<u8>>::new();
         return;
     }
     let mut src = effect_handlers.begin();
     let end = effect_handlers.end();
-    let mut result = vector_JsType::new();
-    let _result = rt::guard(&raw mut result);
-    vector_JsType::__Cr_reserve_usize_eb3ed(&raw mut result, effect_handlers.size());
+    rt::scoped!(VectorWasmType, result = VectorWasmType::new());
+    VectorWasmType::reserve_3(&raw mut result, effect_handlers.size());
     while src < end {
         let pc_offset = LEBHelper::read_u32v(&raw mut src);
         let tag_and_kind_val = LEBHelper::read_u32v(&raw mut src);
         let tag_index: EffectHandlerTagIndex = {
-            let mut v_1 = rt::room!(EffectHandlerTagIndex);
-            *v_1.tag_and_kind() = tag_and_kind_val;
-            v_1
+            let mut v = rt::room!(EffectHandlerTagIndex);
+            *v.tag_and_kind() = tag_and_kind_val;
+            v
         };
-        rt::local!(buf, [u8; kMaxVarInt32Size]);
+        rt::local!(buf, [u8; MAX_VAR_INT32_SIZE]);
         let mut ptr = buf as *mut u8;
         LEBHelper::write_u32v(&raw mut ptr, pc_offset);
-        vector_JsType::insert_u8_ptr_0(
+        VectorWasmType::insert_with_last_u8_ptr(
             &raw mut result,
-            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
+            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut result)),
             buf as *mut u8,
             ptr,
         );
         ptr = buf as *mut u8;
         LEBHelper::write_u32v(&raw mut ptr, tag_and_kind_val);
-        vector_JsType::insert_u8_ptr_0(
+        VectorWasmType::insert_with_last_u8_ptr(
             &raw mut result,
-            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
+            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut result)),
             buf as *mut u8,
             ptr,
         );
         if !tag_index.is_switch() {
             let handler_pos = LEBHelper::read_u32v(&raw mut src);
             let old_sig_id = LEBHelper::read_u32v(&raw mut src);
-            let new_sig_id = NativeModuleDeserializer_TranslateEffectHandlersToCanonical_Lambda::call(
-                &raw const translate_sig_id,
-                old_sig_id,
-            );
+            let new_sig_id = <TranslateSigIdCallback as Call>::call(&raw const translate_sig_id, old_sig_id);
             ptr = buf as *mut u8;
             LEBHelper::write_u32v(&raw mut ptr, handler_pos);
-            vector_JsType::insert_u8_ptr_0(
+            VectorWasmType::insert_with_last_u8_ptr(
                 &raw mut result,
-                __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
+                __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut result)),
                 buf as *mut u8,
                 ptr,
             );
             ptr = buf as *mut u8;
             LEBHelper::write_u32v(&raw mut ptr, new_sig_id);
-            vector_JsType::insert_u8_ptr_0(
+            VectorWasmType::insert_with_last_u8_ptr(
                 &raw mut result,
-                __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
+                __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut result)),
                 buf as *mut u8,
                 ptr,
             );
         }
     }
-    <UniqueArray<u8>>::CopiedFrom(ret, __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_465_12c53(&raw mut result));
-}
-
-pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_336_a6341(
-    ret: *mut UniqueArray<u8>,
-    effect_handlers: base_Vector_d161b<u8>,
-    translate_sig_id: NativeModuleSerializer_TranslateEffectHandlersToModuleRelative_Lambda,
-) {
-    if effect_handlers.empty() {
-        *ret = <UniqueArray<u8>>::base_new_491a7();
-        return;
-    }
-    let mut src = effect_handlers.begin();
-    let end = effect_handlers.end();
-    let mut result = vector_JsType::new();
-    let _result = rt::guard(&raw mut result);
-    vector_JsType::__Cr_reserve_usize_eb3ed(&raw mut result, effect_handlers.size());
-    while src < end {
-        let pc_offset = LEBHelper::read_u32v(&raw mut src);
-        let tag_and_kind_val = LEBHelper::read_u32v(&raw mut src);
-        let tag_index: EffectHandlerTagIndex = {
-            let mut v_1 = rt::room!(EffectHandlerTagIndex);
-            *v_1.tag_and_kind() = tag_and_kind_val;
-            v_1
-        };
-        rt::local!(buf, [u8; kMaxVarInt32Size]);
-        let mut ptr = buf as *mut u8;
-        LEBHelper::write_u32v(&raw mut ptr, pc_offset);
-        vector_JsType::insert_u8_ptr_0(
-            &raw mut result,
-            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
-            buf as *mut u8,
-            ptr,
-        );
-        ptr = buf as *mut u8;
-        LEBHelper::write_u32v(&raw mut ptr, tag_and_kind_val);
-        vector_JsType::insert_u8_ptr_0(
-            &raw mut result,
-            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
-            buf as *mut u8,
-            ptr,
-        );
-        if !tag_index.is_switch() {
-            let handler_pos = LEBHelper::read_u32v(&raw mut src);
-            let old_sig_id = LEBHelper::read_u32v(&raw mut src);
-            let new_sig_id = NativeModuleSerializer_TranslateEffectHandlersToModuleRelative_Lambda::call(
-                &raw const translate_sig_id,
-                old_sig_id,
-            );
-            ptr = buf as *mut u8;
-            LEBHelper::write_u32v(&raw mut ptr, handler_pos);
-            vector_JsType::insert_u8_ptr_0(
-                &raw mut result,
-                __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
-                buf as *mut u8,
-                ptr,
-            );
-            ptr = buf as *mut u8;
-            LEBHelper::write_u32v(&raw mut ptr, new_sig_id);
-            vector_JsType::insert_u8_ptr_0(
-                &raw mut result,
-                __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
-                buf as *mut u8,
-                ptr,
-            );
-        }
-    }
-    <UniqueArray<u8>>::CopiedFrom(ret, __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_465_12c53(&raw mut result));
+    <UniqueArray<u8>>::copied_from_u8(ret, span::<u8, *const u8>::from_r_vector_ref(&raw mut result));
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NativeModuleSerializer {
-    pub native_module_: *const NativeModule,
-    pub code_table_: base_Vector_d161b<*mut WasmCode>,
-    pub import_statuses_: base_Vector_d161b<u8>,
+    pub native_module: *const NativeModule,
+    pub code_table: ConstVector<*mut WasmCode>,
+    pub import_statuses: ConstVector<WellKnownImport>,
     /// Map back canonical signature IDs to module-local IDs. Initialized lazily.
-    pub canonical_sig_ids_to_module_local_ids_: unordered_map_u32_u32,
+    pub canonical_sig_ids_to_module_local_ids: UnorderedMapU32U32,
     /// Effect handler tables with canonical signature indices translated to
     /// module-relative indices.
-    pub translated_effect_handlers_: unordered_map_dce0,
-    pub write_called_: bool,
-    pub total_written_code_: usize,
-    pub num_turbofan_functions_: i32,
-}
-
-impl rt::Destroy for NativeModuleSerializer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut NativeModuleSerializer) { NativeModuleSerializer::dtor(this) }
+    pub translated_effect_handlers: UnorderedMapU8,
+    pub write_called: bool,
+    pub total_written_code: usize,
+    pub num_turbofan_functions: i32,
 }
 
 impl NativeModuleSerializer {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        unordered_map_dce0::__Cr_dtor_89442(&raw mut (*this).translated_effect_handlers_);
-        unordered_map_u32_u32::__Cr_dtor_0fbf7(&raw mut (*this).canonical_sig_ids_to_module_local_ids_);
+    pub unsafe fn destroy(this: *mut Self) {
+        UnorderedMapU8::destroy_2(&raw mut (*this).translated_effect_handlers);
+        UnorderedMapU32U32::destroy(&raw mut (*this).canonical_sig_ids_to_module_local_ids);
     }
+}
 
-    pub unsafe fn ctor(
+impl rt::Destroy for NativeModuleSerializer {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut NativeModuleSerializer) { NativeModuleSerializer::destroy(this) }
+}
+
+impl NativeModuleSerializer {
+    pub unsafe fn construct(
         this: *mut Self,
         module: *const NativeModule,
-        code_table: base_Vector_d161b<*mut WasmCode>,
-        import_statuses: base_Vector_d161b<u8>,
+        code_table: ConstVector<*mut WasmCode>,
+        import_statuses: ConstVector<WellKnownImport>,
     ) {
-        (*this).native_module_ = module;
-        (*this).code_table_ = code_table;
-        (*this).import_statuses_ = import_statuses;
-        (*this).canonical_sig_ids_to_module_local_ids_ = unordered_map_u32_u32::new();
-        (*this).translated_effect_handlers_ = unordered_map_dce0::new();
-        (*this).write_called_ = false;
-        (*this).total_written_code_ = 0;
-        (*this).num_turbofan_functions_ = 0;
+        (*this).native_module = module;
+        (*this).code_table = code_table;
+        (*this).import_statuses = import_statuses;
+        (*this).canonical_sig_ids_to_module_local_ids = UnorderedMapU32U32::new();
+        (*this).translated_effect_handlers = UnorderedMapU8::new();
+        (*this).write_called = false;
+        (*this).total_written_code = 0;
+        (*this).num_turbofan_functions = 0;
         // TODO(mtrofin): persist the export wrappers. Ideally, we'd only persist
         // the unique ones, i.e. the cache.
     }
 
-    pub unsafe fn MeasureCode(this: *mut Self, mut code: *const WasmCode) -> usize {
+    pub unsafe fn measure_code(this: *mut Self, mut code: *const WasmCode) -> usize {
         if code.is_null() {
             return size_of::<u8>();
         }
-        if WasmCode::tier(code) != execution_tier::kTurbofan {
+        if !matches!(WasmCode::tier(code), ExecutionTier::Turbofan) {
             return size_of::<u8>();
         }
         // Coverage-instrumented code contains embedded raw pointers to coverage
         // counter arrays that are not relocatable. Skip serialization so the
         // function gets recompiled on deserialization with fresh coverage data.
-        // Return sizeof(uint8_t) to match the single-byte marker (kEagerFunction)
-        // written by WriteCode.
-        if (*v8_flags.p()).wasm_code_coverage.to_bool() {
+        // Return sizeof(uint8_t) to match the single-byte marker (EAGER_FUNCTION)
+        // written by write_code.
+        if (*V8_FLAGS.p()).wasm_code_coverage.to_bool() {
             return size_of::<u8>();
         }
-        rt::local!(effect_handlers, UniqueArray<u8>);
-        Self::TranslateEffectHandlersToModuleRelative(effect_handlers, this, WasmCode::effect_handlers(code));
-        let _effect_handlers = rt::guard(effect_handlers);
+        rt::object!(
+            UniqueArray<u8>,
+            effect_handlers = Self::translate_effect_handlers_to_module_relative(this, WasmCode::effect_handlers(code))
+        );
         let effect_handlers_size = <UniqueArray<u8>>::size(effect_handlers);
-        unordered_map_dce0::emplace_WasmCode_ptr_ref_UniqueArray_u8(
-            &raw mut (*this).translated_effect_handlers_,
+        UnorderedMapU8::emplace::<*mut *const WasmCode, *mut UniqueArray<u8>, *mut *const WasmCode, UniqueArray<u8>>(
+            &raw mut (*this).translated_effect_handlers,
             &raw mut code,
             effect_handlers,
         );
-        kCodeHeaderSize
+        CODE_HEADER_SIZE
             .wrapping_add(WasmCode::instructions(code).size())
             .wrapping_add(WasmCode::reloc_info(code).size())
             .wrapping_add(WasmCode::source_positions(code).size())
@@ -1961,78 +2111,83 @@ impl NativeModuleSerializer {
             .wrapping_add(effect_handlers_size)
     }
 
-    pub unsafe fn Measure(this: *mut Self) -> usize {
-        // From {WriteHeader}:
-        // From {NativeModuleSerializer::WriteHeader}:
+    pub unsafe fn measure(this: *mut Self) -> usize {
+        // From {write_header}:
+        // From {NativeModuleSerializer::write_header}:
         // total code size
-        let mut size = MeasureHeader(NativeModule::compile_imports((*this).native_module_))
+        let mut size = measure_header(NativeModule::compile_imports((*this).native_module))
             .wrapping_add(size_of::<usize>())
             .wrapping_add(size_of::<usize>())
-            .wrapping_add((*this).import_statuses_.size() * size_of::<WellKnownImport>());
-        // From {WriteCode}, called repeatedly.
-        for code in rt::values((*this).code_table_.begin(), (*this).code_table_.end()) {
-            size = size.wrapping_add(Self::MeasureCode(this, code));
+            .wrapping_add((*this).import_statuses.size() * size_of::<WellKnownImport>());
+        // From {write_code}, called repeatedly.
+        for code in rt::values((*this).code_table.begin(), (*this).code_table.end()) {
+            size = size.wrapping_add(Self::measure_code(this, code));
         }
         // Tiering budget, wrote in {Write} directly.
         size = size.wrapping_add(
-            (*NativeModule::module((*this).native_module_)).num_declared_functions as usize * size_of::<u32>(),
+            (*NativeModule::module((*this).native_module)).num_declared_functions as usize * size_of::<u32>(),
         );
         size
     }
 
-    pub unsafe fn WriteHeader(this: *mut Self, writer: *mut Writer, total_code_size: usize) {
+    pub unsafe fn write_header(this: *mut Self, writer: *mut Writer, total_code_size: usize) {
         // Serialize the set of detected features; this contains
         // - all features detected during module decoding,
         // - all features detected during function body decoding, and
         // - some features detected during compilation; some might still be missing
         //   because installing code and publishing detected features is not atomic.
-        Writer::Write_usize(
+        Writer::write_usize(
             writer,
-            &CompilationState::detected_features(NativeModule::compilation_state((*this).native_module_))
+            &CompilationState::detected_features(NativeModule::compilation_state((*this).native_module))
                 .base
-                .ToIntegral(),
+                .to_integral(),
         );
-        Writer::Write_usize(writer, &raw const total_code_size);
-        Writer::WriteVector::<WellKnownImport>(
+        Writer::write_usize(writer, &raw const total_code_size);
+        Writer::write_vector::<WellKnownImport>(
             writer,
-            VectorOf_Vector_const_WellKnownImport_ref((*this).import_statuses_),
+            vector_of_2::<
+                ConstVector<WellKnownImport>,
+                ConstVector<WellKnownImport>,
+                *const WellKnownImport,
+                ConstVector<WellKnownImport>,
+            >((*this).import_statuses),
         );
     }
 
-    pub unsafe fn WriteCode(
+    pub unsafe fn write_code(
         this: *mut Self,
         code: *const WasmCode,
         writer: *mut Writer,
-        function_index_map: *const flat_hash_map_WasmCodePointer_5673,
+        function_index_map: *const FlatHashMapU32WasmCodePointer,
     ) {
         if code.is_null() {
-            Writer::Write_u8(writer, kLazyFunction_.p());
+            Writer::write_u8(writer, LAZY_FUNCTION_STATIC.p());
             return;
         }
         // Only serialize TurboFan code, as Liftoff code can contain breakpoints or
         // non-relocatable constants.
-        if WasmCode::tier(code) != execution_tier::kTurbofan {
+        if !matches!(WasmCode::tier(code), ExecutionTier::Turbofan) {
             // We check if the function has been executed already. If so, we serialize
-            // it as {kEagerFunction} so that upon deserialization the function will
+            // it as {EAGER_FUNCTION} so that upon deserialization the function will
             // get eagerly compiled with Liftoff (if enabled). If the function has not
-            // been executed yet, we serialize it as {kLazyFunction}, and the function
+            // been executed yet, we serialize it as {LAZY_FUNCTION}, and the function
             // will not get compiled upon deserialization.
             let native_module = WasmCode::native_module(code);
-            let budget = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
+            let budget = AtomicBasePerThreadSynchState::load(
                 &raw const (*NativeModule::tiering_budget_array(native_module)
                     .offset(
                         declared_function_index(NativeModule::module(native_module), WasmCode::index(code)) as isize
                     ))
                 .base
                 .base,
-                memory_order_relaxed,
+                MEMORY_ORDER_RELAXED,
             );
-            Writer::Write_u8(
+            Writer::write_u8(
                 writer,
-                if budget == (*v8_flags.p()).wasm_tiering_budget.to_i32() as u32 {
-                    kLazyFunction_.p()
+                if budget == (*V8_FLAGS.p()).wasm_tiering_budget.to_i32() as u32 {
+                    LAZY_FUNCTION_STATIC.p()
                 } else {
-                    kEagerFunction_.p()
+                    EAGER_FUNCTION_STATIC.p()
                 },
             );
             return;
@@ -2040,113 +2195,114 @@ impl NativeModuleSerializer {
         // Coverage-instrumented code contains embedded raw pointers to coverage
         // counter arrays that are not relocatable. Treat it as an eager function
         // so it gets recompiled with fresh coverage data upon deserialization.
-        if (*v8_flags.p()).wasm_code_coverage.to_bool() {
-            Writer::Write_u8(writer, kEagerFunction_.p());
+        if (*V8_FLAGS.p()).wasm_code_coverage.to_bool() {
+            Writer::write_u8(writer, EAGER_FUNCTION_STATIC.p());
             return;
         }
-        (*this).num_turbofan_functions_ = (*this).num_turbofan_functions_.wrapping_add(1);
-        Writer::Write_u8(writer, kTurboFanFunction_.p());
+        (*this).num_turbofan_functions = (*this).num_turbofan_functions.wrapping_add(1);
+        Writer::write_u8(writer, TURBO_FAN_FUNCTION_STATIC.p());
         // Write the size of the entire code section, followed by the code header.
-        Writer::Write_i32(writer, &WasmCode::constant_pool_offset(code));
-        Writer::Write_i32(writer, &WasmCode::safepoint_table_offset(code));
-        Writer::Write_i32(writer, &WasmCode::handler_table_offset(code));
-        Writer::Write_i32(writer, &WasmCode::code_comments_offset(code));
-        Writer::Write_i32(writer, &WasmCode::jump_table_info_offset(code));
-        Writer::Write_i32(writer, &WasmCode::unpadded_binary_size(code));
-        Writer::Write_i32(writer, &WasmCode::stack_slots(code));
-        Writer::Write_i32(writer, &WasmCode::ool_spills(code));
-        Writer::Write(writer, &WasmCode::raw_tagged_parameter_slots_for_serialization(code));
-        Writer::Write(writer, &(WasmCode::instructions(code).size() as u32));
-        Writer::Write(writer, &(WasmCode::reloc_info(code).size() as u32));
-        Writer::Write(writer, &(WasmCode::source_positions(code).size() as u32));
-        Writer::Write(writer, &(WasmCode::inlining_positions(code).size() as u32));
-        Writer::Write(writer, &(WasmCode::deopt_data(code).size() as u32));
-        Writer::Write(writer, &(WasmCode::trapping_instructions_data(code).size() as u32));
-        let it = unordered_map_dce0::__Cr_find_T_df6a7(&raw mut (*this).translated_effect_handlers_, &raw const code);
+        Writer::write_i32(writer, &WasmCode::constant_pool_offset(code));
+        Writer::write_i32(writer, &WasmCode::safepoint_table_offset(code));
+        Writer::write_i32(writer, &WasmCode::handler_table_offset(code));
+        Writer::write_i32(writer, &WasmCode::code_comments_offset(code));
+        Writer::write_i32(writer, &WasmCode::jump_table_info_offset(code));
+        Writer::write_i32(writer, &WasmCode::unpadded_binary_size(code));
+        Writer::write_i32(writer, &WasmCode::stack_slots(code));
+        Writer::write_i32(writer, &WasmCode::ool_spills(code));
+        Writer::write_u32(writer, &WasmCode::raw_tagged_parameter_slots_for_serialization(code));
+        Writer::write_u32(writer, &(WasmCode::instructions(code).size() as u32));
+        Writer::write_u32(writer, &(WasmCode::reloc_info(code).size() as u32));
+        Writer::write_u32(writer, &(WasmCode::source_positions(code).size() as u32));
+        Writer::write_u32(writer, &(WasmCode::inlining_positions(code).size() as u32));
+        Writer::write_u32(writer, &(WasmCode::deopt_data(code).size() as u32));
+        Writer::write_u32(writer, &(WasmCode::trapping_instructions_data(code).size() as u32));
+        let it = UnorderedMapU8::find_ptr(&raw mut (*this).translated_effect_handlers, &raw const code);
         // We always call Measure() before serializing the module, so the map should
         // already be filled.
-        let effect_handlers = base_Vector_d161b::<u8>::base_new_T_59_166bb(
-            <UniqueArray<u8>>::base_as_span_const_05b4d(&raw const (*it.op_arrow()).second),
-        );
-        Writer::Write(writer, &(effect_handlers.size() as u32));
-        Writer::Write(writer, &WasmCode::kind(code));
-        Writer::Write_ExecutionTier(writer, &WasmCode::tier(code));
+        let effect_handlers =
+            ConstVector::<u8>::from_span_2(<UniqueArray<u8>>::as_span(&raw const (*it.arrow()).second));
+        Writer::write_u32(writer, &(effect_handlers.size() as u32));
+        Writer::write_wasm_code_kind(writer, &WasmCode::kind(code));
+        Writer::write_execution_tier(writer, &WasmCode::tier(code));
         // Get a pointer to the destination buffer, to hold relocated code.
         let serialized_code_start = Writer::current_buffer(writer).begin();
         let code_start = serialized_code_start;
         let code_size = WasmCode::instructions(code).size();
-        Writer::Skip(writer, code_size);
+        Writer::skip(writer, code_size);
         // Write the reloc info, source positions, inlining positions and protected
         // code.
-        Writer::WriteVector_const_u8(writer, WasmCode::reloc_info(code));
-        Writer::WriteVector_const_u8(writer, WasmCode::source_positions(code));
-        Writer::WriteVector_const_u8(writer, WasmCode::inlining_positions(code));
-        Writer::WriteVector_const_u8(writer, WasmCode::deopt_data(code));
-        Writer::WriteVector_const_u8(writer, WasmCode::trapping_instructions_data(code));
-        Writer::WriteVector_const_u8(writer, effect_handlers);
+        Writer::write_vector::<u8>(writer, WasmCode::reloc_info(code));
+        Writer::write_vector::<u8>(writer, WasmCode::source_positions(code));
+        Writer::write_vector::<u8>(writer, WasmCode::inlining_positions(code));
+        Writer::write_vector::<u8>(writer, WasmCode::deopt_data(code));
+        Writer::write_vector::<u8>(writer, WasmCode::trapping_instructions_data(code));
+        Writer::write_vector::<u8>(writer, effect_handlers);
         rt::memcpy(code_start as *mut rt::c_void, WasmCode::instructions(code).begin() as *const rt::c_void, code_size);
         // Relocate the code.
-        let kMask: i32 = 16320;
-        rt::local!(orig_iter, RelocIterator);
-        RelocIterator::ctor_Vector_u8(
-            orig_iter,
-            WasmCode::instructions(code),
-            WasmCode::reloc_info(code),
-            WasmCode::constant_pool(code),
-            kMask,
+        let mask: i32 = 16320;
+        rt::local!(
+            orig_iter = RelocIterator::construct_with_instructions(
+                WasmCode::instructions(code),
+                WasmCode::reloc_info(code),
+                WasmCode::constant_pool(code),
+                mask
+            )
         );
         let mut jit_allocation = rt::room!(WritableJitAllocation);
-        WritableJitAllocation::ForNonExecutableMemory(
+        WritableJitAllocation::for_non_executable_memory(
             &raw mut jit_allocation,
             code_start as usize,
             WasmCode::instructions(code).size(),
-            thread_isolation_jit_allocation_type::kWasmCode,
+            JitAllocationType::WasmCode,
         );
         let _jit_allocation = rt::guard(&raw mut jit_allocation);
         {
-            rt::local!(iter, WritableRelocIterator);
-            WritableRelocIterator::ctor_Vector_u8(
-                iter,
-                &raw mut jit_allocation,
-                base_Vector_02473::<u8>::new_T_usize(code_start, WasmCode::instructions(code).size()),
-                WasmCode::reloc_info(code),
-                (code_start as usize).wrapping_add(WasmCode::constant_pool_offset(code) as usize),
-                kMask,
+            rt::local!(
+                iter = WritableRelocIterator::construct_with_instructions(
+                    &raw mut jit_allocation,
+                    Vector::<u8>::with_data(code_start, WasmCode::instructions(code).size()),
+                    WasmCode::reloc_info(code),
+                    (code_start as usize).wrapping_add(WasmCode::constant_pool_offset(code) as usize),
+                    mask
+                )
             );
             while !RelocIteratorBase::<WritableRelocInfo>::done(iter as *const RelocIteratorBase<WritableRelocInfo>) {
                 let mode = RelocInfo::rmode(RelocIteratorBase::<RelocInfo>::rinfo(
                     orig_iter as *mut RelocIteratorBase<RelocInfo>,
                 ));
                 match mode {
-                    RelocInfo::WASM_CALL => {
+                    RelocInfoMode::WASM_CALL => {
                         let orig_target = RelocInfo::wasm_call_address(RelocIteratorBase::<RelocInfo>::rinfo(
                             orig_iter as *mut RelocIteratorBase<RelocInfo>,
                         ));
-                        let tag = NativeModule::GetFunctionIndexFromJumpTableSlot((*this).native_module_, orig_target);
-                        SetWasmCalleeTag(
+                        let tag =
+                            NativeModule::get_function_index_from_jump_table_slot((*this).native_module, orig_target);
+                        set_wasm_callee_tag(
                             RelocIteratorBase::<WritableRelocInfo>::rinfo(
                                 iter as *mut RelocIteratorBase<WritableRelocInfo>,
                             ),
                             tag,
                         );
                     }
-                    RelocInfo::WASM_STUB_CALL => {
+                    RelocInfoMode::WASM_STUB_CALL => {
                         let target = RelocInfo::wasm_stub_call_address(RelocIteratorBase::<RelocInfo>::rinfo(
                             orig_iter as *mut RelocIteratorBase<RelocInfo>,
                         ));
-                        let tag = NativeModule::GetBuiltinInJumptableSlot((*this).native_module_, target) as u32;
-                        SetWasmCalleeTag(
+                        let tag = NativeModule::get_builtin_in_jumptable_slot((*this).native_module, target) as u32;
+                        set_wasm_callee_tag(
                             RelocIteratorBase::<WritableRelocInfo>::rinfo(
                                 iter as *mut RelocIteratorBase<WritableRelocInfo>,
                             ),
                             tag,
                         );
                     }
-                    RelocInfo::WASM_CANONICAL_SIG_ID => {
+                    RelocInfoMode::WASM_CANONICAL_SIG_ID => {
                         let canonical_sig_id = RelocInfo::wasm_canonical_sig_id(RelocIteratorBase::<RelocInfo>::rinfo(
                             orig_iter as *mut RelocIteratorBase<RelocInfo>,
                         ));
-                        let module_local_sig_id = Self::CanonicalSigIdToModuleLocalTypeId(this, canonical_sig_id);
+                        let module_local_sig_id =
+                            Self::canonical_sig_id_to_module_local_type_id(this, canonical_sig_id);
                         WritableRelocInfo::set_wasm_canonical_sig_id(
                             RelocIteratorBase::<WritableRelocInfo>::rinfo(
                                 iter as *mut RelocIteratorBase<WritableRelocInfo>,
@@ -2154,23 +2310,23 @@ impl NativeModuleSerializer {
                             module_local_sig_id,
                         );
                     }
-                    RelocInfo::WASM_CODE_POINTER_TABLE_ENTRY => {
+                    RelocInfoMode::WASM_CODE_POINTER_TABLE_ENTRY => {
                         let target = RelocInfo::wasm_code_pointer_table_entry(RelocIteratorBase::<RelocInfo>::rinfo(
                             orig_iter as *mut RelocIteratorBase<RelocInfo>,
                         ));
-                        let function_index = *raw_hash_map_991b::at_WasmCodePointer_7cda(
-                            function_index_map as *const raw_hash_map_991b,
+                        let function_index = *RawHashMapU32::at_wasm_code_pointer(
+                            function_index_map as *const RawHashMapU32,
                             &raw const target,
                         );
                         WritableRelocInfo::set_wasm_code_pointer_table_entry(
                             RelocIteratorBase::<WritableRelocInfo>::rinfo(
                                 iter as *mut RelocIteratorBase<WritableRelocInfo>,
                             ),
-                            WasmCodePointer::new_u32(function_index),
-                            SKIP_ICACHE_FLUSH,
+                            WasmCodePointer::with_value(function_index),
+                            ICacheFlushMode::SKIP_ICACHE_FLUSH,
                         );
                     }
-                    RelocInfo::WASM_CODE_POINTER => {
+                    RelocInfoMode::WASM_CODE_POINTER => {
                         WritableRelocInfo::set_wasm_code_pointer(
                             RelocIteratorBase::<WritableRelocInfo>::rinfo(
                                 iter as *mut RelocIteratorBase<WritableRelocInfo>,
@@ -2178,20 +2334,20 @@ impl NativeModuleSerializer {
                             0,
                         );
                     }
-                    RelocInfo::EXTERNAL_REFERENCE => {
+                    RelocInfoMode::EXTERNAL_REFERENCE => {
                         let orig_target = RelocInfo::target_external_reference(RelocIteratorBase::<RelocInfo>::rinfo(
                             orig_iter as *mut RelocIteratorBase<RelocInfo>,
                         ));
                         let ext_ref_tag =
-                            ExternalReferenceList::tag_from_address(ExternalReferenceList::Get(), orig_target);
-                        SetWasmCalleeTag(
+                            ExternalReferenceList::tag_from_address(ExternalReferenceList::get(), orig_target);
+                        set_wasm_callee_tag(
                             RelocIteratorBase::<WritableRelocInfo>::rinfo(
                                 iter as *mut RelocIteratorBase<WritableRelocInfo>,
                             ),
                             ext_ref_tag,
                         );
                     }
-                    RelocInfo::INTERNAL_REFERENCE | RelocInfo::INTERNAL_REFERENCE_ENCODED => {
+                    RelocInfoMode::INTERNAL_REFERENCE | RelocInfoMode::INTERNAL_REFERENCE_ENCODED => {
                         let orig_target = RelocInfo::target_internal_reference(RelocIteratorBase::<RelocInfo>::rinfo(
                             orig_iter as *mut RelocIteratorBase<RelocInfo>,
                         ));
@@ -2202,44 +2358,41 @@ impl NativeModuleSerializer {
                             ) as *const RelocInfo),
                             offset,
                             &raw mut jit_allocation,
-                            mode,
                         );
                     }
                     _ => {
-                        rt::fatal!(V8_Fatal, c"unreachable code");
+                        unreachable!();
                     }
                 }
-                RelocIteratorBase::<WritableRelocInfo>::internal_next_5a58e(
-                    iter as *mut RelocIteratorBase<WritableRelocInfo>,
-                );
-                RelocIteratorBase::<RelocInfo>::internal_next_e2fc6(orig_iter as *mut RelocIteratorBase<RelocInfo>);
+                RelocIteratorBase::<WritableRelocInfo>::next(iter as *mut RelocIteratorBase<WritableRelocInfo>);
+                RelocIteratorBase::<RelocInfo>::next(orig_iter as *mut RelocIteratorBase<RelocInfo>);
             }
         }
         // If we copied to an aligned buffer, copy code into serialized buffer.
         if code_start != serialized_code_start {
             rt::memcpy(serialized_code_start as *mut rt::c_void, code_start as *const rt::c_void, code_size);
         }
-        (*this).total_written_code_ = (*this).total_written_code_.wrapping_add(code_size);
+        (*this).total_written_code = (*this).total_written_code.wrapping_add(code_size);
     }
 
-    pub unsafe fn WriteTieringBudget(this: *mut Self, writer: *mut Writer) {
+    pub unsafe fn write_tiering_budget(this: *mut Self, writer: *mut Writer) {
         let mut i: usize = 0;
-        while i < (*NativeModule::module((*this).native_module_)).num_declared_functions as usize {
-            Writer::Write(
+        while i < (*NativeModule::module((*this).native_module)).num_declared_functions as usize {
+            Writer::write_u32(
                 writer,
-                &<__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
-                    &raw const (*NativeModule::tiering_budget_array((*this).native_module_).add(i)).base.base,
-                    memory_order_relaxed,
+                &AtomicBasePerThreadSynchState::load(
+                    &raw const (*NativeModule::tiering_budget_array((*this).native_module).add(i)).base.base,
+                    MEMORY_ORDER_RELAXED,
                 ),
             );
             i += 1;
         }
     }
 
-    pub unsafe fn CanonicalSigIdToModuleLocalTypeId(this: *mut Self, canonical_sig_id: u32) -> u32 {
-        if unordered_map_u32_u32::empty(&raw const (*this).canonical_sig_ids_to_module_local_ids_) {
-            let module = NativeModule::module((*this).native_module_);
-            let num_types = vector_TypeDefinition::size(&raw const (*module).types);
+    pub unsafe fn canonical_sig_id_to_module_local_type_id(this: *mut Self, canonical_sig_id: u32) -> u32 {
+        if UnorderedMapU32U32::empty(&raw const (*this).canonical_sig_ids_to_module_local_ids) {
+            let module = NativeModule::module((*this).native_module);
+            let num_types = VectorTypeDefinition::size(&raw const (*module).types);
             let mut local_id: u32 = 0;
             while (local_id as usize) < num_types {
                 'next: {
@@ -2252,133 +2405,165 @@ impl NativeModuleSerializer {
                     // Try to emplace, skip if an entry exists already. It does not matter
                     // which local type ID we use if multiple types got canonicalized to the
                     // same ID.
-                    unordered_map_u32_u32::emplace_pair_u32_u32(
-                        &raw mut (*this).canonical_sig_ids_to_module_local_ids_,
-                        &mut __Cr_make_pair_T_T_525_9be21::<u32, u32>(canonical_id.base.index, local_id),
+                    UnorderedMapU32U32::emplace_u32(
+                        &raw mut (*this).canonical_sig_ids_to_module_local_ids,
+                        &mut make_pair::<u32, u32>(canonical_id.base.index, local_id),
                     );
                 }
                 local_id = local_id.wrapping_add(1);
             }
         }
-        let it = unordered_map_u32_u32::__Cr_find_u32_ref_a6db5(
-            &raw mut (*this).canonical_sig_ids_to_module_local_ids_,
+        let it = UnorderedMapU32U32::find(
+            &raw mut (*this).canonical_sig_ids_to_module_local_ids,
             &raw const canonical_sig_id,
         );
-        (*it.op_arrow()).second
+        (*it.arrow()).second
     }
 
-    pub unsafe fn TranslateEffectHandlersToModuleRelative(
+    pub unsafe fn translate_effect_handlers_to_module_relative(
         ret: *mut UniqueArray<u8>,
         this: *mut Self,
-        effect_handlers: base_Vector_d161b<u8>,
+        effect_handlers: ConstVector<u8>,
     ) {
-        local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_336_a6341(
+        translate_effect_handlers_table::<TranslateEffectHandlersToModuleRelativeClosure>(
             ret,
             effect_handlers,
-            NativeModuleSerializer_TranslateEffectHandlersToModuleRelative_Lambda { this_: this },
+            TranslateEffectHandlersToModuleRelativeClosure { this_: this },
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct NativeModuleSerializer_TranslateEffectHandlersToModuleRelative_Lambda {
+pub struct TranslateEffectHandlersToModuleRelativeClosure {
     pub this_: *mut NativeModuleSerializer,
 }
 
-impl NativeModuleSerializer_TranslateEffectHandlersToModuleRelative_Lambda {
+impl TranslateEffectHandlersToModuleRelativeClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, sig: u32) -> u32 {
-        NativeModuleSerializer::CanonicalSigIdToModuleLocalTypeId((*this).this_, sig)
+        NativeModuleSerializer::canonical_sig_id_to_module_local_type_id((*this).this_, sig)
+    }
+}
+
+pub trait Call: Sized {
+    unsafe fn call(this: *const Self, sig: u32) -> u32;
+}
+
+impl Call for TranslateEffectHandlersToModuleRelativeClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, sig: u32) -> u32 {
+        TranslateEffectHandlersToModuleRelativeClosure::call(this, sig)
     }
 }
 
 impl NativeModuleSerializer {
-    pub unsafe fn Write(this: *mut Self, writer: *mut Writer) -> bool {
-        (*this).write_called_ = true;
+    pub unsafe fn write(this: *mut Self, writer: *mut Writer) -> bool {
+        (*this).write_called = true;
         let mut total_code_size: usize = 0;
-        for code in rt::values((*this).code_table_.begin(), (*this).code_table_.end()) {
+        for code in rt::values((*this).code_table.begin(), (*this).code_table.end()) {
             if !code.is_null()
-                && WasmCode::tier(code) == execution_tier::kTurbofan
-                && !(*v8_flags.p()).wasm_code_coverage.to_bool()
+                && matches!(WasmCode::tier(code), ExecutionTier::Turbofan)
+                && !(*V8_FLAGS.p()).wasm_code_coverage.to_bool()
             {
                 total_code_size = total_code_size.wrapping_add(WasmCode::instructions(code).size());
             }
         }
-        Self::WriteHeader(this, writer, total_code_size);
-        rt::local!(function_index_map, flat_hash_map_WasmCodePointer_5673);
-        NativeModule::CreateIndirectCallTargetToFunctionIndexMap(function_index_map, (*this).native_module_);
-        let _function_index_map = rt::guard(function_index_map);
-        for code in rt::values((*this).code_table_.begin(), (*this).code_table_.end()) {
-            Self::WriteCode(this, code, writer, function_index_map);
+        Self::write_header(this, writer, total_code_size);
+        rt::object!(
+            FlatHashMapU32WasmCodePointer,
+            function_index_map = NativeModule::create_indirect_call_target_to_function_index_map((*this).native_module)
+        );
+        for code in rt::values((*this).code_table.begin(), (*this).code_table.end()) {
+            Self::write_code(this, code, writer, function_index_map);
         }
         // No TurboFan-compiled functions in jitless mode.
-        if !FlagValues::wasm_jitless.to_bool() && !(*v8_flags.p()).wasm_code_coverage.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_bool() && !(*V8_FLAGS.p()).wasm_code_coverage.to_bool() {
             // If not a single function was written, serialization was not successful.
-            if (*this).num_turbofan_functions_ == 0 {
+            if (*this).num_turbofan_functions == 0 {
                 return false;
             }
         }
         // Make sure that the serialized total code size was correct.
-        let _cmp = CmpEQImpl_usize_usize((*this).total_written_code_, total_code_size);
-        rt::check!(_cmp, V8_Fatal, c"total_written_code_ == total_code_size");
-        Self::WriteTieringBudget(this, writer);
+        check_eq_3!((*this).total_written_code, total_code_size, c"total_written_code_ == total_code_size");
+        Self::write_tiering_budget(this, writer);
         true
     }
 }
 
 impl WasmSerializer {
-    pub unsafe fn ctor(this: *mut Self, native_module: *mut NativeModule) {
-        (*this).native_module_ = native_module;
-        WasmCodeRefScope::ctor(&raw mut (*this).code_ref_scope_);
-        (*this).code_table_ = vector_WasmCode_ptr::new();
-        (*this).import_statuses_ = vector_JsType::new();
+    pub unsafe fn construct(this: *mut Self, native_module: *mut NativeModule) {
+        (*this).native_module = native_module;
+        WasmCodeRefScope::construct(&raw mut (*this).code_ref_scope);
+        (*this).code_table = VectorWasmCodePtrAllocator::new();
+        (*this).import_statuses = VectorWellKnownImport::new();
         {
-            rt::temp!(t_1, pair<vector_WasmCode_ptr, vector_JsType>);
-            NativeModule::SnapshotCodeTable(t_1.p(), native_module);
-            let a_2 = t_1.live();
-            tuple_d4c2::op_assign_3e9f(
-                &mut tie_eb29(&raw mut (*this).code_table_, &raw mut (*this).import_statuses_),
-                a_2,
+            rt::temp!(t, pair<VectorWasmCodePtrAllocator, VectorWellKnownImport>);
+            NativeModule::snapshot_code_table(t.p(), native_module);
+            let a = t.live();
+            tuple_2::<*mut VectorWasmCodePtrAllocator, *mut VectorWellKnownImport>::assign_pair_wasm_code(
+                &mut tie::<*mut VectorWasmCodePtrAllocator, *mut VectorWellKnownImport>(
+                    &raw mut (*this).code_table,
+                    &raw mut (*this).import_statuses,
+                ),
+                a,
             );
         }
     }
 
     /// Measure the required buffer size needed for serialization.
-    pub unsafe fn GetSerializedNativeModuleSize(this: *const Self) -> usize {
-        rt::local!(serializer, NativeModuleSerializer);
-        NativeModuleSerializer::ctor(
-            serializer,
-            (*this).native_module_,
-            base_VectorOf_T_256_0bc23::<*mut WasmCode>(&raw const (*this).code_table_),
-            base_VectorOf_T_256_0bc23::<WellKnownImport>(&raw const (*this).import_statuses_),
+    pub unsafe fn get_serialized_native_module_size(this: *const Self) -> usize {
+        rt::object!(
+            serializer = NativeModuleSerializer::construct(
+                (*this).native_module,
+                vector_of_2::<
+                    *const VectorWasmCodePtrAllocator,
+                    ConstVector<*mut WasmCode>,
+                    *const *mut WasmCode,
+                    VectorWasmCodePtrAllocator,
+                >(&raw const (*this).code_table),
+                vector_of_2::<
+                    *const VectorWellKnownImport,
+                    ConstVector<WellKnownImport>,
+                    *const WellKnownImport,
+                    VectorWellKnownImport,
+                >(&raw const (*this).import_statuses)
+            )
         );
-        let _serializer = rt::guard(serializer);
-        NativeModuleSerializer::Measure(serializer)
+        NativeModuleSerializer::measure(serializer)
     }
 
     /// Serialize the {NativeModule} into the provided {buffer}. Returns true on
     /// success and false if the given buffer it too small for serialization.
-    pub unsafe fn SerializeNativeModule(this: *const Self, buffer: base_Vector_02473<u8>) -> bool {
-        rt::local!(serializer, NativeModuleSerializer);
-        NativeModuleSerializer::ctor(
-            serializer,
-            (*this).native_module_,
-            base_VectorOf_T_256_0bc23::<*mut WasmCode>(&raw const (*this).code_table_),
-            base_VectorOf_T_256_0bc23::<WellKnownImport>(&raw const (*this).import_statuses_),
+    pub unsafe fn serialize_native_module(this: *const Self, buffer: Vector<u8>) -> bool {
+        rt::object!(
+            serializer = NativeModuleSerializer::construct(
+                (*this).native_module,
+                vector_of_2::<
+                    *const VectorWasmCodePtrAllocator,
+                    ConstVector<*mut WasmCode>,
+                    *const *mut WasmCode,
+                    VectorWasmCodePtrAllocator,
+                >(&raw const (*this).code_table),
+                vector_of_2::<
+                    *const VectorWellKnownImport,
+                    ConstVector<WellKnownImport>,
+                    *const WellKnownImport,
+                    VectorWellKnownImport,
+                >(&raw const (*this).import_statuses)
+            )
         );
-        let _serializer = rt::guard(serializer);
-        let measured_size = NativeModuleSerializer::Measure(serializer);
+        let measured_size = NativeModuleSerializer::measure(serializer);
         if buffer.size() < measured_size {
             return false;
         }
         let mut writer = Writer::new(buffer);
-        WriteHeader(
+        write_header(
             &raw mut writer,
-            NativeModule::enabled_features((*this).native_module_),
-            NativeModule::compile_imports((*this).native_module_),
+            NativeModule::enabled_features((*this).native_module),
+            NativeModule::compile_imports((*this).native_module),
         );
-        if !NativeModuleSerializer::Write(serializer, &raw mut writer) {
+        if !NativeModuleSerializer::write(serializer, &raw mut writer) {
             return false;
         }
         true
@@ -2388,396 +2573,393 @@ impl WasmSerializer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializationUnit {
-    pub src_code_buffer: base_Vector_d161b<u8>,
-    pub code: unique_ptr_WasmCode,
-    pub jump_tables: NativeModule_JumpTablesRef,
-}
-
-impl rt::Destroy for DeserializationUnit {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut DeserializationUnit) { DeserializationUnit::dtor(this) }
+    pub src_code_buffer: ConstVector<u8>,
+    pub code: UniquePtrWasmCode,
+    pub jump_tables: JumpTablesRef,
 }
 
 impl DeserializationUnit {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            src_code_buffer: base_Vector_d161b::<u8>::new(),
-            code: unique_ptr_WasmCode::new_157(),
-            jump_tables: NativeModule_JumpTablesRef::new(),
+            src_code_buffer: ConstVector::<u8>::new(),
+            code: UniquePtrWasmCode::new(),
+            jump_tables: JumpTablesRef::new(),
         }
     }
 
     #[inline]
-    pub unsafe fn new_DeserializationUnit_ref(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(p1: *mut Self) -> Self {
         Self {
             src_code_buffer: (*p1).src_code_buffer,
-            code: unique_ptr_WasmCode::new(&raw mut (*p1).code),
+            code: UniquePtrWasmCode::new_move(&raw mut (*p1).code),
             jump_tables: (*p1).jump_tables,
         }
     }
 
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
         (*this).src_code_buffer = (*p1).src_code_buffer;
-        unique_ptr_WasmCode::op_assign_unique_ptr_WasmCode_ref(&raw mut (*this).code, &raw mut (*p1).code);
+        UniquePtrWasmCode::assign_move_unique_ptr_move(&raw mut (*this).code, &raw mut (*p1).code);
         (*this).jump_tables = (*p1).jump_tables;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_WasmCode::__Cr_dtor_3f796(&raw mut (*this).code); }
+    pub unsafe fn destroy(this: *mut Self) { UniquePtrWasmCode::destroy_2::<()>(&raw mut (*this).code); }
+}
+
+impl New<*mut DeserializationUnit, false, (), (), (), false> for DeserializationUnit {
+    #[inline(always)]
+    unsafe fn new(p1: *mut Self) -> Self { DeserializationUnit::new_move(p1) }
+}
+
+impl AssignMove<*mut DeserializationUnit, (), ()> for DeserializationUnit {
+    #[inline(always)]
+    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self { DeserializationUnit::assign_move(this, p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for DeserializationUnit {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { DeserializationUnit::destroy(this) }
+}
+
+impl rt::Destroy for DeserializationUnit {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut DeserializationUnit) { DeserializationUnit::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializationQueue {
-    pub mutex_: Mutex,
-    pub queue_: queue_vector_DeserializationUnit,
-}
-
-impl rt::Destroy for DeserializationQueue {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut DeserializationQueue) { DeserializationQueue::dtor(this) }
+    pub mutex: Mutex,
+    pub queue: QueueDeserializationUnit,
 }
 
 impl DeserializationQueue {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Mutex::ctor(&raw mut (*this).mutex_);
-        (*this).queue_ = queue_vector_DeserializationUnit::new();
+    pub unsafe fn construct(this: *mut Self) {
+        Mutex::construct(&raw mut (*this).mutex);
+        (*this).queue = QueueDeserializationUnit::new();
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        queue_vector_DeserializationUnit::__Cr_dtor_f196a(&raw mut (*this).queue_);
-        Mutex::dtor(&raw mut (*this).mutex_);
+    pub unsafe fn destroy(this: *mut Self) {
+        QueueDeserializationUnit::destroy_deserialization_unit(&raw mut (*this).queue);
+        Mutex::destroy(&raw mut (*this).mutex);
     }
 
     #[inline]
-    pub unsafe fn Add(this: *mut Self, batch: *mut vector_DeserializationUnit) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        queue_vector_DeserializationUnit::emplace_vector_DeserializationUnit(&raw mut (*this).queue_, batch);
+    pub unsafe fn add(this: *mut Self, batch: *mut VectorDeserializationUnit) {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        QueueDeserializationUnit::emplace(&raw mut (*this).queue, batch);
     }
 
     #[inline]
-    pub unsafe fn Pop(ret: *mut vector_DeserializationUnit, this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        if queue_vector_DeserializationUnit::__Cr_empty_const_db18b(&raw const (*this).queue_) {
-            *ret = vector_DeserializationUnit::new();
+    pub unsafe fn pop(ret: *mut VectorDeserializationUnit, this: *mut Self) {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        if QueueDeserializationUnit::empty(&raw const (*this).queue) {
+            *ret = VectorDeserializationUnit::new();
             return;
         }
-        *ret = vector_DeserializationUnit::__Cr_new_T_8c437(queue_vector_DeserializationUnit::__Cr_front_b235f::<21>(
-            &raw mut (*this).queue_,
-        ));
+        *ret = VectorDeserializationUnit::new_move(QueueDeserializationUnit::front::<21>(&raw mut (*this).queue));
         let _batch = rt::guard(ret);
-        queue_vector_DeserializationUnit::__Cr_pop_71969(&raw mut (*this).queue_);
+        QueueDeserializationUnit::pop_deserialization_unit(&raw mut (*this).queue);
         core::mem::forget(_batch);
     }
 
     #[inline]
-    pub unsafe fn PopAll(ret: *mut vector_DeserializationUnit, this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        if queue_vector_DeserializationUnit::__Cr_empty_const_db18b(&raw const (*this).queue_) {
-            *ret = vector_DeserializationUnit::new();
+    pub unsafe fn pop_all(ret: *mut VectorDeserializationUnit, this: *mut Self) {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        if QueueDeserializationUnit::empty(&raw const (*this).queue) {
+            *ret = VectorDeserializationUnit::new();
             return;
         }
-        *ret = vector_DeserializationUnit::__Cr_new_T_8c437(queue_vector_DeserializationUnit::__Cr_front_b235f::<21>(
-            &raw mut (*this).queue_,
-        ));
+        *ret = VectorDeserializationUnit::new_move(QueueDeserializationUnit::front::<21>(&raw mut (*this).queue));
         let _units = rt::guard(ret);
-        queue_vector_DeserializationUnit::__Cr_pop_71969(&raw mut (*this).queue_);
-        while !queue_vector_DeserializationUnit::__Cr_empty_const_db18b(&raw const (*this).queue_) {
-            vector_DeserializationUnit::insert_e029(
+        QueueDeserializationUnit::pop_deserialization_unit(&raw mut (*this).queue);
+        while !QueueDeserializationUnit::empty(&raw const (*this).queue) {
+            VectorDeserializationUnit::insert_with_last_ptr___wrap_iter_move_iterator_2(
                 ret,
-                __wrap_iter::<*const DeserializationUnit>::new_T_56(vector_DeserializationUnit::end(ret)),
-                make_move_iterator::<DeserializationUnit>(vector_DeserializationUnit::begin(
-                    queue_vector_DeserializationUnit::__Cr_front_b235f::<21>(&raw mut (*this).queue_),
+                __wrap_iter::<*const DeserializationUnit>::from_ptr(VectorDeserializationUnit::end(ret)),
+                make_move_iterator::<DeserializationUnit>(VectorDeserializationUnit::begin(
+                    QueueDeserializationUnit::front::<21>(&raw mut (*this).queue),
                 )),
-                make_move_iterator::<DeserializationUnit>(vector_DeserializationUnit::end(
-                    queue_vector_DeserializationUnit::__Cr_front_b235f::<21>(&raw mut (*this).queue_),
+                make_move_iterator::<DeserializationUnit>(VectorDeserializationUnit::end(
+                    QueueDeserializationUnit::front::<21>(&raw mut (*this).queue),
                 )),
             );
-            queue_vector_DeserializationUnit::__Cr_pop_71969(&raw mut (*this).queue_);
+            QueueDeserializationUnit::pop_deserialization_unit(&raw mut (*this).queue);
         }
         core::mem::forget(_units);
     }
 
     #[inline]
-    pub unsafe fn NumBatches(this: *const Self) -> usize {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex_));
-        queue_vector_DeserializationUnit::size(&raw const (*this).queue_)
+    pub unsafe fn num_batches(this: *const Self) -> usize {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex));
+        QueueDeserializationUnit::size(&raw const (*this).queue)
     }
+}
+
+impl rt::Destroy for DeserializationQueue {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut DeserializationQueue) { DeserializationQueue::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NativeModuleDeserializer {
-    pub native_module_: *mut NativeModule,
-    /// Updated in {ReadCode}.
-    pub remaining_code_size_: usize,
-    pub current_code_space_: base_Vector_02473<u8>,
-    pub current_jump_tables_: NativeModule_JumpTablesRef,
-    pub lazy_functions_: vector_i32,
-    pub eager_functions_: vector_i32,
-}
-
-impl rt::Destroy for NativeModuleDeserializer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut NativeModuleDeserializer) { NativeModuleDeserializer::dtor(this) }
+    pub native_module: *mut NativeModule,
+    /// Updated in {read_code}.
+    pub remaining_code_size: usize,
+    pub current_code_space: Vector<u8>,
+    pub current_jump_tables: JumpTablesRef,
+    pub lazy_functions: VectorI32Allocator,
+    pub eager_functions: VectorI32Allocator,
 }
 
 impl NativeModuleDeserializer {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_i32::__Cr_dtor_6810b(&raw mut (*this).eager_functions_);
-        vector_i32::__Cr_dtor_6810b(&raw mut (*this).lazy_functions_);
+    pub unsafe fn destroy(this: *mut Self) {
+        VectorI32Allocator::destroy(&raw mut (*this).eager_functions);
+        VectorI32Allocator::destroy(&raw mut (*this).lazy_functions);
     }
 
     #[inline]
-    pub unsafe fn lazy_functions(this: *mut Self) -> base_Vector_d161b<i32> {
-        base_VectorOf_T_256_c0fd9::<i32>(&raw mut (*this).lazy_functions_).to_Vector_const_i32_i32()
+    pub unsafe fn lazy_functions(this: *mut Self) -> ConstVector<i32> {
+        vector_of::<VectorI32Allocator, i32>(&raw mut (*this).lazy_functions).to_i32_vector()
     }
 
     #[inline]
-    pub unsafe fn eager_functions(this: *mut Self) -> base_Vector_d161b<i32> {
-        base_VectorOf_T_256_c0fd9::<i32>(&raw mut (*this).eager_functions_).to_Vector_const_i32_i32()
+    pub unsafe fn eager_functions(this: *mut Self) -> ConstVector<i32> {
+        vector_of::<VectorI32Allocator, i32>(&raw mut (*this).eager_functions).to_i32_vector()
     }
+}
+
+impl rt::Destroy for NativeModuleDeserializer {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut NativeModuleDeserializer) { NativeModuleDeserializer::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializeCodeTask {
     pub base: JobTask,
-    pub deserializer_: *mut NativeModuleDeserializer,
-    pub reloc_queue_: *mut DeserializationQueue,
-    pub publish_queue_: DeserializationQueue,
-    pub publishing_: __Cr_atomic_d82f7<bool>,
+    pub deserializer: *mut NativeModuleDeserializer,
+    pub reloc_queue: *mut DeserializationQueue,
+    pub publish_queue: DeserializationQueue,
+    pub publishing: atomic<bool, AtomicBaseBool>,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeserializeCodeTask_vtable {
-    pub destroy: unsafe fn(*mut DeserializeCodeTask),
-    pub delete: unsafe fn(*mut DeserializeCodeTask),
-    pub Run: unsafe fn(*mut DeserializeCodeTask, *mut JobDelegate),
-    pub GetMaxConcurrency: unsafe fn(*const DeserializeCodeTask, usize) -> usize,
-}
-
-pub static DeserializeCodeTask_VTABLE: rt::Const<(rt::VTable<DeserializeCodeTask_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: DeserializeCodeTask_vtable {
-            destroy: DeserializeCodeTask::dtor,
-            delete: |p0| unsafe {
-                DeserializeCodeTask::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Run: DeserializeCodeTask::Run,
-            GetMaxConcurrency: DeserializeCodeTask::GetMaxConcurrency,
-        },
-    },));
 
 impl DeserializeCodeTask {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const DeserializeCodeTask_VTABLE.0.0.slots as *const rt::Table;
-        DeserializationQueue::dtor(&raw mut (*this).publish_queue_);
-        JobTask::dtor(this as *mut JobTask);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const DESERIALIZE_CODE_TASK_VTABLE.0.0.slots as *const rt::Table;
+        DeserializationQueue::destroy(&raw mut (*this).publish_queue);
+        JobTask::destroy(this as *mut JobTask);
     }
 
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         deserializer: *mut NativeModuleDeserializer,
         reloc_queue: *mut DeserializationQueue,
     ) {
         *(this as *mut JobTask) = JobTask::new();
-        (*this).base.vptr = &raw const DeserializeCodeTask_VTABLE.0.0.slots as *const rt::Table;
-        (*this).deserializer_ = deserializer;
-        (*this).reloc_queue_ = reloc_queue;
-        DeserializationQueue::ctor(&raw mut (*this).publish_queue_);
-        (*this).publishing_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
+        (*this).base.vptr = &raw const DESERIALIZE_CODE_TASK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).deserializer = deserializer;
+        (*this).reloc_queue = reloc_queue;
+        DeserializationQueue::construct(&raw mut (*this).publish_queue);
+        (*this).publishing = atomic::<bool, AtomicBaseBool>::from_d(false);
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
+    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
         let mut finished = false;
         while !finished {
             // Repeatedly publish everything that was copied already.
-            finished = Self::TryPublishing(this, delegate);
-            let mut batch = rt::room!(vector_DeserializationUnit);
-            DeserializationQueue::Pop(&raw mut batch, (*this).reloc_queue_);
+            finished = Self::try_publishing(this, delegate);
+            let mut batch = rt::room!(VectorDeserializationUnit);
+            DeserializationQueue::pop(&raw mut batch, (*this).reloc_queue);
             let _batch = rt::guard(&raw mut batch);
-            if vector_DeserializationUnit::empty(&raw const batch) {
+            if VectorDeserializationUnit::empty(&raw const batch) {
                 break;
             }
             for unit in rt::each(
-                vector_DeserializationUnit::begin(&raw mut batch).__i_,
-                vector_DeserializationUnit::end(&raw mut batch).__i_,
+                VectorDeserializationUnit::begin(&raw mut batch).__i,
+                VectorDeserializationUnit::end(&raw mut batch).__i,
             ) {
-                NativeModuleDeserializer::CopyAndRelocate((*this).deserializer_, unit);
+                NativeModuleDeserializer::copy_and_relocate((*this).deserializer, unit);
             }
-            DeserializationQueue::Add(
-                &raw mut (*this).publish_queue_,
-                &mut rt::scoped(vector_DeserializationUnit::__Cr_new_T_8c437(&raw mut batch)).0,
+            DeserializationQueue::add(
+                &raw mut (*this).publish_queue,
+                &mut rt::scoped(VectorDeserializationUnit::new_move(&raw mut batch)).0,
             );
-            ((**(delegate as *const *const JobDelegate_vtable)).NotifyConcurrencyIncrease)(delegate);
+            ((**(delegate as *const *const JobDelegateVtable)).notify_concurrency_increase)(delegate);
         }
     }
 
     #[inline]
-    pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize {
+    pub unsafe fn get_max_concurrency(this: *const Self, p1: usize) -> usize {
         // Number of copy&reloc batches, plus 1 if there is also something to
         // publish.
-        let publish = <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).publishing_.base,
-            memory_order_relaxed,
-        ) == false
-            && DeserializationQueue::NumBatches(&raw const (*this).publish_queue_) > 0;
-        DeserializationQueue::NumBatches((*this).reloc_queue_).wrapping_add(if publish { 1i32 } else { 0i32 } as usize)
+        let publish = AtomicBaseBool::load(&raw const (*this).publishing.base, MEMORY_ORDER_RELAXED) == false
+            && DeserializationQueue::num_batches(&raw const (*this).publish_queue) > 0;
+        DeserializationQueue::num_batches((*this).reloc_queue).wrapping_add(if publish { 1i32 } else { 0i32 } as usize)
     }
 
     #[inline]
-    pub unsafe fn TryPublishing(this: *mut Self, delegate: *mut JobDelegate) -> bool {
+    pub unsafe fn try_publishing(this: *mut Self, delegate: *mut JobDelegate) -> bool {
         // Publishing is sequential, so only start publishing if no one else is.
-        if <__Cr___atomic_base_65f19<bool>>::exchange(&raw mut (*this).publishing_.base, true, memory_order_relaxed) {
+        if AtomicBaseBool::exchange(&raw mut (*this).publishing.base, true, MEMORY_ORDER_RELAXED) {
             return false;
         }
-        rt::local!(code_scope, WasmCodeRefScope);
-        WasmCodeRefScope::ctor(code_scope);
-        let _code_scope = rt::guard(code_scope);
+        rt::object!(code_scope = WasmCodeRefScope::construct());
         loop {
             let mut yield_ = false;
             while !yield_ {
-                let mut to_publish = rt::room!(vector_DeserializationUnit);
-                DeserializationQueue::PopAll(&raw mut to_publish, &raw mut (*this).publish_queue_);
+                let mut to_publish = rt::room!(VectorDeserializationUnit);
+                DeserializationQueue::pop_all(&raw mut to_publish, &raw mut (*this).publish_queue);
                 let _to_publish = rt::guard(&raw mut to_publish);
-                if vector_DeserializationUnit::empty(&raw const to_publish) {
+                if VectorDeserializationUnit::empty(&raw const to_publish) {
                     break;
                 }
-                NativeModuleDeserializer::Publish(
-                    (*this).deserializer_,
-                    &mut rt::scoped(vector_DeserializationUnit::__Cr_new_T_8c437(&raw mut to_publish)).0,
+                NativeModuleDeserializer::publish(
+                    (*this).deserializer,
+                    &mut rt::scoped(VectorDeserializationUnit::new_move(&raw mut to_publish)).0,
                 );
-                yield_ = ((**(delegate as *const *const JobDelegate_vtable)).ShouldYield)(delegate);
+                yield_ = ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate);
             }
-            <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).publishing_.base, false, memory_order_relaxed);
+            AtomicBaseBool::store(&raw mut (*this).publishing.base, false, MEMORY_ORDER_RELAXED);
             if yield_ {
                 return true;
             }
             // After finishing publishing, check again if new work arrived in the mean
             // time. If so, continue publishing.
-            if DeserializationQueue::NumBatches(&raw const (*this).publish_queue_) == 0 {
+            if DeserializationQueue::num_batches(&raw const (*this).publish_queue) == 0 {
                 break;
             }
-            if <__Cr___atomic_base_65f19<bool>>::exchange(&raw mut (*this).publishing_.base, true, memory_order_relaxed)
-            {
+            if AtomicBaseBool::exchange(&raw mut (*this).publishing.base, true, MEMORY_ORDER_RELAXED) {
                 break;
             }
-            // We successfully reset {publishing_} from {false} to {true}.
+            // We successfully reset {publishing} from {false} to {true}.
         }
         false
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DeserializeCodeTaskVtable {
+    pub destroy: unsafe fn(*mut DeserializeCodeTask),
+    pub delete: unsafe fn(*mut DeserializeCodeTask),
+    pub run: unsafe fn(*mut DeserializeCodeTask, *mut JobDelegate),
+    pub get_max_concurrency: unsafe fn(*const DeserializeCodeTask, usize) -> usize,
+}
+
+pub static DESERIALIZE_CODE_TASK_VTABLE: rt::Const<(rt::VTable<DeserializeCodeTaskVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: DeserializeCodeTaskVtable {
+            destroy: DeserializeCodeTask::destroy,
+            delete: |p0| unsafe {
+                DeserializeCodeTask::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            run: DeserializeCodeTask::run,
+            get_max_concurrency: DeserializeCodeTask::get_max_concurrency,
+        },
+    },));
+
 impl NativeModuleDeserializer {
-    pub unsafe fn ctor(this: *mut Self, native_module: *mut NativeModule) {
-        (*this).native_module_ = native_module;
-        (*this).remaining_code_size_ = 0;
-        (*this).current_code_space_ = base_Vector_02473::<u8>::new();
-        (*this).current_jump_tables_ = NativeModule_JumpTablesRef::new();
-        (*this).lazy_functions_ = vector_i32::new();
-        (*this).eager_functions_ = vector_i32::new();
+    pub unsafe fn construct(this: *mut Self, native_module: *mut NativeModule) {
+        (*this).native_module = native_module;
+        (*this).remaining_code_size = 0;
+        (*this).current_code_space = Vector::<u8>::new();
+        (*this).current_jump_tables = JumpTablesRef::new();
+        (*this).lazy_functions = VectorI32Allocator::new();
+        (*this).eager_functions = VectorI32Allocator::new();
     }
 
-    pub unsafe fn Read(this: *mut Self, reader: *mut Reader) {
-        Self::ReadHeader(this, reader);
-        let total_fns = NativeModule::num_functions((*this).native_module_);
-        let first_wasm_fn = NativeModule::num_imported_functions((*this).native_module_);
-        rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
-        WasmCodeRefScope::ctor(wasm_code_ref_scope);
-        let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
-        rt::local!(reloc_queue, DeserializationQueue);
-        DeserializationQueue::ctor(reloc_queue);
-        let _reloc_queue = rt::guard(reloc_queue);
+    pub unsafe fn read(this: *mut Self, reader: *mut Reader) {
+        Self::read_header(this, reader);
+        let total_fns = NativeModule::num_functions((*this).native_module);
+        let first_wasm_fn = NativeModule::num_imported_functions((*this).native_module);
+        rt::object!(wasm_code_ref_scope = WasmCodeRefScope::construct());
+        rt::object!(reloc_queue = DeserializationQueue::construct());
         // Create a new job without any workers; those are spawned on
-        // {NotifyConcurrencyIncrease}.
-        let mut job_handle = Platform::CreateJob(
-            V8::GetCurrentPlatform(),
-            task_priority::kUserVisible,
-            __Cr_unique_ptr_JobTask_1a2db::__Cr_new_T_192_5224d::<DeserializeCodeTask>(
-                &mut rt::scoped(make_unique_DeserializeCodeTask_0(this, reloc_queue)).0,
-            ),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_925b7.p() }),
+        // {notify_concurrency_increase}.
+        rt::scoped!(
+            UniquePtrJobHandle,
+            job_handle = Platform::create_job(
+                V8::get_current_platform(),
+                TaskPriority::UserVisible,
+                UniquePtrJobTask::from_unique_ptr::<UniquePtrDeserializeCodeTask, DeserializeCodeTask>(
+                    &mut rt::scoped(make_unique_deserialize_code_task(this, reloc_queue)).0
+                ),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_236_VALUE.p() })
+            )
         );
-        let _job_handle = rt::guard(&raw mut job_handle);
         // Choose a batch size such that we do not create too small batches (>=100k
         // code bytes), but also not too many (<=100 batches).
-        let kMinBatchSizeInBytes: usize = 100000;
-        let batch_limit = kMinBatchSizeInBytes.max((*this).remaining_code_size_ / 100);
-        let mut batch = vector_DeserializationUnit::new();
-        let _batch = rt::guard(&raw mut batch);
+        let min_batch_size_in_bytes: usize = 100000;
+        let batch_limit = min_batch_size_in_bytes.max((*this).remaining_code_size / 100);
+        rt::scoped!(VectorDeserializationUnit, batch = VectorDeserializationUnit::new());
         let mut batch_size: usize = 0;
         for i in first_wasm_fn..total_fns {
-            let mut unit = Self::ReadCode(this, i as i32, reader);
-            let _unit = rt::guard(&raw mut unit);
+            rt::scoped!(DeserializationUnit, unit = Self::read_code(this, i as i32, reader));
             if !unit.code.to_bool() {
                 continue;
             }
-            batch_size = batch_size.wrapping_add(WasmCode::instructions(unit.code.op_arrow()).size());
-            vector_DeserializationUnit::emplace_back_DeserializationUnit(&raw mut batch, &raw mut unit);
+            batch_size = batch_size.wrapping_add(WasmCode::instructions(unit.code.arrow()).size());
+            VectorDeserializationUnit::emplace_back_move_2(&raw mut batch, &raw mut unit);
             if batch_size >= batch_limit {
-                DeserializationQueue::Add(
+                DeserializationQueue::add(
                     reloc_queue,
-                    &mut rt::scoped(vector_DeserializationUnit::__Cr_new_T_8c437(&raw mut batch)).0,
+                    &mut rt::scoped(VectorDeserializationUnit::new_move(&raw mut batch)).0,
                 );
                 batch_size = 0;
-                let this_1 = job_handle.op_arrow();
-                ((**(this_1 as *const *const JobHandle_vtable)).NotifyConcurrencyIncrease)(this_1);
+                let object = job_handle.arrow();
+                ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
             }
         }
         // We should have read the expected amount of code now, and should have fully
         // utilized the allocated code space.
-        if !vector_DeserializationUnit::empty(&raw const batch) {
-            DeserializationQueue::Add(
+        if !VectorDeserializationUnit::empty(&raw const batch) {
+            DeserializationQueue::add(
                 reloc_queue,
-                &mut rt::scoped(vector_DeserializationUnit::__Cr_new_T_8c437(&raw mut batch)).0,
+                &mut rt::scoped(VectorDeserializationUnit::new_move(&raw mut batch)).0,
             );
-            let this_2 = job_handle.op_arrow();
-            ((**(this_2 as *const *const JobHandle_vtable)).NotifyConcurrencyIncrease)(this_2);
+            let object = job_handle.arrow();
+            ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
         }
         // Wait for all tasks to finish, while participating in their work.
-        let this_3 = job_handle.op_arrow();
-        ((**(this_3 as *const *const JobHandle_vtable)).Join)(this_3);
-        Self::ReadTieringBudget(this, reader);
+        let object = job_handle.arrow();
+        ((**(object as *const *const JobHandleVtable)).join)(object);
+        Self::read_tiering_budget(this, reader);
         // Hard fail if there's additional data. We assume that embedders pass valid
         // bytes, as we can only check very few things about it anyway.
-        let _cmp = CmpEQImpl_i32_usize(0, Reader::current_size(reader));
-        rt::check!(_cmp, V8_Fatal, c"0 == reader->current_size()");
+        let _cmp = cmp_eq_impl_i32_usize(0, Reader::current_size(reader));
+        rt::check!(_cmp, v8_fatal, c"0 == reader->current_size()");
     }
 
-    pub unsafe fn ReadHeader(this: *mut Self, reader: *mut Reader) {
-        let detected_features =
-            WasmDetectedFeatures::new_EnumSet_WasmDetectedFeature_usize(
-                EnumSet::<WasmDetectedFeature, usize>::FromIntegral(Reader::Read_usize(reader)),
-            );
-        // Ignore the return value of UpdateDetectedFeatures; all features will be
+    pub unsafe fn read_header(this: *mut Self, reader: *mut Reader) {
+        let detected_features = WasmDetectedFeatures::from_wasm_detected_feature(
+            EnumSet::<WasmDetectedFeature, usize>::from_integral(Reader::read_usize(reader)),
+        );
+        // Ignore the return value of update_detected_features; all features will be
         // published after deserialization anyway.
-        {
-            let unused_tmp_array_for_use_macro: [Use; 1] =
-                [Use::new::<WasmDetectedFeatures>(&mut CompilationState::UpdateDetectedFeatures(
-                    NativeModule::compilation_state((*this).native_module_),
-                    detected_features,
-                ))];
-        }
-        (*this).remaining_code_size_ = Reader::Read_usize(reader);
-        let imported = (*NativeModule::module((*this).native_module_)).num_imported_functions;
+        use_!(Use::new::<WasmDetectedFeatures>(&mut CompilationState::update_detected_features(
+            NativeModule::compilation_state((*this).native_module),
+            detected_features
+        )));
+        (*this).remaining_code_size = Reader::read_usize(reader);
+        let imported = (*NativeModule::module((*this).native_module)).num_imported_functions;
         if imported > 0 {
-            let well_known_imports = Reader::ReadVector_WellKnownImport(reader, imported as usize);
-            WellKnownImportsList::Initialize_Vector_const_WellKnownImport(
-                &raw mut (*(NativeModule::module((*this).native_module_) as *mut WasmModule))
+            let well_known_imports = Reader::read_vector::<WellKnownImport>(reader, imported as usize);
+            WellKnownImportsList::initialize_well_known_import(
+                &raw mut (*(NativeModule::module((*this).native_module) as *mut WasmModule))
                     .type_feedback
                     .well_known_imports,
                 well_known_imports,
@@ -2785,83 +2967,78 @@ impl NativeModuleDeserializer {
         }
     }
 
-    pub unsafe fn ReadCode(this: *mut Self, fn_index: i32, reader: *mut Reader) -> DeserializationUnit {
-        let code_kind = Reader::Read_u8(reader);
-        if code_kind == kLazyFunction {
-            vector_i32::__Cr_push_back_T_7444b(&raw mut (*this).lazy_functions_, fn_index);
+    pub unsafe fn read_code(this: *mut Self, fn_index: i32, reader: *mut Reader) -> DeserializationUnit {
+        let code_kind = Reader::read_u8(reader);
+        if code_kind == LAZY_FUNCTION {
+            VectorI32Allocator::push_back(&raw mut (*this).lazy_functions, fn_index);
             return DeserializationUnit {
-                src_code_buffer: base_Vector_d161b::<u8>::new(),
-                code: unique_ptr_WasmCode::new_157(),
-                jump_tables: NativeModule_JumpTablesRef {
-                    jump_table_start: kNullAddress,
-                    far_jump_table_start: kNullAddress,
-                },
+                src_code_buffer: ConstVector::<u8>::new(),
+                code: UniquePtrWasmCode::new(),
+                jump_tables: JumpTablesRef { jump_table_start: NULL_ADDRESS, far_jump_table_start: NULL_ADDRESS },
             };
         }
-        if code_kind == kEagerFunction {
-            vector_i32::__Cr_push_back_T_7444b(&raw mut (*this).eager_functions_, fn_index);
+        if code_kind == EAGER_FUNCTION {
+            VectorI32Allocator::push_back(&raw mut (*this).eager_functions, fn_index);
             return DeserializationUnit {
-                src_code_buffer: base_Vector_d161b::<u8>::new(),
-                code: unique_ptr_WasmCode::new_157(),
-                jump_tables: NativeModule_JumpTablesRef {
-                    jump_table_start: kNullAddress,
-                    far_jump_table_start: kNullAddress,
-                },
+                src_code_buffer: ConstVector::<u8>::new(),
+                code: UniquePtrWasmCode::new(),
+                jump_tables: JumpTablesRef { jump_table_start: NULL_ADDRESS, far_jump_table_start: NULL_ADDRESS },
             };
         }
-        let constant_pool_offset = Reader::Read_i32(reader);
-        let safepoint_table_offset = Reader::Read_i32(reader);
-        let handler_table_offset = Reader::Read_i32(reader);
-        let code_comment_offset = Reader::Read_i32(reader);
-        let jump_table_info_offset = Reader::Read_i32(reader);
-        let unpadded_binary_size = Reader::Read_i32(reader);
-        let stack_slot_count = Reader::Read_i32(reader);
-        let ool_spill_count = Reader::Read_i32(reader);
-        let tagged_parameter_slots = Reader::Read(reader);
-        let code_size = Reader::Read(reader);
-        let reloc_size = Reader::Read(reader);
-        let source_position_size = Reader::Read(reader);
-        let inlining_position_size = Reader::Read(reader);
-        let deopt_data_size = Reader::Read(reader);
+        let constant_pool_offset = Reader::read_i32(reader);
+        let safepoint_table_offset = Reader::read_i32(reader);
+        let handler_table_offset = Reader::read_i32(reader);
+        let code_comment_offset = Reader::read_i32(reader);
+        let jump_table_info_offset = Reader::read_i32(reader);
+        let unpadded_binary_size = Reader::read_i32(reader);
+        let stack_slot_count = Reader::read_i32(reader);
+        let ool_spill_count = Reader::read_i32(reader);
+        let tagged_parameter_slots = Reader::read_u32(reader);
+        let code_size = Reader::read_u32(reader);
+        let reloc_size = Reader::read_u32(reader);
+        let source_position_size = Reader::read_u32(reader);
+        let inlining_position_size = Reader::read_u32(reader);
+        let deopt_data_size = Reader::read_u32(reader);
         // TODO(mliedtke): trapping_instructions_data is the first part of the
-        // meta_data_ array. Ideally the sizes would be in the same order...
-        let trapping_instructions_size = Reader::Read(reader);
-        let effect_handlers_size = Reader::Read(reader);
-        let kind = Reader::Read(reader);
-        let tier = Reader::Read_ExecutionTier(reader);
-        if (*this).current_code_space_.size() < code_size as usize {
+        // meta_data array. Ideally the sizes would be in the same order...
+        let trapping_instructions_size = Reader::read_u32(reader);
+        let effect_handlers_size = Reader::read_u32(reader);
+        let kind = Reader::read_wasm_code_kind(reader);
+        let tier = Reader::read_execution_tier(reader);
+        if (*this).current_code_space.size() < code_size as usize {
             // Allocate the next code space. Don't allocate more than 90% of
             // {kMaxCodeSpaceSize}, to leave some space for jump tables.
             // Perform the division first to avoid overflow.
             let max_reservation =
-                RoundUp_64_u32((*v8_flags.p()).wasm_max_code_space_size_mb.to_u32().wrapping_mul(MB as u32) / 10 * 9)
+                round_up((*V8_FLAGS.p()).wasm_max_code_space_size_mb.to_u32().wrapping_mul(MB as u32) / 10 * 9)
                     as usize;
-            let code_space_size = max_reservation.min((*this).remaining_code_size_);
-            pair_Vector_u8_JumpTablesRef { first: (*this).current_code_space_, second: (*this).current_jump_tables_ } =
-                NativeModule::AllocateForDeserializedCode((*this).native_module_, code_space_size);
-            let _cmp = CmpLEImpl_u32_usize(code_size, (*this).current_code_space_.size());
-            rt::check!(_cmp, V8_Fatal, c"code_size <= current_code_space_.size()");
-            rt::check!((*this).current_jump_tables_.is_valid(), V8_Fatal, c"current_jump_tables_.is_valid()");
+            let code_space_size = max_reservation.min((*this).remaining_code_size);
+            PairU8Vector { first: (*this).current_code_space, second: (*this).current_jump_tables } =
+                NativeModule::allocate_for_deserialized_code((*this).native_module, code_space_size);
+            let _cmp = cmp_le_impl_usize_2(code_size, (*this).current_code_space.size());
+            rt::check!(_cmp, v8_fatal, c"code_size <= current_code_space_.size()");
+            check!((*this).current_jump_tables.is_valid(), c"current_jump_tables_.is_valid()");
         }
         let mut unit = DeserializationUnit::new();
         let _unit = rt::guard(&raw mut unit);
-        unit.src_code_buffer = Reader::ReadVector(reader, code_size as usize);
-        let reloc_info = Reader::ReadVector(reader, reloc_size as usize);
-        let source_pos = Reader::ReadVector(reader, source_position_size as usize);
-        let inlining_pos = Reader::ReadVector(reader, inlining_position_size as usize);
-        let deopt_data = Reader::ReadVector(reader, deopt_data_size as usize);
-        let trapping_instructions = Reader::ReadVector(reader, trapping_instructions_size as usize);
-        let raw_effect_handlers = Reader::ReadVector(reader, effect_handlers_size as usize);
-        rt::local!(effect_handlers, UniqueArray<u8>);
-        Self::TranslateEffectHandlersToCanonical(effect_handlers, this, raw_effect_handlers);
-        let _effect_handlers = rt::guard(effect_handlers);
-        let instructions = (*this).current_code_space_.SubVector(0, code_size as usize);
-        base_Vector_02473::<u8>::op_add_assign(&raw mut (*this).current_code_space_, code_size as usize);
-        (*this).remaining_code_size_ = (*this).remaining_code_size_.wrapping_sub(code_size as usize);
-        unique_ptr_WasmCode::op_assign_unique_ptr_WasmCode_ref(
+        unit.src_code_buffer = Reader::read_vector::<u8>(reader, code_size as usize);
+        let reloc_info = Reader::read_vector::<u8>(reader, reloc_size as usize);
+        let source_pos = Reader::read_vector::<u8>(reader, source_position_size as usize);
+        let inlining_pos = Reader::read_vector::<u8>(reader, inlining_position_size as usize);
+        let deopt_data = Reader::read_vector::<u8>(reader, deopt_data_size as usize);
+        let trapping_instructions = Reader::read_vector::<u8>(reader, trapping_instructions_size as usize);
+        let raw_effect_handlers = Reader::read_vector::<u8>(reader, effect_handlers_size as usize);
+        rt::object!(
+            UniqueArray<u8>,
+            effect_handlers = Self::translate_effect_handlers_to_canonical(this, raw_effect_handlers)
+        );
+        let instructions = (*this).current_code_space.sub_vector(0, code_size as usize);
+        Vector::<u8>::add_assign(&raw mut (*this).current_code_space, code_size as usize);
+        (*this).remaining_code_size = (*this).remaining_code_size.wrapping_sub(code_size as usize);
+        UniquePtrWasmCode::assign_move_unique_ptr_move(
             &raw mut unit.code,
-            &mut rt::scoped(NativeModule::AddDeserializedCode(
-                (*this).native_module_,
+            &mut rt::scoped(NativeModule::add_deserialized_code(
+                (*this).native_module,
                 fn_index,
                 instructions,
                 stack_slot_count,
@@ -2880,41 +3057,39 @@ impl NativeModuleDeserializer {
                 deopt_data,
                 kind,
                 tier,
-                base_Vector_d161b::<u8>::base_new_T_59_166bb(<UniqueArray<u8>>::base_as_span_const_05b4d(
-                    effect_handlers,
-                )),
+                ConstVector::<u8>::from_span_2(<UniqueArray<u8>>::as_span(effect_handlers)),
             ))
             .0,
         );
-        unit.jump_tables = (*this).current_jump_tables_;
+        unit.jump_tables = (*this).current_jump_tables;
         core::mem::forget(_unit);
         unit
     }
 
-    pub unsafe fn TranslateEffectHandlersToCanonical(
+    pub unsafe fn translate_effect_handlers_to_canonical(
         ret: *mut UniqueArray<u8>,
         this: *mut Self,
-        effect_handlers: base_Vector_d161b<u8>,
+        effect_handlers: ConstVector<u8>,
     ) {
-        local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_336_80e61(
+        translate_effect_handlers_table::<TranslateEffectHandlersToCanonicalClosure>(
             ret,
             effect_handlers,
-            NativeModuleDeserializer_TranslateEffectHandlersToCanonical_Lambda { this_: this },
+            TranslateEffectHandlersToCanonicalClosure { this_: this },
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct NativeModuleDeserializer_TranslateEffectHandlersToCanonical_Lambda {
+pub struct TranslateEffectHandlersToCanonicalClosure {
     pub this_: *mut NativeModuleDeserializer,
 }
 
-impl NativeModuleDeserializer_TranslateEffectHandlersToCanonical_Lambda {
+impl TranslateEffectHandlersToCanonicalClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, sig: u32) -> u32 {
         WasmModule::canonical_sig_id(
-            NativeModule::module((*(*this).this_).native_module_),
+            NativeModule::module((*(*this).this_).native_module),
             ModuleTypeIndex { base: TypeIndex { index: sig } },
         )
         .base
@@ -2922,53 +3097,58 @@ impl NativeModuleDeserializer_TranslateEffectHandlersToCanonical_Lambda {
     }
 }
 
+impl Call for TranslateEffectHandlersToCanonicalClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, sig: u32) -> u32 { TranslateEffectHandlersToCanonicalClosure::call(this, sig) }
+}
+
 impl NativeModuleDeserializer {
-    pub unsafe fn CopyAndRelocate(this: *mut Self, unit: *const DeserializationUnit) {
-        rt::local!(jit_allocation, WritableJitAllocation);
-        ThreadIsolation::RegisterJitAllocation(
-            jit_allocation,
-            WasmCode::instructions((*unit).code.op_arrow()).begin() as usize,
-            WasmCode::instructions((*unit).code.op_arrow()).size(),
-            thread_isolation_jit_allocation_type::kWasmCode,
-            false,
+    pub unsafe fn copy_and_relocate(this: *mut Self, unit: *const DeserializationUnit) {
+        rt::object!(
+            WritableJitAllocation,
+            jit_allocation = ThreadIsolation::register_jit_allocation(
+                WasmCode::instructions((*unit).code.arrow()).begin() as usize,
+                WasmCode::instructions((*unit).code.arrow()).size(),
+                JitAllocationType::WasmCode,
+                false
+            )
         );
-        let _jit_allocation = rt::guard(jit_allocation);
-        WritableJitAllocation::CopyCode(
+        WritableJitAllocation::copy_code(
             jit_allocation,
             0,
             (*unit).src_code_buffer.begin(),
             (*unit).src_code_buffer.size(),
         );
         // Relocate the code.
-        let kMask = RelocInfo::ModeMask(RelocInfo::WASM_CALL)
-            | RelocInfo::ModeMask(RelocInfo::WASM_STUB_CALL)
-            | RelocInfo::ModeMask(RelocInfo::WASM_CANONICAL_SIG_ID)
-            | RelocInfo::ModeMask(RelocInfo::WASM_CODE_POINTER_TABLE_ENTRY)
-            | RelocInfo::ModeMask(RelocInfo::WASM_CODE_POINTER)
-            | RelocInfo::ModeMask(RelocInfo::EXTERNAL_REFERENCE)
-            | RelocInfo::ModeMask(RelocInfo::INTERNAL_REFERENCE)
-            | RelocInfo::ModeMask(RelocInfo::INTERNAL_REFERENCE_ENCODED);
+        let mask = RelocInfo::mode_mask(RelocInfoMode::WASM_CALL)
+            | RelocInfo::mode_mask(RelocInfoMode::WASM_STUB_CALL)
+            | RelocInfo::mode_mask(RelocInfoMode::WASM_CANONICAL_SIG_ID)
+            | RelocInfo::mode_mask(RelocInfoMode::WASM_CODE_POINTER_TABLE_ENTRY)
+            | RelocInfo::mode_mask(RelocInfoMode::WASM_CODE_POINTER)
+            | RelocInfo::mode_mask(RelocInfoMode::EXTERNAL_REFERENCE)
+            | RelocInfo::mode_mask(RelocInfoMode::INTERNAL_REFERENCE)
+            | RelocInfo::mode_mask(RelocInfoMode::INTERNAL_REFERENCE_ENCODED);
         {
-            rt::local!(iter, WritableRelocIterator);
-            WritableRelocIterator::ctor_Vector_u8(
-                iter,
-                jit_allocation,
-                WasmCode::instructions((*unit).code.op_arrow()),
-                WasmCode::reloc_info((*unit).code.op_arrow()),
-                WasmCode::constant_pool((*unit).code.op_arrow()),
-                kMask,
+            rt::local!(
+                iter = WritableRelocIterator::construct_with_instructions(
+                    jit_allocation,
+                    WasmCode::instructions((*unit).code.arrow()),
+                    WasmCode::reloc_info((*unit).code.arrow()),
+                    WasmCode::constant_pool((*unit).code.arrow()),
+                    mask
+                )
             );
             while !RelocIteratorBase::<WritableRelocInfo>::done(iter as *const RelocIteratorBase<WritableRelocInfo>) {
                 let mode = RelocInfo::rmode(RelocIteratorBase::<WritableRelocInfo>::rinfo(
                     iter as *mut RelocIteratorBase<WritableRelocInfo>,
                 ) as *const RelocInfo);
                 match mode {
-                    RelocInfo::WASM_CALL => {
-                        let tag = GetWasmCalleeTag(RelocIteratorBase::<WritableRelocInfo>::rinfo(
+                    RelocInfoMode::WASM_CALL => {
+                        let tag = get_wasm_callee_tag(RelocIteratorBase::<WritableRelocInfo>::rinfo(
                             iter as *mut RelocIteratorBase<WritableRelocInfo>,
                         ) as *mut RelocInfo);
-                        let target = NativeModule::GetNearCallTargetForFunction(
-                            (*this).native_module_,
+                        let target = NativeModule::get_near_call_target_for_function(
+                            (*this).native_module,
                             tag,
                             &raw const (*unit).jump_tables,
                         );
@@ -2979,12 +3159,12 @@ impl NativeModuleDeserializer {
                             target,
                         );
                     }
-                    RelocInfo::WASM_STUB_CALL => {
-                        let tag = GetWasmCalleeTag(RelocIteratorBase::<WritableRelocInfo>::rinfo(
+                    RelocInfoMode::WASM_STUB_CALL => {
+                        let tag = get_wasm_callee_tag(RelocIteratorBase::<WritableRelocInfo>::rinfo(
                             iter as *mut RelocIteratorBase<WritableRelocInfo>,
                         ) as *mut RelocInfo);
-                        let target = NativeModule::GetJumpTableEntryForBuiltin(
-                            (*this).native_module_,
+                        let target = NativeModule::get_jump_table_entry_for_builtin(
+                            (*this).native_module,
                             tag as Builtin,
                             &raw const (*unit).jump_tables,
                         );
@@ -2995,7 +3175,7 @@ impl NativeModuleDeserializer {
                             target,
                         );
                     }
-                    RelocInfo::WASM_CANONICAL_SIG_ID => {
+                    RelocInfoMode::WASM_CANONICAL_SIG_ID => {
                         // This is intentional: in serialized code, we patched embedded
                         // canonical signature IDs with their module-specific equivalents,
                         // so although the accessor is called "wasm_canonical_sig_id()", what
@@ -3010,7 +3190,7 @@ impl NativeModuleDeserializer {
                             },
                         };
                         let canonical_sig_id = WasmModule::canonical_sig_id(
-                            NativeModule::module((*this).native_module_),
+                            NativeModule::module((*this).native_module),
                             module_local_sig_id,
                         );
                         WritableRelocInfo::set_wasm_canonical_sig_id(
@@ -3020,25 +3200,25 @@ impl NativeModuleDeserializer {
                             canonical_sig_id.base.index,
                         );
                     }
-                    RelocInfo::WASM_CODE_POINTER_TABLE_ENTRY => {
+                    RelocInfoMode::WASM_CODE_POINTER_TABLE_ENTRY => {
                         let function_index =
                             RelocInfo::wasm_code_pointer_table_entry(RelocIteratorBase::<WritableRelocInfo>::rinfo(
                                 iter as *mut RelocIteratorBase<WritableRelocInfo>,
                             ) as *const RelocInfo)
                             .value() as usize;
-                        let target = NativeModule::GetCodePointerHandle(
-                            (*this).native_module_,
-                            checked_cast_u32_CheckOnFailure_usize(function_index) as i32,
+                        let target = NativeModule::get_code_pointer_handle(
+                            (*this).native_module,
+                            checked_cast_u32_usize(function_index) as i32,
                         );
                         WritableRelocInfo::set_wasm_code_pointer_table_entry(
                             RelocIteratorBase::<WritableRelocInfo>::rinfo(
                                 iter as *mut RelocIteratorBase<WritableRelocInfo>,
                             ),
                             target,
-                            SKIP_ICACHE_FLUSH,
+                            ICacheFlushMode::SKIP_ICACHE_FLUSH,
                         );
                     }
-                    RelocInfo::WASM_CODE_POINTER => {
+                    RelocInfoMode::WASM_CODE_POINTER => {
                         WritableRelocInfo::set_wasm_code_pointer(
                             RelocIteratorBase::<WritableRelocInfo>::rinfo(
                                 iter as *mut RelocIteratorBase<WritableRelocInfo>,
@@ -3046,276 +3226,218 @@ impl NativeModuleDeserializer {
                             (*unit).code.get() as usize,
                         );
                     }
-                    RelocInfo::EXTERNAL_REFERENCE => {
-                        let tag = GetWasmCalleeTag(RelocIteratorBase::<WritableRelocInfo>::rinfo(
+                    RelocInfoMode::EXTERNAL_REFERENCE => {
+                        let tag = get_wasm_callee_tag(RelocIteratorBase::<WritableRelocInfo>::rinfo(
                             iter as *mut RelocIteratorBase<WritableRelocInfo>,
                         ) as *mut RelocInfo);
-                        let address = ExternalReferenceList::address_from_tag(ExternalReferenceList::Get(), tag);
+                        let address = ExternalReferenceList::address_from_tag(ExternalReferenceList::get(), tag);
                         WritableRelocInfo::set_target_external_reference(
                             RelocIteratorBase::<WritableRelocInfo>::rinfo(
                                 iter as *mut RelocIteratorBase<WritableRelocInfo>,
                             ),
                             address,
-                            SKIP_ICACHE_FLUSH,
+                            ICacheFlushMode::SKIP_ICACHE_FLUSH,
                         );
                     }
-                    RelocInfo::INTERNAL_REFERENCE | RelocInfo::INTERNAL_REFERENCE_ENCODED => {
+                    RelocInfoMode::INTERNAL_REFERENCE | RelocInfoMode::INTERNAL_REFERENCE_ENCODED => {
                         let offset =
                             RelocInfo::target_internal_reference(RelocIteratorBase::<WritableRelocInfo>::rinfo(
                                 iter as *mut RelocIteratorBase<WritableRelocInfo>,
                             ) as *mut RelocInfo);
-                        let target = WasmCode::instruction_start((*unit).code.op_arrow()).wrapping_add(offset);
+                        let target = WasmCode::instruction_start((*unit).code.arrow()).wrapping_add(offset);
                         Assembler::deserialization_set_target_internal_reference_at(
                             RelocInfo::pc(RelocIteratorBase::<WritableRelocInfo>::rinfo(
                                 iter as *mut RelocIteratorBase<WritableRelocInfo>,
                             ) as *const RelocInfo),
                             target,
                             jit_allocation,
-                            mode,
                         );
                     }
                     _ => {
-                        rt::fatal!(V8_Fatal, c"unreachable code");
+                        unreachable!();
                     }
                 }
-                RelocIteratorBase::<WritableRelocInfo>::internal_next_5a58e(
-                    iter as *mut RelocIteratorBase<WritableRelocInfo>,
-                );
+                RelocIteratorBase::<WritableRelocInfo>::next(iter as *mut RelocIteratorBase<WritableRelocInfo>);
             }
         }
         // Finally, flush the icache for that code.
-        FlushInstructionCache_void_ptr(
-            WasmCode::instructions((*unit).code.op_arrow()).begin() as *mut rt::c_void,
-            WasmCode::instructions((*unit).code.op_arrow()).size(),
+        flush_instruction_cache_void(
+            WasmCode::instructions((*unit).code.arrow()).begin() as *mut rt::c_void,
+            WasmCode::instructions((*unit).code.arrow()).size(),
         );
     }
 
-    pub unsafe fn ReadTieringBudget(this: *mut Self, reader: *mut Reader) {
+    pub unsafe fn read_tiering_budget(this: *mut Self, reader: *mut Reader) {
         let size_of_tiering_budget =
-            (*NativeModule::module((*this).native_module_)).num_declared_functions as usize * size_of::<u32>();
+            (*NativeModule::module((*this).native_module)).num_declared_functions as usize * size_of::<u32>();
         if size_of_tiering_budget > Reader::current_size(reader) {
             return;
         }
-        let serialized_budget = Reader::ReadVector(reader, size_of_tiering_budget);
+        let serialized_budget = Reader::read_vector::<u8>(reader, size_of_tiering_budget);
         rt::memcpy(
-            NativeModule::tiering_budget_array((*this).native_module_) as *mut rt::c_void,
+            NativeModule::tiering_budget_array((*this).native_module) as *mut rt::c_void,
             serialized_budget.begin() as *const rt::c_void,
             size_of_tiering_budget,
         );
     }
 
-    pub unsafe fn Publish(this: *mut Self, batch: *mut vector_DeserializationUnit) {
-        let mut codes = vector_UnpublishedWasmCode::new();
-        let _codes = rt::guard(&raw mut codes);
-        vector_UnpublishedWasmCode::__Cr_reserve_usize_790d2(&raw mut codes, vector_DeserializationUnit::size(batch));
-        for unit in rt::each(vector_DeserializationUnit::begin(batch).__i_, vector_DeserializationUnit::end(batch).__i_)
-        {
+    pub unsafe fn publish(this: *mut Self, batch: *mut VectorDeserializationUnit) {
+        rt::scoped!(VectorUnpublishedWasmCode, codes = VectorUnpublishedWasmCode::new());
+        VectorUnpublishedWasmCode::reserve_5(&raw mut codes, VectorDeserializationUnit::size(batch));
+        for unit in rt::each(VectorDeserializationUnit::begin(batch).__i, VectorDeserializationUnit::end(batch).__i) {
             // We serialized the code assumptions for well-known imports (see
-            // {WasmSerializer::import_statuses_}, so when publishing the deserialized
+            // {WasmSerializer::import_statuses}, so when publishing the deserialized
             // code here we do not need to pass any assumptions.
-            vector_UnpublishedWasmCode::emplace_back_UnpublishedWasmCode(
+            VectorUnpublishedWasmCode::emplace_back_move_2(
                 &raw mut codes,
                 &mut rt::scoped(UnpublishedWasmCode {
-                    code: unique_ptr_WasmCode::new(&raw mut (*unit).code),
-                    assumptions: unique_ptr_AssumptionsJournal::new_165(*UnpublishedWasmCode_kNoAssumptions.p()),
+                    code: UniquePtrWasmCode::new_move(&raw mut (*unit).code),
+                    assumptions: UniquePtrAssumptionsJournal::with_p(*NO_ASSUMPTIONS.p()),
                     for_deopt: false,
                 })
                 .0,
             );
         }
-        rt::local!(published_codes, vector_WasmCode_ptr);
-        NativeModule::PublishCode_Vector_UnpublishedWasmCode(
-            published_codes,
-            (*this).native_module_,
-            base_VectorOf_T_256_c0fd9::<UnpublishedWasmCode>(&raw mut codes),
+        rt::object!(
+            VectorWasmCodePtrAllocator,
+            published_codes = NativeModule::publish_code_vector(
+                (*this).native_module,
+                vector_of::<VectorUnpublishedWasmCode, UnpublishedWasmCode>(&raw mut codes)
+            )
         );
-        let _published_codes = rt::guard(published_codes);
-        for wasm_code in
-            rt::values(vector_WasmCode_ptr::begin(published_codes).__i_, vector_WasmCode_ptr::end(published_codes).__i_)
-        {
-            WasmCode::MaybePrint(wasm_code);
-            WasmCode::Validate(wasm_code);
+        for wasm_code in rt::values(
+            VectorWasmCodePtrAllocator::begin(published_codes).__i,
+            VectorWasmCodePtrAllocator::end(published_codes).__i,
+        ) {
+            WasmCode::maybe_print(wasm_code);
+            WasmCode::validate(wasm_code);
         }
     }
 }
 
-pub unsafe fn HeaderMatches(
-    data: base_Vector_d161b<u8>,
+pub unsafe fn header_matches(
+    data: ConstVector<u8>,
     enabled_features: WasmEnabledFeatures,
     compile_imports: *const CompileTimeImports,
 ) -> bool {
-    let header_size = MeasureHeader(compile_imports);
+    let header_size = measure_header(compile_imports);
     if data.size() < header_size {
         return false;
     }
-    rt::local!(current_header, base_SmallVector_fb147<u8, 32>);
-    <base_SmallVector_fb147<u8, 32>>::ctor_usize_allocator_u8_ref::<{ base_kInlineSize_ac348 }>(
-        current_header,
-        header_size,
-        rt::zeroed!(allocator<u8>),
-    );
-    let _current_header = rt::guard(current_header);
-    let mut writer = Writer::new(base_VectorOf_T_256_5c07f::<u8, 32>(current_header));
-    WriteHeader(&raw mut writer, enabled_features, compile_imports);
-    base_VectorOf_T_256_5c07f::<u8, 32>(current_header).op_eq_206(data.SubVector(0, header_size))
+    rt::object!(SmallVector<u8, 32>, current_header = <SmallVector<u8, 32>>::construct_with_size::<{ INLINE_SIZE_32 }>(header_size, rt::zeroed!(allocator<u8>)));
+    let mut writer = Writer::new(vector_of::<SmallVector<u8, 32>, u8>(current_header));
+    write_header(&raw mut writer, enabled_features, compile_imports);
+    vector_of::<SmallVector<u8, 32>, u8>(current_header).eq_2(data.sub_vector(0, header_size))
 }
 
-pub unsafe fn DeserializeNativeModule(
+pub unsafe fn deserialize_native_module(
     isolate: *mut Isolate,
     enabled_features: WasmEnabledFeatures,
-    data: base_Vector_d161b<u8>,
+    data: ConstVector<u8>,
     wire_bytes_vec: *mut UniqueArray<u8, *const u8>,
     compile_imports: *const CompileTimeImports,
-    source_url: basic_string_view<i8, char_traits_i8>,
+    source_url: basic_string_view<i8, CharTraitsI8>,
 ) -> MaybeDirectHandle<WasmModuleObject> {
-    if !IsWasmCodegenAllowed(
-        isolate,
-        DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate)),
-    ) {
-        return MaybeDirectHandle::<WasmModuleObject>::new();
+    if !is_wasm_codegen_allowed(isolate, DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate))) {
+        return MaybeDirectHandle::new();
     }
-    if !HeaderMatches(data, enabled_features, compile_imports) {
-        return MaybeDirectHandle::<WasmModuleObject>::new();
+    if !header_matches(data, enabled_features, compile_imports) {
+        return MaybeDirectHandle::new();
     }
     let mut detected_features = WasmDetectedFeatures::new();
-    rt::local!(decode_result, Result_<shared_ptr<WasmModule>>);
-    DecodeWasmModule_Isolate_ptr(
-        decode_result,
-        isolate,
-        enabled_features,
-        base_Vector_d161b::<u8>::base_new_T_59_857cb(UniqueArray::<u8, *const u8>::base_as_span_const_38485(
-            wire_bytes_vec,
-        )),
-        false,
-        decoding_method::kDeserialize,
-        &raw mut detected_features,
+    rt::object!(
+        Result<shared_ptr<WasmModule>>,
+        decode_result = decode_wasm_module_isolate(
+            isolate,
+            enabled_features,
+            ConstVector::<u8>::from_span(UniqueArray::<u8, *const u8>::as_span(wire_bytes_vec)),
+            false,
+            DecodingMethod::Deserialize,
+            &raw mut detected_features
+        )
     );
-    let _decode_result = rt::guard(decode_result);
     // The wire bytes were previously considered valid for the same enabled
     // features (checked above).
-    rt::check!(!Result_::<shared_ptr<WasmModule>>::failed(decode_result), V8_Fatal, c"!decode_result.failed()");
-    let mut module =
-        <shared_ptr<WasmModule>>::__Cr_new_T_8c1f9(Result_::<shared_ptr<WasmModule>>::value(decode_result));
-    let _module = rt::guard(&raw mut module);
-    rt::check!(
-        !__Cr_op_eq_T_mutrtcvoid_1005_5d793::<WasmModule>(module, std::ptr::null_mut::<rt::c_void>()),
-        V8_Fatal,
-        c"(module) != nullptr"
+    check!(!Result::<shared_ptr<WasmModule>>::failed(decode_result), c"!decode_result.failed()");
+    rt::scoped!(
+        shared_ptr<WasmModule>,
+        module = <shared_ptr<WasmModule>>::new_move(Result::<shared_ptr<WasmModule>>::value_mut(decode_result))
     );
-    let wasm_engine = GetWasmEngine();
-    let mut shared_native_module = WasmEngine::MaybeGetNativeModule(
-        wasm_engine,
-        base_Vector_d161b::<u8>::base_new_T_59_857cb(UniqueArray::<u8, *const u8>::base_as_span_const_38485(
-            wire_bytes_vec,
-        )),
-        enabled_features,
-        compile_imports,
+    rt::check!(!eq_x::<WasmModule>(module, std::ptr::null_mut::<rt::c_void>()), v8_fatal, c"(module) != nullptr");
+    let wasm_engine = get_wasm_engine();
+    rt::scoped!(
+        shared_ptr<NativeModule>,
+        shared_native_module = WasmEngine::maybe_get_native_module(
+            wasm_engine,
+            ConstVector::<u8>::from_span(UniqueArray::<u8, *const u8>::as_span(wire_bytes_vec)),
+            enabled_features,
+            compile_imports
+        )
     );
-    let _shared_native_module = rt::guard(&raw mut shared_native_module);
-    if shared_native_module.__Cr_to_bool_const_8afed() {
+    if shared_native_module.to_bool() {
         // For consistency, take ownership of the passed `wire_bytes_vec` also when
         // taking a module from cache.
-        &mut rt::scoped(UniqueArray::<u8, *const u8>::base_ReleaseData_714b8(wire_bytes_vec)).0
-            as *mut unique_ptr_const_u8_array;
-        WasmEngine::UseNativeModuleInIsolate(wasm_engine, shared_native_module.get(), isolate);
+        &mut rt::scoped(UniqueArray::<u8, *const u8>::release_data(wire_bytes_vec)).0 as *mut UniquePtrU8ArrayConst;
+        WasmEngine::use_native_module_in_isolate(wasm_engine, shared_native_module.get(), isolate);
     } else {
-        let code_size_estimate = WasmCodeManager::EstimateNativeModuleCodeSize(module.get());
+        let code_size_estimate = WasmCodeManager::estimate_native_module_code_size(module.get());
         {
-            rt::temp!(t_1, CompileTimeImports);
+            rt::temp!(t, CompileTimeImports);
             rt::temp!(t_2, shared_ptr<NativeModule>);
-            *t_2.p() = WasmEngine::NewNativeModule(
+            *t_2.p() = WasmEngine::new_native_module(
                 wasm_engine,
                 isolate,
                 enabled_features,
                 detected_features,
                 {
-                    CompileTimeImports::wasm_ctor_CompileTimeImports_ref_a7bfb(t_1.p(), compile_imports);
-                    t_1.live()
+                    CompileTimeImports::construct_copy(t.p(), compile_imports);
+                    t.live()
                 },
-                shared_ptr::<WasmModule, *const WasmModule>::__Cr_new_T_418_96f2b(&raw mut module),
+                shared_ptr::<WasmModule, *const WasmModule>::from_shared_ptr_move(&raw mut module),
                 code_size_estimate,
             );
-            <shared_ptr<NativeModule>>::__Cr_op_assign_T_9eac1(&raw mut shared_native_module, t_2.live());
+            <shared_ptr<NativeModule>>::assign_move(&raw mut shared_native_module, t_2.live());
         }
         // We have to assign a compilation ID here, as it is required for a
         // potential re-compilation, e.g. triggered by
-        // {EnterDebuggingForIsolate}. The value is -2 so that it is different
+        // {enter_debugging_for_isolate}. The value is -2 so that it is different
         // than the compilation ID of actual compilations, and also different than
         // the sentinel value of the CompilationState.
-        CompilationState::set_compilation_id(NativeModule::compilation_state(shared_native_module.op_arrow()), -2);
+        CompilationState::set_compilation_id(NativeModule::compilation_state(shared_native_module.arrow()), -2);
         {
-            rt::temp!(t_3, UniqueArray<u8, *const u8>);
-            NativeModule::SetWireBytes(shared_native_module.op_arrow(), {
-                UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_3.p(), wire_bytes_vec);
-                t_3.live()
+            rt::temp!(t, UniqueArray<u8, *const u8>);
+            NativeModule::set_wire_bytes(shared_native_module.arrow(), {
+                UniqueArray::<u8, *const u8>::construct(t.p(), wire_bytes_vec);
+                t.live()
             });
         }
-        rt::local!(deserializer, NativeModuleDeserializer);
-        NativeModuleDeserializer::ctor(deserializer, shared_native_module.get());
-        let _deserializer = rt::guard(deserializer);
-        let mut reader = Reader::new(data.op_add(MeasureHeader(compile_imports)));
-        NativeModuleDeserializer::Read(deserializer, &raw mut reader);
-        CompilationState::InitializeAfterDeserialization(
-            NativeModule::compilation_state(shared_native_module.op_arrow()),
+        rt::object!(deserializer = NativeModuleDeserializer::construct(shared_native_module.get()));
+        let mut reader = Reader::new(data.add(measure_header(compile_imports)));
+        NativeModuleDeserializer::read(deserializer, &raw mut reader);
+        CompilationState::initialize_after_deserialization(
+            NativeModule::compilation_state(shared_native_module.arrow()),
             NativeModuleDeserializer::lazy_functions(deserializer),
             NativeModuleDeserializer::eager_functions(deserializer),
         );
         // error
-        &mut rt::scoped(WasmEngine::UpdateNativeModuleCache(
+        &mut rt::scoped(WasmEngine::update_native_module_cache(
             wasm_engine,
             false,
-            <shared_ptr<NativeModule>>::__Cr_new_T_d58d3(shared_native_module),
+            <shared_ptr<NativeModule>>::new_copy(shared_native_module),
             isolate,
         ))
         .0 as *mut shared_ptr<NativeModule>;
         // Now publish the full set of detected features (read during
-        // deserialization, so potentially more than from DecodeWasmModule above).
+        // deserialization, so potentially more than from decode_wasm_module above).
         detected_features =
-            CompilationState::detected_features(NativeModule::compilation_state(shared_native_module.op_arrow()));
-        PublishDetectedFeatures(detected_features, isolate, true);
+            CompilationState::detected_features(NativeModule::compilation_state(shared_native_module.arrow()));
+        publish_detected_features(detected_features, isolate, true);
     }
-    let script = WasmEngine::GetOrCreateScript(wasm_engine, isolate, &raw const shared_native_module, source_url);
-    let module_object = WasmModuleObject::New(isolate, script, MaybeDirectHandle::<Map>::new());
+    let script = WasmEngine::get_or_create_script(wasm_engine, isolate, &raw const shared_native_module, source_url);
+    let module_object = WasmModuleObject::make(isolate, script, MaybeDirectHandle::<Map>::new());
     // Finish the Wasm script now and make it public to the debugger.
-    Debug::OnAfterCompile(Isolate::debug(isolate), script);
+    Debug::on_after_compile(Isolate::debug(isolate), script);
     // Log the code within the generated module for profiling.
-    NativeModule::LogWasmCodes(shared_native_module.op_arrow(), isolate, script);
-    MaybeDirectHandle::<WasmModuleObject>::new_T_259::<WasmModuleObject>(module_object)
-}
-
-/// Support for serializing WebAssembly {NativeModule} objects. This class takes
-/// a snapshot of the module state at instantiation, and other code that modifies
-/// the module after that won't affect the serialized result.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmSerializer {
-    pub native_module_: *mut NativeModule,
-    /// The {WasmCodeRefScope} keeps the pointers in {code_table_} alive.
-    pub code_ref_scope_: WasmCodeRefScope,
-    pub code_table_: vector_WasmCode_ptr,
-    pub import_statuses_: vector_JsType,
-}
-
-impl rt::Destroy for WasmSerializer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut WasmSerializer) { WasmSerializer::dtor(this) }
-}
-
-impl WasmSerializer {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_JsType::__Cr_dtor_6810b(&raw mut (*this).import_statuses_);
-        vector_WasmCode_ptr::__Cr_dtor_6810b(&raw mut (*this).code_table_);
-        WasmCodeRefScope::dtor(&raw mut (*this).code_ref_scope_);
-    }
-
-    /// The data header consists of (see {WriteHeader}):
-    /// [0] magic number (uint32_t)
-    /// [1] version hash (uint32_t)
-    /// [2] supported CPU features (uint32_t)
-    /// [3] flag hash (uint32_t)
-    /// [4] enabled features (via flags and OT), with the trap handler state in the
-    ///     most significant bit (uint32_t)
-    /// [5] compile time imports (variable size)
-    pub const kVersionHashOffset: usize = kUInt32Size as usize;
+    NativeModule::log_wasm_codes(shared_native_module.arrow(), isolate, script);
+    MaybeDirectHandle::from_direct_handle(module_object)
 }

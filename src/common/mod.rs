@@ -1,6 +1,5 @@
 #[cfg(feature = "v8")]
 pub mod assert_scope;
-#[cfg(feature = "v8")]
 pub mod code_memory_access;
 pub mod globals;
 #[cfg(feature = "v8")]

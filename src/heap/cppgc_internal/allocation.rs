@@ -4,31 +4,31 @@
 //
 // From src/heap/cppgc-internal/allocation.cc
 
-use crate::include::cppgc::allocation::{MakeGarbageCollectedTraitInternal, MakeGarbageCollectedTraitInternal_MixinTag};
+use crate::include::cppgc::allocation::{MakeGarbageCollectedTraitInternal, MixinTag};
 use crate::include::cppgc::custom_space::CustomSpaceIndex;
-use crate::lib::__new::align_val_t::align_val_t;
-use crate::src::heap::cppgc_internal::object_allocator::{AllocationHandle, ObjectAllocator};
+use crate::lib::new::align_val_t;
+use crate::src::heap::cppgc_internal::object_allocator::{AllocationHandle, MayContainMixins, ObjectAllocator};
 
 impl MakeGarbageCollectedTraitInternal {
     /// Using CPPGC_FORCE_ALWAYS_INLINE to guide LTO for inlining the allocation
     /// fast path.
     /// static
     #[inline(always)]
-    pub unsafe fn Allocate(handle: *mut AllocationHandle, size: usize, index: u16) -> *mut rt::c_void {
-        ObjectAllocator::AllocateObject_0(handle as *mut ObjectAllocator, size, index)
+    pub unsafe fn allocate(handle: *mut AllocationHandle, size: usize, index: u16) -> *mut rt::c_void {
+        ObjectAllocator::allocate_object::<{ MayContainMixins::No as i32 }>(handle as *mut ObjectAllocator, size, index)
     }
 
     /// Using CPPGC_FORCE_ALWAYS_INLINE to guide LTO for inlining the allocation
     /// fast path.
     /// static
     #[inline(always)]
-    pub unsafe fn Allocate_AllocationHandle_ref_usize_align_val_t_u16(
+    pub unsafe fn allocate_align_val_t(
         handle: *mut AllocationHandle,
         size: usize,
         alignment: align_val_t,
         index: u16,
     ) -> *mut rt::c_void {
-        ObjectAllocator::AllocateObject_0_usize_align_val_t_u16_151(
+        ObjectAllocator::allocate_object_align_val_t::<{ MayContainMixins::No as i32 }>(
             handle as *mut ObjectAllocator,
             size,
             alignment,
@@ -40,27 +40,32 @@ impl MakeGarbageCollectedTraitInternal {
     /// fast path.
     /// static
     #[inline(always)]
-    pub unsafe fn internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_8fd2a(
+    pub unsafe fn allocate_with_space_index(
         handle: *mut AllocationHandle,
         size: usize,
         index: u16,
         space_index: CustomSpaceIndex,
     ) -> *mut rt::c_void {
-        ObjectAllocator::AllocateObject_0_CustomSpaceIndex(handle as *mut ObjectAllocator, size, index, space_index)
+        ObjectAllocator::allocate_object_with_space_index::<{ MayContainMixins::No as i32 }>(
+            handle as *mut ObjectAllocator,
+            size,
+            index,
+            space_index,
+        )
     }
 
     /// Using CPPGC_FORCE_ALWAYS_INLINE to guide LTO for inlining the allocation
     /// fast path.
     /// static
     #[inline(always)]
-    pub unsafe fn internal_Allocate_AllocationHandle_ref_usize_align_val_t_u16_Cust_37462(
+    pub unsafe fn allocate_align_val_t_with_space_index(
         handle: *mut AllocationHandle,
         size: usize,
         alignment: align_val_t,
         index: u16,
         space_index: CustomSpaceIndex,
     ) -> *mut rt::c_void {
-        ObjectAllocator::AllocateObject_0_usize_align_val_t_u16_CustomSpaceIndex_193(
+        ObjectAllocator::allocate_object_align_val_t_with_space_index::<{ MayContainMixins::No as i32 }>(
             handle as *mut ObjectAllocator,
             size,
             alignment,
@@ -70,27 +75,31 @@ impl MakeGarbageCollectedTraitInternal {
     }
 
     #[inline(always)]
-    pub unsafe fn Allocate_MixinTag(
+    pub unsafe fn allocate_with_mixin_tag(
         handle: *mut AllocationHandle,
         size: usize,
         index: u16,
-        p4: MakeGarbageCollectedTraitInternal_MixinTag,
+        p4: MixinTag,
     ) -> *mut rt::c_void {
-        ObjectAllocator::AllocateObject_1(handle as *mut ObjectAllocator, size, index)
+        ObjectAllocator::allocate_object::<{ MayContainMixins::Yes as i32 }>(
+            handle as *mut ObjectAllocator,
+            size,
+            index,
+        )
     }
 
     /// Using CPPGC_FORCE_ALWAYS_INLINE to guide LTO for inlining the allocation
     /// fast path.
     /// static
     #[inline(always)]
-    pub unsafe fn Allocate_AllocationHandle_ref_usize_align_val_t_u16_Mixi(
+    pub unsafe fn allocate_align_val_t_with_mixin_tag(
         handle: *mut AllocationHandle,
         size: usize,
         alignment: align_val_t,
         index: u16,
-        p5: MakeGarbageCollectedTraitInternal_MixinTag,
+        p5: MixinTag,
     ) -> *mut rt::c_void {
-        ObjectAllocator::AllocateObject_1_usize_align_val_t_u16_151(
+        ObjectAllocator::allocate_object_align_val_t::<{ MayContainMixins::Yes as i32 }>(
             handle as *mut ObjectAllocator,
             size,
             alignment,
@@ -102,29 +111,34 @@ impl MakeGarbageCollectedTraitInternal {
     /// fast path.
     /// static
     #[inline(always)]
-    pub unsafe fn internal_Allocate_AllocationHandle_ref_usize_u16_CustomSpaceIndex_f9cff(
+    pub unsafe fn allocate_with_space_index_and_mixin_tag(
         handle: *mut AllocationHandle,
         size: usize,
         index: u16,
         space_index: CustomSpaceIndex,
-        p5: MakeGarbageCollectedTraitInternal_MixinTag,
+        p5: MixinTag,
     ) -> *mut rt::c_void {
-        ObjectAllocator::AllocateObject_1_CustomSpaceIndex(handle as *mut ObjectAllocator, size, index, space_index)
+        ObjectAllocator::allocate_object_with_space_index::<{ MayContainMixins::Yes as i32 }>(
+            handle as *mut ObjectAllocator,
+            size,
+            index,
+            space_index,
+        )
     }
 
     /// Using CPPGC_FORCE_ALWAYS_INLINE to guide LTO for inlining the allocation
     /// fast path.
     /// static
     #[inline(always)]
-    pub unsafe fn internal_Allocate_AllocationHandle_ref_usize_align_val_t_u16_Cust_d3e39(
+    pub unsafe fn allocate_align_val_t_with_space_index_and_mixin_tag(
         handle: *mut AllocationHandle,
         size: usize,
         alignment: align_val_t,
         index: u16,
         space_index: CustomSpaceIndex,
-        p6: MakeGarbageCollectedTraitInternal_MixinTag,
+        p6: MixinTag,
     ) -> *mut rt::c_void {
-        ObjectAllocator::AllocateObject_1_usize_align_val_t_u16_CustomSpaceIndex_193(
+        ObjectAllocator::allocate_object_align_val_t_with_space_index::<{ MayContainMixins::Yes as i32 }>(
             handle as *mut ObjectAllocator,
             size,
             alignment,

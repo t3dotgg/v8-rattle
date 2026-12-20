@@ -1,7 +1,7 @@
-pub mod __mbstate_t;
-pub mod __sigset_t;
-pub mod __sigval_t;
+pub mod mbstate_t;
 pub mod siginfo_t;
+pub mod sigset_t;
+pub mod sigval_t;
 pub mod stack_t;
 pub mod struct_FILE;
 pub mod struct_rusage;

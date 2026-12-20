@@ -66,26 +66,24 @@ pub struct __pthread_cond_s {
 
 impl __pthread_cond_s {
     #[inline(always)]
-    pub unsafe fn __wseq32(&self) -> *mut __pthread_cond_s_Union_Struct_97 {
-        &raw const self.__wseq as *mut __pthread_cond_s_Union_Struct_97
-    }
+    pub unsafe fn __wseq32(&self) -> *mut PthreadCondSStruct { &raw const self.__wseq as *mut PthreadCondSStruct }
 
     #[inline(always)]
-    pub unsafe fn __g1_start32(&self) -> *mut __pthread_cond_s_Union_Struct_106 {
-        &raw const self.__g1_start as *mut __pthread_cond_s_Union_Struct_106
+    pub unsafe fn __g1_start32(&self) -> *mut PthreadCondSStruct_2 {
+        &raw const self.__g1_start as *mut PthreadCondSStruct_2
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __pthread_cond_s_Union_Struct_97 {
+pub struct PthreadCondSStruct {
     pub __low: u32,
     pub __high: u32,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __pthread_cond_s_Union_Struct_106 {
+pub struct PthreadCondSStruct_2 {
     pub __low: u32,
     pub __high: u32,
 }

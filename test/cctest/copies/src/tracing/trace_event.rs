@@ -4,11 +4,11 @@
 //
 // From src/tracing/trace-event.h
 
-use crate::src::tracing::trace_event::{AddTraceEventImpl, AddTraceEventWithTimestampImpl, SetTraceValue_i8_ptr};
-use crate::test_::shared::copies::src::tracing::trace_event::SetTraceValue_i32;
+use crate::src::tracing::trace_event::{add_trace_event_impl, add_trace_event_with_timestamp_impl, set_trace_value_str};
+use crate::test_::shared::copies::src::tracing::trace_event::set_trace_value;
 
 #[inline(always)]
-pub unsafe fn AddTraceEvent_i8_array_ref(
+pub unsafe fn add_trace_event(
     phase: i8,
     category_group_enabled: *const u8,
     name: *const i8,
@@ -22,8 +22,8 @@ pub unsafe fn AddTraceEvent_i8_array_ref(
     let num_args: i32 = 1;
     let mut arg_type: u8 = 0;
     let mut arg_value: usize = 0;
-    SetTraceValue_i8_ptr(arg1_val as *const i8, &raw mut arg_type, &raw mut arg_value);
-    AddTraceEventImpl(
+    set_trace_value_str(arg1_val as *const i8, &raw mut arg_type, &raw mut arg_value);
+    add_trace_event_impl(
         phase,
         category_group_enabled,
         name,
@@ -39,7 +39,7 @@ pub unsafe fn AddTraceEvent_i8_array_ref(
 }
 
 #[inline(always)]
-pub unsafe fn AddTraceEvent_i8_array_ref_i32(
+pub unsafe fn add_trace_event_arg1_val_i8(
     phase: i8,
     category_group_enabled: *const u8,
     name: *const i8,
@@ -56,9 +56,9 @@ pub unsafe fn AddTraceEvent_i8_array_ref_i32(
     let mut arg_names: [*const i8; 2] = [arg1_name, arg2_name];
     let mut arg_types = rt::room!([u8; 2]);
     let mut arg_values = rt::room!([usize; 2]);
-    SetTraceValue_i8_ptr(arg1_val as *const i8, &raw mut arg_types[0], &raw mut arg_values[0]);
-    SetTraceValue_i32(*arg2_val, &raw mut arg_types[1], &raw mut arg_values[1]);
-    AddTraceEventImpl(
+    set_trace_value_str(arg1_val as *const i8, &raw mut arg_types[0], &raw mut arg_values[0]);
+    set_trace_value(*arg2_val, &raw mut arg_types[1], &raw mut arg_values[1]);
+    add_trace_event_impl(
         phase,
         category_group_enabled,
         name,
@@ -74,7 +74,7 @@ pub unsafe fn AddTraceEvent_i8_array_ref_i32(
 }
 
 #[inline(always)]
-pub unsafe fn AddTraceEvent_i32_i8_array_ref(
+pub unsafe fn add_trace_event_arg1_val_i32(
     phase: i8,
     category_group_enabled: *const u8,
     name: *const i8,
@@ -91,9 +91,9 @@ pub unsafe fn AddTraceEvent_i32_i8_array_ref(
     let mut arg_names: [*const i8; 2] = [arg1_name, arg2_name];
     let mut arg_types = rt::room!([u8; 2]);
     let mut arg_values = rt::room!([usize; 2]);
-    SetTraceValue_i32(arg1_val, &raw mut arg_types[0], &raw mut arg_values[0]);
-    SetTraceValue_i8_ptr(arg2_val as *const i8, &raw mut arg_types[1], &raw mut arg_values[1]);
-    AddTraceEventImpl(
+    set_trace_value(arg1_val, &raw mut arg_types[0], &raw mut arg_values[0]);
+    set_trace_value_str(arg2_val as *const i8, &raw mut arg_types[1], &raw mut arg_values[1]);
+    add_trace_event_impl(
         phase,
         category_group_enabled,
         name,
@@ -109,7 +109,7 @@ pub unsafe fn AddTraceEvent_i32_i8_array_ref(
 }
 
 #[inline(always)]
-pub unsafe fn AddTraceEventWithTimestamp_i32(
+pub unsafe fn add_trace_event_with_timestamp(
     phase: i8,
     category_group_enabled: *const u8,
     name: *const i8,
@@ -124,8 +124,8 @@ pub unsafe fn AddTraceEventWithTimestamp_i32(
     let num_args: i32 = 1;
     let mut arg_type: u8 = 0;
     let mut arg_value: usize = 0;
-    SetTraceValue_i32(arg1_val, &raw mut arg_type, &raw mut arg_value);
-    AddTraceEventWithTimestampImpl(
+    set_trace_value(arg1_val, &raw mut arg_type, &raw mut arg_value);
+    add_trace_event_with_timestamp_impl(
         phase,
         category_group_enabled,
         name,
@@ -142,7 +142,7 @@ pub unsafe fn AddTraceEventWithTimestamp_i32(
 }
 
 #[inline(always)]
-pub unsafe fn AddTraceEventWithTimestamp_i32_i32(
+pub unsafe fn add_trace_event_with_timestamp_with_arg2_name(
     phase: i8,
     category_group_enabled: *const u8,
     name: *const i8,
@@ -160,9 +160,9 @@ pub unsafe fn AddTraceEventWithTimestamp_i32_i32(
     let mut arg_names: [*const i8; 2] = [arg1_name, arg2_name];
     let mut arg_types = rt::room!([u8; 2]);
     let mut arg_values = rt::room!([usize; 2]);
-    SetTraceValue_i32(arg1_val, &raw mut arg_types[0], &raw mut arg_values[0]);
-    SetTraceValue_i32(*arg2_val, &raw mut arg_types[1], &raw mut arg_values[1]);
-    AddTraceEventWithTimestampImpl(
+    set_trace_value(arg1_val, &raw mut arg_types[0], &raw mut arg_values[0]);
+    set_trace_value(*arg2_val, &raw mut arg_types[1], &raw mut arg_values[1]);
+    add_trace_event_with_timestamp_impl(
         phase,
         category_group_enabled,
         name,

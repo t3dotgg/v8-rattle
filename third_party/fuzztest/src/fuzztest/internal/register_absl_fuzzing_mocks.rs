@@ -14,95 +14,56 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/register_absl_fuzzing_mocks.cc
 
-use crate::imports::{log_f64, nexttoward};
-use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::{
-    absl_FastTypeId_fn_66_00baa, absl_FastTypeId_fn_66_016c2, absl_FastTypeId_fn_66_040c1, absl_FastTypeId_fn_66_04ce7,
-    absl_FastTypeId_fn_66_0c424, absl_FastTypeId_fn_66_0d4ad, absl_FastTypeId_fn_66_11125, absl_FastTypeId_fn_66_147ec,
-    absl_FastTypeId_fn_66_1b526, absl_FastTypeId_fn_66_1b640, absl_FastTypeId_fn_66_1cf79, absl_FastTypeId_fn_66_1f1f1,
-    absl_FastTypeId_fn_66_210e0, absl_FastTypeId_fn_66_24664, absl_FastTypeId_fn_66_2847a, absl_FastTypeId_fn_66_2cc65,
-    absl_FastTypeId_fn_66_2d9c0, absl_FastTypeId_fn_66_2ff9d, absl_FastTypeId_fn_66_317e6, absl_FastTypeId_fn_66_318f1,
-    absl_FastTypeId_fn_66_31b07, absl_FastTypeId_fn_66_33f82, absl_FastTypeId_fn_66_34200, absl_FastTypeId_fn_66_3497e,
-    absl_FastTypeId_fn_66_39c06, absl_FastTypeId_fn_66_3bf7d, absl_FastTypeId_fn_66_3f298, absl_FastTypeId_fn_66_4c5ba,
-    absl_FastTypeId_fn_66_53aa8, absl_FastTypeId_fn_66_540b3, absl_FastTypeId_fn_66_54ecd, absl_FastTypeId_fn_66_55cde,
-    absl_FastTypeId_fn_66_562dd, absl_FastTypeId_fn_66_56e51, absl_FastTypeId_fn_66_5746a, absl_FastTypeId_fn_66_593ed,
-    absl_FastTypeId_fn_66_60065, absl_FastTypeId_fn_66_609d2, absl_FastTypeId_fn_66_65c1b, absl_FastTypeId_fn_66_6887b,
-    absl_FastTypeId_fn_66_68b8a, absl_FastTypeId_fn_66_69d7b, absl_FastTypeId_fn_66_6a4b5, absl_FastTypeId_fn_66_6d62d,
-    absl_FastTypeId_fn_66_70cce, absl_FastTypeId_fn_66_712f6, absl_FastTypeId_fn_66_753ec, absl_FastTypeId_fn_66_75ed6,
-    absl_FastTypeId_fn_66_7623a, absl_FastTypeId_fn_66_7e4e9, absl_FastTypeId_fn_66_83c2c, absl_FastTypeId_fn_66_83f91,
-    absl_FastTypeId_fn_66_84375, absl_FastTypeId_fn_66_87b2d, absl_FastTypeId_fn_66_8a49b, absl_FastTypeId_fn_66_8b395,
-    absl_FastTypeId_fn_66_8bb57, absl_FastTypeId_fn_66_8c5cc, absl_FastTypeId_fn_66_8cb9d, absl_FastTypeId_fn_66_99408,
-    absl_FastTypeId_fn_66_99800, absl_FastTypeId_fn_66_9d52f, absl_FastTypeId_fn_66_9d675, absl_FastTypeId_fn_66_a2c27,
-    absl_FastTypeId_fn_66_a3de6, absl_FastTypeId_fn_66_aa02c, absl_FastTypeId_fn_66_abb4a, absl_FastTypeId_fn_66_ad1f9,
-    absl_FastTypeId_fn_66_b022d, absl_FastTypeId_fn_66_b363a, absl_FastTypeId_fn_66_b5582, absl_FastTypeId_fn_66_b6205,
-    absl_FastTypeId_fn_66_b8364, absl_FastTypeId_fn_66_bb931, absl_FastTypeId_fn_66_bc634, absl_FastTypeId_fn_66_bd277,
-    absl_FastTypeId_fn_66_bd875, absl_FastTypeId_fn_66_bdef7, absl_FastTypeId_fn_66_c0030, absl_FastTypeId_fn_66_c09b9,
-    absl_FastTypeId_fn_66_c2615, absl_FastTypeId_fn_66_c2f73, absl_FastTypeId_fn_66_c3379, absl_FastTypeId_fn_66_cb6aa,
-    absl_FastTypeId_fn_66_ce723, absl_FastTypeId_fn_66_d6219, absl_FastTypeId_fn_66_d86fc, absl_FastTypeId_fn_66_d8baf,
-    absl_FastTypeId_fn_66_da2ef, absl_FastTypeId_fn_66_dd857, absl_FastTypeId_fn_66_df6cf, absl_FastTypeId_fn_66_e00db,
-    absl_FastTypeId_fn_66_e050a, absl_FastTypeId_fn_66_e2afa, absl_FastTypeId_fn_66_e4228, absl_FastTypeId_fn_66_e49f4,
-    absl_FastTypeId_fn_66_e4dfa, absl_FastTypeId_fn_66_e6662, absl_FastTypeId_fn_66_e7a82, absl_FastTypeId_fn_66_e82f3,
-    absl_FastTypeId_fn_66_ed631, absl_FastTypeId_fn_66_eed3a, absl_FastTypeId_fn_66_f19db, absl_FastTypeId_fn_66_f2380,
-    absl_FastTypeId_fn_66_f31c6, absl_FastTypeId_fn_66_f3a2b, absl_FastTypeId_fn_66_fbca2, absl_FastTypeId_fn_66_fbf13,
-    absl_FastTypeId_fn_66_fd58f, absl_FastTypeId_fn_66_fd6bc,
+use crate::imports::{log_with_x, nexttoward};
+use crate::lib::math;
+use crate::lib::absl::base::fast_type_id::{
+    fast_type_id_fn, fast_type_id_fn_10, fast_type_id_fn_100, fast_type_id_fn_101, fast_type_id_fn_102,
+    fast_type_id_fn_103, fast_type_id_fn_104, fast_type_id_fn_105, fast_type_id_fn_106, fast_type_id_fn_107,
+    fast_type_id_fn_108, fast_type_id_fn_109, fast_type_id_fn_11, fast_type_id_fn_110, fast_type_id_fn_12,
+    fast_type_id_fn_13, fast_type_id_fn_14, fast_type_id_fn_15, fast_type_id_fn_16, fast_type_id_fn_17,
+    fast_type_id_fn_18, fast_type_id_fn_19, fast_type_id_fn_2, fast_type_id_fn_20, fast_type_id_fn_21,
+    fast_type_id_fn_22, fast_type_id_fn_23, fast_type_id_fn_24, fast_type_id_fn_25, fast_type_id_fn_26,
+    fast_type_id_fn_27, fast_type_id_fn_28, fast_type_id_fn_29, fast_type_id_fn_3, fast_type_id_fn_30,
+    fast_type_id_fn_31, fast_type_id_fn_32, fast_type_id_fn_33, fast_type_id_fn_34, fast_type_id_fn_35,
+    fast_type_id_fn_36, fast_type_id_fn_37, fast_type_id_fn_38, fast_type_id_fn_39, fast_type_id_fn_4,
+    fast_type_id_fn_40, fast_type_id_fn_41, fast_type_id_fn_42, fast_type_id_fn_43, fast_type_id_fn_44,
+    fast_type_id_fn_45, fast_type_id_fn_46, fast_type_id_fn_47, fast_type_id_fn_48, fast_type_id_fn_49,
+    fast_type_id_fn_5, fast_type_id_fn_50, fast_type_id_fn_51, fast_type_id_fn_52, fast_type_id_fn_53,
+    fast_type_id_fn_54, fast_type_id_fn_55, fast_type_id_fn_56, fast_type_id_fn_57, fast_type_id_fn_58,
+    fast_type_id_fn_59, fast_type_id_fn_6, fast_type_id_fn_60, fast_type_id_fn_61, fast_type_id_fn_62,
+    fast_type_id_fn_63, fast_type_id_fn_64, fast_type_id_fn_65, fast_type_id_fn_66, fast_type_id_fn_67,
+    fast_type_id_fn_68, fast_type_id_fn_69, fast_type_id_fn_7, fast_type_id_fn_70, fast_type_id_fn_71,
+    fast_type_id_fn_72, fast_type_id_fn_73, fast_type_id_fn_74, fast_type_id_fn_75, fast_type_id_fn_76,
+    fast_type_id_fn_77, fast_type_id_fn_78, fast_type_id_fn_79, fast_type_id_fn_8, fast_type_id_fn_80,
+    fast_type_id_fn_81, fast_type_id_fn_82, fast_type_id_fn_83, fast_type_id_fn_84, fast_type_id_fn_85,
+    fast_type_id_fn_86, fast_type_id_fn_87, fast_type_id_fn_88, fast_type_id_fn_89, fast_type_id_fn_9,
+    fast_type_id_fn_90, fast_type_id_fn_91, fast_type_id_fn_92, fast_type_id_fn_93, fast_type_id_fn_94,
+    fast_type_id_fn_95, fast_type_id_fn_96, fast_type_id_fn_97, fast_type_id_fn_98, fast_type_id_fn_99,
 };
-use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_f86fb;
-use crate::lib::third_party::abseil_cpp::absl::random::beta_distribution::beta_distribution;
-use crate::lib::third_party::abseil_cpp::absl::random::distributions::{IntervalClosedClosed, IntervalClosedOpen};
-use crate::lib::third_party::abseil_cpp::absl::random::exponential_distribution::exponential_distribution;
-use crate::lib::third_party::abseil_cpp::absl::random::gaussian_distribution::gaussian_distribution;
-use crate::lib::third_party::abseil_cpp::absl::random::internal::uniform_helper::{
+use crate::lib::absl::functional::function_ref::FunctionRef_12;
+use crate::lib::absl::random::beta_distribution::beta_distribution;
+use crate::lib::absl::random::distributions::{INTERVAL_CLOSED_CLOSED, INTERVAL_CLOSED_OPEN};
+use crate::lib::absl::random::exponential_distribution::exponential_distribution;
+use crate::lib::absl::random::gaussian_distribution::gaussian_distribution;
+use crate::lib::absl::random::internal::uniform_helper::{
     IntervalClosedClosedTag, IntervalClosedOpenTag, IntervalOpenClosedTag, IntervalOpenOpenTag,
 };
-use crate::lib::third_party::abseil_cpp::absl::random::log_uniform_int_distribution::log_uniform_int_distribution;
-use crate::lib::third_party::abseil_cpp::absl::random::poisson_distribution::poisson_distribution;
-use crate::lib::third_party::abseil_cpp::absl::random::uniform_int_distribution::uniform_int_distribution;
-use crate::lib::third_party::abseil_cpp::absl::random::uniform_real_distribution::uniform_real_distribution;
-use crate::lib::third_party::abseil_cpp::absl::random::zipf_distribution::zipf_distribution;
-use crate::lib::third_party::abseil_cpp::absl::utility::utility::{
-    apply, apply_00b9, apply_02b6, apply_0354, apply_04c2, apply_0536, apply_05b7, apply_06c7, apply_06f7, apply_1077,
-    apply_109c, apply_19b1, apply_1c21, apply_1fd4, apply_211c, apply_214f, apply_21b7, apply_2530, apply_25f1,
-    apply_2abe, apply_309e, apply_317f, apply_36f0, apply_396f, apply_3e40, apply_3eec, apply_409b, apply_424f,
-    apply_4638, apply_5218, apply_52b1, apply_5338, apply_553f, apply_5666, apply_59cb, apply_5abb, apply_5ad9,
-    apply_5b0d, apply_5ec2, apply_66cd, apply_6dd4, apply_721f, apply_73b4, apply_7453, apply_7692, apply_794c,
-    apply_7da9, apply_7e9a, apply_8120, apply_81d0, apply_8b96, apply_9483, apply_94c1, apply_9601, apply_96e5,
-    apply_98ce, apply_9985, apply_9fcd, apply_ImplBernoulli_ref_tuple_f64_ref, apply_ImplBeta_f32_ref_3fb3,
-    apply_ImplBeta_f64_ref_0811, apply_ImplLogUniform_i8_ref, apply_ImplPoisson_u8_ref_tuple_f64_ref,
-    apply_ImplUniform_i8_ref_tuple_IntervalClosedClosedTa, apply_ImplUniform_i8_ref_tuple_IntervalClosedOpenTag_,
-    apply_ImplUniform_i8_ref_tuple_IntervalOpenClosedTag_, apply_ImplUniform_i8_ref_tuple_IntervalOpenOpenTag_i8,
-    apply_ImplUniform_i8_ref_tuple_i8_i8_ref_43, apply_ImplUniform_u16_ref_tuple_ref,
-    apply_ImplUniform_u32_ref_tuple_ref, apply_ImplUniform_u64_ref_tuple_ref, apply_ImplUniform_u8_ref_tuple_ref,
-    apply_ImplUniform_usize_ref_tuple_ref, apply_ImplZipf_i16_ref_ac84, apply_ImplZipf_i32_ref_4fd6,
-    apply_ImplZipf_i64_ref_542b, apply_ImplZipf_i8_ref, apply_ImplZipf_u16_ref_66bf, apply_ImplZipf_u32_ref_48cf,
-    apply_ImplZipf_u64_ref_6721, apply_ImplZipf_u8_ref_6314, apply_a7c1, apply_b678, apply_bbfe, apply_c173,
-    apply_c2cb, apply_c89c, apply_d1cb, apply_d439, apply_defd, apply_e032, apply_e4ee, apply_e7c6, apply_e886,
-    apply_e897, apply_ea99, apply_ec87, apply_ecdd, apply_ef6a, apply_f92f, apply_fa67, apply_fe83,
-};
+use crate::lib::absl::random::log_uniform_int_distribution::log_uniform_int_distribution;
+use crate::lib::absl::random::poisson_distribution::poisson_distribution;
+use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
+use crate::lib::absl::random::uniform_real_distribution::uniform_real_distribution;
+use crate::lib::absl::random::zipf_distribution::zipf_distribution;
+use crate::lib::absl::utility::utility::{apply, apply_impl_uniform_ref, apply_ref, apply_ref_2};
 use crate::lib::tuple::{
-    __Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_164c, tuple_49f2, tuple_6c09, tuple_7017, tuple_7de6, tuple_974d,
-    tuple_IntervalClosedClosedTag_f32_f32, tuple_IntervalClosedClosedTag_f64_f64,
-    tuple_IntervalClosedClosedTag_i16_i16, tuple_IntervalClosedClosedTag_i32_i32,
-    tuple_IntervalClosedClosedTag_i64_i64, tuple_IntervalClosedClosedTag_i8_i8, tuple_IntervalClosedClosedTag_u16_u16,
-    tuple_IntervalClosedClosedTag_u32_u32, tuple_IntervalClosedClosedTag_u64_u64, tuple_IntervalClosedClosedTag_u8_u8,
-    tuple_IntervalClosedOpenTag_f32_f32, tuple_IntervalClosedOpenTag_f64_f64, tuple_IntervalClosedOpenTag_i16_i16,
-    tuple_IntervalClosedOpenTag_i32_i32, tuple_IntervalClosedOpenTag_i64_i64, tuple_IntervalClosedOpenTag_i8_i8,
-    tuple_IntervalClosedOpenTag_u16_u16, tuple_IntervalClosedOpenTag_u32_u32, tuple_IntervalClosedOpenTag_u64_u64,
-    tuple_IntervalClosedOpenTag_u8_u8, tuple_IntervalOpenClosedTag_f32_f32, tuple_IntervalOpenClosedTag_f64_f64,
-    tuple_IntervalOpenClosedTag_i16_i16, tuple_IntervalOpenClosedTag_i32_i32, tuple_IntervalOpenClosedTag_i64_i64,
-    tuple_IntervalOpenClosedTag_i8_i8, tuple_IntervalOpenClosedTag_u16_u16, tuple_IntervalOpenClosedTag_u32_u32,
-    tuple_IntervalOpenClosedTag_u64_u64, tuple_IntervalOpenClosedTag_u8_u8, tuple_IntervalOpenOpenTag_f32_f32,
-    tuple_IntervalOpenOpenTag_f64_f64, tuple_IntervalOpenOpenTag_i16_i16, tuple_IntervalOpenOpenTag_i32_i32,
-    tuple_IntervalOpenOpenTag_i64_i64, tuple_IntervalOpenOpenTag_i8_i8, tuple_IntervalOpenOpenTag_isize_isize,
-    tuple_IntervalOpenOpenTag_u16_u16, tuple_IntervalOpenOpenTag_u32_u32, tuple_IntervalOpenOpenTag_u64_u64,
-    tuple_IntervalOpenOpenTag_u8_u8, tuple_IntervalOpenOpenTag_usize_usize, tuple_f32_f32, tuple_f64_f64,
-    tuple_i16_f64_f64, tuple_i16_i16, tuple_i16_i16_i16, tuple_i32_f64_f64, tuple_i32_i32, tuple_i32_i32_i32,
-    tuple_i64_f64_f64, tuple_i64_i64, tuple_i64_i64_i64, tuple_i8_f64_f64, tuple_i8_i8, tuple_i8_i8_i8,
-    tuple_isize_f64_f64, tuple_isize_isize, tuple_isize_isize_isize, tuple_u16_f64_f64, tuple_u16_u16,
-    tuple_u16_u16_u16, tuple_u32_f64_f64, tuple_u32_u32, tuple_u32_u32_u32, tuple_u64_f64_f64, tuple_u64_u64,
-    tuple_u64_u64_u64, tuple_u8_f64_f64, tuple_u8_u8, tuple_u8_u8_u8, tuple_usize_f64_f64, tuple_usize_usize,
-    tuple_usize_usize_usize,
+    TupleF64I16, TupleF64I32, TupleF64I64, TupleF64I8, TupleF64Isize, TupleF64U16, TupleF64U32, TupleF64U64,
+    TupleF64U8, TupleF64Usize, TupleI16, TupleI32I32I32_5, TupleI64, TupleI8, TupleIsizeIsize, TupleU16U16,
+    TupleU32U32U32, TupleU64, TupleU8U8U8, TupleUsizeUsize, tuple, tuple_12, tuple_2, tuple_5,
 };
+use crate::src::api::api;
+use crate::src::maglev::maglev_graph_builder;
+use crate::src::maglev::maglev_graph_builder::Call_3;
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::{
-    FuzzingMockStream, fuzzing_mock_stream_instruction,
+    FuzzingMockStream, FuzzingMockStreamInstruction,
 };
 
 /// Bernoulli
@@ -123,13 +84,20 @@ impl ImplBernoulli {
             return true;
         }
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return false,
-            fuzzing_mock_stream_instruction::kMax => return true,
-            fuzzing_mock_stream_instruction::kMean => return p >= 0.5,
+            FuzzingMockStreamInstruction::Min => return false,
+            FuzzingMockStreamInstruction::Max => return true,
+            FuzzingMockStreamInstruction::Mean => return p >= 0.5,
             _ => {}
         }
         (FuzzingMockStream::get_int_value_u8(&raw mut (*this).urbg) & 1) != 0
     }
+}
+
+impl maglev_graph_builder::Call<*mut ImplBernoulli, f64, bool, (), (), (), (), (), (), (), (), (), ()>
+    for ImplBernoulli
+{
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p: f64) -> bool { ImplBernoulli::call(this, p) }
 }
 
 /// Beta
@@ -142,20 +110,17 @@ pub struct ImplBeta<RealType> {
 
 impl ImplBeta<f64> {
     #[inline]
-    pub unsafe fn call_f64(this: *mut Self, a: f64, b: f64) -> f64 {
+    pub unsafe fn call(this: *mut Self, a: f64, b: f64) -> f64 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0.0,
-            fuzzing_mock_stream_instruction::kMax => return 1.0,
-            fuzzing_mock_stream_instruction::kMean => {
+            FuzzingMockStreamInstruction::Min => return 0.0,
+            FuzzingMockStreamInstruction::Max => return 1.0,
+            FuzzingMockStreamInstruction::Mean => {
                 // mean
                 return a / (a + b);
             }
             _ => {}
         }
-        beta_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_214_3dc65(
-            &mut beta_distribution::<f64>::new_f64(a, b),
-            &raw mut (*this).urbg,
-        )
+        beta_distribution::<f64>::call(&mut beta_distribution::<f64>::new(a, b), &raw mut (*this).urbg)
     }
 }
 
@@ -163,19 +128,26 @@ impl ImplBeta<f32> {
     #[inline]
     pub unsafe fn call(this: *mut Self, a: f32, b: f32) -> f32 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0.0f64 as f32,
-            fuzzing_mock_stream_instruction::kMax => return 1.0f64 as f32,
-            fuzzing_mock_stream_instruction::kMean => {
+            FuzzingMockStreamInstruction::Min => return 0.0f64 as f32,
+            FuzzingMockStreamInstruction::Max => return 1.0f64 as f32,
+            FuzzingMockStreamInstruction::Mean => {
                 // mean
                 return a / (a + b);
             }
             _ => {}
         }
-        beta_distribution::<f32>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_214_22d52(
-            &mut beta_distribution::<f32>::new(a, b),
-            &raw mut (*this).urbg,
-        )
+        beta_distribution::<f32>::call(&mut beta_distribution::<f32>::new(a, b), &raw mut (*this).urbg)
     }
+}
+
+impl Call_3<*mut ImplBeta<f64>, f64, f64> for ImplBeta<f64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, a: f64, b: f64) -> f64 { ImplBeta::<f64>::call(this, a, b) }
+}
+
+impl Call_3<*mut ImplBeta<f32>, f32, f32> for ImplBeta<f32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, a: f32, b: f32) -> f32 { ImplBeta::<f32>::call(this, a, b) }
 }
 
 /// Exponential
@@ -188,26 +160,23 @@ pub struct ImplExponential<RealType> {
 
 impl ImplExponential<f64> {
     #[inline]
-    pub unsafe fn call_f64(this: *mut Self, lambda: f64) -> f64 {
+    pub unsafe fn call(this: *mut Self, lambda: f64) -> f64 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0.0,
-            fuzzing_mock_stream_instruction::kMean => {
+            FuzzingMockStreamInstruction::Min => return 0.0,
+            FuzzingMockStreamInstruction::Mean => {
                 // mean
                 return 1.0 / lambda;
             }
-            fuzzing_mock_stream_instruction::kMax => return f64::MAX,
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
-                return uniform_real_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_d5771(
-                    &mut uniform_real_distribution::<f64>::new_f64(0.0, f64::MAX),
+            FuzzingMockStreamInstruction::Max => return f64::MAX,
+            FuzzingMockStreamInstruction::AlternateVariate => {
+                return uniform_real_distribution::<f64>::call::<FuzzingMockStream>(
+                    &mut uniform_real_distribution::<f64>::with_lo(0.0, f64::MAX),
                     &raw mut (*this).urbg,
                 );
             }
             _ => {}
         }
-        exponential_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_84_7a4d8(
-            &mut exponential_distribution::<f64>::new_f64(lambda),
-            &raw mut (*this).urbg,
-        )
+        exponential_distribution::<f64>::call(&mut exponential_distribution::<f64>::new(lambda), &raw mut (*this).urbg)
     }
 }
 
@@ -215,25 +184,36 @@ impl ImplExponential<f32> {
     #[inline]
     pub unsafe fn call(this: *mut Self, lambda: f32) -> f32 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0.0,
-            fuzzing_mock_stream_instruction::kMean => {
+            FuzzingMockStreamInstruction::Min => return 0.0,
+            FuzzingMockStreamInstruction::Mean => {
                 // mean
                 return 1.0 / lambda;
             }
-            fuzzing_mock_stream_instruction::kMax => return f32::MAX,
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
-                return uniform_real_distribution::<f32>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_40049(
-                    &mut uniform_real_distribution::<f32>::new_f32(0.0, f32::MAX),
+            FuzzingMockStreamInstruction::Max => return f32::MAX,
+            FuzzingMockStreamInstruction::AlternateVariate => {
+                return uniform_real_distribution::<f32>::call::<FuzzingMockStream>(
+                    &mut uniform_real_distribution::<f32>::with_lo(0.0, f32::MAX),
                     &raw mut (*this).urbg,
                 );
             }
             _ => {}
         }
-        exponential_distribution::<f32>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_84_5d415(
-            &mut exponential_distribution::<f32>::new(lambda),
-            &raw mut (*this).urbg,
-        )
+        exponential_distribution::<f32>::call(&mut exponential_distribution::<f32>::new(lambda), &raw mut (*this).urbg)
     }
+}
+
+impl maglev_graph_builder::Call<*mut ImplExponential<f64>, f64, f64, (), (), (), (), (), (), (), (), (), ()>
+    for ImplExponential<f64>
+{
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, lambda: f64) -> f64 { ImplExponential::<f64>::call(this, lambda) }
+}
+
+impl maglev_graph_builder::Call<*mut ImplExponential<f32>, f32, f32, (), (), (), (), (), (), (), (), (), ()>
+    for ImplExponential<f32>
+{
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, lambda: f32) -> f32 { ImplExponential::<f32>::call(this, lambda) }
 }
 
 /// Gaussian
@@ -246,26 +226,23 @@ pub struct ImplGaussian<RealType> {
 
 impl ImplGaussian<f64> {
     #[inline]
-    pub unsafe fn call_f64(this: *mut Self, mean: f64, sigma: f64) -> f64 {
+    pub unsafe fn call(this: *mut Self, mean: f64, sigma: f64) -> f64 {
         let ten_sigma = sigma * 1e01;
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
             // Technically the min/max are -inf/+inf.
-            fuzzing_mock_stream_instruction::kMin => return -f64::MAX,
-            fuzzing_mock_stream_instruction::kMax => return f64::MAX,
-            fuzzing_mock_stream_instruction::kMean => return mean,
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return -f64::MAX,
+            FuzzingMockStreamInstruction::Max => return f64::MAX,
+            FuzzingMockStreamInstruction::Mean => return mean,
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 // this makes unlikely values much more likely.
-                return uniform_real_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_d5771(
-                    &mut uniform_real_distribution::<f64>::new_f64(mean - ten_sigma, mean + ten_sigma),
+                return uniform_real_distribution::<f64>::call::<FuzzingMockStream>(
+                    &mut uniform_real_distribution::<f64>::with_lo(mean - ten_sigma, mean + ten_sigma),
                     &raw mut (*this).urbg,
                 );
             }
             _ => {}
         }
-        gaussian_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_135_85bc0(
-            &mut gaussian_distribution::<f64>::new(mean, sigma),
-            &raw mut (*this).urbg,
-        )
+        gaussian_distribution::<f64>::call(&mut gaussian_distribution::<f64>::new(mean, sigma), &raw mut (*this).urbg)
     }
 }
 
@@ -275,23 +252,30 @@ impl ImplGaussian<f32> {
         let ten_sigma = sigma * 1e01;
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
             // Technically the min/max are -inf/+inf.
-            fuzzing_mock_stream_instruction::kMin => return -f32::MAX,
-            fuzzing_mock_stream_instruction::kMax => return f32::MAX,
-            fuzzing_mock_stream_instruction::kMean => return mean,
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return -f32::MAX,
+            FuzzingMockStreamInstruction::Max => return f32::MAX,
+            FuzzingMockStreamInstruction::Mean => return mean,
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 // this makes unlikely values much more likely.
-                return uniform_real_distribution::<f32>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_40049(
-                    &mut uniform_real_distribution::<f32>::new_f32(mean - ten_sigma, mean + ten_sigma),
+                return uniform_real_distribution::<f32>::call::<FuzzingMockStream>(
+                    &mut uniform_real_distribution::<f32>::with_lo(mean - ten_sigma, mean + ten_sigma),
                     &raw mut (*this).urbg,
                 );
             }
             _ => {}
         }
-        gaussian_distribution::<f32>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_135_9e5d8(
-            &mut gaussian_distribution::<f32>::new(mean, sigma),
-            &raw mut (*this).urbg,
-        )
+        gaussian_distribution::<f32>::call(&mut gaussian_distribution::<f32>::new(mean, sigma), &raw mut (*this).urbg)
     }
+}
+
+impl Call_3<*mut ImplGaussian<f64>, f64, f64> for ImplGaussian<f64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, mean: f64, sigma: f64) -> f64 { ImplGaussian::<f64>::call(this, mean, sigma) }
+}
+
+impl Call_3<*mut ImplGaussian<f32>, f32, f32> for ImplGaussian<f32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, mean: f32, sigma: f32) -> f32 { ImplGaussian::<f32>::call(this, mean, sigma) }
 }
 
 /// LogUniform
@@ -306,15 +290,15 @@ impl ImplLogUniform<i8> {
     #[inline]
     pub unsafe fn call(this: *mut Self, a: i8, b: i8, base: i8) -> i8 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return a,
-            fuzzing_mock_stream_instruction::kMax => return b,
-            fuzzing_mock_stream_instruction::kMean => {
+            FuzzingMockStreamInstruction::Min => return a,
+            FuzzingMockStreamInstruction::Max => return b,
+            FuzzingMockStreamInstruction::Mean => {
                 if a > 0 && b > a {
-                    let log_b_over_a = log_f64(b as f64 / a as i32 as f64);
+                    let log_b_over_a = log_with_x(b as f64 / a as i32 as f64);
                     return rt::f64_to_i8((b as i32 - a as i32) as f64 / log_b_over_a);
                 }
             }
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range(&raw mut (*this).urbg, (b as i32 - a as i32) as usize)
                     .wrapping_add(a);
             }
@@ -329,24 +313,24 @@ impl ImplLogUniform<i8> {
 
 impl ImplLogUniform<i32> {
     #[inline]
-    pub unsafe fn call_i32(this: *mut Self, a: i32, b: i32, base: i32) -> i32 {
+    pub unsafe fn call(this: *mut Self, a: i32, b: i32, base: i32) -> i32 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return a,
-            fuzzing_mock_stream_instruction::kMax => return b,
-            fuzzing_mock_stream_instruction::kMean => {
+            FuzzingMockStreamInstruction::Min => return a,
+            FuzzingMockStreamInstruction::Max => return b,
+            FuzzingMockStreamInstruction::Mean => {
                 if a > 0 && b > a {
-                    let log_b_over_a = log_f64(b as f64 / a as f64);
+                    let log_b_over_a = log_with_x(b as f64 / a as f64);
                     return rt::f64_to_i32((b - a) as f64 / log_b_over_a);
                 }
             }
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_i32(&raw mut (*this).urbg, b.wrapping_sub(a) as usize)
                     .wrapping_add(a);
             }
             _ => {}
         }
-        log_uniform_int_distribution::<i32, u32>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_74809(
-            &mut log_uniform_int_distribution::<i32, u32>::new_i32(a, b, base),
+        log_uniform_int_distribution::<i32, u32>::call(
+            &mut log_uniform_int_distribution::<i32, u32>::new(a, b, base),
             &raw mut (*this).urbg,
         )
     }
@@ -354,24 +338,24 @@ impl ImplLogUniform<i32> {
 
 impl ImplLogUniform<i64> {
     #[inline]
-    pub unsafe fn call_i64(this: *mut Self, a: i64, b: i64, base: i64) -> i64 {
+    pub unsafe fn call(this: *mut Self, a: i64, b: i64, base: i64) -> i64 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return a,
-            fuzzing_mock_stream_instruction::kMax => return b,
-            fuzzing_mock_stream_instruction::kMean => {
+            FuzzingMockStreamInstruction::Min => return a,
+            FuzzingMockStreamInstruction::Max => return b,
+            FuzzingMockStreamInstruction::Mean => {
                 if a > 0 && b > a {
-                    let log_b_over_a = log_f64(b as f64 / a as f64);
+                    let log_b_over_a = log_with_x(b as f64 / a as f64);
                     return rt::f64_to_i64((b - a) as f64 / log_b_over_a);
                 }
             }
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_i64(&raw mut (*this).urbg, b.wrapping_sub(a) as usize)
                     .wrapping_add(a);
             }
             _ => {}
         }
-        log_uniform_int_distribution::<i64, usize>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_25d62(
-            &mut log_uniform_int_distribution::<i64, usize>::new_i64(a, b, base),
+        log_uniform_int_distribution::<i64, usize>::call(
+            &mut log_uniform_int_distribution::<i64, usize>::new(a, b, base),
             &raw mut (*this).urbg,
         )
     }
@@ -379,17 +363,17 @@ impl ImplLogUniform<i64> {
 
 impl ImplLogUniform<isize> {
     #[inline]
-    pub unsafe fn call_isize(this: *mut Self, a: isize, b: isize, base: isize) -> isize {
+    pub unsafe fn call(this: *mut Self, a: isize, b: isize, base: isize) -> isize {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return a,
-            fuzzing_mock_stream_instruction::kMax => return b,
-            fuzzing_mock_stream_instruction::kMean => {
+            FuzzingMockStreamInstruction::Min => return a,
+            FuzzingMockStreamInstruction::Max => return b,
+            FuzzingMockStreamInstruction::Mean => {
                 if a > 0 && b > a {
-                    let log_b_over_a = log_f64(b as f64 / a as f64);
+                    let log_b_over_a = log_with_x(b as f64 / a as f64);
                     return rt::f64_to_isize((b - a) as f64 / log_b_over_a);
                 }
             }
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_isize(
                     &raw mut (*this).urbg,
                     b.wrapping_sub(a) as usize,
@@ -398,8 +382,8 @@ impl ImplLogUniform<isize> {
             }
             _ => {}
         }
-        log_uniform_int_distribution::<isize, usize>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_3a224(
-            &mut log_uniform_int_distribution::<isize, usize>::new_isize(a, b, base),
+        log_uniform_int_distribution::<isize, usize>::call(
+            &mut log_uniform_int_distribution::<isize, usize>::new(a, b, base),
             &raw mut (*this).urbg,
         )
     }
@@ -407,17 +391,17 @@ impl ImplLogUniform<isize> {
 
 impl ImplLogUniform<i16> {
     #[inline]
-    pub unsafe fn call_i16(this: *mut Self, a: i16, b: i16, base: i16) -> i16 {
+    pub unsafe fn call(this: *mut Self, a: i16, b: i16, base: i16) -> i16 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return a,
-            fuzzing_mock_stream_instruction::kMax => return b,
-            fuzzing_mock_stream_instruction::kMean => {
+            FuzzingMockStreamInstruction::Min => return a,
+            FuzzingMockStreamInstruction::Max => return b,
+            FuzzingMockStreamInstruction::Mean => {
                 if a > 0 && b > a {
-                    let log_b_over_a = log_f64(b as f64 / a as i32 as f64);
+                    let log_b_over_a = log_with_x(b as f64 / a as i32 as f64);
                     return rt::f64_to_i16((b as i32 - a as i32) as f64 / log_b_over_a);
                 }
             }
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_i16(
                     &raw mut (*this).urbg,
                     (b as i32 - a as i32) as usize,
@@ -426,8 +410,8 @@ impl ImplLogUniform<i16> {
             }
             _ => {}
         }
-        log_uniform_int_distribution::<i16, u16>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_5f0ca(
-            &mut log_uniform_int_distribution::<i16, u16>::new_i16(a, b, base),
+        log_uniform_int_distribution::<i16, u16>::call(
+            &mut log_uniform_int_distribution::<i16, u16>::new(a, b, base),
             &raw mut (*this).urbg,
         )
     }
@@ -435,17 +419,17 @@ impl ImplLogUniform<i16> {
 
 impl ImplLogUniform<u8> {
     #[inline]
-    pub unsafe fn call_u8(this: *mut Self, a: u8, b: u8, base: u8) -> u8 {
+    pub unsafe fn call(this: *mut Self, a: u8, b: u8, base: u8) -> u8 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return a,
-            fuzzing_mock_stream_instruction::kMax => return b,
-            fuzzing_mock_stream_instruction::kMean => {
+            FuzzingMockStreamInstruction::Min => return a,
+            FuzzingMockStreamInstruction::Max => return b,
+            FuzzingMockStreamInstruction::Mean => {
                 if a > 0 && b > a {
-                    let log_b_over_a = log_f64(b as f64 / a as i32 as f64);
+                    let log_b_over_a = log_with_x(b as f64 / a as i32 as f64);
                     return rt::f64_to_u8((b as i32 - a as i32) as f64 / log_b_over_a);
                 }
             }
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_u8(
                     &raw mut (*this).urbg,
                     (b as i32 - a as i32) as usize,
@@ -454,8 +438,8 @@ impl ImplLogUniform<u8> {
             }
             _ => {}
         }
-        <log_uniform_int_distribution<u8>>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_82f58(
-            &mut <log_uniform_int_distribution<u8>>::new_u8(a, b, base),
+        <log_uniform_int_distribution<u8>>::call(
+            &mut <log_uniform_int_distribution<u8>>::new(a, b, base),
             &raw mut (*this).urbg,
         )
     }
@@ -463,24 +447,24 @@ impl ImplLogUniform<u8> {
 
 impl ImplLogUniform<u32> {
     #[inline]
-    pub unsafe fn call_u32(this: *mut Self, a: u32, b: u32, base: u32) -> u32 {
+    pub unsafe fn call(this: *mut Self, a: u32, b: u32, base: u32) -> u32 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return a,
-            fuzzing_mock_stream_instruction::kMax => return b,
-            fuzzing_mock_stream_instruction::kMean => {
+            FuzzingMockStreamInstruction::Min => return a,
+            FuzzingMockStreamInstruction::Max => return b,
+            FuzzingMockStreamInstruction::Mean => {
                 if a > 0 && b > a {
-                    let log_b_over_a = log_f64(b as f64 / a as f64);
+                    let log_b_over_a = log_with_x(b as f64 / a as f64);
                     return rt::f64_to_u32(b.wrapping_sub(a) as f64 / log_b_over_a);
                 }
             }
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_u32(&raw mut (*this).urbg, b.wrapping_sub(a) as usize)
                     .wrapping_add(a);
             }
             _ => {}
         }
-        <log_uniform_int_distribution<u32>>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_b7a0a(
-            &mut <log_uniform_int_distribution<u32>>::new_u32(a, b, base),
+        <log_uniform_int_distribution<u32>>::call(
+            &mut <log_uniform_int_distribution<u32>>::new(a, b, base),
             &raw mut (*this).urbg,
         )
     }
@@ -488,24 +472,24 @@ impl ImplLogUniform<u32> {
 
 impl ImplLogUniform<u64> {
     #[inline]
-    pub unsafe fn call_u64(this: *mut Self, a: u64, b: u64, base: u64) -> u64 {
+    pub unsafe fn call(this: *mut Self, a: u64, b: u64, base: u64) -> u64 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return a,
-            fuzzing_mock_stream_instruction::kMax => return b,
-            fuzzing_mock_stream_instruction::kMean => {
+            FuzzingMockStreamInstruction::Min => return a,
+            FuzzingMockStreamInstruction::Max => return b,
+            FuzzingMockStreamInstruction::Mean => {
                 if a > 0 && b > a {
-                    let log_b_over_a = log_f64(b as f64 / a as f64);
+                    let log_b_over_a = log_with_x(b as f64 / a as f64);
                     return rt::f64_to_u64(b.wrapping_sub(a) as f64 / log_b_over_a);
                 }
             }
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_u64(&raw mut (*this).urbg, b.wrapping_sub(a) as usize)
                     .wrapping_add(a);
             }
             _ => {}
         }
-        log_uniform_int_distribution::<u64, usize>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_c8169(
-            &mut log_uniform_int_distribution::<u64, usize>::new_u64(a, b, base),
+        log_uniform_int_distribution::<u64, usize>::call(
+            &mut log_uniform_int_distribution::<u64, usize>::new(a, b, base),
             &raw mut (*this).urbg,
         )
     }
@@ -513,24 +497,24 @@ impl ImplLogUniform<u64> {
 
 impl ImplLogUniform<usize> {
     #[inline]
-    pub unsafe fn call_usize(this: *mut Self, a: usize, b: usize, base: usize) -> usize {
+    pub unsafe fn call(this: *mut Self, a: usize, b: usize, base: usize) -> usize {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return a,
-            fuzzing_mock_stream_instruction::kMax => return b,
-            fuzzing_mock_stream_instruction::kMean => {
+            FuzzingMockStreamInstruction::Min => return a,
+            FuzzingMockStreamInstruction::Max => return b,
+            FuzzingMockStreamInstruction::Mean => {
                 if a > 0 && b > a {
-                    let log_b_over_a = log_f64(b as f64 / a as f64);
+                    let log_b_over_a = log_with_x(b as f64 / a as f64);
                     return rt::f64_to_usize(b.wrapping_sub(a) as f64 / log_b_over_a);
                 }
             }
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_usize(&raw mut (*this).urbg, b.wrapping_sub(a))
                     .wrapping_add(a);
             }
             _ => {}
         }
-        <log_uniform_int_distribution<usize>>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_db1da(
-            &mut <log_uniform_int_distribution<usize>>::new_usize(a, b, base),
+        <log_uniform_int_distribution<usize>>::call(
+            &mut <log_uniform_int_distribution<usize>>::new(a, b, base),
             &raw mut (*this).urbg,
         )
     }
@@ -538,17 +522,17 @@ impl ImplLogUniform<usize> {
 
 impl ImplLogUniform<u16> {
     #[inline]
-    pub unsafe fn call_u16(this: *mut Self, a: u16, b: u16, base: u16) -> u16 {
+    pub unsafe fn call(this: *mut Self, a: u16, b: u16, base: u16) -> u16 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return a,
-            fuzzing_mock_stream_instruction::kMax => return b,
-            fuzzing_mock_stream_instruction::kMean => {
+            FuzzingMockStreamInstruction::Min => return a,
+            FuzzingMockStreamInstruction::Max => return b,
+            FuzzingMockStreamInstruction::Mean => {
                 if a > 0 && b > a {
-                    let log_b_over_a = log_f64(b as f64 / a as i32 as f64);
+                    let log_b_over_a = log_with_x(b as f64 / a as i32 as f64);
                     return rt::f64_to_u16((b as i32 - a as i32) as f64 / log_b_over_a);
                 }
             }
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_u16(
                     &raw mut (*this).urbg,
                     (b as i32 - a as i32) as usize,
@@ -557,11 +541,69 @@ impl ImplLogUniform<u16> {
             }
             _ => {}
         }
-        <log_uniform_int_distribution<u16>>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_c151e(
-            &mut <log_uniform_int_distribution<u16>>::new_u16(a, b, base),
+        <log_uniform_int_distribution<u16>>::call(
+            &mut <log_uniform_int_distribution<u16>>::new(a, b, base),
             &raw mut (*this).urbg,
         )
     }
+}
+
+pub trait Call<T, U, IntType>: Sized {
+    unsafe fn call(this: *mut Self, a: T, b: U, base: U) -> IntType;
+}
+
+impl Call<i8, i8, i8> for ImplLogUniform<i8> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, a: i8, b: i8, base: i8) -> i8 { ImplLogUniform::<i8>::call(this, a, b, base) }
+}
+
+impl Call<i32, i32, i32> for ImplLogUniform<i32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, a: i32, b: i32, base: i32) -> i32 { ImplLogUniform::<i32>::call(this, a, b, base) }
+}
+
+impl Call<i64, i64, i64> for ImplLogUniform<i64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, a: i64, b: i64, base: i64) -> i64 { ImplLogUniform::<i64>::call(this, a, b, base) }
+}
+
+impl Call<isize, isize, isize> for ImplLogUniform<isize> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, a: isize, b: isize, base: isize) -> isize {
+        ImplLogUniform::<isize>::call(this, a, b, base)
+    }
+}
+
+impl Call<i16, i16, i16> for ImplLogUniform<i16> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, a: i16, b: i16, base: i16) -> i16 { ImplLogUniform::<i16>::call(this, a, b, base) }
+}
+
+impl Call<u8, u8, u8> for ImplLogUniform<u8> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, a: u8, b: u8, base: u8) -> u8 { ImplLogUniform::<u8>::call(this, a, b, base) }
+}
+
+impl Call<u32, u32, u32> for ImplLogUniform<u32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, a: u32, b: u32, base: u32) -> u32 { ImplLogUniform::<u32>::call(this, a, b, base) }
+}
+
+impl Call<u64, u64, u64> for ImplLogUniform<u64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, a: u64, b: u64, base: u64) -> u64 { ImplLogUniform::<u64>::call(this, a, b, base) }
+}
+
+impl Call<usize, usize, usize> for ImplLogUniform<usize> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, a: usize, b: usize, base: usize) -> usize {
+        ImplLogUniform::<usize>::call(this, a, b, base)
+    }
+}
+
+impl Call<u16, u16, u16> for ImplLogUniform<u16> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, a: u16, b: u16, base: u16) -> u16 { ImplLogUniform::<u16>::call(this, a, b, base) }
 }
 
 /// Poisson
@@ -574,33 +616,36 @@ pub struct ImplPoisson<IntType> {
 
 impl ImplPoisson<i8> {
     #[inline]
-    pub unsafe fn local_call_f64_06a31(this: *mut Self, lambda: f64) -> i8 {
+    pub unsafe fn call(this: *mut Self, lambda: f64) -> i8 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return i8::MAX,
-            fuzzing_mock_stream_instruction::kMean => return rt::f64_to_i8(lambda),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return i8::MAX,
+            FuzzingMockStreamInstruction::Mean => return rt::f64_to_i8(lambda),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range(&raw mut (*this).urbg, i8::MAX as usize);
             }
             _ => {}
         }
-        poisson_distribution::<i8>::call(&mut poisson_distribution::<i8>::new(lambda), &raw mut (*this).urbg)
+        poisson_distribution::<i8>::call::<FuzzingMockStream>(
+            &mut poisson_distribution::<i8>::new(lambda),
+            &raw mut (*this).urbg,
+        )
     }
 }
 
 impl ImplPoisson<i32> {
     #[inline]
-    pub unsafe fn local_call_f64_c704b(this: *mut Self, lambda: f64) -> i32 {
+    pub unsafe fn call(this: *mut Self, lambda: f64) -> i32 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return i32::MAX,
-            fuzzing_mock_stream_instruction::kMean => return rt::f64_to_i32(lambda),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return i32::MAX,
+            FuzzingMockStreamInstruction::Mean => return rt::f64_to_i32(lambda),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_i32(&raw mut (*this).urbg, i32::MAX as usize);
             }
             _ => {}
         }
-        poisson_distribution::<i32>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_100_52111(
+        poisson_distribution::<i32>::call::<FuzzingMockStream>(
             &mut poisson_distribution::<i32>::new(lambda),
             &raw mut (*this).urbg,
         )
@@ -609,17 +654,17 @@ impl ImplPoisson<i32> {
 
 impl ImplPoisson<i64> {
     #[inline]
-    pub unsafe fn local_call_f64_3b0e5(this: *mut Self, lambda: f64) -> i64 {
+    pub unsafe fn call(this: *mut Self, lambda: f64) -> i64 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return i64::MAX,
-            fuzzing_mock_stream_instruction::kMean => return rt::f64_to_i64(lambda),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return i64::MAX,
+            FuzzingMockStreamInstruction::Mean => return rt::f64_to_i64(lambda),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_i64(&raw mut (*this).urbg, i64::MAX as usize);
             }
             _ => {}
         }
-        poisson_distribution::<i64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_100_b67e2(
+        poisson_distribution::<i64>::call::<FuzzingMockStream>(
             &mut poisson_distribution::<i64>::new(lambda),
             &raw mut (*this).urbg,
         )
@@ -628,17 +673,17 @@ impl ImplPoisson<i64> {
 
 impl ImplPoisson<isize> {
     #[inline]
-    pub unsafe fn local_call_f64_6230d(this: *mut Self, lambda: f64) -> isize {
+    pub unsafe fn call(this: *mut Self, lambda: f64) -> isize {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return isize::MAX,
-            fuzzing_mock_stream_instruction::kMean => return rt::f64_to_isize(lambda),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return isize::MAX,
+            FuzzingMockStreamInstruction::Mean => return rt::f64_to_isize(lambda),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_isize(&raw mut (*this).urbg, isize::MAX as usize);
             }
             _ => {}
         }
-        poisson_distribution::<isize>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_100_4eb4a(
+        poisson_distribution::<isize>::call::<FuzzingMockStream>(
             &mut poisson_distribution::<isize>::new(lambda),
             &raw mut (*this).urbg,
         )
@@ -647,17 +692,17 @@ impl ImplPoisson<isize> {
 
 impl ImplPoisson<i16> {
     #[inline]
-    pub unsafe fn local_call_f64_584f8(this: *mut Self, lambda: f64) -> i16 {
+    pub unsafe fn call(this: *mut Self, lambda: f64) -> i16 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return i16::MAX,
-            fuzzing_mock_stream_instruction::kMean => return rt::f64_to_i16(lambda),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return i16::MAX,
+            FuzzingMockStreamInstruction::Mean => return rt::f64_to_i16(lambda),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_i16(&raw mut (*this).urbg, i16::MAX as usize);
             }
             _ => {}
         }
-        poisson_distribution::<i16>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_100_9f953(
+        poisson_distribution::<i16>::call::<FuzzingMockStream>(
             &mut poisson_distribution::<i16>::new(lambda),
             &raw mut (*this).urbg,
         )
@@ -666,17 +711,17 @@ impl ImplPoisson<i16> {
 
 impl ImplPoisson<u8> {
     #[inline]
-    pub unsafe fn local_call_f64_5a9e2(this: *mut Self, lambda: f64) -> u8 {
+    pub unsafe fn call(this: *mut Self, lambda: f64) -> u8 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return u8::MAX,
-            fuzzing_mock_stream_instruction::kMean => return rt::f64_to_u8(lambda),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return u8::MAX,
+            FuzzingMockStreamInstruction::Mean => return rt::f64_to_u8(lambda),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_u8(&raw mut (*this).urbg, u8::MAX as usize);
             }
             _ => {}
         }
-        poisson_distribution::<u8>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_100_6566c(
+        poisson_distribution::<u8>::call::<FuzzingMockStream>(
             &mut poisson_distribution::<u8>::new(lambda),
             &raw mut (*this).urbg,
         )
@@ -685,17 +730,17 @@ impl ImplPoisson<u8> {
 
 impl ImplPoisson<u32> {
     #[inline]
-    pub unsafe fn local_call_f64_b757b(this: *mut Self, lambda: f64) -> u32 {
+    pub unsafe fn call(this: *mut Self, lambda: f64) -> u32 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return u32::MAX,
-            fuzzing_mock_stream_instruction::kMean => return rt::f64_to_u32(lambda),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return u32::MAX,
+            FuzzingMockStreamInstruction::Mean => return rt::f64_to_u32(lambda),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_u32(&raw mut (*this).urbg, u32::MAX as usize);
             }
             _ => {}
         }
-        poisson_distribution::<u32>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_100_4c52c(
+        poisson_distribution::<u32>::call::<FuzzingMockStream>(
             &mut poisson_distribution::<u32>::new(lambda),
             &raw mut (*this).urbg,
         )
@@ -704,17 +749,17 @@ impl ImplPoisson<u32> {
 
 impl ImplPoisson<u64> {
     #[inline]
-    pub unsafe fn local_call_f64_3c648(this: *mut Self, lambda: f64) -> u64 {
+    pub unsafe fn call(this: *mut Self, lambda: f64) -> u64 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return u64::MAX,
-            fuzzing_mock_stream_instruction::kMean => return rt::f64_to_u64(lambda),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return u64::MAX,
+            FuzzingMockStreamInstruction::Mean => return rt::f64_to_u64(lambda),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_u64(&raw mut (*this).urbg, u64::MAX as usize);
             }
             _ => {}
         }
-        poisson_distribution::<u64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_100_6335f(
+        poisson_distribution::<u64>::call::<FuzzingMockStream>(
             &mut poisson_distribution::<u64>::new(lambda),
             &raw mut (*this).urbg,
         )
@@ -723,17 +768,17 @@ impl ImplPoisson<u64> {
 
 impl ImplPoisson<usize> {
     #[inline]
-    pub unsafe fn local_call_f64_baccb(this: *mut Self, lambda: f64) -> usize {
+    pub unsafe fn call(this: *mut Self, lambda: f64) -> usize {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return usize::MAX,
-            fuzzing_mock_stream_instruction::kMean => return rt::f64_to_usize(lambda),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return usize::MAX,
+            FuzzingMockStreamInstruction::Mean => return rt::f64_to_usize(lambda),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_usize(&raw mut (*this).urbg, usize::MAX);
             }
             _ => {}
         }
-        poisson_distribution::<usize>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_100_e054f(
+        poisson_distribution::<usize>::call::<FuzzingMockStream>(
             &mut poisson_distribution::<usize>::new(lambda),
             &raw mut (*this).urbg,
         )
@@ -742,21 +787,91 @@ impl ImplPoisson<usize> {
 
 impl ImplPoisson<u16> {
     #[inline]
-    pub unsafe fn local_call_f64_d1a2f(this: *mut Self, lambda: f64) -> u16 {
+    pub unsafe fn call(this: *mut Self, lambda: f64) -> u16 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return u16::MAX,
-            fuzzing_mock_stream_instruction::kMean => return rt::f64_to_u16(lambda),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return u16::MAX,
+            FuzzingMockStreamInstruction::Mean => return rt::f64_to_u16(lambda),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_u16(&raw mut (*this).urbg, u16::MAX as usize);
             }
             _ => {}
         }
-        poisson_distribution::<u16>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_100_cb909(
+        poisson_distribution::<u16>::call::<FuzzingMockStream>(
             &mut poisson_distribution::<u16>::new(lambda),
             &raw mut (*this).urbg,
         )
     }
+}
+
+impl maglev_graph_builder::Call<*mut ImplPoisson<i8>, f64, i8, (), (), (), (), (), (), (), (), (), ()>
+    for ImplPoisson<i8>
+{
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, lambda: f64) -> i8 { ImplPoisson::<i8>::call(this, lambda) }
+}
+
+impl maglev_graph_builder::Call<*mut ImplPoisson<i32>, f64, i32, (), (), (), (), (), (), (), (), (), ()>
+    for ImplPoisson<i32>
+{
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, lambda: f64) -> i32 { ImplPoisson::<i32>::call(this, lambda) }
+}
+
+impl maglev_graph_builder::Call<*mut ImplPoisson<i64>, f64, i64, (), (), (), (), (), (), (), (), (), ()>
+    for ImplPoisson<i64>
+{
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, lambda: f64) -> i64 { ImplPoisson::<i64>::call(this, lambda) }
+}
+
+impl maglev_graph_builder::Call<*mut ImplPoisson<isize>, f64, isize, (), (), (), (), (), (), (), (), (), ()>
+    for ImplPoisson<isize>
+{
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, lambda: f64) -> isize { ImplPoisson::<isize>::call(this, lambda) }
+}
+
+impl maglev_graph_builder::Call<*mut ImplPoisson<i16>, f64, i16, (), (), (), (), (), (), (), (), (), ()>
+    for ImplPoisson<i16>
+{
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, lambda: f64) -> i16 { ImplPoisson::<i16>::call(this, lambda) }
+}
+
+impl maglev_graph_builder::Call<*mut ImplPoisson<u8>, f64, u8, (), (), (), (), (), (), (), (), (), ()>
+    for ImplPoisson<u8>
+{
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, lambda: f64) -> u8 { ImplPoisson::<u8>::call(this, lambda) }
+}
+
+impl maglev_graph_builder::Call<*mut ImplPoisson<u32>, f64, u32, (), (), (), (), (), (), (), (), (), ()>
+    for ImplPoisson<u32>
+{
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, lambda: f64) -> u32 { ImplPoisson::<u32>::call(this, lambda) }
+}
+
+impl maglev_graph_builder::Call<*mut ImplPoisson<u64>, f64, u64, (), (), (), (), (), (), (), (), (), ()>
+    for ImplPoisson<u64>
+{
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, lambda: f64) -> u64 { ImplPoisson::<u64>::call(this, lambda) }
+}
+
+impl maglev_graph_builder::Call<*mut ImplPoisson<usize>, f64, usize, (), (), (), (), (), (), (), (), (), ()>
+    for ImplPoisson<usize>
+{
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, lambda: f64) -> usize { ImplPoisson::<usize>::call(this, lambda) }
+}
+
+impl maglev_graph_builder::Call<*mut ImplPoisson<u16>, f64, u16, (), (), (), (), (), (), (), (), (), ()>
+    for ImplPoisson<u16>
+{
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, lambda: f64) -> u16 { ImplPoisson::<u16>::call(this, lambda) }
 }
 
 /// Zipf
@@ -771,30 +886,33 @@ impl ImplZipf<i8> {
     #[inline]
     pub unsafe fn call(this: *mut Self, k: i8, q: f64, v: f64) -> i8 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return k,
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return k,
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range(&raw mut (*this).urbg, k as usize);
             }
             _ => {}
         }
-        zipf_distribution::<i8>::call(&mut zipf_distribution::<i8>::new(k, q, v), &raw mut (*this).urbg)
+        zipf_distribution::<i8>::call::<FuzzingMockStream>(
+            &mut zipf_distribution::<i8>::new(k, q, v),
+            &raw mut (*this).urbg,
+        )
     }
 }
 
 impl ImplZipf<i32> {
     #[inline]
-    pub unsafe fn call_i32(this: *mut Self, k: i32, q: f64, v: f64) -> i32 {
+    pub unsafe fn call(this: *mut Self, k: i32, q: f64, v: f64) -> i32 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return k,
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return k,
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_i32(&raw mut (*this).urbg, k as usize);
             }
             _ => {}
         }
-        zipf_distribution::<i32>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_75c3a(
-            &mut zipf_distribution::<i32>::new_i32(k, q, v),
+        zipf_distribution::<i32>::call::<FuzzingMockStream>(
+            &mut zipf_distribution::<i32>::new(k, q, v),
             &raw mut (*this).urbg,
         )
     }
@@ -802,17 +920,17 @@ impl ImplZipf<i32> {
 
 impl ImplZipf<i64> {
     #[inline]
-    pub unsafe fn call_i64(this: *mut Self, k: i64, q: f64, v: f64) -> i64 {
+    pub unsafe fn call(this: *mut Self, k: i64, q: f64, v: f64) -> i64 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return k,
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return k,
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_i64(&raw mut (*this).urbg, k as usize);
             }
             _ => {}
         }
-        zipf_distribution::<i64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_9cd1d(
-            &mut zipf_distribution::<i64>::new_i64(k, q, v),
+        zipf_distribution::<i64>::call::<FuzzingMockStream>(
+            &mut zipf_distribution::<i64>::new(k, q, v),
             &raw mut (*this).urbg,
         )
     }
@@ -820,17 +938,17 @@ impl ImplZipf<i64> {
 
 impl ImplZipf<isize> {
     #[inline]
-    pub unsafe fn call_isize(this: *mut Self, k: isize, q: f64, v: f64) -> isize {
+    pub unsafe fn call(this: *mut Self, k: isize, q: f64, v: f64) -> isize {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return k,
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return k,
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_isize(&raw mut (*this).urbg, k as usize);
             }
             _ => {}
         }
-        zipf_distribution::<isize>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_2fb03(
-            &mut zipf_distribution::<isize>::new_isize(k, q, v),
+        zipf_distribution::<isize>::call::<FuzzingMockStream>(
+            &mut zipf_distribution::<isize>::new(k, q, v),
             &raw mut (*this).urbg,
         )
     }
@@ -838,17 +956,17 @@ impl ImplZipf<isize> {
 
 impl ImplZipf<i16> {
     #[inline]
-    pub unsafe fn call_i16(this: *mut Self, k: i16, q: f64, v: f64) -> i16 {
+    pub unsafe fn call(this: *mut Self, k: i16, q: f64, v: f64) -> i16 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return k,
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return k,
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_i16(&raw mut (*this).urbg, k as usize);
             }
             _ => {}
         }
-        zipf_distribution::<i16>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_67ae7(
-            &mut zipf_distribution::<i16>::new_i16(k, q, v),
+        zipf_distribution::<i16>::call::<FuzzingMockStream>(
+            &mut zipf_distribution::<i16>::new(k, q, v),
             &raw mut (*this).urbg,
         )
     }
@@ -856,17 +974,17 @@ impl ImplZipf<i16> {
 
 impl ImplZipf<u8> {
     #[inline]
-    pub unsafe fn call_u8(this: *mut Self, k: u8, q: f64, v: f64) -> u8 {
+    pub unsafe fn call(this: *mut Self, k: u8, q: f64, v: f64) -> u8 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return k,
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return k,
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_u8(&raw mut (*this).urbg, k as usize);
             }
             _ => {}
         }
-        zipf_distribution::<u8>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_e3e3e(
-            &mut zipf_distribution::<u8>::new_u8(k, q, v),
+        zipf_distribution::<u8>::call::<FuzzingMockStream>(
+            &mut zipf_distribution::<u8>::new(k, q, v),
             &raw mut (*this).urbg,
         )
     }
@@ -874,17 +992,17 @@ impl ImplZipf<u8> {
 
 impl ImplZipf<u32> {
     #[inline]
-    pub unsafe fn call_u32(this: *mut Self, k: u32, q: f64, v: f64) -> u32 {
+    pub unsafe fn call(this: *mut Self, k: u32, q: f64, v: f64) -> u32 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return k,
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return k,
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_u32(&raw mut (*this).urbg, k as usize);
             }
             _ => {}
         }
-        zipf_distribution::<u32>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_63bf2(
-            &mut zipf_distribution::<u32>::new_u32(k, q, v),
+        zipf_distribution::<u32>::call::<FuzzingMockStream>(
+            &mut zipf_distribution::<u32>::new(k, q, v),
             &raw mut (*this).urbg,
         )
     }
@@ -892,17 +1010,17 @@ impl ImplZipf<u32> {
 
 impl ImplZipf<u64> {
     #[inline]
-    pub unsafe fn call_u64(this: *mut Self, k: u64, q: f64, v: f64) -> u64 {
+    pub unsafe fn call(this: *mut Self, k: u64, q: f64, v: f64) -> u64 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return k,
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return k,
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_u64(&raw mut (*this).urbg, k as usize);
             }
             _ => {}
         }
-        zipf_distribution::<u64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_247d9(
-            &mut zipf_distribution::<u64>::new_u64(k, q, v),
+        zipf_distribution::<u64>::call::<FuzzingMockStream>(
+            &mut zipf_distribution::<u64>::new(k, q, v),
             &raw mut (*this).urbg,
         )
     }
@@ -910,17 +1028,17 @@ impl ImplZipf<u64> {
 
 impl ImplZipf<usize> {
     #[inline]
-    pub unsafe fn call_usize(this: *mut Self, k: usize, q: f64, v: f64) -> usize {
+    pub unsafe fn call(this: *mut Self, k: usize, q: f64, v: f64) -> usize {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return k,
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return k,
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_usize(&raw mut (*this).urbg, k);
             }
             _ => {}
         }
-        zipf_distribution::<usize>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_8861c(
-            &mut zipf_distribution::<usize>::new_usize(k, q, v),
+        zipf_distribution::<usize>::call::<FuzzingMockStream>(
+            &mut zipf_distribution::<usize>::new(k, q, v),
             &raw mut (*this).urbg,
         )
     }
@@ -928,20 +1046,70 @@ impl ImplZipf<usize> {
 
 impl ImplZipf<u16> {
     #[inline]
-    pub unsafe fn call_u16(this: *mut Self, k: u16, q: f64, v: f64) -> u16 {
+    pub unsafe fn call(this: *mut Self, k: u16, q: f64, v: f64) -> u16 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return 0,
-            fuzzing_mock_stream_instruction::kMax => return k,
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return 0,
+            FuzzingMockStreamInstruction::Max => return k,
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 return FuzzingMockStream::get_int_value_in_range_u16(&raw mut (*this).urbg, k as usize);
             }
             _ => {}
         }
-        zipf_distribution::<u16>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_115_cb4f9(
-            &mut zipf_distribution::<u16>::new_u16(k, q, v),
+        zipf_distribution::<u16>::call::<FuzzingMockStream>(
+            &mut zipf_distribution::<u16>::new(k, q, v),
             &raw mut (*this).urbg,
         )
     }
+}
+
+impl Call<i8, f64, i8> for ImplZipf<i8> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, k: i8, q: f64, v: f64) -> i8 { ImplZipf::<i8>::call(this, k, q, v) }
+}
+
+impl Call<i32, f64, i32> for ImplZipf<i32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, k: i32, q: f64, v: f64) -> i32 { ImplZipf::<i32>::call(this, k, q, v) }
+}
+
+impl Call<i64, f64, i64> for ImplZipf<i64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, k: i64, q: f64, v: f64) -> i64 { ImplZipf::<i64>::call(this, k, q, v) }
+}
+
+impl Call<isize, f64, isize> for ImplZipf<isize> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, k: isize, q: f64, v: f64) -> isize { ImplZipf::<isize>::call(this, k, q, v) }
+}
+
+impl Call<i16, f64, i16> for ImplZipf<i16> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, k: i16, q: f64, v: f64) -> i16 { ImplZipf::<i16>::call(this, k, q, v) }
+}
+
+impl Call<u8, f64, u8> for ImplZipf<u8> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, k: u8, q: f64, v: f64) -> u8 { ImplZipf::<u8>::call(this, k, q, v) }
+}
+
+impl Call<u32, f64, u32> for ImplZipf<u32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, k: u32, q: f64, v: f64) -> u32 { ImplZipf::<u32>::call(this, k, q, v) }
+}
+
+impl Call<u64, f64, u64> for ImplZipf<u64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, k: u64, q: f64, v: f64) -> u64 { ImplZipf::<u64>::call(this, k, q, v) }
+}
+
+impl Call<usize, f64, usize> for ImplZipf<usize> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, k: usize, q: f64, v: f64) -> usize { ImplZipf::<usize>::call(this, k, q, v) }
+}
+
+impl Call<u16, f64, u16> for ImplZipf<u16> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, k: u16, q: f64, v: f64) -> u16 { ImplZipf::<u16>::call(this, k, q, v) }
 }
 
 /// Uniform
@@ -954,7 +1122,7 @@ pub struct ImplUniform<R> {
 
 impl ImplUniform<i8> {
     #[inline]
-    pub unsafe fn call_IntervalClosedClosedTag_i8_i8(
+    pub unsafe fn call_with_interval_closed_closed_tag(
         this: *mut Self,
         p1: IntervalClosedClosedTag,
         min: i8,
@@ -962,10 +1130,10 @@ impl ImplUniform<i8> {
     ) -> i8 {
         // Only int-typed calls should reach here.
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return min,
-            fuzzing_mock_stream_instruction::kMax => return max,
-            fuzzing_mock_stream_instruction::kMean => return min.wrapping_add(((max as i32 - min as i32) / 2) as i8),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return min,
+            FuzzingMockStreamInstruction::Max => return max,
+            FuzzingMockStreamInstruction::Mean => return min.wrapping_add(((max as i32 - min as i32) / 2) as i8),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 // This is non-uniform, but it consumes fewer bytes from data stream.
                 return min.wrapping_add(FuzzingMockStream::get_int_value_in_range(
                     &raw mut (*this).urbg,
@@ -975,51 +1143,56 @@ impl ImplUniform<i8> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        uniform_int_distribution::<i8, u8>::call(
+        uniform_int_distribution::<i8, u8>::call::<FuzzingMockStream>(
             &mut uniform_int_distribution::<i8, u8>::new(min, max),
             &raw mut (*this).urbg,
         )
     }
 
     #[inline]
-    pub unsafe fn call_IntervalClosedOpenTag_i8_i8(this: *mut Self, p1: IntervalClosedOpenTag, min: i8, max: i8) -> i8 {
-        Self::call_IntervalClosedClosedTag_i8_i8(this, IntervalClosedClosed, min, max.wrapping_sub(1))
+    pub unsafe fn call_with_interval_closed_open_tag(
+        this: *mut Self,
+        p1: IntervalClosedOpenTag,
+        min: i8,
+        max: i8,
+    ) -> i8 {
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min, max.wrapping_sub(1))
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenOpenTag_i8_i8(this: *mut Self, p1: IntervalOpenOpenTag, min: i8, max: i8) -> i8 {
-        Self::call_IntervalClosedOpenTag_i8_i8(this, IntervalClosedOpen, min.wrapping_add(1), max)
+    pub unsafe fn call_with_interval_open_open_tag(this: *mut Self, p1: IntervalOpenOpenTag, min: i8, max: i8) -> i8 {
+        Self::call_with_interval_closed_open_tag(this, INTERVAL_CLOSED_OPEN, min.wrapping_add(1), max)
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenClosedTag_i8_i8(this: *mut Self, p1: IntervalOpenClosedTag, min: i8, max: i8) -> i8 {
-        Self::call_IntervalClosedClosedTag_i8_i8(this, IntervalClosedClosed, min.wrapping_add(1), max)
-    }
-
-    #[inline]
-    pub unsafe fn call_i8(this: *mut Self, min: i8, max: i8) -> i8 {
-        Self::call_IntervalClosedOpenTag_i8_i8(this, IntervalClosedOpen, min, max)
+    pub unsafe fn call_with_interval_open_closed_tag(
+        this: *mut Self,
+        p1: IntervalOpenClosedTag,
+        min: i8,
+        max: i8,
+    ) -> i8 {
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min.wrapping_add(1), max)
     }
 }
 
 impl ImplUniform<f64> {
     #[inline]
-    pub unsafe fn call_IntervalClosedClosedTag_f64_f64(
+    pub unsafe fn call_with_interval_closed_closed_tag(
         this: *mut Self,
         p1: IntervalClosedClosedTag,
         min: f64,
         max: f64,
     ) -> f64 {
-        Self::call_IntervalClosedOpenTag_f64_f64(
+        Self::call_with_interval_closed_open_tag(
             this,
-            IntervalClosedOpen,
+            INTERVAL_CLOSED_OPEN,
             min,
             nexttoward(max, rt::same_bytes(rt::f80_from_f64(f64::MAX))),
         )
     }
 
     #[inline]
-    pub unsafe fn call_IntervalClosedOpenTag_f64_f64(
+    pub unsafe fn call_with_interval_closed_open_tag(
         this: *mut Self,
         p1: IntervalClosedOpenTag,
         min: f64,
@@ -1027,73 +1200,68 @@ impl ImplUniform<f64> {
     ) -> f64 {
         // Only real-typed calls should reach here.
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return min,
-            fuzzing_mock_stream_instruction::kMax => {
+            FuzzingMockStreamInstruction::Min => return min,
+            FuzzingMockStreamInstruction::Max => {
                 return nexttoward(max, rt::same_bytes(rt::f80_from_f64(f64::MIN_POSITIVE)));
             }
-            fuzzing_mock_stream_instruction::kMean => return min + (max - min) / 2.0,
+            FuzzingMockStreamInstruction::Mean => return min + (max - min) / 2.0,
             _ => {}
         }
-        uniform_real_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_d5771(
-            &mut uniform_real_distribution::<f64>::new_f64(min, max),
+        uniform_real_distribution::<f64>::call::<FuzzingMockStream>(
+            &mut uniform_real_distribution::<f64>::with_lo(min, max),
             &raw mut (*this).urbg,
         )
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenOpenTag_f64_f64(
+    pub unsafe fn call_with_interval_open_open_tag(
         this: *mut Self,
         p1: IntervalOpenOpenTag,
         min: f64,
         max: f64,
     ) -> f64 {
-        Self::call_IntervalClosedOpenTag_f64_f64(
+        Self::call_with_interval_closed_open_tag(
             this,
-            IntervalClosedOpen,
+            INTERVAL_CLOSED_OPEN,
             nexttoward(min, rt::same_bytes(rt::f80_from_f64(max))),
             max,
         )
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenClosedTag_f64_f64(
+    pub unsafe fn call_with_interval_open_closed_tag(
         this: *mut Self,
         p1: IntervalOpenClosedTag,
         min: f64,
         max: f64,
     ) -> f64 {
-        Self::call_IntervalClosedClosedTag_f64_f64(
+        Self::call_with_interval_closed_closed_tag(
             this,
-            IntervalClosedClosed,
+            INTERVAL_CLOSED_CLOSED,
             nexttoward(min, rt::same_bytes(rt::f80_from_f64(max))),
             max,
         )
-    }
-
-    #[inline]
-    pub unsafe fn call_f64(this: *mut Self, min: f64, max: f64) -> f64 {
-        Self::call_IntervalClosedOpenTag_f64_f64(this, IntervalClosedOpen, min, max)
     }
 }
 
 impl ImplUniform<f32> {
     #[inline]
-    pub unsafe fn call_IntervalClosedClosedTag_f32_f32(
+    pub unsafe fn call_with_interval_closed_closed_tag(
         this: *mut Self,
         p1: IntervalClosedClosedTag,
         min: f32,
         max: f32,
     ) -> f32 {
-        Self::call_IntervalClosedOpenTag_f32_f32(
+        Self::call_with_interval_closed_open_tag(
             this,
-            IntervalClosedOpen,
+            INTERVAL_CLOSED_OPEN,
             min,
-            crate::lib::__math::rounding_functions::nexttoward(max, rt::f80_from_f64(f32::MAX as f64)),
+            math::nexttoward(max, rt::f80_from_f64(f32::MAX as f64)),
         )
     }
 
     #[inline]
-    pub unsafe fn call_IntervalClosedOpenTag_f32_f32(
+    pub unsafe fn call_with_interval_closed_open_tag(
         this: *mut Self,
         p1: IntervalClosedOpenTag,
         min: f32,
@@ -1101,61 +1269,53 @@ impl ImplUniform<f32> {
     ) -> f32 {
         // Only real-typed calls should reach here.
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return min,
-            fuzzing_mock_stream_instruction::kMax => {
-                return crate::lib::__math::rounding_functions::nexttoward(
-                    max,
-                    rt::f80_from_f64(f32::MIN_POSITIVE as f64),
-                );
+            FuzzingMockStreamInstruction::Min => return min,
+            FuzzingMockStreamInstruction::Max => {
+                return math::nexttoward(max, rt::f80_from_f64(f32::MIN_POSITIVE as f64));
             }
-            fuzzing_mock_stream_instruction::kMean => return min + (max - min) / 2.0,
+            FuzzingMockStreamInstruction::Mean => return min + (max - min) / 2.0,
             _ => {}
         }
-        uniform_real_distribution::<f32>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_40049(
-            &mut uniform_real_distribution::<f32>::new_f32(min, max),
+        uniform_real_distribution::<f32>::call::<FuzzingMockStream>(
+            &mut uniform_real_distribution::<f32>::with_lo(min, max),
             &raw mut (*this).urbg,
         )
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenOpenTag_f32_f32(
+    pub unsafe fn call_with_interval_open_open_tag(
         this: *mut Self,
         p1: IntervalOpenOpenTag,
         min: f32,
         max: f32,
     ) -> f32 {
-        Self::call_IntervalClosedOpenTag_f32_f32(
+        Self::call_with_interval_closed_open_tag(
             this,
-            IntervalClosedOpen,
-            crate::lib::__math::rounding_functions::nexttoward(min, rt::f80_from_f64(max as f64)),
+            INTERVAL_CLOSED_OPEN,
+            math::nexttoward(min, rt::f80_from_f64(max as f64)),
             max,
         )
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenClosedTag_f32_f32(
+    pub unsafe fn call_with_interval_open_closed_tag(
         this: *mut Self,
         p1: IntervalOpenClosedTag,
         min: f32,
         max: f32,
     ) -> f32 {
-        Self::call_IntervalClosedClosedTag_f32_f32(
+        Self::call_with_interval_closed_closed_tag(
             this,
-            IntervalClosedClosed,
-            crate::lib::__math::rounding_functions::nexttoward(min, rt::f80_from_f64(max as f64)),
+            INTERVAL_CLOSED_CLOSED,
+            math::nexttoward(min, rt::f80_from_f64(max as f64)),
             max,
         )
-    }
-
-    #[inline]
-    pub unsafe fn call_f32(this: *mut Self, min: f32, max: f32) -> f32 {
-        Self::call_IntervalClosedOpenTag_f32_f32(this, IntervalClosedOpen, min, max)
     }
 }
 
 impl ImplUniform<i32> {
     #[inline]
-    pub unsafe fn call_IntervalClosedClosedTag_i32_i32(
+    pub unsafe fn call_with_interval_closed_closed_tag(
         this: *mut Self,
         p1: IntervalClosedClosedTag,
         min: i32,
@@ -1163,10 +1323,10 @@ impl ImplUniform<i32> {
     ) -> i32 {
         // Only int-typed calls should reach here.
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return min,
-            fuzzing_mock_stream_instruction::kMax => return max,
-            fuzzing_mock_stream_instruction::kMean => return min.wrapping_add(max.wrapping_sub(min) / 2),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return min,
+            FuzzingMockStreamInstruction::Max => return max,
+            FuzzingMockStreamInstruction::Mean => return min.wrapping_add(max.wrapping_sub(min) / 2),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 // This is non-uniform, but it consumes fewer bytes from data stream.
                 return min.wrapping_add(FuzzingMockStream::get_int_value_in_range_i32(
                     &raw mut (*this).urbg,
@@ -1176,51 +1336,46 @@ impl ImplUniform<i32> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        uniform_int_distribution::<i32, u32>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_b3164(
-            &mut uniform_int_distribution::<i32, u32>::new_i32(min, max),
+        uniform_int_distribution::<i32, u32>::call::<FuzzingMockStream>(
+            &mut uniform_int_distribution::<i32, u32>::new(min, max),
             &raw mut (*this).urbg,
         )
     }
 
     #[inline]
-    pub unsafe fn call_IntervalClosedOpenTag_i32_i32(
+    pub unsafe fn call_with_interval_closed_open_tag(
         this: *mut Self,
         p1: IntervalClosedOpenTag,
         min: i32,
         max: i32,
     ) -> i32 {
-        Self::call_IntervalClosedClosedTag_i32_i32(this, IntervalClosedClosed, min, max.wrapping_sub(1))
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min, max.wrapping_sub(1))
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenOpenTag_i32_i32(
+    pub unsafe fn call_with_interval_open_open_tag(
         this: *mut Self,
         p1: IntervalOpenOpenTag,
         min: i32,
         max: i32,
     ) -> i32 {
-        Self::call_IntervalClosedOpenTag_i32_i32(this, IntervalClosedOpen, min.wrapping_add(1), max)
+        Self::call_with_interval_closed_open_tag(this, INTERVAL_CLOSED_OPEN, min.wrapping_add(1), max)
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenClosedTag_i32_i32(
+    pub unsafe fn call_with_interval_open_closed_tag(
         this: *mut Self,
         p1: IntervalOpenClosedTag,
         min: i32,
         max: i32,
     ) -> i32 {
-        Self::call_IntervalClosedClosedTag_i32_i32(this, IntervalClosedClosed, min.wrapping_add(1), max)
-    }
-
-    #[inline]
-    pub unsafe fn call_i32(this: *mut Self, min: i32, max: i32) -> i32 {
-        Self::call_IntervalClosedOpenTag_i32_i32(this, IntervalClosedOpen, min, max)
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min.wrapping_add(1), max)
     }
 }
 
 impl ImplUniform<i64> {
     #[inline]
-    pub unsafe fn call_IntervalClosedClosedTag_i64_i64(
+    pub unsafe fn call_with_interval_closed_closed_tag(
         this: *mut Self,
         p1: IntervalClosedClosedTag,
         min: i64,
@@ -1228,10 +1383,10 @@ impl ImplUniform<i64> {
     ) -> i64 {
         // Only int-typed calls should reach here.
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return min,
-            fuzzing_mock_stream_instruction::kMax => return max,
-            fuzzing_mock_stream_instruction::kMean => return min.wrapping_add(max.wrapping_sub(min) / 2),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return min,
+            FuzzingMockStreamInstruction::Max => return max,
+            FuzzingMockStreamInstruction::Mean => return min.wrapping_add(max.wrapping_sub(min) / 2),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 // This is non-uniform, but it consumes fewer bytes from data stream.
                 return min.wrapping_add(FuzzingMockStream::get_int_value_in_range_i64(
                     &raw mut (*this).urbg,
@@ -1241,51 +1396,46 @@ impl ImplUniform<i64> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        uniform_int_distribution::<i64, usize>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_05a04(
-            &mut uniform_int_distribution::<i64, usize>::new_i64(min, max),
+        uniform_int_distribution::<i64, usize>::call::<FuzzingMockStream>(
+            &mut uniform_int_distribution::<i64, usize>::new(min, max),
             &raw mut (*this).urbg,
         )
     }
 
     #[inline]
-    pub unsafe fn call_IntervalClosedOpenTag_i64_i64(
+    pub unsafe fn call_with_interval_closed_open_tag(
         this: *mut Self,
         p1: IntervalClosedOpenTag,
         min: i64,
         max: i64,
     ) -> i64 {
-        Self::call_IntervalClosedClosedTag_i64_i64(this, IntervalClosedClosed, min, max.wrapping_sub(1))
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min, max.wrapping_sub(1))
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenOpenTag_i64_i64(
+    pub unsafe fn call_with_interval_open_open_tag(
         this: *mut Self,
         p1: IntervalOpenOpenTag,
         min: i64,
         max: i64,
     ) -> i64 {
-        Self::call_IntervalClosedOpenTag_i64_i64(this, IntervalClosedOpen, min.wrapping_add(1), max)
+        Self::call_with_interval_closed_open_tag(this, INTERVAL_CLOSED_OPEN, min.wrapping_add(1), max)
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenClosedTag_i64_i64(
+    pub unsafe fn call_with_interval_open_closed_tag(
         this: *mut Self,
         p1: IntervalOpenClosedTag,
         min: i64,
         max: i64,
     ) -> i64 {
-        Self::call_IntervalClosedClosedTag_i64_i64(this, IntervalClosedClosed, min.wrapping_add(1), max)
-    }
-
-    #[inline]
-    pub unsafe fn call_i64(this: *mut Self, min: i64, max: i64) -> i64 {
-        Self::call_IntervalClosedOpenTag_i64_i64(this, IntervalClosedOpen, min, max)
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min.wrapping_add(1), max)
     }
 }
 
 impl ImplUniform<isize> {
     #[inline]
-    pub unsafe fn call_IntervalClosedClosedTag_isize_isize(
+    pub unsafe fn call_with_interval_closed_closed_tag(
         this: *mut Self,
         p1: IntervalClosedClosedTag,
         min: isize,
@@ -1293,10 +1443,10 @@ impl ImplUniform<isize> {
     ) -> isize {
         // Only int-typed calls should reach here.
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return min,
-            fuzzing_mock_stream_instruction::kMax => return max,
-            fuzzing_mock_stream_instruction::kMean => return min.wrapping_add(max.wrapping_sub(min) / 2),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return min,
+            FuzzingMockStreamInstruction::Max => return max,
+            FuzzingMockStreamInstruction::Mean => return min.wrapping_add(max.wrapping_sub(min) / 2),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 // This is non-uniform, but it consumes fewer bytes from data stream.
                 return min.wrapping_add(FuzzingMockStream::get_int_value_in_range_isize(
                     &raw mut (*this).urbg,
@@ -1306,51 +1456,46 @@ impl ImplUniform<isize> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        uniform_int_distribution::<isize, usize>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_f2b16(
-            &mut uniform_int_distribution::<isize, usize>::new_isize(min, max),
+        uniform_int_distribution::<isize, usize>::call::<FuzzingMockStream>(
+            &mut uniform_int_distribution::<isize, usize>::new(min, max),
             &raw mut (*this).urbg,
         )
     }
 
     #[inline]
-    pub unsafe fn call_IntervalClosedOpenTag_isize_isize(
+    pub unsafe fn call_with_interval_closed_open_tag(
         this: *mut Self,
         p1: IntervalClosedOpenTag,
         min: isize,
         max: isize,
     ) -> isize {
-        Self::call_IntervalClosedClosedTag_isize_isize(this, IntervalClosedClosed, min, max.wrapping_sub(1))
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min, max.wrapping_sub(1))
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenOpenTag_isize_isize(
+    pub unsafe fn call_with_interval_open_open_tag(
         this: *mut Self,
         p1: IntervalOpenOpenTag,
         min: isize,
         max: isize,
     ) -> isize {
-        Self::call_IntervalClosedOpenTag_isize_isize(this, IntervalClosedOpen, min.wrapping_add(1), max)
+        Self::call_with_interval_closed_open_tag(this, INTERVAL_CLOSED_OPEN, min.wrapping_add(1), max)
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenClosedTag_isize_isize(
+    pub unsafe fn call_with_interval_open_closed_tag(
         this: *mut Self,
         p1: IntervalOpenClosedTag,
         min: isize,
         max: isize,
     ) -> isize {
-        Self::call_IntervalClosedClosedTag_isize_isize(this, IntervalClosedClosed, min.wrapping_add(1), max)
-    }
-
-    #[inline]
-    pub unsafe fn call_isize(this: *mut Self, min: isize, max: isize) -> isize {
-        Self::call_IntervalClosedOpenTag_isize_isize(this, IntervalClosedOpen, min, max)
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min.wrapping_add(1), max)
     }
 }
 
 impl ImplUniform<i16> {
     #[inline]
-    pub unsafe fn call_IntervalClosedClosedTag_i16_i16(
+    pub unsafe fn call_with_interval_closed_closed_tag(
         this: *mut Self,
         p1: IntervalClosedClosedTag,
         min: i16,
@@ -1358,10 +1503,10 @@ impl ImplUniform<i16> {
     ) -> i16 {
         // Only int-typed calls should reach here.
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return min,
-            fuzzing_mock_stream_instruction::kMax => return max,
-            fuzzing_mock_stream_instruction::kMean => return min.wrapping_add(((max as i32 - min as i32) / 2) as i16),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return min,
+            FuzzingMockStreamInstruction::Max => return max,
+            FuzzingMockStreamInstruction::Mean => return min.wrapping_add(((max as i32 - min as i32) / 2) as i16),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 // This is non-uniform, but it consumes fewer bytes from data stream.
                 return min.wrapping_add(FuzzingMockStream::get_int_value_in_range_i16(
                     &raw mut (*this).urbg,
@@ -1371,51 +1516,46 @@ impl ImplUniform<i16> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        uniform_int_distribution::<i16, u16>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_3b3d3(
-            &mut uniform_int_distribution::<i16, u16>::new_i16(min, max),
+        uniform_int_distribution::<i16, u16>::call::<FuzzingMockStream>(
+            &mut uniform_int_distribution::<i16, u16>::new(min, max),
             &raw mut (*this).urbg,
         )
     }
 
     #[inline]
-    pub unsafe fn call_IntervalClosedOpenTag_i16_i16(
+    pub unsafe fn call_with_interval_closed_open_tag(
         this: *mut Self,
         p1: IntervalClosedOpenTag,
         min: i16,
         max: i16,
     ) -> i16 {
-        Self::call_IntervalClosedClosedTag_i16_i16(this, IntervalClosedClosed, min, max.wrapping_sub(1))
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min, max.wrapping_sub(1))
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenOpenTag_i16_i16(
+    pub unsafe fn call_with_interval_open_open_tag(
         this: *mut Self,
         p1: IntervalOpenOpenTag,
         min: i16,
         max: i16,
     ) -> i16 {
-        Self::call_IntervalClosedOpenTag_i16_i16(this, IntervalClosedOpen, min.wrapping_add(1), max)
+        Self::call_with_interval_closed_open_tag(this, INTERVAL_CLOSED_OPEN, min.wrapping_add(1), max)
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenClosedTag_i16_i16(
+    pub unsafe fn call_with_interval_open_closed_tag(
         this: *mut Self,
         p1: IntervalOpenClosedTag,
         min: i16,
         max: i16,
     ) -> i16 {
-        Self::call_IntervalClosedClosedTag_i16_i16(this, IntervalClosedClosed, min.wrapping_add(1), max)
-    }
-
-    #[inline]
-    pub unsafe fn call_i16(this: *mut Self, min: i16, max: i16) -> i16 {
-        Self::call_IntervalClosedOpenTag_i16_i16(this, IntervalClosedOpen, min, max)
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min.wrapping_add(1), max)
     }
 }
 
 impl ImplUniform<u8> {
     #[inline]
-    pub unsafe fn call_IntervalClosedClosedTag_u8_u8(
+    pub unsafe fn call_with_interval_closed_closed_tag(
         this: *mut Self,
         p1: IntervalClosedClosedTag,
         min: u8,
@@ -1423,10 +1563,10 @@ impl ImplUniform<u8> {
     ) -> u8 {
         // Only int-typed calls should reach here.
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return min,
-            fuzzing_mock_stream_instruction::kMax => return max,
-            fuzzing_mock_stream_instruction::kMean => return min.wrapping_add(((max as i32 - min as i32) / 2) as u8),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return min,
+            FuzzingMockStreamInstruction::Max => return max,
+            FuzzingMockStreamInstruction::Mean => return min.wrapping_add(((max as i32 - min as i32) / 2) as u8),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 // This is non-uniform, but it consumes fewer bytes from data stream.
                 return min.wrapping_add(FuzzingMockStream::get_int_value_in_range_u8(
                     &raw mut (*this).urbg,
@@ -1436,41 +1576,46 @@ impl ImplUniform<u8> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        <uniform_int_distribution<u8>>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_72d35(
-            &mut <uniform_int_distribution<u8>>::new_u8(min, max),
+        <uniform_int_distribution<u8>>::call::<FuzzingMockStream>(
+            &mut <uniform_int_distribution<u8>>::new(min, max),
             &raw mut (*this).urbg,
         )
     }
 
     #[inline]
-    pub unsafe fn call_IntervalClosedOpenTag_u8_u8(this: *mut Self, p1: IntervalClosedOpenTag, min: u8, max: u8) -> u8 {
-        Self::call_IntervalClosedClosedTag_u8_u8(this, IntervalClosedClosed, min, max.wrapping_sub(1))
+    pub unsafe fn call_with_interval_closed_open_tag(
+        this: *mut Self,
+        p1: IntervalClosedOpenTag,
+        min: u8,
+        max: u8,
+    ) -> u8 {
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min, max.wrapping_sub(1))
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenOpenTag_u8_u8(this: *mut Self, p1: IntervalOpenOpenTag, min: u8, max: u8) -> u8 {
-        Self::call_IntervalClosedOpenTag_u8_u8(this, IntervalClosedOpen, min.wrapping_add(1), max)
+    pub unsafe fn call_with_interval_open_open_tag(this: *mut Self, p1: IntervalOpenOpenTag, min: u8, max: u8) -> u8 {
+        Self::call_with_interval_closed_open_tag(this, INTERVAL_CLOSED_OPEN, min.wrapping_add(1), max)
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenClosedTag_u8_u8(this: *mut Self, p1: IntervalOpenClosedTag, min: u8, max: u8) -> u8 {
-        Self::call_IntervalClosedClosedTag_u8_u8(this, IntervalClosedClosed, min.wrapping_add(1), max)
+    pub unsafe fn call_with_interval_open_closed_tag(
+        this: *mut Self,
+        p1: IntervalOpenClosedTag,
+        min: u8,
+        max: u8,
+    ) -> u8 {
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min.wrapping_add(1), max)
     }
 
     #[inline]
-    pub unsafe fn call_u8(this: *mut Self, min: u8, max: u8) -> u8 {
-        Self::call_IntervalClosedOpenTag_u8_u8(this, IntervalClosedOpen, min, max)
-    }
-
-    #[inline]
-    pub unsafe fn local_call_73e0b(this: *mut Self) -> u8 {
-        Self::call_IntervalClosedClosedTag_u8_u8(this, IntervalClosedClosed, 0, u8::MAX)
+    pub unsafe fn call(this: *mut Self) -> u8 {
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, 0, u8::MAX)
     }
 }
 
 impl ImplUniform<u32> {
     #[inline]
-    pub unsafe fn call_IntervalClosedClosedTag_u32_u32(
+    pub unsafe fn call_with_interval_closed_closed_tag(
         this: *mut Self,
         p1: IntervalClosedClosedTag,
         min: u32,
@@ -1478,10 +1623,10 @@ impl ImplUniform<u32> {
     ) -> u32 {
         // Only int-typed calls should reach here.
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return min,
-            fuzzing_mock_stream_instruction::kMax => return max,
-            fuzzing_mock_stream_instruction::kMean => return min.wrapping_add(max.wrapping_sub(min) / 2),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return min,
+            FuzzingMockStreamInstruction::Max => return max,
+            FuzzingMockStreamInstruction::Mean => return min.wrapping_add(max.wrapping_sub(min) / 2),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 // This is non-uniform, but it consumes fewer bytes from data stream.
                 return min.wrapping_add(FuzzingMockStream::get_int_value_in_range_u32(
                     &raw mut (*this).urbg,
@@ -1491,56 +1636,51 @@ impl ImplUniform<u32> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        <uniform_int_distribution<u32>>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_e84ea(
-            &mut <uniform_int_distribution<u32>>::new_u32(min, max),
+        <uniform_int_distribution<u32>>::call::<FuzzingMockStream>(
+            &mut <uniform_int_distribution<u32>>::new(min, max),
             &raw mut (*this).urbg,
         )
     }
 
     #[inline]
-    pub unsafe fn call_IntervalClosedOpenTag_u32_u32(
+    pub unsafe fn call_with_interval_closed_open_tag(
         this: *mut Self,
         p1: IntervalClosedOpenTag,
         min: u32,
         max: u32,
     ) -> u32 {
-        Self::call_IntervalClosedClosedTag_u32_u32(this, IntervalClosedClosed, min, max.wrapping_sub(1))
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min, max.wrapping_sub(1))
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenOpenTag_u32_u32(
+    pub unsafe fn call_with_interval_open_open_tag(
         this: *mut Self,
         p1: IntervalOpenOpenTag,
         min: u32,
         max: u32,
     ) -> u32 {
-        Self::call_IntervalClosedOpenTag_u32_u32(this, IntervalClosedOpen, min.wrapping_add(1), max)
+        Self::call_with_interval_closed_open_tag(this, INTERVAL_CLOSED_OPEN, min.wrapping_add(1), max)
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenClosedTag_u32_u32(
+    pub unsafe fn call_with_interval_open_closed_tag(
         this: *mut Self,
         p1: IntervalOpenClosedTag,
         min: u32,
         max: u32,
     ) -> u32 {
-        Self::call_IntervalClosedClosedTag_u32_u32(this, IntervalClosedClosed, min.wrapping_add(1), max)
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min.wrapping_add(1), max)
     }
 
     #[inline]
-    pub unsafe fn call_u32(this: *mut Self, min: u32, max: u32) -> u32 {
-        Self::call_IntervalClosedOpenTag_u32_u32(this, IntervalClosedOpen, min, max)
-    }
-
-    #[inline]
-    pub unsafe fn local_call_a1ea7(this: *mut Self) -> u32 {
-        Self::call_IntervalClosedClosedTag_u32_u32(this, IntervalClosedClosed, 0, u32::MAX)
+    pub unsafe fn call(this: *mut Self) -> u32 {
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, 0, u32::MAX)
     }
 }
 
 impl ImplUniform<u64> {
     #[inline]
-    pub unsafe fn call_IntervalClosedClosedTag_u64_u64(
+    pub unsafe fn call_with_interval_closed_closed_tag(
         this: *mut Self,
         p1: IntervalClosedClosedTag,
         min: u64,
@@ -1548,10 +1688,10 @@ impl ImplUniform<u64> {
     ) -> u64 {
         // Only int-typed calls should reach here.
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return min,
-            fuzzing_mock_stream_instruction::kMax => return max,
-            fuzzing_mock_stream_instruction::kMean => return min.wrapping_add(max.wrapping_sub(min) / 2),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return min,
+            FuzzingMockStreamInstruction::Max => return max,
+            FuzzingMockStreamInstruction::Mean => return min.wrapping_add(max.wrapping_sub(min) / 2),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 // This is non-uniform, but it consumes fewer bytes from data stream.
                 return min.wrapping_add(FuzzingMockStream::get_int_value_in_range_u64(
                     &raw mut (*this).urbg,
@@ -1561,56 +1701,51 @@ impl ImplUniform<u64> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        uniform_int_distribution::<u64, usize>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_f64e1(
-            &mut uniform_int_distribution::<u64, usize>::new_u64(min, max),
+        uniform_int_distribution::<u64, usize>::call::<FuzzingMockStream>(
+            &mut uniform_int_distribution::<u64, usize>::new(min, max),
             &raw mut (*this).urbg,
         )
     }
 
     #[inline]
-    pub unsafe fn call_IntervalClosedOpenTag_u64_u64(
+    pub unsafe fn call_with_interval_closed_open_tag(
         this: *mut Self,
         p1: IntervalClosedOpenTag,
         min: u64,
         max: u64,
     ) -> u64 {
-        Self::call_IntervalClosedClosedTag_u64_u64(this, IntervalClosedClosed, min, max.wrapping_sub(1))
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min, max.wrapping_sub(1))
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenOpenTag_u64_u64(
+    pub unsafe fn call_with_interval_open_open_tag(
         this: *mut Self,
         p1: IntervalOpenOpenTag,
         min: u64,
         max: u64,
     ) -> u64 {
-        Self::call_IntervalClosedOpenTag_u64_u64(this, IntervalClosedOpen, min.wrapping_add(1), max)
+        Self::call_with_interval_closed_open_tag(this, INTERVAL_CLOSED_OPEN, min.wrapping_add(1), max)
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenClosedTag_u64_u64(
+    pub unsafe fn call_with_interval_open_closed_tag(
         this: *mut Self,
         p1: IntervalOpenClosedTag,
         min: u64,
         max: u64,
     ) -> u64 {
-        Self::call_IntervalClosedClosedTag_u64_u64(this, IntervalClosedClosed, min.wrapping_add(1), max)
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min.wrapping_add(1), max)
     }
 
     #[inline]
-    pub unsafe fn call_u64(this: *mut Self, min: u64, max: u64) -> u64 {
-        Self::call_IntervalClosedOpenTag_u64_u64(this, IntervalClosedOpen, min, max)
-    }
-
-    #[inline]
-    pub unsafe fn local_call_cdd27(this: *mut Self) -> u64 {
-        Self::call_IntervalClosedClosedTag_u64_u64(this, IntervalClosedClosed, 0, u64::MAX)
+    pub unsafe fn call(this: *mut Self) -> u64 {
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, 0, u64::MAX)
     }
 }
 
 impl ImplUniform<usize> {
     #[inline]
-    pub unsafe fn call_IntervalClosedClosedTag_usize_usize(
+    pub unsafe fn call_with_interval_closed_closed_tag(
         this: *mut Self,
         p1: IntervalClosedClosedTag,
         min: usize,
@@ -1618,10 +1753,10 @@ impl ImplUniform<usize> {
     ) -> usize {
         // Only int-typed calls should reach here.
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return min,
-            fuzzing_mock_stream_instruction::kMax => return max,
-            fuzzing_mock_stream_instruction::kMean => return min.wrapping_add(max.wrapping_sub(min) / 2),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return min,
+            FuzzingMockStreamInstruction::Max => return max,
+            FuzzingMockStreamInstruction::Mean => return min.wrapping_add(max.wrapping_sub(min) / 2),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 // This is non-uniform, but it consumes fewer bytes from data stream.
                 return min.wrapping_add(FuzzingMockStream::get_int_value_in_range_usize(
                     &raw mut (*this).urbg,
@@ -1631,56 +1766,51 @@ impl ImplUniform<usize> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        <uniform_int_distribution<usize>>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_5e44d(
-            &mut <uniform_int_distribution<usize>>::new_usize(min, max),
+        <uniform_int_distribution<usize>>::call::<FuzzingMockStream>(
+            &mut <uniform_int_distribution<usize>>::new(min, max),
             &raw mut (*this).urbg,
         )
     }
 
     #[inline]
-    pub unsafe fn call_IntervalClosedOpenTag_usize_usize(
+    pub unsafe fn call_with_interval_closed_open_tag(
         this: *mut Self,
         p1: IntervalClosedOpenTag,
         min: usize,
         max: usize,
     ) -> usize {
-        Self::call_IntervalClosedClosedTag_usize_usize(this, IntervalClosedClosed, min, max.wrapping_sub(1))
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min, max.wrapping_sub(1))
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenOpenTag_usize_usize(
+    pub unsafe fn call_with_interval_open_open_tag(
         this: *mut Self,
         p1: IntervalOpenOpenTag,
         min: usize,
         max: usize,
     ) -> usize {
-        Self::call_IntervalClosedOpenTag_usize_usize(this, IntervalClosedOpen, min.wrapping_add(1), max)
+        Self::call_with_interval_closed_open_tag(this, INTERVAL_CLOSED_OPEN, min.wrapping_add(1), max)
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenClosedTag_usize_usize(
+    pub unsafe fn call_with_interval_open_closed_tag(
         this: *mut Self,
         p1: IntervalOpenClosedTag,
         min: usize,
         max: usize,
     ) -> usize {
-        Self::call_IntervalClosedClosedTag_usize_usize(this, IntervalClosedClosed, min.wrapping_add(1), max)
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min.wrapping_add(1), max)
     }
 
     #[inline]
-    pub unsafe fn call_usize(this: *mut Self, min: usize, max: usize) -> usize {
-        Self::call_IntervalClosedOpenTag_usize_usize(this, IntervalClosedOpen, min, max)
-    }
-
-    #[inline]
-    pub unsafe fn local_call_6fa8c(this: *mut Self) -> usize {
-        Self::call_IntervalClosedClosedTag_usize_usize(this, IntervalClosedClosed, 0, usize::MAX)
+    pub unsafe fn call(this: *mut Self) -> usize {
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, 0, usize::MAX)
     }
 }
 
 impl ImplUniform<u16> {
     #[inline]
-    pub unsafe fn call_IntervalClosedClosedTag_u16_u16(
+    pub unsafe fn call_with_interval_closed_closed_tag(
         this: *mut Self,
         p1: IntervalClosedClosedTag,
         min: u16,
@@ -1688,10 +1818,10 @@ impl ImplUniform<u16> {
     ) -> u16 {
         // Only int-typed calls should reach here.
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
-            fuzzing_mock_stream_instruction::kMin => return min,
-            fuzzing_mock_stream_instruction::kMax => return max,
-            fuzzing_mock_stream_instruction::kMean => return min.wrapping_add(((max as i32 - min as i32) / 2) as u16),
-            fuzzing_mock_stream_instruction::kAlternateVariate => {
+            FuzzingMockStreamInstruction::Min => return min,
+            FuzzingMockStreamInstruction::Max => return max,
+            FuzzingMockStreamInstruction::Mean => return min.wrapping_add(((max as i32 - min as i32) / 2) as u16),
+            FuzzingMockStreamInstruction::AlternateVariate => {
                 // This is non-uniform, but it consumes fewer bytes from data stream.
                 return min.wrapping_add(FuzzingMockStream::get_int_value_in_range_u16(
                     &raw mut (*this).urbg,
@@ -1701,1572 +1831,2346 @@ impl ImplUniform<u16> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        <uniform_int_distribution<u16>>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_acbf9(
-            &mut <uniform_int_distribution<u16>>::new_u16(min, max),
+        <uniform_int_distribution<u16>>::call::<FuzzingMockStream>(
+            &mut <uniform_int_distribution<u16>>::new(min, max),
             &raw mut (*this).urbg,
         )
     }
 
     #[inline]
-    pub unsafe fn call_IntervalClosedOpenTag_u16_u16(
+    pub unsafe fn call_with_interval_closed_open_tag(
         this: *mut Self,
         p1: IntervalClosedOpenTag,
         min: u16,
         max: u16,
     ) -> u16 {
-        Self::call_IntervalClosedClosedTag_u16_u16(this, IntervalClosedClosed, min, max.wrapping_sub(1))
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min, max.wrapping_sub(1))
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenOpenTag_u16_u16(
+    pub unsafe fn call_with_interval_open_open_tag(
         this: *mut Self,
         p1: IntervalOpenOpenTag,
         min: u16,
         max: u16,
     ) -> u16 {
-        Self::call_IntervalClosedOpenTag_u16_u16(this, IntervalClosedOpen, min.wrapping_add(1), max)
+        Self::call_with_interval_closed_open_tag(this, INTERVAL_CLOSED_OPEN, min.wrapping_add(1), max)
     }
 
     #[inline]
-    pub unsafe fn call_IntervalOpenClosedTag_u16_u16(
+    pub unsafe fn call_with_interval_open_closed_tag(
         this: *mut Self,
         p1: IntervalOpenClosedTag,
         min: u16,
         max: u16,
     ) -> u16 {
-        Self::call_IntervalClosedClosedTag_u16_u16(this, IntervalClosedClosed, min.wrapping_add(1), max)
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, min.wrapping_add(1), max)
     }
 
     #[inline]
-    pub unsafe fn call_u16(this: *mut Self, min: u16, max: u16) -> u16 {
-        Self::call_IntervalClosedOpenTag_u16_u16(this, IntervalClosedOpen, min, max)
+    pub unsafe fn call(this: *mut Self) -> u16 {
+        Self::call_with_interval_closed_closed_tag(this, INTERVAL_CLOSED_CLOSED, 0, u16::MAX)
     }
+}
 
+impl<R: Copy> ImplUniform<R> {
     #[inline]
-    pub unsafe fn local_call_ef767(this: *mut Self) -> u16 {
-        Self::call_IntervalClosedClosedTag_u16_u16(this, IntervalClosedClosed, 0, u16::MAX)
+    pub unsafe fn call_with_min(this: *mut Self, min: R, max: R) -> R
+    where
+        Self: Call<IntervalClosedOpenTag, R, R>,
+    {
+        <Self as Call<IntervalClosedOpenTag, R, R>>::call(this, INTERVAL_CLOSED_OPEN, min, max)
     }
+}
+
+impl Call<IntervalClosedClosedTag, i8, i8> for ImplUniform<i8> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: i8, max: i8) -> i8 {
+        ImplUniform::<i8>::call_with_interval_closed_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedClosedTag, f64, f64> for ImplUniform<f64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: f64, max: f64) -> f64 {
+        ImplUniform::<f64>::call_with_interval_closed_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedClosedTag, f32, f32> for ImplUniform<f32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: f32, max: f32) -> f32 {
+        ImplUniform::<f32>::call_with_interval_closed_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedClosedTag, i32, i32> for ImplUniform<i32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: i32, max: i32) -> i32 {
+        ImplUniform::<i32>::call_with_interval_closed_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedClosedTag, i64, i64> for ImplUniform<i64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: i64, max: i64) -> i64 {
+        ImplUniform::<i64>::call_with_interval_closed_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedClosedTag, isize, isize> for ImplUniform<isize> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: isize, max: isize) -> isize {
+        ImplUniform::<isize>::call_with_interval_closed_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedClosedTag, i16, i16> for ImplUniform<i16> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: i16, max: i16) -> i16 {
+        ImplUniform::<i16>::call_with_interval_closed_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedClosedTag, u8, u8> for ImplUniform<u8> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: u8, max: u8) -> u8 {
+        ImplUniform::<u8>::call_with_interval_closed_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedClosedTag, u32, u32> for ImplUniform<u32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: u32, max: u32) -> u32 {
+        ImplUniform::<u32>::call_with_interval_closed_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedClosedTag, u64, u64> for ImplUniform<u64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: u64, max: u64) -> u64 {
+        ImplUniform::<u64>::call_with_interval_closed_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedClosedTag, usize, usize> for ImplUniform<usize> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: usize, max: usize) -> usize {
+        ImplUniform::<usize>::call_with_interval_closed_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedClosedTag, u16, u16> for ImplUniform<u16> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedClosedTag, min: u16, max: u16) -> u16 {
+        ImplUniform::<u16>::call_with_interval_closed_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedOpenTag, i8, i8> for ImplUniform<i8> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: i8, max: i8) -> i8 {
+        ImplUniform::<i8>::call_with_interval_closed_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedOpenTag, f64, f64> for ImplUniform<f64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: f64, max: f64) -> f64 {
+        ImplUniform::<f64>::call_with_interval_closed_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedOpenTag, f32, f32> for ImplUniform<f32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: f32, max: f32) -> f32 {
+        ImplUniform::<f32>::call_with_interval_closed_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedOpenTag, i32, i32> for ImplUniform<i32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: i32, max: i32) -> i32 {
+        ImplUniform::<i32>::call_with_interval_closed_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedOpenTag, i64, i64> for ImplUniform<i64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: i64, max: i64) -> i64 {
+        ImplUniform::<i64>::call_with_interval_closed_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedOpenTag, isize, isize> for ImplUniform<isize> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: isize, max: isize) -> isize {
+        ImplUniform::<isize>::call_with_interval_closed_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedOpenTag, i16, i16> for ImplUniform<i16> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: i16, max: i16) -> i16 {
+        ImplUniform::<i16>::call_with_interval_closed_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedOpenTag, u8, u8> for ImplUniform<u8> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: u8, max: u8) -> u8 {
+        ImplUniform::<u8>::call_with_interval_closed_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedOpenTag, u32, u32> for ImplUniform<u32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: u32, max: u32) -> u32 {
+        ImplUniform::<u32>::call_with_interval_closed_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedOpenTag, u64, u64> for ImplUniform<u64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: u64, max: u64) -> u64 {
+        ImplUniform::<u64>::call_with_interval_closed_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedOpenTag, usize, usize> for ImplUniform<usize> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: usize, max: usize) -> usize {
+        ImplUniform::<usize>::call_with_interval_closed_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalClosedOpenTag, u16, u16> for ImplUniform<u16> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalClosedOpenTag, min: u16, max: u16) -> u16 {
+        ImplUniform::<u16>::call_with_interval_closed_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenOpenTag, i8, i8> for ImplUniform<i8> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: i8, max: i8) -> i8 {
+        ImplUniform::<i8>::call_with_interval_open_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenOpenTag, f64, f64> for ImplUniform<f64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: f64, max: f64) -> f64 {
+        ImplUniform::<f64>::call_with_interval_open_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenOpenTag, f32, f32> for ImplUniform<f32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: f32, max: f32) -> f32 {
+        ImplUniform::<f32>::call_with_interval_open_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenOpenTag, i32, i32> for ImplUniform<i32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: i32, max: i32) -> i32 {
+        ImplUniform::<i32>::call_with_interval_open_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenOpenTag, i64, i64> for ImplUniform<i64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: i64, max: i64) -> i64 {
+        ImplUniform::<i64>::call_with_interval_open_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenOpenTag, isize, isize> for ImplUniform<isize> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: isize, max: isize) -> isize {
+        ImplUniform::<isize>::call_with_interval_open_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenOpenTag, i16, i16> for ImplUniform<i16> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: i16, max: i16) -> i16 {
+        ImplUniform::<i16>::call_with_interval_open_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenOpenTag, u8, u8> for ImplUniform<u8> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: u8, max: u8) -> u8 {
+        ImplUniform::<u8>::call_with_interval_open_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenOpenTag, u32, u32> for ImplUniform<u32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: u32, max: u32) -> u32 {
+        ImplUniform::<u32>::call_with_interval_open_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenOpenTag, u64, u64> for ImplUniform<u64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: u64, max: u64) -> u64 {
+        ImplUniform::<u64>::call_with_interval_open_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenOpenTag, usize, usize> for ImplUniform<usize> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: usize, max: usize) -> usize {
+        ImplUniform::<usize>::call_with_interval_open_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenOpenTag, u16, u16> for ImplUniform<u16> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenOpenTag, min: u16, max: u16) -> u16 {
+        ImplUniform::<u16>::call_with_interval_open_open_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenClosedTag, i8, i8> for ImplUniform<i8> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: i8, max: i8) -> i8 {
+        ImplUniform::<i8>::call_with_interval_open_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenClosedTag, f64, f64> for ImplUniform<f64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: f64, max: f64) -> f64 {
+        ImplUniform::<f64>::call_with_interval_open_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenClosedTag, f32, f32> for ImplUniform<f32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: f32, max: f32) -> f32 {
+        ImplUniform::<f32>::call_with_interval_open_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenClosedTag, i32, i32> for ImplUniform<i32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: i32, max: i32) -> i32 {
+        ImplUniform::<i32>::call_with_interval_open_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenClosedTag, i64, i64> for ImplUniform<i64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: i64, max: i64) -> i64 {
+        ImplUniform::<i64>::call_with_interval_open_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenClosedTag, isize, isize> for ImplUniform<isize> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: isize, max: isize) -> isize {
+        ImplUniform::<isize>::call_with_interval_open_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenClosedTag, i16, i16> for ImplUniform<i16> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: i16, max: i16) -> i16 {
+        ImplUniform::<i16>::call_with_interval_open_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenClosedTag, u8, u8> for ImplUniform<u8> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: u8, max: u8) -> u8 {
+        ImplUniform::<u8>::call_with_interval_open_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenClosedTag, u32, u32> for ImplUniform<u32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: u32, max: u32) -> u32 {
+        ImplUniform::<u32>::call_with_interval_open_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenClosedTag, u64, u64> for ImplUniform<u64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: u64, max: u64) -> u64 {
+        ImplUniform::<u64>::call_with_interval_open_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenClosedTag, usize, usize> for ImplUniform<usize> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: usize, max: usize) -> usize {
+        ImplUniform::<usize>::call_with_interval_open_closed_tag(this, p1, min, max)
+    }
+}
+
+impl Call<IntervalOpenClosedTag, u16, u16> for ImplUniform<u16> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, p1: IntervalOpenClosedTag, min: u16, max: u16) -> u16 {
+        ImplUniform::<u16>::call_with_interval_open_closed_tag(this, p1, min, max)
+    }
+}
+
+impl<R: Copy> Call_3<*mut ImplUniform<R>, R, R> for ImplUniform<R>
+where
+    Self: Call<IntervalClosedOpenTag, R, R>,
+{
+    #[inline(always)]
+    unsafe fn call(this: *mut Self, min: R, max: R) -> R { ImplUniform::<R>::call_with_min(this, min, max) }
+}
+
+impl api::Call<*mut ImplUniform<u8>, u8> for ImplUniform<u8> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self) -> u8 { ImplUniform::<u8>::call(this) }
+}
+
+impl api::Call<*mut ImplUniform<u32>, u32> for ImplUniform<u32> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self) -> u32 { ImplUniform::<u32>::call(this) }
+}
+
+impl api::Call<*mut ImplUniform<u64>, u64> for ImplUniform<u64> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self) -> u64 { ImplUniform::<u64>::call(this) }
+}
+
+impl api::Call<*mut ImplUniform<usize>, usize> for ImplUniform<usize> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self) -> usize { ImplUniform::<usize>::call(this) }
+}
+
+impl api::Call<*mut ImplUniform<u16>, u16> for ImplUniform<u16> {
+    #[inline(always)]
+    unsafe fn call(this: *mut Self) -> u16 { ImplUniform::<u16>::call(this) }
 }
 
 // -----------------------------------------------------------------------------
 
-/// InvokeFuzzFunction is a type-erased function pointer which is responsible
+/// invoke_fuzz_function is a type-erased function pointer which is responsible
 /// for casting the args_tuple and result parameters to the correct types and
 /// then invoking the implementation functor. It is important that the
 /// ArgsTupleT and ResultT types match the types of the distribution and the
 /// implementation functions, so the HandleFuzzedFunction overloads are used to
 /// determine the correct types.
-pub unsafe fn InvokeFuzzFunction_ImplBernoulli_bool_tuple_f64(
+pub unsafe fn invoke_fuzz_function_impl_bernoulli(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplBernoulli { urbg: stream };
-    *(result as *mut bool) =
-        apply_ImplBernoulli_ref_tuple_f64_ref(&raw mut fn_, args_tuple as *mut __Cr_tuple_39ed7<f64>);
+    *(result as *mut bool) = apply_ref::<ImplBernoulli, f64, bool>(&raw mut fn_, args_tuple as *mut tuple<f64>);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplBeta_f64_f64_tuple_f64_f64(
+pub unsafe fn invoke_fuzz_function_f64_impl_beta(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplBeta::<f64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f64) = apply_ImplBeta_f64_ref_0811(&raw mut fn_, args_tuple as *mut tuple_f64_f64);
+    *(result as *mut f64) = apply_ref_2::<ImplBeta<f64>, f64>(&raw mut fn_, args_tuple as *mut tuple_2<f64, f64>);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplBeta_f32_f32_tuple_f32_f32(
+pub unsafe fn invoke_fuzz_function_f32_impl_beta(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplBeta::<f32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f32) = apply_ImplBeta_f32_ref_3fb3(&raw mut fn_, args_tuple as *mut tuple_f32_f32);
+    *(result as *mut f32) = apply_ref_2::<ImplBeta<f32>, f32>(&raw mut fn_, args_tuple as *mut tuple_2<f32, f32>);
 }
 
-pub unsafe fn InvokeFuzzFunction_efe5(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_f64_impl_exponential(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplExponential::<f64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f64) = apply_e7c6(&raw mut fn_, args_tuple as *mut __Cr_tuple_39ed7<f64>);
+    *(result as *mut f64) = apply_ref::<ImplExponential<f64>, f64, f64>(&raw mut fn_, args_tuple as *mut tuple<f64>);
 }
 
-pub unsafe fn InvokeFuzzFunction_5133(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_f32_impl_exponential(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplExponential::<f32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f32) = apply_73b4(&raw mut fn_, args_tuple as *mut __Cr_tuple_39ed7<f32>);
+    *(result as *mut f32) = apply_ref::<ImplExponential<f32>, f32, f32>(&raw mut fn_, args_tuple as *mut tuple<f32>);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplGaussian_f64_0a2b(
+pub unsafe fn invoke_fuzz_function_f64_impl_gaussian(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplGaussian::<f64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f64) = apply_59cb(&raw mut fn_, args_tuple as *mut tuple_f64_f64);
+    *(result as *mut f64) = apply_ref_2::<ImplGaussian<f64>, f64>(&raw mut fn_, args_tuple as *mut tuple_2<f64, f64>);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplGaussian_f32_5d3b(
+pub unsafe fn invoke_fuzz_function_f32_impl_gaussian(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplGaussian::<f32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f32) = apply_f92f(&raw mut fn_, args_tuple as *mut tuple_f32_f32);
+    *(result as *mut f32) = apply_ref_2::<ImplGaussian<f32>, f32>(&raw mut fn_, args_tuple as *mut tuple_2<f32, f32>);
 }
 
-pub unsafe fn InvokeFuzzFunction_2573(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_i8_impl_log_uniform(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplLogUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ImplLogUniform_i8_ref(&raw mut fn_, args_tuple as *mut tuple_i8_i8_i8);
+    *(result as *mut i8) = apply::<ImplLogUniform<i8>, TupleI8, i8, i8, i8>(&raw mut fn_, args_tuple as *mut TupleI8);
 }
 
-pub unsafe fn InvokeFuzzFunction_3bc6(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_i32_impl_log_uniform(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplLogUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i32) = apply_5ad9(&raw mut fn_, args_tuple as *mut tuple_i32_i32_i32);
+    *(result as *mut i32) = apply::<ImplLogUniform<i32>, TupleI32I32I32_5, i32, i32, i32>(
+        &raw mut fn_,
+        args_tuple as *mut TupleI32I32I32_5,
+    );
 }
 
-pub unsafe fn InvokeFuzzFunction_abe8(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_i64_impl_log_uniform(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplLogUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i64) = apply_4638(&raw mut fn_, args_tuple as *mut tuple_i64_i64_i64);
+    *(result as *mut i64) =
+        apply::<ImplLogUniform<i64>, TupleI64, i64, i64, i64>(&raw mut fn_, args_tuple as *mut TupleI64);
 }
 
-pub unsafe fn InvokeFuzzFunction_45bb(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_isize_impl_log_uniform(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplLogUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut isize) = apply_19b1(&raw mut fn_, args_tuple as *mut tuple_isize_isize_isize);
+    *(result as *mut isize) = apply::<ImplLogUniform<isize>, TupleIsizeIsize, isize, isize, isize>(
+        &raw mut fn_,
+        args_tuple as *mut TupleIsizeIsize,
+    );
 }
 
-pub unsafe fn InvokeFuzzFunction_652b(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_i16_impl_log_uniform(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplLogUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i16) = apply_fa67(&raw mut fn_, args_tuple as *mut tuple_i16_i16_i16);
+    *(result as *mut i16) =
+        apply::<ImplLogUniform<i16>, TupleI16, i16, i16, i16>(&raw mut fn_, args_tuple as *mut TupleI16);
 }
 
-pub unsafe fn InvokeFuzzFunction_44c8(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_i8_impl_log_uniform_2(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplLogUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ImplLogUniform_i8_ref(&raw mut fn_, args_tuple as *mut tuple_i8_i8_i8);
+    *(result as *mut i8) = apply::<ImplLogUniform<i8>, TupleI8, i8, i8, i8>(&raw mut fn_, args_tuple as *mut TupleI8);
 }
 
-pub unsafe fn InvokeFuzzFunction_79d0(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_u8_impl_log_uniform(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplLogUniform::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) = apply_04c2(&raw mut fn_, args_tuple as *mut tuple_u8_u8_u8);
+    *(result as *mut u8) =
+        apply::<ImplLogUniform<u8>, TupleU8U8U8, u8, u8, u8>(&raw mut fn_, args_tuple as *mut TupleU8U8U8);
 }
 
-pub unsafe fn InvokeFuzzFunction_ab36(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_u32_impl_log_uniform(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplLogUniform::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) = apply_5b0d(&raw mut fn_, args_tuple as *mut tuple_u32_u32_u32);
+    *(result as *mut u32) =
+        apply::<ImplLogUniform<u32>, TupleU32U32U32, u32, u32, u32>(&raw mut fn_, args_tuple as *mut TupleU32U32U32);
 }
 
-pub unsafe fn InvokeFuzzFunction_1442(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_u64_impl_log_uniform(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplLogUniform::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) = apply_0354(&raw mut fn_, args_tuple as *mut tuple_u64_u64_u64);
+    *(result as *mut u64) =
+        apply::<ImplLogUniform<u64>, TupleU64, u64, u64, u64>(&raw mut fn_, args_tuple as *mut TupleU64);
 }
 
-pub unsafe fn InvokeFuzzFunction_351f(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_usize_impl_log_uniform(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplLogUniform::<usize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut usize) = apply_ecdd(&raw mut fn_, args_tuple as *mut tuple_usize_usize_usize);
+    *(result as *mut usize) = apply::<ImplLogUniform<usize>, TupleUsizeUsize, usize, usize, usize>(
+        &raw mut fn_,
+        args_tuple as *mut TupleUsizeUsize,
+    );
 }
 
-pub unsafe fn InvokeFuzzFunction_36a8(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_u16_impl_log_uniform(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplLogUniform::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) = apply_52b1(&raw mut fn_, args_tuple as *mut tuple_u16_u16_u16);
+    *(result as *mut u16) =
+        apply::<ImplLogUniform<u16>, TupleU16U16, u16, u16, u16>(&raw mut fn_, args_tuple as *mut TupleU16U16);
 }
 
-pub unsafe fn local_InvokeFuzzFunction_ImplPoisson_i8_i8_tuple_f64_FuzzingMockStream_void_ptr_void_ptr_332_ac265(
+pub unsafe fn invoke_fuzz_function_i8_impl_poisson(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply(&raw mut fn_, args_tuple as *mut __Cr_tuple_39ed7<f64>);
+    *(result as *mut i8) = apply_ref::<ImplPoisson<i8>, f64, i8>(&raw mut fn_, args_tuple as *mut tuple<f64>);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplPoisson_i32_i32_tuple_f64(
+pub unsafe fn invoke_fuzz_function_i32_impl_poisson(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<i32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i32) = apply_424f(&raw mut fn_, args_tuple as *mut __Cr_tuple_39ed7<f64>);
+    *(result as *mut i32) = apply_ref::<ImplPoisson<i32>, f64, i32>(&raw mut fn_, args_tuple as *mut tuple<f64>);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplPoisson_i64_i64_tuple_f64(
+pub unsafe fn invoke_fuzz_function_i64_impl_poisson(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<i64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i64) = apply_7692(&raw mut fn_, args_tuple as *mut __Cr_tuple_39ed7<f64>);
+    *(result as *mut i64) = apply_ref::<ImplPoisson<i64>, f64, i64>(&raw mut fn_, args_tuple as *mut tuple<f64>);
 }
 
-pub unsafe fn InvokeFuzzFunction_cbd8(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_isize_impl_poisson(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplPoisson::<isize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut isize) = apply_94c1(&raw mut fn_, args_tuple as *mut __Cr_tuple_39ed7<f64>);
+    *(result as *mut isize) = apply_ref::<ImplPoisson<isize>, f64, isize>(&raw mut fn_, args_tuple as *mut tuple<f64>);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplPoisson_i16_i16_tuple_f64(
+pub unsafe fn invoke_fuzz_function_i16_impl_poisson(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<i16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i16) = apply_25f1(&raw mut fn_, args_tuple as *mut __Cr_tuple_39ed7<f64>);
+    *(result as *mut i16) = apply_ref::<ImplPoisson<i16>, f64, i16>(&raw mut fn_, args_tuple as *mut tuple<f64>);
 }
 
-pub unsafe fn local_InvokeFuzzFunction_ImplPoisson_i8_i8_tuple_f64_FuzzingMockStream_void_ptr_void_ptr_332_3a11d(
+pub unsafe fn invoke_fuzz_function_i8_impl_poisson_2(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply(&raw mut fn_, args_tuple as *mut __Cr_tuple_39ed7<f64>);
+    *(result as *mut i8) = apply_ref::<ImplPoisson<i8>, f64, i8>(&raw mut fn_, args_tuple as *mut tuple<f64>);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplPoisson_u8_u8_tuple_f64(
+pub unsafe fn invoke_fuzz_function_u8_impl_poisson(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) =
-        apply_ImplPoisson_u8_ref_tuple_f64_ref(&raw mut fn_, args_tuple as *mut __Cr_tuple_39ed7<f64>);
+    *(result as *mut u8) = apply_ref::<ImplPoisson<u8>, f64, u8>(&raw mut fn_, args_tuple as *mut tuple<f64>);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplPoisson_u32_u32_tuple_f64(
+pub unsafe fn invoke_fuzz_function_u32_impl_poisson(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) = apply_98ce(&raw mut fn_, args_tuple as *mut __Cr_tuple_39ed7<f64>);
+    *(result as *mut u32) = apply_ref::<ImplPoisson<u32>, f64, u32>(&raw mut fn_, args_tuple as *mut tuple<f64>);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplPoisson_u64_u64_tuple_f64(
+pub unsafe fn invoke_fuzz_function_u64_impl_poisson(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) = apply_0536(&raw mut fn_, args_tuple as *mut __Cr_tuple_39ed7<f64>);
+    *(result as *mut u64) = apply_ref::<ImplPoisson<u64>, f64, u64>(&raw mut fn_, args_tuple as *mut tuple<f64>);
 }
 
-pub unsafe fn InvokeFuzzFunction_4a0e(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_usize_impl_poisson(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplPoisson::<usize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut usize) = apply_96e5(&raw mut fn_, args_tuple as *mut __Cr_tuple_39ed7<f64>);
+    *(result as *mut usize) = apply_ref::<ImplPoisson<usize>, f64, usize>(&raw mut fn_, args_tuple as *mut tuple<f64>);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplPoisson_u16_u16_tuple_f64(
+pub unsafe fn invoke_fuzz_function_u16_impl_poisson(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplPoisson::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) = apply_06c7(&raw mut fn_, args_tuple as *mut __Cr_tuple_39ed7<f64>);
+    *(result as *mut u16) = apply_ref::<ImplPoisson<u16>, f64, u16>(&raw mut fn_, args_tuple as *mut tuple<f64>);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i8_6ca6(
+pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_closed_closed_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ImplUniform_i8_ref_tuple_IntervalClosedClosedTa(
+    *(result as *mut i8) =
+        apply::<ImplUniform<i8>, tuple_12<IntervalClosedClosedTag, i8>, i8, IntervalClosedClosedTag, i8>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedClosedTag, i8>,
+        );
+}
+
+pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_closed_open_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i8) = apply::<ImplUniform<i8>, tuple_12<IntervalClosedOpenTag, i8>, i8, IntervalClosedOpenTag, i8>(
         &raw mut fn_,
-        args_tuple as *mut tuple_IntervalClosedClosedTag_i8_i8,
+        args_tuple as *mut tuple_12<IntervalClosedOpenTag, i8>,
     );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i8_70b7(
+pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_open_closed_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ImplUniform_i8_ref_tuple_IntervalClosedOpenTag_(
+    *(result as *mut i8) = apply::<ImplUniform<i8>, tuple_12<IntervalOpenClosedTag, i8>, i8, IntervalOpenClosedTag, i8>(
         &raw mut fn_,
-        args_tuple as *mut tuple_IntervalClosedOpenTag_i8_i8,
+        args_tuple as *mut tuple_12<IntervalOpenClosedTag, i8>,
     );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i8_2aa1(
+pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_open_open_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ImplUniform_i8_ref_tuple_IntervalOpenClosedTag_(
+    *(result as *mut i8) = apply::<ImplUniform<i8>, tuple_12<IntervalOpenOpenTag, i8>, i8, IntervalOpenOpenTag, i8>(
         &raw mut fn_,
-        args_tuple as *mut tuple_IntervalOpenClosedTag_i8_i8,
+        args_tuple as *mut tuple_12<IntervalOpenOpenTag, i8>,
     );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i8_aea1(
+pub unsafe fn invoke_fuzz_function_i8_impl_uniform_i8(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ImplUniform_i8_ref_tuple_IntervalOpenOpenTag_i8(
-        &raw mut fn_,
-        args_tuple as *mut tuple_IntervalOpenOpenTag_i8_i8,
-    );
+    *(result as *mut i8) = apply_ref_2::<ImplUniform<i8>, i8>(&raw mut fn_, args_tuple as *mut tuple_2<i8, i8>);
 }
 
-pub unsafe fn local_InvokeFuzzFunction_ImplUniform_i8_i8_tuple_i8_i8_FuzzingMockStream_void_ptr_void_ptr_332_3774d(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ImplUniform_i8_ref_tuple_i8_i8_ref_43(&raw mut fn_, args_tuple as *mut tuple_i8_i8);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_f64_780e(
+pub unsafe fn invoke_fuzz_function_f64_impl_uniform_interval_closed_closed_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<f64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f64) = apply_7453(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedClosedTag_f64_f64);
+    *(result as *mut f64) =
+        apply::<ImplUniform<f64>, tuple_12<IntervalClosedClosedTag, f64>, f64, IntervalClosedClosedTag, f64>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedClosedTag, f64>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_f64_906f(
+pub unsafe fn invoke_fuzz_function_f64_impl_uniform_interval_closed_open_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<f64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f64) = apply_2abe(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedOpenTag_f64_f64);
+    *(result as *mut f64) =
+        apply::<ImplUniform<f64>, tuple_12<IntervalClosedOpenTag, f64>, f64, IntervalClosedOpenTag, f64>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedOpenTag, f64>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_f64_1b25(
+pub unsafe fn invoke_fuzz_function_f64_impl_uniform_interval_open_closed_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<f64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f64) = apply_211c(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenClosedTag_f64_f64);
+    *(result as *mut f64) =
+        apply::<ImplUniform<f64>, tuple_12<IntervalOpenClosedTag, f64>, f64, IntervalOpenClosedTag, f64>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalOpenClosedTag, f64>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_f64_afad(
+pub unsafe fn invoke_fuzz_function_f64_impl_uniform_interval_open_open_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<f64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f64) = apply_bbfe(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenOpenTag_f64_f64);
+    *(result as *mut f64) = apply::<ImplUniform<f64>, tuple_12<IntervalOpenOpenTag, f64>, f64, IntervalOpenOpenTag, f64>(
+        &raw mut fn_,
+        args_tuple as *mut tuple_12<IntervalOpenOpenTag, f64>,
+    );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_f64_7d6f(
+pub unsafe fn invoke_fuzz_function_f64_impl_uniform_f64(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<f64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f64) = apply_b678(&raw mut fn_, args_tuple as *mut tuple_f64_f64);
+    *(result as *mut f64) = apply_ref_2::<ImplUniform<f64>, f64>(&raw mut fn_, args_tuple as *mut tuple_2<f64, f64>);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_f32_d6c6(
+pub unsafe fn invoke_fuzz_function_f32_impl_uniform_interval_closed_closed_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<f32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f32) = apply_81d0(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedClosedTag_f32_f32);
+    *(result as *mut f32) =
+        apply::<ImplUniform<f32>, tuple_12<IntervalClosedClosedTag, f32>, f32, IntervalClosedClosedTag, f32>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedClosedTag, f32>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_f32_18e6(
+pub unsafe fn invoke_fuzz_function_f32_impl_uniform_interval_closed_open_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<f32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f32) = apply_396f(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedOpenTag_f32_f32);
+    *(result as *mut f32) =
+        apply::<ImplUniform<f32>, tuple_12<IntervalClosedOpenTag, f32>, f32, IntervalClosedOpenTag, f32>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedOpenTag, f32>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_f32_8c49(
+pub unsafe fn invoke_fuzz_function_f32_impl_uniform_interval_open_closed_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<f32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f32) = apply_ea99(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenClosedTag_f32_f32);
+    *(result as *mut f32) =
+        apply::<ImplUniform<f32>, tuple_12<IntervalOpenClosedTag, f32>, f32, IntervalOpenClosedTag, f32>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalOpenClosedTag, f32>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_f32_7993(
+pub unsafe fn invoke_fuzz_function_f32_impl_uniform_interval_open_open_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<f32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f32) = apply_3e40(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenOpenTag_f32_f32);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_f32_0a61(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<f32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut f32) = apply_5abb(&raw mut fn_, args_tuple as *mut tuple_f32_f32);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i32_29d8(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i32) = apply_7e9a(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedClosedTag_i32_i32);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i32_4dad(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i32) = apply_5218(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedOpenTag_i32_i32);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i32_dc0d(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i32) = apply_109c(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenClosedTag_i32_i32);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i32_2cd1(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i32) = apply_e897(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenOpenTag_i32_i32);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i32_82c2(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i32) = apply_e886(&raw mut fn_, args_tuple as *mut tuple_i32_i32);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i64_6a19(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i64) = apply_c173(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedClosedTag_i64_i64);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i64_c168(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i64) = apply_3eec(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedOpenTag_i64_i64);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i64_c1ee(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i64) = apply_9483(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenClosedTag_i64_i64);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i64_61b0(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i64) = apply_1c21(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenOpenTag_i64_i64);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i64_1bf6(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i64) = apply_794c(&raw mut fn_, args_tuple as *mut tuple_i64_i64);
-}
-
-pub unsafe fn InvokeFuzzFunction_5f0f(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
-    let mut fn_ = ImplUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut isize) = apply_309e(&raw mut fn_, args_tuple as *mut tuple_164c);
-}
-
-pub unsafe fn InvokeFuzzFunction_f80b(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
-    let mut fn_ = ImplUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut isize) = apply_02b6(&raw mut fn_, args_tuple as *mut tuple_974d);
-}
-
-pub unsafe fn InvokeFuzzFunction_a972(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
-    let mut fn_ = ImplUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut isize) = apply_2530(&raw mut fn_, args_tuple as *mut tuple_49f2);
-}
-
-pub unsafe fn InvokeFuzzFunction_8cc3(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
-    let mut fn_ = ImplUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut isize) = apply_1fd4(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenOpenTag_isize_isize);
-}
-
-pub unsafe fn InvokeFuzzFunction_bc66(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
-    let mut fn_ = ImplUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut isize) = apply_9fcd(&raw mut fn_, args_tuple as *mut tuple_isize_isize);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i16_6ea8(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i16) = apply_5ec2(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedClosedTag_i16_i16);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i16_b5dc(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i16) = apply_d439(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedOpenTag_i16_i16);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i16_ccb4(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i16) = apply_defd(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenClosedTag_i16_i16);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i16_6d04(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i16) = apply_e4ee(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenOpenTag_i16_i16);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i16_782a(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i16) = apply_ef6a(&raw mut fn_, args_tuple as *mut tuple_i16_i16);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i8_54c2(
-    stream: FuzzingMockStream,
-    args_tuple: *mut rt::c_void,
-    result: *mut rt::c_void,
-) {
-    let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ImplUniform_i8_ref_tuple_IntervalClosedClosedTa(
+    *(result as *mut f32) = apply::<ImplUniform<f32>, tuple_12<IntervalOpenOpenTag, f32>, f32, IntervalOpenOpenTag, f32>(
         &raw mut fn_,
-        args_tuple as *mut tuple_IntervalClosedClosedTag_i8_i8,
+        args_tuple as *mut tuple_12<IntervalOpenOpenTag, f32>,
     );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i8_e506(
+pub unsafe fn invoke_fuzz_function_f32_impl_uniform_f32(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
-    let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ImplUniform_i8_ref_tuple_IntervalClosedOpenTag_(
+    let mut fn_ = ImplUniform::<f32> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut f32) = apply_ref_2::<ImplUniform<f32>, f32>(&raw mut fn_, args_tuple as *mut tuple_2<f32, f32>);
+}
+
+pub unsafe fn invoke_fuzz_function_i32_impl_uniform_interval_closed_closed_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i32) =
+        apply::<ImplUniform<i32>, tuple_12<IntervalClosedClosedTag, i32>, i32, IntervalClosedClosedTag, i32>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedClosedTag, i32>,
+        );
+}
+
+pub unsafe fn invoke_fuzz_function_i32_impl_uniform_interval_closed_open_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i32) =
+        apply::<ImplUniform<i32>, tuple_12<IntervalClosedOpenTag, i32>, i32, IntervalClosedOpenTag, i32>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedOpenTag, i32>,
+        );
+}
+
+pub unsafe fn invoke_fuzz_function_i32_impl_uniform_interval_open_closed_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i32) =
+        apply::<ImplUniform<i32>, tuple_12<IntervalOpenClosedTag, i32>, i32, IntervalOpenClosedTag, i32>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalOpenClosedTag, i32>,
+        );
+}
+
+pub unsafe fn invoke_fuzz_function_i32_impl_uniform_interval_open_open_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i32) = apply::<ImplUniform<i32>, tuple_12<IntervalOpenOpenTag, i32>, i32, IntervalOpenOpenTag, i32>(
         &raw mut fn_,
-        args_tuple as *mut tuple_IntervalClosedOpenTag_i8_i8,
+        args_tuple as *mut tuple_12<IntervalOpenOpenTag, i32>,
     );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i8_b16d(
+pub unsafe fn invoke_fuzz_function_i32_impl_uniform_i32(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
-    let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ImplUniform_i8_ref_tuple_IntervalOpenClosedTag_(
+    let mut fn_ = ImplUniform::<i32> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i32) = apply_ref_2::<ImplUniform<i32>, i32>(&raw mut fn_, args_tuple as *mut tuple_2<i32, i32>);
+}
+
+pub unsafe fn invoke_fuzz_function_i64_impl_uniform_interval_closed_closed_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i64) =
+        apply::<ImplUniform<i64>, tuple_12<IntervalClosedClosedTag, i64>, i64, IntervalClosedClosedTag, i64>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedClosedTag, i64>,
+        );
+}
+
+pub unsafe fn invoke_fuzz_function_i64_impl_uniform_interval_closed_open_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i64) =
+        apply::<ImplUniform<i64>, tuple_12<IntervalClosedOpenTag, i64>, i64, IntervalClosedOpenTag, i64>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedOpenTag, i64>,
+        );
+}
+
+pub unsafe fn invoke_fuzz_function_i64_impl_uniform_interval_open_closed_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i64) =
+        apply::<ImplUniform<i64>, tuple_12<IntervalOpenClosedTag, i64>, i64, IntervalOpenClosedTag, i64>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalOpenClosedTag, i64>,
+        );
+}
+
+pub unsafe fn invoke_fuzz_function_i64_impl_uniform_interval_open_open_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i64) = apply::<ImplUniform<i64>, tuple_12<IntervalOpenOpenTag, i64>, i64, IntervalOpenOpenTag, i64>(
         &raw mut fn_,
-        args_tuple as *mut tuple_IntervalOpenClosedTag_i8_i8,
+        args_tuple as *mut tuple_12<IntervalOpenOpenTag, i64>,
     );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_i8_865a(
+pub unsafe fn invoke_fuzz_function_i64_impl_uniform_i64(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
-    let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ImplUniform_i8_ref_tuple_IntervalOpenOpenTag_i8(
+    let mut fn_ = ImplUniform::<i64> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i64) = apply_ref_2::<ImplUniform<i64>, i64>(&raw mut fn_, args_tuple as *mut tuple_2<i64, i64>);
+}
+
+pub unsafe fn invoke_fuzz_function_isize_impl_uniform_interval_closed_closed_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut isize) =
+        apply::<ImplUniform<isize>, tuple_12<IntervalClosedClosedTag, isize>, isize, IntervalClosedClosedTag, isize>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedClosedTag, isize>,
+        );
+}
+
+pub unsafe fn invoke_fuzz_function_isize_impl_uniform_interval_closed_open_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut isize) =
+        apply::<ImplUniform<isize>, tuple_12<IntervalClosedOpenTag, isize>, isize, IntervalClosedOpenTag, isize>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedOpenTag, isize>,
+        );
+}
+
+pub unsafe fn invoke_fuzz_function_isize_impl_uniform_interval_open_closed_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut isize) =
+        apply::<ImplUniform<isize>, tuple_12<IntervalOpenClosedTag, isize>, isize, IntervalOpenClosedTag, isize>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalOpenClosedTag, isize>,
+        );
+}
+
+pub unsafe fn invoke_fuzz_function_isize_impl_uniform_interval_open_open_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut isize) =
+        apply::<ImplUniform<isize>, tuple_12<IntervalOpenOpenTag, isize>, isize, IntervalOpenOpenTag, isize>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalOpenOpenTag, isize>,
+        );
+}
+
+pub unsafe fn invoke_fuzz_function_isize_impl_uniform_isize(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<isize> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut isize) =
+        apply_ref_2::<ImplUniform<isize>, isize>(&raw mut fn_, args_tuple as *mut tuple_2<isize, isize>);
+}
+
+pub unsafe fn invoke_fuzz_function_i16_impl_uniform_interval_closed_closed_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i16) =
+        apply::<ImplUniform<i16>, tuple_12<IntervalClosedClosedTag, i16>, i16, IntervalClosedClosedTag, i16>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedClosedTag, i16>,
+        );
+}
+
+pub unsafe fn invoke_fuzz_function_i16_impl_uniform_interval_closed_open_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i16) =
+        apply::<ImplUniform<i16>, tuple_12<IntervalClosedOpenTag, i16>, i16, IntervalClosedOpenTag, i16>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedOpenTag, i16>,
+        );
+}
+
+pub unsafe fn invoke_fuzz_function_i16_impl_uniform_interval_open_closed_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i16) =
+        apply::<ImplUniform<i16>, tuple_12<IntervalOpenClosedTag, i16>, i16, IntervalOpenClosedTag, i16>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalOpenClosedTag, i16>,
+        );
+}
+
+pub unsafe fn invoke_fuzz_function_i16_impl_uniform_interval_open_open_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i16) = apply::<ImplUniform<i16>, tuple_12<IntervalOpenOpenTag, i16>, i16, IntervalOpenOpenTag, i16>(
         &raw mut fn_,
-        args_tuple as *mut tuple_IntervalOpenOpenTag_i8_i8,
+        args_tuple as *mut tuple_12<IntervalOpenOpenTag, i16>,
     );
 }
 
-pub unsafe fn local_InvokeFuzzFunction_ImplUniform_i8_i8_tuple_i8_i8_FuzzingMockStream_void_ptr_void_ptr_332_dde6e(
+pub unsafe fn invoke_fuzz_function_i16_impl_uniform_i16(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i16> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i16) = apply_ref_2::<ImplUniform<i16>, i16>(&raw mut fn_, args_tuple as *mut tuple_2<i16, i16>);
+}
+
+pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_closed_closed_tag_2(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ImplUniform_i8_ref_tuple_i8_i8_ref_43(&raw mut fn_, args_tuple as *mut tuple_i8_i8);
+    *(result as *mut i8) =
+        apply::<ImplUniform<i8>, tuple_12<IntervalClosedClosedTag, i8>, i8, IntervalClosedClosedTag, i8>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedClosedTag, i8>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u8_u8_tuple(
+pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_closed_open_tag_2(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i8) = apply::<ImplUniform<i8>, tuple_12<IntervalClosedOpenTag, i8>, i8, IntervalClosedOpenTag, i8>(
+        &raw mut fn_,
+        args_tuple as *mut tuple_12<IntervalClosedOpenTag, i8>,
+    );
+}
+
+pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_open_closed_tag_2(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i8) = apply::<ImplUniform<i8>, tuple_12<IntervalOpenClosedTag, i8>, i8, IntervalOpenClosedTag, i8>(
+        &raw mut fn_,
+        args_tuple as *mut tuple_12<IntervalOpenClosedTag, i8>,
+    );
+}
+
+pub unsafe fn invoke_fuzz_function_i8_impl_uniform_interval_open_open_tag_2(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i8) = apply::<ImplUniform<i8>, tuple_12<IntervalOpenOpenTag, i8>, i8, IntervalOpenOpenTag, i8>(
+        &raw mut fn_,
+        args_tuple as *mut tuple_12<IntervalOpenOpenTag, i8>,
+    );
+}
+
+pub unsafe fn invoke_fuzz_function_i8_impl_uniform_i8_2(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<i8> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut i8) = apply_ref_2::<ImplUniform<i8>, i8>(&raw mut fn_, args_tuple as *mut tuple_2<i8, i8>);
+}
+
+pub unsafe fn invoke_fuzz_function_u8_impl_uniform_tuple(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) = apply_ImplUniform_u8_ref_tuple_ref(&raw mut fn_, *(args_tuple as *mut __Cr_tuple_ae173));
+    *(result as *mut u8) = apply_impl_uniform_ref::<u8>(&raw mut fn_, *(args_tuple as *mut tuple_5));
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u8_ace6(
+pub unsafe fn invoke_fuzz_function_u8_impl_uniform_interval_closed_closed_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) = apply_1077(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedClosedTag_u8_u8);
+    *(result as *mut u8) =
+        apply::<ImplUniform<u8>, tuple_12<IntervalClosedClosedTag, u8>, u8, IntervalClosedClosedTag, u8>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedClosedTag, u8>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u8_1c51(
+pub unsafe fn invoke_fuzz_function_u8_impl_uniform_interval_closed_open_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) = apply_9985(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedOpenTag_u8_u8);
+    *(result as *mut u8) = apply::<ImplUniform<u8>, tuple_12<IntervalClosedOpenTag, u8>, u8, IntervalClosedOpenTag, u8>(
+        &raw mut fn_,
+        args_tuple as *mut tuple_12<IntervalClosedOpenTag, u8>,
+    );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u8_e4eb(
+pub unsafe fn invoke_fuzz_function_u8_impl_uniform_interval_open_closed_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) = apply_317f(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenClosedTag_u8_u8);
+    *(result as *mut u8) = apply::<ImplUniform<u8>, tuple_12<IntervalOpenClosedTag, u8>, u8, IntervalOpenClosedTag, u8>(
+        &raw mut fn_,
+        args_tuple as *mut tuple_12<IntervalOpenClosedTag, u8>,
+    );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u8_ddf0(
+pub unsafe fn invoke_fuzz_function_u8_impl_uniform_interval_open_open_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) = apply_9601(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenOpenTag_u8_u8);
+    *(result as *mut u8) = apply::<ImplUniform<u8>, tuple_12<IntervalOpenOpenTag, u8>, u8, IntervalOpenOpenTag, u8>(
+        &raw mut fn_,
+        args_tuple as *mut tuple_12<IntervalOpenOpenTag, u8>,
+    );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u8_u8_tuple_u8_u8(
+pub unsafe fn invoke_fuzz_function_u8_impl_uniform_u8(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) = apply_ec87(&raw mut fn_, args_tuple as *mut tuple_u8_u8);
+    *(result as *mut u8) = apply_ref_2::<ImplUniform<u8>, u8>(&raw mut fn_, args_tuple as *mut tuple_2<u8, u8>);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u32_u32_tuple(
+pub unsafe fn invoke_fuzz_function_u32_impl_uniform_tuple(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) = apply_ImplUniform_u32_ref_tuple_ref(&raw mut fn_, *(args_tuple as *mut __Cr_tuple_ae173));
+    *(result as *mut u32) = apply_impl_uniform_ref::<u32>(&raw mut fn_, *(args_tuple as *mut tuple_5));
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u32_ee1d(
+pub unsafe fn invoke_fuzz_function_u32_impl_uniform_interval_closed_closed_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) = apply_05b7(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedClosedTag_u32_u32);
+    *(result as *mut u32) =
+        apply::<ImplUniform<u32>, tuple_12<IntervalClosedClosedTag, u32>, u32, IntervalClosedClosedTag, u32>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedClosedTag, u32>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u32_13dd(
+pub unsafe fn invoke_fuzz_function_u32_impl_uniform_interval_closed_open_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) = apply_66cd(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedOpenTag_u32_u32);
+    *(result as *mut u32) =
+        apply::<ImplUniform<u32>, tuple_12<IntervalClosedOpenTag, u32>, u32, IntervalClosedOpenTag, u32>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedOpenTag, u32>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u32_d2d2(
+pub unsafe fn invoke_fuzz_function_u32_impl_uniform_interval_open_closed_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) = apply_d1cb(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenClosedTag_u32_u32);
+    *(result as *mut u32) =
+        apply::<ImplUniform<u32>, tuple_12<IntervalOpenClosedTag, u32>, u32, IntervalOpenClosedTag, u32>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalOpenClosedTag, u32>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u32_c7ef(
+pub unsafe fn invoke_fuzz_function_u32_impl_uniform_interval_open_open_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) = apply_214f(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenOpenTag_u32_u32);
+    *(result as *mut u32) = apply::<ImplUniform<u32>, tuple_12<IntervalOpenOpenTag, u32>, u32, IntervalOpenOpenTag, u32>(
+        &raw mut fn_,
+        args_tuple as *mut tuple_12<IntervalOpenOpenTag, u32>,
+    );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u32_a1fa(
+pub unsafe fn invoke_fuzz_function_u32_impl_uniform_u32(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) = apply_e032(&raw mut fn_, args_tuple as *mut tuple_u32_u32);
+    *(result as *mut u32) = apply_ref_2::<ImplUniform<u32>, u32>(&raw mut fn_, args_tuple as *mut tuple_2<u32, u32>);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u64_u64_tuple(
+pub unsafe fn invoke_fuzz_function_u64_impl_uniform_tuple(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) = apply_ImplUniform_u64_ref_tuple_ref(&raw mut fn_, *(args_tuple as *mut __Cr_tuple_ae173));
+    *(result as *mut u64) = apply_impl_uniform_ref::<u64>(&raw mut fn_, *(args_tuple as *mut tuple_5));
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u64_7a3f(
+pub unsafe fn invoke_fuzz_function_u64_impl_uniform_interval_closed_closed_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) = apply_7da9(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedClosedTag_u64_u64);
+    *(result as *mut u64) =
+        apply::<ImplUniform<u64>, tuple_12<IntervalClosedClosedTag, u64>, u64, IntervalClosedClosedTag, u64>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedClosedTag, u64>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u64_73c8(
+pub unsafe fn invoke_fuzz_function_u64_impl_uniform_interval_closed_open_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) = apply_8b96(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedOpenTag_u64_u64);
+    *(result as *mut u64) =
+        apply::<ImplUniform<u64>, tuple_12<IntervalClosedOpenTag, u64>, u64, IntervalClosedOpenTag, u64>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedOpenTag, u64>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u64_d2af(
+pub unsafe fn invoke_fuzz_function_u64_impl_uniform_interval_open_closed_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) = apply_6dd4(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenClosedTag_u64_u64);
+    *(result as *mut u64) =
+        apply::<ImplUniform<u64>, tuple_12<IntervalOpenClosedTag, u64>, u64, IntervalOpenClosedTag, u64>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalOpenClosedTag, u64>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u64_62b1(
+pub unsafe fn invoke_fuzz_function_u64_impl_uniform_interval_open_open_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) = apply_8120(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenOpenTag_u64_u64);
+    *(result as *mut u64) = apply::<ImplUniform<u64>, tuple_12<IntervalOpenOpenTag, u64>, u64, IntervalOpenOpenTag, u64>(
+        &raw mut fn_,
+        args_tuple as *mut tuple_12<IntervalOpenOpenTag, u64>,
+    );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u64_daca(
+pub unsafe fn invoke_fuzz_function_u64_impl_uniform_u64(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) = apply_36f0(&raw mut fn_, args_tuple as *mut tuple_u64_u64);
+    *(result as *mut u64) = apply_ref_2::<ImplUniform<u64>, u64>(&raw mut fn_, args_tuple as *mut tuple_2<u64, u64>);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_usize_usize_tuple(
+pub unsafe fn invoke_fuzz_function_usize_impl_uniform_tuple(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
+    let mut fn_ = ImplUniform::<usize> { urbg: stream, _of: std::marker::PhantomData };
+    *(result as *mut usize) = apply_impl_uniform_ref::<usize>(&raw mut fn_, *(args_tuple as *mut tuple_5));
+}
+
+pub unsafe fn invoke_fuzz_function_usize_impl_uniform_interval_closed_closed_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<usize> { urbg: stream, _of: std::marker::PhantomData };
     *(result as *mut usize) =
-        apply_ImplUniform_usize_ref_tuple_ref(&raw mut fn_, *(args_tuple as *mut __Cr_tuple_ae173));
+        apply::<ImplUniform<usize>, tuple_12<IntervalClosedClosedTag, usize>, usize, IntervalClosedClosedTag, usize>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedClosedTag, usize>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_a0fe(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_usize_impl_uniform_interval_closed_open_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplUniform::<usize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut usize) = apply_721f(&raw mut fn_, args_tuple as *mut tuple_7de6);
+    *(result as *mut usize) =
+        apply::<ImplUniform<usize>, tuple_12<IntervalClosedOpenTag, usize>, usize, IntervalClosedOpenTag, usize>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedOpenTag, usize>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_2b6a(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_usize_impl_uniform_interval_open_closed_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplUniform::<usize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut usize) = apply_409b(&raw mut fn_, args_tuple as *mut tuple_6c09);
+    *(result as *mut usize) =
+        apply::<ImplUniform<usize>, tuple_12<IntervalOpenClosedTag, usize>, usize, IntervalOpenClosedTag, usize>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalOpenClosedTag, usize>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_a5c8(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_usize_impl_uniform_interval_open_open_tag(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplUniform::<usize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut usize) = apply_00b9(&raw mut fn_, args_tuple as *mut tuple_7017);
+    *(result as *mut usize) =
+        apply::<ImplUniform<usize>, tuple_12<IntervalOpenOpenTag, usize>, usize, IntervalOpenOpenTag, usize>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalOpenOpenTag, usize>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_81a8(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
+pub unsafe fn invoke_fuzz_function_usize_impl_uniform_usize(
+    stream: FuzzingMockStream,
+    args_tuple: *mut rt::c_void,
+    result: *mut rt::c_void,
+) {
     let mut fn_ = ImplUniform::<usize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut usize) = apply_5338(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenOpenTag_usize_usize);
+    *(result as *mut usize) =
+        apply_ref_2::<ImplUniform<usize>, usize>(&raw mut fn_, args_tuple as *mut tuple_2<usize, usize>);
 }
 
-pub unsafe fn InvokeFuzzFunction_3edb(stream: FuzzingMockStream, args_tuple: *mut rt::c_void, result: *mut rt::c_void) {
-    let mut fn_ = ImplUniform::<usize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut usize) = apply_a7c1(&raw mut fn_, args_tuple as *mut tuple_usize_usize);
-}
-
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u16_u16_tuple(
+pub unsafe fn invoke_fuzz_function_u16_impl_uniform_tuple(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) = apply_ImplUniform_u16_ref_tuple_ref(&raw mut fn_, *(args_tuple as *mut __Cr_tuple_ae173));
+    *(result as *mut u16) = apply_impl_uniform_ref::<u16>(&raw mut fn_, *(args_tuple as *mut tuple_5));
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u16_4697(
+pub unsafe fn invoke_fuzz_function_u16_impl_uniform_interval_closed_closed_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) = apply_c2cb(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedClosedTag_u16_u16);
+    *(result as *mut u16) =
+        apply::<ImplUniform<u16>, tuple_12<IntervalClosedClosedTag, u16>, u16, IntervalClosedClosedTag, u16>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedClosedTag, u16>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u16_4934(
+pub unsafe fn invoke_fuzz_function_u16_impl_uniform_interval_closed_open_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) = apply_5666(&raw mut fn_, args_tuple as *mut tuple_IntervalClosedOpenTag_u16_u16);
+    *(result as *mut u16) =
+        apply::<ImplUniform<u16>, tuple_12<IntervalClosedOpenTag, u16>, u16, IntervalClosedOpenTag, u16>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalClosedOpenTag, u16>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u16_355b(
+pub unsafe fn invoke_fuzz_function_u16_impl_uniform_interval_open_closed_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) = apply_c89c(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenClosedTag_u16_u16);
+    *(result as *mut u16) =
+        apply::<ImplUniform<u16>, tuple_12<IntervalOpenClosedTag, u16>, u16, IntervalOpenClosedTag, u16>(
+            &raw mut fn_,
+            args_tuple as *mut tuple_12<IntervalOpenClosedTag, u16>,
+        );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u16_496b(
+pub unsafe fn invoke_fuzz_function_u16_impl_uniform_interval_open_open_tag(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) = apply_21b7(&raw mut fn_, args_tuple as *mut tuple_IntervalOpenOpenTag_u16_u16);
+    *(result as *mut u16) = apply::<ImplUniform<u16>, tuple_12<IntervalOpenOpenTag, u16>, u16, IntervalOpenOpenTag, u16>(
+        &raw mut fn_,
+        args_tuple as *mut tuple_12<IntervalOpenOpenTag, u16>,
+    );
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplUniform_u16_71f8(
+pub unsafe fn invoke_fuzz_function_u16_impl_uniform_u16(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplUniform::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) = apply_06f7(&raw mut fn_, args_tuple as *mut tuple_u16_u16);
+    *(result as *mut u16) = apply_ref_2::<ImplUniform<u16>, u16>(&raw mut fn_, args_tuple as *mut tuple_2<u16, u16>);
 }
 
-pub unsafe fn local_InvokeFuzzFunction_ImplZipf_i8_i8_tuple_i8_f64_f64_FuzzingMockStream_void_ptr_void_ptr_332_0e586(
+pub unsafe fn invoke_fuzz_function_i8_impl_zipf(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ImplZipf_i8_ref(&raw mut fn_, args_tuple as *mut tuple_i8_f64_f64);
+    *(result as *mut i8) = apply::<ImplZipf<i8>, TupleF64I8, i8, i8, f64>(&raw mut fn_, args_tuple as *mut TupleF64I8);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplZipf_i32_i32_4c0f(
+pub unsafe fn invoke_fuzz_function_i32_impl_zipf(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<i32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i32) = apply_ImplZipf_i32_ref_4fd6(&raw mut fn_, args_tuple as *mut tuple_i32_f64_f64);
+    *(result as *mut i32) =
+        apply::<ImplZipf<i32>, TupleF64I32, i32, i32, f64>(&raw mut fn_, args_tuple as *mut TupleF64I32);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplZipf_i64_i64_2c50(
+pub unsafe fn invoke_fuzz_function_i64_impl_zipf(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<i64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i64) = apply_ImplZipf_i64_ref_542b(&raw mut fn_, args_tuple as *mut tuple_i64_f64_f64);
+    *(result as *mut i64) =
+        apply::<ImplZipf<i64>, TupleF64I64, i64, i64, f64>(&raw mut fn_, args_tuple as *mut TupleF64I64);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplZipf_isize_e3c2(
+pub unsafe fn invoke_fuzz_function_isize_impl_zipf(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<isize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut isize) = apply_553f(&raw mut fn_, args_tuple as *mut tuple_isize_f64_f64);
+    *(result as *mut isize) =
+        apply::<ImplZipf<isize>, TupleF64Isize, isize, isize, f64>(&raw mut fn_, args_tuple as *mut TupleF64Isize);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplZipf_i16_i16_3fcc(
+pub unsafe fn invoke_fuzz_function_i16_impl_zipf(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<i16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i16) = apply_ImplZipf_i16_ref_ac84(&raw mut fn_, args_tuple as *mut tuple_i16_f64_f64);
+    *(result as *mut i16) =
+        apply::<ImplZipf<i16>, TupleF64I16, i16, i16, f64>(&raw mut fn_, args_tuple as *mut TupleF64I16);
 }
 
-pub unsafe fn local_InvokeFuzzFunction_ImplZipf_i8_i8_tuple_i8_f64_f64_FuzzingMockStream_void_ptr_void_ptr_332_db5e4(
+pub unsafe fn invoke_fuzz_function_i8_impl_zipf_2(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<i8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut i8) = apply_ImplZipf_i8_ref(&raw mut fn_, args_tuple as *mut tuple_i8_f64_f64);
+    *(result as *mut i8) = apply::<ImplZipf<i8>, TupleF64I8, i8, i8, f64>(&raw mut fn_, args_tuple as *mut TupleF64I8);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplZipf_u8_u8_tuple_u8_f64_f64(
+pub unsafe fn invoke_fuzz_function_u8_impl_zipf(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<u8> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u8) = apply_ImplZipf_u8_ref_6314(&raw mut fn_, args_tuple as *mut tuple_u8_f64_f64);
+    *(result as *mut u8) = apply::<ImplZipf<u8>, TupleF64U8, u8, u8, f64>(&raw mut fn_, args_tuple as *mut TupleF64U8);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplZipf_u32_u32_facf(
+pub unsafe fn invoke_fuzz_function_u32_impl_zipf(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<u32> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u32) = apply_ImplZipf_u32_ref_48cf(&raw mut fn_, args_tuple as *mut tuple_u32_f64_f64);
+    *(result as *mut u32) =
+        apply::<ImplZipf<u32>, TupleF64U32, u32, u32, f64>(&raw mut fn_, args_tuple as *mut TupleF64U32);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplZipf_u64_u64_fc00(
+pub unsafe fn invoke_fuzz_function_u64_impl_zipf(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<u64> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u64) = apply_ImplZipf_u64_ref_6721(&raw mut fn_, args_tuple as *mut tuple_u64_f64_f64);
+    *(result as *mut u64) =
+        apply::<ImplZipf<u64>, TupleF64U64, u64, u64, f64>(&raw mut fn_, args_tuple as *mut TupleF64U64);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplZipf_usize_3940(
+pub unsafe fn invoke_fuzz_function_usize_impl_zipf(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<usize> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut usize) = apply_fe83(&raw mut fn_, args_tuple as *mut tuple_usize_f64_f64);
+    *(result as *mut usize) =
+        apply::<ImplZipf<usize>, TupleF64Usize, usize, usize, f64>(&raw mut fn_, args_tuple as *mut TupleF64Usize);
 }
 
-pub unsafe fn InvokeFuzzFunction_ImplZipf_u16_u16_7f47(
+pub unsafe fn invoke_fuzz_function_u16_impl_zipf(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
     result: *mut rt::c_void,
 ) {
     let mut fn_ = ImplZipf::<u16> { urbg: stream, _of: std::marker::PhantomData };
-    *(result as *mut u16) = apply_ImplZipf_u16_ref_66bf(&raw mut fn_, args_tuple as *mut tuple_u16_f64_f64);
+    *(result as *mut u16) =
+        apply::<ImplZipf<u16>, TupleF64U16, u16, u16, f64>(&raw mut fn_, args_tuple as *mut TupleF64U16);
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplBernoulli(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn
-        .call_FastTypeIdType(absl_FastTypeId_fn_66_b6205(), Some(InvokeFuzzFunction_ImplBernoulli_bool_tuple_f64));
+pub unsafe fn handle_fuzzed_function_x_impl_bernoulli(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn(), Some(invoke_fuzz_function_impl_bernoulli));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplBeta_f64(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn
-        .call_FastTypeIdType(absl_FastTypeId_fn_66_70cce(), Some(InvokeFuzzFunction_ImplBeta_f64_f64_tuple_f64_f64));
+pub unsafe fn handle_fuzzed_function_x_f64_impl_beta(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_10(), Some(invoke_fuzz_function_f64_impl_beta));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplBeta_f32(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn
-        .call_FastTypeIdType(absl_FastTypeId_fn_66_e2afa(), Some(InvokeFuzzFunction_ImplBeta_f32_f32_tuple_f32_f32));
+pub unsafe fn handle_fuzzed_function_x_f32_impl_beta(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_18(), Some(invoke_fuzz_function_f32_impl_beta));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplExponential_f64(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_8c5cc(), Some(InvokeFuzzFunction_efe5));
+pub unsafe fn handle_fuzzed_function_x_f64_impl_exponential(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_11(), Some(invoke_fuzz_function_f64_impl_exponential));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplExponential_f32(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_d86fc(), Some(InvokeFuzzFunction_5133));
+pub unsafe fn handle_fuzzed_function_x_f32_impl_exponential(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_19(), Some(invoke_fuzz_function_f32_impl_exponential));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplGaussian_f64(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_bdef7(), Some(InvokeFuzzFunction_ImplGaussian_f64_0a2b));
+pub unsafe fn handle_fuzzed_function_x_f64_impl_gaussian(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_12(), Some(invoke_fuzz_function_f64_impl_gaussian));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplGaussian_f32(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_3f298(), Some(InvokeFuzzFunction_ImplGaussian_f32_5d3b));
+pub unsafe fn handle_fuzzed_function_x_f32_impl_gaussian(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_20(), Some(invoke_fuzz_function_f32_impl_gaussian));
 }
 
-pub unsafe fn local_HandleFuzzedFunctionX_ImplLogUniform_i8_FunctionRef_fn_340_db1f0(
-    register_fn: absl_FunctionRef_fn_f86fb,
-) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_b5582(), Some(InvokeFuzzFunction_2573));
+pub unsafe fn handle_fuzzed_function_x_i8_impl_log_uniform(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_2(), Some(invoke_fuzz_function_i8_impl_log_uniform));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplLogUniform_i32(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_00baa(), Some(InvokeFuzzFunction_3bc6));
+pub unsafe fn handle_fuzzed_function_x_i32_impl_log_uniform(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_26(), Some(invoke_fuzz_function_i32_impl_log_uniform));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplLogUniform_i64(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_2847a(), Some(InvokeFuzzFunction_abe8));
+pub unsafe fn handle_fuzzed_function_x_i64_impl_log_uniform(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_42(), Some(invoke_fuzz_function_i64_impl_log_uniform));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplLogUniform_isize(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_dd857(), Some(InvokeFuzzFunction_45bb));
+pub unsafe fn handle_fuzzed_function_x_isize_impl_log_uniform(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_34(), Some(invoke_fuzz_function_isize_impl_log_uniform));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplLogUniform_i16(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_65c1b(), Some(InvokeFuzzFunction_652b));
+pub unsafe fn handle_fuzzed_function_x_i16_impl_log_uniform(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_50(), Some(invoke_fuzz_function_i16_impl_log_uniform));
 }
 
-pub unsafe fn local_HandleFuzzedFunctionX_ImplLogUniform_i8_FunctionRef_fn_340_566d4(
-    register_fn: absl_FunctionRef_fn_f86fb,
-) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_bc634(), Some(InvokeFuzzFunction_44c8));
+pub unsafe fn handle_fuzzed_function_x_i8_impl_log_uniform_2(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_58(), Some(invoke_fuzz_function_i8_impl_log_uniform_2));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplLogUniform_u8(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_2ff9d(), Some(InvokeFuzzFunction_79d0));
+pub unsafe fn handle_fuzzed_function_x_u8_impl_log_uniform(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_66(), Some(invoke_fuzz_function_u8_impl_log_uniform));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplLogUniform_u32(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_3bf7d(), Some(InvokeFuzzFunction_ab36));
+pub unsafe fn handle_fuzzed_function_x_u32_impl_log_uniform(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_75(), Some(invoke_fuzz_function_u32_impl_log_uniform));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplLogUniform_u64(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_68b8a(), Some(InvokeFuzzFunction_1442));
+pub unsafe fn handle_fuzzed_function_x_u64_impl_log_uniform(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_93(), Some(invoke_fuzz_function_u64_impl_log_uniform));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplLogUniform_usize(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_c09b9(), Some(InvokeFuzzFunction_351f));
+pub unsafe fn handle_fuzzed_function_x_usize_impl_log_uniform(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_84(), Some(invoke_fuzz_function_usize_impl_log_uniform));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplLogUniform_u16(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_ad1f9(), Some(InvokeFuzzFunction_36a8));
+pub unsafe fn handle_fuzzed_function_x_u16_impl_log_uniform(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_102(), Some(invoke_fuzz_function_u16_impl_log_uniform));
 }
 
-pub unsafe fn local_HandleFuzzedFunctionX_ImplPoisson_i8_FunctionRef_fn_340_4cecf(
-    register_fn: absl_FunctionRef_fn_f86fb,
-) {
-    register_fn.call_FastTypeIdType(
-        absl_FastTypeId_fn_66_609d2(),
-        Some(local_InvokeFuzzFunction_ImplPoisson_i8_i8_tuple_f64_FuzzingMockStream_void_ptr_void_ptr_332_ac265),
+pub unsafe fn handle_fuzzed_function_x_i8_impl_poisson(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_3(), Some(invoke_fuzz_function_i8_impl_poisson));
+}
+
+pub unsafe fn handle_fuzzed_function_x_i32_impl_poisson(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_27(), Some(invoke_fuzz_function_i32_impl_poisson));
+}
+
+pub unsafe fn handle_fuzzed_function_x_i64_impl_poisson(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_43(), Some(invoke_fuzz_function_i64_impl_poisson));
+}
+
+pub unsafe fn handle_fuzzed_function_x_isize_impl_poisson(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_35(), Some(invoke_fuzz_function_isize_impl_poisson));
+}
+
+pub unsafe fn handle_fuzzed_function_x_i16_impl_poisson(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_51(), Some(invoke_fuzz_function_i16_impl_poisson));
+}
+
+pub unsafe fn handle_fuzzed_function_x_i8_impl_poisson_2(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_59(), Some(invoke_fuzz_function_i8_impl_poisson_2));
+}
+
+pub unsafe fn handle_fuzzed_function_x_u8_impl_poisson(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_67(), Some(invoke_fuzz_function_u8_impl_poisson));
+}
+
+pub unsafe fn handle_fuzzed_function_x_u32_impl_poisson(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_76(), Some(invoke_fuzz_function_u32_impl_poisson));
+}
+
+pub unsafe fn handle_fuzzed_function_x_u64_impl_poisson(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_94(), Some(invoke_fuzz_function_u64_impl_poisson));
+}
+
+pub unsafe fn handle_fuzzed_function_x_usize_impl_poisson(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_85(), Some(invoke_fuzz_function_usize_impl_poisson));
+}
+
+pub unsafe fn handle_fuzzed_function_x_u16_impl_poisson(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_103(), Some(invoke_fuzz_function_u16_impl_poisson));
+}
+
+pub unsafe fn handle_fuzzed_function_x_i8_impl_zipf(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_9(), Some(invoke_fuzz_function_i8_impl_zipf));
+}
+
+pub unsafe fn handle_fuzzed_function_x_i32_impl_zipf(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_33(), Some(invoke_fuzz_function_i32_impl_zipf));
+}
+
+pub unsafe fn handle_fuzzed_function_x_i64_impl_zipf(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_49(), Some(invoke_fuzz_function_i64_impl_zipf));
+}
+
+pub unsafe fn handle_fuzzed_function_x_isize_impl_zipf(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_41(), Some(invoke_fuzz_function_isize_impl_zipf));
+}
+
+pub unsafe fn handle_fuzzed_function_x_i16_impl_zipf(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_57(), Some(invoke_fuzz_function_i16_impl_zipf));
+}
+
+pub unsafe fn handle_fuzzed_function_x_i8_impl_zipf_2(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_65(), Some(invoke_fuzz_function_i8_impl_zipf_2));
+}
+
+pub unsafe fn handle_fuzzed_function_x_u8_impl_zipf(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_74(), Some(invoke_fuzz_function_u8_impl_zipf));
+}
+
+pub unsafe fn handle_fuzzed_function_x_u32_impl_zipf(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_83(), Some(invoke_fuzz_function_u32_impl_zipf));
+}
+
+pub unsafe fn handle_fuzzed_function_x_u64_impl_zipf(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_101(), Some(invoke_fuzz_function_u64_impl_zipf));
+}
+
+pub unsafe fn handle_fuzzed_function_x_usize_impl_zipf(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_92(), Some(invoke_fuzz_function_usize_impl_zipf));
+}
+
+pub unsafe fn handle_fuzzed_function_x_u16_impl_zipf(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_110(), Some(invoke_fuzz_function_u16_impl_zipf));
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_i8(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_4(),
+        Some(invoke_fuzz_function_i8_impl_uniform_interval_closed_closed_tag),
     );
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplPoisson_i32(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn
-        .call_FastTypeIdType(absl_FastTypeId_fn_66_d6219(), Some(InvokeFuzzFunction_ImplPoisson_i32_i32_tuple_f64));
-}
-
-pub unsafe fn HandleFuzzedFunctionX_ImplPoisson_i64(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn
-        .call_FastTypeIdType(absl_FastTypeId_fn_66_318f1(), Some(InvokeFuzzFunction_ImplPoisson_i64_i64_tuple_f64));
-}
-
-pub unsafe fn HandleFuzzedFunctionX_ImplPoisson_isize(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_39c06(), Some(InvokeFuzzFunction_cbd8));
-}
-
-pub unsafe fn HandleFuzzedFunctionX_ImplPoisson_i16(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn
-        .call_FastTypeIdType(absl_FastTypeId_fn_66_e4228(), Some(InvokeFuzzFunction_ImplPoisson_i16_i16_tuple_f64));
-}
-
-pub unsafe fn local_HandleFuzzedFunctionX_ImplPoisson_i8_FunctionRef_fn_340_0e139(
-    register_fn: absl_FunctionRef_fn_f86fb,
-) {
-    register_fn.call_FastTypeIdType(
-        absl_FastTypeId_fn_66_7e4e9(),
-        Some(local_InvokeFuzzFunction_ImplPoisson_i8_i8_tuple_f64_FuzzingMockStream_void_ptr_void_ptr_332_3a11d),
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_i8(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_5(),
+        Some(invoke_fuzz_function_i8_impl_uniform_interval_closed_open_tag),
     );
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplPoisson_u8(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn
-        .call_FastTypeIdType(absl_FastTypeId_fn_66_8cb9d(), Some(InvokeFuzzFunction_ImplPoisson_u8_u8_tuple_f64));
-}
-
-pub unsafe fn HandleFuzzedFunctionX_ImplPoisson_u32(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn
-        .call_FastTypeIdType(absl_FastTypeId_fn_66_147ec(), Some(InvokeFuzzFunction_ImplPoisson_u32_u32_tuple_f64));
-}
-
-pub unsafe fn HandleFuzzedFunctionX_ImplPoisson_u64(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn
-        .call_FastTypeIdType(absl_FastTypeId_fn_66_ed631(), Some(InvokeFuzzFunction_ImplPoisson_u64_u64_tuple_f64));
-}
-
-pub unsafe fn HandleFuzzedFunctionX_ImplPoisson_usize(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_fd58f(), Some(InvokeFuzzFunction_4a0e));
-}
-
-pub unsafe fn HandleFuzzedFunctionX_ImplPoisson_u16(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn
-        .call_FastTypeIdType(absl_FastTypeId_fn_66_7623a(), Some(InvokeFuzzFunction_ImplPoisson_u16_u16_tuple_f64));
-}
-
-pub unsafe fn local_HandleFuzzedFunctionX_ImplZipf_i8_FunctionRef_fn_340_7245e(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(
-        absl_FastTypeId_fn_66_e050a(),
-        Some(local_InvokeFuzzFunction_ImplZipf_i8_i8_tuple_i8_f64_f64_FuzzingMockStream_void_ptr_void_ptr_332_0e586),
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_i8(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_6(),
+        Some(invoke_fuzz_function_i8_impl_uniform_interval_open_closed_tag),
     );
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplZipf_i32(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_210e0(), Some(InvokeFuzzFunction_ImplZipf_i32_i32_4c0f));
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_i8(register_fn: FunctionRef_12) {
+    register_fn
+        .call_fast_type_id_type(fast_type_id_fn_7(), Some(invoke_fuzz_function_i8_impl_uniform_interval_open_open_tag));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplZipf_i64(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_593ed(), Some(InvokeFuzzFunction_ImplZipf_i64_i64_2c50));
+pub unsafe fn handle_fuzzed_function_u_i8(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_8(), Some(invoke_fuzz_function_i8_impl_uniform_i8));
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplZipf_isize(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_99408(), Some(InvokeFuzzFunction_ImplZipf_isize_e3c2));
-}
-
-pub unsafe fn HandleFuzzedFunctionX_ImplZipf_i16(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_fbca2(), Some(InvokeFuzzFunction_ImplZipf_i16_i16_3fcc));
-}
-
-pub unsafe fn local_HandleFuzzedFunctionX_ImplZipf_i8_FunctionRef_fn_340_05e80(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(
-        absl_FastTypeId_fn_66_9d52f(),
-        Some(local_InvokeFuzzFunction_ImplZipf_i8_i8_tuple_i8_f64_f64_FuzzingMockStream_void_ptr_void_ptr_332_db5e4),
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_f64(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_13(),
+        Some(invoke_fuzz_function_f64_impl_uniform_interval_closed_closed_tag),
     );
 }
 
-pub unsafe fn HandleFuzzedFunctionX_ImplZipf_u8(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn
-        .call_FastTypeIdType(absl_FastTypeId_fn_66_e49f4(), Some(InvokeFuzzFunction_ImplZipf_u8_u8_tuple_u8_f64_f64));
-}
-
-pub unsafe fn HandleFuzzedFunctionX_ImplZipf_u32(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_eed3a(), Some(InvokeFuzzFunction_ImplZipf_u32_u32_facf));
-}
-
-pub unsafe fn HandleFuzzedFunctionX_ImplZipf_u64(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_4c5ba(), Some(InvokeFuzzFunction_ImplZipf_u64_u64_fc00));
-}
-
-pub unsafe fn HandleFuzzedFunctionX_ImplZipf_usize(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_11125(), Some(InvokeFuzzFunction_ImplZipf_usize_3940));
-}
-
-pub unsafe fn HandleFuzzedFunctionX_ImplZipf_u16(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_3497e(), Some(InvokeFuzzFunction_ImplZipf_u16_u16_7f47));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i8_63a4(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_f3a2b(), Some(InvokeFuzzFunction_ImplUniform_i8_6ca6));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i8_b1a2(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_8b395(), Some(InvokeFuzzFunction_ImplUniform_i8_70b7));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i8_430e(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_31b07(), Some(InvokeFuzzFunction_ImplUniform_i8_2aa1));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i8_3dc0(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_6887b(), Some(InvokeFuzzFunction_ImplUniform_i8_aea1));
-}
-
-pub unsafe fn local_HandleFuzzedFunctionU_ImplUniform_i8_i8_i8_FunctionRef_fn_353_9cff9(
-    register_fn: absl_FunctionRef_fn_f86fb,
-) {
-    register_fn.call_FastTypeIdType(
-        absl_FastTypeId_fn_66_040c1(),
-        Some(local_InvokeFuzzFunction_ImplUniform_i8_i8_tuple_i8_i8_FuzzingMockStream_void_ptr_void_ptr_332_3774d),
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_f64(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_14(),
+        Some(invoke_fuzz_function_f64_impl_uniform_interval_closed_open_tag),
     );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_f64_5f8c(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_c0030(), Some(InvokeFuzzFunction_ImplUniform_f64_780e));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_f64_4c90(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_b8364(), Some(InvokeFuzzFunction_ImplUniform_f64_906f));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_f64_ed04(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_b022d(), Some(InvokeFuzzFunction_ImplUniform_f64_1b25));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_f64_ff8a(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_53aa8(), Some(InvokeFuzzFunction_ImplUniform_f64_afad));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_f64_f64_f64(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_1f1f1(), Some(InvokeFuzzFunction_ImplUniform_f64_7d6f));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_f32_7c06(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_04ce7(), Some(InvokeFuzzFunction_ImplUniform_f32_d6c6));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_f32_8469(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_ce723(), Some(InvokeFuzzFunction_ImplUniform_f32_18e6));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_f32_164a(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_69d7b(), Some(InvokeFuzzFunction_ImplUniform_f32_8c49));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_f32_6e5e(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_753ec(), Some(InvokeFuzzFunction_ImplUniform_f32_7993));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_f32_f32_f32(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_0c424(), Some(InvokeFuzzFunction_ImplUniform_f32_0a61));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i32_b0c6(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_e6662(), Some(InvokeFuzzFunction_ImplUniform_i32_29d8));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i32_e406(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_d8baf(), Some(InvokeFuzzFunction_ImplUniform_i32_4dad));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i32_28af(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_c3379(), Some(InvokeFuzzFunction_ImplUniform_i32_dc0d));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i32_e177(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_75ed6(), Some(InvokeFuzzFunction_ImplUniform_i32_2cd1));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i32_i32_i32(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_bd875(), Some(InvokeFuzzFunction_ImplUniform_i32_82c2));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i64_1065(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_e00db(), Some(InvokeFuzzFunction_ImplUniform_i64_6a19));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i64_57c1(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_1cf79(), Some(InvokeFuzzFunction_ImplUniform_i64_c168));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i64_f961(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_b363a(), Some(InvokeFuzzFunction_ImplUniform_i64_c1ee));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i64_34aa(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_df6cf(), Some(InvokeFuzzFunction_ImplUniform_i64_61b0));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i64_i64_i64(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_a2c27(), Some(InvokeFuzzFunction_ImplUniform_i64_1bf6));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_78e7(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_9d675(), Some(InvokeFuzzFunction_5f0f));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_61f5(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_56e51(), Some(InvokeFuzzFunction_f80b));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_dae5(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_c2615(), Some(InvokeFuzzFunction_a972));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_6f1e(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_6d62d(), Some(InvokeFuzzFunction_8cc3));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_isize_isize_isize(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_2d9c0(), Some(InvokeFuzzFunction_bc66));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i16_78f4(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_6a4b5(), Some(InvokeFuzzFunction_ImplUniform_i16_6ea8));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i16_c9f0(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_8a49b(), Some(InvokeFuzzFunction_ImplUniform_i16_b5dc));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i16_ec37(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_8bb57(), Some(InvokeFuzzFunction_ImplUniform_i16_ccb4));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i16_1c91(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_562dd(), Some(InvokeFuzzFunction_ImplUniform_i16_6d04));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i16_i16_i16(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_33f82(), Some(InvokeFuzzFunction_ImplUniform_i16_782a));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i8_15bf(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_f19db(), Some(InvokeFuzzFunction_ImplUniform_i8_54c2));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i8_9187(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_34200(), Some(InvokeFuzzFunction_ImplUniform_i8_e506));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i8_5291(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_da2ef(), Some(InvokeFuzzFunction_ImplUniform_i8_b16d));
-}
-
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_i8_0d95(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_83f91(), Some(InvokeFuzzFunction_ImplUniform_i8_865a));
-}
-
-pub unsafe fn local_HandleFuzzedFunctionU_ImplUniform_i8_i8_i8_FunctionRef_fn_353_8f34c(
-    register_fn: absl_FunctionRef_fn_f86fb,
-) {
-    register_fn.call_FastTypeIdType(
-        absl_FastTypeId_fn_66_84375(),
-        Some(local_InvokeFuzzFunction_ImplUniform_i8_i8_tuple_i8_i8_FuzzingMockStream_void_ptr_void_ptr_332_dde6e),
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_f64(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_15(),
+        Some(invoke_fuzz_function_f64_impl_uniform_interval_open_closed_tag),
     );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u8_3ed7(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_f31c6(), Some(InvokeFuzzFunction_ImplUniform_u8_ace6));
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_f64(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_16(),
+        Some(invoke_fuzz_function_f64_impl_uniform_interval_open_open_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u8_d3d6(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_87b2d(), Some(InvokeFuzzFunction_ImplUniform_u8_1c51));
+pub unsafe fn handle_fuzzed_function_u_f64(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_17(), Some(invoke_fuzz_function_f64_impl_uniform_f64));
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u8_7ce2(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_0d4ad(), Some(InvokeFuzzFunction_ImplUniform_u8_e4eb));
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_f32(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_21(),
+        Some(invoke_fuzz_function_f32_impl_uniform_interval_closed_closed_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u8_462c(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_55cde(), Some(InvokeFuzzFunction_ImplUniform_u8_ddf0));
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_f32(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_22(),
+        Some(invoke_fuzz_function_f32_impl_uniform_interval_closed_open_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u8_u8_u8(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn
-        .call_FastTypeIdType(absl_FastTypeId_fn_66_1b526(), Some(InvokeFuzzFunction_ImplUniform_u8_u8_tuple_u8_u8));
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_f32(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_23(),
+        Some(invoke_fuzz_function_f32_impl_uniform_interval_open_closed_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u8(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_e7a82(), Some(InvokeFuzzFunction_ImplUniform_u8_u8_tuple));
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_f32(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_24(),
+        Some(invoke_fuzz_function_f32_impl_uniform_interval_open_open_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u32_6ded(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_bb931(), Some(InvokeFuzzFunction_ImplUniform_u32_ee1d));
+pub unsafe fn handle_fuzzed_function_u_f32(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_25(), Some(invoke_fuzz_function_f32_impl_uniform_f32));
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u32_c794(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_5746a(), Some(InvokeFuzzFunction_ImplUniform_u32_13dd));
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_i32(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_28(),
+        Some(invoke_fuzz_function_i32_impl_uniform_interval_closed_closed_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u32_a01f(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_54ecd(), Some(InvokeFuzzFunction_ImplUniform_u32_d2d2));
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_i32(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_29(),
+        Some(invoke_fuzz_function_i32_impl_uniform_interval_closed_open_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u32_9beb(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_99800(), Some(InvokeFuzzFunction_ImplUniform_u32_c7ef));
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_i32(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_30(),
+        Some(invoke_fuzz_function_i32_impl_uniform_interval_open_closed_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u32_u32_u32(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_60065(), Some(InvokeFuzzFunction_ImplUniform_u32_a1fa));
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_i32(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_31(),
+        Some(invoke_fuzz_function_i32_impl_uniform_interval_open_open_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u32(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_fd6bc(), Some(InvokeFuzzFunction_ImplUniform_u32_u32_tuple));
+pub unsafe fn handle_fuzzed_function_u_i32(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_32(), Some(invoke_fuzz_function_i32_impl_uniform_i32));
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u64_5017(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_abb4a(), Some(InvokeFuzzFunction_ImplUniform_u64_7a3f));
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_i64(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_44(),
+        Some(invoke_fuzz_function_i64_impl_uniform_interval_closed_closed_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u64_5cb6(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_24664(), Some(InvokeFuzzFunction_ImplUniform_u64_73c8));
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_i64(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_45(),
+        Some(invoke_fuzz_function_i64_impl_uniform_interval_closed_open_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u64_751c(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_e4dfa(), Some(InvokeFuzzFunction_ImplUniform_u64_d2af));
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_i64(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_46(),
+        Some(invoke_fuzz_function_i64_impl_uniform_interval_open_closed_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u64_325d(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_83c2c(), Some(InvokeFuzzFunction_ImplUniform_u64_62b1));
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_i64(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_47(),
+        Some(invoke_fuzz_function_i64_impl_uniform_interval_open_open_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u64_u64_u64(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_aa02c(), Some(InvokeFuzzFunction_ImplUniform_u64_daca));
+pub unsafe fn handle_fuzzed_function_u_i64(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_48(), Some(invoke_fuzz_function_i64_impl_uniform_i64));
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u64(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_f2380(), Some(InvokeFuzzFunction_ImplUniform_u64_u64_tuple));
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_isize(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_36(),
+        Some(invoke_fuzz_function_isize_impl_uniform_interval_closed_closed_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_5d10(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_317e6(), Some(InvokeFuzzFunction_a0fe));
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_isize(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_37(),
+        Some(invoke_fuzz_function_isize_impl_uniform_interval_closed_open_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_a69a(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_016c2(), Some(InvokeFuzzFunction_2b6a));
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_isize(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_38(),
+        Some(invoke_fuzz_function_isize_impl_uniform_interval_open_closed_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_22d4(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_cb6aa(), Some(InvokeFuzzFunction_a5c8));
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_isize(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_39(),
+        Some(invoke_fuzz_function_isize_impl_uniform_interval_open_open_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_37eb(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_540b3(), Some(InvokeFuzzFunction_81a8));
+pub unsafe fn handle_fuzzed_function_u_isize(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_40(), Some(invoke_fuzz_function_isize_impl_uniform_isize));
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_usize_usize_usize(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_e82f3(), Some(InvokeFuzzFunction_3edb));
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_i16(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_52(),
+        Some(invoke_fuzz_function_i16_impl_uniform_interval_closed_closed_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_usize(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn
-        .call_FastTypeIdType(absl_FastTypeId_fn_66_2cc65(), Some(InvokeFuzzFunction_ImplUniform_usize_usize_tuple));
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_i16(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_53(),
+        Some(invoke_fuzz_function_i16_impl_uniform_interval_closed_open_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u16_0fdb(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_712f6(), Some(InvokeFuzzFunction_ImplUniform_u16_4697));
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_i16(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_54(),
+        Some(invoke_fuzz_function_i16_impl_uniform_interval_open_closed_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u16_3539(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_fbf13(), Some(InvokeFuzzFunction_ImplUniform_u16_4934));
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_i16(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_55(),
+        Some(invoke_fuzz_function_i16_impl_uniform_interval_open_open_tag),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u16_c590(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_c2f73(), Some(InvokeFuzzFunction_ImplUniform_u16_355b));
+pub unsafe fn handle_fuzzed_function_u_i16(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_56(), Some(invoke_fuzz_function_i16_impl_uniform_i16));
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u16_77b4(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_bd277(), Some(InvokeFuzzFunction_ImplUniform_u16_496b));
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_i8_2(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_60(),
+        Some(invoke_fuzz_function_i8_impl_uniform_interval_closed_closed_tag_2),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u16_u16_u16(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_1b640(), Some(InvokeFuzzFunction_ImplUniform_u16_71f8));
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_i8_2(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_61(),
+        Some(invoke_fuzz_function_i8_impl_uniform_interval_closed_open_tag_2),
+    );
 }
 
-pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u16(register_fn: absl_FunctionRef_fn_f86fb) {
-    register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_a3de6(), Some(InvokeFuzzFunction_ImplUniform_u16_u16_tuple));
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_i8_2(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_62(),
+        Some(invoke_fuzz_function_i8_impl_uniform_interval_open_closed_tag_2),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_i8_2(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_63(),
+        Some(invoke_fuzz_function_i8_impl_uniform_interval_open_open_tag_2),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_i8_2(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_64(), Some(invoke_fuzz_function_i8_impl_uniform_i8_2));
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_u8(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_69(),
+        Some(invoke_fuzz_function_u8_impl_uniform_interval_closed_closed_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_u8(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_70(),
+        Some(invoke_fuzz_function_u8_impl_uniform_interval_closed_open_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_u8(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_71(),
+        Some(invoke_fuzz_function_u8_impl_uniform_interval_open_closed_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_u8(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_72(),
+        Some(invoke_fuzz_function_u8_impl_uniform_interval_open_open_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_u8(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_73(), Some(invoke_fuzz_function_u8_impl_uniform_u8));
+}
+
+pub unsafe fn handle_fuzzed_function_u_fn_u8(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_68(), Some(invoke_fuzz_function_u8_impl_uniform_tuple));
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_u32(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_78(),
+        Some(invoke_fuzz_function_u32_impl_uniform_interval_closed_closed_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_u32(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_79(),
+        Some(invoke_fuzz_function_u32_impl_uniform_interval_closed_open_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_u32(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_80(),
+        Some(invoke_fuzz_function_u32_impl_uniform_interval_open_closed_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_u32(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_81(),
+        Some(invoke_fuzz_function_u32_impl_uniform_interval_open_open_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_u32(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_82(), Some(invoke_fuzz_function_u32_impl_uniform_u32));
+}
+
+pub unsafe fn handle_fuzzed_function_u_fn_u32(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_77(), Some(invoke_fuzz_function_u32_impl_uniform_tuple));
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_u64(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_96(),
+        Some(invoke_fuzz_function_u64_impl_uniform_interval_closed_closed_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_u64(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_97(),
+        Some(invoke_fuzz_function_u64_impl_uniform_interval_closed_open_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_u64(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_98(),
+        Some(invoke_fuzz_function_u64_impl_uniform_interval_open_closed_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_u64(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_99(),
+        Some(invoke_fuzz_function_u64_impl_uniform_interval_open_open_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_u64(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_100(), Some(invoke_fuzz_function_u64_impl_uniform_u64));
+}
+
+pub unsafe fn handle_fuzzed_function_u_fn_u64(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_95(), Some(invoke_fuzz_function_u64_impl_uniform_tuple));
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_usize(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_87(),
+        Some(invoke_fuzz_function_usize_impl_uniform_interval_closed_closed_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_usize(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_88(),
+        Some(invoke_fuzz_function_usize_impl_uniform_interval_closed_open_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_usize(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_89(),
+        Some(invoke_fuzz_function_usize_impl_uniform_interval_open_closed_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_usize(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_90(),
+        Some(invoke_fuzz_function_usize_impl_uniform_interval_open_open_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_usize(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_91(), Some(invoke_fuzz_function_usize_impl_uniform_usize));
+}
+
+pub unsafe fn handle_fuzzed_function_u_fn_usize(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_86(), Some(invoke_fuzz_function_usize_impl_uniform_tuple));
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_closed_closed_tag_u16(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_105(),
+        Some(invoke_fuzz_function_u16_impl_uniform_interval_closed_closed_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_closed_open_tag_u16(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_106(),
+        Some(invoke_fuzz_function_u16_impl_uniform_interval_closed_open_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_open_closed_tag_u16(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_107(),
+        Some(invoke_fuzz_function_u16_impl_uniform_interval_open_closed_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_interval_open_open_tag_u16(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(
+        fast_type_id_fn_108(),
+        Some(invoke_fuzz_function_u16_impl_uniform_interval_open_open_tag),
+    );
+}
+
+pub unsafe fn handle_fuzzed_function_u_u16(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_109(), Some(invoke_fuzz_function_u16_impl_uniform_u16));
+}
+
+pub unsafe fn handle_fuzzed_function_u_fn_u16(register_fn: FunctionRef_12) {
+    register_fn.call_fast_type_id_type(fast_type_id_fn_104(), Some(invoke_fuzz_function_u16_impl_uniform_tuple));
 }
 
 /// Registers the fuzzing functions for Abseil distributions.
 /// Registers the fuzzing functions into the fuzztest mock map.
-pub unsafe fn RegisterAbslRandomFuzzingMocks(register_fn: absl_FunctionRef_fn_f86fb) {
-    HandleFuzzedFunctionX_ImplBernoulli(register_fn);
-    HandleFuzzedFunctionX_ImplBeta_f32(register_fn);
-    HandleFuzzedFunctionX_ImplBeta_f64(register_fn);
-    HandleFuzzedFunctionX_ImplExponential_f32(register_fn);
-    HandleFuzzedFunctionX_ImplExponential_f64(register_fn);
-    HandleFuzzedFunctionX_ImplGaussian_f32(register_fn);
-    HandleFuzzedFunctionX_ImplGaussian_f64(register_fn);
-    local_HandleFuzzedFunctionX_ImplLogUniform_i8_FunctionRef_fn_340_db1f0(register_fn);
-    local_HandleFuzzedFunctionX_ImplLogUniform_i8_FunctionRef_fn_340_566d4(register_fn);
-    HandleFuzzedFunctionX_ImplLogUniform_i16(register_fn);
-    HandleFuzzedFunctionX_ImplLogUniform_isize(register_fn);
-    HandleFuzzedFunctionX_ImplLogUniform_i64(register_fn);
-    HandleFuzzedFunctionX_ImplLogUniform_i32(register_fn);
-    HandleFuzzedFunctionX_ImplLogUniform_u8(register_fn);
-    HandleFuzzedFunctionX_ImplLogUniform_u16(register_fn);
-    HandleFuzzedFunctionX_ImplLogUniform_usize(register_fn);
-    HandleFuzzedFunctionX_ImplLogUniform_u64(register_fn);
-    HandleFuzzedFunctionX_ImplLogUniform_u32(register_fn);
-    local_HandleFuzzedFunctionX_ImplPoisson_i8_FunctionRef_fn_340_4cecf(register_fn);
-    local_HandleFuzzedFunctionX_ImplPoisson_i8_FunctionRef_fn_340_0e139(register_fn);
-    HandleFuzzedFunctionX_ImplPoisson_i16(register_fn);
-    HandleFuzzedFunctionX_ImplPoisson_isize(register_fn);
-    HandleFuzzedFunctionX_ImplPoisson_i64(register_fn);
-    HandleFuzzedFunctionX_ImplPoisson_i32(register_fn);
-    HandleFuzzedFunctionX_ImplPoisson_u8(register_fn);
-    HandleFuzzedFunctionX_ImplPoisson_u16(register_fn);
-    HandleFuzzedFunctionX_ImplPoisson_usize(register_fn);
-    HandleFuzzedFunctionX_ImplPoisson_u64(register_fn);
-    HandleFuzzedFunctionX_ImplPoisson_u32(register_fn);
-    local_HandleFuzzedFunctionX_ImplZipf_i8_FunctionRef_fn_340_7245e(register_fn);
-    local_HandleFuzzedFunctionX_ImplZipf_i8_FunctionRef_fn_340_05e80(register_fn);
-    HandleFuzzedFunctionX_ImplZipf_i16(register_fn);
-    HandleFuzzedFunctionX_ImplZipf_isize(register_fn);
-    HandleFuzzedFunctionX_ImplZipf_i64(register_fn);
-    HandleFuzzedFunctionX_ImplZipf_i32(register_fn);
-    HandleFuzzedFunctionX_ImplZipf_u8(register_fn);
-    HandleFuzzedFunctionX_ImplZipf_u16(register_fn);
-    HandleFuzzedFunctionX_ImplZipf_usize(register_fn);
-    HandleFuzzedFunctionX_ImplZipf_u64(register_fn);
-    HandleFuzzedFunctionX_ImplZipf_u32(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i8_3dc0(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i8_430e(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i8_b1a2(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i8_63a4(register_fn);
-    local_HandleFuzzedFunctionU_ImplUniform_i8_i8_i8_FunctionRef_fn_353_9cff9(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i8_0d95(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i8_5291(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i8_9187(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i8_15bf(register_fn);
-    local_HandleFuzzedFunctionU_ImplUniform_i8_i8_i8_FunctionRef_fn_353_8f34c(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i16_1c91(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i16_ec37(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i16_c9f0(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i16_78f4(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i16_i16_i16(register_fn);
-    HandleFuzzedFunctionU_6f1e(register_fn);
-    HandleFuzzedFunctionU_dae5(register_fn);
-    HandleFuzzedFunctionU_61f5(register_fn);
-    HandleFuzzedFunctionU_78e7(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_isize_isize_isize(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i64_34aa(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i64_f961(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i64_57c1(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i64_1065(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i64_i64_i64(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i32_e177(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i32_28af(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i32_e406(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i32_b0c6(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_i32_i32_i32(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u8_462c(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u8_7ce2(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u8_d3d6(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u8_3ed7(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u8_u8_u8(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u16_77b4(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u16_c590(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u16_3539(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u16_0fdb(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u16_u16_u16(register_fn);
-    HandleFuzzedFunctionU_37eb(register_fn);
-    HandleFuzzedFunctionU_22d4(register_fn);
-    HandleFuzzedFunctionU_a69a(register_fn);
-    HandleFuzzedFunctionU_5d10(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_usize_usize_usize(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u64_325d(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u64_751c(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u64_5cb6(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u64_5017(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u64_u64_u64(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u32_9beb(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u32_a01f(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u32_c794(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u32_6ded(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u32_u32_u32(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_f32_6e5e(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_f32_164a(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_f32_8469(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_f32_7c06(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_f32_f32_f32(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_f64_ff8a(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_f64_ed04(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_f64_4c90(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_f64_5f8c(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_f64_f64_f64(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u8(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u16(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_usize(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u64(register_fn);
-    HandleFuzzedFunctionU_ImplUniform_u32(register_fn);
+pub unsafe fn register_absl_random_fuzzing_mocks(register_fn: FunctionRef_12) {
+    handle_fuzzed_function_x_impl_bernoulli(register_fn);
+    handle_fuzzed_function_x_f32_impl_beta(register_fn);
+    handle_fuzzed_function_x_f64_impl_beta(register_fn);
+    handle_fuzzed_function_x_f32_impl_exponential(register_fn);
+    handle_fuzzed_function_x_f64_impl_exponential(register_fn);
+    handle_fuzzed_function_x_f32_impl_gaussian(register_fn);
+    handle_fuzzed_function_x_f64_impl_gaussian(register_fn);
+    handle_fuzzed_function_x_i8_impl_log_uniform(register_fn);
+    handle_fuzzed_function_x_i8_impl_log_uniform_2(register_fn);
+    handle_fuzzed_function_x_i16_impl_log_uniform(register_fn);
+    handle_fuzzed_function_x_isize_impl_log_uniform(register_fn);
+    handle_fuzzed_function_x_i64_impl_log_uniform(register_fn);
+    handle_fuzzed_function_x_i32_impl_log_uniform(register_fn);
+    handle_fuzzed_function_x_u8_impl_log_uniform(register_fn);
+    handle_fuzzed_function_x_u16_impl_log_uniform(register_fn);
+    handle_fuzzed_function_x_usize_impl_log_uniform(register_fn);
+    handle_fuzzed_function_x_u64_impl_log_uniform(register_fn);
+    handle_fuzzed_function_x_u32_impl_log_uniform(register_fn);
+    handle_fuzzed_function_x_i8_impl_poisson(register_fn);
+    handle_fuzzed_function_x_i8_impl_poisson_2(register_fn);
+    handle_fuzzed_function_x_i16_impl_poisson(register_fn);
+    handle_fuzzed_function_x_isize_impl_poisson(register_fn);
+    handle_fuzzed_function_x_i64_impl_poisson(register_fn);
+    handle_fuzzed_function_x_i32_impl_poisson(register_fn);
+    handle_fuzzed_function_x_u8_impl_poisson(register_fn);
+    handle_fuzzed_function_x_u16_impl_poisson(register_fn);
+    handle_fuzzed_function_x_usize_impl_poisson(register_fn);
+    handle_fuzzed_function_x_u64_impl_poisson(register_fn);
+    handle_fuzzed_function_x_u32_impl_poisson(register_fn);
+    handle_fuzzed_function_x_i8_impl_zipf(register_fn);
+    handle_fuzzed_function_x_i8_impl_zipf_2(register_fn);
+    handle_fuzzed_function_x_i16_impl_zipf(register_fn);
+    handle_fuzzed_function_x_isize_impl_zipf(register_fn);
+    handle_fuzzed_function_x_i64_impl_zipf(register_fn);
+    handle_fuzzed_function_x_i32_impl_zipf(register_fn);
+    handle_fuzzed_function_x_u8_impl_zipf(register_fn);
+    handle_fuzzed_function_x_u16_impl_zipf(register_fn);
+    handle_fuzzed_function_x_usize_impl_zipf(register_fn);
+    handle_fuzzed_function_x_u64_impl_zipf(register_fn);
+    handle_fuzzed_function_x_u32_impl_zipf(register_fn);
+    handle_fuzzed_function_u_interval_open_open_tag_i8(register_fn);
+    handle_fuzzed_function_u_interval_open_closed_tag_i8(register_fn);
+    handle_fuzzed_function_u_interval_closed_open_tag_i8(register_fn);
+    handle_fuzzed_function_u_interval_closed_closed_tag_i8(register_fn);
+    handle_fuzzed_function_u_i8(register_fn);
+    handle_fuzzed_function_u_interval_open_open_tag_i8_2(register_fn);
+    handle_fuzzed_function_u_interval_open_closed_tag_i8_2(register_fn);
+    handle_fuzzed_function_u_interval_closed_open_tag_i8_2(register_fn);
+    handle_fuzzed_function_u_interval_closed_closed_tag_i8_2(register_fn);
+    handle_fuzzed_function_u_i8_2(register_fn);
+    handle_fuzzed_function_u_interval_open_open_tag_i16(register_fn);
+    handle_fuzzed_function_u_interval_open_closed_tag_i16(register_fn);
+    handle_fuzzed_function_u_interval_closed_open_tag_i16(register_fn);
+    handle_fuzzed_function_u_interval_closed_closed_tag_i16(register_fn);
+    handle_fuzzed_function_u_i16(register_fn);
+    handle_fuzzed_function_u_interval_open_open_tag_isize(register_fn);
+    handle_fuzzed_function_u_interval_open_closed_tag_isize(register_fn);
+    handle_fuzzed_function_u_interval_closed_open_tag_isize(register_fn);
+    handle_fuzzed_function_u_interval_closed_closed_tag_isize(register_fn);
+    handle_fuzzed_function_u_isize(register_fn);
+    handle_fuzzed_function_u_interval_open_open_tag_i64(register_fn);
+    handle_fuzzed_function_u_interval_open_closed_tag_i64(register_fn);
+    handle_fuzzed_function_u_interval_closed_open_tag_i64(register_fn);
+    handle_fuzzed_function_u_interval_closed_closed_tag_i64(register_fn);
+    handle_fuzzed_function_u_i64(register_fn);
+    handle_fuzzed_function_u_interval_open_open_tag_i32(register_fn);
+    handle_fuzzed_function_u_interval_open_closed_tag_i32(register_fn);
+    handle_fuzzed_function_u_interval_closed_open_tag_i32(register_fn);
+    handle_fuzzed_function_u_interval_closed_closed_tag_i32(register_fn);
+    handle_fuzzed_function_u_i32(register_fn);
+    handle_fuzzed_function_u_interval_open_open_tag_u8(register_fn);
+    handle_fuzzed_function_u_interval_open_closed_tag_u8(register_fn);
+    handle_fuzzed_function_u_interval_closed_open_tag_u8(register_fn);
+    handle_fuzzed_function_u_interval_closed_closed_tag_u8(register_fn);
+    handle_fuzzed_function_u_u8(register_fn);
+    handle_fuzzed_function_u_interval_open_open_tag_u16(register_fn);
+    handle_fuzzed_function_u_interval_open_closed_tag_u16(register_fn);
+    handle_fuzzed_function_u_interval_closed_open_tag_u16(register_fn);
+    handle_fuzzed_function_u_interval_closed_closed_tag_u16(register_fn);
+    handle_fuzzed_function_u_u16(register_fn);
+    handle_fuzzed_function_u_interval_open_open_tag_usize(register_fn);
+    handle_fuzzed_function_u_interval_open_closed_tag_usize(register_fn);
+    handle_fuzzed_function_u_interval_closed_open_tag_usize(register_fn);
+    handle_fuzzed_function_u_interval_closed_closed_tag_usize(register_fn);
+    handle_fuzzed_function_u_usize(register_fn);
+    handle_fuzzed_function_u_interval_open_open_tag_u64(register_fn);
+    handle_fuzzed_function_u_interval_open_closed_tag_u64(register_fn);
+    handle_fuzzed_function_u_interval_closed_open_tag_u64(register_fn);
+    handle_fuzzed_function_u_interval_closed_closed_tag_u64(register_fn);
+    handle_fuzzed_function_u_u64(register_fn);
+    handle_fuzzed_function_u_interval_open_open_tag_u32(register_fn);
+    handle_fuzzed_function_u_interval_open_closed_tag_u32(register_fn);
+    handle_fuzzed_function_u_interval_closed_open_tag_u32(register_fn);
+    handle_fuzzed_function_u_interval_closed_closed_tag_u32(register_fn);
+    handle_fuzzed_function_u_u32(register_fn);
+    handle_fuzzed_function_u_interval_open_open_tag_f32(register_fn);
+    handle_fuzzed_function_u_interval_open_closed_tag_f32(register_fn);
+    handle_fuzzed_function_u_interval_closed_open_tag_f32(register_fn);
+    handle_fuzzed_function_u_interval_closed_closed_tag_f32(register_fn);
+    handle_fuzzed_function_u_f32(register_fn);
+    handle_fuzzed_function_u_interval_open_open_tag_f64(register_fn);
+    handle_fuzzed_function_u_interval_open_closed_tag_f64(register_fn);
+    handle_fuzzed_function_u_interval_closed_open_tag_f64(register_fn);
+    handle_fuzzed_function_u_interval_closed_closed_tag_f64(register_fn);
+    handle_fuzzed_function_u_f64(register_fn);
+    handle_fuzzed_function_u_fn_u8(register_fn);
+    handle_fuzzed_function_u_fn_u16(register_fn);
+    handle_fuzzed_function_u_fn_usize(register_fn);
+    handle_fuzzed_function_u_fn_u64(register_fn);
+    handle_fuzzed_function_u_fn_u32(register_fn);
 }

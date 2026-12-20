@@ -8,7 +8,5 @@ use crate::src::execution::frame_constants::{ApiAccessorExitFrameConstants, Exit
 
 impl ApiAccessorExitFrameConstants {
     #[inline]
-    pub unsafe fn getExtraSlotsCountFrom_ExitFrameConstants() -> i32 {
-        Self::kFixedSlotCount - ExitFrameConstants::kFixedSlotCount
-    }
+    pub unsafe fn get_extra_slots_count_from() -> i32 { Self::FIXED_SLOT_COUNT - ExitFrameConstants::FIXED_SLOT_COUNT }
 }

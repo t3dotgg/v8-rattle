@@ -4,180 +4,173 @@
 //
 // From src/interpreter/prototype-assignment-sequence-builder.cc, src/interpreter/prototype-assignment-sequence-builder.h
 
-use crate::src::ast::ast::{AggregateLiteral, AstNode, Expression, Literal};
+use crate::src::ast::ast::{AggregateLiteralFlags, AstNode, Expression, Literal};
 use crate::src::ast::ast_value_factory::AstRawString;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::codegen::compiler::Compiler;
-use crate::src::execution::isolate::Isolate;
-use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::{DirectHandle, Handle};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::local_factory::LocalFactory;
-use crate::src::objects::literal_objects::ObjectBoilerplateDescription;
+use crate::src::base::logging::unreachable;
+use crate::src::codegen::compiler::{Compiler, GetSharedFunctionInfo};
+use crate::src::execution::isolate::{BigintProcessor, Factory};
+use crate::src::handles::handles::{DirectHandle, DirectHandle_2, Handle, Handle_2};
+use crate::src::heap::factory::AllocationTypeForInPlaceInternalizableString;
+use crate::src::heap::factory_base::{
+    AllocateRawWithImmortalMap, EmptyString, FactoryBase, Isolate, NewNumber, NewRawStringWithMap, NullValue,
+    ReadOnlyRoots, TheHoleValue, ToBoolean, UndefinedValue,
+};
+use crate::src::numbers::conversions::{Construct, StringToBigIntHelper};
+use crate::src::objects::bigint::{FreshlyAllocatedBigInt, MutableBigInt, Terminate, ThrowBigintTooBig};
+use crate::src::objects::literal_objects::{Make, ObjectBoilerplateDescription};
 use crate::src::objects::objects::Object;
 use crate::src::objects::script::Script;
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::string::InternalizedString;
-use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_351e1};
-use crate::src::objects::union::Union_Smi_d88a;
-use crate::src::zone::zone_containers::ZoneVector_379b;
-
-impl ProtoAssignmentSeqBuilder {
-    /// Populate the boilerplate description.
-    pub unsafe fn BuildBoilerplateDescription_Isolate(this: *mut Self, isolate: *mut Isolate, script: Handle<Script>) {
-        if !(*this).boilerplate_description_.base.is_null() {
-            return;
-        }
-        let prop_sz = ZoneVector_379b::size(&raw const (*this).properties_) as u32;
-        let boilerplate_description = FactoryBase::<Factory>::internal_NewObjectBoilerplateDescription_u32_u32_16bff(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            prop_sz,
-            prop_sz,
-        );
-        let mut position: i32 = 0;
-        let mut i: usize = 0;
-        while i < ZoneVector_379b::size(&raw const (*this).properties_) {
-            let pair = *ZoneVector_379b::at(&raw mut (*this).properties_, i);
-            let key_str = pair.first;
-            let key = DirectHandle::<InternalizedString>::internal_new_T_674_f08ef(AstRawString::string(key_str));
-            let value = Self::GetBoilerplateValue_Isolate(pair.second, isolate, script);
-            ObjectBoilerplateDescription::set_key_value(
-                boilerplate_description.internal_op_arrow_const_e867b().op_arrow(),
-                position,
-                internal_Tagged_351e1::<Union_Smi_d88a, Tagged_Object>::internal_new_T_674_97d97::<InternalizedString>(
-                    key.internal_op_deref_const_6bcd5(),
-                ),
-                value.internal_op_deref_const_1a7e3(),
-            );
-            position = position.wrapping_add(1);
-            i += 1;
-        }
-        ObjectBoilerplateDescription::set_flags(
-            boilerplate_description.internal_op_arrow_const_e867b().op_arrow(),
-            AggregateLiteral::kNoFlags as i32,
-        );
-        (*this).boilerplate_description_ = boilerplate_description;
-    }
-
-    pub unsafe fn BuildBoilerplateDescription_LocalIsolate(
-        this: *mut Self,
-        isolate: *mut LocalIsolate,
-        script: Handle<Script>,
-    ) {
-        if !(*this).boilerplate_description_.base.is_null() {
-            return;
-        }
-        let prop_sz = ZoneVector_379b::size(&raw const (*this).properties_) as u32;
-        let boilerplate_description =
-            FactoryBase::<LocalFactory>::internal_NewObjectBoilerplateDescription_u32_u32_2d47d(
-                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
-                prop_sz,
-                prop_sz,
-            );
-        let mut position: i32 = 0;
-        let mut i: usize = 0;
-        while i < ZoneVector_379b::size(&raw const (*this).properties_) {
-            let pair = *ZoneVector_379b::at(&raw mut (*this).properties_, i);
-            let key_str = pair.first;
-            let key = DirectHandle::<InternalizedString>::internal_new_T_674_f08ef(AstRawString::string(key_str));
-            let value = Self::GetBoilerplateValue_LocalIsolate(pair.second, isolate, script);
-            ObjectBoilerplateDescription::set_key_value(
-                boilerplate_description.internal_op_arrow_const_e867b().op_arrow(),
-                position,
-                internal_Tagged_351e1::<Union_Smi_d88a, Tagged_Object>::internal_new_T_674_97d97::<InternalizedString>(
-                    key.internal_op_deref_const_6bcd5(),
-                ),
-                value.internal_op_deref_const_1a7e3(),
-            );
-            position = position.wrapping_add(1);
-            i += 1;
-        }
-        ObjectBoilerplateDescription::set_flags(
-            boilerplate_description.internal_op_arrow_const_e867b().op_arrow(),
-            AggregateLiteral::kNoFlags as i32,
-        );
-        (*this).boilerplate_description_ = boilerplate_description;
-    }
-
-    pub unsafe fn GetBoilerplateValue_Isolate(
-        expression: *mut Expression,
-        isolate: *mut Isolate,
-        script: Handle<Script>,
-    ) -> DirectHandle<Object> {
-        if (*expression).base.IsLiteral() {
-            return Literal::BuildValue_Isolate(AstNode::AsLiteral(expression as *mut AstNode), isolate);
-        }
-        if (*expression).base.IsFunctionLiteral() {
-            let shared_info = Compiler::GetSharedFunctionInfo_Isolate(
-                AstNode::AsFunctionLiteral(expression as *mut AstNode),
-                DirectHandle::<Script>::internal_new_T_674_f08ef(script),
-                isolate,
-            );
-            return DirectHandle::<Object>::new_T_669::<SharedFunctionInfo>(shared_info);
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    pub unsafe fn GetBoilerplateValue_LocalIsolate(
-        expression: *mut Expression,
-        isolate: *mut LocalIsolate,
-        script: Handle<Script>,
-    ) -> DirectHandle<Object> {
-        if (*expression).base.IsLiteral() {
-            return Literal::BuildValue_LocalIsolate(AstNode::AsLiteral(expression as *mut AstNode), isolate);
-        }
-        if (*expression).base.IsFunctionLiteral() {
-            let shared_info = Compiler::GetSharedFunctionInfo_LocalIsolate(
-                AstNode::AsFunctionLiteral(expression as *mut AstNode),
-                DirectHandle::<Script>::internal_new_T_674_f08ef(script),
-                isolate,
-            );
-            return DirectHandle::<Object>::new_T_669::<SharedFunctionInfo>(shared_info);
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::{InternalizedString, SeqOneByteString, SeqTwoByteString};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::union::UnionInternalizedString;
+use crate::src::zone::zone_containers::ZoneVectorAstRawString;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProtoAssignmentSeqBuilder {
-    pub properties_: ZoneVector_379b,
-    pub boilerplate_description_: Handle<ObjectBoilerplateDescription>,
+    pub properties: ZoneVectorAstRawString,
+    pub boilerplate_description: Handle<ObjectBoilerplateDescription>,
 }
 
 impl ProtoAssignmentSeqBuilder {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, properties: *mut ZoneVector_379b) {
-        ZoneVector_379b::internal_ctor_T_526a1(&raw mut (*this).properties_, properties);
-        (*this).boilerplate_description_ = Handle::<ObjectBoilerplateDescription>::new();
+    pub unsafe fn construct(this: *mut Self, properties: *mut ZoneVectorAstRawString) {
+        ZoneVectorAstRawString::construct_move(&raw mut (*this).properties, properties);
+        (*this).boilerplate_description = Handle::<ObjectBoilerplateDescription>::new();
     }
 
     /// Get the boilerplate description, populating it if necessary.
     #[inline]
-    pub unsafe fn GetOrBuildBoilerplateDescription_Isolate(
+    pub unsafe fn get_or_build_boilerplate_description<IsolateT: Copy, T: Copy>(
         this: *mut Self,
-        isolate: *mut Isolate,
+        isolate: *mut IsolateT,
         script: Handle<Script>,
-    ) -> Handle<ObjectBoilerplateDescription> {
-        if (*this).boilerplate_description_.base.is_null() {
-            Self::BuildBoilerplateDescription_Isolate(this, isolate, script);
+    ) -> Handle<ObjectBoilerplateDescription>
+    where
+        StringToBigIntHelper<IsolateT>: rt::Destroy + Construct<IsolateT>,
+        ObjectBoilerplateDescription: Make<IsolateT>,
+        FactoryBase<T>: Isolate<IsolateT>
+            + NewNumber
+            + EmptyString
+            + ReadOnlyRoots
+            + NewRawStringWithMap<SeqOneByteString>
+            + NewRawStringWithMap<SeqTwoByteString>
+            + ToBoolean
+            + NullValue
+            + UndefinedValue
+            + TheHoleValue
+            + AllocateRawWithImmortalMap,
+        IsolateT: Factory<T> + BigintProcessor,
+        TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+        T: AllocationTypeForInPlaceInternalizableString,
+        *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
+        Tagged<FreshlyAllocatedBigInt>: Handle_2<IsolateT, FreshlyAllocatedBigInt>,
+        Compiler: GetSharedFunctionInfo<IsolateT>,
+    {
+        if (*this).boilerplate_description.base.is_null() {
+            Self::build_boilerplate_description::<IsolateT, T>(this, isolate, script);
         }
-        (*this).boilerplate_description_
+        (*this).boilerplate_description
+    }
+
+    /// Populate the boilerplate description.
+    pub unsafe fn build_boilerplate_description<IsolateT: Copy, T: Copy>(
+        this: *mut Self,
+        isolate: *mut IsolateT,
+        script: Handle<Script>,
+    ) where
+        StringToBigIntHelper<IsolateT>: rt::Destroy + Construct<IsolateT>,
+        ObjectBoilerplateDescription: Make<IsolateT>,
+        FactoryBase<T>: Isolate<IsolateT>
+            + NewNumber
+            + EmptyString
+            + ReadOnlyRoots
+            + NewRawStringWithMap<SeqOneByteString>
+            + NewRawStringWithMap<SeqTwoByteString>
+            + ToBoolean
+            + NullValue
+            + UndefinedValue
+            + TheHoleValue
+            + AllocateRawWithImmortalMap,
+        IsolateT: Factory<T> + BigintProcessor,
+        TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+        T: AllocationTypeForInPlaceInternalizableString,
+        *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
+        Tagged<FreshlyAllocatedBigInt>: Handle_2<IsolateT, FreshlyAllocatedBigInt>,
+        Compiler: GetSharedFunctionInfo<IsolateT>,
+    {
+        if !(*this).boilerplate_description.base.is_null() {
+            return;
+        }
+        let prop_sz = ZoneVectorAstRawString::size(&raw const (*this).properties) as u32;
+        let boilerplate_description = FactoryBase::<T>::new_object_boilerplate_description::<IsolateT>(
+            <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+            prop_sz,
+            prop_sz,
+        );
+        let mut position: i32 = 0;
+        let mut i: usize = 0;
+        while i < ZoneVectorAstRawString::size(&raw const (*this).properties) {
+            let pair = *ZoneVectorAstRawString::at(&raw mut (*this).properties, i);
+            let key_str = pair.first;
+            let key = DirectHandle::<InternalizedString>::from_handle(AstRawString::string(key_str));
+            let value = Self::get_boilerplate_value::<IsolateT, T>(pair.second, isolate, script);
+            ObjectBoilerplateDescription::set_key_value(
+                boilerplate_description.arrow().arrow(),
+                position,
+                TaggedUnion::<UnionInternalizedString, TaggedObject>::from_tagged::<InternalizedString>(key.deref()),
+                value.deref_object(),
+            );
+            position = position.wrapping_add(1);
+            i += 1;
+        }
+        ObjectBoilerplateDescription::set_flags(
+            boilerplate_description.arrow().arrow(),
+            AggregateLiteralFlags::NoFlags as i32,
+        );
+        (*this).boilerplate_description = boilerplate_description;
+    }
+
+    pub unsafe fn get_boilerplate_value<IsolateT: Copy, T: Copy>(
+        expression: *mut Expression,
+        isolate: *mut IsolateT,
+        script: Handle<Script>,
+    ) -> DirectHandle<Object>
+    where
+        StringToBigIntHelper<IsolateT>: rt::Destroy + Construct<IsolateT>,
+        TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+        FactoryBase<T>: NewNumber
+            + EmptyString
+            + ReadOnlyRoots
+            + NewRawStringWithMap<SeqOneByteString>
+            + NewRawStringWithMap<SeqTwoByteString>
+            + ToBoolean
+            + NullValue
+            + UndefinedValue
+            + TheHoleValue
+            + AllocateRawWithImmortalMap
+            + Isolate<IsolateT>,
+        IsolateT: Factory<T> + BigintProcessor,
+        T: AllocationTypeForInPlaceInternalizableString,
+        *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
+        Tagged<FreshlyAllocatedBigInt>: Handle_2<IsolateT, FreshlyAllocatedBigInt>,
+        Compiler: GetSharedFunctionInfo<IsolateT>,
+    {
+        if (*expression).base.is_literal() {
+            return Literal::build_value::<IsolateT, T>(AstNode::as_literal(expression as *mut AstNode), isolate);
+        }
+        if (*expression).base.is_function_literal() {
+            let shared_info = <Compiler as GetSharedFunctionInfo<IsolateT>>::get_shared_function_info(
+                AstNode::as_function_literal(expression as *mut AstNode),
+                DirectHandle::<Script>::from_handle(script),
+                isolate,
+            );
+            return DirectHandle::from_direct_handle_shared_function_info(shared_info);
+        }
+        unreachable!()
     }
 
     #[inline]
-    pub unsafe fn GetOrBuildBoilerplateDescription_LocalIsolate(
-        this: *mut Self,
-        isolate: *mut LocalIsolate,
-        script: Handle<Script>,
-    ) -> Handle<ObjectBoilerplateDescription> {
-        if (*this).boilerplate_description_.base.is_null() {
-            Self::BuildBoilerplateDescription_LocalIsolate(this, isolate, script);
-        }
-        (*this).boilerplate_description_
-    }
-
-    #[inline]
-    pub unsafe fn properties(this: *mut Self) -> *const ZoneVector_379b { &raw const (*this).properties_ }
+    pub unsafe fn properties(this: *mut Self) -> *const ZoneVectorAstRawString { &raw const (*this).properties }
 }

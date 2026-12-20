@@ -4,8 +4,8 @@
 //
 // From src/base/bit-field.h
 
-use crate::src::base::bit_field::{BitField_u32_3_3, base_kShift_26d4c, base_kSize_b896d};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_3, BIT_FIELD_SIZE_3, BitFieldU32_3_3};
 
-impl BitField_u32_3_3 {
-    pub const base_kMask_ac898: u32 = (1 << base_kShift_26d4c << base_kSize_b896d) - (1 << base_kShift_26d4c);
+impl BitFieldU32_3_3 {
+    pub const MASK_U32: u32 = (1 << BIT_FIELD_SHIFT_3 << BIT_FIELD_SIZE_3) - (1 << BIT_FIELD_SHIFT_3);
 }

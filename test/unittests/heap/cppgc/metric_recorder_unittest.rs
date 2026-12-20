@@ -4,38 +4,44 @@
 //
 // From test/unittests/heap/cppgc/metric-recorder-unittest.cc
 
-use crate::include::cppgc::heap::{heap_marking_type, heap_sweeping_type};
-use crate::lib::__math::abs::abs_f64;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_3863_e3863, make_unique_T_712, unique_ptr_485d, unique_ptr_4fd1, unique_ptr_MetricRecorder,
-    unique_ptr_a059, unique_ptr_dd75, unique_ptr_f36c,
+use crate::include::cppgc::heap::{HeapMarkingType, HeapSweepingType};
+use crate::lib::math::abs_f64;
+use crate::lib::memory::{
+    UniquePtrMetricRecorder, UniquePtrMetricRecorderImpl,
+    UniquePtrMetricRecorderTestCycleEndHistogramReportsCorrectValuesTest,
+    UniquePtrMetricRecorderTestCycleEndMetricsReportedOnGcEndTest,
+    UniquePtrMetricRecorderTestIncrementalScopesReportedImmediatelyTest,
+    UniquePtrMetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest,
+    UniquePtrMetricRecorderTestObjectSizeMetricsNoAllocationsTest,
+    UniquePtrMetricRecorderTestObjectSizeMetricsWithAllocationsTest, allocator, make_unique,
 };
 use crate::lib::string::basic_string;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
-use crate::src::heap::cppgc_internal::heap_config::{collection_type, marking_config_is_forced_gc};
+use crate::src::heap::cppgc_internal::heap_config::{CollectionType, IsForcedGC};
 use crate::src::heap::cppgc_internal::metric_recorder::{
-    MetricRecorder, MetricRecorder_GCCycle, MetricRecorder_MainThreadIncrementalMark,
-    MetricRecorder_MainThreadIncrementalSweep,
+    GCCycle, MainThreadIncrementalMark, MainThreadIncrementalSweep, MetricRecorder,
 };
-use crate::src::heap::cppgc_internal::stats_collector::{StatsCollector, StatsCollector_InternalScope};
+use crate::src::heap::cppgc_internal::stats_collector::{
+    ConcurrentScopeId, ScopeContext, StatsCollector, StatsCollectorInternalScope, StatsCollectorInternalScopeEnabled,
+    StatsCollectorScopeId, TraceCategory,
+};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    CmpHelperGE_isize_i32, CmpHelperLT_f64_f64, CmpHelperLT_u32_isize,
+    cmp_helper_ge_isize, cmp_helper_lt_f64, cmp_helper_lt_isize_u32,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_MetricRecorderTest;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_metric_recorder_test;
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, CmpHelperFloatingPointEQ_f64, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_floating_point_eq,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -43,87 +49,83 @@ pub struct MetricRecorderImpl {
     pub base: MetricRecorder,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MetricRecorderImpl_vtable {
-    pub destroy: unsafe fn(*mut MetricRecorderImpl),
-    pub delete: unsafe fn(*mut MetricRecorderImpl),
-    pub AddMainThreadEvent: unsafe fn(*mut MetricRecorderImpl, *const MetricRecorder_GCCycle),
-    pub AddMainThreadEvent_2: unsafe fn(*mut MetricRecorderImpl, *const MetricRecorder_MainThreadIncrementalMark),
-    pub AddMainThreadEvent_3: unsafe fn(*mut MetricRecorderImpl, *const MetricRecorder_MainThreadIncrementalSweep),
-}
-
-pub static MetricRecorderImpl_VTABLE: rt::Const<(rt::VTable<MetricRecorderImpl_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MetricRecorderImpl_vtable {
-            destroy: MetricRecorderImpl::dtor,
-            delete: |p0| unsafe {
-                MetricRecorderImpl::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            AddMainThreadEvent: MetricRecorderImpl::AddMainThreadEvent,
-            AddMainThreadEvent_2: MetricRecorderImpl::AddMainThreadEvent_MainThreadIncrementalMark_ref,
-            AddMainThreadEvent_3: MetricRecorderImpl::AddMainThreadEvent_MainThreadIncrementalSweep_ref,
-        },
-    },));
-
 impl MetricRecorderImpl {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: MetricRecorder::new() };
-        this.base.vptr = &raw const MetricRecorderImpl_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = &raw const METRIC_RECORDER_IMPL_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MetricRecorder::dtor(this as *mut MetricRecorder); }
+    pub unsafe fn destroy(this: *mut Self) { MetricRecorder::destroy(this as *mut MetricRecorder); }
 
     #[inline]
-    pub unsafe fn AddMainThreadEvent(this: *mut Self, event: *const MetricRecorder_GCCycle) {
-        *MetricRecorderImpl_GCCycle_event.p() = *event;
-        *MetricRecorderImpl_GCCycle_callcount.p() = (*MetricRecorderImpl_GCCycle_callcount.p()).wrapping_add(1);
+    pub unsafe fn add_main_thread_event(this: *mut Self, event: *const GCCycle) {
+        *GC_CYCLE_EVENT.p() = *event;
+        *GC_CYCLE_CALLCOUNT.p() = (*GC_CYCLE_CALLCOUNT.p()).wrapping_add(1);
     }
 
     #[inline]
-    pub unsafe fn AddMainThreadEvent_MainThreadIncrementalMark_ref(
+    pub unsafe fn add_main_thread_event_main_thread_incremental_mark(
         this: *mut Self,
-        event: *const MetricRecorder_MainThreadIncrementalMark,
+        event: *const MainThreadIncrementalMark,
     ) {
-        *MetricRecorderImpl_MainThreadIncrementalMark_event.p() = *event;
-        *MetricRecorderImpl_MainThreadIncrementalMark_callcount.p() =
-            (*MetricRecorderImpl_MainThreadIncrementalMark_callcount.p()).wrapping_add(1);
+        *MAIN_THREAD_INCREMENTAL_MARK_EVENT.p() = *event;
+        *MAIN_THREAD_INCREMENTAL_MARK_CALLCOUNT.p() = (*MAIN_THREAD_INCREMENTAL_MARK_CALLCOUNT.p()).wrapping_add(1);
     }
 
     #[inline]
-    pub unsafe fn AddMainThreadEvent_MainThreadIncrementalSweep_ref(
+    pub unsafe fn add_main_thread_event_main_thread_incremental_sweep(
         this: *mut Self,
-        event: *const MetricRecorder_MainThreadIncrementalSweep,
+        event: *const MainThreadIncrementalSweep,
     ) {
-        *MetricRecorderImpl_MainThreadIncrementalSweep_event.p() = *event;
-        *MetricRecorderImpl_MainThreadIncrementalSweep_callcount.p() =
-            (*MetricRecorderImpl_MainThreadIncrementalSweep_callcount.p()).wrapping_add(1);
+        *MAIN_THREAD_INCREMENTAL_SWEEP_EVENT.p() = *event;
+        *MAIN_THREAD_INCREMENTAL_SWEEP_CALLCOUNT.p() = (*MAIN_THREAD_INCREMENTAL_SWEEP_CALLCOUNT.p()).wrapping_add(1);
     }
 }
 
-pub static MetricRecorderImpl_GCCycle_callcount: rt::Global<usize> = rt::Global::new(0);
-
-pub static MetricRecorderImpl_GCCycle_event: rt::Global<MetricRecorder_GCCycle> = rt::Global::zeroed();
-
-pub unsafe fn start_MetricRecorderImpl_GCCycle_event() {
-    MetricRecorder_GCCycle::ctor(MetricRecorderImpl_GCCycle_event.p());
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MetricRecorderImplVtable {
+    pub destroy: unsafe fn(*mut MetricRecorderImpl),
+    pub delete: unsafe fn(*mut MetricRecorderImpl),
+    pub add_main_thread_event: unsafe fn(*mut MetricRecorderImpl, *const GCCycle),
+    pub add_main_thread_event_2: unsafe fn(*mut MetricRecorderImpl, *const MainThreadIncrementalMark),
+    pub add_main_thread_event_3: unsafe fn(*mut MetricRecorderImpl, *const MainThreadIncrementalSweep),
 }
 
-pub static MetricRecorderImpl_MainThreadIncrementalMark_callcount: rt::Global<usize> = rt::Global::new(0);
+pub static METRIC_RECORDER_IMPL_VTABLE: rt::Const<(rt::VTable<MetricRecorderImplVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MetricRecorderImplVtable {
+            destroy: MetricRecorderImpl::destroy,
+            delete: |p0| unsafe {
+                MetricRecorderImpl::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            add_main_thread_event: MetricRecorderImpl::add_main_thread_event,
+            add_main_thread_event_2: MetricRecorderImpl::add_main_thread_event_main_thread_incremental_mark,
+            add_main_thread_event_3: MetricRecorderImpl::add_main_thread_event_main_thread_incremental_sweep,
+        },
+    },));
 
-pub static MetricRecorderImpl_MainThreadIncrementalMark_event: rt::Global<MetricRecorder_MainThreadIncrementalMark> =
-    rt::Global::new(MetricRecorder_MainThreadIncrementalMark { duration_us: -1 });
+pub static GC_CYCLE_CALLCOUNT: rt::Global<usize> = rt::Global::new(0);
 
-pub static MetricRecorderImpl_MainThreadIncrementalSweep_callcount: rt::Global<usize> = rt::Global::new(0);
+pub static GC_CYCLE_EVENT: rt::Global<GCCycle> = rt::Global::zeroed();
 
-pub static MetricRecorderImpl_MainThreadIncrementalSweep_event: rt::Global<MetricRecorder_MainThreadIncrementalSweep> =
-    rt::Global::new(MetricRecorder_MainThreadIncrementalSweep { duration_us: -1 });
+pub unsafe fn start_gc_cycle_event() { GCCycle::construct(GC_CYCLE_EVENT.p()); }
+
+pub static MAIN_THREAD_INCREMENTAL_MARK_CALLCOUNT: rt::Global<usize> = rt::Global::new(0);
+
+pub static MAIN_THREAD_INCREMENTAL_MARK_EVENT: rt::Global<MainThreadIncrementalMark> =
+    rt::Global::new(MainThreadIncrementalMark { duration_us: -1 });
+
+pub static MAIN_THREAD_INCREMENTAL_SWEEP_CALLCOUNT: rt::Global<usize> = rt::Global::new(0);
+
+pub static MAIN_THREAD_INCREMENTAL_SWEEP_EVENT: rt::Global<MainThreadIncrementalSweep> =
+    rt::Global::new(MainThreadIncrementalSweep { duration_us: -1 });
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -132,360 +134,301 @@ pub struct MetricRecorderTest {
     pub stats: *mut StatsCollector,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MetricRecorderTest_vtable {
-    pub destroy: unsafe fn(*mut MetricRecorderTest),
-    pub delete: unsafe fn(*mut MetricRecorderTest),
-    pub SetUp: unsafe fn(*mut MetricRecorderTest),
-    pub TearDown: unsafe fn(*mut MetricRecorderTest),
-    pub TestBody: unsafe fn(*mut MetricRecorderTest),
-    pub Setup: unsafe fn(*mut MetricRecorderTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MetricRecorderTest_VTABLE: rt::Const<(rt::VTable<MetricRecorderTest_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MetricRecorderTest_vtable {
-            destroy: MetricRecorderTest::dtor,
-            delete: |p0| unsafe {
-                MetricRecorderTest::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
 impl MetricRecorderTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithHeap::dtor(this as *mut TestWithHeap); }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeap::destroy(this as *mut TestWithHeap); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeap::ctor(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = &raw const MetricRecorderTest_VTABLE.0.0.slots as *const rt::Table;
-        (*this).stats = HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-            this as *const TestWithHeap,
-        )) as *mut HeapBase);
-        StatsCollector::SetMetricRecorder(
+    pub unsafe fn construct(this: *mut Self) {
+        TestWithHeap::construct(this as *mut TestWithHeap);
+        *(this as *mut *const rt::Table) = &raw const METRIC_RECORDER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).stats =
+            HeapBase::stats_collector(Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap)) as *mut HeapBase);
+        StatsCollector::set_metric_recorder(
             (*this).stats,
-            unique_ptr_MetricRecorder::__Cr_new_T_192_5224d::<MetricRecorderImpl>(
-                &mut rt::scoped(make_unique_T_712::<MetricRecorderImpl>(MetricRecorderImpl::new())).0,
+            UniquePtrMetricRecorder::from_unique_ptr::<UniquePtrMetricRecorderImpl, MetricRecorderImpl>(
+                &mut rt::scoped(make_unique::<MetricRecorderImpl>(MetricRecorderImpl::new())).0,
             ),
         );
     }
 
     #[inline]
-    pub unsafe fn StartGC(this: *mut Self) {
-        StatsCollector::NotifyMarkingStarted(
+    pub unsafe fn start_gc(this: *mut Self) {
+        StatsCollector::notify_marking_started(
             (*this).stats,
-            collection_type::kMajor,
-            heap_marking_type::kIncremental,
-            marking_config_is_forced_gc::kNotForced,
+            CollectionType::Major,
+            HeapMarkingType::Incremental,
+            IsForcedGC::NotForced,
         );
     }
 
     #[inline]
-    pub unsafe fn EndGC(this: *mut Self, marked_bytes: usize) {
-        StatsCollector::NotifyMarkingCompleted((*this).stats, marked_bytes);
-        StatsCollector::NotifySweepingCompleted((*this).stats, heap_sweeping_type::kIncremental);
+    pub unsafe fn end_gc(this: *mut Self, marked_bytes: usize) {
+        StatsCollector::notify_marking_completed((*this).stats, marked_bytes);
+        StatsCollector::notify_sweeping_completed((*this).stats, HeapSweepingType::Incremental);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MetricRecorderTest_IncrementalScopesReportedImmediately_Test {
+pub struct MetricRecorderTestVtable {
+    pub destroy: unsafe fn(*mut MetricRecorderTest),
+    pub delete: unsafe fn(*mut MetricRecorderTest),
+    pub set_up: unsafe fn(*mut MetricRecorderTest),
+    pub tear_down: unsafe fn(*mut MetricRecorderTest),
+    pub test_body: unsafe fn(*mut MetricRecorderTest),
+    pub setup: unsafe fn(*mut MetricRecorderTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static METRIC_RECORDER_TEST_VTABLE: rt::Const<(rt::VTable<MetricRecorderTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MetricRecorderTestVtable {
+            destroy: MetricRecorderTest::destroy,
+            delete: |p0| unsafe {
+                MetricRecorderTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MetricRecorderTestIncrementalScopesReportedImmediatelyTest {
     pub base: MetricRecorderTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MetricRecorderTest_IncrementalScopesReportedImmediately_Test_vtable {
-    pub destroy: unsafe fn(*mut MetricRecorderTest_IncrementalScopesReportedImmediately_Test),
-    pub delete: unsafe fn(*mut MetricRecorderTest_IncrementalScopesReportedImmediately_Test),
-    pub SetUp: unsafe fn(*mut MetricRecorderTest_IncrementalScopesReportedImmediately_Test),
-    pub TearDown: unsafe fn(*mut MetricRecorderTest_IncrementalScopesReportedImmediately_Test),
-    pub TestBody: unsafe fn(*mut MetricRecorderTest_IncrementalScopesReportedImmediately_Test),
-    pub Setup: unsafe fn(
-        *mut MetricRecorderTest_IncrementalScopesReportedImmediately_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MetricRecorderTest_IncrementalScopesReportedImmediately_Test_VTABLE: rt::Const<(
-    rt::VTable<MetricRecorderTest_IncrementalScopesReportedImmediately_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MetricRecorderTest_IncrementalScopesReportedImmediately_Test_vtable {
-        destroy: MetricRecorderTest_IncrementalScopesReportedImmediately_Test::dtor,
-        delete: |p0| unsafe {
-            MetricRecorderTest_IncrementalScopesReportedImmediately_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MetricRecorderTest_IncrementalScopesReportedImmediately_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl MetricRecorderTest_IncrementalScopesReportedImmediately_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MetricRecorderTest::ctor(this as *mut MetricRecorderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MetricRecorderTest_IncrementalScopesReportedImmediately_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        *MetricRecorderImpl_GCCycle_callcount.p() = 0;
-        *MetricRecorderImpl_MainThreadIncrementalMark_callcount.p() = 0;
-        *MetricRecorderImpl_MainThreadIncrementalSweep_callcount.p() = 0;
-        MetricRecorderTest::StartGC(this as *mut MetricRecorderTest);
+impl MetricRecorderTestIncrementalScopesReportedImmediatelyTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        *GC_CYCLE_CALLCOUNT.p() = 0;
+        *MAIN_THREAD_INCREMENTAL_MARK_CALLCOUNT.p() = 0;
+        *MAIN_THREAD_INCREMENTAL_SWEEP_CALLCOUNT.p() = 0;
+        MetricRecorderTest::start_gc(this as *mut MetricRecorderTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"MetricRecorderImpl::MainThreadIncrementalMark_callcount".as_ptr(),
                 &0,
-                MetricRecorderImpl_MainThreadIncrementalMark_callcount.p(),
+                MAIN_THREAD_INCREMENTAL_MARK_CALLCOUNT.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         73,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
-            let mut scope = StatsCollector_InternalScope::<0, 0>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kIncrementalMark,
-            );
-            let _scope = rt::guard(&raw mut scope);
-            StatsCollector_InternalScope::<0, 0>::DecreaseStartTimeForTesting(
-                &raw mut scope,
-                TimeDelta::FromMilliseconds(1),
-            );
+            rt::scoped!(StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>, scope = <StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(HeapBase::stats_collector(Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), StatsCollectorScopeId::IncrementalMark));
+            <StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(1));
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"MetricRecorderImpl::MainThreadIncrementalMark_callcount".as_ptr(),
                 &1,
-                MetricRecorderImpl_MainThreadIncrementalMark_callcount.p(),
+                MAIN_THREAD_INCREMENTAL_MARK_CALLCOUNT.p(),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         81,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLT_u32_isize(
+            cmp_helper_lt_isize_u32(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"MetricRecorderImpl::MainThreadIncrementalMark_event.duration_us".as_ptr(),
                 &0,
-                &raw const (*MetricRecorderImpl_MainThreadIncrementalMark_event.p()).duration_us,
+                &raw const (*MAIN_THREAD_INCREMENTAL_MARK_EVENT.p()).duration_us,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         83,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"MetricRecorderImpl::MainThreadIncrementalSweep_callcount".as_ptr(),
                 &0,
-                MetricRecorderImpl_MainThreadIncrementalSweep_callcount.p(),
+                MAIN_THREAD_INCREMENTAL_SWEEP_CALLCOUNT.p(),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         86,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
-            let mut scope = StatsCollector_InternalScope::<0, 0>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kIncrementalSweep,
-            );
-            let _scope_2 = rt::guard(&raw mut scope);
-            StatsCollector_InternalScope::<0, 0>::DecreaseStartTimeForTesting(
-                &raw mut scope,
-                TimeDelta::FromMilliseconds(1),
-            );
+            rt::scoped!(StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>, scope = <StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(HeapBase::stats_collector(Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), StatsCollectorScopeId::IncrementalSweep));
+            <StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(1));
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"MetricRecorderImpl::MainThreadIncrementalSweep_callcount".as_ptr(),
                 &1,
-                MetricRecorderImpl_MainThreadIncrementalSweep_callcount.p(),
+                MAIN_THREAD_INCREMENTAL_SWEEP_CALLCOUNT.p(),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         94,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLT_u32_isize(
+            cmp_helper_lt_isize_u32(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"MetricRecorderImpl::MainThreadIncrementalSweep_event.duration_us".as_ptr(),
                 &0,
-                &raw const (*MetricRecorderImpl_MainThreadIncrementalSweep_event.p()).duration_us,
+                &raw const (*MAIN_THREAD_INCREMENTAL_SWEEP_EVENT.p()).duration_us,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         96,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_callcount".as_ptr(),
                 &0,
-                MetricRecorderImpl_GCCycle_callcount.p(),
+                GC_CYCLE_CALLCOUNT.p(),
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         98,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        MetricRecorderTest::EndGC(this as *mut MetricRecorderTest, 0);
+        MetricRecorderTest::end_gc(this as *mut MetricRecorderTest, 0);
     }
 }
 
-pub static MetricRecorderTest_IncrementalScopesReportedImmediately_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_MetricRecorderTest_IncrementalScopesReportedImmediately_Test_test_info_() {
-    *MetricRecorderTest_IncrementalScopesReportedImmediately_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_485d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMetricRecorderTestIncrementalScopesReportedImmediatelyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IncrementalScopesReportedImmediately".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -496,236 +439,250 @@ pub unsafe fn start_MetricRecorderTest_IncrementalScopesReportedImmediately_Test
                 );
                 t_2.live()
             },
-            GetTypeId_MetricRecorderTest(),
-            SuiteApiResolver::<MetricRecorderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_metric_recorder_test(),
+            SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                 67,
             ),
-            SuiteApiResolver::<MetricRecorderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                 67,
             ),
-            unique_ptr_485d::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<MetricRecorderTest_IncrementalScopesReportedImmediately_Test>,
-                >(TestFactoryImpl::<
-                    MetricRecorderTest_IncrementalScopesReportedImmediately_Test,
-                >::internal_new_c66c8());
+            UniquePtrMetricRecorderTestIncrementalScopesReportedImmediatelyTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<MetricRecorderTestIncrementalScopesReportedImmediatelyTest>,
+                >(TestFactoryImplVtable::<
+                    MetricRecorderTestIncrementalScopesReportedImmediatelyTest,
+                >::new_metric_recorder_test_incremental_scopes_reported_immediately_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MetricRecorderTest_IncrementalScopesReportedImmediately_Test {
+impl MetricRecorderTestIncrementalScopesReportedImmediatelyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MetricRecorderTest::dtor(this as *mut MetricRecorderTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test {
-    pub base: MetricRecorderTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test_vtable {
-    pub destroy: unsafe fn(*mut MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test),
-    pub delete: unsafe fn(*mut MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test),
-    pub SetUp: unsafe fn(*mut MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test),
-    pub TearDown: unsafe fn(*mut MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test),
-    pub TestBody: unsafe fn(*mut MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test),
-    pub Setup: unsafe fn(
-        *mut MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test_VTABLE: rt::Const<(
-    rt::VTable<MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test_vtable {
-        destroy: MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test::dtor,
-        delete: |p0| unsafe {
-            MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MetricRecorderTest::ctor(this as *mut MetricRecorderTest);
+    pub unsafe fn construct(this: *mut Self) {
+        MetricRecorderTest::construct(this as *mut MetricRecorderTest);
         *(this as *mut *const rt::Table) =
-            &raw const MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test_VTABLE.0.0.slots
+            &raw const METRIC_RECORDER_TEST_INCREMENTAL_SCOPES_REPORTED_IMMEDIATELY_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        *MetricRecorderImpl_GCCycle_callcount.p() = 0;
-        *MetricRecorderImpl_MainThreadIncrementalMark_callcount.p() = 0;
-        *MetricRecorderImpl_MainThreadIncrementalSweep_callcount.p() = 0;
-        MetricRecorderTest::StartGC(this as *mut MetricRecorderTest);
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MetricRecorderTest::destroy(this as *mut MetricRecorderTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MetricRecorderTestIncrementalScopesReportedImmediatelyTestVtable {
+    pub destroy: unsafe fn(*mut MetricRecorderTestIncrementalScopesReportedImmediatelyTest),
+    pub delete: unsafe fn(*mut MetricRecorderTestIncrementalScopesReportedImmediatelyTest),
+    pub set_up: unsafe fn(*mut MetricRecorderTestIncrementalScopesReportedImmediatelyTest),
+    pub tear_down: unsafe fn(*mut MetricRecorderTestIncrementalScopesReportedImmediatelyTest),
+    pub test_body: unsafe fn(*mut MetricRecorderTestIncrementalScopesReportedImmediatelyTest),
+    pub setup: unsafe fn(
+        *mut MetricRecorderTestIncrementalScopesReportedImmediatelyTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static METRIC_RECORDER_TEST_INCREMENTAL_SCOPES_REPORTED_IMMEDIATELY_TEST_VTABLE: rt::Const<(
+    rt::VTable<MetricRecorderTestIncrementalScopesReportedImmediatelyTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MetricRecorderTestIncrementalScopesReportedImmediatelyTestVtable {
+        destroy: MetricRecorderTestIncrementalScopesReportedImmediatelyTest::destroy,
+        delete: |p0| unsafe {
+            MetricRecorderTestIncrementalScopesReportedImmediatelyTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MetricRecorderTestIncrementalScopesReportedImmediatelyTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest {
+    pub base: MetricRecorderTest,
+}
+
+impl MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        *GC_CYCLE_CALLCOUNT.p() = 0;
+        *MAIN_THREAD_INCREMENTAL_MARK_CALLCOUNT.p() = 0;
+        *MAIN_THREAD_INCREMENTAL_SWEEP_CALLCOUNT.p() = 0;
+        MetricRecorderTest::start_gc(this as *mut MetricRecorderTest);
         {
-            let _scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kAtomicMark,
+            let _scope = rt::scoped(<StatsCollectorInternalScope<
+                { TraceCategory::Enabled as u32 },
+                { ScopeContext::MutatorThread as u32 },
+            >>::new(
+                HeapBase::stats_collector(
+                    Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase
+                ),
+                StatsCollectorScopeId::AtomicMark,
             ));
         }
         {
-            let _scope_2 = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kAtomicWeak,
+            let _scope = rt::scoped(<StatsCollectorInternalScope<
+                { TraceCategory::Enabled as u32 },
+                { ScopeContext::MutatorThread as u32 },
+            >>::new(
+                HeapBase::stats_collector(
+                    Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase
+                ),
+                StatsCollectorScopeId::AtomicWeak,
             ));
         }
         {
-            let _scope_3 = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kAtomicCompact,
+            let _scope = rt::scoped(<StatsCollectorInternalScope<
+                { TraceCategory::Enabled as u32 },
+                { ScopeContext::MutatorThread as u32 },
+            >>::new(
+                HeapBase::stats_collector(
+                    Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase
+                ),
+                StatsCollectorScopeId::AtomicCompact,
             ));
         }
         {
-            let _scope_4 = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kAtomicSweep,
+            let _scope = rt::scoped(<StatsCollectorInternalScope<
+                { TraceCategory::Enabled as u32 },
+                { ScopeContext::MutatorThread as u32 },
+            >>::new(
+                HeapBase::stats_collector(
+                    Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase
+                ),
+                StatsCollectorScopeId::AtomicSweep,
             ));
         }
         {
-            let _scope_5 = rt::scoped(StatsCollector_InternalScope::<0, 1>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kConcurrentMark,
+            let _scope = rt::scoped(StatsCollectorInternalScopeEnabled::new(
+                HeapBase::stats_collector(
+                    Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase
+                ),
+                ConcurrentScopeId::ConcurrentMark,
             ));
         }
         {
-            let _scope_6 = rt::scoped(StatsCollector_InternalScope::<0, 1>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kConcurrentSweep,
+            let _scope = rt::scoped(StatsCollectorInternalScopeEnabled::new(
+                HeapBase::stats_collector(
+                    Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase
+                ),
+                ConcurrentScopeId::ConcurrentSweep,
             ));
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"MetricRecorderImpl::MainThreadIncrementalMark_callcount".as_ptr(),
                 &0,
-                MetricRecorderImpl_MainThreadIncrementalMark_callcount.p(),
+                MAIN_THREAD_INCREMENTAL_MARK_CALLCOUNT.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         133,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"MetricRecorderImpl::MainThreadIncrementalSweep_callcount".as_ptr(),
                 &0,
-                MetricRecorderImpl_MainThreadIncrementalSweep_callcount.p(),
+                MAIN_THREAD_INCREMENTAL_SWEEP_CALLCOUNT.p(),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         134,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_callcount".as_ptr(),
                 &0,
-                MetricRecorderImpl_GCCycle_callcount.p(),
+                GC_CYCLE_CALLCOUNT.p(),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         135,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        MetricRecorderTest::EndGC(this as *mut MetricRecorderTest, 0);
+        MetricRecorderTest::end_gc(this as *mut MetricRecorderTest, 0);
     }
 }
 
-pub static MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static METRIC_RECORDER_TEST_NON_INCREMENTAL_SCOPES_NOT_REPORTED_IMMEDIATELY_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
 
-pub unsafe fn start_MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test_test_info_() {
-    *MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_metric_recorder_test_non_incremental_scopes_not_reported_immediately_test_test_info() {
+    *METRIC_RECORDER_TEST_NON_INCREMENTAL_SCOPES_NOT_REPORTED_IMMEDIATELY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f36c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"NonIncrementalScopesNotReportedImmediately".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -736,187 +693,184 @@ pub unsafe fn start_MetricRecorderTest_NonIncrementalScopesNotReportedImmediatel
                 );
                 t_2.live()
             },
-            GetTypeId_MetricRecorderTest(),
-            SuiteApiResolver::<MetricRecorderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_metric_recorder_test(),
+            SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                 102,
             ),
-            SuiteApiResolver::<MetricRecorderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                 102,
             ),
-            unique_ptr_f36c::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test>,
-                >(TestFactoryImpl::<
-                    MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test,
-                >::internal_new_03c56());
+            UniquePtrMetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest>>(TestFactoryImplVtable::<MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest>::new_metric_recorder_test_non_incremental_scopes_not_reported_immediately_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MetricRecorderTest_NonIncrementalScopesNotReportedImmediately_Test {
+impl MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MetricRecorderTest::dtor(this as *mut MetricRecorderTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MetricRecorderTest::construct(this as *mut MetricRecorderTest);
+        *(this as *mut *const rt::Table) =
+            &raw const METRIC_RECORDER_TEST_NON_INCREMENTAL_SCOPES_NOT_REPORTED_IMMEDIATELY_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MetricRecorderTest::destroy(this as *mut MetricRecorderTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test {
-    pub base: MetricRecorderTest,
+pub struct MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTestVtable {
+    pub destroy: unsafe fn(*mut MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest),
+    pub delete: unsafe fn(*mut MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest),
+    pub set_up: unsafe fn(*mut MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest),
+    pub tear_down: unsafe fn(*mut MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest),
+    pub test_body: unsafe fn(*mut MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest),
+    pub setup: unsafe fn(
+        *mut MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test_vtable {
-    pub destroy: unsafe fn(*mut MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test),
-    pub delete: unsafe fn(*mut MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test),
-    pub SetUp: unsafe fn(*mut MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test),
-    pub TearDown: unsafe fn(*mut MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test),
-    pub TestBody: unsafe fn(*mut MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test),
-    pub Setup: unsafe fn(
-        *mut MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test_VTABLE: rt::Const<(
-    rt::VTable<MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test_vtable>,
+pub static METRIC_RECORDER_TEST_NON_INCREMENTAL_SCOPES_NOT_REPORTED_IMMEDIATELY_TEST_VTABLE: rt::Const<(
+    rt::VTable<MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test_vtable {
-        destroy: MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test::dtor,
+    slots: MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTestVtable {
+        destroy: MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest::destroy,
         delete: |p0| unsafe {
-            MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test::dtor(p0);
+            MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MetricRecorderTestNonIncrementalScopesNotReportedImmediatelyTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MetricRecorderTest::ctor(this as *mut MetricRecorderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MetricRecorderTestCycleEndMetricsReportedOnGcEndTest {
+    pub base: MetricRecorderTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        *MetricRecorderImpl_GCCycle_callcount.p() = 0;
-        *MetricRecorderImpl_MainThreadIncrementalMark_callcount.p() = 0;
-        *MetricRecorderImpl_MainThreadIncrementalSweep_callcount.p() = 0;
-        MetricRecorderTest::StartGC(this as *mut MetricRecorderTest);
-        MetricRecorderTest::EndGC(this as *mut MetricRecorderTest, 0);
+impl MetricRecorderTestCycleEndMetricsReportedOnGcEndTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        *GC_CYCLE_CALLCOUNT.p() = 0;
+        *MAIN_THREAD_INCREMENTAL_MARK_CALLCOUNT.p() = 0;
+        *MAIN_THREAD_INCREMENTAL_SWEEP_CALLCOUNT.p() = 0;
+        MetricRecorderTest::start_gc(this as *mut MetricRecorderTest);
+        MetricRecorderTest::end_gc(this as *mut MetricRecorderTest, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"MetricRecorderImpl::MainThreadIncrementalMark_callcount".as_ptr(),
                 &0,
-                MetricRecorderImpl_MainThreadIncrementalMark_callcount.p(),
+                MAIN_THREAD_INCREMENTAL_MARK_CALLCOUNT.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         145,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"MetricRecorderImpl::MainThreadIncrementalSweep_callcount".as_ptr(),
                 &0,
-                MetricRecorderImpl_MainThreadIncrementalSweep_callcount.p(),
+                MAIN_THREAD_INCREMENTAL_SWEEP_CALLCOUNT.p(),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         146,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_callcount".as_ptr(),
                 &1,
-                MetricRecorderImpl_GCCycle_callcount.p(),
+                GC_CYCLE_CALLCOUNT.p(),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         147,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static METRIC_RECORDER_TEST_CYCLE_END_METRICS_REPORTED_ON_GC_END_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test_test_info_() {
-    *MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_metric_recorder_test_cycle_end_metrics_reported_on_gc_end_test_test_info() {
+    *METRIC_RECORDER_TEST_CYCLE_END_METRICS_REPORTED_ON_GC_END_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_dd75);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMetricRecorderTestCycleEndMetricsReportedOnGcEndTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CycleEndMetricsReportedOnGcEnd".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -927,667 +881,617 @@ pub unsafe fn start_MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test_test_
                 );
                 t_2.live()
             },
-            GetTypeId_MetricRecorderTest(),
-            SuiteApiResolver::<MetricRecorderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_metric_recorder_test(),
+            SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                 139,
             ),
-            SuiteApiResolver::<MetricRecorderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                 139,
             ),
-            unique_ptr_dd75::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test>>(
-                    TestFactoryImpl::<MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test>::internal_new_7dc7d(),
-                );
+            UniquePtrMetricRecorderTestCycleEndMetricsReportedOnGcEndTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MetricRecorderTestCycleEndMetricsReportedOnGcEndTest>>(TestFactoryImplVtable::<MetricRecorderTestCycleEndMetricsReportedOnGcEndTest>::new_metric_recorder_test_cycle_end_metrics_reported_on_gc_end_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MetricRecorderTest_CycleEndMetricsReportedOnGcEnd_Test {
+impl MetricRecorderTestCycleEndMetricsReportedOnGcEndTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MetricRecorderTest::dtor(this as *mut MetricRecorderTest); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test {
-    pub base: MetricRecorderTest,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test_vtable {
-    pub destroy: unsafe fn(*mut MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test),
-    pub delete: unsafe fn(*mut MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test),
-    pub SetUp: unsafe fn(*mut MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test),
-    pub TearDown: unsafe fn(*mut MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test),
-    pub TestBody: unsafe fn(*mut MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test),
-    pub Setup: unsafe fn(
-        *mut MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test_VTABLE: rt::Const<(
-    rt::VTable<MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test_vtable {
-        destroy: MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test::dtor,
-        delete: |p0| unsafe {
-            MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MetricRecorderTest::ctor(this as *mut MetricRecorderTest);
+    pub unsafe fn construct(this: *mut Self) {
+        MetricRecorderTest::construct(this as *mut MetricRecorderTest);
         *(this as *mut *const rt::Table) =
-            &raw const MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test_VTABLE.0.0.slots
+            &raw const METRIC_RECORDER_TEST_CYCLE_END_METRICS_REPORTED_ON_GC_END_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        MetricRecorderTest::StartGC(this as *mut MetricRecorderTest);
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MetricRecorderTest::destroy(this as *mut MetricRecorderTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MetricRecorderTestCycleEndMetricsReportedOnGcEndTestVtable {
+    pub destroy: unsafe fn(*mut MetricRecorderTestCycleEndMetricsReportedOnGcEndTest),
+    pub delete: unsafe fn(*mut MetricRecorderTestCycleEndMetricsReportedOnGcEndTest),
+    pub set_up: unsafe fn(*mut MetricRecorderTestCycleEndMetricsReportedOnGcEndTest),
+    pub tear_down: unsafe fn(*mut MetricRecorderTestCycleEndMetricsReportedOnGcEndTest),
+    pub test_body: unsafe fn(*mut MetricRecorderTestCycleEndMetricsReportedOnGcEndTest),
+    pub setup:
+        unsafe fn(*mut MetricRecorderTestCycleEndMetricsReportedOnGcEndTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static METRIC_RECORDER_TEST_CYCLE_END_METRICS_REPORTED_ON_GC_END_TEST_VTABLE: rt::Const<(
+    rt::VTable<MetricRecorderTestCycleEndMetricsReportedOnGcEndTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MetricRecorderTestCycleEndMetricsReportedOnGcEndTestVtable {
+        destroy: MetricRecorderTestCycleEndMetricsReportedOnGcEndTest::destroy,
+        delete: |p0| unsafe {
+            MetricRecorderTestCycleEndMetricsReportedOnGcEndTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MetricRecorderTestCycleEndMetricsReportedOnGcEndTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest {
+    pub base: MetricRecorderTest,
+}
+
+impl MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        MetricRecorderTest::start_gc(this as *mut MetricRecorderTest);
         {
             // Warmup scope to make sure everything is loaded in memory and reduce noise
             // in timing measurements.
-            let _scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kIncrementalMark,
+            let _scope = rt::scoped(<StatsCollectorInternalScope<
+                { TraceCategory::Enabled as u32 },
+                { ScopeContext::MutatorThread as u32 },
+            >>::new(
+                HeapBase::stats_collector(
+                    Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase
+                ),
+                StatsCollectorScopeId::IncrementalMark,
             ));
         }
-        MetricRecorderTest::EndGC(this as *mut MetricRecorderTest, 1000);
-        MetricRecorderTest::StartGC(this as *mut MetricRecorderTest);
+        MetricRecorderTest::end_gc(this as *mut MetricRecorderTest, 1000);
+        MetricRecorderTest::start_gc(this as *mut MetricRecorderTest);
         {
-            let mut scope = StatsCollector_InternalScope::<0, 0>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kIncrementalMark,
+            rt::scoped!(StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>, scope = <StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(HeapBase::stats_collector(Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), StatsCollectorScopeId::IncrementalMark));
+            <StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(10));
+        }
+        {
+            rt::scoped!(StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>, scope = <StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(HeapBase::stats_collector(Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), StatsCollectorScopeId::IncrementalSweep));
+            <StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(20));
+        }
+        {
+            rt::scoped!(StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>, scope = <StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(HeapBase::stats_collector(Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), StatsCollectorScopeId::AtomicMark));
+            <StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(30));
+        }
+        {
+            rt::scoped!(StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>, scope = <StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(HeapBase::stats_collector(Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), StatsCollectorScopeId::AtomicWeak));
+            <StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(50));
+        }
+        {
+            rt::scoped!(StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>, scope = <StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(HeapBase::stats_collector(Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), StatsCollectorScopeId::AtomicCompact));
+            <StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(60));
+        }
+        {
+            rt::scoped!(StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>, scope = <StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(HeapBase::stats_collector(Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase), StatsCollectorScopeId::AtomicSweep));
+            <StatsCollectorInternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::decrease_start_time_for_testing(&raw mut scope, TimeDelta::from_milliseconds(70));
+        }
+        {
+            rt::scoped!(
+                StatsCollectorInternalScopeEnabled,
+                scope = StatsCollectorInternalScopeEnabled::new(
+                    HeapBase::stats_collector(
+                        Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase
+                    ),
+                    ConcurrentScopeId::ConcurrentMark
+                )
             );
-            let _scope_2 = rt::guard(&raw mut scope);
-            StatsCollector_InternalScope::<0, 0>::DecreaseStartTimeForTesting(
+            StatsCollectorInternalScopeEnabled::decrease_start_time_for_testing(
                 &raw mut scope,
-                TimeDelta::FromMilliseconds(10),
+                TimeDelta::from_milliseconds(80),
             );
         }
         {
-            let mut scope = StatsCollector_InternalScope::<0, 0>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kIncrementalSweep,
+            rt::scoped!(
+                StatsCollectorInternalScopeEnabled,
+                scope = StatsCollectorInternalScopeEnabled::new(
+                    HeapBase::stats_collector(
+                        Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase
+                    ),
+                    ConcurrentScopeId::ConcurrentSweep
+                )
             );
-            let _scope_3 = rt::guard(&raw mut scope);
-            StatsCollector_InternalScope::<0, 0>::DecreaseStartTimeForTesting(
+            StatsCollectorInternalScopeEnabled::decrease_start_time_for_testing(
                 &raw mut scope,
-                TimeDelta::FromMilliseconds(20),
+                TimeDelta::from_milliseconds(100),
             );
         }
-        {
-            let mut scope = StatsCollector_InternalScope::<0, 0>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kAtomicMark,
-            );
-            let _scope_4 = rt::guard(&raw mut scope);
-            StatsCollector_InternalScope::<0, 0>::DecreaseStartTimeForTesting(
-                &raw mut scope,
-                TimeDelta::FromMilliseconds(30),
-            );
-        }
-        {
-            let mut scope = StatsCollector_InternalScope::<0, 0>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kAtomicWeak,
-            );
-            let _scope_5 = rt::guard(&raw mut scope);
-            StatsCollector_InternalScope::<0, 0>::DecreaseStartTimeForTesting(
-                &raw mut scope,
-                TimeDelta::FromMilliseconds(50),
-            );
-        }
-        {
-            let mut scope = StatsCollector_InternalScope::<0, 0>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kAtomicCompact,
-            );
-            let _scope_6 = rt::guard(&raw mut scope);
-            StatsCollector_InternalScope::<0, 0>::DecreaseStartTimeForTesting(
-                &raw mut scope,
-                TimeDelta::FromMilliseconds(60),
-            );
-        }
-        {
-            let mut scope = StatsCollector_InternalScope::<0, 0>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kAtomicSweep,
-            );
-            let _scope_7 = rt::guard(&raw mut scope);
-            StatsCollector_InternalScope::<0, 0>::DecreaseStartTimeForTesting(
-                &raw mut scope,
-                TimeDelta::FromMilliseconds(70),
-            );
-        }
-        {
-            let mut scope = StatsCollector_InternalScope::<0, 1>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kConcurrentMark,
-            );
-            let _scope_8 = rt::guard(&raw mut scope);
-            StatsCollector_InternalScope::<0, 1>::DecreaseStartTimeForTesting(
-                &raw mut scope,
-                TimeDelta::FromMilliseconds(80),
-            );
-        }
-        {
-            let mut scope = StatsCollector_InternalScope::<0, 1>::new(
-                HeapBase::stats_collector(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(
-                    &raw const (*this).base.base,
-                )) as *mut HeapBase),
-                StatsCollector::kConcurrentSweep,
-            );
-            let _scope_9 = rt::guard(&raw mut scope);
-            StatsCollector_InternalScope::<0, 1>::DecreaseStartTimeForTesting(
-                &raw mut scope,
-                TimeDelta::FromMilliseconds(100),
-            );
-        }
-        MetricRecorderTest::EndGC(this as *mut MetricRecorderTest, 300);
+        MetricRecorderTest::end_gc(this as *mut MetricRecorderTest, 300);
         // Check durations.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_isize_i32(
+            cmp_helper_ge_isize(
                 &raw mut gtest_ar,
                 c"MetricRecorderImpl::GCCycle_event.main_thread_incremental .mark_duration_us".as_ptr(),
                 c"10000".as_ptr(),
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).main_thread_incremental.mark_duration_us,
+                &raw const (*GC_CYCLE_EVENT.p()).main_thread_incremental.mark_duration_us,
                 &10000,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         214,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_isize_i32(
+            cmp_helper_ge_isize(
                 &raw mut gtest_ar,
                 c"MetricRecorderImpl::GCCycle_event.main_thread_incremental .sweep_duration_us".as_ptr(),
                 c"20000".as_ptr(),
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).main_thread_incremental.sweep_duration_us,
+                &raw const (*GC_CYCLE_EVENT.p()).main_thread_incremental.sweep_duration_us,
                 &20000,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         217,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_isize_i32(
+            cmp_helper_ge_isize(
                 &raw mut gtest_ar,
                 c"MetricRecorderImpl::GCCycle_event.main_thread_atomic.mark_duration_us".as_ptr(),
                 c"30000".as_ptr(),
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).main_thread_atomic.base.mark_duration_us,
+                &raw const (*GC_CYCLE_EVENT.p()).main_thread_atomic.base.mark_duration_us,
                 &30000,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         220,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_isize_i32(
+            cmp_helper_ge_isize(
                 &raw mut gtest_ar,
                 c"MetricRecorderImpl::GCCycle_event.main_thread_atomic.weak_duration_us".as_ptr(),
                 c"50000".as_ptr(),
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).main_thread_atomic.weak_duration_us,
+                &raw const (*GC_CYCLE_EVENT.p()).main_thread_atomic.weak_duration_us,
                 &50000,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         223,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_isize_i32(
+            cmp_helper_ge_isize(
                 &raw mut gtest_ar,
                 c"MetricRecorderImpl::GCCycle_event.main_thread_atomic.compact_duration_us".as_ptr(),
                 c"60000".as_ptr(),
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).main_thread_atomic.compact_duration_us,
+                &raw const (*GC_CYCLE_EVENT.p()).main_thread_atomic.compact_duration_us,
                 &60000,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         226,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_isize_i32(
+            cmp_helper_ge_isize(
                 &raw mut gtest_ar,
                 c"MetricRecorderImpl::GCCycle_event.main_thread_atomic.sweep_duration_us".as_ptr(),
                 c"70000".as_ptr(),
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).main_thread_atomic.base.sweep_duration_us,
+                &raw const (*GC_CYCLE_EVENT.p()).main_thread_atomic.base.sweep_duration_us,
                 &70000,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         229,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_isize_i32(
+            cmp_helper_ge_isize(
                 &raw mut gtest_ar,
                 c"MetricRecorderImpl::GCCycle_event.main_thread.mark_duration_us".as_ptr(),
                 c"40000".as_ptr(),
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).main_thread.base.mark_duration_us,
+                &raw const (*GC_CYCLE_EVENT.p()).main_thread.base.mark_duration_us,
                 &40000,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         231,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_isize_i32(
+            cmp_helper_ge_isize(
                 &raw mut gtest_ar,
                 c"MetricRecorderImpl::GCCycle_event.main_thread.weak_duration_us".as_ptr(),
                 c"50000".as_ptr(),
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).main_thread.weak_duration_us,
+                &raw const (*GC_CYCLE_EVENT.p()).main_thread.weak_duration_us,
                 &50000,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         233,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_isize_i32(
+            cmp_helper_ge_isize(
                 &raw mut gtest_ar,
                 c"MetricRecorderImpl::GCCycle_event.main_thread.compact_duration_us".as_ptr(),
                 c"60000".as_ptr(),
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).main_thread.compact_duration_us,
+                &raw const (*GC_CYCLE_EVENT.p()).main_thread.compact_duration_us,
                 &60000,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         235,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_isize_i32(
+            cmp_helper_ge_isize(
                 &raw mut gtest_ar,
                 c"MetricRecorderImpl::GCCycle_event.main_thread.sweep_duration_us".as_ptr(),
                 c"90000".as_ptr(),
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).main_thread.base.sweep_duration_us,
+                &raw const (*GC_CYCLE_EVENT.p()).main_thread.base.sweep_duration_us,
                 &90000,
             );
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         237,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_isize_i32(
+            cmp_helper_ge_isize(
                 &raw mut gtest_ar,
                 c"MetricRecorderImpl::GCCycle_event.total.mark_duration_us".as_ptr(),
                 c"120000".as_ptr(),
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).total.base.mark_duration_us,
+                &raw const (*GC_CYCLE_EVENT.p()).total.base.mark_duration_us,
                 &120000,
             );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_33.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         238,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_33.live(), a_32);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_isize_i32(
+            cmp_helper_ge_isize(
                 &raw mut gtest_ar,
                 c"MetricRecorderImpl::GCCycle_event.total.weak_duration_us".as_ptr(),
                 c"50000".as_ptr(),
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).total.weak_duration_us,
+                &raw const (*GC_CYCLE_EVENT.p()).total.weak_duration_us,
                 &50000,
             );
-            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_34, Message);
-                    rt::temp!(t_36, AssertHelper);
-                    Message::ctor(t_34.p());
-                    let a_35 = t_34.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_36.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         239,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_36.live(), a_35);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_isize_i32(
+            cmp_helper_ge_isize(
                 &raw mut gtest_ar,
                 c"MetricRecorderImpl::GCCycle_event.total.compact_duration_us".as_ptr(),
                 c"60000".as_ptr(),
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).total.compact_duration_us,
+                &raw const (*GC_CYCLE_EVENT.p()).total.compact_duration_us,
                 &60000,
             );
-            let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         240,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_39.live(), a_38);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGE_isize_i32(
+            cmp_helper_ge_isize(
                 &raw mut gtest_ar,
                 c"MetricRecorderImpl::GCCycle_event.total.sweep_duration_us".as_ptr(),
                 c"190000".as_ptr(),
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).total.base.sweep_duration_us,
+                &raw const (*GC_CYCLE_EVENT.p()).total.base.sweep_duration_us,
                 &190000,
             );
-            let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_40, Message);
-                    rt::temp!(t_42, AssertHelper);
-                    Message::ctor(t_40.p());
-                    let a_41 = t_40.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_42.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         241,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_42.live(), a_41);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // Check collection rate and efficiency.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperFloatingPointEQ_f64(
+            cmp_helper_floating_point_eq(
                 &raw mut gtest_ar,
                 c"0.7".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.collection_rate_in_percent".as_ptr(),
                 0.7,
-                (*MetricRecorderImpl_GCCycle_event.p()).collection_rate_in_percent,
+                (*GC_CYCLE_EVENT.p()).collection_rate_in_percent,
             );
-            let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_43, Message);
-                    rt::temp!(t_45, AssertHelper);
-                    Message::ctor(t_43.p());
-                    let a_44 = t_43.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_45.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         244,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_45.live(), a_44);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLT_f64_f64(&raw mut gtest_ar, c"std::abs(MetricRecorderImpl::GCCycle_event.efficiency_in_bytes_per_us - (700.0 / (120000 + 50000 + 60000 + 190000)))".as_ptr(), c"kEfficiencyComparisonTolerance".as_ptr(), &abs_f64((*MetricRecorderImpl_GCCycle_event.p()).efficiency_in_bytes_per_us - 700.0 / (120000i32 + 50000 + 60000 + 190000) as f64), MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test_TestBody_kEfficiencyComparisonTolerance_.p());
-            let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
+            cmp_helper_lt_f64(&raw mut gtest_ar, c"std::abs(MetricRecorderImpl::GCCycle_event.efficiency_in_bytes_per_us - (700.0 / (120000 + 50000 + 60000 + 190000)))".as_ptr(), c"kEfficiencyComparisonTolerance".as_ptr(), &abs_f64((*GC_CYCLE_EVENT.p()).efficiency_in_bytes_per_us - 700.0 / (120000i32 + 50000 + 60000 + 190000) as f64), EFFICIENCY_COMPARISON_TOLERANCE_STATIC.p());
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_46, Message);
-                    rt::temp!(t_48, AssertHelper);
-                    Message::ctor(t_46.p());
-                    let a_47 = t_46.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_48.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         249,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_48.live(), a_47);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLT_f64_f64(&raw mut gtest_ar, c"std::abs(MetricRecorderImpl::GCCycle_event .main_thread_efficiency_in_bytes_per_us - (700.0 / (40000 + 50000 + 60000 + 90000)))".as_ptr(), c"kEfficiencyComparisonTolerance".as_ptr(), &abs_f64((*MetricRecorderImpl_GCCycle_event.p()).main_thread_efficiency_in_bytes_per_us - 700.0 / (40000i32 + 50000 + 60000 + 90000) as f64), MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test_TestBody_kEfficiencyComparisonTolerance_.p());
-            let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
+            cmp_helper_lt_f64(&raw mut gtest_ar, c"std::abs(MetricRecorderImpl::GCCycle_event .main_thread_efficiency_in_bytes_per_us - (700.0 / (40000 + 50000 + 60000 + 90000)))".as_ptr(), c"kEfficiencyComparisonTolerance".as_ptr(), &abs_f64((*GC_CYCLE_EVENT.p()).main_thread_efficiency_in_bytes_per_us - 700.0 / (40000i32 + 50000 + 60000 + 90000) as f64), EFFICIENCY_COMPARISON_TOLERANCE_STATIC.p());
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_49, Message);
-                    rt::temp!(t_51, AssertHelper);
-                    Message::ctor(t_49.p());
-                    let a_50 = t_49.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_51.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         253,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_51.live(), a_50);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static METRIC_RECORDER_TEST_CYCLE_END_HISTOGRAM_REPORTS_CORRECT_VALUES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test_test_info_() {
-    *MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_metric_recorder_test_cycle_end_histogram_reports_correct_values_test_test_info() {
+    *METRIC_RECORDER_TEST_CYCLE_END_HISTOGRAM_REPORTS_CORRECT_VALUES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_3863_e3863);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMetricRecorderTestCycleEndHistogramReportsCorrectValuesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CycleEndHistogramReportsCorrectValues".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1598,277 +1502,275 @@ pub unsafe fn start_MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Tes
                 );
                 t_2.live()
             },
-            GetTypeId_MetricRecorderTest(),
-            SuiteApiResolver::<MetricRecorderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_metric_recorder_test(),
+            SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                 150,
             ),
-            SuiteApiResolver::<MetricRecorderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                 150,
             ),
-            __Cr_unique_ptr_3863_e3863::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test>,
-                >(TestFactoryImpl::<
-                    MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test,
-                >::internal_new_f3fc8());
+            UniquePtrMetricRecorderTestCycleEndHistogramReportsCorrectValuesTest::release({
+                *t_4.p() = make_unique::<
+                    TestFactoryImplVtable<MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest>,
+                >(TestFactoryImplVtable::<
+                    MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest,
+                >::new_metric_recorder_test_cycle_end_histogram_reports_correct_values_test(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test {
+pub const EFFICIENCY_COMPARISON_TOLERANCE: f64 = 0.0005;
+
+pub static EFFICIENCY_COMPARISON_TOLERANCE_STATIC: rt::Const<f64> = rt::Const::new(EFFICIENCY_COMPARISON_TOLERANCE);
+
+impl MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MetricRecorderTest::dtor(this as *mut MetricRecorderTest); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        MetricRecorderTest::construct(this as *mut MetricRecorderTest);
+        *(this as *mut *const rt::Table) =
+            &raw const METRIC_RECORDER_TEST_CYCLE_END_HISTOGRAM_REPORTS_CORRECT_VALUES_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
 
-pub const MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test_TestBody_kEfficiencyComparisonTolerance: f64 =
-    0.0005;
-
-pub static MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test_TestBody_kEfficiencyComparisonTolerance_:
-    rt::Const<f64> = rt::Const::new(
-    MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test_TestBody_kEfficiencyComparisonTolerance,
-);
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test {
-    pub base: MetricRecorderTest,
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MetricRecorderTest::destroy(this as *mut MetricRecorderTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test_vtable {
-    pub destroy: unsafe fn(*mut MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test),
-    pub delete: unsafe fn(*mut MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test),
-    pub SetUp: unsafe fn(*mut MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test),
-    pub TearDown: unsafe fn(*mut MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test),
-    pub TestBody: unsafe fn(*mut MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test),
-    pub Setup: unsafe fn(
-        *mut MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct MetricRecorderTestCycleEndHistogramReportsCorrectValuesTestVtable {
+    pub destroy: unsafe fn(*mut MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest),
+    pub delete: unsafe fn(*mut MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest),
+    pub set_up: unsafe fn(*mut MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest),
+    pub tear_down: unsafe fn(*mut MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest),
+    pub test_body: unsafe fn(*mut MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest),
+    pub setup: unsafe fn(
+        *mut MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test_VTABLE: rt::Const<(
-    rt::VTable<MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test_vtable>,
+pub static METRIC_RECORDER_TEST_CYCLE_END_HISTOGRAM_REPORTS_CORRECT_VALUES_TEST_VTABLE: rt::Const<(
+    rt::VTable<MetricRecorderTestCycleEndHistogramReportsCorrectValuesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test_vtable {
-        destroy: MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test::dtor,
+    slots: MetricRecorderTestCycleEndHistogramReportsCorrectValuesTestVtable {
+        destroy: MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest::destroy,
         delete: |p0| unsafe {
-            MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test::dtor(p0);
+            MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MetricRecorderTestCycleEndHistogramReportsCorrectValuesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MetricRecorderTest::ctor(this as *mut MetricRecorderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MetricRecorderTestObjectSizeMetricsNoAllocationsTest {
+    pub base: MetricRecorderTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl MetricRecorderTestObjectSizeMetricsNoAllocationsTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // Populate previous event.
-        MetricRecorderTest::StartGC(this as *mut MetricRecorderTest);
-        MetricRecorderTest::EndGC(this as *mut MetricRecorderTest, 1000);
+        MetricRecorderTest::start_gc(this as *mut MetricRecorderTest);
+        MetricRecorderTest::end_gc(this as *mut MetricRecorderTest, 1000);
         // Populate current event.
-        MetricRecorderTest::StartGC(this as *mut MetricRecorderTest);
-        MetricRecorderTest::EndGC(this as *mut MetricRecorderTest, 800);
+        MetricRecorderTest::start_gc(this as *mut MetricRecorderTest);
+        MetricRecorderTest::end_gc(this as *mut MetricRecorderTest, 800);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_isize(
+            EqHelper::compare::<u32, isize>(
                 &raw mut gtest_ar,
                 c"1000u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.objects.before_bytes".as_ptr(),
                 &1000,
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).objects.before_bytes,
+                &raw const (*GC_CYCLE_EVENT.p()).objects.before_bytes,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         263,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_isize(
+            EqHelper::compare::<u32, isize>(
                 &raw mut gtest_ar,
                 c"800u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.objects.after_bytes".as_ptr(),
                 &800,
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).objects.after_bytes,
+                &raw const (*GC_CYCLE_EVENT.p()).objects.after_bytes,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         264,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_isize(
+            EqHelper::compare::<u32, isize>(
                 &raw mut gtest_ar,
                 c"200u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.objects.freed_bytes".as_ptr(),
                 &200,
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).objects.freed_bytes,
+                &raw const (*GC_CYCLE_EVENT.p()).objects.freed_bytes,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         265,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_isize(
+            EqHelper::compare::<u32, isize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.memory.before_bytes".as_ptr(),
                 &0,
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).memory.before_bytes,
+                &raw const (*GC_CYCLE_EVENT.p()).memory.before_bytes,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         266,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_isize(
+            EqHelper::compare::<u32, isize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.memory.after_bytes".as_ptr(),
                 &0,
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).memory.after_bytes,
+                &raw const (*GC_CYCLE_EVENT.p()).memory.after_bytes,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         267,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_isize(
+            EqHelper::compare::<u32, isize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.memory.freed_bytes".as_ptr(),
                 &0,
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).memory.freed_bytes,
+                &raw const (*GC_CYCLE_EVENT.p()).memory.freed_bytes,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         268,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static METRIC_RECORDER_TEST_OBJECT_SIZE_METRICS_NO_ALLOCATIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test_test_info_() {
-    *MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_metric_recorder_test_object_size_metrics_no_allocations_test_test_info() {
+    *METRIC_RECORDER_TEST_OBJECT_SIZE_METRICS_NO_ALLOCATIONS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a059);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMetricRecorderTestObjectSizeMetricsNoAllocationsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ObjectSizeMetricsNoAllocations".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1879,274 +1781,272 @@ pub unsafe fn start_MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test_test_
                 );
                 t_2.live()
             },
-            GetTypeId_MetricRecorderTest(),
-            SuiteApiResolver::<MetricRecorderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_metric_recorder_test(),
+            SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                 256,
             ),
-            SuiteApiResolver::<MetricRecorderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                 256,
             ),
-            unique_ptr_a059::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test>>(
-                    TestFactoryImpl::<MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test>::internal_new_16791(),
-                );
+            UniquePtrMetricRecorderTestObjectSizeMetricsNoAllocationsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MetricRecorderTestObjectSizeMetricsNoAllocationsTest>>(TestFactoryImplVtable::<MetricRecorderTestObjectSizeMetricsNoAllocationsTest>::new_metric_recorder_test_object_size_metrics_no_allocations_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MetricRecorderTest_ObjectSizeMetricsNoAllocations_Test {
+impl MetricRecorderTestObjectSizeMetricsNoAllocationsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MetricRecorderTest::dtor(this as *mut MetricRecorderTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MetricRecorderTest::construct(this as *mut MetricRecorderTest);
+        *(this as *mut *const rt::Table) =
+            &raw const METRIC_RECORDER_TEST_OBJECT_SIZE_METRICS_NO_ALLOCATIONS_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MetricRecorderTest::destroy(this as *mut MetricRecorderTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test {
-    pub base: MetricRecorderTest,
+pub struct MetricRecorderTestObjectSizeMetricsNoAllocationsTestVtable {
+    pub destroy: unsafe fn(*mut MetricRecorderTestObjectSizeMetricsNoAllocationsTest),
+    pub delete: unsafe fn(*mut MetricRecorderTestObjectSizeMetricsNoAllocationsTest),
+    pub set_up: unsafe fn(*mut MetricRecorderTestObjectSizeMetricsNoAllocationsTest),
+    pub tear_down: unsafe fn(*mut MetricRecorderTestObjectSizeMetricsNoAllocationsTest),
+    pub test_body: unsafe fn(*mut MetricRecorderTestObjectSizeMetricsNoAllocationsTest),
+    pub setup:
+        unsafe fn(*mut MetricRecorderTestObjectSizeMetricsNoAllocationsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test_vtable {
-    pub destroy: unsafe fn(*mut MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test),
-    pub delete: unsafe fn(*mut MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test),
-    pub SetUp: unsafe fn(*mut MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test),
-    pub TearDown: unsafe fn(*mut MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test),
-    pub TestBody: unsafe fn(*mut MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test),
-    pub Setup: unsafe fn(
-        *mut MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test_VTABLE: rt::Const<(
-    rt::VTable<MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test_vtable>,
+pub static METRIC_RECORDER_TEST_OBJECT_SIZE_METRICS_NO_ALLOCATIONS_TEST_VTABLE: rt::Const<(
+    rt::VTable<MetricRecorderTestObjectSizeMetricsNoAllocationsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test_vtable {
-        destroy: MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test::dtor,
+    slots: MetricRecorderTestObjectSizeMetricsNoAllocationsTestVtable {
+        destroy: MetricRecorderTestObjectSizeMetricsNoAllocationsTest::destroy,
         delete: |p0| unsafe {
-            MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test::dtor(p0);
+            MetricRecorderTestObjectSizeMetricsNoAllocationsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MetricRecorderTestObjectSizeMetricsNoAllocationsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        MetricRecorderTest::ctor(this as *mut MetricRecorderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MetricRecorderTestObjectSizeMetricsWithAllocationsTest {
+    pub base: MetricRecorderTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl MetricRecorderTestObjectSizeMetricsWithAllocationsTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // Populate previous event.
-        MetricRecorderTest::StartGC(this as *mut MetricRecorderTest);
-        MetricRecorderTest::EndGC(this as *mut MetricRecorderTest, 1000);
+        MetricRecorderTest::start_gc(this as *mut MetricRecorderTest);
+        MetricRecorderTest::end_gc(this as *mut MetricRecorderTest, 1000);
         // Populate current event.
-        MetricRecorderTest::StartGC(this as *mut MetricRecorderTest);
-        StatsCollector::NotifyAllocation((*this).base.stats, 300);
-        StatsCollector::NotifyAllocatedMemory((*this).base.stats, 1400);
-        StatsCollector::NotifyFreedMemory((*this).base.stats, 700);
-        StatsCollector::NotifyMarkingCompleted((*this).base.stats, 800);
-        StatsCollector::NotifyAllocation((*this).base.stats, 150);
-        StatsCollector::NotifyAllocatedMemory((*this).base.stats, 1000);
-        StatsCollector::NotifyFreedMemory((*this).base.stats, 400);
-        StatsCollector::NotifySweepingCompleted((*this).base.stats, heap_sweeping_type::kAtomic);
+        MetricRecorderTest::start_gc(this as *mut MetricRecorderTest);
+        StatsCollector::notify_allocation((*this).base.stats, 300);
+        StatsCollector::notify_allocated_memory((*this).base.stats, 1400);
+        StatsCollector::notify_freed_memory((*this).base.stats, 700);
+        StatsCollector::notify_marking_completed((*this).base.stats, 800);
+        StatsCollector::notify_allocation((*this).base.stats, 150);
+        StatsCollector::notify_allocated_memory((*this).base.stats, 1000);
+        StatsCollector::notify_freed_memory((*this).base.stats, 400);
+        StatsCollector::notify_sweeping_completed((*this).base.stats, HeapSweepingType::Atomic);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_isize(
+            EqHelper::compare::<u32, isize>(
                 &raw mut gtest_ar,
                 c"1300u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.objects.before_bytes".as_ptr(),
                 &1300,
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).objects.before_bytes,
+                &raw const (*GC_CYCLE_EVENT.p()).objects.before_bytes,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         285,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_isize(
+            EqHelper::compare::<i32, isize>(
                 &raw mut gtest_ar,
                 c"800".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.objects.after_bytes".as_ptr(),
                 &800,
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).objects.after_bytes,
+                &raw const (*GC_CYCLE_EVENT.p()).objects.after_bytes,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         286,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_isize(
+            EqHelper::compare::<u32, isize>(
                 &raw mut gtest_ar,
                 c"500u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.objects.freed_bytes".as_ptr(),
                 &500,
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).objects.freed_bytes,
+                &raw const (*GC_CYCLE_EVENT.p()).objects.freed_bytes,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         287,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_isize(
+            EqHelper::compare::<u32, isize>(
                 &raw mut gtest_ar,
                 c"700u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.memory.before_bytes".as_ptr(),
                 &700,
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).memory.before_bytes,
+                &raw const (*GC_CYCLE_EVENT.p()).memory.before_bytes,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         288,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_isize(
+            EqHelper::compare::<u32, isize>(
                 &raw mut gtest_ar,
                 c"300u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.memory.after_bytes".as_ptr(),
                 &300,
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).memory.after_bytes,
+                &raw const (*GC_CYCLE_EVENT.p()).memory.after_bytes,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         289,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_isize(
+            EqHelper::compare::<u32, isize>(
                 &raw mut gtest_ar,
                 c"400u".as_ptr(),
                 c"MetricRecorderImpl::GCCycle_event.memory.freed_bytes".as_ptr(),
                 &400,
-                &raw const (*MetricRecorderImpl_GCCycle_event.p()).memory.freed_bytes,
+                &raw const (*GC_CYCLE_EVENT.p()).memory.freed_bytes,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                         290,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static METRIC_RECORDER_TEST_OBJECT_SIZE_METRICS_WITH_ALLOCATIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test_test_info_() {
-    *MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_metric_recorder_test_object_size_metrics_with_allocations_test_test_info() {
+    *METRIC_RECORDER_TEST_OBJECT_SIZE_METRICS_WITH_ALLOCATIONS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4fd1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrMetricRecorderTestObjectSizeMetricsWithAllocationsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"MetricRecorderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ObjectSizeMetricsWithAllocations".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2157,26 +2057,62 @@ pub unsafe fn start_MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test_tes
                 );
                 t_2.live()
             },
-            GetTypeId_MetricRecorderTest(),
-            SuiteApiResolver::<MetricRecorderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+            get_type_id_metric_recorder_test(),
+            SuiteApiResolver::<MetricRecorderTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                 271,
             ),
-            SuiteApiResolver::<MetricRecorderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+            SuiteApiResolver::<MetricRecorderTest>::get_tear_down_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/metric-recorder-unittest.cc".as_ptr(),
                 271,
             ),
-            unique_ptr_4fd1::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test>>(
-                    TestFactoryImpl::<MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test>::internal_new_4fca7(),
-                );
+            UniquePtrMetricRecorderTestObjectSizeMetricsWithAllocationsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<MetricRecorderTestObjectSizeMetricsWithAllocationsTest>>(TestFactoryImplVtable::<MetricRecorderTestObjectSizeMetricsWithAllocationsTest>::new_metric_recorder_test_object_size_metrics_with_allocations_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl MetricRecorderTest_ObjectSizeMetricsWithAllocations_Test {
+impl MetricRecorderTestObjectSizeMetricsWithAllocationsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MetricRecorderTest::dtor(this as *mut MetricRecorderTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        MetricRecorderTest::construct(this as *mut MetricRecorderTest);
+        *(this as *mut *const rt::Table) =
+            &raw const METRIC_RECORDER_TEST_OBJECT_SIZE_METRICS_WITH_ALLOCATIONS_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MetricRecorderTest::destroy(this as *mut MetricRecorderTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MetricRecorderTestObjectSizeMetricsWithAllocationsTestVtable {
+    pub destroy: unsafe fn(*mut MetricRecorderTestObjectSizeMetricsWithAllocationsTest),
+    pub delete: unsafe fn(*mut MetricRecorderTestObjectSizeMetricsWithAllocationsTest),
+    pub set_up: unsafe fn(*mut MetricRecorderTestObjectSizeMetricsWithAllocationsTest),
+    pub tear_down: unsafe fn(*mut MetricRecorderTestObjectSizeMetricsWithAllocationsTest),
+    pub test_body: unsafe fn(*mut MetricRecorderTestObjectSizeMetricsWithAllocationsTest),
+    pub setup:
+        unsafe fn(*mut MetricRecorderTestObjectSizeMetricsWithAllocationsTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static METRIC_RECORDER_TEST_OBJECT_SIZE_METRICS_WITH_ALLOCATIONS_TEST_VTABLE: rt::Const<(
+    rt::VTable<MetricRecorderTestObjectSizeMetricsWithAllocationsTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MetricRecorderTestObjectSizeMetricsWithAllocationsTestVtable {
+        destroy: MetricRecorderTestObjectSizeMetricsWithAllocationsTest::destroy,
+        delete: |p0| unsafe {
+            MetricRecorderTestObjectSizeMetricsWithAllocationsTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: MetricRecorderTestObjectSizeMetricsWithAllocationsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

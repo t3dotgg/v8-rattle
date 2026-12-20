@@ -5,37 +5,40 @@
 // From src/codegen/cpu-features.h
 
 use crate::src::base::enum_set::EnumSet;
-use crate::src::codegen::assembler::{CpuFeatures_initialized_, CpuFeatures_supported_};
-use crate::src::common::globals::kBitsPerInt;
+use crate::src::codegen::assembler::{CPU_FEATURES_INITIALIZED, CPU_FEATURES_SUPPORTED};
+use crate::src::common::globals::BITS_PER_INT;
 
 /// CPU feature flags.
-pub type CpuFeature = u32;
-pub const SSE4_2: CpuFeature = 0;
-pub const SSE4_1: CpuFeature = 1;
-pub const SSSE3: CpuFeature = 2;
-pub const SSE3: CpuFeature = 3;
-pub const SAHF: CpuFeature = 4;
-pub const AVX: CpuFeature = 5;
-pub const AVX2: CpuFeature = 6;
-pub const AVX_VNNI: CpuFeature = 7;
-pub const AVX_VNNI_INT8: CpuFeature = 8;
-pub const FMA3: CpuFeature = 9;
-pub const BMI1: CpuFeature = 10;
-pub const BMI2: CpuFeature = 11;
-pub const LZCNT: CpuFeature = 12;
-pub const POPCNT: CpuFeature = 13;
-pub const INTEL_ATOM: CpuFeature = 14;
-pub const INTEL_JCC_ERRATUM_MITIGATION: CpuFeature = 15;
-pub const CETSS: CpuFeature = 16;
-pub const F16C: CpuFeature = 17;
-pub const APX_F: CpuFeature = 18;
-pub const AVX10_1: CpuFeature = 19;
-pub const NUMBER_OF_CPU_FEATURES: CpuFeature = 20;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CpuFeature {
+    SSE4_2,
+    SSE4_1,
+    SSSE3,
+    SSE3,
+    SAHF,
+    AVX,
+    AVX2,
+    AVX_VNNI,
+    AVX_VNNI_INT8,
+    FMA3,
+    BMI1,
+    BMI2,
+    LZCNT,
+    POPCNT,
+    INTEL_ATOM,
+    INTEL_JCC_ERRATUM_MITIGATION,
+    CETSS,
+    F16C,
+    APX_F,
+    AVX10_1,
+    NUMBER_OF_CPU_FEATURES,
+}
 
 /// CpuFeatures keeps track of which features are supported by the target CPU.
 /// Supported features must be enabled by a CpuFeatureScope before use.
 /// Example:
-///   if (assembler->IsSupported(SSE3)) {
+///   if (assembler->is_supported(SSE3)) {
 ///     CpuFeatureScope fscope(assembler, SSE3);
 ///     // Generate code containing SSE3 instructions.
 ///   } else {
@@ -49,39 +52,43 @@ pub struct CpuFeatures {
 
 impl CpuFeatures {
     #[inline]
-    pub unsafe fn Probe(cross_compile: bool) {
-        const { assert!(NUMBER_OF_CPU_FEATURES as i32 <= kBitsPerInt) };
-        if *CpuFeatures_initialized_.p() {
+    pub unsafe fn probe(cross_compile: bool) {
+        const { assert!(CpuFeature::NUMBER_OF_CPU_FEATURES as i32 <= BITS_PER_INT) };
+        if *CPU_FEATURES_INITIALIZED.p() {
             return;
         }
-        *CpuFeatures_initialized_.p() = true;
-        Self::ProbeImpl(cross_compile);
+        *CPU_FEATURES_INITIALIZED.p() = true;
+        Self::probe_impl(cross_compile);
     }
 
     #[inline]
-    pub unsafe fn SupportedFeatures() -> EnumSet<u32> {
-        Self::Probe(false);
-        *CpuFeatures_supported_.p()
+    pub unsafe fn supported_features() -> EnumSet<CpuFeature, u32> {
+        Self::probe(false);
+        *CPU_FEATURES_SUPPORTED.p()
     }
 
     #[inline]
-    pub unsafe fn IsSupported(f: CpuFeature) -> bool { (*CpuFeatures_supported_.p()).contains_CpuFeature(f) }
+    pub unsafe fn is_supported(f: CpuFeature) -> bool { (*CPU_FEATURES_SUPPORTED.p()).contains_cpu_feature(f) }
 
     #[inline]
-    pub unsafe fn SetSupported(f: CpuFeature) { <EnumSet<u32>>::Add_CpuFeature(CpuFeatures_supported_.p(), f); }
+    pub unsafe fn set_supported(f: CpuFeature) {
+        EnumSet::<CpuFeature, u32>::add_cpu_feature(CPU_FEATURES_SUPPORTED.p(), f);
+    }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn SetSupported_CpuFeatureSet(f_set: EnumSet<u32>) {
-        <EnumSet<u32>>::Add_CpuFeatureSet(CpuFeatures_supported_.p(), f_set);
+    pub unsafe fn set_supported_cpu_feature_set(f_set: EnumSet<CpuFeature, u32>) {
+        EnumSet::<CpuFeature, u32>::add_cpu_feature_2(CPU_FEATURES_SUPPORTED.p(), f_set);
     }
 
     #[inline]
-    pub unsafe fn SetUnsupported(f: CpuFeature) { <EnumSet<u32>>::Remove_CpuFeature(CpuFeatures_supported_.p(), f); }
+    pub unsafe fn set_unsupported(f: CpuFeature) {
+        EnumSet::<CpuFeature, u32>::remove_cpu_feature(CPU_FEATURES_SUPPORTED.p(), f);
+    }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn SetUnsupported_CpuFeatureSet(f_set: EnumSet<u32>) {
-        <EnumSet<u32>>::Remove_CpuFeatureSet(CpuFeatures_supported_.p(), f_set);
+    pub unsafe fn set_unsupported_cpu_feature_set(f_set: EnumSet<CpuFeature, u32>) {
+        EnumSet::<CpuFeature, u32>::remove_cpu_feature_set(CPU_FEATURES_SUPPORTED.p(), f_set);
     }
 }

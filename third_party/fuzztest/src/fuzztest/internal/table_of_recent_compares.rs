@@ -14,227 +14,277 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/table_of_recent_compares.h
 
-use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_8d363;
-use crate::lib::__iterator::back_insert_iterator::back_inserter;
-use crate::lib::__iterator::wrap_iter::{
-    __Cr_op_eq_T_T_1f82b, __Cr_op_sub_T_T_218_d2053, __wrap_iter, __wrap_iter_const_DictionaryEntry_string_ptr,
-};
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{
-    __Cr___optional_destruct_base_85709, __Cr___optional_move_base_b371d, __Cr_optional_15d95, __Cr_optional_695cf,
-    optional_DictionaryEntry_string, optional_DictionaryEntry_vector_i32, optional_DictionaryEntry_vector_u16,
-    optional_DictionaryEntry_vector_u8,
-};
-use crate::lib::__split_buffer::__Cr___split_buffer_03b59;
-use crate::lib::__vector::vector::{
-    __Cr_vector_a38e9, vector_BigO, vector_DictionaryEntry_string, vector_DictionaryEntry_vector_i32,
-    vector_DictionaryEntry_vector_u16, vector_DictionaryEntry_vector_u8, vector_ElementOfImplCorpusType, vector_JsType,
-    vector__ConstructTransaction, vector_i32, vector_i8, vector_u16,
-};
-use crate::lib::array::{
-    __Cr_array_b7f31, array_CompareEntry_1024, array_CompareEntry_2048, array_CompareEntry_4096, array_CompareEntry_512,
-};
+use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy, New};
+use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::include::v8_local_handle::Size;
+use crate::lib::string;
+use crate::lib::absl::functional::function_ref;
+use crate::lib::absl::functional::function_ref::FunctionRef_4;
+use crate::lib::absl::random::bit_gen_ref::BitGenRef;
+use crate::lib::absl::random::distributions::{bernoulli, uniform_bit_gen_ref};
+use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
+use crate::lib::algorithm::{__equal_to, copy, search};
+use crate::lib::array::{ArrayCompareEntry1024, ArrayCompareEntry2048, ArrayCompareEntry4096, ArrayCompareEntry512, array};
+use crate::lib::functional::equal_to;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
-use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
-use crate::lib::third_party::abseil_cpp::absl::random::distributions::{
-    Bernoulli_BitGenRef_ref, Uniform_i32_BitGenRef_ref, Uniform_usize_BitGenRef_ref,
+use crate::lib::iterator::{
+    Assign, __wrap_iter, back_insert_iterator, back_inserter, eq_wrap_iter_wrap_iter, sub_wrap_iter,
 };
-use crate::test_::unittests::copies::lib::__algorithm::copy::{copy_const_i8_ptr_dcd2, copy_const_u8_ptr_8c4c};
-use crate::test_::unittests::copies::lib::__algorithm::search::{search_295e, search_554e, search_c547, search_d87c};
-use crate::test_::unittests::copies::lib::__optional::comparison::op_eq_usize_usize_0_optional_usize_ref;
-use crate::test_::unittests::copies::lib::__vector::comparison::op_eq_u8_allocator_u8;
+use crate::lib::memory::allocator;
+use crate::lib::optional::{
+    AssignFrom, NULLOPT, OptionalMoveAssignBaseFalse, OptionalStringDictionaryEntry, __optional_destruct_base,
+    __optional_move_base, __optional_storage_base, optional, optional_2,
+};
+use crate::lib::split_buffer::__split_buffer;
+use crate::lib::string::basic_string;
+use crate::lib::type_traits::Invoke;
+use crate::lib::vector::{
+    Insert_2, VectorConstructTransaction, VectorElementOfImplCorpusTypeAllocator, VectorI32Allocator,
+    VectorI32VectorDictionaryEntryAllocator, VectorI8Allocator, VectorStringDictionaryEntryAllocator,
+    VectorU16Allocator, VectorU16VectorDictionaryEntryAllocator, VectorU32Allocator,
+    VectorU8VectorDictionaryEntryAllocator, VectorWasmType, vector,
+};
+use crate::src::base::small_vector::{Begin, End};
+use crate::src::zone::zone_compact_set::Eq;
+use crate::test_::unittests::copies::lib::optional::eq_usize;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
-    FlatHashSetPolicy, FlatHashSetPolicy_DictionaryEntry_string, flat_hash_set_1d07, flat_hash_set_a819,
-    flat_hash_set_c918, flat_hash_set_d0ad, flat_hash_set_u16_Hash_u16_5a9f, flat_hash_set_u32_Hash_u32_99f8,
-    flat_hash_set_u8_Hash_u8_e5c9,
+    FlatHashSetPolicy, FlatHashSetU16Allocator, FlatHashSetU32Allocator, FlatHashSetU8Allocator, flat_hash_set,
 };
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{Call, HashElement, HashKey};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_raw_hash_set_60269, raw_hash_set_939e, raw_hash_set_9456, raw_hash_set_ea0c,
+    EqualTo, FindOrPrepareInsertSmall_2, Value, raw_hash_set,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashStateBase_MixingHashState, MixingHashState};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Combine, Hash, HashStateBase, MixingHashState};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DictionaryEntry<ContainerT> {
     /// Index to insert this entry.
-    pub position_hint: __Cr_optional_15d95<usize>,
+    pub position_hint: optional<usize>,
     /// Entry content.
     pub value: ContainerT,
 }
 
-impl rt::Destroy for DictionaryEntry<basic_string<i8>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut DictionaryEntry<basic_string<i8>>) {
-        DictionaryEntry::<basic_string<i8>>::internal_dtor_a576f(this)
+impl<ContainerT: Copy> DictionaryEntry<ContainerT> {
+    #[inline]
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self)
+    where
+        ContainerT: ConstructCopy<*const ContainerT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        (*this).position_hint = (*p1).position_hint;
+        <ContainerT as ConstructCopy<*const ContainerT, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(
+            &raw mut (*this).value,
+            &raw const (*p1).value,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self
+    where
+        ContainerT: AssignMove<*const ContainerT, (), ()>,
+    {
+        (*this).position_hint = (*p1).position_hint;
+        <ContainerT as AssignMove<*const ContainerT, (), ()>>::assign_move(
+            &raw mut (*this).value,
+            &raw const (*p1).value,
+        );
+        this
+    }
+
+    #[inline]
+    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self
+    where
+        ContainerT: AssignMove<*mut ContainerT, (), ()>,
+    {
+        (*this).position_hint = (*p1).position_hint;
+        <ContainerT as AssignMove<*mut ContainerT, (), ()>>::assign_move(&raw mut (*this).value, &raw mut (*p1).value);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        ContainerT: Destroy<(), (), (), 0, 0, 0>,
+    {
+        <ContainerT as Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).value);
     }
 }
 
 impl DictionaryEntry<basic_string<i8>> {
     #[inline]
-    pub unsafe fn internal_ctor_DictionaryEntry_string_ref_ae5bf(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
         (*this).position_hint = (*p1).position_hint;
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).value, &raw const (*p1).value);
+        <basic_string<i8>>::construct_move(&raw mut (*this).value, &raw mut (*p1).value);
     }
-
-    #[inline]
-    pub unsafe fn internal_ctor_DictionaryEntry_string_ref_722f1(this: *mut Self, p1: *mut Self) {
-        (*this).position_hint = (*p1).position_hint;
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).value, &raw mut (*p1).value);
-    }
-
-    #[inline]
-    pub unsafe fn internal_op_assign_DictionaryEntry_string_ref_61846(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).position_hint = (*p1).position_hint;
-        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).value, &raw const (*p1).value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn internal_op_assign_DictionaryEntry_string_ref_ce695(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).position_hint = (*p1).position_hint;
-        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).value, &raw mut (*p1).value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_a576f(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).value); }
 }
 
-impl rt::Destroy for DictionaryEntry<vector_i32> {
+impl<T: Copy> DictionaryEntry<vector<T, allocator<T>>> {
+    #[inline]
+    pub unsafe fn new_move(p1: *mut Self) -> Self {
+        Self { position_hint: (*p1).position_hint, value: vector::<T, allocator<T>>::new_move(&raw mut (*p1).value) }
+    }
+}
+
+impl DictionaryEntry<VectorWasmType> {
+    #[inline]
+    pub unsafe fn assign_u8(this: *mut Self, p1: *const Self) -> *mut Self {
+        (*this).position_hint = (*p1).position_hint;
+        VectorWasmType::assign_x_vector_3(&raw mut (*this).value, &raw const (*p1).value);
+        this
+    }
+}
+
+impl<ContainerT: Copy> ConstructCopy<*const DictionaryEntry<ContainerT>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for DictionaryEntry<ContainerT>
+where
+    ContainerT: ConstructCopy<*const ContainerT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut DictionaryEntry<vector_i32>) {
-        DictionaryEntry::<vector_i32>::internal_dtor_bced5(this)
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        DictionaryEntry::<ContainerT>::construct_copy(this, p1)
     }
 }
 
-impl<T: Copy> DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>> {
-    #[inline]
-    pub unsafe fn new(p1: *mut Self) -> Self {
-        Self {
-            position_hint: (*p1).position_hint,
-            value: __Cr_vector_a38e9::<T, allocator<T>>::__Cr_new_T_8c437(&raw mut (*p1).value),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self)
-    where
-        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-    {
-        (*this).position_hint = (*p1).position_hint;
-        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_ctor_T_b7b0f(&raw mut (*this).value, &raw const (*p1).value);
-    }
-
-    #[inline]
-    pub unsafe fn internal_op_assign_T_fefcd(this: *mut Self, p1: *const Self) -> *mut Self
-    where
-        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-    {
-        (*this).position_hint = (*p1).position_hint;
-        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_op_assign_T_d372b(&raw mut (*this).value, &raw const (*p1).value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn internal_op_assign_T_03acb(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).position_hint = (*p1).position_hint;
-        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_op_assign_T_3184f(&raw mut (*this).value, &raw mut (*p1).value);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_bced5(this: *mut Self) {
-        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_dtor_6810b(&raw mut (*this).value);
-    }
-}
-
-impl rt::Destroy for DictionaryEntry<vector_JsType> {
+impl ConstructCopy<*mut DictionaryEntry<basic_string<i8>>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for DictionaryEntry<basic_string<i8>>
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut DictionaryEntry<vector_JsType>) {
-        DictionaryEntry::<vector_JsType>::internal_dtor_bced5(this)
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
+        DictionaryEntry::<basic_string<i8>>::construct_move(this, p1)
     }
 }
 
-impl DictionaryEntry<vector_JsType> {
-    #[inline]
-    pub unsafe fn ctor_DictionaryEntry_vector_u8_ref(this: *mut Self, p1: *const Self) {
-        (*this).position_hint = (*p1).position_hint;
-        vector_JsType::__Cr_ctor_T_02379(&raw mut (*this).value, &raw const (*p1).value);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign_DictionaryEntry_vector_u8_ref(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).position_hint = (*p1).position_hint;
-        vector_JsType::__Cr_op_assign_T_13919(&raw mut (*this).value, &raw const (*p1).value);
-        this
-    }
-}
-
-impl rt::Destroy for DictionaryEntry<vector_u16> {
+impl AssignMove<*const DictionaryEntry<basic_string<i8>>, (), ()> for DictionaryEntry<basic_string<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DictionaryEntry<vector_u16>) {
-        DictionaryEntry::<vector_u16>::internal_dtor_bced5(this)
+    unsafe fn assign_move(this: *mut Self, p1: *const Self) -> *mut Self {
+        DictionaryEntry::<basic_string<i8>>::assign(this, p1)
     }
 }
 
-pub unsafe fn SwapByteOrder_u32(x: u32) -> u32 { x.swap_bytes() }
+impl AssignMove<*const DictionaryEntry<VectorI32Allocator>, (), ()> for DictionaryEntry<VectorI32Allocator> {
+    #[inline(always)]
+    unsafe fn assign_move(this: *mut Self, p1: *const Self) -> *mut Self {
+        DictionaryEntry::<VectorI32Allocator>::assign(this, p1)
+    }
+}
 
-pub unsafe fn SwapByteOrder_usize(x: usize) -> usize { x.swap_bytes() }
+impl AssignMove<*const DictionaryEntry<VectorU16Allocator>, (), ()> for DictionaryEntry<VectorU16Allocator> {
+    #[inline(always)]
+    unsafe fn assign_move(this: *mut Self, p1: *const Self) -> *mut Self {
+        DictionaryEntry::<VectorU16Allocator>::assign(this, p1)
+    }
+}
 
-pub unsafe fn op_eq_string(
+impl<ContainerT: Copy> AssignMove<*mut DictionaryEntry<ContainerT>, (), ()> for DictionaryEntry<ContainerT>
+where
+    ContainerT: AssignMove<*mut ContainerT, (), ()>,
+{
+    #[inline(always)]
+    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
+        DictionaryEntry::<ContainerT>::assign_move(this, p1)
+    }
+}
+
+impl<ContainerT: Copy> Destroy<(), (), (), 0, 0, 0> for DictionaryEntry<ContainerT>
+where
+    ContainerT: Destroy<(), (), (), 0, 0, 0>,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { DictionaryEntry::<ContainerT>::destroy(this) }
+}
+
+impl<T: Copy> New<*mut DictionaryEntry<vector<T, allocator<T>>>, false, (), (), (), false>
+    for DictionaryEntry<vector<T, allocator<T>>>
+{
+    #[inline(always)]
+    unsafe fn new(p1: *mut Self) -> Self { DictionaryEntry::<vector<T, allocator<T>>>::new_move(p1) }
+}
+
+impl AssignMove<*const DictionaryEntry<VectorWasmType>, (), ()> for DictionaryEntry<VectorWasmType> {
+    #[inline(always)]
+    unsafe fn assign_move(this: *mut Self, p1: *const Self) -> *mut Self {
+        DictionaryEntry::<VectorWasmType>::assign_u8(this, p1)
+    }
+}
+
+impl<ContainerT: Copy> rt::Destroy for DictionaryEntry<ContainerT>
+where
+    ContainerT: Destroy<(), (), (), 0, 0, 0>,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut DictionaryEntry<ContainerT>) { DictionaryEntry::<ContainerT>::destroy(this) }
+}
+
+pub trait SwapByteOrder: Sized {
+    unsafe fn swap_byte_order(x: Self) -> Self;
+}
+
+pub unsafe fn swap_byte_order_u32(x: u32) -> u32 { x.swap_bytes() }
+
+pub unsafe fn swap_byte_order_usize(x: usize) -> usize { x.swap_bytes() }
+
+impl SwapByteOrder for u32 {
+    #[inline(always)]
+    unsafe fn swap_byte_order(x: Self) -> Self { swap_byte_order_u32(x) }
+}
+
+impl SwapByteOrder for usize {
+    #[inline(always)]
+    unsafe fn swap_byte_order(x: Self) -> Self { swap_byte_order_usize(x) }
+}
+
+pub unsafe fn eq_string(
     lhs: *const DictionaryEntry<basic_string<i8>>,
     rhs: *const DictionaryEntry<basic_string<i8>>,
 ) -> bool {
-    op_eq_usize_usize_0_optional_usize_ref(&raw const (*lhs).position_hint, &raw const (*rhs).position_hint)
-        && op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const (*lhs).value, &raw const (*rhs).value)
+    eq_usize(&raw const (*lhs).position_hint, &raw const (*rhs).position_hint)
+        && string::eq(&raw const (*lhs).value, &raw const (*rhs).value)
 }
 
-pub unsafe fn op_eq<T: Copy>(
-    lhs: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-    rhs: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+pub unsafe fn eq<T: Copy>(
+    lhs: *const DictionaryEntry<vector<T, allocator<T>>>,
+    rhs: *const DictionaryEntry<vector<T, allocator<T>>>,
 ) -> bool {
-    op_eq_usize_usize_0_optional_usize_ref(&raw const (*lhs).position_hint, &raw const (*rhs).position_hint)
-        && crate::lib::__vector::comparison::op_eq::<T>(&raw const (*lhs).value, &raw const (*rhs).value)
+    eq_usize(&raw const (*lhs).position_hint, &raw const (*rhs).position_hint)
+        && crate::lib::vector::eq::<T>(&raw const (*lhs).value, &raw const (*rhs).value)
 }
 
-pub unsafe fn op_eq_vector_u8(
-    lhs: *const DictionaryEntry<vector_JsType>,
-    rhs: *const DictionaryEntry<vector_JsType>,
-) -> bool {
-    op_eq_usize_usize_0_optional_usize_ref(&raw const (*lhs).position_hint, &raw const (*rhs).position_hint)
-        && op_eq_u8_allocator_u8(&raw const (*lhs).value, &raw const (*rhs).value)
+pub unsafe fn eq_u8(lhs: *const DictionaryEntry<VectorWasmType>, rhs: *const DictionaryEntry<VectorWasmType>) -> bool {
+    eq_usize(&raw const (*lhs).position_hint, &raw const (*rhs).position_hint)
+        && crate::test_::unittests::copies::lib::vector::eq(&raw const (*lhs).value, &raw const (*rhs).value)
 }
 
-pub unsafe fn AbslHashValue_MixingHashState_string(
+impl Eq<basic_string<i8>> for *const DictionaryEntry<basic_string<i8>> {
+    #[inline(always)]
+    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_string(lhs, rhs) }
+}
+
+impl<T: Copy> Eq<vector<T, allocator<T>>> for *const DictionaryEntry<vector<T, allocator<T>>> {
+    #[inline(always)]
+    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq::<T>(lhs, rhs) }
+}
+
+pub unsafe fn absl_hash_value<ContainerT: Copy>(
     h: MixingHashState,
-    m: *const DictionaryEntry<basic_string<i8>>,
-) -> MixingHashState {
-    HashStateBase_MixingHashState::combine_optional_usize_string(h, (*m).position_hint, &raw const (*m).value)
+    m: *const DictionaryEntry<ContainerT>,
+) -> MixingHashState
+where
+    HashStateBase: Combine<ContainerT>,
+{
+    HashStateBase::combine_with_value_usize_optional::<ContainerT>(h, (*m).position_hint, &raw const (*m).value)
 }
 
-pub unsafe fn AbslHashValue<T: Copy>(
-    h: MixingHashState,
-    m: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-) -> MixingHashState {
-    HashStateBase_MixingHashState::combine_optional_usize_ref::<T>(h, (*m).position_hint, &raw const (*m).value)
-}
-
-pub unsafe fn AbslHashValue_MixingHashState_vector_u8(
-    h: MixingHashState,
-    m: *const DictionaryEntry<vector_JsType>,
-) -> MixingHashState {
-    HashStateBase_MixingHashState::combine_optional_usize_vector_u8(h, (*m).position_hint, &raw const (*m).value)
+pub unsafe fn absl_hash_value_u8(h: MixingHashState, m: *const DictionaryEntry<VectorWasmType>) -> MixingHashState {
+    HashStateBase::combine_with_value_usize_optional_u8(h, (*m).position_hint, &raw const (*m).value)
 }
 
 #[inline]
-pub unsafe fn ChooseOffset(size: usize, mut prng: BitGenRef) -> usize {
-    Uniform_usize_BitGenRef_ref(&raw mut prng, 0, size)
+pub unsafe fn choose_offset(size: usize, mut prng: BitGenRef) -> usize {
+    uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(&raw mut prng, 0, size)
 }
 
 #[inline]
-pub unsafe fn RandomBool(mut prng: BitGenRef) -> bool { Bernoulli_BitGenRef_ref(&raw mut prng, 0.5) }
+pub unsafe fn random_bool(mut prng: BitGenRef) -> bool { bernoulli(&raw mut prng, 0.5) }
 
 /// A fixed-sized table to store integer comparison arguments.
 /// Note that this is lossy as we randomly hash elements into a fixed
@@ -244,100 +294,105 @@ pub unsafe fn RandomBool(mut prng: BitGenRef) -> bool { Bernoulli_BitGenRef_ref(
 pub struct TableOfRecentCompares<T, const N: usize> {
     /// We compute the next index based on the previous one, so
     /// we need to store it here.
-    pub insert_index_: usize,
-    pub compact_: bool,
-    pub table_: __Cr_array_b7f31<TableOfRecentCompares_CompareEntry<T>, N>,
+    pub insert_index: usize,
+    pub compact: bool,
+    pub table: array<CompareEntry<T>, N>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CompareEntry<T> {
+    pub lhs: T,
+    pub rhs: T,
 }
 
 impl TableOfRecentCompares<u8, 4096> {
     /// Use mask to calculate modulo, avoid % overflow.
-    pub const internal_kTableSize_8ba0f: usize = 4096 / size_of::<u8>();
+    pub const TABLE_SIZE: usize = 4096 / size_of::<u8>();
 
     /// Returns values from the table that were compared to `val`.
     /// `min` and `max` are the range limit for returned values.
     #[inline]
-    pub unsafe fn GetMatchingIntegerDictionaryEntries_i8(
-        ret: *mut vector_i8,
+    pub unsafe fn get_matching_integer_dictionary_entries_i8(
+        ret: *mut VectorI8Allocator,
         this: *const Self,
         val: i8,
         min: i8,
         max: i8,
     ) {
-        let mut dictionary_set = flat_hash_set_u8_Hash_u8_e5c9::absl_new_5aaa5();
-        let _dictionary_set = rt::guard(&raw mut dictionary_set);
+        rt::scoped!(FlatHashSetU8Allocator, dictionary_set = FlatHashSetU8Allocator::new());
         // Some simple optimization.
         if min == i8::MIN && max == i8::MAX {
             let mut i: usize = 0;
-            while i < Self::GetSize::<{ Self::internal_kTableSize_8ba0f }>(this) {
-                let mut dict_entry = Self::GetMatchingIntegerDictionaryEntry_i8(this, val, i);
-                if dict_entry.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                    container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u8>>::insert_i8_0(
+            while i < Self::get_size::<{ Self::TABLE_SIZE }>(this) {
+                let mut dict_entry = Self::get_matching_integer_dictionary_entry_i8(this, val, i);
+                if dict_entry.base.base.base.base.base.has_value() {
+                    raw_hash_set::<FlatHashSetPolicy<u8>>::insert::<i8>(
                         &raw mut dictionary_set.base,
-                        __Cr_optional_15d95::<i8>::__Cr_op_deref_67575(&raw mut dict_entry),
+                        optional::<i8>::deref_mut(&raw mut dict_entry),
                     );
                 }
                 i += 1;
             }
         } else {
             let mut i: usize = 0;
-            while i < Self::GetSize::<{ Self::internal_kTableSize_8ba0f }>(this) {
-                let mut dict_entry = Self::GetMatchingIntegerDictionaryEntry_i8_i8(this, val, i, min, max);
-                if dict_entry.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                    container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u8>>::insert_i8_0(
+            while i < Self::get_size::<{ Self::TABLE_SIZE }>(this) {
+                let mut dict_entry = Self::get_matching_integer_dictionary_entry_with_min_i8(this, val, i, min, max);
+                if dict_entry.base.base.base.base.base.has_value() {
+                    raw_hash_set::<FlatHashSetPolicy<u8>>::insert::<i8>(
                         &raw mut dictionary_set.base,
-                        __Cr_optional_15d95::<i8>::__Cr_op_deref_67575(&raw mut dict_entry),
+                        optional::<i8>::deref_mut(&raw mut dict_entry),
                     );
                 }
                 i += 1;
             }
         }
-        vector_i8::__Cr_ctor_iterator_0_iterator_iterator_211_d971c(
+        VectorI8Allocator::construct_with_first_first_raw_hash_set_iterator_i8(
             ret,
-            container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u8>>::begin::<u8>(&raw mut dictionary_set.base),
-            container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u8>>::end::<u8>(&raw mut dictionary_set.base),
+            raw_hash_set::<FlatHashSetPolicy<u8>>::begin::<u8>(&raw mut dictionary_set.base),
+            raw_hash_set::<FlatHashSetPolicy<u8>>::end::<u8>(&raw mut dictionary_set.base),
         );
     }
 
     #[inline]
-    pub unsafe fn GetMatchingIntegerDictionaryEntries_u8(
-        ret: *mut vector_JsType,
+    pub unsafe fn get_matching_integer_dictionary_entries_u8(
+        ret: *mut VectorWasmType,
         this: *const Self,
         val: u8,
         min: u8,
         max: u8,
     ) {
-        let mut dictionary_set = flat_hash_set_u8_Hash_u8_e5c9::absl_new_5aaa5();
-        let _dictionary_set = rt::guard(&raw mut dictionary_set);
+        rt::scoped!(FlatHashSetU8Allocator, dictionary_set = FlatHashSetU8Allocator::new());
         // Some simple optimization.
         if min == u8::MIN && max == u8::MAX {
             let mut i: usize = 0;
-            while i < Self::GetSize::<{ Self::internal_kTableSize_8ba0f }>(this) {
-                let mut dict_entry = Self::GetMatchingIntegerDictionaryEntry_u8(this, val, i);
-                if dict_entry.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                    container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u8>>::insert(
+            while i < Self::get_size::<{ Self::TABLE_SIZE }>(this) {
+                let mut dict_entry = Self::get_matching_integer_dictionary_entry_u8(this, val, i);
+                if dict_entry.base.base.base.base.base.has_value() {
+                    raw_hash_set::<FlatHashSetPolicy<u8>>::insert_2(
                         &raw mut dictionary_set.base,
-                        *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut dict_entry),
+                        *optional::<u8>::deref_mut(&raw mut dict_entry),
                     );
                 }
                 i += 1;
             }
         } else {
             let mut i: usize = 0;
-            while i < Self::GetSize::<{ Self::internal_kTableSize_8ba0f }>(this) {
-                let mut dict_entry = Self::GetMatchingIntegerDictionaryEntry_u8_u8(this, val, i, min, max);
-                if dict_entry.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                    container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u8>>::insert(
+            while i < Self::get_size::<{ Self::TABLE_SIZE }>(this) {
+                let mut dict_entry = Self::get_matching_integer_dictionary_entry_with_min_u8(this, val, i, min, max);
+                if dict_entry.base.base.base.base.base.has_value() {
+                    raw_hash_set::<FlatHashSetPolicy<u8>>::insert_2(
                         &raw mut dictionary_set.base,
-                        *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut dict_entry),
+                        *optional::<u8>::deref_mut(&raw mut dict_entry),
                     );
                 }
                 i += 1;
             }
         }
-        vector_JsType::__Cr_ctor_iterator_0_iterator_iterator_211_c3676(
+        VectorWasmType::construct_with_first_first_raw_hash_set_iterator_u8(
             ret,
-            container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u8>>::begin::<u8>(&raw mut dictionary_set.base),
-            container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u8>>::end::<u8>(&raw mut dictionary_set.base),
+            raw_hash_set::<FlatHashSetPolicy<u8>>::begin::<u8>(&raw mut dictionary_set.base),
+            raw_hash_set::<FlatHashSetPolicy<u8>>::end::<u8>(&raw mut dictionary_set.base),
         );
     }
 
@@ -345,125 +400,95 @@ impl TableOfRecentCompares<u8, 4096> {
     ///    val = 5, for comparison pair [5, 10], returns 10.
     ///    if no match, returns std::nullopt.
     #[inline]
-    pub unsafe fn GetMatchingIntegerDictionaryEntry_i8(
-        this: *const Self,
-        val: i8,
-        idx: usize,
-    ) -> __Cr_optional_15d95<i8> {
-        let mut result = __Cr_optional_15d95::<i8>::__Cr_new_nullopt_t_06fbd(nullopt);
-        if (*array_CompareEntry_4096::op_index_const(&raw const (*this).table_, idx)).lhs as i8 == val {
-            result = __Cr_optional_15d95::<i8>::__Cr_new_T_389_124fd(
-                (*array_CompareEntry_4096::op_index_const(&raw const (*this).table_, idx)).rhs as i8,
-            );
-        } else if (*array_CompareEntry_4096::op_index_const(&raw const (*this).table_, idx)).rhs as i8 == val {
-            result = __Cr_optional_15d95::<i8>::__Cr_new_T_389_124fd(
-                (*array_CompareEntry_4096::op_index_const(&raw const (*this).table_, idx)).lhs as i8,
-            );
+    pub unsafe fn get_matching_integer_dictionary_entry_i8(this: *const Self, val: i8, idx: usize) -> optional<i8> {
+        let mut result = optional::<i8>::from_nullopt_t_nullopt_t(NULLOPT);
+        if (*ArrayCompareEntry4096::index_const(&raw const (*this).table, idx)).lhs as i8 == val {
+            result =
+                optional::<i8>::from_v((*ArrayCompareEntry4096::index_const(&raw const (*this).table, idx)).rhs as i8);
+        } else if (*ArrayCompareEntry4096::index_const(&raw const (*this).table, idx)).rhs as i8 == val {
+            result =
+                optional::<i8>::from_v((*ArrayCompareEntry4096::index_const(&raw const (*this).table, idx)).lhs as i8);
         }
         result
     }
 
     #[inline]
-    pub unsafe fn GetMatchingIntegerDictionaryEntry_u8(
-        this: *const Self,
-        val: u8,
-        idx: usize,
-    ) -> __Cr_optional_15d95<u8> {
-        let mut result = __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt);
-        if (*array_CompareEntry_4096::op_index_const(&raw const (*this).table_, idx)).lhs == val {
-            result = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(
-                (*array_CompareEntry_4096::op_index_const(&raw const (*this).table_, idx)).rhs,
-            );
-        } else if (*array_CompareEntry_4096::op_index_const(&raw const (*this).table_, idx)).rhs == val {
-            result = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(
-                (*array_CompareEntry_4096::op_index_const(&raw const (*this).table_, idx)).lhs,
-            );
+    pub unsafe fn get_matching_integer_dictionary_entry_u8(this: *const Self, val: u8, idx: usize) -> optional<u8> {
+        let mut result = optional::<u8>::from_nullopt_t_nullopt_t(NULLOPT);
+        if (*ArrayCompareEntry4096::index_const(&raw const (*this).table, idx)).lhs == val {
+            result = optional::<u8>::from_v((*ArrayCompareEntry4096::index_const(&raw const (*this).table, idx)).rhs);
+        } else if (*ArrayCompareEntry4096::index_const(&raw const (*this).table, idx)).rhs == val {
+            result = optional::<u8>::from_v((*ArrayCompareEntry4096::index_const(&raw const (*this).table, idx)).lhs);
         }
         result
     }
 
     /// Returns the matched other-side in [min, max] or std::nullopt.
     #[inline]
-    pub unsafe fn GetMatchingIntegerDictionaryEntry_i8_i8(
+    pub unsafe fn get_matching_integer_dictionary_entry_with_min_i8(
         this: *const Self,
         val: i8,
         idx: usize,
         min: i8,
         max: i8,
-    ) -> __Cr_optional_15d95<i8> {
-        let mut result = Self::GetMatchingIntegerDictionaryEntry_i8(this, val, idx);
-        if result.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            if *__Cr_optional_15d95::<i8>::__Cr_op_deref_67575(&raw mut result) < min
-                || *__Cr_optional_15d95::<i8>::__Cr_op_deref_67575(&raw mut result) > max
-            {
-                __Cr_optional_15d95::<i8>::op_assign_nullopt_t(&raw mut result, nullopt);
+    ) -> optional<i8> {
+        let mut result = Self::get_matching_integer_dictionary_entry_i8(this, val, idx);
+        if result.base.base.base.base.base.has_value() {
+            if *optional::<i8>::deref_mut(&raw mut result) < min || *optional::<i8>::deref_mut(&raw mut result) > max {
+                optional::<i8>::assign(&raw mut result, NULLOPT);
             }
         }
         result
     }
 
     #[inline]
-    pub unsafe fn GetMatchingIntegerDictionaryEntry_u8_u8(
+    pub unsafe fn get_matching_integer_dictionary_entry_with_min_u8(
         this: *const Self,
         val: u8,
         idx: usize,
         min: u8,
         max: u8,
-    ) -> __Cr_optional_15d95<u8> {
-        let mut result = Self::GetMatchingIntegerDictionaryEntry_u8(this, val, idx);
-        if result.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            if *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut result) < min
-                || *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut result) > max
-            {
-                __Cr_optional_15d95::<u8>::op_assign_nullopt_t(&raw mut result, nullopt);
+    ) -> optional<u8> {
+        let mut result = Self::get_matching_integer_dictionary_entry_u8(this, val, idx);
+        if result.base.base.base.base.base.has_value() {
+            if *optional::<u8>::deref_mut(&raw mut result) < min || *optional::<u8>::deref_mut(&raw mut result) > max {
+                optional::<u8>::assign(&raw mut result, NULLOPT);
             }
         }
         result
     }
 
     #[inline]
-    pub unsafe fn GetRandomSide_i8(
-        this: *const Self,
-        prng: BitGenRef,
-        idx: usize,
-        min: i8,
-        max: i8,
-    ) -> __Cr_optional_15d95<i8> {
-        let mut result = __Cr_optional_15d95::<i8>::__Cr_new_nullopt_t_06fbd(nullopt);
-        let entry = array_CompareEntry_4096::op_index_const(&raw const (*this).table_, idx);
-        if RandomBool(prng) {
+    pub unsafe fn get_random_side_i8(this: *const Self, prng: BitGenRef, idx: usize, min: i8, max: i8) -> optional<i8> {
+        let mut result = optional::<i8>::from_nullopt_t_nullopt_t(NULLOPT);
+        let entry = ArrayCompareEntry4096::index_const(&raw const (*this).table, idx);
+        if random_bool(prng) {
             let val = (*entry).lhs as i8;
             if min <= val && val <= max {
-                result = __Cr_optional_15d95::<i8>::__Cr_new_T_389_124fd(val);
+                result = optional::<i8>::from_v_ref(val);
             }
         } else {
             let val = (*entry).rhs as i8;
             if min <= val && val <= max {
-                result = __Cr_optional_15d95::<i8>::__Cr_new_T_389_124fd(val);
+                result = optional::<i8>::from_v_ref(val);
             }
         }
         result
     }
 
     #[inline]
-    pub unsafe fn GetRandomSide_u8(
-        this: *const Self,
-        prng: BitGenRef,
-        idx: usize,
-        min: u8,
-        max: u8,
-    ) -> __Cr_optional_15d95<u8> {
-        let mut result = __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt);
-        let entry = array_CompareEntry_4096::op_index_const(&raw const (*this).table_, idx);
-        if RandomBool(prng) {
+    pub unsafe fn get_random_side_u8(this: *const Self, prng: BitGenRef, idx: usize, min: u8, max: u8) -> optional<u8> {
+        let mut result = optional::<u8>::from_nullopt_t_nullopt_t(NULLOPT);
+        let entry = ArrayCompareEntry4096::index_const(&raw const (*this).table, idx);
+        if random_bool(prng) {
             let val = (*entry).lhs;
             if min <= val && val <= max {
-                result = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(val);
+                result = optional::<u8>::from_v_ref(val);
             }
         } else {
             let val = (*entry).rhs;
             if min <= val && val <= max {
-                result = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(val);
+                result = optional::<u8>::from_v_ref(val);
             }
         }
         result
@@ -471,213 +496,197 @@ impl TableOfRecentCompares<u8, 4096> {
 }
 
 impl TableOfRecentCompares<u32, 1024> {
-    pub const internal_kTableSize_c776e: usize = 4096 / size_of::<u32>();
+    pub const TABLE_SIZE: usize = 4096 / size_of::<u32>();
 
     #[inline]
-    pub unsafe fn GetMatchingIntegerDictionaryEntries_i32(
-        ret: *mut vector_i32,
+    pub unsafe fn get_matching_integer_dictionary_entries_i32(
+        ret: *mut VectorI32Allocator,
         this: *const Self,
         val: i32,
         min: i32,
         max: i32,
     ) {
-        let mut dictionary_set = flat_hash_set_u32_Hash_u32_99f8::absl_new_5aaa5();
-        let _dictionary_set = rt::guard(&raw mut dictionary_set);
+        rt::scoped!(FlatHashSetU32Allocator, dictionary_set = FlatHashSetU32Allocator::new());
         // Some simple optimization.
         if min == i32::MIN && max == i32::MAX {
             let mut i: usize = 0;
-            while i < Self::GetSize::<{ Self::internal_kTableSize_c776e }>(this) {
-                let mut dict_entry = Self::GetMatchingIntegerDictionaryEntry_i32(this, val, i);
-                if dict_entry.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                    container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u32>>::insert_i32_0(
+            while i < Self::get_size::<{ Self::TABLE_SIZE }>(this) {
+                let mut dict_entry = Self::get_matching_integer_dictionary_entry_i32(this, val, i);
+                if dict_entry.base.base.base.base.base.has_value() {
+                    raw_hash_set::<FlatHashSetPolicy<u32>>::insert::<i32>(
                         &raw mut dictionary_set.base,
-                        __Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut dict_entry),
+                        optional::<i32>::deref_mut(&raw mut dict_entry),
                     );
                 }
                 i += 1;
             }
         } else {
             let mut i: usize = 0;
-            while i < Self::GetSize::<{ Self::internal_kTableSize_c776e }>(this) {
-                let mut dict_entry = Self::GetMatchingIntegerDictionaryEntry_i32_i32(this, val, i, min, max);
-                if dict_entry.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                    container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u32>>::insert_i32_0(
+            while i < Self::get_size::<{ Self::TABLE_SIZE }>(this) {
+                let mut dict_entry = Self::get_matching_integer_dictionary_entry_with_min_i32(this, val, i, min, max);
+                if dict_entry.base.base.base.base.base.has_value() {
+                    raw_hash_set::<FlatHashSetPolicy<u32>>::insert::<i32>(
                         &raw mut dictionary_set.base,
-                        __Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut dict_entry),
+                        optional::<i32>::deref_mut(&raw mut dict_entry),
                     );
                 }
                 i += 1;
             }
         }
-        vector_i32::__Cr_ctor_iterator_0_iterator_iterator_211_39a8f(
+        VectorI32Allocator::construct_with_first_first_raw_hash_set_iterator_i32(
             ret,
-            container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u32>>::begin::<u32>(&raw mut dictionary_set.base),
-            container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u32>>::end::<u32>(&raw mut dictionary_set.base),
+            raw_hash_set::<FlatHashSetPolicy<u32>>::begin::<u32>(&raw mut dictionary_set.base),
+            raw_hash_set::<FlatHashSetPolicy<u32>>::end::<u32>(&raw mut dictionary_set.base),
         );
     }
 
     #[inline]
-    pub unsafe fn GetMatchingIntegerDictionaryEntries_u32(
-        ret: *mut vector_BigO,
+    pub unsafe fn get_matching_integer_dictionary_entries_u32(
+        ret: *mut VectorU32Allocator,
         this: *const Self,
         val: u32,
         min: u32,
         max: u32,
     ) {
-        let mut dictionary_set = flat_hash_set_u32_Hash_u32_99f8::absl_new_5aaa5();
-        let _dictionary_set = rt::guard(&raw mut dictionary_set);
+        rt::scoped!(FlatHashSetU32Allocator, dictionary_set = FlatHashSetU32Allocator::new());
         // Some simple optimization.
         if min == u32::MIN && max == u32::MAX {
             let mut i: usize = 0;
-            while i < Self::GetSize::<{ Self::internal_kTableSize_c776e }>(this) {
-                let mut dict_entry = Self::GetMatchingIntegerDictionaryEntry_u32(this, val, i);
-                if dict_entry.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                    container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u32>>::insert_u32(
+            while i < Self::get_size::<{ Self::TABLE_SIZE }>(this) {
+                let mut dict_entry = Self::get_matching_integer_dictionary_entry_u32(this, val, i);
+                if dict_entry.base.base.base.base.base.has_value() {
+                    raw_hash_set::<FlatHashSetPolicy<u32>>::insert_2(
                         &raw mut dictionary_set.base,
-                        *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut dict_entry),
+                        *optional::<u32>::deref_mut(&raw mut dict_entry),
                     );
                 }
                 i += 1;
             }
         } else {
             let mut i: usize = 0;
-            while i < Self::GetSize::<{ Self::internal_kTableSize_c776e }>(this) {
-                let mut dict_entry = Self::GetMatchingIntegerDictionaryEntry_u32_u32(this, val, i, min, max);
-                if dict_entry.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                    container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u32>>::insert_u32(
+            while i < Self::get_size::<{ Self::TABLE_SIZE }>(this) {
+                let mut dict_entry = Self::get_matching_integer_dictionary_entry_with_min_u32(this, val, i, min, max);
+                if dict_entry.base.base.base.base.base.has_value() {
+                    raw_hash_set::<FlatHashSetPolicy<u32>>::insert_2(
                         &raw mut dictionary_set.base,
-                        *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut dict_entry),
+                        *optional::<u32>::deref_mut(&raw mut dict_entry),
                     );
                 }
                 i += 1;
             }
         }
-        vector_BigO::__Cr_ctor_iterator_iterator_211_4067b(
+        VectorU32Allocator::construct_with_first_first_raw_hash_set_iterator_raw_hash_set_iterator_2(
             ret,
-            container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u32>>::begin::<u32>(&raw mut dictionary_set.base),
-            container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u32>>::end::<u32>(&raw mut dictionary_set.base),
+            raw_hash_set::<FlatHashSetPolicy<u32>>::begin::<u32>(&raw mut dictionary_set.base),
+            raw_hash_set::<FlatHashSetPolicy<u32>>::end::<u32>(&raw mut dictionary_set.base),
         );
     }
 
     #[inline]
-    pub unsafe fn GetMatchingIntegerDictionaryEntry_i32(
-        this: *const Self,
-        val: i32,
-        idx: usize,
-    ) -> __Cr_optional_15d95<i32> {
-        let mut result = __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
-        if (*array_CompareEntry_1024::op_index_const(&raw const (*this).table_, idx)).lhs as i32 == val {
-            result = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
-                (*array_CompareEntry_1024::op_index_const(&raw const (*this).table_, idx)).rhs as i32,
+    pub unsafe fn get_matching_integer_dictionary_entry_i32(this: *const Self, val: i32, idx: usize) -> optional<i32> {
+        let mut result = optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
+        if (*ArrayCompareEntry1024::index_const(&raw const (*this).table, idx)).lhs as i32 == val {
+            result = optional::<i32>::from_v(
+                (*ArrayCompareEntry1024::index_const(&raw const (*this).table, idx)).rhs as i32,
             );
-        } else if (*array_CompareEntry_1024::op_index_const(&raw const (*this).table_, idx)).rhs as i32 == val {
-            result = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
-                (*array_CompareEntry_1024::op_index_const(&raw const (*this).table_, idx)).lhs as i32,
+        } else if (*ArrayCompareEntry1024::index_const(&raw const (*this).table, idx)).rhs as i32 == val {
+            result = optional::<i32>::from_v(
+                (*ArrayCompareEntry1024::index_const(&raw const (*this).table, idx)).lhs as i32,
             );
         }
         result
     }
 
     #[inline]
-    pub unsafe fn GetMatchingIntegerDictionaryEntry_u32(
-        this: *const Self,
-        val: u32,
-        idx: usize,
-    ) -> __Cr_optional_15d95<u32> {
-        let mut result = __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt);
-        if (*array_CompareEntry_1024::op_index_const(&raw const (*this).table_, idx)).lhs == val {
-            result = __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(
-                (*array_CompareEntry_1024::op_index_const(&raw const (*this).table_, idx)).rhs,
-            );
-        } else if (*array_CompareEntry_1024::op_index_const(&raw const (*this).table_, idx)).rhs == val {
-            result = __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(
-                (*array_CompareEntry_1024::op_index_const(&raw const (*this).table_, idx)).lhs,
-            );
+    pub unsafe fn get_matching_integer_dictionary_entry_u32(this: *const Self, val: u32, idx: usize) -> optional<u32> {
+        let mut result = optional::<u32>::from_nullopt_t_u32(NULLOPT);
+        if (*ArrayCompareEntry1024::index_const(&raw const (*this).table, idx)).lhs == val {
+            result = optional::<u32>::from_v((*ArrayCompareEntry1024::index_const(&raw const (*this).table, idx)).rhs);
+        } else if (*ArrayCompareEntry1024::index_const(&raw const (*this).table, idx)).rhs == val {
+            result = optional::<u32>::from_v((*ArrayCompareEntry1024::index_const(&raw const (*this).table, idx)).lhs);
         }
         result
     }
 
     #[inline]
-    pub unsafe fn GetMatchingIntegerDictionaryEntry_i32_i32(
+    pub unsafe fn get_matching_integer_dictionary_entry_with_min_i32(
         this: *const Self,
         val: i32,
         idx: usize,
         min: i32,
         max: i32,
-    ) -> __Cr_optional_15d95<i32> {
-        let mut result = Self::GetMatchingIntegerDictionaryEntry_i32(this, val, idx);
-        if result.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            if *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut result) < min
-                || *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut result) > max
+    ) -> optional<i32> {
+        let mut result = Self::get_matching_integer_dictionary_entry_i32(this, val, idx);
+        if result.base.base.base.base.base.has_value() {
+            if *optional::<i32>::deref_mut(&raw mut result) < min || *optional::<i32>::deref_mut(&raw mut result) > max
             {
-                __Cr_optional_15d95::<i32>::op_assign_nullopt_t(&raw mut result, nullopt);
+                optional::<i32>::assign(&raw mut result, NULLOPT);
             }
         }
         result
     }
 
     #[inline]
-    pub unsafe fn GetMatchingIntegerDictionaryEntry_u32_u32(
+    pub unsafe fn get_matching_integer_dictionary_entry_with_min_u32(
         this: *const Self,
         val: u32,
         idx: usize,
         min: u32,
         max: u32,
-    ) -> __Cr_optional_15d95<u32> {
-        let mut result = Self::GetMatchingIntegerDictionaryEntry_u32(this, val, idx);
-        if result.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            if *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut result) < min
-                || *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut result) > max
+    ) -> optional<u32> {
+        let mut result = Self::get_matching_integer_dictionary_entry_u32(this, val, idx);
+        if result.base.base.base.base.base.has_value() {
+            if *optional::<u32>::deref_mut(&raw mut result) < min || *optional::<u32>::deref_mut(&raw mut result) > max
             {
-                __Cr_optional_15d95::<u32>::op_assign_nullopt_t(&raw mut result, nullopt);
+                optional::<u32>::assign(&raw mut result, NULLOPT);
             }
         }
         result
     }
 
     #[inline]
-    pub unsafe fn GetRandomSide_i32(
+    pub unsafe fn get_random_side_i32(
         this: *const Self,
         prng: BitGenRef,
         idx: usize,
         min: i32,
         max: i32,
-    ) -> __Cr_optional_15d95<i32> {
-        let mut result = __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
-        let entry = array_CompareEntry_1024::op_index_const(&raw const (*this).table_, idx);
-        if RandomBool(prng) {
+    ) -> optional<i32> {
+        let mut result = optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
+        let entry = ArrayCompareEntry1024::index_const(&raw const (*this).table, idx);
+        if random_bool(prng) {
             let val = (*entry).lhs as i32;
             if min <= val && val <= max {
-                result = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(val);
+                result = optional::<i32>::from_v_ref(val);
             }
         } else {
             let val = (*entry).rhs as i32;
             if min <= val && val <= max {
-                result = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(val);
+                result = optional::<i32>::from_v_ref(val);
             }
         }
         result
     }
 
     #[inline]
-    pub unsafe fn GetRandomSide_u32(
+    pub unsafe fn get_random_side_u32(
         this: *const Self,
         prng: BitGenRef,
         idx: usize,
         min: u32,
         max: u32,
-    ) -> __Cr_optional_15d95<u32> {
-        let mut result = __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt);
-        let entry = array_CompareEntry_1024::op_index_const(&raw const (*this).table_, idx);
-        if RandomBool(prng) {
+    ) -> optional<u32> {
+        let mut result = optional::<u32>::from_nullopt_t_u32(NULLOPT);
+        let entry = ArrayCompareEntry1024::index_const(&raw const (*this).table, idx);
+        if random_bool(prng) {
             let val = (*entry).lhs;
             if min <= val && val <= max {
-                result = __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(val);
+                result = optional::<u32>::from_v_ref(val);
             }
         } else {
             let val = (*entry).rhs;
             if min <= val && val <= max {
-                result = __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(val);
+                result = optional::<u32>::from_v_ref(val);
             }
         }
         result
@@ -685,151 +694,321 @@ impl TableOfRecentCompares<u32, 1024> {
 }
 
 impl TableOfRecentCompares<usize, 512> {
-    pub const internal_kTableSize_5aa4d: usize = 4096 / size_of::<usize>();
+    pub const TABLE_SIZE: usize = 4096 / size_of::<usize>();
 }
 
 impl TableOfRecentCompares<u16, 2048> {
-    pub const internal_kTableSize_f06b0: usize = 4096 / size_of::<u16>();
+    pub const TABLE_SIZE: usize = 4096 / size_of::<u16>();
 
     #[inline]
-    pub unsafe fn GetMatchingIntegerDictionaryEntries_u16(
-        ret: *mut vector_u16,
+    pub unsafe fn get_matching_integer_dictionary_entries_u16(
+        ret: *mut VectorU16Allocator,
         this: *const Self,
         val: u16,
         min: u16,
         max: u16,
     ) {
-        let mut dictionary_set = flat_hash_set_u16_Hash_u16_5a9f::absl_new_5aaa5();
-        let _dictionary_set = rt::guard(&raw mut dictionary_set);
+        rt::scoped!(FlatHashSetU16Allocator, dictionary_set = FlatHashSetU16Allocator::new());
         // Some simple optimization.
         if min == u16::MIN && max == u16::MAX {
             let mut i: usize = 0;
-            while i < Self::GetSize::<{ Self::internal_kTableSize_f06b0 }>(this) {
-                let mut dict_entry = Self::GetMatchingIntegerDictionaryEntry_u16(this, val, i);
-                if dict_entry.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                    container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u16>>::insert_u16(
+            while i < Self::get_size::<{ Self::TABLE_SIZE }>(this) {
+                let mut dict_entry = Self::get_matching_integer_dictionary_entry_u16(this, val, i);
+                if dict_entry.base.base.base.base.base.has_value() {
+                    raw_hash_set::<FlatHashSetPolicy<u16>>::insert_2(
                         &raw mut dictionary_set.base,
-                        *__Cr_optional_15d95::<u16>::__Cr_op_deref_67575(&raw mut dict_entry),
+                        *optional::<u16>::deref_mut(&raw mut dict_entry),
                     );
                 }
                 i += 1;
             }
         } else {
             let mut i: usize = 0;
-            while i < Self::GetSize::<{ Self::internal_kTableSize_f06b0 }>(this) {
-                let mut dict_entry = Self::GetMatchingIntegerDictionaryEntry_u16_u16(this, val, i, min, max);
-                if dict_entry.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                    container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u16>>::insert_u16(
+            while i < Self::get_size::<{ Self::TABLE_SIZE }>(this) {
+                let mut dict_entry = Self::get_matching_integer_dictionary_entry_with_min_u16(this, val, i, min, max);
+                if dict_entry.base.base.base.base.base.has_value() {
+                    raw_hash_set::<FlatHashSetPolicy<u16>>::insert_2(
                         &raw mut dictionary_set.base,
-                        *__Cr_optional_15d95::<u16>::__Cr_op_deref_67575(&raw mut dict_entry),
+                        *optional::<u16>::deref_mut(&raw mut dict_entry),
                     );
                 }
                 i += 1;
             }
         }
-        vector_u16::__Cr_ctor_iterator_iterator_211_4067b(
+        VectorU16Allocator::construct_with_first_first_raw_hash_set_iterator_raw_hash_set_iterator_2(
             ret,
-            container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u16>>::begin::<u16>(&raw mut dictionary_set.base),
-            container_internal_raw_hash_set_60269::<FlatHashSetPolicy<u16>>::end::<u16>(&raw mut dictionary_set.base),
+            raw_hash_set::<FlatHashSetPolicy<u16>>::begin::<u16>(&raw mut dictionary_set.base),
+            raw_hash_set::<FlatHashSetPolicy<u16>>::end::<u16>(&raw mut dictionary_set.base),
         );
     }
 
     #[inline]
-    pub unsafe fn GetMatchingIntegerDictionaryEntry_u16(
-        this: *const Self,
-        val: u16,
-        idx: usize,
-    ) -> __Cr_optional_15d95<u16> {
-        let mut result = __Cr_optional_15d95::<u16>::__Cr_new_nullopt_t_10467(nullopt);
-        if (*array_CompareEntry_2048::op_index_const(&raw const (*this).table_, idx)).lhs == val {
-            result = __Cr_optional_15d95::<u16>::__Cr_new_T_389_124fd(
-                (*array_CompareEntry_2048::op_index_const(&raw const (*this).table_, idx)).rhs,
-            );
-        } else if (*array_CompareEntry_2048::op_index_const(&raw const (*this).table_, idx)).rhs == val {
-            result = __Cr_optional_15d95::<u16>::__Cr_new_T_389_124fd(
-                (*array_CompareEntry_2048::op_index_const(&raw const (*this).table_, idx)).lhs,
-            );
+    pub unsafe fn get_matching_integer_dictionary_entry_u16(this: *const Self, val: u16, idx: usize) -> optional<u16> {
+        let mut result = optional::<u16>::from_nullopt_t_u16(NULLOPT);
+        if (*ArrayCompareEntry2048::index_const(&raw const (*this).table, idx)).lhs == val {
+            result = optional::<u16>::from_v((*ArrayCompareEntry2048::index_const(&raw const (*this).table, idx)).rhs);
+        } else if (*ArrayCompareEntry2048::index_const(&raw const (*this).table, idx)).rhs == val {
+            result = optional::<u16>::from_v((*ArrayCompareEntry2048::index_const(&raw const (*this).table, idx)).lhs);
         }
         result
     }
 
     #[inline]
-    pub unsafe fn GetMatchingIntegerDictionaryEntry_u16_u16(
+    pub unsafe fn get_matching_integer_dictionary_entry_with_min_u16(
         this: *const Self,
         val: u16,
         idx: usize,
         min: u16,
         max: u16,
-    ) -> __Cr_optional_15d95<u16> {
-        let mut result = Self::GetMatchingIntegerDictionaryEntry_u16(this, val, idx);
-        if result.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            if *__Cr_optional_15d95::<u16>::__Cr_op_deref_67575(&raw mut result) < min
-                || *__Cr_optional_15d95::<u16>::__Cr_op_deref_67575(&raw mut result) > max
+    ) -> optional<u16> {
+        let mut result = Self::get_matching_integer_dictionary_entry_u16(this, val, idx);
+        if result.base.base.base.base.base.has_value() {
+            if *optional::<u16>::deref_mut(&raw mut result) < min || *optional::<u16>::deref_mut(&raw mut result) > max
             {
-                __Cr_optional_15d95::<u16>::op_assign_nullopt_t(&raw mut result, nullopt);
+                optional::<u16>::assign(&raw mut result, NULLOPT);
             }
         }
         result
     }
 
     #[inline]
-    pub unsafe fn GetRandomSide_u16(
+    pub unsafe fn get_random_side_u16(
         this: *const Self,
         prng: BitGenRef,
         idx: usize,
         min: u16,
         max: u16,
-    ) -> __Cr_optional_15d95<u16> {
-        let mut result = __Cr_optional_15d95::<u16>::__Cr_new_nullopt_t_10467(nullopt);
-        let entry = array_CompareEntry_2048::op_index_const(&raw const (*this).table_, idx);
-        if RandomBool(prng) {
+    ) -> optional<u16> {
+        let mut result = optional::<u16>::from_nullopt_t_u16(NULLOPT);
+        let entry = ArrayCompareEntry2048::index_const(&raw const (*this).table, idx);
+        if random_bool(prng) {
             let val = (*entry).lhs;
             if min <= val && val <= max {
-                result = __Cr_optional_15d95::<u16>::__Cr_new_T_389_124fd(val);
+                result = optional::<u16>::from_v_ref(val);
             }
         } else {
             let val = (*entry).rhs;
             if min <= val && val <= max {
-                result = __Cr_optional_15d95::<u16>::__Cr_new_T_389_124fd(val);
+                result = optional::<u16>::from_v_ref(val);
             }
         }
         result
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TableOfRecentCompares_CompareEntry<T> {
-    pub lhs: T,
-    pub rhs: T,
-}
-
 impl<T: Copy, const N: usize> TableOfRecentCompares<T, N> {
     #[inline]
-    pub unsafe fn GetTable(this: *const Self) -> *const __Cr_array_b7f31<TableOfRecentCompares_CompareEntry<T>, N> {
-        &raw const (*this).table_
+    pub unsafe fn get_table(this: *const Self) -> *const array<CompareEntry<T>, N> { &raw const (*this).table }
+
+    #[inline]
+    pub unsafe fn get_size<const M: usize>(this: *const Self) -> usize {
+        if (*this).compact { (*this).insert_index } else { M }
     }
 
     #[inline]
-    pub unsafe fn GetSize<const M: usize>(this: *const Self) -> usize {
-        if (*this).compact_ { (*this).insert_index_ } else { M }
+    pub unsafe fn get_random_offset<const M: usize>(this: *const Self, prng: BitGenRef) -> usize {
+        let size = Self::get_size::<M>(this);
+        if size == 0 { 0 } else { choose_offset(size, prng) }
     }
 
     #[inline]
-    pub unsafe fn GetRandomOffset<const M: usize>(this: *const Self, prng: BitGenRef) -> usize {
-        let size = Self::GetSize::<M>(this);
-        if size == 0 { 0 } else { ChooseOffset(size, prng) }
+    pub unsafe fn get_random_entry<const M: usize>(this: *const Self, prng: BitGenRef) -> CompareEntry<T> {
+        *array::<CompareEntry<T>, N>::index_const(&raw const (*this).table, Self::get_random_offset::<M>(this, prng))
     }
+}
 
-    #[inline]
-    pub unsafe fn GetRandomEntry<const M: usize>(
+pub trait GetMatchingIntegerDictionaryEntries<ValueType>: Sized {
+    unsafe fn get_matching_integer_dictionary_entries(
+        ret: *mut vector<ValueType, allocator<ValueType>>,
+        this: *const Self,
+        val: ValueType,
+        min: ValueType,
+        max: ValueType,
+    );
+}
+
+impl GetMatchingIntegerDictionaryEntries<i8> for TableOfRecentCompares<u8, 4096> {
+    #[inline(always)]
+    unsafe fn get_matching_integer_dictionary_entries(
+        ret: *mut VectorI8Allocator,
+        this: *const Self,
+        val: i8,
+        min: i8,
+        max: i8,
+    ) {
+        TableOfRecentCompares::<u8, 4096>::get_matching_integer_dictionary_entries_i8(ret, this, val, min, max)
+    }
+}
+
+impl GetMatchingIntegerDictionaryEntries<u8> for TableOfRecentCompares<u8, 4096> {
+    #[inline(always)]
+    unsafe fn get_matching_integer_dictionary_entries(
+        ret: *mut VectorWasmType,
+        this: *const Self,
+        val: u8,
+        min: u8,
+        max: u8,
+    ) {
+        TableOfRecentCompares::<u8, 4096>::get_matching_integer_dictionary_entries_u8(ret, this, val, min, max)
+    }
+}
+
+impl GetMatchingIntegerDictionaryEntries<i32> for TableOfRecentCompares<u32, 1024> {
+    #[inline(always)]
+    unsafe fn get_matching_integer_dictionary_entries(
+        ret: *mut VectorI32Allocator,
+        this: *const Self,
+        val: i32,
+        min: i32,
+        max: i32,
+    ) {
+        TableOfRecentCompares::<u32, 1024>::get_matching_integer_dictionary_entries_i32(ret, this, val, min, max)
+    }
+}
+
+impl GetMatchingIntegerDictionaryEntries<u32> for TableOfRecentCompares<u32, 1024> {
+    #[inline(always)]
+    unsafe fn get_matching_integer_dictionary_entries(
+        ret: *mut VectorU32Allocator,
+        this: *const Self,
+        val: u32,
+        min: u32,
+        max: u32,
+    ) {
+        TableOfRecentCompares::<u32, 1024>::get_matching_integer_dictionary_entries_u32(ret, this, val, min, max)
+    }
+}
+
+impl GetMatchingIntegerDictionaryEntries<u16> for TableOfRecentCompares<u16, 2048> {
+    #[inline(always)]
+    unsafe fn get_matching_integer_dictionary_entries(
+        ret: *mut VectorU16Allocator,
+        this: *const Self,
+        val: u16,
+        min: u16,
+        max: u16,
+    ) {
+        TableOfRecentCompares::<u16, 2048>::get_matching_integer_dictionary_entries_u16(ret, this, val, min, max)
+    }
+}
+
+pub trait GetMatchingIntegerDictionaryEntry<ValueType>: Sized {
+    unsafe fn get_matching_integer_dictionary_entry(
+        this: *const Self,
+        val: ValueType,
+        idx: usize,
+        min: ValueType,
+        max: ValueType,
+    ) -> optional<ValueType>;
+}
+
+impl GetMatchingIntegerDictionaryEntry<i8> for TableOfRecentCompares<u8, 4096> {
+    #[inline(always)]
+    unsafe fn get_matching_integer_dictionary_entry(
+        this: *const Self,
+        val: i8,
+        idx: usize,
+        min: i8,
+        max: i8,
+    ) -> optional<i8> {
+        TableOfRecentCompares::<u8, 4096>::get_matching_integer_dictionary_entry_with_min_i8(this, val, idx, min, max)
+    }
+}
+
+impl GetMatchingIntegerDictionaryEntry<u8> for TableOfRecentCompares<u8, 4096> {
+    #[inline(always)]
+    unsafe fn get_matching_integer_dictionary_entry(
+        this: *const Self,
+        val: u8,
+        idx: usize,
+        min: u8,
+        max: u8,
+    ) -> optional<u8> {
+        TableOfRecentCompares::<u8, 4096>::get_matching_integer_dictionary_entry_with_min_u8(this, val, idx, min, max)
+    }
+}
+
+impl GetMatchingIntegerDictionaryEntry<i32> for TableOfRecentCompares<u32, 1024> {
+    #[inline(always)]
+    unsafe fn get_matching_integer_dictionary_entry(
+        this: *const Self,
+        val: i32,
+        idx: usize,
+        min: i32,
+        max: i32,
+    ) -> optional<i32> {
+        TableOfRecentCompares::<u32, 1024>::get_matching_integer_dictionary_entry_with_min_i32(this, val, idx, min, max)
+    }
+}
+
+impl GetMatchingIntegerDictionaryEntry<u32> for TableOfRecentCompares<u32, 1024> {
+    #[inline(always)]
+    unsafe fn get_matching_integer_dictionary_entry(
+        this: *const Self,
+        val: u32,
+        idx: usize,
+        min: u32,
+        max: u32,
+    ) -> optional<u32> {
+        TableOfRecentCompares::<u32, 1024>::get_matching_integer_dictionary_entry_with_min_u32(this, val, idx, min, max)
+    }
+}
+
+impl GetMatchingIntegerDictionaryEntry<u16> for TableOfRecentCompares<u16, 2048> {
+    #[inline(always)]
+    unsafe fn get_matching_integer_dictionary_entry(
+        this: *const Self,
+        val: u16,
+        idx: usize,
+        min: u16,
+        max: u16,
+    ) -> optional<u16> {
+        TableOfRecentCompares::<u16, 2048>::get_matching_integer_dictionary_entry_with_min_u16(this, val, idx, min, max)
+    }
+}
+
+pub trait GetRandomSide<ValueType>: Sized {
+    unsafe fn get_random_side(
         this: *const Self,
         prng: BitGenRef,
-    ) -> TableOfRecentCompares_CompareEntry<T> {
-        *__Cr_array_b7f31::<TableOfRecentCompares_CompareEntry<T>, N>::op_index_const(
-            &raw const (*this).table_,
-            Self::GetRandomOffset::<M>(this, prng),
-        )
+        idx: usize,
+        min: ValueType,
+        max: ValueType,
+    ) -> optional<ValueType>;
+}
+
+impl GetRandomSide<i8> for TableOfRecentCompares<u8, 4096> {
+    #[inline(always)]
+    unsafe fn get_random_side(this: *const Self, prng: BitGenRef, idx: usize, min: i8, max: i8) -> optional<i8> {
+        TableOfRecentCompares::<u8, 4096>::get_random_side_i8(this, prng, idx, min, max)
+    }
+}
+
+impl GetRandomSide<u8> for TableOfRecentCompares<u8, 4096> {
+    #[inline(always)]
+    unsafe fn get_random_side(this: *const Self, prng: BitGenRef, idx: usize, min: u8, max: u8) -> optional<u8> {
+        TableOfRecentCompares::<u8, 4096>::get_random_side_u8(this, prng, idx, min, max)
+    }
+}
+
+impl GetRandomSide<i32> for TableOfRecentCompares<u32, 1024> {
+    #[inline(always)]
+    unsafe fn get_random_side(this: *const Self, prng: BitGenRef, idx: usize, min: i32, max: i32) -> optional<i32> {
+        TableOfRecentCompares::<u32, 1024>::get_random_side_i32(this, prng, idx, min, max)
+    }
+}
+
+impl GetRandomSide<u32> for TableOfRecentCompares<u32, 1024> {
+    #[inline(always)]
+    unsafe fn get_random_side(this: *const Self, prng: BitGenRef, idx: usize, min: u32, max: u32) -> optional<u32> {
+        TableOfRecentCompares::<u32, 1024>::get_random_side_u32(this, prng, idx, min, max)
+    }
+}
+
+impl GetRandomSide<u16> for TableOfRecentCompares<u16, 2048> {
+    #[inline(always)]
+    unsafe fn get_random_side(this: *const Self, prng: BitGenRef, idx: usize, min: u16, max: u16) -> optional<u16> {
+        TableOfRecentCompares::<u16, 2048>::get_random_side_u16(this, prng, idx, min, max)
     }
 }
 
@@ -843,624 +1022,211 @@ impl<T: Copy, const N: usize> TableOfRecentCompares<T, N> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TableOfRecentlyComparedBuffers {
-    pub insert_index_: usize,
-    pub compact_: bool,
-    pub table_: __Cr_array_b7f31<TableOfRecentlyComparedBuffers_ComparedBufferEntry, 128>,
-}
-
-impl TableOfRecentlyComparedBuffers {
-    // Use mask to calculate modulo, avoid % overflow.
-
-    pub const kTableSize: usize = 128;
-
-    /// Returns entries from the table that were compared to `val`.
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntries_string(
-        ret: *mut vector_DictionaryEntry_string,
-        this: *const Self,
-        val: *const basic_string<i8>,
-    ) {
-        let mut dictionary = flat_hash_set_1d07::absl_new_4ccbb();
-        let _dictionary = rt::guard(&raw mut dictionary);
-        let mut i: usize = 0;
-        while i < Self::GetSize(this) {
-            {
-                let table_entry =
-                    __Cr_array_b7f31::<TableOfRecentlyComparedBuffers_ComparedBufferEntry, 128>::op_index_const(
-                        &raw const (*this).table_,
-                        i,
-                    );
-                let mut dict_entries = rt::room!(vector_DictionaryEntry_string);
-                Self::GetMatchingContainerDictionaryEntries_string_u8_ptr(
-                    &raw mut dict_entries,
-                    val,
-                    __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*table_entry).buf1),
-                    __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*table_entry).buf2),
-                    (*table_entry).buf_size,
-                );
-                let _dict_entries = rt::guard(&raw mut dict_entries);
-                container_internal_raw_hash_set_60269::<FlatHashSetPolicy_DictionaryEntry_string>::insert_3749(
-                    &raw mut dictionary.base,
-                    vector_DictionaryEntry_string::begin_const(&raw const dict_entries),
-                    vector_DictionaryEntry_string::end_const(&raw const dict_entries),
-                );
-            }
-            i += 1;
-        }
-        vector_DictionaryEntry_string::__Cr_ctor_iterator_0_iterator_iterator_211_399b2(
-            ret,
-            container_internal_raw_hash_set_60269::<FlatHashSetPolicy_DictionaryEntry_string>::begin::<
-                DictionaryEntry<basic_string<i8>>,
-            >(&raw mut dictionary.base),
-            container_internal_raw_hash_set_60269::<FlatHashSetPolicy_DictionaryEntry_string>::end::<
-                DictionaryEntry<basic_string<i8>>,
-            >(&raw mut dictionary.base),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntries_vector_i32(
-        ret: *mut vector_DictionaryEntry_vector_i32,
-        this: *const Self,
-        val: *const vector_i32,
-    ) {
-        let mut dictionary = flat_hash_set_a819::absl_new_4ccbb();
-        let _dictionary = rt::guard(&raw mut dictionary);
-        let mut i: usize = 0;
-        while i < Self::GetSize(this) {
-            {
-                let table_entry =
-                    __Cr_array_b7f31::<TableOfRecentlyComparedBuffers_ComparedBufferEntry, 128>::op_index_const(
-                        &raw const (*this).table_,
-                        i,
-                    );
-                let mut dict_entries = rt::room!(vector_DictionaryEntry_vector_i32);
-                Self::GetMatchingContainerDictionaryEntries_vector_i32_u8_ptr(
-                    &raw mut dict_entries,
-                    val,
-                    __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*table_entry).buf1),
-                    __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*table_entry).buf2),
-                    (*table_entry).buf_size,
-                );
-                let _dict_entries = rt::guard(&raw mut dict_entries);
-                raw_hash_set_9456::insert_5997(
-                    &raw mut dictionary.base,
-                    vector_DictionaryEntry_vector_i32::begin_const(&raw const dict_entries),
-                    vector_DictionaryEntry_vector_i32::end_const(&raw const dict_entries),
-                );
-            }
-            i += 1;
-        }
-        vector_DictionaryEntry_vector_i32::__Cr_ctor_iterator_iterator_211_8dd11(
-            ret,
-            raw_hash_set_9456::begin::<DictionaryEntry<vector_i32>>(&raw mut dictionary.base),
-            raw_hash_set_9456::end::<DictionaryEntry<vector_i32>>(&raw mut dictionary.base),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntries_vector_u8(
-        ret: *mut vector_DictionaryEntry_vector_u8,
-        this: *const Self,
-        val: *const vector_JsType,
-    ) {
-        let mut dictionary = flat_hash_set_d0ad::absl_new_4ccbb();
-        let _dictionary = rt::guard(&raw mut dictionary);
-        let mut i: usize = 0;
-        while i < Self::GetSize(this) {
-            {
-                let table_entry =
-                    __Cr_array_b7f31::<TableOfRecentlyComparedBuffers_ComparedBufferEntry, 128>::op_index_const(
-                        &raw const (*this).table_,
-                        i,
-                    );
-                let mut dict_entries = rt::room!(vector_DictionaryEntry_vector_u8);
-                Self::GetMatchingContainerDictionaryEntries_vector_u8_u8_ptr(
-                    &raw mut dict_entries,
-                    val,
-                    __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*table_entry).buf1),
-                    __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*table_entry).buf2),
-                    (*table_entry).buf_size,
-                );
-                let _dict_entries = rt::guard(&raw mut dict_entries);
-                raw_hash_set_939e::insert_0ab4(
-                    &raw mut dictionary.base,
-                    vector_DictionaryEntry_vector_u8::begin_const(&raw const dict_entries),
-                    vector_DictionaryEntry_vector_u8::end_const(&raw const dict_entries),
-                );
-            }
-            i += 1;
-        }
-        vector_DictionaryEntry_vector_u8::__Cr_ctor_iterator_0_iterator_iterator_211_94239(
-            ret,
-            raw_hash_set_939e::begin::<DictionaryEntry<vector_JsType>>(&raw mut dictionary.base),
-            raw_hash_set_939e::end::<DictionaryEntry<vector_JsType>>(&raw mut dictionary.base),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntries_vector_u16(
-        ret: *mut vector_DictionaryEntry_vector_u16,
-        this: *const Self,
-        val: *const vector_u16,
-    ) {
-        let mut dictionary = flat_hash_set_c918::absl_new_4ccbb();
-        let _dictionary = rt::guard(&raw mut dictionary);
-        let mut i: usize = 0;
-        while i < Self::GetSize(this) {
-            {
-                let table_entry =
-                    __Cr_array_b7f31::<TableOfRecentlyComparedBuffers_ComparedBufferEntry, 128>::op_index_const(
-                        &raw const (*this).table_,
-                        i,
-                    );
-                let mut dict_entries = rt::room!(vector_DictionaryEntry_vector_u16);
-                Self::GetMatchingContainerDictionaryEntries_vector_u16_u8_ptr(
-                    &raw mut dict_entries,
-                    val,
-                    __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*table_entry).buf1),
-                    __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*table_entry).buf2),
-                    (*table_entry).buf_size,
-                );
-                let _dict_entries = rt::guard(&raw mut dict_entries);
-                raw_hash_set_ea0c::insert_8917(
-                    &raw mut dictionary.base,
-                    vector_DictionaryEntry_vector_u16::begin_const(&raw const dict_entries),
-                    vector_DictionaryEntry_vector_u16::end_const(&raw const dict_entries),
-                );
-            }
-            i += 1;
-        }
-        vector_DictionaryEntry_vector_u16::__Cr_ctor_iterator_iterator_211_8dd11(
-            ret,
-            raw_hash_set_ea0c::begin::<DictionaryEntry<vector_u16>>(&raw mut dictionary.base),
-            raw_hash_set_ea0c::end::<DictionaryEntry<vector_u16>>(&raw mut dictionary.base),
-        );
-    }
+    pub insert_index: usize,
+    pub compact: bool,
+    pub table: array<ComparedBufferEntry, 128>,
 }
 
 /// Align the buffer to make sure deferencing reinterpret_cast buf1/buf2
 /// can read the expected value.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TableOfRecentlyComparedBuffers_ComparedBufferEntry {
+pub struct ComparedBufferEntry {
     pub buf_size: usize,
-    pub buf1: __Cr_array_b7f31<u8, 128>,
-    pub buf2: __Cr_array_b7f31<u8, 128>,
+    pub buf1: array<u8, 128>,
+    pub buf2: array<u8, 128>,
 }
 
 impl TableOfRecentlyComparedBuffers {
+    // Use mask to calculate modulo, avoid % overflow.
+
+    pub const TABLE_SIZE: usize = 128;
+
+    /// Returns entries from the table that were compared to `val`.
     #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntries_string_u8_ptr(
-        ret: *mut vector_DictionaryEntry_string,
-        val: *const basic_string<i8>,
-        buf1: *const u8,
-        buf2: *const u8,
-        buf_size: usize,
-    ) {
-        let val_size = <basic_string<i8>>::__Cr_size_const_a6eef(val) * size_of::<i8>();
-        // Filter out some impossible to match cases.
-        if (buf_size & TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_string_kBufSizeValueMask)
-            != 0
-            || val_size < buf_size
-            || buf_size == 0
-        {
-            *ret = vector_DictionaryEntry_string::new();
-            return;
-        }
-        let get_offsets =
-            TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda::<basic_string<i8>> { val };
-        *ret = vector_DictionaryEntry_string::new();
-        let _entries = rt::guard(ret);
-        {
-            let mut range_1 = rt::room!(vector_ElementOfImplCorpusType);
-            TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda::<basic_string<i8>>::internal_call_u8_ptr_usize_const_bc8bc(&raw mut range_1, &raw const get_offsets, buf1, buf_size);
-            let _range_1 = rt::guard(&raw mut range_1);
-            for offset in rt::values(
-                vector_ElementOfImplCorpusType::begin(&raw mut range_1).__i_,
-                vector_ElementOfImplCorpusType::end(&raw mut range_1).__i_,
-            ) {
-                {
-                    rt::temp!(t_1, DictionaryEntry<basic_string<i8>>);
-                    let v_2 = t_1.p();
-                    (*v_2).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(offset);
-                    Self::MakeContainer_string_i8(&raw mut (*v_2).value, buf2, buf_size);
-                    vector_DictionaryEntry_string::push_back_DictionaryEntry_string_ref(ret, t_1.live());
-                }
-            }
-        }
-        {
-            let mut range_2 = rt::room!(vector_ElementOfImplCorpusType);
-            TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda::<basic_string<i8>>::internal_call_u8_ptr_usize_const_bc8bc(&raw mut range_2, &raw const get_offsets, buf2, buf_size);
-            let _range_2 = rt::guard(&raw mut range_2);
-            for offset in rt::values(
-                vector_ElementOfImplCorpusType::begin(&raw mut range_2).__i_,
-                vector_ElementOfImplCorpusType::end(&raw mut range_2).__i_,
-            ) {
-                {
-                    rt::temp!(t_3, DictionaryEntry<basic_string<i8>>);
-                    let v_4 = t_3.p();
-                    (*v_4).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(offset);
-                    Self::MakeContainer_string_i8(&raw mut (*v_4).value, buf1, buf_size);
-                    vector_DictionaryEntry_string::push_back_DictionaryEntry_string_ref(ret, t_3.live());
-                }
-            }
-        }
-        core::mem::forget(_entries);
-    }
-
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntries_vector_i32_u8_ptr(
-        ret: *mut vector_DictionaryEntry_vector_i32,
-        val: *const vector_i32,
-        buf1: *const u8,
-        buf2: *const u8,
-        buf_size: usize,
-    ) {
-        let val_size = vector_i32::size(val).wrapping_mul(size_of::<i32>());
-        // Filter out some impossible to match cases.
-        if (buf_size
-            & TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_vector_i32_kBufSizeValueMask)
-            != 0
-            || val_size < buf_size
-            || buf_size == 0
-        {
-            *ret = vector_DictionaryEntry_vector_i32::new();
-            return;
-        }
-        let get_offsets =
-            TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda::<vector_i32> { val };
-        *ret = vector_DictionaryEntry_vector_i32::new();
-        let _entries = rt::guard(ret);
-        {
-            let mut range_1 = rt::room!(vector_ElementOfImplCorpusType);
-            TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda::<vector_i32>::internal_call_u8_ptr_usize_const_ccc3e(&raw mut range_1, &raw const get_offsets, buf1, buf_size);
-            let _range_1 = rt::guard(&raw mut range_1);
-            for offset in rt::values(
-                vector_ElementOfImplCorpusType::begin(&raw mut range_1).__i_,
-                vector_ElementOfImplCorpusType::end(&raw mut range_1).__i_,
-            ) {
-                {
-                    rt::temp!(t_1, DictionaryEntry<vector_i32>);
-                    let v_2 = t_1.p();
-                    (*v_2).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(offset);
-                    Self::MakeContainer::<i32>(&raw mut (*v_2).value, buf2, buf_size);
-                    vector_DictionaryEntry_vector_i32::__Cr_push_back_T_65ee3(ret, t_1.live());
-                }
-            }
-        }
-        {
-            let mut range_2 = rt::room!(vector_ElementOfImplCorpusType);
-            TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda::<vector_i32>::internal_call_u8_ptr_usize_const_ccc3e(&raw mut range_2, &raw const get_offsets, buf2, buf_size);
-            let _range_2 = rt::guard(&raw mut range_2);
-            for offset in rt::values(
-                vector_ElementOfImplCorpusType::begin(&raw mut range_2).__i_,
-                vector_ElementOfImplCorpusType::end(&raw mut range_2).__i_,
-            ) {
-                {
-                    rt::temp!(t_3, DictionaryEntry<vector_i32>);
-                    let v_4 = t_3.p();
-                    (*v_4).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(offset);
-                    Self::MakeContainer::<i32>(&raw mut (*v_4).value, buf1, buf_size);
-                    vector_DictionaryEntry_vector_i32::__Cr_push_back_T_65ee3(ret, t_3.live());
-                }
-            }
-        }
-        core::mem::forget(_entries);
-    }
-
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntries_vector_u8_u8_ptr(
-        ret: *mut vector_DictionaryEntry_vector_u8,
-        val: *const vector_JsType,
-        buf1: *const u8,
-        buf2: *const u8,
-        buf_size: usize,
-    ) {
-        let val_size = vector_JsType::size(val) * size_of::<u8>();
-        // Filter out some impossible to match cases.
-        if (buf_size & TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_vector_u8_kBufSizeValueMask)
-            != 0
-            || val_size < buf_size
-            || buf_size == 0
-        {
-            *ret = vector_DictionaryEntry_vector_u8::new();
-            return;
-        }
-        let get_offsets =
-            TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda::<vector_JsType> { val };
-        *ret = vector_DictionaryEntry_vector_u8::new();
-        let _entries = rt::guard(ret);
-        {
-            let mut range_1 = rt::room!(vector_ElementOfImplCorpusType);
-            TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda::<vector_JsType>::internal_call_u8_ptr_usize_const_e6c61(&raw mut range_1, &raw const get_offsets, buf1, buf_size);
-            let _range_1 = rt::guard(&raw mut range_1);
-            for offset in rt::values(
-                vector_ElementOfImplCorpusType::begin(&raw mut range_1).__i_,
-                vector_ElementOfImplCorpusType::end(&raw mut range_1).__i_,
-            ) {
-                {
-                    rt::temp!(t_1, DictionaryEntry<vector_JsType>);
-                    let v_2 = t_1.p();
-                    (*v_2).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(offset);
-                    Self::MakeContainer_vector_u8_u8(&raw mut (*v_2).value, buf2, buf_size);
-                    vector_DictionaryEntry_vector_u8::__Cr_push_back_T_65ee3(ret, t_1.live());
-                }
-            }
-        }
-        {
-            let mut range_2 = rt::room!(vector_ElementOfImplCorpusType);
-            TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda::<vector_JsType>::internal_call_u8_ptr_usize_const_e6c61(&raw mut range_2, &raw const get_offsets, buf2, buf_size);
-            let _range_2 = rt::guard(&raw mut range_2);
-            for offset in rt::values(
-                vector_ElementOfImplCorpusType::begin(&raw mut range_2).__i_,
-                vector_ElementOfImplCorpusType::end(&raw mut range_2).__i_,
-            ) {
-                {
-                    rt::temp!(t_3, DictionaryEntry<vector_JsType>);
-                    let v_4 = t_3.p();
-                    (*v_4).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(offset);
-                    Self::MakeContainer_vector_u8_u8(&raw mut (*v_4).value, buf1, buf_size);
-                    vector_DictionaryEntry_vector_u8::__Cr_push_back_T_65ee3(ret, t_3.live());
-                }
-            }
-        }
-        core::mem::forget(_entries);
-    }
-
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntries_vector_u16_u8_ptr(
-        ret: *mut vector_DictionaryEntry_vector_u16,
-        val: *const vector_u16,
-        buf1: *const u8,
-        buf2: *const u8,
-        buf_size: usize,
-    ) {
-        let val_size = vector_u16::size(val).wrapping_mul(size_of::<u16>());
-        // Filter out some impossible to match cases.
-        if (buf_size
-            & TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_vector_u16_kBufSizeValueMask)
-            != 0
-            || val_size < buf_size
-            || buf_size == 0
-        {
-            *ret = vector_DictionaryEntry_vector_u16::new();
-            return;
-        }
-        let get_offsets =
-            TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda::<vector_u16> { val };
-        *ret = vector_DictionaryEntry_vector_u16::new();
-        let _entries = rt::guard(ret);
-        {
-            let mut range_1 = rt::room!(vector_ElementOfImplCorpusType);
-            TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda::<vector_u16>::internal_call_u8_ptr_usize_const_c8925(&raw mut range_1, &raw const get_offsets, buf1, buf_size);
-            let _range_1 = rt::guard(&raw mut range_1);
-            for offset in rt::values(
-                vector_ElementOfImplCorpusType::begin(&raw mut range_1).__i_,
-                vector_ElementOfImplCorpusType::end(&raw mut range_1).__i_,
-            ) {
-                {
-                    rt::temp!(t_1, DictionaryEntry<vector_u16>);
-                    let v_2 = t_1.p();
-                    (*v_2).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(offset);
-                    Self::MakeContainer::<u16>(&raw mut (*v_2).value, buf2, buf_size);
-                    vector_DictionaryEntry_vector_u16::__Cr_push_back_T_65ee3(ret, t_1.live());
-                }
-            }
-        }
-        {
-            let mut range_2 = rt::room!(vector_ElementOfImplCorpusType);
-            TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda::<vector_u16>::internal_call_u8_ptr_usize_const_c8925(&raw mut range_2, &raw const get_offsets, buf2, buf_size);
-            let _range_2 = rt::guard(&raw mut range_2);
-            for offset in rt::values(
-                vector_ElementOfImplCorpusType::begin(&raw mut range_2).__i_,
-                vector_ElementOfImplCorpusType::end(&raw mut range_2).__i_,
-            ) {
-                {
-                    rt::temp!(t_3, DictionaryEntry<vector_u16>);
-                    let v_4 = t_3.p();
-                    (*v_4).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(offset);
-                    Self::MakeContainer::<u16>(&raw mut (*v_4).value, buf1, buf_size);
-                    vector_DictionaryEntry_vector_u16::__Cr_push_back_T_65ee3(ret, t_3.live());
-                }
-            }
-        }
-        core::mem::forget(_entries);
-    }
-}
-
-pub const TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_vector_i32_kBufSizeValueMask: usize =
-    size_of::<i32>() - 1;
-
-pub const TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_string_kBufSizeValueMask: usize =
-    size_of::<i8>() - 1;
-
-pub const TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_vector_u16_kBufSizeValueMask: usize =
-    size_of::<u16>() - 1;
-
-pub const TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_vector_u8_kBufSizeValueMask: usize =
-    size_of::<u8>() - 1;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda<ContainerT> {
-    pub val: *const ContainerT,
-}
-
-impl TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda<basic_string<i8>> {
-    #[inline]
-    pub unsafe fn internal_call_u8_ptr_usize_const_bc8bc(
-        ret: *mut vector_ElementOfImplCorpusType,
+    pub unsafe fn get_matching_container_dictionary_entries<ContainerT: Copy>(
+        ret: *mut vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>,
         this: *const Self,
-        s: *const u8,
-        size: usize,
-    ) {
-        *ret = vector_ElementOfImplCorpusType::new();
-        let _offsets = rt::guard(ret);
-        let mut it = <basic_string<i8>>::__Cr_begin_const_a7072((*this).val);
-        while !{
-            it = search_554e(
-                it,
-                <basic_string<i8>>::__Cr_end_const_83253((*this).val),
-                s as *const i8,
-                s.add(size) as *const i8,
-            );
-            let p_1 = &raw mut it as *const __wrap_iter<*const i8>;
-            let a_2 = <basic_string<i8>>::__Cr_end_const_83253((*this).val);
-            __Cr_op_eq_T_T_1f82b::<i8>(*p_1, a_2)
-        } {
-            vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dc848(
-                ret,
-                __Cr_op_sub_T_T_218_d2053::<i8>(it, <basic_string<i8>>::__Cr_begin_const_a7072((*this).val)) as usize,
-            );
-            __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut it);
-        }
-        core::mem::forget(_offsets);
-    }
-}
-
-impl TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda<vector_i32> {
-    #[inline]
-    pub unsafe fn internal_call_u8_ptr_usize_const_ccc3e(
-        ret: *mut vector_ElementOfImplCorpusType,
-        this: *const Self,
-        s: *const u8,
-        size: usize,
-    ) {
-        *ret = vector_ElementOfImplCorpusType::new();
-        let _offsets = rt::guard(ret);
-        let mut it = vector_i32::begin_const((*this).val);
-        while !{
-            it = search_c547(it, vector_i32::end_const((*this).val), s as *const i32, s.add(size) as *const i32);
-            let p_1 = &raw mut it as *const __wrap_iter<*const i32>;
-            let a_2 = vector_i32::end_const((*this).val);
-            __Cr_op_eq_T_T_1f82b::<i32>(*p_1, a_2)
-        } {
-            vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dc848(
-                ret,
-                __Cr_op_sub_T_T_218_d2053::<i32>(it, vector_i32::begin_const((*this).val)) as usize,
-            );
-            __wrap_iter::<*const i32>::__Cr_op_inc_9f5ff(&raw mut it);
-        }
-        core::mem::forget(_offsets);
-    }
-}
-
-impl TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda<vector_JsType> {
-    #[inline]
-    pub unsafe fn internal_call_u8_ptr_usize_const_e6c61(
-        ret: *mut vector_ElementOfImplCorpusType,
-        this: *const Self,
-        s: *const u8,
-        size: usize,
-    ) {
-        *ret = vector_ElementOfImplCorpusType::new();
-        let _offsets = rt::guard(ret);
-        let mut it = vector_JsType::begin_const((*this).val);
-        while !{
-            it = search_295e(it, vector_JsType::end_const((*this).val), s, s.add(size));
-            let p_1 = &raw mut it as *const __wrap_iter<*const u8>;
-            let a_2 = vector_JsType::end_const((*this).val);
-            __Cr_op_eq_T_T_1f82b::<u8>(*p_1, a_2)
-        } {
-            vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dc848(
-                ret,
-                __Cr_op_sub_T_T_218_d2053::<u8>(it, vector_JsType::begin_const((*this).val)) as usize,
-            );
-            __wrap_iter::<*const u8>::__Cr_op_inc_9f5ff(&raw mut it);
-        }
-        core::mem::forget(_offsets);
-    }
-}
-
-impl TableOfRecentlyComparedBuffers_GetMatchingContainerDictionaryEntries_Lambda<vector_u16> {
-    #[inline]
-    pub unsafe fn internal_call_u8_ptr_usize_const_c8925(
-        ret: *mut vector_ElementOfImplCorpusType,
-        this: *const Self,
-        s: *const u8,
-        size: usize,
-    ) {
-        *ret = vector_ElementOfImplCorpusType::new();
-        let _offsets = rt::guard(ret);
-        let mut it = vector_u16::begin_const((*this).val);
-        while !{
-            it = search_d87c(it, vector_u16::end_const((*this).val), s as *const u16, s.add(size) as *const u16);
-            let p_1 = &raw mut it as *const __wrap_iter<*const u16>;
-            let a_2 = vector_u16::end_const((*this).val);
-            __Cr_op_eq_T_T_1f82b::<u16>(*p_1, a_2)
-        } {
-            vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dc848(
-                ret,
-                __Cr_op_sub_T_T_218_d2053::<u16>(it, vector_u16::begin_const((*this).val)) as usize,
-            );
-            __wrap_iter::<*const u16>::__Cr_op_inc_9f5ff(&raw mut it);
-        }
-        core::mem::forget(_offsets);
-    }
-}
-
-impl TableOfRecentlyComparedBuffers {
-    #[inline]
-    pub unsafe fn GetSize(this: *const Self) -> usize {
-        if (*this).compact_ { (*this).insert_index_ } else { Self::kTableSize }
-    }
-
-    #[inline]
-    pub unsafe fn GetRandomOffset(this: *const Self, prng: BitGenRef) -> usize {
-        let size = Self::GetSize(this);
-        if size == 0 { 0 } else { ChooseOffset(size, prng) }
-    }
-
-    #[inline]
-    pub unsafe fn GetRandomEntry(
-        this: *const Self,
-        prng: BitGenRef,
-    ) -> *const TableOfRecentlyComparedBuffers_ComparedBufferEntry {
-        __Cr_array_b7f31::<TableOfRecentlyComparedBuffers_ComparedBufferEntry, 128>::op_index_const(
-            &raw const (*this).table_,
-            Self::GetRandomOffset(this, prng),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetRandomSide_string(
-        ret: *mut optional_DictionaryEntry_string,
-        prng: BitGenRef,
-        buf1: *const u8,
-        buf2: *const u8,
-        buf_size: usize,
-    ) {
-        if (buf_size & TableOfRecentlyComparedBuffers_GetRandomSide_string_kBufSizeValueMask) != 0 || buf_size == 0 {
-            *ret = optional_DictionaryEntry_string::__Cr_new_nullopt_t_77985(nullopt);
-            return;
-        }
-        if RandomBool(prng) {
+        val: *const ContainerT,
+    ) where
+        VectorConstructTransaction<
+            DictionaryEntry<ContainerT>,
+            allocator<DictionaryEntry<ContainerT>>,
+            vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>,
+        >: rt::Destroy,
+        flat_hash_set<
+            DictionaryEntry<ContainerT>,
+            Hash<DictionaryEntry<ContainerT>>,
+            equal_to<DictionaryEntry<ContainerT>>,
+            allocator<DictionaryEntry<ContainerT>>,
+            raw_hash_set<FlatHashSetPolicy<DictionaryEntry<ContainerT>>>,
+        >: rt::Destroy,
+        vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>: rt::Destroy,
+        Self: GetMatchingContainerDictionaryEntries<ContainerT>,
+        raw_hash_set<FlatHashSetPolicy<DictionaryEntry<ContainerT>>>: FindOrPrepareInsertSmall_2<ContainerT>
+            + EqualTo<
+                *const DictionaryEntry<ContainerT>,
+                DictionaryEntry<ContainerT>,
+                DictionaryEntry<ContainerT>,
+                (),
+                (),
+            >,
+        HashElement<Hash<DictionaryEntry<ContainerT>>, true, 0>:
+            Call<*const DictionaryEntry<ContainerT>, DictionaryEntry<ContainerT>>,
+        FlatHashSetPolicy<DictionaryEntry<ContainerT>>: Value,
+        FunctionRef_4: function_ref::New<
+                *mut HashKey<
+                    Hash<DictionaryEntry<ContainerT>>,
+                    DictionaryEntry<ContainerT>,
+                    true,
+                    0,
+                    *const DictionaryEntry<ContainerT>,
+                >,
+                HashKey<
+                    Hash<DictionaryEntry<ContainerT>>,
+                    DictionaryEntry<ContainerT>,
+                    true,
+                    0,
+                    *const DictionaryEntry<ContainerT>,
+                >,
+            >,
+        ContainerT: ConstructCopy<*const ContainerT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        rt::scoped!(
+            flat_hash_set<
+                DictionaryEntry<ContainerT>,
+                Hash<DictionaryEntry<ContainerT>>,
+                equal_to<DictionaryEntry<ContainerT>>,
+                allocator<DictionaryEntry<ContainerT>>,
+                raw_hash_set<FlatHashSetPolicy<DictionaryEntry<ContainerT>>>,
+            >,
+            dictionary = flat_hash_set::<
+                DictionaryEntry<ContainerT>,
+                Hash<DictionaryEntry<ContainerT>>,
+                equal_to<DictionaryEntry<ContainerT>>,
+                allocator<DictionaryEntry<ContainerT>>,
+                raw_hash_set<FlatHashSetPolicy<DictionaryEntry<ContainerT>>>,
+            >::new_2()
+        );
+        let mut i: usize = 0;
+        while i < Self::get_size(this) {
             {
-                rt::temp!(t_1, DictionaryEntry<basic_string<i8>>);
-                let v_2 = t_1.p();
-                (*v_2).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
-                Self::MakeContainer_string_i8(&raw mut (*v_2).value, buf1, buf_size);
-                optional_DictionaryEntry_string::ctor_DictionaryEntry_string_0(ret, t_1.live());
+                let table_entry = array::<ComparedBufferEntry, 128>::index_const(&raw const (*this).table, i);
+                let mut dict_entries =
+                    rt::room::<vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>>();
+                <Self as GetMatchingContainerDictionaryEntries<ContainerT>>::get_matching_container_dictionary_entries(
+                    &raw mut dict_entries,
+                    val,
+                    array::<u8, 128>::data_const(&raw const (*table_entry).buf1),
+                    array::<u8, 128>::data_const(&raw const (*table_entry).buf2),
+                    (*table_entry).buf_size,
+                );
+                let _dict_entries = rt::guard(&raw mut dict_entries);
+                raw_hash_set::<FlatHashSetPolicy<DictionaryEntry<ContainerT>>>::insert_with_last::<
+                    __wrap_iter<*const DictionaryEntry<ContainerT>>,
+                >(
+                    &raw mut dictionary.base,
+                    vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::begin_const(
+                        &raw const dict_entries,
+                    ),
+                    vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::end_const(
+                        &raw const dict_entries,
+                    ),
+                );
             }
-        } else {
-            {
-                rt::temp!(t_3, DictionaryEntry<basic_string<i8>>);
-                let v_4 = t_3.p();
-                (*v_4).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
-                Self::MakeContainer_string_i8(&raw mut (*v_4).value, buf2, buf_size);
-                optional_DictionaryEntry_string::ctor_DictionaryEntry_string_0(ret, t_3.live());
-            }
+            i += 1;
         }
+        vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::construct_with_first_first_raw_hash_set_iterator_raw_hash_set_iterator(ret, raw_hash_set::<FlatHashSetPolicy<DictionaryEntry<ContainerT>>>::begin::<DictionaryEntry<ContainerT>>(&raw mut dictionary.base), raw_hash_set::<FlatHashSetPolicy<DictionaryEntry<ContainerT>>>::end::<DictionaryEntry<ContainerT>>(&raw mut dictionary.base));
     }
 
     #[inline]
-    pub unsafe fn GetRandomSide<T: Copy, const N: usize>(
-        ret: *mut __Cr_optional_695cf<
-            DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-            __Cr___optional_move_base_b371d<
-                DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-                __Cr___optional_destruct_base_85709<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
+    pub unsafe fn get_matching_container_dictionary_entries_with_buf1<T: Copy, const N: usize>(
+        ret: *mut vector<DictionaryEntry<vector<T, allocator<T>>>, allocator<DictionaryEntry<vector<T, allocator<T>>>>>,
+        val: *const vector<T, allocator<T>>,
+        buf1: *const u8,
+        buf2: *const u8,
+        buf_size: usize,
+    ) where
+        vector<T, allocator<T>>: rt::Destroy,
+        __split_buffer<DictionaryEntry<vector<T, allocator<T>>>>: rt::Destroy,
+        vector<DictionaryEntry<vector<T, allocator<T>>>, allocator<DictionaryEntry<vector<T, allocator<T>>>>>:
+            rt::Destroy,
+        DictionaryEntry<vector<T, allocator<T>>>: rt::Destroy,
+        __equal_to: Invoke<T, T, bool, *mut __equal_to, *const T, *const T, 0, 0, 0, 0, 0, 0>,
+        back_insert_iterator<vector<T, allocator<T>>>: Assign<T>,
+    {
+        let val_size = vector::<T, allocator<T>>::size(val).wrapping_mul(size_of::<T>());
+        // Filter out some impossible to match cases.
+        if (buf_size & N) != 0 || val_size < buf_size || buf_size == 0 {
+            *ret = vector::<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                allocator<DictionaryEntry<vector<T, allocator<T>>>>,
+            >::new();
+            return;
+        }
+        let get_offsets = GetMatchingContainerDictionaryEntriesClosure::<vector<T, allocator<T>>> { val };
+        *ret = vector::<DictionaryEntry<vector<T, allocator<T>>>, allocator<DictionaryEntry<vector<T, allocator<T>>>>>::new();
+        let _entries = rt::guard(ret);
+        {
+            let mut range = rt::room!(VectorElementOfImplCorpusTypeAllocator);
+            GetMatchingContainerDictionaryEntriesClosure::<vector<T, allocator<T>>>::call::<T>(
+                &raw mut range,
+                &raw const get_offsets,
+                buf1,
+                buf_size,
+            );
+            let _range = rt::guard(&raw mut range);
+            for offset in rt::values(
+                VectorElementOfImplCorpusTypeAllocator::begin(&raw mut range).__i,
+                VectorElementOfImplCorpusTypeAllocator::end(&raw mut range).__i,
+            ) {
+                {
+                    rt::temp!(t, DictionaryEntry<vector<T, allocator<T>>>);
+                    let v = t.p();
+                    (*v).position_hint = optional::<usize>::from_v_2(offset);
+                    Self::make_container::<T>(&raw mut (*v).value, buf2, buf_size);
+                    vector::<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        allocator<DictionaryEntry<vector<T, allocator<T>>>>,
+                    >::push_back_move_move_6(ret, t.live());
+                }
+            }
+        }
+        {
+            let mut range = rt::room!(VectorElementOfImplCorpusTypeAllocator);
+            GetMatchingContainerDictionaryEntriesClosure::<vector<T, allocator<T>>>::call::<T>(
+                &raw mut range,
+                &raw const get_offsets,
+                buf2,
+                buf_size,
+            );
+            let _range = rt::guard(&raw mut range);
+            for offset in rt::values(
+                VectorElementOfImplCorpusTypeAllocator::begin(&raw mut range).__i,
+                VectorElementOfImplCorpusTypeAllocator::end(&raw mut range).__i,
+            ) {
+                {
+                    rt::temp!(t, DictionaryEntry<vector<T, allocator<T>>>);
+                    let v = t.p();
+                    (*v).position_hint = optional::<usize>::from_v_2(offset);
+                    Self::make_container::<T>(&raw mut (*v).value, buf1, buf_size);
+                    vector::<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        allocator<DictionaryEntry<vector<T, allocator<T>>>>,
+                    >::push_back_move_move_6(ret, t.live());
+                }
+            }
+        }
+        core::mem::forget(_entries);
+    }
+
+    #[inline]
+    pub unsafe fn get_random_side<T: Copy, const N: usize>(
+        ret: *mut optional_2<
+            DictionaryEntry<vector<T, allocator<T>>>,
+            __optional_move_base<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
             >,
         >,
         prng: BitGenRef,
@@ -1468,113 +1234,346 @@ impl TableOfRecentlyComparedBuffers {
         buf2: *const u8,
         buf_size: usize,
     ) where
-        DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-        __Cr_vector_a38e9<T, allocator<T>>: rt::Destroy,
-        __Cr___split_buffer_03b59<T>: rt::Destroy,
+        DictionaryEntry<vector<T, allocator<T>>>: rt::Destroy,
+        Self: MakeContainer<T, vector<T, allocator<T>>>,
     {
         if (buf_size & N) != 0 || buf_size == 0 {
-            *ret = __Cr_optional_695cf::<
-                DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-                __Cr___optional_move_base_b371d<
-                    DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-                    __Cr___optional_destruct_base_85709<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
+            *ret = optional_2::<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
                 >,
-            >::__Cr_new_nullopt_t_77985(nullopt);
+            >::from_nullopt_t(NULLOPT);
             return;
         }
-        if RandomBool(prng) {
+        if random_bool(prng) {
             *ret = {
-                rt::temp!(t_1, DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>);
-                let v_2 = t_1.p();
-                (*v_2).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
-                Self::MakeContainer::<T>(&raw mut (*v_2).value, buf1, buf_size);
-                __Cr_optional_695cf::<
-                    DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-                    __Cr___optional_move_base_b371d<
-                        DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-                        __Cr___optional_destruct_base_85709<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
+                rt::temp!(t, DictionaryEntry<vector<T, allocator<T>>>);
+                let v = t.p();
+                (*v).position_hint = optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
+                <Self as MakeContainer<T, vector<T, allocator<T>>>>::make_container(
+                    &raw mut (*v).value,
+                    buf1,
+                    buf_size,
+                );
+                optional_2::<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_move_base<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
                     >,
-                >::__Cr_new_T_389_3066f(t_1.live())
+                >::from_v(t.live())
             };
         } else {
             *ret = {
-                rt::temp!(t_3, DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>);
-                let v_4 = t_3.p();
-                (*v_4).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
-                Self::MakeContainer::<T>(&raw mut (*v_4).value, buf2, buf_size);
-                __Cr_optional_695cf::<
-                    DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-                    __Cr___optional_move_base_b371d<
-                        DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-                        __Cr___optional_destruct_base_85709<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
+                rt::temp!(t, DictionaryEntry<vector<T, allocator<T>>>);
+                let v = t.p();
+                (*v).position_hint = optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
+                <Self as MakeContainer<T, vector<T, allocator<T>>>>::make_container(
+                    &raw mut (*v).value,
+                    buf2,
+                    buf_size,
+                );
+                optional_2::<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_move_base<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
                     >,
-                >::__Cr_new_T_389_3066f(t_3.live())
+                >::from_v(t.live())
             };
         }
     }
 
     #[inline]
-    pub unsafe fn MakeContainer<T: Copy>(ret: *mut __Cr_vector_a38e9<T, allocator<T>>, buf: *const u8, buf_size: usize)
+    pub unsafe fn make_container<T: Copy>(ret: *mut vector<T, allocator<T>>, buf: *const u8, buf_size: usize)
     where
-        __Cr_vector_a38e9<T, allocator<T>>: rt::Destroy,
-        __Cr___split_buffer_03b59<T>: rt::Destroy,
+        vector<T, allocator<T>>: rt::Destroy,
+        back_insert_iterator<vector<T, allocator<T>>>: Assign<T>,
     {
-        *ret = __Cr_vector_a38e9::<T, allocator<T>>::new();
+        *ret = vector::<T, allocator<T>>::new();
         let _result = rt::guard(ret);
-        __Cr_copy_T_T_T_128_8d363::<T>(
+        copy::<*const T, back_insert_iterator<vector<T, allocator<T>>>, T>(
             buf as *const T,
             buf.add(buf_size) as *const T,
-            back_inserter::<__Cr_vector_a38e9<T, allocator<T>>>(ret),
+            back_inserter::<vector<T, allocator<T>>>(ret),
         );
         core::mem::forget(_result);
     }
 
     #[inline]
-    pub unsafe fn GetRandomSide_vector_u8(
-        ret: *mut optional_DictionaryEntry_vector_u8,
+    pub unsafe fn get_matching_container_dictionary_entries_with_buf1_string(
+        ret: *mut VectorStringDictionaryEntryAllocator,
+        val: *const basic_string<i8>,
+        buf1: *const u8,
+        buf2: *const u8,
+        buf_size: usize,
+    ) {
+        let val_size = <basic_string<i8>>::size(val) * size_of::<i8>();
+        // Filter out some impossible to match cases.
+        if (buf_size & BUF_SIZE_VALUE_MASK_STRING) != 0 || val_size < buf_size || buf_size == 0 {
+            *ret = VectorStringDictionaryEntryAllocator::new();
+            return;
+        }
+        let get_offsets = GetMatchingContainerDictionaryEntriesClosure::<basic_string<i8>> { val };
+        *ret = VectorStringDictionaryEntryAllocator::new();
+        let _entries = rt::guard(ret);
+        {
+            let mut range = rt::room!(VectorElementOfImplCorpusTypeAllocator);
+            GetMatchingContainerDictionaryEntriesClosure::<basic_string<i8>>::call::<i8>(
+                &raw mut range,
+                &raw const get_offsets,
+                buf1,
+                buf_size,
+            );
+            let _range = rt::guard(&raw mut range);
+            for offset in rt::values(
+                VectorElementOfImplCorpusTypeAllocator::begin(&raw mut range).__i,
+                VectorElementOfImplCorpusTypeAllocator::end(&raw mut range).__i,
+            ) {
+                {
+                    rt::temp!(t, DictionaryEntry<basic_string<i8>>);
+                    let v = t.p();
+                    (*v).position_hint = optional::<usize>::from_v_2(offset);
+                    Self::make_container_string(&raw mut (*v).value, buf2, buf_size);
+                    VectorStringDictionaryEntryAllocator::push_back_move_move_3(ret, t.live());
+                }
+            }
+        }
+        {
+            let mut range = rt::room!(VectorElementOfImplCorpusTypeAllocator);
+            GetMatchingContainerDictionaryEntriesClosure::<basic_string<i8>>::call::<i8>(
+                &raw mut range,
+                &raw const get_offsets,
+                buf2,
+                buf_size,
+            );
+            let _range = rt::guard(&raw mut range);
+            for offset in rt::values(
+                VectorElementOfImplCorpusTypeAllocator::begin(&raw mut range).__i,
+                VectorElementOfImplCorpusTypeAllocator::end(&raw mut range).__i,
+            ) {
+                {
+                    rt::temp!(t, DictionaryEntry<basic_string<i8>>);
+                    let v = t.p();
+                    (*v).position_hint = optional::<usize>::from_v_2(offset);
+                    Self::make_container_string(&raw mut (*v).value, buf1, buf_size);
+                    VectorStringDictionaryEntryAllocator::push_back_move_move_3(ret, t.live());
+                }
+            }
+        }
+        core::mem::forget(_entries);
+    }
+
+    #[inline]
+    pub unsafe fn get_matching_container_dictionary_entries_with_buf1_u8(
+        ret: *mut VectorU8VectorDictionaryEntryAllocator,
+        val: *const VectorWasmType,
+        buf1: *const u8,
+        buf2: *const u8,
+        buf_size: usize,
+    ) {
+        let val_size = VectorWasmType::size(val) * size_of::<u8>();
+        // Filter out some impossible to match cases.
+        if (buf_size & BUF_SIZE_VALUE_MASK_U8) != 0 || val_size < buf_size || buf_size == 0 {
+            *ret = VectorU8VectorDictionaryEntryAllocator::new();
+            return;
+        }
+        let get_offsets = GetMatchingContainerDictionaryEntriesClosure::<VectorWasmType> { val };
+        *ret = VectorU8VectorDictionaryEntryAllocator::new();
+        let _entries = rt::guard(ret);
+        {
+            let mut range = rt::room!(VectorElementOfImplCorpusTypeAllocator);
+            GetMatchingContainerDictionaryEntriesClosure::<VectorWasmType>::call_u8(
+                &raw mut range,
+                &raw const get_offsets,
+                buf1,
+                buf_size,
+            );
+            let _range = rt::guard(&raw mut range);
+            for offset in rt::values(
+                VectorElementOfImplCorpusTypeAllocator::begin(&raw mut range).__i,
+                VectorElementOfImplCorpusTypeAllocator::end(&raw mut range).__i,
+            ) {
+                {
+                    rt::temp!(t, DictionaryEntry<VectorWasmType>);
+                    let v = t.p();
+                    (*v).position_hint = optional::<usize>::from_v_2(offset);
+                    Self::make_container_u8(&raw mut (*v).value, buf2, buf_size);
+                    VectorU8VectorDictionaryEntryAllocator::push_back_move_move_6(ret, t.live());
+                }
+            }
+        }
+        {
+            let mut range = rt::room!(VectorElementOfImplCorpusTypeAllocator);
+            GetMatchingContainerDictionaryEntriesClosure::<VectorWasmType>::call_u8(
+                &raw mut range,
+                &raw const get_offsets,
+                buf2,
+                buf_size,
+            );
+            let _range = rt::guard(&raw mut range);
+            for offset in rt::values(
+                VectorElementOfImplCorpusTypeAllocator::begin(&raw mut range).__i,
+                VectorElementOfImplCorpusTypeAllocator::end(&raw mut range).__i,
+            ) {
+                {
+                    rt::temp!(t, DictionaryEntry<VectorWasmType>);
+                    let v = t.p();
+                    (*v).position_hint = optional::<usize>::from_v_2(offset);
+                    Self::make_container_u8(&raw mut (*v).value, buf1, buf_size);
+                    VectorU8VectorDictionaryEntryAllocator::push_back_move_move_6(ret, t.live());
+                }
+            }
+        }
+        core::mem::forget(_entries);
+    }
+}
+
+pub const BUF_SIZE_VALUE_MASK_I32: usize = size_of::<i32>() - 1;
+
+pub const BUF_SIZE_VALUE_MASK_STRING: usize = size_of::<i8>() - 1;
+
+pub const BUF_SIZE_VALUE_MASK_U16: usize = size_of::<u16>() - 1;
+
+pub const BUF_SIZE_VALUE_MASK_U8: usize = size_of::<u8>() - 1;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GetMatchingContainerDictionaryEntriesClosure<ContainerT> {
+    pub val: *const ContainerT,
+}
+
+impl<ContainerT: Copy> GetMatchingContainerDictionaryEntriesClosure<ContainerT> {
+    #[inline]
+    pub unsafe fn call<T: Copy>(
+        ret: *mut VectorElementOfImplCorpusTypeAllocator,
+        this: *const Self,
+        s: *const u8,
+        size: usize,
+    ) where
+        ContainerT: Begin<*const ContainerT, __wrap_iter<*const T>> + End<*const ContainerT, __wrap_iter<*const T>>,
+        __equal_to: Invoke<T, T, bool, *mut __equal_to, *const T, *const T, 0, 0, 0, 0, 0, 0>,
+    {
+        *ret = VectorElementOfImplCorpusTypeAllocator::new();
+        let _offsets = rt::guard(ret);
+        let mut it = <ContainerT as Begin<*const ContainerT, __wrap_iter<*const T>>>::begin((*this).val);
+        while !{
+            it = search::<__wrap_iter<*const T>, *const T>(
+                it,
+                <ContainerT as End<*const ContainerT, __wrap_iter<*const T>>>::end((*this).val),
+                s as *const T,
+                s.add(size) as *const T,
+            );
+            let p = &raw mut it as *const __wrap_iter<*const T>;
+            let a = <ContainerT as End<*const ContainerT, __wrap_iter<*const T>>>::end((*this).val);
+            eq_wrap_iter_wrap_iter::<T>(*p, a)
+        } {
+            VectorElementOfImplCorpusTypeAllocator::push_back_move_usize(
+                ret,
+                sub_wrap_iter::<T>(
+                    it,
+                    <ContainerT as Begin<*const ContainerT, __wrap_iter<*const T>>>::begin((*this).val),
+                ) as usize,
+            );
+            __wrap_iter::<*const T>::inc(&raw mut it);
+        }
+        core::mem::forget(_offsets);
+    }
+}
+
+impl GetMatchingContainerDictionaryEntriesClosure<VectorWasmType> {
+    #[inline]
+    pub unsafe fn call_u8(
+        ret: *mut VectorElementOfImplCorpusTypeAllocator,
+        this: *const Self,
+        s: *const u8,
+        size: usize,
+    ) {
+        *ret = VectorElementOfImplCorpusTypeAllocator::new();
+        let _offsets = rt::guard(ret);
+        let mut it = VectorWasmType::begin_const((*this).val);
+        while !{
+            it =
+                search::<__wrap_iter<*const u8>, *const u8>(it, VectorWasmType::end_const((*this).val), s, s.add(size));
+            let p = &raw mut it as *const __wrap_iter<*const u8>;
+            let a = VectorWasmType::end_const((*this).val);
+            eq_wrap_iter_wrap_iter::<u8>(*p, a)
+        } {
+            VectorElementOfImplCorpusTypeAllocator::push_back_move_usize(
+                ret,
+                sub_wrap_iter::<u8>(it, VectorWasmType::begin_const((*this).val)) as usize,
+            );
+            __wrap_iter::<*const u8>::inc(&raw mut it);
+        }
+        core::mem::forget(_offsets);
+    }
+}
+
+impl TableOfRecentlyComparedBuffers {
+    #[inline]
+    pub unsafe fn get_size(this: *const Self) -> usize {
+        if (*this).compact { (*this).insert_index } else { Self::TABLE_SIZE }
+    }
+
+    #[inline]
+    pub unsafe fn get_random_offset(this: *const Self, prng: BitGenRef) -> usize {
+        let size = Self::get_size(this);
+        if size == 0 { 0 } else { choose_offset(size, prng) }
+    }
+
+    #[inline]
+    pub unsafe fn get_random_entry(this: *const Self, prng: BitGenRef) -> *const ComparedBufferEntry {
+        array::<ComparedBufferEntry, 128>::index_const(&raw const (*this).table, Self::get_random_offset(this, prng))
+    }
+
+    #[inline]
+    pub unsafe fn get_random_side_string(
+        ret: *mut OptionalStringDictionaryEntry,
         prng: BitGenRef,
         buf1: *const u8,
         buf2: *const u8,
         buf_size: usize,
     ) {
-        if (buf_size & TableOfRecentlyComparedBuffers_GetRandomSide_vector_u8_kBufSizeValueMask) != 0 || buf_size == 0 {
-            *ret = optional_DictionaryEntry_vector_u8::__Cr_new_nullopt_t_77985(nullopt);
+        if (buf_size & BUF_SIZE_VALUE_MASK_STRING_2) != 0 || buf_size == 0 {
+            *ret = OptionalStringDictionaryEntry::from_nullopt_t(NULLOPT);
             return;
         }
-        if RandomBool(prng) {
-            *ret = {
-                rt::temp!(t_1, DictionaryEntry<vector_JsType>);
-                let v_2 = t_1.p();
-                (*v_2).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
-                Self::MakeContainer_vector_u8_u8(&raw mut (*v_2).value, buf1, buf_size);
-                optional_DictionaryEntry_vector_u8::__Cr_new_T_389_3066f(t_1.live())
-            };
+        if random_bool(prng) {
+            {
+                rt::temp!(t, DictionaryEntry<basic_string<i8>>);
+                let v = t.p();
+                (*v).position_hint = optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
+                Self::make_container_string(&raw mut (*v).value, buf1, buf_size);
+                OptionalStringDictionaryEntry::construct_from_v(ret, t.live());
+            }
         } else {
-            *ret = {
-                rt::temp!(t_3, DictionaryEntry<vector_JsType>);
-                let v_4 = t_3.p();
-                (*v_4).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
-                Self::MakeContainer_vector_u8_u8(&raw mut (*v_4).value, buf2, buf_size);
-                optional_DictionaryEntry_vector_u8::__Cr_new_T_389_3066f(t_3.live())
-            };
+            {
+                rt::temp!(t, DictionaryEntry<basic_string<i8>>);
+                let v = t.p();
+                (*v).position_hint = optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
+                Self::make_container_string(&raw mut (*v).value, buf2, buf_size);
+                OptionalStringDictionaryEntry::construct_from_v(ret, t.live());
+            }
         }
     }
 }
 
-pub const TableOfRecentlyComparedBuffers_GetRandomSide_vector_i32_kBufSizeValueMask: usize = size_of::<i32>() - 1;
+pub const BUF_SIZE_VALUE_MASK_I32_2: usize = size_of::<i32>() - 1;
 
-pub const TableOfRecentlyComparedBuffers_GetRandomSide_string_kBufSizeValueMask: usize = size_of::<i8>() - 1;
+pub const BUF_SIZE_VALUE_MASK_STRING_2: usize = size_of::<i8>() - 1;
 
-pub const TableOfRecentlyComparedBuffers_GetRandomSide_vector_u16_kBufSizeValueMask: usize = size_of::<u16>() - 1;
+pub const BUF_SIZE_VALUE_MASK_U16_2: usize = size_of::<u16>() - 1;
 
-pub const TableOfRecentlyComparedBuffers_GetRandomSide_vector_u8_kBufSizeValueMask: usize = size_of::<u8>() - 1;
+pub const BUF_SIZE_VALUE_MASK_U8_2: usize = size_of::<u8>() - 1;
 
 impl TableOfRecentlyComparedBuffers {
     #[inline]
-    pub unsafe fn MakeContainer_string_i8(ret: *mut basic_string<i8>, buf: *const u8, buf_size: usize) {
-        <basic_string<i8>>::ctor(ret);
+    pub unsafe fn make_container_string(ret: *mut basic_string<i8>, buf: *const u8, buf_size: usize) {
+        <basic_string<i8>>::construct(ret);
         let _result = rt::guard(ret);
-        copy_const_i8_ptr_dcd2(
+        copy::<*const i8, back_insert_iterator<basic_string<i8>>, i8>(
             buf as *const i8,
             buf.add(buf_size) as *const i8,
             back_inserter::<basic_string<i8>>(ret),
@@ -1583,11 +1582,161 @@ impl TableOfRecentlyComparedBuffers {
     }
 
     #[inline]
-    pub unsafe fn MakeContainer_vector_u8_u8(ret: *mut vector_JsType, buf: *const u8, buf_size: usize) {
-        *ret = vector_JsType::new();
+    pub unsafe fn make_container_u8(ret: *mut VectorWasmType, buf: *const u8, buf_size: usize) {
+        *ret = VectorWasmType::new();
         let _result = rt::guard(ret);
-        copy_const_u8_ptr_8c4c(buf, buf.add(buf_size), back_inserter::<vector_JsType>(ret));
+        copy::<*const u8, back_insert_iterator<VectorWasmType>, u8>(
+            buf,
+            buf.add(buf_size),
+            back_inserter::<VectorWasmType>(ret),
+        );
         core::mem::forget(_result);
+    }
+}
+
+pub trait GetMatchingContainerDictionaryEntries<ContainerT>: Sized {
+    unsafe fn get_matching_container_dictionary_entries(
+        ret: *mut vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>,
+        val: *const ContainerT,
+        buf1: *const u8,
+        buf2: *const u8,
+        buf_size: usize,
+    );
+}
+
+impl GetMatchingContainerDictionaryEntries<basic_string<i8>> for TableOfRecentlyComparedBuffers {
+    #[inline(always)]
+    unsafe fn get_matching_container_dictionary_entries(
+        ret: *mut VectorStringDictionaryEntryAllocator,
+        val: *const basic_string<i8>,
+        buf1: *const u8,
+        buf2: *const u8,
+        buf_size: usize,
+    ) {
+        TableOfRecentlyComparedBuffers::get_matching_container_dictionary_entries_with_buf1_string(
+            ret, val, buf1, buf2, buf_size,
+        )
+    }
+}
+
+impl GetMatchingContainerDictionaryEntries<VectorI32Allocator> for TableOfRecentlyComparedBuffers {
+    #[inline(always)]
+    unsafe fn get_matching_container_dictionary_entries(
+        ret: *mut VectorI32VectorDictionaryEntryAllocator,
+        val: *const VectorI32Allocator,
+        buf1: *const u8,
+        buf2: *const u8,
+        buf_size: usize,
+    ) {
+        TableOfRecentlyComparedBuffers::get_matching_container_dictionary_entries_with_buf1::<
+            i32,
+            { BUF_SIZE_VALUE_MASK_I32 },
+        >(ret, val, buf1, buf2, buf_size)
+    }
+}
+
+impl GetMatchingContainerDictionaryEntries<VectorU16Allocator> for TableOfRecentlyComparedBuffers {
+    #[inline(always)]
+    unsafe fn get_matching_container_dictionary_entries(
+        ret: *mut VectorU16VectorDictionaryEntryAllocator,
+        val: *const VectorU16Allocator,
+        buf1: *const u8,
+        buf2: *const u8,
+        buf_size: usize,
+    ) {
+        TableOfRecentlyComparedBuffers::get_matching_container_dictionary_entries_with_buf1::<
+            u16,
+            { BUF_SIZE_VALUE_MASK_U16 },
+        >(ret, val, buf1, buf2, buf_size)
+    }
+}
+
+impl GetMatchingContainerDictionaryEntries<VectorWasmType> for TableOfRecentlyComparedBuffers {
+    #[inline(always)]
+    unsafe fn get_matching_container_dictionary_entries(
+        ret: *mut VectorU8VectorDictionaryEntryAllocator,
+        val: *const VectorWasmType,
+        buf1: *const u8,
+        buf2: *const u8,
+        buf_size: usize,
+    ) {
+        TableOfRecentlyComparedBuffers::get_matching_container_dictionary_entries_with_buf1_u8(
+            ret, val, buf1, buf2, buf_size,
+        )
+    }
+}
+
+pub trait GetRandomSide_2<ContainerT, const N: usize>: Sized {
+    unsafe fn get_random_side(
+        ret: *mut optional_2<
+            DictionaryEntry<ContainerT>,
+            __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+        >,
+        prng: BitGenRef,
+        buf1: *const u8,
+        buf2: *const u8,
+        buf_size: usize,
+    );
+}
+
+impl GetRandomSide_2<basic_string<i8>, 0> for TableOfRecentlyComparedBuffers {
+    #[inline(always)]
+    unsafe fn get_random_side(
+        ret: *mut OptionalStringDictionaryEntry,
+        prng: BitGenRef,
+        buf1: *const u8,
+        buf2: *const u8,
+        buf_size: usize,
+    ) {
+        TableOfRecentlyComparedBuffers::get_random_side_string(ret, prng, buf1, buf2, buf_size)
+    }
+}
+
+impl<T: Copy, const N: usize> GetRandomSide_2<vector<T, allocator<T>>, N> for TableOfRecentlyComparedBuffers
+where
+    DictionaryEntry<vector<T, allocator<T>>>: rt::Destroy,
+    Self: MakeContainer<T, vector<T, allocator<T>>>,
+{
+    #[inline(always)]
+    unsafe fn get_random_side(
+        ret: *mut optional_2<
+            DictionaryEntry<vector<T, allocator<T>>>,
+            __optional_move_base<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+            >,
+        >,
+        prng: BitGenRef,
+        buf1: *const u8,
+        buf2: *const u8,
+        buf_size: usize,
+    ) {
+        TableOfRecentlyComparedBuffers::get_random_side::<T, N>(ret, prng, buf1, buf2, buf_size)
+    }
+}
+
+pub trait MakeContainer<T, ContainerT>: Sized {
+    unsafe fn make_container(ret: *mut ContainerT, buf: *const u8, buf_size: usize);
+}
+
+impl MakeContainer<i32, VectorI32Allocator> for TableOfRecentlyComparedBuffers {
+    #[inline(always)]
+    unsafe fn make_container(ret: *mut VectorI32Allocator, buf: *const u8, buf_size: usize) {
+        TableOfRecentlyComparedBuffers::make_container::<i32>(ret, buf, buf_size)
+    }
+}
+
+impl MakeContainer<u16, VectorU16Allocator> for TableOfRecentlyComparedBuffers {
+    #[inline(always)]
+    unsafe fn make_container(ret: *mut VectorU16Allocator, buf: *const u8, buf_size: usize) {
+        TableOfRecentlyComparedBuffers::make_container::<u16>(ret, buf, buf_size)
+    }
+}
+
+impl MakeContainer<u8, VectorWasmType> for TableOfRecentlyComparedBuffers {
+    #[inline(always)]
+    unsafe fn make_container(ret: *mut VectorWasmType, buf: *const u8, buf_size: usize) {
+        TableOfRecentlyComparedBuffers::make_container_u8(ret, buf, buf_size)
     }
 }
 
@@ -1603,378 +1752,295 @@ pub struct TablesOfRecentCompares {
 
 impl TablesOfRecentCompares {
     #[inline]
-    pub unsafe fn Get_0(this: *const Self) -> *const TableOfRecentlyComparedBuffers { &raw const (*this).mem_cmp_table }
+    pub unsafe fn get_0(this: *const Self) -> *const TableOfRecentlyComparedBuffers { &raw const (*this).mem_cmp_table }
 
     #[inline]
-    pub unsafe fn Get_1(this: *const Self) -> *const TableOfRecentCompares<u8, 4096> { &raw const (*this).i8_cmp_table }
+    pub unsafe fn get_1(this: *const Self) -> *const TableOfRecentCompares<u8, 4096> { &raw const (*this).i8_cmp_table }
 
     #[inline]
-    pub unsafe fn Get_2(this: *const Self) -> *const TableOfRecentCompares<u16, 2048> {
+    pub unsafe fn get_2(this: *const Self) -> *const TableOfRecentCompares<u16, 2048> {
         &raw const (*this).i16_cmp_table
     }
 
     #[inline]
-    pub unsafe fn Get_4(this: *const Self) -> *const TableOfRecentCompares<u32, 1024> {
+    pub unsafe fn get_4(this: *const Self) -> *const TableOfRecentCompares<u32, 1024> {
         &raw const (*this).i32_cmp_table
     }
 
     #[inline]
-    pub unsafe fn Get_8(this: *const Self) -> *const TableOfRecentCompares<usize, 512> {
+    pub unsafe fn get_8(this: *const Self) -> *const TableOfRecentCompares<usize, 512> {
         &raw const (*this).i64_cmp_table
     }
+}
+
+pub trait Get<T, const N: usize, const I: i32>: Sized {
+    unsafe fn get(this: *const TablesOfRecentCompares) -> *const TableOfRecentCompares<T, N>;
+}
+
+impl Get<u8, 4096, 1> for TablesOfRecentCompares {
+    #[inline(always)]
+    unsafe fn get(this: *const Self) -> *const TableOfRecentCompares<u8, 4096> { TablesOfRecentCompares::get_1(this) }
+}
+
+impl Get<u16, 2048, 2> for TablesOfRecentCompares {
+    #[inline(always)]
+    unsafe fn get(this: *const Self) -> *const TableOfRecentCompares<u16, 2048> { TablesOfRecentCompares::get_2(this) }
+}
+
+impl Get<u32, 1024, 4> for TablesOfRecentCompares {
+    #[inline(always)]
+    unsafe fn get(this: *const Self) -> *const TableOfRecentCompares<u32, 1024> { TablesOfRecentCompares::get_4(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntegerDictionary<T> {
-    pub dictionary_: __Cr_vector_a38e9<T, allocator<T>>,
+    pub dictionary: vector<T, allocator<T>>,
 }
 
 impl<T: Copy> IntegerDictionary<T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { dictionary_: __Cr_vector_a38e9::<T, allocator<T>>::new() } }
+    pub unsafe fn new() -> Self { Self { dictionary: vector::<T, allocator<T>>::new() } }
 
     #[inline]
-    pub unsafe fn new_T(p1: *mut Self) -> Self {
-        Self { dictionary_: __Cr_vector_a38e9::<T, allocator<T>>::__Cr_new_T_8c437(&raw mut (*p1).dictionary_) }
+    pub unsafe fn new_move(p1: *mut Self) -> Self {
+        Self { dictionary: vector::<T, allocator<T>>::new_move(&raw mut (*p1).dictionary) }
     }
 
     #[inline]
-    pub unsafe fn internal_ctor_T_c418b(this: *mut Self, p1: *const Self)
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self)
     where
-        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
+        vector<T, allocator<T>>:
+            ConstructCopy<*const vector<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
     {
-        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_ctor_T_02379(
-            &raw mut (*this).dictionary_,
-            &raw const (*p1).dictionary_,
-        );
+        <vector<T, allocator<T>> as ConstructCopy<
+            *const vector<T, allocator<T>>,
+            0,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            0,
+        >>::construct_copy(&raw mut (*this).dictionary, &raw const (*p1).dictionary);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_dtor_6810b(&raw mut (*this).dictionary_);
+    pub unsafe fn destroy(this: *mut Self) { vector::<T, allocator<T>>::destroy(&raw mut (*this).dictionary); }
+
+    #[inline]
+    pub unsafe fn match_entries_from_table_of_recent_compares<U: Copy, const N: usize, const M: i32>(
+        this: *mut Self,
+        val: T,
+        torc: *const TablesOfRecentCompares,
+        min: T,
+        max: T,
+    ) where
+        vector<T, allocator<T>>: rt::Destroy,
+        TableOfRecentCompares<U, N>: GetMatchingIntegerDictionaryEntries<T>,
+        TablesOfRecentCompares: Get<U, N, M>,
+    {
+        {
+            rt::temp!(t, vector<T, allocator<T>>);
+            <TableOfRecentCompares<U, N> as GetMatchingIntegerDictionaryEntries<T>>::get_matching_integer_dictionary_entries(t.p(), <TablesOfRecentCompares as Get<U, N, M>>::get(torc), val, min, max);
+            vector::<T, allocator<T>>::assign_move(&raw mut (*this).dictionary, t.live());
+        }
     }
 
     #[inline]
-    pub unsafe fn internal_ctor_T_1fc7f(this: *mut Self, p1: *const Self)
+    pub unsafe fn add_entry_2(this: *mut Self, val: T)
     where
-        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
+        __split_buffer<T>: rt::Destroy,
     {
-        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_ctor_T_b7b0f(
-            &raw mut (*this).dictionary_,
-            &raw const (*p1).dictionary_,
-        );
+        vector::<T, allocator<T>>::push_back_3(&raw mut (*this).dictionary, val);
     }
 
     #[inline]
-    pub unsafe fn internal_AddEntry_T_91923(this: *mut Self, val: T)
+    pub unsafe fn add_entry(this: *mut Self, val: T)
     where
-        __Cr___split_buffer_03b59<T>: rt::Destroy,
+        __split_buffer<T>: rt::Destroy,
     {
-        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_push_back_T_6a5d9(&raw mut (*this).dictionary_, val);
+        vector::<T, allocator<T>>::push_back(&raw mut (*this).dictionary, val);
     }
 
     #[inline]
-    pub unsafe fn internal_AddEntry_T_f1b51(this: *mut Self, val: T)
-    where
-        __Cr___split_buffer_03b59<T>: rt::Destroy,
-    {
-        __Cr_vector_a38e9::<T, allocator<T>>::__Cr_push_back_T_7444b(&raw mut (*this).dictionary_, val);
+    pub unsafe fn is_empty(this: *const Self) -> bool {
+        vector::<T, allocator<T>>::empty(&raw const (*this).dictionary)
     }
 
     #[inline]
-    pub unsafe fn IsEmpty(this: *const Self) -> bool {
-        __Cr_vector_a38e9::<T, allocator<T>>::empty(&raw const (*this).dictionary_)
-    }
-
-    #[inline]
-    pub unsafe fn GetRandomSavedEntry(this: *const Self, prng: BitGenRef) -> T {
-        *__Cr_vector_a38e9::<T, allocator<T>>::op_index_const(
-            &raw const (*this).dictionary_,
-            ChooseOffset(__Cr_vector_a38e9::<T, allocator<T>>::size(&raw const (*this).dictionary_), prng),
+    pub unsafe fn get_random_saved_entry(this: *const Self, prng: BitGenRef) -> T {
+        *vector::<T, allocator<T>>::index_const(
+            &raw const (*this).dictionary,
+            choose_offset(vector::<T, allocator<T>>::size(&raw const (*this).dictionary), prng),
         )
     }
 
     #[inline]
-    pub unsafe fn Size(this: *const Self) -> usize {
-        __Cr_vector_a38e9::<T, allocator<T>>::size(&raw const (*this).dictionary_)
-    }
-}
-
-impl IntegerDictionary<i8> {
-    #[inline]
-    pub unsafe fn MatchEntriesFromTableOfRecentCompares(
-        this: *mut Self,
-        val: i8,
+    pub unsafe fn get_random_torc_entry<U: Copy, const N: usize, const M: i32, const K: usize>(
+        val: T,
+        prng: BitGenRef,
         torc: *const TablesOfRecentCompares,
-        min: i8,
-        max: i8,
-    ) {
-        {
-            rt::temp!(t_1, vector_i8);
-            TableOfRecentCompares::<u8, 4096>::GetMatchingIntegerDictionaryEntries_i8(
-                t_1.p(),
-                TablesOfRecentCompares::Get_1(torc),
-                val,
+        min: T,
+        max: T,
+    ) -> optional<T>
+    where
+        TablesOfRecentCompares: Get<U, N, M>,
+        TableOfRecentCompares<U, N>: GetMatchingIntegerDictionaryEntry<T> + GetRandomSide<T>,
+    {
+        let table = <TablesOfRecentCompares as Get<U, N, M>>::get(torc);
+        let random_offset = TableOfRecentCompares::<U, N>::get_random_offset::<K>(table, prng);
+        let mut result = <TableOfRecentCompares<U, N> as GetMatchingIntegerDictionaryEntry<T>>::get_matching_integer_dictionary_entry(table, val, random_offset, min, max);
+        if !result.base.base.base.base.base.has_value() {
+            result = <TableOfRecentCompares<U, N> as GetRandomSide<T>>::get_random_side(
+                table,
+                prng,
+                random_offset,
                 min,
                 max,
             );
-            vector_i8::__Cr_op_assign_T_3184f(&raw mut (*this).dictionary_, t_1.live());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn GetRandomTORCEntry(
-        val: i8,
-        prng: BitGenRef,
-        torc: *const TablesOfRecentCompares,
-        min: i8,
-        max: i8,
-    ) -> __Cr_optional_15d95<i8> {
-        let table = TablesOfRecentCompares::Get_1(torc);
-        let random_offset = TableOfRecentCompares::<u8, 4096>::GetRandomOffset::<
-            { TableOfRecentCompares::<u8, 4096>::internal_kTableSize_8ba0f },
-        >(table, prng);
-        let mut result = TableOfRecentCompares::<u8, 4096>::GetMatchingIntegerDictionaryEntry_i8_i8(
-            table,
-            val,
-            random_offset,
-            min,
-            max,
-        );
-        if !result.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            result = TableOfRecentCompares::<u8, 4096>::GetRandomSide_i8(table, prng, random_offset, min, max);
         }
         result
     }
-}
-
-impl IntegerDictionary<i32> {
-    #[inline]
-    pub unsafe fn MatchEntriesFromTableOfRecentCompares_i32(
-        this: *mut Self,
-        val: i32,
-        torc: *const TablesOfRecentCompares,
-        min: i32,
-        max: i32,
-    ) {
-        {
-            rt::temp!(t_1, vector_i32);
-            TableOfRecentCompares::<u32, 1024>::GetMatchingIntegerDictionaryEntries_i32(
-                t_1.p(),
-                TablesOfRecentCompares::Get_4(torc),
-                val,
-                min,
-                max,
-            );
-            vector_i32::__Cr_op_assign_T_3184f(&raw mut (*this).dictionary_, t_1.live());
-        }
-    }
 
     #[inline]
-    pub unsafe fn GetRandomTORCEntry_i32(
-        val: i32,
-        prng: BitGenRef,
-        torc: *const TablesOfRecentCompares,
-        min: i32,
-        max: i32,
-    ) -> __Cr_optional_15d95<i32> {
-        let table = TablesOfRecentCompares::Get_4(torc);
-        let random_offset = TableOfRecentCompares::<u32, 1024>::GetRandomOffset::<
-            { TableOfRecentCompares::<u32, 1024>::internal_kTableSize_c776e },
-        >(table, prng);
-        let mut result = TableOfRecentCompares::<u32, 1024>::GetMatchingIntegerDictionaryEntry_i32_i32(
-            table,
-            val,
-            random_offset,
-            min,
-            max,
-        );
-        if !result.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            result = TableOfRecentCompares::<u32, 1024>::GetRandomSide_i32(table, prng, random_offset, min, max);
-        }
-        result
-    }
-}
-
-impl IntegerDictionary<u8> {
-    #[inline]
-    pub unsafe fn MatchEntriesFromTableOfRecentCompares_u8(
-        this: *mut Self,
-        val: u8,
-        torc: *const TablesOfRecentCompares,
-        min: u8,
-        max: u8,
-    ) {
-        {
-            rt::temp!(t_1, vector_JsType);
-            TableOfRecentCompares::<u8, 4096>::GetMatchingIntegerDictionaryEntries_u8(
-                t_1.p(),
-                TablesOfRecentCompares::Get_1(torc),
-                val,
-                min,
-                max,
-            );
-            vector_JsType::__Cr_op_assign_T_3184f(&raw mut (*this).dictionary_, t_1.live());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn GetRandomTORCEntry_u8(
-        val: u8,
-        prng: BitGenRef,
-        torc: *const TablesOfRecentCompares,
-        min: u8,
-        max: u8,
-    ) -> __Cr_optional_15d95<u8> {
-        let table = TablesOfRecentCompares::Get_1(torc);
-        let random_offset = TableOfRecentCompares::<u8, 4096>::GetRandomOffset::<
-            { TableOfRecentCompares::<u8, 4096>::internal_kTableSize_8ba0f },
-        >(table, prng);
-        let mut result = TableOfRecentCompares::<u8, 4096>::GetMatchingIntegerDictionaryEntry_u8_u8(
-            table,
-            val,
-            random_offset,
-            min,
-            max,
-        );
-        if !result.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            result = TableOfRecentCompares::<u8, 4096>::GetRandomSide_u8(table, prng, random_offset, min, max);
-        }
-        result
-    }
-}
-
-impl IntegerDictionary<u32> {
-    #[inline]
-    pub unsafe fn MatchEntriesFromTableOfRecentCompares_u32(
-        this: *mut Self,
-        val: u32,
-        torc: *const TablesOfRecentCompares,
-        min: u32,
-        max: u32,
-    ) {
-        {
-            rt::temp!(t_1, vector_BigO);
-            TableOfRecentCompares::<u32, 1024>::GetMatchingIntegerDictionaryEntries_u32(
-                t_1.p(),
-                TablesOfRecentCompares::Get_4(torc),
-                val,
-                min,
-                max,
-            );
-            vector_BigO::__Cr_op_assign_T_3184f(&raw mut (*this).dictionary_, t_1.live());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn GetRandomTORCEntry_u32(
-        val: u32,
-        prng: BitGenRef,
-        torc: *const TablesOfRecentCompares,
-        min: u32,
-        max: u32,
-    ) -> __Cr_optional_15d95<u32> {
-        let table = TablesOfRecentCompares::Get_4(torc);
-        let random_offset = TableOfRecentCompares::<u32, 1024>::GetRandomOffset::<
-            { TableOfRecentCompares::<u32, 1024>::internal_kTableSize_c776e },
-        >(table, prng);
-        let mut result = TableOfRecentCompares::<u32, 1024>::GetMatchingIntegerDictionaryEntry_u32_u32(
-            table,
-            val,
-            random_offset,
-            min,
-            max,
-        );
-        if !result.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            result = TableOfRecentCompares::<u32, 1024>::GetRandomSide_u32(table, prng, random_offset, min, max);
-        }
-        result
-    }
-}
-
-impl IntegerDictionary<u16> {
-    #[inline]
-    pub unsafe fn MatchEntriesFromTableOfRecentCompares_u16(
-        this: *mut Self,
-        val: u16,
-        torc: *const TablesOfRecentCompares,
-        min: u16,
-        max: u16,
-    ) {
-        {
-            rt::temp!(t_1, vector_u16);
-            TableOfRecentCompares::<u16, 2048>::GetMatchingIntegerDictionaryEntries_u16(
-                t_1.p(),
-                TablesOfRecentCompares::Get_2(torc),
-                val,
-                min,
-                max,
-            );
-            vector_u16::__Cr_op_assign_T_3184f(&raw mut (*this).dictionary_, t_1.live());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn GetRandomTORCEntry_u16(
-        val: u16,
-        prng: BitGenRef,
-        torc: *const TablesOfRecentCompares,
-        min: u16,
-        max: u16,
-    ) -> __Cr_optional_15d95<u16> {
-        let table = TablesOfRecentCompares::Get_2(torc);
-        let random_offset = TableOfRecentCompares::<u16, 2048>::GetRandomOffset::<
-            { TableOfRecentCompares::<u16, 2048>::internal_kTableSize_f06b0 },
-        >(table, prng);
-        let mut result = TableOfRecentCompares::<u16, 2048>::GetMatchingIntegerDictionaryEntry_u16_u16(
-            table,
-            val,
-            random_offset,
-            min,
-            max,
-        );
-        if !result.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            result = TableOfRecentCompares::<u16, 2048>::GetRandomSide_u16(table, prng, random_offset, min, max);
-        }
-        result
-    }
+    pub unsafe fn size(this: *const Self) -> usize { vector::<T, allocator<T>>::size(&raw const (*this).dictionary) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContainerDictionary<ContainerT> {
-    pub dictionary_: __Cr_vector_a38e9<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>,
+    pub dictionary: vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>,
 }
 
 impl<ContainerT: Copy> ContainerDictionary<ContainerT> {
     #[inline]
     pub unsafe fn new() -> Self {
+        Self { dictionary: vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::new() }
+    }
+
+    #[inline]
+    pub unsafe fn new_move(p1: *mut Self) -> Self {
         Self {
-            dictionary_: __Cr_vector_a38e9::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::new(
+            dictionary: vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::new_move(
+                &raw mut (*p1).dictionary,
             ),
         }
     }
 
     #[inline]
-    pub unsafe fn new_T(p1: *mut Self) -> Self {
-        Self { dictionary_: __Cr_vector_a38e9::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::__Cr_new_T_8c437(&raw mut (*p1).dictionary_) }
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self)
+    where
+        VectorConstructTransaction<
+            DictionaryEntry<ContainerT>,
+            allocator<DictionaryEntry<ContainerT>>,
+            vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>,
+        >: rt::Destroy,
+        ContainerT: ConstructCopy<*const ContainerT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::construct_copy_vector_3(
+            &raw mut (*this).dictionary,
+            &raw const (*p1).dictionary,
+        );
     }
 
     #[inline]
-    pub unsafe fn IsEmpty(this: *const Self) -> bool {
-        __Cr_vector_a38e9::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::empty(
-            &raw const (*this).dictionary_,
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        ContainerT: Destroy<(), (), (), 0, 0, 0>,
+    {
+        vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::destroy_2(
+            &raw mut (*this).dictionary,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn match_entries_from_table_of_recent_compares(
+        this: *mut Self,
+        val: *const ContainerT,
+        torc: *const TablesOfRecentCompares,
+    ) where
+        VectorConstructTransaction<
+            DictionaryEntry<ContainerT>,
+            allocator<DictionaryEntry<ContainerT>>,
+            vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>,
+        >: rt::Destroy,
+        flat_hash_set<
+            DictionaryEntry<ContainerT>,
+            Hash<DictionaryEntry<ContainerT>>,
+            equal_to<DictionaryEntry<ContainerT>>,
+            allocator<DictionaryEntry<ContainerT>>,
+            raw_hash_set<FlatHashSetPolicy<DictionaryEntry<ContainerT>>>,
+        >: rt::Destroy,
+        vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>:
+            rt::Destroy + Insert_2<ContainerT, __wrap_iter<*const DictionaryEntry<ContainerT>>>,
+        TableOfRecentlyComparedBuffers: GetMatchingContainerDictionaryEntries<ContainerT>,
+        raw_hash_set<FlatHashSetPolicy<DictionaryEntry<ContainerT>>>: FindOrPrepareInsertSmall_2<ContainerT>
+            + EqualTo<
+                *const DictionaryEntry<ContainerT>,
+                DictionaryEntry<ContainerT>,
+                DictionaryEntry<ContainerT>,
+                (),
+                (),
+            >,
+        ContainerT: Size
+            + ConstructCopy<*const ContainerT, 0, (), (), (), (), (), (), (), (), (), (), 0>
+            + Destroy<(), (), (), 0, 0, 0>,
+        HashElement<Hash<DictionaryEntry<ContainerT>>, true, 0>:
+            Call<*const DictionaryEntry<ContainerT>, DictionaryEntry<ContainerT>>,
+        FlatHashSetPolicy<DictionaryEntry<ContainerT>>: Value,
+        FunctionRef_4: function_ref::New<
+                *mut HashKey<
+                    Hash<DictionaryEntry<ContainerT>>,
+                    DictionaryEntry<ContainerT>,
+                    true,
+                    0,
+                    *const DictionaryEntry<ContainerT>,
+                >,
+                HashKey<
+                    Hash<DictionaryEntry<ContainerT>>,
+                    DictionaryEntry<ContainerT>,
+                    true,
+                    0,
+                    *const DictionaryEntry<ContainerT>,
+                >,
+            >,
+    {
+        {
+            rt::temp!(t, vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>);
+            TableOfRecentlyComparedBuffers::get_matching_container_dictionary_entries::<ContainerT>(
+                t.p(),
+                TablesOfRecentCompares::get_0(torc),
+                val,
+            );
+            vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::assign_move_move(
+                &raw mut (*this).dictionary,
+                t.live(),
+            );
+        }
+        // we also try to find entries from TableOfRecentCompares.i32/i64.
+        Self::add_matching_integer_dictionary_entries_from_torc(this, val, torc);
+    }
+
+    #[inline]
+    pub unsafe fn is_empty(this: *const Self) -> bool {
+        vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::empty(
+            &raw const (*this).dictionary,
         )
     }
 
     #[inline]
-    pub unsafe fn GetRandomSavedEntry(this: *const Self, prng: BitGenRef) -> *const DictionaryEntry<ContainerT> {
-        __Cr_vector_a38e9::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::op_index_const(
-            &raw const (*this).dictionary_,
-            ChooseOffset(
-                __Cr_vector_a38e9::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::size(
-                    &raw const (*this).dictionary_,
+    pub unsafe fn get_random_saved_entry(this: *const Self, prng: BitGenRef) -> *const DictionaryEntry<ContainerT> {
+        vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::index_const(
+            &raw const (*this).dictionary,
+            choose_offset(
+                vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::size(
+                    &raw const (*this).dictionary,
                 ),
                 prng,
             ),
@@ -1982,119 +2048,132 @@ impl<ContainerT: Copy> ContainerDictionary<ContainerT> {
     }
 
     #[inline]
-    pub unsafe fn Size(this: *const Self) -> usize {
-        __Cr_vector_a38e9::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::size(
-            &raw const (*this).dictionary_,
-        )
-    }
-}
-
-impl ContainerDictionary<basic_string<i8>> {
-    #[inline]
-    pub unsafe fn ctor_ContainerDictionary_string_ref(this: *mut Self, p1: *const Self) {
-        vector_DictionaryEntry_string::ctor_vector_DictionaryEntry_string_ref(
-            &raw mut (*this).dictionary_,
-            &raw const (*p1).dictionary_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_dtor_f2847(this: *mut Self) {
-        vector_DictionaryEntry_string::__Cr_dtor_19ebe(&raw mut (*this).dictionary_);
-    }
-
-    #[inline]
-    pub unsafe fn MatchEntriesFromTableOfRecentCompares(
-        this: *mut Self,
-        val: *const basic_string<i8>,
-        torc: *const TablesOfRecentCompares,
-    ) {
-        {
-            rt::temp!(t_1, vector_DictionaryEntry_string);
-            TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_string(
-                t_1.p(),
-                TablesOfRecentCompares::Get_0(torc),
-                val,
-            );
-            vector_DictionaryEntry_string::op_assign_vector_DictionaryEntry_string_ref(
-                &raw mut (*this).dictionary_,
-                t_1.live(),
-            );
-        }
-        // we also try to find entries from TableOfRecentCompares.i32/i64.
-        Self::AddMatchingIntegerDictionaryEntriesFromTORC(this, val, torc);
-    }
-
-    #[inline]
-    pub unsafe fn AddEntry_DictionaryEntry_string_ref(this: *mut Self, val: *mut DictionaryEntry<basic_string<i8>>) {
-        vector_DictionaryEntry_string::push_back_DictionaryEntry_string_ref(&raw mut (*this).dictionary_, val);
-    }
-
-    #[inline]
-    pub unsafe fn GetRandomTORCEntry(
-        ret: *mut optional_DictionaryEntry_string,
-        val: *const basic_string<i8>,
+    pub unsafe fn get_random_torc_entry<const N: usize>(
+        ret: *mut optional_2<
+            DictionaryEntry<ContainerT>,
+            __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+        >,
+        val: *const ContainerT,
         mut prng: BitGenRef,
         torc: *const TablesOfRecentCompares,
-    ) {
-        *ret = optional_DictionaryEntry_string::__Cr_new_nullopt_t_77985(nullopt);
+    ) where
+        optional_2<
+            DictionaryEntry<ContainerT>,
+            __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+        >: rt::Destroy,
+        vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>: rt::Destroy,
+        TableOfRecentlyComparedBuffers:
+            GetMatchingContainerDictionaryEntries<ContainerT> + GetRandomSide_2<ContainerT, N>,
+        DictionaryEntry<ContainerT>: AssignMove<*const DictionaryEntry<ContainerT>, (), ()>,
+        ContainerT: ConstructCopy<*const ContainerT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        __optional_storage_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>:
+            AssignFrom<
+                    DictionaryEntry<ContainerT>,
+                    OptionalMoveAssignBaseFalse<
+                        DictionaryEntry<ContainerT>,
+                        __optional_move_base<
+                            DictionaryEntry<ContainerT>,
+                            __optional_destruct_base<DictionaryEntry<ContainerT>>,
+                        >,
+                    >,
+                >,
+    {
+        *ret = optional_2::<
+            DictionaryEntry<ContainerT>,
+            __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+        >::from_nullopt_t(NULLOPT);
         let _result = rt::guard(ret);
         // Get from mem_cmp_table or i*_cmp_table with 50/50 probability.
-        if RandomBool(prng) {
+        if random_bool(prng) {
             let memcmp_entry =
-                TableOfRecentlyComparedBuffers::GetRandomEntry(TablesOfRecentCompares::Get_0(torc), prng);
-            let mut matches = rt::room!(vector_DictionaryEntry_string);
-            TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_string_u8_ptr(
-                &raw mut matches,
-                val,
-                __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*memcmp_entry).buf1),
-                __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*memcmp_entry).buf2),
-                (*memcmp_entry).buf_size,
-            );
+                TableOfRecentlyComparedBuffers::get_random_entry(TablesOfRecentCompares::get_0(torc), prng);
+            let mut matches = rt::room::<vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>>();
+            <TableOfRecentlyComparedBuffers as GetMatchingContainerDictionaryEntries<ContainerT>>::get_matching_container_dictionary_entries(&raw mut matches, val, array::<u8, 128>::data_const(&raw const (*memcmp_entry).buf1), array::<u8, 128>::data_const(&raw const (*memcmp_entry).buf2), (*memcmp_entry).buf_size);
             let _matches = rt::guard(&raw mut matches);
-            if !vector_DictionaryEntry_string::empty(&raw const matches) {
-                optional_DictionaryEntry_string::op_assign_DictionaryEntry_string_ref_0(
+            if !vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::empty(&raw const matches)
+            {
+                optional_2::<
+                    DictionaryEntry<ContainerT>,
+                    __optional_move_base<
+                        DictionaryEntry<ContainerT>,
+                        __optional_destruct_base<DictionaryEntry<ContainerT>>,
+                    >,
+                >::assign_v::<*const DictionaryEntry<ContainerT>>(
                     ret,
-                    vector_DictionaryEntry_string::op_index_const(
+                    vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::index_const(
                         &raw const matches,
-                        ChooseOffset(vector_DictionaryEntry_string::size(&raw const matches), prng),
+                        choose_offset(
+                            vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::size(
+                                &raw const matches,
+                            ),
+                            prng,
+                        ),
                     ),
                 );
             } else {
                 {
-                    rt::temp!(t_1, optional_DictionaryEntry_string);
-                    TableOfRecentlyComparedBuffers::GetRandomSide_string(
-                        t_1.p(),
+                    rt::temp!(
+                        t,
+                        optional_2<
+                            DictionaryEntry<ContainerT>,
+                            __optional_move_base<
+                                DictionaryEntry<ContainerT>,
+                                __optional_destruct_base<DictionaryEntry<ContainerT>>,
+                            >,
+                        >
+                    );
+                    <TableOfRecentlyComparedBuffers as GetRandomSide_2<ContainerT, N>>::get_random_side(
+                        t.p(),
                         prng,
-                        __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*memcmp_entry).buf1),
-                        __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*memcmp_entry).buf2),
+                        array::<u8, 128>::data_const(&raw const (*memcmp_entry).buf1),
+                        array::<u8, 128>::data_const(&raw const (*memcmp_entry).buf2),
                         (*memcmp_entry).buf_size,
                     );
-                    optional_DictionaryEntry_string::op_assign_optional_DictionaryEntry_string_ref(ret, t_1.live());
+                    optional_2::<
+                        DictionaryEntry<ContainerT>,
+                        __optional_move_base<
+                            DictionaryEntry<ContainerT>,
+                            __optional_destruct_base<DictionaryEntry<ContainerT>>,
+                        >,
+                    >::assign_move(ret, t.live());
                 }
             }
         } else {
-            let swap_byte_order = RandomBool(prng);
-            match Uniform_i32_BitGenRef_ref(&raw mut prng, 0, 3) {
+            let swap_byte_order = random_bool(prng);
+            match uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(&raw mut prng, 0, 3) {
                 0 => {
-                    let i32_entry = TableOfRecentCompares::<u32, 1024>::GetRandomEntry::<
-                        { TableOfRecentCompares::<u32, 1024>::internal_kTableSize_c776e },
-                    >(TablesOfRecentCompares::Get_4(torc), prng);
-                    let mut matches = rt::room!(vector_DictionaryEntry_string);
-                    Self::GetMatchingContainerDictionaryEntriesFromInteger_u32(
+                    let i32_entry = TableOfRecentCompares::<u32, 1024>::get_random_entry::<
+                        { TableOfRecentCompares::<u32, 1024>::TABLE_SIZE },
+                    >(TablesOfRecentCompares::get_4(torc), prng);
+                    let mut matches =
+                        rt::room::<vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>>();
+                    Self::get_matching_container_dictionary_entries_from_integer::<u32>(
                         &raw mut matches,
                         val,
                         i32_entry.lhs,
                         i32_entry.rhs,
                         swap_byte_order,
                     );
-                    let _matches_2 = rt::guard(&raw mut matches);
-                    if !vector_DictionaryEntry_string::empty(&raw const matches) {
-                        optional_DictionaryEntry_string::op_assign_DictionaryEntry_string_ref_0(
+                    let _matches = rt::guard(&raw mut matches);
+                    if !vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::empty(
+                        &raw const matches,
+                    ) {
+                        optional_2::<
+                            DictionaryEntry<ContainerT>,
+                            __optional_move_base<
+                                DictionaryEntry<ContainerT>,
+                                __optional_destruct_base<DictionaryEntry<ContainerT>>,
+                            >,
+                        >::assign_v::<*const DictionaryEntry<ContainerT>>(
                             ret,
-                            vector_DictionaryEntry_string::op_index_const(
+                            vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::index_const(
                                 &raw const matches,
-                                ChooseOffset(vector_DictionaryEntry_string::size(&raw const matches), prng),
+                                choose_offset(
+                                    vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::size(
+                                        &raw const matches,
+                                    ),
+                                    prng,
+                                ),
                             ),
                         );
                     }
@@ -2104,47 +2183,75 @@ impl ContainerDictionary<basic_string<i8>> {
                     // promotion will lead to no match found. So we try to cast 64bit
                     // types to 32bit types and find matches. Demotion is explicit so we
                     // do not consider that here.
-                    let i64_entry = TableOfRecentCompares::<usize, 512>::GetRandomEntry::<
-                        { TableOfRecentCompares::<usize, 512>::internal_kTableSize_5aa4d },
-                    >(TablesOfRecentCompares::Get_8(torc), prng);
-                    let mut matches = rt::room!(vector_DictionaryEntry_string);
-                    Self::GetMatchingContainerDictionaryEntriesFromIntegerWithCastTo_u32_usize(
+                    let i64_entry = TableOfRecentCompares::<usize, 512>::get_random_entry::<
+                        { TableOfRecentCompares::<usize, 512>::TABLE_SIZE },
+                    >(TablesOfRecentCompares::get_8(torc), prng);
+                    let mut matches =
+                        rt::room::<vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>>();
+                    Self::get_matching_container_dictionary_entries_from_integer_with_cast_to(
                         &raw mut matches,
                         val,
                         i64_entry.lhs,
                         i64_entry.rhs,
                         swap_byte_order,
                     );
-                    let _matches_3 = rt::guard(&raw mut matches);
-                    if !vector_DictionaryEntry_string::empty(&raw const matches) {
-                        optional_DictionaryEntry_string::op_assign_DictionaryEntry_string_ref_0(
+                    let _matches = rt::guard(&raw mut matches);
+                    if !vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::empty(
+                        &raw const matches,
+                    ) {
+                        optional_2::<
+                            DictionaryEntry<ContainerT>,
+                            __optional_move_base<
+                                DictionaryEntry<ContainerT>,
+                                __optional_destruct_base<DictionaryEntry<ContainerT>>,
+                            >,
+                        >::assign_v::<*const DictionaryEntry<ContainerT>>(
                             ret,
-                            vector_DictionaryEntry_string::op_index_const(
+                            vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::index_const(
                                 &raw const matches,
-                                ChooseOffset(vector_DictionaryEntry_string::size(&raw const matches), prng),
+                                choose_offset(
+                                    vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::size(
+                                        &raw const matches,
+                                    ),
+                                    prng,
+                                ),
                             ),
                         );
                     }
                 }
                 2 => {
-                    let i64_entry = TableOfRecentCompares::<usize, 512>::GetRandomEntry::<
-                        { TableOfRecentCompares::<usize, 512>::internal_kTableSize_5aa4d },
-                    >(TablesOfRecentCompares::Get_8(torc), prng);
-                    let mut matches = rt::room!(vector_DictionaryEntry_string);
-                    Self::GetMatchingContainerDictionaryEntriesFromInteger_usize(
+                    let i64_entry = TableOfRecentCompares::<usize, 512>::get_random_entry::<
+                        { TableOfRecentCompares::<usize, 512>::TABLE_SIZE },
+                    >(TablesOfRecentCompares::get_8(torc), prng);
+                    let mut matches =
+                        rt::room::<vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>>();
+                    Self::get_matching_container_dictionary_entries_from_integer::<usize>(
                         &raw mut matches,
                         val,
                         i64_entry.lhs,
                         i64_entry.rhs,
                         swap_byte_order,
                     );
-                    let _matches_4 = rt::guard(&raw mut matches);
-                    if !vector_DictionaryEntry_string::empty(&raw const matches) {
-                        optional_DictionaryEntry_string::op_assign_DictionaryEntry_string_ref_0(
+                    let _matches = rt::guard(&raw mut matches);
+                    if !vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::empty(
+                        &raw const matches,
+                    ) {
+                        optional_2::<
+                            DictionaryEntry<ContainerT>,
+                            __optional_move_base<
+                                DictionaryEntry<ContainerT>,
+                                __optional_destruct_base<DictionaryEntry<ContainerT>>,
+                            >,
+                        >::assign_v::<*const DictionaryEntry<ContainerT>>(
                             ret,
-                            vector_DictionaryEntry_string::op_index_const(
+                            vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::index_const(
                                 &raw const matches,
-                                ChooseOffset(vector_DictionaryEntry_string::size(&raw const matches), prng),
+                                choose_offset(
+                                    vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::size(
+                                        &raw const matches,
+                                    ),
+                                    prng,
+                                ),
                             ),
                         );
                     }
@@ -2153,1121 +2260,219 @@ impl ContainerDictionary<basic_string<i8>> {
             }
         }
         core::mem::forget(_result);
+    }
+
+    #[inline]
+    pub unsafe fn size(this: *const Self) -> usize {
+        vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::size(
+            &raw const (*this).dictionary,
+        )
     }
 
     /// Assuming the format and the system running this fuzzer has the
     /// same endian.
     #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntriesFromInteger_u32(
-        ret: *mut vector_DictionaryEntry_string,
-        val: *const basic_string<i8>,
-        mut lhs: u32,
-        mut rhs: u32,
+    pub unsafe fn get_matching_container_dictionary_entries_from_integer<T: Copy>(
+        ret: *mut vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>,
+        val: *const ContainerT,
+        mut lhs: T,
+        mut rhs: T,
         swap_byte_order: bool,
-    ) {
+    ) where
+        T: SwapByteOrder,
+        TableOfRecentlyComparedBuffers: GetMatchingContainerDictionaryEntries<ContainerT>,
+    {
         if swap_byte_order {
-            lhs = SwapByteOrder_u32(lhs);
-            rhs = SwapByteOrder_u32(rhs);
+            lhs = <T as SwapByteOrder>::swap_byte_order(lhs);
+            rhs = <T as SwapByteOrder>::swap_byte_order(rhs);
         }
-        TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_string_u8_ptr(
-            ret,
-            val,
-            &raw mut lhs as *const u8,
-            &raw mut rhs as *const u8,
-            size_of::<u32>(),
-        );
+        <TableOfRecentlyComparedBuffers as GetMatchingContainerDictionaryEntries<ContainerT>>::get_matching_container_dictionary_entries(ret, val, &raw mut lhs as *const u8, &raw mut rhs as *const u8, size_of::<T>());
     }
 
     #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntriesFromInteger_usize(
-        ret: *mut vector_DictionaryEntry_string,
-        val: *const basic_string<i8>,
-        mut lhs: usize,
-        mut rhs: usize,
-        swap_byte_order: bool,
-    ) {
-        if swap_byte_order {
-            lhs = SwapByteOrder_usize(lhs);
-            rhs = SwapByteOrder_usize(rhs);
-        }
-        TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_string_u8_ptr(
-            ret,
-            val,
-            &raw mut lhs as *const u8,
-            &raw mut rhs as *const u8,
-            size_of::<usize>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntriesFromIntegerWithCastTo_u32_usize(
-        ret: *mut vector_DictionaryEntry_string,
-        val: *const basic_string<i8>,
+    pub unsafe fn get_matching_container_dictionary_entries_from_integer_with_cast_to(
+        ret: *mut vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>,
+        val: *const ContainerT,
         lhs: usize,
         rhs: usize,
         swap_byte_order: bool,
-    ) {
+    ) where
+        TableOfRecentlyComparedBuffers: GetMatchingContainerDictionaryEntries<ContainerT>,
+    {
         // Ignore overflows.
         let mut lhs_cast_to = lhs as u32;
         let mut rhs_cast_to = rhs as u32;
         if swap_byte_order {
-            lhs_cast_to = SwapByteOrder_u32(lhs_cast_to);
-            rhs_cast_to = SwapByteOrder_u32(rhs_cast_to);
+            lhs_cast_to = swap_byte_order_u32(lhs_cast_to);
+            rhs_cast_to = swap_byte_order_u32(rhs_cast_to);
         }
-        TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_string_u8_ptr(
-            ret,
-            val,
-            &raw mut lhs_cast_to as *const u8,
-            &raw mut rhs_cast_to as *const u8,
-            size_of::<u32>(),
-        );
+        <TableOfRecentlyComparedBuffers as GetMatchingContainerDictionaryEntries<ContainerT>>::get_matching_container_dictionary_entries(ret, val, &raw mut lhs_cast_to as *const u8, &raw mut rhs_cast_to as *const u8, size_of::<u32>());
     }
 
     /// Cast integer types into byte arrays and use
     /// `GetMatchingContainerDictionaryEntry` to find matches in `val`.
     #[inline]
-    pub unsafe fn AddMatchingIntegerDictionaryEntriesFromTORC(
+    pub unsafe fn add_matching_integer_dictionary_entries_from_torc(
         this: *mut Self,
-        val: *const basic_string<i8>,
+        val: *const ContainerT,
         torc: *const TablesOfRecentCompares,
-    ) {
-        {
-            let mut t_1 = rt::room!([bool; 2]);
-            *(&raw mut t_1 as *mut bool) = false;
-            *(&raw mut t_1 as *mut bool).add(1) = true;
-            let range_1 = initializer_list::<bool> { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
-            for swap_byte_order in rt::values(range_1.begin(), range_1.end()) {
-                if <basic_string<i8>>::__Cr_size_const_a6eef(val) >= 4 {
-                    let range_2 = TableOfRecentCompares::<u32, 1024>::GetTable(TablesOfRecentCompares::Get_4(torc));
-                    for i in rt::each(
-                        array_CompareEntry_1024::begin_const(range_2).__i_,
-                        array_CompareEntry_1024::end_const(range_2).__i_,
-                    ) {
-                        let mut dict_entries_32 = rt::room!(vector_DictionaryEntry_string);
-                        Self::GetMatchingContainerDictionaryEntriesFromInteger_u32(
-                            &raw mut dict_entries_32,
-                            val,
-                            (*i).lhs,
-                            (*i).rhs,
-                            swap_byte_order,
-                        );
-                        let _dict_entries_32 = rt::guard(&raw mut dict_entries_32);
-                        vector_DictionaryEntry_string::insert_9df3(
-                            &raw mut (*this).dictionary_,
-                            __wrap_iter_const_DictionaryEntry_string_ptr::new_T_56(vector_DictionaryEntry_string::end(
-                                &raw mut (*this).dictionary_,
-                            )),
-                            vector_DictionaryEntry_string::begin_const(&raw const dict_entries_32),
-                            vector_DictionaryEntry_string::end_const(&raw const dict_entries_32),
-                        );
-                    }
-                    let range_3 = TableOfRecentCompares::<usize, 512>::GetTable(TablesOfRecentCompares::Get_8(torc));
-                    for i in rt::each(
-                        array_CompareEntry_512::begin_const(range_3).__i_,
-                        array_CompareEntry_512::end_const(range_3).__i_,
-                    ) {
-                        let mut dict_entries_32 = rt::room!(vector_DictionaryEntry_string);
-                        Self::GetMatchingContainerDictionaryEntriesFromIntegerWithCastTo_u32_usize(
-                            &raw mut dict_entries_32,
-                            val,
-                            (*i).lhs,
-                            (*i).rhs,
-                            swap_byte_order,
-                        );
-                        let _dict_entries_32_2 = rt::guard(&raw mut dict_entries_32);
-                        vector_DictionaryEntry_string::insert_9df3(
-                            &raw mut (*this).dictionary_,
-                            __wrap_iter_const_DictionaryEntry_string_ptr::new_T_56(vector_DictionaryEntry_string::end(
-                                &raw mut (*this).dictionary_,
-                            )),
-                            vector_DictionaryEntry_string::begin_const(&raw const dict_entries_32),
-                            vector_DictionaryEntry_string::end_const(&raw const dict_entries_32),
-                        );
-                    }
-                }
-                if <basic_string<i8>>::__Cr_size_const_a6eef(val) >= 8 {
-                    let range_4 = TableOfRecentCompares::<usize, 512>::GetTable(TablesOfRecentCompares::Get_8(torc));
-                    for i in rt::each(
-                        array_CompareEntry_512::begin_const(range_4).__i_,
-                        array_CompareEntry_512::end_const(range_4).__i_,
-                    ) {
-                        let mut dict_entries_64 = rt::room!(vector_DictionaryEntry_string);
-                        Self::GetMatchingContainerDictionaryEntriesFromInteger_usize(
-                            &raw mut dict_entries_64,
-                            val,
-                            (*i).lhs,
-                            (*i).rhs,
-                            swap_byte_order,
-                        );
-                        let _dict_entries_64 = rt::guard(&raw mut dict_entries_64);
-                        vector_DictionaryEntry_string::insert_9df3(
-                            &raw mut (*this).dictionary_,
-                            __wrap_iter_const_DictionaryEntry_string_ptr::new_T_56(vector_DictionaryEntry_string::end(
-                                &raw mut (*this).dictionary_,
-                            )),
-                            vector_DictionaryEntry_string::begin_const(&raw const dict_entries_64),
-                            vector_DictionaryEntry_string::end_const(&raw const dict_entries_64),
-                        );
-                    }
-                }
-            }
-        }
-    }
-}
-
-impl<T: Copy> ContainerDictionary<__Cr_vector_a38e9<T, allocator<T>>> {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self)
-    where
-        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
-        vector__ConstructTransaction<
-            DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-            allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
-            __Cr_vector_a38e9<
-                DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-                allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
-            >,
-        >: rt::Destroy,
+    ) where
+        vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>:
+            rt::Destroy + Insert_2<ContainerT, __wrap_iter<*const DictionaryEntry<ContainerT>>>,
+        ContainerT: Size,
+        TableOfRecentlyComparedBuffers: GetMatchingContainerDictionaryEntries<ContainerT>,
     {
-        __Cr_vector_a38e9::<
-            DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-            allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
-        >::__Cr_ctor_T_cd193(&raw mut (*this).dictionary_, &raw const (*p1).dictionary_);
+        {
+            let mut t = rt::room!([bool; 2]);
+            *(&raw mut t as *mut bool) = false;
+            *(&raw mut t as *mut bool).add(1) = true;
+            let range = initializer_list::<bool> { __begin: &raw mut t as *const bool, __size: 2 };
+            for swap_byte_order in rt::values(range.begin(), range.end()) {
+                if <ContainerT as Size>::size(val) >= 4 {
+                    let range_2 = TableOfRecentCompares::<u32, 1024>::get_table(TablesOfRecentCompares::get_4(torc));
+                    for i in rt::each(
+                        ArrayCompareEntry1024::begin_const(range_2).__i,
+                        ArrayCompareEntry1024::end_const(range_2).__i,
+                    ) {
+                        let mut dict_entries_32 =
+                            rt::room::<vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>>();
+                        Self::get_matching_container_dictionary_entries_from_integer::<u32>(
+                            &raw mut dict_entries_32,
+                            val,
+                            (*i).lhs,
+                            (*i).rhs,
+                            swap_byte_order,
+                        );
+                        let _dict_entries_32 = rt::guard(&raw mut dict_entries_32);
+                        <vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>> as Insert_2<
+                            ContainerT,
+                            __wrap_iter<*const DictionaryEntry<ContainerT>>,
+                        >>::insert(
+                            &raw mut (*this).dictionary,
+                            __wrap_iter::<*const DictionaryEntry<ContainerT>>::from_ptr(vector::<
+                                DictionaryEntry<ContainerT>,
+                                allocator<DictionaryEntry<ContainerT>>,
+                            >::end(
+                                &raw mut (*this).dictionary
+                            )),
+                            vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::begin_const(
+                                &raw const dict_entries_32,
+                            ),
+                            vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::end_const(
+                                &raw const dict_entries_32,
+                            ),
+                        );
+                    }
+                    let range_3 = TableOfRecentCompares::<usize, 512>::get_table(TablesOfRecentCompares::get_8(torc));
+                    for i in rt::each(
+                        ArrayCompareEntry512::begin_const(range_3).__i,
+                        ArrayCompareEntry512::end_const(range_3).__i,
+                    ) {
+                        let mut dict_entries_32 =
+                            rt::room::<vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>>();
+                        Self::get_matching_container_dictionary_entries_from_integer_with_cast_to(
+                            &raw mut dict_entries_32,
+                            val,
+                            (*i).lhs,
+                            (*i).rhs,
+                            swap_byte_order,
+                        );
+                        let _dict_entries_32 = rt::guard(&raw mut dict_entries_32);
+                        <vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>> as Insert_2<
+                            ContainerT,
+                            __wrap_iter<*const DictionaryEntry<ContainerT>>,
+                        >>::insert(
+                            &raw mut (*this).dictionary,
+                            __wrap_iter::<*const DictionaryEntry<ContainerT>>::from_ptr(vector::<
+                                DictionaryEntry<ContainerT>,
+                                allocator<DictionaryEntry<ContainerT>>,
+                            >::end(
+                                &raw mut (*this).dictionary
+                            )),
+                            vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::begin_const(
+                                &raw const dict_entries_32,
+                            ),
+                            vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::end_const(
+                                &raw const dict_entries_32,
+                            ),
+                        );
+                    }
+                }
+                if <ContainerT as Size>::size(val) >= 8 {
+                    let range_2 = TableOfRecentCompares::<usize, 512>::get_table(TablesOfRecentCompares::get_8(torc));
+                    for i in rt::each(
+                        ArrayCompareEntry512::begin_const(range_2).__i,
+                        ArrayCompareEntry512::end_const(range_2).__i,
+                    ) {
+                        let mut dict_entries_64 =
+                            rt::room::<vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>>();
+                        Self::get_matching_container_dictionary_entries_from_integer::<usize>(
+                            &raw mut dict_entries_64,
+                            val,
+                            (*i).lhs,
+                            (*i).rhs,
+                            swap_byte_order,
+                        );
+                        let _dict_entries_64 = rt::guard(&raw mut dict_entries_64);
+                        <vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>> as Insert_2<
+                            ContainerT,
+                            __wrap_iter<*const DictionaryEntry<ContainerT>>,
+                        >>::insert(
+                            &raw mut (*this).dictionary,
+                            __wrap_iter::<*const DictionaryEntry<ContainerT>>::from_ptr(vector::<
+                                DictionaryEntry<ContainerT>,
+                                allocator<DictionaryEntry<ContainerT>>,
+                            >::end(
+                                &raw mut (*this).dictionary
+                            )),
+                            vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::begin_const(
+                                &raw const dict_entries_64,
+                            ),
+                            vector::<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>::end_const(
+                                &raw const dict_entries_64,
+                            ),
+                        );
+                    }
+                }
+            }
+        }
     }
+}
 
+impl ContainerDictionary<basic_string<i8>> {
     #[inline]
-    pub unsafe fn internal_dtor_b50af(this: *mut Self) {
-        __Cr_vector_a38e9::<
-            DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-            allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
-        >::__Cr_dtor_2ce33(&raw mut (*this).dictionary_);
+    pub unsafe fn add_entry_string(this: *mut Self, val: *mut DictionaryEntry<basic_string<i8>>) {
+        VectorStringDictionaryEntryAllocator::push_back_move_move_3(&raw mut (*this).dictionary, val);
     }
+}
 
+impl<T: Copy> ContainerDictionary<vector<T, allocator<T>>> {
     #[inline]
-    pub unsafe fn AddEntry(this: *mut Self, val: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>)
+    pub unsafe fn add_entry(this: *mut Self, val: *mut DictionaryEntry<vector<T, allocator<T>>>)
     where
-        __Cr___split_buffer_03b59<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>: rt::Destroy,
+        __split_buffer<DictionaryEntry<vector<T, allocator<T>>>>: rt::Destroy,
     {
-        __Cr_vector_a38e9::<
-            DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-            allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
-        >::__Cr_push_back_T_65ee3(&raw mut (*this).dictionary_, val);
+        vector::<DictionaryEntry<vector<T, allocator<T>>>, allocator<DictionaryEntry<vector<T, allocator<T>>>>>::push_back_move_move_6(&raw mut (*this).dictionary, val);
     }
 }
 
-impl ContainerDictionary<vector_JsType> {
-    #[inline]
-    pub unsafe fn ctor_ContainerDictionary_vector_u8_ref(this: *mut Self, p1: *const Self) {
-        vector_DictionaryEntry_vector_u8::ctor_vector_DictionaryEntry_vector_u8_ref(
-            &raw mut (*this).dictionary_,
-            &raw const (*p1).dictionary_,
-        );
-    }
+pub trait AddEntry<ContainerT>: Sized {
+    unsafe fn add_entry(this: *mut Self, val: *mut DictionaryEntry<ContainerT>);
+}
 
-    #[inline]
-    pub unsafe fn MatchEntriesFromTableOfRecentCompares_vector_u8_ref(
-        this: *mut Self,
-        val: *const vector_JsType,
-        torc: *const TablesOfRecentCompares,
-    ) {
-        {
-            rt::temp!(t_1, vector_DictionaryEntry_vector_u8);
-            TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_vector_u8(
-                t_1.p(),
-                TablesOfRecentCompares::Get_0(torc),
-                val,
-            );
-            vector_DictionaryEntry_vector_u8::__Cr_op_assign_T_ae72b(&raw mut (*this).dictionary_, t_1.live());
-        }
-        // we also try to find entries from TableOfRecentCompares.i32/i64.
-        Self::AddMatchingIntegerDictionaryEntriesFromTORC_vector_u8_ref(this, val, torc);
-    }
-
-    #[inline]
-    pub unsafe fn GetRandomTORCEntry_vector_u8_ref(
-        ret: *mut optional_DictionaryEntry_vector_u8,
-        val: *const vector_JsType,
-        mut prng: BitGenRef,
-        torc: *const TablesOfRecentCompares,
-    ) {
-        *ret = optional_DictionaryEntry_vector_u8::__Cr_new_nullopt_t_77985(nullopt);
-        let _result = rt::guard(ret);
-        // Get from mem_cmp_table or i*_cmp_table with 50/50 probability.
-        if RandomBool(prng) {
-            let memcmp_entry =
-                TableOfRecentlyComparedBuffers::GetRandomEntry(TablesOfRecentCompares::Get_0(torc), prng);
-            let mut matches = rt::room!(vector_DictionaryEntry_vector_u8);
-            TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_vector_u8_u8_ptr(
-                &raw mut matches,
-                val,
-                __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*memcmp_entry).buf1),
-                __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*memcmp_entry).buf2),
-                (*memcmp_entry).buf_size,
-            );
-            let _matches = rt::guard(&raw mut matches);
-            if !vector_DictionaryEntry_vector_u8::empty(&raw const matches) {
-                optional_DictionaryEntry_vector_u8::op_assign_DictionaryEntry_vector_u8_ref_0(
-                    ret,
-                    vector_DictionaryEntry_vector_u8::op_index_const(
-                        &raw const matches,
-                        ChooseOffset(vector_DictionaryEntry_vector_u8::size(&raw const matches), prng),
-                    ),
-                );
-            } else {
-                {
-                    rt::temp!(t_1, optional_DictionaryEntry_vector_u8);
-                    TableOfRecentlyComparedBuffers::GetRandomSide_vector_u8(
-                        t_1.p(),
-                        prng,
-                        __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*memcmp_entry).buf1),
-                        __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*memcmp_entry).buf2),
-                        (*memcmp_entry).buf_size,
-                    );
-                    optional_DictionaryEntry_vector_u8::__Cr_op_assign_T_95e0b(ret, t_1.live());
-                }
-            }
-        } else {
-            let swap_byte_order = RandomBool(prng);
-            match Uniform_i32_BitGenRef_ref(&raw mut prng, 0, 3) {
-                0 => {
-                    let i32_entry = TableOfRecentCompares::<u32, 1024>::GetRandomEntry::<
-                        { TableOfRecentCompares::<u32, 1024>::internal_kTableSize_c776e },
-                    >(TablesOfRecentCompares::Get_4(torc), prng);
-                    let mut matches = rt::room!(vector_DictionaryEntry_vector_u8);
-                    Self::GetMatchingContainerDictionaryEntriesFromInteger_u32_vector_u8_ref(
-                        &raw mut matches,
-                        val,
-                        i32_entry.lhs,
-                        i32_entry.rhs,
-                        swap_byte_order,
-                    );
-                    let _matches_2 = rt::guard(&raw mut matches);
-                    if !vector_DictionaryEntry_vector_u8::empty(&raw const matches) {
-                        optional_DictionaryEntry_vector_u8::op_assign_DictionaryEntry_vector_u8_ref_0(
-                            ret,
-                            vector_DictionaryEntry_vector_u8::op_index_const(
-                                &raw const matches,
-                                ChooseOffset(vector_DictionaryEntry_vector_u8::size(&raw const matches), prng),
-                            ),
-                        );
-                    }
-                }
-                1 => {
-                    // Somewhere in the past we observe that some implicit type
-                    // promotion will lead to no match found. So we try to cast 64bit
-                    // types to 32bit types and find matches. Demotion is explicit so we
-                    // do not consider that here.
-                    let i64_entry = TableOfRecentCompares::<usize, 512>::GetRandomEntry::<
-                        { TableOfRecentCompares::<usize, 512>::internal_kTableSize_5aa4d },
-                    >(TablesOfRecentCompares::Get_8(torc), prng);
-                    let mut matches = rt::room!(vector_DictionaryEntry_vector_u8);
-                    Self::GetMatchingContainerDictionaryEntriesFromIntegerWithCastTo_u32_usize_vector_u8_ref(
-                        &raw mut matches,
-                        val,
-                        i64_entry.lhs,
-                        i64_entry.rhs,
-                        swap_byte_order,
-                    );
-                    let _matches_3 = rt::guard(&raw mut matches);
-                    if !vector_DictionaryEntry_vector_u8::empty(&raw const matches) {
-                        optional_DictionaryEntry_vector_u8::op_assign_DictionaryEntry_vector_u8_ref_0(
-                            ret,
-                            vector_DictionaryEntry_vector_u8::op_index_const(
-                                &raw const matches,
-                                ChooseOffset(vector_DictionaryEntry_vector_u8::size(&raw const matches), prng),
-                            ),
-                        );
-                    }
-                }
-                2 => {
-                    let i64_entry = TableOfRecentCompares::<usize, 512>::GetRandomEntry::<
-                        { TableOfRecentCompares::<usize, 512>::internal_kTableSize_5aa4d },
-                    >(TablesOfRecentCompares::Get_8(torc), prng);
-                    let mut matches = rt::room!(vector_DictionaryEntry_vector_u8);
-                    Self::GetMatchingContainerDictionaryEntriesFromInteger_usize_vector_u8_ref(
-                        &raw mut matches,
-                        val,
-                        i64_entry.lhs,
-                        i64_entry.rhs,
-                        swap_byte_order,
-                    );
-                    let _matches_4 = rt::guard(&raw mut matches);
-                    if !vector_DictionaryEntry_vector_u8::empty(&raw const matches) {
-                        optional_DictionaryEntry_vector_u8::op_assign_DictionaryEntry_vector_u8_ref_0(
-                            ret,
-                            vector_DictionaryEntry_vector_u8::op_index_const(
-                                &raw const matches,
-                                ChooseOffset(vector_DictionaryEntry_vector_u8::size(&raw const matches), prng),
-                            ),
-                        );
-                    }
-                }
-                _ => {}
-            }
-        }
-        core::mem::forget(_result);
-    }
-
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntriesFromInteger_u32_vector_u8_ref(
-        ret: *mut vector_DictionaryEntry_vector_u8,
-        val: *const vector_JsType,
-        mut lhs: u32,
-        mut rhs: u32,
-        swap_byte_order: bool,
-    ) {
-        if swap_byte_order {
-            lhs = SwapByteOrder_u32(lhs);
-            rhs = SwapByteOrder_u32(rhs);
-        }
-        TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_vector_u8_u8_ptr(
-            ret,
-            val,
-            &raw mut lhs as *const u8,
-            &raw mut rhs as *const u8,
-            size_of::<u32>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntriesFromInteger_usize_vector_u8_ref(
-        ret: *mut vector_DictionaryEntry_vector_u8,
-        val: *const vector_JsType,
-        mut lhs: usize,
-        mut rhs: usize,
-        swap_byte_order: bool,
-    ) {
-        if swap_byte_order {
-            lhs = SwapByteOrder_usize(lhs);
-            rhs = SwapByteOrder_usize(rhs);
-        }
-        TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_vector_u8_u8_ptr(
-            ret,
-            val,
-            &raw mut lhs as *const u8,
-            &raw mut rhs as *const u8,
-            size_of::<usize>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntriesFromIntegerWithCastTo_u32_usize_vector_u8_ref(
-        ret: *mut vector_DictionaryEntry_vector_u8,
-        val: *const vector_JsType,
-        lhs: usize,
-        rhs: usize,
-        swap_byte_order: bool,
-    ) {
-        // Ignore overflows.
-        let mut lhs_cast_to = lhs as u32;
-        let mut rhs_cast_to = rhs as u32;
-        if swap_byte_order {
-            lhs_cast_to = SwapByteOrder_u32(lhs_cast_to);
-            rhs_cast_to = SwapByteOrder_u32(rhs_cast_to);
-        }
-        TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_vector_u8_u8_ptr(
-            ret,
-            val,
-            &raw mut lhs_cast_to as *const u8,
-            &raw mut rhs_cast_to as *const u8,
-            size_of::<u32>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn AddMatchingIntegerDictionaryEntriesFromTORC_vector_u8_ref(
-        this: *mut Self,
-        val: *const vector_JsType,
-        torc: *const TablesOfRecentCompares,
-    ) {
-        {
-            let mut t_1 = rt::room!([bool; 2]);
-            *(&raw mut t_1 as *mut bool) = false;
-            *(&raw mut t_1 as *mut bool).add(1) = true;
-            let range_1 = initializer_list::<bool> { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
-            for swap_byte_order in rt::values(range_1.begin(), range_1.end()) {
-                if vector_JsType::size(val) >= 4 {
-                    let range_2 = TableOfRecentCompares::<u32, 1024>::GetTable(TablesOfRecentCompares::Get_4(torc));
-                    for i in rt::each(
-                        array_CompareEntry_1024::begin_const(range_2).__i_,
-                        array_CompareEntry_1024::end_const(range_2).__i_,
-                    ) {
-                        let mut dict_entries_32 = rt::room!(vector_DictionaryEntry_vector_u8);
-                        Self::GetMatchingContainerDictionaryEntriesFromInteger_u32_vector_u8_ref(
-                            &raw mut dict_entries_32,
-                            val,
-                            (*i).lhs,
-                            (*i).rhs,
-                            swap_byte_order,
-                        );
-                        let _dict_entries_32 = rt::guard(&raw mut dict_entries_32);
-                        vector_DictionaryEntry_vector_u8::insert_0394(
-                            &raw mut (*this).dictionary_,
-                            __wrap_iter::<*const DictionaryEntry<vector_JsType>>::new_T_56(
-                                vector_DictionaryEntry_vector_u8::end(&raw mut (*this).dictionary_),
-                            ),
-                            vector_DictionaryEntry_vector_u8::begin_const(&raw const dict_entries_32),
-                            vector_DictionaryEntry_vector_u8::end_const(&raw const dict_entries_32),
-                        );
-                    }
-                    let range_3 = TableOfRecentCompares::<usize, 512>::GetTable(TablesOfRecentCompares::Get_8(torc));
-                    for i in rt::each(
-                        array_CompareEntry_512::begin_const(range_3).__i_,
-                        array_CompareEntry_512::end_const(range_3).__i_,
-                    ) {
-                        let mut dict_entries_32 = rt::room!(vector_DictionaryEntry_vector_u8);
-                        Self::GetMatchingContainerDictionaryEntriesFromIntegerWithCastTo_u32_usize_vector_u8_ref(
-                            &raw mut dict_entries_32,
-                            val,
-                            (*i).lhs,
-                            (*i).rhs,
-                            swap_byte_order,
-                        );
-                        let _dict_entries_32_2 = rt::guard(&raw mut dict_entries_32);
-                        vector_DictionaryEntry_vector_u8::insert_0394(
-                            &raw mut (*this).dictionary_,
-                            __wrap_iter::<*const DictionaryEntry<vector_JsType>>::new_T_56(
-                                vector_DictionaryEntry_vector_u8::end(&raw mut (*this).dictionary_),
-                            ),
-                            vector_DictionaryEntry_vector_u8::begin_const(&raw const dict_entries_32),
-                            vector_DictionaryEntry_vector_u8::end_const(&raw const dict_entries_32),
-                        );
-                    }
-                }
-                if vector_JsType::size(val) >= 8 {
-                    let range_4 = TableOfRecentCompares::<usize, 512>::GetTable(TablesOfRecentCompares::Get_8(torc));
-                    for i in rt::each(
-                        array_CompareEntry_512::begin_const(range_4).__i_,
-                        array_CompareEntry_512::end_const(range_4).__i_,
-                    ) {
-                        let mut dict_entries_64 = rt::room!(vector_DictionaryEntry_vector_u8);
-                        Self::GetMatchingContainerDictionaryEntriesFromInteger_usize_vector_u8_ref(
-                            &raw mut dict_entries_64,
-                            val,
-                            (*i).lhs,
-                            (*i).rhs,
-                            swap_byte_order,
-                        );
-                        let _dict_entries_64 = rt::guard(&raw mut dict_entries_64);
-                        vector_DictionaryEntry_vector_u8::insert_0394(
-                            &raw mut (*this).dictionary_,
-                            __wrap_iter::<*const DictionaryEntry<vector_JsType>>::new_T_56(
-                                vector_DictionaryEntry_vector_u8::end(&raw mut (*this).dictionary_),
-                            ),
-                            vector_DictionaryEntry_vector_u8::begin_const(&raw const dict_entries_64),
-                            vector_DictionaryEntry_vector_u8::end_const(&raw const dict_entries_64),
-                        );
-                    }
-                }
-            }
-        }
+impl AddEntry<basic_string<i8>> for ContainerDictionary<basic_string<i8>> {
+    #[inline(always)]
+    unsafe fn add_entry(this: *mut Self, val: *mut DictionaryEntry<basic_string<i8>>) {
+        ContainerDictionary::<basic_string<i8>>::add_entry_string(this, val)
     }
 }
 
-impl ContainerDictionary<vector_i32> {
-    #[inline]
-    pub unsafe fn MatchEntriesFromTableOfRecentCompares_vector_i32_ref(
-        this: *mut Self,
-        val: *const vector_i32,
-        torc: *const TablesOfRecentCompares,
-    ) {
-        {
-            rt::temp!(t_1, vector_DictionaryEntry_vector_i32);
-            TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_vector_i32(
-                t_1.p(),
-                TablesOfRecentCompares::Get_0(torc),
-                val,
-            );
-            vector_DictionaryEntry_vector_i32::__Cr_op_assign_T_ae72b(&raw mut (*this).dictionary_, t_1.live());
-        }
-        // we also try to find entries from TableOfRecentCompares.i32/i64.
-        Self::AddMatchingIntegerDictionaryEntriesFromTORC_vector_i32_ref(this, val, torc);
-    }
-
-    #[inline]
-    pub unsafe fn GetRandomTORCEntry_vector_i32_ref(
-        ret: *mut optional_DictionaryEntry_vector_i32,
-        val: *const vector_i32,
-        mut prng: BitGenRef,
-        torc: *const TablesOfRecentCompares,
-    ) {
-        *ret = optional_DictionaryEntry_vector_i32::__Cr_new_nullopt_t_77985(nullopt);
-        let _result = rt::guard(ret);
-        // Get from mem_cmp_table or i*_cmp_table with 50/50 probability.
-        if RandomBool(prng) {
-            let memcmp_entry =
-                TableOfRecentlyComparedBuffers::GetRandomEntry(TablesOfRecentCompares::Get_0(torc), prng);
-            let mut matches = rt::room!(vector_DictionaryEntry_vector_i32);
-            TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_vector_i32_u8_ptr(
-                &raw mut matches,
-                val,
-                __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*memcmp_entry).buf1),
-                __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*memcmp_entry).buf2),
-                (*memcmp_entry).buf_size,
-            );
-            let _matches = rt::guard(&raw mut matches);
-            if !vector_DictionaryEntry_vector_i32::empty(&raw const matches) {
-                optional_DictionaryEntry_vector_i32::__Cr_op_assign_T_444_7d38f(
-                    ret,
-                    vector_DictionaryEntry_vector_i32::op_index_const(
-                        &raw const matches,
-                        ChooseOffset(vector_DictionaryEntry_vector_i32::size(&raw const matches), prng),
-                    ),
-                );
-            } else {
-                {
-                    rt::temp!(t_1, optional_DictionaryEntry_vector_i32);
-                    TableOfRecentlyComparedBuffers::GetRandomSide::<
-                        i32,
-                        { TableOfRecentlyComparedBuffers_GetRandomSide_vector_i32_kBufSizeValueMask },
-                    >(
-                        t_1.p(),
-                        prng,
-                        __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*memcmp_entry).buf1),
-                        __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*memcmp_entry).buf2),
-                        (*memcmp_entry).buf_size,
-                    );
-                    optional_DictionaryEntry_vector_i32::__Cr_op_assign_T_95e0b(ret, t_1.live());
-                }
-            }
-        } else {
-            let swap_byte_order = RandomBool(prng);
-            match Uniform_i32_BitGenRef_ref(&raw mut prng, 0, 3) {
-                0 => {
-                    let i32_entry = TableOfRecentCompares::<u32, 1024>::GetRandomEntry::<
-                        { TableOfRecentCompares::<u32, 1024>::internal_kTableSize_c776e },
-                    >(TablesOfRecentCompares::Get_4(torc), prng);
-                    let mut matches = rt::room!(vector_DictionaryEntry_vector_i32);
-                    Self::GetMatchingContainerDictionaryEntriesFromInteger_u32_vector_i32_ref(
-                        &raw mut matches,
-                        val,
-                        i32_entry.lhs,
-                        i32_entry.rhs,
-                        swap_byte_order,
-                    );
-                    let _matches_2 = rt::guard(&raw mut matches);
-                    if !vector_DictionaryEntry_vector_i32::empty(&raw const matches) {
-                        optional_DictionaryEntry_vector_i32::__Cr_op_assign_T_444_7d38f(
-                            ret,
-                            vector_DictionaryEntry_vector_i32::op_index_const(
-                                &raw const matches,
-                                ChooseOffset(vector_DictionaryEntry_vector_i32::size(&raw const matches), prng),
-                            ),
-                        );
-                    }
-                }
-                1 => {
-                    // Somewhere in the past we observe that some implicit type
-                    // promotion will lead to no match found. So we try to cast 64bit
-                    // types to 32bit types and find matches. Demotion is explicit so we
-                    // do not consider that here.
-                    let i64_entry = TableOfRecentCompares::<usize, 512>::GetRandomEntry::<
-                        { TableOfRecentCompares::<usize, 512>::internal_kTableSize_5aa4d },
-                    >(TablesOfRecentCompares::Get_8(torc), prng);
-                    let mut matches = rt::room!(vector_DictionaryEntry_vector_i32);
-                    Self::GetMatchingContainerDictionaryEntriesFromIntegerWithCastTo_u32_usize_vector_i32_ref(
-                        &raw mut matches,
-                        val,
-                        i64_entry.lhs,
-                        i64_entry.rhs,
-                        swap_byte_order,
-                    );
-                    let _matches_3 = rt::guard(&raw mut matches);
-                    if !vector_DictionaryEntry_vector_i32::empty(&raw const matches) {
-                        optional_DictionaryEntry_vector_i32::__Cr_op_assign_T_444_7d38f(
-                            ret,
-                            vector_DictionaryEntry_vector_i32::op_index_const(
-                                &raw const matches,
-                                ChooseOffset(vector_DictionaryEntry_vector_i32::size(&raw const matches), prng),
-                            ),
-                        );
-                    }
-                }
-                2 => {
-                    let i64_entry = TableOfRecentCompares::<usize, 512>::GetRandomEntry::<
-                        { TableOfRecentCompares::<usize, 512>::internal_kTableSize_5aa4d },
-                    >(TablesOfRecentCompares::Get_8(torc), prng);
-                    let mut matches = rt::room!(vector_DictionaryEntry_vector_i32);
-                    Self::GetMatchingContainerDictionaryEntriesFromInteger_usize_vector_i32_ref(
-                        &raw mut matches,
-                        val,
-                        i64_entry.lhs,
-                        i64_entry.rhs,
-                        swap_byte_order,
-                    );
-                    let _matches_4 = rt::guard(&raw mut matches);
-                    if !vector_DictionaryEntry_vector_i32::empty(&raw const matches) {
-                        optional_DictionaryEntry_vector_i32::__Cr_op_assign_T_444_7d38f(
-                            ret,
-                            vector_DictionaryEntry_vector_i32::op_index_const(
-                                &raw const matches,
-                                ChooseOffset(vector_DictionaryEntry_vector_i32::size(&raw const matches), prng),
-                            ),
-                        );
-                    }
-                }
-                _ => {}
-            }
-        }
-        core::mem::forget(_result);
-    }
-
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntriesFromInteger_u32_vector_i32_ref(
-        ret: *mut vector_DictionaryEntry_vector_i32,
-        val: *const vector_i32,
-        mut lhs: u32,
-        mut rhs: u32,
-        swap_byte_order: bool,
-    ) {
-        if swap_byte_order {
-            lhs = SwapByteOrder_u32(lhs);
-            rhs = SwapByteOrder_u32(rhs);
-        }
-        TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_vector_i32_u8_ptr(
-            ret,
-            val,
-            &raw mut lhs as *const u8,
-            &raw mut rhs as *const u8,
-            size_of::<u32>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntriesFromInteger_usize_vector_i32_ref(
-        ret: *mut vector_DictionaryEntry_vector_i32,
-        val: *const vector_i32,
-        mut lhs: usize,
-        mut rhs: usize,
-        swap_byte_order: bool,
-    ) {
-        if swap_byte_order {
-            lhs = SwapByteOrder_usize(lhs);
-            rhs = SwapByteOrder_usize(rhs);
-        }
-        TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_vector_i32_u8_ptr(
-            ret,
-            val,
-            &raw mut lhs as *const u8,
-            &raw mut rhs as *const u8,
-            size_of::<usize>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntriesFromIntegerWithCastTo_u32_usize_vector_i32_ref(
-        ret: *mut vector_DictionaryEntry_vector_i32,
-        val: *const vector_i32,
-        lhs: usize,
-        rhs: usize,
-        swap_byte_order: bool,
-    ) {
-        // Ignore overflows.
-        let mut lhs_cast_to = lhs as u32;
-        let mut rhs_cast_to = rhs as u32;
-        if swap_byte_order {
-            lhs_cast_to = SwapByteOrder_u32(lhs_cast_to);
-            rhs_cast_to = SwapByteOrder_u32(rhs_cast_to);
-        }
-        TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_vector_i32_u8_ptr(
-            ret,
-            val,
-            &raw mut lhs_cast_to as *const u8,
-            &raw mut rhs_cast_to as *const u8,
-            size_of::<u32>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn AddMatchingIntegerDictionaryEntriesFromTORC_vector_i32_ref(
-        this: *mut Self,
-        val: *const vector_i32,
-        torc: *const TablesOfRecentCompares,
-    ) {
-        {
-            let mut t_1 = rt::room!([bool; 2]);
-            *(&raw mut t_1 as *mut bool) = false;
-            *(&raw mut t_1 as *mut bool).add(1) = true;
-            let range_1 = initializer_list::<bool> { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
-            for swap_byte_order in rt::values(range_1.begin(), range_1.end()) {
-                if vector_i32::size(val) >= 4 {
-                    let range_2 = TableOfRecentCompares::<u32, 1024>::GetTable(TablesOfRecentCompares::Get_4(torc));
-                    for i in rt::each(
-                        array_CompareEntry_1024::begin_const(range_2).__i_,
-                        array_CompareEntry_1024::end_const(range_2).__i_,
-                    ) {
-                        let mut dict_entries_32 = rt::room!(vector_DictionaryEntry_vector_i32);
-                        Self::GetMatchingContainerDictionaryEntriesFromInteger_u32_vector_i32_ref(
-                            &raw mut dict_entries_32,
-                            val,
-                            (*i).lhs,
-                            (*i).rhs,
-                            swap_byte_order,
-                        );
-                        let _dict_entries_32 = rt::guard(&raw mut dict_entries_32);
-                        vector_DictionaryEntry_vector_i32::__Cr_insert_T_T_T_542_e05e3(
-                            &raw mut (*this).dictionary_,
-                            __wrap_iter::<*const DictionaryEntry<vector_i32>>::new_T_56(
-                                vector_DictionaryEntry_vector_i32::end(&raw mut (*this).dictionary_),
-                            ),
-                            vector_DictionaryEntry_vector_i32::begin_const(&raw const dict_entries_32),
-                            vector_DictionaryEntry_vector_i32::end_const(&raw const dict_entries_32),
-                        );
-                    }
-                    let range_3 = TableOfRecentCompares::<usize, 512>::GetTable(TablesOfRecentCompares::Get_8(torc));
-                    for i in rt::each(
-                        array_CompareEntry_512::begin_const(range_3).__i_,
-                        array_CompareEntry_512::end_const(range_3).__i_,
-                    ) {
-                        let mut dict_entries_32 = rt::room!(vector_DictionaryEntry_vector_i32);
-                        Self::GetMatchingContainerDictionaryEntriesFromIntegerWithCastTo_u32_usize_vector_i32_ref(
-                            &raw mut dict_entries_32,
-                            val,
-                            (*i).lhs,
-                            (*i).rhs,
-                            swap_byte_order,
-                        );
-                        let _dict_entries_32_2 = rt::guard(&raw mut dict_entries_32);
-                        vector_DictionaryEntry_vector_i32::__Cr_insert_T_T_T_542_e05e3(
-                            &raw mut (*this).dictionary_,
-                            __wrap_iter::<*const DictionaryEntry<vector_i32>>::new_T_56(
-                                vector_DictionaryEntry_vector_i32::end(&raw mut (*this).dictionary_),
-                            ),
-                            vector_DictionaryEntry_vector_i32::begin_const(&raw const dict_entries_32),
-                            vector_DictionaryEntry_vector_i32::end_const(&raw const dict_entries_32),
-                        );
-                    }
-                }
-                if vector_i32::size(val) >= 8 {
-                    let range_4 = TableOfRecentCompares::<usize, 512>::GetTable(TablesOfRecentCompares::Get_8(torc));
-                    for i in rt::each(
-                        array_CompareEntry_512::begin_const(range_4).__i_,
-                        array_CompareEntry_512::end_const(range_4).__i_,
-                    ) {
-                        let mut dict_entries_64 = rt::room!(vector_DictionaryEntry_vector_i32);
-                        Self::GetMatchingContainerDictionaryEntriesFromInteger_usize_vector_i32_ref(
-                            &raw mut dict_entries_64,
-                            val,
-                            (*i).lhs,
-                            (*i).rhs,
-                            swap_byte_order,
-                        );
-                        let _dict_entries_64 = rt::guard(&raw mut dict_entries_64);
-                        vector_DictionaryEntry_vector_i32::__Cr_insert_T_T_T_542_e05e3(
-                            &raw mut (*this).dictionary_,
-                            __wrap_iter::<*const DictionaryEntry<vector_i32>>::new_T_56(
-                                vector_DictionaryEntry_vector_i32::end(&raw mut (*this).dictionary_),
-                            ),
-                            vector_DictionaryEntry_vector_i32::begin_const(&raw const dict_entries_64),
-                            vector_DictionaryEntry_vector_i32::end_const(&raw const dict_entries_64),
-                        );
-                    }
-                }
-            }
-        }
-    }
-}
-
-impl ContainerDictionary<vector_u16> {
-    #[inline]
-    pub unsafe fn MatchEntriesFromTableOfRecentCompares_vector_u16_ref(
-        this: *mut Self,
-        val: *const vector_u16,
-        torc: *const TablesOfRecentCompares,
-    ) {
-        {
-            rt::temp!(t_1, vector_DictionaryEntry_vector_u16);
-            TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_vector_u16(
-                t_1.p(),
-                TablesOfRecentCompares::Get_0(torc),
-                val,
-            );
-            vector_DictionaryEntry_vector_u16::__Cr_op_assign_T_ae72b(&raw mut (*this).dictionary_, t_1.live());
-        }
-        // we also try to find entries from TableOfRecentCompares.i32/i64.
-        Self::AddMatchingIntegerDictionaryEntriesFromTORC_vector_u16_ref(this, val, torc);
-    }
-
-    #[inline]
-    pub unsafe fn GetRandomTORCEntry_vector_u16_ref(
-        ret: *mut optional_DictionaryEntry_vector_u16,
-        val: *const vector_u16,
-        mut prng: BitGenRef,
-        torc: *const TablesOfRecentCompares,
-    ) {
-        *ret = optional_DictionaryEntry_vector_u16::__Cr_new_nullopt_t_77985(nullopt);
-        let _result = rt::guard(ret);
-        // Get from mem_cmp_table or i*_cmp_table with 50/50 probability.
-        if RandomBool(prng) {
-            let memcmp_entry =
-                TableOfRecentlyComparedBuffers::GetRandomEntry(TablesOfRecentCompares::Get_0(torc), prng);
-            let mut matches = rt::room!(vector_DictionaryEntry_vector_u16);
-            TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_vector_u16_u8_ptr(
-                &raw mut matches,
-                val,
-                __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*memcmp_entry).buf1),
-                __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*memcmp_entry).buf2),
-                (*memcmp_entry).buf_size,
-            );
-            let _matches = rt::guard(&raw mut matches);
-            if !vector_DictionaryEntry_vector_u16::empty(&raw const matches) {
-                optional_DictionaryEntry_vector_u16::__Cr_op_assign_T_444_7d38f(
-                    ret,
-                    vector_DictionaryEntry_vector_u16::op_index_const(
-                        &raw const matches,
-                        ChooseOffset(vector_DictionaryEntry_vector_u16::size(&raw const matches), prng),
-                    ),
-                );
-            } else {
-                {
-                    rt::temp!(t_1, optional_DictionaryEntry_vector_u16);
-                    TableOfRecentlyComparedBuffers::GetRandomSide::<
-                        u16,
-                        { TableOfRecentlyComparedBuffers_GetRandomSide_vector_u16_kBufSizeValueMask },
-                    >(
-                        t_1.p(),
-                        prng,
-                        __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*memcmp_entry).buf1),
-                        __Cr_array_b7f31::<u8, 128>::data_const(&raw const (*memcmp_entry).buf2),
-                        (*memcmp_entry).buf_size,
-                    );
-                    optional_DictionaryEntry_vector_u16::__Cr_op_assign_T_95e0b(ret, t_1.live());
-                }
-            }
-        } else {
-            let swap_byte_order = RandomBool(prng);
-            match Uniform_i32_BitGenRef_ref(&raw mut prng, 0, 3) {
-                0 => {
-                    let i32_entry = TableOfRecentCompares::<u32, 1024>::GetRandomEntry::<
-                        { TableOfRecentCompares::<u32, 1024>::internal_kTableSize_c776e },
-                    >(TablesOfRecentCompares::Get_4(torc), prng);
-                    let mut matches = rt::room!(vector_DictionaryEntry_vector_u16);
-                    Self::GetMatchingContainerDictionaryEntriesFromInteger_u32_vector_u16_ref(
-                        &raw mut matches,
-                        val,
-                        i32_entry.lhs,
-                        i32_entry.rhs,
-                        swap_byte_order,
-                    );
-                    let _matches_2 = rt::guard(&raw mut matches);
-                    if !vector_DictionaryEntry_vector_u16::empty(&raw const matches) {
-                        optional_DictionaryEntry_vector_u16::__Cr_op_assign_T_444_7d38f(
-                            ret,
-                            vector_DictionaryEntry_vector_u16::op_index_const(
-                                &raw const matches,
-                                ChooseOffset(vector_DictionaryEntry_vector_u16::size(&raw const matches), prng),
-                            ),
-                        );
-                    }
-                }
-                1 => {
-                    // Somewhere in the past we observe that some implicit type
-                    // promotion will lead to no match found. So we try to cast 64bit
-                    // types to 32bit types and find matches. Demotion is explicit so we
-                    // do not consider that here.
-                    let i64_entry = TableOfRecentCompares::<usize, 512>::GetRandomEntry::<
-                        { TableOfRecentCompares::<usize, 512>::internal_kTableSize_5aa4d },
-                    >(TablesOfRecentCompares::Get_8(torc), prng);
-                    let mut matches = rt::room!(vector_DictionaryEntry_vector_u16);
-                    Self::GetMatchingContainerDictionaryEntriesFromIntegerWithCastTo_u32_usize_vector_u16_ref(
-                        &raw mut matches,
-                        val,
-                        i64_entry.lhs,
-                        i64_entry.rhs,
-                        swap_byte_order,
-                    );
-                    let _matches_3 = rt::guard(&raw mut matches);
-                    if !vector_DictionaryEntry_vector_u16::empty(&raw const matches) {
-                        optional_DictionaryEntry_vector_u16::__Cr_op_assign_T_444_7d38f(
-                            ret,
-                            vector_DictionaryEntry_vector_u16::op_index_const(
-                                &raw const matches,
-                                ChooseOffset(vector_DictionaryEntry_vector_u16::size(&raw const matches), prng),
-                            ),
-                        );
-                    }
-                }
-                2 => {
-                    let i64_entry = TableOfRecentCompares::<usize, 512>::GetRandomEntry::<
-                        { TableOfRecentCompares::<usize, 512>::internal_kTableSize_5aa4d },
-                    >(TablesOfRecentCompares::Get_8(torc), prng);
-                    let mut matches = rt::room!(vector_DictionaryEntry_vector_u16);
-                    Self::GetMatchingContainerDictionaryEntriesFromInteger_usize_vector_u16_ref(
-                        &raw mut matches,
-                        val,
-                        i64_entry.lhs,
-                        i64_entry.rhs,
-                        swap_byte_order,
-                    );
-                    let _matches_4 = rt::guard(&raw mut matches);
-                    if !vector_DictionaryEntry_vector_u16::empty(&raw const matches) {
-                        optional_DictionaryEntry_vector_u16::__Cr_op_assign_T_444_7d38f(
-                            ret,
-                            vector_DictionaryEntry_vector_u16::op_index_const(
-                                &raw const matches,
-                                ChooseOffset(vector_DictionaryEntry_vector_u16::size(&raw const matches), prng),
-                            ),
-                        );
-                    }
-                }
-                _ => {}
-            }
-        }
-        core::mem::forget(_result);
-    }
-
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntriesFromInteger_u32_vector_u16_ref(
-        ret: *mut vector_DictionaryEntry_vector_u16,
-        val: *const vector_u16,
-        mut lhs: u32,
-        mut rhs: u32,
-        swap_byte_order: bool,
-    ) {
-        if swap_byte_order {
-            lhs = SwapByteOrder_u32(lhs);
-            rhs = SwapByteOrder_u32(rhs);
-        }
-        TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_vector_u16_u8_ptr(
-            ret,
-            val,
-            &raw mut lhs as *const u8,
-            &raw mut rhs as *const u8,
-            size_of::<u32>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntriesFromInteger_usize_vector_u16_ref(
-        ret: *mut vector_DictionaryEntry_vector_u16,
-        val: *const vector_u16,
-        mut lhs: usize,
-        mut rhs: usize,
-        swap_byte_order: bool,
-    ) {
-        if swap_byte_order {
-            lhs = SwapByteOrder_usize(lhs);
-            rhs = SwapByteOrder_usize(rhs);
-        }
-        TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_vector_u16_u8_ptr(
-            ret,
-            val,
-            &raw mut lhs as *const u8,
-            &raw mut rhs as *const u8,
-            size_of::<usize>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn GetMatchingContainerDictionaryEntriesFromIntegerWithCastTo_u32_usize_vector_u16_ref(
-        ret: *mut vector_DictionaryEntry_vector_u16,
-        val: *const vector_u16,
-        lhs: usize,
-        rhs: usize,
-        swap_byte_order: bool,
-    ) {
-        // Ignore overflows.
-        let mut lhs_cast_to = lhs as u32;
-        let mut rhs_cast_to = rhs as u32;
-        if swap_byte_order {
-            lhs_cast_to = SwapByteOrder_u32(lhs_cast_to);
-            rhs_cast_to = SwapByteOrder_u32(rhs_cast_to);
-        }
-        TableOfRecentlyComparedBuffers::GetMatchingContainerDictionaryEntries_vector_u16_u8_ptr(
-            ret,
-            val,
-            &raw mut lhs_cast_to as *const u8,
-            &raw mut rhs_cast_to as *const u8,
-            size_of::<u32>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn AddMatchingIntegerDictionaryEntriesFromTORC_vector_u16_ref(
-        this: *mut Self,
-        val: *const vector_u16,
-        torc: *const TablesOfRecentCompares,
-    ) {
-        {
-            let mut t_1 = rt::room!([bool; 2]);
-            *(&raw mut t_1 as *mut bool) = false;
-            *(&raw mut t_1 as *mut bool).add(1) = true;
-            let range_1 = initializer_list::<bool> { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
-            for swap_byte_order in rt::values(range_1.begin(), range_1.end()) {
-                if vector_u16::size(val) >= 4 {
-                    let range_2 = TableOfRecentCompares::<u32, 1024>::GetTable(TablesOfRecentCompares::Get_4(torc));
-                    for i in rt::each(
-                        array_CompareEntry_1024::begin_const(range_2).__i_,
-                        array_CompareEntry_1024::end_const(range_2).__i_,
-                    ) {
-                        let mut dict_entries_32 = rt::room!(vector_DictionaryEntry_vector_u16);
-                        Self::GetMatchingContainerDictionaryEntriesFromInteger_u32_vector_u16_ref(
-                            &raw mut dict_entries_32,
-                            val,
-                            (*i).lhs,
-                            (*i).rhs,
-                            swap_byte_order,
-                        );
-                        let _dict_entries_32 = rt::guard(&raw mut dict_entries_32);
-                        vector_DictionaryEntry_vector_u16::__Cr_insert_T_T_T_542_e05e3(
-                            &raw mut (*this).dictionary_,
-                            __wrap_iter::<*const DictionaryEntry<vector_u16>>::new_T_56(
-                                vector_DictionaryEntry_vector_u16::end(&raw mut (*this).dictionary_),
-                            ),
-                            vector_DictionaryEntry_vector_u16::begin_const(&raw const dict_entries_32),
-                            vector_DictionaryEntry_vector_u16::end_const(&raw const dict_entries_32),
-                        );
-                    }
-                    let range_3 = TableOfRecentCompares::<usize, 512>::GetTable(TablesOfRecentCompares::Get_8(torc));
-                    for i in rt::each(
-                        array_CompareEntry_512::begin_const(range_3).__i_,
-                        array_CompareEntry_512::end_const(range_3).__i_,
-                    ) {
-                        let mut dict_entries_32 = rt::room!(vector_DictionaryEntry_vector_u16);
-                        Self::GetMatchingContainerDictionaryEntriesFromIntegerWithCastTo_u32_usize_vector_u16_ref(
-                            &raw mut dict_entries_32,
-                            val,
-                            (*i).lhs,
-                            (*i).rhs,
-                            swap_byte_order,
-                        );
-                        let _dict_entries_32_2 = rt::guard(&raw mut dict_entries_32);
-                        vector_DictionaryEntry_vector_u16::__Cr_insert_T_T_T_542_e05e3(
-                            &raw mut (*this).dictionary_,
-                            __wrap_iter::<*const DictionaryEntry<vector_u16>>::new_T_56(
-                                vector_DictionaryEntry_vector_u16::end(&raw mut (*this).dictionary_),
-                            ),
-                            vector_DictionaryEntry_vector_u16::begin_const(&raw const dict_entries_32),
-                            vector_DictionaryEntry_vector_u16::end_const(&raw const dict_entries_32),
-                        );
-                    }
-                }
-                if vector_u16::size(val) >= 8 {
-                    let range_4 = TableOfRecentCompares::<usize, 512>::GetTable(TablesOfRecentCompares::Get_8(torc));
-                    for i in rt::each(
-                        array_CompareEntry_512::begin_const(range_4).__i_,
-                        array_CompareEntry_512::end_const(range_4).__i_,
-                    ) {
-                        let mut dict_entries_64 = rt::room!(vector_DictionaryEntry_vector_u16);
-                        Self::GetMatchingContainerDictionaryEntriesFromInteger_usize_vector_u16_ref(
-                            &raw mut dict_entries_64,
-                            val,
-                            (*i).lhs,
-                            (*i).rhs,
-                            swap_byte_order,
-                        );
-                        let _dict_entries_64 = rt::guard(&raw mut dict_entries_64);
-                        vector_DictionaryEntry_vector_u16::__Cr_insert_T_T_T_542_e05e3(
-                            &raw mut (*this).dictionary_,
-                            __wrap_iter::<*const DictionaryEntry<vector_u16>>::new_T_56(
-                                vector_DictionaryEntry_vector_u16::end(&raw mut (*this).dictionary_),
-                            ),
-                            vector_DictionaryEntry_vector_u16::begin_const(&raw const dict_entries_64),
-                            vector_DictionaryEntry_vector_u16::end_const(&raw const dict_entries_64),
-                        );
-                    }
-                }
-            }
-        }
+impl<T: Copy> AddEntry<vector<T, allocator<T>>> for ContainerDictionary<vector<T, allocator<T>>>
+where
+    __split_buffer<DictionaryEntry<vector<T, allocator<T>>>>: rt::Destroy,
+{
+    #[inline(always)]
+    unsafe fn add_entry(this: *mut Self, val: *mut DictionaryEntry<vector<T, allocator<T>>>) {
+        ContainerDictionary::<vector<T, allocator<T>>>::add_entry(this, val)
     }
 }

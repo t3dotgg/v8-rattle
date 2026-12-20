@@ -2,7 +2,7 @@
 pub mod benchmarks;
 #[cfg(feature = "testing")]
 pub mod bigint;
-#[cfg(feature = "cctest")]
+#[cfg(feature = "tests")]
 pub mod cctest;
 #[cfg(feature = "testing")]
 pub mod common;

@@ -4,17 +4,18 @@
 //
 // From src/heap/cppgc-internal/object-view.h
 
+use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::LargePage;
 use crate::src::heap::cppgc_internal::object_view::ObjectView;
 
-impl ObjectView<0> {
+impl ObjectView<{ AccessMode::NonAtomic as u8 }> {
     #[inline(always)]
-    pub unsafe fn End(this: *const Self) -> *const u8 {
-        if (*this).is_large_object_ {
-            LargePage::PayloadEnd_const(LargePage::internal_From_BasePage_ptr_61197((*this).base_page_))
+    pub unsafe fn end(this: *const Self) -> *const u8 {
+        if (*this).is_large_object {
+            LargePage::payload_end_const(LargePage::from_2((*this).base_page))
         } else {
-            HeapObjectHeader::ObjectEnd_0((*this).header_)
+            HeapObjectHeader::object_end((*this).header)
         }
     }
 }

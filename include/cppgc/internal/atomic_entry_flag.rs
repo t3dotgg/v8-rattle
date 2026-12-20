@@ -4,8 +4,7 @@
 //
 // From include/cppgc/internal/atomic-entry-flag.h
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_i32};
-use crate::lib::__atomic::memory_order::memory_order_relaxed;
+use crate::lib::atomic::{AtomicBaseI32, AtomicBaseTrue, AtomicI32, MEMORY_ORDER_RELAXED};
 
 /// A flag which provides a fast check whether a scope may be entered on the
 /// current thread, without needing to access thread-local storage or mutex.  Can
@@ -14,7 +13,7 @@ use crate::lib::__atomic::memory_order::memory_order_relaxed;
 /// scope is in fact entered on that thread.
 ///
 /// Example:
-///   g_frobnicating_flag.MightBeEntered() &&
+///   g_frobnicating_flag.might_be_entered() &&
 ///   ThreadLocalFrobnicator().IsFrobnicating()
 ///
 /// Relaxed atomic operations are sufficient, since:
@@ -26,28 +25,25 @@ use crate::lib::__atomic::memory_order::memory_order_relaxed;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicEntryFlag {
-    pub entries_: atomic_i32,
+    pub entries: AtomicI32,
 }
 
 impl AtomicEntryFlag {
     #[inline]
-    pub unsafe fn Enter(this: *mut Self) {
-        __Cr___atomic_base_b8bb1::<i32>::fetch_add(&raw mut (*this).entries_.base, 1, memory_order_relaxed);
+    pub unsafe fn enter(this: *mut Self) {
+        AtomicBaseTrue::<i32>::fetch_add(&raw mut (*this).entries.base, 1, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
-    pub unsafe fn Exit(this: *mut Self) {
-        __Cr___atomic_base_b8bb1::<i32>::fetch_sub(&raw mut (*this).entries_.base, 1, memory_order_relaxed);
+    pub unsafe fn exit(this: *mut Self) {
+        AtomicBaseTrue::<i32>::fetch_sub(&raw mut (*this).entries.base, 1, MEMORY_ORDER_RELAXED);
     }
 
     /// Returns false only if the current thread is not between a call to Enter
     /// and a call to Exit. Returns true if this thread or another thread may
     /// currently be in the scope guarded by this flag.
     #[inline]
-    pub unsafe fn MightBeEntered(this: *const Self) -> bool {
-        <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*this).entries_.base.base,
-            memory_order_relaxed,
-        ) != 0
+    pub unsafe fn might_be_entered(this: *const Self) -> bool {
+        AtomicBaseI32::load(&raw const (*this).entries.base.base, MEMORY_ORDER_RELAXED) != 0
     }
 }

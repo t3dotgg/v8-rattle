@@ -4,85 +4,215 @@
 //
 // From src/compiler/state-values-utils.cc, src/compiler/state-values-utils.h
 
-use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::array::array;
 use crate::src::base::hashmap::{
-    CustomMatcherTemplateHashMapImpl, TemplateHashMapImpl_void_ptr_9024, TemplateHashMapImpl_void_ptr_9024_Impl,
-    kDefaultHashMapCapacity,
+    CustomMatcherTemplateHashMapImpl, DEFAULT_HASH_MAP_CAPACITY,
+    TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
+    TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
 };
-use crate::src::base::logging::{CmpGTImpl_i32_i32, V8_Fatal, base_CmpNEImpl_T_T_425_f2b8f};
+use crate::src::base::logging::{check, cmp_gt_impl, v8_fatal};
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::compiler::bytecode_liveness_map::BytecodeLivenessState;
 use crate::src::compiler::common_operator::{
-    CommonOperatorBuilder, MachineTypesOf, SparseInputMask, SparseInputMaskOf, SparseInputMask_InputIterator,
-    op_ne_SparseInputMask_ref,
+    CommonOperatorBuilder, InputIterator, SparseInputMask, machine_types_of, ne_sparse_input_mask, sparse_input_mask_of,
 };
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::Node;
-use crate::src::compiler::opcodes::IrOpcode;
+use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::turbofan_graph::TFGraph;
+use crate::src::copies::base::logging::cmp_ne_impl_ir_opcode_value;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
-use crate::src::zone::zone_containers::{ZoneVector, ZoneVector_array_Node_ptr_8};
+use crate::src::zone::zone_containers::{ZoneVector, ZoneVectorNodePtrArray};
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StateValuesCache {
+    pub js_graph: *mut JSGraph,
+    pub hash_map: CustomMatcherTemplateHashMapImpl<
+        ZoneAllocationPolicy,
+        TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
+    >,
+    /// One working space per level.
+    pub working_space: ZoneVectorNodePtrArray,
+    pub empty_state_values: *mut Node,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct NodeKey {
+    pub node: *mut Node,
+}
+
+impl NodeKey {
+    #[inline]
+    pub unsafe fn new(node: *mut Node) -> Self { Self { node } }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StateValuesKey {
+    pub base: NodeKey,
+    /// ValueArray - array of nodes ({node} has to be nullptr).
+    pub count: usize,
+    pub mask: SparseInputMask,
+    pub values: *mut *mut Node,
+}
+
+impl StateValuesKey {
+    #[inline]
+    pub unsafe fn new(count: usize, mask: SparseInputMask, values: *mut *mut Node) -> Self {
+        Self { base: NodeKey::new(std::ptr::null_mut::<Node>()), count, mask, values }
+    }
+}
 
 impl StateValuesCache {
-    pub unsafe fn ctor(this: *mut Self, js_graph: *mut JSGraph) {
-        (*this).js_graph_ = js_graph;
-        CustomMatcherTemplateHashMapImpl::<ZoneAllocationPolicy, TemplateHashMapImpl_void_ptr_9024_Impl>::ctor(
-            &raw mut (*this).hash_map_,
-            Some(Self::AreKeysEqual),
-            kDefaultHashMapCapacity,
-            ZoneAllocationPolicy::new_Zone_ptr(Self::zone(this)),
-        );
-        (*this).working_space_ = ZoneVector_array_Node_ptr_8::new(Self::zone(this));
-        (*this).empty_state_values_ = std::ptr::null_mut::<Node>();
+    pub const MAX_INPUT_COUNT: usize = 8;
+
+    #[inline]
+    pub unsafe fn graph(this: *mut Self) -> *mut TFGraph {
+        MachineGraph::graph((*this).js_graph as *const MachineGraph)
     }
 
-    pub unsafe fn AreKeysEqual(key1: *mut rt::c_void, key2: *mut rt::c_void) -> bool {
-        let node_key1 = key1 as *mut StateValuesCache_NodeKey;
-        let node_key2 = key2 as *mut StateValuesCache_NodeKey;
+    #[inline]
+    pub unsafe fn common(this: *mut Self) -> *mut CommonOperatorBuilder {
+        MachineGraph::common((*this).js_graph as *const MachineGraph)
+    }
+
+    #[inline]
+    pub unsafe fn zone(this: *mut Self) -> *mut Zone { TFGraph::zone(Self::graph(this)) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StateValuesAccess {
+    pub node: *mut Node,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TypedNode {
+    pub node: *mut Node,
+    pub type_: MachineType,
+}
+
+impl TypedNode {
+    #[inline]
+    pub unsafe fn new(node: *mut Node, type_: MachineType) -> Self { Self { node, type_ } }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StateValuesAccessIterator {
+    pub stack: [InputIterator; StateValuesAccessIterator::MAX_INLINE_DEPTH as usize],
+    pub current_depth: i32,
+}
+
+impl StateValuesAccessIterator {
+    #[inline]
+    pub unsafe fn done(this: *const Self) -> bool { (*this).current_depth < 0 }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) { (*this).current_depth = -1; }
+
+    pub const MAX_INLINE_DEPTH: i32 = 8;
+}
+
+impl StateValuesAccess {
+    #[inline]
+    pub unsafe fn new(node: *mut Node) -> Self {
+        let this = Self { node };
+        // We must not iterate parameters if they have been dead code eliminated.
+        let _cmp = cmp_ne_impl_ir_opcode_value(Node::opcode(node), IrOpcodeValue::DeadValue);
+        rt::check!(_cmp, v8_fatal, c"node->opcode() != IrOpcode::kDeadValue");
+        this
+    }
+
+    #[inline]
+    pub unsafe fn begin(self) -> StateValuesAccessIterator {
+        rt::local!(v = StateValuesAccessIterator::construct_with_node(self.node));
+        *v
+    }
+
+    #[inline]
+    pub unsafe fn begin_without_receiver(self) -> StateValuesAccessIterator {
+        // Skip the receiver.
+        *StateValuesAccessIterator::inc(&mut self.begin())
+    }
+
+    #[inline]
+    pub unsafe fn begin_without_receiver_and_skip(this: *mut Self, mut n_skips: i32) -> StateValuesAccessIterator {
+        let mut it = (*this).begin_without_receiver();
+        while n_skips > 0 && !StateValuesAccessIterator::done(&raw const it) {
+            StateValuesAccessIterator::inc(&raw mut it);
+            n_skips -= 1;
+        }
+        it
+    }
+
+    #[inline]
+    pub unsafe fn end(self) -> StateValuesAccessIterator {
+        rt::local!(v = StateValuesAccessIterator::construct());
+        *v
+    }
+}
+
+impl StateValuesCache {
+    pub unsafe fn construct(this: *mut Self, js_graph: *mut JSGraph) {
+        (*this).js_graph = js_graph;
+        CustomMatcherTemplateHashMapImpl::<
+            ZoneAllocationPolicy,
+            TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
+        >::construct(
+            &raw mut (*this).hash_map,
+            Some(Self::are_keys_equal),
+            DEFAULT_HASH_MAP_CAPACITY,
+            ZoneAllocationPolicy::with_zone(Self::zone(this)),
+        );
+        (*this).working_space = ZoneVectorNodePtrArray::new(Self::zone(this));
+        (*this).empty_state_values = std::ptr::null_mut::<Node>();
+    }
+
+    pub unsafe fn are_keys_equal(key1: *mut rt::c_void, key2: *mut rt::c_void) -> bool {
+        let node_key1 = key1 as *mut NodeKey;
+        let node_key2 = key2 as *mut NodeKey;
         if (*node_key1).node.is_null() {
             if (*node_key2).node.is_null() {
-                Self::AreValueKeysEqual(
-                    key1 as *mut StateValuesCache_StateValuesKey,
-                    key2 as *mut StateValuesCache_StateValuesKey,
-                )
+                Self::are_value_keys_equal(key1 as *mut StateValuesKey, key2 as *mut StateValuesKey)
             } else {
-                Self::IsKeysEqualToNode(key1 as *mut StateValuesCache_StateValuesKey, (*node_key2).node)
+                Self::is_keys_equal_to_node(key1 as *mut StateValuesKey, (*node_key2).node)
             }
         } else if (*node_key2).node.is_null() {
             // If the nodes are already processed, they must be the same.
-            Self::IsKeysEqualToNode(key2 as *mut StateValuesCache_StateValuesKey, (*node_key1).node)
+            Self::is_keys_equal_to_node(key2 as *mut StateValuesKey, (*node_key1).node)
         } else {
             (*node_key1).node == (*node_key2).node
         }
     }
 
-    pub unsafe fn IsKeysEqualToNode(key: *mut StateValuesCache_StateValuesKey, node: *mut Node) -> bool {
-        if (*key).count != Node::InputCount(node) as usize {
+    pub unsafe fn is_keys_equal_to_node(key: *mut StateValuesKey, node: *mut Node) -> bool {
+        if (*key).count != Node::input_count(node) as usize {
             return false;
         }
-        let node_mask = SparseInputMaskOf(Node::op(node));
-        if op_ne_SparseInputMask_ref(&raw const node_mask, &raw const (*key).mask) {
+        let node_mask = sparse_input_mask_of(Node::op(node));
+        if ne_sparse_input_mask(&raw const node_mask, &raw const (*key).mask) {
             return false;
         }
         // Comparing real inputs rather than sparse inputs, since we already know the
         // sparse input masks are the same.
         for i in 0..(*key).count {
-            if *(*key).values.add(i) != Node::InputAt(node, i as i32) {
+            if *(*key).values.add(i) != Node::input_at(node, i as i32) {
                 return false;
             }
         }
         true
     }
 
-    pub unsafe fn AreValueKeysEqual(
-        key1: *mut StateValuesCache_StateValuesKey,
-        key2: *mut StateValuesCache_StateValuesKey,
-    ) -> bool {
+    pub unsafe fn are_value_keys_equal(key1: *mut StateValuesKey, key2: *mut StateValuesKey) -> bool {
         if (*key1).count != (*key2).count {
             return false;
         }
-        if op_ne_SparseInputMask_ref(&raw const (*key1).mask, &raw const (*key2).mask) {
+        if ne_sparse_input_mask(&raw const (*key1).mask, &raw const (*key2).mask) {
             return false;
         }
         for i in 0..(*key1).count {
@@ -93,28 +223,25 @@ impl StateValuesCache {
         true
     }
 
-    pub unsafe fn GetEmptyStateValues(this: *mut Self) -> *mut Node {
-        if (*this).empty_state_values_.is_null() {
-            (*this).empty_state_values_ = TFGraph::NewNode(
+    pub unsafe fn get_empty_state_values(this: *mut Self) -> *mut Node {
+        if (*this).empty_state_values.is_null() {
+            (*this).empty_state_values = TFGraph::new_node_2(
                 Self::graph(this),
-                CommonOperatorBuilder::StateValues(Self::common(this), 0, SparseInputMask::Dense()),
+                CommonOperatorBuilder::state_values(Self::common(this), 0, SparseInputMask::dense()),
             );
         }
-        (*this).empty_state_values_
+        (*this).empty_state_values
     }
 
-    pub unsafe fn GetWorkingSpace(this: *mut Self, level_: usize) -> *mut __Cr_array_b7f31<*mut Node, 8> {
-        if ZoneVector_array_Node_ptr_8::size(&raw const (*this).working_space_) <= level_ {
-            ZoneVector_array_Node_ptr_8::internal_resize_usize_135c5(
-                &raw mut (*this).working_space_,
-                level_.wrapping_add(1),
-            );
+    pub unsafe fn get_working_space(this: *mut Self, level_: usize) -> *mut array<*mut Node, 8> {
+        if ZoneVectorNodePtrArray::size(&raw const (*this).working_space) <= level_ {
+            ZoneVectorNodePtrArray::resize_usize_2(&raw mut (*this).working_space, level_.wrapping_add(1));
         }
-        ZoneVector_array_Node_ptr_8::op_index(&raw mut (*this).working_space_, level_)
+        ZoneVectorNodePtrArray::index(&raw mut (*this).working_space, level_)
     }
 }
 
-pub unsafe fn StateValuesHashKey(nodes: *mut *mut Node, count: usize) -> i32 {
+pub unsafe fn state_values_hash_key(nodes: *mut *mut Node, count: usize) -> i32 {
     let mut hash = count;
     for i in 0..count {
         hash = hash
@@ -125,33 +252,30 @@ pub unsafe fn StateValuesHashKey(nodes: *mut *mut Node, count: usize) -> i32 {
 }
 
 impl StateValuesCache {
-    pub unsafe fn GetValuesNodeFromCache(
+    pub unsafe fn get_values_node_from_cache(
         this: *mut Self,
         nodes: *mut *mut Node,
         count: usize,
         mask: SparseInputMask,
     ) -> *mut Node {
-        let mut key = StateValuesCache_StateValuesKey::new(count, mask, nodes);
-        let hash = StateValuesHashKey(nodes, count);
-        let lookup = TemplateHashMapImpl_void_ptr_9024::base_LookupOrInsert_void_ptr_ref_u32_a29da(
-            &raw mut (*this).hash_map_.base,
+        let mut key = StateValuesKey::new(count, mask, nodes);
+        let hash = state_values_hash_key(nodes, count);
+        let lookup = TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy::lookup_or_insert(
+            &raw mut (*this).hash_map.base,
             &(&raw mut key as *mut rt::c_void),
             hash as u32,
         );
         let node: *mut Node;
         if (*lookup).value.is_null() {
             let node_count = count as i32;
-            node = TFGraph::NewNode_i32(
+            node = TFGraph::new_node_with_input_count(
                 Self::graph(this),
-                CommonOperatorBuilder::StateValues(Self::common(this), node_count, mask),
+                CommonOperatorBuilder::state_values(Self::common(this), node_count, mask),
                 node_count,
                 nodes,
                 false,
             );
-            let new_key = Zone::internal_New_T_102_41a51::<StateValuesCache_NodeKey>(
-                Self::zone(this),
-                StateValuesCache_NodeKey::new(node),
-            );
+            let new_key = Zone::make::<NodeKey>(Self::zone(this), NodeKey::new(node));
             (*lookup).key = new_key as *mut rt::c_void;
             (*lookup).value = node as *mut rt::c_void;
         } else {
@@ -164,9 +288,9 @@ impl StateValuesCache {
     /// at {values_idx}, sparsely encoding according to {liveness}. {node_count} is
     /// updated with the new number of inputs in {node_buffer}, and a bitmask of
     /// the sparse encoding is returned.
-    pub unsafe fn FillBufferWithValues(
+    pub unsafe fn fill_buffer_with_values(
         this: *mut Self,
-        node_buffer: *mut __Cr_array_b7f31<*mut Node, 8>,
+        node_buffer: *mut array<*mut Node, 8>,
         node_count: *mut usize,
         values_idx: *mut usize,
         values: *mut *mut Node,
@@ -178,26 +302,26 @@ impl StateValuesCache {
         // which are implied by the liveness mask.
         let mut virtual_node_count = *node_count;
         while *values_idx < count
-            && *node_count < Self::kMaxInputCount
-            && virtual_node_count < SparseInputMask::kMaxSparseInputs as usize
+            && *node_count < Self::MAX_INPUT_COUNT
+            && virtual_node_count < SparseInputMask::MAX_SPARSE_INPUTS as usize
         {
-            if liveness.is_null() || BytecodeLivenessState::RegisterIsLive(liveness, *values_idx as i32) {
+            if liveness.is_null() || BytecodeLivenessState::register_is_live(liveness, *values_idx as i32) {
                 input_mask |= (1i32 << virtual_node_count) as u32;
-                *__Cr_array_b7f31::<*mut Node, 8>::op_index(node_buffer, {
-                    let v_1 = *node_count;
-                    *node_count = v_1.wrapping_add(1);
-                    v_1
+                *array::<*mut Node, 8>::index(node_buffer, {
+                    let v = *node_count;
+                    *node_count = v.wrapping_add(1);
+                    v
                 }) = *values.add(*values_idx);
             }
             virtual_node_count += 1;
             *values_idx = (*values_idx).wrapping_add(1);
         }
         // Add the end marker at the end of the mask.
-        input_mask |= SparseInputMask::kEndMarker.wrapping_shl(virtual_node_count as u32);
+        input_mask |= SparseInputMask::END_MARKER.wrapping_shl(virtual_node_count as u32);
         input_mask
     }
 
-    pub unsafe fn BuildTree(
+    pub unsafe fn build_tree(
         this: *mut Self,
         values_idx: *mut usize,
         values: *mut *mut Node,
@@ -205,23 +329,30 @@ impl StateValuesCache {
         liveness: *const BytecodeLivenessState,
         level_: usize,
     ) -> *mut Node {
-        let node_buffer = Self::GetWorkingSpace(this, level_);
+        let node_buffer = Self::get_working_space(this, level_);
         let mut node_count: usize = 0;
-        let mut input_mask = SparseInputMask::kDenseBitMask;
+        let mut input_mask = SparseInputMask::DENSE_BIT_MASK;
         if level_ == 0 {
-            input_mask =
-                Self::FillBufferWithValues(this, node_buffer, &raw mut node_count, values_idx, values, count, liveness);
+            input_mask = Self::fill_buffer_with_values(
+                this,
+                node_buffer,
+                &raw mut node_count,
+                values_idx,
+                values,
+                count,
+                liveness,
+            );
             // Make sure we returned a sparse input mask.
         } else {
-            while *values_idx < count && node_count < Self::kMaxInputCount {
-                if count.wrapping_sub(*values_idx) < Self::kMaxInputCount.wrapping_sub(node_count) {
+            while *values_idx < count && node_count < Self::MAX_INPUT_COUNT {
+                if count.wrapping_sub(*values_idx) < Self::MAX_INPUT_COUNT.wrapping_sub(node_count) {
                     // If we have fewer values remaining than inputs remaining, dump the
                     // remaining values into this node.
                     // TODO(leszeks): We could optimise this further by only counting
                     // remaining live nodes.
 
                     let previous_input_count = node_count;
-                    input_mask = Self::FillBufferWithValues(
+                    input_mask = Self::fill_buffer_with_values(
                         this,
                         node_buffer,
                         &raw mut node_count,
@@ -239,118 +370,118 @@ impl StateValuesCache {
                     break;
                 } else {
                     // Otherwise, add the values to a subtree and add that as an input.
-                    let subtree = Self::BuildTree(this, values_idx, values, count, liveness, level_ - 1);
-                    let v_1 = node_count;
-                    node_count = v_1.wrapping_add(1);
-                    *__Cr_array_b7f31::<*mut Node, 8>::op_index(node_buffer, v_1) = subtree;
+                    let subtree = Self::build_tree(this, values_idx, values, count, liveness, level_ - 1);
+                    let v = node_count;
+                    node_count = v.wrapping_add(1);
+                    *array::<*mut Node, 8>::index(node_buffer, v) = subtree;
                     // Don't touch the bitmask, so that it stays dense.
                 }
             }
         }
-        if node_count == 1 && input_mask == SparseInputMask::kDenseBitMask {
+        if node_count == 1 && input_mask == SparseInputMask::DENSE_BIT_MASK {
             // Elide the StateValue node if there is only one, dense input. This will
             // only happen if we built a single subtree (as nodes with values are always
             // sparse), and so we can replace ourselves with it.
-            *__Cr_array_b7f31::<*mut Node, 8>::op_index(node_buffer, 0)
+            *array::<*mut Node, 8>::index(node_buffer, 0)
         } else {
-            Self::GetValuesNodeFromCache(
+            Self::get_values_node_from_cache(
                 this,
-                __Cr_array_b7f31::<*mut Node, 8>::data(node_buffer),
+                array::<*mut Node, 8>::data(node_buffer),
                 node_count,
                 SparseInputMask::new(input_mask),
             )
         }
     }
 
-    pub unsafe fn GetNodeForValues(
+    pub unsafe fn get_node_for_values(
         this: *mut Self,
         values: *mut *mut Node,
         count: usize,
         liveness: *const BytecodeLivenessState,
     ) -> *mut Node {
         if count == 0 {
-            return Self::GetEmptyStateValues(this);
+            return Self::get_empty_state_values(this);
         }
         // This is a worst-case tree height estimate, assuming that all values are
         // live. We could get a better estimate by counting zeroes in the liveness
         // vector, but there's no point -- any excess height in the tree will be
-        // collapsed by the single-input elision at the end of BuildTree.
+        // collapsed by the single-input elision at the end of build_tree.
         let mut height: usize = 0;
-        let mut max_inputs = Self::kMaxInputCount;
+        let mut max_inputs = Self::MAX_INPUT_COUNT;
         while count > max_inputs {
             height = height.wrapping_add(1);
-            max_inputs = max_inputs.wrapping_mul(Self::kMaxInputCount);
+            max_inputs = max_inputs.wrapping_mul(Self::MAX_INPUT_COUNT);
         }
         let mut values_idx: usize = 0;
-        let tree = Self::BuildTree(this, &raw mut values_idx, values, count, liveness, height);
-        // The values should be exhausted by the end of BuildTree.
+        let tree = Self::build_tree(this, &raw mut values_idx, values, count, liveness, height);
+        // The values should be exhausted by the end of build_tree.
         // The 'tree' must be rooted with a state value node.
         tree
     }
 }
 
-impl StateValuesAccess_iterator {
-    pub unsafe fn ctor_Node_ptr(this: *mut Self, node: *mut Node) {
-        (*this).current_depth_ = 0;
-        *(&raw mut (*this).stack_ as *mut SparseInputMask_InputIterator).offset((*this).current_depth_ as isize) =
-            SparseInputMask::IterateOverInputs(&mut SparseInputMaskOf(Node::op(node)), node);
-        Self::EnsureValid(this);
+impl StateValuesAccessIterator {
+    pub unsafe fn construct_with_node(this: *mut Self, node: *mut Node) {
+        (*this).current_depth = 0;
+        *(&raw mut (*this).stack as *mut InputIterator).offset((*this).current_depth as isize) =
+            SparseInputMask::iterate_over_inputs(&mut sparse_input_mask_of(Node::op(node)), node);
+        Self::ensure_valid(this);
     }
 
-    pub unsafe fn Top(this: *mut Self) -> *mut SparseInputMask_InputIterator {
-        (&raw mut (*this).stack_ as *mut SparseInputMask_InputIterator).offset((*this).current_depth_ as isize)
+    pub unsafe fn top(this: *mut Self) -> *mut InputIterator {
+        (&raw mut (*this).stack as *mut InputIterator).offset((*this).current_depth as isize)
     }
 
-    pub unsafe fn Push(this: *mut Self, node: *mut Node) {
-        (*this).current_depth_ = (*this).current_depth_.wrapping_add(1);
-        let _cmp = CmpGTImpl_i32_i32(Self::kMaxInlineDepth, (*this).current_depth_);
-        rt::check!(_cmp, V8_Fatal, c"kMaxInlineDepth > current_depth_");
-        *(&raw mut (*this).stack_ as *mut SparseInputMask_InputIterator).offset((*this).current_depth_ as isize) =
-            SparseInputMask::IterateOverInputs(&mut SparseInputMaskOf(Node::op(node)), node);
+    pub unsafe fn push(this: *mut Self, node: *mut Node) {
+        (*this).current_depth = (*this).current_depth.wrapping_add(1);
+        let _cmp = cmp_gt_impl(Self::MAX_INLINE_DEPTH, (*this).current_depth);
+        rt::check!(_cmp, v8_fatal, c"kMaxInlineDepth > current_depth_");
+        *(&raw mut (*this).stack as *mut InputIterator).offset((*this).current_depth as isize) =
+            SparseInputMask::iterate_over_inputs(&mut sparse_input_mask_of(Node::op(node)), node);
     }
 
-    pub unsafe fn Pop(this: *mut Self) { (*this).current_depth_ = (*this).current_depth_.wrapping_sub(1); }
+    pub unsafe fn pop(this: *mut Self) { (*this).current_depth = (*this).current_depth.wrapping_sub(1); }
 
-    pub unsafe fn Advance(this: *mut Self) {
-        SparseInputMask_InputIterator::Advance(Self::Top(this));
-        Self::EnsureValid(this);
+    pub unsafe fn advance(this: *mut Self) {
+        InputIterator::advance(Self::top(this));
+        Self::ensure_valid(this);
     }
 
     /// Returns the number of empty nodes that were skipped over.
-    pub unsafe fn AdvanceTillNotEmpty(this: *mut Self) -> usize {
+    pub unsafe fn advance_till_not_empty(this: *mut Self) -> usize {
         let mut count: usize = 0;
-        while !Self::done(this) && SparseInputMask_InputIterator::IsEmpty(Self::Top(this)) {
-            count = count.wrapping_add(SparseInputMask_InputIterator::AdvanceToNextRealOrEnd(Self::Top(this)));
-            Self::EnsureValid(this);
+        while !Self::done(this) && InputIterator::is_empty(Self::top(this)) {
+            count = count.wrapping_add(InputIterator::advance_to_next_real_or_end(Self::top(this)));
+            Self::ensure_valid(this);
         }
         count
     }
 
-    pub unsafe fn EnsureValid(this: *mut Self) {
+    pub unsafe fn ensure_valid(this: *mut Self) {
         loop {
-            let top = Self::Top(this);
-            if SparseInputMask_InputIterator::IsEmpty(top) {
+            let top = Self::top(this);
+            if InputIterator::is_empty(top) {
                 // We are on a valid (albeit optimized out) node.
                 return;
             }
-            if SparseInputMask_InputIterator::IsEnd(top) {
+            if InputIterator::is_end(top) {
                 // We have hit the end of this iterator. Pop the stack and move to the
                 // next sibling iterator.
-                Self::Pop(this);
+                Self::pop(this);
                 if Self::done(this) {
                     // Stack is exhausted, we have reached the end.
                     return;
                 }
-                SparseInputMask_InputIterator::Advance(Self::Top(this));
+                InputIterator::advance(Self::top(this));
                 continue;
             }
             // At this point the value is known to be live and within our input nodes.
-            let value_node = SparseInputMask_InputIterator::GetReal(top);
-            if Node::opcode(value_node) == IrOpcode::kStateValues
-                || Node::opcode(value_node) == IrOpcode::kTypedStateValues
+            let value_node = InputIterator::get_real(top);
+            if matches!(Node::opcode(value_node), IrOpcodeValue::StateValues)
+                || matches!(Node::opcode(value_node), IrOpcodeValue::TypedStateValues)
             {
                 // Nested state, we need to push to the stack.
-                Self::Push(this, value_node);
+                Self::push(this, value_node);
                 continue;
             }
             // We are on a valid node, we can stop the iteration.
@@ -359,189 +490,53 @@ impl StateValuesAccess_iterator {
     }
 
     pub unsafe fn node(this: *mut Self) -> *mut Node {
-        SparseInputMask_InputIterator::Get(Self::Top(this), std::ptr::null_mut::<Node>())
+        InputIterator::get(Self::top(this), std::ptr::null_mut::<Node>())
     }
 
     pub unsafe fn type_(this: *mut Self) -> MachineType {
-        let parent = SparseInputMask_InputIterator::parent(Self::Top(this));
-        if Node::opcode(parent) == IrOpcode::kStateValues {
+        let parent = InputIterator::parent(Self::top(this));
+        if matches!(Node::opcode(parent), IrOpcodeValue::StateValues) {
             MachineType::AnyTagged()
         } else {
-            let types = MachineTypesOf(Node::op(parent));
-            *ZoneVector::<MachineType>::op_index_const(
-                types,
-                SparseInputMask_InputIterator::real_index(Self::Top(this)) as usize,
-            )
+            let types = machine_types_of(Node::op(parent));
+            *ZoneVector::<MachineType>::index_const(types, InputIterator::real_index(Self::top(this)) as usize)
         }
     }
 
-    pub unsafe fn op_ne(this: *const Self, other: *const Self) -> bool {
+    pub unsafe fn ne(this: *const Self, other: *const Self) -> bool {
         // We only allow comparison with end().
-        rt::check!(Self::done(other), V8_Fatal, c"other.done()");
+        check!(Self::done(other), c"other.done()");
         !Self::done(this)
     }
 
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        Self::Advance(this);
+    pub unsafe fn inc(this: *mut Self) -> *mut Self {
+        Self::advance(this);
         this
     }
 
-    pub unsafe fn op_deref(this: *mut Self) -> StateValuesAccess_TypedNode {
-        StateValuesAccess_TypedNode::new(Self::node(this), Self::type_(this))
-    }
+    pub unsafe fn deref(this: *mut Self) -> TypedNode { TypedNode::new(Self::node(this), Self::type_(this)) }
 }
 
 impl StateValuesAccess {
     pub unsafe fn size(this: *const Self) -> usize {
         let mut count: usize = 0;
-        let mut mask = SparseInputMaskOf(Node::op((*this).node_));
-        let mut iterator = SparseInputMask::IterateOverInputs(&raw mut mask, (*this).node_);
-        while !SparseInputMask_InputIterator::IsEnd(&raw const iterator) {
-            if SparseInputMask_InputIterator::IsEmpty(&raw const iterator) {
+        let mut mask = sparse_input_mask_of(Node::op((*this).node));
+        let mut iterator = SparseInputMask::iterate_over_inputs(&raw mut mask, (*this).node);
+        while !InputIterator::is_end(&raw const iterator) {
+            if InputIterator::is_empty(&raw const iterator) {
                 count = count.wrapping_add(1);
             } else {
-                let value = SparseInputMask_InputIterator::GetReal(&raw const iterator);
-                if Node::opcode(value) == IrOpcode::kStateValues || Node::opcode(value) == IrOpcode::kTypedStateValues {
+                let value = InputIterator::get_real(&raw const iterator);
+                if matches!(Node::opcode(value), IrOpcodeValue::StateValues)
+                    || matches!(Node::opcode(value), IrOpcodeValue::TypedStateValues)
+                {
                     count = count.wrapping_add(Self::size(&Self::new(value)));
                 } else {
                     count = count.wrapping_add(1);
                 }
             }
-            SparseInputMask_InputIterator::Advance(&raw mut iterator);
+            InputIterator::advance(&raw mut iterator);
         }
         count
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StateValuesCache {
-    pub js_graph_: *mut JSGraph,
-    pub hash_map_: CustomMatcherTemplateHashMapImpl<ZoneAllocationPolicy, TemplateHashMapImpl_void_ptr_9024_Impl>,
-    /// One working space per level.
-    pub working_space_: ZoneVector_array_Node_ptr_8,
-    pub empty_state_values_: *mut Node,
-}
-
-impl StateValuesCache {
-    pub const kMaxInputCount: usize = 8;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StateValuesCache_NodeKey {
-    pub node: *mut Node,
-}
-
-impl StateValuesCache_NodeKey {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node } }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StateValuesCache_StateValuesKey {
-    pub base: StateValuesCache_NodeKey,
-    /// ValueArray - array of nodes ({node} has to be nullptr).
-    pub count: usize,
-    pub mask: SparseInputMask,
-    pub values: *mut *mut Node,
-}
-
-impl StateValuesCache_StateValuesKey {
-    #[inline]
-    pub unsafe fn new(count: usize, mask: SparseInputMask, values: *mut *mut Node) -> Self {
-        Self { base: StateValuesCache_NodeKey::new(std::ptr::null_mut::<Node>()), count, mask, values }
-    }
-}
-
-impl StateValuesCache {
-    #[inline]
-    pub unsafe fn graph(this: *mut Self) -> *mut TFGraph {
-        MachineGraph::graph((*this).js_graph_ as *const MachineGraph)
-    }
-
-    #[inline]
-    pub unsafe fn common(this: *mut Self) -> *mut CommonOperatorBuilder {
-        MachineGraph::common((*this).js_graph_ as *const MachineGraph)
-    }
-
-    #[inline]
-    pub unsafe fn zone(this: *mut Self) -> *mut Zone { TFGraph::zone(Self::graph(this)) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StateValuesAccess {
-    pub node_: *mut Node,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StateValuesAccess_TypedNode {
-    pub node: *mut Node,
-    pub type_: MachineType,
-}
-
-impl StateValuesAccess_TypedNode {
-    #[inline]
-    pub unsafe fn new(node: *mut Node, type_: MachineType) -> Self { Self { node, type_ } }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StateValuesAccess_iterator {
-    pub stack_: [SparseInputMask_InputIterator; StateValuesAccess_iterator::kMaxInlineDepth as usize],
-    pub current_depth_: i32,
-}
-
-impl StateValuesAccess_iterator {
-    #[inline]
-    pub unsafe fn done(this: *const Self) -> bool { (*this).current_depth_ < 0 }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) { (*this).current_depth_ = -1; }
-
-    pub const kMaxInlineDepth: i32 = 8;
-}
-
-impl StateValuesAccess {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self {
-        let this = Self { node_: node };
-        // We must not iterate parameters if they have been dead code eliminated.
-        let _cmp = base_CmpNEImpl_T_T_425_f2b8f(Node::opcode(node), IrOpcode::kDeadValue);
-        rt::check!(_cmp, V8_Fatal, c"node->opcode() != IrOpcode::kDeadValue");
-        this
-    }
-
-    #[inline]
-    pub unsafe fn begin(self) -> StateValuesAccess_iterator {
-        rt::local!(v_1, StateValuesAccess_iterator);
-        StateValuesAccess_iterator::ctor_Node_ptr(v_1, self.node_);
-        *v_1
-    }
-
-    #[inline]
-    pub unsafe fn begin_without_receiver(self) -> StateValuesAccess_iterator {
-        // Skip the receiver.
-        *StateValuesAccess_iterator::op_inc(&mut self.begin())
-    }
-
-    #[inline]
-    pub unsafe fn begin_without_receiver_and_skip(this: *mut Self, mut n_skips: i32) -> StateValuesAccess_iterator {
-        let mut it = (*this).begin_without_receiver();
-        while n_skips > 0 && !StateValuesAccess_iterator::done(&raw const it) {
-            StateValuesAccess_iterator::op_inc(&raw mut it);
-            n_skips -= 1;
-        }
-        it
-    }
-
-    #[inline]
-    pub unsafe fn end(self) -> StateValuesAccess_iterator {
-        rt::local!(v_1, StateValuesAccess_iterator);
-        StateValuesAccess_iterator::ctor(v_1);
-        *v_1
     }
 }

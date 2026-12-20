@@ -7,13 +7,13 @@
 use crate::src::codegen::machine_type::MachineType;
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_f64_f64(lhs: f64, rhs: f64) -> bool { lhs == rhs }
+pub unsafe fn cmp_eq_impl_f64(lhs: f64, rhs: f64) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_f32_f32(lhs: f32, rhs: f32) -> bool { lhs == rhs }
+pub unsafe fn cmp_eq_impl_f32(lhs: f32, rhs: f32) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn CmpNEImpl_MachineType_ref_MachineType_ref(lhs: MachineType, rhs: MachineType) -> bool { lhs.op_ne(rhs) }
+pub unsafe fn cmp_ne_impl(lhs: MachineType, rhs: MachineType) -> bool { lhs.op_ne(rhs) }
 
 #[inline(always)]
-pub unsafe fn CmpGEImpl_usize_u32(lhs: usize, rhs: u32) -> bool { lhs >= rhs as usize }
+pub unsafe fn cmp_ge_impl(lhs: usize, rhs: u32) -> bool { lhs >= rhs as usize }

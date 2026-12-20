@@ -4,244 +4,249 @@
 //
 // From test/unittests/api/interceptor-unittest.cc
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::experimental::redline::commands::selftest_selection::Call;
 use crate::include::v8_container::Array;
 use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
-use crate::include::v8_external::External;
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo, ReturnValue};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, Holder, PropertyCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_object::{None_, Object, PropertyDescriptor, integrity_level, side_effect_type};
-use crate::include::v8_primitive::{Boolean, Integer, Name, Number, String_, Symbol, new_string_type};
-use crate::include::v8_source_location::SourceLocation;
+use crate::include::v8_object::{IntegrityLevel, NONE, Object, PropertyDescriptor, SideEffectType};
+use crate::include::v8_primitive::{Boolean, Integer, Name, NewStringType, Number, String, Symbol};
 use crate::include::v8_template::{
-    FunctionTemplate, IndexedPropertyHandlerConfiguration, Intercepted, NamedPropertyHandlerConfiguration,
-    ObjectTemplate, Signature, Template, constructor_behavior, intercepted, kArrayProto_values, property_handler_flags,
+    ConstructorBehavior, FunctionTemplate, IndexedPropertyHandlerConfiguration, Intercepted, Intrinsic,
+    NamedPropertyHandlerConfiguration, ObjectTemplate, Signature, Template, property_handler_flags,
 };
 use crate::include::v8_value::Value;
-use crate::lib::__functional::function::__Cr_function_7c2b3;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    make_unique_T_712, unique_ptr_271e, unique_ptr_3363, unique_ptr_5010, unique_ptr_5918, unique_ptr_82c8,
-    unique_ptr_8794, unique_ptr_9b4f, unique_ptr_a379, unique_ptr_c1fd, unique_ptr_c25d, unique_ptr_c88c,
-    unique_ptr_ffe5,
-};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::vector_i32;
+use crate::lib::functional::function_2;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::ios::{ios, ios_base};
-use crate::lib::sstream::stringstream;
-use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753};
+use crate::lib::ios::{basic_ios, ios_base};
+use crate::lib::memory::{
+    UniquePtrInterceptorLoggingTestDispatchTestTest, UniquePtrInterceptorTestFreezeApiObjectWithInterceptorTest,
+    UniquePtrInterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest,
+    UniquePtrInterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest,
+    UniquePtrInterceptorTestIndexedInterceptorIterableToListDisabledFlagTest,
+    UniquePtrInterceptorTestIndexedInterceptorIterableToListEnabledFlagTest,
+    UniquePtrInterceptorTestIndexedInterceptorIterableToListMissingCallbackTest,
+    UniquePtrInterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest,
+    UniquePtrInterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest,
+    UniquePtrInterceptorTestIndexedInterceptorIterableToListReceiverModificationTest,
+    UniquePtrInterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest,
+    UniquePtrInterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest, allocator, make_unique,
+};
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::sstream::basic_stringstream;
+use crate::lib::string::{CharTraitsI8, add_move_str, basic_string};
 use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::VectorI32Allocator;
 use crate::src::api::api::Utils;
-use crate::src::flags::flags::v8_flags;
-use crate::src::objects::casting::{internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d1ea1};
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::handles::handles::DirectHandle;
+use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_interceptor_map::JSInterceptorMap;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
-use crate::src::objects::map::{IsJSInterceptorMap, Map};
+use crate::src::objects::map::{Map, is_js_interceptor_map};
+use crate::src::objects::tagged::Tagged;
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_InterceptorLoggingTest, GetTypeId_TestWithContext,
+    get_type_id_interceptor_logging_test, get_type_id_test_with_context,
 };
 use crate::test_::unittests::test_utils::{
-    GetData, GetData_InterceptorData_a6fc, MakeData, TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin,
-    WithInternalIsolateMixin, WithIsolateMixin,
+    WithContextMixinVtable, WithInternalIsolateMixinTestWithContext,
+    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable, get_data,
+    make_data,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    get_bool_assertion_failure_message, make_and_register_test_info,
+};
 use rt::offset_of;
 
-pub unsafe fn NamedGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    NamedGetter(rt::same_bytes(p0), p1)
+pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+    named_getter(rt::same_bytes(p0), p1) as u32
 }
 
-pub unsafe fn NamedGetter(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    intercepted::kNo
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_FreezeApiObjectWithInterceptor_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub unsafe fn named_getter(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
+    Intercepted::No
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InterceptorTest_FreezeApiObjectWithInterceptor_Test_vtable {
-    pub destroy: unsafe fn(*mut InterceptorTest_FreezeApiObjectWithInterceptor_Test),
-    pub delete: unsafe fn(*mut InterceptorTest_FreezeApiObjectWithInterceptor_Test),
-    pub SetUp: unsafe fn(*mut InterceptorTest_FreezeApiObjectWithInterceptor_Test),
-    pub TearDown: unsafe fn(*mut InterceptorTest_FreezeApiObjectWithInterceptor_Test),
-    pub TestBody: unsafe fn(*mut InterceptorTest_FreezeApiObjectWithInterceptor_Test),
-    pub Setup:
-        unsafe fn(*mut InterceptorTest_FreezeApiObjectWithInterceptor_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct InterceptorTestFreezeApiObjectWithInterceptorTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-pub static InterceptorTest_FreezeApiObjectWithInterceptor_Test_VTABLE: rt::Const<(
-    rt::VTable<InterceptorTest_FreezeApiObjectWithInterceptor_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InterceptorTest_FreezeApiObjectWithInterceptor_Test_vtable {
-        destroy: InterceptorTest_FreezeApiObjectWithInterceptor_Test::dtor,
-        delete: |p0| unsafe {
-            InterceptorTest_FreezeApiObjectWithInterceptor_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InterceptorTest_FreezeApiObjectWithInterceptor_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InterceptorTest_FreezeApiObjectWithInterceptor_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const InterceptorTest_FreezeApiObjectWithInterceptor_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
-        let _try_catch = rt::guard(try_catch);
-        let tmpl = FunctionTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+impl InterceptorTestFreezeApiObjectWithInterceptorTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >
+            ))
+        );
+        let tmpl = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        ObjectTemplate::SetHandler(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            )),
+        ObjectTemplate::set_handler(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const tmpl,
+            ))),
             &NamedPropertyHandlerConfiguration::new(
-                Some(NamedGetter_plain),
+                Some(named_getter_plain),
                 None,
                 None,
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
         );
-        let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
-            Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
+            Local::<Function>::arrow(&raw const ctor),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    Object::SetIntegrityLevel(
-                        Local::<Object>::op_arrow(&raw const obj),
-                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                            this as *const WithContextMixin<TestWithIsolate>,
-                        ),
-                        integrity_level::kFrozen,
-                    )
-                    .v8_IsNothing_const_179c1(),
-                ),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(
+                        Object::set_integrity_level(
+                            Local::<Object>::arrow(&raw const obj),
+                            WithContextMixinVtable::<
+                                WithIsolateScopeMixinVtable<
+                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                >,
+                            >::context(
+                                this as *const WithContextMixinVtable<
+                                    WithIsolateScopeMixinVtable<
+                                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                    >,
+                                >
+                            ),
+                            IntegrityLevel::Frozen
+                        )
+                        .is_nothing()
+                    ),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         39,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"obj->SetIntegrityLevel(context(), IntegrityLevel::kFrozen).IsNothing()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         40,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"try_catch.HasCaught()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -249,25 +254,25 @@ impl InterceptorTest_FreezeApiObjectWithInterceptor_Test {
     }
 }
 
-pub static InterceptorTest_FreezeApiObjectWithInterceptor_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_InterceptorTest_FreezeApiObjectWithInterceptor_Test_test_info_() {
-    *InterceptorTest_FreezeApiObjectWithInterceptor_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8794);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInterceptorTestFreezeApiObjectWithInterceptorTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FreezeApiObjectWithInterceptor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -278,220 +283,251 @@ pub unsafe fn start_InterceptorTest_FreezeApiObjectWithInterceptor_Test_test_inf
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 29,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 29,
             ),
-            unique_ptr_8794::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InterceptorTest_FreezeApiObjectWithInterceptor_Test>>(
-                    TestFactoryImpl::<InterceptorTest_FreezeApiObjectWithInterceptor_Test>::internal_new_f6950(),
-                );
+            UniquePtrInterceptorTestFreezeApiObjectWithInterceptorTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InterceptorTestFreezeApiObjectWithInterceptorTest>>(TestFactoryImplVtable::<InterceptorTestFreezeApiObjectWithInterceptorTest>::new_interceptor_test_freeze_api_object_with_interceptor_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InterceptorTest_FreezeApiObjectWithInterceptor_Test {
+impl InterceptorTestFreezeApiObjectWithInterceptorTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const INTERCEPTOR_TEST_FREEZE_API_OBJECT_WITH_INTERCEPTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
-pub unsafe fn NamedDescriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    NamedDescriptor(rt::same_bytes(p0), p1)
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestFreezeApiObjectWithInterceptorTestVtable {
+    pub destroy: unsafe fn(*mut InterceptorTestFreezeApiObjectWithInterceptorTest),
+    pub delete: unsafe fn(*mut InterceptorTestFreezeApiObjectWithInterceptorTest),
+    pub set_up: unsafe fn(*mut InterceptorTestFreezeApiObjectWithInterceptorTest),
+    pub tear_down: unsafe fn(*mut InterceptorTestFreezeApiObjectWithInterceptorTest),
+    pub test_body: unsafe fn(*mut InterceptorTestFreezeApiObjectWithInterceptorTest),
+    pub setup: unsafe fn(*mut InterceptorTestFreezeApiObjectWithInterceptorTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub unsafe fn NamedDescriptor(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info);
+pub static INTERCEPTOR_TEST_FREEZE_API_OBJECT_WITH_INTERCEPTOR_TEST_VTABLE: rt::Const<(
+    rt::VTable<InterceptorTestFreezeApiObjectWithInterceptorTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InterceptorTestFreezeApiObjectWithInterceptorTestVtable {
+        destroy: InterceptorTestFreezeApiObjectWithInterceptorTest::destroy,
+        delete: |p0| unsafe {
+            InterceptorTestFreezeApiObjectWithInterceptorTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InterceptorTestFreezeApiObjectWithInterceptorTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+    named_descriptor(rt::same_bytes(p0), p1) as u32
+}
+
+pub unsafe fn named_descriptor(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
+    let isolate = PropertyCallbackInfo::<Value>::get_isolate(info);
     let mut names: [Local<Name>; 4] = [
-        Local::<Name>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+        Local::<Name>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
             isolate,
             c"enumerable".as_ptr(),
-            new_string_type::kNormal,
+            NewStringType::Normal,
             -1,
         ))),
-        Local::<Name>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+        Local::<Name>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
             isolate,
             c"configurable".as_ptr(),
-            new_string_type::kNormal,
+            NewStringType::Normal,
             -1,
         ))),
-        Local::<Name>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+        Local::<Name>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
             isolate,
             c"writable".as_ptr(),
-            new_string_type::kNormal,
+            NewStringType::Normal,
             -1,
         ))),
-        Local::<Name>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+        Local::<Name>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
             isolate,
             c"value".as_ptr(),
-            new_string_type::kNormal,
+            NewStringType::Normal,
             -1,
         ))),
     ];
     let mut values: [Local<Value>; 4] = [
-        Local::<Value>::new_T_373::<Boolean>(Boolean::New(isolate, true)),
-        Local::<Value>::new_T_373::<Boolean>(Boolean::New(isolate, true)),
-        Local::<Value>::new_T_373::<Boolean>(Boolean::New(isolate, true)),
-        Local::<Value>::new_T_373::<Number>(Number::New_i32(isolate, 42)),
+        Local::<Value>::from_local_boolean(Boolean::make(isolate, true)),
+        Local::<Value>::from_local_boolean(Boolean::make(isolate, true)),
+        Local::<Value>::from_local_boolean(Boolean::make(isolate, true)),
+        Local::<Value>::from_local_number(Number::make_i32(isolate, 42)),
     ];
     // The prototype must be an Object, so that `Object.prototype.get` can be
     // looked up.
-    let descriptor = Object::New_Local_Value(
+    let descriptor = Object::make_with_prototype_or_null(
         isolate,
-        Local::<Value>::new_T_373::<Object>(Object::New(isolate)),
+        Local::<Value>::from_local_object(Object::make(isolate)),
         &raw mut names as *mut Local<Name>,
         &raw mut values as *mut Local<Value>,
         4,
     );
-    ReturnValue::<Value>::Set_T::<Object>(
-        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        descriptor,
-    );
-    intercepted::kYes
+    ReturnValue::<Value>::set_local::<Object>(&mut PropertyCallbackInfo::<Value>::get_return_value(info), descriptor);
+    Intercepted::Yes
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test_vtable {
-    pub destroy: unsafe fn(*mut InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test),
-    pub delete: unsafe fn(*mut InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test),
-    pub SetUp: unsafe fn(*mut InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test),
-    pub TearDown: unsafe fn(*mut InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test),
-    pub TestBody: unsafe fn(*mut InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test),
-    pub Setup: unsafe fn(
-        *mut InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test_VTABLE: rt::Const<(
-    rt::VTable<InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test_vtable {
-        destroy: InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test::dtor,
-        delete: |p0| unsafe {
-            InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
-        let _try_catch = rt::guard(try_catch);
-        let tmpl = FunctionTemplate::New(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+impl InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >
+            ))
+        );
+        let tmpl = FunctionTemplate::make(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
             std::ptr::null::<CFunction>(),
             0,
             0,
             0,
         );
-        ObjectTemplate::SetHandler(
-            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
-                Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            )),
-            &NamedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandlerFla(
+        ObjectTemplate::set_handler(
+            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
+                &raw const tmpl,
+            ))),
+            &NamedPropertyHandlerConfiguration::with_definer(
                 None,
                 None,
-                Some(NamedDescriptor_plain),
+                Some(named_descriptor_plain),
                 None,
                 None,
                 None,
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
         );
-        let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
-            Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
+            Local::<Function>::arrow(&raw const ctor),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
-            this as *mut WithContextMixin<TestWithIsolate>,
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::set_global_property(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
             c"obj".as_ptr(),
-            Local::<Value>::new_T_373::<Object>(obj),
+            Local::<Value>::from_local_object(obj),
         );
-        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"Object.prototype.get = 3;obj.x = 4;".as_ptr());
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+            c"Object.prototype.get = 3;obj.x = 4;".as_ptr(),
+        );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         84,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"try_catch.HasCaught()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -499,26 +535,27 @@ impl InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test {
     }
 }
 
-pub static InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static INTERCEPTOR_TEST_GET_PROPERTY_DESCRIPTOR_WITH_OBJECT_PROTOTYPE_PROPS_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
 
-pub unsafe fn start_InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test_test_info_() {
-    *InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_interceptor_test_get_property_descriptor_with_object_prototype_props_test_test_info() {
+    *INTERCEPTOR_TEST_GET_PROPERTY_DESCRIPTOR_WITH_OBJECT_PROTOTYPE_PROPS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_271e);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"GetPropertyDescriptorWithObjectPrototypeProps".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -529,261 +566,296 @@ pub unsafe fn start_InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProp
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 70,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 70,
             ),
-            unique_ptr_271e::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test>,
-                >(TestFactoryImpl::<
-                    InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test,
-                >::internal_new_b088a());
+            UniquePtrInterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest>>(TestFactoryImplVtable::<InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest>::new_interceptor_test_get_property_descriptor_with_object_prototype_props_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test {
+impl InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const INTERCEPTOR_TEST_GET_PROPERTY_DESCRIPTOR_WITH_OBJECT_PROTOTYPE_PROPS_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTestVtable {
+    pub destroy: unsafe fn(*mut InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest),
+    pub delete: unsafe fn(*mut InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest),
+    pub set_up: unsafe fn(*mut InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest),
+    pub tear_down: unsafe fn(*mut InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest),
+    pub test_body: unsafe fn(*mut InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest),
+    pub setup: unsafe fn(
+        *mut InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static INTERCEPTOR_TEST_GET_PROPERTY_DESCRIPTOR_WITH_OBJECT_PROTOTYPE_PROPS_TEST_VTABLE: rt::Const<(
+    rt::VTable<InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTestVtable {
+        destroy: InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest::destroy,
+        delete: |p0| unsafe {
+            InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InterceptorTestGetPropertyDescriptorWithObjectPrototypePropsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterceptorData {
     pub call_count: i32,
-    pub items: vector_i32,
-}
-
-impl rt::Destroy for InterceptorData {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut InterceptorData) { InterceptorData::dtor(this) }
+    pub items: VectorI32Allocator,
 }
 
 impl InterceptorData {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn construct(this: *mut Self) {
         (*this).call_count = 0;
-        vector_i32::__Cr_ctor_T_494ed(
+        VectorI32Allocator::construct_from_initializer_list(
             &raw mut (*this).items,
-            initializer_list::<i32> { __begin_: &[11i32, 22, 33] as *const [i32; 3] as *const i32, __size_: 3 },
+            initializer_list::<i32> { __begin: &[11i32, 22, 33] as *const [i32; 3] as *const i32, __size: 3 },
         );
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_i32::__Cr_dtor_6810b(&raw mut (*this).items); }
+    pub unsafe fn destroy(this: *mut Self) { VectorI32Allocator::destroy(&raw mut (*this).items); }
 }
 
-pub unsafe fn LengthGetter(info: *const FunctionCallbackInfo<Value>) {
-    let data = GetData_InterceptorData_a6fc(info);
-    ReturnValue::<Value>::Set_u32(
-        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        vector_i32::size(&raw const (*data).items) as u32,
+impl rt::Destroy for InterceptorData {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut InterceptorData) { InterceptorData::destroy(this) }
+}
+
+pub unsafe fn length_getter(info: *const FunctionCallbackInfo<Value>) {
+    let data = get_data::<FunctionCallbackInfo<Value>, 0>(info);
+    ReturnValue::<Value>::set_u32(
+        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+        VectorI32Allocator::size(&raw const (*data).items) as u32,
     );
 }
 
-pub unsafe fn IndexedIterableToListCallback(info: *const PropertyCallbackInfo<Value>) {
-    let data = GetData::<
-        Value,
-        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kCallbackInfoIndex },
-        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info);
+pub unsafe fn indexed_iterable_to_list_callback(info: *const PropertyCallbackInfo<Value>) {
+    let data = get_data::<PropertyCallbackInfo<Value>, { PropertyCallbackInfo::<Value>::CALLBACK_INFO_INDEX }>(info);
     (*data).call_count = (*data).call_count.wrapping_add(1);
-    let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
-        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info);
-    let context = Isolate::GetCurrentContext(isolate);
-    let length = vector_i32::size(&raw const (*data).items);
+    let isolate = PropertyCallbackInfo::<Value>::get_isolate(info);
+    let context = Isolate::get_current_context(isolate);
+    let length = VectorI32Allocator::size(&raw const (*data).items);
     let mut index: usize = 0;
     let array: Local<Array> = {
-        rt::temp!(t_1, __Cr_function_7c2b3<MaybeLocal<Value>>);
-        __Cr_function_7c2b3::<MaybeLocal<Value>>::__Cr_ctor_Lambda_void_Lambda_647_90fb6(
-            t_1.p(),
-            IndexedIterableToListCallback_Lambda { isolate, data, index: &raw mut index },
+        rt::temp!(t, function_2<MaybeLocal<Value>>);
+        function_2::<MaybeLocal<Value>>::construct::<IndexedIterableToListCallbackClosure>(
+            t.p(),
+            IndexedIterableToListCallbackClosure { isolate, data, index: &raw mut index },
         );
-        MaybeLocal::<Array>::ToLocalChecked(&mut Array::New_Local_Context(context, length, t_1.live()))
+        MaybeLocal::<Array>::to_local_checked(&mut Array::make_context(context, length, t.live()))
     };
-    ReturnValue::<Value>::Set_T::<Array>(
-        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-        >(info),
-        array,
-    );
+    ReturnValue::<Value>::set_local::<Array>(&mut PropertyCallbackInfo::<Value>::get_return_value(info), array);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IndexedIterableToListCallback_Lambda {
+pub struct IndexedIterableToListCallbackClosure {
     pub isolate: *mut Isolate,
     pub data: *mut InterceptorData,
     pub index: *mut usize,
 }
 
-impl IndexedIterableToListCallback_Lambda {
+impl IndexedIterableToListCallbackClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> MaybeLocal<Value> {
-        if *(*this).index < vector_i32::size(&raw const (*(*this).data).items) {
-            return MaybeLocal::<Value>::v8_new_T_741_5ce1d::<Integer>(Integer::New(
+        if *(*this).index < VectorI32Allocator::size(&raw const (*(*this).data).items) {
+            return MaybeLocal::<Value>::from_local_2::<Integer>(Integer::make(
                 (*this).isolate,
-                *vector_i32::op_index(&raw mut (*(*this).data).items, {
-                    let v_1 = *(*this).index;
-                    *(*this).index = v_1.wrapping_add(1);
-                    v_1
+                *VectorI32Allocator::index(&raw mut (*(*this).data).items, {
+                    let v = *(*this).index;
+                    *(*this).index = v.wrapping_add(1);
+                    v
                 }),
             ));
         }
-        MaybeLocal::<Value>::new()
+        MaybeLocal::new()
     }
 }
 
-pub unsafe fn IndexedGetter(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    let data = GetData::<
-        Value,
-        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kCallbackInfoIndex },
-        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info);
-    if (index as usize) < vector_i32::size(&raw const (*data).items) {
-        ReturnValue::<Value>::Set_i32(
-            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
-                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
-            >(info),
-            *vector_i32::op_index(&raw mut (*data).items, index as usize),
+impl Call<MaybeLocal<Value>, 0> for IndexedIterableToListCallbackClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> MaybeLocal<Value> { IndexedIterableToListCallbackClosure::call(this) }
+}
+
+pub unsafe fn indexed_getter(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
+    let data = get_data::<PropertyCallbackInfo<Value>, { PropertyCallbackInfo::<Value>::CALLBACK_INFO_INDEX }>(info);
+    if (index as usize) < VectorI32Allocator::size(&raw const (*data).items) {
+        ReturnValue::<Value>::set_i32(
+            &mut PropertyCallbackInfo::<Value>::get_return_value(info),
+            *VectorI32Allocator::index(&raw mut (*data).items, index as usize),
         );
-        return intercepted::kYes;
+        return Intercepted::Yes;
     }
-    intercepted::kNo
+    Intercepted::No
 }
 
-pub unsafe fn IndexedQuery(index: u32, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
-    let data = GetData::<
-        Integer,
-        { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kCallbackInfoIndex },
-        { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-    >(info);
-    if (index as usize) < vector_i32::size(&raw const (*data).items) {
-        ReturnValue::<Integer>::Set_i32(
-            &mut PropertyCallbackInfo::<Integer>::GetReturnValue::<
-                { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kReturnValueIndex },
-            >(info),
-            None_ as i32,
-        );
-        return intercepted::kYes;
-    }
-    intercepted::kNo
+pub unsafe fn indexed_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+    indexed_getter(p0, p1) as u32
 }
 
-pub unsafe fn CreateIterableToListInterceptorTemplate(
+pub unsafe fn indexed_query(index: u32, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
+    let data =
+        get_data::<PropertyCallbackInfo<Integer>, { PropertyCallbackInfo::<Integer>::CALLBACK_INFO_INDEX }>(info);
+    if (index as usize) < VectorI32Allocator::size(&raw const (*data).items) {
+        ReturnValue::<Integer>::set_i32(&mut PropertyCallbackInfo::<Integer>::get_return_value(info), NONE as i32);
+        return Intercepted::Yes;
+    }
+    Intercepted::No
+}
+
+pub unsafe fn indexed_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+    indexed_query(p0, p1) as u32
+}
+
+pub unsafe fn create_iterable_to_list_interceptor_template(
     isolate: *mut Isolate,
     data: *mut InterceptorData,
     has_callback: bool,
 ) -> Local<FunctionTemplate> {
-    let tmpl = FunctionTemplate::New(
+    let tmpl = FunctionTemplate::make(
         isolate,
         None,
         Local::<Data>::new(),
         Local::<Signature>::new(),
         0,
-        constructor_behavior::kAllow,
-        side_effect_type::kHasSideEffect,
+        ConstructorBehavior::Allow,
+        SideEffectType::HasSideEffect,
         std::ptr::null::<CFunction>(),
         0,
         0,
         0,
     );
-    let data_val = Local::<Value>::new_T_373::<External>(MakeData(isolate, data as *mut rt::c_void));
-    ObjectTemplate::SetHandler_IndexedPropertyHandlerConfiguration_ref(
-        Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
+    let data_val = Local::<Value>::from_local_external(make_data(isolate, data as *mut rt::c_void));
+    ObjectTemplate::set_handler_indexed_property_handler_configuration(
+        Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
             &raw const tmpl,
         ))),
-        &IndexedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyH(
-            Some(IndexedGetter),
+        &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor_and_index_of(
+            Some(indexed_getter_plain),
             None,
-            Some(IndexedQuery),
-            None,
-            None,
+            Some(indexed_query_plain),
             None,
             None,
             None,
-            if has_callback { Some(IndexedIterableToListCallback) } else { None },
-            Local::<Data>::new_T_373::<Value>(data_val),
-            property_handler_flags::kNone,
+            None,
+            None,
+            if has_callback { Some(indexed_iterable_to_list_callback) } else { None },
+            Local::<Data>::from_local_value(data_val),
+            property_handler_flags::NONE,
         ),
     );
-    let length_getter = FunctionTemplate::New(
+    let length_getter = FunctionTemplate::make(
         isolate,
-        Some(LengthGetter),
-        Local::<Data>::new_T_373::<Value>(data_val),
+        Some(self::length_getter),
+        Local::<Data>::from_local_value(data_val),
         Local::<Signature>::new(),
         0,
-        constructor_behavior::kAllow,
-        side_effect_type::kHasSideEffect,
+        ConstructorBehavior::Allow,
+        SideEffectType::HasSideEffect,
         std::ptr::null::<CFunction>(),
         0,
         0,
         0,
     );
-    Template::Set(
-        Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(Local::<FunctionTemplate>::op_arrow(
+    Template::set(
+        Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
             &raw const tmpl,
         ))) as *mut Template,
-        Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
+        Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<4, 4>(
             isolate,
             rt::literal(b"foo\0"),
-            new_string_type::kNormal,
+            NewStringType::Normal,
         )),
-        Local::<Data>::new_T_373::<Integer>(Integer::New(isolate, 42)),
-        None_,
+        Local::<Data>::from_local_integer(Integer::make(isolate, 42)),
+        NONE,
     );
-    Template::SetAccessorProperty(
-        Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(Local::<FunctionTemplate>::op_arrow(
+    Template::set_accessor_property(
+        Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
             &raw const tmpl,
         ))) as *mut Template,
-        Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
+        Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<4, 4>(
             isolate,
             rt::literal(b"bar\0"),
-            new_string_type::kNormal,
+            NewStringType::Normal,
         )),
         length_getter,
         Local::<FunctionTemplate>::new(),
-        None_,
+        NONE,
     );
-    Template::SetIntrinsicDataProperty(
-        Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(Local::<FunctionTemplate>::op_arrow(
+    Template::set_intrinsic_data_property(
+        Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
             &raw const tmpl,
         ))) as *mut Template,
-        Local::<Name>::new_T_373::<Symbol>(Symbol::GetIterator(isolate)),
-        kArrayProto_values,
-        None_,
+        Local::<Name>::from_local_symbol(Symbol::get_iterator(isolate)),
+        Intrinsic::ArrayProto_values,
+        NONE,
     );
-    Template::SetAccessorProperty(
-        Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(Local::<FunctionTemplate>::op_arrow(
+    Template::set_accessor_property(
+        Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
             &raw const tmpl,
         ))) as *mut Template,
-        Local::<Name>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
+        Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<7, 7>(
             isolate,
             rt::literal(b"length\0"),
-            new_string_type::kNormal,
+            NewStringType::Normal,
         )),
         length_getter,
         Local::<FunctionTemplate>::new(),
-        None_,
+        NONE,
     );
     tmpl
 }
 
-pub unsafe fn CheckFastIterationResults(
-    test: *mut WithContextMixin<TestWithIsolate>,
+pub unsafe fn check_fast_iteration_results(
+    test: *mut WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
     isolate: *mut Isolate,
     context: Local<Context>,
     var_name: *const i8,
@@ -791,131 +863,145 @@ pub unsafe fn CheckFastIterationResults(
     expected_fast: bool,
 ) {
     let initial_count = (*data).call_count;
-    let expected_length = vector_i32::size(&raw const (*data).items) as u32;
+    let expected_length = VectorI32Allocator::size(&raw const (*data).items) as u32;
     let mut code_from = rt::room!(basic_string<i8>);
     {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_1, basic_string<i8>);
-        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-            t_1.p(),
+        add_move_str(
+            t_2.p(),
             {
-                <basic_string<i8>>::ctor_0(t_2.p(), c"Array.from(".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_2.live()
+                <basic_string<i8>>::construct_with_s(t.p(), c"Array.from(".as_ptr(), rt::zeroed!(allocator<i8>));
+                t.live()
             },
             var_name,
         );
-        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut code_from, t_1.live(), c")".as_ptr());
+        add_move_str(&raw mut code_from, t_2.live(), c")".as_ptr());
     }
     let _code_from = rt::guard(&raw mut code_from);
-    let res_from = TestWithIsolate::RunJS(
-        test as *mut TestWithIsolate,
-        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const code_from),
-    );
+    let res_from =
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+            test as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+            <basic_string<i8>>::c_str(&raw const code_from),
+        );
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Value::IsArray(Local::<Value>::op_arrow(
-                &raw const res_from,
-            ))),
-            expected_result: true,
-        };
-        let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(Value::is_array(Local::<Value>::arrow(
+                    &raw const res_from
+                ))),
+                expected_result: true
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_3, Message);
-                rt::temp!(t_6, basic_string<i8>);
-                rt::temp!(t_5, AssertHelper);
-                Message::ctor(t_3.p());
-                let a_4 = t_3.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_5.p(),
-                    TestPartResult::kFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                        __size_: 48,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::FatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                        __size: 48,
                         _of: std::marker::PhantomData,
                     },
                     173,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_6.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"res_from->IsArray()".as_ptr(),
                             c"false".as_ptr(),
                             c"true".as_ptr(),
                         );
-                        t_6.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_5.live(), a_4);
+                AssertHelper::assign(t_3.live(), a);
             }
             return;
         }
     }
-    let arr_from = res_from.v8_As_const_432_fa655::<Array>();
+    let arr_from = res_from.as_array();
     let mut code_spread = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_8, basic_string<i8>);
-        rt::temp!(t_7, basic_string<i8>);
-        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-            t_7.p(),
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        add_move_str(
+            t_2.p(),
             {
-                <basic_string<i8>>::ctor_0(t_8.p(), c"((...args) => args)(...".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_8.live()
+                <basic_string<i8>>::construct_with_s(
+                    t.p(),
+                    c"((...args) => args)(...".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
+                t.live()
             },
             var_name,
         );
-        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut code_spread, t_7.live(), c")".as_ptr());
+        add_move_str(&raw mut code_spread, t_2.live(), c")".as_ptr());
     }
     let _code_spread = rt::guard(&raw mut code_spread);
-    let res_spread = TestWithIsolate::RunJS(
-        test as *mut TestWithIsolate,
-        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const code_spread),
-    );
+    let res_spread =
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+            test as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+            <basic_string<i8>>::c_str(&raw const code_spread),
+        );
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Value::IsArray(Local::<Value>::op_arrow(
-                &raw const res_spread,
-            ))),
-            expected_result: true,
-        };
-        let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(Value::is_array(Local::<Value>::arrow(
+                    &raw const res_spread
+                ))),
+                expected_result: true
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_9, Message);
-                rt::temp!(t_12, basic_string<i8>);
-                rt::temp!(t_11, AssertHelper);
-                Message::ctor(t_9.p());
-                let a_10 = t_9.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_11.p(),
-                    TestPartResult::kFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                        __size_: 48,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::FatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                        __size: 48,
                         _of: std::marker::PhantomData,
                     },
                     179,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_12.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"res_spread->IsArray()".as_ptr(),
                             c"false".as_ptr(),
                             c"true".as_ptr(),
                         );
-                        t_12.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_11.live(), a_10);
+                AssertHelper::assign(t_3.live(), a);
             }
             return;
         }
     }
-    let arr_spread = res_spread.v8_As_const_432_fa655::<Array>();
+    let arr_spread = res_spread.as_array();
     if expected_fast {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"initial_count + 2".as_ptr(),
                 c"data->call_count".as_ptr(),
@@ -925,18 +1011,18 @@ pub unsafe fn CheckFastIterationResults(
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         183,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -944,28 +1030,28 @@ pub unsafe fn CheckFastIterationResults(
     } else {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"initial_count".as_ptr(),
                 c"data->call_count".as_ptr(),
                 &raw const initial_count,
                 &raw const (*data).call_count,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         185,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -973,28 +1059,28 @@ pub unsafe fn CheckFastIterationResults(
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::Compare_u32_u32(
+        EqHelper::compare_u32(
             &raw mut gtest_ar,
             c"expected_length".as_ptr(),
             c"arr_from->Length()".as_ptr(),
             &raw const expected_length,
-            &Array::Length(Local::<Array>::op_arrow(&raw const arr_from)),
+            &Array::length(Local::<Array>::arrow(&raw const arr_from)),
         );
-        let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_19, Message);
-                rt::temp!(t_21, AssertHelper);
-                Message::ctor(t_19.p());
-                let a_20 = t_19.live() as *const Message;
-                AssertHelper::ctor(
-                    t_21.p(),
-                    TestPartResult::kFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::FatalFailure,
                     c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                     188,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_21.live(), a_20);
+                AssertHelper::assign(t_2.live(), a);
             }
             return;
         }
@@ -1002,35 +1088,35 @@ pub unsafe fn CheckFastIterationResults(
     for i in 0..expected_length {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_isize(
+            EqHelper::compare::<i32, isize>(
                 &raw mut gtest_ar,
                 c"data->items[i]".as_ptr(),
                 c"arr_from->Get(context, i).ToLocalChecked().As<Integer>()->Value()".as_ptr(),
-                vector_i32::op_index(&raw mut (*data).items, i as usize),
-                &Integer::Value(Local::<Integer>::op_arrow(
-                    &MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get(
-                        Local::<Array>::op_arrow(&raw const arr_from) as *mut Object,
+                VectorI32Allocator::index(&raw mut (*data).items, i as usize),
+                &Integer::value(Local::<Integer>::arrow(
+                    &MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
+                        Local::<Array>::arrow(&raw const arr_from) as *mut Object,
                         context,
                         i,
                     ))
-                    .v8_As_const_432_fa655::<Integer>(),
+                    .as_integer(),
                 )),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         192,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -1038,28 +1124,28 @@ pub unsafe fn CheckFastIterationResults(
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::Compare_u32_u32(
+        EqHelper::compare_u32(
             &raw mut gtest_ar,
             c"expected_length".as_ptr(),
             c"arr_spread->Length()".as_ptr(),
             &raw const expected_length,
-            &Array::Length(Local::<Array>::op_arrow(&raw const arr_spread)),
+            &Array::length(Local::<Array>::arrow(&raw const arr_spread)),
         );
-        let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
-                rt::temp!(t_25, Message);
-                rt::temp!(t_27, AssertHelper);
-                Message::ctor(t_25.p());
-                let a_26 = t_25.live() as *const Message;
-                AssertHelper::ctor(
-                    t_27.p(),
-                    TestPartResult::kFatalFailure,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::FatalFailure,
                     c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                     195,
                     AssertionResult::failure_message(&raw const gtest_ar),
                 );
-                AssertHelper::op_assign(t_27.live(), a_26);
+                AssertHelper::assign(t_2.live(), a);
             }
             return;
         }
@@ -1067,35 +1153,35 @@ pub unsafe fn CheckFastIterationResults(
     for i in 0..expected_length {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_isize(
+            EqHelper::compare::<i32, isize>(
                 &raw mut gtest_ar,
                 c"data->items[i]".as_ptr(),
                 c"arr_spread->Get(context, i).ToLocalChecked().As<Integer>()->Value()".as_ptr(),
-                vector_i32::op_index(&raw mut (*data).items, i as usize),
-                &Integer::Value(Local::<Integer>::op_arrow(
-                    &MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get(
-                        Local::<Array>::op_arrow(&raw const arr_spread) as *mut Object,
+                VectorI32Allocator::index(&raw mut (*data).items, i as usize),
+                &Integer::value(Local::<Integer>::arrow(
+                    &MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
+                        Local::<Array>::arrow(&raw const arr_spread) as *mut Object,
                         context,
                         i,
                     ))
-                    .v8_As_const_432_fa655::<Integer>(),
+                    .as_integer(),
                 )),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         199,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -1105,90 +1191,79 @@ pub unsafe fn CheckFastIterationResults(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test_vtable {
-    pub destroy: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test),
-    pub delete: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test),
-    pub SetUp: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test),
-    pub TearDown: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test),
-    pub TestBody: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test),
-    pub Setup: unsafe fn(
-        *mut InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test_VTABLE: rt::Const<(
-    rt::VTable<InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test_vtable {
-        destroy: InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test::dtor,
-        delete: |p0| unsafe {
-            InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(enable_flag, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            enable_flag,
-            &raw mut (*v8_flags.p()).fast_api_iterable_to_list,
-            true,
+impl InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            enable_flag = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).fast_api_iterable_to_list, true)
         );
-        let _enable_flag = rt::guard(enable_flag);
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        rt::local!(data, InterceptorData);
-        InterceptorData::ctor(data);
-        let _data = rt::guard(data);
-        let tmpl = CreateIterableToListInterceptorTemplate(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        rt::object!(data = InterceptorData::construct());
+        let tmpl = create_iterable_to_list_interceptor_template(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             data,
             true,
         );
-        let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
-            Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
+            Local::<Function>::arrow(&raw const ctor),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
-            this as *mut WithContextMixin<TestWithIsolate>,
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::set_global_property(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
             c"obj".as_ptr(),
-            Local::<Value>::new_T_373::<Object>(obj),
+            Local::<Value>::from_local_object(obj),
         );
         // Enabled flag state: callback called for Array.from and spread.
-        CheckFastIterationResults(
-            this as *mut WithContextMixin<TestWithIsolate>,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        check_fast_iteration_results(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
             c"obj".as_ptr(),
             data,
@@ -1197,26 +1272,26 @@ impl InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test {
     }
 }
 
-pub static InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_ENABLED_FLAG_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test_test_info_() {
-    *InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_enabled_flag_test_test_info() {
+    *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_ENABLED_FLAG_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9b4f);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInterceptorTestIndexedInterceptorIterableToListEnabledFlagTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IndexedInterceptorIterableToList_EnabledFlag".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1227,120 +1302,156 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 205,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 205,
             ),
-            unique_ptr_9b4f::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test>,
-                >(TestFactoryImpl::<
-                    InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test,
-                >::internal_new_20624());
+            UniquePtrInterceptorTestIndexedInterceptorIterableToListEnabledFlagTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest>>(TestFactoryImplVtable::<InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_enabled_flag_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test {
+impl InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test_vtable {
-    pub destroy: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test),
-    pub delete: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test),
-    pub SetUp: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test),
-    pub TearDown: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test),
-    pub TestBody: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test),
-    pub Setup: unsafe fn(
-        *mut InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test_VTABLE: rt::Const<(
-    rt::VTable<InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test_vtable {
-        destroy: InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test::dtor,
-        delete: |p0| unsafe {
-            InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test_VTABLE.0.0.slots
+            &raw const INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_ENABLED_FLAG_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(disable_flag, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            disable_flag,
-            &raw mut (*v8_flags.p()).fast_api_iterable_to_list,
-            false,
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
         );
-        let _disable_flag = rt::guard(disable_flag);
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        rt::local!(data, InterceptorData);
-        InterceptorData::ctor(data);
-        let _data = rt::guard(data);
-        let tmpl = CreateIterableToListInterceptorTemplate(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestIndexedInterceptorIterableToListEnabledFlagTestVtable {
+    pub destroy: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest),
+    pub delete: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest),
+    pub set_up: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest),
+    pub tear_down: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest),
+    pub test_body: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest),
+    pub setup: unsafe fn(
+        *mut InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_ENABLED_FLAG_TEST_VTABLE: rt::Const<(
+    rt::VTable<InterceptorTestIndexedInterceptorIterableToListEnabledFlagTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InterceptorTestIndexedInterceptorIterableToListEnabledFlagTestVtable {
+        destroy: InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest::destroy,
+        delete: |p0| unsafe {
+            InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InterceptorTestIndexedInterceptorIterableToListEnabledFlagTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            disable_flag = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).fast_api_iterable_to_list, false)
+        );
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        rt::object!(data = InterceptorData::construct());
+        let tmpl = create_iterable_to_list_interceptor_template(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             data,
             true,
         );
-        let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
-            Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
+            Local::<Function>::arrow(&raw const ctor),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
-            this as *mut WithContextMixin<TestWithIsolate>,
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::set_global_property(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
             c"obj".as_ptr(),
-            Local::<Value>::new_T_373::<Object>(obj),
+            Local::<Value>::from_local_object(obj),
         );
         // Disabled flag state: callback not called.
-        CheckFastIterationResults(
-            this as *mut WithContextMixin<TestWithIsolate>,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        check_fast_iteration_results(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
             c"obj".as_ptr(),
             data,
@@ -1349,26 +1460,26 @@ impl InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test {
     }
 }
 
-pub static InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_DISABLED_FLAG_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test_test_info_() {
-    *InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_disabled_flag_test_test_info() {
+    *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_DISABLED_FLAG_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ffe5);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInterceptorTestIndexedInterceptorIterableToListDisabledFlagTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IndexedInterceptorIterableToList_DisabledFlag".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1379,221 +1490,271 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_DisabledFla
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 220,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 220,
             ),
-            unique_ptr_ffe5::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test>,
-                >(TestFactoryImpl::<
-                    InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test,
-                >::internal_new_2e716());
+            UniquePtrInterceptorTestIndexedInterceptorIterableToListDisabledFlagTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest>>(TestFactoryImplVtable::<InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_disabled_flag_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test {
+impl InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test_vtable {
-    pub destroy: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test),
-    pub delete: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test),
-    pub SetUp: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test),
-    pub TearDown: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test),
-    pub TestBody: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test),
-    pub Setup: unsafe fn(
-        *mut InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test_VTABLE: rt::Const<(
-    rt::VTable<InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test_vtable {
-        destroy: InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test::dtor,
-        delete: |p0| unsafe {
-            InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test_VTABLE.0.0.slots
+            &raw const INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_DISABLED_FLAG_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(enable_flag, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            enable_flag,
-            &raw mut (*v8_flags.p()).fast_api_iterable_to_list,
-            true,
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
         );
-        let _enable_flag = rt::guard(enable_flag);
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        rt::local!(data, InterceptorData);
-        InterceptorData::ctor(data);
-        let _data = rt::guard(data);
-        let tmpl = CreateIterableToListInterceptorTemplate(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestIndexedInterceptorIterableToListDisabledFlagTestVtable {
+    pub destroy: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest),
+    pub delete: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest),
+    pub set_up: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest),
+    pub tear_down: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest),
+    pub test_body: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest),
+    pub setup: unsafe fn(
+        *mut InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_DISABLED_FLAG_TEST_VTABLE: rt::Const<(
+    rt::VTable<InterceptorTestIndexedInterceptorIterableToListDisabledFlagTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InterceptorTestIndexedInterceptorIterableToListDisabledFlagTestVtable {
+        destroy: InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest::destroy,
+        delete: |p0| unsafe {
+            InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InterceptorTestIndexedInterceptorIterableToListDisabledFlagTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            enable_flag = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).fast_api_iterable_to_list, true)
+        );
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        rt::object!(data = InterceptorData::construct());
+        let tmpl = create_iterable_to_list_interceptor_template(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             data,
             true,
         );
-        let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
-            Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
+            Local::<Function>::arrow(&raw const ctor),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
-            this as *mut WithContextMixin<TestWithIsolate>,
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::set_global_property(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
             c"obj".as_ptr(),
-            Local::<Value>::new_T_373::<Object>(obj),
+            Local::<Value>::from_local_object(obj),
         );
         // Fresh state: callback called for Array.from and spread.
-        CheckFastIterationResults(
-            this as *mut WithContextMixin<TestWithIsolate>,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        check_fast_iteration_results(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
             c"obj".as_ptr(),
             data,
             true,
         );
         // Invalidate: add an own property to receiver.
-        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"obj.foo = 'bar';".as_ptr());
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+            c"obj.foo = 'bar';".as_ptr(),
+        );
         // Invalidated state: callback not called.
-        CheckFastIterationResults(
-            this as *mut WithContextMixin<TestWithIsolate>,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        check_fast_iteration_results(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
             c"obj".as_ptr(),
             data,
             false,
         );
-        let i_obj = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
-            Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const obj), false),
-            SourceLocation::CurrentIfDebug(),
+        let i_obj = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const obj)),
         );
-        let map = HeapObject::map(i_obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
+        let map = HeapObject::map(i_obj.arrow().arrow().arrow() as *const HeapObject);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsJSInterceptorMap(map)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_js_interceptor_map(map)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         260,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"i::IsJSInterceptorMap(map)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(JSInterceptorMap::supports_fast_iterable_to_list(
-                    internal_Cast_T_SourceLocation_520_d1ea1::<Map, JSInterceptorMap>(
-                        map,
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow(),
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(JSInterceptorMap::supports_fast_iterable_to_list(
+                        cast::<Tagged<Map>, Tagged<JSInterceptorMap>, JSInterceptorMap, Map>(map).arrow()
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         262,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"i::Cast<i::JSInterceptorMap>(map)->supports_fast_iterable_to_list()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -1601,27 +1762,27 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test 
     }
 }
 
-pub static InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test_test_info_: rt::Late<
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_RECEIVER_MODIFICATION_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
-pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test_test_info_() {
-    *InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_receiver_modification_test_test_info() {
+    *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_RECEIVER_MODIFICATION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5918);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInterceptorTestIndexedInterceptorIterableToListReceiverModificationTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IndexedInterceptorIterableToList_ReceiverModification".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1632,274 +1793,328 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ReceiverMod
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 236,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 236,
             ),
-            unique_ptr_5918::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test>,
-                >(TestFactoryImpl::<
-                    InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test,
-                >::internal_new_7acfc());
+            UniquePtrInterceptorTestIndexedInterceptorIterableToListReceiverModificationTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest>>(TestFactoryImplVtable::<InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_receiver_modification_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test {
+impl InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test_vtable {
-    pub destroy: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test),
-    pub delete: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test),
-    pub SetUp: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test),
-    pub TearDown: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test),
-    pub TestBody: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test),
-    pub Setup: unsafe fn(
-        *mut InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test_VTABLE: rt::Const<(
-    rt::VTable<InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test_vtable {
-        destroy: InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test::dtor,
-        delete: |p0| unsafe {
-            InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test_VTABLE.0.0.slots
+            &raw const INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_RECEIVER_MODIFICATION_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(enable_flag, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            enable_flag,
-            &raw mut (*v8_flags.p()).fast_api_iterable_to_list,
-            true,
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
         );
-        let _enable_flag = rt::guard(enable_flag);
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        rt::local!(data, InterceptorData);
-        InterceptorData::ctor(data);
-        let _data = rt::guard(data);
-        let tmpl = CreateIterableToListInterceptorTemplate(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestIndexedInterceptorIterableToListReceiverModificationTestVtable {
+    pub destroy: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest),
+    pub delete: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest),
+    pub set_up: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest),
+    pub tear_down: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest),
+    pub test_body: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest),
+    pub setup: unsafe fn(
+        *mut InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_RECEIVER_MODIFICATION_TEST_VTABLE: rt::Const<(
+    rt::VTable<InterceptorTestIndexedInterceptorIterableToListReceiverModificationTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InterceptorTestIndexedInterceptorIterableToListReceiverModificationTestVtable {
+        destroy: InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest::destroy,
+        delete: |p0| unsafe {
+            InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InterceptorTestIndexedInterceptorIterableToListReceiverModificationTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            enable_flag = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).fast_api_iterable_to_list, true)
+        );
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        rt::object!(data = InterceptorData::construct());
+        let tmpl = create_iterable_to_list_interceptor_template(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             data,
             true,
         );
-        let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
-            Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
+            Local::<Function>::arrow(&raw const ctor),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
-            this as *mut WithContextMixin<TestWithIsolate>,
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::set_global_property(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
             c"obj".as_ptr(),
-            Local::<Value>::new_T_373::<Object>(obj),
+            Local::<Value>::from_local_object(obj),
         );
         // Prototype property modifications that don't shadow length or
         // Symbol.iterator can be healed lazily.
-        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Object.getPrototypeOf(obj).foo = 42;".as_ptr());
-        CheckFastIterationResults(
-            this as *mut WithContextMixin<TestWithIsolate>,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+            c"Object.getPrototypeOf(obj).foo = 42;".as_ptr(),
+        );
+        check_fast_iteration_results(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
             c"obj".as_ptr(),
             data,
             true,
         );
-        let i_obj = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
-            Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const obj), false),
-            SourceLocation::CurrentIfDebug(),
+        let i_obj = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const obj)),
         );
-        let map = HeapObject::map(i_obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
+        let map = HeapObject::map(i_obj.arrow().arrow().arrow() as *const HeapObject);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsJSInterceptorMap(map)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_js_interceptor_map(map)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         288,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"i::IsJSInterceptorMap(map)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(JSInterceptorMap::supports_fast_iterable_to_list(
-                    internal_Cast_T_SourceLocation_520_d1ea1::<Map, JSInterceptorMap>(
-                        map,
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow(),
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(JSInterceptorMap::supports_fast_iterable_to_list(
+                        cast::<Tagged<Map>, Tagged<JSInterceptorMap>, JSInterceptorMap, Map>(map).arrow()
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         290,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"i::Cast<i::JSInterceptorMap>(map)->supports_fast_iterable_to_list()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         // Modifying the length property invalidates the fast interceptor iteration.
-        TestWithIsolate::RunJS(
-            this as *mut TestWithIsolate,
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
             c"Object.defineProperty(Object.getPrototypeOf(obj), 'length', {get: () => 0});".as_ptr(),
         );
         let initial_count = (*data).call_count;
-        let res_from = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Array.from(obj)".as_ptr());
+        let res_from =
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                c"Array.from(obj)".as_ptr(),
+            );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"res_from.As<Array>()->Length()".as_ptr(),
                 &0,
-                &Array::Length(Local::<Array>::op_arrow(&res_from.v8_As_const_432_fa655::<Array>())),
+                &Array::length(Local::<Array>::arrow(&res_from.as_array())),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_11.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         300,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
-        let res_spread = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"((...args) => args)(...obj)".as_ptr());
+        let res_spread =
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                c"((...args) => args)(...obj)".as_ptr(),
+            );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"res_spread.As<Array>()->Length()".as_ptr(),
                 &0,
-                &Array::Length(Local::<Array>::op_arrow(&res_spread.v8_As_const_432_fa655::<Array>())),
+                &Array::length(Local::<Array>::arrow(&res_spread.as_array())),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_14.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         302,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_14.live(), a_13);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -1907,115 +2122,114 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
         // Interceptor callback should not be called because length is 0.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"initial_count".as_ptr(),
                 c"data.call_count".as_ptr(),
                 &raw const initial_count,
                 &raw const (*data).call_count,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_17.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         305,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
-        let i_obj = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
-            Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const obj), false),
-            SourceLocation::CurrentIfDebug(),
+        let i_obj = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const obj)),
         );
-        let map = HeapObject::map(i_obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
+        let map = HeapObject::map(i_obj.arrow().arrow().arrow() as *const HeapObject);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsJSInterceptorMap(map)),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_js_interceptor_map(map)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_18, Message);
-                    rt::temp!(t_21, basic_string<i8>);
-                    rt::temp!(t_20, AssertHelper);
-                    Message::ctor(t_18.p());
-                    let a_19 = t_18.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_20.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         311,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_21.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"i::IsJSInterceptorMap(map)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_21.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_20.live(), a_19);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(JSInterceptorMap::supports_fast_iterable_to_list(
-                    internal_Cast_T_SourceLocation_520_d1ea1::<Map, JSInterceptorMap>(
-                        map,
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow(),
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(JSInterceptorMap::supports_fast_iterable_to_list(
+                        cast::<Tagged<Map>, Tagged<JSInterceptorMap>, JSInterceptorMap, Map>(map).arrow()
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_25, basic_string<i8>);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_24.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         313,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_25.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"i::Cast<i::JSInterceptorMap>(map)->supports_fast_iterable_to_list()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_25.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -2023,27 +2237,27 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
     }
 }
 
-pub static InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test_test_info_: rt::Late<
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_PROTOTYPE_MODIFICATION_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
-pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test_test_info_() {
-    *InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_prototype_modification_test_test_info() {
+    *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_PROTOTYPE_MODIFICATION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3363);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IndexedInterceptorIterableToList_PrototypeModification".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2054,120 +2268,158 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_PrototypeMo
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 267,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 267,
             ),
-            unique_ptr_3363::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test>,
-                >(TestFactoryImpl::<
-                    InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test,
-                >::internal_new_6fdb8());
+            UniquePtrInterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest>>(TestFactoryImplVtable::<InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_prototype_modification_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test {
+impl InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_PROTOTYPE_MODIFICATION_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTestVtable {
+    pub destroy: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest),
+    pub delete: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest),
+    pub set_up: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest),
+    pub tear_down: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest),
+    pub test_body: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest),
+    pub setup: unsafe fn(
+        *mut InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test_vtable {
-    pub destroy: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test),
-    pub delete: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test),
-    pub SetUp: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test),
-    pub TearDown: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test),
-    pub TestBody: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test),
-    pub Setup: unsafe fn(
-        *mut InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test_VTABLE: rt::Const<(
-    rt::VTable<InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test_vtable>,
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_PROTOTYPE_MODIFICATION_TEST_VTABLE: rt::Const<(
+    rt::VTable<InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test_vtable {
-        destroy: InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test::dtor,
+    slots: InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTestVtable {
+        destroy: InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest::destroy,
         delete: |p0| unsafe {
-            InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test::dtor(p0);
+            InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InterceptorTestIndexedInterceptorIterableToListPrototypeModificationTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(enable_flag, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            enable_flag,
-            &raw mut (*v8_flags.p()).fast_api_iterable_to_list,
-            true,
+impl InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            enable_flag = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).fast_api_iterable_to_list, true)
         );
-        let _enable_flag = rt::guard(enable_flag);
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        rt::local!(data, InterceptorData);
-        InterceptorData::ctor(data);
-        let _data = rt::guard(data);
-        let tmpl_no_cb = CreateIterableToListInterceptorTemplate(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        rt::object!(data = InterceptorData::construct());
+        let tmpl_no_cb = create_iterable_to_list_interceptor_template(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             data,
             /* has_callback= */ false,
         );
-        let ctor_no_cb = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local::<FunctionTemplate>::op_arrow(&raw const tmpl_no_cb),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let ctor_no_cb = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::<FunctionTemplate>::arrow(&raw const tmpl_no_cb),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        let obj_no_cb = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
-            Local::<Function>::op_arrow(&raw const ctor_no_cb),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let obj_no_cb = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
+            Local::<Function>::arrow(&raw const ctor_no_cb),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
-            this as *mut WithContextMixin<TestWithIsolate>,
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::set_global_property(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
             c"obj_no_cb".as_ptr(),
-            Local::<Value>::new_T_373::<Object>(obj_no_cb),
+            Local::<Value>::from_local_object(obj_no_cb),
         );
         // Interceptor without callback uses slow path.
-        CheckFastIterationResults(
-            this as *mut WithContextMixin<TestWithIsolate>,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        check_fast_iteration_results(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
             c"obj_no_cb".as_ptr(),
             data,
@@ -2176,26 +2428,27 @@ impl InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test {
     }
 }
 
-pub static InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_MISSING_CALLBACK_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
 
-pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test_test_info_() {
-    *InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_missing_callback_test_test_info() {
+    *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_MISSING_CALLBACK_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c25d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInterceptorTestIndexedInterceptorIterableToListMissingCallbackTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IndexedInterceptorIterableToList_MissingCallback".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2206,117 +2459,143 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_MissingCall
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 317,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 317,
             ),
-            unique_ptr_c25d::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test>,
-                >(TestFactoryImpl::<
-                    InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test,
-                >::internal_new_0e2d0());
+            UniquePtrInterceptorTestIndexedInterceptorIterableToListMissingCallbackTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest>>(TestFactoryImplVtable::<InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_missing_callback_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test {
+impl InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test_vtable {
-    pub destroy: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test),
-    pub delete: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test),
-    pub SetUp: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test),
-    pub TearDown: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test),
-    pub TestBody: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test),
-    pub Setup: unsafe fn(
-        *mut InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test_VTABLE: rt::Const<(
-    rt::VTable<InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test_vtable {
-        destroy: InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test::dtor,
-        delete: |p0| unsafe {
-            InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test_VTABLE.0.0.slots
+            &raw const INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_MISSING_CALLBACK_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(enable_flag, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            enable_flag,
-            &raw mut (*v8_flags.p()).fast_api_iterable_to_list,
-            true,
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
         );
-        let _enable_flag = rt::guard(enable_flag);
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        rt::local!(data, InterceptorData);
-        InterceptorData::ctor(data);
-        let _data = rt::guard(data);
-        let tmpl = CreateIterableToListInterceptorTemplate(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestIndexedInterceptorIterableToListMissingCallbackTestVtable {
+    pub destroy: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest),
+    pub delete: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest),
+    pub set_up: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest),
+    pub tear_down: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest),
+    pub test_body: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest),
+    pub setup: unsafe fn(
+        *mut InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_MISSING_CALLBACK_TEST_VTABLE: rt::Const<(
+    rt::VTable<InterceptorTestIndexedInterceptorIterableToListMissingCallbackTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InterceptorTestIndexedInterceptorIterableToListMissingCallbackTestVtable {
+        destroy: InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest::destroy,
+        delete: |p0| unsafe {
+            InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InterceptorTestIndexedInterceptorIterableToListMissingCallbackTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            enable_flag = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).fast_api_iterable_to_list, true)
+        );
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        rt::object!(data = InterceptorData::construct());
+        let tmpl = create_iterable_to_list_interceptor_template(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             data,
             true,
         );
-        let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
-            Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
+            Local::<Function>::arrow(&raw const ctor),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
-            this as *mut WithContextMixin<TestWithIsolate>,
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::set_global_property(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
             c"obj".as_ptr(),
-            Local::<Value>::new_T_373::<Object>(obj),
+            Local::<Value>::from_local_object(obj),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"0".as_ptr(),
@@ -2326,361 +2605,379 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         344,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         // 1. Make sure the interceptor's prototype is still in setup mode.
-        let prototype =
-            Object::GetPrototype(Local::<Object>::op_arrow(&raw const obj)).v8_As_const_432_fa655::<Object>();
-        let i_prototype = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
-            Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const prototype), false),
-            SourceLocation::CurrentIfDebug(),
+        let prototype = Object::get_prototype(Local::<Object>::arrow(&raw const obj)).as_();
+        let i_prototype = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const prototype)),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Map::is_dictionary_map(
-                    HeapObject::map(
-                        i_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-                    )
-                    .op_arrow(),
-                )),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Map::is_dictionary_map(
+                        HeapObject::map(i_prototype.arrow().arrow().arrow() as *const HeapObject).arrow()
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_7, basic_string<i8>);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         350,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_7.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"i_prototype->map()->is_dictionary_map()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_7.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Map::should_be_fast_prototype_map(
-                    HeapObject::map(
-                        i_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-                    )
-                    .op_arrow(),
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Map::should_be_fast_prototype_map(
+                        HeapObject::map(i_prototype.arrow().arrow().arrow() as *const HeapObject).arrow()
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_11, basic_string<i8>);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_10.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         351,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_11.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"i_prototype->map()->should_be_fast_prototype_map()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_11.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         // 2. Make Symbol.iterator mutable but keep the value unchanged.
-        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"\n      var proto = Object.getPrototypeOf(obj);\n      proto[Symbol.iterator] = function() {};\n      proto[Symbol.iterator] = Array.prototype.values;\n    ".as_ptr());
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\n      var proto = Object.getPrototypeOf(obj);\n      proto[Symbol.iterator] = function() {};\n      proto[Symbol.iterator] = Array.prototype.values;\n    ".as_ptr());
         (*data).call_count = 0;
         // 3. Trigger fast path and let it switch the prototype to fast mode and
         // perform the necessary checks.
-        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Array.from(obj);".as_ptr());
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+            c"Array.from(obj);".as_ptr(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"1".as_ptr(),
                 &raw const (*data).call_count,
                 &1,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_14.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         364,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_14.live(), a_13);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Map::should_be_fast_prototype_map(
-                    HeapObject::map(
-                        i_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-                    )
-                    .op_arrow(),
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Map::should_be_fast_prototype_map(
+                        HeapObject::map(i_prototype.arrow().arrow().arrow() as *const HeapObject).arrow()
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_18, basic_string<i8>);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_17.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         365,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_18.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"i_prototype->map()->should_be_fast_prototype_map()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_18.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_bool_bool(
+            EqHelper::compare::<bool, bool>(
                 &raw mut gtest_ar,
                 c"!false".as_ptr(),
                 c"i_prototype->HasFastProperties()".as_ptr(),
-                &true,
-                &JSReceiver::HasFastProperties(
-                    i_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
-                ),
+                &!false,
+                &JSReceiver::has_fast_properties(i_prototype.arrow().arrow().arrow() as *const JSReceiver),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         367,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         // 4. Modify Symbol.iterator again, the fast path shouldn't be taken.
-        TestWithIsolate::RunJS(
-            this as *mut TestWithIsolate,
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
             c"proto[Symbol.iterator] = function*() { yield 42; };".as_ptr(),
         );
         (*data).call_count = 0;
         // 5. Array.from should now use the custom iterator.
-        let res = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Array.from(obj)".as_ptr());
+        let res =
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                c"Array.from(obj)".as_ptr(),
+            );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"0".as_ptr(),
                 &raw const (*data).call_count,
                 &0,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         375,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Value::IsArray(Local::<Value>::op_arrow(&raw const res))),
-                expected_result: true,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Value::is_array(Local::<Value>::arrow(
+                        &raw const res
+                    ))),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_28, basic_string<i8>);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_27.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         376,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_28.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"res->IsArray()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_28.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
-        let arr = res.v8_As_const_432_fa655::<Array>();
+        let arr = res.as_array();
         // With the bug, arr->Length() will be 3 and arr[0] will be 11.
         // We want to write a failing test, so we assert what it SHOULD be,
         // and the bug will cause the assertion to fail.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"arr->Length()".as_ptr(),
                 &1,
-                &Array::Length(Local::<Array>::op_arrow(&raw const arr)),
+                &Array::length(Local::<Array>::arrow(&raw const arr)),
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_29, Message);
-                    rt::temp!(t_31, AssertHelper);
-                    Message::ctor(t_29.p());
-                    let a_30 = t_29.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_31.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         382,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_31.live(), a_30);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_isize(
+            EqHelper::compare::<i32, isize>(
                 &raw mut gtest_ar,
                 c"42".as_ptr(),
                 c"arr->Get(context(), 0).ToLocalChecked().As<Integer>()->Value()".as_ptr(),
                 &42,
-                &Integer::Value(Local::<Integer>::op_arrow(
-                    &MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get(
-                        Local::<Array>::op_arrow(&raw const arr) as *mut Object,
-                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                            this as *const WithContextMixin<TestWithIsolate>,
+                &Integer::value(Local::<Integer>::arrow(
+                    &MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
+                        Local::<Array>::arrow(&raw const arr) as *mut Object,
+                        WithContextMixinVtable::<
+                            WithIsolateScopeMixinVtable<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >,
+                        >::context(
+                            this as *const WithContextMixinVtable<
+                                WithIsolateScopeMixinVtable<
+                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                >,
+                            >,
                         ),
                         0,
                     ))
-                    .v8_As_const_432_fa655::<Integer>(),
+                    .as_integer(),
                 )),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_32, Message);
-                    rt::temp!(t_34, AssertHelper);
-                    Message::ctor(t_32.p());
-                    let a_33 = t_32.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_34.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         383,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_34.live(), a_33);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -2688,27 +2985,27 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
     }
 }
 
-pub static InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test_test_info_: rt::Late<
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_VALIDITY_CELL_BYPASS_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
-pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test_test_info_() {
-    *InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_validity_cell_bypass_test_test_info() {
+    *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_VALIDITY_CELL_BYPASS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5010);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IndexedInterceptorIterableToList_ValidityCellBypass".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2719,342 +3016,359 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ValidityCel
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 334,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 334,
             ),
-            unique_ptr_5010::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test>,
-                >(TestFactoryImpl::<
-                    InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test,
-                >::internal_new_37273());
+            UniquePtrInterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest>>(TestFactoryImplVtable::<InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_validity_cell_bypass_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
+impl InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_VALIDITY_CELL_BYPASS_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
+pub struct InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTestVtable {
+    pub destroy: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest),
+    pub delete: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest),
+    pub set_up: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest),
+    pub tear_down: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest),
+    pub test_body: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest),
+    pub setup: unsafe fn(
+        *mut InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test_vtable {
-    pub destroy:
-        unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test),
-    pub delete:
-        unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test),
-    pub SetUp:
-        unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test),
-    pub TearDown:
-        unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test),
-    pub TestBody:
-        unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test),
-    pub Setup: unsafe fn(
-        *mut InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test_VTABLE:
-    rt::Const<(
-        rt::VTable<InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test_vtable>,
-    )> = rt::Const::new((rt::VTable {
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_VALIDITY_CELL_BYPASS_TEST_VTABLE: rt::Const<(
+    rt::VTable<InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTestVtable>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test_vtable {
-        destroy: InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test::dtor,
+    slots: InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTestVtable {
+        destroy: InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest::destroy,
         delete: |p0| unsafe {
-            InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test::dtor(p0);
+            InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InterceptorTestIndexedInterceptorIterableToListValidityCellBypassTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(enable_flag, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            enable_flag,
-            &raw mut (*v8_flags.p()).fast_api_iterable_to_list,
-            true,
+impl InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            enable_flag = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).fast_api_iterable_to_list, true)
         );
-        let _enable_flag = rt::guard(enable_flag);
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        rt::local!(data, InterceptorData);
-        InterceptorData::ctor(data);
-        let _data = rt::guard(data);
-        let tmpl = CreateIterableToListInterceptorTemplate(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        rt::object!(data = InterceptorData::construct());
+        let tmpl = create_iterable_to_list_interceptor_template(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             data,
             true,
         );
-        let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
-            Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
+            Local::<Function>::arrow(&raw const ctor),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
-            this as *mut WithContextMixin<TestWithIsolate>,
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::set_global_property(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
             c"obj".as_ptr(),
-            Local::<Value>::new_T_373::<Object>(obj),
+            Local::<Value>::from_local_object(obj),
         );
-        let prototype =
-            Object::GetPrototype(Local::<Object>::op_arrow(&raw const obj)).v8_As_const_432_fa655::<Object>();
-        let i_prototype = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
-            Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const prototype), false),
-            SourceLocation::CurrentIfDebug(),
+        let prototype = Object::get_prototype(Local::<Object>::arrow(&raw const obj)).as_();
+        let i_prototype = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(
+            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const prototype)),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Map::is_dictionary_map(
-                    HeapObject::map(
-                        i_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-                    )
-                    .op_arrow(),
-                )),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Map::is_dictionary_map(
+                        HeapObject::map(i_prototype.arrow().arrow().arrow() as *const HeapObject).arrow()
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         401,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"i_prototype->map()->is_dictionary_map()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Map::should_be_fast_prototype_map(
-                    HeapObject::map(
-                        i_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-                    )
-                    .op_arrow(),
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Map::should_be_fast_prototype_map(
+                        HeapObject::map(i_prototype.arrow().arrow().arrow() as *const HeapObject).arrow()
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         402,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"i_prototype->map()->should_be_fast_prototype_map()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         // Accessing a property on the prototype via LoadIC (without calling
         // Array.from or spread) must transition the prototype out of setup mode.
-        let res = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"obj.length".as_ptr());
+        let res =
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                c"obj.length".as_ptr(),
+            );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_isize(
+            EqHelper::compare::<i32, isize>(
                 &raw mut gtest_ar,
                 c"3".as_ptr(),
                 c"res.As<Integer>()->Value()".as_ptr(),
                 &3,
-                &Integer::Value(Local::<Integer>::op_arrow(&res.v8_As_const_432_fa655::<Integer>())),
+                &Integer::value(Local::<Integer>::arrow(&res.as_integer())),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_11.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         407,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"data.call_count".as_ptr(),
                 &0,
                 &raw const (*data).call_count,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_14.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         408,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_14.live(), a_13);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Map::should_be_fast_prototype_map(
-                    HeapObject::map(
-                        i_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-                    )
-                    .op_arrow(),
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Map::should_be_fast_prototype_map(
+                        HeapObject::map(i_prototype.arrow().arrow().arrow() as *const HeapObject).arrow()
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_18, basic_string<i8>);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_17.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         409,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_18.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"i_prototype->map()->should_be_fast_prototype_map()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_18.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_bool_bool(
+            EqHelper::compare::<bool, bool>(
                 &raw mut gtest_ar,
                 c"!false".as_ptr(),
                 c"i_prototype->HasFastProperties()".as_ptr(),
-                &true,
-                &JSReceiver::HasFastProperties(
-                    i_prototype.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
-                ),
+                &!false,
+                &JSReceiver::has_fast_properties(i_prototype.arrow().arrow().arrow() as *const JSReceiver),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         411,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -3062,27 +3376,30 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnProp
     }
 }
 
-pub static InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test_test_info_:
-    rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_PROTOTYPE_BECOMES_FAST_ON_PROPERTY_ACCESS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test_test_info_()
+pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_prototype_becomes_fast_on_property_access_test_test_info()
  {
-    *InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+    *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_PROTOTYPE_BECOMES_FAST_ON_PROPERTY_ACCESS_TEST_TEST_INFO
+        .start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c88c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(
+            t_4,
+            UniquePtrInterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest
+        );
+        <basic_string<i8>>::construct_with_s(t.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3093,121 +3410,140 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_PrototypeBe
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 387,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 387,
             ),
-            unique_ptr_c88c::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<
-                        InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test,
-                    >,
-                >(TestFactoryImpl::<
-                    InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test,
-                >::internal_new_bd717());
+            UniquePtrInterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest>>(TestFactoryImplVtable::<InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_prototype_becomes_fast_on_property_access_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test {
+impl InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test_vtable {
-    pub destroy: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test),
-    pub delete: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test),
-    pub SetUp: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test),
-    pub TearDown: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test),
-    pub TestBody: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test),
-    pub Setup: unsafe fn(
-        *mut InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test_VTABLE: rt::Const<(
-    rt::VTable<InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test_vtable {
-        destroy: InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test::dtor,
-        delete: |p0| unsafe {
-            InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
-        *(this as *mut *const rt::Table) =
-            &raw const InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(enable_flag, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            enable_flag,
-            &raw mut (*v8_flags.p()).fast_api_iterable_to_list,
-            true,
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
         );
-        let _enable_flag = rt::guard(enable_flag);
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        rt::local!(data, InterceptorData);
-        InterceptorData::ctor(data);
-        let _data = rt::guard(data);
-        let tmpl = CreateIterableToListInterceptorTemplate(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        *(this as *mut *const rt::Table) = &raw const INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_PROTOTYPE_BECOMES_FAST_ON_PROPERTY_ACCESS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTestVtable {
+    pub destroy:
+        unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest),
+    pub delete: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest),
+    pub set_up: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest),
+    pub tear_down:
+        unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest),
+    pub test_body:
+        unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest),
+    pub setup: unsafe fn(
+        *mut InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_PROTOTYPE_BECOMES_FAST_ON_PROPERTY_ACCESS_TEST_VTABLE: rt::Const<(rt::VTable<InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTestVtable>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTestVtable { destroy: InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest::destroy, delete: |p0| unsafe {
+        InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest::destroy(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: InterceptorTestIndexedInterceptorIterableToListPrototypeBecomesFastOnPropertyAccessTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            enable_flag = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).fast_api_iterable_to_list, true)
+        );
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        rt::object!(data = InterceptorData::construct());
+        let tmpl = create_iterable_to_list_interceptor_template(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             data,
             true,
         );
-        let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
-            Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
+            Local::<Function>::arrow(&raw const ctor),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
-            this as *mut WithContextMixin<TestWithIsolate>,
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::set_global_property(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
             c"obj".as_ptr(),
-            Local::<Value>::new_T_373::<Object>(obj),
+            Local::<Value>::from_local_object(obj),
         );
         // 1. Trigger fast path and create validity cell.
-        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Array.from(obj);".as_ptr());
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+            c"Array.from(obj);".as_ptr(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"1".as_ptr(),
@@ -3217,297 +3553,330 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         427,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         // 2. Change prototype to an object with a custom iterator.
-        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"\n      var custom_proto = {\n        [Symbol.iterator]: function*() { yield 99; }\n      };\n      Object.setPrototypeOf(obj, custom_proto);\n    ".as_ptr());
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\n      var custom_proto = {\n        [Symbol.iterator]: function*() { yield 99; }\n      };\n      Object.setPrototypeOf(obj, custom_proto);\n    ".as_ptr());
         (*data).call_count = 0;
         // 3. Array.from should not take the fast path and must use the custom
         // iterator.
-        let res = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Array.from(obj)".as_ptr());
+        let res =
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                c"Array.from(obj)".as_ptr(),
+            );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"0".as_ptr(),
                 &raw const (*data).call_count,
                 &0,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         441,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Value::IsArray(Local::<Value>::op_arrow(&raw const res))),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Value::is_array(Local::<Value>::arrow(
+                        &raw const res
+                    ))),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_10, basic_string<i8>);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_9.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         442,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_10.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"res->IsArray()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_10.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
-        let arr = res.v8_As_const_432_fa655::<Array>();
+        let arr = res.as_array();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"arr->Length()".as_ptr(),
                 &1,
-                &Array::Length(Local::<Array>::op_arrow(&raw const arr)),
+                &Array::length(Local::<Array>::arrow(&raw const arr)),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_13.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         444,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_isize(
+            EqHelper::compare::<i32, isize>(
                 &raw mut gtest_ar,
                 c"99".as_ptr(),
                 c"arr->Get(context(), 0).ToLocalChecked().As<Integer>()->Value()".as_ptr(),
                 &99,
-                &Integer::Value(Local::<Integer>::op_arrow(
-                    &MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get(
-                        Local::<Array>::op_arrow(&raw const arr) as *mut Object,
-                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                            this as *const WithContextMixin<TestWithIsolate>,
+                &Integer::value(Local::<Integer>::arrow(
+                    &MaybeLocal::<Value>::to_local_checked(&mut Object::get_u32(
+                        Local::<Array>::arrow(&raw const arr) as *mut Object,
+                        WithContextMixinVtable::<
+                            WithIsolateScopeMixinVtable<
+                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                            >,
+                        >::context(
+                            this as *const WithContextMixinVtable<
+                                WithIsolateScopeMixinVtable<
+                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                                >,
+                            >,
                         ),
                         0,
                     ))
-                    .v8_As_const_432_fa655::<Integer>(),
+                    .as_integer(),
                 )),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_14, Message);
-                    rt::temp!(t_16, AssertHelper);
-                    Message::ctor(t_14.p());
-                    let a_15 = t_14.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_16.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         445,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_16.live(), a_15);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         // 4. Change prototype to null.
-        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Object.setPrototypeOf(obj, null);".as_ptr());
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+            c"Object.setPrototypeOf(obj, null);".as_ptr(),
+        );
         (*data).call_count = 0;
-        let res_null = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Array.from(obj)".as_ptr());
+        let res_null =
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                c"Array.from(obj)".as_ptr(),
+            );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"data.call_count".as_ptr(),
                 c"0".as_ptr(),
                 &raw const (*data).call_count,
                 &0,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_19.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         451,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Value::IsArray(Local::<Value>::op_arrow(
-                    &raw const res_null,
-                ))),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Value::is_array(Local::<Value>::arrow(
+                        &raw const res_null
+                    ))),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_20, Message);
-                    rt::temp!(t_23, basic_string<i8>);
-                    rt::temp!(t_22, AssertHelper);
-                    Message::ctor(t_20.p());
-                    let a_21 = t_20.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_22.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         452,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_23.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"res_null->IsArray()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_23.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_22.live(), a_21);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"res_null.As<Array>()->Length()".as_ptr(),
                 &0,
-                &Array::Length(Local::<Array>::op_arrow(&res_null.v8_As_const_432_fa655::<Array>())),
+                &Array::length(Local::<Array>::arrow(&res_null.as_array())),
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_24, Message);
-                    rt::temp!(t_26, AssertHelper);
-                    Message::ctor(t_24.p());
-                    let a_25 = t_24.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_26.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         453,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_26.live(), a_25);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
-        let is_error = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"\n      try {\n        ((...args) => args)(...obj);\n        false;\n      } catch (e) {\n        e instanceof TypeError;\n      }\n    ".as_ptr());
+        let is_error = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"\n      try {\n        ((...args) => args)(...obj);\n        false;\n      } catch (e) {\n        e instanceof TypeError;\n      }\n    ".as_ptr());
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Value::IsTrue(Local::<Value>::op_arrow(
-                    &raw const is_error,
-                ))),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Value::is_true(Local::<Value>::arrow(
+                        &raw const is_error
+                    ))),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_27, Message);
-                    rt::temp!(t_30, basic_string<i8>);
-                    rt::temp!(t_29, AssertHelper);
-                    Message::ctor(t_27.p());
-                    let a_28 = t_27.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_29.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         463,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_30.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"is_error->IsTrue()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_30.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_29.live(), a_28);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
@@ -3515,27 +3884,27 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
     }
 }
 
-pub static InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test_test_info_: rt::Late<
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_SET_PROTOTYPE_BYPASS_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
-pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test_test_info_() {
-    *InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_set_prototype_bypass_test_test_info() {
+    *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_SET_PROTOTYPE_BYPASS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_82c8);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IndexedInterceptorIterableToList_SetPrototypeBypass".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3546,284 +3915,328 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_SetPrototyp
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 414,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 414,
             ),
-            unique_ptr_82c8::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test>,
-                >(TestFactoryImpl::<
-                    InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test,
-                >::internal_new_eb7db());
+            UniquePtrInterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest>>(TestFactoryImplVtable::<InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest>::new_interceptor_test_indexed_interceptor_iterable_to_list_set_prototype_bypass_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
+impl InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test {
-    pub base: WithContextMixin<TestWithIsolate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test_vtable {
-    pub destroy: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test),
-    pub delete: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test),
-    pub SetUp: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test),
-    pub TearDown: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test),
-    pub TestBody: unsafe fn(*mut InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test),
-    pub Setup: unsafe fn(
-        *mut InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test_VTABLE: rt::Const<(
-    rt::VTable<InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test_vtable {
-        destroy: InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test::dtor,
-        delete: |p0| unsafe {
-            InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test_VTABLE.0.0.slots
+            &raw const INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_SET_PROTOTYPE_BYPASS_TEST_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(enable_flag, FlagScope<bool>);
-        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
-            enable_flag,
-            &raw mut (*v8_flags.p()).fast_api_iterable_to_list,
-            true,
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
         );
-        let _enable_flag = rt::guard(enable_flag);
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        rt::local!(data, InterceptorData);
-        InterceptorData::ctor(data);
-        let _data = rt::guard(data);
-        let tmpl = CreateIterableToListInterceptorTemplate(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTestVtable {
+    pub destroy: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest),
+    pub delete: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest),
+    pub set_up: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest),
+    pub tear_down: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest),
+    pub test_body: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest),
+    pub setup: unsafe fn(
+        *mut InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_SET_PROTOTYPE_BYPASS_TEST_VTABLE: rt::Const<(
+    rt::VTable<InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTestVtable {
+        destroy: InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest::destroy,
+        delete: |p0| unsafe {
+            InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InterceptorTestIndexedInterceptorIterableToListSetPrototypeBypassTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest {
+    pub base: WithContextMixinVtable<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
+}
+
+impl InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            enable_flag = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).fast_api_iterable_to_list, true)
+        );
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        >::isolate(
+            this as *const WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
+        )));
+        rt::object!(data = InterceptorData::construct());
+        let tmpl = create_iterable_to_list_interceptor_template(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
+                this as *const WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+            ),
             data,
             true,
         );
-        let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let ctor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::<FunctionTemplate>::arrow(&raw const tmpl),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
-            Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let obj = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
+            Local::<Function>::arrow(&raw const ctor),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
-            this as *mut WithContextMixin<TestWithIsolate>,
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::set_global_property(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
             c"obj".as_ptr(),
-            Local::<Value>::new_T_373::<Object>(obj),
+            Local::<Value>::from_local_object(obj),
         );
         // Invalidate the ArrayIterator protector.
-        TestWithIsolate::RunJS(
-            this as *mut TestWithIsolate,
+        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+            this as *mut WithIsolateScopeMixinVtable<
+                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            >,
             c"Object.getPrototypeOf([][Symbol.iterator]()).next = function(){return {done:true}};".as_ptr(),
         );
         let initial_count = (*data).call_count;
-        let res_from = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Array.from(obj)".as_ptr());
+        let res_from =
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                c"Array.from(obj)".as_ptr(),
+            );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Value::IsArray(Local::<Value>::op_arrow(
-                    &raw const res_from,
-                ))),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Value::is_array(Local::<Value>::arrow(
+                        &raw const res_from
+                    ))),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         486,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"res_from->IsArray()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
-        let arr_from = res_from.v8_As_const_432_fa655::<Array>();
+        let arr_from = res_from.as_array();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"arr_from->Length()".as_ptr(),
                 &0,
-                &Array::Length(Local::<Array>::op_arrow(&raw const arr_from)),
+                &Array::length(Local::<Array>::arrow(&raw const arr_from)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         488,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
-        let res_spread = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"((...a)=>a)(...obj)".as_ptr());
+        let res_spread =
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
+                this as *mut WithIsolateScopeMixinVtable<
+                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                >,
+                c"((...a)=>a)(...obj)".as_ptr(),
+            );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Value::IsArray(Local::<Value>::op_arrow(
-                    &raw const res_spread,
-                ))),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Value::is_array(Local::<Value>::arrow(
+                        &raw const res_spread
+                    ))),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_11, basic_string<i8>);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_10.p(),
-                        TestPartResult::kFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                            __size_: 48,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::FatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            __size: 48,
                             _of: std::marker::PhantomData,
                         },
                         491,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_11.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"res_spread->IsArray()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_11.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_3.live(), a);
                 }
                 return;
             }
         }
-        let arr_spread = res_spread.v8_As_const_432_fa655::<Array>();
+        let arr_spread = res_spread.as_array();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"arr_spread->Length()".as_ptr(),
                 &0,
-                &Array::Length(Local::<Array>::op_arrow(&raw const arr_spread)),
+                &Array::length(Local::<Array>::arrow(&raw const arr_spread)),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_14.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         493,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_14.live(), a_13);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"initial_count".as_ptr(),
                 c"data.call_count".as_ptr(),
                 &raw const initial_count,
                 &raw const (*data).call_count,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_17.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         495,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
@@ -3831,27 +4244,27 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Tes
     }
 }
 
-pub static InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test_test_info_: rt::Late<
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_ARRAY_ITERATOR_PROTECTOR_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
-pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test_test_info_() {
-    *InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_interceptor_test_indexed_interceptor_iterable_to_list_array_iterator_protector_test_test_info() {
+    *INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_ARRAY_ITERATOR_PROTECTOR_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a379);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrInterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IndexedInterceptorIterableToList_ArrayIteratorProtector".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3862,436 +4275,442 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ArrayIterat
                 );
                 t_2.live()
             },
-            GetTypeId_TestWithContext(),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test_with_context(),
+            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 467,
             ),
-            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 467,
             ),
-            unique_ptr_a379::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test>,
-                >(TestFactoryImpl::<
-                    InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test,
-                >::internal_new_f0221());
+            UniquePtrInterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest::release({
+                *t_4.p() =
+                    make_unique::<
+                        TestFactoryImplVtable<
+                            InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest,
+                        >,
+                    >(
+                        TestFactoryImplVtable::<
+                            InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest,
+                        >::new_interceptor_test_indexed_interceptor_iterable_to_list_array_iterator_protector_test(
+                        ),
+                    );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test {
+impl InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_ARRAY_ITERATOR_PROTECTOR_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
+        );
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTestVtable {
+    pub destroy: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest),
+    pub delete: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest),
+    pub set_up: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest),
+    pub tear_down: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest),
+    pub test_body: unsafe fn(*mut InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest),
+    pub setup: unsafe fn(
+        *mut InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static INTERCEPTOR_TEST_INDEXED_INTERCEPTOR_ITERABLE_TO_LIST_ARRAY_ITERATOR_PROTECTOR_TEST_VTABLE: rt::Const<(
+    rt::VTable<InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTestVtable {
+        destroy: InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest::destroy,
+        delete: |p0| unsafe {
+            InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InterceptorTestIndexedInterceptorIterableToListArrayIteratorProtectorTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
 // namespace internal {
 
-pub const kTestInterceptorTag: u16 = 1;
+pub const TEST_INTERCEPTOR_TAG: u16 = 1;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterceptorLoggingTest {
-    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-    pub log_is_empty_: bool,
-    pub log_: stringstream,
+    pub base: WithInternalIsolateMixinTestWithContext,
+    pub log_is_empty: bool,
+    pub log: basic_stringstream,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorLoggingTest_vtable {
-    pub destroy: unsafe fn(*mut InterceptorLoggingTest),
-    pub delete: unsafe fn(*mut InterceptorLoggingTest),
-    pub SetUp: unsafe fn(*mut InterceptorLoggingTest),
-    pub TearDown: unsafe fn(*mut InterceptorLoggingTest),
-    pub TestBody: unsafe fn(*mut InterceptorLoggingTest),
-    pub Setup: unsafe fn(*mut InterceptorLoggingTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InterceptorLoggingTest_VTABLE: rt::Const<(rt::VTable<InterceptorLoggingTest_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: InterceptorLoggingTest_vtable {
-            destroy: InterceptorLoggingTest::dtor,
-            delete: |p0| unsafe {
-                InterceptorLoggingTest::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: InterceptorLoggingTest::SetUp,
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
 
 impl InterceptorLoggingTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const InterceptorLoggingTest_VTABLE.0.0.slots as *const rt::Table;
-        stringstream::dtor(&raw mut (*this).log_);
-        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
-            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-        );
+    pub unsafe fn destroy(this: *mut Self) {
+        *(this as *mut *const rt::Table) = &raw const INTERCEPTOR_LOGGING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        basic_stringstream::destroy(&raw mut (*this).log);
+        WithInternalIsolateMixinTestWithContext::destroy(this as *mut WithInternalIsolateMixinTestWithContext);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
-            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
-        );
-        *(this as *mut *const rt::Table) = &raw const InterceptorLoggingTest_VTABLE.0.0.slots as *const rt::Table;
-        (*this).log_is_empty_ = false;
-        stringstream::ctor(&raw mut (*this).log_);
+    pub unsafe fn construct(this: *mut Self) {
+        WithInternalIsolateMixinTestWithContext::construct(this as *mut WithInternalIsolateMixinTestWithContext);
+        *(this as *mut *const rt::Table) = &raw const INTERCEPTOR_LOGGING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).log_is_empty = false;
+        basic_stringstream::construct(&raw mut (*this).log);
     }
 
-    pub const kTestIndex: i32 = 0;
+    pub const TEST_INDEX: i32 = 0;
 
     #[inline]
-    pub unsafe fn NamedPropertyGetter(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-        Self::LogCallback::<Value, { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex }>(
-            info,
-            c"named getter".as_ptr(),
-        );
-        intercepted::kNo
+    pub unsafe fn named_property_getter(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
+        Self::log_callback::<Value>(info, c"named getter".as_ptr());
+        Intercepted::No
     }
 
-    pub unsafe fn NamedPropertyGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> Intercepted {
-        Self::NamedPropertyGetter(rt::same_bytes(p0), p1)
+    pub unsafe fn named_property_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_property_getter(rt::same_bytes(p0), p1) as u32
     }
 
     #[inline]
-    pub unsafe fn NamedPropertySetter(
+    pub unsafe fn named_property_setter(
         name: Local<Name>,
         value: Local<Value>,
         info: *const PropertyCallbackInfo<Boolean>,
     ) -> Intercepted {
-        Self::LogCallback::<Boolean, { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kHolderIndex }>(
-            info,
-            c"named setter".as_ptr(),
-        );
-        intercepted::kNo
+        Self::log_callback::<Boolean>(info, c"named setter".as_ptr());
+        Intercepted::No
     }
 
-    pub unsafe fn NamedPropertySetter_plain(
-        p0: usize,
-        p1: usize,
-        p2: *const PropertyCallbackInfo<Boolean>,
-    ) -> Intercepted {
-        Self::NamedPropertySetter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+    pub unsafe fn named_property_setter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) -> u32 {
+        Self::named_property_setter(rt::same_bytes(p0), rt::same_bytes(p1), p2) as u32
     }
 
     #[inline]
-    pub unsafe fn NamedPropertyQuery(name: Local<Name>, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
-        Self::LogCallback::<Integer, { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex }>(
-            info,
-            c"named query".as_ptr(),
-        );
-        intercepted::kNo
+    pub unsafe fn named_property_query(name: Local<Name>, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
+        Self::log_callback::<Integer>(info, c"named query".as_ptr());
+        Intercepted::No
     }
 
-    pub unsafe fn NamedPropertyQuery_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> Intercepted {
-        Self::NamedPropertyQuery(rt::same_bytes(p0), p1)
+    pub unsafe fn named_property_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::named_property_query(rt::same_bytes(p0), p1) as u32
     }
 
     #[inline]
-    pub unsafe fn NamedPropertyDeleter(name: Local<Name>, info: *const PropertyCallbackInfo<Boolean>) -> Intercepted {
-        Self::LogCallback::<Boolean, { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kHolderIndex }>(
-            info,
-            c"named deleter".as_ptr(),
-        );
-        intercepted::kNo
+    pub unsafe fn named_property_deleter(name: Local<Name>, info: *const PropertyCallbackInfo<Boolean>) -> Intercepted {
+        Self::log_callback::<Boolean>(info, c"named deleter".as_ptr());
+        Intercepted::No
     }
 
-    pub unsafe fn NamedPropertyDeleter_plain(p0: usize, p1: *const PropertyCallbackInfo<Boolean>) -> Intercepted {
-        Self::NamedPropertyDeleter(rt::same_bytes(p0), p1)
+    pub unsafe fn named_property_deleter_plain(p0: usize, p1: *const PropertyCallbackInfo<Boolean>) -> u32 {
+        Self::named_property_deleter(rt::same_bytes(p0), p1) as u32
     }
 
     #[inline]
-    pub unsafe fn NamedPropertyEnumerator(info: *const PropertyCallbackInfo<Array>) {
-        Self::LogCallback::<Array, { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kHolderIndex }>(
-            info,
-            c"named enumerator".as_ptr(),
-        );
+    pub unsafe fn named_property_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        Self::log_callback::<Array>(info, c"named enumerator".as_ptr());
     }
 
     #[inline]
-    pub unsafe fn NamedPropertyDefiner(
+    pub unsafe fn named_property_definer(
         name: Local<Name>,
         desc: *const PropertyDescriptor,
         info: *const PropertyCallbackInfo<Boolean>,
     ) -> Intercepted {
-        Self::LogCallback::<Boolean, { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kHolderIndex }>(
-            info,
-            c"named definer".as_ptr(),
-        );
-        intercepted::kNo
+        Self::log_callback::<Boolean>(info, c"named definer".as_ptr());
+        Intercepted::No
     }
 
-    pub unsafe fn NamedPropertyDefiner_plain(
+    pub unsafe fn named_property_definer_plain(
         p0: usize,
         p1: *const PropertyDescriptor,
         p2: *const PropertyCallbackInfo<Boolean>,
+    ) -> u32 {
+        Self::named_property_definer(rt::same_bytes(p0), p1, p2) as u32
+    }
+
+    #[inline]
+    pub unsafe fn named_property_descriptor(
+        name: Local<Name>,
+        info: *const PropertyCallbackInfo<Value>,
     ) -> Intercepted {
-        Self::NamedPropertyDefiner(rt::same_bytes(p0), p1, p2)
+        Self::log_callback::<Value>(info, c"named descriptor".as_ptr());
+        Intercepted::No
+    }
+
+    pub unsafe fn named_property_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::named_property_descriptor(rt::same_bytes(p0), p1) as u32
     }
 
     #[inline]
-    pub unsafe fn NamedPropertyDescriptor(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-        Self::LogCallback::<Value, { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex }>(
-            info,
-            c"named descriptor".as_ptr(),
-        );
-        intercepted::kNo
+    pub unsafe fn indexed_property_getter(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
+        Self::log_callback::<Value>(info, c"indexed getter".as_ptr());
+        Intercepted::No
     }
 
-    pub unsafe fn NamedPropertyDescriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> Intercepted {
-        Self::NamedPropertyDescriptor(rt::same_bytes(p0), p1)
+    pub unsafe fn indexed_property_getter_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_property_getter(p0, p1) as u32
     }
 
     #[inline]
-    pub unsafe fn IndexedPropertyGetter(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-        Self::LogCallback::<Value, { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex }>(
-            info,
-            c"indexed getter".as_ptr(),
-        );
-        intercepted::kNo
-    }
-
-    #[inline]
-    pub unsafe fn IndexedPropertySetter(
+    pub unsafe fn indexed_property_setter(
         index: u32,
         value: Local<Value>,
         info: *const PropertyCallbackInfo<Boolean>,
     ) -> Intercepted {
-        Self::LogCallback::<Boolean, { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kHolderIndex }>(
-            info,
-            c"indexed setter".as_ptr(),
-        );
-        intercepted::kNo
+        Self::log_callback::<Boolean>(info, c"indexed setter".as_ptr());
+        Intercepted::No
     }
 
-    pub unsafe fn IndexedPropertySetter_plain(
-        p0: u32,
-        p1: usize,
-        p2: *const PropertyCallbackInfo<Boolean>,
-    ) -> Intercepted {
-        Self::IndexedPropertySetter(p0, rt::same_bytes(p1), p2)
+    pub unsafe fn indexed_property_setter_plain(p0: u32, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) -> u32 {
+        Self::indexed_property_setter(p0, rt::same_bytes(p1), p2) as u32
     }
 
     #[inline]
-    pub unsafe fn IndexedPropertyQuery(index: u32, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
-        Self::LogCallback::<Integer, { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kHolderIndex }>(
-            info,
-            c"indexed query".as_ptr(),
-        );
-        intercepted::kNo
+    pub unsafe fn indexed_property_query(index: u32, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
+        Self::log_callback::<Integer>(info, c"indexed query".as_ptr());
+        Intercepted::No
+    }
+
+    pub unsafe fn indexed_property_query_plain(p0: u32, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
+        Self::indexed_property_query(p0, p1) as u32
     }
 
     #[inline]
-    pub unsafe fn IndexedPropertyDeleter(index: u32, info: *const PropertyCallbackInfo<Boolean>) -> Intercepted {
-        Self::LogCallback::<Boolean, { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kHolderIndex }>(
-            info,
-            c"indexed deleter".as_ptr(),
-        );
-        intercepted::kNo
+    pub unsafe fn indexed_property_deleter(index: u32, info: *const PropertyCallbackInfo<Boolean>) -> Intercepted {
+        Self::log_callback::<Boolean>(info, c"indexed deleter".as_ptr());
+        Intercepted::No
+    }
+
+    pub unsafe fn indexed_property_deleter_plain(p0: u32, p1: *const PropertyCallbackInfo<Boolean>) -> u32 {
+        Self::indexed_property_deleter(p0, p1) as u32
     }
 
     #[inline]
-    pub unsafe fn IndexedPropertyEnumerator(info: *const PropertyCallbackInfo<Array>) {
-        Self::LogCallback::<Array, { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kHolderIndex }>(
-            info,
-            c"indexed enumerator".as_ptr(),
-        );
+    pub unsafe fn indexed_property_enumerator(info: *const PropertyCallbackInfo<Array>) {
+        Self::log_callback::<Array>(info, c"indexed enumerator".as_ptr());
     }
 
     #[inline]
-    pub unsafe fn IndexedPropertyDefiner(
+    pub unsafe fn indexed_property_definer(
         index: u32,
         desc: *const PropertyDescriptor,
         info: *const PropertyCallbackInfo<Boolean>,
     ) -> Intercepted {
-        Self::LogCallback::<Boolean, { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kHolderIndex }>(
-            info,
-            c"indexed definer".as_ptr(),
-        );
-        intercepted::kNo
+        Self::log_callback::<Boolean>(info, c"indexed definer".as_ptr());
+        Intercepted::No
+    }
+
+    pub unsafe fn indexed_property_definer_plain(
+        p0: u32,
+        p1: *const PropertyDescriptor,
+        p2: *const PropertyCallbackInfo<Boolean>,
+    ) -> u32 {
+        Self::indexed_property_definer(p0, p1, p2) as u32
     }
 
     #[inline]
-    pub unsafe fn IndexedPropertyDescriptor(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-        Self::LogCallback::<Value, { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex }>(
-            info,
-            c"indexed descriptor".as_ptr(),
-        );
-        intercepted::kNo
+    pub unsafe fn indexed_property_descriptor(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
+        Self::log_callback::<Value>(info, c"indexed descriptor".as_ptr());
+        Intercepted::No
+    }
+
+    pub unsafe fn indexed_property_descriptor_plain(p0: u32, p1: *const PropertyCallbackInfo<Value>) -> u32 {
+        Self::indexed_property_descriptor(p0, p1) as u32
     }
 
     #[inline]
-    pub unsafe fn LogCallback<T: Copy, const N: u32>(info: *const PropertyCallbackInfo<T>, callback_name: *const i8) {
-        let test = Object::GetAlignedPointerFromInternalField(
-            Local::<Object>::op_arrow(&PropertyCallbackInfo::<T>::Holder::<N>(info)),
-            Self::kTestIndex,
-            kTestInterceptorTag,
+    pub unsafe fn log_callback<T: Copy>(info: *const PropertyCallbackInfo<T>, callback_name: *const i8)
+    where
+        PropertyCallbackInfo<T>: Holder,
+    {
+        let test = Object::get_aligned_pointer_from_internal_field(
+            Local::<Object>::arrow(&<PropertyCallbackInfo<T> as Holder>::holder(info)),
+            Self::TEST_INDEX,
+            TEST_INTERCEPTOR_TAG,
         ) as *mut Self;
-        Self::Log(test, callback_name);
+        Self::log(test, callback_name);
     }
 
     #[inline]
-    pub unsafe fn Log(this: *mut Self, callback_name: *const i8) {
-        if (*this).log_is_empty_ {
-            (*this).log_is_empty_ = false;
+    pub unsafe fn log(this: *mut Self, callback_name: *const i8) {
+        if (*this).log_is_empty {
+            (*this).log_is_empty = false;
         } else {
-            op_shl_char_traits_i8_i8_ptr(
-                (&raw mut (*this).log_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            print_str(
+                (&raw mut (*this).log as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
                 c", ".as_ptr(),
             );
         }
-        op_shl_char_traits_i8_i8_ptr(
-            (&raw mut (*this).log_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        print_str(
+            (&raw mut (*this).log as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
             callback_name,
         );
     }
 
     #[inline]
-    pub unsafe fn SetUp(this: *mut Self) {
+    pub unsafe fn set_up(this: *mut Self) {
         // Set up the object that supports full interceptors.
-        let templ = ObjectTemplate::New(
-            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
-                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        let templ = ObjectTemplate::make(
+            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
             ),
             Local::<FunctionTemplate>::new(),
         );
-        ObjectTemplate::SetInternalFieldCount(Local::<ObjectTemplate>::op_arrow(&raw const templ), 1);
-        ObjectTemplate::SetHandler(
-            Local::<ObjectTemplate>::op_arrow(&raw const templ),
-            &NamedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                Some(Self::NamedPropertyGetter_plain),
-                Some(Self::NamedPropertySetter_plain),
-                Some(Self::NamedPropertyQuery_plain),
-                Some(Self::NamedPropertyDeleter_plain),
-                Some(Self::NamedPropertyEnumerator),
-                Some(Self::NamedPropertyDefiner_plain),
-                Some(Self::NamedPropertyDescriptor_plain),
+        ObjectTemplate::set_internal_field_count(Local::<ObjectTemplate>::arrow(&raw const templ), 1);
+        ObjectTemplate::set_handler(
+            Local::<ObjectTemplate>::arrow(&raw const templ),
+            &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::named_property_getter_plain),
+                Some(Self::named_property_setter_plain),
+                Some(Self::named_property_query_plain),
+                Some(Self::named_property_deleter_plain),
+                Some(Self::named_property_enumerator),
+                Some(Self::named_property_definer_plain),
+                Some(Self::named_property_descriptor_plain),
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
         );
-        ObjectTemplate::SetHandler_IndexedPropertyHandlerConfiguration_ref(
-            Local::<ObjectTemplate>::op_arrow(&raw const templ),
-            &IndexedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                Some(Self::IndexedPropertyGetter),
-                Some(Self::IndexedPropertySetter_plain),
-                Some(Self::IndexedPropertyQuery),
-                Some(Self::IndexedPropertyDeleter),
-                Some(Self::IndexedPropertyEnumerator),
-                Some(Self::IndexedPropertyDefiner),
-                Some(Self::IndexedPropertyDescriptor),
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(
+            Local::<ObjectTemplate>::arrow(&raw const templ),
+            &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
+                Some(Self::indexed_property_getter_plain),
+                Some(Self::indexed_property_setter_plain),
+                Some(Self::indexed_property_query_plain),
+                Some(Self::indexed_property_deleter_plain),
+                Some(Self::indexed_property_enumerator),
+                Some(Self::indexed_property_definer_plain),
+                Some(Self::indexed_property_descriptor_plain),
                 Local::<Data>::new(),
-                property_handler_flags::kNone,
+                property_handler_flags::NONE,
             ),
         );
-        let instance = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-            Local::<ObjectTemplate>::op_arrow(&raw const templ),
-            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
-                this as *const WithContextMixin<TestWithIsolate>,
+        let instance = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::<ObjectTemplate>::arrow(&raw const templ),
+            WithContextMixinVtable::<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >::context(
+                this as *const WithContextMixinVtable<
+                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+                >,
             ),
         ));
-        Object::SetAlignedPointerInInternalField(
-            Local::<Object>::op_arrow(&raw const instance),
-            Self::kTestIndex,
+        Object::set_aligned_pointer_in_internal_field(
+            Local::<Object>::arrow(&raw const instance),
+            Self::TEST_INDEX,
             this as *mut rt::c_void,
-            kTestInterceptorTag,
+            TEST_INTERCEPTOR_TAG,
         );
-        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
-            this as *mut WithContextMixin<TestWithIsolate>,
+        WithContextMixinVtable::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::set_global_property(
+            this as *mut WithContextMixinVtable<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
             c"obj".as_ptr(),
-            Local::<Value>::new_T_373::<Object>(instance),
+            Local::<Value>::from_local_object(instance),
         );
     }
 
     #[inline]
-    pub unsafe fn Run(ret: *mut basic_string<i8>, this: *mut Self, script: *const i8) {
-        (*this).log_is_empty_ = true;
+    pub unsafe fn run(ret: *mut basic_string<i8>, this: *mut Self, script: *const i8) {
+        (*this).log_is_empty = true;
         {
-            rt::temp!(t_1, basic_string<i8>);
-            <basic_string<i8>>::ctor(t_1.p());
-            stringstream::str__string_ref(&raw mut (*this).log_, t_1.live());
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct(t.p());
+            basic_stringstream::str_with_s(&raw mut (*this).log, t.live());
         }
-        ios::clear(rt::virtual_base::<stringstream, ios>(&raw mut (*this).log_, -3), ios_base::goodbit);
-        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
-            crate::src::objects::objects::Object,
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, script);
-        stringstream::str__const(ret, &raw const (*this).log_);
+        basic_ios::clear(
+            rt::virtual_base::<basic_stringstream, basic_ios>(&raw mut (*this).log, -3),
+            ios_base::GOODBIT,
+        );
+        WithInternalIsolateMixinTestWithContext::run_js(this as *mut WithInternalIsolateMixinTestWithContext, script);
+        basic_stringstream::str(ret, &raw const (*this).log);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InterceptorLoggingTest_DispatchTest_Test {
+pub struct InterceptorLoggingTestVtable {
+    pub destroy: unsafe fn(*mut InterceptorLoggingTest),
+    pub delete: unsafe fn(*mut InterceptorLoggingTest),
+    pub set_up: unsafe fn(*mut InterceptorLoggingTest),
+    pub tear_down: unsafe fn(*mut InterceptorLoggingTest),
+    pub test_body: unsafe fn(*mut InterceptorLoggingTest),
+    pub setup: unsafe fn(*mut InterceptorLoggingTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static INTERCEPTOR_LOGGING_TEST_VTABLE: rt::Const<(rt::VTable<InterceptorLoggingTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: InterceptorLoggingTestVtable {
+            destroy: InterceptorLoggingTest::destroy,
+            delete: |p0| unsafe {
+                InterceptorLoggingTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: InterceptorLoggingTest::set_up,
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorLoggingTestDispatchTestTest {
     pub base: InterceptorLoggingTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterceptorLoggingTest_DispatchTest_Test_vtable {
-    pub destroy: unsafe fn(*mut InterceptorLoggingTest_DispatchTest_Test),
-    pub delete: unsafe fn(*mut InterceptorLoggingTest_DispatchTest_Test),
-    pub SetUp: unsafe fn(*mut InterceptorLoggingTest_DispatchTest_Test),
-    pub TearDown: unsafe fn(*mut InterceptorLoggingTest_DispatchTest_Test),
-    pub TestBody: unsafe fn(*mut InterceptorLoggingTest_DispatchTest_Test),
-    pub Setup: unsafe fn(*mut InterceptorLoggingTest_DispatchTest_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static InterceptorLoggingTest_DispatchTest_Test_VTABLE: rt::Const<(
-    rt::VTable<InterceptorLoggingTest_DispatchTest_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InterceptorLoggingTest_DispatchTest_Test_vtable {
-        destroy: InterceptorLoggingTest_DispatchTest_Test::dtor,
-        delete: |p0| unsafe {
-            InterceptorLoggingTest_DispatchTest_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { InterceptorLoggingTest::SetUp(p0 as *mut InterceptorLoggingTest) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: InterceptorLoggingTest_DispatchTest_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl InterceptorLoggingTest_DispatchTest_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        InterceptorLoggingTest::ctor(this as *mut InterceptorLoggingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const InterceptorLoggingTest_DispatchTest_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl InterceptorLoggingTestDispatchTestTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1, basic_string<i8>);
-                EqHelper::Compare_string_ref::<37>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 37]>(
                     &raw mut gtest_ar,
                     c"Run(\"for (var p in obj) {}\")".as_ptr(),
                     c"\"indexed enumerator, named enumerator\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(
-                            t_1.p(),
+                        InterceptorLoggingTest::run(
+                            t.p(),
                             this as *mut InterceptorLoggingTest,
                             c"for (var p in obj) {}".as_ptr(),
                         );
-                        t_1.live()
+                        t.live()
                     },
                     rt::literal(b"indexed enumerator, named enumerator\0"),
                 );
@@ -4299,659 +4718,692 @@ impl InterceptorLoggingTest_DispatchTest_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::ctor(t_2.p());
-                    let a_3 = t_2.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_4.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         651,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_4.live(), a_3);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, basic_string<i8>);
-                EqHelper::Compare_string_ref::<37>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 37]>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.keys(obj)\")".as_ptr(),
                     c"\"indexed enumerator, named enumerator\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(
-                            t_5.p(),
+                        InterceptorLoggingTest::run(
+                            t.p(),
                             this as *mut InterceptorLoggingTest,
                             c"Object.keys(obj)".as_ptr(),
                         );
-                        t_5.live()
+                        t.live()
                     },
                     rt::literal(b"indexed enumerator, named enumerator\0"),
                 );
             }
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_6, Message);
-                    rt::temp!(t_8, AssertHelper);
-                    Message::ctor(t_6.p());
-                    let a_7 = t_6.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_8.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         652,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_8.live(), a_7);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, basic_string<i8>);
-                EqHelper::Compare_string_ref::<13>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 13]>(
                     &raw mut gtest_ar,
                     c"Run(\"obj.foo\")".as_ptr(),
                     c"\"named getter\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(t_9.p(), this as *mut InterceptorLoggingTest, c"obj.foo".as_ptr());
-                        t_9.live()
+                        InterceptorLoggingTest::run(t.p(), this as *mut InterceptorLoggingTest, c"obj.foo".as_ptr());
+                        t.live()
                     },
                     rt::literal(b"named getter\0"),
                 );
             }
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         654,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_13, basic_string<i8>);
-                EqHelper::Compare_string_ref::<15>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 15]>(
                     &raw mut gtest_ar,
                     c"Run(\"obj[42]\")".as_ptr(),
                     c"\"indexed getter\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(t_13.p(), this as *mut InterceptorLoggingTest, c"obj[42]".as_ptr());
-                        t_13.live()
+                        InterceptorLoggingTest::run(t.p(), this as *mut InterceptorLoggingTest, c"obj[42]".as_ptr());
+                        t.live()
                     },
                     rt::literal(b"indexed getter\0"),
                 );
             }
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_14, Message);
-                    rt::temp!(t_16, AssertHelper);
-                    Message::ctor(t_14.p());
-                    let a_15 = t_14.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_16.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         655,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_16.live(), a_15);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_17, basic_string<i8>);
-                EqHelper::Compare_string_ref::<44>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 44]>(
                     &raw mut gtest_ar,
                     c"Run(\"obj.foo = null\")".as_ptr(),
                     c"\"named setter, named descriptor, named query\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(
-                            t_17.p(),
+                        InterceptorLoggingTest::run(
+                            t.p(),
                             this as *mut InterceptorLoggingTest,
                             c"obj.foo = null".as_ptr(),
                         );
-                        t_17.live()
+                        t.live()
                     },
                     rt::literal(b"named setter, named descriptor, named query\0"),
                 );
             }
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_18, Message);
-                    rt::temp!(t_20, AssertHelper);
-                    Message::ctor(t_18.p());
-                    let a_19 = t_18.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_20.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         658,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_20.live(), a_19);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_21, basic_string<i8>);
-                EqHelper::Compare_string_ref::<50>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 50]>(
                     &raw mut gtest_ar,
                     c"Run(\"obj[42] = null\")".as_ptr(),
                     c"\"indexed setter, indexed descriptor, indexed query\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(
-                            t_21.p(),
+                        InterceptorLoggingTest::run(
+                            t.p(),
                             this as *mut InterceptorLoggingTest,
                             c"obj[42] = null".as_ptr(),
                         );
-                        t_21.live()
+                        t.live()
                     },
                     rt::literal(b"indexed setter, indexed descriptor, indexed query\0"),
                 );
             }
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         660,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_25, basic_string<i8>);
-                EqHelper::Compare_string_ref::<17>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 17]>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.getOwnPropertyDescriptor(obj, 'foo')\")".as_ptr(),
                     c"\"named descriptor\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(
-                            t_25.p(),
+                        InterceptorLoggingTest::run(
+                            t.p(),
                             this as *mut InterceptorLoggingTest,
                             c"Object.getOwnPropertyDescriptor(obj, 'foo')".as_ptr(),
                         );
-                        t_25.live()
+                        t.live()
                     },
                     rt::literal(b"named descriptor\0"),
                 );
             }
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_26, Message);
-                    rt::temp!(t_28, AssertHelper);
-                    Message::ctor(t_26.p());
-                    let a_27 = t_26.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_28.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         663,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_28.live(), a_27);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_29, basic_string<i8>);
-                EqHelper::Compare_string_ref::<19>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 19]>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.getOwnPropertyDescriptor(obj, 42)\")".as_ptr(),
                     c"\"indexed descriptor\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(
-                            t_29.p(),
+                        InterceptorLoggingTest::run(
+                            t.p(),
                             this as *mut InterceptorLoggingTest,
                             c"Object.getOwnPropertyDescriptor(obj, 42)".as_ptr(),
                         );
-                        t_29.live()
+                        t.live()
                     },
                     rt::literal(b"indexed descriptor\0"),
                 );
             }
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_30, Message);
-                    rt::temp!(t_32, AssertHelper);
-                    Message::ctor(t_30.p());
-                    let a_31 = t_30.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_32.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         666,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_32.live(), a_31);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_33, basic_string<i8>);
-                EqHelper::Compare_string_ref::<46>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 46]>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.defineProperty(obj, 'foo', {value: 42})\")".as_ptr(),
                     c"\"named descriptor, named definer, named setter\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(
-                            t_33.p(),
+                        InterceptorLoggingTest::run(
+                            t.p(),
                             this as *mut InterceptorLoggingTest,
                             c"Object.defineProperty(obj, 'foo', {value: 42})".as_ptr(),
                         );
-                        t_33.live()
+                        t.live()
                     },
                     rt::literal(b"named descriptor, named definer, named setter\0"),
                 );
             }
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_34, Message);
-                    rt::temp!(t_36, AssertHelper);
-                    Message::ctor(t_34.p());
-                    let a_35 = t_34.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_36.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         669,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_36.live(), a_35);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_37, basic_string<i8>);
-                EqHelper::Compare_string_ref::<32>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 32]>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.defineProperty(obj, 'foo', {get(){} })\")".as_ptr(),
                     c"\"named descriptor, named definer\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(
-                            t_37.p(),
+                        InterceptorLoggingTest::run(
+                            t.p(),
                             this as *mut InterceptorLoggingTest,
                             c"Object.defineProperty(obj, 'foo', {get(){} })".as_ptr(),
                         );
-                        t_37.live()
+                        t.live()
                     },
                     rt::literal(b"named descriptor, named definer\0"),
                 );
             }
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_38, Message);
-                    rt::temp!(t_40, AssertHelper);
-                    Message::ctor(t_38.p());
-                    let a_39 = t_38.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_40.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         671,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_40.live(), a_39);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_41, basic_string<i8>);
-                EqHelper::Compare_string_ref::<32>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 32]>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.defineProperty(obj, 'foo', {set(value){}})\")".as_ptr(),
                     c"\"named descriptor, named definer\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(
-                            t_41.p(),
+                        InterceptorLoggingTest::run(
+                            t.p(),
                             this as *mut InterceptorLoggingTest,
                             c"Object.defineProperty(obj, 'foo', {set(value){}})".as_ptr(),
                         );
-                        t_41.live()
+                        t.live()
                     },
                     rt::literal(b"named descriptor, named definer\0"),
                 );
             }
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_42, Message);
-                    rt::temp!(t_44, AssertHelper);
-                    Message::ctor(t_42.p());
-                    let a_43 = t_42.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_44.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         673,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_44.live(), a_43);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_45, basic_string<i8>);
-                EqHelper::Compare_string_ref::<32>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 32]>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.defineProperty(obj, 'foo', {get(){}, set(value){}})\")".as_ptr(),
                     c"\"named descriptor, named definer\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(
-                            t_45.p(),
+                        InterceptorLoggingTest::run(
+                            t.p(),
                             this as *mut InterceptorLoggingTest,
                             c"Object.defineProperty(obj, 'foo', {get(){}, set(value){}})".as_ptr(),
                         );
-                        t_45.live()
+                        t.live()
                     },
                     rt::literal(b"named descriptor, named definer\0"),
                 );
             }
-            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_46, Message);
-                    rt::temp!(t_48, AssertHelper);
-                    Message::ctor(t_46.p());
-                    let a_47 = t_46.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_48.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         675,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_48.live(), a_47);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_49, basic_string<i8>);
-                EqHelper::Compare_string_ref::<52>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 52]>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.defineProperty(obj, 42, {value: 'foo'})\")".as_ptr(),
                     c"\"indexed descriptor, \" \"indexed definer, indexed setter\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(
-                            t_49.p(),
+                        InterceptorLoggingTest::run(
+                            t.p(),
                             this as *mut InterceptorLoggingTest,
                             c"Object.defineProperty(obj, 42, {value: 'foo'})".as_ptr(),
                         );
-                        t_49.live()
+                        t.live()
                     },
                     rt::literal(b"indexed descriptor, indexed definer, indexed setter\0"),
                 );
             }
-            let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 // then attempt definer first and fallback to setter.
                 {
-                    rt::temp!(t_50, Message);
-                    rt::temp!(t_52, AssertHelper);
-                    Message::ctor(t_50.p());
-                    let a_51 = t_50.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_52.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         680,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_52.live(), a_51);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_53, basic_string<i8>);
-                EqHelper::Compare_string_ref::<12>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 12]>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.prototype.propertyIsEnumerable.call(obj, 'a')\")".as_ptr(),
                     c"\"named query\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(
-                            t_53.p(),
+                        InterceptorLoggingTest::run(
+                            t.p(),
                             this as *mut InterceptorLoggingTest,
                             c"Object.prototype.propertyIsEnumerable.call(obj, 'a')".as_ptr(),
                         );
-                        t_53.live()
+                        t.live()
                     },
                     rt::literal(b"named query\0"),
                 );
             }
-            let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_54, Message);
-                    rt::temp!(t_56, AssertHelper);
-                    Message::ctor(t_54.p());
-                    let a_55 = t_54.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_56.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         683,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_56.live(), a_55);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_57, basic_string<i8>);
-                EqHelper::Compare_string_ref::<14>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 14]>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.prototype.propertyIsEnumerable.call(obj, 42)\")".as_ptr(),
                     c"\"indexed query\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(
-                            t_57.p(),
+                        InterceptorLoggingTest::run(
+                            t.p(),
                             this as *mut InterceptorLoggingTest,
                             c"Object.prototype.propertyIsEnumerable.call(obj, 42)".as_ptr(),
                         );
-                        t_57.live()
+                        t.live()
                     },
                     rt::literal(b"indexed query\0"),
                 );
             }
-            let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_58, Message);
-                    rt::temp!(t_60, AssertHelper);
-                    Message::ctor(t_58.p());
-                    let a_59 = t_58.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_60.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         685,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_60.live(), a_59);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_61, basic_string<i8>);
-                EqHelper::Compare_string_ref::<12>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 12]>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.prototype.hasOwnProperty.call(obj, 'a')\")".as_ptr(),
                     c"\"named query\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(
-                            t_61.p(),
+                        InterceptorLoggingTest::run(
+                            t.p(),
                             this as *mut InterceptorLoggingTest,
                             c"Object.prototype.hasOwnProperty.call(obj, 'a')".as_ptr(),
                         );
-                        t_61.live()
+                        t.live()
                     },
                     rt::literal(b"named query\0"),
                 );
             }
-            let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_62, Message);
-                    rt::temp!(t_64, AssertHelper);
-                    Message::ctor(t_62.p());
-                    let a_63 = t_62.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_64.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         688,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_64.live(), a_63);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_65, basic_string<i8>);
-                EqHelper::Compare_string_ref::<14>(
+                rt::temp!(t, basic_string<i8>);
+                EqHelper::compare::<basic_string<i8>, [i8; 14]>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.prototype.hasOwnProperty.call(obj, '42')\")".as_ptr(),
                     c"\"indexed query\"".as_ptr(),
                     {
-                        InterceptorLoggingTest::Run(
-                            t_65.p(),
+                        InterceptorLoggingTest::run(
+                            t.p(),
                             this as *mut InterceptorLoggingTest,
                             c"Object.prototype.hasOwnProperty.call(obj, '42')".as_ptr(),
                         );
-                        t_65.live()
+                        t.live()
                     },
                     rt::literal(b"indexed query\0"),
                 );
             }
-            let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_66, Message);
-                    rt::temp!(t_68, AssertHelper);
-                    Message::ctor(t_66.p());
-                    let a_67 = t_66.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_68.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                         690,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_68.live(), a_67);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static InterceptorLoggingTest_DispatchTest_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INTERCEPTOR_LOGGING_TEST_DISPATCH_TEST_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_InterceptorLoggingTest_DispatchTest_Test_test_info_() {
-    *InterceptorLoggingTest_DispatchTest_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_c1fd);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorLoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"DispatchTest".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        649,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_InterceptorLoggingTest(),
-                SuiteApiResolver::<InterceptorLoggingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+pub unsafe fn start_interceptor_logging_test_dispatch_test_test_test_info() {
+    *INTERCEPTOR_LOGGING_TEST_DISPATCH_TEST_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrInterceptorLoggingTestDispatchTestTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"InterceptorLoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"DispatchTest".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     649,
-                ),
-                SuiteApiResolver::<InterceptorLoggingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
-                    649,
-                ),
-                unique_ptr_c1fd::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<InterceptorLoggingTest_DispatchTest_Test>>(
-                        TestFactoryImpl::<InterceptorLoggingTest_DispatchTest_Test>::internal_new_4e2f7(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_interceptor_logging_test(),
+            SuiteApiResolver::<InterceptorLoggingTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                649,
+            ),
+            SuiteApiResolver::<InterceptorLoggingTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
+                649,
+            ),
+            UniquePtrInterceptorLoggingTestDispatchTestTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<InterceptorLoggingTestDispatchTestTest>>(TestFactoryImplVtable::<InterceptorLoggingTestDispatchTestTest>::new_interceptor_logging_test_dispatch_test_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl InterceptorLoggingTest_DispatchTest_Test {
+impl InterceptorLoggingTestDispatchTestTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { InterceptorLoggingTest::dtor(this as *mut InterceptorLoggingTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        InterceptorLoggingTest::construct(this as *mut InterceptorLoggingTest);
+        *(this as *mut *const rt::Table) =
+            &raw const INTERCEPTOR_LOGGING_TEST_DISPATCH_TEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { InterceptorLoggingTest::destroy(this as *mut InterceptorLoggingTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InterceptorLoggingTestDispatchTestTestVtable {
+    pub destroy: unsafe fn(*mut InterceptorLoggingTestDispatchTestTest),
+    pub delete: unsafe fn(*mut InterceptorLoggingTestDispatchTestTest),
+    pub set_up: unsafe fn(*mut InterceptorLoggingTestDispatchTestTest),
+    pub tear_down: unsafe fn(*mut InterceptorLoggingTestDispatchTestTest),
+    pub test_body: unsafe fn(*mut InterceptorLoggingTestDispatchTestTest),
+    pub setup: unsafe fn(*mut InterceptorLoggingTestDispatchTestTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static INTERCEPTOR_LOGGING_TEST_DISPATCH_TEST_TEST_VTABLE: rt::Const<(
+    rt::VTable<InterceptorLoggingTestDispatchTestTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InterceptorLoggingTestDispatchTestTestVtable {
+        destroy: InterceptorLoggingTestDispatchTestTest::destroy,
+        delete: |p0| unsafe {
+            InterceptorLoggingTestDispatchTestTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { InterceptorLoggingTest::set_up(p0 as *mut InterceptorLoggingTest) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: InterceptorLoggingTestDispatchTestTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

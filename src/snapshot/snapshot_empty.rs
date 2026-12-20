@@ -5,27 +5,27 @@
 // From src/snapshot/snapshot-empty.cc
 
 use crate::include::v8_snapshot::StartupData;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::unreachable;
 use crate::src::snapshot::snapshot::Snapshot;
 
 // Used for building without snapshots.
 
-/// Dummy implementations of Set*FromFile(..) APIs.
+/// Dummy implementations of Set*from_file(..) APIs.
 ///
 /// These are meant for use with snapshot-external.cc. Should this file
 /// be compiled with those options we just supply these dummy implementations
 /// below. This happens when compiling the mksnapshot utility.
-pub unsafe fn SetNativesFromFile(data: *mut StartupData) { rt::fatal!(V8_Fatal, c"unreachable code") }
+pub unsafe fn set_natives_from_file(data: *mut StartupData) { unreachable!() }
 
-pub unsafe fn SetSnapshotFromFile(data: *mut StartupData) { rt::fatal!(V8_Fatal, c"unreachable code") }
+pub unsafe fn set_snapshot_from_file(data: *mut StartupData) { unreachable!() }
 
-pub unsafe fn ReadNatives() {}
+pub unsafe fn read_natives() {}
 
-pub unsafe fn DisposeNatives() {}
+pub unsafe fn dispose_natives() {}
 
 impl Snapshot {
     /// To be implemented by the snapshot source.
-    pub unsafe fn DefaultSnapshotBlob() -> *const StartupData { std::ptr::null::<StartupData>() }
+    pub unsafe fn default_snapshot_blob() -> *const StartupData { std::ptr::null::<StartupData>() }
 
-    pub unsafe fn ShouldVerifyChecksum(data: *const StartupData) -> bool { false }
+    pub unsafe fn should_verify_checksum(data: *const StartupData) -> bool { false }
 }

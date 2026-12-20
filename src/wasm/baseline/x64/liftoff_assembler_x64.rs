@@ -5,285 +5,304 @@
 // From src/wasm/baseline/x64/liftoff-assembler-x64-inl.h
 
 use crate::builtin_definitions::builtin;
-use crate::copies::src::base::overflowing_math::NegateWithWraparound_i32;
-use crate::include::v8_internal::{KB, TagRange, kSmiTagMask};
+use crate::copies::src::base::overflowing_math::negate_with_wraparound;
+use crate::include::v8_internal::{KB, SMI_TAG_MASK, TagRange};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_CpuFeatureScope_0};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::pair;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::source_location::{__Cr_source_location___impl_value_21e07, source_location};
+use crate::lib::optional::{NULLOPT, OptionalMoveBaseCpuFeatureScope, optional, optional_2};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_192_VALUE, source_location};
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::variant::{get_d1e7, get_if_i32_i32_pair_Register_ValueKind, variant_i32_pair_Register_ValueKind};
-use crate::src::base::bits::IsPowerOfTwo_i32;
-use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
+use crate::lib::utility::pair;
+use crate::lib::variant::{CopyAssignmentRegister, VariantRegister, get_if_4, get_register};
+use crate::src::base::bits::is_power_of_two_i32;
+use crate::src::base::logging::{unimplemented, unreachable};
 use crate::src::base::macros::make_uint64;
-use crate::src::base::small_vector::base_SmallVector_fb147;
+use crate::src::base::small_vector::SmallVector;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::assembler::{
-    AssemblerBase, AssemblerOptions, CpuFeatureScope, ExternalAssemblerBuffer, builtin_call_jump_mode,
+    AssemblerBase, AssemblerOptions, BuiltinCallJumpMode, CpuFeatureScope, external_assembler_buffer,
 };
 use crate::src::codegen::atomic_memory_order::{AtomicMemoryOrder, atomic_memory_order};
-use crate::src::codegen::bailout_reason::abort_reason;
-use crate::src::codegen::cpu_features::{
-    AVX, AVX2, AVX_VNNI, AVX_VNNI_INT8, CpuFeatures, F16C, POPCNT, SSE4_1, SSE4_2, SSSE3,
-};
+use crate::src::codegen::bailout_reason::AbortReason;
+use crate::src::codegen::cpu_features::{CpuFeature, CpuFeatures};
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::WasmHandleStackOverflowDescriptor;
-use crate::src::codegen::label::Label;
-use crate::src::codegen::machine_type::{MachineType, machine_representation};
-use crate::src::codegen::macro_assembler::set_isolate_data_slots;
-use crate::src::codegen::register::AddArgumentPaddingSlots;
+use crate::src::codegen::label::{Label, LabelDistance};
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
+use crate::src::codegen::macro_assembler::SetIsolateDataSlots;
+use crate::src::codegen::register::add_argument_padding_slots;
 use crate::src::codegen::register_base::RegisterBase;
-use crate::src::codegen::reloc_info::RelocInfo;
-use crate::src::codegen::safepoint_table::{SafepointTableBuilder, SafepointTableBuilder_Safepoint};
+use crate::src::codegen::reloc_info::RelocInfoMode;
+use crate::src::codegen::safepoint_table::{SafepointTableBuilder, SafepointTableBuilderSafepoint};
 use crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::{
-    SharedMacroAssemblerBase, SharedMacroAssembler_MacroAssembler,
+    SharedMacroAssembler, SharedMacroAssemblerBase,
 };
 use crate::src::codegen::x64::assembler_x64::{
-    Assembler, Condition, Immediate, Immediate64, Operand, Operand_MemoryOperand, ScaleFactor, UseApxCmovcc,
-    UseApxSetzucc, UseAvx10_1, above, above_equal, below, below_equal, equal, kRoundDown, kRoundToNearest,
-    kRoundToZero, kRoundUp, negative, not_equal, not_zero, parity_even, parity_odd, times_1, times_4, zero,
+    Assembler, Condition, Immediate, Immediate64, MemoryOperand, Operand, RoundingMode, ScaleFactor, use_apx_cmovcc,
+    use_apx_setzucc, use_avx10_1,
 };
-use crate::src::codegen::x64::macro_assembler_x64::{FieldMemOperand, MacroAssembler, stack_limit_kind};
+use crate::src::codegen::x64::macro_assembler_x64::{MacroAssembler, StackLimitKind, field_mem_operand};
 use crate::src::codegen::x64::register_x64::{
-    Register, XMMRegister, YMMRegister, kCArgRegs, kPtrComprCageBaseRegister, kScratchDoubleReg, kScratchRegister,
-    kScratchSimd256Reg, no_reg, r11, rax, rbp, rcx, rdi, rdx, rsp, xmm14,
+    C_ARG_REGS, NO_REG, PTR_COMPR_CAGE_BASE_REGISTER, R11, RAX, RBP, RCX, RDI, RDX, RSP, Register, SCRATCH_DOUBLE_REG,
+    SCRATCH_REGISTER, SCRATCH_SIMD256_REG, XMM14, XMMRegister, YMMRegister,
 };
 use crate::src::common::globals::{
-    call_jump_mode, kInt32Size, kSimd128Size, kSystemPointerSize, save_fp_regs_mode, stub_call_mode,
+    CallJumpMode, INT32_SIZE, SIMD128_SIZE, SYSTEM_POINTER_SIZE, SaveFPRegsMode, StubCallMode,
 };
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::compiler::backend::simd_shuffle::SimdShuffle;
 use crate::src::compiler::linkage::CallDescriptor;
-use crate::src::compiler::write_barrier_kind::{WriteBarrierKind, kFullWriteBarrier, kNoWriteBarrier};
-use crate::src::copies::base::bits::WhichPowerOfTwo_i32;
-use crate::src::copies::base::macros::RoundUp_i32;
+use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
+use crate::src::copies::base::bits::which_power_of_two_i32;
+use crate::src::copies::base::macros::round_up_x_i32;
 use crate::src::execution::frame_constants::CommonFrameConstants;
-use crate::src::flags::flags::{FlagValues, v8_flags};
+use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::objects::smi::Smi;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
-use crate::src::utils::utils::{is_int32, is_uint31_usize, is_uint32_isize};
+use crate::src::utils::utils::{is_int32, is_uint31, is_uint32_isize};
 use crate::src::wasm::baseline::liftoff_assembler::{
-    FreezeCacheState, LiftoffAssembler, LiftoffAssembler_CacheState, LiftoffAssembler_Endianness,
-    LiftoffAssembler_SmiCheckMode, LiftoffStackSlots, LiftoffStackSlots_Slot,
+    CacheState, FreezeCacheState, LiftoffAssembler, LiftoffStackSlots, LiftoffStackSlotsSlot, SmiCheckMode,
 };
-use crate::src::wasm::baseline::liftoff_assembler_defs::kLiftoffFrameSetupFunctionReg;
-use crate::src::wasm::baseline::liftoff_bailout_reasons::kMissingCPUFeature;
+use crate::src::wasm::baseline::liftoff_assembler_defs::LIFTOFF_FRAME_SETUP_FUNCTION_REG;
+use crate::src::wasm::baseline::liftoff_bailout_reasons::LiftoffBailoutReason;
 use crate::src::wasm::baseline::liftoff_register::{
-    LiftoffRegList, LiftoffRegister, RegClass, RegPairHalf, kFpCacheRegList, kFpReg, kGpCacheRegList, kGpReg,
+    FP_CACHE_REG_LIST, GP_CACHE_REG_LIST, LiftoffRegList, LiftoffRegister, RegClass, RegPairHalf,
 };
-use crate::src::wasm::baseline::liftoff_varstate::LiftoffVarState;
+use crate::src::wasm::baseline::liftoff_varstate::{LiftoffVarState, LiftoffVarStateLocation};
 use crate::src::wasm::baseline::parallel_move::ParallelMove;
-use crate::src::wasm::function_body_decoder::{LoadTransformationKind, load_transformation_kind};
+use crate::src::wasm::function_body_decoder::LoadTransformationKind;
 use crate::src::wasm::value_type::{
-    LoadType, StoreType, ValueKind, is_reference, kF32, kF64, kI16, kI32, kI64, kRef, kRefNull, kS128, kVoid,
-    value_kind_full_size, value_kind_size,
+    LoadType, LoadTypeValue, StoreType, StoreTypeValue, ValueKind, is_reference, value_kind_full_size, value_kind_size,
 };
-use crate::src::wasm::wasm_constants::kOSRTargetOffset;
-use crate::src::wasm::wasm_linkage::{kFpParamRegisters, kGpParamRegisters};
+use crate::src::wasm::wasm_constants::OSR_TARGET_OFFSET;
+use crate::src::wasm::wasm_linkage::{FP_PARAM_REGISTERS, GP_PARAM_REGISTERS};
 use crate::src::wasm::wasm_objects::WasmTrustedInstanceData;
 use crate::src::wasm::wasm_opcodes::{
-    WasmOpcode, kExprF32ConvertF64, kExprF32ReinterpretI32, kExprF32SConvertI32, kExprF32SConvertI64,
-    kExprF32UConvertI32, kExprF32UConvertI64, kExprF64ConvertF32, kExprF64ReinterpretI64, kExprF64SConvertI32,
-    kExprF64SConvertI64, kExprF64UConvertI32, kExprF64UConvertI64, kExprI32ConvertI64, kExprI32ReinterpretF32,
-    kExprI32SConvertF32, kExprI32SConvertF64, kExprI32SConvertSatF32, kExprI32SConvertSatF64, kExprI32UConvertF32,
-    kExprI32UConvertF64, kExprI32UConvertSatF32, kExprI32UConvertSatF64, kExprI64ReinterpretF64, kExprI64SConvertF32,
-    kExprI64SConvertF64, kExprI64SConvertI32, kExprI64SConvertSatF32, kExprI64SConvertSatF64, kExprI64UConvertF32,
-    kExprI64UConvertF64, kExprI64UConvertI32, kExprI64UConvertSatF32, kExprI64UConvertSatF64,
+    EXPR_F32_CONVERT_F64, EXPR_F32_REINTERPRET_I32, EXPR_F32_S_CONVERT_I32, EXPR_F32_S_CONVERT_I64,
+    EXPR_F32_U_CONVERT_I32, EXPR_F32_U_CONVERT_I64, EXPR_F64_CONVERT_F32, EXPR_F64_REINTERPRET_I64,
+    EXPR_F64_S_CONVERT_I32, EXPR_F64_S_CONVERT_I64, EXPR_F64_U_CONVERT_I32, EXPR_F64_U_CONVERT_I64,
+    EXPR_I32_CONVERT_I64, EXPR_I32_REINTERPRET_F32, EXPR_I32_S_CONVERT_F32, EXPR_I32_S_CONVERT_F64,
+    EXPR_I32_S_CONVERT_SAT_F32, EXPR_I32_S_CONVERT_SAT_F64, EXPR_I32_U_CONVERT_F32, EXPR_I32_U_CONVERT_F64,
+    EXPR_I32_U_CONVERT_SAT_F32, EXPR_I32_U_CONVERT_SAT_F64, EXPR_I64_REINTERPRET_F64, EXPR_I64_S_CONVERT_F32,
+    EXPR_I64_S_CONVERT_F64, EXPR_I64_S_CONVERT_I32, EXPR_I64_S_CONVERT_SAT_F32, EXPR_I64_S_CONVERT_SAT_F64,
+    EXPR_I64_U_CONVERT_F32, EXPR_I64_U_CONVERT_F64, EXPR_I64_U_CONVERT_I32, EXPR_I64_U_CONVERT_SAT_F32,
+    EXPR_I64_U_CONVERT_SAT_F64, WasmOpcode,
 };
 use crate::src::wasm::wasm_value::WasmValue;
 
-pub const kScratchRegister2: Register = r11;
+pub const SCRATCH_REGISTER2: Register = R11;
 
-pub const kScratchDoubleReg2: XMMRegister = xmm14;
+pub const SCRATCH_DOUBLE_REG2: XMMRegister = XMM14;
 
 #[inline]
-pub unsafe fn GetStackSlot(offset: i32) -> Operand {
-    rt::local!(v_1, Operand);
-    Operand::ctor_Register_i32(v_1, rbp, offset.wrapping_neg());
-    *v_1
+pub unsafe fn get_stack_slot(offset: i32) -> Operand {
+    rt::local!(v = Operand::construct(RBP, offset.wrapping_neg()));
+    *v
 }
 
-pub static kInstanceDataOperand: rt::Const<Operand> = rt::Const::new(Operand {
-    memory_: Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [69, 240, 0, 0, 0, 0], len: 2 },
+pub static INSTANCE_DATA_OPERAND: rt::Const<Operand> = rt::Const::new(Operand {
+    memory: MemoryOperand { is_label_operand: false, rex: 0, buf: [69, 240, 0, 0, 0, 0], len: 2 },
 });
 
-pub static kOSRTargetSlot: rt::Const<Operand> = rt::Const::new(Operand {
-    memory_: Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [69, 224, 0, 0, 0, 0], len: 2 },
+pub static OSR_TARGET_SLOT: rt::Const<Operand> = rt::Const::new(Operand {
+    memory: MemoryOperand { is_label_operand: false, rex: 0, buf: [69, 224, 0, 0, 0, 0], len: 2 },
 });
 
-/// Note: The returned Operand might contain {kScratchRegister2}; make sure not
+/// Note: The returned Operand might contain {SCRATCH_REGISTER2}; make sure not
 /// to clobber that until after the last use of the Operand.
 #[inline]
-pub unsafe fn GetMemOp(
+pub unsafe fn get_mem_op(
     assm: *mut LiftoffAssembler,
     addr: Register,
     offset_reg: Register,
     offset_imm: usize,
     scale_factor: ScaleFactor,
 ) -> Operand {
-    if is_uint31_usize(offset_imm) {
+    if is_uint31(offset_imm) {
         let offset_imm32 = offset_imm as i32;
-        return if offset_reg.base.op_eq(no_reg.base) {
-            rt::local!(v_1, Operand);
-            Operand::ctor_Register_i32(v_1, addr, offset_imm32);
-            *v_1
+        return if offset_reg.base.eq(NO_REG.base) {
+            rt::local!(v = Operand::construct(addr, offset_imm32));
+            *v
         } else {
-            rt::local!(v_2, Operand);
-            Operand::ctor_Register_Register_ScaleFactor_i32(v_2, addr, offset_reg, scale_factor, offset_imm32);
-            *v_2
+            rt::local!(v = Operand::construct_with_index(addr, offset_reg, scale_factor, offset_imm32));
+            *v
         };
     }
     // Offset immediate does not fit in 31 bits.
-    let scratch = kScratchRegister2;
-    MacroAssembler::Move_Register_isize(assm as *mut MacroAssembler, scratch, offset_imm as isize);
-    if offset_reg.base.op_ne(no_reg.base) {
-        Assembler::addq_Register_Register(assm as *mut Assembler, scratch, offset_reg);
+    let scratch = SCRATCH_REGISTER2;
+    MacroAssembler::move_(assm as *mut MacroAssembler, scratch, offset_imm as isize);
+    if offset_reg.base.ne(NO_REG.base) {
+        Assembler::addq::<Register, Register>(assm as *mut Assembler, scratch, offset_reg);
     }
     {
-        rt::local!(v_3, Operand);
-        Operand::ctor_Register_Register_ScaleFactor_i32(v_3, addr, scratch, scale_factor, 0);
-        *v_3
+        rt::local!(v = Operand::construct_with_index(addr, scratch, scale_factor, 0));
+        *v
     }
 }
 
 #[inline]
-pub unsafe fn LoadFromStack(assm: *mut LiftoffAssembler, dst: LiftoffRegister, src: Operand, kind: ValueKind) {
+pub unsafe fn load_from_stack(assm: *mut LiftoffAssembler, dst: LiftoffRegister, src: Operand, kind: ValueKind) {
     match kind {
-        kI16 => {
-            Assembler::movw_Register(assm as *mut Assembler, dst.gp(), src);
+        ValueKind::I16 => {
+            Assembler::movw(assm as *mut Assembler, dst.gp(), src);
         }
-        kI32 => {
-            Assembler::movl_Register_Operand(assm as *mut Assembler, dst.gp(), src);
+        ValueKind::I32 => {
+            Assembler::movl::<Register, Operand>(assm as *mut Assembler, dst.gp(), src);
         }
-        kI64 | kRefNull | kRef => {
+        ValueKind::I64 | ValueKind::RefNull | ValueKind::Ref => {
             // Stack slots are uncompressed even when heap pointers are compressed.
-            Assembler::movq_Register_Operand(assm as *mut Assembler, dst.gp(), src);
+            Assembler::movq::<Register, Operand>(assm as *mut Assembler, dst.gp(), src);
         }
-        kF32 => {
-            SharedMacroAssemblerBase::Movss_XMMRegister_Operand(assm as *mut SharedMacroAssemblerBase, dst.fp(), src);
+        ValueKind::F32 => {
+            SharedMacroAssemblerBase::movss::<XMMRegister, Operand>(
+                assm as *mut SharedMacroAssemblerBase,
+                dst.fp(),
+                src,
+            );
         }
-        kF64 => {
-            SharedMacroAssemblerBase::Movsd_XMMRegister_Operand(assm as *mut SharedMacroAssemblerBase, dst.fp(), src);
+        ValueKind::F64 => {
+            SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
+                assm as *mut SharedMacroAssemblerBase,
+                dst.fp(),
+                src,
+            );
         }
-        kS128 => {
-            SharedMacroAssemblerBase::Movdqu_XMMRegister_Operand(assm as *mut SharedMacroAssemblerBase, dst.fp(), src);
+        ValueKind::S128 => {
+            SharedMacroAssemblerBase::movdqu::<XMMRegister, Operand>(
+                assm as *mut SharedMacroAssemblerBase,
+                dst.fp(),
+                src,
+            );
         }
         _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
     }
 }
 
 #[inline]
-pub unsafe fn StoreToMemory_LiftoffRegister(
+pub unsafe fn store_to_memory_liftoff_register(
     assm: *mut LiftoffAssembler,
     dst: Operand,
     src: LiftoffRegister,
     kind: ValueKind,
 ) {
     match kind {
-        kI16 => {
-            Assembler::movw(assm as *mut Assembler, dst, src.gp());
+        ValueKind::I16 => {
+            Assembler::movw_operand(assm as *mut Assembler, dst, src.gp());
         }
-        kI32 => {
-            Assembler::movl_Operand_Register(assm as *mut Assembler, dst, src.gp());
+        ValueKind::I32 => {
+            Assembler::movl::<Operand, Register>(assm as *mut Assembler, dst, src.gp());
         }
-        kI64 | kRefNull | kRef => {
+        ValueKind::I64 | ValueKind::RefNull | ValueKind::Ref => {
             // Stack slots are uncompressed even when heap pointers are compressed.
-            Assembler::movq_Operand_Register(assm as *mut Assembler, dst, src.gp());
+            Assembler::movq::<Operand, Register>(assm as *mut Assembler, dst, src.gp());
         }
-        kF32 => {
-            SharedMacroAssemblerBase::Movss_Operand_XMMRegister(assm as *mut SharedMacroAssemblerBase, dst, src.fp());
+        ValueKind::F32 => {
+            SharedMacroAssemblerBase::movss::<Operand, XMMRegister>(
+                assm as *mut SharedMacroAssemblerBase,
+                dst,
+                src.fp(),
+            );
         }
-        kF64 => {
-            SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(assm as *mut SharedMacroAssemblerBase, dst, src.fp());
+        ValueKind::F64 => {
+            SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
+                assm as *mut SharedMacroAssemblerBase,
+                dst,
+                src.fp(),
+            );
         }
-        kS128 => {
-            SharedMacroAssemblerBase::Movdqu_Operand_XMMRegister(assm as *mut SharedMacroAssemblerBase, dst, src.fp());
+        ValueKind::S128 => {
+            SharedMacroAssemblerBase::movdqu::<Operand, XMMRegister>(
+                assm as *mut SharedMacroAssemblerBase,
+                dst,
+                src.fp(),
+            );
         }
         _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
     }
 }
 
 #[inline]
-pub unsafe fn StoreToMemory(assm: *mut LiftoffAssembler, dst: Operand, src: LiftoffVarState) {
+pub unsafe fn store_to_memory(assm: *mut LiftoffAssembler, dst: Operand, src: LiftoffVarState) {
     if src.is_reg() {
-        StoreToMemory_LiftoffRegister(assm, dst, src.reg(), src.kind());
+        store_to_memory_liftoff_register(assm, dst, src.reg(), src.kind());
     } else if src.is_const() {
-        if src.kind() == kI32 || src.kind() == kF32 {
-            Assembler::movl_Operand_Immediate(assm as *mut Assembler, dst, Immediate::new(src.i32_const()));
+        if matches!(src.kind(), ValueKind::I32) || matches!(src.kind(), ValueKind::F32) {
+            Assembler::movl::<Operand, Immediate>(assm as *mut Assembler, dst, Immediate::new(src.i32_const()));
         } else {
-            MacroAssembler::Move(assm as *mut MacroAssembler, dst, src.i32_const() as isize);
+            MacroAssembler::move_operand_isize(assm as *mut MacroAssembler, dst, src.i32_const() as isize);
         }
     } else if value_kind_size(src.kind()) == 4 {
-        Assembler::movl_Register_Operand(assm as *mut Assembler, kScratchRegister, GetStackSlot(src.offset()));
-        Assembler::movl_Operand_Register(assm as *mut Assembler, dst, kScratchRegister);
+        Assembler::movl::<Register, Operand>(assm as *mut Assembler, SCRATCH_REGISTER, get_stack_slot(src.offset()));
+        Assembler::movl::<Operand, Register>(assm as *mut Assembler, dst, SCRATCH_REGISTER);
     } else {
-        Assembler::movq_Register_Operand(assm as *mut Assembler, kScratchRegister, GetStackSlot(src.offset()));
-        Assembler::movq_Operand_Register(assm as *mut Assembler, dst, kScratchRegister);
+        Assembler::movq::<Register, Operand>(assm as *mut Assembler, SCRATCH_REGISTER, get_stack_slot(src.offset()));
+        Assembler::movq::<Operand, Register>(assm as *mut Assembler, dst, SCRATCH_REGISTER);
     }
 }
 
 #[inline]
 pub unsafe fn push(assm: *mut LiftoffAssembler, reg: LiftoffRegister, kind: ValueKind, padding: i32) {
     match kind {
-        kI32 | kI64 | kRef | kRefNull => {
-            MacroAssembler::AllocateStackSpace(assm as *mut MacroAssembler, padding);
-            Assembler::pushq_Register(assm as *mut Assembler, reg.gp());
+        ValueKind::I32 | ValueKind::I64 | ValueKind::Ref | ValueKind::RefNull => {
+            MacroAssembler::allocate_stack_space_i32(assm as *mut MacroAssembler, padding);
+            Assembler::pushq(assm as *mut Assembler, reg.gp());
         }
-        kF32 => {
-            MacroAssembler::AllocateStackSpace(assm as *mut MacroAssembler, kSystemPointerSize.wrapping_add(padding));
-            SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
-                assm as *mut SharedMacroAssemblerBase,
-                {
-                    rt::local!(v_1, Operand);
-                    Operand::ctor_Register_i32(v_1, rsp, 0);
-                    *v_1
-                },
-                reg.fp(),
-            );
-        }
-        kF64 => {
-            MacroAssembler::AllocateStackSpace(assm as *mut MacroAssembler, kSystemPointerSize.wrapping_add(padding));
-            SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
-                assm as *mut SharedMacroAssemblerBase,
-                {
-                    rt::local!(v_2, Operand);
-                    Operand::ctor_Register_i32(v_2, rsp, 0);
-                    *v_2
-                },
-                reg.fp(),
-            );
-        }
-        kS128 => {
-            MacroAssembler::AllocateStackSpace(
+        ValueKind::F32 => {
+            MacroAssembler::allocate_stack_space_i32(
                 assm as *mut MacroAssembler,
-                (kSystemPointerSize * 2).wrapping_add(padding),
+                SYSTEM_POINTER_SIZE.wrapping_add(padding),
             );
-            SharedMacroAssemblerBase::Movdqu_Operand_XMMRegister(
+            SharedMacroAssemblerBase::movss::<Operand, XMMRegister>(
                 assm as *mut SharedMacroAssemblerBase,
                 {
-                    rt::local!(v_3, Operand);
-                    Operand::ctor_Register_i32(v_3, rsp, 0);
-                    *v_3
+                    rt::local!(v = Operand::construct(RSP, 0));
+                    *v
+                },
+                reg.fp(),
+            );
+        }
+        ValueKind::F64 => {
+            MacroAssembler::allocate_stack_space_i32(
+                assm as *mut MacroAssembler,
+                SYSTEM_POINTER_SIZE.wrapping_add(padding),
+            );
+            SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
+                assm as *mut SharedMacroAssemblerBase,
+                {
+                    rt::local!(v = Operand::construct(RSP, 0));
+                    *v
+                },
+                reg.fp(),
+            );
+        }
+        ValueKind::S128 => {
+            MacroAssembler::allocate_stack_space_i32(
+                assm as *mut MacroAssembler,
+                (SYSTEM_POINTER_SIZE * 2).wrapping_add(padding),
+            );
+            SharedMacroAssemblerBase::movdqu::<Operand, XMMRegister>(
+                assm as *mut SharedMacroAssemblerBase,
+                {
+                    rt::local!(v = Operand::construct(RSP, 0));
+                    *v
                 },
                 reg.fp(),
             );
         }
         _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
     }
 }
 
 /// 7 bytes for "subq rsp, <imm32>"
-pub const kSubSpSize: i32 = 7;
+pub const SUB_SP_SIZE: i32 = 7;
 
 impl LiftoffAssembler {
     //
@@ -292,82 +311,76 @@ impl LiftoffAssembler {
 
     /// This function emits machine code to prepare the stack frame, before the
     /// size of the stack frame is known. It returns an offset in the machine code
-    /// which can later be patched (via {PatchPrepareStackFrame)} when the size of
+    /// which can later be patched (via {patch_prepare_stack_frame)} when the size of
     /// the frame is known.
     #[inline]
-    pub unsafe fn PrepareStackFrame(this: *mut Self) -> i32 {
+    pub unsafe fn prepare_stack_frame(this: *mut Self) -> i32 {
         let offset = AssemblerBase::pc_offset(this as *const AssemblerBase);
         // Next we reserve the memory for the whole stack frame. We do not know yet
         // how big the stack frame will be so we just emit a placeholder instruction.
-        // PatchPrepareStackFrame will patch this in order to increase the stack
+        // patch_prepare_stack_frame will patch this in order to increase the stack
         // appropriately.
         Assembler::sub_sp_32(this as *mut Assembler, 0);
         offset
     }
 
     #[inline]
-    pub unsafe fn CallFrameSetupStub(this: *mut Self, declared_function_index: i32) {
+    pub unsafe fn call_frame_setup_stub(this: *mut Self, declared_function_index: i32) {
         // The standard library used by gcc tryjobs does not consider `std::find` to be
         // `constexpr`, so wrap it in a `#ifdef __clang__` block.
 
-        Self::LoadConstant(this, LiftoffRegister::new_Register(kLiftoffFrameSetupFunctionReg), {
-            rt::local!(v_1, WasmValue);
-            WasmValue::ctor_i32(v_1, declared_function_index);
-            *v_1
+        Self::load_constant(this, LiftoffRegister::new(LIFTOFF_FRAME_SETUP_FUNCTION_REG), {
+            rt::local!(v = WasmValue::construct_from_i32(declared_function_index));
+            *v
         });
-        Self::CallBuiltin(this, builtin::WasmLiftoffFrameSetup);
+        Self::call_builtin(this, builtin::WasmLiftoffFrameSetup);
     }
 
     #[inline]
-    pub unsafe fn PrepareTailCall(this: *mut Self, num_callee_stack_params: i32, stack_param_delta: i32) {
+    pub unsafe fn prepare_tail_call(this: *mut Self, num_callee_stack_params: i32, stack_param_delta: i32) {
         // Push the return address and frame pointer to complete the stack frame.
-        Assembler::pushq(this as *mut Assembler, {
-            rt::local!(v_1, Operand);
-            Operand::ctor_Register_i32(v_1, rbp, 8);
-            *v_1
+        Assembler::pushq_operand(this as *mut Assembler, {
+            rt::local!(v = Operand::construct(RBP, 8));
+            *v
         });
-        Assembler::pushq(this as *mut Assembler, {
-            rt::local!(v_2, Operand);
-            Operand::ctor_Register_i32(v_2, rbp, 0);
-            *v_2
+        Assembler::pushq_operand(this as *mut Assembler, {
+            rt::local!(v = Operand::construct(RBP, 0));
+            *v
         });
         // Shift the whole frame upwards.
         let slot_count = num_callee_stack_params.wrapping_add(2);
         let mut i = slot_count.wrapping_sub(1);
         while i >= 0 {
-            Assembler::movq_Register_Operand(this as *mut Assembler, kScratchRegister, {
-                rt::local!(v_3, Operand);
-                Operand::ctor_Register_i32(v_3, rsp, i.wrapping_mul(8));
-                *v_3
+            Assembler::movq::<Register, Operand>(this as *mut Assembler, SCRATCH_REGISTER, {
+                rt::local!(v = Operand::construct(RSP, i.wrapping_mul(8)));
+                *v
             });
-            Assembler::movq_Operand_Register(
+            Assembler::movq::<Operand, Register>(
                 this as *mut Assembler,
                 {
-                    rt::local!(v_4, Operand);
-                    Operand::ctor_Register_i32(v_4, rbp, i.wrapping_sub(stack_param_delta).wrapping_mul(8));
-                    *v_4
+                    rt::local!(v = Operand::construct(RBP, i.wrapping_sub(stack_param_delta).wrapping_mul(8)));
+                    *v
                 },
-                kScratchRegister,
+                SCRATCH_REGISTER,
             );
             i -= 1;
         }
         // Set the new stack and frame pointer.
-        Assembler::leaq_Register_Operand(this as *mut Assembler, rsp, {
-            rt::local!(v_5, Operand);
-            Operand::ctor_Register_i32(v_5, rbp, stack_param_delta.wrapping_neg().wrapping_mul(8));
-            *v_5
+        Assembler::leaq(this as *mut Assembler, RSP, {
+            rt::local!(v = Operand::construct(RBP, stack_param_delta.wrapping_neg().wrapping_mul(8)));
+            *v
         });
-        Assembler::popq_Register(this as *mut Assembler, rbp);
+        Assembler::popq(this as *mut Assembler, RBP);
     }
 
     #[inline]
-    pub unsafe fn AlignFrameSize(this: *mut Self) {
-        let alignment = kSystemPointerSize;
-        (*this).max_used_spill_offset_ = RoundUp_i32((*this).max_used_spill_offset_, alignment as isize);
+    pub unsafe fn align_frame_size(this: *mut Self) {
+        let alignment = SYSTEM_POINTER_SIZE;
+        (*this).max_used_spill_offset = round_up_x_i32((*this).max_used_spill_offset, alignment as isize);
     }
 
     #[inline]
-    pub unsafe fn PatchPrepareStackFrame(
+    pub unsafe fn patch_prepare_stack_frame(
         this: *mut Self,
         offset: i32,
         safepoint_table_builder: *mut SafepointTableBuilder,
@@ -378,41 +391,40 @@ impl LiftoffAssembler {
         // The frame_size includes the frame marker and the instance slot. Both are
         // pushed as part of frame construction, so we don't need to allocate memory
         // for them anymore.
-        let mut frame_size = Self::GetTotalFrameSize(this).wrapping_sub(2 * kSystemPointerSize);
+        let mut frame_size = Self::get_total_frame_size(this).wrapping_sub(2 * SYSTEM_POINTER_SIZE);
         if feedback_vector_slot {
             // WasmLiftoffFrameSetup also pushes the feedback vector, and (with 16-byte
             // alignment) a zero into the OSR target slot so that sp stays aligned.
-            const { assert!(kOSRTargetOffset == 4 * kSystemPointerSize) };
-            frame_size = frame_size.wrapping_sub(kSystemPointerSize);
+            const { assert!(OSR_TARGET_OFFSET == 4 * SYSTEM_POINTER_SIZE) };
+            frame_size = frame_size.wrapping_sub(SYSTEM_POINTER_SIZE);
         }
         // We can't run out of space when patching, just pass anything big enough to
         // not cause the assembler to try to grow the buffer.
-        let kAvailableSpace: i32 = 64;
-        rt::local!(patching_assembler, Assembler);
-        Assembler::ctor(
-            patching_assembler,
-            &AssemblerOptions {
-                record_reloc_info_for_serialization: true,
-                enable_root_relative_access: false,
-                enable_simulator_code: false,
-                isolate_independent_code: false,
-                builtin_call_jump_mode: builtin_call_jump_mode::kAbsolute,
-                use_pc_relative_calls_and_jumps_for_mksnapshot: false,
-                generating_embedded_builtin: false,
-                code_range_base: 0,
-                collect_win64_unwind_info: false,
-                emit_code_comments: FlagValues::code_comments.to_bool(),
-                is_wasm: false,
-            },
-            ExternalAssemblerBuffer(
-                (*this).base.base.buffer_start_.offset(offset as isize) as *mut rt::c_void,
-                kAvailableSpace,
-            ),
+        let available_space: i32 = 64;
+        rt::object!(
+            patching_assembler = Assembler::construct(
+                &AssemblerOptions {
+                    record_reloc_info_for_serialization: true,
+                    enable_root_relative_access: false,
+                    enable_simulator_code: false,
+                    isolate_independent_code: false,
+                    builtin_call_jump_mode: BuiltinCallJumpMode::Absolute,
+                    use_pc_relative_calls_and_jumps_for_mksnapshot: false,
+                    generating_embedded_builtin: false,
+                    code_range_base: 0,
+                    collect_win64_unwind_info: false,
+                    emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
+                    is_wasm: false
+                },
+                external_assembler_buffer(
+                    (*this).base.base.buffer_start.offset(offset as isize) as *mut rt::c_void,
+                    available_space
+                )
+            )
         );
-        let _patching_assembler = rt::guard(patching_assembler);
         let max_stack_space =
-            frame_size.wrapping_add((*this).max_pushed_argument_slots_.wrapping_mul(kSystemPointerSize));
-        // The threshold here must match the DCHECK in {Isolate::StackOverflow}:
+            frame_size.wrapping_add((*this).max_pushed_argument_slots.wrapping_mul(SYSTEM_POINTER_SIZE));
+        // The threshold here must match the DCHECK in {Isolate::stack_overflow}:
         // we could use up this limit once for parameters in a caller, once for the
         // fixed frame size in its callee, plus we must leave some space for the
         // runtime call that leads to the DCHECK.
@@ -431,7 +443,7 @@ impl LiftoffAssembler {
         //
         // The OOL code can simply be generated here with the normal assembler,
         // because all other code generation, including OOL code, has already finished
-        // when {PatchPrepareStackFrame} is called. The function prologue then jumps
+        // when {patch_prepare_stack_frame} is called. The function prologue then jumps
         // to the current {pc_offset()} to execute the OOL code for allocating the
         // large frame.
 
@@ -441,102 +453,105 @@ impl LiftoffAssembler {
             patching_assembler,
             AssemblerBase::pc_offset(this as *const AssemblerBase).wrapping_sub(offset),
         );
-        Assembler::Nop(
+        Assembler::nop_with_n(
             patching_assembler,
-            kSubSpSize.wrapping_sub(AssemblerBase::pc_offset(patching_assembler as *const AssemblerBase)),
+            SUB_SP_SIZE.wrapping_sub(AssemblerBase::pc_offset(patching_assembler as *const AssemblerBase)),
         );
         // If the frame is bigger than the stack, we throw the stack overflow
         // exception unconditionally. Thereby we can avoid the integer overflow
         // check in the condition code.
-        AssemblerBase::RecordComment(
+        AssemblerBase::record_comment(
             this as *mut AssemblerBase,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"OOL: stack check for large frame".as_ptr(),
-                __size_: 32,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"OOL: stack check for large frame".as_ptr(),
+                __size: 32,
                 _of: std::marker::PhantomData,
             },
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_21e07.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_192_VALUE.p() }),
         );
         let mut continuation = Label::new();
-        if max_stack_space < (*v8_flags.p()).stack_size.to_i32().wrapping_mul(1024) {
-            Assembler::movq_Register_Operand(
+        if max_stack_space < (*V8_FLAGS.p()).stack_size.to_i32().wrapping_mul(1024) {
+            Assembler::movq::<Register, Operand>(
                 this as *mut Assembler,
-                kScratchRegister,
-                MacroAssembler::StackLimitAsOperand(this as *mut MacroAssembler, stack_limit_kind::kRealStackLimit),
+                SCRATCH_REGISTER,
+                MacroAssembler::stack_limit_as_operand(this as *mut MacroAssembler, StackLimitKind::RealStackLimit),
             );
-            Assembler::addq_Register_Immediate(
+            Assembler::addq::<Register, Immediate>(
                 this as *mut Assembler,
-                kScratchRegister,
+                SCRATCH_REGISTER,
                 Immediate::new(max_stack_space),
             );
-            Assembler::cmpq_Register_Register(this as *mut Assembler, rsp, kScratchRegister);
-            Assembler::j_Label_ptr(this as *mut Assembler, above_equal, &raw mut continuation, Label::kNear);
+            Assembler::cmpq::<Register, Register>(this as *mut Assembler, RSP, SCRATCH_REGISTER);
+            Assembler::j(this as *mut Assembler, Condition::above_equal, &raw mut continuation, LabelDistance::Near);
         }
-        if (*v8_flags.p()).wasm_growable_stacks.to_bool() {
+        if (*V8_FLAGS.p()).wasm_growable_stacks.to_bool() {
             let mut regs_to_save = LiftoffRegList::new();
-            LiftoffRegList::set(&raw mut regs_to_save, WasmHandleStackOverflowDescriptor::GapRegister());
-            LiftoffRegList::set(&raw mut regs_to_save, WasmHandleStackOverflowDescriptor::FrameBaseRegister());
-            LiftoffRegList::set(&raw mut regs_to_save, WasmHandleStackOverflowDescriptor::ParameterSlotsSizeRegister());
-            for reg in rt::values_in(kGpParamRegisters.p()) {
+            LiftoffRegList::set(&raw mut regs_to_save, WasmHandleStackOverflowDescriptor::gap_register());
+            LiftoffRegList::set(&raw mut regs_to_save, WasmHandleStackOverflowDescriptor::frame_base_register());
+            LiftoffRegList::set(
+                &raw mut regs_to_save,
+                WasmHandleStackOverflowDescriptor::parameter_slots_size_register(),
+            );
+            for reg in rt::values_in(GP_PARAM_REGISTERS.p()) {
                 LiftoffRegList::set(&raw mut regs_to_save, reg);
             }
-            for reg in rt::values_in(kFpParamRegisters.p()) {
-                LiftoffRegList::set_XMMRegister(&raw mut regs_to_save, reg);
+            for reg in rt::values_in(FP_PARAM_REGISTERS.p()) {
+                LiftoffRegList::set_xmm_register(&raw mut regs_to_save, reg);
             }
-            Self::PushRegisters(this, regs_to_save);
-            Assembler::movq_Register_Immediate(
+            Self::push_registers(this, regs_to_save);
+            Assembler::movq::<Register, Immediate>(
                 this as *mut Assembler,
-                WasmHandleStackOverflowDescriptor::GapRegister(),
+                WasmHandleStackOverflowDescriptor::gap_register(),
                 Immediate::new(max_stack_space),
             );
-            Assembler::movq_Register_Register(
+            Assembler::movq::<Register, Register>(
                 this as *mut Assembler,
-                WasmHandleStackOverflowDescriptor::FrameBaseRegister(),
-                rbp,
+                WasmHandleStackOverflowDescriptor::frame_base_register(),
+                RBP,
             );
-            Assembler::addq_Register_Immediate(
+            Assembler::addq::<Register, Immediate>(
                 this as *mut Assembler,
-                WasmHandleStackOverflowDescriptor::FrameBaseRegister(),
+                WasmHandleStackOverflowDescriptor::frame_base_register(),
                 Immediate::new(
                     (stack_param_slots as i32)
                         .wrapping_add(stack_return_slots as i32)
-                        .wrapping_mul(kSystemPointerSize)
-                        .wrapping_add(CommonFrameConstants::kFixedFrameSizeAboveFp),
+                        .wrapping_mul(SYSTEM_POINTER_SIZE)
+                        .wrapping_add(CommonFrameConstants::FIXED_FRAME_SIZE_ABOVE_FP),
                 ),
             );
-            Assembler::movq_Register_Immediate(
+            Assembler::movq::<Register, Immediate>(
                 this as *mut Assembler,
-                WasmHandleStackOverflowDescriptor::ParameterSlotsSizeRegister(),
-                Immediate::new((stack_param_slots as i32).wrapping_mul(kSystemPointerSize)),
+                WasmHandleStackOverflowDescriptor::parameter_slots_size_register(),
+                Immediate::new((stack_param_slots as i32).wrapping_mul(SYSTEM_POINTER_SIZE)),
             );
-            Self::CallBuiltin(this, builtin::WasmHandleStackOverflow);
+            Self::call_builtin(this, builtin::WasmHandleStackOverflow);
             {
-                rt::temp!(t_1, SafepointTableBuilder_Safepoint);
-                SafepointTableBuilder::DefineSafepoint(t_1.p(), safepoint_table_builder, this as *mut Assembler, 0);
-                t_1.live();
+                rt::temp!(t, SafepointTableBuilderSafepoint);
+                SafepointTableBuilder::define_safepoint(t.p(), safepoint_table_builder, this as *mut Assembler, 0);
+                t.live();
             }
-            Self::PopRegisters(this, regs_to_save);
+            Self::pop_registers(this, regs_to_save);
         } else {
             Assembler::near_call(
                 this as *mut Assembler,
                 builtin::WasmStackOverflow as isize,
-                RelocInfo::WASM_STUB_CALL,
+                RelocInfoMode::WASM_STUB_CALL,
             );
             // The call will not return; just define an empty safepoint.
             {
-                rt::temp!(t_2, SafepointTableBuilder_Safepoint);
-                SafepointTableBuilder::DefineSafepoint(t_2.p(), safepoint_table_builder, this as *mut Assembler, 0);
-                t_2.live();
+                rt::temp!(t, SafepointTableBuilderSafepoint);
+                SafepointTableBuilder::define_safepoint(t.p(), safepoint_table_builder, this as *mut Assembler, 0);
+                t.live();
             }
         }
         Assembler::bind(this as *mut Assembler, &raw mut continuation);
         // Now allocate the stack space. Note that this might do more than just
-        // decrementing the SP; consult {MacroAssembler::AllocateStackSpace}.
-        MacroAssembler::AllocateStackSpace(this as *mut MacroAssembler, frame_size);
+        // decrementing the SP; consult {MacroAssembler::allocate_stack_space}.
+        MacroAssembler::allocate_stack_space_i32(this as *mut MacroAssembler, frame_size);
         // Jump back to the start of the function, from {pc_offset()} to
         // right after the reserved space for the {__ sub(sp, sp, framesize)} (which
         // is a branch now).
-        let func_start_offset = offset.wrapping_add(kSubSpSize);
+        let func_start_offset = offset.wrapping_add(SUB_SP_SIZE);
         Assembler::jmp_rel(
             this as *mut Assembler,
             func_start_offset.wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase)),
@@ -544,149 +559,143 @@ impl LiftoffAssembler {
     }
 
     #[inline]
-    pub unsafe fn StaticStackFrameSize() -> i32 { kOSRTargetOffset }
+    pub unsafe fn static_stack_frame_size() -> i32 { OSR_TARGET_OFFSET }
 
     #[inline]
-    pub unsafe fn SlotSizeForType(kind: ValueKind) -> i32 { value_kind_full_size(kind) }
+    pub unsafe fn slot_size_for_type(kind: ValueKind) -> i32 { value_kind_full_size(kind) }
 
     #[inline]
-    pub unsafe fn NeedsAlignment(kind: ValueKind) -> bool { is_reference(kind) }
+    pub unsafe fn needs_alignment(kind: ValueKind) -> bool { is_reference(kind) }
 
     #[inline]
-    pub unsafe fn CheckTierUp(
+    pub unsafe fn check_tier_up(
         this: *mut Self,
         declared_func_index: i32,
         budget_used: i32,
         ool_label: *mut Label,
         frozen: FreezeCacheState,
     ) {
-        let mut instance_data = (*this).cache_state_.cached_instance_data;
-        if instance_data.base.op_eq(no_reg.base) {
-            instance_data = kScratchRegister;
-            Self::LoadInstanceDataFromFrame(this, instance_data);
+        let mut instance_data = (*this).cache_state.cached_instance_data;
+        if instance_data.base.eq(NO_REG.base) {
+            instance_data = SCRATCH_REGISTER;
+            Self::load_instance_data_from_frame(this, instance_data);
         }
-        let budget_array = kScratchRegister; // Overwriting {instance_data}.
-        Assembler::movq_Register_Operand(
+        let budget_array = SCRATCH_REGISTER; // Overwriting {instance_data}.
+        Assembler::movq::<Register, Operand>(
             this as *mut Assembler,
             budget_array,
-            FieldMemOperand(instance_data, WasmTrustedInstanceData::kTieringBudgetArrayOffset as i32),
+            field_mem_operand(instance_data, WasmTrustedInstanceData::TIERING_BUDGET_ARRAY_OFFSET as i32),
         );
-        let offset = kInt32Size.wrapping_mul(declared_func_index);
-        Assembler::subl_Operand_Immediate(
+        let offset = INT32_SIZE.wrapping_mul(declared_func_index);
+        Assembler::subl::<Operand, Immediate>(
             this as *mut Assembler,
             {
-                rt::local!(v_1, Operand);
-                Operand::ctor_Register_i32(v_1, budget_array, offset);
-                *v_1
+                rt::local!(v = Operand::construct(budget_array, offset));
+                *v
             },
             Immediate::new(budget_used),
         );
-        Assembler::j_Label_ptr(this as *mut Assembler, negative, ool_label, Label::kFar);
+        Assembler::j(this as *mut Assembler, Condition::negative, ool_label, LabelDistance::Far);
     }
 
     #[inline]
-    pub unsafe fn LoadConstant(this: *mut Self, reg: LiftoffRegister, value: WasmValue) {
+    pub unsafe fn load_constant(this: *mut Self, reg: LiftoffRegister, value: WasmValue) {
         match WasmValue::type_(&raw const value).base.kind() {
-            kI32 => {
+            ValueKind::I32 => {
                 if WasmValue::to_i32(&raw const value) == 0 {
-                    Assembler::xorl_Register_Register(this as *mut Assembler, reg.gp(), reg.gp());
+                    Assembler::xorl_register::<Register>(this as *mut Assembler, reg.gp(), reg.gp());
                 } else {
-                    Assembler::movl_Register_Immediate(
+                    Assembler::movl::<Register, Immediate>(
                         this as *mut Assembler,
                         reg.gp(),
                         Immediate::new(WasmValue::to_i32(&raw const value)),
                     );
                 }
             }
-            kI64 => {
-                MacroAssembler::Move_Register_isize(
-                    this as *mut MacroAssembler,
-                    reg.gp(),
-                    WasmValue::to_i64(&raw const value),
-                );
+            ValueKind::I64 => {
+                MacroAssembler::move_(this as *mut MacroAssembler, reg.gp(), WasmValue::to_i64(&raw const value));
             }
-            kF32 => {
-                MacroAssembler::Move_XMMRegister_u32(
+            ValueKind::F32 => {
+                MacroAssembler::move_xmm_register_u32(
                     this as *mut MacroAssembler,
                     reg.fp(),
                     WasmValue::to_f32_boxed(&raw const value).get_bits(),
                 );
             }
-            kF64 => {
-                MacroAssembler::Move_XMMRegister_usize(
+            ValueKind::F64 => {
+                MacroAssembler::move_xmm_register_usize(
                     this as *mut MacroAssembler,
                     reg.fp(),
                     WasmValue::to_f64_boxed(&raw const value).get_bits(),
                 );
             }
             _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
         }
     }
 
     #[inline]
-    pub unsafe fn PrepareDebugTrap(this: *mut Self, message: MessageTemplate) {
-        MacroAssembler::Push_Tagged_Smi(this as *mut MacroAssembler, Smi::FromInt(message));
+    pub unsafe fn prepare_debug_trap(this: *mut Self, message: MessageTemplate) {
+        MacroAssembler::push_smi(this as *mut MacroAssembler, Smi::from_int(message as i32));
     }
 
     #[inline]
-    pub unsafe fn LoadInstanceDataFromFrame(this: *mut Self, dst: Register) {
-        Assembler::movq_Register_Operand(this as *mut Assembler, dst, *kInstanceDataOperand.p());
+    pub unsafe fn load_instance_data_from_frame(this: *mut Self, dst: Register) {
+        Assembler::movq::<Register, Operand>(this as *mut Assembler, dst, *INSTANCE_DATA_OPERAND.p());
     }
 
     #[inline]
-    pub unsafe fn LoadTrustedPointer(
+    pub unsafe fn load_trusted_pointer(
         this: *mut Self,
         dst: Register,
         src_addr: Register,
         offset: i32,
         tag: TrustedPointerTag,
     ) {
-        MacroAssembler::LoadTrustedPointerField(
+        MacroAssembler::load_trusted_pointer_field(
             this as *mut MacroAssembler,
             dst,
             {
-                rt::local!(v_1, Operand);
-                Operand::ctor_Register_i32(v_1, src_addr, offset);
-                *v_1
+                rt::local!(v = Operand::construct(src_addr, offset));
+                *v
             },
             TagRange::new(tag),
-            kScratchRegister,
+            SCRATCH_REGISTER,
         );
     }
 
     #[inline]
-    pub unsafe fn LoadFromInstance(this: *mut Self, dst: Register, instance: Register, offset: i32, size: i32) {
-        let src = FieldMemOperand(instance, offset);
+    pub unsafe fn load_from_instance(this: *mut Self, dst: Register, instance: Register, offset: i32, size: i32) {
+        let src = field_mem_operand(instance, offset);
         match size {
             1 => {
-                Assembler::movzxbl_Register_Operand(this as *mut Assembler, dst, src);
+                Assembler::movzxbl::<Operand>(this as *mut Assembler, dst, src);
             }
             4 => {
-                Assembler::movl_Register_Operand(this as *mut Assembler, dst, src);
+                Assembler::movl::<Register, Operand>(this as *mut Assembler, dst, src);
             }
             8 => {
-                Assembler::movq_Register_Operand(this as *mut Assembler, dst, src);
+                Assembler::movq::<Register, Operand>(this as *mut Assembler, dst, src);
             }
             _ => {
-                FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
+                unimplemented!();
             }
         }
     }
 
     #[inline]
-    pub unsafe fn LoadTaggedPointerFromInstance(this: *mut Self, dst: Register, instance: Register, offset: i32) {
-        MacroAssembler::LoadTaggedField(this as *mut MacroAssembler, dst, FieldMemOperand(instance, offset));
+    pub unsafe fn load_tagged_pointer_from_instance(this: *mut Self, dst: Register, instance: Register, offset: i32) {
+        MacroAssembler::load_tagged_field(this as *mut MacroAssembler, dst, field_mem_operand(instance, offset));
     }
 
     #[inline]
-    pub unsafe fn ResetOSRTarget(this: *mut Self) {
-        Assembler::movq_Operand_Immediate(this as *mut Assembler, *kOSRTargetSlot.p(), Immediate::new(0));
+    pub unsafe fn reset_osr_target(this: *mut Self) {
+        Assembler::movq::<Operand, Immediate>(this as *mut Assembler, *OSR_TARGET_SLOT.p(), Immediate::new(0));
     }
 
     #[inline]
-    pub unsafe fn LoadTaggedPointer(
+    pub unsafe fn load_tagged_pointer(
         this: *mut Self,
         dst: Register,
         src_addr: Register,
@@ -695,17 +704,17 @@ impl LiftoffAssembler {
         trapping_load_pc: *mut u32,
         needs_shift: bool,
     ) {
-        offset_reg.base.op_ne(no_reg.base);
-        let scale_factor: ScaleFactor = if !needs_shift { times_1 } else { times_4 };
-        let src_op = GetMemOp(this, src_addr, offset_reg, offset_imm as u32 as usize, scale_factor);
+        offset_reg.base.ne(NO_REG.base);
+        let scale_factor: ScaleFactor = if !needs_shift { ScaleFactor::times_1 } else { ScaleFactor::times_4 };
+        let src_op = get_mem_op(this, src_addr, offset_reg, offset_imm as u32 as usize, scale_factor);
         if !trapping_load_pc.is_null() {
             *trapping_load_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
         }
-        MacroAssembler::LoadTaggedField(this as *mut MacroAssembler, dst, src_op);
+        MacroAssembler::load_tagged_field(this as *mut MacroAssembler, dst, src_op);
     }
 
     #[inline]
-    pub unsafe fn AtomicLoadTaggedPointer(
+    pub unsafe fn atomic_load_tagged_pointer(
         this: *mut Self,
         dst: Register,
         src_addr: Register,
@@ -715,69 +724,69 @@ impl LiftoffAssembler {
         trapping_load_pc: *mut u32,
         needs_shift: bool,
     ) {
-        Self::LoadTaggedPointer(this, dst, src_addr, offset_reg, offset_imm, trapping_load_pc, needs_shift);
+        Self::load_tagged_pointer(this, dst, src_addr, offset_reg, offset_imm, trapping_load_pc, needs_shift);
     }
 
     #[inline]
-    pub unsafe fn LoadProtectedPointer(this: *mut Self, dst: Register, src_addr: Register, field_offset: i32) {
-        MacroAssembler::LoadProtectedPointerField(
+    pub unsafe fn load_protected_pointer(this: *mut Self, dst: Register, src_addr: Register, field_offset: i32) {
+        MacroAssembler::load_protected_pointer_field(
             this as *mut MacroAssembler,
             dst,
-            FieldMemOperand(src_addr, field_offset),
+            field_mem_operand(src_addr, field_offset),
         );
     }
 
     #[inline]
-    pub unsafe fn LoadFullPointer(this: *mut Self, dst: Register, src_addr: Register, offset_imm: i32) {
-        let src_op = GetMemOp(this, src_addr, no_reg, offset_imm as u32 as usize, times_1);
-        Assembler::movq_Register_Operand(this as *mut Assembler, dst, src_op);
+    pub unsafe fn load_full_pointer(this: *mut Self, dst: Register, src_addr: Register, offset_imm: i32) {
+        let src_op = get_mem_op(this, src_addr, NO_REG, offset_imm as u32 as usize, ScaleFactor::times_1);
+        Assembler::movq::<Register, Operand>(this as *mut Assembler, dst, src_op);
     }
 
     #[inline]
-    pub unsafe fn EmitWriteBarrier(
+    pub unsafe fn emit_write_barrier(
         this: *mut Self,
         target_object: Register,
         store_location: Operand,
         stored_value: Register,
         pinned: LiftoffRegList,
     ) {
-        // None of the code below uses the {kScratchRegister} (in particular the
-        // {CallRecordWriteStubSaveRegisters} just emits a near call). Hence we can
+        // None of the code below uses the {SCRATCH_REGISTER} (in particular the
+        // {call_record_write_stub_save_registers} just emits a near call). Hence we can
         // use it as scratch register here.
         let mut exit = Label::new();
-        let distance = Label::kNear;
-        MacroAssembler::CheckPageFlag(
+        let distance = LabelDistance::Near;
+        MacroAssembler::check_page_flag(
             this as *mut MacroAssembler,
             target_object,
-            kScratchRegister,
-            MemoryChunk::kPointersFromHereAreInterestingMask.to_usize() as i32,
-            zero,
+            SCRATCH_REGISTER,
+            MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING_MASK.to_usize() as i32,
+            Condition::zero,
             &raw mut exit,
             distance,
         );
-        MacroAssembler::JumpIfSmi(this as *mut MacroAssembler, stored_value, &raw mut exit, distance);
-        MacroAssembler::CheckPageFlag(
+        MacroAssembler::jump_if_smi(this as *mut MacroAssembler, stored_value, &raw mut exit, distance);
+        MacroAssembler::check_page_flag(
             this as *mut MacroAssembler,
             stored_value,
-            kScratchRegister,
-            MemoryChunk::kPointersToHereAreInterestingMask.to_usize() as i32,
-            zero,
+            SCRATCH_REGISTER,
+            MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING_MASK.to_usize() as i32,
+            Condition::zero,
             &raw mut exit,
             distance,
         );
-        Assembler::leaq_Register_Operand(this as *mut Assembler, kScratchRegister, store_location);
-        MacroAssembler::CallRecordWriteStubSaveRegisters(
+        Assembler::leaq(this as *mut Assembler, SCRATCH_REGISTER, store_location);
+        MacroAssembler::call_record_write_stub_save_registers(
             this as *mut MacroAssembler,
             target_object,
-            kScratchRegister,
-            save_fp_regs_mode::kSave,
-            stub_call_mode::kCallWasmRuntimeStub,
+            SCRATCH_REGISTER,
+            SaveFPRegsMode::Save,
+            StubCallMode::CallWasmRuntimeStub,
         );
         Assembler::bind(this as *mut Assembler, &raw mut exit);
     }
 
     #[inline]
-    pub unsafe fn StoreTaggedPointer(
+    pub unsafe fn store_tagged_pointer(
         this: *mut Self,
         dst_addr: Register,
         offset_reg: Register,
@@ -787,30 +796,30 @@ impl LiftoffAssembler {
         trapping_store_pc: *mut u32,
         write_barrier: WriteBarrierKind,
     ) {
-        let dst_op = GetMemOp(this, dst_addr, offset_reg, offset_imm as u32 as usize, times_1);
+        let dst_op = get_mem_op(this, dst_addr, offset_reg, offset_imm as u32 as usize, ScaleFactor::times_1);
         if !trapping_store_pc.is_null() {
             *trapping_store_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
         }
-        MacroAssembler::StoreTaggedField(this as *mut MacroAssembler, dst_op, src);
-        if FlagValues::disable_write_barriers.to_bool() {
+        MacroAssembler::store_tagged_field_register(this as *mut MacroAssembler, dst_op, src);
+        if FlagValues::DISABLE_WRITE_BARRIERS.to_bool() {
             return;
         }
-        if write_barrier == kNoWriteBarrier {
-            if FlagValues::verify_write_barriers.to_bool() {
-                MacroAssembler::CallVerifySkippedWriteBarrierStubSaveRegisters(
+        if matches!(write_barrier, WriteBarrierKind::NoWriteBarrier) {
+            if FlagValues::VERIFY_WRITE_BARRIERS.to_bool() {
+                MacroAssembler::call_verify_skipped_write_barrier_stub_save_registers(
                     this as *mut MacroAssembler,
                     dst_addr,
                     src,
-                    save_fp_regs_mode::kSave,
+                    SaveFPRegsMode::Save,
                 );
             }
             return;
         }
-        Self::EmitWriteBarrier(this, dst_addr, dst_op, src, pinned);
+        Self::emit_write_barrier(this, dst_addr, dst_op, src, pinned);
     }
 
     #[inline]
-    pub unsafe fn AtomicStoreTaggedPointer(
+    pub unsafe fn atomic_store_tagged_pointer(
         this: *mut Self,
         dst_addr: Register,
         offset_reg: Register,
@@ -820,8 +829,8 @@ impl LiftoffAssembler {
         memory_order: AtomicMemoryOrder,
         trapping_store_pc: *mut u32,
     ) {
-        if memory_order != atomic_memory_order::kSeqCst {
-            Self::StoreTaggedPointer(
+        if memory_order != atomic_memory_order::SEQ_CST {
+            Self::store_tagged_pointer(
                 this,
                 dst_addr,
                 offset_reg,
@@ -829,24 +838,24 @@ impl LiftoffAssembler {
                 src,
                 pinned,
                 trapping_store_pc,
-                kFullWriteBarrier,
+                WriteBarrierKind::FullWriteBarrier,
             );
             return;
         }
-        let dst_op = GetMemOp(this, dst_addr, offset_reg, offset_imm as u32 as usize, times_1);
-        Assembler::movq_Register_Register(this as *mut Assembler, kScratchRegister, src);
+        let dst_op = get_mem_op(this, dst_addr, offset_reg, offset_imm as u32 as usize, ScaleFactor::times_1);
+        Assembler::movq::<Register, Register>(this as *mut Assembler, SCRATCH_REGISTER, src);
         if !trapping_store_pc.is_null() {
             *trapping_store_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
         }
-        Assembler::xchgl_Register_Operand(this as *mut Assembler, kScratchRegister, dst_op);
-        if FlagValues::disable_write_barriers.to_bool() {
+        Assembler::xchgl(this as *mut Assembler, SCRATCH_REGISTER, dst_op);
+        if FlagValues::DISABLE_WRITE_BARRIERS.to_bool() {
             return;
         }
-        Self::EmitWriteBarrier(this, dst_addr, dst_op, src, pinned);
+        Self::emit_write_barrier(this, dst_addr, dst_op, src, pinned);
     }
 
     #[inline]
-    pub unsafe fn AtomicLoad(
+    pub unsafe fn atomic_load(
         this: *mut Self,
         dst: LiftoffRegister,
         src_addr: Register,
@@ -857,14 +866,13 @@ impl LiftoffAssembler {
         p7: AtomicMemoryOrder,
         p8: LiftoffRegList,
         i64_offset: bool,
-        p10: LiftoffAssembler_Endianness,
     ) {
         // x64 loads are suitable for both acquire and seqcst loads.
-        Self::Load(this, dst, src_addr, offset_reg, offset_imm, type_, trapping_load_pc, true, i64_offset, false);
+        Self::load(this, dst, src_addr, offset_reg, offset_imm, type_, trapping_load_pc, true, i64_offset, false);
     }
 
     #[inline]
-    pub unsafe fn Load(
+    pub unsafe fn load(
         this: *mut Self,
         dst: LiftoffRegister,
         src_addr: Register,
@@ -876,80 +884,80 @@ impl LiftoffAssembler {
         i64_offset: bool,
         needs_shift: bool,
     ) {
-        if offset_reg.base.op_ne(no_reg.base) && !i64_offset {}
-        const { assert!(times_4 as i32 == 2) };
-        let scale_factor: ScaleFactor = if needs_shift { type_.size_log_2() as ScaleFactor } else { times_1 };
-        let src_op = GetMemOp(this, src_addr, offset_reg, offset_imm, scale_factor);
+        if offset_reg.base.ne(NO_REG.base) && !i64_offset {}
+        const { assert!(ScaleFactor::times_4 as i32 == 2) };
+        let scale_factor: ScaleFactor =
+            if needs_shift { ScaleFactor::scale_factor(type_.size_log_2() as i8) } else { ScaleFactor::times_1 };
+        let src_op = get_mem_op(this, src_addr, offset_reg, offset_imm, scale_factor);
         if !trapping_load_pc.is_null() {
             *trapping_load_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
         }
         match type_.value() {
-            LoadType::kI32Load8U | LoadType::kI64Load8U => {
-                Assembler::movzxbl_Register_Operand(this as *mut Assembler, dst.gp(), src_op);
+            LoadTypeValue::I32Load8U | LoadTypeValue::I64Load8U => {
+                Assembler::movzxbl::<Operand>(this as *mut Assembler, dst.gp(), src_op);
             }
-            LoadType::kI32Load8S => {
-                Assembler::movsxbl(this as *mut Assembler, dst.gp(), src_op);
+            LoadTypeValue::I32Load8S => {
+                Assembler::movsxbl_operand(this as *mut Assembler, dst.gp(), src_op);
             }
-            LoadType::kI64Load8S => {
+            LoadTypeValue::I64Load8S => {
                 Assembler::movsxbq(this as *mut Assembler, dst.gp(), src_op);
             }
-            LoadType::kI32Load16U | LoadType::kI64Load16U => {
-                Assembler::movzxwl_Register_Operand(this as *mut Assembler, dst.gp(), src_op);
+            LoadTypeValue::I32Load16U | LoadTypeValue::I64Load16U => {
+                Assembler::movzxwl(this as *mut Assembler, dst.gp(), src_op);
             }
-            LoadType::kI32Load16S => {
-                Assembler::movsxwl(this as *mut Assembler, dst.gp(), src_op);
+            LoadTypeValue::I32Load16S => {
+                Assembler::movsxwl_operand(this as *mut Assembler, dst.gp(), src_op);
             }
-            LoadType::kI64Load16S => {
+            LoadTypeValue::I64Load16S => {
                 Assembler::movsxwq(this as *mut Assembler, dst.gp(), src_op);
             }
-            LoadType::kI32Load | LoadType::kI64Load32U => {
-                Assembler::movl_Register_Operand(this as *mut Assembler, dst.gp(), src_op);
+            LoadTypeValue::I32Load | LoadTypeValue::I64Load32U => {
+                Assembler::movl::<Register, Operand>(this as *mut Assembler, dst.gp(), src_op);
             }
-            LoadType::kI64Load32S => {
-                Assembler::movsxlq(this as *mut Assembler, dst.gp(), src_op);
+            LoadTypeValue::I64Load32S => {
+                Assembler::movsxlq_operand(this as *mut Assembler, dst.gp(), src_op);
             }
-            LoadType::kI64Load => {
-                Assembler::movq_Register_Operand(this as *mut Assembler, dst.gp(), src_op);
+            LoadTypeValue::I64Load => {
+                Assembler::movq::<Register, Operand>(this as *mut Assembler, dst.gp(), src_op);
             }
-            LoadType::kF32Load => {
-                SharedMacroAssemblerBase::Movss_XMMRegister_Operand(
+            LoadTypeValue::F32Load => {
+                SharedMacroAssemblerBase::movss::<XMMRegister, Operand>(
                     this as *mut SharedMacroAssemblerBase,
                     dst.fp(),
                     src_op,
                 );
             }
-            LoadType::kF32LoadF16 => {
-                if CpuFeatures::IsSupported(AVX2) {
-                    Assembler::vpbroadcastw_XMMRegister_Operand(this as *mut Assembler, dst.fp(), src_op);
+            LoadTypeValue::F32LoadF16 => {
+                if CpuFeatures::is_supported(CpuFeature::AVX2) {
+                    Assembler::vpbroadcastw_xmm_register::<Operand>(this as *mut Assembler, dst.fp(), src_op);
                 } else {
-                    Assembler::vxorps_XMMRegister(this as *mut Assembler, dst.fp(), dst.fp(), dst.fp());
+                    Assembler::vxorps(this as *mut Assembler, dst.fp(), dst.fp(), dst.fp());
                     if !trapping_load_pc.is_null() {
                         *trapping_load_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
                     }
-                    Assembler::vpinsrw(this as *mut Assembler, dst.fp(), dst.fp(), src_op, 0);
+                    Assembler::vpinsrw_operand(this as *mut Assembler, dst.fp(), dst.fp(), src_op, 0);
                 }
                 Assembler::vcvtph2ps(this as *mut Assembler, dst.fp(), dst.fp());
             }
-            LoadType::kF64Load => {
-                SharedMacroAssemblerBase::Movsd_XMMRegister_Operand(
+            LoadTypeValue::F64Load => {
+                SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
                     this as *mut SharedMacroAssemblerBase,
                     dst.fp(),
                     src_op,
                 );
             }
-            LoadType::kS128Load => {
-                SharedMacroAssemblerBase::Movdqu_XMMRegister_Operand(
+            LoadTypeValue::S128Load => {
+                SharedMacroAssemblerBase::movdqu::<XMMRegister, Operand>(
                     this as *mut SharedMacroAssemblerBase,
                     dst.fp(),
                     src_op,
                 );
             }
-            _ => {}
         }
     }
 
     #[inline]
-    pub unsafe fn Store(
+    pub unsafe fn store(
         this: *mut Self,
         dst_addr: Register,
         offset_reg: Register,
@@ -961,67 +969,66 @@ impl LiftoffAssembler {
         p8: bool,
         i64_offset: bool,
     ) {
-        if offset_reg.base.op_ne(no_reg.base) && !i64_offset {}
-        let dst_op = GetMemOp(this, dst_addr, offset_reg, offset_imm, times_1);
+        if offset_reg.base.ne(NO_REG.base) && !i64_offset {}
+        let dst_op = get_mem_op(this, dst_addr, offset_reg, offset_imm, ScaleFactor::times_1);
         if !trapping_store_pc.is_null() {
             *trapping_store_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
         }
         match type_.value() {
-            StoreType::kI32Store8 | StoreType::kI64Store8 => {
-                Assembler::movb(this as *mut Assembler, dst_op, src.gp());
+            StoreTypeValue::I32Store8 | StoreTypeValue::I64Store8 => {
+                Assembler::movb_operand(this as *mut Assembler, dst_op, src.gp());
             }
-            StoreType::kI32Store16 | StoreType::kI64Store16 => {
-                Assembler::movw(this as *mut Assembler, dst_op, src.gp());
+            StoreTypeValue::I32Store16 | StoreTypeValue::I64Store16 => {
+                Assembler::movw_operand(this as *mut Assembler, dst_op, src.gp());
             }
-            StoreType::kI32Store | StoreType::kI64Store32 => {
-                Assembler::movl_Operand_Register(this as *mut Assembler, dst_op, src.gp());
+            StoreTypeValue::I32Store | StoreTypeValue::I64Store32 => {
+                Assembler::movl::<Operand, Register>(this as *mut Assembler, dst_op, src.gp());
             }
-            StoreType::kI64Store => {
-                Assembler::movq_Operand_Register(this as *mut Assembler, dst_op, src.gp());
+            StoreTypeValue::I64Store => {
+                Assembler::movq::<Operand, Register>(this as *mut Assembler, dst_op, src.gp());
             }
-            StoreType::kF32Store => {
-                SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
+            StoreTypeValue::F32Store => {
+                SharedMacroAssemblerBase::movss::<Operand, XMMRegister>(
                     this as *mut SharedMacroAssemblerBase,
                     dst_op,
                     src.fp(),
                 );
             }
-            StoreType::kF32StoreF16 => {
-                Assembler::vcvtps2ph(this as *mut Assembler, kScratchDoubleReg, src.fp(), 0);
+            StoreTypeValue::F32StoreF16 => {
+                Assembler::vcvtps2ph_xmm_register(this as *mut Assembler, SCRATCH_DOUBLE_REG, src.fp(), 0);
                 if !trapping_store_pc.is_null() {
                     *trapping_store_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
                 }
-                SharedMacroAssemblerBase::Pextrw_Operand_XMMRegister_u8(
+                SharedMacroAssemblerBase::pextrw::<Operand>(
                     this as *mut SharedMacroAssemblerBase,
                     dst_op,
-                    kScratchDoubleReg,
+                    SCRATCH_DOUBLE_REG,
                     0,
                 );
             }
-            StoreType::kF64Store => {
-                SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
+            StoreTypeValue::F64Store => {
+                SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
                     this as *mut SharedMacroAssemblerBase,
                     dst_op,
                     src.fp(),
                 );
             }
-            StoreType::kS128Store => {
-                SharedMacroAssemblerBase::Movdqu_Operand_XMMRegister(
+            StoreTypeValue::S128Store => {
+                SharedMacroAssemblerBase::movdqu::<Operand, XMMRegister>(
                     this as *mut SharedMacroAssemblerBase,
                     dst_op,
                     src.fp(),
                 );
             }
-            _ => {}
         }
     }
 
     // Store the integer or float constant {value} (sign-extended for 64-bit
     // stores) as an immediate. Only implemented on architectures where
-    // {CanStoreConst} can return true.
+    // {can_store_const} can return true.
 
     #[inline]
-    pub unsafe fn StoreConst(
+    pub unsafe fn store_const(
         this: *mut Self,
         dst_addr: Register,
         offset_reg: Register,
@@ -1031,34 +1038,34 @@ impl LiftoffAssembler {
         trapping_store_pc: *mut u32,
         i64_offset: bool,
     ) {
-        if offset_reg.base.op_ne(no_reg.base) && !i64_offset {}
-        let dst_op = GetMemOp(this, dst_addr, offset_reg, offset_imm, times_1);
+        if offset_reg.base.ne(NO_REG.base) && !i64_offset {}
+        let dst_op = get_mem_op(this, dst_addr, offset_reg, offset_imm, ScaleFactor::times_1);
         if !trapping_store_pc.is_null() {
             *trapping_store_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
         }
         match type_.value() {
-            StoreType::kI32Store8 | StoreType::kI64Store8 => {
-                Assembler::movb_Immediate(this as *mut Assembler, dst_op, Immediate::new(value));
+            StoreTypeValue::I32Store8 | StoreTypeValue::I64Store8 => {
+                Assembler::movb_operand_immediate(this as *mut Assembler, dst_op, Immediate::new(value));
             }
-            StoreType::kI32Store16 | StoreType::kI64Store16 => {
-                Assembler::movw_Immediate(this as *mut Assembler, dst_op, Immediate::new(value));
+            StoreTypeValue::I32Store16 | StoreTypeValue::I64Store16 => {
+                Assembler::movw_operand_immediate(this as *mut Assembler, dst_op, Immediate::new(value));
             }
-            StoreType::kI32Store | StoreType::kI64Store32 | StoreType::kF32Store => {
-                Assembler::movl_Operand_Immediate(this as *mut Assembler, dst_op, Immediate::new(value));
+            StoreTypeValue::I32Store | StoreTypeValue::I64Store32 | StoreTypeValue::F32Store => {
+                Assembler::movl::<Operand, Immediate>(this as *mut Assembler, dst_op, Immediate::new(value));
             }
-            StoreType::kI64Store | StoreType::kF64Store => {
+            StoreTypeValue::I64Store | StoreTypeValue::F64Store => {
                 // The 32-bit immediate is sign-extended, matching how Liftoff keeps
                 // 64-bit constants.
-                Assembler::movq_Operand_Immediate(this as *mut Assembler, dst_op, Immediate::new(value));
+                Assembler::movq::<Operand, Immediate>(this as *mut Assembler, dst_op, Immediate::new(value));
             }
             _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
         }
     }
 
     #[inline]
-    pub unsafe fn AtomicStore(
+    pub unsafe fn atomic_store(
         this: *mut Self,
         dst_addr: Register,
         offset_reg: Register,
@@ -1069,11 +1076,10 @@ impl LiftoffAssembler {
         memory_order: AtomicMemoryOrder,
         p8: LiftoffRegList,
         i64_offset: bool,
-        p10: LiftoffAssembler_Endianness,
     ) {
-        if memory_order == atomic_memory_order::kAcqRel {
+        if memory_order == atomic_memory_order::ACQ_REL {
             // x64 stores have release semantics.
-            Self::Store(
+            Self::store(
                 this,
                 dst_addr,
                 offset_reg,
@@ -1087,37 +1093,37 @@ impl LiftoffAssembler {
             );
             return;
         }
-        if offset_reg.base.op_ne(no_reg.base) && !i64_offset {}
-        let dst_op = GetMemOp(this, dst_addr, offset_reg, offset_imm, times_1);
+        if offset_reg.base.ne(NO_REG.base) && !i64_offset {}
+        let dst_op = get_mem_op(this, dst_addr, offset_reg, offset_imm, ScaleFactor::times_1);
         let mut src_reg = src.gp();
-        if LiftoffAssembler_CacheState::is_used(Self::cache_state(this), src) {
-            Assembler::movq_Register_Register(this as *mut Assembler, kScratchRegister, src_reg);
-            src_reg = kScratchRegister;
+        if CacheState::is_used(Self::cache_state(this), src) {
+            Assembler::movq::<Register, Register>(this as *mut Assembler, SCRATCH_REGISTER, src_reg);
+            src_reg = SCRATCH_REGISTER;
         }
         if !trapping_store_pc.is_null() {
             *trapping_store_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
         }
         match type_.value() {
-            StoreType::kI32Store8 | StoreType::kI64Store8 => {
+            StoreTypeValue::I32Store8 | StoreTypeValue::I64Store8 => {
                 Assembler::xchgb(this as *mut Assembler, src_reg, dst_op);
             }
-            StoreType::kI32Store16 | StoreType::kI64Store16 => {
+            StoreTypeValue::I32Store16 | StoreTypeValue::I64Store16 => {
                 Assembler::xchgw(this as *mut Assembler, src_reg, dst_op);
             }
-            StoreType::kI32Store | StoreType::kI64Store32 => {
-                Assembler::xchgl_Register_Operand(this as *mut Assembler, src_reg, dst_op);
+            StoreTypeValue::I32Store | StoreTypeValue::I64Store32 => {
+                Assembler::xchgl(this as *mut Assembler, src_reg, dst_op);
             }
-            StoreType::kI64Store => {
-                Assembler::xchgq_Register_Operand(this as *mut Assembler, src_reg, dst_op);
+            StoreTypeValue::I64Store => {
+                Assembler::xchgq::<Operand>(this as *mut Assembler, src_reg, dst_op);
             }
             _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
         }
     }
 
     #[inline]
-    pub unsafe fn AtomicAdd(
+    pub unsafe fn atomic_add(
         this: *mut Self,
         dst_addr: Register,
         offset_reg: Register,
@@ -1127,50 +1133,49 @@ impl LiftoffAssembler {
         type_: StoreType,
         trapping_load_pc: *mut u32,
         i64_offset: bool,
-        p9: LiftoffAssembler_Endianness,
     ) {
-        if offset_reg.base.op_ne(no_reg.base) && !i64_offset {}
-        if LiftoffAssembler_CacheState::is_used(Self::cache_state(this), value) {
+        if offset_reg.base.ne(NO_REG.base) && !i64_offset {}
+        if CacheState::is_used(Self::cache_state(this), value) {
             // We cannot overwrite {value}, but the {value} register is changed in the
             // code we generate. Therefore we copy {value} to {result} and use the
             // {result} register in the code below.
-            Assembler::movq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
+            Assembler::movq::<Register, Register>(this as *mut Assembler, result.gp(), value.gp());
             value = result;
         }
-        let dst_op = GetMemOp(this, dst_addr, offset_reg, offset_imm, times_1);
+        let dst_op = get_mem_op(this, dst_addr, offset_reg, offset_imm, ScaleFactor::times_1);
         if !trapping_load_pc.is_null() {
             *trapping_load_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
         }
         Assembler::lock(this as *mut Assembler);
         match type_.value() {
-            StoreType::kI32Store8 | StoreType::kI64Store8 => {
+            StoreTypeValue::I32Store8 | StoreTypeValue::I64Store8 => {
                 Assembler::xaddb(this as *mut Assembler, dst_op, value.gp());
-                Assembler::movzxbq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
+                Assembler::movzxbq_register(this as *mut Assembler, result.gp(), value.gp());
             }
-            StoreType::kI32Store16 | StoreType::kI64Store16 => {
+            StoreTypeValue::I32Store16 | StoreTypeValue::I64Store16 => {
                 Assembler::xaddw(this as *mut Assembler, dst_op, value.gp());
-                Assembler::movzxwq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
+                Assembler::movzxwq::<Register>(this as *mut Assembler, result.gp(), value.gp());
             }
-            StoreType::kI32Store | StoreType::kI64Store32 => {
+            StoreTypeValue::I32Store | StoreTypeValue::I64Store32 => {
                 Assembler::xaddl(this as *mut Assembler, dst_op, value.gp());
-                if !value.op_eq(result) {
-                    Assembler::movq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
+                if !value.eq(result) {
+                    Assembler::movq::<Register, Register>(this as *mut Assembler, result.gp(), value.gp());
                 }
             }
-            StoreType::kI64Store => {
+            StoreTypeValue::I64Store => {
                 Assembler::xaddq(this as *mut Assembler, dst_op, value.gp());
-                if !value.op_eq(result) {
-                    Assembler::movq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
+                if !value.eq(result) {
+                    Assembler::movq::<Register, Register>(this as *mut Assembler, result.gp(), value.gp());
                 }
             }
             _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
         }
     }
 
     #[inline]
-    pub unsafe fn AtomicSub(
+    pub unsafe fn atomic_sub(
         this: *mut Self,
         dst_addr: Register,
         offset_reg: Register,
@@ -1180,66 +1185,65 @@ impl LiftoffAssembler {
         type_: StoreType,
         trapping_load_pc: *mut u32,
         i64_offset: bool,
-        p9: LiftoffAssembler_Endianness,
     ) {
-        if offset_reg.base.op_ne(no_reg.base) && !i64_offset {}
+        if offset_reg.base.ne(NO_REG.base) && !i64_offset {}
         let mut dont_overwrite =
-            (*Self::cache_state(this)).used_registers.op_or(LiftoffRegList::new_Register(dst_addr));
-        if offset_reg.base.op_ne(no_reg.base) {
+            (*Self::cache_state(this)).used_registers.bitor(LiftoffRegList::with_regs::<Register>(dst_addr));
+        if offset_reg.base.ne(NO_REG.base) {
             LiftoffRegList::set(&raw mut dont_overwrite, offset_reg);
         }
-        if dont_overwrite.has_LiftoffRegister(value) {
+        if dont_overwrite.has(value) {
             // We cannot overwrite {value}, but the {value} register is changed in the
             // code we generate. Therefore we copy {value} to {result} and use the
             // {result} register in the code below.
-            Assembler::movq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
+            Assembler::movq::<Register, Register>(this as *mut Assembler, result.gp(), value.gp());
             value = result;
         }
-        let dst_op = GetMemOp(this, dst_addr, offset_reg, offset_imm, times_1);
+        let dst_op = get_mem_op(this, dst_addr, offset_reg, offset_imm, ScaleFactor::times_1);
         match type_.value() {
-            StoreType::kI32Store8 | StoreType::kI64Store8 => {
-                Assembler::negb_Register(this as *mut Assembler, value.gp());
+            StoreTypeValue::I32Store8 | StoreTypeValue::I64Store8 => {
+                Assembler::negb(this as *mut Assembler, value.gp());
                 Assembler::lock(this as *mut Assembler);
                 Assembler::xaddb(this as *mut Assembler, dst_op, value.gp());
-                Assembler::movzxbq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
+                Assembler::movzxbq_register(this as *mut Assembler, result.gp(), value.gp());
             }
-            StoreType::kI32Store16 | StoreType::kI64Store16 => {
-                Assembler::negw_Register(this as *mut Assembler, value.gp());
+            StoreTypeValue::I32Store16 | StoreTypeValue::I64Store16 => {
+                Assembler::negw(this as *mut Assembler, value.gp());
                 Assembler::lock(this as *mut Assembler);
                 Assembler::xaddw(this as *mut Assembler, dst_op, value.gp());
-                Assembler::movzxwq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
+                Assembler::movzxwq::<Register>(this as *mut Assembler, result.gp(), value.gp());
             }
-            StoreType::kI32Store | StoreType::kI64Store32 => {
-                Assembler::negl_Register(this as *mut Assembler, value.gp());
+            StoreTypeValue::I32Store | StoreTypeValue::I64Store32 => {
+                Assembler::negl(this as *mut Assembler, value.gp());
                 if !trapping_load_pc.is_null() {
                     *trapping_load_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
                 }
                 Assembler::lock(this as *mut Assembler);
                 Assembler::xaddl(this as *mut Assembler, dst_op, value.gp());
-                if !value.op_eq(result) {
-                    Assembler::movq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
+                if !value.eq(result) {
+                    Assembler::movq::<Register, Register>(this as *mut Assembler, result.gp(), value.gp());
                 }
             }
-            StoreType::kI64Store => {
-                Assembler::negq_Register(this as *mut Assembler, value.gp());
+            StoreTypeValue::I64Store => {
+                Assembler::negq(this as *mut Assembler, value.gp());
                 if !trapping_load_pc.is_null() {
                     *trapping_load_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
                 }
                 Assembler::lock(this as *mut Assembler);
                 Assembler::xaddq(this as *mut Assembler, dst_op, value.gp());
-                if !value.op_eq(result) {
-                    Assembler::movq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
+                if !value.eq(result) {
+                    Assembler::movq::<Register, Register>(this as *mut Assembler, result.gp(), value.gp());
                 }
             }
             _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
         }
     }
 }
 
 #[inline]
-pub unsafe fn AtomicBinop(
+pub unsafe fn atomic_binop(
     lasm: *mut LiftoffAssembler,
     opl: rt::MemberFn,
     opq: rt::MemberFn,
@@ -1252,103 +1256,103 @@ pub unsafe fn AtomicBinop(
     trapping_load_pc: *mut u32,
     i64_offset: bool,
 ) {
-    if offset_reg.base.op_ne(no_reg.base) && !i64_offset {}
+    if offset_reg.base.ne(NO_REG.base) && !i64_offset {}
     let mut value_reg = value.gp();
     // The cmpxchg instruction uses rax to store the old value of the
     // compare-exchange primitive. Therefore we have to spill the register and
     // move any use to another register.
-    let mut pinned = LiftoffRegList::new_Register_Register(dst_addr, value_reg);
-    if offset_reg.base.op_ne(no_reg.base) {
+    let mut pinned = LiftoffRegList::with_regs_3::<Register>(dst_addr, value_reg);
+    if offset_reg.base.ne(NO_REG.base) {
         LiftoffRegList::set(&raw mut pinned, offset_reg);
     }
-    LiftoffAssembler::ClearRegister(
+    LiftoffAssembler::clear_register(
         lasm,
-        rax,
+        RAX,
         initializer_list::<*mut Register> {
-            __begin_: &[&raw mut dst_addr, &raw mut offset_reg, &raw mut value_reg] as *const [*mut Register; 3]
+            __begin: &[&raw mut dst_addr, &raw mut offset_reg, &raw mut value_reg] as *const [*mut Register; 3]
                 as *const *mut Register,
-            __size_: 3,
+            __size: 3,
         },
         &raw mut pinned,
     );
-    let dst_op = GetMemOp(lasm, dst_addr, offset_reg, offset_imm, times_1);
+    let dst_op = get_mem_op(lasm, dst_addr, offset_reg, offset_imm, ScaleFactor::times_1);
     match type_.value() {
-        StoreType::kI32Store8 | StoreType::kI64Store8 => {
+        StoreTypeValue::I32Store8 | StoreTypeValue::I64Store8 => {
             let mut binop = Label::new();
-            Assembler::xorq_Register_Register(lasm as *mut Assembler, rax, rax);
-            Assembler::movb_Register_Operand(lasm as *mut Assembler, rax, dst_op);
+            Assembler::xorq_register::<Register>(lasm as *mut Assembler, RAX, RAX);
+            Assembler::movb(lasm as *mut Assembler, RAX, dst_op);
             Assembler::bind(lasm as *mut Assembler, &raw mut binop);
-            Assembler::movl_Register_Register(lasm as *mut Assembler, kScratchRegister, rax);
+            Assembler::movl::<Register, Register>(lasm as *mut Assembler, SCRATCH_REGISTER, RAX);
             opl.get::<unsafe fn(*mut Assembler, u8, u8), _>(lasm as *mut Assembler)(
                 opl.adjust(lasm as *mut Assembler),
-                rt::same_bytes(kScratchRegister),
+                rt::same_bytes(SCRATCH_REGISTER),
                 rt::same_bytes(value_reg),
             );
             Assembler::lock(lasm as *mut Assembler);
-            Assembler::cmpxchgb(lasm as *mut Assembler, dst_op, kScratchRegister);
-            Assembler::j_Label_ptr(lasm as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
+            Assembler::cmpxchgb(lasm as *mut Assembler, dst_op, SCRATCH_REGISTER);
+            Assembler::j(lasm as *mut Assembler, Condition::not_equal, &raw mut binop, LabelDistance::Far);
         }
-        StoreType::kI32Store16 | StoreType::kI64Store16 => {
+        StoreTypeValue::I32Store16 | StoreTypeValue::I64Store16 => {
             let mut binop = Label::new();
-            Assembler::xorq_Register_Register(lasm as *mut Assembler, rax, rax);
-            Assembler::movw_Register(lasm as *mut Assembler, rax, dst_op);
+            Assembler::xorq_register::<Register>(lasm as *mut Assembler, RAX, RAX);
+            Assembler::movw(lasm as *mut Assembler, RAX, dst_op);
             Assembler::bind(lasm as *mut Assembler, &raw mut binop);
-            Assembler::movl_Register_Register(lasm as *mut Assembler, kScratchRegister, rax);
+            Assembler::movl::<Register, Register>(lasm as *mut Assembler, SCRATCH_REGISTER, RAX);
             opl.get::<unsafe fn(*mut Assembler, u8, u8), _>(lasm as *mut Assembler)(
                 opl.adjust(lasm as *mut Assembler),
-                rt::same_bytes(kScratchRegister),
+                rt::same_bytes(SCRATCH_REGISTER),
                 rt::same_bytes(value_reg),
             );
             Assembler::lock(lasm as *mut Assembler);
-            Assembler::cmpxchgw(lasm as *mut Assembler, dst_op, kScratchRegister);
-            Assembler::j_Label_ptr(lasm as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
+            Assembler::cmpxchgw(lasm as *mut Assembler, dst_op, SCRATCH_REGISTER);
+            Assembler::j(lasm as *mut Assembler, Condition::not_equal, &raw mut binop, LabelDistance::Far);
         }
-        StoreType::kI32Store | StoreType::kI64Store32 => {
+        StoreTypeValue::I32Store | StoreTypeValue::I64Store32 => {
             let mut binop = Label::new();
             if !trapping_load_pc.is_null() {
                 *trapping_load_pc = AssemblerBase::pc_offset(lasm as *const AssemblerBase) as u32;
             }
-            Assembler::movl_Register_Operand(lasm as *mut Assembler, rax, dst_op);
+            Assembler::movl::<Register, Operand>(lasm as *mut Assembler, RAX, dst_op);
             Assembler::bind(lasm as *mut Assembler, &raw mut binop);
-            Assembler::movl_Register_Register(lasm as *mut Assembler, kScratchRegister, rax);
+            Assembler::movl::<Register, Register>(lasm as *mut Assembler, SCRATCH_REGISTER, RAX);
             opl.get::<unsafe fn(*mut Assembler, u8, u8), _>(lasm as *mut Assembler)(
                 opl.adjust(lasm as *mut Assembler),
-                rt::same_bytes(kScratchRegister),
+                rt::same_bytes(SCRATCH_REGISTER),
                 rt::same_bytes(value_reg),
             );
             Assembler::lock(lasm as *mut Assembler);
-            Assembler::cmpxchgl_Operand_Register(lasm as *mut Assembler, dst_op, kScratchRegister);
-            Assembler::j_Label_ptr(lasm as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
+            Assembler::cmpxchgl(lasm as *mut Assembler, dst_op, SCRATCH_REGISTER);
+            Assembler::j(lasm as *mut Assembler, Condition::not_equal, &raw mut binop, LabelDistance::Far);
         }
-        StoreType::kI64Store => {
+        StoreTypeValue::I64Store => {
             let mut binop = Label::new();
             if !trapping_load_pc.is_null() {
                 *trapping_load_pc = AssemblerBase::pc_offset(lasm as *const AssemblerBase) as u32;
             }
-            Assembler::movq_Register_Operand(lasm as *mut Assembler, rax, dst_op);
+            Assembler::movq::<Register, Operand>(lasm as *mut Assembler, RAX, dst_op);
             Assembler::bind(lasm as *mut Assembler, &raw mut binop);
-            Assembler::movq_Register_Register(lasm as *mut Assembler, kScratchRegister, rax);
+            Assembler::movq::<Register, Register>(lasm as *mut Assembler, SCRATCH_REGISTER, RAX);
             opq.get::<unsafe fn(*mut Assembler, u8, u8), _>(lasm as *mut Assembler)(
                 opq.adjust(lasm as *mut Assembler),
-                rt::same_bytes(kScratchRegister),
+                rt::same_bytes(SCRATCH_REGISTER),
                 rt::same_bytes(value_reg),
             );
             Assembler::lock(lasm as *mut Assembler);
-            Assembler::cmpxchgq_Operand_Register(lasm as *mut Assembler, dst_op, kScratchRegister);
-            Assembler::j_Label_ptr(lasm as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
+            Assembler::cmpxchgq(lasm as *mut Assembler, dst_op, SCRATCH_REGISTER);
+            Assembler::j(lasm as *mut Assembler, Condition::not_equal, &raw mut binop, LabelDistance::Far);
         }
         _ => {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
     }
-    if result.gp().base.op_ne(rax.base) {
-        Assembler::movq_Register_Register(lasm as *mut Assembler, result.gp(), rax);
+    if result.gp().base.ne(RAX.base) {
+        Assembler::movq::<Register, Register>(lasm as *mut Assembler, result.gp(), RAX);
     }
 }
 
 impl LiftoffAssembler {
     #[inline]
-    pub unsafe fn AtomicAnd(
+    pub unsafe fn atomic_and(
         this: *mut Self,
         dst_addr: Register,
         offset_reg: Register,
@@ -1358,12 +1362,11 @@ impl LiftoffAssembler {
         type_: StoreType,
         trapping_load_pc: *mut u32,
         i64_offset: bool,
-        p9: LiftoffAssembler_Endianness,
     ) {
-        AtomicBinop(
+        atomic_binop(
             this,
-            rt::MemberFn::new(Assembler::andl_Register_Register_plain as unsafe fn(*mut Assembler, u8, u8)),
-            rt::MemberFn::new(Assembler::andq_Register_Register_plain as unsafe fn(*mut Assembler, u8, u8)),
+            rt::MemberFn::new(Assembler::andl_plain as unsafe fn(*mut Assembler, u8, u8)),
+            rt::MemberFn::new(Assembler::andq_plain as unsafe fn(*mut Assembler, u8, u8)),
             dst_addr,
             offset_reg,
             offset_imm,
@@ -1376,7 +1379,7 @@ impl LiftoffAssembler {
     }
 
     #[inline]
-    pub unsafe fn AtomicOr(
+    pub unsafe fn atomic_or(
         this: *mut Self,
         dst_addr: Register,
         offset_reg: Register,
@@ -1386,12 +1389,11 @@ impl LiftoffAssembler {
         type_: StoreType,
         trapping_load_pc: *mut u32,
         i64_offset: bool,
-        p9: LiftoffAssembler_Endianness,
     ) {
-        AtomicBinop(
+        atomic_binop(
             this,
-            rt::MemberFn::new(Assembler::orl_Register_Register_plain as unsafe fn(*mut Assembler, u8, u8)),
-            rt::MemberFn::new(Assembler::orq_Register_Register_plain as unsafe fn(*mut Assembler, u8, u8)),
+            rt::MemberFn::new(Assembler::orl_plain as unsafe fn(*mut Assembler, u8, u8)),
+            rt::MemberFn::new(Assembler::orq_plain as unsafe fn(*mut Assembler, u8, u8)),
             dst_addr,
             offset_reg,
             offset_imm,
@@ -1404,7 +1406,7 @@ impl LiftoffAssembler {
     }
 
     #[inline]
-    pub unsafe fn AtomicXor(
+    pub unsafe fn atomic_xor(
         this: *mut Self,
         dst_addr: Register,
         offset_reg: Register,
@@ -1414,12 +1416,11 @@ impl LiftoffAssembler {
         type_: StoreType,
         trapping_load_pc: *mut u32,
         i64_offset: bool,
-        p9: LiftoffAssembler_Endianness,
     ) {
-        AtomicBinop(
+        atomic_binop(
             this,
-            rt::MemberFn::new(Assembler::xorl_Register_Register_plain as unsafe fn(*mut Assembler, u8, u8)),
-            rt::MemberFn::new(Assembler::xorq_Register_Register_plain as unsafe fn(*mut Assembler, u8, u8)),
+            rt::MemberFn::new(Assembler::xorl_plain as unsafe fn(*mut Assembler, u8, u8)),
+            rt::MemberFn::new(Assembler::xorq_plain as unsafe fn(*mut Assembler, u8, u8)),
             dst_addr,
             offset_reg,
             offset_imm,
@@ -1432,7 +1433,7 @@ impl LiftoffAssembler {
     }
 
     #[inline]
-    pub unsafe fn AtomicExchange(
+    pub unsafe fn atomic_exchange(
         this: *mut Self,
         dst_addr: Register,
         offset_reg: Register,
@@ -1442,49 +1443,48 @@ impl LiftoffAssembler {
         type_: StoreType,
         trapping_load_pc: *mut u32,
         i64_offset: bool,
-        p9: LiftoffAssembler_Endianness,
     ) {
-        if offset_reg.base.op_ne(no_reg.base) && !i64_offset {}
-        if LiftoffAssembler_CacheState::is_used(Self::cache_state(this), value) {
+        if offset_reg.base.ne(NO_REG.base) && !i64_offset {}
+        if CacheState::is_used(Self::cache_state(this), value) {
             // We cannot overwrite {value}, but the {value} register is changed in the
             // code we generate. Therefore we copy {value} to {result} and use the
             // {result} register in the code below.
-            Assembler::movq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
+            Assembler::movq::<Register, Register>(this as *mut Assembler, result.gp(), value.gp());
             value = result;
         }
-        let dst_op = GetMemOp(this, dst_addr, offset_reg, offset_imm, times_1);
+        let dst_op = get_mem_op(this, dst_addr, offset_reg, offset_imm, ScaleFactor::times_1);
         if !trapping_load_pc.is_null() {
             *trapping_load_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
         }
         match type_.value() {
-            StoreType::kI32Store8 | StoreType::kI64Store8 => {
+            StoreTypeValue::I32Store8 | StoreTypeValue::I64Store8 => {
                 Assembler::xchgb(this as *mut Assembler, value.gp(), dst_op);
-                Assembler::movzxbq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
+                Assembler::movzxbq_register(this as *mut Assembler, result.gp(), value.gp());
             }
-            StoreType::kI32Store16 | StoreType::kI64Store16 => {
+            StoreTypeValue::I32Store16 | StoreTypeValue::I64Store16 => {
                 Assembler::xchgw(this as *mut Assembler, value.gp(), dst_op);
-                Assembler::movzxwq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
+                Assembler::movzxwq::<Register>(this as *mut Assembler, result.gp(), value.gp());
             }
-            StoreType::kI32Store | StoreType::kI64Store32 => {
-                Assembler::xchgl_Register_Operand(this as *mut Assembler, value.gp(), dst_op);
-                if !value.op_eq(result) {
-                    Assembler::movq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
+            StoreTypeValue::I32Store | StoreTypeValue::I64Store32 => {
+                Assembler::xchgl(this as *mut Assembler, value.gp(), dst_op);
+                if !value.eq(result) {
+                    Assembler::movq::<Register, Register>(this as *mut Assembler, result.gp(), value.gp());
                 }
             }
-            StoreType::kI64Store => {
-                Assembler::xchgq_Register_Operand(this as *mut Assembler, value.gp(), dst_op);
-                if !value.op_eq(result) {
-                    Assembler::movq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
+            StoreTypeValue::I64Store => {
+                Assembler::xchgq::<Operand>(this as *mut Assembler, value.gp(), dst_op);
+                if !value.eq(result) {
+                    Assembler::movq::<Register, Register>(this as *mut Assembler, result.gp(), value.gp());
                 }
             }
             _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
         }
     }
 
     #[inline]
-    pub unsafe fn AtomicExchangeTaggedPointer(
+    pub unsafe fn atomic_exchange_tagged_pointer(
         this: *mut Self,
         dst_addr: Register,
         offset_reg: Register,
@@ -1494,22 +1494,22 @@ impl LiftoffAssembler {
         trapping_load_pc: *mut u32,
         pinned: LiftoffRegList,
     ) {
-        offset_reg.base.op_ne(no_reg.base);
-        Assembler::movq_Register_Register(this as *mut Assembler, result.gp(), value.gp());
-        let dst_op = GetMemOp(this, dst_addr, offset_reg, offset_imm, times_1);
+        offset_reg.base.ne(NO_REG.base);
+        Assembler::movq::<Register, Register>(this as *mut Assembler, result.gp(), value.gp());
+        let dst_op = get_mem_op(this, dst_addr, offset_reg, offset_imm, ScaleFactor::times_1);
         if !trapping_load_pc.is_null() {
             *trapping_load_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
         }
-        Assembler::xchgl_Register_Operand(this as *mut Assembler, result.gp(), dst_op);
-        Assembler::orq_Register_Register(this as *mut Assembler, result.gp(), kPtrComprCageBaseRegister);
-        if FlagValues::disable_write_barriers.to_bool() {
+        Assembler::xchgl(this as *mut Assembler, result.gp(), dst_op);
+        Assembler::orq_register::<Register>(this as *mut Assembler, result.gp(), PTR_COMPR_CAGE_BASE_REGISTER);
+        if FlagValues::DISABLE_WRITE_BARRIERS.to_bool() {
             return;
         }
-        Self::EmitWriteBarrier(this, dst_addr, dst_op, value.gp(), pinned);
+        Self::emit_write_barrier(this, dst_addr, dst_op, value.gp(), pinned);
     }
 
     #[inline]
-    pub unsafe fn AtomicCompareExchange(
+    pub unsafe fn atomic_compare_exchange(
         this: *mut Self,
         mut dst_addr: Register,
         mut offset_reg: Register,
@@ -1520,69 +1520,68 @@ impl LiftoffAssembler {
         type_: StoreType,
         trapping_load_pc: *mut u32,
         i64_offset: bool,
-        p10: LiftoffAssembler_Endianness,
     ) {
-        if offset_reg.base.op_ne(no_reg.base) && !i64_offset {}
+        if offset_reg.base.ne(NO_REG.base) && !i64_offset {}
         let mut value_reg = new_value.gp();
         // The cmpxchg instruction uses rax to store the old value of the
         // compare-exchange primitive. Therefore we have to spill the register and
         // move any use to another register.
-        let mut pinned = LiftoffRegList::new_Register_6dea(dst_addr, expected, value_reg);
-        if offset_reg.base.op_ne(no_reg.base) {
+        let mut pinned = LiftoffRegList::with_regs_2::<Register>(dst_addr, expected, value_reg);
+        if offset_reg.base.ne(NO_REG.base) {
             LiftoffRegList::set(&raw mut pinned, offset_reg);
         }
-        Self::ClearRegister(
+        Self::clear_register(
             this,
-            rax,
+            RAX,
             initializer_list::<*mut Register> {
-                __begin_: &[&raw mut dst_addr, &raw mut offset_reg, &raw mut value_reg] as *const [*mut Register; 3]
+                __begin: &[&raw mut dst_addr, &raw mut offset_reg, &raw mut value_reg] as *const [*mut Register; 3]
                     as *const *mut Register,
-                __size_: 3,
+                __size: 3,
             },
             &raw mut pinned,
         );
-        if expected.gp().base.op_ne(rax.base) {
-            Assembler::movq_Register_Register(this as *mut Assembler, rax, expected.gp());
+        if expected.gp().base.ne(RAX.base) {
+            Assembler::movq::<Register, Register>(this as *mut Assembler, RAX, expected.gp());
         }
-        let dst_op = GetMemOp(this, dst_addr, offset_reg, offset_imm, times_1);
+        let dst_op = get_mem_op(this, dst_addr, offset_reg, offset_imm, ScaleFactor::times_1);
         if !trapping_load_pc.is_null() {
             *trapping_load_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
         }
         Assembler::lock(this as *mut Assembler);
         match type_.value() {
-            StoreType::kI32Store8 | StoreType::kI64Store8 => {
+            StoreTypeValue::I32Store8 | StoreTypeValue::I64Store8 => {
                 Assembler::cmpxchgb(this as *mut Assembler, dst_op, value_reg);
-                Assembler::movzxbq_Register_Register(this as *mut Assembler, result.gp(), rax);
+                Assembler::movzxbq_register(this as *mut Assembler, result.gp(), RAX);
             }
-            StoreType::kI32Store16 | StoreType::kI64Store16 => {
+            StoreTypeValue::I32Store16 | StoreTypeValue::I64Store16 => {
                 Assembler::cmpxchgw(this as *mut Assembler, dst_op, value_reg);
-                Assembler::movzxwq_Register_Register(this as *mut Assembler, result.gp(), rax);
+                Assembler::movzxwq::<Register>(this as *mut Assembler, result.gp(), RAX);
             }
-            StoreType::kI32Store => {
-                Assembler::cmpxchgl_Operand_Register(this as *mut Assembler, dst_op, value_reg);
-                if result.gp().base.op_ne(rax.base) {
-                    Assembler::movl_Register_Register(this as *mut Assembler, result.gp(), rax);
+            StoreTypeValue::I32Store => {
+                Assembler::cmpxchgl(this as *mut Assembler, dst_op, value_reg);
+                if result.gp().base.ne(RAX.base) {
+                    Assembler::movl::<Register, Register>(this as *mut Assembler, result.gp(), RAX);
                 }
             }
-            StoreType::kI64Store32 => {
-                Assembler::cmpxchgl_Operand_Register(this as *mut Assembler, dst_op, value_reg);
+            StoreTypeValue::I64Store32 => {
+                Assembler::cmpxchgl(this as *mut Assembler, dst_op, value_reg);
                 // Zero extension.
-                Assembler::movl_Register_Register(this as *mut Assembler, result.gp(), rax);
+                Assembler::movl::<Register, Register>(this as *mut Assembler, result.gp(), RAX);
             }
-            StoreType::kI64Store => {
-                Assembler::cmpxchgq_Operand_Register(this as *mut Assembler, dst_op, value_reg);
-                if result.gp().base.op_ne(rax.base) {
-                    Assembler::movq_Register_Register(this as *mut Assembler, result.gp(), rax);
+            StoreTypeValue::I64Store => {
+                Assembler::cmpxchgq(this as *mut Assembler, dst_op, value_reg);
+                if result.gp().base.ne(RAX.base) {
+                    Assembler::movq::<Register, Register>(this as *mut Assembler, result.gp(), RAX);
                 }
             }
             _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
         }
     }
 
     #[inline]
-    pub unsafe fn AtomicCompareExchangeTaggedPointer(
+    pub unsafe fn atomic_compare_exchange_tagged_pointer(
         this: *mut Self,
         mut dst_addr: Register,
         mut offset_reg: Register,
@@ -1593,49 +1592,49 @@ impl LiftoffAssembler {
         trapping_load_pc: *mut u32,
         mut pinned: LiftoffRegList,
     ) {
-        offset_reg.base.op_ne(no_reg.base);
+        offset_reg.base.ne(NO_REG.base);
         // "Save" the value to be stored as it is needed for the write barrier.
-        let mut new_value_for_write_barrier = LiftoffRegList::set_LiftoffRegister(
+        let mut new_value_for_write_barrier = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
-            Self::GetUnusedRegister_RegClass_LiftoffRegList(this, kGpReg, pinned),
+            Self::get_unused_register_reg_class(this, RegClass::GpReg, pinned),
         )
         .gp();
-        Assembler::movq_Register_Register(this as *mut Assembler, new_value_for_write_barrier, new_value.gp());
+        Assembler::movq::<Register, Register>(this as *mut Assembler, new_value_for_write_barrier, new_value.gp());
         let mut value_reg = new_value.gp();
         // The cmpxchg instruction uses rax to store the old value of the
         // compare-exchange primitive. Therefore we have to spill the register and
         // move any use to another register.
-        Self::ClearRegister(
+        Self::clear_register(
             this,
-            rax,
+            RAX,
             initializer_list::<*mut Register> {
-                __begin_: &[
+                __begin: &[
                     &raw mut dst_addr,
                     &raw mut offset_reg,
                     &raw mut value_reg,
                     &raw mut new_value_for_write_barrier,
                 ] as *const [*mut Register; 4] as *const *mut Register,
-                __size_: 4,
+                __size: 4,
             },
             &raw mut pinned,
         );
-        if expected.gp().base.op_ne(rax.base) {
-            Assembler::movq_Register_Register(this as *mut Assembler, rax, expected.gp());
+        if expected.gp().base.ne(RAX.base) {
+            Assembler::movq::<Register, Register>(this as *mut Assembler, RAX, expected.gp());
         }
-        let dst_op = GetMemOp(this, dst_addr, offset_reg, offset_imm, times_1);
+        let dst_op = get_mem_op(this, dst_addr, offset_reg, offset_imm, ScaleFactor::times_1);
         if !trapping_load_pc.is_null() {
             *trapping_load_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
         }
         Assembler::lock(this as *mut Assembler);
-        Assembler::cmpxchgl_Operand_Register(this as *mut Assembler, dst_op, value_reg);
-        if result.gp().base.op_ne(rax.base) {
-            Assembler::movl_Register_Register(this as *mut Assembler, result.gp(), rax);
+        Assembler::cmpxchgl(this as *mut Assembler, dst_op, value_reg);
+        if result.gp().base.ne(RAX.base) {
+            Assembler::movl::<Register, Register>(this as *mut Assembler, result.gp(), RAX);
         }
-        if !FlagValues::disable_write_barriers.to_bool() {
+        if !FlagValues::DISABLE_WRITE_BARRIERS.to_bool() {
             let mut done = Label::new();
-            let distance = Label::kNear;
-            Assembler::j_Label_ptr(this as *mut Assembler, not_equal, &raw mut done, distance);
-            Self::EmitWriteBarrier(this, dst_addr, dst_op, new_value_for_write_barrier, pinned);
+            let distance = LabelDistance::Near;
+            Assembler::j(this as *mut Assembler, Condition::not_equal, &raw mut done, distance);
+            Self::emit_write_barrier(this, dst_addr, dst_op, new_value_for_write_barrier, pinned);
             Assembler::bind(this as *mut Assembler, &raw mut done);
         }
         // Pointer decompression needs to use an or instead of an add as
@@ -1646,213 +1645,212 @@ impl LiftoffAssembler {
         // add here would decompress twice. Using an or means decompressing the
         // value if it isn't already decompressed but keeping it unmodified
         // otherwise.
-        Assembler::orq_Register_Register(this as *mut Assembler, result.gp(), kPtrComprCageBaseRegister);
+        Assembler::orq_register::<Register>(this as *mut Assembler, result.gp(), PTR_COMPR_CAGE_BASE_REGISTER);
     }
 
     #[inline]
-    pub unsafe fn AtomicFence(this: *mut Self, order: AtomicMemoryOrder) {
-        if order == atomic_memory_order::kSeqCst {
+    pub unsafe fn atomic_fence(this: *mut Self, order: AtomicMemoryOrder) {
+        if order == atomic_memory_order::SEQ_CST {
             Assembler::mfence(this as *mut Assembler);
         }
     }
 
     #[inline]
-    pub unsafe fn Pause(this: *mut Self) { Assembler::pause(this as *mut Assembler); }
+    pub unsafe fn pause(this: *mut Self) { Assembler::pause(this as *mut Assembler); }
 
     #[inline]
-    pub unsafe fn LoadCallerFrameSlot(this: *mut Self, dst: LiftoffRegister, caller_slot_idx: u32, kind: ValueKind) {
-        rt::local!(src, Operand);
-        Operand::ctor_Register_i32(src, rbp, kSystemPointerSize.wrapping_mul((caller_slot_idx as i32).wrapping_add(1)));
-        LoadFromStack(this, dst, *src, kind);
+    pub unsafe fn load_caller_frame_slot(this: *mut Self, dst: LiftoffRegister, caller_slot_idx: u32, kind: ValueKind) {
+        rt::local!(
+            src = Operand::construct(RBP, SYSTEM_POINTER_SIZE.wrapping_mul((caller_slot_idx as i32).wrapping_add(1)))
+        );
+        load_from_stack(this, dst, *src, kind);
     }
 
     #[inline]
-    pub unsafe fn StoreCallerFrameSlot(this: *mut Self, src: LiftoffRegister, caller_slot_idx: u32, kind: ValueKind) {
-        rt::local!(dst, Operand);
-        Operand::ctor_Register_i32(dst, rbp, kSystemPointerSize.wrapping_mul((caller_slot_idx as i32).wrapping_add(1)));
-        StoreToMemory_LiftoffRegister(this, *dst, src, kind);
-    }
-
-    #[inline]
-    pub unsafe fn LoadReturnStackSlot(this: *mut Self, reg: LiftoffRegister, offset: i32, kind: ValueKind) {
-        rt::local!(src, Operand);
-        Operand::ctor_Register_i32(src, rsp, offset);
-        LoadFromStack(this, reg, *src, kind);
-    }
-
-    #[inline]
-    pub unsafe fn MoveStackValue(this: *mut Self, dst_offset: u32, src_offset: u32, kind: ValueKind) {
-        let dst = GetStackSlot(dst_offset as i32);
-        let src = GetStackSlot(src_offset as i32);
-        match Self::SlotSizeForType(kind) {
-            4 => {
-                Assembler::movl_Register_Operand(this as *mut Assembler, kScratchRegister, src);
-                Assembler::movl_Operand_Register(this as *mut Assembler, dst, kScratchRegister);
-            }
-            8 => {
-                Assembler::movq_Register_Operand(this as *mut Assembler, kScratchRegister, src);
-                Assembler::movq_Operand_Register(this as *mut Assembler, dst, kScratchRegister);
-            }
-            16 => {
-                SharedMacroAssemblerBase::Movdqu_XMMRegister_Operand(
-                    this as *mut SharedMacroAssemblerBase,
-                    kScratchDoubleReg,
-                    src,
-                );
-                SharedMacroAssemblerBase::Movdqu_Operand_XMMRegister(
-                    this as *mut SharedMacroAssemblerBase,
-                    dst,
-                    kScratchDoubleReg,
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Move_Register(this: *mut Self, dst: Register, src: Register, kind: ValueKind) {
-        if kind == kI32 {
-            Assembler::movl_Register_Register(this as *mut Assembler, dst, src);
-        } else {
-            Assembler::movq_Register_Register(this as *mut Assembler, dst, src);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Move_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister, kind: ValueKind) {
-        if kind == kF32 {
-            SharedMacroAssemblerBase::Movss_XMMRegister_XMMRegister(this as *mut SharedMacroAssemblerBase, dst, src);
-        } else if kind == kF64 {
-            SharedMacroAssemblerBase::Movsd_XMMRegister_XMMRegister(this as *mut SharedMacroAssemblerBase, dst, src);
-        } else {
-            SharedMacroAssemblerBase::Movapd_XMMRegister_XMMRegister(this as *mut SharedMacroAssemblerBase, dst, src);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Spill_i32_LiftoffRegister_ValueKind(
+    pub unsafe fn store_caller_frame_slot(
         this: *mut Self,
-        offset: i32,
-        reg: LiftoffRegister,
+        src: LiftoffRegister,
+        caller_slot_idx: u32,
         kind: ValueKind,
     ) {
-        Self::RecordUsedSpillOffset(this, offset);
-        let dst = GetStackSlot(offset);
+        rt::local!(
+            dst = Operand::construct(RBP, SYSTEM_POINTER_SIZE.wrapping_mul((caller_slot_idx as i32).wrapping_add(1)))
+        );
+        store_to_memory_liftoff_register(this, *dst, src, kind);
+    }
+
+    #[inline]
+    pub unsafe fn load_return_stack_slot(this: *mut Self, reg: LiftoffRegister, offset: i32, kind: ValueKind) {
+        rt::local!(src = Operand::construct(RSP, offset));
+        load_from_stack(this, reg, *src, kind);
+    }
+
+    #[inline]
+    pub unsafe fn move_stack_value(this: *mut Self, dst_offset: u32, src_offset: u32, kind: ValueKind) {
+        let dst = get_stack_slot(dst_offset as i32);
+        let src = get_stack_slot(src_offset as i32);
+        match Self::slot_size_for_type(kind) {
+            4 => {
+                Assembler::movl::<Register, Operand>(this as *mut Assembler, SCRATCH_REGISTER, src);
+                Assembler::movl::<Operand, Register>(this as *mut Assembler, dst, SCRATCH_REGISTER);
+            }
+            8 => {
+                Assembler::movq::<Register, Operand>(this as *mut Assembler, SCRATCH_REGISTER, src);
+                Assembler::movq::<Operand, Register>(this as *mut Assembler, dst, SCRATCH_REGISTER);
+            }
+            16 => {
+                SharedMacroAssemblerBase::movdqu::<XMMRegister, Operand>(
+                    this as *mut SharedMacroAssemblerBase,
+                    SCRATCH_DOUBLE_REG,
+                    src,
+                );
+                SharedMacroAssemblerBase::movdqu::<Operand, XMMRegister>(
+                    this as *mut SharedMacroAssemblerBase,
+                    dst,
+                    SCRATCH_DOUBLE_REG,
+                );
+            }
+            _ => {
+                unreachable!();
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn move_(this: *mut Self, dst: Register, src: Register, kind: ValueKind) {
+        if matches!(kind, ValueKind::I32) {
+            Assembler::movl::<Register, Register>(this as *mut Assembler, dst, src);
+        } else {
+            Assembler::movq::<Register, Register>(this as *mut Assembler, dst, src);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn move_xmm_register(this: *mut Self, dst: XMMRegister, src: XMMRegister, kind: ValueKind) {
+        if matches!(kind, ValueKind::F32) {
+            SharedMacroAssemblerBase::movss_xmm_register(this as *mut SharedMacroAssemblerBase, dst, src);
+        } else if matches!(kind, ValueKind::F64) {
+            SharedMacroAssemblerBase::movsd_xmm_register(this as *mut SharedMacroAssemblerBase, dst, src);
+        } else {
+            SharedMacroAssemblerBase::movapd(this as *mut SharedMacroAssemblerBase, dst, src);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn spill_i32_liftoff_register(this: *mut Self, offset: i32, reg: LiftoffRegister, kind: ValueKind) {
+        Self::record_used_spill_offset(this, offset);
+        let dst = get_stack_slot(offset);
         match kind {
-            kI32 => {
-                Assembler::movl_Operand_Register(this as *mut Assembler, dst, reg.gp());
+            ValueKind::I32 => {
+                Assembler::movl::<Operand, Register>(this as *mut Assembler, dst, reg.gp());
             }
-            kI64 | kRefNull | kRef => {
-                Assembler::movq_Operand_Register(this as *mut Assembler, dst, reg.gp());
+            ValueKind::I64 | ValueKind::RefNull | ValueKind::Ref => {
+                Assembler::movq::<Operand, Register>(this as *mut Assembler, dst, reg.gp());
             }
-            kF32 => {
-                SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
+            ValueKind::F32 => {
+                SharedMacroAssemblerBase::movss::<Operand, XMMRegister>(
                     this as *mut SharedMacroAssemblerBase,
                     dst,
                     reg.fp(),
                 );
             }
-            kF64 => {
-                SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
+            ValueKind::F64 => {
+                SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
                     this as *mut SharedMacroAssemblerBase,
                     dst,
                     reg.fp(),
                 );
             }
-            kS128 => {
-                SharedMacroAssemblerBase::Movdqu_Operand_XMMRegister(
+            ValueKind::S128 => {
+                SharedMacroAssemblerBase::movdqu::<Operand, XMMRegister>(
                     this as *mut SharedMacroAssemblerBase,
                     dst,
                     reg.fp(),
                 );
             }
             _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
         }
     }
 
     #[inline]
-    pub unsafe fn Spill_i32_WasmValue(this: *mut Self, offset: i32, value: WasmValue) {
-        Self::RecordUsedSpillOffset(this, offset);
-        let dst = GetStackSlot(offset);
+    pub unsafe fn spill_i32(this: *mut Self, offset: i32, value: WasmValue) {
+        Self::record_used_spill_offset(this, offset);
+        let dst = get_stack_slot(offset);
         match WasmValue::type_(&raw const value).base.kind() {
-            kI32 => {
-                Assembler::movl_Operand_Immediate(
+            ValueKind::I32 => {
+                Assembler::movl::<Operand, Immediate>(
                     this as *mut Assembler,
                     dst,
                     Immediate::new(WasmValue::to_i32(&raw const value)),
                 );
             }
-            kF32 => {
-                Assembler::movl_Operand_Immediate(
+            ValueKind::F32 => {
+                Assembler::movl::<Operand, Immediate>(
                     this as *mut Assembler,
                     dst,
                     Immediate::new(WasmValue::to_f32_boxed(&raw const value).get_bits() as i32),
                 );
             }
-            kI64 | kF64 => {
-                let val64 = if WasmValue::type_(&raw const value).base.kind() == kI64 {
+            ValueKind::I64 | ValueKind::F64 => {
+                let val64 = if matches!(WasmValue::type_(&raw const value).base.kind(), ValueKind::I64) {
                     WasmValue::to_i64(&raw const value) as usize
                 } else {
                     WasmValue::to_f64_boxed(&raw const value).get_bits()
                 } as isize;
                 if is_int32(val64) {
                     // Sign extend low word.
-                    Assembler::movq_Operand_Immediate(this as *mut Assembler, dst, Immediate::new(val64 as i32));
+                    Assembler::movq::<Operand, Immediate>(this as *mut Assembler, dst, Immediate::new(val64 as i32));
                 } else if is_uint32_isize(val64) {
                     // Zero extend low word.
-                    Assembler::movl_Register_Immediate(
+                    Assembler::movl::<Register, Immediate>(
                         this as *mut Assembler,
-                        kScratchRegister,
+                        SCRATCH_REGISTER,
                         Immediate::new(val64 as i32),
                     );
-                    Assembler::movq_Operand_Register(this as *mut Assembler, dst, kScratchRegister);
+                    Assembler::movq::<Operand, Register>(this as *mut Assembler, dst, SCRATCH_REGISTER);
                 } else {
-                    Assembler::movq(this as *mut Assembler, kScratchRegister, val64);
-                    Assembler::movq_Operand_Register(this as *mut Assembler, dst, kScratchRegister);
+                    Assembler::movq_register(this as *mut Assembler, SCRATCH_REGISTER, val64);
+                    Assembler::movq::<Operand, Register>(this as *mut Assembler, dst, SCRATCH_REGISTER);
                 }
             }
             _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
         }
     }
 
     #[inline]
-    pub unsafe fn Fill(this: *mut Self, reg: LiftoffRegister, offset: i32, kind: ValueKind) {
-        LoadFromStack(this, reg, GetStackSlot(offset), kind);
+    pub unsafe fn fill(this: *mut Self, reg: LiftoffRegister, offset: i32, kind: ValueKind) {
+        load_from_stack(this, reg, get_stack_slot(offset), kind);
     }
 
     /// Only used on 32-bit systems: Fill a register from a "half stack slot", i.e.
     /// 4 bytes on the stack holding half of a 64-bit value.
     #[inline]
-    pub unsafe fn FillI64Half(this: *mut Self, p1: Register, offset: i32, p3: RegPairHalf) {
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
+    pub unsafe fn fill_i64_half(this: *mut Self, p1: Register, offset: i32, p3: RegPairHalf) { unreachable!() }
 
     #[inline]
-    pub unsafe fn FillStackSlotsWithZero(this: *mut Self, start: i32, size: i32) {
-        Self::RecordUsedSpillOffset(this, start.wrapping_add(size));
-        if size <= 3 * Self::kStackSlotSize {
+    pub unsafe fn fill_stack_slots_with_zero(this: *mut Self, start: i32, size: i32) {
+        Self::record_used_spill_offset(this, start.wrapping_add(size));
+        if size <= 3 * Self::STACK_SLOT_SIZE {
             // Special straight-line code for up to three slots
             // (7-10 bytes per slot: REX C7 <1-4 bytes op> <4 bytes imm>),
             // And a movd (6-9 byte) when size % 8 != 0;
             let mut remainder = size as u32;
-            while remainder >= Self::kStackSlotSize as u32 {
-                Assembler::movq_Operand_Immediate(
+            while remainder >= Self::STACK_SLOT_SIZE as u32 {
+                Assembler::movq::<Operand, Immediate>(
                     this as *mut Assembler,
-                    GetStackSlot(start.wrapping_add(remainder as i32)),
+                    get_stack_slot(start.wrapping_add(remainder as i32)),
                     Immediate::new(0),
                 );
-                remainder -= Self::kStackSlotSize as u32;
+                remainder -= Self::STACK_SLOT_SIZE as u32;
             }
             if remainder != 0 {
-                Assembler::movl_Operand_Immediate(
+                Assembler::movl::<Operand, Immediate>(
                     this as *mut Assembler,
-                    GetStackSlot(start.wrapping_add(remainder as i32)),
+                    get_stack_slot(start.wrapping_add(remainder as i32)),
                     Immediate::new(0),
                 );
             }
@@ -1860,23 +1858,23 @@ impl LiftoffAssembler {
             // General case for bigger counts.
             // This sequence takes 19-22 bytes (3 for pushes, 4-7 for lea, 2 for xor, 5
             // for mov, 2 for repstosl, 3 for pops).
-            Assembler::pushq_Register(this as *mut Assembler, rax);
-            Assembler::pushq_Register(this as *mut Assembler, rcx);
-            Assembler::pushq_Register(this as *mut Assembler, rdi);
-            Assembler::leaq_Register_Operand(this as *mut Assembler, rdi, GetStackSlot(start.wrapping_add(size)));
-            Assembler::xorl_Register_Register(this as *mut Assembler, rax, rax);
+            Assembler::pushq(this as *mut Assembler, RAX);
+            Assembler::pushq(this as *mut Assembler, RCX);
+            Assembler::pushq(this as *mut Assembler, RDI);
+            Assembler::leaq(this as *mut Assembler, RDI, get_stack_slot(start.wrapping_add(size)));
+            Assembler::xorl_register::<Register>(this as *mut Assembler, RAX, RAX);
             // Convert size (bytes) to doublewords (4-bytes).
-            Assembler::movl_Register_Immediate(this as *mut Assembler, rcx, Immediate::new(size / 4));
+            Assembler::movl::<Register, Immediate>(this as *mut Assembler, RCX, Immediate::new(size / 4));
             Assembler::repstosl(this as *mut Assembler);
-            Assembler::popq_Register(this as *mut Assembler, rdi);
-            Assembler::popq_Register(this as *mut Assembler, rcx);
-            Assembler::popq_Register(this as *mut Assembler, rax);
+            Assembler::popq(this as *mut Assembler, RDI);
+            Assembler::popq(this as *mut Assembler, RCX);
+            Assembler::popq(this as *mut Assembler, RAX);
         }
     }
 
     #[inline]
-    pub unsafe fn LoadSpillAddress(this: *mut Self, dst: Register, offset: i32, p3: ValueKind) {
-        Assembler::leaq_Register_Operand(this as *mut Assembler, dst, GetStackSlot(offset));
+    pub unsafe fn load_spill_address(this: *mut Self, dst: Register, offset: i32, p3: ValueKind) {
+        Assembler::leaq(this as *mut Assembler, dst, get_stack_slot(offset));
     }
 
     #[inline]
@@ -1887,196 +1885,193 @@ impl LiftoffAssembler {
     /// i32 binops.
     #[inline]
     pub unsafe fn emit_i32_add(this: *mut Self, dst: Register, lhs: Register, rhs: Register) {
-        if lhs.base.op_ne(dst.base) {
-            Assembler::leal_Register_Operand(this as *mut Assembler, dst, {
-                rt::local!(v_1, Operand);
-                Operand::ctor_Register_Register_ScaleFactor_i32(v_1, lhs, rhs, times_1, 0);
-                *v_1
+        if lhs.base.ne(dst.base) {
+            Assembler::leal(this as *mut Assembler, dst, {
+                rt::local!(v = Operand::construct_with_index(lhs, rhs, ScaleFactor::times_1, 0));
+                *v
             });
         } else {
-            Assembler::addl_Register_Register(this as *mut Assembler, dst, rhs);
+            Assembler::addl::<Register, Register>(this as *mut Assembler, dst, rhs);
         }
     }
 
     #[inline]
     pub unsafe fn emit_i32_addi(this: *mut Self, dst: Register, lhs: Register, imm: i32) {
-        if lhs.base.op_ne(dst.base) {
-            Assembler::leal_Register_Operand(this as *mut Assembler, dst, {
-                rt::local!(v_1, Operand);
-                Operand::ctor_Register_i32(v_1, lhs, imm);
-                *v_1
+        if lhs.base.ne(dst.base) {
+            Assembler::leal(this as *mut Assembler, dst, {
+                rt::local!(v = Operand::construct(lhs, imm));
+                *v
             });
         } else {
-            Assembler::addl_Register_Immediate(this as *mut Assembler, dst, Immediate::new(imm));
+            Assembler::addl::<Register, Immediate>(this as *mut Assembler, dst, Immediate::new(imm));
         }
     }
 
     #[inline]
     pub unsafe fn emit_i32_sub(this: *mut Self, dst: Register, lhs: Register, rhs: Register) {
-        if dst.base.op_ne(rhs.base) {
+        if dst.base.ne(rhs.base) {
             // Default path.
-            if dst.base.op_ne(lhs.base) {
-                Assembler::movl_Register_Register(this as *mut Assembler, dst, lhs);
+            if dst.base.ne(lhs.base) {
+                Assembler::movl::<Register, Register>(this as *mut Assembler, dst, lhs);
             }
-            Assembler::subl_Register_Register(this as *mut Assembler, dst, rhs);
-        } else if lhs.base.op_eq(rhs.base) {
+            Assembler::subl::<Register, Register>(this as *mut Assembler, dst, rhs);
+        } else if lhs.base.eq(rhs.base) {
             // Degenerate case.
-            Assembler::xorl_Register_Register(this as *mut Assembler, dst, dst);
+            Assembler::xorl_register::<Register>(this as *mut Assembler, dst, dst);
         } else {
             // Emit {dst = lhs + -rhs} if dst == rhs.
-            Assembler::negl_Register(this as *mut Assembler, dst);
-            Assembler::addl_Register_Register(this as *mut Assembler, dst, lhs);
+            Assembler::negl(this as *mut Assembler, dst);
+            Assembler::addl::<Register, Register>(this as *mut Assembler, dst, lhs);
         }
     }
 
     #[inline]
     pub unsafe fn emit_i32_subi(this: *mut Self, dst: Register, lhs: Register, imm: i32) {
-        if dst.base.op_ne(lhs.base) {
-            Assembler::leal_Register_Operand(this as *mut Assembler, dst, {
-                rt::local!(v_1, Operand);
-                Operand::ctor_Register_i32(v_1, lhs, NegateWithWraparound_i32(imm));
-                *v_1
+        if dst.base.ne(lhs.base) {
+            Assembler::leal(this as *mut Assembler, dst, {
+                rt::local!(v = Operand::construct(lhs, negate_with_wraparound(imm)));
+                *v
             });
         } else {
-            Assembler::subl_Register_Immediate(this as *mut Assembler, dst, Immediate::new(imm));
+            Assembler::subl::<Register, Immediate>(this as *mut Assembler, dst, Immediate::new(imm));
         }
     }
 }
 
-pub unsafe fn EmitCommutativeBinOp_666c(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, rhs: Register) {
-    if dst.base.op_eq(rhs.base) {
-        Assembler::andl_Register_Register(assm as *mut Assembler, dst, lhs);
+pub unsafe fn emit_commutative_bin_op_andl(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, rhs: Register) {
+    if dst.base.eq(rhs.base) {
+        Assembler::andl_register::<Register>(assm as *mut Assembler, dst, lhs);
     } else {
-        if dst.base.op_ne(lhs.base) {
-            Assembler::movl_Register_Register(assm as *mut Assembler, dst, lhs);
+        if dst.base.ne(lhs.base) {
+            Assembler::movl::<Register, Register>(assm as *mut Assembler, dst, lhs);
         }
-        Assembler::andl_Register_Register(assm as *mut Assembler, dst, rhs);
+        Assembler::andl_register::<Register>(assm as *mut Assembler, dst, rhs);
     }
 }
 
-pub unsafe fn EmitCommutativeBinOp_f5ea(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, rhs: Register) {
-    if dst.base.op_eq(rhs.base) {
-        Assembler::andq_Register_Register(assm as *mut Assembler, dst, lhs);
+pub unsafe fn emit_commutative_bin_op_andq(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, rhs: Register) {
+    if dst.base.eq(rhs.base) {
+        Assembler::andq_register::<Register>(assm as *mut Assembler, dst, lhs);
     } else {
-        if dst.base.op_ne(lhs.base) {
-            Assembler::movq_Register_Register(assm as *mut Assembler, dst, lhs);
+        if dst.base.ne(lhs.base) {
+            Assembler::movq::<Register, Register>(assm as *mut Assembler, dst, lhs);
         }
-        Assembler::andq_Register_Register(assm as *mut Assembler, dst, rhs);
+        Assembler::andq_register::<Register>(assm as *mut Assembler, dst, rhs);
     }
 }
 
-pub unsafe fn EmitCommutativeBinOp_fe3c(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, rhs: Register) {
-    if dst.base.op_eq(rhs.base) {
-        Assembler::imull_Register_Register(assm as *mut Assembler, dst, lhs);
+pub unsafe fn emit_commutative_bin_op_imull(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, rhs: Register) {
+    if dst.base.eq(rhs.base) {
+        Assembler::imull_register_with_ps_register(assm as *mut Assembler, dst, lhs);
     } else {
-        if dst.base.op_ne(lhs.base) {
-            Assembler::movl_Register_Register(assm as *mut Assembler, dst, lhs);
+        if dst.base.ne(lhs.base) {
+            Assembler::movl::<Register, Register>(assm as *mut Assembler, dst, lhs);
         }
-        Assembler::imull_Register_Register(assm as *mut Assembler, dst, rhs);
+        Assembler::imull_register_with_ps_register(assm as *mut Assembler, dst, rhs);
     }
 }
 
-pub unsafe fn EmitCommutativeBinOp_68d2(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, rhs: Register) {
-    if dst.base.op_eq(rhs.base) {
-        Assembler::imulq_Register_Register(assm as *mut Assembler, dst, lhs);
+pub unsafe fn emit_commutative_bin_op_imulq(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, rhs: Register) {
+    if dst.base.eq(rhs.base) {
+        Assembler::imulq_register_with_ps_register(assm as *mut Assembler, dst, lhs);
     } else {
-        if dst.base.op_ne(lhs.base) {
-            Assembler::movq_Register_Register(assm as *mut Assembler, dst, lhs);
+        if dst.base.ne(lhs.base) {
+            Assembler::movq::<Register, Register>(assm as *mut Assembler, dst, lhs);
         }
-        Assembler::imulq_Register_Register(assm as *mut Assembler, dst, rhs);
+        Assembler::imulq_register_with_ps_register(assm as *mut Assembler, dst, rhs);
     }
 }
 
-pub unsafe fn EmitCommutativeBinOp_b599(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, rhs: Register) {
-    if dst.base.op_eq(rhs.base) {
-        Assembler::orl_Register_Register(assm as *mut Assembler, dst, lhs);
+pub unsafe fn emit_commutative_bin_op_orl(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, rhs: Register) {
+    if dst.base.eq(rhs.base) {
+        Assembler::orl_register::<Register>(assm as *mut Assembler, dst, lhs);
     } else {
-        if dst.base.op_ne(lhs.base) {
-            Assembler::movl_Register_Register(assm as *mut Assembler, dst, lhs);
+        if dst.base.ne(lhs.base) {
+            Assembler::movl::<Register, Register>(assm as *mut Assembler, dst, lhs);
         }
-        Assembler::orl_Register_Register(assm as *mut Assembler, dst, rhs);
+        Assembler::orl_register::<Register>(assm as *mut Assembler, dst, rhs);
     }
 }
 
-pub unsafe fn EmitCommutativeBinOp_ad66(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, rhs: Register) {
-    if dst.base.op_eq(rhs.base) {
-        Assembler::orq_Register_Register(assm as *mut Assembler, dst, lhs);
+pub unsafe fn emit_commutative_bin_op_orq(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, rhs: Register) {
+    if dst.base.eq(rhs.base) {
+        Assembler::orq_register::<Register>(assm as *mut Assembler, dst, lhs);
     } else {
-        if dst.base.op_ne(lhs.base) {
-            Assembler::movq_Register_Register(assm as *mut Assembler, dst, lhs);
+        if dst.base.ne(lhs.base) {
+            Assembler::movq::<Register, Register>(assm as *mut Assembler, dst, lhs);
         }
-        Assembler::orq_Register_Register(assm as *mut Assembler, dst, rhs);
+        Assembler::orq_register::<Register>(assm as *mut Assembler, dst, rhs);
     }
 }
 
-pub unsafe fn EmitCommutativeBinOp_0b17(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, rhs: Register) {
-    if dst.base.op_eq(rhs.base) {
-        Assembler::xorl_Register_Register(assm as *mut Assembler, dst, lhs);
+pub unsafe fn emit_commutative_bin_op_xorl(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, rhs: Register) {
+    if dst.base.eq(rhs.base) {
+        Assembler::xorl_register::<Register>(assm as *mut Assembler, dst, lhs);
     } else {
-        if dst.base.op_ne(lhs.base) {
-            Assembler::movl_Register_Register(assm as *mut Assembler, dst, lhs);
+        if dst.base.ne(lhs.base) {
+            Assembler::movl::<Register, Register>(assm as *mut Assembler, dst, lhs);
         }
-        Assembler::xorl_Register_Register(assm as *mut Assembler, dst, rhs);
+        Assembler::xorl_register::<Register>(assm as *mut Assembler, dst, rhs);
     }
 }
 
-pub unsafe fn EmitCommutativeBinOp_9a4c(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, rhs: Register) {
-    if dst.base.op_eq(rhs.base) {
-        Assembler::xorq_Register_Register(assm as *mut Assembler, dst, lhs);
+pub unsafe fn emit_commutative_bin_op_xorq(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, rhs: Register) {
+    if dst.base.eq(rhs.base) {
+        Assembler::xorq_register::<Register>(assm as *mut Assembler, dst, lhs);
     } else {
-        if dst.base.op_ne(lhs.base) {
-            Assembler::movq_Register_Register(assm as *mut Assembler, dst, lhs);
+        if dst.base.ne(lhs.base) {
+            Assembler::movq::<Register, Register>(assm as *mut Assembler, dst, lhs);
         }
-        Assembler::xorq_Register_Register(assm as *mut Assembler, dst, rhs);
+        Assembler::xorq_register::<Register>(assm as *mut Assembler, dst, rhs);
     }
 }
 
-pub unsafe fn EmitCommutativeBinOpImm_7bf8(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, imm: i32) {
-    if dst.base.op_ne(lhs.base) {
-        Assembler::movl_Register_Register(assm as *mut Assembler, dst, lhs);
+pub unsafe fn emit_commutative_bin_op_imm_andl(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, imm: i32) {
+    if dst.base.ne(lhs.base) {
+        Assembler::movl::<Register, Register>(assm as *mut Assembler, dst, lhs);
     }
-    Assembler::andl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(imm));
+    Assembler::andl_register::<Immediate>(assm as *mut Assembler, dst, Immediate::new(imm));
 }
 
-pub unsafe fn EmitCommutativeBinOpImm_a889(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, imm: i32) {
-    if dst.base.op_ne(lhs.base) {
-        Assembler::movq_Register_Register(assm as *mut Assembler, dst, lhs);
+pub unsafe fn emit_commutative_bin_op_imm_andq(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, imm: i32) {
+    if dst.base.ne(lhs.base) {
+        Assembler::movq::<Register, Register>(assm as *mut Assembler, dst, lhs);
     }
-    Assembler::andq_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(imm));
+    Assembler::andq_register::<Immediate>(assm as *mut Assembler, dst, Immediate::new(imm));
 }
 
-pub unsafe fn EmitCommutativeBinOpImm_01fc(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, imm: i32) {
-    if dst.base.op_ne(lhs.base) {
-        Assembler::movl_Register_Register(assm as *mut Assembler, dst, lhs);
+pub unsafe fn emit_commutative_bin_op_imm_orl(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, imm: i32) {
+    if dst.base.ne(lhs.base) {
+        Assembler::movl::<Register, Register>(assm as *mut Assembler, dst, lhs);
     }
-    Assembler::orl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(imm));
+    Assembler::orl_register::<Immediate>(assm as *mut Assembler, dst, Immediate::new(imm));
 }
 
-pub unsafe fn EmitCommutativeBinOpImm_5ad2(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, imm: i32) {
-    if dst.base.op_ne(lhs.base) {
-        Assembler::movq_Register_Register(assm as *mut Assembler, dst, lhs);
+pub unsafe fn emit_commutative_bin_op_imm_orq(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, imm: i32) {
+    if dst.base.ne(lhs.base) {
+        Assembler::movq::<Register, Register>(assm as *mut Assembler, dst, lhs);
     }
-    Assembler::orq_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(imm));
+    Assembler::orq_register::<Immediate>(assm as *mut Assembler, dst, Immediate::new(imm));
 }
 
-pub unsafe fn EmitCommutativeBinOpImm_66e3(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, imm: i32) {
-    if dst.base.op_ne(lhs.base) {
-        Assembler::movl_Register_Register(assm as *mut Assembler, dst, lhs);
+pub unsafe fn emit_commutative_bin_op_imm_xorl(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, imm: i32) {
+    if dst.base.ne(lhs.base) {
+        Assembler::movl::<Register, Register>(assm as *mut Assembler, dst, lhs);
     }
-    Assembler::xorl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(imm));
+    Assembler::xorl_register::<Immediate>(assm as *mut Assembler, dst, Immediate::new(imm));
 }
 
-pub unsafe fn EmitCommutativeBinOpImm_996e(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, imm: i32) {
-    if dst.base.op_ne(lhs.base) {
-        Assembler::movq_Register_Register(assm as *mut Assembler, dst, lhs);
+pub unsafe fn emit_commutative_bin_op_imm_xorq(assm: *mut LiftoffAssembler, dst: Register, lhs: Register, imm: i32) {
+    if dst.base.ne(lhs.base) {
+        Assembler::movq::<Register, Register>(assm as *mut Assembler, dst, lhs);
     }
-    Assembler::xorq_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(imm));
+    Assembler::xorq_register::<Immediate>(assm as *mut Assembler, dst, Immediate::new(imm));
 }
 
 impl LiftoffAssembler {
     #[inline]
     pub unsafe fn emit_i32_mul(this: *mut Self, dst: Register, lhs: Register, rhs: Register) {
-        EmitCommutativeBinOp_fe3c(this, dst, lhs, rhs);
+        emit_commutative_bin_op_imull(this, dst, lhs, rhs);
     }
 
     // Some architectures need certain fixed registers to be available for
@@ -2084,19 +2079,17 @@ impl LiftoffAssembler {
     // the cache state.
 
     #[inline]
-    pub unsafe fn SpillDivRegisters(this: *mut Self) { Self::SpillRegisters_Register_Register(this, rax, rdx); }
+    pub unsafe fn spill_div_registers(this: *mut Self) { Self::spill_registers(this, RAX, RDX); }
 }
 
-pub type DivOrRem = u8;
-pub mod div_or_rem {
-    pub const kDiv: u8 = 0;
-    pub const kRem: u8 = 1;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum DivOrRem {
+    Div,
+    Rem,
 }
 
-pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Register_dd9b7<
-    const DIV_OR_REM: u8,
-    const N: i8,
->(
+pub unsafe fn emit_int_div_or_rem<const DIV_OR_REM: u8, const N: i8>(
     assm: *mut LiftoffAssembler,
     dst: Register,
     lhs: Register,
@@ -2104,100 +2097,80 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
     trap_div_by_zero: *mut Label,
     trap_div_unrepresentable: *mut Label,
 ) {
-    let needs_unrepresentable_check = DIV_OR_REM == div_or_rem::kDiv;
-    let special_case_minus_1 = DIV_OR_REM == div_or_rem::kRem;
+    let needs_unrepresentable_check = DIV_OR_REM as u8 == DivOrRem::Div as u8;
+    let special_case_minus_1 = DIV_OR_REM as u8 == DivOrRem::Rem as u8;
     // For division, the lhs is always taken from {rdx:rax}. Callers need to
     // make sure these registers are unused. If {rhs} is stored in one of them,
     // move it to another temporary register.
-    if rhs.base.op_eq(rax.base) || rhs.base.op_eq(rdx.base) {
-        if size_of::<i32>() == 4 {
-            Assembler::movl_Register_Register(assm as *mut Assembler, kScratchRegister, rhs);
-        } else {
-            Assembler::movq_Register_Register(assm as *mut Assembler, kScratchRegister, rhs);
-        }
-        rhs = kScratchRegister;
+    if rhs.base.eq(RAX.base) || rhs.base.eq(RDX.base) {
+        iop!(SCRATCH_REGISTER, rhs, assm);
+        rhs = SCRATCH_REGISTER;
     }
     // Check for division by zero.
     if size_of::<i32>() == 4 {
-        Assembler::testl_Register_Register(assm as *mut Assembler, rhs, rhs);
+        Assembler::testl::<Register, Register>(assm as *mut Assembler, rhs, rhs);
     } else {
-        Assembler::testq_Register_Register(assm as *mut Assembler, rhs, rhs);
+        Assembler::testq_register::<Register>(assm as *mut Assembler, rhs, rhs);
     }
-    Assembler::j_Label_ptr(assm as *mut Assembler, zero, trap_div_by_zero, Label::kFar);
+    Assembler::j(assm as *mut Assembler, Condition::zero, trap_div_by_zero, LabelDistance::Far);
     let mut done = Label::new();
     if needs_unrepresentable_check {
-        // Check for {kMinInt / -1}. This is unrepresentable.
+        // Check for {MIN_INT / -1}. This is unrepresentable.
         let mut do_div = Label::new();
         if size_of::<i32>() == 4 {
-            Assembler::cmpl_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
+            Assembler::cmpl::<Register, Immediate>(assm as *mut Assembler, rhs, Immediate::new(-1));
         } else {
-            Assembler::cmpq_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
+            Assembler::cmpq::<Register, Immediate>(assm as *mut Assembler, rhs, Immediate::new(-1));
         }
-        Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, &raw mut do_div, Label::kFar);
+        Assembler::j(assm as *mut Assembler, Condition::not_equal, &raw mut do_div, LabelDistance::Far);
         // {lhs} is min int if {lhs - 1} overflows.
         if size_of::<i32>() == 4 {
-            Assembler::cmpl_Register_Immediate(assm as *mut Assembler, lhs, Immediate::new(1));
+            Assembler::cmpl::<Register, Immediate>(assm as *mut Assembler, lhs, Immediate::new(1));
         } else {
-            Assembler::cmpq_Register_Immediate(assm as *mut Assembler, lhs, Immediate::new(1));
+            Assembler::cmpq::<Register, Immediate>(assm as *mut Assembler, lhs, Immediate::new(1));
         }
-        Assembler::j_Label_ptr(
-            assm as *mut Assembler,
-            crate::src::codegen::x64::assembler_x64::overflow,
-            trap_div_unrepresentable,
-            Label::kFar,
-        );
+        Assembler::j(assm as *mut Assembler, Condition::overflow, trap_div_unrepresentable, LabelDistance::Far);
         Assembler::bind(assm as *mut Assembler, &raw mut do_div);
     } else if special_case_minus_1 {
-        // {lhs % -1} is always 0 (needs to be special cased because {kMinInt / -1}
+        // {lhs % -1} is always 0 (needs to be special cased because {MIN_INT / -1}
         // cannot be computed).
         let mut do_rem = Label::new();
         if size_of::<i32>() == 4 {
-            Assembler::cmpl_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
+            Assembler::cmpl::<Register, Immediate>(assm as *mut Assembler, rhs, Immediate::new(-1));
         } else {
-            Assembler::cmpq_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
+            Assembler::cmpq::<Register, Immediate>(assm as *mut Assembler, rhs, Immediate::new(-1));
         }
-        Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, &raw mut do_rem, Label::kFar);
+        Assembler::j(assm as *mut Assembler, Condition::not_equal, &raw mut do_rem, LabelDistance::Far);
         // clang-format off
         // (conflicts with presubmit checks because it is confused about "xor")
         if size_of::<i32>() == 4 {
-            Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
+            Assembler::xorl_register::<Register>(assm as *mut Assembler, dst, dst);
         } else {
-            Assembler::xorq_Register_Register(assm as *mut Assembler, dst, dst);
+            Assembler::xorq_register::<Register>(assm as *mut Assembler, dst, dst);
         }
         // clang-format on
-        Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+        Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
         Assembler::bind(assm as *mut Assembler, &raw mut do_rem);
     }
     // Now move {lhs} into {eax}, then zero-extend or sign-extend into {edx}, then
     // do the division.
-    if lhs.base.op_ne(rax.base) {
-        if size_of::<i32>() == 4 {
-            Assembler::movl_Register_Register(assm as *mut Assembler, rax, lhs);
-        } else {
-            Assembler::movq_Register_Register(assm as *mut Assembler, rax, lhs);
-        }
+    if lhs.base.ne(RAX.base) {
+        iop!(RAX, lhs, assm);
     }
     // i32
     Assembler::cdq(assm as *mut Assembler);
-    Assembler::idivl_Register(assm as *mut Assembler, rhs);
+    Assembler::idivl(assm as *mut Assembler, rhs);
     // Move back the result (in {eax} or {edx}) into the {dst} register.
-    let kResultReg = Register { base: RegisterBase::<Register> { reg_code_: N, _of: std::marker::PhantomData } };
-    if dst.base.op_ne(kResultReg.base) {
-        if size_of::<i32>() == 4 {
-            Assembler::movl_Register_Register(assm as *mut Assembler, dst, kResultReg);
-        } else {
-            Assembler::movq_Register_Register(assm as *mut Assembler, dst, kResultReg);
-        }
+    let result_reg = Register { base: RegisterBase::<Register> { reg_code: N, _of: std::marker::PhantomData } };
+    if dst.base.ne(result_reg.base) {
+        iop!(dst, result_reg, assm);
     }
     if special_case_minus_1 {
         Assembler::bind(assm as *mut Assembler, &raw mut done);
     }
 }
 
-pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Register_7c3e7<
-    const DIV_OR_REM: u8,
-    const N: i8,
->(
+pub unsafe fn emit_int_div_or_rem_isize<const DIV_OR_REM: u8, const N: i8>(
     assm: *mut LiftoffAssembler,
     dst: Register,
     lhs: Register,
@@ -2205,89 +2178,84 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
     trap_div_by_zero: *mut Label,
     trap_div_unrepresentable: *mut Label,
 ) {
-    let needs_unrepresentable_check = DIV_OR_REM == div_or_rem::kDiv;
-    let special_case_minus_1 = DIV_OR_REM == div_or_rem::kRem;
+    let needs_unrepresentable_check = DIV_OR_REM as u8 == DivOrRem::Div as u8;
+    let special_case_minus_1 = DIV_OR_REM as u8 == DivOrRem::Rem as u8;
     // For division, the lhs is always taken from {rdx:rax}. Callers need to
     // make sure these registers are unused. If {rhs} is stored in one of them,
     // move it to another temporary register.
-    if rhs.base.op_eq(rax.base) || rhs.base.op_eq(rdx.base) {
+    if rhs.base.eq(RAX.base) || rhs.base.eq(RDX.base) {
         if size_of::<isize>() == 4 {
-            Assembler::movl_Register_Register(assm as *mut Assembler, kScratchRegister, rhs);
+            Assembler::movl::<Register, Register>(assm as *mut Assembler, SCRATCH_REGISTER, rhs);
         } else {
-            Assembler::movq_Register_Register(assm as *mut Assembler, kScratchRegister, rhs);
+            Assembler::movq::<Register, Register>(assm as *mut Assembler, SCRATCH_REGISTER, rhs);
         }
-        rhs = kScratchRegister;
+        rhs = SCRATCH_REGISTER;
     }
     // Check for division by zero.
     if size_of::<isize>() == 4 {
-        Assembler::testl_Register_Register(assm as *mut Assembler, rhs, rhs);
+        Assembler::testl::<Register, Register>(assm as *mut Assembler, rhs, rhs);
     } else {
-        Assembler::testq_Register_Register(assm as *mut Assembler, rhs, rhs);
+        Assembler::testq_register::<Register>(assm as *mut Assembler, rhs, rhs);
     }
-    Assembler::j_Label_ptr(assm as *mut Assembler, zero, trap_div_by_zero, Label::kFar);
+    Assembler::j(assm as *mut Assembler, Condition::zero, trap_div_by_zero, LabelDistance::Far);
     let mut done = Label::new();
     if needs_unrepresentable_check {
-        // Check for {kMinInt / -1}. This is unrepresentable.
+        // Check for {MIN_INT / -1}. This is unrepresentable.
         let mut do_div = Label::new();
         if size_of::<isize>() == 4 {
-            Assembler::cmpl_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
+            Assembler::cmpl::<Register, Immediate>(assm as *mut Assembler, rhs, Immediate::new(-1));
         } else {
-            Assembler::cmpq_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
+            Assembler::cmpq::<Register, Immediate>(assm as *mut Assembler, rhs, Immediate::new(-1));
         }
-        Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, &raw mut do_div, Label::kFar);
+        Assembler::j(assm as *mut Assembler, Condition::not_equal, &raw mut do_div, LabelDistance::Far);
         // {lhs} is min int if {lhs - 1} overflows.
         if size_of::<isize>() == 4 {
-            Assembler::cmpl_Register_Immediate(assm as *mut Assembler, lhs, Immediate::new(1));
+            Assembler::cmpl::<Register, Immediate>(assm as *mut Assembler, lhs, Immediate::new(1));
         } else {
-            Assembler::cmpq_Register_Immediate(assm as *mut Assembler, lhs, Immediate::new(1));
+            Assembler::cmpq::<Register, Immediate>(assm as *mut Assembler, lhs, Immediate::new(1));
         }
-        Assembler::j_Label_ptr(
-            assm as *mut Assembler,
-            crate::src::codegen::x64::assembler_x64::overflow,
-            trap_div_unrepresentable,
-            Label::kFar,
-        );
+        Assembler::j(assm as *mut Assembler, Condition::overflow, trap_div_unrepresentable, LabelDistance::Far);
         Assembler::bind(assm as *mut Assembler, &raw mut do_div);
     } else if special_case_minus_1 {
-        // {lhs % -1} is always 0 (needs to be special cased because {kMinInt / -1}
+        // {lhs % -1} is always 0 (needs to be special cased because {MIN_INT / -1}
         // cannot be computed).
         let mut do_rem = Label::new();
         if size_of::<isize>() == 4 {
-            Assembler::cmpl_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
+            Assembler::cmpl::<Register, Immediate>(assm as *mut Assembler, rhs, Immediate::new(-1));
         } else {
-            Assembler::cmpq_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
+            Assembler::cmpq::<Register, Immediate>(assm as *mut Assembler, rhs, Immediate::new(-1));
         }
-        Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, &raw mut do_rem, Label::kFar);
+        Assembler::j(assm as *mut Assembler, Condition::not_equal, &raw mut do_rem, LabelDistance::Far);
         // clang-format off
         // (conflicts with presubmit checks because it is confused about "xor")
         if size_of::<isize>() == 4 {
-            Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
+            Assembler::xorl_register::<Register>(assm as *mut Assembler, dst, dst);
         } else {
-            Assembler::xorq_Register_Register(assm as *mut Assembler, dst, dst);
+            Assembler::xorq_register::<Register>(assm as *mut Assembler, dst, dst);
         }
         // clang-format on
-        Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+        Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
         Assembler::bind(assm as *mut Assembler, &raw mut do_rem);
     }
     // Now move {lhs} into {eax}, then zero-extend or sign-extend into {edx}, then
     // do the division.
-    if lhs.base.op_ne(rax.base) {
+    if lhs.base.ne(RAX.base) {
         if size_of::<isize>() == 4 {
-            Assembler::movl_Register_Register(assm as *mut Assembler, rax, lhs);
+            Assembler::movl::<Register, Register>(assm as *mut Assembler, RAX, lhs);
         } else {
-            Assembler::movq_Register_Register(assm as *mut Assembler, rax, lhs);
+            Assembler::movq::<Register, Register>(assm as *mut Assembler, RAX, lhs);
         }
     }
     // i64
     Assembler::cqo(assm as *mut Assembler);
-    Assembler::idivq_Register(assm as *mut Assembler, rhs);
+    Assembler::idivq(assm as *mut Assembler, rhs);
     // Move back the result (in {eax} or {edx}) into the {dst} register.
-    let kResultReg = Register { base: RegisterBase::<Register> { reg_code_: N, _of: std::marker::PhantomData } };
-    if dst.base.op_ne(kResultReg.base) {
+    let result_reg = Register { base: RegisterBase::<Register> { reg_code: N, _of: std::marker::PhantomData } };
+    if dst.base.ne(result_reg.base) {
         if size_of::<isize>() == 4 {
-            Assembler::movl_Register_Register(assm as *mut Assembler, dst, kResultReg);
+            Assembler::movl::<Register, Register>(assm as *mut Assembler, dst, result_reg);
         } else {
-            Assembler::movq_Register_Register(assm as *mut Assembler, dst, kResultReg);
+            Assembler::movq::<Register, Register>(assm as *mut Assembler, dst, result_reg);
         }
     }
     if special_case_minus_1 {
@@ -2295,7 +2263,7 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
     }
 }
 
-pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Register_d33ed<const N: i8>(
+pub unsafe fn emit_int_div_or_rem_u32<const N: i8>(
     assm: *mut LiftoffAssembler,
     dst: Register,
     lhs: Register,
@@ -2308,84 +2276,79 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
     // For division, the lhs is always taken from {rdx:rax}. Callers need to
     // make sure these registers are unused. If {rhs} is stored in one of them,
     // move it to another temporary register.
-    if rhs.base.op_eq(rax.base) || rhs.base.op_eq(rdx.base) {
+    if rhs.base.eq(RAX.base) || rhs.base.eq(RDX.base) {
         if size_of::<u32>() == 4 {
-            Assembler::movl_Register_Register(assm as *mut Assembler, kScratchRegister, rhs);
+            Assembler::movl::<Register, Register>(assm as *mut Assembler, SCRATCH_REGISTER, rhs);
         } else {
-            Assembler::movq_Register_Register(assm as *mut Assembler, kScratchRegister, rhs);
+            Assembler::movq::<Register, Register>(assm as *mut Assembler, SCRATCH_REGISTER, rhs);
         }
-        rhs = kScratchRegister;
+        rhs = SCRATCH_REGISTER;
     }
     // Check for division by zero.
     if size_of::<u32>() == 4 {
-        Assembler::testl_Register_Register(assm as *mut Assembler, rhs, rhs);
+        Assembler::testl::<Register, Register>(assm as *mut Assembler, rhs, rhs);
     } else {
-        Assembler::testq_Register_Register(assm as *mut Assembler, rhs, rhs);
+        Assembler::testq_register::<Register>(assm as *mut Assembler, rhs, rhs);
     }
-    Assembler::j_Label_ptr(assm as *mut Assembler, zero, trap_div_by_zero, Label::kFar);
+    Assembler::j(assm as *mut Assembler, Condition::zero, trap_div_by_zero, LabelDistance::Far);
     let mut done = Label::new();
     if needs_unrepresentable_check {
-        // Check for {kMinInt / -1}. This is unrepresentable.
+        // Check for {MIN_INT / -1}. This is unrepresentable.
         let mut do_div = Label::new();
         if size_of::<u32>() == 4 {
-            Assembler::cmpl_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
+            Assembler::cmpl::<Register, Immediate>(assm as *mut Assembler, rhs, Immediate::new(-1));
         } else {
-            Assembler::cmpq_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
+            Assembler::cmpq::<Register, Immediate>(assm as *mut Assembler, rhs, Immediate::new(-1));
         }
-        Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, &raw mut do_div, Label::kFar);
+        Assembler::j(assm as *mut Assembler, Condition::not_equal, &raw mut do_div, LabelDistance::Far);
         // {lhs} is min int if {lhs - 1} overflows.
         if size_of::<u32>() == 4 {
-            Assembler::cmpl_Register_Immediate(assm as *mut Assembler, lhs, Immediate::new(1));
+            Assembler::cmpl::<Register, Immediate>(assm as *mut Assembler, lhs, Immediate::new(1));
         } else {
-            Assembler::cmpq_Register_Immediate(assm as *mut Assembler, lhs, Immediate::new(1));
+            Assembler::cmpq::<Register, Immediate>(assm as *mut Assembler, lhs, Immediate::new(1));
         }
-        Assembler::j_Label_ptr(
-            assm as *mut Assembler,
-            crate::src::codegen::x64::assembler_x64::overflow,
-            trap_div_unrepresentable,
-            Label::kFar,
-        );
+        Assembler::j(assm as *mut Assembler, Condition::overflow, trap_div_unrepresentable, LabelDistance::Far);
         Assembler::bind(assm as *mut Assembler, &raw mut do_div);
     } else if special_case_minus_1 {
-        // {lhs % -1} is always 0 (needs to be special cased because {kMinInt / -1}
+        // {lhs % -1} is always 0 (needs to be special cased because {MIN_INT / -1}
         // cannot be computed).
         let mut do_rem = Label::new();
         if size_of::<u32>() == 4 {
-            Assembler::cmpl_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
+            Assembler::cmpl::<Register, Immediate>(assm as *mut Assembler, rhs, Immediate::new(-1));
         } else {
-            Assembler::cmpq_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
+            Assembler::cmpq::<Register, Immediate>(assm as *mut Assembler, rhs, Immediate::new(-1));
         }
-        Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, &raw mut do_rem, Label::kFar);
+        Assembler::j(assm as *mut Assembler, Condition::not_equal, &raw mut do_rem, LabelDistance::Far);
         // clang-format off
         // (conflicts with presubmit checks because it is confused about "xor")
         if size_of::<u32>() == 4 {
-            Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
+            Assembler::xorl_register::<Register>(assm as *mut Assembler, dst, dst);
         } else {
-            Assembler::xorq_Register_Register(assm as *mut Assembler, dst, dst);
+            Assembler::xorq_register::<Register>(assm as *mut Assembler, dst, dst);
         }
         // clang-format on
-        Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+        Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
         Assembler::bind(assm as *mut Assembler, &raw mut do_rem);
     }
     // Now move {lhs} into {eax}, then zero-extend or sign-extend into {edx}, then
     // do the division.
-    if lhs.base.op_ne(rax.base) {
+    if lhs.base.ne(RAX.base) {
         if size_of::<u32>() == 4 {
-            Assembler::movl_Register_Register(assm as *mut Assembler, rax, lhs);
+            Assembler::movl::<Register, Register>(assm as *mut Assembler, RAX, lhs);
         } else {
-            Assembler::movq_Register_Register(assm as *mut Assembler, rax, lhs);
+            Assembler::movq::<Register, Register>(assm as *mut Assembler, RAX, lhs);
         }
     }
     // u32
-    Assembler::xorl_Register_Register(assm as *mut Assembler, rdx, rdx);
-    Assembler::divl_Register(assm as *mut Assembler, rhs);
+    Assembler::xorl_register::<Register>(assm as *mut Assembler, RDX, RDX);
+    Assembler::divl(assm as *mut Assembler, rhs);
     // Move back the result (in {eax} or {edx}) into the {dst} register.
-    let kResultReg = Register { base: RegisterBase::<Register> { reg_code_: N, _of: std::marker::PhantomData } };
-    if dst.base.op_ne(kResultReg.base) {
+    let result_reg = Register { base: RegisterBase::<Register> { reg_code: N, _of: std::marker::PhantomData } };
+    if dst.base.ne(result_reg.base) {
         if size_of::<u32>() == 4 {
-            Assembler::movl_Register_Register(assm as *mut Assembler, dst, kResultReg);
+            Assembler::movl::<Register, Register>(assm as *mut Assembler, dst, result_reg);
         } else {
-            Assembler::movq_Register_Register(assm as *mut Assembler, dst, kResultReg);
+            Assembler::movq::<Register, Register>(assm as *mut Assembler, dst, result_reg);
         }
     }
     if special_case_minus_1 {
@@ -2393,7 +2356,7 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
     }
 }
 
-pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Register_3d69d<const N: i8>(
+pub unsafe fn emit_int_div_or_rem_usize<const N: i8>(
     assm: *mut LiftoffAssembler,
     dst: Register,
     lhs: Register,
@@ -2406,90 +2369,102 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
     // For division, the lhs is always taken from {rdx:rax}. Callers need to
     // make sure these registers are unused. If {rhs} is stored in one of them,
     // move it to another temporary register.
-    if rhs.base.op_eq(rax.base) || rhs.base.op_eq(rdx.base) {
+    if rhs.base.eq(RAX.base) || rhs.base.eq(RDX.base) {
         if size_of::<usize>() == 4 {
-            Assembler::movl_Register_Register(assm as *mut Assembler, kScratchRegister, rhs);
+            Assembler::movl::<Register, Register>(assm as *mut Assembler, SCRATCH_REGISTER, rhs);
         } else {
-            Assembler::movq_Register_Register(assm as *mut Assembler, kScratchRegister, rhs);
+            Assembler::movq::<Register, Register>(assm as *mut Assembler, SCRATCH_REGISTER, rhs);
         }
-        rhs = kScratchRegister;
+        rhs = SCRATCH_REGISTER;
     }
     // Check for division by zero.
     if size_of::<usize>() == 4 {
-        Assembler::testl_Register_Register(assm as *mut Assembler, rhs, rhs);
+        Assembler::testl::<Register, Register>(assm as *mut Assembler, rhs, rhs);
     } else {
-        Assembler::testq_Register_Register(assm as *mut Assembler, rhs, rhs);
+        Assembler::testq_register::<Register>(assm as *mut Assembler, rhs, rhs);
     }
-    Assembler::j_Label_ptr(assm as *mut Assembler, zero, trap_div_by_zero, Label::kFar);
+    Assembler::j(assm as *mut Assembler, Condition::zero, trap_div_by_zero, LabelDistance::Far);
     let mut done = Label::new();
     if needs_unrepresentable_check {
-        // Check for {kMinInt / -1}. This is unrepresentable.
+        // Check for {MIN_INT / -1}. This is unrepresentable.
         let mut do_div = Label::new();
         if size_of::<usize>() == 4 {
-            Assembler::cmpl_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
+            Assembler::cmpl::<Register, Immediate>(assm as *mut Assembler, rhs, Immediate::new(-1));
         } else {
-            Assembler::cmpq_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
+            Assembler::cmpq::<Register, Immediate>(assm as *mut Assembler, rhs, Immediate::new(-1));
         }
-        Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, &raw mut do_div, Label::kFar);
+        Assembler::j(assm as *mut Assembler, Condition::not_equal, &raw mut do_div, LabelDistance::Far);
         // {lhs} is min int if {lhs - 1} overflows.
         if size_of::<usize>() == 4 {
-            Assembler::cmpl_Register_Immediate(assm as *mut Assembler, lhs, Immediate::new(1));
+            Assembler::cmpl::<Register, Immediate>(assm as *mut Assembler, lhs, Immediate::new(1));
         } else {
-            Assembler::cmpq_Register_Immediate(assm as *mut Assembler, lhs, Immediate::new(1));
+            Assembler::cmpq::<Register, Immediate>(assm as *mut Assembler, lhs, Immediate::new(1));
         }
-        Assembler::j_Label_ptr(
-            assm as *mut Assembler,
-            crate::src::codegen::x64::assembler_x64::overflow,
-            trap_div_unrepresentable,
-            Label::kFar,
-        );
+        Assembler::j(assm as *mut Assembler, Condition::overflow, trap_div_unrepresentable, LabelDistance::Far);
         Assembler::bind(assm as *mut Assembler, &raw mut do_div);
     } else if special_case_minus_1 {
-        // {lhs % -1} is always 0 (needs to be special cased because {kMinInt / -1}
+        // {lhs % -1} is always 0 (needs to be special cased because {MIN_INT / -1}
         // cannot be computed).
         let mut do_rem = Label::new();
         if size_of::<usize>() == 4 {
-            Assembler::cmpl_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
+            Assembler::cmpl::<Register, Immediate>(assm as *mut Assembler, rhs, Immediate::new(-1));
         } else {
-            Assembler::cmpq_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
+            Assembler::cmpq::<Register, Immediate>(assm as *mut Assembler, rhs, Immediate::new(-1));
         }
-        Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, &raw mut do_rem, Label::kFar);
+        Assembler::j(assm as *mut Assembler, Condition::not_equal, &raw mut do_rem, LabelDistance::Far);
         // clang-format off
         // (conflicts with presubmit checks because it is confused about "xor")
         if size_of::<usize>() == 4 {
-            Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
+            Assembler::xorl_register::<Register>(assm as *mut Assembler, dst, dst);
         } else {
-            Assembler::xorq_Register_Register(assm as *mut Assembler, dst, dst);
+            Assembler::xorq_register::<Register>(assm as *mut Assembler, dst, dst);
         }
         // clang-format on
-        Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+        Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
         Assembler::bind(assm as *mut Assembler, &raw mut do_rem);
     }
     // Now move {lhs} into {eax}, then zero-extend or sign-extend into {edx}, then
     // do the division.
-    if lhs.base.op_ne(rax.base) {
+    if lhs.base.ne(RAX.base) {
         if size_of::<usize>() == 4 {
-            Assembler::movl_Register_Register(assm as *mut Assembler, rax, lhs);
+            Assembler::movl::<Register, Register>(assm as *mut Assembler, RAX, lhs);
         } else {
-            Assembler::movq_Register_Register(assm as *mut Assembler, rax, lhs);
+            Assembler::movq::<Register, Register>(assm as *mut Assembler, RAX, lhs);
         }
     }
     // u64
-    Assembler::xorq_Register_Register(assm as *mut Assembler, rdx, rdx);
-    Assembler::divq_Register(assm as *mut Assembler, rhs);
+    Assembler::xorq_register::<Register>(assm as *mut Assembler, RDX, RDX);
+    Assembler::divq(assm as *mut Assembler, rhs);
     // Move back the result (in {eax} or {edx}) into the {dst} register.
-    let kResultReg = Register { base: RegisterBase::<Register> { reg_code_: N, _of: std::marker::PhantomData } };
-    if dst.base.op_ne(kResultReg.base) {
+    let result_reg = Register { base: RegisterBase::<Register> { reg_code: N, _of: std::marker::PhantomData } };
+    if dst.base.ne(result_reg.base) {
         if size_of::<usize>() == 4 {
-            Assembler::movl_Register_Register(assm as *mut Assembler, dst, kResultReg);
+            Assembler::movl::<Register, Register>(assm as *mut Assembler, dst, result_reg);
         } else {
-            Assembler::movq_Register_Register(assm as *mut Assembler, dst, kResultReg);
+            Assembler::movq::<Register, Register>(assm as *mut Assembler, dst, result_reg);
         }
     }
     if special_case_minus_1 {
         Assembler::bind(assm as *mut Assembler, &raw mut done);
     }
 }
+
+macro_rules! iop {
+    ($a:expr, $a_2:expr, $assm:expr) => {
+        if size_of::<i32>() == 4 {
+            crate::src::codegen::x64::assembler_x64::Assembler::movl::<
+                crate::src::codegen::x64::register_x64::Register,
+                crate::src::codegen::x64::register_x64::Register,
+            >($assm as *mut crate::src::codegen::x64::assembler_x64::Assembler, $a, $a_2);
+        } else {
+            crate::src::codegen::x64::assembler_x64::Assembler::movq::<
+                crate::src::codegen::x64::register_x64::Register,
+                crate::src::codegen::x64::register_x64::Register,
+            >($assm as *mut crate::src::codegen::x64::assembler_x64::Assembler, $a, $a_2);
+        }
+    };
+}
+pub(crate) use iop;
 
 impl LiftoffAssembler {
     #[inline]
@@ -2501,7 +2476,7 @@ impl LiftoffAssembler {
         trap_div_by_zero: *mut Label,
         trap_div_unrepresentable: *mut Label,
     ) {
-        liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Register_dd9b7::<0, 0>(
+        emit_int_div_or_rem::<{ DivOrRem::Div as u8 }, 0>(
             this,
             dst,
             lhs,
@@ -2519,14 +2494,7 @@ impl LiftoffAssembler {
         rhs: Register,
         trap_div_by_zero: *mut Label,
     ) {
-        liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Register_d33ed::<0>(
-            this,
-            dst,
-            lhs,
-            rhs,
-            trap_div_by_zero,
-            std::ptr::null_mut::<Label>(),
-        );
+        emit_int_div_or_rem_u32::<0>(this, dst, lhs, rhs, trap_div_by_zero, std::ptr::null_mut::<Label>());
     }
 
     #[inline]
@@ -2537,7 +2505,7 @@ impl LiftoffAssembler {
         rhs: Register,
         trap_div_by_zero: *mut Label,
     ) {
-        liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Register_dd9b7::<1, 2>(
+        emit_int_div_or_rem::<{ DivOrRem::Rem as u8 }, 2>(
             this,
             dst,
             lhs,
@@ -2555,49 +2523,42 @@ impl LiftoffAssembler {
         rhs: Register,
         trap_div_by_zero: *mut Label,
     ) {
-        liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Register_d33ed::<2>(
-            this,
-            dst,
-            lhs,
-            rhs,
-            trap_div_by_zero,
-            std::ptr::null_mut::<Label>(),
-        );
+        emit_int_div_or_rem_u32::<2>(this, dst, lhs, rhs, trap_div_by_zero, std::ptr::null_mut::<Label>());
     }
 
     #[inline]
     pub unsafe fn emit_i32_and(this: *mut Self, dst: Register, lhs: Register, rhs: Register) {
-        EmitCommutativeBinOp_666c(this, dst, lhs, rhs);
+        emit_commutative_bin_op_andl(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i32_andi(this: *mut Self, dst: Register, lhs: Register, imm: i32) {
-        EmitCommutativeBinOpImm_7bf8(this, dst, lhs, imm);
+        emit_commutative_bin_op_imm_andl(this, dst, lhs, imm);
     }
 
     #[inline]
     pub unsafe fn emit_i32_or(this: *mut Self, dst: Register, lhs: Register, rhs: Register) {
-        EmitCommutativeBinOp_b599(this, dst, lhs, rhs);
+        emit_commutative_bin_op_orl(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i32_ori(this: *mut Self, dst: Register, lhs: Register, imm: i32) {
-        EmitCommutativeBinOpImm_01fc(this, dst, lhs, imm);
+        emit_commutative_bin_op_imm_orl(this, dst, lhs, imm);
     }
 
     #[inline]
     pub unsafe fn emit_i32_xor(this: *mut Self, dst: Register, lhs: Register, rhs: Register) {
-        EmitCommutativeBinOp_0b17(this, dst, lhs, rhs);
+        emit_commutative_bin_op_xorl(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i32_xori(this: *mut Self, dst: Register, lhs: Register, imm: i32) {
-        EmitCommutativeBinOpImm_66e3(this, dst, lhs, imm);
+        emit_commutative_bin_op_imm_xorl(this, dst, lhs, imm);
     }
 }
 
 #[inline]
-pub unsafe fn EmitShiftOperation<const KIND: u8>(
+pub unsafe fn emit_shift_operation<const KIND: u8>(
     assm: *mut LiftoffAssembler,
     dst: Register,
     mut src: Register,
@@ -2605,38 +2566,35 @@ pub unsafe fn EmitShiftOperation<const KIND: u8>(
     emit_shift: rt::MemberFn,
 ) {
     // If dst is rcx, compute into the scratch register first, then move to rcx.
-    if dst.base.op_eq(rcx.base) {
-        LiftoffAssembler::Move_Register(assm, kScratchRegister, src, KIND);
-        if amount.base.op_ne(rcx.base) {
-            LiftoffAssembler::Move_Register(assm, rcx, amount, KIND);
+    if dst.base.eq(RCX.base) {
+        LiftoffAssembler::move_(assm, SCRATCH_REGISTER, src, ValueKind::value_kind(KIND));
+        if amount.base.ne(RCX.base) {
+            LiftoffAssembler::move_(assm, RCX, amount, ValueKind::value_kind(KIND));
         }
         emit_shift.get::<unsafe fn(*mut Assembler, u8), _>(assm as *mut Assembler)(
             emit_shift.adjust(assm as *mut Assembler),
-            rt::same_bytes(kScratchRegister),
+            rt::same_bytes(SCRATCH_REGISTER),
         );
-        LiftoffAssembler::Move_Register(assm, rcx, kScratchRegister, KIND);
+        LiftoffAssembler::move_(assm, RCX, SCRATCH_REGISTER, ValueKind::value_kind(KIND));
         return;
     }
     // Move amount into rcx. If rcx is in use, move its content into the scratch
     // register. If src is rcx, src is now the scratch register.
     let mut use_scratch = false;
-    if amount.base.op_ne(rcx.base) {
-        use_scratch = src.base.op_eq(rcx.base)
-            || LiftoffAssembler_CacheState::is_used(
-                LiftoffAssembler::cache_state(assm),
-                LiftoffRegister::new_Register(rcx),
-            );
+    if amount.base.ne(RCX.base) {
+        use_scratch = src.base.eq(RCX.base)
+            || CacheState::is_used(LiftoffAssembler::cache_state(assm), LiftoffRegister::new(RCX));
         if use_scratch {
-            Assembler::movq_Register_Register(assm as *mut Assembler, kScratchRegister, rcx);
+            Assembler::movq::<Register, Register>(assm as *mut Assembler, SCRATCH_REGISTER, RCX);
         }
-        if src.base.op_eq(rcx.base) {
-            src = kScratchRegister;
+        if src.base.eq(RCX.base) {
+            src = SCRATCH_REGISTER;
         }
-        LiftoffAssembler::Move_Register(assm, rcx, amount, KIND);
+        LiftoffAssembler::move_(assm, RCX, amount, ValueKind::value_kind(KIND));
     }
     // Do the actual shift.
-    if dst.base.op_ne(src.base) {
-        LiftoffAssembler::Move_Register(assm, dst, src, KIND);
+    if dst.base.ne(src.base) {
+        LiftoffAssembler::move_(assm, dst, src, ValueKind::value_kind(KIND));
     }
     emit_shift.get::<unsafe fn(*mut Assembler, u8), _>(assm as *mut Assembler)(
         emit_shift.adjust(assm as *mut Assembler),
@@ -2644,14 +2602,14 @@ pub unsafe fn EmitShiftOperation<const KIND: u8>(
     );
     // Restore rcx if needed.
     if use_scratch {
-        Assembler::movq_Register_Register(assm as *mut Assembler, rcx, kScratchRegister);
+        Assembler::movq::<Register, Register>(assm as *mut Assembler, RCX, SCRATCH_REGISTER);
     }
 }
 
 impl LiftoffAssembler {
     #[inline]
     pub unsafe fn emit_i32_shl(this: *mut Self, dst: Register, src: Register, amount: Register) {
-        EmitShiftOperation::<1>(
+        emit_shift_operation::<{ ValueKind::I32 as u8 }>(
             this,
             dst,
             src,
@@ -2662,15 +2620,15 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn emit_i32_shli(this: *mut Self, dst: Register, src: Register, amount: i32) {
-        if dst.base.op_ne(src.base) {
-            Assembler::movl_Register_Register(this as *mut Assembler, dst, src);
+        if dst.base.ne(src.base) {
+            Assembler::movl::<Register, Register>(this as *mut Assembler, dst, src);
         }
-        Assembler::shll_Register(this as *mut Assembler, dst, Immediate::new(amount & 31));
+        Assembler::shll_register(this as *mut Assembler, dst, Immediate::new(amount & 31));
     }
 
     #[inline]
     pub unsafe fn emit_i32_sar(this: *mut Self, dst: Register, src: Register, amount: Register) {
-        EmitShiftOperation::<1>(
+        emit_shift_operation::<{ ValueKind::I32 as u8 }>(
             this,
             dst,
             src,
@@ -2681,15 +2639,15 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn emit_i32_sari(this: *mut Self, dst: Register, src: Register, amount: i32) {
-        if dst.base.op_ne(src.base) {
-            Assembler::movl_Register_Register(this as *mut Assembler, dst, src);
+        if dst.base.ne(src.base) {
+            Assembler::movl::<Register, Register>(this as *mut Assembler, dst, src);
         }
-        Assembler::sarl_Register(this as *mut Assembler, dst, Immediate::new(amount & 31));
+        Assembler::sarl_register(this as *mut Assembler, dst, Immediate::new(amount & 31));
     }
 
     #[inline]
     pub unsafe fn emit_i32_shr(this: *mut Self, dst: Register, src: Register, amount: Register) {
-        EmitShiftOperation::<1>(
+        emit_shift_operation::<{ ValueKind::I32 as u8 }>(
             this,
             dst,
             src,
@@ -2700,29 +2658,29 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn emit_i32_shri(this: *mut Self, dst: Register, src: Register, amount: i32) {
-        if dst.base.op_ne(src.base) {
-            Assembler::movl_Register_Register(this as *mut Assembler, dst, src);
+        if dst.base.ne(src.base) {
+            Assembler::movl::<Register, Register>(this as *mut Assembler, dst, src);
         }
-        Assembler::shrl_Register(this as *mut Assembler, dst, Immediate::new(amount & 31));
+        Assembler::shrl_register(this as *mut Assembler, dst, Immediate::new(amount & 31));
     }
 
     /// i32 unops.
     #[inline]
     pub unsafe fn emit_i32_clz(this: *mut Self, dst: Register, src: Register) {
-        MacroAssembler::Lzcntl_Register(this as *mut MacroAssembler, dst, src);
+        MacroAssembler::lzcntl(this as *mut MacroAssembler, dst, src);
     }
 
     #[inline]
     pub unsafe fn emit_i32_ctz(this: *mut Self, dst: Register, src: Register) {
-        MacroAssembler::Tzcntl_Register(this as *mut MacroAssembler, dst, src);
+        MacroAssembler::tzcntl(this as *mut MacroAssembler, dst, src);
     }
 
     #[inline]
     pub unsafe fn emit_i32_popcnt(this: *mut Self, dst: Register, src: Register) -> bool {
-        if !CpuFeatures::IsSupported(POPCNT) {
+        if !CpuFeatures::is_supported(CpuFeature::POPCNT) {
             return false;
         }
-        Assembler::popcntl_Register(this as *mut Assembler, dst, src);
+        Assembler::popcntl(this as *mut Assembler, dst, src);
         true
     }
 
@@ -2733,81 +2691,78 @@ impl LiftoffAssembler {
     /// bigger immediates. In that case we type the immediate as int64_t.
     #[inline]
     pub unsafe fn emit_i64_add(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        if lhs.gp().base.op_ne(dst.gp().base) {
-            Assembler::leaq_Register_Operand(this as *mut Assembler, dst.gp(), {
-                rt::local!(v_2, Operand);
-                Operand::ctor_Register_Register_ScaleFactor_i32(v_2, lhs.gp(), rhs.gp(), times_1, 0);
-                *v_2
+        if lhs.gp().base.ne(dst.gp().base) {
+            Assembler::leaq(this as *mut Assembler, dst.gp(), {
+                rt::local!(v = Operand::construct_with_index(lhs.gp(), rhs.gp(), ScaleFactor::times_1, 0));
+                *v
             });
         } else {
-            Assembler::addq_Register_Register(this as *mut Assembler, dst.gp(), rhs.gp());
+            Assembler::addq::<Register, Register>(this as *mut Assembler, dst.gp(), rhs.gp());
         }
     }
 
     #[inline]
     pub unsafe fn emit_i64_addi(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, imm: isize) {
         if !is_int32(imm) {
-            MacroAssembler::Move_Register_isize(this as *mut MacroAssembler, kScratchRegister, imm);
-            if lhs.gp().base.op_eq(dst.gp().base) {
-                Assembler::addq_Register_Register(this as *mut Assembler, dst.gp(), kScratchRegister);
+            MacroAssembler::move_(this as *mut MacroAssembler, SCRATCH_REGISTER, imm);
+            if lhs.gp().base.eq(dst.gp().base) {
+                Assembler::addq::<Register, Register>(this as *mut Assembler, dst.gp(), SCRATCH_REGISTER);
             } else {
-                Assembler::leaq_Register_Operand(this as *mut Assembler, dst.gp(), {
-                    rt::local!(v_2, Operand);
-                    Operand::ctor_Register_Register_ScaleFactor_i32(v_2, lhs.gp(), kScratchRegister, times_1, 0);
-                    *v_2
+                Assembler::leaq(this as *mut Assembler, dst.gp(), {
+                    rt::local!(v = Operand::construct_with_index(lhs.gp(), SCRATCH_REGISTER, ScaleFactor::times_1, 0));
+                    *v
                 });
             }
-        } else if lhs.gp().base.op_eq(dst.gp().base) {
-            Assembler::addq_Register_Immediate(this as *mut Assembler, dst.gp(), Immediate::new(imm as i32));
+        } else if lhs.gp().base.eq(dst.gp().base) {
+            Assembler::addq::<Register, Immediate>(this as *mut Assembler, dst.gp(), Immediate::new(imm as i32));
         } else {
-            Assembler::leaq_Register_Operand(this as *mut Assembler, dst.gp(), {
-                rt::local!(v_4, Operand);
-                Operand::ctor_Register_i32(v_4, lhs.gp(), imm as i32);
-                *v_4
+            Assembler::leaq(this as *mut Assembler, dst.gp(), {
+                rt::local!(v = Operand::construct(lhs.gp(), imm as i32));
+                *v
             });
         }
     }
 }
 
-pub unsafe fn EmitI64MulWide_imulq_Register(assm: *mut LiftoffAssembler) {
-    let lrax = LiftoffRegister::new_Register(rax);
-    let lrdx = LiftoffRegister::new_Register(rdx);
+pub unsafe fn emit_i64_mul_wide_imulq(assm: *mut LiftoffAssembler) {
+    let lrax = LiftoffRegister::new(RAX);
+    let lrdx = LiftoffRegister::new(RDX);
     // For simplicity, force the input into rdx (the explicit input to the
     // multiply). We have to free up rdx anyway because the machine instruction
     // will overwrite it.
-    LiftoffAssembler::PopToFixedRegister(assm, lrdx);
-    LiftoffAssembler::PopToFixedRegister(assm, lrax);
-    // PopToFixedRegister can return without spilling the register.
-    LiftoffAssembler::SpillRegisters_Register_Register(assm, rax, rdx);
+    LiftoffAssembler::pop_to_fixed_register(assm, lrdx);
+    LiftoffAssembler::pop_to_fixed_register(assm, lrax);
+    // pop_to_fixed_register can return without spilling the register.
+    LiftoffAssembler::spill_registers(assm, RAX, RDX);
     // lhs = rax is implicit. Result is in [rdx:rax].
-    Assembler::imulq_Register(assm as *mut Assembler, rdx);
-    LiftoffAssembler::PushRegister(assm, kI64, lrax);
-    LiftoffAssembler::PushRegister(assm, kI64, lrdx);
+    Assembler::imulq_register(assm as *mut Assembler, RDX);
+    LiftoffAssembler::push_register(assm, ValueKind::I64, lrax);
+    LiftoffAssembler::push_register(assm, ValueKind::I64, lrdx);
 }
 
-pub unsafe fn EmitI64MulWide_mulq(assm: *mut LiftoffAssembler) {
-    let lrax = LiftoffRegister::new_Register(rax);
-    let lrdx = LiftoffRegister::new_Register(rdx);
+pub unsafe fn emit_i64_mul_wide_mulq(assm: *mut LiftoffAssembler) {
+    let lrax = LiftoffRegister::new(RAX);
+    let lrdx = LiftoffRegister::new(RDX);
     // For simplicity, force the input into rdx (the explicit input to the
     // multiply). We have to free up rdx anyway because the machine instruction
     // will overwrite it.
-    LiftoffAssembler::PopToFixedRegister(assm, lrdx);
-    LiftoffAssembler::PopToFixedRegister(assm, lrax);
-    // PopToFixedRegister can return without spilling the register.
-    LiftoffAssembler::SpillRegisters_Register_Register(assm, rax, rdx);
+    LiftoffAssembler::pop_to_fixed_register(assm, lrdx);
+    LiftoffAssembler::pop_to_fixed_register(assm, lrax);
+    // pop_to_fixed_register can return without spilling the register.
+    LiftoffAssembler::spill_registers(assm, RAX, RDX);
     // lhs = rax is implicit. Result is in [rdx:rax].
-    Assembler::mulq_Register(assm as *mut Assembler, rdx);
-    LiftoffAssembler::PushRegister(assm, kI64, lrax);
-    LiftoffAssembler::PushRegister(assm, kI64, lrdx);
+    Assembler::mulq(assm as *mut Assembler, RDX);
+    LiftoffAssembler::push_register(assm, ValueKind::I64, lrax);
+    LiftoffAssembler::push_register(assm, ValueKind::I64, lrdx);
 }
 
 impl LiftoffAssembler {
     /// i64 wide ops
     #[inline]
-    pub unsafe fn emit_i64_mul_wide_s(this: *mut Self) { EmitI64MulWide_imulq_Register(this); }
+    pub unsafe fn emit_i64_mul_wide_s(this: *mut Self) { emit_i64_mul_wide_imulq(this); }
 
     #[inline]
-    pub unsafe fn emit_i64_mul_wide_u(this: *mut Self) { EmitI64MulWide_mulq(this); }
+    pub unsafe fn emit_i64_mul_wide_u(this: *mut Self) { emit_i64_mul_wide_mulq(this); }
 
     #[inline]
     pub unsafe fn emit_i64_add128(
@@ -2819,17 +2774,17 @@ impl LiftoffAssembler {
         bl: Register,
         bh: Register,
     ) {
-        if dst_low.base.op_eq(al.base) {
-            Assembler::addq_Register_Register(this as *mut Assembler, dst_low, bl);
+        if dst_low.base.eq(al.base) {
+            Assembler::addq::<Register, Register>(this as *mut Assembler, dst_low, bl);
         } else {
-            Assembler::movq_Register_Register(this as *mut Assembler, dst_low, al);
-            Assembler::addq_Register_Register(this as *mut Assembler, dst_low, bl);
+            Assembler::movq::<Register, Register>(this as *mut Assembler, dst_low, al);
+            Assembler::addq::<Register, Register>(this as *mut Assembler, dst_low, bl);
         }
-        if dst_high.base.op_eq(ah.base) {
-            Assembler::adcq_Register_Register(this as *mut Assembler, dst_high, bh);
+        if dst_high.base.eq(ah.base) {
+            Assembler::adcq_register(this as *mut Assembler, dst_high, bh);
         } else {
-            Assembler::movq_Register_Register(this as *mut Assembler, dst_high, ah);
-            Assembler::adcq_Register_Register(this as *mut Assembler, dst_high, bh);
+            Assembler::movq::<Register, Register>(this as *mut Assembler, dst_high, ah);
+            Assembler::adcq_register(this as *mut Assembler, dst_high, bh);
         }
     }
 
@@ -2843,46 +2798,46 @@ impl LiftoffAssembler {
         bl: Register,
         bh: Register,
     ) {
-        if dst_low.base.op_eq(al.base) {
-            Assembler::subq_Register_Register(this as *mut Assembler, dst_low, bl);
+        if dst_low.base.eq(al.base) {
+            Assembler::subq_ps::<Register, Register>(this as *mut Assembler, dst_low, bl);
         } else {
-            Assembler::movq_Register_Register(this as *mut Assembler, dst_low, al);
-            Assembler::subq_Register_Register(this as *mut Assembler, dst_low, bl);
+            Assembler::movq::<Register, Register>(this as *mut Assembler, dst_low, al);
+            Assembler::subq_ps::<Register, Register>(this as *mut Assembler, dst_low, bl);
         }
-        if dst_high.base.op_eq(ah.base) {
-            Assembler::sbbq_Register_Register(this as *mut Assembler, dst_high, bh);
+        if dst_high.base.eq(ah.base) {
+            Assembler::sbbq_register(this as *mut Assembler, dst_high, bh);
         } else {
-            Assembler::movq_Register_Register(this as *mut Assembler, dst_high, ah);
-            Assembler::sbbq_Register_Register(this as *mut Assembler, dst_high, bh);
+            Assembler::movq::<Register, Register>(this as *mut Assembler, dst_high, ah);
+            Assembler::sbbq_register(this as *mut Assembler, dst_high, bh);
         }
     }
 
     #[inline]
     pub unsafe fn emit_i64_sub(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        if lhs.gp().base.op_eq(rhs.gp().base) {
-            Assembler::xorq_Register_Register(this as *mut Assembler, dst.gp(), dst.gp());
-        } else if dst.gp().base.op_eq(rhs.gp().base) {
-            Assembler::negq_Register(this as *mut Assembler, dst.gp());
-            Assembler::addq_Register_Register(this as *mut Assembler, dst.gp(), lhs.gp());
+        if lhs.gp().base.eq(rhs.gp().base) {
+            Assembler::xorq_register::<Register>(this as *mut Assembler, dst.gp(), dst.gp());
+        } else if dst.gp().base.eq(rhs.gp().base) {
+            Assembler::negq(this as *mut Assembler, dst.gp());
+            Assembler::addq::<Register, Register>(this as *mut Assembler, dst.gp(), lhs.gp());
         } else {
-            if dst.gp().base.op_ne(lhs.gp().base) {
-                Assembler::movq_Register_Register(this as *mut Assembler, dst.gp(), lhs.gp());
+            if dst.gp().base.ne(lhs.gp().base) {
+                Assembler::movq::<Register, Register>(this as *mut Assembler, dst.gp(), lhs.gp());
             }
-            Assembler::subq_Register_Register(this as *mut Assembler, dst.gp(), rhs.gp());
+            Assembler::subq_ps::<Register, Register>(this as *mut Assembler, dst.gp(), rhs.gp());
         }
     }
 
     #[inline]
     pub unsafe fn emit_i64_mul(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitCommutativeBinOp_68d2(this, dst.gp(), lhs.gp(), rhs.gp());
+        emit_commutative_bin_op_imulq(this, dst.gp(), lhs.gp(), rhs.gp());
     }
 
     #[inline]
     pub unsafe fn emit_i64_muli(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, imm: i32) {
-        if IsPowerOfTwo_i32(imm) {
-            Self::emit_i64_shli(this, dst, lhs, WhichPowerOfTwo_i32(imm));
+        if is_power_of_two_i32(imm) {
+            Self::emit_i64_shli(this, dst, lhs, which_power_of_two_i32(imm));
         } else {
-            Assembler::imulq_Register_Register_Immediate(
+            Assembler::imulq_register_with_ps_register_with_ps(
                 this as *mut Assembler,
                 dst.gp(),
                 lhs.gp(),
@@ -2900,7 +2855,7 @@ impl LiftoffAssembler {
         trap_div_by_zero: *mut Label,
         trap_div_unrepresentable: *mut Label,
     ) -> bool {
-        liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Register_7c3e7::<0, 0>(
+        emit_int_div_or_rem_isize::<{ DivOrRem::Div as u8 }, 0>(
             this,
             dst.gp(),
             lhs.gp(),
@@ -2919,7 +2874,7 @@ impl LiftoffAssembler {
         rhs: LiftoffRegister,
         trap_div_by_zero: *mut Label,
     ) -> bool {
-        liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Register_3d69d::<0>(
+        emit_int_div_or_rem_usize::<0>(
             this,
             dst.gp(),
             lhs.gp(),
@@ -2938,7 +2893,7 @@ impl LiftoffAssembler {
         rhs: LiftoffRegister,
         trap_div_by_zero: *mut Label,
     ) -> bool {
-        liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Register_7c3e7::<1, 2>(
+        emit_int_div_or_rem_isize::<{ DivOrRem::Rem as u8 }, 2>(
             this,
             dst.gp(),
             lhs.gp(),
@@ -2957,7 +2912,7 @@ impl LiftoffAssembler {
         rhs: LiftoffRegister,
         trap_div_by_zero: *mut Label,
     ) -> bool {
-        liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Register_3d69d::<2>(
+        emit_int_div_or_rem_usize::<2>(
             this,
             dst.gp(),
             lhs.gp(),
@@ -2970,37 +2925,37 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn emit_i64_and(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitCommutativeBinOp_f5ea(this, dst.gp(), lhs.gp(), rhs.gp());
+        emit_commutative_bin_op_andq(this, dst.gp(), lhs.gp(), rhs.gp());
     }
 
     #[inline]
     pub unsafe fn emit_i64_andi(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, imm: i32) {
-        EmitCommutativeBinOpImm_a889(this, dst.gp(), lhs.gp(), imm);
+        emit_commutative_bin_op_imm_andq(this, dst.gp(), lhs.gp(), imm);
     }
 
     #[inline]
     pub unsafe fn emit_i64_or(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitCommutativeBinOp_ad66(this, dst.gp(), lhs.gp(), rhs.gp());
+        emit_commutative_bin_op_orq(this, dst.gp(), lhs.gp(), rhs.gp());
     }
 
     #[inline]
     pub unsafe fn emit_i64_ori(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, imm: i32) {
-        EmitCommutativeBinOpImm_5ad2(this, dst.gp(), lhs.gp(), imm);
+        emit_commutative_bin_op_imm_orq(this, dst.gp(), lhs.gp(), imm);
     }
 
     #[inline]
     pub unsafe fn emit_i64_xor(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitCommutativeBinOp_9a4c(this, dst.gp(), lhs.gp(), rhs.gp());
+        emit_commutative_bin_op_xorq(this, dst.gp(), lhs.gp(), rhs.gp());
     }
 
     #[inline]
     pub unsafe fn emit_i64_xori(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, imm: i32) {
-        EmitCommutativeBinOpImm_996e(this, dst.gp(), lhs.gp(), imm);
+        emit_commutative_bin_op_imm_xorq(this, dst.gp(), lhs.gp(), imm);
     }
 
     #[inline]
     pub unsafe fn emit_i64_shl(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister, amount: Register) {
-        EmitShiftOperation::<2>(
+        emit_shift_operation::<{ ValueKind::I64 as u8 }>(
             this,
             dst.gp(),
             src.gp(),
@@ -3011,15 +2966,15 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn emit_i64_shli(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister, amount: i32) {
-        if dst.gp().base.op_ne(src.gp().base) {
-            Assembler::movq_Register_Register(this as *mut Assembler, dst.gp(), src.gp());
+        if dst.gp().base.ne(src.gp().base) {
+            Assembler::movq::<Register, Register>(this as *mut Assembler, dst.gp(), src.gp());
         }
-        Assembler::shlq_Register(this as *mut Assembler, dst.gp(), Immediate::new(amount & 63));
+        Assembler::shlq_register(this as *mut Assembler, dst.gp(), Immediate::new(amount & 63));
     }
 
     #[inline]
     pub unsafe fn emit_i64_rol(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister, amount: Register) {
-        EmitShiftOperation::<2>(
+        emit_shift_operation::<{ ValueKind::I64 as u8 }>(
             this,
             dst.gp(),
             src.gp(),
@@ -3030,15 +2985,15 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn emit_i64_roli(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister, amount: i32) {
-        if dst.gp().base.op_ne(src.gp().base) {
-            Assembler::movq_Register_Register(this as *mut Assembler, dst.gp(), src.gp());
+        if dst.gp().base.ne(src.gp().base) {
+            Assembler::movq::<Register, Register>(this as *mut Assembler, dst.gp(), src.gp());
         }
-        Assembler::rolq_Register(this as *mut Assembler, dst.gp(), Immediate::new(amount & 63));
+        Assembler::rolq_register(this as *mut Assembler, dst.gp(), Immediate::new(amount & 63));
     }
 
     #[inline]
     pub unsafe fn emit_i64_ror(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister, amount: Register) {
-        EmitShiftOperation::<2>(
+        emit_shift_operation::<{ ValueKind::I64 as u8 }>(
             this,
             dst.gp(),
             src.gp(),
@@ -3049,15 +3004,15 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn emit_i64_rori(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister, amount: i32) {
-        if dst.gp().base.op_ne(src.gp().base) {
-            Assembler::movq_Register_Register(this as *mut Assembler, dst.gp(), src.gp());
+        if dst.gp().base.ne(src.gp().base) {
+            Assembler::movq::<Register, Register>(this as *mut Assembler, dst.gp(), src.gp());
         }
-        Assembler::rorq_Register(this as *mut Assembler, dst.gp(), Immediate::new(amount & 63));
+        Assembler::rorq_register(this as *mut Assembler, dst.gp(), Immediate::new(amount & 63));
     }
 
     #[inline]
     pub unsafe fn emit_i64_sar(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister, amount: Register) {
-        EmitShiftOperation::<2>(
+        emit_shift_operation::<{ ValueKind::I64 as u8 }>(
             this,
             dst.gp(),
             src.gp(),
@@ -3068,15 +3023,15 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn emit_i64_sari(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister, amount: i32) {
-        if dst.gp().base.op_ne(src.gp().base) {
-            Assembler::movq_Register_Register(this as *mut Assembler, dst.gp(), src.gp());
+        if dst.gp().base.ne(src.gp().base) {
+            Assembler::movq::<Register, Register>(this as *mut Assembler, dst.gp(), src.gp());
         }
-        Assembler::sarq_Register(this as *mut Assembler, dst.gp(), Immediate::new(amount & 63));
+        Assembler::sarq_register(this as *mut Assembler, dst.gp(), Immediate::new(amount & 63));
     }
 
     #[inline]
     pub unsafe fn emit_i64_shr(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister, amount: Register) {
-        EmitShiftOperation::<2>(
+        emit_shift_operation::<{ ValueKind::I64 as u8 }>(
             this,
             dst.gp(),
             src.gp(),
@@ -3087,200 +3042,197 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn emit_i64_shri(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister, amount: i32) {
-        if !dst.op_eq(src) {
-            Assembler::movq_Register_Register(this as *mut Assembler, dst.gp(), src.gp());
+        if !dst.eq(src) {
+            Assembler::movq::<Register, Register>(this as *mut Assembler, dst.gp(), src.gp());
         }
-        Assembler::shrq_Register(this as *mut Assembler, dst.gp(), Immediate::new(amount & 63));
+        Assembler::shrq_register(this as *mut Assembler, dst.gp(), Immediate::new(amount & 63));
     }
 
     /// i64 unops.
     #[inline]
     pub unsafe fn emit_i64_clz(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        MacroAssembler::Lzcntq_Register(this as *mut MacroAssembler, dst.gp(), src.gp());
+        MacroAssembler::lzcntq(this as *mut MacroAssembler, dst.gp(), src.gp());
     }
 
     #[inline]
     pub unsafe fn emit_i64_ctz(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        MacroAssembler::Tzcntq_Register(this as *mut MacroAssembler, dst.gp(), src.gp());
+        MacroAssembler::tzcntq(this as *mut MacroAssembler, dst.gp(), src.gp());
     }
 
     #[inline]
     pub unsafe fn emit_i64_popcnt(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        if !CpuFeatures::IsSupported(POPCNT) {
+        if !CpuFeatures::is_supported(CpuFeature::POPCNT) {
             return false;
         }
-        Assembler::popcntq_Register(this as *mut Assembler, dst.gp(), src.gp());
+        Assembler::popcntq(this as *mut Assembler, dst.gp(), src.gp());
         true
     }
 
     /// Warning: may clobber {dst} on some architectures!
     #[inline]
-    pub unsafe fn IncrementSmi(this: *mut Self, dst: LiftoffRegister, offset: i32) {
-        MacroAssembler::SmiAddConstant(
+    pub unsafe fn increment_smi(this: *mut Self, dst: LiftoffRegister, offset: i32) {
+        MacroAssembler::smi_add_constant(
             this as *mut MacroAssembler,
             {
-                rt::local!(v_1, Operand);
-                Operand::ctor_Register_i32(v_1, dst.gp(), offset);
-                *v_1
+                rt::local!(v = Operand::construct(dst.gp(), offset));
+                *v
             },
-            Smi::FromInt(1),
+            Smi::from_int(1),
         );
     }
 
     #[inline]
-    pub unsafe fn DecrementMaxSteps(
+    pub unsafe fn decrement_max_steps(
         this: *mut Self,
         max_steps_ptr: *mut i32,
-        mut steps: variant_i32_pair_Register_ValueKind,
+        mut steps: VariantRegister,
         trap_label: *mut Label,
         mut pinned: LiftoffRegList,
     ) {
-        let addr = kScratchRegister;
-        Assembler::movq_Register_Immediate64(
+        let addr = SCRATCH_REGISTER;
+        Assembler::movq::<Register, Immediate64>(
             this as *mut Assembler,
             addr,
             Immediate64::new(max_steps_ptr as usize as isize),
         );
-        let steps_const = get_if_i32_i32_pair_Register_ValueKind(&raw mut steps);
+        let steps_const =
+            get_if_4::<VariantRegister, i32, 0, pair<Register, ValueKind>, CopyAssignmentRegister>(&raw mut steps);
         if !steps_const.is_null() {
-            Assembler::subl_Operand_Immediate(
+            Assembler::subl::<Operand, Immediate>(
                 this as *mut Assembler,
                 {
-                    rt::local!(v_1, Operand);
-                    Operand::ctor_Register_i32(v_1, addr, 0);
-                    *v_1
+                    rt::local!(v = Operand::construct(addr, 0));
+                    *v
                 },
                 Immediate::new(*steps_const),
             );
-            Assembler::j_Label_ptr(this as *mut Assembler, negative, trap_label, Label::kFar);
+            Assembler::j(this as *mut Assembler, Condition::negative, trap_label, LabelDistance::Far);
             return;
         }
-        let pair { first: reg, second: kind } = *get_d1e7(&raw mut steps);
-        let max_steps = kScratchRegister2;
-        let scratch = LiftoffRegList::set_LiftoffRegister(
+        let pair { first: reg, second: kind } = *get_register(&raw mut steps);
+        let max_steps = SCRATCH_REGISTER2;
+        let scratch = LiftoffRegList::set_liftoff_register(
             &raw mut pinned,
-            Self::GetUnusedRegister_RegClass_LiftoffRegList(this, kGpReg, pinned),
+            Self::get_unused_register_reg_class(this, RegClass::GpReg, pinned),
         )
         .gp();
         // Decrement the counter. If it underflows, clamp to -1 to prevent
         // wraparound into positive range. {sbbq} sets {scratch} to -1 if there was
         // a borrow (CF=1), and 0 otherwise. {orq}/{orl} then sets {max_steps} to -1
         // if there was a borrow.
-        if kind == kI64 {
-            Assembler::movsxlq(this as *mut Assembler, max_steps, {
-                rt::local!(v_3, Operand);
-                Operand::ctor_Register_i32(v_3, addr, 0);
-                *v_3
+        if matches!(kind, ValueKind::I64) {
+            Assembler::movsxlq_operand(this as *mut Assembler, max_steps, {
+                rt::local!(v = Operand::construct(addr, 0));
+                *v
             });
-            Assembler::subq_Register_Register(this as *mut Assembler, max_steps, reg);
-            Assembler::sbbq_Register_Register(this as *mut Assembler, scratch, scratch);
-            Assembler::orq_Register_Register(this as *mut Assembler, max_steps, scratch);
+            Assembler::subq_ps::<Register, Register>(this as *mut Assembler, max_steps, reg);
+            Assembler::sbbq_register(this as *mut Assembler, scratch, scratch);
+            Assembler::orq_register::<Register>(this as *mut Assembler, max_steps, scratch);
         } else {
-            Assembler::movl_Register_Operand(this as *mut Assembler, max_steps, {
-                rt::local!(v_4, Operand);
-                Operand::ctor_Register_i32(v_4, addr, 0);
-                *v_4
+            Assembler::movl::<Register, Operand>(this as *mut Assembler, max_steps, {
+                rt::local!(v = Operand::construct(addr, 0));
+                *v
             });
-            Assembler::subl_Register_Register(this as *mut Assembler, max_steps, reg);
-            Assembler::sbbl_Register_Register(this as *mut Assembler, scratch, scratch);
-            Assembler::orl_Register_Register(this as *mut Assembler, max_steps, scratch);
+            Assembler::subl::<Register, Register>(this as *mut Assembler, max_steps, reg);
+            Assembler::sbbl(this as *mut Assembler, scratch, scratch);
+            Assembler::orl_register::<Register>(this as *mut Assembler, max_steps, scratch);
         }
-        Assembler::movl_Operand_Register(
+        Assembler::movl::<Operand, Register>(
             this as *mut Assembler,
             {
-                rt::local!(v_5, Operand);
-                Operand::ctor_Register_i32(v_5, addr, 0);
-                *v_5
+                rt::local!(v = Operand::construct(addr, 0));
+                *v
             },
             max_steps,
         );
         // Now trap if the (possibly capped) result is negative.
-        Assembler::j_Label_ptr(this as *mut Assembler, negative, trap_label, Label::kFar);
+        Assembler::j(this as *mut Assembler, Condition::negative, trap_label, LabelDistance::Far);
     }
 
     #[inline]
     pub unsafe fn emit_u32_to_uintptr(this: *mut Self, dst: Register, src: Register) {
-        if dst.base.op_ne(src.base) {
-            Assembler::movl_Register_Register(this as *mut Assembler, dst, src);
+        if dst.base.ne(src.base) {
+            Assembler::movl::<Register, Register>(this as *mut Assembler, dst, src);
         }
     }
 
     /// For security hardening: unconditionally clear {dst}'s high word.
     #[inline]
     pub unsafe fn clear_i32_upper_half(this: *mut Self, dst: Register) {
-        Assembler::movl_Register_Register(this as *mut Assembler, dst, dst);
+        Assembler::movl::<Register, Register>(this as *mut Assembler, dst, dst);
     }
 
     /// f32 binops.
     #[inline]
     pub unsafe fn emit_f32_add(this: *mut Self, dst: XMMRegister, lhs: XMMRegister, rhs: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vaddss_XMMRegister(this as *mut Assembler, dst, lhs, rhs);
-        } else if dst.base.op_eq(rhs.base) {
-            Assembler::addss_XMMRegister(this as *mut Assembler, dst, lhs);
+        if CpuFeatures::is_supported(CpuFeature::AVX) {
+            Assembler::vaddss(this as *mut Assembler, dst, lhs, rhs);
+        } else if dst.base.eq(rhs.base) {
+            Assembler::addss(this as *mut Assembler, dst, lhs);
         } else {
-            if dst.base.op_ne(lhs.base) {
-                Assembler::movss_XMMRegister_XMMRegister(this as *mut Assembler, dst, lhs);
+            if dst.base.ne(lhs.base) {
+                Assembler::movss(this as *mut Assembler, dst, lhs);
             }
-            Assembler::addss_XMMRegister(this as *mut Assembler, dst, rhs);
+            Assembler::addss(this as *mut Assembler, dst, rhs);
         }
     }
 
     #[inline]
     pub unsafe fn emit_f32_sub(this: *mut Self, dst: XMMRegister, lhs: XMMRegister, rhs: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vsubss_XMMRegister(this as *mut Assembler, dst, lhs, rhs);
-        } else if dst.base.op_eq(rhs.base) {
-            Assembler::movss_XMMRegister_XMMRegister(this as *mut Assembler, kScratchDoubleReg, rhs);
-            Assembler::movss_XMMRegister_XMMRegister(this as *mut Assembler, dst, lhs);
-            Assembler::subss_XMMRegister(this as *mut Assembler, dst, kScratchDoubleReg);
+        if CpuFeatures::is_supported(CpuFeature::AVX) {
+            Assembler::vsubss(this as *mut Assembler, dst, lhs, rhs);
+        } else if dst.base.eq(rhs.base) {
+            Assembler::movss(this as *mut Assembler, SCRATCH_DOUBLE_REG, rhs);
+            Assembler::movss(this as *mut Assembler, dst, lhs);
+            Assembler::subss(this as *mut Assembler, dst, SCRATCH_DOUBLE_REG);
         } else {
-            if dst.base.op_ne(lhs.base) {
-                Assembler::movss_XMMRegister_XMMRegister(this as *mut Assembler, dst, lhs);
+            if dst.base.ne(lhs.base) {
+                Assembler::movss(this as *mut Assembler, dst, lhs);
             }
-            Assembler::subss_XMMRegister(this as *mut Assembler, dst, rhs);
+            Assembler::subss(this as *mut Assembler, dst, rhs);
         }
     }
 
     #[inline]
     pub unsafe fn emit_f32_mul(this: *mut Self, dst: XMMRegister, lhs: XMMRegister, rhs: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmulss_XMMRegister(this as *mut Assembler, dst, lhs, rhs);
-        } else if dst.base.op_eq(rhs.base) {
-            Assembler::mulss_XMMRegister(this as *mut Assembler, dst, lhs);
+        if CpuFeatures::is_supported(CpuFeature::AVX) {
+            Assembler::vmulss(this as *mut Assembler, dst, lhs, rhs);
+        } else if dst.base.eq(rhs.base) {
+            Assembler::mulss(this as *mut Assembler, dst, lhs);
         } else {
-            if dst.base.op_ne(lhs.base) {
-                Assembler::movss_XMMRegister_XMMRegister(this as *mut Assembler, dst, lhs);
+            if dst.base.ne(lhs.base) {
+                Assembler::movss(this as *mut Assembler, dst, lhs);
             }
-            Assembler::mulss_XMMRegister(this as *mut Assembler, dst, rhs);
+            Assembler::mulss(this as *mut Assembler, dst, rhs);
         }
     }
 
     #[inline]
     pub unsafe fn emit_f32_div(this: *mut Self, dst: XMMRegister, lhs: XMMRegister, rhs: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vdivss_XMMRegister(this as *mut Assembler, dst, lhs, rhs);
-        } else if dst.base.op_eq(rhs.base) {
-            Assembler::movss_XMMRegister_XMMRegister(this as *mut Assembler, kScratchDoubleReg, rhs);
-            Assembler::movss_XMMRegister_XMMRegister(this as *mut Assembler, dst, lhs);
-            Assembler::divss_XMMRegister(this as *mut Assembler, dst, kScratchDoubleReg);
+        if CpuFeatures::is_supported(CpuFeature::AVX) {
+            Assembler::vdivss(this as *mut Assembler, dst, lhs, rhs);
+        } else if dst.base.eq(rhs.base) {
+            Assembler::movss(this as *mut Assembler, SCRATCH_DOUBLE_REG, rhs);
+            Assembler::movss(this as *mut Assembler, dst, lhs);
+            Assembler::divss(this as *mut Assembler, dst, SCRATCH_DOUBLE_REG);
         } else {
-            if dst.base.op_ne(lhs.base) {
-                Assembler::movss_XMMRegister_XMMRegister(this as *mut Assembler, dst, lhs);
+            if dst.base.ne(lhs.base) {
+                Assembler::movss(this as *mut Assembler, dst, lhs);
             }
-            Assembler::divss_XMMRegister(this as *mut Assembler, dst, rhs);
+            Assembler::divss(this as *mut Assembler, dst, rhs);
         }
     }
 }
 
-pub type MinOrMax = u8;
-pub mod min_or_max {
-    pub const kMin: u8 = 0;
-    pub const kMax: u8 = 1;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MinOrMax {
+    Min,
+    Max,
 }
 
 #[inline]
-pub unsafe fn EmitFloatMinOrMax<type_: Copy>(
+pub unsafe fn emit_float_min_or_max<type_: Copy>(
     assm: *mut LiftoffAssembler,
     dst: XMMRegister,
     mut lhs: XMMRegister,
@@ -3294,13 +3246,13 @@ pub unsafe fn EmitFloatMinOrMax<type_: Copy>(
     // Check the easy cases first: nan (e.g. unordered), smaller and greater.
     // NaN has to be checked first, because PF=1 implies CF=1.
     if size_of::<type_>() == 4 {
-        SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, lhs, rhs);
+        SharedMacroAssemblerBase::ucomiss::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, lhs, rhs);
     } else {
-        SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, lhs, rhs);
+        SharedMacroAssemblerBase::ucomisd::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, lhs, rhs);
     }
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, &raw mut is_nan, Label::kNear); // PF=1
-    Assembler::j_Label_ptr(assm as *mut Assembler, below, &raw mut lhs_below_rhs, Label::kNear); // CF=1
-    Assembler::j_Label_ptr(assm as *mut Assembler, above, &raw mut lhs_above_rhs, Label::kNear); // CF=0 && ZF=0
+    Assembler::j(assm as *mut Assembler, Condition::parity_even, &raw mut is_nan, LabelDistance::Near); // PF=1
+    Assembler::j(assm as *mut Assembler, Condition::below, &raw mut lhs_below_rhs, LabelDistance::Near); // CF=1
+    Assembler::j(assm as *mut Assembler, Condition::above, &raw mut lhs_above_rhs, LabelDistance::Near); // CF=0 && ZF=0
     // If we get here, then either
     // a) {lhs == rhs},
     // b) {lhs == -0.0} and {rhs == 0.0}, or
@@ -3308,67 +3260,43 @@ pub unsafe fn EmitFloatMinOrMax<type_: Copy>(
     // For a), it does not matter whether we return {lhs} or {rhs}. Check the sign
     // bit of {rhs} to differentiate b) and c).
     if size_of::<type_>() == 4 {
-        SharedMacroAssemblerBase::Movmskps_Register_XMMRegister(
-            assm as *mut SharedMacroAssemblerBase,
-            kScratchRegister,
-            rhs,
-        );
+        SharedMacroAssemblerBase::movmskps(assm as *mut SharedMacroAssemblerBase, SCRATCH_REGISTER, rhs);
     } else {
-        SharedMacroAssemblerBase::Movmskpd_Register_XMMRegister(
-            assm as *mut SharedMacroAssemblerBase,
-            kScratchRegister,
-            rhs,
-        );
+        SharedMacroAssemblerBase::movmskpd(assm as *mut SharedMacroAssemblerBase, SCRATCH_REGISTER, rhs);
     }
-    Assembler::testl_Register_Immediate(assm as *mut Assembler, kScratchRegister, Immediate::new(1));
-    Assembler::j_Label_ptr(assm as *mut Assembler, zero, &raw mut lhs_below_rhs, Label::kNear);
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut lhs_above_rhs, Label::kNear);
+    Assembler::testl::<Register, Immediate>(assm as *mut Assembler, SCRATCH_REGISTER, Immediate::new(1));
+    Assembler::j(assm as *mut Assembler, Condition::zero, &raw mut lhs_below_rhs, LabelDistance::Near);
+    Assembler::jmp(assm as *mut Assembler, &raw mut lhs_above_rhs, LabelDistance::Near);
     Assembler::bind(assm as *mut Assembler, &raw mut is_nan);
     // Create a NaN output.
     if size_of::<type_>() == 4 {
-        SharedMacroAssemblerBase::Xorps_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, dst, dst);
+        SharedMacroAssemblerBase::xorps(assm as *mut SharedMacroAssemblerBase, dst, dst);
     } else {
-        SharedMacroAssemblerBase::Xorpd_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, dst, dst);
+        SharedMacroAssemblerBase::xorpd(assm as *mut SharedMacroAssemblerBase, dst, dst);
     }
     if size_of::<type_>() == 4 {
-        SharedMacroAssemblerBase::Divss_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, dst, dst);
+        SharedMacroAssemblerBase::divss(assm as *mut SharedMacroAssemblerBase, dst, dst);
     } else {
-        SharedMacroAssemblerBase::Divsd_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, dst, dst);
+        SharedMacroAssemblerBase::divsd(assm as *mut SharedMacroAssemblerBase, dst, dst);
     }
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kNear);
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Near);
     Assembler::bind(assm as *mut Assembler, &raw mut lhs_below_rhs);
-    let lhs_below_rhs_src = *if min_or_max == min_or_max::kMin { &raw mut lhs } else { &raw mut rhs };
-    if dst.base.op_ne(lhs_below_rhs_src.base) {
+    let lhs_below_rhs_src = *if matches!(min_or_max, MinOrMax::Min) { &raw mut lhs } else { &raw mut rhs };
+    if dst.base.ne(lhs_below_rhs_src.base) {
         if size_of::<type_>() == 4 {
-            SharedMacroAssemblerBase::Movss_XMMRegister_XMMRegister(
-                assm as *mut SharedMacroAssemblerBase,
-                dst,
-                lhs_below_rhs_src,
-            );
+            SharedMacroAssemblerBase::movss_xmm_register(assm as *mut SharedMacroAssemblerBase, dst, lhs_below_rhs_src);
         } else {
-            SharedMacroAssemblerBase::Movsd_XMMRegister_XMMRegister(
-                assm as *mut SharedMacroAssemblerBase,
-                dst,
-                lhs_below_rhs_src,
-            );
+            SharedMacroAssemblerBase::movsd_xmm_register(assm as *mut SharedMacroAssemblerBase, dst, lhs_below_rhs_src);
         }
     }
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kNear);
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Near);
     Assembler::bind(assm as *mut Assembler, &raw mut lhs_above_rhs);
-    let lhs_above_rhs_src = *if min_or_max == min_or_max::kMin { &raw mut rhs } else { &raw mut lhs };
-    if dst.base.op_ne(lhs_above_rhs_src.base) {
+    let lhs_above_rhs_src = *if matches!(min_or_max, MinOrMax::Min) { &raw mut rhs } else { &raw mut lhs };
+    if dst.base.ne(lhs_above_rhs_src.base) {
         if size_of::<type_>() == 4 {
-            SharedMacroAssemblerBase::Movss_XMMRegister_XMMRegister(
-                assm as *mut SharedMacroAssemblerBase,
-                dst,
-                lhs_above_rhs_src,
-            );
+            SharedMacroAssemblerBase::movss_xmm_register(assm as *mut SharedMacroAssemblerBase, dst, lhs_above_rhs_src);
         } else {
-            SharedMacroAssemblerBase::Movsd_XMMRegister_XMMRegister(
-                assm as *mut SharedMacroAssemblerBase,
-                dst,
-                lhs_above_rhs_src,
-            );
+            SharedMacroAssemblerBase::movsd_xmm_register(assm as *mut SharedMacroAssemblerBase, dst, lhs_above_rhs_src);
         }
     }
     Assembler::bind(assm as *mut Assembler, &raw mut done);
@@ -3377,326 +3305,319 @@ pub unsafe fn EmitFloatMinOrMax<type_: Copy>(
 impl LiftoffAssembler {
     #[inline]
     pub unsafe fn emit_f32_min(this: *mut Self, dst: XMMRegister, lhs: XMMRegister, rhs: XMMRegister) {
-        EmitFloatMinOrMax::<f32>(this, dst, lhs, rhs, min_or_max::kMin);
+        emit_float_min_or_max::<f32>(this, dst, lhs, rhs, MinOrMax::Min);
     }
 
     #[inline]
     pub unsafe fn emit_f32_max(this: *mut Self, dst: XMMRegister, lhs: XMMRegister, rhs: XMMRegister) {
-        EmitFloatMinOrMax::<f32>(this, dst, lhs, rhs, min_or_max::kMax);
+        emit_float_min_or_max::<f32>(this, dst, lhs, rhs, MinOrMax::Max);
     }
 
     #[inline]
     pub unsafe fn emit_f32_copysign(this: *mut Self, dst: XMMRegister, lhs: XMMRegister, rhs: XMMRegister) {
-        SharedMacroAssemblerBase::Movd_Register_XMMRegister(
+        SharedMacroAssemblerBase::movd::<Register, XMMRegister>(
             this as *mut SharedMacroAssemblerBase,
-            kScratchRegister,
+            SCRATCH_REGISTER,
             lhs,
         );
-        Assembler::andl_Register_Immediate(
-            this as *mut Assembler,
-            kScratchRegister,
-            Immediate::new(!LiftoffAssembler_emit_f32_copysign_kF32SignBit),
-        );
-        SharedMacroAssemblerBase::Movd_Register_XMMRegister(
+        Assembler::andl_register::<Immediate>(this as *mut Assembler, SCRATCH_REGISTER, Immediate::new(!F32_SIGN_BIT));
+        SharedMacroAssemblerBase::movd::<Register, XMMRegister>(
             this as *mut SharedMacroAssemblerBase,
-            kScratchRegister2,
+            SCRATCH_REGISTER2,
             rhs,
         );
-        Assembler::andl_Register_Immediate(
-            this as *mut Assembler,
-            kScratchRegister2,
-            Immediate::new(LiftoffAssembler_emit_f32_copysign_kF32SignBit),
-        );
-        Assembler::orl_Register_Register(this as *mut Assembler, kScratchRegister, kScratchRegister2);
-        SharedMacroAssemblerBase::Movd_XMMRegister_Register(
+        Assembler::andl_register::<Immediate>(this as *mut Assembler, SCRATCH_REGISTER2, Immediate::new(F32_SIGN_BIT));
+        Assembler::orl_register::<Register>(this as *mut Assembler, SCRATCH_REGISTER, SCRATCH_REGISTER2);
+        SharedMacroAssemblerBase::movd::<XMMRegister, Register>(
             this as *mut SharedMacroAssemblerBase,
             dst,
-            kScratchRegister,
+            SCRATCH_REGISTER,
         );
     }
 }
 
-pub const LiftoffAssembler_emit_f32_copysign_kF32SignBit: i32 = 1 << 31;
+pub const F32_SIGN_BIT: i32 = 1 << 31;
 
 impl LiftoffAssembler {
     /// f32 unops.
     #[inline]
     pub unsafe fn emit_f32_abs(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        if dst.base.op_eq(src.base) {
-            MacroAssembler::Move_XMMRegister_u32(this as *mut MacroAssembler, kScratchDoubleReg, (1 << 31) - 1);
-            SharedMacroAssemblerBase::Andps_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                dst,
-                kScratchDoubleReg,
-            );
+        if dst.base.eq(src.base) {
+            MacroAssembler::move_xmm_register_u32(this as *mut MacroAssembler, SCRATCH_DOUBLE_REG, (1 << 31) - 1);
+            SharedMacroAssemblerBase::andps(this as *mut SharedMacroAssemblerBase, dst, SCRATCH_DOUBLE_REG);
         } else {
-            MacroAssembler::Move_XMMRegister_u32(this as *mut MacroAssembler, dst, (1 << 31) - 1);
-            SharedMacroAssemblerBase::Andps_XMMRegister_XMMRegister(this as *mut SharedMacroAssemblerBase, dst, src);
+            MacroAssembler::move_xmm_register_u32(this as *mut MacroAssembler, dst, (1 << 31) - 1);
+            SharedMacroAssemblerBase::andps(this as *mut SharedMacroAssemblerBase, dst, src);
         }
     }
 
     #[inline]
     pub unsafe fn emit_f32_neg(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        if dst.base.op_eq(src.base) {
-            MacroAssembler::Move_XMMRegister_u32(
-                this as *mut MacroAssembler,
-                kScratchDoubleReg,
-                LiftoffAssembler_emit_f32_neg_kSignBit,
-            );
-            SharedMacroAssemblerBase::Xorps_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                dst,
-                kScratchDoubleReg,
-            );
+        if dst.base.eq(src.base) {
+            MacroAssembler::move_xmm_register_u32(this as *mut MacroAssembler, SCRATCH_DOUBLE_REG, SIGN_BIT);
+            SharedMacroAssemblerBase::xorps(this as *mut SharedMacroAssemblerBase, dst, SCRATCH_DOUBLE_REG);
         } else {
-            MacroAssembler::Move_XMMRegister_u32(
-                this as *mut MacroAssembler,
-                dst,
-                LiftoffAssembler_emit_f32_neg_kSignBit,
-            );
-            SharedMacroAssemblerBase::Xorps_XMMRegister_XMMRegister(this as *mut SharedMacroAssemblerBase, dst, src);
+            MacroAssembler::move_xmm_register_u32(this as *mut MacroAssembler, dst, SIGN_BIT);
+            SharedMacroAssemblerBase::xorps(this as *mut SharedMacroAssemblerBase, dst, src);
         }
     }
 }
 
-pub const LiftoffAssembler_emit_f32_neg_kSignBit: u32 = 1 << 31;
+pub const SIGN_BIT: u32 = 1 << 31;
 
 impl LiftoffAssembler {
     #[inline]
     pub unsafe fn emit_f32_ceil(this: *mut Self, dst: XMMRegister, src: XMMRegister) -> bool {
-        if !CpuFeatures::IsSupported(SSE4_1) {
+        if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
             return false;
         }
-        SharedMacroAssemblerBase::Roundss_XMMRegister_24df(this as *mut SharedMacroAssemblerBase, dst, src, kRoundUp);
+        SharedMacroAssemblerBase::roundss::<XMMRegister>(
+            this as *mut SharedMacroAssemblerBase,
+            dst,
+            src,
+            RoundingMode::RoundUp,
+        );
         true
     }
 
     #[inline]
     pub unsafe fn emit_f32_floor(this: *mut Self, dst: XMMRegister, src: XMMRegister) -> bool {
-        if !CpuFeatures::IsSupported(SSE4_1) {
+        if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
             return false;
         }
-        SharedMacroAssemblerBase::Roundss_XMMRegister_24df(this as *mut SharedMacroAssemblerBase, dst, src, kRoundDown);
+        SharedMacroAssemblerBase::roundss::<XMMRegister>(
+            this as *mut SharedMacroAssemblerBase,
+            dst,
+            src,
+            RoundingMode::RoundDown,
+        );
         true
     }
 
     #[inline]
     pub unsafe fn emit_f32_trunc(this: *mut Self, dst: XMMRegister, src: XMMRegister) -> bool {
-        if !CpuFeatures::IsSupported(SSE4_1) {
+        if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
             return false;
         }
-        SharedMacroAssemblerBase::Roundss_XMMRegister_24df(
+        SharedMacroAssemblerBase::roundss::<XMMRegister>(
             this as *mut SharedMacroAssemblerBase,
             dst,
             src,
-            kRoundToZero,
+            RoundingMode::RoundToZero,
         );
         true
     }
 
     #[inline]
     pub unsafe fn emit_f32_nearest_int(this: *mut Self, dst: XMMRegister, src: XMMRegister) -> bool {
-        if !CpuFeatures::IsSupported(SSE4_1) {
+        if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
             return false;
         }
-        SharedMacroAssemblerBase::Roundss_XMMRegister_24df(
+        SharedMacroAssemblerBase::roundss::<XMMRegister>(
             this as *mut SharedMacroAssemblerBase,
             dst,
             src,
-            kRoundToNearest,
+            RoundingMode::RoundToNearest,
         );
         true
     }
 
     #[inline]
     pub unsafe fn emit_f32_sqrt(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        SharedMacroAssemblerBase::Sqrtss_XMMRegister_XMMRegister(this as *mut SharedMacroAssemblerBase, dst, src);
+        SharedMacroAssemblerBase::sqrtss(this as *mut SharedMacroAssemblerBase, dst, src);
     }
 
     /// f64 binops.
     #[inline]
     pub unsafe fn emit_f64_add(this: *mut Self, dst: XMMRegister, lhs: XMMRegister, rhs: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vaddsd_XMMRegister(this as *mut Assembler, dst, lhs, rhs);
-        } else if dst.base.op_eq(rhs.base) {
-            Assembler::addsd_XMMRegister(this as *mut Assembler, dst, lhs);
+        if CpuFeatures::is_supported(CpuFeature::AVX) {
+            Assembler::vaddsd(this as *mut Assembler, dst, lhs, rhs);
+        } else if dst.base.eq(rhs.base) {
+            Assembler::addsd(this as *mut Assembler, dst, lhs);
         } else {
-            if dst.base.op_ne(lhs.base) {
-                Assembler::movsd_XMMRegister_XMMRegister(this as *mut Assembler, dst, lhs);
+            if dst.base.ne(lhs.base) {
+                Assembler::movsd_xmm_register(this as *mut Assembler, dst, lhs);
             }
-            Assembler::addsd_XMMRegister(this as *mut Assembler, dst, rhs);
+            Assembler::addsd(this as *mut Assembler, dst, rhs);
         }
     }
 
     #[inline]
     pub unsafe fn emit_f64_sub(this: *mut Self, dst: XMMRegister, lhs: XMMRegister, rhs: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vsubsd_XMMRegister(this as *mut Assembler, dst, lhs, rhs);
-        } else if dst.base.op_eq(rhs.base) {
-            Assembler::movsd_XMMRegister_XMMRegister(this as *mut Assembler, kScratchDoubleReg, rhs);
-            Assembler::movsd_XMMRegister_XMMRegister(this as *mut Assembler, dst, lhs);
-            Assembler::subsd_XMMRegister(this as *mut Assembler, dst, kScratchDoubleReg);
+        if CpuFeatures::is_supported(CpuFeature::AVX) {
+            Assembler::vsubsd(this as *mut Assembler, dst, lhs, rhs);
+        } else if dst.base.eq(rhs.base) {
+            Assembler::movsd_xmm_register(this as *mut Assembler, SCRATCH_DOUBLE_REG, rhs);
+            Assembler::movsd_xmm_register(this as *mut Assembler, dst, lhs);
+            Assembler::subsd(this as *mut Assembler, dst, SCRATCH_DOUBLE_REG);
         } else {
-            if dst.base.op_ne(lhs.base) {
-                Assembler::movsd_XMMRegister_XMMRegister(this as *mut Assembler, dst, lhs);
+            if dst.base.ne(lhs.base) {
+                Assembler::movsd_xmm_register(this as *mut Assembler, dst, lhs);
             }
-            Assembler::subsd_XMMRegister(this as *mut Assembler, dst, rhs);
+            Assembler::subsd(this as *mut Assembler, dst, rhs);
         }
     }
 
     #[inline]
     pub unsafe fn emit_f64_mul(this: *mut Self, dst: XMMRegister, lhs: XMMRegister, rhs: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmulsd_XMMRegister(this as *mut Assembler, dst, lhs, rhs);
-        } else if dst.base.op_eq(rhs.base) {
-            Assembler::mulsd_XMMRegister(this as *mut Assembler, dst, lhs);
+        if CpuFeatures::is_supported(CpuFeature::AVX) {
+            Assembler::vmulsd(this as *mut Assembler, dst, lhs, rhs);
+        } else if dst.base.eq(rhs.base) {
+            Assembler::mulsd(this as *mut Assembler, dst, lhs);
         } else {
-            if dst.base.op_ne(lhs.base) {
-                Assembler::movsd_XMMRegister_XMMRegister(this as *mut Assembler, dst, lhs);
+            if dst.base.ne(lhs.base) {
+                Assembler::movsd_xmm_register(this as *mut Assembler, dst, lhs);
             }
-            Assembler::mulsd_XMMRegister(this as *mut Assembler, dst, rhs);
+            Assembler::mulsd(this as *mut Assembler, dst, rhs);
         }
     }
 
     #[inline]
     pub unsafe fn emit_f64_div(this: *mut Self, dst: XMMRegister, lhs: XMMRegister, rhs: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vdivsd_XMMRegister(this as *mut Assembler, dst, lhs, rhs);
-        } else if dst.base.op_eq(rhs.base) {
-            Assembler::movsd_XMMRegister_XMMRegister(this as *mut Assembler, kScratchDoubleReg, rhs);
-            Assembler::movsd_XMMRegister_XMMRegister(this as *mut Assembler, dst, lhs);
-            Assembler::divsd_XMMRegister(this as *mut Assembler, dst, kScratchDoubleReg);
+        if CpuFeatures::is_supported(CpuFeature::AVX) {
+            Assembler::vdivsd(this as *mut Assembler, dst, lhs, rhs);
+        } else if dst.base.eq(rhs.base) {
+            Assembler::movsd_xmm_register(this as *mut Assembler, SCRATCH_DOUBLE_REG, rhs);
+            Assembler::movsd_xmm_register(this as *mut Assembler, dst, lhs);
+            Assembler::divsd(this as *mut Assembler, dst, SCRATCH_DOUBLE_REG);
         } else {
-            if dst.base.op_ne(lhs.base) {
-                Assembler::movsd_XMMRegister_XMMRegister(this as *mut Assembler, dst, lhs);
+            if dst.base.ne(lhs.base) {
+                Assembler::movsd_xmm_register(this as *mut Assembler, dst, lhs);
             }
-            Assembler::divsd_XMMRegister(this as *mut Assembler, dst, rhs);
+            Assembler::divsd(this as *mut Assembler, dst, rhs);
         }
     }
 
     #[inline]
     pub unsafe fn emit_f64_min(this: *mut Self, dst: XMMRegister, lhs: XMMRegister, rhs: XMMRegister) {
-        EmitFloatMinOrMax::<f64>(this, dst, lhs, rhs, min_or_max::kMin);
+        emit_float_min_or_max::<f64>(this, dst, lhs, rhs, MinOrMax::Min);
     }
 
     #[inline]
     pub unsafe fn emit_f64_copysign(this: *mut Self, dst: XMMRegister, lhs: XMMRegister, rhs: XMMRegister) {
-        // Extract sign bit from {rhs} into {kScratchRegister2}.
-        MacroAssembler::Movq(this as *mut MacroAssembler, kScratchRegister2, rhs);
-        Assembler::shrq_Register(this as *mut Assembler, kScratchRegister2, Immediate::new(63));
-        Assembler::shlq_Register(this as *mut Assembler, kScratchRegister2, Immediate::new(63));
-        // Reset sign bit of {lhs} (in {kScratchRegister}).
-        MacroAssembler::Movq(this as *mut MacroAssembler, kScratchRegister, lhs);
-        Assembler::btrq(this as *mut Assembler, kScratchRegister, Immediate::new(63));
-        // Combine both values into {kScratchRegister} and move into {dst}.
-        Assembler::orq_Register_Register(this as *mut Assembler, kScratchRegister, kScratchRegister2);
-        MacroAssembler::Movq_XMMRegister(this as *mut MacroAssembler, dst, kScratchRegister);
+        // Extract sign bit from {rhs} into {SCRATCH_REGISTER2}.
+        MacroAssembler::movq_register(this as *mut MacroAssembler, SCRATCH_REGISTER2, rhs);
+        Assembler::shrq_register(this as *mut Assembler, SCRATCH_REGISTER2, Immediate::new(63));
+        Assembler::shlq_register(this as *mut Assembler, SCRATCH_REGISTER2, Immediate::new(63));
+        // Reset sign bit of {lhs} (in {SCRATCH_REGISTER}).
+        MacroAssembler::movq_register(this as *mut MacroAssembler, SCRATCH_REGISTER, lhs);
+        Assembler::btrq(this as *mut Assembler, SCRATCH_REGISTER, Immediate::new(63));
+        // Combine both values into {SCRATCH_REGISTER} and move into {dst}.
+        Assembler::orq_register::<Register>(this as *mut Assembler, SCRATCH_REGISTER, SCRATCH_REGISTER2);
+        MacroAssembler::movq(this as *mut MacroAssembler, dst, SCRATCH_REGISTER);
     }
 
     #[inline]
     pub unsafe fn emit_f64_max(this: *mut Self, dst: XMMRegister, lhs: XMMRegister, rhs: XMMRegister) {
-        EmitFloatMinOrMax::<f64>(this, dst, lhs, rhs, min_or_max::kMax);
+        emit_float_min_or_max::<f64>(this, dst, lhs, rhs, MinOrMax::Max);
     }
 
     /// f64 unops.
     #[inline]
     pub unsafe fn emit_f64_abs(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        if dst.base.op_eq(src.base) {
-            MacroAssembler::Move_XMMRegister_usize(this as *mut MacroAssembler, kScratchDoubleReg, (1 << 63) - 1);
-            SharedMacroAssemblerBase::Andpd_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                dst,
-                kScratchDoubleReg,
-            );
+        if dst.base.eq(src.base) {
+            MacroAssembler::move_xmm_register_usize(this as *mut MacroAssembler, SCRATCH_DOUBLE_REG, (1 << 63) - 1);
+            SharedMacroAssemblerBase::andpd(this as *mut SharedMacroAssemblerBase, dst, SCRATCH_DOUBLE_REG);
         } else {
-            MacroAssembler::Move_XMMRegister_usize(this as *mut MacroAssembler, dst, (1 << 63) - 1);
-            SharedMacroAssemblerBase::Andpd_XMMRegister_XMMRegister(this as *mut SharedMacroAssemblerBase, dst, src);
+            MacroAssembler::move_xmm_register_usize(this as *mut MacroAssembler, dst, (1 << 63) - 1);
+            SharedMacroAssemblerBase::andpd(this as *mut SharedMacroAssemblerBase, dst, src);
         }
     }
 
     #[inline]
     pub unsafe fn emit_f64_neg(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        if dst.base.op_eq(src.base) {
-            MacroAssembler::Move_XMMRegister_usize(
+        if dst.base.eq(src.base) {
+            MacroAssembler::move_xmm_register_usize(
                 this as *mut MacroAssembler,
-                kScratchDoubleReg,
-                LiftoffAssembler_emit_f64_neg_kSignBit,
+                SCRATCH_DOUBLE_REG,
+                EMIT_F64_NEG_SIGN_BIT,
             );
-            SharedMacroAssemblerBase::Xorpd_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                dst,
-                kScratchDoubleReg,
-            );
+            SharedMacroAssemblerBase::xorpd(this as *mut SharedMacroAssemblerBase, dst, SCRATCH_DOUBLE_REG);
         } else {
-            MacroAssembler::Move_XMMRegister_usize(
-                this as *mut MacroAssembler,
-                dst,
-                LiftoffAssembler_emit_f64_neg_kSignBit,
-            );
-            SharedMacroAssemblerBase::Xorpd_XMMRegister_XMMRegister(this as *mut SharedMacroAssemblerBase, dst, src);
+            MacroAssembler::move_xmm_register_usize(this as *mut MacroAssembler, dst, EMIT_F64_NEG_SIGN_BIT);
+            SharedMacroAssemblerBase::xorpd(this as *mut SharedMacroAssemblerBase, dst, src);
         }
     }
 }
 
-pub const LiftoffAssembler_emit_f64_neg_kSignBit: usize = 1 << 63;
+pub const EMIT_F64_NEG_SIGN_BIT: usize = 1 << 63;
 
 impl LiftoffAssembler {
     #[inline]
     pub unsafe fn emit_f64_ceil(this: *mut Self, dst: XMMRegister, src: XMMRegister) -> bool {
-        if !CpuFeatures::IsSupported(SSE4_1) {
+        if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
             return false;
         }
-        SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(this as *mut SharedMacroAssemblerBase, dst, src, kRoundUp);
+        SharedMacroAssemblerBase::roundsd::<XMMRegister>(
+            this as *mut SharedMacroAssemblerBase,
+            dst,
+            src,
+            RoundingMode::RoundUp,
+        );
         true
     }
 
     #[inline]
     pub unsafe fn emit_f64_floor(this: *mut Self, dst: XMMRegister, src: XMMRegister) -> bool {
-        if !CpuFeatures::IsSupported(SSE4_1) {
+        if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
             return false;
         }
-        SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(this as *mut SharedMacroAssemblerBase, dst, src, kRoundDown);
+        SharedMacroAssemblerBase::roundsd::<XMMRegister>(
+            this as *mut SharedMacroAssemblerBase,
+            dst,
+            src,
+            RoundingMode::RoundDown,
+        );
         true
     }
 
     #[inline]
     pub unsafe fn emit_f64_trunc(this: *mut Self, dst: XMMRegister, src: XMMRegister) -> bool {
-        if !CpuFeatures::IsSupported(SSE4_1) {
+        if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
             return false;
         }
-        SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
+        SharedMacroAssemblerBase::roundsd::<XMMRegister>(
             this as *mut SharedMacroAssemblerBase,
             dst,
             src,
-            kRoundToZero,
+            RoundingMode::RoundToZero,
         );
         true
     }
 
     #[inline]
     pub unsafe fn emit_f64_nearest_int(this: *mut Self, dst: XMMRegister, src: XMMRegister) -> bool {
-        if !CpuFeatures::IsSupported(SSE4_1) {
+        if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
             return false;
         }
-        SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
+        SharedMacroAssemblerBase::roundsd::<XMMRegister>(
             this as *mut SharedMacroAssemblerBase,
             dst,
             src,
-            kRoundToNearest,
+            RoundingMode::RoundToNearest,
         );
         true
     }
 
     #[inline]
     pub unsafe fn emit_f64_sqrt(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        SharedMacroAssemblerBase::Sqrtsd_XMMRegister_XMMRegister(this as *mut SharedMacroAssemblerBase, dst, src);
+        SharedMacroAssemblerBase::sqrtsd::<XMMRegister>(this as *mut SharedMacroAssemblerBase, dst, src);
     }
+}
+
+pub trait ConvertFloatToIntAndBack<dst_type>: Sized {
+    unsafe fn convert_float_to_int_and_back(
+        assm: *mut LiftoffAssembler,
+        dst: Register,
+        src: XMMRegister,
+        converted_back: XMMRegister,
+    );
 }
 
 /// Used for float to int conversions. If the value in {converted_back} equals
 /// {src} afterwards, the conversion succeeded.
 #[inline]
-pub unsafe fn ConvertFloatToIntAndBack_i32_f64(
+pub unsafe fn convert_float_to_int_and_back_i32_f64(
     assm: *mut LiftoffAssembler,
     dst: Register,
     src: XMMRegister,
@@ -3704,12 +3625,21 @@ pub unsafe fn ConvertFloatToIntAndBack_i32_f64(
 ) {
     // f64
     // f64 -> i32
-    MacroAssembler::Cvttsd2si_XMMRegister(assm as *mut MacroAssembler, dst, src);
-    MacroAssembler::Cvtlsi2sd_Register(assm as *mut MacroAssembler, converted_back, dst);
+    MacroAssembler::cvttsd2si(assm as *mut MacroAssembler, dst, src);
+    MacroAssembler::cvtlsi2sd(assm as *mut MacroAssembler, converted_back, dst);
+}
+
+pub trait ConvertFloatToIntAndBack_2<dst_type>: Sized {
+    unsafe fn convert_float_to_int_and_back(
+        assm: *mut LiftoffAssembler,
+        dst: Register,
+        src: XMMRegister,
+        converted_back: XMMRegister,
+    );
 }
 
 #[inline]
-pub unsafe fn ConvertFloatToIntAndBack_i32_f32(
+pub unsafe fn convert_float_to_int_and_back_i32_f32(
     assm: *mut LiftoffAssembler,
     dst: Register,
     src: XMMRegister,
@@ -3717,12 +3647,12 @@ pub unsafe fn ConvertFloatToIntAndBack_i32_f32(
 ) {
     // f32
     // f32 -> i32
-    MacroAssembler::Cvttss2si_XMMRegister(assm as *mut MacroAssembler, dst, src);
-    MacroAssembler::Cvtlsi2ss_Register(assm as *mut MacroAssembler, converted_back, dst);
+    MacroAssembler::cvttss2si(assm as *mut MacroAssembler, dst, src);
+    MacroAssembler::cvtlsi2ss(assm as *mut MacroAssembler, converted_back, dst);
 }
 
 #[inline]
-pub unsafe fn ConvertFloatToIntAndBack_isize_f64(
+pub unsafe fn convert_float_to_int_and_back_isize_f64(
     assm: *mut LiftoffAssembler,
     dst: Register,
     src: XMMRegister,
@@ -3730,12 +3660,12 @@ pub unsafe fn ConvertFloatToIntAndBack_isize_f64(
 ) {
     // f64
     // f64 -> i64
-    MacroAssembler::Cvttsd2siq_XMMRegister(assm as *mut MacroAssembler, dst, src);
-    MacroAssembler::Cvtqsi2sd_Register(assm as *mut MacroAssembler, converted_back, dst);
+    MacroAssembler::cvttsd2siq(assm as *mut MacroAssembler, dst, src);
+    MacroAssembler::cvtqsi2sd(assm as *mut MacroAssembler, converted_back, dst);
 }
 
 #[inline]
-pub unsafe fn ConvertFloatToIntAndBack_isize_f32(
+pub unsafe fn convert_float_to_int_and_back_isize_f32(
     assm: *mut LiftoffAssembler,
     dst: Register,
     src: XMMRegister,
@@ -3743,12 +3673,12 @@ pub unsafe fn ConvertFloatToIntAndBack_isize_f32(
 ) {
     // f32
     // f32 -> i64
-    MacroAssembler::Cvttss2siq_XMMRegister(assm as *mut MacroAssembler, dst, src);
-    MacroAssembler::Cvtqsi2ss_Register(assm as *mut MacroAssembler, converted_back, dst);
+    MacroAssembler::cvttss2siq(assm as *mut MacroAssembler, dst, src);
+    MacroAssembler::cvtqsi2ss(assm as *mut MacroAssembler, converted_back, dst);
 }
 
 #[inline]
-pub unsafe fn ConvertFloatToIntAndBack_u32_f64(
+pub unsafe fn convert_float_to_int_and_back_u32_f64(
     assm: *mut LiftoffAssembler,
     dst: Register,
     src: XMMRegister,
@@ -3756,13 +3686,13 @@ pub unsafe fn ConvertFloatToIntAndBack_u32_f64(
 ) {
     // f64
     // f64 -> u32
-    MacroAssembler::Cvttsd2siq_XMMRegister(assm as *mut MacroAssembler, dst, src);
-    Assembler::movl_Register_Register(assm as *mut Assembler, dst, dst);
-    MacroAssembler::Cvtqsi2sd_Register(assm as *mut MacroAssembler, converted_back, dst);
+    MacroAssembler::cvttsd2siq(assm as *mut MacroAssembler, dst, src);
+    Assembler::movl::<Register, Register>(assm as *mut Assembler, dst, dst);
+    MacroAssembler::cvtqsi2sd(assm as *mut MacroAssembler, converted_back, dst);
 }
 
 #[inline]
-pub unsafe fn ConvertFloatToIntAndBack_u32_f32(
+pub unsafe fn convert_float_to_int_and_back_u32_f32(
     assm: *mut LiftoffAssembler,
     dst: Register,
     src: XMMRegister,
@@ -3770,542 +3700,434 @@ pub unsafe fn ConvertFloatToIntAndBack_u32_f32(
 ) {
     // f32
     // f32 -> u32
-    MacroAssembler::Cvttss2siq_XMMRegister(assm as *mut MacroAssembler, dst, src);
-    Assembler::movl_Register_Register(assm as *mut Assembler, dst, dst);
-    MacroAssembler::Cvtqsi2ss_Register(assm as *mut MacroAssembler, converted_back, dst);
+    MacroAssembler::cvttss2siq(assm as *mut MacroAssembler, dst, src);
+    Assembler::movl::<Register, Register>(assm as *mut Assembler, dst, dst);
+    MacroAssembler::cvtqsi2ss(assm as *mut MacroAssembler, converted_back, dst);
+}
+
+impl ConvertFloatToIntAndBack<i32> for *mut LiftoffAssembler {
+    #[inline(always)]
+    unsafe fn convert_float_to_int_and_back(assm: Self, dst: Register, src: XMMRegister, converted_back: XMMRegister) {
+        convert_float_to_int_and_back_i32_f64(assm, dst, src, converted_back)
+    }
+}
+
+impl ConvertFloatToIntAndBack_2<i32> for *mut LiftoffAssembler {
+    #[inline(always)]
+    unsafe fn convert_float_to_int_and_back(assm: Self, dst: Register, src: XMMRegister, converted_back: XMMRegister) {
+        convert_float_to_int_and_back_i32_f32(assm, dst, src, converted_back)
+    }
+}
+
+impl ConvertFloatToIntAndBack<isize> for *mut LiftoffAssembler {
+    #[inline(always)]
+    unsafe fn convert_float_to_int_and_back(assm: Self, dst: Register, src: XMMRegister, converted_back: XMMRegister) {
+        convert_float_to_int_and_back_isize_f64(assm, dst, src, converted_back)
+    }
+}
+
+impl ConvertFloatToIntAndBack_2<isize> for *mut LiftoffAssembler {
+    #[inline(always)]
+    unsafe fn convert_float_to_int_and_back(assm: Self, dst: Register, src: XMMRegister, converted_back: XMMRegister) {
+        convert_float_to_int_and_back_isize_f32(assm, dst, src, converted_back)
+    }
+}
+
+impl ConvertFloatToIntAndBack<u32> for *mut LiftoffAssembler {
+    #[inline(always)]
+    unsafe fn convert_float_to_int_and_back(assm: Self, dst: Register, src: XMMRegister, converted_back: XMMRegister) {
+        convert_float_to_int_and_back_u32_f64(assm, dst, src, converted_back)
+    }
+}
+
+impl ConvertFloatToIntAndBack_2<u32> for *mut LiftoffAssembler {
+    #[inline(always)]
+    unsafe fn convert_float_to_int_and_back(assm: Self, dst: Register, src: XMMRegister, converted_back: XMMRegister) {
+        convert_float_to_int_and_back_u32_f32(assm, dst, src, converted_back)
+    }
 }
 
 #[inline]
-pub unsafe fn EmitTruncateFloatToInt_i32_f64(
+pub unsafe fn emit_truncate_float_to_int<dst_type: Copy>(
     assm: *mut LiftoffAssembler,
     dst: Register,
     src: XMMRegister,
     trap: *mut Label,
-) {
-    if !CpuFeatures::IsSupported(SSE4_1) {
-        LiftoffAssembler::bailout(assm, kMissingCPUFeature, c"no SSE4.1".as_ptr());
+) where
+    *mut LiftoffAssembler: ConvertFloatToIntAndBack<dst_type>,
+{
+    if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
+        LiftoffAssembler::bailout(assm, LiftoffBailoutReason::MissingCPUFeature, c"no SSE4.1".as_ptr());
         return;
     }
-    let rounded = kScratchDoubleReg;
-    let converted_back = kScratchDoubleReg2;
+    let rounded = SCRATCH_DOUBLE_REG;
+    let converted_back = SCRATCH_DOUBLE_REG2;
     // f64
-    SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
+    SharedMacroAssemblerBase::roundsd::<XMMRegister>(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
         src,
-        kRoundToZero,
+        RoundingMode::RoundToZero,
     );
-    ConvertFloatToIntAndBack_i32_f64(assm, dst, rounded, converted_back);
-    // f64
-    SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(
-        assm as *mut SharedMacroAssemblerBase,
-        converted_back,
+    <*mut LiftoffAssembler as ConvertFloatToIntAndBack<dst_type>>::convert_float_to_int_and_back(
+        assm,
+        dst,
         rounded,
+        converted_back,
     );
+    // f64
+    SharedMacroAssemblerBase::ucomisd::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, converted_back, rounded);
     // Jump to trap if PF is 0 (one of the operands was NaN) or they are not
     // equal.
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, trap, Label::kFar);
-    Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, trap, Label::kFar);
+    Assembler::j(assm as *mut Assembler, Condition::parity_even, trap, LabelDistance::Far);
+    Assembler::j(assm as *mut Assembler, Condition::not_equal, trap, LabelDistance::Far);
 }
 
 #[inline]
-pub unsafe fn EmitTruncateFloatToInt_i32_f32(
+pub unsafe fn emit_truncate_float_to_int_f32<dst_type: Copy>(
     assm: *mut LiftoffAssembler,
     dst: Register,
     src: XMMRegister,
     trap: *mut Label,
-) {
-    if !CpuFeatures::IsSupported(SSE4_1) {
-        LiftoffAssembler::bailout(assm, kMissingCPUFeature, c"no SSE4.1".as_ptr());
+) where
+    *mut LiftoffAssembler: ConvertFloatToIntAndBack_2<dst_type>,
+{
+    if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
+        LiftoffAssembler::bailout(assm, LiftoffBailoutReason::MissingCPUFeature, c"no SSE4.1".as_ptr());
         return;
     }
-    let rounded = kScratchDoubleReg;
-    let converted_back = kScratchDoubleReg2;
+    let rounded = SCRATCH_DOUBLE_REG;
+    let converted_back = SCRATCH_DOUBLE_REG2;
     // f32
-    SharedMacroAssemblerBase::Roundss_XMMRegister_24df(
+    SharedMacroAssemblerBase::roundss::<XMMRegister>(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
         src,
-        kRoundToZero,
+        RoundingMode::RoundToZero,
     );
-    ConvertFloatToIntAndBack_i32_f32(assm, dst, rounded, converted_back);
-    // f32
-    SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(
-        assm as *mut SharedMacroAssemblerBase,
-        converted_back,
+    <*mut LiftoffAssembler as ConvertFloatToIntAndBack_2<dst_type>>::convert_float_to_int_and_back(
+        assm,
+        dst,
         rounded,
+        converted_back,
     );
+    // f32
+    SharedMacroAssemblerBase::ucomiss::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, converted_back, rounded);
     // Jump to trap if PF is 0 (one of the operands was NaN) or they are not
     // equal.
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, trap, Label::kFar);
-    Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, trap, Label::kFar);
+    Assembler::j(assm as *mut Assembler, Condition::parity_even, trap, LabelDistance::Far);
+    Assembler::j(assm as *mut Assembler, Condition::not_equal, trap, LabelDistance::Far);
 }
 
 #[inline]
-pub unsafe fn EmitTruncateFloatToInt_isize_f64(
-    assm: *mut LiftoffAssembler,
-    dst: Register,
-    src: XMMRegister,
-    trap: *mut Label,
-) {
-    if !CpuFeatures::IsSupported(SSE4_1) {
-        LiftoffAssembler::bailout(assm, kMissingCPUFeature, c"no SSE4.1".as_ptr());
-        return;
-    }
-    let rounded = kScratchDoubleReg;
-    let converted_back = kScratchDoubleReg2;
-    // f64
-    SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
-        assm as *mut SharedMacroAssemblerBase,
-        rounded,
-        src,
-        kRoundToZero,
-    );
-    ConvertFloatToIntAndBack_isize_f64(assm, dst, rounded, converted_back);
-    // f64
-    SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(
-        assm as *mut SharedMacroAssemblerBase,
-        converted_back,
-        rounded,
-    );
-    // Jump to trap if PF is 0 (one of the operands was NaN) or they are not
-    // equal.
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, trap, Label::kFar);
-    Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, trap, Label::kFar);
-}
-
-#[inline]
-pub unsafe fn EmitTruncateFloatToInt_isize_f32(
-    assm: *mut LiftoffAssembler,
-    dst: Register,
-    src: XMMRegister,
-    trap: *mut Label,
-) {
-    if !CpuFeatures::IsSupported(SSE4_1) {
-        LiftoffAssembler::bailout(assm, kMissingCPUFeature, c"no SSE4.1".as_ptr());
-        return;
-    }
-    let rounded = kScratchDoubleReg;
-    let converted_back = kScratchDoubleReg2;
-    // f32
-    SharedMacroAssemblerBase::Roundss_XMMRegister_24df(
-        assm as *mut SharedMacroAssemblerBase,
-        rounded,
-        src,
-        kRoundToZero,
-    );
-    ConvertFloatToIntAndBack_isize_f32(assm, dst, rounded, converted_back);
-    // f32
-    SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(
-        assm as *mut SharedMacroAssemblerBase,
-        converted_back,
-        rounded,
-    );
-    // Jump to trap if PF is 0 (one of the operands was NaN) or they are not
-    // equal.
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, trap, Label::kFar);
-    Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, trap, Label::kFar);
-}
-
-#[inline]
-pub unsafe fn EmitTruncateFloatToInt_u32_f64(
-    assm: *mut LiftoffAssembler,
-    dst: Register,
-    src: XMMRegister,
-    trap: *mut Label,
-) {
-    if !CpuFeatures::IsSupported(SSE4_1) {
-        LiftoffAssembler::bailout(assm, kMissingCPUFeature, c"no SSE4.1".as_ptr());
-        return;
-    }
-    let rounded = kScratchDoubleReg;
-    let converted_back = kScratchDoubleReg2;
-    // f64
-    SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
-        assm as *mut SharedMacroAssemblerBase,
-        rounded,
-        src,
-        kRoundToZero,
-    );
-    ConvertFloatToIntAndBack_u32_f64(assm, dst, rounded, converted_back);
-    // f64
-    SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(
-        assm as *mut SharedMacroAssemblerBase,
-        converted_back,
-        rounded,
-    );
-    // Jump to trap if PF is 0 (one of the operands was NaN) or they are not
-    // equal.
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, trap, Label::kFar);
-    Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, trap, Label::kFar);
-}
-
-#[inline]
-pub unsafe fn EmitTruncateFloatToInt_u32_f32(
-    assm: *mut LiftoffAssembler,
-    dst: Register,
-    src: XMMRegister,
-    trap: *mut Label,
-) {
-    if !CpuFeatures::IsSupported(SSE4_1) {
-        LiftoffAssembler::bailout(assm, kMissingCPUFeature, c"no SSE4.1".as_ptr());
-        return;
-    }
-    let rounded = kScratchDoubleReg;
-    let converted_back = kScratchDoubleReg2;
-    // f32
-    SharedMacroAssemblerBase::Roundss_XMMRegister_24df(
-        assm as *mut SharedMacroAssemblerBase,
-        rounded,
-        src,
-        kRoundToZero,
-    );
-    ConvertFloatToIntAndBack_u32_f32(assm, dst, rounded, converted_back);
-    // f32
-    SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(
-        assm as *mut SharedMacroAssemblerBase,
-        converted_back,
-        rounded,
-    );
-    // Jump to trap if PF is 0 (one of the operands was NaN) or they are not
-    // equal.
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, trap, Label::kFar);
-    Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, trap, Label::kFar);
-}
-
-#[inline]
-pub unsafe fn EmitSatTruncateFloatToInt_i32_f64(assm: *mut LiftoffAssembler, dst: Register, src: XMMRegister) {
-    if !CpuFeatures::IsSupported(SSE4_1) {
-        LiftoffAssembler::bailout(assm, kMissingCPUFeature, c"no SSE4.1".as_ptr());
+pub unsafe fn emit_sat_truncate_float_to_int_i32_f64(assm: *mut LiftoffAssembler, dst: Register, src: XMMRegister) {
+    if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
+        LiftoffAssembler::bailout(assm, LiftoffBailoutReason::MissingCPUFeature, c"no SSE4.1".as_ptr());
         return;
     }
     let mut done = Label::new();
     let mut not_nan = Label::new();
     let mut src_positive = Label::new();
-    let rounded = kScratchDoubleReg;
-    let converted_back = kScratchDoubleReg2;
-    let zero_reg = kScratchDoubleReg;
+    let rounded = SCRATCH_DOUBLE_REG;
+    let converted_back = SCRATCH_DOUBLE_REG2;
+    let zero_reg = SCRATCH_DOUBLE_REG;
     // f64
-    SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
+    SharedMacroAssemblerBase::roundsd::<XMMRegister>(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
         src,
-        kRoundToZero,
+        RoundingMode::RoundToZero,
     );
-    ConvertFloatToIntAndBack_i32_f64(assm, dst, rounded, converted_back);
+    convert_float_to_int_and_back_i32_f64(assm, dst, rounded, converted_back);
     // f64
-    SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(
-        assm as *mut SharedMacroAssemblerBase,
-        converted_back,
-        rounded,
-    );
+    SharedMacroAssemblerBase::ucomisd::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, converted_back, rounded);
     // Return 0 if PF is 0 (one of the operands was NaN)
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_odd, &raw mut not_nan, Label::kFar);
-    Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+    Assembler::j(assm as *mut Assembler, Condition::parity_odd, &raw mut not_nan, LabelDistance::Far);
+    Assembler::xorl_register::<Register>(assm as *mut Assembler, dst, dst);
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(assm as *mut Assembler, &raw mut not_nan);
     // If rounding is as expected, return result
-    Assembler::j_Label_ptr(assm as *mut Assembler, equal, &raw mut done, Label::kFar);
-    Assembler::xorpd_XMMRegister(assm as *mut Assembler, zero_reg, zero_reg);
+    Assembler::j(assm as *mut Assembler, Condition::equal, &raw mut done, LabelDistance::Far);
+    Assembler::xorpd(assm as *mut Assembler, zero_reg, zero_reg);
     // if out-of-bounds, check if src is positive
     // f64
-    SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
-    Assembler::j_Label_ptr(assm as *mut Assembler, above, &raw mut src_positive, Label::kFar);
+    SharedMacroAssemblerBase::ucomisd::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
+    Assembler::j(assm as *mut Assembler, Condition::above, &raw mut src_positive, LabelDistance::Far);
     // i32
-    Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(i32::MIN));
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+    Assembler::movl::<Register, Immediate>(assm as *mut Assembler, dst, Immediate::new(i32::MIN));
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(assm as *mut Assembler, &raw mut src_positive);
     // i32
-    Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(i32::MAX));
+    Assembler::movl::<Register, Immediate>(assm as *mut Assembler, dst, Immediate::new(i32::MAX));
     Assembler::bind(assm as *mut Assembler, &raw mut done);
 }
 
 #[inline]
-pub unsafe fn EmitSatTruncateFloatToInt_i32_f32(assm: *mut LiftoffAssembler, dst: Register, src: XMMRegister) {
-    if !CpuFeatures::IsSupported(SSE4_1) {
-        LiftoffAssembler::bailout(assm, kMissingCPUFeature, c"no SSE4.1".as_ptr());
+pub unsafe fn emit_sat_truncate_float_to_int_i32_f32(assm: *mut LiftoffAssembler, dst: Register, src: XMMRegister) {
+    if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
+        LiftoffAssembler::bailout(assm, LiftoffBailoutReason::MissingCPUFeature, c"no SSE4.1".as_ptr());
         return;
     }
     let mut done = Label::new();
     let mut not_nan = Label::new();
     let mut src_positive = Label::new();
-    let rounded = kScratchDoubleReg;
-    let converted_back = kScratchDoubleReg2;
-    let zero_reg = kScratchDoubleReg;
+    let rounded = SCRATCH_DOUBLE_REG;
+    let converted_back = SCRATCH_DOUBLE_REG2;
+    let zero_reg = SCRATCH_DOUBLE_REG;
     // f32
-    SharedMacroAssemblerBase::Roundss_XMMRegister_24df(
+    SharedMacroAssemblerBase::roundss::<XMMRegister>(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
         src,
-        kRoundToZero,
+        RoundingMode::RoundToZero,
     );
-    ConvertFloatToIntAndBack_i32_f32(assm, dst, rounded, converted_back);
+    convert_float_to_int_and_back_i32_f32(assm, dst, rounded, converted_back);
     // f32
-    SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(
-        assm as *mut SharedMacroAssemblerBase,
-        converted_back,
-        rounded,
-    );
+    SharedMacroAssemblerBase::ucomiss::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, converted_back, rounded);
     // Return 0 if PF is 0 (one of the operands was NaN)
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_odd, &raw mut not_nan, Label::kFar);
-    Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+    Assembler::j(assm as *mut Assembler, Condition::parity_odd, &raw mut not_nan, LabelDistance::Far);
+    Assembler::xorl_register::<Register>(assm as *mut Assembler, dst, dst);
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(assm as *mut Assembler, &raw mut not_nan);
     // If rounding is as expected, return result
-    Assembler::j_Label_ptr(assm as *mut Assembler, equal, &raw mut done, Label::kFar);
-    Assembler::xorpd_XMMRegister(assm as *mut Assembler, zero_reg, zero_reg);
+    Assembler::j(assm as *mut Assembler, Condition::equal, &raw mut done, LabelDistance::Far);
+    Assembler::xorpd(assm as *mut Assembler, zero_reg, zero_reg);
     // if out-of-bounds, check if src is positive
     // f32
-    SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
-    Assembler::j_Label_ptr(assm as *mut Assembler, above, &raw mut src_positive, Label::kFar);
+    SharedMacroAssemblerBase::ucomiss::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
+    Assembler::j(assm as *mut Assembler, Condition::above, &raw mut src_positive, LabelDistance::Far);
     // i32
-    Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(i32::MIN));
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+    Assembler::movl::<Register, Immediate>(assm as *mut Assembler, dst, Immediate::new(i32::MIN));
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(assm as *mut Assembler, &raw mut src_positive);
     // i32
-    Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(i32::MAX));
+    Assembler::movl::<Register, Immediate>(assm as *mut Assembler, dst, Immediate::new(i32::MAX));
     Assembler::bind(assm as *mut Assembler, &raw mut done);
 }
 
 #[inline]
-pub unsafe fn EmitSatTruncateFloatToInt_isize_f64(assm: *mut LiftoffAssembler, dst: Register, src: XMMRegister) {
-    if !CpuFeatures::IsSupported(SSE4_1) {
-        LiftoffAssembler::bailout(assm, kMissingCPUFeature, c"no SSE4.1".as_ptr());
+pub unsafe fn emit_sat_truncate_float_to_int_isize_f64(assm: *mut LiftoffAssembler, dst: Register, src: XMMRegister) {
+    if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
+        LiftoffAssembler::bailout(assm, LiftoffBailoutReason::MissingCPUFeature, c"no SSE4.1".as_ptr());
         return;
     }
     let mut done = Label::new();
     let mut not_nan = Label::new();
     let mut src_positive = Label::new();
-    let rounded = kScratchDoubleReg;
-    let converted_back = kScratchDoubleReg2;
-    let zero_reg = kScratchDoubleReg;
+    let rounded = SCRATCH_DOUBLE_REG;
+    let converted_back = SCRATCH_DOUBLE_REG2;
+    let zero_reg = SCRATCH_DOUBLE_REG;
     // f64
-    SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
+    SharedMacroAssemblerBase::roundsd::<XMMRegister>(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
         src,
-        kRoundToZero,
+        RoundingMode::RoundToZero,
     );
-    ConvertFloatToIntAndBack_isize_f64(assm, dst, rounded, converted_back);
+    convert_float_to_int_and_back_isize_f64(assm, dst, rounded, converted_back);
     // f64
-    SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(
-        assm as *mut SharedMacroAssemblerBase,
-        converted_back,
-        rounded,
-    );
+    SharedMacroAssemblerBase::ucomisd::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, converted_back, rounded);
     // Return 0 if PF is 0 (one of the operands was NaN)
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_odd, &raw mut not_nan, Label::kFar);
-    Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+    Assembler::j(assm as *mut Assembler, Condition::parity_odd, &raw mut not_nan, LabelDistance::Far);
+    Assembler::xorl_register::<Register>(assm as *mut Assembler, dst, dst);
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(assm as *mut Assembler, &raw mut not_nan);
     // If rounding is as expected, return result
-    Assembler::j_Label_ptr(assm as *mut Assembler, equal, &raw mut done, Label::kFar);
-    Assembler::xorpd_XMMRegister(assm as *mut Assembler, zero_reg, zero_reg);
+    Assembler::j(assm as *mut Assembler, Condition::equal, &raw mut done, LabelDistance::Far);
+    Assembler::xorpd(assm as *mut Assembler, zero_reg, zero_reg);
     // if out-of-bounds, check if src is positive
     // f64
-    SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
-    Assembler::j_Label_ptr(assm as *mut Assembler, above, &raw mut src_positive, Label::kFar);
+    SharedMacroAssemblerBase::ucomisd::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
+    Assembler::j(assm as *mut Assembler, Condition::above, &raw mut src_positive, LabelDistance::Far);
     // i64s
-    Assembler::movq_Register_Immediate64(assm as *mut Assembler, dst, Immediate64::new(isize::MIN));
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+    Assembler::movq::<Register, Immediate64>(assm as *mut Assembler, dst, Immediate64::new(isize::MIN));
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(assm as *mut Assembler, &raw mut src_positive);
     // i64s
-    Assembler::movq_Register_Immediate64(assm as *mut Assembler, dst, Immediate64::new(isize::MAX));
+    Assembler::movq::<Register, Immediate64>(assm as *mut Assembler, dst, Immediate64::new(isize::MAX));
     Assembler::bind(assm as *mut Assembler, &raw mut done);
 }
 
 #[inline]
-pub unsafe fn EmitSatTruncateFloatToInt_isize_f32(assm: *mut LiftoffAssembler, dst: Register, src: XMMRegister) {
-    if !CpuFeatures::IsSupported(SSE4_1) {
-        LiftoffAssembler::bailout(assm, kMissingCPUFeature, c"no SSE4.1".as_ptr());
+pub unsafe fn emit_sat_truncate_float_to_int_isize_f32(assm: *mut LiftoffAssembler, dst: Register, src: XMMRegister) {
+    if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
+        LiftoffAssembler::bailout(assm, LiftoffBailoutReason::MissingCPUFeature, c"no SSE4.1".as_ptr());
         return;
     }
     let mut done = Label::new();
     let mut not_nan = Label::new();
     let mut src_positive = Label::new();
-    let rounded = kScratchDoubleReg;
-    let converted_back = kScratchDoubleReg2;
-    let zero_reg = kScratchDoubleReg;
+    let rounded = SCRATCH_DOUBLE_REG;
+    let converted_back = SCRATCH_DOUBLE_REG2;
+    let zero_reg = SCRATCH_DOUBLE_REG;
     // f32
-    SharedMacroAssemblerBase::Roundss_XMMRegister_24df(
+    SharedMacroAssemblerBase::roundss::<XMMRegister>(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
         src,
-        kRoundToZero,
+        RoundingMode::RoundToZero,
     );
-    ConvertFloatToIntAndBack_isize_f32(assm, dst, rounded, converted_back);
+    convert_float_to_int_and_back_isize_f32(assm, dst, rounded, converted_back);
     // f32
-    SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(
-        assm as *mut SharedMacroAssemblerBase,
-        converted_back,
-        rounded,
-    );
+    SharedMacroAssemblerBase::ucomiss::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, converted_back, rounded);
     // Return 0 if PF is 0 (one of the operands was NaN)
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_odd, &raw mut not_nan, Label::kFar);
-    Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+    Assembler::j(assm as *mut Assembler, Condition::parity_odd, &raw mut not_nan, LabelDistance::Far);
+    Assembler::xorl_register::<Register>(assm as *mut Assembler, dst, dst);
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(assm as *mut Assembler, &raw mut not_nan);
     // If rounding is as expected, return result
-    Assembler::j_Label_ptr(assm as *mut Assembler, equal, &raw mut done, Label::kFar);
-    Assembler::xorpd_XMMRegister(assm as *mut Assembler, zero_reg, zero_reg);
+    Assembler::j(assm as *mut Assembler, Condition::equal, &raw mut done, LabelDistance::Far);
+    Assembler::xorpd(assm as *mut Assembler, zero_reg, zero_reg);
     // if out-of-bounds, check if src is positive
     // f32
-    SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
-    Assembler::j_Label_ptr(assm as *mut Assembler, above, &raw mut src_positive, Label::kFar);
+    SharedMacroAssemblerBase::ucomiss::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
+    Assembler::j(assm as *mut Assembler, Condition::above, &raw mut src_positive, LabelDistance::Far);
     // i64s
-    Assembler::movq_Register_Immediate64(assm as *mut Assembler, dst, Immediate64::new(isize::MIN));
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+    Assembler::movq::<Register, Immediate64>(assm as *mut Assembler, dst, Immediate64::new(isize::MIN));
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(assm as *mut Assembler, &raw mut src_positive);
     // i64s
-    Assembler::movq_Register_Immediate64(assm as *mut Assembler, dst, Immediate64::new(isize::MAX));
+    Assembler::movq::<Register, Immediate64>(assm as *mut Assembler, dst, Immediate64::new(isize::MAX));
     Assembler::bind(assm as *mut Assembler, &raw mut done);
 }
 
 #[inline]
-pub unsafe fn EmitSatTruncateFloatToInt_u32_f64(assm: *mut LiftoffAssembler, dst: Register, src: XMMRegister) {
-    if !CpuFeatures::IsSupported(SSE4_1) {
-        LiftoffAssembler::bailout(assm, kMissingCPUFeature, c"no SSE4.1".as_ptr());
+pub unsafe fn emit_sat_truncate_float_to_int_u32_f64(assm: *mut LiftoffAssembler, dst: Register, src: XMMRegister) {
+    if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
+        LiftoffAssembler::bailout(assm, LiftoffBailoutReason::MissingCPUFeature, c"no SSE4.1".as_ptr());
         return;
     }
     let mut done = Label::new();
     let mut not_nan = Label::new();
     let mut src_positive = Label::new();
-    let rounded = kScratchDoubleReg;
-    let converted_back = kScratchDoubleReg2;
-    let zero_reg = kScratchDoubleReg;
+    let rounded = SCRATCH_DOUBLE_REG;
+    let converted_back = SCRATCH_DOUBLE_REG2;
+    let zero_reg = SCRATCH_DOUBLE_REG;
     // f64
-    SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
+    SharedMacroAssemblerBase::roundsd::<XMMRegister>(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
         src,
-        kRoundToZero,
+        RoundingMode::RoundToZero,
     );
-    ConvertFloatToIntAndBack_u32_f64(assm, dst, rounded, converted_back);
+    convert_float_to_int_and_back_u32_f64(assm, dst, rounded, converted_back);
     // f64
-    SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(
-        assm as *mut SharedMacroAssemblerBase,
-        converted_back,
-        rounded,
-    );
+    SharedMacroAssemblerBase::ucomisd::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, converted_back, rounded);
     // Return 0 if PF is 0 (one of the operands was NaN)
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_odd, &raw mut not_nan, Label::kFar);
-    Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+    Assembler::j(assm as *mut Assembler, Condition::parity_odd, &raw mut not_nan, LabelDistance::Far);
+    Assembler::xorl_register::<Register>(assm as *mut Assembler, dst, dst);
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(assm as *mut Assembler, &raw mut not_nan);
     // If rounding is as expected, return result
-    Assembler::j_Label_ptr(assm as *mut Assembler, equal, &raw mut done, Label::kFar);
-    Assembler::xorpd_XMMRegister(assm as *mut Assembler, zero_reg, zero_reg);
+    Assembler::j(assm as *mut Assembler, Condition::equal, &raw mut done, LabelDistance::Far);
+    Assembler::xorpd(assm as *mut Assembler, zero_reg, zero_reg);
     // if out-of-bounds, check if src is positive
     // f64
-    SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
-    Assembler::j_Label_ptr(assm as *mut Assembler, above, &raw mut src_positive, Label::kFar);
+    SharedMacroAssemblerBase::ucomisd::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
+    Assembler::j(assm as *mut Assembler, Condition::above, &raw mut src_positive, LabelDistance::Far);
     // i32
-    Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(u32::MIN as i32));
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+    Assembler::movl::<Register, Immediate>(assm as *mut Assembler, dst, Immediate::new(u32::MIN as i32));
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(assm as *mut Assembler, &raw mut src_positive);
     // i32
-    Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(u32::MAX as i32));
+    Assembler::movl::<Register, Immediate>(assm as *mut Assembler, dst, Immediate::new(u32::MAX as i32));
     Assembler::bind(assm as *mut Assembler, &raw mut done);
 }
 
 #[inline]
-pub unsafe fn EmitSatTruncateFloatToInt_u32_f32(assm: *mut LiftoffAssembler, dst: Register, src: XMMRegister) {
-    if !CpuFeatures::IsSupported(SSE4_1) {
-        LiftoffAssembler::bailout(assm, kMissingCPUFeature, c"no SSE4.1".as_ptr());
+pub unsafe fn emit_sat_truncate_float_to_int_u32_f32(assm: *mut LiftoffAssembler, dst: Register, src: XMMRegister) {
+    if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
+        LiftoffAssembler::bailout(assm, LiftoffBailoutReason::MissingCPUFeature, c"no SSE4.1".as_ptr());
         return;
     }
     let mut done = Label::new();
     let mut not_nan = Label::new();
     let mut src_positive = Label::new();
-    let rounded = kScratchDoubleReg;
-    let converted_back = kScratchDoubleReg2;
-    let zero_reg = kScratchDoubleReg;
+    let rounded = SCRATCH_DOUBLE_REG;
+    let converted_back = SCRATCH_DOUBLE_REG2;
+    let zero_reg = SCRATCH_DOUBLE_REG;
     // f32
-    SharedMacroAssemblerBase::Roundss_XMMRegister_24df(
+    SharedMacroAssemblerBase::roundss::<XMMRegister>(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
         src,
-        kRoundToZero,
+        RoundingMode::RoundToZero,
     );
-    ConvertFloatToIntAndBack_u32_f32(assm, dst, rounded, converted_back);
+    convert_float_to_int_and_back_u32_f32(assm, dst, rounded, converted_back);
     // f32
-    SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(
-        assm as *mut SharedMacroAssemblerBase,
-        converted_back,
-        rounded,
-    );
+    SharedMacroAssemblerBase::ucomiss::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, converted_back, rounded);
     // Return 0 if PF is 0 (one of the operands was NaN)
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_odd, &raw mut not_nan, Label::kFar);
-    Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+    Assembler::j(assm as *mut Assembler, Condition::parity_odd, &raw mut not_nan, LabelDistance::Far);
+    Assembler::xorl_register::<Register>(assm as *mut Assembler, dst, dst);
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(assm as *mut Assembler, &raw mut not_nan);
     // If rounding is as expected, return result
-    Assembler::j_Label_ptr(assm as *mut Assembler, equal, &raw mut done, Label::kFar);
-    Assembler::xorpd_XMMRegister(assm as *mut Assembler, zero_reg, zero_reg);
+    Assembler::j(assm as *mut Assembler, Condition::equal, &raw mut done, LabelDistance::Far);
+    Assembler::xorpd(assm as *mut Assembler, zero_reg, zero_reg);
     // if out-of-bounds, check if src is positive
     // f32
-    SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
-    Assembler::j_Label_ptr(assm as *mut Assembler, above, &raw mut src_positive, Label::kFar);
+    SharedMacroAssemblerBase::ucomiss::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
+    Assembler::j(assm as *mut Assembler, Condition::above, &raw mut src_positive, LabelDistance::Far);
     // i32
-    Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(u32::MIN as i32));
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+    Assembler::movl::<Register, Immediate>(assm as *mut Assembler, dst, Immediate::new(u32::MIN as i32));
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(assm as *mut Assembler, &raw mut src_positive);
     // i32
-    Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(u32::MAX as i32));
+    Assembler::movl::<Register, Immediate>(assm as *mut Assembler, dst, Immediate::new(u32::MAX as i32));
     Assembler::bind(assm as *mut Assembler, &raw mut done);
 }
 
 #[inline]
-pub unsafe fn EmitSatTruncateFloatToUInt64_f64(assm: *mut LiftoffAssembler, dst: Register, src: XMMRegister) {
-    if !CpuFeatures::IsSupported(SSE4_1) {
-        LiftoffAssembler::bailout(assm, kMissingCPUFeature, c"no SSE4.1".as_ptr());
+pub unsafe fn emit_sat_truncate_float_to_uint64_f64(assm: *mut LiftoffAssembler, dst: Register, src: XMMRegister) {
+    if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
+        LiftoffAssembler::bailout(assm, LiftoffBailoutReason::MissingCPUFeature, c"no SSE4.1".as_ptr());
         return;
     }
     let mut done = Label::new();
     let mut neg_or_nan = Label::new();
     let mut overflow = Label::new();
-    let zero_reg = kScratchDoubleReg;
-    Assembler::xorpd_XMMRegister(assm as *mut Assembler, zero_reg, zero_reg);
+    let zero_reg = SCRATCH_DOUBLE_REG;
+    Assembler::xorpd(assm as *mut Assembler, zero_reg, zero_reg);
     // f64
-    SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
+    SharedMacroAssemblerBase::ucomisd::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
     // Check if NaN
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, &raw mut neg_or_nan, Label::kFar);
-    Assembler::j_Label_ptr(assm as *mut Assembler, below, &raw mut neg_or_nan, Label::kFar);
+    Assembler::j(assm as *mut Assembler, Condition::parity_even, &raw mut neg_or_nan, LabelDistance::Far);
+    Assembler::j(assm as *mut Assembler, Condition::below, &raw mut neg_or_nan, LabelDistance::Far);
     // f64
-    MacroAssembler::Cvttsd2uiq_XMMRegister(assm as *mut MacroAssembler, dst, src, &raw mut overflow);
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+    MacroAssembler::cvttsd2uiq_xmm_register(assm as *mut MacroAssembler, dst, src, &raw mut overflow);
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(assm as *mut Assembler, &raw mut neg_or_nan);
-    Assembler::movq_Register_XMMRegister(assm as *mut Assembler, dst, zero_reg);
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+    Assembler::movq_register_xmm_register(assm as *mut Assembler, dst, zero_reg);
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(assm as *mut Assembler, &raw mut overflow);
-    Assembler::movq_Register_Immediate64(assm as *mut Assembler, dst, Immediate64::new(usize::MAX as isize));
+    Assembler::movq::<Register, Immediate64>(assm as *mut Assembler, dst, Immediate64::new(usize::MAX as isize));
     Assembler::bind(assm as *mut Assembler, &raw mut done);
 }
 
 #[inline]
-pub unsafe fn EmitSatTruncateFloatToUInt64_f32(assm: *mut LiftoffAssembler, dst: Register, src: XMMRegister) {
-    if !CpuFeatures::IsSupported(SSE4_1) {
-        LiftoffAssembler::bailout(assm, kMissingCPUFeature, c"no SSE4.1".as_ptr());
+pub unsafe fn emit_sat_truncate_float_to_uint64_f32(assm: *mut LiftoffAssembler, dst: Register, src: XMMRegister) {
+    if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
+        LiftoffAssembler::bailout(assm, LiftoffBailoutReason::MissingCPUFeature, c"no SSE4.1".as_ptr());
         return;
     }
     let mut done = Label::new();
     let mut neg_or_nan = Label::new();
     let mut overflow = Label::new();
-    let zero_reg = kScratchDoubleReg;
-    Assembler::xorpd_XMMRegister(assm as *mut Assembler, zero_reg, zero_reg);
+    let zero_reg = SCRATCH_DOUBLE_REG;
+    Assembler::xorpd(assm as *mut Assembler, zero_reg, zero_reg);
     // f32
-    SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
+    SharedMacroAssemblerBase::ucomiss::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
     // Check if NaN
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, &raw mut neg_or_nan, Label::kFar);
-    Assembler::j_Label_ptr(assm as *mut Assembler, below, &raw mut neg_or_nan, Label::kFar);
+    Assembler::j(assm as *mut Assembler, Condition::parity_even, &raw mut neg_or_nan, LabelDistance::Far);
+    Assembler::j(assm as *mut Assembler, Condition::below, &raw mut neg_or_nan, LabelDistance::Far);
     // f32
-    MacroAssembler::Cvttss2uiq_XMMRegister(assm as *mut MacroAssembler, dst, src, &raw mut overflow);
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+    MacroAssembler::cvttss2uiq_xmm_register(assm as *mut MacroAssembler, dst, src, &raw mut overflow);
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(assm as *mut Assembler, &raw mut neg_or_nan);
-    Assembler::movq_Register_XMMRegister(assm as *mut Assembler, dst, zero_reg);
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
+    Assembler::movq_register_xmm_register(assm as *mut Assembler, dst, zero_reg);
+    Assembler::jmp(assm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(assm as *mut Assembler, &raw mut overflow);
-    Assembler::movq_Register_Immediate64(assm as *mut Assembler, dst, Immediate64::new(usize::MAX as isize));
+    Assembler::movq::<Register, Immediate64>(assm as *mut Assembler, dst, Immediate64::new(usize::MAX as isize));
     Assembler::bind(assm as *mut Assembler, &raw mut done);
 }
 
@@ -4319,123 +4141,123 @@ impl LiftoffAssembler {
         trap: *mut Label,
     ) -> bool {
         match opcode {
-            kExprI32ConvertI64 => {
-                Assembler::movl_Register_Register(this as *mut Assembler, dst.gp(), src.gp());
+            EXPR_I32_CONVERT_I64 => {
+                Assembler::movl::<Register, Register>(this as *mut Assembler, dst.gp(), src.gp());
             }
-            kExprI32SConvertF32 => {
-                EmitTruncateFloatToInt_i32_f32(this, dst.gp(), src.fp(), trap);
+            EXPR_I32_S_CONVERT_F32 => {
+                emit_truncate_float_to_int_f32::<i32>(this, dst.gp(), src.fp(), trap);
             }
-            kExprI32UConvertF32 => {
-                EmitTruncateFloatToInt_u32_f32(this, dst.gp(), src.fp(), trap);
+            EXPR_I32_U_CONVERT_F32 => {
+                emit_truncate_float_to_int_f32::<u32>(this, dst.gp(), src.fp(), trap);
             }
-            kExprI32SConvertF64 => {
-                EmitTruncateFloatToInt_i32_f64(this, dst.gp(), src.fp(), trap);
+            EXPR_I32_S_CONVERT_F64 => {
+                emit_truncate_float_to_int::<i32>(this, dst.gp(), src.fp(), trap);
             }
-            kExprI32UConvertF64 => {
-                EmitTruncateFloatToInt_u32_f64(this, dst.gp(), src.fp(), trap);
+            EXPR_I32_U_CONVERT_F64 => {
+                emit_truncate_float_to_int::<u32>(this, dst.gp(), src.fp(), trap);
             }
-            kExprI32SConvertSatF32 => {
-                EmitSatTruncateFloatToInt_i32_f32(this, dst.gp(), src.fp());
+            EXPR_I32_S_CONVERT_SAT_F32 => {
+                emit_sat_truncate_float_to_int_i32_f32(this, dst.gp(), src.fp());
             }
-            kExprI32UConvertSatF32 => {
-                EmitSatTruncateFloatToInt_u32_f32(this, dst.gp(), src.fp());
+            EXPR_I32_U_CONVERT_SAT_F32 => {
+                emit_sat_truncate_float_to_int_u32_f32(this, dst.gp(), src.fp());
             }
-            kExprI32SConvertSatF64 => {
-                EmitSatTruncateFloatToInt_i32_f64(this, dst.gp(), src.fp());
+            EXPR_I32_S_CONVERT_SAT_F64 => {
+                emit_sat_truncate_float_to_int_i32_f64(this, dst.gp(), src.fp());
             }
-            kExprI32UConvertSatF64 => {
-                EmitSatTruncateFloatToInt_u32_f64(this, dst.gp(), src.fp());
+            EXPR_I32_U_CONVERT_SAT_F64 => {
+                emit_sat_truncate_float_to_int_u32_f64(this, dst.gp(), src.fp());
             }
-            kExprI32ReinterpretF32 => {
-                SharedMacroAssemblerBase::Movd_Register_XMMRegister(
+            EXPR_I32_REINTERPRET_F32 => {
+                SharedMacroAssemblerBase::movd::<Register, XMMRegister>(
                     this as *mut SharedMacroAssemblerBase,
                     dst.gp(),
                     src.fp(),
                 );
             }
-            kExprI64SConvertI32 => {
-                Assembler::movsxlq_Register(this as *mut Assembler, dst.gp(), src.gp());
+            EXPR_I64_S_CONVERT_I32 => {
+                Assembler::movsxlq(this as *mut Assembler, dst.gp(), src.gp());
             }
-            kExprI64SConvertF32 => {
-                EmitTruncateFloatToInt_isize_f32(this, dst.gp(), src.fp(), trap);
+            EXPR_I64_S_CONVERT_F32 => {
+                emit_truncate_float_to_int_f32::<isize>(this, dst.gp(), src.fp(), trap);
             }
-            kExprI64UConvertF32 => {
-                if !CpuFeatures::IsSupported(SSE4_1) {
+            EXPR_I64_U_CONVERT_F32 => {
+                if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
                     return false;
                 }
-                MacroAssembler::Cvttss2uiq_XMMRegister(this as *mut MacroAssembler, dst.gp(), src.fp(), trap);
+                MacroAssembler::cvttss2uiq_xmm_register(this as *mut MacroAssembler, dst.gp(), src.fp(), trap);
             }
-            kExprI64SConvertF64 => {
-                EmitTruncateFloatToInt_isize_f64(this, dst.gp(), src.fp(), trap);
+            EXPR_I64_S_CONVERT_F64 => {
+                emit_truncate_float_to_int::<isize>(this, dst.gp(), src.fp(), trap);
             }
-            kExprI64UConvertF64 => {
-                if !CpuFeatures::IsSupported(SSE4_1) {
+            EXPR_I64_U_CONVERT_F64 => {
+                if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
                     return false;
                 }
-                MacroAssembler::Cvttsd2uiq_XMMRegister(this as *mut MacroAssembler, dst.gp(), src.fp(), trap);
+                MacroAssembler::cvttsd2uiq_xmm_register(this as *mut MacroAssembler, dst.gp(), src.fp(), trap);
             }
-            kExprI64SConvertSatF32 => {
-                EmitSatTruncateFloatToInt_isize_f32(this, dst.gp(), src.fp());
+            EXPR_I64_S_CONVERT_SAT_F32 => {
+                emit_sat_truncate_float_to_int_isize_f32(this, dst.gp(), src.fp());
             }
-            kExprI64UConvertSatF32 => {
-                EmitSatTruncateFloatToUInt64_f32(this, dst.gp(), src.fp());
+            EXPR_I64_U_CONVERT_SAT_F32 => {
+                emit_sat_truncate_float_to_uint64_f32(this, dst.gp(), src.fp());
             }
-            kExprI64SConvertSatF64 => {
-                EmitSatTruncateFloatToInt_isize_f64(this, dst.gp(), src.fp());
+            EXPR_I64_S_CONVERT_SAT_F64 => {
+                emit_sat_truncate_float_to_int_isize_f64(this, dst.gp(), src.fp());
             }
-            kExprI64UConvertSatF64 => {
-                EmitSatTruncateFloatToUInt64_f64(this, dst.gp(), src.fp());
+            EXPR_I64_U_CONVERT_SAT_F64 => {
+                emit_sat_truncate_float_to_uint64_f64(this, dst.gp(), src.fp());
             }
-            kExprI64UConvertI32 => {
+            EXPR_I64_U_CONVERT_I32 => {
                 Self::emit_u32_to_uintptr(this, dst.gp(), src.gp());
             }
-            kExprI64ReinterpretF64 => {
-                MacroAssembler::Movq(this as *mut MacroAssembler, dst.gp(), src.fp());
+            EXPR_I64_REINTERPRET_F64 => {
+                MacroAssembler::movq_register(this as *mut MacroAssembler, dst.gp(), src.fp());
             }
-            kExprF32SConvertI32 => {
-                MacroAssembler::Cvtlsi2ss_Register(this as *mut MacroAssembler, dst.fp(), src.gp());
+            EXPR_F32_S_CONVERT_I32 => {
+                MacroAssembler::cvtlsi2ss(this as *mut MacroAssembler, dst.fp(), src.gp());
             }
-            kExprF32UConvertI32 => {
-                Assembler::movl_Register_Register(this as *mut Assembler, kScratchRegister, src.gp());
-                MacroAssembler::Cvtqsi2ss_Register(this as *mut MacroAssembler, dst.fp(), kScratchRegister);
+            EXPR_F32_U_CONVERT_I32 => {
+                Assembler::movl::<Register, Register>(this as *mut Assembler, SCRATCH_REGISTER, src.gp());
+                MacroAssembler::cvtqsi2ss(this as *mut MacroAssembler, dst.fp(), SCRATCH_REGISTER);
             }
-            kExprF32SConvertI64 => {
-                MacroAssembler::Cvtqsi2ss_Register(this as *mut MacroAssembler, dst.fp(), src.gp());
+            EXPR_F32_S_CONVERT_I64 => {
+                MacroAssembler::cvtqsi2ss(this as *mut MacroAssembler, dst.fp(), src.gp());
             }
-            kExprF32UConvertI64 => {
-                MacroAssembler::Cvtqui2ss_Register(this as *mut MacroAssembler, dst.fp(), src.gp());
+            EXPR_F32_U_CONVERT_I64 => {
+                MacroAssembler::cvtqui2ss(this as *mut MacroAssembler, dst.fp(), src.gp());
             }
-            kExprF32ConvertF64 => {
-                MacroAssembler::Cvtsd2ss_XMMRegister(this as *mut MacroAssembler, dst.fp(), src.fp());
+            EXPR_F32_CONVERT_F64 => {
+                MacroAssembler::cvtsd2ss(this as *mut MacroAssembler, dst.fp(), src.fp());
             }
-            kExprF32ReinterpretI32 => {
-                SharedMacroAssemblerBase::Movd_XMMRegister_Register(
+            EXPR_F32_REINTERPRET_I32 => {
+                SharedMacroAssemblerBase::movd::<XMMRegister, Register>(
                     this as *mut SharedMacroAssemblerBase,
                     dst.fp(),
                     src.gp(),
                 );
             }
-            kExprF64SConvertI32 => {
-                MacroAssembler::Cvtlsi2sd_Register(this as *mut MacroAssembler, dst.fp(), src.gp());
+            EXPR_F64_S_CONVERT_I32 => {
+                MacroAssembler::cvtlsi2sd(this as *mut MacroAssembler, dst.fp(), src.gp());
             }
-            kExprF64UConvertI32 => {
-                Assembler::movl_Register_Register(this as *mut Assembler, kScratchRegister, src.gp());
-                MacroAssembler::Cvtqsi2sd_Register(this as *mut MacroAssembler, dst.fp(), kScratchRegister);
+            EXPR_F64_U_CONVERT_I32 => {
+                Assembler::movl::<Register, Register>(this as *mut Assembler, SCRATCH_REGISTER, src.gp());
+                MacroAssembler::cvtqsi2sd(this as *mut MacroAssembler, dst.fp(), SCRATCH_REGISTER);
             }
-            kExprF64SConvertI64 => {
-                MacroAssembler::Cvtqsi2sd_Register(this as *mut MacroAssembler, dst.fp(), src.gp());
+            EXPR_F64_S_CONVERT_I64 => {
+                MacroAssembler::cvtqsi2sd(this as *mut MacroAssembler, dst.fp(), src.gp());
             }
-            kExprF64UConvertI64 => {
-                MacroAssembler::Cvtqui2sd_Register(this as *mut MacroAssembler, dst.fp(), src.gp());
+            EXPR_F64_U_CONVERT_I64 => {
+                MacroAssembler::cvtqui2sd(this as *mut MacroAssembler, dst.fp(), src.gp());
             }
-            kExprF64ConvertF32 => {
-                MacroAssembler::Cvtss2sd_XMMRegister(this as *mut MacroAssembler, dst.fp(), src.fp());
+            EXPR_F64_CONVERT_F32 => {
+                MacroAssembler::cvtss2sd(this as *mut MacroAssembler, dst.fp(), src.fp());
             }
-            kExprF64ReinterpretI64 => {
-                MacroAssembler::Movq_XMMRegister(this as *mut MacroAssembler, dst.fp(), src.gp());
+            EXPR_F64_REINTERPRET_I64 => {
+                MacroAssembler::movq(this as *mut MacroAssembler, dst.fp(), src.gp());
             }
             _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
         }
         true
@@ -4443,32 +4265,32 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn emit_i32_signextend_i8(this: *mut Self, dst: Register, src: Register) {
-        Assembler::movsxbl_Register(this as *mut Assembler, dst, src);
+        Assembler::movsxbl(this as *mut Assembler, dst, src);
     }
 
     #[inline]
     pub unsafe fn emit_i32_signextend_i16(this: *mut Self, dst: Register, src: Register) {
-        Assembler::movsxwl_Register(this as *mut Assembler, dst, src);
+        Assembler::movsxwl(this as *mut Assembler, dst, src);
     }
 
     #[inline]
     pub unsafe fn emit_i64_signextend_i8(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        Assembler::movsxbq_Register(this as *mut Assembler, dst.gp(), src.gp());
+        Assembler::movsxbq_register(this as *mut Assembler, dst.gp(), src.gp());
     }
 
     #[inline]
     pub unsafe fn emit_i64_signextend_i16(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        Assembler::movsxwq_Register(this as *mut Assembler, dst.gp(), src.gp());
+        Assembler::movsxwq_register(this as *mut Assembler, dst.gp(), src.gp());
     }
 
     #[inline]
     pub unsafe fn emit_i64_signextend_i32(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        Assembler::movsxlq_Register(this as *mut Assembler, dst.gp(), src.gp());
+        Assembler::movsxlq(this as *mut Assembler, dst.gp(), src.gp());
     }
 
     #[inline]
     pub unsafe fn emit_jump(this: *mut Self, label: *mut Label) {
-        Assembler::jmp_Label_ptr(this as *mut Assembler, label, Label::kFar);
+        Assembler::jmp(this as *mut Assembler, label, LabelDistance::Far);
     }
 
     #[inline]
@@ -4481,28 +4303,28 @@ impl LiftoffAssembler {
         rhs: Register,
         frozen: FreezeCacheState,
     ) {
-        if rhs.base.op_ne(no_reg.base) {
+        if rhs.base.ne(NO_REG.base) {
             match kind {
-                kI32 => {
-                    Assembler::cmpl_Register_Register(this as *mut Assembler, lhs, rhs);
+                ValueKind::I32 => {
+                    Assembler::cmpl::<Register, Register>(this as *mut Assembler, lhs, rhs);
                 }
-                kRef | kRefNull => {
+                ValueKind::Ref | ValueKind::RefNull => {
                     // It's enough to do a 32-bit comparison. This is also necessary for
                     // null checks which only compare against a 32 bit value, not a full
                     // pointer.
-                    Assembler::cmpl_Register_Register(this as *mut Assembler, lhs, rhs);
+                    Assembler::cmpl::<Register, Register>(this as *mut Assembler, lhs, rhs);
                 }
-                kI64 => {
-                    Assembler::cmpq_Register_Register(this as *mut Assembler, lhs, rhs);
+                ValueKind::I64 => {
+                    Assembler::cmpq::<Register, Register>(this as *mut Assembler, lhs, rhs);
                 }
                 _ => {
-                    rt::fatal!(V8_Fatal, c"unreachable code");
+                    unreachable!();
                 }
             }
         } else {
-            Assembler::testl_Register_Register(this as *mut Assembler, lhs, lhs);
+            Assembler::testl::<Register, Register>(this as *mut Assembler, lhs, lhs);
         }
-        Assembler::j_Label_ptr(this as *mut Assembler, cond, label, Label::kFar);
+        Assembler::j(this as *mut Assembler, cond, label, LabelDistance::Far);
     }
 
     #[inline]
@@ -4514,8 +4336,8 @@ impl LiftoffAssembler {
         imm: i32,
         frozen: FreezeCacheState,
     ) {
-        MacroAssembler::Cmp(this as *mut MacroAssembler, lhs, imm);
-        Assembler::j_Label_ptr(this as *mut Assembler, cond, label, Label::kFar);
+        MacroAssembler::cmp(this as *mut MacroAssembler, lhs, imm);
+        Assembler::j(this as *mut Assembler, cond, label, LabelDistance::Far);
     }
 
     /// ptrsize compare+jump, but with 32-bit immediate. This will get
@@ -4529,41 +4351,41 @@ impl LiftoffAssembler {
         imm: i32,
         frozen: FreezeCacheState,
     ) {
-        MacroAssembler::Cmpq(this as *mut MacroAssembler, lhs, imm);
-        Assembler::j_Label_ptr(this as *mut Assembler, cond, label, Label::kFar);
+        MacroAssembler::cmpq(this as *mut MacroAssembler, lhs, imm);
+        Assembler::j(this as *mut Assembler, cond, label, LabelDistance::Far);
     }
 
     /// Set {dst} to 1 if condition holds, 0 otherwise.
     #[inline]
     pub unsafe fn emit_i32_eqz(this: *mut Self, dst: Register, src: Register) {
-        Assembler::testl_Register_Register(this as *mut Assembler, src, src);
-        if UseApxSetzucc() {
-            Assembler::setzucc(this as *mut Assembler, equal, dst);
+        Assembler::testl::<Register, Register>(this as *mut Assembler, src, src);
+        if use_apx_setzucc() {
+            Assembler::setzucc(this as *mut Assembler, Condition::equal, dst);
         } else {
-            Assembler::setcc(this as *mut Assembler, equal, dst);
-            Assembler::movzxbl_Register_Register(this as *mut Assembler, dst, dst);
+            Assembler::setcc(this as *mut Assembler, Condition::equal, dst);
+            Assembler::movzxbl::<Register>(this as *mut Assembler, dst, dst);
         }
     }
 
     #[inline]
     pub unsafe fn emit_i32_set_cond(this: *mut Self, cond: Condition, dst: Register, lhs: Register, rhs: Register) {
-        Assembler::cmpl_Register_Register(this as *mut Assembler, lhs, rhs);
-        if UseApxSetzucc() {
+        Assembler::cmpl::<Register, Register>(this as *mut Assembler, lhs, rhs);
+        if use_apx_setzucc() {
             Assembler::setzucc(this as *mut Assembler, cond, dst);
         } else {
             Assembler::setcc(this as *mut Assembler, cond, dst);
-            Assembler::movzxbl_Register_Register(this as *mut Assembler, dst, dst);
+            Assembler::movzxbl::<Register>(this as *mut Assembler, dst, dst);
         }
     }
 
     #[inline]
     pub unsafe fn emit_i64_eqz(this: *mut Self, dst: Register, src: LiftoffRegister) {
-        Assembler::testq_Register_Register(this as *mut Assembler, src.gp(), src.gp());
-        if UseApxSetzucc() {
-            Assembler::setzucc(this as *mut Assembler, equal, dst);
+        Assembler::testq_register::<Register>(this as *mut Assembler, src.gp(), src.gp());
+        if use_apx_setzucc() {
+            Assembler::setzucc(this as *mut Assembler, Condition::equal, dst);
         } else {
-            Assembler::setcc(this as *mut Assembler, equal, dst);
-            Assembler::movzxbl_Register_Register(this as *mut Assembler, dst, dst);
+            Assembler::setcc(this as *mut Assembler, Condition::equal, dst);
+            Assembler::movzxbl::<Register>(this as *mut Assembler, dst, dst);
         }
     }
 
@@ -4575,17 +4397,17 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        Assembler::cmpq_Register_Register(this as *mut Assembler, lhs.gp(), rhs.gp());
-        if UseApxSetzucc() {
+        Assembler::cmpq::<Register, Register>(this as *mut Assembler, lhs.gp(), rhs.gp());
+        if use_apx_setzucc() {
             Assembler::setzucc(this as *mut Assembler, cond, dst);
         } else {
             Assembler::setcc(this as *mut Assembler, cond, dst);
-            Assembler::movzxbl_Register_Register(this as *mut Assembler, dst, dst);
+            Assembler::movzxbl::<Register>(this as *mut Assembler, dst, dst);
         }
     }
 }
 
-pub unsafe fn EmitFloatSetCond_Ucomisd_XMMRegister_XMMRegister(
+pub unsafe fn emit_float_set_cond_ucomisd(
     assm: *mut LiftoffAssembler,
     cond: Condition,
     dst: Register,
@@ -4594,27 +4416,27 @@ pub unsafe fn EmitFloatSetCond_Ucomisd_XMMRegister_XMMRegister(
 ) {
     let mut cont = Label::new();
     let mut not_nan = Label::new();
-    SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, lhs, rhs);
+    SharedMacroAssemblerBase::ucomisd::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, lhs, rhs);
     // If PF is one, one of the operands was NaN. This needs special handling.
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_odd, &raw mut not_nan, Label::kNear);
+    Assembler::j(assm as *mut Assembler, Condition::parity_odd, &raw mut not_nan, LabelDistance::Near);
     // Return 1 for f32.ne, 0 for all other cases.
-    if cond == not_equal {
-        Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(1));
+    if matches!(cond, Condition::not_equal) {
+        Assembler::movl::<Register, Immediate>(assm as *mut Assembler, dst, Immediate::new(1));
     } else {
-        Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
+        Assembler::xorl_register::<Register>(assm as *mut Assembler, dst, dst);
     }
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut cont, Label::kNear);
+    Assembler::jmp(assm as *mut Assembler, &raw mut cont, LabelDistance::Near);
     Assembler::bind(assm as *mut Assembler, &raw mut not_nan);
-    if UseApxSetzucc() {
+    if use_apx_setzucc() {
         Assembler::setzucc(assm as *mut Assembler, cond, dst);
     } else {
         Assembler::setcc(assm as *mut Assembler, cond, dst);
-        Assembler::movzxbl_Register_Register(assm as *mut Assembler, dst, dst);
+        Assembler::movzxbl::<Register>(assm as *mut Assembler, dst, dst);
     }
     Assembler::bind(assm as *mut Assembler, &raw mut cont);
 }
 
-pub unsafe fn EmitFloatSetCond_Ucomiss_XMMRegister_XMMRegister(
+pub unsafe fn emit_float_set_cond_ucomiss(
     assm: *mut LiftoffAssembler,
     cond: Condition,
     dst: Register,
@@ -4623,22 +4445,22 @@ pub unsafe fn EmitFloatSetCond_Ucomiss_XMMRegister_XMMRegister(
 ) {
     let mut cont = Label::new();
     let mut not_nan = Label::new();
-    SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, lhs, rhs);
+    SharedMacroAssemblerBase::ucomiss::<XMMRegister>(assm as *mut SharedMacroAssemblerBase, lhs, rhs);
     // If PF is one, one of the operands was NaN. This needs special handling.
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_odd, &raw mut not_nan, Label::kNear);
+    Assembler::j(assm as *mut Assembler, Condition::parity_odd, &raw mut not_nan, LabelDistance::Near);
     // Return 1 for f32.ne, 0 for all other cases.
-    if cond == not_equal {
-        Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(1));
+    if matches!(cond, Condition::not_equal) {
+        Assembler::movl::<Register, Immediate>(assm as *mut Assembler, dst, Immediate::new(1));
     } else {
-        Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
+        Assembler::xorl_register::<Register>(assm as *mut Assembler, dst, dst);
     }
-    Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut cont, Label::kNear);
+    Assembler::jmp(assm as *mut Assembler, &raw mut cont, LabelDistance::Near);
     Assembler::bind(assm as *mut Assembler, &raw mut not_nan);
-    if UseApxSetzucc() {
+    if use_apx_setzucc() {
         Assembler::setzucc(assm as *mut Assembler, cond, dst);
     } else {
         Assembler::setcc(assm as *mut Assembler, cond, dst);
-        Assembler::movzxbl_Register_Register(assm as *mut Assembler, dst, dst);
+        Assembler::movzxbl::<Register>(assm as *mut Assembler, dst, dst);
     }
     Assembler::bind(assm as *mut Assembler, &raw mut cont);
 }
@@ -4652,7 +4474,7 @@ impl LiftoffAssembler {
         lhs: XMMRegister,
         rhs: XMMRegister,
     ) {
-        EmitFloatSetCond_Ucomiss_XMMRegister_XMMRegister(this, cond, dst, lhs, rhs);
+        emit_float_set_cond_ucomiss(this, cond, dst, lhs, rhs);
     }
 
     #[inline]
@@ -4663,7 +4485,7 @@ impl LiftoffAssembler {
         lhs: XMMRegister,
         rhs: XMMRegister,
     ) {
-        EmitFloatSetCond_Ucomisd_XMMRegister_XMMRegister(this, cond, dst, lhs, rhs);
+        emit_float_set_cond_ucomisd(this, cond, dst, lhs, rhs);
     }
 
     /// Optional select support: Returns false if generic code (via branches)
@@ -4677,44 +4499,44 @@ impl LiftoffAssembler {
         false_value: LiftoffRegister,
         kind: ValueKind,
     ) -> bool {
-        if kind != kI32 && kind != kI64 {
+        if !matches!(kind, ValueKind::I32 | ValueKind::I64) {
             return false;
         }
-        Assembler::testl_Register_Register(this as *mut Assembler, condition, condition);
-        if UseApxCmovcc() {
-            if kind == kI32 {
-                Assembler::cfcmovl_Register_Register(
+        Assembler::testl::<Register, Register>(this as *mut Assembler, condition, condition);
+        if use_apx_cmovcc() {
+            if matches!(kind, ValueKind::I32) {
+                Assembler::cfcmovl_register(
                     this as *mut Assembler,
-                    not_zero,
+                    Condition::not_zero,
                     dst.gp(),
                     false_value.gp(),
                     true_value.gp(),
                 );
             } else {
-                Assembler::cfcmovq_Register_Register(
+                Assembler::cfcmovq_register(
                     this as *mut Assembler,
-                    not_zero,
+                    Condition::not_zero,
                     dst.gp(),
                     false_value.gp(),
                     true_value.gp(),
                 );
             }
-        } else if kind == kI32 {
-            if dst.op_eq(false_value) {
-                Assembler::cmovl_Register(this as *mut Assembler, not_zero, dst.gp(), true_value.gp());
+        } else if matches!(kind, ValueKind::I32) {
+            if dst.eq(false_value) {
+                Assembler::cmovl(this as *mut Assembler, Condition::not_zero, dst.gp(), true_value.gp());
             } else {
-                if !dst.op_eq(true_value) {
-                    Assembler::movl_Register_Register(this as *mut Assembler, dst.gp(), true_value.gp());
+                if !dst.eq(true_value) {
+                    Assembler::movl::<Register, Register>(this as *mut Assembler, dst.gp(), true_value.gp());
                 }
-                Assembler::cmovl_Register(this as *mut Assembler, zero, dst.gp(), false_value.gp());
+                Assembler::cmovl(this as *mut Assembler, Condition::zero, dst.gp(), false_value.gp());
             }
-        } else if dst.op_eq(false_value) {
-            Assembler::cmovq_Register(this as *mut Assembler, not_zero, dst.gp(), true_value.gp());
+        } else if dst.eq(false_value) {
+            Assembler::cmovq(this as *mut Assembler, Condition::not_zero, dst.gp(), true_value.gp());
         } else {
-            if !dst.op_eq(true_value) {
-                Assembler::movq_Register_Register(this as *mut Assembler, dst.gp(), true_value.gp());
+            if !dst.eq(true_value) {
+                Assembler::movq::<Register, Register>(this as *mut Assembler, dst.gp(), true_value.gp());
             }
-            Assembler::cmovq_Register(this as *mut Assembler, zero, dst.gp(), false_value.gp());
+            Assembler::cmovq(this as *mut Assembler, Condition::zero, dst.gp(), false_value.gp());
         }
         true
     }
@@ -4724,2375 +4546,2238 @@ impl LiftoffAssembler {
         this: *mut Self,
         obj: Register,
         target: *mut Label,
-        mode: LiftoffAssembler_SmiCheckMode,
+        mode: SmiCheckMode,
         frozen: FreezeCacheState,
     ) {
-        Assembler::testb_Register_Immediate(this as *mut Assembler, obj, Immediate::new(kSmiTagMask as i32));
-        let condition: Condition = if mode == Self::kJumpOnSmi { zero } else { not_zero };
-        Assembler::j_Label_ptr(this as *mut Assembler, condition, target, Label::kFar);
+        Assembler::testb_immediate(this as *mut Assembler, obj, Immediate::new(SMI_TAG_MASK as i32));
+        let condition: Condition =
+            if matches!(mode, SmiCheckMode::JumpOnSmi) { Condition::zero } else { Condition::not_zero };
+        Assembler::j(this as *mut Assembler, condition, target, LabelDistance::Far);
     }
 }
 
 // TODO(fanchenk): Distinguish mov* if data bypass delay matter.
 
-pub unsafe fn EmitSimdCommutativeBinOp_vaddpd_addpd(
+pub unsafe fn emit_simd_commutative_bin_op_vaddpd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vaddpd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vaddpd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::addpd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::addpd(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::addpd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::addpd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vcmpeqpd_cmpeqpd(
+pub unsafe fn emit_simd_commutative_bin_op_vcmpeqpd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vcmpeqpd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vcmpeqpd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::cmpeqpd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::cmpeqpd(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::cmpeqpd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::cmpeqpd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vcmpeqps_cmpeqps(
+pub unsafe fn emit_simd_commutative_bin_op_vcmpeqps(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vcmpeqps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vcmpeqps(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::cmpeqps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::cmpeqps(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::cmpeqps_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::cmpeqps(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vcmpneqpd_cmpneqpd(
+pub unsafe fn emit_simd_commutative_bin_op_vcmpneqpd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vcmpneqpd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vcmpneqpd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::cmpneqpd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::cmpneqpd(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::cmpneqpd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::cmpneqpd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vcmpneqps_cmpneqps(
+pub unsafe fn emit_simd_commutative_bin_op_vcmpneqps(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vcmpneqps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vcmpneqps(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::cmpneqps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::cmpneqps(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::cmpneqps_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::cmpneqps(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vmulpd_mulpd(
+pub unsafe fn emit_simd_commutative_bin_op_vmulpd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vmulpd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vmulpd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::mulpd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::mulpd(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::mulpd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::mulpd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vmulps_mulps(
+pub unsafe fn emit_simd_commutative_bin_op_vmulps(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vmulps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vmulps(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::mulps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::mulps(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::mulps_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::mulps(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpaddb_paddb(
+pub unsafe fn emit_simd_commutative_bin_op_vpaddb(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpaddb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpaddb(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::paddb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::paddb(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::paddb_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::paddb(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpaddd_paddd(
+pub unsafe fn emit_simd_commutative_bin_op_vpaddd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpaddd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpaddd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::paddd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::paddd(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::paddd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::paddd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpaddq_paddq(
+pub unsafe fn emit_simd_commutative_bin_op_vpaddq(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpaddq_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpaddq(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::paddq_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::paddq(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::paddq_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::paddq(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpaddsb_paddsb(
+pub unsafe fn emit_simd_commutative_bin_op_vpaddsb(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpaddsb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpaddsb(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::paddsb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::paddsb(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::paddsb_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::paddsb(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpaddsw_paddsw(
+pub unsafe fn emit_simd_commutative_bin_op_vpaddsw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpaddsw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpaddsw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::paddsw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::paddsw(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::paddsw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::paddsw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpaddusb_paddusb(
+pub unsafe fn emit_simd_commutative_bin_op_vpaddusb(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpaddusb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpaddusb(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::paddusb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::paddusb(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::paddusb_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::paddusb(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpaddusw_paddusw(
+pub unsafe fn emit_simd_commutative_bin_op_vpaddusw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpaddusw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpaddusw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::paddusw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::paddusw(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::paddusw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::paddusw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpaddw_paddw(
+pub unsafe fn emit_simd_commutative_bin_op_vpaddw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpaddw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpaddw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::paddw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::paddw(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::paddw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::paddw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpand_pand(
+pub unsafe fn emit_simd_commutative_bin_op_vpand(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpand_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpand(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pand_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pand(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pand_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pand(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpavgb_pavgb(
+pub unsafe fn emit_simd_commutative_bin_op_vpavgb(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpavgb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpavgb(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pavgb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pavgb(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pavgb_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pavgb(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpavgw_pavgw(
+pub unsafe fn emit_simd_commutative_bin_op_vpavgw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpavgw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpavgw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pavgw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pavgw(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pavgw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pavgw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpcmpeqb_pcmpeqb(
+pub unsafe fn emit_simd_commutative_bin_op_vpcmpeqb(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpcmpeqb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpcmpeqb(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pcmpeqb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pcmpeqb(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pcmpeqb_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pcmpeqb(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpcmpeqd_pcmpeqd(
+pub unsafe fn emit_simd_commutative_bin_op_vpcmpeqd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpcmpeqd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpcmpeqd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pcmpeqd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pcmpeqd(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pcmpeqd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pcmpeqd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpcmpeqq_pcmpeqq(
+pub unsafe fn emit_simd_commutative_bin_op_vpcmpeqq(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpcmpeqq_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpcmpeqq(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pcmpeqq_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pcmpeqq(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pcmpeqq_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pcmpeqq(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpcmpeqw_pcmpeqw(
+pub unsafe fn emit_simd_commutative_bin_op_vpcmpeqw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpcmpeqw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpcmpeqw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pcmpeqw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pcmpeqw(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pcmpeqw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pcmpeqw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpmaddwd_pmaddwd(
+pub unsafe fn emit_simd_commutative_bin_op_vpmaddwd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpmaddwd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpmaddwd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pmaddwd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pmaddwd(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pmaddwd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pmaddwd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpmaxsb_pmaxsb(
+pub unsafe fn emit_simd_commutative_bin_op_vpmaxsb(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpmaxsb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpmaxsb(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pmaxsb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pmaxsb(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pmaxsb_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pmaxsb(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpmaxsd_pmaxsd(
+pub unsafe fn emit_simd_commutative_bin_op_vpmaxsd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpmaxsd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpmaxsd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pmaxsd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pmaxsd(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pmaxsd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pmaxsd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpmaxsw_pmaxsw(
+pub unsafe fn emit_simd_commutative_bin_op_vpmaxsw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpmaxsw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpmaxsw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pmaxsw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pmaxsw(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pmaxsw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pmaxsw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpmaxub_pmaxub(
+pub unsafe fn emit_simd_commutative_bin_op_vpmaxub(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpmaxub_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpmaxub(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pmaxub_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pmaxub(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pmaxub_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pmaxub(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpmaxud_pmaxud(
+pub unsafe fn emit_simd_commutative_bin_op_vpmaxud(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpmaxud_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpmaxud(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pmaxud_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pmaxud(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pmaxud_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pmaxud(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpmaxuw_pmaxuw(
+pub unsafe fn emit_simd_commutative_bin_op_vpmaxuw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpmaxuw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpmaxuw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pmaxuw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pmaxuw(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pmaxuw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pmaxuw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpminsb_pminsb(
+pub unsafe fn emit_simd_commutative_bin_op_vpminsb(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpminsb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpminsb(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pminsb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pminsb(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pminsb_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pminsb(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpminsd_pminsd(
+pub unsafe fn emit_simd_commutative_bin_op_vpminsd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpminsd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpminsd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pminsd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pminsd(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pminsd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pminsd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpminsw_pminsw(
+pub unsafe fn emit_simd_commutative_bin_op_vpminsw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpminsw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpminsw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pminsw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pminsw(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pminsw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pminsw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpminub_pminub(
+pub unsafe fn emit_simd_commutative_bin_op_vpminub(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpminub_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpminub(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pminub_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pminub(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pminub_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pminub(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpminud_pminud(
+pub unsafe fn emit_simd_commutative_bin_op_vpminud(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpminud_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpminud(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pminud_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pminud(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pminud_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pminud(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpminuw_pminuw(
+pub unsafe fn emit_simd_commutative_bin_op_vpminuw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpminuw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpminuw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pminuw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pminuw(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pminuw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pminuw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpmulhrsw_pmulhrsw(
+pub unsafe fn emit_simd_commutative_bin_op_vpmulhrsw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpmulhrsw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpmulhrsw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pmulhrsw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pmulhrsw(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pmulhrsw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pmulhrsw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpmulld_pmulld(
+pub unsafe fn emit_simd_commutative_bin_op_vpmulld(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpmulld_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpmulld(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pmulld_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pmulld(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pmulld_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pmulld(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpmullw_pmullw(
+pub unsafe fn emit_simd_commutative_bin_op_vpmullw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpmullw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpmullw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pmullw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pmullw(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pmullw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pmullw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpor_por(
+pub unsafe fn emit_simd_commutative_bin_op_vpor(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpor_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpor(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::por_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::por(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::por_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::por(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdCommutativeBinOp_vpxor_pxor(
+pub unsafe fn emit_simd_commutative_bin_op_vpxor(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpxor_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpxor(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::pxor_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::pxor(assm as *mut Assembler, dst.fp(), lhs.fp());
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pxor_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pxor(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vaddps_addps(
+pub unsafe fn emit_simd_non_commutative_bin_op_vaddps(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vaddps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vaddps(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::addps_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::addps(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::addps_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::addps(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vandnps_andnps(
+pub unsafe fn emit_simd_non_commutative_bin_op_vandnps(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vandnps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vandnps(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::andnps_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::andnps(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::andnps_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::andnps(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vcmplepd_cmplepd(
+pub unsafe fn emit_simd_non_commutative_bin_op_vcmplepd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vcmplepd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vcmplepd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::cmplepd_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::cmplepd(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::cmplepd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::cmplepd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vcmpleps_cmpleps(
+pub unsafe fn emit_simd_non_commutative_bin_op_vcmpleps(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vcmpleps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vcmpleps(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::cmpleps_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::cmpleps(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::cmpleps_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::cmpleps(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vcmpltpd_cmpltpd(
+pub unsafe fn emit_simd_non_commutative_bin_op_vcmpltpd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vcmpltpd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vcmpltpd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::cmpltpd_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::cmpltpd(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::cmpltpd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::cmpltpd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vcmpltps_cmpltps(
+pub unsafe fn emit_simd_non_commutative_bin_op_vcmpltps(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vcmpltps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vcmpltps(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::cmpltps_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::cmpltps(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::cmpltps_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::cmpltps(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vdivpd_divpd(
+pub unsafe fn emit_simd_non_commutative_bin_op_vdivpd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vdivpd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vdivpd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::divpd_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::divpd(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::divpd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::divpd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vdivps_divps(
+pub unsafe fn emit_simd_non_commutative_bin_op_vdivps(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vdivps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vdivps(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::divps_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::divps(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::divps_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::divps(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vmaxpd_maxpd(
+pub unsafe fn emit_simd_non_commutative_bin_op_vmaxpd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vmaxpd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vmaxpd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::maxpd_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::maxpd(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::maxpd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::maxpd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vmaxps_maxps(
+pub unsafe fn emit_simd_non_commutative_bin_op_vmaxps(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vmaxps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vmaxps(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::maxps_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::maxps(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::maxps_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::maxps(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vminpd_minpd(
+pub unsafe fn emit_simd_non_commutative_bin_op_vminpd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vminpd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vminpd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::minpd_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::minpd(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::minpd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::minpd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vminps_minps(
+pub unsafe fn emit_simd_non_commutative_bin_op_vminps(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vminps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vminps(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::minps_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::minps(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::minps_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::minps(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vpackssdw_packssdw(
+pub unsafe fn emit_simd_non_commutative_bin_op_vpackssdw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpackssdw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpackssdw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::packssdw_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::packssdw(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::packssdw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::packssdw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vpacksswb_packsswb(
+pub unsafe fn emit_simd_non_commutative_bin_op_vpacksswb(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpacksswb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpacksswb(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::packsswb_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::packsswb(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::packsswb_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::packsswb(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vpackusdw_packusdw(
+pub unsafe fn emit_simd_non_commutative_bin_op_vpackusdw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpackusdw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpackusdw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::packusdw_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::packusdw(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::packusdw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::packusdw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vpackuswb_packuswb(
+pub unsafe fn emit_simd_non_commutative_bin_op_vpackuswb(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpackuswb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpackuswb(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::packuswb_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::packuswb(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::packuswb_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::packuswb(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vpcmpgtb_pcmpgtb(
+pub unsafe fn emit_simd_non_commutative_bin_op_vpcmpgtb(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpcmpgtb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpcmpgtb(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::pcmpgtb_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::pcmpgtb(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pcmpgtb_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pcmpgtb(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vpcmpgtd_pcmpgtd(
+pub unsafe fn emit_simd_non_commutative_bin_op_vpcmpgtd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpcmpgtd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpcmpgtd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::pcmpgtd_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::pcmpgtd(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pcmpgtd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pcmpgtd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vpcmpgtw_pcmpgtw(
+pub unsafe fn emit_simd_non_commutative_bin_op_vpcmpgtw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpcmpgtw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpcmpgtw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::pcmpgtw_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::pcmpgtw(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::pcmpgtw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::pcmpgtw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vpsubb_psubb(
+pub unsafe fn emit_simd_non_commutative_bin_op_vpsubb(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsubb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsubb(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::psubb_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::psubb(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::psubb_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::psubb(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vpsubd_psubd(
+pub unsafe fn emit_simd_non_commutative_bin_op_vpsubd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsubd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsubd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::psubd_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::psubd(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::psubd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::psubd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vpsubq_psubq(
+pub unsafe fn emit_simd_non_commutative_bin_op_vpsubq(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsubq_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsubq(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::psubq_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::psubq(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::psubq_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::psubq(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vpsubsb_psubsb(
+pub unsafe fn emit_simd_non_commutative_bin_op_vpsubsb(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsubsb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsubsb(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::psubsb_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::psubsb(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::psubsb_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::psubsb(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vpsubsw_psubsw(
+pub unsafe fn emit_simd_non_commutative_bin_op_vpsubsw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsubsw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsubsw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::psubsw_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::psubsw(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::psubsw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::psubsw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vpsubusb_psubusb(
+pub unsafe fn emit_simd_non_commutative_bin_op_vpsubusb(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsubusb_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsubusb(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::psubusb_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::psubusb(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::psubusb_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::psubusb(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vpsubusw_psubusw(
+pub unsafe fn emit_simd_non_commutative_bin_op_vpsubusw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsubusw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsubusw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::psubusw_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::psubusw(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::psubusw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::psubusw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vpsubw_psubw(
+pub unsafe fn emit_simd_non_commutative_bin_op_vpsubw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsubw_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsubw(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::psubw_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::psubw(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::psubw_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::psubw(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vsubpd_subpd(
+pub unsafe fn emit_simd_non_commutative_bin_op_vsubpd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vsubpd_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vsubpd(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::subpd_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::subpd(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::subpd_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::subpd(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdNonCommutativeBinOp_vsubps_subps(
+pub unsafe fn emit_simd_non_commutative_bin_op_vsubps(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vsubps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vsubps(assm as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
         return;
     }
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    if dst.fp().base.op_eq(rhs.fp().base) {
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, kScratchDoubleReg, rhs.fp());
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
-        Assembler::subps_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+    if dst.fp().base.eq(rhs.fp().base) {
+        Assembler::movaps(assm as *mut Assembler, SCRATCH_DOUBLE_REG, rhs.fp());
+        Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
+        Assembler::subps(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(lhs.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), lhs.fp());
+        if dst.fp().base.ne(lhs.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), lhs.fp());
         }
-        Assembler::subps_XMMRegister(assm as *mut Assembler, dst.fp(), rhs.fp());
+        Assembler::subps(assm as *mut Assembler, dst.fp(), rhs.fp());
     }
 }
 
-pub unsafe fn EmitSimdShiftOp_vpslld_pslld_5(
+pub unsafe fn emit_simd_shift_op_vpslld(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     operand: LiftoffRegister,
     count: LiftoffRegister,
 ) {
     let mask: i32 = (1 << 5) - 1;
-    Assembler::movq_Register_Register(assm as *mut Assembler, kScratchRegister, count.gp());
-    Assembler::andq_Register_Immediate(assm as *mut Assembler, kScratchRegister, Immediate::new(mask));
-    MacroAssembler::Movq_XMMRegister(assm as *mut MacroAssembler, kScratchDoubleReg, kScratchRegister);
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpslld_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp(), kScratchDoubleReg);
+    Assembler::movq::<Register, Register>(assm as *mut Assembler, SCRATCH_REGISTER, count.gp());
+    Assembler::andq_register::<Immediate>(assm as *mut Assembler, SCRATCH_REGISTER, Immediate::new(mask));
+    MacroAssembler::movq(assm as *mut MacroAssembler, SCRATCH_DOUBLE_REG, SCRATCH_REGISTER);
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpslld(assm as *mut Assembler, dst.fp(), operand.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(operand.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp());
+        if dst.fp().base.ne(operand.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), operand.fp());
         }
-        Assembler::pslld_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+        Assembler::pslld(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     }
 }
 
-pub unsafe fn EmitSimdShiftOp_vpsllq_psllq_6(
+pub unsafe fn emit_simd_shift_op_vpsllq(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     operand: LiftoffRegister,
     count: LiftoffRegister,
 ) {
     let mask: i32 = (1 << 6) - 1;
-    Assembler::movq_Register_Register(assm as *mut Assembler, kScratchRegister, count.gp());
-    Assembler::andq_Register_Immediate(assm as *mut Assembler, kScratchRegister, Immediate::new(mask));
-    MacroAssembler::Movq_XMMRegister(assm as *mut MacroAssembler, kScratchDoubleReg, kScratchRegister);
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsllq_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp(), kScratchDoubleReg);
+    Assembler::movq::<Register, Register>(assm as *mut Assembler, SCRATCH_REGISTER, count.gp());
+    Assembler::andq_register::<Immediate>(assm as *mut Assembler, SCRATCH_REGISTER, Immediate::new(mask));
+    MacroAssembler::movq(assm as *mut MacroAssembler, SCRATCH_DOUBLE_REG, SCRATCH_REGISTER);
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsllq(assm as *mut Assembler, dst.fp(), operand.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(operand.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp());
+        if dst.fp().base.ne(operand.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), operand.fp());
         }
-        Assembler::psllq_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+        Assembler::psllq(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     }
 }
 
-pub unsafe fn EmitSimdShiftOp_vpsllw_psllw_4(
+pub unsafe fn emit_simd_shift_op_vpsllw(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     operand: LiftoffRegister,
     count: LiftoffRegister,
 ) {
     let mask: i32 = (1 << 4) - 1;
-    Assembler::movq_Register_Register(assm as *mut Assembler, kScratchRegister, count.gp());
-    Assembler::andq_Register_Immediate(assm as *mut Assembler, kScratchRegister, Immediate::new(mask));
-    MacroAssembler::Movq_XMMRegister(assm as *mut MacroAssembler, kScratchDoubleReg, kScratchRegister);
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsllw_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp(), kScratchDoubleReg);
+    Assembler::movq::<Register, Register>(assm as *mut Assembler, SCRATCH_REGISTER, count.gp());
+    Assembler::andq_register::<Immediate>(assm as *mut Assembler, SCRATCH_REGISTER, Immediate::new(mask));
+    MacroAssembler::movq(assm as *mut MacroAssembler, SCRATCH_DOUBLE_REG, SCRATCH_REGISTER);
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsllw(assm as *mut Assembler, dst.fp(), operand.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(operand.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp());
+        if dst.fp().base.ne(operand.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), operand.fp());
         }
-        Assembler::psllw_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+        Assembler::psllw(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     }
 }
 
-pub unsafe fn EmitSimdShiftOp_vpsrad_psrad_5(
+pub unsafe fn emit_simd_shift_op_vpsrad(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     operand: LiftoffRegister,
     count: LiftoffRegister,
 ) {
     let mask: i32 = (1 << 5) - 1;
-    Assembler::movq_Register_Register(assm as *mut Assembler, kScratchRegister, count.gp());
-    Assembler::andq_Register_Immediate(assm as *mut Assembler, kScratchRegister, Immediate::new(mask));
-    MacroAssembler::Movq_XMMRegister(assm as *mut MacroAssembler, kScratchDoubleReg, kScratchRegister);
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsrad_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp(), kScratchDoubleReg);
+    Assembler::movq::<Register, Register>(assm as *mut Assembler, SCRATCH_REGISTER, count.gp());
+    Assembler::andq_register::<Immediate>(assm as *mut Assembler, SCRATCH_REGISTER, Immediate::new(mask));
+    MacroAssembler::movq(assm as *mut MacroAssembler, SCRATCH_DOUBLE_REG, SCRATCH_REGISTER);
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsrad(assm as *mut Assembler, dst.fp(), operand.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(operand.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp());
+        if dst.fp().base.ne(operand.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), operand.fp());
         }
-        Assembler::psrad_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+        Assembler::psrad(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     }
 }
 
-pub unsafe fn EmitSimdShiftOp_vpsraw_psraw_4(
+pub unsafe fn emit_simd_shift_op_vpsraw(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     operand: LiftoffRegister,
     count: LiftoffRegister,
 ) {
     let mask: i32 = (1 << 4) - 1;
-    Assembler::movq_Register_Register(assm as *mut Assembler, kScratchRegister, count.gp());
-    Assembler::andq_Register_Immediate(assm as *mut Assembler, kScratchRegister, Immediate::new(mask));
-    MacroAssembler::Movq_XMMRegister(assm as *mut MacroAssembler, kScratchDoubleReg, kScratchRegister);
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsraw_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp(), kScratchDoubleReg);
+    Assembler::movq::<Register, Register>(assm as *mut Assembler, SCRATCH_REGISTER, count.gp());
+    Assembler::andq_register::<Immediate>(assm as *mut Assembler, SCRATCH_REGISTER, Immediate::new(mask));
+    MacroAssembler::movq(assm as *mut MacroAssembler, SCRATCH_DOUBLE_REG, SCRATCH_REGISTER);
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsraw(assm as *mut Assembler, dst.fp(), operand.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(operand.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp());
+        if dst.fp().base.ne(operand.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), operand.fp());
         }
-        Assembler::psraw_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+        Assembler::psraw(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     }
 }
 
-pub unsafe fn EmitSimdShiftOp_vpsrld_psrld_5(
+pub unsafe fn emit_simd_shift_op_vpsrld(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     operand: LiftoffRegister,
     count: LiftoffRegister,
 ) {
     let mask: i32 = (1 << 5) - 1;
-    Assembler::movq_Register_Register(assm as *mut Assembler, kScratchRegister, count.gp());
-    Assembler::andq_Register_Immediate(assm as *mut Assembler, kScratchRegister, Immediate::new(mask));
-    MacroAssembler::Movq_XMMRegister(assm as *mut MacroAssembler, kScratchDoubleReg, kScratchRegister);
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsrld_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp(), kScratchDoubleReg);
+    Assembler::movq::<Register, Register>(assm as *mut Assembler, SCRATCH_REGISTER, count.gp());
+    Assembler::andq_register::<Immediate>(assm as *mut Assembler, SCRATCH_REGISTER, Immediate::new(mask));
+    MacroAssembler::movq(assm as *mut MacroAssembler, SCRATCH_DOUBLE_REG, SCRATCH_REGISTER);
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsrld(assm as *mut Assembler, dst.fp(), operand.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(operand.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp());
+        if dst.fp().base.ne(operand.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), operand.fp());
         }
-        Assembler::psrld_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+        Assembler::psrld(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     }
 }
 
-pub unsafe fn EmitSimdShiftOp_vpsrlq_psrlq_6(
+pub unsafe fn emit_simd_shift_op_vpsrlq(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     operand: LiftoffRegister,
     count: LiftoffRegister,
 ) {
     let mask: i32 = (1 << 6) - 1;
-    Assembler::movq_Register_Register(assm as *mut Assembler, kScratchRegister, count.gp());
-    Assembler::andq_Register_Immediate(assm as *mut Assembler, kScratchRegister, Immediate::new(mask));
-    MacroAssembler::Movq_XMMRegister(assm as *mut MacroAssembler, kScratchDoubleReg, kScratchRegister);
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsrlq_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp(), kScratchDoubleReg);
+    Assembler::movq::<Register, Register>(assm as *mut Assembler, SCRATCH_REGISTER, count.gp());
+    Assembler::andq_register::<Immediate>(assm as *mut Assembler, SCRATCH_REGISTER, Immediate::new(mask));
+    MacroAssembler::movq(assm as *mut MacroAssembler, SCRATCH_DOUBLE_REG, SCRATCH_REGISTER);
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsrlq(assm as *mut Assembler, dst.fp(), operand.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(operand.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp());
+        if dst.fp().base.ne(operand.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), operand.fp());
         }
-        Assembler::psrlq_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+        Assembler::psrlq(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     }
 }
 
-pub unsafe fn EmitSimdShiftOp_vpsrlw_psrlw_4(
+pub unsafe fn emit_simd_shift_op_vpsrlw(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     operand: LiftoffRegister,
     count: LiftoffRegister,
 ) {
     let mask: i32 = (1 << 4) - 1;
-    Assembler::movq_Register_Register(assm as *mut Assembler, kScratchRegister, count.gp());
-    Assembler::andq_Register_Immediate(assm as *mut Assembler, kScratchRegister, Immediate::new(mask));
-    MacroAssembler::Movq_XMMRegister(assm as *mut MacroAssembler, kScratchDoubleReg, kScratchRegister);
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsrlw_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp(), kScratchDoubleReg);
+    Assembler::movq::<Register, Register>(assm as *mut Assembler, SCRATCH_REGISTER, count.gp());
+    Assembler::andq_register::<Immediate>(assm as *mut Assembler, SCRATCH_REGISTER, Immediate::new(mask));
+    MacroAssembler::movq(assm as *mut MacroAssembler, SCRATCH_DOUBLE_REG, SCRATCH_REGISTER);
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsrlw(assm as *mut Assembler, dst.fp(), operand.fp(), SCRATCH_DOUBLE_REG);
     } else {
-        if dst.fp().base.op_ne(operand.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp());
+        if dst.fp().base.ne(operand.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), operand.fp());
         }
-        Assembler::psrlw_XMMRegister(assm as *mut Assembler, dst.fp(), kScratchDoubleReg);
+        Assembler::psrlw(assm as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
     }
 }
 
-pub unsafe fn EmitSimdShiftOpImm_vpslld_pslld_5(
+pub unsafe fn emit_simd_shift_op_imm_vpslld(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     operand: LiftoffRegister,
@@ -7100,17 +6785,17 @@ pub unsafe fn EmitSimdShiftOpImm_vpslld_pslld_5(
 ) {
     let mask: i32 = (1 << 5) - 1;
     let shift = (count & mask) as u8;
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpslld(assm as *mut Assembler, dst.fp(), operand.fp(), shift);
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpslld_u8(assm as *mut Assembler, dst.fp(), operand.fp(), shift);
     } else {
-        if dst.fp().base.op_ne(operand.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp());
+        if dst.fp().base.ne(operand.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), operand.fp());
         }
-        Assembler::pslld(assm as *mut Assembler, dst.fp(), shift);
+        Assembler::pslld_u8(assm as *mut Assembler, dst.fp(), shift);
     }
 }
 
-pub unsafe fn EmitSimdShiftOpImm_vpsllq_psllq_6(
+pub unsafe fn emit_simd_shift_op_imm_vpsllq(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     operand: LiftoffRegister,
@@ -7118,17 +6803,17 @@ pub unsafe fn EmitSimdShiftOpImm_vpsllq_psllq_6(
 ) {
     let mask: i32 = (1 << 6) - 1;
     let shift = (count & mask) as u8;
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsllq(assm as *mut Assembler, dst.fp(), operand.fp(), shift);
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsllq_u8(assm as *mut Assembler, dst.fp(), operand.fp(), shift);
     } else {
-        if dst.fp().base.op_ne(operand.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp());
+        if dst.fp().base.ne(operand.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), operand.fp());
         }
-        Assembler::psllq(assm as *mut Assembler, dst.fp(), shift);
+        Assembler::psllq_u8(assm as *mut Assembler, dst.fp(), shift);
     }
 }
 
-pub unsafe fn EmitSimdShiftOpImm_vpsllw_psllw_4(
+pub unsafe fn emit_simd_shift_op_imm_vpsllw(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     operand: LiftoffRegister,
@@ -7136,17 +6821,17 @@ pub unsafe fn EmitSimdShiftOpImm_vpsllw_psllw_4(
 ) {
     let mask: i32 = (1 << 4) - 1;
     let shift = (count & mask) as u8;
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsllw(assm as *mut Assembler, dst.fp(), operand.fp(), shift);
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsllw_u8(assm as *mut Assembler, dst.fp(), operand.fp(), shift);
     } else {
-        if dst.fp().base.op_ne(operand.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp());
+        if dst.fp().base.ne(operand.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), operand.fp());
         }
-        Assembler::psllw(assm as *mut Assembler, dst.fp(), shift);
+        Assembler::psllw_u8(assm as *mut Assembler, dst.fp(), shift);
     }
 }
 
-pub unsafe fn EmitSimdShiftOpImm_vpsrad_psrad_5(
+pub unsafe fn emit_simd_shift_op_imm_vpsrad(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     operand: LiftoffRegister,
@@ -7154,17 +6839,17 @@ pub unsafe fn EmitSimdShiftOpImm_vpsrad_psrad_5(
 ) {
     let mask: i32 = (1 << 5) - 1;
     let shift = (count & mask) as u8;
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsrad(assm as *mut Assembler, dst.fp(), operand.fp(), shift);
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsrad_u8(assm as *mut Assembler, dst.fp(), operand.fp(), shift);
     } else {
-        if dst.fp().base.op_ne(operand.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp());
+        if dst.fp().base.ne(operand.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), operand.fp());
         }
-        Assembler::psrad(assm as *mut Assembler, dst.fp(), shift);
+        Assembler::psrad_u8(assm as *mut Assembler, dst.fp(), shift);
     }
 }
 
-pub unsafe fn EmitSimdShiftOpImm_vpsraw_psraw_4(
+pub unsafe fn emit_simd_shift_op_imm_vpsraw(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     operand: LiftoffRegister,
@@ -7172,17 +6857,17 @@ pub unsafe fn EmitSimdShiftOpImm_vpsraw_psraw_4(
 ) {
     let mask: i32 = (1 << 4) - 1;
     let shift = (count & mask) as u8;
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsraw(assm as *mut Assembler, dst.fp(), operand.fp(), shift);
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsraw_u8(assm as *mut Assembler, dst.fp(), operand.fp(), shift);
     } else {
-        if dst.fp().base.op_ne(operand.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp());
+        if dst.fp().base.ne(operand.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), operand.fp());
         }
-        Assembler::psraw(assm as *mut Assembler, dst.fp(), shift);
+        Assembler::psraw_u8(assm as *mut Assembler, dst.fp(), shift);
     }
 }
 
-pub unsafe fn EmitSimdShiftOpImm_vpsrld_psrld_5(
+pub unsafe fn emit_simd_shift_op_imm_vpsrld(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     operand: LiftoffRegister,
@@ -7190,17 +6875,17 @@ pub unsafe fn EmitSimdShiftOpImm_vpsrld_psrld_5(
 ) {
     let mask: i32 = (1 << 5) - 1;
     let shift = (count & mask) as u8;
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsrld(assm as *mut Assembler, dst.fp(), operand.fp(), shift);
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsrld_u8(assm as *mut Assembler, dst.fp(), operand.fp(), shift);
     } else {
-        if dst.fp().base.op_ne(operand.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp());
+        if dst.fp().base.ne(operand.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), operand.fp());
         }
-        Assembler::psrld(assm as *mut Assembler, dst.fp(), shift);
+        Assembler::psrld_u8(assm as *mut Assembler, dst.fp(), shift);
     }
 }
 
-pub unsafe fn EmitSimdShiftOpImm_vpsrlq_psrlq_6(
+pub unsafe fn emit_simd_shift_op_imm_vpsrlq(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     operand: LiftoffRegister,
@@ -7208,17 +6893,17 @@ pub unsafe fn EmitSimdShiftOpImm_vpsrlq_psrlq_6(
 ) {
     let mask: i32 = (1 << 6) - 1;
     let shift = (count & mask) as u8;
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsrlq(assm as *mut Assembler, dst.fp(), operand.fp(), shift);
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsrlq_u8(assm as *mut Assembler, dst.fp(), operand.fp(), shift);
     } else {
-        if dst.fp().base.op_ne(operand.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp());
+        if dst.fp().base.ne(operand.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), operand.fp());
         }
-        Assembler::psrlq(assm as *mut Assembler, dst.fp(), shift);
+        Assembler::psrlq_u8(assm as *mut Assembler, dst.fp(), shift);
     }
 }
 
-pub unsafe fn EmitSimdShiftOpImm_vpsrlw_psrlw_4(
+pub unsafe fn emit_simd_shift_op_imm_vpsrlw(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     operand: LiftoffRegister,
@@ -7226,167 +6911,151 @@ pub unsafe fn EmitSimdShiftOpImm_vpsrlw_psrlw_4(
 ) {
     let mask: i32 = (1 << 4) - 1;
     let shift = (count & mask) as u8;
-    if CpuFeatures::IsSupported(AVX) {
-        Assembler::vpsrlw(assm as *mut Assembler, dst.fp(), operand.fp(), shift);
+    if CpuFeatures::is_supported(CpuFeature::AVX) {
+        Assembler::vpsrlw_u8(assm as *mut Assembler, dst.fp(), operand.fp(), shift);
     } else {
-        if dst.fp().base.op_ne(operand.fp().base) {
-            Assembler::movaps_XMMRegister(assm as *mut Assembler, dst.fp(), operand.fp());
+        if dst.fp().base.ne(operand.fp().base) {
+            Assembler::movaps(assm as *mut Assembler, dst.fp(), operand.fp());
         }
-        Assembler::psrlw(assm as *mut Assembler, dst.fp(), shift);
+        Assembler::psrlw_u8(assm as *mut Assembler, dst.fp(), shift);
     }
 }
 
 #[inline]
-pub unsafe fn EmitAnyTrue(assm: *mut LiftoffAssembler, dst: LiftoffRegister, src: LiftoffRegister) {
-    if UseApxSetzucc() {
-        SharedMacroAssemblerBase::Ptest_XMMRegister_XMMRegister(
-            assm as *mut SharedMacroAssemblerBase,
-            src.fp(),
-            src.fp(),
-        );
-        Assembler::setzucc(assm as *mut Assembler, not_equal, dst.gp());
+pub unsafe fn emit_any_true(assm: *mut LiftoffAssembler, dst: LiftoffRegister, src: LiftoffRegister) {
+    if use_apx_setzucc() {
+        SharedMacroAssemblerBase::ptest(assm as *mut SharedMacroAssemblerBase, src.fp(), src.fp());
+        Assembler::setzucc(assm as *mut Assembler, Condition::not_equal, dst.gp());
     } else {
-        Assembler::xorq_Register_Register(assm as *mut Assembler, dst.gp(), dst.gp());
-        SharedMacroAssemblerBase::Ptest_XMMRegister_XMMRegister(
-            assm as *mut SharedMacroAssemblerBase,
-            src.fp(),
-            src.fp(),
-        );
-        Assembler::setcc(assm as *mut Assembler, not_equal, dst.gp());
+        Assembler::xorq_register::<Register>(assm as *mut Assembler, dst.gp(), dst.gp());
+        SharedMacroAssemblerBase::ptest(assm as *mut SharedMacroAssemblerBase, src.fp(), src.fp());
+        Assembler::setcc(assm as *mut Assembler, Condition::not_equal, dst.gp());
     }
 }
 
 #[inline]
-pub unsafe fn EmitAllTrue_Pcmpeqb_XMMRegister_XMMRegister(
+pub unsafe fn emit_all_true_pcmpeqb(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     src: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    let tmp = kScratchDoubleReg;
-    if UseApxSetzucc() {
-        SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
-        SharedMacroAssemblerBase::Pcmpeqb_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, src.fp());
-        SharedMacroAssemblerBase::Ptest_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
-        Assembler::setzucc(assm as *mut Assembler, equal, dst.gp());
+    let tmp = SCRATCH_DOUBLE_REG;
+    if use_apx_setzucc() {
+        SharedMacroAssemblerBase::pxor(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
+        SharedMacroAssemblerBase::pcmpeqb(assm as *mut SharedMacroAssemblerBase, tmp, src.fp());
+        SharedMacroAssemblerBase::ptest(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
+        Assembler::setzucc(assm as *mut Assembler, Condition::equal, dst.gp());
     } else {
-        Assembler::xorq_Register_Register(assm as *mut Assembler, dst.gp(), dst.gp());
-        SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
-        SharedMacroAssemblerBase::Pcmpeqb_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, src.fp());
-        SharedMacroAssemblerBase::Ptest_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
-        Assembler::setcc(assm as *mut Assembler, equal, dst.gp());
+        Assembler::xorq_register::<Register>(assm as *mut Assembler, dst.gp(), dst.gp());
+        SharedMacroAssemblerBase::pxor(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
+        SharedMacroAssemblerBase::pcmpeqb(assm as *mut SharedMacroAssemblerBase, tmp, src.fp());
+        SharedMacroAssemblerBase::ptest(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
+        Assembler::setcc(assm as *mut Assembler, Condition::equal, dst.gp());
     }
 }
 
 #[inline]
-pub unsafe fn EmitAllTrue_Pcmpeqd_XMMRegister_XMMRegister(
+pub unsafe fn emit_all_true_pcmpeqd(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     src: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    let tmp = kScratchDoubleReg;
-    if UseApxSetzucc() {
-        SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
-        SharedMacroAssemblerBase::Pcmpeqd_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, src.fp());
-        SharedMacroAssemblerBase::Ptest_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
-        Assembler::setzucc(assm as *mut Assembler, equal, dst.gp());
+    let tmp = SCRATCH_DOUBLE_REG;
+    if use_apx_setzucc() {
+        SharedMacroAssemblerBase::pxor(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
+        SharedMacroAssemblerBase::pcmpeqd(assm as *mut SharedMacroAssemblerBase, tmp, src.fp());
+        SharedMacroAssemblerBase::ptest(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
+        Assembler::setzucc(assm as *mut Assembler, Condition::equal, dst.gp());
     } else {
-        Assembler::xorq_Register_Register(assm as *mut Assembler, dst.gp(), dst.gp());
-        SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
-        SharedMacroAssemblerBase::Pcmpeqd_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, src.fp());
-        SharedMacroAssemblerBase::Ptest_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
-        Assembler::setcc(assm as *mut Assembler, equal, dst.gp());
+        Assembler::xorq_register::<Register>(assm as *mut Assembler, dst.gp(), dst.gp());
+        SharedMacroAssemblerBase::pxor(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
+        SharedMacroAssemblerBase::pcmpeqd(assm as *mut SharedMacroAssemblerBase, tmp, src.fp());
+        SharedMacroAssemblerBase::ptest(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
+        Assembler::setcc(assm as *mut Assembler, Condition::equal, dst.gp());
     }
 }
 
 #[inline]
-pub unsafe fn EmitAllTrue_Pcmpeqq_XMMRegister_XMMRegister(
+pub unsafe fn emit_all_true_pcmpeqq(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     src: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    let tmp = kScratchDoubleReg;
-    if UseApxSetzucc() {
-        SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
-        SharedMacroAssemblerBase::Pcmpeqq_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, src.fp());
-        SharedMacroAssemblerBase::Ptest_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
-        Assembler::setzucc(assm as *mut Assembler, equal, dst.gp());
+    let tmp = SCRATCH_DOUBLE_REG;
+    if use_apx_setzucc() {
+        SharedMacroAssemblerBase::pxor(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
+        SharedMacroAssemblerBase::pcmpeqq(assm as *mut SharedMacroAssemblerBase, tmp, src.fp());
+        SharedMacroAssemblerBase::ptest(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
+        Assembler::setzucc(assm as *mut Assembler, Condition::equal, dst.gp());
     } else {
-        Assembler::xorq_Register_Register(assm as *mut Assembler, dst.gp(), dst.gp());
-        SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
-        SharedMacroAssemblerBase::Pcmpeqq_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, src.fp());
-        SharedMacroAssemblerBase::Ptest_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
-        Assembler::setcc(assm as *mut Assembler, equal, dst.gp());
+        Assembler::xorq_register::<Register>(assm as *mut Assembler, dst.gp(), dst.gp());
+        SharedMacroAssemblerBase::pxor(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
+        SharedMacroAssemblerBase::pcmpeqq(assm as *mut SharedMacroAssemblerBase, tmp, src.fp());
+        SharedMacroAssemblerBase::ptest(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
+        Assembler::setcc(assm as *mut Assembler, Condition::equal, dst.gp());
     }
 }
 
 #[inline]
-pub unsafe fn EmitAllTrue_Pcmpeqw_XMMRegister_XMMRegister(
+pub unsafe fn emit_all_true_pcmpeqw(
     mut assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     src: LiftoffRegister,
-    mut feature: __Cr_optional_15d95<u32>,
+    mut feature: optional<CpuFeature>,
 ) {
-    let mut sse_scope =
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::__Cr_new_5e35f();
-    let _sse_scope = rt::guard(&raw mut sse_scope);
-    if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        __Cr_optional_695cf::<CpuFeatureScope, __optional_move_base_CpuFeatureScope_0>::emplace_b0c8(
+    rt::scoped!(optional_2<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>, sse_scope = optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::new());
+    if feature.base.base.base.base.base.has_value() {
+        optional_2::<CpuFeatureScope, OptionalMoveBaseCpuFeatureScope>::emplace_liftoff_assembler(
             &raw mut sse_scope,
             &raw mut assm,
-            __Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
+            optional::<CpuFeature>::deref_mut(&raw mut feature),
         );
     }
-    let tmp = kScratchDoubleReg;
-    if UseApxSetzucc() {
-        SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
-        SharedMacroAssemblerBase::Pcmpeqw_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, src.fp());
-        SharedMacroAssemblerBase::Ptest_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
-        Assembler::setzucc(assm as *mut Assembler, equal, dst.gp());
+    let tmp = SCRATCH_DOUBLE_REG;
+    if use_apx_setzucc() {
+        SharedMacroAssemblerBase::pxor(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
+        SharedMacroAssemblerBase::pcmpeqw(assm as *mut SharedMacroAssemblerBase, tmp, src.fp());
+        SharedMacroAssemblerBase::ptest(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
+        Assembler::setzucc(assm as *mut Assembler, Condition::equal, dst.gp());
     } else {
-        Assembler::xorq_Register_Register(assm as *mut Assembler, dst.gp(), dst.gp());
-        SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
-        SharedMacroAssemblerBase::Pcmpeqw_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, src.fp());
-        SharedMacroAssemblerBase::Ptest_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
-        Assembler::setcc(assm as *mut Assembler, equal, dst.gp());
+        Assembler::xorq_register::<Register>(assm as *mut Assembler, dst.gp(), dst.gp());
+        SharedMacroAssemblerBase::pxor(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
+        SharedMacroAssemblerBase::pcmpeqw(assm as *mut SharedMacroAssemblerBase, tmp, src.fp());
+        SharedMacroAssemblerBase::ptest(assm as *mut SharedMacroAssemblerBase, tmp, tmp);
+        Assembler::setcc(assm as *mut Assembler, Condition::equal, dst.gp());
     }
 }
 
 impl LiftoffAssembler {
     #[inline]
-    pub unsafe fn LoadTransform(
+    pub unsafe fn load_transform(
         this: *mut Self,
         dst: LiftoffRegister,
         src_addr: Register,
@@ -7397,88 +7066,60 @@ impl LiftoffAssembler {
         trapping_load_pc: *mut u32,
         i64_offset: bool,
     ) {
-        let src_op = GetMemOp(this, src_addr, offset_reg, offset_imm, times_1);
+        let src_op = get_mem_op(this, src_addr, offset_reg, offset_imm, ScaleFactor::times_1);
         *trapping_load_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
         let memtype = type_.mem_type();
-        if transform == load_transformation_kind::kExtend {
+        if matches!(transform, LoadTransformationKind::Extend) {
             if memtype.op_eq(MachineType::Int8()) {
-                SharedMacroAssemblerBase::Pmovsxbw_XMMRegister_Operand(
-                    this as *mut SharedMacroAssemblerBase,
-                    dst.fp(),
-                    src_op,
-                );
+                SharedMacroAssemblerBase::pmovsxbw::<Operand>(this as *mut SharedMacroAssemblerBase, dst.fp(), src_op);
             } else if memtype.op_eq(MachineType::Uint8()) {
-                SharedMacroAssemblerBase::Pmovzxbw_XMMRegister_Operand(
-                    this as *mut SharedMacroAssemblerBase,
-                    dst.fp(),
-                    src_op,
-                );
+                SharedMacroAssemblerBase::pmovzxbw::<Operand>(this as *mut SharedMacroAssemblerBase, dst.fp(), src_op);
             } else if memtype.op_eq(MachineType::Int16()) {
-                SharedMacroAssemblerBase::Pmovsxwd_XMMRegister_Operand(
-                    this as *mut SharedMacroAssemblerBase,
-                    dst.fp(),
-                    src_op,
-                );
+                SharedMacroAssemblerBase::pmovsxwd::<Operand>(this as *mut SharedMacroAssemblerBase, dst.fp(), src_op);
             } else if memtype.op_eq(MachineType::Uint16()) {
-                SharedMacroAssemblerBase::Pmovzxwd_XMMRegister_Operand(
-                    this as *mut SharedMacroAssemblerBase,
-                    dst.fp(),
-                    src_op,
-                );
+                SharedMacroAssemblerBase::pmovzxwd::<Operand>(this as *mut SharedMacroAssemblerBase, dst.fp(), src_op);
             } else if memtype.op_eq(MachineType::Int32()) {
-                SharedMacroAssemblerBase::Pmovsxdq_XMMRegister_Operand(
-                    this as *mut SharedMacroAssemblerBase,
-                    dst.fp(),
-                    src_op,
-                );
+                SharedMacroAssemblerBase::pmovsxdq::<Operand>(this as *mut SharedMacroAssemblerBase, dst.fp(), src_op);
             } else if memtype.op_eq(MachineType::Uint32()) {
-                SharedMacroAssemblerBase::Pmovzxdq_XMMRegister_Operand(
-                    this as *mut SharedMacroAssemblerBase,
-                    dst.fp(),
-                    src_op,
-                );
+                SharedMacroAssemblerBase::pmovzxdq::<Operand>(this as *mut SharedMacroAssemblerBase, dst.fp(), src_op);
             }
-        } else if transform == load_transformation_kind::kZeroExtend {
+        } else if matches!(transform, LoadTransformationKind::ZeroExtend) {
             if memtype.op_eq(MachineType::Int32()) {
-                SharedMacroAssemblerBase::Movss_XMMRegister_Operand(
+                SharedMacroAssemblerBase::movss::<XMMRegister, Operand>(
                     this as *mut SharedMacroAssemblerBase,
                     dst.fp(),
                     src_op,
                 );
             } else {
-                SharedMacroAssemblerBase::Movsd_XMMRegister_Operand(
+                SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
                     this as *mut SharedMacroAssemblerBase,
                     dst.fp(),
                     src_op,
                 );
             }
         } else if memtype.op_eq(MachineType::Int8()) {
-            SharedMacroAssemblerBase::S128Load8Splat(
+            SharedMacroAssemblerBase::s128_load8_splat(
                 this as *mut SharedMacroAssemblerBase,
                 dst.fp(),
                 src_op,
-                kScratchDoubleReg,
+                SCRATCH_DOUBLE_REG,
             );
         } else if memtype.op_eq(MachineType::Int16()) {
-            SharedMacroAssemblerBase::S128Load16Splat(
+            SharedMacroAssemblerBase::s128_load16_splat(
                 this as *mut SharedMacroAssemblerBase,
                 dst.fp(),
                 src_op,
-                kScratchDoubleReg,
+                SCRATCH_DOUBLE_REG,
             );
         } else if memtype.op_eq(MachineType::Int32()) {
-            SharedMacroAssemblerBase::S128Load32Splat(this as *mut SharedMacroAssemblerBase, dst.fp(), src_op);
+            SharedMacroAssemblerBase::s128_load32_splat(this as *mut SharedMacroAssemblerBase, dst.fp(), src_op);
         } else if memtype.op_eq(MachineType::Int64()) {
-            SharedMacroAssemblerBase::Movddup_XMMRegister_Operand(
-                this as *mut SharedMacroAssemblerBase,
-                dst.fp(),
-                src_op,
-            );
+            SharedMacroAssemblerBase::movddup::<Operand>(this as *mut SharedMacroAssemblerBase, dst.fp(), src_op);
         }
     }
 
     #[inline]
-    pub unsafe fn LoadLane(
+    pub unsafe fn load_lane(
         this: *mut Self,
         dst: LiftoffRegister,
         src: LiftoffRegister,
@@ -7490,11 +7131,11 @@ impl LiftoffAssembler {
         trapping_load_pc: *mut u32,
         i64_offset: bool,
     ) {
-        if offset_reg.base.op_ne(no_reg.base) && !i64_offset {}
-        let src_op = GetMemOp(this, addr, offset_reg, offset_imm, times_1);
+        if offset_reg.base.ne(NO_REG.base) && !i64_offset {}
+        let src_op = get_mem_op(this, addr, offset_reg, offset_imm, ScaleFactor::times_1);
         let mem_type = type_.mem_type();
         if mem_type.op_eq(MachineType::Int8()) {
-            SharedMacroAssemblerBase::Pinsrb_Operand(
+            SharedMacroAssemblerBase::pinsrb_operand(
                 this as *mut SharedMacroAssemblerBase,
                 dst.fp(),
                 src.fp(),
@@ -7503,7 +7144,7 @@ impl LiftoffAssembler {
                 trapping_load_pc,
             );
         } else if mem_type.op_eq(MachineType::Int16()) {
-            SharedMacroAssemblerBase::Pinsrw_Operand(
+            SharedMacroAssemblerBase::pinsrw_operand(
                 this as *mut SharedMacroAssemblerBase,
                 dst.fp(),
                 src.fp(),
@@ -7512,8 +7153,8 @@ impl LiftoffAssembler {
                 trapping_load_pc,
             );
         } else if mem_type.op_eq(MachineType::Int32()) {
-            SharedMacroAssembler_MacroAssembler::Pinsrd_Operand_XMMRegister(
-                this as *mut SharedMacroAssembler_MacroAssembler,
+            SharedMacroAssembler::pinsrd_xmm_register_operand(
+                this as *mut SharedMacroAssembler,
                 dst.fp(),
                 src.fp(),
                 src_op,
@@ -7521,12 +7162,19 @@ impl LiftoffAssembler {
                 trapping_load_pc,
             );
         } else {
-            MacroAssembler::Pinsrq(this as *mut MacroAssembler, dst.fp(), src.fp(), src_op, laneidx, trapping_load_pc);
+            MacroAssembler::pinsrq_operand(
+                this as *mut MacroAssembler,
+                dst.fp(),
+                src.fp(),
+                src_op,
+                laneidx,
+                trapping_load_pc,
+            );
         }
     }
 
     #[inline]
-    pub unsafe fn StoreLane(
+    pub unsafe fn store_lane(
         this: *mut Self,
         dst: Register,
         offset: Register,
@@ -7537,30 +7185,20 @@ impl LiftoffAssembler {
         trapping_store_pc: *mut u32,
         i64_offset: bool,
     ) {
-        if offset.base.op_ne(no_reg.base) && !i64_offset {}
-        let dst_op = GetMemOp(this, dst, offset, offset_imm, times_1);
+        if offset.base.ne(NO_REG.base) && !i64_offset {}
+        let dst_op = get_mem_op(this, dst, offset, offset_imm, ScaleFactor::times_1);
         if !trapping_store_pc.is_null() {
             *trapping_store_pc = AssemblerBase::pc_offset(this as *const AssemblerBase) as u32;
         }
         let rep = type_.mem_rep();
-        if rep == machine_representation::kWord8 {
-            SharedMacroAssemblerBase::Pextrb_Operand_XMMRegister_u8(
-                this as *mut SharedMacroAssemblerBase,
-                dst_op,
-                src.fp(),
-                lane,
-            );
-        } else if rep == machine_representation::kWord16 {
-            SharedMacroAssemblerBase::Pextrw_Operand_XMMRegister_u8(
-                this as *mut SharedMacroAssemblerBase,
-                dst_op,
-                src.fp(),
-                lane,
-            );
-        } else if rep == machine_representation::kWord32 {
-            SharedMacroAssemblerBase::S128Store32Lane(this as *mut SharedMacroAssemblerBase, dst_op, src.fp(), lane);
+        if matches!(rep, MachineRepresentation::Word8) {
+            SharedMacroAssemblerBase::pextrb::<Operand>(this as *mut SharedMacroAssemblerBase, dst_op, src.fp(), lane);
+        } else if matches!(rep, MachineRepresentation::Word16) {
+            SharedMacroAssemblerBase::pextrw::<Operand>(this as *mut SharedMacroAssemblerBase, dst_op, src.fp(), lane);
+        } else if matches!(rep, MachineRepresentation::Word32) {
+            SharedMacroAssemblerBase::s128_store32_lane(this as *mut SharedMacroAssemblerBase, dst_op, src.fp(), lane);
         } else {
-            SharedMacroAssemblerBase::S128Store64Lane(this as *mut SharedMacroAssemblerBase, dst_op, src.fp(), lane);
+            SharedMacroAssemblerBase::s128_store64_lane(this as *mut SharedMacroAssemblerBase, dst_op, src.fp(), lane);
         }
     }
 
@@ -7576,18 +7214,18 @@ impl LiftoffAssembler {
         if is_swizzle {
             let mut imms = rt::room!([u32; 4]);
             // Shuffles that use just 1 operand are called swizzles, rhs can be ignored.
-            SimdShuffle::Pack16Lanes(&raw mut imms as *mut u32, shuffle);
-            MacroAssembler::Move_XMMRegister_usize_usize(
+            SimdShuffle::pack16_lanes(&raw mut imms as *mut u32, shuffle);
+            MacroAssembler::move_xmm_register_usize_with_low(
                 this as *mut MacroAssembler,
-                kScratchDoubleReg,
+                SCRATCH_DOUBLE_REG,
                 make_uint64(imms[3], imms[2]),
                 make_uint64(imms[1], imms[0]),
             );
-            SharedMacroAssemblerBase::Pshufb_XMMRegister_XMMRegister(
+            SharedMacroAssemblerBase::pshufb_with_mask(
                 this as *mut SharedMacroAssemblerBase,
                 dst.fp(),
                 lhs.fp(),
-                kScratchDoubleReg,
+                SCRATCH_DOUBLE_REG,
             );
             return;
         }
@@ -7598,20 +7236,20 @@ impl LiftoffAssembler {
             let j = i >> 3;
             *(&raw mut mask1 as *mut usize).offset(j as isize) <<= 8;
             *(&raw mut mask1 as *mut usize).offset(j as isize) |=
-                if (lane as i32) < kSimd128Size { lane as i32 } else { 0x80i32 } as usize;
+                if (lane as i32) < SIMD128_SIZE { lane as i32 } else { 0x80i32 } as usize;
             i -= 1;
         }
-        MacroAssembler::Move_XMMRegister_usize_usize(
+        MacroAssembler::move_xmm_register_usize_with_low(
             this as *mut MacroAssembler,
-            kScratchDoubleReg2,
+            SCRATCH_DOUBLE_REG2,
             mask1[1],
             mask1[0],
         );
-        SharedMacroAssemblerBase::Pshufb_XMMRegister_XMMRegister(
+        SharedMacroAssemblerBase::pshufb_with_mask(
             this as *mut SharedMacroAssemblerBase,
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
             lhs.fp(),
-            kScratchDoubleReg2,
+            SCRATCH_DOUBLE_REG2,
         );
         let mut mask2: [usize; 2] = [0; 2];
         let mut i: i32 = 15;
@@ -7620,26 +7258,22 @@ impl LiftoffAssembler {
             let j = i >> 3;
             *(&raw mut mask2 as *mut usize).offset(j as isize) <<= 8;
             *(&raw mut mask2 as *mut usize).offset(j as isize) |=
-                if lane as i32 >= kSimd128Size { (lane & 0x0F) as i32 } else { 0x80i32 } as usize;
+                if lane as i32 >= SIMD128_SIZE { (lane & 0x0F) as i32 } else { 0x80i32 } as usize;
             i -= 1;
         }
-        MacroAssembler::Move_XMMRegister_usize_usize(
+        MacroAssembler::move_xmm_register_usize_with_low(
             this as *mut MacroAssembler,
-            kScratchDoubleReg2,
+            SCRATCH_DOUBLE_REG2,
             mask2[1],
             mask2[0],
         );
-        SharedMacroAssemblerBase::Pshufb_XMMRegister_XMMRegister(
+        SharedMacroAssemblerBase::pshufb_with_mask(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             rhs.fp(),
-            kScratchDoubleReg2,
+            SCRATCH_DOUBLE_REG2,
         );
-        SharedMacroAssemblerBase::Por_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            kScratchDoubleReg,
-        );
+        SharedMacroAssemblerBase::por(this as *mut SharedMacroAssemblerBase, dst.fp(), SCRATCH_DOUBLE_REG);
     }
 
     #[inline]
@@ -7649,13 +7283,13 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        SharedMacroAssembler_MacroAssembler::I8x16Swizzle(
-            this as *mut SharedMacroAssembler_MacroAssembler,
+        SharedMacroAssembler::i8x16_swizzle(
+            this as *mut SharedMacroAssembler,
             dst.fp(),
             lhs.fp(),
             rhs.fp(),
-            kScratchDoubleReg,
-            kScratchRegister,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_REGISTER,
             false,
         );
     }
@@ -7667,24 +7301,20 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        SharedMacroAssembler_MacroAssembler::I8x16Swizzle(
-            this as *mut SharedMacroAssembler_MacroAssembler,
+        SharedMacroAssembler::i8x16_swizzle(
+            this as *mut SharedMacroAssembler,
             dst.fp(),
             lhs.fp(),
             rhs.fp(),
-            kScratchDoubleReg,
-            kScratchRegister,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_REGISTER,
             true,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_relaxed_trunc_f32x4_s(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Cvttps2dq_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::cvttps2dq(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
@@ -7694,11 +7324,7 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn emit_i32x4_relaxed_trunc_f64x2_s_zero(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Cvttpd2dq_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::cvttpd2dq(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
@@ -7718,7 +7344,7 @@ impl LiftoffAssembler {
         // Passing {src2} first is not a typo: the x86 instructions copy from the
         // second operand when the mask is 1, contrary to the Wasm instruction.
         if lane_width == 8 {
-            SharedMacroAssemblerBase::Pblendvb(
+            SharedMacroAssemblerBase::pblendvb(
                 this as *mut SharedMacroAssemblerBase,
                 dst.fp(),
                 src2.fp(),
@@ -7726,7 +7352,7 @@ impl LiftoffAssembler {
                 mask.fp(),
             );
         } else if lane_width == 32 {
-            SharedMacroAssemblerBase::Blendvps(
+            SharedMacroAssemblerBase::blendvps(
                 this as *mut SharedMacroAssemblerBase,
                 dst.fp(),
                 src2.fp(),
@@ -7734,7 +7360,7 @@ impl LiftoffAssembler {
                 mask.fp(),
             );
         } else if lane_width == 64 {
-            SharedMacroAssemblerBase::Blendvpd(
+            SharedMacroAssemblerBase::blendvpd(
                 this as *mut SharedMacroAssemblerBase,
                 dst.fp(),
                 src2.fp(),
@@ -7742,513 +7368,355 @@ impl LiftoffAssembler {
                 mask.fp(),
             );
         } else {
-            rt::fatal!(V8_Fatal, c"unreachable code");
+            unreachable!();
         }
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_popcnt(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        MacroAssembler::I8x16Popcnt(
+        MacroAssembler::i8x16_popcnt(
             this as *mut MacroAssembler,
             dst.fp(),
             src.fp(),
-            kScratchRegister,
-            kScratchDoubleReg,
-            kScratchDoubleReg2,
+            SCRATCH_REGISTER,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_DOUBLE_REG2,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_splat(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::I8x16Splat_Register(
+        SharedMacroAssemblerBase::i8x16_splat(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src.gp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_splat(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::I16x8Splat_Register(this as *mut SharedMacroAssemblerBase, dst.fp(), src.gp());
+        SharedMacroAssemblerBase::i16x8_splat(this as *mut SharedMacroAssemblerBase, dst.fp(), src.gp());
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_splat(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Movd_XMMRegister_Register(this as *mut SharedMacroAssemblerBase, dst.fp(), src.gp());
-        SharedMacroAssemblerBase::Pshufd_XMMRegister(this as *mut SharedMacroAssemblerBase, dst.fp(), dst.fp(), 0);
+        SharedMacroAssemblerBase::movd::<XMMRegister, Register>(
+            this as *mut SharedMacroAssemblerBase,
+            dst.fp(),
+            src.gp(),
+        );
+        SharedMacroAssemblerBase::pshufd(this as *mut SharedMacroAssemblerBase, dst.fp(), dst.fp(), 0);
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_splat(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        MacroAssembler::Movq_XMMRegister(this as *mut MacroAssembler, dst.fp(), src.gp());
-        SharedMacroAssemblerBase::Movddup_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            dst.fp(),
-        );
+        MacroAssembler::movq(this as *mut MacroAssembler, dst.fp(), src.gp());
+        SharedMacroAssemblerBase::movddup::<XMMRegister>(this as *mut SharedMacroAssemblerBase, dst.fp(), dst.fp());
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_splat(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::F32x4Splat(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
+        SharedMacroAssemblerBase::f32x4_splat(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_splat(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Movddup_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::movddup::<XMMRegister>(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_eq(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpcmpeqb_pcmpeqb(
+        emit_simd_commutative_bin_op_vpcmpeqb(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_ne(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpcmpeqb_pcmpeqb(
+        emit_simd_commutative_bin_op_vpcmpeqb(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
-        SharedMacroAssemblerBase::Pcmpeqb_XMMRegister_XMMRegister(
+        SharedMacroAssemblerBase::pcmpeqb(
             this as *mut SharedMacroAssemblerBase,
-            kScratchDoubleReg,
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_DOUBLE_REG,
         );
-        SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            kScratchDoubleReg,
-        );
+        SharedMacroAssemblerBase::pxor(this as *mut SharedMacroAssemblerBase, dst.fp(), SCRATCH_DOUBLE_REG);
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_gt_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdNonCommutativeBinOp_vpcmpgtb_pcmpgtb(
+        emit_simd_non_commutative_bin_op_vpcmpgtb(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_gt_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         let mut ref_ = rhs.fp();
-        if dst.op_eq(rhs) {
-            SharedMacroAssemblerBase::Movaps_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                kScratchDoubleReg,
-                rhs.fp(),
-            );
-            ref_ = kScratchDoubleReg;
+        if dst.eq(rhs) {
+            SharedMacroAssemblerBase::movaps(this as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, rhs.fp());
+            ref_ = SCRATCH_DOUBLE_REG;
         }
-        EmitSimdCommutativeBinOp_vpmaxub_pmaxub(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
-        SharedMacroAssemblerBase::Pcmpeqb_XMMRegister_XMMRegister(
+        emit_simd_commutative_bin_op_vpmaxub(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
+        SharedMacroAssemblerBase::pcmpeqb(this as *mut SharedMacroAssemblerBase, dst.fp(), ref_);
+        SharedMacroAssemblerBase::pcmpeqb(
             this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            ref_,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_DOUBLE_REG,
         );
-        SharedMacroAssemblerBase::Pcmpeqb_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            kScratchDoubleReg,
-            kScratchDoubleReg,
-        );
-        SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            kScratchDoubleReg,
-        );
+        SharedMacroAssemblerBase::pxor(this as *mut SharedMacroAssemblerBase, dst.fp(), SCRATCH_DOUBLE_REG);
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_ge_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         let mut ref_ = rhs.fp();
-        if dst.op_eq(rhs) {
-            SharedMacroAssemblerBase::Movaps_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                kScratchDoubleReg,
-                rhs.fp(),
-            );
-            ref_ = kScratchDoubleReg;
+        if dst.eq(rhs) {
+            SharedMacroAssemblerBase::movaps(this as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, rhs.fp());
+            ref_ = SCRATCH_DOUBLE_REG;
         }
-        EmitSimdCommutativeBinOp_vpminsb_pminsb(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
-        SharedMacroAssemblerBase::Pcmpeqb_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            ref_,
-        );
+        emit_simd_commutative_bin_op_vpminsb(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
+        SharedMacroAssemblerBase::pcmpeqb(this as *mut SharedMacroAssemblerBase, dst.fp(), ref_);
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_ge_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         let mut ref_ = rhs.fp();
-        if dst.op_eq(rhs) {
-            SharedMacroAssemblerBase::Movaps_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                kScratchDoubleReg,
-                rhs.fp(),
-            );
-            ref_ = kScratchDoubleReg;
+        if dst.eq(rhs) {
+            SharedMacroAssemblerBase::movaps(this as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, rhs.fp());
+            ref_ = SCRATCH_DOUBLE_REG;
         }
-        EmitSimdCommutativeBinOp_vpminub_pminub(
+        emit_simd_commutative_bin_op_vpminub(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
-        SharedMacroAssemblerBase::Pcmpeqb_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            ref_,
-        );
+        SharedMacroAssemblerBase::pcmpeqb(this as *mut SharedMacroAssemblerBase, dst.fp(), ref_);
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_eq(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpcmpeqw_pcmpeqw(
+        emit_simd_commutative_bin_op_vpcmpeqw(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_ne(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpcmpeqw_pcmpeqw(
+        emit_simd_commutative_bin_op_vpcmpeqw(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
-        SharedMacroAssemblerBase::Pcmpeqw_XMMRegister_XMMRegister(
+        SharedMacroAssemblerBase::pcmpeqw(
             this as *mut SharedMacroAssemblerBase,
-            kScratchDoubleReg,
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_DOUBLE_REG,
         );
-        SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            kScratchDoubleReg,
-        );
+        SharedMacroAssemblerBase::pxor(this as *mut SharedMacroAssemblerBase, dst.fp(), SCRATCH_DOUBLE_REG);
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_gt_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdNonCommutativeBinOp_vpcmpgtw_pcmpgtw(
+        emit_simd_non_commutative_bin_op_vpcmpgtw(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_gt_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         let mut ref_ = rhs.fp();
-        if dst.op_eq(rhs) {
-            SharedMacroAssemblerBase::Movaps_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                kScratchDoubleReg,
-                rhs.fp(),
-            );
-            ref_ = kScratchDoubleReg;
+        if dst.eq(rhs) {
+            SharedMacroAssemblerBase::movaps(this as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, rhs.fp());
+            ref_ = SCRATCH_DOUBLE_REG;
         }
-        EmitSimdCommutativeBinOp_vpmaxuw_pmaxuw(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
-        SharedMacroAssemblerBase::Pcmpeqw_XMMRegister_XMMRegister(
+        emit_simd_commutative_bin_op_vpmaxuw(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
+        SharedMacroAssemblerBase::pcmpeqw(this as *mut SharedMacroAssemblerBase, dst.fp(), ref_);
+        SharedMacroAssemblerBase::pcmpeqw(
             this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            ref_,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_DOUBLE_REG,
         );
-        SharedMacroAssemblerBase::Pcmpeqw_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            kScratchDoubleReg,
-            kScratchDoubleReg,
-        );
-        SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            kScratchDoubleReg,
-        );
+        SharedMacroAssemblerBase::pxor(this as *mut SharedMacroAssemblerBase, dst.fp(), SCRATCH_DOUBLE_REG);
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_ge_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         let mut ref_ = rhs.fp();
-        if dst.op_eq(rhs) {
-            SharedMacroAssemblerBase::Movaps_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                kScratchDoubleReg,
-                rhs.fp(),
-            );
-            ref_ = kScratchDoubleReg;
+        if dst.eq(rhs) {
+            SharedMacroAssemblerBase::movaps(this as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, rhs.fp());
+            ref_ = SCRATCH_DOUBLE_REG;
         }
-        EmitSimdCommutativeBinOp_vpminsw_pminsw(
+        emit_simd_commutative_bin_op_vpminsw(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
-        SharedMacroAssemblerBase::Pcmpeqw_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            ref_,
-        );
+        SharedMacroAssemblerBase::pcmpeqw(this as *mut SharedMacroAssemblerBase, dst.fp(), ref_);
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_ge_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         let mut ref_ = rhs.fp();
-        if dst.op_eq(rhs) {
-            SharedMacroAssemblerBase::Movaps_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                kScratchDoubleReg,
-                rhs.fp(),
-            );
-            ref_ = kScratchDoubleReg;
+        if dst.eq(rhs) {
+            SharedMacroAssemblerBase::movaps(this as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, rhs.fp());
+            ref_ = SCRATCH_DOUBLE_REG;
         }
-        EmitSimdCommutativeBinOp_vpminuw_pminuw(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
-        SharedMacroAssemblerBase::Pcmpeqw_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            ref_,
-        );
+        emit_simd_commutative_bin_op_vpminuw(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
+        SharedMacroAssemblerBase::pcmpeqw(this as *mut SharedMacroAssemblerBase, dst.fp(), ref_);
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_eq(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpcmpeqd_pcmpeqd(
+        emit_simd_commutative_bin_op_vpcmpeqd(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_ne(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpcmpeqd_pcmpeqd(
+        emit_simd_commutative_bin_op_vpcmpeqd(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
-        SharedMacroAssemblerBase::Pcmpeqd_XMMRegister_XMMRegister(
+        SharedMacroAssemblerBase::pcmpeqd(
             this as *mut SharedMacroAssemblerBase,
-            kScratchDoubleReg,
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_DOUBLE_REG,
         );
-        SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            kScratchDoubleReg,
-        );
+        SharedMacroAssemblerBase::pxor(this as *mut SharedMacroAssemblerBase, dst.fp(), SCRATCH_DOUBLE_REG);
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_gt_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdNonCommutativeBinOp_vpcmpgtd_pcmpgtd(
+        emit_simd_non_commutative_bin_op_vpcmpgtd(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_gt_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         let mut ref_ = rhs.fp();
-        if dst.op_eq(rhs) {
-            SharedMacroAssemblerBase::Movaps_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                kScratchDoubleReg,
-                rhs.fp(),
-            );
-            ref_ = kScratchDoubleReg;
+        if dst.eq(rhs) {
+            SharedMacroAssemblerBase::movaps(this as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, rhs.fp());
+            ref_ = SCRATCH_DOUBLE_REG;
         }
-        EmitSimdCommutativeBinOp_vpmaxud_pmaxud(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
-        SharedMacroAssemblerBase::Pcmpeqd_XMMRegister_XMMRegister(
+        emit_simd_commutative_bin_op_vpmaxud(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
+        SharedMacroAssemblerBase::pcmpeqd(this as *mut SharedMacroAssemblerBase, dst.fp(), ref_);
+        SharedMacroAssemblerBase::pcmpeqd(
             this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            ref_,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_DOUBLE_REG,
         );
-        SharedMacroAssemblerBase::Pcmpeqd_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            kScratchDoubleReg,
-            kScratchDoubleReg,
-        );
-        SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            kScratchDoubleReg,
-        );
+        SharedMacroAssemblerBase::pxor(this as *mut SharedMacroAssemblerBase, dst.fp(), SCRATCH_DOUBLE_REG);
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_ge_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         let mut ref_ = rhs.fp();
-        if dst.op_eq(rhs) {
-            SharedMacroAssemblerBase::Movaps_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                kScratchDoubleReg,
-                rhs.fp(),
-            );
-            ref_ = kScratchDoubleReg;
+        if dst.eq(rhs) {
+            SharedMacroAssemblerBase::movaps(this as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, rhs.fp());
+            ref_ = SCRATCH_DOUBLE_REG;
         }
-        EmitSimdCommutativeBinOp_vpminsd_pminsd(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
-        SharedMacroAssemblerBase::Pcmpeqd_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            ref_,
-        );
+        emit_simd_commutative_bin_op_vpminsd(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
+        SharedMacroAssemblerBase::pcmpeqd(this as *mut SharedMacroAssemblerBase, dst.fp(), ref_);
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_ge_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         let mut ref_ = rhs.fp();
-        if dst.op_eq(rhs) {
-            SharedMacroAssemblerBase::Movaps_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                kScratchDoubleReg,
-                rhs.fp(),
-            );
-            ref_ = kScratchDoubleReg;
+        if dst.eq(rhs) {
+            SharedMacroAssemblerBase::movaps(this as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, rhs.fp());
+            ref_ = SCRATCH_DOUBLE_REG;
         }
-        EmitSimdCommutativeBinOp_vpminud_pminud(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
-        SharedMacroAssemblerBase::Pcmpeqd_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            ref_,
-        );
+        emit_simd_commutative_bin_op_vpminud(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
+        SharedMacroAssemblerBase::pcmpeqd(this as *mut SharedMacroAssemblerBase, dst.fp(), ref_);
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_eq(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpcmpeqq_pcmpeqq(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
+        emit_simd_commutative_bin_op_vpcmpeqq(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_ne(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpcmpeqq_pcmpeqq(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
-        SharedMacroAssemblerBase::Pcmpeqq_XMMRegister_XMMRegister(
+        emit_simd_commutative_bin_op_vpcmpeqq(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
+        SharedMacroAssemblerBase::pcmpeqq(
             this as *mut SharedMacroAssemblerBase,
-            kScratchDoubleReg,
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_DOUBLE_REG,
         );
-        SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            kScratchDoubleReg,
-        );
+        SharedMacroAssemblerBase::pxor(this as *mut SharedMacroAssemblerBase, dst.fp(), SCRATCH_DOUBLE_REG);
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_gt_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         // Different register alias requirements depending on CpuFeatures supported:
-        if CpuFeatures::IsSupported(AVX) || CpuFeatures::IsSupported(SSE4_2) {
+        if CpuFeatures::is_supported(CpuFeature::AVX) || CpuFeatures::is_supported(CpuFeature::SSE4_2) {
             // 1. AVX, or SSE4_2 no requirements (I64x2GtS takes care of aliasing).
-            SharedMacroAssemblerBase::I64x2GtS(
+            SharedMacroAssemblerBase::i64x2_gt_s(
                 this as *mut SharedMacroAssemblerBase,
                 dst.fp(),
                 lhs.fp(),
                 rhs.fp(),
-                kScratchDoubleReg,
+                SCRATCH_DOUBLE_REG,
             );
         } else {
             // 2. Else, dst != lhs && dst != rhs (lhs == rhs is ok).
-            if dst.op_eq(lhs) || dst.op_eq(rhs) {
-                SharedMacroAssemblerBase::I64x2GtS(
+            if dst.eq(lhs) || dst.eq(rhs) {
+                SharedMacroAssemblerBase::i64x2_gt_s(
                     this as *mut SharedMacroAssemblerBase,
-                    kScratchDoubleReg2,
+                    SCRATCH_DOUBLE_REG2,
                     lhs.fp(),
                     rhs.fp(),
-                    kScratchDoubleReg,
+                    SCRATCH_DOUBLE_REG,
                 );
-                Assembler::movaps_XMMRegister(this as *mut Assembler, dst.fp(), kScratchDoubleReg2);
+                Assembler::movaps(this as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG2);
             } else {
-                SharedMacroAssemblerBase::I64x2GtS(
+                SharedMacroAssemblerBase::i64x2_gt_s(
                     this as *mut SharedMacroAssemblerBase,
                     dst.fp(),
                     lhs.fp(),
                     rhs.fp(),
-                    kScratchDoubleReg,
+                    SCRATCH_DOUBLE_REG,
                 );
             }
         }
@@ -8257,53 +7725,53 @@ impl LiftoffAssembler {
     #[inline]
     pub unsafe fn emit_i64x2_ge_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         // Different register alias requirements depending on CpuFeatures supported:
-        if CpuFeatures::IsSupported(AVX) {
+        if CpuFeatures::is_supported(CpuFeature::AVX) {
             // 1. AVX, no requirements.
-            SharedMacroAssemblerBase::I64x2GeS(
+            SharedMacroAssemblerBase::i64x2_ge_s(
                 this as *mut SharedMacroAssemblerBase,
                 dst.fp(),
                 lhs.fp(),
                 rhs.fp(),
-                kScratchDoubleReg,
+                SCRATCH_DOUBLE_REG,
             );
-        } else if CpuFeatures::IsSupported(SSE4_2) {
+        } else if CpuFeatures::is_supported(CpuFeature::SSE4_2) {
             // 2. SSE4_2, dst != lhs.
-            if dst.op_eq(lhs) {
-                SharedMacroAssemblerBase::I64x2GeS(
+            if dst.eq(lhs) {
+                SharedMacroAssemblerBase::i64x2_ge_s(
                     this as *mut SharedMacroAssemblerBase,
-                    kScratchDoubleReg2,
+                    SCRATCH_DOUBLE_REG2,
                     lhs.fp(),
                     rhs.fp(),
-                    kScratchDoubleReg,
+                    SCRATCH_DOUBLE_REG,
                 );
-                Assembler::movaps_XMMRegister(this as *mut Assembler, dst.fp(), kScratchDoubleReg2);
+                Assembler::movaps(this as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG2);
             } else {
-                SharedMacroAssemblerBase::I64x2GeS(
+                SharedMacroAssemblerBase::i64x2_ge_s(
                     this as *mut SharedMacroAssemblerBase,
                     dst.fp(),
                     lhs.fp(),
                     rhs.fp(),
-                    kScratchDoubleReg,
+                    SCRATCH_DOUBLE_REG,
                 );
             }
         } else {
             // 3. Else, dst != lhs && dst != rhs (lhs == rhs is ok).
-            if dst.op_eq(lhs) || dst.op_eq(rhs) {
-                SharedMacroAssemblerBase::I64x2GeS(
+            if dst.eq(lhs) || dst.eq(rhs) {
+                SharedMacroAssemblerBase::i64x2_ge_s(
                     this as *mut SharedMacroAssemblerBase,
-                    kScratchDoubleReg2,
+                    SCRATCH_DOUBLE_REG2,
                     lhs.fp(),
                     rhs.fp(),
-                    kScratchDoubleReg,
+                    SCRATCH_DOUBLE_REG,
                 );
-                Assembler::movaps_XMMRegister(this as *mut Assembler, dst.fp(), kScratchDoubleReg2);
+                Assembler::movaps(this as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG2);
             } else {
-                SharedMacroAssemblerBase::I64x2GeS(
+                SharedMacroAssemblerBase::i64x2_ge_s(
                     this as *mut SharedMacroAssemblerBase,
                     dst.fp(),
                     lhs.fp(),
                     rhs.fp(),
-                    kScratchDoubleReg,
+                    SCRATCH_DOUBLE_REG,
                 );
             }
         }
@@ -8311,89 +7779,89 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn emit_f32x4_eq(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vcmpeqps_cmpeqps(
+        emit_simd_commutative_bin_op_vcmpeqps(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_ne(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vcmpneqps_cmpneqps(
+        emit_simd_commutative_bin_op_vcmpneqps(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_lt(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdNonCommutativeBinOp_vcmpltps_cmpltps(
+        emit_simd_non_commutative_bin_op_vcmpltps(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_le(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdNonCommutativeBinOp_vcmpleps_cmpleps(
+        emit_simd_non_commutative_bin_op_vcmpleps(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_eq(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vcmpeqpd_cmpeqpd(
+        emit_simd_commutative_bin_op_vcmpeqpd(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_ne(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vcmpneqpd_cmpneqpd(
+        emit_simd_commutative_bin_op_vcmpneqpd(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_lt(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdNonCommutativeBinOp_vcmpltpd_cmpltpd(
+        emit_simd_non_commutative_bin_op_vcmpltpd(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_le(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdNonCommutativeBinOp_vcmplepd_cmplepd(
+        emit_simd_non_commutative_bin_op_vcmplepd(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -8401,44 +7869,44 @@ impl LiftoffAssembler {
     pub unsafe fn emit_s128_const(this: *mut Self, dst: LiftoffRegister, imms: *const u8) {
         let mut vals = rt::room!([usize; 2]);
         rt::memcpy_inline(&raw mut vals as *mut rt::c_void, imms as *const rt::c_void, size_of::<[usize; 2]>());
-        MacroAssembler::Move_XMMRegister_usize_usize(this as *mut MacroAssembler, dst.fp(), vals[1], vals[0]);
+        MacroAssembler::move_xmm_register_usize_with_low(this as *mut MacroAssembler, dst.fp(), vals[1], vals[0]);
     }
 
     #[inline]
     pub unsafe fn emit_s128_not(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        MacroAssembler::S128Not(this as *mut MacroAssembler, dst.fp(), src.fp(), kScratchDoubleReg);
+        MacroAssembler::s128_not(this as *mut MacroAssembler, dst.fp(), src.fp(), SCRATCH_DOUBLE_REG);
     }
 
     #[inline]
     pub unsafe fn emit_s128_and(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpand_pand(
+        emit_simd_commutative_bin_op_vpand(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_s128_or(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpor_por(
+        emit_simd_commutative_bin_op_vpor(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_s128_xor(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpxor_pxor(
+        emit_simd_commutative_bin_op_vpxor(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -8452,165 +7920,140 @@ impl LiftoffAssembler {
     ) {
         // Ensure that we don't overwrite any inputs with the movaps below.
         // AVX10 vpternlogd and non-AVX fallback require dst == mask.
-        if (UseAvx10_1() || !CpuFeatures::IsSupported(AVX)) && !dst.op_eq(mask) {
-            SharedMacroAssemblerBase::Movaps_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                dst.fp(),
-                mask.fp(),
-            );
-            MacroAssembler::S128Select(
+        if (use_avx10_1() || !CpuFeatures::is_supported(CpuFeature::AVX)) && !dst.eq(mask) {
+            SharedMacroAssemblerBase::movaps(this as *mut SharedMacroAssemblerBase, dst.fp(), mask.fp());
+            MacroAssembler::s128_select(
                 this as *mut MacroAssembler,
                 dst.fp(),
                 dst.fp(),
                 src1.fp(),
                 src2.fp(),
-                kScratchDoubleReg,
+                SCRATCH_DOUBLE_REG,
             );
         } else {
-            MacroAssembler::S128Select(
+            MacroAssembler::s128_select(
                 this as *mut MacroAssembler,
                 dst.fp(),
                 mask.fp(),
                 src1.fp(),
                 src2.fp(),
-                kScratchDoubleReg,
+                SCRATCH_DOUBLE_REG,
             );
         }
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_neg(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        if dst.fp().base.op_eq(src.fp().base) {
-            SharedMacroAssemblerBase::Pcmpeqd_XMMRegister_XMMRegister(
+        if dst.fp().base.eq(src.fp().base) {
+            SharedMacroAssemblerBase::pcmpeqd(
                 this as *mut SharedMacroAssemblerBase,
-                kScratchDoubleReg,
-                kScratchDoubleReg,
+                SCRATCH_DOUBLE_REG,
+                SCRATCH_DOUBLE_REG,
             );
-            SharedMacroAssemblerBase::Psignb_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                dst.fp(),
-                kScratchDoubleReg,
-            );
+            SharedMacroAssemblerBase::psignb(this as *mut SharedMacroAssemblerBase, dst.fp(), SCRATCH_DOUBLE_REG);
         } else {
-            SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                dst.fp(),
-                dst.fp(),
-            );
-            SharedMacroAssemblerBase::Psubb_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                dst.fp(),
-                src.fp(),
-            );
+            SharedMacroAssemblerBase::pxor(this as *mut SharedMacroAssemblerBase, dst.fp(), dst.fp());
+            SharedMacroAssemblerBase::psubb(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
         }
     }
 
     #[inline]
     pub unsafe fn emit_v128_anytrue(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        EmitAnyTrue(this, dst, src);
+        emit_any_true(this, dst, src);
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_alltrue(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        EmitAllTrue_Pcmpeqb_XMMRegister_XMMRegister(
-            this,
-            dst,
-            src,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
-        );
+        emit_all_true_pcmpeqb(this, dst, src, optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT));
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_bitmask(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Pmovmskb_Register_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.gp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::pmovmskb(this as *mut SharedMacroAssemblerBase, dst.gp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_shl(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        SharedMacroAssemblerBase::I8x16Shl_Register(
+        SharedMacroAssemblerBase::i8x16_shl_register(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             lhs.fp(),
             rhs.gp(),
-            kScratchRegister,
-            kScratchDoubleReg,
-            kScratchDoubleReg2,
+            SCRATCH_REGISTER,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_DOUBLE_REG2,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_shli(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: i32) {
-        SharedMacroAssemblerBase::I8x16Shl(
+        SharedMacroAssemblerBase::i8x16_shl(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             lhs.fp(),
             rhs as u8,
-            kScratchRegister,
-            kScratchDoubleReg,
+            SCRATCH_REGISTER,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_shr_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        SharedMacroAssemblerBase::I8x16ShrS_Register(
+        SharedMacroAssemblerBase::i8x16_shr_s_register(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             lhs.fp(),
             rhs.gp(),
-            kScratchRegister,
-            kScratchDoubleReg,
-            kScratchDoubleReg2,
+            SCRATCH_REGISTER,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_DOUBLE_REG2,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_shri_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: i32) {
-        SharedMacroAssemblerBase::I8x16ShrS(
+        SharedMacroAssemblerBase::i8x16_shr_s(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             lhs.fp(),
             rhs as u8,
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_shr_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        SharedMacroAssemblerBase::I8x16ShrU_Register(
+        SharedMacroAssemblerBase::i8x16_shr_u_register(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             lhs.fp(),
             rhs.gp(),
-            kScratchRegister,
-            kScratchDoubleReg,
-            kScratchDoubleReg2,
+            SCRATCH_REGISTER,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_DOUBLE_REG2,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_shri_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: i32) {
-        SharedMacroAssemblerBase::I8x16ShrU(
+        SharedMacroAssemblerBase::i8x16_shr_u(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             lhs.fp(),
             rhs as u8,
-            kScratchRegister,
-            kScratchDoubleReg,
+            SCRATCH_REGISTER,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_add(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpaddb_paddb(
+        emit_simd_commutative_bin_op_vpaddb(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -8621,12 +8064,12 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdCommutativeBinOp_vpaddsb_paddsb(
+        emit_simd_commutative_bin_op_vpaddsb(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -8637,23 +8080,23 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdCommutativeBinOp_vpaddusb_paddusb(
+        emit_simd_commutative_bin_op_vpaddusb(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_sub(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdNonCommutativeBinOp_vpsubb_psubb(
+        emit_simd_non_commutative_bin_op_vpsubb(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -8664,12 +8107,12 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdNonCommutativeBinOp_vpsubsb_psubsb(
+        emit_simd_non_commutative_bin_op_vpsubsb(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -8680,146 +8123,113 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdNonCommutativeBinOp_vpsubusb_psubusb(
+        emit_simd_non_commutative_bin_op_vpsubusb(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_min_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpminsb_pminsb(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
+        emit_simd_commutative_bin_op_vpminsb(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_min_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpminub_pminub(
+        emit_simd_commutative_bin_op_vpminub(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_max_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpmaxsb_pmaxsb(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
+        emit_simd_commutative_bin_op_vpmaxsb(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_max_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpmaxub_pmaxub(
+        emit_simd_commutative_bin_op_vpmaxub(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_neg(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        if dst.fp().base.op_eq(src.fp().base) {
-            SharedMacroAssemblerBase::Pcmpeqd_XMMRegister_XMMRegister(
+        if dst.fp().base.eq(src.fp().base) {
+            SharedMacroAssemblerBase::pcmpeqd(
                 this as *mut SharedMacroAssemblerBase,
-                kScratchDoubleReg,
-                kScratchDoubleReg,
+                SCRATCH_DOUBLE_REG,
+                SCRATCH_DOUBLE_REG,
             );
-            SharedMacroAssemblerBase::Psignw_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                dst.fp(),
-                kScratchDoubleReg,
-            );
+            SharedMacroAssemblerBase::psignw(this as *mut SharedMacroAssemblerBase, dst.fp(), SCRATCH_DOUBLE_REG);
         } else {
-            SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                dst.fp(),
-                dst.fp(),
-            );
-            SharedMacroAssemblerBase::Psubw_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                dst.fp(),
-                src.fp(),
-            );
+            SharedMacroAssemblerBase::pxor(this as *mut SharedMacroAssemblerBase, dst.fp(), dst.fp());
+            SharedMacroAssemblerBase::psubw(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
         }
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_alltrue(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        EmitAllTrue_Pcmpeqw_XMMRegister_XMMRegister(
-            this,
-            dst,
-            src,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
-        );
+        emit_all_true_pcmpeqw(this, dst, src, optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT));
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_bitmask(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        let tmp = kScratchDoubleReg;
-        SharedMacroAssemblerBase::Packsswb_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            tmp,
-            src.fp(),
-        );
-        SharedMacroAssemblerBase::Pmovmskb_Register_XMMRegister(this as *mut SharedMacroAssemblerBase, dst.gp(), tmp);
-        Assembler::shrq_Register(this as *mut Assembler, dst.gp(), Immediate::new(8));
+        let tmp = SCRATCH_DOUBLE_REG;
+        SharedMacroAssemblerBase::packsswb(this as *mut SharedMacroAssemblerBase, tmp, src.fp());
+        SharedMacroAssemblerBase::pmovmskb(this as *mut SharedMacroAssemblerBase, dst.gp(), tmp);
+        Assembler::shrq_register(this as *mut Assembler, dst.gp(), Immediate::new(8));
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_shl(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdShiftOp_vpsllw_psllw_4(this, dst, lhs, rhs);
+        emit_simd_shift_op_vpsllw(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_shli(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: i32) {
-        EmitSimdShiftOpImm_vpsllw_psllw_4(this, dst, lhs, rhs);
+        emit_simd_shift_op_imm_vpsllw(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_shr_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdShiftOp_vpsraw_psraw_4(this, dst, lhs, rhs);
+        emit_simd_shift_op_vpsraw(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_shri_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: i32) {
-        EmitSimdShiftOpImm_vpsraw_psraw_4(this, dst, lhs, rhs);
+        emit_simd_shift_op_imm_vpsraw(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_shr_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdShiftOp_vpsrlw_psrlw_4(this, dst, lhs, rhs);
+        emit_simd_shift_op_vpsrlw(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_shri_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: i32) {
-        EmitSimdShiftOpImm_vpsrlw_psrlw_4(this, dst, lhs, rhs);
+        emit_simd_shift_op_imm_vpsrlw(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_add(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpaddw_paddw(
+        emit_simd_commutative_bin_op_vpaddw(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -8830,12 +8240,12 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdCommutativeBinOp_vpaddsw_paddsw(
+        emit_simd_commutative_bin_op_vpaddsw(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -8846,23 +8256,23 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdCommutativeBinOp_vpaddusw_paddusw(
+        emit_simd_commutative_bin_op_vpaddusw(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_sub(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdNonCommutativeBinOp_vpsubw_psubw(
+        emit_simd_non_commutative_bin_op_vpsubw(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -8873,12 +8283,12 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdNonCommutativeBinOp_vpsubsw_psubsw(
+        emit_simd_non_commutative_bin_op_vpsubsw(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -8889,88 +8299,76 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdNonCommutativeBinOp_vpsubusw_psubusw(
+        emit_simd_non_commutative_bin_op_vpsubusw(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_mul(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpmullw_pmullw(
+        emit_simd_commutative_bin_op_vpmullw(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_min_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpminsw_pminsw(
+        emit_simd_commutative_bin_op_vpminsw(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_min_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpminuw_pminuw(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
+        emit_simd_commutative_bin_op_vpminuw(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_max_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpmaxsw_pmaxsw(
+        emit_simd_commutative_bin_op_vpmaxsw(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_max_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpmaxuw_pmaxuw(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
+        emit_simd_commutative_bin_op_vpmaxuw(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_extadd_pairwise_i8x16_s(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssembler_MacroAssembler::I16x8ExtAddPairwiseI8x16S(
-            this as *mut SharedMacroAssembler_MacroAssembler,
+        SharedMacroAssembler::i16x8_ext_add_pairwise_i8x16_s(
+            this as *mut SharedMacroAssembler,
             dst.fp(),
             src.fp(),
-            kScratchDoubleReg,
-            kScratchRegister,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_REGISTER,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_extadd_pairwise_i8x16_u(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssembler_MacroAssembler::I16x8ExtAddPairwiseI8x16U(
-            this as *mut SharedMacroAssembler_MacroAssembler,
+        SharedMacroAssembler::i16x8_ext_add_pairwise_i8x16_u(
+            this as *mut SharedMacroAssembler,
             dst.fp(),
             src.fp(),
-            kScratchRegister,
+            SCRATCH_REGISTER,
         );
     }
 
@@ -8981,12 +8379,12 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        SharedMacroAssemblerBase::I16x8ExtMulLow(
+        SharedMacroAssemblerBase::i16x8_ext_mul_low(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src1.fp(),
             src2.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
             /* is_signed= */ true,
         );
     }
@@ -8998,12 +8396,12 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        SharedMacroAssemblerBase::I16x8ExtMulLow(
+        SharedMacroAssemblerBase::i16x8_ext_mul_low(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src1.fp(),
             src2.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
             /* is_signed= */ false,
         );
     }
@@ -9015,12 +8413,12 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        SharedMacroAssemblerBase::I16x8ExtMulHighS(
+        SharedMacroAssemblerBase::i16x8_ext_mul_high_s(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src1.fp(),
             src2.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
@@ -9031,12 +8429,12 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        SharedMacroAssemblerBase::I16x8ExtMulHighU(
+        SharedMacroAssemblerBase::i16x8_ext_mul_high_u(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src1.fp(),
             src2.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
@@ -9047,12 +8445,12 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        SharedMacroAssemblerBase::I16x8Q15MulRSatS(
+        SharedMacroAssemblerBase::i16x8_q15_mul_r_sat_s(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src1.fp(),
             src2.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
@@ -9063,12 +8461,12 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        EmitSimdCommutativeBinOp_vpmulhrsw_pmulhrsw(
+        emit_simd_commutative_bin_op_vpmulhrsw(
             this,
             dst,
             src1,
             src2,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSSE3),
+            optional::<CpuFeature>::from_v(CpuFeature::SSSE3),
         );
     }
 
@@ -9080,11 +8478,11 @@ impl LiftoffAssembler {
         rhs: LiftoffRegister,
     ) {
         let mut lhs_src = lhs.fp();
-        if !CpuFeatures::IsSupported(AVX) && dst.op_eq(lhs) && !dst.op_eq(rhs) {
-            Assembler::movdqa_XMMRegister_XMMRegister(this as *mut Assembler, kScratchDoubleReg, lhs.fp());
-            lhs_src = kScratchDoubleReg;
+        if !CpuFeatures::is_supported(CpuFeature::AVX) && dst.eq(lhs) && !dst.eq(rhs) {
+            Assembler::movdqa_xmm_register_xmm_register(this as *mut Assembler, SCRATCH_DOUBLE_REG, lhs.fp());
+            lhs_src = SCRATCH_DOUBLE_REG;
         }
-        SharedMacroAssemblerBase::I16x8DotI8x16I7x16S(
+        SharedMacroAssemblerBase::i16x8_dot_i8x16_i7x16_s(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             lhs_src,
@@ -9100,28 +8498,28 @@ impl LiftoffAssembler {
         rhs: LiftoffRegister,
         acc: LiftoffRegister,
     ) {
-        if CpuFeatures::IsSupported(AVX_VNNI) || CpuFeatures::IsSupported(AVX_VNNI_INT8) {
-            SharedMacroAssemblerBase::I32x4DotI8x16I7x16AddS(
+        if CpuFeatures::is_supported(CpuFeature::AVX_VNNI) || CpuFeatures::is_supported(CpuFeature::AVX_VNNI_INT8) {
+            SharedMacroAssemblerBase::i32x4_dot_i8x16_i7x16_add_s(
                 this as *mut SharedMacroAssemblerBase,
                 dst.fp(),
                 lhs.fp(),
                 rhs.fp(),
                 acc.fp(),
-                kScratchDoubleReg,
-                kScratchDoubleReg,
+                SCRATCH_DOUBLE_REG,
+                SCRATCH_DOUBLE_REG,
             );
         } else {
-            let tmp1 = Self::GetUnusedRegister_RegClass_LiftoffRegList(
+            let tmp1 = Self::get_unused_register_reg_class(
                 this,
-                LiftoffAssembler_emit_i32x4_dot_i8x16_i7x16_add_s_tmp_rc,
-                LiftoffRegList::new_LiftoffRegister_007f(dst, lhs, rhs, acc),
+                TMP_RC,
+                LiftoffRegList::with_regs_liftoff_register(dst, lhs, rhs, acc),
             );
-            let tmp2 = Self::GetUnusedRegister_RegClass_LiftoffRegList(
+            let tmp2 = Self::get_unused_register_reg_class(
                 this,
-                LiftoffAssembler_emit_i32x4_dot_i8x16_i7x16_add_s_tmp_rc,
-                LiftoffRegList::new_LiftoffRegister_dcab(dst, lhs, rhs, acc, tmp1),
+                TMP_RC,
+                LiftoffRegList::with_regs_liftoff_register_liftoff_register(dst, lhs, rhs, acc, tmp1),
             );
-            SharedMacroAssemblerBase::I32x4DotI8x16I7x16AddS(
+            SharedMacroAssemblerBase::i32x4_dot_i8x16_i7x16_add_s(
                 this as *mut SharedMacroAssemblerBase,
                 dst.fp(),
                 lhs.fp(),
@@ -9134,160 +8532,109 @@ impl LiftoffAssembler {
     }
 }
 
-pub const LiftoffAssembler_emit_i32x4_dot_i8x16_i7x16_add_s_tmp_rc: RegClass = kFpReg;
+pub const TMP_RC: RegClass = RegClass::FpReg;
 
 impl LiftoffAssembler {
     #[inline]
     pub unsafe fn emit_i32x4_neg(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        if dst.fp().base.op_eq(src.fp().base) {
-            SharedMacroAssemblerBase::Pcmpeqd_XMMRegister_XMMRegister(
+        if dst.fp().base.eq(src.fp().base) {
+            SharedMacroAssemblerBase::pcmpeqd(
                 this as *mut SharedMacroAssemblerBase,
-                kScratchDoubleReg,
-                kScratchDoubleReg,
+                SCRATCH_DOUBLE_REG,
+                SCRATCH_DOUBLE_REG,
             );
-            SharedMacroAssemblerBase::Psignd_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                dst.fp(),
-                kScratchDoubleReg,
-            );
+            SharedMacroAssemblerBase::psignd(this as *mut SharedMacroAssemblerBase, dst.fp(), SCRATCH_DOUBLE_REG);
         } else {
-            SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                dst.fp(),
-                dst.fp(),
-            );
-            SharedMacroAssemblerBase::Psubd_XMMRegister_XMMRegister(
-                this as *mut SharedMacroAssemblerBase,
-                dst.fp(),
-                src.fp(),
-            );
+            SharedMacroAssemblerBase::pxor(this as *mut SharedMacroAssemblerBase, dst.fp(), dst.fp());
+            SharedMacroAssemblerBase::psubd(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
         }
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_alltrue(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        EmitAllTrue_Pcmpeqd_XMMRegister_XMMRegister(
-            this,
-            dst,
-            src,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
-        );
+        emit_all_true_pcmpeqd(this, dst, src, optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT));
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_bitmask(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Movmskps_Register_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.gp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::movmskps(this as *mut SharedMacroAssemblerBase, dst.gp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_shl(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdShiftOp_vpslld_pslld_5(this, dst, lhs, rhs);
+        emit_simd_shift_op_vpslld(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_shli(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: i32) {
-        EmitSimdShiftOpImm_vpslld_pslld_5(this, dst, lhs, rhs);
+        emit_simd_shift_op_imm_vpslld(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_shr_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdShiftOp_vpsrad_psrad_5(this, dst, lhs, rhs);
+        emit_simd_shift_op_vpsrad(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_shri_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: i32) {
-        EmitSimdShiftOpImm_vpsrad_psrad_5(this, dst, lhs, rhs);
+        emit_simd_shift_op_imm_vpsrad(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_shr_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdShiftOp_vpsrld_psrld_5(this, dst, lhs, rhs);
+        emit_simd_shift_op_vpsrld(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_shri_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: i32) {
-        EmitSimdShiftOpImm_vpsrld_psrld_5(this, dst, lhs, rhs);
+        emit_simd_shift_op_imm_vpsrld(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_add(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpaddd_paddd(
+        emit_simd_commutative_bin_op_vpaddd(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_sub(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdNonCommutativeBinOp_vpsubd_psubd(
+        emit_simd_non_commutative_bin_op_vpsubd(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_mul(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpmulld_pmulld(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
+        emit_simd_commutative_bin_op_vpmulld(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_min_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpminsd_pminsd(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
+        emit_simd_commutative_bin_op_vpminsd(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_min_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpminud_pminud(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
+        emit_simd_commutative_bin_op_vpminud(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_max_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpmaxsd_pmaxsd(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
+        emit_simd_commutative_bin_op_vpmaxsd(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_max_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpmaxud_pmaxud(
-            this,
-            dst,
-            lhs,
-            rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
+        emit_simd_commutative_bin_op_vpmaxud(this, dst, lhs, rhs, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
     }
 
     #[inline]
@@ -9297,32 +8644,32 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdCommutativeBinOp_vpmaddwd_pmaddwd(
+        emit_simd_commutative_bin_op_vpmaddwd(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_extadd_pairwise_i16x8_s(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssembler_MacroAssembler::I32x4ExtAddPairwiseI16x8S(
-            this as *mut SharedMacroAssembler_MacroAssembler,
+        SharedMacroAssembler::i32x4_ext_add_pairwise_i16x8_s(
+            this as *mut SharedMacroAssembler,
             dst.fp(),
             src.fp(),
-            kScratchRegister,
+            SCRATCH_REGISTER,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_extadd_pairwise_i16x8_u(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::I32x4ExtAddPairwiseI16x8U(
+        SharedMacroAssemblerBase::i32x4_ext_add_pairwise_i16x8_u(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 }
@@ -9330,7 +8677,7 @@ impl LiftoffAssembler {
 /// Helper function to check for register aliasing, AVX support, and moves
 /// registers around before calling the actual macro-assembler function.
 #[inline]
-pub unsafe fn I32x4ExtMulHelper(
+pub unsafe fn i32x4_ext_mul_helper(
     assm: *mut LiftoffAssembler,
     dst: XMMRegister,
     src1: XMMRegister,
@@ -9338,39 +8685,39 @@ pub unsafe fn I32x4ExtMulHelper(
     low: bool,
     is_signed: bool,
 ) {
-    // I32x4ExtMul requires dst == src1 if AVX is not supported.
-    if CpuFeatures::IsSupported(AVX) || dst.base.op_eq(src1.base) {
-        SharedMacroAssemblerBase::I32x4ExtMul(
+    // i32x4_ext_mul requires dst == src1 if AVX is not supported.
+    if CpuFeatures::is_supported(CpuFeature::AVX) || dst.base.eq(src1.base) {
+        SharedMacroAssemblerBase::i32x4_ext_mul(
             assm as *mut SharedMacroAssemblerBase,
             dst,
             src1,
             src2,
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
             low,
             is_signed,
         );
-    } else if dst.base.op_ne(src2.base) {
+    } else if dst.base.ne(src2.base) {
         // dst != src1 && dst != src2
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst, src1);
-        SharedMacroAssemblerBase::I32x4ExtMul(
+        Assembler::movaps(assm as *mut Assembler, dst, src1);
+        SharedMacroAssemblerBase::i32x4_ext_mul(
             assm as *mut SharedMacroAssemblerBase,
             dst,
             dst,
             src2,
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
             low,
             is_signed,
         );
     } else {
         // dst == src2
         // Extended multiplication is commutative,
-        Assembler::movaps_XMMRegister(assm as *mut Assembler, dst, src2);
-        SharedMacroAssemblerBase::I32x4ExtMul(
+        Assembler::movaps(assm as *mut Assembler, dst, src2);
+        SharedMacroAssemblerBase::i32x4_ext_mul(
             assm as *mut SharedMacroAssemblerBase,
             dst,
             dst,
             src1,
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
             low,
             is_signed,
         );
@@ -9385,7 +8732,7 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        I32x4ExtMulHelper(this, dst.fp(), src1.fp(), src2.fp(), /* low= */ true, /* is_signed= */ true);
+        i32x4_ext_mul_helper(this, dst.fp(), src1.fp(), src2.fp(), /* low= */ true, /* is_signed= */ true);
     }
 
     #[inline]
@@ -9395,7 +8742,7 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        I32x4ExtMulHelper(this, dst.fp(), src1.fp(), src2.fp(), /* low= */ true, /* is_signed= */ false);
+        i32x4_ext_mul_helper(this, dst.fp(), src1.fp(), src2.fp(), /* low= */ true, /* is_signed= */ false);
     }
 
     #[inline]
@@ -9405,7 +8752,7 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        I32x4ExtMulHelper(this, dst.fp(), src1.fp(), src2.fp(), /* low= */ false, /* is_signed= */ true);
+        i32x4_ext_mul_helper(this, dst.fp(), src1.fp(), src2.fp(), /* low= */ false, /* is_signed= */ true);
     }
 
     #[inline]
@@ -9415,123 +8762,118 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        I32x4ExtMulHelper(this, dst.fp(), src1.fp(), src2.fp(), /* low= */ false, /* is_signed= */ false);
+        i32x4_ext_mul_helper(this, dst.fp(), src1.fp(), src2.fp(), /* low= */ false, /* is_signed= */ false);
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_neg(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::I64x2Neg(
+        SharedMacroAssemblerBase::i64x2_neg(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_alltrue(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        EmitAllTrue_Pcmpeqq_XMMRegister_XMMRegister(
-            this,
-            dst,
-            src,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
-        );
+        emit_all_true_pcmpeqq(this, dst, src, optional::<CpuFeature>::from_v(CpuFeature::SSE4_1));
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_shl(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdShiftOp_vpsllq_psllq_6(this, dst, lhs, rhs);
+        emit_simd_shift_op_vpsllq(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_shli(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: i32) {
-        EmitSimdShiftOpImm_vpsllq_psllq_6(this, dst, lhs, rhs);
+        emit_simd_shift_op_imm_vpsllq(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_shr_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        MacroAssembler::I64x2ShrS_Register(
+        MacroAssembler::i64x2_shr_s_register(
             this as *mut MacroAssembler,
             dst.fp(),
             lhs.fp(),
             rhs.gp(),
-            kScratchDoubleReg,
-            kScratchDoubleReg2,
-            kScratchRegister,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_DOUBLE_REG2,
+            SCRATCH_REGISTER,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_shri_s(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: i32) {
-        MacroAssembler::I64x2ShrS(
+        MacroAssembler::i64x2_shr_s(
             this as *mut MacroAssembler,
             dst.fp(),
             lhs.fp(),
             (rhs & 0x3F) as u8,
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_shr_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdShiftOp_vpsrlq_psrlq_6(this, dst, lhs, rhs);
+        emit_simd_shift_op_vpsrlq(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_shri_u(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: i32) {
-        EmitSimdShiftOpImm_vpsrlq_psrlq_6(this, dst, lhs, rhs);
+        emit_simd_shift_op_imm_vpsrlq(this, dst, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_add(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vpaddq_paddq(
+        emit_simd_commutative_bin_op_vpaddq(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_sub(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdNonCommutativeBinOp_vpsubq_psubq(
+        emit_simd_non_commutative_bin_op_vpsubq(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_mul(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        if UseAvx10_1() {
-            MacroAssembler::I64x2Mul(
+        if use_avx10_1() {
+            MacroAssembler::i64x2_mul(
                 this as *mut MacroAssembler,
                 dst.fp(),
                 lhs.fp(),
                 rhs.fp(),
-                RegisterBase::<XMMRegister>::internal_no_reg_b50a2(),
-                RegisterBase::<XMMRegister>::internal_no_reg_b50a2(),
+                RegisterBase::<XMMRegister>::no_reg(),
+                RegisterBase::<XMMRegister>::no_reg(),
             );
         } else {
-            let tmp1 = Self::GetUnusedRegister_RegClass_LiftoffRegList(
+            let tmp1 = Self::get_unused_register_reg_class(
                 this,
-                LiftoffAssembler_emit_i64x2_mul_tmp_rc,
-                LiftoffRegList::new_LiftoffRegister_5c2b(dst, lhs, rhs),
+                EMIT_I64X2_MUL_TMP_RC,
+                LiftoffRegList::with_regs_2::<LiftoffRegister>(dst, lhs, rhs),
             );
-            let tmp2 = Self::GetUnusedRegister_RegClass_LiftoffRegList(
+            let tmp2 = Self::get_unused_register_reg_class(
                 this,
-                LiftoffAssembler_emit_i64x2_mul_tmp_rc,
-                LiftoffRegList::new_LiftoffRegister_007f(dst, lhs, rhs, tmp1),
+                EMIT_I64X2_MUL_TMP_RC,
+                LiftoffRegList::with_regs_liftoff_register(dst, lhs, rhs, tmp1),
             );
-            MacroAssembler::I64x2Mul(this as *mut MacroAssembler, dst.fp(), lhs.fp(), rhs.fp(), tmp1.fp(), tmp2.fp());
+            MacroAssembler::i64x2_mul(this as *mut MacroAssembler, dst.fp(), lhs.fp(), rhs.fp(), tmp1.fp(), tmp2.fp());
         }
     }
 }
 
-pub const LiftoffAssembler_emit_i64x2_mul_tmp_rc: RegClass = kFpReg;
+pub const EMIT_I64X2_MUL_TMP_RC: RegClass = RegClass::FpReg;
 
 impl LiftoffAssembler {
     #[inline]
@@ -9541,12 +8883,12 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        SharedMacroAssemblerBase::I64x2ExtMul(
+        SharedMacroAssemblerBase::i64x2_ext_mul(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src1.fp(),
             src2.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
             /* low= */ true,
             /* is_signed= */ true,
         );
@@ -9559,12 +8901,12 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        SharedMacroAssemblerBase::I64x2ExtMul(
+        SharedMacroAssemblerBase::i64x2_ext_mul(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src1.fp(),
             src2.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
             /* low= */ true,
             /* is_signed= */ false,
         );
@@ -9577,12 +8919,12 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        SharedMacroAssemblerBase::I64x2ExtMul(
+        SharedMacroAssemblerBase::i64x2_ext_mul(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src1.fp(),
             src2.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
             /* low= */ false,
             /* is_signed= */ true,
         );
@@ -9595,12 +8937,12 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        SharedMacroAssemblerBase::I64x2ExtMul(
+        SharedMacroAssemblerBase::i64x2_ext_mul(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src1.fp(),
             src2.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
             /* low= */ false,
             /* is_signed= */ false,
         );
@@ -9608,115 +8950,89 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn emit_i64x2_bitmask(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Movmskpd_Register_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.gp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::movmskpd(this as *mut SharedMacroAssemblerBase, dst.gp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_sconvert_i32x4_low(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Pmovsxdq_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::pmovsxdq::<XMMRegister>(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_sconvert_i32x4_high(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::I64x2SConvertI32x4High(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
+        SharedMacroAssemblerBase::i64x2_s_convert_i32x4_high(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_uconvert_i32x4_low(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Pmovzxdq_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::pmovzxdq::<XMMRegister>(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_uconvert_i32x4_high(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::I64x2UConvertI32x4High(
+        SharedMacroAssemblerBase::i64x2_u_convert_i32x4_high(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_abs(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssembler_MacroAssembler::Absps(
-            this as *mut SharedMacroAssembler_MacroAssembler,
-            dst.fp(),
-            src.fp(),
-            kScratchRegister,
-        );
+        SharedMacroAssembler::absps(this as *mut SharedMacroAssembler, dst.fp(), src.fp(), SCRATCH_REGISTER);
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_neg(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssembler_MacroAssembler::Negps(
-            this as *mut SharedMacroAssembler_MacroAssembler,
-            dst.fp(),
-            src.fp(),
-            kScratchRegister,
-        );
+        SharedMacroAssembler::negps(this as *mut SharedMacroAssembler, dst.fp(), src.fp(), SCRATCH_REGISTER);
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_sqrt(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Sqrtps_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::sqrtps(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_ceil(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        SharedMacroAssemblerBase::Roundps_XMMRegister_fbec(
+        SharedMacroAssemblerBase::roundps(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src.fp(),
-            kRoundUp,
+            RoundingMode::RoundUp,
         );
         true
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_floor(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        SharedMacroAssemblerBase::Roundps_XMMRegister_fbec(
+        SharedMacroAssemblerBase::roundps(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src.fp(),
-            kRoundDown,
+            RoundingMode::RoundDown,
         );
         true
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_trunc(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        SharedMacroAssemblerBase::Roundps_XMMRegister_fbec(
+        SharedMacroAssemblerBase::roundps(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src.fp(),
-            kRoundToZero,
+            RoundingMode::RoundToZero,
         );
         true
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_nearest_int(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        SharedMacroAssemblerBase::Roundps_XMMRegister_fbec(
+        SharedMacroAssemblerBase::roundps(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src.fp(),
-            kRoundToNearest,
+            RoundingMode::RoundToNearest,
         );
         true
     }
@@ -9724,91 +9040,91 @@ impl LiftoffAssembler {
     #[inline]
     pub unsafe fn emit_f32x4_add(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         // Addition is not commutative in the presence of NaNs.
-        EmitSimdNonCommutativeBinOp_vaddps_addps(
+        emit_simd_non_commutative_bin_op_vaddps(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_sub(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdNonCommutativeBinOp_vsubps_subps(
+        emit_simd_non_commutative_bin_op_vsubps(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_mul(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vmulps_mulps(
+        emit_simd_commutative_bin_op_vmulps(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_div(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdNonCommutativeBinOp_vdivps_divps(
+        emit_simd_non_commutative_bin_op_vdivps(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_min(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        SharedMacroAssemblerBase::F32x4Min(
+        SharedMacroAssemblerBase::f32x4_min(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             lhs.fp(),
             rhs.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_max(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        SharedMacroAssemblerBase::F32x4Max(
+        SharedMacroAssemblerBase::f32x4_max(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             lhs.fp(),
             rhs.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_pmin(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         // Due to the way minps works, pmin(a, b) = minps(b, a).
-        EmitSimdNonCommutativeBinOp_vminps_minps(
+        emit_simd_non_commutative_bin_op_vminps(
             this,
             dst,
             rhs,
             lhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_pmax(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         // Due to the way maxps works, pmax(a, b) = maxps(b, a).
-        EmitSimdNonCommutativeBinOp_vmaxps_maxps(
+        emit_simd_non_commutative_bin_op_vmaxps(
             this,
             dst,
             rhs,
             lhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -9819,12 +9135,12 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdNonCommutativeBinOp_vminps_minps(
+        emit_simd_non_commutative_bin_op_vminps(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -9835,151 +9151,137 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdNonCommutativeBinOp_vmaxps_maxps(
+        emit_simd_non_commutative_bin_op_vmaxps(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_abs(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssembler_MacroAssembler::Abspd(
-            this as *mut SharedMacroAssembler_MacroAssembler,
-            dst.fp(),
-            src.fp(),
-            kScratchRegister,
-        );
+        SharedMacroAssembler::abspd(this as *mut SharedMacroAssembler, dst.fp(), src.fp(), SCRATCH_REGISTER);
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_neg(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssembler_MacroAssembler::Negpd(
-            this as *mut SharedMacroAssembler_MacroAssembler,
-            dst.fp(),
-            src.fp(),
-            kScratchRegister,
-        );
+        SharedMacroAssembler::negpd(this as *mut SharedMacroAssembler, dst.fp(), src.fp(), SCRATCH_REGISTER);
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_sqrt(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Sqrtpd_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::sqrtpd(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_ceil(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        SharedMacroAssemblerBase::Roundpd_XMMRegister_2a1b(
+        SharedMacroAssemblerBase::roundpd(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src.fp(),
-            kRoundUp,
+            RoundingMode::RoundUp,
         );
         true
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_floor(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        SharedMacroAssemblerBase::Roundpd_XMMRegister_2a1b(
+        SharedMacroAssemblerBase::roundpd(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src.fp(),
-            kRoundDown,
+            RoundingMode::RoundDown,
         );
         true
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_trunc(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        SharedMacroAssemblerBase::Roundpd_XMMRegister_2a1b(
+        SharedMacroAssemblerBase::roundpd(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src.fp(),
-            kRoundToZero,
+            RoundingMode::RoundToZero,
         );
         true
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_nearest_int(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        SharedMacroAssemblerBase::Roundpd_XMMRegister_2a1b(
+        SharedMacroAssemblerBase::roundpd(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src.fp(),
-            kRoundToNearest,
+            RoundingMode::RoundToNearest,
         );
         true
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_add(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vaddpd_addpd(
+        emit_simd_commutative_bin_op_vaddpd(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_sub(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdNonCommutativeBinOp_vsubpd_subpd(
+        emit_simd_non_commutative_bin_op_vsubpd(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_mul(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdCommutativeBinOp_vmulpd_mulpd(
+        emit_simd_commutative_bin_op_vmulpd(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_div(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdNonCommutativeBinOp_vdivpd_divpd(
+        emit_simd_non_commutative_bin_op_vdivpd(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_min(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        SharedMacroAssemblerBase::F64x2Min(
+        SharedMacroAssemblerBase::f64x2_min(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             lhs.fp(),
             rhs.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_max(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        SharedMacroAssemblerBase::F64x2Max(
+        SharedMacroAssemblerBase::f64x2_max(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             lhs.fp(),
             rhs.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
@@ -9990,12 +9292,12 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdNonCommutativeBinOp_vminpd_minpd(
+        emit_simd_non_commutative_bin_op_vminpd(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -10006,149 +9308,117 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdNonCommutativeBinOp_vmaxpd_maxpd(
+        emit_simd_non_commutative_bin_op_vmaxpd(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_pmin(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         // Due to the way minpd works, pmin(a, b) = minpd(b, a).
-        EmitSimdNonCommutativeBinOp_vminpd_minpd(
+        emit_simd_non_commutative_bin_op_vminpd(
             this,
             dst,
             rhs,
             lhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_pmax(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         // Due to the way maxpd works, pmax(a, b) = maxpd(b, a).
-        EmitSimdNonCommutativeBinOp_vmaxpd_maxpd(
+        emit_simd_non_commutative_bin_op_vmaxpd(
             this,
             dst,
             rhs,
             lhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_convert_low_i32x4_s(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Cvtdq2pd_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::cvtdq2pd(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_convert_low_i32x4_u(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssembler_MacroAssembler::F64x2ConvertLowI32x4U(
-            this as *mut SharedMacroAssembler_MacroAssembler,
+        SharedMacroAssembler::f64x2_convert_low_i32x4_u(
+            this as *mut SharedMacroAssembler,
             dst.fp(),
             src.fp(),
-            kScratchRegister,
+            SCRATCH_REGISTER,
         );
     }
 
     #[inline]
     pub unsafe fn emit_f64x2_promote_low_f32x4(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Cvtps2pd_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::cvtps2pd::<XMMRegister>(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_sconvert_f32x4(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssembler_MacroAssembler::I32x4SConvertF32x4(
-            this as *mut SharedMacroAssembler_MacroAssembler,
+        SharedMacroAssembler::i32x4_s_convert_f32x4(
+            this as *mut SharedMacroAssembler,
             dst.fp(),
             src.fp(),
-            kScratchDoubleReg,
-            kScratchRegister,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_REGISTER,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_uconvert_f32x4(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssembler_MacroAssembler::I32x4TruncF32x4U(
-            this as *mut SharedMacroAssembler_MacroAssembler,
+        SharedMacroAssembler::i32x4_trunc_f32x4_u(
+            this as *mut SharedMacroAssembler,
             dst.fp(),
             src.fp(),
-            kScratchDoubleReg,
-            kScratchDoubleReg2,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_DOUBLE_REG2,
         );
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_sconvert_i32x4(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Cvtdq2ps_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::cvtdq2ps(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_uconvert_i32x4(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
+        SharedMacroAssemblerBase::pxor(this as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, SCRATCH_DOUBLE_REG); // Zeros.
+        SharedMacroAssemblerBase::pblendw::<XMMRegister>(
             this as *mut SharedMacroAssemblerBase,
-            kScratchDoubleReg,
-            kScratchDoubleReg,
-        ); // Zeros.
-        SharedMacroAssemblerBase::Pblendw_XMMRegister_XMMRegister_u8(
-            this as *mut SharedMacroAssemblerBase,
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
             src.fp(),
             0x55,
         ); // Get lo 16 bits.
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpsubd_XMMRegister(this as *mut Assembler, dst.fp(), src.fp(), kScratchDoubleReg); // Get hi 16 bits.
+        if CpuFeatures::is_supported(CpuFeature::AVX) {
+            Assembler::vpsubd(this as *mut Assembler, dst.fp(), src.fp(), SCRATCH_DOUBLE_REG); // Get hi 16 bits.
         } else {
-            if dst.fp().base.op_ne(src.fp().base) {
-                Assembler::movaps_XMMRegister(this as *mut Assembler, dst.fp(), src.fp());
+            if dst.fp().base.ne(src.fp().base) {
+                Assembler::movaps(this as *mut Assembler, dst.fp(), src.fp());
             }
-            Assembler::psubd_XMMRegister(this as *mut Assembler, dst.fp(), kScratchDoubleReg);
+            Assembler::psubd(this as *mut Assembler, dst.fp(), SCRATCH_DOUBLE_REG);
         }
-        SharedMacroAssemblerBase::Cvtdq2ps_XMMRegister_XMMRegister(
+        SharedMacroAssemblerBase::cvtdq2ps(
             this as *mut SharedMacroAssemblerBase,
-            kScratchDoubleReg,
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_DOUBLE_REG,
         ); // Convert lo exactly.
-        SharedMacroAssemblerBase::Psrld_XMMRegister_u8(this as *mut SharedMacroAssemblerBase, dst.fp(), 1); // Divide by 2 to get in unsigned range.
-        SharedMacroAssemblerBase::Cvtdq2ps_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            dst.fp(),
-        ); // Convert hi, exactly.
-        SharedMacroAssemblerBase::Addps_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            dst.fp(),
-        ); // Double hi, exactly.
-        SharedMacroAssemblerBase::Addps_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            kScratchDoubleReg,
-        ); // Add hi and lo, may round.
+        SharedMacroAssemblerBase::psrld(this as *mut SharedMacroAssemblerBase, dst.fp(), 1); // Divide by 2 to get in unsigned range.
+        SharedMacroAssemblerBase::cvtdq2ps(this as *mut SharedMacroAssemblerBase, dst.fp(), dst.fp()); // Convert hi, exactly.
+        SharedMacroAssemblerBase::addps(this as *mut SharedMacroAssemblerBase, dst.fp(), dst.fp()); // Double hi, exactly.
+        SharedMacroAssemblerBase::addps(this as *mut SharedMacroAssemblerBase, dst.fp(), SCRATCH_DOUBLE_REG); // Add hi and lo, may round.
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_demote_f64x2_zero(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Cvtpd2ps_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::cvtpd2ps(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
@@ -10158,12 +9428,12 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdNonCommutativeBinOp_vpacksswb_packsswb(
+        emit_simd_non_commutative_bin_op_vpacksswb(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -10174,12 +9444,12 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdNonCommutativeBinOp_vpackuswb_packuswb(
+        emit_simd_non_commutative_bin_op_vpackuswb(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -10190,12 +9460,12 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdNonCommutativeBinOp_vpackssdw_packssdw(
+        emit_simd_non_commutative_bin_op_vpackssdw(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -10206,111 +9476,95 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdNonCommutativeBinOp_vpackusdw_packusdw(
+        emit_simd_non_commutative_bin_op_vpackusdw(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+            optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_sconvert_i8x16_low(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Pmovsxbw_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::pmovsxbw::<XMMRegister>(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_sconvert_i8x16_high(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::I16x8SConvertI8x16High(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
+        SharedMacroAssemblerBase::i16x8_s_convert_i8x16_high(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_uconvert_i8x16_low(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Pmovzxbw_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::pmovzxbw::<XMMRegister>(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_uconvert_i8x16_high(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::I16x8UConvertI8x16High(
+        SharedMacroAssemblerBase::i16x8_u_convert_i8x16_high(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_sconvert_i16x8_low(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Pmovsxwd_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::pmovsxwd::<XMMRegister>(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_sconvert_i16x8_high(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::I32x4SConvertI16x8High(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
+        SharedMacroAssemblerBase::i32x4_s_convert_i16x8_high(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_uconvert_i16x8_low(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Pmovzxwd_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::pmovzxwd::<XMMRegister>(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_uconvert_i16x8_high(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::I32x4UConvertI16x8High(
+        SharedMacroAssemblerBase::i32x4_u_convert_i16x8_high(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_trunc_sat_f64x2_s_zero(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssembler_MacroAssembler::I32x4TruncSatF64x2SZero(
-            this as *mut SharedMacroAssembler_MacroAssembler,
+        SharedMacroAssembler::i32x4_trunc_sat_f64x2_s_zero(
+            this as *mut SharedMacroAssembler,
             dst.fp(),
             src.fp(),
-            kScratchDoubleReg,
-            kScratchRegister,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_REGISTER,
         );
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_trunc_sat_f64x2_u_zero(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssembler_MacroAssembler::I32x4TruncSatF64x2UZero(
-            this as *mut SharedMacroAssembler_MacroAssembler,
+        SharedMacroAssembler::i32x4_trunc_sat_f64x2_u_zero(
+            this as *mut SharedMacroAssembler,
             dst.fp(),
             src.fp(),
-            kScratchDoubleReg,
-            kScratchRegister,
+            SCRATCH_DOUBLE_REG,
+            SCRATCH_REGISTER,
         );
     }
 
     #[inline]
     pub unsafe fn emit_s128_and_not(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
-        EmitSimdNonCommutativeBinOp_vandnps_andnps(
+        emit_simd_non_commutative_bin_op_vandnps(
             this,
             dst,
             rhs,
             lhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -10321,12 +9575,12 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdCommutativeBinOp_vpavgb_pavgb(
+        emit_simd_commutative_bin_op_vpavgb(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
@@ -10337,45 +9591,33 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) {
-        EmitSimdCommutativeBinOp_vpavgw_pavgw(
+        emit_simd_commutative_bin_op_vpavgw(
             this,
             dst,
             lhs,
             rhs,
-            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+            optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
         );
     }
 
     #[inline]
     pub unsafe fn emit_i8x16_abs(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Pabsb_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::pabsb(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_abs(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Pabsw_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::pabsw(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i32x4_abs(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        SharedMacroAssemblerBase::Pabsd_XMMRegister_XMMRegister(
-            this as *mut SharedMacroAssemblerBase,
-            dst.fp(),
-            src.fp(),
-        );
+        SharedMacroAssemblerBase::pabsd(this as *mut SharedMacroAssemblerBase, dst.fp(), src.fp());
     }
 
     #[inline]
     pub unsafe fn emit_i64x2_abs(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
-        MacroAssembler::I64x2Abs(this as *mut MacroAssembler, dst.fp(), src.fp(), kScratchDoubleReg);
+        MacroAssembler::i64x2_abs(this as *mut MacroAssembler, dst.fp(), src.fp(), SCRATCH_DOUBLE_REG);
     }
 
     #[inline]
@@ -10385,13 +9627,13 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         imm_lane_idx: u8,
     ) {
-        SharedMacroAssemblerBase::Pextrb_Register_XMMRegister_u8(
+        SharedMacroAssemblerBase::pextrb::<Register>(
             this as *mut SharedMacroAssemblerBase,
             dst.gp(),
             lhs.fp(),
             imm_lane_idx,
         );
-        Assembler::movsxbl_Register(this as *mut Assembler, dst.gp(), dst.gp());
+        Assembler::movsxbl(this as *mut Assembler, dst.gp(), dst.gp());
     }
 
     #[inline]
@@ -10401,7 +9643,7 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         imm_lane_idx: u8,
     ) {
-        SharedMacroAssemblerBase::Pextrb_Register_XMMRegister_u8(
+        SharedMacroAssemblerBase::pextrb::<Register>(
             this as *mut SharedMacroAssemblerBase,
             dst.gp(),
             lhs.fp(),
@@ -10416,13 +9658,13 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         imm_lane_idx: u8,
     ) {
-        SharedMacroAssemblerBase::Pextrw_Register_XMMRegister_u8(
+        SharedMacroAssemblerBase::pextrw::<Register>(
             this as *mut SharedMacroAssemblerBase,
             dst.gp(),
             lhs.fp(),
             imm_lane_idx,
         );
-        Assembler::movsxwl_Register(this as *mut Assembler, dst.gp(), dst.gp());
+        Assembler::movsxwl(this as *mut Assembler, dst.gp(), dst.gp());
     }
 
     #[inline]
@@ -10432,7 +9674,7 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         imm_lane_idx: u8,
     ) {
-        SharedMacroAssemblerBase::Pextrw_Register_XMMRegister_u8(
+        SharedMacroAssemblerBase::pextrw::<Register>(
             this as *mut SharedMacroAssemblerBase,
             dst.gp(),
             lhs.fp(),
@@ -10447,12 +9689,7 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         imm_lane_idx: u8,
     ) {
-        SharedMacroAssembler_MacroAssembler::Pextrd(
-            this as *mut SharedMacroAssembler_MacroAssembler,
-            dst.gp(),
-            lhs.fp(),
-            imm_lane_idx,
-        );
+        SharedMacroAssembler::pextrd(this as *mut SharedMacroAssembler, dst.gp(), lhs.fp(), imm_lane_idx);
     }
 
     #[inline]
@@ -10462,7 +9699,7 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         imm_lane_idx: u8,
     ) {
-        MacroAssembler::Pextrq(this as *mut MacroAssembler, dst.gp(), lhs.fp(), imm_lane_idx as i8);
+        MacroAssembler::pextrq(this as *mut MacroAssembler, dst.gp(), lhs.fp(), imm_lane_idx as i8);
     }
 
     #[inline]
@@ -10472,7 +9709,7 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         imm_lane_idx: u8,
     ) {
-        SharedMacroAssemblerBase::F32x4ExtractLane(
+        SharedMacroAssemblerBase::f32x4_extract_lane(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             lhs.fp(),
@@ -10487,7 +9724,7 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         imm_lane_idx: u8,
     ) {
-        SharedMacroAssemblerBase::F64x2ExtractLane(
+        SharedMacroAssemblerBase::f64x2_extract_lane(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             lhs.fp(),
@@ -10503,13 +9740,13 @@ impl LiftoffAssembler {
         src2: LiftoffRegister,
         imm_lane_idx: u8,
     ) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpinsrb_Register(this as *mut Assembler, dst.fp(), src1.fp(), src2.gp(), imm_lane_idx);
+        if CpuFeatures::is_supported(CpuFeature::AVX) {
+            Assembler::vpinsrb(this as *mut Assembler, dst.fp(), src1.fp(), src2.gp(), imm_lane_idx);
         } else {
-            if dst.fp().base.op_ne(src1.fp().base) {
-                Assembler::movaps_XMMRegister(this as *mut Assembler, dst.fp(), src1.fp());
+            if dst.fp().base.ne(src1.fp().base) {
+                Assembler::movaps(this as *mut Assembler, dst.fp(), src1.fp());
             }
-            Assembler::pinsrb_Register(this as *mut Assembler, dst.fp(), src2.gp(), imm_lane_idx);
+            Assembler::pinsrb(this as *mut Assembler, dst.fp(), src2.gp(), imm_lane_idx);
         }
     }
 
@@ -10521,13 +9758,13 @@ impl LiftoffAssembler {
         src2: LiftoffRegister,
         imm_lane_idx: u8,
     ) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpinsrw_Register(this as *mut Assembler, dst.fp(), src1.fp(), src2.gp(), imm_lane_idx);
+        if CpuFeatures::is_supported(CpuFeature::AVX) {
+            Assembler::vpinsrw(this as *mut Assembler, dst.fp(), src1.fp(), src2.gp(), imm_lane_idx);
         } else {
-            if dst.fp().base.op_ne(src1.fp().base) {
-                Assembler::movaps_XMMRegister(this as *mut Assembler, dst.fp(), src1.fp());
+            if dst.fp().base.ne(src1.fp().base) {
+                Assembler::movaps(this as *mut Assembler, dst.fp(), src1.fp());
             }
-            Assembler::pinsrw_Register(this as *mut Assembler, dst.fp(), src2.gp(), imm_lane_idx);
+            Assembler::pinsrw(this as *mut Assembler, dst.fp(), src2.gp(), imm_lane_idx);
         }
     }
 
@@ -10539,13 +9776,13 @@ impl LiftoffAssembler {
         src2: LiftoffRegister,
         imm_lane_idx: u8,
     ) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpinsrd_Register(this as *mut Assembler, dst.fp(), src1.fp(), src2.gp(), imm_lane_idx);
+        if CpuFeatures::is_supported(CpuFeature::AVX) {
+            Assembler::vpinsrd(this as *mut Assembler, dst.fp(), src1.fp(), src2.gp(), imm_lane_idx);
         } else {
-            if dst.fp().base.op_ne(src1.fp().base) {
-                Assembler::movaps_XMMRegister(this as *mut Assembler, dst.fp(), src1.fp());
+            if dst.fp().base.ne(src1.fp().base) {
+                Assembler::movaps(this as *mut Assembler, dst.fp(), src1.fp());
             }
-            Assembler::pinsrd_Register(this as *mut Assembler, dst.fp(), src2.gp(), imm_lane_idx);
+            Assembler::pinsrd(this as *mut Assembler, dst.fp(), src2.gp(), imm_lane_idx);
         }
     }
 
@@ -10557,13 +9794,13 @@ impl LiftoffAssembler {
         src2: LiftoffRegister,
         imm_lane_idx: u8,
     ) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpinsrq_Register(this as *mut Assembler, dst.fp(), src1.fp(), src2.gp(), imm_lane_idx);
+        if CpuFeatures::is_supported(CpuFeature::AVX) {
+            Assembler::vpinsrq(this as *mut Assembler, dst.fp(), src1.fp(), src2.gp(), imm_lane_idx);
         } else {
-            if dst.fp().base.op_ne(src1.fp().base) {
-                Assembler::movaps_XMMRegister(this as *mut Assembler, dst.fp(), src1.fp());
+            if dst.fp().base.ne(src1.fp().base) {
+                Assembler::movaps(this as *mut Assembler, dst.fp(), src1.fp());
             }
-            Assembler::pinsrq_Register(this as *mut Assembler, dst.fp(), src2.gp(), imm_lane_idx);
+            Assembler::pinsrq(this as *mut Assembler, dst.fp(), src2.gp(), imm_lane_idx);
         }
     }
 
@@ -10575,19 +9812,13 @@ impl LiftoffAssembler {
         src2: LiftoffRegister,
         imm_lane_idx: u8,
     ) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vinsertps_XMMRegister(
-                this as *mut Assembler,
-                dst.fp(),
-                src1.fp(),
-                src2.fp(),
-                (imm_lane_idx << 4) & 0x30,
-            );
+        if CpuFeatures::is_supported(CpuFeature::AVX) {
+            Assembler::vinsertps(this as *mut Assembler, dst.fp(), src1.fp(), src2.fp(), (imm_lane_idx << 4) & 0x30);
         } else {
-            if dst.fp().base.op_ne(src1.fp().base) {
-                Assembler::movaps_XMMRegister(this as *mut Assembler, dst.fp(), src1.fp());
+            if dst.fp().base.ne(src1.fp().base) {
+                Assembler::movaps(this as *mut Assembler, dst.fp(), src1.fp());
             }
-            Assembler::insertps_XMMRegister(this as *mut Assembler, dst.fp(), src2.fp(), (imm_lane_idx << 4) & 0x30);
+            Assembler::insertps(this as *mut Assembler, dst.fp(), src2.fp(), (imm_lane_idx << 4) & 0x30);
         }
     }
 
@@ -10599,7 +9830,7 @@ impl LiftoffAssembler {
         src2: LiftoffRegister,
         imm_lane_idx: u8,
     ) {
-        SharedMacroAssemblerBase::F64x2ReplaceLane(
+        SharedMacroAssemblerBase::f64x2_replace_lane(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src1.fp(),
@@ -10616,13 +9847,13 @@ impl LiftoffAssembler {
         src2: LiftoffRegister,
         src3: LiftoffRegister,
     ) {
-        SharedMacroAssemblerBase::F32x4Qfma(
+        SharedMacroAssemblerBase::f32x4_qfma(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src1.fp(),
             src2.fp(),
             src3.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
@@ -10634,13 +9865,13 @@ impl LiftoffAssembler {
         src2: LiftoffRegister,
         src3: LiftoffRegister,
     ) {
-        SharedMacroAssemblerBase::F32x4Qfms(
+        SharedMacroAssemblerBase::f32x4_qfms(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src1.fp(),
             src2.fp(),
             src3.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
@@ -10652,13 +9883,13 @@ impl LiftoffAssembler {
         src2: LiftoffRegister,
         src3: LiftoffRegister,
     ) {
-        SharedMacroAssemblerBase::F64x2Qfma(
+        SharedMacroAssemblerBase::f64x2_qfma(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src1.fp(),
             src2.fp(),
             src3.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
@@ -10670,22 +9901,22 @@ impl LiftoffAssembler {
         src2: LiftoffRegister,
         src3: LiftoffRegister,
     ) {
-        SharedMacroAssemblerBase::F64x2Qfms(
+        SharedMacroAssemblerBase::f64x2_qfms(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             src1.fp(),
             src2.fp(),
             src3.fp(),
-            kScratchDoubleReg,
+            SCRATCH_DOUBLE_REG,
         );
     }
 
     #[inline]
     pub unsafe fn emit_f16x8_splat(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        if !CpuFeatures::IsSupported(F16C) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) {
             return false;
         }
-        MacroAssembler::F16x8Splat(this as *mut MacroAssembler, dst.fp(), src.fp());
+        MacroAssembler::f16x8_splat(this as *mut MacroAssembler, dst.fp(), src.fp());
         true
     }
 
@@ -10696,16 +9927,16 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         imm_lane_idx: u8,
     ) -> bool {
-        if !CpuFeatures::IsSupported(F16C) || !CpuFeatures::IsSupported(AVX) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) || !CpuFeatures::is_supported(CpuFeature::AVX) {
             return false;
         }
-        SharedMacroAssemblerBase::Pextrw_Register_XMMRegister_u8(
+        SharedMacroAssemblerBase::pextrw::<Register>(
             this as *mut SharedMacroAssemblerBase,
-            kScratchRegister,
+            SCRATCH_REGISTER,
             lhs.fp(),
             imm_lane_idx,
         );
-        Assembler::vmovd_XMMRegister_Register(this as *mut Assembler, dst.fp(), kScratchRegister);
+        Assembler::vmovd(this as *mut Assembler, dst.fp(), SCRATCH_REGISTER);
         Assembler::vcvtph2ps(this as *mut Assembler, dst.fp(), dst.fp());
         true
     }
@@ -10718,193 +9949,183 @@ impl LiftoffAssembler {
         src2: LiftoffRegister,
         imm_lane_idx: u8,
     ) -> bool {
-        if !CpuFeatures::IsSupported(F16C) || !CpuFeatures::IsSupported(AVX) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) || !CpuFeatures::is_supported(CpuFeature::AVX) {
             return false;
         }
-        Assembler::vcvtps2ph(this as *mut Assembler, kScratchDoubleReg, src2.fp(), 0);
-        Assembler::vmovd_Register_XMMRegister(this as *mut Assembler, kScratchRegister, kScratchDoubleReg);
-        Assembler::vpinsrw_Register(this as *mut Assembler, dst.fp(), src1.fp(), kScratchRegister, imm_lane_idx);
+        Assembler::vcvtps2ph_xmm_register(this as *mut Assembler, SCRATCH_DOUBLE_REG, src2.fp(), 0);
+        Assembler::vmovd_register(this as *mut Assembler, SCRATCH_REGISTER, SCRATCH_DOUBLE_REG);
+        Assembler::vpinsrw(this as *mut Assembler, dst.fp(), src1.fp(), SCRATCH_REGISTER, imm_lane_idx);
         true
     }
 
     #[inline]
     pub unsafe fn emit_f16x8_abs(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        if !CpuFeatures::IsSupported(AVX) {
+        if !CpuFeatures::is_supported(CpuFeature::AVX) {
             return false;
         }
-        SharedMacroAssembler_MacroAssembler::Absph(
-            this as *mut SharedMacroAssembler_MacroAssembler,
-            dst.fp(),
-            src.fp(),
-            kScratchRegister,
-        );
+        SharedMacroAssembler::absph(this as *mut SharedMacroAssembler, dst.fp(), src.fp(), SCRATCH_REGISTER);
         true
     }
 
     #[inline]
     pub unsafe fn emit_f16x8_neg(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        if !CpuFeatures::IsSupported(AVX) {
+        if !CpuFeatures::is_supported(CpuFeature::AVX) {
             return false;
         }
-        SharedMacroAssembler_MacroAssembler::Negph(
-            this as *mut SharedMacroAssembler_MacroAssembler,
-            dst.fp(),
-            src.fp(),
-            kScratchRegister,
-        );
+        SharedMacroAssembler::negph(this as *mut SharedMacroAssembler, dst.fp(), src.fp(), SCRATCH_REGISTER);
         true
     }
 
     #[inline]
     pub unsafe fn emit_f16x8_sqrt(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        if UseAvx10_1() {
+        if use_avx10_1() {
             Assembler::vsqrtph(this as *mut Assembler, dst.fp(), src.fp());
             return true;
         }
-        if !CpuFeatures::IsSupported(F16C) || !CpuFeatures::IsSupported(AVX) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) || !CpuFeatures::is_supported(CpuFeature::AVX) {
             return false;
         }
         let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
-        Assembler::vcvtph2ps_YMMRegister(this as *mut Assembler, ydst, src.fp());
-        Assembler::vsqrtps_YMMRegister_YMMRegister(this as *mut Assembler, ydst, ydst);
-        Assembler::vcvtps2ph_YMMRegister(this as *mut Assembler, dst.fp(), ydst, 0);
+        Assembler::vcvtph2ps_ymm_register(this as *mut Assembler, ydst, src.fp());
+        Assembler::vsqrtps_ymm_register(this as *mut Assembler, ydst, ydst);
+        Assembler::vcvtps2ph(this as *mut Assembler, dst.fp(), ydst, 0);
         true
     }
 
     #[inline]
     pub unsafe fn emit_f16x8_ceil(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        if UseAvx10_1() {
-            Assembler::vrndscaleph(this as *mut Assembler, dst.fp(), src.fp(), kRoundUp);
+        if use_avx10_1() {
+            Assembler::vrndscaleph(this as *mut Assembler, dst.fp(), src.fp(), RoundingMode::RoundUp);
             return true;
         }
-        if !CpuFeatures::IsSupported(F16C) || !CpuFeatures::IsSupported(AVX) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) || !CpuFeatures::is_supported(CpuFeature::AVX) {
             return false;
         }
         let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
-        Assembler::vcvtph2ps_YMMRegister(this as *mut Assembler, ydst, src.fp());
-        Assembler::vroundps_YMMRegister(this as *mut Assembler, ydst, ydst, kRoundUp);
-        Assembler::vcvtps2ph_YMMRegister(this as *mut Assembler, dst.fp(), ydst, 0);
+        Assembler::vcvtph2ps_ymm_register(this as *mut Assembler, ydst, src.fp());
+        Assembler::vroundps_ymm_register(this as *mut Assembler, ydst, ydst, RoundingMode::RoundUp);
+        Assembler::vcvtps2ph(this as *mut Assembler, dst.fp(), ydst, 0);
         true
     }
 
     #[inline]
     pub unsafe fn emit_f16x8_floor(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        if UseAvx10_1() {
-            Assembler::vrndscaleph(this as *mut Assembler, dst.fp(), src.fp(), kRoundDown);
+        if use_avx10_1() {
+            Assembler::vrndscaleph(this as *mut Assembler, dst.fp(), src.fp(), RoundingMode::RoundDown);
             return true;
         }
-        if !CpuFeatures::IsSupported(F16C) || !CpuFeatures::IsSupported(AVX) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) || !CpuFeatures::is_supported(CpuFeature::AVX) {
             return false;
         }
         let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
-        Assembler::vcvtph2ps_YMMRegister(this as *mut Assembler, ydst, src.fp());
-        Assembler::vroundps_YMMRegister(this as *mut Assembler, ydst, ydst, kRoundDown);
-        Assembler::vcvtps2ph_YMMRegister(this as *mut Assembler, dst.fp(), ydst, 0);
+        Assembler::vcvtph2ps_ymm_register(this as *mut Assembler, ydst, src.fp());
+        Assembler::vroundps_ymm_register(this as *mut Assembler, ydst, ydst, RoundingMode::RoundDown);
+        Assembler::vcvtps2ph(this as *mut Assembler, dst.fp(), ydst, 0);
         true
     }
 
     #[inline]
     pub unsafe fn emit_f16x8_trunc(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        if UseAvx10_1() {
-            Assembler::vrndscaleph(this as *mut Assembler, dst.fp(), src.fp(), kRoundToZero);
+        if use_avx10_1() {
+            Assembler::vrndscaleph(this as *mut Assembler, dst.fp(), src.fp(), RoundingMode::RoundToZero);
             return true;
         }
-        if !CpuFeatures::IsSupported(F16C) || !CpuFeatures::IsSupported(AVX) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) || !CpuFeatures::is_supported(CpuFeature::AVX) {
             return false;
         }
         let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
-        Assembler::vcvtph2ps_YMMRegister(this as *mut Assembler, ydst, src.fp());
-        Assembler::vroundps_YMMRegister(this as *mut Assembler, ydst, ydst, kRoundToZero);
-        Assembler::vcvtps2ph_YMMRegister(this as *mut Assembler, dst.fp(), ydst, 0);
+        Assembler::vcvtph2ps_ymm_register(this as *mut Assembler, ydst, src.fp());
+        Assembler::vroundps_ymm_register(this as *mut Assembler, ydst, ydst, RoundingMode::RoundToZero);
+        Assembler::vcvtps2ph(this as *mut Assembler, dst.fp(), ydst, 0);
         true
     }
 
     #[inline]
     pub unsafe fn emit_f16x8_nearest_int(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        if UseAvx10_1() {
-            Assembler::vrndscaleph(this as *mut Assembler, dst.fp(), src.fp(), kRoundToNearest);
+        if use_avx10_1() {
+            Assembler::vrndscaleph(this as *mut Assembler, dst.fp(), src.fp(), RoundingMode::RoundToNearest);
             return true;
         }
-        if !CpuFeatures::IsSupported(F16C) || !CpuFeatures::IsSupported(AVX) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) || !CpuFeatures::is_supported(CpuFeature::AVX) {
             return false;
         }
         let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
-        Assembler::vcvtph2ps_YMMRegister(this as *mut Assembler, ydst, src.fp());
-        Assembler::vroundps_YMMRegister(this as *mut Assembler, ydst, ydst, kRoundToNearest);
-        Assembler::vcvtps2ph_YMMRegister(this as *mut Assembler, dst.fp(), ydst, 0);
+        Assembler::vcvtph2ps_ymm_register(this as *mut Assembler, ydst, src.fp());
+        Assembler::vroundps_ymm_register(this as *mut Assembler, ydst, ydst, RoundingMode::RoundToNearest);
+        Assembler::vcvtps2ph(this as *mut Assembler, dst.fp(), ydst, 0);
         true
     }
 }
 
-pub unsafe fn F16x8CmpOpViaF32_vcmpeqps(
+pub unsafe fn f16x8_cmp_op_via_f32_vcmpeqps(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
 ) -> bool {
-    if !CpuFeatures::IsSupported(F16C) {
+    if !CpuFeatures::is_supported(CpuFeature::F16C) {
         return false;
     }
     let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, kScratchSimd256Reg, rhs.fp());
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, ydst, lhs.fp());
-    Assembler::vcmpeqps_YMMRegister(assm as *mut Assembler, ydst, ydst, kScratchSimd256Reg);
-    Assembler::vextractf128(assm as *mut Assembler, kScratchDoubleReg, ydst, 1);
-    Assembler::vpackssdw_XMMRegister(assm as *mut Assembler, dst.fp(), dst.fp(), kScratchDoubleReg);
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, SCRATCH_SIMD256_REG, rhs.fp());
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, ydst, lhs.fp());
+    Assembler::vcmpeqps_ymm_register(assm as *mut Assembler, ydst, ydst, SCRATCH_SIMD256_REG);
+    Assembler::vextractf128(assm as *mut Assembler, SCRATCH_DOUBLE_REG, ydst, 1);
+    Assembler::vpackssdw(assm as *mut Assembler, dst.fp(), dst.fp(), SCRATCH_DOUBLE_REG);
     true
 }
 
-pub unsafe fn F16x8CmpOpViaF32_vcmpleps(
+pub unsafe fn f16x8_cmp_op_via_f32_vcmpleps(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
 ) -> bool {
-    if !CpuFeatures::IsSupported(F16C) {
+    if !CpuFeatures::is_supported(CpuFeature::F16C) {
         return false;
     }
     let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, kScratchSimd256Reg, rhs.fp());
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, ydst, lhs.fp());
-    Assembler::vcmpleps_YMMRegister_YMMRegister_YMMRegister(assm as *mut Assembler, ydst, ydst, kScratchSimd256Reg);
-    Assembler::vextractf128(assm as *mut Assembler, kScratchDoubleReg, ydst, 1);
-    Assembler::vpackssdw_XMMRegister(assm as *mut Assembler, dst.fp(), dst.fp(), kScratchDoubleReg);
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, SCRATCH_SIMD256_REG, rhs.fp());
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, ydst, lhs.fp());
+    Assembler::vcmpleps_ymm_register(assm as *mut Assembler, ydst, ydst, SCRATCH_SIMD256_REG);
+    Assembler::vextractf128(assm as *mut Assembler, SCRATCH_DOUBLE_REG, ydst, 1);
+    Assembler::vpackssdw(assm as *mut Assembler, dst.fp(), dst.fp(), SCRATCH_DOUBLE_REG);
     true
 }
 
-pub unsafe fn F16x8CmpOpViaF32_vcmpltps(
+pub unsafe fn f16x8_cmp_op_via_f32_vcmpltps(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
 ) -> bool {
-    if !CpuFeatures::IsSupported(F16C) {
+    if !CpuFeatures::is_supported(CpuFeature::F16C) {
         return false;
     }
     let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, kScratchSimd256Reg, rhs.fp());
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, ydst, lhs.fp());
-    Assembler::vcmpltps_YMMRegister(assm as *mut Assembler, ydst, ydst, kScratchSimd256Reg);
-    Assembler::vextractf128(assm as *mut Assembler, kScratchDoubleReg, ydst, 1);
-    Assembler::vpackssdw_XMMRegister(assm as *mut Assembler, dst.fp(), dst.fp(), kScratchDoubleReg);
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, SCRATCH_SIMD256_REG, rhs.fp());
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, ydst, lhs.fp());
+    Assembler::vcmpltps_ymm_register(assm as *mut Assembler, ydst, ydst, SCRATCH_SIMD256_REG);
+    Assembler::vextractf128(assm as *mut Assembler, SCRATCH_DOUBLE_REG, ydst, 1);
+    Assembler::vpackssdw(assm as *mut Assembler, dst.fp(), dst.fp(), SCRATCH_DOUBLE_REG);
     true
 }
 
-pub unsafe fn F16x8CmpOpViaF32_vcmpneqps(
+pub unsafe fn f16x8_cmp_op_via_f32_vcmpneqps(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
 ) -> bool {
-    if !CpuFeatures::IsSupported(F16C) {
+    if !CpuFeatures::is_supported(CpuFeature::F16C) {
         return false;
     }
     let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, kScratchSimd256Reg, rhs.fp());
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, ydst, lhs.fp());
-    Assembler::vcmpneqps_YMMRegister(assm as *mut Assembler, ydst, ydst, kScratchSimd256Reg);
-    Assembler::vextractf128(assm as *mut Assembler, kScratchDoubleReg, ydst, 1);
-    Assembler::vpackssdw_XMMRegister(assm as *mut Assembler, dst.fp(), dst.fp(), kScratchDoubleReg);
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, SCRATCH_SIMD256_REG, rhs.fp());
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, ydst, lhs.fp());
+    Assembler::vcmpneqps_ymm_register(assm as *mut Assembler, ydst, ydst, SCRATCH_SIMD256_REG);
+    Assembler::vextractf128(assm as *mut Assembler, SCRATCH_DOUBLE_REG, ydst, 1);
+    Assembler::vpackssdw(assm as *mut Assembler, dst.fp(), dst.fp(), SCRATCH_DOUBLE_REG);
     true
 }
 
@@ -10916,7 +10137,7 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) -> bool {
-        F16x8CmpOpViaF32_vcmpeqps(this, dst, lhs, rhs)
+        f16x8_cmp_op_via_f32_vcmpeqps(this, dst, lhs, rhs)
     }
 
     #[inline]
@@ -10926,7 +10147,7 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) -> bool {
-        F16x8CmpOpViaF32_vcmpneqps(this, dst, lhs, rhs)
+        f16x8_cmp_op_via_f32_vcmpneqps(this, dst, lhs, rhs)
     }
 
     #[inline]
@@ -10936,7 +10157,7 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) -> bool {
-        F16x8CmpOpViaF32_vcmpltps(this, dst, lhs, rhs)
+        f16x8_cmp_op_via_f32_vcmpltps(this, dst, lhs, rhs)
     }
 
     #[inline]
@@ -10946,155 +10167,155 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) -> bool {
-        F16x8CmpOpViaF32_vcmpleps(this, dst, lhs, rhs)
+        f16x8_cmp_op_via_f32_vcmpleps(this, dst, lhs, rhs)
     }
 }
 
-pub unsafe fn F16x8BinOpViaF32_vaddps(
+pub unsafe fn f16x8_bin_op_via_f32_vaddps(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
 ) -> bool {
-    if !CpuFeatures::IsSupported(F16C) || !CpuFeatures::IsSupported(AVX) {
+    if !CpuFeatures::is_supported(CpuFeature::F16C) || !CpuFeatures::is_supported(CpuFeature::AVX) {
         return false;
     }
-    let tmp = LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(
+    let tmp = LiftoffAssembler::get_unused_register_reg_class(
         assm,
-        F16x8BinOpViaF32_res_rc,
-        LiftoffRegList::new_LiftoffRegister_5c2b(dst, lhs, rhs),
+        RES_RC,
+        LiftoffRegList::with_regs_2::<LiftoffRegister>(dst, lhs, rhs),
     );
     let ytmp = YMMRegister::from_code(tmp.fp().base.code() as i32);
     let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
     // dst can overlap with rhs or lhs, so cannot be used as temporary reg.
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, ytmp, lhs.fp());
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, kScratchSimd256Reg, rhs.fp());
-    Assembler::vaddps_YMMRegister_YMMRegister_YMMRegister(assm as *mut Assembler, ydst, ytmp, kScratchSimd256Reg);
-    Assembler::vcvtps2ph_YMMRegister(assm as *mut Assembler, dst.fp(), ydst, 0);
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, ytmp, lhs.fp());
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, SCRATCH_SIMD256_REG, rhs.fp());
+    Assembler::vaddps_ymm_register(assm as *mut Assembler, ydst, ytmp, SCRATCH_SIMD256_REG);
+    Assembler::vcvtps2ph(assm as *mut Assembler, dst.fp(), ydst, 0);
     true
 }
 
-pub unsafe fn F16x8BinOpViaF32_vdivps(
+pub unsafe fn f16x8_bin_op_via_f32_vdivps(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
 ) -> bool {
-    if !CpuFeatures::IsSupported(F16C) || !CpuFeatures::IsSupported(AVX) {
+    if !CpuFeatures::is_supported(CpuFeature::F16C) || !CpuFeatures::is_supported(CpuFeature::AVX) {
         return false;
     }
-    let tmp = LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(
+    let tmp = LiftoffAssembler::get_unused_register_reg_class(
         assm,
-        F16x8BinOpViaF32_res_rc,
-        LiftoffRegList::new_LiftoffRegister_5c2b(dst, lhs, rhs),
+        RES_RC,
+        LiftoffRegList::with_regs_2::<LiftoffRegister>(dst, lhs, rhs),
     );
     let ytmp = YMMRegister::from_code(tmp.fp().base.code() as i32);
     let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
     // dst can overlap with rhs or lhs, so cannot be used as temporary reg.
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, ytmp, lhs.fp());
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, kScratchSimd256Reg, rhs.fp());
-    Assembler::vdivps_YMMRegister_YMMRegister_YMMRegister(assm as *mut Assembler, ydst, ytmp, kScratchSimd256Reg);
-    Assembler::vcvtps2ph_YMMRegister(assm as *mut Assembler, dst.fp(), ydst, 0);
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, ytmp, lhs.fp());
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, SCRATCH_SIMD256_REG, rhs.fp());
+    Assembler::vdivps_ymm_register(assm as *mut Assembler, ydst, ytmp, SCRATCH_SIMD256_REG);
+    Assembler::vcvtps2ph(assm as *mut Assembler, dst.fp(), ydst, 0);
     true
 }
 
-pub unsafe fn F16x8BinOpViaF32_vmaxps(
+pub unsafe fn f16x8_bin_op_via_f32_vmaxps(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
 ) -> bool {
-    if !CpuFeatures::IsSupported(F16C) || !CpuFeatures::IsSupported(AVX) {
+    if !CpuFeatures::is_supported(CpuFeature::F16C) || !CpuFeatures::is_supported(CpuFeature::AVX) {
         return false;
     }
-    let tmp = LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(
+    let tmp = LiftoffAssembler::get_unused_register_reg_class(
         assm,
-        F16x8BinOpViaF32_res_rc,
-        LiftoffRegList::new_LiftoffRegister_5c2b(dst, lhs, rhs),
+        RES_RC,
+        LiftoffRegList::with_regs_2::<LiftoffRegister>(dst, lhs, rhs),
     );
     let ytmp = YMMRegister::from_code(tmp.fp().base.code() as i32);
     let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
     // dst can overlap with rhs or lhs, so cannot be used as temporary reg.
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, ytmp, lhs.fp());
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, kScratchSimd256Reg, rhs.fp());
-    Assembler::vmaxps_YMMRegister_YMMRegister_YMMRegister(assm as *mut Assembler, ydst, ytmp, kScratchSimd256Reg);
-    Assembler::vcvtps2ph_YMMRegister(assm as *mut Assembler, dst.fp(), ydst, 0);
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, ytmp, lhs.fp());
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, SCRATCH_SIMD256_REG, rhs.fp());
+    Assembler::vmaxps_ymm_register(assm as *mut Assembler, ydst, ytmp, SCRATCH_SIMD256_REG);
+    Assembler::vcvtps2ph(assm as *mut Assembler, dst.fp(), ydst, 0);
     true
 }
 
-pub unsafe fn F16x8BinOpViaF32_vminps(
+pub unsafe fn f16x8_bin_op_via_f32_vminps(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
 ) -> bool {
-    if !CpuFeatures::IsSupported(F16C) || !CpuFeatures::IsSupported(AVX) {
+    if !CpuFeatures::is_supported(CpuFeature::F16C) || !CpuFeatures::is_supported(CpuFeature::AVX) {
         return false;
     }
-    let tmp = LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(
+    let tmp = LiftoffAssembler::get_unused_register_reg_class(
         assm,
-        F16x8BinOpViaF32_res_rc,
-        LiftoffRegList::new_LiftoffRegister_5c2b(dst, lhs, rhs),
+        RES_RC,
+        LiftoffRegList::with_regs_2::<LiftoffRegister>(dst, lhs, rhs),
     );
     let ytmp = YMMRegister::from_code(tmp.fp().base.code() as i32);
     let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
     // dst can overlap with rhs or lhs, so cannot be used as temporary reg.
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, ytmp, lhs.fp());
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, kScratchSimd256Reg, rhs.fp());
-    Assembler::vminps_YMMRegister_YMMRegister_YMMRegister(assm as *mut Assembler, ydst, ytmp, kScratchSimd256Reg);
-    Assembler::vcvtps2ph_YMMRegister(assm as *mut Assembler, dst.fp(), ydst, 0);
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, ytmp, lhs.fp());
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, SCRATCH_SIMD256_REG, rhs.fp());
+    Assembler::vminps_ymm_register(assm as *mut Assembler, ydst, ytmp, SCRATCH_SIMD256_REG);
+    Assembler::vcvtps2ph(assm as *mut Assembler, dst.fp(), ydst, 0);
     true
 }
 
-pub unsafe fn F16x8BinOpViaF32_vmulps(
+pub unsafe fn f16x8_bin_op_via_f32_vmulps(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
 ) -> bool {
-    if !CpuFeatures::IsSupported(F16C) || !CpuFeatures::IsSupported(AVX) {
+    if !CpuFeatures::is_supported(CpuFeature::F16C) || !CpuFeatures::is_supported(CpuFeature::AVX) {
         return false;
     }
-    let tmp = LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(
+    let tmp = LiftoffAssembler::get_unused_register_reg_class(
         assm,
-        F16x8BinOpViaF32_res_rc,
-        LiftoffRegList::new_LiftoffRegister_5c2b(dst, lhs, rhs),
+        RES_RC,
+        LiftoffRegList::with_regs_2::<LiftoffRegister>(dst, lhs, rhs),
     );
     let ytmp = YMMRegister::from_code(tmp.fp().base.code() as i32);
     let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
     // dst can overlap with rhs or lhs, so cannot be used as temporary reg.
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, ytmp, lhs.fp());
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, kScratchSimd256Reg, rhs.fp());
-    Assembler::vmulps_YMMRegister_YMMRegister_YMMRegister(assm as *mut Assembler, ydst, ytmp, kScratchSimd256Reg);
-    Assembler::vcvtps2ph_YMMRegister(assm as *mut Assembler, dst.fp(), ydst, 0);
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, ytmp, lhs.fp());
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, SCRATCH_SIMD256_REG, rhs.fp());
+    Assembler::vmulps_ymm_register(assm as *mut Assembler, ydst, ytmp, SCRATCH_SIMD256_REG);
+    Assembler::vcvtps2ph(assm as *mut Assembler, dst.fp(), ydst, 0);
     true
 }
 
-pub unsafe fn F16x8BinOpViaF32_vsubps(
+pub unsafe fn f16x8_bin_op_via_f32_vsubps(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     lhs: LiftoffRegister,
     rhs: LiftoffRegister,
 ) -> bool {
-    if !CpuFeatures::IsSupported(F16C) || !CpuFeatures::IsSupported(AVX) {
+    if !CpuFeatures::is_supported(CpuFeature::F16C) || !CpuFeatures::is_supported(CpuFeature::AVX) {
         return false;
     }
-    let tmp = LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(
+    let tmp = LiftoffAssembler::get_unused_register_reg_class(
         assm,
-        F16x8BinOpViaF32_res_rc,
-        LiftoffRegList::new_LiftoffRegister_5c2b(dst, lhs, rhs),
+        RES_RC,
+        LiftoffRegList::with_regs_2::<LiftoffRegister>(dst, lhs, rhs),
     );
     let ytmp = YMMRegister::from_code(tmp.fp().base.code() as i32);
     let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
     // dst can overlap with rhs or lhs, so cannot be used as temporary reg.
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, ytmp, lhs.fp());
-    Assembler::vcvtph2ps_YMMRegister(assm as *mut Assembler, kScratchSimd256Reg, rhs.fp());
-    Assembler::vsubps_YMMRegister_YMMRegister_YMMRegister(assm as *mut Assembler, ydst, ytmp, kScratchSimd256Reg);
-    Assembler::vcvtps2ph_YMMRegister(assm as *mut Assembler, dst.fp(), ydst, 0);
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, ytmp, lhs.fp());
+    Assembler::vcvtph2ps_ymm_register(assm as *mut Assembler, SCRATCH_SIMD256_REG, rhs.fp());
+    Assembler::vsubps_ymm_register(assm as *mut Assembler, ydst, ytmp, SCRATCH_SIMD256_REG);
+    Assembler::vcvtps2ph(assm as *mut Assembler, dst.fp(), ydst, 0);
     true
 }
 
-pub const F16x8BinOpViaF32_res_rc: RegClass = kFpReg;
+pub const RES_RC: RegClass = RegClass::FpReg;
 
 impl LiftoffAssembler {
     #[inline]
@@ -11104,11 +10325,11 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) -> bool {
-        if UseAvx10_1() {
+        if use_avx10_1() {
             Assembler::vaddph(this as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
             return true;
         }
-        F16x8BinOpViaF32_vaddps(this, dst, lhs, rhs)
+        f16x8_bin_op_via_f32_vaddps(this, dst, lhs, rhs)
     }
 
     #[inline]
@@ -11118,11 +10339,11 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) -> bool {
-        if UseAvx10_1() {
+        if use_avx10_1() {
             Assembler::vsubph(this as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
             return true;
         }
-        F16x8BinOpViaF32_vsubps(this, dst, lhs, rhs)
+        f16x8_bin_op_via_f32_vsubps(this, dst, lhs, rhs)
     }
 
     #[inline]
@@ -11132,11 +10353,11 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) -> bool {
-        if UseAvx10_1() {
+        if use_avx10_1() {
             Assembler::vmulph(this as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
             return true;
         }
-        F16x8BinOpViaF32_vmulps(this, dst, lhs, rhs)
+        f16x8_bin_op_via_f32_vmulps(this, dst, lhs, rhs)
     }
 
     #[inline]
@@ -11146,11 +10367,11 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) -> bool {
-        if UseAvx10_1() {
+        if use_avx10_1() {
             Assembler::vdivph(this as *mut Assembler, dst.fp(), lhs.fp(), rhs.fp());
             return true;
         }
-        F16x8BinOpViaF32_vdivps(this, dst, lhs, rhs)
+        f16x8_bin_op_via_f32_vdivps(this, dst, lhs, rhs)
     }
 
     #[inline]
@@ -11160,22 +10381,22 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) -> bool {
-        if !UseAvx10_1() && !CpuFeatures::IsSupported(F16C) {
+        if !use_avx10_1() && !CpuFeatures::is_supported(CpuFeature::F16C) {
             return false;
         }
-        let tmp = Self::GetUnusedRegister_RegClass_LiftoffRegList(
+        let tmp = Self::get_unused_register_reg_class(
             this,
-            LiftoffAssembler_emit_f16x8_min_res_rc,
-            LiftoffRegList::new_LiftoffRegister_5c2b(dst, lhs, rhs),
+            EMIT_F16X8_MIN_RES_RC,
+            LiftoffRegList::with_regs_2::<LiftoffRegister>(dst, lhs, rhs),
         );
         let ytmp = YMMRegister::from_code(tmp.fp().base.code() as i32);
         let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
-        MacroAssembler::F16x8Min(this as *mut MacroAssembler, ydst, lhs.fp(), rhs.fp(), kScratchSimd256Reg, ytmp);
+        MacroAssembler::f16x8_min(this as *mut MacroAssembler, ydst, lhs.fp(), rhs.fp(), SCRATCH_SIMD256_REG, ytmp);
         true
     }
 }
 
-pub const LiftoffAssembler_emit_f16x8_min_res_rc: RegClass = kFpReg;
+pub const EMIT_F16X8_MIN_RES_RC: RegClass = RegClass::FpReg;
 
 impl LiftoffAssembler {
     #[inline]
@@ -11185,22 +10406,22 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) -> bool {
-        if !UseAvx10_1() && !CpuFeatures::IsSupported(F16C) {
+        if !use_avx10_1() && !CpuFeatures::is_supported(CpuFeature::F16C) {
             return false;
         }
-        let tmp = Self::GetUnusedRegister_RegClass_LiftoffRegList(
+        let tmp = Self::get_unused_register_reg_class(
             this,
-            LiftoffAssembler_emit_f16x8_max_res_rc,
-            LiftoffRegList::new_LiftoffRegister_5c2b(dst, lhs, rhs),
+            EMIT_F16X8_MAX_RES_RC,
+            LiftoffRegList::with_regs_2::<LiftoffRegister>(dst, lhs, rhs),
         );
         let ytmp = YMMRegister::from_code(tmp.fp().base.code() as i32);
         let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
-        MacroAssembler::F16x8Max(this as *mut MacroAssembler, ydst, lhs.fp(), rhs.fp(), kScratchSimd256Reg, ytmp);
+        MacroAssembler::f16x8_max(this as *mut MacroAssembler, ydst, lhs.fp(), rhs.fp(), SCRATCH_SIMD256_REG, ytmp);
         true
     }
 }
 
-pub const LiftoffAssembler_emit_f16x8_max_res_rc: RegClass = kFpReg;
+pub const EMIT_F16X8_MAX_RES_RC: RegClass = RegClass::FpReg;
 
 impl LiftoffAssembler {
     #[inline]
@@ -11210,12 +10431,12 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) -> bool {
-        if UseAvx10_1() {
+        if use_avx10_1() {
             Assembler::vminph(this as *mut Assembler, dst.fp(), rhs.fp(), lhs.fp());
             return true;
         }
         // Due to the way minps works, pmin(a, b) = minps(b, a).
-        F16x8BinOpViaF32_vminps(this, dst, rhs, lhs)
+        f16x8_bin_op_via_f32_vminps(this, dst, rhs, lhs)
     }
 
     #[inline]
@@ -11225,111 +10446,111 @@ impl LiftoffAssembler {
         lhs: LiftoffRegister,
         rhs: LiftoffRegister,
     ) -> bool {
-        if UseAvx10_1() {
+        if use_avx10_1() {
             Assembler::vmaxph(this as *mut Assembler, dst.fp(), rhs.fp(), lhs.fp());
             return true;
         }
         // Due to the way maxps works, pmax(a, b) = maxps(b, a).
-        F16x8BinOpViaF32_vmaxps(this, dst, rhs, lhs)
+        f16x8_bin_op_via_f32_vmaxps(this, dst, rhs, lhs)
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_sconvert_f16x8(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        if !CpuFeatures::IsSupported(F16C) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) {
             return false;
         }
         let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
-        MacroAssembler::I16x8SConvertF16x8(
+        MacroAssembler::i16x8_s_convert_f16x8(
             this as *mut MacroAssembler,
             ydst,
             src.fp(),
-            kScratchSimd256Reg,
-            kScratchRegister,
+            SCRATCH_SIMD256_REG,
+            SCRATCH_REGISTER,
         );
         true
     }
 
     #[inline]
     pub unsafe fn emit_i16x8_uconvert_f16x8(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        if !CpuFeatures::IsSupported(F16C) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) {
             return false;
         }
         let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
-        MacroAssembler::I16x8TruncF16x8U(this as *mut MacroAssembler, ydst, src.fp(), kScratchSimd256Reg);
+        MacroAssembler::i16x8_trunc_f16x8_u(this as *mut MacroAssembler, ydst, src.fp(), SCRATCH_SIMD256_REG);
         true
     }
 
     #[inline]
     pub unsafe fn emit_f16x8_sconvert_i16x8(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        if !CpuFeatures::IsSupported(F16C) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) {
             return false;
         }
-        MacroAssembler::F16x8SConvertI16x8(this as *mut MacroAssembler, dst.fp(), src.fp(), kScratchSimd256Reg);
+        MacroAssembler::f16x8_s_convert_i16x8(this as *mut MacroAssembler, dst.fp(), src.fp(), SCRATCH_SIMD256_REG);
         true
     }
 
     #[inline]
     pub unsafe fn emit_f16x8_uconvert_i16x8(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        if !CpuFeatures::IsSupported(F16C) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) {
             return false;
         }
-        MacroAssembler::F16x8UConvertI16x8(this as *mut MacroAssembler, dst.fp(), src.fp(), kScratchSimd256Reg);
+        MacroAssembler::f16x8_u_convert_i16x8(this as *mut MacroAssembler, dst.fp(), src.fp(), SCRATCH_SIMD256_REG);
         true
     }
 
     #[inline]
     pub unsafe fn emit_f16x8_demote_f32x4_zero(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        if !CpuFeatures::IsSupported(F16C) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) {
             return false;
         }
-        Assembler::vcvtps2ph(this as *mut Assembler, dst.fp(), src.fp(), 0);
+        Assembler::vcvtps2ph_xmm_register(this as *mut Assembler, dst.fp(), src.fp(), 0);
         true
     }
 
     #[inline]
     pub unsafe fn emit_f16x8_demote_f64x2_zero(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        if !CpuFeatures::IsSupported(F16C) || !CpuFeatures::IsSupported(AVX) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) || !CpuFeatures::is_supported(CpuFeature::AVX) {
             return false;
         }
-        let tmp = Self::GetUnusedRegister_RegClass_LiftoffRegList(this, kGpReg, LiftoffRegList::new());
-        let ftmp = Self::GetUnusedRegister_RegClass_LiftoffRegList(
+        let tmp = Self::get_unused_register_reg_class(this, RegClass::GpReg, LiftoffRegList::new());
+        let ftmp = Self::get_unused_register_reg_class(
             this,
-            kFpReg,
-            LiftoffRegList::new_LiftoffRegister_LiftoffRegister(dst, src),
+            RegClass::FpReg,
+            LiftoffRegList::with_regs_3::<LiftoffRegister>(dst, src),
         );
-        let ftmp2 = Self::GetUnusedRegister_RegClass_LiftoffRegList(
+        let ftmp2 = Self::get_unused_register_reg_class(
             this,
-            kFpReg,
-            LiftoffRegList::new_LiftoffRegister_5c2b(dst, src, ftmp),
+            RegClass::FpReg,
+            LiftoffRegList::with_regs_2::<LiftoffRegister>(dst, src, ftmp),
         );
-        SharedMacroAssemblerBase::F64x2ExtractLane(this as *mut SharedMacroAssemblerBase, ftmp.fp(), src.fp(), 1);
-        MacroAssembler::Cvtpd2ph(this as *mut MacroAssembler, ftmp2.fp(), ftmp.fp(), tmp.gp());
+        SharedMacroAssemblerBase::f64x2_extract_lane(this as *mut SharedMacroAssemblerBase, ftmp.fp(), src.fp(), 1);
+        MacroAssembler::cvtpd2ph(this as *mut MacroAssembler, ftmp2.fp(), ftmp.fp(), tmp.gp());
         // Cvtpd2ph requires dst and src to not overlap.
-        if dst.op_eq(src) {
-            Self::Move_XMMRegister(this, ftmp.fp(), src.fp(), kF64);
-            MacroAssembler::Cvtpd2ph(this as *mut MacroAssembler, dst.fp(), ftmp.fp(), tmp.gp());
+        if dst.eq(src) {
+            Self::move_xmm_register(this, ftmp.fp(), src.fp(), ValueKind::F64);
+            MacroAssembler::cvtpd2ph(this as *mut MacroAssembler, dst.fp(), ftmp.fp(), tmp.gp());
         } else {
-            MacroAssembler::Cvtpd2ph(this as *mut MacroAssembler, dst.fp(), src.fp(), tmp.gp());
+            MacroAssembler::cvtpd2ph(this as *mut MacroAssembler, dst.fp(), src.fp(), tmp.gp());
         }
-        Assembler::vmovd_Register_XMMRegister(this as *mut Assembler, tmp.gp(), ftmp2.fp());
-        Assembler::vpinsrw_Register(this as *mut Assembler, dst.fp(), dst.fp(), tmp.gp(), 1);
+        Assembler::vmovd_register(this as *mut Assembler, tmp.gp(), ftmp2.fp());
+        Assembler::vpinsrw(this as *mut Assembler, dst.fp(), dst.fp(), tmp.gp(), 1);
         // Set ftmp to 0.
-        Assembler::pxor_XMMRegister(this as *mut Assembler, ftmp.fp(), ftmp.fp());
+        Assembler::pxor(this as *mut Assembler, ftmp.fp(), ftmp.fp());
         // Reset all unaffected lanes.
-        SharedMacroAssemblerBase::F64x2ReplaceLane(
+        SharedMacroAssemblerBase::f64x2_replace_lane(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             dst.fp(),
             ftmp.fp(),
             1,
         );
-        Assembler::vinsertps_XMMRegister(this as *mut Assembler, dst.fp(), dst.fp(), ftmp.fp(), (1 << 4) & 0x30);
+        Assembler::vinsertps(this as *mut Assembler, dst.fp(), dst.fp(), ftmp.fp(), (1 << 4) & 0x30);
         true
     }
 
     #[inline]
     pub unsafe fn emit_f32x4_promote_low_f16x8(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) -> bool {
-        if !CpuFeatures::IsSupported(F16C) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) {
             return false;
         }
         Assembler::vcvtph2ps(this as *mut Assembler, dst.fp(), src.fp());
@@ -11337,60 +10558,44 @@ impl LiftoffAssembler {
     }
 }
 
-pub unsafe fn F16x8FmaNative_vfmadd213ph(
+pub unsafe fn f16x8_fma_native_vfmadd213ph(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     src1: LiftoffRegister,
     src2: LiftoffRegister,
     src3: LiftoffRegister,
 ) {
-    if dst.op_eq(src1) {
-        Assembler::vfmadd213ph_XMMRegister(assm as *mut Assembler, dst.fp(), src2.fp(), src3.fp());
-    } else if dst.op_eq(src2) {
-        Assembler::vfmadd213ph_XMMRegister(assm as *mut Assembler, dst.fp(), src1.fp(), src3.fp());
+    if dst.eq(src1) {
+        Assembler::vfmadd213ph(assm as *mut Assembler, dst.fp(), src2.fp(), src3.fp());
+    } else if dst.eq(src2) {
+        Assembler::vfmadd213ph(assm as *mut Assembler, dst.fp(), src1.fp(), src3.fp());
     } else {
-        let result: XMMRegister = if dst.op_eq(src3) { kScratchDoubleReg } else { dst.fp() };
-        SharedMacroAssemblerBase::Movdqa_XMMRegister_XMMRegister(
-            assm as *mut SharedMacroAssemblerBase,
-            result,
-            src1.fp(),
-        );
-        Assembler::vfmadd213ph_XMMRegister(assm as *mut Assembler, result, src2.fp(), src3.fp());
-        if result.base.op_ne(dst.fp().base) {
-            SharedMacroAssemblerBase::Movdqa_XMMRegister_XMMRegister(
-                assm as *mut SharedMacroAssemblerBase,
-                dst.fp(),
-                result,
-            );
+        let result: XMMRegister = if dst.eq(src3) { SCRATCH_DOUBLE_REG } else { dst.fp() };
+        SharedMacroAssemblerBase::movdqa(assm as *mut SharedMacroAssemblerBase, result, src1.fp());
+        Assembler::vfmadd213ph(assm as *mut Assembler, result, src2.fp(), src3.fp());
+        if result.base.ne(dst.fp().base) {
+            SharedMacroAssemblerBase::movdqa(assm as *mut SharedMacroAssemblerBase, dst.fp(), result);
         }
     }
 }
 
-pub unsafe fn F16x8FmaNative_vfnmadd213ph(
+pub unsafe fn f16x8_fma_native_vfnmadd213ph(
     assm: *mut LiftoffAssembler,
     dst: LiftoffRegister,
     src1: LiftoffRegister,
     src2: LiftoffRegister,
     src3: LiftoffRegister,
 ) {
-    if dst.op_eq(src1) {
-        Assembler::vfnmadd213ph_XMMRegister(assm as *mut Assembler, dst.fp(), src2.fp(), src3.fp());
-    } else if dst.op_eq(src2) {
-        Assembler::vfnmadd213ph_XMMRegister(assm as *mut Assembler, dst.fp(), src1.fp(), src3.fp());
+    if dst.eq(src1) {
+        Assembler::vfnmadd213ph(assm as *mut Assembler, dst.fp(), src2.fp(), src3.fp());
+    } else if dst.eq(src2) {
+        Assembler::vfnmadd213ph(assm as *mut Assembler, dst.fp(), src1.fp(), src3.fp());
     } else {
-        let result: XMMRegister = if dst.op_eq(src3) { kScratchDoubleReg } else { dst.fp() };
-        SharedMacroAssemblerBase::Movdqa_XMMRegister_XMMRegister(
-            assm as *mut SharedMacroAssemblerBase,
-            result,
-            src1.fp(),
-        );
-        Assembler::vfnmadd213ph_XMMRegister(assm as *mut Assembler, result, src2.fp(), src3.fp());
-        if result.base.op_ne(dst.fp().base) {
-            SharedMacroAssemblerBase::Movdqa_XMMRegister_XMMRegister(
-                assm as *mut SharedMacroAssemblerBase,
-                dst.fp(),
-                result,
-            );
+        let result: XMMRegister = if dst.eq(src3) { SCRATCH_DOUBLE_REG } else { dst.fp() };
+        SharedMacroAssemblerBase::movdqa(assm as *mut SharedMacroAssemblerBase, result, src1.fp());
+        Assembler::vfnmadd213ph(assm as *mut Assembler, result, src2.fp(), src3.fp());
+        if result.base.ne(dst.fp().base) {
+            SharedMacroAssemblerBase::movdqa(assm as *mut SharedMacroAssemblerBase, dst.fp(), result);
         }
     }
 }
@@ -11404,17 +10609,17 @@ impl LiftoffAssembler {
         src2: LiftoffRegister,
         src3: LiftoffRegister,
     ) -> bool {
-        if UseAvx10_1() {
-            F16x8FmaNative_vfmadd213ph(this, dst, src1, src2, src3);
+        if use_avx10_1() {
+            f16x8_fma_native_vfmadd213ph(this, dst, src1, src2, src3);
             return true;
         }
-        if !CpuFeatures::IsSupported(F16C) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) {
             return false;
         }
         let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
-        let tmp = YMMRegister::from_code(kScratchDoubleReg.base.code() as i32);
-        let tmp2 = YMMRegister::from_code(kScratchDoubleReg2.base.code() as i32);
-        MacroAssembler::F16x8Qfma(this as *mut MacroAssembler, ydst, src1.fp(), src2.fp(), src3.fp(), tmp, tmp2);
+        let tmp = YMMRegister::from_code(SCRATCH_DOUBLE_REG.base.code() as i32);
+        let tmp2 = YMMRegister::from_code(SCRATCH_DOUBLE_REG2.base.code() as i32);
+        MacroAssembler::f16x8_qfma(this as *mut MacroAssembler, ydst, src1.fp(), src2.fp(), src3.fp(), tmp, tmp2);
         true
     }
 
@@ -11426,36 +10631,36 @@ impl LiftoffAssembler {
         src2: LiftoffRegister,
         src3: LiftoffRegister,
     ) -> bool {
-        if UseAvx10_1() {
-            F16x8FmaNative_vfnmadd213ph(this, dst, src1, src2, src3);
+        if use_avx10_1() {
+            f16x8_fma_native_vfnmadd213ph(this, dst, src1, src2, src3);
             return true;
         }
-        if !CpuFeatures::IsSupported(F16C) {
+        if !CpuFeatures::is_supported(CpuFeature::F16C) {
             return false;
         }
         let ydst = YMMRegister::from_code(dst.fp().base.code() as i32);
-        let tmp = YMMRegister::from_code(kScratchDoubleReg.base.code() as i32);
-        let tmp2 = YMMRegister::from_code(kScratchDoubleReg2.base.code() as i32);
-        MacroAssembler::F16x8Qfms(this as *mut MacroAssembler, ydst, src1.fp(), src2.fp(), src3.fp(), tmp, tmp2);
+        let tmp = YMMRegister::from_code(SCRATCH_DOUBLE_REG.base.code() as i32);
+        let tmp2 = YMMRegister::from_code(SCRATCH_DOUBLE_REG2.base.code() as i32);
+        MacroAssembler::f16x8_qfms(this as *mut MacroAssembler, ydst, src1.fp(), src2.fp(), src3.fp(), tmp, tmp2);
         true
     }
 
     #[inline]
-    pub unsafe fn supports_f16_mem_access(this: *mut Self) -> bool { CpuFeatures::IsSupported(F16C) }
+    pub unsafe fn supports_f16_mem_access(this: *mut Self) -> bool { CpuFeatures::is_supported(CpuFeature::F16C) }
 
     #[inline]
     pub unsafe fn set_trap_on_oob_mem64(this: *mut Self, index: Register, max_index: usize, trap_label: *mut Label) {
-        if is_uint31_usize(max_index) {
-            Assembler::cmpq_Register_Immediate(this as *mut Assembler, index, Immediate::new(max_index as i32));
+        if is_uint31(max_index) {
+            Assembler::cmpq::<Register, Immediate>(this as *mut Assembler, index, Immediate::new(max_index as i32));
         } else {
-            Assembler::movq_Register_Immediate64(
+            Assembler::movq::<Register, Immediate64>(
                 this as *mut Assembler,
-                kScratchRegister,
+                SCRATCH_REGISTER,
                 Immediate64::new(max_index as isize),
             );
-            Assembler::cmpq_Register_Register(this as *mut Assembler, index, kScratchRegister);
+            Assembler::cmpq::<Register, Register>(this as *mut Assembler, index, SCRATCH_REGISTER);
         }
-        Assembler::j_Label_ptr(this as *mut Assembler, above_equal, trap_label, Label::kFar);
+        Assembler::j(this as *mut Assembler, Condition::above_equal, trap_label, LabelDistance::Far);
     }
 
     /// Increment a code coverage counter. Counters are per-NativeModule, not
@@ -11463,116 +10668,121 @@ impl LiftoffAssembler {
     /// have races.
     #[inline]
     pub unsafe fn emit_inc_i32_at(this: *mut Self, address: usize) {
-        let counter_addr = kScratchRegister;
-        Assembler::movq_Register_Immediate64(this as *mut Assembler, counter_addr, Immediate64::new(address as isize));
-        Assembler::incl_Operand(this as *mut Assembler, {
-            rt::local!(v_1, Operand);
-            Operand::ctor_Register_i32(v_1, counter_addr, 0);
-            *v_1
+        let counter_addr = SCRATCH_REGISTER;
+        Assembler::movq::<Register, Immediate64>(
+            this as *mut Assembler,
+            counter_addr,
+            Immediate64::new(address as isize),
+        );
+        Assembler::incl::<Operand>(this as *mut Assembler, {
+            rt::local!(v = Operand::construct(counter_addr, 0));
+            *v
         });
     }
 
     #[inline]
-    pub unsafe fn StackCheck(this: *mut Self, ool_code: *mut Label) {
-        Assembler::cmpq_Register_Operand(
+    pub unsafe fn stack_check(this: *mut Self, ool_code: *mut Label) {
+        Assembler::cmpq::<Register, Operand>(
             this as *mut Assembler,
-            rsp,
-            MacroAssembler::StackLimitAsOperand(this as *mut MacroAssembler, stack_limit_kind::kInterruptStackLimit),
+            RSP,
+            MacroAssembler::stack_limit_as_operand(this as *mut MacroAssembler, StackLimitKind::InterruptStackLimit),
         );
-        Assembler::j_Label_ptr(this as *mut Assembler, below_equal, ool_code, Label::kFar);
+        Assembler::j(this as *mut Assembler, Condition::below_equal, ool_code, LabelDistance::Far);
     }
 
     #[inline]
-    pub unsafe fn PushRegisters(this: *mut Self, regs: LiftoffRegList) {
-        let mut gp_regs = regs.op_and(kGpCacheRegList);
+    pub unsafe fn push_registers(this: *mut Self, regs: LiftoffRegList) {
+        let mut gp_regs = regs.bitand(GP_CACHE_REG_LIST);
         while !gp_regs.is_empty() {
-            let reg = gp_regs.GetFirstRegSet();
-            Assembler::pushq_Register(this as *mut Assembler, reg.gp());
-            LiftoffRegList::clear_LiftoffRegister(&raw mut gp_regs, reg);
+            let reg = gp_regs.get_first_reg_set();
+            Assembler::pushq(this as *mut Assembler, reg.gp());
+            LiftoffRegList::clear(&raw mut gp_regs, reg);
         }
-        let mut fp_regs = regs.op_and(kFpCacheRegList);
-        let num_fp_regs = fp_regs.GetNumRegsSet();
+        let mut fp_regs = regs.bitand(FP_CACHE_REG_LIST);
+        let num_fp_regs = fp_regs.get_num_regs_set();
         if num_fp_regs != 0 {
-            MacroAssembler::AllocateStackSpace(
+            MacroAssembler::allocate_stack_space_i32(
                 this as *mut MacroAssembler,
-                (num_fp_regs as i32).wrapping_mul(kSimd128Size),
+                (num_fp_regs as i32).wrapping_mul(SIMD128_SIZE),
             );
             let mut offset: u32 = 0;
             while !fp_regs.is_empty() {
-                let reg = fp_regs.GetFirstRegSet();
-                SharedMacroAssemblerBase::Movdqu_Operand_XMMRegister(
+                let reg = fp_regs.get_first_reg_set();
+                SharedMacroAssemblerBase::movdqu::<Operand, XMMRegister>(
                     this as *mut SharedMacroAssemblerBase,
                     {
-                        rt::local!(v_1, Operand);
-                        Operand::ctor_Register_i32(v_1, rsp, offset as i32);
-                        *v_1
+                        rt::local!(v = Operand::construct(RSP, offset as i32));
+                        *v
                     },
                     reg.fp(),
                 );
-                LiftoffRegList::clear_LiftoffRegister(&raw mut fp_regs, reg);
-                offset = offset.wrapping_add(kSimd128Size as u32);
+                LiftoffRegList::clear(&raw mut fp_regs, reg);
+                offset = offset.wrapping_add(SIMD128_SIZE as u32);
             }
         }
     }
 
     #[inline]
-    pub unsafe fn PopRegisters(this: *mut Self, regs: LiftoffRegList) {
-        let mut fp_regs = regs.op_and(kFpCacheRegList);
+    pub unsafe fn pop_registers(this: *mut Self, regs: LiftoffRegList) {
+        let mut fp_regs = regs.bitand(FP_CACHE_REG_LIST);
         let mut fp_offset: u32 = 0;
         while !fp_regs.is_empty() {
-            let reg = fp_regs.GetFirstRegSet();
-            SharedMacroAssemblerBase::Movdqu_XMMRegister_Operand(this as *mut SharedMacroAssemblerBase, reg.fp(), {
-                rt::local!(v_1, Operand);
-                Operand::ctor_Register_i32(v_1, rsp, fp_offset as i32);
-                *v_1
-            });
-            LiftoffRegList::clear_LiftoffRegister(&raw mut fp_regs, reg);
-            fp_offset = fp_offset.wrapping_add(kSimd128Size as u32);
+            let reg = fp_regs.get_first_reg_set();
+            SharedMacroAssemblerBase::movdqu::<XMMRegister, Operand>(
+                this as *mut SharedMacroAssemblerBase,
+                reg.fp(),
+                {
+                    rt::local!(v = Operand::construct(RSP, fp_offset as i32));
+                    *v
+                },
+            );
+            LiftoffRegList::clear(&raw mut fp_regs, reg);
+            fp_offset = fp_offset.wrapping_add(SIMD128_SIZE as u32);
         }
         if fp_offset != 0 {
-            Assembler::addq_Register_Immediate(this as *mut Assembler, rsp, Immediate::new(fp_offset as i32));
+            Assembler::addq::<Register, Immediate>(this as *mut Assembler, RSP, Immediate::new(fp_offset as i32));
         }
-        let mut gp_regs = regs.op_and(kGpCacheRegList);
+        let mut gp_regs = regs.bitand(GP_CACHE_REG_LIST);
         let pad_gp = false;
         while !gp_regs.is_empty() {
-            let reg = gp_regs.GetLastRegSet();
-            Assembler::popq_Register(this as *mut Assembler, reg.gp());
-            LiftoffRegList::clear_LiftoffRegister(&raw mut gp_regs, reg);
+            let reg = gp_regs.get_last_reg_set();
+            Assembler::popq(this as *mut Assembler, reg.gp());
+            LiftoffRegList::clear(&raw mut gp_regs, reg);
         }
         if pad_gp {
-            Assembler::addq_Register_Immediate(this as *mut Assembler, rsp, Immediate::new(kSystemPointerSize));
+            Assembler::addq::<Register, Immediate>(this as *mut Assembler, RSP, Immediate::new(SYSTEM_POINTER_SIZE));
         }
     }
 
     #[inline]
-    pub unsafe fn RecordSpillsInSafepoint(
+    pub unsafe fn record_spills_in_safepoint(
         this: *mut Self,
-        safepoint: *mut SafepointTableBuilder_Safepoint,
+        safepoint: *mut SafepointTableBuilderSafepoint,
         all_spills: LiftoffRegList,
         ref_spills: LiftoffRegList,
         mut spill_offset: i32,
     ) {
-        let fp_spills = all_spills.op_and(kFpCacheRegList);
-        let mut spill_space_size = (fp_spills.GetNumRegsSet() as i32).wrapping_mul(kSimd128Size);
-        let mut gp_spills = all_spills.op_and(kGpCacheRegList);
+        let fp_spills = all_spills.bitand(FP_CACHE_REG_LIST);
+        let mut spill_space_size = (fp_spills.get_num_regs_set() as i32).wrapping_mul(SIMD128_SIZE);
+        let mut gp_spills = all_spills.bitand(GP_CACHE_REG_LIST);
         while !gp_spills.is_empty() {
-            let reg = gp_spills.GetFirstRegSet();
-            if ref_spills.has_LiftoffRegister(reg) {
-                SafepointTableBuilder_Safepoint::DefineTaggedStackSlot(safepoint, spill_offset);
+            let reg = gp_spills.get_first_reg_set();
+            if ref_spills.has(reg) {
+                SafepointTableBuilderSafepoint::define_tagged_stack_slot(safepoint, spill_offset);
             }
-            LiftoffRegList::clear_LiftoffRegister(&raw mut gp_spills, reg);
+            LiftoffRegList::clear(&raw mut gp_spills, reg);
             spill_offset = spill_offset.wrapping_add(1);
-            spill_space_size = spill_space_size.wrapping_add(kSystemPointerSize);
+            spill_space_size = spill_space_size.wrapping_add(SYSTEM_POINTER_SIZE);
         }
         // Record the number of additional spill slots.
-        Self::RecordOolSpillSpaceSize(this, spill_space_size);
+        Self::record_ool_spill_space_size(this, spill_space_size);
     }
 
     #[inline]
-    pub unsafe fn DropStackSlotsAndRet(this: *mut Self, mut num_stack_slots: u32) {
+    pub unsafe fn drop_stack_slots_and_ret(this: *mut Self, mut num_stack_slots: u32) {
         // Like arm64's DropSlots, also drop the caller's padding slot (if any).
-        num_stack_slots = AddArgumentPaddingSlots(num_stack_slots as i32) as u32;
-        Assembler::ret_(this as *mut Assembler, (num_stack_slots as i32).wrapping_mul(kSystemPointerSize));
+        num_stack_slots = add_argument_padding_slots(num_stack_slots as i32) as u32;
+        Assembler::ret(this as *mut Assembler, (num_stack_slots as i32).wrapping_mul(SYSTEM_POINTER_SIZE));
     }
 
     /// Execute a C call. Arguments are pushed to the stack and a pointer to this
@@ -11581,7 +10791,7 @@ impl LiftoffAssembler {
     /// outputs (specified in {sig->returns()}) are read from the buffer and stored
     /// in the remaining {rets} registers.
     #[inline]
-    pub unsafe fn CallCWithStackBuffer(
+    pub unsafe fn call_c_with_stack_buffer(
         this: *mut Self,
         args: initializer_list<LiftoffVarState>,
         rets: *const LiftoffRegister,
@@ -11590,123 +10800,118 @@ impl LiftoffAssembler {
         stack_bytes: i32,
         ext_ref: ExternalReference,
     ) {
-        MacroAssembler::AllocateStackSpace(this as *mut MacroAssembler, stack_bytes);
+        MacroAssembler::allocate_stack_space_i32(this as *mut MacroAssembler, stack_bytes);
         let mut arg_offset: i32 = 0;
         for arg in rt::each(args.begin(), args.end()) {
-            rt::local!(dst, Operand);
-            Operand::ctor_Register_i32(dst, rsp, arg_offset);
-            StoreToMemory(this, *dst, *arg);
+            rt::local!(dst = Operand::construct(RSP, arg_offset));
+            store_to_memory(this, *dst, *arg);
             arg_offset = arg_offset.wrapping_add(value_kind_size((*arg).kind()));
         }
         // Pass a pointer to the buffer with the arguments to the C function.
-        Assembler::movq_Register_Register(this as *mut Assembler, (*kCArgRegs.p())[0], rsp);
-        let kNumCCallArgs: i32 = 1;
+        Assembler::movq::<Register, Register>(this as *mut Assembler, (*C_ARG_REGS.p())[0], RSP);
+        let num_c_call_args: i32 = 1;
         // Now call the C function.
-        MacroAssembler::PrepareCallCFunction(this as *mut MacroAssembler, kNumCCallArgs);
-        MacroAssembler::CallCFunction(
+        MacroAssembler::prepare_call_c_function(this as *mut MacroAssembler, num_c_call_args);
+        MacroAssembler::call_c_function(
             this as *mut MacroAssembler,
             ext_ref,
-            kNumCCallArgs,
-            set_isolate_data_slots::kYes,
+            num_c_call_args,
+            SetIsolateDataSlots::Yes,
             std::ptr::null_mut::<Label>(),
         );
         // Move return value to the right register.
         let mut next_result_reg = rets;
-        if return_kind != kVoid {
-            let kReturnReg = rax;
-            if kReturnReg.base.op_ne((*next_result_reg).gp().base) {
-                Self::Move(this, *next_result_reg, LiftoffRegister::new_Register(kReturnReg), return_kind);
+        if !matches!(return_kind, ValueKind::Void) {
+            let return_reg = RAX;
+            if return_reg.base.ne((*next_result_reg).gp().base) {
+                Self::move_liftoff_register(this, *next_result_reg, LiftoffRegister::new(return_reg), return_kind);
             }
             next_result_reg = next_result_reg.add(1);
         }
         // Load potential output value from the buffer on the stack.
-        if out_argument_kind != kVoid {
-            LoadFromStack(
+        if !matches!(out_argument_kind, ValueKind::Void) {
+            load_from_stack(
                 this,
                 *next_result_reg,
                 {
-                    rt::local!(v_1, Operand);
-                    Operand::ctor_Register_i32(v_1, rsp, 0);
-                    *v_1
+                    rt::local!(v = Operand::construct(RSP, 0));
+                    *v
                 },
                 out_argument_kind,
             );
         }
-        Assembler::addq_Register_Immediate(this as *mut Assembler, rsp, Immediate::new(stack_bytes));
+        Assembler::addq::<Register, Immediate>(this as *mut Assembler, RSP, Immediate::new(stack_bytes));
     }
 
     /// Execute a C call with arguments passed according to the C calling
     /// conventions.
     #[inline]
-    pub unsafe fn CallC(this: *mut Self, args: initializer_list<LiftoffVarState>, ext_ref: ExternalReference) {
+    pub unsafe fn call_c(this: *mut Self, args: initializer_list<LiftoffVarState>, ext_ref: ExternalReference) {
         // First, prepare the stack for the C call.
         let num_args = args.size() as i32;
-        MacroAssembler::PrepareCallCFunction(this as *mut MacroAssembler, num_args);
+        MacroAssembler::prepare_call_c_function(this as *mut MacroAssembler, num_args);
         // Then execute the parallel register move and also move values to parameter
         // stack slots.
         let mut reg_args: i32 = 0;
         let mut stack_args: i32 = 0;
-        rt::local!(parallel_move, ParallelMove);
-        ParallelMove::ctor(parallel_move, this);
-        let _parallel_move = rt::guard(parallel_move);
+        rt::object!(parallel_move = ParallelMove::construct(this));
         for arg in rt::each(args.begin(), args.end()) {
-            if reg_args < rt::len(kCArgRegs.p()) as i32 {
-                ParallelMove::LoadIntoRegister(
+            if reg_args < rt::len(C_ARG_REGS.p()) as i32 {
+                ParallelMove::load_into_register(
                     parallel_move,
-                    LiftoffRegister::new_Register(*(kCArgRegs.p() as *const Register).offset(reg_args as isize)),
+                    LiftoffRegister::new(*(C_ARG_REGS.p() as *const Register).offset(reg_args as isize)),
                     *arg,
                 );
                 reg_args += 1;
             } else {
-                rt::local!(dst, Operand);
-                Operand::ctor_Register_i32(dst, rsp, stack_args.wrapping_mul(kSystemPointerSize));
-                StoreToMemory(this, *dst, *arg);
+                rt::local!(dst = Operand::construct(RSP, stack_args.wrapping_mul(SYSTEM_POINTER_SIZE)));
+                store_to_memory(this, *dst, *arg);
                 stack_args = stack_args.wrapping_add(1);
             }
         }
-        ParallelMove::Execute(parallel_move);
+        ParallelMove::execute(parallel_move);
         // Now call the C function.
-        MacroAssembler::CallCFunction(
+        MacroAssembler::call_c_function(
             this as *mut MacroAssembler,
             ext_ref,
             num_args,
-            set_isolate_data_slots::kYes,
+            SetIsolateDataSlots::Yes,
             std::ptr::null_mut::<Label>(),
         );
     }
 
     #[inline]
-    pub unsafe fn CallNativeWasmCode(this: *mut Self, addr: usize) {
-        Assembler::near_call(this as *mut Assembler, addr as isize, RelocInfo::WASM_CALL);
+    pub unsafe fn call_native_wasm_code(this: *mut Self, addr: usize) {
+        Assembler::near_call(this as *mut Assembler, addr as isize, RelocInfoMode::WASM_CALL);
     }
 
     #[inline]
-    pub unsafe fn TailCallNativeWasmCode(this: *mut Self, addr: usize) {
-        Assembler::near_jmp(this as *mut Assembler, addr as isize, RelocInfo::WASM_CALL);
+    pub unsafe fn tail_call_native_wasm_code(this: *mut Self, addr: usize) {
+        Assembler::near_jmp(this as *mut Assembler, addr as isize, RelocInfoMode::WASM_CALL);
     }
 
     #[inline]
-    pub unsafe fn CallIndirect(this: *mut Self, call_descriptor: *mut CallDescriptor, target: Register) {
-        MacroAssembler::CallWasmCodePointer(
+    pub unsafe fn call_indirect(this: *mut Self, call_descriptor: *mut CallDescriptor, target: Register) {
+        MacroAssembler::call_wasm_code_pointer(
             this as *mut MacroAssembler,
             target,
             CallDescriptor::signature_hash(call_descriptor),
-            call_jump_mode::kCall,
+            CallJumpMode::Call,
         );
     }
 
     #[inline]
-    pub unsafe fn TailCallIndirect(this: *mut Self, call_descriptor: *mut CallDescriptor, target: Register) {
-        MacroAssembler::CallWasmCodePointer(
+    pub unsafe fn tail_call_indirect(this: *mut Self, call_descriptor: *mut CallDescriptor, target: Register) {
+        MacroAssembler::call_wasm_code_pointer(
             this as *mut MacroAssembler,
             target,
             CallDescriptor::signature_hash(call_descriptor),
-            call_jump_mode::kTailCall,
+            CallJumpMode::TailCall,
         );
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin(this: *mut Self, builtin: Builtin) {
+    pub unsafe fn call_builtin(this: *mut Self, builtin: Builtin) {
         if builtin != builtin::WasmLiftoffFrameSetup {
             // {kWasmLiftoffFrameSetup} is called at function entry before {rbp} is
             // pushed, while {rsp} still points to the caller's return address
@@ -11714,49 +10919,49 @@ impl LiftoffAssembler {
         }
         // A direct call to a builtin. Just encode the builtin index. This will be
         // patched at relocation.
-        Assembler::near_call(this as *mut Assembler, builtin as isize, RelocInfo::WASM_STUB_CALL);
+        Assembler::near_call(this as *mut Assembler, builtin as isize, RelocInfoMode::WASM_STUB_CALL);
     }
 
     /// Reserve space in the current frame, store address to space in {addr}.
     #[inline]
-    pub unsafe fn AllocateStackSlot(this: *mut Self, addr: Register, size: u32) {
-        MacroAssembler::AllocateStackSpace(this as *mut MacroAssembler, size as i32);
-        Assembler::movq_Register_Register(this as *mut Assembler, addr, rsp);
+    pub unsafe fn allocate_stack_slot(this: *mut Self, addr: Register, size: u32) {
+        MacroAssembler::allocate_stack_space_i32(this as *mut MacroAssembler, size as i32);
+        Assembler::movq::<Register, Register>(this as *mut Assembler, addr, RSP);
     }
 
     #[inline]
-    pub unsafe fn DeallocateStackSlot(this: *mut Self, size: u32) {
-        Assembler::addq_Register_Immediate(this as *mut Assembler, rsp, Immediate::new(size as i32));
+    pub unsafe fn deallocate_stack_slot(this: *mut Self, size: u32) {
+        Assembler::addq::<Register, Immediate>(this as *mut Assembler, RSP, Immediate::new(size as i32));
     }
 
     /// Instrumentation for shadow-stack-compatible OSR on x64.
     #[inline]
-    pub unsafe fn MaybeOSR(this: *mut Self) {
-        Assembler::cmpq_Operand_Immediate(this as *mut Assembler, *kOSRTargetSlot.p(), Immediate::new(0));
-        Assembler::j(
+    pub unsafe fn maybe_osr(this: *mut Self) {
+        Assembler::cmpq::<Operand, Immediate>(this as *mut Assembler, *OSR_TARGET_SLOT.p(), Immediate::new(0));
+        Assembler::j_usize(
             this as *mut Assembler,
-            not_equal,
+            Condition::not_equal,
             builtin::WasmOnStackReplace as usize,
-            RelocInfo::WASM_STUB_CALL,
+            RelocInfoMode::WASM_STUB_CALL,
         );
     }
 
     #[inline]
-    pub unsafe fn AssertOSREmpty(this: *mut Self) {
-        if FlagValues::debug_code.to_bool() {
-            Assembler::cmpq_Operand_Immediate(this as *mut Assembler, *kOSRTargetSlot.p(), Immediate::new(0));
-            MacroAssembler::Check(this as *mut MacroAssembler, equal, abort_reason::kOSREmptyCheckFailed);
+    pub unsafe fn assert_osr_empty(this: *mut Self) {
+        if FlagValues::DEBUG_CODE.to_bool() {
+            Assembler::cmpq::<Operand, Immediate>(this as *mut Assembler, *OSR_TARGET_SLOT.p(), Immediate::new(0));
+            MacroAssembler::check(this as *mut MacroAssembler, Condition::equal, AbortReason::OSREmptyCheckFailed);
         }
     }
 }
 
 impl LiftoffStackSlots {
     #[inline]
-    pub unsafe fn Construct(this: *mut Self, param_slots: i32) {
-        Self::SortInPushOrder(this);
+    pub unsafe fn construct_i32(this: *mut Self, param_slots: i32) {
+        Self::sort_in_push_order(this);
         // With V8_X64_16BYTE_STACK_ALIGNMENT, the outgoing argument area must be an
         // even number of slots so that rsp is still 16-byte aligned at the call.
-        // Like arm64 (which claims RoundUp(param_slots, 2)), the padding slot sits
+        // Like arm64 (which claims round_up(param_slots, 2)), the padding slot sits
         // at the HIGHEST address, above the last stack parameter, so the parameters'
         // offsets from rsp are unchanged:
         //
@@ -11767,67 +10972,73 @@ impl LiftoffStackSlots {
         //
         // Wasm call descriptors already have an even slot count. For builtins with
         // an odd count, the callee drops the padding slot on return (see
-        // CodeGenerator::AssembleReturn), like on arm64.
-        let mut last_stack_slot = AddArgumentPaddingSlots(param_slots);
+        // CodeGenerator::assemble_return), like on arm64.
+        let mut last_stack_slot = add_argument_padding_slots(param_slots);
         for slot in rt::each(
-            <base_SmallVector_fb147<LiftoffStackSlots_Slot, 8>>::begin(&raw mut (*this).slots_),
-            <base_SmallVector_fb147<LiftoffStackSlots_Slot, 8>>::end(&raw mut (*this).slots_),
+            <SmallVector<LiftoffStackSlotsSlot, 8>>::begin(&raw mut (*this).slots),
+            <SmallVector<LiftoffStackSlotsSlot, 8>>::end(&raw mut (*this).slots),
         ) {
-            let stack_slot = (*slot).dst_slot_;
-            let stack_decrement = last_stack_slot.wrapping_sub(stack_slot).wrapping_mul(kSystemPointerSize);
+            let stack_slot = (*slot).dst_slot;
+            let stack_decrement = last_stack_slot.wrapping_sub(stack_slot).wrapping_mul(SYSTEM_POINTER_SIZE);
             last_stack_slot = stack_slot;
-            let src = &raw const (*slot).src_;
+            let src = &raw const (*slot).src;
             match (*src).loc() {
-                LiftoffVarState::kStack => {
-                    if (*src).kind() == kI32 {
-                        MacroAssembler::AllocateStackSpace(
-                            (*this).asm_ as *mut MacroAssembler,
-                            stack_decrement.wrapping_sub(kSystemPointerSize),
+                LiftoffVarStateLocation::Stack => {
+                    if matches!((*src).kind(), ValueKind::I32) {
+                        MacroAssembler::allocate_stack_space_i32(
+                            (*this).asm as *mut MacroAssembler,
+                            stack_decrement.wrapping_sub(SYSTEM_POINTER_SIZE),
                         );
                         // Load i32 values to a register first to ensure they are zero
                         // extended.
-                        Assembler::movl_Register_Operand(
-                            (*this).asm_ as *mut Assembler,
-                            kScratchRegister,
-                            GetStackSlot((*slot).src_offset_ as i32),
+                        Assembler::movl::<Register, Operand>(
+                            (*this).asm as *mut Assembler,
+                            SCRATCH_REGISTER,
+                            get_stack_slot((*slot).src_offset as i32),
                         );
-                        Assembler::pushq_Register((*this).asm_ as *mut Assembler, kScratchRegister);
-                    } else if (*src).kind() == kS128 {
-                        MacroAssembler::AllocateStackSpace(
-                            (*this).asm_ as *mut MacroAssembler,
-                            stack_decrement.wrapping_sub(kSimd128Size),
+                        Assembler::pushq((*this).asm as *mut Assembler, SCRATCH_REGISTER);
+                    } else if matches!((*src).kind(), ValueKind::S128) {
+                        MacroAssembler::allocate_stack_space_i32(
+                            (*this).asm as *mut MacroAssembler,
+                            stack_decrement.wrapping_sub(SIMD128_SIZE),
                         );
                         // Since offsets are subtracted from sp, we need a smaller offset to
                         // push the top of a s128 value.
-                        Assembler::pushq(
-                            (*this).asm_ as *mut Assembler,
-                            GetStackSlot((*slot).src_offset_.wrapping_sub(8) as i32),
+                        Assembler::pushq_operand(
+                            (*this).asm as *mut Assembler,
+                            get_stack_slot((*slot).src_offset.wrapping_sub(8) as i32),
                         );
-                        Assembler::pushq((*this).asm_ as *mut Assembler, GetStackSlot((*slot).src_offset_ as i32));
+                        Assembler::pushq_operand(
+                            (*this).asm as *mut Assembler,
+                            get_stack_slot((*slot).src_offset as i32),
+                        );
                     } else {
-                        MacroAssembler::AllocateStackSpace(
-                            (*this).asm_ as *mut MacroAssembler,
-                            stack_decrement.wrapping_sub(kSystemPointerSize),
+                        MacroAssembler::allocate_stack_space_i32(
+                            (*this).asm as *mut MacroAssembler,
+                            stack_decrement.wrapping_sub(SYSTEM_POINTER_SIZE),
                         );
                         // For all other types, just push the whole (8-byte) stack slot.
                         // This is also ok for f32 values (even though we copy 4 uninitialized
                         // bytes), because f32 and f64 values are clearly distinguished in
                         // Turbofan, so the uninitialized bytes are never accessed.
-                        Assembler::pushq((*this).asm_ as *mut Assembler, GetStackSlot((*slot).src_offset_ as i32));
+                        Assembler::pushq_operand(
+                            (*this).asm as *mut Assembler,
+                            get_stack_slot((*slot).src_offset as i32),
+                        );
                     }
                 }
-                LiftoffVarState::kRegister => {
-                    let pushed: i32 = if (*src).kind() == kS128 { kSimd128Size } else { kSystemPointerSize };
-                    push((*this).asm_, (*src).reg(), (*src).kind(), stack_decrement.wrapping_sub(pushed));
+                LiftoffVarStateLocation::Register => {
+                    let pushed: i32 =
+                        if matches!((*src).kind(), ValueKind::S128) { SIMD128_SIZE } else { SYSTEM_POINTER_SIZE };
+                    push((*this).asm, (*src).reg(), (*src).kind(), stack_decrement.wrapping_sub(pushed));
                 }
-                LiftoffVarState::kIntConst => {
-                    MacroAssembler::AllocateStackSpace(
-                        (*this).asm_ as *mut MacroAssembler,
-                        stack_decrement.wrapping_sub(kSystemPointerSize),
+                LiftoffVarStateLocation::IntConst => {
+                    MacroAssembler::allocate_stack_space_i32(
+                        (*this).asm as *mut MacroAssembler,
+                        stack_decrement.wrapping_sub(SYSTEM_POINTER_SIZE),
                     );
-                    Assembler::pushq_Immediate((*this).asm_ as *mut Assembler, Immediate::new((*src).i32_const()));
+                    Assembler::pushq_immediate((*this).asm as *mut Assembler, Immediate::new((*src).i32_const()));
                 }
-                _ => {}
             }
         }
     }

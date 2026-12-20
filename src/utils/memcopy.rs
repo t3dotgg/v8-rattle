@@ -4,34 +4,36 @@
 //
 // From src/utils/memcopy.h
 
+use crate::src::base::memcopy;
+
 #[inline]
-pub unsafe fn MemMove(dest: *mut rt::c_void, src: *const rt::c_void, size: usize) {
-    crate::src::base::memcopy::MemMove(dest, src, size);
+pub unsafe fn mem_move(dest: *mut rt::c_void, src: *const rt::c_void, size: usize) {
+    memcopy::mem_move(dest, src, size);
 }
 
 #[inline]
-pub unsafe fn MemCopy(dest: *mut rt::c_void, src: *const rt::c_void, size: usize) {
-    crate::src::base::memcopy::MemCopy(dest, src, size);
+pub unsafe fn mem_copy(dest: *mut rt::c_void, src: *const rt::c_void, size: usize) {
+    memcopy::mem_copy(dest, src, size);
 }
 
 /// Copies words from |src| to |dst|. The data spans must not overlap.
 /// |src| and |dst| must be TWord-size aligned.
 #[inline]
-pub unsafe fn CopyImpl<T: Copy>(dst_ptr: *mut T, src_ptr: *const T, count: usize) {
-    let kTWordSize: usize = size_of::<T>();
+pub unsafe fn copy_impl<T: Copy>(dst_ptr: *mut T, src_ptr: *const T, count: usize) {
+    let t_word_size: usize = size_of::<T>();
     // Preserve the domain of `count`. This ensures that e.g. `uint32_t` counts
     // stay within `uint32_t` byte range for security reasons.
-    let byte_size = count * kTWordSize;
-    MemCopy(dst_ptr as *mut rt::c_void, src_ptr as *const rt::c_void, byte_size);
+    let byte_size = count * t_word_size;
+    mem_copy(dst_ptr as *mut rt::c_void, src_ptr as *const rt::c_void, byte_size);
 }
 
 #[inline]
-pub unsafe fn CopyImpl_u32_u32(dst_ptr: *mut u32, src_ptr: *const u32, count: u32) {
-    let kTWordSize = size_of::<u32>() as u32;
+pub unsafe fn copy_impl_u32(dst_ptr: *mut u32, src_ptr: *const u32, count: u32) {
+    let t_word_size = size_of::<u32>() as u32;
     // Preserve the domain of `count`. This ensures that e.g. `uint32_t` counts
     // stay within `uint32_t` byte range for security reasons.
-    let byte_size = count.wrapping_mul(kTWordSize);
-    MemCopy(dst_ptr as *mut rt::c_void, src_ptr as *const rt::c_void, byte_size as usize);
+    let byte_size = count.wrapping_mul(t_word_size);
+    mem_copy(dst_ptr as *mut rt::c_void, src_ptr as *const rt::c_void, byte_size as usize);
 }
 
 /// Copies tagged words from |src| to |dst|. The data spans must not overlap.
@@ -41,18 +43,22 @@ pub unsafe fn CopyImpl_u32_u32(dst_ptr: *mut u32, src_ptr: *const u32, count: u3
 /// `uint32_t` as tagged copies are only used for on-heap objects which never
 /// exceed the 32-bit range.
 #[inline]
-pub unsafe fn CopyTagged(dst: usize, src: usize, count: u32) {
-    CopyImpl_u32_u32(dst as *mut u32, src as *const u32, count);
+pub unsafe fn copy_tagged(dst: usize, src: usize, count: u32) {
+    copy_impl_u32(dst as *mut u32, src as *const u32, count);
 }
 
 /// Copies `count` bytes from `src` to `dst`.  The data spans must not overlap.
 #[inline]
-pub unsafe fn CopyBytes<T: Copy>(dst: *mut T, src: *const T, count: usize) { CopyImpl::<T>(dst, src, count); }
+pub unsafe fn copy_bytes<T: Copy>(dst: *mut T, src: *const T, count: usize) { copy_impl::<T>(dst, src, count); }
+
+pub trait CopyChars_2: Sized {
+    unsafe fn copy_chars(dst: Self, src: *const i8, count: usize);
+}
 
 // Copy from 8bit/16bit chars to 8bit/16bit chars. Values are zero-extended if
 // needed. Ranges are not allowed to overlap.
 #[inline]
-pub unsafe fn CopyChars_i8_u8(dst: *mut u8, src: *const i8, count: usize) {
+pub unsafe fn copy_chars_i8_u8(dst: *mut u8, src: *const i8, count: usize) {
     match (size_of::<i8>(), size_of::<u8>()) {
         (1, 1) | (2, 2) => {
             rt::mem::memcpy(dst.cast(), src.cast(), count.wrapping_mul(size_of::<u8>()));
@@ -70,7 +76,7 @@ pub unsafe fn CopyChars_i8_u8(dst: *mut u8, src: *const i8, count: usize) {
 }
 
 #[inline]
-pub unsafe fn CopyChars_i8_u16(dst: *mut u16, src: *const i8, count: usize) {
+pub unsafe fn copy_chars_i8_u16(dst: *mut u16, src: *const i8, count: usize) {
     match (size_of::<i8>(), size_of::<u16>()) {
         (1, 1) | (2, 2) => {
             rt::mem::memcpy(dst.cast(), src.cast(), count.wrapping_mul(size_of::<u16>()));
@@ -88,7 +94,7 @@ pub unsafe fn CopyChars_i8_u16(dst: *mut u16, src: *const i8, count: usize) {
 }
 
 #[inline]
-pub unsafe fn internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_aef68(dst: *mut u16, src: *const u8, count: usize) {
+pub unsafe fn copy_chars_u8_u16(dst: *mut u16, src: *const u8, count: usize) {
     match (size_of::<u8>(), size_of::<u16>()) {
         (1, 1) | (2, 2) => {
             rt::mem::memcpy(dst.cast(), src.cast(), count.wrapping_mul(size_of::<u16>()));
@@ -105,8 +111,12 @@ pub unsafe fn internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_aef68(dst: *mut 
     }
 }
 
+pub trait CopyChars<SrcType>: Sized {
+    unsafe fn copy_chars(dst: Self, src: *const SrcType, count: usize);
+}
+
 #[inline]
-pub unsafe fn CopyChars_u8_u8(dst: *mut u8, src: *const u8, count: usize) {
+pub unsafe fn copy_chars_u8_u8(dst: *mut u8, src: *const u8, count: usize) {
     match (size_of::<u8>(), size_of::<u8>()) {
         (1, 1) | (2, 2) => {
             rt::mem::memcpy(dst.cast(), src.cast(), count.wrapping_mul(size_of::<u8>()));
@@ -124,7 +134,7 @@ pub unsafe fn CopyChars_u8_u8(dst: *mut u8, src: *const u8, count: usize) {
 }
 
 #[inline]
-pub unsafe fn internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9(dst: *mut u16, src: *const u8, count: usize) {
+pub unsafe fn copy_chars_u8_u16_2(dst: *mut u16, src: *const u8, count: usize) {
     match (size_of::<u8>(), size_of::<u16>()) {
         (1, 1) | (2, 2) => {
             rt::mem::memcpy(dst.cast(), src.cast(), count.wrapping_mul(size_of::<u16>()));
@@ -142,7 +152,7 @@ pub unsafe fn internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9(dst: *mut 
 }
 
 #[inline]
-pub unsafe fn CopyChars_u32_u16(dst: *mut u16, src: *const u32, count: usize) {
+pub unsafe fn copy_chars_u32(dst: *mut u16, src: *const u32, count: usize) {
     match (size_of::<u32>(), size_of::<u16>()) {
         (1, 1) | (2, 2) => {
             rt::mem::memcpy(dst.cast(), src.cast(), count.wrapping_mul(size_of::<u16>()));
@@ -160,7 +170,7 @@ pub unsafe fn CopyChars_u32_u16(dst: *mut u16, src: *const u32, count: usize) {
 }
 
 #[inline]
-pub unsafe fn CopyChars_u16_u8(dst: *mut u8, src: *const u16, count: usize) {
+pub unsafe fn copy_chars_u16_u8(dst: *mut u8, src: *const u16, count: usize) {
     match (size_of::<u16>(), size_of::<u8>()) {
         (1, 1) | (2, 2) => {
             rt::mem::memcpy(dst.cast(), src.cast(), count.wrapping_mul(size_of::<u8>()));
@@ -178,7 +188,7 @@ pub unsafe fn CopyChars_u16_u8(dst: *mut u8, src: *const u16, count: usize) {
 }
 
 #[inline]
-pub unsafe fn CopyChars_u16_u16(dst: *mut u16, src: *const u16, count: usize) {
+pub unsafe fn copy_chars_u16_u16(dst: *mut u16, src: *const u16, count: usize) {
     match (size_of::<u16>(), size_of::<u16>()) {
         (1, 1) | (2, 2) => {
             rt::mem::memcpy(dst.cast(), src.cast(), count.wrapping_mul(size_of::<u16>()));
@@ -195,10 +205,40 @@ pub unsafe fn CopyChars_u16_u16(dst: *mut u16, src: *const u16, count: usize) {
     }
 }
 
+impl CopyChars_2 for *mut u8 {
+    #[inline(always)]
+    unsafe fn copy_chars(dst: Self, src: *const i8, count: usize) { copy_chars_i8_u8(dst, src, count) }
+}
+
+impl CopyChars_2 for *mut u16 {
+    #[inline(always)]
+    unsafe fn copy_chars(dst: Self, src: *const i8, count: usize) { copy_chars_i8_u16(dst, src, count) }
+}
+
+impl CopyChars<u8> for *mut u8 {
+    #[inline(always)]
+    unsafe fn copy_chars(dst: Self, src: *const u8, count: usize) { copy_chars_u8_u8(dst, src, count) }
+}
+
+impl CopyChars<u8> for *mut u16 {
+    #[inline(always)]
+    unsafe fn copy_chars(dst: Self, src: *const u8, count: usize) { copy_chars_u8_u16_2(dst, src, count) }
+}
+
+impl CopyChars<u16> for *mut u8 {
+    #[inline(always)]
+    unsafe fn copy_chars(dst: Self, src: *const u16, count: usize) { copy_chars_u16_u8(dst, src, count) }
+}
+
+impl CopyChars<u16> for *mut u16 {
+    #[inline(always)]
+    unsafe fn copy_chars(dst: Self, src: *const u16, count: usize) { copy_chars_u16_u16(dst, src, count) }
+}
+
 /// Fills `destination` with `count` `value`s.
 #[inline]
-pub unsafe fn Relaxed_Memset_u32(destination: *mut u32, value: u32, count: usize) {
-    crate::src::base::memcopy::Relaxed_Memset_u32(destination, value, count);
+pub unsafe fn relaxed_memset(destination: *mut u32, value: u32, count: usize) {
+    memcopy::relaxed_memset(destination, value, count);
 }
 
 /// The bytes of a vector. Loops that write a text from its start copy each short piece of it as one of these: what they write behind the piece comes later anyway, so nothing depends on the length.

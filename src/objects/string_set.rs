@@ -5,40 +5,14 @@
 //
 // From src/objects/string-set-inl.h, src/objects/string-set.h
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
+use crate::src::objects::casting::cast;
+use crate::src::objects::compilation_cache_table::{Hash, HashForObject, IsMatch};
 use crate::src::objects::hash_table::HashTable;
 use crate::src::objects::name::Name;
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::objects::Object;
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::roots::roots::ReadOnlyRoots;
-
-impl StringSetShape {
-    // Include the non-inl header before the rest of the headers.
-
-    // Has to be the last include (doesn't have include guards):
-
-    #[inline]
-    pub unsafe fn IsMatch(key: internal_Tagged_c3d49<String_>, value: Tagged_Object) -> bool {
-        String_::Equals(
-            key.op_arrow(),
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(value, SourceLocation::CurrentIfDebug()),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Hash(roots: ReadOnlyRoots, key: internal_Tagged_c3d49<String_>) -> u32 {
-        Name::EnsureHash(key.op_arrow() as *mut Name)
-    }
-
-    #[inline]
-    pub unsafe fn HashForObject(roots: ReadOnlyRoots, object: Tagged_Object) -> u32 {
-        Name::EnsureHash(
-            internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(object, SourceLocation::CurrentIfDebug())
-                .op_arrow() as *mut Name,
-        )
-    }
-}
 
 // Has to be the last include (doesn't have include guards):
 
@@ -49,19 +23,59 @@ pub struct StringSetShape {
 }
 
 impl StringSetShape {
-    pub const kPrefixSize: i32 = 0;
+    pub const PREFIX_SIZE: i32 = 0;
 
-    pub const kEntrySize: i32 = 1;
+    pub const ENTRY_SIZE: i32 = 1;
 
-    pub const kMatchNeedsHoleCheck: bool = true;
+    pub const MATCH_NEEDS_HOLE_CHECK: bool = true;
 
-    pub const kDoHashSpreading: bool = false;
+    pub const DO_HASH_SPREADING: bool = false;
 
-    pub const kHashBits: u32 = 0;
+    pub const HASH_BITS: u32 = 0;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringSet {
     pub base: HashTable<StringSet, StringSetShape>,
+}
+
+impl StringSetShape {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    #[inline]
+    pub unsafe fn is_match(key: Tagged<String>, value: TaggedObject) -> bool {
+        String::equals(key.arrow(), cast::<TaggedObject, Tagged<String>, String, Object>(value))
+    }
+}
+
+impl IsMatch<Tagged<String>> for StringSetShape {
+    #[inline(always)]
+    unsafe fn is_match(key: Tagged<String>, value: TaggedObject) -> bool { StringSetShape::is_match(key, value) }
+}
+
+impl StringSetShape {
+    #[inline]
+    pub unsafe fn hash(roots: ReadOnlyRoots, key: Tagged<String>) -> u32 { Name::ensure_hash(key.arrow() as *mut Name) }
+}
+
+impl Hash<Tagged<String>> for StringSetShape {
+    #[inline(always)]
+    unsafe fn hash(roots: ReadOnlyRoots, key: Tagged<String>) -> u32 { StringSetShape::hash(roots, key) }
+}
+
+impl StringSetShape {
+    #[inline]
+    pub unsafe fn hash_for_object(roots: ReadOnlyRoots, object: TaggedObject) -> u32 {
+        Name::ensure_hash(cast::<TaggedObject, Tagged<String>, String, Object>(object).arrow() as *mut Name)
+    }
+}
+
+impl HashForObject for StringSetShape {
+    #[inline(always)]
+    unsafe fn hash_for_object(roots: ReadOnlyRoots, object: TaggedObject) -> u32 {
+        StringSetShape::hash_for_object(roots, object)
+    }
 }

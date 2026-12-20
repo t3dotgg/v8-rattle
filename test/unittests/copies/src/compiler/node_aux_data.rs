@@ -4,10 +4,10 @@
 //
 // From src/compiler/node-aux-data.h
 
-use crate::src::compiler::node_aux_data::NodeAuxDataMap_i32_m1;
-use crate::src::zone::zone_containers::ZoneUnorderedMap_u32_i32;
+use crate::src::compiler::node_aux_data::NodeAuxDataMap;
+use crate::src::zone::zone_containers::ZoneUnorderedMapI32U32;
 
-impl NodeAuxDataMap_i32_m1 {
+impl NodeAuxDataMap {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ZoneUnorderedMap_u32_i32::internal_dtor_01029(&raw mut (*this).map_); }
+    pub unsafe fn destroy(this: *mut Self) { ZoneUnorderedMapI32U32::destroy(&raw mut (*this).map); }
 }

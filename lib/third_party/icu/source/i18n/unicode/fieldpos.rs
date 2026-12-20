@@ -19,7 +19,7 @@
 //
 // From third_party/icu/source/i18n/unicode/fieldpos.h
 
-use crate::imports::{FieldPosition_VTABLE, icu_78_dtor_541b7};
+use crate::imports::{destroy_18, field_position_vtable};
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 
 /// *
@@ -96,37 +96,32 @@ pub struct FieldPosition {
     /// *
     /// Input: Desired field to determine start and end offsets for.
     /// The meaning depends on the subclass of Format.
-    pub fField: i32,
+    pub f_field: i32,
     /// *
     /// Output: Start offset of field in text.
     /// If the field does not occur in the text, 0 is returned.
-    pub fBeginIndex: i32,
+    pub f_begin_index: i32,
     /// *
     /// Output: End offset of field in text.
     /// If the field does not occur in the text, 0 is returned.
-    pub fEndIndex: i32,
-}
-
-impl rt::Destroy for FieldPosition {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut FieldPosition) { icu_78_dtor_541b7(this) }
+    pub f_end_index: i32,
 }
 
 /// *
 /// DONT_CARE may be specified as the field to indicate that the
 /// caller doesn't need to specify a field.
 /// @stable ICU 2.0
-pub type FieldPosition_Enum = i32;
+pub type FieldPositionEnum = i32;
 impl FieldPosition {
-    pub const DONT_CARE: FieldPosition_Enum = -1;
+    pub const DONT_CARE: FieldPositionEnum = -1;
 
     /// *
     /// Creates a FieldPosition object with a non-specified field.
     /// @stable ICU 2.0
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: UObject::new(), fField: Self::DONT_CARE, fBeginIndex: 0, fEndIndex: 0 };
-        this.base.vptr = (FieldPosition_VTABLE.p() as *const usize).add(2) as *const rt::Table;
+        let mut this = Self { base: UObject::new(), f_field: Self::DONT_CARE, f_begin_index: 0, f_end_index: 0 };
+        this.base.vptr = (field_position_vtable.p() as *const usize).add(2) as *const rt::Table;
         this
     }
 
@@ -135,14 +130,14 @@ impl FieldPosition {
     /// @return    the field identifier.
     /// @stable ICU 2.0
     #[inline]
-    pub unsafe fn getField(this: *const Self) -> i32 { (*this).fField }
+    pub unsafe fn get_field(this: *const Self) -> i32 { (*this).f_field }
 
     /// *
     /// Retrieve the index of the first character in the requested field.
     /// @return    the index of the first character in the requested field.
     /// @stable ICU 2.0
     #[inline]
-    pub unsafe fn getBeginIndex(this: *const Self) -> i32 { (*this).fBeginIndex }
+    pub unsafe fn get_begin_index(this: *const Self) -> i32 { (*this).f_begin_index }
 
     /// *
     /// Retrieve the index of the character following the last character in the
@@ -151,5 +146,10 @@ impl FieldPosition {
     ///           requested field.
     /// @stable ICU 2.0
     #[inline]
-    pub unsafe fn getEndIndex(this: *const Self) -> i32 { (*this).fEndIndex }
+    pub unsafe fn get_end_index(this: *const Self) -> i32 { (*this).f_end_index }
+}
+
+impl rt::Destroy for FieldPosition {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut FieldPosition) { destroy_18(this) }
 }

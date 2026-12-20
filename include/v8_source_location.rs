@@ -12,7 +12,7 @@ use crate::lib::source_location::source_location;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceLocation {
-    pub loc_: source_location,
+    pub loc: source_location,
 }
 
 impl SourceLocation {
@@ -20,15 +20,15 @@ impl SourceLocation {
     /// Constructs source location information corresponding to the location of the
     /// call site.
     #[inline]
-    pub unsafe fn Current(loc: source_location) -> Self { Self::new_source_location_ref(loc) }
+    pub unsafe fn current(loc: source_location) -> Self { Self::with_loc(loc) }
 
     #[inline]
-    pub unsafe fn CurrentIfDebug() -> Self { Self::new() }
+    pub unsafe fn current_if_debug() -> Self { Self::new() }
 
     /// *
     /// Constructs unspecified source location information.
     #[inline]
-    pub unsafe fn new() -> Self { Self { loc_: source_location::new() } }
+    pub unsafe fn new() -> Self { Self { loc: source_location::new() } }
 
     /// *
     /// Returns the name of the function associated with the position represented
@@ -36,29 +36,29 @@ impl SourceLocation {
     ///
     /// \returns the function name as cstring.
     #[inline]
-    pub unsafe fn Function(self) -> *const i8 { self.loc_.function_name() }
+    pub unsafe fn function(self) -> *const i8 { self.loc.function_name() }
 
     /// *
     /// Returns the name of the current source file represented by this object.
     ///
     /// \returns the file name as cstring.
     #[inline]
-    pub unsafe fn FileName(self) -> *const i8 { self.loc_.file_name() }
+    pub unsafe fn file_name(self) -> *const i8 { self.loc.file_name() }
 
     /// *
     /// Returns the line number represented by this object.
     ///
     /// \returns the line number.
     #[inline]
-    pub unsafe fn Line(self) -> usize { self.loc_.line() as usize }
+    pub unsafe fn line(self) -> usize { self.loc.line() as usize }
 
     /// *
     /// Checks whether this object is initialized.
     ///
     /// \returns true if this object is initialized, false otherwise.
     #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.loc_.line() != 0 }
+    pub unsafe fn to_bool(self) -> bool { self.loc.line() != 0 }
 
     #[inline]
-    pub unsafe fn new_source_location_ref(loc: source_location) -> Self { Self { loc_: loc } }
+    pub unsafe fn with_loc(loc: source_location) -> Self { Self { loc } }
 }

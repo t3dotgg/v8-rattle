@@ -4,1457 +4,1403 @@
 //
 // From src/wasm/function-body-decoder-impl.h
 
-use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::kSimd128Size;
-use crate::src::wasm::decoder::{Decoder, Decoder_FullValidationTag};
+use crate::src::base::logging::unreachable;
+use crate::src::common::globals::SIMD128_SIZE;
+use crate::src::wasm::decoder::{Decoder, FullValidationTag};
 use crate::src::wasm::function_body_decoder_impl::{
     ArrayIndexImmediate, BlockTypeImmediate, BrOnCastImmediate, BranchDepthImmediate, BranchTableImmediate,
-    BranchTableIterator, CallFunctionImmediate, CallIndirectImmediate, ContIndexImmediate, EffectHandlerTableImmediate,
-    EffectHandlerTableIterator, FieldImmediate, GlobalIndexImmediate, HeapTypeImmediate, ImmF32Immediate,
-    ImmF64Immediate, ImmI32Immediate, ImmI64Immediate, IndexImmediate, MemoryAccessImmediate,
-    MemoryAccessImmediate_Kind, MemoryCopyImmediate, MemoryIndexImmediate, MemoryInitImmediate, MemoryOrderImmediate,
+    BranchTableIterator, CallFunctionImmediate, CallIndirectImmediate, ContIndexImmediate, DecodingMode,
+    EffectHandlerTableImmediate, EffectHandlerTableIterator, FieldImmediate, GlobalIndexImmediate, HeapTypeImmediate,
+    ImmF32Immediate, ImmF64Immediate, ImmI32Immediate, ImmI64Immediate, IndexImmediate, MemoryAccessImmediate,
+    MemoryAccessImmediateKind, MemoryCopyImmediate, MemoryIndexImmediate, MemoryInitImmediate, MemoryOrderImmediate,
     SelectTypeImmediate, SigIndexImmediate, Simd128Immediate, SimdLaneImmediate, StringConstImmediate,
     StructIndexImmediate, TableCopyImmediate, TableIndexImmediate, TableInitImmediate, TagIndexImmediate,
     TryTableIterator, WasmDecoder,
 };
-use crate::src::wasm::value_type::{ValueType, kNonNullable, kNullable};
+use crate::src::wasm::value_type::{Nullability, ValueType};
 use crate::src::wasm::wasm_features::WasmEnabledFeatures;
 use crate::src::wasm::wasm_opcodes::{
-    WasmOpcode, WasmOpcodes, kAtomicPrefix, kExprAnyConvertExtern, kExprArrayAtomicAdd, kExprArrayAtomicAnd,
-    kExprArrayAtomicCompareExchange, kExprArrayAtomicExchange, kExprArrayAtomicGet, kExprArrayAtomicGetS,
-    kExprArrayAtomicGetU, kExprArrayAtomicOr, kExprArrayAtomicSet, kExprArrayAtomicSub, kExprArrayAtomicXor,
-    kExprArrayCopy, kExprArrayFill, kExprArrayGet, kExprArrayGetS, kExprArrayGetU, kExprArrayInitData,
-    kExprArrayInitElem, kExprArrayLen, kExprArrayNew, kExprArrayNewData, kExprArrayNewDefault, kExprArrayNewElem,
-    kExprArrayNewFixed, kExprArraySet, kExprArrayWait, kExprAtomicFence, kExprAtomicNotify, kExprBlock, kExprBr,
-    kExprBrIf, kExprBrOnCast, kExprBrOnCastDescEq, kExprBrOnCastDescEqFail, kExprBrOnCastFail, kExprBrOnNonNull,
-    kExprBrOnNull, kExprBrTable, kExprCallFunction, kExprCallIndirect, kExprCallRef, kExprCatch, kExprCatchAll,
-    kExprContBind, kExprContNew, kExprDataDrop, kExprDelegate, kExprDrop, kExprElemDrop, kExprElse, kExprEnd,
-    kExprExternConvertAny, kExprF16x8Abs, kExprF16x8Add, kExprF16x8Ceil, kExprF16x8DemoteF32x4Zero,
-    kExprF16x8DemoteF64x2Zero, kExprF16x8Div, kExprF16x8Eq, kExprF16x8ExtractLane, kExprF16x8Floor, kExprF16x8Ge,
-    kExprF16x8Gt, kExprF16x8Le, kExprF16x8Lt, kExprF16x8Max, kExprF16x8Min, kExprF16x8Mul, kExprF16x8Ne,
-    kExprF16x8NearestInt, kExprF16x8Neg, kExprF16x8Pmax, kExprF16x8Pmin, kExprF16x8Qfma, kExprF16x8Qfms,
-    kExprF16x8ReplaceLane, kExprF16x8SConvertI16x8, kExprF16x8Splat, kExprF16x8Sqrt, kExprF16x8Sub, kExprF16x8Trunc,
-    kExprF16x8UConvertI16x8, kExprF32Abs, kExprF32Add, kExprF32Ceil, kExprF32Const, kExprF32ConvertF64,
-    kExprF32CopySign, kExprF32Div, kExprF32Eq, kExprF32Floor, kExprF32Ge, kExprF32Gt, kExprF32Le, kExprF32LoadMem,
-    kExprF32LoadMemF16, kExprF32Lt, kExprF32Max, kExprF32Min, kExprF32Mul, kExprF32Ne, kExprF32NearestInt, kExprF32Neg,
-    kExprF32ReinterpretI32, kExprF32SConvertI32, kExprF32SConvertI64, kExprF32Sqrt, kExprF32StoreMem,
-    kExprF32StoreMemF16, kExprF32Sub, kExprF32Trunc, kExprF32UConvertI32, kExprF32UConvertI64, kExprF32x4Abs,
-    kExprF32x4Add, kExprF32x4Ceil, kExprF32x4DemoteF64x2Zero, kExprF32x4Div, kExprF32x4Eq, kExprF32x4ExtractLane,
-    kExprF32x4Floor, kExprF32x4Ge, kExprF32x4Gt, kExprF32x4Le, kExprF32x4Lt, kExprF32x4Max, kExprF32x4Min,
-    kExprF32x4Mul, kExprF32x4Ne, kExprF32x4NearestInt, kExprF32x4Neg, kExprF32x4Pmax, kExprF32x4Pmin,
-    kExprF32x4PromoteLowF16x8, kExprF32x4Qfma, kExprF32x4Qfms, kExprF32x4RelaxedMax, kExprF32x4RelaxedMin,
-    kExprF32x4ReplaceLane, kExprF32x4SConvertI32x4, kExprF32x4Splat, kExprF32x4Sqrt, kExprF32x4Sub, kExprF32x4Trunc,
-    kExprF32x4UConvertI32x4, kExprF64Abs, kExprF64Add, kExprF64Ceil, kExprF64Const, kExprF64ConvertF32,
-    kExprF64CopySign, kExprF64Div, kExprF64Eq, kExprF64Floor, kExprF64Ge, kExprF64Gt, kExprF64Le, kExprF64LoadMem,
-    kExprF64Lt, kExprF64Max, kExprF64Min, kExprF64Mul, kExprF64Ne, kExprF64NearestInt, kExprF64Neg,
-    kExprF64ReinterpretI64, kExprF64SConvertI32, kExprF64SConvertI64, kExprF64Sqrt, kExprF64StoreMem, kExprF64Sub,
-    kExprF64Trunc, kExprF64UConvertI32, kExprF64UConvertI64, kExprF64x2Abs, kExprF64x2Add, kExprF64x2Ceil,
-    kExprF64x2ConvertLowI32x4S, kExprF64x2ConvertLowI32x4U, kExprF64x2Div, kExprF64x2Eq, kExprF64x2ExtractLane,
-    kExprF64x2Floor, kExprF64x2Ge, kExprF64x2Gt, kExprF64x2Le, kExprF64x2Lt, kExprF64x2Max, kExprF64x2Min,
-    kExprF64x2Mul, kExprF64x2Ne, kExprF64x2NearestInt, kExprF64x2Neg, kExprF64x2Pmax, kExprF64x2Pmin,
-    kExprF64x2PromoteLowF32x4, kExprF64x2Qfma, kExprF64x2Qfms, kExprF64x2RelaxedMax, kExprF64x2RelaxedMin,
-    kExprF64x2ReplaceLane, kExprF64x2Splat, kExprF64x2Sqrt, kExprF64x2Sub, kExprF64x2Trunc, kExprGlobalGet,
-    kExprGlobalSet, kExprI16x8Abs, kExprI16x8Add, kExprI16x8AddSatS, kExprI16x8AddSatU, kExprI16x8AllTrue,
-    kExprI16x8BitMask, kExprI16x8DotI8x16I7x16S, kExprI16x8Eq, kExprI16x8ExtAddPairwiseI8x16S,
-    kExprI16x8ExtAddPairwiseI8x16U, kExprI16x8ExtMulHighI8x16S, kExprI16x8ExtMulHighI8x16U, kExprI16x8ExtMulLowI8x16S,
-    kExprI16x8ExtMulLowI8x16U, kExprI16x8ExtractLaneS, kExprI16x8ExtractLaneU, kExprI16x8GeS, kExprI16x8GeU,
-    kExprI16x8GtS, kExprI16x8GtU, kExprI16x8LeS, kExprI16x8LeU, kExprI16x8LtS, kExprI16x8LtU, kExprI16x8MaxS,
-    kExprI16x8MaxU, kExprI16x8MinS, kExprI16x8MinU, kExprI16x8Mul, kExprI16x8Ne, kExprI16x8Neg, kExprI16x8Q15MulRSatS,
-    kExprI16x8RelaxedLaneSelect, kExprI16x8RelaxedQ15MulRS, kExprI16x8ReplaceLane, kExprI16x8RoundingAverageU,
-    kExprI16x8SConvertF16x8, kExprI16x8SConvertI32x4, kExprI16x8SConvertI8x16High, kExprI16x8SConvertI8x16Low,
-    kExprI16x8Shl, kExprI16x8ShrS, kExprI16x8ShrU, kExprI16x8Splat, kExprI16x8Sub, kExprI16x8SubSatS,
-    kExprI16x8SubSatU, kExprI16x8UConvertF16x8, kExprI16x8UConvertI32x4, kExprI16x8UConvertI8x16High,
-    kExprI16x8UConvertI8x16Low, kExprI31GetS, kExprI31GetU, kExprI32Add, kExprI32And, kExprI32AtomicAdd,
-    kExprI32AtomicAdd16U, kExprI32AtomicAdd8U, kExprI32AtomicAnd, kExprI32AtomicAnd16U, kExprI32AtomicAnd8U,
-    kExprI32AtomicCompareExchange, kExprI32AtomicCompareExchange16U, kExprI32AtomicCompareExchange8U,
-    kExprI32AtomicExchange, kExprI32AtomicExchange16U, kExprI32AtomicExchange8U, kExprI32AtomicLoad,
-    kExprI32AtomicLoad16U, kExprI32AtomicLoad8U, kExprI32AtomicOr, kExprI32AtomicOr16U, kExprI32AtomicOr8U,
-    kExprI32AtomicStore, kExprI32AtomicStore16U, kExprI32AtomicStore8U, kExprI32AtomicSub, kExprI32AtomicSub16U,
-    kExprI32AtomicSub8U, kExprI32AtomicWait, kExprI32AtomicXor, kExprI32AtomicXor16U, kExprI32AtomicXor8U, kExprI32Clz,
-    kExprI32Const, kExprI32ConvertI64, kExprI32Ctz, kExprI32DivS, kExprI32DivU, kExprI32Eq, kExprI32Eqz, kExprI32GeS,
-    kExprI32GeU, kExprI32GtS, kExprI32GtU, kExprI32Ior, kExprI32LeS, kExprI32LeU, kExprI32LoadMem, kExprI32LoadMem16S,
-    kExprI32LoadMem16U, kExprI32LoadMem8S, kExprI32LoadMem8U, kExprI32LtS, kExprI32LtU, kExprI32Mul, kExprI32Ne,
-    kExprI32Popcnt, kExprI32ReinterpretF32, kExprI32RemS, kExprI32RemU, kExprI32Rol, kExprI32Ror, kExprI32SConvertF32,
-    kExprI32SConvertF64, kExprI32SConvertSatF32, kExprI32SConvertSatF64, kExprI32SExtendI16, kExprI32SExtendI8,
-    kExprI32Shl, kExprI32ShrS, kExprI32ShrU, kExprI32StoreMem, kExprI32StoreMem16, kExprI32StoreMem8, kExprI32Sub,
-    kExprI32UConvertF32, kExprI32UConvertF64, kExprI32UConvertSatF32, kExprI32UConvertSatF64, kExprI32Xor,
-    kExprI32x4Abs, kExprI32x4Add, kExprI32x4AllTrue, kExprI32x4BitMask, kExprI32x4DotI16x8S,
-    kExprI32x4DotI8x16I7x16AddS, kExprI32x4Eq, kExprI32x4ExtAddPairwiseI16x8S, kExprI32x4ExtAddPairwiseI16x8U,
-    kExprI32x4ExtMulHighI16x8S, kExprI32x4ExtMulHighI16x8U, kExprI32x4ExtMulLowI16x8S, kExprI32x4ExtMulLowI16x8U,
-    kExprI32x4ExtractLane, kExprI32x4GeS, kExprI32x4GeU, kExprI32x4GtS, kExprI32x4GtU, kExprI32x4LeS, kExprI32x4LeU,
-    kExprI32x4LtS, kExprI32x4LtU, kExprI32x4MaxS, kExprI32x4MaxU, kExprI32x4MinS, kExprI32x4MinU, kExprI32x4Mul,
-    kExprI32x4Ne, kExprI32x4Neg, kExprI32x4RelaxedLaneSelect, kExprI32x4RelaxedTruncF32x4S,
-    kExprI32x4RelaxedTruncF32x4U, kExprI32x4RelaxedTruncF64x2SZero, kExprI32x4RelaxedTruncF64x2UZero,
-    kExprI32x4ReplaceLane, kExprI32x4SConvertF32x4, kExprI32x4SConvertI16x8High, kExprI32x4SConvertI16x8Low,
-    kExprI32x4Shl, kExprI32x4ShrS, kExprI32x4ShrU, kExprI32x4Splat, kExprI32x4Sub, kExprI32x4TruncSatF64x2SZero,
-    kExprI32x4TruncSatF64x2UZero, kExprI32x4UConvertF32x4, kExprI32x4UConvertI16x8High, kExprI32x4UConvertI16x8Low,
-    kExprI64Add, kExprI64Add128, kExprI64And, kExprI64AtomicAdd, kExprI64AtomicAdd16U, kExprI64AtomicAdd32U,
-    kExprI64AtomicAdd8U, kExprI64AtomicAnd, kExprI64AtomicAnd16U, kExprI64AtomicAnd32U, kExprI64AtomicAnd8U,
-    kExprI64AtomicCompareExchange, kExprI64AtomicCompareExchange16U, kExprI64AtomicCompareExchange32U,
-    kExprI64AtomicCompareExchange8U, kExprI64AtomicExchange, kExprI64AtomicExchange16U, kExprI64AtomicExchange32U,
-    kExprI64AtomicExchange8U, kExprI64AtomicLoad, kExprI64AtomicLoad16U, kExprI64AtomicLoad32U, kExprI64AtomicLoad8U,
-    kExprI64AtomicOr, kExprI64AtomicOr16U, kExprI64AtomicOr32U, kExprI64AtomicOr8U, kExprI64AtomicStore,
-    kExprI64AtomicStore16U, kExprI64AtomicStore32U, kExprI64AtomicStore8U, kExprI64AtomicSub, kExprI64AtomicSub16U,
-    kExprI64AtomicSub32U, kExprI64AtomicSub8U, kExprI64AtomicWait, kExprI64AtomicXor, kExprI64AtomicXor16U,
-    kExprI64AtomicXor32U, kExprI64AtomicXor8U, kExprI64Clz, kExprI64Const, kExprI64Ctz, kExprI64DivS, kExprI64DivU,
-    kExprI64Eq, kExprI64Eqz, kExprI64GeS, kExprI64GeU, kExprI64GtS, kExprI64GtU, kExprI64Ior, kExprI64LeS, kExprI64LeU,
-    kExprI64LoadMem, kExprI64LoadMem16S, kExprI64LoadMem16U, kExprI64LoadMem32S, kExprI64LoadMem32U, kExprI64LoadMem8S,
-    kExprI64LoadMem8U, kExprI64LtS, kExprI64LtU, kExprI64Mul, kExprI64MulWideS, kExprI64MulWideU, kExprI64Ne,
-    kExprI64Popcnt, kExprI64ReinterpretF64, kExprI64RemS, kExprI64RemU, kExprI64Rol, kExprI64Ror, kExprI64SConvertF32,
-    kExprI64SConvertF64, kExprI64SConvertI32, kExprI64SConvertSatF32, kExprI64SConvertSatF64, kExprI64SExtendI16,
-    kExprI64SExtendI32, kExprI64SExtendI8, kExprI64Shl, kExprI64ShrS, kExprI64ShrU, kExprI64StoreMem,
-    kExprI64StoreMem16, kExprI64StoreMem32, kExprI64StoreMem8, kExprI64Sub, kExprI64Sub128, kExprI64UConvertF32,
-    kExprI64UConvertF64, kExprI64UConvertI32, kExprI64UConvertSatF32, kExprI64UConvertSatF64, kExprI64Xor,
-    kExprI64x2Abs, kExprI64x2Add, kExprI64x2AllTrue, kExprI64x2BitMask, kExprI64x2Eq, kExprI64x2ExtMulHighI32x4S,
-    kExprI64x2ExtMulHighI32x4U, kExprI64x2ExtMulLowI32x4S, kExprI64x2ExtMulLowI32x4U, kExprI64x2ExtractLane,
-    kExprI64x2GeS, kExprI64x2GtS, kExprI64x2LeS, kExprI64x2LtS, kExprI64x2Mul, kExprI64x2Ne, kExprI64x2Neg,
-    kExprI64x2RelaxedLaneSelect, kExprI64x2ReplaceLane, kExprI64x2SConvertI32x4High, kExprI64x2SConvertI32x4Low,
-    kExprI64x2Shl, kExprI64x2ShrS, kExprI64x2ShrU, kExprI64x2Splat, kExprI64x2Sub, kExprI64x2UConvertI32x4High,
-    kExprI64x2UConvertI32x4Low, kExprI8x16Abs, kExprI8x16Add, kExprI8x16AddSatS, kExprI8x16AddSatU, kExprI8x16AllTrue,
-    kExprI8x16BitMask, kExprI8x16Eq, kExprI8x16ExtractLaneS, kExprI8x16ExtractLaneU, kExprI8x16GeS, kExprI8x16GeU,
-    kExprI8x16GtS, kExprI8x16GtU, kExprI8x16LeS, kExprI8x16LeU, kExprI8x16LtS, kExprI8x16LtU, kExprI8x16MaxS,
-    kExprI8x16MaxU, kExprI8x16MinS, kExprI8x16MinU, kExprI8x16Ne, kExprI8x16Neg, kExprI8x16Popcnt,
-    kExprI8x16RelaxedLaneSelect, kExprI8x16RelaxedSwizzle, kExprI8x16ReplaceLane, kExprI8x16RoundingAverageU,
-    kExprI8x16SConvertI16x8, kExprI8x16Shl, kExprI8x16ShrS, kExprI8x16ShrU, kExprI8x16Shuffle, kExprI8x16Splat,
-    kExprI8x16Sub, kExprI8x16SubSatS, kExprI8x16SubSatU, kExprI8x16Swizzle, kExprI8x16UConvertI16x8, kExprIf,
-    kExprLocalGet, kExprLocalSet, kExprLocalTee, kExprLoop, kExprMemoryCopy, kExprMemoryFill, kExprMemoryGrow,
-    kExprMemoryInit, kExprMemorySize, kExprNop, kExprNopForTestingUnsupportedInLiftoff, kExprPause, kExprPublish,
-    kExprRefAsNonNull, kExprRefCast, kExprRefCastDescEq, kExprRefCastDescEqNull, kExprRefCastNop, kExprRefCastNull,
-    kExprRefEq, kExprRefFunc, kExprRefGetDesc, kExprRefI31, kExprRefI31Shared, kExprRefIsNull, kExprRefNull,
-    kExprRefTest, kExprRefTestNull, kExprResume, kExprResumeThrow, kExprResumeThrowRef, kExprRethrow, kExprReturn,
-    kExprReturnCall, kExprReturnCallIndirect, kExprReturnCallRef, kExprS128And, kExprS128AndNot, kExprS128Const,
-    kExprS128Load16Lane, kExprS128Load16Splat, kExprS128Load16x4S, kExprS128Load16x4U, kExprS128Load32Lane,
-    kExprS128Load32Splat, kExprS128Load32Zero, kExprS128Load32x2S, kExprS128Load32x2U, kExprS128Load64Lane,
-    kExprS128Load64Splat, kExprS128Load64Zero, kExprS128Load8Lane, kExprS128Load8Splat, kExprS128Load8x8S,
-    kExprS128Load8x8U, kExprS128LoadMem, kExprS128Not, kExprS128Or, kExprS128Select, kExprS128Store16Lane,
-    kExprS128Store32Lane, kExprS128Store64Lane, kExprS128Store8Lane, kExprS128StoreMem, kExprS128Xor, kExprSelect,
-    kExprSelectWithType, kExprStringAsIter, kExprStringAsWtf16, kExprStringAsWtf8, kExprStringCompare,
-    kExprStringConcat, kExprStringConst, kExprStringEncodeLossyUtf8, kExprStringEncodeLossyUtf8Array,
-    kExprStringEncodeUtf8, kExprStringEncodeUtf8Array, kExprStringEncodeWtf16, kExprStringEncodeWtf16Array,
-    kExprStringEncodeWtf8, kExprStringEncodeWtf8Array, kExprStringEq, kExprStringFromCodePoint, kExprStringHash,
-    kExprStringIsUSVSequence, kExprStringMeasureUtf8, kExprStringMeasureWtf16, kExprStringMeasureWtf8,
-    kExprStringNewLossyUtf8, kExprStringNewLossyUtf8Array, kExprStringNewUtf8, kExprStringNewUtf8Array,
-    kExprStringNewUtf8ArrayTry, kExprStringNewUtf8Try, kExprStringNewWtf16, kExprStringNewWtf16Array,
-    kExprStringNewWtf8, kExprStringNewWtf8Array, kExprStringViewIterAdvance, kExprStringViewIterNext,
-    kExprStringViewIterRewind, kExprStringViewIterSlice, kExprStringViewWtf16Encode, kExprStringViewWtf16GetCodeunit,
-    kExprStringViewWtf16Length, kExprStringViewWtf16Slice, kExprStringViewWtf8Advance,
-    kExprStringViewWtf8EncodeLossyUtf8, kExprStringViewWtf8EncodeUtf8, kExprStringViewWtf8EncodeWtf8,
-    kExprStringViewWtf8Slice, kExprStructAtomicAdd, kExprStructAtomicAnd, kExprStructAtomicCompareExchange,
-    kExprStructAtomicExchange, kExprStructAtomicGet, kExprStructAtomicGetS, kExprStructAtomicGetU, kExprStructAtomicOr,
-    kExprStructAtomicSet, kExprStructAtomicSub, kExprStructAtomicXor, kExprStructGet, kExprStructGetS, kExprStructGetU,
-    kExprStructNew, kExprStructNewDefault, kExprStructNewDefaultDesc, kExprStructNewDesc, kExprStructSet,
-    kExprStructWait, kExprSuspend, kExprSwitch, kExprTableCopy, kExprTableFill, kExprTableGet, kExprTableGrow,
-    kExprTableInit, kExprTableSet, kExprTableSize, kExprThrow, kExprThrowRef, kExprTry, kExprTryTable,
-    kExprUnreachable, kExprV128AnyTrue, kExprWaitqueueNew, kExprWaitqueueNotify, kGCPrefix, kNumericPrefix,
-    kSimdPrefix,
+    ATOMIC_PREFIX, EXPR_ANY_CONVERT_EXTERN, EXPR_ARRAY_ATOMIC_ADD, EXPR_ARRAY_ATOMIC_AND,
+    EXPR_ARRAY_ATOMIC_COMPARE_EXCHANGE, EXPR_ARRAY_ATOMIC_EXCHANGE, EXPR_ARRAY_ATOMIC_GET, EXPR_ARRAY_ATOMIC_GET_S,
+    EXPR_ARRAY_ATOMIC_GET_U, EXPR_ARRAY_ATOMIC_OR, EXPR_ARRAY_ATOMIC_SET, EXPR_ARRAY_ATOMIC_SUB, EXPR_ARRAY_ATOMIC_XOR,
+    EXPR_ARRAY_COPY, EXPR_ARRAY_FILL, EXPR_ARRAY_GET, EXPR_ARRAY_GET_S, EXPR_ARRAY_GET_U, EXPR_ARRAY_INIT_DATA,
+    EXPR_ARRAY_INIT_ELEM, EXPR_ARRAY_LEN, EXPR_ARRAY_NEW, EXPR_ARRAY_NEW_DATA, EXPR_ARRAY_NEW_DEFAULT,
+    EXPR_ARRAY_NEW_ELEM, EXPR_ARRAY_NEW_FIXED, EXPR_ARRAY_SET, EXPR_ARRAY_WAIT, EXPR_ATOMIC_FENCE, EXPR_ATOMIC_NOTIFY,
+    EXPR_BLOCK, EXPR_BR, EXPR_BR_IF, EXPR_BR_ON_CAST, EXPR_BR_ON_CAST_DESC_EQ, EXPR_BR_ON_CAST_DESC_EQ_FAIL,
+    EXPR_BR_ON_CAST_FAIL, EXPR_BR_ON_NON_NULL, EXPR_BR_ON_NULL, EXPR_BR_TABLE, EXPR_CALL_FUNCTION, EXPR_CALL_INDIRECT,
+    EXPR_CALL_REF, EXPR_CATCH, EXPR_CATCH_ALL, EXPR_CONT_BIND, EXPR_CONT_NEW, EXPR_DATA_DROP, EXPR_DELEGATE, EXPR_DROP,
+    EXPR_ELEM_DROP, EXPR_ELSE, EXPR_END, EXPR_EXTERN_CONVERT_ANY, EXPR_F16X8_ABS, EXPR_F16X8_ADD, EXPR_F16X8_CEIL,
+    EXPR_F16X8_DEMOTE_F32X4_ZERO, EXPR_F16X8_DEMOTE_F64X2_ZERO, EXPR_F16X8_DIV, EXPR_F16X8_EQ, EXPR_F16X8_EXTRACT_LANE,
+    EXPR_F16X8_FLOOR, EXPR_F16X8_GE, EXPR_F16X8_GT, EXPR_F16X8_LE, EXPR_F16X8_LT, EXPR_F16X8_MAX, EXPR_F16X8_MIN,
+    EXPR_F16X8_MUL, EXPR_F16X8_NE, EXPR_F16X8_NEAREST_INT, EXPR_F16X8_NEG, EXPR_F16X8_PMAX, EXPR_F16X8_PMIN,
+    EXPR_F16X8_QFMA, EXPR_F16X8_QFMS, EXPR_F16X8_REPLACE_LANE, EXPR_F16X8_SPLAT, EXPR_F16X8_SQRT, EXPR_F16X8_SUB,
+    EXPR_F16X8_S_CONVERT_I16X8, EXPR_F16X8_TRUNC, EXPR_F16X8_U_CONVERT_I16X8, EXPR_F32X4_ABS, EXPR_F32X4_ADD,
+    EXPR_F32X4_CEIL, EXPR_F32X4_DEMOTE_F64X2_ZERO, EXPR_F32X4_DIV, EXPR_F32X4_EQ, EXPR_F32X4_EXTRACT_LANE,
+    EXPR_F32X4_FLOOR, EXPR_F32X4_GE, EXPR_F32X4_GT, EXPR_F32X4_LE, EXPR_F32X4_LT, EXPR_F32X4_MAX, EXPR_F32X4_MIN,
+    EXPR_F32X4_MUL, EXPR_F32X4_NE, EXPR_F32X4_NEAREST_INT, EXPR_F32X4_NEG, EXPR_F32X4_PMAX, EXPR_F32X4_PMIN,
+    EXPR_F32X4_PROMOTE_LOW_F16X8, EXPR_F32X4_QFMA, EXPR_F32X4_QFMS, EXPR_F32X4_RELAXED_MAX, EXPR_F32X4_RELAXED_MIN,
+    EXPR_F32X4_REPLACE_LANE, EXPR_F32X4_SPLAT, EXPR_F32X4_SQRT, EXPR_F32X4_SUB, EXPR_F32X4_S_CONVERT_I32X4,
+    EXPR_F32X4_TRUNC, EXPR_F32X4_U_CONVERT_I32X4, EXPR_F32_ABS, EXPR_F32_ADD, EXPR_F32_CEIL, EXPR_F32_CONST,
+    EXPR_F32_CONVERT_F64, EXPR_F32_COPY_SIGN, EXPR_F32_DIV, EXPR_F32_EQ, EXPR_F32_FLOOR, EXPR_F32_GE, EXPR_F32_GT,
+    EXPR_F32_LE, EXPR_F32_LOAD_MEM, EXPR_F32_LOAD_MEM_F16, EXPR_F32_LT, EXPR_F32_MAX, EXPR_F32_MIN, EXPR_F32_MUL,
+    EXPR_F32_NE, EXPR_F32_NEAREST_INT, EXPR_F32_NEG, EXPR_F32_REINTERPRET_I32, EXPR_F32_SQRT, EXPR_F32_STORE_MEM,
+    EXPR_F32_STORE_MEM_F16, EXPR_F32_SUB, EXPR_F32_S_CONVERT_I32, EXPR_F32_S_CONVERT_I64, EXPR_F32_TRUNC,
+    EXPR_F32_U_CONVERT_I32, EXPR_F32_U_CONVERT_I64, EXPR_F64X2_ABS, EXPR_F64X2_ADD, EXPR_F64X2_CEIL,
+    EXPR_F64X2_CONVERT_LOW_I32X4_S, EXPR_F64X2_CONVERT_LOW_I32X4_U, EXPR_F64X2_DIV, EXPR_F64X2_EQ,
+    EXPR_F64X2_EXTRACT_LANE, EXPR_F64X2_FLOOR, EXPR_F64X2_GE, EXPR_F64X2_GT, EXPR_F64X2_LE, EXPR_F64X2_LT,
+    EXPR_F64X2_MAX, EXPR_F64X2_MIN, EXPR_F64X2_MUL, EXPR_F64X2_NE, EXPR_F64X2_NEAREST_INT, EXPR_F64X2_NEG,
+    EXPR_F64X2_PMAX, EXPR_F64X2_PMIN, EXPR_F64X2_PROMOTE_LOW_F32X4, EXPR_F64X2_QFMA, EXPR_F64X2_QFMS,
+    EXPR_F64X2_RELAXED_MAX, EXPR_F64X2_RELAXED_MIN, EXPR_F64X2_REPLACE_LANE, EXPR_F64X2_SPLAT, EXPR_F64X2_SQRT,
+    EXPR_F64X2_SUB, EXPR_F64X2_TRUNC, EXPR_F64_ABS, EXPR_F64_ADD, EXPR_F64_CEIL, EXPR_F64_CONST, EXPR_F64_CONVERT_F32,
+    EXPR_F64_COPY_SIGN, EXPR_F64_DIV, EXPR_F64_EQ, EXPR_F64_FLOOR, EXPR_F64_GE, EXPR_F64_GT, EXPR_F64_LE,
+    EXPR_F64_LOAD_MEM, EXPR_F64_LT, EXPR_F64_MAX, EXPR_F64_MIN, EXPR_F64_MUL, EXPR_F64_NE, EXPR_F64_NEAREST_INT,
+    EXPR_F64_NEG, EXPR_F64_REINTERPRET_I64, EXPR_F64_SQRT, EXPR_F64_STORE_MEM, EXPR_F64_SUB, EXPR_F64_S_CONVERT_I32,
+    EXPR_F64_S_CONVERT_I64, EXPR_F64_TRUNC, EXPR_F64_U_CONVERT_I32, EXPR_F64_U_CONVERT_I64, EXPR_GLOBAL_GET,
+    EXPR_GLOBAL_SET, EXPR_I16X8_ABS, EXPR_I16X8_ADD, EXPR_I16X8_ADD_SAT_S, EXPR_I16X8_ADD_SAT_U, EXPR_I16X8_ALL_TRUE,
+    EXPR_I16X8_BIT_MASK, EXPR_I16X8_DOT_I8X16_I7X16_S, EXPR_I16X8_EQ, EXPR_I16X8_EXTRACT_LANE_S,
+    EXPR_I16X8_EXTRACT_LANE_U, EXPR_I16X8_EXT_ADD_PAIRWISE_I8X16_S, EXPR_I16X8_EXT_ADD_PAIRWISE_I8X16_U,
+    EXPR_I16X8_EXT_MUL_HIGH_I8X16_S, EXPR_I16X8_EXT_MUL_HIGH_I8X16_U, EXPR_I16X8_EXT_MUL_LOW_I8X16_S,
+    EXPR_I16X8_EXT_MUL_LOW_I8X16_U, EXPR_I16X8_GE_S, EXPR_I16X8_GE_U, EXPR_I16X8_GT_S, EXPR_I16X8_GT_U,
+    EXPR_I16X8_LE_S, EXPR_I16X8_LE_U, EXPR_I16X8_LT_S, EXPR_I16X8_LT_U, EXPR_I16X8_MAX_S, EXPR_I16X8_MAX_U,
+    EXPR_I16X8_MIN_S, EXPR_I16X8_MIN_U, EXPR_I16X8_MUL, EXPR_I16X8_NE, EXPR_I16X8_NEG, EXPR_I16X8_Q15_MUL_R_SAT_S,
+    EXPR_I16X8_RELAXED_LANE_SELECT, EXPR_I16X8_RELAXED_Q15_MUL_RS, EXPR_I16X8_REPLACE_LANE,
+    EXPR_I16X8_ROUNDING_AVERAGE_U, EXPR_I16X8_SHL, EXPR_I16X8_SHR_S, EXPR_I16X8_SHR_U, EXPR_I16X8_SPLAT,
+    EXPR_I16X8_SUB, EXPR_I16X8_SUB_SAT_S, EXPR_I16X8_SUB_SAT_U, EXPR_I16X8_S_CONVERT_F16X8, EXPR_I16X8_S_CONVERT_I32X4,
+    EXPR_I16X8_S_CONVERT_I8X16_HIGH, EXPR_I16X8_S_CONVERT_I8X16_LOW, EXPR_I16X8_U_CONVERT_F16X8,
+    EXPR_I16X8_U_CONVERT_I32X4, EXPR_I16X8_U_CONVERT_I8X16_HIGH, EXPR_I16X8_U_CONVERT_I8X16_LOW, EXPR_I31_GET_S,
+    EXPR_I31_GET_U, EXPR_I32X4_ABS, EXPR_I32X4_ADD, EXPR_I32X4_ALL_TRUE, EXPR_I32X4_BIT_MASK, EXPR_I32X4_DOT_I16X8_S,
+    EXPR_I32X4_DOT_I8X16_I7X16_ADD_S, EXPR_I32X4_EQ, EXPR_I32X4_EXTRACT_LANE, EXPR_I32X4_EXT_ADD_PAIRWISE_I16X8_S,
+    EXPR_I32X4_EXT_ADD_PAIRWISE_I16X8_U, EXPR_I32X4_EXT_MUL_HIGH_I16X8_S, EXPR_I32X4_EXT_MUL_HIGH_I16X8_U,
+    EXPR_I32X4_EXT_MUL_LOW_I16X8_S, EXPR_I32X4_EXT_MUL_LOW_I16X8_U, EXPR_I32X4_GE_S, EXPR_I32X4_GE_U, EXPR_I32X4_GT_S,
+    EXPR_I32X4_GT_U, EXPR_I32X4_LE_S, EXPR_I32X4_LE_U, EXPR_I32X4_LT_S, EXPR_I32X4_LT_U, EXPR_I32X4_MAX_S,
+    EXPR_I32X4_MAX_U, EXPR_I32X4_MIN_S, EXPR_I32X4_MIN_U, EXPR_I32X4_MUL, EXPR_I32X4_NE, EXPR_I32X4_NEG,
+    EXPR_I32X4_RELAXED_LANE_SELECT, EXPR_I32X4_RELAXED_TRUNC_F32X4_S, EXPR_I32X4_RELAXED_TRUNC_F32X4_U,
+    EXPR_I32X4_RELAXED_TRUNC_F64X2_S_ZERO, EXPR_I32X4_RELAXED_TRUNC_F64X2_U_ZERO, EXPR_I32X4_REPLACE_LANE,
+    EXPR_I32X4_SHL, EXPR_I32X4_SHR_S, EXPR_I32X4_SHR_U, EXPR_I32X4_SPLAT, EXPR_I32X4_SUB, EXPR_I32X4_S_CONVERT_F32X4,
+    EXPR_I32X4_S_CONVERT_I16X8_HIGH, EXPR_I32X4_S_CONVERT_I16X8_LOW, EXPR_I32X4_TRUNC_SAT_F64X2_S_ZERO,
+    EXPR_I32X4_TRUNC_SAT_F64X2_U_ZERO, EXPR_I32X4_U_CONVERT_F32X4, EXPR_I32X4_U_CONVERT_I16X8_HIGH,
+    EXPR_I32X4_U_CONVERT_I16X8_LOW, EXPR_I32_ADD, EXPR_I32_AND, EXPR_I32_ATOMIC_ADD, EXPR_I32_ATOMIC_ADD16_U,
+    EXPR_I32_ATOMIC_ADD8_U, EXPR_I32_ATOMIC_AND, EXPR_I32_ATOMIC_AND16_U, EXPR_I32_ATOMIC_AND8_U,
+    EXPR_I32_ATOMIC_COMPARE_EXCHANGE, EXPR_I32_ATOMIC_COMPARE_EXCHANGE16_U, EXPR_I32_ATOMIC_COMPARE_EXCHANGE8_U,
+    EXPR_I32_ATOMIC_EXCHANGE, EXPR_I32_ATOMIC_EXCHANGE16_U, EXPR_I32_ATOMIC_EXCHANGE8_U, EXPR_I32_ATOMIC_LOAD,
+    EXPR_I32_ATOMIC_LOAD16_U, EXPR_I32_ATOMIC_LOAD8_U, EXPR_I32_ATOMIC_OR, EXPR_I32_ATOMIC_OR16_U,
+    EXPR_I32_ATOMIC_OR8_U, EXPR_I32_ATOMIC_STORE, EXPR_I32_ATOMIC_STORE16_U, EXPR_I32_ATOMIC_STORE8_U,
+    EXPR_I32_ATOMIC_SUB, EXPR_I32_ATOMIC_SUB16_U, EXPR_I32_ATOMIC_SUB8_U, EXPR_I32_ATOMIC_WAIT, EXPR_I32_ATOMIC_XOR,
+    EXPR_I32_ATOMIC_XOR16_U, EXPR_I32_ATOMIC_XOR8_U, EXPR_I32_CLZ, EXPR_I32_CONST, EXPR_I32_CONVERT_I64, EXPR_I32_CTZ,
+    EXPR_I32_DIV_S, EXPR_I32_DIV_U, EXPR_I32_EQ, EXPR_I32_EQZ, EXPR_I32_GE_S, EXPR_I32_GE_U, EXPR_I32_GT_S,
+    EXPR_I32_GT_U, EXPR_I32_IOR, EXPR_I32_LE_S, EXPR_I32_LE_U, EXPR_I32_LOAD_MEM, EXPR_I32_LOAD_MEM16_S,
+    EXPR_I32_LOAD_MEM16_U, EXPR_I32_LOAD_MEM8_S, EXPR_I32_LOAD_MEM8_U, EXPR_I32_LT_S, EXPR_I32_LT_U, EXPR_I32_MUL,
+    EXPR_I32_NE, EXPR_I32_POPCNT, EXPR_I32_REINTERPRET_F32, EXPR_I32_REM_S, EXPR_I32_REM_U, EXPR_I32_ROL, EXPR_I32_ROR,
+    EXPR_I32_SHL, EXPR_I32_SHR_S, EXPR_I32_SHR_U, EXPR_I32_STORE_MEM, EXPR_I32_STORE_MEM16, EXPR_I32_STORE_MEM8,
+    EXPR_I32_SUB, EXPR_I32_S_CONVERT_F32, EXPR_I32_S_CONVERT_F64, EXPR_I32_S_CONVERT_SAT_F32,
+    EXPR_I32_S_CONVERT_SAT_F64, EXPR_I32_S_EXTEND_I16, EXPR_I32_S_EXTEND_I8, EXPR_I32_U_CONVERT_F32,
+    EXPR_I32_U_CONVERT_F64, EXPR_I32_U_CONVERT_SAT_F32, EXPR_I32_U_CONVERT_SAT_F64, EXPR_I32_XOR, EXPR_I64X2_ABS,
+    EXPR_I64X2_ADD, EXPR_I64X2_ALL_TRUE, EXPR_I64X2_BIT_MASK, EXPR_I64X2_EQ, EXPR_I64X2_EXTRACT_LANE,
+    EXPR_I64X2_EXT_MUL_HIGH_I32X4_S, EXPR_I64X2_EXT_MUL_HIGH_I32X4_U, EXPR_I64X2_EXT_MUL_LOW_I32X4_S,
+    EXPR_I64X2_EXT_MUL_LOW_I32X4_U, EXPR_I64X2_GE_S, EXPR_I64X2_GT_S, EXPR_I64X2_LE_S, EXPR_I64X2_LT_S, EXPR_I64X2_MUL,
+    EXPR_I64X2_NE, EXPR_I64X2_NEG, EXPR_I64X2_RELAXED_LANE_SELECT, EXPR_I64X2_REPLACE_LANE, EXPR_I64X2_SHL,
+    EXPR_I64X2_SHR_S, EXPR_I64X2_SHR_U, EXPR_I64X2_SPLAT, EXPR_I64X2_SUB, EXPR_I64X2_S_CONVERT_I32X4_HIGH,
+    EXPR_I64X2_S_CONVERT_I32X4_LOW, EXPR_I64X2_U_CONVERT_I32X4_HIGH, EXPR_I64X2_U_CONVERT_I32X4_LOW, EXPR_I64_ADD,
+    EXPR_I64_ADD128, EXPR_I64_AND, EXPR_I64_ATOMIC_ADD, EXPR_I64_ATOMIC_ADD16_U, EXPR_I64_ATOMIC_ADD32_U,
+    EXPR_I64_ATOMIC_ADD8_U, EXPR_I64_ATOMIC_AND, EXPR_I64_ATOMIC_AND16_U, EXPR_I64_ATOMIC_AND32_U,
+    EXPR_I64_ATOMIC_AND8_U, EXPR_I64_ATOMIC_COMPARE_EXCHANGE, EXPR_I64_ATOMIC_COMPARE_EXCHANGE16_U,
+    EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U, EXPR_I64_ATOMIC_COMPARE_EXCHANGE8_U, EXPR_I64_ATOMIC_EXCHANGE,
+    EXPR_I64_ATOMIC_EXCHANGE16_U, EXPR_I64_ATOMIC_EXCHANGE32_U, EXPR_I64_ATOMIC_EXCHANGE8_U, EXPR_I64_ATOMIC_LOAD,
+    EXPR_I64_ATOMIC_LOAD16_U, EXPR_I64_ATOMIC_LOAD32_U, EXPR_I64_ATOMIC_LOAD8_U, EXPR_I64_ATOMIC_OR,
+    EXPR_I64_ATOMIC_OR16_U, EXPR_I64_ATOMIC_OR32_U, EXPR_I64_ATOMIC_OR8_U, EXPR_I64_ATOMIC_STORE,
+    EXPR_I64_ATOMIC_STORE16_U, EXPR_I64_ATOMIC_STORE32_U, EXPR_I64_ATOMIC_STORE8_U, EXPR_I64_ATOMIC_SUB,
+    EXPR_I64_ATOMIC_SUB16_U, EXPR_I64_ATOMIC_SUB32_U, EXPR_I64_ATOMIC_SUB8_U, EXPR_I64_ATOMIC_WAIT,
+    EXPR_I64_ATOMIC_XOR, EXPR_I64_ATOMIC_XOR16_U, EXPR_I64_ATOMIC_XOR32_U, EXPR_I64_ATOMIC_XOR8_U, EXPR_I64_CLZ,
+    EXPR_I64_CONST, EXPR_I64_CTZ, EXPR_I64_DIV_S, EXPR_I64_DIV_U, EXPR_I64_EQ, EXPR_I64_EQZ, EXPR_I64_GE_S,
+    EXPR_I64_GE_U, EXPR_I64_GT_S, EXPR_I64_GT_U, EXPR_I64_IOR, EXPR_I64_LE_S, EXPR_I64_LE_U, EXPR_I64_LOAD_MEM,
+    EXPR_I64_LOAD_MEM16_S, EXPR_I64_LOAD_MEM16_U, EXPR_I64_LOAD_MEM32_S, EXPR_I64_LOAD_MEM32_U, EXPR_I64_LOAD_MEM8_S,
+    EXPR_I64_LOAD_MEM8_U, EXPR_I64_LT_S, EXPR_I64_LT_U, EXPR_I64_MUL, EXPR_I64_MUL_WIDE_S, EXPR_I64_MUL_WIDE_U,
+    EXPR_I64_NE, EXPR_I64_POPCNT, EXPR_I64_REINTERPRET_F64, EXPR_I64_REM_S, EXPR_I64_REM_U, EXPR_I64_ROL, EXPR_I64_ROR,
+    EXPR_I64_SHL, EXPR_I64_SHR_S, EXPR_I64_SHR_U, EXPR_I64_STORE_MEM, EXPR_I64_STORE_MEM16, EXPR_I64_STORE_MEM32,
+    EXPR_I64_STORE_MEM8, EXPR_I64_SUB, EXPR_I64_SUB128, EXPR_I64_S_CONVERT_F32, EXPR_I64_S_CONVERT_F64,
+    EXPR_I64_S_CONVERT_I32, EXPR_I64_S_CONVERT_SAT_F32, EXPR_I64_S_CONVERT_SAT_F64, EXPR_I64_S_EXTEND_I16,
+    EXPR_I64_S_EXTEND_I32, EXPR_I64_S_EXTEND_I8, EXPR_I64_U_CONVERT_F32, EXPR_I64_U_CONVERT_F64,
+    EXPR_I64_U_CONVERT_I32, EXPR_I64_U_CONVERT_SAT_F32, EXPR_I64_U_CONVERT_SAT_F64, EXPR_I64_XOR, EXPR_I8X16_ABS,
+    EXPR_I8X16_ADD, EXPR_I8X16_ADD_SAT_S, EXPR_I8X16_ADD_SAT_U, EXPR_I8X16_ALL_TRUE, EXPR_I8X16_BIT_MASK,
+    EXPR_I8X16_EQ, EXPR_I8X16_EXTRACT_LANE_S, EXPR_I8X16_EXTRACT_LANE_U, EXPR_I8X16_GE_S, EXPR_I8X16_GE_U,
+    EXPR_I8X16_GT_S, EXPR_I8X16_GT_U, EXPR_I8X16_LE_S, EXPR_I8X16_LE_U, EXPR_I8X16_LT_S, EXPR_I8X16_LT_U,
+    EXPR_I8X16_MAX_S, EXPR_I8X16_MAX_U, EXPR_I8X16_MIN_S, EXPR_I8X16_MIN_U, EXPR_I8X16_NE, EXPR_I8X16_NEG,
+    EXPR_I8X16_POPCNT, EXPR_I8X16_RELAXED_LANE_SELECT, EXPR_I8X16_RELAXED_SWIZZLE, EXPR_I8X16_REPLACE_LANE,
+    EXPR_I8X16_ROUNDING_AVERAGE_U, EXPR_I8X16_SHL, EXPR_I8X16_SHR_S, EXPR_I8X16_SHR_U, EXPR_I8X16_SHUFFLE,
+    EXPR_I8X16_SPLAT, EXPR_I8X16_SUB, EXPR_I8X16_SUB_SAT_S, EXPR_I8X16_SUB_SAT_U, EXPR_I8X16_SWIZZLE,
+    EXPR_I8X16_S_CONVERT_I16X8, EXPR_I8X16_U_CONVERT_I16X8, EXPR_IF, EXPR_LOCAL_GET, EXPR_LOCAL_SET, EXPR_LOCAL_TEE,
+    EXPR_LOOP, EXPR_MEMORY_COPY, EXPR_MEMORY_FILL, EXPR_MEMORY_GROW, EXPR_MEMORY_INIT, EXPR_MEMORY_SIZE, EXPR_NOP,
+    EXPR_NOP_FOR_TESTING_UNSUPPORTED_IN_LIFTOFF, EXPR_PAUSE, EXPR_PUBLISH, EXPR_REF_AS_NON_NULL, EXPR_REF_CAST,
+    EXPR_REF_CAST_DESC_EQ, EXPR_REF_CAST_DESC_EQ_NULL, EXPR_REF_CAST_NOP, EXPR_REF_CAST_NULL, EXPR_REF_EQ,
+    EXPR_REF_FUNC, EXPR_REF_GET_DESC, EXPR_REF_I31, EXPR_REF_I31_SHARED, EXPR_REF_IS_NULL, EXPR_REF_NULL,
+    EXPR_REF_TEST, EXPR_REF_TEST_NULL, EXPR_RESUME, EXPR_RESUME_THROW, EXPR_RESUME_THROW_REF, EXPR_RETHROW,
+    EXPR_RETURN, EXPR_RETURN_CALL, EXPR_RETURN_CALL_INDIRECT, EXPR_RETURN_CALL_REF, EXPR_S128_AND, EXPR_S128_AND_NOT,
+    EXPR_S128_CONST, EXPR_S128_LOAD16X4_S, EXPR_S128_LOAD16X4_U, EXPR_S128_LOAD16_LANE, EXPR_S128_LOAD16_SPLAT,
+    EXPR_S128_LOAD32X2_S, EXPR_S128_LOAD32X2_U, EXPR_S128_LOAD32_LANE, EXPR_S128_LOAD32_SPLAT, EXPR_S128_LOAD32_ZERO,
+    EXPR_S128_LOAD64_LANE, EXPR_S128_LOAD64_SPLAT, EXPR_S128_LOAD64_ZERO, EXPR_S128_LOAD8X8_S, EXPR_S128_LOAD8X8_U,
+    EXPR_S128_LOAD8_LANE, EXPR_S128_LOAD8_SPLAT, EXPR_S128_LOAD_MEM, EXPR_S128_NOT, EXPR_S128_OR, EXPR_S128_SELECT,
+    EXPR_S128_STORE16_LANE, EXPR_S128_STORE32_LANE, EXPR_S128_STORE64_LANE, EXPR_S128_STORE8_LANE, EXPR_S128_STORE_MEM,
+    EXPR_S128_XOR, EXPR_SELECT, EXPR_SELECT_WITH_TYPE, EXPR_STRING_AS_ITER, EXPR_STRING_AS_WTF16, EXPR_STRING_AS_WTF8,
+    EXPR_STRING_COMPARE, EXPR_STRING_CONCAT, EXPR_STRING_CONST, EXPR_STRING_ENCODE_LOSSY_UTF8,
+    EXPR_STRING_ENCODE_LOSSY_UTF8_ARRAY, EXPR_STRING_ENCODE_UTF8, EXPR_STRING_ENCODE_UTF8_ARRAY,
+    EXPR_STRING_ENCODE_WTF16, EXPR_STRING_ENCODE_WTF16_ARRAY, EXPR_STRING_ENCODE_WTF8, EXPR_STRING_ENCODE_WTF8_ARRAY,
+    EXPR_STRING_EQ, EXPR_STRING_FROM_CODE_POINT, EXPR_STRING_HASH, EXPR_STRING_IS_USV_SEQUENCE,
+    EXPR_STRING_MEASURE_UTF8, EXPR_STRING_MEASURE_WTF16, EXPR_STRING_MEASURE_WTF8, EXPR_STRING_NEW_LOSSY_UTF8,
+    EXPR_STRING_NEW_LOSSY_UTF8_ARRAY, EXPR_STRING_NEW_UTF8, EXPR_STRING_NEW_UTF8_ARRAY, EXPR_STRING_NEW_UTF8_ARRAY_TRY,
+    EXPR_STRING_NEW_UTF8_TRY, EXPR_STRING_NEW_WTF16, EXPR_STRING_NEW_WTF16_ARRAY, EXPR_STRING_NEW_WTF8,
+    EXPR_STRING_NEW_WTF8_ARRAY, EXPR_STRING_VIEW_ITER_ADVANCE, EXPR_STRING_VIEW_ITER_NEXT,
+    EXPR_STRING_VIEW_ITER_REWIND, EXPR_STRING_VIEW_ITER_SLICE, EXPR_STRING_VIEW_WTF16_ENCODE,
+    EXPR_STRING_VIEW_WTF16_GET_CODEUNIT, EXPR_STRING_VIEW_WTF16_LENGTH, EXPR_STRING_VIEW_WTF16_SLICE,
+    EXPR_STRING_VIEW_WTF8_ADVANCE, EXPR_STRING_VIEW_WTF8_ENCODE_LOSSY_UTF8, EXPR_STRING_VIEW_WTF8_ENCODE_UTF8,
+    EXPR_STRING_VIEW_WTF8_ENCODE_WTF8, EXPR_STRING_VIEW_WTF8_SLICE, EXPR_STRUCT_ATOMIC_ADD, EXPR_STRUCT_ATOMIC_AND,
+    EXPR_STRUCT_ATOMIC_COMPARE_EXCHANGE, EXPR_STRUCT_ATOMIC_EXCHANGE, EXPR_STRUCT_ATOMIC_GET, EXPR_STRUCT_ATOMIC_GET_S,
+    EXPR_STRUCT_ATOMIC_GET_U, EXPR_STRUCT_ATOMIC_OR, EXPR_STRUCT_ATOMIC_SET, EXPR_STRUCT_ATOMIC_SUB,
+    EXPR_STRUCT_ATOMIC_XOR, EXPR_STRUCT_GET, EXPR_STRUCT_GET_S, EXPR_STRUCT_GET_U, EXPR_STRUCT_NEW,
+    EXPR_STRUCT_NEW_DEFAULT, EXPR_STRUCT_NEW_DEFAULT_DESC, EXPR_STRUCT_NEW_DESC, EXPR_STRUCT_SET, EXPR_STRUCT_WAIT,
+    EXPR_SUSPEND, EXPR_SWITCH, EXPR_TABLE_COPY, EXPR_TABLE_FILL, EXPR_TABLE_GET, EXPR_TABLE_GROW, EXPR_TABLE_INIT,
+    EXPR_TABLE_SET, EXPR_TABLE_SIZE, EXPR_THROW, EXPR_THROW_REF, EXPR_TRY, EXPR_TRY_TABLE, EXPR_UNREACHABLE,
+    EXPR_V128_ANY_TRUE, EXPR_WAITQUEUE_NEW, EXPR_WAITQUEUE_NOTIFY, GC_PREFIX, NUMERIC_PREFIX, SIMD_PREFIX, WasmOpcode,
+    WasmOpcodes,
 };
-use crate::tools::wasm::mjsunit_module_disassembler_impl::MjsunitImmediatesPrinter_FullValidationTag;
+use crate::tools::wasm::mjsunit_module_disassembler_impl::MjsunitImmediatesPrinter;
 
-impl WasmDecoder<Decoder_FullValidationTag> {
+impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
     /// Returns the length of the opcode under {pc}.
     #[inline]
-    pub unsafe fn OpcodeLength_c262(
+    pub unsafe fn opcode_length_full_validation_tag_mjsunit_immediates_printer(
         decoder: *mut Self,
         pc: *const u8,
-        ios: *mut MjsunitImmediatesPrinter_FullValidationTag,
+        ios: *mut MjsunitImmediatesPrinter,
     ) -> u32 {
         let mut opcode = *pc as WasmOpcode;
-        let kAcquireReleaseAtomicEnabled = true;
+        let acquire_release_atomic_enabled = true;
         match opcode {
             // ********* Control opcodes *********
-            kExprUnreachable
-            | kExprNop
-            | kExprNopForTestingUnsupportedInLiftoff
-            | kExprElse
-            | kExprEnd
-            | kExprReturn => return 1,
-            kExprTry | kExprIf | kExprLoop | kExprBlock => {
-                rt::local!(imm, BlockTypeImmediate);
-                BlockTypeImmediate::ctor_FullValidationTag(
-                    imm,
-                    WasmEnabledFeatures::All(),
-                    (*decoder).detected_,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
+            EXPR_UNREACHABLE
+            | EXPR_NOP
+            | EXPR_NOP_FOR_TESTING_UNSUPPORTED_IN_LIFTOFF
+            | EXPR_ELSE
+            | EXPR_END
+            | EXPR_RETURN => return 1,
+            EXPR_TRY | EXPR_IF | EXPR_LOOP | EXPR_BLOCK => {
+                rt::local!(
+                    imm = BlockTypeImmediate::construct_full_validation_tag(
+                        WasmEnabledFeatures::all(),
+                        (*decoder).detected,
+                        decoder as *mut Decoder,
+                        pc.add(1)
+                    )
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::BlockType(ios, imm);
+                MjsunitImmediatesPrinter::block_type(ios, imm);
                 return 1u32.wrapping_add((*imm).length);
             }
-            kExprRethrow | kExprBr | kExprBrIf | kExprBrOnNull | kExprBrOnNonNull | kExprDelegate => {
-                let mut imm = BranchDepthImmediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::BranchDepth(ios, imm);
+            EXPR_RETHROW | EXPR_BR | EXPR_BR_IF | EXPR_BR_ON_NULL | EXPR_BR_ON_NON_NULL | EXPR_DELEGATE => {
+                let mut imm = BranchDepthImmediate::new_full_validation_tag(decoder as *mut Decoder, pc.add(1));
+                MjsunitImmediatesPrinter::branch_depth(ios, imm);
                 return 1u32.wrapping_add(imm.length);
             }
-            kExprBrTable => {
-                let mut imm = BranchTableImmediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::BranchTable(ios, &raw mut imm);
+            EXPR_BR_TABLE => {
+                let mut imm = BranchTableImmediate::new_full_validation_tag(decoder as *mut Decoder, pc.add(1));
+                MjsunitImmediatesPrinter::branch_table(ios, &raw mut imm);
                 let mut iterator =
-                    BranchTableIterator::<Decoder_FullValidationTag>::new(decoder as *mut Decoder, &raw const imm);
-                while BranchTableIterator::<Decoder_FullValidationTag>::has_next(&raw const iterator) {
-                    BranchTableIterator::<Decoder_FullValidationTag>::wasm_next_80554(&raw mut iterator);
+                    BranchTableIterator::<FullValidationTag>::new(decoder as *mut Decoder, &raw const imm);
+                while BranchTableIterator::<FullValidationTag>::has_next(&raw const iterator) {
+                    BranchTableIterator::<FullValidationTag>::next(&raw mut iterator);
                 }
-                return 1u32
-                    .wrapping_add(BranchTableIterator::<Decoder_FullValidationTag>::length(&raw const iterator));
+                return 1u32.wrapping_add(BranchTableIterator::<FullValidationTag>::length(&raw const iterator));
             }
-            kExprTryTable => {
-                rt::local!(block_type_imm, BlockTypeImmediate);
-                BlockTypeImmediate::ctor_FullValidationTag(
-                    block_type_imm,
-                    WasmEnabledFeatures::All(),
-                    (*decoder).detected_,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
+            EXPR_TRY_TABLE => {
+                rt::local!(
+                    block_type_imm = BlockTypeImmediate::construct_full_validation_tag(
+                        WasmEnabledFeatures::all(),
+                        (*decoder).detected,
+                        decoder as *mut Decoder,
+                        pc.add(1)
+                    )
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::BlockType(ios, block_type_imm);
-                let mut try_table_imm = BranchTableImmediate::new_FullValidationTag(
+                MjsunitImmediatesPrinter::block_type(ios, block_type_imm);
+                let mut try_table_imm = BranchTableImmediate::new_full_validation_tag(
                     decoder as *mut Decoder,
                     pc.add(1).offset((*block_type_imm).length as isize),
-                    Self::wasm_validate_11251,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::TryTable(ios, &raw mut try_table_imm);
-                let mut iterator = TryTableIterator::<Decoder_FullValidationTag>::new(
-                    decoder as *mut Decoder,
-                    &raw const try_table_imm,
-                );
-                while TryTableIterator::<Decoder_FullValidationTag>::has_next(&raw const iterator) {
-                    TryTableIterator::<Decoder_FullValidationTag>::wasm_next_af214(&raw mut iterator);
+                MjsunitImmediatesPrinter::try_table(ios, &raw mut try_table_imm);
+                let mut iterator =
+                    TryTableIterator::<FullValidationTag>::new(decoder as *mut Decoder, &raw const try_table_imm);
+                while TryTableIterator::<FullValidationTag>::has_next(&raw const iterator) {
+                    TryTableIterator::<FullValidationTag>::next(&raw mut iterator);
                 }
-                return 1u32.wrapping_add((*block_type_imm).length).wrapping_add(TryTableIterator::<
-                    Decoder_FullValidationTag,
-                >::length(
-                    &raw const iterator
-                ));
+                return 1u32
+                    .wrapping_add((*block_type_imm).length)
+                    .wrapping_add(TryTableIterator::<FullValidationTag>::length(&raw const iterator));
             }
-            kExprThrow | kExprCatch => {
-                let mut imm = TagIndexImmediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TagIndex(ios, &raw mut imm);
+            EXPR_THROW | EXPR_CATCH => {
+                let mut imm =
+                    TagIndexImmediate::new::<FullValidationTag>(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
+                MjsunitImmediatesPrinter::tag_index(ios, &raw mut imm);
                 return 1u32.wrapping_add(imm.base.length);
             }
-            kExprThrowRef => return 1,
+            EXPR_THROW_REF => return 1,
             // ********* Sign extension opcodes *********
-            kExprI32SExtendI8 | kExprI32SExtendI16 | kExprI64SExtendI8 | kExprI64SExtendI16 | kExprI64SExtendI32 => {
-                return 1;
-            }
+            EXPR_I32_S_EXTEND_I8
+            | EXPR_I32_S_EXTEND_I16
+            | EXPR_I64_S_EXTEND_I8
+            | EXPR_I64_S_EXTEND_I16
+            | EXPR_I64_S_EXTEND_I32 => return 1,
             // ********* Core stack switching *******
-            kExprContNew => {
-                let mut imm = ContIndexImmediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut imm.base);
+            EXPR_CONT_NEW => {
+                let mut imm =
+                    ContIndexImmediate::new::<FullValidationTag>(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
+                MjsunitImmediatesPrinter::type_index(ios, &raw mut imm.base);
                 return 1u32.wrapping_add(imm.base.length);
             }
-            kExprContBind => {
-                let mut src = ContIndexImmediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut src.base);
-                let mut dst = ContIndexImmediate::new_FullValidationTag(
+            EXPR_CONT_BIND => {
+                let mut src =
+                    ContIndexImmediate::new::<FullValidationTag>(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
+                MjsunitImmediatesPrinter::type_index(ios, &raw mut src.base);
+                let mut dst = ContIndexImmediate::new::<FullValidationTag>(
                     decoder as *mut Decoder,
                     pc.add(1).offset(src.base.length as isize),
-                    Self::wasm_validate_11251,
+                    Self::VALIDATE,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut dst.base);
+                MjsunitImmediatesPrinter::type_index(ios, &raw mut dst.base);
                 return 1u32.wrapping_add(src.base.length).wrapping_add(dst.base.length);
             }
-            kExprSuspend => {
-                let mut imm = TagIndexImmediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TagIndex(ios, &raw mut imm);
+            EXPR_SUSPEND => {
+                let mut imm =
+                    TagIndexImmediate::new::<FullValidationTag>(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
+                MjsunitImmediatesPrinter::tag_index(ios, &raw mut imm);
                 return 1u32.wrapping_add(imm.base.length);
             }
-            kExprResume => {
-                let mut src = ContIndexImmediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut src.base);
-                let mut handler_table = EffectHandlerTableImmediate::new_FullValidationTag(
+            EXPR_RESUME => {
+                let mut src =
+                    ContIndexImmediate::new::<FullValidationTag>(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
+                MjsunitImmediatesPrinter::type_index(ios, &raw mut src.base);
+                let mut handler_table = EffectHandlerTableImmediate::new_2(
                     decoder as *mut Decoder,
                     pc.add(1).offset(src.base.length as isize),
-                    Self::wasm_validate_11251,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::EffectHandlerTable(ios, &raw mut handler_table);
-                let mut iterator = EffectHandlerTableIterator::<Decoder_FullValidationTag>::new(
+                MjsunitImmediatesPrinter::effect_handler_table(ios, &raw mut handler_table);
+                let mut iterator = EffectHandlerTableIterator::<FullValidationTag>::new(
                     decoder as *mut Decoder,
                     &raw const handler_table,
                 );
-                while EffectHandlerTableIterator::<Decoder_FullValidationTag>::has_next(&raw const iterator) {
-                    EffectHandlerTableIterator::<Decoder_FullValidationTag>::wasm_next_3dd4d(&raw mut iterator);
+                while EffectHandlerTableIterator::<FullValidationTag>::has_next(&raw const iterator) {
+                    EffectHandlerTableIterator::<FullValidationTag>::next(&raw mut iterator);
                 }
-                return 1u32.wrapping_add(src.base.length).wrapping_add(EffectHandlerTableIterator::<
-                    Decoder_FullValidationTag,
-                >::length(&raw const iterator));
+                return 1u32
+                    .wrapping_add(src.base.length)
+                    .wrapping_add(EffectHandlerTableIterator::<FullValidationTag>::length(&raw const iterator));
             }
-            kExprResumeThrow => {
-                let mut src = ContIndexImmediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut src.base);
-                let mut event = TagIndexImmediate::new_FullValidationTag(
+            EXPR_RESUME_THROW => {
+                let mut src =
+                    ContIndexImmediate::new::<FullValidationTag>(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
+                MjsunitImmediatesPrinter::type_index(ios, &raw mut src.base);
+                let mut event = TagIndexImmediate::new::<FullValidationTag>(
                     decoder as *mut Decoder,
                     pc.offset(src.base.length as isize).add(1),
-                    Self::wasm_validate_11251,
+                    Self::VALIDATE,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::TagIndex(ios, &raw mut event);
-                let mut handler_table = EffectHandlerTableImmediate::new_FullValidationTag(
+                MjsunitImmediatesPrinter::tag_index(ios, &raw mut event);
+                let mut handler_table = EffectHandlerTableImmediate::new_2(
                     decoder as *mut Decoder,
                     pc.add(1).offset(src.base.length as isize).offset(event.base.length as isize),
-                    Self::wasm_validate_11251,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::EffectHandlerTable(ios, &raw mut handler_table);
-                let mut iterator = EffectHandlerTableIterator::<Decoder_FullValidationTag>::new(
+                MjsunitImmediatesPrinter::effect_handler_table(ios, &raw mut handler_table);
+                let mut iterator = EffectHandlerTableIterator::<FullValidationTag>::new(
                     decoder as *mut Decoder,
                     &raw const handler_table,
                 );
-                while EffectHandlerTableIterator::<Decoder_FullValidationTag>::has_next(&raw const iterator) {
-                    EffectHandlerTableIterator::<Decoder_FullValidationTag>::wasm_next_3dd4d(&raw mut iterator);
+                while EffectHandlerTableIterator::<FullValidationTag>::has_next(&raw const iterator) {
+                    EffectHandlerTableIterator::<FullValidationTag>::next(&raw mut iterator);
                 }
-                return 1u32.wrapping_add(src.base.length).wrapping_add(event.base.length).wrapping_add(
-                    EffectHandlerTableIterator::<Decoder_FullValidationTag>::length(&raw const iterator),
-                );
+                return 1u32
+                    .wrapping_add(src.base.length)
+                    .wrapping_add(event.base.length)
+                    .wrapping_add(EffectHandlerTableIterator::<FullValidationTag>::length(&raw const iterator));
             }
-            kExprResumeThrowRef => {
-                let mut src = ContIndexImmediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut src.base);
-                let mut handler_table = EffectHandlerTableImmediate::new_FullValidationTag(
+            EXPR_RESUME_THROW_REF => {
+                let mut src =
+                    ContIndexImmediate::new::<FullValidationTag>(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
+                MjsunitImmediatesPrinter::type_index(ios, &raw mut src.base);
+                let mut handler_table = EffectHandlerTableImmediate::new_2(
                     decoder as *mut Decoder,
                     pc.add(1).offset(src.base.length as isize),
-                    Self::wasm_validate_11251,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::EffectHandlerTable(ios, &raw mut handler_table);
-                let mut iterator = EffectHandlerTableIterator::<Decoder_FullValidationTag>::new(
+                MjsunitImmediatesPrinter::effect_handler_table(ios, &raw mut handler_table);
+                let mut iterator = EffectHandlerTableIterator::<FullValidationTag>::new(
                     decoder as *mut Decoder,
                     &raw const handler_table,
                 );
-                while EffectHandlerTableIterator::<Decoder_FullValidationTag>::has_next(&raw const iterator) {
-                    EffectHandlerTableIterator::<Decoder_FullValidationTag>::wasm_next_3dd4d(&raw mut iterator);
+                while EffectHandlerTableIterator::<FullValidationTag>::has_next(&raw const iterator) {
+                    EffectHandlerTableIterator::<FullValidationTag>::next(&raw mut iterator);
                 }
-                return 1u32.wrapping_add(src.base.length).wrapping_add(EffectHandlerTableIterator::<
-                    Decoder_FullValidationTag,
-                >::length(&raw const iterator));
+                return 1u32
+                    .wrapping_add(src.base.length)
+                    .wrapping_add(EffectHandlerTableIterator::<FullValidationTag>::length(&raw const iterator));
             }
-            kExprSwitch => {
-                let mut src = ContIndexImmediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut src.base);
-                let mut tag = TagIndexImmediate::new_FullValidationTag(
+            EXPR_SWITCH => {
+                let mut src =
+                    ContIndexImmediate::new::<FullValidationTag>(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
+                MjsunitImmediatesPrinter::type_index(ios, &raw mut src.base);
+                let mut tag = TagIndexImmediate::new::<FullValidationTag>(
                     decoder as *mut Decoder,
                     pc.offset(src.base.length as isize).add(1),
-                    Self::wasm_validate_11251,
+                    Self::VALIDATE,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::TagIndex(ios, &raw mut tag);
+                MjsunitImmediatesPrinter::tag_index(ios, &raw mut tag);
                 return 1u32.wrapping_add(src.base.length).wrapping_add(tag.base.length);
             }
             // ********* Misc opcodes *********
-            kExprCallFunction | kExprReturnCall => {
-                let mut imm = CallFunctionImmediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::FunctionIndex(ios, &raw mut imm.base);
+            EXPR_CALL_FUNCTION | EXPR_RETURN_CALL => {
+                let mut imm =
+                    CallFunctionImmediate::new::<FullValidationTag>(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
+                MjsunitImmediatesPrinter::function_index(ios, &raw mut imm.base);
                 return 1u32.wrapping_add(imm.base.length);
             }
-            kExprCallIndirect | kExprReturnCallIndirect => {
-                let mut imm = CallIndirectImmediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::CallIndirect(ios, &raw mut imm);
+            EXPR_CALL_INDIRECT | EXPR_RETURN_CALL_INDIRECT => {
+                let mut imm =
+                    CallIndirectImmediate::new::<FullValidationTag>(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
+                MjsunitImmediatesPrinter::call_indirect(ios, &raw mut imm);
                 return 1u32.wrapping_add(imm.length);
             }
-            kExprCallRef | kExprReturnCallRef => {
-                let mut imm = SigIndexImmediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut imm.base);
+            EXPR_CALL_REF | EXPR_RETURN_CALL_REF => {
+                let mut imm =
+                    SigIndexImmediate::new::<FullValidationTag>(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
+                MjsunitImmediatesPrinter::type_index(ios, &raw mut imm.base);
                 return 1u32.wrapping_add(imm.base.length);
             }
-            kExprDrop | kExprSelect | kExprCatchAll | kExprRefEq => return 1,
-            kExprSelectWithType => {
-                let mut imm = SelectTypeImmediate::new_FullValidationTag(
-                    WasmEnabledFeatures::All(),
-                    (*decoder).detected_,
+            EXPR_DROP | EXPR_SELECT | EXPR_CATCH_ALL | EXPR_REF_EQ => return 1,
+            EXPR_SELECT_WITH_TYPE => {
+                let mut imm = SelectTypeImmediate::new_full_validation_tag(
+                    WasmEnabledFeatures::all(),
+                    (*decoder).detected,
                     decoder as *mut Decoder,
                     pc.add(1),
-                    Self::wasm_validate_11251,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::SelectType(ios, &raw mut imm);
+                MjsunitImmediatesPrinter::select_type(ios, &raw mut imm);
                 return 1u32.wrapping_add(imm.length);
             }
-            kExprLocalGet | kExprLocalSet | kExprLocalTee => {
-                let mut imm = IndexImmediate::new_FullValidationTag(
+            EXPR_LOCAL_GET | EXPR_LOCAL_SET | EXPR_LOCAL_TEE => {
+                let mut imm = IndexImmediate::new_full_validation_tag(
                     decoder as *mut Decoder,
                     pc.add(1),
                     c"local index".as_ptr(),
-                    Self::wasm_validate_11251,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::LocalIndex(ios, &raw mut imm);
+                MjsunitImmediatesPrinter::local_index(ios, &raw mut imm);
                 return 1u32.wrapping_add(imm.length);
             }
-            kExprGlobalGet | kExprGlobalSet => {
-                let mut imm = GlobalIndexImmediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::GlobalIndex(ios, &raw mut imm.base);
+            EXPR_GLOBAL_GET | EXPR_GLOBAL_SET => {
+                let mut imm =
+                    GlobalIndexImmediate::new::<FullValidationTag>(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
+                MjsunitImmediatesPrinter::global_index(ios, &raw mut imm.base);
                 return 1u32.wrapping_add(imm.base.length);
             }
-            kExprTableGet | kExprTableSet => {
-                let mut imm = TableIndexImmediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::TableIndex(ios, &raw mut imm);
+            EXPR_TABLE_GET | EXPR_TABLE_SET => {
+                let mut imm =
+                    TableIndexImmediate::new::<FullValidationTag>(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
+                MjsunitImmediatesPrinter::table_index(ios, &raw mut imm);
                 return 1u32.wrapping_add(imm.base.length);
             }
-            kExprI32Const => {
-                let mut imm = ImmI32Immediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::I32Const(ios, &raw mut imm);
+            EXPR_I32_CONST => {
+                let mut imm = ImmI32Immediate::new_full_validation_tag(decoder as *mut Decoder, pc.add(1));
+                MjsunitImmediatesPrinter::i32_const(ios, &raw mut imm);
                 return 1u32.wrapping_add(imm.length);
             }
-            kExprI64Const => {
-                let mut imm = ImmI64Immediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::I64Const(ios, &raw mut imm);
+            EXPR_I64_CONST => {
+                let mut imm = ImmI64Immediate::new_full_validation_tag(decoder as *mut Decoder, pc.add(1));
+                MjsunitImmediatesPrinter::i64_const(ios, &raw mut imm);
                 return 1u32.wrapping_add(imm.length);
             }
-            kExprF32Const => {
-                let mut imm = ImmF32Immediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::F32Const(ios, &raw mut imm);
+            EXPR_F32_CONST => {
+                let mut imm = ImmF32Immediate::new_full_validation_tag(decoder as *mut Decoder, pc.add(1));
+                MjsunitImmediatesPrinter::f32_const(ios, &raw mut imm);
                 return 5;
             }
-            kExprF64Const => {
-                let mut imm = ImmF64Immediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::F64Const(ios, &raw mut imm);
+            EXPR_F64_CONST => {
+                let mut imm = ImmF64Immediate::new_full_validation_tag(decoder as *mut Decoder, pc.add(1));
+                MjsunitImmediatesPrinter::f64_const(ios, &raw mut imm);
                 return 9;
             }
-            kExprRefNull => {
-                let mut imm = HeapTypeImmediate::new_FullValidationTag(
-                    WasmEnabledFeatures::All(),
-                    (*decoder).detected_,
+            EXPR_REF_NULL => {
+                let mut imm = HeapTypeImmediate::new::<FullValidationTag>(
+                    WasmEnabledFeatures::all(),
+                    (*decoder).detected,
                     decoder as *mut Decoder,
                     pc.add(1),
-                    Self::wasm_validate_11251,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::HeapType_HeapTypeImmediate_ref(ios, imm);
+                MjsunitImmediatesPrinter::heap_type_heap_type_immediate(ios, imm);
                 return 1u32.wrapping_add(imm.length);
             }
-            kExprRefIsNull | kExprRefAsNonNull => return 1,
-            kExprRefFunc => {
-                let mut imm = IndexImmediate::new_FullValidationTag(
+            EXPR_REF_IS_NULL | EXPR_REF_AS_NON_NULL => return 1,
+            EXPR_REF_FUNC => {
+                let mut imm = IndexImmediate::new_full_validation_tag(
                     decoder as *mut Decoder,
                     pc.add(1),
                     c"function index".as_ptr(),
-                    Self::wasm_validate_11251,
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::FunctionIndex(ios, &raw mut imm);
+                MjsunitImmediatesPrinter::function_index(ios, &raw mut imm);
                 return 1u32.wrapping_add(imm.length);
             }
-            kExprI32Add
-            | kExprI32Sub
-            | kExprI32Mul
-            | kExprI64Add
-            | kExprI64Sub
-            | kExprI64Mul
-            | kExprI32Eqz
-            | kExprI32Eq
-            | kExprI32Ne
-            | kExprI32LtS
-            | kExprI32LtU
-            | kExprI32GtS
-            | kExprI32GtU
-            | kExprI32LeS
-            | kExprI32LeU
-            | kExprI32GeS
-            | kExprI32GeU
-            | kExprI64Eqz
-            | kExprI64Eq
-            | kExprI64Ne
-            | kExprI64LtS
-            | kExprI64LtU
-            | kExprI64GtS
-            | kExprI64GtU
-            | kExprI64LeS
-            | kExprI64LeU
-            | kExprI64GeS
-            | kExprI64GeU
-            | kExprF32Eq
-            | kExprF32Ne
-            | kExprF32Lt
-            | kExprF32Gt
-            | kExprF32Le
-            | kExprF32Ge
-            | kExprF64Eq
-            | kExprF64Ne
-            | kExprF64Lt
-            | kExprF64Gt
-            | kExprF64Le
-            | kExprF64Ge
-            | kExprI32Clz
-            | kExprI32Ctz
-            | kExprI32Popcnt
-            | kExprI32DivS
-            | kExprI32DivU
-            | kExprI32RemS
-            | kExprI32RemU
-            | kExprI32And
-            | kExprI32Ior
-            | kExprI32Xor
-            | kExprI32Shl
-            | kExprI32ShrS
-            | kExprI32ShrU
-            | kExprI32Rol
-            | kExprI32Ror
-            | kExprI64Clz
-            | kExprI64Ctz
-            | kExprI64Popcnt
-            | kExprI64DivS
-            | kExprI64DivU
-            | kExprI64RemS
-            | kExprI64RemU
-            | kExprI64And
-            | kExprI64Ior
-            | kExprI64Xor
-            | kExprI64Shl
-            | kExprI64ShrS
-            | kExprI64ShrU
-            | kExprI64Rol
-            | kExprI64Ror
-            | kExprF32Abs
-            | kExprF32Neg
-            | kExprF32Ceil
-            | kExprF32Floor
-            | kExprF32Trunc
-            | kExprF32NearestInt
-            | kExprF32Sqrt
-            | kExprF32Add
-            | kExprF32Sub
-            | kExprF32Mul
-            | kExprF32Div
-            | kExprF32Min
-            | kExprF32Max
-            | kExprF32CopySign
-            | kExprF64Abs
-            | kExprF64Neg
-            | kExprF64Ceil
-            | kExprF64Floor
-            | kExprF64Trunc
-            | kExprF64NearestInt
-            | kExprF64Sqrt
-            | kExprF64Add
-            | kExprF64Sub
-            | kExprF64Mul
-            | kExprF64Div
-            | kExprF64Min
-            | kExprF64Max
-            | kExprF64CopySign
-            | kExprI32ConvertI64
-            | kExprI32SConvertF32
-            | kExprI32UConvertF32
-            | kExprI32SConvertF64
-            | kExprI32UConvertF64
-            | kExprI64SConvertI32
-            | kExprI64UConvertI32
-            | kExprI64SConvertF32
-            | kExprI64UConvertF32
-            | kExprI64SConvertF64
-            | kExprI64UConvertF64
-            | kExprF32SConvertI32
-            | kExprF32UConvertI32
-            | kExprF32SConvertI64
-            | kExprF32UConvertI64
-            | kExprF32ConvertF64
-            | kExprF64SConvertI32
-            | kExprF64UConvertI32
-            | kExprF64SConvertI64
-            | kExprF64UConvertI64
-            | kExprF64ConvertF32
-            | kExprI32ReinterpretF32
-            | kExprI64ReinterpretF64
-            | kExprF32ReinterpretI32
-            | kExprF64ReinterpretI64 => return 1,
-            kExprI32LoadMem | kExprI64LoadMem | kExprF32LoadMem | kExprF64LoadMem | kExprI32LoadMem8S
-            | kExprI32LoadMem8U | kExprI32LoadMem16S | kExprI32LoadMem16U | kExprI64LoadMem8S | kExprI64LoadMem8U
-            | kExprI64LoadMem16S | kExprI64LoadMem16U | kExprI64LoadMem32S | kExprI64LoadMem32U
-            | kExprF32LoadMemF16 | kExprI32StoreMem | kExprI64StoreMem | kExprF32StoreMem | kExprF64StoreMem
-            | kExprI32StoreMem8 | kExprI32StoreMem16 | kExprI64StoreMem8 | kExprI64StoreMem16 | kExprI64StoreMem32
-            | kExprF32StoreMemF16 => {
-                rt::local!(imm, MemoryAccessImmediate);
-                MemoryAccessImmediate::ctor_FullValidationTag(
-                    imm,
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    u32::MAX,
-                    kAcquireReleaseAtomicEnabled,
-                    MemoryAccessImmediate::kNonAtomic,
-                    Self::wasm_validate_11251,
+            EXPR_I32_ADD
+            | EXPR_I32_SUB
+            | EXPR_I32_MUL
+            | EXPR_I64_ADD
+            | EXPR_I64_SUB
+            | EXPR_I64_MUL
+            | EXPR_I32_EQZ
+            | EXPR_I32_EQ
+            | EXPR_I32_NE
+            | EXPR_I32_LT_S
+            | EXPR_I32_LT_U
+            | EXPR_I32_GT_S
+            | EXPR_I32_GT_U
+            | EXPR_I32_LE_S
+            | EXPR_I32_LE_U
+            | EXPR_I32_GE_S
+            | EXPR_I32_GE_U
+            | EXPR_I64_EQZ
+            | EXPR_I64_EQ
+            | EXPR_I64_NE
+            | EXPR_I64_LT_S
+            | EXPR_I64_LT_U
+            | EXPR_I64_GT_S
+            | EXPR_I64_GT_U
+            | EXPR_I64_LE_S
+            | EXPR_I64_LE_U
+            | EXPR_I64_GE_S
+            | EXPR_I64_GE_U
+            | EXPR_F32_EQ
+            | EXPR_F32_NE
+            | EXPR_F32_LT
+            | EXPR_F32_GT
+            | EXPR_F32_LE
+            | EXPR_F32_GE
+            | EXPR_F64_EQ
+            | EXPR_F64_NE
+            | EXPR_F64_LT
+            | EXPR_F64_GT
+            | EXPR_F64_LE
+            | EXPR_F64_GE
+            | EXPR_I32_CLZ
+            | EXPR_I32_CTZ
+            | EXPR_I32_POPCNT
+            | EXPR_I32_DIV_S
+            | EXPR_I32_DIV_U
+            | EXPR_I32_REM_S
+            | EXPR_I32_REM_U
+            | EXPR_I32_AND
+            | EXPR_I32_IOR
+            | EXPR_I32_XOR
+            | EXPR_I32_SHL
+            | EXPR_I32_SHR_S
+            | EXPR_I32_SHR_U
+            | EXPR_I32_ROL
+            | EXPR_I32_ROR
+            | EXPR_I64_CLZ
+            | EXPR_I64_CTZ
+            | EXPR_I64_POPCNT
+            | EXPR_I64_DIV_S
+            | EXPR_I64_DIV_U
+            | EXPR_I64_REM_S
+            | EXPR_I64_REM_U
+            | EXPR_I64_AND
+            | EXPR_I64_IOR
+            | EXPR_I64_XOR
+            | EXPR_I64_SHL
+            | EXPR_I64_SHR_S
+            | EXPR_I64_SHR_U
+            | EXPR_I64_ROL
+            | EXPR_I64_ROR
+            | EXPR_F32_ABS
+            | EXPR_F32_NEG
+            | EXPR_F32_CEIL
+            | EXPR_F32_FLOOR
+            | EXPR_F32_TRUNC
+            | EXPR_F32_NEAREST_INT
+            | EXPR_F32_SQRT
+            | EXPR_F32_ADD
+            | EXPR_F32_SUB
+            | EXPR_F32_MUL
+            | EXPR_F32_DIV
+            | EXPR_F32_MIN
+            | EXPR_F32_MAX
+            | EXPR_F32_COPY_SIGN
+            | EXPR_F64_ABS
+            | EXPR_F64_NEG
+            | EXPR_F64_CEIL
+            | EXPR_F64_FLOOR
+            | EXPR_F64_TRUNC
+            | EXPR_F64_NEAREST_INT
+            | EXPR_F64_SQRT
+            | EXPR_F64_ADD
+            | EXPR_F64_SUB
+            | EXPR_F64_MUL
+            | EXPR_F64_DIV
+            | EXPR_F64_MIN
+            | EXPR_F64_MAX
+            | EXPR_F64_COPY_SIGN
+            | EXPR_I32_CONVERT_I64
+            | EXPR_I32_S_CONVERT_F32
+            | EXPR_I32_U_CONVERT_F32
+            | EXPR_I32_S_CONVERT_F64
+            | EXPR_I32_U_CONVERT_F64
+            | EXPR_I64_S_CONVERT_I32
+            | EXPR_I64_U_CONVERT_I32
+            | EXPR_I64_S_CONVERT_F32
+            | EXPR_I64_U_CONVERT_F32
+            | EXPR_I64_S_CONVERT_F64
+            | EXPR_I64_U_CONVERT_F64
+            | EXPR_F32_S_CONVERT_I32
+            | EXPR_F32_U_CONVERT_I32
+            | EXPR_F32_S_CONVERT_I64
+            | EXPR_F32_U_CONVERT_I64
+            | EXPR_F32_CONVERT_F64
+            | EXPR_F64_S_CONVERT_I32
+            | EXPR_F64_U_CONVERT_I32
+            | EXPR_F64_S_CONVERT_I64
+            | EXPR_F64_U_CONVERT_I64
+            | EXPR_F64_CONVERT_F32
+            | EXPR_I32_REINTERPRET_F32
+            | EXPR_I64_REINTERPRET_F64
+            | EXPR_F32_REINTERPRET_I32
+            | EXPR_F64_REINTERPRET_I64 => return 1,
+            EXPR_I32_LOAD_MEM
+            | EXPR_I64_LOAD_MEM
+            | EXPR_F32_LOAD_MEM
+            | EXPR_F64_LOAD_MEM
+            | EXPR_I32_LOAD_MEM8_S
+            | EXPR_I32_LOAD_MEM8_U
+            | EXPR_I32_LOAD_MEM16_S
+            | EXPR_I32_LOAD_MEM16_U
+            | EXPR_I64_LOAD_MEM8_S
+            | EXPR_I64_LOAD_MEM8_U
+            | EXPR_I64_LOAD_MEM16_S
+            | EXPR_I64_LOAD_MEM16_U
+            | EXPR_I64_LOAD_MEM32_S
+            | EXPR_I64_LOAD_MEM32_U
+            | EXPR_F32_LOAD_MEM_F16
+            | EXPR_I32_STORE_MEM
+            | EXPR_I64_STORE_MEM
+            | EXPR_F32_STORE_MEM
+            | EXPR_F64_STORE_MEM
+            | EXPR_I32_STORE_MEM8
+            | EXPR_I32_STORE_MEM16
+            | EXPR_I64_STORE_MEM8
+            | EXPR_I64_STORE_MEM16
+            | EXPR_I64_STORE_MEM32
+            | EXPR_F32_STORE_MEM_F16 => {
+                rt::local!(
+                    imm = MemoryAccessImmediate::construct_full_validation_tag(
+                        decoder as *mut Decoder,
+                        pc.add(1),
+                        u32::MAX,
+                        acquire_release_atomic_enabled,
+                        MemoryAccessImmediateKind::NonAtomic
+                    )
                 );
-                MjsunitImmediatesPrinter_FullValidationTag::MemoryAccess(ios, imm);
+                MjsunitImmediatesPrinter::memory_access(ios, imm);
                 return 1u32.wrapping_add((*imm).length);
             }
             // clang-format on
-            kExprMemoryGrow | kExprMemorySize => {
-                let mut imm = MemoryIndexImmediate::new_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    Self::wasm_validate_11251,
-                );
-                MjsunitImmediatesPrinter_FullValidationTag::MemoryIndex(ios, &raw mut imm);
+            EXPR_MEMORY_GROW | EXPR_MEMORY_SIZE => {
+                let mut imm =
+                    MemoryIndexImmediate::new::<FullValidationTag>(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
+                MjsunitImmediatesPrinter::memory_index(ios, &raw mut imm);
                 return 1u32.wrapping_add(imm.base.length);
             }
             // ********* Prefixed opcodes *********
-            kNumericPrefix => {
-                let t_1 = Decoder::read_prefixed_opcode_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc,
-                    c"prefixed opcode".as_ptr(),
-                );
-                opcode = t_1.first;
-                let length = t_1.second;
+            NUMERIC_PREFIX => {
+                let t = Decoder::read_prefixed_opcode_full_validation_tag(decoder as *mut Decoder, pc);
+                opcode = t.first;
+                let length = t.second;
                 match opcode {
-                    kExprI32SConvertSatF32
-                    | kExprI32UConvertSatF32
-                    | kExprI32SConvertSatF64
-                    | kExprI32UConvertSatF64
-                    | kExprI64SConvertSatF32
-                    | kExprI64UConvertSatF32
-                    | kExprI64SConvertSatF64
-                    | kExprI64UConvertSatF64
-                    | kExprI64Add128
-                    | kExprI64Sub128
-                    | kExprI64MulWideS
-                    | kExprI64MulWideU => return length,
-                    kExprMemoryInit => {
-                        let mut imm = MemoryInitImmediate::new_FullValidationTag(
+                    EXPR_I32_S_CONVERT_SAT_F32
+                    | EXPR_I32_U_CONVERT_SAT_F32
+                    | EXPR_I32_S_CONVERT_SAT_F64
+                    | EXPR_I32_U_CONVERT_SAT_F64
+                    | EXPR_I64_S_CONVERT_SAT_F32
+                    | EXPR_I64_U_CONVERT_SAT_F32
+                    | EXPR_I64_S_CONVERT_SAT_F64
+                    | EXPR_I64_U_CONVERT_SAT_F64
+                    | EXPR_I64_ADD128
+                    | EXPR_I64_SUB128
+                    | EXPR_I64_MUL_WIDE_S
+                    | EXPR_I64_MUL_WIDE_U => return length,
+                    EXPR_MEMORY_INIT => {
+                        let mut imm = MemoryInitImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryInit(ios, &raw mut imm);
+                        MjsunitImmediatesPrinter::memory_init(ios, &raw mut imm);
                         return length.wrapping_add(imm.length);
                     }
-                    kExprDataDrop => {
-                        let mut imm = IndexImmediate::new_FullValidationTag(
+                    EXPR_DATA_DROP => {
+                        let mut imm = IndexImmediate::new_full_validation_tag(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             c"data segment index".as_ptr(),
-                            Self::wasm_validate_11251,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::DataSegmentIndex(ios, &raw mut imm);
+                        MjsunitImmediatesPrinter::data_segment_index(ios, &raw mut imm);
                         return length.wrapping_add(imm.length);
                     }
-                    kExprMemoryCopy => {
-                        let mut imm = MemoryCopyImmediate::new_FullValidationTag(
+                    EXPR_MEMORY_COPY => {
+                        let mut imm = MemoryCopyImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryCopy(ios, &raw mut imm);
+                        MjsunitImmediatesPrinter::memory_copy(ios, &raw mut imm);
                         return length.wrapping_add(imm.length);
                     }
-                    kExprMemoryFill => {
-                        let mut imm = MemoryIndexImmediate::new_FullValidationTag(
+                    EXPR_MEMORY_FILL => {
+                        let mut imm = MemoryIndexImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryIndex(ios, &raw mut imm);
+                        MjsunitImmediatesPrinter::memory_index(ios, &raw mut imm);
                         return length.wrapping_add(imm.base.length);
                     }
-                    kExprTableInit => {
-                        let mut imm = TableInitImmediate::new_FullValidationTag(
+                    EXPR_TABLE_INIT => {
+                        let mut imm = TableInitImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TableInit(ios, &raw mut imm);
+                        MjsunitImmediatesPrinter::table_init(ios, &raw mut imm);
                         return length.wrapping_add(imm.length);
                     }
-                    kExprElemDrop => {
-                        let mut imm = IndexImmediate::new_FullValidationTag(
+                    EXPR_ELEM_DROP => {
+                        let mut imm = IndexImmediate::new_full_validation_tag(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
                             c"element segment index".as_ptr(),
-                            Self::wasm_validate_11251,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::ElemSegmentIndex(ios, &raw mut imm);
+                        MjsunitImmediatesPrinter::elem_segment_index(ios, &raw mut imm);
                         return length.wrapping_add(imm.length);
                     }
-                    kExprTableCopy => {
-                        let mut imm = TableCopyImmediate::new_FullValidationTag(
+                    EXPR_TABLE_COPY => {
+                        let mut imm = TableCopyImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TableCopy(ios, &raw mut imm);
+                        MjsunitImmediatesPrinter::table_copy(ios, &raw mut imm);
                         return length.wrapping_add(imm.length);
                     }
-                    kExprTableGrow | kExprTableSize | kExprTableFill => {
-                        let mut imm = TableIndexImmediate::new_FullValidationTag(
+                    EXPR_TABLE_GROW | EXPR_TABLE_SIZE | EXPR_TABLE_FILL => {
+                        let mut imm = TableIndexImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TableIndex(ios, &raw mut imm);
+                        MjsunitImmediatesPrinter::table_index(ios, &raw mut imm);
                         return length.wrapping_add(imm.base.length);
                     }
-                    kExprF32LoadMemF16 | kExprF32StoreMemF16 => {
-                        rt::local!(imm, MemoryAccessImmediate);
-                        MemoryAccessImmediate::ctor_FullValidationTag(
-                            imm,
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            u32::MAX,
-                            kAcquireReleaseAtomicEnabled,
-                            MemoryAccessImmediate::kNonAtomic,
-                            Self::wasm_validate_11251,
+                    EXPR_F32_LOAD_MEM_F16 | EXPR_F32_STORE_MEM_F16 => {
+                        rt::local!(
+                            imm = MemoryAccessImmediate::construct_full_validation_tag(
+                                decoder as *mut Decoder,
+                                pc.offset(length as isize),
+                                u32::MAX,
+                                acquire_release_atomic_enabled,
+                                MemoryAccessImmediateKind::NonAtomic
+                            )
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryAccess(ios, imm);
+                        MjsunitImmediatesPrinter::memory_access(ios, imm);
                         return length.wrapping_add((*imm).length);
                     }
                     _ => {
                         // This path is only possible if we are validating.
-                        Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid numeric opcode".as_ptr());
+                        Self::decode_error_str_str_2(decoder, pc, c"invalid numeric opcode".as_ptr());
                         return length;
                     }
                 }
             }
-            kSimdPrefix => {
-                let t_2 = Decoder::read_prefixed_opcode_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc,
-                    c"prefixed opcode".as_ptr(),
-                );
-                opcode = t_2.first;
-                let length = t_2.second;
+            SIMD_PREFIX => {
+                let t = Decoder::read_prefixed_opcode_full_validation_tag(decoder as *mut Decoder, pc);
+                opcode = t.first;
+                let length = t.second;
                 match opcode {
-                    kExprI8x16Swizzle
-                    | kExprI8x16Splat
-                    | kExprI16x8Splat
-                    | kExprI32x4Splat
-                    | kExprI64x2Splat
-                    | kExprF32x4Splat
-                    | kExprF64x2Splat
-                    | kExprI8x16Eq
-                    | kExprI8x16Ne
-                    | kExprI8x16LtS
-                    | kExprI8x16LtU
-                    | kExprI8x16GtS
-                    | kExprI8x16GtU
-                    | kExprI8x16LeS
-                    | kExprI8x16LeU
-                    | kExprI8x16GeS
-                    | kExprI8x16GeU
-                    | kExprI16x8Eq
-                    | kExprI16x8Ne
-                    | kExprI16x8LtS
-                    | kExprI16x8LtU
-                    | kExprI16x8GtS
-                    | kExprI16x8GtU
-                    | kExprI16x8LeS
-                    | kExprI16x8LeU
-                    | kExprI16x8GeS
-                    | kExprI16x8GeU
-                    | kExprI32x4Eq
-                    | kExprI32x4Ne
-                    | kExprI32x4LtS
-                    | kExprI32x4LtU
-                    | kExprI32x4GtS
-                    | kExprI32x4GtU
-                    | kExprI32x4LeS
-                    | kExprI32x4LeU
-                    | kExprI32x4GeS
-                    | kExprI32x4GeU
-                    | kExprF32x4Eq
-                    | kExprF32x4Ne
-                    | kExprF32x4Lt
-                    | kExprF32x4Gt
-                    | kExprF32x4Le
-                    | kExprF32x4Ge
-                    | kExprF64x2Eq
-                    | kExprF64x2Ne
-                    | kExprF64x2Lt
-                    | kExprF64x2Gt
-                    | kExprF64x2Le
-                    | kExprF64x2Ge
-                    | kExprS128Not
-                    | kExprS128And
-                    | kExprS128AndNot
-                    | kExprS128Or
-                    | kExprS128Xor
-                    | kExprS128Select
-                    | kExprV128AnyTrue
-                    | kExprF32x4DemoteF64x2Zero
-                    | kExprF64x2PromoteLowF32x4
-                    | kExprI8x16Abs
-                    | kExprI8x16Neg
-                    | kExprI8x16Popcnt
-                    | kExprI8x16AllTrue
-                    | kExprI8x16BitMask
-                    | kExprI8x16SConvertI16x8
-                    | kExprI8x16UConvertI16x8
-                    | kExprF32x4Ceil
-                    | kExprF32x4Floor
-                    | kExprF32x4Trunc
-                    | kExprF32x4NearestInt
-                    | kExprI8x16Shl
-                    | kExprI8x16ShrS
-                    | kExprI8x16ShrU
-                    | kExprI8x16Add
-                    | kExprI8x16AddSatS
-                    | kExprI8x16AddSatU
-                    | kExprI8x16Sub
-                    | kExprI8x16SubSatS
-                    | kExprI8x16SubSatU
-                    | kExprF64x2Ceil
-                    | kExprF64x2Floor
-                    | kExprI8x16MinS
-                    | kExprI8x16MinU
-                    | kExprI8x16MaxS
-                    | kExprI8x16MaxU
-                    | kExprF64x2Trunc
-                    | kExprI8x16RoundingAverageU
-                    | kExprI16x8ExtAddPairwiseI8x16S
-                    | kExprI16x8ExtAddPairwiseI8x16U
-                    | kExprI32x4ExtAddPairwiseI16x8S
-                    | kExprI32x4ExtAddPairwiseI16x8U
-                    | kExprI16x8Abs
-                    | kExprI16x8Neg
-                    | kExprI16x8Q15MulRSatS
-                    | kExprI16x8AllTrue
-                    | kExprI16x8BitMask
-                    | kExprI16x8SConvertI32x4
-                    | kExprI16x8UConvertI32x4
-                    | kExprI16x8SConvertI8x16Low
-                    | kExprI16x8SConvertI8x16High
-                    | kExprI16x8UConvertI8x16Low
-                    | kExprI16x8UConvertI8x16High
-                    | kExprI16x8Shl
-                    | kExprI16x8ShrS
-                    | kExprI16x8ShrU
-                    | kExprI16x8Add
-                    | kExprI16x8AddSatS
-                    | kExprI16x8AddSatU
-                    | kExprI16x8Sub
-                    | kExprI16x8SubSatS
-                    | kExprI16x8SubSatU
-                    | kExprF64x2NearestInt
-                    | kExprI16x8Mul
-                    | kExprI16x8MinS
-                    | kExprI16x8MinU
-                    | kExprI16x8MaxS
-                    | kExprI16x8MaxU
-                    | kExprI16x8RoundingAverageU
-                    | kExprI16x8ExtMulLowI8x16S
-                    | kExprI16x8ExtMulHighI8x16S
-                    | kExprI16x8ExtMulLowI8x16U
-                    | kExprI16x8ExtMulHighI8x16U
-                    | kExprI32x4Abs
-                    | kExprI32x4Neg
-                    | kExprI32x4AllTrue
-                    | kExprI32x4BitMask
-                    | kExprI32x4SConvertI16x8Low
-                    | kExprI32x4SConvertI16x8High
-                    | kExprI32x4UConvertI16x8Low
-                    | kExprI32x4UConvertI16x8High
-                    | kExprI32x4Shl
-                    | kExprI32x4ShrS
-                    | kExprI32x4ShrU
-                    | kExprI32x4Add
-                    | kExprI32x4Sub
-                    | kExprI32x4Mul
-                    | kExprI32x4MinS
-                    | kExprI32x4MinU
-                    | kExprI32x4MaxS
-                    | kExprI32x4MaxU
-                    | kExprI32x4DotI16x8S
-                    | kExprI32x4ExtMulLowI16x8S
-                    | kExprI32x4ExtMulHighI16x8S
-                    | kExprI32x4ExtMulLowI16x8U
-                    | kExprI32x4ExtMulHighI16x8U
-                    | kExprI64x2Abs
-                    | kExprI64x2Neg
-                    | kExprI64x2AllTrue
-                    | kExprI64x2BitMask
-                    | kExprI64x2SConvertI32x4Low
-                    | kExprI64x2SConvertI32x4High
-                    | kExprI64x2UConvertI32x4Low
-                    | kExprI64x2UConvertI32x4High
-                    | kExprI64x2Shl
-                    | kExprI64x2ShrS
-                    | kExprI64x2ShrU
-                    | kExprI64x2Add
-                    | kExprI64x2Sub
-                    | kExprI64x2Mul
-                    | kExprI64x2Eq
-                    | kExprI64x2Ne
-                    | kExprI64x2LtS
-                    | kExprI64x2GtS
-                    | kExprI64x2LeS
-                    | kExprI64x2GeS
-                    | kExprI64x2ExtMulLowI32x4S
-                    | kExprI64x2ExtMulHighI32x4S
-                    | kExprI64x2ExtMulLowI32x4U
-                    | kExprI64x2ExtMulHighI32x4U
-                    | kExprF32x4Abs
-                    | kExprF32x4Neg
-                    | kExprF32x4Sqrt
-                    | kExprF32x4Add
-                    | kExprF32x4Sub
-                    | kExprF32x4Mul
-                    | kExprF32x4Div
-                    | kExprF32x4Min
-                    | kExprF32x4Max
-                    | kExprF32x4Pmin
-                    | kExprF32x4Pmax
-                    | kExprF64x2Abs
-                    | kExprF64x2Neg
-                    | kExprF64x2Sqrt
-                    | kExprF64x2Add
-                    | kExprF64x2Sub
-                    | kExprF64x2Mul
-                    | kExprF64x2Div
-                    | kExprF64x2Min
-                    | kExprF64x2Max
-                    | kExprF64x2Pmin
-                    | kExprF64x2Pmax
-                    | kExprI32x4SConvertF32x4
-                    | kExprI32x4UConvertF32x4
-                    | kExprF32x4SConvertI32x4
-                    | kExprF32x4UConvertI32x4
-                    | kExprI32x4TruncSatF64x2SZero
-                    | kExprI32x4TruncSatF64x2UZero
-                    | kExprF64x2ConvertLowI32x4S
-                    | kExprF64x2ConvertLowI32x4U
-                    | kExprI8x16RelaxedSwizzle
-                    | kExprI32x4RelaxedTruncF32x4S
-                    | kExprI32x4RelaxedTruncF32x4U
-                    | kExprI32x4RelaxedTruncF64x2SZero
-                    | kExprI32x4RelaxedTruncF64x2UZero
-                    | kExprF32x4Qfma
-                    | kExprF32x4Qfms
-                    | kExprF64x2Qfma
-                    | kExprF64x2Qfms
-                    | kExprI8x16RelaxedLaneSelect
-                    | kExprI16x8RelaxedLaneSelect
-                    | kExprI32x4RelaxedLaneSelect
-                    | kExprI64x2RelaxedLaneSelect
-                    | kExprF32x4RelaxedMin
-                    | kExprF32x4RelaxedMax
-                    | kExprF64x2RelaxedMin
-                    | kExprF64x2RelaxedMax
-                    | kExprI16x8RelaxedQ15MulRS
-                    | kExprI16x8DotI8x16I7x16S
-                    | kExprI32x4DotI8x16I7x16AddS
-                    | kExprF16x8Splat
-                    | kExprF16x8Abs
-                    | kExprF16x8Neg
-                    | kExprF16x8Sqrt
-                    | kExprF16x8Ceil
-                    | kExprF16x8Floor
-                    | kExprF16x8Trunc
-                    | kExprF16x8NearestInt
-                    | kExprF16x8Eq
-                    | kExprF16x8Ne
-                    | kExprF16x8Lt
-                    | kExprF16x8Gt
-                    | kExprF16x8Le
-                    | kExprF16x8Ge
-                    | kExprF16x8Add
-                    | kExprF16x8Sub
-                    | kExprF16x8Mul
-                    | kExprF16x8Div
-                    | kExprF16x8Min
-                    | kExprF16x8Max
-                    | kExprF16x8Pmin
-                    | kExprF16x8Pmax
-                    | kExprI16x8SConvertF16x8
-                    | kExprI16x8UConvertF16x8
-                    | kExprF16x8SConvertI16x8
-                    | kExprF16x8UConvertI16x8
-                    | kExprF16x8DemoteF32x4Zero
-                    | kExprF16x8DemoteF64x2Zero
-                    | kExprF32x4PromoteLowF16x8
-                    | kExprF16x8Qfma
-                    | kExprF16x8Qfms => return length,
-                    kExprI8x16ExtractLaneS
-                    | kExprI8x16ExtractLaneU
-                    | kExprI16x8ExtractLaneS
-                    | kExprI16x8ExtractLaneU
-                    | kExprI32x4ExtractLane
-                    | kExprI64x2ExtractLane
-                    | kExprF32x4ExtractLane
-                    | kExprF64x2ExtractLane
-                    | kExprF16x8ExtractLane
-                    | kExprI8x16ReplaceLane
-                    | kExprI16x8ReplaceLane
-                    | kExprI32x4ReplaceLane
-                    | kExprI64x2ReplaceLane
-                    | kExprF32x4ReplaceLane
-                    | kExprF64x2ReplaceLane
-                    | kExprF16x8ReplaceLane => {
-                        let mut lane_imm = SimdLaneImmediate::new_FullValidationTag(
+                    EXPR_I8X16_SWIZZLE
+                    | EXPR_I8X16_SPLAT
+                    | EXPR_I16X8_SPLAT
+                    | EXPR_I32X4_SPLAT
+                    | EXPR_I64X2_SPLAT
+                    | EXPR_F32X4_SPLAT
+                    | EXPR_F64X2_SPLAT
+                    | EXPR_I8X16_EQ
+                    | EXPR_I8X16_NE
+                    | EXPR_I8X16_LT_S
+                    | EXPR_I8X16_LT_U
+                    | EXPR_I8X16_GT_S
+                    | EXPR_I8X16_GT_U
+                    | EXPR_I8X16_LE_S
+                    | EXPR_I8X16_LE_U
+                    | EXPR_I8X16_GE_S
+                    | EXPR_I8X16_GE_U
+                    | EXPR_I16X8_EQ
+                    | EXPR_I16X8_NE
+                    | EXPR_I16X8_LT_S
+                    | EXPR_I16X8_LT_U
+                    | EXPR_I16X8_GT_S
+                    | EXPR_I16X8_GT_U
+                    | EXPR_I16X8_LE_S
+                    | EXPR_I16X8_LE_U
+                    | EXPR_I16X8_GE_S
+                    | EXPR_I16X8_GE_U
+                    | EXPR_I32X4_EQ
+                    | EXPR_I32X4_NE
+                    | EXPR_I32X4_LT_S
+                    | EXPR_I32X4_LT_U
+                    | EXPR_I32X4_GT_S
+                    | EXPR_I32X4_GT_U
+                    | EXPR_I32X4_LE_S
+                    | EXPR_I32X4_LE_U
+                    | EXPR_I32X4_GE_S
+                    | EXPR_I32X4_GE_U
+                    | EXPR_F32X4_EQ
+                    | EXPR_F32X4_NE
+                    | EXPR_F32X4_LT
+                    | EXPR_F32X4_GT
+                    | EXPR_F32X4_LE
+                    | EXPR_F32X4_GE
+                    | EXPR_F64X2_EQ
+                    | EXPR_F64X2_NE
+                    | EXPR_F64X2_LT
+                    | EXPR_F64X2_GT
+                    | EXPR_F64X2_LE
+                    | EXPR_F64X2_GE
+                    | EXPR_S128_NOT
+                    | EXPR_S128_AND
+                    | EXPR_S128_AND_NOT
+                    | EXPR_S128_OR
+                    | EXPR_S128_XOR
+                    | EXPR_S128_SELECT
+                    | EXPR_V128_ANY_TRUE
+                    | EXPR_F32X4_DEMOTE_F64X2_ZERO
+                    | EXPR_F64X2_PROMOTE_LOW_F32X4
+                    | EXPR_I8X16_ABS
+                    | EXPR_I8X16_NEG
+                    | EXPR_I8X16_POPCNT
+                    | EXPR_I8X16_ALL_TRUE
+                    | EXPR_I8X16_BIT_MASK
+                    | EXPR_I8X16_S_CONVERT_I16X8
+                    | EXPR_I8X16_U_CONVERT_I16X8
+                    | EXPR_F32X4_CEIL
+                    | EXPR_F32X4_FLOOR
+                    | EXPR_F32X4_TRUNC
+                    | EXPR_F32X4_NEAREST_INT
+                    | EXPR_I8X16_SHL
+                    | EXPR_I8X16_SHR_S
+                    | EXPR_I8X16_SHR_U
+                    | EXPR_I8X16_ADD
+                    | EXPR_I8X16_ADD_SAT_S
+                    | EXPR_I8X16_ADD_SAT_U
+                    | EXPR_I8X16_SUB
+                    | EXPR_I8X16_SUB_SAT_S
+                    | EXPR_I8X16_SUB_SAT_U
+                    | EXPR_F64X2_CEIL
+                    | EXPR_F64X2_FLOOR
+                    | EXPR_I8X16_MIN_S
+                    | EXPR_I8X16_MIN_U
+                    | EXPR_I8X16_MAX_S
+                    | EXPR_I8X16_MAX_U
+                    | EXPR_F64X2_TRUNC
+                    | EXPR_I8X16_ROUNDING_AVERAGE_U
+                    | EXPR_I16X8_EXT_ADD_PAIRWISE_I8X16_S
+                    | EXPR_I16X8_EXT_ADD_PAIRWISE_I8X16_U
+                    | EXPR_I32X4_EXT_ADD_PAIRWISE_I16X8_S
+                    | EXPR_I32X4_EXT_ADD_PAIRWISE_I16X8_U
+                    | EXPR_I16X8_ABS
+                    | EXPR_I16X8_NEG
+                    | EXPR_I16X8_Q15_MUL_R_SAT_S
+                    | EXPR_I16X8_ALL_TRUE
+                    | EXPR_I16X8_BIT_MASK
+                    | EXPR_I16X8_S_CONVERT_I32X4
+                    | EXPR_I16X8_U_CONVERT_I32X4
+                    | EXPR_I16X8_S_CONVERT_I8X16_LOW
+                    | EXPR_I16X8_S_CONVERT_I8X16_HIGH
+                    | EXPR_I16X8_U_CONVERT_I8X16_LOW
+                    | EXPR_I16X8_U_CONVERT_I8X16_HIGH
+                    | EXPR_I16X8_SHL
+                    | EXPR_I16X8_SHR_S
+                    | EXPR_I16X8_SHR_U
+                    | EXPR_I16X8_ADD
+                    | EXPR_I16X8_ADD_SAT_S
+                    | EXPR_I16X8_ADD_SAT_U
+                    | EXPR_I16X8_SUB
+                    | EXPR_I16X8_SUB_SAT_S
+                    | EXPR_I16X8_SUB_SAT_U
+                    | EXPR_F64X2_NEAREST_INT
+                    | EXPR_I16X8_MUL
+                    | EXPR_I16X8_MIN_S
+                    | EXPR_I16X8_MIN_U
+                    | EXPR_I16X8_MAX_S
+                    | EXPR_I16X8_MAX_U
+                    | EXPR_I16X8_ROUNDING_AVERAGE_U
+                    | EXPR_I16X8_EXT_MUL_LOW_I8X16_S
+                    | EXPR_I16X8_EXT_MUL_HIGH_I8X16_S
+                    | EXPR_I16X8_EXT_MUL_LOW_I8X16_U
+                    | EXPR_I16X8_EXT_MUL_HIGH_I8X16_U
+                    | EXPR_I32X4_ABS
+                    | EXPR_I32X4_NEG
+                    | EXPR_I32X4_ALL_TRUE
+                    | EXPR_I32X4_BIT_MASK
+                    | EXPR_I32X4_S_CONVERT_I16X8_LOW
+                    | EXPR_I32X4_S_CONVERT_I16X8_HIGH
+                    | EXPR_I32X4_U_CONVERT_I16X8_LOW
+                    | EXPR_I32X4_U_CONVERT_I16X8_HIGH
+                    | EXPR_I32X4_SHL
+                    | EXPR_I32X4_SHR_S
+                    | EXPR_I32X4_SHR_U
+                    | EXPR_I32X4_ADD
+                    | EXPR_I32X4_SUB
+                    | EXPR_I32X4_MUL
+                    | EXPR_I32X4_MIN_S
+                    | EXPR_I32X4_MIN_U
+                    | EXPR_I32X4_MAX_S
+                    | EXPR_I32X4_MAX_U
+                    | EXPR_I32X4_DOT_I16X8_S
+                    | EXPR_I32X4_EXT_MUL_LOW_I16X8_S
+                    | EXPR_I32X4_EXT_MUL_HIGH_I16X8_S
+                    | EXPR_I32X4_EXT_MUL_LOW_I16X8_U
+                    | EXPR_I32X4_EXT_MUL_HIGH_I16X8_U
+                    | EXPR_I64X2_ABS
+                    | EXPR_I64X2_NEG
+                    | EXPR_I64X2_ALL_TRUE
+                    | EXPR_I64X2_BIT_MASK
+                    | EXPR_I64X2_S_CONVERT_I32X4_LOW
+                    | EXPR_I64X2_S_CONVERT_I32X4_HIGH
+                    | EXPR_I64X2_U_CONVERT_I32X4_LOW
+                    | EXPR_I64X2_U_CONVERT_I32X4_HIGH
+                    | EXPR_I64X2_SHL
+                    | EXPR_I64X2_SHR_S
+                    | EXPR_I64X2_SHR_U
+                    | EXPR_I64X2_ADD
+                    | EXPR_I64X2_SUB
+                    | EXPR_I64X2_MUL
+                    | EXPR_I64X2_EQ
+                    | EXPR_I64X2_NE
+                    | EXPR_I64X2_LT_S
+                    | EXPR_I64X2_GT_S
+                    | EXPR_I64X2_LE_S
+                    | EXPR_I64X2_GE_S
+                    | EXPR_I64X2_EXT_MUL_LOW_I32X4_S
+                    | EXPR_I64X2_EXT_MUL_HIGH_I32X4_S
+                    | EXPR_I64X2_EXT_MUL_LOW_I32X4_U
+                    | EXPR_I64X2_EXT_MUL_HIGH_I32X4_U
+                    | EXPR_F32X4_ABS
+                    | EXPR_F32X4_NEG
+                    | EXPR_F32X4_SQRT
+                    | EXPR_F32X4_ADD
+                    | EXPR_F32X4_SUB
+                    | EXPR_F32X4_MUL
+                    | EXPR_F32X4_DIV
+                    | EXPR_F32X4_MIN
+                    | EXPR_F32X4_MAX
+                    | EXPR_F32X4_PMIN
+                    | EXPR_F32X4_PMAX
+                    | EXPR_F64X2_ABS
+                    | EXPR_F64X2_NEG
+                    | EXPR_F64X2_SQRT
+                    | EXPR_F64X2_ADD
+                    | EXPR_F64X2_SUB
+                    | EXPR_F64X2_MUL
+                    | EXPR_F64X2_DIV
+                    | EXPR_F64X2_MIN
+                    | EXPR_F64X2_MAX
+                    | EXPR_F64X2_PMIN
+                    | EXPR_F64X2_PMAX
+                    | EXPR_I32X4_S_CONVERT_F32X4
+                    | EXPR_I32X4_U_CONVERT_F32X4
+                    | EXPR_F32X4_S_CONVERT_I32X4
+                    | EXPR_F32X4_U_CONVERT_I32X4
+                    | EXPR_I32X4_TRUNC_SAT_F64X2_S_ZERO
+                    | EXPR_I32X4_TRUNC_SAT_F64X2_U_ZERO
+                    | EXPR_F64X2_CONVERT_LOW_I32X4_S
+                    | EXPR_F64X2_CONVERT_LOW_I32X4_U
+                    | EXPR_I8X16_RELAXED_SWIZZLE
+                    | EXPR_I32X4_RELAXED_TRUNC_F32X4_S
+                    | EXPR_I32X4_RELAXED_TRUNC_F32X4_U
+                    | EXPR_I32X4_RELAXED_TRUNC_F64X2_S_ZERO
+                    | EXPR_I32X4_RELAXED_TRUNC_F64X2_U_ZERO
+                    | EXPR_F32X4_QFMA
+                    | EXPR_F32X4_QFMS
+                    | EXPR_F64X2_QFMA
+                    | EXPR_F64X2_QFMS
+                    | EXPR_I8X16_RELAXED_LANE_SELECT
+                    | EXPR_I16X8_RELAXED_LANE_SELECT
+                    | EXPR_I32X4_RELAXED_LANE_SELECT
+                    | EXPR_I64X2_RELAXED_LANE_SELECT
+                    | EXPR_F32X4_RELAXED_MIN
+                    | EXPR_F32X4_RELAXED_MAX
+                    | EXPR_F64X2_RELAXED_MIN
+                    | EXPR_F64X2_RELAXED_MAX
+                    | EXPR_I16X8_RELAXED_Q15_MUL_RS
+                    | EXPR_I16X8_DOT_I8X16_I7X16_S
+                    | EXPR_I32X4_DOT_I8X16_I7X16_ADD_S
+                    | EXPR_F16X8_SPLAT
+                    | EXPR_F16X8_ABS
+                    | EXPR_F16X8_NEG
+                    | EXPR_F16X8_SQRT
+                    | EXPR_F16X8_CEIL
+                    | EXPR_F16X8_FLOOR
+                    | EXPR_F16X8_TRUNC
+                    | EXPR_F16X8_NEAREST_INT
+                    | EXPR_F16X8_EQ
+                    | EXPR_F16X8_NE
+                    | EXPR_F16X8_LT
+                    | EXPR_F16X8_GT
+                    | EXPR_F16X8_LE
+                    | EXPR_F16X8_GE
+                    | EXPR_F16X8_ADD
+                    | EXPR_F16X8_SUB
+                    | EXPR_F16X8_MUL
+                    | EXPR_F16X8_DIV
+                    | EXPR_F16X8_MIN
+                    | EXPR_F16X8_MAX
+                    | EXPR_F16X8_PMIN
+                    | EXPR_F16X8_PMAX
+                    | EXPR_I16X8_S_CONVERT_F16X8
+                    | EXPR_I16X8_U_CONVERT_F16X8
+                    | EXPR_F16X8_S_CONVERT_I16X8
+                    | EXPR_F16X8_U_CONVERT_I16X8
+                    | EXPR_F16X8_DEMOTE_F32X4_ZERO
+                    | EXPR_F16X8_DEMOTE_F64X2_ZERO
+                    | EXPR_F32X4_PROMOTE_LOW_F16X8
+                    | EXPR_F16X8_QFMA
+                    | EXPR_F16X8_QFMS => return length,
+                    EXPR_I8X16_EXTRACT_LANE_S
+                    | EXPR_I8X16_EXTRACT_LANE_U
+                    | EXPR_I16X8_EXTRACT_LANE_S
+                    | EXPR_I16X8_EXTRACT_LANE_U
+                    | EXPR_I32X4_EXTRACT_LANE
+                    | EXPR_I64X2_EXTRACT_LANE
+                    | EXPR_F32X4_EXTRACT_LANE
+                    | EXPR_F64X2_EXTRACT_LANE
+                    | EXPR_F16X8_EXTRACT_LANE
+                    | EXPR_I8X16_REPLACE_LANE
+                    | EXPR_I16X8_REPLACE_LANE
+                    | EXPR_I32X4_REPLACE_LANE
+                    | EXPR_I64X2_REPLACE_LANE
+                    | EXPR_F32X4_REPLACE_LANE
+                    | EXPR_F64X2_REPLACE_LANE
+                    | EXPR_F16X8_REPLACE_LANE => {
+                        let mut lane_imm = SimdLaneImmediate::new_full_validation_tag(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::SimdLane(ios, &raw mut lane_imm);
+                        MjsunitImmediatesPrinter::simd_lane(ios, &raw mut lane_imm);
                         return length.wrapping_add(1);
                     }
-                    kExprS128LoadMem | kExprS128Load8x8S | kExprS128Load8x8U | kExprS128Load16x4S
-                    | kExprS128Load16x4U | kExprS128Load32x2S | kExprS128Load32x2U | kExprS128Load8Splat
-                    | kExprS128Load16Splat | kExprS128Load32Splat | kExprS128Load64Splat | kExprS128StoreMem
-                    | kExprS128Load32Zero | kExprS128Load64Zero => {
-                        rt::local!(imm, MemoryAccessImmediate);
-                        MemoryAccessImmediate::ctor_FullValidationTag(
-                            imm,
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            u32::MAX,
-                            kAcquireReleaseAtomicEnabled,
-                            MemoryAccessImmediate::kNonAtomic,
-                            Self::wasm_validate_11251,
+                    EXPR_S128_LOAD_MEM
+                    | EXPR_S128_LOAD8X8_S
+                    | EXPR_S128_LOAD8X8_U
+                    | EXPR_S128_LOAD16X4_S
+                    | EXPR_S128_LOAD16X4_U
+                    | EXPR_S128_LOAD32X2_S
+                    | EXPR_S128_LOAD32X2_U
+                    | EXPR_S128_LOAD8_SPLAT
+                    | EXPR_S128_LOAD16_SPLAT
+                    | EXPR_S128_LOAD32_SPLAT
+                    | EXPR_S128_LOAD64_SPLAT
+                    | EXPR_S128_STORE_MEM
+                    | EXPR_S128_LOAD32_ZERO
+                    | EXPR_S128_LOAD64_ZERO => {
+                        rt::local!(
+                            imm = MemoryAccessImmediate::construct_full_validation_tag(
+                                decoder as *mut Decoder,
+                                pc.offset(length as isize),
+                                u32::MAX,
+                                acquire_release_atomic_enabled,
+                                MemoryAccessImmediateKind::NonAtomic
+                            )
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryAccess(ios, imm);
+                        MjsunitImmediatesPrinter::memory_access(ios, imm);
                         return length.wrapping_add((*imm).length);
                     }
-                    kExprS128Load8Lane | kExprS128Load16Lane | kExprS128Load32Lane | kExprS128Load64Lane
-                    | kExprS128Store8Lane | kExprS128Store16Lane | kExprS128Store32Lane | kExprS128Store64Lane => {
-                        rt::local!(imm, MemoryAccessImmediate);
-                        MemoryAccessImmediate::ctor_FullValidationTag(
-                            imm,
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            u32::MAX,
-                            kAcquireReleaseAtomicEnabled,
-                            MemoryAccessImmediate::kNonAtomic,
-                            Self::wasm_validate_11251,
+                    EXPR_S128_LOAD8_LANE
+                    | EXPR_S128_LOAD16_LANE
+                    | EXPR_S128_LOAD32_LANE
+                    | EXPR_S128_LOAD64_LANE
+                    | EXPR_S128_STORE8_LANE
+                    | EXPR_S128_STORE16_LANE
+                    | EXPR_S128_STORE32_LANE
+                    | EXPR_S128_STORE64_LANE => {
+                        rt::local!(
+                            imm = MemoryAccessImmediate::construct_full_validation_tag(
+                                decoder as *mut Decoder,
+                                pc.offset(length as isize),
+                                u32::MAX,
+                                acquire_release_atomic_enabled,
+                                MemoryAccessImmediateKind::NonAtomic
+                            )
                         );
-                        let mut lane_imm = SimdLaneImmediate::new_FullValidationTag(
+                        let mut lane_imm = SimdLaneImmediate::new_full_validation_tag(
                             decoder as *mut Decoder,
                             pc.offset(length as isize).offset((*imm).length as isize),
-                            Self::wasm_validate_11251,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryAccess(ios, imm);
-                        MjsunitImmediatesPrinter_FullValidationTag::SimdLane(ios, &raw mut lane_imm);
+                        MjsunitImmediatesPrinter::memory_access(ios, imm);
+                        MjsunitImmediatesPrinter::simd_lane(ios, &raw mut lane_imm);
                         // 1 more byte for lane index immediate.
                         return length.wrapping_add((*imm).length).wrapping_add(1);
                     }
                     // clang-format on
                     // Shuffles require a byte per lane, or 16 immediate bytes.
-                    kExprS128Const | kExprI8x16Shuffle => {
-                        let mut imm = Simd128Immediate::new_FullValidationTag(
+                    EXPR_S128_CONST | EXPR_I8X16_SHUFFLE => {
+                        let mut imm = Simd128Immediate::new_full_validation_tag(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::S128Const(ios, &raw mut imm);
-                        return length.wrapping_add(kSimd128Size as u32);
+                        MjsunitImmediatesPrinter::s128_const(ios, &raw mut imm);
+                        return length.wrapping_add(SIMD128_SIZE as u32);
                     }
                     _ => {
                         // This path is only possible if we are validating.
-                        Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid SIMD opcode".as_ptr());
+                        Self::decode_error_str_str_2(decoder, pc, c"invalid SIMD opcode".as_ptr());
                         return length;
                     }
                 }
             }
-            kAtomicPrefix => {
-                let t_3 = Decoder::read_prefixed_opcode_FullValidationTag(
-                    decoder as *mut Decoder,
-                    pc,
-                    c"atomic_index".as_ptr(),
-                );
-                opcode = t_3.first;
-                let length = t_3.second;
+            ATOMIC_PREFIX => {
+                let t = Decoder::read_prefixed_opcode_full_validation_tag(decoder as *mut Decoder, pc);
+                opcode = t.first;
+                let length = t.second;
                 match opcode {
-                    kExprAtomicNotify
-                    | kExprI32AtomicWait
-                    | kExprI64AtomicWait
-                    | kExprI32AtomicLoad
-                    | kExprI64AtomicLoad
-                    | kExprI32AtomicLoad8U
-                    | kExprI32AtomicLoad16U
-                    | kExprI64AtomicLoad8U
-                    | kExprI64AtomicLoad16U
-                    | kExprI64AtomicLoad32U
-                    | kExprI32AtomicStore
-                    | kExprI64AtomicStore
-                    | kExprI32AtomicStore8U
-                    | kExprI32AtomicStore16U
-                    | kExprI64AtomicStore8U
-                    | kExprI64AtomicStore16U
-                    | kExprI64AtomicStore32U
-                    | kExprI32AtomicAdd
-                    | kExprI64AtomicAdd
-                    | kExprI32AtomicAdd8U
-                    | kExprI32AtomicAdd16U
-                    | kExprI64AtomicAdd8U
-                    | kExprI64AtomicAdd16U
-                    | kExprI64AtomicAdd32U
-                    | kExprI32AtomicSub
-                    | kExprI64AtomicSub
-                    | kExprI32AtomicSub8U
-                    | kExprI32AtomicSub16U
-                    | kExprI64AtomicSub8U
-                    | kExprI64AtomicSub16U
-                    | kExprI64AtomicSub32U
-                    | kExprI32AtomicAnd
-                    | kExprI64AtomicAnd
-                    | kExprI32AtomicAnd8U
-                    | kExprI32AtomicAnd16U
-                    | kExprI64AtomicAnd8U
-                    | kExprI64AtomicAnd16U
-                    | kExprI64AtomicAnd32U
-                    | kExprI32AtomicOr
-                    | kExprI64AtomicOr
-                    | kExprI32AtomicOr8U
-                    | kExprI32AtomicOr16U
-                    | kExprI64AtomicOr8U
-                    | kExprI64AtomicOr16U
-                    | kExprI64AtomicOr32U
-                    | kExprI32AtomicXor
-                    | kExprI64AtomicXor
-                    | kExprI32AtomicXor8U
-                    | kExprI32AtomicXor16U
-                    | kExprI64AtomicXor8U
-                    | kExprI64AtomicXor16U
-                    | kExprI64AtomicXor32U
-                    | kExprI32AtomicExchange
-                    | kExprI64AtomicExchange
-                    | kExprI32AtomicExchange8U
-                    | kExprI32AtomicExchange16U
-                    | kExprI64AtomicExchange8U
-                    | kExprI64AtomicExchange16U
-                    | kExprI64AtomicExchange32U
-                    | kExprI32AtomicCompareExchange
-                    | kExprI64AtomicCompareExchange
-                    | kExprI32AtomicCompareExchange8U
-                    | kExprI32AtomicCompareExchange16U
-                    | kExprI64AtomicCompareExchange8U
-                    | kExprI64AtomicCompareExchange16U
-                    | kExprI64AtomicCompareExchange32U => {
-                        let full_opcode = (kAtomicPrefix << 8) | opcode;
-                        let kind: MemoryAccessImmediate_Kind = if WasmOpcodes::IsAtomicRmwOpcode(full_opcode) {
-                            MemoryAccessImmediate::kAtomicRMW
+                    EXPR_ATOMIC_NOTIFY
+                    | EXPR_I32_ATOMIC_WAIT
+                    | EXPR_I64_ATOMIC_WAIT
+                    | EXPR_I32_ATOMIC_LOAD
+                    | EXPR_I64_ATOMIC_LOAD
+                    | EXPR_I32_ATOMIC_LOAD8_U
+                    | EXPR_I32_ATOMIC_LOAD16_U
+                    | EXPR_I64_ATOMIC_LOAD8_U
+                    | EXPR_I64_ATOMIC_LOAD16_U
+                    | EXPR_I64_ATOMIC_LOAD32_U
+                    | EXPR_I32_ATOMIC_STORE
+                    | EXPR_I64_ATOMIC_STORE
+                    | EXPR_I32_ATOMIC_STORE8_U
+                    | EXPR_I32_ATOMIC_STORE16_U
+                    | EXPR_I64_ATOMIC_STORE8_U
+                    | EXPR_I64_ATOMIC_STORE16_U
+                    | EXPR_I64_ATOMIC_STORE32_U
+                    | EXPR_I32_ATOMIC_ADD
+                    | EXPR_I64_ATOMIC_ADD
+                    | EXPR_I32_ATOMIC_ADD8_U
+                    | EXPR_I32_ATOMIC_ADD16_U
+                    | EXPR_I64_ATOMIC_ADD8_U
+                    | EXPR_I64_ATOMIC_ADD16_U
+                    | EXPR_I64_ATOMIC_ADD32_U
+                    | EXPR_I32_ATOMIC_SUB
+                    | EXPR_I64_ATOMIC_SUB
+                    | EXPR_I32_ATOMIC_SUB8_U
+                    | EXPR_I32_ATOMIC_SUB16_U
+                    | EXPR_I64_ATOMIC_SUB8_U
+                    | EXPR_I64_ATOMIC_SUB16_U
+                    | EXPR_I64_ATOMIC_SUB32_U
+                    | EXPR_I32_ATOMIC_AND
+                    | EXPR_I64_ATOMIC_AND
+                    | EXPR_I32_ATOMIC_AND8_U
+                    | EXPR_I32_ATOMIC_AND16_U
+                    | EXPR_I64_ATOMIC_AND8_U
+                    | EXPR_I64_ATOMIC_AND16_U
+                    | EXPR_I64_ATOMIC_AND32_U
+                    | EXPR_I32_ATOMIC_OR
+                    | EXPR_I64_ATOMIC_OR
+                    | EXPR_I32_ATOMIC_OR8_U
+                    | EXPR_I32_ATOMIC_OR16_U
+                    | EXPR_I64_ATOMIC_OR8_U
+                    | EXPR_I64_ATOMIC_OR16_U
+                    | EXPR_I64_ATOMIC_OR32_U
+                    | EXPR_I32_ATOMIC_XOR
+                    | EXPR_I64_ATOMIC_XOR
+                    | EXPR_I32_ATOMIC_XOR8_U
+                    | EXPR_I32_ATOMIC_XOR16_U
+                    | EXPR_I64_ATOMIC_XOR8_U
+                    | EXPR_I64_ATOMIC_XOR16_U
+                    | EXPR_I64_ATOMIC_XOR32_U
+                    | EXPR_I32_ATOMIC_EXCHANGE
+                    | EXPR_I64_ATOMIC_EXCHANGE
+                    | EXPR_I32_ATOMIC_EXCHANGE8_U
+                    | EXPR_I32_ATOMIC_EXCHANGE16_U
+                    | EXPR_I64_ATOMIC_EXCHANGE8_U
+                    | EXPR_I64_ATOMIC_EXCHANGE16_U
+                    | EXPR_I64_ATOMIC_EXCHANGE32_U
+                    | EXPR_I32_ATOMIC_COMPARE_EXCHANGE
+                    | EXPR_I64_ATOMIC_COMPARE_EXCHANGE
+                    | EXPR_I32_ATOMIC_COMPARE_EXCHANGE8_U
+                    | EXPR_I32_ATOMIC_COMPARE_EXCHANGE16_U
+                    | EXPR_I64_ATOMIC_COMPARE_EXCHANGE8_U
+                    | EXPR_I64_ATOMIC_COMPARE_EXCHANGE16_U
+                    | EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U => {
+                        let full_opcode = (ATOMIC_PREFIX << 8) | opcode;
+                        let kind: MemoryAccessImmediateKind = if WasmOpcodes::is_atomic_rmw_opcode(full_opcode) {
+                            MemoryAccessImmediateKind::AtomicRMW
                         } else {
-                            MemoryAccessImmediate::kAtomic
+                            MemoryAccessImmediateKind::Atomic
                         };
-                        rt::local!(imm, MemoryAccessImmediate);
-                        MemoryAccessImmediate::ctor_FullValidationTag(
-                            imm,
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            u32::MAX,
-                            kAcquireReleaseAtomicEnabled,
-                            kind,
-                            Self::wasm_validate_11251,
+                        rt::local!(
+                            imm = MemoryAccessImmediate::construct_full_validation_tag(
+                                decoder as *mut Decoder,
+                                pc.offset(length as isize),
+                                u32::MAX,
+                                acquire_release_atomic_enabled,
+                                kind
+                            )
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryAccess(ios, imm);
+                        MjsunitImmediatesPrinter::memory_access(ios, imm);
                         return length.wrapping_add((*imm).length);
                     }
-                    kExprAtomicFence => {
-                        rt::local!(memory_order, MemoryOrderImmediate);
-                        MemoryOrderImmediate::ctor_FullValidationTag(
-                            memory_order,
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                    EXPR_ATOMIC_FENCE => {
+                        rt::local!(
+                            memory_order = MemoryOrderImmediate::construct_full_validation_tag(
+                                decoder as *mut Decoder,
+                                pc.offset(length as isize)
+                            )
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryOrder(ios, memory_order);
-                        return length.wrapping_add(MemoryOrderImmediate::length);
+                        MjsunitImmediatesPrinter::memory_order(ios, memory_order);
+                        return length.wrapping_add(MemoryOrderImmediate::LENGTH);
                     }
-                    kExprPublish | kExprPause | kExprWaitqueueNew | kExprWaitqueueNotify => return length,
-                    kExprStructAtomicGet
-                    | kExprStructAtomicGetS
-                    | kExprStructAtomicGetU
-                    | kExprStructAtomicSet
-                    | kExprStructAtomicAdd
-                    | kExprStructAtomicSub
-                    | kExprStructAtomicAnd
-                    | kExprStructAtomicOr
-                    | kExprStructAtomicXor
-                    | kExprStructAtomicExchange
-                    | kExprStructAtomicCompareExchange => {
-                        rt::local!(memory_order, MemoryOrderImmediate);
-                        MemoryOrderImmediate::ctor_FullValidationTag(
-                            memory_order,
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                    EXPR_PUBLISH | EXPR_PAUSE | EXPR_WAITQUEUE_NEW | EXPR_WAITQUEUE_NOTIFY => return length,
+                    EXPR_STRUCT_ATOMIC_GET
+                    | EXPR_STRUCT_ATOMIC_GET_S
+                    | EXPR_STRUCT_ATOMIC_GET_U
+                    | EXPR_STRUCT_ATOMIC_SET
+                    | EXPR_STRUCT_ATOMIC_ADD
+                    | EXPR_STRUCT_ATOMIC_SUB
+                    | EXPR_STRUCT_ATOMIC_AND
+                    | EXPR_STRUCT_ATOMIC_OR
+                    | EXPR_STRUCT_ATOMIC_XOR
+                    | EXPR_STRUCT_ATOMIC_EXCHANGE
+                    | EXPR_STRUCT_ATOMIC_COMPARE_EXCHANGE => {
+                        rt::local!(
+                            memory_order = MemoryOrderImmediate::construct_full_validation_tag(
+                                decoder as *mut Decoder,
+                                pc.offset(length as isize)
+                            )
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryOrder(ios, memory_order);
-                        let mut field = FieldImmediate::new_FullValidationTag(
+                        MjsunitImmediatesPrinter::memory_order(ios, memory_order);
+                        let mut field = FieldImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
-                            pc.offset(length as isize).offset(MemoryOrderImmediate::length as isize),
-                            Self::wasm_validate_11251,
+                            pc.offset(length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                            Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::Field(ios, &raw mut field);
-                        return length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(field.length);
+                        MjsunitImmediatesPrinter::field(ios, &raw mut field);
+                        return length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(field.length);
                     }
-                    kExprStructWait => {
-                        let mut field = FieldImmediate::new_FullValidationTag(
+                    EXPR_STRUCT_WAIT => {
+                        let mut field = FieldImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::Field(ios, &raw mut field);
+                        MjsunitImmediatesPrinter::field(ios, &raw mut field);
                         return length.wrapping_add(field.length);
                     }
-                    kExprArrayWait => {
-                        let mut array = ArrayIndexImmediate::new_FullValidationTag(
+                    EXPR_ARRAY_WAIT => {
+                        let mut array = ArrayIndexImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut array.base);
+                        MjsunitImmediatesPrinter::type_index(ios, &raw mut array.base);
                         return length.wrapping_add(array.base.length);
                     }
-                    kExprArrayAtomicGet
-                    | kExprArrayAtomicGetS
-                    | kExprArrayAtomicGetU
-                    | kExprArrayAtomicSet
-                    | kExprArrayAtomicAdd
-                    | kExprArrayAtomicSub
-                    | kExprArrayAtomicAnd
-                    | kExprArrayAtomicOr
-                    | kExprArrayAtomicXor
-                    | kExprArrayAtomicExchange
-                    | kExprArrayAtomicCompareExchange => {
-                        rt::local!(memory_order, MemoryOrderImmediate);
-                        MemoryOrderImmediate::ctor_FullValidationTag(
-                            memory_order,
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                    EXPR_ARRAY_ATOMIC_GET
+                    | EXPR_ARRAY_ATOMIC_GET_S
+                    | EXPR_ARRAY_ATOMIC_GET_U
+                    | EXPR_ARRAY_ATOMIC_SET
+                    | EXPR_ARRAY_ATOMIC_ADD
+                    | EXPR_ARRAY_ATOMIC_SUB
+                    | EXPR_ARRAY_ATOMIC_AND
+                    | EXPR_ARRAY_ATOMIC_OR
+                    | EXPR_ARRAY_ATOMIC_XOR
+                    | EXPR_ARRAY_ATOMIC_EXCHANGE
+                    | EXPR_ARRAY_ATOMIC_COMPARE_EXCHANGE => {
+                        rt::local!(
+                            memory_order = MemoryOrderImmediate::construct_full_validation_tag(
+                                decoder as *mut Decoder,
+                                pc.offset(length as isize)
+                            )
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryOrder(ios, memory_order);
-                        let mut array = ArrayIndexImmediate::new_FullValidationTag(
+                        MjsunitImmediatesPrinter::memory_order(ios, memory_order);
+                        let mut array = ArrayIndexImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
-                            pc.offset(length as isize).offset(MemoryOrderImmediate::length as isize),
-                            Self::wasm_validate_11251,
+                            pc.offset(length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                            Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut array.base);
-                        return length.wrapping_add(MemoryOrderImmediate::length).wrapping_add(array.base.length);
+                        MjsunitImmediatesPrinter::type_index(ios, &raw mut array.base);
+                        return length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(array.base.length);
                     }
                     _ => {
                         // This path is only possible if we are validating.
-                        Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid Atomics opcode".as_ptr());
+                        Self::decode_error_str_str_2(decoder, pc, c"invalid Atomics opcode".as_ptr());
                         return length;
                     }
                 }
             }
-            kGCPrefix => {
-                let t_4 =
-                    Decoder::read_prefixed_opcode_FullValidationTag(decoder as *mut Decoder, pc, c"gc_index".as_ptr());
-                opcode = t_4.first;
-                let length = t_4.second;
+            GC_PREFIX => {
+                let t = Decoder::read_prefixed_opcode_full_validation_tag(decoder as *mut Decoder, pc);
+                opcode = t.first;
+                let length = t.second;
                 match opcode {
-                    kExprStructNew
-                    | kExprStructNewDefault
-                    | kExprStructNewDesc
-                    | kExprStructNewDefaultDesc
-                    | kExprRefGetDesc => {
-                        let mut imm = StructIndexImmediate::new_FullValidationTag(
+                    EXPR_STRUCT_NEW
+                    | EXPR_STRUCT_NEW_DEFAULT
+                    | EXPR_STRUCT_NEW_DESC
+                    | EXPR_STRUCT_NEW_DEFAULT_DESC
+                    | EXPR_REF_GET_DESC => {
+                        let mut imm = StructIndexImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut imm.base);
+                        MjsunitImmediatesPrinter::type_index(ios, &raw mut imm.base);
                         return length.wrapping_add(imm.base.length);
                     }
-                    kExprStructGet | kExprStructGetS | kExprStructGetU | kExprStructSet => {
-                        let mut imm = FieldImmediate::new_FullValidationTag(
+                    EXPR_STRUCT_GET | EXPR_STRUCT_GET_S | EXPR_STRUCT_GET_U | EXPR_STRUCT_SET => {
+                        let mut imm = FieldImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::Field(ios, &raw mut imm);
+                        MjsunitImmediatesPrinter::field(ios, &raw mut imm);
                         return length.wrapping_add(imm.length);
                     }
-                    kExprArrayNew | kExprArrayNewDefault | kExprArrayGet | kExprArrayGetS | kExprArrayGetU
-                    | kExprArraySet => {
-                        let mut imm = ArrayIndexImmediate::new_FullValidationTag(
+                    EXPR_ARRAY_NEW
+                    | EXPR_ARRAY_NEW_DEFAULT
+                    | EXPR_ARRAY_GET
+                    | EXPR_ARRAY_GET_S
+                    | EXPR_ARRAY_GET_U
+                    | EXPR_ARRAY_SET => {
+                        let mut imm = ArrayIndexImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut imm.base);
+                        MjsunitImmediatesPrinter::type_index(ios, &raw mut imm.base);
                         return length.wrapping_add(imm.base.length);
                     }
-                    kExprArrayNewFixed => {
-                        let mut array_imm = ArrayIndexImmediate::new_FullValidationTag(
+                    EXPR_ARRAY_NEW_FIXED => {
+                        let mut array_imm = ArrayIndexImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        let length_imm = IndexImmediate::new_FullValidationTag(
+                        let length_imm = IndexImmediate::new_full_validation_tag(
                             decoder as *mut Decoder,
                             pc.offset(length as isize).offset(array_imm.base.length as isize),
                             c"array length".as_ptr(),
-                            Self::wasm_validate_11251,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut array_imm.base);
-                        MjsunitImmediatesPrinter_FullValidationTag::Length(ios, length_imm);
+                        MjsunitImmediatesPrinter::type_index(ios, &raw mut array_imm.base);
+                        MjsunitImmediatesPrinter::length(ios, length_imm);
                         return length.wrapping_add(array_imm.base.length).wrapping_add(length_imm.length);
                     }
-                    kExprArrayCopy => {
-                        let mut dst_imm = ArrayIndexImmediate::new_FullValidationTag(
+                    EXPR_ARRAY_COPY => {
+                        let mut dst_imm = ArrayIndexImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        let mut src_imm = ArrayIndexImmediate::new_FullValidationTag(
+                        let mut src_imm = ArrayIndexImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize).offset(dst_imm.base.length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::ArrayCopy(
-                            ios,
-                            &raw mut dst_imm.base,
-                            &raw mut src_imm.base,
-                        );
+                        MjsunitImmediatesPrinter::array_copy(ios, &raw mut dst_imm.base, &raw mut src_imm.base);
                         return length.wrapping_add(dst_imm.base.length).wrapping_add(src_imm.base.length);
                     }
-                    kExprArrayFill => {
-                        let mut imm = ArrayIndexImmediate::new_FullValidationTag(
+                    EXPR_ARRAY_FILL => {
+                        let mut imm = ArrayIndexImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut imm.base);
+                        MjsunitImmediatesPrinter::type_index(ios, &raw mut imm.base);
                         return length.wrapping_add(imm.base.length);
                     }
-                    kExprArrayNewData | kExprArrayNewElem | kExprArrayInitData | kExprArrayInitElem => {
-                        let mut array_imm = ArrayIndexImmediate::new_FullValidationTag(
+                    EXPR_ARRAY_NEW_DATA | EXPR_ARRAY_NEW_ELEM | EXPR_ARRAY_INIT_DATA | EXPR_ARRAY_INIT_ELEM => {
+                        let mut array_imm = ArrayIndexImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        let mut data_imm = IndexImmediate::new_FullValidationTag(
+                        let mut data_imm = IndexImmediate::new_full_validation_tag(
                             decoder as *mut Decoder,
                             pc.offset(length as isize).offset(array_imm.base.length as isize),
                             c"segment index".as_ptr(),
-                            Self::wasm_validate_11251,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::TypeIndex(ios, &raw mut array_imm.base);
-                        if opcode == kExprArrayNewData || opcode == kExprArrayInitData {
-                            MjsunitImmediatesPrinter_FullValidationTag::DataSegmentIndex(ios, &raw mut data_imm);
+                        MjsunitImmediatesPrinter::type_index(ios, &raw mut array_imm.base);
+                        if opcode == EXPR_ARRAY_NEW_DATA || opcode == EXPR_ARRAY_INIT_DATA {
+                            MjsunitImmediatesPrinter::data_segment_index(ios, &raw mut data_imm);
                         } else {
-                            MjsunitImmediatesPrinter_FullValidationTag::ElemSegmentIndex(ios, &raw mut data_imm);
+                            MjsunitImmediatesPrinter::elem_segment_index(ios, &raw mut data_imm);
                         }
                         return length.wrapping_add(array_imm.base.length).wrapping_add(data_imm.length);
                     }
-                    kExprRefCast
-                    | kExprRefCastNull
-                    | kExprRefCastNop
-                    | kExprRefCastDescEq
-                    | kExprRefCastDescEqNull
-                    | kExprRefTest
-                    | kExprRefTestNull => {
-                        let mut imm = HeapTypeImmediate::new_FullValidationTag(
-                            WasmEnabledFeatures::All(),
-                            (*decoder).detected_,
+                    EXPR_REF_CAST
+                    | EXPR_REF_CAST_NULL
+                    | EXPR_REF_CAST_NOP
+                    | EXPR_REF_CAST_DESC_EQ
+                    | EXPR_REF_CAST_DESC_EQ_NULL
+                    | EXPR_REF_TEST
+                    | EXPR_REF_TEST_NULL => {
+                        let mut imm = HeapTypeImmediate::new::<FullValidationTag>(
+                            WasmEnabledFeatures::all(),
+                            (*decoder).detected,
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::HeapType_HeapTypeImmediate_ref(ios, imm);
+                        MjsunitImmediatesPrinter::heap_type_heap_type_immediate(ios, imm);
                         return length.wrapping_add(imm.length);
                     }
-                    kExprBrOnCast | kExprBrOnCastFail | kExprBrOnCastDescEq | kExprBrOnCastDescEqFail => {
-                        let mut flags_imm = BrOnCastImmediate::new_FullValidationTag(
+                    EXPR_BR_ON_CAST | EXPR_BR_ON_CAST_FAIL | EXPR_BR_ON_CAST_DESC_EQ | EXPR_BR_ON_CAST_DESC_EQ_FAIL => {
+                        let mut flags_imm = BrOnCastImmediate::new_full_validation_tag(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
                         );
-                        let branch = BranchDepthImmediate::new_FullValidationTag(
+                        let branch = BranchDepthImmediate::new_full_validation_tag(
                             decoder as *mut Decoder,
                             pc.offset(length as isize).offset(flags_imm.length as isize),
-                            Self::wasm_validate_11251,
                         );
-                        let source_imm = HeapTypeImmediate::new_FullValidationTag(
-                            WasmEnabledFeatures::All(),
-                            (*decoder).detected_,
+                        let source_imm = HeapTypeImmediate::new::<FullValidationTag>(
+                            WasmEnabledFeatures::all(),
+                            (*decoder).detected,
                             decoder as *mut Decoder,
                             pc.offset(length as isize).offset(flags_imm.length as isize).offset(branch.length as isize),
-                            Self::wasm_validate_11251,
                         );
-                        let target_imm = HeapTypeImmediate::new_FullValidationTag(
-                            WasmEnabledFeatures::All(),
-                            (*decoder).detected_,
+                        let target_imm = HeapTypeImmediate::new::<FullValidationTag>(
+                            WasmEnabledFeatures::all(),
+                            (*decoder).detected,
                             decoder as *mut Decoder,
                             pc.offset(length as isize)
                                 .offset(flags_imm.length as isize)
                                 .offset(branch.length as isize)
                                 .offset(source_imm.length as isize),
-                            Self::wasm_validate_11251,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::BrOnCastFlags(ios, &raw mut flags_imm);
-                        MjsunitImmediatesPrinter_FullValidationTag::BranchDepth(ios, branch);
-                        MjsunitImmediatesPrinter_FullValidationTag::ValueType(
+                        MjsunitImmediatesPrinter::br_on_cast_flags(ios, &raw mut flags_imm);
+                        MjsunitImmediatesPrinter::branch_depth(ios, branch);
+                        MjsunitImmediatesPrinter::value_type(
                             ios,
-                            ValueType::RefMaybeNull(
+                            ValueType::ref_maybe_null(
                                 source_imm.type_,
-                                if flags_imm.flags.src_is_null { kNullable } else { kNonNullable },
+                                if flags_imm.flags.src_is_null {
+                                    Nullability::Nullable
+                                } else {
+                                    Nullability::NonNullable
+                                },
                             ),
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::ValueType(
+                        MjsunitImmediatesPrinter::value_type(
                             ios,
-                            ValueType::RefMaybeNull(
+                            ValueType::ref_maybe_null(
                                 target_imm.type_,
-                                if flags_imm.flags.res_is_null { kNullable } else { kNonNullable },
+                                if flags_imm.flags.res_is_null {
+                                    Nullability::Nullable
+                                } else {
+                                    Nullability::NonNullable
+                                },
                             ),
                         );
                         return length
@@ -1463,577 +1409,576 @@ impl WasmDecoder<Decoder_FullValidationTag> {
                             .wrapping_add(source_imm.length)
                             .wrapping_add(target_imm.length);
                     }
-                    kExprRefI31
-                    | kExprRefI31Shared
-                    | kExprI31GetS
-                    | kExprI31GetU
-                    | kExprAnyConvertExtern
-                    | kExprExternConvertAny
-                    | kExprArrayLen => return length,
-                    kExprStringNewUtf8
-                    | kExprStringNewUtf8Try
-                    | kExprStringNewLossyUtf8
-                    | kExprStringNewWtf8
-                    | kExprStringEncodeUtf8
-                    | kExprStringEncodeLossyUtf8
-                    | kExprStringEncodeWtf8
-                    | kExprStringViewWtf8EncodeUtf8
-                    | kExprStringViewWtf8EncodeLossyUtf8
-                    | kExprStringViewWtf8EncodeWtf8
-                    | kExprStringNewWtf16
-                    | kExprStringEncodeWtf16
-                    | kExprStringViewWtf16Encode => {
-                        let mut imm = MemoryIndexImmediate::new_FullValidationTag(
+                    EXPR_REF_I31
+                    | EXPR_REF_I31_SHARED
+                    | EXPR_I31_GET_S
+                    | EXPR_I31_GET_U
+                    | EXPR_ANY_CONVERT_EXTERN
+                    | EXPR_EXTERN_CONVERT_ANY
+                    | EXPR_ARRAY_LEN => return length,
+                    EXPR_STRING_NEW_UTF8
+                    | EXPR_STRING_NEW_UTF8_TRY
+                    | EXPR_STRING_NEW_LOSSY_UTF8
+                    | EXPR_STRING_NEW_WTF8
+                    | EXPR_STRING_ENCODE_UTF8
+                    | EXPR_STRING_ENCODE_LOSSY_UTF8
+                    | EXPR_STRING_ENCODE_WTF8
+                    | EXPR_STRING_VIEW_WTF8_ENCODE_UTF8
+                    | EXPR_STRING_VIEW_WTF8_ENCODE_LOSSY_UTF8
+                    | EXPR_STRING_VIEW_WTF8_ENCODE_WTF8
+                    | EXPR_STRING_NEW_WTF16
+                    | EXPR_STRING_ENCODE_WTF16
+                    | EXPR_STRING_VIEW_WTF16_ENCODE => {
+                        let mut imm = MemoryIndexImmediate::new::<FullValidationTag>(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
+                            Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::MemoryIndex(ios, &raw mut imm);
+                        MjsunitImmediatesPrinter::memory_index(ios, &raw mut imm);
                         return length.wrapping_add(imm.base.length);
                     }
-                    kExprStringConst => {
-                        let mut imm = StringConstImmediate::new_FullValidationTag(
+                    EXPR_STRING_CONST => {
+                        let mut imm = StringConstImmediate::new_full_validation_tag(
                             decoder as *mut Decoder,
                             pc.offset(length as isize),
-                            Self::wasm_validate_11251,
                         );
-                        MjsunitImmediatesPrinter_FullValidationTag::StringConst(ios, &raw mut imm);
+                        MjsunitImmediatesPrinter::string_const(ios, &raw mut imm);
                         return length.wrapping_add(imm.length);
                     }
-                    kExprStringMeasureUtf8
-                    | kExprStringMeasureWtf8
-                    | kExprStringNewUtf8Array
-                    | kExprStringNewUtf8ArrayTry
-                    | kExprStringNewLossyUtf8Array
-                    | kExprStringNewWtf8Array
-                    | kExprStringEncodeUtf8Array
-                    | kExprStringEncodeLossyUtf8Array
-                    | kExprStringEncodeWtf8Array
-                    | kExprStringMeasureWtf16
-                    | kExprStringConcat
-                    | kExprStringEq
-                    | kExprStringIsUSVSequence
-                    | kExprStringAsWtf8
-                    | kExprStringViewWtf8Advance
-                    | kExprStringViewWtf8Slice
-                    | kExprStringAsWtf16
-                    | kExprStringViewWtf16Length
-                    | kExprStringViewWtf16GetCodeunit
-                    | kExprStringViewWtf16Slice
-                    | kExprStringAsIter
-                    | kExprStringViewIterNext
-                    | kExprStringViewIterAdvance
-                    | kExprStringViewIterRewind
-                    | kExprStringViewIterSlice
-                    | kExprStringNewWtf16Array
-                    | kExprStringEncodeWtf16Array
-                    | kExprStringCompare
-                    | kExprStringFromCodePoint
-                    | kExprStringHash => return length,
+                    EXPR_STRING_MEASURE_UTF8
+                    | EXPR_STRING_MEASURE_WTF8
+                    | EXPR_STRING_NEW_UTF8_ARRAY
+                    | EXPR_STRING_NEW_UTF8_ARRAY_TRY
+                    | EXPR_STRING_NEW_LOSSY_UTF8_ARRAY
+                    | EXPR_STRING_NEW_WTF8_ARRAY
+                    | EXPR_STRING_ENCODE_UTF8_ARRAY
+                    | EXPR_STRING_ENCODE_LOSSY_UTF8_ARRAY
+                    | EXPR_STRING_ENCODE_WTF8_ARRAY
+                    | EXPR_STRING_MEASURE_WTF16
+                    | EXPR_STRING_CONCAT
+                    | EXPR_STRING_EQ
+                    | EXPR_STRING_IS_USV_SEQUENCE
+                    | EXPR_STRING_AS_WTF8
+                    | EXPR_STRING_VIEW_WTF8_ADVANCE
+                    | EXPR_STRING_VIEW_WTF8_SLICE
+                    | EXPR_STRING_AS_WTF16
+                    | EXPR_STRING_VIEW_WTF16_LENGTH
+                    | EXPR_STRING_VIEW_WTF16_GET_CODEUNIT
+                    | EXPR_STRING_VIEW_WTF16_SLICE
+                    | EXPR_STRING_AS_ITER
+                    | EXPR_STRING_VIEW_ITER_NEXT
+                    | EXPR_STRING_VIEW_ITER_ADVANCE
+                    | EXPR_STRING_VIEW_ITER_REWIND
+                    | EXPR_STRING_VIEW_ITER_SLICE
+                    | EXPR_STRING_NEW_WTF16_ARRAY
+                    | EXPR_STRING_ENCODE_WTF16_ARRAY
+                    | EXPR_STRING_COMPARE
+                    | EXPR_STRING_FROM_CODE_POINT
+                    | EXPR_STRING_HASH => return length,
                     _ => {
                         // This path is only possible if we are validating.
-                        Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid gc opcode".as_ptr());
+                        Self::decode_error_str_str_2(decoder, pc, c"invalid gc opcode".as_ptr());
                         return length;
                     }
                 }
             }
-            kExprI8x16Swizzle
-            | kExprI8x16Splat
-            | kExprI16x8Splat
-            | kExprI32x4Splat
-            | kExprI64x2Splat
-            | kExprF32x4Splat
-            | kExprF64x2Splat
-            | kExprI8x16Eq
-            | kExprI8x16Ne
-            | kExprI8x16LtS
-            | kExprI8x16LtU
-            | kExprI8x16GtS
-            | kExprI8x16GtU
-            | kExprI8x16LeS
-            | kExprI8x16LeU
-            | kExprI8x16GeS
-            | kExprI8x16GeU
-            | kExprI16x8Eq
-            | kExprI16x8Ne
-            | kExprI16x8LtS
-            | kExprI16x8LtU
-            | kExprI16x8GtS
-            | kExprI16x8GtU
-            | kExprI16x8LeS
-            | kExprI16x8LeU
-            | kExprI16x8GeS
-            | kExprI16x8GeU
-            | kExprI32x4Eq
-            | kExprI32x4Ne
-            | kExprI32x4LtS
-            | kExprI32x4LtU
-            | kExprI32x4GtS
-            | kExprI32x4GtU
-            | kExprI32x4LeS
-            | kExprI32x4LeU
-            | kExprI32x4GeS
-            | kExprI32x4GeU
-            | kExprF32x4Eq
-            | kExprF32x4Ne
-            | kExprF32x4Lt
-            | kExprF32x4Gt
-            | kExprF32x4Le
-            | kExprF32x4Ge
-            | kExprF64x2Eq
-            | kExprF64x2Ne
-            | kExprF64x2Lt
-            | kExprF64x2Gt
-            | kExprF64x2Le
-            | kExprF64x2Ge
-            | kExprS128Not
-            | kExprS128And
-            | kExprS128AndNot
-            | kExprS128Or
-            | kExprS128Xor
-            | kExprS128Select
-            | kExprV128AnyTrue
-            | kExprF32x4DemoteF64x2Zero
-            | kExprF64x2PromoteLowF32x4
-            | kExprI8x16Abs
-            | kExprI8x16Neg
-            | kExprI8x16Popcnt
-            | kExprI8x16AllTrue
-            | kExprI8x16BitMask
-            | kExprI8x16SConvertI16x8
-            | kExprI8x16UConvertI16x8
-            | kExprF32x4Ceil
-            | kExprF32x4Floor
-            | kExprF32x4Trunc
-            | kExprF32x4NearestInt
-            | kExprI8x16Shl
-            | kExprI8x16ShrS
-            | kExprI8x16ShrU
-            | kExprI8x16Add
-            | kExprI8x16AddSatS
-            | kExprI8x16AddSatU
-            | kExprI8x16Sub
-            | kExprI8x16SubSatS
-            | kExprI8x16SubSatU
-            | kExprF64x2Ceil
-            | kExprF64x2Floor
-            | kExprI8x16MinS
-            | kExprI8x16MinU
-            | kExprI8x16MaxS
-            | kExprI8x16MaxU
-            | kExprF64x2Trunc
-            | kExprI8x16RoundingAverageU
-            | kExprI16x8ExtAddPairwiseI8x16S
-            | kExprI16x8ExtAddPairwiseI8x16U
-            | kExprI32x4ExtAddPairwiseI16x8S
-            | kExprI32x4ExtAddPairwiseI16x8U
-            | kExprI16x8Abs
-            | kExprI16x8Neg
-            | kExprI16x8Q15MulRSatS
-            | kExprI16x8AllTrue
-            | kExprI16x8BitMask
-            | kExprI16x8SConvertI32x4
-            | kExprI16x8UConvertI32x4
-            | kExprI16x8SConvertI8x16Low
-            | kExprI16x8SConvertI8x16High
-            | kExprI16x8UConvertI8x16Low
-            | kExprI16x8UConvertI8x16High
-            | kExprI16x8Shl
-            | kExprI16x8ShrS
-            | kExprI16x8ShrU
-            | kExprI16x8Add
-            | kExprI16x8AddSatS
-            | kExprI16x8AddSatU
-            | kExprI16x8Sub
-            | kExprI16x8SubSatS
-            | kExprI16x8SubSatU
-            | kExprF64x2NearestInt
-            | kExprI16x8Mul
-            | kExprI16x8MinS
-            | kExprI16x8MinU
-            | kExprI16x8MaxS
-            | kExprI16x8MaxU
-            | kExprI16x8RoundingAverageU
-            | kExprI16x8ExtMulLowI8x16S
-            | kExprI16x8ExtMulHighI8x16S
-            | kExprI16x8ExtMulLowI8x16U
-            | kExprI16x8ExtMulHighI8x16U
-            | kExprI32x4Abs
-            | kExprI32x4Neg
-            | kExprI32x4AllTrue
-            | kExprI32x4BitMask
-            | kExprI32x4SConvertI16x8Low
-            | kExprI32x4SConvertI16x8High
-            | kExprI32x4UConvertI16x8Low
-            | kExprI32x4UConvertI16x8High
-            | kExprI32x4Shl
-            | kExprI32x4ShrS
-            | kExprI32x4ShrU
-            | kExprI32x4Add
-            | kExprI32x4Sub
-            | kExprI32x4Mul
-            | kExprI32x4MinS
-            | kExprI32x4MinU
-            | kExprI32x4MaxS
-            | kExprI32x4MaxU
-            | kExprI32x4DotI16x8S
-            | kExprI32x4ExtMulLowI16x8S
-            | kExprI32x4ExtMulHighI16x8S
-            | kExprI32x4ExtMulLowI16x8U
-            | kExprI32x4ExtMulHighI16x8U
-            | kExprI64x2Abs
-            | kExprI64x2Neg
-            | kExprI64x2AllTrue
-            | kExprI64x2BitMask
-            | kExprI64x2SConvertI32x4Low
-            | kExprI64x2SConvertI32x4High
-            | kExprI64x2UConvertI32x4Low
-            | kExprI64x2UConvertI32x4High
-            | kExprI64x2Shl
-            | kExprI64x2ShrS
-            | kExprI64x2ShrU
-            | kExprI64x2Add
-            | kExprI64x2Sub
-            | kExprI64x2Mul
-            | kExprI64x2Eq
-            | kExprI64x2Ne
-            | kExprI64x2LtS
-            | kExprI64x2GtS
-            | kExprI64x2LeS
-            | kExprI64x2GeS
-            | kExprI64x2ExtMulLowI32x4S
-            | kExprI64x2ExtMulHighI32x4S
-            | kExprI64x2ExtMulLowI32x4U
-            | kExprI64x2ExtMulHighI32x4U
-            | kExprF32x4Abs
-            | kExprF32x4Neg
-            | kExprF32x4Sqrt
-            | kExprF32x4Add
-            | kExprF32x4Sub
-            | kExprF32x4Mul
-            | kExprF32x4Div
-            | kExprF32x4Min
-            | kExprF32x4Max
-            | kExprF32x4Pmin
-            | kExprF32x4Pmax
-            | kExprF64x2Abs
-            | kExprF64x2Neg
-            | kExprF64x2Sqrt
-            | kExprF64x2Add
-            | kExprF64x2Sub
-            | kExprF64x2Mul
-            | kExprF64x2Div
-            | kExprF64x2Min
-            | kExprF64x2Max
-            | kExprF64x2Pmin
-            | kExprF64x2Pmax
-            | kExprI32x4SConvertF32x4
-            | kExprI32x4UConvertF32x4
-            | kExprF32x4SConvertI32x4
-            | kExprF32x4UConvertI32x4
-            | kExprI32x4TruncSatF64x2SZero
-            | kExprI32x4TruncSatF64x2UZero
-            | kExprF64x2ConvertLowI32x4S
-            | kExprF64x2ConvertLowI32x4U
-            | kExprI8x16RelaxedSwizzle
-            | kExprI32x4RelaxedTruncF32x4S
-            | kExprI32x4RelaxedTruncF32x4U
-            | kExprI32x4RelaxedTruncF64x2SZero
-            | kExprI32x4RelaxedTruncF64x2UZero
-            | kExprF32x4Qfma
-            | kExprF32x4Qfms
-            | kExprF64x2Qfma
-            | kExprF64x2Qfms
-            | kExprI8x16RelaxedLaneSelect
-            | kExprI16x8RelaxedLaneSelect
-            | kExprI32x4RelaxedLaneSelect
-            | kExprI64x2RelaxedLaneSelect
-            | kExprF32x4RelaxedMin
-            | kExprF32x4RelaxedMax
-            | kExprF64x2RelaxedMin
-            | kExprF64x2RelaxedMax
-            | kExprI16x8RelaxedQ15MulRS
-            | kExprI16x8DotI8x16I7x16S
-            | kExprI32x4DotI8x16I7x16AddS
-            | kExprF16x8Splat
-            | kExprF16x8Abs
-            | kExprF16x8Neg
-            | kExprF16x8Sqrt
-            | kExprF16x8Ceil
-            | kExprF16x8Floor
-            | kExprF16x8Trunc
-            | kExprF16x8NearestInt
-            | kExprF16x8Eq
-            | kExprF16x8Ne
-            | kExprF16x8Lt
-            | kExprF16x8Gt
-            | kExprF16x8Le
-            | kExprF16x8Ge
-            | kExprF16x8Add
-            | kExprF16x8Sub
-            | kExprF16x8Mul
-            | kExprF16x8Div
-            | kExprF16x8Min
-            | kExprF16x8Max
-            | kExprF16x8Pmin
-            | kExprF16x8Pmax
-            | kExprI16x8SConvertF16x8
-            | kExprI16x8UConvertF16x8
-            | kExprF16x8SConvertI16x8
-            | kExprF16x8UConvertI16x8
-            | kExprF16x8DemoteF32x4Zero
-            | kExprF16x8DemoteF64x2Zero
-            | kExprF32x4PromoteLowF16x8
-            | kExprF16x8Qfma
-            | kExprF16x8Qfms
-            | kExprI8x16ExtractLaneS
-            | kExprI8x16ExtractLaneU
-            | kExprI16x8ExtractLaneS
-            | kExprI16x8ExtractLaneU
-            | kExprI32x4ExtractLane
-            | kExprI64x2ExtractLane
-            | kExprF32x4ExtractLane
-            | kExprF64x2ExtractLane
-            | kExprF16x8ExtractLane
-            | kExprI8x16ReplaceLane
-            | kExprI16x8ReplaceLane
-            | kExprI32x4ReplaceLane
-            | kExprI64x2ReplaceLane
-            | kExprF32x4ReplaceLane
-            | kExprF64x2ReplaceLane
-            | kExprF16x8ReplaceLane
-            | kExprI8x16Shuffle
-            | kExprS128LoadMem
-            | kExprS128Load8x8S
-            | kExprS128Load8x8U
-            | kExprS128Load16x4S
-            | kExprS128Load16x4U
-            | kExprS128Load32x2S
-            | kExprS128Load32x2U
-            | kExprS128Load8Splat
-            | kExprS128Load16Splat
-            | kExprS128Load32Splat
-            | kExprS128Load64Splat
-            | kExprS128StoreMem
-            | kExprS128Load32Zero
-            | kExprS128Load64Zero
-            | kExprS128Load8Lane
-            | kExprS128Load16Lane
-            | kExprS128Load32Lane
-            | kExprS128Load64Lane
-            | kExprS128Store8Lane
-            | kExprS128Store16Lane
-            | kExprS128Store32Lane
-            | kExprS128Store64Lane
-            | kExprS128Const
-            | kExprI32SConvertSatF32
-            | kExprI32UConvertSatF32
-            | kExprI32SConvertSatF64
-            | kExprI32UConvertSatF64
-            | kExprI64SConvertSatF32
-            | kExprI64UConvertSatF32
-            | kExprI64SConvertSatF64
-            | kExprI64UConvertSatF64
-            | kExprDataDrop
-            | kExprTableInit
-            | kExprElemDrop
-            | kExprTableCopy
-            | kExprTableSize
-            | kExprI64Add128
-            | kExprI64Sub128
-            | kExprI64MulWideS
-            | kExprI64MulWideU
-            | kExprMemoryInit
-            | kExprMemoryCopy
-            | kExprMemoryFill
-            | kExprTableGrow
-            | kExprTableFill
-            | kExprAtomicNotify
-            | kExprI32AtomicWait
-            | kExprI64AtomicWait
-            | kExprI32AtomicLoad
-            | kExprI64AtomicLoad
-            | kExprI32AtomicLoad8U
-            | kExprI32AtomicLoad16U
-            | kExprI64AtomicLoad8U
-            | kExprI64AtomicLoad16U
-            | kExprI64AtomicLoad32U
-            | kExprI32AtomicStore
-            | kExprI64AtomicStore
-            | kExprI32AtomicStore8U
-            | kExprI32AtomicStore16U
-            | kExprI64AtomicStore8U
-            | kExprI64AtomicStore16U
-            | kExprI64AtomicStore32U
-            | kExprI32AtomicAdd
-            | kExprI64AtomicAdd
-            | kExprI32AtomicAdd8U
-            | kExprI32AtomicAdd16U
-            | kExprI64AtomicAdd8U
-            | kExprI64AtomicAdd16U
-            | kExprI64AtomicAdd32U
-            | kExprI32AtomicSub
-            | kExprI64AtomicSub
-            | kExprI32AtomicSub8U
-            | kExprI32AtomicSub16U
-            | kExprI64AtomicSub8U
-            | kExprI64AtomicSub16U
-            | kExprI64AtomicSub32U
-            | kExprI32AtomicAnd
-            | kExprI64AtomicAnd
-            | kExprI32AtomicAnd8U
-            | kExprI32AtomicAnd16U
-            | kExprI64AtomicAnd8U
-            | kExprI64AtomicAnd16U
-            | kExprI64AtomicAnd32U
-            | kExprI32AtomicOr
-            | kExprI64AtomicOr
-            | kExprI32AtomicOr8U
-            | kExprI32AtomicOr16U
-            | kExprI64AtomicOr8U
-            | kExprI64AtomicOr16U
-            | kExprI64AtomicOr32U
-            | kExprI32AtomicXor
-            | kExprI64AtomicXor
-            | kExprI32AtomicXor8U
-            | kExprI32AtomicXor16U
-            | kExprI64AtomicXor8U
-            | kExprI64AtomicXor16U
-            | kExprI64AtomicXor32U
-            | kExprI32AtomicExchange
-            | kExprI64AtomicExchange
-            | kExprI32AtomicExchange8U
-            | kExprI32AtomicExchange16U
-            | kExprI64AtomicExchange8U
-            | kExprI64AtomicExchange16U
-            | kExprI64AtomicExchange32U
-            | kExprI32AtomicCompareExchange
-            | kExprI64AtomicCompareExchange
-            | kExprI32AtomicCompareExchange8U
-            | kExprI32AtomicCompareExchange16U
-            | kExprI64AtomicCompareExchange8U
-            | kExprI64AtomicCompareExchange16U
-            | kExprI64AtomicCompareExchange32U
-            | kExprAtomicFence
-            | kExprStructNew
-            | kExprStructNewDefault
-            | kExprStructGet
-            | kExprStructGetS
-            | kExprStructGetU
-            | kExprStructSet
-            | kExprArrayNew
-            | kExprArrayNewDefault
-            | kExprArrayNewFixed
-            | kExprArrayNewData
-            | kExprArrayNewElem
-            | kExprArrayGet
-            | kExprArrayGetS
-            | kExprArrayGetU
-            | kExprArraySet
-            | kExprArrayLen
-            | kExprArrayFill
-            | kExprArrayCopy
-            | kExprArrayInitData
-            | kExprArrayInitElem
-            | kExprRefTest
-            | kExprRefTestNull
-            | kExprRefCast
-            | kExprRefCastNull
-            | kExprBrOnCast
-            | kExprBrOnCastFail
-            | kExprAnyConvertExtern
-            | kExprExternConvertAny
-            | kExprRefI31
-            | kExprI31GetS
-            | kExprI31GetU
-            | kExprRefI31Shared
-            | kExprStructNewDesc
-            | kExprStructNewDefaultDesc
-            | kExprRefGetDesc
-            | kExprRefCastDescEq
-            | kExprRefCastDescEqNull
-            | kExprBrOnCastDescEq
-            | kExprBrOnCastDescEqFail
-            | kExprRefCastNop
-            | kExprStringNewUtf8
-            | kExprStringNewWtf16
-            | kExprStringConst
-            | kExprStringMeasureUtf8
-            | kExprStringMeasureWtf8
-            | kExprStringMeasureWtf16
-            | kExprStringEncodeUtf8
-            | kExprStringEncodeWtf16
-            | kExprStringConcat
-            | kExprStringEq
-            | kExprStringIsUSVSequence
-            | kExprStringNewLossyUtf8
-            | kExprStringNewWtf8
-            | kExprStringEncodeLossyUtf8
-            | kExprStringEncodeWtf8
-            | kExprStringNewUtf8Try
-            | kExprStringAsWtf8
-            | kExprStringViewWtf8Advance
-            | kExprStringViewWtf8EncodeUtf8
-            | kExprStringViewWtf8Slice
-            | kExprStringViewWtf8EncodeLossyUtf8
-            | kExprStringViewWtf8EncodeWtf8
-            | kExprStringAsWtf16
-            | kExprStringViewWtf16Length
-            | kExprStringViewWtf16GetCodeunit
-            | kExprStringViewWtf16Encode
-            | kExprStringViewWtf16Slice
-            | kExprStringAsIter
-            | kExprStringViewIterNext
-            | kExprStringViewIterAdvance
-            | kExprStringViewIterRewind
-            | kExprStringViewIterSlice
-            | kExprStringCompare
-            | kExprStringFromCodePoint
-            | kExprStringHash
-            | kExprStringNewUtf8Array
-            | kExprStringNewWtf16Array
-            | kExprStringEncodeUtf8Array
-            | kExprStringEncodeWtf16Array
-            | kExprStringNewLossyUtf8Array
-            | kExprStringNewWtf8Array
-            | kExprStringEncodeLossyUtf8Array
-            | kExprStringEncodeWtf8Array
-            | kExprStringNewUtf8ArrayTry
-            | kExprPause
-            | kExprStructWait
-            | kExprWaitqueueNotify
-            | kExprWaitqueueNew
-            | kExprArrayWait
-            | kExprPublish
-            | kExprStructAtomicGet
-            | kExprStructAtomicGetS
-            | kExprStructAtomicGetU
-            | kExprStructAtomicSet
-            | kExprStructAtomicAdd
-            | kExprStructAtomicSub
-            | kExprStructAtomicAnd
-            | kExprStructAtomicOr
-            | kExprStructAtomicXor
-            | kExprStructAtomicExchange
-            | kExprStructAtomicCompareExchange
-            | kExprArrayAtomicGet
-            | kExprArrayAtomicGetS
-            | kExprArrayAtomicGetU
-            | kExprArrayAtomicSet
-            | kExprArrayAtomicAdd
-            | kExprArrayAtomicSub
-            | kExprArrayAtomicAnd
-            | kExprArrayAtomicOr
-            | kExprArrayAtomicXor
-            | kExprArrayAtomicExchange
-            | kExprArrayAtomicCompareExchange => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
+            EXPR_I8X16_SWIZZLE
+            | EXPR_I8X16_SPLAT
+            | EXPR_I16X8_SPLAT
+            | EXPR_I32X4_SPLAT
+            | EXPR_I64X2_SPLAT
+            | EXPR_F32X4_SPLAT
+            | EXPR_F64X2_SPLAT
+            | EXPR_I8X16_EQ
+            | EXPR_I8X16_NE
+            | EXPR_I8X16_LT_S
+            | EXPR_I8X16_LT_U
+            | EXPR_I8X16_GT_S
+            | EXPR_I8X16_GT_U
+            | EXPR_I8X16_LE_S
+            | EXPR_I8X16_LE_U
+            | EXPR_I8X16_GE_S
+            | EXPR_I8X16_GE_U
+            | EXPR_I16X8_EQ
+            | EXPR_I16X8_NE
+            | EXPR_I16X8_LT_S
+            | EXPR_I16X8_LT_U
+            | EXPR_I16X8_GT_S
+            | EXPR_I16X8_GT_U
+            | EXPR_I16X8_LE_S
+            | EXPR_I16X8_LE_U
+            | EXPR_I16X8_GE_S
+            | EXPR_I16X8_GE_U
+            | EXPR_I32X4_EQ
+            | EXPR_I32X4_NE
+            | EXPR_I32X4_LT_S
+            | EXPR_I32X4_LT_U
+            | EXPR_I32X4_GT_S
+            | EXPR_I32X4_GT_U
+            | EXPR_I32X4_LE_S
+            | EXPR_I32X4_LE_U
+            | EXPR_I32X4_GE_S
+            | EXPR_I32X4_GE_U
+            | EXPR_F32X4_EQ
+            | EXPR_F32X4_NE
+            | EXPR_F32X4_LT
+            | EXPR_F32X4_GT
+            | EXPR_F32X4_LE
+            | EXPR_F32X4_GE
+            | EXPR_F64X2_EQ
+            | EXPR_F64X2_NE
+            | EXPR_F64X2_LT
+            | EXPR_F64X2_GT
+            | EXPR_F64X2_LE
+            | EXPR_F64X2_GE
+            | EXPR_S128_NOT
+            | EXPR_S128_AND
+            | EXPR_S128_AND_NOT
+            | EXPR_S128_OR
+            | EXPR_S128_XOR
+            | EXPR_S128_SELECT
+            | EXPR_V128_ANY_TRUE
+            | EXPR_F32X4_DEMOTE_F64X2_ZERO
+            | EXPR_F64X2_PROMOTE_LOW_F32X4
+            | EXPR_I8X16_ABS
+            | EXPR_I8X16_NEG
+            | EXPR_I8X16_POPCNT
+            | EXPR_I8X16_ALL_TRUE
+            | EXPR_I8X16_BIT_MASK
+            | EXPR_I8X16_S_CONVERT_I16X8
+            | EXPR_I8X16_U_CONVERT_I16X8
+            | EXPR_F32X4_CEIL
+            | EXPR_F32X4_FLOOR
+            | EXPR_F32X4_TRUNC
+            | EXPR_F32X4_NEAREST_INT
+            | EXPR_I8X16_SHL
+            | EXPR_I8X16_SHR_S
+            | EXPR_I8X16_SHR_U
+            | EXPR_I8X16_ADD
+            | EXPR_I8X16_ADD_SAT_S
+            | EXPR_I8X16_ADD_SAT_U
+            | EXPR_I8X16_SUB
+            | EXPR_I8X16_SUB_SAT_S
+            | EXPR_I8X16_SUB_SAT_U
+            | EXPR_F64X2_CEIL
+            | EXPR_F64X2_FLOOR
+            | EXPR_I8X16_MIN_S
+            | EXPR_I8X16_MIN_U
+            | EXPR_I8X16_MAX_S
+            | EXPR_I8X16_MAX_U
+            | EXPR_F64X2_TRUNC
+            | EXPR_I8X16_ROUNDING_AVERAGE_U
+            | EXPR_I16X8_EXT_ADD_PAIRWISE_I8X16_S
+            | EXPR_I16X8_EXT_ADD_PAIRWISE_I8X16_U
+            | EXPR_I32X4_EXT_ADD_PAIRWISE_I16X8_S
+            | EXPR_I32X4_EXT_ADD_PAIRWISE_I16X8_U
+            | EXPR_I16X8_ABS
+            | EXPR_I16X8_NEG
+            | EXPR_I16X8_Q15_MUL_R_SAT_S
+            | EXPR_I16X8_ALL_TRUE
+            | EXPR_I16X8_BIT_MASK
+            | EXPR_I16X8_S_CONVERT_I32X4
+            | EXPR_I16X8_U_CONVERT_I32X4
+            | EXPR_I16X8_S_CONVERT_I8X16_LOW
+            | EXPR_I16X8_S_CONVERT_I8X16_HIGH
+            | EXPR_I16X8_U_CONVERT_I8X16_LOW
+            | EXPR_I16X8_U_CONVERT_I8X16_HIGH
+            | EXPR_I16X8_SHL
+            | EXPR_I16X8_SHR_S
+            | EXPR_I16X8_SHR_U
+            | EXPR_I16X8_ADD
+            | EXPR_I16X8_ADD_SAT_S
+            | EXPR_I16X8_ADD_SAT_U
+            | EXPR_I16X8_SUB
+            | EXPR_I16X8_SUB_SAT_S
+            | EXPR_I16X8_SUB_SAT_U
+            | EXPR_F64X2_NEAREST_INT
+            | EXPR_I16X8_MUL
+            | EXPR_I16X8_MIN_S
+            | EXPR_I16X8_MIN_U
+            | EXPR_I16X8_MAX_S
+            | EXPR_I16X8_MAX_U
+            | EXPR_I16X8_ROUNDING_AVERAGE_U
+            | EXPR_I16X8_EXT_MUL_LOW_I8X16_S
+            | EXPR_I16X8_EXT_MUL_HIGH_I8X16_S
+            | EXPR_I16X8_EXT_MUL_LOW_I8X16_U
+            | EXPR_I16X8_EXT_MUL_HIGH_I8X16_U
+            | EXPR_I32X4_ABS
+            | EXPR_I32X4_NEG
+            | EXPR_I32X4_ALL_TRUE
+            | EXPR_I32X4_BIT_MASK
+            | EXPR_I32X4_S_CONVERT_I16X8_LOW
+            | EXPR_I32X4_S_CONVERT_I16X8_HIGH
+            | EXPR_I32X4_U_CONVERT_I16X8_LOW
+            | EXPR_I32X4_U_CONVERT_I16X8_HIGH
+            | EXPR_I32X4_SHL
+            | EXPR_I32X4_SHR_S
+            | EXPR_I32X4_SHR_U
+            | EXPR_I32X4_ADD
+            | EXPR_I32X4_SUB
+            | EXPR_I32X4_MUL
+            | EXPR_I32X4_MIN_S
+            | EXPR_I32X4_MIN_U
+            | EXPR_I32X4_MAX_S
+            | EXPR_I32X4_MAX_U
+            | EXPR_I32X4_DOT_I16X8_S
+            | EXPR_I32X4_EXT_MUL_LOW_I16X8_S
+            | EXPR_I32X4_EXT_MUL_HIGH_I16X8_S
+            | EXPR_I32X4_EXT_MUL_LOW_I16X8_U
+            | EXPR_I32X4_EXT_MUL_HIGH_I16X8_U
+            | EXPR_I64X2_ABS
+            | EXPR_I64X2_NEG
+            | EXPR_I64X2_ALL_TRUE
+            | EXPR_I64X2_BIT_MASK
+            | EXPR_I64X2_S_CONVERT_I32X4_LOW
+            | EXPR_I64X2_S_CONVERT_I32X4_HIGH
+            | EXPR_I64X2_U_CONVERT_I32X4_LOW
+            | EXPR_I64X2_U_CONVERT_I32X4_HIGH
+            | EXPR_I64X2_SHL
+            | EXPR_I64X2_SHR_S
+            | EXPR_I64X2_SHR_U
+            | EXPR_I64X2_ADD
+            | EXPR_I64X2_SUB
+            | EXPR_I64X2_MUL
+            | EXPR_I64X2_EQ
+            | EXPR_I64X2_NE
+            | EXPR_I64X2_LT_S
+            | EXPR_I64X2_GT_S
+            | EXPR_I64X2_LE_S
+            | EXPR_I64X2_GE_S
+            | EXPR_I64X2_EXT_MUL_LOW_I32X4_S
+            | EXPR_I64X2_EXT_MUL_HIGH_I32X4_S
+            | EXPR_I64X2_EXT_MUL_LOW_I32X4_U
+            | EXPR_I64X2_EXT_MUL_HIGH_I32X4_U
+            | EXPR_F32X4_ABS
+            | EXPR_F32X4_NEG
+            | EXPR_F32X4_SQRT
+            | EXPR_F32X4_ADD
+            | EXPR_F32X4_SUB
+            | EXPR_F32X4_MUL
+            | EXPR_F32X4_DIV
+            | EXPR_F32X4_MIN
+            | EXPR_F32X4_MAX
+            | EXPR_F32X4_PMIN
+            | EXPR_F32X4_PMAX
+            | EXPR_F64X2_ABS
+            | EXPR_F64X2_NEG
+            | EXPR_F64X2_SQRT
+            | EXPR_F64X2_ADD
+            | EXPR_F64X2_SUB
+            | EXPR_F64X2_MUL
+            | EXPR_F64X2_DIV
+            | EXPR_F64X2_MIN
+            | EXPR_F64X2_MAX
+            | EXPR_F64X2_PMIN
+            | EXPR_F64X2_PMAX
+            | EXPR_I32X4_S_CONVERT_F32X4
+            | EXPR_I32X4_U_CONVERT_F32X4
+            | EXPR_F32X4_S_CONVERT_I32X4
+            | EXPR_F32X4_U_CONVERT_I32X4
+            | EXPR_I32X4_TRUNC_SAT_F64X2_S_ZERO
+            | EXPR_I32X4_TRUNC_SAT_F64X2_U_ZERO
+            | EXPR_F64X2_CONVERT_LOW_I32X4_S
+            | EXPR_F64X2_CONVERT_LOW_I32X4_U
+            | EXPR_I8X16_RELAXED_SWIZZLE
+            | EXPR_I32X4_RELAXED_TRUNC_F32X4_S
+            | EXPR_I32X4_RELAXED_TRUNC_F32X4_U
+            | EXPR_I32X4_RELAXED_TRUNC_F64X2_S_ZERO
+            | EXPR_I32X4_RELAXED_TRUNC_F64X2_U_ZERO
+            | EXPR_F32X4_QFMA
+            | EXPR_F32X4_QFMS
+            | EXPR_F64X2_QFMA
+            | EXPR_F64X2_QFMS
+            | EXPR_I8X16_RELAXED_LANE_SELECT
+            | EXPR_I16X8_RELAXED_LANE_SELECT
+            | EXPR_I32X4_RELAXED_LANE_SELECT
+            | EXPR_I64X2_RELAXED_LANE_SELECT
+            | EXPR_F32X4_RELAXED_MIN
+            | EXPR_F32X4_RELAXED_MAX
+            | EXPR_F64X2_RELAXED_MIN
+            | EXPR_F64X2_RELAXED_MAX
+            | EXPR_I16X8_RELAXED_Q15_MUL_RS
+            | EXPR_I16X8_DOT_I8X16_I7X16_S
+            | EXPR_I32X4_DOT_I8X16_I7X16_ADD_S
+            | EXPR_F16X8_SPLAT
+            | EXPR_F16X8_ABS
+            | EXPR_F16X8_NEG
+            | EXPR_F16X8_SQRT
+            | EXPR_F16X8_CEIL
+            | EXPR_F16X8_FLOOR
+            | EXPR_F16X8_TRUNC
+            | EXPR_F16X8_NEAREST_INT
+            | EXPR_F16X8_EQ
+            | EXPR_F16X8_NE
+            | EXPR_F16X8_LT
+            | EXPR_F16X8_GT
+            | EXPR_F16X8_LE
+            | EXPR_F16X8_GE
+            | EXPR_F16X8_ADD
+            | EXPR_F16X8_SUB
+            | EXPR_F16X8_MUL
+            | EXPR_F16X8_DIV
+            | EXPR_F16X8_MIN
+            | EXPR_F16X8_MAX
+            | EXPR_F16X8_PMIN
+            | EXPR_F16X8_PMAX
+            | EXPR_I16X8_S_CONVERT_F16X8
+            | EXPR_I16X8_U_CONVERT_F16X8
+            | EXPR_F16X8_S_CONVERT_I16X8
+            | EXPR_F16X8_U_CONVERT_I16X8
+            | EXPR_F16X8_DEMOTE_F32X4_ZERO
+            | EXPR_F16X8_DEMOTE_F64X2_ZERO
+            | EXPR_F32X4_PROMOTE_LOW_F16X8
+            | EXPR_F16X8_QFMA
+            | EXPR_F16X8_QFMS
+            | EXPR_I8X16_EXTRACT_LANE_S
+            | EXPR_I8X16_EXTRACT_LANE_U
+            | EXPR_I16X8_EXTRACT_LANE_S
+            | EXPR_I16X8_EXTRACT_LANE_U
+            | EXPR_I32X4_EXTRACT_LANE
+            | EXPR_I64X2_EXTRACT_LANE
+            | EXPR_F32X4_EXTRACT_LANE
+            | EXPR_F64X2_EXTRACT_LANE
+            | EXPR_F16X8_EXTRACT_LANE
+            | EXPR_I8X16_REPLACE_LANE
+            | EXPR_I16X8_REPLACE_LANE
+            | EXPR_I32X4_REPLACE_LANE
+            | EXPR_I64X2_REPLACE_LANE
+            | EXPR_F32X4_REPLACE_LANE
+            | EXPR_F64X2_REPLACE_LANE
+            | EXPR_F16X8_REPLACE_LANE
+            | EXPR_I8X16_SHUFFLE
+            | EXPR_S128_LOAD_MEM
+            | EXPR_S128_LOAD8X8_S
+            | EXPR_S128_LOAD8X8_U
+            | EXPR_S128_LOAD16X4_S
+            | EXPR_S128_LOAD16X4_U
+            | EXPR_S128_LOAD32X2_S
+            | EXPR_S128_LOAD32X2_U
+            | EXPR_S128_LOAD8_SPLAT
+            | EXPR_S128_LOAD16_SPLAT
+            | EXPR_S128_LOAD32_SPLAT
+            | EXPR_S128_LOAD64_SPLAT
+            | EXPR_S128_STORE_MEM
+            | EXPR_S128_LOAD32_ZERO
+            | EXPR_S128_LOAD64_ZERO
+            | EXPR_S128_LOAD8_LANE
+            | EXPR_S128_LOAD16_LANE
+            | EXPR_S128_LOAD32_LANE
+            | EXPR_S128_LOAD64_LANE
+            | EXPR_S128_STORE8_LANE
+            | EXPR_S128_STORE16_LANE
+            | EXPR_S128_STORE32_LANE
+            | EXPR_S128_STORE64_LANE
+            | EXPR_S128_CONST
+            | EXPR_I32_S_CONVERT_SAT_F32
+            | EXPR_I32_U_CONVERT_SAT_F32
+            | EXPR_I32_S_CONVERT_SAT_F64
+            | EXPR_I32_U_CONVERT_SAT_F64
+            | EXPR_I64_S_CONVERT_SAT_F32
+            | EXPR_I64_U_CONVERT_SAT_F32
+            | EXPR_I64_S_CONVERT_SAT_F64
+            | EXPR_I64_U_CONVERT_SAT_F64
+            | EXPR_DATA_DROP
+            | EXPR_TABLE_INIT
+            | EXPR_ELEM_DROP
+            | EXPR_TABLE_COPY
+            | EXPR_TABLE_SIZE
+            | EXPR_I64_ADD128
+            | EXPR_I64_SUB128
+            | EXPR_I64_MUL_WIDE_S
+            | EXPR_I64_MUL_WIDE_U
+            | EXPR_MEMORY_INIT
+            | EXPR_MEMORY_COPY
+            | EXPR_MEMORY_FILL
+            | EXPR_TABLE_GROW
+            | EXPR_TABLE_FILL
+            | EXPR_ATOMIC_NOTIFY
+            | EXPR_I32_ATOMIC_WAIT
+            | EXPR_I64_ATOMIC_WAIT
+            | EXPR_I32_ATOMIC_LOAD
+            | EXPR_I64_ATOMIC_LOAD
+            | EXPR_I32_ATOMIC_LOAD8_U
+            | EXPR_I32_ATOMIC_LOAD16_U
+            | EXPR_I64_ATOMIC_LOAD8_U
+            | EXPR_I64_ATOMIC_LOAD16_U
+            | EXPR_I64_ATOMIC_LOAD32_U
+            | EXPR_I32_ATOMIC_STORE
+            | EXPR_I64_ATOMIC_STORE
+            | EXPR_I32_ATOMIC_STORE8_U
+            | EXPR_I32_ATOMIC_STORE16_U
+            | EXPR_I64_ATOMIC_STORE8_U
+            | EXPR_I64_ATOMIC_STORE16_U
+            | EXPR_I64_ATOMIC_STORE32_U
+            | EXPR_I32_ATOMIC_ADD
+            | EXPR_I64_ATOMIC_ADD
+            | EXPR_I32_ATOMIC_ADD8_U
+            | EXPR_I32_ATOMIC_ADD16_U
+            | EXPR_I64_ATOMIC_ADD8_U
+            | EXPR_I64_ATOMIC_ADD16_U
+            | EXPR_I64_ATOMIC_ADD32_U
+            | EXPR_I32_ATOMIC_SUB
+            | EXPR_I64_ATOMIC_SUB
+            | EXPR_I32_ATOMIC_SUB8_U
+            | EXPR_I32_ATOMIC_SUB16_U
+            | EXPR_I64_ATOMIC_SUB8_U
+            | EXPR_I64_ATOMIC_SUB16_U
+            | EXPR_I64_ATOMIC_SUB32_U
+            | EXPR_I32_ATOMIC_AND
+            | EXPR_I64_ATOMIC_AND
+            | EXPR_I32_ATOMIC_AND8_U
+            | EXPR_I32_ATOMIC_AND16_U
+            | EXPR_I64_ATOMIC_AND8_U
+            | EXPR_I64_ATOMIC_AND16_U
+            | EXPR_I64_ATOMIC_AND32_U
+            | EXPR_I32_ATOMIC_OR
+            | EXPR_I64_ATOMIC_OR
+            | EXPR_I32_ATOMIC_OR8_U
+            | EXPR_I32_ATOMIC_OR16_U
+            | EXPR_I64_ATOMIC_OR8_U
+            | EXPR_I64_ATOMIC_OR16_U
+            | EXPR_I64_ATOMIC_OR32_U
+            | EXPR_I32_ATOMIC_XOR
+            | EXPR_I64_ATOMIC_XOR
+            | EXPR_I32_ATOMIC_XOR8_U
+            | EXPR_I32_ATOMIC_XOR16_U
+            | EXPR_I64_ATOMIC_XOR8_U
+            | EXPR_I64_ATOMIC_XOR16_U
+            | EXPR_I64_ATOMIC_XOR32_U
+            | EXPR_I32_ATOMIC_EXCHANGE
+            | EXPR_I64_ATOMIC_EXCHANGE
+            | EXPR_I32_ATOMIC_EXCHANGE8_U
+            | EXPR_I32_ATOMIC_EXCHANGE16_U
+            | EXPR_I64_ATOMIC_EXCHANGE8_U
+            | EXPR_I64_ATOMIC_EXCHANGE16_U
+            | EXPR_I64_ATOMIC_EXCHANGE32_U
+            | EXPR_I32_ATOMIC_COMPARE_EXCHANGE
+            | EXPR_I64_ATOMIC_COMPARE_EXCHANGE
+            | EXPR_I32_ATOMIC_COMPARE_EXCHANGE8_U
+            | EXPR_I32_ATOMIC_COMPARE_EXCHANGE16_U
+            | EXPR_I64_ATOMIC_COMPARE_EXCHANGE8_U
+            | EXPR_I64_ATOMIC_COMPARE_EXCHANGE16_U
+            | EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U
+            | EXPR_ATOMIC_FENCE
+            | EXPR_STRUCT_NEW
+            | EXPR_STRUCT_NEW_DEFAULT
+            | EXPR_STRUCT_GET
+            | EXPR_STRUCT_GET_S
+            | EXPR_STRUCT_GET_U
+            | EXPR_STRUCT_SET
+            | EXPR_ARRAY_NEW
+            | EXPR_ARRAY_NEW_DEFAULT
+            | EXPR_ARRAY_NEW_FIXED
+            | EXPR_ARRAY_NEW_DATA
+            | EXPR_ARRAY_NEW_ELEM
+            | EXPR_ARRAY_GET
+            | EXPR_ARRAY_GET_S
+            | EXPR_ARRAY_GET_U
+            | EXPR_ARRAY_SET
+            | EXPR_ARRAY_LEN
+            | EXPR_ARRAY_FILL
+            | EXPR_ARRAY_COPY
+            | EXPR_ARRAY_INIT_DATA
+            | EXPR_ARRAY_INIT_ELEM
+            | EXPR_REF_TEST
+            | EXPR_REF_TEST_NULL
+            | EXPR_REF_CAST
+            | EXPR_REF_CAST_NULL
+            | EXPR_BR_ON_CAST
+            | EXPR_BR_ON_CAST_FAIL
+            | EXPR_ANY_CONVERT_EXTERN
+            | EXPR_EXTERN_CONVERT_ANY
+            | EXPR_REF_I31
+            | EXPR_I31_GET_S
+            | EXPR_I31_GET_U
+            | EXPR_REF_I31_SHARED
+            | EXPR_STRUCT_NEW_DESC
+            | EXPR_STRUCT_NEW_DEFAULT_DESC
+            | EXPR_REF_GET_DESC
+            | EXPR_REF_CAST_DESC_EQ
+            | EXPR_REF_CAST_DESC_EQ_NULL
+            | EXPR_BR_ON_CAST_DESC_EQ
+            | EXPR_BR_ON_CAST_DESC_EQ_FAIL
+            | EXPR_REF_CAST_NOP
+            | EXPR_STRING_NEW_UTF8
+            | EXPR_STRING_NEW_WTF16
+            | EXPR_STRING_CONST
+            | EXPR_STRING_MEASURE_UTF8
+            | EXPR_STRING_MEASURE_WTF8
+            | EXPR_STRING_MEASURE_WTF16
+            | EXPR_STRING_ENCODE_UTF8
+            | EXPR_STRING_ENCODE_WTF16
+            | EXPR_STRING_CONCAT
+            | EXPR_STRING_EQ
+            | EXPR_STRING_IS_USV_SEQUENCE
+            | EXPR_STRING_NEW_LOSSY_UTF8
+            | EXPR_STRING_NEW_WTF8
+            | EXPR_STRING_ENCODE_LOSSY_UTF8
+            | EXPR_STRING_ENCODE_WTF8
+            | EXPR_STRING_NEW_UTF8_TRY
+            | EXPR_STRING_AS_WTF8
+            | EXPR_STRING_VIEW_WTF8_ADVANCE
+            | EXPR_STRING_VIEW_WTF8_ENCODE_UTF8
+            | EXPR_STRING_VIEW_WTF8_SLICE
+            | EXPR_STRING_VIEW_WTF8_ENCODE_LOSSY_UTF8
+            | EXPR_STRING_VIEW_WTF8_ENCODE_WTF8
+            | EXPR_STRING_AS_WTF16
+            | EXPR_STRING_VIEW_WTF16_LENGTH
+            | EXPR_STRING_VIEW_WTF16_GET_CODEUNIT
+            | EXPR_STRING_VIEW_WTF16_ENCODE
+            | EXPR_STRING_VIEW_WTF16_SLICE
+            | EXPR_STRING_AS_ITER
+            | EXPR_STRING_VIEW_ITER_NEXT
+            | EXPR_STRING_VIEW_ITER_ADVANCE
+            | EXPR_STRING_VIEW_ITER_REWIND
+            | EXPR_STRING_VIEW_ITER_SLICE
+            | EXPR_STRING_COMPARE
+            | EXPR_STRING_FROM_CODE_POINT
+            | EXPR_STRING_HASH
+            | EXPR_STRING_NEW_UTF8_ARRAY
+            | EXPR_STRING_NEW_WTF16_ARRAY
+            | EXPR_STRING_ENCODE_UTF8_ARRAY
+            | EXPR_STRING_ENCODE_WTF16_ARRAY
+            | EXPR_STRING_NEW_LOSSY_UTF8_ARRAY
+            | EXPR_STRING_NEW_WTF8_ARRAY
+            | EXPR_STRING_ENCODE_LOSSY_UTF8_ARRAY
+            | EXPR_STRING_ENCODE_WTF8_ARRAY
+            | EXPR_STRING_NEW_UTF8_ARRAY_TRY
+            | EXPR_PAUSE
+            | EXPR_STRUCT_WAIT
+            | EXPR_WAITQUEUE_NOTIFY
+            | EXPR_WAITQUEUE_NEW
+            | EXPR_ARRAY_WAIT
+            | EXPR_PUBLISH
+            | EXPR_STRUCT_ATOMIC_GET
+            | EXPR_STRUCT_ATOMIC_GET_S
+            | EXPR_STRUCT_ATOMIC_GET_U
+            | EXPR_STRUCT_ATOMIC_SET
+            | EXPR_STRUCT_ATOMIC_ADD
+            | EXPR_STRUCT_ATOMIC_SUB
+            | EXPR_STRUCT_ATOMIC_AND
+            | EXPR_STRUCT_ATOMIC_OR
+            | EXPR_STRUCT_ATOMIC_XOR
+            | EXPR_STRUCT_ATOMIC_EXCHANGE
+            | EXPR_STRUCT_ATOMIC_COMPARE_EXCHANGE
+            | EXPR_ARRAY_ATOMIC_GET
+            | EXPR_ARRAY_ATOMIC_GET_S
+            | EXPR_ARRAY_ATOMIC_GET_U
+            | EXPR_ARRAY_ATOMIC_SET
+            | EXPR_ARRAY_ATOMIC_ADD
+            | EXPR_ARRAY_ATOMIC_SUB
+            | EXPR_ARRAY_ATOMIC_AND
+            | EXPR_ARRAY_ATOMIC_OR
+            | EXPR_ARRAY_ATOMIC_XOR
+            | EXPR_ARRAY_ATOMIC_EXCHANGE
+            | EXPR_ARRAY_ATOMIC_COMPARE_EXCHANGE => {
+                unreachable!();
             }
             _ => {}
         }
         // Invalid modules will reach this point.
-        if Decoder_FullValidationTag::validate {
-            Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid opcode".as_ptr());
+        if FullValidationTag::VALIDATE {
+            Self::decode_error_str_str_2(decoder, pc, c"invalid opcode".as_ptr());
         }
         1
     }

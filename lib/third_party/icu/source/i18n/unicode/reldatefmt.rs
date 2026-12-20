@@ -13,7 +13,7 @@
 //
 // From third_party/icu/source/i18n/unicode/reldatefmt.h
 
-use crate::imports::icu_78_dtor_f4fdd;
+use crate::imports::destroy_31;
 use crate::lib::third_party::icu::source::common::unicode::appendable::Appendable;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::udisplaycontext::UDisplayContext;
@@ -39,26 +39,26 @@ use crate::opaque::{
 #[derive(Clone, Copy)]
 pub struct FormattedRelativeDateTime {
     pub base: FormattedValue,
-    pub fData: *mut FormattedRelativeDateTimeData,
-    pub fErrorCode: UErrorCode,
+    pub f_data: *mut FormattedRelativeDateTimeData,
+    pub f_error_code: UErrorCode,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FormattedRelativeDateTime_vtable {
+pub struct FormattedRelativeDateTimeVtable {
     pub destroy: unsafe extern "C" fn(*mut FormattedRelativeDateTime),
     pub delete: unsafe extern "C" fn(*mut FormattedRelativeDateTime),
-    pub toString: unsafe extern "C" fn(*mut UnicodeString, *const FormattedRelativeDateTime, *mut UErrorCode),
-    pub toTempString: unsafe extern "C" fn(*mut UnicodeString, *const FormattedRelativeDateTime, *mut UErrorCode),
-    pub appendTo:
+    pub to_string: unsafe extern "C" fn(*mut UnicodeString, *const FormattedRelativeDateTime, *mut UErrorCode),
+    pub to_temp_string: unsafe extern "C" fn(*mut UnicodeString, *const FormattedRelativeDateTime, *mut UErrorCode),
+    pub append_to:
         unsafe extern "C" fn(*const FormattedRelativeDateTime, *mut Appendable, *mut UErrorCode) -> *mut Appendable,
-    pub nextPosition:
+    pub next_position:
         unsafe extern "C" fn(*const FormattedRelativeDateTime, *mut ConstrainedFieldPosition, *mut UErrorCode) -> i8,
 }
 
 impl rt::Destroy for FormattedRelativeDateTime {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FormattedRelativeDateTime) { icu_78_dtor_f4fdd(this) }
+    unsafe fn destroy(this: *mut FormattedRelativeDateTime) { destroy_31(this) }
 }
 
 /// *
@@ -134,19 +134,19 @@ impl rt::Destroy for FormattedRelativeDateTime {
 #[derive(Clone, Copy)]
 pub struct RelativeDateTimeFormatter {
     pub base: UObject,
-    pub fCache: *const RelativeDateTimeCacheData,
-    pub fNumberFormat: *const SharedNumberFormat,
-    pub fPluralRules: *const SharedPluralRules,
-    pub fStyle: UDateRelativeDateTimeFormatterStyle,
-    pub fContext: UDisplayContext,
-    pub fOptBreakIterator: *const SharedBreakIterator,
-    pub fLocale: Locale,
+    pub f_cache: *const RelativeDateTimeCacheData,
+    pub f_number_format: *const SharedNumberFormat,
+    pub f_plural_rules: *const SharedPluralRules,
+    pub f_style: UDateRelativeDateTimeFormatterStyle,
+    pub f_context: UDisplayContext,
+    pub f_opt_break_iterator: *const SharedBreakIterator,
+    pub f_locale: Locale,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RelativeDateTimeFormatter_vtable {
+pub struct RelativeDateTimeFormatterVtable {
     pub destroy: unsafe extern "C" fn(*mut RelativeDateTimeFormatter),
     pub delete: unsafe extern "C" fn(*mut RelativeDateTimeFormatter),
-    pub getDynamicClassID: unsafe extern "C" fn(*const RelativeDateTimeFormatter) -> *mut rt::c_void,
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const RelativeDateTimeFormatter) -> *mut rt::c_void,
 }

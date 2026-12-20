@@ -4,65 +4,20 @@
 //
 // From src/heap/traced-handles-marking-visitor.cc, src/heap/traced-handles-marking-visitor.h
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::src::handles::traced_handles::{
-    ConservativeTracedHandlesNodeScanner, TracedHandles, TracedHandles_MarkMode, traced_handles_mark_mode,
-};
+use crate::lib::optional::optional;
+use crate::src::builtins::torque_runtime::Construct;
+use crate::src::handles::traced_handles::{ConservativeTracedHandlesNodeScanner, MarkMode, TracedHandles};
 use crate::src::heap::base::stack::StackVisitor;
-use crate::src::heap::cppgc_internal::heap_config::{CollectionType, collection_type};
+use crate::src::heap::cppgc_internal::heap_config::CollectionType;
 use crate::src::heap::heap::Heap;
-use crate::src::heap::marking::MarkingHelper;
+use crate::src::heap::marking::{MarkingHelper, WorklistTarget};
 use crate::src::heap::marking_state::MarkingState;
-use crate::src::heap::marking_worklist::MarkingWorklists_Local;
-use crate::src::objects::casting::Cast_HeapObject_Object_Tagged;
-use crate::src::objects::object_predicates::IsHeapObject;
-
-impl ConservativeTracedHandlesMarkingVisitor {
-    pub unsafe fn ctor(
-        this: *mut Self,
-        heap: *mut Heap,
-        local_marking_worklist: *mut MarkingWorklists_Local,
-        collection_type: CollectionType,
-    ) {
-        *(this as *mut StackVisitor) = StackVisitor::new();
-        (*this).base.vptr = &raw const ConservativeTracedHandlesMarkingVisitor_VTABLE.0.0.slots as *const rt::Table;
-        (*this).heap_ = heap;
-        (*this).marking_state_ = Heap::marking_state((*this).heap_);
-        (*this).local_marking_worklist_ = local_marking_worklist;
-        ConservativeTracedHandlesNodeScanner::ctor(&raw mut (*this).scanner_, Heap::isolate(heap));
-        (*this).mark_mode_ = if collection_type == collection_type::kMinor {
-            traced_handles_mark_mode::kOnlyYoung
-        } else {
-            traced_handles_mark_mode::kAll
-        };
-    }
-
-    pub unsafe fn VisitPointer(this: *mut Self, address: *const rt::c_void) {
-        let node = ConservativeTracedHandlesNodeScanner::TryFindNode(&raw const (*this).scanner_, address);
-        if !node.is_null() {
-            let object = TracedHandles::MarkConservatively(node, (*this).mark_mode_);
-            if !IsHeapObject(object) {
-                // The embedder is not aware of whether numbers are materialized as heap
-                // objects are just passed around as Smis. This branch also filters out
-                // intentionally passed `Smi::zero()` that indicate that there's no
-                // object to mark.
-                return;
-            }
-            let heap_object = Cast_HeapObject_Object_Tagged(object, SourceLocation::CurrentIfDebug());
-            let target_worklist = MarkingHelper::ShouldMarkObject((*this).heap_, heap_object);
-            if target_worklist.__Cr_to_bool_const_b2e93() {
-                MarkingHelper::TryMarkAndPush_MarkingState(
-                    (*this).heap_,
-                    (*this).local_marking_worklist_,
-                    (*this).marking_state_,
-                    *__Cr_optional_15d95::<u8>::__Cr_value_const_f94f7(&raw const target_worklist),
-                    heap_object,
-                );
-            }
-        }
-    }
-}
+use crate::src::heap::marking_worklist::MarkingWorklistsLocal;
+use crate::src::objects::casting::cast;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::object_predicates::is_heap_object;
+use crate::src::objects::objects::Object;
+use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
 
 /// Marking visitor for conservatively marking handles creates through
 /// `TracedHandles`. The visitor assumes that pointers (on stack, or
@@ -72,40 +27,97 @@ impl ConservativeTracedHandlesMarkingVisitor {
 #[derive(Clone, Copy)]
 pub struct ConservativeTracedHandlesMarkingVisitor {
     pub base: StackVisitor,
-    pub heap_: *mut Heap,
-    pub marking_state_: *mut MarkingState,
-    pub local_marking_worklist_: *mut MarkingWorklists_Local,
-    pub scanner_: ConservativeTracedHandlesNodeScanner,
-    pub mark_mode_: TracedHandles_MarkMode,
+    pub heap: *mut Heap,
+    pub marking_state: *mut MarkingState,
+    pub local_marking_worklist: *mut MarkingWorklistsLocal,
+    pub scanner: ConservativeTracedHandlesNodeScanner,
+    pub mark_mode: MarkMode,
+}
+
+impl ConservativeTracedHandlesMarkingVisitor {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        ConservativeTracedHandlesNodeScanner::destroy(&raw mut (*this).scanner);
+        StackVisitor::destroy(this as *mut StackVisitor);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ConservativeTracedHandlesMarkingVisitor_vtable {
+pub struct ConservativeTracedHandlesMarkingVisitorVtable {
     pub destroy: unsafe fn(*mut ConservativeTracedHandlesMarkingVisitor),
     pub delete: unsafe fn(*mut ConservativeTracedHandlesMarkingVisitor),
-    pub VisitPointer: unsafe fn(*mut ConservativeTracedHandlesMarkingVisitor, *const rt::c_void),
+    pub visit_pointer: unsafe fn(*mut ConservativeTracedHandlesMarkingVisitor, *const rt::c_void),
 }
 
-pub static ConservativeTracedHandlesMarkingVisitor_VTABLE: rt::Const<(
-    rt::VTable<ConservativeTracedHandlesMarkingVisitor_vtable>,
+pub static CONSERVATIVE_TRACED_HANDLES_MARKING_VISITOR_VTABLE: rt::Const<(
+    rt::VTable<ConservativeTracedHandlesMarkingVisitorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ConservativeTracedHandlesMarkingVisitor_vtable {
-        destroy: ConservativeTracedHandlesMarkingVisitor::dtor,
+    slots: ConservativeTracedHandlesMarkingVisitorVtable {
+        destroy: ConservativeTracedHandlesMarkingVisitor::destroy,
         delete: |p0| unsafe {
-            ConservativeTracedHandlesMarkingVisitor::dtor(p0);
+            ConservativeTracedHandlesMarkingVisitor::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        VisitPointer: ConservativeTracedHandlesMarkingVisitor::VisitPointer,
+        visit_pointer: ConservativeTracedHandlesMarkingVisitor::visit_pointer,
     },
 },));
 
 impl ConservativeTracedHandlesMarkingVisitor {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        ConservativeTracedHandlesNodeScanner::dtor(&raw mut (*this).scanner_);
-        StackVisitor::dtor(this as *mut StackVisitor);
+    pub unsafe fn construct(
+        this: *mut Self,
+        heap: *mut Heap,
+        local_marking_worklist: *mut MarkingWorklistsLocal,
+        collection_type: CollectionType,
+    ) {
+        *(this as *mut StackVisitor) = StackVisitor::new();
+        (*this).base.vptr = &raw const CONSERVATIVE_TRACED_HANDLES_MARKING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).heap = heap;
+        (*this).marking_state = Heap::marking_state((*this).heap);
+        (*this).local_marking_worklist = local_marking_worklist;
+        ConservativeTracedHandlesNodeScanner::construct(&raw mut (*this).scanner, Heap::isolate(heap));
+        (*this).mark_mode =
+            if matches!(collection_type, CollectionType::Minor) { MarkMode::OnlyYoung } else { MarkMode::All };
+    }
+}
+
+impl Construct<Heap, *mut MarkingWorklistsLocal, CollectionType> for ConservativeTracedHandlesMarkingVisitor {
+    #[inline(always)]
+    unsafe fn construct(
+        this: *mut Self,
+        heap: *mut Heap,
+        local_marking_worklist: *mut MarkingWorklistsLocal,
+        collection_type: CollectionType,
+    ) {
+        ConservativeTracedHandlesMarkingVisitor::construct(this, heap, local_marking_worklist, collection_type)
+    }
+}
+
+impl ConservativeTracedHandlesMarkingVisitor {
+    pub unsafe fn visit_pointer(this: *mut Self, address: *const rt::c_void) {
+        let node = ConservativeTracedHandlesNodeScanner::try_find_node(&raw const (*this).scanner, address);
+        if !node.is_null() {
+            let object = TracedHandles::mark_conservatively(node, (*this).mark_mode);
+            if !is_heap_object(object) {
+                // The embedder is not aware of whether numbers are materialized as heap
+                // objects are just passed around as Smis. This branch also filters out
+                // intentionally passed `Smi::zero()` that indicate that there's no
+                // object to mark.
+                return;
+            }
+            let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object);
+            let target_worklist = MarkingHelper::should_mark_object((*this).heap, heap_object);
+            if target_worklist.to_bool() {
+                MarkingHelper::try_mark_and_push(
+                    (*this).heap,
+                    (*this).local_marking_worklist,
+                    (*this).marking_state,
+                    *optional::<WorklistTarget>::value(&raw const target_worklist),
+                    heap_object,
+                );
+            }
+        }
     }
 }

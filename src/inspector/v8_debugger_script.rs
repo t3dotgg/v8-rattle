@@ -32,476 +32,551 @@
 //
 // From src/inspector/v8-debugger-script.cc, src/inspector/v8-debugger-script.h
 
-use crate::include::v8_inspector::{StringBuffer, StringBuffer_vtable, V8InspectorClient, V8InspectorClient_vtable};
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::include::v8_inspector::{StringBuffer, StringBufferVtable, V8InspectorClient, V8InspectorClientVtable};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::{Maybe, Maybe_span_const_u8};
+use crate::include::v8_maybe::{Maybe, MaybeU8};
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_primitive::{String_, String__WriteFlags};
-use crate::include::v8_weak_callback_info::{WeakCallbackInfo, weak_callback_type};
-use crate::lib::__memory::unique_ptr::{unique_ptr_StringBuffer, unique_ptr_u16_array};
-use crate::lib::__vector::vector::{__Cr_vector_BreakLocation_10815, vector_DebugSymbols, vector_JsType, vector_i32};
+use crate::include::v8_primitive::{String, WriteFlags};
+use crate::include::v8_weak_callback_info::{WeakCallbackInfo, WeakCallbackType};
+use crate::lib::memory::{UniquePtrStringBuffer, UniquePtrU16ArrayU16};
+use crate::lib::vector::{VectorBreakLocationAllocator, VectorDebugSymbolsAllocator, VectorI32Allocator, VectorWasmType};
 use crate::src::debug::debug_interface::{
-    DisassemblyCollector, ResetBlackboxedStateCache, Script, ScriptSource, WasmScript, script_get_source_offset_mode,
+    DisassemblyCollector, GetSourceOffsetMode, Script, ScriptSource, WasmScript, reset_blackboxed_state_cache,
 };
-use crate::src::debug::interface_types::{Location, kCommonBreakLocation};
+use crate::src::debug::interface_types::{BreakLocationType, Location};
 use crate::src::inspector::string_16::{String16, String16Builder};
-use crate::src::inspector::string_util::{toProtocolString, toString16, toStringView, toV8String};
+use crate::src::inspector::string_util::{to_protocol_string, to_string16, to_string_view, to_v8_string};
 use crate::src::inspector::v8_debugger_agent_impl::V8DebuggerAgentImpl;
-use crate::src::utils::sha_256::{SHA256_hash, kSizeOfSha256Digest};
+use crate::src::utils::sha_256::{SIZE_OF_SHA256_DIGEST, sha256_hash};
 
-pub static kGlobalDebuggerScriptHandleLabel: rt::Const<[i8; 18]> = rt::Const::new(rt::chars(b"DevTools debugger"));
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct V8DebuggerScript {
+    pub m_id: String16,
+    pub m_url: String16,
+    pub m_has_source_url_comment: bool,
+    pub m_execution_context_id: i32,
+    pub m_isolate: *mut Isolate,
+    pub m_embedder_name: String16,
+    pub m_agent: *mut V8DebuggerAgentImpl,
+    pub m_source_mapping_url: String16,
+    pub m_build_id: String16,
+    pub m_language: V8DebuggerScriptLanguage,
+    pub m_had_compile_error: bool,
+    pub m_is_module: bool,
+    pub m_hash: String16,
+    pub m_start_line: i32,
+    pub m_start_column: i32,
+    pub m_end_line: i32,
+    pub m_end_column: i32,
+    pub m_script: Global<Script>,
+    pub m_script_source: Global<ScriptSource>,
+}
 
-pub unsafe fn calculateHash(ret: *mut String16, isolate: *mut Isolate, source: Local<String_>) {
-    let length = String_::Length(Local::<String_>::op_arrow(&raw const source)) as u32;
-    let mut buffer =
-        unique_ptr_u16_array::new_445(rt::operator_new(rt::array_size::<u16>(length as usize, 0)) as *mut u16);
-    let _buffer = rt::guard(&raw mut buffer);
-    String_::Write(
-        Local::<String_>::op_arrow(&raw const source),
-        isolate,
-        0,
-        length,
-        buffer.get(),
-        String__WriteFlags::kNone as i32,
-    );
-    let sizeInBytes: usize = size_of::<u16>() * length as usize;
-    let data = buffer.get() as *const u8;
-    rt::local!(hash, [u8; kSizeOfSha256Digest]);
-    SHA256_hash(data as *const rt::c_void, sizeInBytes, hash as *mut u8);
-    rt::local!(formatted_hash, String16Builder);
-    String16Builder::ctor(formatted_hash);
-    let _formatted_hash = rt::guard(formatted_hash);
-    for i in 0..kSizeOfSha256Digest {
-        String16Builder::appendUnsignedAsHex(formatted_hash, *(hash as *mut u8).add(i));
-    }
-    String16Builder::toString(ret, formatted_hash);
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum V8DebuggerScriptLanguage {
+    JavaScript,
+    WebAssembly,
 }
 
 impl V8DebuggerScript {
-    pub unsafe fn ctor(
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        Global::<ScriptSource>::destroy(&raw mut (*this).m_script_source);
+        Global::<Script>::destroy(&raw mut (*this).m_script);
+        String16::destroy(&raw mut (*this).m_hash);
+        String16::destroy(&raw mut (*this).m_build_id);
+        String16::destroy(&raw mut (*this).m_source_mapping_url);
+        String16::destroy(&raw mut (*this).m_embedder_name);
+        String16::destroy(&raw mut (*this).m_url);
+        String16::destroy(&raw mut (*this).m_id);
+    }
+
+    #[inline]
+    pub unsafe fn script_id(this: *const Self) -> *const String16 { &raw const (*this).m_id }
+
+    #[inline]
+    pub unsafe fn has_source_url_comment(this: *const Self) -> bool { (*this).m_has_source_url_comment }
+
+    #[inline]
+    pub unsafe fn source_url(this: *const Self) -> *const String16 { &raw const (*this).m_url }
+
+    #[inline]
+    pub unsafe fn embedder_name(this: *const Self) -> *const String16 { &raw const (*this).m_embedder_name }
+
+    #[inline]
+    pub unsafe fn source_mapping_url(this: *const Self) -> *const String16 { &raw const (*this).m_source_mapping_url }
+
+    #[inline]
+    pub unsafe fn get_language(this: *const Self) -> V8DebuggerScriptLanguage { (*this).m_language }
+
+    #[inline]
+    pub unsafe fn start_line(this: *const Self) -> i32 { (*this).m_start_line }
+
+    #[inline]
+    pub unsafe fn start_column(this: *const Self) -> i32 { (*this).m_start_column }
+
+    #[inline]
+    pub unsafe fn end_line(this: *const Self) -> i32 { (*this).m_end_line }
+
+    #[inline]
+    pub unsafe fn end_column(this: *const Self) -> i32 { (*this).m_end_column }
+
+    #[inline]
+    pub unsafe fn execution_context_id(this: *const Self) -> i32 { (*this).m_execution_context_id }
+
+    #[inline]
+    pub unsafe fn had_compile_error(this: *const Self) -> bool { (*this).m_had_compile_error }
+
+    #[inline]
+    pub unsafe fn is_module(this: *const Self) -> bool { (*this).m_is_module }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for V8DebuggerScript {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { V8DebuggerScript::destroy(this) }
+}
+
+pub static GLOBAL_DEBUGGER_SCRIPT_HANDLE_LABEL: rt::Const<[i8; 18]> = rt::Const::new(rt::chars(b"DevTools debugger"));
+
+pub unsafe fn calculate_hash(ret: *mut String16, isolate: *mut Isolate, source: Local<String>) {
+    let length = String::length(Local::<String>::arrow(&raw const source)) as u32;
+    rt::scoped!(
+        UniquePtrU16ArrayU16,
+        buffer =
+            UniquePtrU16ArrayU16::with_ptr(rt::operator_new(rt::array_size::<u16>(length as usize, 0)) as *mut u16)
+    );
+    String::write(Local::<String>::arrow(&raw const source), isolate, 0, length, buffer.get(), WriteFlags::NONE as i32);
+    let size_in_bytes: usize = size_of::<u16>() * length as usize;
+    let data = buffer.get() as *const u8;
+    rt::local!(hash, [u8; SIZE_OF_SHA256_DIGEST]);
+    sha256_hash(data as *const rt::c_void, size_in_bytes, hash as *mut u8);
+    rt::object!(formatted_hash = String16Builder::construct());
+    for i in 0..SIZE_OF_SHA256_DIGEST {
+        String16Builder::append_unsigned_as_hex_u8(formatted_hash, *(hash as *mut u8).add(i));
+    }
+    String16Builder::to_string(ret, formatted_hash);
+}
+
+impl V8DebuggerScript {
+    pub unsafe fn construct(
         this: *mut Self,
         isolate: *mut Isolate,
         script: Local<Script>,
-        hadCompileError: bool,
-        executionContextId: i32,
+        had_compile_error: bool,
+        execution_context_id: i32,
         agent: *mut V8DebuggerAgentImpl,
         client: *mut V8InspectorClient,
     ) {
-        String16::fromInteger(&raw mut (*this).m_id, Script::Id(Local::<Script>::op_arrow(&raw const script)));
-        Self::GetScriptURL(&raw mut (*this).m_url, isolate, script, client);
-        (*this).m_hasSourceURLComment = false;
-        (*this).m_executionContextId = executionContextId;
+        String16::from_integer(&raw mut (*this).m_id, Script::id(Local::<Script>::arrow(&raw const script)));
+        Self::get_script_url(&raw mut (*this).m_url, isolate, script, client);
+        (*this).m_has_source_url_comment = false;
+        (*this).m_execution_context_id = execution_context_id;
         (*this).m_isolate = isolate;
-        Self::GetScriptName(&raw mut (*this).m_embedderName, isolate, script, client);
+        Self::get_script_name(&raw mut (*this).m_embedder_name, isolate, script, client);
         (*this).m_agent = agent;
-        String16::ctor(&raw mut (*this).m_sourceMappingURL);
-        String16::ctor(&raw mut (*this).m_buildId);
-        (*this).m_hadCompileError = hadCompileError;
-        (*this).m_isModule = false;
-        String16::ctor(&raw mut (*this).m_hash);
-        (*this).m_startLine = 0;
-        (*this).m_startColumn = 0;
-        (*this).m_endLine = 0;
-        (*this).m_endColumn = 0;
+        String16::construct(&raw mut (*this).m_source_mapping_url);
+        String16::construct(&raw mut (*this).m_build_id);
+        (*this).m_had_compile_error = had_compile_error;
+        (*this).m_is_module = false;
+        String16::construct(&raw mut (*this).m_hash);
+        (*this).m_start_line = 0;
+        (*this).m_start_column = 0;
+        (*this).m_end_line = 0;
+        (*this).m_end_column = 0;
         (*this).m_script = Global::<Script>::new();
-        (*this).m_scriptSource = Global::<ScriptSource>::new();
-        Self::Initialize(this, script);
+        (*this).m_script_source = Global::<ScriptSource>::new();
+        Self::initialize(this, script);
     }
 
     pub unsafe fn source(ret: *mut String16, this: *const Self, pos: usize, len: usize) {
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
-        let mut v8Source = Local::<String_>::new();
-        if !MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(
-            &ScriptSource::JavaScriptCode(Local::<ScriptSource>::op_arrow(&PersistentBase::<ScriptSource>::Get(
-                &raw const (*this).m_scriptSource.base,
+        let mut v8_source = Local::<String>::new();
+        if !MaybeLocal::<String>::to_local(
+            &ScriptSource::java_script_code(Local::<ScriptSource>::arrow(&PersistentBase::<ScriptSource>::get(
+                &raw const (*this).m_script_source.base,
                 (*this).m_isolate,
             ))),
-            &raw mut v8Source,
+            &raw mut v8_source,
         ) {
-            String16::ctor(ret);
+            String16::construct(ret);
             return;
         }
-        if pos >= String_::Length(Local::<String_>::op_arrow(&raw const v8Source)) as usize {
-            String16::ctor(ret);
+        if pos >= String::length(Local::<String>::arrow(&raw const v8_source)) as usize {
+            String16::construct(ret);
             return;
         }
-        let substringLength =
-            len.min((String_::Length(Local::<String_>::op_arrow(&raw const v8Source)) as usize).wrapping_sub(pos));
-        let mut buffer =
-            unique_ptr_u16_array::new_445(rt::operator_new(rt::array_size::<u16>(substringLength, 0)) as *mut u16);
-        let _buffer = rt::guard(&raw mut buffer);
-        String_::Write(
-            Local::<String_>::op_arrow(&raw const v8Source),
+        let substring_length =
+            len.min((String::length(Local::<String>::arrow(&raw const v8_source)) as usize).wrapping_sub(pos));
+        rt::scoped!(
+            UniquePtrU16ArrayU16,
+            buffer = UniquePtrU16ArrayU16::with_ptr(
+                rt::operator_new(rt::array_size::<u16>(substring_length, 0)) as *mut u16
+            )
+        );
+        String::write(
+            Local::<String>::arrow(&raw const v8_source),
             (*this).m_isolate,
             pos as u32,
-            substringLength as u32,
+            substring_length as u32,
             buffer.get(),
-            String__WriteFlags::kNone as i32,
+            WriteFlags::NONE as i32,
         );
-        String16::v8_inspector_ctor_u16_ptr_usize_d7b1a(ret, buffer.get(), substringLength);
+        String16::construct_with_characters(ret, buffer.get(), substring_length);
     }
 
-    pub unsafe fn getWasmBytecode(ret: *mut Maybe<vector_JsType>, this: *const Self, max_size: usize) {
+    pub unsafe fn get_wasm_bytecode(ret: *mut Maybe<VectorWasmType>, this: *const Self, max_size: usize) {
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
-        ScriptSource::GetWasmBytecode(
+        ScriptSource::get_wasm_bytecode(
             ret,
-            Local::<ScriptSource>::op_arrow(&PersistentBase::<ScriptSource>::Get(
-                &raw const (*this).m_scriptSource.base,
+            Local::<ScriptSource>::arrow(&PersistentBase::<ScriptSource>::get(
+                &raw const (*this).m_script_source.base,
                 (*this).m_isolate,
             )),
             max_size,
         );
     }
 
-    pub unsafe fn getDebugSymbols(ret: *mut vector_DebugSymbols, this: *const Self) {
+    pub unsafe fn get_debug_symbols(ret: *mut VectorDebugSymbolsAllocator, this: *const Self) {
         let script = Self::script(this);
-        if !Script::IsWasm(Local::<Script>::op_arrow(&raw const script)) {
-            *ret = vector_DebugSymbols::new();
+        if !Script::is_wasm(Local::<Script>::arrow(&raw const script)) {
+            *ret = VectorDebugSymbolsAllocator::new();
             return;
         }
-        WasmScript::GetDebugSymbols(ret, WasmScript::Cast(Local::<Script>::op_deref(&raw const script)));
+        WasmScript::get_debug_symbols(ret, WasmScript::cast(Local::<Script>::deref(&raw const script)));
     }
 
-    pub unsafe fn Disassemble(
+    pub unsafe fn disassemble(
         this: *const Self,
         collector: *mut DisassemblyCollector,
-        function_body_offsets: *mut vector_i32,
+        function_body_offsets: *mut VectorI32Allocator,
     ) {
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
         let script = Self::script(this);
-        WasmScript::Disassemble(
-            WasmScript::Cast(Local::<Script>::op_deref(&raw const script)),
+        WasmScript::disassemble(
+            WasmScript::cast(Local::<Script>::deref(&raw const script)),
             collector,
             function_body_offsets,
         );
     }
 
-    pub unsafe fn codeOffset(this: *const Self) -> i32 {
-        if Script::IsWasm(Local::<Script>::op_arrow(&Self::script(this))) {
-            return WasmScript::CodeOffset(WasmScript::Cast(Local::<Script>::op_deref(&Self::script(this))));
+    pub unsafe fn code_offset(this: *const Self) -> i32 {
+        if Script::is_wasm(Local::<Script>::arrow(&Self::script(this))) {
+            return WasmScript::code_offset(WasmScript::cast(Local::<Script>::deref(&Self::script(this))));
         }
         0
     }
 
     pub unsafe fn length(this: *const Self) -> i32 {
-        ScriptSource::Length(Local::<ScriptSource>::op_arrow(&PersistentBase::<ScriptSource>::Get(
-            &raw const (*this).m_scriptSource.base,
+        ScriptSource::length(Local::<ScriptSource>::arrow(&PersistentBase::<ScriptSource>::get(
+            &raw const (*this).m_script_source.base,
             (*this).m_isolate,
         ))) as i32
     }
 
-    pub unsafe fn setSourceMappingURL(this: *mut Self, sourceMappingURL: *const String16) {
-        String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_sourceMappingURL, sourceMappingURL);
+    pub unsafe fn set_source_mapping_url(this: *mut Self, source_mapping_url: *const String16) {
+        String16::assign(&raw mut (*this).m_source_mapping_url, source_mapping_url);
     }
 
-    pub unsafe fn getPossibleBreakpoints(
+    pub unsafe fn get_possible_breakpoints(
         this: *mut Self,
         start: *const Location,
         end: *const Location,
-        restrictToFunction: bool,
-        locations: *mut __Cr_vector_BreakLocation_10815,
+        restrict_to_function: bool,
+        locations: *mut VectorBreakLocationAllocator,
     ) -> bool {
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
-        let script = PersistentBase::<Script>::Get(&raw const (*this).m_script.base, (*this).m_isolate);
-        let mut allLocations = __Cr_vector_BreakLocation_10815::new();
-        let _allLocations = rt::guard(&raw mut allLocations);
-        if !Script::GetPossibleBreakpoints(
-            Local::<Script>::op_arrow(&raw const script),
+        let script = PersistentBase::<Script>::get(&raw const (*this).m_script.base, (*this).m_isolate);
+        rt::scoped!(VectorBreakLocationAllocator, all_locations = VectorBreakLocationAllocator::new());
+        if !Script::get_possible_breakpoints(
+            Local::<Script>::arrow(&raw const script),
             start,
             end,
-            restrictToFunction,
-            &raw mut allLocations,
+            restrict_to_function,
+            &raw mut all_locations,
         ) {
             return false;
         }
-        if __Cr_vector_BreakLocation_10815::empty(&raw const allLocations) {
+        if VectorBreakLocationAllocator::empty(&raw const all_locations) {
             return true;
         }
-        let mut current = *__Cr_vector_BreakLocation_10815::op_index(&raw mut allLocations, 0);
+        let mut current = *VectorBreakLocationAllocator::index(&raw mut all_locations, 0);
         let mut i: usize = 1;
-        while i < __Cr_vector_BreakLocation_10815::size(&raw const allLocations) {
-            if Location::GetLineNumber(
-                __Cr_vector_BreakLocation_10815::op_index(&raw mut allLocations, i) as *const Location
-            ) == Location::GetLineNumber(&raw const current.base)
-                && Location::GetColumnNumber(
-                    __Cr_vector_BreakLocation_10815::op_index(&raw mut allLocations, i) as *const Location
-                ) == Location::GetColumnNumber(&raw const current.base)
+        while i < VectorBreakLocationAllocator::size(&raw const all_locations) {
+            if Location::get_line_number(
+                VectorBreakLocationAllocator::index(&raw mut all_locations, i) as *const Location
+            ) == Location::get_line_number(&raw const current.base)
+                && Location::get_column_number(
+                    VectorBreakLocationAllocator::index(&raw mut all_locations, i) as *const Location
+                ) == Location::get_column_number(&raw const current.base)
             {
-                if (*__Cr_vector_BreakLocation_10815::op_index(&raw mut allLocations, i)).type_()
-                    != kCommonBreakLocation
-                {
+                if !matches!(
+                    (*VectorBreakLocationAllocator::index(&raw mut all_locations, i)).type_(),
+                    BreakLocationType::CommonBreakLocation
+                ) {
                     // debugger can returns more then one break location at the same
                     // source location, e.g. foo() - in this case there are two break
                     // locations before foo: for statement and for function call, we can
                     // merge them for inspector and report only one with call type.
-                    current = *__Cr_vector_BreakLocation_10815::op_index(&raw mut allLocations, i);
+                    current = *VectorBreakLocationAllocator::index(&raw mut all_locations, i);
                 }
             } else {
                 // we assume that returned break locations are sorted.
-                __Cr_vector_BreakLocation_10815::__Cr_push_back_T_7444b(locations, current);
-                current = *__Cr_vector_BreakLocation_10815::op_index(&raw mut allLocations, i);
+                VectorBreakLocationAllocator::push_back(locations, current);
+                current = *VectorBreakLocationAllocator::index(&raw mut all_locations, i);
             }
             i += 1;
         }
-        __Cr_vector_BreakLocation_10815::__Cr_push_back_T_7444b(locations, current);
+        VectorBreakLocationAllocator::push_back(locations, current);
         true
     }
 
-    pub unsafe fn resetBlackboxedStateCache(this: *mut Self) {
+    pub unsafe fn reset_blackboxed_state_cache(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
-        ResetBlackboxedStateCache(
+        reset_blackboxed_state_cache(
             (*this).m_isolate,
-            PersistentBase::<Script>::Get(&raw const (*this).m_script.base, (*this).m_isolate),
+            PersistentBase::<Script>::get(&raw const (*this).m_script.base, (*this).m_isolate),
         );
     }
 
-    pub unsafe fn offset(this: *const Self, lineNumber: i32, columnNumber: i32) -> Maybe<i32> {
+    pub unsafe fn offset(this: *const Self, line_number: i32, column_number: i32) -> Maybe<i32> {
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
         {
-            rt::local!(t_1, Location);
-            Script::GetSourceOffset(
-                Local::<Script>::op_arrow(&PersistentBase::<Script>::Get(
+            rt::local!(t, Location);
+            Script::get_source_offset(
+                Local::<Script>::arrow(&PersistentBase::<Script>::get(
                     &raw const (*this).m_script.base,
                     (*this).m_isolate,
                 )),
                 {
-                    Location::ctor_i32(t_1, lineNumber, columnNumber);
-                    t_1
+                    Location::construct_with_line_number(t, line_number, column_number);
+                    t
                 },
-                script_get_source_offset_mode::kStrict,
+                GetSourceOffsetMode::Strict,
             )
         }
     }
 
     pub unsafe fn location(this: *const Self, offset: i32) -> Location {
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
-        Script::GetSourceLocation(
-            Local::<Script>::op_arrow(&PersistentBase::<Script>::Get(
-                &raw const (*this).m_script.base,
-                (*this).m_isolate,
-            )),
+        Script::get_source_location(
+            Local::<Script>::arrow(&PersistentBase::<Script>::get(&raw const (*this).m_script.base, (*this).m_isolate)),
             offset,
         )
     }
 
-    pub unsafe fn setBreakpoint(
+    pub unsafe fn set_breakpoint(
         this: *const Self,
         condition: *const String16,
         location: *mut Location,
         id: *mut i32,
     ) -> bool {
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
-        Script::SetBreakpoint(
-            Local::<Script>::op_arrow(&Self::script(this)),
-            toV8String((*this).m_isolate, condition),
+        Script::set_breakpoint(
+            Local::<Script>::arrow(&Self::script(this)),
+            to_v8_string((*this).m_isolate, condition),
             location,
             id,
         )
     }
 
-    pub unsafe fn setInstrumentationBreakpoint(this: *const Self, id: *mut i32) -> bool {
+    pub unsafe fn set_instrumentation_breakpoint(this: *const Self, id: *mut i32) -> bool {
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
-        Script::SetInstrumentationBreakpoint(Local::<Script>::op_arrow(&Self::script(this)), id)
+        Script::set_instrumentation_breakpoint(Local::<Script>::arrow(&Self::script(this)), id)
     }
 
     pub unsafe fn hash(this: *const Self) -> *const String16 {
-        if !String16::isEmpty(&raw const (*(this as *mut Self)).m_hash) {
+        if !String16::is_empty(&raw const (*(this as *mut Self)).m_hash) {
             return &raw const (*(this as *mut Self)).m_hash;
         }
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
-        let mut v8Source = Local::<String_>::new();
-        if !MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(
-            &ScriptSource::JavaScriptCode(Local::<ScriptSource>::op_arrow(&PersistentBase::<ScriptSource>::Get(
-                &raw const (*this).m_scriptSource.base,
+        let mut v8_source = Local::<String>::new();
+        if !MaybeLocal::<String>::to_local(
+            &ScriptSource::java_script_code(Local::<ScriptSource>::arrow(&PersistentBase::<ScriptSource>::get(
+                &raw const (*this).m_script_source.base,
                 (*this).m_isolate,
             ))),
-            &raw mut v8Source,
+            &raw mut v8_source,
         ) {
-            v8Source = String_::Empty((*this).m_isolate);
+            v8_source = String::empty((*this).m_isolate);
         }
         {
-            rt::temp!(t_1, String16);
-            calculateHash(t_1.p(), (*this).m_isolate, v8Source);
-            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*(this as *mut Self)).m_hash, t_1.live());
+            rt::temp!(t, String16);
+            calculate_hash(t.p(), (*this).m_isolate, v8_source);
+            String16::assign_move(&raw mut (*(this as *mut Self)).m_hash, t.live());
         }
         &raw const (*(this as *mut Self)).m_hash
     }
 
-    pub unsafe fn buildId(ret: *mut String16, this: *const Self) {
-        if !String16::isEmpty(&raw const (*(this as *mut Self)).m_buildId) {
-            String16::v8_inspector_ctor_String16_ref_58ce5(ret, &raw const (*(this as *mut Self)).m_buildId);
+    pub unsafe fn build_id(ret: *mut String16, this: *const Self) {
+        if !String16::is_empty(&raw const (*(this as *mut Self)).m_build_id) {
+            String16::construct_copy(ret, &raw const (*(this as *mut Self)).m_build_id);
             return;
         }
         let script = Self::script(this);
-        if (*this).m_language == v8_debugger_script_language::WebAssembly {
+        if matches!((*this).m_language, V8DebuggerScriptLanguage::WebAssembly) {
             let maybe_build_id =
-                WasmScript::GetModuleBuildId(WasmScript::Cast(Local::<Script>::op_deref(&raw const script)));
-            if Maybe_span_const_u8::v8_IsJust_const_781cf(&raw const maybe_build_id) {
-                let buildId = Maybe_span_const_u8::v8_FromJust_const_4ae7b(&raw const maybe_build_id);
-                rt::local!(buildIdFormatter, String16Builder);
-                String16Builder::ctor(buildIdFormatter);
-                let _buildIdFormatter = rt::guard(buildIdFormatter);
-                for i in 0..buildId.size() {
-                    String16Builder::appendUnsignedAsHex(buildIdFormatter, *buildId.__Cr_op_index_usize_const_0f167(i));
+                WasmScript::get_module_build_id(WasmScript::cast(Local::<Script>::deref(&raw const script)));
+            if MaybeU8::is_just_2(&raw const maybe_build_id) {
+                let build_id = MaybeU8::from_just_3(&raw const maybe_build_id);
+                rt::object!(build_id_formatter = String16Builder::construct());
+                for i in 0..build_id.size() {
+                    String16Builder::append_unsigned_as_hex_u8(build_id_formatter, *build_id.index(i));
                 }
                 {
-                    rt::temp!(t_1, String16);
-                    String16Builder::toString(t_1.p(), buildIdFormatter);
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(
-                        &raw mut (*(this as *mut Self)).m_buildId,
-                        t_1.live(),
-                    );
+                    rt::temp!(t, String16);
+                    String16Builder::to_string(t.p(), build_id_formatter);
+                    String16::assign_move(&raw mut (*(this as *mut Self)).m_build_id, t.live());
                 }
             }
         }
-        if (*this).m_language == v8_debugger_script_language::JavaScript {
-            let mut debugId = Local::<String_>::new();
-            if MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(
-                &Script::DebugId(Local::<Script>::op_arrow(&raw const script)),
-                &raw mut debugId,
+        if matches!((*this).m_language, V8DebuggerScriptLanguage::JavaScript) {
+            let mut debug_id = Local::<String>::new();
+            if MaybeLocal::<String>::to_local(
+                &Script::debug_id(Local::<Script>::arrow(&raw const script)),
+                &raw mut debug_id,
             ) {
                 {
-                    rt::temp!(t_2, String16);
-                    toProtocolString(t_2.p(), (*this).m_isolate, debugId);
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(
-                        &raw mut (*(this as *mut Self)).m_buildId,
-                        t_2.live(),
-                    );
+                    rt::temp!(t, String16);
+                    to_protocol_string(t.p(), (*this).m_isolate, debug_id);
+                    String16::assign_move(&raw mut (*(this as *mut Self)).m_build_id, t.live());
                 }
             }
         }
-        String16::v8_inspector_ctor_String16_ref_58ce5(ret, &raw const (*(this as *mut Self)).m_buildId);
+        String16::construct_copy(ret, &raw const (*(this as *mut Self)).m_build_id);
     }
 
-    pub unsafe fn setBuildId(this: *mut Self, buildId: *const String16) {
-        String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_buildId, buildId);
+    pub unsafe fn set_build_id(this: *mut Self, build_id: *const String16) {
+        String16::assign(&raw mut (*this).m_build_id, build_id);
     }
 
-    pub unsafe fn GetScriptURL(
+    pub unsafe fn get_script_url(
         ret: *mut String16,
         isolate: *mut Isolate,
         script: Local<Script>,
         client: *mut V8InspectorClient,
     ) {
-        let mut sourceURL = Local::<String_>::new();
-        if MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(
-            &Script::SourceURL(Local::<Script>::op_arrow(&raw const script)),
-            &raw mut sourceURL,
-        ) && String_::Length(Local::<String_>::op_arrow(&raw const sourceURL)) > 0
+        let mut source_url = Local::<String>::new();
+        if MaybeLocal::<String>::to_local(
+            &Script::source_url(Local::<Script>::arrow(&raw const script)),
+            &raw mut source_url,
+        ) && String::length(Local::<String>::arrow(&raw const source_url)) > 0
         {
-            toProtocolString(ret, isolate, sourceURL);
+            to_protocol_string(ret, isolate, source_url);
             return;
         }
-        Self::GetScriptName(ret, isolate, script, client);
+        Self::get_script_name(ret, isolate, script, client);
     }
 
-    pub unsafe fn GetScriptName(
+    pub unsafe fn get_script_name(
         ret: *mut String16,
         isolate: *mut Isolate,
         script: Local<Script>,
         client: *mut V8InspectorClient,
     ) {
-        let mut v8Name = Local::<String_>::new();
-        if MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(
-            &Script::Name(Local::<Script>::op_arrow(&raw const script)),
-            &raw mut v8Name,
-        ) && String_::Length(Local::<String_>::op_arrow(&raw const v8Name)) > 0
+        let mut v8_name = Local::<String>::new();
+        if MaybeLocal::<String>::to_local(&Script::name(Local::<Script>::arrow(&raw const script)), &raw mut v8_name)
+            && String::length(Local::<String>::arrow(&raw const v8_name)) > 0
         {
-            rt::local!(name, String16);
-            toProtocolString(name, isolate, v8Name);
-            let _name = rt::guard(name);
-            let mut url: unique_ptr_StringBuffer =
-                ((**(client as *const *const V8InspectorClient_vtable)).resourceNameToUrl)(client, &toStringView(name));
-            let _url = rt::guard(&raw mut url);
+            rt::object!(String16, name = to_protocol_string(isolate, v8_name));
+            rt::scoped!(
+                UniquePtrStringBuffer,
+                url = ((**(client as *const *const V8InspectorClientVtable)).resource_name_to_url)(
+                    client,
+                    &to_string_view(name)
+                )
+            );
             if url.to_bool() {
-                let this_1 = url.op_arrow() as *const StringBuffer;
-                toString16(ret, &((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1));
+                let object = url.arrow() as *const StringBuffer;
+                to_string16(ret, &((**(object as *const *const StringBufferVtable)).string)(object));
             } else {
-                String16::v8_inspector_ctor_String16_ref_58ce5(ret, name);
+                String16::construct_copy(ret, name);
             }
             return;
         }
-        String16::ctor(ret);
+        String16::construct(ret);
     }
 
     pub unsafe fn script(this: *const Self) -> Local<Script> {
-        PersistentBase::<Script>::Get(&raw const (*this).m_script.base, (*this).m_isolate)
+        PersistentBase::<Script>::get(&raw const (*this).m_script.base, (*this).m_isolate)
     }
 
-    pub unsafe fn Initialize(this: *mut Self, script: Local<Script>) {
-        let mut tmp = Local::<String_>::new();
-        (*this).m_hasSourceURLComment = MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(
-            &Script::SourceURL(Local::<Script>::op_arrow(&raw const script)),
+    pub unsafe fn initialize(this: *mut Self, script: Local<Script>) {
+        let mut tmp = Local::<String>::new();
+        (*this).m_has_source_url_comment = MaybeLocal::<String>::to_local(
+            &Script::source_url(Local::<Script>::arrow(&raw const script)),
             &raw mut tmp,
-        ) && String_::Length(Local::<String_>::op_arrow(&raw const tmp)) > 0;
-        if MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(
-            &Script::SourceMappingURL(Local::<Script>::op_arrow(&raw const script)),
+        ) && String::length(Local::<String>::arrow(&raw const tmp)) > 0;
+        if MaybeLocal::<String>::to_local(
+            &Script::source_mapping_url(Local::<Script>::arrow(&raw const script)),
             &raw mut tmp,
         ) {
             {
-                rt::temp!(t_1, String16);
-                toProtocolString(t_1.p(), (*this).m_isolate, tmp);
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_sourceMappingURL, t_1.live());
+                rt::temp!(t, String16);
+                to_protocol_string(t.p(), (*this).m_isolate, tmp);
+                String16::assign_move(&raw mut (*this).m_source_mapping_url, t.live());
             }
         }
-        (*this).m_startLine = Script::StartLine(Local::<Script>::op_arrow(&raw const script));
-        (*this).m_startColumn = Script::StartColumn(Local::<Script>::op_arrow(&raw const script));
-        (*this).m_endLine = Script::EndLine(Local::<Script>::op_arrow(&raw const script));
-        (*this).m_endColumn = Script::EndColumn(Local::<Script>::op_arrow(&raw const script));
-        (*this).m_language = v8_debugger_script_language::JavaScript;
-        if Script::IsWasm(Local::<Script>::op_arrow(&raw const script)) {
-            (*this).m_language = v8_debugger_script_language::WebAssembly;
+        (*this).m_start_line = Script::start_line(Local::<Script>::arrow(&raw const script));
+        (*this).m_start_column = Script::start_column(Local::<Script>::arrow(&raw const script));
+        (*this).m_end_line = Script::end_line(Local::<Script>::arrow(&raw const script));
+        (*this).m_end_column = Script::end_column(Local::<Script>::arrow(&raw const script));
+        (*this).m_language = V8DebuggerScriptLanguage::JavaScript;
+        if Script::is_wasm(Local::<Script>::arrow(&raw const script)) {
+            (*this).m_language = V8DebuggerScriptLanguage::WebAssembly;
         }
-        (*this).m_isModule = Script::IsModule(Local::<Script>::op_arrow(&raw const script));
-        let hasHash = MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(
-            &Script::GetSha256Hash(Local::<Script>::op_arrow(&raw const script)),
+        (*this).m_is_module = Script::is_module(Local::<Script>::arrow(&raw const script));
+        let has_hash = MaybeLocal::<String>::to_local(
+            &Script::get_sha256_hash(Local::<Script>::arrow(&raw const script)),
             &raw mut tmp,
-        ) && String_::Length(Local::<String_>::op_arrow(&raw const tmp)) > 0;
-        if hasHash {
+        ) && String::length(Local::<String>::arrow(&raw const tmp)) > 0;
+        if has_hash {
             {
-                rt::temp!(t_2, String16);
-                toProtocolString(t_2.p(), (*this).m_isolate, tmp);
-                String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut (*this).m_hash, t_2.live());
+                rt::temp!(t, String16);
+                to_protocol_string(t.p(), (*this).m_isolate, tmp);
+                String16::assign_move(&raw mut (*this).m_hash, t.live());
             }
         }
-        PersistentBase::<Script>::v8_Reset_Isolate_ptr_T_465_379b9(
+        PersistentBase::<Script>::reset_with_isolate(
             &raw mut (*this).m_script.base,
             (*this).m_isolate,
             &raw const script,
         );
-        PersistentBase::<Script>::AnnotateStrongRetainer(
+        PersistentBase::<Script>::annotate_strong_retainer(
             &raw mut (*this).m_script.base,
-            kGlobalDebuggerScriptHandleLabel.p() as *const i8,
+            GLOBAL_DEBUGGER_SCRIPT_HANDLE_LABEL.p() as *const i8,
         );
-        PersistentBase::<ScriptSource>::v8_Reset_Isolate_ptr_T_465_379b9(
-            &raw mut (*this).m_scriptSource.base,
+        PersistentBase::<ScriptSource>::reset_with_isolate(
+            &raw mut (*this).m_script_source.base,
             (*this).m_isolate,
-            &Script::Source(Local::<Script>::op_arrow(&raw const script)),
+            &Script::source(Local::<Script>::arrow(&raw const script)),
         );
-        PersistentBase::<ScriptSource>::AnnotateStrongRetainer(
-            &raw mut (*this).m_scriptSource.base,
-            kGlobalDebuggerScriptHandleLabel.p() as *const i8,
+        PersistentBase::<ScriptSource>::annotate_strong_retainer(
+            &raw mut (*this).m_script_source.base,
+            GLOBAL_DEBUGGER_SCRIPT_HANDLE_LABEL.p() as *const i8,
         );
     }
 
-    pub unsafe fn MakeWeak(this: *mut Self) {
-        PersistentBase::<Script>::SetWeak_T::<Self>(
+    pub unsafe fn make_weak(this: *mut Self) {
+        PersistentBase::<Script>::set_weak_with_parameter::<Self>(
             &raw mut (*this).m_script.base,
             this,
-            V8DebuggerScript_MakeWeak_Lambda::to_fn(&V8DebuggerScript_MakeWeak_Lambda { _empty: 0 }),
-            weak_callback_type::kParameter,
+            MakeWeakClosure::to_fn(&MakeWeakClosure { _empty: 0 }),
+            WeakCallbackType::Parameter,
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct V8DebuggerScript_MakeWeak_Lambda {
+pub struct MakeWeakClosure {
     pub _empty: u8,
 }
 
-impl V8DebuggerScript_MakeWeak_Lambda {
+impl MakeWeakClosure {
     #[inline]
     pub unsafe fn __invoke(data: *const WeakCallbackInfo<V8DebuggerScript>) {
         Self::call(std::ptr::null::<Self>(), data);
@@ -514,108 +589,25 @@ impl V8DebuggerScript_MakeWeak_Lambda {
 
     #[inline]
     pub unsafe fn call(this: *const Self, data: *const WeakCallbackInfo<V8DebuggerScript>) {
-        V8DebuggerScript::WeakCallback(<WeakCallbackInfo<V8DebuggerScript>>::GetParameter(data));
+        V8DebuggerScript::weak_callback(<WeakCallbackInfo<V8DebuggerScript>>::get_parameter(data));
     }
 }
 
 impl V8DebuggerScript {
-    pub unsafe fn WeakCallback(this: *mut Self) {
-        PersistentBase::<Script>::Reset(&raw mut (*this).m_script.base);
-        V8DebuggerAgentImpl::ScriptCollected((*this).m_agent, this);
+    pub unsafe fn weak_callback(this: *mut Self) {
+        PersistentBase::<Script>::reset(&raw mut (*this).m_script.base);
+        V8DebuggerAgentImpl::script_collected((*this).m_agent, this);
     }
 
-    pub unsafe fn setSourceURL(this: *mut Self, sourceURL: *const String16) {
-        if String16::length(sourceURL) > 0 {
-            (*this).m_hasSourceURLComment = true;
-            String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_url, sourceURL);
+    pub unsafe fn set_source_url(this: *mut Self, source_url: *const String16) {
+        if String16::length(source_url) > 0 {
+            (*this).m_has_source_url_comment = true;
+            String16::assign(&raw mut (*this).m_url, source_url);
         }
     }
 
-    pub unsafe fn removeWasmBreakpoint(this: *mut Self, id: i32) {
+    pub unsafe fn remove_wasm_breakpoint(this: *mut Self, id: i32) {
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
-        Script::RemoveWasmBreakpoint(Local::<Script>::op_arrow(&Self::script(this)), id);
+        Script::remove_wasm_breakpoint(Local::<Script>::arrow(&Self::script(this)), id);
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct V8DebuggerScript {
-    pub m_id: String16,
-    pub m_url: String16,
-    pub m_hasSourceURLComment: bool,
-    pub m_executionContextId: i32,
-    pub m_isolate: *mut Isolate,
-    pub m_embedderName: String16,
-    pub m_agent: *mut V8DebuggerAgentImpl,
-    pub m_sourceMappingURL: String16,
-    pub m_buildId: String16,
-    pub m_language: V8DebuggerScript_Language,
-    pub m_hadCompileError: bool,
-    pub m_isModule: bool,
-    pub m_hash: String16,
-    pub m_startLine: i32,
-    pub m_startColumn: i32,
-    pub m_endLine: i32,
-    pub m_endColumn: i32,
-    pub m_script: Global<Script>,
-    pub m_scriptSource: Global<ScriptSource>,
-}
-
-pub type V8DebuggerScript_Language = i32;
-pub mod v8_debugger_script_language {
-    pub const JavaScript: i32 = 0;
-    pub const WebAssembly: i32 = 1;
-}
-
-impl V8DebuggerScript {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Global::<ScriptSource>::dtor(&raw mut (*this).m_scriptSource);
-        Global::<Script>::dtor(&raw mut (*this).m_script);
-        String16::dtor(&raw mut (*this).m_hash);
-        String16::dtor(&raw mut (*this).m_buildId);
-        String16::dtor(&raw mut (*this).m_sourceMappingURL);
-        String16::dtor(&raw mut (*this).m_embedderName);
-        String16::dtor(&raw mut (*this).m_url);
-        String16::dtor(&raw mut (*this).m_id);
-    }
-
-    #[inline]
-    pub unsafe fn scriptId(this: *const Self) -> *const String16 { &raw const (*this).m_id }
-
-    #[inline]
-    pub unsafe fn hasSourceURLComment(this: *const Self) -> bool { (*this).m_hasSourceURLComment }
-
-    #[inline]
-    pub unsafe fn sourceURL(this: *const Self) -> *const String16 { &raw const (*this).m_url }
-
-    #[inline]
-    pub unsafe fn embedderName(this: *const Self) -> *const String16 { &raw const (*this).m_embedderName }
-
-    #[inline]
-    pub unsafe fn sourceMappingURL(this: *const Self) -> *const String16 { &raw const (*this).m_sourceMappingURL }
-
-    #[inline]
-    pub unsafe fn getLanguage(this: *const Self) -> V8DebuggerScript_Language { (*this).m_language }
-
-    #[inline]
-    pub unsafe fn startLine(this: *const Self) -> i32 { (*this).m_startLine }
-
-    #[inline]
-    pub unsafe fn startColumn(this: *const Self) -> i32 { (*this).m_startColumn }
-
-    #[inline]
-    pub unsafe fn endLine(this: *const Self) -> i32 { (*this).m_endLine }
-
-    #[inline]
-    pub unsafe fn endColumn(this: *const Self) -> i32 { (*this).m_endColumn }
-
-    #[inline]
-    pub unsafe fn executionContextId(this: *const Self) -> i32 { (*this).m_executionContextId }
-
-    #[inline]
-    pub unsafe fn hadCompileError(this: *const Self) -> bool { (*this).m_hadCompileError }
-
-    #[inline]
-    pub unsafe fn isModule(this: *const Self) -> bool { (*this).m_isModule }
 }

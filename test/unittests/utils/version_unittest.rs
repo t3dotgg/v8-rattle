@@ -28,32 +28,32 @@
 // From test/unittests/utils/version-unittest.cc
 
 use crate::imports::strcmp;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_1aa0_f1aa0, make_unique_T_712, unique_ptr_ca29};
-use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::string::basic_string;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
-use crate::src::base::vector::base_Vector_02473;
-use crate::src::utils::version::{
-    Version, Version_build_, Version_candidate_, Version_embedder_, Version_major_, Version_minor_, Version_patch_,
-    Version_soname_,
+use crate::lib::array::array;
+use crate::lib::memory::{
+    UniquePtrVersionTestVersionHashTest, UniquePtrVersionTestVersionStringTest, allocator, make_unique,
 };
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
-use crate::test_::unittests::copies::src::base::hashing::hash_combine_i32_i32_i32_i32;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_54916;
+use crate::lib::string::basic_string;
+use crate::src::base::logging::check_eq;
+use crate::src::base::vector::Vector;
+use crate::src::utils::version::{
+    VERSION_BUILD, VERSION_CANDIDATE, VERSION_EMBEDDER, VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH, VERSION_SONAME,
+    Version,
+};
+use crate::test_::unittests::copies::src::base::hashing::hash_combine;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_u32;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, get_type_id_test,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 /// In test-version.cc.
-pub unsafe fn SetVersion(
+pub unsafe fn set_version(
     major: i32,
     minor: i32,
     build: i32,
@@ -62,16 +62,16 @@ pub unsafe fn SetVersion(
     candidate: bool,
     soname: *const i8,
 ) {
-    *Version_major_.p() = major;
-    *Version_minor_.p() = minor;
-    *Version_build_.p() = build;
-    *Version_patch_.p() = patch;
-    *Version_embedder_.p() = embedder;
-    *Version_candidate_.p() = candidate;
-    *Version_soname_.p() = soname;
+    *VERSION_MAJOR.p() = major;
+    *VERSION_MINOR.p() = minor;
+    *VERSION_BUILD.p() = build;
+    *VERSION_PATCH.p() = patch;
+    *VERSION_EMBEDDER.p() = embedder;
+    *VERSION_CANDIDATE.p() = candidate;
+    *VERSION_SONAME.p() = soname;
 }
 
-pub unsafe fn CheckVersion(
+pub unsafe fn check_version(
     major: i32,
     minor: i32,
     build: i32,
@@ -82,76 +82,46 @@ pub unsafe fn CheckVersion(
     expected_generic_soname: *const i8,
 ) {
     // Test version without specific SONAME.
-    SetVersion(major, minor, build, patch, embedder, candidate, rt::EMPTY.as_ptr());
-    Version::GetString(base_Vector_02473::<i8>::new_T_64::<128>(CheckVersion_version_str.p()));
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+    set_version(major, minor, build, patch, embedder, candidate, rt::EMPTY.as_ptr());
+    Version::get_string(Vector::<i8>::from_array::<128>(VERSION_STR.p()));
+    check_eq!(
         0,
-        strcmp(expected_version_string, __Cr_array_b7f31::<i8, 128>::data(CheckVersion_version_str.p())),
+        strcmp(expected_version_string, array::<i8, 128>::data(VERSION_STR.p())),
+        c"0 == strcmp(expected_version_string, version_str.data())"
     );
-    rt::check!(_cmp, V8_Fatal, c"0 == strcmp(expected_version_string, version_str.data())");
-    Version::GetSONAME(base_Vector_02473::<i8>::new_T_64::<128>(CheckVersion_soname_str.p()));
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+    Version::get_soname(Vector::<i8>::from_array::<128>(SONAME_STR.p()));
+    check_eq!(
         0,
-        strcmp(expected_generic_soname, __Cr_array_b7f31::<i8, 128>::data(CheckVersion_soname_str.p())),
+        strcmp(expected_generic_soname, array::<i8, 128>::data(SONAME_STR.p())),
+        c"0 == strcmp(expected_generic_soname, soname_str.data())"
     );
-    rt::check!(_cmp, V8_Fatal, c"0 == strcmp(expected_generic_soname, soname_str.data())");
     // Test version with specific SONAME.
     let soname: *const i8 = c"libv8.so.1".as_ptr();
-    SetVersion(major, minor, build, patch, embedder, candidate, soname);
-    Version::GetString(base_Vector_02473::<i8>::new_T_64::<128>(CheckVersion_version_str.p()));
-    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+    set_version(major, minor, build, patch, embedder, candidate, soname);
+    Version::get_string(Vector::<i8>::from_array::<128>(VERSION_STR.p()));
+    check_eq!(
         0,
-        strcmp(expected_version_string, __Cr_array_b7f31::<i8, 128>::data(CheckVersion_version_str.p())),
+        strcmp(expected_version_string, array::<i8, 128>::data(VERSION_STR.p())),
+        c"0 == strcmp(expected_version_string, version_str.data())"
     );
-    rt::check!(_cmp, V8_Fatal, c"0 == strcmp(expected_version_string, version_str.data())");
-    Version::GetSONAME(base_Vector_02473::<i8>::new_T_64::<128>(CheckVersion_soname_str.p()));
-    let _cmp =
-        base_CmpEQImpl_T_T_424_52daf(0, strcmp(soname, __Cr_array_b7f31::<i8, 128>::data(CheckVersion_soname_str.p())));
-    rt::check!(_cmp, V8_Fatal, c"0 == strcmp(soname, soname_str.data())");
+    Version::get_soname(Vector::<i8>::from_array::<128>(SONAME_STR.p()));
+    check_eq!(0, strcmp(soname, array::<i8, 128>::data(SONAME_STR.p())), c"0 == strcmp(soname, soname_str.data())");
 }
 
-pub static CheckVersion_version_str: rt::Global<__Cr_array_b7f31<i8, 128>> = rt::Global::zeroed();
+pub static VERSION_STR: rt::Global<array<i8, 128>> = rt::Global::zeroed();
 
-pub static CheckVersion_soname_str: rt::Global<__Cr_array_b7f31<i8, 128>> = rt::Global::zeroed();
+pub static SONAME_STR: rt::Global<array<i8, 128>> = rt::Global::zeroed();
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VersionTest_VersionString_Test {
+pub struct VersionTestVersionStringTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct VersionTest_VersionString_Test_vtable {
-    pub destroy: unsafe fn(*mut VersionTest_VersionString_Test),
-    pub delete: unsafe fn(*mut VersionTest_VersionString_Test),
-    pub SetUp: unsafe fn(*mut VersionTest_VersionString_Test),
-    pub TearDown: unsafe fn(*mut VersionTest_VersionString_Test),
-    pub TestBody: unsafe fn(*mut VersionTest_VersionString_Test),
-    pub Setup: unsafe fn(*mut VersionTest_VersionString_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static VersionTest_VersionString_Test_VTABLE: rt::Const<(rt::VTable<VersionTest_VersionString_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: VersionTest_VersionString_Test_vtable {
-            destroy: VersionTest_VersionString_Test::dtor,
-            delete: |p0| unsafe {
-                VersionTest_VersionString_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: VersionTest_VersionString_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl VersionTest_VersionString_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        CheckVersion(0, 0, 0, 0, rt::EMPTY.as_ptr(), false, c"0.0.0".as_ptr(), c"libv8-0.0.0.so".as_ptr());
-        CheckVersion(
+impl VersionTestVersionStringTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        check_version(0, 0, 0, 0, rt::EMPTY.as_ptr(), false, c"0.0.0".as_ptr(), c"libv8-0.0.0.so".as_ptr());
+        check_version(
             0,
             0,
             0,
@@ -161,8 +131,8 @@ impl VersionTest_VersionString_Test {
             c"0.0.0 (candidate)".as_ptr(),
             c"libv8-0.0.0-candidate.so".as_ptr(),
         );
-        CheckVersion(1, 0, 0, 0, rt::EMPTY.as_ptr(), false, c"1.0.0".as_ptr(), c"libv8-1.0.0.so".as_ptr());
-        CheckVersion(
+        check_version(1, 0, 0, 0, rt::EMPTY.as_ptr(), false, c"1.0.0".as_ptr(), c"libv8-1.0.0.so".as_ptr());
+        check_version(
             1,
             0,
             0,
@@ -172,8 +142,8 @@ impl VersionTest_VersionString_Test {
             c"1.0.0 (candidate)".as_ptr(),
             c"libv8-1.0.0-candidate.so".as_ptr(),
         );
-        CheckVersion(1, 0, 0, 1, rt::EMPTY.as_ptr(), false, c"1.0.0.1".as_ptr(), c"libv8-1.0.0.1.so".as_ptr());
-        CheckVersion(
+        check_version(1, 0, 0, 1, rt::EMPTY.as_ptr(), false, c"1.0.0.1".as_ptr(), c"libv8-1.0.0.1.so".as_ptr());
+        check_version(
             1,
             0,
             0,
@@ -183,8 +153,8 @@ impl VersionTest_VersionString_Test {
             c"1.0.0.1 (candidate)".as_ptr(),
             c"libv8-1.0.0.1-candidate.so".as_ptr(),
         );
-        CheckVersion(2, 5, 10, 7, rt::EMPTY.as_ptr(), false, c"2.5.10.7".as_ptr(), c"libv8-2.5.10.7.so".as_ptr());
-        CheckVersion(
+        check_version(2, 5, 10, 7, rt::EMPTY.as_ptr(), false, c"2.5.10.7".as_ptr(), c"libv8-2.5.10.7.so".as_ptr());
+        check_version(
             2,
             5,
             10,
@@ -194,7 +164,7 @@ impl VersionTest_VersionString_Test {
             c"2.5.10.7 (candidate)".as_ptr(),
             c"libv8-2.5.10.7-candidate.so".as_ptr(),
         );
-        CheckVersion(
+        check_version(
             6,
             0,
             287,
@@ -204,7 +174,7 @@ impl VersionTest_VersionString_Test {
             c"6.0.287-emb.1".as_ptr(),
             c"libv8-6.0.287-emb.1.so".as_ptr(),
         );
-        CheckVersion(
+        check_version(
             6,
             0,
             287,
@@ -214,7 +184,7 @@ impl VersionTest_VersionString_Test {
             c"6.0.287-emb.1 (candidate)".as_ptr(),
             c"libv8-6.0.287-emb.1-candidate.so".as_ptr(),
         );
-        CheckVersion(
+        check_version(
             6,
             0,
             287,
@@ -224,7 +194,7 @@ impl VersionTest_VersionString_Test {
             c"6.0.287.53-emb.1".as_ptr(),
             c"libv8-6.0.287.53-emb.1.so".as_ptr(),
         );
-        CheckVersion(
+        check_version(
             6,
             0,
             287,
@@ -235,33 +205,27 @@ impl VersionTest_VersionString_Test {
             c"libv8-6.0.287.53-emb.1-candidate.so".as_ptr(),
         );
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const VersionTest_VersionString_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static VersionTest_VersionString_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_VersionTest_VersionString_Test_test_info_() {
-    *VersionTest_VersionString_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ca29);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"VersionTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrVersionTestVersionStringTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"VersionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"VersionString".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -272,210 +236,209 @@ pub unsafe fn start_VersionTest_VersionString_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_Test(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
                 75,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
                 75,
             ),
-            unique_ptr_ca29::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<VersionTest_VersionString_Test>>(TestFactoryImpl::<
-                    VersionTest_VersionString_Test,
-                >::internal_new_cb258(
-                ));
+            UniquePtrVersionTestVersionStringTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<VersionTestVersionStringTest>>(
+                    TestFactoryImplVtable::<VersionTestVersionStringTest>::new_version_test_version_string_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl VersionTest_VersionString_Test {
+impl VersionTestVersionStringTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const VERSION_TEST_VERSION_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VersionTest_VersionHash_Test {
-    pub base: Test,
+pub struct VersionTestVersionStringTestVtable {
+    pub destroy: unsafe fn(*mut VersionTestVersionStringTest),
+    pub delete: unsafe fn(*mut VersionTestVersionStringTest),
+    pub set_up: unsafe fn(*mut VersionTestVersionStringTest),
+    pub tear_down: unsafe fn(*mut VersionTestVersionStringTest),
+    pub test_body: unsafe fn(*mut VersionTestVersionStringTest),
+    pub setup: unsafe fn(*mut VersionTestVersionStringTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct VersionTest_VersionHash_Test_vtable {
-    pub destroy: unsafe fn(*mut VersionTest_VersionHash_Test),
-    pub delete: unsafe fn(*mut VersionTest_VersionHash_Test),
-    pub SetUp: unsafe fn(*mut VersionTest_VersionHash_Test),
-    pub TearDown: unsafe fn(*mut VersionTest_VersionHash_Test),
-    pub TestBody: unsafe fn(*mut VersionTest_VersionHash_Test),
-    pub Setup: unsafe fn(*mut VersionTest_VersionHash_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static VersionTest_VersionHash_Test_VTABLE: rt::Const<(rt::VTable<VersionTest_VersionHash_Test_vtable>,)> =
+pub static VERSION_TEST_VERSION_STRING_TEST_VTABLE: rt::Const<(rt::VTable<VersionTestVersionStringTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: VersionTest_VersionHash_Test_vtable {
-            destroy: VersionTest_VersionHash_Test::dtor,
+        slots: VersionTestVersionStringTestVtable {
+            destroy: VersionTestVersionStringTest::destroy,
             delete: |p0| unsafe {
-                VersionTest_VersionHash_Test::dtor(p0);
+                VersionTestVersionStringTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: VersionTest_VersionHash_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: VersionTestVersionStringTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl VersionTest_VersionHash_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        SetVersion(1, 2, 3, 4, rt::EMPTY.as_ptr(), false, rt::EMPTY.as_ptr());
-        let default_hash = hash_combine_i32_i32_i32_i32(1, &2, &3, &4) as u32;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct VersionTestVersionHashTest {
+    pub base: Test,
+}
+
+impl VersionTestVersionHashTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        set_version(1, 2, 3, 4, rt::EMPTY.as_ptr(), false, rt::EMPTY.as_ptr());
+        let default_hash = hash_combine(1, &2, &3, &4) as u32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"default_hash".as_ptr(),
                 c"Version::Hash()".as_ptr(),
                 &raw const default_hash,
-                &Version::Hash(),
+                &Version::hash(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
                         101,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        SetVersion(1, 2, 3, 4, c"-emb.1".as_ptr(), false, rt::EMPTY.as_ptr());
-        let embedder_hash = Version::Hash();
+        set_version(1, 2, 3, 4, c"-emb.1".as_ptr(), false, rt::EMPTY.as_ptr());
+        let embedder_hash = Version::hash();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_54916(
+            cmp_helper_ne_u32(
                 &raw mut gtest_ar,
                 c"default_hash".as_ptr(),
                 c"embedder_hash".as_ptr(),
                 &raw const default_hash,
                 &raw const embedder_hash,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
                         105,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         let mut equivalent_embedder: [i8; 7] = const { rt::chars(b"-emb.1") };
-        SetVersion(1, 2, 3, 4, &raw mut equivalent_embedder as *const i8, false, rt::EMPTY.as_ptr());
+        set_version(1, 2, 3, 4, &raw mut equivalent_embedder as *const i8, false, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"embedder_hash".as_ptr(),
                 c"Version::Hash()".as_ptr(),
                 &raw const embedder_hash,
-                &Version::Hash(),
+                &Version::hash(),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
                         109,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        SetVersion(1, 2, 3, 4, c"-emb.2".as_ptr(), false, rt::EMPTY.as_ptr());
+        set_version(1, 2, 3, 4, c"-emb.2".as_ptr(), false, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_54916(
+            cmp_helper_ne_u32(
                 &raw mut gtest_ar,
                 c"embedder_hash".as_ptr(),
                 c"Version::Hash()".as_ptr(),
                 &raw const embedder_hash,
-                &Version::Hash(),
+                &Version::hash(),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
                         112,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const VersionTest_VersionHash_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static VersionTest_VersionHash_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static VERSION_TEST_VERSION_HASH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_VersionTest_VersionHash_Test_test_info_() {
-    *VersionTest_VersionHash_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_version_test_version_hash_test_test_info() {
+    *VERSION_TEST_VERSION_HASH_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_1aa0_f1aa0);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"VersionTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrVersionTestVersionHashTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"VersionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"VersionHash".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -486,27 +449,60 @@ pub unsafe fn start_VersionTest_VersionHash_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_Test(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
                 98,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
                 98,
             ),
-            __Cr_unique_ptr_1aa0_f1aa0::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<VersionTest_VersionHash_Test>>(TestFactoryImpl::<
-                    VersionTest_VersionHash_Test,
-                >::internal_new_1ea98(
-                ));
+            UniquePtrVersionTestVersionHashTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<VersionTestVersionHashTest>>(
+                    TestFactoryImplVtable::<VersionTestVersionHashTest>::new_version_test_version_hash_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl VersionTest_VersionHash_Test {
+impl VersionTestVersionHashTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const VERSION_TEST_VERSION_HASH_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct VersionTestVersionHashTestVtable {
+    pub destroy: unsafe fn(*mut VersionTestVersionHashTest),
+    pub delete: unsafe fn(*mut VersionTestVersionHashTest),
+    pub set_up: unsafe fn(*mut VersionTestVersionHashTest),
+    pub tear_down: unsafe fn(*mut VersionTestVersionHashTest),
+    pub test_body: unsafe fn(*mut VersionTestVersionHashTest),
+    pub setup: unsafe fn(*mut VersionTestVersionHashTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static VERSION_TEST_VERSION_HASH_TEST_VTABLE: rt::Const<(rt::VTable<VersionTestVersionHashTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: VersionTestVersionHashTestVtable {
+            destroy: VersionTestVersionHashTest::destroy,
+            delete: |p0| unsafe {
+                VersionTestVersionHashTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: VersionTestVersionHashTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));

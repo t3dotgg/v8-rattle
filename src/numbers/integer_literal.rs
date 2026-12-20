@@ -4,76 +4,65 @@
 //
 // From src/numbers/integer-literal-inl.h, src/numbers/integer-literal.h
 
-#[inline]
-pub unsafe fn op_shl(x: IntegerLiteral, y: IntegerLiteral) -> IntegerLiteral {
-    IntegerLiteral::new(x.is_negative(), x.absolute_value().wrapping_shl(y.absolute_value() as u32))
-}
-
-#[inline]
-pub unsafe fn op_add(x: IntegerLiteral, y: IntegerLiteral) -> IntegerLiteral {
-    if x.is_negative() == y.is_negative() {
-        return IntegerLiteral::new(x.is_negative(), x.absolute_value().wrapping_add(y.absolute_value()));
-    }
-    if x.absolute_value() >= y.absolute_value() {
-        return IntegerLiteral::new(x.is_negative(), x.absolute_value().wrapping_sub(y.absolute_value()));
-    }
-    IntegerLiteral::new(!x.is_negative(), y.absolute_value().wrapping_sub(x.absolute_value()))
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntegerLiteral {
-    pub negative_: bool,
-    pub absolute_value_: usize,
+    pub negative: bool,
+    pub absolute_value: usize,
 }
 
 impl IntegerLiteral {
     #[inline]
-    pub unsafe fn new(negative: bool, absolute_value: usize) -> Self {
-        let mut this = Self { negative_: negative, absolute_value_: absolute_value };
+    pub unsafe fn with_negative(negative: bool, absolute_value: usize) -> Self {
+        let mut this = Self { negative, absolute_value };
         if absolute_value == 0 {
-            this.negative_ = false;
+            this.negative = false;
         }
         this
     }
 
     #[inline]
-    pub unsafe fn new_usize(value: usize) -> Self { Self::new_usize_bool(value, true) }
+    pub unsafe fn new<T: Copy>(value: T) -> Self
+    where
+        Self: New<T>,
+    {
+        <Self as New<T>>::new(value, true)
+    }
 
     #[inline]
-    pub unsafe fn is_negative(self) -> bool { self.negative_ }
+    pub unsafe fn is_negative(self) -> bool { self.negative }
 
     #[inline]
-    pub unsafe fn absolute_value(self) -> usize { self.absolute_value_ }
+    pub unsafe fn absolute_value(self) -> usize { self.absolute_value }
 
     #[inline]
-    pub unsafe fn To_i32(self) -> i32 {
-        let mut v = self.absolute_value_;
-        if self.negative_ {
+    pub unsafe fn to_i32(self) -> i32 {
+        let mut v = self.absolute_value;
+        if self.negative {
             v = (!v).wrapping_add(1);
         }
         v as i32
     }
 
     #[inline]
-    pub unsafe fn To_usize(self) -> usize {
-        let mut v = self.absolute_value_;
-        if self.negative_ {
+    pub unsafe fn to_usize(self) -> usize {
+        let mut v = self.absolute_value;
+        if self.negative {
             v = (!v).wrapping_add(1);
         }
         v
     }
 
     #[inline]
-    pub unsafe fn Compare(self, other: Self) -> i32 {
-        if self.absolute_value_ == other.absolute_value_ {
-            if self.absolute_value_ == 0 || self.negative_ == other.negative_ {
+    pub unsafe fn compare(self, other: Self) -> i32 {
+        if self.absolute_value == other.absolute_value {
+            if self.absolute_value == 0 || self.negative == other.negative {
                 return 0;
             }
-            if self.negative_ { -1 } else { 1 }
-        } else if self.absolute_value_ < other.absolute_value_ {
-            if other.negative_ { 1 } else { -1 }
-        } else if self.negative_ {
+            if self.negative { -1 } else { 1 }
+        } else if self.absolute_value < other.absolute_value {
+            if other.negative { 1 } else { -1 }
+        } else if self.negative {
             -1
         } else {
             1
@@ -81,20 +70,63 @@ impl IntegerLiteral {
     }
 
     #[inline]
-    pub unsafe fn new_usize_bool(value: usize, perform_dcheck: bool) -> Self {
-        let mut this = Self { negative_: false, absolute_value_: value };
+    pub unsafe fn with_perform_dcheck_usize(value: usize, perform_dcheck: bool) -> Self {
+        let mut this = Self { negative: false, absolute_value: value };
         if value < 0 {
-            this.negative_ = true;
-            this.absolute_value_ = (!this.absolute_value_).wrapping_add(1);
+            this.negative = true;
+            this.absolute_value = (!this.absolute_value).wrapping_add(1);
         }
         this
     }
 }
 
-#[inline]
-pub unsafe fn op_eq(x: IntegerLiteral, y: IntegerLiteral) -> bool { x.Compare(y) == 0 }
+pub trait New<T>: Sized {
+    unsafe fn new(value: T, perform_dcheck: bool) -> IntegerLiteral;
+}
+
+#[cfg(feature = "torque_base")]
+impl New<i32> for IntegerLiteral {
+    #[inline(always)]
+    unsafe fn new(value: i32, perform_dcheck: bool) -> Self {
+        IntegerLiteral::with_perform_dcheck_i32(value, perform_dcheck)
+    }
+}
+
+#[cfg(feature = "builtins")]
+impl New<isize> for IntegerLiteral {
+    #[inline(always)]
+    unsafe fn new(value: isize, perform_dcheck: bool) -> Self {
+        IntegerLiteral::with_perform_dcheck_isize(value, perform_dcheck)
+    }
+}
+
+impl New<usize> for IntegerLiteral {
+    #[inline(always)]
+    unsafe fn new(value: usize, perform_dcheck: bool) -> Self {
+        IntegerLiteral::with_perform_dcheck_usize(value, perform_dcheck)
+    }
+}
 
 #[inline]
-pub unsafe fn op_or(x: IntegerLiteral, y: IntegerLiteral) -> IntegerLiteral {
-    IntegerLiteral::new(false, x.absolute_value() | y.absolute_value())
+pub unsafe fn eq(x: IntegerLiteral, y: IntegerLiteral) -> bool { x.compare(y) == 0 }
+
+#[inline]
+pub unsafe fn bitor(x: IntegerLiteral, y: IntegerLiteral) -> IntegerLiteral {
+    IntegerLiteral::with_negative(false, x.absolute_value() | y.absolute_value())
+}
+
+#[inline]
+pub unsafe fn shl(x: IntegerLiteral, y: IntegerLiteral) -> IntegerLiteral {
+    IntegerLiteral::with_negative(x.is_negative(), x.absolute_value().wrapping_shl(y.absolute_value() as u32))
+}
+
+#[inline]
+pub unsafe fn add(x: IntegerLiteral, y: IntegerLiteral) -> IntegerLiteral {
+    if x.is_negative() == y.is_negative() {
+        return IntegerLiteral::with_negative(x.is_negative(), x.absolute_value().wrapping_add(y.absolute_value()));
+    }
+    if x.absolute_value() >= y.absolute_value() {
+        return IntegerLiteral::with_negative(x.is_negative(), x.absolute_value().wrapping_sub(y.absolute_value()));
+    }
+    IntegerLiteral::with_negative(!x.is_negative(), y.absolute_value().wrapping_sub(x.absolute_value()))
 }

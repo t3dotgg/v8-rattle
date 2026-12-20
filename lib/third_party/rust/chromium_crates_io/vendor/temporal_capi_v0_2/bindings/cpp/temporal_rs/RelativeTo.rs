@@ -4,31 +4,31 @@ use crate::opaque::{PlainDate, ZonedDateTime};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct capi_RelativeTo {
+pub struct RelativeTo {
     pub date: *const PlainDate,
     pub zoned: *const ZonedDateTime,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct temporal_rs_RelativeTo {
+pub struct TemporalRsRelativeTo {
     pub date: *const crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate,
     pub zoned: *const crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime,
 }
 
-impl temporal_rs_RelativeTo {
+impl TemporalRsRelativeTo {
     #[inline]
-    pub unsafe fn AsFFI(self) -> capi_RelativeTo {
+    pub unsafe fn as_ffi(self) -> RelativeTo {
         // .date =
         // .zoned =
-        capi_RelativeTo {
+        RelativeTo {
             date: if !self.date.is_null() {
-                crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate::AsFFI(self.date)
+                crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate::as_ffi(self.date)
             } else {
                 std::ptr::null::<PlainDate>()
             },
             zoned: if !self.zoned.is_null() {
-                crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::AsFFI(self.zoned)
+                crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::as_ffi(self.zoned)
             } else {
                 std::ptr::null::<ZonedDateTime>()
             },

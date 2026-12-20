@@ -9,5 +9,5 @@ use rt::offset_of;
 
 impl DescriptorArray {
     #[inline]
-    pub unsafe fn OffsetOfDataStart_DescriptorArray() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
+    pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 }

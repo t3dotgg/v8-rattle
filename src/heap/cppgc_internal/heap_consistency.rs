@@ -11,29 +11,29 @@ use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 impl DisallowGarbageCollectionScope {
     /// *
     /// \returns whether garbage collections are currently allowed.
-    pub unsafe fn IsGarbageCollectionAllowed(heap_handle: *mut HeapHandle) -> bool {
-        let heap_base = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
-        !HeapBase::IsGCForbidden(heap_base)
+    pub unsafe fn is_garbage_collection_allowed(heap_handle: *mut HeapHandle) -> bool {
+        let heap_base = HeapBase::from(heap_handle);
+        !HeapBase::is_gc_forbidden(heap_base)
     }
 
     /// *
-    /// Enters a disallow garbage collection scope. Must be paired with `Leave()`.
+    /// Enters a disallow garbage collection scope. Must be paired with `leave()`.
     /// Prefer a scope instance of `DisallowGarbageCollectionScope`.
     ///
     /// \param heap_handle The corresponding heap.
-    pub unsafe fn Enter(heap_handle: *mut HeapHandle) {
-        let heap_base = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
-        HeapBase::EnterDisallowGCScope(heap_base);
+    pub unsafe fn enter(heap_handle: *mut HeapHandle) {
+        let heap_base = HeapBase::from(heap_handle);
+        HeapBase::enter_disallow_gc_scope(heap_base);
     }
 
     /// *
-    /// Leaves a disallow garbage collection scope. Must be paired with `Enter()`.
+    /// Leaves a disallow garbage collection scope. Must be paired with `enter()`.
     /// Prefer a scope instance of `DisallowGarbageCollectionScope`.
     ///
     /// \param heap_handle The corresponding heap.
-    pub unsafe fn Leave(heap_handle: *mut HeapHandle) {
-        let heap_base = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
-        HeapBase::LeaveDisallowGCScope(heap_base);
+    pub unsafe fn leave(heap_handle: *mut HeapHandle) {
+        let heap_base = HeapBase::from(heap_handle);
+        HeapBase::leave_disallow_gc_scope(heap_base);
     }
 
     /// *
@@ -41,33 +41,33 @@ impl DisallowGarbageCollectionScope {
     /// garbage collection scope based on its lifetime.
     ///
     /// \param heap_handle The corresponding heap.
-    pub unsafe fn ctor(this: *mut Self, heap_handle: *mut HeapHandle) {
-        (*this).heap_handle_ = heap_handle;
-        Self::Enter(heap_handle);
+    pub unsafe fn construct(this: *mut Self, heap_handle: *mut HeapHandle) {
+        (*this).heap_handle = heap_handle;
+        Self::enter(heap_handle);
     }
 
-    pub unsafe fn dtor(this: *mut Self) { Self::Leave((*this).heap_handle_); }
+    pub unsafe fn destroy(this: *mut Self) { Self::leave((*this).heap_handle); }
 }
 
 impl NoGarbageCollectionScope {
     /// *
-    /// Enters a no garbage collection scope. Must be paired with `Leave()`. Prefer
+    /// Enters a no garbage collection scope. Must be paired with `leave()`. Prefer
     /// a scope instance of `NoGarbageCollectionScope`.
     ///
     /// \param heap_handle The corresponding heap.
-    pub unsafe fn Enter(heap_handle: *mut HeapHandle) {
-        let heap_base = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
-        HeapBase::EnterNoGCScope(heap_base);
+    pub unsafe fn enter(heap_handle: *mut HeapHandle) {
+        let heap_base = HeapBase::from(heap_handle);
+        HeapBase::enter_no_gc_scope(heap_base);
     }
 
     /// *
-    /// Leaves a no garbage collection scope. Must be paired with `Enter()`. Prefer
+    /// Leaves a no garbage collection scope. Must be paired with `enter()`. Prefer
     /// a scope instance of `NoGarbageCollectionScope`.
     ///
     /// \param heap_handle The corresponding heap.
-    pub unsafe fn Leave(heap_handle: *mut HeapHandle) {
-        let heap_base = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
-        HeapBase::LeaveNoGCScope(heap_base);
+    pub unsafe fn leave(heap_handle: *mut HeapHandle) {
+        let heap_base = HeapBase::from(heap_handle);
+        HeapBase::leave_no_gc_scope(heap_base);
     }
 
     /// *
@@ -75,10 +75,10 @@ impl NoGarbageCollectionScope {
     /// garbage collection scope based on its lifetime.
     ///
     /// \param heap_handle The corresponding heap.
-    pub unsafe fn ctor(this: *mut Self, heap_handle: *mut HeapHandle) {
-        (*this).heap_handle_ = heap_handle;
-        Self::Enter(heap_handle);
+    pub unsafe fn construct(this: *mut Self, heap_handle: *mut HeapHandle) {
+        (*this).heap_handle = heap_handle;
+        Self::enter(heap_handle);
     }
 
-    pub unsafe fn dtor(this: *mut Self) { Self::Leave((*this).heap_handle_); }
+    pub unsafe fn destroy(this: *mut Self) { Self::leave((*this).heap_handle); }
 }

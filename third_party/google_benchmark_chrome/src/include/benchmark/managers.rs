@@ -18,26 +18,13 @@ use crate::third_party::google_benchmark_chrome::src::include::benchmark::state:
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemoryManager_vtable {
-    pub destroy: unsafe fn(*mut MemoryManager),
-    pub delete: unsafe fn(*mut MemoryManager),
-    pub Start: unsafe fn(*mut MemoryManager),
-    pub Stop: unsafe fn(*mut MemoryManager, *mut MemoryManager_Result_),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct MemoryManager {
     pub vptr: *const rt::Table,
 }
 
-impl MemoryManager {
-    pub const TombstoneValue: isize = isize::MAX;
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemoryManager_Result_ {
+pub struct MemoryManagerResult {
     pub num_allocs: isize,
     pub max_bytes_used: isize,
     pub total_allocated_bytes: isize,
@@ -45,32 +32,45 @@ pub struct MemoryManager_Result_ {
     pub memory_iterations: isize,
 }
 
-impl MemoryManager_Result_ {
+impl MemoryManagerResult {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
             num_allocs: 0,
             max_bytes_used: 0,
-            total_allocated_bytes: MemoryManager::TombstoneValue,
-            net_heap_growth: MemoryManager::TombstoneValue,
+            total_allocated_bytes: MemoryManager::TOMBSTONE_VALUE,
+            net_heap_growth: MemoryManager::TOMBSTONE_VALUE,
             memory_iterations: 0,
         }
     }
 }
 
+impl MemoryManager {
+    pub const TOMBSTONE_VALUE: isize = isize::MAX;
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ProfilerManager_vtable {
-    pub destroy: unsafe fn(*mut ProfilerManager),
-    pub delete: unsafe fn(*mut ProfilerManager),
-    pub AfterSetupStart: unsafe fn(*mut ProfilerManager),
-    pub BeforeTeardownStop: unsafe fn(*mut ProfilerManager),
-    pub AfterSetupStartWithState: unsafe fn(*mut ProfilerManager, *const State),
-    pub BeforeTeardownStopWithState: unsafe fn(*mut ProfilerManager, *const State),
+pub struct MemoryManagerVtable {
+    pub destroy: unsafe fn(*mut MemoryManager),
+    pub delete: unsafe fn(*mut MemoryManager),
+    pub start: unsafe fn(*mut MemoryManager),
+    pub stop: unsafe fn(*mut MemoryManager, *mut MemoryManagerResult),
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProfilerManager {
     pub vptr: *const rt::Table,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ProfilerManagerVtable {
+    pub destroy: unsafe fn(*mut ProfilerManager),
+    pub delete: unsafe fn(*mut ProfilerManager),
+    pub after_setup_start: unsafe fn(*mut ProfilerManager),
+    pub before_teardown_stop: unsafe fn(*mut ProfilerManager),
+    pub after_setup_start_with_state: unsafe fn(*mut ProfilerManager, *const State),
+    pub before_teardown_stop_with_state: unsafe fn(*mut ProfilerManager, *const State),
 }

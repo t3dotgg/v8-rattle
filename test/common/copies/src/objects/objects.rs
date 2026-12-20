@@ -4,34 +4,33 @@
 //
 // From src/objects/objects-inl.h
 
-use crate::include::v8_source_location::SourceLocation;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
-use crate::src::objects::heap_object::IsString;
+use crate::src::objects::casting::cast;
+use crate::src::objects::heap_object::is_string;
 use crate::src::objects::objects::Object;
-use crate::src::objects::string::String_;
-use crate::src::objects::union::JSAny;
+use crate::src::objects::string::String;
+use crate::src::objects::union::UnionHeapNumberBigInt;
 
 impl Object {
     /// ES6 section 7.1.12 ToString
     #[inline]
-    pub unsafe fn ToString_JSAny_DirectHandle(
+    pub unsafe fn to_string_js_any_direct_handle(
         isolate: *mut Isolate,
-        input: DirectHandle<JSAny>,
-    ) -> MaybeDirectHandle<String_> {
-        if IsString(input.internal_op_deref_const_8c205().base) {
-            return MaybeDirectHandle::<String_>::new_T_259::<String_>(internal_Cast_T_SourceLocation_520_cef79::<
-                JSAny,
-                String_,
-            >(
-                input, SourceLocation::CurrentIfDebug()
-            ));
+        input: DirectHandle<UnionHeapNumberBigInt>,
+    ) -> MaybeDirectHandle<String> {
+        if is_string(input.deref_3().base) {
+            return MaybeDirectHandle::from_direct_handle(cast::<
+                DirectHandle<UnionHeapNumberBigInt>,
+                DirectHandle<String>,
+                String,
+                UnionHeapNumberBigInt,
+            >(input));
         }
-        Self::ConvertToString_DirectHandle(
+        Self::convert_to_string_direct_handle(
             isolate,
-            internal_Cast_T_SourceLocation_520_cef79::<JSAny, Self>(input, SourceLocation::CurrentIfDebug()),
+            cast::<DirectHandle<UnionHeapNumberBigInt>, DirectHandle<Self>, Self, UnionHeapNumberBigInt>(input),
         )
     }
 }

@@ -4,69 +4,59 @@
 //
 // From include/cppgc/trace-trait.h
 
-use crate::include::cppgc::trace_trait::{TraceDescriptor, TraceTraitBase, internal_TraceTraitImpl_14d4b};
+use crate::include::cppgc::trace_trait::{TraceDescriptor, TraceTraitBase, TraceTraitImpl};
 use crate::include::cppgc::visitor::Visitor;
 use crate::test_::cctest::test_api::{GCedWithCppHeapExternalJSRef, TestGarbagedCollectedData};
-use crate::test_::cctest::test_api_array_buffer::TestArrayBuffer_DetachCallback_Wrapped_Wrapper;
+use crate::test_::cctest::test_api_array_buffer::TestArrayBufferDetachCallbackWrappedWrapper;
 
 impl TraceTraitBase<GCedWithCppHeapExternalJSRef> {
-    /// *
-    /// Accessor for retrieving a TraceDescriptor to process an object of type T.
-    ///
-    /// \param self The object to be processed.
-    /// \returns a TraceDescriptor to process the object.
-    #[inline]
-    pub unsafe fn internal_GetTraceDescriptor_void_ptr_de0a4(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_14d4b::<GCedWithCppHeapExternalJSRef>::internal_GetTraceDescriptor_void_ptr_82e62(self_)
-    }
-
     /// *
     /// Function invoking the tracing for an object of type T.
     ///
     /// \param visitor The visitor to dispatch to.
     /// \param self The object to invoke tracing on.
     #[inline]
-    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_94ba4(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithCppHeapExternalJSRef::Trace(self_ as *const GCedWithCppHeapExternalJSRef, visitor);
+    pub unsafe fn trace_g_ced_with_cpp_heap_external_js_ref(visitor: *mut Visitor, self_: *const rt::c_void) {
+        GCedWithCppHeapExternalJSRef::trace(self_ as *const GCedWithCppHeapExternalJSRef, visitor);
     }
 }
 
 impl TraceTraitBase<TestGarbagedCollectedData> {
     #[inline]
-    pub unsafe fn internal_GetTraceDescriptor_void_ptr_60dcc(self_: *const rt::c_void) -> TraceDescriptor {
-        internal_TraceTraitImpl_14d4b::<TestGarbagedCollectedData>::internal_GetTraceDescriptor_void_ptr_16f5c(self_)
-    }
-
-    #[inline]
-    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_eb04e(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn trace_test_garbaged_collected_data(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl TraceTraitBase<TestArrayBuffer_DetachCallback_Wrapped_Wrapper> {
+impl TraceTraitBase<TestArrayBufferDetachCallbackWrappedWrapper> {
     #[inline]
-    pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_88d93(visitor: *mut Visitor, self_: *const rt::c_void) {
-        TestArrayBuffer_DetachCallback_Wrapped_Wrapper::Trace(
-            self_ as *const TestArrayBuffer_DetachCallback_Wrapped_Wrapper,
+    pub unsafe fn trace_test_array_buffer_detach_callback_wrapped_wrapper(
+        visitor: *mut Visitor,
+        self_: *const rt::c_void,
+    ) {
+        TestArrayBufferDetachCallbackWrappedWrapper::trace(
+            self_ as *const TestArrayBufferDetachCallbackWrappedWrapper,
             visitor,
         );
     }
 }
 
-impl internal_TraceTraitImpl_14d4b<GCedWithCppHeapExternalJSRef> {
+impl TraceTraitImpl<GCedWithCppHeapExternalJSRef> {
     #[inline]
-    pub unsafe fn internal_GetTraceDescriptor_void_ptr_82e62(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn get_trace_descriptor_g_ced_with_cpp_heap_external_js_ref(
+        self_: *const rt::c_void,
+    ) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase::<GCedWithCppHeapExternalJSRef>::internal_Trace_Visitor_ptr_void_ptr_94ba4),
+            callback: Some(TraceTraitBase::<GCedWithCppHeapExternalJSRef>::trace_g_ced_with_cpp_heap_external_js_ref),
         }
     }
 }
 
-impl internal_TraceTraitImpl_14d4b<TestGarbagedCollectedData> {
+impl TraceTraitImpl<TestGarbagedCollectedData> {
     #[inline]
-    pub unsafe fn internal_GetTraceDescriptor_void_ptr_16f5c(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn get_trace_descriptor_test_garbaged_collected_data(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase::<TestGarbagedCollectedData>::internal_Trace_Visitor_ptr_void_ptr_eb04e),
+            callback: Some(TraceTraitBase::<TestGarbagedCollectedData>::trace_test_garbaged_collected_data),
         }
     }
 }

@@ -4,25 +4,23 @@
 //
 // From src/bigint/bigint-inl.h
 
-use crate::src::bigint::bigint::{
-    FromStringAccumulator, FromStringAccumulator_Parse_kInlineThreshold, kCharBits, kCharValue, kDigitBits,
-};
+use crate::src::bigint::bigint::{CHAR_BITS, CHAR_VALUE, DIGIT_BITS, FromStringAccumulator, INLINE_THRESHOLD};
 
 impl FromStringAccumulator {
     #[inline(always)]
-    pub unsafe fn ParsePowerTwo_i8_ptr(this: *mut Self, mut current: *mut i8, end: *mut i8, radix: usize) -> *mut i8 {
-        (*this).radix_ = radix as u8;
-        let char_bits = *(kCharBits.p() as *const u8).add(radix >> 2) as i32;
+    pub unsafe fn parse_power_two_i8(this: *mut Self, mut current: *mut i8, end: *mut i8, radix: usize) -> *mut i8 {
+        (*this).radix = radix as u8;
+        let char_bits = *(CHAR_BITS.p() as *const u8).add(radix >> 2) as i32;
         let mut bits_left: i32 = 0;
         let mut done = false;
         loop {
             let mut part: usize = 0;
-            bits_left = kDigitBits;
+            bits_left = DIGIT_BITS;
             loop {
                 let mut d: usize = 0; // Numeric value of the current character {c}.
                 let c = *current as u32;
                 if c > 127 || {
-                    d = *(kCharValue.p() as *const u8).offset(c as isize) as usize;
+                    d = *(CHAR_VALUE.p() as *const u8).offset(c as isize) as usize;
                     d
                 } >= radix
                 {
@@ -40,38 +38,38 @@ impl FromStringAccumulator {
                     break;
                 }
             }
-            if !Self::AddPart(this, part) {
+            if !Self::add_part(this, part) {
                 return current;
             }
             if done {
                 break;
             }
         }
-        // We use the unused {last_multiplier_} field to
+        // We use the unused {last_multiplier} field to
         // communicate how many bits are unused in the last part.
-        (*this).last_multiplier_ = bits_left as usize;
+        (*this).last_multiplier = bits_left as usize;
         current
     }
 
     #[inline(always)]
-    pub unsafe fn ParsePowerTwo_const_i8_ptr(
+    pub unsafe fn parse_power_two_str(
         this: *mut Self,
         mut current: *const i8,
         end: *const i8,
         radix: usize,
     ) -> *const i8 {
-        (*this).radix_ = radix as u8;
-        let char_bits = *(kCharBits.p() as *const u8).add(radix >> 2) as i32;
+        (*this).radix = radix as u8;
+        let char_bits = *(CHAR_BITS.p() as *const u8).add(radix >> 2) as i32;
         let mut bits_left: i32 = 0;
         let mut done = false;
         loop {
             let mut part: usize = 0;
-            bits_left = kDigitBits;
+            bits_left = DIGIT_BITS;
             loop {
                 let mut d: usize = 0; // Numeric value of the current character {c}.
                 let c = *current as u32;
                 if c > 127 || {
-                    d = *(kCharValue.p() as *const u8).offset(c as isize) as usize;
+                    d = *(CHAR_VALUE.p() as *const u8).offset(c as isize) as usize;
                     d
                 } >= radix
                 {
@@ -89,16 +87,16 @@ impl FromStringAccumulator {
                     break;
                 }
             }
-            if !Self::AddPart(this, part) {
+            if !Self::add_part(this, part) {
                 return current;
             }
             if done {
                 break;
             }
         }
-        // We use the unused {last_multiplier_} field to
+        // We use the unused {last_multiplier} field to
         // communicate how many bits are unused in the last part.
-        (*this).last_multiplier_ = bits_left as usize;
+        (*this).last_multiplier = bits_left as usize;
         current
     }
 
@@ -109,13 +107,13 @@ impl FromStringAccumulator {
     /// {start == end} would indicate an empty string). Returns the current
     /// position when an invalid character is encountered.
     #[inline(always)]
-    pub unsafe fn Parse_i8_ptr(this: *mut Self, start: *mut i8, end: *mut i8, radix: usize) -> *mut i8 {
+    pub unsafe fn parse_i8(this: *mut Self, start: *mut i8, end: *mut i8, radix: usize) -> *mut i8 {
         let mut current = start;
         // The max supported radix is 36, and Math.log2(36) == 5.169..., so we
         // need at most 5.17 bits per char.
-        (*this).inline_everything_ = rt::ptr_diff(end, start) as u32 <= FromStringAccumulator_Parse_kInlineThreshold;
-        if !(*this).inline_everything_ && (radix & radix.wrapping_sub(1)) == 0 {
-            return Self::ParsePowerTwo_i8_ptr(this, start, end, radix);
+        (*this).inline_everything = rt::ptr_diff(end, start) as u32 <= INLINE_THRESHOLD;
+        if !(*this).inline_everything && (radix & radix.wrapping_sub(1)) == 0 {
+            return Self::parse_power_two_i8(this, start, end, radix);
         }
         let mut done = false;
         loop {
@@ -125,7 +123,7 @@ impl FromStringAccumulator {
                 let mut d: usize = 0; // Numeric value of the current character {c}.
                 let c = *current as u32;
                 if c > 127 || {
-                    d = *(kCharValue.p() as *const u8).offset(c as isize) as usize;
+                    d = *(CHAR_VALUE.p() as *const u8).offset(c as isize) as usize;
                     d
                 } >= radix
                 {
@@ -144,7 +142,7 @@ impl FromStringAccumulator {
                     break;
                 }
             }
-            if !Self::AddPart_usize(this, multiplier, part, done) {
+            if !Self::add_part_with_part(this, multiplier, part, done) {
                 return current;
             }
             if done {
@@ -155,13 +153,13 @@ impl FromStringAccumulator {
     }
 
     #[inline(always)]
-    pub unsafe fn Parse_const_i8_ptr(this: *mut Self, start: *const i8, end: *const i8, radix: usize) -> *const i8 {
+    pub unsafe fn parse_str(this: *mut Self, start: *const i8, end: *const i8, radix: usize) -> *const i8 {
         let mut current = start;
         // The max supported radix is 36, and Math.log2(36) == 5.169..., so we
         // need at most 5.17 bits per char.
-        (*this).inline_everything_ = rt::ptr_diff(end, start) as u32 <= FromStringAccumulator_Parse_kInlineThreshold;
-        if !(*this).inline_everything_ && (radix & radix.wrapping_sub(1)) == 0 {
-            return Self::ParsePowerTwo_const_i8_ptr(this, start, end, radix);
+        (*this).inline_everything = rt::ptr_diff(end, start) as u32 <= INLINE_THRESHOLD;
+        if !(*this).inline_everything && (radix & radix.wrapping_sub(1)) == 0 {
+            return Self::parse_power_two_str(this, start, end, radix);
         }
         let mut done = false;
         loop {
@@ -171,7 +169,7 @@ impl FromStringAccumulator {
                 let mut d: usize = 0; // Numeric value of the current character {c}.
                 let c = *current as u32;
                 if c > 127 || {
-                    d = *(kCharValue.p() as *const u8).offset(c as isize) as usize;
+                    d = *(CHAR_VALUE.p() as *const u8).offset(c as isize) as usize;
                     d
                 } >= radix
                 {
@@ -190,7 +188,7 @@ impl FromStringAccumulator {
                     break;
                 }
             }
-            if !Self::AddPart_usize(this, multiplier, part, done) {
+            if !Self::add_part_with_part(this, multiplier, part, done) {
                 return current;
             }
             if done {

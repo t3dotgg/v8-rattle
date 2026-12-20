@@ -19,18 +19,18 @@ pub struct ExplicitManagementImpl {
 /// collection.
 ///
 /// It is up to the embedder to guarantee that no other object holds a reference
-/// to `object` after calling `FreeUnreferencedObject()`. In case such a
+/// to `object` after calling `free_unreferenced_object()`. In case such a
 /// reference exists, it's use results in a use-after-free.
 ///
-/// To aid in using the API, `FreeUnreferencedObject()` may be called from
+/// To aid in using the API, `free_unreferenced_object()` may be called from
 /// destructors on objects that would be reclaimed in the same garbage collection
 /// cycle.
 ///
 /// \param heap_handle The corresponding heap.
 /// \param object Reference to an object that is of type `GarbageCollected` and
 ///  should be immediately reclaimed.
-pub unsafe fn FreeUnreferencedObject<T: Copy>(heap_handle: *mut HeapHandle, object: *mut T) {
-    ExplicitManagementImpl::FreeUnreferencedObject(heap_handle, object as *mut rt::c_void);
+pub unsafe fn free_unreferenced_object<T: Copy>(heap_handle: *mut HeapHandle, object: *mut T) {
+    ExplicitManagementImpl::free_unreferenced_object(heap_handle, object as *mut rt::c_void);
 }
 
 /// *
@@ -53,7 +53,7 @@ pub unsafe fn FreeUnreferencedObject<T: Copy>(heap_handle: *mut HeapHandle, obje
 ///  provide.
 /// \returns true when the operation was successful and the result can be relied
 ///  on, and false otherwise.
-pub unsafe fn Resize<T: Copy>(object: *mut T, additional_bytes: AdditionalBytes) -> bool {
+pub unsafe fn resize<T: Copy>(object: *mut T, additional_bytes: AdditionalBytes) -> bool {
     let new_object_size: usize = size_of::<T>() + additional_bytes.value as usize;
-    ExplicitManagementImpl::Resize(object as *mut rt::c_void, new_object_size)
+    ExplicitManagementImpl::resize(object as *mut rt::c_void, new_object_size)
 }

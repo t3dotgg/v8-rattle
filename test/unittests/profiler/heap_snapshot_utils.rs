@@ -5,42 +5,51 @@
 // From test/unittests/profiler/heap-snapshot-utils.cc, test/unittests/profiler/heap-snapshot-utils.h
 
 use crate::imports::strcmp;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::deque::{__Cr_deque_04573, __Cr_op_eq_T_T_4611b, __deque_iterator_HeapEntry_f72d};
+use crate::include::v8_profiler;
+use crate::lib::deque::{DequeIteratorHeapEntryRef, deque, eq};
+use crate::lib::memory::allocator;
+use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::string::basic_string;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::heap::Heap;
-use crate::src::objects::tagged::Tagged_HeapObject;
+use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::profiler::heap_profiler::HeapProfiler;
-use crate::src::profiler::heap_snapshot_generator::{HeapEntry, HeapGraphEdge, HeapObjectsMap, HeapSnapshot};
+use crate::src::profiler::heap_snapshot_generator::{
+    HeapEntry, HeapEntryType, HeapGraphEdge, HeapGraphEdgeType, HeapObjectsMap, HeapSnapshot,
+};
 use crate::third_party::libc__::src::src::string::stoi;
 
-pub unsafe fn GetNamedEdge(entry: *const HeapEntry, name: *const i8) -> *const HeapGraphEdge {
+pub unsafe fn get_entry_for<T: Copy>(
+    isolate: *mut Isolate,
+    snapshot: *mut HeapSnapshot,
+    object: *const T,
+) -> *const HeapEntry {
+    get_entry_for_heap_object_header(isolate, snapshot, HeapObjectHeader::from_object_2(object as *const rt::c_void))
+}
+
+pub unsafe fn get_named_edge(entry: *const HeapEntry, name: *const i8) -> *const HeapGraphEdge {
     let mut i: i32 = 0;
     while i < HeapEntry::children_count(entry) {
         let edge = HeapEntry::child_const(entry, i);
         match HeapGraphEdge::type_(edge) {
-            HeapGraphEdge::kContextVariable
-            | HeapGraphEdge::kProperty
-            | HeapGraphEdge::kInternal
-            | HeapGraphEdge::kShortcut
-            | HeapGraphEdge::kWeak => {
+            HeapGraphEdgeType::ContextVariable
+            | HeapGraphEdgeType::Property
+            | HeapGraphEdgeType::Internal
+            | HeapGraphEdgeType::Shortcut
+            | HeapGraphEdgeType::Weak => {
                 if !HeapGraphEdge::name(edge).is_null() && strcmp(HeapGraphEdge::name(edge), name) == 0 {
                     return edge;
                 }
             }
-            HeapGraphEdge::kElement | HeapGraphEdge::kHidden => {}
-            _ => {}
+            HeapGraphEdgeType::Element | HeapGraphEdgeType::Hidden => {}
         }
         i += 1;
     }
     std::ptr::null::<HeapGraphEdge>()
 }
 
-pub unsafe fn FindFirstEdgeTo(from: *const HeapEntry, to: *const HeapEntry) -> *const HeapGraphEdge {
+pub unsafe fn find_first_edge_to(from: *const HeapEntry, to: *const HeapEntry) -> *const HeapGraphEdge {
     let mut i: i32 = 0;
     while i < HeapEntry::children_count(from) {
         let edge = HeapEntry::child_const(from, i);
@@ -52,113 +61,107 @@ pub unsafe fn FindFirstEdgeTo(from: *const HeapEntry, to: *const HeapEntry) -> *
     std::ptr::null::<HeapGraphEdge>()
 }
 
-pub unsafe fn IsRetainedByCppStackRoot(snapshot: *mut HeapSnapshot, entry: *const HeapEntry) -> bool {
-    let stack_roots_entry = GetEntryByName(
+pub unsafe fn is_retained_by_cpp_stack_root(snapshot: *mut HeapSnapshot, entry: *const HeapEntry) -> bool {
+    let stack_roots_entry = get_entry_by_name(
         snapshot,
         c"C++ native stack roots".as_ptr(),
-        __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+        optional::<HeapEntryType>::from_nullopt_t_heap_entry_type(NULLOPT),
     );
-    !stack_roots_entry.is_null() && !FindFirstEdgeTo(stack_roots_entry, entry).is_null()
+    !stack_roots_entry.is_null() && !find_first_edge_to(stack_roots_entry, entry).is_null()
 }
 
-pub unsafe fn GetEntryByName(
+pub unsafe fn get_entry_by_name(
     snapshot: *mut HeapSnapshot,
     name: *const i8,
-    mut type_: __Cr_optional_15d95<u32>,
+    mut type_: optional<HeapEntryType>,
 ) -> *const HeapEntry {
-    let range_1 = HeapSnapshot::entries(snapshot);
-    let mut begin_1 = __Cr_deque_04573::<HeapEntry>::__Cr_begin_a401d::<12>(range_1);
-    let end_1 = __Cr_deque_04573::<HeapEntry>::__Cr_end_062c3::<12>(range_1);
-    while !__Cr_op_eq_T_T_4611b::<HeapEntry>(begin_1, end_1) {
-        let entry = begin_1.op_deref() as *const HeapEntry;
+    let range = HeapSnapshot::entries(snapshot);
+    let mut begin = deque::<HeapEntry>::begin::<12>(range);
+    let end = deque::<HeapEntry>::end::<12>(range);
+    while !eq::<HeapEntry>(begin, end) {
+        let entry = begin.deref() as *const HeapEntry;
         if strcmp(HeapEntry::name(entry), name) == 0
-            && (!type_.base.base.base.base.base.__Cr_has_value_const_bef97()
-                || HeapEntry::type_(entry) == *__Cr_optional_15d95::<u32>::__Cr_value_f7c19(&raw mut type_))
+            && (!type_.base.base.base.base.base.has_value()
+                || HeapEntry::type_(entry) == *optional::<HeapEntryType>::value_mut(&raw mut type_))
         {
             return entry;
         }
-        __deque_iterator_HeapEntry_f72d::__Cr_op_inc_f0405::<12>(&raw mut begin_1);
+        DequeIteratorHeapEntryRef::inc::<12>(&raw mut begin);
     }
     std::ptr::null::<HeapEntry>()
 }
 
-pub unsafe fn HasNamedEdge(entry: *const HeapEntry, name: *const i8) -> bool { !GetNamedEdge(entry, name).is_null() }
+pub unsafe fn has_named_edge(entry: *const HeapEntry, name: *const i8) -> bool {
+    !get_named_edge(entry, name).is_null()
+}
 
-pub unsafe fn GetIntEdge(node: *const HeapEntry, name: *const i8) -> __Cr_optional_15d95<i32> {
-    let edge = GetNamedEdge(node, name);
+pub unsafe fn get_int_edge(node: *const HeapEntry, name: *const i8) -> optional<i32> {
+    let edge = get_named_edge(node, name);
     if edge.is_null()
-        || HeapEntry::type_(HeapGraphEdge::to(edge)) != HeapEntry::kHeapNumber
+        || !matches!(HeapEntry::type_(HeapGraphEdge::to(edge)), HeapEntryType::HeapNumber)
         || strcmp(c"int".as_ptr(), HeapEntry::name(HeapGraphEdge::to(edge))) != 0
     {
-        return __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
+        return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
     }
-    let value_edge = GetNamedEdge(HeapGraphEdge::to(edge), c"value".as_ptr());
-    if value_edge.is_null() || HeapEntry::type_(HeapGraphEdge::to(value_edge)) != HeapEntry::kString {
-        return __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
+    let value_edge = get_named_edge(HeapGraphEdge::to(edge), c"value".as_ptr());
+    if value_edge.is_null() || !matches!(HeapEntry::type_(HeapGraphEdge::to(value_edge)), HeapEntryType::String) {
+        return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
     }
     {
-        rt::temp!(t_1, basic_string<i8>);
-        <basic_string<i8>>::ctor_0(t_1.p(), HeapEntry::name(HeapGraphEdge::to(value_edge)), rt::zeroed!(allocator<i8>));
-        __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(stoi(t_1.live(), std::ptr::null_mut::<usize>(), 10))
+        rt::temp!(t, basic_string<i8>);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            HeapEntry::name(HeapGraphEdge::to(value_edge)),
+            rt::zeroed!(allocator<i8>),
+        );
+        optional::<i32>::from_v(stoi(t.live(), std::ptr::null_mut::<usize>(), 10))
     }
 }
 
-pub unsafe fn GetBoolEdge(node: *const HeapEntry, name: *const i8) -> __Cr_optional_15d95<bool> {
-    let edge = GetNamedEdge(node, name);
+pub unsafe fn get_bool_edge(node: *const HeapEntry, name: *const i8) -> optional<bool> {
+    let edge = get_named_edge(node, name);
     if edge.is_null()
-        || HeapEntry::type_(HeapGraphEdge::to(edge)) != HeapEntry::kHeapNumber
+        || !matches!(HeapEntry::type_(HeapGraphEdge::to(edge)), HeapEntryType::HeapNumber)
         || strcmp(c"bool".as_ptr(), HeapEntry::name(HeapGraphEdge::to(edge))) != 0
     {
-        return __Cr_optional_15d95::<bool>::__Cr_new_nullopt_t_a7b26(nullopt);
+        return optional::<bool>::from_nullopt_t_bool(NULLOPT);
     }
-    let value_edge = GetNamedEdge(HeapGraphEdge::to(edge), c"value".as_ptr());
-    if value_edge.is_null() || HeapEntry::type_(HeapGraphEdge::to(value_edge)) != HeapEntry::kString {
-        return __Cr_optional_15d95::<bool>::__Cr_new_nullopt_t_a7b26(nullopt);
+    let value_edge = get_named_edge(HeapGraphEdge::to(edge), c"value".as_ptr());
+    if value_edge.is_null() || !matches!(HeapEntry::type_(HeapGraphEdge::to(value_edge)), HeapEntryType::String) {
+        return optional::<bool>::from_nullopt_t_bool(NULLOPT);
     }
     let value_name = HeapEntry::name(HeapGraphEdge::to(value_edge));
     if strcmp(value_name, c"true".as_ptr()) == 0 {
-        return __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(true);
+        return optional::from_v(true);
     }
     if strcmp(value_name, c"false".as_ptr()) == 0 {
-        return __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(false);
+        return optional::from_v(false);
     }
-    __Cr_optional_15d95::<bool>::__Cr_new_nullopt_t_a7b26(nullopt)
+    optional::<bool>::from_nullopt_t_bool(NULLOPT)
 }
 
-pub unsafe fn GetEntryFor_Tagged_HeapObject(
+pub unsafe fn get_entry_for_heap_object(
     isolate: *mut Isolate,
     snapshot: *mut HeapSnapshot,
-    object: Tagged_HeapObject,
+    object: TaggedHeapObject,
 ) -> *const HeapEntry {
-    GetEntryFor(isolate, snapshot, object.address())
+    get_entry_for_usize(isolate, snapshot, object.address())
 }
 
-pub unsafe fn GetEntryFor(isolate: *mut Isolate, snapshot: *mut HeapSnapshot, addr: usize) -> *const HeapEntry {
+pub unsafe fn get_entry_for_usize(isolate: *mut Isolate, snapshot: *mut HeapSnapshot, addr: usize) -> *const HeapEntry {
     let id =
-        HeapObjectsMap::FindEntry(HeapProfiler::heap_object_map(Heap::heap_profiler(Isolate::heap(isolate))), addr);
-    if id == crate::include::v8_profiler::HeapProfiler::kUnknownObjectId {
+        HeapObjectsMap::find_entry(HeapProfiler::heap_object_map(Heap::heap_profiler(Isolate::heap(isolate))), addr);
+    if id == v8_profiler::HeapProfiler::UNKNOWN_OBJECT_ID {
         return std::ptr::null::<HeapEntry>();
     }
-    HeapSnapshot::GetEntryById(snapshot, id)
+    HeapSnapshot::get_entry_by_id_mut(snapshot, id)
 }
 
-pub unsafe fn GetEntryFor_HeapObjectHeader_ref(
+pub unsafe fn get_entry_for_heap_object_header(
     isolate: *mut Isolate,
     snapshot: *mut HeapSnapshot,
     header: *const HeapObjectHeader,
 ) -> *const HeapEntry {
     let header_address = header as *mut HeapObjectHeader as usize;
-    GetEntryFor(isolate, snapshot, header_address)
-}
-
-pub unsafe fn GetEntryFor_T<T: Copy>(
-    isolate: *mut Isolate,
-    snapshot: *mut HeapSnapshot,
-    object: *const T,
-) -> *const HeapEntry {
-    GetEntryFor_HeapObjectHeader_ref(
-        isolate,
-        snapshot,
-        HeapObjectHeader::internal_FromObject_void_ptr_b0838(object as *const rt::c_void),
-    )
+    get_entry_for_usize(isolate, snapshot, header_address)
 }

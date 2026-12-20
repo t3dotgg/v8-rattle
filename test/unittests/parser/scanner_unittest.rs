@@ -5,27 +5,31 @@
 // From test/unittests/parser/scanner-unittest.cc
 
 use crate::include::v8_isolate::Isolate;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_9b19_09b19, make_unique_T_712, unique_ptr_75e3, unique_ptr_977a, unique_ptr_Scanner,
-    unique_ptr_Utf16CharacterStream, unique_ptr_a89c, unique_ptr_ab53,
+use crate::lib::memory::{
+    UniquePtrScanner, UniquePtrScannerTestAllThePushbacksTest, UniquePtrScannerTestBookmarksTest,
+    UniquePtrScannerTestHasImmediateCommaOrRightBracketTest, UniquePtrScannerTestPeekAheadAheadAwaitExpressionTest,
+    UniquePtrScannerTestPeekAheadAheadAwaitUsingDeclarationTest, UniquePtrUtf16CharacterStream, allocator, make_unique,
 };
-use crate::lib::__vector::vector::vector_JsType;
 use crate::lib::string::basic_string;
-use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_c67f9};
+use crate::lib::vector::VectorTokenValue;
+use crate::src::base::logging::{check, check_eq_4};
+use crate::src::execution::isolate;
 use crate::src::parsing::parse_info::UnoptimizedCompileFlags;
-use crate::src::parsing::scanner::{Scanner, Scanner_BookmarkScope};
+use crate::src::parsing::scanner::{BookmarkScope, Scanner};
 use crate::src::parsing::scanner_character_streams::ScannerStream;
-use crate::src::parsing::token::{Token, Token_Value};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ScannerTest;
-use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin};
+use crate::src::parsing::token::TokenValue;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_scanner_test;
+use crate::test_::unittests::test_utils::{
+    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+    WithIsolateScopeMixinVtable,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 // Tests v8::internal::Scanner. Note that presently most unit tests for the
 // Scanner are in parsing-unittest.cc, rather than here.
@@ -33,238 +37,215 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerTest {
-    pub base: WithInternalIsolateMixin<TestWithIsolate>,
+    pub base: WithInternalIsolateMixin<
+        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    >,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ScannerTest_vtable {
-    pub destroy: unsafe fn(*mut ScannerTest),
-    pub delete: unsafe fn(*mut ScannerTest),
-    pub SetUp: unsafe fn(*mut ScannerTest),
-    pub TearDown: unsafe fn(*mut ScannerTest),
-    pub TestBody: unsafe fn(*mut ScannerTest),
-    pub Setup: unsafe fn(*mut ScannerTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ScannerTest_VTABLE: rt::Const<(rt::VTable<ScannerTest_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ScannerTest_vtable {
-        destroy: ScannerTest::dtor,
-        delete: |p0| unsafe {
-            ScannerTest::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
 
 impl ScannerTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
+    pub unsafe fn construct(this: *mut Self) {
+        WithInternalIsolateMixin::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::construct(
+            this as *mut WithInternalIsolateMixin<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
         );
-        *(this as *mut *const rt::Table) = &raw const ScannerTest_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = &raw const SCANNER_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
+    pub unsafe fn destroy(this: *mut Self) {
+        WithInternalIsolateMixin::<
+            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        >::destroy(
+            this as *mut WithInternalIsolateMixin<
+                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+            >,
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScannerTest_ScannerTestHelper {
-    pub stream: unique_ptr_Utf16CharacterStream,
-    pub scanner: unique_ptr_Scanner,
+pub struct ScannerTestHelper {
+    pub stream: UniquePtrUtf16CharacterStream,
+    pub scanner: UniquePtrScanner,
 }
 
-impl rt::Destroy for ScannerTest_ScannerTestHelper {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ScannerTest_ScannerTestHelper) { ScannerTest_ScannerTestHelper::dtor(this) }
-}
-
-impl ScannerTest_ScannerTestHelper {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_Scanner::__Cr_dtor_dc263(&raw mut (*this).scanner);
-        unique_ptr_Utf16CharacterStream::__Cr_dtor_fa80b(&raw mut (*this).stream);
-    }
-
+impl ScannerTestHelper {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { stream: unique_ptr_Utf16CharacterStream::new_157(), scanner: unique_ptr_Scanner::new_157() }
+        Self { stream: UniquePtrUtf16CharacterStream::new(), scanner: UniquePtrScanner::new() }
     }
 
     #[inline]
-    pub unsafe fn op_arrow(this: *const Self) -> *mut Scanner { (*this).scanner.get() }
+    pub unsafe fn arrow(this: *const Self) -> *mut Scanner { (*this).scanner.get() }
 
     #[inline]
     pub unsafe fn get(this: *const Self) -> *mut Scanner { (*this).scanner.get() }
 }
 
+impl rt::Destroy for ScannerTestHelper {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ScannerTestHelper) { ScannerTestHelper::destroy(this) }
+}
+
+impl ScannerTestHelper {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        UniquePtrScanner::destroy_2::<()>(&raw mut (*this).scanner);
+        UniquePtrUtf16CharacterStream::destroy::<(), (), ()>(&raw mut (*this).stream);
+    }
+}
+
 impl ScannerTest {
     #[inline]
-    pub unsafe fn make_scanner(ret: *mut ScannerTest_ScannerTestHelper, this: *mut Self, src: *const i8) {
-        *ret = ScannerTest_ScannerTestHelper::new();
+    pub unsafe fn make_scanner(ret: *mut ScannerTestHelper, this: *mut Self, src: *const i8) {
+        *ret = ScannerTestHelper::new();
         let _helper = rt::guard(ret);
-        unique_ptr_Utf16CharacterStream::op_assign_unique_ptr_Utf16CharacterStream_ref(
+        UniquePtrUtf16CharacterStream::assign_move::<(), ()>(
             &raw mut (*ret).stream,
-            &mut rt::scoped(ScannerStream::ForTesting(src)).0,
+            &mut rt::scoped(ScannerStream::for_testing(src)).0,
         );
-        let p_1 = rt::operator_new(size_of::<Scanner>()) as *mut Scanner;
-        Scanner::ctor(
-            p_1,
+        let p = rt::operator_new(size_of::<Scanner>()) as *mut Scanner;
+        Scanner::construct(
+            p,
             (*ret).stream.get(),
-            UnoptimizedCompileFlags::ForTest(Isolate::GetCurrent() as *mut crate::src::execution::isolate::Isolate),
+            UnoptimizedCompileFlags::for_test(Isolate::get_current() as *mut isolate::Isolate),
         );
-        unique_ptr_Scanner::op_assign_unique_ptr_Scanner_ref(
+        UniquePtrScanner::assign_move_unique_ptr_move(
             &raw mut (*ret).scanner,
-            &mut rt::scoped(unique_ptr_Scanner::new_165(p_1)).0,
+            &mut rt::scoped(UniquePtrScanner::with_p(p)).0,
         );
-        Scanner::Initialize((*ret).scanner.op_arrow());
+        Scanner::initialize((*ret).scanner.arrow());
         core::mem::forget(_helper);
     }
 }
 
-pub static src_simple: rt::Const<[i8; 40]> = rt::Const::new(rt::chars(b"function foo() { var x = 2 * a() + b; }"));
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ScannerTestVtable {
+    pub destroy: unsafe fn(*mut ScannerTest),
+    pub delete: unsafe fn(*mut ScannerTest),
+    pub set_up: unsafe fn(*mut ScannerTest),
+    pub tear_down: unsafe fn(*mut ScannerTest),
+    pub test_body: unsafe fn(*mut ScannerTest),
+    pub setup: unsafe fn(*mut ScannerTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SCANNER_TEST_VTABLE: rt::Const<(rt::VTable<ScannerTestVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ScannerTestVtable {
+        destroy: ScannerTest::destroy,
+        delete: |p0| unsafe {
+            ScannerTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub static SRC_SIMPLE: rt::Const<[i8; 40]> = rt::Const::new(rt::chars(b"function foo() { var x = 2 * a() + b; }"));
+
+// CHECK_TOK checks token equality, but by checking for equality of the token
+// names. That should have the same result, but has much nicer error messaages.
+macro_rules! check_tok {
+    ($a:expr, $b:expr, $text:literal) => {
+        let _cmp = crate::src::base::logging::cmp_eq_impl_5::<i8>(
+            crate::src::parsing::token::Token::name($a),
+            crate::src::parsing::token::Token::name($b),
+        );
+        rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
+    };
+}
+pub(crate) use check_tok;
 
 // CHECK_TOK checks token equality, but by checking for equality of the token
 // names. That should have the same result, but has much nicer error messaages.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScannerTest_HasImmediateCommaOrRightBracket_Test {
+pub struct ScannerTestHasImmediateCommaOrRightBracketTest {
     pub base: ScannerTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ScannerTest_HasImmediateCommaOrRightBracket_Test_vtable {
-    pub destroy: unsafe fn(*mut ScannerTest_HasImmediateCommaOrRightBracket_Test),
-    pub delete: unsafe fn(*mut ScannerTest_HasImmediateCommaOrRightBracket_Test),
-    pub SetUp: unsafe fn(*mut ScannerTest_HasImmediateCommaOrRightBracket_Test),
-    pub TearDown: unsafe fn(*mut ScannerTest_HasImmediateCommaOrRightBracket_Test),
-    pub TestBody: unsafe fn(*mut ScannerTest_HasImmediateCommaOrRightBracket_Test),
-    pub Setup:
-        unsafe fn(*mut ScannerTest_HasImmediateCommaOrRightBracket_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ScannerTest_HasImmediateCommaOrRightBracket_Test_VTABLE: rt::Const<(
-    rt::VTable<ScannerTest_HasImmediateCommaOrRightBracket_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ScannerTest_HasImmediateCommaOrRightBracket_Test_vtable {
-        destroy: ScannerTest_HasImmediateCommaOrRightBracket_Test::dtor,
-        delete: |p0| unsafe {
-            ScannerTest_HasImmediateCommaOrRightBracket_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ScannerTest_HasImmediateCommaOrRightBracket_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl ScannerTest_HasImmediateCommaOrRightBracket_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ScannerTest::ctor(this as *mut ScannerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ScannerTest_HasImmediateCommaOrRightBracket_Test_VTABLE.0.0.slots as *const rt::Table;
-        // CHECK_TOK checks token equality, but by checking for equality of the token
-        // names. That should have the same result, but has much nicer error messaages.
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        for test_case in rt::each_in(ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_cases.p()) {
+impl ScannerTestHasImmediateCommaOrRightBracketTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        for test_case in rt::each_in(TEST_BODY_CASES.p()) {
             for lookahead in 0..3i32 {
-                let mut scanner = rt::room!(ScannerTest_ScannerTestHelper);
+                let mut scanner = rt::room!(ScannerTestHelper);
                 ScannerTest::make_scanner(&raw mut scanner, this as *mut ScannerTest, (*test_case).source);
                 let _scanner = rt::guard(&raw mut scanner);
                 if lookahead > 0 {
-                    Scanner::PeekAhead(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner));
+                    Scanner::peek_ahead(ScannerTestHelper::arrow(&raw const scanner));
                 }
                 if lookahead > 1 {
-                    Scanner::PeekAheadAhead(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner));
+                    Scanner::peek_ahead_ahead(ScannerTestHelper::arrow(&raw const scanner));
                 }
-                let _cmp = CmpEQImpl_bool_bool(
+                check_eq_4!(
                     (*test_case).is_immediate_delimiter && lookahead == 0,
-                    Scanner::HasImmediateCommaOrRightBracket(ScannerTest_ScannerTestHelper::op_arrow(
-                        &raw const scanner,
-                    )),
-                );
-                rt::check!(
-                    _cmp,
-                    V8_Fatal,
+                    Scanner::has_immediate_comma_or_right_bracket(ScannerTestHelper::arrow(&raw const scanner)),
                     c"test_case.is_immediate_delimiter && lookahead == 0 == scanner->HasImmediateCommaOrRightBracket()"
                 );
-                let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(
-                    Token::Name((*test_case).literal),
-                    Token::Name(Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))),
+                check_tok!(
+                    (*test_case).literal,
+                    Scanner::next_2(ScannerTestHelper::arrow(&raw const scanner)),
+                    c"Token::Name(test_case.literal) == Token::Name(scanner->Next())"
                 );
-                rt::check!(_cmp, V8_Fatal, c"Token::Name(test_case.literal) == Token::Name(scanner->Next())");
-                let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(
-                    Token::Name((*test_case).following),
-                    Token::Name(Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))),
+                check_tok!(
+                    (*test_case).following,
+                    Scanner::next_2(ScannerTestHelper::arrow(&raw const scanner)),
+                    c"Token::Name(test_case.following) == Token::Name(scanner->Next())"
                 );
-                rt::check!(_cmp, V8_Fatal, c"Token::Name(test_case.following) == Token::Name(scanner->Next())");
-                let mut error_scanner = rt::room!(ScannerTest_ScannerTestHelper);
+                let mut error_scanner = rt::room!(ScannerTestHelper);
                 ScannerTest::make_scanner(&raw mut error_scanner, this as *mut ScannerTest, (*test_case).source);
                 let _error_scanner = rt::guard(&raw mut error_scanner);
                 if lookahead > 0 {
-                    Scanner::PeekAhead(ScannerTest_ScannerTestHelper::op_arrow(&raw const error_scanner));
+                    Scanner::peek_ahead(ScannerTestHelper::arrow(&raw const error_scanner));
                 }
                 if lookahead > 1 {
-                    Scanner::PeekAheadAhead(ScannerTest_ScannerTestHelper::op_arrow(&raw const error_scanner));
+                    Scanner::peek_ahead_ahead(ScannerTestHelper::arrow(&raw const error_scanner));
                 }
-                Scanner::set_parser_error(ScannerTest_ScannerTestHelper::op_arrow(&raw const error_scanner));
-                rt::check!(
-                    !Scanner::HasImmediateCommaOrRightBracket(ScannerTest_ScannerTestHelper::op_arrow(
-                        &raw const error_scanner
-                    )),
-                    V8_Fatal,
+                Scanner::set_parser_error(ScannerTestHelper::arrow(&raw const error_scanner));
+                check!(
+                    !Scanner::has_immediate_comma_or_right_bracket(ScannerTestHelper::arrow(&raw const error_scanner)),
                     c"!error_scanner->HasImmediateCommaOrRightBracket()"
                 );
-                let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(
-                    Token::Name(Token::kIllegal),
-                    Token::Name(Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const error_scanner))),
+                check_tok!(
+                    TokenValue::Illegal,
+                    Scanner::next_2(ScannerTestHelper::arrow(&raw const error_scanner)),
+                    c"Token::Name(Token::kIllegal) == Token::Name(error_scanner->Next())"
                 );
-                rt::check!(_cmp, V8_Fatal, c"Token::Name(Token::kIllegal) == Token::Name(error_scanner->Next())");
             }
         }
     }
 }
 
-pub static ScannerTest_HasImmediateCommaOrRightBracket_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_ScannerTest_HasImmediateCommaOrRightBracket_Test_test_info_() {
-    *ScannerTest_HasImmediateCommaOrRightBracket_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a89c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrScannerTestHasImmediateCommaOrRightBracketTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"HasImmediateCommaOrRightBracket".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -275,184 +256,184 @@ pub unsafe fn start_ScannerTest_HasImmediateCommaOrRightBracket_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_ScannerTest(),
-            SuiteApiResolver::<ScannerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scanner_test(),
+            SuiteApiResolver::<ScannerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                 56,
             ),
-            SuiteApiResolver::<ScannerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ScannerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                 56,
             ),
-            unique_ptr_a89c::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerTest_HasImmediateCommaOrRightBracket_Test>>(
-                    TestFactoryImpl::<ScannerTest_HasImmediateCommaOrRightBracket_Test>::internal_new_2688a(),
-                );
+            UniquePtrScannerTestHasImmediateCommaOrRightBracketTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ScannerTestHasImmediateCommaOrRightBracketTest>>(TestFactoryImplVtable::<ScannerTestHasImmediateCommaOrRightBracketTest>::new_scanner_test_has_immediate_comma_or_right_bracket_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ScannerTest_HasImmediateCommaOrRightBracket_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ScannerTest::dtor(this as *mut ScannerTest); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_Struct {
+pub struct ScannerTestHasImmediateCommaOrRightBracketTestTestBodyStruct {
     pub source: *const i8,
-    pub literal: Token_Value,
-    pub following: Token_Value,
+    pub literal: TokenValue,
+    pub following: TokenValue,
     pub is_immediate_delimiter: bool,
 }
 
-pub static ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_cases: rt::Const<
-    [ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_Struct; 14],
-> = rt::Const::new([
-    ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_Struct {
-        source: c"1,2".as_ptr(),
-        literal: Token::kSmi,
-        following: Token::kComma,
-        is_immediate_delimiter: true,
-    },
-    ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_Struct {
-        source: c"1]".as_ptr(),
-        literal: Token::kSmi,
-        following: Token::kRightBracket,
-        is_immediate_delimiter: true,
-    },
-    ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_Struct {
-        source: c"1 ,2".as_ptr(),
-        literal: Token::kSmi,
-        following: Token::kComma,
-        is_immediate_delimiter: false,
-    },
-    ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_Struct {
-        source: c"1\n]".as_ptr(),
-        literal: Token::kSmi,
-        following: Token::kRightBracket,
-        is_immediate_delimiter: false,
-    },
-    ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_Struct {
-        source: c"1/*comment*/,2".as_ptr(),
-        literal: Token::kSmi,
-        following: Token::kComma,
-        is_immediate_delimiter: false,
-    },
-    ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_Struct {
-        source: c"1//comment\n]".as_ptr(),
-        literal: Token::kSmi,
-        following: Token::kRightBracket,
-        is_immediate_delimiter: false,
-    },
-    ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_Struct {
-        source: c"1n]".as_ptr(),
-        literal: Token::kBigInt,
-        following: Token::kRightBracket,
-        is_immediate_delimiter: true,
-    },
-    ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_Struct {
-        source: c"'s',2".as_ptr(),
-        literal: Token::kString,
-        following: Token::kComma,
-        is_immediate_delimiter: true,
-    },
-    ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_Struct {
-        source: c"null]".as_ptr(),
-        literal: Token::kNullLiteral,
-        following: Token::kRightBracket,
-        is_immediate_delimiter: true,
-    },
-    ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_Struct {
-        source: c"1".as_ptr(),
-        literal: Token::kSmi,
-        following: Token::kEos,
-        is_immediate_delimiter: false,
-    },
-    ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_Struct {
-        source: c"1/*".as_ptr(),
-        literal: Token::kSmi,
-        following: Token::kIllegal,
-        is_immediate_delimiter: false,
-    },
-    ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_Struct {
-        source: c"1+2]".as_ptr(),
-        literal: Token::kSmi,
-        following: Token::kAdd,
-        is_immediate_delimiter: false,
-    },
-    ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_Struct {
-        source: c"1/*]*/+2".as_ptr(),
-        literal: Token::kSmi,
-        following: Token::kAdd,
-        is_immediate_delimiter: false,
-    },
-    ScannerTest_HasImmediateCommaOrRightBracket_Test_TestBody_Struct {
-        source: c"'s'.length]".as_ptr(),
-        literal: Token::kString,
-        following: Token::kPeriod,
-        is_immediate_delimiter: false,
-    },
-]);
+pub static TEST_BODY_CASES: rt::Const<[ScannerTestHasImmediateCommaOrRightBracketTestTestBodyStruct; 14]> =
+    rt::Const::new([
+        ScannerTestHasImmediateCommaOrRightBracketTestTestBodyStruct {
+            source: c"1,2".as_ptr(),
+            literal: TokenValue::Smi,
+            following: TokenValue::Comma,
+            is_immediate_delimiter: true,
+        },
+        ScannerTestHasImmediateCommaOrRightBracketTestTestBodyStruct {
+            source: c"1]".as_ptr(),
+            literal: TokenValue::Smi,
+            following: TokenValue::RightBracket,
+            is_immediate_delimiter: true,
+        },
+        ScannerTestHasImmediateCommaOrRightBracketTestTestBodyStruct {
+            source: c"1 ,2".as_ptr(),
+            literal: TokenValue::Smi,
+            following: TokenValue::Comma,
+            is_immediate_delimiter: false,
+        },
+        ScannerTestHasImmediateCommaOrRightBracketTestTestBodyStruct {
+            source: c"1\n]".as_ptr(),
+            literal: TokenValue::Smi,
+            following: TokenValue::RightBracket,
+            is_immediate_delimiter: false,
+        },
+        ScannerTestHasImmediateCommaOrRightBracketTestTestBodyStruct {
+            source: c"1/*comment*/,2".as_ptr(),
+            literal: TokenValue::Smi,
+            following: TokenValue::Comma,
+            is_immediate_delimiter: false,
+        },
+        ScannerTestHasImmediateCommaOrRightBracketTestTestBodyStruct {
+            source: c"1//comment\n]".as_ptr(),
+            literal: TokenValue::Smi,
+            following: TokenValue::RightBracket,
+            is_immediate_delimiter: false,
+        },
+        ScannerTestHasImmediateCommaOrRightBracketTestTestBodyStruct {
+            source: c"1n]".as_ptr(),
+            literal: TokenValue::BigInt,
+            following: TokenValue::RightBracket,
+            is_immediate_delimiter: true,
+        },
+        ScannerTestHasImmediateCommaOrRightBracketTestTestBodyStruct {
+            source: c"'s',2".as_ptr(),
+            literal: TokenValue::String,
+            following: TokenValue::Comma,
+            is_immediate_delimiter: true,
+        },
+        ScannerTestHasImmediateCommaOrRightBracketTestTestBodyStruct {
+            source: c"null]".as_ptr(),
+            literal: TokenValue::NullLiteral,
+            following: TokenValue::RightBracket,
+            is_immediate_delimiter: true,
+        },
+        ScannerTestHasImmediateCommaOrRightBracketTestTestBodyStruct {
+            source: c"1".as_ptr(),
+            literal: TokenValue::Smi,
+            following: TokenValue::Eos,
+            is_immediate_delimiter: false,
+        },
+        ScannerTestHasImmediateCommaOrRightBracketTestTestBodyStruct {
+            source: c"1/*".as_ptr(),
+            literal: TokenValue::Smi,
+            following: TokenValue::Illegal,
+            is_immediate_delimiter: false,
+        },
+        ScannerTestHasImmediateCommaOrRightBracketTestTestBodyStruct {
+            source: c"1+2]".as_ptr(),
+            literal: TokenValue::Smi,
+            following: TokenValue::Add,
+            is_immediate_delimiter: false,
+        },
+        ScannerTestHasImmediateCommaOrRightBracketTestTestBodyStruct {
+            source: c"1/*]*/+2".as_ptr(),
+            literal: TokenValue::Smi,
+            following: TokenValue::Add,
+            is_immediate_delimiter: false,
+        },
+        ScannerTestHasImmediateCommaOrRightBracketTestTestBodyStruct {
+            source: c"'s'.length]".as_ptr(),
+            literal: TokenValue::String,
+            following: TokenValue::Period,
+            is_immediate_delimiter: false,
+        },
+    ]);
+
+impl ScannerTestHasImmediateCommaOrRightBracketTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        ScannerTest::construct(this as *mut ScannerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCANNER_TEST_HAS_IMMEDIATE_COMMA_OR_RIGHT_BRACKET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // CHECK_TOK checks token equality, but by checking for equality of the token
+        // names. That should have the same result, but has much nicer error messaages.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ScannerTest::destroy(this as *mut ScannerTest); }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScannerTest_Bookmarks_Test {
+pub struct ScannerTestHasImmediateCommaOrRightBracketTestVtable {
+    pub destroy: unsafe fn(*mut ScannerTestHasImmediateCommaOrRightBracketTest),
+    pub delete: unsafe fn(*mut ScannerTestHasImmediateCommaOrRightBracketTest),
+    pub set_up: unsafe fn(*mut ScannerTestHasImmediateCommaOrRightBracketTest),
+    pub tear_down: unsafe fn(*mut ScannerTestHasImmediateCommaOrRightBracketTest),
+    pub test_body: unsafe fn(*mut ScannerTestHasImmediateCommaOrRightBracketTest),
+    pub setup: unsafe fn(*mut ScannerTestHasImmediateCommaOrRightBracketTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SCANNER_TEST_HAS_IMMEDIATE_COMMA_OR_RIGHT_BRACKET_TEST_VTABLE: rt::Const<(
+    rt::VTable<ScannerTestHasImmediateCommaOrRightBracketTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ScannerTestHasImmediateCommaOrRightBracketTestVtable {
+        destroy: ScannerTestHasImmediateCommaOrRightBracketTest::destroy,
+        delete: |p0| unsafe {
+            ScannerTestHasImmediateCommaOrRightBracketTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ScannerTestHasImmediateCommaOrRightBracketTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ScannerTestBookmarksTest {
     pub base: ScannerTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ScannerTest_Bookmarks_Test_vtable {
-    pub destroy: unsafe fn(*mut ScannerTest_Bookmarks_Test),
-    pub delete: unsafe fn(*mut ScannerTest_Bookmarks_Test),
-    pub SetUp: unsafe fn(*mut ScannerTest_Bookmarks_Test),
-    pub TearDown: unsafe fn(*mut ScannerTest_Bookmarks_Test),
-    pub TestBody: unsafe fn(*mut ScannerTest_Bookmarks_Test),
-    pub Setup: unsafe fn(*mut ScannerTest_Bookmarks_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ScannerTest_Bookmarks_Test_VTABLE: rt::Const<(rt::VTable<ScannerTest_Bookmarks_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ScannerTest_Bookmarks_Test_vtable {
-            destroy: ScannerTest_Bookmarks_Test::dtor,
-            delete: |p0| unsafe {
-                ScannerTest_Bookmarks_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: ScannerTest_Bookmarks_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl ScannerTest_Bookmarks_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ScannerTest::ctor(this as *mut ScannerTest);
-        *(this as *mut *const rt::Table) = &raw const ScannerTest_Bookmarks_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl ScannerTestBookmarksTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // Scan through the given source and record the tokens for use as reference
         // below.
-        let mut tokens = vector_JsType::new();
-        let _tokens = rt::guard(&raw mut tokens);
+        rt::scoped!(VectorTokenValue, tokens = VectorTokenValue::new());
         {
-            let mut scanner = rt::room!(ScannerTest_ScannerTestHelper);
-            ScannerTest::make_scanner(&raw mut scanner, this as *mut ScannerTest, src_simple.p() as *const i8);
+            let mut scanner = rt::room!(ScannerTestHelper);
+            ScannerTest::make_scanner(&raw mut scanner, this as *mut ScannerTest, SRC_SIMPLE.p() as *const i8);
             let _scanner = rt::guard(&raw mut scanner);
             loop {
-                vector_JsType::__Cr_push_back_T_65ae3(
+                VectorTokenValue::push_back_move_move_4(
                     &raw mut tokens,
-                    Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner)),
+                    Scanner::next_2(ScannerTestHelper::arrow(&raw const scanner)),
                 );
-                if Scanner::current_token(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner)) == Token::kEos {
+                if matches!(Scanner::current_token(ScannerTestHelper::arrow(&raw const scanner)), TokenValue::Eos) {
                     break;
                 }
             }
@@ -465,36 +446,35 @@ impl ScannerTest_Bookmarks_Test {
         // - scan until the end.
         // At each step, compare to the reference token sequence generated above.
         let mut bookmark_pos: usize = 0;
-        while bookmark_pos < vector_JsType::size(&raw const tokens) {
+        while bookmark_pos < VectorTokenValue::size(&raw const tokens) {
             {
-                let mut scanner = rt::room!(ScannerTest_ScannerTestHelper);
-                ScannerTest::make_scanner(&raw mut scanner, this as *mut ScannerTest, src_simple.p() as *const i8);
-                let _scanner_2 = rt::guard(&raw mut scanner);
-                let mut bookmark = Scanner_BookmarkScope::new(ScannerTest_ScannerTestHelper::get(&raw const scanner));
+                let mut scanner = rt::room!(ScannerTestHelper);
+                ScannerTest::make_scanner(&raw mut scanner, this as *mut ScannerTest, SRC_SIMPLE.p() as *const i8);
+                let _scanner = rt::guard(&raw mut scanner);
+                let mut bookmark = BookmarkScope::new(ScannerTestHelper::get(&raw const scanner));
                 let mut i: usize = 0;
-                while i < bookmark_pos.wrapping_add(10).min(vector_JsType::size(&raw const tokens)) {
+                while i < bookmark_pos.wrapping_add(10).min(VectorTokenValue::size(&raw const tokens)) {
                     if i == bookmark_pos {
-                        Scanner_BookmarkScope::Set(
+                        BookmarkScope::set(
                             &raw mut bookmark,
-                            (*Scanner::peek_location(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner)))
-                                .beg_pos as usize,
+                            (*Scanner::peek_location(ScannerTestHelper::arrow(&raw const scanner))).beg_pos as usize,
                         );
                     }
-                    let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(
-                        Token::Name(*vector_JsType::op_index(&raw mut tokens, i)),
-                        Token::Name(Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))),
+                    check_tok!(
+                        *VectorTokenValue::index(&raw mut tokens, i),
+                        Scanner::next_2(ScannerTestHelper::arrow(&raw const scanner)),
+                        c"Token::Name(tokens[i]) == Token::Name(scanner->Next())"
                     );
-                    rt::check!(_cmp, V8_Fatal, c"Token::Name(tokens[i]) == Token::Name(scanner->Next())");
                     i += 1;
                 }
-                Scanner_BookmarkScope::Apply(&raw mut bookmark);
+                BookmarkScope::apply(&raw mut bookmark);
                 let mut i = bookmark_pos;
-                while i < vector_JsType::size(&raw const tokens) {
-                    let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(
-                        Token::Name(*vector_JsType::op_index(&raw mut tokens, i)),
-                        Token::Name(Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))),
+                while i < VectorTokenValue::size(&raw const tokens) {
+                    check_tok!(
+                        *VectorTokenValue::index(&raw mut tokens, i),
+                        Scanner::next_2(ScannerTestHelper::arrow(&raw const scanner)),
+                        c"Token::Name(tokens[i]) == Token::Name(scanner->Next())"
                     );
-                    rt::check!(_cmp, V8_Fatal, c"Token::Name(tokens[i]) == Token::Name(scanner->Next())");
                     i += 1;
                 }
             }
@@ -503,25 +483,25 @@ impl ScannerTest_Bookmarks_Test {
     }
 }
 
-pub static ScannerTest_Bookmarks_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCANNER_TEST_BOOKMARKS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_ScannerTest_Bookmarks_Test_test_info_() {
-    *ScannerTest_Bookmarks_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_scanner_test_bookmarks_test_test_info() {
+    *SCANNER_TEST_BOOKMARKS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_977a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrScannerTestBookmarksTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Bookmarks".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -532,115 +512,115 @@ pub unsafe fn start_ScannerTest_Bookmarks_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_ScannerTest(),
-            SuiteApiResolver::<ScannerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scanner_test(),
+            SuiteApiResolver::<ScannerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                 98,
             ),
-            SuiteApiResolver::<ScannerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ScannerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                 98,
             ),
-            unique_ptr_977a::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerTest_Bookmarks_Test>>(TestFactoryImpl::<
-                    ScannerTest_Bookmarks_Test,
-                >::internal_new_75e23(
-                ));
+            UniquePtrScannerTestBookmarksTest::release({
+                *t_4.p() =
+                    make_unique::<TestFactoryImplVtable<ScannerTestBookmarksTest>>(TestFactoryImplVtable::<
+                        ScannerTestBookmarksTest,
+                    >::new_scanner_test_bookmarks_test(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ScannerTest_Bookmarks_Test {
+impl ScannerTestBookmarksTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ScannerTest::dtor(this as *mut ScannerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        ScannerTest::construct(this as *mut ScannerTest);
+        *(this as *mut *const rt::Table) = &raw const SCANNER_TEST_BOOKMARKS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ScannerTest::destroy(this as *mut ScannerTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScannerTest_AllThePushbacks_Test {
-    pub base: ScannerTest,
+pub struct ScannerTestBookmarksTestVtable {
+    pub destroy: unsafe fn(*mut ScannerTestBookmarksTest),
+    pub delete: unsafe fn(*mut ScannerTestBookmarksTest),
+    pub set_up: unsafe fn(*mut ScannerTestBookmarksTest),
+    pub tear_down: unsafe fn(*mut ScannerTestBookmarksTest),
+    pub test_body: unsafe fn(*mut ScannerTestBookmarksTest),
+    pub setup: unsafe fn(*mut ScannerTestBookmarksTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ScannerTest_AllThePushbacks_Test_vtable {
-    pub destroy: unsafe fn(*mut ScannerTest_AllThePushbacks_Test),
-    pub delete: unsafe fn(*mut ScannerTest_AllThePushbacks_Test),
-    pub SetUp: unsafe fn(*mut ScannerTest_AllThePushbacks_Test),
-    pub TearDown: unsafe fn(*mut ScannerTest_AllThePushbacks_Test),
-    pub TestBody: unsafe fn(*mut ScannerTest_AllThePushbacks_Test),
-    pub Setup: unsafe fn(*mut ScannerTest_AllThePushbacks_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ScannerTest_AllThePushbacks_Test_VTABLE: rt::Const<(rt::VTable<ScannerTest_AllThePushbacks_Test_vtable>,)> =
+pub static SCANNER_TEST_BOOKMARKS_TEST_VTABLE: rt::Const<(rt::VTable<ScannerTestBookmarksTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ScannerTest_AllThePushbacks_Test_vtable {
-            destroy: ScannerTest_AllThePushbacks_Test::dtor,
+        slots: ScannerTestBookmarksTestVtable {
+            destroy: ScannerTestBookmarksTest::destroy,
             delete: |p0| unsafe {
-                ScannerTest_AllThePushbacks_Test::dtor(p0);
+                ScannerTestBookmarksTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: ScannerTest_AllThePushbacks_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: ScannerTestBookmarksTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl ScannerTest_AllThePushbacks_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ScannerTest::ctor(this as *mut ScannerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ScannerTest_AllThePushbacks_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ScannerTestAllThePushbacksTest {
+    pub base: ScannerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        for test_case in rt::each_in(ScannerTest_AllThePushbacks_Test_TestBody_test_cases.p()) {
-            let mut scanner = rt::room!(ScannerTest_ScannerTestHelper);
+impl ScannerTestAllThePushbacksTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        for test_case in rt::each_in(TEST_CASES.p()) {
+            let mut scanner = rt::room!(ScannerTestHelper);
             ScannerTest::make_scanner(&raw mut scanner, this as *mut ScannerTest, (*test_case).src);
             let _scanner = rt::guard(&raw mut scanner);
             let mut i: usize = 0;
-            while *(&raw const (*test_case).tokens as *const Token_Value).add(i) != Token::kEos {
-                let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(
-                    Token::Name(*(&raw const (*test_case).tokens as *const Token_Value).add(i)),
-                    Token::Name(Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))),
+            while !matches!(*(&raw const (*test_case).tokens as *const TokenValue).add(i), TokenValue::Eos) {
+                check_tok!(
+                    *(&raw const (*test_case).tokens as *const TokenValue).add(i),
+                    Scanner::next_2(ScannerTestHelper::arrow(&raw const scanner)),
+                    c"Token::Name(test_case.tokens[i]) == Token::Name(scanner->Next())"
                 );
-                rt::check!(_cmp, V8_Fatal, c"Token::Name(test_case.tokens[i]) == Token::Name(scanner->Next())");
                 i = i.wrapping_add(1);
             }
-            let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(
-                Token::Name(Token::kEos),
-                Token::Name(Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))),
+            check_tok!(
+                TokenValue::Eos,
+                Scanner::next_2(ScannerTestHelper::arrow(&raw const scanner)),
+                c"Token::Name(Token::kEos) == Token::Name(scanner->Next())"
             );
-            rt::check!(_cmp, V8_Fatal, c"Token::Name(Token::kEos) == Token::Name(scanner->Next())");
         }
     }
 }
 
-pub static ScannerTest_AllThePushbacks_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCANNER_TEST_ALL_THE_PUSHBACKS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_ScannerTest_AllThePushbacks_Test_test_info_() {
-    *ScannerTest_AllThePushbacks_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_scanner_test_all_the_pushbacks_test_test_info() {
+    *SCANNER_TEST_ALL_THE_PUSHBACKS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ab53);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrScannerTestAllThePushbacksTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"AllThePushbacks".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -651,181 +631,185 @@ pub unsafe fn start_ScannerTest_AllThePushbacks_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_ScannerTest(),
-            SuiteApiResolver::<ScannerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scanner_test(),
+            SuiteApiResolver::<ScannerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                 134,
             ),
-            SuiteApiResolver::<ScannerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ScannerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                 134,
             ),
-            unique_ptr_ab53::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerTest_AllThePushbacks_Test>>(TestFactoryImpl::<
-                    ScannerTest_AllThePushbacks_Test,
-                >::internal_new_d43bb(
-                ));
+            UniquePtrScannerTestAllThePushbacksTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ScannerTestAllThePushbacksTest>>(
+                    TestFactoryImplVtable::<ScannerTestAllThePushbacksTest>::new_scanner_test_all_the_pushbacks_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ScannerTest_AllThePushbacks_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ScannerTest::dtor(this as *mut ScannerTest); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScannerTest_AllThePushbacks_Test_TestBody_Struct {
+pub struct ScannerTestAllThePushbacksTestTestBodyStruct {
     pub src: *const i8,
     /// Large enough for any of the test cases.
-    pub tokens: [Token_Value; 5],
+    pub tokens: [TokenValue; 5],
 }
 
-pub static ScannerTest_AllThePushbacks_Test_TestBody_test_cases: rt::Const<
-    [ScannerTest_AllThePushbacks_Test_TestBody_Struct; 4],
-> = rt::Const::new([
-    ScannerTest_AllThePushbacks_Test_TestBody_Struct {
+pub static TEST_CASES: rt::Const<[ScannerTestAllThePushbacksTestTestBodyStruct; 4]> = rt::Const::new([
+    ScannerTestAllThePushbacksTestTestBodyStruct {
         src: c"<-x".as_ptr(),
-        tokens: [Token::kLessThan, Token::kSub, Token::kIdentifier, Token::kEos, Token::kTemplateSpan],
+        tokens: [
+            TokenValue::LessThan,
+            TokenValue::Sub,
+            TokenValue::Identifier,
+            TokenValue::Eos,
+            TokenValue::TemplateSpan,
+        ],
     },
-    ScannerTest_AllThePushbacks_Test_TestBody_Struct {
+    ScannerTestAllThePushbacksTestTestBodyStruct {
         src: c"<!x".as_ptr(),
-        tokens: [Token::kLessThan, Token::kNot, Token::kIdentifier, Token::kEos, Token::kTemplateSpan],
+        tokens: [
+            TokenValue::LessThan,
+            TokenValue::Not,
+            TokenValue::Identifier,
+            TokenValue::Eos,
+            TokenValue::TemplateSpan,
+        ],
     },
-    ScannerTest_AllThePushbacks_Test_TestBody_Struct {
+    ScannerTestAllThePushbacksTestTestBodyStruct {
         src: c"<!-x".as_ptr(),
-        tokens: [Token::kLessThan, Token::kNot, Token::kSub, Token::kIdentifier, Token::kEos],
+        tokens: [TokenValue::LessThan, TokenValue::Not, TokenValue::Sub, TokenValue::Identifier, TokenValue::Eos],
     },
-    ScannerTest_AllThePushbacks_Test_TestBody_Struct {
+    ScannerTestAllThePushbacksTestTestBodyStruct {
         src: c"<!-- xx -->\nx".as_ptr(),
-        tokens: [Token::kIdentifier, Token::kEos, Token::kTemplateSpan, Token::kTemplateSpan, Token::kTemplateSpan],
+        tokens: [
+            TokenValue::Identifier,
+            TokenValue::Eos,
+            TokenValue::TemplateSpan,
+            TokenValue::TemplateSpan,
+            TokenValue::TemplateSpan,
+        ],
     },
 ]);
 
+impl ScannerTestAllThePushbacksTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        ScannerTest::construct(this as *mut ScannerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCANNER_TEST_ALL_THE_PUSHBACKS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ScannerTest::destroy(this as *mut ScannerTest); }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test {
+pub struct ScannerTestAllThePushbacksTestVtable {
+    pub destroy: unsafe fn(*mut ScannerTestAllThePushbacksTest),
+    pub delete: unsafe fn(*mut ScannerTestAllThePushbacksTest),
+    pub set_up: unsafe fn(*mut ScannerTestAllThePushbacksTest),
+    pub tear_down: unsafe fn(*mut ScannerTestAllThePushbacksTest),
+    pub test_body: unsafe fn(*mut ScannerTestAllThePushbacksTest),
+    pub setup: unsafe fn(*mut ScannerTestAllThePushbacksTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SCANNER_TEST_ALL_THE_PUSHBACKS_TEST_VTABLE: rt::Const<(rt::VTable<ScannerTestAllThePushbacksTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ScannerTestAllThePushbacksTestVtable {
+            destroy: ScannerTestAllThePushbacksTest::destroy,
+            delete: |p0| unsafe {
+                ScannerTestAllThePushbacksTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: ScannerTestAllThePushbacksTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ScannerTestPeekAheadAheadAwaitUsingDeclarationTest {
     pub base: ScannerTest,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test_vtable {
-    pub destroy: unsafe fn(*mut ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test),
-    pub delete: unsafe fn(*mut ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test),
-    pub SetUp: unsafe fn(*mut ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test),
-    pub TearDown: unsafe fn(*mut ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test),
-    pub TestBody: unsafe fn(*mut ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test),
-    pub Setup:
-        unsafe fn(*mut ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test_VTABLE: rt::Const<(
-    rt::VTable<ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test_vtable {
-        destroy: ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test::dtor,
-        delete: |p0| unsafe {
-            ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ScannerTest::ctor(this as *mut ScannerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut tokens = vector_JsType::new();
-        let _tokens = rt::guard(&raw mut tokens);
+impl ScannerTestPeekAheadAheadAwaitUsingDeclarationTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::scoped!(VectorTokenValue, tokens = VectorTokenValue::new());
         {
-            let mut scanner = rt::room!(ScannerTest_ScannerTestHelper);
-            ScannerTest::make_scanner(
-                &raw mut scanner,
-                this as *mut ScannerTest,
-                ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test_TestBody_src.p() as *const i8,
-            );
+            let mut scanner = rt::room!(ScannerTestHelper);
+            ScannerTest::make_scanner(&raw mut scanner, this as *mut ScannerTest, TEST_BODY_SRC.p() as *const i8);
             let _scanner = rt::guard(&raw mut scanner);
             loop {
-                vector_JsType::__Cr_push_back_T_65ae3(
+                VectorTokenValue::push_back_move_move_4(
                     &raw mut tokens,
-                    Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner)),
+                    Scanner::next_2(ScannerTestHelper::arrow(&raw const scanner)),
                 );
-                if Scanner::current_token(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner)) == Token::kEos {
+                if matches!(Scanner::current_token(ScannerTestHelper::arrow(&raw const scanner)), TokenValue::Eos) {
                     break;
                 }
             }
         }
-        let mut scanner = rt::room!(ScannerTest_ScannerTestHelper);
-        ScannerTest::make_scanner(
-            &raw mut scanner,
-            this as *mut ScannerTest,
-            ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test_TestBody_src.p() as *const i8,
-        );
-        let _scanner_2 = rt::guard(&raw mut scanner);
-        let mut bookmark = Scanner_BookmarkScope::new(ScannerTest_ScannerTestHelper::get(&raw const scanner));
-        Scanner_BookmarkScope::Set(
+        let mut scanner = rt::room!(ScannerTestHelper);
+        ScannerTest::make_scanner(&raw mut scanner, this as *mut ScannerTest, TEST_BODY_SRC.p() as *const i8);
+        let _scanner = rt::guard(&raw mut scanner);
+        let mut bookmark = BookmarkScope::new(ScannerTestHelper::get(&raw const scanner));
+        BookmarkScope::set(
             &raw mut bookmark,
-            (*Scanner::peek_location(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))).beg_pos as usize,
+            (*Scanner::peek_location(ScannerTestHelper::arrow(&raw const scanner))).beg_pos as usize,
         );
-        Scanner_BookmarkScope::Apply(&raw mut bookmark);
-        let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(
-            Token::Name(*vector_JsType::op_index(&raw mut tokens, 0)),
-            Token::Name(Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))),
+        BookmarkScope::apply(&raw mut bookmark);
+        check_tok!(
+            *VectorTokenValue::index(&raw mut tokens, 0),
+            Scanner::next_2(ScannerTestHelper::arrow(&raw const scanner)),
+            c"Token::Name(tokens[0]) == Token::Name(scanner->Next())"
         );
-        rt::check!(_cmp, V8_Fatal, c"Token::Name(tokens[0]) == Token::Name(scanner->Next())");
-        let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(
-            Token::Name(*vector_JsType::op_index(&raw mut tokens, 1)),
-            Token::Name(Scanner::peek(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))),
+        check_tok!(
+            *VectorTokenValue::index(&raw mut tokens, 1),
+            Scanner::peek(ScannerTestHelper::arrow(&raw const scanner)),
+            c"Token::Name(tokens[1]) == Token::Name(scanner->peek())"
         );
-        rt::check!(_cmp, V8_Fatal, c"Token::Name(tokens[1]) == Token::Name(scanner->peek())");
-        let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(
-            Token::Name(*vector_JsType::op_index(&raw mut tokens, 2)),
-            Token::Name(Scanner::PeekAhead(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))),
+        check_tok!(
+            *VectorTokenValue::index(&raw mut tokens, 2),
+            Scanner::peek_ahead(ScannerTestHelper::arrow(&raw const scanner)),
+            c"Token::Name(tokens[2]) == Token::Name(scanner->PeekAhead())"
         );
-        rt::check!(_cmp, V8_Fatal, c"Token::Name(tokens[2]) == Token::Name(scanner->PeekAhead())");
-        let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(
-            Token::Name(*vector_JsType::op_index(&raw mut tokens, 3)),
-            Token::Name(Scanner::PeekAheadAhead(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))),
+        check_tok!(
+            *VectorTokenValue::index(&raw mut tokens, 3),
+            Scanner::peek_ahead_ahead(ScannerTestHelper::arrow(&raw const scanner)),
+            c"Token::Name(tokens[3]) == Token::Name(scanner->PeekAheadAhead())"
         );
-        rt::check!(_cmp, V8_Fatal, c"Token::Name(tokens[3]) == Token::Name(scanner->PeekAheadAhead())");
     }
 }
 
-pub static ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static SCANNER_TEST_PEEK_AHEAD_AHEAD_AWAIT_USING_DECLARATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test_test_info_() {
-    *ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_scanner_test_peek_ahead_ahead_await_using_declaration_test_test_info() {
+    *SCANNER_TEST_PEEK_AHEAD_AHEAD_AWAIT_USING_DECLARATION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_9b19_09b19);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrScannerTestPeekAheadAheadAwaitUsingDeclarationTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"PeekAheadAheadAwaitUsingDeclaration".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -836,153 +820,148 @@ pub unsafe fn start_ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test_test_in
                 );
                 t_2.live()
             },
-            GetTypeId_ScannerTest(),
-            SuiteApiResolver::<ScannerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scanner_test(),
+            SuiteApiResolver::<ScannerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                 156,
             ),
-            SuiteApiResolver::<ScannerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ScannerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                 156,
             ),
-            __Cr_unique_ptr_9b19_09b19::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test>>(
-                    TestFactoryImpl::<ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test>::internal_new_79c88(),
-                );
+            UniquePtrScannerTestPeekAheadAheadAwaitUsingDeclarationTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ScannerTestPeekAheadAheadAwaitUsingDeclarationTest>>(TestFactoryImplVtable::<ScannerTestPeekAheadAheadAwaitUsingDeclarationTest>::new_scanner_test_peek_ahead_ahead_await_using_declaration_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test {
+pub static TEST_BODY_SRC: rt::Const<[i8; 19]> = rt::Const::new(rt::chars(b"await using a = 2;"));
+
+impl ScannerTestPeekAheadAheadAwaitUsingDeclarationTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ScannerTest::dtor(this as *mut ScannerTest); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        ScannerTest::construct(this as *mut ScannerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCANNER_TEST_PEEK_AHEAD_AHEAD_AWAIT_USING_DECLARATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
 
-pub static ScannerTest_PeekAheadAheadAwaitUsingDeclaration_Test_TestBody_src: rt::Const<[i8; 19]> =
-    rt::Const::new(rt::chars(b"await using a = 2;"));
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ScannerTest::destroy(this as *mut ScannerTest); }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScannerTest_PeekAheadAheadAwaitExpression_Test {
-    pub base: ScannerTest,
+pub struct ScannerTestPeekAheadAheadAwaitUsingDeclarationTestVtable {
+    pub destroy: unsafe fn(*mut ScannerTestPeekAheadAheadAwaitUsingDeclarationTest),
+    pub delete: unsafe fn(*mut ScannerTestPeekAheadAheadAwaitUsingDeclarationTest),
+    pub set_up: unsafe fn(*mut ScannerTestPeekAheadAheadAwaitUsingDeclarationTest),
+    pub tear_down: unsafe fn(*mut ScannerTestPeekAheadAheadAwaitUsingDeclarationTest),
+    pub test_body: unsafe fn(*mut ScannerTestPeekAheadAheadAwaitUsingDeclarationTest),
+    pub setup: unsafe fn(*mut ScannerTestPeekAheadAheadAwaitUsingDeclarationTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ScannerTest_PeekAheadAheadAwaitExpression_Test_vtable {
-    pub destroy: unsafe fn(*mut ScannerTest_PeekAheadAheadAwaitExpression_Test),
-    pub delete: unsafe fn(*mut ScannerTest_PeekAheadAheadAwaitExpression_Test),
-    pub SetUp: unsafe fn(*mut ScannerTest_PeekAheadAheadAwaitExpression_Test),
-    pub TearDown: unsafe fn(*mut ScannerTest_PeekAheadAheadAwaitExpression_Test),
-    pub TestBody: unsafe fn(*mut ScannerTest_PeekAheadAheadAwaitExpression_Test),
-    pub Setup:
-        unsafe fn(*mut ScannerTest_PeekAheadAheadAwaitExpression_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ScannerTest_PeekAheadAheadAwaitExpression_Test_VTABLE: rt::Const<(
-    rt::VTable<ScannerTest_PeekAheadAheadAwaitExpression_Test_vtable>,
+pub static SCANNER_TEST_PEEK_AHEAD_AHEAD_AWAIT_USING_DECLARATION_TEST_VTABLE: rt::Const<(
+    rt::VTable<ScannerTestPeekAheadAheadAwaitUsingDeclarationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ScannerTest_PeekAheadAheadAwaitExpression_Test_vtable {
-        destroy: ScannerTest_PeekAheadAheadAwaitExpression_Test::dtor,
+    slots: ScannerTestPeekAheadAheadAwaitUsingDeclarationTestVtable {
+        destroy: ScannerTestPeekAheadAheadAwaitUsingDeclarationTest::destroy,
         delete: |p0| unsafe {
-            ScannerTest_PeekAheadAheadAwaitExpression_Test::dtor(p0);
+            ScannerTestPeekAheadAheadAwaitUsingDeclarationTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ScannerTest_PeekAheadAheadAwaitExpression_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ScannerTestPeekAheadAheadAwaitUsingDeclarationTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl ScannerTest_PeekAheadAheadAwaitExpression_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ScannerTest::ctor(this as *mut ScannerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ScannerTest_PeekAheadAheadAwaitExpression_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ScannerTestPeekAheadAheadAwaitExpressionTest {
+    pub base: ScannerTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut tokens = vector_JsType::new();
-        let _tokens = rt::guard(&raw mut tokens);
+impl ScannerTestPeekAheadAheadAwaitExpressionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::scoped!(VectorTokenValue, tokens = VectorTokenValue::new());
         {
-            let mut scanner = rt::room!(ScannerTest_ScannerTestHelper);
+            let mut scanner = rt::room!(ScannerTestHelper);
             ScannerTest::make_scanner(
                 &raw mut scanner,
                 this as *mut ScannerTest,
-                ScannerTest_PeekAheadAheadAwaitExpression_Test_TestBody_src.p() as *const i8,
+                SCANNER_TEST_PEEK_AHEAD_AHEAD_AWAIT_EXPRESSION_TEST_TEST_BODY_SRC.p() as *const i8,
             );
             let _scanner = rt::guard(&raw mut scanner);
             loop {
-                vector_JsType::__Cr_push_back_T_65ae3(
+                VectorTokenValue::push_back_move_move_4(
                     &raw mut tokens,
-                    Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner)),
+                    Scanner::next_2(ScannerTestHelper::arrow(&raw const scanner)),
                 );
-                if Scanner::current_token(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner)) == Token::kEos {
+                if matches!(Scanner::current_token(ScannerTestHelper::arrow(&raw const scanner)), TokenValue::Eos) {
                     break;
                 }
             }
         }
-        let mut scanner = rt::room!(ScannerTest_ScannerTestHelper);
+        let mut scanner = rt::room!(ScannerTestHelper);
         ScannerTest::make_scanner(
             &raw mut scanner,
             this as *mut ScannerTest,
-            ScannerTest_PeekAheadAheadAwaitExpression_Test_TestBody_src.p() as *const i8,
+            SCANNER_TEST_PEEK_AHEAD_AHEAD_AWAIT_EXPRESSION_TEST_TEST_BODY_SRC.p() as *const i8,
         );
-        let _scanner_2 = rt::guard(&raw mut scanner);
-        let mut bookmark = Scanner_BookmarkScope::new(ScannerTest_ScannerTestHelper::get(&raw const scanner));
-        Scanner_BookmarkScope::Set(
+        let _scanner = rt::guard(&raw mut scanner);
+        let mut bookmark = BookmarkScope::new(ScannerTestHelper::get(&raw const scanner));
+        BookmarkScope::set(
             &raw mut bookmark,
-            (*Scanner::peek_location(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))).beg_pos as usize,
+            (*Scanner::peek_location(ScannerTestHelper::arrow(&raw const scanner))).beg_pos as usize,
         );
-        Scanner_BookmarkScope::Apply(&raw mut bookmark);
-        let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(
-            Token::Name(*vector_JsType::op_index(&raw mut tokens, 0)),
-            Token::Name(Scanner::Next(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))),
+        BookmarkScope::apply(&raw mut bookmark);
+        check_tok!(
+            *VectorTokenValue::index(&raw mut tokens, 0),
+            Scanner::next_2(ScannerTestHelper::arrow(&raw const scanner)),
+            c"Token::Name(tokens[0]) == Token::Name(scanner->Next())"
         );
-        rt::check!(_cmp, V8_Fatal, c"Token::Name(tokens[0]) == Token::Name(scanner->Next())");
-        let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(
-            Token::Name(*vector_JsType::op_index(&raw mut tokens, 1)),
-            Token::Name(Scanner::peek(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))),
+        check_tok!(
+            *VectorTokenValue::index(&raw mut tokens, 1),
+            Scanner::peek(ScannerTestHelper::arrow(&raw const scanner)),
+            c"Token::Name(tokens[1]) == Token::Name(scanner->peek())"
         );
-        rt::check!(_cmp, V8_Fatal, c"Token::Name(tokens[1]) == Token::Name(scanner->peek())");
-        let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(
-            Token::Name(*vector_JsType::op_index(&raw mut tokens, 2)),
-            Token::Name(Scanner::PeekAhead(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))),
+        check_tok!(
+            *VectorTokenValue::index(&raw mut tokens, 2),
+            Scanner::peek_ahead(ScannerTestHelper::arrow(&raw const scanner)),
+            c"Token::Name(tokens[2]) == Token::Name(scanner->PeekAhead())"
         );
-        rt::check!(_cmp, V8_Fatal, c"Token::Name(tokens[2]) == Token::Name(scanner->PeekAhead())");
-        let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(
-            Token::Name(*vector_JsType::op_index(&raw mut tokens, 3)),
-            Token::Name(Scanner::PeekAheadAhead(ScannerTest_ScannerTestHelper::op_arrow(&raw const scanner))),
+        check_tok!(
+            *VectorTokenValue::index(&raw mut tokens, 3),
+            Scanner::peek_ahead_ahead(ScannerTestHelper::arrow(&raw const scanner)),
+            c"Token::Name(tokens[3]) == Token::Name(scanner->PeekAheadAhead())"
         );
-        rt::check!(_cmp, V8_Fatal, c"Token::Name(tokens[3]) == Token::Name(scanner->PeekAheadAhead())");
     }
 }
 
-pub static ScannerTest_PeekAheadAheadAwaitExpression_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCANNER_TEST_PEEK_AHEAD_AHEAD_AWAIT_EXPRESSION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_ScannerTest_PeekAheadAheadAwaitExpression_Test_test_info_() {
-    *ScannerTest_PeekAheadAheadAwaitExpression_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_scanner_test_peek_ahead_ahead_await_expression_test_test_info() {
+    *SCANNER_TEST_PEEK_AHEAD_AHEAD_AWAIT_EXPRESSION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_75e3);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrScannerTestPeekAheadAheadAwaitExpressionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ScannerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"PeekAheadAheadAwaitExpression".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -993,29 +972,63 @@ pub unsafe fn start_ScannerTest_PeekAheadAheadAwaitExpression_Test_test_info_() 
                 );
                 t_2.live()
             },
-            GetTypeId_ScannerTest(),
-            SuiteApiResolver::<ScannerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_scanner_test(),
+            SuiteApiResolver::<ScannerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                 178,
             ),
-            SuiteApiResolver::<ScannerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ScannerTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/parser/scanner-unittest.cc".as_ptr(),
                 178,
             ),
-            unique_ptr_75e3::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerTest_PeekAheadAheadAwaitExpression_Test>>(
-                    TestFactoryImpl::<ScannerTest_PeekAheadAheadAwaitExpression_Test>::internal_new_de65c(),
-                );
+            UniquePtrScannerTestPeekAheadAheadAwaitExpressionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ScannerTestPeekAheadAheadAwaitExpressionTest>>(TestFactoryImplVtable::<ScannerTestPeekAheadAheadAwaitExpressionTest>::new_scanner_test_peek_ahead_ahead_await_expression_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ScannerTest_PeekAheadAheadAwaitExpression_Test {
+pub static SCANNER_TEST_PEEK_AHEAD_AHEAD_AWAIT_EXPRESSION_TEST_TEST_BODY_SRC: rt::Const<[i8; 17]> =
+    rt::Const::new(rt::chars(b"await using + 5;"));
+
+impl ScannerTestPeekAheadAheadAwaitExpressionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ScannerTest::dtor(this as *mut ScannerTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        ScannerTest::construct(this as *mut ScannerTest);
+        *(this as *mut *const rt::Table) =
+            &raw const SCANNER_TEST_PEEK_AHEAD_AHEAD_AWAIT_EXPRESSION_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ScannerTest::destroy(this as *mut ScannerTest); }
 }
 
-pub static ScannerTest_PeekAheadAheadAwaitExpression_Test_TestBody_src: rt::Const<[i8; 17]> =
-    rt::Const::new(rt::chars(b"await using + 5;"));
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ScannerTestPeekAheadAheadAwaitExpressionTestVtable {
+    pub destroy: unsafe fn(*mut ScannerTestPeekAheadAheadAwaitExpressionTest),
+    pub delete: unsafe fn(*mut ScannerTestPeekAheadAheadAwaitExpressionTest),
+    pub set_up: unsafe fn(*mut ScannerTestPeekAheadAheadAwaitExpressionTest),
+    pub tear_down: unsafe fn(*mut ScannerTestPeekAheadAheadAwaitExpressionTest),
+    pub test_body: unsafe fn(*mut ScannerTestPeekAheadAheadAwaitExpressionTest),
+    pub setup: unsafe fn(*mut ScannerTestPeekAheadAheadAwaitExpressionTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static SCANNER_TEST_PEEK_AHEAD_AHEAD_AWAIT_EXPRESSION_TEST_VTABLE: rt::Const<(
+    rt::VTable<ScannerTestPeekAheadAheadAwaitExpressionTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ScannerTestPeekAheadAheadAwaitExpressionTestVtable {
+        destroy: ScannerTestPeekAheadAheadAwaitExpressionTest::destroy,
+        delete: |p0| unsafe {
+            ScannerTestPeekAheadAheadAwaitExpressionTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ScannerTestPeekAheadAheadAwaitExpressionTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

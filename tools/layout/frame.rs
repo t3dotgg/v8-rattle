@@ -199,7 +199,7 @@ fn step(own: &[u8], it: &Instruction, state: &mut State) -> Result<(), Refusal> 
         return Ok(());
     }
     let is_known = it.kind != Kind::Other;
-    if if is_known { writes(it) && it.to == RSP } else { names(own, RSP) } {
+    if it.kind != Kind::Vector && names(own, RSP) {
         return Err(Refusal::Unknown);
     }
     if matches!(it.kind, Kind::Push | Kind::Pop) && it.memory.is_some_and(|it| it.base == RSP) {

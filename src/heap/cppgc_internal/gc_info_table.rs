@@ -7,13 +7,6 @@
 use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection};
 use crate::include::v8_platform::PageAllocator;
 
-impl GlobalGCInfoTable {
-    /// Sets up the table with the provided `page_allocator`. Will use an internal
-    /// allocator in case no PageAllocator is provided. May be called multiple
-    /// times with the same `page_allocator` argument.
-    pub unsafe fn Initialize(page_allocator: *mut PageAllocator) {}
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalGCInfoTable {
@@ -22,5 +15,10 @@ pub struct GlobalGCInfoTable {
 
 impl GlobalGCInfoTable {
     #[inline]
-    pub unsafe fn GCInfoFromIndex(index: u16) -> *const GCInfo { GCInfoTableSection::GCInfoFromIndex(index) }
+    pub unsafe fn gc_info_from_index(index: u16) -> *const GCInfo { GCInfoTableSection::gc_info_from_index(index) }
+
+    /// Sets up the table with the provided `page_allocator`. Will use an internal
+    /// allocator in case no PageAllocator is provided. May be called multiple
+    /// times with the same `page_allocator` argument.
+    pub unsafe fn initialize(page_allocator: *mut PageAllocator) {}
 }

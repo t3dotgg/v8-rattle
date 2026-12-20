@@ -5,7 +5,7 @@
 // From src/codegen/script-details.h
 
 use crate::include::v8_message::ScriptOriginOptions;
-use crate::src::common::globals::{REPLMode, repl_mode};
+use crate::src::common::globals::REPLMode;
 use crate::src::handles::handles::Handle;
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::objects::fixed_array::FixedArray;
@@ -34,21 +34,21 @@ impl ScriptDetails {
             source_map_url: MaybeHandle::<Object>::new(),
             host_defined_options: MaybeHandle::<Object>::new(),
             wrapped_arguments: MaybeHandle::<FixedArray>::new(),
-            repl_mode: repl_mode::kNo,
-            origin_options: ScriptOriginOptions::new_bool(false, false, false, false),
+            repl_mode: REPLMode::No,
+            origin_options: ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
         }
     }
 
     #[inline]
-    pub unsafe fn new_Handle_Object(script_name: Handle<Object>, origin_options: ScriptOriginOptions) -> Self {
+    pub unsafe fn with_script_name(script_name: Handle<Object>, origin_options: ScriptOriginOptions) -> Self {
         Self {
             line_offset: 0,
             column_offset: 0,
-            name_obj: MaybeHandle::<Object>::new_T_39::<Object>(script_name),
+            name_obj: MaybeHandle::<Object>::from_handle::<Object>(script_name),
             source_map_url: MaybeHandle::<Object>::new(),
             host_defined_options: MaybeHandle::<Object>::new(),
             wrapped_arguments: MaybeHandle::<FixedArray>::new(),
-            repl_mode: repl_mode::kNo,
+            repl_mode: REPLMode::No,
             origin_options,
         }
     }

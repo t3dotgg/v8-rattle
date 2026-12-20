@@ -1,22 +1,21 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/TimeZone.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/TimeZone.hpp
 
 use crate::imports::{
-    temporal_rs_TimeZone_identifier_with_provider, temporal_rs_TimeZone_try_from_identifier_str_with_provider,
-    temporal_rs_TimeZone_try_from_offset_str, temporal_rs_TimeZone_try_from_str_with_provider,
-    temporal_rs_TimeZone_utc_with_provider, temporal_rs_TimeZone_zero,
+    temporal_rs_time_zone_identifier_with_provider, temporal_rs_time_zone_try_from_identifier_str_with_provider,
+    temporal_rs_time_zone_try_from_offset_str, temporal_rs_time_zone_try_from_str_with_provider,
+    temporal_rs_time_zone_utc_with_provider, temporal_rs_time_zone_zero,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Provider::Provider;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::{capi_TemporalError,
-temporal_rs_TemporalError};
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::{CapiTemporalError,
+TemporalError};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatStringView,
-Err_, Ok_, WriteFromString, result_TimeZone_TemporalError, result_string_TemporalError};
+Err, Ok, ResultString, ResultTimeZone, write_from_string};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct capi_TimeZone {
+pub struct CapiTimeZone {
     pub offset_minutes: i16,
     pub resolved_id: usize,
     pub normalized_id: usize,
@@ -25,8 +24,8 @@ pub struct capi_TimeZone {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TimeZone_option {
-    pub ok: capi_TimeZone,
+pub struct TimeZoneOption {
+    pub ok: CapiTimeZone,
     pub is_ok: bool,
 }
 
@@ -36,7 +35,7 @@ pub struct TimeZone_option {
 /// It is not recommended to directly manipulate the fields of this type.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct temporal_rs_TimeZone {
+pub struct TimeZone {
     pub offset_minutes: i16,
     pub resolved_id: usize,
     pub normalized_id: usize,
@@ -45,161 +44,127 @@ pub struct temporal_rs_TimeZone {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct temporal_rs_TimeZone_try_from_identifier_str_with_provider_result {
-    pub err: capi_TemporalError,
+pub struct TemporalRsTimeZoneTryFromIdentifierStrWithProviderResult {
+    pub err: CapiTemporalError,
     pub is_ok: bool,
 }
 
-impl temporal_rs_TimeZone_try_from_identifier_str_with_provider_result {
+impl TemporalRsTimeZoneTryFromIdentifierStrWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut capi_TimeZone { &raw const self.err as *mut capi_TimeZone }
+    pub unsafe fn ok(&self) -> *mut CapiTimeZone { &raw const self.err as *mut CapiTimeZone }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct temporal_rs_TimeZone_try_from_offset_str_result {
-    pub err: capi_TemporalError,
+pub struct TemporalRsTimeZoneTryFromOffsetStrResult {
+    pub err: CapiTemporalError,
     pub is_ok: bool,
 }
 
-impl temporal_rs_TimeZone_try_from_offset_str_result {
+impl TemporalRsTimeZoneTryFromOffsetStrResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut capi_TimeZone { &raw const self.err as *mut capi_TimeZone }
+    pub unsafe fn ok(&self) -> *mut CapiTimeZone { &raw const self.err as *mut CapiTimeZone }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct temporal_rs_TimeZone_try_from_str_with_provider_result {
-    pub err: capi_TemporalError,
+pub struct TemporalRsTimeZoneTryFromStrWithProviderResult {
+    pub err: CapiTemporalError,
     pub is_ok: bool,
 }
 
-impl temporal_rs_TimeZone_try_from_str_with_provider_result {
+impl TemporalRsTimeZoneTryFromStrWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut capi_TimeZone { &raw const self.err as *mut capi_TimeZone }
+    pub unsafe fn ok(&self) -> *mut CapiTimeZone { &raw const self.err as *mut CapiTimeZone }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct temporal_rs_TimeZone_identifier_with_provider_result {
-    pub err: capi_TemporalError,
+pub struct TemporalRsTimeZoneIdentifierWithProviderResult {
+    pub err: CapiTemporalError,
     pub is_ok: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct temporal_rs_TimeZone_utc_with_provider_result {
-    pub err: capi_TemporalError,
+pub struct TemporalRsTimeZoneUtcWithProviderResult {
+    pub err: CapiTemporalError,
     pub is_ok: bool,
 }
 
-impl temporal_rs_TimeZone_utc_with_provider_result {
+impl TemporalRsTimeZoneUtcWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut capi_TimeZone { &raw const self.err as *mut capi_TimeZone }
+    pub unsafe fn ok(&self) -> *mut CapiTimeZone { &raw const self.err as *mut CapiTimeZone }
 }
 
-impl temporal_rs_TimeZone {
+impl TimeZone {
     #[inline]
     pub unsafe fn try_from_identifier_str_with_provider(
-        ident: basic_string_view<i8, char_traits_i8>,
+        ident: basic_string_view<i8, CharTraitsI8>,
         p: *const Provider,
-    ) -> result_TimeZone_TemporalError {
-        let mut result = temporal_rs_TimeZone_try_from_identifier_str_with_provider(
+    ) -> ResultTimeZone {
+        let mut result = temporal_rs_time_zone_try_from_identifier_str_with_provider(
             DiplomatStringView { data: ident.data(), len: ident.size() },
-            Provider::AsFFI(p),
+            Provider::as_ffi(p),
         );
         if result.is_ok {
-            result_TimeZone_TemporalError::new_Ok__TimeZone_ref(&mut Ok_::<Self>::new_TimeZone_ref(&mut Self::FromFFI(
-                *result.ok(),
-            )))
+            ResultTimeZone::from_time_zone(&mut Ok::<Self>::from_time_zone(&mut Self::from_ffi(*result.ok())))
         } else {
-            result_TimeZone_TemporalError::diplomat_new_Err__TemporalError_ref_48ed9(&mut Err_::<
-                temporal_rs_TemporalError,
-            >::new(
-                &mut temporal_rs_TemporalError::FromFFI(result.err),
-            ))
+            ResultTimeZone::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(result.err)))
         }
     }
 
     #[inline]
-    pub unsafe fn try_from_offset_str(ident: basic_string_view<i8, char_traits_i8>) -> result_TimeZone_TemporalError {
+    pub unsafe fn try_from_offset_str(ident: basic_string_view<i8, CharTraitsI8>) -> ResultTimeZone {
         let mut result =
-            temporal_rs_TimeZone_try_from_offset_str(DiplomatStringView { data: ident.data(), len: ident.size() });
+            temporal_rs_time_zone_try_from_offset_str(DiplomatStringView { data: ident.data(), len: ident.size() });
         if result.is_ok {
-            result_TimeZone_TemporalError::new_Ok__TimeZone_ref(&mut Ok_::<Self>::new_TimeZone_ref(&mut Self::FromFFI(
-                *result.ok(),
-            )))
+            ResultTimeZone::from_time_zone(&mut Ok::<Self>::from_time_zone(&mut Self::from_ffi(*result.ok())))
         } else {
-            result_TimeZone_TemporalError::diplomat_new_Err__TemporalError_ref_48ed9(&mut Err_::<
-                temporal_rs_TemporalError,
-            >::new(
-                &mut temporal_rs_TemporalError::FromFFI(result.err),
-            ))
+            ResultTimeZone::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(result.err)))
         }
     }
 
     #[inline]
     pub unsafe fn try_from_str_with_provider(
-        ident: basic_string_view<i8, char_traits_i8>,
+        ident: basic_string_view<i8, CharTraitsI8>,
         p: *const Provider,
-    ) -> result_TimeZone_TemporalError {
-        let mut result = temporal_rs_TimeZone_try_from_str_with_provider(
+    ) -> ResultTimeZone {
+        let mut result = temporal_rs_time_zone_try_from_str_with_provider(
             DiplomatStringView { data: ident.data(), len: ident.size() },
-            Provider::AsFFI(p),
+            Provider::as_ffi(p),
         );
         if result.is_ok {
-            result_TimeZone_TemporalError::new_Ok__TimeZone_ref(&mut Ok_::<Self>::new_TimeZone_ref(&mut Self::FromFFI(
-                *result.ok(),
-            )))
+            ResultTimeZone::from_time_zone(&mut Ok::<Self>::from_time_zone(&mut Self::from_ffi(*result.ok())))
         } else {
-            result_TimeZone_TemporalError::diplomat_new_Err__TemporalError_ref_48ed9(&mut Err_::<
-                temporal_rs_TemporalError,
-            >::new(
-                &mut temporal_rs_TemporalError::FromFFI(result.err),
-            ))
+            ResultTimeZone::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(result.err)))
         }
     }
 
     #[inline]
-    pub unsafe fn identifier_with_provider(
-        ret: *mut result_string_TemporalError,
-        this: *const Self,
-        p: *const Provider,
-    ) {
-        rt::local!(output, basic_string<i8>);
-        <basic_string<i8>>::ctor(output);
-        let _output = rt::guard(output);
-        let mut write = WriteFromString(output);
+    pub unsafe fn identifier_with_provider(ret: *mut ResultString, this: *const Self, p: *const Provider) {
+        rt::object!(basic_string<i8>, output = <basic_string<i8>>::construct());
+        let mut write = write_from_string(output);
         let result =
-            temporal_rs_TimeZone_identifier_with_provider(Self::AsFFI(this), Provider::AsFFI(p), &raw mut write);
+            temporal_rs_time_zone_identifier_with_provider(Self::as_ffi(this), Provider::as_ffi(p), &raw mut write);
         {
-            rt::temp!(t_1, Ok_<basic_string<i8>>);
+            rt::temp!(t, Ok<basic_string<i8>>);
             if result.is_ok {
-                Ok_::<basic_string<i8>>::ctor(t_1.p(), output);
-                result_string_TemporalError::ctor(ret, t_1.live());
+                Ok::<basic_string<i8>>::construct(t.p(), output);
+                ResultString::construct(ret, t.live());
             } else {
-                *ret = result_string_TemporalError::diplomat_new_Err__TemporalError_ref_b56be(&mut Err_::<
-                    temporal_rs_TemporalError,
-                >::new(
-                    &mut temporal_rs_TemporalError::FromFFI(result.err),
-                ));
+                *ret = ResultString::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(result.err)));
             }
         }
     }
 
     #[inline]
-    pub unsafe fn utc_with_provider(p: *const Provider) -> result_TimeZone_TemporalError {
-        let mut result = temporal_rs_TimeZone_utc_with_provider(Provider::AsFFI(p));
+    pub unsafe fn utc_with_provider(p: *const Provider) -> ResultTimeZone {
+        let mut result = temporal_rs_time_zone_utc_with_provider(Provider::as_ffi(p));
         if result.is_ok {
-            result_TimeZone_TemporalError::new_Ok__TimeZone_ref(&mut Ok_::<Self>::new_TimeZone_ref(&mut Self::FromFFI(
-                *result.ok(),
-            )))
+            ResultTimeZone::from_time_zone(&mut Ok::<Self>::from_time_zone(&mut Self::from_ffi(*result.ok())))
         } else {
-            result_TimeZone_TemporalError::diplomat_new_Err__TemporalError_ref_48ed9(&mut Err_::<
-                temporal_rs_TemporalError,
-            >::new(
-                &mut temporal_rs_TemporalError::FromFFI(result.err),
-            ))
+            ResultTimeZone::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(result.err)))
         }
     }
 
@@ -210,17 +175,17 @@ impl temporal_rs_TimeZone {
     /// and can be used as a fallback.
     #[inline]
     pub unsafe fn zero() -> Self {
-        let result = temporal_rs_TimeZone_zero();
-        Self::FromFFI(result)
+        let result = temporal_rs_time_zone_zero();
+        Self::from_ffi(result)
     }
 
     #[inline]
-    pub unsafe fn AsFFI(this: *const Self) -> capi_TimeZone {
+    pub unsafe fn as_ffi(this: *const Self) -> CapiTimeZone {
         // .offset_minutes =
         // .resolved_id =
         // .normalized_id =
         // .is_iana_id =
-        capi_TimeZone {
+        CapiTimeZone {
             offset_minutes: (*this).offset_minutes,
             resolved_id: (*this).resolved_id,
             normalized_id: (*this).normalized_id,
@@ -229,7 +194,7 @@ impl temporal_rs_TimeZone {
     }
 
     #[inline]
-    pub unsafe fn FromFFI(c_struct: capi_TimeZone) -> Self {
+    pub unsafe fn from_ffi(c_struct: CapiTimeZone) -> Self {
         // .offset_minutes =
         // .resolved_id =
         // .normalized_id =

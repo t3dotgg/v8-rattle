@@ -13,6 +13,26 @@
 //
 // From third_party/siphash/halfsiphash.cc
 
+macro_rules! sipround {
+    ($v0:expr, $v1:expr, $v2:expr, $v3:expr) => {
+        $v0 = $v0.wrapping_add($v1);
+        $v1 = ($v1 << 5) | $v1.wrapping_shr((32i32 - 5) as u32);
+        $v1 ^= $v0;
+        $v0 = ($v0 << 16) | $v0.wrapping_shr((32i32 - 16) as u32);
+        $v2 = $v2.wrapping_add($v3);
+        $v3 = ($v3 << 8) | $v3.wrapping_shr((32i32 - 8) as u32);
+        $v3 ^= $v2;
+        $v0 = $v0.wrapping_add($v3);
+        $v3 = ($v3 << 7) | $v3.wrapping_shr((32i32 - 7) as u32);
+        $v3 ^= $v0;
+        $v2 = $v2.wrapping_add($v1);
+        $v1 = ($v1 << 13) | $v1.wrapping_shr((32i32 - 13) as u32);
+        $v1 ^= $v2;
+        $v2 = ($v2 << 16) | $v2.wrapping_shr((32i32 - 16) as u32);
+    };
+}
+pub(crate) use sipround;
+
 /// Simplified half-siphash-2-4 implementation for 4 byte input.
 pub unsafe fn halfsiphash(value: u32, seed: usize) -> u32 {
     let mut v0: u32 = 0;
@@ -28,124 +48,20 @@ pub unsafe fn halfsiphash(value: u32, seed: usize) -> u32 {
     v0 ^= k[0];
     v3 ^= value;
     // 2 c-rounds
-    v0 = v0.wrapping_add(v1);
-    v1 = (v1 << 5) | v1.wrapping_shr((32i32 - 5) as u32);
-    v1 ^= v0;
-    v0 = (v0 << 16) | v0.wrapping_shr((32i32 - 16) as u32);
-    v2 = v2.wrapping_add(v3);
-    v3 = (v3 << 8) | v3.wrapping_shr((32i32 - 8) as u32);
-    v3 ^= v2;
-    v0 = v0.wrapping_add(v3);
-    v3 = (v3 << 7) | v3.wrapping_shr((32i32 - 7) as u32);
-    v3 ^= v0;
-    v2 = v2.wrapping_add(v1);
-    v1 = (v1 << 13) | v1.wrapping_shr((32i32 - 13) as u32);
-    v1 ^= v2;
-    v2 = (v2 << 16) | v2.wrapping_shr((32i32 - 16) as u32);
-    v0 = v0.wrapping_add(v1);
-    v1 = (v1 << 5) | v1.wrapping_shr((32i32 - 5) as u32);
-    v1 ^= v0;
-    v0 = (v0 << 16) | v0.wrapping_shr((32i32 - 16) as u32);
-    v2 = v2.wrapping_add(v3);
-    v3 = (v3 << 8) | v3.wrapping_shr((32i32 - 8) as u32);
-    v3 ^= v2;
-    v0 = v0.wrapping_add(v3);
-    v3 = (v3 << 7) | v3.wrapping_shr((32i32 - 7) as u32);
-    v3 ^= v0;
-    v2 = v2.wrapping_add(v1);
-    v1 = (v1 << 13) | v1.wrapping_shr((32i32 - 13) as u32);
-    v1 ^= v2;
-    v2 = (v2 << 16) | v2.wrapping_shr((32i32 - 16) as u32);
+    sipround!(v0, v1, v2, v3);
+    sipround!(v0, v1, v2, v3);
     v0 ^= value;
     v3 ^= b;
     // 2 c-rounds
-    v0 = v0.wrapping_add(v1);
-    v1 = (v1 << 5) | v1.wrapping_shr((32i32 - 5) as u32);
-    v1 ^= v0;
-    v0 = (v0 << 16) | v0.wrapping_shr((32i32 - 16) as u32);
-    v2 = v2.wrapping_add(v3);
-    v3 = (v3 << 8) | v3.wrapping_shr((32i32 - 8) as u32);
-    v3 ^= v2;
-    v0 = v0.wrapping_add(v3);
-    v3 = (v3 << 7) | v3.wrapping_shr((32i32 - 7) as u32);
-    v3 ^= v0;
-    v2 = v2.wrapping_add(v1);
-    v1 = (v1 << 13) | v1.wrapping_shr((32i32 - 13) as u32);
-    v1 ^= v2;
-    v2 = (v2 << 16) | v2.wrapping_shr((32i32 - 16) as u32);
-    v0 = v0.wrapping_add(v1);
-    v1 = (v1 << 5) | v1.wrapping_shr((32i32 - 5) as u32);
-    v1 ^= v0;
-    v0 = (v0 << 16) | v0.wrapping_shr((32i32 - 16) as u32);
-    v2 = v2.wrapping_add(v3);
-    v3 = (v3 << 8) | v3.wrapping_shr((32i32 - 8) as u32);
-    v3 ^= v2;
-    v0 = v0.wrapping_add(v3);
-    v3 = (v3 << 7) | v3.wrapping_shr((32i32 - 7) as u32);
-    v3 ^= v0;
-    v2 = v2.wrapping_add(v1);
-    v1 = (v1 << 13) | v1.wrapping_shr((32i32 - 13) as u32);
-    v1 ^= v2;
-    v2 = (v2 << 16) | v2.wrapping_shr((32i32 - 16) as u32);
+    sipround!(v0, v1, v2, v3);
+    sipround!(v0, v1, v2, v3);
     v0 ^= b;
     v2 ^= 0xff;
     // 4 d-rounds
-    v0 = v0.wrapping_add(v1);
-    v1 = (v1 << 5) | v1.wrapping_shr((32i32 - 5) as u32);
-    v1 ^= v0;
-    v0 = (v0 << 16) | v0.wrapping_shr((32i32 - 16) as u32);
-    v2 = v2.wrapping_add(v3);
-    v3 = (v3 << 8) | v3.wrapping_shr((32i32 - 8) as u32);
-    v3 ^= v2;
-    v0 = v0.wrapping_add(v3);
-    v3 = (v3 << 7) | v3.wrapping_shr((32i32 - 7) as u32);
-    v3 ^= v0;
-    v2 = v2.wrapping_add(v1);
-    v1 = (v1 << 13) | v1.wrapping_shr((32i32 - 13) as u32);
-    v1 ^= v2;
-    v2 = (v2 << 16) | v2.wrapping_shr((32i32 - 16) as u32);
-    v0 = v0.wrapping_add(v1);
-    v1 = (v1 << 5) | v1.wrapping_shr((32i32 - 5) as u32);
-    v1 ^= v0;
-    v0 = (v0 << 16) | v0.wrapping_shr((32i32 - 16) as u32);
-    v2 = v2.wrapping_add(v3);
-    v3 = (v3 << 8) | v3.wrapping_shr((32i32 - 8) as u32);
-    v3 ^= v2;
-    v0 = v0.wrapping_add(v3);
-    v3 = (v3 << 7) | v3.wrapping_shr((32i32 - 7) as u32);
-    v3 ^= v0;
-    v2 = v2.wrapping_add(v1);
-    v1 = (v1 << 13) | v1.wrapping_shr((32i32 - 13) as u32);
-    v1 ^= v2;
-    v2 = (v2 << 16) | v2.wrapping_shr((32i32 - 16) as u32);
-    v0 = v0.wrapping_add(v1);
-    v1 = (v1 << 5) | v1.wrapping_shr((32i32 - 5) as u32);
-    v1 ^= v0;
-    v0 = (v0 << 16) | v0.wrapping_shr((32i32 - 16) as u32);
-    v2 = v2.wrapping_add(v3);
-    v3 = (v3 << 8) | v3.wrapping_shr((32i32 - 8) as u32);
-    v3 ^= v2;
-    v0 = v0.wrapping_add(v3);
-    v3 = (v3 << 7) | v3.wrapping_shr((32i32 - 7) as u32);
-    v3 ^= v0;
-    v2 = v2.wrapping_add(v1);
-    v1 = (v1 << 13) | v1.wrapping_shr((32i32 - 13) as u32);
-    v1 ^= v2;
-    v2 = (v2 << 16) | v2.wrapping_shr((32i32 - 16) as u32);
-    v0 = v0.wrapping_add(v1);
-    v1 = (v1 << 5) | v1.wrapping_shr((32i32 - 5) as u32);
-    v1 ^= v0;
-    v0 = (v0 << 16) | v0.wrapping_shr((32i32 - 16) as u32);
-    v2 = v2.wrapping_add(v3);
-    v3 = (v3 << 8) | v3.wrapping_shr((32i32 - 8) as u32);
-    v3 ^= v2;
-    v0 = v0.wrapping_add(v3);
-    v3 = (v3 << 7) | v3.wrapping_shr((32i32 - 7) as u32);
-    v3 ^= v0;
-    v2 = v2.wrapping_add(v1);
-    v1 = (v1 << 13) | v1.wrapping_shr((32i32 - 13) as u32);
-    v1 ^= v2;
-    v2 = (v2 << 16) | v2.wrapping_shr((32i32 - 16) as u32);
+    sipround!(v0, v1, v2, v3);
+    sipround!(v0, v1, v2, v3);
+    sipround!(v0, v1, v2, v3);
+    sipround!(v0, v1, v2, v3);
     b = v1 ^ v3;
     b
 }

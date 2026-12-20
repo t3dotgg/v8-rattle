@@ -4,20 +4,206 @@
 //
 // From src/codegen/bailout-reason.cc, src/codegen/bailout-reason.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::base::logging::CmpLTImpl_BailoutReason_BailoutReason;
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::src::base::address_region::PrintOpcode;
+use crate::src::base::logging::v8_fatal;
+use crate::src::copies::base::logging::cmp_lt_impl_lhs_bailout_reason;
 
-pub unsafe fn GetBailoutReason(reason: BailoutReason) -> *const i8 {
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BailoutReason {
+    NoReason,
+    FunctionTooBig,
+    TooManyArguments,
+    NativeFunctionLiteral,
+    NeverOptimize,
+    MaglevGraphBuildingFailed,
+    MaglevCodeGenerationFailed,
+    TurbofanGraphBuildingFailed,
+    TurbofanCodeGenerationFailed,
+    BailedOutDueToDependencyChange,
+    ConcurrentMapDeprecation,
+    DetachedNativeContext,
+    Cancelled,
+    LastErrorMessage,
+}
+
+impl BailoutReason {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn bailout_reason(number: u8) -> Self {
+        if !matches!(number, 0..=13) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AbortReason {
+    NoReason,
+    _32BitValueInRegisterIsNotZeroExtended,
+    SignBitOfSmiIsNotZero,
+    APICallReturnedInvalidObject,
+    AccumulatorClobbered,
+    AllocatingNonEmptyPackedArray,
+    AllocationIsNotDoubleAligned,
+    ExpectedOptimizationSentinel,
+    ExpectedOsrCode,
+    ExpectedUndefinedOrCell,
+    ExpectedFeedbackCell,
+    ExpectedFeedbackVector,
+    ExpectedBaselineData,
+    Float64IsNotAInt32,
+    FunctionDataShouldBeBytecodeArrayOnInterpreterEntry,
+    InputStringTooLong,
+    InputDoesNotFitSmi,
+    InvalidBytecode,
+    InvalidBytecodeAdvance,
+    InvalidDeoptimizedCode,
+    InvalidHandleScopeLevel,
+    InvalidJumpTableIndex,
+    InvalidParametersAndRegistersInGenerator,
+    MaglevGraphBuildingFailed,
+    MissingBytecodeArray,
+    ObjectNotTagged,
+    ObjectTagged,
+    OffsetOutOfRange,
+    OperandIsASmi,
+    OperandIsASmiAndNotABoundFunction,
+    OperandIsASmiAndNotAConstructor,
+    OperandIsASmiAndNotAFunction,
+    OperandIsASmiAndNotAGeneratorObject,
+    OperandIsCleared,
+    OperandIsNotABoundFunction,
+    OperandIsNotAConstructor,
+    OperandIsNotAFixedArray,
+    OperandIsNotAFunction,
+    OperandIsNotACallableFunction,
+    OperandIsNotAGeneratorObject,
+    OperandIsNotACode,
+    OperandIsNotAMap,
+    OperandIsNotASmi,
+    PromiseAlreadySettled,
+    ReceivedInvalidReturnAddress,
+    RegisterDidNotMatchExpectedRoot,
+    ReturnAddressNotFoundInFrame,
+    ShouldNotDirectlyEnterOsrFunction,
+    StackAccessBelowStackPointer,
+    OsrUnexpectedStackSize,
+    StackFrameTypesMustMatch,
+    TaggedSignedNotSmi,
+    Uint32IsNotAInt32,
+    UnalignedCellInWriteBarrier,
+    UnexpectedAdditionalPopValue,
+    UnexpectedBigIntTerminationSentinel,
+    UnexpectedElementsKindInArrayConstructor,
+    UnexpectedFPCRMode,
+    UnexpectedFunctionIDForInvokeIntrinsic,
+    UnexpectedInitialMapForArrayFunction,
+    UnexpectedLevelAfterReturnFromApiCall,
+    UnexpectedNegativeValue,
+    UnexpectedReturnFromFrameDropper,
+    UnexpectedReturnFromThrow,
+    UnexpectedReturnFromWasmTrap,
+    UnexpectedStackPointer,
+    UnexpectedValue,
+    UninhabitableType,
+    Unreachable,
+    UnsupportedDeopt,
+    UnsupportedModuleOperation,
+    UnsupportedNonPrimitiveCompare,
+    WrongAddressOrValuePassedToRecordWrite,
+    WrongArgumentCountForInvokeIntrinsic,
+    WrongFunctionCodeStart,
+    WrongFunctionContext,
+    WrongFunctionDispatchHandle,
+    InvalidReceiver,
+    UnexpectedInstanceType,
+    TurboshaftTypeAssertionFailed,
+    TurboshaftLoadEliminationError,
+    MetadataAreaStartDoesNotMatch,
+    ExternalPointerTagMismatch,
+    TrustedPointerTagMismatch,
+    JSSignatureMismatch,
+    WasmSignatureMismatch,
+    FastCallFallbackInvalid,
+    _32BitValueInRegisterIsNotSignExtended,
+    UnexpectedSandboxMode,
+    OSREmptyCheckFailed,
+    LastReason,
+    LastErrorMessage,
+}
+
+impl AbortReason {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn abort_reason(number: u8) -> Self {
+        if !matches!(number, 0..=91) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[inline]
+pub unsafe fn is_terminal_bailout_reason(reason: BailoutReason) -> bool {
+    match reason {
+        BailoutReason::FunctionTooBig
+        | BailoutReason::TooManyArguments
+        | BailoutReason::NativeFunctionLiteral
+        | BailoutReason::NeverOptimize => true,
+        _ => false,
+    }
+}
+
+#[inline]
+pub unsafe fn is_terminal_bailout_reason_for_maglev(reason: BailoutReason) -> bool {
+    match reason {
+        BailoutReason::FunctionTooBig
+        | BailoutReason::TooManyArguments
+        | BailoutReason::NativeFunctionLiteral
+        | BailoutReason::NeverOptimize
+        | BailoutReason::MaglevGraphBuildingFailed
+        | BailoutReason::MaglevCodeGenerationFailed => true,
+        _ => false,
+    }
+}
+
+#[inline]
+pub unsafe fn is_terminal_bailout_reason_for_turbofan(reason: BailoutReason) -> bool {
+    match reason {
+        BailoutReason::FunctionTooBig
+        | BailoutReason::TooManyArguments
+        | BailoutReason::NativeFunctionLiteral
+        | BailoutReason::NeverOptimize
+        | BailoutReason::MaglevGraphBuildingFailed
+        | BailoutReason::MaglevCodeGenerationFailed => true,
+        _ => false,
+    }
+}
+
+#[inline]
+pub unsafe fn print_abort_reason(os: *mut basic_ostream, reason: AbortReason) -> *mut basic_ostream {
+    print_str(os, get_abort_reason(reason))
+}
+
+impl PrintOpcode<AbortReason> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, reason: AbortReason) -> Self { print_abort_reason(os, reason) }
+}
+
+pub unsafe fn get_bailout_reason(reason: BailoutReason) -> *const i8 {
     // Currently, the BailoutReason is read from the SharedFunctionInfo object
     // inside the sandbox and must therefore be considered untrusted. As such, it
     // needs to be validated here.
-    let _cmp = CmpLTImpl_BailoutReason_BailoutReason(reason, bailout_reason::kLastErrorMessage);
-    rt::check!(_cmp, V8_Fatal, c"reason < BailoutReason::kLastErrorMessage");
-    *(GetBailoutReason_error_messages_.p() as *mut *const i8).offset(reason as isize)
+    let _cmp = cmp_lt_impl_lhs_bailout_reason(reason, BailoutReason::LastErrorMessage);
+    rt::check!(_cmp, v8_fatal, c"reason < BailoutReason::kLastErrorMessage");
+    *(ERROR_MESSAGES.p() as *mut *const i8).offset(reason as isize)
 }
 
-pub static GetBailoutReason_error_messages_: rt::Global<[*const i8; 13]> = rt::Global::new([
+pub static ERROR_MESSAGES: rt::Global<[*const i8; 13]> = rt::Global::new([
     c"no reason".as_ptr(),
     c"Function is too big to be optimized".as_ptr(),
     c"Function contains a call with too many arguments".as_ptr(),
@@ -33,11 +219,11 @@ pub static GetBailoutReason_error_messages_: rt::Global<[*const i8; 13]> = rt::G
     c"Job got cancelled".as_ptr(),
 ]);
 
-pub unsafe fn GetAbortReason(reason: AbortReason) -> *const i8 {
-    *(GetAbortReason_error_messages_.p() as *mut *const i8).offset(reason as isize)
+pub unsafe fn get_abort_reason(reason: AbortReason) -> *const i8 {
+    *(GET_ABORT_REASON_ERROR_MESSAGES.p() as *mut *const i8).offset(reason as isize)
 }
 
-pub static GetAbortReason_error_messages_: rt::Global<[*const i8; 91]> = rt::Global::new([
+pub static GET_ABORT_REASON_ERROR_MESSAGES: rt::Global<[*const i8; 91]> = rt::Global::new([
     c"no reason".as_ptr(),
     c"32 bit value in register is not zero-extended".as_ptr(),
     c"Sign bit of 31 bit smi register is not zero".as_ptr(),
@@ -131,162 +317,6 @@ pub static GetAbortReason_error_messages_: rt::Global<[*const i8; 91]> = rt::Glo
     rt::EMPTY.as_ptr(),
 ]);
 
-pub unsafe fn IsValidAbortReason(reason_id: i32) -> bool {
-    reason_id >= abort_reason::kNoReason as i32 && reason_id < abort_reason::kLastErrorMessage as i32
-}
-
-pub type BailoutReason = u8;
-pub mod bailout_reason {
-    pub const kNoReason: u8 = 0;
-    pub const kFunctionTooBig: u8 = 1;
-    pub const kTooManyArguments: u8 = 2;
-    pub const kNativeFunctionLiteral: u8 = 3;
-    pub const kNeverOptimize: u8 = 4;
-    pub const kMaglevGraphBuildingFailed: u8 = 5;
-    pub const kMaglevCodeGenerationFailed: u8 = 6;
-    pub const kTurbofanGraphBuildingFailed: u8 = 7;
-    pub const kTurbofanCodeGenerationFailed: u8 = 8;
-    pub const kBailedOutDueToDependencyChange: u8 = 9;
-    pub const kConcurrentMapDeprecation: u8 = 10;
-    pub const kDetachedNativeContext: u8 = 11;
-    pub const kCancelled: u8 = 12;
-    pub const kLastErrorMessage: u8 = 13;
-}
-
-pub type AbortReason = u8;
-pub mod abort_reason {
-    pub const kNoReason: u8 = 0;
-    pub const k32BitValueInRegisterIsNotZeroExtended: u8 = 1;
-    pub const kSignBitOfSmiIsNotZero: u8 = 2;
-    pub const kAPICallReturnedInvalidObject: u8 = 3;
-    pub const kAccumulatorClobbered: u8 = 4;
-    pub const kAllocatingNonEmptyPackedArray: u8 = 5;
-    pub const kAllocationIsNotDoubleAligned: u8 = 6;
-    pub const kExpectedOptimizationSentinel: u8 = 7;
-    pub const kExpectedOsrCode: u8 = 8;
-    pub const kExpectedUndefinedOrCell: u8 = 9;
-    pub const kExpectedFeedbackCell: u8 = 10;
-    pub const kExpectedFeedbackVector: u8 = 11;
-    pub const kExpectedBaselineData: u8 = 12;
-    pub const kFloat64IsNotAInt32: u8 = 13;
-    pub const kFunctionDataShouldBeBytecodeArrayOnInterpreterEntry: u8 = 14;
-    pub const kInputStringTooLong: u8 = 15;
-    pub const kInputDoesNotFitSmi: u8 = 16;
-    pub const kInvalidBytecode: u8 = 17;
-    pub const kInvalidBytecodeAdvance: u8 = 18;
-    pub const kInvalidDeoptimizedCode: u8 = 19;
-    pub const kInvalidHandleScopeLevel: u8 = 20;
-    pub const kInvalidJumpTableIndex: u8 = 21;
-    pub const kInvalidParametersAndRegistersInGenerator: u8 = 22;
-    pub const kMaglevGraphBuildingFailed: u8 = 23;
-    pub const kMissingBytecodeArray: u8 = 24;
-    pub const kObjectNotTagged: u8 = 25;
-    pub const kObjectTagged: u8 = 26;
-    pub const kOffsetOutOfRange: u8 = 27;
-    pub const kOperandIsASmi: u8 = 28;
-    pub const kOperandIsASmiAndNotABoundFunction: u8 = 29;
-    pub const kOperandIsASmiAndNotAConstructor: u8 = 30;
-    pub const kOperandIsASmiAndNotAFunction: u8 = 31;
-    pub const kOperandIsASmiAndNotAGeneratorObject: u8 = 32;
-    pub const kOperandIsCleared: u8 = 33;
-    pub const kOperandIsNotABoundFunction: u8 = 34;
-    pub const kOperandIsNotAConstructor: u8 = 35;
-    pub const kOperandIsNotAFixedArray: u8 = 36;
-    pub const kOperandIsNotAFunction: u8 = 37;
-    pub const kOperandIsNotACallableFunction: u8 = 38;
-    pub const kOperandIsNotAGeneratorObject: u8 = 39;
-    pub const kOperandIsNotACode: u8 = 40;
-    pub const kOperandIsNotAMap: u8 = 41;
-    pub const kOperandIsNotASmi: u8 = 42;
-    pub const kPromiseAlreadySettled: u8 = 43;
-    pub const kReceivedInvalidReturnAddress: u8 = 44;
-    pub const kRegisterDidNotMatchExpectedRoot: u8 = 45;
-    pub const kReturnAddressNotFoundInFrame: u8 = 46;
-    pub const kShouldNotDirectlyEnterOsrFunction: u8 = 47;
-    pub const kStackAccessBelowStackPointer: u8 = 48;
-    pub const kOsrUnexpectedStackSize: u8 = 49;
-    pub const kStackFrameTypesMustMatch: u8 = 50;
-    pub const kTaggedSignedNotSmi: u8 = 51;
-    pub const kUint32IsNotAInt32: u8 = 52;
-    pub const kUnalignedCellInWriteBarrier: u8 = 53;
-    pub const kUnexpectedAdditionalPopValue: u8 = 54;
-    pub const kUnexpectedBigIntTerminationSentinel: u8 = 55;
-    pub const kUnexpectedElementsKindInArrayConstructor: u8 = 56;
-    pub const kUnexpectedFPCRMode: u8 = 57;
-    pub const kUnexpectedFunctionIDForInvokeIntrinsic: u8 = 58;
-    pub const kUnexpectedInitialMapForArrayFunction: u8 = 59;
-    pub const kUnexpectedLevelAfterReturnFromApiCall: u8 = 60;
-    pub const kUnexpectedNegativeValue: u8 = 61;
-    pub const kUnexpectedReturnFromFrameDropper: u8 = 62;
-    pub const kUnexpectedReturnFromThrow: u8 = 63;
-    pub const kUnexpectedReturnFromWasmTrap: u8 = 64;
-    pub const kUnexpectedStackPointer: u8 = 65;
-    pub const kUnexpectedValue: u8 = 66;
-    pub const kUninhabitableType: u8 = 67;
-    pub const kUnreachable: u8 = 68;
-    pub const kUnsupportedDeopt: u8 = 69;
-    pub const kUnsupportedModuleOperation: u8 = 70;
-    pub const kUnsupportedNonPrimitiveCompare: u8 = 71;
-    pub const kWrongAddressOrValuePassedToRecordWrite: u8 = 72;
-    pub const kWrongArgumentCountForInvokeIntrinsic: u8 = 73;
-    pub const kWrongFunctionCodeStart: u8 = 74;
-    pub const kWrongFunctionContext: u8 = 75;
-    pub const kWrongFunctionDispatchHandle: u8 = 76;
-    pub const kInvalidReceiver: u8 = 77;
-    pub const kUnexpectedInstanceType: u8 = 78;
-    pub const kTurboshaftTypeAssertionFailed: u8 = 79;
-    pub const kTurboshaftLoadEliminationError: u8 = 80;
-    pub const kMetadataAreaStartDoesNotMatch: u8 = 81;
-    pub const kExternalPointerTagMismatch: u8 = 82;
-    pub const kTrustedPointerTagMismatch: u8 = 83;
-    pub const kJSSignatureMismatch: u8 = 84;
-    pub const kWasmSignatureMismatch: u8 = 85;
-    pub const kFastCallFallbackInvalid: u8 = 86;
-    pub const k32BitValueInRegisterIsNotSignExtended: u8 = 87;
-    pub const kUnexpectedSandboxMode: u8 = 88;
-    pub const kOSREmptyCheckFailed: u8 = 89;
-    pub const kLastReason: u8 = 90;
-    pub const kLastErrorMessage: u8 = 91;
-}
-
-#[inline]
-pub unsafe fn IsTerminalBailoutReason(reason: BailoutReason) -> bool {
-    match reason {
-        bailout_reason::kFunctionTooBig
-        | bailout_reason::kTooManyArguments
-        | bailout_reason::kNativeFunctionLiteral
-        | bailout_reason::kNeverOptimize => true,
-        _ => false,
-    }
-}
-
-#[inline]
-pub unsafe fn IsTerminalBailoutReasonForMaglev(reason: BailoutReason) -> bool {
-    match reason {
-        bailout_reason::kFunctionTooBig
-        | bailout_reason::kTooManyArguments
-        | bailout_reason::kNativeFunctionLiteral
-        | bailout_reason::kNeverOptimize
-        | bailout_reason::kMaglevGraphBuildingFailed
-        | bailout_reason::kMaglevCodeGenerationFailed => true,
-        _ => false,
-    }
-}
-
-#[inline]
-pub unsafe fn IsTerminalBailoutReasonForTurbofan(reason: BailoutReason) -> bool {
-    match reason {
-        bailout_reason::kFunctionTooBig
-        | bailout_reason::kTooManyArguments
-        | bailout_reason::kNativeFunctionLiteral
-        | bailout_reason::kNeverOptimize
-        | bailout_reason::kMaglevGraphBuildingFailed
-        | bailout_reason::kMaglevCodeGenerationFailed => true,
-        _ => false,
-    }
-}
-
-#[inline]
-pub unsafe fn op_shl(os: *mut ostream, reason: AbortReason) -> *mut ostream {
-    op_shl_char_traits_i8_i8_ptr(os, GetAbortReason(reason))
+pub unsafe fn is_valid_abort_reason(reason_id: i32) -> bool {
+    reason_id >= AbortReason::NoReason as i32 && reason_id < AbortReason::LastErrorMessage as i32
 }

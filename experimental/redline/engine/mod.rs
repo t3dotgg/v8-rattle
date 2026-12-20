@@ -1,9 +1,16 @@
 pub mod amplifier;
+#[cfg(feature = "redline")]
 pub mod config;
+#[cfg(feature = "redline")]
 pub mod crash;
+#[cfg(feature = "redline")]
 pub mod d8_flags;
 pub mod fuzzer;
+#[cfg(feature = "redline")]
 pub mod importer;
+#[cfg(feature = "redline")]
 pub mod prelude;
+#[cfg(feature = "redline")]
 pub mod shared_coverage;
+#[cfg(feature = "redline")]
 pub mod stages;

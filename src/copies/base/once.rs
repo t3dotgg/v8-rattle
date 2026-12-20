@@ -5,97 +5,65 @@
 // From src/base/once.h
 
 use crate::include::v8_platform::PageAllocator;
-use crate::include::v8_snapshot::StartupData;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_u8};
-use crate::lib::__atomic::memory_order::memory_order_acquire;
-use crate::lib::__functional::function::__Cr_function_fn_d0930;
-use crate::lib::__memory::unique_ptr::unique_ptr_CodeRange;
-use crate::src::base::once::{CallOnceImpl, ONCE_STATE_DONE};
+use crate::lib::atomic::{AtomicBaseWaitState, AtomicU8, MEMORY_ORDER_ACQUIRE};
+use crate::lib::functional::function_6;
+use crate::lib::memory::UniquePtrCodeRange;
+use crate::src::base::once::{ONCE_STATE_DONE, call_once_impl};
 
 #[inline]
-pub unsafe fn CallOnce(once: *mut atomic_u8, init_func: Option<unsafe fn()>) {
-    if <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
-        &raw const (*once).base.base,
-        memory_order_acquire,
-    ) != ONCE_STATE_DONE
-    {
+pub unsafe fn call_once_u8(once: *mut AtomicU8, init_func: Option<unsafe fn()>) {
+    if AtomicBaseWaitState::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE) != ONCE_STATE_DONE {
         {
-            rt::temp!(t_1, __Cr_function_fn_d0930);
-            __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_2f7ab(t_1.p(), CallOnce_Lambda { init_func });
-            CallOnceImpl(once, t_1.live());
+            rt::temp!(t, function_6);
+            function_6::construct::<CallOnceClosure>(t.p(), CallOnceClosure { init_func });
+            call_once_impl(once, t.live());
         }
     }
 }
 
 #[inline]
-pub unsafe fn CallOnce_1bec(
-    once: *mut atomic_u8,
-    init_func: Option<unsafe fn(*mut unique_ptr_CodeRange, *mut PageAllocator, usize, bool)>,
-    args: *mut unique_ptr_CodeRange,
+pub unsafe fn call_once_code_range(
+    once: *mut AtomicU8,
+    init_func: Option<unsafe fn(*mut UniquePtrCodeRange, *mut PageAllocator, usize, bool)>,
+    args: *mut UniquePtrCodeRange,
     args_4: *mut PageAllocator,
     args_5: usize,
     args_6: bool,
 ) {
-    if <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
-        &raw const (*once).base.base,
-        memory_order_acquire,
-    ) != ONCE_STATE_DONE
-    {
+    if AtomicBaseWaitState::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE) != ONCE_STATE_DONE {
         {
-            rt::temp!(t_1, __Cr_function_fn_d0930);
-            __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_6cd28(
-                t_1.p(),
-                CallOnce_1bec_Lambda { init_func, args_1: args, args_2: args_4, args_3: args_5, args_4: args_6 },
+            rt::temp!(t, function_6);
+            function_6::construct::<CallOnceClosureCodeRange>(
+                t.p(),
+                CallOnceClosureCodeRange { init_func, args_1: args, args_2: args_4, args_3: args_5, args_4: args_6 },
             );
-            CallOnceImpl(once, t_1.live());
-        }
-    }
-}
-
-#[inline]
-pub unsafe fn CallOnce_StartupData_ptr(
-    once: *mut atomic_u8,
-    init_func: Option<unsafe fn(*mut StartupData)>,
-    args: *mut StartupData,
-) {
-    if <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
-        &raw const (*once).base.base,
-        memory_order_acquire,
-    ) != ONCE_STATE_DONE
-    {
-        {
-            rt::temp!(t_1, __Cr_function_fn_d0930);
-            __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_e8563(
-                t_1.p(),
-                crate::src::base::once::CallOnce_Lambda::<*mut StartupData> { init_func, args },
-            );
-            CallOnceImpl(once, t_1.live());
+            call_once_impl(once, t.live());
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CallOnce_Lambda {
+pub struct CallOnceClosure {
     pub init_func: Option<unsafe fn()>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CallOnce_1bec_Lambda {
-    pub init_func: Option<unsafe fn(*mut unique_ptr_CodeRange, *mut PageAllocator, usize, bool)>,
-    pub args_1: *mut unique_ptr_CodeRange,
+pub struct CallOnceClosureCodeRange {
+    pub init_func: Option<unsafe fn(*mut UniquePtrCodeRange, *mut PageAllocator, usize, bool)>,
+    pub args_1: *mut UniquePtrCodeRange,
     pub args_2: *mut PageAllocator,
     pub args_3: usize,
     pub args_4: bool,
 }
 
-impl CallOnce_Lambda {
+impl CallOnceClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) { rt::known((*this).init_func)(); }
 }
 
-impl CallOnce_1bec_Lambda {
+impl CallOnceClosureCodeRange {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         rt::known((*this).init_func)((*this).args_1, (*this).args_2, (*this).args_3, (*this).args_4);

@@ -4,74 +4,89 @@
 //
 // From src/common/operation.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::src::base::logging::V8_Fatal;
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::src::base::address_region::PrintOpcode;
 
-pub type Operation = u8;
-pub mod operation {
-    pub const kAdd: u8 = 0;
-    pub const kSubtract: u8 = 1;
-    pub const kMultiply: u8 = 2;
-    pub const kDivide: u8 = 3;
-    pub const kModulus: u8 = 4;
-    pub const kExponentiate: u8 = 5;
-    pub const kBitwiseAnd: u8 = 6;
-    pub const kBitwiseOr: u8 = 7;
-    pub const kBitwiseXor: u8 = 8;
-    pub const kShiftLeft: u8 = 9;
-    pub const kShiftRight: u8 = 10;
-    pub const kShiftRightLogical: u8 = 11;
-    pub const kBitwiseNot: u8 = 12;
-    pub const kNegate: u8 = 13;
-    pub const kIncrement: u8 = 14;
-    pub const kDecrement: u8 = 15;
-    pub const kEqual: u8 = 16;
-    pub const kStrictEqual: u8 = 17;
-    pub const kLessThan: u8 = 18;
-    pub const kLessThanOrEqual: u8 = 19;
-    pub const kGreaterThan: u8 = 20;
-    pub const kGreaterThanOrEqual: u8 = 21;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Operation {
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+    Modulus,
+    Exponentiate,
+    BitwiseAnd,
+    BitwiseOr,
+    BitwiseXor,
+    ShiftLeft,
+    ShiftRight,
+    ShiftRightLogical,
+    BitwiseNot,
+    Negate,
+    Increment,
+    Decrement,
+    Equal,
+    StrictEqual,
+    LessThan,
+    LessThanOrEqual,
+    GreaterThan,
+    GreaterThanOrEqual,
+}
+
+impl Operation {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn operation(number: u8) -> Self {
+        if !matches!(number, 0..=21) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 #[inline]
-pub unsafe fn IsBitwiseBinaryOperation<const kOperation: u8>() -> bool {
-    match kOperation as Operation {
-        operation::kBitwiseAnd
-        | operation::kBitwiseOr
-        | operation::kBitwiseXor
-        | operation::kShiftLeft
-        | operation::kShiftRight
-        | operation::kShiftRightLogical => true,
+pub unsafe fn is_bitwise_binary_operation<const OPERATION: u8>() -> bool {
+    match Operation::operation(OPERATION) {
+        Operation::BitwiseAnd
+        | Operation::BitwiseOr
+        | Operation::BitwiseXor
+        | Operation::ShiftLeft
+        | Operation::ShiftRight
+        | Operation::ShiftRightLogical => true,
         _ => false,
     }
 }
 
 #[inline]
-pub unsafe fn op_shl(os: *mut ostream, operation: Operation) -> *mut ostream {
+pub unsafe fn print_operation(os: *mut basic_ostream, operation: Operation) -> *mut basic_ostream {
     match operation {
-        operation::kAdd => return op_shl_char_traits_i8_i8_ptr(os, c"Add".as_ptr()),
-        operation::kSubtract => return op_shl_char_traits_i8_i8_ptr(os, c"Subtract".as_ptr()),
-        operation::kMultiply => return op_shl_char_traits_i8_i8_ptr(os, c"Multiply".as_ptr()),
-        operation::kDivide => return op_shl_char_traits_i8_i8_ptr(os, c"Divide".as_ptr()),
-        operation::kModulus => return op_shl_char_traits_i8_i8_ptr(os, c"Modulus".as_ptr()),
-        operation::kExponentiate => return op_shl_char_traits_i8_i8_ptr(os, c"Exponentiate".as_ptr()),
-        operation::kBitwiseAnd => return op_shl_char_traits_i8_i8_ptr(os, c"BitwiseAnd".as_ptr()),
-        operation::kBitwiseOr => return op_shl_char_traits_i8_i8_ptr(os, c"BitwiseOr".as_ptr()),
-        operation::kBitwiseXor => return op_shl_char_traits_i8_i8_ptr(os, c"BitwiseXor".as_ptr()),
-        operation::kShiftLeft => return op_shl_char_traits_i8_i8_ptr(os, c"ShiftLeft".as_ptr()),
-        operation::kShiftRight => return op_shl_char_traits_i8_i8_ptr(os, c"ShiftRight".as_ptr()),
-        operation::kShiftRightLogical => return op_shl_char_traits_i8_i8_ptr(os, c"ShiftRightLogical".as_ptr()),
-        operation::kBitwiseNot => return op_shl_char_traits_i8_i8_ptr(os, c"BitwiseNot".as_ptr()),
-        operation::kNegate => return op_shl_char_traits_i8_i8_ptr(os, c"Negate".as_ptr()),
-        operation::kIncrement => return op_shl_char_traits_i8_i8_ptr(os, c"Increment".as_ptr()),
-        operation::kDecrement => return op_shl_char_traits_i8_i8_ptr(os, c"Decrement".as_ptr()),
-        operation::kEqual => return op_shl_char_traits_i8_i8_ptr(os, c"Equal".as_ptr()),
-        operation::kStrictEqual => return op_shl_char_traits_i8_i8_ptr(os, c"StrictEqual".as_ptr()),
-        operation::kLessThan => return op_shl_char_traits_i8_i8_ptr(os, c"LessThan".as_ptr()),
-        operation::kLessThanOrEqual => return op_shl_char_traits_i8_i8_ptr(os, c"LessThanOrEqual".as_ptr()),
-        operation::kGreaterThan => return op_shl_char_traits_i8_i8_ptr(os, c"GreaterThan".as_ptr()),
-        operation::kGreaterThanOrEqual => return op_shl_char_traits_i8_i8_ptr(os, c"GreaterThanOrEqual".as_ptr()),
-        _ => {}
+        Operation::Add => print_str(os, c"Add".as_ptr()),
+        Operation::Subtract => print_str(os, c"Subtract".as_ptr()),
+        Operation::Multiply => print_str(os, c"Multiply".as_ptr()),
+        Operation::Divide => print_str(os, c"Divide".as_ptr()),
+        Operation::Modulus => print_str(os, c"Modulus".as_ptr()),
+        Operation::Exponentiate => print_str(os, c"Exponentiate".as_ptr()),
+        Operation::BitwiseAnd => print_str(os, c"BitwiseAnd".as_ptr()),
+        Operation::BitwiseOr => print_str(os, c"BitwiseOr".as_ptr()),
+        Operation::BitwiseXor => print_str(os, c"BitwiseXor".as_ptr()),
+        Operation::ShiftLeft => print_str(os, c"ShiftLeft".as_ptr()),
+        Operation::ShiftRight => print_str(os, c"ShiftRight".as_ptr()),
+        Operation::ShiftRightLogical => print_str(os, c"ShiftRightLogical".as_ptr()),
+        Operation::BitwiseNot => print_str(os, c"BitwiseNot".as_ptr()),
+        Operation::Negate => print_str(os, c"Negate".as_ptr()),
+        Operation::Increment => print_str(os, c"Increment".as_ptr()),
+        Operation::Decrement => print_str(os, c"Decrement".as_ptr()),
+        Operation::Equal => print_str(os, c"Equal".as_ptr()),
+        Operation::StrictEqual => print_str(os, c"StrictEqual".as_ptr()),
+        Operation::LessThan => print_str(os, c"LessThan".as_ptr()),
+        Operation::LessThanOrEqual => print_str(os, c"LessThanOrEqual".as_ptr()),
+        Operation::GreaterThan => print_str(os, c"GreaterThan".as_ptr()),
+        Operation::GreaterThanOrEqual => print_str(os, c"GreaterThanOrEqual".as_ptr()),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
+}
+
+impl PrintOpcode<Operation> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, operation: Operation) -> Self { print_operation(os, operation) }
 }

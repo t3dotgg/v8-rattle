@@ -6,17 +6,17 @@
 
 use core::sync::atomic::AtomicU8;
 use core::sync::atomic::Ordering::Relaxed;
-use crate::include::v8_internal::kHeapObjectTag;
+use crate::include::v8_internal::HEAP_OBJECT_TAG;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::dcheck;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::vector::base_Vector_d161b;
+use crate::src::base::vector::ConstVector;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::string::SeqOneByteString;
-use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::tagged::TaggedObject;
 
 // ArrayIndexOfIncludes only handles cases that can be efficiently
 // vectorized:
@@ -29,7 +29,7 @@ use crate::src::objects::tagged::Tagged_Object;
 //
 // Other cases should be dealt with either with the CSA builtin or with the
 // inlined optimized code.
-pub unsafe fn ArrayIndexOfIncludesSmiOrObject(
+pub unsafe fn array_index_of_includes_smi_or_object(
     array_start: usize,
     array_len: usize,
     from_index: usize,
@@ -40,17 +40,12 @@ pub unsafe fn ArrayIndexOfIncludesSmiOrObject(
     if from_index >= array_len {
         return NOT_FOUND;
     }
-    let array = (array_start - kHeapObjectTag as usize) as *const FixedArray;
-    search(
-        (&raw const (*array).flexible_array_member_data_).cast::<u32>(),
-        array_len,
-        from_index,
-        search_element as u32,
-    )
+    let array = (array_start - HEAP_OBJECT_TAG as usize) as *const FixedArray;
+    search((&raw const (*array).flexible_array_member_data).cast::<u32>(), array_len, from_index, search_element as u32)
 }
 
 // |search_element| is no NaN, so it is equal to no hole.
-pub unsafe fn ArrayIndexOfIncludesDouble(
+pub unsafe fn array_index_of_includes_double(
     array_start: usize,
     array_len: usize,
     from_index: usize,
@@ -62,25 +57,25 @@ pub unsafe fn ArrayIndexOfIncludesDouble(
     let element = if search_element & 1 == 0 {
         (search_element as i32 >> 1) as f64
     } else {
-        HeapNumber::value((search_element - kHeapObjectTag as usize) as *const HeapNumber)
+        HeapNumber::value((search_element - HEAP_OBJECT_TAG as usize) as *const HeapNumber)
     };
     dcheck!(!element.is_nan(), c"!std::isnan(search_num)");
-    let array = (array_start - kHeapObjectTag as usize) as *const FixedDoubleArray;
-    search((&raw const (*array).flexible_array_member_data_).cast::<f64>(), array_len, from_index, element)
+    let array = (array_start - HEAP_OBJECT_TAG as usize) as *const FixedDoubleArray;
+    search((&raw const (*array).flexible_array_member_data).cast::<f64>(), array_len, from_index, element)
 }
 
-pub unsafe fn Uint8ArrayToHex(
+pub unsafe fn uint8_array_to_hex(
     bytes: *const i8,
     length: usize,
     is_shared: StrongAlias<SharedFlagTag, bool>,
     string_output: DirectHandle<SeqOneByteString>,
-) -> Tagged_Object {
+) -> TaggedObject {
     let string = *rt::bit_cast::<DirectHandle<SeqOneByteString>, *const usize>(string_output);
     let bytes = bytes.cast::<u8>();
-    let output = (&raw mut (*((string - kHeapObjectTag as usize) as *mut SeqOneByteString))
-        .flexible_array_member_data_)
+    let output = (&raw mut (*((string - HEAP_OBJECT_TAG as usize) as *mut SeqOneByteString))
+        .flexible_array_member_data)
         .cast::<u8>();
-    if is_shared.value_ {
+    if is_shared.value {
         // Another thread may write there, so each byte is read once.
         let bytes = bytes.cast::<AtomicU8>();
         for i in 0..length {
@@ -106,16 +101,16 @@ pub unsafe fn Uint8ArrayToHex(
 }
 
 /// Writes the bytes that the text names, up to the first pair with a character that is no digit. False if there is one.
-pub unsafe fn ArrayBufferFromHex_const_u8(
-    input_vector: *const base_Vector_d161b<u8>,
+pub unsafe fn array_buffer_from_hex_u8(
+    input_vector: *const ConstVector<u8>,
     is_shared: StrongAlias<SharedFlagTag, bool>,
     buffer: *mut u8,
     output_length: usize,
 ) -> bool {
-    dcheck!(output_length <= base_Vector_d161b::<u8>::size(*input_vector) / 2, c"output_length <= input_length / 2");
-    let input = base_Vector_d161b::<u8>::begin(*input_vector);
+    dcheck!(output_length <= ConstVector::<u8>::size(*input_vector) / 2, c"output_length <= input_length / 2");
+    let input = ConstVector::<u8>::begin(*input_vector);
     let mut i = 0;
-    if !is_shared.value_ && output_length >= 16 {
+    if !is_shared.value && output_length >= 16 {
         while output_length.wrapping_sub(i) >= 16 && read_hex(input.add(i).add(i), buffer.add(i)) {
             i = i.wrapping_add(16);
         }
@@ -140,16 +135,16 @@ pub unsafe fn ArrayBufferFromHex_const_u8(
     true
 }
 
-pub unsafe fn ArrayBufferFromHex_const_u16(
-    input_vector: *const base_Vector_d161b<u16>,
+pub unsafe fn array_buffer_from_hex_u16(
+    input_vector: *const ConstVector<u16>,
     is_shared: StrongAlias<SharedFlagTag, bool>,
     buffer: *mut u8,
     output_length: usize,
 ) -> bool {
-    dcheck!(output_length <= base_Vector_d161b::<u16>::size(*input_vector) / 2, c"output_length <= input_length / 2");
-    let input = base_Vector_d161b::<u16>::begin(*input_vector);
+    dcheck!(output_length <= ConstVector::<u16>::size(*input_vector) / 2, c"output_length <= input_length / 2");
+    let input = ConstVector::<u16>::begin(*input_vector);
     let mut i = 0;
-    if !is_shared.value_ && output_length >= 16 {
+    if !is_shared.value && output_length >= 16 {
         while output_length.wrapping_sub(i) >= 16 && read_hex(input.add(i).add(i), buffer.add(i)) {
             i = i.wrapping_add(16);
         }

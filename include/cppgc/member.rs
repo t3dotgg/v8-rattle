@@ -4,25 +4,33 @@
 //
 // From include/cppgc/member.h
 
-use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer, op_eq_CompressedPointer};
+use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::experimental::redline::fast::scope;
+use crate::include::cppgc::cross_thread_persistent::{ToBool, ToGCedPtr};
+use crate::include::cppgc::internal::member_storage;
+use crate::include::cppgc::internal::member_storage::{CompressedPointer, LoadAtomic, New, New_2, RawPointer, StoreAtomic};
 use crate::include::cppgc::internal::pointer_policies::{
-    DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, NoWriteBarrierPolicy,
+    AssigningBarrier, AssigningBarrier_2, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, NoWriteBarrierPolicy,
 };
 use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::sentinel_pointer::SentinelPointer;
-use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
-use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_4cd1b;
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
 use crate::opaque::{Dummy, StrongMemberTag, UntracedMemberTag, WeakMemberTag};
+use crate::samples::cppgc::hello_world::Rope;
 use crate::src::inspector::v8_console::V8Console;
 #[cfg(feature = "cppgc_benchmarks")]
 use crate::test_::benchmarks::cpp::cppgc::binary_trees_perf::TreeNode;
 #[cfg(feature = "cppgc_benchmarks")]
 use crate::test_::benchmarks::cpp::cppgc::trace_perf::{GCedWithMixin, Mixin};
-#[cfg(feature = "samples")]
-use crate::samples::cppgc::hello_world::Rope;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::include::cppgc::member::MemberBase_CompressedPointer_AtomicInitializerTag;
+use crate::test_::unittests::copies::include::cppgc::member;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::include::cppgc::member::MemberBaseAtomicInitializerTag;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc::{
+    concurrent_marking_unittest, ephemeron_pair_unittest, marker_unittest, marking_verifier_unittest,
+    marking_visitor_unittest, persistent_family_unittest, visitor_unittest, write_barrier_unittest,
+};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::allocation_unittest::MovableSampledGCed;
 #[cfg(feature = "unittests")]
@@ -49,7 +57,7 @@ use crate::test_::unittests::heap::cppgc::member_unittest::{
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{
-    NestedInConstructionWithYoungRef_0, SimpleGCed, SimpleGCedBase,
+    NestedInConstructionWithYoungRef, SimpleGCedBase, SimpleGCedVtable,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::prefinalizer_unittest::LinkedNode;
@@ -57,6 +65,8 @@ use crate::test_::unittests::heap::cppgc::prefinalizer_unittest::LinkedNode;
 use crate::test_::unittests::heap::cppgc::visitor_unittest::{GCedMixin, GCedWithComposite};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::workloads_unittest::{PointsBack, SubData, SuperClass};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{
     BaseWithoutName, EphemeronContainerBacking, EphemeronKey, EphemeronValue,
@@ -67,45 +77,79 @@ use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemberBase<StorageType> {
-    pub raw_: StorageType,
-}
-
-impl MemberBase<CompressedPointer> {
-    #[inline(always)]
-    pub unsafe fn internal_new_void_ptr_686f1(value: *const rt::c_void) -> Self {
-        Self { raw_: CompressedPointer::new_void_ptr(value) }
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_GetRaw_const_a1a07(this: *const Self) -> *const rt::c_void {
-        (*(this as *mut Self)).raw_.Load()
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_GetRawAtomic_const_ae8e3(this: *const Self) -> *const rt::c_void {
-        CompressedPointer::LoadAtomic(&raw const (*(this as *mut Self)).raw_)
-    }
-
-    #[inline(always)]
-    pub unsafe fn IsCleared(this: *const Self) -> bool { (*(this as *mut Self)).raw_.IsCleared() }
+    pub raw: StorageType,
 }
 
 impl<StorageType: Copy> MemberBase<StorageType> {
     #[inline(always)]
-    pub unsafe fn GetRawSlot(this: *const Self) -> *mut *const rt::c_void { this as *mut *const rt::c_void }
+    pub unsafe fn new() -> Self
+    where
+        StorageType: New,
+    {
+        Self { raw: <StorageType as New>::new() }
+    }
 
     #[inline(always)]
-    pub unsafe fn GetRawStorage(this: *const Self) -> StorageType { (*(this as *mut Self)).raw_ }
+    pub unsafe fn with_value(value: *const rt::c_void) -> Self
+    where
+        StorageType: New_2,
+    {
+        Self { raw: <StorageType as New_2>::new(value) }
+    }
 
     #[inline(always)]
-    pub unsafe fn SetRawStorageAtomic(this: *mut Self, other: StorageType) {
-        __Cr___atomic_base_65f19::<StorageType, __Cr___cxx_atomic_base_impl_4cd1b<StorageType>>::store(
-            &raw mut (*this).raw_
-                as *mut __Cr___atomic_base_65f19<StorageType, __Cr___cxx_atomic_base_impl_4cd1b<StorageType>>,
+    pub unsafe fn get_raw_slot(this: *const Self) -> *mut *const rt::c_void { this as *mut *const rt::c_void }
+
+    #[inline(always)]
+    pub unsafe fn get_raw_atomic(this: *const Self) -> *const rt::c_void
+    where
+        StorageType: LoadAtomic,
+    {
+        <StorageType as LoadAtomic>::load_atomic(&raw const (*(this as *mut Self)).raw)
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_raw_atomic(this: *mut Self, value: *const rt::c_void)
+    where
+        StorageType: StoreAtomic,
+    {
+        <StorageType as StoreAtomic>::store_atomic(&raw mut (*this).raw, value);
+    }
+
+    #[inline(always)]
+    pub unsafe fn get_raw_storage(this: *const Self) -> StorageType { (*(this as *mut Self)).raw }
+
+    #[inline(always)]
+    pub unsafe fn set_raw_storage_atomic(this: *mut Self, other: StorageType) {
+        __atomic_base::<StorageType, __cxx_atomic_base_impl<StorageType>>::store(
+            &raw mut (*this).raw as *mut __atomic_base<StorageType, __cxx_atomic_base_impl<StorageType>>,
             other,
-            memory_order_relaxed,
+            MEMORY_ORDER_RELAXED,
         );
     }
+}
+
+impl MemberBase<CompressedPointer> {
+    #[inline(always)]
+    pub unsafe fn get_raw(this: *const Self) -> *const rt::c_void { (*(this as *mut Self)).raw.load() }
+
+    #[inline(always)]
+    pub unsafe fn is_cleared(this: *const Self) -> bool { (*(this as *mut Self)).raw.is_cleared() }
+}
+
+pub trait GetRaw: Sized {
+    unsafe fn get_raw(this: *const Self) -> *const rt::c_void;
+}
+
+impl GetRaw for MemberBase<CompressedPointer> {
+    #[inline(always)]
+    unsafe fn get_raw(this: *const Self) -> *const rt::c_void { MemberBase::<CompressedPointer>::get_raw(this) }
+}
+
+#[cfg(feature = "unittests")]
+impl GetRaw for MemberBase<RawPointer> {
+    #[inline(always)]
+    unsafe fn get_raw(this: *const Self) -> *const rt::c_void { MemberBase::<RawPointer>::get_raw(this) }
 }
 
 /// The basic class from which all Member classes are 'generated'.
@@ -123,309 +167,251 @@ pub struct BasicMember<
 }
 
 #[cfg(feature = "cppgc_benchmarks")]
-pub type BasicMember_TreeNode_411a = BasicMember<TreeNode, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberTreeNode = BasicMember<TreeNode, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
-#[cfg(feature = "samples")]
-pub type BasicMember_Rope_0d43 = BasicMember<Rope, StrongMemberTag, DijkstraWriteBarrierPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicMember_const_GCed_a6c6 = BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberRope = BasicMember<Rope, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_const_GCed_a77d = BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>;
+pub type BasicMemberGCedConstStrongMemberTag = BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_const_GCed_e2ca = BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberGCedConstUntracedMemberTag = BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_24a8 = BasicMember<GCedWithMembers, WeakMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberGCedConstWeakMemberTag = BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_f489 =
+pub type BasicMemberGCedWithMembersConst = BasicMember<GCedWithMembers, WeakMemberTag, DijkstraWriteBarrierPolicy>;
+
+#[cfg(feature = "unittests")]
+pub type BasicMemberMovableSampledGCed =
     BasicMember<MovableSampledGCed, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, RawPointer>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_CompactableGCed_9dbc =
+pub type BasicMemberCompactableGCed =
     BasicMember<CompactableGCed, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, RawPointer>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_cfe0 = BasicMember<ConcurrentlyTraceable, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberConcurrentlyTraceable =
+    BasicMember<ConcurrentlyTraceable, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_DerivedGCed_3618 = BasicMember<DerivedGCed, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberDerivedGCedStrongMemberTag = BasicMember<DerivedGCed, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_DerivedGCed_fc00 = BasicMember<DerivedGCed, UntracedMemberTag, NoWriteBarrierPolicy>;
+pub type BasicMemberDerivedGCedUntracedMemberTag = BasicMember<DerivedGCed, UntracedMemberTag, NoWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_DerivedGCed_b3a2 = BasicMember<DerivedGCed, WeakMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberDerivedGCedWeakMemberTag = BasicMember<DerivedGCed, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_DerivedMixin_78f8 = BasicMember<DerivedMixin, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberDerivedMixin = BasicMember<DerivedMixin, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type MemberWithCustomBarrier = BasicMember<GCed, StrongMemberTag, CustomWriteBarrierPolicy>;
+pub type BasicMemberGCedStrongMemberTagCustomWriteBarrierPolicy =
+    BasicMember<GCed, StrongMemberTag, CustomWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type MemberWithCustomChecking =
+pub type BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy =
     BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy, CustomCheckingPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_78d7 = BasicMember<
-    crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed,
-    StrongMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_2 =
+    BasicMember<ephemeron_pair_unittest::GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_96c5 = BasicMember<
-    crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed,
-    StrongMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_3 =
+    BasicMember<marking_visitor_unittest::GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_04ec = BasicMember<
-    crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed,
-    StrongMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_4 =
+    BasicMember<concurrent_marking_unittest::GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_2600 = BasicMember<
-    crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
-    StrongMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5 =
+    BasicMember<persistent_family_unittest::GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_ddf7 = BasicMember<
-    crate::test_::unittests::heap::cppgc::marker_unittest::GCed,
-    StrongMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_6 =
+    BasicMember<marker_unittest::GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_ccab = BasicMember<
-    crate::test_::unittests::heap::cppgc::write_barrier_unittest::GCed,
-    StrongMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_7 =
+    BasicMember<write_barrier_unittest::GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_3332 = BasicMember<
-    crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed,
-    StrongMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_8 =
+    BasicMember<marking_verifier_unittest::GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_89ac =
+pub type BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9 =
     BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, RawPointer>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_1d24 = BasicMember<
-    crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
-    UntracedMemberTag,
-    NoWriteBarrierPolicy,
->;
+pub type BasicMemberGCedUntracedMemberTag =
+    BasicMember<persistent_family_unittest::GCed, UntracedMemberTag, NoWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_5bc5 = BasicMember<
-    crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed,
-    WeakMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberGCedWeakMemberTag =
+    BasicMember<marking_visitor_unittest::GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_f324 =
-    BasicMember<crate::test_::unittests::heap::cppgc::marker_unittest::GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberGCedWeakMemberTag_2 = BasicMember<marker_unittest::GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_adc7 = BasicMember<
-    crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed,
-    WeakMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberGCedWeakMemberTag_3 =
+    BasicMember<marking_verifier_unittest::GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_d180 = BasicMember<
-    crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
-    WeakMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberGCedWeakMemberTag_4 =
+    BasicMember<persistent_family_unittest::GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_673e = BasicMember<
-    crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed,
-    WeakMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberGCedWeakMemberTag_5 =
+    BasicMember<ephemeron_pair_unittest::GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_06c3 = BasicMember<
-    crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed,
-    WeakMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberGCedWeakMemberTag_6 =
+    BasicMember<concurrent_marking_unittest::GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_53e2 = BasicMember<
-    crate::test_::unittests::heap::cppgc::visitor_unittest::GCed,
-    WeakMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberGCedWeakMemberTag_7 =
+    BasicMember<visitor_unittest::GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCedMixin_b234 = BasicMember<GCedMixin, WeakMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberGCedMixin = BasicMember<GCedMixin, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCedWithCallback_146f = BasicMember<GCedWithCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberGCedWithCallback = BasicMember<GCedWithCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCedWithCallback_1b63 = BasicMember<
-    crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCedWithCallback,
-    StrongMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberGCedWithCallback_2 =
+    BasicMember<concurrent_marking_unittest::GCedWithCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_9364 = BasicMember<GCedWithCallbackAndChild, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberGCedWithCallbackAndChild =
+    BasicMember<GCedWithCallbackAndChild, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_501a = BasicMember<GCedWithComposite, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberGCedWithCompositeCompressedPointer =
+    BasicMember<GCedWithComposite, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_22e9 =
+pub type BasicMemberGCedWithCompositeRawPointer =
     BasicMember<GCedWithComposite, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, RawPointer>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_df47 = BasicMember<GCedWithDestructor, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberGCedWithDestructor = BasicMember<GCedWithDestructor, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_2195 = BasicMember<GCedWithFinalizer, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberGCedWithFinalizer = BasicMember<GCedWithFinalizer, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_4353 = BasicMember<GCedWithInConstructionCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberGCedWithInConstructionCallbackStrongMemberTag =
+    BasicMember<GCedWithInConstructionCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_3dfe = BasicMember<GCedWithInConstructionCallback, WeakMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberGCedWithInConstructionCallbackWeakMemberTag =
+    BasicMember<GCedWithInConstructionCallback, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCedWithMembers_a876 = BasicMember<GCedWithMembers, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberGCedWithMembers = BasicMember<GCedWithMembers, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "cppgc_benchmarks")]
-pub type BasicMember_GCedWithMixin_bac0 = BasicMember<GCedWithMixin, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberGCedWithMixin = BasicMember<GCedWithMixin, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_KeyWithCallback_cbc6 = BasicMember<KeyWithCallback, WeakMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberKeyWithCallback = BasicMember<KeyWithCallback, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_LinkedNode_fd3e = BasicMember<LinkedNode, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberLinkedNode = BasicMember<LinkedNode, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "cppgc_benchmarks")]
-pub type BasicMember_Mixin_861e = BasicMember<Mixin, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberMixinStrongMemberTag = BasicMember<Mixin, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_Mixin_5322 = BasicMember<
-    crate::test_::unittests::heap::cppgc::marking_visitor_unittest::Mixin,
-    StrongMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberMixinStrongMemberTag_2 =
+    BasicMember<marking_visitor_unittest::Mixin, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_Mixin_67a9 = BasicMember<
-    crate::test_::unittests::heap::cppgc::write_barrier_unittest::Mixin,
-    StrongMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberMixinStrongMemberTag_3 =
+    BasicMember<write_barrier_unittest::Mixin, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_Mixin_c8b2 = BasicMember<
-    crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::Mixin,
-    StrongMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberMixinStrongMemberTag_4 =
+    BasicMember<ephemeron_pair_unittest::Mixin, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_Mixin_4b7b = BasicMember<
-    crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::Mixin,
-    StrongMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberMixinStrongMemberTag_5 =
+    BasicMember<concurrent_marking_unittest::Mixin, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_Mixin_e394 = BasicMember<
-    crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::Mixin,
-    WeakMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberMixinWeakMemberTag =
+    BasicMember<ephemeron_pair_unittest::Mixin, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_Mixin_4200 = BasicMember<
-    crate::test_::unittests::heap::cppgc::marking_visitor_unittest::Mixin,
-    WeakMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberMixinWeakMemberTag_2 =
+    BasicMember<marking_visitor_unittest::Mixin, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_b783 = BasicMember<MixinWithInConstructionCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberMixinWithInConstructionCallbackStrongMemberTag =
+    BasicMember<MixinWithInConstructionCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_b5a8 = BasicMember<MixinWithInConstructionCallback, WeakMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberMixinWithInConstructionCallbackWeakMemberTag =
+    BasicMember<MixinWithInConstructionCallback, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_5294 =
-    BasicMember<NestedInConstructionWithYoungRef_0, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberNestedInConstructionWithYoungRef =
+    BasicMember<NestedInConstructionWithYoungRef, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_992f = BasicMember<NotConcurrentlyTraceable, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberNotConcurrentlyTraceable =
+    BasicMember<NotConcurrentlyTraceable, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_PointsBack_77e0 = BasicMember<PointsBack, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberPointsBack = BasicMember<PointsBack, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_Large_757b = BasicMember<SimpleGCed<131072>, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberLarge = BasicMember<SimpleGCedVtable<131072>, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_Small_7548 = BasicMember<SimpleGCed<64>, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberSmall = BasicMember<SimpleGCedVtable<64>, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_SimpleGCedBase_9e4f = BasicMember<SimpleGCedBase, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberSimpleGCedBase = BasicMember<SimpleGCedBase, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_SimpleObject_8bcc = BasicMember<SimpleObject, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberSimpleObjectStrongMemberTag =
+    BasicMember<SimpleObject, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_SimpleObject_aa68 = BasicMember<SimpleObject, WeakMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberSimpleObjectWeakMemberTag = BasicMember<SimpleObject, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_SubData_7dce = BasicMember<SubData, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberSubData = BasicMember<SubData, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_SuperClass_223c = BasicMember<SuperClass, WeakMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberSuperClass = BasicMember<SuperClass, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_WeakTableBacking_69b1 = BasicMember<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberWeakTableBacking = BasicMember<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
-pub type BasicMember_Dummy_831e = BasicMember<Dummy, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberDummyCompressedPointer = BasicMember<Dummy, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
-pub type BasicMember_Dummy_61b9 =
+pub type BasicMemberDummyRawPointer =
     BasicMember<Dummy, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, RawPointer>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_BaseWithoutName_a71d = BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberBaseWithoutName = BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_GCed_4522 = BasicMember<
-    crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed,
-    WeakMemberTag,
-    DijkstraWriteBarrierPolicy,
->;
+pub type BasicMemberGCedWeakMemberTag_8 =
+    BasicMember<unified_heap_snapshot_unittest::GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_CompactableGCed_056e = BasicMember<
-    crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed,
+pub type BasicMemberCompactableGCed_2 = BasicMember<
+    unified_heap_snapshot_unittest::CompactableGCed,
     StrongMemberTag,
     DijkstraWriteBarrierPolicy,
     DisabledCheckingPolicy,
@@ -433,182 +419,146 @@ pub type BasicMember_CompactableGCed_056e = BasicMember<
 >;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_6146 = BasicMember<EphemeronContainerBacking, UntracedMemberTag, NoWriteBarrierPolicy>;
+pub type BasicMemberEphemeronContainerBacking =
+    BasicMember<EphemeronContainerBacking, UntracedMemberTag, NoWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_EphemeronKey_9bf4 = BasicMember<EphemeronKey, WeakMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberEphemeronKey = BasicMember<EphemeronKey, WeakMemberTag, DijkstraWriteBarrierPolicy>;
 
 #[cfg(feature = "unittests")]
-pub type BasicMember_EphemeronValue_a9bb = BasicMember<EphemeronValue, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberEphemeronValue = BasicMember<EphemeronValue, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
-pub type BasicMember_V8Console_93c9 = BasicMember<V8Console, StrongMemberTag, DijkstraWriteBarrierPolicy>;
+pub type BasicMemberV8Console = BasicMember<V8Console, StrongMemberTag, DijkstraWriteBarrierPolicy>;
 
-impl<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy, CheckingPolicy: Copy>
-    BasicMember<T, WeaknessTag, WriteBarrierPolicy, CheckingPolicy>
+impl<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy, CheckingPolicy: Copy, StorageType: Copy>
+    BasicMember<T, WeaknessTag, WriteBarrierPolicy, CheckingPolicy, StorageType>
 {
-    #[cfg(feature = "tests")]
     #[inline(always)]
-    pub unsafe fn internal_new_0c6a5() -> Self {
-        Self { base: MemberBase::<CompressedPointer>::internal_new_7edf9(), _of: std::marker::PhantomData }
+    pub unsafe fn new() -> Self
+    where
+        StorageType: New,
+    {
+        Self { base: MemberBase::<StorageType>::new(), _of: std::marker::PhantomData }
     }
 }
 
-impl<T: Copy> BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, RawPointer> {
-    #[cfg(feature = "unittests")]
-    #[inline(always)]
-    pub unsafe fn internal_new_484ef() -> Self {
-        Self { base: MemberBase::<RawPointer>::internal_new_62f41(), _of: std::marker::PhantomData }
-    }
-
+impl<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy, StorageType: Copy>
+    BasicMember<T, WeaknessTag, WriteBarrierPolicy, DisabledCheckingPolicy, StorageType>
+{
     /// NOLINT
-    #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn internal_new_mutrtcvoid_b0961(p1: *mut rt::c_void) -> Self {
-        Self { base: MemberBase::<RawPointer>::internal_new_62f41(), _of: std::marker::PhantomData }
+    pub unsafe fn from_mutrtcvoid(p1: *mut rt::c_void) -> Self
+    where
+        StorageType: New,
+    {
+        Self { base: MemberBase::<StorageType>::new(), _of: std::marker::PhantomData }
     }
 
-    #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn internal_op_assign_T_4d667(this: *mut Self, other: *mut T) -> *mut Self {
-        MemberBase::<RawPointer>::internal_SetRawAtomic_void_ptr_8a1f4(
-            this as *mut MemberBase<RawPointer>,
-            other as *const rt::c_void,
-        );
-        Self::internal_AssigningWriteBarrier_T_const_05137(this, other);
+    pub unsafe fn construct(this: *mut Self, raw: *mut T)
+    where
+        StorageType: New_2,
+    {
+        *(this as *mut MemberBase<StorageType>) = MemberBase::<StorageType>::with_value(raw as *const rt::c_void);
+        // NOLINT
+    }
+
+    /// Copy assignment.
+    #[inline(always)]
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self
+    where
+        Self: Assign<StorageType>,
+    {
+        <Self as Assign<StorageType>>::assign(this, Self::get_raw_storage(other))
+    }
+
+    #[inline(always)]
+    pub unsafe fn assign_ptr(this: *mut Self, other: *mut T) -> *mut Self
+    where
+        StorageType: StoreAtomic,
+        Self: AssigningWriteBarrier<T>,
+    {
+        MemberBase::<StorageType>::set_raw_atomic(this as *mut MemberBase<StorageType>, other as *const rt::c_void);
+        <Self as AssigningWriteBarrier<T>>::assigning_write_barrier(this, other);
         this
     }
 
     #[inline(always)]
-    pub unsafe fn internal_op_assign_mutrtcvoid_72015(this: *mut Self, p1: *mut rt::c_void) -> *mut Self {
-        Self::internal_Clear_564b3(this);
+    pub unsafe fn assign_mutrtcvoid(this: *mut Self, p1: *mut rt::c_void) -> *mut Self
+    where
+        StorageType: New,
+    {
+        Self::clear(this);
         this
+    }
+
+    #[inline(always)]
+    pub unsafe fn arrow(this: *const Self) -> *mut T
+    where
+        MemberBase<StorageType>: GetRaw,
+    {
+        Self::get(this)
     }
 
     /// CFI cast exemption to allow passing SentinelPointer through T* and support
     /// heterogeneous assignments between different Member and Persistent handles
     /// based on their actual types.
-    #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn internal_Get_const_669eb(this: *const Self) -> *mut T {
+    pub unsafe fn get(this: *const Self) -> *mut T
+    where
+        MemberBase<StorageType>: GetRaw,
+    {
         // Executed by the mutator, hence non atomic load.
         //
         // The const_cast below removes the constness from MemberBase storage. The
         // following static_cast re-adds any constness if specified through the
         // user-visible template parameter T.
-        MemberBase::<RawPointer>::internal_GetRaw_const_3e2e2(this as *const MemberBase<RawPointer>) as *mut T
+        <MemberBase<StorageType> as GetRaw>::get_raw(this as *const MemberBase<StorageType>) as *mut T
     }
 
     #[inline(always)]
-    pub unsafe fn internal_Clear_564b3(this: *mut Self) {
-        MemberBase::<RawPointer>::SetRawStorageAtomic(this as *mut MemberBase<RawPointer>, RawPointer::new());
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline(always)]
-    pub unsafe fn internal_GetRawAtomic_const_d72f5(this: *const Self) -> *const rt::c_void {
-        MemberBase::<RawPointer>::internal_GetRawAtomic_const_921d8(this as *const MemberBase<RawPointer>)
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline(always)]
-    pub unsafe fn internal_GetAtomic_const_a08d1(this: *const Self) -> *const T {
-        Self::internal_GetRawAtomic_const_d72f5(this) as *const T
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline(always)]
-    pub unsafe fn internal_AssigningWriteBarrier_T_const_05137(this: *const Self, value: *mut T) {
-        DijkstraWriteBarrierPolicy::AssigningBarrier_1(
-            MemberBase::<RawPointer>::GetRawSlot(this as *const MemberBase<RawPointer>) as *const rt::c_void,
-            value as *const rt::c_void,
+    pub unsafe fn clear(this: *mut Self)
+    where
+        StorageType: New,
+    {
+        MemberBase::<StorageType>::set_raw_storage_atomic(
+            this as *mut MemberBase<StorageType>,
+            <StorageType as New>::new(),
         );
     }
-}
 
-impl<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy> BasicMember<T, WeaknessTag, WriteBarrierPolicy> {
-    #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn internal_new_mutrtcvoid_9c509(p1: *mut rt::c_void) -> Self {
-        Self { base: MemberBase::<CompressedPointer>::internal_new_7edf9(), _of: std::marker::PhantomData }
+    pub unsafe fn get_raw_storage(this: *const Self) -> StorageType {
+        MemberBase::<StorageType>::get_raw_storage(this as *const MemberBase<StorageType>)
     }
 
     #[inline(always)]
-    pub unsafe fn internal_ctor_T_5f805(this: *mut Self, raw: *mut T) {
-        *(this as *mut MemberBase<CompressedPointer>) =
-            MemberBase::<CompressedPointer>::internal_new_void_ptr_686f1(raw as *const rt::c_void);
-        // NOLINT
-    }
-
-    /// Copy ctor.
-    #[cfg(feature = "unittests")]
-    #[inline(always)]
-    pub unsafe fn internal_ctor_T_eaf71(this: *mut Self, other: *const Self) {
-        Self::ctor_CompressedPointer(this, Self::GetRawStorage(other));
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_op_assign_mutrtcvoid_c920b(this: *mut Self, p1: *mut rt::c_void) -> *mut Self {
-        Self::internal_Clear_57ac1(this);
+    pub unsafe fn assign_2(this: *mut Self, other: StorageType) -> *mut Self
+    where
+        WriteBarrierPolicy: AssigningBarrier<StorageType>,
+    {
+        MemberBase::<StorageType>::set_raw_storage_atomic(this as *mut MemberBase<StorageType>, other);
+        Self::assigning_write_barrier(this);
         this
     }
 
     #[inline(always)]
-    pub unsafe fn to_bool(this: *const Self) -> bool {
-        !MemberBase::<CompressedPointer>::IsCleared(this as *const MemberBase<CompressedPointer>)
-    }
-
-    #[inline(always)]
-    pub unsafe fn to_GCed_ptr(this: *const Self) -> *mut T { Self::internal_Get_const_8bca7(this) }
-
-    #[inline(always)]
-    pub unsafe fn internal_op_arrow_const_48e79(this: *const Self) -> *mut T { Self::internal_Get_const_8bca7(this) }
-
-    #[inline(always)]
-    pub unsafe fn internal_Get_const_8bca7(this: *const Self) -> *mut T {
-        // Executed by the mutator, hence non atomic load.
-        //
-        // The const_cast below removes the constness from MemberBase storage. The
-        // following static_cast re-adds any constness if specified through the
-        // user-visible template parameter T.
-        MemberBase::<CompressedPointer>::internal_GetRaw_const_a1a07(this as *const MemberBase<CompressedPointer>)
-            as *mut T
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_Get_const_d65c9(this: *const Self) -> *const T {
-        // Executed by the mutator, hence non atomic load.
-        //
-        // The const_cast below removes the constness from MemberBase storage. The
-        // following static_cast re-adds any constness if specified through the
-        // user-visible template parameter T.
-        MemberBase::<CompressedPointer>::internal_GetRaw_const_a1a07(this as *const MemberBase<CompressedPointer>)
-            as *const T
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_Clear_57ac1(this: *mut Self) {
-        MemberBase::<CompressedPointer>::SetRawStorageAtomic(
-            this as *mut MemberBase<CompressedPointer>,
-            CompressedPointer::new(),
+    pub unsafe fn assigning_write_barrier(this: *const Self)
+    where
+        WriteBarrierPolicy: AssigningBarrier<StorageType>,
+    {
+        <WriteBarrierPolicy as AssigningBarrier<StorageType>>::assigning_barrier(
+            MemberBase::<StorageType>::get_raw_slot(this as *const MemberBase<StorageType>) as *const rt::c_void,
+            MemberBase::<StorageType>::get_raw_storage(this as *const MemberBase<StorageType>),
         );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline(always)]
-    pub unsafe fn ctor_CompressedPointer(this: *mut Self, raw: CompressedPointer) {
-        *(this as *mut MemberBase<CompressedPointer>) = MemberBase::<CompressedPointer>::new_CompressedPointer(raw);
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<WeaknessTag: Copy, WriteBarrierPolicy: Copy> BasicMember<GCed, WeaknessTag, WriteBarrierPolicy> {
     #[inline(always)]
-    pub unsafe fn ctor_mutrtcvoid(
-        this: *mut Self,
-        p1: *mut rt::c_void,
-        atomic: MemberBase_CompressedPointer_AtomicInitializerTag,
-    ) {
-        MemberBase::<CompressedPointer>::ctor(
+    pub unsafe fn construct_mutrtcvoid(this: *mut Self, p1: *mut rt::c_void, atomic: MemberBaseAtomicInitializerTag) {
+        MemberBase::<CompressedPointer>::construct(
             this as *mut MemberBase<CompressedPointer>,
             std::ptr::null::<rt::c_void>(),
             atomic,
@@ -616,25 +566,17 @@ impl<WeaknessTag: Copy, WriteBarrierPolicy: Copy> BasicMember<GCed, WeaknessTag,
     }
 
     #[inline(always)]
-    pub unsafe fn ctor_SentinelPointer(
-        this: *mut Self,
-        s: SentinelPointer,
-        atomic: MemberBase_CompressedPointer_AtomicInitializerTag,
-    ) {
-        MemberBase::<CompressedPointer>::ctor(
+    pub unsafe fn construct_with_s(this: *mut Self, s: SentinelPointer, atomic: MemberBaseAtomicInitializerTag) {
+        MemberBase::<CompressedPointer>::construct(
             this as *mut MemberBase<CompressedPointer>,
-            s.to_void_ptr_const_void(),
+            s.to_void_ptr_void_const(),
             atomic,
         );
     }
 
     #[inline(always)]
-    pub unsafe fn ctor_GCed_ptr_AtomicInitializerTag(
-        this: *mut Self,
-        raw: *mut GCed,
-        atomic: MemberBase_CompressedPointer_AtomicInitializerTag,
-    ) {
-        MemberBase::<CompressedPointer>::ctor(
+    pub unsafe fn construct_g_ced(this: *mut Self, raw: *mut GCed, atomic: MemberBaseAtomicInitializerTag) {
+        MemberBase::<CompressedPointer>::construct(
             this as *mut MemberBase<CompressedPointer>,
             raw as *const rt::c_void,
             atomic,
@@ -642,190 +584,102 @@ impl<WeaknessTag: Copy, WriteBarrierPolicy: Copy> BasicMember<GCed, WeaknessTag,
     }
 
     #[inline(always)]
-    pub unsafe fn ctor_GCed_ref(
-        this: *mut Self,
-        raw: *mut GCed,
-        atomic: MemberBase_CompressedPointer_AtomicInitializerTag,
-    ) {
-        Self::ctor_GCed_ptr_AtomicInitializerTag(this, raw, atomic);
+    pub unsafe fn construct_g_ced_ref(this: *mut Self, raw: *mut GCed, atomic: MemberBaseAtomicInitializerTag) {
+        Self::construct_g_ced(this, raw, atomic);
     }
 
     /// Heterogeneous copy constructors. When the source pointer have a different
     /// type, perform a compress-decompress round, because the source pointer may
     /// need to be adjusted.
     #[inline(always)]
-    pub unsafe fn ctor_122<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
+    pub unsafe fn construct_from_g_ced_2<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
         this: *mut Self,
         other: *const BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>,
     ) {
-        Self::ctor_CompressedPointer(
+        Self::construct_from_compressed_pointer(
             this,
-            <BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>>::GetRawStorage(other),
+            <BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>>::get_raw_storage(other),
         );
     }
 
     #[inline(always)]
-    pub unsafe fn ctor_130<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
+    pub unsafe fn construct_from_derived_g_ced<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
         this: *mut Self,
         other: *const BasicMember<DerivedGCed, OtherWeaknessTag, OtherBarrierPolicy>,
     ) {
-        Self::internal_ctor_T_5f805(
+        Self::construct(
             this,
-            <BasicMember<DerivedGCed, OtherWeaknessTag, OtherBarrierPolicy>>::internal_Get_const_8bca7(other)
-                as *mut GCed,
+            <BasicMember<DerivedGCed, OtherWeaknessTag, OtherBarrierPolicy>>::get(other) as *mut GCed,
         );
     }
 
     /// Move ctor.
     #[inline(always)]
-    pub unsafe fn internal_ctor_T_c2f43(this: *mut Self, other: *mut Self) {
-        Self::ctor_CompressedPointer(this, Self::GetRawStorage(other));
-        Self::internal_Clear_57ac1(other);
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        Self::construct_from_compressed_pointer(this, Self::get_raw_storage(other));
+        Self::clear(other);
     }
 
     /// Heterogeneous move constructors. When the source pointer have a different
     /// type, perform a compress-decompress round, because the source pointer may
     /// need to be adjusted.
     #[inline(always)]
-    pub unsafe fn ctor_147<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
+    pub unsafe fn construct_from_g_ced_move<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
         this: *mut Self,
         other: *mut BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>,
     ) {
-        Self::ctor_CompressedPointer(
+        Self::construct_from_compressed_pointer(
             this,
-            <BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>>::GetRawStorage(other),
+            <BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>>::get_raw_storage(other),
         );
-        <BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>>::internal_Clear_57ac1(other);
+        <BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>>::clear(other);
     }
 
     /// Construction from Persistent.
     #[inline(always)]
-    pub unsafe fn internal_ctor_T_169_88e01<PersistentWeaknessPolicy: Copy>(
+    pub unsafe fn construct_from_basic_persistent<PersistentWeaknessPolicy: Copy>(
         this: *mut Self,
         p: *const BasicPersistent<DerivedGCed, PersistentWeaknessPolicy>,
     ) {
-        Self::internal_ctor_T_5f805(
-            this,
-            BasicPersistent::<DerivedGCed, PersistentWeaknessPolicy>::internal_Get_const_4bcfd(p) as *mut GCed,
-        );
+        Self::construct(this, BasicPersistent::<DerivedGCed, PersistentWeaknessPolicy>::get(p) as *mut GCed);
     }
 
     #[inline(always)]
-    pub unsafe fn internal_ctor_T_169_3888b<PersistentWeaknessPolicy: Copy>(
+    pub unsafe fn construct_from_basic_persistent_g_ced<PersistentWeaknessPolicy: Copy>(
         this: *mut Self,
         p: *const BasicPersistent<GCed, PersistentWeaknessPolicy>,
     ) {
-        Self::internal_ctor_T_5f805(
-            this,
-            BasicPersistent::<GCed, PersistentWeaknessPolicy>::internal_Get_const_4bcfd(p),
-        );
+        Self::construct(this, BasicPersistent::<GCed, PersistentWeaknessPolicy>::get(p));
     }
 
-    #[inline(always)]
-    pub unsafe fn internal_Release_5175d(this: *mut Self) -> *const GCed {
-        let result = Self::internal_Get_const_d65c9(this);
-        Self::internal_Clear_57ac1(this);
-        result
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_Release_7b357(this: *mut Self) -> *mut GCed {
-        let result = Self::internal_Get_const_8bca7(this);
-        Self::internal_Clear_57ac1(this);
-        result
-    }
-}
-
-impl<T: Copy, WeaknessTag: Copy> BasicMember<T, WeaknessTag, DijkstraWriteBarrierPolicy> {
-    /// Copy assignment.
-    #[cfg(feature = "unittests")]
-    #[inline(always)]
-    pub unsafe fn internal_op_assign_T_585b9(this: *mut Self, other: *const Self) -> *mut Self {
-        Self::internal_op_assign_CompressedPointer_5e0e3(this, Self::GetRawStorage(other))
-    }
-
-    /// Move assignment.
-    #[cfg(feature = "unittests")]
-    #[inline(always)]
-    pub unsafe fn internal_op_assign_T_99281(this: *mut Self, other: *mut Self) -> *mut Self {
-        Self::internal_op_assign_CompressedPointer_5e0e3(this, Self::GetRawStorage(other));
-        Self::internal_Clear_57ac1(other);
-        this
-    }
-
-    #[cfg(feature = "tests")]
-    #[inline(always)]
-    pub unsafe fn internal_op_assign_T_b2b1d(this: *mut Self, other: *mut T) -> *mut Self {
-        MemberBase::<CompressedPointer>::internal_SetRawAtomic_void_ptr_b31e3(
-            this as *mut MemberBase<CompressedPointer>,
-            other as *const rt::c_void,
-        );
-        Self::internal_AssigningWriteBarrier_T_const_f0f59(this, other);
-        this
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline(always)]
-    pub unsafe fn internal_Swap_T_250_74b93(this: *mut Self, other: *mut Self) {
-        let tmp = Self::GetRawStorage(this);
-        Self::internal_op_assign_T_585b9(this, other);
-        Self::internal_op_assign_CompressedPointer_5e0e3(other, tmp);
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline(always)]
-    pub unsafe fn internal_op_assign_CompressedPointer_5e0e3(this: *mut Self, other: CompressedPointer) -> *mut Self {
-        MemberBase::<CompressedPointer>::SetRawStorageAtomic(this as *mut MemberBase<CompressedPointer>, other);
-        Self::internal_AssigningWriteBarrier_const_69e73(this);
-        this
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_GetRawAtomic_const_9ad1f(this: *const Self) -> *const rt::c_void {
-        MemberBase::<CompressedPointer>::internal_GetRawAtomic_const_ae8e3(this as *const MemberBase<CompressedPointer>)
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_GetAtomic_const_35b4d(this: *const Self) -> *const T {
-        Self::internal_GetRawAtomic_const_9ad1f(this) as *const T
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline(always)]
-    pub unsafe fn internal_AssigningWriteBarrier_const_69e73(this: *const Self) {
-        DijkstraWriteBarrierPolicy::AssigningBarrier_0_CompressedPointer(
-            MemberBase::<CompressedPointer>::GetRawSlot(this as *const MemberBase<CompressedPointer>)
-                as *const rt::c_void,
-            MemberBase::<CompressedPointer>::GetRawStorage(this as *const MemberBase<CompressedPointer>),
-        );
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<WeaknessTag: Copy> BasicMember<GCed, WeaknessTag, DijkstraWriteBarrierPolicy> {
     /// Heterogeneous copy assignment. When the source pointer have a different
     /// type, perform a compress-decompress round, because the source pointer may
     /// need to be adjusted.
     #[inline(always)]
-    pub unsafe fn internal_op_assign_T_184_a3fd9<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
+    pub unsafe fn assign_basic_member_derived_g_ced<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
         this: *mut Self,
         other: *const BasicMember<DerivedGCed, OtherWeaknessTag, OtherBarrierPolicy>,
-    ) -> *mut Self {
-        Self::internal_op_assign_T_b2b1d(
+    ) -> *mut Self
+    where
+        Self: Assign_2<GCed>,
+    {
+        <Self as Assign_2<GCed>>::assign(
             this,
-            <BasicMember<DerivedGCed, OtherWeaknessTag, OtherBarrierPolicy>>::internal_Get_const_8bca7(other)
-                as *mut GCed,
+            <BasicMember<DerivedGCed, OtherWeaknessTag, OtherBarrierPolicy>>::get(other) as *mut GCed,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn internal_op_assign_T_184_ec667<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
+    pub unsafe fn assign_basic_member<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
         this: *mut Self,
         other: *const BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>,
-    ) -> *mut Self {
-        Self::internal_op_assign_CompressedPointer_5e0e3(
+    ) -> *mut Self
+    where
+        Self: Assign<CompressedPointer>,
+    {
+        <Self as Assign<CompressedPointer>>::assign(
             this,
-            <BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>>::GetRawStorage(other),
+            <BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>>::get_raw_storage(other),
         )
     }
 
@@ -833,141 +687,131 @@ impl<WeaknessTag: Copy> BasicMember<GCed, WeaknessTag, DijkstraWriteBarrierPolic
     /// type, perform a compress-decompress round, because the source pointer may
     /// need to be adjusted.
     #[inline(always)]
-    pub unsafe fn internal_op_assign_T_207_b00e7<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
+    pub unsafe fn assign_basic_member_move<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
         this: *mut Self,
         other: *mut BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>,
-    ) -> *mut Self {
-        Self::internal_op_assign_CompressedPointer_5e0e3(
+    ) -> *mut Self
+    where
+        Self: Assign<CompressedPointer>,
+    {
+        <Self as Assign<CompressedPointer>>::assign(
             this,
-            <BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>>::GetRawStorage(other),
+            <BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>>::get_raw_storage(other),
         );
-        <BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>>::internal_Clear_57ac1(other);
+        <BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>>::clear(other);
         this
     }
 
     /// Assignment from Persistent.
     #[inline(always)]
-    pub unsafe fn internal_op_assign_T_225_caf3f<PersistentWeaknessPolicy: Copy>(
+    pub unsafe fn assign_basic_persistent<PersistentWeaknessPolicy: Copy>(
         this: *mut Self,
         other: *const BasicPersistent<DerivedGCed, PersistentWeaknessPolicy>,
-    ) -> *mut Self {
-        Self::internal_op_assign_T_b2b1d(
+    ) -> *mut Self
+    where
+        Self: Assign_2<GCed>,
+    {
+        <Self as Assign_2<GCed>>::assign(
             this,
-            BasicPersistent::<DerivedGCed, PersistentWeaknessPolicy>::internal_Get_const_4bcfd(other) as *mut GCed,
+            BasicPersistent::<DerivedGCed, PersistentWeaknessPolicy>::get(other) as *mut GCed,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn internal_op_assign_T_225_6ab21<PersistentWeaknessPolicy: Copy>(
+    pub unsafe fn assign_basic_persistent_g_ced<PersistentWeaknessPolicy: Copy>(
         this: *mut Self,
         other: *const BasicPersistent<GCed, PersistentWeaknessPolicy>,
-    ) -> *mut Self {
-        Self::internal_op_assign_T_b2b1d(
-            this,
-            BasicPersistent::<GCed, PersistentWeaknessPolicy>::internal_Get_const_4bcfd(other),
-        )
+    ) -> *mut Self
+    where
+        Self: Assign_2<GCed>,
+    {
+        <Self as Assign_2<GCed>>::assign(this, BasicPersistent::<GCed, PersistentWeaknessPolicy>::get(other))
     }
 
     #[inline(always)]
-    pub unsafe fn Swap_BasicMember_GCed_50b4_ref(this: *mut Self, other: *mut BasicMember_const_GCed_a77d) {
-        let tmp = Self::GetRawStorage(this);
-        Self::internal_op_assign_T_184_ec667::<UntracedMemberTag, NoWriteBarrierPolicy>(this, other);
-        BasicMember_const_GCed_a77d::internal_op_assign_CompressedPointer_85ba8(other, tmp);
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_Swap_T_250_4f249<OtherWeaknessTag: Copy>(
+    pub unsafe fn swap_g_ced<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
         this: *mut Self,
-        other: *mut BasicMember<GCed, OtherWeaknessTag, DijkstraWriteBarrierPolicy>,
-    ) {
-        let tmp = Self::GetRawStorage(this);
-        Self::internal_op_assign_T_184_ec667::<OtherWeaknessTag, DijkstraWriteBarrierPolicy>(this, other);
-        <BasicMember<GCed, OtherWeaknessTag, DijkstraWriteBarrierPolicy>>::internal_op_assign_CompressedPointer_5e0e3(
-            other, tmp,
-        );
+        other: *mut BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>,
+    ) where
+        Self: Assign<CompressedPointer>,
+        BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy>: Assign<CompressedPointer>,
+    {
+        let tmp = Self::get_raw_storage(this);
+        Self::assign_basic_member::<OtherWeaknessTag, OtherBarrierPolicy>(this, other);
+        <BasicMember<GCed, OtherWeaknessTag, OtherBarrierPolicy> as Assign<CompressedPointer>>::assign(other, tmp);
+    }
+
+    #[inline(always)]
+    pub unsafe fn release<T: Copy>(this: *mut Self) -> T
+    where
+        Self: Get<T>,
+    {
+        let result = <Self as Get<T>>::get(this);
+        Self::clear(this);
+        result
     }
 }
 
-#[cfg(feature = "unittests")]
-impl BasicMember_const_GCed_a77d {
+impl<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy> BasicMember<T, WeaknessTag, WriteBarrierPolicy> {
+    /// Copy ctor.
+    #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn internal_op_assign_T_184_e0c11<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
-        this: *mut Self,
-        other: *const BasicMember<DerivedGCed, OtherWeaknessTag, OtherBarrierPolicy>,
-    ) -> *mut Self {
-        BasicMember_const_GCed_a77d::internal_op_assign_GCed_ptr_f8ce3(
-            this,
-            <BasicMember<DerivedGCed, OtherWeaknessTag, OtherBarrierPolicy>>::internal_Get_const_8bca7(other)
-                as *mut GCed,
-        )
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        Self::construct_from_compressed_pointer(this, Self::get_raw_storage(other));
     }
 
+    /// Move assignment.
     #[inline(always)]
-    pub unsafe fn internal_op_assign_T_184_fd155<OtherWeaknessTag: Copy>(
-        this: *mut Self,
-        other: *const BasicMember<GCed, OtherWeaknessTag, DijkstraWriteBarrierPolicy>,
-    ) -> *mut Self {
-        BasicMember_const_GCed_a77d::internal_op_assign_CompressedPointer_85ba8(
-            this,
-            <BasicMember<GCed, OtherWeaknessTag, DijkstraWriteBarrierPolicy>>::GetRawStorage(other),
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_op_assign_T_207_79153<OtherWeaknessTag: Copy>(
-        this: *mut Self,
-        other: *mut BasicMember<GCed, OtherWeaknessTag, DijkstraWriteBarrierPolicy>,
-    ) -> *mut Self {
-        BasicMember_const_GCed_a77d::internal_op_assign_CompressedPointer_85ba8(
-            this,
-            <BasicMember<GCed, OtherWeaknessTag, DijkstraWriteBarrierPolicy>>::GetRawStorage(other),
-        );
-        <BasicMember<GCed, OtherWeaknessTag, DijkstraWriteBarrierPolicy>>::internal_Clear_57ac1(other);
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self
+    where
+        Self: Assign<CompressedPointer>,
+    {
+        <Self as Assign<CompressedPointer>>::assign(this, Self::get_raw_storage(other));
+        Self::clear(other);
         this
     }
 
     #[inline(always)]
-    pub unsafe fn internal_op_assign_T_225_2b535<PersistentWeaknessPolicy: Copy>(
-        this: *mut Self,
-        other: *const BasicPersistent<DerivedGCed, PersistentWeaknessPolicy>,
-    ) -> *mut Self {
-        BasicMember_const_GCed_a77d::internal_op_assign_GCed_ptr_f8ce3(
-            this,
-            BasicPersistent::<DerivedGCed, PersistentWeaknessPolicy>::internal_Get_const_4bcfd(other) as *mut GCed,
-        )
+    pub unsafe fn swap(this: *mut Self, other: *mut Self)
+    where
+        Self: Assign<CompressedPointer>,
+    {
+        let tmp = Self::get_raw_storage(this);
+        Self::assign(this, other);
+        <Self as Assign<CompressedPointer>>::assign(other, tmp);
     }
 
     #[inline(always)]
-    pub unsafe fn internal_op_assign_T_225_10469<PersistentWeaknessPolicy: Copy>(
-        this: *mut Self,
-        other: *const BasicPersistent<GCed, PersistentWeaknessPolicy>,
-    ) -> *mut Self {
-        BasicMember_const_GCed_a77d::internal_op_assign_GCed_ptr_f8ce3(
-            this,
-            BasicPersistent::<GCed, PersistentWeaknessPolicy>::internal_Get_const_4bcfd(other),
-        )
+    pub unsafe fn to_bool(this: *const Self) -> bool {
+        !MemberBase::<CompressedPointer>::is_cleared(this as *const MemberBase<CompressedPointer>)
     }
 
     #[inline(always)]
-    pub unsafe fn internal_Swap_T_250_34aad<OtherWeaknessTag: Copy>(
-        this: *mut Self,
-        other: *mut BasicMember<GCed, OtherWeaknessTag, DijkstraWriteBarrierPolicy>,
-    ) {
-        let tmp = Self::GetRawStorage(this);
-        Self::internal_op_assign_T_184_fd155::<OtherWeaknessTag>(this, other);
-        <BasicMember<GCed, OtherWeaknessTag, DijkstraWriteBarrierPolicy>>::internal_op_assign_CompressedPointer_5e0e3(
-            other, tmp,
-        );
+    pub unsafe fn to_g_ced_ptr(this: *const Self) -> *mut T { Self::get(this) }
+
+    #[inline(always)]
+    pub unsafe fn get_2(this: *const Self) -> *const T {
+        // Executed by the mutator, hence non atomic load.
+        //
+        // The const_cast below removes the constness from MemberBase storage. The
+        // following static_cast re-adds any constness if specified through the
+        // user-visible template parameter T.
+        MemberBase::<CompressedPointer>::get_raw(this as *const MemberBase<CompressedPointer>) as *const T
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline(always)]
+    pub unsafe fn construct_from_compressed_pointer(this: *mut Self, raw: CompressedPointer) {
+        *(this as *mut MemberBase<CompressedPointer>) = MemberBase::<CompressedPointer>::with_raw(raw);
     }
 }
 
 impl<T: Copy, WriteBarrierPolicy: Copy> BasicMember<T, StrongMemberTag, WriteBarrierPolicy> {
-    #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn op_assign_SentinelPointer(this: *mut Self, s: SentinelPointer) -> *mut Self {
-        MemberBase::<CompressedPointer>::internal_SetRawAtomic_void_ptr_b31e3(
+    pub unsafe fn assign_sentinel_pointer(this: *mut Self, s: SentinelPointer) -> *mut Self {
+        MemberBase::<CompressedPointer>::set_raw_atomic(
             this as *mut MemberBase<CompressedPointer>,
-            s.to_void_ptr_const_void(),
+            s.to_void_ptr_void_const(),
         );
         this
     }
@@ -977,29 +821,53 @@ impl<T: Copy, StorageType: Copy>
     BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, StorageType>
 {
     #[inline(always)]
-    pub unsafe fn GetSlotForTesting(this: *const Self) -> *mut *const T {
-        MemberBase::<StorageType>::GetRawSlot(this as *const MemberBase<StorageType>) as *mut *const T
+    pub unsafe fn get_slot_for_testing(this: *const Self) -> *mut *const T {
+        MemberBase::<StorageType>::get_raw_slot(this as *const MemberBase<StorageType>) as *mut *const T
     }
 }
 
-impl<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy, StorageType: Copy>
-    BasicMember<T, WeaknessTag, WriteBarrierPolicy, DisabledCheckingPolicy, StorageType>
+impl<T: Copy, WeaknessTag: Copy, StorageType: Copy>
+    BasicMember<T, WeaknessTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, StorageType>
 {
     #[inline(always)]
-    pub unsafe fn GetRawStorage(this: *const Self) -> StorageType {
-        MemberBase::<StorageType>::GetRawStorage(this as *const MemberBase<StorageType>)
+    pub unsafe fn get_raw_atomic(this: *const Self) -> *const rt::c_void
+    where
+        StorageType: LoadAtomic,
+    {
+        MemberBase::<StorageType>::get_raw_atomic(this as *const MemberBase<StorageType>)
+    }
+
+    #[inline(always)]
+    pub unsafe fn get_atomic(this: *const Self) -> *const T
+    where
+        StorageType: LoadAtomic,
+    {
+        Self::get_raw_atomic(this) as *const T
     }
 }
 
-impl<T: Copy, WeaknessTag: Copy, CheckingPolicy: Copy>
-    BasicMember<T, WeaknessTag, DijkstraWriteBarrierPolicy, CheckingPolicy>
+impl<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy, CheckingPolicy: Copy>
+    BasicMember<T, WeaknessTag, WriteBarrierPolicy, CheckingPolicy>
 {
-    #[cfg(feature = "tests")]
     #[inline(always)]
-    pub unsafe fn internal_AssigningWriteBarrier_T_const_f0f59(this: *const Self, value: *mut T) {
-        DijkstraWriteBarrierPolicy::AssigningBarrier_0(
-            MemberBase::<CompressedPointer>::GetRawSlot(this as *const MemberBase<CompressedPointer>)
+    pub unsafe fn assigning_write_barrier_with_value(this: *const Self, value: *mut T)
+    where
+        WriteBarrierPolicy: AssigningBarrier_2,
+    {
+        <WriteBarrierPolicy as AssigningBarrier_2>::assigning_barrier(
+            MemberBase::<CompressedPointer>::get_raw_slot(this as *const MemberBase<CompressedPointer>)
                 as *const rt::c_void,
+            value as *const rt::c_void,
+        );
+    }
+}
+
+impl<T: Copy> BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, RawPointer> {
+    #[cfg(feature = "unittests")]
+    #[inline(always)]
+    pub unsafe fn assigning_write_barrier_with_value_2(this: *const Self, value: *mut T) {
+        DijkstraWriteBarrierPolicy::assigning_barrier_uncompressed(
+            MemberBase::<RawPointer>::get_raw_slot(this as *const MemberBase<RawPointer>) as *const rt::c_void,
             value as *const rt::c_void,
         );
     }
@@ -1008,59 +876,311 @@ impl<T: Copy, WeaknessTag: Copy, CheckingPolicy: Copy>
 impl<T: Copy> BasicMember<T, WeakMemberTag, DijkstraWriteBarrierPolicy> {
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn ClearFromGC(this: *const Self) {
-        MemberBase::<CompressedPointer>::ClearFromGC(this as *const MemberBase<CompressedPointer>);
+    pub unsafe fn clear_from_gc(this: *const Self) {
+        MemberBase::<CompressedPointer>::clear_from_gc(this as *const MemberBase<CompressedPointer>);
     }
 
     #[inline(always)]
-    pub unsafe fn internal_GetFromGC_const_8f821(this: *const Self) -> *mut T { Self::internal_Get_const_8bca7(this) }
+    pub unsafe fn get_from_gc(this: *const Self) -> *mut T { Self::get(this) }
+}
+
+impl<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy, CheckingPolicy: Copy, StorageType: Copy> scope::New
+    for BasicMember<T, WeaknessTag, WriteBarrierPolicy, CheckingPolicy, StorageType>
+where
+    StorageType: New,
+{
+    #[inline(always)]
+    unsafe fn new() -> Self { BasicMember::<T, WeaknessTag, WriteBarrierPolicy, CheckingPolicy, StorageType>::new() }
+}
+
+#[cfg(feature = "unittests")]
+impl<WeaknessTag: Copy, WriteBarrierPolicy: Copy>
+    ConstructCopy<*mut BasicMember<GCed, WeaknessTag, WriteBarrierPolicy>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for BasicMember<GCed, WeaknessTag, WriteBarrierPolicy>
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *mut Self) {
+        <BasicMember<GCed, WeaknessTag, WriteBarrierPolicy>>::construct_move(this, other)
+    }
+}
+
+pub trait Assign_2<T>: Sized {
+    unsafe fn assign(this: *mut Self, other: *mut T) -> *mut Self;
+}
+
+impl<T: Copy, U: Copy, V: Copy> Assign_2<T> for BasicMember<T, StrongMemberTag, U, DisabledCheckingPolicy, V>
+where
+    V: StoreAtomic,
+    Self: AssigningWriteBarrier<T>,
+{
+    #[inline(always)]
+    unsafe fn assign(this: *mut Self, other: *mut T) -> *mut Self {
+        BasicMember::<T, StrongMemberTag, U, DisabledCheckingPolicy, V>::assign_ptr(this, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> Assign_2<T> for BasicMember<T, WeakMemberTag, DijkstraWriteBarrierPolicy> {
+    #[inline(always)]
+    unsafe fn assign(this: *mut Self, other: *mut T) -> *mut Self {
+        <BasicMember<T, WeakMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(this, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl Assign_2<GCed> for BasicMemberGCedConstUntracedMemberTag {
+    #[inline(always)]
+    unsafe fn assign(this: *mut Self, other: *mut GCed) -> *mut Self {
+        BasicMemberGCedConstUntracedMemberTag::assign_ptr_untraced_member_tag(this, other)
+    }
+}
+
+pub trait Swap<T, OtherWeaknessTag, OtherBarrierPolicy>: Sized {
+    unsafe fn swap(this: *mut Self, other: *mut BasicMember<T, OtherWeaknessTag, OtherBarrierPolicy>);
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> Swap<GCed, StrongMemberTag, T> for BasicMember<GCed, StrongMemberTag, T>
+where
+    T: AssigningBarrier<CompressedPointer>,
+{
+    #[inline(always)]
+    unsafe fn swap(this: *mut Self, other: *mut Self) { <BasicMember<GCed, StrongMemberTag, T>>::swap(this, other) }
+}
+
+#[cfg(feature = "unittests")]
+impl Swap<GCed, UntracedMemberTag, NoWriteBarrierPolicy> for BasicMemberGCedConstUntracedMemberTag {
+    #[inline(always)]
+    unsafe fn swap(this: *mut Self, other: *mut Self) { BasicMemberGCedConstUntracedMemberTag::swap(this, other) }
+}
+
+#[cfg(feature = "unittests")]
+impl Swap<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy> for BasicMemberGCedConstWeakMemberTag {
+    #[inline(always)]
+    unsafe fn swap(this: *mut Self, other: *mut Self) { BasicMemberGCedConstWeakMemberTag::swap(this, other) }
+}
+
+#[cfg(feature = "unittests")]
+impl Swap<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy> for BasicMemberWeakTableBacking {
+    #[inline(always)]
+    unsafe fn swap(this: *mut Self, other: *mut Self) { BasicMemberWeakTableBacking::swap(this, other) }
+}
+
+#[cfg(feature = "unittests")]
+impl Swap<GCed, UntracedMemberTag, NoWriteBarrierPolicy> for BasicMemberGCedConstStrongMemberTag {
+    #[inline(always)]
+    unsafe fn swap(this: *mut Self, other: *mut BasicMemberGCedConstUntracedMemberTag) {
+        BasicMemberGCedConstStrongMemberTag::swap_g_ced::<UntracedMemberTag, NoWriteBarrierPolicy>(this, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl Swap<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy> for BasicMemberGCedConstStrongMemberTag {
+    #[inline(always)]
+    unsafe fn swap(this: *mut Self, other: *mut BasicMemberGCedConstWeakMemberTag) {
+        BasicMemberGCedConstStrongMemberTag::swap_g_ced::<WeakMemberTag, DijkstraWriteBarrierPolicy>(this, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> Swap<GCed, T, DijkstraWriteBarrierPolicy> for BasicMemberGCedConstUntracedMemberTag
+where
+    BasicMember<GCed, T, DijkstraWriteBarrierPolicy>: Assign<CompressedPointer>,
+{
+    #[inline(always)]
+    unsafe fn swap(this: *mut Self, other: *mut BasicMember<GCed, T, DijkstraWriteBarrierPolicy>) {
+        BasicMemberGCedConstUntracedMemberTag::swap_g_ced::<T, DijkstraWriteBarrierPolicy>(this, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl Swap<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy> for BasicMemberGCedConstWeakMemberTag {
+    #[inline(always)]
+    unsafe fn swap(this: *mut Self, other: *mut BasicMemberGCedConstStrongMemberTag) {
+        BasicMemberGCedConstWeakMemberTag::swap_g_ced::<StrongMemberTag, DijkstraWriteBarrierPolicy>(this, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl Swap<GCed, UntracedMemberTag, NoWriteBarrierPolicy> for BasicMemberGCedConstWeakMemberTag {
+    #[inline(always)]
+    unsafe fn swap(this: *mut Self, other: *mut BasicMemberGCedConstUntracedMemberTag) {
+        BasicMemberGCedConstWeakMemberTag::swap_g_ced::<UntracedMemberTag, NoWriteBarrierPolicy>(this, other)
+    }
+}
+
+impl<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy> ToBool for BasicMember<T, WeaknessTag, WriteBarrierPolicy> {
+    #[inline(always)]
+    unsafe fn to_bool(this: *const Self) -> bool { <BasicMember<T, WeaknessTag, WriteBarrierPolicy>>::to_bool(this) }
+}
+
+impl<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy> ToGCedPtr<T>
+    for BasicMember<T, WeaknessTag, WriteBarrierPolicy>
+{
+    #[inline(always)]
+    unsafe fn to_g_ced_ptr(this: *const Self) -> *mut T {
+        <BasicMember<T, WeaknessTag, WriteBarrierPolicy>>::to_g_ced_ptr(this)
+    }
+}
+
+pub trait Get<T>: Sized {
+    unsafe fn get(this: *const Self) -> T;
+}
+
+impl<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy, StorageType: Copy> Get<*mut T>
+    for BasicMember<T, WeaknessTag, WriteBarrierPolicy, DisabledCheckingPolicy, StorageType>
+where
+    MemberBase<StorageType>: GetRaw,
+{
+    #[inline(always)]
+    unsafe fn get(this: *const Self) -> *mut T {
+        BasicMember::<T, WeaknessTag, WriteBarrierPolicy, DisabledCheckingPolicy, StorageType>::get(this)
+    }
+}
+
+impl<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy> Get<*const T>
+    for BasicMember<T, WeaknessTag, WriteBarrierPolicy>
+{
+    #[inline(always)]
+    unsafe fn get(this: *const Self) -> *const T { <BasicMember<T, WeaknessTag, WriteBarrierPolicy>>::get_2(this) }
+}
+
+pub trait Assign<StorageType>: Sized {
+    unsafe fn assign(this: *mut Self, other: StorageType) -> *mut Self;
+}
+
+impl<T: Copy, U: Copy, V: Copy> Assign<T> for BasicMember<U, StrongMemberTag, V, DisabledCheckingPolicy, T>
+where
+    V: AssigningBarrier<T>,
+{
+    #[inline(always)]
+    unsafe fn assign(this: *mut Self, other: T) -> *mut Self {
+        BasicMember::<U, StrongMemberTag, V, DisabledCheckingPolicy, T>::assign_2(this, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl Assign<CompressedPointer> for BasicMemberGCedConstWeakMemberTag {
+    #[inline(always)]
+    unsafe fn assign(this: *mut Self, other: CompressedPointer) -> *mut Self {
+        BasicMemberGCedConstWeakMemberTag::assign_2(this, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl Assign<CompressedPointer> for BasicMemberGCedConstUntracedMemberTag {
+    #[inline(always)]
+    unsafe fn assign(this: *mut Self, other: CompressedPointer) -> *mut Self {
+        BasicMemberGCedConstUntracedMemberTag::assign_g_ced(this, other)
+    }
+}
+
+pub trait AssigningWriteBarrier<T>: Sized {
+    unsafe fn assigning_write_barrier(this: *const Self, value: *mut T);
+}
+
+impl<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy, CheckingPolicy: Copy> AssigningWriteBarrier<T>
+    for BasicMember<T, WeaknessTag, WriteBarrierPolicy, CheckingPolicy>
+where
+    WriteBarrierPolicy: AssigningBarrier_2,
+{
+    #[inline(always)]
+    unsafe fn assigning_write_barrier(this: *const Self, value: *mut T) {
+        <BasicMember<T, WeaknessTag, WriteBarrierPolicy, CheckingPolicy>>::assigning_write_barrier_with_value(
+            this, value,
+        )
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> AssigningWriteBarrier<T>
+    for BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, RawPointer>
+{
+    #[inline(always)]
+    unsafe fn assigning_write_barrier(this: *const Self, value: *mut T) {
+        BasicMember::<T, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, RawPointer>::assigning_write_barrier_with_value_2(this, value)
+    }
+}
+
+pub trait Eq<T2, WeaknessTag2, WriteBarrierPolicy2>: Sized {
+    unsafe fn eq(member1: Self, member2: *const BasicMember<T2, WeaknessTag2, WriteBarrierPolicy2>) -> bool;
 }
 
 /// Member equality operators.
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn op_eq<WeaknessTag1: Copy, WriteBarrierPolicy1: Copy, WeaknessTag2: Copy, WriteBarrierPolicy2: Copy>(
+pub unsafe fn eq<WeaknessTag1: Copy, WriteBarrierPolicy1: Copy, WeaknessTag2: Copy, WriteBarrierPolicy2: Copy>(
     member1: *const BasicMember<GCed, WeaknessTag1, WriteBarrierPolicy1>,
     member2: *const BasicMember<GCed, WeaknessTag2, WriteBarrierPolicy2>,
 ) -> bool {
     // Check compressed pointers if types are the same.
-    op_eq_CompressedPointer(
-        <BasicMember<GCed, WeaknessTag1, WriteBarrierPolicy1>>::GetRawStorage(member1),
-        <BasicMember<GCed, WeaknessTag2, WriteBarrierPolicy2>>::GetRawStorage(member2),
+    member_storage::eq(
+        <BasicMember<GCed, WeaknessTag1, WriteBarrierPolicy1>>::get_raw_storage(member1),
+        <BasicMember<GCed, WeaknessTag2, WriteBarrierPolicy2>>::get_raw_storage(member2),
     )
 }
 
 #[cfg(feature = "unittests")]
+impl Eq<DerivedMixin, StrongMemberTag, DijkstraWriteBarrierPolicy> for *const BasicMemberDerivedGCedStrongMemberTag {
+    #[inline(always)]
+    unsafe fn eq(member1: Self, member2: *const BasicMemberDerivedMixin) -> bool { member::eq(member1, member2) }
+}
+
+#[cfg(feature = "unittests")]
+impl<WeaknessTag2: Copy, WriteBarrierPolicy2: Copy, WeaknessTag1: Copy, WriteBarrierPolicy1: Copy>
+    Eq<GCed, WeaknessTag2, WriteBarrierPolicy2> for *const BasicMember<GCed, WeaknessTag1, WriteBarrierPolicy1>
+{
+    #[inline(always)]
+    unsafe fn eq(member1: Self, member2: *const BasicMember<GCed, WeaknessTag2, WriteBarrierPolicy2>) -> bool {
+        eq::<WeaknessTag1, WriteBarrierPolicy1, WeaknessTag2, WriteBarrierPolicy2>(member1, member2)
+    }
+}
+
 #[inline(always)]
-pub unsafe fn op_ne<WeaknessTag1: Copy, WriteBarrierPolicy1: Copy, WeaknessTag2: Copy, WriteBarrierPolicy2: Copy>(
-    member1: *const BasicMember<GCed, WeaknessTag1, WriteBarrierPolicy1>,
-    member2: *const BasicMember<GCed, WeaknessTag2, WriteBarrierPolicy2>,
-) -> bool {
-    !op_eq::<WeaknessTag1, WriteBarrierPolicy1, WeaknessTag2, WriteBarrierPolicy2>(member1, member2)
+pub unsafe fn ne<
+    T1: Copy,
+    WeaknessTag1: Copy,
+    WriteBarrierPolicy1: Copy,
+    T2: Copy,
+    WeaknessTag2: Copy,
+    WriteBarrierPolicy2: Copy,
+>(
+    member1: *const BasicMember<T1, WeaknessTag1, WriteBarrierPolicy1>,
+    member2: *const BasicMember<T2, WeaknessTag2, WriteBarrierPolicy2>,
+) -> bool
+where
+    *const BasicMember<T1, WeaknessTag1, WriteBarrierPolicy1>: Eq<T2, WeaknessTag2, WriteBarrierPolicy2>,
+{
+    !<*const BasicMember<T1, WeaknessTag1, WriteBarrierPolicy1> as Eq<T2, WeaknessTag2, WriteBarrierPolicy2>>::eq(
+        member1, member2,
+    )
 }
 
 /// Equality with raw pointers.
 #[inline(always)]
-pub unsafe fn op_eq_380<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy>(
-    member: *const BasicMember<T, WeaknessTag, WriteBarrierPolicy>,
+pub unsafe fn eq_member<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy, StorageType: Copy>(
+    member: *const BasicMember<T, WeaknessTag, WriteBarrierPolicy, DisabledCheckingPolicy, StorageType>,
     raw: *mut T,
-) -> bool {
+) -> bool
+where
+    StorageType: member_storage::Eq + New_2,
+{
     // Never allow comparison with erased pointers.
     // Check compressed pointers if types are the same.
-    op_eq_CompressedPointer(
-        <BasicMember<T, WeaknessTag, WriteBarrierPolicy>>::GetRawStorage(member),
-        CompressedPointer::new_void_ptr(raw as *const rt::c_void),
+    <StorageType as member_storage::Eq>::eq(
+        BasicMember::<T, WeaknessTag, WriteBarrierPolicy, DisabledCheckingPolicy, StorageType>::get_raw_storage(member),
+        <StorageType as New_2>::new(raw as *const rt::c_void),
     )
 }
 
 #[inline(always)]
-pub unsafe fn op_ne_401<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy>(
+pub unsafe fn ne_ptr<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy>(
     member: *const BasicMember<T, WeaknessTag, WriteBarrierPolicy>,
     raw: *mut T,
 ) -> bool {
-    !op_eq_380::<T, WeaknessTag, WriteBarrierPolicy>(member, raw)
+    !eq_member::<T, WeaknessTag, WriteBarrierPolicy, CompressedPointer>(member, raw)
 }
 
-pub const kSizeOfUncompressedMember: usize = size_of::<BasicMember_Dummy_61b9>();
+pub const SIZE_OF_UNCOMPRESSED_MEMBER: usize = size_of::<BasicMemberDummyRawPointer>();
 
-pub const kSizeofCompressedMember: usize = size_of::<BasicMember_Dummy_831e>();
+pub const SIZEOF_COMPRESSED_MEMBER: usize = size_of::<BasicMemberDummyCompressedPointer>();

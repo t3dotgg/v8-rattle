@@ -80,7 +80,7 @@ pub const USET_ADD_CASE_MAPPINGS: Enum = 4;
 ///
 /// This is designed for case-insensitive matches, for example in certain
 /// regular expression implementations where only Simple_Case_Folding mappings are used,
-/// such as in ECMAScript (JavaScript) regular expressions.
+/// such as in ECMA_SCRIPT (JavaScript) regular expressions.
 ///
 /// @stable ICU 73
 pub const USET_SIMPLE_CASE_INSENSITIVE: Enum = 6;

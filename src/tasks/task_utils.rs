@@ -4,11 +4,11 @@
 //
 // From src/tasks/task-utils.cc
 
-use crate::include::v8_platform::{IdleTask_vtable, Task_vtable};
-use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_d0930, __policy_storage};
-use crate::lib::__memory::unique_ptr::{unique_ptr_CancelableIdleTask, unique_ptr_CancelableTask};
-use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_58f3, make_unique_8850, make_unique_8c21, make_unique_92fa,
+use crate::include::v8_platform::{IdleTaskVtable, TaskVtable};
+use crate::lib::functional::{__policy_storage, function, function_6};
+use crate::lib::memory::{
+    UniquePtrCancelableFuncTask, UniquePtrCancelableIdleFuncTask, UniquePtrCancelableIdleTask, UniquePtrCancelableTask,
+    make_unique_with_args_fn_function_move,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::tasks::cancelable_task::{CancelableIdleTask, CancelableTask, CancelableTaskManager};
@@ -18,145 +18,192 @@ use rt::offset_of;
 #[derive(Clone, Copy)]
 pub struct CancelableFuncTask {
     pub base: CancelableTask,
-    pub func_: __Cr_function_fn_d0930,
+    pub func: function_6,
+}
+
+impl CancelableFuncTask {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        function_6::destroy(&raw mut (*this).func);
+        CancelableTask::destroy(this as *mut CancelableTask);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, func: *mut function_6) {
+        CancelableTask::construct(this as *mut CancelableTask, isolate);
+        (*this).base.base_cancelable.vptr = &raw const CANCELABLE_FUNC_TASK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base_task.vptr = &raw const CANCELABLE_FUNC_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).func = function_6::new_move(func);
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_manager(this: *mut Self, manager: *mut CancelableTaskManager, func: *mut function_6) {
+        CancelableTask::construct_from_cancelable_task_manager(this as *mut CancelableTask, manager);
+        (*this).base.base_cancelable.vptr = &raw const CANCELABLE_FUNC_TASK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base_task.vptr = &raw const CANCELABLE_FUNC_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).func = function_6::new_move(func);
+    }
+
+    #[inline]
+    pub unsafe fn run_internal(this: *mut Self) { function_6::call(&raw const (*this).func); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CancelableFuncTask_vtable {
+pub struct CancelableFuncTaskVtable {
     pub destroy: unsafe fn(*mut CancelableFuncTask),
     pub delete: unsafe fn(*mut CancelableFuncTask),
-    pub Run: unsafe fn(*mut CancelableFuncTask),
-    pub RunInternal: unsafe fn(*mut CancelableFuncTask),
+    pub run: unsafe fn(*mut CancelableFuncTask),
+    pub run_internal: unsafe fn(*mut CancelableFuncTask),
 }
 
-pub static CancelableFuncTask_VTABLE: rt::Const<(rt::VTable<CancelableFuncTask_vtable>, rt::VTable<Task_vtable>)> =
+pub static CANCELABLE_FUNC_TASK_VTABLE: rt::Const<(rt::VTable<CancelableFuncTaskVtable>, rt::VTable<TaskVtable>)> =
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
             type_info: std::ptr::null(),
-            slots: CancelableFuncTask_vtable {
-                destroy: CancelableFuncTask::dtor,
+            slots: CancelableFuncTaskVtable {
+                destroy: CancelableFuncTask::destroy,
                 delete: |p0| unsafe {
-                    CancelableFuncTask::dtor(p0);
+                    CancelableFuncTask::destroy(p0);
                     rt::operator_delete(p0 as *mut rt::c_void);
                 },
-                Run: |p0| unsafe { CancelableTask::Run(p0 as *mut CancelableTask) },
-                RunInternal: CancelableFuncTask::RunInternal,
+                run: |p0| unsafe { CancelableTask::run(p0 as *mut CancelableTask) },
+                run_internal: CancelableFuncTask::run_internal,
             },
         },
         rt::VTable {
-            offset_to_top: -(offset_of!(CancelableFuncTask, base.base_Task) as isize),
+            offset_to_top: -(offset_of!(CancelableFuncTask, base.base_task) as isize),
             type_info: std::ptr::null(),
-            slots: Task_vtable {
+            slots: TaskVtable {
                 destroy: |p0| unsafe {
-                    CancelableFuncTask::dtor(
-                        (p0 as *mut u8).sub(offset_of!(CancelableFuncTask, base.base_Task)) as *mut CancelableFuncTask
+                    CancelableFuncTask::destroy(
+                        (p0 as *mut u8).sub(offset_of!(CancelableFuncTask, base.base_task)) as *mut CancelableFuncTask
                     )
                 },
                 delete: |p0| unsafe {
-                    CancelableFuncTask::dtor(
-                        (p0 as *mut u8).sub(offset_of!(CancelableFuncTask, base.base_Task)) as *mut CancelableFuncTask
+                    CancelableFuncTask::destroy(
+                        (p0 as *mut u8).sub(offset_of!(CancelableFuncTask, base.base_task)) as *mut CancelableFuncTask
                     );
                     rt::operator_delete(
-                        (p0 as *mut u8).sub(offset_of!(CancelableFuncTask, base.base_Task)) as *mut rt::c_void
+                        (p0 as *mut u8).sub(offset_of!(CancelableFuncTask, base.base_task)) as *mut rt::c_void
                     );
                 },
-                Run: |p0| unsafe {
-                    CancelableTask::Run(
-                        (p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask
+                run: |p0| unsafe {
+                    CancelableTask::run(
+                        (p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask
                     )
                 },
             },
         },
     ));
 
-impl CancelableFuncTask {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_function_fn_d0930::dtor(&raw mut (*this).func_);
-        CancelableTask::dtor(this as *mut CancelableTask);
-    }
+pub trait Construct<T, U>: Sized {
+    unsafe fn construct(this: *mut Self, isolate: *mut T, func: *mut U);
+}
 
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, func: *mut __Cr_function_fn_d0930) {
-        CancelableTask::ctor(this as *mut CancelableTask, isolate);
-        (*this).base.base_Cancelable.vptr = &raw const CancelableFuncTask_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_Task.vptr = &raw const CancelableFuncTask_VTABLE.0.1.slots as *const rt::Table;
-        (*this).func_ = __Cr_function_fn_d0930::__Cr_new_function_fn_ref_12d81(func);
+impl Construct<Isolate, function_6> for CancelableFuncTask {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, isolate: *mut Isolate, func: *mut function_6) {
+        CancelableFuncTask::construct(this, isolate, func)
     }
+}
 
-    #[inline]
-    pub unsafe fn ctor_CancelableTaskManager_ptr(
-        this: *mut Self,
-        manager: *mut CancelableTaskManager,
-        func: *mut __Cr_function_fn_d0930,
-    ) {
-        CancelableTask::ctor_CancelableTaskManager_ptr(this as *mut CancelableTask, manager);
-        (*this).base.base_Cancelable.vptr = &raw const CancelableFuncTask_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_Task.vptr = &raw const CancelableFuncTask_VTABLE.0.1.slots as *const rt::Table;
-        (*this).func_ = __Cr_function_fn_d0930::__Cr_new_function_fn_ref_12d81(func);
+impl Construct<CancelableTaskManager, function_6> for CancelableFuncTask {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, manager: *mut CancelableTaskManager, func: *mut function_6) {
+        CancelableFuncTask::construct_with_manager(this, manager, func)
     }
-
-    #[inline]
-    pub unsafe fn RunInternal(this: *mut Self) { __Cr_function_fn_d0930::call(&raw const (*this).func_); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CancelableIdleFuncTask {
     pub base: CancelableIdleTask,
-    pub func_: __Cr_function_703b7<*const __policy_storage, f64>,
+    pub func: function<*const __policy_storage, f64>,
+}
+
+impl CancelableIdleFuncTask {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        function::<*const __policy_storage, f64>::destroy(&raw mut (*this).func);
+        CancelableIdleTask::destroy(this as *mut CancelableIdleTask);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, func: *mut function<*const __policy_storage, f64>) {
+        CancelableIdleTask::construct(this as *mut CancelableIdleTask, isolate);
+        (*this).base.base_cancelable.vptr = &raw const CANCELABLE_IDLE_FUNC_TASK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base_idle_task.vptr = &raw const CANCELABLE_IDLE_FUNC_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).func = function::<*const __policy_storage, f64>::new_move(func);
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_manager(
+        this: *mut Self,
+        manager: *mut CancelableTaskManager,
+        func: *mut function<*const __policy_storage, f64>,
+    ) {
+        CancelableIdleTask::construct_from_cancelable_task_manager(this as *mut CancelableIdleTask, manager);
+        (*this).base.base_cancelable.vptr = &raw const CANCELABLE_IDLE_FUNC_TASK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base_idle_task.vptr = &raw const CANCELABLE_IDLE_FUNC_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).func = function::<*const __policy_storage, f64>::new_move(func);
+    }
+
+    #[inline]
+    pub unsafe fn run_internal(this: *mut Self, deadline_in_seconds: f64) {
+        function::<*const __policy_storage, f64>::call_3(&raw const (*this).func, deadline_in_seconds);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CancelableIdleFuncTask_vtable {
+pub struct CancelableIdleFuncTaskVtable {
     pub destroy: unsafe fn(*mut CancelableIdleFuncTask),
     pub delete: unsafe fn(*mut CancelableIdleFuncTask),
-    pub Run: unsafe fn(*mut CancelableIdleFuncTask, f64),
-    pub RunInternal: unsafe fn(*mut CancelableIdleFuncTask, f64),
+    pub run: unsafe fn(*mut CancelableIdleFuncTask, f64),
+    pub run_internal: unsafe fn(*mut CancelableIdleFuncTask, f64),
 }
 
-pub static CancelableIdleFuncTask_VTABLE: rt::Const<(
-    rt::VTable<CancelableIdleFuncTask_vtable>,
-    rt::VTable<IdleTask_vtable>,
+pub static CANCELABLE_IDLE_FUNC_TASK_VTABLE: rt::Const<(
+    rt::VTable<CancelableIdleFuncTaskVtable>,
+    rt::VTable<IdleTaskVtable>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: CancelableIdleFuncTask_vtable {
-            destroy: CancelableIdleFuncTask::dtor,
+        slots: CancelableIdleFuncTaskVtable {
+            destroy: CancelableIdleFuncTask::destroy,
             delete: |p0| unsafe {
-                CancelableIdleFuncTask::dtor(p0);
+                CancelableIdleFuncTask::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            Run: |p0, p1| unsafe { CancelableIdleTask::Run(p0 as *mut CancelableIdleTask, p1) },
-            RunInternal: CancelableIdleFuncTask::RunInternal,
+            run: |p0, p1| unsafe { CancelableIdleTask::run(p0 as *mut CancelableIdleTask, p1) },
+            run_internal: CancelableIdleFuncTask::run_internal,
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(CancelableIdleFuncTask, base.base_IdleTask) as isize),
+        offset_to_top: -(offset_of!(CancelableIdleFuncTask, base.base_idle_task) as isize),
         type_info: std::ptr::null(),
-        slots: IdleTask_vtable {
+        slots: IdleTaskVtable {
             destroy: |p0| unsafe {
-                CancelableIdleFuncTask::dtor(
-                    (p0 as *mut u8).sub(offset_of!(CancelableIdleFuncTask, base.base_IdleTask))
+                CancelableIdleFuncTask::destroy(
+                    (p0 as *mut u8).sub(offset_of!(CancelableIdleFuncTask, base.base_idle_task))
                         as *mut CancelableIdleFuncTask,
                 )
             },
             delete: |p0| unsafe {
-                CancelableIdleFuncTask::dtor(
-                    (p0 as *mut u8).sub(offset_of!(CancelableIdleFuncTask, base.base_IdleTask))
+                CancelableIdleFuncTask::destroy(
+                    (p0 as *mut u8).sub(offset_of!(CancelableIdleFuncTask, base.base_idle_task))
                         as *mut CancelableIdleFuncTask,
                 );
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(CancelableIdleFuncTask, base.base_IdleTask)) as *mut rt::c_void
+                    (p0 as *mut u8).sub(offset_of!(CancelableIdleFuncTask, base.base_idle_task)) as *mut rt::c_void
                 );
             },
-            Run: |p0, p1| unsafe {
-                CancelableIdleTask::Run(
-                    (p0 as *mut u8).sub(offset_of!(CancelableIdleTask, base_IdleTask)) as *mut CancelableIdleTask,
+            run: |p0, p1| unsafe {
+                CancelableIdleTask::run(
+                    (p0 as *mut u8).sub(offset_of!(CancelableIdleTask, base_idle_task)) as *mut CancelableIdleTask,
                     p1,
                 )
             },
@@ -164,78 +211,71 @@ pub static CancelableIdleFuncTask_VTABLE: rt::Const<(
     },
 ));
 
-impl CancelableIdleFuncTask {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_function_703b7::<*const __policy_storage, f64>::__Cr_dtor_5b2b6(&raw mut (*this).func_);
-        CancelableIdleTask::dtor(this as *mut CancelableIdleTask);
+impl Construct<Isolate, function<*const __policy_storage, f64>> for CancelableIdleFuncTask {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, isolate: *mut Isolate, func: *mut function<*const __policy_storage, f64>) {
+        CancelableIdleFuncTask::construct(this, isolate, func)
     }
+}
 
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        func: *mut __Cr_function_703b7<*const __policy_storage, f64>,
-    ) {
-        CancelableIdleTask::ctor(this as *mut CancelableIdleTask, isolate);
-        (*this).base.base_Cancelable.vptr = &raw const CancelableIdleFuncTask_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_IdleTask.vptr = &raw const CancelableIdleFuncTask_VTABLE.0.1.slots as *const rt::Table;
-        (*this).func_ = __Cr_function_703b7::<*const __policy_storage, f64>::__Cr_new_function_fn_ref_ad4a7(func);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_CancelableTaskManager_ptr(
+impl Construct<CancelableTaskManager, function<*const __policy_storage, f64>> for CancelableIdleFuncTask {
+    #[inline(always)]
+    unsafe fn construct(
         this: *mut Self,
         manager: *mut CancelableTaskManager,
-        func: *mut __Cr_function_703b7<*const __policy_storage, f64>,
+        func: *mut function<*const __policy_storage, f64>,
     ) {
-        CancelableIdleTask::ctor_CancelableTaskManager_ptr(this as *mut CancelableIdleTask, manager);
-        (*this).base.base_Cancelable.vptr = &raw const CancelableIdleFuncTask_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_IdleTask.vptr = &raw const CancelableIdleFuncTask_VTABLE.0.1.slots as *const rt::Table;
-        (*this).func_ = __Cr_function_703b7::<*const __policy_storage, f64>::__Cr_new_function_fn_ref_ad4a7(func);
-    }
-
-    #[inline]
-    pub unsafe fn RunInternal(this: *mut Self, deadline_in_seconds: f64) {
-        __Cr_function_703b7::<*const __policy_storage, f64>::__Cr_call_T_const_fdabb(
-            &raw const (*this).func_,
-            deadline_in_seconds,
-        );
+        CancelableIdleFuncTask::construct_with_manager(this, manager, func)
     }
 }
 
-pub unsafe fn MakeCancelableTask(
-    isolate: *mut Isolate,
-    func: *mut __Cr_function_fn_d0930,
-) -> unique_ptr_CancelableTask {
-    unique_ptr_CancelableTask::__Cr_new_T_192_5224d::<CancelableFuncTask>(
-        &mut rt::scoped(make_unique_92fa(isolate, func)).0,
+pub unsafe fn make_cancelable_task(isolate: *mut Isolate, func: *mut function_6) -> UniquePtrCancelableTask {
+    UniquePtrCancelableTask::from_unique_ptr::<UniquePtrCancelableFuncTask, CancelableFuncTask>(
+        &mut rt::scoped(make_unique_with_args_fn_function_move::<Isolate, function_6, CancelableFuncTask>(
+            isolate, func,
+        ))
+        .0,
     )
 }
 
-pub unsafe fn MakeCancelableTask_CancelableTaskManager_ptr(
+pub unsafe fn make_cancelable_task_cancelable_task_manager(
     manager: *mut CancelableTaskManager,
-    func: *mut __Cr_function_fn_d0930,
-) -> unique_ptr_CancelableTask {
-    unique_ptr_CancelableTask::__Cr_new_T_192_5224d::<CancelableFuncTask>(
-        &mut rt::scoped(make_unique_58f3(manager, func)).0,
+    func: *mut function_6,
+) -> UniquePtrCancelableTask {
+    UniquePtrCancelableTask::from_unique_ptr::<UniquePtrCancelableFuncTask, CancelableFuncTask>(
+        &mut rt::scoped(
+            make_unique_with_args_fn_function_move::<CancelableTaskManager, function_6, CancelableFuncTask>(
+                manager, func,
+            ),
+        )
+        .0,
     )
 }
 
-pub unsafe fn MakeCancelableIdleTask(
+pub unsafe fn make_cancelable_idle_task(
     isolate: *mut Isolate,
-    func: *mut __Cr_function_703b7<*const __policy_storage, f64>,
-) -> unique_ptr_CancelableIdleTask {
-    unique_ptr_CancelableIdleTask::__Cr_new_T_192_5224d::<CancelableIdleFuncTask>(
-        &mut rt::scoped(make_unique_8850(isolate, func)).0,
+    func: *mut function<*const __policy_storage, f64>,
+) -> UniquePtrCancelableIdleTask {
+    UniquePtrCancelableIdleTask::from_unique_ptr::<UniquePtrCancelableIdleFuncTask, CancelableIdleFuncTask>(
+        &mut rt::scoped(make_unique_with_args_fn_function_move::<
+            Isolate,
+            function<*const __policy_storage, f64>,
+            CancelableIdleFuncTask,
+        >(isolate, func))
+        .0,
     )
 }
 
-pub unsafe fn MakeCancelableIdleTask_CancelableTaskManager_ptr(
+pub unsafe fn make_cancelable_idle_task_cancelable_task_manager(
     manager: *mut CancelableTaskManager,
-    func: *mut __Cr_function_703b7<*const __policy_storage, f64>,
-) -> unique_ptr_CancelableIdleTask {
-    unique_ptr_CancelableIdleTask::__Cr_new_T_192_5224d::<CancelableIdleFuncTask>(
-        &mut rt::scoped(make_unique_8c21(manager, func)).0,
+    func: *mut function<*const __policy_storage, f64>,
+) -> UniquePtrCancelableIdleTask {
+    UniquePtrCancelableIdleTask::from_unique_ptr::<UniquePtrCancelableIdleFuncTask, CancelableIdleFuncTask>(
+        &mut rt::scoped(make_unique_with_args_fn_function_move::<
+            CancelableTaskManager,
+            function<*const __policy_storage, f64>,
+            CancelableIdleFuncTask,
+        >(manager, func))
+        .0,
     )
 }

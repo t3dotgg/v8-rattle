@@ -4,243 +4,238 @@
 //
 // From src/objects/oddball-predicates-inl.h
 
-use crate::src::base::bounds::base_IsInRange_T_T_T_20_3e54d;
+use crate::src::base::bounds::is_in_range_2;
+use crate::src::common::globals::HeapObjectReferenceType;
 use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
-use crate::src::objects::casting::TryCast_HeapObject_Object_Tagged;
+use crate::src::objects::casting::try_cast;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object};
+use crate::src::objects::objects::Object;
+use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::roots::roots::EarlyReadOnlyRoots;
 
 #[inline(always)]
-pub unsafe fn IsFalse_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    IsFalse(Tagged_Object::new_TaggedImpl_1_usize(obj.base))
-}
+pub unsafe fn is_false(obj: TaggedHeapObject) -> bool { is_false_object(TaggedObject::from_tagged_impl(obj.base)) }
 
 #[inline(always)]
-pub unsafe fn IsNull_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    IsNull(Tagged_Object::new_TaggedImpl_1_usize(obj.base))
-}
+pub unsafe fn is_null(obj: TaggedHeapObject) -> bool { is_null_object(TaggedObject::from_tagged_impl(obj.base)) }
 
 #[inline(always)]
-pub unsafe fn IsTrue_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    IsTrue(Tagged_Object::new_TaggedImpl_1_usize(obj.base))
-}
+pub unsafe fn is_true(obj: TaggedHeapObject) -> bool { is_true_object(TaggedObject::from_tagged_impl(obj.base)) }
 
 #[inline(always)]
-pub unsafe fn IsUndefined_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    IsUndefined(Tagged_Object::new_TaggedImpl_1_usize(obj.base))
+pub unsafe fn is_undefined(obj: TaggedHeapObject) -> bool {
+    is_undefined_object(TaggedObject::from_tagged_impl(obj.base))
 }
 
 #[inline]
-pub unsafe fn IsArgumentsMarker_HeapObject_ptr(obj: *const HeapObject) -> bool {
-    IsArgumentsMarker(Tagged_Object::new_HeapObject_ptr(obj))
+pub unsafe fn is_arguments_marker(obj: *const HeapObject) -> bool {
+    is_arguments_marker_object(TaggedObject::from_heap_object(obj))
 }
 
 #[inline]
-pub unsafe fn IsBasicBlockCountersMarker_HeapObject_ptr(obj: *const HeapObject) -> bool {
-    IsBasicBlockCountersMarker(Tagged_Object::new_HeapObject_ptr(obj))
+pub unsafe fn is_basic_block_counters_marker(obj: *const HeapObject) -> bool {
+    is_basic_block_counters_marker_object(TaggedObject::from_heap_object(obj))
 }
 
 #[inline(always)]
-pub unsafe fn IsExceptionHole_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    IsExceptionHole(Tagged_Object::new_TaggedImpl_1_usize(obj.base))
+pub unsafe fn is_exception_hole_tagged(obj: TaggedHeapObject) -> bool {
+    is_exception_hole_object(TaggedObject::from_tagged_impl(obj.base))
 }
 
 #[inline]
-pub unsafe fn IsExceptionHole_HeapObject_ptr(obj: *const HeapObject) -> bool {
-    IsExceptionHole(Tagged_Object::new_HeapObject_ptr(obj))
+pub unsafe fn is_exception_hole(obj: *const HeapObject) -> bool {
+    is_exception_hole_object(TaggedObject::from_heap_object(obj))
 }
 
 #[inline]
-pub unsafe fn IsHashTableHole_HeapObject_ptr(obj: *const HeapObject) -> bool {
-    IsHashTableHole(Tagged_Object::new_HeapObject_ptr(obj))
+pub unsafe fn is_hash_table_hole(obj: *const HeapObject) -> bool {
+    is_hash_table_hole_object(TaggedObject::from_heap_object(obj))
 }
 
 #[inline(always)]
-pub unsafe fn IsOptimizedOut_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    IsOptimizedOut(Tagged_Object::new_TaggedImpl_1_usize(obj.base))
+pub unsafe fn is_optimized_out_tagged(obj: TaggedHeapObject) -> bool {
+    is_optimized_out_object(TaggedObject::from_tagged_impl(obj.base))
 }
 
 #[inline]
-pub unsafe fn IsOptimizedOut_HeapObject_ptr(obj: *const HeapObject) -> bool {
-    IsOptimizedOut(Tagged_Object::new_HeapObject_ptr(obj))
+pub unsafe fn is_optimized_out(obj: *const HeapObject) -> bool {
+    is_optimized_out_object(TaggedObject::from_heap_object(obj))
 }
 
 #[inline]
-pub unsafe fn IsPromiseHole_HeapObject_ptr(obj: *const HeapObject) -> bool {
-    IsPromiseHole(Tagged_Object::new_HeapObject_ptr(obj))
+pub unsafe fn is_promise_hole(obj: *const HeapObject) -> bool {
+    is_promise_hole_object(TaggedObject::from_heap_object(obj))
 }
 
 #[inline]
-pub unsafe fn IsPropertyCellHole_HeapObject_ptr(obj: *const HeapObject) -> bool {
-    IsPropertyCellHole(Tagged_Object::new_HeapObject_ptr(obj))
+pub unsafe fn is_property_cell_hole(obj: *const HeapObject) -> bool {
+    is_property_cell_hole_object(TaggedObject::from_heap_object(obj))
 }
 
 #[inline]
-pub unsafe fn IsSelfReferenceMarker_HeapObject_ptr(obj: *const HeapObject) -> bool {
-    IsSelfReferenceMarker(Tagged_Object::new_HeapObject_ptr(obj))
+pub unsafe fn is_self_reference_marker(obj: *const HeapObject) -> bool {
+    is_self_reference_marker_object(TaggedObject::from_heap_object(obj))
 }
 
 #[inline]
-pub unsafe fn IsStaleRegister_HeapObject_ptr(obj: *const HeapObject) -> bool {
-    IsStaleRegister(Tagged_Object::new_HeapObject_ptr(obj))
+pub unsafe fn is_stale_register(obj: *const HeapObject) -> bool {
+    is_stale_register_object(TaggedObject::from_heap_object(obj))
 }
 
 #[inline]
-pub unsafe fn IsTdzHole_HeapObject_ptr(obj: *const HeapObject) -> bool {
-    IsTdzHole(Tagged_Object::new_HeapObject_ptr(obj))
+pub unsafe fn is_tdz_hole(obj: *const HeapObject) -> bool { is_tdz_hole_object(TaggedObject::from_heap_object(obj)) }
+
+#[inline]
+pub unsafe fn is_termination_exception(obj: *const HeapObject) -> bool {
+    is_termination_exception_object(TaggedObject::from_heap_object(obj))
+}
+
+#[inline(always)]
+pub unsafe fn is_the_hole_tagged(obj: TaggedHeapObject) -> bool {
+    is_the_hole_object(TaggedObject::from_tagged_impl(obj.base))
 }
 
 #[inline]
-pub unsafe fn IsTerminationException_HeapObject_ptr(obj: *const HeapObject) -> bool {
-    IsTerminationException(Tagged_Object::new_HeapObject_ptr(obj))
-}
+pub unsafe fn is_the_hole(obj: *const HeapObject) -> bool { is_the_hole_object(TaggedObject::from_heap_object(obj)) }
 
 #[inline(always)]
-pub unsafe fn IsTheHole_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    IsTheHole(Tagged_Object::new_TaggedImpl_1_usize(obj.base))
+pub unsafe fn is_uninitialized_hole_tagged(obj: TaggedHeapObject) -> bool {
+    is_uninitialized_hole_object(TaggedObject::from_tagged_impl(obj.base))
 }
 
 #[inline]
-pub unsafe fn IsTheHole_HeapObject_ptr(obj: *const HeapObject) -> bool {
-    IsTheHole(Tagged_Object::new_HeapObject_ptr(obj))
+pub unsafe fn is_uninitialized_hole(obj: *const HeapObject) -> bool {
+    is_uninitialized_hole_object(TaggedObject::from_heap_object(obj))
 }
 
 #[inline(always)]
-pub unsafe fn IsUninitializedHole_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
-    IsUninitializedHole(Tagged_Object::new_TaggedImpl_1_usize(obj.base))
-}
-
-#[inline]
-pub unsafe fn IsUninitializedHole_HeapObject_ptr(obj: *const HeapObject) -> bool {
-    IsUninitializedHole(Tagged_Object::new_HeapObject_ptr(obj))
+pub unsafe fn is_false_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::FalseValue
 }
 
 #[inline(always)]
-pub unsafe fn IsFalse(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::FalseValue
+pub unsafe fn is_null_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::NullValue
 }
 
 #[inline(always)]
-pub unsafe fn IsNull(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::NullValue
+pub unsafe fn is_true_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::TrueValue
 }
 
 #[inline(always)]
-pub unsafe fn IsTrue(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::TrueValue
+pub unsafe fn is_undefined_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::UndefinedValue
 }
 
 #[inline(always)]
-pub unsafe fn IsUndefined(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::UndefinedValue
+pub unsafe fn is_undefined_object_with_roots(obj: TaggedObject, roots: EarlyReadOnlyRoots) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::UndefinedValue
 }
 
 #[inline(always)]
-pub unsafe fn IsUndefined_EarlyReadOnlyRoots(obj: Tagged_Object, roots: EarlyReadOnlyRoots) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::UndefinedValue
+pub unsafe fn is_arguments_marker_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::ArgumentsMarker
 }
 
 #[inline(always)]
-pub unsafe fn IsArgumentsMarker(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::ArgumentsMarker
-}
-
-#[inline(always)]
-pub unsafe fn IsBasicBlockCountersMarker(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr())
+pub unsafe fn is_basic_block_counters_marker_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr())
         == crate::static_roots::BasicBlockCountersMarker
 }
 
 #[inline(always)]
-pub unsafe fn IsExceptionHole(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::Exception
+pub unsafe fn is_exception_hole_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::Exception
 }
 
 #[inline(always)]
-pub unsafe fn IsHashTableHole(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::HashTableHoleValue
+pub unsafe fn is_hash_table_hole_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::HashTableHoleValue
 }
 
 #[inline(always)]
-pub unsafe fn IsOptimizedOut(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::OptimizedOut
+pub unsafe fn is_optimized_out_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::OptimizedOut
 }
 
 #[inline(always)]
-pub unsafe fn IsPromiseHole(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::PromiseHoleValue
+pub unsafe fn is_promise_hole_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::PromiseHoleValue
 }
 
 #[inline(always)]
-pub unsafe fn IsPropertyCellHole(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr())
+pub unsafe fn is_property_cell_hole_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr())
         == crate::static_roots::PropertyCellHoleValue
 }
 
 #[inline(always)]
-pub unsafe fn IsSelfReferenceMarker(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::SelfReferenceMarker
+pub unsafe fn is_self_reference_marker_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::SelfReferenceMarker
 }
 
 #[inline(always)]
-pub unsafe fn IsStaleRegister(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::StaleRegister
+pub unsafe fn is_stale_register_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::StaleRegister
 }
 
 #[inline(always)]
-pub unsafe fn IsTdzHole(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::TdzHoleValue
+pub unsafe fn is_tdz_hole_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::TdzHoleValue
 }
 
 #[inline(always)]
-pub unsafe fn IsTerminationException(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::TerminationException
+pub unsafe fn is_termination_exception_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr())
+        == crate::static_roots::TerminationException
 }
 
 #[inline(always)]
-pub unsafe fn IsTheHole(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::TheHoleValue
+pub unsafe fn is_the_hole_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::TheHoleValue
 }
 
 #[inline(always)]
-pub unsafe fn IsTheHole_EarlyReadOnlyRoots(obj: Tagged_Object, roots: EarlyReadOnlyRoots) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::TheHoleValue
+pub unsafe fn is_the_hole_object_with_roots(obj: TaggedObject, roots: EarlyReadOnlyRoots) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::TheHoleValue
 }
 
 #[inline(always)]
-pub unsafe fn IsUninitializedHole(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::UninitializedValue
+pub unsafe fn is_uninitialized_hole_object(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::UninitializedValue
 }
 
 #[inline(always)]
-pub unsafe fn IsUndefinedContextCell(obj: Tagged_Object) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr()) == crate::static_roots::UndefinedContextCell
+pub unsafe fn is_undefined_context_cell(obj: TaggedObject) -> bool {
+    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr())
+        == crate::static_roots::UndefinedContextCell
 }
 
 #[inline]
-pub unsafe fn IsAnyHoleNoSpaceCheck(obj: Tagged_HeapObject) -> bool {
-    base_IsInRange_T_T_T_20_3e54d(obj.base.ptr() as u32, crate::static_roots::FirstHole, crate::static_roots::LastHole)
+pub unsafe fn is_any_hole_no_space_check(obj: TaggedHeapObject) -> bool {
+    is_in_range_2(obj.base.ptr() as u32, crate::static_roots::FirstHole, crate::static_roots::LastHole)
 }
 
 #[inline]
-pub unsafe fn IsWasmNullNoSpaceCheck(obj: Tagged_HeapObject) -> bool {
+pub unsafe fn is_wasm_null_no_space_check(obj: TaggedHeapObject) -> bool {
     obj.base.ptr() as u32 == crate::static_roots::WasmNull
 }
 
-/// A wrapper around IsHole to make it easier to distinguish from specific hole
+/// A wrapper around is_hole to make it easier to distinguish from specific hole
 /// checks (e.g. IsTheHole).
 #[inline(always)]
-pub unsafe fn IsAnyHole(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsAnyHole_Tagged_HeapObject(ho)
+pub unsafe fn is_any_hole(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_any_hole_heap_object(ho)
 }
 
 #[inline(always)]
-pub unsafe fn IsAnyHole_Tagged_HeapObject(mut obj: Tagged_HeapObject) -> bool {
-    if IsAnyHoleNoSpaceCheck(obj) {
-        if !TaggedImpl::<1, usize>::IsInMainCageBase(&raw mut obj.base) {
+pub unsafe fn is_any_hole_heap_object(mut obj: TaggedHeapObject) -> bool {
+    if is_any_hole_no_space_check(obj) {
+        if !TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::is_in_main_cage_base(&raw mut obj.base) {
             return false;
         }
         return true;
@@ -249,22 +244,23 @@ pub unsafe fn IsAnyHole_Tagged_HeapObject(mut obj: Tagged_HeapObject) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmNull(obj: Tagged_Object) -> bool {
-    let mut ho = Tagged_HeapObject::new();
-    TryCast_HeapObject_Object_Tagged(obj, &raw mut ho) && IsWasmNull_Tagged_HeapObject(ho)
+pub unsafe fn is_wasm_null(obj: TaggedObject) -> bool {
+    let mut ho = TaggedHeapObject::new();
+    try_cast::<TaggedObject, TaggedHeapObject, HeapObject, Object, (), (), (), (), (), (), false>(obj, &raw mut ho)
+        && is_wasm_null_heap_object(ho)
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmNull_Tagged_HeapObject(mut obj: Tagged_HeapObject) -> bool {
-    if IsWasmNullNoSpaceCheck(obj) {
+pub unsafe fn is_wasm_null_heap_object(mut obj: TaggedHeapObject) -> bool {
+    if is_wasm_null_no_space_check(obj) {
         // Compressed object tests need to be done on a matching compression scheme.
         // WasmNull is always in the main cage's RO space. If the object is in a
-        // different cage, IsWasmNullNoSpaceCheck may have returned a false positive
+        // different cage, is_wasm_null_no_space_check may have returned a false positive
         // due to address aliasing.
         //
         // Only check this after the WasmNull check succeeds, to make it cheaper in
         // the common case that things aren't nulls.
-        if !TaggedImpl::<1, usize>::IsInMainCageBase(&raw mut obj.base) {
+        if !TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::is_in_main_cage_base(&raw mut obj.base) {
             // Object is not in main cage, so it can't be WasmNull (which is in RO
             // space which is in the main cage).
             return false;
@@ -276,12 +272,12 @@ pub unsafe fn IsWasmNull_Tagged_HeapObject(mut obj: Tagged_HeapObject) -> bool {
 
 /// Returns true if {obj} is entirely unmapped, so even its map cannot be read.
 #[inline]
-pub unsafe fn IsInaccessible(obj: Tagged_HeapObject) -> bool {
+pub unsafe fn is_inaccessible(obj: TaggedHeapObject) -> bool {
     // For now, only WasmNull has an inaccessible map, so this function only
     // serves to document why we're checking for WasmNull in some places.
     // More objects may be added here in the future.
-    IsWasmNull_Tagged_HeapObject(obj)
+    is_wasm_null_heap_object(obj)
 }
 
 #[inline(always)]
-pub unsafe fn IsNullOrUndefined(obj: Tagged_Object) -> bool { IsNull(obj) || IsUndefined(obj) }
+pub unsafe fn is_null_or_undefined(obj: TaggedObject) -> bool { is_null_object(obj) || is_undefined_object(obj) }

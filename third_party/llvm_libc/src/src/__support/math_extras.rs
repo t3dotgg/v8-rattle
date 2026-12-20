@@ -13,7 +13,7 @@
 /// The carry out is stored in 'carry_out' it not 'nullptr', dropped otherwise.
 /// We keep the pass by pointer interface for consistency with the intrinsic.
 #[inline]
-pub unsafe fn add_with_carry_usize(a: usize, b: usize, carry_in: usize, carry_out: *mut usize) -> usize {
+pub unsafe fn add_with_carry(a: usize, b: usize, carry_in: usize, carry_out: *mut usize) -> usize {
     rt::addc(a, b, carry_in, carry_out)
 }
 
@@ -21,6 +21,6 @@ pub unsafe fn add_with_carry_usize(a: usize, b: usize, carry_in: usize, carry_ou
 /// The carry out is stored in 'carry_out' it not 'nullptr', dropped otherwise.
 /// We keep the pass by pointer interface for consistency with the intrinsic.
 #[inline]
-pub unsafe fn sub_with_borrow_usize(a: usize, b: usize, carry_in: usize, carry_out: *mut usize) -> usize {
+pub unsafe fn sub_with_borrow(a: usize, b: usize, carry_in: usize, carry_out: *mut usize) -> usize {
     rt::subc(a, b, carry_in, carry_out)
 }

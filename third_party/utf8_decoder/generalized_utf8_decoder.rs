@@ -12,19 +12,19 @@ pub struct GeneralizedUtf8DfaDecoder {
     pub _empty: u8,
 }
 
-pub type GeneralizedUtf8DfaDecoder_State = u8;
+pub type GeneralizedUtf8DfaDecoderState = u8;
 impl GeneralizedUtf8DfaDecoder {
-    pub const kReject: GeneralizedUtf8DfaDecoder_State = 0;
-    pub const kAccept: GeneralizedUtf8DfaDecoder_State = 11;
-    pub const kTwoByte: GeneralizedUtf8DfaDecoder_State = 22;
-    pub const kThreeByte: GeneralizedUtf8DfaDecoder_State = 33;
-    pub const kFourByte: GeneralizedUtf8DfaDecoder_State = 44;
-    pub const kFourByteLow: GeneralizedUtf8DfaDecoder_State = 55;
-    pub const kThreeByteHigh: GeneralizedUtf8DfaDecoder_State = 66;
-    pub const kFourByteMidHigh: GeneralizedUtf8DfaDecoder_State = 77;
+    pub const REJECT: GeneralizedUtf8DfaDecoderState = 0;
+    pub const ACCEPT: GeneralizedUtf8DfaDecoderState = 11;
+    pub const TWO_BYTE: GeneralizedUtf8DfaDecoderState = 22;
+    pub const THREE_BYTE: GeneralizedUtf8DfaDecoderState = 33;
+    pub const FOUR_BYTE: GeneralizedUtf8DfaDecoderState = 44;
+    pub const FOUR_BYTE_LOW: GeneralizedUtf8DfaDecoderState = 55;
+    pub const THREE_BYTE_HIGH: GeneralizedUtf8DfaDecoderState = 66;
+    pub const FOUR_BYTE_MID_HIGH: GeneralizedUtf8DfaDecoderState = 77;
 
     #[inline]
-    pub unsafe fn Decode(byte: u8, state: *mut GeneralizedUtf8DfaDecoder_State, buffer: *mut u32) {
+    pub unsafe fn decode(byte: u8, state: *mut GeneralizedUtf8DfaDecoderState, buffer: *mut u32) {
         // This first table maps bytes to character to a transition.
         //
         // The transition value takes a state to a new state, but it also determines
@@ -68,9 +68,8 @@ impl GeneralizedUtf8DfaDecoder {
         //  |   |   |   |   |   |   |   |   C0, C1, F5-FF
         //  |   |   |   |   |   |   |   |   |  E0
         //  |   |   |   |   |   |   |   |   |  |   F0
-        let type_ = *(GeneralizedUtf8DfaDecoder_Decode_transitions.p() as *const u8).offset(byte as isize);
-        *state =
-            *(GeneralizedUtf8DfaDecoder_Decode_states.p() as *const u8).offset((*state as i32 + type_ as i32) as isize);
+        let type_ = *(DECODE_TRANSITIONS.p() as *const u8).offset(byte as isize);
+        *state = *(DECODE_STATES.p() as *const u8).offset((*state as i32 + type_ as i32) as isize);
         *buffer = (*buffer << 6) | (byte as i32 & 0x7Fi32.wrapping_shr((type_ as i32 >> 1) as u32)) as u32;
     }
 }
@@ -106,7 +105,7 @@ impl GeneralizedUtf8DfaDecoder {
 ///      can use the knowldege that e.g. some high significant bits of the
 ///      xxxx in 0b1110xxxx are 0, then we can use a higher transition value.
 ///   7. Transitions to invalid states can use any transition value.
-pub static GeneralizedUtf8DfaDecoder_Decode_transitions: rt::Const<[u8; 256]> = rt::Const::new([
+pub static DECODE_TRANSITIONS: rt::Const<[u8; 256]> = rt::Const::new([
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -128,8 +127,19 @@ pub static GeneralizedUtf8DfaDecoder_Decode_transitions: rt::Const<[u8; 256]> = 
 ///  |   |   |   |   |   |   |   |   C0, C1, F5-FF
 ///  |   |   |   |   |   |   |   |   |  E0
 ///  |   |   |   |   |   |   |   |   |  |   F0
-pub static GeneralizedUtf8DfaDecoder_Decode_states: rt::Const<[u8; 88]> = rt::Const::new([
+pub static DECODE_STATES: rt::Const<[u8; 88]> = rt::Const::new([
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 22, 33, 44, 55, 0, 66, 77, 0, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 22,
     22, 22, 0, 0, 0, 0, 0, 0, 0, 0, 33, 33, 33, 0, 0, 0, 0, 0, 0, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 33, 33, 0, 0, 0, 0, 0, 0, 0,
 ]);
+
+pub trait Decode: Sized {
+    unsafe fn decode(byte: u8, state: *mut u8, buffer: *mut u32);
+}
+
+impl Decode for GeneralizedUtf8DfaDecoder {
+    #[inline(always)]
+    unsafe fn decode(byte: u8, state: *mut GeneralizedUtf8DfaDecoderState, buffer: *mut u32) {
+        GeneralizedUtf8DfaDecoder::decode(byte, state, buffer)
+    }
+}

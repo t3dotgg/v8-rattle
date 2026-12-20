@@ -6,40 +6,106 @@
 
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
+use crate::experimental::redline::commands::minimize_command;
+use crate::experimental::redline::core_::tunable;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__functional::function::{
-    __Cr_function_7c2b3, __Cr_function_fn_056cc, __Cr_function_fn_441e5, __Cr_function_fn_964f8, __Cr_function_fn_f7a36,
+use crate::lib::functional::{
+    Construct_18, Construct_3, Construct_5, __policy_func_106, __policy_func_82, __policy_func_85, function_102,
+    function_2, function_54, function_56, function_64,
 };
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::source_location::source_location;
-use crate::src::builtins::copies::lib::source_location::__Cr_source_location___impl_value_debfd;
+use crate::src::builtins::builtins_array_gen;
+use crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_1688_VALUE;
 use crate::src::builtins::copies::src::codegen::tnode::{
-    PhiMachineRepresentationOf_BigInt, PhiMachineRepresentationOf_Float64T, PhiMachineRepresentationOf_Smi,
+    PHI_MACHINE_REPRESENTATION_OF_BIGINT, PHI_MACHINE_REPRESENTATION_OF_FLOAT64_T, PHI_MACHINE_REPRESENTATION_OF_SMI,
 };
-use crate::src::codegen::code_stub_assembler::{CodeStubAssembler, CodeStubAssembler_FeedbackValues};
+use crate::src::codegen::code_stub_assembler::{
+    CodeStubAssembler, EmbeddedFeedbackTraitsBinaryOperationFeedback, FeedbackValues,
+};
+use crate::src::codegen::define_code_stub_assembler_macros::{bind, bind_4};
 use crate::src::codegen::tnode::{
-    BoolT, Float64T, Int32T, IntPtrT, IntegralT, PhiMachineRepresentationOf, PhiMachineRepresentationOf_Number,
-    PhiMachineRepresentationOf_Object, TNode, TNode_Number, Uint16T, UintPtrT, Word32T,
+    Float64T, Int32T, IntPtrT, IntegralT, PHI_MACHINE_REPRESENTATION_OF, PHI_MACHINE_REPRESENTATION_OF_NUMBER,
+    PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode, TNodeNumber, UintPtrT, Word32T,
 };
-use crate::src::common::globals::{BinaryOperationFeedback, branch_hint, goto_hint};
-use crate::src::common::operation::operation;
+use crate::src::common::globals::{BinaryOperationFeedbackType, BranchHint, GotoHint};
+use crate::src::common::operation::Operation;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode,
-    ScopedExceptionHandler, TypedCodeAssemblerVariable, TypedCodeAssemblerVariable_Number,
+    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
+    CodeAssemblerVariable, ScopedExceptionHandler, TypedCodeAssemblerVariable, TypedCodeAssemblerVariableHeapNumber,
+    cast_2,
 };
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::contexts::Context;
-use crate::src::objects::feedback_vector::update_feedback_mode;
-use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::feedback_vector::UpdateFeedbackMode;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::ReadOnly;
-use crate::src::objects::union::{MaybeObject, internal_Union_e13b5};
-use crate::src::runtime::runtime::Runtime;
+use crate::src::objects::union::UnionHeapObject;
+use crate::src::runtime::runtime::FunctionId;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnaryOpAssembler {
+    pub base: CodeStubAssembler,
+}
+
+impl UnaryOpAssembler {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
+        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    }
+
+    #[inline]
+    pub unsafe fn make_embedded_feedback_updater(
+        ret: *mut function_102,
+        this: *mut Self,
+        bytecode_array: TNode<BytecodeArray>,
+        feedback_offset: TNode<IntPtrT>,
+    ) {
+        function_102::construct::<UnaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure>(
+            ret,
+            UnaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure { this_: this, bytecode_array, feedback_offset },
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure {
+    pub this_: *mut UnaryOpAssembler,
+    pub bytecode_array: TNode<BytecodeArray>,
+    pub feedback_offset: TNode<IntPtrT>,
+}
+
+impl UnaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure {
+    #[inline]
+    pub unsafe fn call(this: *const Self, feedback: TNode<Smi>) {
+        CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsBinaryOperationFeedback, 4>(
+            (*this).this_ as *mut CodeStubAssembler,
+            feedback,
+            (*this).bytecode_array,
+            (*this).feedback_offset,
+        );
+    }
+}
+
+impl rt::Destroy for UnaryOpAssembler {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut UnaryOpAssembler) { UnaryOpAssembler::destroy(this) }
+}
+
+impl builtins_array_gen::Call<TNode<Smi>, ()> for UnaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, feedback: TNode<Smi>) {
+        UnaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure::call(this, feedback)
+    }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -47,71 +113,75 @@ pub struct UnaryOpAssemblerImpl {
     pub base: CodeStubAssembler,
 }
 
-impl rt::Destroy for UnaryOpAssemblerImpl {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UnaryOpAssemblerImpl) { UnaryOpAssemblerImpl::dtor(this) }
-}
-
 impl UnaryOpAssemblerImpl {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CodeStubAssembler::dtor(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
+        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
     }
 
     #[inline]
-    pub unsafe fn BitwiseNot(
+    pub unsafe fn bitwise_not(
         this: *mut Self,
         context: TNode<Context>,
         value: TNode<Object>,
-        feedback_updater: *const __Cr_function_fn_964f8,
+        feedback_updater: *const function_102,
     ) -> TNode<Object> {
         // TODO(jgruber): Make this implementation more consistent with other unary
-        // ops (i.e. have them all use UnaryOpWithFeedback or some other common
+        // ops (i.e. have them all use unary_op_with_feedback or some other common
         // mechanism).
-        rt::local!(var_word32, TypedCodeAssemblerVariable<Word32T>);
-        TypedCodeAssemblerVariable::<Word32T>::ctor::<{ PhiMachineRepresentationOf }>(
-            var_word32,
-            &raw mut (*this).base.base_CodeAssembler,
+        rt::object!(
+            TypedCodeAssemblerVariable<Word32T>,
+            var_word32 = TypedCodeAssemblerVariable::<Word32T>::construct::<{ PHI_MACHINE_REPRESENTATION_OF as u8 }>(
+                &raw mut (*this).base.base_code_assembler
+            )
         );
-        let _var_word32 = rt::guard(var_word32);
-        rt::local!(var_feedback, TypedCodeAssemblerVariable<Smi>);
-        TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
+        rt::object!(
+            TypedCodeAssemblerVariable<Smi>,
+            var_feedback = TypedCodeAssemblerVariable::<Smi>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_SMI as u8 }>(
+                &raw mut (*this).base.base_code_assembler
+            )
+        );
+        rt::object!(
+            TypedCodeAssemblerVariable<BigInt>,
+            var_bigint = TypedCodeAssemblerVariable::<BigInt>::construct::<
+                { PHI_MACHINE_REPRESENTATION_OF_BIGINT as u8 },
+            >(&raw mut (*this).base.base_code_assembler)
+        );
+        rt::object!(
+            TypedCodeAssemblerVariable<Object>,
+            var_result = TypedCodeAssemblerVariable::<Object>::construct::<
+                { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 },
+            >(&raw mut (*this).base.base_code_assembler)
+        );
+        rt::object!(
+            if_number = CodeAssemblerLabel::construct(
+                &raw mut (*this).base.base_code_assembler,
+                CodeAssemblerLabelType::NonDeferred
+            )
+        );
+        rt::object!(
+            if_bigint = CodeAssemblerLabel::construct(
+                &raw mut (*this).base.base_code_assembler,
+                CodeAssemblerLabelType::Deferred
+            )
+        );
+        rt::object!(
+            out = CodeAssemblerLabel::construct(
+                &raw mut (*this).base.base_code_assembler,
+                CodeAssemblerLabelType::NonDeferred
+            )
+        );
+        let feedback = FeedbackValues {
             var_feedback,
-            &raw mut (*this).base.base_CodeAssembler,
-        );
-        let _var_feedback = rt::guard(var_feedback);
-        rt::local!(var_bigint, TypedCodeAssemblerVariable<BigInt>);
-        TypedCodeAssemblerVariable::<BigInt>::ctor::<{ PhiMachineRepresentationOf_BigInt }>(
-            var_bigint,
-            &raw mut (*this).base.base_CodeAssembler,
-        );
-        let _var_bigint = rt::guard(var_bigint);
-        rt::local!(var_result, TypedCodeAssemblerVariable<Object>);
-        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
-            var_result,
-            &raw mut (*this).base.base_CodeAssembler,
-        );
-        let _var_result = rt::guard(var_result);
-        rt::local!(if_number, CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(if_number, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_number = rt::guard(if_number);
-        rt::local!(if_bigint, CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(if_bigint, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
-        let _if_bigint = rt::guard(if_bigint);
-        rt::local!(out, CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(out, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _out = rt::guard(out);
-        let feedback = CodeStubAssembler_FeedbackValues {
-            var_feedback,
-            maybe_feedback_vector: std::ptr::null::<__Cr_function_7c2b3<TNode<HeapObject>>>(),
+            maybe_feedback_vector: std::ptr::null::<function_2<TNode<HeapObject>>>(),
             slot: std::ptr::null_mut::<TNode<UintPtrT>>(),
-            update_mode: update_feedback_mode::kNoFeedback,
+            update_mode: UpdateFeedbackMode::NoFeedback,
             feedback_updater,
         };
-        CodeStubAssembler::TaggedToWord32OrBigIntWithFeedback(
+        CodeStubAssembler::tagged_to_word32_or_bigint_with_feedback(
             this as *mut CodeStubAssembler,
             context,
             value,
@@ -123,121 +193,120 @@ impl UnaryOpAssemblerImpl {
             &raw const feedback,
         );
         // Number case.
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_number);
-        TypedCodeAssemblerVariable::<Object>::op_assign(
+        bind!(this, if_number);
+        TypedCodeAssemblerVariable::<Object>::assign(
             var_result,
-            TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(CodeStubAssembler::ChangeInt32ToTagged(
+            TNode::<Object>::from_t_node_number(CodeStubAssembler::change_int32_to_tagged(
                 this as *mut CodeStubAssembler,
-                CodeAssembler::Signed_TNode_Word32T(
-                    &raw mut (*this).base.base_CodeAssembler,
-                    CodeAssembler::Word32BitwiseNot_TNode_Word32T(
-                        &raw mut (*this).base.base_CodeAssembler,
+                CodeAssembler::signed(
+                    &raw mut (*this).base.base_code_assembler,
+                    CodeAssembler::word32_bitwise_not_word32_t(
+                        &raw mut (*this).base.base_code_assembler,
                         TypedCodeAssemblerVariable::<Word32T>::value(var_word32),
                     ),
                 ),
             )),
         );
-        let result_type = CodeStubAssembler::SelectSmiConstant(
+        let result_type = CodeStubAssembler::select_smi_constant(
             this as *mut CodeStubAssembler,
-            CodeStubAssembler::TaggedIsSmi(
+            CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::new_T::<Object>(TypedCodeAssemblerVariable::<Object>::value(var_result)),
+                TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(var_result)),
             ),
-            BinaryOperationFeedback::kSignedSmall as i32,
-            BinaryOperationFeedback::kNumber as i32,
+            BinaryOperationFeedbackType::SignedSmall as i32,
+            BinaryOperationFeedbackType::Number as i32,
         );
-        __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
+        function_102::call(
             feedback_updater,
-            CodeStubAssembler::SmiOr(
+            CodeStubAssembler::smi_or(
                 this as *mut CodeStubAssembler,
                 result_type,
                 TypedCodeAssemblerVariable::<Smi>::value(var_feedback),
             ),
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, out);
+        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, out);
         // BigInt case.
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_bigint);
-        __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
+        bind!(this, if_bigint);
+        function_102::call(
             feedback_updater,
-            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
-                &raw mut (*this).base.base_CodeAssembler,
-                BinaryOperationFeedback::kBigInt,
+            CodeAssembler::smi_constant_binary_operation_feedback_type(
+                &raw mut (*this).base.base_code_assembler,
+                BinaryOperationFeedbackType::BigInt,
             ),
         );
-        TypedCodeAssemblerVariable::<Object>::op_assign(
+        TypedCodeAssemblerVariable::<Object>::assign(
             var_result,
-            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<BigInt, Smi, Object>(
-                &raw mut (*this).base.base_CodeAssembler,
-                Runtime::kBigIntUnaryOp,
-                TNode::<Object>::new_T::<Context>(context),
+            CodeAssembler::call_runtime_function_id::<BigInt, Smi, Object>(
+                &raw mut (*this).base.base_code_assembler,
+                FunctionId::BigIntUnaryOp,
+                TNode::<Object>::from_t_node_context(context),
                 TypedCodeAssemblerVariable::<BigInt>::value(var_bigint),
-                CodeAssembler::compiler_SmiConstant_T_668_e27d9(
-                    &raw mut (*this).base.base_CodeAssembler,
-                    operation::kBitwiseNot,
-                ),
+                CodeAssembler::smi_constant_operation(&raw mut (*this).base.base_code_assembler, Operation::BitwiseNot),
             ),
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, out);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, out);
+        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, out);
+        bind!(this, out);
         TypedCodeAssemblerVariable::<Object>::value(var_result)
     }
 
     #[inline]
-    pub unsafe fn Decrement(
+    pub unsafe fn decrement(
         this: *mut Self,
         context: TNode<Context>,
         value: TNode<Object>,
-        feedback_updater: *const __Cr_function_fn_964f8,
+        feedback_updater: *const function_102,
     ) -> TNode<Object> {
-        Self::IncrementOrDecrement_15(this, context, value, feedback_updater)
+        Self::increment_or_decrement::<{ Operation::Decrement as u8 }>(this, context, value, feedback_updater)
     }
 
     #[inline]
-    pub unsafe fn Increment(
+    pub unsafe fn increment(
         this: *mut Self,
         context: TNode<Context>,
         value: TNode<Object>,
-        feedback_updater: *const __Cr_function_fn_964f8,
+        feedback_updater: *const function_102,
     ) -> TNode<Object> {
-        Self::IncrementOrDecrement_14(this, context, value, feedback_updater)
+        Self::increment_or_decrement::<{ Operation::Increment as u8 }>(this, context, value, feedback_updater)
     }
 
     #[inline]
-    pub unsafe fn Negate(
+    pub unsafe fn negate(
         this: *mut Self,
         context: TNode<Context>,
         value: TNode<Object>,
-        feedback_updater: *const __Cr_function_fn_964f8,
+        feedback_updater: *const function_102,
     ) -> TNode<Object> {
-        rt::local!(smi_op, __Cr_function_fn_f7a36);
-        __Cr_function_fn_f7a36::__Cr_ctor_Lambda_void_Lambda_647_cc08c(
-            smi_op,
-            UnaryOpAssemblerImpl_Negate_Lambda_76 { this_: this },
+        rt::object!(
+            function_64,
+            smi_op = function_64::construct::<UnaryOpAssemblerImplNegateClosure>(UnaryOpAssemblerImplNegateClosure {
+                this_: this
+            })
         );
-        let _smi_op = rt::guard(smi_op);
-        rt::local!(float_op, __Cr_function_fn_056cc);
-        __Cr_function_fn_056cc::__Cr_ctor_Lambda_void_Lambda_647_ed09e(
-            float_op,
-            UnaryOpAssemblerImpl_Negate_Lambda_103 { this_: this },
+        rt::object!(
+            function_54,
+            float_op =
+                function_54::construct_2::<UnaryOpAssemblerImplNegateClosure_2>(UnaryOpAssemblerImplNegateClosure_2 {
+                    this_: this
+                })
         );
-        let _float_op = rt::guard(float_op);
-        rt::local!(bigint_op, __Cr_function_fn_441e5);
-        __Cr_function_fn_441e5::__Cr_ctor_Lambda_void_Lambda_647_73e07(
-            bigint_op,
-            UnaryOpAssemblerImpl_Negate_Lambda_106 { this_: this },
+        rt::object!(
+            function_56,
+            bigint_op =
+                function_56::construct::<UnaryOpAssemblerImplNegateClosure_3>(UnaryOpAssemblerImplNegateClosure_3 {
+                    this_: this
+                })
         );
-        let _bigint_op = rt::guard(bigint_op);
-        Self::UnaryOpWithFeedback(this, context, value, smi_op, float_op, bigint_op, feedback_updater)
+        Self::unary_op_with_feedback(this, context, value, smi_op, float_op, bigint_op, feedback_updater)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnaryOpAssemblerImpl_Negate_Lambda_76 {
+pub struct UnaryOpAssemblerImplNegateClosure {
     pub this_: *mut UnaryOpAssemblerImpl,
 }
 
-impl UnaryOpAssemblerImpl_Negate_Lambda_76 {
+impl UnaryOpAssemblerImplNegateClosure {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -245,131 +314,128 @@ impl UnaryOpAssemblerImpl_Negate_Lambda_76 {
         var_feedback: *mut TypedCodeAssemblerVariable<Smi>,
         do_float_op: *mut CodeAssemblerLabel,
         var_float: *mut TypedCodeAssemblerVariable<Float64T>,
-    ) -> TNode_Number {
-        rt::local!(var_result, TypedCodeAssemblerVariable_Number);
-        TypedCodeAssemblerVariable_Number::ctor::<{ PhiMachineRepresentationOf_Number }>(
-            var_result,
-            &raw mut (*(*this).this_).base.base_CodeAssembler,
+    ) -> TNodeNumber {
+        rt::object!(
+            TypedCodeAssemblerVariableHeapNumber,
+            var_result = TypedCodeAssemblerVariableHeapNumber::construct::<
+                { PHI_MACHINE_REPRESENTATION_OF_NUMBER as u8 },
+            >(&raw mut (*(*this).this_).base.base_code_assembler)
         );
-        let _var_result = rt::guard(var_result);
-        rt::local!(if_zero, CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            if_zero,
-            &raw mut (*(*this).this_).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
+        rt::object!(
+            if_zero = CodeAssemblerLabel::construct(
+                &raw mut (*(*this).this_).base.base_code_assembler,
+                CodeAssemblerLabelType::NonDeferred
+            )
         );
-        let _if_zero = rt::guard(if_zero);
-        rt::local!(if_min_smi, CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            if_min_smi,
-            &raw mut (*(*this).this_).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
+        rt::object!(
+            if_min_smi = CodeAssemblerLabel::construct(
+                &raw mut (*(*this).this_).base.base_code_assembler,
+                CodeAssemblerLabelType::NonDeferred
+            )
         );
-        let _if_min_smi = rt::guard(if_min_smi);
-        rt::local!(end, CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            end,
-            &raw mut (*(*this).this_).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
+        rt::object!(
+            end = CodeAssemblerLabel::construct(
+                &raw mut (*(*this).this_).base.base_code_assembler,
+                CodeAssemblerLabelType::NonDeferred
+            )
         );
-        let _end = rt::guard(end);
         // Return -0 if operand is 0.
-        CodeAssembler::GotoIf(
-            &raw mut (*(*this).this_).base.base_CodeAssembler,
-            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::SmiEqual(
+        CodeAssembler::goto_if(
+            &raw mut (*(*this).this_).base.base_code_assembler,
+            TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_equal(
                 (*this).this_ as *mut CodeStubAssembler,
                 smi_value,
-                CodeAssembler::SmiConstant(&raw mut (*(*this).this_).base.base_CodeAssembler, 0),
+                CodeAssembler::smi_constant_i32(&raw mut (*(*this).this_).base.base_code_assembler, 0),
             )),
             if_zero,
-            goto_hint::kNone,
+            GotoHint::None,
         );
         // Special-case the minimum Smi to avoid overflow.
-        CodeAssembler::GotoIf(
-            &raw mut (*(*this).this_).base.base_CodeAssembler,
-            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::SmiEqual(
+        CodeAssembler::goto_if(
+            &raw mut (*(*this).this_).base.base_code_assembler,
+            TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_equal(
                 (*this).this_ as *mut CodeStubAssembler,
                 smi_value,
-                CodeAssembler::SmiConstant(&raw mut (*(*this).this_).base.base_CodeAssembler, Smi::kMinValue),
+                CodeAssembler::smi_constant_i32(&raw mut (*(*this).this_).base.base_code_assembler, Smi::MIN_VALUE),
             )),
             if_min_smi,
-            goto_hint::kNone,
+            GotoHint::None,
         );
         // Else simply subtract operand from 0.
-        CodeStubAssembler::CombineFeedback(
+        CodeStubAssembler::combine_feedback(
             (*this).this_ as *mut CodeStubAssembler,
             var_feedback,
-            BinaryOperationFeedback::kSignedSmall as i32,
+            BinaryOperationFeedbackType::SignedSmall as i32,
         );
-        TypedCodeAssemblerVariable_Number::op_assign(
+        TypedCodeAssemblerVariableHeapNumber::assign(
             var_result,
-            TNode_Number::new_T::<Smi>(CodeStubAssembler::SmiSub(
+            TNodeNumber::from_t_node_smi(CodeStubAssembler::smi_sub(
                 (*this).this_ as *mut CodeStubAssembler,
-                CodeAssembler::SmiConstant(&raw mut (*(*this).this_).base.base_CodeAssembler, 0),
+                CodeAssembler::smi_constant_i32(&raw mut (*(*this).this_).base.base_code_assembler, 0),
                 smi_value,
             )),
         );
-        CodeAssembler::Goto(&raw mut (*(*this).this_).base.base_CodeAssembler, end);
-        CodeStubAssembler::Bind((*this).this_ as *mut CodeStubAssembler, if_zero);
-        CodeStubAssembler::CombineFeedback(
+        CodeAssembler::goto(&raw mut (*(*this).this_).base.base_code_assembler, end);
+        bind_4!(this, if_zero);
+        CodeStubAssembler::combine_feedback(
             (*this).this_ as *mut CodeStubAssembler,
             var_feedback,
-            BinaryOperationFeedback::kNumber as i32,
+            BinaryOperationFeedbackType::Number as i32,
         );
-        TypedCodeAssemblerVariable_Number::op_assign(
+        TypedCodeAssemblerVariableHeapNumber::assign(
             var_result,
-            TNode_Number::new_T::<ReadOnly<HeapNumber>>(CodeStubAssembler::MinusZeroConstant(
+            TNodeNumber::from_t_node_heap_number_read_only(CodeStubAssembler::minus_zero_constant(
                 (*this).this_ as *mut CodeStubAssembler,
             )),
         );
-        CodeAssembler::Goto(&raw mut (*(*this).this_).base.base_CodeAssembler, end);
-        CodeStubAssembler::Bind((*this).this_ as *mut CodeStubAssembler, if_min_smi);
-        TypedCodeAssemblerVariable::<Float64T>::op_assign(
+        CodeAssembler::goto(&raw mut (*(*this).this_).base.base_code_assembler, end);
+        bind_4!(this, if_min_smi);
+        TypedCodeAssemblerVariable::<Float64T>::assign(
             var_float,
-            CodeStubAssembler::SmiToFloat64((*this).this_ as *mut CodeStubAssembler, smi_value),
+            CodeStubAssembler::smi_to_float64((*this).this_ as *mut CodeStubAssembler, smi_value),
         );
-        CodeAssembler::Goto(&raw mut (*(*this).this_).base.base_CodeAssembler, do_float_op);
-        CodeStubAssembler::Bind((*this).this_ as *mut CodeStubAssembler, end);
-        TypedCodeAssemblerVariable_Number::value(var_result)
+        CodeAssembler::goto(&raw mut (*(*this).this_).base.base_code_assembler, do_float_op);
+        bind_4!(this, end);
+        TypedCodeAssemblerVariableHeapNumber::value(var_result)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnaryOpAssemblerImpl_Negate_Lambda_103 {
+pub struct UnaryOpAssemblerImplNegateClosure_2 {
     pub this_: *mut UnaryOpAssemblerImpl,
 }
 
-impl UnaryOpAssemblerImpl_Negate_Lambda_103 {
+impl UnaryOpAssemblerImplNegateClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, float_value: TNode<Float64T>) -> TNode<Float64T> {
-        CodeAssembler::Float64Neg(&raw mut (*(*this).this_).base.base_CodeAssembler, float_value)
+        CodeAssembler::float64_neg(&raw mut (*(*this).this_).base.base_code_assembler, float_value)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnaryOpAssemblerImpl_Negate_Lambda_106 {
+pub struct UnaryOpAssemblerImplNegateClosure_3 {
     pub this_: *mut UnaryOpAssemblerImpl,
 }
 
-impl UnaryOpAssemblerImpl_Negate_Lambda_106 {
+impl UnaryOpAssemblerImplNegateClosure_3 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         context: TNode<Context>,
         bigint_value: TNode<HeapObject>,
-    ) -> CodeAssembler_CheckedNode<Object, true> {
-        CodeAssembler::Cast_T::<Object>(
-            &raw mut (*(*this).this_).base.base_CodeAssembler,
-            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<HeapObject, Smi, Object>(
-                &raw mut (*(*this).this_).base.base_CodeAssembler,
-                Runtime::kBigIntUnaryOp,
-                TNode::<Object>::new_T::<Context>(context),
+    ) -> CodeAssemblerCheckedNode<Object, true> {
+        CodeAssembler::cast_t_node::<Object>(
+            &raw mut (*(*this).this_).base.base_code_assembler,
+            CodeAssembler::call_runtime_function_id::<HeapObject, Smi, Object>(
+                &raw mut (*(*this).this_).base.base_code_assembler,
+                FunctionId::BigIntUnaryOp,
+                TNode::<Object>::from_t_node_context(context),
                 bigint_value,
-                CodeAssembler::compiler_SmiConstant_T_668_e27d9(
-                    &raw mut (*(*this).this_).base.base_CodeAssembler,
-                    operation::kNegate,
+                CodeAssembler::smi_constant_operation(
+                    &raw mut (*(*this).this_).base.base_code_assembler,
+                    Operation::Negate,
                 ),
             ),
             rt::EMPTY.as_ptr(),
@@ -379,361 +445,317 @@ impl UnaryOpAssemblerImpl_Negate_Lambda_106 {
 
 impl UnaryOpAssemblerImpl {
     #[inline]
-    pub unsafe fn UnaryOpWithFeedback(
+    pub unsafe fn unary_op_with_feedback(
         this: *mut Self,
         context: TNode<Context>,
         mut value: TNode<Object>,
-        smi_op: *const __Cr_function_fn_f7a36,
-        float_op: *const __Cr_function_fn_056cc,
-        bigint_op: *const __Cr_function_fn_441e5,
-        feedback_updater: *const __Cr_function_fn_964f8,
+        smi_op: *const function_64,
+        float_op: *const function_54,
+        bigint_op: *const function_56,
+        feedback_updater: *const function_102,
     ) -> TNode<Object> {
-        rt::local!(var_value, TypedCodeAssemblerVariable<Object>);
-        TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
-            var_value,
-            value,
-            &raw mut (*this).base.base_CodeAssembler,
+        rt::object!(
+            TypedCodeAssemblerVariable<Object>,
+            var_value = TypedCodeAssemblerVariable::<Object>::construct_with_initial_value::<
+                { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 },
+            >(value, &raw mut (*this).base.base_code_assembler)
         );
-        let _var_value = rt::guard(var_value);
-        rt::local!(var_result, TypedCodeAssemblerVariable<Object>);
-        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
-            var_result,
-            &raw mut (*this).base.base_CodeAssembler,
+        rt::object!(
+            TypedCodeAssemblerVariable<Object>,
+            var_result = TypedCodeAssemblerVariable::<Object>::construct::<
+                { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 },
+            >(&raw mut (*this).base.base_code_assembler)
         );
-        let _var_result = rt::guard(var_result);
-        rt::local!(var_float_value, TypedCodeAssemblerVariable<Float64T>);
-        TypedCodeAssemblerVariable::<Float64T>::ctor::<{ PhiMachineRepresentationOf_Float64T }>(
-            var_float_value,
-            &raw mut (*this).base.base_CodeAssembler,
+        rt::object!(
+            TypedCodeAssemblerVariable<Float64T>,
+            var_float_value = TypedCodeAssemblerVariable::<Float64T>::construct::<
+                { PHI_MACHINE_REPRESENTATION_OF_FLOAT64_T as u8 },
+            >(&raw mut (*this).base.base_code_assembler)
         );
-        let _var_float_value = rt::guard(var_float_value);
-        rt::local!(var_feedback, TypedCodeAssemblerVariable<Smi>);
-        TypedCodeAssemblerVariable::<Smi>::ctor_T::<{ PhiMachineRepresentationOf_Smi }>(
-            var_feedback,
-            CodeAssembler::compiler_SmiConstant_T_668_08d8b(
-                &raw mut (*this).base.base_CodeAssembler,
-                BinaryOperationFeedback::kNone,
-            ),
-            &raw mut (*this).base.base_CodeAssembler,
+        rt::object!(
+            TypedCodeAssemblerVariable<Smi>,
+            var_feedback = TypedCodeAssemblerVariable::<Smi>::construct_with_initial_value::<
+                { PHI_MACHINE_REPRESENTATION_OF_SMI as u8 },
+            >(
+                CodeAssembler::smi_constant_binary_operation_feedback_type(
+                    &raw mut (*this).base.base_code_assembler,
+                    BinaryOperationFeedbackType::None
+                ),
+                &raw mut (*this).base.base_code_assembler
+            )
         );
-        let _var_feedback = rt::guard(var_feedback);
-        rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
-        TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
-            var_exception,
-            &raw mut (*this).base.base_CodeAssembler,
+        rt::object!(
+            TypedCodeAssemblerVariable<Object>,
+            var_exception = TypedCodeAssemblerVariable::<Object>::construct::<
+                { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 },
+            >(&raw mut (*this).base.base_code_assembler)
         );
-        let _var_exception = rt::guard(var_exception);
-        rt::local!(start, CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor_initializer_list_CodeAssemblerVariable_ptr(
-            start,
-            &raw mut (*this).base.base_CodeAssembler,
-            initializer_list::<*mut CodeAssemblerVariable> {
-                __begin_: &[var_value as *mut CodeAssemblerVariable, var_feedback as *mut CodeAssemblerVariable]
-                    as *const [*mut CodeAssemblerVariable; 2]
-                    as *const *mut CodeAssemblerVariable,
-                __size_: 2,
-            },
-            CodeAssemblerLabel::kNonDeferred,
+        rt::object!(
+            start = CodeAssemblerLabel::construct_with_vars(
+                &raw mut (*this).base.base_code_assembler,
+                initializer_list::<*mut CodeAssemblerVariable> {
+                    __begin: &[var_value as *mut CodeAssemblerVariable, var_feedback as *mut CodeAssemblerVariable]
+                        as *const [*mut CodeAssemblerVariable; 2]
+                        as *const *mut CodeAssemblerVariable,
+                    __size: 2
+                },
+                CodeAssemblerLabelType::NonDeferred
+            )
         );
-        let _start = rt::guard(start);
-        rt::local!(end, CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(end, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _end = rt::guard(end);
-        rt::local!(do_float_op, CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor_CodeAssemblerVariable_ptr(
-            do_float_op,
-            &raw mut (*this).base.base_CodeAssembler,
-            var_float_value as *mut CodeAssemblerVariable,
-            CodeAssemblerLabel::kNonDeferred,
+        rt::object!(
+            end = CodeAssemblerLabel::construct(
+                &raw mut (*this).base.base_code_assembler,
+                CodeAssemblerLabelType::NonDeferred
+            )
         );
-        let _do_float_op = rt::guard(do_float_op);
-        rt::local!(if_exception, CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
-        let _if_exception = rt::guard(if_exception);
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, start);
+        rt::object!(
+            do_float_op = CodeAssemblerLabel::construct_with_merged_variable(
+                &raw mut (*this).base.base_code_assembler,
+                var_float_value as *mut CodeAssemblerVariable,
+                CodeAssemblerLabelType::NonDeferred
+            )
+        );
+        rt::object!(
+            if_exception = CodeAssemblerLabel::construct(
+                &raw mut (*this).base.base_code_assembler,
+                CodeAssemblerLabelType::Deferred
+            )
+        );
+        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, start);
         // We might have to try again after ToNumeric conversion.
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, start);
+        bind!(this, start);
         {
-            rt::local!(if_smi, CodeAssemblerLabel);
-            CodeAssemblerLabel::ctor(
-                if_smi,
-                &raw mut (*this).base.base_CodeAssembler,
-                CodeAssemblerLabel::kNonDeferred,
+            rt::object!(
+                if_smi = CodeAssemblerLabel::construct(
+                    &raw mut (*this).base.base_code_assembler,
+                    CodeAssemblerLabelType::NonDeferred
+                )
             );
-            let _if_smi = rt::guard(if_smi);
-            rt::local!(if_heapnumber, CodeAssemblerLabel);
-            CodeAssemblerLabel::ctor(
-                if_heapnumber,
-                &raw mut (*this).base.base_CodeAssembler,
-                CodeAssemblerLabel::kNonDeferred,
+            rt::object!(
+                if_heapnumber = CodeAssemblerLabel::construct(
+                    &raw mut (*this).base.base_code_assembler,
+                    CodeAssemblerLabelType::NonDeferred
+                )
             );
-            let _if_heapnumber = rt::guard(if_heapnumber);
-            rt::local!(if_oddball, CodeAssemblerLabel);
-            CodeAssemblerLabel::ctor(
-                if_oddball,
-                &raw mut (*this).base.base_CodeAssembler,
-                CodeAssemblerLabel::kNonDeferred,
+            rt::object!(
+                if_oddball = CodeAssemblerLabel::construct(
+                    &raw mut (*this).base.base_code_assembler,
+                    CodeAssemblerLabelType::NonDeferred
+                )
             );
-            let _if_oddball = rt::guard(if_oddball);
-            rt::local!(if_bigint, CodeAssemblerLabel);
-            CodeAssemblerLabel::ctor(
-                if_bigint,
-                &raw mut (*this).base.base_CodeAssembler,
-                CodeAssemblerLabel::kDeferred,
+            rt::object!(
+                if_bigint = CodeAssemblerLabel::construct(
+                    &raw mut (*this).base.base_code_assembler,
+                    CodeAssemblerLabelType::Deferred
+                )
             );
-            let _if_bigint = rt::guard(if_bigint);
-            rt::local!(if_other, CodeAssemblerLabel);
-            CodeAssemblerLabel::ctor(if_other, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
-            let _if_other = rt::guard(if_other);
+            rt::object!(
+                if_other = CodeAssemblerLabel::construct(
+                    &raw mut (*this).base.base_code_assembler,
+                    CodeAssemblerLabelType::Deferred
+                )
+            );
             value = TypedCodeAssemblerVariable::<Object>::value(var_value);
-            CodeAssembler::GotoIf(
-                &raw mut (*this).base.base_CodeAssembler,
-                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsSmi(
+            CodeAssembler::goto_if(
+                &raw mut (*this).base.base_code_assembler,
+                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<MaybeObject>::new_T::<Object>(value),
+                    TNode::<UnionHeapObject>::from_t_node_object(value),
                 )),
                 if_smi,
-                goto_hint::kNone,
+                GotoHint::None,
             );
-            let value_heap_object =
-                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                    &raw mut (*this).base.base_CodeAssembler,
-                    value,
-                    rt::EMPTY.as_ptr(),
-                ));
-            let map = CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, value_heap_object);
-            CodeAssembler::GotoIf(
-                &raw mut (*this).base.base_CodeAssembler,
-                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsHeapNumberMap(
+            let value_heap_object = cast_2!(this, value);
+            let map = CodeStubAssembler::load_map(this as *mut CodeStubAssembler, value_heap_object);
+            CodeAssembler::goto_if(
+                &raw mut (*this).base.base_code_assembler,
+                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_heap_number_map(
                     this as *mut CodeStubAssembler,
-                    TNode::<Object>::new_T::<Map>(map),
-                    SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_debfd.p() }),
+                    TNode::<Object>::from_t_node_map(map),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1688_VALUE.p() }),
                 )),
                 if_heapnumber,
-                goto_hint::kNone,
+                GotoHint::None,
             );
-            let instance_type = CodeStubAssembler::LoadMapInstanceType(this as *mut CodeStubAssembler, map);
-            CodeAssembler::GotoIf(
-                &raw mut (*this).base.base_CodeAssembler,
-                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsBigIntInstanceType(
+            let instance_type = CodeStubAssembler::load_map_instance_type(this as *mut CodeStubAssembler, map);
+            CodeAssembler::goto_if(
+                &raw mut (*this).base.base_code_assembler,
+                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_bigint_instance_type(
                     this as *mut CodeStubAssembler,
-                    TNode::<Int32T>::new_T::<Uint16T>(instance_type),
+                    TNode::<Int32T>::from_t_node_uint16_t(instance_type),
                 )),
                 if_bigint,
-                goto_hint::kNone,
+                GotoHint::None,
             );
-            CodeAssembler::Branch_TNode_IntegralT(
-                &raw mut (*this).base.base_CodeAssembler,
-                TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::InstanceTypeEqual(
+            CodeAssembler::branch_integral_t(
+                &raw mut (*this).base.base_code_assembler,
+                TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<Int32T>::new_T::<Uint16T>(instance_type),
+                    TNode::<Int32T>::from_t_node_uint16_t(instance_type),
                     instance_types::ODDBALL_TYPE as i32,
                 )),
                 if_oddball,
                 if_other,
-                branch_hint::kNone,
+                BranchHint::None,
             );
-            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_smi);
-            TypedCodeAssemblerVariable::<Object>::op_assign(
+            bind!(this, if_smi);
+            TypedCodeAssemblerVariable::<Object>::assign(
                 var_result,
-                TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(
-                    __Cr_function_fn_f7a36::call_TNode_Smi(
-                        smi_op,
-                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
-                            &raw mut (*this).base.base_CodeAssembler,
-                            value,
-                            rt::EMPTY.as_ptr(),
-                        )),
-                        var_feedback,
-                        do_float_op,
-                        var_float_value,
-                    ),
-                ),
-            );
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
-            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_heapnumber);
-            TypedCodeAssemblerVariable::<Float64T>::op_assign(
-                var_float_value,
-                CodeStubAssembler::LoadHeapNumberValue(this as *mut CodeStubAssembler, value_heap_object),
-            );
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, do_float_op);
-            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_bigint);
-            TypedCodeAssemblerVariable::<Object>::op_assign(
-                var_result,
-                TNode::<Object>::new_T::<HeapObject>(__Cr_function_fn_441e5::__Cr_call_T_T_const_9d2b7(
-                    bigint_op,
-                    context,
-                    value_heap_object,
+                TNode::<Object>::from_t_node_number(function_64::call(
+                    smi_op,
+                    <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+                        &raw mut (*this).base.base_code_assembler,
+                        value,
+                        rt::EMPTY.as_ptr(),
+                    )),
+                    var_feedback,
+                    do_float_op,
+                    var_float_value,
                 )),
             );
-            CodeStubAssembler::CombineFeedback(
+            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
+            bind!(this, if_heapnumber);
+            TypedCodeAssemblerVariable::<Float64T>::assign(
+                var_float_value,
+                CodeStubAssembler::load_heap_number_value(this as *mut CodeStubAssembler, value_heap_object),
+            );
+            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, do_float_op);
+            bind!(this, if_bigint);
+            TypedCodeAssemblerVariable::<Object>::assign(
+                var_result,
+                TNode::<Object>::from_t_node_heap_object(function_56::call(bigint_op, context, value_heap_object)),
+            );
+            CodeStubAssembler::combine_feedback(
                 this as *mut CodeStubAssembler,
                 var_feedback,
-                BinaryOperationFeedback::kBigInt as i32,
+                BinaryOperationFeedbackType::BigInt as i32,
             );
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
-            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_oddball);
+            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
+            bind!(this, if_oddball);
             // We do not require an Or with earlier feedback here because once we
             // convert the value to a number, we cannot reach this path. We can
-            // only reach this path on the first pass when the feedback is kNone.
-            CodeStubAssembler::OverwriteFeedback(
+            // only reach this path on the first pass when the feedback is None.
+            CodeStubAssembler::overwrite_feedback(
                 this as *mut CodeStubAssembler,
                 var_feedback,
-                BinaryOperationFeedback::kNumberOrOddball as i32,
+                BinaryOperationFeedbackType::NumberOrOddball as i32,
             );
-            TypedCodeAssemblerVariable::<Object>::op_assign(
+            TypedCodeAssemblerVariable::<Object>::assign(
                 var_value,
-                TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(
-                    TorqueGeneratedExportedMacrosAssembler::LoadOddballToNumber(
-                        &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-                        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_Oddball_Oddball(
-                            &mut CodeAssembler::Cast_T::<HeapObject>(
-                                &raw mut (*this).base.base_CodeAssembler,
-                                value_heap_object,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
-                    ),
-                ),
+                TNode::<Object>::from_t_node_number(TorqueGeneratedExportedMacrosAssembler::LoadOddballToNumber(
+                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                    <CodeAssemblerCheckedNode<HeapObject, true>>::to_oddball_t_node(&mut CodeAssembler::cast_t_node::<
+                        HeapObject,
+                    >(
+                        &raw mut (*this).base.base_code_assembler,
+                        value_heap_object,
+                        rt::EMPTY.as_ptr(),
+                    )),
+                )),
             );
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, start);
-            CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_other);
+            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, start);
+            bind!(this, if_other);
             // We do not require an Or with earlier feedback here because once we
             // convert the value to a number, we cannot reach this path. We can
-            // only reach this path on the first pass when the feedback is kNone.
-            CodeStubAssembler::OverwriteFeedback(
+            // only reach this path on the first pass when the feedback is None.
+            CodeStubAssembler::overwrite_feedback(
                 this as *mut CodeStubAssembler,
                 var_feedback,
-                BinaryOperationFeedback::kAny as i32,
+                BinaryOperationFeedbackType::Any as i32,
             );
             {
-                rt::local!(handler, ScopedExceptionHandler);
-                ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
-                    handler,
-                    &raw mut (*this).base.base_CodeAssembler,
-                    if_exception,
-                    var_exception,
+                rt::object!(
+                    handler = ScopedExceptionHandler::construct_code_assembler_label(
+                        &raw mut (*this).base.base_code_assembler,
+                        if_exception,
+                        var_exception
+                    )
                 );
-                let _handler = rt::guard(handler);
-                TypedCodeAssemblerVariable::<Object>::op_assign(
+                TypedCodeAssemblerVariable::<Object>::assign(
                     var_value,
-                    CodeAssembler::CallBuiltin::<HeapObject>(
-                        &raw mut (*this).base.base_CodeAssembler,
+                    CodeAssembler::call_builtin_object::<HeapObject>(
+                        &raw mut (*this).base.base_code_assembler,
                         builtin::NonNumberToNumeric,
-                        TNode::<Object>::new_T::<Context>(context),
+                        TNode::<Object>::from_t_node_context(context),
                         value_heap_object,
                     ),
                 );
             }
-            CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, start);
+            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, start);
         }
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_exception);
-        __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
-            feedback_updater,
-            TypedCodeAssemblerVariable::<Smi>::value(var_feedback),
-        );
-        CodeAssembler::CallRuntime_FunctionId_TNode_Object_TNode_Object_1410::<Object>(
-            &raw mut (*this).base.base_CodeAssembler,
-            Runtime::kReThrow,
-            TNode::<Object>::new_T::<Context>(context),
+        bind!(this, if_exception);
+        function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(var_feedback));
+        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+            &raw mut (*this).base.base_code_assembler,
+            FunctionId::ReThrow,
+            TNode::<Object>::from_t_node_context(context),
             TypedCodeAssemblerVariable::<Object>::value(var_exception),
         );
-        CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, do_float_op);
-        CodeStubAssembler::CombineFeedback(
+        CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
+        bind!(this, do_float_op);
+        CodeStubAssembler::combine_feedback(
             this as *mut CodeStubAssembler,
             var_feedback,
-            BinaryOperationFeedback::kNumber as i32,
+            BinaryOperationFeedbackType::Number as i32,
         );
-        TypedCodeAssemblerVariable::<Object>::op_assign(
+        TypedCodeAssemblerVariable::<Object>::assign(
             var_result,
-            TNode::<Object>::new_T::<HeapNumber>(CodeStubAssembler::AllocateHeapNumberWithValue(
+            TNode::<Object>::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
                 this as *mut CodeStubAssembler,
-                __Cr_function_fn_056cc::__Cr_call_T_const_bc355(
-                    float_op,
-                    TypedCodeAssemblerVariable::<Float64T>::value(var_float_value),
-                ),
+                function_54::call_2(float_op, TypedCodeAssemblerVariable::<Float64T>::value(var_float_value)),
             )),
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
-        CodeStubAssembler::Bind(this as *mut CodeStubAssembler, end);
-        __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
-            feedback_updater,
-            TypedCodeAssemblerVariable::<Smi>::value(var_feedback),
-        );
+        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
+        bind!(this, end);
+        function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(var_feedback));
         TypedCodeAssemblerVariable::<Object>::value(var_result)
     }
 
     #[inline]
-    pub unsafe fn IncrementOrDecrement_15(
+    pub unsafe fn increment_or_decrement<const OPERATION: u8>(
         this: *mut Self,
         context: TNode<Context>,
         value: TNode<Object>,
-        feedback_updater: *const __Cr_function_fn_964f8,
-    ) -> TNode<Object> {
-        rt::local!(smi_op, __Cr_function_fn_f7a36);
-        __Cr_function_fn_f7a36::__Cr_ctor_Lambda_void_Lambda_647_c19e8(
-            smi_op,
-            UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_234::<15> { this_: this },
+        feedback_updater: *const function_102,
+    ) -> TNode<Object>
+    where
+        __policy_func_106: Construct_18<UnaryOpAssemblerImplIncrementOrDecrementClosure<OPERATION>>,
+        __policy_func_82: Construct_3<UnaryOpAssemblerImplIncrementOrDecrementClosure_2<OPERATION>>,
+        __policy_func_85: Construct_5<UnaryOpAssemblerImplIncrementOrDecrementClosure_3<OPERATION>>,
+    {
+        rt::object!(
+            function_64,
+            smi_op = function_64::construct::<UnaryOpAssemblerImplIncrementOrDecrementClosure<OPERATION>>(
+                UnaryOpAssemblerImplIncrementOrDecrementClosure::<OPERATION> { this_: this }
+            )
         );
-        let _smi_op = rt::guard(smi_op);
-        rt::local!(float_op, __Cr_function_fn_056cc);
-        __Cr_function_fn_056cc::__Cr_ctor_Lambda_void_Lambda_647_c169b(
-            float_op,
-            UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_251::<15> { this_: this },
+        rt::object!(
+            function_54,
+            float_op = function_54::construct_2::<UnaryOpAssemblerImplIncrementOrDecrementClosure_2<OPERATION>>(
+                UnaryOpAssemblerImplIncrementOrDecrementClosure_2::<OPERATION> { this_: this }
+            )
         );
-        let _float_op = rt::guard(float_op);
-        rt::local!(bigint_op, __Cr_function_fn_441e5);
-        __Cr_function_fn_441e5::__Cr_ctor_Lambda_void_Lambda_647_bb07b(
-            bigint_op,
-            UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_254::<15> { this_: this },
+        rt::object!(
+            function_56,
+            bigint_op = function_56::construct::<UnaryOpAssemblerImplIncrementOrDecrementClosure_3<OPERATION>>(
+                UnaryOpAssemblerImplIncrementOrDecrementClosure_3::<OPERATION> { this_: this }
+            )
         );
-        let _bigint_op = rt::guard(bigint_op);
-        Self::UnaryOpWithFeedback(this, context, value, smi_op, float_op, bigint_op, feedback_updater)
-    }
-
-    #[inline]
-    pub unsafe fn IncrementOrDecrement_14(
-        this: *mut Self,
-        context: TNode<Context>,
-        value: TNode<Object>,
-        feedback_updater: *const __Cr_function_fn_964f8,
-    ) -> TNode<Object> {
-        rt::local!(smi_op, __Cr_function_fn_f7a36);
-        __Cr_function_fn_f7a36::__Cr_ctor_Lambda_void_Lambda_647_ddb20(
-            smi_op,
-            UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_234::<14> { this_: this },
-        );
-        let _smi_op = rt::guard(smi_op);
-        rt::local!(float_op, __Cr_function_fn_056cc);
-        __Cr_function_fn_056cc::__Cr_ctor_Lambda_void_Lambda_647_c08c0(
-            float_op,
-            UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_251::<14> { this_: this },
-        );
-        let _float_op = rt::guard(float_op);
-        rt::local!(bigint_op, __Cr_function_fn_441e5);
-        __Cr_function_fn_441e5::__Cr_ctor_Lambda_void_Lambda_647_fff5a(
-            bigint_op,
-            UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_254::<14> { this_: this },
-        );
-        let _bigint_op = rt::guard(bigint_op);
-        Self::UnaryOpWithFeedback(this, context, value, smi_op, float_op, bigint_op, feedback_updater)
+        Self::unary_op_with_feedback(this, context, value, smi_op, float_op, bigint_op, feedback_updater)
     }
 }
 
-pub const UnaryOpAssemblerImpl_IncrementOrDecrement_14_kAddValue: i32 =
-    if 14 == operation::kIncrement { 1 } else { -1 };
+pub const ADD_VALUE_DECREMENT: i32 = if Operation::Decrement as u8 == Operation::Increment as u8 { 1 } else { -1 };
 
-pub const UnaryOpAssemblerImpl_IncrementOrDecrement_15_kAddValue: i32 =
-    if 15 == operation::kIncrement { 1 } else { -1 };
+pub const ADD_VALUE_INCREMENT: i32 = if Operation::Increment as u8 == Operation::Increment as u8 { 1 } else { -1 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_234<const kOperation: u8> {
+pub struct UnaryOpAssemblerImplIncrementOrDecrementClosure<const OPERATION: u8> {
     pub this_: *mut UnaryOpAssemblerImpl,
 }
 
-impl<const kOperation: u8> UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_234<kOperation> {
+impl<const OPERATION: u8> UnaryOpAssemblerImplIncrementOrDecrementClosure<OPERATION> {
     #[inline]
     pub unsafe fn call<const N: i32>(
         this: *const Self,
@@ -742,83 +764,81 @@ impl<const kOperation: u8> UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_234<
         do_float_op: *mut CodeAssemblerLabel,
         var_float: *mut TypedCodeAssemblerVariable<Float64T>,
     ) -> TNode<Smi> {
-        rt::local!(if_overflow, CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            if_overflow,
-            &raw mut (*(*this).this_).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
+        rt::object!(
+            if_overflow = CodeAssemblerLabel::construct(
+                &raw mut (*(*this).this_).base.base_code_assembler,
+                CodeAssemblerLabelType::NonDeferred
+            )
         );
-        let _if_overflow = rt::guard(if_overflow);
-        rt::local!(out, CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(
-            out,
-            &raw mut (*(*this).this_).base.base_CodeAssembler,
-            CodeAssemblerLabel::kNonDeferred,
+        rt::object!(
+            out = CodeAssemblerLabel::construct(
+                &raw mut (*(*this).this_).base.base_code_assembler,
+                CodeAssemblerLabelType::NonDeferred
+            )
         );
-        let _out = rt::guard(out);
-        let result = CodeStubAssembler::TrySmiAdd(
+        let result = CodeStubAssembler::try_smi_add(
             (*this).this_ as *mut CodeStubAssembler,
             smi_value,
-            CodeAssembler::SmiConstant(&raw mut (*(*this).this_).base.base_CodeAssembler, N),
+            CodeAssembler::smi_constant_i32(&raw mut (*(*this).this_).base.base_code_assembler, N),
             if_overflow,
         );
-        CodeStubAssembler::CombineFeedback(
+        CodeStubAssembler::combine_feedback(
             (*this).this_ as *mut CodeStubAssembler,
             var_feedback,
-            BinaryOperationFeedback::kSignedSmall as i32,
+            BinaryOperationFeedbackType::SignedSmall as i32,
         );
-        CodeAssembler::Goto(&raw mut (*(*this).this_).base.base_CodeAssembler, out);
-        CodeStubAssembler::Bind((*this).this_ as *mut CodeStubAssembler, if_overflow);
-        TypedCodeAssemblerVariable::<Float64T>::op_assign(
+        CodeAssembler::goto(&raw mut (*(*this).this_).base.base_code_assembler, out);
+        bind_4!(this, if_overflow);
+        TypedCodeAssemblerVariable::<Float64T>::assign(
             var_float,
-            CodeStubAssembler::SmiToFloat64((*this).this_ as *mut CodeStubAssembler, smi_value),
+            CodeStubAssembler::smi_to_float64((*this).this_ as *mut CodeStubAssembler, smi_value),
         );
-        CodeAssembler::Goto(&raw mut (*(*this).this_).base.base_CodeAssembler, do_float_op);
-        CodeStubAssembler::Bind((*this).this_ as *mut CodeStubAssembler, out);
+        CodeAssembler::goto(&raw mut (*(*this).this_).base.base_code_assembler, do_float_op);
+        bind_4!(this, out);
         result
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_251<const kOperation: u8> {
+pub struct UnaryOpAssemblerImplIncrementOrDecrementClosure_2<const OPERATION: u8> {
     pub this_: *mut UnaryOpAssemblerImpl,
 }
 
-impl<const kOperation: u8> UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_251<kOperation> {
+impl<const OPERATION: u8> UnaryOpAssemblerImplIncrementOrDecrementClosure_2<OPERATION> {
     #[inline]
     pub unsafe fn call<const N: i32>(this: *const Self, float_value: TNode<Float64T>) -> TNode<Float64T> {
-        CodeAssembler::Float64Add(
-            &raw mut (*(*this).this_).base.base_CodeAssembler,
+        CodeAssembler::float64_add(
+            &raw mut (*(*this).this_).base.base_code_assembler,
             float_value,
-            CodeAssembler::Float64Constant(&raw mut (*(*this).this_).base.base_CodeAssembler, N as f64),
+            CodeAssembler::float64_constant(&raw mut (*(*this).this_).base.base_code_assembler, N as f64),
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_254<const kOperation: u8> {
+pub struct UnaryOpAssemblerImplIncrementOrDecrementClosure_3<const OPERATION: u8> {
     pub this_: *mut UnaryOpAssemblerImpl,
 }
 
-impl<const kOperation: u8> UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_254<kOperation> {
+impl<const OPERATION: u8> UnaryOpAssemblerImplIncrementOrDecrementClosure_3<OPERATION> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
         context: TNode<Context>,
         bigint_value: TNode<HeapObject>,
-    ) -> CodeAssembler_CheckedNode<Object, true> {
-        CodeAssembler::Cast_T::<Object>(
-            &raw mut (*(*this).this_).base.base_CodeAssembler,
-            CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<HeapObject, Smi, Object>(
-                &raw mut (*(*this).this_).base.base_CodeAssembler,
-                Runtime::kBigIntUnaryOp,
-                TNode::<Object>::new_T::<Context>(context),
+    ) -> CodeAssemblerCheckedNode<Object, true> {
+        CodeAssembler::cast_t_node::<Object>(
+            &raw mut (*(*this).this_).base.base_code_assembler,
+            CodeAssembler::call_runtime_function_id::<HeapObject, Smi, Object>(
+                &raw mut (*(*this).this_).base.base_code_assembler,
+                FunctionId::BigIntUnaryOp,
+                TNode::<Object>::from_t_node_context(context),
                 bigint_value,
-                CodeAssembler::compiler_SmiConstant_T_668_e27d9(
-                    &raw mut (*(*this).this_).base.base_CodeAssembler,
-                    kOperation,
+                CodeAssembler::smi_constant_operation(
+                    &raw mut (*(*this).this_).base.base_code_assembler,
+                    Operation::operation(OPERATION),
                 ),
             ),
             rt::EMPTY.as_ptr(),
@@ -826,106 +846,153 @@ impl<const kOperation: u8> UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_254<
     }
 }
 
-impl UnaryOpAssembler {
-    pub unsafe fn Generate_BitwiseNotWithFeedback(
-        this: *mut Self,
-        context: TNode<Context>,
-        value: TNode<Object>,
-        feedback_updater: *const __Cr_function_fn_964f8,
-    ) -> TNode<Object> {
-        rt::local!(a, UnaryOpAssemblerImpl);
-        UnaryOpAssemblerImpl::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _a = rt::guard(a);
-        UnaryOpAssemblerImpl::BitwiseNot(a, context, value, feedback_updater)
-    }
-
-    pub unsafe fn Generate_DecrementWithFeedback(
-        this: *mut Self,
-        context: TNode<Context>,
-        value: TNode<Object>,
-        feedback_updater: *const __Cr_function_fn_964f8,
-    ) -> TNode<Object> {
-        rt::local!(a, UnaryOpAssemblerImpl);
-        UnaryOpAssemblerImpl::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _a = rt::guard(a);
-        UnaryOpAssemblerImpl::Decrement(a, context, value, feedback_updater)
-    }
-
-    pub unsafe fn Generate_IncrementWithFeedback(
-        this: *mut Self,
-        context: TNode<Context>,
-        value: TNode<Object>,
-        feedback_updater: *const __Cr_function_fn_964f8,
-    ) -> TNode<Object> {
-        rt::local!(a, UnaryOpAssemblerImpl);
-        UnaryOpAssemblerImpl::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _a = rt::guard(a);
-        UnaryOpAssemblerImpl::Increment(a, context, value, feedback_updater)
-    }
-
-    pub unsafe fn Generate_NegateWithFeedback(
-        this: *mut Self,
-        context: TNode<Context>,
-        value: TNode<Object>,
-        feedback_updater: *const __Cr_function_fn_964f8,
-    ) -> TNode<Object> {
-        rt::local!(a, UnaryOpAssemblerImpl);
-        UnaryOpAssemblerImpl::ctor(a, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
-        let _a = rt::guard(a);
-        UnaryOpAssemblerImpl::Negate(a, context, value, feedback_updater)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnaryOpAssembler {
-    pub base: CodeStubAssembler,
-}
-
-impl rt::Destroy for UnaryOpAssembler {
+impl rt::Destroy for UnaryOpAssemblerImpl {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnaryOpAssembler) { UnaryOpAssembler::dtor(this) }
+    unsafe fn destroy(this: *mut UnaryOpAssemblerImpl) { UnaryOpAssemblerImpl::destroy(this) }
+}
+
+pub trait Call<T, U, V, W, X, const N: i32>: Sized {
+    unsafe fn call(this: *const Self, smi_value: T, var_feedback: U, do_float_op: V, var_float: W) -> X;
+}
+
+impl
+    Call<
+        TNode<Smi>,
+        *mut TypedCodeAssemblerVariable<Smi>,
+        *mut CodeAssemblerLabel,
+        *mut TypedCodeAssemblerVariable<Float64T>,
+        TNodeNumber,
+        0,
+    > for UnaryOpAssemblerImplNegateClosure
+{
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        smi_value: TNode<Smi>,
+        var_feedback: *mut TypedCodeAssemblerVariable<Smi>,
+        do_float_op: *mut CodeAssemblerLabel,
+        var_float: *mut TypedCodeAssemblerVariable<Float64T>,
+    ) -> TNodeNumber {
+        UnaryOpAssemblerImplNegateClosure::call(this, smi_value, var_feedback, do_float_op, var_float)
+    }
+}
+
+impl minimize_command::Call<TNode<Float64T>, TNode<Float64T>, 0, (), 0> for UnaryOpAssemblerImplNegateClosure_2 {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, float_value: TNode<Float64T>) -> TNode<Float64T> {
+        UnaryOpAssemblerImplNegateClosure_2::call(this, float_value)
+    }
+}
+
+impl tunable::Call<TNode<Context>, TNode<HeapObject>, CodeAssemblerCheckedNode<Object, true>>
+    for UnaryOpAssemblerImplNegateClosure_3
+{
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        context: TNode<Context>,
+        bigint_value: TNode<HeapObject>,
+    ) -> CodeAssemblerCheckedNode<Object, true> {
+        UnaryOpAssemblerImplNegateClosure_3::call(this, context, bigint_value)
+    }
+}
+
+impl<const OPERATION: u8, const N: i32>
+    Call<
+        TNode<Smi>,
+        *mut TypedCodeAssemblerVariable<Smi>,
+        *mut CodeAssemblerLabel,
+        *mut TypedCodeAssemblerVariable<Float64T>,
+        TNode<Smi>,
+        N,
+    > for UnaryOpAssemblerImplIncrementOrDecrementClosure<OPERATION>
+{
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        smi_value: TNode<Smi>,
+        var_feedback: *mut TypedCodeAssemblerVariable<Smi>,
+        do_float_op: *mut CodeAssemblerLabel,
+        var_float: *mut TypedCodeAssemblerVariable<Float64T>,
+    ) -> TNode<Smi> {
+        UnaryOpAssemblerImplIncrementOrDecrementClosure::<OPERATION>::call::<N>(
+            this,
+            smi_value,
+            var_feedback,
+            do_float_op,
+            var_float,
+        )
+    }
+}
+
+impl<const OPERATION: u8, const N: i32> minimize_command::Call<TNode<Float64T>, TNode<Float64T>, 0, (), N>
+    for UnaryOpAssemblerImplIncrementOrDecrementClosure_2<OPERATION>
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, float_value: TNode<Float64T>) -> TNode<Float64T> {
+        UnaryOpAssemblerImplIncrementOrDecrementClosure_2::<OPERATION>::call::<N>(this, float_value)
+    }
+}
+
+impl<const OPERATION: u8> tunable::Call<TNode<Context>, TNode<HeapObject>, CodeAssemblerCheckedNode<Object, true>>
+    for UnaryOpAssemblerImplIncrementOrDecrementClosure_3<OPERATION>
+{
+    #[inline(always)]
+    unsafe fn call(
+        this: *const Self,
+        context: TNode<Context>,
+        bigint_value: TNode<HeapObject>,
+    ) -> CodeAssemblerCheckedNode<Object, true> {
+        UnaryOpAssemblerImplIncrementOrDecrementClosure_3::<OPERATION>::call(this, context, bigint_value)
+    }
 }
 
 impl UnaryOpAssembler {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CodeStubAssembler::dtor(this as *mut CodeStubAssembler); }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
-    }
-
-    #[inline]
-    pub unsafe fn MakeEmbeddedFeedbackUpdater(
-        ret: *mut __Cr_function_fn_964f8,
+    pub unsafe fn generate_bitwise_not_with_feedback(
         this: *mut Self,
-        bytecode_array: TNode<BytecodeArray>,
-        feedback_offset: TNode<IntPtrT>,
-    ) {
-        __Cr_function_fn_964f8::__Cr_ctor_Lambda_void_Lambda_647_2559c(
-            ret,
-            UnaryOpAssembler_MakeEmbeddedFeedbackUpdater_Lambda { this_: this, bytecode_array, feedback_offset },
+        context: TNode<Context>,
+        value: TNode<Object>,
+        feedback_updater: *const function_102,
+    ) -> TNode<Object> {
+        rt::object!(
+            a = UnaryOpAssemblerImpl::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler))
         );
+        UnaryOpAssemblerImpl::bitwise_not(a, context, value, feedback_updater)
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnaryOpAssembler_MakeEmbeddedFeedbackUpdater_Lambda {
-    pub this_: *mut UnaryOpAssembler,
-    pub bytecode_array: TNode<BytecodeArray>,
-    pub feedback_offset: TNode<IntPtrT>,
-}
-
-impl UnaryOpAssembler_MakeEmbeddedFeedbackUpdater_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, feedback: TNode<Smi>) {
-        CodeStubAssembler::UpdateEmbeddedFeedback_BinaryOperationFeedback(
-            (*this).this_ as *mut CodeStubAssembler,
-            feedback,
-            (*this).bytecode_array,
-            (*this).feedback_offset,
+    pub unsafe fn generate_decrement_with_feedback(
+        this: *mut Self,
+        context: TNode<Context>,
+        value: TNode<Object>,
+        feedback_updater: *const function_102,
+    ) -> TNode<Object> {
+        rt::object!(
+            a = UnaryOpAssemblerImpl::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler))
         );
+        UnaryOpAssemblerImpl::decrement(a, context, value, feedback_updater)
+    }
+
+    pub unsafe fn generate_increment_with_feedback(
+        this: *mut Self,
+        context: TNode<Context>,
+        value: TNode<Object>,
+        feedback_updater: *const function_102,
+    ) -> TNode<Object> {
+        rt::object!(
+            a = UnaryOpAssemblerImpl::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler))
+        );
+        UnaryOpAssemblerImpl::increment(a, context, value, feedback_updater)
+    }
+
+    pub unsafe fn generate_negate_with_feedback(
+        this: *mut Self,
+        context: TNode<Context>,
+        value: TNode<Object>,
+        feedback_updater: *const function_102,
+    ) -> TNode<Object> {
+        rt::object!(
+            a = UnaryOpAssemblerImpl::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler))
+        );
+        UnaryOpAssemblerImpl::negate(a, context, value, feedback_updater)
     }
 }

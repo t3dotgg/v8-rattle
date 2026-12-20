@@ -5,9 +5,8 @@
 // From include/cppgc/heap.h
 
 use crate::include::cppgc::platform::AllocationSampler;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__vector::vector::vector_unique_ptr_CustomSpaceBase;
+use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::vector::VectorCustomSpaceBase;
 
 /// *
 /// A marker that captures the current stack start address.
@@ -15,22 +14,15 @@ use crate::lib::__vector::vector::vector_unique_ptr_CustomSpaceBase;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackStartMarker {
-    pub stack_start_: *mut rt::c_void,
+    pub stack_start: *mut rt::c_void,
 }
 
 impl StackStartMarker {
     #[inline]
-    pub unsafe fn new() -> Self { Self { stack_start_: rt::frame_address() } }
+    pub unsafe fn new() -> Self { Self { stack_start: rt::frame_address() } }
 
     #[inline]
-    pub unsafe fn stack_start(self) -> *mut rt::c_void { self.stack_start_ }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Heap_vtable {
-    pub destroy: unsafe fn(*mut Heap),
-    pub delete: unsafe fn(*mut Heap),
+    pub unsafe fn stack_start(self) -> *mut rt::c_void { self.stack_start }
 }
 
 #[repr(C)]
@@ -39,70 +31,61 @@ pub struct Heap {
     pub vptr: *const rt::Table,
 }
 
-pub static Heap_VTABLE: rt::Const<(rt::VTable<Heap_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: Heap_vtable {
-        destroy: Heap::dtor,
-        delete: |p0| unsafe {
-            Heap::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
 /// *
 /// Specifies whether conservative stack scanning is supported.
-pub type Heap_StackSupport = u8;
-pub mod heap_stack_support {
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StackSupport {
     /// *
     /// Conservative stack scan is supported.
-    pub const kSupportsConservativeStackScan: u8 = 0;
+    SupportsConservativeStackScan,
     /// *
     /// Conservative stack scan is not supported. Embedders may use this option
     /// when using custom infrastructure that is unsupported by the library.
-    pub const kNoConservativeStackScan: u8 = 1;
+    NoConservativeStackScan,
 }
 
 /// *
 /// Specifies supported marking types.
-pub type Heap_MarkingType = u8;
-pub mod heap_marking_type {
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum HeapMarkingType {
     /// *
     /// Atomic stop-the-world marking. This option does not require any write
     /// barriers but is the most intrusive in terms of jank.
-    pub const kAtomic: u8 = 0;
+    Atomic,
     /// *
     /// Incremental marking interleaves marking with the rest of the application
     /// workload on the same thread.
-    pub const kIncremental: u8 = 1;
+    Incremental,
     /// *
     /// Incremental and concurrent marking.
-    pub const kIncrementalAndConcurrent: u8 = 2;
+    IncrementalAndConcurrent,
 }
 
 /// *
 /// Specifies supported sweeping types.
-pub type Heap_SweepingType = u8;
-pub mod heap_sweeping_type {
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum HeapSweepingType {
     /// *
     /// Atomic stop-the-world sweeping. All of sweeping is performed at once.
-    pub const kAtomic: u8 = 0;
+    Atomic,
     /// *
     /// Incremental sweeping interleaves sweeping with the rest of the
     /// application workload on the same thread.
-    pub const kIncremental: u8 = 1;
+    Incremental,
     /// *
     /// Incremental and concurrent sweeping. Sweeping is split and interleaved
     /// with the rest of the application.
-    pub const kIncrementalAndConcurrent: u8 = 2;
+    IncrementalAndConcurrent,
 }
 
 /// *
 /// Constraints for a Heap setup.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Heap_ResourceConstraints {
+pub struct HeapResourceConstraints {
     /// *
     /// Allows the heap to grow to some initial size in bytes before triggering
     /// garbage collections. This is useful when it is known that applications
@@ -111,72 +94,91 @@ pub struct Heap_ResourceConstraints {
     pub initial_heap_size_bytes: usize,
 }
 
-impl Heap_ResourceConstraints {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { initial_heap_size_bytes: 0 } }
-}
-
 /// *
 /// Options specifying Heap properties (e.g. custom spaces) when initializing a
 /// heap through `Heap::Create()`.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Heap_HeapOptions {
+pub struct HeapOptions {
     /// *
     /// Custom spaces added to heap are required to have indices forming a
-    /// numbered sequence starting at 0, i.e., their `kSpaceIndex` must
+    /// numbered sequence starting at 0, i.e., their `SPACE_INDEX` must
     /// correspond to the index they reside in the vector.
-    pub custom_spaces: vector_unique_ptr_CustomSpaceBase,
+    pub custom_spaces: VectorCustomSpaceBase,
     /// *
     /// Specifies whether conservative stack scan is supported. When conservative
     /// stack scan is not supported, the collector may try to invoke
     /// garbage collections using non-nestable task, which are guaranteed to have
     /// no interesting stack, through the provided Platform. If such tasks are
     /// not supported by the Platform, the embedder must take care of invoking
-    /// the GC through `ForceGarbageCollectionSlow()`.
-    pub stack_support: Heap_StackSupport,
+    /// the GC through `force_garbage_collection_slow()`.
+    pub stack_support: StackSupport,
     /// *
     /// Specifies which types of marking are supported by the heap.
-    pub marking_support: Heap_MarkingType,
+    pub marking_support: HeapMarkingType,
     /// *
     /// Specifies which types of sweeping are supported by the heap.
-    pub sweeping_support: Heap_SweepingType,
+    pub sweeping_support: HeapSweepingType,
     /// *
     /// Resource constraints specifying various properties that the internal
     /// GC scheduler follows.
-    pub resource_constraints: Heap_ResourceConstraints,
+    pub resource_constraints: HeapResourceConstraints,
     /// *
     /// Optional marker representing the stack start of the thread creating the
     /// heap.
-    pub stack_start_marker: __Cr_optional_15d95<StackStartMarker>,
+    pub stack_start_marker: optional<StackStartMarker>,
     /// *
     /// Optional allocation sampler.
     pub allocation_sampler: *mut AllocationSampler,
 }
 
-impl rt::Destroy for Heap_HeapOptions {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Heap_HeapOptions) { Heap_HeapOptions::dtor(this) }
+impl HeapOptions {
+    /// *
+    /// Creates reasonable defaults for instantiating a Heap.
+    ///
+    /// \returns the HeapOptions that can be passed to `Heap::Create()`.
+    #[inline]
+    pub unsafe fn default(ret: *mut Self) {
+        *ret = Self {
+            custom_spaces: VectorCustomSpaceBase::new(),
+            stack_support: StackSupport::SupportsConservativeStackScan,
+            marking_support: HeapMarkingType::IncrementalAndConcurrent,
+            sweeping_support: HeapSweepingType::IncrementalAndConcurrent,
+            resource_constraints: HeapResourceConstraints { initial_heap_size_bytes: 0 },
+            stack_start_marker: optional::<StackStartMarker>::from_nullopt_t(NULLOPT),
+            allocation_sampler: std::ptr::null_mut::<AllocationSampler>(),
+        };
+    }
 }
 
-impl Heap_HeapOptions {
+impl rt::Destroy for HeapOptions {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut HeapOptions) { HeapOptions::destroy(this) }
+}
+
+impl HeapResourceConstraints {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { initial_heap_size_bytes: 0 } }
+}
+
+impl HeapOptions {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            custom_spaces: vector_unique_ptr_CustomSpaceBase::new(),
-            stack_support: heap_stack_support::kSupportsConservativeStackScan,
-            marking_support: heap_marking_type::kIncrementalAndConcurrent,
-            sweeping_support: heap_sweeping_type::kIncrementalAndConcurrent,
-            resource_constraints: Heap_ResourceConstraints::new(),
-            stack_start_marker: __Cr_optional_15d95::<StackStartMarker>::__Cr_new_nullopt_t_7c9c5(nullopt),
+            custom_spaces: VectorCustomSpaceBase::new(),
+            stack_support: StackSupport::SupportsConservativeStackScan,
+            marking_support: HeapMarkingType::IncrementalAndConcurrent,
+            sweeping_support: HeapSweepingType::IncrementalAndConcurrent,
+            resource_constraints: HeapResourceConstraints::new(),
+            stack_start_marker: optional::<StackStartMarker>::from_nullopt_t(NULLOPT),
             allocation_sampler: std::ptr::null_mut::<AllocationSampler>(),
         }
     }
 
     #[inline]
-    pub unsafe fn new_HeapOptions_ref(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(p1: *mut Self) -> Self {
         Self {
-            custom_spaces: vector_unique_ptr_CustomSpaceBase::__Cr_new_T_8c437(&raw mut (*p1).custom_spaces),
+            custom_spaces: VectorCustomSpaceBase::new_move(&raw mut (*p1).custom_spaces),
             stack_support: (*p1).stack_support,
             marking_support: (*p1).marking_support,
             sweeping_support: (*p1).sweeping_support,
@@ -187,32 +189,32 @@ impl Heap_HeapOptions {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_unique_ptr_CustomSpaceBase::__Cr_dtor_659fa(&raw mut (*this).custom_spaces);
-    }
-
-    /// *
-    /// Creates reasonable defaults for instantiating a Heap.
-    ///
-    /// \returns the HeapOptions that can be passed to `Heap::Create()`.
-    #[inline]
-    pub unsafe fn Default_(ret: *mut Self) {
-        *ret = Self {
-            custom_spaces: vector_unique_ptr_CustomSpaceBase::new(),
-            stack_support: heap_stack_support::kSupportsConservativeStackScan,
-            marking_support: heap_marking_type::kIncrementalAndConcurrent,
-            sweeping_support: heap_sweeping_type::kIncrementalAndConcurrent,
-            resource_constraints: Heap_ResourceConstraints { initial_heap_size_bytes: 0 },
-            stack_start_marker: __Cr_optional_15d95::<StackStartMarker>::__Cr_new_nullopt_t_7c9c5(nullopt),
-            allocation_sampler: std::ptr::null_mut::<AllocationSampler>(),
-        };
-    }
+    pub unsafe fn destroy(this: *mut Self) { VectorCustomSpaceBase::destroy_2(&raw mut (*this).custom_spaces); }
 }
 
 impl Heap {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const Heap_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: &raw const HEAP_VTABLE.0.0.slots as *const rt::Table } }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct HeapVtable {
+    pub destroy: unsafe fn(*mut Heap),
+    pub delete: unsafe fn(*mut Heap),
+}
+
+pub static HEAP_VTABLE: rt::Const<(rt::VTable<HeapVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: HeapVtable {
+        destroy: Heap::destroy,
+        delete: |p0| unsafe {
+            Heap::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+    },
+},));

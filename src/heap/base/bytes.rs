@@ -5,11 +5,9 @@
 // From src/heap/base/bytes.h
 
 use crate::imports::exp2;
-use crate::lib::__algorithm::max::max_f64;
-use crate::lib::__algorithm::min::min_f64;
-use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, op_ge_strong_ordering};
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::algorithm::{max, min};
+use crate::lib::compare::{CmpUnspecifiedParam, ge};
+use crate::lib::optional::{NULLOPT, optional};
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::ring_buffer::RingBuffer;
 
@@ -25,7 +23,7 @@ impl BytesAndDuration {
     pub unsafe fn new() -> Self { Self { bytes: 0, duration: TimeDelta::new() } }
 
     #[inline]
-    pub unsafe fn new_usize(bytes: usize, duration: TimeDelta) -> Self { Self { bytes, duration } }
+    pub unsafe fn with_bytes(bytes: usize, duration: TimeDelta) -> Self { Self { bytes, duration } }
 }
 
 /// Returns the average speed of events recorded in `buffer` including an
@@ -34,95 +32,90 @@ impl BytesAndDuration {
 /// `BytesAndDurationBuffer`). The bounds are in Bytes/ms and can be used to
 /// bound non-zero speeds.
 #[inline]
-pub unsafe fn AverageSpeed(
+pub unsafe fn average_speed(
     buffer: *const RingBuffer<BytesAndDuration>,
     initial: BytesAndDuration,
-    selected_duration: __Cr_optional_15d95<TimeDelta>,
+    selected_duration: optional<TimeDelta>,
     min_non_empty_speed: usize,
     max_speed: usize,
-) -> __Cr_optional_15d95<f64> {
-    let sum = RingBuffer::<BytesAndDuration>::Reduce_Lambda_BytesAndDuration_ref(
-        buffer,
-        AverageSpeed_Lambda { selected_duration },
-        initial,
-    );
+) -> optional<f64> {
+    let sum = RingBuffer::<BytesAndDuration>::reduce(buffer, AverageSpeedClosure { selected_duration }, initial);
     let duration = sum.duration;
-    if duration.IsZero() {
-        return __Cr_optional_15d95::<f64>::__Cr_new_nullopt_t_d2055(nullopt);
+    if duration.is_zero() {
+        return optional::<f64>::from_nullopt_t_f64(NULLOPT);
     }
-    __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(*max_f64(
-        min_f64(&(sum.bytes as f64 / TimeDelta::InMillisecondsF(&raw const duration)), &(max_speed as f64)),
+    optional::from_v_2(*max::<f64>(
+        min::<f64>(&(sum.bytes as f64 / TimeDelta::in_milliseconds_f(&raw const duration)), &(max_speed as f64)),
         &(min_non_empty_speed as f64),
     ))
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AverageSpeed_Lambda {
-    pub selected_duration: __Cr_optional_15d95<TimeDelta>,
+pub struct AverageSpeedClosure {
+    pub selected_duration: optional<TimeDelta>,
 }
 
-impl AverageSpeed_Lambda {
+impl AverageSpeedClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, a: *const BytesAndDuration, b: *const BytesAndDuration) -> BytesAndDuration {
-        if (*this).selected_duration.base.base.base.base.base.__Cr_has_value_const_bef97()
-            && op_ge_strong_ordering(
-                (*a).duration.op_cmp(*__Cr_optional_15d95::<TimeDelta>::__Cr_value_const_f94f7(
-                    &raw const (*this).selected_duration,
-                )),
-                _CmpUnspecifiedParam { _empty: 0 },
+        if (*this).selected_duration.base.base.base.base.base.has_value()
+            && ge(
+                (*a).duration.cmp(*optional::<TimeDelta>::value(&raw const (*this).selected_duration)),
+                CmpUnspecifiedParam { _empty: 0 },
             )
         {
             return *a;
         }
-        BytesAndDuration::new_usize((*a).bytes.wrapping_add((*b).bytes), (*a).duration.op_add((*b).duration))
+        BytesAndDuration::with_bytes((*a).bytes.wrapping_add((*b).bytes), (*a).duration.add((*b).duration))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SmoothedBytesAndDuration {
-    pub throughput_: f64,
+    pub throughput: f64,
     /// Possibly distinct decay rates for increasing/decreasing throughput. This
     /// allows us to react e.g. faster to a growing allocation rate relative to a
     /// decreasing one.
-    pub increase_decay_: TimeDelta,
-    pub decrease_decay_: TimeDelta,
+    pub increase_decay: TimeDelta,
+    pub decrease_decay: TimeDelta,
 }
 
 impl SmoothedBytesAndDuration {
     #[inline]
     pub unsafe fn new(increase_decay: TimeDelta, decrease_decay: TimeDelta) -> Self {
-        Self { throughput_: 0.0, increase_decay_: increase_decay, decrease_decay_: decrease_decay }
+        Self { throughput: 0.0, increase_decay, decrease_decay }
     }
 
     #[inline]
-    pub unsafe fn Update(this: *mut Self, bytes_and_duration: BytesAndDuration) {
-        if bytes_and_duration.duration.IsZero() {
+    pub unsafe fn update(this: *mut Self, bytes_and_duration: BytesAndDuration) {
+        if bytes_and_duration.duration.is_zero() {
             return;
         }
         let new_throughput =
-            bytes_and_duration.bytes as f64 / TimeDelta::InMillisecondsF(&raw const bytes_and_duration.duration);
+            bytes_and_duration.bytes as f64 / TimeDelta::in_milliseconds_f(&raw const bytes_and_duration.duration);
         let decay: TimeDelta =
-            if new_throughput >= (*this).throughput_ { (*this).increase_decay_ } else { (*this).decrease_decay_ };
-        (*this).throughput_ = new_throughput
-            + Self::Decay(this, (*this).throughput_ - new_throughput, bytes_and_duration.duration, decay);
+            if new_throughput >= (*this).throughput { (*this).increase_decay } else { (*this).decrease_decay };
+        (*this).throughput =
+            new_throughput + Self::decay(this, (*this).throughput - new_throughput, bytes_and_duration.duration, decay);
     }
 
     /// Return throughput of memory (in bytes) over time (in millis).
     #[inline]
-    pub unsafe fn GetThroughput(this: *const Self) -> f64 { (*this).throughput_ }
+    pub unsafe fn get_throughput(this: *const Self) -> f64 { (*this).throughput }
 
     /// Returns throughput decayed as if `delay` passed. The new allocation
     /// throughput is assumed to be 0, so this only tests decay of the current
-    /// throughput. This is why we use `decrease_decay_` here.
+    /// throughput. This is why we use `decrease_decay` here.
     #[inline]
-    pub unsafe fn GetThroughputForTesting(this: *const Self, delay: TimeDelta) -> f64 {
-        Self::Decay(this, (*this).throughput_, delay, (*this).decrease_decay_)
+    pub unsafe fn get_throughput_for_testing(this: *const Self, delay: TimeDelta) -> f64 {
+        Self::decay(this, (*this).throughput, delay, (*this).decrease_decay)
     }
 
     #[inline]
-    pub unsafe fn Decay(this: *const Self, throughput: f64, delay: TimeDelta, decay: TimeDelta) -> f64 {
-        throughput * exp2(-TimeDelta::InMillisecondsF(&raw const delay) / TimeDelta::InMillisecondsF(&raw const decay))
+    pub unsafe fn decay(this: *const Self, throughput: f64, delay: TimeDelta, decay: TimeDelta) -> f64 {
+        throughput
+            * exp2(-TimeDelta::in_milliseconds_f(&raw const delay) / TimeDelta::in_milliseconds_f(&raw const decay))
     }
 }

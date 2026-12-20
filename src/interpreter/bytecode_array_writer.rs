@@ -4,597 +4,47 @@
 //
 // From src/interpreter/bytecode-array-writer.cc, src/interpreter/bytecode-array-writer.h
 
-use crate::src::base::logging::{
-    CmpGEImpl_usize_usize, CmpLEImpl_usize_usize, CmpLTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_3247d,
-};
-use crate::src::base::memory::base_WriteUnalignedValue_usize_T_53_e5471;
-use crate::src::base::numerics::safe_conversions::{
-    checked_cast, checked_cast_u32_CheckOnFailure_i32, checked_cast_u8_CheckOnFailure_i32,
-};
+use crate::src::base::logging::{check, check_ge_2, check_le, check_lt, unreachable, v8_fatal};
+use crate::src::base::memory::write_unaligned_value;
+use crate::src::base::numerics::safe_conversions::{checked_cast, checked_cast_u32_i32, checked_cast_u8_i32};
 use crate::src::codegen::source_position::SourcePosition;
-use crate::src::codegen::source_position_table::{SourcePositionTableBuilder, SourcePositionTableBuilder_RecordingMode};
-use crate::src::common::globals::{kFunctionEntryBytecodeOffset, kMaxUInt32, kSystemPointerSize};
-use crate::src::execution::isolate::Isolate;
+use crate::src::codegen::source_position_table::{RecordingMode, SourcePositionTableBuilder};
+use crate::src::common::globals::{FUNCTION_ENTRY_BYTECODE_OFFSET, MAX_UINT32, SYSTEM_POINTER_SIZE};
+use crate::src::copies::base::logging::cmp_eq_impl_bytecode;
+use crate::src::execution::isolate;
+use crate::src::execution::isolate::{BigintProcessor, Factory, ForSandbox, RootsTable};
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{DirectHandle, Handle};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::handles::handles::{DirectHandle, DirectHandle_3, Handle, Handle_2};
+use crate::src::heap::factory;
+use crate::src::heap::factory::{AllocateRaw, AllocationTypeForInPlaceInternalizableString};
+use crate::src::heap::factory_base::{
+    AllocateRawWithImmortalMap, EmptyFixedArray, EmptyString, FactoryBase, Isolate, IteratorSymbol, NanValue,
+    NewNumber, NewRawStringWithMap, NewTrustedFixedArray, ReadOnlyRoots, TheHoleValue,
+};
 use crate::src::heap::local_factory::LocalFactory;
+use crate::src::heap::local_heap::LocalHeap;
 use crate::src::interpreter::bytecode_jump_table::BytecodeJumpTable;
 use crate::src::interpreter::bytecode_label::{BytecodeLabel, BytecodeLoopHeader};
 use crate::src::interpreter::bytecode_node::BytecodeNode;
-use crate::src::interpreter::bytecode_operands::{implicit_register_use, operand_scale, operand_size};
+use crate::src::interpreter::bytecode_operands::{OperandSize, implicit_register_use, operand_scale};
 use crate::src::interpreter::bytecode_source_info::BytecodeSourceInfo;
-use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes, bytecode};
+use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes};
 use crate::src::interpreter::constant_array_builder::ConstantArrayBuilder;
 use crate::src::interpreter::handler_table_builder::HandlerTableBuilder;
-use crate::src::objects::bytecode_array::BytecodeArray;
+use crate::src::numbers::conversions::{Construct, StringToBigIntHelper};
+use crate::src::objects::bigint::{FreshlyAllocatedBigInt, MutableBigInt, Terminate, ThrowBigintTooBig};
+use crate::src::objects::bytecode_array::{BytecodeArray, BytecodeWrapper};
 use crate::src::objects::fixed_array::TrustedFixedArray;
 use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::smi::Smi;
+use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString};
+use crate::src::objects::tagged::{Tagged, TaggedSmi};
+use crate::src::objects::trusted_object::{ExposedTrustedObject, InitDontPublish};
 use crate::src::sandbox::bytecode_verifier::BytecodeVerifier;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
-
-impl BytecodeArrayWriter {
-    pub unsafe fn ctor(
-        this: *mut Self,
-        zone: *mut Zone,
-        constant_array_builder: *mut ConstantArrayBuilder,
-        source_position_mode: SourcePositionTableBuilder_RecordingMode,
-    ) {
-        (*this).k8BitJumpPlaceholder = 0x7f;
-        (*this).k16BitJumpPlaceholder = (*this).k8BitJumpPlaceholder | ((*this).k8BitJumpPlaceholder << 8);
-        (*this).k32BitJumpPlaceholder = (*this).k16BitJumpPlaceholder | ((*this).k16BitJumpPlaceholder << 16);
-        (*this).bytecodes_ = ZoneVector::<u8>::new(zone);
-        (*this).unbound_jumps_ = 0;
-        SourcePositionTableBuilder::ctor(&raw mut (*this).source_position_table_builder_, zone, source_position_mode);
-        (*this).constant_array_builder_ = constant_array_builder;
-        (*this).last_bytecode_ = bytecode::kIllegal;
-        (*this).last_bytecode_offset_ = 0;
-        (*this).last_bytecode_had_source_info_ = false;
-        (*this).elide_noneffectful_bytecodes_ = (*v8_flags.p()).ignition_elide_noneffectful_bytecodes.to_bool();
-        (*this).exit_seen_in_block_ = false;
-        ZoneVector::<u8>::internal_reserve_usize_880ad(&raw mut (*this).bytecodes_, 512); // Derived via experimentation.
-    }
-
-    pub unsafe fn ToBytecodeArray_Isolate(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        register_count: i32,
-        parameter_count: u16,
-        max_arguments: u16,
-        handler_table: DirectHandle<TrustedByteArray>,
-    ) -> Handle<BytecodeArray> {
-        let bytecode_size = ZoneVector::<u8>::size(Self::bytecodes(this)) as i32;
-        let frame_size = register_count.wrapping_mul(kSystemPointerSize);
-        let constant_pool = DirectHandle::<TrustedFixedArray>::internal_new_T_674_f08ef(
-            ConstantArrayBuilder::ToFixedArray_Isolate(Self::constant_array_builder(this), isolate),
-        );
-        let bytecode_array =
-            FactoryBase::<Factory>::internal_NewBytecodeArray_i32_u8_ptr_i32_u16_u16_DirectHandle_TrustedFixe_d8286(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                bytecode_size,
-                ZoneVector::<u8>::front(Self::bytecodes(this)),
-                frame_size,
-                parameter_count,
-                max_arguments,
-                constant_pool,
-                handler_table,
-            );
-        BytecodeVerifier::Verify(IsolateForSandbox::new_Isolate(isolate), bytecode_array, Self::zone(this));
-        bytecode_array
-    }
-
-    pub unsafe fn ToBytecodeArray_LocalIsolate(
-        this: *mut Self,
-        isolate: *mut LocalIsolate,
-        register_count: i32,
-        parameter_count: u16,
-        max_arguments: u16,
-        handler_table: DirectHandle<TrustedByteArray>,
-    ) -> Handle<BytecodeArray> {
-        let bytecode_size = ZoneVector::<u8>::size(Self::bytecodes(this)) as i32;
-        let frame_size = register_count.wrapping_mul(kSystemPointerSize);
-        let constant_pool = DirectHandle::<TrustedFixedArray>::internal_new_T_674_f08ef(
-            ConstantArrayBuilder::ToFixedArray_LocalIsolate(Self::constant_array_builder(this), isolate),
-        );
-        let bytecode_array = FactoryBase::<LocalFactory>::internal_NewBytecodeArray_i32_u8_ptr_i32_u16_u16_DirectHandle_TrustedFixe_dbd4f(LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>, bytecode_size, ZoneVector::<u8>::front(Self::bytecodes(this)), frame_size, parameter_count, max_arguments, constant_pool, handler_table);
-        BytecodeVerifier::Verify(IsolateForSandbox::new_LocalIsolate(isolate), bytecode_array, Self::zone(this));
-        bytecode_array
-    }
-
-    pub unsafe fn ToSourcePositionTable_Isolate(
-        this: *mut Self,
-        isolate: *mut Isolate,
-    ) -> DirectHandle<TrustedByteArray> {
-        let source_position_table = DirectHandle::<TrustedByteArray>::internal_new_T_674_f08ef(
-            if SourcePositionTableBuilder::Omit(&raw const (*this).source_position_table_builder_) {
-                Factory::empty_trusted_byte_array(Isolate::factory(isolate))
-            } else {
-                SourcePositionTableBuilder::ToSourcePositionTable_Isolate(
-                    &raw mut (*this).source_position_table_builder_,
-                    isolate,
-                )
-            },
-        );
-        source_position_table
-    }
-
-    pub unsafe fn ToSourcePositionTable_LocalIsolate(
-        this: *mut Self,
-        isolate: *mut LocalIsolate,
-    ) -> DirectHandle<TrustedByteArray> {
-        let source_position_table = DirectHandle::<TrustedByteArray>::internal_new_T_674_f08ef(
-            if SourcePositionTableBuilder::Omit(&raw const (*this).source_position_table_builder_) {
-                FactoryBase::<LocalFactory>::internal_empty_trusted_byte_array_224bf(
-                    LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
-                )
-            } else {
-                SourcePositionTableBuilder::ToSourcePositionTable_LocalIsolate(
-                    &raw mut (*this).source_position_table_builder_,
-                    isolate,
-                )
-            },
-        );
-        source_position_table
-    }
-
-    pub unsafe fn Write(this: *mut Self, node: *mut BytecodeNode) {
-        if (*this).exit_seen_in_block_ {
-            // Don't emit dead code.
-            return;
-        }
-        Self::UpdateExitSeenInBlock(this, BytecodeNode::bytecode(node));
-        Self::MaybeElideLastBytecode(
-            this,
-            BytecodeNode::bytecode(node),
-            BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)),
-        );
-        Self::UpdateSourcePositionTable(this, node);
-        Self::EmitBytecode(this, node);
-    }
-
-    pub unsafe fn WriteJump(this: *mut Self, node: *mut BytecodeNode, label: *mut BytecodeLabel) {
-        if (*this).exit_seen_in_block_ {
-            // Don't emit dead code.
-            return;
-        }
-        Self::UpdateExitSeenInBlock(this, BytecodeNode::bytecode(node));
-        Self::MaybeElideLastBytecode(
-            this,
-            BytecodeNode::bytecode(node),
-            BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)),
-        );
-        Self::UpdateSourcePositionTable(this, node);
-        Self::EmitJump(this, node, label);
-    }
-
-    pub unsafe fn WriteJumpLoop(this: *mut Self, node: *mut BytecodeNode, loop_header: *mut BytecodeLoopHeader) {
-        if (*this).exit_seen_in_block_ {
-            // Don't emit dead code.
-            return;
-        }
-        Self::UpdateExitSeenInBlock(this, BytecodeNode::bytecode(node));
-        Self::MaybeElideLastBytecode(
-            this,
-            BytecodeNode::bytecode(node),
-            BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)),
-        );
-        Self::UpdateSourcePositionTable(this, node);
-        Self::EmitJumpLoop(this, node, loop_header);
-    }
-
-    pub unsafe fn WriteSwitch(this: *mut Self, node: *mut BytecodeNode, jump_table: *mut BytecodeJumpTable) {
-        rt::check!(!(*this).exit_seen_in_block_, V8_Fatal, c"!exit_seen_in_block_");
-        Self::UpdateExitSeenInBlock(this, BytecodeNode::bytecode(node));
-        Self::MaybeElideLastBytecode(
-            this,
-            BytecodeNode::bytecode(node),
-            BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)),
-        );
-        Self::UpdateSourcePositionTable(this, node);
-        Self::EmitSwitch(this, node, jump_table);
-    }
-
-    pub unsafe fn BindLabel(this: *mut Self, label: *mut BytecodeLabel) {
-        let current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
-        // Update the jump instruction's location.
-        Self::PatchJump(this, current_offset, (*label).jump_offset());
-        BytecodeLabel::bind(label);
-        Self::StartBasicBlock(this);
-    }
-
-    pub unsafe fn BindLoopHeader(this: *mut Self, loop_header: *mut BytecodeLoopHeader) {
-        let current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
-        BytecodeLoopHeader::bind_to(loop_header, current_offset);
-        // Don't start a basic block when the entire loop is dead.
-        if (*this).exit_seen_in_block_ {
-            return;
-        }
-        Self::StartBasicBlock(this);
-    }
-
-    pub unsafe fn BindJumpTableEntry(this: *mut Self, jump_table: *mut BytecodeJumpTable, case_value: i32) {
-        let current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
-        let relative_jump = current_offset.wrapping_sub(BytecodeJumpTable::switch_bytecode_offset(jump_table));
-        ConstantArrayBuilder::SetJumpTableSmi(
-            Self::constant_array_builder(this),
-            BytecodeJumpTable::ConstantPoolEntryFor(jump_table, case_value),
-            Smi::FromInt(relative_jump as i32),
-        );
-        Self::StartBasicBlock(this);
-    }
-
-    pub unsafe fn BindHandlerTarget(this: *mut Self, handler_table_builder: *mut HandlerTableBuilder, handler_id: i32) {
-        let current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
-        Self::StartBasicBlock(this);
-        HandlerTableBuilder::SetHandlerTarget(handler_table_builder, handler_id, current_offset);
-    }
-
-    pub unsafe fn BindTryRegionStart(
-        this: *mut Self,
-        handler_table_builder: *mut HandlerTableBuilder,
-        handler_id: i32,
-    ) {
-        let current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
-        // Try blocks don't have to be in a separate basic block, but we do have to
-        // invalidate the bytecode to avoid eliding it and changing the offset.
-        Self::InvalidateLastBytecode(this);
-        HandlerTableBuilder::SetTryRegionStart(handler_table_builder, handler_id, current_offset);
-    }
-
-    pub unsafe fn BindTryRegionEnd(this: *mut Self, handler_table_builder: *mut HandlerTableBuilder, handler_id: i32) {
-        // Try blocks don't have to be in a separate basic block, but we do have to
-        // invalidate the bytecode to avoid eliding it and changing the offset.
-        Self::InvalidateLastBytecode(this);
-        let current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
-        HandlerTableBuilder::SetTryRegionEnd(handler_table_builder, handler_id, current_offset);
-    }
-
-    pub unsafe fn SetFunctionEntrySourcePosition(this: *mut Self, position: i32) {
-        let is_statement = false;
-        SourcePositionTableBuilder::AddPosition(
-            &raw mut (*this).source_position_table_builder_,
-            kFunctionEntryBytecodeOffset as usize,
-            SourcePosition::new(position, SourcePosition::kNotInlined),
-            is_statement,
-            true,
-        );
-    }
-
-    pub unsafe fn StartBasicBlock(this: *mut Self) {
-        Self::InvalidateLastBytecode(this);
-        (*this).exit_seen_in_block_ = false;
-    }
-
-    pub unsafe fn UpdateSourcePositionTable(this: *mut Self, node: *const BytecodeNode) {
-        let bytecode_offset = ZoneVector::<u8>::size(Self::bytecodes(this)) as i32;
-        let source_info = BytecodeNode::source_info(node);
-        if BytecodeSourceInfo::is_valid(source_info) {
-            SourcePositionTableBuilder::AddPosition(
-                Self::source_position_table_builder(this),
-                bytecode_offset as usize,
-                SourcePosition::new(BytecodeSourceInfo::source_position(source_info), SourcePosition::kNotInlined),
-                BytecodeSourceInfo::is_statement(source_info),
-                BytecodeSourceInfo::is_breakable(source_info),
-            );
-        }
-    }
-
-    pub unsafe fn UpdateExitSeenInBlock(this: *mut Self, bytecode: Bytecode) {
-        match bytecode {
-            bytecode::kReturn
-            | bytecode::kThrow
-            | bytecode::kReThrow
-            | bytecode::kAbort
-            | bytecode::kJump
-            | bytecode::kJumpLoop
-            | bytecode::kJumpConstant
-            | bytecode::kSuspendGenerator => {
-                (*this).exit_seen_in_block_ = true;
-            }
-            _ => {}
-        }
-    }
-
-    pub unsafe fn MaybeElideLastBytecode(this: *mut Self, next_bytecode: Bytecode, mut has_source_info: bool) {
-        if !(*this).elide_noneffectful_bytecodes_ {
-            return;
-        }
-        // If the last bytecode loaded the accumulator without any external effect,
-        // and the next bytecode clobbers this load without reading the accumulator,
-        // then the previous bytecode can be elided as it has no effect.
-        if Bytecodes::IsAccumulatorLoadWithoutEffects((*this).last_bytecode_)
-            && Bytecodes::GetImplicitRegisterUse(next_bytecode) == implicit_register_use::kWriteAccumulator
-            && (!(*this).last_bytecode_had_source_info_ || !has_source_info)
-        {
-            ZoneVector::<u8>::internal_resize_usize_c794b(Self::bytecodes(this), (*this).last_bytecode_offset_);
-            // If the last bytecode had source info we will transfer the source info
-            // to this bytecode.
-            has_source_info |= (*this).last_bytecode_had_source_info_;
-        }
-        (*this).last_bytecode_ = next_bytecode;
-        (*this).last_bytecode_had_source_info_ = has_source_info;
-        (*this).last_bytecode_offset_ = ZoneVector::<u8>::size(Self::bytecodes(this));
-    }
-
-    pub unsafe fn InvalidateLastBytecode(this: *mut Self) { (*this).last_bytecode_ = bytecode::kIllegal; }
-
-    /// C++ appends byte by byte and asks for room each time. Here the room is there before, so a bytecode with two operands takes 30 instructions and not 120.
-    pub unsafe fn EmitBytecode(this: *mut Self, node: *const BytecodeNode) {
-        let bytes: *mut ZoneVector<u8> = &raw mut (*this).bytecodes_;
-        let address = |p| rt::Pointer::address(p) as usize;
-        if address((*bytes).capacity_).wrapping_sub(address((*bytes).end_)) < LARGEST {
-            let size = address((*bytes).end_).wrapping_sub(address((*bytes).data_));
-            ZoneVector::<u8>::internal_reserve_usize_880ad(bytes, size.wrapping_add(LARGEST));
-        }
-        let mut to = rt::Pointer::address((*bytes).end_);
-        let (bytecode, scale) = ((*node).bytecode_, (*node).operand_scale_);
-        if scale != operand_scale::kSingle {
-            *to = Bytecodes::OperandScaleToPrefixBytecode(scale) as u8;
-            to = to.add(1);
-        }
-        *to = bytecode as u8;
-        to = to.add(1);
-        let sizes = rt::Pointer::address(Bytecodes::GetOperandSizes(bytecode, scale));
-        let operands = (&raw const (*node).operands_).cast::<u32>();
-        for i in 0..(*node).operand_count_ as isize {
-            // An operand's size is its number of bytes. What these four are too many the next operand overwrites.
-            to.cast::<u32>().write_unaligned(*operands.offset(i));
-            to = to.add(*sizes.offset(i) as usize);
-        }
-        (*bytes).end_ = to.into();
-    }
-}
-
-pub unsafe fn GetJumpWithConstantOperand(jump_bytecode: Bytecode) -> Bytecode {
-    match jump_bytecode {
-        bytecode::kJump => bytecode::kJumpConstant,
-        bytecode::kJumpIfTrue => bytecode::kJumpIfTrueConstant,
-        bytecode::kJumpIfFalse => bytecode::kJumpIfFalseConstant,
-        bytecode::kJumpIfToBooleanTrue => bytecode::kJumpIfToBooleanTrueConstant,
-        bytecode::kJumpIfToBooleanFalse => bytecode::kJumpIfToBooleanFalseConstant,
-        bytecode::kJumpIfNull => bytecode::kJumpIfNullConstant,
-        bytecode::kJumpIfNotNull => bytecode::kJumpIfNotNullConstant,
-        bytecode::kJumpIfUndefined => bytecode::kJumpIfUndefinedConstant,
-        bytecode::kJumpIfNotUndefined => bytecode::kJumpIfNotUndefinedConstant,
-        bytecode::kJumpIfUndefinedOrNull => bytecode::kJumpIfUndefinedOrNullConstant,
-        bytecode::kJumpIfJSReceiver => bytecode::kJumpIfJSReceiverConstant,
-        bytecode::kJumpIfForInDone => bytecode::kJumpIfForInDoneConstant,
-        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-    }
-}
-
-impl BytecodeArrayWriter {
-    pub unsafe fn PatchJumpWith8BitOperand(this: *mut Self, jump_location: usize, delta: i32) {
-        let mut jump_bytecode = Bytecodes::FromByte(*ZoneVector::<u8>::at(Self::bytecodes(this), jump_location));
-        let operand_location = jump_location.wrapping_add(1);
-        if Bytecodes::ScaleForUnsignedOperand(delta as u32) == operand_scale::kSingle {
-            // The jump fits within the range of an UImm8 operand, so cancel
-            // the reservation and jump directly.
-            ConstantArrayBuilder::DiscardReservedEntry(Self::constant_array_builder(this), operand_size::kByte);
-            *ZoneVector::<u8>::at(Self::bytecodes(this), operand_location) = delta as u8;
-        } else {
-            // The jump does not fit within the range of an UImm8 operand, so
-            // commit reservation putting the offset into the constant pool,
-            // and update the jump instruction and operand.
-            let entry = ConstantArrayBuilder::CommitReservedEntry(
-                Self::constant_array_builder(this),
-                operand_size::kByte,
-                Smi::FromInt(delta),
-            );
-            jump_bytecode = GetJumpWithConstantOperand(jump_bytecode);
-            *ZoneVector::<u8>::at(Self::bytecodes(this), jump_location) = Bytecodes::ToByte(jump_bytecode);
-            *ZoneVector::<u8>::at(Self::bytecodes(this), operand_location) = entry as u8;
-        }
-    }
-
-    pub unsafe fn PatchJumpWith16BitOperand(this: *mut Self, jump_location: usize, delta: i32) {
-        let mut jump_bytecode = Bytecodes::FromByte(*ZoneVector::<u8>::at(Self::bytecodes(this), jump_location));
-        let mut operand_location = jump_location.wrapping_add(1);
-        let mut operand_bytes = rt::room!([u8; 2]);
-        if Bytecodes::ScaleForUnsignedOperand(delta as u32) <= operand_scale::kDouble {
-            // The jump fits within the range of an Imm16 operand, so cancel
-            // the reservation and jump directly.
-            ConstantArrayBuilder::DiscardReservedEntry(Self::constant_array_builder(this), operand_size::kShort);
-            base_WriteUnalignedValue_usize_T_53_e5471::<u16>(&raw mut operand_bytes as *mut u8 as usize, delta as u16);
-        } else {
-            // The jump does not fit within the range of an Imm16 operand, so
-            // commit reservation putting the offset into the constant pool,
-            // and update the jump instruction and operand.
-            let entry = ConstantArrayBuilder::CommitReservedEntry(
-                Self::constant_array_builder(this),
-                operand_size::kShort,
-                Smi::FromInt(delta),
-            );
-            jump_bytecode = GetJumpWithConstantOperand(jump_bytecode);
-            *ZoneVector::<u8>::at(Self::bytecodes(this), jump_location) = Bytecodes::ToByte(jump_bytecode);
-            base_WriteUnalignedValue_usize_T_53_e5471::<u16>(&raw mut operand_bytes as *mut u8 as usize, entry as u16);
-        }
-        *ZoneVector::<u8>::at(Self::bytecodes(this), {
-            let v_1 = operand_location;
-            operand_location = v_1.wrapping_add(1);
-            v_1
-        }) = operand_bytes[0];
-        *ZoneVector::<u8>::at(Self::bytecodes(this), operand_location) = operand_bytes[1];
-    }
-
-    pub unsafe fn PatchJumpWith32BitOperand(this: *mut Self, jump_location: usize, delta: i32) {
-        ConstantArrayBuilder::DiscardReservedEntry(Self::constant_array_builder(this), operand_size::kQuad);
-        let mut operand_bytes = rt::room!([u8; 4]);
-        base_WriteUnalignedValue_usize_T_53_e5471::<u32>(&raw mut operand_bytes as *mut u8 as usize, delta as u32);
-        let mut operand_location = jump_location.wrapping_add(1);
-        *ZoneVector::<u8>::at(Self::bytecodes(this), {
-            let v_1 = operand_location;
-            operand_location = v_1.wrapping_add(1);
-            v_1
-        }) = operand_bytes[0];
-        *ZoneVector::<u8>::at(Self::bytecodes(this), {
-            let v_2 = operand_location;
-            operand_location = v_2.wrapping_add(1);
-            v_2
-        }) = operand_bytes[1];
-        *ZoneVector::<u8>::at(Self::bytecodes(this), {
-            let v_3 = operand_location;
-            operand_location = v_3.wrapping_add(1);
-            v_3
-        }) = operand_bytes[2];
-        *ZoneVector::<u8>::at(Self::bytecodes(this), operand_location) = operand_bytes[3];
-    }
-
-    pub unsafe fn PatchJump(this: *mut Self, jump_target: usize, jump_location: usize) {
-        let mut jump_bytecode = Bytecodes::FromByte(*ZoneVector::<u8>::at(Self::bytecodes(this), jump_location));
-        let mut delta = jump_target.wrapping_sub(jump_location) as i32;
-        let mut prefix_offset: i32 = 0;
-        let mut operand_scale = operand_scale::kSingle;
-        if Bytecodes::IsPrefixScalingBytecode(jump_bytecode) {
-            // If a prefix scaling bytecode is emitted the target offset is one
-            // less than the case of no prefix scaling bytecode.
-            delta = delta.wrapping_sub(1);
-            prefix_offset = 1;
-            operand_scale = Bytecodes::PrefixBytecodeToOperandScale(jump_bytecode);
-            jump_bytecode = Bytecodes::FromByte(*ZoneVector::<u8>::at(
-                Self::bytecodes(this),
-                jump_location.wrapping_add(prefix_offset as usize),
-            ));
-        }
-        match operand_scale {
-            operand_scale::kSingle => {
-                Self::PatchJumpWith8BitOperand(this, jump_location, delta);
-            }
-            operand_scale::kDouble => {
-                Self::PatchJumpWith16BitOperand(this, jump_location.wrapping_add(prefix_offset as usize), delta);
-            }
-            operand_scale::kQuadruple => {
-                Self::PatchJumpWith32BitOperand(this, jump_location.wrapping_add(prefix_offset as usize), delta);
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-        (*this).unbound_jumps_ = (*this).unbound_jumps_.wrapping_sub(1);
-    }
-
-    pub unsafe fn PatchJumpTableSize(this: *mut Self, table: *mut BytecodeJumpTable, size: i32) {
-        let _cmp = CmpLTImpl_i32_i32(size, BytecodeJumpTable::size(table));
-        rt::check!(_cmp, V8_Fatal, c"size < table->size()");
-        let switch_location = BytecodeJumpTable::switch_bytecode_offset(table);
-        let operand_scale = BytecodeJumpTable::switch_bytecode_operand_scale(table);
-        let switch_bytecode = Bytecodes::FromByte(*ZoneVector::<u8>::at(Self::bytecodes(this), switch_location));
-        // Currently only SwitchOnGeneratorState is supported, since uses of
-        // SwitchOnSmiNoFeedback can ensure that it is correctly sized.
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(switch_bytecode, bytecode::kSwitchOnGeneratorState);
-        rt::check!(_cmp, V8_Fatal, c"switch_bytecode == Bytecode::kSwitchOnGeneratorState");
-        // Verify that there is a prefix bytecode if the operand scale would need one.
-        let size_operand_location =
-            switch_location.wrapping_add(Bytecodes::GetOperandOffset(switch_bytecode, 2, operand_scale) as usize);
-        let operand_ptr = ZoneVector::<u8>::at(Self::bytecodes(this), size_operand_location);
-        match operand_scale {
-            operand_scale::kSingle => {
-                base_WriteUnalignedValue_usize_T_53_e5471::<u8>(
-                    operand_ptr as usize,
-                    checked_cast_u8_CheckOnFailure_i32(size),
-                );
-            }
-            operand_scale::kDouble => {
-                base_WriteUnalignedValue_usize_T_53_e5471::<u16>(operand_ptr as usize, checked_cast(size));
-            }
-            operand_scale::kQuadruple => {
-                base_WriteUnalignedValue_usize_T_53_e5471::<u32>(
-                    operand_ptr as usize,
-                    checked_cast_u32_CheckOnFailure_i32(size),
-                );
-            }
-            _ => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-        }
-        // Set the dead constant pool entries to Smi::zero, so that an invalid access
-        // to one of them ends up hanging rather than jumping randomly.
-        let constant_pool_index = BytecodeJumpTable::constant_pool_index(table);
-        let mut i = size;
-        while i < BytecodeJumpTable::size(table) {
-            ConstantArrayBuilder::SetJumpTableSmi(
-                (*this).constant_array_builder_,
-                constant_pool_index.wrapping_add(i as usize),
-                Smi::zero(),
-            );
-            i += 1;
-        }
-        BytecodeJumpTable::set_size(table, size);
-    }
-
-    pub unsafe fn EmitJumpLoop(this: *mut Self, node: *mut BytecodeNode, loop_header: *mut BytecodeLoopHeader) {
-        let current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
-        let _cmp = CmpGEImpl_usize_usize(current_offset, (*loop_header).offset());
-        rt::check!(_cmp, V8_Fatal, c"current_offset >= loop_header->offset()");
-        let _cmp = CmpLEImpl_usize_usize(current_offset, kMaxUInt32 as usize);
-        rt::check!(_cmp, V8_Fatal, c"current_offset <= static_cast<size_t>(kMaxUInt32)");
-        // Update the actual jump offset now that we know the bytecode offset of both
-        // the target loop header and this JumpLoop bytecode.
-        //
-        // The label has been bound already so this is a backwards jump.
-        let mut delta = current_offset.wrapping_sub((*loop_header).offset()) as u32;
-        // This JumpLoop bytecode itself may have a kWide or kExtraWide prefix; if
-        // so, bump the delta to account for it.
-        let emits_prefix_bytecode = Bytecodes::OperandScaleRequiresPrefixBytecode(BytecodeNode::operand_scale(node))
-            || Bytecodes::OperandScaleRequiresPrefixBytecode(Bytecodes::ScaleForUnsignedOperand(delta));
-        if emits_prefix_bytecode {
-            delta = delta.wrapping_add(BytecodeArrayWriter_EmitJumpLoop_kPrefixBytecodeSize as u32);
-        }
-        BytecodeNode::update_operand0(node, delta);
-        Self::EmitBytecode(this, node);
-    }
-}
-
-pub const BytecodeArrayWriter_EmitJumpLoop_kPrefixBytecodeSize: i32 = 1;
-
-impl BytecodeArrayWriter {
-    pub unsafe fn EmitJump(this: *mut Self, node: *mut BytecodeNode, label: *mut BytecodeLabel) {
-        let current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
-        // The label has not yet been bound so this is a forward reference
-        // that will be patched when the label is bound. We create a
-        // reservation in the constant pool so the jump can be patched
-        // when the label is bound. The reservation means the maximum size
-        // of the operand for the constant is known and the jump can
-        // be emitted into the bytecode stream with space for the operand.
-        (*this).unbound_jumps_ = (*this).unbound_jumps_.wrapping_add(1);
-        BytecodeLabel::set_referrer(label, current_offset);
-        let reserved_operand_size = ConstantArrayBuilder::CreateReservedEntry(
-            Self::constant_array_builder(this),
-            BytecodeNode::operand_scale(node),
-        );
-        match reserved_operand_size {
-            operand_size::kNone => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            operand_size::kByte => {
-                BytecodeNode::update_operand0(node, (*this).k8BitJumpPlaceholder);
-            }
-            operand_size::kShort => {
-                BytecodeNode::update_operand0(node, (*this).k16BitJumpPlaceholder);
-            }
-            operand_size::kQuad => {
-                BytecodeNode::update_operand0(node, (*this).k32BitJumpPlaceholder);
-            }
-            _ => {}
-        }
-        Self::EmitBytecode(this, node);
-    }
-
-    pub unsafe fn EmitSwitch(this: *mut Self, node: *mut BytecodeNode, jump_table: *mut BytecodeJumpTable) {
-        let mut current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
-        if BytecodeNode::operand_scale(node) > operand_scale::kSingle {
-            // Adjust for scaling byte prefix.
-            current_offset = current_offset.wrapping_add(1);
-        }
-        BytecodeJumpTable::set_switch_bytecode_offset(jump_table, current_offset, BytecodeNode::operand_scale(node));
-        Self::EmitBytecode(this, node);
-    }
-}
 
 /// Class for emitting bytecode as the final stage of the bytecode
 /// generation pipeline.
@@ -604,50 +54,644 @@ pub struct BytecodeArrayWriter {
     /// Constants that act as placeholders for jump operands to be
     /// patched. These have operand sizes that match the sizes of
     /// reserved constant pool entries.
-    pub k8BitJumpPlaceholder: u32,
-    pub k16BitJumpPlaceholder: u32,
-    pub k32BitJumpPlaceholder: u32,
-    pub bytecodes_: ZoneVector<u8>,
-    pub unbound_jumps_: i32,
-    pub source_position_table_builder_: SourcePositionTableBuilder,
-    pub constant_array_builder_: *mut ConstantArrayBuilder,
-    pub last_bytecode_: Bytecode,
-    pub last_bytecode_offset_: usize,
-    pub last_bytecode_had_source_info_: bool,
-    pub elide_noneffectful_bytecodes_: bool,
-    pub exit_seen_in_block_: bool,
+    pub _8_bit_jump_placeholder: u32,
+    pub _16_bit_jump_placeholder: u32,
+    pub _32_bit_jump_placeholder: u32,
+    pub bytecodes: ZoneVector<u8>,
+    pub unbound_jumps: i32,
+    pub source_position_table_builder: SourcePositionTableBuilder,
+    pub constant_array_builder: *mut ConstantArrayBuilder,
+    pub last_bytecode: Bytecode,
+    pub last_bytecode_offset: usize,
+    pub last_bytecode_had_source_info: bool,
+    pub elide_noneffectful_bytecodes: bool,
+    pub exit_seen_in_block: bool,
 }
 
 impl BytecodeArrayWriter {
     #[inline]
-    pub unsafe fn RemainderOfBlockIsDead(this: *const Self) -> bool { (*this).exit_seen_in_block_ }
+    pub unsafe fn remainder_of_block_is_dead(this: *const Self) -> bool { (*this).exit_seen_in_block }
 
     #[inline]
     pub unsafe fn current_bytecode_size(this: *const Self) -> usize {
-        ZoneVector::<u8>::size(&raw const (*this).bytecodes_)
+        ZoneVector::<u8>::size(&raw const (*this).bytecodes)
     }
 
     /// Maximum sized packed bytecode is comprised of a prefix bytecode,
     /// plus the actual bytecode, plus the maximum number of operands times
     /// the maximum operand size.
-    pub const kMaxSizeOfPackedBytecode: usize =
-        2 * size_of::<Bytecode>() + Bytecodes::kMaxOperands as usize * operand_size::kLast as usize;
+    pub const MAX_SIZE_OF_PACKED_BYTECODE: usize =
+        2 * size_of::<Bytecode>() + Bytecodes::MAX_OPERANDS as usize * OperandSize::Last as usize;
 
     #[inline]
-    pub unsafe fn bytecodes(this: *mut Self) -> *mut ZoneVector<u8> { &raw mut (*this).bytecodes_ }
+    pub unsafe fn bytecodes(this: *mut Self) -> *mut ZoneVector<u8> { &raw mut (*this).bytecodes }
 
     #[inline]
     pub unsafe fn source_position_table_builder(this: *mut Self) -> *mut SourcePositionTableBuilder {
-        &raw mut (*this).source_position_table_builder_
+        &raw mut (*this).source_position_table_builder
     }
 
     #[inline]
     pub unsafe fn constant_array_builder(this: *mut Self) -> *mut ConstantArrayBuilder {
-        (*this).constant_array_builder_
+        (*this).constant_array_builder
     }
 
     #[inline]
-    pub unsafe fn zone(this: *mut Self) -> *mut Zone { ZoneVector::<u8>::zone(&raw const (*this).bytecodes_) }
+    pub unsafe fn zone(this: *mut Self) -> *mut Zone { ZoneVector::<u8>::zone(&raw const (*this).bytecodes) }
+
+    pub unsafe fn construct(
+        this: *mut Self,
+        zone: *mut Zone,
+        constant_array_builder: *mut ConstantArrayBuilder,
+        source_position_mode: RecordingMode,
+    ) {
+        (*this)._8_bit_jump_placeholder = 0x7f;
+        (*this)._16_bit_jump_placeholder = (*this)._8_bit_jump_placeholder | ((*this)._8_bit_jump_placeholder << 8);
+        (*this)._32_bit_jump_placeholder = (*this)._16_bit_jump_placeholder | ((*this)._16_bit_jump_placeholder << 16);
+        (*this).bytecodes = ZoneVector::<u8>::new(zone);
+        (*this).unbound_jumps = 0;
+        SourcePositionTableBuilder::construct(
+            &raw mut (*this).source_position_table_builder,
+            zone,
+            source_position_mode,
+        );
+        (*this).constant_array_builder = constant_array_builder;
+        (*this).last_bytecode = Bytecode::Illegal;
+        (*this).last_bytecode_offset = 0;
+        (*this).last_bytecode_had_source_info = false;
+        (*this).elide_noneffectful_bytecodes = (*V8_FLAGS.p()).ignition_elide_noneffectful_bytecodes.to_bool();
+        (*this).exit_seen_in_block = false;
+        ZoneVector::<u8>::reserve_3(&raw mut (*this).bytecodes, 512); // Derived via experimentation.
+    }
+
+    pub unsafe fn to_bytecode_array<IsolateT: Copy, T: Copy>(
+        this: *mut Self,
+        isolate: *mut IsolateT,
+        register_count: i32,
+        parameter_count: u16,
+        max_arguments: u16,
+        handler_table: DirectHandle<TrustedByteArray>,
+    ) -> Handle<BytecodeArray>
+    where
+        StringToBigIntHelper<IsolateT>: rt::Destroy + Construct<IsolateT>,
+        FactoryBase<T>: NewTrustedFixedArray
+            + TheHoleValue
+            + EmptyString
+            + ReadOnlyRoots
+            + NewRawStringWithMap<SeqOneByteString>
+            + NewRawStringWithMap<SeqTwoByteString>
+            + NewNumber
+            + AllocateRawWithImmortalMap
+            + Isolate<IsolateT>
+            + EmptyFixedArray
+            + IteratorSymbol
+            + NanValue,
+        IsolateT: Factory<T> + BigintProcessor + RootsTable + ForSandbox,
+        TaggedSmi: Handle_2<IsolateT, Smi>,
+        T: AllocationTypeForInPlaceInternalizableString + AllocateRaw,
+        *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
+        Tagged<FreshlyAllocatedBigInt>: Handle_2<IsolateT, FreshlyAllocatedBigInt>,
+        *const BytecodeWrapper: DirectHandle_3<IsolateT, BytecodeWrapper>,
+        ExposedTrustedObject: InitDontPublish<IsolateT>,
+        Tagged<BytecodeArray>: Handle_2<IsolateT, BytecodeArray>,
+    {
+        let bytecode_size = ZoneVector::<u8>::size(Self::bytecodes(this)) as i32;
+        let frame_size = register_count.wrapping_mul(SYSTEM_POINTER_SIZE);
+        let constant_pool =
+            DirectHandle::<TrustedFixedArray>::from_handle(ConstantArrayBuilder::to_fixed_array::<IsolateT, T>(
+                Self::constant_array_builder(this),
+                isolate,
+            ));
+        let bytecode_array = FactoryBase::<T>::new_bytecode_array::<IsolateT>(
+            <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+            bytecode_size,
+            ZoneVector::<u8>::front(Self::bytecodes(this)),
+            frame_size,
+            parameter_count,
+            max_arguments,
+            constant_pool,
+            handler_table,
+        );
+        BytecodeVerifier::verify(IsolateForSandbox::new::<IsolateT>(isolate), bytecode_array, Self::zone(this));
+        bytecode_array
+    }
+}
+
+pub trait ToSourcePositionTable<IsolateT>: Sized {
+    unsafe fn to_source_position_table(
+        this: *mut BytecodeArrayWriter,
+        isolate: *mut IsolateT,
+    ) -> DirectHandle<TrustedByteArray>;
+}
+
+impl BytecodeArrayWriter {
+    pub unsafe fn to_source_position_table_isolate(
+        this: *mut Self,
+        isolate: *mut isolate::Isolate,
+    ) -> DirectHandle<TrustedByteArray> {
+        let source_position_table = DirectHandle::<TrustedByteArray>::from_handle(
+            if SourcePositionTableBuilder::omit(&raw const (*this).source_position_table_builder) {
+                factory::Factory::empty_trusted_byte_array(isolate::Isolate::factory(isolate))
+            } else {
+                SourcePositionTableBuilder::to_source_position_table_isolate(
+                    &raw mut (*this).source_position_table_builder,
+                    isolate,
+                )
+            },
+        );
+        source_position_table
+    }
+
+    pub unsafe fn to_source_position_table_local_isolate(
+        this: *mut Self,
+        isolate: *mut LocalIsolate,
+    ) -> DirectHandle<TrustedByteArray> {
+        let source_position_table = DirectHandle::<TrustedByteArray>::from_handle(
+            if SourcePositionTableBuilder::omit(&raw const (*this).source_position_table_builder) {
+                FactoryBase::<LocalFactory>::empty_trusted_byte_array::<LocalIsolate, LocalHeap>(LocalIsolate::factory(
+                    isolate,
+                )
+                    as *mut FactoryBase<LocalFactory>)
+            } else {
+                SourcePositionTableBuilder::to_source_position_table_local_isolate(
+                    &raw mut (*this).source_position_table_builder,
+                    isolate,
+                )
+            },
+        );
+        source_position_table
+    }
+}
+
+impl ToSourcePositionTable<isolate::Isolate> for BytecodeArrayWriter {
+    #[inline(always)]
+    unsafe fn to_source_position_table(
+        this: *mut Self,
+        isolate: *mut isolate::Isolate,
+    ) -> DirectHandle<TrustedByteArray> {
+        BytecodeArrayWriter::to_source_position_table_isolate(this, isolate)
+    }
+}
+
+impl ToSourcePositionTable<LocalIsolate> for BytecodeArrayWriter {
+    #[inline(always)]
+    unsafe fn to_source_position_table(this: *mut Self, isolate: *mut LocalIsolate) -> DirectHandle<TrustedByteArray> {
+        BytecodeArrayWriter::to_source_position_table_local_isolate(this, isolate)
+    }
+}
+
+impl BytecodeArrayWriter {
+    pub unsafe fn write(this: *mut Self, node: *mut BytecodeNode) {
+        if (*this).exit_seen_in_block {
+            // Don't emit dead code.
+            return;
+        }
+        Self::update_exit_seen_in_block(this, BytecodeNode::bytecode(node));
+        Self::maybe_elide_last_bytecode(
+            this,
+            BytecodeNode::bytecode(node),
+            BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)),
+        );
+        Self::update_source_position_table(this, node);
+        Self::emit_bytecode(this, node);
+    }
+
+    pub unsafe fn write_jump(this: *mut Self, node: *mut BytecodeNode, label: *mut BytecodeLabel) {
+        if (*this).exit_seen_in_block {
+            // Don't emit dead code.
+            return;
+        }
+        Self::update_exit_seen_in_block(this, BytecodeNode::bytecode(node));
+        Self::maybe_elide_last_bytecode(
+            this,
+            BytecodeNode::bytecode(node),
+            BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)),
+        );
+        Self::update_source_position_table(this, node);
+        Self::emit_jump(this, node, label);
+    }
+
+    pub unsafe fn write_jump_loop(this: *mut Self, node: *mut BytecodeNode, loop_header: *mut BytecodeLoopHeader) {
+        if (*this).exit_seen_in_block {
+            // Don't emit dead code.
+            return;
+        }
+        Self::update_exit_seen_in_block(this, BytecodeNode::bytecode(node));
+        Self::maybe_elide_last_bytecode(
+            this,
+            BytecodeNode::bytecode(node),
+            BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)),
+        );
+        Self::update_source_position_table(this, node);
+        Self::emit_jump_loop(this, node, loop_header);
+    }
+
+    pub unsafe fn write_switch(this: *mut Self, node: *mut BytecodeNode, jump_table: *mut BytecodeJumpTable) {
+        check!(!(*this).exit_seen_in_block, c"!exit_seen_in_block_");
+        Self::update_exit_seen_in_block(this, BytecodeNode::bytecode(node));
+        Self::maybe_elide_last_bytecode(
+            this,
+            BytecodeNode::bytecode(node),
+            BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)),
+        );
+        Self::update_source_position_table(this, node);
+        Self::emit_switch(this, node, jump_table);
+    }
+
+    pub unsafe fn bind_label(this: *mut Self, label: *mut BytecodeLabel) {
+        let current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
+        // Update the jump instruction's location.
+        Self::patch_jump(this, current_offset, (*label).jump_offset());
+        BytecodeLabel::bind(label);
+        Self::start_basic_block(this);
+    }
+
+    pub unsafe fn bind_loop_header(this: *mut Self, loop_header: *mut BytecodeLoopHeader) {
+        let current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
+        BytecodeLoopHeader::bind_to(loop_header, current_offset);
+        // Don't start a basic block when the entire loop is dead.
+        if (*this).exit_seen_in_block {
+            return;
+        }
+        Self::start_basic_block(this);
+    }
+
+    pub unsafe fn bind_jump_table_entry(this: *mut Self, jump_table: *mut BytecodeJumpTable, case_value: i32) {
+        let current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
+        let relative_jump = current_offset.wrapping_sub(BytecodeJumpTable::switch_bytecode_offset(jump_table));
+        ConstantArrayBuilder::set_jump_table_smi(
+            Self::constant_array_builder(this),
+            BytecodeJumpTable::constant_pool_entry_for(jump_table, case_value),
+            Smi::from_int(relative_jump as i32),
+        );
+        Self::start_basic_block(this);
+    }
+
+    pub unsafe fn bind_handler_target(
+        this: *mut Self,
+        handler_table_builder: *mut HandlerTableBuilder,
+        handler_id: i32,
+    ) {
+        let current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
+        Self::start_basic_block(this);
+        HandlerTableBuilder::set_handler_target(handler_table_builder, handler_id, current_offset);
+    }
+
+    pub unsafe fn bind_try_region_start(
+        this: *mut Self,
+        handler_table_builder: *mut HandlerTableBuilder,
+        handler_id: i32,
+    ) {
+        let current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
+        // Try blocks don't have to be in a separate basic block, but we do have to
+        // invalidate the bytecode to avoid eliding it and changing the offset.
+        Self::invalidate_last_bytecode(this);
+        HandlerTableBuilder::set_try_region_start(handler_table_builder, handler_id, current_offset);
+    }
+
+    pub unsafe fn bind_try_region_end(
+        this: *mut Self,
+        handler_table_builder: *mut HandlerTableBuilder,
+        handler_id: i32,
+    ) {
+        // Try blocks don't have to be in a separate basic block, but we do have to
+        // invalidate the bytecode to avoid eliding it and changing the offset.
+        Self::invalidate_last_bytecode(this);
+        let current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
+        HandlerTableBuilder::set_try_region_end(handler_table_builder, handler_id, current_offset);
+    }
+
+    pub unsafe fn set_function_entry_source_position(this: *mut Self, position: i32) {
+        let is_statement = false;
+        SourcePositionTableBuilder::add_position(
+            &raw mut (*this).source_position_table_builder,
+            FUNCTION_ENTRY_BYTECODE_OFFSET as usize,
+            SourcePosition::new(position, SourcePosition::NOT_INLINED),
+            is_statement,
+            true,
+        );
+    }
+
+    pub unsafe fn start_basic_block(this: *mut Self) {
+        Self::invalidate_last_bytecode(this);
+        (*this).exit_seen_in_block = false;
+    }
+
+    pub unsafe fn update_source_position_table(this: *mut Self, node: *const BytecodeNode) {
+        let bytecode_offset = ZoneVector::<u8>::size(Self::bytecodes(this)) as i32;
+        let source_info = BytecodeNode::source_info(node);
+        if BytecodeSourceInfo::is_valid(source_info) {
+            SourcePositionTableBuilder::add_position(
+                Self::source_position_table_builder(this),
+                bytecode_offset as usize,
+                SourcePosition::new(BytecodeSourceInfo::source_position(source_info), SourcePosition::NOT_INLINED),
+                BytecodeSourceInfo::is_statement(source_info),
+                BytecodeSourceInfo::is_breakable(source_info),
+            );
+        }
+    }
+
+    pub unsafe fn update_exit_seen_in_block(this: *mut Self, bytecode: Bytecode) {
+        match bytecode {
+            Bytecode::Return
+            | Bytecode::Throw
+            | Bytecode::ReThrow
+            | Bytecode::Abort
+            | Bytecode::Jump
+            | Bytecode::JumpLoop
+            | Bytecode::JumpConstant
+            | Bytecode::SuspendGenerator => {
+                (*this).exit_seen_in_block = true;
+            }
+            _ => {}
+        }
+    }
+
+    pub unsafe fn maybe_elide_last_bytecode(this: *mut Self, next_bytecode: Bytecode, mut has_source_info: bool) {
+        if !(*this).elide_noneffectful_bytecodes {
+            return;
+        }
+        // If the last bytecode loaded the accumulator without any external effect,
+        // and the next bytecode clobbers this load without reading the accumulator,
+        // then the previous bytecode can be elided as it has no effect.
+        if Bytecodes::is_accumulator_load_without_effects((*this).last_bytecode)
+            && Bytecodes::get_implicit_register_use(next_bytecode) == implicit_register_use::WRITE_ACCUMULATOR
+            && (!(*this).last_bytecode_had_source_info || !has_source_info)
+        {
+            ZoneVector::<u8>::resize_u8(Self::bytecodes(this), (*this).last_bytecode_offset);
+            // If the last bytecode had source info we will transfer the source info
+            // to this bytecode.
+            has_source_info |= (*this).last_bytecode_had_source_info;
+        }
+        (*this).last_bytecode = next_bytecode;
+        (*this).last_bytecode_had_source_info = has_source_info;
+        (*this).last_bytecode_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
+    }
+
+    pub unsafe fn invalidate_last_bytecode(this: *mut Self) { (*this).last_bytecode = Bytecode::Illegal; }
+
+    /// C++ appends byte by byte and asks for room each time. Here the room is there before, so a bytecode with two operands takes 30 instructions and not 120.
+    pub unsafe fn emit_bytecode(this: *mut Self, node: *const BytecodeNode) {
+        let bytes: *mut ZoneVector<u8> = &raw mut (*this).bytecodes;
+        let address = |p| rt::Pointer::address(p) as usize;
+        if address((*bytes).capacity).wrapping_sub(address((*bytes).end)) < LARGEST {
+            let size = address((*bytes).end).wrapping_sub(address((*bytes).data));
+            ZoneVector::<u8>::reserve_3(bytes, size.wrapping_add(LARGEST));
+        }
+        let mut to = rt::Pointer::address((*bytes).end);
+        let (bytecode, scale) = ((*node).bytecode, (*node).operand_scale);
+        if scale != operand_scale::SINGLE {
+            *to = Bytecodes::operand_scale_to_prefix_bytecode(scale) as u8;
+            to = to.add(1);
+        }
+        *to = bytecode as u8;
+        to = to.add(1);
+        let sizes = rt::Pointer::address(Bytecodes::get_operand_sizes(bytecode, scale));
+        let operands = (&raw const (*node).operands).cast::<u32>();
+        for i in 0..(*node).operand_count as isize {
+            // An operand's size is its number of bytes. What these four are too many the next operand overwrites.
+            to.cast::<u32>().write_unaligned(*operands.offset(i));
+            to = to.add(*sizes.offset(i) as usize);
+        }
+        (*bytes).end = to.into();
+    }
+}
+
+pub unsafe fn get_jump_with_constant_operand(jump_bytecode: Bytecode) -> Bytecode {
+    match jump_bytecode {
+        Bytecode::Jump => Bytecode::JumpConstant,
+        Bytecode::JumpIfTrue => Bytecode::JumpIfTrueConstant,
+        Bytecode::JumpIfFalse => Bytecode::JumpIfFalseConstant,
+        Bytecode::JumpIfToBooleanTrue => Bytecode::JumpIfToBooleanTrueConstant,
+        Bytecode::JumpIfToBooleanFalse => Bytecode::JumpIfToBooleanFalseConstant,
+        Bytecode::JumpIfNull => Bytecode::JumpIfNullConstant,
+        Bytecode::JumpIfNotNull => Bytecode::JumpIfNotNullConstant,
+        Bytecode::JumpIfUndefined => Bytecode::JumpIfUndefinedConstant,
+        Bytecode::JumpIfNotUndefined => Bytecode::JumpIfNotUndefinedConstant,
+        Bytecode::JumpIfUndefinedOrNull => Bytecode::JumpIfUndefinedOrNullConstant,
+        Bytecode::JumpIfJSReceiver => Bytecode::JumpIfJSReceiverConstant,
+        Bytecode::JumpIfForInDone => Bytecode::JumpIfForInDoneConstant,
+        _ => unreachable!(),
+    }
+}
+
+impl BytecodeArrayWriter {
+    pub unsafe fn patch_jump_with8_bit_operand(this: *mut Self, jump_location: usize, delta: i32) {
+        let mut jump_bytecode = Bytecodes::from_byte(*ZoneVector::<u8>::at(Self::bytecodes(this), jump_location));
+        let operand_location = jump_location.wrapping_add(1);
+        if Bytecodes::scale_for_unsigned_operand(delta as u32) == operand_scale::SINGLE {
+            // The jump fits within the range of an UImm8 operand, so cancel
+            // the reservation and jump directly.
+            ConstantArrayBuilder::discard_reserved_entry(Self::constant_array_builder(this), OperandSize::Byte);
+            *ZoneVector::<u8>::at(Self::bytecodes(this), operand_location) = delta as u8;
+        } else {
+            // The jump does not fit within the range of an UImm8 operand, so
+            // commit reservation putting the offset into the constant pool,
+            // and update the jump instruction and operand.
+            let entry = ConstantArrayBuilder::commit_reserved_entry(
+                Self::constant_array_builder(this),
+                OperandSize::Byte,
+                Smi::from_int(delta),
+            );
+            jump_bytecode = get_jump_with_constant_operand(jump_bytecode);
+            *ZoneVector::<u8>::at(Self::bytecodes(this), jump_location) = Bytecodes::to_byte(jump_bytecode);
+            *ZoneVector::<u8>::at(Self::bytecodes(this), operand_location) = entry as u8;
+        }
+    }
+
+    pub unsafe fn patch_jump_with16_bit_operand(this: *mut Self, jump_location: usize, delta: i32) {
+        let mut jump_bytecode = Bytecodes::from_byte(*ZoneVector::<u8>::at(Self::bytecodes(this), jump_location));
+        let mut operand_location = jump_location.wrapping_add(1);
+        let mut operand_bytes = rt::room!([u8; 2]);
+        if Bytecodes::scale_for_unsigned_operand(delta as u32) <= operand_scale::DOUBLE {
+            // The jump fits within the range of an Imm16 operand, so cancel
+            // the reservation and jump directly.
+            ConstantArrayBuilder::discard_reserved_entry(Self::constant_array_builder(this), OperandSize::Short);
+            write_unaligned_value::<u16>(&raw mut operand_bytes as *mut u8 as usize, delta as u16);
+        } else {
+            // The jump does not fit within the range of an Imm16 operand, so
+            // commit reservation putting the offset into the constant pool,
+            // and update the jump instruction and operand.
+            let entry = ConstantArrayBuilder::commit_reserved_entry(
+                Self::constant_array_builder(this),
+                OperandSize::Short,
+                Smi::from_int(delta),
+            );
+            jump_bytecode = get_jump_with_constant_operand(jump_bytecode);
+            *ZoneVector::<u8>::at(Self::bytecodes(this), jump_location) = Bytecodes::to_byte(jump_bytecode);
+            write_unaligned_value::<u16>(&raw mut operand_bytes as *mut u8 as usize, entry as u16);
+        }
+        *ZoneVector::<u8>::at(Self::bytecodes(this), {
+            let v = operand_location;
+            operand_location = v.wrapping_add(1);
+            v
+        }) = operand_bytes[0];
+        *ZoneVector::<u8>::at(Self::bytecodes(this), operand_location) = operand_bytes[1];
+    }
+
+    pub unsafe fn patch_jump_with32_bit_operand(this: *mut Self, jump_location: usize, delta: i32) {
+        ConstantArrayBuilder::discard_reserved_entry(Self::constant_array_builder(this), OperandSize::Quad);
+        let mut operand_bytes = rt::room!([u8; 4]);
+        write_unaligned_value::<u32>(&raw mut operand_bytes as *mut u8 as usize, delta as u32);
+        let mut operand_location = jump_location.wrapping_add(1);
+        *ZoneVector::<u8>::at(Self::bytecodes(this), {
+            let v = operand_location;
+            operand_location = v.wrapping_add(1);
+            v
+        }) = operand_bytes[0];
+        *ZoneVector::<u8>::at(Self::bytecodes(this), {
+            let v = operand_location;
+            operand_location = v.wrapping_add(1);
+            v
+        }) = operand_bytes[1];
+        *ZoneVector::<u8>::at(Self::bytecodes(this), {
+            let v = operand_location;
+            operand_location = v.wrapping_add(1);
+            v
+        }) = operand_bytes[2];
+        *ZoneVector::<u8>::at(Self::bytecodes(this), operand_location) = operand_bytes[3];
+    }
+
+    pub unsafe fn patch_jump(this: *mut Self, jump_target: usize, jump_location: usize) {
+        let mut jump_bytecode = Bytecodes::from_byte(*ZoneVector::<u8>::at(Self::bytecodes(this), jump_location));
+        let mut delta = jump_target.wrapping_sub(jump_location) as i32;
+        let mut prefix_offset: i32 = 0;
+        let mut operand_scale = operand_scale::SINGLE;
+        if Bytecodes::is_prefix_scaling_bytecode(jump_bytecode) {
+            // If a prefix scaling bytecode is emitted the target offset is one
+            // less than the case of no prefix scaling bytecode.
+            delta = delta.wrapping_sub(1);
+            prefix_offset = 1;
+            operand_scale = Bytecodes::prefix_bytecode_to_operand_scale(jump_bytecode);
+            jump_bytecode = Bytecodes::from_byte(*ZoneVector::<u8>::at(
+                Self::bytecodes(this),
+                jump_location.wrapping_add(prefix_offset as usize),
+            ));
+        }
+        match operand_scale {
+            operand_scale::SINGLE => {
+                Self::patch_jump_with8_bit_operand(this, jump_location, delta);
+            }
+            operand_scale::DOUBLE => {
+                Self::patch_jump_with16_bit_operand(this, jump_location.wrapping_add(prefix_offset as usize), delta);
+            }
+            operand_scale::QUADRUPLE => {
+                Self::patch_jump_with32_bit_operand(this, jump_location.wrapping_add(prefix_offset as usize), delta);
+            }
+            _ => {
+                unreachable!();
+            }
+        }
+        (*this).unbound_jumps = (*this).unbound_jumps.wrapping_sub(1);
+    }
+
+    pub unsafe fn patch_jump_table_size(this: *mut Self, table: *mut BytecodeJumpTable, size: i32) {
+        check_lt!(size, BytecodeJumpTable::size(table), c"size < table->size()");
+        let switch_location = BytecodeJumpTable::switch_bytecode_offset(table);
+        let operand_scale = BytecodeJumpTable::switch_bytecode_operand_scale(table);
+        let switch_bytecode = Bytecodes::from_byte(*ZoneVector::<u8>::at(Self::bytecodes(this), switch_location));
+        // Currently only switch_on_generator_state is supported, since uses of
+        // switch_on_smi_no_feedback can ensure that it is correctly sized.
+        let _cmp = cmp_eq_impl_bytecode(switch_bytecode, Bytecode::SwitchOnGeneratorState);
+        rt::check!(_cmp, v8_fatal, c"switch_bytecode == Bytecode::kSwitchOnGeneratorState");
+        // Verify that there is a prefix bytecode if the operand scale would need one.
+        let size_operand_location =
+            switch_location.wrapping_add(Bytecodes::get_operand_offset(switch_bytecode, 2, operand_scale) as usize);
+        let operand_ptr = ZoneVector::<u8>::at(Self::bytecodes(this), size_operand_location);
+        match operand_scale {
+            operand_scale::SINGLE => {
+                write_unaligned_value::<u8>(operand_ptr as usize, checked_cast_u8_i32(size));
+            }
+            operand_scale::DOUBLE => {
+                write_unaligned_value::<u16>(operand_ptr as usize, checked_cast(size));
+            }
+            operand_scale::QUADRUPLE => {
+                write_unaligned_value::<u32>(operand_ptr as usize, checked_cast_u32_i32(size));
+            }
+            _ => {
+                unreachable!();
+            }
+        }
+        // Set the dead constant pool entries to Smi::zero, so that an invalid access
+        // to one of them ends up hanging rather than jumping randomly.
+        let constant_pool_index = BytecodeJumpTable::constant_pool_index(table);
+        let mut i = size;
+        while i < BytecodeJumpTable::size(table) {
+            ConstantArrayBuilder::set_jump_table_smi(
+                (*this).constant_array_builder,
+                constant_pool_index.wrapping_add(i as usize),
+                Smi::zero(),
+            );
+            i += 1;
+        }
+        BytecodeJumpTable::set_size(table, size);
+    }
+
+    pub unsafe fn emit_jump_loop(this: *mut Self, node: *mut BytecodeNode, loop_header: *mut BytecodeLoopHeader) {
+        let current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
+        check_ge_2!(current_offset, (*loop_header).offset(), c"current_offset >= loop_header->offset()");
+        check_le!(current_offset, MAX_UINT32 as usize, c"current_offset <= static_cast<size_t>(kMaxUInt32)");
+        // Update the actual jump offset now that we know the bytecode offset of both
+        // the target loop header and this JumpLoop bytecode.
+        //
+        // The label has been bound already so this is a backwards jump.
+        let mut delta = current_offset.wrapping_sub((*loop_header).offset()) as u32;
+        // This JumpLoop bytecode itself may have a Wide or ExtraWide prefix; if
+        // so, bump the delta to account for it.
+        let emits_prefix_bytecode =
+            Bytecodes::operand_scale_requires_prefix_bytecode(BytecodeNode::operand_scale(node))
+                || Bytecodes::operand_scale_requires_prefix_bytecode(Bytecodes::scale_for_unsigned_operand(delta));
+        if emits_prefix_bytecode {
+            delta = delta.wrapping_add(PREFIX_BYTECODE_SIZE as u32);
+        }
+        BytecodeNode::update_operand0(node, delta);
+        Self::emit_bytecode(this, node);
+    }
+}
+
+pub const PREFIX_BYTECODE_SIZE: i32 = 1;
+
+impl BytecodeArrayWriter {
+    pub unsafe fn emit_jump(this: *mut Self, node: *mut BytecodeNode, label: *mut BytecodeLabel) {
+        let current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
+        // The label has not yet been bound so this is a forward reference
+        // that will be patched when the label is bound. We create a
+        // reservation in the constant pool so the jump can be patched
+        // when the label is bound. The reservation means the maximum size
+        // of the operand for the constant is known and the jump can
+        // be emitted into the bytecode stream with space for the operand.
+        (*this).unbound_jumps = (*this).unbound_jumps.wrapping_add(1);
+        BytecodeLabel::set_referrer(label, current_offset);
+        let reserved_operand_size = ConstantArrayBuilder::create_reserved_entry(
+            Self::constant_array_builder(this),
+            OperandSize::operand_size(BytecodeNode::operand_scale(node)),
+        );
+        match reserved_operand_size {
+            OperandSize::None => {
+                unreachable!();
+            }
+            OperandSize::Byte => {
+                BytecodeNode::update_operand0(node, (*this)._8_bit_jump_placeholder);
+            }
+            OperandSize::Short => {
+                BytecodeNode::update_operand0(node, (*this)._16_bit_jump_placeholder);
+            }
+            OperandSize::Quad => {
+                BytecodeNode::update_operand0(node, (*this)._32_bit_jump_placeholder);
+            }
+        }
+        Self::emit_bytecode(this, node);
+    }
+
+    pub unsafe fn emit_switch(this: *mut Self, node: *mut BytecodeNode, jump_table: *mut BytecodeJumpTable) {
+        let mut current_offset = ZoneVector::<u8>::size(Self::bytecodes(this));
+        if BytecodeNode::operand_scale(node) > operand_scale::SINGLE {
+            // Adjust for scaling byte prefix.
+            current_offset = current_offset.wrapping_add(1);
+        }
+        BytecodeJumpTable::set_switch_bytecode_offset(jump_table, current_offset, BytecodeNode::operand_scale(node));
+        Self::emit_bytecode(this, node);
+    }
 }
 
 /// The most bytes that one node becomes: a prefix, the bytecode and five operands of four bytes.

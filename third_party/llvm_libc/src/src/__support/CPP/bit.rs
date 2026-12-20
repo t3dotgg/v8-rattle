@@ -16,7 +16,7 @@
 pub unsafe fn bit_cast<From: Copy, To: Copy>(from: *const From) -> To { rt::bit_cast(*from) }
 
 #[inline]
-pub unsafe fn has_single_bit_u32(value: u32) -> bool { value != 0 && (value & (value - 1)) == 0 }
+pub unsafe fn has_single_bit(value: u32) -> bool { value != 0 && (value & (value - 1)) == 0 }
 
 // Count number of 0's from the least significant bit to the most
 //   stopping at the first 1.
@@ -27,7 +27,7 @@ pub unsafe fn has_single_bit_u32(value: u32) -> bool { value != 0 && (value & (v
 // clang-19+, gcc-14+
 
 #[inline]
-pub unsafe fn countr_zero_usize(value: usize) -> i32 { value.trailing_zeros() as i32 }
+pub unsafe fn countr_zero(value: usize) -> i32 { value.trailing_zeros() as i32 }
 
 // Count number of 0's from the most significant bit to the least
 //   stopping at the first 1.
@@ -38,4 +38,4 @@ pub unsafe fn countr_zero_usize(value: usize) -> i32 { value.trailing_zeros() as
 // clang-19+, gcc-14+
 
 #[inline]
-pub unsafe fn countl_zero_usize(value: usize) -> i32 { value.leading_zeros() as i32 }
+pub unsafe fn countl_zero(value: usize) -> i32 { value.leading_zeros() as i32 }

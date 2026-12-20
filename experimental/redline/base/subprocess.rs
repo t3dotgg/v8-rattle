@@ -4,26 +4,71 @@
 //
 // From experimental/redline/base/subprocess.cc, experimental/redline/base/subprocess.h
 
-use crate::experimental::redline::base::log::StringPrintf;
+use crate::experimental::redline::base::log::string_printf;
 use crate::experimental::redline::base::time_util::Stopwatch;
 use crate::imports::{
-    __errno_location, close, environ, fcntl_c695b, kill, pipe2, posix_spawn, posix_spawn_file_actions_adddup2,
+    __errno_location, close, environ, fcntl_2, kill, pipe2, posix_spawn, posix_spawn_file_actions_adddup2,
     posix_spawn_file_actions_addopen, posix_spawn_file_actions_destroy, posix_spawn_file_actions_init,
     posix_spawnattr_destroy, posix_spawnattr_init, posix_spawnattr_setflags, posix_spawnattr_setpgroup,
     posix_spawnattr_setsigdefault, posix_spawnattr_setsigmask, prlimit, sigemptyset, sigfillset, strerror, waitpid,
 };
-use crate::lib::__vector::vector::{vector_i8_ptr, vector_string};
 use crate::lib::spawn::{posix_spawn_file_actions_t, posix_spawnattr_t};
 use crate::lib::string::basic_string;
+use crate::lib::vector::{VectorI8PtrAllocator, VectorStringAllocator};
 use crate::lib::x86_64_linux_gnu::bits::poll2::poll;
 use crate::lib::x86_64_linux_gnu::bits::resource::{RLIMIT_CORE, rlimit};
-use crate::lib::x86_64_linux_gnu::bits::types::__sigset_t::__sigset_t;
+use crate::lib::x86_64_linux_gnu::bits::types::sigset_t::__sigset_t;
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
 use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
 
+/// Result of running a child process to completion.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SubprocessResult {
+    /// True if the child was started at all.
+    pub started: bool,
+    /// True if the child was killed because it exceeded the timeout.
+    pub timed_out: bool,
+    /// Exit code if the child exited normally, otherwise -1.
+    pub exit_code: i32,
+    /// Terminating signal if the child was killed by one, otherwise 0.
+    pub signal: i32,
+    pub stdout_data: basic_string<i8>,
+    pub stderr_data: basic_string<i8>,
+    pub elapsed_us: usize,
+    /// Why `started` is false.
+    pub error: basic_string<i8>,
+}
+
+impl SubprocessResult {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).started = false;
+        (*this).timed_out = false;
+        (*this).exit_code = -1;
+        (*this).signal = 0;
+        <basic_string<i8>>::construct(&raw mut (*this).stdout_data);
+        <basic_string<i8>>::construct(&raw mut (*this).stderr_data);
+        (*this).elapsed_us = 0;
+        <basic_string<i8>>::construct(&raw mut (*this).error);
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        <basic_string<i8>>::destroy(&raw mut (*this).error);
+        <basic_string<i8>>::destroy(&raw mut (*this).stderr_data);
+        <basic_string<i8>>::destroy(&raw mut (*this).stdout_data);
+    }
+}
+
+impl rt::Destroy for SubprocessResult {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SubprocessResult) { SubprocessResult::destroy(this) }
+}
+
 /// Reads from `fd` into `out` until EOF, keeping at most `limit` bytes.
 /// Returns false on EOF or error (i.e. when the fd should be closed).
-pub unsafe fn DrainFd(fd: i32, out: *mut basic_string<i8>, limit: usize) -> bool {
+pub unsafe fn drain_fd(fd: i32, out: *mut basic_string<i8>, limit: usize) -> bool {
     rt::local!(buffer, [i8; 65536]);
     loop {
         let n = read(fd, buffer as *mut rt::c_void, size_of::<[i8; 65536]>());
@@ -37,20 +82,20 @@ pub unsafe fn DrainFd(fd: i32, out: *mut basic_string<i8>, limit: usize) -> bool
         if n == 0 {
             return false;
         }
-        if <basic_string<i8>>::__Cr_size_const_a6eef(out) < limit {
-            <basic_string<i8>>::append_i8_ptr_usize(
+        if <basic_string<i8>>::size(out) < limit {
+            <basic_string<i8>>::append_with_n(
                 out,
                 buffer as *const i8,
-                (n as usize).min(limit.wrapping_sub(<basic_string<i8>>::__Cr_size_const_a6eef(out))),
+                (n as usize).min(limit.wrapping_sub(<basic_string<i8>>::size(out))),
             );
         }
     }
 }
 
-pub unsafe fn SetNonBlocking(fd: i32) {
-    let flags = fcntl_c695b(fd, 3, 0);
+pub unsafe fn set_non_blocking(fd: i32) {
+    let flags = fcntl_2(fd, 3, 0);
     if flags >= 0 {
-        fcntl_c695b(fd, 4, flags | 0o4000);
+        fcntl_2(fd, 4, flags | 0o4000);
     }
 }
 
@@ -58,17 +103,17 @@ pub unsafe fn SetNonBlocking(fd: i32) {
 /// capturing stdout and stderr (each truncated at `max_output_bytes`). Kills
 /// the process group after `timeout_ms` milliseconds. Core dumps are disabled.
 /// The child's environment is inherited; `extra_env` (KEY=VALUE) is appended.
-pub unsafe fn RunSubprocess(
+pub unsafe fn run_subprocess(
     ret: *mut SubprocessResult,
-    argv: *const vector_string,
+    argv: *const VectorStringAllocator,
     timeout_ms: isize,
-    extra_env: *const vector_string,
+    extra_env: *const VectorStringAllocator,
     max_output_bytes: usize,
 ) {
-    SubprocessResult::ctor(ret);
+    SubprocessResult::construct(ret);
     let _result = rt::guard(ret);
-    if vector_string::empty(argv) {
-        <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*ret).error, c"empty argv".as_ptr());
+    if VectorStringAllocator::empty(argv) {
+        <basic_string<i8>>::assign_str_2(&raw mut (*ret).error, c"empty argv".as_ptr());
         core::mem::forget(_result);
         return;
     }
@@ -76,9 +121,9 @@ pub unsafe fn RunSubprocess(
     let mut err_pipe = rt::room!([i32; 2]);
     if pipe2(&raw mut out_pipe as *mut i32, 0o2000000) != 0 {
         {
-            rt::temp!(t_1, basic_string<i8>);
-            StringPrintf(t_1.p(), c"pipe failed: %s".as_ptr(), rt::va!(strerror(*__errno_location())));
-            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_1.live());
+            rt::temp!(t, basic_string<i8>);
+            string_printf(t.p(), c"pipe failed: %s".as_ptr(), rt::va!(strerror(*__errno_location())));
+            <basic_string<i8>>::assign_move(&raw mut (*ret).error, t.live());
         }
         core::mem::forget(_result);
         return;
@@ -88,49 +133,39 @@ pub unsafe fn RunSubprocess(
         close(out_pipe[0]);
         close(out_pipe[1]);
         {
-            rt::temp!(t_2, basic_string<i8>);
-            StringPrintf(t_2.p(), c"pipe failed: %s".as_ptr(), rt::va!(strerror(saved_errno)));
-            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_2.live());
+            rt::temp!(t, basic_string<i8>);
+            string_printf(t.p(), c"pipe failed: %s".as_ptr(), rt::va!(strerror(saved_errno)));
+            <basic_string<i8>>::assign_move(&raw mut (*ret).error, t.live());
         }
         core::mem::forget(_result);
         return;
     }
-    let mut c_argv = vector_i8_ptr::new();
-    let _c_argv = rt::guard(&raw mut c_argv);
-    vector_i8_ptr::__Cr_reserve_usize_4df19(&raw mut c_argv, vector_string::size(argv).wrapping_add(1));
-    for arg in rt::each(vector_string::begin_const(argv).__i_, vector_string::end_const(argv).__i_) {
-        vector_i8_ptr::__Cr_push_back_T_780bf(
-            &raw mut c_argv,
-            <basic_string<i8>>::__Cr_c_str_const_e0295(arg) as *mut i8,
-        );
+    rt::scoped!(VectorI8PtrAllocator, c_argv = VectorI8PtrAllocator::new());
+    VectorI8PtrAllocator::reserve(&raw mut c_argv, VectorStringAllocator::size(argv).wrapping_add(1));
+    for arg in rt::each(VectorStringAllocator::begin_const(argv).__i, VectorStringAllocator::end_const(argv).__i) {
+        VectorI8PtrAllocator::push_back_move_move(&raw mut c_argv, <basic_string<i8>>::c_str(arg) as *mut i8);
     }
-    vector_i8_ptr::__Cr_push_back_T_780bf(&raw mut c_argv, std::ptr::null_mut::<i8>());
-    let mut c_env = vector_i8_ptr::new();
-    let _c_env = rt::guard(&raw mut c_env);
+    VectorI8PtrAllocator::push_back_move_move(&raw mut c_argv, std::ptr::null_mut::<i8>());
+    rt::scoped!(VectorI8PtrAllocator, c_env = VectorI8PtrAllocator::new());
     let mut e = *environ.p();
     while !e.is_null() && !(*e).is_null() {
-        vector_i8_ptr::__Cr_push_back_T_7444b(&raw mut c_env, *e);
+        VectorI8PtrAllocator::push_back(&raw mut c_env, *e);
         e = e.add(1);
     }
-    for kv in rt::each(vector_string::begin_const(extra_env).__i_, vector_string::end_const(extra_env).__i_) {
-        vector_i8_ptr::__Cr_push_back_T_780bf(
-            &raw mut c_env,
-            <basic_string<i8>>::__Cr_c_str_const_e0295(kv) as *mut i8,
-        );
+    for kv in
+        rt::each(VectorStringAllocator::begin_const(extra_env).__i, VectorStringAllocator::end_const(extra_env).__i)
+    {
+        VectorI8PtrAllocator::push_back_move_move(&raw mut c_env, <basic_string<i8>>::c_str(kv) as *mut i8);
     }
-    vector_i8_ptr::__Cr_push_back_T_780bf(&raw mut c_env, std::ptr::null_mut::<i8>());
-    rt::local!(actions, posix_spawn_file_actions_t);
-    posix_spawn_file_actions_init(actions);
+    VectorI8PtrAllocator::push_back_move_move(&raw mut c_env, std::ptr::null_mut::<i8>());
+    rt::local!(posix_spawn_file_actions_t, actions = posix_spawn_file_actions_init());
     posix_spawn_file_actions_addopen(actions, 0, c"/dev/null".as_ptr(), 0, 0);
     posix_spawn_file_actions_adddup2(actions, out_pipe[1], 1);
     posix_spawn_file_actions_adddup2(actions, err_pipe[1], 2);
-    rt::local!(attr, posix_spawnattr_t);
-    posix_spawnattr_init(attr);
-    rt::local!(empty_set, __sigset_t);
-    sigemptyset(empty_set);
+    rt::local!(posix_spawnattr_t, attr = posix_spawnattr_init());
+    rt::local!(__sigset_t, empty_set = sigemptyset());
     posix_spawnattr_setsigmask(attr, empty_set);
-    rt::local!(default_set, __sigset_t);
-    sigfillset(default_set);
+    rt::local!(__sigset_t, default_set = sigfillset());
     posix_spawnattr_setsigdefault(attr, default_set);
     // A new process group so that a timeout kill takes helper processes too.
     posix_spawnattr_setpgroup(attr, 0);
@@ -139,11 +174,11 @@ pub unsafe fn RunSubprocess(
     let stopwatch = Stopwatch::new();
     let rc = posix_spawn(
         &raw mut pid,
-        *vector_i8_ptr::op_index(&raw mut c_argv, 0),
+        *VectorI8PtrAllocator::index(&raw mut c_argv, 0),
         actions,
         attr,
-        vector_i8_ptr::data(&raw mut c_argv),
-        vector_i8_ptr::data(&raw mut c_env),
+        VectorI8PtrAllocator::data(&raw mut c_argv),
+        VectorI8PtrAllocator::data(&raw mut c_env),
     );
     posix_spawn_file_actions_destroy(actions);
     posix_spawnattr_destroy(attr);
@@ -153,16 +188,13 @@ pub unsafe fn RunSubprocess(
         close(out_pipe[0]);
         close(err_pipe[0]);
         {
-            rt::temp!(t_3, basic_string<i8>);
-            StringPrintf(
-                t_3.p(),
+            rt::temp!(t, basic_string<i8>);
+            string_printf(
+                t.p(),
                 c"posix_spawn(%s) failed: %s".as_ptr(),
-                rt::va!(
-                    <basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index_const(argv, 0)),
-                    strerror(rc)
-                ),
+                rt::va!(<basic_string<i8>>::c_str(VectorStringAllocator::index_const(argv, 0)), strerror(rc)),
             );
-            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_3.live());
+            <basic_string<i8>>::assign_move(&raw mut (*ret).error, t.live());
         }
         core::mem::forget(_result);
         return;
@@ -173,8 +205,8 @@ pub unsafe fn RunSubprocess(
     let no_core = rlimit { rlim_cur: 0, rlim_max: 0 };
     prlimit(pid, RLIMIT_CORE, &raw const no_core, std::ptr::null_mut::<rlimit>());
     (*ret).started = true;
-    SetNonBlocking(out_pipe[0]);
-    SetNonBlocking(err_pipe[0]);
+    set_non_blocking(out_pipe[0]);
+    set_non_blocking(err_pipe[0]);
     let mut fds: [i32; 2] = [out_pipe[0], err_pipe[0]];
     let mut sinks: [*mut basic_string<i8>; 2] = [&raw mut (*ret).stdout_data, &raw mut (*ret).stderr_data];
     let mut open_count: i32 = 2;
@@ -189,7 +221,7 @@ pub unsafe fn RunSubprocess(
                 n = n.wrapping_add(1);
             }
         }
-        let elapsed_ms = (Stopwatch::ElapsedUs(&raw const stopwatch) / 1000) as isize;
+        let elapsed_ms = (Stopwatch::elapsed_us(&raw const stopwatch) / 1000) as isize;
         let wait_ms: i32 = if killed { 1000 } else { timeout_ms.wrapping_sub(elapsed_ms).max(0) as i32 };
         let ready = poll(&raw mut pfds as *mut pollfd, n as usize, wait_ms);
         if ready < 0 {
@@ -222,7 +254,7 @@ pub unsafe fn RunSubprocess(
                 if (*p).revents == 0 {
                     break 'next;
                 }
-                if !DrainFd(
+                if !drain_fd(
                     *(&raw mut fds as *mut i32).offset(i as isize),
                     *(&raw mut sinks as *mut *mut basic_string<i8>).offset(i as isize),
                     max_output_bytes,
@@ -246,56 +278,11 @@ pub unsafe fn RunSubprocess(
             break;
         }
     }
-    (*ret).elapsed_us = Stopwatch::ElapsedUs(&raw const stopwatch);
+    (*ret).elapsed_us = Stopwatch::elapsed_us(&raw const stopwatch);
     if (status & 0x7f) == 0 {
         (*ret).exit_code = (status & 0xff00) >> 8;
     } else if ((status & 0x7f) + 1) as i8 as i32 >> 1 > 0 {
         (*ret).signal = status & 0x7f;
     }
     core::mem::forget(_result);
-}
-
-/// Result of running a child process to completion.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SubprocessResult {
-    /// True if the child was started at all.
-    pub started: bool,
-    /// True if the child was killed because it exceeded the timeout.
-    pub timed_out: bool,
-    /// Exit code if the child exited normally, otherwise -1.
-    pub exit_code: i32,
-    /// Terminating signal if the child was killed by one, otherwise 0.
-    pub signal: i32,
-    pub stdout_data: basic_string<i8>,
-    pub stderr_data: basic_string<i8>,
-    pub elapsed_us: usize,
-    /// Why `started` is false.
-    pub error: basic_string<i8>,
-}
-
-impl rt::Destroy for SubprocessResult {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SubprocessResult) { SubprocessResult::dtor(this) }
-}
-
-impl SubprocessResult {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).started = false;
-        (*this).timed_out = false;
-        (*this).exit_code = -1;
-        (*this).signal = 0;
-        <basic_string<i8>>::ctor(&raw mut (*this).stdout_data);
-        <basic_string<i8>>::ctor(&raw mut (*this).stderr_data);
-        (*this).elapsed_us = 0;
-        <basic_string<i8>>::ctor(&raw mut (*this).error);
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).error);
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).stderr_data);
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).stdout_data);
-    }
 }

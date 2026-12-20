@@ -4,79 +4,225 @@
 //
 // From src/profiler/allocation-tracker.cc, src/profiler/allocation-tracker.h
 
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::include::v8_isolate;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_unwinder::{OTHER, StateTag};
-use crate::include::v8_weak_callback_info::{WeakCallbackInfo, weak_callback_type};
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__tree::{__tree_const_iterator_1824, __tree_iterator_401f, __tree_node_66eb};
-use crate::lib::__utility::pair::pair;
-use crate::lib::__vector::vector::{vector_AllocationTraceNode_ptr, vector_FunctionInfo_ptr};
-use crate::lib::map::{
-    __Cr_op_eq_T_T_414b9, __Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_c0603, __map_const_iterator, __map_iterator,
-    map_usize_RangeStack,
-};
-use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_i32_ScriptData};
+use crate::include::v8_unwinder::StateTag;
+use crate::include::v8_weak_callback_info::{WeakCallbackInfo, WeakCallbackType};
+use crate::lib::unordered_map;
+use crate::lib::map::{MapRangeStack, __map_const_iterator, __map_iterator, eq, eq_tree_const_iterator, ne};
+use crate::lib::memory::allocator;
+use crate::lib::optional::optional;
+use crate::lib::tree::{TreeConstIteratorUsizeValueTypeRangeStack, TreeIteratorRangeStack, TreeNodeRangeStack};
+use crate::lib::unordered_map::UnorderedMapScriptData;
+use crate::lib::utility::pair;
+use crate::lib::vector::{VectorAllocationTraceNode, VectorFunctionInfo};
 use crate::opaque::ClearFreedMemoryModeTag;
-use crate::src::api::api::ToApiHandle;
+use crate::src::api::api::to_api_handle;
 use crate::src::base::hashing::hash32;
 use crate::src::base::hashmap::{
-    DefaultAllocationPolicy, PointerTemplateHashMapImpl, TemplateHashMapImpl_void_ptr_9936,
-    TemplateHashMapImpl_void_ptr_9936_Impl, kDefaultHashMapCapacity,
+    DEFAULT_HASH_MAP_CAPACITY, DefaultAllocationPolicy, PointerTemplateHashMapImpl,
+    TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+    TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
 };
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::check;
 use crate::src::base::platform::platform::OS;
-use crate::src::base::small_vector::base_SmallVector_fb147;
+use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
-use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
+use crate::src::base::vector::{ConstVector, Vector};
+use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::globals::AllocationType;
+use crate::src::debug::debug_interface::Script;
 use crate::src::execution::frames::{JavaScriptFrame, JavaScriptStackFrameIterator};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::heap::Heap;
-use crate::src::objects::casting::{
-    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
-};
-use crate::src::objects::heap_object::{HeapObject, IsJSFunction, IsName, IsScript_Tagged_HeapObject};
+use crate::src::objects::script;
+use crate::src::objects::casting::cast;
+use crate::src::objects::heap_object::{HeapObject, is_js_function, is_name, is_script_heap_object};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
-use crate::src::objects::script::{Script, Script_PositionInfo, script_offset_flag};
+use crate::src::objects::script::{OffsetFlag, ScriptPositionInfo};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::internal_Tagged_c3d49;
-use crate::src::profiler::heap_snapshot_generator::{
-    HeapObjectsMap, heap_objects_map_is_native_object, heap_objects_map_mark_entry_accessed,
-};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
+use crate::src::profiler::heap_snapshot_generator::{HeapObjectsMap, IsNativeObject, MarkEntryAccessed};
 use crate::src::profiler::strings_storage::StringsStorage;
-use crate::src::utils::utils::PrintF;
+use crate::src::utils::utils::print_f;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AllocationTraceNode {
+    pub tree: *mut AllocationTraceTree,
+    pub function_info_index: u32,
+    pub total_size: u32,
+    pub allocation_count: u32,
+    pub id: u32,
+    pub children: VectorAllocationTraceNode,
+}
 
 impl AllocationTraceNode {
-    pub unsafe fn ctor(this: *mut Self, tree: *mut AllocationTraceTree, function_info_index: u32) {
-        (*this).tree_ = tree;
-        (*this).function_info_index_ = function_info_index;
-        (*this).total_size_ = 0;
-        (*this).allocation_count_ = 0;
-        (*this).id_ = AllocationTraceTree::next_node_id(tree);
-        (*this).children_ = vector_AllocationTraceNode_ptr::new();
+    #[inline]
+    pub unsafe fn function_info_index(this: *const Self) -> u32 { (*this).function_info_index }
+
+    #[inline]
+    pub unsafe fn allocation_size(this: *const Self) -> u32 { (*this).total_size }
+
+    #[inline]
+    pub unsafe fn allocation_count(this: *const Self) -> u32 { (*this).allocation_count }
+
+    #[inline]
+    pub unsafe fn id(this: *const Self) -> u32 { (*this).id }
+
+    #[inline]
+    pub unsafe fn children(this: *const Self) -> *const VectorAllocationTraceNode { &raw const (*this).children }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AllocationTraceTree {
+    pub next_node_id: u32,
+    pub root: AllocationTraceNode,
+}
+
+impl AllocationTraceTree {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { AllocationTraceNode::destroy(&raw mut (*this).root); }
+
+    #[inline]
+    pub unsafe fn root(this: *mut Self) -> *mut AllocationTraceNode { &raw mut (*this).root }
+
+    #[inline]
+    pub unsafe fn next_node_id(this: *mut Self) -> u32 {
+        let v = (*this).next_node_id;
+        (*this).next_node_id = v.wrapping_add(1);
+        v
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddressToTraceMap {
+    pub ranges: MapRangeStack,
+}
+
+impl AddressToTraceMap {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) { MapRangeStack::construct(&raw mut (*this).ranges); }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        MapRangeStack::destroy_4::<allocator<TreeNodeRangeStack>>(&raw mut (*this).ranges);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RangeStack {
+    pub start: usize,
+    pub trace_node_id: u32,
+}
+
+impl RangeStack {
+    #[inline]
+    pub unsafe fn new(start: usize, node_id: u32) -> Self { Self { start, trace_node_id: node_id } }
+}
+
+impl AddressToTraceMap {
+    #[inline]
+    pub unsafe fn size(this: *mut Self) -> usize { MapRangeStack::size(&raw const (*this).ranges) }
+}
+
+impl rt::Destroy for AddressToTraceMap {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut AddressToTraceMap) { AddressToTraceMap::destroy(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AllocationTracker {
+    pub ids: *mut HeapObjectsMap,
+    pub names: *mut StringsStorage,
+    pub trace_tree: AllocationTraceTree,
+    pub allocation_trace_buffer: [u32; AllocationTracker::MAX_ALLOCATION_TRACE_LENGTH as usize],
+    pub function_info_list: VectorFunctionInfo,
+    pub id_to_function_info_index: PointerTemplateHashMapImpl<
+        DefaultAllocationPolicy,
+        TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+    >,
+    pub info_index_for_other_state: u32,
+    pub address_to_trace: AddressToTraceMap,
+    pub scripts_data_map: UnorderedMapScriptData,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AllocationTrackerFunctionInfo {
+    pub name: *const i8,
+    pub function_id: u32,
+    pub script_name: *const i8,
+    pub script_id: i32,
+    pub start_position: i32,
+    pub line: i32,
+    pub column: i32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AllocationTrackerScriptData {
+    pub script: Global<Script>,
+    pub script_id: i32,
+    pub line_ends: SmallVector<i32, 32>,
+    pub tracker: *mut AllocationTracker,
+}
+
+impl AllocationTrackerScriptData {
+    #[inline]
+    pub unsafe fn line_ends(this: *mut Self) -> *mut SmallVector<i32, 32> { &raw mut (*this).line_ends }
+}
+
+impl AllocationTracker {
+    #[inline]
+    pub unsafe fn trace_tree(this: *mut Self) -> *mut AllocationTraceTree { &raw mut (*this).trace_tree }
+
+    #[inline]
+    pub unsafe fn function_info_list(this: *const Self) -> *const VectorFunctionInfo {
+        &raw const (*this).function_info_list
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
+    #[inline]
+    pub unsafe fn address_to_trace(this: *mut Self) -> *mut AddressToTraceMap { &raw mut (*this).address_to_trace }
+
+    pub const MAX_ALLOCATION_TRACE_LENGTH: i32 = 64;
+}
+
+impl AllocationTraceNode {
+    pub unsafe fn construct(this: *mut Self, tree: *mut AllocationTraceTree, function_info_index: u32) {
+        (*this).tree = tree;
+        (*this).function_info_index = function_info_index;
+        (*this).total_size = 0;
+        (*this).allocation_count = 0;
+        (*this).id = AllocationTraceTree::next_node_id(tree);
+        (*this).children = VectorAllocationTraceNode::new();
+    }
+
+    pub unsafe fn destroy(this: *mut Self) {
         for node in rt::values(
-            vector_AllocationTraceNode_ptr::begin(&raw mut (*this).children_).__i_,
-            vector_AllocationTraceNode_ptr::end(&raw mut (*this).children_).__i_,
+            VectorAllocationTraceNode::begin(&raw mut (*this).children).__i,
+            VectorAllocationTraceNode::end(&raw mut (*this).children).__i,
         ) {
             if !node.is_null() {
-                Self::dtor(node);
+                Self::destroy(node);
                 rt::operator_delete(node as *mut rt::c_void);
             }
         }
-        vector_AllocationTraceNode_ptr::__Cr_dtor_6810b(&raw mut (*this).children_);
+        VectorAllocationTraceNode::destroy(&raw mut (*this).children);
     }
 
-    pub unsafe fn FindChild(this: *mut Self, function_info_index: u32) -> *mut Self {
+    pub unsafe fn find_child(this: *mut Self, function_info_index: u32) -> *mut Self {
         for node in rt::values(
-            vector_AllocationTraceNode_ptr::begin(&raw mut (*this).children_).__i_,
-            vector_AllocationTraceNode_ptr::end(&raw mut (*this).children_).__i_,
+            VectorAllocationTraceNode::begin(&raw mut (*this).children).__i,
+            VectorAllocationTraceNode::end(&raw mut (*this).children).__i,
         ) {
             if Self::function_info_index(node) == function_info_index {
                 return node;
@@ -85,72 +231,72 @@ impl AllocationTraceNode {
         std::ptr::null_mut::<Self>()
     }
 
-    pub unsafe fn FindOrAddChild(this: *mut Self, function_info_index: u32) -> *mut Self {
-        let mut child = Self::FindChild(this, function_info_index);
+    pub unsafe fn find_or_add_child(this: *mut Self, function_info_index: u32) -> *mut Self {
+        let mut child = Self::find_child(this, function_info_index);
         if child.is_null() {
-            let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
-            Self::ctor(p_1, (*this).tree_, function_info_index);
-            child = p_1;
-            vector_AllocationTraceNode_ptr::__Cr_push_back_T_7444b(&raw mut (*this).children_, child);
+            let p = rt::operator_new(size_of::<Self>()) as *mut Self;
+            Self::construct(p, (*this).tree, function_info_index);
+            child = p;
+            VectorAllocationTraceNode::push_back(&raw mut (*this).children, child);
         }
         child
     }
 
-    pub unsafe fn AddAllocation(this: *mut Self, size: u32) {
-        (*this).total_size_ = (*this).total_size_.wrapping_add(size);
-        (*this).allocation_count_ = (*this).allocation_count_.wrapping_add(1);
+    pub unsafe fn add_allocation(this: *mut Self, size: u32) {
+        (*this).total_size = (*this).total_size.wrapping_add(size);
+        (*this).allocation_count = (*this).allocation_count.wrapping_add(1);
     }
 
-    pub unsafe fn Print(this: *mut Self, mut indent: i32, tracker: *mut AllocationTracker) {
-        OS::Print(
+    pub unsafe fn print(this: *mut Self, mut indent: i32, tracker: *mut AllocationTracker) {
+        OS::print(
             c"%10u %10u %*c".as_ptr(),
-            rt::va!((*this).total_size_, (*this).allocation_count_, indent, b' ' as i32),
+            rt::va!((*this).total_size, (*this).allocation_count, indent, b' ' as i32),
         );
         if !tracker.is_null() {
-            let info = *vector_FunctionInfo_ptr::op_index_const(
+            let info = *VectorFunctionInfo::index_const(
                 AllocationTracker::function_info_list(tracker),
-                (*this).function_info_index_ as usize,
+                (*this).function_info_index as usize,
             );
-            OS::Print(c"%s #%u".as_ptr(), rt::va!((*info).name, (*this).id_));
+            OS::print(c"%s #%u".as_ptr(), rt::va!((*info).name, (*this).id));
         } else {
-            OS::Print(c"%u #%u".as_ptr(), rt::va!((*this).function_info_index_, (*this).id_));
+            OS::print(c"%u #%u".as_ptr(), rt::va!((*this).function_info_index, (*this).id));
         }
-        OS::Print(c"\n".as_ptr(), rt::va!());
+        OS::print(c"\n".as_ptr(), rt::va!());
         indent = indent.wrapping_add(2);
         for node in rt::values(
-            vector_AllocationTraceNode_ptr::begin(&raw mut (*this).children_).__i_,
-            vector_AllocationTraceNode_ptr::end(&raw mut (*this).children_).__i_,
+            VectorAllocationTraceNode::begin(&raw mut (*this).children).__i,
+            VectorAllocationTraceNode::end(&raw mut (*this).children).__i,
         ) {
-            Self::Print(node, indent, tracker);
+            Self::print(node, indent, tracker);
         }
     }
 }
 
 impl AllocationTraceTree {
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).next_node_id_ = 1;
-        AllocationTraceNode::ctor(&raw mut (*this).root_, this, 0);
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).next_node_id = 1;
+        AllocationTraceNode::construct(&raw mut (*this).root, this, 0);
     }
 
-    pub unsafe fn AddPathFromEnd(this: *mut Self, path: base_Vector_d161b<u32>) -> *mut AllocationTraceNode {
+    pub unsafe fn add_path_from_end(this: *mut Self, path: ConstVector<u32>) -> *mut AllocationTraceNode {
         let mut node = Self::root(this);
         let mut entry = path.begin().offset(path.length() as isize).sub(1);
         while entry != path.begin().sub(1) {
-            node = AllocationTraceNode::FindOrAddChild(node, *entry);
+            node = AllocationTraceNode::find_or_add_child(node, *entry);
             entry = entry.sub(1);
         }
         node
     }
 
-    pub unsafe fn Print(this: *mut Self, tracker: *mut AllocationTracker) {
-        OS::Print(c"[AllocationTraceTree:]\n".as_ptr(), rt::va!());
-        OS::Print(c"Total size | Allocation count | Function id | id\n".as_ptr(), rt::va!());
-        AllocationTraceNode::Print(Self::root(this), 0, tracker);
+    pub unsafe fn print(this: *mut Self, tracker: *mut AllocationTracker) {
+        OS::print(c"[AllocationTraceTree:]\n".as_ptr(), rt::va!());
+        OS::print(c"Total size | Allocation count | Function id | id\n".as_ptr(), rt::va!());
+        AllocationTraceNode::print(Self::root(this), 0, tracker);
     }
 }
 
-impl AllocationTracker_FunctionInfo {
-    pub unsafe fn ctor(this: *mut Self) {
+impl AllocationTrackerFunctionInfo {
+    pub unsafe fn construct(this: *mut Self) {
         (*this).name = rt::EMPTY.as_ptr();
         (*this).function_id = 0;
         (*this).script_name = rt::EMPTY.as_ptr();
@@ -162,517 +308,368 @@ impl AllocationTracker_FunctionInfo {
 }
 
 impl AddressToTraceMap {
-    pub unsafe fn AddRange(this: *mut Self, start: usize, size: i32, trace_node_id: u32) {
+    pub unsafe fn add_range(this: *mut Self, start: usize, size: i32, trace_node_id: u32) {
         let end = start.wrapping_add(size as usize);
-        Self::RemoveRange(this, start, end);
-        let new_range = AddressToTraceMap_RangeStack::new(start, trace_node_id);
-        map_usize_RangeStack::insert_pair_const_usize_RangeStack_ref(
-            &raw mut (*this).ranges_,
-            &mut pair::<usize, AddressToTraceMap_RangeStack>::__Cr_new_T_T_155_a811d(end, new_range),
+        Self::remove_range(this, start, end);
+        let new_range = RangeStack::new(start, trace_node_id);
+        MapRangeStack::insert_2::<TreeNodeRangeStack, (), ()>(
+            &raw mut (*this).ranges,
+            &mut pair::<usize, RangeStack>::with_u1(end, new_range),
         );
     }
 
-    pub unsafe fn GetTraceNodeId(this: *mut Self, addr: usize) -> u32 {
-        let it = __map_const_iterator::<__tree_const_iterator_1824>::__Cr_new_T_d1179(
-            map_usize_RangeStack::__Cr_upper_bound_usize_ref_b5175(&raw mut (*this).ranges_, &raw const addr),
+    pub unsafe fn get_trace_node_id(this: *mut Self, addr: usize) -> u32 {
+        let it = __map_const_iterator::<TreeConstIteratorUsizeValueTypeRangeStack>::from___value_type_tree_iterator(
+            MapRangeStack::upper_bound_usize_2(&raw mut (*this).ranges, &raw const addr),
         );
-        if __Cr_op_eq_T_T_70eaf::<usize, AddressToTraceMap_RangeStack, __tree_node_66eb>(
+        if eq_tree_const_iterator::<usize, RangeStack, TreeNodeRangeStack>(
             it,
-            __map_const_iterator::<__tree_const_iterator_1824>::__Cr_new_T_d1179(map_usize_RangeStack::end::<
-                __tree_node_66eb,
-            >(
-                &raw mut (*this).ranges_
-            )),
+            __map_const_iterator::<TreeConstIteratorUsizeValueTypeRangeStack>::from___value_type_tree_iterator(
+                MapRangeStack::end(&raw mut (*this).ranges),
+            ),
         ) {
             return 0;
         }
-        if (*__map_const_iterator::<__tree_const_iterator_1824>::__Cr_op_arrow_const_d574b(&raw const it)).second.start
+        if (*__map_const_iterator::<TreeConstIteratorUsizeValueTypeRangeStack>::arrow(&raw const it)).second.start
             <= addr
         {
-            return (*__map_const_iterator::<__tree_const_iterator_1824>::__Cr_op_arrow_const_d574b(&raw const it))
+            return (*__map_const_iterator::<TreeConstIteratorUsizeValueTypeRangeStack>::arrow(&raw const it))
                 .second
                 .trace_node_id;
         }
         0
     }
 
-    pub unsafe fn MoveObject(this: *mut Self, from: usize, to: usize, size: i32) {
-        let trace_node_id = Self::GetTraceNodeId(this, from);
+    pub unsafe fn move_object(this: *mut Self, from: usize, to: usize, size: i32) {
+        let trace_node_id = Self::get_trace_node_id(this, from);
         if trace_node_id == 0 {
             return;
         }
-        Self::RemoveRange(this, from, from.wrapping_add(size as usize));
-        Self::AddRange(this, to, size, trace_node_id);
+        Self::remove_range(this, from, from.wrapping_add(size as usize));
+        Self::add_range(this, to, size, trace_node_id);
     }
 
-    pub unsafe fn Clear(this: *mut Self) { map_usize_RangeStack::__Cr_clear_c66c5(&raw mut (*this).ranges_); }
+    pub unsafe fn clear(this: *mut Self) { MapRangeStack::clear_2(&raw mut (*this).ranges); }
 
-    pub unsafe fn Print(this: *mut Self) {
-        PrintF(
-            c"[AddressToTraceMap (%zu): \n".as_ptr(),
-            rt::va!(map_usize_RangeStack::size(&raw const (*this).ranges_)),
-        );
-        let mut it = map_usize_RangeStack::begin::<__tree_node_66eb>(&raw mut (*this).ranges_);
-        while __Cr_op_ne_T_T_c0603::<usize, AddressToTraceMap_RangeStack, __tree_node_66eb>(
-            it,
-            map_usize_RangeStack::end::<__tree_node_66eb>(&raw mut (*this).ranges_),
-        ) {
-            PrintF(
+    pub unsafe fn print(this: *mut Self) {
+        print_f(c"[AddressToTraceMap (%zu): \n".as_ptr(), rt::va!(MapRangeStack::size(&raw const (*this).ranges)));
+        let mut it = MapRangeStack::begin(&raw mut (*this).ranges);
+        while ne::<usize, RangeStack, TreeNodeRangeStack>(it, MapRangeStack::end(&raw mut (*this).ranges)) {
+            print_f(
                 c"[%p - %p] => %u\n".as_ptr(),
                 rt::va!(
-                    (*__map_iterator::<__tree_iterator_401f>::__Cr_op_arrow_const_f7497(&raw const it)).second.start
-                        as *mut rt::c_void,
-                    (*__map_iterator::<__tree_iterator_401f>::__Cr_op_arrow_const_f7497(&raw const it)).first
-                        as *mut rt::c_void,
-                    (*__map_iterator::<__tree_iterator_401f>::__Cr_op_arrow_const_f7497(&raw const it))
-                        .second
-                        .trace_node_id
+                    (*__map_iterator::<TreeIteratorRangeStack>::arrow(&raw const it)).second.start as *mut rt::c_void,
+                    (*__map_iterator::<TreeIteratorRangeStack>::arrow(&raw const it)).first as *mut rt::c_void,
+                    (*__map_iterator::<TreeIteratorRangeStack>::arrow(&raw const it)).second.trace_node_id
                 ),
             );
-            __map_iterator::<__tree_iterator_401f>::op_inc(&raw mut it);
+            __map_iterator::<TreeIteratorRangeStack>::inc(&raw mut it);
         }
-        PrintF(c"]\n".as_ptr(), rt::va!());
+        print_f(c"]\n".as_ptr(), rt::va!());
     }
 
-    pub unsafe fn RemoveRange(this: *mut Self, start: usize, end: usize) {
-        let mut it = map_usize_RangeStack::__Cr_upper_bound_usize_ref_b5175(&raw mut (*this).ranges_, &raw const start);
-        if __Cr_op_eq_T_T_414b9::<usize, AddressToTraceMap_RangeStack, __tree_node_66eb>(
-            it,
-            map_usize_RangeStack::end::<__tree_node_66eb>(&raw mut (*this).ranges_),
-        ) {
+    pub unsafe fn remove_range(this: *mut Self, start: usize, end: usize) {
+        let mut it = MapRangeStack::upper_bound_usize_2(&raw mut (*this).ranges, &raw const start);
+        if eq::<usize, RangeStack, TreeNodeRangeStack>(it, MapRangeStack::end(&raw mut (*this).ranges)) {
             return;
         }
-        let mut prev_range = AddressToTraceMap_RangeStack::new(0, 0);
+        let mut prev_range = RangeStack::new(0, 0);
         let to_remove_begin = it;
-        if (*__map_iterator::<__tree_iterator_401f>::__Cr_op_arrow_const_f7497(&raw const it)).second.start < start {
-            prev_range = (*__map_iterator::<__tree_iterator_401f>::__Cr_op_arrow_const_f7497(&raw const it)).second;
+        if (*__map_iterator::<TreeIteratorRangeStack>::arrow(&raw const it)).second.start < start {
+            prev_range = (*__map_iterator::<TreeIteratorRangeStack>::arrow(&raw const it)).second;
         }
         loop {
-            if (*__map_iterator::<__tree_iterator_401f>::__Cr_op_arrow_const_f7497(&raw const it)).first > end {
-                if (*__map_iterator::<__tree_iterator_401f>::__Cr_op_arrow_const_f7497(&raw const it)).second.start
-                    < end
-                {
-                    (*__map_iterator::<__tree_iterator_401f>::__Cr_op_arrow_const_f7497(&raw const it)).second.start =
-                        end;
+            if (*__map_iterator::<TreeIteratorRangeStack>::arrow(&raw const it)).first > end {
+                if (*__map_iterator::<TreeIteratorRangeStack>::arrow(&raw const it)).second.start < end {
+                    (*__map_iterator::<TreeIteratorRangeStack>::arrow(&raw const it)).second.start = end;
                 }
                 break;
             }
-            __map_iterator::<__tree_iterator_401f>::op_inc(&raw mut it);
-            if !__Cr_op_ne_T_T_c0603::<usize, AddressToTraceMap_RangeStack, __tree_node_66eb>(
-                it,
-                map_usize_RangeStack::end::<__tree_node_66eb>(&raw mut (*this).ranges_),
-            ) {
+            __map_iterator::<TreeIteratorRangeStack>::inc(&raw mut it);
+            if !ne::<usize, RangeStack, TreeNodeRangeStack>(it, MapRangeStack::end(&raw mut (*this).ranges)) {
                 break;
             }
         }
-        map_usize_RangeStack::erase___map_const_iterator_4407(
-            &raw mut (*this).ranges_,
-            __map_const_iterator::<__tree_const_iterator_1824>::__Cr_new_T_d1179(to_remove_begin),
-            __map_const_iterator::<__tree_const_iterator_1824>::__Cr_new_T_d1179(it),
+        MapRangeStack::erase_with_l::<allocator<TreeNodeRangeStack>>(
+            &raw mut (*this).ranges,
+            __map_const_iterator::<TreeConstIteratorUsizeValueTypeRangeStack>::from___value_type_tree_iterator(
+                to_remove_begin,
+            ),
+            __map_const_iterator::<TreeConstIteratorUsizeValueTypeRangeStack>::from___value_type_tree_iterator(it),
         );
         if prev_range.start != 0 {
-            map_usize_RangeStack::insert_pair_const_usize_RangeStack_ref(
-                &raw mut (*this).ranges_,
-                &mut pair::<usize, AddressToTraceMap_RangeStack>::__Cr_new_T_T_155_a811d(start, prev_range),
+            MapRangeStack::insert_2::<TreeNodeRangeStack, (), ()>(
+                &raw mut (*this).ranges,
+                &mut pair::<usize, RangeStack>::with_u1(start, prev_range),
             );
         }
     }
 }
 
 impl AllocationTracker {
-    pub unsafe fn ctor(this: *mut Self, ids: *mut HeapObjectsMap, names: *mut StringsStorage) {
-        (*this).ids_ = ids;
-        (*this).names_ = names;
-        AllocationTraceTree::ctor(&raw mut (*this).trace_tree_);
-        (*this).function_info_list_ = vector_FunctionInfo_ptr::new();
-        PointerTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>::ctor_DefaultAllocationPolicy(&raw mut (*this).id_to_function_info_index_, kDefaultHashMapCapacity, rt::zeroed!(DefaultAllocationPolicy));
-        (*this).info_index_for_other_state_ = 0;
-        AddressToTraceMap::ctor(&raw mut (*this).address_to_trace_);
-        (*this).scripts_data_map_ = unordered_map_i32_ScriptData::new();
-        let info = rt::operator_new(size_of::<AllocationTracker_FunctionInfo>()) as *mut AllocationTracker_FunctionInfo;
-        AllocationTracker_FunctionInfo::ctor(info);
+    pub unsafe fn construct(this: *mut Self, ids: *mut HeapObjectsMap, names: *mut StringsStorage) {
+        (*this).ids = ids;
+        (*this).names = names;
+        AllocationTraceTree::construct(&raw mut (*this).trace_tree);
+        (*this).function_info_list = VectorFunctionInfo::new();
+        PointerTemplateHashMapImpl::<
+            DefaultAllocationPolicy,
+            TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+        >::construct(
+            &raw mut (*this).id_to_function_info_index,
+            DEFAULT_HASH_MAP_CAPACITY,
+            rt::zeroed!(DefaultAllocationPolicy),
+        );
+        (*this).info_index_for_other_state = 0;
+        AddressToTraceMap::construct(&raw mut (*this).address_to_trace);
+        (*this).scripts_data_map = UnorderedMapScriptData::new();
+        let info = rt::operator_new(size_of::<AllocationTrackerFunctionInfo>()) as *mut AllocationTrackerFunctionInfo;
+        AllocationTrackerFunctionInfo::construct(info);
         (*info).name = c"(root)".as_ptr();
-        vector_FunctionInfo_ptr::__Cr_push_back_T_7444b(&raw mut (*this).function_info_list_, info);
+        VectorFunctionInfo::push_back(&raw mut (*this).function_info_list, info);
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn destroy(this: *mut Self) {
         for info in rt::values(
-            vector_FunctionInfo_ptr::begin(&raw mut (*this).function_info_list_).__i_,
-            vector_FunctionInfo_ptr::end(&raw mut (*this).function_info_list_).__i_,
+            VectorFunctionInfo::begin(&raw mut (*this).function_info_list).__i,
+            VectorFunctionInfo::end(&raw mut (*this).function_info_list).__i,
         ) {
             if !info.is_null() {
                 rt::operator_delete(info as *mut rt::c_void);
             }
         }
-        unordered_map_i32_ScriptData::__Cr_dtor_d5e3f(&raw mut (*this).scripts_data_map_);
-        AddressToTraceMap::dtor(&raw mut (*this).address_to_trace_);
-        PointerTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>::dtor(
-            &raw mut (*this).id_to_function_info_index_,
-        );
-        vector_FunctionInfo_ptr::__Cr_dtor_6810b(&raw mut (*this).function_info_list_);
-        AllocationTraceTree::dtor(&raw mut (*this).trace_tree_);
-    }
-
-    pub unsafe fn AllocationEvent(this: *mut Self, addr: usize, size: i32) {
-        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-        let heap = HeapObjectsMap::heap((*this).ids_);
-        // Mark the new block as FreeSpace to make sure the heap is iterable
-        // while we are capturing stack trace.
-        Heap::CreateFillerObjectAt(
-            heap,
-            addr,
-            size,
-            StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(false),
-            __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
-        );
-        let isolate = Isolate::FromHeap(heap);
-        let mut length: i32 = 0;
-        rt::local!(it, JavaScriptStackFrameIterator);
-        JavaScriptStackFrameIterator::ctor(it, isolate);
-        while !JavaScriptStackFrameIterator::done(it) && length < Self::kMaxAllocationTraceLength {
-            let frame = JavaScriptStackFrameIterator::frame(it);
-            // During deoptimization, some closures on the stack may not have been
-            // materialized yet. Skip them.
-            if !IsJSFunction(JavaScriptFrame::unchecked_function(frame)) {
-                JavaScriptStackFrameIterator::Advance(it);
-                continue;
-            }
-            let shared = JSFunction::shared(JavaScriptFrame::function(frame).op_arrow());
-            let id = HeapObjectsMap::FindOrAddEntry(
-                (*this).ids_,
-                shared.base.address(),
-                HeapObject::Size(shared.op_arrow() as *const HeapObject) as u32,
-                heap_objects_map_mark_entry_accessed::kNo,
-                heap_objects_map_is_native_object::kNo,
-            );
-            *(&raw mut (*this).allocation_trace_buffer_ as *mut u32).offset({
-                let v_1 = length;
-                length += 1;
-                v_1
-            } as isize) = Self::AddFunctionInfo(this, shared, id, isolate, &raw const no_gc);
-            JavaScriptStackFrameIterator::Advance(it);
-        }
-        if length == 0 {
-            let index = Self::functionInfoIndexForVMState(this, Isolate::current_vm_state(isolate));
-            if index != 0 {
-                let v_2 = length;
-                length += 1;
-                *(&raw mut (*this).allocation_trace_buffer_ as *mut u32).offset(v_2 as isize) = index;
-            }
-        }
-        let top_node = AllocationTraceTree::AddPathFromEnd(
-            &raw mut (*this).trace_tree_,
-            base_Vector_02473::<u32>::new_T_usize(
-                &raw mut (*this).allocation_trace_buffer_ as *mut u32,
-                length as usize,
-            )
-            .to_Vector_const_u32_u32(),
-        );
-        AllocationTraceNode::AddAllocation(top_node, size as u32);
-        AddressToTraceMap::AddRange(&raw mut (*this).address_to_trace_, addr, size, AllocationTraceNode::id(top_node));
+        UnorderedMapScriptData::destroy_2(&raw mut (*this).scripts_data_map);
+        AddressToTraceMap::destroy(&raw mut (*this).address_to_trace);
+        PointerTemplateHashMapImpl::<
+            DefaultAllocationPolicy,
+            TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+        >::destroy(&raw mut (*this).id_to_function_info_index);
+        VectorFunctionInfo::destroy(&raw mut (*this).function_info_list);
+        AllocationTraceTree::destroy(&raw mut (*this).trace_tree);
     }
 }
 
-pub unsafe fn SnapshotObjectIdHash(id: u32) -> u32 { hash32(id) }
+impl Destroy<(), (), (), 0, 0, 0> for AllocationTracker {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { AllocationTracker::destroy(this) }
+}
 
-impl AllocationTracker_ScriptData {
-    pub unsafe fn ctor(
+impl AllocationTracker {
+    pub unsafe fn allocation_event(this: *mut Self, addr: usize, size: i32) {
+        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let heap = HeapObjectsMap::heap((*this).ids);
+        // Mark the new block as FreeSpace to make sure the heap is iterable
+        // while we are capturing stack trace.
+        Heap::create_filler_object_at(
+            heap,
+            addr,
+            size,
+            StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+            optional::<AllocationType>::new_allocation_type(),
+        );
+        let isolate = Isolate::from_heap(heap);
+        let mut length: i32 = 0;
+        rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
+        while !JavaScriptStackFrameIterator::done(it) && length < Self::MAX_ALLOCATION_TRACE_LENGTH {
+            let frame = JavaScriptStackFrameIterator::frame(it);
+            // During deoptimization, some closures on the stack may not have been
+            // materialized yet. Skip them.
+            if !is_js_function(JavaScriptFrame::unchecked_function(frame)) {
+                JavaScriptStackFrameIterator::advance(it);
+                continue;
+            }
+            let shared = JSFunction::shared(JavaScriptFrame::function(frame).arrow());
+            let id = HeapObjectsMap::find_or_add_entry(
+                (*this).ids,
+                shared.base.address(),
+                HeapObject::size(shared.arrow() as *const HeapObject) as u32,
+                MarkEntryAccessed::No,
+                IsNativeObject::No,
+            );
+            *(&raw mut (*this).allocation_trace_buffer as *mut u32).offset({
+                let v = length;
+                length += 1;
+                v
+            } as isize) = Self::add_function_info(this, shared, id, isolate, &raw const no_gc);
+            JavaScriptStackFrameIterator::advance(it);
+        }
+        if length == 0 {
+            let index = Self::function_info_index_for_vm_state(this, Isolate::current_vm_state(isolate));
+            if index != 0 {
+                let v = length;
+                length += 1;
+                *(&raw mut (*this).allocation_trace_buffer as *mut u32).offset(v as isize) = index;
+            }
+        }
+        let top_node = AllocationTraceTree::add_path_from_end(
+            &raw mut (*this).trace_tree,
+            Vector::<u32>::with_data(&raw mut (*this).allocation_trace_buffer as *mut u32, length as usize)
+                .to_u32_vector(),
+        );
+        AllocationTraceNode::add_allocation(top_node, size as u32);
+        AddressToTraceMap::add_range(&raw mut (*this).address_to_trace, addr, size, AllocationTraceNode::id(top_node));
+    }
+}
+
+pub unsafe fn snapshot_object_id_hash(id: u32) -> u32 { hash32(id) }
+
+impl AllocationTrackerScriptData {
+    pub unsafe fn construct(
         this: *mut Self,
-        script: internal_Tagged_c3d49<Script>,
+        script: Tagged<script::Script>,
         isolate: *mut Isolate,
         tracker: *mut AllocationTracker,
-        no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+        no_gc: *const PerThreadAssertScopeEmpty<false>,
     ) {
-        (*this).script_ = Global::<crate::src::debug::debug_interface::Script>::new();
-        (*this).script_id_ = Script::id(script.op_arrow());
-        Script::GetLineEnds(&raw mut (*this).line_ends_, script.op_arrow(), no_gc);
-        (*this).tracker_ = tracker;
-        let script_direct_handle = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(script, isolate);
-        let local_script = ToApiHandle::<crate::src::debug::debug_interface::Script>(
-            DirectHandle::<Object>::new_T_669::<Script>(script_direct_handle),
-        );
-        PersistentBase::<crate::src::debug::debug_interface::Script>::v8_Reset_Isolate_ptr_T_465_379b9(
-            &raw mut (*this).script_.base,
-            isolate as *mut crate::include::v8_isolate::Isolate,
+        (*this).script = Global::<Script>::new();
+        (*this).script_id = script::Script::id(script.arrow());
+        script::Script::get_line_ends(&raw mut (*this).line_ends, script.arrow(), no_gc);
+        (*this).tracker = tracker;
+        let script_direct_handle = DirectHandle::<script::Script>::with_object(script, isolate);
+        let local_script =
+            to_api_handle::<Script>(DirectHandle::<Object>::from_direct_handle_script(script_direct_handle));
+        PersistentBase::<Script>::reset_with_isolate(
+            &raw mut (*this).script.base,
+            isolate as *mut v8_isolate::Isolate,
             &raw const local_script,
         );
-        PersistentBase::<crate::src::debug::debug_interface::Script>::SetWeak_T::<Self>(
-            &raw mut (*this).script_.base,
+        PersistentBase::<Script>::set_weak_with_parameter::<Self>(
+            &raw mut (*this).script.base,
             this,
-            Some(Self::HandleWeakScript),
-            weak_callback_type::kParameter,
+            Some(Self::handle_weak_script),
+            WeakCallbackType::Parameter,
         );
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
-        if !(*this).script_.base.base.IsEmpty() {
-            PersistentBase::<crate::src::debug::debug_interface::Script>::ClearWeak(&raw mut (*this).script_.base);
+    pub unsafe fn destroy(this: *mut Self) {
+        if !(*this).script.base.base.is_empty() {
+            PersistentBase::<Script>::clear_weak(&raw mut (*this).script.base);
         }
-        <base_SmallVector_fb147<i32, 32>>::base_dtor_3888b(&raw mut (*this).line_ends_);
-        Global::<crate::src::debug::debug_interface::Script>::dtor(&raw mut (*this).script_);
+        <SmallVector<i32, 32>>::destroy(&raw mut (*this).line_ends);
+        Global::<Script>::destroy(&raw mut (*this).script);
     }
+}
 
-    pub unsafe fn HandleWeakScript(data: *const WeakCallbackInfo<Self>) {
-        let script_data = <WeakCallbackInfo<Self>>::GetParameter(data);
-        PersistentBase::<crate::src::debug::debug_interface::Script>::ClearWeak(&raw mut (*script_data).script_.base);
-        PersistentBase::<crate::src::debug::debug_interface::Script>::Reset(&raw mut (*script_data).script_.base);
-        unordered_map_i32_ScriptData::__Cr_erase_i32_ref_04f3d(
-            &raw mut (*(*script_data).tracker_).scripts_data_map_,
-            &raw const (*script_data).script_id_,
+impl Destroy<(), (), (), 0, 0, 0> for AllocationTrackerScriptData {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { AllocationTrackerScriptData::destroy(this) }
+}
+
+impl AllocationTrackerScriptData {
+    pub unsafe fn handle_weak_script(data: *const WeakCallbackInfo<Self>) {
+        let script_data = <WeakCallbackInfo<Self>>::get_parameter(data);
+        PersistentBase::<Script>::clear_weak(&raw mut (*script_data).script.base);
+        PersistentBase::<Script>::reset(&raw mut (*script_data).script.base);
+        UnorderedMapScriptData::erase_k(
+            &raw mut (*(*script_data).tracker).scripts_data_map,
+            &raw const (*script_data).script_id,
         );
     }
 }
 
 impl AllocationTracker {
-    pub unsafe fn GetOrCreateLineEnds(
+    pub unsafe fn get_or_create_line_ends(
         this: *mut Self,
-        mut script: internal_Tagged_c3d49<Script>,
+        mut script: Tagged<script::Script>,
         mut isolate: *mut Isolate,
-        no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
-    ) -> *mut base_SmallVector_fb147<i32, 32> {
-        let it = unordered_map_i32_ScriptData::__Cr_find_i32_ref_9cb8f(
-            &raw mut (*this).scripts_data_map_,
-            &Script::id(script.op_arrow()),
-        );
-        if __Cr_op_eq_T_T_95895::<i32, AllocationTracker_ScriptData>(
+        no_gc: *const PerThreadAssertScopeEmpty<false>,
+    ) -> *mut SmallVector<i32, 32> {
+        let it = UnorderedMapScriptData::find(&raw mut (*this).scripts_data_map, &script::Script::id(script.arrow()));
+        if unordered_map::eq::<i32, AllocationTrackerScriptData>(
             it,
-            unordered_map_i32_ScriptData::end(&raw mut (*this).scripts_data_map_),
+            UnorderedMapScriptData::end(&raw mut (*this).scripts_data_map),
         ) {
-            let inserted = unordered_map_i32_ScriptData::try_emplace_ca54(
-                &raw mut (*this).scripts_data_map_,
-                &mut Script::id(script.op_arrow()),
+            let inserted = UnorderedMapScriptData::try_emplace_move(
+                &raw mut (*this).scripts_data_map,
+                &mut script::Script::id(script.arrow()),
                 &raw mut script,
                 &raw mut isolate,
                 &mut { this },
                 no_gc,
             );
-            rt::check!(inserted.second, V8_Fatal, c"inserted.second");
-            AllocationTracker_ScriptData::line_ends(&raw mut (*inserted.first.op_arrow()).second)
+            check!(inserted.second, c"inserted.second");
+            AllocationTrackerScriptData::line_ends(&raw mut (*inserted.first.arrow()).second)
         } else {
-            AllocationTracker_ScriptData::line_ends(&raw mut (*it.op_arrow()).second)
+            AllocationTrackerScriptData::line_ends(&raw mut (*it.arrow()).second)
         }
     }
 
-    pub unsafe fn GetScriptPositionInfo(
+    pub unsafe fn get_script_position_info(
         this: *mut Self,
-        script: internal_Tagged_c3d49<Script>,
+        script: Tagged<script::Script>,
         isolate: *mut Isolate,
         start: i32,
-        no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
-    ) -> Script_PositionInfo {
-        let mut position_info = Script_PositionInfo::new();
-        if Script::has_line_ends(script.op_arrow()) {
-            Script::GetPositionInfo(script.op_arrow(), start, &raw mut position_info, script_offset_flag::kWithOffset);
+        no_gc: *const PerThreadAssertScopeEmpty<false>,
+    ) -> ScriptPositionInfo {
+        let mut position_info = ScriptPositionInfo::new();
+        if script::Script::has_line_ends(script.arrow()) {
+            script::Script::get_position_info(script.arrow(), start, &raw mut position_info, OffsetFlag::WithOffset);
         } else {
-            Script::GetPositionInfoWithLineEnds(
-                script.op_arrow(),
+            script::Script::get_position_info_with_line_ends(
+                script.arrow(),
                 start,
                 &raw mut position_info,
-                Self::GetOrCreateLineEnds(this, script, isolate, no_gc),
-                script_offset_flag::kWithOffset,
+                Self::get_or_create_line_ends(this, script, isolate, no_gc),
+                OffsetFlag::WithOffset,
             );
         }
         position_info
     }
 
-    pub unsafe fn AddFunctionInfo(
+    pub unsafe fn add_function_info(
         this: *mut Self,
-        shared: internal_Tagged_c3d49<SharedFunctionInfo>,
+        shared: Tagged<SharedFunctionInfo>,
         id: u32,
         isolate: *mut Isolate,
-        no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+        no_gc: *const PerThreadAssertScopeEmpty<false>,
     ) -> u32 {
-        let entry = TemplateHashMapImpl_void_ptr_9936::base_LookupOrInsert_void_ptr_ref_u32_3edc1(
-            &raw mut (*this).id_to_function_info_index_.base,
+        let entry = TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::lookup_or_insert_void(
+            &raw mut (*this).id_to_function_info_index.base,
             &(id as usize as *mut rt::c_void),
-            SnapshotObjectIdHash(id),
+            snapshot_object_id_hash(id),
         );
         if (*entry).value.is_null() {
             let info =
-                rt::operator_new(size_of::<AllocationTracker_FunctionInfo>()) as *mut AllocationTracker_FunctionInfo;
-            AllocationTracker_FunctionInfo::ctor(info);
-            (*info).name = StringsStorage::GetCopy(
-                (*this).names_,
-                rt::scoped(SharedFunctionInfo::DebugNameCStr(shared.op_arrow())).0.get(),
+                rt::operator_new(size_of::<AllocationTrackerFunctionInfo>()) as *mut AllocationTrackerFunctionInfo;
+            AllocationTrackerFunctionInfo::construct(info);
+            (*info).name = StringsStorage::get_copy(
+                (*this).names,
+                rt::scoped(SharedFunctionInfo::debug_name_c_str(shared.arrow())).0.get(),
             );
             (*info).function_id = id;
-            if IsScript_Tagged_HeapObject(SharedFunctionInfo::script(shared.op_arrow())) {
-                let script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
-                    SharedFunctionInfo::script(shared.op_arrow()),
-                    SourceLocation::CurrentIfDebug(),
+            if is_script_heap_object(SharedFunctionInfo::script(shared.arrow())) {
+                let script = cast::<TaggedHeapObject, Tagged<script::Script>, script::Script, HeapObject>(
+                    SharedFunctionInfo::script(shared.arrow()),
                 );
-                if IsName(Script::name(script.op_arrow())) {
-                    let name = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
-                        Script::name(script.op_arrow()),
-                        SourceLocation::CurrentIfDebug(),
-                    );
-                    (*info).script_name = StringsStorage::GetName_Tagged_Name((*this).names_, name);
+                if is_name(script::Script::name(script.arrow())) {
+                    let name = cast::<TaggedObject, Tagged<Name>, Name, Object>(script::Script::name(script.arrow()));
+                    (*info).script_name = StringsStorage::get_name((*this).names, name);
                 }
-                (*info).script_id = Script::id(script.op_arrow());
-                (*info).start_position = SharedFunctionInfo::StartPosition(shared.op_arrow());
-                let position_info = Self::GetScriptPositionInfo(this, script, isolate, (*info).start_position, no_gc);
+                (*info).script_id = script::Script::id(script.arrow());
+                (*info).start_position = SharedFunctionInfo::start_position(shared.arrow());
+                let position_info =
+                    Self::get_script_position_info(this, script, isolate, (*info).start_position, no_gc);
                 (*info).line = position_info.line;
                 (*info).column = position_info.column;
             }
-            (*entry).value = vector_FunctionInfo_ptr::size(&raw const (*this).function_info_list_) as *mut rt::c_void;
-            vector_FunctionInfo_ptr::__Cr_push_back_T_7444b(&raw mut (*this).function_info_list_, info);
+            (*entry).value = VectorFunctionInfo::size(&raw const (*this).function_info_list) as *mut rt::c_void;
+            VectorFunctionInfo::push_back(&raw mut (*this).function_info_list, info);
         }
         (*entry).value as usize as u32
     }
 
-    pub unsafe fn functionInfoIndexForVMState(this: *mut Self, state: StateTag) -> u32 {
-        if state != OTHER {
+    pub unsafe fn function_info_index_for_vm_state(this: *mut Self, state: StateTag) -> u32 {
+        if !matches!(state, StateTag::OTHER) {
             return 0;
         }
-        if (*this).info_index_for_other_state_ == 0 {
+        if (*this).info_index_for_other_state == 0 {
             let info =
-                rt::operator_new(size_of::<AllocationTracker_FunctionInfo>()) as *mut AllocationTracker_FunctionInfo;
-            AllocationTracker_FunctionInfo::ctor(info);
+                rt::operator_new(size_of::<AllocationTrackerFunctionInfo>()) as *mut AllocationTrackerFunctionInfo;
+            AllocationTrackerFunctionInfo::construct(info);
             (*info).name = c"(V8 API)".as_ptr();
-            (*this).info_index_for_other_state_ =
-                vector_FunctionInfo_ptr::size(&raw const (*this).function_info_list_) as u32;
-            vector_FunctionInfo_ptr::__Cr_push_back_T_7444b(&raw mut (*this).function_info_list_, info);
+            (*this).info_index_for_other_state = VectorFunctionInfo::size(&raw const (*this).function_info_list) as u32;
+            VectorFunctionInfo::push_back(&raw mut (*this).function_info_list, info);
         }
-        (*this).info_index_for_other_state_
+        (*this).info_index_for_other_state
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllocationTraceNode {
-    pub tree_: *mut AllocationTraceTree,
-    pub function_info_index_: u32,
-    pub total_size_: u32,
-    pub allocation_count_: u32,
-    pub id_: u32,
-    pub children_: vector_AllocationTraceNode_ptr,
-}
-
-impl AllocationTraceNode {
-    #[inline]
-    pub unsafe fn function_info_index(this: *const Self) -> u32 { (*this).function_info_index_ }
-
-    #[inline]
-    pub unsafe fn allocation_size(this: *const Self) -> u32 { (*this).total_size_ }
-
-    #[inline]
-    pub unsafe fn allocation_count(this: *const Self) -> u32 { (*this).allocation_count_ }
-
-    #[inline]
-    pub unsafe fn id(this: *const Self) -> u32 { (*this).id_ }
-
-    #[inline]
-    pub unsafe fn children(this: *const Self) -> *const vector_AllocationTraceNode_ptr { &raw const (*this).children_ }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllocationTraceTree {
-    pub next_node_id_: u32,
-    pub root_: AllocationTraceNode,
-}
-
-impl AllocationTraceTree {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { AllocationTraceNode::dtor(&raw mut (*this).root_); }
-
-    #[inline]
-    pub unsafe fn root(this: *mut Self) -> *mut AllocationTraceNode { &raw mut (*this).root_ }
-
-    #[inline]
-    pub unsafe fn next_node_id(this: *mut Self) -> u32 {
-        let v_1 = (*this).next_node_id_;
-        (*this).next_node_id_ = v_1.wrapping_add(1);
-        v_1
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AddressToTraceMap {
-    pub ranges_: map_usize_RangeStack,
-}
-
-impl rt::Destroy for AddressToTraceMap {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut AddressToTraceMap) { AddressToTraceMap::dtor(this) }
-}
-
-impl AddressToTraceMap {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) { map_usize_RangeStack::ctor(&raw mut (*this).ranges_); }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { map_usize_RangeStack::__Cr_dtor_d75ed(&raw mut (*this).ranges_); }
-
-    #[inline]
-    pub unsafe fn size(this: *mut Self) -> usize { map_usize_RangeStack::size(&raw const (*this).ranges_) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AddressToTraceMap_RangeStack {
-    pub start: usize,
-    pub trace_node_id: u32,
-}
-
-impl AddressToTraceMap_RangeStack {
-    #[inline]
-    pub unsafe fn new(start: usize, node_id: u32) -> Self { Self { start, trace_node_id: node_id } }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllocationTracker {
-    pub ids_: *mut HeapObjectsMap,
-    pub names_: *mut StringsStorage,
-    pub trace_tree_: AllocationTraceTree,
-    pub allocation_trace_buffer_: [u32; AllocationTracker::kMaxAllocationTraceLength as usize],
-    pub function_info_list_: vector_FunctionInfo_ptr,
-    pub id_to_function_info_index_:
-        PointerTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>,
-    pub info_index_for_other_state_: u32,
-    pub address_to_trace_: AddressToTraceMap,
-    pub scripts_data_map_: unordered_map_i32_ScriptData,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllocationTracker_FunctionInfo {
-    pub name: *const i8,
-    pub function_id: u32,
-    pub script_name: *const i8,
-    pub script_id: i32,
-    pub start_position: i32,
-    pub line: i32,
-    pub column: i32,
-}
-
-impl AllocationTracker {
-    #[inline]
-    pub unsafe fn trace_tree(this: *mut Self) -> *mut AllocationTraceTree { &raw mut (*this).trace_tree_ }
-
-    #[inline]
-    pub unsafe fn function_info_list(this: *const Self) -> *const vector_FunctionInfo_ptr {
-        &raw const (*this).function_info_list_
-    }
-
-    #[inline]
-    pub unsafe fn address_to_trace(this: *mut Self) -> *mut AddressToTraceMap { &raw mut (*this).address_to_trace_ }
-
-    pub const kMaxAllocationTraceLength: i32 = 64;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AllocationTracker_ScriptData {
-    pub script_: Global<crate::src::debug::debug_interface::Script>,
-    pub script_id_: i32,
-    pub line_ends_: base_SmallVector_fb147<i32, 32>,
-    pub tracker_: *mut AllocationTracker,
-}
-
-impl AllocationTracker_ScriptData {
-    #[inline]
-    pub unsafe fn line_ends(this: *mut Self) -> *mut base_SmallVector_fb147<i32, 32> { &raw mut (*this).line_ends_ }
 }

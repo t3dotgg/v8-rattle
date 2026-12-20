@@ -1,8 +1,8 @@
 // From third_party/fast_float/src/include/fast_float/ascii_number.h
 
-use crate::lib::__iterator::distance::__Cr_distance_T_T_73_8171f;
+use crate::lib::iterator::distance;
 use crate::third_party::fast_float::src::include::fast_float::float_common::{
-    basic_fortran_fmt, basic_javascript_sloppy_fmt, chars_format_, cpp20_and_in_constexpr, op_and, parse_options_t,
+    BASIC_FORTRAN_FMT, BASIC_JAVASCRIPT_SLOPPY_FMT, bitand, chars_format_, cpp20_and_in_constexpr, parse_options_t,
     span,
 };
 
@@ -56,7 +56,7 @@ pub unsafe fn read8_to_u64_i8(mut chars: *const i8) -> usize {
 
 /// Read 4 UC into a u32. Truncates UC if not char.
 #[inline(always)]
-pub unsafe fn read4_to_u32_i8(mut chars: *const i8) -> u32 {
+pub unsafe fn read4_to_u32(mut chars: *const i8) -> u32 {
     if cpp20_and_in_constexpr() {
         let mut val: u32 = 0;
         for i in 0..4i32 {
@@ -76,11 +76,11 @@ pub unsafe fn simd_read8_to_u64(data: rt::x86::__m128i) -> usize {
 }
 
 #[inline(always)]
-pub unsafe fn simd_read8_to_u64_u16_ptr(chars: *const u16) -> usize {
+pub unsafe fn simd_read8_to_u64_u16(chars: *const u16) -> usize {
     simd_read8_to_u64(rt::x86::_mm_loadu_si128(chars as *const rt::x86::__m128i))
 }
 
-pub unsafe fn simd_read8_to_u64_i8_0(p1: *const i8) -> usize { 0 }
+pub unsafe fn simd_read8_to_u64_str(p1: *const i8) -> usize { 0 }
 
 /// credit  @aqrit
 #[inline(always)]
@@ -94,23 +94,37 @@ pub unsafe fn parse_eight_digits_unrolled(mut val: usize) -> u32 {
     val as u32
 }
 
+pub trait ParseEightDigitsUnrolled: Sized {
+    unsafe fn parse_eight_digits_unrolled(chars: Self) -> u32;
+}
+
 /// Call this if chars are definitely 8 digits.
 #[inline(always)]
-pub unsafe fn parse_eight_digits_unrolled_u16(chars: *const u16) -> u32 {
+pub unsafe fn parse_eight_digits_unrolled_chars_u16(chars: *const u16) -> u32 {
     if cpp20_and_in_constexpr() || !has_simd_opt::<true>() {
         // truncation okay
         return parse_eight_digits_unrolled(read8_to_u64_u16(chars));
     }
-    parse_eight_digits_unrolled(simd_read8_to_u64_u16_ptr(chars))
+    parse_eight_digits_unrolled(simd_read8_to_u64_u16(chars))
 }
 
 #[inline(always)]
-pub unsafe fn parse_eight_digits_unrolled_i8(chars: *const i8) -> u32 {
+pub unsafe fn parse_eight_digits_unrolled_chars_i8(chars: *const i8) -> u32 {
     if cpp20_and_in_constexpr() || !has_simd_opt::<false>() {
         // truncation okay
         return parse_eight_digits_unrolled(read8_to_u64_i8(chars));
     }
-    parse_eight_digits_unrolled(simd_read8_to_u64_i8_0(chars))
+    parse_eight_digits_unrolled(simd_read8_to_u64_str(chars))
+}
+
+impl ParseEightDigitsUnrolled for *const u16 {
+    #[inline(always)]
+    unsafe fn parse_eight_digits_unrolled(chars: Self) -> u32 { parse_eight_digits_unrolled_chars_u16(chars) }
+}
+
+impl ParseEightDigitsUnrolled for *const i8 {
+    #[inline(always)]
+    unsafe fn parse_eight_digits_unrolled(chars: Self) -> u32 { parse_eight_digits_unrolled_chars_i8(chars) }
 }
 
 /// credit @aqrit
@@ -153,20 +167,20 @@ pub unsafe fn simd_parse_if_eight_digits_unrolled(chars: *const u16, i: *mut usi
 }
 
 #[inline(always)]
-pub unsafe fn loop_parse_if_eight_digits_u16_0(p: *mut *const u16, pend: *const u16, i: *mut usize) {
+pub unsafe fn loop_parse_if_eight_digits(p: *mut *const u16, pend: *const u16, i: *mut usize) {
     if !has_simd_opt::<true>() {
         return;
     }
-    while __Cr_distance_T_T_73_8171f::<u16>(*p, pend) >= 8 && simd_parse_if_eight_digits_unrolled(*p, i) {
+    while distance::<*const u16>(*p, pend) >= 8 && simd_parse_if_eight_digits_unrolled(*p, i) {
         // in rare cases, this will overflow, but that's ok
         *p = (*p).add(8);
     }
 }
 
 #[inline(always)]
-pub unsafe fn loop_parse_if_eight_digits(p: *mut *const i8, pend: *const i8, i: *mut usize) {
+pub unsafe fn loop_parse_if_eight_digits_str(p: *mut *const i8, pend: *const i8, i: *mut usize) {
     // optimizes better than parse_if_eight_digits_unrolled() for UC = char.
-    while __Cr_distance_T_T_73_8171f::<i8>(*p, pend) >= 8 && is_made_of_eight_digits_fast(read8_to_u64_i8(*p)) {
+    while distance::<*const i8>(*p, pend) >= 8 && is_made_of_eight_digits_fast(read8_to_u64_i8(*p)) {
         *i = (*i).wrapping_mul(100000000).wrapping_add(parse_eight_digits_unrolled(read8_to_u64_i8(*p)) as usize); // in rare cases, this will overflow, but that's ok
         *p = (*p).add(8);
     }
@@ -176,7 +190,7 @@ pub unsafe fn loop_parse_if_eight_digits(p: *mut *const i8, pend: *const i8, i: 
     // short remainders, but that verdict predates the span-elision restructure;
     // with the leaner hot path the 4-digit step now wins on gcc as well.
     if rt::ptr_diff(pend, *p) >= 4 {
-        let val4 = read4_to_u32_i8(*p);
+        let val4 = read4_to_u32(*p);
         if is_made_of_four_digits_fast(val4) {
             *i = (*i).wrapping_mul(10000).wrapping_add(parse_four_digits_unrolled(val4) as usize); // may overflow, that's ok
             *p = (*p).add(4);
@@ -184,28 +198,29 @@ pub unsafe fn loop_parse_if_eight_digits(p: *mut *const i8, pend: *const i8, i: 
     }
 }
 
-pub type parse_error = i32;
-pub mod parse_error_ {
-    pub const no_error: i32 = 0;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum parse_error {
+    no_error,
     /// [JSON-only] The minus sign must be followed by an integer.
-    pub const missing_integer_after_sign: i32 = 1;
+    missing_integer_after_sign,
     /// A sign must be followed by an integer or dot.
-    pub const missing_integer_or_dot_after_sign: i32 = 2;
+    missing_integer_or_dot_after_sign,
     /// [JSON/JavaScript-only] The integer part must not have leading zeros.
-    pub const leading_zeros_in_integer_part: i32 = 3;
+    leading_zeros_in_integer_part,
     /// [JSON-only] The integer part must have at least one digit.
-    pub const no_digits_in_integer_part: i32 = 4;
+    no_digits_in_integer_part,
     /// [JSON-only] If there is a decimal point, there must be digits in the
     /// fractional part.
-    pub const no_digits_in_fractional_part: i32 = 5;
+    no_digits_in_fractional_part,
     /// The mantissa must have at least one digit.
-    pub const no_digits_in_mantissa: i32 = 6;
+    no_digits_in_mantissa,
     /// Scientific notation requires an exponential part.
-    pub const missing_exponential_part: i32 = 7;
+    missing_exponential_part,
     /// [JavaScript-only, sloppy mode] The integer part is a legacy octal literal
     /// (a leading zero followed by octal digits only), which is not a decimal
     /// number. Parse it in base 8 instead.
-    pub const legacy_octal_integer_part: i32 = 8;
+    legacy_octal_integer_part,
 }
 
 #[repr(C)]
@@ -235,7 +250,7 @@ impl<UC: Copy> parsed_number_string_t<UC> {
             exponent: 0,
             mantissa: 0,
             lastmatch: std::ptr::null::<UC>(),
-            error: parse_error_::no_error,
+            error: parse_error::no_error,
             negative: false,
             valid: false,
             too_many_digits: false,
@@ -254,6 +269,15 @@ pub unsafe fn report_parse_error<UC: Copy>(p: *const UC, error: parse_error) -> 
     answer
 }
 
+pub trait ParseNumberStringImpl<UC>: Sized {
+    unsafe fn parse_number_string_impl(
+        p: Self,
+        pend: Self,
+        options: parse_options_t<UC>,
+        store_spans: bool,
+    ) -> parsed_number_string_t<UC>;
+}
+
 /// Assuming that you use no more than 19 digits, this will
 /// parse an ASCII string.
 ///
@@ -264,7 +288,7 @@ pub unsafe fn report_parse_error<UC: Copy>(p: *const UC, error: parse_error) -> 
 /// which keeps the fat parsed_number_string_t off the hot path. The caller
 /// re-parses with store_spans=true if the slow path is actually reached.
 #[inline(always)]
-pub unsafe fn parse_number_string_impl_0_0_u16(
+pub unsafe fn parse_number_string_impl_no_basic_json_fmt_no_basic_javascript_fmt_u16(
     mut p: *const u16,
     pend: *const u16,
     options: parse_options_t<u16>,
@@ -278,14 +302,14 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
     // assume p < pend, so dereference without checks;
     answer.negative = *p == b'-' as u16;
     // C++17 20.19.3.(7.1) explicitly forbids '+' sign here
-    if *p == b'-' as u16 || (op_and(fmt, chars_format_::allow_leading_plus) != 0 && *p == b'+' as u16) {
+    if *p == b'-' as u16 || (bitand(fmt, chars_format_::ALLOW_LEADING_PLUS) != 0 && *p == b'+' as u16) {
         p = p.add(1);
         if p == pend {
-            return report_parse_error::<u16>(p, parse_error_::missing_integer_or_dot_after_sign);
+            return report_parse_error::<u16>(p, parse_error::missing_integer_or_dot_after_sign);
         }
         if !is_integer_u16(*p) && *p != decimal_point {
             // a sign must be followed by an integer or the dot
-            return report_parse_error::<u16>(p, parse_error_::missing_integer_or_dot_after_sign);
+            return report_parse_error::<u16>(p, parse_error::missing_integer_or_dot_after_sign);
         }
     }
     let start_digits = p;
@@ -323,7 +347,7 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
     let end_of_integer_part = p;
     let mut digit_count: isize = rt::ptr_diff(end_of_integer_part, start_digits);
     if store_spans {
-        answer.integer = span::<u16>::new_T(start_digits, digit_count as usize);
+        answer.integer = span::<u16>::with_ptr(start_digits, digit_count as usize);
     }
     let mut exponent: isize = 0;
     let has_decimal_point = p != pend && *p == decimal_point;
@@ -332,7 +356,7 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
         let before = p;
         // can occur at most twice without overflowing, but let it occur more, since
         // for integers with many digits, digit parsing is the primary bottleneck.
-        loop_parse_if_eight_digits_u16_0(&raw mut p, pend, &raw mut i);
+        loop_parse_if_eight_digits(&raw mut p, pend, &raw mut i);
         while p != pend && is_integer_u16(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
@@ -340,17 +364,17 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
         }
         exponent = rt::ptr_diff(before, p);
         if store_spans {
-            answer.fraction = span::<u16>::new_T(before, rt::ptr_diff(p, before) as usize);
+            answer.fraction = span::<u16>::with_ptr(before, rt::ptr_diff(p, before) as usize);
         }
         digit_count = digit_count.wrapping_sub(exponent);
     }
     if digit_count == 0 {
         // we must have encountered at least one integer!
-        return report_parse_error::<u16>(p, parse_error_::no_digits_in_mantissa);
+        return report_parse_error::<u16>(p, parse_error::no_digits_in_mantissa);
     }
     let mut exp_number: isize = 0; // explicit exponential part
-    if (op_and(fmt, chars_format_::scientific) != 0 && p != pend && (b'e' as u16 == *p || b'E' as u16 == *p))
-        || (op_and(fmt, basic_fortran_fmt) != 0
+    if (bitand(fmt, chars_format_::SCIENTIFIC) != 0 && p != pend && (b'e' as u16 == *p || b'E' as u16 == *p))
+        || (bitand(fmt, BASIC_FORTRAN_FMT) != 0
             && p != pend
             && (b'+' as u16 == *p || b'-' as u16 == *p || b'd' as u16 == *p || b'D' as u16 == *p))
     {
@@ -367,11 +391,11 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
             p = p.add(1);
         }
         if p == pend || !is_integer_u16(*p) {
-            if op_and(fmt, chars_format_::fixed) == 0 {
+            if bitand(fmt, chars_format_::FIXED) == 0 {
                 // The exponential part is invalid for scientific notation, so it must
                 // be a trailing token for fixed notation. However, fixed notation is
                 // disabled, so report a scientific notation error.
-                return report_parse_error::<u16>(p, parse_error_::missing_exponential_part);
+                return report_parse_error::<u16>(p, parse_error::missing_exponential_part);
             }
             // Otherwise, we will be ignoring the 'e'.
             p = location_of_e;
@@ -390,8 +414,8 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
         }
     } else {
         // If it scientific and not fixed, we have to bail out.
-        if op_and(fmt, chars_format_::scientific) != 0 && op_and(fmt, chars_format_::fixed) == 0 {
-            return report_parse_error::<u16>(p, parse_error_::missing_exponential_part);
+        if bitand(fmt, chars_format_::SCIENTIFIC) != 0 && bitand(fmt, chars_format_::FIXED) == 0 {
+            return report_parse_error::<u16>(p, parse_error::missing_exponential_part);
         }
     }
     answer.lastmatch = p;
@@ -455,7 +479,7 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
 }
 
 #[inline(always)]
-pub unsafe fn parse_number_string_impl_0_0_i8(
+pub unsafe fn parse_number_string_impl_no_basic_json_fmt_no_basic_javascript_fmt_i8(
     mut p: *const i8,
     pend: *const i8,
     options: parse_options_t<i8>,
@@ -469,14 +493,14 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
     // assume p < pend, so dereference without checks;
     answer.negative = *p as u8 == b'-';
     // C++17 20.19.3.(7.1) explicitly forbids '+' sign here
-    if *p as u8 == b'-' || (op_and(fmt, chars_format_::allow_leading_plus) != 0 && *p as u8 == b'+') {
+    if *p as u8 == b'-' || (bitand(fmt, chars_format_::ALLOW_LEADING_PLUS) != 0 && *p as u8 == b'+') {
         p = p.add(1);
         if p == pend {
-            return report_parse_error::<i8>(p, parse_error_::missing_integer_or_dot_after_sign);
+            return report_parse_error::<i8>(p, parse_error::missing_integer_or_dot_after_sign);
         }
         if !is_integer_i8(*p) && *p != decimal_point {
             // a sign must be followed by an integer or the dot
-            return report_parse_error::<i8>(p, parse_error_::missing_integer_or_dot_after_sign);
+            return report_parse_error::<i8>(p, parse_error::missing_integer_or_dot_after_sign);
         }
     }
     let start_digits = p;
@@ -514,7 +538,7 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
     let end_of_integer_part = p;
     let mut digit_count: isize = rt::ptr_diff(end_of_integer_part, start_digits);
     if store_spans {
-        answer.integer = span::<i8>::new_T(start_digits, digit_count as usize);
+        answer.integer = span::<i8>::with_ptr(start_digits, digit_count as usize);
     }
     let mut exponent: isize = 0;
     let has_decimal_point = p != pend && *p == decimal_point;
@@ -523,7 +547,7 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
         let before = p;
         // can occur at most twice without overflowing, but let it occur more, since
         // for integers with many digits, digit parsing is the primary bottleneck.
-        loop_parse_if_eight_digits(&raw mut p, pend, &raw mut i);
+        loop_parse_if_eight_digits_str(&raw mut p, pend, &raw mut i);
         while p != pend && is_integer_i8(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
@@ -531,17 +555,17 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
         }
         exponent = rt::ptr_diff(before, p);
         if store_spans {
-            answer.fraction = span::<i8>::new_T(before, rt::ptr_diff(p, before) as usize);
+            answer.fraction = span::<i8>::with_ptr(before, rt::ptr_diff(p, before) as usize);
         }
         digit_count = digit_count.wrapping_sub(exponent);
     }
     if digit_count == 0 {
         // we must have encountered at least one integer!
-        return report_parse_error::<i8>(p, parse_error_::no_digits_in_mantissa);
+        return report_parse_error::<i8>(p, parse_error::no_digits_in_mantissa);
     }
     let mut exp_number: isize = 0; // explicit exponential part
-    if (op_and(fmt, chars_format_::scientific) != 0 && p != pend && (b'e' == *p as u8 || b'E' == *p as u8))
-        || (op_and(fmt, basic_fortran_fmt) != 0
+    if (bitand(fmt, chars_format_::SCIENTIFIC) != 0 && p != pend && (b'e' == *p as u8 || b'E' == *p as u8))
+        || (bitand(fmt, BASIC_FORTRAN_FMT) != 0
             && p != pend
             && (b'+' == *p as u8 || b'-' == *p as u8 || b'd' == *p as u8 || b'D' == *p as u8))
     {
@@ -558,11 +582,11 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
             p = p.add(1);
         }
         if p == pend || !is_integer_i8(*p) {
-            if op_and(fmt, chars_format_::fixed) == 0 {
+            if bitand(fmt, chars_format_::FIXED) == 0 {
                 // The exponential part is invalid for scientific notation, so it must
                 // be a trailing token for fixed notation. However, fixed notation is
                 // disabled, so report a scientific notation error.
-                return report_parse_error::<i8>(p, parse_error_::missing_exponential_part);
+                return report_parse_error::<i8>(p, parse_error::missing_exponential_part);
             }
             // Otherwise, we will be ignoring the 'e'.
             p = location_of_e;
@@ -581,8 +605,8 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
         }
     } else {
         // If it scientific and not fixed, we have to bail out.
-        if op_and(fmt, chars_format_::scientific) != 0 && op_and(fmt, chars_format_::fixed) == 0 {
-            return report_parse_error::<i8>(p, parse_error_::missing_exponential_part);
+        if bitand(fmt, chars_format_::SCIENTIFIC) != 0 && bitand(fmt, chars_format_::FIXED) == 0 {
+            return report_parse_error::<i8>(p, parse_error::missing_exponential_part);
         }
     }
     answer.lastmatch = p;
@@ -645,8 +669,17 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
     answer
 }
 
+pub trait ParseNumberStringImpl_2<UC>: Sized {
+    unsafe fn parse_number_string_impl(
+        p: Self,
+        pend: Self,
+        options: parse_options_t<UC>,
+        store_spans: bool,
+    ) -> parsed_number_string_t<UC>;
+}
+
 #[inline(always)]
-pub unsafe fn parse_number_string_impl_0_1_u16(
+pub unsafe fn parse_number_string_impl_no_basic_json_fmt_basic_javascript_fmt_u16(
     mut p: *const u16,
     pend: *const u16,
     options: parse_options_t<u16>,
@@ -660,14 +693,14 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
     // assume p < pend, so dereference without checks;
     answer.negative = *p == b'-' as u16;
     // C++17 20.19.3.(7.1) explicitly forbids '+' sign here
-    if *p == b'-' as u16 || (op_and(fmt, chars_format_::allow_leading_plus) != 0 && *p == b'+' as u16) {
+    if *p == b'-' as u16 || (bitand(fmt, chars_format_::ALLOW_LEADING_PLUS) != 0 && *p == b'+' as u16) {
         p = p.add(1);
         if p == pend {
-            return report_parse_error::<u16>(p, parse_error_::missing_integer_or_dot_after_sign);
+            return report_parse_error::<u16>(p, parse_error::missing_integer_or_dot_after_sign);
         }
         if !is_integer_u16(*p) && *p != decimal_point {
             // a sign must be followed by an integer or the dot
-            return report_parse_error::<u16>(p, parse_error_::missing_integer_or_dot_after_sign);
+            return report_parse_error::<u16>(p, parse_error::missing_integer_or_dot_after_sign);
         }
     }
     let start_digits = p;
@@ -705,14 +738,14 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
     let end_of_integer_part = p;
     let mut digit_count: isize = rt::ptr_diff(end_of_integer_part, start_digits);
     if store_spans {
-        answer.integer = span::<u16>::new_T(start_digits, digit_count as usize);
+        answer.integer = span::<u16>::with_ptr(start_digits, digit_count as usize);
     }
-    // ECMAScript DecimalIntegerLiteral is "0" or a non-zero digit followed by
+    // ECMA_SCRIPT DecimalIntegerLiteral is "0" or a non-zero digit followed by
     // digits: no leading zeros. Unlike JSON, the integer part may be empty
     // (".5"); the no_digits_in_mantissa check below still rejects ".".
     if digit_count > 1 && *start_digits.add(0) == b'0' as u16 {
-        if op_and(fmt, basic_javascript_sloppy_fmt) == 0 {
-            return report_parse_error::<u16>(start_digits, parse_error_::leading_zeros_in_integer_part);
+        if bitand(fmt, BASIC_JAVASCRIPT_SLOPPY_FMT) == 0 {
+            return report_parse_error::<u16>(start_digits, parse_error::leading_zeros_in_integer_part);
         }
         // Sloppy mode (Annex B): a NonOctalDecimalIntegerLiteral has a leading
         // zero and at least one digit that is 8 or 9 ("08.5" is 8.5). With
@@ -726,7 +759,7 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
             q = q.add(1);
         }
         if !has_non_octal_digit {
-            return report_parse_error::<u16>(start_digits, parse_error_::legacy_octal_integer_part);
+            return report_parse_error::<u16>(start_digits, parse_error::legacy_octal_integer_part);
         }
     }
     let mut exponent: isize = 0;
@@ -736,7 +769,7 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
         let before = p;
         // can occur at most twice without overflowing, but let it occur more, since
         // for integers with many digits, digit parsing is the primary bottleneck.
-        loop_parse_if_eight_digits_u16_0(&raw mut p, pend, &raw mut i);
+        loop_parse_if_eight_digits(&raw mut p, pend, &raw mut i);
         while p != pend && is_integer_u16(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
@@ -744,17 +777,17 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
         }
         exponent = rt::ptr_diff(before, p);
         if store_spans {
-            answer.fraction = span::<u16>::new_T(before, rt::ptr_diff(p, before) as usize);
+            answer.fraction = span::<u16>::with_ptr(before, rt::ptr_diff(p, before) as usize);
         }
         digit_count = digit_count.wrapping_sub(exponent);
     }
     if digit_count == 0 {
         // we must have encountered at least one integer!
-        return report_parse_error::<u16>(p, parse_error_::no_digits_in_mantissa);
+        return report_parse_error::<u16>(p, parse_error::no_digits_in_mantissa);
     }
     let mut exp_number: isize = 0; // explicit exponential part
-    if (op_and(fmt, chars_format_::scientific) != 0 && p != pend && (b'e' as u16 == *p || b'E' as u16 == *p))
-        || (op_and(fmt, basic_fortran_fmt) != 0
+    if (bitand(fmt, chars_format_::SCIENTIFIC) != 0 && p != pend && (b'e' as u16 == *p || b'E' as u16 == *p))
+        || (bitand(fmt, BASIC_FORTRAN_FMT) != 0
             && p != pend
             && (b'+' as u16 == *p || b'-' as u16 == *p || b'd' as u16 == *p || b'D' as u16 == *p))
     {
@@ -771,11 +804,11 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
             p = p.add(1);
         }
         if p == pend || !is_integer_u16(*p) {
-            if op_and(fmt, chars_format_::fixed) == 0 {
+            if bitand(fmt, chars_format_::FIXED) == 0 {
                 // The exponential part is invalid for scientific notation, so it must
                 // be a trailing token for fixed notation. However, fixed notation is
                 // disabled, so report a scientific notation error.
-                return report_parse_error::<u16>(p, parse_error_::missing_exponential_part);
+                return report_parse_error::<u16>(p, parse_error::missing_exponential_part);
             }
             // Otherwise, we will be ignoring the 'e'.
             p = location_of_e;
@@ -794,8 +827,8 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
         }
     } else {
         // If it scientific and not fixed, we have to bail out.
-        if op_and(fmt, chars_format_::scientific) != 0 && op_and(fmt, chars_format_::fixed) == 0 {
-            return report_parse_error::<u16>(p, parse_error_::missing_exponential_part);
+        if bitand(fmt, chars_format_::SCIENTIFIC) != 0 && bitand(fmt, chars_format_::FIXED) == 0 {
+            return report_parse_error::<u16>(p, parse_error::missing_exponential_part);
         }
     }
     answer.lastmatch = p;
@@ -859,7 +892,7 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
 }
 
 #[inline(always)]
-pub unsafe fn parse_number_string_impl_0_1_i8(
+pub unsafe fn parse_number_string_impl_no_basic_json_fmt_basic_javascript_fmt_i8(
     mut p: *const i8,
     pend: *const i8,
     options: parse_options_t<i8>,
@@ -873,14 +906,14 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
     // assume p < pend, so dereference without checks;
     answer.negative = *p as u8 == b'-';
     // C++17 20.19.3.(7.1) explicitly forbids '+' sign here
-    if *p as u8 == b'-' || (op_and(fmt, chars_format_::allow_leading_plus) != 0 && *p as u8 == b'+') {
+    if *p as u8 == b'-' || (bitand(fmt, chars_format_::ALLOW_LEADING_PLUS) != 0 && *p as u8 == b'+') {
         p = p.add(1);
         if p == pend {
-            return report_parse_error::<i8>(p, parse_error_::missing_integer_or_dot_after_sign);
+            return report_parse_error::<i8>(p, parse_error::missing_integer_or_dot_after_sign);
         }
         if !is_integer_i8(*p) && *p != decimal_point {
             // a sign must be followed by an integer or the dot
-            return report_parse_error::<i8>(p, parse_error_::missing_integer_or_dot_after_sign);
+            return report_parse_error::<i8>(p, parse_error::missing_integer_or_dot_after_sign);
         }
     }
     let start_digits = p;
@@ -918,14 +951,14 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
     let end_of_integer_part = p;
     let mut digit_count: isize = rt::ptr_diff(end_of_integer_part, start_digits);
     if store_spans {
-        answer.integer = span::<i8>::new_T(start_digits, digit_count as usize);
+        answer.integer = span::<i8>::with_ptr(start_digits, digit_count as usize);
     }
-    // ECMAScript DecimalIntegerLiteral is "0" or a non-zero digit followed by
+    // ECMA_SCRIPT DecimalIntegerLiteral is "0" or a non-zero digit followed by
     // digits: no leading zeros. Unlike JSON, the integer part may be empty
     // (".5"); the no_digits_in_mantissa check below still rejects ".".
     if digit_count > 1 && *start_digits.add(0) as u8 == b'0' {
-        if op_and(fmt, basic_javascript_sloppy_fmt) == 0 {
-            return report_parse_error::<i8>(start_digits, parse_error_::leading_zeros_in_integer_part);
+        if bitand(fmt, BASIC_JAVASCRIPT_SLOPPY_FMT) == 0 {
+            return report_parse_error::<i8>(start_digits, parse_error::leading_zeros_in_integer_part);
         }
         // Sloppy mode (Annex B): a NonOctalDecimalIntegerLiteral has a leading
         // zero and at least one digit that is 8 or 9 ("08.5" is 8.5). With
@@ -939,7 +972,7 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
             q = q.add(1);
         }
         if !has_non_octal_digit {
-            return report_parse_error::<i8>(start_digits, parse_error_::legacy_octal_integer_part);
+            return report_parse_error::<i8>(start_digits, parse_error::legacy_octal_integer_part);
         }
     }
     let mut exponent: isize = 0;
@@ -949,7 +982,7 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
         let before = p;
         // can occur at most twice without overflowing, but let it occur more, since
         // for integers with many digits, digit parsing is the primary bottleneck.
-        loop_parse_if_eight_digits(&raw mut p, pend, &raw mut i);
+        loop_parse_if_eight_digits_str(&raw mut p, pend, &raw mut i);
         while p != pend && is_integer_i8(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
@@ -957,17 +990,17 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
         }
         exponent = rt::ptr_diff(before, p);
         if store_spans {
-            answer.fraction = span::<i8>::new_T(before, rt::ptr_diff(p, before) as usize);
+            answer.fraction = span::<i8>::with_ptr(before, rt::ptr_diff(p, before) as usize);
         }
         digit_count = digit_count.wrapping_sub(exponent);
     }
     if digit_count == 0 {
         // we must have encountered at least one integer!
-        return report_parse_error::<i8>(p, parse_error_::no_digits_in_mantissa);
+        return report_parse_error::<i8>(p, parse_error::no_digits_in_mantissa);
     }
     let mut exp_number: isize = 0; // explicit exponential part
-    if (op_and(fmt, chars_format_::scientific) != 0 && p != pend && (b'e' == *p as u8 || b'E' == *p as u8))
-        || (op_and(fmt, basic_fortran_fmt) != 0
+    if (bitand(fmt, chars_format_::SCIENTIFIC) != 0 && p != pend && (b'e' == *p as u8 || b'E' == *p as u8))
+        || (bitand(fmt, BASIC_FORTRAN_FMT) != 0
             && p != pend
             && (b'+' == *p as u8 || b'-' == *p as u8 || b'd' == *p as u8 || b'D' == *p as u8))
     {
@@ -984,11 +1017,11 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
             p = p.add(1);
         }
         if p == pend || !is_integer_i8(*p) {
-            if op_and(fmt, chars_format_::fixed) == 0 {
+            if bitand(fmt, chars_format_::FIXED) == 0 {
                 // The exponential part is invalid for scientific notation, so it must
                 // be a trailing token for fixed notation. However, fixed notation is
                 // disabled, so report a scientific notation error.
-                return report_parse_error::<i8>(p, parse_error_::missing_exponential_part);
+                return report_parse_error::<i8>(p, parse_error::missing_exponential_part);
             }
             // Otherwise, we will be ignoring the 'e'.
             p = location_of_e;
@@ -1007,8 +1040,8 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
         }
     } else {
         // If it scientific and not fixed, we have to bail out.
-        if op_and(fmt, chars_format_::scientific) != 0 && op_and(fmt, chars_format_::fixed) == 0 {
-            return report_parse_error::<i8>(p, parse_error_::missing_exponential_part);
+        if bitand(fmt, chars_format_::SCIENTIFIC) != 0 && bitand(fmt, chars_format_::FIXED) == 0 {
+            return report_parse_error::<i8>(p, parse_error::missing_exponential_part);
         }
     }
     answer.lastmatch = p;
@@ -1071,8 +1104,17 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
     answer
 }
 
+pub trait ParseNumberStringImpl_3<UC>: Sized {
+    unsafe fn parse_number_string_impl(
+        p: Self,
+        pend: Self,
+        options: parse_options_t<UC>,
+        store_spans: bool,
+    ) -> parsed_number_string_t<UC>;
+}
+
 #[inline(always)]
-pub unsafe fn parse_number_string_impl_1_0_u16(
+pub unsafe fn parse_number_string_impl_basic_json_fmt_u16(
     mut p: *const u16,
     pend: *const u16,
     options: parse_options_t<u16>,
@@ -1086,14 +1128,14 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
     // assume p < pend, so dereference without checks;
     answer.negative = *p == b'-' as u16;
     // C++17 20.19.3.(7.1) explicitly forbids '+' sign here
-    if *p == b'-' as u16 || (op_and(fmt, chars_format_::allow_leading_plus) != 0 && false && *p == b'+' as u16) {
+    if *p == b'-' as u16 || (bitand(fmt, chars_format_::ALLOW_LEADING_PLUS) != 0 && false && *p == b'+' as u16) {
         p = p.add(1);
         if p == pend {
-            return report_parse_error::<u16>(p, parse_error_::missing_integer_or_dot_after_sign);
+            return report_parse_error::<u16>(p, parse_error::missing_integer_or_dot_after_sign);
         }
         if !is_integer_u16(*p) {
             // a sign must be followed by an integer
-            return report_parse_error::<u16>(p, parse_error_::missing_integer_after_sign);
+            return report_parse_error::<u16>(p, parse_error::missing_integer_after_sign);
         }
     }
     let start_digits = p;
@@ -1131,14 +1173,14 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
     let end_of_integer_part = p;
     let mut digit_count: isize = rt::ptr_diff(end_of_integer_part, start_digits);
     if store_spans {
-        answer.integer = span::<u16>::new_T(start_digits, digit_count as usize);
+        answer.integer = span::<u16>::with_ptr(start_digits, digit_count as usize);
     }
     // at least 1 digit in integer part, without leading zeros
     if digit_count == 0 {
-        return report_parse_error::<u16>(p, parse_error_::no_digits_in_integer_part);
+        return report_parse_error::<u16>(p, parse_error::no_digits_in_integer_part);
     }
     if *start_digits.add(0) == b'0' as u16 && digit_count > 1 {
-        return report_parse_error::<u16>(start_digits, parse_error_::leading_zeros_in_integer_part);
+        return report_parse_error::<u16>(start_digits, parse_error::leading_zeros_in_integer_part);
     }
     let mut exponent: isize = 0;
     let has_decimal_point = p != pend && *p == decimal_point;
@@ -1147,7 +1189,7 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
         let before = p;
         // can occur at most twice without overflowing, but let it occur more, since
         // for integers with many digits, digit parsing is the primary bottleneck.
-        loop_parse_if_eight_digits_u16_0(&raw mut p, pend, &raw mut i);
+        loop_parse_if_eight_digits(&raw mut p, pend, &raw mut i);
         while p != pend && is_integer_u16(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
@@ -1155,17 +1197,17 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
         }
         exponent = rt::ptr_diff(before, p);
         if store_spans {
-            answer.fraction = span::<u16>::new_T(before, rt::ptr_diff(p, before) as usize);
+            answer.fraction = span::<u16>::with_ptr(before, rt::ptr_diff(p, before) as usize);
         }
         digit_count = digit_count.wrapping_sub(exponent);
     }
     // at least 1 digit in fractional part
     if has_decimal_point && exponent == 0 {
-        return report_parse_error::<u16>(p, parse_error_::no_digits_in_fractional_part);
+        return report_parse_error::<u16>(p, parse_error::no_digits_in_fractional_part);
     }
     let mut exp_number: isize = 0; // explicit exponential part
-    if (op_and(fmt, chars_format_::scientific) != 0 && p != pend && (b'e' as u16 == *p || b'E' as u16 == *p))
-        || (op_and(fmt, basic_fortran_fmt) != 0
+    if (bitand(fmt, chars_format_::SCIENTIFIC) != 0 && p != pend && (b'e' as u16 == *p || b'E' as u16 == *p))
+        || (bitand(fmt, BASIC_FORTRAN_FMT) != 0
             && p != pend
             && (b'+' as u16 == *p || b'-' as u16 == *p || b'd' as u16 == *p || b'D' as u16 == *p))
     {
@@ -1182,11 +1224,11 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
             p = p.add(1);
         }
         if p == pend || !is_integer_u16(*p) {
-            if op_and(fmt, chars_format_::fixed) == 0 {
+            if bitand(fmt, chars_format_::FIXED) == 0 {
                 // The exponential part is invalid for scientific notation, so it must
                 // be a trailing token for fixed notation. However, fixed notation is
                 // disabled, so report a scientific notation error.
-                return report_parse_error::<u16>(p, parse_error_::missing_exponential_part);
+                return report_parse_error::<u16>(p, parse_error::missing_exponential_part);
             }
             // Otherwise, we will be ignoring the 'e'.
             p = location_of_e;
@@ -1205,8 +1247,8 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
         }
     } else {
         // If it scientific and not fixed, we have to bail out.
-        if op_and(fmt, chars_format_::scientific) != 0 && op_and(fmt, chars_format_::fixed) == 0 {
-            return report_parse_error::<u16>(p, parse_error_::missing_exponential_part);
+        if bitand(fmt, chars_format_::SCIENTIFIC) != 0 && bitand(fmt, chars_format_::FIXED) == 0 {
+            return report_parse_error::<u16>(p, parse_error::missing_exponential_part);
         }
     }
     answer.lastmatch = p;
@@ -1270,7 +1312,7 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
 }
 
 #[inline(always)]
-pub unsafe fn parse_number_string_impl_1_0_i8(
+pub unsafe fn parse_number_string_impl_basic_json_fmt_i8(
     mut p: *const i8,
     pend: *const i8,
     options: parse_options_t<i8>,
@@ -1284,14 +1326,14 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
     // assume p < pend, so dereference without checks;
     answer.negative = *p as u8 == b'-';
     // C++17 20.19.3.(7.1) explicitly forbids '+' sign here
-    if *p as u8 == b'-' || (op_and(fmt, chars_format_::allow_leading_plus) != 0 && false && *p as u8 == b'+') {
+    if *p as u8 == b'-' || (bitand(fmt, chars_format_::ALLOW_LEADING_PLUS) != 0 && false && *p as u8 == b'+') {
         p = p.add(1);
         if p == pend {
-            return report_parse_error::<i8>(p, parse_error_::missing_integer_or_dot_after_sign);
+            return report_parse_error::<i8>(p, parse_error::missing_integer_or_dot_after_sign);
         }
         if !is_integer_i8(*p) {
             // a sign must be followed by an integer
-            return report_parse_error::<i8>(p, parse_error_::missing_integer_after_sign);
+            return report_parse_error::<i8>(p, parse_error::missing_integer_after_sign);
         }
     }
     let start_digits = p;
@@ -1329,14 +1371,14 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
     let end_of_integer_part = p;
     let mut digit_count: isize = rt::ptr_diff(end_of_integer_part, start_digits);
     if store_spans {
-        answer.integer = span::<i8>::new_T(start_digits, digit_count as usize);
+        answer.integer = span::<i8>::with_ptr(start_digits, digit_count as usize);
     }
     // at least 1 digit in integer part, without leading zeros
     if digit_count == 0 {
-        return report_parse_error::<i8>(p, parse_error_::no_digits_in_integer_part);
+        return report_parse_error::<i8>(p, parse_error::no_digits_in_integer_part);
     }
     if *start_digits.add(0) as u8 == b'0' && digit_count > 1 {
-        return report_parse_error::<i8>(start_digits, parse_error_::leading_zeros_in_integer_part);
+        return report_parse_error::<i8>(start_digits, parse_error::leading_zeros_in_integer_part);
     }
     let mut exponent: isize = 0;
     let has_decimal_point = p != pend && *p == decimal_point;
@@ -1345,7 +1387,7 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
         let before = p;
         // can occur at most twice without overflowing, but let it occur more, since
         // for integers with many digits, digit parsing is the primary bottleneck.
-        loop_parse_if_eight_digits(&raw mut p, pend, &raw mut i);
+        loop_parse_if_eight_digits_str(&raw mut p, pend, &raw mut i);
         while p != pend && is_integer_i8(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
@@ -1353,17 +1395,17 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
         }
         exponent = rt::ptr_diff(before, p);
         if store_spans {
-            answer.fraction = span::<i8>::new_T(before, rt::ptr_diff(p, before) as usize);
+            answer.fraction = span::<i8>::with_ptr(before, rt::ptr_diff(p, before) as usize);
         }
         digit_count = digit_count.wrapping_sub(exponent);
     }
     // at least 1 digit in fractional part
     if has_decimal_point && exponent == 0 {
-        return report_parse_error::<i8>(p, parse_error_::no_digits_in_fractional_part);
+        return report_parse_error::<i8>(p, parse_error::no_digits_in_fractional_part);
     }
     let mut exp_number: isize = 0; // explicit exponential part
-    if (op_and(fmt, chars_format_::scientific) != 0 && p != pend && (b'e' == *p as u8 || b'E' == *p as u8))
-        || (op_and(fmt, basic_fortran_fmt) != 0
+    if (bitand(fmt, chars_format_::SCIENTIFIC) != 0 && p != pend && (b'e' == *p as u8 || b'E' == *p as u8))
+        || (bitand(fmt, BASIC_FORTRAN_FMT) != 0
             && p != pend
             && (b'+' == *p as u8 || b'-' == *p as u8 || b'd' == *p as u8 || b'D' == *p as u8))
     {
@@ -1380,11 +1422,11 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
             p = p.add(1);
         }
         if p == pend || !is_integer_i8(*p) {
-            if op_and(fmt, chars_format_::fixed) == 0 {
+            if bitand(fmt, chars_format_::FIXED) == 0 {
                 // The exponential part is invalid for scientific notation, so it must
                 // be a trailing token for fixed notation. However, fixed notation is
                 // disabled, so report a scientific notation error.
-                return report_parse_error::<i8>(p, parse_error_::missing_exponential_part);
+                return report_parse_error::<i8>(p, parse_error::missing_exponential_part);
             }
             // Otherwise, we will be ignoring the 'e'.
             p = location_of_e;
@@ -1403,8 +1445,8 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
         }
     } else {
         // If it scientific and not fixed, we have to bail out.
-        if op_and(fmt, chars_format_::scientific) != 0 && op_and(fmt, chars_format_::fixed) == 0 {
-            return report_parse_error::<i8>(p, parse_error_::missing_exponential_part);
+        if bitand(fmt, chars_format_::SCIENTIFIC) != 0 && bitand(fmt, chars_format_::FIXED) == 0 {
+            return report_parse_error::<i8>(p, parse_error::missing_exponential_part);
         }
     }
     answer.lastmatch = p;
@@ -1467,26 +1509,91 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
     answer
 }
 
-/// Cold instantiation of the parser: the ECMAScript integer-part rule costs two
+impl ParseNumberStringImpl<u16> for *const u16 {
+    #[inline(always)]
+    unsafe fn parse_number_string_impl(
+        p: Self,
+        pend: Self,
+        options: parse_options_t<u16>,
+        store_spans: bool,
+    ) -> parsed_number_string_t<u16> {
+        parse_number_string_impl_no_basic_json_fmt_no_basic_javascript_fmt_u16(p, pend, options, store_spans)
+    }
+}
+
+impl ParseNumberStringImpl<i8> for *const i8 {
+    #[inline(always)]
+    unsafe fn parse_number_string_impl(
+        p: Self,
+        pend: Self,
+        options: parse_options_t<i8>,
+        store_spans: bool,
+    ) -> parsed_number_string_t<i8> {
+        parse_number_string_impl_no_basic_json_fmt_no_basic_javascript_fmt_i8(p, pend, options, store_spans)
+    }
+}
+
+impl ParseNumberStringImpl_2<u16> for *const u16 {
+    #[inline(always)]
+    unsafe fn parse_number_string_impl(
+        p: Self,
+        pend: Self,
+        options: parse_options_t<u16>,
+        store_spans: bool,
+    ) -> parsed_number_string_t<u16> {
+        parse_number_string_impl_no_basic_json_fmt_basic_javascript_fmt_u16(p, pend, options, store_spans)
+    }
+}
+
+impl ParseNumberStringImpl_2<i8> for *const i8 {
+    #[inline(always)]
+    unsafe fn parse_number_string_impl(
+        p: Self,
+        pend: Self,
+        options: parse_options_t<i8>,
+        store_spans: bool,
+    ) -> parsed_number_string_t<i8> {
+        parse_number_string_impl_no_basic_json_fmt_basic_javascript_fmt_i8(p, pend, options, store_spans)
+    }
+}
+
+impl ParseNumberStringImpl_3<u16> for *const u16 {
+    #[inline(always)]
+    unsafe fn parse_number_string_impl(
+        p: Self,
+        pend: Self,
+        options: parse_options_t<u16>,
+        store_spans: bool,
+    ) -> parsed_number_string_t<u16> {
+        parse_number_string_impl_basic_json_fmt_u16(p, pend, options, store_spans)
+    }
+}
+
+impl ParseNumberStringImpl_3<i8> for *const i8 {
+    #[inline(always)]
+    unsafe fn parse_number_string_impl(
+        p: Self,
+        pend: Self,
+        options: parse_options_t<i8>,
+        store_spans: bool,
+    ) -> parsed_number_string_t<i8> {
+        parse_number_string_impl_basic_json_fmt_i8(p, pend, options, store_spans)
+    }
+}
+
+/// Cold instantiation of the parser: the ECMA_SCRIPT integer-part rule costs two
 /// error returns plus the Annex B octal scan, and parse_number_string_impl is
 /// force-inlined, so an inlined javascript body would enlarge the frame of every
 /// caller that never asks for it. Out of line, it costs those callers nothing.
 #[inline(never)]
-pub unsafe fn parse_number_string_javascript_u16(
-    p: *const u16,
-    pend: *const u16,
-    options: parse_options_t<u16>,
+pub unsafe fn parse_number_string_javascript<UC: Copy>(
+    p: *const UC,
+    pend: *const UC,
+    options: parse_options_t<UC>,
     store_spans: bool,
-) -> parsed_number_string_t<u16> {
-    parse_number_string_impl_0_1_u16(p, pend, options, store_spans)
-}
-
-#[inline(never)]
-pub unsafe fn parse_number_string_javascript_i8(
-    p: *const i8,
-    pend: *const i8,
-    options: parse_options_t<i8>,
-    store_spans: bool,
-) -> parsed_number_string_t<i8> {
-    parse_number_string_impl_0_1_i8(p, pend, options, store_spans)
+) -> parsed_number_string_t<UC>
+where
+    *const UC: ParseNumberStringImpl_2<UC>,
+{
+    <*const UC as ParseNumberStringImpl_2<UC>>::parse_number_string_impl(p, pend, options, store_spans)
 }

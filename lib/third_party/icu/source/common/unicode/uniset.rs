@@ -12,7 +12,7 @@
 //
 // From third_party/icu/source/common/unicode/uniset.h
 
-use crate::imports::{containsNone_i32, icu_78_dtor_d8ae0};
+use crate::imports::{contains_none_i32, destroy_12};
 use crate::lib::third_party::icu::source::common::unicode::unifilt::UnicodeFilter;
 use crate::opaque::{BMPSet, UVector, UnicodeSetStringSpan};
 
@@ -270,13 +270,13 @@ pub struct UnicodeSet {
     /// length of list used; 1 <= len <= capacity
     pub len: i32,
     /// Bit flag (see constants above)
-    pub fFlags: u8,
+    pub f_flags: u8,
     /// The set is frozen iff either bmpSet or stringSpan is not nullptr.
-    pub bmpSet: *mut BMPSet,
+    pub bmp_set: *mut BMPSet,
     /// internal buffer, may be nullptr
     pub buffer: *mut i32,
     /// capacity of buffer
-    pub bufferCapacity: i32,
+    pub buffer_capacity: i32,
     /// *
     /// The pattern representation of this set.  This may not be the
     /// most economical pattern.  It is the pattern supplied to
@@ -286,20 +286,15 @@ pub struct UnicodeSet {
     /// indicating that toPattern() must generate a pattern
     /// representation from the inversion list.
     pub pat: *mut u16,
-    pub patLen: i32,
+    pub pat_len: i32,
     /// maintained in sorted order
-    pub strings_: *mut UVector,
-    pub stringSpan: *mut UnicodeSetStringSpan,
+    pub strings: *mut UVector,
+    pub string_span: *mut UnicodeSetStringSpan,
     /// *
     /// Initial list array.
     /// Avoids some heap allocations, and list is never nullptr.
     /// Increases the object size a bit.
-    pub stackList: [i32; UnicodeSet::INITIAL_CAPACITY as usize],
-}
-
-impl rt::Destroy for UnicodeSet {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UnicodeSet) { icu_78_dtor_d8ae0(this) }
+    pub stack_list: [i32; UnicodeSet::INITIAL_CAPACITY as usize],
 }
 
 impl UnicodeSet {
@@ -307,7 +302,14 @@ impl UnicodeSet {
     /// Enough for sets with few ranges.
     /// For example, White_Space has 10 ranges, list length 21.
     pub const INITIAL_CAPACITY: i32 = 25;
+}
 
+impl rt::Destroy for UnicodeSet {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut UnicodeSet) { destroy_12(this) }
+}
+
+impl UnicodeSet {
     /// *
     /// Returns true if this set contains one or more of the characters
     /// in the given range.
@@ -316,7 +318,7 @@ impl UnicodeSet {
     /// @return true if the condition is met
     /// @stable ICU 2.4
     #[inline]
-    pub unsafe fn containsSome(this: *const Self, start: i32, end: i32) -> i8 {
-        (containsNone_i32(this, start, end) == 0) as i8
+    pub unsafe fn contains_some(this: *const Self, start: i32, end: i32) -> i8 {
+        (contains_none_i32(this, start, end) == 0) as i8
     }
 }

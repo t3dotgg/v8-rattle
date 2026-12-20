@@ -13,43 +13,43 @@ use crate::lib::string::basic_string;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Checker {
-    pub passed_: i32,
-    pub failed_: i32,
+    pub passed: i32,
+    pub failed: i32,
 }
 
 impl Checker {
     #[inline]
-    pub unsafe fn new() -> Self { Self { passed_: 0, failed_: 0 } }
+    pub unsafe fn new() -> Self { Self { passed: 0, failed: 0 } }
 
     #[inline]
-    pub unsafe fn Check(this: *mut Self, name: *const i8, ok: bool, details: *const basic_string<i8>) -> bool {
+    pub unsafe fn check(this: *mut Self, name: *const i8, ok: bool, details: *const basic_string<i8>) -> bool {
         rt::printf(
             c"%s  %s%s%s\n".as_ptr(),
             rt::va!(
                 if ok { rt::literal(b"PASS\0") } else { rt::literal(b"FAIL\0") } as *const i8,
                 name,
-                if <basic_string<i8>>::__Cr_empty_const_672c8(details) { rt::EMPTY.as_ptr() } else { c": ".as_ptr() },
-                <basic_string<i8>>::__Cr_c_str_const_e0295(details)
+                if <basic_string<i8>>::empty(details) { rt::EMPTY.as_ptr() } else { c": ".as_ptr() },
+                <basic_string<i8>>::c_str(details)
             ),
         );
         fflush(*stdout.p());
         if ok {
-            (*this).passed_ = (*this).passed_.wrapping_add(1);
+            (*this).passed = (*this).passed.wrapping_add(1);
         } else {
-            (*this).failed_ = (*this).failed_.wrapping_add(1);
+            (*this).failed = (*this).failed.wrapping_add(1);
         }
         ok
     }
 
     #[inline]
-    pub unsafe fn Info(this: *mut Self, name: *const i8, details: *const basic_string<i8>) {
-        rt::printf(c"INFO  %s: %s\n".as_ptr(), rt::va!(name, <basic_string<i8>>::__Cr_c_str_const_e0295(details)));
+    pub unsafe fn info(this: *mut Self, name: *const i8, details: *const basic_string<i8>) {
+        rt::printf(c"INFO  %s: %s\n".as_ptr(), rt::va!(name, <basic_string<i8>>::c_str(details)));
         fflush(*stdout.p());
     }
 
     #[inline]
-    pub unsafe fn passed(self) -> i32 { self.passed_ }
+    pub unsafe fn passed(self) -> i32 { self.passed }
 
     #[inline]
-    pub unsafe fn failed(self) -> i32 { self.failed_ }
+    pub unsafe fn failed(self) -> i32 { self.failed }
 }

@@ -44,6 +44,6 @@ use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_ad
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReservationOffsetTable {
-    pub table_begin_: *mut u16,
-    pub offset_lookup_: PoolOffsetLookup,
+    pub table_begin: *mut u16,
+    pub offset_lookup: PoolOffsetLookup,
 }

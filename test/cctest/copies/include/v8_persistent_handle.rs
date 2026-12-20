@@ -8,34 +8,31 @@ use crate::include::v8_handle_base::IndirectHandleBase;
 use crate::include::v8_internal::Internals;
 use crate::include::v8_object::Object;
 use crate::include::v8_persistent_handle::PersistentBase;
-use crate::include::v8_primitive::String_;
-use crate::src::api::api::ClearWeak;
-use crate::test_::cctest::test_api::PhantomStdMapTraits_i32_Object_WeakCallbackDataType;
+use crate::include::v8_primitive::String;
+use crate::src::api::api::clear_weak;
+use crate::test_::cctest::test_api::WeakCallbackDataType;
 
-impl PersistentBase<String_> {
+impl PersistentBase<String> {
     #[inline(always)]
-    pub unsafe fn op_ne_String_(this: *const Self, that: *const Self) -> bool { !Self::op_eq(this, that) }
+    pub unsafe fn ne(this: *const Self, that: *const Self) -> bool { !Self::eq(this, that) }
 }
 
 impl PersistentBase<Object> {
     #[inline(always)]
-    pub unsafe fn ClearWeak_WeakCallbackDataType(
-        this: *mut Self,
-    ) -> *mut PhantomStdMapTraits_i32_Object_WeakCallbackDataType {
-        ClearWeak(*IndirectHandleBase::slot(this as *mut IndirectHandleBase))
-            as *mut PhantomStdMapTraits_i32_Object_WeakCallbackDataType
+    pub unsafe fn clear_weak_weak_callback_data_type(this: *mut Self) -> *mut WeakCallbackDataType {
+        clear_weak(*IndirectHandleBase::slot_mut(this as *mut IndirectHandleBase)) as *mut WeakCallbackDataType
     }
 
     /// *
     /// Returns the class ID previously assigned to this handle or 0 if no class ID
     /// was previously assigned.
     #[inline(always)]
-    pub unsafe fn WrapperClassId(this: *const Self) -> u16 {
-        if (*this).base.IsEmpty() {
+    pub unsafe fn wrapper_class_id(this: *const Self) -> u16 {
+        if (*this).base.is_empty() {
             return 0;
         }
-        let addr = (*IndirectHandleBase::slot_const(this as *const IndirectHandleBase) as *mut u8)
-            .offset(Internals::kNodeClassIdOffset as isize);
+        let addr = (*IndirectHandleBase::slot(this as *const IndirectHandleBase) as *mut u8)
+            .offset(Internals::NODE_CLASS_ID_OFFSET as isize);
         *(addr as *mut u16)
     }
 }

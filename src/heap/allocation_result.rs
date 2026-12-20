@@ -4,22 +4,37 @@
 //
 // From src/heap/allocation-result.h
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::kSystemPointerSize;
-use crate::src::objects::casting::{
-    Cast_HeapObject_HeapObject_Tagged, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
-};
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::base::logging::check;
+use crate::src::common::globals::SYSTEM_POINTER_SIZE;
+use crate::src::objects::casting::cast;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::tagged::TaggedHeapObject;
+use crate::src::objects::tagged_impl::New;
 
-pub type AllocationOrigin = i32;
-pub mod allocation_origin {
-    pub const kGeneratedCode: i32 = 0;
-    pub const kRuntime: i32 = 1;
-    pub const kGC: i32 = 2;
-    pub const kFirstAllocationOrigin: i32 = kGeneratedCode;
-    pub const kLastAllocationOrigin: i32 = kGC;
-    pub const kNumberOfAllocationOrigins: i32 = kLastAllocationOrigin + 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AllocationOrigin {
+    GeneratedCode = 0,
+    Runtime = 1,
+    GC = 2,
+    NumberOfAllocationOrigins,
+}
+
+impl AllocationOrigin {
+    pub const FirstAllocationOrigin: Self = Self::GeneratedCode;
+
+    pub const LastAllocationOrigin: Self = Self::GC;
+}
+
+impl AllocationOrigin {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn allocation_origin(number: i32) -> Self {
+        if !matches!(number, 0..=3) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 /// The result of an allocation attempt. Either represents a successful
@@ -27,63 +42,54 @@ pub mod allocation_origin {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationResult {
-    pub object_: Tagged_HeapObject,
+    pub object: TaggedHeapObject,
 }
 
 impl AllocationResult {
     #[inline]
-    pub unsafe fn Failure() -> Self { Self::new() }
+    pub unsafe fn failure() -> Self { Self::new() }
 
     #[inline]
-    pub unsafe fn FromObject(heap_object: Tagged_HeapObject) -> Self { Self::new_Tagged_HeapObject(heap_object) }
+    pub unsafe fn from_object(heap_object: TaggedHeapObject) -> Self { Self::with_heap_object(heap_object) }
 
     /// Empty constructor creates a failed result. The callsite determines which
     /// GC to invoke based on the requested allocation.
     #[inline]
-    pub unsafe fn new() -> Self { Self { object_: Tagged_HeapObject::new() } }
+    pub unsafe fn new() -> Self { Self { object: TaggedHeapObject::new() } }
 
     #[inline]
-    pub unsafe fn IsFailure(self) -> bool { self.object_.is_null() }
+    pub unsafe fn is_failure(self) -> bool { self.object.is_null() }
 
     #[inline]
-    pub unsafe fn To<T: Copy>(self, obj: *mut internal_Tagged_c3d49<T>) -> bool {
-        if self.IsFailure() {
+    pub unsafe fn to<T: Copy, T_2: Copy>(self, obj: *mut T) -> bool
+    where
+        T: New<usize>,
+    {
+        if self.is_failure() {
             return false;
         }
-        *obj = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<T>(
-            self.object_,
-            SourceLocation::CurrentIfDebug(),
-        );
+        *obj = cast::<TaggedHeapObject, T, T_2, HeapObject>(self.object);
         true
     }
 
     #[inline]
-    pub unsafe fn To_HeapObject(self, obj: *mut Tagged_HeapObject) -> bool {
-        if self.IsFailure() {
-            return false;
-        }
-        *obj = Cast_HeapObject_HeapObject_Tagged(self.object_, SourceLocation::CurrentIfDebug());
-        true
+    pub unsafe fn to_object_checked(self) -> TaggedHeapObject {
+        check!(!self.is_failure(), c"!IsFailure()");
+        cast::<TaggedHeapObject, TaggedHeapObject, HeapObject, HeapObject>(self.object)
     }
 
     #[inline]
-    pub unsafe fn ToObjectChecked(self) -> Tagged_HeapObject {
-        rt::check!(!self.IsFailure(), V8_Fatal, c"!IsFailure()");
-        Cast_HeapObject_HeapObject_Tagged(self.object_, SourceLocation::CurrentIfDebug())
+    pub unsafe fn to_object(self) -> TaggedHeapObject {
+        cast::<TaggedHeapObject, TaggedHeapObject, HeapObject, HeapObject>(self.object)
     }
 
     #[inline]
-    pub unsafe fn ToObject(self) -> Tagged_HeapObject {
-        Cast_HeapObject_HeapObject_Tagged(self.object_, SourceLocation::CurrentIfDebug())
+    pub unsafe fn to_address(self) -> usize {
+        cast::<TaggedHeapObject, TaggedHeapObject, HeapObject, HeapObject>(self.object).address()
     }
 
     #[inline]
-    pub unsafe fn ToAddress(self) -> usize {
-        Cast_HeapObject_HeapObject_Tagged(self.object_, SourceLocation::CurrentIfDebug()).address()
-    }
-
-    #[inline]
-    pub unsafe fn new_Tagged_HeapObject(heap_object: Tagged_HeapObject) -> Self { Self { object_: heap_object } }
+    pub unsafe fn with_heap_object(heap_object: TaggedHeapObject) -> Self { Self { object: heap_object } }
 }
 
-const _: () = assert!(size_of::<AllocationResult>() == kSystemPointerSize as usize);
+const _: () = assert!(size_of::<AllocationResult>() == SYSTEM_POINTER_SIZE as usize);

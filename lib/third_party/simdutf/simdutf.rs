@@ -73,40 +73,40 @@ impl result {
 /// garbage characters are characters that are not part of the base64 alphabet
 /// nor ASCII spaces.
 /// modifier for base64_default and base64_url
-pub const base64_reverse_padding: usize = 2;
+pub const BASE64_REVERSE_PADDING: usize = 2;
 
 pub type base64_options = usize;
 /// standard base64 format (with padding)
-pub const base64_default: base64_options = 0;
+pub const BASE64_DEFAULT: base64_options = 0;
 /// base64url format (no padding)
-pub const base64_url: base64_options = 1;
+pub const BASE64_URL: base64_options = 1;
 /// standard base64 format without padding
-pub const base64_default_no_padding: base64_options = base64_default | base64_reverse_padding;
+pub const BASE64_DEFAULT_NO_PADDING: base64_options = BASE64_DEFAULT | BASE64_REVERSE_PADDING;
 /// base64url with padding
-pub const base64_url_with_padding: base64_options = base64_url | base64_reverse_padding;
+pub const BASE64_URL_WITH_PADDING: base64_options = BASE64_URL | BASE64_REVERSE_PADDING;
 /// standard base64 format accepting garbage characters, the input stops
 /// with the first '=' if any
-pub const base64_default_accept_garbage: base64_options = 4;
+pub const BASE64_DEFAULT_ACCEPT_GARBAGE: base64_options = 4;
 /// base64url format accepting garbage characters, the input stops with
 /// the first '=' if any
-pub const base64_url_accept_garbage: base64_options = 5;
+pub const BASE64_URL_ACCEPT_GARBAGE: base64_options = 5;
 /// standard/base64url hybrid format (only meaningful for decoding!)
-pub const base64_default_or_url: base64_options = 8;
+pub const BASE64_DEFAULT_OR_URL: base64_options = 8;
 /// standard/base64url hybrid format accepting garbage characters
 /// (only meaningful for decoding!), the input stops with the first '='
 /// if any
-pub const base64_default_or_url_accept_garbage: base64_options = 12;
+pub const BASE64_DEFAULT_OR_URL_ACCEPT_GARBAGE: base64_options = 12;
 
 /// last_chunk_handling_options are used to specify the handling of the last
 /// chunk in base64 decoding.
 /// https://tc39.es/proposal-arraybuffer-base64/spec/#sec-frombase64
 pub type last_chunk_handling_options = usize;
 /// standard base64 format, decode partial final chunk
-pub const loose: last_chunk_handling_options = 0;
+pub const LOOSE: last_chunk_handling_options = 0;
 /// error when the last chunk is partial, 2 or 3 chars, and
 /// unpadded, or non-zero bit padding
-pub const strict: last_chunk_handling_options = 1;
+pub const STRICT: last_chunk_handling_options = 1;
 /// if the last chunk is partial, ignore it (no error)
-pub const stop_before_partial: last_chunk_handling_options = 2;
+pub const STOP_BEFORE_PARTIAL: last_chunk_handling_options = 2;
 /// only decode full blocks (4 base64 characters, no padding)
-pub const only_full_chunks: last_chunk_handling_options = 3;
+pub const ONLY_FULL_CHUNKS: last_chunk_handling_options = 3;

@@ -31,38 +31,16 @@
 //
 // From third_party/abseil-cpp/absl/container/flat_hash_map.h
 
-use crate::lib::__memory::allocator::{allocator, allocator_84fc};
-use crate::lib::__type_traits::integral_constant::integral_constant;
-use crate::lib::__utility::pair::{pair, pair_FastTypeIdType_fn, pair_const_string_f1fd, pair_const_string_pair_fn_fn};
-use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::__vector::vector::vector_ASTNode_ptr;
-use crate::lib::string::basic_string;
-use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173, __Cr_tuple_string_view_ref_c4d50, tuple_fn_ref_fn_ref};
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    DecomposePair_1345, DecomposePair_72d6, DecomposePair_aeb7, DecomposePair_af1b, DecomposePair_bafa,
-    DecomposePair_fff8,
-};
-use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::{SnapshotScopeId, SnapshotSourceScopeData};
+use crate::lib::memory::allocator;
+use crate::lib::type_traits::integral_constant;
+use crate::lib::utility::PairStringBasicStringConstMoveOnlyAny;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapPolicy, FlatHashMapPolicyBase, FlatHashMapPolicy_string_pair_fn_fn,
-    FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny, flat_hash_map_FastTypeIdType_a1b0,
-    flat_hash_map_SnapshotScopeId_3cfc, flat_hash_map_State_ptr_i32_d9a3, flat_hash_map_dae9, flat_hash_map_i32_84a7,
-    flat_hash_map_i32_i32_Hash_i32_bb20, flat_hash_map_string_f9bb,
+    FlatHashMapASTNode, FlatHashMapFn, FlatHashMapI32DFAState, FlatHashMapI32I32, FlatHashMapPolicyMoveOnlyAny,
+    FlatHashMapSnapshotSourceScopeData,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement_FastTypeIdType_9acc, EqualElement_SnapshotScopeId_b327, EqualElement_string_StringEq,
-    HashElement_Hash_FastTypeIdType_1_0, HashElement_Hash_SnapshotScopeId_1_0, map_slot_policy,
-    map_slot_policy_string_pair_fn_fn, map_slot_policy_string_unique_ptr_MoveOnlyAny, map_slot_type,
-    map_slot_type_string_pair_fn_fn, map_slot_type_string_unique_ptr_MoveOnlyAny,
+    MapSlotPolicyMoveOnlyAny, MapSlotTypeMoveOnlyAny,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::{
-    container_internal_raw_hash_map_b3e01, raw_hash_map_9595, raw_hash_map_a222,
-};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    raw_hash_set_FlatHashMapPolicy_State_ptr_i32_EmplaceDecomposable,
-    raw_hash_set_FlatHashMapPolicy_State_ptr_i32_iterator,
-};
-use crate::third_party::re2::src::re2::dfa::DFA_State;
 
 /// -----------------------------------------------------------------------------
 /// absl::flat_hash_map
@@ -91,7 +69,7 @@ use crate::third_party::re2::src::re2::dfa::DFA_State;
 ///   always point to the end().
 ///
 /// TODO(b/519468416): copy redacted version of notable differences to
-/// node_hash_* files.
+/// node_hash* files.
 ///
 /// By default, `flat_hash_map` uses the `absl::Hash` hashing framework.
 /// All fundamental and Abseil types that support the `absl::Hash` framework have
@@ -148,161 +126,49 @@ use crate::third_party::re2::src::re2::dfa::DFA_State;
 ///   if (result != ducks.end()) {
 ///     std::cout << "Result: " << result->second << std::endl;
 ///   }
-impl rt::Destroy for flat_hash_map_FastTypeIdType_a1b0 {
+impl rt::Destroy for FlatHashMapFn {
     #[inline(always)]
-    unsafe fn destroy(this: *mut flat_hash_map_FastTypeIdType_a1b0) {
-        flat_hash_map_FastTypeIdType_a1b0::absl_dtor_7a24f(this)
-    }
+    unsafe fn destroy(this: *mut FlatHashMapFn) { FlatHashMapFn::destroy::<16>(this) }
 }
 
-impl flat_hash_map_dae9 {
-    #[inline]
-    pub unsafe fn absl_dtor_d6172(this: *mut Self) {
-        raw_hash_map_9595::container_internal_dtor_33f32(this as *mut raw_hash_map_9595);
-    }
-}
-
-impl rt::Destroy for flat_hash_map_i32_i32_Hash_i32_bb20 {
+impl rt::Destroy for FlatHashMapI32I32 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut flat_hash_map_i32_i32_Hash_i32_bb20) {
-        flat_hash_map_i32_i32_Hash_i32_bb20::absl_dtor_5e6f5(this)
-    }
+    unsafe fn destroy(this: *mut FlatHashMapI32I32) { FlatHashMapI32I32::destroy_2(this) }
 }
 
-impl rt::Destroy for flat_hash_map_i32_84a7 {
+impl rt::Destroy for FlatHashMapASTNode {
     #[inline(always)]
-    unsafe fn destroy(this: *mut flat_hash_map_i32_84a7) { flat_hash_map_i32_84a7::absl_dtor_d633e(this) }
+    unsafe fn destroy(this: *mut FlatHashMapASTNode) { FlatHashMapASTNode::destroy_3(this) }
 }
 
-impl flat_hash_map_i32_84a7 {
-    #[inline]
-    pub unsafe fn absl_dtor_d633e(this: *mut Self) {
-        raw_hash_map_a222::container_internal_dtor_69612(this as *mut raw_hash_map_a222);
-    }
-}
-
-impl rt::Destroy for flat_hash_map_State_ptr_i32_d9a3 {
+impl rt::Destroy for FlatHashMapI32DFAState {
     #[inline(always)]
-    unsafe fn destroy(this: *mut flat_hash_map_State_ptr_i32_d9a3) {
-        flat_hash_map_State_ptr_i32_d9a3::absl_dtor_7a24f(this)
-    }
+    unsafe fn destroy(this: *mut FlatHashMapI32DFAState) { FlatHashMapI32DFAState::destroy::<16>(this) }
 }
 
-impl flat_hash_map_string_f9bb {
-    #[inline]
-    pub unsafe fn absl_dtor_42bc0(this: *mut Self) {
-        container_internal_raw_hash_map_b3e01::<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>::container_internal_dtor_a79fe(this as *mut container_internal_raw_hash_map_b3e01<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>);
-    }
-}
-
-impl rt::Destroy for flat_hash_map_SnapshotScopeId_3cfc {
+impl rt::Destroy for FlatHashMapSnapshotSourceScopeData {
     #[inline(always)]
-    unsafe fn destroy(this: *mut flat_hash_map_SnapshotScopeId_3cfc) {
-        flat_hash_map_SnapshotScopeId_3cfc::absl_dtor_7a24f(this)
+    unsafe fn destroy(this: *mut FlatHashMapSnapshotSourceScopeData) {
+        FlatHashMapSnapshotSourceScopeData::destroy::<16>(this)
     }
 }
 
-impl FlatHashMapPolicyBase {
-    #[inline]
-    pub unsafe fn apply_4df4(f: *mut EqualElement_FastTypeIdType_9acc, args: *mut pair_FastTypeIdType_fn) -> bool {
-        DecomposePair_af1b(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_71cf(f: *mut EqualElement_string_StringEq, args: *mut pair_const_string_pair_fn_fn) -> bool {
-        DecomposePair_1345(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_3cf0(
-        f: *mut EqualElement_SnapshotScopeId_b327,
-        args: *mut pair<SnapshotScopeId, *mut SnapshotSourceScopeData>,
-    ) -> bool {
-        DecomposePair_aeb7(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_9afc(f: *mut HashElement_Hash_FastTypeIdType_1_0, args: *mut pair_FastTypeIdType_fn) -> usize {
-        DecomposePair_fff8(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_9b39(
-        f: *mut HashElement_Hash_SnapshotScopeId_1_0,
-        args: *mut pair<SnapshotScopeId, *mut SnapshotSourceScopeData>,
-    ) -> usize {
-        DecomposePair_72d6(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_78a7(
-        f: *mut raw_hash_set_FlatHashMapPolicy_State_ptr_i32_EmplaceDecomposable,
-        args: *mut *mut DFA_State,
-        args_3: *mut i32,
-    ) -> pair<raw_hash_set_FlatHashMapPolicy_State_ptr_i32_iterator, bool> {
-        DecomposePair_bafa(f, args, args_3)
-    }
-}
-
-impl FlatHashMapPolicy_string_pair_fn_fn {
-    #[inline]
-    pub unsafe fn construct_dd9b(
-        alloc_: *mut allocator<pair_const_string_pair_fn_fn>,
-        slot: *mut map_slot_type_string_pair_fn_fn,
-        args: *const piecewise_construct_t,
-        args_4: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
-        args_5: *mut tuple_fn_ref_fn_ref,
-    ) {
-        map_slot_policy_string_pair_fn_fn::construct_c3f3(alloc_, slot, args, args_4, args_5);
-    }
-}
-
-impl FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny {
-    #[inline]
-    pub unsafe fn construct_8c13(
-        alloc_: *mut allocator<pair_const_string_f1fd>,
-        slot: *mut map_slot_type_string_unique_ptr_MoveOnlyAny,
-        args: *const piecewise_construct_t,
-        args_4: *mut __Cr_tuple_string_view_ref_c4d50,
-        args_5: *mut __Cr_tuple_ae173,
-    ) {
-        map_slot_policy_string_unique_ptr_MoveOnlyAny::construct_298b(alloc_, slot, args, args_4, args_5);
-    }
-
+impl FlatHashMapPolicyMoveOnlyAny {
     /// Returns std::true_type in case destroy is trivial.
     #[inline]
-    pub unsafe fn destroy_b0fe(
-        alloc_: *mut allocator<pair_const_string_f1fd>,
-        slot: *mut map_slot_type_string_unique_ptr_MoveOnlyAny,
+    pub unsafe fn destroy_move_only_any(
+        alloc_: *mut allocator<PairStringBasicStringConstMoveOnlyAny>,
+        slot: *mut MapSlotTypeMoveOnlyAny,
     ) -> integral_constant<bool> {
-        map_slot_policy_string_unique_ptr_MoveOnlyAny::destroy_6ee0(alloc_, slot)
+        MapSlotPolicyMoveOnlyAny::destroy_string_basic_string(alloc_, slot)
     }
 
     #[inline]
-    pub unsafe fn transfer_db1c(
-        alloc_: *mut allocator<pair_const_string_f1fd>,
-        new_slot: *mut map_slot_type_string_unique_ptr_MoveOnlyAny,
-        old_slot: *mut map_slot_type_string_unique_ptr_MoveOnlyAny,
+    pub unsafe fn transfer_string_basic_string(
+        alloc_: *mut allocator<PairStringBasicStringConstMoveOnlyAny>,
+        new_slot: *mut MapSlotTypeMoveOnlyAny,
+        old_slot: *mut MapSlotTypeMoveOnlyAny,
     ) -> integral_constant<bool> {
-        map_slot_policy_string_unique_ptr_MoveOnlyAny::transfer_68c9(alloc_, new_slot, old_slot)
-    }
-}
-
-impl FlatHashMapPolicy<i32, vector_ASTNode_ptr> {
-    #[inline]
-    pub unsafe fn destroy_17b5(
-        alloc_: *mut allocator_84fc,
-        slot: *mut map_slot_type<i32, vector_ASTNode_ptr>,
-    ) -> integral_constant<bool> {
-        map_slot_policy::<i32, vector_ASTNode_ptr>::destroy_9269(alloc_, slot)
-    }
-
-    #[inline]
-    pub unsafe fn transfer_9bd2(
-        alloc_: *mut allocator_84fc,
-        new_slot: *mut map_slot_type<i32, vector_ASTNode_ptr>,
-        old_slot: *mut map_slot_type<i32, vector_ASTNode_ptr>,
-    ) -> integral_constant<bool> {
-        map_slot_policy::<i32, vector_ASTNode_ptr>::transfer_be9f(alloc_, new_slot, old_slot)
+        MapSlotPolicyMoveOnlyAny::transfer_string_basic_string(alloc_, new_slot, old_slot)
     }
 }

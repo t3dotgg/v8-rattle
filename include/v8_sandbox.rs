@@ -5,16 +5,15 @@
 // From include/v8-sandbox.h
 
 use crate::include::v8_internal::{
-    Internals, TagRange, kCppHeapPointerPayloadShift, kCppHeapPointerTagShift, kExternalPointerIndexShift,
+    CPP_HEAP_POINTER_PAYLOAD_SHIFT, CPP_HEAP_POINTER_TAG_SHIFT, EXTERNAL_POINTER_INDEX_SHIFT, Internals, TagRange,
 };
 use crate::include::v8_isolate::Isolate;
-use crate::lib::__atomic::atomic::atomic_usize;
-use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::src::copies::lib::__atomic::atomic::atomic_load_explicit_usize;
+use crate::lib::atomic::{AtomicUsize, MEMORY_ORDER_RELAXED};
+use crate::src::copies::lib::atomic::atomic_load_explicit;
 
 /// *
 /// A pointer tag used for wrapping and unwrapping `CppHeap` pointers as used
-/// with JS API wrapper objects that rely on `v8::Object::Wrap()` and
+/// with JS API wrapper objects that rely on `v8::Object::wrap()` and
 /// `v8::Object::Unwrap()`.
 ///
 /// The CppHeapPointers use a range-based type checking scheme, where on access
@@ -26,11 +25,11 @@ use crate::src::copies::lib::__atomic::atomic::atomic_load_explicit_usize;
 /// together with a marking bit into the unused parts of a pointer.
 pub type CppHeapPointerTag = u16;
 pub mod cpp_heap_pointer_tag {
-    pub const kFirstTag: u16 = 0;
-    pub const kNullTag: u16 = 0;
+    pub const FIRST_TAG: u16 = 0;
+    pub const NULL_TAG: u16 = 0;
     /// Subtypes of v8::Object::Wrappable [0x0001 .. 0x6fff]
-    pub const kFirstObjectWrappableTag: u16 = 1;
-    pub const kFirstEmbedderWrappableTag: u16 = kFirstObjectWrappableTag;
+    pub const FIRST_OBJECT_WRAPPABLE_TAG: u16 = 1;
+    pub const FIRST_EMBEDDER_WRAPPABLE_TAG: u16 = FIRST_OBJECT_WRAPPABLE_TAG;
     /// *
     /// The lower type ids are reserved for the embedder to assign. For that, the
     /// main requirement is that all (transitive) child classes of a given parent
@@ -53,34 +52,34 @@ pub mod cpp_heap_pointer_tag {
     /// power of two (e.g. [0x100, 0x13f]), then the compiler can often optimize
     /// the type check to use even fewer instructions (essentially replace a AND +
     /// SUB with a single AND).
-    pub const kLastEmbedderWrappableTag: u16 = 0x6eff;
+    pub const LAST_EMBEDDER_WRAPPABLE_TAG: u16 = 0x6eff;
     /// V8-internal Oilpan objects that inherit from v8::Object::Wrappable.
-    pub const kFirstV8InternalWrappableTag: u16 = 0x6f00;
+    pub const FIRST_V8_INTERNAL_WRAPPABLE_TAG: u16 = 0x6f00;
     /// Kept temporarily for backwards compatibility with Chromium's
     /// wrapper_type_info.h across the V8 roll.
-    pub const kFirstV8InternalTag: u16 = kFirstV8InternalWrappableTag;
-    pub const kLastV8InternalWrappableTag: u16 = 0x6fff;
-    pub const kLastObjectWrappableTag: u16 = kLastV8InternalWrappableTag;
+    pub const FIRST_V8_INTERNAL_TAG: u16 = FIRST_V8_INTERNAL_WRAPPABLE_TAG;
+    pub const LAST_V8_INTERNAL_WRAPPABLE_TAG: u16 = 0x6fff;
+    pub const LAST_OBJECT_WRAPPABLE_TAG: u16 = LAST_V8_INTERNAL_WRAPPABLE_TAG;
     /// Non-v8::Object::Wrappable CppHeap objects [0x7000 .. 0x7ffc]
-    pub const kFirstNonWrappableTag: u16 = 0x7000;
-    pub const kFirstV8InternalNonWrappableTag: u16 = kFirstNonWrappableTag;
+    pub const FIRST_NON_WRAPPABLE_TAG: u16 = 0x7000;
+    pub const FIRST_V8_INTERNAL_NON_WRAPPABLE_TAG: u16 = FIRST_NON_WRAPPABLE_TAG;
     /// The cppgc object holding the resource of an external string. Exposed here
-    /// because the inline fast paths of v8::String::GetExternalStringResource*()
+    /// because the inline fast paths of v8::String::get_external_string_resource*()
     /// read it; must match the V8-internal definition of the tag.
-    pub const kExternalStringResourceTag: u16 = 0x7003;
-    pub const kLastV8InternalNonWrappableTag: u16 = 0x70ff;
-    pub const kFirstEmbedderNonWrappableTag: u16 = 0x7100;
-    pub const kLastEmbedderNonWrappableTag: u16 = 0x7ffc;
-    pub const kLastNonWrappableTag: u16 = kLastEmbedderNonWrappableTag;
-    pub const kZappedEntryTag: u16 = 0x7ffd;
-    pub const kEvacuationEntryTag: u16 = 0x7ffe;
-    pub const kFreeEntryTag: u16 = 0x7fff;
+    pub const EXTERNAL_STRING_RESOURCE_TAG: u16 = 0x7003;
+    pub const LAST_V8_INTERNAL_NON_WRAPPABLE_TAG: u16 = 0x70ff;
+    pub const FIRST_EMBEDDER_NON_WRAPPABLE_TAG: u16 = 0x7100;
+    pub const LAST_EMBEDDER_NON_WRAPPABLE_TAG: u16 = 0x7ffc;
+    pub const LAST_NON_WRAPPABLE_TAG: u16 = LAST_EMBEDDER_NON_WRAPPABLE_TAG;
+    pub const ZAPPED_ENTRY_TAG: u16 = 0x7ffd;
+    pub const EVACUATION_ENTRY_TAG: u16 = 0x7ffe;
+    pub const FREE_ENTRY_TAG: u16 = 0x7fff;
     /// The tags are limited to 15 bits, so the last tag is 0x7fff.
-    pub const kLastTag: u16 = 0x7fff;
+    pub const LAST_TAG: u16 = 0x7fff;
 }
 
-pub const kAnyCppHeapPointer: TagRange =
-    TagRange { first: cpp_heap_pointer_tag::kFirstTag, last: cpp_heap_pointer_tag::kZappedEntryTag };
+pub const ANY_CPP_HEAP_POINTER: TagRange =
+    TagRange { first: cpp_heap_pointer_tag::FIRST_TAG, last: cpp_heap_pointer_tag::ZAPPED_ENTRY_TAG };
 
 /// *
 /// Hardware support for the V8 Sandbox.
@@ -94,14 +93,14 @@ pub struct SandboxHardwareSupport {
 }
 
 #[inline(always)]
-pub unsafe fn GetCppHeapPointerTableBase(isolate: *mut Isolate) -> *mut usize {
-    let addr = (isolate as usize).wrapping_add(Internals::kIsolateCppHeapPointerTableOffset as usize)
-        + Internals::kExternalEntityTableBasePointerOffset as usize;
+pub unsafe fn get_cpp_heap_pointer_table_base(isolate: *mut Isolate) -> *mut usize {
+    let addr = (isolate as usize).wrapping_add(Internals::ISOLATE_CPP_HEAP_POINTER_TABLE_OFFSET as usize)
+        + Internals::EXTERNAL_ENTITY_TABLE_BASE_POINTER_OFFSET as usize;
     *(addr as *mut *mut usize)
 }
 
 #[inline(always)]
-pub unsafe fn ReadCppHeapPointerField<T: Copy>(
+pub unsafe fn read_cpp_heap_pointer_field<T: Copy>(
     isolate: *mut Isolate,
     heap_object_ptr: usize,
     offset: i32,
@@ -112,11 +111,11 @@ pub unsafe fn ReadCppHeapPointerField<T: Copy>(
     // and (2) is optimized for code size as there are a huge number of callers
     // from auto-generated bindings code.
 
-    let handle = Internals::ReadRawField::<u32>(heap_object_ptr, offset);
-    let index = handle >> kExternalPointerIndexShift;
-    let table = GetCppHeapPointerTableBase(isolate) as *const usize;
-    let ptr = table.offset(index as isize) as *const atomic_usize;
-    let entry = atomic_load_explicit_usize(ptr, memory_order_relaxed);
+    let handle = Internals::read_raw_field::<u32>(heap_object_ptr, offset);
+    let index = handle >> EXTERNAL_POINTER_INDEX_SHIFT;
+    let table = get_cpp_heap_pointer_table_base(isolate) as *const usize;
+    let ptr = table.offset(index as isize) as *const AtomicUsize;
+    let entry = atomic_load_explicit(ptr, MEMORY_ORDER_RELAXED);
     // Note: the cast to uint32_t is important here. Otherwise, the uint16_t's
     // would be promoted to int in the range check below, which would result in
     // undefined behavior (signed integer underflow) if the actual value is less
@@ -127,13 +126,13 @@ pub unsafe fn ReadCppHeapPointerField<T: Copy>(
     // The actual_tag is shifted to the left by one and contains the marking
     // bit in the LSB. To ignore that during the type check, simply add one to
     // the (shifted) range.
-    let kTagShift = kCppHeapPointerTagShift as i32;
-    let first_tag = (tag_range.first as u32) << kTagShift;
-    let last_tag = ((tag_range.last as u32) << kTagShift) + 1;
+    let tag_shift = CPP_HEAP_POINTER_TAG_SHIFT as i32;
+    let first_tag = (tag_range.first as u32) << tag_shift;
+    let last_tag = ((tag_range.last as u32) << tag_shift) + 1;
     // Avoid DCE of the entry logic using volatile.
     let mut safe_entry: usize = 0;
     if actual_tag >= first_tag && actual_tag <= last_tag {
-        rt::store_volatile(&raw mut safe_entry, entry >> kCppHeapPointerPayloadShift);
+        rt::store_volatile(&raw mut safe_entry, entry >> CPP_HEAP_POINTER_PAYLOAD_SHIFT);
     } else {
         // If the type check failed, we simply return nullptr here. That way:
         //  1. The null handle always results in nullptr being returned here, which
@@ -161,6 +160,6 @@ pub unsafe fn ReadCppHeapPointerField<T: Copy>(
 
 /// TODO(saelo): temporary workaround needed to introduce range-based type
 /// checks for the external pointer table. See comment above
-/// ExternalPointerCanBeEmpty(ExternalPointerTagRange) function for details.
+/// external_pointer_can_be_empty(ExternalPointerTagRange) function for details.
 #[inline(always)]
-pub unsafe fn ExternalPointerCanBeEmpty(tag_range: TagRange) -> bool { true }
+pub unsafe fn external_pointer_can_be_empty(tag_range: TagRange) -> bool { true }

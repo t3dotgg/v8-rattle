@@ -9,15 +9,15 @@
 //
 // From third_party/libc++/src/include/unordered_map
 
-use crate::lib::__hash_table::__hash_table_71fe;
+use crate::lib::hash_table::HashTableCcTest;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct unordered_map_string_CcTest_ptr {
-    pub __table_: __hash_table_71fe,
+pub struct UnorderedMapCcTest {
+    pub __table: HashTableCcTest,
 }
 
-impl unordered_map_string_CcTest_ptr {
+impl UnorderedMapCcTest {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __table_: __hash_table_71fe::__Cr_new_a63f9() } }
+    pub unsafe fn new() -> Self { Self { __table: HashTableCcTest::new() } }
 }

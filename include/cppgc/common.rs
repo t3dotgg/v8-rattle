@@ -6,14 +6,26 @@
 
 /// *
 /// Indicator for the stack state of the embedder.
-pub type EmbedderStackState = i32;
-pub mod embedder_stack_state {
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum EmbedderStackState {
     /// *
     /// Stack may contain interesting heap pointers.
-    pub const kMayContainHeapPointers: i32 = 0;
+    MayContainHeapPointers,
     /// *
     /// Stack does not contain any interesting heap pointers.
-    pub const kNoHeapPointers: i32 = 1;
+    NoHeapPointers,
+}
+
+impl EmbedderStackState {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn embedder_stack_state(number: i32) -> Self {
+        if !matches!(number, 0..=1) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 /// *
@@ -23,10 +35,10 @@ pub mod embedder_stack_state {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackStartScope {
-    pub previous_stack_start_: *mut rt::c_void,
+    pub previous_stack_start: *mut rt::c_void,
 }
 
 impl rt::Destroy for StackStartScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StackStartScope) { StackStartScope::dtor(this) }
+    unsafe fn destroy(this: *mut StackStartScope) { StackStartScope::destroy(this) }
 }

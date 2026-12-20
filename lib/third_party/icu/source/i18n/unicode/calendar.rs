@@ -26,7 +26,7 @@
 //
 // From third_party/icu/source/i18n/unicode/calendar.h
 
-use crate::imports::setTimeInMillis;
+use crate::imports::set_time_in_millis;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
@@ -172,59 +172,59 @@ pub struct Calendar {
     /// *
     /// The time fields containing values into which the millis is computed.
     /// @stable ICU 2.0
-    pub fFields: [i32; UCAL_FIELD_COUNT as usize],
+    pub f_fields: [i32; UCAL_FIELD_COUNT as usize],
     /// *
     /// Pseudo-time-stamps which specify when each field was set. There
     /// are two special values, UNSET and INTERNALLY_SET. Values from
     /// MINIMUM_USER_SET to STAMP_MAX are legal user set values.
-    pub fStamp: [i8; UCAL_FIELD_COUNT as usize],
+    pub f_stamp: [i8; UCAL_FIELD_COUNT as usize],
     /// *
     /// The next available value for fStamp[]
-    pub fNextStamp: i8,
+    pub f_next_stamp: i8,
     /// *
     /// The current time set for the calendar.
-    pub fTime: f64,
+    pub f_time: f64,
     /// *
     /// Time zone affects the time calculation done by Calendar. Calendar subclasses use
     /// the time zone data to produce the local time. Always set; never nullptr.
-    pub fZone: *mut TimeZone,
+    pub f_zone: *mut TimeZone,
     pub bits_152: u8,
     pub bits_153: [u8; 2],
-    pub fMinimalDaysInFirstWeek: u8,
-    pub fWeekendOnsetMillis: i32,
-    pub fWeekendCeaseMillis: i32,
+    pub f_minimal_days_in_first_week: u8,
+    pub f_weekend_onset_millis: i32,
+    pub f_weekend_cease_millis: i32,
     /// *
     /// The Gregorian year, as computed by computeGregorianFields() and
     /// returned by getGregorianYear().
     /// @see #computeGregorianFields
-    pub fGregorianYear: i32,
+    pub f_gregorian_year: i32,
     /// *
     /// The Gregorian month, as computed by computeGregorianFields() and
     /// returned by getGregorianMonth().
     /// @see #computeGregorianFields
-    pub fGregorianMonth: i8,
+    pub f_gregorian_month: i8,
     /// *
     /// The Gregorian day of the month, as computed by
     /// computeGregorianFields() and returned by getGregorianDayOfMonth().
     /// @see #computeGregorianFields
-    pub fGregorianDayOfMonth: i8,
+    pub f_gregorian_day_of_month: i8,
     /// *
     /// The Gregorian day of the year, as computed by
     /// computeGregorianFields() and returned by getGregorianDayOfYear().
     /// @see #computeGregorianFields
-    pub fGregorianDayOfYear: i16,
-    pub validLocale: Locale,
-    pub actualLocale: Locale,
+    pub f_gregorian_day_of_year: i16,
+    pub valid_locale: Locale,
+    pub actual_locale: Locale,
 }
 
 impl Calendar {
     /// *
     /// The flag which indicates if the current time is set in the calendar.
     #[inline(always)]
-    pub unsafe fn fIsTimeSet(&self) -> bool { rt::bits_get(&raw const self.bits_152, 0, 1) != 0 }
+    pub unsafe fn f_is_time_set(&self) -> bool { rt::bits_get(&raw const self.bits_152, 0, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_fIsTimeSet(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_152, 0, 1, value as u8) }
+    pub unsafe fn set_f_is_time_set(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_152, 0, 1, value as u8) }
 
     /// *
     /// True if the fields are in sync with the currently set time of this Calendar.
@@ -235,19 +235,21 @@ impl Calendar {
     /// This should really be named areFieldsInSync, but the old name is retained
     /// for backward compatibility.
     #[inline(always)]
-    pub unsafe fn fAreFieldsSet(&self) -> bool { rt::bits_get(&raw const self.bits_152, 1, 1) != 0 }
+    pub unsafe fn f_are_fields_set(&self) -> bool { rt::bits_get(&raw const self.bits_152, 1, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_fAreFieldsSet(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_152, 1, 1, value as u8) }
+    pub unsafe fn set_f_are_fields_set(&mut self, value: bool) {
+        rt::bits_set(&raw mut self.bits_152, 1, 1, value as u8)
+    }
 
     /// *
     /// True if all of the fields have been set.  This is initially false, and set to
     /// true by computeFields().
     #[inline(always)]
-    pub unsafe fn fAreAllFieldsSet(&self) -> bool { rt::bits_get(&raw const self.bits_152, 2, 1) != 0 }
+    pub unsafe fn f_are_all_fields_set(&self) -> bool { rt::bits_get(&raw const self.bits_152, 2, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_fAreAllFieldsSet(&mut self, value: bool) {
+    pub unsafe fn set_f_are_all_fields_set(&mut self, value: bool) {
         rt::bits_set(&raw mut self.bits_152, 2, 1, value as u8)
     }
 
@@ -257,32 +259,32 @@ impl Calendar {
     /// to this state will compute all fields from the time if it becomes
     /// necessary, but otherwise will delay such computation.
     #[inline(always)]
-    pub unsafe fn fAreFieldsVirtuallySet(&self) -> bool { rt::bits_get(&raw const self.bits_152, 3, 1) != 0 }
+    pub unsafe fn f_are_fields_virtually_set(&self) -> bool { rt::bits_get(&raw const self.bits_152, 3, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_fAreFieldsVirtuallySet(&mut self, value: bool) {
+    pub unsafe fn set_f_are_fields_virtually_set(&mut self, value: bool) {
         rt::bits_set(&raw mut self.bits_152, 3, 1, value as u8)
     }
 
     /// *
     /// @see   #setLenient
     #[inline(always)]
-    pub unsafe fn fLenient(&self) -> bool { rt::bits_get(&raw const self.bits_152, 4, 1) != 0 }
+    pub unsafe fn f_lenient(&self) -> bool { rt::bits_get(&raw const self.bits_152, 4, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_fLenient(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_152, 4, 1, value as u8) }
+    pub unsafe fn set_f_lenient(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_152, 4, 1, value as u8) }
 
     /// *
     /// Option for repeated wall time
     /// @see #setRepeatedWallTimeOption
     /// Somehow MSVC need 3 bits for UCalendarWallTimeOption
     #[inline(always)]
-    pub unsafe fn fRepeatedWallTime(&self) -> UCalendarWallTimeOption {
+    pub unsafe fn f_repeated_wall_time(&self) -> UCalendarWallTimeOption {
         rt::bits_get(&raw const self.bits_152, 5, 3) as UCalendarWallTimeOption
     }
 
     #[inline(always)]
-    pub unsafe fn set_fRepeatedWallTime(&mut self, value: UCalendarWallTimeOption) {
+    pub unsafe fn set_f_repeated_wall_time(&mut self, value: UCalendarWallTimeOption) {
         rt::bits_set(&raw mut self.bits_152, 5, 3, value as u8)
     }
 
@@ -291,12 +293,12 @@ impl Calendar {
     /// @see #setSkippedWallTimeOption
     /// Somehow MSVC need 3 bits for UCalendarWallTimeOption
     #[inline(always)]
-    pub unsafe fn fSkippedWallTime(&self) -> UCalendarWallTimeOption {
+    pub unsafe fn f_skipped_wall_time(&self) -> UCalendarWallTimeOption {
         rt::bits_get_wide((&raw const self.bits_153).cast(), 0, 3) as UCalendarWallTimeOption
     }
 
     #[inline(always)]
-    pub unsafe fn set_fSkippedWallTime(&mut self, value: UCalendarWallTimeOption) {
+    pub unsafe fn set_f_skipped_wall_time(&mut self, value: UCalendarWallTimeOption) {
         rt::bits_set_wide((&raw mut self.bits_153).cast(), 0, 3, value as u64)
     }
 
@@ -310,101 +312,38 @@ impl Calendar {
     /// Somehow MSVC need 4 bits for
     /// UCalendarDaysOfWeek
     #[inline(always)]
-    pub unsafe fn fFirstDayOfWeek(&self) -> UCalendarDaysOfWeek {
+    pub unsafe fn f_first_day_of_week(&self) -> UCalendarDaysOfWeek {
         rt::bits_get_wide((&raw const self.bits_153).cast(), 3, 4) as UCalendarDaysOfWeek
     }
 
     #[inline(always)]
-    pub unsafe fn set_fFirstDayOfWeek(&mut self, value: UCalendarDaysOfWeek) {
+    pub unsafe fn set_f_first_day_of_week(&mut self, value: UCalendarDaysOfWeek) {
         rt::bits_set_wide((&raw mut self.bits_153).cast(), 3, 4, value as u64)
     }
 
     /// Somehow MSVC need 4 bits for
     /// UCalendarDaysOfWeek
     #[inline(always)]
-    pub unsafe fn fWeekendOnset(&self) -> UCalendarDaysOfWeek {
+    pub unsafe fn f_weekend_onset(&self) -> UCalendarDaysOfWeek {
         rt::bits_get_wide((&raw const self.bits_153).cast(), 7, 4) as UCalendarDaysOfWeek
     }
 
     #[inline(always)]
-    pub unsafe fn set_fWeekendOnset(&mut self, value: UCalendarDaysOfWeek) {
+    pub unsafe fn set_f_weekend_onset(&mut self, value: UCalendarDaysOfWeek) {
         rt::bits_set_wide((&raw mut self.bits_153).cast(), 7, 4, value as u64)
     }
 
     /// Somehow MSVC need 4 bits for
     /// UCalendarDaysOfWeek
     #[inline(always)]
-    pub unsafe fn fWeekendCease(&self) -> UCalendarDaysOfWeek {
+    pub unsafe fn f_weekend_cease(&self) -> UCalendarDaysOfWeek {
         rt::bits_get_wide((&raw const self.bits_153).cast(), 11, 4) as UCalendarDaysOfWeek
     }
 
     #[inline(always)]
-    pub unsafe fn set_fWeekendCease(&mut self, value: UCalendarDaysOfWeek) {
+    pub unsafe fn set_f_weekend_cease(&mut self, value: UCalendarDaysOfWeek) {
         rt::bits_set_wide((&raw mut self.bits_153).cast(), 11, 4, value as u64)
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Calendar_vtable {
-    pub destroy: unsafe extern "C" fn(*mut Calendar),
-    pub delete: unsafe extern "C" fn(*mut Calendar),
-    pub getDynamicClassID: unsafe extern "C" fn(*const Calendar) -> *mut rt::c_void,
-    pub clone: unsafe extern "C" fn(*const Calendar) -> *mut Calendar,
-    pub op_eq: unsafe extern "C" fn(*const Calendar, *const Calendar) -> bool,
-    pub isEquivalentTo: unsafe extern "C" fn(*const Calendar, *const Calendar) -> i8,
-    pub add: unsafe extern "C" fn(*mut Calendar, Calendar_EDateFields, i32, *mut UErrorCode),
-    pub add_2: unsafe extern "C" fn(*mut Calendar, UCalendarDateFields, i32, *mut UErrorCode),
-    pub roll: unsafe extern "C" fn(*mut Calendar, Calendar_EDateFields, i32, *mut UErrorCode),
-    pub roll_2: unsafe extern "C" fn(*mut Calendar, UCalendarDateFields, i32, *mut UErrorCode),
-    pub fieldDifference: unsafe extern "C" fn(*mut Calendar, f64, Calendar_EDateFields, *mut UErrorCode) -> i32,
-    pub fieldDifference_2: unsafe extern "C" fn(*mut Calendar, f64, UCalendarDateFields, *mut UErrorCode) -> i32,
-    pub inDaylightTime: unsafe extern "C" fn(*const Calendar, *mut UErrorCode) -> i8,
-    pub getMinimum: unsafe extern "C" fn(*const Calendar, Calendar_EDateFields) -> i32,
-    pub getMinimum_2: unsafe extern "C" fn(*const Calendar, UCalendarDateFields) -> i32,
-    pub getMaximum: unsafe extern "C" fn(*const Calendar, Calendar_EDateFields) -> i32,
-    pub getMaximum_2: unsafe extern "C" fn(*const Calendar, UCalendarDateFields) -> i32,
-    pub getGreatestMinimum: unsafe extern "C" fn(*const Calendar, Calendar_EDateFields) -> i32,
-    pub getGreatestMinimum_2: unsafe extern "C" fn(*const Calendar, UCalendarDateFields) -> i32,
-    pub getLeastMaximum: unsafe extern "C" fn(*const Calendar, Calendar_EDateFields) -> i32,
-    pub getLeastMaximum_2: unsafe extern "C" fn(*const Calendar, UCalendarDateFields) -> i32,
-    pub getActualMinimum: unsafe extern "C" fn(*const Calendar, UCalendarDateFields, *mut UErrorCode) -> i32,
-    pub getActualMaximum: unsafe extern "C" fn(*const Calendar, UCalendarDateFields, *mut UErrorCode) -> i32,
-    pub getType: unsafe extern "C" fn(*const Calendar) -> *const i8,
-    pub getDayOfWeekType:
-        unsafe extern "C" fn(*const Calendar, UCalendarDaysOfWeek, *mut UErrorCode) -> UCalendarWeekdayType,
-    pub getWeekendTransition: unsafe extern "C" fn(*const Calendar, UCalendarDaysOfWeek, *mut UErrorCode) -> i32,
-    pub isWeekend: unsafe extern "C" fn(*const Calendar, f64, *mut UErrorCode) -> i8,
-    pub isWeekend_2: unsafe extern "C" fn(*const Calendar) -> i8,
-    pub inTemporalLeapYear: unsafe extern "C" fn(*const Calendar, *mut UErrorCode) -> bool,
-    pub getTemporalMonthCode: unsafe extern "C" fn(*const Calendar, *mut UErrorCode) -> *const i8,
-    pub setTemporalMonthCode: unsafe extern "C" fn(*mut Calendar, *const i8, *mut UErrorCode),
-    pub computeTime: unsafe extern "C" fn(*mut Calendar, *mut UErrorCode),
-    pub computeFields: unsafe extern "C" fn(*mut Calendar, *mut UErrorCode),
-    pub isEra0CountingBackward: unsafe extern "C" fn(*const Calendar) -> bool,
-    pub getRelatedYearDifference: unsafe extern "C" fn(*const Calendar) -> i32,
-    pub internalGetMonth: unsafe extern "C" fn(*const Calendar, *mut UErrorCode) -> i32,
-    pub internalGetMonth_2: unsafe extern "C" fn(*const Calendar, i32, *mut UErrorCode) -> i32,
-    pub prepareGetActual: unsafe extern "C" fn(*mut Calendar, UCalendarDateFields, i8, *mut UErrorCode),
-    pub handleGetLimit: unsafe extern "C" fn(*const Calendar, UCalendarDateFields, Calendar_ELimitType) -> i32,
-    pub getLimit: unsafe extern "C" fn(*const Calendar, UCalendarDateFields, Calendar_ELimitType) -> i32,
-    pub handleComputeMonthStart: unsafe extern "C" fn(*const Calendar, i32, i32, i8, *mut UErrorCode) -> isize,
-    pub handleGetMonthLength: unsafe extern "C" fn(*const Calendar, i32, i32, *mut UErrorCode) -> i32,
-    pub handleGetYearLength: unsafe extern "C" fn(*const Calendar, i32, *mut UErrorCode) -> i32,
-    pub handleGetExtendedYear: unsafe extern "C" fn(*mut Calendar, *mut UErrorCode) -> i32,
-    pub handleComputeJulianDay: unsafe extern "C" fn(*mut Calendar, UCalendarDateFields, *mut UErrorCode) -> i32,
-    pub handleGetExtendedYearFromWeekFields: unsafe extern "C" fn(*mut Calendar, i32, i32, *mut UErrorCode) -> i32,
-    pub validateField: unsafe extern "C" fn(*mut Calendar, UCalendarDateFields, *mut UErrorCode),
-    pub getFieldResolutionTable: unsafe extern "C" fn(*const Calendar) -> *const [[i32; 8]; 12],
-    pub handleComputeFields: unsafe extern "C" fn(*mut Calendar, i32, *mut UErrorCode),
-    pub getDefaultMonthInYear: unsafe extern "C" fn(*mut Calendar, i32, *mut UErrorCode) -> i32,
-    pub getDefaultDayInMonth: unsafe extern "C" fn(*mut Calendar, i32, i32, *mut UErrorCode) -> i32,
-    pub pinField: unsafe extern "C" fn(*mut Calendar, UCalendarDateFields, *mut UErrorCode),
-    pub haveDefaultCentury: unsafe extern "C" fn(*const Calendar) -> i8,
-    pub defaultCenturyStart: unsafe extern "C" fn(*const Calendar) -> f64,
-    pub defaultCenturyStartYear: unsafe extern "C" fn(*const Calendar) -> i32,
-    pub getRelatedYear: unsafe extern "C" fn(*const Calendar, *mut UErrorCode) -> i32,
-    pub setRelatedYear: unsafe extern "C" fn(*mut Calendar, i32),
 }
 
 /// *
@@ -412,54 +351,54 @@ pub struct Calendar_vtable {
 /// specific. Example ranges given are for illustration only; see specific Calendar
 /// subclasses for actual ranges.
 /// @deprecated ICU 2.6. Use C enum UCalendarDateFields defined in ucal.h
-pub type Calendar_EDateFields = u32;
+pub type EDateFields = u32;
 impl Calendar {
     // ERA may be defined on other platforms. To avoid any potential problems undefined it here.
 
     /// Example: 0..1
-    pub const ERA: Calendar_EDateFields = 0;
+    pub const ERA: EDateFields = 0;
     /// Example: 1..big number
-    pub const YEAR: Calendar_EDateFields = 1;
+    pub const YEAR: EDateFields = 1;
     /// Example: 0..11
-    pub const MONTH: Calendar_EDateFields = 2;
+    pub const MONTH: EDateFields = 2;
     /// Example: 1..53
-    pub const WEEK_OF_YEAR: Calendar_EDateFields = 3;
+    pub const WEEK_OF_YEAR: EDateFields = 3;
     /// Example: 1..4
-    pub const WEEK_OF_MONTH: Calendar_EDateFields = 4;
+    pub const WEEK_OF_MONTH: EDateFields = 4;
     /// Example: 1..31
-    pub const DATE: Calendar_EDateFields = 5;
+    pub const DATE: EDateFields = 5;
     /// Example: 1..365
-    pub const DAY_OF_YEAR: Calendar_EDateFields = 6;
+    pub const DAY_OF_YEAR: EDateFields = 6;
     /// Example: 1..7
-    pub const DAY_OF_WEEK: Calendar_EDateFields = 7;
+    pub const DAY_OF_WEEK: EDateFields = 7;
     /// Example: 1..4, may be specified as -1
-    pub const DAY_OF_WEEK_IN_MONTH: Calendar_EDateFields = 8;
+    pub const DAY_OF_WEEK_IN_MONTH: EDateFields = 8;
     /// Example: 0..1
-    pub const AM_PM: Calendar_EDateFields = 9;
+    pub const AM_PM: EDateFields = 9;
     /// Example: 0..11
-    pub const HOUR: Calendar_EDateFields = 10;
+    pub const HOUR: EDateFields = 10;
     /// Example: 0..23
-    pub const HOUR_OF_DAY: Calendar_EDateFields = 11;
+    pub const HOUR_OF_DAY: EDateFields = 11;
     /// Example: 0..59
-    pub const MINUTE: Calendar_EDateFields = 12;
+    pub const MINUTE: EDateFields = 12;
     /// Example: 0..59
-    pub const SECOND: Calendar_EDateFields = 13;
+    pub const SECOND: EDateFields = 13;
     /// Example: 0..999
-    pub const MILLISECOND: Calendar_EDateFields = 14;
+    pub const MILLISECOND: EDateFields = 14;
     /// Example: -12*U_MILLIS_PER_HOUR..12*U_MILLIS_PER_HOUR
-    pub const ZONE_OFFSET: Calendar_EDateFields = 15;
+    pub const ZONE_OFFSET: EDateFields = 15;
     /// Example: 0 or U_MILLIS_PER_HOUR
-    pub const DST_OFFSET: Calendar_EDateFields = 16;
+    pub const DST_OFFSET: EDateFields = 16;
     /// 'Y' Example: 1..big number - Year of Week of Year
-    pub const YEAR_WOY: Calendar_EDateFields = 17;
+    pub const YEAR_WOY: EDateFields = 17;
     /// 'e' Example: 1..7 - Day of Week / Localized
-    pub const DOW_LOCAL: Calendar_EDateFields = 18;
-    pub const EXTENDED_YEAR: Calendar_EDateFields = 19;
-    pub const JULIAN_DAY: Calendar_EDateFields = 20;
-    pub const MILLISECONDS_IN_DAY: Calendar_EDateFields = 21;
-    pub const IS_LEAP_MONTH: Calendar_EDateFields = 22;
+    pub const DOW_LOCAL: EDateFields = 18;
+    pub const EXTENDED_YEAR: EDateFields = 19;
+    pub const JULIAN_DAY: EDateFields = 20;
+    pub const MILLISECONDS_IN_DAY: EDateFields = 21;
+    pub const IS_LEAP_MONTH: EDateFields = 22;
     /// See ucal.h for other fields.
-    pub const FIELD_COUNT: Calendar_EDateFields = UCAL_FIELD_COUNT;
+    pub const FIELD_COUNT: EDateFields = UCAL_FIELD_COUNT;
 }
 
 /// *
@@ -467,28 +406,94 @@ impl Calendar {
 /// who create locale resources for the field of first-day-of-week should be aware of
 /// this. For instance, in US locale, first-day-of-week is set to 1, i.e., SUNDAY.
 /// @deprecated ICU 2.6. Use C enum UCalendarDaysOfWeek defined in ucal.h
-pub type Calendar_EDaysOfWeek = u32;
+pub type EDaysOfWeek = u32;
 impl Calendar {
-    pub const SUNDAY: Calendar_EDaysOfWeek = 1;
-    pub const MONDAY: Calendar_EDaysOfWeek = 2;
-    pub const TUESDAY: Calendar_EDaysOfWeek = 3;
-    pub const WEDNESDAY: Calendar_EDaysOfWeek = 4;
-    pub const THURSDAY: Calendar_EDaysOfWeek = 5;
-    pub const FRIDAY: Calendar_EDaysOfWeek = 6;
-    pub const SATURDAY: Calendar_EDaysOfWeek = 7;
-
-    #[inline]
-    pub unsafe fn setTime(this: *mut Self, date: f64, status: *mut UErrorCode) { setTimeInMillis(this, date, status); }
+    pub const SUNDAY: EDaysOfWeek = 1;
+    pub const MONDAY: EDaysOfWeek = 2;
+    pub const TUESDAY: EDaysOfWeek = 3;
+    pub const WEDNESDAY: EDaysOfWeek = 4;
+    pub const THURSDAY: EDaysOfWeek = 5;
+    pub const FRIDAY: EDaysOfWeek = 6;
+    pub const SATURDAY: EDaysOfWeek = 7;
 }
 
 /// *
 /// Limit enums. Not in sync with UCalendarLimitType (refers to internal fields).
 /// @internal
-pub type Calendar_ELimitType = u32;
+pub type ELimitType = u32;
 impl Calendar {
-    pub const UCAL_LIMIT_MINIMUM: Calendar_ELimitType = 0;
-    pub const UCAL_LIMIT_GREATEST_MINIMUM: Calendar_ELimitType = 1;
-    pub const UCAL_LIMIT_LEAST_MAXIMUM: Calendar_ELimitType = 2;
-    pub const UCAL_LIMIT_MAXIMUM: Calendar_ELimitType = 3;
-    pub const UCAL_LIMIT_COUNT: Calendar_ELimitType = 4;
+    pub const UCAL_LIMIT_MINIMUM: ELimitType = 0;
+    pub const UCAL_LIMIT_GREATEST_MINIMUM: ELimitType = 1;
+    pub const UCAL_LIMIT_LEAST_MAXIMUM: ELimitType = 2;
+    pub const UCAL_LIMIT_MAXIMUM: ELimitType = 3;
+    pub const UCAL_LIMIT_COUNT: ELimitType = 4;
+
+    #[inline]
+    pub unsafe fn set_time(this: *mut Self, date: f64, status: *mut UErrorCode) {
+        set_time_in_millis(this, date, status);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CalendarVtable {
+    pub destroy: unsafe extern "C" fn(*mut Calendar),
+    pub delete: unsafe extern "C" fn(*mut Calendar),
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const Calendar) -> *mut rt::c_void,
+    pub clone: unsafe extern "C" fn(*const Calendar) -> *mut Calendar,
+    pub eq: unsafe extern "C" fn(*const Calendar, *const Calendar) -> bool,
+    pub is_equivalent_to: unsafe extern "C" fn(*const Calendar, *const Calendar) -> i8,
+    pub add: unsafe extern "C" fn(*mut Calendar, EDateFields, i32, *mut UErrorCode),
+    pub add_2: unsafe extern "C" fn(*mut Calendar, UCalendarDateFields, i32, *mut UErrorCode),
+    pub roll: unsafe extern "C" fn(*mut Calendar, EDateFields, i32, *mut UErrorCode),
+    pub roll_2: unsafe extern "C" fn(*mut Calendar, UCalendarDateFields, i32, *mut UErrorCode),
+    pub field_difference: unsafe extern "C" fn(*mut Calendar, f64, EDateFields, *mut UErrorCode) -> i32,
+    pub field_difference_2: unsafe extern "C" fn(*mut Calendar, f64, UCalendarDateFields, *mut UErrorCode) -> i32,
+    pub in_daylight_time: unsafe extern "C" fn(*const Calendar, *mut UErrorCode) -> i8,
+    pub get_minimum: unsafe extern "C" fn(*const Calendar, EDateFields) -> i32,
+    pub get_minimum_2: unsafe extern "C" fn(*const Calendar, UCalendarDateFields) -> i32,
+    pub get_maximum: unsafe extern "C" fn(*const Calendar, EDateFields) -> i32,
+    pub get_maximum_2: unsafe extern "C" fn(*const Calendar, UCalendarDateFields) -> i32,
+    pub get_greatest_minimum: unsafe extern "C" fn(*const Calendar, EDateFields) -> i32,
+    pub get_greatest_minimum_2: unsafe extern "C" fn(*const Calendar, UCalendarDateFields) -> i32,
+    pub get_least_maximum: unsafe extern "C" fn(*const Calendar, EDateFields) -> i32,
+    pub get_least_maximum_2: unsafe extern "C" fn(*const Calendar, UCalendarDateFields) -> i32,
+    pub get_actual_minimum: unsafe extern "C" fn(*const Calendar, UCalendarDateFields, *mut UErrorCode) -> i32,
+    pub get_actual_maximum: unsafe extern "C" fn(*const Calendar, UCalendarDateFields, *mut UErrorCode) -> i32,
+    pub get_type: unsafe extern "C" fn(*const Calendar) -> *const i8,
+    pub get_day_of_week_type:
+        unsafe extern "C" fn(*const Calendar, UCalendarDaysOfWeek, *mut UErrorCode) -> UCalendarWeekdayType,
+    pub get_weekend_transition: unsafe extern "C" fn(*const Calendar, UCalendarDaysOfWeek, *mut UErrorCode) -> i32,
+    pub is_weekend: unsafe extern "C" fn(*const Calendar, f64, *mut UErrorCode) -> i8,
+    pub is_weekend_2: unsafe extern "C" fn(*const Calendar) -> i8,
+    pub in_temporal_leap_year: unsafe extern "C" fn(*const Calendar, *mut UErrorCode) -> bool,
+    pub get_temporal_month_code: unsafe extern "C" fn(*const Calendar, *mut UErrorCode) -> *const i8,
+    pub set_temporal_month_code: unsafe extern "C" fn(*mut Calendar, *const i8, *mut UErrorCode),
+    pub compute_time: unsafe extern "C" fn(*mut Calendar, *mut UErrorCode),
+    pub compute_fields: unsafe extern "C" fn(*mut Calendar, *mut UErrorCode),
+    pub is_era0_counting_backward: unsafe extern "C" fn(*const Calendar) -> bool,
+    pub get_related_year_difference: unsafe extern "C" fn(*const Calendar) -> i32,
+    pub internal_get_month: unsafe extern "C" fn(*const Calendar, *mut UErrorCode) -> i32,
+    pub internal_get_month_2: unsafe extern "C" fn(*const Calendar, i32, *mut UErrorCode) -> i32,
+    pub prepare_get_actual: unsafe extern "C" fn(*mut Calendar, UCalendarDateFields, i8, *mut UErrorCode),
+    pub handle_get_limit: unsafe extern "C" fn(*const Calendar, UCalendarDateFields, ELimitType) -> i32,
+    pub get_limit: unsafe extern "C" fn(*const Calendar, UCalendarDateFields, ELimitType) -> i32,
+    pub handle_compute_month_start: unsafe extern "C" fn(*const Calendar, i32, i32, i8, *mut UErrorCode) -> isize,
+    pub handle_get_month_length: unsafe extern "C" fn(*const Calendar, i32, i32, *mut UErrorCode) -> i32,
+    pub handle_get_year_length: unsafe extern "C" fn(*const Calendar, i32, *mut UErrorCode) -> i32,
+    pub handle_get_extended_year: unsafe extern "C" fn(*mut Calendar, *mut UErrorCode) -> i32,
+    pub handle_compute_julian_day: unsafe extern "C" fn(*mut Calendar, UCalendarDateFields, *mut UErrorCode) -> i32,
+    pub handle_get_extended_year_from_week_fields:
+        unsafe extern "C" fn(*mut Calendar, i32, i32, *mut UErrorCode) -> i32,
+    pub validate_field: unsafe extern "C" fn(*mut Calendar, UCalendarDateFields, *mut UErrorCode),
+    pub get_field_resolution_table: unsafe extern "C" fn(*const Calendar) -> *const [[i32; 8]; 12],
+    pub handle_compute_fields: unsafe extern "C" fn(*mut Calendar, i32, *mut UErrorCode),
+    pub get_default_month_in_year: unsafe extern "C" fn(*mut Calendar, i32, *mut UErrorCode) -> i32,
+    pub get_default_day_in_month: unsafe extern "C" fn(*mut Calendar, i32, i32, *mut UErrorCode) -> i32,
+    pub pin_field: unsafe extern "C" fn(*mut Calendar, UCalendarDateFields, *mut UErrorCode),
+    pub have_default_century: unsafe extern "C" fn(*const Calendar) -> i8,
+    pub default_century_start: unsafe extern "C" fn(*const Calendar) -> f64,
+    pub default_century_start_year: unsafe extern "C" fn(*const Calendar) -> i32,
+    pub get_related_year: unsafe extern "C" fn(*const Calendar, *mut UErrorCode) -> i32,
+    pub set_related_year: unsafe extern "C" fn(*mut Calendar, i32),
 }

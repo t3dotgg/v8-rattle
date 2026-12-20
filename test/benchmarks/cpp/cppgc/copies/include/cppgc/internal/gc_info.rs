@@ -4,42 +4,15 @@
 //
 // From include/cppgc/internal/gc-info.h
 
-use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection, GCInfoTrait, gc_info_section};
-use crate::test_::benchmarks::cpp::cppgc::allocation_perf::{LargeObject, TinyObject};
-use crate::test_::benchmarks::cpp::cppgc::binary_trees_perf::TreeNode;
-use crate::test_::benchmarks::cpp::cppgc::trace_perf::{GCedWithMixin, Holder};
+use crate::include::cppgc::internal::gc_info::{GCInfo, GC_INFO_MANAGED_GLOBAL_WRAPPABLE};
 
-impl GCInfoTrait<TreeNode> {
-    #[inline(always)]
-    pub unsafe fn internal_Index_9d69e() -> u16 { GCInfoTableSection::Index(GCInfoTrait_TreeNode_gc_info.p()) }
-}
+pub static GC_INFO_TREE_NODE: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 2);
 
-impl GCInfoTrait<GCedWithMixin> {
-    #[inline(always)]
-    pub unsafe fn internal_Index_7ec99() -> u16 { GCInfoTableSection::Index(GCInfoTrait_GCedWithMixin_gc_info.p()) }
-}
+pub static GC_INFO_G_CED_WITH_MIXIN: rt::InSection<GCInfo> =
+    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 120);
 
-impl GCInfoTrait<Holder> {
-    #[inline(always)]
-    pub unsafe fn internal_Index_b36cd() -> u16 { GCInfoTableSection::Index(GCInfoTrait_Holder_gc_info.p()) }
-}
+pub static GC_INFO_HOLDER: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 132);
 
-impl GCInfoTrait<LargeObject> {
-    #[inline(always)]
-    pub unsafe fn internal_Index_c8eff() -> u16 { GCInfoTableSection::Index(GCInfoTrait_LargeObject_gc_info.p()) }
-}
+pub static GC_INFO_LARGE_OBJECT: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 138);
 
-impl GCInfoTrait<TinyObject> {
-    #[inline(always)]
-    pub unsafe fn internal_Index_ec126() -> u16 { GCInfoTableSection::Index(GCInfoTrait_TinyObject_gc_info.p()) }
-}
-
-pub static GCInfoTrait_TreeNode_gc_info: rt::InSection<GCInfo> = rt::InSection::new(gc_info_section.p(), 2);
-
-pub static GCInfoTrait_GCedWithMixin_gc_info: rt::InSection<GCInfo> = rt::InSection::new(gc_info_section.p(), 120);
-
-pub static GCInfoTrait_Holder_gc_info: rt::InSection<GCInfo> = rt::InSection::new(gc_info_section.p(), 132);
-
-pub static GCInfoTrait_LargeObject_gc_info: rt::InSection<GCInfo> = rt::InSection::new(gc_info_section.p(), 138);
-
-pub static GCInfoTrait_TinyObject_gc_info: rt::InSection<GCInfo> = rt::InSection::new(gc_info_section.p(), 166);
+pub static GC_INFO_TINY_OBJECT: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 166);

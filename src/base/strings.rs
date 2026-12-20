@@ -5,30 +5,15 @@
 // From src/base/strings.cc, src/base/strings.h
 
 use crate::builtin::__va_list_tag;
-use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::span::span;
 use crate::src::base::platform::platform::OS;
 
-pub unsafe fn VSNPrintF(str_: __Cr_span_af3c9<i8>, format: *const i8, args: *mut __va_list_tag) -> i32 {
-    OS::VSNPrintF(str_.data(), str_.size(), format, args)
-}
-
-pub unsafe fn SNPrintF(str_: __Cr_span_af3c9<i8>, format: *const i8, va_: rt::Varargs) -> i32 {
-    let mut args = rt::room!([__va_list_tag; 1]);
-    rt::va_start(&raw mut args as *mut rt::VaList, va_);
-    let result = VSNPrintF(str_, format, &raw mut args as *mut __va_list_tag);
-    result
-}
-
-pub unsafe fn StrNCpy(dest: __Cr_span_af3c9<i8>, src: *const i8, n: u32) {
-    OS::StrNCpy(dest.data(), dest.size(), src, n as usize);
-}
-
-pub const kUC16Size: i32 = size_of::<u16>() as i32;
+pub const UC16_SIZE: i32 = size_of::<u16>() as i32;
 
 /// Returns the value (0 .. 15) of a hexadecimal character c.
 /// If c is not a legal hexadecimal character, returns a value < 0.
 #[inline]
-pub unsafe fn HexValue(mut c: u32) -> i32 {
+pub unsafe fn hex_value(mut c: u32) -> i32 {
     c = c.wrapping_sub(b'0' as u32);
     if c <= 9 {
         return c as i32;
@@ -41,9 +26,24 @@ pub unsafe fn HexValue(mut c: u32) -> i32 {
 }
 
 #[inline]
-pub unsafe fn HexCharOfValue(value: i32) -> i8 {
+pub unsafe fn hex_char_of_value(value: i32) -> i8 {
     if value < 10 {
         return (value + b'0' as i32) as i8;
     }
     (value - 10).wrapping_add(b'A' as i32) as i8
+}
+
+pub unsafe fn vsn_print_f(str_: span<i8>, format: *const i8, args: *mut __va_list_tag) -> i32 {
+    OS::vsn_print_f(str_.data(), str_.size(), format, args)
+}
+
+pub unsafe fn sn_print_f(str_: span<i8>, format: *const i8, va_: rt::Varargs) -> i32 {
+    let mut args = rt::room!([__va_list_tag; 1]);
+    rt::va_start(&raw mut args as *mut rt::VaList, va_);
+    let result = vsn_print_f(str_, format, &raw mut args as *mut __va_list_tag);
+    result
+}
+
+pub unsafe fn str_n_cpy(dest: span<i8>, src: *const i8, n: u32) {
+    OS::str_n_cpy(dest.data(), dest.size(), src, n as usize);
 }

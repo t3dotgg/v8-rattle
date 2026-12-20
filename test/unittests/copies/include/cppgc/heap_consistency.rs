@@ -6,12 +6,8 @@
 
 use crate::include::cppgc::heap_consistency::HeapConsistency;
 use crate::include::cppgc::internal::member_storage::CompressedPointer;
-use crate::include::cppgc::internal::write_barrier::{WriteBarrier, WriteBarrier_Params, WriteBarrier_Type};
-use crate::include::cppgc::member::{BasicMember_WeakTableBacking_69b1, MemberBase};
-use crate::test_::unittests::heap::cppgc::write_barrier_unittest::{
-    WriteBarrierTest_DijkstraWriteBarrierRangeBailoutIfMarked_Test_TestBody_Lambda,
-    WriteBarrierTest_DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn_Test_TestBody_Lambda,
-};
+use crate::include::cppgc::internal::write_barrier::{WriteBarrier, WriteBarrierParams, WriteBarrierType};
+use crate::include::cppgc::member::{BasicMemberWeakTableBacking, MemberBase};
 
 impl HeapConsistency {
     /// *
@@ -27,46 +23,15 @@ impl HeapConsistency {
     ///  contents of the `params` are an implementation detail.
     /// \returns whether a write barrier is needed and which barrier to invoke.
     #[inline(always)]
-    pub unsafe fn GetWriteBarrierType_WeakTableBacking_d8c5(
-        value: *const BasicMember_WeakTableBacking_69b1,
-        params: *mut WriteBarrier_Params,
-    ) -> WriteBarrier_Type {
-        WriteBarrier::GetWriteBarrierType_CompressedPointer(
-            MemberBase::<CompressedPointer>::GetRawSlot(value as *const MemberBase<CompressedPointer>)
+    pub unsafe fn get_write_barrier_type(
+        value: *const BasicMemberWeakTableBacking,
+        params: *mut WriteBarrierParams,
+    ) -> WriteBarrierType {
+        WriteBarrier::get_write_barrier_type_compressed_pointer(
+            MemberBase::<CompressedPointer>::get_raw_slot(value as *const MemberBase<CompressedPointer>)
                 as *const rt::c_void,
-            BasicMember_WeakTableBacking_69b1::GetRawStorage(value),
+            BasicMemberWeakTableBacking::get_raw_storage(value),
             params,
         )
-    }
-
-    /// *
-    /// Gets the required write barrier type for a specific write.
-    ///
-    /// \param slot Slot to some part of an object. The object must not necessarily
-    /// have been allocated using `MakeGarbageCollected()` but can also live
-    /// off-heap or on stack.
-    /// \param params Parameters that may be used for actual write barrier calls.
-    ///  Only filled if return value indicates that a write barrier is needed. The
-    ///  contents of the `params` are an implementation detail.
-    /// \param callback Callback returning the corresponding heap handle. The
-    ///  callback is only invoked if the heap cannot otherwise be figured out. The
-    ///  callback must not allocate.
-    /// \returns whether a write barrier is needed and which barrier to invoke.
-    #[inline(always)]
-    pub unsafe fn subtle_GetWriteBarrierType_Lambda_void_ptr_Params_ref_Lambda_90_1cc48(
-        slot: *const rt::c_void,
-        params: *mut WriteBarrier_Params,
-        callback: WriteBarrierTest_DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn_Test_TestBody_Lambda,
-    ) -> WriteBarrier_Type {
-        WriteBarrier::internal_GetWriteBarrierType_Lambda_void_ptr_Params_ref_Lambda_411_96ab6(slot, params, callback)
-    }
-
-    #[inline(always)]
-    pub unsafe fn subtle_GetWriteBarrierType_Lambda_void_ptr_Params_ref_Lambda_90_78f62(
-        slot: *const rt::c_void,
-        params: *mut WriteBarrier_Params,
-        callback: WriteBarrierTest_DijkstraWriteBarrierRangeBailoutIfMarked_Test_TestBody_Lambda,
-    ) -> WriteBarrier_Type {
-        WriteBarrier::internal_GetWriteBarrierType_Lambda_void_ptr_Params_ref_Lambda_411_e77ba(slot, params, callback)
     }
 }

@@ -5,10 +5,10 @@ use crate::src::compiler::code_assembler::CodeAssemblerState;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueGeneratedExportedMacrosAssembler {
-    pub state_: *mut CodeAssemblerState,
+    pub state: *mut CodeAssemblerState,
 }
 
 impl TorqueGeneratedExportedMacrosAssembler {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) { (*this).state_ = state; }
+    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) { (*this).state = state; }
 }

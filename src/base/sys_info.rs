@@ -8,9 +8,15 @@ use crate::imports::{getrlimit, sysconf};
 use crate::lib::x86_64_linux_gnu::bits::confname::{_SC_NPROCESSORS_ONLN, _SC_PAGESIZE, _SC_PHYS_PAGES};
 use crate::lib::x86_64_linux_gnu::bits::resource::{RLIMIT_DATA, rlimit};
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SysInfo {
+    pub _empty: u8,
+}
+
 impl SysInfo {
     /// Returns the number of logical processors/core on the current machine.
-    pub unsafe fn NumberOfProcessors() -> i32 {
+    pub unsafe fn number_of_processors() -> i32 {
         let result = sysconf(_SC_NPROCESSORS_ONLN as i32); // NOLINT(runtime/int)
         if result == -1 {
             return 1;
@@ -19,7 +25,7 @@ impl SysInfo {
     }
 
     /// Returns the number of bytes of physical memory on the current machine.
-    pub unsafe fn AmountOfPhysicalMemory() -> isize {
+    pub unsafe fn amount_of_physical_memory() -> isize {
         let pages = sysconf(_SC_PHYS_PAGES as i32); // NOLINT(runtime/int)
         let page_size = sysconf(_SC_PAGESIZE as i32); // NOLINT(runtime/int)
         if pages == -1 || page_size == -1 {
@@ -30,7 +36,7 @@ impl SysInfo {
 
     /// Returns the number of bytes of virtual memory of this process. A return
     /// value of zero means that there is no limit on the available virtual memory.
-    pub unsafe fn AmountOfVirtualMemory() -> isize {
+    pub unsafe fn amount_of_virtual_memory() -> isize {
         let mut rlim = rt::room!(rlimit);
         let result = getrlimit(RLIMIT_DATA as i32, &raw mut rlim);
         if result != 0 {
@@ -43,16 +49,10 @@ impl SysInfo {
     /// Memory mappings at or above this address cannot be addressed by this
     /// process, so all pointer values will be below this value.
     /// If the virtual address space is not limited, this will return -1.
-    pub unsafe fn AddressSpaceEnd() -> usize {
+    pub unsafe fn address_space_end() -> usize {
         // We don't query POSIX rlimits here (e.g. RLIMIT_AS) as they limit the size
         // of memory mappings, but not the address space (e.g. even with a small
         // RLIMIT_AS, a process can still map pages at high addresses).
         usize::MAX
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SysInfo {
-    pub _empty: u8,
 }

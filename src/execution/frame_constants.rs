@@ -4,7 +4,7 @@
 //
 // From src/execution/frame-constants.h
 
-use crate::src::common::globals::{kFPOnStackSize, kPCOnStackSize, kSystemPointerSize};
+use crate::src::common::globals::{FP_ON_STACK_SIZE, PC_ON_STACK_SIZE, SYSTEM_POINTER_SIZE};
 
 /// Every pointer in a frame has a slot id. On 32-bit platforms, doubles consume
 /// two slots.
@@ -50,29 +50,29 @@ pub struct CommonFrameConstants {
 }
 
 impl CommonFrameConstants {
-    pub const kCallerFPOffset: i32 = 0 * kSystemPointerSize;
+    pub const CALLER_FP_OFFSET: i32 = 0 * SYSTEM_POINTER_SIZE;
 
-    pub const kCallerPCOffset: i32 = Self::kCallerFPOffset + 1 * kFPOnStackSize;
+    pub const CALLER_PC_OFFSET: i32 = Self::CALLER_FP_OFFSET + 1 * FP_ON_STACK_SIZE;
 
-    pub const kCallerSPOffset: i32 = Self::kCallerPCOffset + 1 * kPCOnStackSize;
+    pub const CALLER_SP_OFFSET: i32 = Self::CALLER_PC_OFFSET + 1 * PC_ON_STACK_SIZE;
 
     /// Fixed part of the frame consists of return address, caller fp,
     /// constant pool (if V8_EMBEDDED_CONSTANT_POOL_BOOL), context, and
-    /// function. CommonFrame::IterateExpressions assumes that kLastObjectOffset
+    /// function. CommonFrame::iterate_expressions assumes that LAST_OBJECT_OFFSET
     /// is the last object pointer.
-    pub const kFixedFrameSizeAboveFp: i32 = kPCOnStackSize + kFPOnStackSize;
+    pub const FIXED_FRAME_SIZE_ABOVE_FP: i32 = PC_ON_STACK_SIZE + FP_ON_STACK_SIZE;
 
-    pub const kFixedSlotCountAboveFp: i32 = Self::kFixedFrameSizeAboveFp / kSystemPointerSize;
+    pub const FIXED_SLOT_COUNT_ABOVE_FP: i32 = Self::FIXED_FRAME_SIZE_ABOVE_FP / SYSTEM_POINTER_SIZE;
 
-    pub const kCPSlotSize: i32 = 0;
+    pub const CP_SLOT_SIZE: i32 = 0;
 
-    pub const kCPSlotCount: i32 = Self::kCPSlotSize / kSystemPointerSize;
+    pub const CP_SLOT_COUNT: i32 = Self::CP_SLOT_SIZE / SYSTEM_POINTER_SIZE;
 
-    pub const kConstantPoolOffset: i32 = if Self::kCPSlotSize != 0 { -1 * kSystemPointerSize } else { 0 };
+    pub const CONSTANT_POOL_OFFSET: i32 = if Self::CP_SLOT_SIZE != 0 { -1 * SYSTEM_POINTER_SIZE } else { 0 };
 
-    pub const kContextOrFrameTypeSize: i32 = kSystemPointerSize;
+    pub const CONTEXT_OR_FRAME_TYPE_SIZE: i32 = SYSTEM_POINTER_SIZE;
 
-    pub const kContextOrFrameTypeOffset: i32 = -(Self::kCPSlotSize + Self::kContextOrFrameTypeSize);
+    pub const CONTEXT_OR_FRAME_TYPE_OFFSET: i32 = -(Self::CP_SLOT_SIZE + Self::CONTEXT_OR_FRAME_TYPE_SIZE);
 }
 
 /// StandardFrames are used for both unoptimized and optimized JavaScript
@@ -117,25 +117,25 @@ pub struct StandardFrameConstants {
 }
 
 impl StandardFrameConstants {
-    pub const kFixedFrameSizeFromFp: i32 = 3 * kSystemPointerSize + CommonFrameConstants::kCPSlotSize;
+    pub const FIXED_FRAME_SIZE_FROM_FP: i32 = 3 * SYSTEM_POINTER_SIZE + CommonFrameConstants::CP_SLOT_SIZE;
 
-    pub const kFixedFrameSize: i32 = CommonFrameConstants::kFixedFrameSizeAboveFp + Self::kFixedFrameSizeFromFp;
+    pub const FIXED_FRAME_SIZE: i32 = CommonFrameConstants::FIXED_FRAME_SIZE_ABOVE_FP + Self::FIXED_FRAME_SIZE_FROM_FP;
 
-    pub const kFixedSlotCountFromFp: i32 = Self::kFixedFrameSizeFromFp / kSystemPointerSize;
+    pub const FIXED_SLOT_COUNT_FROM_FP: i32 = Self::FIXED_FRAME_SIZE_FROM_FP / SYSTEM_POINTER_SIZE;
 
-    pub const kFixedSlotCount: i32 = Self::kFixedFrameSize / kSystemPointerSize;
+    pub const FIXED_SLOT_COUNT: i32 = Self::FIXED_FRAME_SIZE / SYSTEM_POINTER_SIZE;
 
-    pub const kContextOffset: i32 = CommonFrameConstants::kContextOrFrameTypeOffset;
+    pub const CONTEXT_OFFSET: i32 = CommonFrameConstants::CONTEXT_OR_FRAME_TYPE_OFFSET;
 
-    pub const kFunctionOffset: i32 = -2 * kSystemPointerSize - CommonFrameConstants::kCPSlotSize;
+    pub const FUNCTION_OFFSET: i32 = -2 * SYSTEM_POINTER_SIZE - CommonFrameConstants::CP_SLOT_SIZE;
 
-    pub const kArgCOffset: i32 = -3 * kSystemPointerSize - CommonFrameConstants::kCPSlotSize;
+    pub const ARG_C_OFFSET: i32 = -3 * SYSTEM_POINTER_SIZE - CommonFrameConstants::CP_SLOT_SIZE;
 
-    pub const kExpressionsOffset: i32 = -4 * kSystemPointerSize - CommonFrameConstants::kCPSlotSize;
+    pub const EXPRESSIONS_OFFSET: i32 = -4 * SYSTEM_POINTER_SIZE - CommonFrameConstants::CP_SLOT_SIZE;
 
-    pub const kFirstPushedFrameValueOffset: i32 = Self::kExpressionsOffset;
+    pub const FIRST_PUSHED_FRAME_VALUE_OFFSET: i32 = Self::EXPRESSIONS_OFFSET;
 
-    pub const kLastObjectOffset: i32 = Self::kContextOffset;
+    pub const LAST_OBJECT_OFFSET: i32 = Self::CONTEXT_OFFSET;
 }
 
 /// TypedFrames have a type maker value below the saved FP/constant pool to
@@ -177,17 +177,17 @@ pub struct TypedFrameConstants {
 
 impl TypedFrameConstants {
     /// FP-relative.
-    pub const kFrameTypeSize: i32 = CommonFrameConstants::kContextOrFrameTypeSize;
+    pub const FRAME_TYPE_SIZE: i32 = CommonFrameConstants::CONTEXT_OR_FRAME_TYPE_SIZE;
 
-    pub const kFrameTypeOffset: i32 = CommonFrameConstants::kContextOrFrameTypeOffset;
+    pub const FRAME_TYPE_OFFSET: i32 = CommonFrameConstants::CONTEXT_OR_FRAME_TYPE_OFFSET;
 
-    pub const kFixedFrameSizeFromFp: i32 = CommonFrameConstants::kCPSlotSize + Self::kFrameTypeSize;
+    pub const FIXED_FRAME_SIZE_FROM_FP: i32 = CommonFrameConstants::CP_SLOT_SIZE + Self::FRAME_TYPE_SIZE;
 
-    pub const kFixedFrameSize: i32 = CommonFrameConstants::kFixedFrameSizeAboveFp + Self::kFixedFrameSizeFromFp;
+    pub const FIXED_FRAME_SIZE: i32 = CommonFrameConstants::FIXED_FRAME_SIZE_ABOVE_FP + Self::FIXED_FRAME_SIZE_FROM_FP;
 
-    pub const kFixedSlotCount: i32 = Self::kFixedFrameSize / kSystemPointerSize;
+    pub const FIXED_SLOT_COUNT: i32 = Self::FIXED_FRAME_SIZE / SYSTEM_POINTER_SIZE;
 
-    pub const kFirstPushedFrameValueOffset: i32 = -Self::kFixedFrameSizeFromFp - kSystemPointerSize;
+    pub const FIRST_PUSHED_FRAME_VALUE_OFFSET: i32 = -Self::FIXED_FRAME_SIZE_FROM_FP - SYSTEM_POINTER_SIZE;
 }
 
 #[repr(C)]
@@ -198,9 +198,9 @@ pub struct BuiltinFrameConstants {
 
 impl BuiltinFrameConstants {
     /// FP-relative.
-    pub const kFunctionOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 0 * kSystemPointerSize;
+    pub const FUNCTION_OFFSET: i32 = TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 0 * SYSTEM_POINTER_SIZE;
 
-    pub const kLengthOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 1 * kSystemPointerSize;
+    pub const LENGTH_OFFSET: i32 = TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 1 * SYSTEM_POINTER_SIZE;
 }
 
 #[repr(C)]
@@ -211,15 +211,15 @@ pub struct ConstructFrameConstants {
 
 impl ConstructFrameConstants {
     /// FP-relative.
-    pub const kContextOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 0 * kSystemPointerSize;
+    pub const CONTEXT_OFFSET: i32 = TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 0 * SYSTEM_POINTER_SIZE;
 
-    pub const kLengthOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 1 * kSystemPointerSize;
+    pub const LENGTH_OFFSET: i32 = TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 1 * SYSTEM_POINTER_SIZE;
 
-    pub const kConstructorOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 2 * kSystemPointerSize;
+    pub const CONSTRUCTOR_OFFSET: i32 = TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 2 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedFrameSize: i32 = TypedFrameConstants::kFixedFrameSize + 5 * kSystemPointerSize;
+    pub const FIXED_FRAME_SIZE: i32 = TypedFrameConstants::FIXED_FRAME_SIZE + 5 * SYSTEM_POINTER_SIZE;
 
-    pub const kLastObjectOffset: i32 = Self::kContextOffset;
+    pub const LAST_OBJECT_OFFSET: i32 = Self::CONTEXT_OFFSET;
 }
 
 #[repr(C)]
@@ -230,11 +230,12 @@ pub struct FastConstructFrameConstants {
 
 impl FastConstructFrameConstants {
     /// FP-relative.
-    pub const kContextOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 0 * kSystemPointerSize;
+    pub const CONTEXT_OFFSET: i32 = TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 0 * SYSTEM_POINTER_SIZE;
 
-    pub const kImplicitReceiverOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 1 * kSystemPointerSize;
+    pub const IMPLICIT_RECEIVER_OFFSET: i32 =
+        TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 1 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedFrameSize: i32 = TypedFrameConstants::kFixedFrameSize + 2 * kSystemPointerSize;
+    pub const FIXED_FRAME_SIZE: i32 = TypedFrameConstants::FIXED_FRAME_SIZE + 2 * SYSTEM_POINTER_SIZE;
 }
 
 #[repr(C)]
@@ -245,11 +246,11 @@ pub struct CWasmEntryFrameConstants {
 
 impl CWasmEntryFrameConstants {
     /// FP-relative:
-    pub const kCEntryFPOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 0 * kSystemPointerSize;
+    pub const C_ENTRY_FP_OFFSET: i32 = TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 0 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedFrameSize: i32 = TypedFrameConstants::kFixedFrameSize + 1 * kSystemPointerSize;
+    pub const FIXED_FRAME_SIZE: i32 = TypedFrameConstants::FIXED_FRAME_SIZE + 1 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedSlotCount: i32 = Self::kFixedFrameSize / kSystemPointerSize;
+    pub const FIXED_SLOT_COUNT: i32 = Self::FIXED_FRAME_SIZE / SYSTEM_POINTER_SIZE;
 }
 
 #[repr(C)]
@@ -260,13 +261,14 @@ pub struct WasmFrameConstants {
 
 impl WasmFrameConstants {
     /// FP-relative.
-    pub const kWasmInstanceDataOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 0 * kSystemPointerSize;
+    pub const WASM_INSTANCE_DATA_OFFSET: i32 =
+        TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 0 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedFrameSize: i32 = TypedFrameConstants::kFixedFrameSize + 1 * kSystemPointerSize;
+    pub const FIXED_FRAME_SIZE: i32 = TypedFrameConstants::FIXED_FRAME_SIZE + 1 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedFrameSizeFromFp: i32 = TypedFrameConstants::kFixedFrameSizeFromFp + 1 * kSystemPointerSize;
+    pub const FIXED_FRAME_SIZE_FROM_FP: i32 = TypedFrameConstants::FIXED_FRAME_SIZE_FROM_FP + 1 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedSlotCount: i32 = Self::kFixedFrameSize / kSystemPointerSize;
+    pub const FIXED_SLOT_COUNT: i32 = Self::FIXED_FRAME_SIZE / SYSTEM_POINTER_SIZE;
 
     /// The WasmTrapHandlerLandingPad builtin gets called from the WebAssembly
     /// trap handler when an out-of-bounds memory access happened or when a null
@@ -274,7 +276,7 @@ impl WasmFrameConstants {
     /// instruction that triggered the signal to the runtime. This is done by
     /// setting a return address and then jumping to a builtin which will call
     /// further to the runtime. As the return address we use the fault address +
-    /// {kTrappingInstructionReturnAddressOffset}. Using the fault address itself
+    /// {TRAPPING_INSTRUCTION_RETURN_ADDRESS_OFFSET}. Using the fault address itself
     /// would cause problems with safepoints and source positions.
     ///
     /// The problem with safepoints is that a safepoint has to be registered at the
@@ -287,7 +289,7 @@ impl WasmFrameConstants {
     /// position of the faulty memory access, however, is recorded at the fault
     /// address. Therefore the stack trace code would not find the source position
     /// if we used the fault address as the return address.
-    pub const kTrappingInstructionReturnAddressOffset: i32 = 1;
+    pub const TRAPPING_INSTRUCTION_RETURN_ADDRESS_OFFSET: i32 = 1;
 }
 
 #[repr(C)]
@@ -298,11 +300,11 @@ pub struct WasmExitFrameConstants {
 
 impl WasmExitFrameConstants {
     /// FP-relative.
-    pub const kCallingPCOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 1 * kSystemPointerSize;
+    pub const CALLING_PC_OFFSET: i32 = TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 1 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedFrameSize: i32 = TypedFrameConstants::kFixedFrameSize + 2 * kSystemPointerSize;
+    pub const FIXED_FRAME_SIZE: i32 = TypedFrameConstants::FIXED_FRAME_SIZE + 2 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedSlotCount: i32 = Self::kFixedFrameSize / kSystemPointerSize;
+    pub const FIXED_SLOT_COUNT: i32 = Self::FIXED_FRAME_SIZE / SYSTEM_POINTER_SIZE;
 }
 
 /// Fixed frame slots used by the js-to-wasm wrapper.
@@ -312,51 +314,53 @@ pub struct JSToWasmWrapperFrameConstants {
     pub _empty: u8,
 }
 const _: () = assert!(
-    JSToWasmWrapperFrameConstants::kWrapperBufferParamEnd + kSystemPointerSize as usize
-        <= JSToWasmWrapperFrameConstants::kWrapperBufferSize as usize
+    JSToWasmWrapperFrameConstants::WRAPPER_BUFFER_PARAM_END + SYSTEM_POINTER_SIZE as usize
+        <= JSToWasmWrapperFrameConstants::WRAPPER_BUFFER_SIZE as usize
 );
 
 impl JSToWasmWrapperFrameConstants {
     /// FP-relative.
-    pub const kResultArrayParamOffset: i32 = 2 * kSystemPointerSize;
+    pub const RESULT_ARRAY_PARAM_OFFSET: i32 = 2 * SYSTEM_POINTER_SIZE;
 
     /// A WasmTrustedInstanceData or WasmImportData depending on the callee.
-    pub const kImplicitArgOffset: i32 = 3 * kSystemPointerSize;
+    pub const IMPLICIT_ARG_OFFSET: i32 = 3 * SYSTEM_POINTER_SIZE;
 
     /// Contains RawPtr to stack-allocated buffer.
-    pub const kWrapperBufferOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 0 * kSystemPointerSize;
+    pub const WRAPPER_BUFFER_OFFSET: i32 =
+        TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 0 * SYSTEM_POINTER_SIZE;
 
     /// Offsets into the wrapper buffer for values passed from Torque to the
     /// assembly builtin.
-    pub const kWrapperBufferReturnCount: usize = 0;
+    pub const WRAPPER_BUFFER_RETURN_COUNT: usize = 0;
 
-    pub const kWrapperBufferRefReturnCount: usize = 4;
+    pub const WRAPPER_BUFFER_REF_RETURN_COUNT: usize = 4;
 
-    pub const kWrapperBufferSigRepresentationArray: usize = 8;
+    pub const WRAPPER_BUFFER_SIG_REPRESENTATION_ARRAY: usize = 8;
 
-    pub const kWrapperBufferStackReturnBufferSize: usize = 16;
+    pub const WRAPPER_BUFFER_STACK_RETURN_BUFFER_SIZE: usize = 16;
 
-    pub const kWrapperBufferCallTarget: usize = 24;
+    pub const WRAPPER_BUFFER_CALL_TARGET: usize = 24;
 
-    pub const kWrapperBufferParamStart: usize = 32;
+    pub const WRAPPER_BUFFER_PARAM_START: usize = 32;
 
-    pub const kWrapperBufferParamEnd: usize = 40;
+    pub const WRAPPER_BUFFER_PARAM_END: usize = 40;
 
     /// Offsets into the wrapper buffer for values passed from the assembly builtin
     /// to Torque.
-    pub const kWrapperBufferStackReturnBufferStart: usize = 16;
+    pub const WRAPPER_BUFFER_STACK_RETURN_BUFFER_START: usize = 16;
 
-    pub const kWrapperBufferFPReturnRegister1: usize = 24;
+    pub const WRAPPER_BUFFER_FP_RETURN_REGISTER1: usize = 24;
 
-    pub const kWrapperBufferFPReturnRegister2: usize = 32;
+    pub const WRAPPER_BUFFER_FP_RETURN_REGISTER2: usize = 32;
 
-    pub const kWrapperBufferGPReturnRegister1: usize = 40;
+    pub const WRAPPER_BUFFER_GP_RETURN_REGISTER1: usize = 40;
 
-    pub const kWrapperBufferGPReturnRegister2: usize =
-        Self::kWrapperBufferGPReturnRegister1 + kSystemPointerSize as usize;
+    pub const WRAPPER_BUFFER_GP_RETURN_REGISTER2: usize =
+        Self::WRAPPER_BUFFER_GP_RETURN_REGISTER1 + SYSTEM_POINTER_SIZE as usize;
 
     /// Size of the wrapper buffer
-    pub const kWrapperBufferSize: i32 = (Self::kWrapperBufferGPReturnRegister2 as i32).wrapping_add(kSystemPointerSize);
+    pub const WRAPPER_BUFFER_SIZE: i32 =
+        (Self::WRAPPER_BUFFER_GP_RETURN_REGISTER2 as i32).wrapping_add(SYSTEM_POINTER_SIZE);
 }
 
 /// Fixed frame slots used by the ReturnPromiseOnSuspendAsm wrapper
@@ -389,21 +393,22 @@ impl WasmJspiFrameConstants {
     /// After switching back to a parent stack, its wrapper buffer is no longer
     /// needed. Preserve the parent's return address in this untagged slot while
     /// fulfilling or rejecting the promise, which can reenter JSPI.
-    pub const kParentReturnAddressOffset: i32 = JSToWasmWrapperFrameConstants::kWrapperBufferOffset;
+    pub const PARENT_RETURN_ADDRESS_OFFSET: i32 = JSToWasmWrapperFrameConstants::WRAPPER_BUFFER_OFFSET;
 
     /// This slot contains the number of slots at the top of the frame that need to
     /// be scanned by the GC.
-    pub const kGCScanSlotCountOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 1 * kSystemPointerSize;
+    pub const GC_SCAN_SLOT_COUNT_OFFSET: i32 =
+        TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 1 * SYSTEM_POINTER_SIZE;
 
     /// Tagged pointer to WasmTrustedInstanceData or WasmImportData.
-    pub const kImplicitArgOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 2 * kSystemPointerSize;
+    pub const IMPLICIT_ARG_OFFSET: i32 = TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 2 * SYSTEM_POINTER_SIZE;
 
     /// Tagged pointer to a JS Array for result values.
-    pub const kResultArrayOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 3 * kSystemPointerSize;
+    pub const RESULT_ARRAY_OFFSET: i32 = TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 3 * SYSTEM_POINTER_SIZE;
 
-    pub const kLastSpillOffset: i32 = Self::kResultArrayOffset;
+    pub const LAST_SPILL_OFFSET: i32 = Self::RESULT_ARRAY_OFFSET;
 
-    pub const kNumSpillSlots: i32 = 4;
+    pub const NUM_SPILL_SLOTS: i32 = 4;
 }
 
 #[repr(C)]
@@ -414,7 +419,7 @@ pub struct WasmToJSWrapperConstants {
 
 impl WasmToJSWrapperConstants {
     /// FP-relative.
-    pub const kSignatureOffset: usize = (2 * kSystemPointerSize) as usize;
+    pub const SIGNATURE_OFFSET: usize = (2 * SYSTEM_POINTER_SIZE) as usize;
 }
 
 #[repr(C)]
@@ -425,20 +430,21 @@ pub struct BuiltinContinuationFrameConstants {
 
 impl BuiltinContinuationFrameConstants {
     /// FP-relative.
-    pub const kFunctionOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 0 * kSystemPointerSize;
+    pub const FUNCTION_OFFSET: i32 = TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 0 * SYSTEM_POINTER_SIZE;
 
-    pub const kFrameSPtoFPDeltaAtDeoptimize: i32 =
-        TypedFrameConstants::kFirstPushedFrameValueOffset - 1 * kSystemPointerSize;
+    pub const FRAME_S_PTO_FP_DELTA_AT_DEOPTIMIZE: i32 =
+        TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 1 * SYSTEM_POINTER_SIZE;
 
-    pub const kBuiltinContextOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 2 * kSystemPointerSize;
+    pub const BUILTIN_CONTEXT_OFFSET: i32 =
+        TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 2 * SYSTEM_POINTER_SIZE;
 
     /// The argument count is in the first allocatable register, stored below the
     /// fixed part of the frame and therefore is not part of the fixed frame size.
-    pub const kArgCOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 4 * kSystemPointerSize;
+    pub const ARG_C_OFFSET: i32 = TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 4 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedFrameSize: i32 = TypedFrameConstants::kFixedFrameSize + 4 * kSystemPointerSize;
+    pub const FIXED_FRAME_SIZE: i32 = TypedFrameConstants::FIXED_FRAME_SIZE + 4 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedFrameSizeFromFp: i32 = TypedFrameConstants::kFixedFrameSizeFromFp + 4 * kSystemPointerSize;
+    pub const FIXED_FRAME_SIZE_FROM_FP: i32 = TypedFrameConstants::FIXED_FRAME_SIZE_FROM_FP + 4 * SYSTEM_POINTER_SIZE;
 }
 
 #[repr(C)]
@@ -449,18 +455,18 @@ pub struct ExitFrameConstants {
 
 impl ExitFrameConstants {
     /// FP-relative.
-    pub const kSPOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 0 * kSystemPointerSize;
+    pub const SP_OFFSET: i32 = TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 0 * SYSTEM_POINTER_SIZE;
 
-    pub const kFirstPushedFrameValueOffset: i32 =
-        TypedFrameConstants::kFirstPushedFrameValueOffset - 1 * kSystemPointerSize;
+    pub const FIRST_PUSHED_FRAME_VALUE_OFFSET: i32 =
+        TypedFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 1 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedFrameSize: i32 = TypedFrameConstants::kFixedFrameSize + 1 * kSystemPointerSize;
+    pub const FIXED_FRAME_SIZE: i32 = TypedFrameConstants::FIXED_FRAME_SIZE + 1 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedSlotCount: i32 = Self::kFixedFrameSize / kSystemPointerSize;
+    pub const FIXED_SLOT_COUNT: i32 = Self::FIXED_FRAME_SIZE / SYSTEM_POINTER_SIZE;
 
     /// FP-relative displacement of the caller's SP.  It points just
     /// below the saved PC.
-    pub const kCallerSPDisplacement: i32 = CommonFrameConstants::kCallerSPOffset;
+    pub const CALLER_SP_DISPLACEMENT: i32 = CommonFrameConstants::CALLER_SP_OFFSET;
 }
 
 /// Behaves like an exit frame but with extra arguments (target, new target and
@@ -481,7 +487,7 @@ impl ExitFrameConstants {
 ///       |- - - - - - - - -|                            |
 ///  -k+1 |  extra arg k-2  |                  Extra arguments passed
 ///  ...  |       ...       |                      to CPP builtin
-///  -2   |   extra arg 1   |                    k := kNumExtraArgs
+///  -2   |   extra arg 1   |                    k := NUM_EXTRA_ARGS
 ///       |- - - - - - - - -|                            |
 ///  -1   |   extra arg 0   |                            v
 ///  -----+-----------------+--------------------------------
@@ -511,29 +517,29 @@ pub struct BuiltinExitFrameConstants {
 impl BuiltinExitFrameConstants {
     /// The following constants must be in sync with BuiltinArguments' extra
     /// arguments layout. This is guaraneed by static_asserts elsewhere.
-    pub const kNewTargetIndex: i32 = 0;
+    pub const NEW_TARGET_INDEX: i32 = 0;
 
-    pub const kTargetIndex: i32 = 1;
+    pub const TARGET_INDEX: i32 = 1;
 
-    pub const kArgcIndex: i32 = 2;
+    pub const ARGC_INDEX: i32 = 2;
 
-    pub const kNumExtraArgs: i32 = 3;
+    pub const NUM_EXTRA_ARGS: i32 = 3;
 
-    pub const kNumExtraArgsWithReceiver: i32 = Self::kNumExtraArgs + 1;
+    pub const NUM_EXTRA_ARGS_WITH_RECEIVER: i32 = Self::NUM_EXTRA_ARGS + 1;
 
-    /// BuiltinArguments' arguments_ array.
-    pub const kArgumentsArrayOffset: i32 = CommonFrameConstants::kFixedFrameSizeAboveFp;
+    /// BuiltinArguments' arguments array.
+    pub const ARGUMENTS_ARRAY_OFFSET: i32 = CommonFrameConstants::FIXED_FRAME_SIZE_ABOVE_FP;
 
-    pub const kTargetOffset: i32 = Self::kArgumentsArrayOffset + Self::kTargetIndex * kSystemPointerSize;
+    pub const TARGET_OFFSET: i32 = Self::ARGUMENTS_ARRAY_OFFSET + Self::TARGET_INDEX * SYSTEM_POINTER_SIZE;
 
-    pub const kNewTargetOffset: i32 = Self::kArgumentsArrayOffset + Self::kNewTargetIndex * kSystemPointerSize;
+    pub const NEW_TARGET_OFFSET: i32 = Self::ARGUMENTS_ARRAY_OFFSET + Self::NEW_TARGET_INDEX * SYSTEM_POINTER_SIZE;
 
-    pub const kArgcOffset: i32 = Self::kArgumentsArrayOffset + Self::kArgcIndex * kSystemPointerSize;
+    pub const ARGC_OFFSET: i32 = Self::ARGUMENTS_ARRAY_OFFSET + Self::ARGC_INDEX * SYSTEM_POINTER_SIZE;
 
     /// JS arguments.
-    pub const kReceiverOffset: i32 = Self::kArgumentsArrayOffset + Self::kNumExtraArgs * kSystemPointerSize;
+    pub const RECEIVER_OFFSET: i32 = Self::ARGUMENTS_ARRAY_OFFSET + Self::NUM_EXTRA_ARGS * SYSTEM_POINTER_SIZE;
 
-    pub const kFirstArgumentOffset: i32 = Self::kReceiverOffset + kSystemPointerSize;
+    pub const FIRST_ARGUMENT_OFFSET: i32 = Self::RECEIVER_OFFSET + SYSTEM_POINTER_SIZE;
 }
 
 /// Behaves like an exit frame but with v8::FunctionCallbackInfo's implicit
@@ -554,7 +560,7 @@ impl BuiltinExitFrameConstants {
 ///       |- - - - - - - - -|                            |
 ///  -k+1 |   FCI slot k-2  |                 v8::FunctionCallbackInfo's
 ///  ...  |       ...       |                    Api arguments block
-///  -2   |   FCI slot 1    |                  k := FCI::kApiArgsLength
+///  -2   |   FCI slot 1    |                  k := FCI::API_ARGS_LENGTH
 ///       |- - - - - - - - -|                            |
 ///  -1   |   FCI slot 0    |                            v
 ///  -----+-----------------+--------------------------------
@@ -568,7 +574,7 @@ impl BuiltinExitFrameConstants {
 ///       |- - - - - - - - -|   |    is used, cp = 1,    |
 /// 3+cp  |    caller SP    |   v   otherwise, cp = 0    |
 ///       |-----------------+----                        |
-/// 4+cp  | FCI::kArgcIndex |   ^                      Callee
+/// 4+cp  | FCI::ARGC_INDEX |   ^                      Callee
 ///       |- - - - - - - - -|   |                   frame slots
 ///  ...  | C function args | Frame slots           (slot >= 0)
 ///       |- - - - - - - - -|   |                        |
@@ -580,49 +586,47 @@ impl BuiltinExitFrameConstants {
 pub struct ApiCallbackExitFrameConstants {
     pub _empty: u8,
 }
-// Make sure there's no gap between ExitFrame and kArgcIndex slot.
+// Make sure there's no gap between ExitFrame and ARGC_INDEX slot.
 const _: () =
-    assert!(ExitFrameConstants::kSPOffset - kSystemPointerSize == ApiCallbackExitFrameConstants::kFCIArgcOffset);
+    assert!(ExitFrameConstants::SP_OFFSET - SYSTEM_POINTER_SIZE == ApiCallbackExitFrameConstants::FCI_ARGC_OFFSET);
 
 impl ApiCallbackExitFrameConstants {
     // FP-relative.
 
-    /// Offset of v8::FunctionCallbackInfo<T>::kArgcIndex slot.
-    pub const kFCIArgcOffset: i32 = ExitFrameConstants::kFirstPushedFrameValueOffset - 0 * kSystemPointerSize;
+    /// Offset of v8::FunctionCallbackInfo<T>::ARGC_INDEX slot.
+    pub const FCI_ARGC_OFFSET: i32 = ExitFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 0 * SYSTEM_POINTER_SIZE;
 
     #[inline]
-    pub unsafe fn getExtraSlotsCountFrom_ExitFrameConstants() -> i32 {
-        Self::kFixedSlotCount - ExitFrameConstants::kFixedSlotCount
-    }
+    pub unsafe fn get_extra_slots_count_from() -> i32 { Self::FIXED_SLOT_COUNT - ExitFrameConstants::FIXED_SLOT_COUNT }
 
-    pub const kFirstPushedFrameValueOffset: i32 =
-        ExitFrameConstants::kFirstPushedFrameValueOffset - 1 * kSystemPointerSize;
+    pub const FIRST_PUSHED_FRAME_VALUE_OFFSET: i32 =
+        ExitFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 1 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedFrameSize: i32 = ExitFrameConstants::kFixedFrameSize + 1 * kSystemPointerSize;
+    pub const FIXED_FRAME_SIZE: i32 = ExitFrameConstants::FIXED_FRAME_SIZE + 1 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedSlotCount: i32 = Self::kFixedFrameSize / kSystemPointerSize;
+    pub const FIXED_SLOT_COUNT: i32 = Self::FIXED_FRAME_SIZE / SYSTEM_POINTER_SIZE;
 
     /// v8::FunctionCallbackInfo object starts at argc slot which must be
     /// right below the ExitFrame.
-    pub const kFunctionCallbackInfoOffset: i32 = Self::kFCIArgcOffset;
+    pub const FUNCTION_CALLBACK_INFO_OFFSET: i32 = Self::FCI_ARGC_OFFSET;
 
     /// v8::FunctionCallbackInfo's Api arguments.
-    pub const kApiArgsArrayOffset: i32 = CommonFrameConstants::kFixedFrameSizeAboveFp;
+    pub const API_ARGS_ARRAY_OFFSET: i32 = CommonFrameConstants::FIXED_FRAME_SIZE_ABOVE_FP;
 
-    pub const kFunctionCallbackInfoApiArgsLength: i32 = 4;
+    pub const FUNCTION_CALLBACK_INFO_API_ARGS_LENGTH: i32 = 4;
 
     /// The following constants must be in sync with v8::FunctionCallbackInfo's
     /// layout. This is guaraneed by static_asserts elsewhere.
-    pub const kReturnValueOffset: i32 = Self::kApiArgsArrayOffset + 1 * kSystemPointerSize;
+    pub const RETURN_VALUE_OFFSET: i32 = Self::API_ARGS_ARRAY_OFFSET + 1 * SYSTEM_POINTER_SIZE;
 
-    pub const kContextOffset: i32 = Self::kApiArgsArrayOffset + 2 * kSystemPointerSize;
+    pub const CONTEXT_OFFSET: i32 = Self::API_ARGS_ARRAY_OFFSET + 2 * SYSTEM_POINTER_SIZE;
 
-    pub const kTargetOffset: i32 = Self::kApiArgsArrayOffset + 3 * kSystemPointerSize;
+    pub const TARGET_OFFSET: i32 = Self::API_ARGS_ARRAY_OFFSET + 3 * SYSTEM_POINTER_SIZE;
 
     /// JS arguments.
-    pub const kReceiverOffset: i32 = Self::kApiArgsArrayOffset + 4 * kSystemPointerSize;
+    pub const RECEIVER_OFFSET: i32 = Self::API_ARGS_ARRAY_OFFSET + 4 * SYSTEM_POINTER_SIZE;
 
-    pub const kFirstJSArgumentOffset: i32 = Self::kReceiverOffset + kSystemPointerSize;
+    pub const FIRST_JS_ARGUMENT_OFFSET: i32 = Self::RECEIVER_OFFSET + SYSTEM_POINTER_SIZE;
 }
 
 /// This frame has almost the same layout as ApiCallbackExitFrameConstants with
@@ -643,7 +647,7 @@ impl ApiCallbackExitFrameConstants {
 ///       |- - - - - - - - -|                            |
 ///  -k+1 |   FCI slot ...  |                 v8::FunctionCallbackInfo's
 ///  ...  |       ...       |                    Api arguments block
-///  -2   |   FCI slot ...  |                  k := FCI::kApiArgsLength
+///  -2   |   FCI slot ...  |                  k := FCI::API_ARGS_LENGTH
 ///       |- - - - - - - - -|                            |
 ///  -1   |   FCI slot ...  |                            v
 ///  -----+-----------------+--------------------------------
@@ -657,9 +661,9 @@ impl ApiCallbackExitFrameConstants {
 ///       |- - - - - - - - -|   |    is used, cp = 1,    |
 /// 3+cp  |    caller SP    |   v   otherwise, cp = 0    |
 ///       |-----------------+----                        |
-/// 4+cp  | FCI::kArgcIndex |   ^                        |
+/// 4+cp  | FCI::ARGC_INDEX |   ^                        |
 ///       |- - - - - - - - -|   |        <-- FCI object  |
-/// 5+cp  | FCI::kNewTarget |   |                        |
+/// 5+cp  | FCI::NewTarget |   |                        |
 ///       |- - - - - - - - -|   |                        |
 /// 6+cp  | padding (arm64) | Frame slots              Callee
 ///       |- - - - - - - - -|   |                   frame slots
@@ -673,18 +677,18 @@ impl ApiCallbackExitFrameConstants {
 pub struct ApiConstructExitFrameConstants {
     pub _empty: u8,
 }
-// Make sure there's no gap between ApiCallbackExitFrame and kNewTargetIndex
+// Make sure there's no gap between ApiCallbackExitFrame and NEW_TARGET_INDEX
 // slot.
 const _: () = assert!(
-    ApiCallbackExitFrameConstants::kFCIArgcOffset - kSystemPointerSize
-        == ApiConstructExitFrameConstants::kFCINewTargetOffset
+    ApiCallbackExitFrameConstants::FCI_ARGC_OFFSET - SYSTEM_POINTER_SIZE
+        == ApiConstructExitFrameConstants::FCI_NEW_TARGET_OFFSET
 );
 
 impl ApiConstructExitFrameConstants {
     /// FP-relative.
-    /// Offset of v8::FunctionCallbackInfo<T>::kNewTargetIndex slot.
-    pub const kFCINewTargetOffset: i32 =
-        ApiCallbackExitFrameConstants::kFirstPushedFrameValueOffset - 0 * kSystemPointerSize;
+    /// Offset of v8::FunctionCallbackInfo<T>::NEW_TARGET_INDEX slot.
+    pub const FCI_NEW_TARGET_OFFSET: i32 =
+        ApiCallbackExitFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 0 * SYSTEM_POINTER_SIZE;
 }
 
 /// Behaves like an exit frame but with v8::PropertyCallbackInfo's (PCI)
@@ -705,7 +709,7 @@ impl ApiConstructExitFrameConstants {
 ///       |- - - - - - - - -|                            |
 ///  -k+1 |   PCI slot ...  |                 v8::PropertyCallbackInfo's
 ///  ...  |       ...       |                       PCI::args[k]
-///  -2   |   PCI slot ...  |                  k := PCI::kApiArgsLength
+///  -2   |   PCI slot ...  |                  k := PCI::API_ARGS_LENGTH
 ///       |- - - - - - - - -|                            |
 ///  -1   |   PCI slot ...  |                            v
 ///  -----+-----------------+--------------------------------
@@ -732,43 +736,44 @@ impl ApiConstructExitFrameConstants {
 pub struct ApiAccessorExitFrameConstants {
     pub _empty: u8,
 }
-// Make sure there's no gap between ExitFrame and kPropertyKeyOffset slot.
+// Make sure there's no gap between ExitFrame and PROPERTY_KEY_OFFSET slot.
 const _: () =
-    assert!(ExitFrameConstants::kSPOffset - kSystemPointerSize == ApiAccessorExitFrameConstants::kPropertyKeyOffset);
+    assert!(ExitFrameConstants::SP_OFFSET - SYSTEM_POINTER_SIZE == ApiAccessorExitFrameConstants::PROPERTY_KEY_OFFSET);
 
 impl ApiAccessorExitFrameConstants {
     /// The following constants must be in sync with v8::PropertyCallbackInfo's
     /// layout. This is guaraneed by static_asserts elsewhere.
-    pub const kPropertyCallbackInfoReturnValueIndex: i32 = 1;
+    pub const PROPERTY_CALLBACK_INFO_RETURN_VALUE_INDEX: i32 = 1;
 
-    pub const kPropertyCallbackInfoHolderIndex: i32 = 3;
+    pub const PROPERTY_CALLBACK_INFO_HOLDER_INDEX: i32 = 3;
 
     /// The number of Api arguments pushed on top of PC for getter/setter
     /// callbacks.
-    pub const kPropertyCallbackInfoGetterApiArgsLength: i32 = 4;
+    pub const PROPERTY_CALLBACK_INFO_GETTER_API_ARGS_LENGTH: i32 = 4;
 
-    pub const kPropertyCallbackInfoSetterApiArgsLength: i32 = 6;
+    pub const PROPERTY_CALLBACK_INFO_SETTER_API_ARGS_LENGTH: i32 = 6;
 
     // FP-relative.
 
-    /// Offset of v8::PropertyCallbackInfo<T>::kPropertyKeyIndex slot.
-    pub const kPropertyKeyOffset: i32 = ExitFrameConstants::kFirstPushedFrameValueOffset - 0 * kSystemPointerSize;
+    /// Offset of v8::PropertyCallbackInfo<T>::PROPERTY_KEY_INDEX slot.
+    pub const PROPERTY_KEY_OFFSET: i32 = ExitFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 0 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedFrameSize: i32 = ExitFrameConstants::kFixedFrameSize + 1 * kSystemPointerSize;
+    pub const FIXED_FRAME_SIZE: i32 = ExitFrameConstants::FIXED_FRAME_SIZE + 1 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedSlotCount: i32 = Self::kFixedFrameSize / kSystemPointerSize;
+    pub const FIXED_SLOT_COUNT: i32 = Self::FIXED_FRAME_SIZE / SYSTEM_POINTER_SIZE;
 
     /// v8::PropertyCallbackInfo object starts at property key slot which must be
     /// right below the ExitFrame.
-    pub const kPropertyCallbackInfoOffset: i32 = Self::kPropertyKeyOffset;
+    pub const PROPERTY_CALLBACK_INFO_OFFSET: i32 = Self::PROPERTY_KEY_OFFSET;
 
     /// v8::PropertyCallbackInfo's Api arguments (mandatory + optional).
-    pub const kArgsArrayOffset: i32 = CommonFrameConstants::kFixedFrameSizeAboveFp;
+    pub const ARGS_ARRAY_OFFSET: i32 = CommonFrameConstants::FIXED_FRAME_SIZE_ABOVE_FP;
 
-    pub const kReturnValueOffset: i32 =
-        Self::kArgsArrayOffset + Self::kPropertyCallbackInfoReturnValueIndex * kSystemPointerSize;
+    pub const RETURN_VALUE_OFFSET: i32 =
+        Self::ARGS_ARRAY_OFFSET + Self::PROPERTY_CALLBACK_INFO_RETURN_VALUE_INDEX * SYSTEM_POINTER_SIZE;
 
-    pub const kHolderOffset: i32 = Self::kArgsArrayOffset + Self::kPropertyCallbackInfoHolderIndex * kSystemPointerSize;
+    pub const HOLDER_OFFSET: i32 =
+        Self::ARGS_ARRAY_OFFSET + Self::PROPERTY_CALLBACK_INFO_HOLDER_INDEX * SYSTEM_POINTER_SIZE;
 }
 
 /// Unoptimized frames are used for interpreted and baseline-compiled JavaScript
@@ -821,34 +826,36 @@ pub struct UnoptimizedFrameConstants {
 
 impl UnoptimizedFrameConstants {
     /// FP-relative.
-    pub const kBytecodeArrayFromFp: i32 = StandardFrameConstants::kFirstPushedFrameValueOffset - 0 * kSystemPointerSize;
+    pub const BYTECODE_ARRAY_FROM_FP: i32 =
+        StandardFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 0 * SYSTEM_POINTER_SIZE;
 
-    pub const kBytecodeOffsetOrFeedbackCellFromFp: i32 =
-        StandardFrameConstants::kFirstPushedFrameValueOffset - 1 * kSystemPointerSize;
+    pub const BYTECODE_OFFSET_OR_FEEDBACK_CELL_FROM_FP: i32 =
+        StandardFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 1 * SYSTEM_POINTER_SIZE;
 
-    pub const kFeedbackVectorFromFp: i32 =
-        StandardFrameConstants::kFirstPushedFrameValueOffset - 2 * kSystemPointerSize;
+    pub const FEEDBACK_VECTOR_FROM_FP: i32 =
+        StandardFrameConstants::FIRST_PUSHED_FRAME_VALUE_OFFSET - 2 * SYSTEM_POINTER_SIZE;
 
-    pub const kExtraSlotCount: i32 = Self::kFixedSlotCount - StandardFrameConstants::kFixedSlotCount;
+    pub const EXTRA_SLOT_COUNT: i32 = Self::FIXED_SLOT_COUNT - StandardFrameConstants::FIXED_SLOT_COUNT;
 
-    pub const kFixedFrameSize: i32 = StandardFrameConstants::kFixedFrameSize + 3 * kSystemPointerSize;
+    pub const FIXED_FRAME_SIZE: i32 = StandardFrameConstants::FIXED_FRAME_SIZE + 3 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedFrameSizeFromFp: i32 = StandardFrameConstants::kFixedFrameSizeFromFp + 3 * kSystemPointerSize;
+    pub const FIXED_FRAME_SIZE_FROM_FP: i32 =
+        StandardFrameConstants::FIXED_FRAME_SIZE_FROM_FP + 3 * SYSTEM_POINTER_SIZE;
 
-    pub const kFixedSlotCount: i32 = Self::kFixedFrameSize / kSystemPointerSize;
+    pub const FIXED_SLOT_COUNT: i32 = Self::FIXED_FRAME_SIZE / SYSTEM_POINTER_SIZE;
 
-    pub const kFixedSlotCountFromFp: i32 = Self::kFixedFrameSizeFromFp / kSystemPointerSize;
+    pub const FIXED_SLOT_COUNT_FROM_FP: i32 = Self::FIXED_FRAME_SIZE_FROM_FP / SYSTEM_POINTER_SIZE;
 
-    pub const kRegisterFileFromFp: i32 = -Self::kFixedFrameSizeFromFp - kSystemPointerSize;
+    pub const REGISTER_FILE_FROM_FP: i32 = -Self::FIXED_FRAME_SIZE_FROM_FP - SYSTEM_POINTER_SIZE;
 
-    pub const kExpressionsOffset: i32 = Self::kRegisterFileFromFp;
+    pub const EXPRESSIONS_OFFSET: i32 = Self::REGISTER_FILE_FROM_FP;
 
-    /// Expression index for {JavaScriptFrame::GetExpressionAddress}.
-    pub const kBytecodeArrayExpressionIndex: i32 = -3;
+    /// Expression index for {JavaScriptFrame::get_expression_address}.
+    pub const BYTECODE_ARRAY_EXPRESSION_INDEX: i32 = -3;
 
-    pub const kBytecodeOffsetOrFeedbackCellExpressionIndex: i32 = -2;
+    pub const BYTECODE_OFFSET_OR_FEEDBACK_CELL_EXPRESSION_INDEX: i32 = -2;
 
-    pub const kRegisterFileExpressionIndex: i32 = 0;
+    pub const REGISTER_FILE_EXPRESSION_INDEX: i32 = 0;
 }
 
 /// Interpreter frames are unoptimized frames that are being executed by the
@@ -861,10 +868,10 @@ pub struct InterpreterFrameConstants {
 }
 
 impl InterpreterFrameConstants {
-    pub const kBytecodeOffsetExpressionIndex: i32 =
-        UnoptimizedFrameConstants::kBytecodeOffsetOrFeedbackCellExpressionIndex;
+    pub const BYTECODE_OFFSET_EXPRESSION_INDEX: i32 =
+        UnoptimizedFrameConstants::BYTECODE_OFFSET_OR_FEEDBACK_CELL_EXPRESSION_INDEX;
 
-    pub const kBytecodeOffsetFromFp: i32 = UnoptimizedFrameConstants::kBytecodeOffsetOrFeedbackCellFromFp;
+    pub const BYTECODE_OFFSET_FROM_FP: i32 = UnoptimizedFrameConstants::BYTECODE_OFFSET_OR_FEEDBACK_CELL_FROM_FP;
 }
 
 /// Sparkplug frames are unoptimized frames that are being executed by
@@ -877,10 +884,10 @@ pub struct BaselineFrameConstants {
 }
 
 impl BaselineFrameConstants {
-    pub const kFeedbackCellFromFp: i32 = UnoptimizedFrameConstants::kBytecodeOffsetOrFeedbackCellFromFp;
+    pub const FEEDBACK_CELL_FROM_FP: i32 = UnoptimizedFrameConstants::BYTECODE_OFFSET_OR_FEEDBACK_CELL_FROM_FP;
 }
 
 #[inline]
-pub unsafe fn FrameSlotToFPOffset(slot: i32) -> i32 {
-    (CommonFrameConstants::kFixedSlotCountAboveFp - 1).wrapping_sub(slot).wrapping_mul(kSystemPointerSize)
+pub unsafe fn frame_slot_to_fp_offset(slot: i32) -> i32 {
+    (CommonFrameConstants::FIXED_SLOT_COUNT_ABOVE_FP - 1).wrapping_sub(slot).wrapping_mul(SYSTEM_POINTER_SIZE)
 }

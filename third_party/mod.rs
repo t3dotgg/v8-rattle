@@ -6,9 +6,9 @@ pub mod fast_float;
 #[cfg(feature = "v8")]
 pub mod fp16;
 pub mod fuzztest;
-#[cfg(feature = "v8")]
+#[cfg(feature = "benchmarks")]
 pub mod google_benchmark_chrome;
-#[cfg(feature = "v8")]
+#[cfg(feature = "testing")]
 pub mod googletest;
 #[cfg(feature = "v8")]
 pub mod highway;
@@ -20,7 +20,6 @@ pub mod libc__;
 pub mod libpfm4;
 pub mod llvm_libc;
 pub mod rapidhash_v8;
-#[cfg(feature = "unittests")]
 pub mod re2;
 #[cfg(feature = "v8")]
 pub mod siphash;

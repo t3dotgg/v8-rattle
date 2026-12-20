@@ -8,9 +8,9 @@ use crate::src::numbers::integer_literal::IntegerLiteral;
 
 impl IntegerLiteral {
     #[inline]
-    pub unsafe fn To_isize(self) -> isize {
-        let mut v = self.absolute_value_;
-        if self.negative_ {
+    pub unsafe fn to_isize(self) -> isize {
+        let mut v = self.absolute_value;
+        if self.negative {
             v = (!v).wrapping_add(1);
         }
         v as isize

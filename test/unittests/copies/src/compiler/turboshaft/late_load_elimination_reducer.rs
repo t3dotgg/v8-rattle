@@ -4,160 +4,108 @@
 //
 // From src/compiler/turboshaft/late-load-elimination-reducer.h
 
+use crate::src::base::template_meta_programming::list::list1;
 use crate::src::compiler::heap_refs::MapRef;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, EmitProjectionReducer_6235, GraphEmitter_b1b8, ReducerBase,
+    AssemblerOpInterface, EmitProjectionReducerLateLoadEliminationReducer,
+    GraphEmitterLateLoadEliminationReducerGraphVisitor, ReducerBase,
 };
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::index::{None_, OpIndex, V};
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::{
-    LateLoadEliminationAnalyzer, late_load_elimination_analyzer_raw_base_assumption,
-    turboshaft_LateLoadEliminationReducer_5058f,
+    LateLoadEliminationAnalyzer, LateLoadEliminationReducer_2,
 };
 use crate::src::compiler::turboshaft::operations::{ChangeOp, LoadOp, LoadTrustedPointerOp, TaggedBitcastOp};
-use crate::src::compiler::turboshaft::phase::{PipelineData, turboshaft_pipeline_kind};
 use crate::src::compiler::turboshaft::representations::{MemoryRepresentation, RegisterRepresentation};
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter_c8d0;
-use crate::src::flags::flags::v8_flags;
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapterLateLoadEliminationReducer;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
-use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::Assembler_GraphVisitor_accf;
+use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::AssemblerLateLoadEliminationReducer;
 
-impl turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235> {
+impl LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer> {
     #[inline]
-    pub unsafe fn turboshaft_ctor_9c40c(this: *mut Self) {
-        EmitProjectionReducer_6235::turboshaft_ctor_7c4c5(this as *mut EmitProjectionReducer_6235);
-        (*this).raw_base_assumption_ = if PipelineData::pipeline_kind(Assembler_GraphVisitor_accf::data(Self::Asm::<
-            Assembler_GraphVisitor_accf,
-        >(this)))
-            == turboshaft_pipeline_kind::kCSA
-        {
-            late_load_elimination_analyzer_raw_base_assumption::kMaybeInnerPointer
-        } else {
-            late_load_elimination_analyzer_raw_base_assumption::kNoInnerPointer
-        };
-        LateLoadEliminationAnalyzer::ctor(
-            &raw mut (*this).analyzer_,
-            Assembler_GraphVisitor_accf::data(Self::Asm::<Assembler_GraphVisitor_accf>(this)),
-            Assembler_GraphVisitor_accf::modifiable_input_graph(Self::Asm::<Assembler_GraphVisitor_accf>(this)),
-            Assembler_GraphVisitor_accf::phase_zone(Self::Asm::<Assembler_GraphVisitor_accf>(this)),
-            PipelineData::broker(Assembler_GraphVisitor_accf::data(Self::Asm::<Assembler_GraphVisitor_accf>(this))),
-            (*this).raw_base_assumption_,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_dtor_4ce13(this: *mut Self) {
-        LateLoadEliminationAnalyzer::dtor(&raw mut (*this).analyzer_);
-        EmitProjectionReducer_6235::turboshaft_dtor_1f635(this as *mut EmitProjectionReducer_6235);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceInputGraphLoad_OpIndex_LoadOp_ref_cdfed(
-        this: *mut Self,
-        ig_index: OpIndex,
-        load: *const LoadOp,
-    ) -> OpIndex {
-        if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
-            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
-            if replacement.IsLoadElimination() {
+    pub unsafe fn reduce_input_graph_load(this: *mut Self, ig_index: OpIndex, load: *const LoadOp) -> OpIndex {
+        if (*V8_FLAGS.p()).turboshaft_load_elimination.to_bool() {
+            let replacement = LateLoadEliminationAnalyzer::get_replacement(&raw mut (*this).analyzer, ig_index);
+            if replacement.is_load_elimination() {
                 let replacement_ig_index = replacement.replacement();
-                let replacement_idx = GraphVisitor::<
-                    turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>,
-                >::turboshaft_MapToNewGraph_0_OpIndex_i32_237_d0c22(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_accf>(this)).base_GraphVisitor_a230,
-                    replacement_ig_index,
-                    -1,
-                );
+                let replacement_idx = GraphVisitor::<LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_late_load_elimination_reducer_no_can_be_invalid(&raw mut (*Self::asm::<AssemblerLateLoadEliminationReducer>(this)).base_reducer_stack, replacement_ig_index, -1);
                 // The replacement might itself be a load that int32-truncated.
-                LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, replacement_ig_index)
-                    .IsTaggedLoadToInt32Load();
+                LateLoadEliminationAnalyzer::get_replacement(&raw mut (*this).analyzer, replacement_ig_index)
+                    .is_tagged_load_to_int32_load();
                 return replacement_idx;
-            } else if replacement.IsTaggedLoadToInt32Load() {
-                let loaded_rep = MemoryRepresentation::Int32();
-                let result_rep = RegisterRepresentation::Word32();
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_b1b8>>::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_4db9a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_accf>(this)).base_GraphVisitor_a230.base.base.base.base.base.base.base, GraphVisitor::<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_d0c22(&raw mut (*Self::Asm::<Assembler_GraphVisitor_accf>(this)).base_GraphVisitor_a230, LoadOp::base(load), -1), GraphVisitor::<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_ca7f7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_accf>(this)).base_GraphVisitor_a230, LoadOp::index(load), -1), (*load).kind, loaded_rep, result_rep, (*load).offset, (*load).element_size_log2);
+            } else if replacement.is_tagged_load_to_int32_load() {
+                let loaded_rep = MemoryRepresentation::int32();
+                let result_rep = RegisterRepresentation::word32();
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterLateLoadEliminationReducerGraphVisitor>>::load_optional_op_index_register_representation(&raw mut (*Self::asm::<AssemblerLateLoadEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateLoadEliminationReducerGraphVisitor>>, GraphVisitor::<LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_late_load_elimination_reducer_no_can_be_invalid(&raw mut (*Self::asm::<AssemblerLateLoadEliminationReducer>(this)).base_reducer_stack, LoadOp::base(load), -1), GraphVisitor::<LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>>::map_to_new_graph_optional_op_index(&raw mut (*Self::asm::<AssemblerLateLoadEliminationReducer>(this)).base_reducer_stack, LoadOp::index(load), -1), (*load).kind, loaded_rep, result_rep, (*load).offset, (*load).element_size_log2);
             }
         }
-        UniformReducerAdapter_c8d0::turboshaft_ReduceInputGraphLoad_OpIndex_LoadOp_ref_1b0d2(
-            this as *mut UniformReducerAdapter_c8d0,
-            ig_index,
-            load,
-        )
+        UniformReducerAdapterLateLoadEliminationReducer::reduce_input_graph_load_3::<
+            AssemblerLateLoadEliminationReducer,
+            list1,
+        >(this as *mut UniformReducerAdapterLateLoadEliminationReducer, ig_index, load)
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ReduceInputGraphChange_OpIndex_ChangeOp_ref_0c508(
-        this: *mut Self,
-        ig_index: OpIndex,
-        change: *const ChangeOp,
-    ) -> OpIndex {
-        if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
-            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
-            if replacement.IsInt32TruncationElimination() {
-                return GraphVisitor::<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_d0c22(&raw mut (*Self::Asm::<Assembler_GraphVisitor_accf>(this)).base_GraphVisitor_a230, replacement.replacement(), -1);
+    pub unsafe fn reduce_input_graph_change(this: *mut Self, ig_index: OpIndex, change: *const ChangeOp) -> OpIndex {
+        if (*V8_FLAGS.p()).turboshaft_load_elimination.to_bool() {
+            let replacement = LateLoadEliminationAnalyzer::get_replacement(&raw mut (*this).analyzer, ig_index);
+            if replacement.is_int32_truncation_elimination() {
+                return GraphVisitor::<LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_late_load_elimination_reducer_no_can_be_invalid(&raw mut (*Self::asm::<AssemblerLateLoadEliminationReducer>(this)).base_reducer_stack, replacement.replacement(), -1);
             }
         }
-        UniformReducerAdapter_c8d0::turboshaft_ReduceInputGraphChange_OpIndex_ChangeOp_ref_e8c08(
-            this as *mut UniformReducerAdapter_c8d0,
-            ig_index,
-            change,
-        )
+        UniformReducerAdapterLateLoadEliminationReducer::reduce_input_graph_change_3::<
+            AssemblerLateLoadEliminationReducer,
+            list1,
+        >(this as *mut UniformReducerAdapterLateLoadEliminationReducer, ig_index, change)
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ReduceInputGraphTaggedBitcast_OpIndex_TaggedBitcastOp_ref_021d0(
+    pub unsafe fn reduce_input_graph_tagged_bitcast(
         this: *mut Self,
         ig_index: OpIndex,
         bitcast: *const TaggedBitcastOp,
     ) -> OpIndex {
-        if (*v8_flags.p()).turboshaft_load_elimination.to_bool() {
-            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index);
-            if replacement.IsTaggedBitcastElimination() {
-                return OpIndex::Invalid();
+        if (*V8_FLAGS.p()).turboshaft_load_elimination.to_bool() {
+            let replacement = LateLoadEliminationAnalyzer::get_replacement(&raw mut (*this).analyzer, ig_index);
+            if replacement.is_tagged_bitcast_elimination() {
+                return OpIndex::invalid();
             }
         }
-        UniformReducerAdapter_c8d0::turboshaft_ReduceInputGraphTaggedBitcast_OpIndex_TaggedBitcastOp_ref_9c672(
-            this as *mut UniformReducerAdapter_c8d0,
-            ig_index,
-            bitcast,
-        )
+        UniformReducerAdapterLateLoadEliminationReducer::reduce_input_graph_tagged_bitcast_3::<
+            AssemblerLateLoadEliminationReducer,
+            list1,
+        >(this as *mut UniformReducerAdapterLateLoadEliminationReducer, ig_index, bitcast)
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ReduceAssumeMap_V_HeapObject_ZoneCompactSet_MapRef_8875a(
-        this: *mut Self,
-        p1: V<HeapObject>,
-        p2: ZoneCompactSet<MapRef>,
-    ) -> V<None_> {
+    pub unsafe fn reduce_assume_map(this: *mut Self, p1: V<HeapObject>, p2: ZoneCompactSet<MapRef>) -> V<None_> {
         // AssumeMaps are currently not used after Load Elimination. We thus remove
         // them now. If they ever become needed for later optimizations, we could
         // consider leaving them in the graph and just ignoring them in the
         // Instruction Selector.
-        V::<None_>::new()
+        V::new()
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ReduceInputGraphLoadTrustedPointer_V_Object_LoadTrustedPointerOp_ref_c4cc5(
+    pub unsafe fn reduce_input_graph_load_trusted_pointer(
         this: *mut Self,
         ig_index: V<Object>,
         load: *const LoadTrustedPointerOp,
     ) -> V<Object> {
-        if (*v8_flags.p()).turboshaft_trusted_load_elimination.to_bool() {
-            let replacement = LateLoadEliminationAnalyzer::GetReplacement(&raw mut (*this).analyzer_, ig_index.base);
-            if replacement.IsLoadElimination() {
+        if (*V8_FLAGS.p()).turboshaft_trusted_load_elimination.to_bool() {
+            let replacement = LateLoadEliminationAnalyzer::get_replacement(&raw mut (*this).analyzer, ig_index.base);
+            if replacement.is_load_elimination() {
                 let replacement_ig_index = replacement.replacement();
-                let replacement_idx = GraphVisitor::<
-                    turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>,
-                >::turboshaft_MapToNewGraph_0_OpIndex_i32_237_d0c22(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_accf>(this)).base_GraphVisitor_a230,
-                    replacement_ig_index,
-                    -1,
-                );
-                return V::<Object>::new_OpIndex(replacement_idx);
+                let replacement_idx = GraphVisitor::<LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>>::map_to_new_graph_op_index_op_index_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_late_load_elimination_reducer_no_can_be_invalid(&raw mut (*Self::asm::<AssemblerLateLoadEliminationReducer>(this)).base_reducer_stack, replacement_ig_index, -1);
+                return V::from_op_index(replacement_idx);
             }
         }
-        V::<Object>::new_OpIndex(UniformReducerAdapter_c8d0::turboshaft_ReduceInputGraphLoadTrustedPointer_OpIndex_LoadTrustedPointerOp_ref_da64f(this as *mut UniformReducerAdapter_c8d0, ig_index.base, load))
+        V::from_op_index(UniformReducerAdapterLateLoadEliminationReducer::reduce_input_graph_load_trusted_pointer_3::<
+            AssemblerLateLoadEliminationReducer,
+            list1,
+        >(this as *mut UniformReducerAdapterLateLoadEliminationReducer, ig_index.base, load))
     }
 }

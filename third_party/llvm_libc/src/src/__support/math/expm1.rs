@@ -10,27 +10,26 @@
 
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::{double_double, dyadic_float};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBits_f64, FPLayout_2, FPRepImpl_2_FPBits_f64, FPRepSem_2_FPBits_f64, FPStorage,
+    FPBitsF64, FPLayoutIEEE754Binary64, FPRepImplIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::{
-    polyeval_DyadicFloat_128_a87a, polyeval_NumberPair_f64_ede5,
+    polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_10, polyeval_with_a_f64_f64_f64,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
-    exact_add_1_f64, multiply_add_NumberPair_f64, quick_mult_27,
+    exact_add_fast2_sum, quick_mult_number_pair,
 };
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{
-    DyadicFloat, multiply_add_128, quick_add_128, quick_mul_128,
-};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add_128, quick_mul};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::{
-    round_result_slightly_up_f64, set_overflow_f64,
+    round_result_slightly_up, set_overflow,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::triple_double::TripleDouble;
 use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt;
 use crate::third_party::llvm_libc::src::src::__support::integer_literals::lit_u128;
 use crate::third_party::llvm_libc::src::src::__support::math::exp_constants::{EXP2_MID1, EXP2_MID2};
-use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
+use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 
 /// log2(e)
@@ -79,82 +78,82 @@ pub unsafe fn poly_approx_d(dx: f64) -> f64 {
 /// For |dx| < 2^-13 + 2^-30:
 ///   | output - expm1(dx) | < 2^-101
 #[inline]
-pub unsafe fn poly_approx_dd(dx: *const NumberPair_f64) -> NumberPair_f64 {
+pub unsafe fn poly_approx_dd(dx: *const NumberPair) -> NumberPair {
     // Taylor polynomial.
-    let p = polyeval_NumberPair_f64_ede5(
+    let p = polyeval_with_a_f64_f64_f64(
         dx,
-        (*poly_approx_dd_COEFFS.p())[0],
-        (*poly_approx_dd_COEFFS.p())[1],
-        (*poly_approx_dd_COEFFS.p())[2],
-        (*poly_approx_dd_COEFFS.p())[3],
-        (*poly_approx_dd_COEFFS.p())[4],
-        (*poly_approx_dd_COEFFS.p())[5],
-        (*poly_approx_dd_COEFFS.p())[6],
+        (*POLY_APPROX_DD_COEFFS.p())[0],
+        (*POLY_APPROX_DD_COEFFS.p())[1],
+        (*POLY_APPROX_DD_COEFFS.p())[2],
+        (*POLY_APPROX_DD_COEFFS.p())[3],
+        (*POLY_APPROX_DD_COEFFS.p())[4],
+        (*POLY_APPROX_DD_COEFFS.p())[5],
+        (*POLY_APPROX_DD_COEFFS.p())[6],
     );
     p
 }
 
 /// Taylor polynomial.
-pub static poly_approx_dd_COEFFS: rt::Const<[NumberPair_f64; 7]> = rt::Const::new([
-    NumberPair_f64 { lo: 0.0, hi: 1.0 },
-    NumberPair_f64 { lo: 0.0, hi: 0.5 },
-    NumberPair_f64 { lo: 9.25185853854297e-18, hi: 0.16666666666666666 },
-    NumberPair_f64 { lo: 2.3129646346357427e-18, hi: 0.041666666666666664 },
-    NumberPair_f64 { lo: 1.1564823173178714e-19, hi: 0.008333333333333333 },
-    NumberPair_f64 { lo: -5.300543954373577e-20, hi: 0.001388888888888889 },
-    NumberPair_f64 { lo: 1.7209558293420705e-22, hi: 0.0001984126984126984 },
+pub static POLY_APPROX_DD_COEFFS: rt::Const<[NumberPair; 7]> = rt::Const::new([
+    NumberPair { lo: 0.0, hi: 1.0 },
+    NumberPair { lo: 0.0, hi: 0.5 },
+    NumberPair { lo: 9.25185853854297e-18, hi: 0.16666666666666666 },
+    NumberPair { lo: 2.3129646346357427e-18, hi: 0.041666666666666664 },
+    NumberPair { lo: 1.1564823173178714e-19, hi: 0.008333333333333333 },
+    NumberPair { lo: -5.300543954373577e-20, hi: 0.001388888888888889 },
+    NumberPair { lo: 1.7209558293420705e-22, hi: 0.0001984126984126984 },
 ]);
 
 #[inline]
 pub unsafe fn poly_approx_f128(dx: *const DyadicFloat<128, 2>) -> DyadicFloat<128, 2> {
-    let p = polyeval_DyadicFloat_128_a87a(
+    let p = polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_10(
         dx,
-        &raw const (*poly_approx_f128_COEFFS_128.p())[0],
-        &raw const (*poly_approx_f128_COEFFS_128.p())[1],
-        &raw const (*poly_approx_f128_COEFFS_128.p())[2],
-        &raw const (*poly_approx_f128_COEFFS_128.p())[3],
-        &raw const (*poly_approx_f128_COEFFS_128.p())[4],
-        &raw const (*poly_approx_f128_COEFFS_128.p())[5],
-        &raw const (*poly_approx_f128_COEFFS_128.p())[6],
+        &raw const (*COEFFS_128.p())[0],
+        &raw const (*COEFFS_128.p())[1],
+        &raw const (*COEFFS_128.p())[2],
+        &raw const (*COEFFS_128.p())[3],
+        &raw const (*COEFFS_128.p())[4],
+        &raw const (*COEFFS_128.p())[5],
+        &raw const (*COEFFS_128.p())[6],
     );
     p
 }
 
-pub static poly_approx_f128_COEFFS_128: rt::Const<[DyadicFloat<128, 2>; 7]> = rt::Const::new([
+pub static COEFFS_128: rt::Const<[DyadicFloat<128, 2>; 7]> = rt::Const::new([
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -127,
-        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 9223372036854775808] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { data: [0, 9223372036854775808] } },
     },
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 9223372036854775808] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { data: [0, 9223372036854775808] } },
     },
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12297829382473034411, 12297829382473034410] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { data: [12297829382473034411, 12297829382473034410] } },
     },
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -132,
-        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12297829382473034411, 12297829382473034410] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { data: [12297829382473034411, 12297829382473034410] } },
     },
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -134,
-        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9838263505978427529, 9838263505978427528] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { data: [9838263505978427529, 9838263505978427528] } },
     },
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6968769983401386166, 13117684674637903371] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { data: [6968769983401386166, 13117684674637903371] } },
     },
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -140,
-        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [58561092297490640, 14991639628157603853] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { data: [58561092297490640, 14991639628157603853] } },
     },
 ]);
 
@@ -167,115 +166,92 @@ pub unsafe fn expm1_f128(x: f64, kd: f64, idx1: i32, idx2: i32) -> DyadicFloat<1
     let t3 = kd * MLOG_2_EXP2_M12_LO; // Error < 2^-133
     let dx = quick_add_128(
         {
-            rt::local!(v_1, DyadicFloat<128, 2>);
-            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_1, t1);
-            *v_1
+            rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>(t1));
+            *v
         },
         quick_add_128(
             {
-                rt::local!(v_2, DyadicFloat<128, 2>);
-                DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_2, t2);
-                *v_2
+                rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>(t2));
+                *v
             },
             {
-                rt::local!(v_3, DyadicFloat<128, 2>);
-                DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_3, t3);
-                *v_3
+                rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>(t3));
+                *v
             },
         ),
     );
     // TODO: Skip recalculating exp_mid1 and exp_mid2.
     let exp_mid1 = quick_add_128(
         {
-            rt::local!(v_4, DyadicFloat<128, 2>);
-            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(
-                v_4,
-                (*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).hi,
-            );
-            *v_4
+            rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>((*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).hi));
+            *v
         },
         quick_add_128(
             {
-                rt::local!(v_5, DyadicFloat<128, 2>);
-                DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(
-                    v_5,
-                    (*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).mid,
-                );
-                *v_5
+                rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>((*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).mid));
+                *v
             },
             {
-                rt::local!(v_6, DyadicFloat<128, 2>);
-                DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(
-                    v_6,
-                    (*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).lo,
-                );
-                *v_6
+                rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>((*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).lo));
+                *v
             },
         ),
     );
     let exp_mid2 = quick_add_128(
         {
-            rt::local!(v_7, DyadicFloat<128, 2>);
-            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(
-                v_7,
-                (*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).hi,
-            );
-            *v_7
+            rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>((*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).hi));
+            *v
         },
         quick_add_128(
             {
-                rt::local!(v_8, DyadicFloat<128, 2>);
-                DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(
-                    v_8,
-                    (*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).mid,
-                );
-                *v_8
+                rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>((*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).mid));
+                *v
             },
             {
-                rt::local!(v_9, DyadicFloat<128, 2>);
-                DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(
-                    v_9,
-                    (*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).lo,
-                );
-                *v_9
+                rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_x::<{ BigInt::<128, 2>::WORD_COUNT }>((*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).lo));
+                *v
             },
         ),
     );
-    let exp_mid = quick_mul_128(&raw const exp_mid1, &raw const exp_mid2);
+    let exp_mid =
+        quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const exp_mid1, &raw const exp_mid2);
     let hi: i32 = rt::f64_to_i32(kd) >> 12;
     rt::local!(minus_one, DyadicFloat<128, 2>);
     {
-        rt::local!(t_10, BigInt<128, 2>);
-        DyadicFloat::<128, 2>::ctor_Sign_i32_BigInt_128_0_ref(minus_one, Sign::NEG, -127 - hi, *{
-            BigInt::<128, 2>::ctor_u128_void(t_10, lit_u128(c"0x80000000'00000000'00000000'00000000".as_ptr()));
-            t_10
+        rt::local!(t, BigInt<128, 2>);
+        DyadicFloat::<128, 2>::construct_with_s(minus_one, Sign::NEG, -127 - hi, *{
+            BigInt::<128, 2>::construct_from_v_u128(t, lit_u128(c"0x80000000'00000000'00000000'00000000".as_ptr()));
+            t
         });
     }
     let exp_mid_m1 = quick_add_128(exp_mid, *minus_one);
     let p = poly_approx_f128(&raw const dx);
     // r = exp_mid * (1 + dx * P) - 1
     //   = (exp_mid - 1) + (dx * exp_mid) * P
-    let mut r =
-        multiply_add_128(&quick_mul_128(&raw const exp_mid, &raw const dx), &raw const p, &raw const exp_mid_m1);
+    let mut r = dyadic_float::multiply_add(
+        &quick_mul::<128, 2, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const exp_mid, &raw const dx),
+        &raw const p,
+        &raw const exp_mid_m1,
+    );
     r.exponent = r.exponent.wrapping_add(hi);
     r
 }
 
 /// Compute exp(x) - 1 with double-double precision.
 #[inline]
-pub unsafe fn exp_double_double(x: f64, kd: f64, exp_mid: NumberPair_f64, hi_part: NumberPair_f64) -> NumberPair_f64 {
+pub unsafe fn exp_double_double(x: f64, kd: f64, exp_mid: NumberPair, hi_part: NumberPair) -> NumberPair {
     // Recalculate dx:
     //   dx = x - k * 2^-12 * log(2)
     let t1 = multiply_add(kd, MLOG_2_EXP2_M12_HI, x); // exact
     let t2 = kd * MLOG_2_EXP2_M12_MID_30; // exact
     let t3 = kd * MLOG_2_EXP2_M12_LO; // Error < 2^-130
-    let mut dx = exact_add_1_f64(t1, t2);
+    let mut dx = exact_add_fast2_sum(t1, t2);
     dx.lo += t3;
     // Degree-6 Taylor polynomial approximation in double-double precision.
     // | p - exp(x) | < 2^-100.
     let p = poly_approx_dd(&raw const dx);
     // Error bounds: 2^-99.
-    let r = multiply_add_NumberPair_f64(quick_mult_27(exp_mid, dx), p, hi_part);
+    let r = double_double::multiply_add(quick_mult_number_pair(exp_mid, dx), p, hi_part);
     r
 }
 
@@ -283,7 +259,7 @@ pub unsafe fn exp_double_double(x: f64, kd: f64, exp_mid: NumberPair_f64, hi_par
 /// |x| <= 2^-53 or x < log(2^-54) or x >= 0x1.6232bdd7abcd3p+9
 #[inline]
 pub unsafe fn set_exceptional(x: f64) -> f64 {
-    let xbits = FPBits_f64::new_f64_0(x);
+    let xbits = FPBitsF64::new(x);
     let x_u = xbits.base.uintval();
     let x_abs = xbits.base.abs().base.uintval();
     // |x| <= 2^-53.
@@ -299,7 +275,7 @@ pub unsafe fn set_exceptional(x: f64) -> f64 {
             return 6.223015277861142e-61 * multiply_add(x, 1.6069380442589903e60, f64::MIN_POSITIVE);
         }
         // 2^-968 < |x| <= 2^-53.
-        return round_result_slightly_up_f64(x);
+        return round_result_slightly_up(x);
     }
     // x < log(2^-54) || x >= 0x1.6232bdd7abcd3p+9 or inf/nan.
 
@@ -313,20 +289,20 @@ pub unsafe fn set_exceptional(x: f64) -> f64 {
         if xbits.base.base.is_nan() {
             return x;
         }
-        return round_result_slightly_up_f64(-1.0);
+        return round_result_slightly_up(-1.0);
     }
     // x >= round(log(MAX_NORMAL), D, RU) = 0x1.62e42fefa39fp+9 or +inf/nan
     // x is finite
     if x_u < 0x7ff0_0000_0000_0000 {
-        return set_overflow_f64(Sign::POS);
+        return set_overflow(Sign::POS);
     }
     // x is +inf or nan
-    x + FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::inf(Sign::POS))
+    x + FPBitsF64::get_val(&FPRepSemIEEE754Binary64::inf(Sign::POS))
 }
 
 #[inline]
 pub unsafe fn expm1(x: f64) -> f64 {
-    let xbits = FPBits_f64::new_f64_0(x);
+    let xbits = FPBitsF64::new(x);
     let x_is_neg = xbits.base.is_neg();
     let x_u = xbits.base.uintval();
     // Upper bound: max normal number = 2^1023 * (2 - 2^-52)
@@ -432,24 +408,27 @@ pub unsafe fn expm1(x: f64) -> f64 {
     let idx1 = ((k >> 6) & 0x3f) as u32;
     let idx2 = (k & 0x3f) as u32;
     let hi = k >> 12;
-    let exp_mid1 = NumberPair_f64 {
+    let exp_mid1 = NumberPair {
         lo: (*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).mid,
         hi: (*(EXP2_MID1.p() as *const TripleDouble).offset(idx1 as isize)).hi,
     };
-    let exp_mid2 = NumberPair_f64 {
+    let exp_mid2 = NumberPair {
         lo: (*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).mid,
         hi: (*(EXP2_MID2.p() as *const TripleDouble).offset(idx2 as isize)).hi,
     };
-    let exp_mid = quick_mult_27(exp_mid1, exp_mid2);
+    let exp_mid = quick_mult_number_pair(exp_mid1, exp_mid2);
     // -2^(-hi)
-    let one_scaled = FPBits_f64::get_val(&FPRepImpl_2_FPBits_f64::create_value(
+    let one_scaled = FPBitsF64::get_val(&FPRepImplIEEE754Binary64::create_value(
         Sign::NEG,
-        (FPStorage::<2, usize>::internal_EXP_BIAS_a0991 - hi) as usize,
+        (FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS - hi) as usize,
         0,
     ));
     // 2^(mid1 + mid2) - 2^(-hi)
-    let mut hi_part: NumberPair_f64 =
-        if x_is_neg { exact_add_1_f64(one_scaled, exp_mid.hi) } else { exact_add_1_f64(exp_mid.hi, one_scaled) };
+    let mut hi_part: NumberPair = if x_is_neg {
+        exact_add_fast2_sum(one_scaled, exp_mid.hi)
+    } else {
+        exact_add_fast2_sum(exp_mid.hi, one_scaled)
+    };
     hi_part.lo += exp_mid.lo;
     // |x - (hi + mid1 + mid2) * log(2) - dx| < 2^11 * eps(M_LOG_2_EXP2_M12.lo)
     //                                        = 2^11 * 2^-13 * 2^-52
@@ -493,7 +472,7 @@ pub unsafe fn expm1(x: f64) -> f64 {
     if upper == lower {
         // to multiply by 2^hi, a fast way is to simply add hi to the exponent
         // field.
-        let exp_hi = (hi as i64).wrapping_mul(1 << FPLayout_2::FRACTION_LEN) as isize;
+        let exp_hi = (hi as i64).wrapping_mul(1 << FPLayoutIEEE754Binary64::FRACTION_LEN) as isize;
         let r = bit_cast::<isize, f64>(&exp_hi.wrapping_add(bit_cast::<f64, isize>(&raw const upper)));
         return r;
     }
@@ -503,11 +482,11 @@ pub unsafe fn expm1(x: f64) -> f64 {
     let upper_dd = r_dd.hi + (r_dd.lo + err_dd);
     let lower_dd = r_dd.hi + (r_dd.lo - err_dd);
     if upper_dd == lower_dd {
-        let exp_hi = (hi as i64).wrapping_mul(1 << FPLayout_2::FRACTION_LEN) as isize;
+        let exp_hi = (hi as i64).wrapping_mul(1 << FPLayoutIEEE754Binary64::FRACTION_LEN) as isize;
         let r = bit_cast::<isize, f64>(&exp_hi.wrapping_add(bit_cast::<f64, isize>(&raw const upper_dd)));
         return r;
     }
     // Use 128-bit precision
     let r_f128 = expm1_f128(x, kd, idx1 as i32, idx2 as i32);
-    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r_f128)
+    DyadicFloat::<128, 2>::to_f64(&raw const r_f128)
 }

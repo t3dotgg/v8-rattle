@@ -20,7 +20,7 @@
 
 use crate::builtin::__va_list_tag;
 use crate::imports::{__fread_alias, __vsnprintf_chk};
-use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
+use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 #[cfg(feature = "v8")]
 use crate::imports::__fgets_alias;
 
@@ -35,13 +35,13 @@ pub unsafe fn vsnprintf(__s: *mut i8, __n: usize, __fmt: *const i8, __ap: *mut _
 /// marked with __THROW.
 #[cfg(feature = "v8")]
 #[inline(always)]
-pub unsafe fn fgets(__s: *mut i8, __n: i32, __stream: *mut _IO_FILE) -> *mut i8 { __fgets_alias(__s, __n, __stream) }
+pub unsafe fn fgets(__s: *mut i8, __n: i32, __stream: *mut IOFILE) -> *mut i8 { __fgets_alias(__s, __n, __stream) }
 
 /// Read chunks of generic data from STREAM.
 ///
 /// This function is a possible cancellation point and therefore not
 /// marked with __THROW.
 #[inline(always)]
-pub unsafe fn fread(__ptr: *mut rt::c_void, __size: usize, __n: usize, __stream: *mut _IO_FILE) -> usize {
+pub unsafe fn fread(__ptr: *mut rt::c_void, __size: usize, __n: usize, __stream: *mut IOFILE) -> usize {
     __fread_alias(__ptr, __size, __n, __stream)
 }

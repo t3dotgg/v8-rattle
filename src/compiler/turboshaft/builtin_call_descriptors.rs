@@ -6,18 +6,16 @@
 
 use crate::builtin_definitions::builtin;
 use crate::opaque::{CanThrowTag, LazyDeoptOnThrowTag};
-use crate::src::base::flags::{Flags, base_op_and_T_T_da37f};
-use crate::src::base::small_vector::base_SmallVector_fb147;
+use crate::src::base::flags::{Flags, bitand_4};
+use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::common::globals::StubCallMode;
 use crate::src::compiler::js_operator::JSWasmCallParameters;
-use crate::src::compiler::linkage::{CallDescriptor, Linkage};
-use crate::src::compiler::operator::Operator;
-use crate::src::compiler::turboshaft::call_descriptors_util::{IndexTag, IndexTag_0};
-use crate::src::compiler::turboshaft::index::{
-    FloatWithBits, OpIndex, V, V_Number, V_Union_String__Undefined, WordWithBits,
-};
+use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
+use crate::src::compiler::operator::OperatorProperty;
+use crate::src::compiler::turboshaft::call_descriptors_util::{IndexTag, IndexTag0};
+use crate::src::compiler::turboshaft::index::{FloatWithBits, OpIndex, V, VNumber, VStringUndefined, WordWithBits};
 use crate::src::compiler::turboshaft::operations::{EffectDimensions, OpEffects, TSCallDescriptor};
 use crate::src::objects::contexts::Context;
 use crate::src::objects::feedback_cell::FeedbackCell;
@@ -29,308 +27,49 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String_;
+use crate::src::objects::string::String;
 use crate::src::objects::turbofan_types::TurbofanType;
-use crate::src::objects::union::{JSAnyNotNumber, Union_Smi_HeapNumber_667a};
+use crate::src::objects::union::{UnionHeapNumberString, UnionStringBigInt};
 use crate::src::wasm::wasm_objects::WasmTrustedInstanceData;
 use crate::src::zone::zone::Zone;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_Descriptor<Derived> {
+pub struct BuiltinDescriptor<Derived> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<Derived>,
 }
 
-impl builtin_Descriptor<builtin_Add> {
+impl BuiltinDescriptor<BuiltinAdd> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_d4ff9(
+    pub unsafe fn create_builtin_add(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_Add::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinAdd::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_Add::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_Add::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(builtin_Add::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_BitwiseAnd> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_fbbe6(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_BitwiseAnd::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_BitwiseAnd::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_BitwiseAnd::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_BitwiseAnd::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_BitwiseNot> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_27b6d(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_BitwiseNot::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_BitwiseNot::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_BitwiseNot::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_BitwiseNot::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_BitwiseOr> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_c2ed9(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_BitwiseOr::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_BitwiseOr::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_BitwiseOr::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_BitwiseOr::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_BitwiseXor> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_e05a3(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_BitwiseXor::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_BitwiseXor::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_BitwiseXor::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_BitwiseXor::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_CheckMaglevType> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_85b47(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_CheckMaglevType::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_CheckMaglevType::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_CheckMaglevType::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_CheckMaglevType::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_CheckTurbofanType> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_6cd2d(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_CheckTurbofanType::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_CheckTurbofanType::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_CheckTurbofanType::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(builtin_CheckTurbofanType::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_CopyFastSmiOrObjectElements> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_ca01c(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_CopyFastSmiOrObjectElements::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if builtin_CopyFastSmiOrObjectElements::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinAdd::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            builtin_CopyFastSmiOrObjectElements::kProperties,
+            BuiltinAdd::PROPERTIES,
             call_mode,
         );
-        let can_throw = base_op_and_T_T_da37f(builtin_CopyFastSmiOrObjectElements::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinAdd::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -339,35 +78,306 @@ impl builtin_Descriptor<builtin_CopyFastSmiOrObjectElements> {
     }
 }
 
-impl<const N: i32> builtin_Descriptor<builtin_CreateFunctionContext<N>> {
+impl BuiltinDescriptor<BitwiseAnd> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_bcba1<const M: i32>(
+    pub unsafe fn create_bitwise_and(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BitwiseAnd::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BitwiseAnd::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BitwiseAnd::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(BitwiseAnd::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<BitwiseNot> {
+    #[inline]
+    pub unsafe fn create_bitwise_not(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BitwiseNot::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BitwiseNot::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BitwiseNot::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(BitwiseNot::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<BitwiseOr> {
+    #[inline]
+    pub unsafe fn create_bitwise_or(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BitwiseOr::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BitwiseOr::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BitwiseOr::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(BitwiseOr::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<BitwiseXor> {
+    #[inline]
+    pub unsafe fn create_bitwise_xor(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BitwiseXor::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BitwiseXor::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BitwiseXor::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(BitwiseXor::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<BuiltinCheckMaglevType> {
+    #[inline]
+    pub unsafe fn create_check_maglev_type(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinCheckMaglevType::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinCheckMaglevType::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinCheckMaglevType::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(BuiltinCheckMaglevType::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<CheckTurbofanType> {
+    #[inline]
+    pub unsafe fn create_check_turbofan_type(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(CheckTurbofanType::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if CheckTurbofanType::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            CheckTurbofanType::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(CheckTurbofanType::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<CopyFastSmiOrObjectElements> {
+    #[inline]
+    pub unsafe fn create_copy_fast_smi_or_object_elements(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(CopyFastSmiOrObjectElements::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if CopyFastSmiOrObjectElements::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            CopyFastSmiOrObjectElements::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(CopyFastSmiOrObjectElements::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl<const N: i32> BuiltinDescriptor<BuiltinCreateFunctionContext<N>> {
+    #[inline]
+    pub unsafe fn create_stub_call_mode<const M: i32>(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(M);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if turboshaft_kCanTriggerLazyDeopt_62c02 && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            turboshaft_kProperties_81d2a,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if CREATE_FUNCTION_CONTEXT_CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            CREATE_FUNCTION_CONTEXT_PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(turboshaft_kProperties_81d2a, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(CREATE_FUNCTION_CONTEXT_PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -376,35 +386,36 @@ impl<const N: i32> builtin_Descriptor<builtin_CreateFunctionContext<N>> {
     }
 }
 
-impl builtin_Descriptor<builtin_Decrement> {
+impl BuiltinDescriptor<BuiltinDecrement> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_8684d(
+    pub unsafe fn create_builtin_decrement(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_Decrement::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinDecrement::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_Decrement::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_Decrement::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinDecrement::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinDecrement::PROPERTIES,
             call_mode,
         );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_Decrement::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinDecrement::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -413,35 +424,37 @@ impl builtin_Descriptor<builtin_Decrement> {
     }
 }
 
-impl builtin_Descriptor<builtin_DetachContextCell> {
+impl BuiltinDescriptor<DetachContextCell> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_1eea4(
+    pub unsafe fn create_detach_context_cell(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_DetachContextCell::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(DetachContextCell::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_DetachContextCell::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_DetachContextCell::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if DetachContextCell::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            DetachContextCell::PROPERTIES,
             call_mode,
         );
-        let can_throw = base_op_and_T_T_da37f(builtin_DetachContextCell::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(DetachContextCell::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -450,35 +463,36 @@ impl builtin_Descriptor<builtin_DetachContextCell> {
     }
 }
 
-impl builtin_Descriptor<builtin_Divide> {
+impl BuiltinDescriptor<BuiltinDivide> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_dd049(
+    pub unsafe fn create_builtin_divide(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_Divide::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinDivide::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_Divide::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_Divide::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinDivide::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinDivide::PROPERTIES,
             call_mode,
         );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_Divide::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinDivide::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -487,35 +501,36 @@ impl builtin_Descriptor<builtin_Divide> {
     }
 }
 
-impl builtin_Descriptor<builtin_Equal> {
+impl BuiltinDescriptor<BuiltinEqual> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_005de(
+    pub unsafe fn create_builtin_equal(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_Equal::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinEqual::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_Equal::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_Equal::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinEqual::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinEqual::PROPERTIES,
             call_mode,
         );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_Equal::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinEqual::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -524,35 +539,37 @@ impl builtin_Descriptor<builtin_Equal> {
     }
 }
 
-impl builtin_Descriptor<builtin_Exponentiate> {
+impl BuiltinDescriptor<BuiltinExponentiate> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_70334(
+    pub unsafe fn create_builtin_exponentiate(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_Exponentiate::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinExponentiate::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_Exponentiate::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_Exponentiate::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinExponentiate::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinExponentiate::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(builtin_Exponentiate::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(BuiltinExponentiate::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -561,35 +578,36 @@ impl builtin_Descriptor<builtin_Exponentiate> {
     }
 }
 
-impl builtin_Descriptor<builtin_FastNewClosure> {
+impl BuiltinDescriptor<FastNewClosure> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_b3252(
+    pub unsafe fn create_fast_new_closure(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_FastNewClosure::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(FastNewClosure::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_FastNewClosure::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_FastNewClosure::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if FastNewClosure::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            FastNewClosure::PROPERTIES,
             call_mode,
         );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_FastNewClosure::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(FastNewClosure::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -598,35 +616,37 @@ impl builtin_Descriptor<builtin_FastNewClosure> {
     }
 }
 
-impl<const N: i32> builtin_Descriptor<builtin_FindOrderedHashEntry<N>> {
+impl<const N: i32> BuiltinDescriptor<FindOrderedHashEntry<N>> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_b0291<const M: i32>(
+    pub unsafe fn create_stub_call_mode_2<const M: i32>(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(M);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if turboshaft_kCanTriggerLazyDeopt_ef2d7 && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            turboshaft_kProperties_a4298,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            FIND_ORDERED_HASH_ENTRY_PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(turboshaft_kProperties_a4298, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(FIND_ORDERED_HASH_ENTRY_PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -635,35 +655,37 @@ impl<const N: i32> builtin_Descriptor<builtin_FindOrderedHashEntry<N>> {
     }
 }
 
-impl builtin_Descriptor<builtin_Float64ToString> {
+impl BuiltinDescriptor<BuiltinFloat64ToString> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_f2c0b(
+    pub unsafe fn create_float64_to_string(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_Float64ToString::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinFloat64ToString::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_Float64ToString::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_Float64ToString::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinFloat64ToString::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinFloat64ToString::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(builtin_Float64ToString::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(BuiltinFloat64ToString::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -672,35 +694,36 @@ impl builtin_Descriptor<builtin_Float64ToString> {
     }
 }
 
-impl builtin_Descriptor<builtin_GreaterThan> {
+impl BuiltinDescriptor<GreaterThan> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_9fd1f(
+    pub unsafe fn create_greater_than(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_GreaterThan::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(GreaterThan::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_GreaterThan::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_GreaterThan::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if GreaterThan::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            GreaterThan::PROPERTIES,
             call_mode,
         );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_GreaterThan::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(GreaterThan::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -709,35 +732,37 @@ impl builtin_Descriptor<builtin_GreaterThan> {
     }
 }
 
-impl builtin_Descriptor<builtin_GreaterThanOrEqual> {
+impl BuiltinDescriptor<GreaterThanOrEqual> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_c131f(
+    pub unsafe fn create_greater_than_or_equal(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_GreaterThanOrEqual::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(GreaterThanOrEqual::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_GreaterThanOrEqual::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_GreaterThanOrEqual::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if GreaterThanOrEqual::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            GreaterThanOrEqual::PROPERTIES,
             call_mode,
         );
-        let can_throw = base_op_and_T_T_da37f(builtin_GreaterThanOrEqual::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(GreaterThanOrEqual::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -746,35 +771,37 @@ impl builtin_Descriptor<builtin_GreaterThanOrEqual> {
     }
 }
 
-impl<const N: i32> builtin_Descriptor<builtin_GrowFastElements<N>> {
+impl<const N: i32> BuiltinDescriptor<GrowFastElements<N>> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_08c8b<const M: i32>(
+    pub unsafe fn create_stub_call_mode_3<const M: i32>(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(M);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if turboshaft_kCanTriggerLazyDeopt_9083b && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            turboshaft_kProperties_65c3d,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if GROW_FAST_ELEMENTS_CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            GROW_FAST_ELEMENTS_PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(turboshaft_kProperties_65c3d, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(GROW_FAST_ELEMENTS_PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -783,35 +810,36 @@ impl<const N: i32> builtin_Descriptor<builtin_GrowFastElements<N>> {
     }
 }
 
-impl builtin_Descriptor<builtin_Increment> {
+impl BuiltinDescriptor<BuiltinIncrement> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_ba77b(
+    pub unsafe fn create_builtin_increment(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_Increment::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinIncrement::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_Increment::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_Increment::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinIncrement::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinIncrement::PROPERTIES,
             call_mode,
         );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_Increment::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinIncrement::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -820,35 +848,37 @@ impl builtin_Descriptor<builtin_Increment> {
     }
 }
 
-impl builtin_Descriptor<builtin_Int32ToString> {
+impl BuiltinDescriptor<BuiltinInt32ToString> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_78f20(
+    pub unsafe fn create_int32_to_string(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_Int32ToString::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinInt32ToString::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_Int32ToString::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_Int32ToString::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinInt32ToString::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinInt32ToString::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(builtin_Int32ToString::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(BuiltinInt32ToString::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -857,35 +887,36 @@ impl builtin_Descriptor<builtin_Int32ToString> {
     }
 }
 
-impl builtin_Descriptor<builtin_LessThan> {
+impl BuiltinDescriptor<LessThan> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_6209b(
+    pub unsafe fn create_less_than(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_LessThan::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(LessThan::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_LessThan::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_LessThan::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if LessThan::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            LessThan::PROPERTIES,
             call_mode,
         );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_LessThan::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(LessThan::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -894,35 +925,36 @@ impl builtin_Descriptor<builtin_LessThan> {
     }
 }
 
-impl builtin_Descriptor<builtin_LessThanOrEqual> {
+impl BuiltinDescriptor<LessThanOrEqual> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_33b3f(
+    pub unsafe fn create_less_than_or_equal(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_LessThanOrEqual::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(LessThanOrEqual::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_LessThanOrEqual::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_LessThanOrEqual::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if LessThanOrEqual::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            LessThanOrEqual::PROPERTIES,
             call_mode,
         );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_LessThanOrEqual::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(LessThanOrEqual::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -931,35 +963,36 @@ impl builtin_Descriptor<builtin_LessThanOrEqual> {
     }
 }
 
-impl builtin_Descriptor<builtin_LoadIC> {
+impl BuiltinDescriptor<BuiltinLoadIC> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_649a7(
+    pub unsafe fn create_load_ic(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_LoadIC::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinLoadIC::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_LoadIC::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_LoadIC::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinLoadIC::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinLoadIC::PROPERTIES,
             call_mode,
         );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_LoadIC::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinLoadIC::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -968,35 +1001,36 @@ impl builtin_Descriptor<builtin_LoadIC> {
     }
 }
 
-impl builtin_Descriptor<builtin_LoadSuperIC> {
+impl BuiltinDescriptor<LoadSuperIC> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_ada62(
+    pub unsafe fn create_load_super_ic(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_LoadSuperIC::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(LoadSuperIC::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_LoadSuperIC::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_LoadSuperIC::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if LoadSuperIC::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            LoadSuperIC::PROPERTIES,
             call_mode,
         );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_LoadSuperIC::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(LoadSuperIC::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -1005,35 +1039,36 @@ impl builtin_Descriptor<builtin_LoadSuperIC> {
     }
 }
 
-impl builtin_Descriptor<builtin_Modulus> {
+impl BuiltinDescriptor<BuiltinModulus> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_38c4a(
+    pub unsafe fn create_builtin_modulus(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_Modulus::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinModulus::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_Modulus::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_Modulus::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinModulus::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinModulus::PROPERTIES,
             call_mode,
         );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_Modulus::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinModulus::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -1042,35 +1077,36 @@ impl builtin_Descriptor<builtin_Modulus> {
     }
 }
 
-impl builtin_Descriptor<builtin_Multiply> {
+impl BuiltinDescriptor<BuiltinMultiply> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_99286(
+    pub unsafe fn create_builtin_multiply(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_Multiply::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinMultiply::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_Multiply::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_Multiply::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinMultiply::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinMultiply::PROPERTIES,
             call_mode,
         );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_Multiply::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinMultiply::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -1079,35 +1115,36 @@ impl builtin_Descriptor<builtin_Multiply> {
     }
 }
 
-impl builtin_Descriptor<builtin_Negate> {
+impl BuiltinDescriptor<BuiltinNegate> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_5ba1d(
+    pub unsafe fn create_builtin_negate(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_Negate::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinNegate::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_Negate::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_Negate::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinNegate::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinNegate::PROPERTIES,
             call_mode,
         );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_Negate::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinNegate::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -1116,148 +1153,37 @@ impl builtin_Descriptor<builtin_Negate> {
     }
 }
 
-impl<const N: i32> builtin_Descriptor<builtin_NewArgumentsElements<N>> {
+impl<const N: i32> BuiltinDescriptor<NewArgumentsElements<N>> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_4167f<const M: i32>(
+    pub unsafe fn create<const M: i32>(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(M);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if turboshaft_kCanTriggerLazyDeopt_7fbe1 && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            turboshaft_kProperties_1fbf0,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(turboshaft_kProperties_1fbf0, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_NumberToString> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_404ef(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_NumberToString::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_NumberToString::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_NumberToString::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_NumberToString::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_PlainPrimitiveToNumber> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_127bd(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_PlainPrimitiveToNumber::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if builtin_PlainPrimitiveToNumber::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if NEW_ARGUMENTS_ELEMENTS_CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            builtin_PlainPrimitiveToNumber::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(builtin_PlainPrimitiveToNumber::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_SameValue> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_80fa7(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_SameValue::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_SameValue::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_SameValue::kProperties,
+            NEW_ARGUMENTS_ELEMENTS_PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(builtin_SameValue::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(NEW_ARGUMENTS_ELEMENTS_PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -1266,72 +1192,37 @@ impl builtin_Descriptor<builtin_SameValue> {
     }
 }
 
-impl builtin_Descriptor<builtin_SameValueNumbersOnly> {
+impl BuiltinDescriptor<BuiltinNumberToString> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_b2629(
+    pub unsafe fn create_number_to_string(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_SameValueNumbersOnly::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinNumberToString::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_SameValueNumbersOnly::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_SameValueNumbersOnly::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(builtin_SameValueNumbersOnly::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_ShiftLeft> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_76d60(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_ShiftLeft::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_ShiftLeft::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_ShiftLeft::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinNumberToString::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinNumberToString::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(builtin_ShiftLeft::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(BuiltinNumberToString::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -1340,35 +1231,37 @@ impl builtin_Descriptor<builtin_ShiftLeft> {
     }
 }
 
-impl builtin_Descriptor<builtin_ShiftRight> {
+impl BuiltinDescriptor<PlainPrimitiveToNumber> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_4a066(
+    pub unsafe fn create_plain_primitive_to_number(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_ShiftRight::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(PlainPrimitiveToNumber::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_ShiftRight::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_ShiftRight::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if PlainPrimitiveToNumber::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            PlainPrimitiveToNumber::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(builtin_ShiftRight::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(PlainPrimitiveToNumber::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -1377,35 +1270,36 @@ impl builtin_Descriptor<builtin_ShiftRight> {
     }
 }
 
-impl builtin_Descriptor<builtin_ShiftRightLogical> {
+impl BuiltinDescriptor<SameValue> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_93c5d(
+    pub unsafe fn create_same_value(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_ShiftRightLogical::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(SameValue::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_ShiftRightLogical::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_ShiftRightLogical::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if SameValue::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            SameValue::PROPERTIES,
             call_mode,
         );
-        let can_throw = base_op_and_T_T_da37f(builtin_ShiftRightLogical::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(SameValue::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -1414,72 +1308,37 @@ impl builtin_Descriptor<builtin_ShiftRightLogical> {
     }
 }
 
-impl builtin_Descriptor<builtin_SmiToString> {
+impl BuiltinDescriptor<SameValueNumbersOnly> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_3eca7(
+    pub unsafe fn create_same_value_numbers_only(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_SmiToString::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(SameValueNumbersOnly::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_SmiToString::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_SmiToString::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_SmiToString::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_StrictEqual> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_23b96(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_StrictEqual::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_StrictEqual::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_StrictEqual::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if SameValueNumbersOnly::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            SameValueNumbersOnly::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(builtin_StrictEqual::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(SameValueNumbersOnly::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -1488,35 +1347,36 @@ impl builtin_Descriptor<builtin_StrictEqual> {
     }
 }
 
-impl builtin_Descriptor<builtin_StringAdd_NoMapCheck> {
+impl BuiltinDescriptor<ShiftLeft> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_4f310(
+    pub unsafe fn create_shift_left(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_StringAdd_NoMapCheck::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ShiftLeft::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_StringAdd_NoMapCheck::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_StringAdd_NoMapCheck::kProperties,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if ShiftLeft::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            ShiftLeft::PROPERTIES,
             call_mode,
         );
-        let can_throw = base_op_and_T_T_da37f(builtin_StringAdd_NoMapCheck::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(ShiftLeft::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -1525,111 +1385,230 @@ impl builtin_Descriptor<builtin_StringAdd_NoMapCheck> {
     }
 }
 
-impl<const N: i32> builtin_Descriptor<builtin_StringComparison<N>> {
+impl BuiltinDescriptor<BuiltinShiftRight> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_223fb<const M: i32>(
+    pub unsafe fn create_shift_right(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinShiftRight::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinShiftRight::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinShiftRight::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(BuiltinShiftRight::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<ShiftRightLogical> {
+    #[inline]
+    pub unsafe fn create_shift_right_logical(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ShiftRightLogical::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if ShiftRightLogical::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            ShiftRightLogical::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(ShiftRightLogical::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<BuiltinSmiToString> {
+    #[inline]
+    pub unsafe fn create_smi_to_string(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinSmiToString::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinSmiToString::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinSmiToString::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(BuiltinSmiToString::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<StrictEqual> {
+    #[inline]
+    pub unsafe fn create_strict_equal(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(StrictEqual::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if StrictEqual::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            StrictEqual::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(StrictEqual::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<StringAddNoMapCheck> {
+    #[inline]
+    pub unsafe fn create_string_add_no_map_check(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(StringAddNoMapCheck::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if StringAddNoMapCheck::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            StringAddNoMapCheck::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(StringAddNoMapCheck::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl<const N: i32> BuiltinDescriptor<BuiltinStringComparison<N>> {
+    #[inline]
+    pub unsafe fn create_stub_call_mode_4<const M: i32>(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(M);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if turboshaft_kCanTriggerLazyDeopt_b84e7 && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            turboshaft_kProperties_aef9a,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(turboshaft_kProperties_aef9a, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_StringEqual> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_ece66(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_StringEqual::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_StringEqual::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_StringEqual::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_StringEqual::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_StringFastLocaleCompare> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_38b89(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_StringFastLocaleCompare::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if builtin_StringFastLocaleCompare::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if STRING_COMPARISON_CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            builtin_StringFastLocaleCompare::kProperties,
+            STRING_COMPARISON_PROPERTIES,
             call_mode,
         );
-        let can_throw = base_op_and_T_T_da37f(builtin_StringFastLocaleCompare::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(STRING_COMPARISON_PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -1638,74 +1617,37 @@ impl builtin_Descriptor<builtin_StringFastLocaleCompare> {
     }
 }
 
-impl builtin_Descriptor<builtin_StringFromCodePointAt> {
+impl BuiltinDescriptor<BuiltinStringEqual> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_cb666(
+    pub unsafe fn create_string_equal(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_StringFromCodePointAt::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinStringEqual::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if builtin_StringFromCodePointAt::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinStringEqual::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            builtin_StringFromCodePointAt::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(builtin_StringFromCodePointAt::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_StringIndexOf> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_d3f46(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_StringIndexOf::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_StringIndexOf::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_StringIndexOf::kProperties,
+            BuiltinStringEqual::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(builtin_StringIndexOf::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(BuiltinStringEqual::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -1714,111 +1656,37 @@ impl builtin_Descriptor<builtin_StringIndexOf> {
     }
 }
 
-impl builtin_Descriptor<builtin_StringSubstring> {
+impl BuiltinDescriptor<StringFastLocaleCompare> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_91920(
+    pub unsafe fn create_string_fast_locale_compare(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_StringSubstring::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(StringFastLocaleCompare::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_StringSubstring::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_StringSubstring::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_StringSubstring::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_StringToLowerCaseIntl> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_1cf18(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_StringToLowerCaseIntl::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if builtin_StringToLowerCaseIntl::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if StringFastLocaleCompare::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            builtin_StringToLowerCaseIntl::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(builtin_StringToLowerCaseIntl::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_StringToNumber> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_3b479(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_StringToNumber::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_StringToNumber::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_StringToNumber::kProperties,
+            StringFastLocaleCompare::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(builtin_StringToNumber::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(StringFastLocaleCompare::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -1827,333 +1695,37 @@ impl builtin_Descriptor<builtin_StringToNumber> {
     }
 }
 
-impl builtin_Descriptor<builtin_Subtract> {
+impl BuiltinDescriptor<StringFromCodePointAt> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_3ff26(
+    pub unsafe fn create_string_from_code_point_at(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_Subtract::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(StringFromCodePointAt::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_Subtract::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_Subtract::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_Subtract::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_ToBoolean> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_0872d(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_ToBoolean::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_ToBoolean::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_ToBoolean::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_ToBoolean::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_ToNumber> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_82626(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_ToNumber::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_ToNumber::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_ToNumber::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_ToNumber::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_ToNumeric> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_51aba(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_ToNumeric::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_ToNumeric::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_ToNumeric::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_ToNumeric::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_ToObject> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_e677c(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_ToObject::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_ToObject::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_ToObject::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_ToObject::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_ToString> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_f9991(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_ToString::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_ToString::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_ToString::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_ToString::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_Typeof> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_20756(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_Typeof::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_Typeof::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_Typeof::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_Typeof::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_WasmRefFunc> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_989d3(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_WasmRefFunc::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(if builtin_WasmRefFunc::kCanTriggerLazyDeopt && caller_can_deopt {
-                CallDescriptor::kNeedsFrameState
-            } else {
-                CallDescriptor::kNoFlags
-            }),
-            builtin_WasmRefFunc::kProperties,
-            call_mode,
-        );
-        let can_throw =
-            base_op_and_T_T_da37f(builtin_WasmRefFunc::kProperties, Operator::kNoThrow).base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl builtin_Descriptor<builtin_WasmTypeAssertionFailed> {
-    #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_889d7(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_WasmTypeAssertionFailed::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if builtin_WasmTypeAssertionFailed::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if StringFromCodePointAt::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            builtin_WasmTypeAssertionFailed::kProperties,
+            StringFromCodePointAt::PROPERTIES,
             call_mode,
         );
-        let can_throw = base_op_and_T_T_da37f(builtin_WasmTypeAssertionFailed::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(StringFromCodePointAt::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -2162,37 +1734,535 @@ impl builtin_Descriptor<builtin_WasmTypeAssertionFailed> {
     }
 }
 
-impl builtin_Descriptor<builtin_WeakMapLookupHashIndex> {
+impl BuiltinDescriptor<BuiltinStringIndexOf> {
     #[inline]
-    pub unsafe fn turboshaft_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_228d6(
+    pub unsafe fn create_string_index_of(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin_WeakMapLookupHashIndex::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinStringIndexOf::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if builtin_WeakMapLookupHashIndex::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinStringIndexOf::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            builtin_WeakMapLookupHashIndex::kProperties,
+            BuiltinStringIndexOf::PROPERTIES,
             call_mode,
         );
-        let can_throw = base_op_and_T_T_da37f(builtin_WeakMapLookupHashIndex::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(BuiltinStringIndexOf::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<BuiltinStringSubstring> {
+    #[inline]
+    pub unsafe fn create_string_substring(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinStringSubstring::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinStringSubstring::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinStringSubstring::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(BuiltinStringSubstring::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<StringToLowerCaseIntl> {
+    #[inline]
+    pub unsafe fn create_string_to_lower_case_intl(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(StringToLowerCaseIntl::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if StringToLowerCaseIntl::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            StringToLowerCaseIntl::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(StringToLowerCaseIntl::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<StringToNumber> {
+    #[inline]
+    pub unsafe fn create_string_to_number(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(StringToNumber::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if StringToNumber::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            StringToNumber::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(StringToNumber::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<BuiltinSubtract> {
+    #[inline]
+    pub unsafe fn create_builtin_subtract(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinSubtract::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinSubtract::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinSubtract::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinSubtract::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<BuiltinToBoolean> {
+    #[inline]
+    pub unsafe fn create_to_boolean(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinToBoolean::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinToBoolean::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinToBoolean::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinToBoolean::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<ToNumber> {
+    #[inline]
+    pub unsafe fn create_to_number(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ToNumber::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if ToNumber::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            ToNumber::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(ToNumber::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<ToNumeric> {
+    #[inline]
+    pub unsafe fn create_to_numeric(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ToNumeric::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if ToNumeric::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            ToNumeric::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(ToNumeric::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<BuiltinToObject> {
+    #[inline]
+    pub unsafe fn create_to_object(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinToObject::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinToObject::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinToObject::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinToObject::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<BuiltinToString> {
+    #[inline]
+    pub unsafe fn create_to_string(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinToString::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinToString::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinToString::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinToString::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<BuiltinTypeof> {
+    #[inline]
+    pub unsafe fn create_builtin_typeof(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinTypeof::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if BuiltinTypeof::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            BuiltinTypeof::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinTypeof::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<WasmRefFunc> {
+    #[inline]
+    pub unsafe fn create_wasm_ref_func(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmRefFunc::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmRefFunc::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmRefFunc::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmRefFunc::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<WasmTypeAssertionFailed> {
+    #[inline]
+    pub unsafe fn create_wasm_type_assertion_failed(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmTypeAssertionFailed::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmTypeAssertionFailed::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmTypeAssertionFailed::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(WasmTypeAssertionFailed::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinDescriptor<WeakMapLookupHashIndex> {
+    #[inline]
+    pub unsafe fn create_weak_map_lookup_hash_index(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        caller_can_deopt: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WeakMapLookupHashIndex::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WeakMapLookupHashIndex::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WeakMapLookupHashIndex::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(WeakMapLookupHashIndex::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -2203,95 +2273,94 @@ impl builtin_Descriptor<builtin_WeakMapLookupHashIndex> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_CheckTurbofanType {
+pub struct CheckTurbofanType {
     pub _empty: u8,
 }
 
-impl builtin_CheckTurbofanType {
-    pub const kFunction: Builtin = builtin::CheckTurbofanType;
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_CheckTurbofanType_Arguments {
+pub struct CheckTurbofanTypeArguments {
     pub value: V<Object>,
     pub expected_type: V<TurbofanType>,
     pub node_id: V<Smi>,
 }
 
-impl builtin_CheckTurbofanType_Arguments {
+impl CheckTurbofanTypeArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).value, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).value, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_TurbofanType(this, (*this).expected_type, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_turbofan_type(this, (*this).expected_type, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_TurbofanType(
+    pub unsafe fn collect_arguments_impl_turbofan_type(
         this: *const Self,
         arg: V<TurbofanType>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_2(this, args, false, IndexTag::<2> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_2(
+    pub unsafe fn collect_arguments_3(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::CollectArgumentsImpl_V_Smi(this, (*this).node_id, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_smi(this, (*this).node_id, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Smi(
+    pub unsafe fn collect_arguments_impl_smi(
         this: *const Self,
         arg: V<Smi>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_CheckTurbofanType {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl CheckTurbofanType {
+    pub const FUNCTION: Builtin = builtin::CheckTurbofanType;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
         consumes: EffectDimensions { bits: 76 },
         bits: 4,
@@ -2301,73 +2370,71 @@ impl builtin_CheckTurbofanType {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_CheckMaglevType {
+pub struct BuiltinCheckMaglevType {
     pub _empty: u8,
-}
-
-impl builtin_CheckMaglevType {
-    pub const kFunction: Builtin = builtin::CheckMaglevType;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_CheckMaglevType_Arguments {
+pub struct CheckMaglevTypeArguments {
     pub object: V<Object>,
     pub type_: V<Smi>,
 }
 
-impl builtin_CheckMaglevType_Arguments {
+impl CheckMaglevTypeArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).object, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).object, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_Smi(this, (*this).type_, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_smi(this, (*this).type_, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Smi(
+    pub unsafe fn collect_arguments_impl_smi(
         this: *const Self,
         arg: V<Smi>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_CheckMaglevType {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl BuiltinCheckMaglevType {
+    pub const FUNCTION: Builtin = builtin::CheckMaglevType;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
         consumes: EffectDimensions { bits: 76 },
         bits: 4,
@@ -2377,1632 +2444,1630 @@ impl builtin_CheckMaglevType {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_Add {
+pub struct BuiltinAdd {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_Add_Arguments {
+pub struct BitwiseAnd {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BitwiseOr {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BitwiseXor {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BuiltinDivide {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BuiltinEqual {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BuiltinExponentiate {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GreaterThan {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GreaterThanOrEqual {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LessThan {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LessThanOrEqual {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BuiltinModulus {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BuiltinMultiply {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ShiftLeft {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BuiltinShiftRight {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ShiftRightLogical {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StrictEqual {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BuiltinSubtract {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments {
     pub left: V<Object>,
     pub right: V<Object>,
 }
 
-impl builtin_Add_Arguments {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_2 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_3 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_4 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_5 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_6 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_7 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_8 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_9 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_10 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_11 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_12 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_13 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_14 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_15 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_16 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_17 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AddArguments_18 {
+    pub left: V<Object>,
+    pub right: V<Object>,
+}
+
+impl AddArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
+    pub unsafe fn collect_arguments_impl_2(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_Add {
-    pub const kCanTriggerLazyDeopt: bool = true;
+impl AddArguments_2 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
 
-    pub const kEffects: OpEffects = OpEffects {
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl AddArguments_3 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl AddArguments_4 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl AddArguments_5 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl AddArguments_6 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl AddArguments_7 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl AddArguments_8 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl AddArguments_9 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl AddArguments_10 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl AddArguments_11 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl AddArguments_12 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl AddArguments_13 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl AddArguments_14 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl AddArguments_15 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl AddArguments_16 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl AddArguments_17 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl AddArguments_18 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_2(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag<1>,
+    ) {
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl_2(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag<1>,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl BuiltinAdd {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::Add;
+    pub const FUNCTION: Builtin = builtin::Add;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_BitwiseAnd {
-    pub _empty: u8,
-}
+impl BitwiseAnd {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_BitwiseAnd_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_BitwiseAnd_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_BitwiseAnd {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::BitwiseAnd;
+    pub const FUNCTION: Builtin = builtin::BitwiseAnd;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_BitwiseOr {
-    pub _empty: u8,
-}
+impl BitwiseOr {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_BitwiseOr_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_BitwiseOr_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_BitwiseOr {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::BitwiseOr;
+    pub const FUNCTION: Builtin = builtin::BitwiseOr;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_BitwiseXor {
-    pub _empty: u8,
-}
+impl BitwiseXor {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_BitwiseXor_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_BitwiseXor_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_BitwiseXor {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::BitwiseXor;
+    pub const FUNCTION: Builtin = builtin::BitwiseXor;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_Divide {
-    pub _empty: u8,
-}
+impl BuiltinDivide {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_Divide_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_Divide_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_Divide {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::Divide;
+    pub const FUNCTION: Builtin = builtin::Divide;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_Equal {
-    pub _empty: u8,
-}
+impl BuiltinEqual {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_Equal_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_Equal_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_Equal {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::Equal;
+    pub const FUNCTION: Builtin = builtin::Equal;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_Exponentiate {
-    pub _empty: u8,
-}
+impl BuiltinExponentiate {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_Exponentiate_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_Exponentiate_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_Exponentiate {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::Exponentiate;
+    pub const FUNCTION: Builtin = builtin::Exponentiate;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_GreaterThan {
-    pub _empty: u8,
-}
+impl GreaterThan {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_GreaterThan_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_GreaterThan_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_GreaterThan {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::GreaterThan;
+    pub const FUNCTION: Builtin = builtin::GreaterThan;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_GreaterThanOrEqual {
-    pub _empty: u8,
-}
+impl GreaterThanOrEqual {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_GreaterThanOrEqual_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_GreaterThanOrEqual_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_GreaterThanOrEqual {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::GreaterThanOrEqual;
+    pub const FUNCTION: Builtin = builtin::GreaterThanOrEqual;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_LessThan {
-    pub _empty: u8,
-}
+impl LessThan {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_LessThan_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_LessThan_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_LessThan {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::LessThan;
+    pub const FUNCTION: Builtin = builtin::LessThan;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_LessThanOrEqual {
-    pub _empty: u8,
-}
+impl LessThanOrEqual {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_LessThanOrEqual_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_LessThanOrEqual_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_LessThanOrEqual {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::LessThanOrEqual;
+    pub const FUNCTION: Builtin = builtin::LessThanOrEqual;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_Modulus {
-    pub _empty: u8,
-}
+impl BuiltinModulus {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_Modulus_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_Modulus_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_Modulus {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::Modulus;
+    pub const FUNCTION: Builtin = builtin::Modulus;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_Multiply {
-    pub _empty: u8,
-}
+impl BuiltinMultiply {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_Multiply_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_Multiply_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_Multiply {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::Multiply;
+    pub const FUNCTION: Builtin = builtin::Multiply;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_ShiftLeft {
-    pub _empty: u8,
-}
+impl ShiftLeft {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_ShiftLeft_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_ShiftLeft_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_ShiftLeft {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::ShiftLeft;
+    pub const FUNCTION: Builtin = builtin::ShiftLeft;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_ShiftRight {
-    pub _empty: u8,
-}
+impl BuiltinShiftRight {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_ShiftRight_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_ShiftRight_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_ShiftRight {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::ShiftRight;
+    pub const FUNCTION: Builtin = builtin::ShiftRight;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_ShiftRightLogical {
-    pub _empty: u8,
-}
+impl ShiftRightLogical {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_ShiftRightLogical_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_ShiftRightLogical_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_ShiftRightLogical {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::ShiftRightLogical;
+    pub const FUNCTION: Builtin = builtin::ShiftRightLogical;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_StrictEqual {
-    pub _empty: u8,
-}
+impl StrictEqual {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_StrictEqual_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_StrictEqual_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_StrictEqual {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::StrictEqual;
+    pub const FUNCTION: Builtin = builtin::StrictEqual;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_Subtract {
-    pub _empty: u8,
-}
+impl BuiltinSubtract {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_Subtract_Arguments {
-    pub left: V<Object>,
-    pub right: V<Object>,
-}
-
-impl builtin_Subtract_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag<1>,
-    ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag<1>,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_Subtract {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::Subtract;
+    pub const FUNCTION: Builtin = builtin::Subtract;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_BitwiseNot {
+pub struct BitwiseNot {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_BitwiseNot_Arguments {
+pub struct BuiltinDecrement {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BuiltinIncrement {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BuiltinNegate {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BitwiseNotArguments {
     pub input: V<Object>,
 }
 
-impl builtin_BitwiseNot_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).input, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_BitwiseNot {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
-        produces: EffectDimensions { bits: 95 },
-        consumes: EffectDimensions { bits: 111 },
-        bits: 7,
-        unused_padding_2: 0,
-    };
-
-    pub const kFunction: Builtin = builtin::BitwiseNot;
-
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_Decrement {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_Decrement_Arguments {
+pub struct BitwiseNotArguments_2 {
     pub input: V<Object>,
 }
 
-impl builtin_Decrement_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).input, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_Decrement {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
-        produces: EffectDimensions { bits: 95 },
-        consumes: EffectDimensions { bits: 111 },
-        bits: 7,
-        unused_padding_2: 0,
-    };
-
-    pub const kFunction: Builtin = builtin::Decrement;
-
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_Increment {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_Increment_Arguments {
+pub struct BitwiseNotArguments_3 {
     pub input: V<Object>,
 }
 
-impl builtin_Increment_Arguments {
-    #[inline]
-    pub unsafe fn CollectArguments(
-        this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag_0,
-    ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).input, args, must_be_nullopt, tag);
-    }
-
-    #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
-        this: *const Self,
-        arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
-        p3: bool,
-        p4: IndexTag_0,
-    ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-    }
-}
-
-impl builtin_Increment {
-    pub const kCanTriggerLazyDeopt: bool = true;
-
-    pub const kEffects: OpEffects = OpEffects {
-        produces: EffectDimensions { bits: 95 },
-        consumes: EffectDimensions { bits: 111 },
-        bits: 7,
-        unused_padding_2: 0,
-    };
-
-    pub const kFunction: Builtin = builtin::Increment;
-
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_Negate {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct builtin_Negate_Arguments {
+pub struct BitwiseNotArguments_4 {
     pub input: V<Object>,
 }
 
-impl builtin_Negate_Arguments {
+impl BitwiseNotArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).input, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_Negate {
-    pub const kCanTriggerLazyDeopt: bool = true;
+impl BitwiseNotArguments_2 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    }
 
-    pub const kEffects: OpEffects = OpEffects {
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl BitwiseNotArguments_3 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl BitwiseNotArguments_4 {
+    #[inline]
+    pub unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    }
+
+    #[inline]
+    pub unsafe fn collect_arguments_impl(
+        this: *const Self,
+        arg: V<Object>,
+        args: *mut SmallVector<OpIndex, 8>,
+        p3: bool,
+        p4: IndexTag0,
+    ) {
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+    }
+}
+
+impl BitwiseNot {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::Negate;
+    pub const FUNCTION: Builtin = builtin::BitwiseNot;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+}
+
+impl BuiltinDecrement {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
+
+    pub const EFFECTS: OpEffects = OpEffects {
+        produces: EffectDimensions { bits: 95 },
+        consumes: EffectDimensions { bits: 111 },
+        bits: 7,
+        unused_padding_2: 0,
+    };
+
+    pub const FUNCTION: Builtin = builtin::Decrement;
+
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+}
+
+impl BuiltinIncrement {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
+
+    pub const EFFECTS: OpEffects = OpEffects {
+        produces: EffectDimensions { bits: 95 },
+        consumes: EffectDimensions { bits: 111 },
+        bits: 7,
+        unused_padding_2: 0,
+    };
+
+    pub const FUNCTION: Builtin = builtin::Increment;
+
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+}
+
+impl BuiltinNegate {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
+
+    pub const EFFECTS: OpEffects = OpEffects {
+        produces: EffectDimensions { bits: 95 },
+        consumes: EffectDimensions { bits: 111 },
+        bits: 7,
+        unused_padding_2: 0,
+    };
+
+    pub const FUNCTION: Builtin = builtin::Negate;
+
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_DetachContextCell {
+pub struct DetachContextCell {
     pub _empty: u8,
 }
 
-impl builtin_DetachContextCell {
-    pub const kFunction: Builtin = builtin::DetachContextCell;
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_DetachContextCell_Arguments {
+pub struct DetachContextCellArguments {
     pub the_context: V<Context>,
     pub new_value: V<Object>,
     pub i: V<WordWithBits<64>>,
 }
 
-impl builtin_DetachContextCell_Arguments {
+impl DetachContextCellArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Context(this, (*this).the_context, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).the_context, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Context(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Context>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).new_value, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_object(this, (*this).new_value, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl_object(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_2(this, args, false, IndexTag::<2> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_2(
+    pub unsafe fn collect_arguments_3(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::CollectArgumentsImpl_V_Word64(this, (*this).i, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_word64(this, (*this).i, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Word64(
+    pub unsafe fn collect_arguments_impl_word64(
         this: *const Self,
         arg: V<WordWithBits<64>>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_DetachContextCell {
-    pub const kCanTriggerLazyDeopt: bool = true;
+impl DetachContextCell {
+    pub const FUNCTION: Builtin = builtin::DetachContextCell;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 7 },
         consumes: EffectDimensions { bits: 77 },
         bits: 4,
@@ -4012,50 +4077,48 @@ impl builtin_DetachContextCell {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_ToNumber {
+pub struct ToNumber {
     pub _empty: u8,
-}
-
-impl builtin_ToNumber {
-    pub const kFunction: Builtin = builtin::ToNumber;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_ToNumber_Arguments {
+pub struct ToNumberArguments {
     pub input: V<Object>,
 }
 
-impl builtin_ToNumber_Arguments {
+impl ToNumberArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).input, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_ToNumber {
-    pub const kCanTriggerLazyDeopt: bool = true;
+impl ToNumber {
+    pub const FUNCTION: Builtin = builtin::ToNumber;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -4065,50 +4128,48 @@ impl builtin_ToNumber {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_ToNumeric {
+pub struct ToNumeric {
     pub _empty: u8,
-}
-
-impl builtin_ToNumeric {
-    pub const kFunction: Builtin = builtin::ToNumeric;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_ToNumeric_Arguments {
+pub struct ToNumericArguments {
     pub input: V<Object>,
 }
 
-impl builtin_ToNumeric_Arguments {
+impl ToNumericArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).input, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_ToNumeric {
-    pub const kCanTriggerLazyDeopt: bool = true;
+impl ToNumeric {
+    pub const FUNCTION: Builtin = builtin::ToNumeric;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -4118,41 +4179,39 @@ impl builtin_ToNumeric {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_NonNumberToNumeric {
+pub struct NonNumberToNumeric {
     pub _empty: u8,
-}
-
-impl builtin_NonNumberToNumeric {
-    pub const kFunction: Builtin = builtin::NonNumberToNumeric;
 }
 
 #[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_NonNumberToNumeric_Arguments {
-    pub input: V<JSAnyNotNumber>,
+pub struct NonNumberToNumericArguments {
+    pub input: V<UnionStringBigInt>,
 }
 
 #[cfg(feature = "builtins")]
-impl builtin_NonNumberToNumeric_Arguments {
+impl NonNumberToNumericArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_JSAnyNotNumber(this, (*this).input, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
     }
 }
 
-impl builtin_NonNumberToNumeric {
-    pub const kCanTriggerLazyDeopt: bool = true;
+impl NonNumberToNumeric {
+    pub const FUNCTION: Builtin = builtin::NonNumberToNumeric;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -4162,50 +4221,48 @@ impl builtin_NonNumberToNumeric {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_CopyFastSmiOrObjectElements {
+pub struct CopyFastSmiOrObjectElements {
     pub _empty: u8,
-}
-
-impl builtin_CopyFastSmiOrObjectElements {
-    pub const kFunction: Builtin = builtin::CopyFastSmiOrObjectElements;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_CopyFastSmiOrObjectElements_Arguments {
+pub struct CopyFastSmiOrObjectElementsArguments {
     pub object: V<Object>,
 }
 
-impl builtin_CopyFastSmiOrObjectElements_Arguments {
+impl CopyFastSmiOrObjectElementsArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).object, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).object, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_CopyFastSmiOrObjectElements {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl CopyFastSmiOrObjectElements {
+    pub const FUNCTION: Builtin = builtin::CopyFastSmiOrObjectElements;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 31 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -4215,76 +4272,77 @@ impl builtin_CopyFastSmiOrObjectElements {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_FindOrderedHashEntry<const B: i32> {
+pub struct FindOrderedHashEntry<const B: i32> {
     pub _empty: u8,
-}
-
-impl builtin_FindOrderedHashEntry<531> {
-    pub const turboshaft_kFunction_9c633: Builtin = 531;
-}
-
-impl builtin_FindOrderedHashEntry<763> {
-    pub const turboshaft_kFunction_e7be1: Builtin = 763;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_FindOrderedHashEntry_Arguments<const B: i32> {
+pub struct FindOrderedHashEntryArguments<const B: i32> {
     pub table: V<Object>,
     pub key: V<Object>,
 }
 
-impl<const B: i32> builtin_FindOrderedHashEntry_Arguments<B> {
+impl<const B: i32> FindOrderedHashEntryArguments<B> {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl(this, (*this).table, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).table, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_IndexTag_1(this, (*this).key, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_2(this, (*this).key, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_IndexTag_1(
+    pub unsafe fn collect_arguments_impl_2(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-pub const turboshaft_kCanTriggerLazyDeopt_ef2d7: bool = false;
+impl FindOrderedHashEntry<531> {
+    pub const FUNCTION: Builtin = 531;
+}
 
-pub const turboshaft_kProperties_a4298: Flags<u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
+impl FindOrderedHashEntry<763> {
+    pub const FUNCTION: Builtin = 763;
+}
+
+pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
+
+pub const FIND_ORDERED_HASH_ENTRY_PROPERTIES: Flags<OperatorProperty, u8> =
+    Flags::<OperatorProperty, u8, u8> { mask: 96, _of: std::marker::PhantomData };
 
 /// Looking up a string key can internalize it in place into a ThinString.
-pub const turboshaft_kEffects_ab3f3: OpEffects = OpEffects {
+pub const FIND_ORDERED_HASH_ENTRY_EFFECTS: OpEffects = OpEffects {
     produces: EffectDimensions { bits: 23 },
     consumes: EffectDimensions { bits: 109 },
     bits: 7,
@@ -4293,73 +4351,71 @@ pub const turboshaft_kEffects_ab3f3: OpEffects = OpEffects {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_WeakMapLookupHashIndex {
+pub struct WeakMapLookupHashIndex {
     pub _empty: u8,
-}
-
-impl builtin_WeakMapLookupHashIndex {
-    pub const kFunction: Builtin = builtin::WeakMapLookupHashIndex;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_WeakMapLookupHashIndex_Arguments {
+pub struct WeakMapLookupHashIndexArguments {
     pub table: V<EphemeronHashTable>,
     pub key: V<Object>,
 }
 
-impl builtin_WeakMapLookupHashIndex_Arguments {
+impl WeakMapLookupHashIndexArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_EphemeronHashTable(this, (*this).table, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).table, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_EphemeronHashTable(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<EphemeronHashTable>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).key, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_object(this, (*this).key, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl_object(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_WeakMapLookupHashIndex {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl WeakMapLookupHashIndex {
+    pub const FUNCTION: Builtin = builtin::WeakMapLookupHashIndex;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
         consumes: EffectDimensions { bits: 76 },
         bits: 0,
@@ -4369,76 +4425,76 @@ impl builtin_WeakMapLookupHashIndex {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_GrowFastElements<const B: i32> {
+pub struct GrowFastElements<const B: i32> {
     pub _empty: u8,
-}
-
-impl builtin_GrowFastElements<136> {
-    pub const turboshaft_kFunction_27c58: Builtin = 136;
-}
-
-impl builtin_GrowFastElements<137> {
-    pub const turboshaft_kFunction_5cfac: Builtin = 137;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_GrowFastElements_Arguments<const B: i32> {
+pub struct GrowFastElementsArguments<const B: i32> {
     pub object: V<Object>,
     pub size: V<Smi>,
 }
 
-impl<const B: i32> builtin_GrowFastElements_Arguments<B> {
+impl<const B: i32> GrowFastElementsArguments<B> {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Object_ref(this, (*this).object, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).object, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_ref(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl(this, (*this).size, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_smi(this, (*this).size, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl(
+    pub unsafe fn collect_arguments_impl_smi(
         this: *const Self,
         arg: V<Smi>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-pub const turboshaft_kCanTriggerLazyDeopt_9083b: bool = false;
+impl GrowFastElements<136> {
+    pub const FUNCTION: Builtin = 136;
+}
 
-pub const turboshaft_kProperties_65c3d: Flags<u8> =
-    Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+impl GrowFastElements<137> {
+    pub const FUNCTION: Builtin = 137;
+}
 
-pub const turboshaft_kEffects_7de61: OpEffects = OpEffects {
+pub const GROW_FAST_ELEMENTS_CAN_TRIGGER_LAZY_DEOPT: bool = false;
+
+pub const GROW_FAST_ELEMENTS_PROPERTIES: Flags<OperatorProperty, u8> =
+    Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
+
+pub const GROW_FAST_ELEMENTS_EFFECTS: OpEffects = OpEffects {
     produces: EffectDimensions { bits: 31 },
     consumes: EffectDimensions { bits: 111 },
     bits: 7,
@@ -4447,121 +4503,109 @@ pub const turboshaft_kEffects_7de61: OpEffects = OpEffects {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_NewArgumentsElements<const B: i32> {
+pub struct NewArgumentsElements<const B: i32> {
     pub _empty: u8,
-}
-
-impl builtin_NewArgumentsElements<1414> {
-    pub const turboshaft_kFunction_c8e33: Builtin = 1414;
-}
-
-impl builtin_NewArgumentsElements<1412> {
-    pub const turboshaft_kFunction_5e0e5: Builtin = 1412;
-}
-
-impl builtin_NewArgumentsElements<1413> {
-    pub const turboshaft_kFunction_f72a7: Builtin = 1413;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_NewArgumentsElements_Arguments<const B: i32> {
+pub struct NewArgumentsElementsArguments<const B: i32> {
     pub frame: V<WordWithBits<64>>,
     pub formal_parameter_count: V<WordWithBits<64>>,
     pub arguments_count: V<Smi>,
 }
 
-impl<const B: i32> builtin_NewArgumentsElements_Arguments<B> {
+impl<const B: i32> NewArgumentsElementsArguments<B> {
     /// TODO(nicohartmann@): First argument should be replaced by a proper
     /// RawPtr.
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
         // TODO(nicohartmann@): First argument should be replaced by a proper
         // RawPtr.
-        Self::turboshaft_CollectArgumentsImpl_V_Word64_ref_SmallVector_OpIndex_8_ref_bool_Ind_f8fd5(
-            this,
-            (*this).frame,
-            args,
-            must_be_nullopt,
-            tag,
-        );
+        Self::collect_arguments_impl(this, (*this).frame, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn turboshaft_CollectArgumentsImpl_V_Word64_ref_SmallVector_OpIndex_8_ref_bool_Ind_f8fd5(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<WordWithBits<64>>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
         // TODO(nicohartmann@): First argument should be replaced by a proper
         // RawPtr.
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::turboshaft_CollectArgumentsImpl_V_Word64_ref_SmallVector_OpIndex_8_ref_bool_Ind_99313(
-            this,
-            (*this).formal_parameter_count,
-            args,
-            must_be_nullopt,
-            tag,
-        );
+        Self::collect_arguments_impl_2(this, (*this).formal_parameter_count, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn turboshaft_CollectArgumentsImpl_V_Word64_ref_SmallVector_OpIndex_8_ref_bool_Ind_99313(
+    pub unsafe fn collect_arguments_impl_2(
         this: *const Self,
         arg: V<WordWithBits<64>>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_2(this, args, false, IndexTag::<2> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_2(
+    pub unsafe fn collect_arguments_3(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::CollectArgumentsImpl(this, (*this).arguments_count, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_smi(this, (*this).arguments_count, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl(
+    pub unsafe fn collect_arguments_impl_smi(
         this: *const Self,
         arg: V<Smi>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-pub const turboshaft_kCanTriggerLazyDeopt_7fbe1: bool = false;
+impl NewArgumentsElements<1414> {
+    pub const FUNCTION: Builtin = 1414;
+}
 
-pub const turboshaft_kProperties_1fbf0: Flags<u8> =
-    Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+impl NewArgumentsElements<1412> {
+    pub const FUNCTION: Builtin = 1412;
+}
 
-pub const turboshaft_kEffects_61af4: OpEffects = OpEffects {
+impl NewArgumentsElements<1413> {
+    pub const FUNCTION: Builtin = 1413;
+}
+
+pub const NEW_ARGUMENTS_ELEMENTS_CAN_TRIGGER_LAZY_DEOPT: bool = false;
+
+pub const NEW_ARGUMENTS_ELEMENTS_PROPERTIES: Flags<OperatorProperty, u8> =
+    Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
+
+pub const NEW_ARGUMENTS_ELEMENTS_EFFECTS: OpEffects = OpEffects {
     produces: EffectDimensions { bits: 16 },
     consumes: EffectDimensions { bits: 96 },
     bits: 3,
@@ -4570,254 +4614,252 @@ pub const turboshaft_kEffects_61af4: OpEffects = OpEffects {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_Int32ToString {
+pub struct BuiltinInt32ToString {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_Int32ToString_Arguments {
+pub struct Int32ToStringArguments {
     pub input: V<WordWithBits<32>>,
 }
 
-impl builtin_Int32ToString_Arguments {
+impl Int32ToStringArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Word32(this, (*this).input, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Word32(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<WordWithBits<32>>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_Int32ToString {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl BuiltinInt32ToString {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::Int32ToString;
+    pub const FUNCTION: Builtin = builtin::Int32ToString;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_Float64ToString {
+pub struct BuiltinFloat64ToString {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_Float64ToString_Arguments {
+pub struct Float64ToStringArguments {
     pub input: V<FloatWithBits<64>>,
 }
 
-impl builtin_Float64ToString_Arguments {
+impl Float64ToStringArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Float64(this, (*this).input, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Float64(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<FloatWithBits<64>>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_Float64ToString {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl BuiltinFloat64ToString {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::Float64ToString;
+    pub const FUNCTION: Builtin = builtin::Float64ToString;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_SmiToString {
+pub struct BuiltinSmiToString {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_SmiToString_Arguments {
+pub struct SmiToStringArguments {
     pub input: V<Smi>,
 }
 
-impl builtin_SmiToString_Arguments {
+impl SmiToStringArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Smi(this, (*this).input, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Smi(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Smi>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_SmiToString {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl BuiltinSmiToString {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::SmiToString;
+    pub const FUNCTION: Builtin = builtin::SmiToString;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_NumberToString {
+pub struct BuiltinNumberToString {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_NumberToString_Arguments {
-    pub input: V_Number,
+pub struct NumberToStringArguments {
+    pub input: VNumber,
 }
 
-impl builtin_NumberToString_Arguments {
+impl NumberToStringArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Number(this, (*this).input, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Number(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
-        arg: V_Number,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        arg: VNumber,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_NumberToString {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl BuiltinNumberToString {
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
         unused_padding_2: 0,
     };
 
-    pub const kFunction: Builtin = builtin::NumberToString;
+    pub const FUNCTION: Builtin = builtin::NumberToString;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_ToString {
+pub struct BuiltinToString {
     pub _empty: u8,
 }
 
-impl builtin_ToString {
-    pub const kFunction: Builtin = builtin::ToString;
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_ToString_Arguments {
+pub struct ToStringArguments {
     pub o: V<Object>,
 }
 
-impl builtin_ToString_Arguments {
+impl ToStringArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).o, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).o, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_ToString {
-    pub const kCanTriggerLazyDeopt: bool = true;
+impl BuiltinToString {
+    pub const FUNCTION: Builtin = builtin::ToString;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -4827,50 +4869,48 @@ impl builtin_ToString {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_PlainPrimitiveToNumber {
+pub struct PlainPrimitiveToNumber {
     pub _empty: u8,
-}
-
-impl builtin_PlainPrimitiveToNumber {
-    pub const kFunction: Builtin = builtin::PlainPrimitiveToNumber;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_PlainPrimitiveToNumber_Arguments {
-    pub input: V<Union_Smi_HeapNumber_667a>,
+pub struct PlainPrimitiveToNumberArguments {
+    pub input: V<UnionHeapNumberString>,
 }
 
-impl builtin_PlainPrimitiveToNumber_Arguments {
+impl PlainPrimitiveToNumberArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_ae47(this, (*this).input, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_ae47(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
-        arg: V<Union_Smi_HeapNumber_667a>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        arg: V<UnionHeapNumberString>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_PlainPrimitiveToNumber {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl PlainPrimitiveToNumber {
+    pub const FUNCTION: Builtin = builtin::PlainPrimitiveToNumber;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -4880,73 +4920,71 @@ impl builtin_PlainPrimitiveToNumber {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_SameValue {
+pub struct SameValue {
     pub _empty: u8,
-}
-
-impl builtin_SameValue {
-    pub const kFunction: Builtin = builtin::SameValue;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_SameValue_Arguments {
+pub struct SameValueArguments {
     pub left: V<Object>,
     pub right: V<Object>,
 }
 
-impl builtin_SameValue_Arguments {
+impl SameValueArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
+    pub unsafe fn collect_arguments_impl_2(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_SameValue {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl SameValue {
+    pub const FUNCTION: Builtin = builtin::SameValue;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 3,
@@ -4956,73 +4994,71 @@ impl builtin_SameValue {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_SameValueNumbersOnly {
+pub struct SameValueNumbersOnly {
     pub _empty: u8,
-}
-
-impl builtin_SameValueNumbersOnly {
-    pub const kFunction: Builtin = builtin::SameValueNumbersOnly;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_SameValueNumbersOnly_Arguments {
+pub struct SameValueNumbersOnlyArguments {
     pub left: V<Object>,
     pub right: V<Object>,
 }
 
-impl builtin_SameValueNumbersOnly_Arguments {
+impl SameValueNumbersOnlyArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
+    pub unsafe fn collect_arguments_impl_2(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_SameValueNumbersOnly {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl SameValueNumbersOnly {
+    pub const FUNCTION: Builtin = builtin::SameValueNumbersOnly;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
         consumes: EffectDimensions { bits: 76 },
         bits: 0,
@@ -5032,74 +5068,73 @@ impl builtin_SameValueNumbersOnly {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringAdd_NoMapCheck {
+pub struct StringAddNoMapCheck {
     pub _empty: u8,
-}
-
-impl builtin_StringAdd_NoMapCheck {
-    pub const kFunction: Builtin = builtin::StringAdd_NoMapCheck;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringAdd_NoMapCheck_Arguments {
-    pub left: V<String_>,
-    pub right: V<String_>,
+pub struct StringAddNoMapCheckArguments {
+    pub left: V<String>,
+    pub right: V<String>,
 }
 
-impl builtin_StringAdd_NoMapCheck_Arguments {
+impl StringAddNoMapCheckArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_String_(this, (*this).left, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_String_(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
-        arg: V<String_>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        arg: V<String>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_String__IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_String__IndexTag_1(
+    pub unsafe fn collect_arguments_impl_2(
         this: *const Self,
-        arg: V<String_>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        arg: V<String>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_StringAdd_NoMapCheck {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl StringAddNoMapCheck {
+    pub const FUNCTION: Builtin = builtin::StringAdd_NoMapCheck;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
+
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: 80, _of: std::marker::PhantomData };
 
     /// This will only write in a fresh object, so the writes are not visible
-    /// from Turboshaft, and CanAllocate is enough.
-    pub const kEffects: OpEffects = OpEffects {
+    /// from Turboshaft, and can_allocate is enough.
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -5109,98 +5144,96 @@ impl builtin_StringAdd_NoMapCheck {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringEqual {
+pub struct BuiltinStringEqual {
     pub _empty: u8,
-}
-
-impl builtin_StringEqual {
-    pub const kFunction: Builtin = builtin::StringEqual;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringEqual_Arguments {
-    pub left: V<String_>,
-    pub right: V<String_>,
+pub struct StringEqualArguments {
+    pub left: V<String>,
+    pub right: V<String>,
     pub length: V<WordWithBits<64>>,
 }
 
-impl builtin_StringEqual_Arguments {
+impl StringEqualArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_String_(this, (*this).left, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_String_(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
-        arg: V<String_>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        arg: V<String>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_String__IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_String__IndexTag_1(
+    pub unsafe fn collect_arguments_impl_2(
         this: *const Self,
-        arg: V<String_>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        arg: V<String>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_2(this, args, false, IndexTag::<2> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_2(
+    pub unsafe fn collect_arguments_3(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::CollectArgumentsImpl_V_Word64(this, (*this).length, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_word64(this, (*this).length, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Word64(
+    pub unsafe fn collect_arguments_impl_word64(
         this: *const Self,
         arg: V<WordWithBits<64>>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_StringEqual {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl BuiltinStringEqual {
+    pub const FUNCTION: Builtin = builtin::StringEqual;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
+
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
     /// If the strings aren't flat, StringEqual could flatten them, which will
     /// allocate new strings.
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -5210,73 +5243,71 @@ impl builtin_StringEqual {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringFromCodePointAt {
+pub struct StringFromCodePointAt {
     pub _empty: u8,
-}
-
-impl builtin_StringFromCodePointAt {
-    pub const kFunction: Builtin = builtin::StringFromCodePointAt;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringFromCodePointAt_Arguments {
-    pub receiver: V<String_>,
+pub struct StringFromCodePointAtArguments {
+    pub receiver: V<String>,
     pub position: V<WordWithBits<64>>,
 }
 
-impl builtin_StringFromCodePointAt_Arguments {
+impl StringFromCodePointAtArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_String_(this, (*this).receiver, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).receiver, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_String_(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
-        arg: V<String_>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        arg: V<String>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_Word64(this, (*this).position, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_word64(this, (*this).position, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Word64(
+    pub unsafe fn collect_arguments_impl_word64(
         this: *const Self,
         arg: V<WordWithBits<64>>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_StringFromCodePointAt {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl StringFromCodePointAt {
+    pub const FUNCTION: Builtin = builtin::StringFromCodePointAt;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -5286,98 +5317,96 @@ impl builtin_StringFromCodePointAt {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringIndexOf {
+pub struct BuiltinStringIndexOf {
     pub _empty: u8,
-}
-
-impl builtin_StringIndexOf {
-    pub const kFunction: Builtin = builtin::StringIndexOf;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringIndexOf_Arguments {
-    pub s: V<String_>,
-    pub search_string: V<String_>,
+pub struct StringIndexOfArguments {
+    pub s: V<String>,
+    pub search_string: V<String>,
     pub start: V<Smi>,
 }
 
-impl builtin_StringIndexOf_Arguments {
+impl StringIndexOfArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_String_(this, (*this).s, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).s, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_String_(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
-        arg: V<String_>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        arg: V<String>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_String__IndexTag_1(this, (*this).search_string, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_2(this, (*this).search_string, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_String__IndexTag_1(
+    pub unsafe fn collect_arguments_impl_2(
         this: *const Self,
-        arg: V<String_>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        arg: V<String>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_2(this, args, false, IndexTag::<2> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_2(
+    pub unsafe fn collect_arguments_3(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::CollectArgumentsImpl_V_Smi(this, (*this).start, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_smi(this, (*this).start, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Smi(
+    pub unsafe fn collect_arguments_impl_smi(
         this: *const Self,
         arg: V<Smi>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_StringIndexOf {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl BuiltinStringIndexOf {
+    pub const FUNCTION: Builtin = builtin::StringIndexOf;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
+
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
     /// StringIndexOf does a ToString on the receiver, which can allocate a new
     /// string.
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -5387,76 +5416,76 @@ impl builtin_StringIndexOf {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringComparison<const B: i32> {
+pub struct BuiltinStringComparison<const B: i32> {
     pub _empty: u8,
-}
-
-impl builtin_StringComparison<78> {
-    pub const turboshaft_kFunction_c8596: Builtin = 78;
-}
-
-impl builtin_StringComparison<79> {
-    pub const turboshaft_kFunction_eeead: Builtin = 79;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringComparison_Arguments<const B: i32> {
-    pub left: V<String_>,
-    pub right: V<String_>,
+pub struct StringComparisonArguments<const B: i32> {
+    pub left: V<String>,
+    pub right: V<String>,
 }
 
-impl<const B: i32> builtin_StringComparison_Arguments<B> {
+impl<const B: i32> StringComparisonArguments<B> {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl(this, (*this).left, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
-        arg: V<String_>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        arg: V<String>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_IndexTag_1(this, (*this).right, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_IndexTag_1(
+    pub unsafe fn collect_arguments_impl_2(
         this: *const Self,
-        arg: V<String_>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        arg: V<String>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-pub const turboshaft_kCanTriggerLazyDeopt_b84e7: bool = false;
+impl BuiltinStringComparison<78> {
+    pub const FUNCTION: Builtin = 78;
+}
 
-pub const turboshaft_kProperties_aef9a: Flags<u8> =
-    Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+impl BuiltinStringComparison<79> {
+    pub const FUNCTION: Builtin = 79;
+}
 
-pub const turboshaft_kEffects_71cd5: OpEffects = OpEffects {
+pub const STRING_COMPARISON_CAN_TRIGGER_LAZY_DEOPT: bool = false;
+
+pub const STRING_COMPARISON_PROPERTIES: Flags<OperatorProperty, u8> =
+    Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
+
+pub const STRING_COMPARISON_EFFECTS: OpEffects = OpEffects {
     produces: EffectDimensions { bits: 19 },
     consumes: EffectDimensions { bits: 108 },
     bits: 2,
@@ -5465,96 +5494,94 @@ pub const turboshaft_kEffects_71cd5: OpEffects = OpEffects {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringSubstring {
+pub struct BuiltinStringSubstring {
     pub _empty: u8,
-}
-
-impl builtin_StringSubstring {
-    pub const kFunction: Builtin = builtin::StringSubstring;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringSubstring_Arguments {
-    pub string: V<String_>,
+pub struct StringSubstringArguments {
+    pub string: V<String>,
     pub from: V<WordWithBits<64>>,
     pub to: V<WordWithBits<64>>,
 }
 
-impl builtin_StringSubstring_Arguments {
+impl StringSubstringArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_String_(this, (*this).string, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).string, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_String_(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
-        arg: V<String_>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        arg: V<String>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_Word64(this, (*this).from, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_word64(this, (*this).from, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Word64(
+    pub unsafe fn collect_arguments_impl_word64(
         this: *const Self,
         arg: V<WordWithBits<64>>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_2(this, args, false, IndexTag::<2> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_2(
+    pub unsafe fn collect_arguments_3(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::CollectArgumentsImpl_V_Word64_IndexTag_2(this, (*this).to, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_word64_2(this, (*this).to, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Word64_IndexTag_2(
+    pub unsafe fn collect_arguments_impl_word64_2(
         this: *const Self,
         arg: V<WordWithBits<64>>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_StringSubstring {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl BuiltinStringSubstring {
+    pub const FUNCTION: Builtin = builtin::StringSubstring;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -5564,49 +5591,48 @@ impl builtin_StringSubstring {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringToLowerCaseIntl {
+pub struct StringToLowerCaseIntl {
     pub _empty: u8,
-}
-
-impl builtin_StringToLowerCaseIntl {
-    pub const kFunction: Builtin = builtin::StringToLowerCaseIntl;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringToLowerCaseIntl_Arguments {
-    pub string: V<String_>,
+pub struct StringToLowerCaseIntlArguments {
+    pub string: V<String>,
 }
 
-impl builtin_StringToLowerCaseIntl_Arguments {
+impl StringToLowerCaseIntlArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_String_(this, (*this).string, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).string, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_String_(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
-        arg: V<String_>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        arg: V<String>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_StringToLowerCaseIntl {
-    pub const kCanTriggerLazyDeopt: bool = true;
+impl StringToLowerCaseIntl {
+    pub const FUNCTION: Builtin = builtin::StringToLowerCaseIntl;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 28, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: 28, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -5616,121 +5642,119 @@ impl builtin_StringToLowerCaseIntl {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringFastLocaleCompare {
+pub struct StringFastLocaleCompare {
     pub _empty: u8,
-}
-
-impl builtin_StringFastLocaleCompare {
-    pub const kFunction: Builtin = builtin::StringFastLocaleCompare;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringFastLocaleCompare_Arguments {
+pub struct StringFastLocaleCompareArguments {
     pub locale_compare_fn: V<JSFunction>,
     pub left: V<Object>,
     pub right: V<Object>,
-    pub locales: V_Union_String__Undefined,
+    pub locales: VStringUndefined,
 }
 
-impl builtin_StringFastLocaleCompare_Arguments {
+impl StringFastLocaleCompareArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_JSFunction(this, (*this).locale_compare_fn, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).locale_compare_fn, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_JSFunction(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<JSFunction>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).left, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_object(this, (*this).left, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl_object(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_2(this, args, false, IndexTag::<2> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_2(
+    pub unsafe fn collect_arguments_3(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_2(this, (*this).right, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_object_2(this, (*this).right, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_2(
+    pub unsafe fn collect_arguments_impl_object_2(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_3(this, args, false, IndexTag::<3> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_4(this, args, false, IndexTag::<3> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_3(
+    pub unsafe fn collect_arguments_4(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<3>,
     ) {
-        Self::CollectArgumentsImpl_V_Union_String__Undefined(this, (*this).locales, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_string(this, (*this).locales, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Union_String__Undefined(
+    pub unsafe fn collect_arguments_impl_string(
         this: *const Self,
-        arg: V_Union_String__Undefined,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        arg: VStringUndefined,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<3>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_StringFastLocaleCompare {
-    pub const kCanTriggerLazyDeopt: bool = true;
+impl StringFastLocaleCompare {
+    pub const FUNCTION: Builtin = builtin::StringFastLocaleCompare;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
+
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
     /// The bailout calls back into JS via String.prototype.localeCompare, so
     /// worst-case effects.
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -5740,50 +5764,48 @@ impl builtin_StringFastLocaleCompare {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringToNumber {
+pub struct StringToNumber {
     pub _empty: u8,
-}
-
-impl builtin_StringToNumber {
-    pub const kFunction: Builtin = builtin::StringToNumber;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_StringToNumber_Arguments {
-    pub input: V<String_>,
+pub struct StringToNumberArguments {
+    pub input: V<String>,
 }
 
-impl builtin_StringToNumber_Arguments {
+impl StringToNumberArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_String_(this, (*this).input, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_String_(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
-        arg: V<String_>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        arg: V<String>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_StringToNumber {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl StringToNumber {
+    pub const FUNCTION: Builtin = builtin::StringToNumber;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -5793,50 +5815,48 @@ impl builtin_StringToNumber {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_ToBoolean {
+pub struct BuiltinToBoolean {
     pub _empty: u8,
-}
-
-impl builtin_ToBoolean {
-    pub const kFunction: Builtin = builtin::ToBoolean;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_ToBoolean_Arguments {
+pub struct ToBooleanArguments {
     pub input: V<Object>,
 }
 
-impl builtin_ToBoolean_Arguments {
+impl ToBooleanArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).input, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_ToBoolean {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl BuiltinToBoolean {
+    pub const FUNCTION: Builtin = builtin::ToBoolean;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
         consumes: EffectDimensions { bits: 76 },
         bits: 0,
@@ -5846,50 +5866,48 @@ impl builtin_ToBoolean {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_ToObject {
+pub struct BuiltinToObject {
     pub _empty: u8,
-}
-
-impl builtin_ToObject {
-    pub const kFunction: Builtin = builtin::ToObject;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_ToObject_Arguments {
+pub struct ToObjectArguments {
     pub input: V<Object>,
 }
 
-impl builtin_ToObject_Arguments {
+impl ToObjectArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).input, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_ToObject {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl BuiltinToObject {
+    pub const FUNCTION: Builtin = builtin::ToObject;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 3,
@@ -5899,76 +5917,76 @@ impl builtin_ToObject {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_CreateFunctionContext<const B: i32> {
+pub struct BuiltinCreateFunctionContext<const B: i32> {
     pub _empty: u8,
-}
-
-impl builtin_CreateFunctionContext<1066> {
-    pub const turboshaft_kFunction_5fb6c: Builtin = 1066;
-}
-
-impl builtin_CreateFunctionContext<1067> {
-    pub const turboshaft_kFunction_e591a: Builtin = 1067;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_CreateFunctionContext_Arguments<const B: i32> {
+pub struct CreateFunctionContextArguments<const B: i32> {
     pub scope_info: V<ScopeInfo>,
     pub slots: V<WordWithBits<32>>,
 }
 
-impl<const B: i32> builtin_CreateFunctionContext_Arguments<B> {
+impl<const B: i32> CreateFunctionContextArguments<B> {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_ScopeInfo_ref(this, (*this).scope_info, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).scope_info, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_ScopeInfo_ref(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<ScopeInfo>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl(this, (*this).slots, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_word32(this, (*this).slots, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl(
+    pub unsafe fn collect_arguments_impl_word32(
         this: *const Self,
         arg: V<WordWithBits<32>>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-pub const turboshaft_kCanTriggerLazyDeopt_62c02: bool = true;
+impl BuiltinCreateFunctionContext<1066> {
+    pub const FUNCTION: Builtin = 1066;
+}
 
-pub const turboshaft_kProperties_81d2a: Flags<u8> =
-    Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+impl BuiltinCreateFunctionContext<1067> {
+    pub const FUNCTION: Builtin = 1067;
+}
 
-pub const turboshaft_kEffects_fcf8c: OpEffects = OpEffects {
+pub const CREATE_FUNCTION_CONTEXT_CAN_TRIGGER_LAZY_DEOPT: bool = true;
+
+pub const CREATE_FUNCTION_CONTEXT_PROPERTIES: Flags<OperatorProperty, u8> =
+    Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
+
+pub const CREATE_FUNCTION_CONTEXT_EFFECTS: OpEffects = OpEffects {
     produces: EffectDimensions { bits: 19 },
     consumes: EffectDimensions { bits: 108 },
     bits: 3,
@@ -5977,72 +5995,71 @@ pub const turboshaft_kEffects_fcf8c: OpEffects = OpEffects {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_FastNewClosure {
+pub struct FastNewClosure {
     pub _empty: u8,
-}
-
-impl builtin_FastNewClosure {
-    pub const kFunction: Builtin = builtin::FastNewClosure;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_FastNewClosure_Arguments {
+pub struct FastNewClosureArguments {
     pub shared_function_info: V<SharedFunctionInfo>,
     pub feedback_cell: V<FeedbackCell>,
 }
 
-impl builtin_FastNewClosure_Arguments {
+impl FastNewClosureArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_SharedFunctionInfo(this, (*this).shared_function_info, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).shared_function_info, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_SharedFunctionInfo(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<SharedFunctionInfo>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_FeedbackCell(this, (*this).feedback_cell, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_feedback_cell(this, (*this).feedback_cell, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_FeedbackCell(
+    pub unsafe fn collect_arguments_impl_feedback_cell(
         this: *const Self,
         arg: V<FeedbackCell>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_FastNewClosure {
-    pub const kCanTriggerLazyDeopt: bool = true;
+impl FastNewClosure {
+    pub const FUNCTION: Builtin = builtin::FastNewClosure;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 112, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: 112, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 31 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -6052,50 +6069,48 @@ impl builtin_FastNewClosure {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_Typeof {
+pub struct BuiltinTypeof {
     pub _empty: u8,
-}
-
-impl builtin_Typeof {
-    pub const kFunction: Builtin = builtin::Typeof;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_Typeof_Arguments {
+pub struct TypeofArguments {
     pub object: V<Object>,
 }
 
-impl builtin_Typeof_Arguments {
+impl TypeofArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).object, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).object, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_Typeof {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl BuiltinTypeof {
+    pub const FUNCTION: Builtin = builtin::Typeof;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
         consumes: EffectDimensions { bits: 76 },
         bits: 0,
@@ -6105,18 +6120,19 @@ impl builtin_Typeof {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_WasmTypeAssertionFailed {
+pub struct WasmTypeAssertionFailed {
     pub _empty: u8,
 }
 
-impl builtin_WasmTypeAssertionFailed {
-    pub const kFunction: Builtin = builtin::WasmTypeAssertionFailed;
+impl WasmTypeAssertionFailed {
+    pub const FUNCTION: Builtin = builtin::WasmTypeAssertionFailed;
 
-    pub const kCanTriggerLazyDeopt: bool = false;
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 0 },
         consumes: EffectDimensions { bits: 64 },
         bits: 4,
@@ -6126,73 +6142,72 @@ impl builtin_WasmTypeAssertionFailed {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_WasmRefFunc {
+pub struct WasmRefFunc {
     pub _empty: u8,
-}
-
-impl builtin_WasmRefFunc {
-    pub const kFunction: Builtin = builtin::WasmRefFunc;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_WasmRefFunc_Arguments {
+pub struct WasmRefFuncArguments {
     pub wasm_instance: V<WasmTrustedInstanceData>,
     pub function_index: V<WordWithBits<32>>,
 }
 
-impl builtin_WasmRefFunc_Arguments {
+impl WasmRefFuncArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_WasmTrustedInstanceData(this, (*this).wasm_instance, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).wasm_instance, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_WasmTrustedInstanceData(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<WasmTrustedInstanceData>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_Word32(this, (*this).function_index, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_word32(this, (*this).function_index, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Word32(
+    pub unsafe fn collect_arguments_impl_word32(
         this: *const Self,
         arg: V<WordWithBits<32>>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_WasmRefFunc {
-    pub const kCanTriggerLazyDeopt: bool = false;
+impl WasmRefFunc {
+    pub const FUNCTION: Builtin = builtin::WasmRefFunc;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoThrow, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
+
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoThrow as u8, _of: std::marker::PhantomData };
 
     /// TODO(nicohartmann@): Use more precise effects.
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -6202,119 +6217,117 @@ impl builtin_WasmRefFunc {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_LoadIC {
+pub struct BuiltinLoadIC {
     pub _empty: u8,
-}
-
-impl builtin_LoadIC {
-    pub const kFunction: Builtin = builtin::LoadIC;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_LoadIC_Arguments {
+pub struct LoadICArguments {
     pub object: V<Object>,
     pub name: V<Name>,
     pub slot: V<Object>,
     pub vector: V<HeapObject>,
 }
 
-impl builtin_LoadIC_Arguments {
+impl LoadICArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).object, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).object, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_Name(this, (*this).name, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_name(this, (*this).name, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Name(
+    pub unsafe fn collect_arguments_impl_name(
         this: *const Self,
         arg: V<Name>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_2(this, args, false, IndexTag::<2> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_2(
+    pub unsafe fn collect_arguments_3(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_2(this, (*this).slot, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_2(this, (*this).slot, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_2(
+    pub unsafe fn collect_arguments_impl_2(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_3(this, args, false, IndexTag::<3> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_4(this, args, false, IndexTag::<3> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_3(
+    pub unsafe fn collect_arguments_4(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<3>,
     ) {
-        Self::CollectArgumentsImpl_V_HeapObject(this, (*this).vector, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_heap_object(this, (*this).vector, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_HeapObject(
+    pub unsafe fn collect_arguments_impl_heap_object(
         this: *const Self,
         arg: V<HeapObject>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<3>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_LoadIC {
-    pub const kCanTriggerLazyDeopt: bool = true;
+impl BuiltinLoadIC {
+    pub const FUNCTION: Builtin = builtin::LoadIC;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -6324,17 +6337,13 @@ impl builtin_LoadIC {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_LoadSuperIC {
+pub struct LoadSuperIC {
     pub _empty: u8,
-}
-
-impl builtin_LoadSuperIC {
-    pub const kFunction: Builtin = builtin::LoadSuperIC;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct builtin_LoadSuperIC_Arguments {
+pub struct LoadSuperICArguments {
     pub receiver: V<Object>,
     pub lookup_start_object: V<Object>,
     pub name: V<Name>,
@@ -6342,124 +6351,126 @@ pub struct builtin_LoadSuperIC_Arguments {
     pub vector: V<HeapObject>,
 }
 
-impl builtin_LoadSuperIC_Arguments {
+impl LoadSuperICArguments {
     #[inline]
-    pub unsafe fn CollectArguments(
+    pub unsafe fn collect_arguments(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
-        tag: IndexTag_0,
+        tag: IndexTag0,
     ) {
-        Self::CollectArgumentsImpl_V_Object(this, (*this).receiver, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl(this, (*this).receiver, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object(
+    pub unsafe fn collect_arguments_impl(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
-        p4: IndexTag_0,
+        p4: IndexTag0,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_1(
+    pub unsafe fn collect_arguments_2(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_1(this, (*this).lookup_start_object, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_2(this, (*this).lookup_start_object, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_1(
+    pub unsafe fn collect_arguments_impl_2(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_2(this, args, false, IndexTag::<2> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_2(
+    pub unsafe fn collect_arguments_3(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::CollectArgumentsImpl_V_Name(this, (*this).name, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_name(this, (*this).name, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Name(
+    pub unsafe fn collect_arguments_impl_name(
         this: *const Self,
         arg: V<Name>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_3(this, args, false, IndexTag::<3> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_4(this, args, false, IndexTag::<3> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_3(
+    pub unsafe fn collect_arguments_4(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<3>,
     ) {
-        Self::CollectArgumentsImpl_V_Object_IndexTag_3(this, (*this).slot, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_3(this, (*this).slot, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_Object_IndexTag_3(
+    pub unsafe fn collect_arguments_impl_3(
         this: *const Self,
         arg: V<Object>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<3>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
-        Self::CollectArguments_IndexTag_4(this, args, false, IndexTag::<4> { _empty: 0 });
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        Self::collect_arguments_5(this, args, false, IndexTag::<4> { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn CollectArguments_IndexTag_4(
+    pub unsafe fn collect_arguments_5(
         this: *const Self,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         must_be_nullopt: bool,
         tag: IndexTag<4>,
     ) {
-        Self::CollectArgumentsImpl_V_HeapObject(this, (*this).vector, args, must_be_nullopt, tag);
+        Self::collect_arguments_impl_heap_object(this, (*this).vector, args, must_be_nullopt, tag);
     }
 
     #[inline]
-    pub unsafe fn CollectArgumentsImpl_V_HeapObject(
+    pub unsafe fn collect_arguments_impl_heap_object(
         this: *const Self,
         arg: V<HeapObject>,
-        args: *mut base_SmallVector_fb147<OpIndex, 8>,
+        args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<4>,
     ) {
-        <base_SmallVector_fb147<OpIndex, 8>>::base_push_back_T_935c9(args, arg.base);
+        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
     }
 }
 
-impl builtin_LoadSuperIC {
-    pub const kCanTriggerLazyDeopt: bool = true;
+impl LoadSuperIC {
+    pub const FUNCTION: Builtin = builtin::LoadSuperIC;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
+
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -6467,46 +6478,750 @@ impl builtin_LoadSuperIC {
     };
 }
 
+pub trait CollectArguments: Sized {
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    );
+}
+
+impl CollectArguments for CheckTurbofanTypeArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        CheckTurbofanTypeArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for CheckMaglevTypeArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        CheckMaglevTypeArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_2 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_2::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_3 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_3::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_4 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_4::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_5 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_5::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_6 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_6::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_7 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_7::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_8 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_8::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_9 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_9::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_10 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_10::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_11 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_11::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_12 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_12::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_13 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_13::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_14 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_14::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_15 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_15::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_16 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_16::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_17 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_17::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for AddArguments_18 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        AddArguments_18::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for BitwiseNotArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        BitwiseNotArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for BitwiseNotArguments_2 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        BitwiseNotArguments_2::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for BitwiseNotArguments_3 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        BitwiseNotArguments_3::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for BitwiseNotArguments_4 {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        BitwiseNotArguments_4::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for DetachContextCellArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        DetachContextCellArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for ToNumberArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        ToNumberArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for ToNumericArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        ToNumericArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+#[cfg(feature = "builtins")]
+impl CollectArguments for NonNumberToNumericArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        NonNumberToNumericArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for CopyFastSmiOrObjectElementsArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        CopyFastSmiOrObjectElementsArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl<const B: i32> CollectArguments for FindOrderedHashEntryArguments<B> {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        FindOrderedHashEntryArguments::<B>::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for WeakMapLookupHashIndexArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        WeakMapLookupHashIndexArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl<const B: i32> CollectArguments for GrowFastElementsArguments<B> {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        GrowFastElementsArguments::<B>::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl<const B: i32> CollectArguments for NewArgumentsElementsArguments<B> {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        NewArgumentsElementsArguments::<B>::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for Int32ToStringArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Int32ToStringArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for Float64ToStringArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        Float64ToStringArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for SmiToStringArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        SmiToStringArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for NumberToStringArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        NumberToStringArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for ToStringArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        ToStringArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for PlainPrimitiveToNumberArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        PlainPrimitiveToNumberArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for SameValueArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        SameValueArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for SameValueNumbersOnlyArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        SameValueNumbersOnlyArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for StringAddNoMapCheckArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        StringAddNoMapCheckArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for StringEqualArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        StringEqualArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for StringFromCodePointAtArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        StringFromCodePointAtArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for StringIndexOfArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        StringIndexOfArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl<const B: i32> CollectArguments for StringComparisonArguments<B> {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        StringComparisonArguments::<B>::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for StringSubstringArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        StringSubstringArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for StringToLowerCaseIntlArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        StringToLowerCaseIntlArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for StringFastLocaleCompareArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        StringFastLocaleCompareArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for StringToNumberArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        StringToNumberArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for ToBooleanArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        ToBooleanArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for ToObjectArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        ToObjectArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl<const B: i32> CollectArguments for CreateFunctionContextArguments<B> {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        CreateFunctionContextArguments::<B>::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for FastNewClosureArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        FastNewClosureArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for TypeofArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        TypeofArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for WasmRefFuncArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        WasmRefFuncArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for LoadICArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        LoadICArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
+impl CollectArguments for LoadSuperICArguments {
+    #[inline(always)]
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    ) {
+        LoadSuperICArguments::collect_arguments(this, args, must_be_nullopt, tag)
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_Descriptor<Derived> {
+pub struct BuiltinCallDescriptorDescriptor<Derived> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<Derived>,
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_ThrowDataViewDetachedError> {
+impl BuiltinCallDescriptorDescriptor<ThrowDataViewDetachedError> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_064cd(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_ThrowDataViewDetachedError::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ThrowDataViewDetachedError::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_ThrowDataViewDetachedError::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if ThrowDataViewDetachedError::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_ThrowDataViewDetachedError::kProperties,
+            ThrowDataViewDetachedError::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_ThrowDataViewDetachedError::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(ThrowDataViewDetachedError::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -6515,39 +7230,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_ThrowDataViewDetache
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_ThrowDataViewOutOfBounds> {
+impl BuiltinCallDescriptorDescriptor<ThrowDataViewOutOfBounds> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_d1c90(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_ThrowDataViewOutOfBounds::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ThrowDataViewOutOfBounds::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_ThrowDataViewOutOfBounds::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if ThrowDataViewOutOfBounds::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_ThrowDataViewOutOfBounds::kProperties,
+            ThrowDataViewOutOfBounds::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_ThrowDataViewOutOfBounds::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(ThrowDataViewOutOfBounds::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -6556,39 +7269,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_ThrowDataViewOutOfBo
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_ThrowDataViewTypeError> {
+impl BuiltinCallDescriptorDescriptor<ThrowDataViewTypeError> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_8ac37(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_ThrowDataViewTypeError::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ThrowDataViewTypeError::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_ThrowDataViewTypeError::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if ThrowDataViewTypeError::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_ThrowDataViewTypeError::kProperties,
+            ThrowDataViewTypeError::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_ThrowDataViewTypeError::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(ThrowDataViewTypeError::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -6597,39 +7308,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_ThrowDataViewTypeErr
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_ThrowIndexOfCalledOnNull> {
+impl BuiltinCallDescriptorDescriptor<ThrowIndexOfCalledOnNull> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_01c15(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_ThrowIndexOfCalledOnNull::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ThrowIndexOfCalledOnNull::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_ThrowIndexOfCalledOnNull::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if ThrowIndexOfCalledOnNull::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_ThrowIndexOfCalledOnNull::kProperties,
+            ThrowIndexOfCalledOnNull::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_ThrowIndexOfCalledOnNull::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(ThrowIndexOfCalledOnNull::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -6638,39 +7347,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_ThrowIndexOfCalledOn
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_ThrowToLowerCaseCalledOnNull> {
+impl BuiltinCallDescriptorDescriptor<ThrowToLowerCaseCalledOnNull> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_6f4da(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_ThrowToLowerCaseCalledOnNull::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ThrowToLowerCaseCalledOnNull::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_ThrowToLowerCaseCalledOnNull::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if ThrowToLowerCaseCalledOnNull::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_ThrowToLowerCaseCalledOnNull::kProperties,
+            ThrowToLowerCaseCalledOnNull::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_ThrowToLowerCaseCalledOnNull::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(ThrowToLowerCaseCalledOnNull::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -6679,39 +7386,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_ThrowToLowerCaseCall
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmAllocateDescriptorStruct> {
+impl BuiltinCallDescriptorDescriptor<WasmAllocateDescriptorStruct> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_8ca56(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmAllocateDescriptorStruct::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmAllocateDescriptorStruct::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmAllocateDescriptorStruct::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmAllocateDescriptorStruct::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmAllocateDescriptorStruct::kProperties,
+            WasmAllocateDescriptorStruct::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmAllocateDescriptorStruct::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmAllocateDescriptorStruct::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -6720,39 +7425,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmAllocateDescript
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmAllocateFixedArray> {
+impl BuiltinCallDescriptorDescriptor<WasmAllocateFixedArray> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_e92b7(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmAllocateFixedArray::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmAllocateFixedArray::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmAllocateFixedArray::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmAllocateFixedArray::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmAllocateFixedArray::kProperties,
+            WasmAllocateFixedArray::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmAllocateFixedArray::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmAllocateFixedArray::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -6761,39 +7464,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmAllocateFixedArr
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmArrayInitSegment> {
+impl BuiltinCallDescriptorDescriptor<WasmArrayInitSegment> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_1b533(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmArrayInitSegment::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmArrayInitSegment::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmArrayInitSegment::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmArrayInitSegment::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmArrayInitSegment::kProperties,
+            WasmArrayInitSegment::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmArrayInitSegment::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmArrayInitSegment::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -6802,39 +7503,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmArrayInitSegment
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmArrayNewSegment> {
+impl BuiltinCallDescriptorDescriptor<WasmArrayNewSegment> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_d3007(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmArrayNewSegment::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmArrayNewSegment::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmArrayNewSegment::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmArrayNewSegment::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmArrayNewSegment::kProperties,
+            WasmArrayNewSegment::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmArrayNewSegment::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmArrayNewSegment::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -6843,37 +7542,36 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmArrayNewSegment>
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFXResume> {
+impl BuiltinCallDescriptorDescriptor<WasmFXResume> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_72f40(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmFXResume::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmFXResume::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmFXResume::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmFXResume::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmFXResume::kProperties,
+            WasmFXResume::PROPERTIES,
             call_mode,
         );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmFXResume::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmFXResume::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -6882,79 +7580,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFXResume> {
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFXResumeThrow> {
+impl BuiltinCallDescriptorDescriptor<WasmFXResumeThrow> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_057f2(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmFXResumeThrow::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmFXResumeThrow::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmFXResumeThrow::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmFXResumeThrow::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmFXResumeThrow::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmFXResumeThrow::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFXResumeThrowRef> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_0a781(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmFXResumeThrowRef::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmFXResumeThrowRef::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmFXResumeThrowRef::kProperties,
+            WasmFXResumeThrow::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmFXResumeThrowRef::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmFXResumeThrow::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -6963,160 +7619,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFXResumeThrowRef
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFXSuspend> {
+impl BuiltinCallDescriptorDescriptor<WasmFXResumeThrowRef> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_bd2ea(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmFXSuspend::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmFXResumeThrowRef::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmFXSuspend::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmFXResumeThrowRef::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmFXSuspend::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmFXSuspend::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFXSwitch> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_34123(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmFXSwitch::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmFXSwitch::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmFXSwitch::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmFXSwitch::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFastApiCallTypeCheckAndUpdateIC> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_3d8b7(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmFastApiCallTypeCheckAndUpdateIC::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmFastApiCallTypeCheckAndUpdateIC::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmFastApiCallTypeCheckAndUpdateIC::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(
-            BuiltinCallDescriptor_WasmFastApiCallTypeCheckAndUpdateIC::kProperties,
-            Operator::kNoThrow,
-        )
-        .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFloat64ToString> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_1929e(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmFloat64ToString::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmFloat64ToString::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmFloat64ToString::kProperties,
+            WasmFXResumeThrowRef::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmFloat64ToString::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmFXResumeThrowRef::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -7125,39 +7658,155 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFloat64ToString>
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFunctionTableGet> {
+impl BuiltinCallDescriptorDescriptor<WasmFXSuspend> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_c0ec8(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmFunctionTableGet::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmFXSuspend::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmFunctionTableGet::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmFXSuspend::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmFunctionTableGet::kProperties,
+            WasmFXSuspend::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmFXSuspend::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmFXSwitch> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmFXSwitch::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmFXSwitch::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmFXSwitch::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmFXSwitch::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmFastApiCallTypeCheckAndUpdateIC> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmFastApiCallTypeCheckAndUpdateIC::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmFastApiCallTypeCheckAndUpdateIC::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmFastApiCallTypeCheckAndUpdateIC::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(
+            WasmFastApiCallTypeCheckAndUpdateIC::PROPERTIES,
+            OperatorProperty::NoThrow,
+        )
+        .not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmFloat64ToString> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmFloat64ToString::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmFloat64ToString::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmFloat64ToString::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmFunctionTableGet::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmFloat64ToString::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -7166,39 +7815,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFunctionTableGet
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmGetOwnProperty> {
+impl BuiltinCallDescriptorDescriptor<WasmFunctionTableGet> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_01191(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmGetOwnProperty::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmFunctionTableGet::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmGetOwnProperty::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmFunctionTableGet::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmGetOwnProperty::kProperties,
+            WasmFunctionTableGet::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmGetOwnProperty::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmFunctionTableGet::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -7207,199 +7854,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmGetOwnProperty> 
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmI32AtomicWait> {
+impl BuiltinCallDescriptorDescriptor<WasmGetOwnProperty> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_b443a(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmI32AtomicWait::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmGetOwnProperty::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmI32AtomicWait::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmGetOwnProperty::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmI32AtomicWait::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmI32AtomicWait::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmI64AtomicWait> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_0b878(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmI64AtomicWait::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmI64AtomicWait::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmI64AtomicWait::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmI64AtomicWait::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmIntToString> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_58786(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmIntToString::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmIntToString::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmIntToString::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmIntToString::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmJSStringEqual> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_6d18a(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmJSStringEqual::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmJSStringEqual::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmJSStringEqual::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmJSStringEqual::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmManagedObjectWait32> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_af6ba(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmManagedObjectWait32::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmManagedObjectWait32::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmManagedObjectWait32::kProperties,
+            WasmGetOwnProperty::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmManagedObjectWait32::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmGetOwnProperty::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -7408,39 +7893,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmManagedObjectWai
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmManagedObjectWait64> {
+impl BuiltinCallDescriptorDescriptor<WasmI32AtomicWait> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_0f258(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmManagedObjectWait64::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmI32AtomicWait::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmManagedObjectWait64::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmI32AtomicWait::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmManagedObjectWait64::kProperties,
+            WasmI32AtomicWait::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmManagedObjectWait64::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmI32AtomicWait::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -7449,39 +7932,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmManagedObjectWai
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmManagedObjectWaitRef> {
+impl BuiltinCallDescriptorDescriptor<WasmI64AtomicWait> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_e30a4(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmManagedObjectWaitRef::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmI64AtomicWait::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmManagedObjectWaitRef::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmI64AtomicWait::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmManagedObjectWaitRef::kProperties,
+            WasmI64AtomicWait::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmManagedObjectWaitRef::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmI64AtomicWait::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -7490,38 +7971,36 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmManagedObjectWai
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmMemoryGrow> {
+impl BuiltinCallDescriptorDescriptor<WasmIntToString> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_0dd1c(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmMemoryGrow::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmIntToString::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmMemoryGrow::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmIntToString::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmMemoryGrow::kProperties,
+            WasmIntToString::PROPERTIES,
             call_mode,
         );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmMemoryGrow::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmIntToString::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -7530,39 +8009,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmMemoryGrow> {
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmPropagateException> {
+impl BuiltinCallDescriptorDescriptor<WasmJSStringEqual> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_36dc0(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmPropagateException::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmJSStringEqual::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmPropagateException::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmJSStringEqual::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmPropagateException::kProperties,
+            WasmJSStringEqual::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmPropagateException::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmJSStringEqual::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -7571,78 +8048,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmPropagateExcepti
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmRethrow> {
+impl BuiltinCallDescriptorDescriptor<WasmManagedObjectWait32> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_7449d(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmRethrow::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmManagedObjectWait32::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmRethrow::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmManagedObjectWait32::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmRethrow::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmRethrow::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringAdd_NoMapCheck> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_dc209(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringAdd_NoMapCheck::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringAdd_NoMapCheck::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmStringAdd_NoMapCheck::kProperties,
+            WasmManagedObjectWait32::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringAdd_NoMapCheck::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmManagedObjectWait32::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -7651,202 +8087,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringAdd_NoMapC
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringAdd_NoMapCheck_Shared> {
+impl BuiltinCallDescriptorDescriptor<WasmManagedObjectWait64> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_cab77(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringAdd_NoMapCheck_Shared::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmManagedObjectWait64::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringAdd_NoMapCheck_Shared::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmManagedObjectWait64::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringAdd_NoMapCheck_Shared::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(
-            BuiltinCallDescriptor_WasmStringAdd_NoMapCheck_Shared::kProperties,
-            Operator::kNoThrow,
-        )
-        .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringAsIter> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_e101a(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringAsIter::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringAsIter::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmStringAsIter::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringAsIter::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringAsWtf16> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_c961e(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringAsWtf16::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringAsWtf16::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmStringAsWtf16::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringAsWtf16::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringAsWtf8> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_4323e(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringAsWtf8::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringAsWtf8::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmStringAsWtf8::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringAsWtf8::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringCodePointAt> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_83b51(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringCodePointAt::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringCodePointAt::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmStringCodePointAt::kProperties,
+            WasmManagedObjectWait64::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringCodePointAt::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmManagedObjectWait64::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -7855,119 +8126,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringCodePointA
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringCompare> {
+impl BuiltinCallDescriptorDescriptor<WasmManagedObjectWaitRef> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_b96a6(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringCompare::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmManagedObjectWaitRef::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringCompare::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmManagedObjectWaitRef::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringCompare::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringCompare::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringConst> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_fc23e(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringConst::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringConst::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmStringConst::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringConst::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringEncodeWtf16> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_3d4ec(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringEncodeWtf16::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringEncodeWtf16::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmStringEncodeWtf16::kProperties,
+            WasmManagedObjectWaitRef::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringEncodeWtf16::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmManagedObjectWaitRef::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -7976,39 +8165,75 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringEncodeWtf1
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringEncodeWtf16Array> {
+impl BuiltinCallDescriptorDescriptor<WasmMemoryGrow> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_043f0(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringEncodeWtf16Array::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmMemoryGrow::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringEncodeWtf16Array::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmMemoryGrow::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringEncodeWtf16Array::kProperties,
+            WasmMemoryGrow::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmMemoryGrow::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmPropagateException> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmPropagateException::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmPropagateException::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmPropagateException::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringEncodeWtf16Array::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmPropagateException::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8017,39 +8242,75 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringEncodeWtf1
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringEncodeWtf8> {
+impl BuiltinCallDescriptorDescriptor<WasmRethrow> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_995ae(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringEncodeWtf8::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmRethrow::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringEncodeWtf8::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmRethrow::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringEncodeWtf8::kProperties,
+            WasmRethrow::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmRethrow::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmStringAddNoMapCheck> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringAddNoMapCheck::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringAddNoMapCheck::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmStringAddNoMapCheck::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringEncodeWtf8::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringAddNoMapCheck::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8058,39 +8319,38 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringEncodeWtf8
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringEncodeWtf8Array> {
+impl BuiltinCallDescriptorDescriptor<WasmStringAddNoMapCheckShared> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_10781(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringEncodeWtf8Array::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringAddNoMapCheckShared::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringEncodeWtf8Array::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringAddNoMapCheckShared::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringEncodeWtf8Array::kProperties,
+            WasmStringAddNoMapCheckShared::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringEncodeWtf8Array::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringAddNoMapCheckShared::PROPERTIES, OperatorProperty::NoThrow)
+                .not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8099,39 +8359,75 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringEncodeWtf8
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringFromCodePoint> {
+impl BuiltinCallDescriptorDescriptor<WasmStringAsIter> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_19214(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringFromCodePoint::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringAsIter::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringFromCodePoint::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringAsIter::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringFromCodePoint::kProperties,
+            WasmStringAsIter::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmStringAsIter::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmStringAsWtf16> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringAsWtf16::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringAsWtf16::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmStringAsWtf16::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringFromCodePoint::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringAsWtf16::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8140,39 +8436,75 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringFromCodePo
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringFromDataSegment> {
+impl BuiltinCallDescriptorDescriptor<WasmStringAsWtf8> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_b6113(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringFromDataSegment::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringAsWtf8::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringFromDataSegment::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringAsWtf8::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringFromDataSegment::kProperties,
+            WasmStringAsWtf8::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmStringAsWtf8::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmStringCodePointAt> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringCodePointAt::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringCodePointAt::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmStringCodePointAt::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringFromDataSegment::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringCodePointAt::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8181,119 +8513,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringFromDataSe
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringHash> {
+impl BuiltinCallDescriptorDescriptor<WasmStringCompare> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_d0de8(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringHash::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringCompare::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringHash::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringCompare::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringHash::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringHash::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringIndexOf> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_ba25c(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringIndexOf::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringIndexOf::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmStringIndexOf::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringIndexOf::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringIsUSVSequence> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_3414c(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringIsUSVSequence::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringIsUSVSequence::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmStringIsUSVSequence::kProperties,
+            WasmStringCompare::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringIsUSVSequence::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringCompare::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8302,39 +8552,75 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringIsUSVSeque
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringMeasureUtf8> {
+impl BuiltinCallDescriptorDescriptor<WasmStringConst> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_f38a2(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringMeasureUtf8::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringConst::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringMeasureUtf8::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringConst::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringMeasureUtf8::kProperties,
+            WasmStringConst::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmStringConst::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmStringEncodeWtf16> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringEncodeWtf16::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringEncodeWtf16::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmStringEncodeWtf16::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringMeasureUtf8::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringEncodeWtf16::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8343,39 +8629,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringMeasureUtf
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringMeasureWtf8> {
+impl BuiltinCallDescriptorDescriptor<WasmStringEncodeWtf16Array> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_ad28d(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringMeasureWtf8::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringEncodeWtf16Array::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringMeasureWtf8::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringEncodeWtf16Array::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringMeasureWtf8::kProperties,
+            WasmStringEncodeWtf16Array::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringMeasureWtf8::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringEncodeWtf16Array::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8384,39 +8668,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringMeasureWtf
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringNewWtf16> {
+impl BuiltinCallDescriptorDescriptor<WasmStringEncodeWtf8> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_5a846(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringNewWtf16::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringEncodeWtf8::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringNewWtf16::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringEncodeWtf8::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringNewWtf16::kProperties,
+            WasmStringEncodeWtf8::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringNewWtf16::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringEncodeWtf8::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8425,39 +8707,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringNewWtf16> 
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringNewWtf16Array> {
+impl BuiltinCallDescriptorDescriptor<WasmStringEncodeWtf8Array> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_c51ab(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringNewWtf16Array::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringEncodeWtf8Array::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringNewWtf16Array::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringEncodeWtf8Array::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringNewWtf16Array::kProperties,
+            WasmStringEncodeWtf8Array::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringNewWtf16Array::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringEncodeWtf8Array::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8466,79 +8746,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringNewWtf16Ar
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringNewWtf8> {
+impl BuiltinCallDescriptorDescriptor<WasmStringFromCodePoint> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_ec5c0(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringNewWtf8::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringFromCodePoint::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringNewWtf8::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringFromCodePoint::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringNewWtf8::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringNewWtf8::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringNewWtf8Array> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_769b9(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringNewWtf8Array::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringNewWtf8Array::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmStringNewWtf8Array::kProperties,
+            WasmStringFromCodePoint::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringNewWtf8Array::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringFromCodePoint::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8547,39 +8785,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringNewWtf8Arr
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringSliceShared> {
+impl BuiltinCallDescriptorDescriptor<WasmStringFromDataSegment> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_1a968(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringSliceShared::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringFromDataSegment::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringSliceShared::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringFromDataSegment::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringSliceShared::kProperties,
+            WasmStringFromDataSegment::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringSliceShared::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringFromDataSegment::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8588,39 +8824,75 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringSliceShare
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringToDouble> {
+impl BuiltinCallDescriptorDescriptor<WasmStringHash> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_19dae(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringToDouble::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringHash::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringToDouble::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringHash::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringToDouble::kProperties,
+            WasmStringHash::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmStringHash::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmStringIndexOf> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringIndexOf::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringIndexOf::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmStringIndexOf::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringToDouble::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringIndexOf::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8629,39 +8901,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringToDouble> 
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringToLowerCaseIntl> {
+impl BuiltinCallDescriptorDescriptor<WasmStringIsUSVSequence> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_e5884(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringToLowerCaseIntl::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringIsUSVSequence::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringToLowerCaseIntl::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringIsUSVSequence::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringToLowerCaseIntl::kProperties,
+            WasmStringIsUSVSequence::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringToLowerCaseIntl::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringIsUSVSequence::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8670,39 +8940,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringToLowerCas
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringToUtf8Array> {
+impl BuiltinCallDescriptorDescriptor<WasmStringMeasureUtf8> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_eb0e6(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringToUtf8Array::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringMeasureUtf8::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringToUtf8Array::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringMeasureUtf8::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringToUtf8Array::kProperties,
+            WasmStringMeasureUtf8::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringToUtf8Array::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringMeasureUtf8::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8711,39 +8979,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringToUtf8Arra
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewIterAdvance> {
+impl BuiltinCallDescriptorDescriptor<WasmStringMeasureWtf8> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_a9dd9(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringViewIterAdvance::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringMeasureWtf8::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringViewIterAdvance::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringMeasureWtf8::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringViewIterAdvance::kProperties,
+            WasmStringMeasureWtf8::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringViewIterAdvance::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringMeasureWtf8::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8752,39 +9018,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewIterAd
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewIterNext> {
+impl BuiltinCallDescriptorDescriptor<WasmStringNewWtf16> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_3cf76(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringViewIterNext::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringNewWtf16::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringViewIterNext::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringNewWtf16::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringViewIterNext::kProperties,
+            WasmStringNewWtf16::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringViewIterNext::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringNewWtf16::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8793,39 +9057,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewIterNe
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewIterRewind> {
+impl BuiltinCallDescriptorDescriptor<WasmStringNewWtf16Array> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_f13b5(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringViewIterRewind::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringNewWtf16Array::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringViewIterRewind::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringNewWtf16Array::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringViewIterRewind::kProperties,
+            WasmStringNewWtf16Array::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringViewIterRewind::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringNewWtf16Array::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8834,39 +9096,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewIterRe
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewIterSlice> {
+impl BuiltinCallDescriptorDescriptor<WasmStringNewWtf8> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_f999a(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringViewIterSlice::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringNewWtf8::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringViewIterSlice::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringNewWtf8::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringViewIterSlice::kProperties,
+            WasmStringNewWtf8::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringViewIterSlice::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringNewWtf8::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8875,39 +9135,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewIterSl
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf16Encode> {
+impl BuiltinCallDescriptorDescriptor<WasmStringNewWtf8Array> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_6426a(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringViewWtf16Encode::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringNewWtf8Array::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringViewWtf16Encode::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringNewWtf8Array::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringViewWtf16Encode::kProperties,
+            WasmStringNewWtf8Array::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringViewWtf16Encode::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringNewWtf8Array::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -8916,82 +9174,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf16E
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf16GetCodeUnit> {
+impl BuiltinCallDescriptorDescriptor<WasmStringSliceShared> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_335ff(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringViewWtf16GetCodeUnit::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringSliceShared::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringViewWtf16GetCodeUnit::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringSliceShared::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringViewWtf16GetCodeUnit::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(
-            BuiltinCallDescriptor_WasmStringViewWtf16GetCodeUnit::kProperties,
-            Operator::kNoThrow,
-        )
-        .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf16Slice> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_2a1a7(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringViewWtf16Slice::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringViewWtf16Slice::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmStringViewWtf16Slice::kProperties,
+            WasmStringSliceShared::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringViewWtf16Slice::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringSliceShared::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -9000,39 +9213,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf16S
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf8Advance> {
+impl BuiltinCallDescriptorDescriptor<WasmStringToDouble> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_95711(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringViewWtf8Advance::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringToDouble::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringViewWtf8Advance::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringToDouble::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringViewWtf8Advance::kProperties,
+            WasmStringToDouble::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringViewWtf8Advance::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringToDouble::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -9041,39 +9252,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf8Ad
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf8Encode> {
+impl BuiltinCallDescriptorDescriptor<WasmStringToLowerCaseIntl> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_261e2(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringViewWtf8Encode::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringToLowerCaseIntl::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringViewWtf8Encode::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringToLowerCaseIntl::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringViewWtf8Encode::kProperties,
+            WasmStringToLowerCaseIntl::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringViewWtf8Encode::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringToLowerCaseIntl::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -9082,39 +9291,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf8En
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf8Slice> {
+impl BuiltinCallDescriptorDescriptor<WasmStringToUtf8Array> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_603a2(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmStringViewWtf8Slice::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringToUtf8Array::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmStringViewWtf8Slice::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringToUtf8Array::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmStringViewWtf8Slice::kProperties,
+            WasmStringToUtf8Array::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmStringViewWtf8Slice::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringToUtf8Array::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -9123,234 +9330,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf8Sl
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmTableCopy> {
+impl BuiltinCallDescriptorDescriptor<WasmStringViewIterAdvance> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_4a146(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmTableCopy::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewIterAdvance::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmTableCopy::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringViewIterAdvance::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmTableCopy::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmTableCopy::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmTableFill> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_f069e(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmTableFill::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmTableFill::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmTableFill::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmTableFill::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmTableGrow> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_c265a(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmTableGrow::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmTableGrow::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmTableGrow::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmTableGrow::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmTableInit> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_9e026(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmTableInit::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmTableInit::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmTableInit::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmTableInit::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmTableSet> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_57d89(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmTableSet::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmTableSet::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmTableSet::kProperties,
-            call_mode,
-        );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmTableSet::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
-            descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
-            },
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
-
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmTableSetFuncRef> {
-    #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_382f6(
-        call_mode: StubCallMode,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        compiling_builtins: bool,
-    ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmTableSetFuncRef::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
-            zone,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmTableSetFuncRef::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
-            BuiltinCallDescriptor_WasmTableSetFuncRef::kProperties,
+            WasmStringViewIterAdvance::PROPERTIES,
             call_mode,
         );
         let can_throw =
-            base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmTableSetFuncRef::kProperties, Operator::kNoThrow)
-                .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+            bitand_4::<OperatorProperty, u8>(WasmStringViewIterAdvance::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -9359,37 +9369,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmTableSetFuncRef>
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmThrow> {
+impl BuiltinCallDescriptorDescriptor<WasmStringViewIterNext> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_d9466(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmThrow::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewIterNext::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmThrow::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringViewIterNext::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmThrow::kProperties,
+            WasmStringViewIterNext::PROPERTIES,
             call_mode,
         );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmThrow::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(WasmStringViewIterNext::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -9398,37 +9408,37 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmThrow> {
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmThrowRef> {
+impl BuiltinCallDescriptorDescriptor<WasmStringViewIterRewind> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_ceb9c(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmThrowRef::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewIterRewind::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmThrowRef::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringViewIterRewind::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmThrowRef::kProperties,
+            WasmStringViewIterRewind::PROPERTIES,
             call_mode,
         );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmThrowRef::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(WasmStringViewIterRewind::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -9437,38 +9447,615 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmThrowRef> {
     }
 }
 
-impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmWaitqueueNew> {
+impl BuiltinCallDescriptorDescriptor<WasmStringViewIterSlice> {
     #[inline]
-    pub unsafe fn deprecated_Create_StubCallMode_Zone_ptr_LazyDeoptOnThrow_bool_81cdc(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor =
-            Builtins::CallInterfaceDescriptorFor(BuiltinCallDescriptor_WasmWaitqueueNew::kFunction);
-        let descriptor = Linkage::GetStubCallDescriptor(
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewIterSlice::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            <Flags<u32>>::base_new_T_a7beb(
-                if BuiltinCallDescriptor_WasmWaitqueueNew::kNeedsFrameState && !compiling_builtins {
-                    CallDescriptor::kNeedsFrameState
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringViewIterSlice::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
                 } else {
-                    CallDescriptor::kNoFlags
+                    CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinCallDescriptor_WasmWaitqueueNew::kProperties,
+            WasmStringViewIterSlice::PROPERTIES,
             call_mode,
         );
-        let can_throw = base_op_and_T_T_da37f(BuiltinCallDescriptor_WasmWaitqueueNew::kProperties, Operator::kNoThrow)
-            .base_op_lnot_const_f94f3();
-        TSCallDescriptor::Create(
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(WasmStringViewIterSlice::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
             descriptor,
             if can_throw {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
             } else {
-                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false)
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf16Encode> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewWtf16Encode::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringViewWtf16Encode::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmStringViewWtf16Encode::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(WasmStringViewWtf16Encode::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf16GetCodeUnit> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewWtf16GetCodeUnit::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringViewWtf16GetCodeUnit::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmStringViewWtf16GetCodeUnit::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(WasmStringViewWtf16GetCodeUnit::PROPERTIES, OperatorProperty::NoThrow)
+                .not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf16Slice> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewWtf16Slice::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringViewWtf16Slice::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmStringViewWtf16Slice::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(WasmStringViewWtf16Slice::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf8Advance> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewWtf8Advance::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringViewWtf8Advance::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmStringViewWtf8Advance::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(WasmStringViewWtf8Advance::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf8Encode> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewWtf8Encode::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringViewWtf8Encode::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmStringViewWtf8Encode::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(WasmStringViewWtf8Encode::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf8Slice> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewWtf8Slice::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmStringViewWtf8Slice::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmStringViewWtf8Slice::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(WasmStringViewWtf8Slice::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmTableCopy> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmTableCopy::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmTableCopy::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmTableCopy::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmTableCopy::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmTableFill> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmTableFill::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmTableFill::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmTableFill::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmTableFill::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmTableGrow> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmTableGrow::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmTableGrow::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmTableGrow::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmTableGrow::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmTableInit> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmTableInit::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmTableInit::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmTableInit::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmTableInit::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmTableSet> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmTableSet::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmTableSet::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmTableSet::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmTableSet::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmTableSetFuncRef> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmTableSetFuncRef::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmTableSetFuncRef::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmTableSetFuncRef::PROPERTIES,
+            call_mode,
+        );
+        let can_throw =
+            bitand_4::<OperatorProperty, u8>(WasmTableSetFuncRef::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmThrow> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmThrow::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmThrow::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmThrow::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmThrow::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmThrowRef> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmThrowRef::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmThrowRef::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmThrowRef::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmThrowRef::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
+            },
+            lazy_deopt_on_throw,
+            zone,
+            std::ptr::null::<JSWasmCallParameters>(),
+        )
+    }
+}
+
+impl BuiltinCallDescriptorDescriptor<WasmWaitqueueNew> {
+    #[inline]
+    pub unsafe fn create(
+        call_mode: StubCallMode,
+        zone: *mut Zone,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        compiling_builtins: bool,
+    ) -> *const TSCallDescriptor {
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmWaitqueueNew::FUNCTION);
+        let descriptor = Linkage::get_stub_call_descriptor(
+            zone,
+            &raw const interface_descriptor,
+            interface_descriptor.get_stack_parameter_count(),
+            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
+                if WasmWaitqueueNew::NEEDS_FRAME_STATE && !compiling_builtins {
+                    CallDescriptorFlag::NeedsFrameState
+                } else {
+                    CallDescriptorFlag::NoFlags
+                },
+            ),
+            WasmWaitqueueNew::PROPERTIES,
+            call_mode,
+        );
+        let can_throw = bitand_4::<OperatorProperty, u8>(WasmWaitqueueNew::PROPERTIES, OperatorProperty::NoThrow).not();
+        TSCallDescriptor::create(
+            descriptor,
+            if can_throw {
+                StrongAlias::<CanThrowTag, bool>::from_move(true)
+            } else {
+                StrongAlias::<CanThrowTag, bool>::from_move(false)
             },
             lazy_deopt_on_throw,
             zone,
@@ -9479,20 +10066,21 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmWaitqueueNew> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringAdd_NoMapCheck {
+pub struct WasmStringAddNoMapCheck {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringAdd_NoMapCheck {
-    pub const kFunction: Builtin = builtin::WasmStringAdd_NoMapCheck;
+impl WasmStringAddNoMapCheck {
+    pub const FUNCTION: Builtin = builtin::WasmStringAdd_NoMapCheck;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: 80, _of: std::marker::PhantomData };
 
     /// This will only write in a fresh object, so the writes are not visible
-    /// from Turboshaft, and CanAllocate is enough.
-    pub const kEffects: OpEffects = OpEffects {
+    /// from Turboshaft, and can_allocate is enough.
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -9502,20 +10090,21 @@ impl BuiltinCallDescriptor_WasmStringAdd_NoMapCheck {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringAdd_NoMapCheck_Shared {
+pub struct WasmStringAddNoMapCheckShared {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringAdd_NoMapCheck_Shared {
-    pub const kFunction: Builtin = builtin::WasmStringAdd_NoMapCheck_Shared;
+impl WasmStringAddNoMapCheckShared {
+    pub const FUNCTION: Builtin = builtin::WasmStringAdd_NoMapCheck_Shared;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: 80, _of: std::marker::PhantomData };
 
     /// This will only write in a fresh object, so the writes are not visible
-    /// from Turboshaft, and CanAllocate is enough.
-    pub const kEffects: OpEffects = OpEffects {
+    /// from Turboshaft, and can_allocate is enough.
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -9525,21 +10114,21 @@ impl BuiltinCallDescriptor_WasmStringAdd_NoMapCheck_Shared {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmJSStringEqual {
+pub struct WasmJSStringEqual {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmJSStringEqual {
-    pub const kFunction: Builtin = builtin::WasmJSStringEqual;
+impl WasmJSStringEqual {
+    pub const FUNCTION: Builtin = builtin::WasmJSStringEqual;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
     /// If the strings aren't flat, StringEqual could flatten them, which will
     /// allocate new strings.
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -9549,19 +10138,19 @@ impl BuiltinCallDescriptor_WasmJSStringEqual {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringCompare {
+pub struct WasmStringCompare {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringCompare {
-    pub const kFunction: Builtin = builtin::WasmStringCompare;
+impl WasmStringCompare {
+    pub const FUNCTION: Builtin = builtin::WasmStringCompare;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -9571,21 +10160,21 @@ impl BuiltinCallDescriptor_WasmStringCompare {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringIndexOf {
+pub struct WasmStringIndexOf {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringIndexOf {
-    pub const kFunction: Builtin = builtin::WasmStringIndexOf;
+impl WasmStringIndexOf {
+    pub const FUNCTION: Builtin = builtin::WasmStringIndexOf;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
     /// StringIndexOf does a ToString on the receiver, which can allocate a new
     /// string.
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -9595,18 +10184,19 @@ impl BuiltinCallDescriptor_WasmStringIndexOf {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringToLowerCaseIntl {
+pub struct WasmStringToLowerCaseIntl {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringToLowerCaseIntl {
-    pub const kFunction: Builtin = builtin::WasmStringToLowerCaseIntl;
+impl WasmStringToLowerCaseIntl {
+    pub const FUNCTION: Builtin = builtin::WasmStringToLowerCaseIntl;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: 80, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -9616,19 +10206,19 @@ impl BuiltinCallDescriptor_WasmStringToLowerCaseIntl {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringAsWtf8 {
+pub struct WasmStringAsWtf8 {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringAsWtf8 {
-    pub const kFunction: Builtin = builtin::WasmStringAsWtf8;
+impl WasmStringAsWtf8 {
+    pub const FUNCTION: Builtin = builtin::WasmStringAsWtf8;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -9638,19 +10228,19 @@ impl BuiltinCallDescriptor_WasmStringAsWtf8 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringAsWtf16 {
+pub struct WasmStringAsWtf16 {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringAsWtf16 {
-    pub const kFunction: Builtin = builtin::WasmStringAsWtf16;
+impl WasmStringAsWtf16 {
+    pub const FUNCTION: Builtin = builtin::WasmStringAsWtf16;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -9660,19 +10250,19 @@ impl BuiltinCallDescriptor_WasmStringAsWtf16 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmAllocateDescriptorStruct {
+pub struct WasmAllocateDescriptorStruct {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmAllocateDescriptorStruct {
-    pub const kFunction: Builtin = builtin::WasmAllocateDescriptorStruct;
+impl WasmAllocateDescriptorStruct {
+    pub const FUNCTION: Builtin = builtin::WasmAllocateDescriptorStruct;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 48 },
         consumes: EffectDimensions { bits: 112 },
         bits: 3,
@@ -9682,20 +10272,21 @@ impl BuiltinCallDescriptor_WasmAllocateDescriptorStruct {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmGetOwnProperty {
+pub struct WasmGetOwnProperty {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmGetOwnProperty {
-    pub const kFunction: Builtin = builtin::WasmGetOwnProperty;
+impl WasmGetOwnProperty {
+    pub const FUNCTION: Builtin = builtin::WasmGetOwnProperty;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoThrow, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoThrow as u8, _of: std::marker::PhantomData };
 
     /// Can allocate a HeapNumber when it encounters a MutableHeapNumber. This
     /// won't happen in practice, but can-allocate verification detects it.
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 17 },
         consumes: EffectDimensions { bits: 100 },
         bits: 3,
@@ -9705,19 +10296,19 @@ impl BuiltinCallDescriptor_WasmGetOwnProperty {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmRethrow {
+pub struct WasmRethrow {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmRethrow {
-    pub const kFunction: Builtin = builtin::WasmRethrow;
+impl WasmRethrow {
+    pub const FUNCTION: Builtin = builtin::WasmRethrow;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 64 },
         consumes: EffectDimensions { bits: 76 },
         bits: 4,
@@ -9727,19 +10318,19 @@ impl BuiltinCallDescriptor_WasmRethrow {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmThrowRef {
+pub struct WasmThrowRef {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmThrowRef {
-    pub const kFunction: Builtin = builtin::WasmThrowRef;
+impl WasmThrowRef {
+    pub const FUNCTION: Builtin = builtin::WasmThrowRef;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -9749,19 +10340,19 @@ impl BuiltinCallDescriptor_WasmThrowRef {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmMemoryGrow {
+pub struct WasmMemoryGrow {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmMemoryGrow {
-    pub const kFunction: Builtin = builtin::WasmMemoryGrow;
+impl WasmMemoryGrow {
+    pub const FUNCTION: Builtin = builtin::WasmMemoryGrow;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 31 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -9771,18 +10362,19 @@ impl BuiltinCallDescriptor_WasmMemoryGrow {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringFromCodePoint {
+pub struct WasmStringFromCodePoint {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringFromCodePoint {
-    pub const kFunction: Builtin = builtin::WasmStringFromCodePoint;
+impl WasmStringFromCodePoint {
+    pub const FUNCTION: Builtin = builtin::WasmStringFromCodePoint;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: 80, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -9792,18 +10384,19 @@ impl BuiltinCallDescriptor_WasmStringFromCodePoint {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringNewWtf8Array {
+pub struct WasmStringNewWtf8Array {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringNewWtf8Array {
-    pub const kFunction: Builtin = builtin::WasmStringNewWtf8Array;
+impl WasmStringNewWtf8Array {
+    pub const FUNCTION: Builtin = builtin::WasmStringNewWtf8Array;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -9813,18 +10406,19 @@ impl BuiltinCallDescriptor_WasmStringNewWtf8Array {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringNewWtf16Array {
+pub struct WasmStringNewWtf16Array {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringNewWtf16Array {
-    pub const kFunction: Builtin = builtin::WasmStringNewWtf16Array;
+impl WasmStringNewWtf16Array {
+    pub const FUNCTION: Builtin = builtin::WasmStringNewWtf16Array;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -9834,19 +10428,19 @@ impl BuiltinCallDescriptor_WasmStringNewWtf16Array {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringViewWtf8Slice {
+pub struct WasmStringViewWtf8Slice {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringViewWtf8Slice {
-    pub const kFunction: Builtin = builtin::WasmStringViewWtf8Slice;
+impl WasmStringViewWtf8Slice {
+    pub const FUNCTION: Builtin = builtin::WasmStringViewWtf8Slice;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -9856,19 +10450,19 @@ impl BuiltinCallDescriptor_WasmStringViewWtf8Slice {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringViewWtf16Slice {
+pub struct WasmStringViewWtf16Slice {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringViewWtf16Slice {
-    pub const kFunction: Builtin = builtin::WasmStringViewWtf16Slice;
+impl WasmStringViewWtf16Slice {
+    pub const FUNCTION: Builtin = builtin::WasmStringViewWtf16Slice;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -9878,19 +10472,19 @@ impl BuiltinCallDescriptor_WasmStringViewWtf16Slice {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringSliceShared {
+pub struct WasmStringSliceShared {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringSliceShared {
-    pub const kFunction: Builtin = builtin::WasmStringSliceShared;
+impl WasmStringSliceShared {
+    pub const FUNCTION: Builtin = builtin::WasmStringSliceShared;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -9900,18 +10494,19 @@ impl BuiltinCallDescriptor_WasmStringSliceShared {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringEncodeWtf8Array {
+pub struct WasmStringEncodeWtf8Array {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringEncodeWtf8Array {
-    pub const kFunction: Builtin = builtin::WasmStringEncodeWtf8Array;
+impl WasmStringEncodeWtf8Array {
+    pub const FUNCTION: Builtin = builtin::WasmStringEncodeWtf8Array;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 87 },
         consumes: EffectDimensions { bits: 109 },
         bits: 7,
@@ -9921,18 +10516,19 @@ impl BuiltinCallDescriptor_WasmStringEncodeWtf8Array {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringToUtf8Array {
+pub struct WasmStringToUtf8Array {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringToUtf8Array {
-    pub const kFunction: Builtin = builtin::WasmStringToUtf8Array;
+impl WasmStringToUtf8Array {
+    pub const FUNCTION: Builtin = builtin::WasmStringToUtf8Array;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -9942,18 +10538,19 @@ impl BuiltinCallDescriptor_WasmStringToUtf8Array {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringEncodeWtf16Array {
+pub struct WasmStringEncodeWtf16Array {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringEncodeWtf16Array {
-    pub const kFunction: Builtin = builtin::WasmStringEncodeWtf16Array;
+impl WasmStringEncodeWtf16Array {
+    pub const FUNCTION: Builtin = builtin::WasmStringEncodeWtf16Array;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 87 },
         consumes: EffectDimensions { bits: 109 },
         bits: 7,
@@ -9963,19 +10560,19 @@ impl BuiltinCallDescriptor_WasmStringEncodeWtf16Array {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmFloat64ToString {
+pub struct WasmFloat64ToString {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmFloat64ToString {
-    pub const kFunction: Builtin = builtin::WasmFloat64ToString;
+impl WasmFloat64ToString {
+    pub const FUNCTION: Builtin = builtin::WasmFloat64ToString;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 16 },
         consumes: EffectDimensions { bits: 96 },
         bits: 2,
@@ -9985,18 +10582,19 @@ impl BuiltinCallDescriptor_WasmFloat64ToString {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmIntToString {
+pub struct WasmIntToString {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmIntToString {
-    pub const kFunction: Builtin = builtin::WasmIntToString;
+impl WasmIntToString {
+    pub const FUNCTION: Builtin = builtin::WasmIntToString;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -10006,20 +10604,20 @@ impl BuiltinCallDescriptor_WasmIntToString {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringToDouble {
+pub struct WasmStringToDouble {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringToDouble {
-    pub const kFunction: Builtin = builtin::WasmStringToDouble;
+impl WasmStringToDouble {
+    pub const FUNCTION: Builtin = builtin::WasmStringToDouble;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
     /// Can flatten the string, causing allocation.
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -10029,22 +10627,22 @@ impl BuiltinCallDescriptor_WasmStringToDouble {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmAllocateFixedArray {
+pub struct WasmAllocateFixedArray {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmAllocateFixedArray {
-    pub const kFunction: Builtin = builtin::WasmAllocateFixedArray;
+impl WasmAllocateFixedArray {
+    pub const FUNCTION: Builtin = builtin::WasmAllocateFixedArray;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
     /// Returns an uninitialized array whose elements are filled by later
     /// initializing stores, so the allocation must stay anchored (as for
     /// WasmAllocateDescriptorStruct) and not float across a trap.
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 48 },
         consumes: EffectDimensions { bits: 112 },
         bits: 3,
@@ -10054,19 +10652,19 @@ impl BuiltinCallDescriptor_WasmAllocateFixedArray {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmThrow {
+pub struct WasmThrow {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmThrow {
-    pub const kFunction: Builtin = builtin::WasmThrow;
+impl WasmThrow {
+    pub const FUNCTION: Builtin = builtin::WasmThrow;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -10076,19 +10674,19 @@ impl BuiltinCallDescriptor_WasmThrow {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmI32AtomicWait {
+pub struct WasmI32AtomicWait {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmI32AtomicWait {
-    pub const kFunction: Builtin = builtin::WasmI32AtomicWait;
+impl WasmI32AtomicWait {
+    pub const FUNCTION: Builtin = builtin::WasmI32AtomicWait;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10098,19 +10696,19 @@ impl BuiltinCallDescriptor_WasmI32AtomicWait {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmI64AtomicWait {
+pub struct WasmI64AtomicWait {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmI64AtomicWait {
-    pub const kFunction: Builtin = builtin::WasmI64AtomicWait;
+impl WasmI64AtomicWait {
+    pub const FUNCTION: Builtin = builtin::WasmI64AtomicWait;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10120,19 +10718,19 @@ impl BuiltinCallDescriptor_WasmI64AtomicWait {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmManagedObjectWait32 {
+pub struct WasmManagedObjectWait32 {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmManagedObjectWait32 {
-    pub const kFunction: Builtin = builtin::WasmManagedObjectWait32;
+impl WasmManagedObjectWait32 {
+    pub const FUNCTION: Builtin = builtin::WasmManagedObjectWait32;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10142,19 +10740,19 @@ impl BuiltinCallDescriptor_WasmManagedObjectWait32 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmManagedObjectWait64 {
+pub struct WasmManagedObjectWait64 {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmManagedObjectWait64 {
-    pub const kFunction: Builtin = builtin::WasmManagedObjectWait64;
+impl WasmManagedObjectWait64 {
+    pub const FUNCTION: Builtin = builtin::WasmManagedObjectWait64;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10164,19 +10762,19 @@ impl BuiltinCallDescriptor_WasmManagedObjectWait64 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmManagedObjectWaitRef {
+pub struct WasmManagedObjectWaitRef {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmManagedObjectWaitRef {
-    pub const kFunction: Builtin = builtin::WasmManagedObjectWaitRef;
+impl WasmManagedObjectWaitRef {
+    pub const FUNCTION: Builtin = builtin::WasmManagedObjectWaitRef;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10186,19 +10784,19 @@ impl BuiltinCallDescriptor_WasmManagedObjectWaitRef {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmWaitqueueNew {
+pub struct WasmWaitqueueNew {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmWaitqueueNew {
-    pub const kFunction: Builtin = builtin::WasmWaitqueueNew;
+impl WasmWaitqueueNew {
+    pub const FUNCTION: Builtin = builtin::WasmWaitqueueNew;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 16 },
         consumes: EffectDimensions { bits: 96 },
         bits: 3,
@@ -10208,19 +10806,19 @@ impl BuiltinCallDescriptor_WasmWaitqueueNew {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmFunctionTableGet {
+pub struct WasmFunctionTableGet {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmFunctionTableGet {
-    pub const kFunction: Builtin = builtin::WasmFunctionTableGet;
+impl WasmFunctionTableGet {
+    pub const FUNCTION: Builtin = builtin::WasmFunctionTableGet;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10230,19 +10828,19 @@ impl BuiltinCallDescriptor_WasmFunctionTableGet {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmTableSetFuncRef {
+pub struct WasmTableSetFuncRef {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmTableSetFuncRef {
-    pub const kFunction: Builtin = builtin::WasmTableSetFuncRef;
+impl WasmTableSetFuncRef {
+    pub const FUNCTION: Builtin = builtin::WasmTableSetFuncRef;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10252,19 +10850,19 @@ impl BuiltinCallDescriptor_WasmTableSetFuncRef {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmTableSet {
+pub struct WasmTableSet {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmTableSet {
-    pub const kFunction: Builtin = builtin::WasmTableSet;
+impl WasmTableSet {
+    pub const FUNCTION: Builtin = builtin::WasmTableSet;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10274,19 +10872,19 @@ impl BuiltinCallDescriptor_WasmTableSet {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmTableInit {
+pub struct WasmTableInit {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmTableInit {
-    pub const kFunction: Builtin = builtin::WasmTableInit;
+impl WasmTableInit {
+    pub const FUNCTION: Builtin = builtin::WasmTableInit;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10296,19 +10894,19 @@ impl BuiltinCallDescriptor_WasmTableInit {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmTableCopy {
+pub struct WasmTableCopy {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmTableCopy {
-    pub const kFunction: Builtin = builtin::WasmTableCopy;
+impl WasmTableCopy {
+    pub const FUNCTION: Builtin = builtin::WasmTableCopy;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10318,19 +10916,19 @@ impl BuiltinCallDescriptor_WasmTableCopy {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmTableGrow {
+pub struct WasmTableGrow {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmTableGrow {
-    pub const kFunction: Builtin = builtin::WasmTableGrow;
+impl WasmTableGrow {
+    pub const FUNCTION: Builtin = builtin::WasmTableGrow;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 31 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10340,19 +10938,19 @@ impl BuiltinCallDescriptor_WasmTableGrow {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmTableFill {
+pub struct WasmTableFill {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmTableFill {
-    pub const kFunction: Builtin = builtin::WasmTableFill;
+impl WasmTableFill {
+    pub const FUNCTION: Builtin = builtin::WasmTableFill;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10362,19 +10960,19 @@ impl BuiltinCallDescriptor_WasmTableFill {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmArrayNewSegment {
+pub struct WasmArrayNewSegment {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmArrayNewSegment {
-    pub const kFunction: Builtin = builtin::WasmArrayNewSegment;
+impl WasmArrayNewSegment {
+    pub const FUNCTION: Builtin = builtin::WasmArrayNewSegment;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -10384,19 +10982,19 @@ impl BuiltinCallDescriptor_WasmArrayNewSegment {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmArrayInitSegment {
+pub struct WasmArrayInitSegment {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmArrayInitSegment {
-    pub const kFunction: Builtin = builtin::WasmArrayInitSegment;
+impl WasmArrayInitSegment {
+    pub const FUNCTION: Builtin = builtin::WasmArrayInitSegment;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 87 },
         consumes: EffectDimensions { bits: 109 },
         bits: 7,
@@ -10406,18 +11004,19 @@ impl BuiltinCallDescriptor_WasmArrayInitSegment {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringNewWtf8 {
+pub struct WasmStringNewWtf8 {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringNewWtf8 {
-    pub const kFunction: Builtin = builtin::WasmStringNewWtf8;
+impl WasmStringNewWtf8 {
+    pub const FUNCTION: Builtin = builtin::WasmStringNewWtf8;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -10427,18 +11026,19 @@ impl BuiltinCallDescriptor_WasmStringNewWtf8 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringNewWtf16 {
+pub struct WasmStringNewWtf16 {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringNewWtf16 {
-    pub const kFunction: Builtin = builtin::WasmStringNewWtf16;
+impl WasmStringNewWtf16 {
+    pub const FUNCTION: Builtin = builtin::WasmStringNewWtf16;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -10448,19 +11048,20 @@ impl BuiltinCallDescriptor_WasmStringNewWtf16 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringFromDataSegment {
+pub struct WasmStringFromDataSegment {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringFromDataSegment {
-    pub const kFunction: Builtin = builtin::WasmStringFromDataSegment;
+impl WasmStringFromDataSegment {
+    pub const FUNCTION: Builtin = builtin::WasmStringFromDataSegment;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: std::marker::PhantomData };
 
     /// No "CanReadMemory" because data segments are immutable.
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -10470,18 +11071,19 @@ impl BuiltinCallDescriptor_WasmStringFromDataSegment {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringConst {
+pub struct WasmStringConst {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringConst {
-    pub const kFunction: Builtin = builtin::WasmStringConst;
+impl WasmStringConst {
+    pub const FUNCTION: Builtin = builtin::WasmStringConst;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: 96, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 17 },
         consumes: EffectDimensions { bits: 100 },
         bits: 2,
@@ -10491,20 +11093,20 @@ impl BuiltinCallDescriptor_WasmStringConst {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringMeasureUtf8 {
+pub struct WasmStringMeasureUtf8 {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringMeasureUtf8 {
-    pub const kFunction: Builtin = builtin::WasmStringMeasureUtf8;
+impl WasmStringMeasureUtf8 {
+    pub const FUNCTION: Builtin = builtin::WasmStringMeasureUtf8;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
     /// Can flatten the string, causing allocation.
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -10514,20 +11116,20 @@ impl BuiltinCallDescriptor_WasmStringMeasureUtf8 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringMeasureWtf8 {
+pub struct WasmStringMeasureWtf8 {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringMeasureWtf8 {
-    pub const kFunction: Builtin = builtin::WasmStringMeasureWtf8;
+impl WasmStringMeasureWtf8 {
+    pub const FUNCTION: Builtin = builtin::WasmStringMeasureWtf8;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
     /// Can flatten the string, causing allocation.
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -10537,18 +11139,19 @@ impl BuiltinCallDescriptor_WasmStringMeasureWtf8 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringEncodeWtf8 {
+pub struct WasmStringEncodeWtf8 {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringEncodeWtf8 {
-    pub const kFunction: Builtin = builtin::WasmStringEncodeWtf8;
+impl WasmStringEncodeWtf8 {
+    pub const FUNCTION: Builtin = builtin::WasmStringEncodeWtf8;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10558,18 +11161,19 @@ impl BuiltinCallDescriptor_WasmStringEncodeWtf8 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringEncodeWtf16 {
+pub struct WasmStringEncodeWtf16 {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringEncodeWtf16 {
-    pub const kFunction: Builtin = builtin::WasmStringEncodeWtf16;
+impl WasmStringEncodeWtf16 {
+    pub const FUNCTION: Builtin = builtin::WasmStringEncodeWtf16;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10579,20 +11183,20 @@ impl BuiltinCallDescriptor_WasmStringEncodeWtf16 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringIsUSVSequence {
+pub struct WasmStringIsUSVSequence {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringIsUSVSequence {
-    pub const kFunction: Builtin = builtin::WasmStringIsUSVSequence;
+impl WasmStringIsUSVSequence {
+    pub const FUNCTION: Builtin = builtin::WasmStringIsUSVSequence;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
     /// Can flatten the string, causing allocation.
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -10602,19 +11206,19 @@ impl BuiltinCallDescriptor_WasmStringIsUSVSequence {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringViewWtf8Advance {
+pub struct WasmStringViewWtf8Advance {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringViewWtf8Advance {
-    pub const kFunction: Builtin = builtin::WasmStringViewWtf8Advance;
+impl WasmStringViewWtf8Advance {
+    pub const FUNCTION: Builtin = builtin::WasmStringViewWtf8Advance;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
         consumes: EffectDimensions { bits: 76 },
         bits: 0,
@@ -10624,18 +11228,19 @@ impl BuiltinCallDescriptor_WasmStringViewWtf8Advance {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringViewWtf8Encode {
+pub struct WasmStringViewWtf8Encode {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringViewWtf8Encode {
-    pub const kFunction: Builtin = builtin::WasmStringViewWtf8Encode;
+impl WasmStringViewWtf8Encode {
+    pub const FUNCTION: Builtin = builtin::WasmStringViewWtf8Encode;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10645,18 +11250,19 @@ impl BuiltinCallDescriptor_WasmStringViewWtf8Encode {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringViewWtf16Encode {
+pub struct WasmStringViewWtf16Encode {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringViewWtf16Encode {
-    pub const kFunction: Builtin = builtin::WasmStringViewWtf16Encode;
+impl WasmStringViewWtf16Encode {
+    pub const FUNCTION: Builtin = builtin::WasmStringViewWtf16Encode;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoDeopt as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10666,18 +11272,19 @@ impl BuiltinCallDescriptor_WasmStringViewWtf16Encode {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringViewWtf16GetCodeUnit {
+pub struct WasmStringViewWtf16GetCodeUnit {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringViewWtf16GetCodeUnit {
-    pub const kFunction: Builtin = builtin::WasmStringViewWtf16GetCodeUnit;
+impl WasmStringViewWtf16GetCodeUnit {
+    pub const FUNCTION: Builtin = builtin::WasmStringViewWtf16GetCodeUnit;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: 80, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -10687,18 +11294,19 @@ impl BuiltinCallDescriptor_WasmStringViewWtf16GetCodeUnit {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringCodePointAt {
+pub struct WasmStringCodePointAt {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringCodePointAt {
-    pub const kFunction: Builtin = builtin::WasmStringCodePointAt;
+impl WasmStringCodePointAt {
+    pub const FUNCTION: Builtin = builtin::WasmStringCodePointAt;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: 80, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -10708,19 +11316,19 @@ impl BuiltinCallDescriptor_WasmStringCodePointAt {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringAsIter {
+pub struct WasmStringAsIter {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringAsIter {
-    pub const kFunction: Builtin = builtin::WasmStringAsIter;
+impl WasmStringAsIter {
+    pub const FUNCTION: Builtin = builtin::WasmStringAsIter;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 16 },
         consumes: EffectDimensions { bits: 96 },
         bits: 3,
@@ -10730,19 +11338,19 @@ impl BuiltinCallDescriptor_WasmStringAsIter {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringViewIterNext {
+pub struct WasmStringViewIterNext {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringViewIterNext {
-    pub const kFunction: Builtin = builtin::WasmStringViewIterNext;
+impl WasmStringViewIterNext {
+    pub const FUNCTION: Builtin = builtin::WasmStringViewIterNext;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 23 },
         consumes: EffectDimensions { bits: 109 },
         bits: 7,
@@ -10752,20 +11360,20 @@ impl BuiltinCallDescriptor_WasmStringViewIterNext {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringViewIterAdvance {
+pub struct WasmStringViewIterAdvance {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringViewIterAdvance {
-    pub const kFunction: Builtin = builtin::WasmStringViewIterAdvance;
+impl WasmStringViewIterAdvance {
+    pub const FUNCTION: Builtin = builtin::WasmStringViewIterAdvance;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
     /// Can flatten the string, causing allocation.
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 23 },
         consumes: EffectDimensions { bits: 109 },
         bits: 6,
@@ -10775,20 +11383,20 @@ impl BuiltinCallDescriptor_WasmStringViewIterAdvance {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringViewIterRewind {
+pub struct WasmStringViewIterRewind {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringViewIterRewind {
-    pub const kFunction: Builtin = builtin::WasmStringViewIterRewind;
+impl WasmStringViewIterRewind {
+    pub const FUNCTION: Builtin = builtin::WasmStringViewIterRewind;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
     /// Can flatten the string, causing allocation.
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 23 },
         consumes: EffectDimensions { bits: 109 },
         bits: 6,
@@ -10798,19 +11406,19 @@ impl BuiltinCallDescriptor_WasmStringViewIterRewind {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringViewIterSlice {
+pub struct WasmStringViewIterSlice {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringViewIterSlice {
-    pub const kFunction: Builtin = builtin::WasmStringViewIterSlice;
+impl WasmStringViewIterSlice {
+    pub const FUNCTION: Builtin = builtin::WasmStringViewIterSlice;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
         bits: 2,
@@ -10820,19 +11428,19 @@ impl BuiltinCallDescriptor_WasmStringViewIterSlice {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmStringHash {
+pub struct WasmStringHash {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmStringHash {
-    pub const kFunction: Builtin = builtin::WasmStringHash;
+impl WasmStringHash {
+    pub const FUNCTION: Builtin = builtin::WasmStringHash;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Eliminatable as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
         consumes: EffectDimensions { bits: 76 },
         bits: 0,
@@ -10842,19 +11450,19 @@ impl BuiltinCallDescriptor_WasmStringHash {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_ThrowDataViewDetachedError {
+pub struct ThrowDataViewDetachedError {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_ThrowDataViewDetachedError {
-    pub const kFunction: Builtin = builtin::ThrowDataViewDetachedError;
+impl ThrowDataViewDetachedError {
+    pub const FUNCTION: Builtin = builtin::ThrowDataViewDetachedError;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -10864,19 +11472,19 @@ impl BuiltinCallDescriptor_ThrowDataViewDetachedError {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_ThrowDataViewOutOfBounds {
+pub struct ThrowDataViewOutOfBounds {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_ThrowDataViewOutOfBounds {
-    pub const kFunction: Builtin = builtin::ThrowDataViewOutOfBounds;
+impl ThrowDataViewOutOfBounds {
+    pub const FUNCTION: Builtin = builtin::ThrowDataViewOutOfBounds;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -10886,19 +11494,19 @@ impl BuiltinCallDescriptor_ThrowDataViewOutOfBounds {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_ThrowDataViewTypeError {
+pub struct ThrowDataViewTypeError {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_ThrowDataViewTypeError {
-    pub const kFunction: Builtin = builtin::ThrowDataViewTypeError;
+impl ThrowDataViewTypeError {
+    pub const FUNCTION: Builtin = builtin::ThrowDataViewTypeError;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -10908,18 +11516,19 @@ impl BuiltinCallDescriptor_ThrowDataViewTypeError {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_ThrowIndexOfCalledOnNull {
+pub struct ThrowIndexOfCalledOnNull {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_ThrowIndexOfCalledOnNull {
-    pub const kFunction: Builtin = builtin::ThrowIndexOfCalledOnNull;
+impl ThrowIndexOfCalledOnNull {
+    pub const FUNCTION: Builtin = builtin::ThrowIndexOfCalledOnNull;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoWrite, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoWrite as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -10929,18 +11538,19 @@ impl BuiltinCallDescriptor_ThrowIndexOfCalledOnNull {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_ThrowToLowerCaseCalledOnNull {
+pub struct ThrowToLowerCaseCalledOnNull {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_ThrowToLowerCaseCalledOnNull {
-    pub const kFunction: Builtin = builtin::ThrowToLowerCaseCalledOnNull;
+impl ThrowToLowerCaseCalledOnNull {
+    pub const FUNCTION: Builtin = builtin::ThrowToLowerCaseCalledOnNull;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoWrite, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoWrite as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -10950,18 +11560,19 @@ impl BuiltinCallDescriptor_ThrowToLowerCaseCalledOnNull {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmFastApiCallTypeCheckAndUpdateIC {
+pub struct WasmFastApiCallTypeCheckAndUpdateIC {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmFastApiCallTypeCheckAndUpdateIC {
-    pub const kFunction: Builtin = builtin::WasmFastApiCallTypeCheckAndUpdateIC;
+impl WasmFastApiCallTypeCheckAndUpdateIC {
+    pub const FUNCTION: Builtin = builtin::WasmFastApiCallTypeCheckAndUpdateIC;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoWrite, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoWrite as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
         bits: 7,
@@ -10971,19 +11582,19 @@ impl BuiltinCallDescriptor_WasmFastApiCallTypeCheckAndUpdateIC {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmPropagateException {
+pub struct WasmPropagateException {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmPropagateException {
-    pub const kFunction: Builtin = builtin::WasmPropagateException;
+impl WasmPropagateException {
+    pub const FUNCTION: Builtin = builtin::WasmPropagateException;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -10993,19 +11604,19 @@ impl BuiltinCallDescriptor_WasmPropagateException {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmFXResume {
+pub struct WasmFXResume {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmFXResume {
-    pub const kFunction: Builtin = builtin::WasmFXResume;
+impl WasmFXResume {
+    pub const FUNCTION: Builtin = builtin::WasmFXResume;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -11015,19 +11626,19 @@ impl BuiltinCallDescriptor_WasmFXResume {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmFXResumeThrow {
+pub struct WasmFXResumeThrow {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmFXResumeThrow {
-    pub const kFunction: Builtin = builtin::WasmFXResumeThrow;
+impl WasmFXResumeThrow {
+    pub const FUNCTION: Builtin = builtin::WasmFXResumeThrow;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -11037,19 +11648,19 @@ impl BuiltinCallDescriptor_WasmFXResumeThrow {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmFXResumeThrowRef {
+pub struct WasmFXResumeThrowRef {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmFXResumeThrowRef {
-    pub const kFunction: Builtin = builtin::WasmFXResumeThrowRef;
+impl WasmFXResumeThrowRef {
+    pub const FUNCTION: Builtin = builtin::WasmFXResumeThrowRef;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -11059,19 +11670,19 @@ impl BuiltinCallDescriptor_WasmFXResumeThrowRef {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmFXSuspend {
+pub struct WasmFXSuspend {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmFXSuspend {
-    pub const kFunction: Builtin = builtin::WasmFXSuspend;
+impl WasmFXSuspend {
+    pub const FUNCTION: Builtin = builtin::WasmFXSuspend;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,
@@ -11081,19 +11692,19 @@ impl BuiltinCallDescriptor_WasmFXSuspend {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinCallDescriptor_WasmFXSwitch {
+pub struct WasmFXSwitch {
     pub _empty: u8,
 }
 
-impl BuiltinCallDescriptor_WasmFXSwitch {
-    pub const kFunction: Builtin = builtin::WasmFXSwitch;
+impl WasmFXSwitch {
+    pub const FUNCTION: Builtin = builtin::WasmFXSwitch;
 
-    pub const kNeedsFrameState: bool = false;
+    pub const NEEDS_FRAME_STATE: bool = false;
 
-    pub const kProperties: Flags<u8> =
-        Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
+    pub const PROPERTIES: Flags<OperatorProperty, u8> =
+        Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 
-    pub const kEffects: OpEffects = OpEffects {
+    pub const EFFECTS: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
         bits: 7,

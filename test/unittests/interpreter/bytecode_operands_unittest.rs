@@ -4,201 +4,166 @@
 //
 // From test/unittests/interpreter/bytecode-operands-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_56a1, unique_ptr_e138};
+use crate::lib::memory::{
+    UniquePtrBytecodeOperandsTestIsScalableSignedByteTest, UniquePtrBytecodeOperandsTestIsScalableUnsignedByteTest,
+    allocator, make_unique,
+};
 use crate::lib::string::basic_string;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::interpreter::bytecode_operands::{BytecodeOperands, operand_type};
+use crate::src::base::logging::v8_fatal;
+use crate::src::interpreter::bytecode_operands::{BytecodeOperands, OperandType};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeOperandsTest_IsScalableSignedByte_Test {
+pub struct BytecodeOperandsTestIsScalableSignedByteTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeOperandsTest_IsScalableSignedByte_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeOperandsTest_IsScalableSignedByte_Test),
-    pub delete: unsafe fn(*mut BytecodeOperandsTest_IsScalableSignedByte_Test),
-    pub SetUp: unsafe fn(*mut BytecodeOperandsTest_IsScalableSignedByte_Test),
-    pub TearDown: unsafe fn(*mut BytecodeOperandsTest_IsScalableSignedByte_Test),
-    pub TestBody: unsafe fn(*mut BytecodeOperandsTest_IsScalableSignedByte_Test),
-    pub Setup:
-        unsafe fn(*mut BytecodeOperandsTest_IsScalableSignedByte_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BytecodeOperandsTest_IsScalableSignedByte_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeOperandsTest_IsScalableSignedByte_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: BytecodeOperandsTest_IsScalableSignedByte_Test_vtable {
-        destroy: BytecodeOperandsTest_IsScalableSignedByte_Test::dtor,
-        delete: |p0| unsafe {
-            BytecodeOperandsTest_IsScalableSignedByte_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BytecodeOperandsTest_IsScalableSignedByte_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl BytecodeOperandsTest_IsScalableSignedByte_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const BytecodeOperandsTest_IsScalableSignedByte_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl BytecodeOperandsTestIsScalableSignedByteTest {
+    pub unsafe fn test_body(this: *mut Self) {
         rt::check!(
-            BytecodeOperands::IsScalableSignedByte(operand_type::kReg),
-            V8_Fatal,
+            BytecodeOperands::is_scalable_signed_byte(OperandType::Reg),
+            v8_fatal,
             c"BytecodeOperands::IsScalableSignedByte(OperandType::kReg)"
         );
         rt::check!(
-            BytecodeOperands::IsScalableSignedByte(operand_type::kRegList),
-            V8_Fatal,
+            BytecodeOperands::is_scalable_signed_byte(OperandType::RegList),
+            v8_fatal,
             c"BytecodeOperands::IsScalableSignedByte(OperandType::kRegList)"
         );
         rt::check!(
-            BytecodeOperands::IsScalableSignedByte(operand_type::kRegPair),
-            V8_Fatal,
+            BytecodeOperands::is_scalable_signed_byte(OperandType::RegPair),
+            v8_fatal,
             c"BytecodeOperands::IsScalableSignedByte(OperandType::kRegPair)"
         );
         rt::check!(
-            BytecodeOperands::IsScalableSignedByte(operand_type::kRegOut),
-            V8_Fatal,
+            BytecodeOperands::is_scalable_signed_byte(OperandType::RegOut),
+            v8_fatal,
             c"BytecodeOperands::IsScalableSignedByte(OperandType::kRegOut)"
         );
         rt::check!(
-            BytecodeOperands::IsScalableSignedByte(operand_type::kRegOutList),
-            V8_Fatal,
+            BytecodeOperands::is_scalable_signed_byte(OperandType::RegOutList),
+            v8_fatal,
             c"BytecodeOperands::IsScalableSignedByte(OperandType::kRegOutList)"
         );
         rt::check!(
-            BytecodeOperands::IsScalableSignedByte(operand_type::kRegOutPair),
-            V8_Fatal,
+            BytecodeOperands::is_scalable_signed_byte(OperandType::RegOutPair),
+            v8_fatal,
             c"BytecodeOperands::IsScalableSignedByte(OperandType::kRegOutPair)"
         );
         rt::check!(
-            BytecodeOperands::IsScalableSignedByte(operand_type::kRegOutTriple),
-            V8_Fatal,
+            BytecodeOperands::is_scalable_signed_byte(OperandType::RegOutTriple),
+            v8_fatal,
             c"BytecodeOperands::IsScalableSignedByte(OperandType::kRegOutTriple)"
         );
         rt::check!(
-            BytecodeOperands::IsScalableSignedByte(operand_type::kRegInOut),
-            V8_Fatal,
+            BytecodeOperands::is_scalable_signed_byte(OperandType::RegInOut),
+            v8_fatal,
             c"BytecodeOperands::IsScalableSignedByte(OperandType::kRegInOut)"
         );
         rt::check!(
-            BytecodeOperands::IsScalableSignedByte(operand_type::kImm),
-            V8_Fatal,
+            BytecodeOperands::is_scalable_signed_byte(OperandType::Imm),
+            v8_fatal,
             c"BytecodeOperands::IsScalableSignedByte(OperandType::kImm)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableSignedByte(operand_type::kNone),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_signed_byte(OperandType::None),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableSignedByte(OperandType::kNone)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableSignedByte(operand_type::kFlag8),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_signed_byte(OperandType::Flag8),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableSignedByte(OperandType::kFlag8)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableSignedByte(operand_type::kFlag16),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_signed_byte(OperandType::Flag16),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableSignedByte(OperandType::kFlag16)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableSignedByte(operand_type::kIntrinsicId),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_signed_byte(OperandType::IntrinsicId),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableSignedByte(OperandType::kIntrinsicId)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableSignedByte(operand_type::kRuntimeId),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_signed_byte(OperandType::RuntimeId),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableSignedByte(OperandType::kRuntimeId)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableSignedByte(operand_type::kNativeContextIndex),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_signed_byte(OperandType::NativeContextIndex),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableSignedByte(OperandType::kNativeContextIndex)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableSignedByte(operand_type::kAbortReason),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_signed_byte(OperandType::AbortReason),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableSignedByte(OperandType::kAbortReason)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableSignedByte(operand_type::kEmbeddedFeedback),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_signed_byte(OperandType::EmbeddedFeedback),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableSignedByte(OperandType::kEmbeddedFeedback)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableSignedByte(operand_type::kConstantPoolIndex),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_signed_byte(OperandType::ConstantPoolIndex),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableSignedByte(OperandType::kConstantPoolIndex)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableSignedByte(operand_type::kFeedbackSlot),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_signed_byte(OperandType::FeedbackSlot),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableSignedByte(OperandType::kFeedbackSlot)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableSignedByte(operand_type::kContextSlot),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_signed_byte(OperandType::ContextSlot),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableSignedByte(OperandType::kContextSlot)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableSignedByte(operand_type::kCoverageSlot),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_signed_byte(OperandType::CoverageSlot),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableSignedByte(OperandType::kCoverageSlot)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableSignedByte(operand_type::kUImm),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_signed_byte(OperandType::UImm),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableSignedByte(OperandType::kUImm)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableSignedByte(operand_type::kRegCount),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_signed_byte(OperandType::RegCount),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableSignedByte(OperandType::kRegCount)"
         );
     }
 }
 
-pub static BytecodeOperandsTest_IsScalableSignedByte_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeOperandsTest_IsScalableSignedByte_Test_test_info_() {
-    *BytecodeOperandsTest_IsScalableSignedByte_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e138);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeOperandsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBytecodeOperandsTestIsScalableSignedByteTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeOperandsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IsScalableSignedByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -209,212 +174,210 @@ pub unsafe fn start_BytecodeOperandsTest_IsScalableSignedByte_Test_test_info_() 
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(),
                 17,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(),
                 17,
             ),
-            unique_ptr_e138::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeOperandsTest_IsScalableSignedByte_Test>>(
-                    TestFactoryImpl::<BytecodeOperandsTest_IsScalableSignedByte_Test>::internal_new_2c05a(),
-                );
+            UniquePtrBytecodeOperandsTestIsScalableSignedByteTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeOperandsTestIsScalableSignedByteTest>>(TestFactoryImplVtable::<BytecodeOperandsTestIsScalableSignedByteTest>::new_bytecode_operands_test_is_scalable_signed_byte_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BytecodeOperandsTest_IsScalableSignedByte_Test {
+impl BytecodeOperandsTestIsScalableSignedByteTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const BYTECODE_OPERANDS_TEST_IS_SCALABLE_SIGNED_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BytecodeOperandsTest_IsScalableUnsignedByte_Test {
-    pub base: Test,
+pub struct BytecodeOperandsTestIsScalableSignedByteTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeOperandsTestIsScalableSignedByteTest),
+    pub delete: unsafe fn(*mut BytecodeOperandsTestIsScalableSignedByteTest),
+    pub set_up: unsafe fn(*mut BytecodeOperandsTestIsScalableSignedByteTest),
+    pub tear_down: unsafe fn(*mut BytecodeOperandsTestIsScalableSignedByteTest),
+    pub test_body: unsafe fn(*mut BytecodeOperandsTestIsScalableSignedByteTest),
+    pub setup: unsafe fn(*mut BytecodeOperandsTestIsScalableSignedByteTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeOperandsTest_IsScalableUnsignedByte_Test_vtable {
-    pub destroy: unsafe fn(*mut BytecodeOperandsTest_IsScalableUnsignedByte_Test),
-    pub delete: unsafe fn(*mut BytecodeOperandsTest_IsScalableUnsignedByte_Test),
-    pub SetUp: unsafe fn(*mut BytecodeOperandsTest_IsScalableUnsignedByte_Test),
-    pub TearDown: unsafe fn(*mut BytecodeOperandsTest_IsScalableUnsignedByte_Test),
-    pub TestBody: unsafe fn(*mut BytecodeOperandsTest_IsScalableUnsignedByte_Test),
-    pub Setup:
-        unsafe fn(*mut BytecodeOperandsTest_IsScalableUnsignedByte_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static BytecodeOperandsTest_IsScalableUnsignedByte_Test_VTABLE: rt::Const<(
-    rt::VTable<BytecodeOperandsTest_IsScalableUnsignedByte_Test_vtable>,
+pub static BYTECODE_OPERANDS_TEST_IS_SCALABLE_SIGNED_BYTE_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeOperandsTestIsScalableSignedByteTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BytecodeOperandsTest_IsScalableUnsignedByte_Test_vtable {
-        destroy: BytecodeOperandsTest_IsScalableUnsignedByte_Test::dtor,
+    slots: BytecodeOperandsTestIsScalableSignedByteTestVtable {
+        destroy: BytecodeOperandsTestIsScalableSignedByteTest::destroy,
         delete: |p0| unsafe {
-            BytecodeOperandsTest_IsScalableUnsignedByte_Test::dtor(p0);
+            BytecodeOperandsTestIsScalableSignedByteTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: BytecodeOperandsTest_IsScalableUnsignedByte_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BytecodeOperandsTestIsScalableSignedByteTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl BytecodeOperandsTest_IsScalableUnsignedByte_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr =
-            &raw const BytecodeOperandsTest_IsScalableUnsignedByte_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeOperandsTestIsScalableUnsignedByteTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl BytecodeOperandsTestIsScalableUnsignedByteTest {
+    pub unsafe fn test_body(this: *mut Self) {
         rt::check!(
-            BytecodeOperands::IsScalableUnsignedByte(operand_type::kConstantPoolIndex),
-            V8_Fatal,
+            BytecodeOperands::is_scalable_unsigned_byte(OperandType::ConstantPoolIndex),
+            v8_fatal,
             c"BytecodeOperands::IsScalableUnsignedByte(OperandType::kConstantPoolIndex)"
         );
         rt::check!(
-            BytecodeOperands::IsScalableUnsignedByte(operand_type::kFeedbackSlot),
-            V8_Fatal,
+            BytecodeOperands::is_scalable_unsigned_byte(OperandType::FeedbackSlot),
+            v8_fatal,
             c"BytecodeOperands::IsScalableUnsignedByte(OperandType::kFeedbackSlot)"
         );
         rt::check!(
-            BytecodeOperands::IsScalableUnsignedByte(operand_type::kContextSlot),
-            V8_Fatal,
+            BytecodeOperands::is_scalable_unsigned_byte(OperandType::ContextSlot),
+            v8_fatal,
             c"BytecodeOperands::IsScalableUnsignedByte(OperandType::kContextSlot)"
         );
         rt::check!(
-            BytecodeOperands::IsScalableUnsignedByte(operand_type::kCoverageSlot),
-            V8_Fatal,
+            BytecodeOperands::is_scalable_unsigned_byte(OperandType::CoverageSlot),
+            v8_fatal,
             c"BytecodeOperands::IsScalableUnsignedByte(OperandType::kCoverageSlot)"
         );
         rt::check!(
-            BytecodeOperands::IsScalableUnsignedByte(operand_type::kUImm),
-            V8_Fatal,
+            BytecodeOperands::is_scalable_unsigned_byte(OperandType::UImm),
+            v8_fatal,
             c"BytecodeOperands::IsScalableUnsignedByte(OperandType::kUImm)"
         );
         rt::check!(
-            BytecodeOperands::IsScalableUnsignedByte(operand_type::kRegCount),
-            V8_Fatal,
+            BytecodeOperands::is_scalable_unsigned_byte(OperandType::RegCount),
+            v8_fatal,
             c"BytecodeOperands::IsScalableUnsignedByte(OperandType::kRegCount)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kNone),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::None),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kNone)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kReg),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::Reg),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kReg)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kRegList),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::RegList),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kRegList)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kRegPair),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::RegPair),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kRegPair)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kRegOut),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::RegOut),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kRegOut)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kRegOutList),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::RegOutList),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kRegOutList)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kRegOutPair),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::RegOutPair),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kRegOutPair)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kRegOutTriple),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::RegOutTriple),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kRegOutTriple)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kRegInOut),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::RegInOut),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kRegInOut)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kImm),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::Imm),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kImm)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kFlag8),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::Flag8),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kFlag8)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kFlag16),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::Flag16),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kFlag16)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kIntrinsicId),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::IntrinsicId),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kIntrinsicId)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kRuntimeId),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::RuntimeId),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kRuntimeId)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kNativeContextIndex),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::NativeContextIndex),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kNativeContextIndex)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kAbortReason),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::AbortReason),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kAbortReason)"
         );
         rt::check!(
-            !BytecodeOperands::IsScalableUnsignedByte(operand_type::kEmbeddedFeedback),
-            V8_Fatal,
+            !BytecodeOperands::is_scalable_unsigned_byte(OperandType::EmbeddedFeedback),
+            v8_fatal,
             c"!BytecodeOperands::IsScalableUnsignedByte(OperandType::kEmbeddedFeedback)"
         );
     }
 }
 
-pub static BytecodeOperandsTest_IsScalableUnsignedByte_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BYTECODE_OPERANDS_TEST_IS_SCALABLE_UNSIGNED_BYTE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_BytecodeOperandsTest_IsScalableUnsignedByte_Test_test_info_() {
-    *BytecodeOperandsTest_IsScalableUnsignedByte_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_bytecode_operands_test_is_scalable_unsigned_byte_test_test_info() {
+    *BYTECODE_OPERANDS_TEST_IS_SCALABLE_UNSIGNED_BYTE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_56a1);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeOperandsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrBytecodeOperandsTestIsScalableUnsignedByteTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeOperandsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IsScalableUnsignedByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -425,26 +388,60 @@ pub unsafe fn start_BytecodeOperandsTest_IsScalableUnsignedByte_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(),
                 31,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(),
                 31,
             ),
-            unique_ptr_56a1::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeOperandsTest_IsScalableUnsignedByte_Test>>(
-                    TestFactoryImpl::<BytecodeOperandsTest_IsScalableUnsignedByte_Test>::internal_new_2aba8(),
-                );
+            UniquePtrBytecodeOperandsTestIsScalableUnsignedByteTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeOperandsTestIsScalableUnsignedByteTest>>(TestFactoryImplVtable::<BytecodeOperandsTestIsScalableUnsignedByteTest>::new_bytecode_operands_test_is_scalable_unsigned_byte_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl BytecodeOperandsTest_IsScalableUnsignedByte_Test {
+impl BytecodeOperandsTestIsScalableUnsignedByteTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const BYTECODE_OPERANDS_TEST_IS_SCALABLE_UNSIGNED_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeOperandsTestIsScalableUnsignedByteTestVtable {
+    pub destroy: unsafe fn(*mut BytecodeOperandsTestIsScalableUnsignedByteTest),
+    pub delete: unsafe fn(*mut BytecodeOperandsTestIsScalableUnsignedByteTest),
+    pub set_up: unsafe fn(*mut BytecodeOperandsTestIsScalableUnsignedByteTest),
+    pub tear_down: unsafe fn(*mut BytecodeOperandsTestIsScalableUnsignedByteTest),
+    pub test_body: unsafe fn(*mut BytecodeOperandsTestIsScalableUnsignedByteTest),
+    pub setup: unsafe fn(*mut BytecodeOperandsTestIsScalableUnsignedByteTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static BYTECODE_OPERANDS_TEST_IS_SCALABLE_UNSIGNED_BYTE_TEST_VTABLE: rt::Const<(
+    rt::VTable<BytecodeOperandsTestIsScalableUnsignedByteTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: BytecodeOperandsTestIsScalableUnsignedByteTestVtable {
+        destroy: BytecodeOperandsTestIsScalableUnsignedByteTest::destroy,
+        delete: |p0| unsafe {
+            BytecodeOperandsTestIsScalableUnsignedByteTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: BytecodeOperandsTestIsScalableUnsignedByteTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

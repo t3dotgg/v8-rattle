@@ -18,8 +18,8 @@
 #[derive(Clone, Copy)]
 pub struct sha256_state_st {
     pub h: [u32; 8],
-    pub Nl: u32,
-    pub Nh: u32,
+    pub nl: u32,
+    pub nh: u32,
     pub data: [u8; 64],
     pub num: u32,
     pub md_len: u32,

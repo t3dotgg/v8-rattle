@@ -4,12 +4,7 @@
 //
 // From src/sandbox/sandboxable-thread.cc, src/sandbox/sandboxable-thread.h
 
-use crate::src::base::platform::platform::{Thread, Thread_Options, Thread_vtable};
-
-impl SandboxableThread {
-    /// Perform per-thread hardware sandbox initialization before calling Run().
-    pub unsafe fn Dispatch(this: *mut Self) { ((**(this as *const *const Thread_vtable)).Run)(this as *mut Thread); }
-}
+use crate::src::base::platform::platform::{Thread, ThreadOptions, ThreadVtable};
 
 ///
 /// A thread that can be used with the V8 Sandbox's hardware support.
@@ -24,39 +19,44 @@ pub struct SandboxableThread {
     pub base: Thread,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SandboxableThread_vtable {
-    pub destroy: unsafe fn(*mut SandboxableThread),
-    pub delete: unsafe fn(*mut SandboxableThread),
-    pub Run: unsafe fn(*mut SandboxableThread),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut SandboxableThread),
-    pub Dispatch: unsafe fn(*mut SandboxableThread),
+impl SandboxableThread {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, options: *const ThreadOptions) {
+        Thread::construct(this as *mut Thread, options);
+        (*this).base.vptr = &raw const SANDBOXABLE_THREAD_VTABLE.0.0.slots as *const rt::Table;
+    }
 }
 
-pub static SandboxableThread_VTABLE: rt::Const<(rt::VTable<SandboxableThread_vtable>,)> =
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SandboxableThreadVtable {
+    pub destroy: unsafe fn(*mut SandboxableThread),
+    pub delete: unsafe fn(*mut SandboxableThread),
+    pub run: unsafe fn(*mut SandboxableThread),
+    pub notify_started_and_dispatch: unsafe fn(*mut SandboxableThread),
+    pub dispatch: unsafe fn(*mut SandboxableThread),
+}
+
+pub static SANDBOXABLE_THREAD_VTABLE: rt::Const<(rt::VTable<SandboxableThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: SandboxableThread_vtable {
-            destroy: SandboxableThread::dtor,
+        slots: SandboxableThreadVtable {
+            destroy: SandboxableThread::destroy,
             delete: |p0| unsafe {
-                SandboxableThread::dtor(p0);
+                SandboxableThread::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            Run: |p0| rt::pure_virtual(),
-            NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-            Dispatch: SandboxableThread::Dispatch,
+            run: |p0| rt::pure_virtual(),
+            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
+            dispatch: SandboxableThread::dispatch,
         },
     },));
 
 impl SandboxableThread {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, options: *const Thread_Options) {
-        Thread::ctor(this as *mut Thread, options);
-        (*this).base.vptr = &raw const SandboxableThread_VTABLE.0.0.slots as *const rt::Table;
-    }
+    /// Perform per-thread hardware sandbox initialization before calling Run().
+    pub unsafe fn dispatch(this: *mut Self) { ((**(this as *const *const ThreadVtable)).run)(this as *mut Thread); }
 }

@@ -2098,7 +2098,7 @@ static TABLE: [u32; 1032] = [
 
 pub unsafe fn AddressOf(index: RootIndex) -> u32 {
     if IS_OUT_OF_DATE {
-        (*Isolate::roots_table(rt::this(Isolate::Current()))).roots_[index as usize] as u32
+        *(&raw const *Isolate::roots_table(rt::this(Isolate::Current())) as *const usize).add(index as usize) as u32
     } else {
         TABLE[index as usize]
     }

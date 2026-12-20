@@ -29,19 +29,19 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/internal/gtest-type-util.h
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__vector::vector::vector_JsType;
+use crate::lib::memory::allocator;
 use crate::lib::string::basic_string;
+use crate::lib::vector::VectorWasmType;
 use crate::src::compiler::turboshaft::types::{FloatType, WordType};
 use crate::src::objects::swiss_hash_table_helpers::{GroupPortableImpl, GroupSse2Impl, GroupSse2Polyfill};
-use crate::test_::unittests::heap::cppgc::minor_gc_unittest::SimpleGCed;
+use crate::test_::unittests::heap::cppgc::minor_gc_unittest::SimpleGCedVtable;
 
-/// GetTypeName<T>() returns a human-readable name of type T if and only if
+/// get_type_name<T>() returns a human-readable name of type T if and only if
 /// RTTI is enabled, otherwise it returns a dummy type name.
 /// NB: This function is also used in Google Mock, so don't move it inside of
 /// the typed-test-only section below.
-pub unsafe fn GetTypeName(ret: *mut basic_string<i8>) {
-    <basic_string<i8>>::ctor_0(ret, c"<type>".as_ptr(), rt::zeroed!(allocator<i8>));
+pub unsafe fn get_type_name(ret: *mut basic_string<i8>) {
+    <basic_string<i8>>::construct_with_s(ret, c"<type>".as_ptr(), rt::zeroed!(allocator<i8>));
 }
 
 /// The template "selector" struct TemplateSel<Tmpl> is used to
@@ -61,38 +61,25 @@ pub struct TemplateSel {
 /// Tuple-like type lists
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_d7d49<Head_, Tail_0> {
+pub struct Types<Head_, Tail_0> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Head_, Tail_0)>,
 }
 
-pub type gtest_type_params_MinorGCTestForType_ = internal_Types_d7d49<SimpleGCed<64>, SimpleGCed<131072>>;
+pub type TypesLarge = Types<SimpleGCedVtable<64>, SimpleGCedVtable<131072>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_07ba7<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4> {
+pub struct Types_12<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4)>,
 }
 
-pub type Types_i32_u32_isize_usize_f32_f64 = internal_Types_07ba7<i32, u32, isize, usize, f32, f64>;
+pub type TypesU32F32 = Types_12<i32, u32, isize, usize, f32, f64>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_34443<
-    Head_,
-    Tail_0,
-    Tail_1,
-    Tail_2,
-    Tail_3,
-    Tail_4,
-    Tail_5,
-    Tail_6,
-    Tail_7,
-    Tail_8,
-    Tail_13,
-    Tail_14,
-> {
+pub struct Types_5<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6, Tail_7, Tail_8, Tail_13, Tail_14> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(
         Head_,
@@ -110,24 +97,11 @@ pub struct internal_Types_34443<
     )>,
 }
 
-pub type Types_i32_u32_isize_a525 = internal_Types_34443<i32, u32, isize, usize, i64, u64, i8, u8, i16, u16, f32, f64>;
+pub type TypesU32I64F32 = Types_5<i32, u32, isize, usize, i64, u64, i8, u8, i16, u16, f32, f64>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_012b3<
-    Head_,
-    Tail_0,
-    Tail_1,
-    Tail_2,
-    Tail_3,
-    Tail_4,
-    Tail_5,
-    Tail_6,
-    Tail_7,
-    Tail_8,
-    Tail_11,
-    Tail_12,
-> {
+pub struct Types_6<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6, Tail_7, Tail_8, Tail_11, Tail_12> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(
         Head_,
@@ -145,34 +119,20 @@ pub struct internal_Types_012b3<
     )>,
 }
 
-pub type Types_i32_u32_isize_dfe4 =
-    internal_Types_012b3<i32, u32, isize, usize, i64, u64, i8, u8, i16, u16, isize, usize>;
+pub type TypesU32I64 = Types_6<i32, u32, isize, usize, i64, u64, i8, u8, i16, u16, isize, usize>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_4b3c1<Head_, Tail_0, Tail_1, Tail_2> {
+pub struct Types_13<Head_, Tail_0, Tail_1, Tail_2> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Head_, Tail_0, Tail_1, Tail_2)>,
 }
 
-pub type Types_i32_u32_isize_usize = internal_Types_4b3c1<i32, u32, isize, usize>;
+pub type TypesU32 = Types_13<i32, u32, isize, usize>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_e7ad7<
-    Head_,
-    Tail_0,
-    Tail_1,
-    Tail_2,
-    Tail_3,
-    Tail_4,
-    Tail_5,
-    Tail_6,
-    Tail_7,
-    Tail_8,
-    Tail_9,
-    Tail_10,
-> {
+pub struct Types_4<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6, Tail_7, Tail_8, Tail_9, Tail_10> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(
         Head_,
@@ -190,50 +150,35 @@ pub struct internal_Types_e7ad7<
     )>,
 }
 
-pub type Types_i64_u64_i8_u8_7ba2 = internal_Types_e7ad7<i64, u64, i8, u8, i16, u16, i32, u32, isize, usize, f32, f64>;
+pub type TypesU64F32 = Types_4<i64, u64, i8, u8, i16, u16, i32, u32, isize, usize, f32, f64>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_18225<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6, Tail_7, Tail_8> {
+pub struct Types_14<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6, Tail_7, Tail_8> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6, Tail_7, Tail_8)>,
 }
 
-pub type Types_i64_u64_i8_u8_a7f2 = internal_Types_18225<i64, u64, i8, u8, i16, u16, i32, u32, isize, usize>;
+pub type TypesU64 = Types_14<i64, u64, i8, u8, i16, u16, i32, u32, isize, usize>;
 
-pub type Types_isize_usize_f32_f64 = internal_Types_4b3c1<isize, usize, f32, f64>;
+pub type TypesUsizeF32 = Types_13<isize, usize, f32, f64>;
 
-pub type Types_isize_usize_i64_0b86 =
-    internal_Types_012b3<isize, usize, i64, u64, i8, u8, i16, u16, i32, u32, f32, f64>;
+pub type TypesUsizeI64F32 = Types_6<isize, usize, i64, u64, i8, u8, i16, u16, i32, u32, f32, f64>;
 
-pub type Types_isize_usize_i64_ef7e =
-    internal_Types_e7ad7<isize, usize, i64, u64, i8, u8, i16, u16, i32, u32, isize, usize>;
+pub type TypesUsizeI64 = Types_4<isize, usize, i64, u64, i8, u8, i16, u16, i32, u32, isize, usize>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_eb993<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6> {
+pub struct Types_15<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6)>,
 }
 
-pub type Types_i16_u16_i32_u32_3085 = internal_Types_eb993<i16, u16, i32, u32, isize, usize, f32, f64>;
+pub type TypesU16F32 = Types_15<i16, u16, i32, u32, isize, usize, f32, f64>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_042e3<
-    Head_,
-    Tail_0,
-    Tail_1,
-    Tail_2,
-    Tail_3,
-    Tail_4,
-    Tail_5,
-    Tail_6,
-    Tail_7,
-    Tail_8,
-    Tail_15,
-    Tail_16,
-> {
+pub struct Types_2<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6, Tail_7, Tail_8, Tail_15, Tail_16> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(
         Head_,
@@ -251,60 +196,44 @@ pub struct internal_Types_042e3<
     )>,
 }
 
-pub type Types_i16_u16_i32_u32_af59 =
-    internal_Types_042e3<i16, u16, i32, u32, isize, usize, i64, u64, i8, u8, f32, f64>;
+pub type TypesU16I64F32 = Types_2<i16, u16, i32, u32, isize, usize, i64, u64, i8, u8, f32, f64>;
 
-pub type Types_i16_u16_i32_u32_00bf =
-    internal_Types_34443<i16, u16, i32, u32, isize, usize, i64, u64, i8, u8, isize, usize>;
+pub type TypesU16I64 = Types_5<i16, u16, i32, u32, isize, usize, i64, u64, i8, u8, isize, usize>;
 
-pub type Types_i16_u16_i32_u32_isize_usize = internal_Types_07ba7<i16, u16, i32, u32, isize, usize>;
+pub type TypesU16 = Types_12<i16, u16, i32, u32, isize, usize>;
 
-pub type Types_i8_u8_i16_u16_156c = internal_Types_18225<i8, u8, i16, u16, i32, u32, isize, usize, f32, f64>;
+pub type TypesU8F32 = Types_14<i8, u8, i16, u16, i32, u32, isize, usize, f32, f64>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Types_i8_u8_i16_u16_425d {
+pub struct TypesU8I64F32 {
     pub _empty: u8,
 }
 
-pub type Types_i8_u8_i16_u16_d9f0 =
-    internal_Types_042e3<i8, u8, i16, u16, i32, u32, isize, usize, i64, u64, isize, usize>;
+pub type TypesU8I64 = Types_2<i8, u8, i16, u16, i32, u32, isize, usize, i64, u64, isize, usize>;
 
-pub type Types_i8_u8_i16_u16_05e1 = internal_Types_eb993<i8, u8, i16, u16, i32, u32, isize, usize>;
+pub type TypesU8 = Types_15<i8, u8, i16, u16, i32, u32, isize, usize>;
 
-pub type Types_vector_u8_string = internal_Types_d7d49<vector_JsType, basic_string<i8>>;
+pub type TypesString = Types<VectorWasmType, basic_string<i8>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_92f3f<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6, Tail_7> {
+pub struct Types_16<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6, Tail_7> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6, Tail_7)>,
 }
 
-pub type Types_u8_i16_u16_i32_0122 = internal_Types_92f3f<u8, i16, u16, i32, u32, isize, usize, f32, f64>;
+pub type TypesI16F32 = Types_16<u8, i16, u16, i32, u32, isize, usize, f32, f64>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Types_u8_i16_u16_i32_a488 {
+pub struct TypesI16I64F32 {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_587f9<
-    Head_,
-    Tail_0,
-    Tail_1,
-    Tail_2,
-    Tail_3,
-    Tail_4,
-    Tail_5,
-    Tail_6,
-    Tail_7,
-    Tail_8,
-    Tail_14,
-    Tail_15,
-> {
+pub struct Types_3<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6, Tail_7, Tail_8, Tail_14, Tail_15> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(
         Head_,
@@ -322,43 +251,29 @@ pub struct internal_Types_587f9<
     )>,
 }
 
-pub type Types_u8_i16_u16_i32_4ba8 =
-    internal_Types_587f9<u8, i16, u16, i32, u32, isize, usize, i64, u64, i8, isize, usize>;
+pub type TypesI16I64 = Types_3<u8, i16, u16, i32, u32, isize, usize, i64, u64, i8, isize, usize>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_33b83<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5> {
+pub struct Types_17<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5)>,
 }
 
-pub type Types_u8_i16_u16_i32_u32_isize_usize = internal_Types_33b83<u8, i16, u16, i32, u32, isize, usize>;
+pub type TypesI16 = Types_17<u8, i16, u16, i32, u32, isize, usize>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_fc36b<Head_, Tail_0, Tail_1, Tail_2, Tail_3> {
+pub struct Types_18<Head_, Tail_0, Tail_1, Tail_2, Tail_3> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Head_, Tail_0, Tail_1, Tail_2, Tail_3)>,
 }
 
-pub type Types_u32_isize_usize_f32_f64 = internal_Types_fc36b<u32, isize, usize, f32, f64>;
+pub type TypesIsizeF32 = Types_18<u32, isize, usize, f32, f64>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_7fff3<
-    Head_,
-    Tail_0,
-    Tail_1,
-    Tail_2,
-    Tail_3,
-    Tail_4,
-    Tail_5,
-    Tail_6,
-    Tail_7,
-    Tail_8,
-    Tail_12,
-    Tail_13,
-> {
+pub struct Types_7<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6, Tail_7, Tail_8, Tail_12, Tail_13> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(
         Head_,
@@ -376,25 +291,11 @@ pub struct internal_Types_7fff3<
     )>,
 }
 
-pub type Types_u32_isize_usize_c7ba =
-    internal_Types_7fff3<u32, isize, usize, i64, u64, i8, u8, i16, u16, i32, f32, f64>;
+pub type TypesIsizeI64F32 = Types_7<u32, isize, usize, i64, u64, i8, u8, i16, u16, i32, f32, f64>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_d6cc7<
-    Head_,
-    Tail_0,
-    Tail_1,
-    Tail_2,
-    Tail_3,
-    Tail_4,
-    Tail_5,
-    Tail_6,
-    Tail_7,
-    Tail_8,
-    Tail_10,
-    Tail_11,
-> {
+pub struct Types_8<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6, Tail_7, Tail_8, Tail_10, Tail_11> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(
         Head_,
@@ -412,21 +313,20 @@ pub struct internal_Types_d6cc7<
     )>,
 }
 
-pub type Types_u32_isize_usize_8df7 =
-    internal_Types_d6cc7<u32, isize, usize, i64, u64, i8, u8, i16, u16, i32, isize, usize>;
+pub type TypesIsizeI64 = Types_8<u32, isize, usize, i64, u64, i8, u8, i16, u16, i32, isize, usize>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_c4e85<Head_, Tail_0, Tail_1> {
+pub struct Types_10<Head_, Tail_0, Tail_1> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Head_, Tail_0, Tail_1)>,
 }
 
-pub type Types_u32_isize_usize = internal_Types_c4e85<u32, isize, usize>;
+pub type TypesIsize = Types_10<u32, isize, usize>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_40e03<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6, Tail_7, Tail_8, Tail_9> {
+pub struct Types_11<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, Tail_5, Tail_6, Tail_7, Tail_8, Tail_9> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(
         Head_,
@@ -443,35 +343,33 @@ pub struct internal_Types_40e03<Head_, Tail_0, Tail_1, Tail_2, Tail_3, Tail_4, T
     )>,
 }
 
-pub type Types_u64_i8_u8_i16_7e9d = internal_Types_40e03<u64, i8, u8, i16, u16, i32, u32, isize, usize, f32, f64>;
+pub type TypesI8F32 = Types_11<u64, i8, u8, i16, u16, i32, u32, isize, usize, f32, f64>;
 
-pub type Types_u64_i8_u8_i16_f5e0 = internal_Types_92f3f<u64, i8, u8, i16, u16, i32, u32, isize, usize>;
+pub type TypesI8 = Types_16<u64, i8, u8, i16, u16, i32, u32, isize, usize>;
 
-pub type Types_usize_f32_f64 = internal_Types_c4e85<usize, f32, f64>;
+pub type TypesF32 = Types_10<usize, f32, f64>;
 
-pub type Types_usize_i64_u64_i8_2638 =
-    internal_Types_d6cc7<usize, i64, u64, i8, u8, i16, u16, i32, u32, isize, f32, f64>;
+pub type TypesI64F32 = Types_8<usize, i64, u64, i8, u8, i16, u16, i32, u32, isize, f32, f64>;
 
-pub type Types_usize_i64_u64_i8_bf1c = internal_Types_40e03<usize, i64, u64, i8, u8, i16, u16, i32, u32, isize, usize>;
+pub type TypesI64 = Types_11<usize, i64, u64, i8, u8, i16, u16, i32, u32, isize, usize>;
 
-pub type Types_u16_i32_u32_isize_usize_f32_f64 = internal_Types_33b83<u16, i32, u32, isize, usize, f32, f64>;
+pub type TypesI32F32 = Types_17<u16, i32, u32, isize, usize, f32, f64>;
 
-pub type Types_u16_i32_u32_1762 = internal_Types_587f9<u16, i32, u32, isize, usize, i64, u64, i8, u8, i16, f32, f64>;
+pub type TypesI32I64F32 = Types_3<u16, i32, u32, isize, usize, i64, u64, i8, u8, i16, f32, f64>;
 
-pub type Types_u16_i32_u32_43bb =
-    internal_Types_7fff3<u16, i32, u32, isize, usize, i64, u64, i8, u8, i16, isize, usize>;
+pub type TypesI32I64 = Types_7<u16, i32, u32, isize, usize, i64, u64, i8, u8, i16, isize, usize>;
 
-pub type Types_u16_i32_u32_isize_usize = internal_Types_fc36b<u16, i32, u32, isize, usize>;
+pub type TypesI32 = Types_18<u16, i32, u32, isize, usize>;
 
-pub type Types_Float32Type_Float64Type = internal_Types_d7d49<FloatType<32>, FloatType<64>>;
+pub type TypesFloat64Type = Types<FloatType<32>, FloatType<64>>;
 
-pub type Types_Word32Type_Word64Type = internal_Types_d7d49<WordType<32>, WordType<64>>;
+pub type TypesWord64Type = Types<WordType<32>, WordType<64>>;
 
-pub type Types_GroupSse2Impl_383c = internal_Types_c4e85<GroupSse2Impl, GroupSse2Polyfill, GroupPortableImpl>;
+pub type TypesGroupSse2Polyfill = Types_10<GroupSse2Impl, GroupSse2Polyfill, GroupPortableImpl>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_Types_02d3f<Head_> {
+pub struct Types_9<Head_> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<Head_>,
 }

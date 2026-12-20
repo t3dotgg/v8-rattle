@@ -4,12 +4,13 @@
 //
 // From include/cppgc/internal/persistent-node.h
 
+use crate::experimental::redline::fast::scope::New;
 use crate::include::cppgc::visitor::RootVisitor;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__vector::vector::vector_c341;
-use crate::lib::source_location::{__Cr_source_location___impl_value_ddb70, source_location};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_714_VALUE, source_location};
+use crate::lib::vector::VectorPersistentNode;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
-use crate::src::heap::cppgc_internal::logging::FatalImpl;
+use crate::src::heap::cppgc_internal::logging::fatal_impl;
 use crate::src::heap::cppgc_internal::platform::FatalOutOfMemoryHandler;
 
 /// PersistentNode represents a variant of two states:
@@ -18,84 +19,89 @@ use crate::src::heap::cppgc_internal::platform::FatalOutOfMemoryHandler;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentNode {
-    pub owner_: *mut rt::c_void,
-    pub trace_: Option<unsafe fn(*mut RootVisitor, *const rt::c_void)>,
+    pub owner: *mut rt::c_void,
+    pub trace: Option<unsafe fn(*mut RootVisitor, *const rt::c_void)>,
 }
 
 impl PersistentNode {
     #[inline(always)]
-    pub unsafe fn next_(&self) -> *mut *mut PersistentNode { &raw const self.owner_ as *mut *mut PersistentNode }
+    pub unsafe fn next(&self) -> *mut *mut PersistentNode { &raw const self.owner as *mut *mut PersistentNode }
 }
 
 impl PersistentNode {
     #[inline]
-    pub unsafe fn new() -> Self { Self { owner_: std::ptr::null_mut::<rt::c_void>(), trace_: None } }
+    pub unsafe fn new() -> Self { Self { owner: std::ptr::null_mut::<rt::c_void>(), trace: None } }
 
     #[inline]
-    pub unsafe fn InitializeAsUsedNode(
+    pub unsafe fn initialize_as_used_node(
         this: *mut Self,
         owner: *mut rt::c_void,
         trace: Option<unsafe fn(*mut RootVisitor, *const rt::c_void)>,
     ) {
-        (*this).owner_ = owner;
-        (*this).trace_ = trace;
+        (*this).owner = owner;
+        (*this).trace = trace;
     }
 
     #[inline]
-    pub unsafe fn InitializeAsFreeNode(this: *mut Self, next: *mut Self) {
-        *(*this).next_() = next;
-        (*this).trace_ = None;
+    pub unsafe fn initialize_as_free_node(this: *mut Self, next: *mut Self) {
+        *(*this).next() = next;
+        (*this).trace = None;
     }
 
     #[inline]
-    pub unsafe fn UpdateOwner(this: *mut Self, owner: *mut rt::c_void) { (*this).owner_ = owner; }
+    pub unsafe fn update_owner(this: *mut Self, owner: *mut rt::c_void) { (*this).owner = owner; }
 
     #[inline]
-    pub unsafe fn FreeListNext(this: *const Self) -> *mut Self { *(*this).next_() }
+    pub unsafe fn free_list_next(this: *const Self) -> *mut Self { *(*this).next() }
 
     #[inline]
-    pub unsafe fn Trace(this: *const Self, root_visitor: *mut RootVisitor) {
-        rt::known((*this).trace_)(root_visitor, (*this).owner_);
+    pub unsafe fn trace(this: *const Self, root_visitor: *mut RootVisitor) {
+        rt::known((*this).trace)(root_visitor, (*this).owner);
     }
 
     #[inline]
-    pub unsafe fn IsUsed(this: *const Self) -> bool { (*this).trace_.is_some() }
+    pub unsafe fn is_used(this: *const Self) -> bool { (*this).trace.is_some() }
 
     #[inline]
-    pub unsafe fn owner(this: *const Self) -> *mut rt::c_void { (*this).owner_ }
+    pub unsafe fn owner(this: *const Self) -> *mut rt::c_void { (*this).owner }
+}
+
+impl New for PersistentNode {
+    #[inline(always)]
+    unsafe fn new() -> Self { PersistentNode::new() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentRegionBase {
-    pub nodes_: vector_c341,
-    pub free_list_head_: *mut PersistentNode,
-    pub nodes_in_use_: usize,
-    pub oom_handler_: *const FatalOutOfMemoryHandler,
+    pub nodes: VectorPersistentNode,
+    pub free_list_head: *mut PersistentNode,
+    pub nodes_in_use: usize,
+    pub oom_handler: *const FatalOutOfMemoryHandler,
 }
 
 impl PersistentRegionBase {
     #[inline]
-    pub unsafe fn TryAllocateNodeFromFreeList(
+    pub unsafe fn try_allocate_node_from_free_list(
         this: *mut Self,
         owner: *mut rt::c_void,
         trace: Option<unsafe fn(*mut RootVisitor, *const rt::c_void)>,
     ) -> *mut PersistentNode {
         let mut node: *mut PersistentNode = std::ptr::null_mut::<PersistentNode>();
-        if !(*this).free_list_head_.is_null() {
-            node = (*this).free_list_head_;
-            (*this).free_list_head_ = PersistentNode::FreeListNext((*this).free_list_head_);
-            PersistentNode::InitializeAsUsedNode(node, owner, trace);
-            (*this).nodes_in_use_ = (*this).nodes_in_use_.wrapping_add(1);
+        if !(*this).free_list_head.is_null() {
+            node = (*this).free_list_head;
+            (*this).free_list_head = PersistentNode::free_list_next((*this).free_list_head);
+            PersistentNode::initialize_as_used_node(node, owner, trace);
+            (*this).nodes_in_use = (*this).nodes_in_use.wrapping_add(1);
         }
         node
     }
 
     #[inline]
-    pub unsafe fn FreeNode(this: *mut Self, node: *mut PersistentNode) {
-        PersistentNode::InitializeAsFreeNode(node, (*this).free_list_head_);
-        (*this).free_list_head_ = node;
-        (*this).nodes_in_use_ = (*this).nodes_in_use_.wrapping_sub(1);
+    pub unsafe fn free_node(this: *mut Self, node: *mut PersistentNode) {
+        PersistentNode::initialize_as_free_node(node, (*this).free_list_head);
+        (*this).free_list_head = node;
+        (*this).nodes_in_use = (*this).nodes_in_use.wrapping_sub(1);
     }
 }
 
@@ -105,43 +111,44 @@ impl PersistentRegionBase {
 #[derive(Clone, Copy)]
 pub struct PersistentRegion {
     pub base: PersistentRegionBase,
-    pub heap_: *const HeapBase,
+    pub heap: *const HeapBase,
 }
 
 impl PersistentRegion {
     #[inline(always)]
-    pub unsafe fn ctor(this: *mut Self, heap: *const HeapBase, oom_handler: *const FatalOutOfMemoryHandler) {
-        PersistentRegionBase::ctor(this as *mut PersistentRegionBase, oom_handler);
-        (*this).heap_ = heap;
+    pub unsafe fn construct(this: *mut Self, heap: *const HeapBase, oom_handler: *const FatalOutOfMemoryHandler) {
+        PersistentRegionBase::construct(this as *mut PersistentRegionBase, oom_handler);
+        (*this).heap = heap;
     }
 
     /// Clears Persistent fields to avoid stale pointers after heap teardown.
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { PersistentRegionBase::dtor(this as *mut PersistentRegionBase); }
+    pub unsafe fn destroy(this: *mut Self) { PersistentRegionBase::destroy(this as *mut PersistentRegionBase); }
 
     #[inline(always)]
-    pub unsafe fn AllocateNode(
+    pub unsafe fn allocate_node(
         this: *mut Self,
         owner: *mut rt::c_void,
         trace: Option<unsafe fn(*mut RootVisitor, *const rt::c_void)>,
     ) -> *mut PersistentNode {
-        let node = PersistentRegionBase::TryAllocateNodeFromFreeList(this as *mut PersistentRegionBase, owner, trace);
+        let node =
+            PersistentRegionBase::try_allocate_node_from_free_list(this as *mut PersistentRegionBase, owner, trace);
         if !node.is_null() {
             return node;
         }
         // Slow path allocation allows for checking thread correspondence.
-        if !Self::IsCreationThread(this) {
-            FatalImpl(
+        if !Self::is_creation_thread(this) {
+            fatal_impl(
                 c"IsCreationThread()".as_ptr(),
-                SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ddb70.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_714_VALUE.p() }),
             );
         }
-        PersistentRegionBase::RefillFreeListAndAllocateNode(this as *mut PersistentRegionBase, owner, trace)
+        PersistentRegionBase::refill_free_list_and_allocate_node(this as *mut PersistentRegionBase, owner, trace)
     }
 
     #[inline(always)]
-    pub unsafe fn FreeNode(this: *mut Self, node: *mut PersistentNode) {
-        PersistentRegionBase::FreeNode(this as *mut PersistentRegionBase, node);
+    pub unsafe fn free_node(this: *mut Self, node: *mut PersistentNode) {
+        PersistentRegionBase::free_node(this as *mut PersistentRegionBase, node);
     }
 }
 
@@ -155,7 +162,7 @@ pub struct PersistentRegionLock {
 
 impl rt::Destroy for PersistentRegionLock {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PersistentRegionLock) { PersistentRegionLock::dtor(this) }
+    unsafe fn destroy(this: *mut PersistentRegionLock) { PersistentRegionLock::destroy(this) }
 }
 
 /// Variant of PersistentRegionBase that checks whether the PersistentRegionLock
@@ -168,22 +175,23 @@ pub struct CrossThreadPersistentRegion {
 
 impl CrossThreadPersistentRegion {
     #[inline(always)]
-    pub unsafe fn AllocateNode(
+    pub unsafe fn allocate_node(
         this: *mut Self,
         owner: *mut rt::c_void,
         trace: Option<unsafe fn(*mut RootVisitor, *const rt::c_void)>,
     ) -> *mut PersistentNode {
-        PersistentRegionLock::AssertLocked();
-        let node = PersistentRegionBase::TryAllocateNodeFromFreeList(this as *mut PersistentRegionBase, owner, trace);
+        PersistentRegionLock::assert_locked();
+        let node =
+            PersistentRegionBase::try_allocate_node_from_free_list(this as *mut PersistentRegionBase, owner, trace);
         if !node.is_null() {
             return node;
         }
-        PersistentRegionBase::RefillFreeListAndAllocateNode(this as *mut PersistentRegionBase, owner, trace)
+        PersistentRegionBase::refill_free_list_and_allocate_node(this as *mut PersistentRegionBase, owner, trace)
     }
 
     #[inline(always)]
-    pub unsafe fn FreeNode(this: *mut Self, node: *mut PersistentNode) {
-        PersistentRegionLock::AssertLocked();
-        PersistentRegionBase::FreeNode(this as *mut PersistentRegionBase, node);
+    pub unsafe fn free_node(this: *mut Self, node: *mut PersistentNode) {
+        PersistentRegionLock::assert_locked();
+        PersistentRegionBase::free_node(this as *mut PersistentRegionBase, node);
     }
 }

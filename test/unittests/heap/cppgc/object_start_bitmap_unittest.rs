@@ -4,69 +4,75 @@
 //
 // From test/unittests/heap/cppgc/object-start-bitmap-unittest.cc
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    make_unique_T_712, unique_ptr_0993, unique_ptr_0f33, unique_ptr_2155, unique_ptr_455f, unique_ptr_57aa,
-    unique_ptr_8459, unique_ptr_8cf2, unique_ptr_ae45, unique_ptr_bcc2, unique_ptr_e056, unique_ptr_e957,
-    unique_ptr_f648, unique_ptr_fd4e,
+use crate::include::v8_platform::PageAllocatorPermission;
+use crate::lib::memory::{
+    UniquePtrObjectStartBitmapTestAdjacentObjectsAtBeginTest, UniquePtrObjectStartBitmapTestAdjacentObjectsAtEndTest,
+    UniquePtrObjectStartBitmapTestFindHeaderApproximateTest, UniquePtrObjectStartBitmapTestFindHeaderExactTest,
+    UniquePtrObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest,
+    UniquePtrObjectStartBitmapTestFindHeaderNextCellTest, UniquePtrObjectStartBitmapTestFindHeaderSameCellTest,
+    UniquePtrObjectStartBitmapTestInitialEmptyTest, UniquePtrObjectStartBitmapTestMoreThanZeroEntriesPossibleTest,
+    UniquePtrObjectStartBitmapTestSetBitCheckBitTest, UniquePtrObjectStartBitmapTestSetBitClearBitImpliesEmptyTest,
+    UniquePtrObjectStartBitmapTestSetBitClearbitCheckBitTest, UniquePtrObjectStartBitmapTestSetBitImpliesNonEmptyTest,
+    allocator, make_unique,
 };
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::page_allocator::PageAllocator;
-use crate::src::heap::cppgc_internal::globals::kPageSize;
+use crate::src::heap::cppgc_internal::globals::{AccessMode, PAGE_SIZE};
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::object_start_bitmap::ObjectStartBitmap;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperLT_u32_usize;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ObjectStartBitmapTest;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_lt_usize_u32;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_object_start_bitmap_test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    get_bool_assertion_failure_message, make_and_register_test_info,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageWithBitmap {
-    pub allocator_: PageAllocator,
-    pub base_: *mut rt::c_void,
-    pub bitmap_: *mut ObjectStartBitmap,
+    pub allocator: PageAllocator,
+    pub base: *mut rt::c_void,
+    pub bitmap: *mut ObjectStartBitmap,
 }
 
 impl PageWithBitmap {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        PageAllocator::ctor(&raw mut (*this).allocator_);
-        (*this).base_ = PageAllocator::AllocatePages(
-            &raw mut (*this).allocator_,
+    pub unsafe fn construct(this: *mut Self) {
+        PageAllocator::construct(&raw mut (*this).allocator);
+        (*this).base = PageAllocator::allocate_pages(
+            &raw mut (*this).allocator,
             std::ptr::null_mut::<rt::c_void>(),
-            kPageSize,
-            kPageSize,
-            crate::include::v8_platform::PageAllocator::kReadWrite,
+            PAGE_SIZE,
+            PAGE_SIZE,
+            PageAllocatorPermission::ReadWrite,
         );
-        let p_1 = (*this).base_ as *mut ObjectStartBitmap;
-        ObjectStartBitmap::ctor(p_1);
-        (*this).bitmap_ = p_1;
+        let p = (*this).base as *mut ObjectStartBitmap;
+        ObjectStartBitmap::construct(p);
+        (*this).bitmap = p;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        PageAllocator::FreePages(&raw mut (*this).allocator_, (*this).base_, kPageSize);
-        PageAllocator::dtor(&raw mut (*this).allocator_);
+    pub unsafe fn destroy(this: *mut Self) {
+        PageAllocator::free_pages(&raw mut (*this).allocator, (*this).base, PAGE_SIZE);
+        PageAllocator::destroy(&raw mut (*this).allocator);
     }
 
     #[inline]
-    pub unsafe fn bitmap(this: *const Self) -> *mut ObjectStartBitmap { (*this).bitmap_ }
+    pub unsafe fn bitmap(this: *const Self) -> *mut ObjectStartBitmap { (*this).bitmap }
 
     #[inline]
-    pub unsafe fn base(this: *const Self) -> *mut rt::c_void { (*this).base_ }
+    pub unsafe fn base(this: *const Self) -> *mut rt::c_void { (*this).base }
 }
 
 #[repr(C)]
@@ -76,73 +82,51 @@ pub struct ObjectStartBitmapTest {
     pub page: PageWithBitmap,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_vtable {
-    pub destroy: unsafe fn(*mut ObjectStartBitmapTest),
-    pub delete: unsafe fn(*mut ObjectStartBitmapTest),
-    pub SetUp: unsafe fn(*mut ObjectStartBitmapTest),
-    pub TearDown: unsafe fn(*mut ObjectStartBitmapTest),
-    pub TestBody: unsafe fn(*mut ObjectStartBitmapTest),
-    pub Setup: unsafe fn(*mut ObjectStartBitmapTest) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ObjectStartBitmapTest_VTABLE: rt::Const<(rt::VTable<ObjectStartBitmapTest_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ObjectStartBitmapTest_vtable {
-            destroy: ObjectStartBitmapTest::dtor,
-            delete: |p0| unsafe {
-                ObjectStartBitmapTest::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
 impl ObjectStartBitmapTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const ObjectStartBitmapTest_VTABLE.0.0.slots as *const rt::Table;
-        PageWithBitmap::ctor(&raw mut (*this).page);
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const OBJECT_START_BITMAP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        PageWithBitmap::construct(&raw mut (*this).page);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const ObjectStartBitmapTest_VTABLE.0.0.slots as *const rt::Table;
-        PageWithBitmap::dtor(&raw mut (*this).page);
-        Test::dtor(this as *mut Test);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const OBJECT_START_BITMAP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        PageWithBitmap::destroy(&raw mut (*this).page);
+        Test::destroy(this as *mut Test);
     }
 
     #[inline]
-    pub unsafe fn AllocateObject(this: *mut Self, object_position: usize) {
-        ObjectStartBitmap::SetBit::<0>(Self::bitmap(this), Self::ObjectAddress(this, object_position));
+    pub unsafe fn allocate_object(this: *mut Self, object_position: usize) {
+        ObjectStartBitmap::set_bit::<{ AccessMode::NonAtomic as u8 }>(
+            Self::bitmap(this),
+            Self::object_address(this, object_position),
+        );
     }
 
     #[inline]
-    pub unsafe fn FreeObject(this: *mut Self, object_position: usize) {
-        ObjectStartBitmap::ClearBit::<0>(Self::bitmap(this), Self::ObjectAddress(this, object_position));
+    pub unsafe fn free_object(this: *mut Self, object_position: usize) {
+        ObjectStartBitmap::clear_bit::<{ AccessMode::NonAtomic as u8 }>(
+            Self::bitmap(this),
+            Self::object_address(this, object_position),
+        );
     }
 
     #[inline]
-    pub unsafe fn CheckObjectAllocated(this: *mut Self, object_position: usize) -> bool {
-        ObjectStartBitmap::CheckBit_0(Self::bitmap(this), Self::ObjectAddress(this, object_position))
+    pub unsafe fn check_object_allocated(this: *mut Self, object_position: usize) -> bool {
+        ObjectStartBitmap::check_bit(Self::bitmap(this), Self::object_address(this, object_position))
     }
 
     #[inline]
-    pub unsafe fn ObjectAddress(this: *const Self, pos: usize) -> *mut u8 {
+    pub unsafe fn object_address(this: *const Self, pos: usize) -> *mut u8 {
         (PageWithBitmap::base(&raw const (*this).page) as usize)
-            .wrapping_add(pos.wrapping_mul(ObjectStartBitmap::Granularity())) as *mut u8
+            .wrapping_add(pos.wrapping_mul(ObjectStartBitmap::granularity())) as *mut u8
     }
 
     #[inline]
-    pub unsafe fn ObjectHeader(this: *const Self, pos: usize) -> *mut HeapObjectHeader {
-        Self::ObjectAddress(this, pos) as *mut HeapObjectHeader
+    pub unsafe fn object_header(this: *const Self, pos: usize) -> *mut HeapObjectHeader {
+        Self::object_address(this, pos) as *mut HeapObjectHeader
     }
 
     #[inline]
@@ -151,11 +135,11 @@ impl ObjectStartBitmapTest {
     }
 
     #[inline]
-    pub unsafe fn IsEmpty(this: *const Self) -> bool {
+    pub unsafe fn is_empty(this: *const Self) -> bool {
         let mut count: usize = 0;
-        ObjectStartBitmap::internal_Iterate_Lambda_Lambda_const_219_d80f7(
+        ObjectStartBitmap::iterate::<ObjectStartBitmapTestIsEmptyClosure>(
             Self::bitmap(this),
-            ObjectStartBitmapTest_IsEmpty_Lambda { count: &raw mut count },
+            ObjectStartBitmapTestIsEmptyClosure { count: &raw mut count },
         );
         count == 0
     }
@@ -163,65 +147,64 @@ impl ObjectStartBitmapTest {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_IsEmpty_Lambda {
+pub struct ObjectStartBitmapTestIsEmptyClosure {
     pub count: *mut usize,
 }
 
-impl ObjectStartBitmapTest_IsEmpty_Lambda {
+impl ObjectStartBitmapTestIsEmptyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, p1: *mut u8) { *(*this).count = (*(*this).count).wrapping_add(1); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test {
-    pub base: ObjectStartBitmapTest,
+pub struct ObjectStartBitmapTestVtable {
+    pub destroy: unsafe fn(*mut ObjectStartBitmapTest),
+    pub delete: unsafe fn(*mut ObjectStartBitmapTest),
+    pub set_up: unsafe fn(*mut ObjectStartBitmapTest),
+    pub tear_down: unsafe fn(*mut ObjectStartBitmapTest),
+    pub test_body: unsafe fn(*mut ObjectStartBitmapTest),
+    pub setup: unsafe fn(*mut ObjectStartBitmapTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static OBJECT_START_BITMAP_TEST_VTABLE: rt::Const<(rt::VTable<ObjectStartBitmapTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ObjectStartBitmapTestVtable {
+            destroy: ObjectStartBitmapTest::destroy,
+            delete: |p0| unsafe {
+                ObjectStartBitmapTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+pub trait Call: Sized {
+    unsafe fn call(this: *const Self, current: *mut u8);
+}
+
+impl Call for ObjectStartBitmapTestIsEmptyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, p1: *mut u8) { ObjectStartBitmapTestIsEmptyClosure::call(this, p1) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test_vtable {
-    pub destroy: unsafe fn(*mut ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test),
-    pub delete: unsafe fn(*mut ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test),
-    pub SetUp: unsafe fn(*mut ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test),
-    pub TearDown: unsafe fn(*mut ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test),
-    pub TestBody: unsafe fn(*mut ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test),
-    pub Setup: unsafe fn(
-        *mut ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct ObjectStartBitmapTestMoreThanZeroEntriesPossibleTest {
+    pub base: ObjectStartBitmapTest,
 }
 
-pub static ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test_VTABLE: rt::Const<(
-    rt::VTable<ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test_vtable {
-        destroy: ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test::dtor,
-        delete: |p0| unsafe {
-            ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ObjectStartBitmapTest::ctor(this as *mut ObjectStartBitmapTest);
-        (*this).base.base.vptr =
-            &raw const ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {
+impl ObjectStartBitmapTestMoreThanZeroEntriesPossibleTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let max_entries: usize = 16384;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLT_u32_usize(
+            cmp_helper_lt_usize_u32(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"max_entries".as_ptr(),
@@ -231,44 +214,43 @@ impl ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                         84,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test_test_info_: rt::Late<*mut TestInfo> =
-    rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test_test_info_() {
-    *ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_fd4e);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrObjectStartBitmapTestMoreThanZeroEntriesPossibleTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"MoreThanZeroEntriesPossible".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -279,277 +261,278 @@ pub unsafe fn start_ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test_test_
                 );
                 t_2.live()
             },
-            GetTypeId_ObjectStartBitmapTest(),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_object_start_bitmap_test(),
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 82,
             ),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 82,
             ),
-            unique_ptr_fd4e::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test>>(
-                    TestFactoryImpl::<ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test>::internal_new_89f78(),
-                );
+            UniquePtrObjectStartBitmapTestMoreThanZeroEntriesPossibleTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ObjectStartBitmapTestMoreThanZeroEntriesPossibleTest>>(TestFactoryImplVtable::<ObjectStartBitmapTestMoreThanZeroEntriesPossibleTest>::new_object_start_bitmap_test_more_than_zero_entries_possible_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test {
+impl ObjectStartBitmapTestMoreThanZeroEntriesPossibleTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ObjectStartBitmapTest::dtor(this as *mut ObjectStartBitmapTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        ObjectStartBitmapTest::construct(this as *mut ObjectStartBitmapTest);
+        (*this).base.base.vptr =
+            &raw const OBJECT_START_BITMAP_TEST_MORE_THAN_ZERO_ENTRIES_POSSIBLE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ObjectStartBitmapTest::destroy(this as *mut ObjectStartBitmapTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_InitialEmpty_Test {
-    pub base: ObjectStartBitmapTest,
+pub struct ObjectStartBitmapTestMoreThanZeroEntriesPossibleTestVtable {
+    pub destroy: unsafe fn(*mut ObjectStartBitmapTestMoreThanZeroEntriesPossibleTest),
+    pub delete: unsafe fn(*mut ObjectStartBitmapTestMoreThanZeroEntriesPossibleTest),
+    pub set_up: unsafe fn(*mut ObjectStartBitmapTestMoreThanZeroEntriesPossibleTest),
+    pub tear_down: unsafe fn(*mut ObjectStartBitmapTestMoreThanZeroEntriesPossibleTest),
+    pub test_body: unsafe fn(*mut ObjectStartBitmapTestMoreThanZeroEntriesPossibleTest),
+    pub setup:
+        unsafe fn(*mut ObjectStartBitmapTestMoreThanZeroEntriesPossibleTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_InitialEmpty_Test_vtable {
-    pub destroy: unsafe fn(*mut ObjectStartBitmapTest_InitialEmpty_Test),
-    pub delete: unsafe fn(*mut ObjectStartBitmapTest_InitialEmpty_Test),
-    pub SetUp: unsafe fn(*mut ObjectStartBitmapTest_InitialEmpty_Test),
-    pub TearDown: unsafe fn(*mut ObjectStartBitmapTest_InitialEmpty_Test),
-    pub TestBody: unsafe fn(*mut ObjectStartBitmapTest_InitialEmpty_Test),
-    pub Setup: unsafe fn(*mut ObjectStartBitmapTest_InitialEmpty_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ObjectStartBitmapTest_InitialEmpty_Test_VTABLE: rt::Const<(
-    rt::VTable<ObjectStartBitmapTest_InitialEmpty_Test_vtable>,
+pub static OBJECT_START_BITMAP_TEST_MORE_THAN_ZERO_ENTRIES_POSSIBLE_TEST_VTABLE: rt::Const<(
+    rt::VTable<ObjectStartBitmapTestMoreThanZeroEntriesPossibleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ObjectStartBitmapTest_InitialEmpty_Test_vtable {
-        destroy: ObjectStartBitmapTest_InitialEmpty_Test::dtor,
+    slots: ObjectStartBitmapTestMoreThanZeroEntriesPossibleTestVtable {
+        destroy: ObjectStartBitmapTestMoreThanZeroEntriesPossibleTest::destroy,
         delete: |p0| unsafe {
-            ObjectStartBitmapTest_InitialEmpty_Test::dtor(p0);
+            ObjectStartBitmapTestMoreThanZeroEntriesPossibleTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ObjectStartBitmapTest_InitialEmpty_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ObjectStartBitmapTestMoreThanZeroEntriesPossibleTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl ObjectStartBitmapTest_InitialEmpty_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ObjectStartBitmapTest::ctor(this as *mut ObjectStartBitmapTest);
-        (*this).base.base.vptr =
-            &raw const ObjectStartBitmapTest_InitialEmpty_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectStartBitmapTestInitialEmptyTest {
+    pub base: ObjectStartBitmapTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl ObjectStartBitmapTestInitialEmptyTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(ObjectStartBitmapTest::IsEmpty(
-                    this as *const ObjectStartBitmapTest,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ObjectStartBitmapTest::is_empty(
+                        this as *const ObjectStartBitmapTest
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
-                            __size_: 63,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
+                            __size: 63,
                             _of: std::marker::PhantomData,
                         },
                         87,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"IsEmpty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static ObjectStartBitmapTest_InitialEmpty_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OBJECT_START_BITMAP_TEST_INITIAL_EMPTY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_ObjectStartBitmapTest_InitialEmpty_Test_test_info_() {
-    *ObjectStartBitmapTest_InitialEmpty_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_8cf2);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"InitialEmpty".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        87,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_ObjectStartBitmapTest(),
-                SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
+pub unsafe fn start_object_start_bitmap_test_initial_empty_test_test_info() {
+    *OBJECT_START_BITMAP_TEST_INITIAL_EMPTY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrObjectStartBitmapTestInitialEmptyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"InitialEmpty".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     87,
-                ),
-                SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
-                    87,
-                ),
-                unique_ptr_8cf2::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<ObjectStartBitmapTest_InitialEmpty_Test>>(
-                        TestFactoryImpl::<ObjectStartBitmapTest_InitialEmpty_Test>::internal_new_7690d(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_object_start_bitmap_test(),
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
+                87,
+            ),
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
+                87,
+            ),
+            UniquePtrObjectStartBitmapTestInitialEmptyTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ObjectStartBitmapTestInitialEmptyTest>>(TestFactoryImplVtable::<ObjectStartBitmapTestInitialEmptyTest>::new_object_start_bitmap_test_initial_empty_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl ObjectStartBitmapTest_InitialEmpty_Test {
+impl ObjectStartBitmapTestInitialEmptyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ObjectStartBitmapTest::dtor(this as *mut ObjectStartBitmapTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        ObjectStartBitmapTest::construct(this as *mut ObjectStartBitmapTest);
+        (*this).base.base.vptr =
+            &raw const OBJECT_START_BITMAP_TEST_INITIAL_EMPTY_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ObjectStartBitmapTest::destroy(this as *mut ObjectStartBitmapTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test {
-    pub base: ObjectStartBitmapTest,
+pub struct ObjectStartBitmapTestInitialEmptyTestVtable {
+    pub destroy: unsafe fn(*mut ObjectStartBitmapTestInitialEmptyTest),
+    pub delete: unsafe fn(*mut ObjectStartBitmapTestInitialEmptyTest),
+    pub set_up: unsafe fn(*mut ObjectStartBitmapTestInitialEmptyTest),
+    pub tear_down: unsafe fn(*mut ObjectStartBitmapTestInitialEmptyTest),
+    pub test_body: unsafe fn(*mut ObjectStartBitmapTestInitialEmptyTest),
+    pub setup: unsafe fn(*mut ObjectStartBitmapTestInitialEmptyTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test_vtable {
-    pub destroy: unsafe fn(*mut ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test),
-    pub delete: unsafe fn(*mut ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test),
-    pub SetUp: unsafe fn(*mut ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test),
-    pub TearDown: unsafe fn(*mut ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test),
-    pub TestBody: unsafe fn(*mut ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test),
-    pub Setup:
-        unsafe fn(*mut ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test_VTABLE: rt::Const<(
-    rt::VTable<ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test_vtable>,
+pub static OBJECT_START_BITMAP_TEST_INITIAL_EMPTY_TEST_VTABLE: rt::Const<(
+    rt::VTable<ObjectStartBitmapTestInitialEmptyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test_vtable {
-        destroy: ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test::dtor,
+    slots: ObjectStartBitmapTestInitialEmptyTestVtable {
+        destroy: ObjectStartBitmapTestInitialEmptyTest::destroy,
         delete: |p0| unsafe {
-            ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test::dtor(p0);
+            ObjectStartBitmapTestInitialEmptyTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ObjectStartBitmapTestInitialEmptyTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ObjectStartBitmapTest::ctor(this as *mut ObjectStartBitmapTest);
-        (*this).base.base.vptr =
-            &raw const ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectStartBitmapTestSetBitImpliesNonEmptyTest {
+    pub base: ObjectStartBitmapTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, 0);
+impl ObjectStartBitmapTestSetBitImpliesNonEmptyTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        ObjectStartBitmapTest::allocate_object(this as *mut ObjectStartBitmapTest, 0);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(ObjectStartBitmapTest::IsEmpty(
-                    this as *const ObjectStartBitmapTest,
-                )),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ObjectStartBitmapTest::is_empty(
+                        this as *const ObjectStartBitmapTest
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
-                            __size_: 63,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
+                            __size: 63,
                             _of: std::marker::PhantomData,
                         },
                         91,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"IsEmpty()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OBJECT_START_BITMAP_TEST_SET_BIT_IMPLIES_NON_EMPTY_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test_test_info_() {
-    *ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_object_start_bitmap_test_set_bit_implies_non_empty_test_test_info() {
+    *OBJECT_START_BITMAP_TEST_SET_BIT_IMPLIES_NON_EMPTY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f648);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrObjectStartBitmapTestSetBitImpliesNonEmptyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SetBitImpliesNonEmpty".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -560,283 +543,282 @@ pub unsafe fn start_ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_ObjectStartBitmapTest(),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_object_start_bitmap_test(),
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 89,
             ),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 89,
             ),
-            unique_ptr_f648::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test>>(
-                    TestFactoryImpl::<ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test>::internal_new_dad7d(),
-                );
+            UniquePtrObjectStartBitmapTestSetBitImpliesNonEmptyTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ObjectStartBitmapTestSetBitImpliesNonEmptyTest>>(TestFactoryImplVtable::<ObjectStartBitmapTestSetBitImpliesNonEmptyTest>::new_object_start_bitmap_test_set_bit_implies_non_empty_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test {
+impl ObjectStartBitmapTestSetBitImpliesNonEmptyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ObjectStartBitmapTest::dtor(this as *mut ObjectStartBitmapTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        ObjectStartBitmapTest::construct(this as *mut ObjectStartBitmapTest);
+        (*this).base.base.vptr =
+            &raw const OBJECT_START_BITMAP_TEST_SET_BIT_IMPLIES_NON_EMPTY_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ObjectStartBitmapTest::destroy(this as *mut ObjectStartBitmapTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_SetBitCheckBit_Test {
-    pub base: ObjectStartBitmapTest,
+pub struct ObjectStartBitmapTestSetBitImpliesNonEmptyTestVtable {
+    pub destroy: unsafe fn(*mut ObjectStartBitmapTestSetBitImpliesNonEmptyTest),
+    pub delete: unsafe fn(*mut ObjectStartBitmapTestSetBitImpliesNonEmptyTest),
+    pub set_up: unsafe fn(*mut ObjectStartBitmapTestSetBitImpliesNonEmptyTest),
+    pub tear_down: unsafe fn(*mut ObjectStartBitmapTestSetBitImpliesNonEmptyTest),
+    pub test_body: unsafe fn(*mut ObjectStartBitmapTestSetBitImpliesNonEmptyTest),
+    pub setup: unsafe fn(*mut ObjectStartBitmapTestSetBitImpliesNonEmptyTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_SetBitCheckBit_Test_vtable {
-    pub destroy: unsafe fn(*mut ObjectStartBitmapTest_SetBitCheckBit_Test),
-    pub delete: unsafe fn(*mut ObjectStartBitmapTest_SetBitCheckBit_Test),
-    pub SetUp: unsafe fn(*mut ObjectStartBitmapTest_SetBitCheckBit_Test),
-    pub TearDown: unsafe fn(*mut ObjectStartBitmapTest_SetBitCheckBit_Test),
-    pub TestBody: unsafe fn(*mut ObjectStartBitmapTest_SetBitCheckBit_Test),
-    pub Setup: unsafe fn(*mut ObjectStartBitmapTest_SetBitCheckBit_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ObjectStartBitmapTest_SetBitCheckBit_Test_VTABLE: rt::Const<(
-    rt::VTable<ObjectStartBitmapTest_SetBitCheckBit_Test_vtable>,
+pub static OBJECT_START_BITMAP_TEST_SET_BIT_IMPLIES_NON_EMPTY_TEST_VTABLE: rt::Const<(
+    rt::VTable<ObjectStartBitmapTestSetBitImpliesNonEmptyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ObjectStartBitmapTest_SetBitCheckBit_Test_vtable {
-        destroy: ObjectStartBitmapTest_SetBitCheckBit_Test::dtor,
+    slots: ObjectStartBitmapTestSetBitImpliesNonEmptyTestVtable {
+        destroy: ObjectStartBitmapTestSetBitImpliesNonEmptyTest::destroy,
         delete: |p0| unsafe {
-            ObjectStartBitmapTest_SetBitCheckBit_Test::dtor(p0);
+            ObjectStartBitmapTestSetBitImpliesNonEmptyTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ObjectStartBitmapTest_SetBitCheckBit_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ObjectStartBitmapTestSetBitImpliesNonEmptyTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl ObjectStartBitmapTest_SetBitCheckBit_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ObjectStartBitmapTest::ctor(this as *mut ObjectStartBitmapTest);
-        (*this).base.base.vptr =
-            &raw const ObjectStartBitmapTest_SetBitCheckBit_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectStartBitmapTestSetBitCheckBitTest {
+    pub base: ObjectStartBitmapTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl ObjectStartBitmapTestSetBitCheckBitTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let object_num: usize = 7;
-        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, object_num);
+        ObjectStartBitmapTest::allocate_object(this as *mut ObjectStartBitmapTest, object_num);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(ObjectStartBitmapTest::CheckObjectAllocated(
-                    this as *mut ObjectStartBitmapTest,
-                    object_num,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ObjectStartBitmapTest::check_object_allocated(
+                        this as *mut ObjectStartBitmapTest,
+                        object_num
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
-                            __size_: 63,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
+                            __size: 63,
                             _of: std::marker::PhantomData,
                         },
                         97,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"CheckObjectAllocated(object_num)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static ObjectStartBitmapTest_SetBitCheckBit_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OBJECT_START_BITMAP_TEST_SET_BIT_CHECK_BIT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_ObjectStartBitmapTest_SetBitCheckBit_Test_test_info_() {
-    *ObjectStartBitmapTest_SetBitCheckBit_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_455f);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"SetBitCheckBit".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        94,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_ObjectStartBitmapTest(),
-                SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
+pub unsafe fn start_object_start_bitmap_test_set_bit_check_bit_test_test_info() {
+    *OBJECT_START_BITMAP_TEST_SET_BIT_CHECK_BIT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrObjectStartBitmapTestSetBitCheckBitTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"SetBitCheckBit".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
                     94,
-                ),
-                SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
-                    94,
-                ),
-                unique_ptr_455f::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<ObjectStartBitmapTest_SetBitCheckBit_Test>>(
-                        TestFactoryImpl::<ObjectStartBitmapTest_SetBitCheckBit_Test>::internal_new_5b539(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                );
+                t_2.live()
+            },
+            get_type_id_object_start_bitmap_test(),
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
+                94,
+            ),
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
+                94,
+            ),
+            UniquePtrObjectStartBitmapTestSetBitCheckBitTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ObjectStartBitmapTestSetBitCheckBitTest>>(TestFactoryImplVtable::<ObjectStartBitmapTestSetBitCheckBitTest>::new_object_start_bitmap_test_set_bit_check_bit_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
 }
 
-impl ObjectStartBitmapTest_SetBitCheckBit_Test {
+impl ObjectStartBitmapTestSetBitCheckBitTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ObjectStartBitmapTest::dtor(this as *mut ObjectStartBitmapTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        ObjectStartBitmapTest::construct(this as *mut ObjectStartBitmapTest);
+        (*this).base.base.vptr =
+            &raw const OBJECT_START_BITMAP_TEST_SET_BIT_CHECK_BIT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ObjectStartBitmapTest::destroy(this as *mut ObjectStartBitmapTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_SetBitClearbitCheckBit_Test {
-    pub base: ObjectStartBitmapTest,
+pub struct ObjectStartBitmapTestSetBitCheckBitTestVtable {
+    pub destroy: unsafe fn(*mut ObjectStartBitmapTestSetBitCheckBitTest),
+    pub delete: unsafe fn(*mut ObjectStartBitmapTestSetBitCheckBitTest),
+    pub set_up: unsafe fn(*mut ObjectStartBitmapTestSetBitCheckBitTest),
+    pub tear_down: unsafe fn(*mut ObjectStartBitmapTestSetBitCheckBitTest),
+    pub test_body: unsafe fn(*mut ObjectStartBitmapTestSetBitCheckBitTest),
+    pub setup: unsafe fn(*mut ObjectStartBitmapTestSetBitCheckBitTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_SetBitClearbitCheckBit_Test_vtable {
-    pub destroy: unsafe fn(*mut ObjectStartBitmapTest_SetBitClearbitCheckBit_Test),
-    pub delete: unsafe fn(*mut ObjectStartBitmapTest_SetBitClearbitCheckBit_Test),
-    pub SetUp: unsafe fn(*mut ObjectStartBitmapTest_SetBitClearbitCheckBit_Test),
-    pub TearDown: unsafe fn(*mut ObjectStartBitmapTest_SetBitClearbitCheckBit_Test),
-    pub TestBody: unsafe fn(*mut ObjectStartBitmapTest_SetBitClearbitCheckBit_Test),
-    pub Setup:
-        unsafe fn(*mut ObjectStartBitmapTest_SetBitClearbitCheckBit_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ObjectStartBitmapTest_SetBitClearbitCheckBit_Test_VTABLE: rt::Const<(
-    rt::VTable<ObjectStartBitmapTest_SetBitClearbitCheckBit_Test_vtable>,
+pub static OBJECT_START_BITMAP_TEST_SET_BIT_CHECK_BIT_TEST_VTABLE: rt::Const<(
+    rt::VTable<ObjectStartBitmapTestSetBitCheckBitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ObjectStartBitmapTest_SetBitClearbitCheckBit_Test_vtable {
-        destroy: ObjectStartBitmapTest_SetBitClearbitCheckBit_Test::dtor,
+    slots: ObjectStartBitmapTestSetBitCheckBitTestVtable {
+        destroy: ObjectStartBitmapTestSetBitCheckBitTest::destroy,
         delete: |p0| unsafe {
-            ObjectStartBitmapTest_SetBitClearbitCheckBit_Test::dtor(p0);
+            ObjectStartBitmapTestSetBitCheckBitTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ObjectStartBitmapTest_SetBitClearbitCheckBit_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ObjectStartBitmapTestSetBitCheckBitTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl ObjectStartBitmapTest_SetBitClearbitCheckBit_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ObjectStartBitmapTest::ctor(this as *mut ObjectStartBitmapTest);
-        (*this).base.base.vptr =
-            &raw const ObjectStartBitmapTest_SetBitClearbitCheckBit_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectStartBitmapTestSetBitClearbitCheckBitTest {
+    pub base: ObjectStartBitmapTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl ObjectStartBitmapTestSetBitClearbitCheckBitTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let object_num: usize = 77;
-        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, object_num);
-        ObjectStartBitmapTest::FreeObject(this as *mut ObjectStartBitmapTest, object_num);
+        ObjectStartBitmapTest::allocate_object(this as *mut ObjectStartBitmapTest, object_num);
+        ObjectStartBitmapTest::free_object(this as *mut ObjectStartBitmapTest, object_num);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(ObjectStartBitmapTest::CheckObjectAllocated(
-                    this as *mut ObjectStartBitmapTest,
-                    object_num,
-                )),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ObjectStartBitmapTest::check_object_allocated(
+                        this as *mut ObjectStartBitmapTest,
+                        object_num
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
-                            __size_: 63,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
+                            __size: 63,
                             _of: std::marker::PhantomData,
                         },
                         104,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"CheckObjectAllocated(object_num)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static ObjectStartBitmapTest_SetBitClearbitCheckBit_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OBJECT_START_BITMAP_TEST_SET_BIT_CLEARBIT_CHECK_BIT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_ObjectStartBitmapTest_SetBitClearbitCheckBit_Test_test_info_() {
-    *ObjectStartBitmapTest_SetBitClearbitCheckBit_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_object_start_bitmap_test_set_bit_clearbit_check_bit_test_test_info() {
+    *OBJECT_START_BITMAP_TEST_SET_BIT_CLEARBIT_CHECK_BIT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2155);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrObjectStartBitmapTestSetBitClearbitCheckBitTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SetBitClearbitCheckBit".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -847,141 +829,139 @@ pub unsafe fn start_ObjectStartBitmapTest_SetBitClearbitCheckBit_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_ObjectStartBitmapTest(),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_object_start_bitmap_test(),
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 100,
             ),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 100,
             ),
-            unique_ptr_2155::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ObjectStartBitmapTest_SetBitClearbitCheckBit_Test>>(
-                    TestFactoryImpl::<ObjectStartBitmapTest_SetBitClearbitCheckBit_Test>::internal_new_a6234(),
-                );
+            UniquePtrObjectStartBitmapTestSetBitClearbitCheckBitTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ObjectStartBitmapTestSetBitClearbitCheckBitTest>>(TestFactoryImplVtable::<ObjectStartBitmapTestSetBitClearbitCheckBitTest>::new_object_start_bitmap_test_set_bit_clearbit_check_bit_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ObjectStartBitmapTest_SetBitClearbitCheckBit_Test {
+impl ObjectStartBitmapTestSetBitClearbitCheckBitTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ObjectStartBitmapTest::dtor(this as *mut ObjectStartBitmapTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        ObjectStartBitmapTest::construct(this as *mut ObjectStartBitmapTest);
+        (*this).base.base.vptr =
+            &raw const OBJECT_START_BITMAP_TEST_SET_BIT_CLEARBIT_CHECK_BIT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ObjectStartBitmapTest::destroy(this as *mut ObjectStartBitmapTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test {
-    pub base: ObjectStartBitmapTest,
+pub struct ObjectStartBitmapTestSetBitClearbitCheckBitTestVtable {
+    pub destroy: unsafe fn(*mut ObjectStartBitmapTestSetBitClearbitCheckBitTest),
+    pub delete: unsafe fn(*mut ObjectStartBitmapTestSetBitClearbitCheckBitTest),
+    pub set_up: unsafe fn(*mut ObjectStartBitmapTestSetBitClearbitCheckBitTest),
+    pub tear_down: unsafe fn(*mut ObjectStartBitmapTestSetBitClearbitCheckBitTest),
+    pub test_body: unsafe fn(*mut ObjectStartBitmapTestSetBitClearbitCheckBitTest),
+    pub setup: unsafe fn(*mut ObjectStartBitmapTestSetBitClearbitCheckBitTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test_vtable {
-    pub destroy: unsafe fn(*mut ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test),
-    pub delete: unsafe fn(*mut ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test),
-    pub SetUp: unsafe fn(*mut ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test),
-    pub TearDown: unsafe fn(*mut ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test),
-    pub TestBody: unsafe fn(*mut ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test),
-    pub Setup: unsafe fn(
-        *mut ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test_VTABLE: rt::Const<(
-    rt::VTable<ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test_vtable>,
+pub static OBJECT_START_BITMAP_TEST_SET_BIT_CLEARBIT_CHECK_BIT_TEST_VTABLE: rt::Const<(
+    rt::VTable<ObjectStartBitmapTestSetBitClearbitCheckBitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test_vtable {
-        destroy: ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test::dtor,
+    slots: ObjectStartBitmapTestSetBitClearbitCheckBitTestVtable {
+        destroy: ObjectStartBitmapTestSetBitClearbitCheckBitTest::destroy,
         delete: |p0| unsafe {
-            ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test::dtor(p0);
+            ObjectStartBitmapTestSetBitClearbitCheckBitTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ObjectStartBitmapTestSetBitClearbitCheckBitTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ObjectStartBitmapTest::ctor(this as *mut ObjectStartBitmapTest);
-        (*this).base.base.vptr =
-            &raw const ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectStartBitmapTestSetBitClearBitImpliesEmptyTest {
+    pub base: ObjectStartBitmapTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl ObjectStartBitmapTestSetBitClearBitImpliesEmptyTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let object_num: usize = 123;
-        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, object_num);
-        ObjectStartBitmapTest::FreeObject(this as *mut ObjectStartBitmapTest, object_num);
+        ObjectStartBitmapTest::allocate_object(this as *mut ObjectStartBitmapTest, object_num);
+        ObjectStartBitmapTest::free_object(this as *mut ObjectStartBitmapTest, object_num);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(ObjectStartBitmapTest::IsEmpty(
-                    this as *const ObjectStartBitmapTest,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ObjectStartBitmapTest::is_empty(
+                        this as *const ObjectStartBitmapTest
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
-                            __size_: 63,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
+                            __size: 63,
                             _of: std::marker::PhantomData,
                         },
                         111,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"IsEmpty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
 }
 
-pub static ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static OBJECT_START_BITMAP_TEST_SET_BIT_CLEAR_BIT_IMPLIES_EMPTY_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test_test_info_() {
-    *ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_object_start_bitmap_test_set_bit_clear_bit_implies_empty_test_test_info() {
+    *OBJECT_START_BITMAP_TEST_SET_BIT_CLEAR_BIT_IMPLIES_EMPTY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ae45);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrObjectStartBitmapTestSetBitClearBitImpliesEmptyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SetBitClearBitImpliesEmpty".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -992,165 +972,167 @@ pub unsafe fn start_ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test_test_i
                 );
                 t_2.live()
             },
-            GetTypeId_ObjectStartBitmapTest(),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_object_start_bitmap_test(),
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 107,
             ),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 107,
             ),
-            unique_ptr_ae45::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test>>(
-                    TestFactoryImpl::<ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test>::internal_new_1195b(),
-                );
+            UniquePtrObjectStartBitmapTestSetBitClearBitImpliesEmptyTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ObjectStartBitmapTestSetBitClearBitImpliesEmptyTest>>(TestFactoryImplVtable::<ObjectStartBitmapTestSetBitClearBitImpliesEmptyTest>::new_object_start_bitmap_test_set_bit_clear_bit_implies_empty_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test {
+impl ObjectStartBitmapTestSetBitClearBitImpliesEmptyTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ObjectStartBitmapTest::dtor(this as *mut ObjectStartBitmapTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        ObjectStartBitmapTest::construct(this as *mut ObjectStartBitmapTest);
+        (*this).base.base.vptr =
+            &raw const OBJECT_START_BITMAP_TEST_SET_BIT_CLEAR_BIT_IMPLIES_EMPTY_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ObjectStartBitmapTest::destroy(this as *mut ObjectStartBitmapTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test {
-    pub base: ObjectStartBitmapTest,
+pub struct ObjectStartBitmapTestSetBitClearBitImpliesEmptyTestVtable {
+    pub destroy: unsafe fn(*mut ObjectStartBitmapTestSetBitClearBitImpliesEmptyTest),
+    pub delete: unsafe fn(*mut ObjectStartBitmapTestSetBitClearBitImpliesEmptyTest),
+    pub set_up: unsafe fn(*mut ObjectStartBitmapTestSetBitClearBitImpliesEmptyTest),
+    pub tear_down: unsafe fn(*mut ObjectStartBitmapTestSetBitClearBitImpliesEmptyTest),
+    pub test_body: unsafe fn(*mut ObjectStartBitmapTestSetBitClearBitImpliesEmptyTest),
+    pub setup:
+        unsafe fn(*mut ObjectStartBitmapTestSetBitClearBitImpliesEmptyTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_vtable {
-    pub destroy: unsafe fn(*mut ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test),
-    pub delete: unsafe fn(*mut ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test),
-    pub SetUp: unsafe fn(*mut ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test),
-    pub TearDown: unsafe fn(*mut ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test),
-    pub TestBody: unsafe fn(*mut ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test),
-    pub Setup:
-        unsafe fn(*mut ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_VTABLE: rt::Const<(
-    rt::VTable<ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_vtable>,
+pub static OBJECT_START_BITMAP_TEST_SET_BIT_CLEAR_BIT_IMPLIES_EMPTY_TEST_VTABLE: rt::Const<(
+    rt::VTable<ObjectStartBitmapTestSetBitClearBitImpliesEmptyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_vtable {
-        destroy: ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test::dtor,
+    slots: ObjectStartBitmapTestSetBitClearBitImpliesEmptyTestVtable {
+        destroy: ObjectStartBitmapTestSetBitClearBitImpliesEmptyTest::destroy,
         delete: |p0| unsafe {
-            ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test::dtor(p0);
+            ObjectStartBitmapTestSetBitClearBitImpliesEmptyTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ObjectStartBitmapTestSetBitClearBitImpliesEmptyTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ObjectStartBitmapTest::ctor(this as *mut ObjectStartBitmapTest);
-        (*this).base.base.vptr =
-            &raw const ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectStartBitmapTestAdjacentObjectsAtBeginTest {
+    pub base: ObjectStartBitmapTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, 0);
-        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, 1);
+impl ObjectStartBitmapTestAdjacentObjectsAtBeginTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        ObjectStartBitmapTest::allocate_object(this as *mut ObjectStartBitmapTest, 0);
+        ObjectStartBitmapTest::allocate_object(this as *mut ObjectStartBitmapTest, 1);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(ObjectStartBitmapTest::CheckObjectAllocated(
-                    this as *mut ObjectStartBitmapTest,
-                    3,
-                )),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ObjectStartBitmapTest::check_object_allocated(
+                        this as *mut ObjectStartBitmapTest,
+                        3
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
-                            __size_: 63,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
+                            __size: 63,
                             _of: std::marker::PhantomData,
                         },
                         117,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"CheckObjectAllocated(3)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         let mut count: usize = 0;
-        ObjectStartBitmap::internal_Iterate_Lambda_Lambda_const_219_31a36(
+        ObjectStartBitmap::iterate::<ObjectStartBitmapTestAdjacentObjectsAtBeginTestTestBodyClosure>(
             ObjectStartBitmapTest::bitmap(this as *const ObjectStartBitmapTest),
-            ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_TestBody_Lambda { count: &raw mut count, this_: this },
+            ObjectStartBitmapTestAdjacentObjectsAtBeginTestTestBodyClosure { count: &raw mut count, this_: this },
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(&raw mut gtest_ar, c"2u".as_ptr(), c"count".as_ptr(), &2, &raw const count);
+            EqHelper::compare::<u32, usize>(&raw mut gtest_ar, c"2u".as_ptr(), c"count".as_ptr(), &2, &raw const count);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                         127,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OBJECT_START_BITMAP_TEST_ADJACENT_OBJECTS_AT_BEGIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_test_info_() {
-    *ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_object_start_bitmap_test_adjacent_objects_at_begin_test_test_info() {
+    *OBJECT_START_BITMAP_TEST_ADJACENT_OBJECTS_AT_BEGIN_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0993);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrObjectStartBitmapTestAdjacentObjectsAtBeginTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"AdjacentObjectsAtBegin".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1161,93 +1143,86 @@ pub unsafe fn start_ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_ObjectStartBitmapTest(),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_object_start_bitmap_test(),
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 114,
             ),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 114,
             ),
-            unique_ptr_0993::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test>>(
-                    TestFactoryImpl::<ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test>::internal_new_7898c(),
-                );
+            UniquePtrObjectStartBitmapTestAdjacentObjectsAtBeginTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ObjectStartBitmapTestAdjacentObjectsAtBeginTest>>(TestFactoryImplVtable::<ObjectStartBitmapTestAdjacentObjectsAtBeginTest>::new_object_start_bitmap_test_adjacent_objects_at_begin_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ObjectStartBitmapTest::dtor(this as *mut ObjectStartBitmapTest); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_TestBody_Lambda {
+pub struct ObjectStartBitmapTestAdjacentObjectsAtBeginTestTestBodyClosure {
     pub count: *mut usize,
-    pub this_: *mut ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test,
+    pub this_: *mut ObjectStartBitmapTestAdjacentObjectsAtBeginTest,
 }
 
-impl ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_TestBody_Lambda {
+impl ObjectStartBitmapTestAdjacentObjectsAtBeginTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, current: *mut u8) {
         if *(*this).count == 0 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u8_ptr_u8_ptr(
+                EqHelper::compare_u8_ptr_u8(
                     &raw mut gtest_ar,
                     c"ObjectAddress(0)".as_ptr(),
                     c"current".as_ptr(),
-                    &ObjectStartBitmapTest::ObjectAddress((*this).this_ as *const ObjectStartBitmapTest, 0),
+                    &ObjectStartBitmapTest::object_address((*this).this_ as *const ObjectStartBitmapTest, 0),
                     &raw const current,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_1, Message);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::ctor(t_1.p());
-                        let a_2 = t_1.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_3.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             121,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_3.live(), a_2);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         } else if *(*this).count == 1 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u8_ptr_u8_ptr(
+                EqHelper::compare_u8_ptr_u8(
                     &raw mut gtest_ar,
                     c"ObjectAddress(1)".as_ptr(),
                     c"current".as_ptr(),
-                    &ObjectStartBitmapTest::ObjectAddress((*this).this_ as *const ObjectStartBitmapTest, 1),
+                    &ObjectStartBitmapTest::object_address((*this).this_ as *const ObjectStartBitmapTest, 1),
                     &raw const current,
                 );
-                let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_4, Message);
-                        rt::temp!(t_6, AssertHelper);
-                        Message::ctor(t_4.p());
-                        let a_5 = t_4.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_6.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             123,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_6.live(), a_5);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -1256,147 +1231,155 @@ impl ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_TestBody_Lambda {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test {
-    pub base: ObjectStartBitmapTest,
+impl ObjectStartBitmapTestAdjacentObjectsAtBeginTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        ObjectStartBitmapTest::construct(this as *mut ObjectStartBitmapTest);
+        (*this).base.base.vptr =
+            &raw const OBJECT_START_BITMAP_TEST_ADJACENT_OBJECTS_AT_BEGIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ObjectStartBitmapTest::destroy(this as *mut ObjectStartBitmapTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_vtable {
-    pub destroy: unsafe fn(*mut ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test),
-    pub delete: unsafe fn(*mut ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test),
-    pub SetUp: unsafe fn(*mut ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test),
-    pub TearDown: unsafe fn(*mut ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test),
-    pub TestBody: unsafe fn(*mut ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test),
-    pub Setup:
-        unsafe fn(*mut ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct ObjectStartBitmapTestAdjacentObjectsAtBeginTestVtable {
+    pub destroy: unsafe fn(*mut ObjectStartBitmapTestAdjacentObjectsAtBeginTest),
+    pub delete: unsafe fn(*mut ObjectStartBitmapTestAdjacentObjectsAtBeginTest),
+    pub set_up: unsafe fn(*mut ObjectStartBitmapTestAdjacentObjectsAtBeginTest),
+    pub tear_down: unsafe fn(*mut ObjectStartBitmapTestAdjacentObjectsAtBeginTest),
+    pub test_body: unsafe fn(*mut ObjectStartBitmapTestAdjacentObjectsAtBeginTest),
+    pub setup: unsafe fn(*mut ObjectStartBitmapTestAdjacentObjectsAtBeginTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_VTABLE: rt::Const<(
-    rt::VTable<ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_vtable>,
+pub static OBJECT_START_BITMAP_TEST_ADJACENT_OBJECTS_AT_BEGIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<ObjectStartBitmapTestAdjacentObjectsAtBeginTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_vtable {
-        destroy: ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test::dtor,
+    slots: ObjectStartBitmapTestAdjacentObjectsAtBeginTestVtable {
+        destroy: ObjectStartBitmapTestAdjacentObjectsAtBeginTest::destroy,
         delete: |p0| unsafe {
-            ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test::dtor(p0);
+            ObjectStartBitmapTestAdjacentObjectsAtBeginTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ObjectStartBitmapTestAdjacentObjectsAtBeginTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ObjectStartBitmapTest::ctor(this as *mut ObjectStartBitmapTest);
-        (*this).base.base.vptr =
-            &raw const ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_VTABLE.0.0.slots as *const rt::Table;
+impl Call for ObjectStartBitmapTestAdjacentObjectsAtBeginTestTestBodyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, current: *mut u8) {
+        ObjectStartBitmapTestAdjacentObjectsAtBeginTestTestBodyClosure::call(this, current)
     }
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        ObjectStartBitmapTest::AllocateObject(
-            this as *mut ObjectStartBitmapTest,
-            ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_last_entry_index,
-        );
-        ObjectStartBitmapTest::AllocateObject(
-            this as *mut ObjectStartBitmapTest,
-            ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_last_entry_index - 1,
-        );
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectStartBitmapTestAdjacentObjectsAtEndTest {
+    pub base: ObjectStartBitmapTest,
+}
+
+impl ObjectStartBitmapTestAdjacentObjectsAtEndTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        ObjectStartBitmapTest::allocate_object(this as *mut ObjectStartBitmapTest, LAST_ENTRY_INDEX);
+        ObjectStartBitmapTest::allocate_object(this as *mut ObjectStartBitmapTest, LAST_ENTRY_INDEX - 1);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(ObjectStartBitmapTest::CheckObjectAllocated(
-                    this as *mut ObjectStartBitmapTest,
-                    ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_last_entry_index - 2,
-                )),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ObjectStartBitmapTest::check_object_allocated(
+                        this as *mut ObjectStartBitmapTest,
+                        LAST_ENTRY_INDEX - 2
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
-                            __size_: 63,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
+                            __size: 63,
                             _of: std::marker::PhantomData,
                         },
                         135,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"CheckObjectAllocated(last_entry_index - 2)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         let mut count: usize = 0;
-        ObjectStartBitmap::internal_Iterate_Lambda_Lambda_const_219_a8ab2(
+        ObjectStartBitmap::iterate::<ObjectStartBitmapTestAdjacentObjectsAtEndTestTestBodyClosure>(
             ObjectStartBitmapTest::bitmap(this as *const ObjectStartBitmapTest),
-            ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_Lambda { count: &raw mut count, this_: this },
+            ObjectStartBitmapTestAdjacentObjectsAtEndTestTestBodyClosure { count: &raw mut count, this_: this },
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(&raw mut gtest_ar, c"2u".as_ptr(), c"count".as_ptr(), &2, &raw const count);
+            EqHelper::compare::<u32, usize>(&raw mut gtest_ar, c"2u".as_ptr(), c"count".as_ptr(), &2, &raw const count);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                         145,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OBJECT_START_BITMAP_TEST_ADJACENT_OBJECTS_AT_END_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_test_info_() {
-    *ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_object_start_bitmap_test_adjacent_objects_at_end_test_test_info() {
+    *OBJECT_START_BITMAP_TEST_ADJACENT_OBJECTS_AT_END_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e056);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrObjectStartBitmapTestAdjacentObjectsAtEndTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"AdjacentObjectsAtEnd".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1407,101 +1390,94 @@ pub unsafe fn start_ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_ObjectStartBitmapTest(),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_object_start_bitmap_test(),
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 130,
             ),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 130,
             ),
-            unique_ptr_e056::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test>>(
-                    TestFactoryImpl::<ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test>::internal_new_fd197(),
-                );
+            UniquePtrObjectStartBitmapTestAdjacentObjectsAtEndTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ObjectStartBitmapTestAdjacentObjectsAtEndTest>>(TestFactoryImplVtable::<ObjectStartBitmapTestAdjacentObjectsAtEndTest>::new_object_start_bitmap_test_adjacent_objects_at_end_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ObjectStartBitmapTest::dtor(this as *mut ObjectStartBitmapTest); }
-}
-
-pub const ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_last_entry_index: usize = 16383;
+pub const LAST_ENTRY_INDEX: usize = 16383;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_Lambda {
+pub struct ObjectStartBitmapTestAdjacentObjectsAtEndTestTestBodyClosure {
     pub count: *mut usize,
-    pub this_: *mut ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test,
+    pub this_: *mut ObjectStartBitmapTestAdjacentObjectsAtEndTest,
 }
 
-impl ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_Lambda {
+impl ObjectStartBitmapTestAdjacentObjectsAtEndTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, current: *mut u8) {
         if *(*this).count == 0 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u8_ptr_u8_ptr(
+                EqHelper::compare_u8_ptr_u8(
                     &raw mut gtest_ar,
                     c"ObjectAddress(last_entry_index - 1)".as_ptr(),
                     c"current".as_ptr(),
-                    &ObjectStartBitmapTest::ObjectAddress(
+                    &ObjectStartBitmapTest::object_address(
                         (*this).this_ as *const ObjectStartBitmapTest,
-                        ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_last_entry_index - 1,
+                        LAST_ENTRY_INDEX - 1,
                     ),
                     &raw const current,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_1, Message);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::ctor(t_1.p());
-                        let a_2 = t_1.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_3.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             139,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_3.live(), a_2);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
         } else if *(*this).count == 1 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_u8_ptr_u8_ptr(
+                EqHelper::compare_u8_ptr_u8(
                     &raw mut gtest_ar,
                     c"ObjectAddress(last_entry_index)".as_ptr(),
                     c"current".as_ptr(),
-                    &ObjectStartBitmapTest::ObjectAddress(
+                    &ObjectStartBitmapTest::object_address(
                         (*this).this_ as *const ObjectStartBitmapTest,
-                        ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_last_entry_index,
+                        LAST_ENTRY_INDEX,
                     ),
                     &raw const current,
                 );
-                let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_4, Message);
-                        rt::temp!(t_6, AssertHelper);
-                        Message::ctor(t_4.p());
-                        let a_5 = t_4.live() as *const Message;
-                        AssertHelper::ctor(
-                            t_6.p(),
-                            TestPartResult::kNonFatalFailure,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             141,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_6.live(), a_5);
+                        AssertHelper::assign(t_2.live(), a);
                     }
                 }
             }
@@ -1510,104 +1486,116 @@ impl ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_TestBody_Lambda {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_FindHeaderExact_Test {
-    pub base: ObjectStartBitmapTest,
+impl ObjectStartBitmapTestAdjacentObjectsAtEndTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        ObjectStartBitmapTest::construct(this as *mut ObjectStartBitmapTest);
+        (*this).base.base.vptr =
+            &raw const OBJECT_START_BITMAP_TEST_ADJACENT_OBJECTS_AT_END_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ObjectStartBitmapTest::destroy(this as *mut ObjectStartBitmapTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_FindHeaderExact_Test_vtable {
-    pub destroy: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderExact_Test),
-    pub delete: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderExact_Test),
-    pub SetUp: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderExact_Test),
-    pub TearDown: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderExact_Test),
-    pub TestBody: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderExact_Test),
-    pub Setup: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderExact_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct ObjectStartBitmapTestAdjacentObjectsAtEndTestVtable {
+    pub destroy: unsafe fn(*mut ObjectStartBitmapTestAdjacentObjectsAtEndTest),
+    pub delete: unsafe fn(*mut ObjectStartBitmapTestAdjacentObjectsAtEndTest),
+    pub set_up: unsafe fn(*mut ObjectStartBitmapTestAdjacentObjectsAtEndTest),
+    pub tear_down: unsafe fn(*mut ObjectStartBitmapTestAdjacentObjectsAtEndTest),
+    pub test_body: unsafe fn(*mut ObjectStartBitmapTestAdjacentObjectsAtEndTest),
+    pub setup: unsafe fn(*mut ObjectStartBitmapTestAdjacentObjectsAtEndTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static ObjectStartBitmapTest_FindHeaderExact_Test_VTABLE: rt::Const<(
-    rt::VTable<ObjectStartBitmapTest_FindHeaderExact_Test_vtable>,
+pub static OBJECT_START_BITMAP_TEST_ADJACENT_OBJECTS_AT_END_TEST_VTABLE: rt::Const<(
+    rt::VTable<ObjectStartBitmapTestAdjacentObjectsAtEndTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ObjectStartBitmapTest_FindHeaderExact_Test_vtable {
-        destroy: ObjectStartBitmapTest_FindHeaderExact_Test::dtor,
+    slots: ObjectStartBitmapTestAdjacentObjectsAtEndTestVtable {
+        destroy: ObjectStartBitmapTestAdjacentObjectsAtEndTest::destroy,
         delete: |p0| unsafe {
-            ObjectStartBitmapTest_FindHeaderExact_Test::dtor(p0);
+            ObjectStartBitmapTestAdjacentObjectsAtEndTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ObjectStartBitmapTest_FindHeaderExact_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ObjectStartBitmapTestAdjacentObjectsAtEndTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl ObjectStartBitmapTest_FindHeaderExact_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ObjectStartBitmapTest::ctor(this as *mut ObjectStartBitmapTest);
-        (*this).base.base.vptr =
-            &raw const ObjectStartBitmapTest_FindHeaderExact_Test_VTABLE.0.0.slots as *const rt::Table;
+impl Call for ObjectStartBitmapTestAdjacentObjectsAtEndTestTestBodyClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, current: *mut u8) {
+        ObjectStartBitmapTestAdjacentObjectsAtEndTestTestBodyClosure::call(this, current)
     }
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectStartBitmapTestFindHeaderExactTest {
+    pub base: ObjectStartBitmapTest,
+}
+
+impl ObjectStartBitmapTestFindHeaderExactTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let object_num: usize = 654;
-        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, object_num);
+        ObjectStartBitmapTest::allocate_object(this as *mut ObjectStartBitmapTest, object_num);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<HeapObjectHeader>(
+            EqHelper::compare::<*mut HeapObjectHeader, *mut HeapObjectHeader>(
                 &raw mut gtest_ar,
                 c"ObjectHeader(object_num)".as_ptr(),
                 c"bitmap().FindHeader(ObjectAddress(object_num))".as_ptr(),
-                &ObjectStartBitmapTest::ObjectHeader(this as *const ObjectStartBitmapTest, object_num),
-                &ObjectStartBitmap::FindHeader::<0>(
+                &ObjectStartBitmapTest::object_header(this as *const ObjectStartBitmapTest, object_num),
+                &ObjectStartBitmap::find_header::<{ AccessMode::NonAtomic as u8 }>(
                     ObjectStartBitmapTest::bitmap(this as *const ObjectStartBitmapTest),
-                    ObjectStartBitmapTest::ObjectAddress(this as *const ObjectStartBitmapTest, object_num),
+                    ObjectStartBitmapTest::object_address(this as *const ObjectStartBitmapTest, object_num),
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                         152,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static ObjectStartBitmapTest_FindHeaderExact_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OBJECT_START_BITMAP_TEST_FIND_HEADER_EXACT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_ObjectStartBitmapTest_FindHeaderExact_Test_test_info_() {
-    *ObjectStartBitmapTest_FindHeaderExact_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_object_start_bitmap_test_find_header_exact_test_test_info() {
+    *OBJECT_START_BITMAP_TEST_FIND_HEADER_EXACT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e957);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrObjectStartBitmapTestFindHeaderExactTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FindHeaderExact".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1618,130 +1606,128 @@ pub unsafe fn start_ObjectStartBitmapTest_FindHeaderExact_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_ObjectStartBitmapTest(),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_object_start_bitmap_test(),
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 148,
             ),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 148,
             ),
-            unique_ptr_e957::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ObjectStartBitmapTest_FindHeaderExact_Test>>(
-                    TestFactoryImpl::<ObjectStartBitmapTest_FindHeaderExact_Test>::internal_new_ea974(),
-                );
+            UniquePtrObjectStartBitmapTestFindHeaderExactTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ObjectStartBitmapTestFindHeaderExactTest>>(TestFactoryImplVtable::<ObjectStartBitmapTestFindHeaderExactTest>::new_object_start_bitmap_test_find_header_exact_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ObjectStartBitmapTest_FindHeaderExact_Test {
+impl ObjectStartBitmapTestFindHeaderExactTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ObjectStartBitmapTest::dtor(this as *mut ObjectStartBitmapTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        ObjectStartBitmapTest::construct(this as *mut ObjectStartBitmapTest);
+        (*this).base.base.vptr =
+            &raw const OBJECT_START_BITMAP_TEST_FIND_HEADER_EXACT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ObjectStartBitmapTest::destroy(this as *mut ObjectStartBitmapTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_FindHeaderApproximate_Test {
-    pub base: ObjectStartBitmapTest,
+pub struct ObjectStartBitmapTestFindHeaderExactTestVtable {
+    pub destroy: unsafe fn(*mut ObjectStartBitmapTestFindHeaderExactTest),
+    pub delete: unsafe fn(*mut ObjectStartBitmapTestFindHeaderExactTest),
+    pub set_up: unsafe fn(*mut ObjectStartBitmapTestFindHeaderExactTest),
+    pub tear_down: unsafe fn(*mut ObjectStartBitmapTestFindHeaderExactTest),
+    pub test_body: unsafe fn(*mut ObjectStartBitmapTestFindHeaderExactTest),
+    pub setup: unsafe fn(*mut ObjectStartBitmapTestFindHeaderExactTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_FindHeaderApproximate_Test_vtable {
-    pub destroy: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderApproximate_Test),
-    pub delete: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderApproximate_Test),
-    pub SetUp: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderApproximate_Test),
-    pub TearDown: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderApproximate_Test),
-    pub TestBody: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderApproximate_Test),
-    pub Setup:
-        unsafe fn(*mut ObjectStartBitmapTest_FindHeaderApproximate_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ObjectStartBitmapTest_FindHeaderApproximate_Test_VTABLE: rt::Const<(
-    rt::VTable<ObjectStartBitmapTest_FindHeaderApproximate_Test_vtable>,
+pub static OBJECT_START_BITMAP_TEST_FIND_HEADER_EXACT_TEST_VTABLE: rt::Const<(
+    rt::VTable<ObjectStartBitmapTestFindHeaderExactTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ObjectStartBitmapTest_FindHeaderApproximate_Test_vtable {
-        destroy: ObjectStartBitmapTest_FindHeaderApproximate_Test::dtor,
+    slots: ObjectStartBitmapTestFindHeaderExactTestVtable {
+        destroy: ObjectStartBitmapTestFindHeaderExactTest::destroy,
         delete: |p0| unsafe {
-            ObjectStartBitmapTest_FindHeaderApproximate_Test::dtor(p0);
+            ObjectStartBitmapTestFindHeaderExactTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ObjectStartBitmapTest_FindHeaderApproximate_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ObjectStartBitmapTestFindHeaderExactTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl ObjectStartBitmapTest_FindHeaderApproximate_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ObjectStartBitmapTest::ctor(this as *mut ObjectStartBitmapTest);
-        (*this).base.base.vptr =
-            &raw const ObjectStartBitmapTest_FindHeaderApproximate_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectStartBitmapTestFindHeaderApproximateTest {
+    pub base: ObjectStartBitmapTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl ObjectStartBitmapTestFindHeaderApproximateTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let object_num: usize = 654;
-        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, object_num);
+        ObjectStartBitmapTest::allocate_object(this as *mut ObjectStartBitmapTest, object_num);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<HeapObjectHeader>(
+            EqHelper::compare::<*mut HeapObjectHeader, *mut HeapObjectHeader>(
                 &raw mut gtest_ar,
                 c"ObjectHeader(object_num)".as_ptr(),
                 c"bitmap().FindHeader(ObjectAddress(object_num) + kInternalDelta)".as_ptr(),
-                &ObjectStartBitmapTest::ObjectHeader(this as *const ObjectStartBitmapTest, object_num),
-                &ObjectStartBitmap::FindHeader::<0>(
+                &ObjectStartBitmapTest::object_header(this as *const ObjectStartBitmapTest, object_num),
+                &ObjectStartBitmap::find_header::<{ AccessMode::NonAtomic as u8 }>(
                     ObjectStartBitmapTest::bitmap(this as *const ObjectStartBitmapTest),
-                    ObjectStartBitmapTest::ObjectAddress(this as *const ObjectStartBitmapTest, object_num)
-                        .add(ObjectStartBitmapTest_FindHeaderApproximate_Test_TestBody_kInternalDelta),
+                    ObjectStartBitmapTest::object_address(this as *const ObjectStartBitmapTest, object_num)
+                        .add(INTERNAL_DELTA),
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                         160,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static ObjectStartBitmapTest_FindHeaderApproximate_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OBJECT_START_BITMAP_TEST_FIND_HEADER_APPROXIMATE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_ObjectStartBitmapTest_FindHeaderApproximate_Test_test_info_() {
-    *ObjectStartBitmapTest_FindHeaderApproximate_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_object_start_bitmap_test_find_header_approximate_test_test_info() {
+    *OBJECT_START_BITMAP_TEST_FIND_HEADER_APPROXIMATE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_57aa);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrObjectStartBitmapTestFindHeaderApproximateTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FindHeaderApproximate".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1752,91 +1738,87 @@ pub unsafe fn start_ObjectStartBitmapTest_FindHeaderApproximate_Test_test_info_(
                 );
                 t_2.live()
             },
-            GetTypeId_ObjectStartBitmapTest(),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_object_start_bitmap_test(),
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 155,
             ),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 155,
             ),
-            unique_ptr_57aa::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ObjectStartBitmapTest_FindHeaderApproximate_Test>>(
-                    TestFactoryImpl::<ObjectStartBitmapTest_FindHeaderApproximate_Test>::internal_new_622d5(),
-                );
+            UniquePtrObjectStartBitmapTestFindHeaderApproximateTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ObjectStartBitmapTestFindHeaderApproximateTest>>(TestFactoryImplVtable::<ObjectStartBitmapTestFindHeaderApproximateTest>::new_object_start_bitmap_test_find_header_approximate_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ObjectStartBitmapTest_FindHeaderApproximate_Test {
+pub const INTERNAL_DELTA: usize = 37;
+
+impl ObjectStartBitmapTestFindHeaderApproximateTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ObjectStartBitmapTest::dtor(this as *mut ObjectStartBitmapTest); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        ObjectStartBitmapTest::construct(this as *mut ObjectStartBitmapTest);
+        (*this).base.base.vptr =
+            &raw const OBJECT_START_BITMAP_TEST_FIND_HEADER_APPROXIMATE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
 
-pub const ObjectStartBitmapTest_FindHeaderApproximate_Test_TestBody_kInternalDelta: usize = 37;
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ObjectStartBitmapTest::destroy(this as *mut ObjectStartBitmapTest); }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test {
-    pub base: ObjectStartBitmapTest,
+pub struct ObjectStartBitmapTestFindHeaderApproximateTestVtable {
+    pub destroy: unsafe fn(*mut ObjectStartBitmapTestFindHeaderApproximateTest),
+    pub delete: unsafe fn(*mut ObjectStartBitmapTestFindHeaderApproximateTest),
+    pub set_up: unsafe fn(*mut ObjectStartBitmapTestFindHeaderApproximateTest),
+    pub tear_down: unsafe fn(*mut ObjectStartBitmapTestFindHeaderApproximateTest),
+    pub test_body: unsafe fn(*mut ObjectStartBitmapTestFindHeaderApproximateTest),
+    pub setup: unsafe fn(*mut ObjectStartBitmapTestFindHeaderApproximateTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test_vtable {
-    pub destroy: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test),
-    pub delete: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test),
-    pub SetUp: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test),
-    pub TearDown: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test),
-    pub TestBody: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test),
-    pub Setup: unsafe fn(
-        *mut ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test_VTABLE: rt::Const<(
-    rt::VTable<ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test_vtable>,
+pub static OBJECT_START_BITMAP_TEST_FIND_HEADER_APPROXIMATE_TEST_VTABLE: rt::Const<(
+    rt::VTable<ObjectStartBitmapTestFindHeaderApproximateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test_vtable {
-        destroy: ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test::dtor,
+    slots: ObjectStartBitmapTestFindHeaderApproximateTestVtable {
+        destroy: ObjectStartBitmapTestFindHeaderApproximateTest::destroy,
         delete: |p0| unsafe {
-            ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test::dtor(p0);
+            ObjectStartBitmapTestFindHeaderApproximateTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ObjectStartBitmapTestFindHeaderApproximateTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ObjectStartBitmapTest::ctor(this as *mut ObjectStartBitmapTest);
-        (*this).base.base.vptr =
-            &raw const ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest {
+    pub base: ObjectStartBitmapTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
-        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, 0);
-        let hint_index = ObjectStartBitmapTest::ObjectAddress(
+impl ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        ObjectStartBitmapTest::allocate_object(this as *mut ObjectStartBitmapTest, 0);
+        let hint_index = ObjectStartBitmapTest::object_address(
             this as *const ObjectStartBitmapTest,
-            ObjectStartBitmap::MaxEntries().wrapping_sub(1),
+            ObjectStartBitmap::max_entries().wrapping_sub(1),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<HeapObjectHeader>(
+            EqHelper::compare::<*mut HeapObjectHeader, *mut HeapObjectHeader>(
                 &raw mut gtest_ar,
                 c"ObjectHeader(0)".as_ptr(),
                 c"bitmap().FindHeader(hint_index)".as_ptr(),
-                &ObjectStartBitmapTest::ObjectHeader(this as *const ObjectStartBitmapTest, 0),
-                &ObjectStartBitmap::FindHeader::<0>(
+                &ObjectStartBitmapTest::object_header(this as *const ObjectStartBitmapTest, 0),
+                &ObjectStartBitmap::find_header::<{ AccessMode::NonAtomic as u8 }>(
                     ObjectStartBitmapTest::bitmap(this as *const ObjectStartBitmapTest),
                     hint_index,
                 ),
@@ -1844,44 +1826,44 @@ impl ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                         166,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static OBJECT_START_BITMAP_TEST_FIND_HEADER_ITERATING_WHOLE_BITMAP_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test_test_info_() {
-    *ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_object_start_bitmap_test_find_header_iterating_whole_bitmap_test_test_info() {
+    *OBJECT_START_BITMAP_TEST_FIND_HEADER_ITERATING_WHOLE_BITMAP_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_bcc2);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FindHeaderIteratingWholeBitmap".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1892,89 +1874,87 @@ pub unsafe fn start_ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test_te
                 );
                 t_2.live()
             },
-            GetTypeId_ObjectStartBitmapTest(),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_object_start_bitmap_test(),
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 163,
             ),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 163,
             ),
-            unique_ptr_bcc2::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test>,
-                >(TestFactoryImpl::<
-                    ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test,
-                >::internal_new_9edb0());
+            UniquePtrObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest>>(TestFactoryImplVtable::<ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest>::new_object_start_bitmap_test_find_header_iterating_whole_bitmap_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test {
+impl ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ObjectStartBitmapTest::dtor(this as *mut ObjectStartBitmapTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        ObjectStartBitmapTest::construct(this as *mut ObjectStartBitmapTest);
+        (*this).base.base.vptr =
+            &raw const OBJECT_START_BITMAP_TEST_FIND_HEADER_ITERATING_WHOLE_BITMAP_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ObjectStartBitmapTest::destroy(this as *mut ObjectStartBitmapTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_FindHeaderNextCell_Test {
-    pub base: ObjectStartBitmapTest,
+pub struct ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTestVtable {
+    pub destroy: unsafe fn(*mut ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest),
+    pub delete: unsafe fn(*mut ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest),
+    pub set_up: unsafe fn(*mut ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest),
+    pub tear_down: unsafe fn(*mut ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest),
+    pub test_body: unsafe fn(*mut ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest),
+    pub setup:
+        unsafe fn(*mut ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_FindHeaderNextCell_Test_vtable {
-    pub destroy: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderNextCell_Test),
-    pub delete: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderNextCell_Test),
-    pub SetUp: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderNextCell_Test),
-    pub TearDown: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderNextCell_Test),
-    pub TestBody: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderNextCell_Test),
-    pub Setup: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderNextCell_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ObjectStartBitmapTest_FindHeaderNextCell_Test_VTABLE: rt::Const<(
-    rt::VTable<ObjectStartBitmapTest_FindHeaderNextCell_Test_vtable>,
+pub static OBJECT_START_BITMAP_TEST_FIND_HEADER_ITERATING_WHOLE_BITMAP_TEST_VTABLE: rt::Const<(
+    rt::VTable<ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ObjectStartBitmapTest_FindHeaderNextCell_Test_vtable {
-        destroy: ObjectStartBitmapTest_FindHeaderNextCell_Test::dtor,
+    slots: ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTestVtable {
+        destroy: ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest::destroy,
         delete: |p0| unsafe {
-            ObjectStartBitmapTest_FindHeaderNextCell_Test::dtor(p0);
+            ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ObjectStartBitmapTest_FindHeaderNextCell_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ObjectStartBitmapTestFindHeaderIteratingWholeBitmapTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl ObjectStartBitmapTest_FindHeaderNextCell_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ObjectStartBitmapTest::ctor(this as *mut ObjectStartBitmapTest);
-        (*this).base.base.vptr =
-            &raw const ObjectStartBitmapTest_FindHeaderNextCell_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectStartBitmapTestFindHeaderNextCellTest {
+    pub base: ObjectStartBitmapTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl ObjectStartBitmapTestFindHeaderNextCellTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // This white box test makes use of the fact that cells are of type uint8_t.
-        let kCellSize: usize = size_of::<u8>();
-        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, 0);
-        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, kCellSize - 1);
-        let hint = ObjectStartBitmapTest::ObjectAddress(this as *const ObjectStartBitmapTest, kCellSize);
+        let cell_size: usize = size_of::<u8>();
+        ObjectStartBitmapTest::allocate_object(this as *mut ObjectStartBitmapTest, 0);
+        ObjectStartBitmapTest::allocate_object(this as *mut ObjectStartBitmapTest, cell_size - 1);
+        let hint = ObjectStartBitmapTest::object_address(this as *const ObjectStartBitmapTest, cell_size);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<HeapObjectHeader>(
+            EqHelper::compare::<*mut HeapObjectHeader, *mut HeapObjectHeader>(
                 &raw mut gtest_ar,
                 c"ObjectHeader(kCellSize - 1)".as_ptr(),
                 c"bitmap().FindHeader(hint)".as_ptr(),
-                &ObjectStartBitmapTest::ObjectHeader(this as *const ObjectStartBitmapTest, kCellSize - 1),
-                &ObjectStartBitmap::FindHeader::<0>(
+                &ObjectStartBitmapTest::object_header(this as *const ObjectStartBitmapTest, cell_size - 1),
+                &ObjectStartBitmap::find_header::<{ AccessMode::NonAtomic as u8 }>(
                     ObjectStartBitmapTest::bitmap(this as *const ObjectStartBitmapTest),
                     hint,
                 ),
@@ -1982,43 +1962,43 @@ impl ObjectStartBitmapTest_FindHeaderNextCell_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                         175,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static ObjectStartBitmapTest_FindHeaderNextCell_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OBJECT_START_BITMAP_TEST_FIND_HEADER_NEXT_CELL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_ObjectStartBitmapTest_FindHeaderNextCell_Test_test_info_() {
-    *ObjectStartBitmapTest_FindHeaderNextCell_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_object_start_bitmap_test_find_header_next_cell_test_test_info() {
+    *OBJECT_START_BITMAP_TEST_FIND_HEADER_NEXT_CELL_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0f33);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrObjectStartBitmapTestFindHeaderNextCellTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FindHeaderNextCell".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2029,87 +2009,85 @@ pub unsafe fn start_ObjectStartBitmapTest_FindHeaderNextCell_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_ObjectStartBitmapTest(),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_object_start_bitmap_test(),
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 169,
             ),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 169,
             ),
-            unique_ptr_0f33::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ObjectStartBitmapTest_FindHeaderNextCell_Test>>(
-                    TestFactoryImpl::<ObjectStartBitmapTest_FindHeaderNextCell_Test>::internal_new_70866(),
-                );
+            UniquePtrObjectStartBitmapTestFindHeaderNextCellTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ObjectStartBitmapTestFindHeaderNextCellTest>>(TestFactoryImplVtable::<ObjectStartBitmapTestFindHeaderNextCellTest>::new_object_start_bitmap_test_find_header_next_cell_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ObjectStartBitmapTest_FindHeaderNextCell_Test {
+impl ObjectStartBitmapTestFindHeaderNextCellTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ObjectStartBitmapTest::dtor(this as *mut ObjectStartBitmapTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        ObjectStartBitmapTest::construct(this as *mut ObjectStartBitmapTest);
+        (*this).base.base.vptr =
+            &raw const OBJECT_START_BITMAP_TEST_FIND_HEADER_NEXT_CELL_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ObjectStartBitmapTest::destroy(this as *mut ObjectStartBitmapTest); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_FindHeaderSameCell_Test {
-    pub base: ObjectStartBitmapTest,
+pub struct ObjectStartBitmapTestFindHeaderNextCellTestVtable {
+    pub destroy: unsafe fn(*mut ObjectStartBitmapTestFindHeaderNextCellTest),
+    pub delete: unsafe fn(*mut ObjectStartBitmapTestFindHeaderNextCellTest),
+    pub set_up: unsafe fn(*mut ObjectStartBitmapTestFindHeaderNextCellTest),
+    pub tear_down: unsafe fn(*mut ObjectStartBitmapTestFindHeaderNextCellTest),
+    pub test_body: unsafe fn(*mut ObjectStartBitmapTestFindHeaderNextCellTest),
+    pub setup: unsafe fn(*mut ObjectStartBitmapTestFindHeaderNextCellTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ObjectStartBitmapTest_FindHeaderSameCell_Test_vtable {
-    pub destroy: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderSameCell_Test),
-    pub delete: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderSameCell_Test),
-    pub SetUp: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderSameCell_Test),
-    pub TearDown: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderSameCell_Test),
-    pub TestBody: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderSameCell_Test),
-    pub Setup: unsafe fn(*mut ObjectStartBitmapTest_FindHeaderSameCell_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static ObjectStartBitmapTest_FindHeaderSameCell_Test_VTABLE: rt::Const<(
-    rt::VTable<ObjectStartBitmapTest_FindHeaderSameCell_Test_vtable>,
+pub static OBJECT_START_BITMAP_TEST_FIND_HEADER_NEXT_CELL_TEST_VTABLE: rt::Const<(
+    rt::VTable<ObjectStartBitmapTestFindHeaderNextCellTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ObjectStartBitmapTest_FindHeaderSameCell_Test_vtable {
-        destroy: ObjectStartBitmapTest_FindHeaderSameCell_Test::dtor,
+    slots: ObjectStartBitmapTestFindHeaderNextCellTestVtable {
+        destroy: ObjectStartBitmapTestFindHeaderNextCellTest::destroy,
         delete: |p0| unsafe {
-            ObjectStartBitmapTest_FindHeaderSameCell_Test::dtor(p0);
+            ObjectStartBitmapTestFindHeaderNextCellTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: ObjectStartBitmapTest_FindHeaderSameCell_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ObjectStartBitmapTestFindHeaderNextCellTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl ObjectStartBitmapTest_FindHeaderSameCell_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        ObjectStartBitmapTest::ctor(this as *mut ObjectStartBitmapTest);
-        (*this).base.base.vptr =
-            &raw const ObjectStartBitmapTest_FindHeaderSameCell_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectStartBitmapTestFindHeaderSameCellTest {
+    pub base: ObjectStartBitmapTest,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl ObjectStartBitmapTestFindHeaderSameCellTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // This white box test makes use of the fact that cells are of type uint8_t.
-        let kCellSize: usize = size_of::<u8>();
-        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, 0);
-        ObjectStartBitmapTest::AllocateObject(this as *mut ObjectStartBitmapTest, kCellSize - 1);
-        let hint = ObjectStartBitmapTest::ObjectAddress(this as *const ObjectStartBitmapTest, kCellSize);
+        let cell_size: usize = size_of::<u8>();
+        ObjectStartBitmapTest::allocate_object(this as *mut ObjectStartBitmapTest, 0);
+        ObjectStartBitmapTest::allocate_object(this as *mut ObjectStartBitmapTest, cell_size - 1);
+        let hint = ObjectStartBitmapTest::object_address(this as *const ObjectStartBitmapTest, cell_size);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<HeapObjectHeader>(
+            EqHelper::compare::<*mut HeapObjectHeader, *mut HeapObjectHeader>(
                 &raw mut gtest_ar,
                 c"ObjectHeader(kCellSize - 1)".as_ptr(),
                 c"bitmap().FindHeader(hint)".as_ptr(),
-                &ObjectStartBitmapTest::ObjectHeader(this as *const ObjectStartBitmapTest, kCellSize - 1),
-                &ObjectStartBitmap::FindHeader::<0>(
+                &ObjectStartBitmapTest::object_header(this as *const ObjectStartBitmapTest, cell_size - 1),
+                &ObjectStartBitmap::find_header::<{ AccessMode::NonAtomic as u8 }>(
                     ObjectStartBitmapTest::bitmap(this as *const ObjectStartBitmapTest),
                     hint,
                 ),
@@ -2117,73 +2095,73 @@ impl ObjectStartBitmapTest_FindHeaderSameCell_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                         184,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<HeapObjectHeader>(
+            EqHelper::compare::<*mut HeapObjectHeader, *mut HeapObjectHeader>(
                 &raw mut gtest_ar,
                 c"ObjectHeader(kCellSize - 1)".as_ptr(),
                 c"bitmap().FindHeader(ObjectAddress(kCellSize - 1))".as_ptr(),
-                &ObjectStartBitmapTest::ObjectHeader(this as *const ObjectStartBitmapTest, kCellSize - 1),
-                &ObjectStartBitmap::FindHeader::<0>(
+                &ObjectStartBitmapTest::object_header(this as *const ObjectStartBitmapTest, cell_size - 1),
+                &ObjectStartBitmap::find_header::<{ AccessMode::NonAtomic as u8 }>(
                     ObjectStartBitmapTest::bitmap(this as *const ObjectStartBitmapTest),
-                    ObjectStartBitmapTest::ObjectAddress(this as *const ObjectStartBitmapTest, kCellSize - 1),
+                    ObjectStartBitmapTest::object_address(this as *const ObjectStartBitmapTest, cell_size - 1),
                 ),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                         186,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
 }
 
-pub static ObjectStartBitmapTest_FindHeaderSameCell_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OBJECT_START_BITMAP_TEST_FIND_HEADER_SAME_CELL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_ObjectStartBitmapTest_FindHeaderSameCell_Test_test_info_() {
-    *ObjectStartBitmapTest_FindHeaderSameCell_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_object_start_bitmap_test_find_header_same_cell_test_test_info() {
+    *OBJECT_START_BITMAP_TEST_FIND_HEADER_SAME_CELL_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8459);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrObjectStartBitmapTestFindHeaderSameCellTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FindHeaderSameCell".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2194,26 +2172,60 @@ pub unsafe fn start_ObjectStartBitmapTest_FindHeaderSameCell_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_ObjectStartBitmapTest(),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_object_start_bitmap_test(),
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 178,
             ),
-            SuiteApiResolver::<ObjectStartBitmapTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<ObjectStartBitmapTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                 178,
             ),
-            unique_ptr_8459::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ObjectStartBitmapTest_FindHeaderSameCell_Test>>(
-                    TestFactoryImpl::<ObjectStartBitmapTest_FindHeaderSameCell_Test>::internal_new_e392a(),
-                );
+            UniquePtrObjectStartBitmapTestFindHeaderSameCellTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<ObjectStartBitmapTestFindHeaderSameCellTest>>(TestFactoryImplVtable::<ObjectStartBitmapTestFindHeaderSameCellTest>::new_object_start_bitmap_test_find_header_same_cell_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl ObjectStartBitmapTest_FindHeaderSameCell_Test {
+impl ObjectStartBitmapTestFindHeaderSameCellTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ObjectStartBitmapTest::dtor(this as *mut ObjectStartBitmapTest); }
+    pub unsafe fn construct(this: *mut Self) {
+        ObjectStartBitmapTest::construct(this as *mut ObjectStartBitmapTest);
+        (*this).base.base.vptr =
+            &raw const OBJECT_START_BITMAP_TEST_FIND_HEADER_SAME_CELL_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ObjectStartBitmapTest::destroy(this as *mut ObjectStartBitmapTest); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectStartBitmapTestFindHeaderSameCellTestVtable {
+    pub destroy: unsafe fn(*mut ObjectStartBitmapTestFindHeaderSameCellTest),
+    pub delete: unsafe fn(*mut ObjectStartBitmapTestFindHeaderSameCellTest),
+    pub set_up: unsafe fn(*mut ObjectStartBitmapTestFindHeaderSameCellTest),
+    pub tear_down: unsafe fn(*mut ObjectStartBitmapTestFindHeaderSameCellTest),
+    pub test_body: unsafe fn(*mut ObjectStartBitmapTestFindHeaderSameCellTest),
+    pub setup: unsafe fn(*mut ObjectStartBitmapTestFindHeaderSameCellTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static OBJECT_START_BITMAP_TEST_FIND_HEADER_SAME_CELL_TEST_VTABLE: rt::Const<(
+    rt::VTable<ObjectStartBitmapTestFindHeaderSameCellTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ObjectStartBitmapTestFindHeaderSameCellTestVtable {
+        destroy: ObjectStartBitmapTestFindHeaderSameCellTest::destroy,
+        delete: |p0| unsafe {
+            ObjectStartBitmapTestFindHeaderSameCellTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: ObjectStartBitmapTestFindHeaderSameCellTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

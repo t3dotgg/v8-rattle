@@ -14,4 +14,4 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/hashtablez_sampler_force_weak_definition.cc
 
-pub unsafe fn AbslContainerInternalSampleEverything() -> bool { false }
+pub unsafe fn absl_container_internal_sample_everything() -> bool { false }

@@ -9,20 +9,20 @@
 //
 // From third_party/libc++/src/include/sstream
 
-use crate::lib::sstream::{stringbuf, stringstream};
+use crate::lib::sstream::{basic_stringbuf, basic_stringstream};
 use crate::lib::string::basic_string;
 
-impl stringbuf {
+impl basic_stringbuf {
     #[inline]
-    pub unsafe fn __Cr_str__string_ref_2a914(this: *mut Self, __s: *mut basic_string<i8>) {
-        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).__str_, __s);
+    pub unsafe fn str_with_s_move(this: *mut Self, __s: *mut basic_string<i8>) {
+        <basic_string<i8>>::assign_move(&raw mut (*this).__str, __s);
         Self::__init_buf_ptrs(this);
     }
 }
 
-impl stringstream {
+impl basic_stringstream {
     #[inline]
-    pub unsafe fn str__string_ref(this: *mut Self, __s: *mut basic_string<i8>) {
-        stringbuf::__Cr_str__string_ref_2a914(&raw mut (*this).__sb_, __s);
+    pub unsafe fn str_with_s(this: *mut Self, __s: *mut basic_string<i8>) {
+        basic_stringbuf::str_with_s_move(&raw mut (*this).__sb, __s);
     }
 }

@@ -65,31 +65,31 @@ pub const UTZFMT_PAT_COUNT: UTimeZoneFormatGMTOffsetPatternType = 6;
 pub struct TimeZoneFormat {
     pub base: Format,
     /// Locale of this object
-    pub fLocale: Locale,
+    pub f_locale: Locale,
     /// Stores the region (could be implicit default)
-    pub fTargetRegion: [i8; 4],
+    pub f_target_region: [i8; 4],
     /// TimeZoneNames object used by this formatter
-    pub fTimeZoneNames: *mut TimeZoneNames,
+    pub f_time_zone_names: *mut TimeZoneNames,
     /// TimeZoneGenericNames object used by this formatter - lazily instantiated
-    pub fTimeZoneGenericNames: *mut TimeZoneGenericNames,
+    pub f_time_zone_generic_names: *mut TimeZoneGenericNames,
     /// Localized GMT format pattern - e.g. "GMT{0}"
-    pub fGMTPattern: UnicodeString,
+    pub f_gmt_pattern: UnicodeString,
     /// Array of offset patterns used by Localized GMT format - e.g. "+HH:mm"
-    pub fGMTOffsetPatterns: [UnicodeString; UTZFMT_PAT_COUNT as usize],
+    pub f_gmt_offset_patterns: [UnicodeString; UTZFMT_PAT_COUNT as usize],
     /// Localized decimal digits used by Localized GMT format
-    pub fGMTOffsetDigits: [i32; 10],
+    pub f_gmt_offset_digits: [i32; 10],
     /// Localized GMT zero format - e.g. "GMT"
-    pub fGMTZeroFormat: UnicodeString,
+    pub f_gmt_zero_format: UnicodeString,
     /// Bit flags representing parse options
-    pub fDefParseOptionFlags: u32,
+    pub f_def_parse_option_flags: u32,
     /// Constant parts of GMT format pattern, populated from localized GMT format pattern
     /// Substring before {0}
-    pub fGMTPatternPrefix: UnicodeString,
+    pub f_gmt_pattern_prefix: UnicodeString,
     /// Substring after {0}
-    pub fGMTPatternSuffix: UnicodeString,
+    pub f_gmt_pattern_suffix: UnicodeString,
     /// Compiled offset patterns generated from fGMTOffsetPatterns[]
-    pub fGMTOffsetPatternItems: [*mut UVector; UTZFMT_PAT_COUNT as usize],
-    pub fAbuttingOffsetHoursAndMinutes: i8,
+    pub f_gmt_offset_pattern_items: [*mut UVector; UTZFMT_PAT_COUNT as usize],
+    pub f_abutting_offset_hours_and_minutes: i8,
     /// TZDBTimeZoneNames object used for parsing
-    pub fTZDBTimeZoneNames: *mut TZDBTimeZoneNames,
+    pub f_tzdb_time_zone_names: *mut TZDBTimeZoneNames,
 }

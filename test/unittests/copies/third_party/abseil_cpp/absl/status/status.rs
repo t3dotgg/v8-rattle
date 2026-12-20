@@ -51,49 +51,43 @@
 //
 // From third_party/abseil-cpp/absl/status/status.h
 
+use crate::lib::absl::log::internal::log_message::StringifySink;
+use crate::lib::absl::types::source_location::SourceLocation;
 use crate::lib::string::basic_string;
-use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::StringifySink;
-use crate::lib::third_party::abseil_cpp::absl::types::source_location::SourceLocation;
-use crate::third_party::abseil_cpp::absl::status::status::{MakeErrorFromStringRvalue, Status, status_to_string_mode};
+use crate::third_party::abseil_cpp::absl::status::status::{
+    Status, StatusCode, make_error_from_string_rvalue, status_to_string_mode,
+};
 
-/// Support `absl::StrCat`, `absl::StrFormat`, etc.
+/// Support `absl::str_cat`, `absl::str_format`, etc.
 #[inline]
-pub unsafe fn AbslStringify_StringifySink(sink: *mut StringifySink, status: *const Status) {
+pub unsafe fn absl_stringify(sink: *mut StringifySink, status: *const Status) {
     {
-        rt::temp!(t_1, basic_string<i8>);
-        Status::ToString(t_1.p(), status, status_to_string_mode::kWithEverything);
-        StringifySink::Append(sink, <basic_string<i8>>::to_string_view(t_1.live()));
+        rt::temp!(t, basic_string<i8>);
+        Status::to_string(t.p(), status, status_to_string_mode::WITH_EVERYTHING);
+        StringifySink::append(sink, <basic_string<i8>>::to_string_view(t.live()));
     }
 }
 
-pub unsafe fn FailedPreconditionError_string_void(
-    ret: *mut Status,
-    message: *mut basic_string<i8>,
-    loc: SourceLocation,
-) {
-    MakeErrorFromStringRvalue::<9>(ret, message, loc);
+pub unsafe fn failed_precondition_error(ret: *mut Status, message: *mut basic_string<i8>, loc: SourceLocation) {
+    make_error_from_string_rvalue::<{ StatusCode::FailedPrecondition as i32 }>(ret, message, loc);
 }
 
-pub unsafe fn InternalError_string_void(ret: *mut Status, message: *mut basic_string<i8>, loc: SourceLocation) {
-    MakeErrorFromStringRvalue::<13>(ret, message, loc);
+pub unsafe fn internal_error(ret: *mut Status, message: *mut basic_string<i8>, loc: SourceLocation) {
+    make_error_from_string_rvalue::<{ StatusCode::Internal as i32 }>(ret, message, loc);
 }
 
-pub unsafe fn InvalidArgumentError_string_void(ret: *mut Status, message: *mut basic_string<i8>, loc: SourceLocation) {
-    MakeErrorFromStringRvalue::<3>(ret, message, loc);
+pub unsafe fn invalid_argument_error(ret: *mut Status, message: *mut basic_string<i8>, loc: SourceLocation) {
+    make_error_from_string_rvalue::<{ StatusCode::InvalidArgument as i32 }>(ret, message, loc);
 }
 
-pub unsafe fn NotFoundError_string_void(ret: *mut Status, message: *mut basic_string<i8>, loc: SourceLocation) {
-    MakeErrorFromStringRvalue::<5>(ret, message, loc);
+pub unsafe fn not_found_error(ret: *mut Status, message: *mut basic_string<i8>, loc: SourceLocation) {
+    make_error_from_string_rvalue::<{ StatusCode::NotFound as i32 }>(ret, message, loc);
 }
 
-pub unsafe fn ResourceExhaustedError_string_void(
-    ret: *mut Status,
-    message: *mut basic_string<i8>,
-    loc: SourceLocation,
-) {
-    MakeErrorFromStringRvalue::<8>(ret, message, loc);
+pub unsafe fn resource_exhausted_error(ret: *mut Status, message: *mut basic_string<i8>, loc: SourceLocation) {
+    make_error_from_string_rvalue::<{ StatusCode::ResourceExhausted as i32 }>(ret, message, loc);
 }
 
-pub unsafe fn UnknownError_string_void(ret: *mut Status, message: *mut basic_string<i8>, loc: SourceLocation) {
-    MakeErrorFromStringRvalue::<2>(ret, message, loc);
+pub unsafe fn unknown_error(ret: *mut Status, message: *mut basic_string<i8>, loc: SourceLocation) {
+    make_error_from_string_rvalue::<{ StatusCode::Unknown as i32 }>(ret, message, loc);
 }

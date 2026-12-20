@@ -51,6 +51,6 @@ use crate::lib::third_party::icu::source::common::unicode::unimatch::UnicodeMatc
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnicodeFilter {
-    pub base_UnicodeFunctor: UnicodeFunctor,
-    pub base_UnicodeMatcher: UnicodeMatcher,
+    pub base_unicode_functor: UnicodeFunctor,
+    pub base_unicode_matcher: UnicodeMatcher,
 }

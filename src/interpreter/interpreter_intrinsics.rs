@@ -4,114 +4,122 @@
 //
 // From src/interpreter/interpreter-intrinsics.cc, src/interpreter/interpreter-intrinsics.h
 
-use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::kMaxUInt8;
-use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
-
-impl IntrinsicsHelper {
-    pub unsafe fn IsSupported(function_id: Runtime_FunctionId) -> bool {
-        match function_id {
-            Runtime::kInlineAsyncFunctionAwait
-            | Runtime::kInlineAsyncFunctionEnter
-            | Runtime::kInlineAsyncFunctionReject
-            | Runtime::kInlineAsyncFunctionResolve
-            | Runtime::kInlineAsyncGeneratorAwait
-            | Runtime::kInlineAsyncGeneratorReject
-            | Runtime::kInlineAsyncGeneratorResolve
-            | Runtime::kInlineAsyncGeneratorYieldWithAwait
-            | Runtime::kInlineCreateJSGeneratorObject
-            | Runtime::kInlineGeneratorGetResumeMode
-            | Runtime::kInlineGeneratorClose
-            | Runtime::kInlineGetImportMetaObject
-            | Runtime::kInlineCopyDataProperties
-            | Runtime::kInlineCopyDataPropertiesWithExcludedPropertiesOnStack
-            | Runtime::kInlineCreateIterResultObject
-            | Runtime::kInlineGeneratorYieldResult
-            | Runtime::kInlineCreateAsyncFromSyncIterator => true,
-            _ => false,
-        }
-    }
-
-    pub unsafe fn FromRuntimeId(function_id: Runtime_FunctionId) -> IntrinsicsHelper_IntrinsicId {
-        match function_id {
-            Runtime::kInlineAsyncFunctionAwait => intrinsics_helper_intrinsic_id::kAsyncFunctionAwait,
-            Runtime::kInlineAsyncFunctionEnter => intrinsics_helper_intrinsic_id::kAsyncFunctionEnter,
-            Runtime::kInlineAsyncFunctionReject => intrinsics_helper_intrinsic_id::kAsyncFunctionReject,
-            Runtime::kInlineAsyncFunctionResolve => intrinsics_helper_intrinsic_id::kAsyncFunctionResolve,
-            Runtime::kInlineAsyncGeneratorAwait => intrinsics_helper_intrinsic_id::kAsyncGeneratorAwait,
-            Runtime::kInlineAsyncGeneratorReject => intrinsics_helper_intrinsic_id::kAsyncGeneratorReject,
-            Runtime::kInlineAsyncGeneratorResolve => intrinsics_helper_intrinsic_id::kAsyncGeneratorResolve,
-            Runtime::kInlineAsyncGeneratorYieldWithAwait => {
-                intrinsics_helper_intrinsic_id::kAsyncGeneratorYieldWithAwait
-            }
-            Runtime::kInlineCreateJSGeneratorObject => intrinsics_helper_intrinsic_id::kCreateJSGeneratorObject,
-            Runtime::kInlineGeneratorGetResumeMode => intrinsics_helper_intrinsic_id::kGeneratorGetResumeMode,
-            Runtime::kInlineGeneratorClose => intrinsics_helper_intrinsic_id::kGeneratorClose,
-            Runtime::kInlineGetImportMetaObject => intrinsics_helper_intrinsic_id::kGetImportMetaObject,
-            Runtime::kInlineCopyDataProperties => intrinsics_helper_intrinsic_id::kCopyDataProperties,
-            Runtime::kInlineCopyDataPropertiesWithExcludedPropertiesOnStack => {
-                intrinsics_helper_intrinsic_id::kCopyDataPropertiesWithExcludedPropertiesOnStack
-            }
-            Runtime::kInlineCreateIterResultObject => intrinsics_helper_intrinsic_id::kCreateIterResultObject,
-            Runtime::kInlineGeneratorYieldResult => intrinsics_helper_intrinsic_id::kGeneratorYieldResult,
-            Runtime::kInlineCreateAsyncFromSyncIterator => intrinsics_helper_intrinsic_id::kCreateAsyncFromSyncIterator,
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-
-    pub unsafe fn ToRuntimeId(intrinsic_id: IntrinsicsHelper_IntrinsicId) -> Runtime_FunctionId {
-        match intrinsic_id {
-            intrinsics_helper_intrinsic_id::kAsyncFunctionAwait => Runtime::kInlineAsyncFunctionAwait,
-            intrinsics_helper_intrinsic_id::kAsyncFunctionEnter => Runtime::kInlineAsyncFunctionEnter,
-            intrinsics_helper_intrinsic_id::kAsyncFunctionReject => Runtime::kInlineAsyncFunctionReject,
-            intrinsics_helper_intrinsic_id::kAsyncFunctionResolve => Runtime::kInlineAsyncFunctionResolve,
-            intrinsics_helper_intrinsic_id::kAsyncGeneratorAwait => Runtime::kInlineAsyncGeneratorAwait,
-            intrinsics_helper_intrinsic_id::kAsyncGeneratorReject => Runtime::kInlineAsyncGeneratorReject,
-            intrinsics_helper_intrinsic_id::kAsyncGeneratorResolve => Runtime::kInlineAsyncGeneratorResolve,
-            intrinsics_helper_intrinsic_id::kAsyncGeneratorYieldWithAwait => {
-                Runtime::kInlineAsyncGeneratorYieldWithAwait
-            }
-            intrinsics_helper_intrinsic_id::kCreateJSGeneratorObject => Runtime::kInlineCreateJSGeneratorObject,
-            intrinsics_helper_intrinsic_id::kGeneratorGetResumeMode => Runtime::kInlineGeneratorGetResumeMode,
-            intrinsics_helper_intrinsic_id::kGeneratorClose => Runtime::kInlineGeneratorClose,
-            intrinsics_helper_intrinsic_id::kGetImportMetaObject => Runtime::kInlineGetImportMetaObject,
-            intrinsics_helper_intrinsic_id::kCopyDataProperties => Runtime::kInlineCopyDataProperties,
-            intrinsics_helper_intrinsic_id::kCopyDataPropertiesWithExcludedPropertiesOnStack => {
-                Runtime::kInlineCopyDataPropertiesWithExcludedPropertiesOnStack
-            }
-            intrinsics_helper_intrinsic_id::kCreateIterResultObject => Runtime::kInlineCreateIterResultObject,
-            intrinsics_helper_intrinsic_id::kGeneratorYieldResult => Runtime::kInlineGeneratorYieldResult,
-            intrinsics_helper_intrinsic_id::kCreateAsyncFromSyncIterator => Runtime::kInlineCreateAsyncFromSyncIterator,
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
-        }
-    }
-}
+use crate::src::base::logging::unreachable;
+use crate::src::common::globals::MAX_UINT8;
+use crate::src::runtime::runtime::FunctionId;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntrinsicsHelper {
     pub _empty: u8,
 }
-const _: () = assert!(intrinsics_helper_intrinsic_id::kIdCount as u32 <= kMaxUInt8 as u32);
+const _: () = assert!(IntrinsicId::IdCount as u32 <= MAX_UINT8 as u32);
 
-pub type IntrinsicsHelper_IntrinsicId = i32;
-pub mod intrinsics_helper_intrinsic_id {
-    pub const kAsyncFunctionAwait: i32 = 0;
-    pub const kAsyncFunctionEnter: i32 = 1;
-    pub const kAsyncFunctionReject: i32 = 2;
-    pub const kAsyncFunctionResolve: i32 = 3;
-    pub const kAsyncGeneratorAwait: i32 = 4;
-    pub const kAsyncGeneratorReject: i32 = 5;
-    pub const kAsyncGeneratorResolve: i32 = 6;
-    pub const kAsyncGeneratorYieldWithAwait: i32 = 7;
-    pub const kCreateJSGeneratorObject: i32 = 8;
-    pub const kGeneratorGetResumeMode: i32 = 9;
-    pub const kGeneratorClose: i32 = 10;
-    pub const kGetImportMetaObject: i32 = 11;
-    pub const kCopyDataProperties: i32 = 12;
-    pub const kCopyDataPropertiesWithExcludedPropertiesOnStack: i32 = 13;
-    pub const kCreateIterResultObject: i32 = 14;
-    pub const kGeneratorYieldResult: i32 = 15;
-    pub const kCreateAsyncFromSyncIterator: i32 = 16;
-    pub const kIdCount: i32 = 17;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IntrinsicId {
+    AsyncFunctionAwait,
+    AsyncFunctionEnter,
+    AsyncFunctionReject,
+    AsyncFunctionResolve,
+    AsyncGeneratorAwait,
+    AsyncGeneratorReject,
+    AsyncGeneratorResolve,
+    AsyncGeneratorYieldWithAwait,
+    CreateJSGeneratorObject,
+    GeneratorGetResumeMode,
+    GeneratorClose,
+    GetImportMetaObject,
+    CopyDataProperties,
+    CopyDataPropertiesWithExcludedPropertiesOnStack,
+    CreateIterResultObject,
+    GeneratorYieldResult,
+    CreateAsyncFromSyncIterator,
+    IdCount,
+}
+
+impl IntrinsicId {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn intrinsic_id(number: i32) -> Self {
+        if !matches!(number, 0..=17) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+impl IntrinsicsHelper {
+    pub unsafe fn is_supported(function_id: FunctionId) -> bool {
+        match function_id {
+            FunctionId::InlineAsyncFunctionAwait
+            | FunctionId::InlineAsyncFunctionEnter
+            | FunctionId::InlineAsyncFunctionReject
+            | FunctionId::InlineAsyncFunctionResolve
+            | FunctionId::InlineAsyncGeneratorAwait
+            | FunctionId::InlineAsyncGeneratorReject
+            | FunctionId::InlineAsyncGeneratorResolve
+            | FunctionId::InlineAsyncGeneratorYieldWithAwait
+            | FunctionId::InlineCreateJSGeneratorObject
+            | FunctionId::InlineGeneratorGetResumeMode
+            | FunctionId::InlineGeneratorClose
+            | FunctionId::InlineGetImportMetaObject
+            | FunctionId::InlineCopyDataProperties
+            | FunctionId::InlineCopyDataPropertiesWithExcludedPropertiesOnStack
+            | FunctionId::InlineCreateIterResultObject
+            | FunctionId::InlineGeneratorYieldResult
+            | FunctionId::InlineCreateAsyncFromSyncIterator => true,
+            _ => false,
+        }
+    }
+
+    pub unsafe fn from_runtime_id(function_id: FunctionId) -> IntrinsicId {
+        match function_id {
+            FunctionId::InlineAsyncFunctionAwait => IntrinsicId::AsyncFunctionAwait,
+            FunctionId::InlineAsyncFunctionEnter => IntrinsicId::AsyncFunctionEnter,
+            FunctionId::InlineAsyncFunctionReject => IntrinsicId::AsyncFunctionReject,
+            FunctionId::InlineAsyncFunctionResolve => IntrinsicId::AsyncFunctionResolve,
+            FunctionId::InlineAsyncGeneratorAwait => IntrinsicId::AsyncGeneratorAwait,
+            FunctionId::InlineAsyncGeneratorReject => IntrinsicId::AsyncGeneratorReject,
+            FunctionId::InlineAsyncGeneratorResolve => IntrinsicId::AsyncGeneratorResolve,
+            FunctionId::InlineAsyncGeneratorYieldWithAwait => IntrinsicId::AsyncGeneratorYieldWithAwait,
+            FunctionId::InlineCreateJSGeneratorObject => IntrinsicId::CreateJSGeneratorObject,
+            FunctionId::InlineGeneratorGetResumeMode => IntrinsicId::GeneratorGetResumeMode,
+            FunctionId::InlineGeneratorClose => IntrinsicId::GeneratorClose,
+            FunctionId::InlineGetImportMetaObject => IntrinsicId::GetImportMetaObject,
+            FunctionId::InlineCopyDataProperties => IntrinsicId::CopyDataProperties,
+            FunctionId::InlineCopyDataPropertiesWithExcludedPropertiesOnStack => {
+                IntrinsicId::CopyDataPropertiesWithExcludedPropertiesOnStack
+            }
+            FunctionId::InlineCreateIterResultObject => IntrinsicId::CreateIterResultObject,
+            FunctionId::InlineGeneratorYieldResult => IntrinsicId::GeneratorYieldResult,
+            FunctionId::InlineCreateAsyncFromSyncIterator => IntrinsicId::CreateAsyncFromSyncIterator,
+            _ => unreachable!(),
+        }
+    }
+
+    pub unsafe fn to_runtime_id(intrinsic_id: IntrinsicId) -> FunctionId {
+        match intrinsic_id {
+            IntrinsicId::AsyncFunctionAwait => FunctionId::InlineAsyncFunctionAwait,
+            IntrinsicId::AsyncFunctionEnter => FunctionId::InlineAsyncFunctionEnter,
+            IntrinsicId::AsyncFunctionReject => FunctionId::InlineAsyncFunctionReject,
+            IntrinsicId::AsyncFunctionResolve => FunctionId::InlineAsyncFunctionResolve,
+            IntrinsicId::AsyncGeneratorAwait => FunctionId::InlineAsyncGeneratorAwait,
+            IntrinsicId::AsyncGeneratorReject => FunctionId::InlineAsyncGeneratorReject,
+            IntrinsicId::AsyncGeneratorResolve => FunctionId::InlineAsyncGeneratorResolve,
+            IntrinsicId::AsyncGeneratorYieldWithAwait => FunctionId::InlineAsyncGeneratorYieldWithAwait,
+            IntrinsicId::CreateJSGeneratorObject => FunctionId::InlineCreateJSGeneratorObject,
+            IntrinsicId::GeneratorGetResumeMode => FunctionId::InlineGeneratorGetResumeMode,
+            IntrinsicId::GeneratorClose => FunctionId::InlineGeneratorClose,
+            IntrinsicId::GetImportMetaObject => FunctionId::InlineGetImportMetaObject,
+            IntrinsicId::CopyDataProperties => FunctionId::InlineCopyDataProperties,
+            IntrinsicId::CopyDataPropertiesWithExcludedPropertiesOnStack => {
+                FunctionId::InlineCopyDataPropertiesWithExcludedPropertiesOnStack
+            }
+            IntrinsicId::CreateIterResultObject => FunctionId::InlineCreateIterResultObject,
+            IntrinsicId::GeneratorYieldResult => FunctionId::InlineGeneratorYieldResult,
+            IntrinsicId::CreateAsyncFromSyncIterator => FunctionId::InlineCreateAsyncFromSyncIterator,
+            _ => unreachable!(),
+        }
+    }
 }

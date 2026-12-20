@@ -83,10 +83,17 @@ macro_rules! local {
     // block that calls it would be expanded early and get its number after all others, so that profiles lose its functions (tools/profile/names.py).
     ($name:ident = $($call:tt)*) => { $crate::local!(@path $name [] $($call)*); };
     (@path $name:ident [$($type:tt)*] :: $f:ident ($($arg:tt)*)) => { $crate::local!(@call $name [$($type)*] [$($type)* :: $f] ($($arg)*)); };
+    // Eight at once: a type can have more words than a macro may have rounds.
+    (@path $name:ident [$($type:tt)*] $a:tt $b:tt $c:tt $d:tt $e:tt $g:tt $h:tt $i:tt $x:tt $y:tt $z:tt $($rest:tt)*) => {
+        $crate::local!(@path $name [$($type)* $a $b $c $d $e $g $h $i] $x $y $z $($rest)*);
+    };
     (@path $name:ident [$($type:tt)*] $next:tt $($rest:tt)*) => { $crate::local!(@path $name [$($type)* $next] $($rest)*); };
     (@call $name:ident [$($type:tt)*] [$($f:tt)*] ($($arg:tt)*)) => {
         $crate::local!($name, $($type)*);
         $($f)*($name, $($arg)*);
+    };
+    (@call $name:ident [$($type:tt)*] [$($f:tt)*] $a:tt $b:tt $c:tt $d:tt $e:tt $g:tt $h:tt $i:tt $x:tt $($rest:tt)*) => {
+        $crate::local!(@call $name [$($type)*] [$($f)* $a $b $c $d $e $g $h $i] $x $($rest)*);
     };
     (@call $name:ident [$($type:tt)*] [$($f:tt)*] $next:tt $($rest:tt)*) => { $crate::local!(@call $name [$($type)*] [$($f)* $next] $($rest)*); };
     ($type:ty, $name:ident = $($call:tt)*) => { $crate::local!(@call $name [$type] [] $($call)*); };

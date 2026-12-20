@@ -7,209 +7,104 @@
 use crate::include::cppgc::heap_handle::HeapHandle;
 use crate::include::cppgc::internal::base_page_handle::BasePageHandle;
 use crate::include::cppgc::internal::caged_heap::CagedHeapBase;
-use crate::include::cppgc::internal::caged_heap_local_data::{AgeTable, CagedHeapLocalData, age_table_age};
+use crate::include::cppgc::internal::caged_heap_local_data::{AgeTable, AgeTableAge, CagedHeapLocalData};
 use crate::include::cppgc::internal::member_storage::CompressedPointer;
 use crate::include::cppgc::internal::write_barrier::{
-    SetAndReturnType, SetAndReturnType_0, WriteBarrier, WriteBarrierTypeForCagedHeapPolicy,
-    WriteBarrierTypeForCagedHeapPolicy_ValueModeDispatch_0, WriteBarrierTypeForCagedHeapPolicy_ValueModeDispatch_1,
-    WriteBarrier_GetWriteBarrierType_Lambda_422, WriteBarrier_Params, WriteBarrier_Type, write_barrier_type,
-};
-use crate::test_::unittests::heap::cppgc::write_barrier_unittest::{
-    WriteBarrierTest_DijkstraWriteBarrierRangeBailoutIfMarked_Test_TestBody_Lambda,
-    WriteBarrierTest_DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn_Test_TestBody_Lambda,
+    ValueModeDispatchValuePresent, WriteBarrier, WriteBarrierGetWriteBarrierTypeClosure_2, WriteBarrierParams,
+    WriteBarrierType, WriteBarrierTypeForCagedHeapPolicy, set_and_return_type,
 };
 
 impl WriteBarrierTypeForCagedHeapPolicy {
     #[inline(always)]
-    pub unsafe fn internal_Get_1_Lambda_mutrtcvoid_void_ptr_mutrtcvoid_Params_ref_Lambda_181_7ae3f(
-        slot: *const rt::c_void,
-        value: *mut rt::c_void,
-        params: *mut WriteBarrier_Params,
-        callback: WriteBarrierTest_DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn_Test_TestBody_Lambda,
-    ) -> WriteBarrier_Type {
-        WriteBarrierTypeForCagedHeapPolicy_ValueModeDispatch_1::internal_Get_Lambda_void_ptr_void_ptr_Params_ref_Lambda_283_5f742(slot, std::ptr::null::<rt::c_void>(), params, callback)
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_Get_1_Lambda_mutrtcvoid_void_ptr_mutrtcvoid_Params_ref_Lambda_181_60019(
-        slot: *const rt::c_void,
-        value: *mut rt::c_void,
-        params: *mut WriteBarrier_Params,
-        callback: WriteBarrierTest_DijkstraWriteBarrierRangeBailoutIfMarked_Test_TestBody_Lambda,
-    ) -> WriteBarrier_Type {
-        WriteBarrierTypeForCagedHeapPolicy_ValueModeDispatch_1::internal_Get_Lambda_void_ptr_void_ptr_Params_ref_Lambda_283_9ef06(slot, std::ptr::null::<rt::c_void>(), params, callback)
-    }
-
-    #[inline(always)]
-    pub unsafe fn Get_0_Lambda_CompressedPointer(
+    pub unsafe fn get_value_value_present(
         slot: *const rt::c_void,
         value: CompressedPointer,
-        params: *mut WriteBarrier_Params,
-        callback: WriteBarrier_GetWriteBarrierType_CompressedPointer_Lambda,
-    ) -> WriteBarrier_Type {
-        WriteBarrierTypeForCagedHeapPolicy_ValueModeDispatch_0::Get_Lambda_CompressedPointer(
-            slot, value, params, callback,
-        )
+        params: *mut WriteBarrierParams,
+        callback: WriteBarrierGetWriteBarrierTypeClosureCompressedPointer,
+    ) -> WriteBarrierType {
+        ValueModeDispatchValuePresent::get(slot, value, params, callback)
     }
 
     #[inline(always)]
-    pub unsafe fn Get_0_Lambda(
+    pub unsafe fn get(
         value: *const rt::c_void,
-        params: *mut WriteBarrier_Params,
-        callback: WriteBarrier_GetWriteBarrierType_Lambda_422,
-    ) -> WriteBarrier_Type {
-        Self::GetNoSlot_Lambda(value, params, callback)
+        params: *mut WriteBarrierParams,
+        callback: WriteBarrierGetWriteBarrierTypeClosure_2,
+    ) -> WriteBarrierType {
+        Self::get_no_slot(value, params, callback)
     }
 
     #[inline(always)]
-    pub unsafe fn GetNoSlot_Lambda(
+    pub unsafe fn get_no_slot(
         value: *const rt::c_void,
-        params: *mut WriteBarrier_Params,
-        p3: WriteBarrier_GetWriteBarrierType_Lambda_422,
-    ) -> WriteBarrier_Type {
-        let within_cage = CagedHeapBase::IsWithinCage(value);
+        params: *mut WriteBarrierParams,
+        p3: WriteBarrierGetWriteBarrierTypeClosure_2,
+    ) -> WriteBarrierType {
+        let within_cage = CagedHeapBase::is_within_cage(value);
         if !within_cage {
-            return write_barrier_type::kNone;
+            return WriteBarrierType::None;
         }
         // We know that |value| points either within the normal page or to the
         // beginning of large-page, so extract the page header by bitmasking.
-        let page = BasePageHandle::internal_FromPayload_void_ptr_7e59e(value as *mut rt::c_void);
+        let page = BasePageHandle::from_payload(value as *mut rt::c_void);
         let heap_handle = BasePageHandle::heap_handle(page);
         if HeapHandle::is_incremental_marking_in_progress(heap_handle) {
-            return SetAndReturnType::<1>(params);
+            return set_and_return_type::<{ WriteBarrierType::Marking as u8 }>(params);
         }
-        SetAndReturnType_0(params)
+        set_and_return_type::<{ WriteBarrierType::None as u8 }>(params)
     }
 }
 
-impl WriteBarrierTypeForCagedHeapPolicy_ValueModeDispatch_0 {
+impl ValueModeDispatchValuePresent {
     #[inline(always)]
-    pub unsafe fn Get_Lambda_CompressedPointer(
+    pub unsafe fn get(
         slot: *const rt::c_void,
         storage: CompressedPointer,
-        params: *mut WriteBarrier_Params,
-        p4: WriteBarrier_GetWriteBarrierType_CompressedPointer_Lambda,
-    ) -> WriteBarrier_Type {
-        if !WriteBarrier::IsEnabled() {
-            return SetAndReturnType_0(params);
+        params: *mut WriteBarrierParams,
+        p4: WriteBarrierGetWriteBarrierTypeClosureCompressedPointer,
+    ) -> WriteBarrierType {
+        if !WriteBarrier::is_enabled() {
+            return set_and_return_type::<{ WriteBarrierType::None as u8 }>(params);
         }
-        Self::BarrierEnabledGet(slot, storage.Load(), params)
-    }
-}
-
-impl WriteBarrierTypeForCagedHeapPolicy_ValueModeDispatch_1 {
-    #[inline(always)]
-    pub unsafe fn internal_Get_Lambda_void_ptr_void_ptr_Params_ref_Lambda_283_5f742(
-        slot: *const rt::c_void,
-        p2: *const rt::c_void,
-        params: *mut WriteBarrier_Params,
-        callback: WriteBarrierTest_DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn_Test_TestBody_Lambda,
-    ) -> WriteBarrier_Type {
-        if !WriteBarrier::IsEnabled() {
-            return SetAndReturnType_0(params);
-        }
-        let handle = WriteBarrierTest_DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn_Test_TestBody_Lambda::call(
-            &raw const callback,
-        );
-        if !HeapHandle::is_incremental_marking_in_progress(handle) {
-            if !HeapHandle::is_young_generation_enabled(handle) {
-                return write_barrier_type::kNone;
-            }
-            (*params).heap = handle;
-            // Check if slot is on stack.
-            if !CagedHeapBase::IsWithinCage(slot) {
-                return SetAndReturnType_0(params);
-            }
-            (*params).slot_offset = CagedHeapBase::OffsetFromAddress(slot);
-            return SetAndReturnType::<2>(params);
-        }
-        (*params).heap = handle;
-        SetAndReturnType::<1>(params)
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_Get_Lambda_void_ptr_void_ptr_Params_ref_Lambda_283_9ef06(
-        slot: *const rt::c_void,
-        p2: *const rt::c_void,
-        params: *mut WriteBarrier_Params,
-        callback: WriteBarrierTest_DijkstraWriteBarrierRangeBailoutIfMarked_Test_TestBody_Lambda,
-    ) -> WriteBarrier_Type {
-        if !WriteBarrier::IsEnabled() {
-            return SetAndReturnType_0(params);
-        }
-        let handle =
-            WriteBarrierTest_DijkstraWriteBarrierRangeBailoutIfMarked_Test_TestBody_Lambda::call(&raw const callback);
-        if !HeapHandle::is_incremental_marking_in_progress(handle) {
-            if !HeapHandle::is_young_generation_enabled(handle) {
-                return write_barrier_type::kNone;
-            }
-            (*params).heap = handle;
-            // Check if slot is on stack.
-            if !CagedHeapBase::IsWithinCage(slot) {
-                return SetAndReturnType_0(params);
-            }
-            (*params).slot_offset = CagedHeapBase::OffsetFromAddress(slot);
-            return SetAndReturnType::<2>(params);
-        }
-        (*params).heap = handle;
-        SetAndReturnType::<1>(params)
+        Self::barrier_enabled_get(slot, storage.load(), params)
     }
 }
 
 impl WriteBarrier {
     /// Returns the required write barrier for a given `slot` and `value`.
     #[inline(always)]
-    pub unsafe fn GetWriteBarrierType_CompressedPointer(
+    pub unsafe fn get_write_barrier_type_compressed_pointer(
         slot: *const rt::c_void,
         value: CompressedPointer,
-        params: *mut WriteBarrier_Params,
-    ) -> WriteBarrier_Type {
-        WriteBarrierTypeForCagedHeapPolicy::Get_0_Lambda_CompressedPointer(
+        params: *mut WriteBarrierParams,
+    ) -> WriteBarrierType {
+        WriteBarrierTypeForCagedHeapPolicy::get_value_value_present(
             slot,
             value,
             params,
-            WriteBarrier_GetWriteBarrierType_CompressedPointer_Lambda { _empty: 0 },
+            WriteBarrierGetWriteBarrierTypeClosureCompressedPointer { _empty: 0 },
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WriteBarrier_GetWriteBarrierType_CompressedPointer_Lambda {
+pub struct WriteBarrierGetWriteBarrierTypeClosureCompressedPointer {
     pub _empty: u8,
 }
 
 impl WriteBarrier {
-    /// Returns the required write barrier for a given `slot`.
     #[inline(always)]
-    pub unsafe fn internal_GetWriteBarrierType_Lambda_void_ptr_Params_ref_Lambda_411_96ab6(
-        slot: *const rt::c_void,
-        params: *mut WriteBarrier_Params,
-        callback: WriteBarrierTest_DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn_Test_TestBody_Lambda,
-    ) -> WriteBarrier_Type {
-        WriteBarrierTypeForCagedHeapPolicy::internal_Get_1_Lambda_mutrtcvoid_void_ptr_mutrtcvoid_Params_ref_Lambda_181_7ae3f(slot, std::ptr::null_mut::<rt::c_void>(), params, callback)
-    }
-
-    #[inline(always)]
-    pub unsafe fn internal_GetWriteBarrierType_Lambda_void_ptr_Params_ref_Lambda_411_e77ba(
-        slot: *const rt::c_void,
-        params: *mut WriteBarrier_Params,
-        callback: WriteBarrierTest_DijkstraWriteBarrierRangeBailoutIfMarked_Test_TestBody_Lambda,
-    ) -> WriteBarrier_Type {
-        WriteBarrierTypeForCagedHeapPolicy::internal_Get_1_Lambda_mutrtcvoid_void_ptr_mutrtcvoid_Params_ref_Lambda_181_60019(slot, std::ptr::null_mut::<rt::c_void>(), params, callback)
-    }
-
-    #[inline(always)]
-    pub unsafe fn GenerationalBarrier_2(params: *const WriteBarrier_Params, slot: *const rt::c_void) {
-        let local_data = CagedHeapLocalData::Get() as *const CagedHeapLocalData;
+    pub unsafe fn generational_barrier_imprecise_slot(params: *const WriteBarrierParams, slot: *const rt::c_void) {
+        let local_data = CagedHeapLocalData::get() as *const CagedHeapLocalData;
         let age_table = &raw const (*local_data).age_table;
         // Bail out if the slot (precise or imprecise) is in young generation.
-        if AgeTable::GetAge(age_table, (*params).slot_offset) == age_table_age::kYoung {
+        if matches!(AgeTable::get_age(age_table, (*params).slot_offset), AgeTableAge::Young) {
             return;
         }
         // Dispatch between different types of barriers.
         // TODO(chromium:1029379): Consider reload local_data in the slow path to
         // reduce register pressure.
-        Self::GenerationalBarrierForSourceObjectSlow(local_data, slot, (*params).heap);
+        Self::generational_barrier_for_source_object_slow(local_data, slot, (*params).heap);
     }
 }

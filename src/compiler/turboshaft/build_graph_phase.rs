@@ -4,34 +4,16 @@
 //
 // From src/compiler/turboshaft/build-graph-phase.cc, src/compiler/turboshaft/build-graph-phase.h
 
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::optional::optional;
+use crate::lib::string::CharTraitsI8;
 use crate::lib::string_view::basic_string_view;
+use crate::src::codegen::bailout_reason::BailoutReason;
 use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
 use crate::src::compiler::linkage::Linkage;
 use crate::src::compiler::schedule::Schedule;
-use crate::src::compiler::turboshaft::graph_builder::BuildGraph;
+use crate::src::compiler::turboshaft::graph_builder::build_graph;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::zone::zone::Zone;
-
-impl BuildGraphPhase {
-    pub unsafe fn Run(
-        this: *mut Self,
-        data: *mut PipelineData,
-        temp_zone: *mut Zone,
-        schedule: *mut Schedule,
-        linkage: *mut Linkage,
-    ) -> __Cr_optional_15d95<u8> {
-        rt::local!(scope, UnparkedScopeIfNeeded);
-        UnparkedScopeIfNeeded::ctor(scope, PipelineData::broker(data), true);
-        let _scope = rt::guard(scope);
-        let bailout = BuildGraph(data, schedule, temp_zone, linkage);
-        if bailout.__Cr_to_bool_const_b2e93() {
-            return bailout;
-        }
-        __Cr_optional_15d95::<u8>::__Cr_new_7944d()
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -44,11 +26,26 @@ impl BuildGraphPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftBuildGraph".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"TurboshaftBuildGraph".as_ptr(),
-            __size_: 20,
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"TurboshaftBuildGraph".as_ptr(),
+            __size: 20,
             _of: std::marker::PhantomData,
         }
+    }
+
+    pub unsafe fn run(
+        this: *mut Self,
+        data: *mut PipelineData,
+        temp_zone: *mut Zone,
+        schedule: *mut Schedule,
+        linkage: *mut Linkage,
+    ) -> optional<BailoutReason> {
+        rt::object!(scope = UnparkedScopeIfNeeded::construct(PipelineData::broker(data), true));
+        let bailout = build_graph(data, schedule, temp_zone, linkage);
+        if bailout.to_bool() {
+            return bailout;
+        }
+        optional::<BailoutReason>::new_bailout_reason()
     }
 }

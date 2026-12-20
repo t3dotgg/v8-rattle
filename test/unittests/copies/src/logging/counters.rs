@@ -4,7 +4,7 @@
 //
 // From src/logging/counters.h
 
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::test_::unittests::logging::counters_unittest::MockHistogram;
 
 /// AggretatedMemoryHistogram collects (time, value) sample pairs and turns
@@ -18,109 +18,109 @@ use crate::test_::unittests::logging::counters_unittest::MockHistogram;
 /// that is the average of F(t) in the interval.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AggregatedMemoryHistogram_MockHistogram {
-    pub is_initialized_: bool,
-    pub start_ms_: f64,
-    pub last_ms_: f64,
-    pub aggregate_value_: f64,
-    pub last_value_: f64,
-    pub backing_histogram_: *mut MockHistogram,
+pub struct AggregatedMemoryHistogram {
+    pub is_initialized: bool,
+    pub start_ms: f64,
+    pub last_ms: f64,
+    pub aggregate_value: f64,
+    pub last_value: f64,
+    pub backing_histogram: *mut MockHistogram,
 }
 
-impl AggregatedMemoryHistogram_MockHistogram {
+impl AggregatedMemoryHistogram {
     /// Note: public for testing purposes only.
     #[inline]
-    pub unsafe fn new_MockHistogram_ptr(backing_histogram: *mut MockHistogram) -> Self {
+    pub unsafe fn with_backing_histogram(backing_histogram: *mut MockHistogram) -> Self {
         let mut this = Self::new();
-        this.backing_histogram_ = backing_histogram;
+        this.backing_histogram = backing_histogram;
         this
     }
 
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            is_initialized_: false,
-            start_ms_: 0.0,
-            last_ms_: 0.0,
-            aggregate_value_: 0.0,
-            last_value_: 0.0,
-            backing_histogram_: std::ptr::null_mut::<MockHistogram>(),
+            is_initialized: false,
+            start_ms: 0.0,
+            last_ms: 0.0,
+            aggregate_value: 0.0,
+            last_value: 0.0,
+            backing_histogram: std::ptr::null_mut::<MockHistogram>(),
         }
     }
 
-    /// Invariants that hold before and after AddSample if
-    /// is_initialized_ is true:
+    /// Invariants that hold before and after add_sample if
+    /// is_initialized is true:
     ///
-    /// 1) For we processed samples that came in before start_ms_ and sent the
+    /// 1) For we processed samples that came in before start_ms and sent the
     /// corresponding aggregated samples to backing histogram.
-    /// 2) (last_ms_, last_value_) is the last received sample.
-    /// 3) last_ms_ < start_ms_ + v8_flags.histogram_interval.
-    /// 4) aggregate_value_ is the average of the function that is constructed by
-    /// linearly interpolating samples received between start_ms_ and last_ms_.
-    pub unsafe fn AddSample(this: *mut Self, current_ms: f64, current_value: f64) {
-        if !(*this).is_initialized_ {
-            (*this).aggregate_value_ = current_value;
-            (*this).start_ms_ = current_ms;
-            (*this).last_value_ = current_value;
-            (*this).last_ms_ = current_ms;
-            (*this).is_initialized_ = true;
+    /// 2) (last_ms, last_value) is the last received sample.
+    /// 3) last_ms < start_ms + v8_flags.histogram_interval.
+    /// 4) aggregate_value is the average of the function that is constructed by
+    /// linearly interpolating samples received between start_ms and last_ms.
+    pub unsafe fn add_sample(this: *mut Self, current_ms: f64, current_value: f64) {
+        if !(*this).is_initialized {
+            (*this).aggregate_value = current_value;
+            (*this).start_ms = current_ms;
+            (*this).last_value = current_value;
+            (*this).last_ms = current_ms;
+            (*this).is_initialized = true;
         } else {
-            let kEpsilon: f64 = 1e-6;
-            let kMaxSamples: i32 = 1000;
-            if current_ms < (*this).last_ms_ + kEpsilon {
+            let epsilon: f64 = 1e-6;
+            let max_samples: i32 = 1000;
+            if current_ms < (*this).last_ms + epsilon {
                 // Two samples have the same time, remember the last one.
-                (*this).last_value_ = current_value;
+                (*this).last_value = current_value;
             } else {
-                let sample_interval_ms = (*v8_flags.p()).histogram_interval.to_i32() as f64;
-                let mut end_ms = (*this).start_ms_ + sample_interval_ms;
-                if end_ms <= current_ms + kEpsilon {
-                    // Linearly interpolate between the last_ms_ and the current_ms.
-                    let slope = (current_value - (*this).last_value_) / (current_ms - (*this).last_ms_);
+                let sample_interval_ms = (*V8_FLAGS.p()).histogram_interval.to_i32() as f64;
+                let mut end_ms = (*this).start_ms + sample_interval_ms;
+                if end_ms <= current_ms + epsilon {
+                    // Linearly interpolate between the last_ms and the current_ms.
+                    let slope = (current_value - (*this).last_value) / (current_ms - (*this).last_ms);
                     // Send aggregated samples to the backing histogram from the start_ms
                     // to the current_ms.
                     let mut i: i32 = 0;
-                    while i < kMaxSamples && end_ms <= current_ms + kEpsilon {
-                        let end_value = (*this).last_value_ + (end_ms - (*this).last_ms_) * slope;
+                    while i < max_samples && end_ms <= current_ms + epsilon {
+                        let end_value = (*this).last_value + (end_ms - (*this).last_ms) * slope;
                         let sample_value: f64 = if i == 0 {
-                            // Take aggregate_value_ into account.
-                            Self::Aggregate(this, end_ms, end_value)
+                            // Take aggregate_value into account.
+                            Self::aggregate(this, end_ms, end_value)
                         } else {
-                            // There is no aggregate_value_ for i > 0.
-                            ((*this).last_value_ + end_value) / 2.0
+                            // There is no aggregate_value for i > 0.
+                            ((*this).last_value + end_value) / 2.0
                         };
-                        MockHistogram::AddSample((*this).backing_histogram_, rt::f64_to_i32(sample_value + 0.5));
-                        (*this).last_value_ = end_value;
-                        (*this).last_ms_ = end_ms;
+                        MockHistogram::add_sample((*this).backing_histogram, rt::f64_to_i32(sample_value + 0.5));
+                        (*this).last_value = end_value;
+                        (*this).last_ms = end_ms;
                         end_ms += sample_interval_ms;
                         i += 1;
                     }
-                    if i == kMaxSamples {
+                    if i == max_samples {
                         // We hit the sample limit, ignore the remaining samples.
-                        (*this).aggregate_value_ = current_value;
-                        (*this).start_ms_ = current_ms;
+                        (*this).aggregate_value = current_value;
+                        (*this).start_ms = current_ms;
                     } else {
-                        (*this).aggregate_value_ = (*this).last_value_;
-                        (*this).start_ms_ = (*this).last_ms_;
+                        (*this).aggregate_value = (*this).last_value;
+                        (*this).start_ms = (*this).last_ms;
                     }
                 }
-                (*this).aggregate_value_ = if current_ms > (*this).start_ms_ + kEpsilon {
-                    Self::Aggregate(this, current_ms, current_value)
+                (*this).aggregate_value = if current_ms > (*this).start_ms + epsilon {
+                    Self::aggregate(this, current_ms, current_value)
                 } else {
-                    (*this).aggregate_value_
+                    (*this).aggregate_value
                 };
-                (*this).last_value_ = current_value;
-                (*this).last_ms_ = current_ms;
+                (*this).last_value = current_value;
+                (*this).last_ms = current_ms;
             }
         }
     }
 
-    pub unsafe fn Aggregate(this: *mut Self, current_ms: f64, current_value: f64) -> f64 {
-        let interval_ms = current_ms - (*this).start_ms_;
-        let value = (current_value + (*this).last_value_) / 2.0;
-        // The aggregate_value_ is the average for [start_ms_; last_ms_].
-        // The value is the average for [last_ms_; current_ms].
-        // Return the weighted average of the aggregate_value_ and the value.
-        (*this).aggregate_value_ * (((*this).last_ms_ - (*this).start_ms_) / interval_ms)
-            + value * ((current_ms - (*this).last_ms_) / interval_ms)
+    pub unsafe fn aggregate(this: *mut Self, current_ms: f64, current_value: f64) -> f64 {
+        let interval_ms = current_ms - (*this).start_ms;
+        let value = (current_value + (*this).last_value) / 2.0;
+        // The aggregate_value is the average for [start_ms; last_ms].
+        // The value is the average for [last_ms; current_ms].
+        // Return the weighted average of the aggregate_value and the value.
+        (*this).aggregate_value * (((*this).last_ms - (*this).start_ms) / interval_ms)
+            + value * ((current_ms - (*this).last_ms) / interval_ms)
     }
 }

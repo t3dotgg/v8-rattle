@@ -4,231 +4,209 @@
 //
 // From src/heap/cppgc-internal/persistent-node.cc
 
-use crate::include::cppgc::cross_thread_persistent::CrossThreadPersistentBase;
+use crate::include::cppgc::cross_thread_persistent::{ClearFromGc, CrossThreadPersistentBase};
 use crate::include::cppgc::internal::persistent_node::{
     CrossThreadPersistentRegion, PersistentNode, PersistentRegion, PersistentRegionBase, PersistentRegionLock,
 };
 use crate::include::cppgc::persistent::PersistentBase;
 use crate::include::cppgc::visitor::RootVisitor;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::unique_ptr_array_PersistentNode_256;
-use crate::lib::__vector::vector::vector_c341;
-use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::source_location::{__Cr_source_location___impl_value_238e8, source_location};
+use crate::lib::array::array;
+use crate::lib::iterator::__wrap_iter;
+use crate::lib::memory::{UniquePtrPersistentNode, allocator, make_unique_3};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_129_VALUE, source_location};
 use crate::lib::string::basic_string;
-use crate::src::copies::lib::__algorithm::remove_if::remove_if_6f48;
-use crate::src::copies::lib::__memory::unique_ptr::make_unique_array_PersistentNode_256_0;
-use crate::src::heap::cppgc_internal::heap_base::HeapBase_vtable;
+use crate::lib::vector::VectorPersistentNode;
+use crate::src::base::container_utils::Call;
+use crate::src::copies::lib::algorithm::remove_if_persistent_node;
+use crate::src::heap::cppgc_internal::heap_base::HeapBaseVtable;
 use crate::src::heap::cppgc_internal::platform::FatalOutOfMemoryHandler;
 use crate::src::heap::cppgc_internal::process_heap::ProcessGlobalLock;
 
 impl PersistentRegionBase {
-    pub unsafe fn ctor(this: *mut Self, oom_handler: *const FatalOutOfMemoryHandler) {
-        (*this).nodes_ = vector_c341::new();
-        (*this).free_list_head_ = std::ptr::null_mut::<PersistentNode>();
-        (*this).nodes_in_use_ = 0;
-        (*this).oom_handler_ = oom_handler;
+    pub unsafe fn construct(this: *mut Self, oom_handler: *const FatalOutOfMemoryHandler) {
+        (*this).nodes = VectorPersistentNode::new();
+        (*this).free_list_head = std::ptr::null_mut::<PersistentNode>();
+        (*this).nodes_in_use = 0;
+        (*this).oom_handler = oom_handler;
     }
 
     /// Clears Persistent fields to avoid stale pointers after heap teardown.
-    pub unsafe fn dtor(this: *mut Self) {
-        Self::ClearAllUsedNodes(this);
-        vector_c341::__Cr_dtor_35863(&raw mut (*this).nodes_);
+    pub unsafe fn destroy(this: *mut Self) {
+        Self::clear_all_used_nodes_2(this);
+        VectorPersistentNode::destroy_13(&raw mut (*this).nodes);
     }
 
-    pub unsafe fn ClearAllUsedNodes_CrossThreadPersistentBase(this: *mut Self) {
-        for slots in
-            rt::each(vector_c341::begin(&raw mut (*this).nodes_).__i_, vector_c341::end(&raw mut (*this).nodes_).__i_)
-        {
-            let range_2 = (*slots).op_deref();
-            for node in rt::each(
-                __Cr_array_b7f31::<PersistentNode, 256>::begin(range_2).__i_,
-                __Cr_array_b7f31::<PersistentNode, 256>::end(range_2).__i_,
-            ) {
-                if !PersistentNode::IsUsed(node) {
+    pub unsafe fn clear_all_used_nodes<PersistentBaseClass: Copy>(this: *mut Self)
+    where
+        PersistentBaseClass: ClearFromGc,
+    {
+        for slots in rt::each(
+            VectorPersistentNode::begin(&raw mut (*this).nodes).__i,
+            VectorPersistentNode::end(&raw mut (*this).nodes).__i,
+        ) {
+            let range = (*slots).deref();
+            for node in
+                rt::each(array::<PersistentNode, 256>::begin(range).__i, array::<PersistentNode, 256>::end(range).__i)
+            {
+                if !PersistentNode::is_used(node) {
                     continue;
                 }
-                CrossThreadPersistentBase::ClearFromGC(PersistentNode::owner(node) as *const CrossThreadPersistentBase);
+                <PersistentBaseClass as ClearFromGc>::clear_from_gc(
+                    PersistentNode::owner(node) as *const PersistentBaseClass
+                );
                 // Add nodes back to the free list to allow reusing for subsequent
                 // creation calls.
-                PersistentNode::InitializeAsFreeNode(node, (*this).free_list_head_);
-                (*this).free_list_head_ = node;
-                (*this).nodes_in_use_ = (*this).nodes_in_use_.wrapping_sub(1);
+                PersistentNode::initialize_as_free_node(node, (*this).free_list_head);
+                (*this).free_list_head = node;
+                (*this).nodes_in_use = (*this).nodes_in_use.wrapping_sub(1);
             }
         }
     }
 
-    pub unsafe fn ClearAllUsedNodes_PersistentBase(this: *mut Self) {
-        for slots in
-            rt::each(vector_c341::begin(&raw mut (*this).nodes_).__i_, vector_c341::end(&raw mut (*this).nodes_).__i_)
-        {
-            let range_2 = (*slots).op_deref();
-            for node in rt::each(
-                __Cr_array_b7f31::<PersistentNode, 256>::begin(range_2).__i_,
-                __Cr_array_b7f31::<PersistentNode, 256>::end(range_2).__i_,
-            ) {
-                if !PersistentNode::IsUsed(node) {
-                    continue;
-                }
-                PersistentBase::ClearFromGC(PersistentNode::owner(node) as *const PersistentBase);
-                // Add nodes back to the free list to allow reusing for subsequent
-                // creation calls.
-                PersistentNode::InitializeAsFreeNode(node, (*this).free_list_head_);
-                (*this).free_list_head_ = node;
-                (*this).nodes_in_use_ = (*this).nodes_in_use_.wrapping_sub(1);
-            }
-        }
-    }
+    pub unsafe fn clear_all_used_nodes_2(this: *mut Self) { Self::clear_all_used_nodes::<PersistentBase>(this); }
 
-    pub unsafe fn ClearAllUsedNodes(this: *mut Self) { Self::ClearAllUsedNodes_PersistentBase(this); }
+    pub unsafe fn nodes_in_use(this: *const Self) -> usize { (*this).nodes_in_use }
 
-    pub unsafe fn NodesInUse(this: *const Self) -> usize { (*this).nodes_in_use_ }
-
-    pub unsafe fn RefillFreeList(this: *mut Self) {
-        let mut node_slots = make_unique_array_PersistentNode_256_0();
-        let _node_slots = rt::guard(&raw mut node_slots);
+    pub unsafe fn refill_free_list(this: *mut Self) {
+        rt::scoped!(UniquePtrPersistentNode, node_slots = make_unique_3::<array<PersistentNode, 256>>());
         if node_slots.get().is_null() {
             {
-                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t, basic_string<i8>);
                 FatalOutOfMemoryHandler::call(
-                    (*this).oom_handler_,
+                    (*this).oom_handler,
                     {
-                        <basic_string<i8>>::ctor_0(
-                            t_1.p(),
+                        <basic_string<i8>>::construct_with_s(
+                            t.p(),
                             c"Oilpan: PersistentRegionBase::RefillFreeList()".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         );
-                        t_1.live()
+                        t.live()
                     },
-                    SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_238e8.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_129_VALUE.p() }),
                 )
             }
         }
-        vector_c341::__Cr_push_back_T_73067(&raw mut (*this).nodes_, &raw mut node_slots);
-        let range_1 = (*vector_c341::back(&raw mut (*this).nodes_)).op_deref();
-        for node in rt::each(
-            __Cr_array_b7f31::<PersistentNode, 256>::begin(range_1).__i_,
-            __Cr_array_b7f31::<PersistentNode, 256>::end(range_1).__i_,
-        ) {
-            PersistentNode::InitializeAsFreeNode(node, (*this).free_list_head_);
-            (*this).free_list_head_ = node;
+        VectorPersistentNode::push_back_move(&raw mut (*this).nodes, &raw mut node_slots);
+        let range = (*VectorPersistentNode::back(&raw mut (*this).nodes)).deref();
+        for node in
+            rt::each(array::<PersistentNode, 256>::begin(range).__i, array::<PersistentNode, 256>::end(range).__i)
+        {
+            PersistentNode::initialize_as_free_node(node, (*this).free_list_head);
+            (*this).free_list_head = node;
         }
     }
 
-    pub unsafe fn RefillFreeListAndAllocateNode(
+    pub unsafe fn refill_free_list_and_allocate_node(
         this: *mut Self,
         owner: *mut rt::c_void,
         trace: Option<unsafe fn(*mut RootVisitor, *const rt::c_void)>,
     ) -> *mut PersistentNode {
-        Self::RefillFreeList(this);
-        let node = Self::TryAllocateNodeFromFreeList(this, owner, trace);
+        Self::refill_free_list(this);
+        let node = Self::try_allocate_node_from_free_list(this, owner, trace);
         node
     }
 
-    pub unsafe fn Iterate(this: *mut Self, root_visitor: *mut RootVisitor) {
-        (*this).free_list_head_ = std::ptr::null_mut::<PersistentNode>();
-        for slots in
-            rt::each(vector_c341::begin(&raw mut (*this).nodes_).__i_, vector_c341::end(&raw mut (*this).nodes_).__i_)
-        {
+    pub unsafe fn iterate(this: *mut Self, root_visitor: *mut RootVisitor) {
+        (*this).free_list_head = std::ptr::null_mut::<PersistentNode>();
+        for slots in rt::each(
+            VectorPersistentNode::begin(&raw mut (*this).nodes).__i,
+            VectorPersistentNode::end(&raw mut (*this).nodes).__i,
+        ) {
             let mut is_empty = true;
-            let range_2 = (*slots).op_deref();
-            for node in rt::each(
-                __Cr_array_b7f31::<PersistentNode, 256>::begin(range_2).__i_,
-                __Cr_array_b7f31::<PersistentNode, 256>::end(range_2).__i_,
-            ) {
-                if PersistentNode::IsUsed(node) {
-                    PersistentNode::Trace(node, root_visitor);
+            let range = (*slots).deref();
+            for node in
+                rt::each(array::<PersistentNode, 256>::begin(range).__i, array::<PersistentNode, 256>::end(range).__i)
+            {
+                if PersistentNode::is_used(node) {
+                    PersistentNode::trace(node, root_visitor);
                     is_empty = false;
                 } else {
-                    PersistentNode::InitializeAsFreeNode(node, (*this).free_list_head_);
-                    (*this).free_list_head_ = node;
+                    PersistentNode::initialize_as_free_node(node, (*this).free_list_head);
+                    (*this).free_list_head = node;
                 }
             }
             if is_empty {
-                let first_next = PersistentNode::FreeListNext(__Cr_array_b7f31::<PersistentNode, 256>::op_index(
-                    (*slots).op_deref(),
-                    0,
-                ));
+                let first_next =
+                    PersistentNode::free_list_next(array::<PersistentNode, 256>::index((*slots).deref(), 0));
                 // First next was processed first in the loop above, guaranteeing that it
                 // either points to null or into a different node block.
-                (*this).free_list_head_ = first_next;
-                unique_ptr_array_PersistentNode_256::__Cr_reset_T_3fbf5(
-                    slots,
-                    std::ptr::null_mut::<__Cr_array_b7f31<PersistentNode, 256>>(),
-                );
+                (*this).free_list_head = first_next;
+                UniquePtrPersistentNode::reset_ptr(slots, std::ptr::null_mut::<array<PersistentNode, 256>>());
             }
         }
-        vector_c341::erase___wrap_iter_9b81(
-            &raw mut (*this).nodes_,
-            __wrap_iter::<*const unique_ptr_array_PersistentNode_256>::new_T_56(remove_if_6f48(
-                vector_c341::begin(&raw mut (*this).nodes_),
-                vector_c341::end(&raw mut (*this).nodes_),
-                PersistentRegionBase_Iterate_Lambda { _empty: 0 },
+        VectorPersistentNode::erase_wrap_iter_persistent_node(
+            &raw mut (*this).nodes,
+            __wrap_iter::<*const UniquePtrPersistentNode>::from_ptr(remove_if_persistent_node(
+                VectorPersistentNode::begin(&raw mut (*this).nodes),
+                VectorPersistentNode::end(&raw mut (*this).nodes),
+                PersistentRegionBaseIterateClosure { _empty: 0 },
             )),
-            __wrap_iter::<*const unique_ptr_array_PersistentNode_256>::new_T_56(vector_c341::end(
-                &raw mut (*this).nodes_,
-            )),
+            __wrap_iter::<*const UniquePtrPersistentNode>::from_ptr(VectorPersistentNode::end(&raw mut (*this).nodes)),
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PersistentRegionBase_Iterate_Lambda {
+pub struct PersistentRegionBaseIterateClosure {
     pub _empty: u8,
 }
 
-impl PersistentRegionBase_Iterate_Lambda {
+impl PersistentRegionBaseIterateClosure {
     #[inline]
-    pub unsafe fn call_4139(this: *const Self, ptr: unique_ptr_array_PersistentNode_256) -> bool { !ptr.to_bool() }
+    pub unsafe fn call(this: *const Self, ptr: UniquePtrPersistentNode) -> bool { !ptr.to_bool() }
+}
+
+impl Call<UniquePtrPersistentNode, bool, UniquePtrPersistentNode, 0, 0, 0> for PersistentRegionBaseIterateClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, ptr: UniquePtrPersistentNode) -> bool {
+        PersistentRegionBaseIterateClosure::call(this, ptr)
+    }
 }
 
 impl PersistentRegion {
-    pub unsafe fn IsCreationThread(this: *mut Self) -> bool {
-        ((**((*this).heap_ as *const *const HeapBase_vtable)).CurrentThreadIsHeapThread)((*this).heap_)
+    pub unsafe fn is_creation_thread(this: *mut Self) -> bool {
+        ((**((*this).heap as *const *const HeapBaseVtable)).current_thread_is_heap_thread)((*this).heap)
     }
 }
 
 impl PersistentRegionLock {
-    pub unsafe fn ctor(this: *mut Self) { ProcessGlobalLock::Lock(); }
+    pub unsafe fn construct(this: *mut Self) { ProcessGlobalLock::lock(); }
 
-    pub unsafe fn dtor(this: *mut Self) { ProcessGlobalLock::Unlock(); }
+    pub unsafe fn destroy(this: *mut Self) { ProcessGlobalLock::unlock(); }
 
-    pub unsafe fn AssertLocked() { ProcessGlobalLock::AssertHeld(); }
+    pub unsafe fn assert_locked() { ProcessGlobalLock::assert_held(); }
 }
 
 impl CrossThreadPersistentRegion {
-    pub unsafe fn ctor(this: *mut Self, oom_handler: *const FatalOutOfMemoryHandler) {
-        PersistentRegionBase::ctor(this as *mut PersistentRegionBase, oom_handler);
+    pub unsafe fn construct(this: *mut Self, oom_handler: *const FatalOutOfMemoryHandler) {
+        PersistentRegionBase::construct(this as *mut PersistentRegionBase, oom_handler);
     }
 
     /// Clears Persistent fields to avoid stale pointers after heap teardown.
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn destroy(this: *mut Self) {
         {
-            rt::local!(guard, PersistentRegionLock);
-            PersistentRegionLock::ctor(guard);
-            let _guard = rt::guard(guard);
-            PersistentRegionBase::ClearAllUsedNodes_CrossThreadPersistentBase(this as *mut PersistentRegionBase);
-            vector_c341::__Cr_clear_daa23(&raw mut (*this).base.nodes_);
+            rt::object!(guard = PersistentRegionLock::construct());
+            PersistentRegionBase::clear_all_used_nodes::<CrossThreadPersistentBase>(this as *mut PersistentRegionBase);
+            VectorPersistentNode::clear_12(&raw mut (*this).base.nodes);
             // PersistentRegionBase destructor will be a noop.
         }
-        PersistentRegionBase::dtor(this as *mut PersistentRegionBase);
+        PersistentRegionBase::destroy(this as *mut PersistentRegionBase);
     }
 
-    pub unsafe fn Iterate(this: *mut Self, root_visitor: *mut RootVisitor) {
-        PersistentRegionLock::AssertLocked();
-        PersistentRegionBase::Iterate(this as *mut PersistentRegionBase, root_visitor);
+    pub unsafe fn iterate(this: *mut Self, root_visitor: *mut RootVisitor) {
+        PersistentRegionLock::assert_locked();
+        PersistentRegionBase::iterate(this as *mut PersistentRegionBase, root_visitor);
     }
 
-    pub unsafe fn NodesInUse(this: *const Self) -> usize {
+    pub unsafe fn nodes_in_use(this: *const Self) -> usize {
         // This method does not require a lock.
-        PersistentRegionBase::NodesInUse(this as *const PersistentRegionBase)
+        PersistentRegionBase::nodes_in_use(this as *const PersistentRegionBase)
     }
 
-    pub unsafe fn ClearAllUsedNodes(this: *mut Self) {
-        PersistentRegionLock::AssertLocked();
-        PersistentRegionBase::ClearAllUsedNodes_CrossThreadPersistentBase(this as *mut PersistentRegionBase);
+    pub unsafe fn clear_all_used_nodes(this: *mut Self) {
+        PersistentRegionLock::assert_locked();
+        PersistentRegionBase::clear_all_used_nodes::<CrossThreadPersistentBase>(this as *mut PersistentRegionBase);
     }
 }

@@ -18,8 +18,8 @@ use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Oddball;
-use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, String_};
-use crate::src::objects::union::internal_Union_e13b5;
+use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, String};
+use crate::src::objects::union::Union;
 
 /// TODO(nicohartmann): Rename this to `FieldAccess` and rely on proper
 /// namespaces.
@@ -30,14 +30,13 @@ pub struct FieldAccessTS<Class, T> {
     pub _of: std::marker::PhantomData<(Class, T)>,
 }
 
-pub type FieldAccessTS_HeapNumber_Float64 = FieldAccessTS<HeapNumber, FloatWithBits<64>>;
+pub type FieldAccessTSHeapNumber = FieldAccessTS<HeapNumber, FloatWithBits<64>>;
 
-pub type FieldAccessTS_Name_Word32 = FieldAccessTS<Name, WordWithBits<32>>;
+pub type FieldAccessTSName = FieldAccessTS<Name, WordWithBits<32>>;
 
-pub type FieldAccessTS_String__Word32 = FieldAccessTS<String_, WordWithBits<32>>;
+pub type FieldAccessTSString = FieldAccessTS<String, WordWithBits<32>>;
 
-pub type FieldAccessTS_Union_HeapNumber_Oddball_Float64 =
-    FieldAccessTS<internal_Union_e13b5<HeapNumber, Oddball>, FloatWithBits<64>>;
+pub type FieldAccessTSHeapNumberUnion = FieldAccessTS<Union<HeapNumber, Oddball>, FloatWithBits<64>>;
 
 impl<Class: Copy, T: Copy> FieldAccessTS<Class, T> {
     #[inline]
@@ -63,19 +62,19 @@ pub struct ElementAccessTS<Class, T> {
     pub _of: std::marker::PhantomData<(Class, T)>,
 }
 
-pub type ElementAccessTS_SeqOneByteString_Word32 = ElementAccessTS<SeqOneByteString, WordWithBits<32>>;
+pub type ElementAccessTSSeqOneByteString = ElementAccessTS<SeqOneByteString, WordWithBits<32>>;
 
-pub type ElementAccessTS_SeqTwoByteString_Word32 = ElementAccessTS<SeqTwoByteString, WordWithBits<32>>;
+pub type ElementAccessTSSeqTwoByteString = ElementAccessTS<SeqTwoByteString, WordWithBits<32>>;
 
 impl<Class: Copy, T: Copy> ElementAccessTS<Class, T> {
     #[inline]
     pub unsafe fn new(base: *const ElementAccess, is_array_buffer_load: bool) -> Self {
         let mut this = Self {
-            base_is_tagged: 0,
+            base_is_tagged: BaseTaggedness::UntaggedBase,
             header_size: 0,
             type_: rt::room!(Type),
             machine_type: rt::room!(MachineType),
-            write_barrier_kind: 0,
+            write_barrier_kind: WriteBarrierKind::NoWriteBarrier,
             is_array_buffer_load: false,
             _of: std::marker::PhantomData,
         };
@@ -95,46 +94,46 @@ pub struct AccessBuilderTS {
 
 impl AccessBuilderTS {
     #[inline]
-    pub unsafe fn ForStringLength() -> FieldAccessTS_String__Word32 {
-        FieldAccessTS_String__Word32::new(&AccessBuilder::ForStringLength())
+    pub unsafe fn for_string_length() -> FieldAccessTSString {
+        FieldAccessTSString::new(&AccessBuilder::for_string_length())
     }
 
     #[inline]
-    pub unsafe fn ForNameRawHashField() -> FieldAccessTS_Name_Word32 {
-        FieldAccessTS_Name_Word32::new(&AccessBuilder::ForNameRawHashField())
+    pub unsafe fn for_name_raw_hash_field() -> FieldAccessTSName {
+        FieldAccessTSName::new(&AccessBuilder::for_name_raw_hash_field())
     }
 
     #[inline]
-    pub unsafe fn ForHeapNumberValue() -> FieldAccessTS_HeapNumber_Float64 {
-        FieldAccessTS_HeapNumber_Float64::new(&AccessBuilder::ForHeapNumberValue())
+    pub unsafe fn for_heap_number_value() -> FieldAccessTSHeapNumber {
+        FieldAccessTSHeapNumber::new(&AccessBuilder::for_heap_number_value())
     }
 
     #[cfg(feature = "builtins")]
     #[inline]
-    pub unsafe fn ForHeapNumberOrOddballValue() -> FieldAccessTS_Union_HeapNumber_Oddball_Float64 {
-        FieldAccessTS_Union_HeapNumber_Oddball_Float64::new(&AccessBuilder::ForHeapNumberOrOddballValue())
+    pub unsafe fn for_heap_number_or_oddball_value() -> FieldAccessTSHeapNumberUnion {
+        FieldAccessTSHeapNumberUnion::new(&AccessBuilder::for_heap_number_or_oddball_value())
     }
 
     #[inline]
-    pub unsafe fn ForMap(write_barrier: WriteBarrierKind) -> FieldAccessTS<Object, Map> {
-        FieldAccessTS::<Object, Map>::new(&AccessBuilder::ForMap(
+    pub unsafe fn for_map(write_barrier: WriteBarrierKind) -> FieldAccessTS<Object, Map> {
+        FieldAccessTS::<Object, Map>::new(&AccessBuilder::for_map(
             write_barrier,
-            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
+            StrongAlias::<SharedFlagTag, bool>::from_move(false),
         ))
     }
 
     #[inline]
-    pub unsafe fn ForSeqOneByteStringCharacter() -> ElementAccessTS_SeqOneByteString_Word32 {
-        ElementAccessTS_SeqOneByteString_Word32::new(&AccessBuilder::ForSeqOneByteStringCharacter(), false)
+    pub unsafe fn for_seq_one_byte_string_character() -> ElementAccessTSSeqOneByteString {
+        ElementAccessTSSeqOneByteString::new(&AccessBuilder::for_seq_one_byte_string_character(), false)
     }
 
     #[inline]
-    pub unsafe fn ForSeqTwoByteStringCharacter() -> ElementAccessTS_SeqTwoByteString_Word32 {
-        ElementAccessTS_SeqTwoByteString_Word32::new(&AccessBuilder::ForSeqTwoByteStringCharacter(), false)
+    pub unsafe fn for_seq_two_byte_string_character() -> ElementAccessTSSeqTwoByteString {
+        ElementAccessTSSeqTwoByteString::new(&AccessBuilder::for_seq_two_byte_string_character(), false)
     }
 
     #[inline]
-    pub unsafe fn ForOrderedHashMapEntryValue() -> ElementAccessTS<Object, Object> {
-        ElementAccessTS::<Object, Object>::new(&AccessBuilder::ForOrderedHashMapEntryValue(), false)
+    pub unsafe fn for_ordered_hash_map_entry_value() -> ElementAccessTS<Object, Object> {
+        ElementAccessTS::<Object, Object>::new(&AccessBuilder::for_ordered_hash_map_entry_value(), false)
     }
 }

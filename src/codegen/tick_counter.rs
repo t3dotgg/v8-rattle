@@ -6,38 +6,36 @@
 
 use crate::src::heap::local_heap::LocalHeap;
 
-impl TickCounter {
-    pub unsafe fn AttachLocalHeap(this: *mut Self, local_heap: *mut LocalHeap) { (*this).local_heap_ = local_heap; }
-
-    pub unsafe fn DetachLocalHeap(this: *mut Self) { (*this).local_heap_ = std::ptr::null_mut::<LocalHeap>(); }
-}
-
 /// This method generates a tick. Also makes the current thread to enter a
 /// safepoint iff it was required to do so. The tick is used as a deterministic
 /// correlate of time to detect performance or divergence bugs in Turbofan.
-/// TickAndMaybeEnterSafepoint() should be called frequently thoughout the
+/// tick_and_maybe_enter_safepoint() should be called frequently thoughout the
 /// compilation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TickCounter {
-    pub ticks_: usize,
-    pub local_heap_: *mut LocalHeap,
+    pub ticks: usize,
+    pub local_heap: *mut LocalHeap,
 }
 
 impl TickCounter {
     #[inline]
-    pub unsafe fn new() -> Self { Self { ticks_: 0, local_heap_: std::ptr::null_mut::<LocalHeap>() } }
+    pub unsafe fn new() -> Self { Self { ticks: 0, local_heap: std::ptr::null_mut::<LocalHeap>() } }
 
     #[inline]
-    pub unsafe fn TickAndMaybeEnterSafepoint(this: *mut Self) {
-        (*this).ticks_ = (*this).ticks_.wrapping_add(1);
+    pub unsafe fn tick_and_maybe_enter_safepoint(this: *mut Self) {
+        (*this).ticks = (*this).ticks.wrapping_add(1);
         // Magical number to detect performance bugs or compiler divergence.
         // Selected as being roughly 10x of what's needed frequently.
-        if !(*this).local_heap_.is_null() {
-            LocalHeap::Safepoint((*this).local_heap_);
+        if !(*this).local_heap.is_null() {
+            LocalHeap::safepoint((*this).local_heap);
         }
     }
 
     #[inline]
-    pub unsafe fn CurrentTicks(self) -> usize { self.ticks_ }
+    pub unsafe fn current_ticks(self) -> usize { self.ticks }
+
+    pub unsafe fn attach_local_heap(this: *mut Self, local_heap: *mut LocalHeap) { (*this).local_heap = local_heap; }
+
+    pub unsafe fn detach_local_heap(this: *mut Self) { (*this).local_heap = std::ptr::null_mut::<LocalHeap>(); }
 }

@@ -109,88 +109,6 @@ pub struct Collator {
     pub base: UObject,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Collator_vtable {
-    pub destroy: unsafe extern "C" fn(*mut Collator),
-    pub delete: unsafe extern "C" fn(*mut Collator),
-    pub getDynamicClassID: unsafe extern "C" fn(*const Collator) -> *mut rt::c_void,
-    pub op_eq: unsafe extern "C" fn(*const Collator, *const Collator) -> bool,
-    pub op_ne: unsafe extern "C" fn(*const Collator, *const Collator) -> bool,
-    pub clone: unsafe extern "C" fn(*const Collator) -> *mut Collator,
-    pub compare:
-        unsafe extern "C" fn(*const Collator, *const UnicodeString, *const UnicodeString) -> Collator_EComparisonResult,
-    pub compare_2: unsafe extern "C" fn(
-        *const Collator,
-        *const UnicodeString,
-        *const UnicodeString,
-        *mut UErrorCode,
-    ) -> UCollationResult,
-    pub compare_3: unsafe extern "C" fn(
-        *const Collator,
-        *const UnicodeString,
-        *const UnicodeString,
-        i32,
-    ) -> Collator_EComparisonResult,
-    pub compare_4: unsafe extern "C" fn(
-        *const Collator,
-        *const UnicodeString,
-        *const UnicodeString,
-        i32,
-        *mut UErrorCode,
-    ) -> UCollationResult,
-    pub compare_5:
-        unsafe extern "C" fn(*const Collator, *const u16, i32, *const u16, i32) -> Collator_EComparisonResult,
-    pub compare_6:
-        unsafe extern "C" fn(*const Collator, *const u16, i32, *const u16, i32, *mut UErrorCode) -> UCollationResult,
-    pub compare_7: unsafe extern "C" fn(
-        *const Collator,
-        *mut UCharIterator,
-        *mut UCharIterator,
-        *mut UErrorCode,
-    ) -> UCollationResult,
-    pub compareUTF8: unsafe extern "C" fn(
-        *const Collator,
-        *const StringPiece,
-        *const StringPiece,
-        *mut UErrorCode,
-    ) -> UCollationResult,
-    pub getCollationKey: unsafe extern "C" fn(
-        *const Collator,
-        *const UnicodeString,
-        *mut CollationKey,
-        *mut UErrorCode,
-    ) -> *mut CollationKey,
-    pub getCollationKey_2:
-        unsafe extern "C" fn(*const Collator, *const u16, i32, *mut CollationKey, *mut UErrorCode) -> *mut CollationKey,
-    pub hashCode: unsafe extern "C" fn(*const Collator) -> i32,
-    pub getLocale: unsafe extern "C" fn(*mut Locale, *const Collator, ULocDataLocaleType, *mut UErrorCode),
-    pub getStrength: unsafe extern "C" fn(*const Collator) -> Collator_ECollationStrength,
-    pub setStrength: unsafe extern "C" fn(*mut Collator, Collator_ECollationStrength),
-    pub getReorderCodes: unsafe extern "C" fn(*const Collator, *mut i32, i32, *mut UErrorCode) -> i32,
-    pub setReorderCodes: unsafe extern "C" fn(*mut Collator, *const i32, i32, *mut UErrorCode),
-    pub getVersion: unsafe extern "C" fn(*const Collator, *mut u8),
-    pub setAttribute: unsafe extern "C" fn(*mut Collator, UColAttribute, UColAttributeValue, *mut UErrorCode),
-    pub getAttribute: unsafe extern "C" fn(*const Collator, UColAttribute, *mut UErrorCode) -> UColAttributeValue,
-    pub setMaxVariable: unsafe extern "C" fn(*mut Collator, UColReorderCode, *mut UErrorCode) -> *mut Collator,
-    pub getMaxVariable: unsafe extern "C" fn(*const Collator) -> UColReorderCode,
-    pub setVariableTop: unsafe extern "C" fn(*mut Collator, *const u16, i32, *mut UErrorCode) -> u32,
-    pub setVariableTop_2: unsafe extern "C" fn(*mut Collator, *const UnicodeString, *mut UErrorCode) -> u32,
-    pub setVariableTop_3: unsafe extern "C" fn(*mut Collator, u32, *mut UErrorCode),
-    pub getVariableTop: unsafe extern "C" fn(*const Collator, *mut UErrorCode) -> u32,
-    pub getTailoredSet: unsafe extern "C" fn(*const Collator, *mut UErrorCode) -> *mut UnicodeSet,
-    pub safeClone: unsafe extern "C" fn(*const Collator) -> *mut Collator,
-    pub getSortKey: unsafe extern "C" fn(*const Collator, *const UnicodeString, *mut u8, i32) -> i32,
-    pub getSortKey_2: unsafe extern "C" fn(*const Collator, *const u16, i32, *mut u8, i32) -> i32,
-    pub setLocales: unsafe extern "C" fn(*mut Collator, *const Locale, *const Locale, *const Locale),
-    pub internalGetShortDefinitionString:
-        unsafe extern "C" fn(*const Collator, *const i8, *mut i8, i32, *mut UErrorCode) -> i32,
-    pub internalCompareUTF8:
-        unsafe extern "C" fn(*const Collator, *const i8, i32, *const i8, i32, *mut UErrorCode) -> UCollationResult,
-    pub internalNextSortKeyPart:
-        unsafe extern "C" fn(*const Collator, *mut UCharIterator, *mut u32, *mut u8, i32, *mut UErrorCode) -> i32,
-}
-
 // Collator public enums -----------------------------------------------
 
 /// *
@@ -217,18 +135,18 @@ pub struct Collator_vtable {
 /// UCollationStrength is also used to determine the strength of sort keys
 /// generated from Collator objects.
 /// @stable ICU 2.0
-pub type Collator_ECollationStrength = u32;
+pub type ECollationStrength = u32;
 impl Collator {
     /// 0
-    pub const PRIMARY: Collator_ECollationStrength = UCOL_PRIMARY as u32;
+    pub const PRIMARY: ECollationStrength = UCOL_PRIMARY as u32;
     /// 1
-    pub const SECONDARY: Collator_ECollationStrength = UCOL_SECONDARY as u32;
+    pub const SECONDARY: ECollationStrength = UCOL_SECONDARY as u32;
     /// 2
-    pub const TERTIARY: Collator_ECollationStrength = UCOL_TERTIARY as u32;
+    pub const TERTIARY: ECollationStrength = UCOL_TERTIARY as u32;
     /// 3
-    pub const QUATERNARY: Collator_ECollationStrength = UCOL_QUATERNARY as u32;
+    pub const QUATERNARY: ECollationStrength = UCOL_QUATERNARY as u32;
     /// 15
-    pub const IDENTICAL: Collator_ECollationStrength = UCOL_IDENTICAL as u32;
+    pub const IDENTICAL: ECollationStrength = UCOL_IDENTICAL as u32;
 }
 
 // Cannot use #ifndef U_HIDE_DEPRECATED_API for the following, it is
@@ -243,12 +161,88 @@ impl Collator {
 /// target string in the compare() method.
 /// @see Collator#compare
 /// @deprecated ICU 2.6. Use C enum UCollationResult defined in ucol.h
-pub type Collator_EComparisonResult = i32;
+pub type EComparisonResult = i32;
 impl Collator {
     /// -1
-    pub const LESS: Collator_EComparisonResult = UCOL_LESS;
+    pub const LESS: EComparisonResult = UCOL_LESS;
     /// 0
-    pub const EQUAL: Collator_EComparisonResult = UCOL_EQUAL;
+    pub const EQUAL: EComparisonResult = UCOL_EQUAL;
     /// 1
-    pub const GREATER: Collator_EComparisonResult = UCOL_GREATER;
+    pub const GREATER: EComparisonResult = UCOL_GREATER;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CollatorVtable {
+    pub destroy: unsafe extern "C" fn(*mut Collator),
+    pub delete: unsafe extern "C" fn(*mut Collator),
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const Collator) -> *mut rt::c_void,
+    pub eq: unsafe extern "C" fn(*const Collator, *const Collator) -> bool,
+    pub ne: unsafe extern "C" fn(*const Collator, *const Collator) -> bool,
+    pub clone: unsafe extern "C" fn(*const Collator) -> *mut Collator,
+    pub compare: unsafe extern "C" fn(*const Collator, *const UnicodeString, *const UnicodeString) -> EComparisonResult,
+    pub compare_2: unsafe extern "C" fn(
+        *const Collator,
+        *const UnicodeString,
+        *const UnicodeString,
+        *mut UErrorCode,
+    ) -> UCollationResult,
+    pub compare_3:
+        unsafe extern "C" fn(*const Collator, *const UnicodeString, *const UnicodeString, i32) -> EComparisonResult,
+    pub compare_4: unsafe extern "C" fn(
+        *const Collator,
+        *const UnicodeString,
+        *const UnicodeString,
+        i32,
+        *mut UErrorCode,
+    ) -> UCollationResult,
+    pub compare_5: unsafe extern "C" fn(*const Collator, *const u16, i32, *const u16, i32) -> EComparisonResult,
+    pub compare_6:
+        unsafe extern "C" fn(*const Collator, *const u16, i32, *const u16, i32, *mut UErrorCode) -> UCollationResult,
+    pub compare_7: unsafe extern "C" fn(
+        *const Collator,
+        *mut UCharIterator,
+        *mut UCharIterator,
+        *mut UErrorCode,
+    ) -> UCollationResult,
+    pub compare_utf8: unsafe extern "C" fn(
+        *const Collator,
+        *const StringPiece,
+        *const StringPiece,
+        *mut UErrorCode,
+    ) -> UCollationResult,
+    pub get_collation_key: unsafe extern "C" fn(
+        *const Collator,
+        *const UnicodeString,
+        *mut CollationKey,
+        *mut UErrorCode,
+    ) -> *mut CollationKey,
+    pub get_collation_key_2:
+        unsafe extern "C" fn(*const Collator, *const u16, i32, *mut CollationKey, *mut UErrorCode) -> *mut CollationKey,
+    pub hash_code: unsafe extern "C" fn(*const Collator) -> i32,
+    pub get_locale: unsafe extern "C" fn(*mut Locale, *const Collator, ULocDataLocaleType, *mut UErrorCode),
+    pub get_strength: unsafe extern "C" fn(*const Collator) -> ECollationStrength,
+    pub set_strength: unsafe extern "C" fn(*mut Collator, ECollationStrength),
+    pub get_reorder_codes: unsafe extern "C" fn(*const Collator, *mut i32, i32, *mut UErrorCode) -> i32,
+    pub set_reorder_codes: unsafe extern "C" fn(*mut Collator, *const i32, i32, *mut UErrorCode),
+    pub get_version: unsafe extern "C" fn(*const Collator, *mut u8),
+    pub set_attribute: unsafe extern "C" fn(*mut Collator, UColAttribute, UColAttributeValue, *mut UErrorCode),
+    pub get_attribute: unsafe extern "C" fn(*const Collator, UColAttribute, *mut UErrorCode) -> UColAttributeValue,
+    pub set_max_variable: unsafe extern "C" fn(*mut Collator, UColReorderCode, *mut UErrorCode) -> *mut Collator,
+    pub get_max_variable: unsafe extern "C" fn(*const Collator) -> UColReorderCode,
+    pub set_variable_top: unsafe extern "C" fn(*mut Collator, *const u16, i32, *mut UErrorCode) -> u32,
+    pub set_variable_top_2: unsafe extern "C" fn(*mut Collator, *const UnicodeString, *mut UErrorCode) -> u32,
+    pub set_variable_top_3: unsafe extern "C" fn(*mut Collator, u32, *mut UErrorCode),
+    pub get_variable_top: unsafe extern "C" fn(*const Collator, *mut UErrorCode) -> u32,
+    pub get_tailored_set: unsafe extern "C" fn(*const Collator, *mut UErrorCode) -> *mut UnicodeSet,
+    pub safe_clone: unsafe extern "C" fn(*const Collator) -> *mut Collator,
+    pub get_sort_key: unsafe extern "C" fn(*const Collator, *const UnicodeString, *mut u8, i32) -> i32,
+    pub get_sort_key_2: unsafe extern "C" fn(*const Collator, *const u16, i32, *mut u8, i32) -> i32,
+    pub set_locales: unsafe extern "C" fn(*mut Collator, *const Locale, *const Locale, *const Locale),
+    pub internal_get_short_definition_string:
+        unsafe extern "C" fn(*const Collator, *const i8, *mut i8, i32, *mut UErrorCode) -> i32,
+    pub internal_compare_utf8:
+        unsafe extern "C" fn(*const Collator, *const i8, i32, *const i8, i32, *mut UErrorCode) -> UCollationResult,
+    pub internal_next_sort_key_part:
+        unsafe extern "C" fn(*const Collator, *mut UCharIterator, *mut u32, *mut u8, i32, *mut UErrorCode) -> i32,
 }

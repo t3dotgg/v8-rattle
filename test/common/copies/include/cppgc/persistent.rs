@@ -11,38 +11,27 @@ use crate::include::cppgc::visitor::RootVisitor;
 use crate::include::v8_source_location::SourceLocation;
 use crate::test_::inspector::devtools_session::DevToolsSession;
 
-/// The basic class from which all Persistent classes are generated.
-impl rt::Destroy for BasicPersistent<DevToolsSession, StrongPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut BasicPersistent<DevToolsSession, StrongPersistentPolicy>) {
-        BasicPersistent::<DevToolsSession, StrongPersistentPolicy>::internal_dtor_5e6fd(this)
-    }
-}
-
 impl BasicPersistent<DevToolsSession, StrongPersistentPolicy> {
     /// Raw value constructors.
     #[inline]
-    pub unsafe fn ctor_DevToolsSession_ptr(this: *mut Self, raw: *mut DevToolsSession, loc: SourceLocation) {
-        *(this as *mut PersistentBase) = PersistentBase::new_void_ptr(raw as *const rt::c_void);
-        (*this).base_KeepLocationPolicy = KeepLocationPolicy::new_SourceLocation(loc);
-        if !Self::IsValid(this) {
+    pub unsafe fn construct_dev_tools_session(this: *mut Self, raw: *mut DevToolsSession, loc: SourceLocation) {
+        *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
+        (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
+        if !Self::is_valid(this) {
             return;
         }
-        PersistentBase::SetNode(
+        PersistentBase::set_node(
             this as *mut PersistentBase,
-            PersistentRegion::AllocateNode(
-                StrongPersistentPolicy::GetPersistentRegion(PersistentBase::GetValue(this as *const PersistentBase)),
+            PersistentRegion::allocate_node(
+                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 this as *mut rt::c_void,
-                Some(Self::internal_TraceAsRoot_RootVisitor_ref_void_ptr_f6808),
+                Some(Self::trace_as_root_dev_tools_session),
             ),
         );
     }
 
     #[inline]
-    pub unsafe fn internal_TraceAsRoot_RootVisitor_ref_void_ptr_f6808(
-        root_visitor: *mut RootVisitor,
-        ptr: *const rt::c_void,
-    ) {
-        RootVisitor::Trace_49fa(root_visitor, ptr as *const Self);
+    pub unsafe fn trace_as_root_dev_tools_session(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
+        RootVisitor::trace::<DevToolsSession>(root_visitor, ptr as *const Self);
     }
 }

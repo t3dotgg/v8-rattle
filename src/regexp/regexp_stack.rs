@@ -4,159 +4,27 @@
 //
 // From src/regexp/regexp-stack.cc, src/regexp/regexp-stack.h
 
-use crate::include::v8_internal::{KB, MB, kNullAddress};
-use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::kInt32Size;
-use crate::src::copies::base::logging::CmpEQImpl_isize_isize;
+use crate::include::v8_internal::{KB, MB, NULL_ADDRESS};
+use crate::src::base::logging::v8_fatal;
+use crate::src::common::globals::INT32_SIZE;
+use crate::src::copies::base::logging::cmp_eq_impl_isize_isize;
 use crate::src::execution::isolate::Isolate;
-use crate::src::utils::allocation::{NewArray, internal_DeleteArray_T_63_f1433};
-use crate::src::utils::memcopy::MemCopy;
+use crate::src::utils::allocation::{delete_array, new_array};
+use crate::src::utils::memcopy::mem_copy;
 use rt::offset_of;
-
-impl StackScope {
-    // Create and delete an instance to control the life-time of a growing stack.
-
-    /// Initializes the stack memory area if necessary.
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        (*this).regexp_stack_ = Isolate::regexp_stack(isolate);
-        (*this).old_sp_top_delta_ = Stack::sp_top_delta((*this).regexp_stack_);
-    }
-
-    /// Releases the stack if it has grown.
-    pub unsafe fn dtor(this: *mut Self) {
-        let _cmp = CmpEQImpl_isize_isize((*this).old_sp_top_delta_, Stack::sp_top_delta((*this).regexp_stack_));
-        rt::check!(_cmp, V8_Fatal, c"old_sp_top_delta_ == regexp_stack_->sp_top_delta()");
-        Stack::ResetIfEmpty((*this).regexp_stack_);
-    }
-}
-
-impl Stack {
-    /// Currently private as we need to use New/Delete instead.
-    /// TODO(426514762): revert this change once its no longer needed.
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).static_stack_ = [0; Self::kStaticStackSize];
-        Stack_ThreadLocal::ctor(&raw mut (*this).thread_local_, this);
-    }
-
-    pub unsafe fn dtor(this: *mut Self) { Stack_ThreadLocal::FreeAndInvalidate(&raw mut (*this).thread_local_); }
-
-    pub unsafe fn New() -> *mut Self {
-        let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::ctor(p_1);
-        p_1
-    }
-
-    pub unsafe fn Delete(instance: *mut Self) {
-        if !instance.is_null() {
-            Self::dtor(instance);
-            rt::operator_delete(instance as *mut rt::c_void);
-        }
-    }
-
-    pub unsafe fn ArchiveStack(this: *mut Self, to: *mut i8) -> *mut i8 {
-        if !(*this).thread_local_.owns_memory_ {
-            // Force dynamic stacks prior to archiving. Any growth will do. A dynamic
-            // stack is needed because stack archival & restoration rely on `memory_`
-            // pointing at a fixed-location backing store, whereas the static stack is
-            // tied to a Stack instance.
-            Self::EnsureCapacity(this, (*this).thread_local_.memory_size_.wrapping_add(1));
-        }
-        MemCopy(to as *mut rt::c_void, &raw mut (*this).thread_local_ as *const rt::c_void, Self::kThreadLocalSize);
-        {
-            let mut t_1 = rt::room!(Stack_ThreadLocal);
-            Stack_ThreadLocal::ctor(&raw mut t_1, this);
-            (*this).thread_local_ = t_1;
-        }
-        to.add(Self::kThreadLocalSize)
-    }
-
-    pub unsafe fn RestoreStack(this: *mut Self, from: *mut i8) -> *mut i8 {
-        MemCopy(&raw mut (*this).thread_local_ as *mut rt::c_void, from as *const rt::c_void, Self::kThreadLocalSize);
-        from.add(Self::kThreadLocalSize)
-    }
-}
-
-impl Stack_ThreadLocal {
-    pub unsafe fn ResetToStaticStack(this: *mut Self, regexp_stack: *mut Stack) {
-        Self::DeleteDynamicStack(this);
-        (*this).memory_ = &raw mut (*regexp_stack).static_stack_ as *mut u8;
-        (*this).memory_top_ = (&raw mut (*regexp_stack).static_stack_ as *mut u8).add(Stack::kStaticStackSize);
-        (*this).memory_size_ = Stack::kStaticStackSize;
-        (*this).stack_pointer_ = (*this).memory_top_;
-        (*this).limit_ = (&raw mut (*regexp_stack).static_stack_ as *mut u8 as usize)
-            .wrapping_add(Stack::kStackLimitSlackSize as usize);
-        (*this).owns_memory_ = false;
-    }
-
-    pub unsafe fn FreeAndInvalidate(this: *mut Self) {
-        Self::DeleteDynamicStack(this);
-        // This stack may not be used after being freed. Just reset to invalid values
-        // to ensure we don't accidentally use old memory areas.
-        (*this).memory_ = std::ptr::null_mut::<u8>();
-        (*this).memory_top_ = std::ptr::null_mut::<u8>();
-        (*this).memory_size_ = 0;
-        (*this).stack_pointer_ = std::ptr::null_mut::<u8>();
-        (*this).limit_ = Stack::kMemoryTop;
-    }
-
-    /// Allocates and returns new memory for a dynamic stack.
-    pub unsafe fn NewDynamicStack(size: usize) -> *mut u8 {
-        let new_memory = NewArray::<u8>(size);
-        new_memory
-    }
-
-    /// If a dynamic stack is used, delete its memory.
-    pub unsafe fn DeleteDynamicStack(this: *mut Self) {
-        if (*this).owns_memory_ {
-            internal_DeleteArray_T_63_f1433::<u8>((*this).memory_);
-        }
-    }
-}
-
-impl Stack {
-    pub unsafe fn EnsureCapacity(this: *mut Self, mut size: usize) -> usize {
-        if size > Self::kMaximumStackSize {
-            return kNullAddress;
-        }
-        if (*this).thread_local_.memory_size_ < size {
-            if size < Self::kMinimumDynamicStackSize {
-                size = Self::kMinimumDynamicStackSize;
-            }
-            let new_memory = Stack_ThreadLocal::NewDynamicStack(size);
-            if (*this).thread_local_.memory_size_ > 0 {
-                // Copy original memory into top of new memory.
-                MemCopy(
-                    new_memory.add(size).offset(((*this).thread_local_.memory_size_ as isize).wrapping_neg())
-                        as *mut rt::c_void,
-                    (*this).thread_local_.memory_ as *const rt::c_void,
-                    (*this).thread_local_.memory_size_,
-                );
-                Stack_ThreadLocal::DeleteDynamicStack(&raw mut (*this).thread_local_);
-            }
-            let delta = Self::sp_top_delta(this);
-            (*this).thread_local_.memory_ = new_memory;
-            (*this).thread_local_.memory_top_ = new_memory.add(size);
-            (*this).thread_local_.memory_size_ = size;
-            (*this).thread_local_.stack_pointer_ = (*this).thread_local_.memory_top_.offset(delta);
-            (*this).thread_local_.limit_ = (new_memory as usize).wrapping_add(Self::kStackLimitSlackSize as usize);
-            (*this).thread_local_.owns_memory_ = true;
-        }
-        (*this).thread_local_.memory_top_ as usize
-    }
-}
 
 /// Maintains a per-v8thread stack area that can be used by irregexp
 /// implementation for its backtracking stack.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackScope {
-    pub regexp_stack_: *mut Stack,
-    pub old_sp_top_delta_: isize,
+    pub regexp_stack: *mut Stack,
+    pub old_sp_top_delta: isize,
 }
 
 impl rt::Destroy for StackScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StackScope) { StackScope::dtor(this) }
+    unsafe fn destroy(this: *mut StackScope) { StackScope::destroy(this) }
 }
 
 /// TODO(426514762): Currently this entire object is sandbox-accessible as some
@@ -167,128 +35,258 @@ impl rt::Destroy for StackScope {
 pub struct Stack {
     /// TODO(426514762): this buffer is being written to from generated code.
     /// We could probably just allocate dedicated OS pages for it like we do for
-    /// dynamically-sized stack buffers though (see EnsureCapacity).
-    pub static_stack_: [u8; Stack::kStaticStackSize],
-    pub thread_local_: Stack_ThreadLocal,
+    /// dynamically-sized stack buffers though (see ensure_capacity).
+    pub static_stack: [u8; Stack::STATIC_STACK_SIZE],
+    pub thread_local: StackThreadLocal,
 }
 // It's at least double the slack size to ensure that we have a bit of
-// breathing room before NativeRegExpMacroAssembler::GrowStack must be
+// breathing room before NativeRegExpMacroAssembler::grow_stack must be
 // called.
-const _: () = assert!(Stack::kStaticStackSize >= (2 * Stack::kStackLimitSlackSize) as usize);
-const _: () = assert!(Stack::kStaticStackSize <= Stack::kMaximumStackSize);
-const _: () = assert!(Stack::kMinimumDynamicStackSize == 2 * Stack::kStaticStackSize);
-
-impl Stack {
-    pub const kSlotSize: i32 = kInt32Size;
-
-    /// Number of allocated locations on the stack below the limit. No sequence of
-    /// pushes must be longer than this without doing a stack-limit check.
-    pub const kStackLimitSlackSlotCount: i32 = 32;
-
-    pub const kStackLimitSlackSize: i32 = Self::kStackLimitSlackSlotCount * Self::kSlotSize;
-
-    #[inline]
-    pub unsafe fn stack_pointer(this: *const Self) -> usize { (*this).thread_local_.stack_pointer_ as usize }
-
-    #[inline]
-    pub unsafe fn memory_size(this: *const Self) -> usize { (*this).thread_local_.memory_size_ }
-
-    /// Thread local archiving.
-    #[inline]
-    pub unsafe fn ArchiveSpacePerThread() -> i32 { Self::kThreadLocalSize as i32 }
-
-    #[inline]
-    pub unsafe fn FreeThreadResources(this: *mut Self) {
-        Stack_ThreadLocal::ResetToStaticStack(&raw mut (*this).thread_local_, this);
-    }
-
-    /// Maximal size of allocated stack area.
-    pub const kMaximumStackSize: usize = (64 * MB) as usize;
-
-    /// Artificial limit used when the thread-local state has been destroyed.
-    pub const kMemoryTop: usize = usize::MAX;
-
-    /// In addition to dynamically-allocated, variable-sized stacks, we also have
-    /// a statically allocated and sized area that is used whenever no dynamic
-    /// stack is allocated. This guarantees that a stack is always available and
-    /// we can skip availability-checks later on.
-    pub const kStaticStackSize: usize = (1 * KB) as usize;
-
-    /// Minimal size of dynamically-allocated stack area.
-    pub const kMinimumDynamicStackSize: usize = (2 * KB) as usize;
-}
+const _: () = assert!(Stack::STATIC_STACK_SIZE >= (2 * Stack::STACK_LIMIT_SLACK_SIZE) as usize);
+const _: () = assert!(Stack::STATIC_STACK_SIZE <= Stack::MAXIMUM_STACK_SIZE);
+const _: () = assert!(Stack::MINIMUM_DYNAMIC_STACK_SIZE == 2 * Stack::STATIC_STACK_SIZE);
 
 /// Structure holding the allocated memory, size and limit. Thread switching
 /// archives and restores this struct.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Stack_ThreadLocal {
-    /// If memory_size_ > 0 then
-    ///  - memory_, memory_top_, stack_pointer_ must be non-nullptr
-    ///  - memory_top_ = memory_ + memory_size_
-    ///  - memory_ <= stack_pointer_ <= memory_top_
-    pub memory_: *mut u8,
-    pub memory_top_: *mut u8,
-    pub memory_size_: usize,
+pub struct StackThreadLocal {
+    /// If memory_size > 0 then
+    ///  - memory, memory_top, stack_pointer must be non-nullptr
+    ///  - memory_top = memory + memory_size
+    ///  - memory <= stack_pointer <= memory_top
+    pub memory: *mut u8,
+    pub memory_top: *mut u8,
+    pub memory_size: usize,
     /// TODO(426514762): this field is currently written to from generated code.
     /// Either we find a way to avoid that, or we have to move this field to
     /// it's own sandbox-accessible memory page.
-    pub stack_pointer_: *mut u8,
-    pub limit_: usize,
-    /// Whether memory_ is owned and must be freed.
-    pub owns_memory_: bool,
+    pub stack_pointer: *mut u8,
+    pub limit: usize,
+    /// Whether memory is owned and must be freed.
+    pub owns_memory: bool,
 }
 
-impl Stack_ThreadLocal {
+impl StackThreadLocal {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, regexp_stack: *mut Stack) {
-        (*this).memory_ = std::ptr::null_mut::<u8>();
-        (*this).memory_top_ = std::ptr::null_mut::<u8>();
-        (*this).memory_size_ = 0;
-        (*this).stack_pointer_ = std::ptr::null_mut::<u8>();
-        (*this).limit_ = kNullAddress;
-        (*this).owns_memory_ = false;
-        Self::ResetToStaticStack(this, regexp_stack);
+    pub unsafe fn construct(this: *mut Self, regexp_stack: *mut Stack) {
+        (*this).memory = std::ptr::null_mut::<u8>();
+        (*this).memory_top = std::ptr::null_mut::<u8>();
+        (*this).memory_size = 0;
+        (*this).stack_pointer = std::ptr::null_mut::<u8>();
+        (*this).limit = NULL_ADDRESS;
+        (*this).owns_memory = false;
+        Self::reset_to_static_stack(this, regexp_stack);
     }
 
     #[inline]
-    pub unsafe fn ResetToStaticStackIfEmpty(this: *mut Self, regexp_stack: *mut Stack) {
-        if (*this).stack_pointer_ == (*this).memory_top_ {
-            Self::ResetToStaticStack(this, regexp_stack);
+    pub unsafe fn reset_to_static_stack_if_empty(this: *mut Self, regexp_stack: *mut Stack) {
+        if (*this).stack_pointer == (*this).memory_top {
+            Self::reset_to_static_stack(this, regexp_stack);
         }
     }
 }
 
 impl Stack {
-    pub const kThreadLocalSize: usize = size_of::<Stack_ThreadLocal>();
+    pub const SLOT_SIZE: i32 = INT32_SIZE;
+
+    /// Number of allocated locations on the stack below the limit. No sequence of
+    /// pushes must be longer than this without doing a stack-limit check.
+    pub const STACK_LIMIT_SLACK_SLOT_COUNT: i32 = 32;
+
+    pub const STACK_LIMIT_SLACK_SIZE: i32 = Self::STACK_LIMIT_SLACK_SLOT_COUNT * Self::SLOT_SIZE;
+
+    #[inline]
+    pub unsafe fn stack_pointer(this: *const Self) -> usize { (*this).thread_local.stack_pointer as usize }
+
+    #[inline]
+    pub unsafe fn memory_size(this: *const Self) -> usize { (*this).thread_local.memory_size }
+
+    /// Thread local archiving.
+    #[inline]
+    pub unsafe fn archive_space_per_thread() -> i32 { Self::THREAD_LOCAL_SIZE as i32 }
+
+    #[inline]
+    pub unsafe fn free_thread_resources(this: *mut Self) {
+        StackThreadLocal::reset_to_static_stack(&raw mut (*this).thread_local, this);
+    }
+
+    /// Maximal size of allocated stack area.
+    pub const MAXIMUM_STACK_SIZE: usize = (64 * MB) as usize;
+
+    /// Artificial limit used when the thread-local state has been destroyed.
+    pub const MEMORY_TOP: usize = usize::MAX;
+
+    /// In addition to dynamically-allocated, variable-sized stacks, we also have
+    /// a statically allocated and sized area that is used whenever no dynamic
+    /// stack is allocated. This guarantees that a stack is always available and
+    /// we can skip availability-checks later on.
+    pub const STATIC_STACK_SIZE: usize = (1 * KB) as usize;
+
+    /// Minimal size of dynamically-allocated stack area.
+    pub const MINIMUM_DYNAMIC_STACK_SIZE: usize = (2 * KB) as usize;
+
+    pub const THREAD_LOCAL_SIZE: usize = size_of::<StackThreadLocal>();
 
     /// Generated code reaches the fields of the thread-local block through
     /// these offsets from its address.
-    pub const kMemoryTopOffset: i32 = offset_of!(Stack_ThreadLocal, memory_top_) as i32;
+    pub const MEMORY_TOP_OFFSET: i32 = offset_of!(StackThreadLocal, memory_top) as i32;
 
-    pub const kStackPointerOffset: i32 = offset_of!(Stack_ThreadLocal, stack_pointer_) as i32;
+    pub const STACK_POINTER_OFFSET: i32 = offset_of!(StackThreadLocal, stack_pointer) as i32;
 
     /// If the stack pointer gets below the limit, the code must grow the stack
     /// or report an out-of-stack exception. There is only a limited number of
     /// locations below the limit, so the code checks it during any sequence of
     /// pushes longer than that.
-    pub const kLimitOffset: i32 = offset_of!(Stack_ThreadLocal, limit_) as i32;
+    pub const LIMIT_OFFSET: i32 = offset_of!(StackThreadLocal, limit) as i32;
 
     #[inline]
-    pub unsafe fn thread_local_address(this: *mut Self) -> usize { &raw mut (*this).thread_local_ as usize }
+    pub unsafe fn thread_local_address(this: *mut Self) -> usize { &raw mut (*this).thread_local as usize }
 
     /// A position-independent representation of the stack pointer.
     #[inline]
     pub unsafe fn sp_top_delta(this: *const Self) -> isize {
-        let result = ((*this).thread_local_.stack_pointer_ as usize as isize)
-            .wrapping_sub((*this).thread_local_.memory_top_ as usize as isize);
+        let result = ((*this).thread_local.stack_pointer as usize as isize)
+            .wrapping_sub((*this).thread_local.memory_top as usize as isize);
         result
     }
 
     /// Resets the buffer if it has grown beyond the default/minimum size and is
     /// empty.
     #[inline]
-    pub unsafe fn ResetIfEmpty(this: *mut Self) {
-        Stack_ThreadLocal::ResetToStaticStackIfEmpty(&raw mut (*this).thread_local_, this);
+    pub unsafe fn reset_if_empty(this: *mut Self) {
+        StackThreadLocal::reset_to_static_stack_if_empty(&raw mut (*this).thread_local, this);
+    }
+}
+
+impl StackScope {
+    // Create and delete an instance to control the life-time of a growing stack.
+
+    /// Initializes the stack memory area if necessary.
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
+        (*this).regexp_stack = Isolate::regexp_stack(isolate);
+        (*this).old_sp_top_delta = Stack::sp_top_delta((*this).regexp_stack);
+    }
+
+    /// Releases the stack if it has grown.
+    pub unsafe fn destroy(this: *mut Self) {
+        let _cmp = cmp_eq_impl_isize_isize((*this).old_sp_top_delta, Stack::sp_top_delta((*this).regexp_stack));
+        rt::check!(_cmp, v8_fatal, c"old_sp_top_delta_ == regexp_stack_->sp_top_delta()");
+        Stack::reset_if_empty((*this).regexp_stack);
+    }
+}
+
+impl Stack {
+    /// Currently private as we need to use New/Delete instead.
+    /// TODO(426514762): revert this change once its no longer needed.
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).static_stack = [0; Self::STATIC_STACK_SIZE];
+        StackThreadLocal::construct(&raw mut (*this).thread_local, this);
+    }
+
+    pub unsafe fn destroy(this: *mut Self) { StackThreadLocal::free_and_invalidate(&raw mut (*this).thread_local); }
+
+    pub unsafe fn make() -> *mut Self {
+        let p = rt::operator_new(size_of::<Self>()) as *mut Self;
+        Self::construct(p);
+        p
+    }
+
+    pub unsafe fn delete(instance: *mut Self) {
+        if !instance.is_null() {
+            Self::destroy(instance);
+            rt::operator_delete(instance as *mut rt::c_void);
+        }
+    }
+
+    pub unsafe fn archive_stack(this: *mut Self, to: *mut i8) -> *mut i8 {
+        if !(*this).thread_local.owns_memory {
+            // Force dynamic stacks prior to archiving. Any growth will do. A dynamic
+            // stack is needed because stack archival & restoration rely on `memory`
+            // pointing at a fixed-location backing store, whereas the static stack is
+            // tied to a Stack instance.
+            Self::ensure_capacity(this, (*this).thread_local.memory_size.wrapping_add(1));
+        }
+        mem_copy(to as *mut rt::c_void, &raw mut (*this).thread_local as *const rt::c_void, Self::THREAD_LOCAL_SIZE);
+        {
+            let mut t = rt::room!(StackThreadLocal);
+            StackThreadLocal::construct(&raw mut t, this);
+            (*this).thread_local = t;
+        }
+        to.add(Self::THREAD_LOCAL_SIZE)
+    }
+
+    pub unsafe fn restore_stack(this: *mut Self, from: *mut i8) -> *mut i8 {
+        mem_copy(&raw mut (*this).thread_local as *mut rt::c_void, from as *const rt::c_void, Self::THREAD_LOCAL_SIZE);
+        from.add(Self::THREAD_LOCAL_SIZE)
+    }
+}
+
+impl StackThreadLocal {
+    pub unsafe fn reset_to_static_stack(this: *mut Self, regexp_stack: *mut Stack) {
+        Self::delete_dynamic_stack(this);
+        (*this).memory = &raw mut (*regexp_stack).static_stack as *mut u8;
+        (*this).memory_top = (&raw mut (*regexp_stack).static_stack as *mut u8).add(Stack::STATIC_STACK_SIZE);
+        (*this).memory_size = Stack::STATIC_STACK_SIZE;
+        (*this).stack_pointer = (*this).memory_top;
+        (*this).limit = (&raw mut (*regexp_stack).static_stack as *mut u8 as usize)
+            .wrapping_add(Stack::STACK_LIMIT_SLACK_SIZE as usize);
+        (*this).owns_memory = false;
+    }
+
+    pub unsafe fn free_and_invalidate(this: *mut Self) {
+        Self::delete_dynamic_stack(this);
+        // This stack may not be used after being freed. Just reset to invalid values
+        // to ensure we don't accidentally use old memory areas.
+        (*this).memory = std::ptr::null_mut::<u8>();
+        (*this).memory_top = std::ptr::null_mut::<u8>();
+        (*this).memory_size = 0;
+        (*this).stack_pointer = std::ptr::null_mut::<u8>();
+        (*this).limit = Stack::MEMORY_TOP;
+    }
+
+    /// Allocates and returns new memory for a dynamic stack.
+    pub unsafe fn new_dynamic_stack(size: usize) -> *mut u8 {
+        let new_memory = new_array::<u8>(size);
+        new_memory
+    }
+
+    /// If a dynamic stack is used, delete its memory.
+    pub unsafe fn delete_dynamic_stack(this: *mut Self) {
+        if (*this).owns_memory {
+            delete_array::<u8>((*this).memory);
+        }
+    }
+}
+
+impl Stack {
+    pub unsafe fn ensure_capacity(this: *mut Self, mut size: usize) -> usize {
+        if size > Self::MAXIMUM_STACK_SIZE {
+            return NULL_ADDRESS;
+        }
+        if (*this).thread_local.memory_size < size {
+            if size < Self::MINIMUM_DYNAMIC_STACK_SIZE {
+                size = Self::MINIMUM_DYNAMIC_STACK_SIZE;
+            }
+            let new_memory = StackThreadLocal::new_dynamic_stack(size);
+            if (*this).thread_local.memory_size > 0 {
+                // Copy original memory into top of new memory.
+                mem_copy(
+                    new_memory.add(size).offset(((*this).thread_local.memory_size as isize).wrapping_neg())
+                        as *mut rt::c_void,
+                    (*this).thread_local.memory as *const rt::c_void,
+                    (*this).thread_local.memory_size,
+                );
+                StackThreadLocal::delete_dynamic_stack(&raw mut (*this).thread_local);
+            }
+            let delta = Self::sp_top_delta(this);
+            (*this).thread_local.memory = new_memory;
+            (*this).thread_local.memory_top = new_memory.add(size);
+            (*this).thread_local.memory_size = size;
+            (*this).thread_local.stack_pointer = (*this).thread_local.memory_top.offset(delta);
+            (*this).thread_local.limit = (new_memory as usize).wrapping_add(Self::STACK_LIMIT_SLACK_SIZE as usize);
+            (*this).thread_local.owns_memory = true;
+        }
+        (*this).thread_local.memory_top as usize
     }
 }

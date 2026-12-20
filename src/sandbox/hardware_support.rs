@@ -4,6 +4,8 @@
 //
 // From src/sandbox/hardware-support.h
 
+use crate::src::common::code_memory_access::New_2;
+
 /// Scope object to document and enforce that code does not access in-sandbox
 /// data. This provides a certain level of guarantees that code cannot be
 /// influenced by (possibly) attacker-controlled data inside the sandbox.
@@ -27,7 +29,12 @@ impl DisallowSandboxAccess {
     pub unsafe fn new(reason: *const i8) -> Self { Self { _empty: 0 } }
 }
 
+impl New_2 for DisallowSandboxAccess {
+    #[inline(always)]
+    unsafe fn new(reason: *const i8) -> Self { DisallowSandboxAccess::new(reason) }
+}
+
 /// Convenience function to test whether we can use signal handlers from
 /// sandboxed code. See https://crbug.com/429173713 for more details.
 #[inline]
-pub unsafe fn HardwareSandboxingDisabledOrSupportsSignalDeliveryInSandbox() -> bool { true }
+pub unsafe fn hardware_sandboxing_disabled_or_supports_signal_delivery_in_sandbox() -> bool { true }

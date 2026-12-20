@@ -4,8 +4,7 @@
 //
 // From src/heap/allocation-stats.h
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
-use crate::lib::__atomic::memory_order::memory_order_seq_cst;
+use crate::lib::atomic::{AtomicBaseTrue, AtomicBaseUsize, AtomicUsize, MEMORY_ORDER_SEQ_CST};
 use crate::src::heap::base_page::BasePage;
 
 /// An abstraction of the accounting statistics of a page-structured space.
@@ -17,85 +16,80 @@ use crate::src::heap::base_page::BasePage;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationStats {
-    /// |capacity_|: The number of object-area bytes (i.e., not including page
+    /// |capacity|: The number of object-area bytes (i.e., not including page
     /// bookkeeping structures) currently in the space.
     /// During evacuation capacity of the main spaces is accessed from multiple
     /// threads to check the old generation hard limit.
-    pub capacity_: atomic_usize,
-    /// |max_capacity_|: The maximum capacity ever observed.
-    pub max_capacity_: usize,
-    /// |size_|: The number of allocated bytes.
-    pub size_: atomic_usize,
+    pub capacity: AtomicUsize,
+    /// |max_capacity|: The maximum capacity ever observed.
+    pub max_capacity: usize,
+    /// |size|: The number of allocated bytes.
+    pub size: AtomicUsize,
 }
 
 impl AllocationStats {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).capacity_ = atomic_usize::__Cr_new_7b0b1();
-        (*this).size_ = atomic_usize::__Cr_new_7b0b1();
-        Self::Clear(this);
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).capacity = AtomicUsize::new();
+        (*this).size = AtomicUsize::new();
+        Self::clear(this);
     }
 
     #[inline]
-    pub unsafe fn op_assign(this: *mut Self, stats: *const Self) -> *mut Self {
-        atomic_usize::op_assign(
-            &raw mut (*this).capacity_,
-            <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
-                &raw const (*stats).capacity_.base.base,
-                memory_order_seq_cst,
-            ),
+    pub unsafe fn assign(this: *mut Self, stats: *const Self) -> *mut Self {
+        AtomicUsize::assign(
+            &raw mut (*this).capacity,
+            AtomicBaseUsize::load(&raw const (*stats).capacity.base.base, MEMORY_ORDER_SEQ_CST),
         );
-        (*this).max_capacity_ = (*stats).max_capacity_;
-        <__Cr___atomic_base_65f19<usize>>::store(
-            &raw mut (*this).size_.base.base,
-            <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*stats).size_.base.base),
-            memory_order_seq_cst,
+        (*this).max_capacity = (*stats).max_capacity;
+        AtomicBaseUsize::store(
+            &raw mut (*this).size.base.base,
+            AtomicBaseUsize::to_usize(&raw const (*stats).size.base.base),
+            MEMORY_ORDER_SEQ_CST,
         );
         this
     }
 
     /// Zero out all the allocation statistics (i.e., no capacity).
     #[inline]
-    pub unsafe fn Clear(this: *mut Self) {
-        atomic_usize::op_assign(&raw mut (*this).capacity_, 0);
-        (*this).max_capacity_ = 0;
-        Self::ClearSize(this);
+    pub unsafe fn clear(this: *mut Self) {
+        AtomicUsize::assign(&raw mut (*this).capacity, 0);
+        (*this).max_capacity = 0;
+        Self::clear_size(this);
     }
 
     #[inline]
-    pub unsafe fn ClearSize(this: *mut Self) { atomic_usize::op_assign(&raw mut (*this).size_, 0); }
+    pub unsafe fn clear_size(this: *mut Self) { AtomicUsize::assign(&raw mut (*this).size, 0); }
 
     /// Accessors for the allocation statistics.
     #[inline]
-    pub unsafe fn Capacity(this: *const Self) -> usize {
-        <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).capacity_.base.base)
+    pub unsafe fn capacity(this: *const Self) -> usize {
+        AtomicBaseUsize::to_usize(&raw const (*this).capacity.base.base)
     }
 
     #[inline]
-    pub unsafe fn Size(this: *const Self) -> usize {
-        <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).size_.base.base)
+    pub unsafe fn size(this: *const Self) -> usize { AtomicBaseUsize::to_usize(&raw const (*this).size.base.base) }
+
+    #[inline]
+    pub unsafe fn increase_allocated_bytes(this: *mut Self, bytes: usize, page: *const BasePage) {
+        AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).size.base, bytes, MEMORY_ORDER_SEQ_CST);
     }
 
     #[inline]
-    pub unsafe fn IncreaseAllocatedBytes(this: *mut Self, bytes: usize, page: *const BasePage) {
-        __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(&raw mut (*this).size_.base, bytes, memory_order_seq_cst);
+    pub unsafe fn decrease_allocated_bytes(this: *mut Self, bytes: usize, page: *const BasePage) {
+        AtomicBaseTrue::<usize>::fetch_sub(&raw mut (*this).size.base, bytes, MEMORY_ORDER_SEQ_CST);
     }
 
     #[inline]
-    pub unsafe fn DecreaseAllocatedBytes(this: *mut Self, bytes: usize, page: *const BasePage) {
-        __Cr___atomic_base_b8bb1::<usize>::fetch_sub_usize(&raw mut (*this).size_.base, bytes, memory_order_seq_cst);
+    pub unsafe fn decrease_capacity(this: *mut Self, bytes: usize) {
+        AtomicBaseTrue::<usize>::sub_assign(&raw mut (*this).capacity.base, bytes);
     }
 
     #[inline]
-    pub unsafe fn DecreaseCapacity(this: *mut Self, bytes: usize) {
-        __Cr___atomic_base_b8bb1::<usize>::op_sub_assign(&raw mut (*this).capacity_.base, bytes);
-    }
-
-    #[inline]
-    pub unsafe fn IncreaseCapacity(this: *mut Self, bytes: usize) {
-        __Cr___atomic_base_b8bb1::<usize>::op_add_assign(&raw mut (*this).capacity_.base, bytes);
-        if <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).capacity_.base.base) > (*this).max_capacity_ {
-            (*this).max_capacity_ = <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).capacity_.base.base);
+    pub unsafe fn increase_capacity(this: *mut Self, bytes: usize) {
+        AtomicBaseTrue::<usize>::add_assign(&raw mut (*this).capacity.base, bytes);
+        if AtomicBaseUsize::to_usize(&raw const (*this).capacity.base.base) > (*this).max_capacity {
+            (*this).max_capacity = AtomicBaseUsize::to_usize(&raw const (*this).capacity.base.base);
         }
     }
 }

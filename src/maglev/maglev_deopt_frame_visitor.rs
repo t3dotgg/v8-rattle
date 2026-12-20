@@ -4,12 +4,14 @@
 //
 // From src/maglev/maglev-deopt-frame-visitor.h
 
+use crate::src::compiler::turboshaft::turbolev_graph_builder;
 use crate::src::interpreter::bytecode_register::Register;
+use crate::src::maglev::{maglev_code_generator, maglev_ir};
 use crate::src::maglev::maglev_interpreter_frame_state::CompactInterpreterFrameState;
 use crate::src::maglev::maglev_ir::{
-    AllocateElementsArray, BigIntBinaryOperation, BuiltinContinuationDeoptFrame, Call, CallBuiltin, CallForwardVarargs,
+    AllocateElementsArray, BigIntBinaryOperation, BuiltinContinuationDeoptFrame, CallBuiltin, CallForwardVarargs,
     CallKnownApiFunction, CallKnownBuiltin, CallKnownJSFunction, CallRuntime, CallSelf, CallWithArrayLike,
-    CallWithSpread, CheckCacheIndicesNotCleared, CheckDerivedConstructResult, CheckDetectableCallable,
+    CallWithSpread, Call_2, CheckCacheIndicesNotCleared, CheckDerivedConstructResult, CheckDetectableCallable,
     CheckDynamicValue, CheckFloat64IsSmi, CheckFloat64SameValue, CheckHeapObject, CheckHoleyFloat64IsSmi,
     CheckHoleyFloat64NotHoleOrUndefined, CheckHomomorphicMap, CheckInstanceType, CheckInt32Condition, CheckInt32IsSmi,
     CheckIntPtrIsSmi, CheckJSDataViewBounds, CheckJSReceiverOrNullOrUndefined, CheckMaps,
@@ -27,59 +29,55 @@ use crate::src::maglev::maglev_ir::{
     CreateArrayLiteral, CreateFunctionContext, CreateObjectLiteral, CreateRegExpLiteral, CreateShallowArrayLiteral,
     CreateShallowObjectLiteral, DefineKeyedOwnGeneric, DefineNamedOwnGeneric, DeleteProperty, Deopt, DeoptFrame,
     DeoptInfo, EagerDeoptInfo, ExtendPropertiesBackingStore, FastCreateClosure, Float64SpeculateSafeAdd,
-    Float64ToString, ForInNext, FunctionEntryStackCheck, GenericAdd, GenericBitwiseAnd, GenericBitwiseNot,
-    GenericBitwiseOr, GenericBitwiseXor, GenericDecrement, GenericDivide, GenericEqual, GenericExponentiate,
-    GenericGreaterThan, GenericGreaterThanOrEqual, GenericIncrement, GenericLessThan, GenericLessThanOrEqual,
-    GenericModulus, GenericMultiply, GenericNegate, GenericShiftLeft, GenericShiftRight, GenericShiftRightLogical,
-    GenericStrictEqual, GenericSubtract, GetIterator, GetKeyedGeneric, GetTemplateObject, HandleNoHeapWritesInterrupt,
-    HasInPrototypeChain, InlinedAllocation, InlinedArgumentsDeoptFrame, Int32AbsWithOverflow, Int32AddWithOverflow,
-    Int32DecrementWithOverflow, Int32DivideWithOverflow, Int32IncrementWithOverflow, Int32ModulusWithOverflow,
-    Int32MultiplyWithOverflow, Int32NegateWithOverflow, Int32SubtractWithOverflow, Int32ToString,
-    InterpretedDeoptFrame, JumpLoop, LazyDeoptInfo, LoadDictionaryField, LoadGlobal, LoadNamedFromSuperGeneric,
-    LoadNamedGeneric, MaybeGrowFastElements, MigrateMapIfNeeded, NodeBase, NumberToString, ObjectIsArray,
-    ProcessWasmArgument, ReduceInterruptBudgetForLoop, SetKeyedGeneric, SetNamedGeneric, SmiToString,
-    StoreContextSlotWithWriteBarrier, StoreGlobal, StoreInArrayLiteralGeneric, StringConcat, StringEqual,
+    Float64ToString, ForEachSlotIterationMode, ForInNext, FrameType, FunctionEntryStackCheck, GenericAdd,
+    GenericBitwiseAnd, GenericBitwiseNot, GenericBitwiseOr, GenericBitwiseXor, GenericDecrement, GenericDivide,
+    GenericEqual, GenericExponentiate, GenericGreaterThan, GenericGreaterThanOrEqual, GenericIncrement,
+    GenericLessThan, GenericLessThanOrEqual, GenericModulus, GenericMultiply, GenericNegate, GenericShiftLeft,
+    GenericShiftRight, GenericShiftRightLogical, GenericStrictEqual, GenericSubtract, GetIterator, GetKeyedGeneric,
+    GetTemplateObject, HandleNoHeapWritesInterrupt, HasInPrototypeChain, InlinedAllocation, InlinedArgumentsDeoptFrame,
+    Int32AbsWithOverflow, Int32AddWithOverflow, Int32DecrementWithOverflow, Int32DivideWithOverflow,
+    Int32IncrementWithOverflow, Int32ModulusWithOverflow, Int32MultiplyWithOverflow, Int32NegateWithOverflow,
+    Int32SubtractWithOverflow, Int32ToString, InterpretedDeoptFrame, JumpLoop, LazyDeoptInfo, LoadDictionaryField,
+    LoadGlobal, LoadNamedFromSuperGeneric, LoadNamedGeneric, MaybeGrowFastElements, MigrateMapIfNeeded, NodeBase,
+    NumberToString, ObjectIsArray, ProcessWasmArgument, ReduceInterruptBudgetForLoop, SetKeyedGeneric, SetNamedGeneric,
+    SmiToString, StoreContextSlotWithWriteBarrier, StoreGlobal, StoreInArrayLiteralGeneric, StringConcat, StringEqual,
     StringLocaleCompareIntl, TestInstanceOf, Throw, ThrowIfNotCallable, ThrowIfNotSuperConstructor,
     ThrowReferenceErrorIfTdzHole, ThrowSuperAlreadyCalledIfNotTdzHole, ThrowSuperNotCalledIfTdzHole, ToName,
     ToNumberOrNumeric, ToObject, ToString, TransitionElementsKindOrCheckMap, TruncateCheckedNumberAsSafeIntToInt32,
     TruncateCheckedNumberOrOddballToInt32, TruncateFloat64AsSafeIntToInt32, TruncateHoleyFloat64AsSafeIntToInt32,
-    TruncateUnsafeNumberAsSafeIntToInt32, ValueNode, VirtualObject, VirtualObjectAncestors, VirtualObjectList,
-    deopt_frame_frame_type, virtual_object_for_each_slot_iteration_mode,
+    TruncateUnsafeNumberAsSafeIntToInt32, ValueNode, VirtualObject, VirtualObjectAncestors,
+    VirtualObjectForEachNestedRuntimeInputClosure, VirtualObjectList,
 };
 use crate::src::maglev::maglev_loop_peeler::{
-    MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545, MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550,
-    RewireDeoptFramePhiRefs_Lambda,
+    MaglevLoopPeelerIsCloneableClosure, MaglevLoopPeelerIsCloneableClosure_2, RewireDeoptFramePhiRefsClosure,
 };
-use crate::src::maglev::maglev_post_hoc_optimizations_processors::RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda;
+use crate::src::maglev::maglev_post_hoc_optimizations_processors::PostProcessGraphClosure;
 use crate::src::maglev::maglev_pre_regalloc_codegen_processors::{
-    LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407,
-    LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411,
+    LiveRangeAndNextUseProcessorMarkCheckpointNodesClosure, LiveRangeAndNextUseProcessorMarkCheckpointNodesClosure_2,
 };
 use crate::src::maglev::maglev_regalloc::{
-    StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
-    StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
-    StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692,
+    AllocateEagerDeoptClosure, AllocateLazyDeoptClosure, StraightForwardRegisterAllocatorSaveRegisterSnapshotClosure,
 };
 use crate::src::maglev::maglev_truncation::{
-    PropagateTruncationProcessor_Process_Lambda_128, PropagateTruncationProcessor_Process_Lambda_133,
-    PropagateTruncationProcessor_Process_Lambda_183, PropagateTruncationProcessor_Process_Lambda_188,
+    PropagateTruncationProcessorProcessClosure, PropagateTruncationProcessorProcessClosure_2,
+    PropagateTruncationProcessorProcessClosure_3, PropagateTruncationProcessorProcessClosure_4,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeoptInfoVisitor<DeoptInfoT> {
-    pub deopt_info_: *const DeoptInfoT,
-    pub virtual_objects_: VirtualObjectList,
+    pub deopt_info: *const DeoptInfoT,
+    pub virtual_objects: VirtualObjectList,
 }
 
 impl DeoptInfoVisitor<EagerDeoptInfo> {
     #[inline]
-    pub unsafe fn maglev_ForEager_Lambda_ref_EagerDeoptInfo_ptr_Lambda_ref_21_47a6f(
+    pub unsafe fn for_eager_allocate_eager_deopt_closure(
         deopt_info: *const EagerDeoptInfo,
-        f: *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
+        f: *mut AllocateEagerDeoptClosure,
     ) {
-        let mut visitor = Self::maglev_new_T_979e7(deopt_info);
-        Self::maglev_Visit_Lambda_ref_DeoptFrame_ref_Lambda_ref_49_0a60b(
+        let mut visitor = Self::new(deopt_info);
+        Self::visit_deopt_frame::<AllocateEagerDeoptClosure>(
             &raw mut visitor,
             DeoptInfo::top_frame_const(deopt_info as *const DeoptInfo),
             f,
@@ -87,606 +85,30 @@ impl DeoptInfoVisitor<EagerDeoptInfo> {
     }
 
     #[inline]
-    pub unsafe fn maglev_ForEager_Lambda_ref_EagerDeoptInfo_ptr_Lambda_ref_21_7dbf4(
-        deopt_info: *mut EagerDeoptInfo,
-        f: *mut EagerDeoptInfo_Unwrap_Lambda,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
-        Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_4d17d::<EagerDeoptInfo_Unwrap_Lambda>(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEager_Lambda_ref_EagerDeoptInfo_ptr_Lambda_ref_21_68f52(
-        deopt_info: *mut EagerDeoptInfo,
-        f: *mut RewireDeoptFramePhiRefs_Lambda<EagerDeoptInfo>,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
-        Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_527f5(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEager_Lambda_ref_EagerDeoptInfo_ptr_Lambda_ref_21_40002(
-        deopt_info: *mut EagerDeoptInfo,
-        f: *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
-        Self::maglev_Visit_Lambda_ref_DeoptFrame_ref_Lambda_ref_49_297a2(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEager_Lambda_ref_EagerDeoptInfo_ptr_Lambda_ref_21_96930(
-        deopt_info: *mut EagerDeoptInfo,
-        f: *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
-        Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_5b961(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEager_Lambda_ref_EagerDeoptInfo_ptr_Lambda_ref_21_9080e(
-        deopt_info: *mut EagerDeoptInfo,
-        f: *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<EagerDeoptInfo>,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
-        Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_4c9a9(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEager_Lambda_ref_EagerDeoptInfo_ptr_Lambda_ref_21_4c688(
-        deopt_info: *mut EagerDeoptInfo,
-        f: *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<EagerDeoptInfo>,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
-        Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_49683(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEager_Lambda_ref_EagerDeoptInfo_ptr_Lambda_ref_21_4f6b7(
-        deopt_info: *mut EagerDeoptInfo,
-        f: *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
-        Self::maglev_Visit_Lambda_ref_DeoptFrame_ref_Lambda_ref_49_3762b(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_Visit_Lambda_ref_DeoptFrame_ref_Lambda_ref_49_0a60b(
-        this: *mut Self,
-        frame: *const DeoptFrame,
-        f: *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
-    ) {
-        if !DeoptFrame::parent_const(frame).is_null() {
-            Self::maglev_Visit_Lambda_ref_DeoptFrame_ref_Lambda_ref_49_0a60b(this, DeoptFrame::parent_const(frame), f);
-        }
-        Self::maglev_VisitSingleFrame_Lambda_ref_DeoptFrame_ref_Lambda_ref_57_8e6e5(this, frame, f);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_Visit_Lambda_ref_DeoptFrame_ref_Lambda_ref_49_297a2(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545,
-    ) {
-        if !DeoptFrame::parent(frame).is_null() {
-            Self::maglev_Visit_Lambda_ref_DeoptFrame_ref_Lambda_ref_49_297a2(this, DeoptFrame::parent(frame), f);
-        }
-        Self::maglev_VisitSingleFrame_Lambda_ref_DeoptFrame_ref_Lambda_ref_57_64dfc(this, frame, f);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_Visit_Lambda_ref_DeoptFrame_ref_Lambda_ref_49_3762b(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692,
-    ) {
-        if !DeoptFrame::parent(frame).is_null() {
-            Self::maglev_Visit_Lambda_ref_DeoptFrame_ref_Lambda_ref_49_3762b(this, DeoptFrame::parent(frame), f);
-        }
-        Self::maglev_VisitSingleFrame_Lambda_ref_DeoptFrame_ref_Lambda_ref_57_f4f2b(this, frame, f);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_VisitSingleFrame_Lambda_ref_DeoptFrame_ref_Lambda_ref_57_8e6e5(
-        this: *mut Self,
-        frame: *const DeoptFrame,
-        f: *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
-    ) {
-        let mut updated_f = DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            EagerDeoptInfo,
-            *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
-        > {
-            this_: this,
-            f,
-        };
-        match DeoptFrame::type_(frame) {
-            deopt_frame_frame_type::kInterpretedFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
-                >::maglev_call_ValueNode_ptr_const_40357(
-                    &raw const updated_f,
-                    InterpretedDeoptFrame::closure_const(DeoptFrame::as_interpreted_const(frame)),
-                );
-                CompactInterpreterFrameState::maglev_ForEachValue_Lambda_MaglevCompilationUnit_ref_Lambda_ref_const_189_35a26(InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted_const(frame)), InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted_const(frame)), &mut DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<EagerDeoptInfo, *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda> { updated_f: &raw mut updated_f });
-            }
-            deopt_frame_frame_type::kInlinedArgumentsFrame => {
-                // The inlined arguments frame can never be the top frame.
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
-                >::maglev_call_ValueNode_ptr_const_40357(
-                    &raw const updated_f,
-                    InlinedArgumentsDeoptFrame::closure_const(DeoptFrame::as_inlined_arguments_const(frame)),
-                );
-                let range_1 = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments_const(frame));
-                for node in rt::each(range_1.begin(), range_1.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        EagerDeoptInfo,
-                        *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
-                    >::maglev_call_ValueNode_ptr_const_40357(&raw const updated_f, *node);
-                }
-            }
-            deopt_frame_frame_type::kConstructInvokeStubFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
-                >::maglev_call_ValueNode_ptr_const_40357(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::receiver_const(DeoptFrame::as_construct_stub_const(frame)),
-                );
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
-                >::maglev_call_ValueNode_ptr_const_40357(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::context_const(DeoptFrame::as_construct_stub_const(frame)),
-                );
-            }
-            deopt_frame_frame_type::kBuiltinContinuationFrame => {
-                let range_2 =
-                    BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation_const(frame));
-                for node in rt::each(range_2.begin(), range_2.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        EagerDeoptInfo,
-                        *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
-                    >::maglev_call_ValueNode_ptr_const_40357(&raw const updated_f, *node);
-                }
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
-                >::maglev_call_ValueNode_ptr_const_40357(
-                    &raw const updated_f,
-                    BuiltinContinuationDeoptFrame::context_const(DeoptFrame::as_builtin_continuation_const(frame)),
-                );
-            }
-            _ => {}
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_VisitSingleFrame_Lambda_ref_DeoptFrame_ref_Lambda_ref_57_64dfc(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545,
-    ) {
-        let mut updated_f = DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            EagerDeoptInfo,
-            *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545,
-        > {
-            this_: this,
-            f,
-        };
-        match DeoptFrame::type_(frame) {
-            deopt_frame_frame_type::kInterpretedFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545,
-                >::maglev_call_ValueNode_ptr_ref_const_7e394(
-                    &raw const updated_f,
-                    InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted(frame)),
-                );
-                CompactInterpreterFrameState::maglev_ForEachValue_Lambda_MaglevCompilationUnit_ref_Lambda_ref_const_189_ebc93(InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted(frame)), InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted(frame)), &mut DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<EagerDeoptInfo, *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545> { updated_f: &raw mut updated_f });
-            }
-            deopt_frame_frame_type::kInlinedArgumentsFrame => {
-                // The inlined arguments frame can never be the top frame.
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545,
-                >::maglev_call_ValueNode_ptr_ref_const_7e394(
-                    &raw const updated_f,
-                    InlinedArgumentsDeoptFrame::closure(DeoptFrame::as_inlined_arguments(frame)),
-                );
-                let range_1 = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments(frame));
-                for node in rt::each(range_1.begin(), range_1.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        EagerDeoptInfo,
-                        *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545,
-                    >::maglev_call_ValueNode_ptr_ref_const_7e394(&raw const updated_f, node);
-                }
-            }
-            deopt_frame_frame_type::kConstructInvokeStubFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545,
-                >::maglev_call_ValueNode_ptr_ref_const_7e394(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub(frame)),
-                );
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545,
-                >::maglev_call_ValueNode_ptr_ref_const_7e394(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub(frame)),
-                );
-            }
-            deopt_frame_frame_type::kBuiltinContinuationFrame => {
-                let range_2 = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation(frame));
-                for node in rt::each(range_2.begin(), range_2.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        EagerDeoptInfo,
-                        *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545,
-                    >::maglev_call_ValueNode_ptr_ref_const_7e394(&raw const updated_f, node);
-                }
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545,
-                >::maglev_call_ValueNode_ptr_ref_const_7e394(
-                    &raw const updated_f,
-                    BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation(frame)),
-                );
-            }
-            _ => {}
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_VisitSingleFrame_Lambda_ref_DeoptFrame_ref_Lambda_ref_57_f4f2b(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692,
-    ) {
-        let mut updated_f = DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            EagerDeoptInfo,
-            *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692,
-        > {
-            this_: this,
-            f,
-        };
-        match DeoptFrame::type_(frame) {
-            deopt_frame_frame_type::kInterpretedFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692,
-                >::maglev_call_ValueNode_ptr_ref_const_e35ae(
-                    &raw const updated_f,
-                    InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted(frame)),
-                );
-                CompactInterpreterFrameState::maglev_ForEachValue_Lambda_MaglevCompilationUnit_ref_Lambda_ref_const_189_9cdb2(InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted(frame)), InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted(frame)), &mut DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<EagerDeoptInfo, *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692> { updated_f: &raw mut updated_f });
-            }
-            deopt_frame_frame_type::kInlinedArgumentsFrame => {
-                // The inlined arguments frame can never be the top frame.
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692,
-                >::maglev_call_ValueNode_ptr_ref_const_e35ae(
-                    &raw const updated_f,
-                    InlinedArgumentsDeoptFrame::closure(DeoptFrame::as_inlined_arguments(frame)),
-                );
-                let range_1 = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments(frame));
-                for node in rt::each(range_1.begin(), range_1.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        EagerDeoptInfo,
-                        *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692,
-                    >::maglev_call_ValueNode_ptr_ref_const_e35ae(&raw const updated_f, node);
-                }
-            }
-            deopt_frame_frame_type::kConstructInvokeStubFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692,
-                >::maglev_call_ValueNode_ptr_ref_const_e35ae(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub(frame)),
-                );
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692,
-                >::maglev_call_ValueNode_ptr_ref_const_e35ae(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub(frame)),
-                );
-            }
-            deopt_frame_frame_type::kBuiltinContinuationFrame => {
-                let range_2 = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation(frame));
-                for node in rt::each(range_2.begin(), range_2.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        EagerDeoptInfo,
-                        *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692,
-                    >::maglev_call_ValueNode_ptr_ref_const_e35ae(&raw const updated_f, node);
-                }
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692,
-                >::maglev_call_ValueNode_ptr_ref_const_e35ae(
-                    &raw const updated_f,
-                    BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation(frame)),
-                );
-            }
-            _ => {}
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEager_EagerDeoptInfo_ptr_Lambda_ref_21_cc5f7<T: Copy>(
-        deopt_info: *mut EagerDeoptInfo,
-        f: *mut PropagateTruncationProcessor_Process_Lambda_128<T>,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
-        Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_5f70b::<T>(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForEager_EagerDeoptInfo_ptr_Lambda_ref_21_ef2c1<T: Copy>(
-        deopt_info: *mut EagerDeoptInfo,
-        f: *mut PropagateTruncationProcessor_Process_Lambda_183<T>,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
-        Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_9a2ef::<T>(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_Visit_DeoptFrame_ref_Lambda_ref_49_5f70b<T: Copy>(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut PropagateTruncationProcessor_Process_Lambda_128<T>,
-    ) {
-        if !DeoptFrame::parent(frame).is_null() {
-            Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_5f70b::<T>(this, DeoptFrame::parent(frame), f);
-        }
-        Self::maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_d84e5::<T>(this, frame, f);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_Visit_DeoptFrame_ref_Lambda_ref_49_9a2ef<T: Copy>(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut PropagateTruncationProcessor_Process_Lambda_183<T>,
-    ) {
-        if !DeoptFrame::parent(frame).is_null() {
-            Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_9a2ef::<T>(this, DeoptFrame::parent(frame), f);
-        }
-        Self::maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_5d8d1::<T>(this, frame, f);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_d84e5<T: Copy>(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut PropagateTruncationProcessor_Process_Lambda_128<T>,
-    ) {
-        let mut updated_f = DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            EagerDeoptInfo,
-            *mut PropagateTruncationProcessor_Process_Lambda_128<T>,
-        > {
-            this_: this,
-            f,
-        };
-        match DeoptFrame::type_(frame) {
-            deopt_frame_frame_type::kInterpretedFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_128<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_da4fb(
-                    &raw const updated_f,
-                    InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted(frame)),
-                );
-                CompactInterpreterFrameState::maglev_ForEachValue_MaglevCompilationUnit_ref_Lambda_ref_const_189_0c091::<
-                    T,
-                >(
-                    InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted(frame)),
-                    InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted(frame)),
-                    &mut DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<
-                        EagerDeoptInfo,
-                        *mut PropagateTruncationProcessor_Process_Lambda_128<T>,
-                    > {
-                        updated_f: &raw mut updated_f,
-                    },
-                );
-            }
-            deopt_frame_frame_type::kInlinedArgumentsFrame => {
-                // The inlined arguments frame can never be the top frame.
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_128<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_da4fb(
-                    &raw const updated_f,
-                    InlinedArgumentsDeoptFrame::closure(DeoptFrame::as_inlined_arguments(frame)),
-                );
-                let range_1 = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments(frame));
-                for node in rt::each(range_1.begin(), range_1.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        EagerDeoptInfo,
-                        *mut PropagateTruncationProcessor_Process_Lambda_128<T>,
-                    >::maglev_call_ValueNode_ptr_ref_const_da4fb(&raw const updated_f, node);
-                }
-            }
-            deopt_frame_frame_type::kConstructInvokeStubFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_128<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_da4fb(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub(frame)),
-                );
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_128<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_da4fb(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub(frame)),
-                );
-            }
-            deopt_frame_frame_type::kBuiltinContinuationFrame => {
-                let range_2 = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation(frame));
-                for node in rt::each(range_2.begin(), range_2.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        EagerDeoptInfo,
-                        *mut PropagateTruncationProcessor_Process_Lambda_128<T>,
-                    >::maglev_call_ValueNode_ptr_ref_const_da4fb(&raw const updated_f, node);
-                }
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_128<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_da4fb(
-                    &raw const updated_f,
-                    BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation(frame)),
-                );
-            }
-            _ => {}
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_5d8d1<T: Copy>(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut PropagateTruncationProcessor_Process_Lambda_183<T>,
-    ) {
-        let mut updated_f = DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            EagerDeoptInfo,
-            *mut PropagateTruncationProcessor_Process_Lambda_183<T>,
-        > {
-            this_: this,
-            f,
-        };
-        match DeoptFrame::type_(frame) {
-            deopt_frame_frame_type::kInterpretedFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_183<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_d99b1(
-                    &raw const updated_f,
-                    InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted(frame)),
-                );
-                CompactInterpreterFrameState::maglev_ForEachValue_MaglevCompilationUnit_ref_Lambda_ref_const_189_6cbf9::<
-                    T,
-                >(
-                    InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted(frame)),
-                    InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted(frame)),
-                    &mut DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<
-                        EagerDeoptInfo,
-                        *mut PropagateTruncationProcessor_Process_Lambda_183<T>,
-                    > {
-                        updated_f: &raw mut updated_f,
-                    },
-                );
-            }
-            deopt_frame_frame_type::kInlinedArgumentsFrame => {
-                // The inlined arguments frame can never be the top frame.
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_183<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_d99b1(
-                    &raw const updated_f,
-                    InlinedArgumentsDeoptFrame::closure(DeoptFrame::as_inlined_arguments(frame)),
-                );
-                let range_1 = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments(frame));
-                for node in rt::each(range_1.begin(), range_1.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        EagerDeoptInfo,
-                        *mut PropagateTruncationProcessor_Process_Lambda_183<T>,
-                    >::maglev_call_ValueNode_ptr_ref_const_d99b1(&raw const updated_f, node);
-                }
-            }
-            deopt_frame_frame_type::kConstructInvokeStubFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_183<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_d99b1(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub(frame)),
-                );
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_183<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_d99b1(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub(frame)),
-                );
-            }
-            deopt_frame_frame_type::kBuiltinContinuationFrame => {
-                let range_2 = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation(frame));
-                for node in rt::each(range_2.begin(), range_2.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        EagerDeoptInfo,
-                        *mut PropagateTruncationProcessor_Process_Lambda_183<T>,
-                    >::maglev_call_ValueNode_ptr_ref_const_d99b1(&raw const updated_f, node);
-                }
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    EagerDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_183<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_d99b1(
-                    &raw const updated_f,
-                    BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation(frame)),
-                );
-            }
-            _ => {}
-        }
+    pub unsafe fn for_eager<T: Copy>(deopt_info: *mut EagerDeoptInfo, f: *mut T)
+    where
+        DeoptInfoVisitorVisitSingleFrameClosure<EagerDeoptInfo, *mut T>: Call<*mut ValueNode>,
+    {
+        let mut visitor = Self::new_2(deopt_info);
+        Self::visit::<T>(&raw mut visitor, DeoptInfo::top_frame(deopt_info as *mut DeoptInfo), f);
     }
 }
 
 impl DeoptInfoVisitor<LazyDeoptInfo> {
     #[inline]
-    pub unsafe fn maglev_ForLazy_Lambda_ref_LazyDeoptInfo_ptr_Lambda_ref_27_08ae4(
+    pub unsafe fn for_lazy_allocate_lazy_deopt_closure(
         deopt_info: *const LazyDeoptInfo,
-        f: *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
+        f: *mut AllocateLazyDeoptClosure,
     ) {
-        let mut visitor = Self::maglev_new_T_979e7(deopt_info);
+        let mut visitor = Self::new(deopt_info);
         if !DeoptFrame::parent_const(DeoptInfo::top_frame_const(deopt_info as *const DeoptInfo)).is_null() {
-            Self::maglev_Visit_Lambda_ref_DeoptFrame_ref_Lambda_ref_49_a9131(
+            Self::visit_deopt_frame::<AllocateLazyDeoptClosure>(
                 &raw mut visitor,
                 DeoptFrame::parent_const(DeoptInfo::top_frame_const(deopt_info as *const DeoptInfo)),
                 f,
             );
         }
-        Self::maglev_VisitSingleFrame_Lambda_ref_DeoptFrame_ref_Lambda_ref_57_01676(
+        Self::visit_single_frame_deopt_frame::<AllocateLazyDeoptClosure>(
             &raw mut visitor,
             DeoptInfo::top_frame_const(deopt_info as *const DeoptInfo),
             f,
@@ -694,3940 +116,2633 @@ impl DeoptInfoVisitor<LazyDeoptInfo> {
     }
 
     #[inline]
-    pub unsafe fn maglev_ForLazy_Lambda_ref_LazyDeoptInfo_ptr_Lambda_ref_27_6b3f2(
-        deopt_info: *mut LazyDeoptInfo,
-        f: *mut LazyDeoptInfo_Unwrap_Lambda,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
+    pub unsafe fn for_lazy<T: Copy>(deopt_info: *mut LazyDeoptInfo, f: *mut T)
+    where
+        DeoptInfoVisitorVisitSingleFrameClosure<LazyDeoptInfo, *mut T>: Call<*mut ValueNode>,
+    {
+        let mut visitor = Self::new_2(deopt_info);
         if !DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)).is_null() {
-            Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_4d17d::<LazyDeoptInfo_Unwrap_Lambda>(
+            Self::visit::<T>(
                 &raw mut visitor,
                 DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)),
                 f,
             );
         }
-        Self::maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_3c477::<LazyDeoptInfo_Unwrap_Lambda>(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForLazy_Lambda_ref_LazyDeoptInfo_ptr_Lambda_ref_27_cf954(
-        deopt_info: *mut LazyDeoptInfo,
-        f: *mut RewireDeoptFramePhiRefs_Lambda<LazyDeoptInfo>,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
-        if !DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)).is_null() {
-            Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_527f5(
-                &raw mut visitor,
-                DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)),
-                f,
-            );
-        }
-        Self::maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_123e7(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForLazy_Lambda_ref_LazyDeoptInfo_ptr_Lambda_ref_27_2868c(
-        deopt_info: *mut LazyDeoptInfo,
-        f: *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
-        if !DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)).is_null() {
-            Self::maglev_Visit_Lambda_ref_DeoptFrame_ref_Lambda_ref_49_bb010(
-                &raw mut visitor,
-                DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)),
-                f,
-            );
-        }
-        Self::maglev_VisitSingleFrame_Lambda_ref_DeoptFrame_ref_Lambda_ref_57_0b68d(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForLazy_Lambda_ref_LazyDeoptInfo_ptr_Lambda_ref_27_1f106(
-        deopt_info: *mut LazyDeoptInfo,
-        f: *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
-        if !DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)).is_null() {
-            Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_5b961(
-                &raw mut visitor,
-                DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)),
-                f,
-            );
-        }
-        Self::maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_2ca2f(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForLazy_Lambda_ref_LazyDeoptInfo_ptr_Lambda_ref_27_a973c(
-        deopt_info: *mut LazyDeoptInfo,
-        f: *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<LazyDeoptInfo>,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
-        if !DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)).is_null() {
-            Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_4c9a9(
-                &raw mut visitor,
-                DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)),
-                f,
-            );
-        }
-        Self::maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_2c313(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForLazy_Lambda_ref_LazyDeoptInfo_ptr_Lambda_ref_27_88d80(
-        deopt_info: *mut LazyDeoptInfo,
-        f: *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<LazyDeoptInfo>,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
-        if !DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)).is_null() {
-            Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_49683(
-                &raw mut visitor,
-                DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)),
-                f,
-            );
-        }
-        Self::maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_6e043(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_Visit_Lambda_ref_DeoptFrame_ref_Lambda_ref_49_a9131(
-        this: *mut Self,
-        frame: *const DeoptFrame,
-        f: *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
-    ) {
-        if !DeoptFrame::parent_const(frame).is_null() {
-            Self::maglev_Visit_Lambda_ref_DeoptFrame_ref_Lambda_ref_49_a9131(this, DeoptFrame::parent_const(frame), f);
-        }
-        Self::maglev_VisitSingleFrame_Lambda_ref_DeoptFrame_ref_Lambda_ref_57_01676(this, frame, f);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_Visit_Lambda_ref_DeoptFrame_ref_Lambda_ref_49_bb010(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550,
-    ) {
-        if !DeoptFrame::parent(frame).is_null() {
-            Self::maglev_Visit_Lambda_ref_DeoptFrame_ref_Lambda_ref_49_bb010(this, DeoptFrame::parent(frame), f);
-        }
-        Self::maglev_VisitSingleFrame_Lambda_ref_DeoptFrame_ref_Lambda_ref_57_0b68d(this, frame, f);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_VisitSingleFrame_Lambda_ref_DeoptFrame_ref_Lambda_ref_57_01676(
-        this: *mut Self,
-        frame: *const DeoptFrame,
-        f: *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
-    ) {
-        let mut updated_f = DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            LazyDeoptInfo,
-            *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
-        > {
-            this_: this,
-            f,
-        };
-        match DeoptFrame::type_(frame) {
-            deopt_frame_frame_type::kInterpretedFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
-                >::maglev_call_ValueNode_ptr_const_31ece(
-                    &raw const updated_f,
-                    InterpretedDeoptFrame::closure_const(DeoptFrame::as_interpreted_const(frame)),
-                );
-                CompactInterpreterFrameState::maglev_ForEachValue_Lambda_MaglevCompilationUnit_ref_Lambda_ref_const_189_8ba2d(InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted_const(frame)), InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted_const(frame)), &mut DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<LazyDeoptInfo, *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda> { updated_f: &raw mut updated_f });
-            }
-            deopt_frame_frame_type::kInlinedArgumentsFrame => {
-                // The inlined arguments frame can never be the top frame.
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
-                >::maglev_call_ValueNode_ptr_const_31ece(
-                    &raw const updated_f,
-                    InlinedArgumentsDeoptFrame::closure_const(DeoptFrame::as_inlined_arguments_const(frame)),
-                );
-                let range_1 = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments_const(frame));
-                for node in rt::each(range_1.begin(), range_1.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        LazyDeoptInfo,
-                        *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
-                    >::maglev_call_ValueNode_ptr_const_31ece(&raw const updated_f, *node);
-                }
-            }
-            deopt_frame_frame_type::kConstructInvokeStubFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
-                >::maglev_call_ValueNode_ptr_const_31ece(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::receiver_const(DeoptFrame::as_construct_stub_const(frame)),
-                );
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
-                >::maglev_call_ValueNode_ptr_const_31ece(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::context_const(DeoptFrame::as_construct_stub_const(frame)),
-                );
-            }
-            deopt_frame_frame_type::kBuiltinContinuationFrame => {
-                let range_2 =
-                    BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation_const(frame));
-                for node in rt::each(range_2.begin(), range_2.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        LazyDeoptInfo,
-                        *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
-                    >::maglev_call_ValueNode_ptr_const_31ece(&raw const updated_f, *node);
-                }
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
-                >::maglev_call_ValueNode_ptr_const_31ece(
-                    &raw const updated_f,
-                    BuiltinContinuationDeoptFrame::context_const(DeoptFrame::as_builtin_continuation_const(frame)),
-                );
-            }
-            _ => {}
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_VisitSingleFrame_Lambda_ref_DeoptFrame_ref_Lambda_ref_57_0b68d(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550,
-    ) {
-        let mut updated_f = DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            LazyDeoptInfo,
-            *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550,
-        > {
-            this_: this,
-            f,
-        };
-        match DeoptFrame::type_(frame) {
-            deopt_frame_frame_type::kInterpretedFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550,
-                >::maglev_call_ValueNode_ptr_ref_const_dbfe8(
-                    &raw const updated_f,
-                    InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted(frame)),
-                );
-                CompactInterpreterFrameState::maglev_ForEachValue_Lambda_MaglevCompilationUnit_ref_Lambda_ref_const_189_b927b(InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted(frame)), InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted(frame)), &mut DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<LazyDeoptInfo, *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550> { updated_f: &raw mut updated_f });
-            }
-            deopt_frame_frame_type::kInlinedArgumentsFrame => {
-                // The inlined arguments frame can never be the top frame.
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550,
-                >::maglev_call_ValueNode_ptr_ref_const_dbfe8(
-                    &raw const updated_f,
-                    InlinedArgumentsDeoptFrame::closure(DeoptFrame::as_inlined_arguments(frame)),
-                );
-                let range_1 = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments(frame));
-                for node in rt::each(range_1.begin(), range_1.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        LazyDeoptInfo,
-                        *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550,
-                    >::maglev_call_ValueNode_ptr_ref_const_dbfe8(&raw const updated_f, node);
-                }
-            }
-            deopt_frame_frame_type::kConstructInvokeStubFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550,
-                >::maglev_call_ValueNode_ptr_ref_const_dbfe8(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub(frame)),
-                );
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550,
-                >::maglev_call_ValueNode_ptr_ref_const_dbfe8(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub(frame)),
-                );
-            }
-            deopt_frame_frame_type::kBuiltinContinuationFrame => {
-                let range_2 = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation(frame));
-                for node in rt::each(range_2.begin(), range_2.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        LazyDeoptInfo,
-                        *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550,
-                    >::maglev_call_ValueNode_ptr_ref_const_dbfe8(&raw const updated_f, node);
-                }
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550,
-                >::maglev_call_ValueNode_ptr_ref_const_dbfe8(
-                    &raw const updated_f,
-                    BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation(frame)),
-                );
-            }
-            _ => {}
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForLazy_LazyDeoptInfo_ptr_Lambda_ref_27_52d75<T: Copy>(
-        deopt_info: *mut LazyDeoptInfo,
-        f: *mut PropagateTruncationProcessor_Process_Lambda_133<T>,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
-        if !DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)).is_null() {
-            Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_443af::<T>(
-                &raw mut visitor,
-                DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)),
-                f,
-            );
-        }
-        Self::maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_cee67::<T>(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_ForLazy_LazyDeoptInfo_ptr_Lambda_ref_27_0eea7<T: Copy>(
-        deopt_info: *mut LazyDeoptInfo,
-        f: *mut PropagateTruncationProcessor_Process_Lambda_188<T>,
-    ) {
-        let mut visitor = Self::maglev_new_T_57db1(deopt_info);
-        if !DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)).is_null() {
-            Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_f24a5::<T>(
-                &raw mut visitor,
-                DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)),
-                f,
-            );
-        }
-        Self::maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_b9b15::<T>(
-            &raw mut visitor,
-            DeoptInfo::top_frame(deopt_info as *mut DeoptInfo),
-            f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn maglev_Visit_DeoptFrame_ref_Lambda_ref_49_443af<T: Copy>(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut PropagateTruncationProcessor_Process_Lambda_133<T>,
-    ) {
-        if !DeoptFrame::parent(frame).is_null() {
-            Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_443af::<T>(this, DeoptFrame::parent(frame), f);
-        }
-        Self::maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_cee67::<T>(this, frame, f);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_Visit_DeoptFrame_ref_Lambda_ref_49_f24a5<T: Copy>(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut PropagateTruncationProcessor_Process_Lambda_188<T>,
-    ) {
-        if !DeoptFrame::parent(frame).is_null() {
-            Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_f24a5::<T>(this, DeoptFrame::parent(frame), f);
-        }
-        Self::maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_b9b15::<T>(this, frame, f);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_cee67<T: Copy>(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut PropagateTruncationProcessor_Process_Lambda_133<T>,
-    ) {
-        let mut updated_f = DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            LazyDeoptInfo,
-            *mut PropagateTruncationProcessor_Process_Lambda_133<T>,
-        > {
-            this_: this,
-            f,
-        };
-        match DeoptFrame::type_(frame) {
-            deopt_frame_frame_type::kInterpretedFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_133<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_3daef(
-                    &raw const updated_f,
-                    InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted(frame)),
-                );
-                CompactInterpreterFrameState::maglev_ForEachValue_MaglevCompilationUnit_ref_Lambda_ref_const_189_d2abb::<
-                    T,
-                >(
-                    InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted(frame)),
-                    InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted(frame)),
-                    &mut DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<
-                        LazyDeoptInfo,
-                        *mut PropagateTruncationProcessor_Process_Lambda_133<T>,
-                    > {
-                        updated_f: &raw mut updated_f,
-                    },
-                );
-            }
-            deopt_frame_frame_type::kInlinedArgumentsFrame => {
-                // The inlined arguments frame can never be the top frame.
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_133<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_3daef(
-                    &raw const updated_f,
-                    InlinedArgumentsDeoptFrame::closure(DeoptFrame::as_inlined_arguments(frame)),
-                );
-                let range_1 = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments(frame));
-                for node in rt::each(range_1.begin(), range_1.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        LazyDeoptInfo,
-                        *mut PropagateTruncationProcessor_Process_Lambda_133<T>,
-                    >::maglev_call_ValueNode_ptr_ref_const_3daef(&raw const updated_f, node);
-                }
-            }
-            deopt_frame_frame_type::kConstructInvokeStubFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_133<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_3daef(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub(frame)),
-                );
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_133<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_3daef(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub(frame)),
-                );
-            }
-            deopt_frame_frame_type::kBuiltinContinuationFrame => {
-                let range_2 = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation(frame));
-                for node in rt::each(range_2.begin(), range_2.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        LazyDeoptInfo,
-                        *mut PropagateTruncationProcessor_Process_Lambda_133<T>,
-                    >::maglev_call_ValueNode_ptr_ref_const_3daef(&raw const updated_f, node);
-                }
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_133<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_3daef(
-                    &raw const updated_f,
-                    BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation(frame)),
-                );
-            }
-            _ => {}
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_b9b15<T: Copy>(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut PropagateTruncationProcessor_Process_Lambda_188<T>,
-    ) {
-        let mut updated_f = DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            LazyDeoptInfo,
-            *mut PropagateTruncationProcessor_Process_Lambda_188<T>,
-        > {
-            this_: this,
-            f,
-        };
-        match DeoptFrame::type_(frame) {
-            deopt_frame_frame_type::kInterpretedFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_188<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_2c90d(
-                    &raw const updated_f,
-                    InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted(frame)),
-                );
-                CompactInterpreterFrameState::maglev_ForEachValue_MaglevCompilationUnit_ref_Lambda_ref_const_189_ae39d::<
-                    T,
-                >(
-                    InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted(frame)),
-                    InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted(frame)),
-                    &mut DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<
-                        LazyDeoptInfo,
-                        *mut PropagateTruncationProcessor_Process_Lambda_188<T>,
-                    > {
-                        updated_f: &raw mut updated_f,
-                    },
-                );
-            }
-            deopt_frame_frame_type::kInlinedArgumentsFrame => {
-                // The inlined arguments frame can never be the top frame.
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_188<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_2c90d(
-                    &raw const updated_f,
-                    InlinedArgumentsDeoptFrame::closure(DeoptFrame::as_inlined_arguments(frame)),
-                );
-                let range_1 = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments(frame));
-                for node in rt::each(range_1.begin(), range_1.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        LazyDeoptInfo,
-                        *mut PropagateTruncationProcessor_Process_Lambda_188<T>,
-                    >::maglev_call_ValueNode_ptr_ref_const_2c90d(&raw const updated_f, node);
-                }
-            }
-            deopt_frame_frame_type::kConstructInvokeStubFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_188<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_2c90d(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub(frame)),
-                );
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_188<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_2c90d(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub(frame)),
-                );
-            }
-            deopt_frame_frame_type::kBuiltinContinuationFrame => {
-                let range_2 = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation(frame));
-                for node in rt::each(range_2.begin(), range_2.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        LazyDeoptInfo,
-                        *mut PropagateTruncationProcessor_Process_Lambda_188<T>,
-                    >::maglev_call_ValueNode_ptr_ref_const_2c90d(&raw const updated_f, node);
-                }
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    LazyDeoptInfo,
-                    *mut PropagateTruncationProcessor_Process_Lambda_188<T>,
-                >::maglev_call_ValueNode_ptr_ref_const_2c90d(
-                    &raw const updated_f,
-                    BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation(frame)),
-                );
-            }
-            _ => {}
-        }
+        Self::visit_single_frame::<T>(&raw mut visitor, DeoptInfo::top_frame(deopt_info as *mut DeoptInfo), f);
     }
 }
 
 impl<DeoptInfoT: Copy> DeoptInfoVisitor<DeoptInfoT> {
     #[inline]
-    pub unsafe fn maglev_new_T_979e7(deopt_info: *const DeoptInfoT) -> Self {
+    pub unsafe fn new(deopt_info: *const DeoptInfoT) -> Self {
         Self {
-            deopt_info_: deopt_info,
-            virtual_objects_: DeoptFrame::GetVirtualObjects(DeoptInfo::top_frame_const(deopt_info as *const DeoptInfo)),
+            deopt_info,
+            virtual_objects: DeoptFrame::get_virtual_objects(DeoptInfo::top_frame_const(
+                deopt_info as *const DeoptInfo,
+            )),
         }
     }
 
     #[inline]
-    pub unsafe fn maglev_new_T_57db1(deopt_info: *mut DeoptInfoT) -> Self {
+    pub unsafe fn new_2(deopt_info: *mut DeoptInfoT) -> Self {
         Self {
-            deopt_info_: deopt_info,
-            virtual_objects_: DeoptFrame::GetVirtualObjects(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)),
+            deopt_info: deopt_info,
+            virtual_objects: DeoptFrame::get_virtual_objects(DeoptInfo::top_frame(deopt_info as *mut DeoptInfo)),
         }
     }
 
     #[inline]
-    pub unsafe fn maglev_Visit_DeoptFrame_ref_Lambda_ref_49_4d17d<T: Copy>(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut T,
-    ) {
+    pub unsafe fn visit_deopt_frame<T: Copy>(this: *mut Self, frame: *const DeoptFrame, f: *mut T)
+    where
+        VirtualObjectForEachNestedRuntimeInputClosure<*mut T>: Call_2,
+        T: maglev_code_generator::Call,
+        DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut T>: Call<ValueNode>,
+    {
+        if !DeoptFrame::parent_const(frame).is_null() {
+            Self::visit_deopt_frame::<T>(this, DeoptFrame::parent_const(frame), f);
+        }
+        Self::visit_single_frame_deopt_frame::<T>(this, frame, f);
+    }
+
+    #[inline]
+    pub unsafe fn visit<T: Copy>(this: *mut Self, frame: *mut DeoptFrame, f: *mut T)
+    where
+        DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut T>: Call<*mut ValueNode>,
+    {
         if !DeoptFrame::parent(frame).is_null() {
-            Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_4d17d::<T>(this, DeoptFrame::parent(frame), f);
+            Self::visit::<T>(this, DeoptFrame::parent(frame), f);
         }
-        Self::maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_3c477::<T>(this, frame, f);
+        Self::visit_single_frame::<T>(this, frame, f);
     }
 
     #[inline]
-    pub unsafe fn maglev_Visit_DeoptFrame_ref_Lambda_ref_49_527f5(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut RewireDeoptFramePhiRefs_Lambda<DeoptInfoT>,
-    ) {
-        if !DeoptFrame::parent(frame).is_null() {
-            Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_527f5(this, DeoptFrame::parent(frame), f);
-        }
-        Self::maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_123e7(this, frame, f);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_Visit_DeoptFrame_ref_Lambda_ref_49_5b961(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda,
-    ) {
-        if !DeoptFrame::parent(frame).is_null() {
-            Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_5b961(this, DeoptFrame::parent(frame), f);
-        }
-        Self::maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_2ca2f(this, frame, f);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_Visit_DeoptFrame_ref_Lambda_ref_49_4c9a9(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<DeoptInfoT>,
-    ) {
-        if !DeoptFrame::parent(frame).is_null() {
-            Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_4c9a9(this, DeoptFrame::parent(frame), f);
-        }
-        Self::maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_2c313(this, frame, f);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_Visit_DeoptFrame_ref_Lambda_ref_49_49683(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<DeoptInfoT>,
-    ) {
-        if !DeoptFrame::parent(frame).is_null() {
-            Self::maglev_Visit_DeoptFrame_ref_Lambda_ref_49_49683(this, DeoptFrame::parent(frame), f);
-        }
-        Self::maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_6e043(this, frame, f);
-    }
-
-    #[inline]
-    pub unsafe fn maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_3c477<T: Copy>(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut T,
-    ) {
-        let mut updated_f = DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<DeoptInfoT, *mut T> { this_: this, f };
+    pub unsafe fn visit_single_frame_deopt_frame<T: Copy>(this: *mut Self, frame: *const DeoptFrame, f: *mut T)
+    where
+        VirtualObjectForEachNestedRuntimeInputClosure<*mut T>: Call_2,
+        T: maglev_code_generator::Call,
+        DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut T>: Call<ValueNode>,
+    {
+        let mut updated_f = DeoptInfoVisitorVisitSingleFrameClosure::<DeoptInfoT, *mut T> { this_: this, f };
         match DeoptFrame::type_(frame) {
-            deopt_frame_frame_type::kInterpretedFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<DeoptInfoT, *mut T>::maglev_call_ValueNode_ptr_ref_const_0b017(&raw const updated_f, InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted(frame)));
-                CompactInterpreterFrameState::maglev_ForEachValue_MaglevCompilationUnit_ref_Lambda_ref_const_189_ba125::<
-                    DeoptInfoT,
-                    T,
-                >(
+            FrameType::InterpretedFrame => {
+                DeoptInfoVisitorVisitSingleFrameClosure::<DeoptInfoT, *mut T>::call_value_node_ptr(
+                    &raw const updated_f,
+                    InterpretedDeoptFrame::closure_const(DeoptFrame::as_interpreted(frame)),
+                );
+                CompactInterpreterFrameState::for_each_value_const_visit_single_frame_closure::<DeoptInfoT, T>(
                     InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted(frame)),
                     InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted(frame)),
-                    &mut DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<DeoptInfoT, *mut T> {
+                    &mut DeoptInfoVisitorVisitSingleFrameClosureRef::<DeoptInfoT, *mut T> {
                         updated_f: &raw mut updated_f,
                     },
                 );
             }
-            deopt_frame_frame_type::kInlinedArgumentsFrame => {
+            FrameType::InlinedArgumentsFrame => {
                 // The inlined arguments frame can never be the top frame.
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<DeoptInfoT, *mut T>::maglev_call_ValueNode_ptr_ref_const_0b017(&raw const updated_f, InlinedArgumentsDeoptFrame::closure(DeoptFrame::as_inlined_arguments(frame)));
-                let range_1 = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments(frame));
-                for node in rt::each(range_1.begin(), range_1.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<DeoptInfoT, *mut T>::maglev_call_ValueNode_ptr_ref_const_0b017(&raw const updated_f, node);
+                DeoptInfoVisitorVisitSingleFrameClosure::<DeoptInfoT, *mut T>::call_value_node_ptr(
+                    &raw const updated_f,
+                    InlinedArgumentsDeoptFrame::closure_const(DeoptFrame::as_inlined_arguments(frame)),
+                );
+                let range = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments(frame));
+                for node in rt::each(range.begin(), range.end()) {
+                    DeoptInfoVisitorVisitSingleFrameClosure::<DeoptInfoT, *mut T>::call_value_node_ptr(
+                        &raw const updated_f,
+                        *node,
+                    );
                 }
             }
-            deopt_frame_frame_type::kConstructInvokeStubFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<DeoptInfoT, *mut T>::maglev_call_ValueNode_ptr_ref_const_0b017(&raw const updated_f, ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub(frame)));
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<DeoptInfoT, *mut T>::maglev_call_ValueNode_ptr_ref_const_0b017(&raw const updated_f, ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub(frame)));
+            FrameType::ConstructInvokeStubFrame => {
+                DeoptInfoVisitorVisitSingleFrameClosure::<DeoptInfoT, *mut T>::call_value_node_ptr(
+                    &raw const updated_f,
+                    ConstructInvokeStubDeoptFrame::receiver_const(DeoptFrame::as_construct_stub(frame)),
+                );
+                DeoptInfoVisitorVisitSingleFrameClosure::<DeoptInfoT, *mut T>::call_value_node_ptr(
+                    &raw const updated_f,
+                    ConstructInvokeStubDeoptFrame::context_const(DeoptFrame::as_construct_stub(frame)),
+                );
             }
-            deopt_frame_frame_type::kBuiltinContinuationFrame => {
-                let range_2 = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation(frame));
-                for node in rt::each(range_2.begin(), range_2.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<DeoptInfoT, *mut T>::maglev_call_ValueNode_ptr_ref_const_0b017(&raw const updated_f, node);
+            FrameType::BuiltinContinuationFrame => {
+                let range = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation(frame));
+                for node in rt::each(range.begin(), range.end()) {
+                    DeoptInfoVisitorVisitSingleFrameClosure::<DeoptInfoT, *mut T>::call_value_node_ptr(
+                        &raw const updated_f,
+                        *node,
+                    );
                 }
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<DeoptInfoT, *mut T>::maglev_call_ValueNode_ptr_ref_const_0b017(&raw const updated_f, BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation(frame)));
+                DeoptInfoVisitorVisitSingleFrameClosure::<DeoptInfoT, *mut T>::call_value_node_ptr(
+                    &raw const updated_f,
+                    BuiltinContinuationDeoptFrame::context_const(DeoptFrame::as_builtin_continuation(frame)),
+                );
             }
-            _ => {}
         }
     }
 
     #[inline]
-    pub unsafe fn maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_123e7(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut RewireDeoptFramePhiRefs_Lambda<DeoptInfoT>,
-    ) {
-        let mut updated_f = DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            DeoptInfoT,
-            *mut RewireDeoptFramePhiRefs_Lambda<DeoptInfoT>,
-        > {
-            this_: this,
-            f,
-        };
+    pub unsafe fn visit_single_frame<T: Copy>(this: *mut Self, frame: *mut DeoptFrame, f: *mut T)
+    where
+        DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut T>: Call<*mut ValueNode>,
+    {
+        let mut updated_f = DeoptInfoVisitorVisitSingleFrameClosure::<DeoptInfoT, *mut T> { this_: this, f };
         match DeoptFrame::type_(frame) {
-            deopt_frame_frame_type::kInterpretedFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut RewireDeoptFramePhiRefs_Lambda<DeoptInfoT>,
-                >::maglev_call_ValueNode_ptr_ref_const_6e3e1(
+            FrameType::InterpretedFrame => {
+                <DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut T> as Call<*mut ValueNode>>::call(
                     &raw const updated_f,
-                    InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted(frame)),
+                    InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted_mut(frame)),
                 );
-                CompactInterpreterFrameState::maglev_ForEachValue_MaglevCompilationUnit_ref_Lambda_ref_const_189_3128f::<
-                    DeoptInfoT,
+                CompactInterpreterFrameState::for_each_value_const_2::<
+                    DeoptInfoVisitorVisitSingleFrameClosureRef<DeoptInfoT, *mut T>,
                 >(
-                    InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted(frame)),
-                    InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted(frame)),
-                    &mut DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<
-                        DeoptInfoT,
-                        *mut RewireDeoptFramePhiRefs_Lambda<DeoptInfoT>,
-                    > {
+                    InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted_mut(frame)),
+                    InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted_mut(frame)),
+                    &mut DeoptInfoVisitorVisitSingleFrameClosureRef::<DeoptInfoT, *mut T> {
                         updated_f: &raw mut updated_f,
                     },
                 );
             }
-            deopt_frame_frame_type::kInlinedArgumentsFrame => {
+            FrameType::InlinedArgumentsFrame => {
                 // The inlined arguments frame can never be the top frame.
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut RewireDeoptFramePhiRefs_Lambda<DeoptInfoT>,
-                >::maglev_call_ValueNode_ptr_ref_const_6e3e1(
+                <DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut T> as Call<*mut ValueNode>>::call(
                     &raw const updated_f,
-                    InlinedArgumentsDeoptFrame::closure(DeoptFrame::as_inlined_arguments(frame)),
+                    InlinedArgumentsDeoptFrame::closure(DeoptFrame::as_inlined_arguments_mut(frame)),
                 );
-                let range_1 = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments(frame));
-                for node in rt::each(range_1.begin(), range_1.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        DeoptInfoT,
-                        *mut RewireDeoptFramePhiRefs_Lambda<DeoptInfoT>,
-                    >::maglev_call_ValueNode_ptr_ref_const_6e3e1(&raw const updated_f, node);
+                let range = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments_mut(frame));
+                for node in rt::each(range.begin(), range.end()) {
+                    <DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut T> as Call<*mut ValueNode>>::call(
+                        &raw const updated_f,
+                        node,
+                    );
                 }
             }
-            deopt_frame_frame_type::kConstructInvokeStubFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut RewireDeoptFramePhiRefs_Lambda<DeoptInfoT>,
-                >::maglev_call_ValueNode_ptr_ref_const_6e3e1(
+            FrameType::ConstructInvokeStubFrame => {
+                <DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut T> as Call<*mut ValueNode>>::call(
                     &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub(frame)),
+                    ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub_mut(frame)),
                 );
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut RewireDeoptFramePhiRefs_Lambda<DeoptInfoT>,
-                >::maglev_call_ValueNode_ptr_ref_const_6e3e1(
+                <DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut T> as Call<*mut ValueNode>>::call(
                     &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub(frame)),
+                    ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub_mut(frame)),
                 );
             }
-            deopt_frame_frame_type::kBuiltinContinuationFrame => {
-                let range_2 = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation(frame));
-                for node in rt::each(range_2.begin(), range_2.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        DeoptInfoT,
-                        *mut RewireDeoptFramePhiRefs_Lambda<DeoptInfoT>,
-                    >::maglev_call_ValueNode_ptr_ref_const_6e3e1(&raw const updated_f, node);
+            FrameType::BuiltinContinuationFrame => {
+                let range = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation_mut(frame));
+                for node in rt::each(range.begin(), range.end()) {
+                    <DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut T> as Call<*mut ValueNode>>::call(
+                        &raw const updated_f,
+                        node,
+                    );
                 }
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut RewireDeoptFramePhiRefs_Lambda<DeoptInfoT>,
-                >::maglev_call_ValueNode_ptr_ref_const_6e3e1(
+                <DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut T> as Call<*mut ValueNode>>::call(
                     &raw const updated_f,
-                    BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation(frame)),
+                    BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation_mut(frame)),
                 );
             }
-            _ => {}
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_2ca2f(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda,
-    ) {
-        let mut updated_f = DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            DeoptInfoT,
-            *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda,
-        > {
-            this_: this,
-            f,
-        };
-        match DeoptFrame::type_(frame) {
-            deopt_frame_frame_type::kInterpretedFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda,
-                >::maglev_call_ValueNode_ptr_ref_const_1c57b(
-                    &raw const updated_f,
-                    InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted(frame)),
-                );
-                CompactInterpreterFrameState::maglev_ForEachValue_MaglevCompilationUnit_ref_Lambda_ref_const_189_e8693::<
-                    DeoptInfoT,
-                >(
-                    InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted(frame)),
-                    InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted(frame)),
-                    &mut DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<
-                        DeoptInfoT,
-                        *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda,
-                    > {
-                        updated_f: &raw mut updated_f,
-                    },
-                );
-            }
-            deopt_frame_frame_type::kInlinedArgumentsFrame => {
-                // The inlined arguments frame can never be the top frame.
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda,
-                >::maglev_call_ValueNode_ptr_ref_const_1c57b(
-                    &raw const updated_f,
-                    InlinedArgumentsDeoptFrame::closure(DeoptFrame::as_inlined_arguments(frame)),
-                );
-                let range_1 = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments(frame));
-                for node in rt::each(range_1.begin(), range_1.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        DeoptInfoT,
-                        *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda,
-                    >::maglev_call_ValueNode_ptr_ref_const_1c57b(&raw const updated_f, node);
-                }
-            }
-            deopt_frame_frame_type::kConstructInvokeStubFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda,
-                >::maglev_call_ValueNode_ptr_ref_const_1c57b(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub(frame)),
-                );
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda,
-                >::maglev_call_ValueNode_ptr_ref_const_1c57b(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub(frame)),
-                );
-            }
-            deopt_frame_frame_type::kBuiltinContinuationFrame => {
-                let range_2 = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation(frame));
-                for node in rt::each(range_2.begin(), range_2.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        DeoptInfoT,
-                        *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda,
-                    >::maglev_call_ValueNode_ptr_ref_const_1c57b(&raw const updated_f, node);
-                }
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda,
-                >::maglev_call_ValueNode_ptr_ref_const_1c57b(
-                    &raw const updated_f,
-                    BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation(frame)),
-                );
-            }
-            _ => {}
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_2c313(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<DeoptInfoT>,
-    ) {
-        let mut updated_f = DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            DeoptInfoT,
-            *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<DeoptInfoT>,
-        > {
-            this_: this,
-            f,
-        };
-        match DeoptFrame::type_(frame) {
-            deopt_frame_frame_type::kInterpretedFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<DeoptInfoT>,
-                >::maglev_call_ValueNode_ptr_ref_const_915bb(
-                    &raw const updated_f,
-                    InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted(frame)),
-                );
-                CompactInterpreterFrameState::maglev_ForEachValue_MaglevCompilationUnit_ref_Lambda_ref_const_189_fd7df::<
-                    DeoptInfoT,
-                >(
-                    InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted(frame)),
-                    InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted(frame)),
-                    &mut DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<
-                        DeoptInfoT,
-                        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<DeoptInfoT>,
-                    > {
-                        updated_f: &raw mut updated_f,
-                    },
-                );
-            }
-            deopt_frame_frame_type::kInlinedArgumentsFrame => {
-                // The inlined arguments frame can never be the top frame.
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<DeoptInfoT>,
-                >::maglev_call_ValueNode_ptr_ref_const_915bb(
-                    &raw const updated_f,
-                    InlinedArgumentsDeoptFrame::closure(DeoptFrame::as_inlined_arguments(frame)),
-                );
-                let range_1 = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments(frame));
-                for node in rt::each(range_1.begin(), range_1.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        DeoptInfoT,
-                        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<DeoptInfoT>,
-                    >::maglev_call_ValueNode_ptr_ref_const_915bb(&raw const updated_f, node);
-                }
-            }
-            deopt_frame_frame_type::kConstructInvokeStubFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<DeoptInfoT>,
-                >::maglev_call_ValueNode_ptr_ref_const_915bb(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub(frame)),
-                );
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<DeoptInfoT>,
-                >::maglev_call_ValueNode_ptr_ref_const_915bb(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub(frame)),
-                );
-            }
-            deopt_frame_frame_type::kBuiltinContinuationFrame => {
-                let range_2 = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation(frame));
-                for node in rt::each(range_2.begin(), range_2.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        DeoptInfoT,
-                        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<DeoptInfoT>,
-                    >::maglev_call_ValueNode_ptr_ref_const_915bb(&raw const updated_f, node);
-                }
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<DeoptInfoT>,
-                >::maglev_call_ValueNode_ptr_ref_const_915bb(
-                    &raw const updated_f,
-                    BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation(frame)),
-                );
-            }
-            _ => {}
-        }
-    }
-
-    #[inline]
-    pub unsafe fn maglev_VisitSingleFrame_DeoptFrame_ref_Lambda_ref_57_6e043(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<DeoptInfoT>,
-    ) {
-        let mut updated_f = DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            DeoptInfoT,
-            *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<DeoptInfoT>,
-        > {
-            this_: this,
-            f,
-        };
-        match DeoptFrame::type_(frame) {
-            deopt_frame_frame_type::kInterpretedFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<DeoptInfoT>,
-                >::maglev_call_ValueNode_ptr_ref_const_11b77(
-                    &raw const updated_f,
-                    InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted(frame)),
-                );
-                CompactInterpreterFrameState::maglev_ForEachValue_MaglevCompilationUnit_ref_Lambda_ref_const_189_584cb::<
-                    DeoptInfoT,
-                >(
-                    InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted(frame)),
-                    InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted(frame)),
-                    &mut DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<
-                        DeoptInfoT,
-                        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<DeoptInfoT>,
-                    > {
-                        updated_f: &raw mut updated_f,
-                    },
-                );
-            }
-            deopt_frame_frame_type::kInlinedArgumentsFrame => {
-                // The inlined arguments frame can never be the top frame.
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<DeoptInfoT>,
-                >::maglev_call_ValueNode_ptr_ref_const_11b77(
-                    &raw const updated_f,
-                    InlinedArgumentsDeoptFrame::closure(DeoptFrame::as_inlined_arguments(frame)),
-                );
-                let range_1 = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments(frame));
-                for node in rt::each(range_1.begin(), range_1.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        DeoptInfoT,
-                        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<DeoptInfoT>,
-                    >::maglev_call_ValueNode_ptr_ref_const_11b77(&raw const updated_f, node);
-                }
-            }
-            deopt_frame_frame_type::kConstructInvokeStubFrame => {
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<DeoptInfoT>,
-                >::maglev_call_ValueNode_ptr_ref_const_11b77(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub(frame)),
-                );
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<DeoptInfoT>,
-                >::maglev_call_ValueNode_ptr_ref_const_11b77(
-                    &raw const updated_f,
-                    ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub(frame)),
-                );
-            }
-            deopt_frame_frame_type::kBuiltinContinuationFrame => {
-                let range_2 = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation(frame));
-                for node in rt::each(range_2.begin(), range_2.end()) {
-                    DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                        DeoptInfoT,
-                        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<DeoptInfoT>,
-                    >::maglev_call_ValueNode_ptr_ref_const_11b77(&raw const updated_f, node);
-                }
-                DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-                    DeoptInfoT,
-                    *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<DeoptInfoT>,
-                >::maglev_call_ValueNode_ptr_ref_const_11b77(
-                    &raw const updated_f,
-                    BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation(frame)),
-                );
-            }
-            _ => {}
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DeoptInfoVisitor_VisitSingleFrame_Lambda_58<DeoptInfoT, Function> {
+pub struct DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, Function> {
     pub this_: *mut DeoptInfoVisitor<DeoptInfoT>,
     pub f: Function,
 }
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_ef7ec =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<StoreContextSlotWithWriteBarrier>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_2d3b8 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallRuntime>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_f89ff =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<Construct>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_69eb2 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericStrictEqual>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_075de =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericShiftRightLogical>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_7b3f5 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<DeleteProperty>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_8bc52 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CreateShallowObjectLiteral>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_1616a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<DefineNamedOwnGeneric>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_2b5e7 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<ThrowIfNotCallable>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_3157d =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<Int32ToString>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_88ddf =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericEqual>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_1b304 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallBuiltin>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_fda12 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericModulus>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_6da6e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericBitwiseNot>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_e2676 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CreateShallowArrayLiteral>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_91b24 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallForwardVarargs>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_0f90b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CreateRegExpLiteral>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_3a31b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericMultiply>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_dc80e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<Call>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_a2d86 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<ThrowSuperNotCalledIfTdzHole>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_0160e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericGreaterThan>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_ed2ce =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<LazyDeoptInfo, *mut RewireDeoptFramePhiRefs_Lambda<LazyDeoptInfo>>;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_7442a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<ThrowSuperAlreadyCalledIfNotTdzHole>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_17c83 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<FastCreateClosure>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_7474c =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<StoreGlobal>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_22875 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericNegate>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_92cc5 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericIncrement>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_56613 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericExponentiate>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_d2632 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericDecrement>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_58a85 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<LazyDeoptInfo>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_c052e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<StringLocaleCompareIntl>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_a9f89 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<LazyDeoptInfo>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_3554d =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericBitwiseXor>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_2313b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<ThrowIfNotSuperConstructor>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_16656 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<ToObject>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_de547 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericShiftLeft>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_3aa57 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallKnownApiFunction>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_d3d53 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<Float64ToString>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_768b5 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CheckDerivedConstructResult>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_c452a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CreateFunctionContext>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_8dbba =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GetKeyedGeneric>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_11bc9 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<HandleNoHeapWritesInterrupt>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_bdd6f =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericDivide>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_a6011 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallKnownJSFunction>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_5c5d5 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<FunctionEntryStackCheck>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_58e3a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GetIterator>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_2903e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<LoadDictionaryField>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_35119 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallKnownBuiltin>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_3a650 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<SmiToString>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_0be47 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericBitwiseOr>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_9f2af =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<ConstructForwardVarargs>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_e53b1 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericLessThanOrEqual>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_e07c2 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<ToString>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_a92a8 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<SetNamedGeneric>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_6fd4e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<NumberToString>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_fc6c8 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<ConstructWithSpread>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_2b3d3 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<Throw>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_4e6de =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<ReduceInterruptBudgetForLoop>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_69db1 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericAdd>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_a8caa =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<ToName>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_8232c =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<LoadNamedFromSuperGeneric>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_9b666 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericShiftRight>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_c1011 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericLessThan>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_fe5dd =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<ForInNext>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_7346f =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<SetKeyedGeneric>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_ecf02 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallSelf>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_1a876 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<StringEqual>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_852f4 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericGreaterThanOrEqual>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_ab4a5 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<DefineKeyedOwnGeneric>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_2c1c8 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<LoadGlobal>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_8d4d9 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<ThrowReferenceErrorIfTdzHole>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_c8d55 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallWithArrayLike>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_59aed =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<ToNumberOrNumeric>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_8b65e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<TestInstanceOf>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_f3ebd =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<ObjectIsArray>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_53837 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CreateArrayLiteral>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_d3495 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericSubtract>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_1931b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<LoadNamedGeneric>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_70daf =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<BigIntBinaryOperation>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_d58c6 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CreateObjectLiteral>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_f5fa0 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<StringConcat>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_2b99a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<StoreInArrayLiteralGeneric>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_ab7db =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallWithSpread>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_b00b7 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<HasInPrototypeChain>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_f96fc =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GetTemplateObject>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_02aff =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericBitwiseAnd>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_cc02a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckStringOrStringWrapper>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_86166 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32DecrementWithOverflow>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_1c53d =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckTypedArrayBounds>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_956ee =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedInt32ToUint32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_d9b88 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<ExtendPropertiesBackingStore>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_e5dc7 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<TruncateHoleyFloat64AsSafeIntToInt32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_4df52 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<BigIntBinaryOperation>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_c1f5b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32IncrementWithOverflow>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_d65aa =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<JumpLoop>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_5439b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckHomomorphicMap>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_a36ac =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiTagInt32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_6924e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckInt32Condition>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_db613 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckHoleyFloat64IsSmi>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_35c2e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiTagIntPtr>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_f7d77 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<ReduceInterruptBudgetForLoop>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_4f0a0 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<EagerDeoptInfo>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_72b8b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32AddWithOverflow>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_bb695 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32MultiplyWithOverflow>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_957d7 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32NegateWithOverflow>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_9bd0c =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<ProcessWasmArgument>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_7c1f7 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckDetectableCallable>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_2273e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<TruncateCheckedNumberOrOddballToInt32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_40ce5 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedNumberOrOddballToFloat64>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_049af =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckStringOrOddball>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_72fa7 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<TransitionElementsKindOrCheckMap>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_a1e54 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckValue>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_47066 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckUint32IsSmi>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_3a98c =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedIntPtrToUint32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_5d064 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckSmi>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_6da9f =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedInternalizedString>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_16d8a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedHoleyFloat64ToInt32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_e6c6a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiIncrement>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_f760e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiTagFloat64>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_4352b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckString>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_33372 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32AbsWithOverflow>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_53fe5 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiSizedInt32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_c8aec =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckHoleyFloat64NotHoleOrUndefined>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_9a403 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckNumber>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_54983 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckMapsWithMigrationAndDeopt>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_294b9 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<MaybeGrowFastElements>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_f54d3 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<EagerDeoptInfo>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_f4c00 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedHoleyFloat64ToSmiSizedInt32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_cb815 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckInstanceType>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_42703 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedNumberToFloat64>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_585db =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckFloat64SameValue>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_dc059 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckNotUndefined>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_7e08b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedObjectToIndex>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_5ba85 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckDynamicValue>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_d5565 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiTagHoleyFloat64>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_b4af9 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckJSReceiverOrNullOrUndefined>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_824d0 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedNumberOrOddballToUint8Clamped>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_fb183 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckValueEqualsString>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_de1cf =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckpointedJump>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_35899 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckMapsWithAlreadyLoadedMap>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_a5ded =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<TestInstanceOf>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_e1ef7 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckInt32IsSmi>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_75b7b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<AllocateElementsArray>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_65ef7 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedNumberOrOddballToHoleyFloat64>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_db5af =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<TruncateFloat64AsSafeIntToInt32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_643d7 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<Deopt>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_c3fe2 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CallKnownBuiltin>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_d70e6 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<EagerDeoptInfo, *mut RewireDeoptFramePhiRefs_Lambda<EagerDeoptInfo>>;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_83bb4 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32ModulusWithOverflow>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_aabf0 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedNumberToInt32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_759e0 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<TruncateCheckedNumberAsSafeIntToInt32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_98879 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Float64SpeculateSafeAdd>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_6d7d6 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckSymbol>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_dce9b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedIntPtrToInt32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_af469 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiTagUint32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_67898 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckValueEqualsInt32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_1423f =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckNotHole>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_a310a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckTypedArrayValid>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_97b9b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedFloat64ToInt32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_58608 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<MigrateMapIfNeeded>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_bc77d =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckMapsWithMigration>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_36ad2 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckCacheIndicesNotCleared>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_ad4ce =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedFloat64ToSmiSizedInt32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_20e20 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckHeapObject>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_d05a2 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedHoleyFloat64ToUint32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_d9a51 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiUntag>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_a5f31 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<TruncateUnsafeNumberAsSafeIntToInt32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_14f04 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedFloat64ToUint32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_d73c4 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32SubtractWithOverflow>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_90e45 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Call>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_5e226 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedUint32ToInt32>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_14f1b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckJSDataViewBounds>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_49516 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32DivideWithOverflow>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_93cd7 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedHoleyFloat64ToFloat64>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_c2eab =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckFloat64IsSmi>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_a0128 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckIntPtrIsSmi>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_eeae6 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckMaps>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_58_16baa =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiDecrement>,
-    >;
-
-impl
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
-    >
-{
+impl<DeoptInfoT: Copy, T: Copy> DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut T> {
     #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_const_40357(this: *const Self, mut node: *mut ValueNode) {
-        node = ValueNode::Unwrap(node);
-        let alloc_ = NodeBase::TryCast::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
+    pub unsafe fn call_value_node_ptr(this: *const Self, mut node: *mut ValueNode)
+    where
+        VirtualObjectForEachNestedRuntimeInputClosure<*mut T>: Call_2,
+        T: maglev_code_generator::Call,
+    {
+        node = ValueNode::unwrap(node);
+        let alloc_ = NodeBase::try_cast::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
             &raw mut (*node).base.base,
         );
         if !alloc_.is_null() {
-            let vobject = VirtualObjectList::FindAllocatedWith(&raw const (*(*this).this_).virtual_objects_, alloc_);
+            let vobject = VirtualObjectList::find_allocated_with(&raw const (*(*this).this_).virtual_objects, alloc_);
             if !vobject.is_null()
-                && (!InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasBeenElided(alloc_))
+                && (!InlinedAllocation::has_been_analysed(alloc_) || InlinedAllocation::has_been_elided(alloc_))
             {
-                VirtualObject::maglev_ForEachNestedRuntimeInput_Lambda_ref_VirtualObjectList_Lambda_ref_ForEachSlotIterati_1ddab(vobject, (*(*this).this_).virtual_objects_, (*this).f, virtual_object_for_each_slot_iteration_mode::kForDeopt, std::ptr::null::<VirtualObjectAncestors>());
+                VirtualObject::for_each_nested_runtime_input_ref::<T>(
+                    vobject,
+                    (*(*this).this_).virtual_objects,
+                    (*this).f,
+                    ForEachSlotIterationMode::ForDeopt,
+                    std::ptr::null::<VirtualObjectAncestors>(),
+                );
                 return;
             }
         }
-        StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda::call((*this).f, node);
+        <T as maglev_code_generator::Call>::call((*this).f, node);
     }
-}
 
-impl
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        LazyDeoptInfo,
-        *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
-    >
-{
     #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_const_31ece(this: *const Self, mut node: *mut ValueNode) {
-        node = ValueNode::Unwrap(node);
-        let alloc_ = NodeBase::TryCast::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
-            &raw mut (*node).base.base,
-        );
-        if !alloc_.is_null() {
-            let vobject = VirtualObjectList::FindAllocatedWith(&raw const (*(*this).this_).virtual_objects_, alloc_);
-            if !vobject.is_null()
-                && (!InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasBeenElided(alloc_))
-            {
-                VirtualObject::maglev_ForEachNestedRuntimeInput_Lambda_ref_VirtualObjectList_Lambda_ref_ForEachSlotIterati_682b4(vobject, (*(*this).this_).virtual_objects_, (*this).f, virtual_object_for_each_slot_iteration_mode::kForDeopt, std::ptr::null::<VirtualObjectAncestors>());
-                return;
-            }
-        }
-        StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda::call((*this).f, node);
-    }
-}
-
-impl<DeoptInfoT: Copy, T: Copy> DeoptInfoVisitor_VisitSingleFrame_Lambda_58<DeoptInfoT, *mut T> {
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_const_0b017(this: *const Self, node: *mut *mut ValueNode) {
-        *node = ValueNode::UnwrapAndUpdateUseCountForDeopt(*node, &raw const (*(*this).this_).virtual_objects_);
-        let alloc_ = NodeBase::TryCast::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
+    pub unsafe fn call_value_node_ptr_ref(this: *const Self, node: *mut *mut ValueNode)
+    where
+        VirtualObjectForEachNestedRuntimeInputClosure<*mut T>: Call_2,
+    {
+        *node = ValueNode::unwrap_and_update_use_count_for_deopt(*node, &raw const (*(*this).this_).virtual_objects);
+        let alloc_ = NodeBase::try_cast::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
             &raw mut (**node).base.base,
         );
         if !alloc_.is_null() {
-            let vobject = VirtualObjectList::FindAllocatedWith(&raw const (*(*this).this_).virtual_objects_, alloc_);
+            let vobject = VirtualObjectList::find_allocated_with(&raw const (*(*this).this_).virtual_objects, alloc_);
             if !vobject.is_null()
-                && (!InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasBeenElided(alloc_))
+                && (!InlinedAllocation::has_been_analysed(alloc_) || InlinedAllocation::has_been_elided(alloc_))
             {
-                VirtualObject::maglev_ForEachNestedRuntimeInput_VirtualObjectList_Lambda_ref_ForEachSlotIterati_023d5::<
-                    T,
-                >(
+                VirtualObject::for_each_nested_runtime_input_ref::<T>(
                     vobject,
-                    (*(*this).this_).virtual_objects_,
+                    (*(*this).this_).virtual_objects,
                     (*this).f,
-                    virtual_object_for_each_slot_iteration_mode::kForDeopt,
+                    ForEachSlotIterationMode::ForDeopt,
                     std::ptr::null::<VirtualObjectAncestors>(),
                 );
             }
         }
+    }
+
+    #[inline]
+    pub unsafe fn call(this: *const Self, node: *mut *mut ValueNode)
+    where
+        VirtualObjectForEachNestedRuntimeInputClosure<*mut T>: Call_2,
+        T: maglev_code_generator::Call,
+    {
+        *node = ValueNode::unwrap_and_update_use_count_for_deopt(*node, &raw const (*(*this).this_).virtual_objects);
+        let alloc_ = NodeBase::try_cast::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
+            &raw mut (**node).base.base,
+        );
+        if !alloc_.is_null() {
+            let vobject = VirtualObjectList::find_allocated_with(&raw const (*(*this).this_).virtual_objects, alloc_);
+            if !vobject.is_null()
+                && (!InlinedAllocation::has_been_analysed(alloc_) || InlinedAllocation::has_been_elided(alloc_))
+            {
+                VirtualObject::for_each_nested_runtime_input_ref::<T>(
+                    vobject,
+                    (*(*this).this_).virtual_objects,
+                    (*this).f,
+                    ForEachSlotIterationMode::ForDeopt,
+                    std::ptr::null::<VirtualObjectAncestors>(),
+                );
+                return;
+            }
+        }
+        <T as maglev_code_generator::Call>::call((*this).f, *node);
     }
 }
 
 impl<DeoptInfoT: Copy>
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<DeoptInfoT, *mut RewireDeoptFramePhiRefs_Lambda<DeoptInfoT>>
+    DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut RewireDeoptFramePhiRefsClosure<DeoptInfoT>>
 {
     #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_const_6e3e1(this: *const Self, node: *mut *mut ValueNode) {
-        *node = ValueNode::UnwrapAndUpdateUseCountForDeopt(*node, &raw const (*(*this).this_).virtual_objects_);
-        let alloc_ = NodeBase::TryCast::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
+    pub unsafe fn call_value_node_ptr_ref_2(this: *const Self, node: *mut *mut ValueNode) {
+        *node = ValueNode::unwrap_and_update_use_count_for_deopt(*node, &raw const (*(*this).this_).virtual_objects);
+        let alloc_ = NodeBase::try_cast::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
             &raw mut (**node).base.base,
         );
         if !alloc_.is_null() {
-            let vobject = VirtualObjectList::FindAllocatedWith(&raw const (*(*this).this_).virtual_objects_, alloc_);
+            let vobject = VirtualObjectList::find_allocated_with(&raw const (*(*this).this_).virtual_objects, alloc_);
             if !vobject.is_null()
-                && (!InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasBeenElided(alloc_))
+                && (!InlinedAllocation::has_been_analysed(alloc_) || InlinedAllocation::has_been_elided(alloc_))
             {
-                VirtualObject::maglev_ForEachNestedRuntimeInput_VirtualObjectList_Lambda_ref_ForEachSlotIterati_914e3::<
-                    DeoptInfoT,
-                >(
+                VirtualObject::for_each_nested_runtime_input_ref::<RewireDeoptFramePhiRefsClosure<DeoptInfoT>>(
                     vobject,
-                    (*(*this).this_).virtual_objects_,
+                    (*(*this).this_).virtual_objects,
                     (*this).f,
-                    virtual_object_for_each_slot_iteration_mode::kForDeopt,
+                    ForEachSlotIterationMode::ForDeopt,
                     std::ptr::null::<VirtualObjectAncestors>(),
                 );
                 return;
             }
         }
-        RewireDeoptFramePhiRefs_Lambda::<DeoptInfoT>::call((*this).f, node);
-    }
-}
-
-impl
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545,
-    >
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_const_7e394(this: *const Self, node: *mut *mut ValueNode) {
-        *node = ValueNode::UnwrapAndUpdateUseCountForDeopt(*node, &raw const (*(*this).this_).virtual_objects_);
-        let alloc_ = NodeBase::TryCast::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
-            &raw mut (**node).base.base,
-        );
-        if !alloc_.is_null() {
-            let vobject = VirtualObjectList::FindAllocatedWith(&raw const (*(*this).this_).virtual_objects_, alloc_);
-            if !vobject.is_null()
-                && (!InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasBeenElided(alloc_))
-            {
-                VirtualObject::maglev_ForEachNestedRuntimeInput_Lambda_ref_VirtualObjectList_Lambda_ref_ForEachSlotIterati_55489(vobject, (*(*this).this_).virtual_objects_, (*this).f, virtual_object_for_each_slot_iteration_mode::kForDeopt, std::ptr::null::<VirtualObjectAncestors>());
-                return;
-            }
-        }
-        MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545::call((*this).f, *node);
-    }
-}
-
-impl<DeoptInfoT: Copy>
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<DeoptInfoT, *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda>
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_const_1c57b(this: *const Self, node: *mut *mut ValueNode) {
-        *node = ValueNode::UnwrapAndUpdateUseCountForDeopt(*node, &raw const (*(*this).this_).virtual_objects_);
-        let alloc_ = NodeBase::TryCast::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
-            &raw mut (**node).base.base,
-        );
-        if !alloc_.is_null() {
-            let vobject = VirtualObjectList::FindAllocatedWith(&raw const (*(*this).this_).virtual_objects_, alloc_);
-            if !vobject.is_null()
-                && (!InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasBeenElided(alloc_))
-            {
-                VirtualObject::maglev_ForEachNestedRuntimeInput_Lambda_ref_VirtualObjectList_Lambda_ref_ForEachSlotIterati_fda73(vobject, (*(*this).this_).virtual_objects_, (*this).f, virtual_object_for_each_slot_iteration_mode::kForDeopt, std::ptr::null::<VirtualObjectAncestors>());
-                return;
-            }
-        }
-        RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda::call((*this).f, *node);
-    }
-}
-
-impl<DeoptInfoT: Copy>
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        DeoptInfoT,
-        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<DeoptInfoT>,
-    >
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_const_915bb(this: *const Self, node: *mut *mut ValueNode) {
-        *node = ValueNode::UnwrapAndUpdateUseCountForDeopt(*node, &raw const (*(*this).this_).virtual_objects_);
-        let alloc_ = NodeBase::TryCast::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
-            &raw mut (**node).base.base,
-        );
-        if !alloc_.is_null() {
-            let vobject = VirtualObjectList::FindAllocatedWith(&raw const (*(*this).this_).virtual_objects_, alloc_);
-            if !vobject.is_null()
-                && (!InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasBeenElided(alloc_))
-            {
-                VirtualObject::maglev_ForEachNestedRuntimeInput_VirtualObjectList_Lambda_ref_ForEachSlotIterati_d0bc1::<
-                    DeoptInfoT,
-                >(
-                    vobject,
-                    (*(*this).this_).virtual_objects_,
-                    (*this).f,
-                    virtual_object_for_each_slot_iteration_mode::kForDeopt,
-                    std::ptr::null::<VirtualObjectAncestors>(),
-                );
-                return;
-            }
-        }
-        LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407::<DeoptInfoT>::call((*this).f, *node);
-    }
-}
-
-impl<DeoptInfoT: Copy>
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        DeoptInfoT,
-        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<DeoptInfoT>,
-    >
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_const_11b77(this: *const Self, node: *mut *mut ValueNode) {
-        *node = ValueNode::UnwrapAndUpdateUseCountForDeopt(*node, &raw const (*(*this).this_).virtual_objects_);
-        let alloc_ = NodeBase::TryCast::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
-            &raw mut (**node).base.base,
-        );
-        if !alloc_.is_null() {
-            let vobject = VirtualObjectList::FindAllocatedWith(&raw const (*(*this).this_).virtual_objects_, alloc_);
-            if !vobject.is_null()
-                && (!InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasBeenElided(alloc_))
-            {
-                VirtualObject::maglev_ForEachNestedRuntimeInput_VirtualObjectList_Lambda_ref_ForEachSlotIterati_b0885::<
-                    DeoptInfoT,
-                >(
-                    vobject,
-                    (*(*this).this_).virtual_objects_,
-                    (*this).f,
-                    virtual_object_for_each_slot_iteration_mode::kForDeopt,
-                    std::ptr::null::<VirtualObjectAncestors>(),
-                );
-                return;
-            }
-        }
-        LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411::<DeoptInfoT>::call((*this).f, *node);
-    }
-}
-
-impl
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<
-        EagerDeoptInfo,
-        *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692,
-    >
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_const_e35ae(this: *const Self, node: *mut *mut ValueNode) {
-        *node = ValueNode::UnwrapAndUpdateUseCountForDeopt(*node, &raw const (*(*this).this_).virtual_objects_);
-        let alloc_ = NodeBase::TryCast::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
-            &raw mut (**node).base.base,
-        );
-        if !alloc_.is_null() {
-            let vobject = VirtualObjectList::FindAllocatedWith(&raw const (*(*this).this_).virtual_objects_, alloc_);
-            if !vobject.is_null()
-                && (!InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasBeenElided(alloc_))
-            {
-                VirtualObject::maglev_ForEachNestedRuntimeInput_Lambda_ref_VirtualObjectList_Lambda_ref_ForEachSlotIterati_a267e(vobject, (*(*this).this_).virtual_objects_, (*this).f, virtual_object_for_each_slot_iteration_mode::kForDeopt, std::ptr::null::<VirtualObjectAncestors>());
-                return;
-            }
-        }
-        StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692::call((*this).f, *node);
-    }
-}
-
-impl<T: Copy>
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<EagerDeoptInfo, *mut PropagateTruncationProcessor_Process_Lambda_128<T>>
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_const_da4fb(this: *const Self, node: *mut *mut ValueNode) {
-        *node = ValueNode::UnwrapAndUpdateUseCountForDeopt(*node, &raw const (*(*this).this_).virtual_objects_);
-        let alloc_ = NodeBase::TryCast::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
-            &raw mut (**node).base.base,
-        );
-        if !alloc_.is_null() {
-            let vobject = VirtualObjectList::FindAllocatedWith(&raw const (*(*this).this_).virtual_objects_, alloc_);
-            if !vobject.is_null()
-                && (!InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasBeenElided(alloc_))
-            {
-                VirtualObject::maglev_ForEachNestedRuntimeInput_VirtualObjectList_Lambda_ref_ForEachSlotIterati_13457::<
-                    T,
-                >(
-                    vobject,
-                    (*(*this).this_).virtual_objects_,
-                    (*this).f,
-                    virtual_object_for_each_slot_iteration_mode::kForDeopt,
-                    std::ptr::null::<VirtualObjectAncestors>(),
-                );
-                return;
-            }
-        }
-        PropagateTruncationProcessor_Process_Lambda_128::<T>::call((*this).f, *node);
-    }
-}
-
-impl<T: Copy>
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<EagerDeoptInfo, *mut PropagateTruncationProcessor_Process_Lambda_183<T>>
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_const_d99b1(this: *const Self, node: *mut *mut ValueNode) {
-        *node = ValueNode::UnwrapAndUpdateUseCountForDeopt(*node, &raw const (*(*this).this_).virtual_objects_);
-        let alloc_ = NodeBase::TryCast::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
-            &raw mut (**node).base.base,
-        );
-        if !alloc_.is_null() {
-            let vobject = VirtualObjectList::FindAllocatedWith(&raw const (*(*this).this_).virtual_objects_, alloc_);
-            if !vobject.is_null()
-                && (!InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasBeenElided(alloc_))
-            {
-                VirtualObject::maglev_ForEachNestedRuntimeInput_VirtualObjectList_Lambda_ref_ForEachSlotIterati_5121d::<
-                    T,
-                >(
-                    vobject,
-                    (*(*this).this_).virtual_objects_,
-                    (*this).f,
-                    virtual_object_for_each_slot_iteration_mode::kForDeopt,
-                    std::ptr::null::<VirtualObjectAncestors>(),
-                );
-                return;
-            }
-        }
-        PropagateTruncationProcessor_Process_Lambda_183::<T>::call((*this).f, *node);
-    }
-}
-
-impl
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<LazyDeoptInfo, *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550>
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_const_dbfe8(this: *const Self, node: *mut *mut ValueNode) {
-        *node = ValueNode::UnwrapAndUpdateUseCountForDeopt(*node, &raw const (*(*this).this_).virtual_objects_);
-        let alloc_ = NodeBase::TryCast::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
-            &raw mut (**node).base.base,
-        );
-        if !alloc_.is_null() {
-            let vobject = VirtualObjectList::FindAllocatedWith(&raw const (*(*this).this_).virtual_objects_, alloc_);
-            if !vobject.is_null()
-                && (!InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasBeenElided(alloc_))
-            {
-                VirtualObject::maglev_ForEachNestedRuntimeInput_Lambda_ref_VirtualObjectList_Lambda_ref_ForEachSlotIterati_68886(vobject, (*(*this).this_).virtual_objects_, (*this).f, virtual_object_for_each_slot_iteration_mode::kForDeopt, std::ptr::null::<VirtualObjectAncestors>());
-                return;
-            }
-        }
-        MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550::call((*this).f, *node);
-    }
-}
-
-impl<T: Copy>
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<LazyDeoptInfo, *mut PropagateTruncationProcessor_Process_Lambda_133<T>>
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_const_3daef(this: *const Self, node: *mut *mut ValueNode) {
-        *node = ValueNode::UnwrapAndUpdateUseCountForDeopt(*node, &raw const (*(*this).this_).virtual_objects_);
-        let alloc_ = NodeBase::TryCast::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
-            &raw mut (**node).base.base,
-        );
-        if !alloc_.is_null() {
-            let vobject = VirtualObjectList::FindAllocatedWith(&raw const (*(*this).this_).virtual_objects_, alloc_);
-            if !vobject.is_null()
-                && (!InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasBeenElided(alloc_))
-            {
-                VirtualObject::maglev_ForEachNestedRuntimeInput_VirtualObjectList_Lambda_ref_ForEachSlotIterati_be7f9::<
-                    T,
-                >(
-                    vobject,
-                    (*(*this).this_).virtual_objects_,
-                    (*this).f,
-                    virtual_object_for_each_slot_iteration_mode::kForDeopt,
-                    std::ptr::null::<VirtualObjectAncestors>(),
-                );
-                return;
-            }
-        }
-        PropagateTruncationProcessor_Process_Lambda_133::<T>::call((*this).f, *node);
-    }
-}
-
-impl<T: Copy>
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_58<LazyDeoptInfo, *mut PropagateTruncationProcessor_Process_Lambda_188<T>>
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_const_2c90d(this: *const Self, node: *mut *mut ValueNode) {
-        *node = ValueNode::UnwrapAndUpdateUseCountForDeopt(*node, &raw const (*(*this).this_).virtual_objects_);
-        let alloc_ = NodeBase::TryCast::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
-            &raw mut (**node).base.base,
-        );
-        if !alloc_.is_null() {
-            let vobject = VirtualObjectList::FindAllocatedWith(&raw const (*(*this).this_).virtual_objects_, alloc_);
-            if !vobject.is_null()
-                && (!InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasBeenElided(alloc_))
-            {
-                VirtualObject::maglev_ForEachNestedRuntimeInput_VirtualObjectList_Lambda_ref_ForEachSlotIterati_6adc3::<
-                    T,
-                >(
-                    vobject,
-                    (*(*this).this_).virtual_objects_,
-                    (*this).f,
-                    virtual_object_for_each_slot_iteration_mode::kForDeopt,
-                    std::ptr::null::<VirtualObjectAncestors>(),
-                );
-                return;
-            }
-        }
-        PropagateTruncationProcessor_Process_Lambda_188::<T>::call((*this).f, *node);
+        RewireDeoptFramePhiRefsClosure::<DeoptInfoT>::call((*this).f, node);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DeoptInfoVisitor_VisitSingleFrame_Lambda_80<DeoptInfoT, Function> {
-    pub updated_f: *mut DeoptInfoVisitor_VisitSingleFrame_Lambda_58<DeoptInfoT, Function>,
+pub struct DeoptInfoVisitorVisitSingleFrameClosureRef<DeoptInfoT, Function> {
+    pub updated_f: *mut DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, Function>,
 }
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_e3e61 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<LazyDeoptInfo, *mut RewireDeoptFramePhiRefs_Lambda<LazyDeoptInfo>>;
+impl<DeoptInfoT: Copy, T: Copy> DeoptInfoVisitorVisitSingleFrameClosureRef<DeoptInfoT, *mut T> {
+    #[inline]
+    pub unsafe fn call<U: Copy>(this: *const Self, node: *mut U, reg: Register)
+    where
+        DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut T>: Call<U>,
+    {
+        <DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut T> as Call<U>>::call((*this).updated_f, node);
+    }
+}
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_540aa =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckMapsWithAlreadyLoadedMap>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_38 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_4<StoreContextSlotWithWriteBarrier>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_1e51d =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_45 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<Call>,
+        *mut PropagateTruncationProcessorProcessClosure<CallRuntime>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_0e29a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32AddWithOverflow>,
-    >;
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_63 =
+    DeoptInfoVisitorVisitSingleFrameClosure<LazyDeoptInfo, *mut PropagateTruncationProcessorProcessClosure<Construct>>;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_7ceb3 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_37 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericLessThan>,
+        *mut PropagateTruncationProcessorProcessClosure<GenericStrictEqual>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_25254 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_51 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GetTemplateObject>,
+        *mut PropagateTruncationProcessorProcessClosure<GenericShiftRightLogical>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_c964e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_48 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<FastCreateClosure>,
+        *mut PropagateTruncationProcessorProcessClosure<DeleteProperty>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_230de =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckMapsWithMigrationAndDeopt>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_44 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CreateShallowObjectLiteral>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_b209e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckSymbol>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_15 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<DefineNamedOwnGeneric>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_6bffa =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_78 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<ThrowIfNotSuperConstructor>,
+        *mut PropagateTruncationProcessorProcessClosure_4<ThrowIfNotCallable>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_fb84c =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckNumber>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_54 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<Int32ToString>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_3cd3b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedHoleyFloat64ToInt32>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_82 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericEqual>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_4e9cb =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedFloat64ToUint32>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_11 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CallBuiltin>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_32255 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<EagerDeoptInfo>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_10 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericModulus>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_6cc2c =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckpointedJump>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_14 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericBitwiseNot>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_feb0a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckHoleyFloat64IsSmi>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_17 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CreateShallowArrayLiteral>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_16777 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_40 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<LoadNamedFromSuperGeneric>,
+        *mut PropagateTruncationProcessorProcessClosure<CallForwardVarargs>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_34d9e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CallKnownBuiltin>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_62 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CreateRegExpLiteral>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_ea768 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32MultiplyWithOverflow>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_66 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericMultiply>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_0d0be =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<TruncateFloat64AsSafeIntToInt32>,
-    >;
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo = DeoptInfoVisitorVisitSingleFrameClosure<
+    LazyDeoptInfo,
+    *mut PropagateTruncationProcessorProcessClosure<maglev_ir::Call>,
+>;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_d115e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckNotUndefined>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_59 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_4<ThrowSuperNotCalledIfTdzHole>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_391ef =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Call>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_73 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericGreaterThan>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_72900 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckJSDataViewBounds>,
-    >;
+pub type DeoptInfoVisitorVisitSingleFrameClosureRewireDeoptFramePhiRefsClosureLazyDeoptInfo =
+    DeoptInfoVisitorVisitSingleFrameClosure<LazyDeoptInfo, *mut RewireDeoptFramePhiRefsClosure<LazyDeoptInfo>>;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_fcfa6 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_33 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<StoreInArrayLiteralGeneric>,
+        *mut PropagateTruncationProcessorProcessClosure_4<ThrowSuperAlreadyCalledIfNotTdzHole>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_63fb7 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Float64SpeculateSafeAdd>,
-    >;
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_4 = DeoptInfoVisitorVisitSingleFrameClosure<
+    LazyDeoptInfo,
+    *mut PropagateTruncationProcessorProcessClosure<FastCreateClosure>,
+>;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_ab122 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_49 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<StringLocaleCompareIntl>,
+        *mut PropagateTruncationProcessorProcessClosure<StoreGlobal>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_1549b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<EagerDeoptInfo, *mut RewireDeoptFramePhiRefs_Lambda<EagerDeoptInfo>>;
-
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_1caab =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiTagIntPtr>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_77 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericNegate>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_a8b8d =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckInt32IsSmi>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_23 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericIncrement>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_35efa =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckTypedArrayValid>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_27 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericExponentiate>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_fc085 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_16 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<LazyDeoptInfo>,
+        *mut PropagateTruncationProcessorProcessClosure<GenericDecrement>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_c3864 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureMarkCheckpointNodesClosureLazyDeoptInfo =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<ForInNext>,
+        *mut LiveRangeAndNextUseProcessorMarkCheckpointNodesClosure<LazyDeoptInfo>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_7cd8b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<TruncateCheckedNumberOrOddballToInt32>,
-    >;
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_8 = DeoptInfoVisitorVisitSingleFrameClosure<
+    LazyDeoptInfo,
+    *mut PropagateTruncationProcessorProcessClosure<StringLocaleCompareIntl>,
+>;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_e3662 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureMarkCheckpointNodesClosureLazyDeoptInfo_2 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericModulus>,
+        *mut LiveRangeAndNextUseProcessorMarkCheckpointNodesClosure_2<LazyDeoptInfo>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_3cc88 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<AllocateElementsArray>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_56 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericBitwiseXor>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_6f00b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedObjectToIndex>,
-    >;
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_5 = DeoptInfoVisitorVisitSingleFrameClosure<
+    LazyDeoptInfo,
+    *mut PropagateTruncationProcessorProcessClosure_4<ThrowIfNotSuperConstructor>,
+>;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_12614 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedFloat64ToSmiSizedInt32>,
-    >;
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_36 =
+    DeoptInfoVisitorVisitSingleFrameClosure<LazyDeoptInfo, *mut PropagateTruncationProcessorProcessClosure<ToObject>>;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_b25c0 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_60 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallBuiltin>,
+        *mut PropagateTruncationProcessorProcessClosure<GenericShiftLeft>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_25d64 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckJSReceiverOrNullOrUndefined>,
-    >;
-
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_f86fc =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_26 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<ReduceInterruptBudgetForLoop>,
+        *mut PropagateTruncationProcessorProcessClosure<CallKnownApiFunction>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_c007a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32DivideWithOverflow>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_65 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<Float64ToString>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_b2509 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_57 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<DefineKeyedOwnGeneric>,
+        *mut PropagateTruncationProcessorProcessClosure<CheckDerivedConstructResult>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_cfffc =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckIntPtrIsSmi>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_35 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CreateFunctionContext>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_6f08f =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32ModulusWithOverflow>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_22 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GetKeyedGeneric>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_a9b6e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_67 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericBitwiseNot>,
+        *mut PropagateTruncationProcessorProcessClosure_4<HandleNoHeapWritesInterrupt>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_eb094 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_18 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<DefineNamedOwnGeneric>,
+        *mut PropagateTruncationProcessorProcessClosure<GenericDivide>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_6ccbb =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_32 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericDecrement>,
+        *mut PropagateTruncationProcessorProcessClosure<CallKnownJSFunction>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_6f623 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_58 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<LazyDeoptInfo>,
+        *mut PropagateTruncationProcessorProcessClosure_4<FunctionEntryStackCheck>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_e45f5 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_21 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CreateShallowArrayLiteral>,
+        *mut PropagateTruncationProcessorProcessClosure<GetIterator>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_d9051 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<MigrateMapIfNeeded>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_79 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<LoadDictionaryField>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_b28cb =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_71 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericDivide>,
+        *mut PropagateTruncationProcessorProcessClosure<CallKnownBuiltin>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_862e5 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_61 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<StringEqual>,
+        *mut PropagateTruncationProcessorProcessClosure<SmiToString>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_63e6e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_34 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<LoadNamedGeneric>,
+        *mut PropagateTruncationProcessorProcessClosure<GenericBitwiseOr>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_5a6fc =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiSizedInt32>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_31 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<ConstructForwardVarargs>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_e89e8 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_39 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GetIterator>,
+        *mut PropagateTruncationProcessorProcessClosure<GenericLessThanOrEqual>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_8f1e6 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<ExtendPropertiesBackingStore>,
-    >;
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_52 =
+    DeoptInfoVisitorVisitSingleFrameClosure<LazyDeoptInfo, *mut PropagateTruncationProcessorProcessClosure<ToString>>;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_c47b4 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckValue>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_29 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<SetNamedGeneric>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_22769 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_81 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GetKeyedGeneric>,
+        *mut PropagateTruncationProcessorProcessClosure<NumberToString>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_2c7f9 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<JumpLoop>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_64 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<ConstructWithSpread>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_6c583 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_30 =
+    DeoptInfoVisitorVisitSingleFrameClosure<LazyDeoptInfo, *mut PropagateTruncationProcessorProcessClosure_4<Throw>>;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_12 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericIncrement>,
+        *mut PropagateTruncationProcessorProcessClosure_4<ReduceInterruptBudgetForLoop>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_4169f =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedNumberOrOddballToHoleyFloat64>,
-    >;
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_24 =
+    DeoptInfoVisitorVisitSingleFrameClosure<LazyDeoptInfo, *mut PropagateTruncationProcessorProcessClosure<GenericAdd>>;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_50 =
+    DeoptInfoVisitorVisitSingleFrameClosure<LazyDeoptInfo, *mut PropagateTruncationProcessorProcessClosure<ToName>>;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_310a0 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_6 = DeoptInfoVisitorVisitSingleFrameClosure<
+    LazyDeoptInfo,
+    *mut PropagateTruncationProcessorProcessClosure<LoadNamedFromSuperGeneric>,
+>;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_42 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericAdd>,
+        *mut PropagateTruncationProcessorProcessClosure<GenericShiftRight>,
     >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_2 = DeoptInfoVisitorVisitSingleFrameClosure<
+    LazyDeoptInfo,
+    *mut PropagateTruncationProcessorProcessClosure<GenericLessThan>,
+>;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_c4585 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_9 =
+    DeoptInfoVisitorVisitSingleFrameClosure<LazyDeoptInfo, *mut PropagateTruncationProcessorProcessClosure<ForInNext>>;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_55 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<LoadGlobal>,
+        *mut PropagateTruncationProcessorProcessClosure<SetKeyedGeneric>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_241d9 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedNumberToFloat64>,
-    >;
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_68 =
+    DeoptInfoVisitorVisitSingleFrameClosure<LazyDeoptInfo, *mut PropagateTruncationProcessorProcessClosure<CallSelf>>;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_d42e8 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedHoleyFloat64ToUint32>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_19 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<StringEqual>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_dc26d =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedUint32ToInt32>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_69 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericGreaterThanOrEqual>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_4e20b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_13 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallKnownApiFunction>,
+        *mut PropagateTruncationProcessorProcessClosure<DefineKeyedOwnGeneric>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_0f2bc =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_25 =
+    DeoptInfoVisitorVisitSingleFrameClosure<LazyDeoptInfo, *mut PropagateTruncationProcessorProcessClosure<LoadGlobal>>;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_28 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericExponentiate>,
+        *mut PropagateTruncationProcessorProcessClosure_4<ThrowReferenceErrorIfTdzHole>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_30303 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<TransitionElementsKindOrCheckMap>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_47 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CallWithArrayLike>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_a68c3 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<EagerDeoptInfo>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_76 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<ToNumberOrNumeric>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_aed51 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_75 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<ThrowReferenceErrorIfTdzHole>,
+        *mut PropagateTruncationProcessorProcessClosure<TestInstanceOf>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_bff13 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckInstanceType>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_53 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<ObjectIsArray>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_caa22 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_83 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<SetNamedGeneric>,
+        *mut PropagateTruncationProcessorProcessClosure<CreateArrayLiteral>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_04445 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_43 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<Throw>,
+        *mut PropagateTruncationProcessorProcessClosure<GenericSubtract>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_a7aad =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiUntag>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_20 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<LoadNamedGeneric>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_dd5e7 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_72 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<ConstructForwardVarargs>,
+        *mut PropagateTruncationProcessorProcessClosure<BigIntBinaryOperation>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_62436 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32NegateWithOverflow>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_70 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CreateObjectLiteral>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_286d0 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_80 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallKnownJSFunction>,
+        *mut PropagateTruncationProcessorProcessClosure<StringConcat>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_bf4e5 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_7 = DeoptInfoVisitorVisitSingleFrameClosure<
+    LazyDeoptInfo,
+    *mut PropagateTruncationProcessorProcessClosure<StoreInArrayLiteralGeneric>,
+>;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_46 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<ThrowSuperAlreadyCalledIfNotTdzHole>,
+        *mut PropagateTruncationProcessorProcessClosure<CallWithSpread>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_58d09 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_74 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericBitwiseOr>,
+        *mut PropagateTruncationProcessorProcessClosure<HasInPrototypeChain>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_c4c43 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_3 = DeoptInfoVisitorVisitSingleFrameClosure<
+    LazyDeoptInfo,
+    *mut PropagateTruncationProcessorProcessClosure<GetTemplateObject>,
+>;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_41 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CreateFunctionContext>,
+        *mut PropagateTruncationProcessorProcessClosure<GenericBitwiseAnd>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_ac28e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_61 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32SubtractWithOverflow>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckStringOrStringWrapper>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_bdae0 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<ToObject>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_47 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32DecrementWithOverflow>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_c58fc =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_75 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckMapsWithMigration>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckTypedArrayBounds>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_e8458 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_51 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedNumberOrOddballToFloat64>,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedInt32ToUint32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_83aa7 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericStrictEqual>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_30 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<ExtendPropertiesBackingStore>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_ba930 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<StoreContextSlotWithWriteBarrier>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_86 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<TruncateHoleyFloat64AsSafeIntToInt32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_4725f =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_57 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckHomomorphicMap>,
+        *mut PropagateTruncationProcessorProcessClosure_2<BigIntBinaryOperation>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_662a3 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_46 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<MaybeGrowFastElements>,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32IncrementWithOverflow>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_3a109 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_32 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32IncrementWithOverflow>,
+        *mut PropagateTruncationProcessorProcessClosure_3<JumpLoop>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_91e5a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericLessThanOrEqual>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_44 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckHomomorphicMap>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_a100a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallForwardVarargs>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_87 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiTagInt32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_07515 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericBitwiseAnd>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_67 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckInt32Condition>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_b2be3 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_9 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32DecrementWithOverflow>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckHoleyFloat64IsSmi>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_a1eb9 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_17 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiTagUint32>,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiTagIntPtr>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_dba3f =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericShiftRight>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_62 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<ReduceInterruptBudgetForLoop>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_7d2f8 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureMarkCheckpointNodesClosureEagerDeoptInfo_2 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckNotHole>,
+        *mut LiveRangeAndNextUseProcessorMarkCheckpointNodesClosure<EagerDeoptInfo>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_1c62a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_2 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<Int32AbsWithOverflow>,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32AddWithOverflow>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_dae2c =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_11 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedInt32ToUint32>,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32MultiplyWithOverflow>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_9c9cf =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_40 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckHeapObject>,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32NegateWithOverflow>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_2afb4 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericSubtract>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_63 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<ProcessWasmArgument>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_188d4 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CreateShallowObjectLiteral>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_59 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckDetectableCallable>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_e121c =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallRuntime>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_20 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<TruncateCheckedNumberOrOddballToInt32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_eb3b7 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_43 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckValueEqualsInt32>,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedNumberOrOddballToFloat64>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_ab888 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_54 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckStringOrOddball>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckStringOrOddball>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_819d0 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_37 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedNumberToInt32>,
+        *mut PropagateTruncationProcessorProcessClosure_3<TransitionElementsKindOrCheckMap>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_0ffaf =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_31 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckValueEqualsString>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckValue>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_f574f =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallWithSpread>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_73 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckUint32IsSmi>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_89ec3 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_74 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<BigIntBinaryOperation>,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedIntPtrToUint32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_afd9b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_79 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckCacheIndicesNotCleared>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckSmi>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_db2ff =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallWithArrayLike>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_65 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedInternalizedString>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_c26d1 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<DeleteProperty>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_6 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedHoleyFloat64ToInt32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_3f0a1 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_84 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckDetectableCallable>,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiIncrement>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_2f822 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<StoreGlobal>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_82 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiTagFloat64>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_f957a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_80 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedNumberOrOddballToUint8Clamped>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckString>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_917f1 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_50 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckStringOrStringWrapper>,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32AbsWithOverflow>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_11d52 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_29 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<ReduceInterruptBudgetForLoop>,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiSizedInt32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_d0ea2 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<ToName>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_72 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckHoleyFloat64NotHoleOrUndefined>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_8295a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_5 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<ProcessWasmArgument>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckNumber>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_23d8e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericShiftRightLogical>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_3 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckMapsWithMigrationAndDeopt>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_cbb1b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_45 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedHoleyFloat64ToFloat64>,
+        *mut PropagateTruncationProcessorProcessClosure_2<MaybeGrowFastElements>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_a8551 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureMarkCheckpointNodesClosureEagerDeoptInfo =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedInternalizedString>,
+        *mut LiveRangeAndNextUseProcessorMarkCheckpointNodesClosure_2<EagerDeoptInfo>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_a9f12 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_70 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckDynamicValue>,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedHoleyFloat64ToSmiSizedInt32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_6a896 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_38 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckInt32Condition>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckInstanceType>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_29865 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<ToString>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_34 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedNumberToFloat64>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_8bf91 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_85 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<TruncateCheckedNumberAsSafeIntToInt32>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckFloat64SameValue>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_033c7 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_13 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<TruncateUnsafeNumberAsSafeIntToInt32>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckNotUndefined>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_8ac56 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<ObjectIsArray>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_22 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedObjectToIndex>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_cc7a6 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<Int32ToString>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_66 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckDynamicValue>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_21133 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<SetKeyedGeneric>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_83 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiTagHoleyFloat64>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_85a1b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericBitwiseXor>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_24 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckJSReceiverOrNullOrUndefined>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_a3445 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CheckDerivedConstructResult>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_60 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedNumberOrOddballToUint8Clamped>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_7265d =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<FunctionEntryStackCheck>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_56 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckValueEqualsString>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_508bb =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<ThrowSuperNotCalledIfTdzHole>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_8 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckpointedJump>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_0a229 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo = DeoptInfoVisitorVisitSingleFrameClosure<
+    EagerDeoptInfo,
+    *mut PropagateTruncationProcessorProcessClosure_3<CheckMapsWithAlreadyLoadedMap>,
+>;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_76 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedHoleyFloat64ToSmiSizedInt32>,
+        *mut PropagateTruncationProcessorProcessClosure_2<TestInstanceOf>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_8043f =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericShiftLeft>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_18 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckInt32IsSmi>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_ea6cc =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_21 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckMaps>,
+        *mut PropagateTruncationProcessorProcessClosure_2<AllocateElementsArray>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_7ab89 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<SmiToString>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_33 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedNumberOrOddballToHoleyFloat64>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_11bc8 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CreateRegExpLiteral>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_12 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<TruncateFloat64AsSafeIntToInt32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_3ffe3 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<Construct>,
-    >;
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_78 =
+    DeoptInfoVisitorVisitSingleFrameClosure<EagerDeoptInfo, *mut PropagateTruncationProcessorProcessClosure_3<Deopt>>;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_f3910 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_10 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckHoleyFloat64NotHoleOrUndefined>,
+        *mut PropagateTruncationProcessorProcessClosure_2<CallKnownBuiltin>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_c0daf =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<ConstructWithSpread>,
-    >;
+pub type DeoptInfoVisitorVisitSingleFrameClosureRewireDeoptFramePhiRefsClosureEagerDeoptInfo =
+    DeoptInfoVisitorVisitSingleFrameClosure<EagerDeoptInfo, *mut RewireDeoptFramePhiRefsClosure<EagerDeoptInfo>>;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_eb671 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_27 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckUint32IsSmi>,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32ModulusWithOverflow>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_d4119 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<Float64ToString>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_55 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedNumberToInt32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_08a14 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericMultiply>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_68 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<TruncateCheckedNumberAsSafeIntToInt32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_d3195 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_16 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedIntPtrToUint32>,
+        *mut PropagateTruncationProcessorProcessClosure_2<Float64SpeculateSafeAdd>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_d7ce0 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_4 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckTypedArrayBounds>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckSymbol>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_4a8fc =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_89 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<TestInstanceOf>,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedIntPtrToInt32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_21eaa =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<HandleNoHeapWritesInterrupt>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_48 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiTagUint32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_16242 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_53 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiDecrement>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckValueEqualsInt32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_470f7 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_49 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<Deopt>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckNotHole>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_8e8b2 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallSelf>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_19 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckTypedArrayValid>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_11a54 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_88 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckSmi>,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedFloat64ToInt32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_4a543 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericGreaterThanOrEqual>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_28 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<MigrateMapIfNeeded>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_8d4b8 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CreateObjectLiteral>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_42 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckMapsWithMigration>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_1e30b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_58 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckString>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckCacheIndicesNotCleared>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_955fa =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_23 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckFloat64IsSmi>,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedFloat64ToSmiSizedInt32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_8fa14 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CallKnownBuiltin>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_52 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckHeapObject>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_b144c =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<BigIntBinaryOperation>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_35 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedHoleyFloat64ToUint32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_22983 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericGreaterThan>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_39 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiUntag>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_d2386 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_69 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiTagFloat64>,
+        *mut PropagateTruncationProcessorProcessClosure_2<TruncateUnsafeNumberAsSafeIntToInt32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_f0ad1 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<HasInPrototypeChain>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_7 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedFloat64ToUint32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_ee42a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_41 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiTagHoleyFloat64>,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32SubtractWithOverflow>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_a3281 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<TestInstanceOf>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_14 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<maglev_ir::Call>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_3341e =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<ToNumberOrNumeric>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_36 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedUint32ToInt32>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_6cbcc =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_15 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiIncrement>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckJSDataViewBounds>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_39465 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericNegate>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_25 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32DivideWithOverflow>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_f6ebb =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_64 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_183<CheckFloat64SameValue>,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedHoleyFloat64ToFloat64>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_cc4ab =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_188<ThrowIfNotCallable>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_81 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckFloat64IsSmi>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_3fb5a =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_26 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<TruncateHoleyFloat64AsSafeIntToInt32>,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckIntPtrIsSmi>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_e91d8 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<LoadDictionaryField>,
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_71 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckMaps>,
     >;
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_ade6b =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_77 =
+    DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedSmiTagInt32>,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiDecrement>,
     >;
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_89b19 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<StringConcat>,
-    >;
+pub trait Call<T>: Sized {
+    unsafe fn call(this: *const Self, node: *mut T);
+}
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_c9a56 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<NumberToString>,
-    >;
+impl Call<ValueNode> for DeoptInfoVisitorVisitSingleFrameClosure<EagerDeoptInfo, *mut AllocateEagerDeoptClosure> {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut ValueNode) {
+        DeoptInfoVisitorVisitSingleFrameClosure::<EagerDeoptInfo, *mut AllocateEagerDeoptClosure>::call_value_node_ptr(
+            this, node,
+        )
+    }
+}
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_1531d =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<GenericEqual>,
-    >;
+impl Call<ValueNode> for DeoptInfoVisitorVisitSingleFrameClosure<LazyDeoptInfo, *mut AllocateLazyDeoptClosure> {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut ValueNode) {
+        DeoptInfoVisitorVisitSingleFrameClosure::<LazyDeoptInfo, *mut AllocateLazyDeoptClosure>::call_value_node_ptr(
+            this, node,
+        )
+    }
+}
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_a7f44 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedFloat64ToInt32>,
-    >;
+impl Call<*mut ValueNode>
+    for DeoptInfoVisitorVisitSingleFrameClosure<EagerDeoptInfo, *mut EagerDeoptInfoUnwrapClosure>
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut *mut ValueNode) {
+        DeoptInfoVisitorVisitSingleFrameClosure::<EagerDeoptInfo, *mut EagerDeoptInfoUnwrapClosure>::call_value_node_ptr_ref(this, node)
+    }
+}
 
-pub type maglev_DeoptInfoVisitor_EagerDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_25dc0 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        EagerDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_128<CheckedIntPtrToInt32>,
-    >;
+impl Call<*mut ValueNode> for DeoptInfoVisitorVisitSingleFrameClosure<LazyDeoptInfo, *mut LazyDeoptInfoUnwrapClosure> {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut *mut ValueNode) {
+        DeoptInfoVisitorVisitSingleFrameClosure::<LazyDeoptInfo, *mut LazyDeoptInfoUnwrapClosure>::call_value_node_ptr_ref(this, node)
+    }
+}
 
-pub type maglev_DeoptInfoVisitor_LazyDeoptInfo_VisitSingleFrame_Lambda_ref_Lambda_80_961c4 =
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        LazyDeoptInfo,
-        *mut PropagateTruncationProcessor_Process_Lambda_133<CreateArrayLiteral>,
-    >;
+impl<DeoptInfoT: Copy> Call<*mut ValueNode>
+    for DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut RewireDeoptFramePhiRefsClosure<DeoptInfoT>>
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut *mut ValueNode) {
+        DeoptInfoVisitorVisitSingleFrameClosure::<DeoptInfoT, *mut RewireDeoptFramePhiRefsClosure<DeoptInfoT>>::call_value_node_ptr_ref_2(this, node)
+    }
+}
+
+impl Call<*mut ValueNode>
+    for DeoptInfoVisitorVisitSingleFrameClosure<EagerDeoptInfo, *mut MaglevLoopPeelerIsCloneableClosure>
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut *mut ValueNode) {
+        DeoptInfoVisitorVisitSingleFrameClosure::<EagerDeoptInfo, *mut MaglevLoopPeelerIsCloneableClosure>::call(
+            this, node,
+        )
+    }
+}
+
+impl<T: Copy> Call<*mut ValueNode> for DeoptInfoVisitorVisitSingleFrameClosure<T, *mut PostProcessGraphClosure> {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut *mut ValueNode) {
+        DeoptInfoVisitorVisitSingleFrameClosure::<T, *mut PostProcessGraphClosure>::call(this, node)
+    }
+}
+
+impl<T: Copy> Call<*mut ValueNode>
+    for DeoptInfoVisitorVisitSingleFrameClosure<T, *mut LiveRangeAndNextUseProcessorMarkCheckpointNodesClosure<T>>
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut *mut ValueNode) {
+        DeoptInfoVisitorVisitSingleFrameClosure::<T, *mut LiveRangeAndNextUseProcessorMarkCheckpointNodesClosure<T>>::call(this, node)
+    }
+}
+
+impl<T: Copy> Call<*mut ValueNode>
+    for DeoptInfoVisitorVisitSingleFrameClosure<T, *mut LiveRangeAndNextUseProcessorMarkCheckpointNodesClosure_2<T>>
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut *mut ValueNode) {
+        DeoptInfoVisitorVisitSingleFrameClosure::<T, *mut LiveRangeAndNextUseProcessorMarkCheckpointNodesClosure_2<T>>::call(this, node)
+    }
+}
 
-impl
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+impl Call<*mut ValueNode>
+    for DeoptInfoVisitorVisitSingleFrameClosure<
         EagerDeoptInfo,
-        *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
+        *mut StraightForwardRegisterAllocatorSaveRegisterSnapshotClosure,
     >
 {
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_Register_const_0ca03(
-        this: *const Self,
-        node: *mut ValueNode,
-        reg: Register,
-    ) {
-        DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut *mut ValueNode) {
+        DeoptInfoVisitorVisitSingleFrameClosure::<
             EagerDeoptInfo,
-            *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
-        >::maglev_call_ValueNode_ptr_const_40357((*this).updated_f, node);
+            *mut StraightForwardRegisterAllocatorSaveRegisterSnapshotClosure,
+        >::call(this, node)
     }
 }
 
-impl
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+impl<T: Copy> Call<*mut ValueNode>
+    for DeoptInfoVisitorVisitSingleFrameClosure<EagerDeoptInfo, *mut PropagateTruncationProcessorProcessClosure_2<T>>
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut *mut ValueNode) {
+        DeoptInfoVisitorVisitSingleFrameClosure::<EagerDeoptInfo, *mut PropagateTruncationProcessorProcessClosure_2<T>>::call(this, node)
+    }
+}
+
+impl<T: Copy> Call<*mut ValueNode>
+    for DeoptInfoVisitorVisitSingleFrameClosure<EagerDeoptInfo, *mut PropagateTruncationProcessorProcessClosure_3<T>>
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut *mut ValueNode) {
+        DeoptInfoVisitorVisitSingleFrameClosure::<EagerDeoptInfo, *mut PropagateTruncationProcessorProcessClosure_3<T>>::call(this, node)
+    }
+}
+
+impl Call<*mut ValueNode>
+    for DeoptInfoVisitorVisitSingleFrameClosure<LazyDeoptInfo, *mut MaglevLoopPeelerIsCloneableClosure_2>
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut *mut ValueNode) {
+        DeoptInfoVisitorVisitSingleFrameClosure::<LazyDeoptInfo, *mut MaglevLoopPeelerIsCloneableClosure_2>::call(
+            this, node,
+        )
+    }
+}
+
+impl<T: Copy> Call<*mut ValueNode>
+    for DeoptInfoVisitorVisitSingleFrameClosure<LazyDeoptInfo, *mut PropagateTruncationProcessorProcessClosure<T>>
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut *mut ValueNode) {
+        DeoptInfoVisitorVisitSingleFrameClosure::<LazyDeoptInfo, *mut PropagateTruncationProcessorProcessClosure<T>>::call(this, node)
+    }
+}
+
+impl<T: Copy> Call<*mut ValueNode>
+    for DeoptInfoVisitorVisitSingleFrameClosure<LazyDeoptInfo, *mut PropagateTruncationProcessorProcessClosure_4<T>>
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut *mut ValueNode) {
+        DeoptInfoVisitorVisitSingleFrameClosure::<LazyDeoptInfo, *mut PropagateTruncationProcessorProcessClosure_4<T>>::call(this, node)
+    }
+}
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureRewireDeoptFramePhiRefsClosureLazyDeoptInfo_2 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<LazyDeoptInfo, *mut RewireDeoptFramePhiRefsClosure<LazyDeoptInfo>>;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_137 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckMapsWithAlreadyLoadedMap>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_116 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
         LazyDeoptInfo,
-        *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
-    >
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_Register_const_94bf1(
-        this: *const Self,
-        node: *mut ValueNode,
-        reg: Register,
-    ) {
-        DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            LazyDeoptInfo,
-            *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
-        >::maglev_call_ValueNode_ptr_const_31ece((*this).updated_f, node);
-    }
-}
+        *mut PropagateTruncationProcessorProcessClosure<maglev_ir::Call>,
+    >;
 
-impl<DeoptInfoT: Copy, T: Copy> DeoptInfoVisitor_VisitSingleFrame_Lambda_80<DeoptInfoT, *mut T> {
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_Register_const_1fa8b(
-        this: *const Self,
-        node: *mut *mut ValueNode,
-        reg: Register,
-    ) {
-        DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<DeoptInfoT, *mut T>::maglev_call_ValueNode_ptr_ref_const_0b017(
-            (*this).updated_f,
-            node,
-        );
-    }
-}
-
-impl<DeoptInfoT: Copy>
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<DeoptInfoT, *mut RewireDeoptFramePhiRefs_Lambda<DeoptInfoT>>
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_Register_const_c0645(
-        this: *const Self,
-        node: *mut *mut ValueNode,
-        reg: Register,
-    ) {
-        DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<DeoptInfoT, *mut RewireDeoptFramePhiRefs_Lambda<DeoptInfoT>>::maglev_call_ValueNode_ptr_ref_const_6e3e1((*this).updated_f, node);
-    }
-}
-
-impl
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_140 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
         EagerDeoptInfo,
-        *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545,
-    >
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_Register_const_63f78(
-        this: *const Self,
-        node: *mut *mut ValueNode,
-        reg: Register,
-    ) {
-        DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            EagerDeoptInfo,
-            *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545,
-        >::maglev_call_ValueNode_ptr_ref_const_7e394((*this).updated_f, node);
-    }
-}
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32AddWithOverflow>,
+    >;
 
-impl<DeoptInfoT: Copy>
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<DeoptInfoT, *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda>
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_Register_const_29569(
-        this: *const Self,
-        node: *mut *mut ValueNode,
-        reg: Register,
-    ) {
-        DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            DeoptInfoT,
-            *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda,
-        >::maglev_call_ValueNode_ptr_ref_const_1c57b((*this).updated_f, node);
-    }
-}
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_109 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericLessThan>,
+    >;
 
-impl<DeoptInfoT: Copy>
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        DeoptInfoT,
-        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<DeoptInfoT>,
-    >
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_Register_const_ea571(
-        this: *const Self,
-        node: *mut *mut ValueNode,
-        reg: Register,
-    ) {
-        DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            DeoptInfoT,
-            *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<DeoptInfoT>,
-        >::maglev_call_ValueNode_ptr_ref_const_915bb((*this).updated_f, node);
-    }
-}
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_161 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GetTemplateObject>,
+    >;
 
-impl<DeoptInfoT: Copy>
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
-        DeoptInfoT,
-        *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<DeoptInfoT>,
-    >
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_Register_const_ba69d(
-        this: *const Self,
-        node: *mut *mut ValueNode,
-        reg: Register,
-    ) {
-        DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            DeoptInfoT,
-            *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<DeoptInfoT>,
-        >::maglev_call_ValueNode_ptr_ref_const_11b77((*this).updated_f, node);
-    }
-}
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_108 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<FastCreateClosure>,
+    >;
 
-impl
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_162 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
         EagerDeoptInfo,
-        *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692,
-    >
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_Register_const_79b62(
-        this: *const Self,
-        node: *mut *mut ValueNode,
-        reg: Register,
-    ) {
-        DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            EagerDeoptInfo,
-            *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692,
-        >::maglev_call_ValueNode_ptr_ref_const_e35ae((*this).updated_f, node);
-    }
-}
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckMapsWithMigrationAndDeopt>,
+    >;
 
-impl<T: Copy>
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<EagerDeoptInfo, *mut PropagateTruncationProcessor_Process_Lambda_128<T>>
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_Register_const_c117b(
-        this: *const Self,
-        node: *mut *mut ValueNode,
-        reg: Register,
-    ) {
-        DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            EagerDeoptInfo,
-            *mut PropagateTruncationProcessor_Process_Lambda_128<T>,
-        >::maglev_call_ValueNode_ptr_ref_const_da4fb((*this).updated_f, node);
-    }
-}
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_117 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckSymbol>,
+    >;
 
-impl<T: Copy>
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<EagerDeoptInfo, *mut PropagateTruncationProcessor_Process_Lambda_183<T>>
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_Register_const_a45c1(
-        this: *const Self,
-        node: *mut *mut ValueNode,
-        reg: Register,
-    ) {
-        DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            EagerDeoptInfo,
-            *mut PropagateTruncationProcessor_Process_Lambda_183<T>,
-        >::maglev_call_ValueNode_ptr_ref_const_d99b1((*this).updated_f, node);
-    }
-}
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_113 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_4<ThrowIfNotSuperConstructor>,
+    >;
 
-impl
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<LazyDeoptInfo, *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550>
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_Register_const_c30b0(
-        this: *const Self,
-        node: *mut *mut ValueNode,
-        reg: Register,
-    ) {
-        DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            LazyDeoptInfo,
-            *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550,
-        >::maglev_call_ValueNode_ptr_ref_const_dbfe8((*this).updated_f, node);
-    }
-}
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_155 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckNumber>,
+    >;
 
-impl<T: Copy>
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<LazyDeoptInfo, *mut PropagateTruncationProcessor_Process_Lambda_133<T>>
-{
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_Register_const_620cf(
-        this: *const Self,
-        node: *mut *mut ValueNode,
-        reg: Register,
-    ) {
-        DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            LazyDeoptInfo,
-            *mut PropagateTruncationProcessor_Process_Lambda_133<T>,
-        >::maglev_call_ValueNode_ptr_ref_const_3daef((*this).updated_f, node);
-    }
-}
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_133 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedHoleyFloat64ToInt32>,
+    >;
 
-impl<T: Copy>
-    DeoptInfoVisitor_VisitSingleFrame_Lambda_80<LazyDeoptInfo, *mut PropagateTruncationProcessor_Process_Lambda_188<T>>
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_120 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedFloat64ToUint32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureMarkCheckpointNodesClosureEagerDeoptInfo_4 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut LiveRangeAndNextUseProcessorMarkCheckpointNodesClosure_2<EagerDeoptInfo>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_175 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckpointedJump>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_101 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckHoleyFloat64IsSmi>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_130 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<LoadNamedFromSuperGeneric>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_164 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CallKnownBuiltin>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_99 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32MultiplyWithOverflow>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_130 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<TruncateFloat64AsSafeIntToInt32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_153 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckNotUndefined>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_135 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<maglev_ir::Call>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_147 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckJSDataViewBounds>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_97 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<StoreInArrayLiteralGeneric>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_143 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<Float64SpeculateSafeAdd>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_144 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<StringLocaleCompareIntl>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureRewireDeoptFramePhiRefsClosureEagerDeoptInfo_2 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<EagerDeoptInfo, *mut RewireDeoptFramePhiRefsClosure<EagerDeoptInfo>>;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_144 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiTagIntPtr>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_167 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckInt32IsSmi>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_90 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckTypedArrayValid>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureMarkCheckpointNodesClosureLazyDeoptInfo_4 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut LiveRangeAndNextUseProcessorMarkCheckpointNodesClosure<LazyDeoptInfo>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_104 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<ForInNext>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_93 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<TruncateCheckedNumberOrOddballToInt32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_129 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericModulus>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_109 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<AllocateElementsArray>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_152 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedObjectToIndex>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_113 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedFloat64ToSmiSizedInt32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_137 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CallBuiltin>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_138 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckJSReceiverOrNullOrUndefined>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_143 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_4<ReduceInterruptBudgetForLoop>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_174 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32DivideWithOverflow>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_134 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<DefineKeyedOwnGeneric>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_127 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckIntPtrIsSmi>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_106 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32ModulusWithOverflow>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_91 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericBitwiseNot>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_105 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<DefineNamedOwnGeneric>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_92 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericDecrement>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureMarkCheckpointNodesClosureLazyDeoptInfo_3 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut LiveRangeAndNextUseProcessorMarkCheckpointNodesClosure_2<LazyDeoptInfo>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_133 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CreateShallowArrayLiteral>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_92 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<MigrateMapIfNeeded>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_90 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericDivide>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_128 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<StringEqual>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_88 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<LoadNamedGeneric>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_126 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiSizedInt32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_131 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GetIterator>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_145 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<ExtendPropertiesBackingStore>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_173 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckValue>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_117 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GetKeyedGeneric>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_149 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<JumpLoop>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_140 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericIncrement>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_131 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedNumberOrOddballToHoleyFloat64>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_162 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericAdd>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_157 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<LoadGlobal>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_103 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedNumberToFloat64>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_132 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedHoleyFloat64ToUint32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_111 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedUint32ToInt32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_132 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CallKnownApiFunction>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_100 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericExponentiate>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_136 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<TransitionElementsKindOrCheckMap>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureMarkCheckpointNodesClosureEagerDeoptInfo_3 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut LiveRangeAndNextUseProcessorMarkCheckpointNodesClosure<EagerDeoptInfo>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_86 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_4<ThrowReferenceErrorIfTdzHole>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_170 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckInstanceType>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_165 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<SetNamedGeneric>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_115 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<LazyDeoptInfo, *mut PropagateTruncationProcessorProcessClosure_4<Throw>>;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_98 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiUntag>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_99 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<ConstructForwardVarargs>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_165 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32NegateWithOverflow>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_151 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CallKnownJSFunction>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_101 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_4<ThrowSuperAlreadyCalledIfNotTdzHole>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_139 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericBitwiseOr>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_95 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CreateFunctionContext>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_158 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32SubtractWithOverflow>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_102 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<ToObject>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_125 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckMapsWithMigration>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_114 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedNumberOrOddballToFloat64>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_152 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericStrictEqual>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_84 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_4<StoreContextSlotWithWriteBarrier>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_172 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckHomomorphicMap>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_168 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<MaybeGrowFastElements>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_91 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32IncrementWithOverflow>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_147 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericLessThanOrEqual>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_155 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CallForwardVarargs>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_89 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericBitwiseAnd>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_121 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32DecrementWithOverflow>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_160 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiTagUint32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_107 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericShiftRight>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_171 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckNotHole>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_105 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<Int32AbsWithOverflow>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_107 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedInt32ToUint32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_95 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckHeapObject>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_127 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericSubtract>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_111 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CreateShallowObjectLiteral>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_110 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CallRuntime>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_156 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckValueEqualsInt32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_148 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckStringOrOddball>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_108 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedNumberToInt32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_157 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckValueEqualsString>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_135 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CallWithSpread>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_176 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<BigIntBinaryOperation>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_154 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckCacheIndicesNotCleared>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_153 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CallWithArrayLike>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_150 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<DeleteProperty>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_112 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckDetectableCallable>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_141 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<StoreGlobal>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_150 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedNumberOrOddballToUint8Clamped>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_100 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckStringOrStringWrapper>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_161 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<ReduceInterruptBudgetForLoop>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_164 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<LazyDeoptInfo, *mut PropagateTruncationProcessorProcessClosure<ToName>>;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_166 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<ProcessWasmArgument>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_103 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericShiftRightLogical>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_139 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedHoleyFloat64ToFloat64>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_129 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedInternalizedString>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_115 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckDynamicValue>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_102 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckInt32Condition>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_96 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<ToString>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_119 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<TruncateCheckedNumberAsSafeIntToInt32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_123 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<TruncateUnsafeNumberAsSafeIntToInt32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_114 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<ObjectIsArray>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_98 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<Int32ToString>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_146 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<SetKeyedGeneric>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_145 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericBitwiseXor>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_106 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CheckDerivedConstructResult>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_149 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_4<FunctionEntryStackCheck>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_138 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_4<ThrowSuperNotCalledIfTdzHole>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_122 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedHoleyFloat64ToSmiSizedInt32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_87 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericShiftLeft>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_128 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckMaps>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_126 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<SmiToString>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_159 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CreateRegExpLiteral>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_148 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<Construct>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_146 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckHoleyFloat64NotHoleOrUndefined>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_158 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<ConstructWithSpread>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_94 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckUint32IsSmi>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_136 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<Float64ToString>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_122 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericMultiply>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_110 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedIntPtrToUint32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_96 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckTypedArrayBounds>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_159 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<TestInstanceOf>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_166 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_4<HandleNoHeapWritesInterrupt>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_141 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiDecrement>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_118 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<Deopt>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_123 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CallSelf>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_163 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckSmi>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_112 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericGreaterThanOrEqual>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_94 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CreateObjectLiteral>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_151 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckString>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_142 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckFloat64IsSmi>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_93 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CallKnownBuiltin>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_163 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<BigIntBinaryOperation>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_156 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericGreaterThan>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_177 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiTagFloat64>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_85 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<HasInPrototypeChain>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_124 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiTagHoleyFloat64>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_154 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<TestInstanceOf>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_124 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<ToNumberOrNumeric>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_169 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiIncrement>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_160 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericNegate>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_116 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_3<CheckFloat64SameValue>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_125 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_4<ThrowIfNotCallable>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_134 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<TruncateHoleyFloat64AsSafeIntToInt32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_118 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<LoadDictionaryField>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_178 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedSmiTagInt32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_120 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<StringConcat>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_121 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<NumberToString>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_119 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<GenericEqual>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_97 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedFloat64ToInt32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureEagerDeoptInfo_104 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        EagerDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure_2<CheckedIntPtrToInt32>,
+    >;
+
+pub type DeoptInfoVisitorVisitSingleFrameClosureProcessClosureLazyDeoptInfo_142 =
+    DeoptInfoVisitorVisitSingleFrameClosureRef<
+        LazyDeoptInfo,
+        *mut PropagateTruncationProcessorProcessClosure<CreateArrayLiteral>,
+    >;
+
+impl<U: Copy, DeoptInfoT: Copy, T: Copy> turbolev_graph_builder::Call<U>
+    for DeoptInfoVisitorVisitSingleFrameClosureRef<DeoptInfoT, *mut T>
+where
+    DeoptInfoVisitorVisitSingleFrameClosure<DeoptInfoT, *mut T>: Call<U>,
 {
-    #[inline]
-    pub unsafe fn maglev_call_ValueNode_ptr_ref_Register_const_f1cfb(
-        this: *const Self,
-        node: *mut *mut ValueNode,
-        reg: Register,
-    ) {
-        DeoptInfoVisitor_VisitSingleFrame_Lambda_58::<
-            LazyDeoptInfo,
-            *mut PropagateTruncationProcessor_Process_Lambda_188<T>,
-        >::maglev_call_ValueNode_ptr_ref_const_2c90d((*this).updated_f, node);
+    #[inline(always)]
+    unsafe fn call(this: *const Self, node: *mut U, reg: Register) {
+        DeoptInfoVisitorVisitSingleFrameClosureRef::<DeoptInfoT, *mut T>::call::<U>(this, node, reg)
     }
 }
 
 impl EagerDeoptInfo {
-    pub unsafe fn maglev_ForEachInput_Lambda_Lambda_ref_108_e9070(
-        this: *mut Self,
-        f: *mut EagerDeoptInfo_Unwrap_Lambda,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForEager_Lambda_ref_EagerDeoptInfo_ptr_Lambda_ref_21_7dbf4(this, f);
+    pub unsafe fn for_each_input<T: Copy>(this: *mut Self, f: *mut T)
+    where
+        DeoptInfoVisitorVisitSingleFrameClosure<Self, *mut T>: Call<*mut ValueNode>,
+    {
+        DeoptInfoVisitor::<Self>::for_eager::<T>(this, f);
     }
+}
 
-    pub unsafe fn maglev_ForEachInput_Lambda_Lambda_ref_108_ab856(
-        this: *mut Self,
-        f: *mut RewireDeoptFramePhiRefs_Lambda<Self>,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForEager_Lambda_ref_EagerDeoptInfo_ptr_Lambda_ref_21_68f52(this, f);
-    }
+pub trait ForEachInput<T, Function>: Sized {
+    unsafe fn for_each_input(this: *mut Self, f: *mut T);
+}
 
-    pub unsafe fn maglev_ForEachInput_Lambda_Lambda_ref_108_b3201(
-        this: *mut Self,
-        f: *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_545,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForEager_Lambda_ref_EagerDeoptInfo_ptr_Lambda_ref_21_40002(this, f);
-    }
+impl<T: Copy, U: Copy> ForEachInput<T, U> for EagerDeoptInfo
+where
+    DeoptInfoVisitorVisitSingleFrameClosure<Self, *mut T>: Call<*mut ValueNode>,
+{
+    #[inline(always)]
+    unsafe fn for_each_input(this: *mut Self, f: *mut T) { EagerDeoptInfo::for_each_input::<T>(this, f) }
+}
 
-    pub unsafe fn ForEachInput_Lambda_ref(
-        this: *mut Self,
-        f: *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForEager_Lambda_ref_EagerDeoptInfo_ptr_Lambda_ref_21_96930(this, f);
-    }
-
-    pub unsafe fn maglev_ForEachInput_Lambda_Lambda_ref_108_261b6(
-        this: *mut Self,
-        f: *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<Self>,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForEager_Lambda_ref_EagerDeoptInfo_ptr_Lambda_ref_21_9080e(this, f);
-    }
-
-    pub unsafe fn maglev_ForEachInput_Lambda_Lambda_ref_108_55695(
-        this: *mut Self,
-        f: *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<Self>,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForEager_Lambda_ref_EagerDeoptInfo_ptr_Lambda_ref_21_4c688(this, f);
-    }
-
-    pub unsafe fn maglev_ForEachInput_Lambda_Lambda_ref_108_65d9b(
-        this: *mut Self,
-        f: *mut StraightForwardRegisterAllocator_SaveRegisterSnapshot_Lambda_1692,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForEager_Lambda_ref_EagerDeoptInfo_ptr_Lambda_ref_21_4f6b7(this, f);
-    }
-
-    pub unsafe fn maglev_ForEachInput_Lambda_ref_108_be42b<T: Copy>(
-        this: *mut Self,
-        f: *mut PropagateTruncationProcessor_Process_Lambda_128<T>,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForEager_EagerDeoptInfo_ptr_Lambda_ref_21_cc5f7::<T>(this, f);
-    }
-
-    pub unsafe fn maglev_ForEachInput_Lambda_ref_108_dfa49<T: Copy>(
-        this: *mut Self,
-        f: *mut PropagateTruncationProcessor_Process_Lambda_183<T>,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForEager_EagerDeoptInfo_ptr_Lambda_ref_21_ef2c1::<T>(this, f);
-    }
-
-    pub unsafe fn ForEachInput_Lambda_const(
-        this: *const Self,
-        f: *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForEager_Lambda_ref_EagerDeoptInfo_ptr_Lambda_ref_21_47a6f(this, f);
+impl EagerDeoptInfo {
+    pub unsafe fn for_each_input_allocate_eager_deopt_closure(this: *const Self, f: *mut AllocateEagerDeoptClosure) {
+        DeoptInfoVisitor::<Self>::for_eager_allocate_eager_deopt_closure(this, f);
     }
 }
 
 impl LazyDeoptInfo {
-    pub unsafe fn maglev_ForEachInput_Lambda_Lambda_ref_118_4bf61(
-        this: *mut Self,
-        f: *mut LazyDeoptInfo_Unwrap_Lambda,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForLazy_Lambda_ref_LazyDeoptInfo_ptr_Lambda_ref_27_6b3f2(this, f);
+    pub unsafe fn for_each_input<T: Copy>(this: *mut Self, f: *mut T)
+    where
+        DeoptInfoVisitorVisitSingleFrameClosure<Self, *mut T>: Call<*mut ValueNode>,
+    {
+        DeoptInfoVisitor::<Self>::for_lazy::<T>(this, f);
     }
+}
 
-    pub unsafe fn maglev_ForEachInput_Lambda_Lambda_ref_118_e1000(
-        this: *mut Self,
-        f: *mut RewireDeoptFramePhiRefs_Lambda<Self>,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForLazy_Lambda_ref_LazyDeoptInfo_ptr_Lambda_ref_27_cf954(this, f);
-    }
+impl<T: Copy, U: Copy> ForEachInput<T, U> for LazyDeoptInfo
+where
+    DeoptInfoVisitorVisitSingleFrameClosure<Self, *mut T>: Call<*mut ValueNode>,
+{
+    #[inline(always)]
+    unsafe fn for_each_input(this: *mut Self, f: *mut T) { LazyDeoptInfo::for_each_input::<T>(this, f) }
+}
 
-    pub unsafe fn maglev_ForEachInput_Lambda_Lambda_ref_118_f4042(
-        this: *mut Self,
-        f: *mut MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForLazy_Lambda_ref_LazyDeoptInfo_ptr_Lambda_ref_27_2868c(this, f);
-    }
-
-    pub unsafe fn ForEachInput_Lambda_ref(
-        this: *mut Self,
-        f: *mut RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForLazy_Lambda_ref_LazyDeoptInfo_ptr_Lambda_ref_27_1f106(this, f);
-    }
-
-    pub unsafe fn maglev_ForEachInput_Lambda_Lambda_ref_118_003dc(
-        this: *mut Self,
-        f: *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_407<Self>,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForLazy_Lambda_ref_LazyDeoptInfo_ptr_Lambda_ref_27_a973c(this, f);
-    }
-
-    pub unsafe fn maglev_ForEachInput_Lambda_Lambda_ref_118_67b18(
-        this: *mut Self,
-        f: *mut LiveRangeAndNextUseProcessor_MarkCheckpointNodes_Lambda_411<Self>,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForLazy_Lambda_ref_LazyDeoptInfo_ptr_Lambda_ref_27_88d80(this, f);
-    }
-
-    pub unsafe fn maglev_ForEachInput_Lambda_ref_118_55d87<T: Copy>(
-        this: *mut Self,
-        f: *mut PropagateTruncationProcessor_Process_Lambda_133<T>,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForLazy_LazyDeoptInfo_ptr_Lambda_ref_27_52d75::<T>(this, f);
-    }
-
-    pub unsafe fn maglev_ForEachInput_Lambda_ref_118_efe9d<T: Copy>(
-        this: *mut Self,
-        f: *mut PropagateTruncationProcessor_Process_Lambda_188<T>,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForLazy_LazyDeoptInfo_ptr_Lambda_ref_27_0eea7::<T>(this, f);
-    }
-
-    pub unsafe fn ForEachInput_Lambda_const(
-        this: *const Self,
-        f: *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
-    ) {
-        DeoptInfoVisitor::<Self>::maglev_ForLazy_Lambda_ref_LazyDeoptInfo_ptr_Lambda_ref_27_08ae4(this, f);
+impl LazyDeoptInfo {
+    pub unsafe fn for_each_input_allocate_lazy_deopt_closure(this: *const Self, f: *mut AllocateLazyDeoptClosure) {
+        DeoptInfoVisitor::<Self>::for_lazy_allocate_lazy_deopt_closure(this, f);
     }
 }
 
 impl EagerDeoptInfo {
     #[inline]
-    pub unsafe fn Unwrap(this: *mut Self) {
+    pub unsafe fn unwrap(this: *mut Self) {
         // The visitor automatically unwrap conversion, identities and ReturnedValues.
-        Self::maglev_ForEachInput_Lambda_Lambda_ref_108_e9070(this, &mut EagerDeoptInfo_Unwrap_Lambda { _empty: 0 });
+        Self::for_each_input::<EagerDeoptInfoUnwrapClosure>(this, &mut EagerDeoptInfoUnwrapClosure { _empty: 0 });
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EagerDeoptInfo_Unwrap_Lambda {
+pub struct EagerDeoptInfoUnwrapClosure {
     pub _empty: u8,
 }
 
 impl LazyDeoptInfo {
     #[inline]
-    pub unsafe fn Unwrap(this: *mut Self) {
+    pub unsafe fn unwrap(this: *mut Self) {
         // The visitor automatically unwrap conversion, identities and ReturnedValues.
-        Self::maglev_ForEachInput_Lambda_Lambda_ref_118_4bf61(this, &mut LazyDeoptInfo_Unwrap_Lambda { _empty: 0 });
+        Self::for_each_input::<LazyDeoptInfoUnwrapClosure>(this, &mut LazyDeoptInfoUnwrapClosure { _empty: 0 });
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LazyDeoptInfo_Unwrap_Lambda {
+pub struct LazyDeoptInfoUnwrapClosure {
     pub _empty: u8,
 }

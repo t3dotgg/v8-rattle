@@ -4,4846 +4,2928 @@
 //
 // From src/torque/earley-parser.cc, src/torque/earley-parser.h
 
-use crate::copies::lib::__ostream::basic_ostream::{
-    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
-};
-use crate::lib::__algorithm::reverse::__Cr_reverse_T_T_54_dcdc1;
-use crate::lib::__iterator::distance::__Cr_distance_T_T_73_8171f;
-use crate::lib::__iterator::reverse_iterator::reverse_iterator;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{unique_ptr_ParseResultHolderBase, unique_ptr_Symbol};
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{
-    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_AnnotationParameter_0,
-    __optional_move_base_ImplicitParameters_0, __optional_move_base_ParseResult_0,
-    __optional_move_base_vector_TypeExpression_ptr_0, optional_string,
-};
-use crate::lib::__tree::{
-    __Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_const_Item_ptr_8a12, __tree_iterator_a6cf,
-    __tree_iterator_b180,
-};
-use crate::lib::__utility::pair::{pair, pair_const_fn_Symbol, pair_const_string_JsonValue, pair_const_string_Symbol};
-use crate::lib::__vector::swap::swap;
-use crate::lib::__vector::vector::{
-    GenericParameters, JsonArray, LabelAndTypesVector, __Cr_vector_Expression_ptr_8aae8,
-    __Cr_vector_Identifier_ptr_91199, __Cr_vector_Statement_ptr_8e4f4, __Cr_vector_pair_string_JsonValue_37168,
-    vector_Annotation, vector_BitFieldDeclaration, vector_ClassFieldExpression, vector_Declaration_ptr,
-    vector_EnumEntry, vector_Item, vector_MatchedInput, vector_NameAndExpression, vector_NameAndTypeExpression,
-    vector_ParseResult, vector_StructFieldExpression, vector_Symbol_ptr, vector_TryHandler_ptr,
-    vector_TypeExpression_ptr, vector_TypeswitchCase, vector_const_Item_ptr, vector_string, vector_unique_ptr_Rule,
-    vector_unique_ptr_Symbol, vector_vector_Declaration_ptr,
-};
+use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
+use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::experimental::redline::fast::scope;
+use crate::lib::algorithm::reverse_ptr___wrap_iter;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_fn_Symbol, map_string_Symbol};
-use crate::lib::set::set_const_Item_ptr;
-use crate::lib::sstream::stringstream;
-use crate::lib::string::{
-    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, op_eq_i8_char_traits_i8_allocator_i8_string_ref,
+use crate::lib::iterator::{distance, reverse_iterator};
+use crate::lib::map::{MapSymbolFn, MapSymbolString, __map_iterator, ne};
+use crate::lib::memory::{UniquePtrParseResultHolderBase, UniquePtrSymbol, allocator, make_unique_with_args_3};
+use crate::lib::optional::{
+    NULLOPT, OptionalMoveBaseAnnotationParameter, OptionalMoveBaseImplicitParameters, OptionalMoveBaseParseResult,
+    OptionalMoveBaseTypeExpressionPtrVector, OptionalStringBasicString, __optional_destruct_base, __optional_move_base,
+    optional, optional_2,
 };
-use crate::opaque::__value_type_fn_Symbol;
-use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
-use crate::src::base::hashing::{hash, hash_pair_usize_Symbol_ptr};
-use crate::src::base::iterator::iterator_range_150e;
-use crate::src::base::logging::{CmpLTImpl_usize_usize, V8_Fatal};
+use crate::lib::ostream::{basic_ostream, print_str, print_string};
+use crate::lib::set::SetItem;
+use crate::lib::sstream::basic_stringstream;
+use crate::lib::string::{add_move_str, add_str, add_str_move, basic_string, eq};
+use crate::lib::tree::{
+    TreeConstIteratorItem, TreeIteratorSymbolFn, TreeIteratorSymbolString, __tree_node, ne_tree_const_iterator,
+};
+use crate::lib::utility::{PairFnConst, PairStringBasicStringConstJsonValue, PairStringBasicStringConstSymbol, pair};
+use crate::lib::vector::{
+    VectorAnnotation, VectorBitFieldDeclaration, VectorClassFieldExpression, VectorDeclarationPtrAllocator,
+    VectorDeclarationPtrVectorAllocator, VectorEnumEntry, VectorExpressionPtrAllocator_2, VectorGenericParameter,
+    VectorIdentifier_2, VectorItemAllocator, VectorItemPtrAllocator, VectorJsonValue_2, VectorLabelAndTypes,
+    VectorMatchedInput, VectorNameAndExpression, VectorNameAndTypeExpression, VectorParseResult,
+    VectorRuleUniquePtrAllocator, VectorStatementPtrAllocator_2, VectorStringAllocator,
+    VectorStringPairAllocatorJsonValue_2, VectorStructFieldExpression, VectorSymbolPtrAllocator,
+    VectorSymbolUniquePtrAllocator, VectorTryHandler, VectorTypeExpression, VectorTypeswitchCase, swap, vector,
+};
+use crate::opaque::ValueTypeSymbolFn;
+use crate::src::base::contextual::{ContextualVariable, ContextualVariableScope};
+use crate::src::base::hashing::{HashUsizeSymbol, hash};
+use crate::src::base::iterator::{IteratorRangeString, reversed};
+use crate::src::base::logging::{check, cmp_lt_impl_usize, v8_fatal};
+use crate::src::codegen::signature::Eq;
+use crate::src::compiler::common_operator::HashValue;
 use crate::src::numbers::integer_literal::IntegerLiteral;
 use crate::src::torque::ast::{
     Annotation, AnnotationParameter, BitFieldDeclaration, ClassBody, ClassFieldExpression, Declaration, Expression,
-    GenericParameter, Identifier, ImplicitParameters, IncrementDecrementOperator, LabelAndTypes, NameAndExpression,
-    NameAndTypeExpression, ParameterList, Statement, StructFieldExpression, TryHandler, TypeExpression, TypeswitchCase,
-    implicit_kind,
+    GenericParameter, Identifier, ImplicitKind, ImplicitParameters, IncrementDecrementOperator, LabelAndTypes,
+    NameAndExpression, NameAndTypeExpression, ParameterList, Statement, StructFieldExpression, TryHandler,
+    TypeExpression, TypeswitchCase,
 };
-use crate::src::torque::copies::lib::__iterator::reverse_iterator::op_ne_e639;
-use crate::src::torque::copies::lib::__memory::unique_ptr::{make_unique_Rule_Rule_ref_0, make_unique_Symbol_a787};
-use crate::src::torque::copies::src::base::hashing::hash_combine_const_Rule_ptr_usize_usize_usize;
-use crate::src::torque::copies::src::base::iterator::Reversed_map_string_Symbol;
-use crate::src::torque::copies::src::base::logging::{CmpEQImpl_SourceId_ref_SourceId_ref, CmpEQImpl_TypeId_TypeId};
+use crate::src::torque::copies::lib::iterator;
+use crate::src::torque::copies::src::base::hashing::hash_combine_rule;
+use crate::src::torque::copies::src::base::logging::{cmp_eq_impl_source_id, cmp_eq_impl_type_id};
+use crate::src::torque::ls::json_parser;
 use crate::src::torque::ls::json::JsonValue;
-use crate::src::torque::ls::json_parser::{
-    ParseResultHolder_JsonArray_id, ParseResultHolder_JsonValue_id, ParseResultHolder_pair_string_JsonValue_id,
-    ParseResultHolder_vector_pair_string_JsonValue_id,
-};
 use crate::src::torque::source_positions::{
     CurrentSourceFile, CurrentSourcePosition, LineAndColumn, SourceId, SourcePosition,
 };
 use crate::src::torque::torque_parser::{
-    EnumEntry, ExpressionWithSource, MakeBitFieldStructDeclaration, MakeCppIncludeDeclaration,
-    MakeExternConstDeclaration, MakeExternalRuntime, MakeIntrinsicDeclaration, MakeNamespaceDeclaration,
-    MakeStructDeclaration, ParseResultHolder_AnnotationParameter_id, ParseResultHolder_Annotation_id,
-    ParseResultHolder_BitFieldDeclaration_id, ParseResultHolder_ClassFieldExpression_id,
-    ParseResultHolder_Declaration_ptr_id, ParseResultHolder_EnumEntry_id, ParseResultHolder_ExpressionWithSource_id,
-    ParseResultHolder_Expression_ptr_id, ParseResultHolder_GenericParameter_id, ParseResultHolder_GenericParameters_id,
-    ParseResultHolder_Identifier_ptr_id, ParseResultHolder_ImplicitParameters_id,
-    ParseResultHolder_IncrementDecrementOperator_id, ParseResultHolder_IntegerLiteral_id,
-    ParseResultHolder_LabelAndTypesVector_id, ParseResultHolder_LabelAndTypes_id,
-    ParseResultHolder_NameAndExpression_id, ParseResultHolder_NameAndTypeExpression_id,
-    ParseResultHolder_ParameterList_id, ParseResultHolder_Statement_ptr_id, ParseResultHolder_StructFieldExpression_id,
-    ParseResultHolder_TryHandler_ptr_id, ParseResultHolder_TypeExpression_ptr_id, ParseResultHolder_TypeswitchCase_id,
-    ParseResultHolder_bool_id, ParseResultHolder_f64_id, ParseResultHolder_f7b6_id, ParseResultHolder_i32_id,
-    ParseResultHolder_optional_AnnotationParameter_id, ParseResultHolder_optional_ClassBody_ptr_id,
-    ParseResultHolder_optional_Expression_ptr_id, ParseResultHolder_optional_Identifier_ptr_id,
-    ParseResultHolder_optional_ImplicitParameters_id, ParseResultHolder_optional_Statement_ptr_id,
-    ParseResultHolder_optional_TypeExpression_ptr_id, ParseResultHolder_optional_i32_id,
-    ParseResultHolder_optional_string_id, ParseResultHolder_string_id, ParseResultHolder_vector_Annotation_id,
-    ParseResultHolder_vector_BitFieldDeclaration_id, ParseResultHolder_vector_ClassFieldExpression_id,
-    ParseResultHolder_vector_Declaration_ptr_id, ParseResultHolder_vector_EnumEntry_id,
-    ParseResultHolder_vector_Expression_ptr_id, ParseResultHolder_vector_NameAndExpression_id,
-    ParseResultHolder_vector_NameAndTypeExpression_id, ParseResultHolder_vector_Statement_ptr_id,
-    ParseResultHolder_vector_StructFieldExpression_id, ParseResultHolder_vector_TryHandler_ptr_id,
-    ParseResultHolder_vector_TypeExpression_ptr_id, ParseResultHolder_vector_TypeswitchCase_id,
-    ParseResultHolder_vector_string_id, ParseResultHolder_vector_vector_Declaration_ptr_id,
+    EnumEntry, ExpressionWithSource, Id, PARSE_RESULT_HOLDER_ID, PARSE_RESULT_HOLDER_ID_10, PARSE_RESULT_HOLDER_ID_11,
+    PARSE_RESULT_HOLDER_ID_12, PARSE_RESULT_HOLDER_ID_13, PARSE_RESULT_HOLDER_ID_14, PARSE_RESULT_HOLDER_ID_15,
+    PARSE_RESULT_HOLDER_ID_16, PARSE_RESULT_HOLDER_ID_17, PARSE_RESULT_HOLDER_ID_18, PARSE_RESULT_HOLDER_ID_19,
+    PARSE_RESULT_HOLDER_ID_2, PARSE_RESULT_HOLDER_ID_20, PARSE_RESULT_HOLDER_ID_21, PARSE_RESULT_HOLDER_ID_22,
+    PARSE_RESULT_HOLDER_ID_23, PARSE_RESULT_HOLDER_ID_24, PARSE_RESULT_HOLDER_ID_25, PARSE_RESULT_HOLDER_ID_26,
+    PARSE_RESULT_HOLDER_ID_27, PARSE_RESULT_HOLDER_ID_28, PARSE_RESULT_HOLDER_ID_29, PARSE_RESULT_HOLDER_ID_3,
+    PARSE_RESULT_HOLDER_ID_30, PARSE_RESULT_HOLDER_ID_31, PARSE_RESULT_HOLDER_ID_32, PARSE_RESULT_HOLDER_ID_33,
+    PARSE_RESULT_HOLDER_ID_34, PARSE_RESULT_HOLDER_ID_35, PARSE_RESULT_HOLDER_ID_36, PARSE_RESULT_HOLDER_ID_37,
+    PARSE_RESULT_HOLDER_ID_38, PARSE_RESULT_HOLDER_ID_39, PARSE_RESULT_HOLDER_ID_4, PARSE_RESULT_HOLDER_ID_40,
+    PARSE_RESULT_HOLDER_ID_41, PARSE_RESULT_HOLDER_ID_42, PARSE_RESULT_HOLDER_ID_43, PARSE_RESULT_HOLDER_ID_44,
+    PARSE_RESULT_HOLDER_ID_45, PARSE_RESULT_HOLDER_ID_46, PARSE_RESULT_HOLDER_ID_47, PARSE_RESULT_HOLDER_ID_48,
+    PARSE_RESULT_HOLDER_ID_49, PARSE_RESULT_HOLDER_ID_5, PARSE_RESULT_HOLDER_ID_50, PARSE_RESULT_HOLDER_ID_52,
+    PARSE_RESULT_HOLDER_ID_53, PARSE_RESULT_HOLDER_ID_54, PARSE_RESULT_HOLDER_ID_6, PARSE_RESULT_HOLDER_ID_7,
+    PARSE_RESULT_HOLDER_ID_8, PARSE_RESULT_HOLDER_ID_9, make_bit_field_struct_declaration,
+    make_cpp_include_declaration, make_extern_const_declaration, make_external_runtime, make_intrinsic_declaration,
+    make_namespace_declaration, make_struct_declaration,
 };
-use crate::src::torque::utils::{ReportError_string, StringLiteralQuote};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::container_internal_raw_hash_map_e1163;
+use crate::src::torque::utils::{report_error, string_literal_quote};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_2;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_ne_iterator_ref_iterator_ref_79a49, raw_hash_set_NodeHashSetPolicy_Item_hash_Item,
-    raw_hash_set_NodeHashSetPolicy_Item_hash_Item_iterator,
+    RawHashSetItem, RawHashSetIteratorItem, ne_2,
 };
-use crate::third_party::abseil_cpp::absl::container::node_hash_map::{NodeHashMapPolicy_5927, node_hash_map_3b20};
-use crate::third_party::abseil_cpp::absl::container::node_hash_set::{
-    NodeHashSetPolicy_Item, node_hash_set_Item_hash_Item_3d6d,
-};
+use crate::third_party::abseil_cpp::absl::container::node_hash_map::{NodeHashMapPolicy, node_hash_map};
+use crate::third_party::abseil_cpp::absl::container::node_hash_set::{NodeHashSetPolicy, node_hash_set};
 use rt::offset_of;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LineAndColumnTracker {
-    pub source: SourceId,
-    pub previous: LineAndColumn,
-    pub current: LineAndColumn,
-}
-
-impl LineAndColumnTracker {
-    #[inline]
-    pub unsafe fn Advance(this: *mut Self, mut from: *const i8, to: *const i8) {
-        (*this).previous = (*this).current;
-        (*this).current.offset = (*this).current.offset.wrapping_add(__Cr_distance_T_T_73_8171f::<i8>(from, to) as i32);
-        while from != to {
-            if *from as u8 == b'\n' {
-                (*this).current.line = (*this).current.line.wrapping_add(1);
-                (*this).current.column = 0;
-            } else {
-                (*this).current.column = (*this).current.column.wrapping_add(1);
-            }
-            from = from.add(1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ToSourcePosition(this: *mut Self) -> SourcePosition {
-        SourcePosition { source: (*this).source, start: (*this).previous, end: (*this).current }
-    }
-}
-
-impl Rule {
-    pub unsafe fn RunAction(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        this: *const Self,
-        completed_item: *const Item,
-        tokens: *const LexerResult,
-    ) {
-        let mut results: vector_ParseResult = vector_ParseResult::new();
-        let _results = rt::guard(&raw mut results);
-        {
-            rt::local!(range_1, vector_const_Item_ptr);
-            Item::Children(range_1, completed_item);
-            let _range_1 = rt::guard(range_1);
-            for child in
-                rt::values(vector_const_Item_ptr::begin(range_1).__i_, vector_const_Item_ptr::end(range_1).__i_)
-            {
-                if child.is_null() {
-                    continue;
-                }
-                let mut child_result = rt::room!(__Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>);
-                rt::ok!(Symbol::RunAction(&raw mut child_result, Item::left(child), child, tokens));
-                let _child_result = rt::guard(&raw mut child_result);
-                if __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::__Cr_to_bool_const_a5a8d(
-                    &raw const child_result,
-                ) {
-                    vector_ParseResult::push_back_ParseResult_ref(
-                        &raw mut results,
-                        __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::__Cr_op_deref_6c06b(
-                            &raw mut child_result,
-                        ),
-                    );
-                }
-            }
-        }
-        let mut matched_input: MatchedInput = Item::GetMatchedInput(completed_item, tokens);
-        rt::local!(pos_scope, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
-        ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_39(
-            pos_scope,
-            &raw mut matched_input.pos,
-        );
-        let _pos_scope = rt::guard(pos_scope);
-        let mut iterator: ParseResultIterator = ParseResultIterator::new(
-            &mut rt::scoped(vector_ParseResult::__Cr_new_T_8c437(&raw mut results)).0,
-            matched_input,
-        );
-        let _iterator = rt::guard(&raw mut iterator);
-        rt::ok!(rt::known((*this).action_)(ret, &raw mut iterator));
-        let _result = rt::guard(ret);
-        // Make sure the parse action consumed all the child results.
-        rt::check!(!ParseResultIterator::HasNext(&raw const iterator), V8_Fatal, c"!iterator.HasNext()");
-        core::mem::forget(_result);
-    }
-}
-
-impl Symbol {
-    pub unsafe fn op_assign(this: *mut Self, rules: initializer_list<Rule>) -> *mut Self {
-        vector_unique_ptr_Rule::__Cr_clear_34ae9(&raw mut (*this).rules_);
-        for rule in rt::each(rules.begin(), rules.end()) {
-            Self::AddRule(this, rule);
-        }
-        this
-    }
-}
-
-impl Item {
-    /// Collect the items representing the AST children of this completed item.
-    pub unsafe fn Children(ret: *mut vector_const_Item_ptr, this: *const Self) {
-        *ret = vector_const_Item_ptr::new();
-        let _children = rt::guard(ret);
-        let mut current = this;
-        while !(*current).prev_.is_null() {
-            vector_const_Item_ptr::__Cr_push_back_T_dbd19(ret, (*current).child_);
-            current = (*current).prev_;
-        }
-        // The above loop collects the child nodes in reversed order.
-        __Cr_reverse_T_T_54_dcdc1::<Self>(vector_const_Item_ptr::begin(ret), vector_const_Item_ptr::end(ret));
-        core::mem::forget(_children);
-    }
-
-    /// The matched input separated according to the next branching AST level.
-    pub unsafe fn SplitByChildren(ret: *mut basic_string<i8>, this: *const Self, tokens: *const LexerResult) {
-        if vector_Symbol_ptr::size(Self::right(this)) == 1 {
-            let child: *const Self = {
-                rt::temp!(t_1, vector_const_Item_ptr);
-                *vector_const_Item_ptr::op_index(
-                    {
-                        Self::Children(t_1.p(), this);
-                        t_1.live()
-                    },
-                    0,
-                )
-            };
-            if !child.is_null() {
-                Self::SplitByChildren(ret, child, tokens);
-                return;
-            }
-        }
-        rt::local!(s, stringstream);
-        stringstream::ctor(s);
-        let _s = rt::guard(s);
-        let mut first = true;
-        {
-            rt::local!(range_1, vector_const_Item_ptr);
-            Self::Children(range_1, this);
-            let _range_1 = rt::guard(range_1);
-            for item in rt::values(vector_const_Item_ptr::begin(range_1).__i_, vector_const_Item_ptr::end(range_1).__i_)
-            {
-                if item.is_null() {
-                    continue;
-                }
-                if !first {
-                    op_shl_char_traits_i8_i8_ptr(
-                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                        c"  ".as_ptr(),
-                    );
-                }
-                {
-                    let mut t_3 = rt::room!(MatchedInput);
-                    rt::temp!(t_2, basic_string<i8>);
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                        {
-                            MatchedInput::ToString(t_2.p(), {
-                                t_3 = Self::GetMatchedInput(item, tokens);
-                                &raw const t_3
-                            });
-                            t_2.live()
-                        },
-                    );
-                }
-                first = false;
-            }
-        }
-        stringstream::str__const(ret, s);
-    }
-
-    /// Check if {other} results in the same AST as this Item.
-    pub unsafe fn CheckAmbiguity(this: *const Self, other: *const Self, tokens: *const LexerResult) {
-        if (*this).child_ != (*other).child_ {
-            rt::local!(s, stringstream);
-            stringstream::ctor(s);
-            let _s = rt::guard(s);
-            {
-                let mut t_4 = rt::room!(MatchedInput);
-                rt::temp!(t_1, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
-                op_shl_i8_char_traits_i8_allocator_i8(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_i8_char_traits_i8_allocator_i8(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_i8_char_traits_i8_allocator_i8(
-                                    op_shl_char_traits_i8_i8_ptr(
-                                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                                        c"Ambiguous grammer rules for \"".as_ptr(),
-                                    ),
-                                    {
-                                        MatchedInput::ToString(t_1.p(), {
-                                            t_4 = Self::GetMatchedInput((*this).child_, tokens);
-                                            &raw const t_4
-                                        });
-                                        t_1.live()
-                                    },
-                                ),
-                                c"\":\n   ".as_ptr(),
-                            ),
-                            {
-                                Self::SplitByChildren(t_2.p(), (*this).child_, tokens);
-                                t_2.live()
-                            },
-                        ),
-                        c"\nvs\n   ".as_ptr(),
-                    ),
-                    {
-                        Self::SplitByChildren(t_3.p(), (*other).child_, tokens);
-                        t_3.live()
-                    },
-                );
-            }
-            {
-                rt::temp!(t_5, basic_string<i8>);
-                {
-                    ReportError_string({
-                        stringstream::str__const(t_5.p(), s);
-                        t_5.live()
-                    });
-                    return rt::nothing();
-                }
-            }
-        }
-        if (*this).prev_ != (*other).prev_ {
-            rt::local!(s, stringstream);
-            stringstream::ctor(s);
-            let _s_2 = rt::guard(s);
-            {
-                let mut t_9 = rt::room!(MatchedInput);
-                rt::temp!(t_6, basic_string<i8>);
-                rt::temp!(t_7, basic_string<i8>);
-                rt::temp!(t_8, basic_string<i8>);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_i8_char_traits_i8_allocator_i8(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    op_shl_i8_char_traits_i8_allocator_i8(
-                                        op_shl_char_traits_i8_i8_ptr(
-                                            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                                            c"Ambiguous grammer rules for \"".as_ptr(),
-                                        ),
-                                        {
-                                            MatchedInput::ToString(t_6.p(), {
-                                                t_9 = Self::GetMatchedInput(this, tokens);
-                                                &raw const t_9
-                                            });
-                                            t_6.live()
-                                        },
-                                    ),
-                                    c"\":\n   ".as_ptr(),
-                                ),
-                                {
-                                    Self::SplitByChildren(t_7.p(), this, tokens);
-                                    t_7.live()
-                                },
-                            ),
-                            c"  ...\nvs\n   ".as_ptr(),
-                        ),
-                        {
-                            Self::SplitByChildren(t_8.p(), other, tokens);
-                            t_8.live()
-                        },
-                    ),
-                    c"  ...".as_ptr(),
-                );
-            }
-            {
-                rt::temp!(t_10, basic_string<i8>);
-                {
-                    ReportError_string({
-                        stringstream::str__const(t_10.p(), s);
-                        t_10.live()
-                    });
-                    return rt::nothing();
-                }
-            }
-        }
-    }
-}
-
-impl Lexer {
-    pub unsafe fn RunLexer(ret: *mut LexerResult, this: *mut Self, input: *const basic_string<i8>) {
-        let zero = LineAndColumn { offset: 0, line: 0, column: 0 };
-        rt::ok!(Self::RunLexer_SourcePosition(
-            ret,
-            this,
-            input,
-            SourcePosition {
-                source: *ContextualVariable::<CurrentSourceFile, SourceId>::base_Get_33263(),
-                start: zero,
-                end: zero
-            }
-        ));
-    }
-
-    pub unsafe fn RunLexer_SourcePosition(
-        ret: *mut LexerResult,
-        this: *mut Self,
-        input: *const basic_string<i8>,
-        origin: SourcePosition,
-    ) {
-        *ret = LexerResult::new();
-        let _result = rt::guard(ret);
-        let begin: *const i8 = <basic_string<i8>>::__Cr_c_str_const_e0295(input);
-        let end = begin.add(<basic_string<i8>>::__Cr_size_const_a6eef(input));
-        let mut pos = begin;
-        let mut token_start = pos;
-        let mut line_column_tracker =
-            LineAndColumnTracker { source: origin.source, previous: origin.start, current: origin.start };
-        rt::known((*this).match_whitespace_)(&raw mut pos);
-        LineAndColumnTracker::Advance(&raw mut line_column_tracker, token_start, pos);
-        while pos != end {
-            token_start = pos;
-            let symbol: *mut Symbol = Self::MatchToken(this, &raw mut pos, end);
-            let token_end = pos;
-            LineAndColumnTracker::Advance(&raw mut line_column_tracker, token_start, token_end);
-            if symbol.is_null() {
-                rt::local!(pos_scope, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
-                ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_39(
-                    pos_scope,
-                    &mut LineAndColumnTracker::ToSourcePosition(&raw mut line_column_tracker),
-                );
-                let _pos_scope = rt::guard(pos_scope);
-                {
-                    rt::temp!(t_3, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_1, basic_string<i8>);
-                    {
-                        ReportError_string({
-                            op_add_i8_char_traits_i8_allocator_i8_3740(
-                                t_1.p(),
-                                c"Lexer Error: unknown token ".as_ptr(),
-                                {
-                                    StringLiteralQuote(t_2.p(), {
-                                        <basic_string<i8>>::ctor_const_i8_ptr_0(
-                                            t_3.p(),
-                                            token_start,
-                                            token_start.offset(rt::ptr_diff(end, token_start).min(10)),
-                                            rt::zeroed!(allocator<i8>),
-                                        );
-                                        t_3.live()
-                                    });
-                                    t_2.live()
-                                },
-                            );
-                            t_1.live()
-                        });
-                        return rt::nothing();
-                    }
-                }
-            }
-            vector_Symbol_ptr::__Cr_push_back_T_dbd19(&raw mut (*ret).token_symbols, symbol);
-            vector_MatchedInput::__Cr_push_back_T_55f55(
-                &raw mut (*ret).token_contents,
-                &mut MatchedInput::new(
-                    token_start,
-                    pos,
-                    LineAndColumnTracker::ToSourcePosition(&raw mut line_column_tracker),
-                ),
-            );
-            rt::known((*this).match_whitespace_)(&raw mut pos);
-            LineAndColumnTracker::Advance(&raw mut line_column_tracker, token_end, pos);
-        }
-        // Add an additional token position to simplify corner cases.
-        LineAndColumnTracker::Advance(&raw mut line_column_tracker, token_start, pos);
-        vector_MatchedInput::__Cr_push_back_T_55f55(
-            &raw mut (*ret).token_contents,
-            &mut MatchedInput::new(pos, pos, LineAndColumnTracker::ToSourcePosition(&raw mut line_column_tracker)),
-        );
-        core::mem::forget(_result);
-    }
-
-    pub unsafe fn MatchToken(this: *mut Self, pos: *mut *const i8, end: *const i8) -> *mut Symbol {
-        let token_start = *pos;
-        let mut symbol: *mut Symbol = std::ptr::null_mut::<Symbol>();
-        // Find longest matching pattern.
-        let mut begin_1: __map_iterator<__tree_iterator_b180> = map_fn_Symbol::begin::<
-            __Cr___tree_node_c55ed<__value_type_fn_Symbol, pair_const_fn_Symbol>,
-        >(&raw mut (*this).patterns_);
-        let end_1: __map_iterator<__tree_iterator_b180> = map_fn_Symbol::end::<
-            __Cr___tree_node_c55ed<__value_type_fn_Symbol, pair_const_fn_Symbol>,
-        >(&raw mut (*this).patterns_);
-        while __Cr_op_ne_T_T_c0603::<
-            Option<unsafe fn(*mut *const i8) -> bool>,
-            Symbol,
-            __Cr___tree_node_c55ed<__value_type_fn_Symbol, pair_const_fn_Symbol>,
-        >(begin_1, end_1)
-        {
-            let pair: *mut pair_const_fn_Symbol =
-                __map_iterator::<__tree_iterator_b180>::__Cr_op_deref_const_c8ca7(&raw const begin_1);
-            let mut token_end = token_start;
-            let matchPattern = (*pair).first;
-            if rt::known(matchPattern)(&raw mut token_end) && token_end > *pos {
-                *pos = token_end;
-                symbol = &raw mut (*pair).second;
-            }
-            __map_iterator::<__tree_iterator_b180>::op_inc(&raw mut begin_1);
-        }
-        let pattern_size = rt::ptr_diff(*pos, token_start) as usize;
-        // Now check for keywords. Prefer keywords over patterns unless the pattern is
-        // longer. Iterate from the end to ensure that if one keyword is a prefix of
-        // another, we first try to match the longer one.
-        let range_2: iterator_range_150e = Reversed_map_string_Symbol(&raw mut (*this).keywords_);
-        let mut begin_2: reverse_iterator<__map_iterator<__tree_iterator_a6cf>> = range_2.base_begin_const_9c209();
-        let end_2: reverse_iterator<__map_iterator<__tree_iterator_a6cf>> = range_2.base_end_const_3780d();
-        while op_ne_e639(begin_2, end_2) {
-            'next: {
-                let parts: *mut pair_const_string_Symbol = begin_2.__Cr_op_deref_const_b306b();
-                let keyword = &raw const (*parts).first;
-                let keyword_symbol = &raw mut (*parts).second;
-                if (rt::ptr_diff(end, token_start) as usize) < <basic_string<i8>>::__Cr_size_const_a6eef(keyword) {
-                    break 'next;
-                }
-                if {
-                    rt::temp!(t_1, basic_string<i8>);
-                    <basic_string<i8>>::__Cr_size_const_a6eef(keyword) >= pattern_size
-                        && op_eq_i8_char_traits_i8_allocator_i8_string_ref(keyword, {
-                            <basic_string<i8>>::ctor_const_i8_ptr_0(
-                                t_1.p(),
-                                token_start,
-                                token_start.add(<basic_string<i8>>::__Cr_size_const_a6eef(keyword)),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_1.live()
-                        })
-                } {
-                    *pos = token_start.add(<basic_string<i8>>::__Cr_size_const_a6eef(keyword));
-                    return keyword_symbol;
-                }
-            }
-            reverse_iterator::<__map_iterator<__tree_iterator_a6cf>>::__Cr_op_inc_a25af(&raw mut begin_2);
-        }
-        if pattern_size > 0 {
-            return symbol;
-        }
-        std::ptr::null_mut::<Symbol>()
-    }
-}
-
-/// This is an implementation of Earley's parsing algorithm
-/// (https://en.wikipedia.org/wiki/Earley_parser).
-pub unsafe fn RunEarleyAlgorithm(
-    start: *mut Symbol,
-    tokens: *const LexerResult,
-    processed: *mut node_hash_set_Item_hash_Item_3d6d,
-) -> *const Item {
-    // Worklist for items at the current position.
-    let mut worklist: vector_Item = vector_Item::new();
-    let _worklist = rt::guard(&raw mut worklist);
-    // Worklist for items at the next position.
-    let mut future_items: vector_Item = vector_Item::new();
-    let _future_items = rt::guard(&raw mut future_items);
-    rt::local!(source_position, ContextualVariable_Scope<CurrentSourcePosition, SourcePosition>);
-    ContextualVariable_Scope::<CurrentSourcePosition, SourcePosition>::ctor_SourcePosition_ref_39(
-        source_position,
-        &mut SourcePosition {
-            source: *ContextualVariable::<CurrentSourceFile, SourceId>::base_Get_33263(),
-            start: LineAndColumn::Invalid(),
-            end: LineAndColumn::Invalid(),
-        },
-    );
-    let _source_position = rt::guard(source_position);
-    let _completed_items = rt::scoped(vector_const_Item_ptr::new());
-    let mut waiting: node_hash_map_3b20 = node_hash_map_3b20::new();
-    let _waiting = rt::guard(&raw mut waiting);
-    let mut debug_trace: vector_const_Item_ptr = vector_const_Item_ptr::new();
-    let _debug_trace = rt::guard(&raw mut debug_trace);
-    // Start with one top_level symbol mapping to the start symbol of the grammar.
-    // This simplifies things because the start symbol might have several
-    // rules.
-    let mut top_level: Symbol = Symbol::new();
-    let _top_level = rt::guard(&raw mut top_level);
-    {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, Rule);
-        Symbol::AddRule(&raw mut top_level, {
-            *t_3.p() = Rule::new(
-                {
-                    vector_Symbol_ptr::__Cr_ctor_T_65955(
-                        t_1.p(),
-                        initializer_list::<*mut Symbol> {
-                            __begin_: {
-                                t_2 = [start];
-                                &raw const t_2
-                            } as *const *mut Symbol,
-                            __size_: 1,
-                        },
-                    );
-                    t_1.live()
-                },
-                Some(DefaultAction),
-            );
-            t_3.live()
-        });
-    }
-    vector_Item::__Cr_push_back_T_55f55(
-        &raw mut worklist,
-        &mut Item::new(Symbol::rule(&raw const top_level, 0), 0, 0, 0),
-    );
-    let input_length: usize = vector_Symbol_ptr::size(&raw const (*tokens).token_symbols);
-    let mut pos: usize = 0;
-    while pos <= input_length {
-        while !vector_Item::empty(&raw const worklist) {
-            let insert_result: pair<raw_hash_set_NodeHashSetPolicy_Item_hash_Item_iterator, bool> =
-                raw_hash_set_NodeHashSetPolicy_Item_hash_Item::insert(
-                    processed as *mut raw_hash_set_NodeHashSetPolicy_Item_hash_Item,
-                    vector_Item::back(&raw mut worklist),
-                );
-            let item: *const Item =
-                raw_hash_set_NodeHashSetPolicy_Item_hash_Item_iterator::container_internal_op_deref_const_5a38d(
-                    &raw const insert_result.first,
-                );
-            let last_token = *vector_MatchedInput::op_index_const(&raw const (*tokens).token_contents, pos);
-            *ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Get_1eb56() = last_token.pos;
-            let is_new = insert_result.second;
-            if !is_new {
-                rt::ok!(Item::CheckAmbiguity(item, vector_Item::back(&raw mut worklist), tokens));
-            }
-            vector_Item::__Cr_pop_back_a6347(&raw mut worklist);
-            if !is_new {
-                continue;
-            }
-            vector_const_Item_ptr::__Cr_push_back_T_208ff(&raw mut debug_trace, item);
-            if Item::IsComplete(item) {
-                // 'Complete' phase: Advance all items that were waiting to match this
-                // symbol next.
-                let range_1: *mut set_const_Item_ptr = container_internal_raw_hash_map_e1163::<
-                    NodeHashMapPolicy_5927,
-                    hash_pair_usize_Symbol_ptr,
-                >::op_index_29d6(
-                    &raw mut waiting.base,
-                    &mut pair::<usize, *mut Symbol>::__Cr_new_T_T_155_a811d(Item::start(item), Item::left(item)),
-                );
-                let mut begin_1: __tree_const_iterator_const_Item_ptr_8a12 =
-                    set_const_Item_ptr::__Cr_begin_23251::<__Cr___tree_node_c55ed<*const Item, *const Item>>(range_1);
-                let end_1: __tree_const_iterator_const_Item_ptr_8a12 =
-                    set_const_Item_ptr::__Cr_end_f4c17::<__Cr___tree_node_c55ed<*const Item, *const Item>>(range_1);
-                while __Cr_op_ne_T_T_76893::<*const Item, __Cr___tree_node_c55ed<*const Item, *const Item>>(
-                    begin_1, end_1,
-                ) {
-                    let parent =
-                        *__tree_const_iterator_const_Item_ptr_8a12::__Cr_op_deref_const_5e1ef(&raw const begin_1);
-                    vector_Item::__Cr_push_back_T_55f55(&raw mut worklist, &mut Item::Advance(parent, pos, item));
-                    __tree_const_iterator_const_Item_ptr_8a12::op_inc(&raw mut begin_1);
-                }
-            } else {
-                let next: *mut Symbol = Item::NextSymbol(item);
-                // 'Scan' phase: Check if {next} is the next symbol in the input (this
-                // is never the case if {next} is a non-terminal).
-                if pos < vector_Symbol_ptr::size(&raw const (*tokens).token_symbols)
-                    && *vector_Symbol_ptr::op_index_const(&raw const (*tokens).token_symbols, pos) == next
-                {
-                    vector_Item::__Cr_push_back_T_55f55(
-                        &raw mut future_items,
-                        &mut Item::Advance(item, pos.wrapping_add(1), std::ptr::null::<Item>()),
-                    );
-                }
-                // 'Predict' phase: Add items for every rule of the non-terminal.
-                if !Symbol::IsTerminal(next) {
-                    // Remember that this item is waiting for completion with {next}.
-                    set_const_Item_ptr::insert_Item_ptr_ref(container_internal_raw_hash_map_e1163::<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr>::op_index_29d6(&raw mut waiting.base, &mut pair::<usize, *mut Symbol>::__Cr_new_T_T_155_a811d(pos, next)), &mut { item });
-                }
-                let mut i: usize = 0;
-                while i < Symbol::rule_number(next) {
-                    let rule: *mut Rule = Symbol::rule(next, i);
-                    let already_completed: raw_hash_set_NodeHashSetPolicy_Item_hash_Item_iterator =
-                        raw_hash_set_NodeHashSetPolicy_Item_hash_Item::find_Item(
-                            processed as *mut raw_hash_set_NodeHashSetPolicy_Item_hash_Item,
-                            &Item::new(rule, vector_Symbol_ptr::size(Rule::right(rule)), pos, pos),
-                        );
-                    // As discussed in section 3 of
-                    //    Aycock, John, and R. Nigel Horspool. "Practical earley
-                    //    parsing." The Computer Journal 45.6 (2002): 620-630.
-                    // Earley parsing has the following problem with epsilon rules:
-                    // When we complete an item that started at the current position
-                    // (that is, it matched zero tokens), we might not yet have
-                    // predicted all items it can complete with. Thus we check for the
-                    // existence of such items here and complete them immediately.
-                    if container_internal_op_ne_iterator_ref_iterator_ref_79a49::<
-                        NodeHashSetPolicy_Item,
-                        hash<Item>,
-                        *mut Item,
-                    >(
-                        &raw const already_completed,
-                        &raw_hash_set_NodeHashSetPolicy_Item_hash_Item::end::<*mut Item>(
-                            processed as *mut raw_hash_set_NodeHashSetPolicy_Item_hash_Item,
-                        ),
-                    ) {
-                        vector_Item::__Cr_push_back_T_55f55(&raw mut worklist, &mut Item::Advance(item, pos, raw_hash_set_NodeHashSetPolicy_Item_hash_Item_iterator::container_internal_op_deref_const_5a38d(&raw const already_completed)));
-                    } else {
-                        vector_Item::__Cr_push_back_T_55f55(&raw mut worklist, &mut Item::new(rule, 0, pos, pos));
-                    }
-                    i += 1;
-                }
-            }
-        }
-        swap::<Item>(&raw mut worklist, &raw mut future_items);
-        pos = pos.wrapping_add(1);
-    }
-    let final_item: raw_hash_set_NodeHashSetPolicy_Item_hash_Item_iterator =
-        raw_hash_set_NodeHashSetPolicy_Item_hash_Item::find_Item(
-            processed as *mut raw_hash_set_NodeHashSetPolicy_Item_hash_Item,
-            &Item::new(Symbol::rule(&raw const top_level, 0), 1, 0, input_length),
-        );
-    if container_internal_op_ne_iterator_ref_iterator_ref_79a49::<NodeHashSetPolicy_Item, hash<Item>, *mut Item>(
-        &raw const final_item,
-        &raw_hash_set_NodeHashSetPolicy_Item_hash_Item::end::<*mut Item>(
-            processed as *mut raw_hash_set_NodeHashSetPolicy_Item_hash_Item,
-        ),
-    ) {
-        // Success: The {top_level} rule matches the complete input.
-        return {
-            rt::temp!(t_4, vector_const_Item_ptr);
-            *vector_const_Item_ptr::op_index(
-                {
-                    Item::Children(
-                        t_4.p(),
-                        raw_hash_set_NodeHashSetPolicy_Item_hash_Item_iterator::container_internal_op_arrow_const_52b6d(
-                            &raw const final_item,
-                        ),
-                    );
-                    t_4.live()
-                },
-                0,
-            )
-        };
-    }
-    rt::local!(reason, basic_string<i8>);
-    <basic_string<i8>>::ctor(reason);
-    let _reason = rt::guard(reason);
-    let last_item = *vector_const_Item_ptr::back(&raw mut debug_trace);
-    if Item::pos(last_item) < vector_Symbol_ptr::size(&raw const (*tokens).token_symbols) {
-        let mut next_token = rt::room!(basic_string<i8>);
-        MatchedInput::ToString(
-            &raw mut next_token,
-            vector_MatchedInput::op_index_const(&raw const (*tokens).token_contents, Item::pos(last_item)),
-        );
-        let _next_token = rt::guard(&raw mut next_token);
-        {
-            rt::temp!(t_6, basic_string<i8>);
-            rt::temp!(t_5, basic_string<i8>);
-            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(reason, {
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    t_5.p(),
-                    {
-                        op_add_i8_char_traits_i8_allocator_i8(
-                            t_6.p(),
-                            c"unexpected token \"".as_ptr(),
-                            &raw const next_token,
-                        );
-                        t_6.live()
-                    },
-                    c"\"".as_ptr(),
-                );
-                t_5.live()
-            });
-        }
-    } else {
-        <basic_string<i8>>::op_assign_i8_ptr(reason, c"unexpected end of input".as_ptr());
-    }
-    {
-        rt::temp!(t_7, basic_string<i8>);
-        {
-            ReportError_string({
-                op_add_i8_char_traits_i8_allocator_i8(t_7.p(), c"Parser Error: ".as_ptr(), reason);
-                t_7.live()
-            });
-            return rt::nothing();
-        }
-    }
-}
-
-impl Grammar {
-    pub unsafe fn torque_MatchChar_fn_i8_ptr_ptr_7961c(
-        char_class: Option<unsafe fn(i32) -> i32>,
-        pos: *mut *const i8,
-    ) -> bool {
-        if **pos != 0 && rt::known(char_class)(**pos as u8 as i32) != 0 {
-            *pos = (*pos).add(1);
-            return true;
-        }
-        false
-    }
-
-    pub unsafe fn torque_MatchChar_fn_i8_ptr_ptr_457e4(
-        char_class: Option<unsafe fn(i8) -> bool>,
-        pos: *mut *const i8,
-    ) -> bool {
-        if **pos != 0 && rt::known(char_class)(**pos) {
-            *pos = (*pos).add(1);
-            return true;
-        }
-        false
-    }
-
-    pub unsafe fn MatchString(mut s: *const i8, pos: *mut *const i8) -> bool {
-        let mut current = *pos;
-        while *s != 0 {
-            if *s != *current {
-                return false;
-            }
-            s = s.add(1);
-            current = current.add(1);
-        }
-        *pos = current;
-        true
-    }
-
-    pub unsafe fn MatchAnyChar(pos: *mut *const i8) -> bool {
-        Self::torque_MatchChar_fn_i8_ptr_ptr_457e4(
-            Grammar_MatchAnyChar_Lambda::to_fn(&Grammar_MatchAnyChar_Lambda { _empty: 0 }),
-            pos,
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Grammar_MatchAnyChar_Lambda {
-    pub _empty: u8,
-}
-
-impl Grammar_MatchAnyChar_Lambda {
-    #[inline]
-    pub unsafe fn __invoke(c: i8) -> bool { Self::call(std::ptr::null::<Self>(), c) }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(i8) -> bool> { Some(Self::__invoke) }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, c: i8) -> bool { true }
-}
-
-pub static ParseResultHolderBase_TYPE_INFO: rt::Const<rt::TypeInfo> =
-    rt::Const::new(rt::TypeInfo::new(c"N2v88internal6torque21ParseResultHolderBaseE"));
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ParseResultHolderBase_vtable {
-    pub destroy: unsafe fn(*mut ParseResultHolderBase),
-    pub delete: unsafe fn(*mut ParseResultHolderBase),
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParseResultHolderBase {
     pub vptr: *const rt::Table,
-    pub type_id_: ParseResultHolderBase_TypeId,
+    pub type_id: ParseResultHolderBaseTypeId,
+}
+
+impl ParseResultHolderBase {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, type_id: ParseResultHolderBaseTypeId) {
+        (*this).vptr = &raw const PARSE_RESULT_HOLDER_BASE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).type_id = type_id;
+        // MSVC wrongly complains about type_id being an unused private field.
+    }
+}
+
+pub static PARSE_RESULT_HOLDER_BASE_TYPE_INFO: rt::Const<rt::TypeInfo> =
+    rt::Const::new(rt::TypeInfo::new(c"N2v88internal6torque21ParseResultHolderBaseE"));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ParseResultHolderBaseVtable {
+    pub destroy: unsafe fn(*mut ParseResultHolderBase),
+    pub delete: unsafe fn(*mut ParseResultHolderBase),
 }
 
 impl rt::Destroy for ParseResultHolderBase {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ParseResultHolderBase) { ParseResultHolderBase::dtor(this) }
+    unsafe fn destroy(this: *mut ParseResultHolderBase) { ParseResultHolderBase::destroy(this) }
 }
 
-pub static ParseResultHolderBase_VTABLE: rt::Const<(rt::VTable<ParseResultHolderBase_vtable>,)> =
+pub static PARSE_RESULT_HOLDER_BASE_VTABLE: rt::Const<(rt::VTable<ParseResultHolderBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: ParseResultHolderBase_TYPE_INFO.p(),
-        slots: ParseResultHolderBase_vtable {
-            destroy: ParseResultHolderBase::dtor,
+        type_info: PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
+        slots: ParseResultHolderBaseVtable {
+            destroy: ParseResultHolderBase::destroy,
             delete: |p0| unsafe {
-                ParseResultHolderBase::dtor(p0);
+                ParseResultHolderBase::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
         },
     },));
 
-impl ParseResultHolderBase {
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ParseResultHolderBaseTypeId {
+    StdString,
+    Bool,
+    Int32,
+    OptionalInt32,
+    Double,
+    IntegerLiteral,
+    StdVectorOfString,
+    ExpressionPtr,
+    IdentifierPtr,
+    OptionalIdentifierPtr,
+    StatementPtr,
+    DeclarationPtr,
+    TypeExpressionPtr,
+    OptionalTypeExpressionPtr,
+    TryHandlerPtr,
+    NameAndTypeExpression,
+    EnumEntry,
+    StdVectorOfEnumEntry,
+    ImplicitParameters,
+    OptionalImplicitParameters,
+    NameAndExpression,
+    Annotation,
+    VectorOfAnnotation,
+    AnnotationParameter,
+    OptionalAnnotationParameter,
+    ClassFieldExpression,
+    StructFieldExpression,
+    BitFieldDeclaration,
+    StdVectorOfNameAndTypeExpression,
+    StdVectorOfNameAndExpression,
+    StdVectorOfClassFieldExpression,
+    StdVectorOfStructFieldExpression,
+    StdVectorOfBitFieldDeclaration,
+    IncrementDecrementOperator,
+    OptionalStdString,
+    StdVectorOfStatementPtr,
+    StdVectorOfDeclarationPtr,
+    StdVectorOfStdVectorOfDeclarationPtr,
+    StdVectorOfExpressionPtr,
+    ExpressionWithSource,
+    ParameterList,
+    TypeList,
+    OptionalTypeList,
+    LabelAndTypes,
+    StdVectorOfLabelAndTypes,
+    StdVectorOfTryHandlerPtr,
+    OptionalStatementPtr,
+    OptionalExpressionPtr,
+    TypeswitchCase,
+    StdVectorOfTypeswitchCase,
+    StdVectorOfIdentifierPtr,
+    OptionalClassBody,
+    GenericParameter,
+    GenericParameters,
+    JsonValue,
+    JsonMember,
+    StdVectorOfJsonValue,
+    StdVectorOfJsonMember,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ParseResultHolderVtable_3<T> {
+    pub vptr: *const rt::Table,
+    pub type_id: ParseResultHolderBaseTypeId,
+    pub value: T,
+}
+
+impl ParseResultHolderVtable_3<bool> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, type_id: ParseResultHolderBase_TypeId) {
-        (*this).vptr = &raw const ParseResultHolderBase_VTABLE.0.0.slots as *const rt::Table;
-        (*this).type_id_ = type_id;
-        // MSVC wrongly complains about type_id_ being an unused private field.
+    pub unsafe fn construct(this: *mut Self, value: bool) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_2.p());
+        (*this).vptr = &raw const PARSE_RESULT_HOLDER_BOOL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
     }
 }
 
-pub type ParseResultHolderBase_TypeId = i32;
-pub mod parse_result_holder_base_type_id {
-    pub const kStdString: i32 = 0;
-    pub const kBool: i32 = 1;
-    pub const kInt32: i32 = 2;
-    pub const kOptionalInt32: i32 = 3;
-    pub const kDouble: i32 = 4;
-    pub const kIntegerLiteral: i32 = 5;
-    pub const kStdVectorOfString: i32 = 6;
-    pub const kExpressionPtr: i32 = 7;
-    pub const kIdentifierPtr: i32 = 8;
-    pub const kOptionalIdentifierPtr: i32 = 9;
-    pub const kStatementPtr: i32 = 10;
-    pub const kDeclarationPtr: i32 = 11;
-    pub const kTypeExpressionPtr: i32 = 12;
-    pub const kOptionalTypeExpressionPtr: i32 = 13;
-    pub const kTryHandlerPtr: i32 = 14;
-    pub const kNameAndTypeExpression: i32 = 15;
-    pub const kEnumEntry: i32 = 16;
-    pub const kStdVectorOfEnumEntry: i32 = 17;
-    pub const kImplicitParameters: i32 = 18;
-    pub const kOptionalImplicitParameters: i32 = 19;
-    pub const kNameAndExpression: i32 = 20;
-    pub const kAnnotation: i32 = 21;
-    pub const kVectorOfAnnotation: i32 = 22;
-    pub const kAnnotationParameter: i32 = 23;
-    pub const kOptionalAnnotationParameter: i32 = 24;
-    pub const kClassFieldExpression: i32 = 25;
-    pub const kStructFieldExpression: i32 = 26;
-    pub const kBitFieldDeclaration: i32 = 27;
-    pub const kStdVectorOfNameAndTypeExpression: i32 = 28;
-    pub const kStdVectorOfNameAndExpression: i32 = 29;
-    pub const kStdVectorOfClassFieldExpression: i32 = 30;
-    pub const kStdVectorOfStructFieldExpression: i32 = 31;
-    pub const kStdVectorOfBitFieldDeclaration: i32 = 32;
-    pub const kIncrementDecrementOperator: i32 = 33;
-    pub const kOptionalStdString: i32 = 34;
-    pub const kStdVectorOfStatementPtr: i32 = 35;
-    pub const kStdVectorOfDeclarationPtr: i32 = 36;
-    pub const kStdVectorOfStdVectorOfDeclarationPtr: i32 = 37;
-    pub const kStdVectorOfExpressionPtr: i32 = 38;
-    pub const kExpressionWithSource: i32 = 39;
-    pub const kParameterList: i32 = 40;
-    pub const kTypeList: i32 = 41;
-    pub const kOptionalTypeList: i32 = 42;
-    pub const kLabelAndTypes: i32 = 43;
-    pub const kStdVectorOfLabelAndTypes: i32 = 44;
-    pub const kStdVectorOfTryHandlerPtr: i32 = 45;
-    pub const kOptionalStatementPtr: i32 = 46;
-    pub const kOptionalExpressionPtr: i32 = 47;
-    pub const kTypeswitchCase: i32 = 48;
-    pub const kStdVectorOfTypeswitchCase: i32 = 49;
-    pub const kStdVectorOfIdentifierPtr: i32 = 50;
-    pub const kOptionalClassBody: i32 = 51;
-    pub const kGenericParameter: i32 = 52;
-    pub const kGenericParameters: i32 = 53;
-    pub const kJsonValue: i32 = 54;
-    pub const kJsonMember: i32 = 55;
-    pub const kStdVectorOfJsonValue: i32 = 56;
-    pub const kStdVectorOfJsonMember: i32 = 57;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ParseResultHolderVtable<T> {
+    pub base: ParseResultHolderBase,
+    pub value: T,
 }
 
-pub static ParseResultHolder_bool_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderIbEE", ParseResultHolderBase_TYPE_INFO.p()),
+impl ParseResultHolderVtable<f64> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: f64) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_5.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_F64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable_3<i32> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: i32) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_3.p());
+        (*this).vptr = &raw const PARSE_RESULT_HOLDER_I32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable_3<optional<i32>> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: optional<i32>) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_4.p());
+        (*this).vptr = &raw const PARSE_RESULT_HOLDER_I32_OPTIONAL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<OptionalStringBasicString> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_STRING_OPTIONAL_VTABLE.0.0.slots as *const rt::Table;
+        OptionalStringBasicString::destroy(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut OptionalStringBasicString) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_35.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_STRING_OPTIONAL_VTABLE.0.0.slots as *const rt::Table;
+        OptionalStringBasicString::construct_move(&raw mut (*this).value, value);
+    }
+}
+
+pub type ParseResultHolderTypeExpression =
+    ParseResultHolderVtable<optional_2<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>>;
+
+impl ParseResultHolderTypeExpression {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_TYPE_EXPRESSION_VTABLE.0.0.slots as *const rt::Table;
+        optional_2::<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>::destroy_7(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        value: *mut optional_2<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>,
+    ) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_43.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_TYPE_EXPRESSION_VTABLE.0.0.slots as *const rt::Table;
+        optional_2::<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>::construct_move_optional_move_3(
+            &raw mut (*this).value,
+            value,
+        );
+    }
+}
+
+pub type ParseResultHolderAnnotationParameter =
+    ParseResultHolderVtable<optional_2<AnnotationParameter, OptionalMoveBaseAnnotationParameter>>;
+
+impl ParseResultHolderAnnotationParameter {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_ANNOTATION_PARAMETER_2_VTABLE.0.0.slots as *const rt::Table;
+        optional_2::<AnnotationParameter, OptionalMoveBaseAnnotationParameter>::destroy(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        value: *mut optional_2<AnnotationParameter, OptionalMoveBaseAnnotationParameter>,
+    ) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_23.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_ANNOTATION_PARAMETER_2_VTABLE.0.0.slots as *const rt::Table;
+        optional_2::<AnnotationParameter, OptionalMoveBaseAnnotationParameter>::construct_move(
+            &raw mut (*this).value,
+            value,
+        );
+    }
+}
+
+impl ParseResultHolderVtable<optional<*mut ClassBody>> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: optional<*mut ClassBody>) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_52.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_CLASS_BODY_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<optional<*mut Expression>> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: optional<*mut Expression>) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_48.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_EXPRESSION_PTR_OPTIONAL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<optional<*mut Identifier>> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: optional<*mut Identifier>) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_14.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_IDENTIFIER_PTR_OPTIONAL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+pub type ParseResultHolderImplicitParameters =
+    ParseResultHolderVtable<optional_2<ImplicitParameters, OptionalMoveBaseImplicitParameters>>;
+
+impl ParseResultHolderImplicitParameters {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_IMPLICIT_PARAMETERS_2_VTABLE.0.0.slots as *const rt::Table;
+        optional_2::<ImplicitParameters, OptionalMoveBaseImplicitParameters>::destroy(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        value: *mut optional_2<ImplicitParameters, OptionalMoveBaseImplicitParameters>,
+    ) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_29.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_IMPLICIT_PARAMETERS_2_VTABLE.0.0.slots as *const rt::Table;
+        optional_2::<ImplicitParameters, OptionalMoveBaseImplicitParameters>::construct_move_optional_move_3(
+            &raw mut (*this).value,
+            value,
+        );
+    }
+}
+
+impl ParseResultHolderVtable<optional<*mut Statement>> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: optional<*mut Statement>) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_47.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_STATEMENT_PTR_OPTIONAL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<optional<*mut TypeExpression>> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: optional<*mut TypeExpression>) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_10.p());
+        (*this).base.vptr =
+            &raw const PARSE_RESULT_HOLDER_TYPE_EXPRESSION_PTR_OPTIONAL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<PairStringBasicStringConstJsonValue> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_STRING_PAIR_VTABLE.0.0.slots as *const rt::Table;
+        PairStringBasicStringConstJsonValue::destroy_6(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut PairStringBasicStringConstJsonValue) {
+        ParseResultHolderBase::construct(
+            this as *mut ParseResultHolderBase,
+            *json_parser::PARSE_RESULT_HOLDER_ID_2.p(),
+        );
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_STRING_PAIR_VTABLE.0.0.slots as *const rt::Table;
+        PairStringBasicStringConstJsonValue::construct_move_pair_move_2(&raw mut (*this).value, value);
+    }
+}
+
+impl ParseResultHolderVtable<basic_string<i8>> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_STRING_BASIC_STRING_VTABLE.0.0.slots as *const rt::Table;
+        <basic_string<i8>>::destroy(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut basic_string<i8>) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_STRING_BASIC_STRING_VTABLE.0.0.slots as *const rt::Table;
+        <basic_string<i8>>::construct_move(&raw mut (*this).value, value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorStringPairAllocatorJsonValue_2> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_STRING_PAIR_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorStringPairAllocatorJsonValue_2::destroy_7(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorStringPairAllocatorJsonValue_2) {
+        ParseResultHolderBase::construct(
+            this as *mut ParseResultHolderBase,
+            *json_parser::PARSE_RESULT_HOLDER_ID_4.p(),
+        );
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_STRING_PAIR_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorStringPairAllocatorJsonValue_2::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorStringAllocator> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_STRING_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorStringAllocator::destroy_8(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorStringAllocator) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_7.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_STRING_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorStringAllocator::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorDeclarationPtrVectorAllocator> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr =
+            &raw const PARSE_RESULT_HOLDER_DECLARATION_PTR_VECTOR_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorDeclarationPtrVectorAllocator::destroy_declaration(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorDeclarationPtrVectorAllocator) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_38.p());
+
+        (*this).base.vptr =
+            &raw const PARSE_RESULT_HOLDER_DECLARATION_PTR_VECTOR_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorDeclarationPtrVectorAllocator::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorAnnotation> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_ANNOTATION_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorAnnotation::destroy_8(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorAnnotation) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_21.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_ANNOTATION_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorAnnotation::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorBitFieldDeclaration> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr =
+            &raw const PARSE_RESULT_HOLDER_BIT_FIELD_DECLARATION_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorBitFieldDeclaration::destroy_3(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorBitFieldDeclaration) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_33.p());
+
+        (*this).base.vptr =
+            &raw const PARSE_RESULT_HOLDER_BIT_FIELD_DECLARATION_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorBitFieldDeclaration::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorClassFieldExpression> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr =
+            &raw const PARSE_RESULT_HOLDER_CLASS_FIELD_EXPRESSION_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorClassFieldExpression::destroy_8(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorClassFieldExpression) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_31.p());
+
+        (*this).base.vptr =
+            &raw const PARSE_RESULT_HOLDER_CLASS_FIELD_EXPRESSION_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorClassFieldExpression::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorDeclarationPtrAllocator> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_DECLARATION_PTR_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorDeclarationPtrAllocator::destroy_3(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorDeclarationPtrAllocator) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_37.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_DECLARATION_PTR_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorDeclarationPtrAllocator::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorEnumEntry> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_ENUM_ENTRY_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorEnumEntry::destroy_8(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorEnumEntry) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_18.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_ENUM_ENTRY_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorEnumEntry::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorExpressionPtrAllocator_2> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_EXPRESSION_PTR_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorExpressionPtrAllocator_2::destroy_3(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorExpressionPtrAllocator_2) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_39.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_EXPRESSION_PTR_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorExpressionPtrAllocator_2::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorGenericParameter> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_GENERIC_PARAMETERS_VTABLE.0.0.slots as *const rt::Table;
+        VectorGenericParameter::destroy_3(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorGenericParameter) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_54.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_GENERIC_PARAMETERS_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorGenericParameter::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorLabelAndTypes> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_LABEL_AND_TYPES_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorLabelAndTypes::destroy_8(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorLabelAndTypes) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_45.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_LABEL_AND_TYPES_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorLabelAndTypes::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorNameAndExpression> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr =
+            &raw const PARSE_RESULT_HOLDER_NAME_AND_EXPRESSION_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorNameAndExpression::destroy_3(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorNameAndExpression) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_30.p());
+
+        (*this).base.vptr =
+            &raw const PARSE_RESULT_HOLDER_NAME_AND_EXPRESSION_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorNameAndExpression::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorNameAndTypeExpression> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr =
+            &raw const PARSE_RESULT_HOLDER_NAME_AND_TYPE_EXPRESSION_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorNameAndTypeExpression::destroy_3(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorNameAndTypeExpression) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_27.p());
+
+        (*this).base.vptr =
+            &raw const PARSE_RESULT_HOLDER_NAME_AND_TYPE_EXPRESSION_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorNameAndTypeExpression::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorStatementPtrAllocator_2> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_STATEMENT_PTR_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorStatementPtrAllocator_2::destroy_3(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorStatementPtrAllocator_2) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_36.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_STATEMENT_PTR_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorStatementPtrAllocator_2::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorStructFieldExpression> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr =
+            &raw const PARSE_RESULT_HOLDER_STRUCT_FIELD_EXPRESSION_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorStructFieldExpression::destroy_3(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorStructFieldExpression) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_32.p());
+
+        (*this).base.vptr =
+            &raw const PARSE_RESULT_HOLDER_STRUCT_FIELD_EXPRESSION_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorStructFieldExpression::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorTryHandler> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_TRY_HANDLER_PTR_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorTryHandler::destroy_3(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorTryHandler) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_46.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_TRY_HANDLER_PTR_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorTryHandler::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorTypeExpression> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr =
+            &raw const PARSE_RESULT_HOLDER_TYPE_EXPRESSION_PTR_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorTypeExpression::destroy_3(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorTypeExpression) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_42.p());
+
+        (*this).base.vptr =
+            &raw const PARSE_RESULT_HOLDER_TYPE_EXPRESSION_PTR_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorTypeExpression::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorTypeswitchCase> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_TYPESWITCH_CASE_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        VectorTypeswitchCase::destroy_3(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorTypeswitchCase) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_50.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_TYPESWITCH_CASE_VECTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorTypeswitchCase::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<VectorJsonValue_2> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_JSON_ARRAY_VTABLE.0.0.slots as *const rt::Table;
+        VectorJsonValue_2::destroy_8(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut VectorJsonValue_2) {
+        ParseResultHolderBase::construct(
+            this as *mut ParseResultHolderBase,
+            *json_parser::PARSE_RESULT_HOLDER_ID_3.p(),
+        );
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_JSON_ARRAY_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = VectorJsonValue_2::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<IntegerLiteral> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: IntegerLiteral) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_6.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_INTEGER_LITERAL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<Annotation> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_ANNOTATION_VTABLE.0.0.slots as *const rt::Table;
+        Annotation::destroy(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut Annotation) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_20.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_ANNOTATION_VTABLE.0.0.slots as *const rt::Table;
+        Annotation::construct_move(&raw mut (*this).value, value);
+    }
+}
+
+impl ParseResultHolderVtable<AnnotationParameter> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_ANNOTATION_PARAMETER_VTABLE.0.0.slots as *const rt::Table;
+        AnnotationParameter::destroy(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut AnnotationParameter) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_22.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_ANNOTATION_PARAMETER_VTABLE.0.0.slots as *const rt::Table;
+        AnnotationParameter::construct_move(&raw mut (*this).value, value);
+    }
+}
+
+impl ParseResultHolderVtable<BitFieldDeclaration> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: BitFieldDeclaration) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_26.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_BIT_FIELD_DECLARATION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<ClassFieldExpression> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_CLASS_FIELD_EXPRESSION_VTABLE.0.0.slots as *const rt::Table;
+        ClassFieldExpression::destroy(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut ClassFieldExpression) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_24.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_CLASS_FIELD_EXPRESSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = ClassFieldExpression::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<*mut Declaration> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut Declaration) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_8.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_DECLARATION_PTR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<EnumEntry> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_ENUM_ENTRY_VTABLE.0.0.slots as *const rt::Table;
+        EnumEntry::destroy(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut EnumEntry) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_17.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_ENUM_ENTRY_VTABLE.0.0.slots as *const rt::Table;
+        EnumEntry::construct_move(&raw mut (*this).value, value);
+    }
+}
+
+impl ParseResultHolderVtable<*mut Expression> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut Expression) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_12.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_EXPRESSION_PTR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<ExpressionWithSource> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_EXPRESSION_WITH_SOURCE_VTABLE.0.0.slots as *const rt::Table;
+        ExpressionWithSource::destroy(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut ExpressionWithSource) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_40.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_EXPRESSION_WITH_SOURCE_VTABLE.0.0.slots as *const rt::Table;
+        ExpressionWithSource::construct_move(&raw mut (*this).value, value);
+    }
+}
+
+impl ParseResultHolderVtable<GenericParameter> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: GenericParameter) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_53.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_GENERIC_PARAMETER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<*mut Identifier> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut Identifier) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_13.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_IDENTIFIER_PTR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<ImplicitParameters> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_IMPLICIT_PARAMETERS_VTABLE.0.0.slots as *const rt::Table;
+        ImplicitParameters::destroy(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut ImplicitParameters) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_28.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_IMPLICIT_PARAMETERS_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = ImplicitParameters::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable_3<IncrementDecrementOperator> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: IncrementDecrementOperator) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_34.p());
+        (*this).vptr = &raw const PARSE_RESULT_HOLDER_INCREMENT_DECREMENT_OPERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<LabelAndTypes> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_LABEL_AND_TYPES_VTABLE.0.0.slots as *const rt::Table;
+        LabelAndTypes::destroy(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut LabelAndTypes) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_44.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_LABEL_AND_TYPES_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = LabelAndTypes::new_move(value);
+    }
+}
+
+impl ParseResultHolderVtable<NameAndExpression> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: NameAndExpression) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_19.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_NAME_AND_EXPRESSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<NameAndTypeExpression> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: NameAndTypeExpression) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_16.p());
+        (*this).base.vptr =
+            &raw const PARSE_RESULT_HOLDER_NAME_AND_TYPE_EXPRESSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<ParameterList> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_PARAMETER_LIST_VTABLE.0.0.slots as *const rt::Table;
+        ParameterList::destroy(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut ParameterList) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_41.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_PARAMETER_LIST_VTABLE.0.0.slots as *const rt::Table;
+        ParameterList::construct_move(&raw mut (*this).value, value);
+    }
+}
+
+impl ParseResultHolderVtable<*mut Statement> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut Statement) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_15.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_STATEMENT_PTR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<StructFieldExpression> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: StructFieldExpression) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_25.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_STRUCT_FIELD_EXPRESSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<*mut TryHandler> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut TryHandler) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_11.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_TRY_HANDLER_PTR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<*mut TypeExpression> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut TypeExpression) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_9.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_TYPE_EXPRESSION_PTR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<TypeswitchCase> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: TypeswitchCase) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *PARSE_RESULT_HOLDER_ID_49.p());
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_TYPESWITCH_CASE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).value = value;
+    }
+}
+
+impl ParseResultHolderVtable<JsonValue> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_JSON_VALUE_VTABLE.0.0.slots as *const rt::Table;
+        JsonValue::destroy(&raw mut (*this).value);
+        ParseResultHolderBase::destroy(this as *mut ParseResultHolderBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, value: *mut JsonValue) {
+        ParseResultHolderBase::construct(this as *mut ParseResultHolderBase, *json_parser::PARSE_RESULT_HOLDER_ID.p());
+
+        (*this).base.vptr = &raw const PARSE_RESULT_HOLDER_JSON_VALUE_VTABLE.0.0.slots as *const rt::Table;
+        JsonValue::construct_move(&raw mut (*this).value, value);
+    }
+}
+
+pub static PARSE_RESULT_HOLDER_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderIbEE", PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p()),
 );
 
-pub static ParseResultHolder_f64_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderIdEE", ParseResultHolderBase_TYPE_INFO.p()),
+pub static PARSE_RESULT_HOLDER_2_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderIdEE", PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p()),
 );
 
-pub static ParseResultHolder_i32_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderIiEE", ParseResultHolderBase_TYPE_INFO.p()),
+pub static PARSE_RESULT_HOLDER_3_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderIiEE", PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p()),
 );
 
-pub static ParseResultHolder_optional_i32_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_4_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr8optionalIiEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_optional_string_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderINSt4__Cr8optionalINS3_12basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEEEEEE", ParseResultHolderBase_TYPE_INFO.p()));
+pub static PARSE_RESULT_HOLDER_5_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderINSt4__Cr8optionalINS3_12basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEEEEEE", PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p()));
 
-pub static ParseResultHolder_f7b6_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderINSt4__Cr8optionalINS3_6vectorIPNS1_14TypeExpressionENS3_9allocatorIS7_EEEEEEEE", ParseResultHolderBase_TYPE_INFO.p()));
+pub static PARSE_RESULT_HOLDER_TYPE_EXPRESSION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderINSt4__Cr8optionalINS3_6vectorIPNS1_14TypeExpressionENS3_9allocatorIS7_EEEEEEEE", PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p()));
 
-pub static ParseResultHolder_optional_AnnotationParameter_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_ANNOTATION_PARAMETER_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr8optionalINS1_19AnnotationParameterEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_optional_ClassBody_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_6_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr8optionalIPNS1_9ClassBodyEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_optional_Expression_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_7_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr8optionalIPNS1_10ExpressionEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_optional_Identifier_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_8_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr8optionalIPNS1_10IdentifierEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_optional_ImplicitParameters_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_IMPLICIT_PARAMETERS_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr8optionalINS1_18ImplicitParametersEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_optional_Statement_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_9_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr8optionalIPNS1_9StatementEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_optional_TypeExpression_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_10_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr8optionalIPNS1_14TypeExpressionEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_pair_string_JsonValue_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderINSt4__Cr4pairINS3_12basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEENS1_2ls9JsonValueEEEEE", ParseResultHolderBase_TYPE_INFO.p()));
+pub static PARSE_RESULT_HOLDER_11_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderINSt4__Cr4pairINS3_12basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEENS1_2ls9JsonValueEEEEE", PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p()));
 
-pub static ParseResultHolder_string_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_12_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr12basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_vector_pair_string_JsonValue_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS3_4pairINS3_12basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEENS1_2ls9JsonValueEEENS9_ISE_EEEEEE", ParseResultHolderBase_TYPE_INFO.p()));
+pub static PARSE_RESULT_HOLDER_13_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS3_4pairINS3_12basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEENS1_2ls9JsonValueEEENS9_ISE_EEEEEE", PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p()));
 
-pub static ParseResultHolder_vector_string_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS3_12basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEENS8_ISA_EEEEEE", ParseResultHolderBase_TYPE_INFO.p()));
+pub static PARSE_RESULT_HOLDER_14_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS3_12basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEENS8_ISA_EEEEEE", PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p()));
 
-pub static ParseResultHolder_vector_vector_Declaration_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS4_IPNS1_11DeclarationENS3_9allocatorIS6_EEEENS7_IS9_EEEEEE", ParseResultHolderBase_TYPE_INFO.p()));
+pub static PARSE_RESULT_HOLDER_15_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS4_IPNS1_11DeclarationENS3_9allocatorIS6_EEEENS7_IS9_EEEEEE", PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p()));
 
-pub static ParseResultHolder_vector_Annotation_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_16_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS1_10AnnotationENS3_9allocatorIS5_EEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_vector_BitFieldDeclaration_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_17_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS1_19BitFieldDeclarationENS3_9allocatorIS5_EEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_vector_ClassFieldExpression_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_18_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS1_20ClassFieldExpressionENS3_9allocatorIS5_EEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_vector_Declaration_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_19_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorIPNS1_11DeclarationENS3_9allocatorIS6_EEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_vector_EnumEntry_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_20_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS1_9EnumEntryENS3_9allocatorIS5_EEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_vector_Expression_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_21_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorIPNS1_10ExpressionENS3_9allocatorIS6_EEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_GenericParameters_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_22_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS1_16GenericParameterENS3_9allocatorIS5_EEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_LabelAndTypesVector_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_23_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS1_13LabelAndTypesENS3_9allocatorIS5_EEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_vector_NameAndExpression_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_24_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS1_17NameAndExpressionENS3_9allocatorIS5_EEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_vector_NameAndTypeExpression_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_25_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS1_21NameAndTypeExpressionENS3_9allocatorIS5_EEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_vector_Statement_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_26_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorIPNS1_9StatementENS3_9allocatorIS6_EEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_vector_StructFieldExpression_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_27_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS1_21StructFieldExpressionENS3_9allocatorIS5_EEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_vector_TryHandler_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_28_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorIPNS1_10TryHandlerENS3_9allocatorIS6_EEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_vector_TypeExpression_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_29_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorIPNS1_14TypeExpressionENS3_9allocatorIS6_EEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_vector_TypeswitchCase_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_30_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS1_14TypeswitchCaseENS3_9allocatorIS5_EEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_JsonArray_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_31_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINSt4__Cr6vectorINS1_2ls9JsonValueENS3_9allocatorIS6_EEEEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_IntegerLiteral_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_32_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS0_14IntegerLiteralEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_Annotation_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_33_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS1_10AnnotationEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_AnnotationParameter_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_34_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS1_19AnnotationParameterEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_BitFieldDeclaration_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_35_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS1_19BitFieldDeclarationEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_ClassFieldExpression_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_36_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS1_20ClassFieldExpressionEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_Declaration_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_37_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderIPNS1_11DeclarationEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_EnumEntry_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_38_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS1_9EnumEntryEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_Expression_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_39_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderIPNS1_10ExpressionEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_ExpressionWithSource_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_40_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS1_20ExpressionWithSourceEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_GenericParameter_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_41_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS1_16GenericParameterEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_Identifier_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_42_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderIPNS1_10IdentifierEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_ImplicitParameters_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_43_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS1_18ImplicitParametersEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_IncrementDecrementOperator_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_44_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS1_26IncrementDecrementOperatorEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_LabelAndTypes_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_45_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS1_13LabelAndTypesEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_NameAndExpression_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_46_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS1_17NameAndExpressionEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_NameAndTypeExpression_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_47_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS1_21NameAndTypeExpressionEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_ParameterList_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_48_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS1_13ParameterListEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_Statement_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_49_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderIPNS1_9StatementEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_StructFieldExpression_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_50_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS1_21StructFieldExpressionEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_TryHandler_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_51_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderIPNS1_10TryHandlerEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_TypeExpression_ptr_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_52_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderIPNS1_14TypeExpressionEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_TypeswitchCase_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_53_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS1_14TypeswitchCaseEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
-pub static ParseResultHolder_JsonValue_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+pub static PARSE_RESULT_HOLDER_54_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque17ParseResultHolderINS1_2ls9JsonValueEEE",
-        ParseResultHolderBase_TYPE_INFO.p(),
+        PARSE_RESULT_HOLDER_BASE_TYPE_INFO.p(),
     ));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParseResultHolder_vtable<T, U = torque_ParseResultHolder_f5c2d<T>> {
+pub struct ParseResultHolderVtable_2<T, U = ParseResultHolderVtable<T>> {
     pub destroy: unsafe fn(*mut U),
     pub delete: unsafe fn(*mut U),
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type ParseResultHolder_bool_vtable = ParseResultHolder_vtable<bool, torque_ParseResultHolder_96bfb<bool>>;
+pub type ParseResultHolderVtableBool = ParseResultHolderVtable_2<bool, ParseResultHolderVtable_3<bool>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct torque_ParseResultHolder_96bfb<T> {
-    pub vptr: *const rt::Table,
-    pub type_id_: ParseResultHolderBase_TypeId,
-    pub value_: T,
-}
-
-pub static ParseResultHolder_bool_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_bool_vtable>,)> =
+pub static PARSE_RESULT_HOLDER_BOOL_VTABLE: rt::Const<(rt::VTable<ParseResultHolderVtableBool>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: ParseResultHolder_bool_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_bool_vtable {
-            destroy: torque_ParseResultHolder_96bfb::<bool>::torque_dtor_e9bdd,
+        type_info: PARSE_RESULT_HOLDER_TYPE_INFO.p() as *const rt::TypeInfo,
+        slots: ParseResultHolderVtableBool {
+            destroy: ParseResultHolderVtable_3::<bool>::destroy,
             delete: |p0| unsafe {
-                torque_ParseResultHolder_96bfb::<bool>::torque_dtor_e9bdd(p0);
+                ParseResultHolderVtable_3::<bool>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl torque_ParseResultHolder_96bfb<bool> {
-    #[inline]
-    pub unsafe fn torque_dtor_e9bdd(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_bool(this: *mut Self, value: bool) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_bool_id.p());
-        (*this).vptr = &raw const ParseResultHolder_bool_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct torque_ParseResultHolder_f5c2d<T> {
-    pub base: ParseResultHolderBase,
-    pub value_: T,
-}
-
-pub static ParseResultHolder_f64_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<f64>>,)> =
+pub static PARSE_RESULT_HOLDER_F64_VTABLE: rt::Const<(rt::VTable<ParseResultHolderVtable_2<f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: ParseResultHolder_f64_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_vtable::<f64, torque_ParseResultHolder_f5c2d<f64>> {
-            destroy: torque_ParseResultHolder_f5c2d::<f64>::torque_dtor_b9660,
+        type_info: PARSE_RESULT_HOLDER_2_TYPE_INFO.p() as *const rt::TypeInfo,
+        slots: ParseResultHolderVtable_2::<f64, ParseResultHolderVtable<f64>> {
+            destroy: ParseResultHolderVtable::<f64>::destroy,
             delete: |p0| unsafe {
-                torque_ParseResultHolder_f5c2d::<f64>::torque_dtor_b9660(p0);
+                ParseResultHolderVtable::<f64>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl torque_ParseResultHolder_f5c2d<f64> {
-    #[inline]
-    pub unsafe fn torque_dtor_b9660(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
+pub type ParseResultHolderVtableI32 = ParseResultHolderVtable_2<i32, ParseResultHolderVtable_3<i32>>;
 
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: f64) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_f64_id.p());
-        (*this).base.vptr = &raw const ParseResultHolder_f64_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
-    }
-}
-
-pub type ParseResultHolder_i32_vtable = ParseResultHolder_vtable<i32, torque_ParseResultHolder_96bfb<i32>>;
-
-pub static ParseResultHolder_i32_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_i32_vtable>,)> =
+pub static PARSE_RESULT_HOLDER_I32_VTABLE: rt::Const<(rt::VTable<ParseResultHolderVtableI32>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: ParseResultHolder_i32_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_i32_vtable {
-            destroy: torque_ParseResultHolder_96bfb::<i32>::torque_dtor_8936e,
+        type_info: PARSE_RESULT_HOLDER_3_TYPE_INFO.p() as *const rt::TypeInfo,
+        slots: ParseResultHolderVtableI32 {
+            destroy: ParseResultHolderVtable_3::<i32>::destroy,
             delete: |p0| unsafe {
-                torque_ParseResultHolder_96bfb::<i32>::torque_dtor_8936e(p0);
+                ParseResultHolderVtable_3::<i32>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl torque_ParseResultHolder_96bfb<i32> {
-    #[inline]
-    pub unsafe fn torque_dtor_8936e(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
+pub type ParseResultHolderVtableI32Optional =
+    ParseResultHolderVtable_2<optional<i32>, ParseResultHolderVtable_3<optional<i32>>>;
 
-    #[inline]
-    pub unsafe fn torque_dtor_4a980(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, value: i32) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_i32_id.p());
-        (*this).vptr = &raw const ParseResultHolder_i32_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
-    }
-
-    #[inline]
-    pub unsafe fn ctor_IncrementDecrementOperator(this: *mut Self, value: IncrementDecrementOperator) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_IncrementDecrementOperator_id.p(),
-        );
-        (*this).vptr = &raw const ParseResultHolder_IncrementDecrementOperator_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
-    }
-}
-
-pub type ParseResultHolder_optional_i32_vtable =
-    ParseResultHolder_vtable<__Cr_optional_15d95<i32>, torque_ParseResultHolder_96bfb<__Cr_optional_15d95<i32>>>;
-
-pub static ParseResultHolder_optional_i32_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_optional_i32_vtable>,)> =
+pub static PARSE_RESULT_HOLDER_I32_OPTIONAL_VTABLE: rt::Const<(rt::VTable<ParseResultHolderVtableI32Optional>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: ParseResultHolder_optional_i32_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_optional_i32_vtable {
-            destroy: torque_ParseResultHolder_96bfb::<__Cr_optional_15d95<i32>>::torque_dtor_d7a9e,
+        type_info: PARSE_RESULT_HOLDER_4_TYPE_INFO.p() as *const rt::TypeInfo,
+        slots: ParseResultHolderVtableI32Optional {
+            destroy: ParseResultHolderVtable_3::<optional<i32>>::destroy,
             delete: |p0| unsafe {
-                torque_ParseResultHolder_96bfb::<__Cr_optional_15d95<i32>>::torque_dtor_d7a9e(p0);
+                ParseResultHolderVtable_3::<optional<i32>>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl torque_ParseResultHolder_96bfb<__Cr_optional_15d95<i32>> {
-    #[inline]
-    pub unsafe fn torque_dtor_d7a9e(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_optional_i32(this: *mut Self, value: __Cr_optional_15d95<i32>) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_optional_i32_id.p());
-        (*this).vptr = &raw const ParseResultHolder_optional_i32_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
-    }
-}
-
-pub static ParseResultHolder_optional_string_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<optional_string>>,
+pub static PARSE_RESULT_HOLDER_STRING_OPTIONAL_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<OptionalStringBasicString>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: ParseResultHolder_optional_string_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<optional_string, torque_ParseResultHolder_f5c2d<optional_string>> {
-        destroy: torque_ParseResultHolder_f5c2d::<optional_string>::torque_dtor_f3d42,
+    type_info: PARSE_RESULT_HOLDER_5_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<OptionalStringBasicString, ParseResultHolderVtable<OptionalStringBasicString>> {
+        destroy: ParseResultHolderVtable::<OptionalStringBasicString>::destroy,
         delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<optional_string>::torque_dtor_f3d42(p0);
+            ParseResultHolderVtable::<OptionalStringBasicString>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl torque_ParseResultHolder_f5c2d<optional_string> {
-    #[inline]
-    pub unsafe fn torque_dtor_f3d42(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_optional_string_VTABLE.0.0.slots as *const rt::Table;
-        optional_string::__Cr_dtor_32709(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
+pub type ParseResultHolderVtableTypeExpression =
+    ParseResultHolderVtable_2<optional_2<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>>;
 
-    #[inline]
-    pub unsafe fn ctor_optional_string(this: *mut Self, value: *mut optional_string) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_optional_string_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_optional_string_VTABLE.0.0.slots as *const rt::Table;
-        optional_string::__Cr_ctor_optional_string_ref_aba3b(&raw mut (*this).value_, value);
-    }
-}
-
-pub type ParseResultHolder_f7b6 = torque_ParseResultHolder_f5c2d<
-    __Cr_optional_695cf<vector_TypeExpression_ptr, __optional_move_base_vector_TypeExpression_ptr_0>,
->;
-
-pub type ParseResultHolder_f7b6_vtable = ParseResultHolder_vtable<
-    __Cr_optional_695cf<vector_TypeExpression_ptr, __optional_move_base_vector_TypeExpression_ptr_0>,
->;
-
-pub static ParseResultHolder_f7b6_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_f7b6_vtable>,)> =
+pub static PARSE_RESULT_HOLDER_TYPE_EXPRESSION_VTABLE: rt::Const<(rt::VTable<ParseResultHolderVtableTypeExpression>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: ParseResultHolder_f7b6_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_f7b6_vtable {
-            destroy: ParseResultHolder_f7b6::torque_dtor_a3674,
+        type_info: PARSE_RESULT_HOLDER_TYPE_EXPRESSION_TYPE_INFO.p() as *const rt::TypeInfo,
+        slots: ParseResultHolderVtableTypeExpression {
+            destroy: ParseResultHolderTypeExpression::destroy,
             delete: |p0| unsafe {
-                ParseResultHolder_f7b6::torque_dtor_a3674(p0);
+                ParseResultHolderTypeExpression::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl ParseResultHolder_f7b6 {
-    #[inline]
-    pub unsafe fn torque_dtor_a3674(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_f7b6_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_optional_695cf::<vector_TypeExpression_ptr, __optional_move_base_vector_TypeExpression_ptr_0>::__Cr_dtor_79b1d(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
+pub type ParseResultHolderVtableAnnotationParameter =
+    ParseResultHolderVtable_2<optional_2<AnnotationParameter, OptionalMoveBaseAnnotationParameter>>;
 
-    #[inline]
-    pub unsafe fn ctor_optional_vector_TypeExpression_ptr(
+pub static PARSE_RESULT_HOLDER_ANNOTATION_PARAMETER_2_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtableAnnotationParameter>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_ANNOTATION_PARAMETER_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtableAnnotationParameter {
+        destroy: ParseResultHolderAnnotationParameter::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderAnnotationParameter::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_CLASS_BODY_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<optional<*mut ClassBody>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_6_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<optional<*mut ClassBody>, ParseResultHolderVtable<optional<*mut ClassBody>>> {
+        destroy: ParseResultHolderVtable::<optional<*mut ClassBody>>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<optional<*mut ClassBody>>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_EXPRESSION_PTR_OPTIONAL_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<optional<*mut Expression>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_7_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<optional<*mut Expression>, ParseResultHolderVtable<optional<*mut Expression>>> {
+        destroy: ParseResultHolderVtable::<optional<*mut Expression>>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<optional<*mut Expression>>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_IDENTIFIER_PTR_OPTIONAL_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<optional<*mut Identifier>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_8_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<optional<*mut Identifier>, ParseResultHolderVtable<optional<*mut Identifier>>> {
+        destroy: ParseResultHolderVtable::<optional<*mut Identifier>>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<optional<*mut Identifier>>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub type ParseResultHolderVtableImplicitParameters =
+    ParseResultHolderVtable_2<optional_2<ImplicitParameters, OptionalMoveBaseImplicitParameters>>;
+
+pub static PARSE_RESULT_HOLDER_IMPLICIT_PARAMETERS_2_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtableImplicitParameters>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_IMPLICIT_PARAMETERS_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtableImplicitParameters {
+        destroy: ParseResultHolderImplicitParameters::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderImplicitParameters::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_STATEMENT_PTR_OPTIONAL_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<optional<*mut Statement>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_9_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<optional<*mut Statement>, ParseResultHolderVtable<optional<*mut Statement>>> {
+        destroy: ParseResultHolderVtable::<optional<*mut Statement>>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<optional<*mut Statement>>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_TYPE_EXPRESSION_PTR_OPTIONAL_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<optional<*mut TypeExpression>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_10_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<
+        optional<*mut TypeExpression>,
+        ParseResultHolderVtable<optional<*mut TypeExpression>>,
+    > {
+        destroy: ParseResultHolderVtable::<optional<*mut TypeExpression>>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<optional<*mut TypeExpression>>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_STRING_PAIR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<PairStringBasicStringConstJsonValue>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_11_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<
+        PairStringBasicStringConstJsonValue,
+        ParseResultHolderVtable<PairStringBasicStringConstJsonValue>,
+    > {
+        destroy: ParseResultHolderVtable::<PairStringBasicStringConstJsonValue>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<PairStringBasicStringConstJsonValue>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_STRING_BASIC_STRING_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<basic_string<i8>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_12_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<basic_string<i8>, ParseResultHolderVtable<basic_string<i8>>> {
+        destroy: ParseResultHolderVtable::<basic_string<i8>>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<basic_string<i8>>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_STRING_PAIR_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorStringPairAllocatorJsonValue_2>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_13_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<
+        VectorStringPairAllocatorJsonValue_2,
+        ParseResultHolderVtable<VectorStringPairAllocatorJsonValue_2>,
+    > {
+        destroy: ParseResultHolderVtable::<VectorStringPairAllocatorJsonValue_2>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorStringPairAllocatorJsonValue_2>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_STRING_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorStringAllocator>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_14_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<VectorStringAllocator, ParseResultHolderVtable<VectorStringAllocator>> {
+        destroy: ParseResultHolderVtable::<VectorStringAllocator>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorStringAllocator>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_DECLARATION_PTR_VECTOR_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorDeclarationPtrVectorAllocator>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_15_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<
+        VectorDeclarationPtrVectorAllocator,
+        ParseResultHolderVtable<VectorDeclarationPtrVectorAllocator>,
+    > {
+        destroy: ParseResultHolderVtable::<VectorDeclarationPtrVectorAllocator>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorDeclarationPtrVectorAllocator>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_ANNOTATION_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorAnnotation>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_16_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<VectorAnnotation, ParseResultHolderVtable<VectorAnnotation>> {
+        destroy: ParseResultHolderVtable::<VectorAnnotation>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorAnnotation>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_BIT_FIELD_DECLARATION_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorBitFieldDeclaration>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_17_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<VectorBitFieldDeclaration, ParseResultHolderVtable<VectorBitFieldDeclaration>> {
+        destroy: ParseResultHolderVtable::<VectorBitFieldDeclaration>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorBitFieldDeclaration>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_CLASS_FIELD_EXPRESSION_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorClassFieldExpression>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_18_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<VectorClassFieldExpression, ParseResultHolderVtable<VectorClassFieldExpression>> {
+        destroy: ParseResultHolderVtable::<VectorClassFieldExpression>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorClassFieldExpression>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_DECLARATION_PTR_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorDeclarationPtrAllocator>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_19_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<
+        VectorDeclarationPtrAllocator,
+        ParseResultHolderVtable<VectorDeclarationPtrAllocator>,
+    > {
+        destroy: ParseResultHolderVtable::<VectorDeclarationPtrAllocator>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorDeclarationPtrAllocator>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_ENUM_ENTRY_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorEnumEntry>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_20_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<VectorEnumEntry, ParseResultHolderVtable<VectorEnumEntry>> {
+        destroy: ParseResultHolderVtable::<VectorEnumEntry>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorEnumEntry>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_EXPRESSION_PTR_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorExpressionPtrAllocator_2>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_21_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<
+        VectorExpressionPtrAllocator_2,
+        ParseResultHolderVtable<VectorExpressionPtrAllocator_2>,
+    > {
+        destroy: ParseResultHolderVtable::<VectorExpressionPtrAllocator_2>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorExpressionPtrAllocator_2>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_GENERIC_PARAMETERS_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorGenericParameter>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_22_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<VectorGenericParameter, ParseResultHolderVtable<VectorGenericParameter>> {
+        destroy: ParseResultHolderVtable::<VectorGenericParameter>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorGenericParameter>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_LABEL_AND_TYPES_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorLabelAndTypes>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_23_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<VectorLabelAndTypes, ParseResultHolderVtable<VectorLabelAndTypes>> {
+        destroy: ParseResultHolderVtable::<VectorLabelAndTypes>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorLabelAndTypes>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_NAME_AND_EXPRESSION_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorNameAndExpression>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_24_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<VectorNameAndExpression, ParseResultHolderVtable<VectorNameAndExpression>> {
+        destroy: ParseResultHolderVtable::<VectorNameAndExpression>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorNameAndExpression>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_NAME_AND_TYPE_EXPRESSION_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorNameAndTypeExpression>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_25_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<
+        VectorNameAndTypeExpression,
+        ParseResultHolderVtable<VectorNameAndTypeExpression>,
+    > {
+        destroy: ParseResultHolderVtable::<VectorNameAndTypeExpression>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorNameAndTypeExpression>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_STATEMENT_PTR_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorStatementPtrAllocator_2>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_26_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<
+        VectorStatementPtrAllocator_2,
+        ParseResultHolderVtable<VectorStatementPtrAllocator_2>,
+    > {
+        destroy: ParseResultHolderVtable::<VectorStatementPtrAllocator_2>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorStatementPtrAllocator_2>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_STRUCT_FIELD_EXPRESSION_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorStructFieldExpression>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_27_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<
+        VectorStructFieldExpression,
+        ParseResultHolderVtable<VectorStructFieldExpression>,
+    > {
+        destroy: ParseResultHolderVtable::<VectorStructFieldExpression>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorStructFieldExpression>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_TRY_HANDLER_PTR_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorTryHandler>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_28_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<VectorTryHandler, ParseResultHolderVtable<VectorTryHandler>> {
+        destroy: ParseResultHolderVtable::<VectorTryHandler>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorTryHandler>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_TYPE_EXPRESSION_PTR_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorTypeExpression>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_29_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<VectorTypeExpression, ParseResultHolderVtable<VectorTypeExpression>> {
+        destroy: ParseResultHolderVtable::<VectorTypeExpression>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorTypeExpression>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_TYPESWITCH_CASE_VECTOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorTypeswitchCase>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_30_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<VectorTypeswitchCase, ParseResultHolderVtable<VectorTypeswitchCase>> {
+        destroy: ParseResultHolderVtable::<VectorTypeswitchCase>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorTypeswitchCase>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_JSON_ARRAY_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<VectorJsonValue_2>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_31_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<VectorJsonValue_2, ParseResultHolderVtable<VectorJsonValue_2>> {
+        destroy: ParseResultHolderVtable::<VectorJsonValue_2>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<VectorJsonValue_2>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_INTEGER_LITERAL_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<IntegerLiteral>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_32_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<IntegerLiteral, ParseResultHolderVtable<IntegerLiteral>> {
+        destroy: ParseResultHolderVtable::<IntegerLiteral>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<IntegerLiteral>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_ANNOTATION_VTABLE: rt::Const<(rt::VTable<ParseResultHolderVtable_2<Annotation>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: PARSE_RESULT_HOLDER_33_TYPE_INFO.p() as *const rt::TypeInfo,
+        slots: ParseResultHolderVtable_2::<Annotation, ParseResultHolderVtable<Annotation>> {
+            destroy: ParseResultHolderVtable::<Annotation>::destroy,
+            delete: |p0| unsafe {
+                ParseResultHolderVtable::<Annotation>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static PARSE_RESULT_HOLDER_ANNOTATION_PARAMETER_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<AnnotationParameter>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_34_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<AnnotationParameter, ParseResultHolderVtable<AnnotationParameter>> {
+        destroy: ParseResultHolderVtable::<AnnotationParameter>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<AnnotationParameter>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_BIT_FIELD_DECLARATION_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<BitFieldDeclaration>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_35_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<BitFieldDeclaration, ParseResultHolderVtable<BitFieldDeclaration>> {
+        destroy: ParseResultHolderVtable::<BitFieldDeclaration>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<BitFieldDeclaration>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_CLASS_FIELD_EXPRESSION_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<ClassFieldExpression>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_36_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<ClassFieldExpression, ParseResultHolderVtable<ClassFieldExpression>> {
+        destroy: ParseResultHolderVtable::<ClassFieldExpression>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<ClassFieldExpression>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_DECLARATION_PTR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<*mut Declaration>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_37_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<*mut Declaration, ParseResultHolderVtable<*mut Declaration>> {
+        destroy: ParseResultHolderVtable::<*mut Declaration>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<*mut Declaration>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_ENUM_ENTRY_VTABLE: rt::Const<(rt::VTable<ParseResultHolderVtable_2<EnumEntry>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: PARSE_RESULT_HOLDER_38_TYPE_INFO.p() as *const rt::TypeInfo,
+        slots: ParseResultHolderVtable_2::<EnumEntry, ParseResultHolderVtable<EnumEntry>> {
+            destroy: ParseResultHolderVtable::<EnumEntry>::destroy,
+            delete: |p0| unsafe {
+                ParseResultHolderVtable::<EnumEntry>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static PARSE_RESULT_HOLDER_EXPRESSION_PTR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<*mut Expression>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_39_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<*mut Expression, ParseResultHolderVtable<*mut Expression>> {
+        destroy: ParseResultHolderVtable::<*mut Expression>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<*mut Expression>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_EXPRESSION_WITH_SOURCE_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<ExpressionWithSource>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_40_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<ExpressionWithSource, ParseResultHolderVtable<ExpressionWithSource>> {
+        destroy: ParseResultHolderVtable::<ExpressionWithSource>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<ExpressionWithSource>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_GENERIC_PARAMETER_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<GenericParameter>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_41_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<GenericParameter, ParseResultHolderVtable<GenericParameter>> {
+        destroy: ParseResultHolderVtable::<GenericParameter>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<GenericParameter>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_IDENTIFIER_PTR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<*mut Identifier>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_42_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<*mut Identifier, ParseResultHolderVtable<*mut Identifier>> {
+        destroy: ParseResultHolderVtable::<*mut Identifier>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<*mut Identifier>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_IMPLICIT_PARAMETERS_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<ImplicitParameters>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_43_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<ImplicitParameters, ParseResultHolderVtable<ImplicitParameters>> {
+        destroy: ParseResultHolderVtable::<ImplicitParameters>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<ImplicitParameters>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub type ParseResultHolderVtableIncrementDecrementOperator =
+    ParseResultHolderVtable_2<IncrementDecrementOperator, ParseResultHolderVtable_3<IncrementDecrementOperator>>;
+
+pub static PARSE_RESULT_HOLDER_INCREMENT_DECREMENT_OPERATOR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtableIncrementDecrementOperator>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_44_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtableIncrementDecrementOperator {
+        destroy: ParseResultHolderVtable_3::<IncrementDecrementOperator>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable_3::<IncrementDecrementOperator>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_LABEL_AND_TYPES_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<LabelAndTypes>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_45_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<LabelAndTypes, ParseResultHolderVtable<LabelAndTypes>> {
+        destroy: ParseResultHolderVtable::<LabelAndTypes>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<LabelAndTypes>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_NAME_AND_EXPRESSION_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<NameAndExpression>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_46_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<NameAndExpression, ParseResultHolderVtable<NameAndExpression>> {
+        destroy: ParseResultHolderVtable::<NameAndExpression>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<NameAndExpression>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_NAME_AND_TYPE_EXPRESSION_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<NameAndTypeExpression>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_47_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<NameAndTypeExpression, ParseResultHolderVtable<NameAndTypeExpression>> {
+        destroy: ParseResultHolderVtable::<NameAndTypeExpression>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<NameAndTypeExpression>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_PARAMETER_LIST_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<ParameterList>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_48_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<ParameterList, ParseResultHolderVtable<ParameterList>> {
+        destroy: ParseResultHolderVtable::<ParameterList>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<ParameterList>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_STATEMENT_PTR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<*mut Statement>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_49_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<*mut Statement, ParseResultHolderVtable<*mut Statement>> {
+        destroy: ParseResultHolderVtable::<*mut Statement>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<*mut Statement>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_STRUCT_FIELD_EXPRESSION_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<StructFieldExpression>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_50_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<StructFieldExpression, ParseResultHolderVtable<StructFieldExpression>> {
+        destroy: ParseResultHolderVtable::<StructFieldExpression>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<StructFieldExpression>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_TRY_HANDLER_PTR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<*mut TryHandler>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_51_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<*mut TryHandler, ParseResultHolderVtable<*mut TryHandler>> {
+        destroy: ParseResultHolderVtable::<*mut TryHandler>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<*mut TryHandler>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_TYPE_EXPRESSION_PTR_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<*mut TypeExpression>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_52_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<*mut TypeExpression, ParseResultHolderVtable<*mut TypeExpression>> {
+        destroy: ParseResultHolderVtable::<*mut TypeExpression>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<*mut TypeExpression>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_TYPESWITCH_CASE_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolderVtable_2<TypeswitchCase>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: PARSE_RESULT_HOLDER_53_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolderVtable_2::<TypeswitchCase, ParseResultHolderVtable<TypeswitchCase>> {
+        destroy: ParseResultHolderVtable::<TypeswitchCase>::destroy,
+        delete: |p0| unsafe {
+            ParseResultHolderVtable::<TypeswitchCase>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static PARSE_RESULT_HOLDER_JSON_VALUE_VTABLE: rt::Const<(rt::VTable<ParseResultHolderVtable_2<JsonValue>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: PARSE_RESULT_HOLDER_54_TYPE_INFO.p() as *const rt::TypeInfo,
+        slots: ParseResultHolderVtable_2::<JsonValue, ParseResultHolderVtable<JsonValue>> {
+            destroy: ParseResultHolderVtable::<JsonValue>::destroy,
+            delete: |p0| unsafe {
+                ParseResultHolderVtable::<JsonValue>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub trait Construct<T>: Sized {
+    unsafe fn construct(this: *mut Self, value: T);
+}
+
+pub trait Construct_4<T>: Sized {
+    unsafe fn construct(
         this: *mut Self,
-        value: *mut __Cr_optional_695cf<vector_TypeExpression_ptr, __optional_move_base_vector_TypeExpression_ptr_0>,
-    ) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_f7b6_id.p());
+        value: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
+    );
+}
 
-        (*this).base.vptr = &raw const ParseResultHolder_f7b6_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_optional_695cf::<vector_TypeExpression_ptr, __optional_move_base_vector_TypeExpression_ptr_0>::__Cr_ctor_T_bdea5(&raw mut (*this).value_, value);
+pub trait Construct_3<T>: Sized {
+    unsafe fn construct(this: *mut Self, value: *mut T);
+}
+
+pub trait Construct_2<T>: Sized {
+    unsafe fn construct(this: *mut Self, value: *mut T);
+}
+
+impl Construct<bool> for ParseResultHolderVtable_3<bool> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: bool) { ParseResultHolderVtable_3::<bool>::construct(this, value) }
+}
+
+impl Construct<f64> for ParseResultHolderVtable<f64> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: f64) { ParseResultHolderVtable::<f64>::construct(this, value) }
+}
+
+impl Construct<i32> for ParseResultHolderVtable_3<i32> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: i32) { ParseResultHolderVtable_3::<i32>::construct(this, value) }
+}
+
+impl Construct<optional<i32>> for ParseResultHolderVtable_3<optional<i32>> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: optional<i32>) {
+        ParseResultHolderVtable_3::<optional<i32>>::construct(this, value)
     }
 }
 
-pub type ParseResultHolder_optional_AnnotationParameter = torque_ParseResultHolder_f5c2d<
-    __Cr_optional_695cf<AnnotationParameter, __optional_move_base_AnnotationParameter_0>,
->;
-
-pub type ParseResultHolder_optional_AnnotationParameter_vtable =
-    ParseResultHolder_vtable<__Cr_optional_695cf<AnnotationParameter, __optional_move_base_AnnotationParameter_0>>;
-
-pub static ParseResultHolder_optional_AnnotationParameter_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_optional_AnnotationParameter_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_optional_AnnotationParameter_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_optional_AnnotationParameter_vtable {
-        destroy: ParseResultHolder_optional_AnnotationParameter::torque_dtor_1902a,
-        delete: |p0| unsafe {
-            ParseResultHolder_optional_AnnotationParameter::torque_dtor_1902a(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl ParseResultHolder_optional_AnnotationParameter {
-    #[inline]
-    pub unsafe fn torque_dtor_1902a(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const ParseResultHolder_optional_AnnotationParameter_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_optional_695cf::<AnnotationParameter, __optional_move_base_AnnotationParameter_0>::__Cr_dtor_5ff30(
-            &raw mut (*this).value_,
-        );
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
+impl Construct_4<basic_string<i8>> for ParseResultHolderVtable<OptionalStringBasicString> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut OptionalStringBasicString) {
+        ParseResultHolderVtable::<OptionalStringBasicString>::construct(this, value)
     }
+}
 
-    #[inline]
-    pub unsafe fn ctor_optional_AnnotationParameter(
+impl Construct_3<optional_2<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>>
+    for ParseResultHolderTypeExpression
+{
+    #[inline(always)]
+    unsafe fn construct(
         this: *mut Self,
-        value: *mut __Cr_optional_695cf<AnnotationParameter, __optional_move_base_AnnotationParameter_0>,
+        value: *mut optional_2<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>,
     ) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_optional_AnnotationParameter_id.p(),
-        );
-
-        (*this).base.vptr =
-            &raw const ParseResultHolder_optional_AnnotationParameter_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_optional_695cf::<AnnotationParameter, __optional_move_base_AnnotationParameter_0>::ctor_optional_AnnotationParameter_ref(&raw mut (*this).value_, value);
+        ParseResultHolderTypeExpression::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_optional_ClassBody_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<__Cr_optional_15d95<*mut ClassBody>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_optional_ClassBody_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<
-        __Cr_optional_15d95<*mut ClassBody>,
-        torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut ClassBody>>,
-    > {
-        destroy: torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut ClassBody>>::torque_dtor_5a237,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut ClassBody>>::torque_dtor_5a237(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut ClassBody>> {
-    #[inline]
-    pub unsafe fn torque_dtor_5a237(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_optional_ClassBody_ptr(this: *mut Self, value: __Cr_optional_15d95<*mut ClassBody>) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_optional_ClassBody_ptr_id.p(),
-        );
-        (*this).base.vptr = &raw const ParseResultHolder_optional_ClassBody_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
-    }
-}
-
-pub static ParseResultHolder_optional_Expression_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<__Cr_optional_15d95<*mut Expression>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_optional_Expression_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<
-        __Cr_optional_15d95<*mut Expression>,
-        torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Expression>>,
-    > {
-        destroy: torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut Expression>>::torque_dtor_656b5,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut Expression>>::torque_dtor_656b5(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Expression>> {
-    #[inline]
-    pub unsafe fn torque_dtor_656b5(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_optional_Expression_ptr(this: *mut Self, value: __Cr_optional_15d95<*mut Expression>) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_optional_Expression_ptr_id.p(),
-        );
-        (*this).base.vptr = &raw const ParseResultHolder_optional_Expression_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
-    }
-}
-
-pub static ParseResultHolder_optional_Identifier_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<__Cr_optional_15d95<*mut Identifier>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_optional_Identifier_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<
-        __Cr_optional_15d95<*mut Identifier>,
-        torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Identifier>>,
-    > {
-        destroy: torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut Identifier>>::torque_dtor_c84f9,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut Identifier>>::torque_dtor_c84f9(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Identifier>> {
-    #[inline]
-    pub unsafe fn torque_dtor_c84f9(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_optional_Identifier_ptr(this: *mut Self, value: __Cr_optional_15d95<*mut Identifier>) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_optional_Identifier_ptr_id.p(),
-        );
-        (*this).base.vptr = &raw const ParseResultHolder_optional_Identifier_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
-    }
-}
-
-pub type ParseResultHolder_optional_ImplicitParameters =
-    torque_ParseResultHolder_f5c2d<__Cr_optional_695cf<ImplicitParameters, __optional_move_base_ImplicitParameters_0>>;
-
-pub type ParseResultHolder_optional_ImplicitParameters_vtable =
-    ParseResultHolder_vtable<__Cr_optional_695cf<ImplicitParameters, __optional_move_base_ImplicitParameters_0>>;
-
-pub static ParseResultHolder_optional_ImplicitParameters_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_optional_ImplicitParameters_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_optional_ImplicitParameters_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_optional_ImplicitParameters_vtable {
-        destroy: ParseResultHolder_optional_ImplicitParameters::torque_dtor_e97ee,
-        delete: |p0| unsafe {
-            ParseResultHolder_optional_ImplicitParameters::torque_dtor_e97ee(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl ParseResultHolder_optional_ImplicitParameters {
-    #[inline]
-    pub unsafe fn torque_dtor_e97ee(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const ParseResultHolder_optional_ImplicitParameters_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_optional_695cf::<ImplicitParameters, __optional_move_base_ImplicitParameters_0>::__Cr_dtor_a3f10(
-            &raw mut (*this).value_,
-        );
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_optional_ImplicitParameters(
+impl Construct_4<AnnotationParameter> for ParseResultHolderAnnotationParameter {
+    #[inline(always)]
+    unsafe fn construct(
         this: *mut Self,
-        value: *mut __Cr_optional_695cf<ImplicitParameters, __optional_move_base_ImplicitParameters_0>,
+        value: *mut optional_2<AnnotationParameter, OptionalMoveBaseAnnotationParameter>,
     ) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_optional_ImplicitParameters_id.p(),
-        );
-
-        (*this).base.vptr =
-            &raw const ParseResultHolder_optional_ImplicitParameters_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_optional_695cf::<ImplicitParameters, __optional_move_base_ImplicitParameters_0>::ctor_optional_ImplicitParameters_ref(&raw mut (*this).value_, value);
+        ParseResultHolderAnnotationParameter::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_optional_Statement_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<__Cr_optional_15d95<*mut Statement>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_optional_Statement_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<
-        __Cr_optional_15d95<*mut Statement>,
-        torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Statement>>,
-    > {
-        destroy: torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut Statement>>::torque_dtor_051a8,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut Statement>>::torque_dtor_051a8(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Statement>> {
-    #[inline]
-    pub unsafe fn torque_dtor_051a8(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_optional_Statement_ptr(this: *mut Self, value: __Cr_optional_15d95<*mut Statement>) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_optional_Statement_ptr_id.p(),
-        );
-        (*this).base.vptr = &raw const ParseResultHolder_optional_Statement_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
+impl Construct<optional<*mut ClassBody>> for ParseResultHolderVtable<optional<*mut ClassBody>> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: optional<*mut ClassBody>) {
+        ParseResultHolderVtable::<optional<*mut ClassBody>>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_optional_TypeExpression_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<__Cr_optional_15d95<*mut TypeExpression>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_optional_TypeExpression_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<
-        __Cr_optional_15d95<*mut TypeExpression>,
-        torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut TypeExpression>>,
-    > {
-        destroy: torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut TypeExpression>>::torque_dtor_d691b,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut TypeExpression>>::torque_dtor_d691b(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut TypeExpression>> {
-    #[inline]
-    pub unsafe fn torque_dtor_d691b(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_optional_TypeExpression_ptr(this: *mut Self, value: __Cr_optional_15d95<*mut TypeExpression>) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_optional_TypeExpression_ptr_id.p(),
-        );
-        (*this).base.vptr =
-            &raw const ParseResultHolder_optional_TypeExpression_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
+impl Construct<optional<*mut Expression>> for ParseResultHolderVtable<optional<*mut Expression>> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: optional<*mut Expression>) {
+        ParseResultHolderVtable::<optional<*mut Expression>>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_pair_string_JsonValue_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<pair_const_string_JsonValue>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_pair_string_JsonValue_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<
-        pair_const_string_JsonValue,
-        torque_ParseResultHolder_f5c2d<pair_const_string_JsonValue>,
-    > {
-        destroy: torque_ParseResultHolder_f5c2d::<pair_const_string_JsonValue>::torque_dtor_25aad,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<pair_const_string_JsonValue>::torque_dtor_25aad(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<pair_const_string_JsonValue> {
-    #[inline]
-    pub unsafe fn torque_dtor_25aad(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_pair_string_JsonValue_VTABLE.0.0.slots as *const rt::Table;
-        pair_const_string_JsonValue::__Cr_dtor_3f12b(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_pair_string_JsonValue(this: *mut Self, value: *mut pair_const_string_JsonValue) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_pair_string_JsonValue_id.p(),
-        );
-
-        (*this).base.vptr = &raw const ParseResultHolder_pair_string_JsonValue_VTABLE.0.0.slots as *const rt::Table;
-        pair_const_string_JsonValue::__Cr_ctor_pair_string_JsonValue_ref_eccc6(&raw mut (*this).value_, value);
+impl Construct<optional<*mut Identifier>> for ParseResultHolderVtable<optional<*mut Identifier>> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: optional<*mut Identifier>) {
+        ParseResultHolderVtable::<optional<*mut Identifier>>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_string_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<basic_string<i8>>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: ParseResultHolder_string_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_vtable::<basic_string<i8>, torque_ParseResultHolder_f5c2d<basic_string<i8>>> {
-            destroy: torque_ParseResultHolder_f5c2d::<basic_string<i8>>::torque_dtor_d7512,
-            delete: |p0| unsafe {
-                torque_ParseResultHolder_f5c2d::<basic_string<i8>>::torque_dtor_d7512(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl torque_ParseResultHolder_f5c2d<basic_string<i8>> {
-    #[inline]
-    pub unsafe fn torque_dtor_d7512(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_string_VTABLE.0.0.slots as *const rt::Table;
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, value: *mut basic_string<i8>) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_string_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_string_VTABLE.0.0.slots as *const rt::Table;
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).value_, value);
-    }
-}
-
-pub static ParseResultHolder_vector_pair_string_JsonValue_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<__Cr_vector_pair_string_JsonValue_37168>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_vector_pair_string_JsonValue_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<
-        __Cr_vector_pair_string_JsonValue_37168,
-        torque_ParseResultHolder_f5c2d<__Cr_vector_pair_string_JsonValue_37168>,
-    > {
-        destroy: torque_ParseResultHolder_f5c2d::<__Cr_vector_pair_string_JsonValue_37168>::torque_dtor_b2c39,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<__Cr_vector_pair_string_JsonValue_37168>::torque_dtor_b2c39(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<__Cr_vector_pair_string_JsonValue_37168> {
-    #[inline]
-    pub unsafe fn torque_dtor_b2c39(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const ParseResultHolder_vector_pair_string_JsonValue_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_vector_pair_string_JsonValue_37168::__Cr_dtor_b1a4b(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_vector_pair_string_JsonValue(
+impl Construct_3<optional_2<ImplicitParameters, OptionalMoveBaseImplicitParameters>>
+    for ParseResultHolderImplicitParameters
+{
+    #[inline(always)]
+    unsafe fn construct(
         this: *mut Self,
-        value: *mut __Cr_vector_pair_string_JsonValue_37168,
+        value: *mut optional_2<ImplicitParameters, OptionalMoveBaseImplicitParameters>,
     ) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_vector_pair_string_JsonValue_id.p(),
-        );
-
-        (*this).base.vptr =
-            &raw const ParseResultHolder_vector_pair_string_JsonValue_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = __Cr_vector_pair_string_JsonValue_37168::__Cr_new_T_8c437(value);
+        ParseResultHolderImplicitParameters::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_vector_string_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<vector_string>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: ParseResultHolder_vector_string_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_vtable::<vector_string, torque_ParseResultHolder_f5c2d<vector_string>> {
-            destroy: torque_ParseResultHolder_f5c2d::<vector_string>::torque_dtor_66d58,
-            delete: |p0| unsafe {
-                torque_ParseResultHolder_f5c2d::<vector_string>::torque_dtor_66d58(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl torque_ParseResultHolder_f5c2d<vector_string> {
-    #[inline]
-    pub unsafe fn torque_dtor_66d58(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_vector_string_VTABLE.0.0.slots as *const rt::Table;
-        vector_string::__Cr_dtor_81355(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_vector_string(this: *mut Self, value: *mut vector_string) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_vector_string_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_vector_string_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = vector_string::__Cr_new_T_8c437(value);
+impl Construct<optional<*mut Statement>> for ParseResultHolderVtable<optional<*mut Statement>> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: optional<*mut Statement>) {
+        ParseResultHolderVtable::<optional<*mut Statement>>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_vector_vector_Declaration_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<vector_vector_Declaration_ptr>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_vector_vector_Declaration_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<
-        vector_vector_Declaration_ptr,
-        torque_ParseResultHolder_f5c2d<vector_vector_Declaration_ptr>,
-    > {
-        destroy: torque_ParseResultHolder_f5c2d::<vector_vector_Declaration_ptr>::torque_dtor_ac951,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<vector_vector_Declaration_ptr>::torque_dtor_ac951(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<vector_vector_Declaration_ptr> {
-    #[inline]
-    pub unsafe fn torque_dtor_ac951(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const ParseResultHolder_vector_vector_Declaration_ptr_VTABLE.0.0.slots as *const rt::Table;
-        vector_vector_Declaration_ptr::__Cr_dtor_326a8(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_vector_vector_Declaration_ptr(this: *mut Self, value: *mut vector_vector_Declaration_ptr) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_vector_vector_Declaration_ptr_id.p(),
-        );
-
-        (*this).base.vptr =
-            &raw const ParseResultHolder_vector_vector_Declaration_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = vector_vector_Declaration_ptr::__Cr_new_T_8c437(value);
+impl Construct<optional<*mut TypeExpression>> for ParseResultHolderVtable<optional<*mut TypeExpression>> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: optional<*mut TypeExpression>) {
+        ParseResultHolderVtable::<optional<*mut TypeExpression>>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_vector_Annotation_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<vector_Annotation>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_vector_Annotation_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<vector_Annotation, torque_ParseResultHolder_f5c2d<vector_Annotation>> {
-        destroy: torque_ParseResultHolder_f5c2d::<vector_Annotation>::torque_dtor_ed900,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<vector_Annotation>::torque_dtor_ed900(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<vector_Annotation> {
-    #[inline]
-    pub unsafe fn torque_dtor_ed900(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_vector_Annotation_VTABLE.0.0.slots as *const rt::Table;
-        vector_Annotation::__Cr_dtor_29505(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_vector_Annotation(this: *mut Self, value: *mut vector_Annotation) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_vector_Annotation_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_vector_Annotation_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = vector_Annotation::__Cr_new_T_8c437(value);
+impl Construct_3<PairStringBasicStringConstJsonValue> for ParseResultHolderVtable<PairStringBasicStringConstJsonValue> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut PairStringBasicStringConstJsonValue) {
+        ParseResultHolderVtable::<PairStringBasicStringConstJsonValue>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_vector_BitFieldDeclaration_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<vector_BitFieldDeclaration>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_vector_BitFieldDeclaration_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<
-        vector_BitFieldDeclaration,
-        torque_ParseResultHolder_f5c2d<vector_BitFieldDeclaration>,
-    > {
-        destroy: torque_ParseResultHolder_f5c2d::<vector_BitFieldDeclaration>::torque_dtor_c3e2e,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<vector_BitFieldDeclaration>::torque_dtor_c3e2e(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<vector_BitFieldDeclaration> {
-    #[inline]
-    pub unsafe fn torque_dtor_c3e2e(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const ParseResultHolder_vector_BitFieldDeclaration_VTABLE.0.0.slots as *const rt::Table;
-        vector_BitFieldDeclaration::__Cr_dtor_29b11(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_vector_BitFieldDeclaration(this: *mut Self, value: *mut vector_BitFieldDeclaration) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_vector_BitFieldDeclaration_id.p(),
-        );
-
-        (*this).base.vptr =
-            &raw const ParseResultHolder_vector_BitFieldDeclaration_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = vector_BitFieldDeclaration::__Cr_new_T_8c437(value);
+impl Construct_3<basic_string<i8>> for ParseResultHolderVtable<basic_string<i8>> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut basic_string<i8>) {
+        ParseResultHolderVtable::<basic_string<i8>>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_vector_ClassFieldExpression_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<vector_ClassFieldExpression>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_vector_ClassFieldExpression_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<
-        vector_ClassFieldExpression,
-        torque_ParseResultHolder_f5c2d<vector_ClassFieldExpression>,
-    > {
-        destroy: torque_ParseResultHolder_f5c2d::<vector_ClassFieldExpression>::torque_dtor_d597b,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<vector_ClassFieldExpression>::torque_dtor_d597b(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<vector_ClassFieldExpression> {
-    #[inline]
-    pub unsafe fn torque_dtor_d597b(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const ParseResultHolder_vector_ClassFieldExpression_VTABLE.0.0.slots as *const rt::Table;
-        vector_ClassFieldExpression::__Cr_dtor_c5cec(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_vector_ClassFieldExpression(this: *mut Self, value: *mut vector_ClassFieldExpression) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_vector_ClassFieldExpression_id.p(),
-        );
-
-        (*this).base.vptr =
-            &raw const ParseResultHolder_vector_ClassFieldExpression_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = vector_ClassFieldExpression::__Cr_new_T_8c437(value);
+impl Construct_2<VectorStringPairAllocatorJsonValue_2>
+    for ParseResultHolderVtable<VectorStringPairAllocatorJsonValue_2>
+{
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorStringPairAllocatorJsonValue_2) {
+        ParseResultHolderVtable::<VectorStringPairAllocatorJsonValue_2>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_vector_Declaration_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<vector_Declaration_ptr>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_vector_Declaration_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<vector_Declaration_ptr, torque_ParseResultHolder_f5c2d<vector_Declaration_ptr>> {
-        destroy: torque_ParseResultHolder_f5c2d::<vector_Declaration_ptr>::torque_dtor_55752,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<vector_Declaration_ptr>::torque_dtor_55752(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<vector_Declaration_ptr> {
-    #[inline]
-    pub unsafe fn torque_dtor_55752(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_vector_Declaration_ptr_VTABLE.0.0.slots as *const rt::Table;
-        vector_Declaration_ptr::__Cr_dtor_29b11(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_vector_Declaration_ptr(this: *mut Self, value: *mut vector_Declaration_ptr) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_vector_Declaration_ptr_id.p(),
-        );
-
-        (*this).base.vptr = &raw const ParseResultHolder_vector_Declaration_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = vector_Declaration_ptr::__Cr_new_T_8c437(value);
+impl Construct_2<VectorStringAllocator> for ParseResultHolderVtable<VectorStringAllocator> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorStringAllocator) {
+        ParseResultHolderVtable::<VectorStringAllocator>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_vector_EnumEntry_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<vector_EnumEntry>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_vector_EnumEntry_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<vector_EnumEntry, torque_ParseResultHolder_f5c2d<vector_EnumEntry>> {
-        destroy: torque_ParseResultHolder_f5c2d::<vector_EnumEntry>::torque_dtor_e361a,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<vector_EnumEntry>::torque_dtor_e361a(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<vector_EnumEntry> {
-    #[inline]
-    pub unsafe fn torque_dtor_e361a(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_vector_EnumEntry_VTABLE.0.0.slots as *const rt::Table;
-        vector_EnumEntry::__Cr_dtor_cc98d(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_vector_EnumEntry(this: *mut Self, value: *mut vector_EnumEntry) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_vector_EnumEntry_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_vector_EnumEntry_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = vector_EnumEntry::__Cr_new_T_8c437(value);
+impl Construct_2<VectorDeclarationPtrVectorAllocator> for ParseResultHolderVtable<VectorDeclarationPtrVectorAllocator> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorDeclarationPtrVectorAllocator) {
+        ParseResultHolderVtable::<VectorDeclarationPtrVectorAllocator>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_vector_Expression_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<__Cr_vector_Expression_ptr_8aae8>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_vector_Expression_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<
-        __Cr_vector_Expression_ptr_8aae8,
-        torque_ParseResultHolder_f5c2d<__Cr_vector_Expression_ptr_8aae8>,
-    > {
-        destroy: torque_ParseResultHolder_f5c2d::<__Cr_vector_Expression_ptr_8aae8>::torque_dtor_c1fa9,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<__Cr_vector_Expression_ptr_8aae8>::torque_dtor_c1fa9(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<__Cr_vector_Expression_ptr_8aae8> {
-    #[inline]
-    pub unsafe fn torque_dtor_c1fa9(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_vector_Expression_ptr_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_vector_Expression_ptr_8aae8::__Cr_dtor_29b11(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_vector_Expression_ptr(this: *mut Self, value: *mut __Cr_vector_Expression_ptr_8aae8) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_vector_Expression_ptr_id.p(),
-        );
-
-        (*this).base.vptr = &raw const ParseResultHolder_vector_Expression_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = __Cr_vector_Expression_ptr_8aae8::__Cr_new_T_8c437(value);
+impl Construct_2<VectorAnnotation> for ParseResultHolderVtable<VectorAnnotation> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorAnnotation) {
+        ParseResultHolderVtable::<VectorAnnotation>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_GenericParameters_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<GenericParameters>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_GenericParameters_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<GenericParameters, torque_ParseResultHolder_f5c2d<GenericParameters>> {
-        destroy: torque_ParseResultHolder_f5c2d::<GenericParameters>::torque_dtor_03772,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<GenericParameters>::torque_dtor_03772(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<GenericParameters> {
-    #[inline]
-    pub unsafe fn torque_dtor_03772(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_GenericParameters_VTABLE.0.0.slots as *const rt::Table;
-        GenericParameters::__Cr_dtor_29b11(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_GenericParameters(this: *mut Self, value: *mut GenericParameters) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_GenericParameters_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_GenericParameters_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = GenericParameters::__Cr_new_T_8c437(value);
+impl Construct_2<VectorBitFieldDeclaration> for ParseResultHolderVtable<VectorBitFieldDeclaration> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorBitFieldDeclaration) {
+        ParseResultHolderVtable::<VectorBitFieldDeclaration>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_LabelAndTypesVector_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<LabelAndTypesVector>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_LabelAndTypesVector_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<LabelAndTypesVector, torque_ParseResultHolder_f5c2d<LabelAndTypesVector>> {
-        destroy: torque_ParseResultHolder_f5c2d::<LabelAndTypesVector>::torque_dtor_ecbe8,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<LabelAndTypesVector>::torque_dtor_ecbe8(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<LabelAndTypesVector> {
-    #[inline]
-    pub unsafe fn torque_dtor_ecbe8(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_LabelAndTypesVector_VTABLE.0.0.slots as *const rt::Table;
-        LabelAndTypesVector::__Cr_dtor_c7a91(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_LabelAndTypesVector(this: *mut Self, value: *mut LabelAndTypesVector) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_LabelAndTypesVector_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_LabelAndTypesVector_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = LabelAndTypesVector::__Cr_new_T_8c437(value);
+impl Construct_2<VectorClassFieldExpression> for ParseResultHolderVtable<VectorClassFieldExpression> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorClassFieldExpression) {
+        ParseResultHolderVtable::<VectorClassFieldExpression>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_vector_NameAndExpression_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<vector_NameAndExpression>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_vector_NameAndExpression_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<
-        vector_NameAndExpression,
-        torque_ParseResultHolder_f5c2d<vector_NameAndExpression>,
-    > {
-        destroy: torque_ParseResultHolder_f5c2d::<vector_NameAndExpression>::torque_dtor_6d70c,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<vector_NameAndExpression>::torque_dtor_6d70c(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<vector_NameAndExpression> {
-    #[inline]
-    pub unsafe fn torque_dtor_6d70c(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_vector_NameAndExpression_VTABLE.0.0.slots as *const rt::Table;
-        vector_NameAndExpression::__Cr_dtor_29b11(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_vector_NameAndExpression(this: *mut Self, value: *mut vector_NameAndExpression) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_vector_NameAndExpression_id.p(),
-        );
-
-        (*this).base.vptr = &raw const ParseResultHolder_vector_NameAndExpression_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = vector_NameAndExpression::__Cr_new_T_8c437(value);
+impl Construct_2<VectorDeclarationPtrAllocator> for ParseResultHolderVtable<VectorDeclarationPtrAllocator> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorDeclarationPtrAllocator) {
+        ParseResultHolderVtable::<VectorDeclarationPtrAllocator>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_vector_NameAndTypeExpression_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<vector_NameAndTypeExpression>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_vector_NameAndTypeExpression_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<
-        vector_NameAndTypeExpression,
-        torque_ParseResultHolder_f5c2d<vector_NameAndTypeExpression>,
-    > {
-        destroy: torque_ParseResultHolder_f5c2d::<vector_NameAndTypeExpression>::torque_dtor_9d5b2,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<vector_NameAndTypeExpression>::torque_dtor_9d5b2(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<vector_NameAndTypeExpression> {
-    #[inline]
-    pub unsafe fn torque_dtor_9d5b2(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const ParseResultHolder_vector_NameAndTypeExpression_VTABLE.0.0.slots as *const rt::Table;
-        vector_NameAndTypeExpression::__Cr_dtor_29b11(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_vector_NameAndTypeExpression(this: *mut Self, value: *mut vector_NameAndTypeExpression) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_vector_NameAndTypeExpression_id.p(),
-        );
-
-        (*this).base.vptr =
-            &raw const ParseResultHolder_vector_NameAndTypeExpression_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = vector_NameAndTypeExpression::__Cr_new_T_8c437(value);
+impl Construct_2<VectorEnumEntry> for ParseResultHolderVtable<VectorEnumEntry> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorEnumEntry) {
+        ParseResultHolderVtable::<VectorEnumEntry>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_vector_Statement_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<__Cr_vector_Statement_ptr_8e4f4>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_vector_Statement_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<
-        __Cr_vector_Statement_ptr_8e4f4,
-        torque_ParseResultHolder_f5c2d<__Cr_vector_Statement_ptr_8e4f4>,
-    > {
-        destroy: torque_ParseResultHolder_f5c2d::<__Cr_vector_Statement_ptr_8e4f4>::torque_dtor_d3a40,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<__Cr_vector_Statement_ptr_8e4f4>::torque_dtor_d3a40(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<__Cr_vector_Statement_ptr_8e4f4> {
-    #[inline]
-    pub unsafe fn torque_dtor_d3a40(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_vector_Statement_ptr_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_vector_Statement_ptr_8e4f4::__Cr_dtor_29b11(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_vector_Statement_ptr(this: *mut Self, value: *mut __Cr_vector_Statement_ptr_8e4f4) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_vector_Statement_ptr_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_vector_Statement_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = __Cr_vector_Statement_ptr_8e4f4::__Cr_new_T_8c437(value);
+impl Construct_2<VectorExpressionPtrAllocator_2> for ParseResultHolderVtable<VectorExpressionPtrAllocator_2> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorExpressionPtrAllocator_2) {
+        ParseResultHolderVtable::<VectorExpressionPtrAllocator_2>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_vector_StructFieldExpression_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<vector_StructFieldExpression>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_vector_StructFieldExpression_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<
-        vector_StructFieldExpression,
-        torque_ParseResultHolder_f5c2d<vector_StructFieldExpression>,
-    > {
-        destroy: torque_ParseResultHolder_f5c2d::<vector_StructFieldExpression>::torque_dtor_23eac,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<vector_StructFieldExpression>::torque_dtor_23eac(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<vector_StructFieldExpression> {
-    #[inline]
-    pub unsafe fn torque_dtor_23eac(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const ParseResultHolder_vector_StructFieldExpression_VTABLE.0.0.slots as *const rt::Table;
-        vector_StructFieldExpression::__Cr_dtor_29b11(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_vector_StructFieldExpression(this: *mut Self, value: *mut vector_StructFieldExpression) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_vector_StructFieldExpression_id.p(),
-        );
-
-        (*this).base.vptr =
-            &raw const ParseResultHolder_vector_StructFieldExpression_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = vector_StructFieldExpression::__Cr_new_T_8c437(value);
+impl Construct_2<VectorGenericParameter> for ParseResultHolderVtable<VectorGenericParameter> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorGenericParameter) {
+        ParseResultHolderVtable::<VectorGenericParameter>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_vector_TryHandler_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<vector_TryHandler_ptr>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_vector_TryHandler_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<vector_TryHandler_ptr, torque_ParseResultHolder_f5c2d<vector_TryHandler_ptr>> {
-        destroy: torque_ParseResultHolder_f5c2d::<vector_TryHandler_ptr>::torque_dtor_08d2d,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<vector_TryHandler_ptr>::torque_dtor_08d2d(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<vector_TryHandler_ptr> {
-    #[inline]
-    pub unsafe fn torque_dtor_08d2d(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_vector_TryHandler_ptr_VTABLE.0.0.slots as *const rt::Table;
-        vector_TryHandler_ptr::__Cr_dtor_29b11(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_vector_TryHandler_ptr(this: *mut Self, value: *mut vector_TryHandler_ptr) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_vector_TryHandler_ptr_id.p(),
-        );
-
-        (*this).base.vptr = &raw const ParseResultHolder_vector_TryHandler_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = vector_TryHandler_ptr::__Cr_new_T_8c437(value);
+impl Construct_2<VectorLabelAndTypes> for ParseResultHolderVtable<VectorLabelAndTypes> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorLabelAndTypes) {
+        ParseResultHolderVtable::<VectorLabelAndTypes>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_vector_TypeExpression_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<vector_TypeExpression_ptr>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_vector_TypeExpression_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<
-        vector_TypeExpression_ptr,
-        torque_ParseResultHolder_f5c2d<vector_TypeExpression_ptr>,
-    > {
-        destroy: torque_ParseResultHolder_f5c2d::<vector_TypeExpression_ptr>::torque_dtor_8ce17,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<vector_TypeExpression_ptr>::torque_dtor_8ce17(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<vector_TypeExpression_ptr> {
-    #[inline]
-    pub unsafe fn torque_dtor_8ce17(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_vector_TypeExpression_ptr_VTABLE.0.0.slots as *const rt::Table;
-        vector_TypeExpression_ptr::__Cr_dtor_29b11(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_vector_TypeExpression_ptr(this: *mut Self, value: *mut vector_TypeExpression_ptr) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_vector_TypeExpression_ptr_id.p(),
-        );
-
-        (*this).base.vptr = &raw const ParseResultHolder_vector_TypeExpression_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = vector_TypeExpression_ptr::__Cr_new_T_8c437(value);
+impl Construct_2<VectorNameAndExpression> for ParseResultHolderVtable<VectorNameAndExpression> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorNameAndExpression) {
+        ParseResultHolderVtable::<VectorNameAndExpression>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_vector_TypeswitchCase_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<vector_TypeswitchCase>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_vector_TypeswitchCase_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<vector_TypeswitchCase, torque_ParseResultHolder_f5c2d<vector_TypeswitchCase>> {
-        destroy: torque_ParseResultHolder_f5c2d::<vector_TypeswitchCase>::torque_dtor_87ab2,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<vector_TypeswitchCase>::torque_dtor_87ab2(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<vector_TypeswitchCase> {
-    #[inline]
-    pub unsafe fn torque_dtor_87ab2(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_vector_TypeswitchCase_VTABLE.0.0.slots as *const rt::Table;
-        vector_TypeswitchCase::__Cr_dtor_29b11(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_vector_TypeswitchCase(this: *mut Self, value: *mut vector_TypeswitchCase) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_vector_TypeswitchCase_id.p(),
-        );
-
-        (*this).base.vptr = &raw const ParseResultHolder_vector_TypeswitchCase_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = vector_TypeswitchCase::__Cr_new_T_8c437(value);
+impl Construct_2<VectorNameAndTypeExpression> for ParseResultHolderVtable<VectorNameAndTypeExpression> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorNameAndTypeExpression) {
+        ParseResultHolderVtable::<VectorNameAndTypeExpression>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_JsonArray_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<JsonArray>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: ParseResultHolder_JsonArray_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_vtable::<JsonArray, torque_ParseResultHolder_f5c2d<JsonArray>> {
-            destroy: torque_ParseResultHolder_f5c2d::<JsonArray>::torque_dtor_2bc12,
-            delete: |p0| unsafe {
-                torque_ParseResultHolder_f5c2d::<JsonArray>::torque_dtor_2bc12(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl torque_ParseResultHolder_f5c2d<JsonArray> {
-    #[inline]
-    pub unsafe fn torque_dtor_2bc12(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_JsonArray_VTABLE.0.0.slots as *const rt::Table;
-        JsonArray::__Cr_dtor_35e10(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_JsonArray(this: *mut Self, value: *mut JsonArray) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_JsonArray_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_JsonArray_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = JsonArray::__Cr_new_T_8c437(value);
+impl Construct_2<VectorStatementPtrAllocator_2> for ParseResultHolderVtable<VectorStatementPtrAllocator_2> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorStatementPtrAllocator_2) {
+        ParseResultHolderVtable::<VectorStatementPtrAllocator_2>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_IntegerLiteral_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<IntegerLiteral>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: ParseResultHolder_IntegerLiteral_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_vtable::<IntegerLiteral, torque_ParseResultHolder_f5c2d<IntegerLiteral>> {
-            destroy: torque_ParseResultHolder_f5c2d::<IntegerLiteral>::torque_dtor_c41b4,
-            delete: |p0| unsafe {
-                torque_ParseResultHolder_f5c2d::<IntegerLiteral>::torque_dtor_c41b4(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl torque_ParseResultHolder_f5c2d<IntegerLiteral> {
-    #[inline]
-    pub unsafe fn torque_dtor_c41b4(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_IntegerLiteral(this: *mut Self, value: IntegerLiteral) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_IntegerLiteral_id.p());
-        (*this).base.vptr = &raw const ParseResultHolder_IntegerLiteral_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
+impl Construct_2<VectorStructFieldExpression> for ParseResultHolderVtable<VectorStructFieldExpression> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorStructFieldExpression) {
+        ParseResultHolderVtable::<VectorStructFieldExpression>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_Annotation_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<Annotation>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: ParseResultHolder_Annotation_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_vtable::<Annotation, torque_ParseResultHolder_f5c2d<Annotation>> {
-            destroy: torque_ParseResultHolder_f5c2d::<Annotation>::torque_dtor_882cd,
-            delete: |p0| unsafe {
-                torque_ParseResultHolder_f5c2d::<Annotation>::torque_dtor_882cd(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl torque_ParseResultHolder_f5c2d<Annotation> {
-    #[inline]
-    pub unsafe fn torque_dtor_882cd(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_Annotation_VTABLE.0.0.slots as *const rt::Table;
-        Annotation::dtor(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Annotation(this: *mut Self, value: *mut Annotation) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_Annotation_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_Annotation_VTABLE.0.0.slots as *const rt::Table;
-        Annotation::ctor(&raw mut (*this).value_, value);
+impl Construct_2<VectorTryHandler> for ParseResultHolderVtable<VectorTryHandler> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorTryHandler) {
+        ParseResultHolderVtable::<VectorTryHandler>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_AnnotationParameter_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<AnnotationParameter>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_AnnotationParameter_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<AnnotationParameter, torque_ParseResultHolder_f5c2d<AnnotationParameter>> {
-        destroy: torque_ParseResultHolder_f5c2d::<AnnotationParameter>::torque_dtor_b6217,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<AnnotationParameter>::torque_dtor_b6217(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<AnnotationParameter> {
-    #[inline]
-    pub unsafe fn torque_dtor_b6217(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_AnnotationParameter_VTABLE.0.0.slots as *const rt::Table;
-        AnnotationParameter::dtor(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_AnnotationParameter(this: *mut Self, value: *mut AnnotationParameter) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_AnnotationParameter_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_AnnotationParameter_VTABLE.0.0.slots as *const rt::Table;
-        AnnotationParameter::torque_ctor_AnnotationParameter_ref_89cdd(&raw mut (*this).value_, value);
+impl Construct_2<VectorTypeExpression> for ParseResultHolderVtable<VectorTypeExpression> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorTypeExpression) {
+        ParseResultHolderVtable::<VectorTypeExpression>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_BitFieldDeclaration_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<BitFieldDeclaration>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_BitFieldDeclaration_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<BitFieldDeclaration, torque_ParseResultHolder_f5c2d<BitFieldDeclaration>> {
-        destroy: torque_ParseResultHolder_f5c2d::<BitFieldDeclaration>::torque_dtor_12bdf,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<BitFieldDeclaration>::torque_dtor_12bdf(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<BitFieldDeclaration> {
-    #[inline]
-    pub unsafe fn torque_dtor_12bdf(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_BitFieldDeclaration(this: *mut Self, value: BitFieldDeclaration) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_BitFieldDeclaration_id.p());
-        (*this).base.vptr = &raw const ParseResultHolder_BitFieldDeclaration_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
+impl Construct_2<VectorTypeswitchCase> for ParseResultHolderVtable<VectorTypeswitchCase> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorTypeswitchCase) {
+        ParseResultHolderVtable::<VectorTypeswitchCase>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_ClassFieldExpression_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<ClassFieldExpression>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_ClassFieldExpression_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<ClassFieldExpression, torque_ParseResultHolder_f5c2d<ClassFieldExpression>> {
-        destroy: torque_ParseResultHolder_f5c2d::<ClassFieldExpression>::torque_dtor_d599c,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<ClassFieldExpression>::torque_dtor_d599c(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<ClassFieldExpression> {
-    #[inline]
-    pub unsafe fn torque_dtor_d599c(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_ClassFieldExpression_VTABLE.0.0.slots as *const rt::Table;
-        ClassFieldExpression::dtor(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_ClassFieldExpression(this: *mut Self, value: *mut ClassFieldExpression) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_ClassFieldExpression_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_ClassFieldExpression_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = ClassFieldExpression::new(value);
+impl Construct_2<VectorJsonValue_2> for ParseResultHolderVtable<VectorJsonValue_2> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut VectorJsonValue_2) {
+        ParseResultHolderVtable::<VectorJsonValue_2>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_Declaration_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<*mut Declaration>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_Declaration_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<*mut Declaration, torque_ParseResultHolder_f5c2d<*mut Declaration>> {
-        destroy: torque_ParseResultHolder_f5c2d::<*mut Declaration>::torque_dtor_76fb2,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<*mut Declaration>::torque_dtor_76fb2(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<*mut Declaration> {
-    #[inline]
-    pub unsafe fn torque_dtor_76fb2(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Declaration_ptr(this: *mut Self, value: *mut Declaration) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_Declaration_ptr_id.p());
-        (*this).base.vptr = &raw const ParseResultHolder_Declaration_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
+impl Construct<IntegerLiteral> for ParseResultHolderVtable<IntegerLiteral> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: IntegerLiteral) {
+        ParseResultHolderVtable::<IntegerLiteral>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_EnumEntry_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<EnumEntry>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: ParseResultHolder_EnumEntry_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_vtable::<EnumEntry, torque_ParseResultHolder_f5c2d<EnumEntry>> {
-            destroy: torque_ParseResultHolder_f5c2d::<EnumEntry>::torque_dtor_c11b5,
-            delete: |p0| unsafe {
-                torque_ParseResultHolder_f5c2d::<EnumEntry>::torque_dtor_c11b5(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl torque_ParseResultHolder_f5c2d<EnumEntry> {
-    #[inline]
-    pub unsafe fn torque_dtor_c11b5(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_EnumEntry_VTABLE.0.0.slots as *const rt::Table;
-        EnumEntry::dtor(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_EnumEntry(this: *mut Self, value: *mut EnumEntry) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_EnumEntry_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_EnumEntry_VTABLE.0.0.slots as *const rt::Table;
-        EnumEntry::ctor(&raw mut (*this).value_, value);
+impl Construct_3<Annotation> for ParseResultHolderVtable<Annotation> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut Annotation) {
+        ParseResultHolderVtable::<Annotation>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_Expression_ptr_VTABLE: rt::Const<
-    (rt::VTable<ParseResultHolder_vtable<*mut Expression>>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_Expression_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<*mut Expression, torque_ParseResultHolder_f5c2d<*mut Expression>> {
-        destroy: torque_ParseResultHolder_f5c2d::<*mut Expression>::torque_dtor_a614d,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<*mut Expression>::torque_dtor_a614d(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<*mut Expression> {
-    #[inline]
-    pub unsafe fn torque_dtor_a614d(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Expression_ptr(this: *mut Self, value: *mut Expression) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_Expression_ptr_id.p());
-        (*this).base.vptr = &raw const ParseResultHolder_Expression_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
+impl Construct_3<AnnotationParameter> for ParseResultHolderVtable<AnnotationParameter> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut AnnotationParameter) {
+        ParseResultHolderVtable::<AnnotationParameter>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_ExpressionWithSource_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<ExpressionWithSource>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_ExpressionWithSource_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<ExpressionWithSource, torque_ParseResultHolder_f5c2d<ExpressionWithSource>> {
-        destroy: torque_ParseResultHolder_f5c2d::<ExpressionWithSource>::torque_dtor_37571,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<ExpressionWithSource>::torque_dtor_37571(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<ExpressionWithSource> {
-    #[inline]
-    pub unsafe fn torque_dtor_37571(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_ExpressionWithSource_VTABLE.0.0.slots as *const rt::Table;
-        ExpressionWithSource::dtor(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_ExpressionWithSource(this: *mut Self, value: *mut ExpressionWithSource) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_ExpressionWithSource_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_ExpressionWithSource_VTABLE.0.0.slots as *const rt::Table;
-        ExpressionWithSource::ctor(&raw mut (*this).value_, value);
+impl Construct<BitFieldDeclaration> for ParseResultHolderVtable<BitFieldDeclaration> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: BitFieldDeclaration) {
+        ParseResultHolderVtable::<BitFieldDeclaration>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_GenericParameter_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<GenericParameter>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_GenericParameter_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<GenericParameter, torque_ParseResultHolder_f5c2d<GenericParameter>> {
-        destroy: torque_ParseResultHolder_f5c2d::<GenericParameter>::torque_dtor_48dcd,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<GenericParameter>::torque_dtor_48dcd(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<GenericParameter> {
-    #[inline]
-    pub unsafe fn torque_dtor_48dcd(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_GenericParameter(this: *mut Self, value: GenericParameter) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_GenericParameter_id.p());
-        (*this).base.vptr = &raw const ParseResultHolder_GenericParameter_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
+impl Construct_2<ClassFieldExpression> for ParseResultHolderVtable<ClassFieldExpression> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut ClassFieldExpression) {
+        ParseResultHolderVtable::<ClassFieldExpression>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_Identifier_ptr_VTABLE: rt::Const<
-    (rt::VTable<ParseResultHolder_vtable<*mut Identifier>>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_Identifier_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<*mut Identifier, torque_ParseResultHolder_f5c2d<*mut Identifier>> {
-        destroy: torque_ParseResultHolder_f5c2d::<*mut Identifier>::torque_dtor_8fc2e,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<*mut Identifier>::torque_dtor_8fc2e(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<*mut Identifier> {
-    #[inline]
-    pub unsafe fn torque_dtor_8fc2e(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Identifier_ptr(this: *mut Self, value: *mut Identifier) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_Identifier_ptr_id.p());
-        (*this).base.vptr = &raw const ParseResultHolder_Identifier_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
+impl Construct<*mut Declaration> for ParseResultHolderVtable<*mut Declaration> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut Declaration) {
+        ParseResultHolderVtable::<*mut Declaration>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_ImplicitParameters_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<ImplicitParameters>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_ImplicitParameters_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<ImplicitParameters, torque_ParseResultHolder_f5c2d<ImplicitParameters>> {
-        destroy: torque_ParseResultHolder_f5c2d::<ImplicitParameters>::torque_dtor_b2822,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<ImplicitParameters>::torque_dtor_b2822(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<ImplicitParameters> {
-    #[inline]
-    pub unsafe fn torque_dtor_b2822(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_ImplicitParameters_VTABLE.0.0.slots as *const rt::Table;
-        ImplicitParameters::dtor(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_ImplicitParameters(this: *mut Self, value: *mut ImplicitParameters) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_ImplicitParameters_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_ImplicitParameters_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = ImplicitParameters::new(value);
+impl Construct_3<EnumEntry> for ParseResultHolderVtable<EnumEntry> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut EnumEntry) {
+        ParseResultHolderVtable::<EnumEntry>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_IncrementDecrementOperator_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_i32_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: ParseResultHolder_IncrementDecrementOperator_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_i32_vtable {
-            destroy: torque_ParseResultHolder_96bfb::<i32>::torque_dtor_4a980,
-            delete: |p0| unsafe {
-                torque_ParseResultHolder_96bfb::<i32>::torque_dtor_4a980(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-pub static ParseResultHolder_LabelAndTypes_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<LabelAndTypes>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: ParseResultHolder_LabelAndTypes_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_vtable::<LabelAndTypes, torque_ParseResultHolder_f5c2d<LabelAndTypes>> {
-            destroy: torque_ParseResultHolder_f5c2d::<LabelAndTypes>::torque_dtor_fd87a,
-            delete: |p0| unsafe {
-                torque_ParseResultHolder_f5c2d::<LabelAndTypes>::torque_dtor_fd87a(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl torque_ParseResultHolder_f5c2d<LabelAndTypes> {
-    #[inline]
-    pub unsafe fn torque_dtor_fd87a(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_LabelAndTypes_VTABLE.0.0.slots as *const rt::Table;
-        LabelAndTypes::dtor(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_LabelAndTypes(this: *mut Self, value: *mut LabelAndTypes) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_LabelAndTypes_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_LabelAndTypes_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = LabelAndTypes::new(value);
+impl Construct<*mut Expression> for ParseResultHolderVtable<*mut Expression> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut Expression) {
+        ParseResultHolderVtable::<*mut Expression>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_NameAndExpression_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<NameAndExpression>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_NameAndExpression_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<NameAndExpression, torque_ParseResultHolder_f5c2d<NameAndExpression>> {
-        destroy: torque_ParseResultHolder_f5c2d::<NameAndExpression>::torque_dtor_04a2a,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<NameAndExpression>::torque_dtor_04a2a(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<NameAndExpression> {
-    #[inline]
-    pub unsafe fn torque_dtor_04a2a(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_NameAndExpression(this: *mut Self, value: NameAndExpression) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_NameAndExpression_id.p());
-        (*this).base.vptr = &raw const ParseResultHolder_NameAndExpression_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
+impl Construct_3<ExpressionWithSource> for ParseResultHolderVtable<ExpressionWithSource> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut ExpressionWithSource) {
+        ParseResultHolderVtable::<ExpressionWithSource>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_NameAndTypeExpression_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<NameAndTypeExpression>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_NameAndTypeExpression_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<NameAndTypeExpression, torque_ParseResultHolder_f5c2d<NameAndTypeExpression>> {
-        destroy: torque_ParseResultHolder_f5c2d::<NameAndTypeExpression>::torque_dtor_b72e1,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<NameAndTypeExpression>::torque_dtor_b72e1(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<NameAndTypeExpression> {
-    #[inline]
-    pub unsafe fn torque_dtor_b72e1(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_NameAndTypeExpression(this: *mut Self, value: NameAndTypeExpression) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_NameAndTypeExpression_id.p(),
-        );
-        (*this).base.vptr = &raw const ParseResultHolder_NameAndTypeExpression_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
+impl Construct<GenericParameter> for ParseResultHolderVtable<GenericParameter> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: GenericParameter) {
+        ParseResultHolderVtable::<GenericParameter>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_ParameterList_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<ParameterList>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: ParseResultHolder_ParameterList_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_vtable::<ParameterList, torque_ParseResultHolder_f5c2d<ParameterList>> {
-            destroy: torque_ParseResultHolder_f5c2d::<ParameterList>::torque_dtor_24a32,
-            delete: |p0| unsafe {
-                torque_ParseResultHolder_f5c2d::<ParameterList>::torque_dtor_24a32(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl torque_ParseResultHolder_f5c2d<ParameterList> {
-    #[inline]
-    pub unsafe fn torque_dtor_24a32(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_ParameterList_VTABLE.0.0.slots as *const rt::Table;
-        ParameterList::dtor(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_ParameterList(this: *mut Self, value: *mut ParameterList) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_ParameterList_id.p());
-
-        (*this).base.vptr = &raw const ParseResultHolder_ParameterList_VTABLE.0.0.slots as *const rt::Table;
-        ParameterList::torque_ctor_ParameterList_ref_52ac9(&raw mut (*this).value_, value);
+impl Construct<*mut Identifier> for ParseResultHolderVtable<*mut Identifier> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut Identifier) {
+        ParseResultHolderVtable::<*mut Identifier>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_Statement_ptr_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<*mut Statement>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: ParseResultHolder_Statement_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_vtable::<*mut Statement, torque_ParseResultHolder_f5c2d<*mut Statement>> {
-            destroy: torque_ParseResultHolder_f5c2d::<*mut Statement>::torque_dtor_01e19,
-            delete: |p0| unsafe {
-                torque_ParseResultHolder_f5c2d::<*mut Statement>::torque_dtor_01e19(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl torque_ParseResultHolder_f5c2d<*mut Statement> {
-    #[inline]
-    pub unsafe fn torque_dtor_01e19(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Statement_ptr(this: *mut Self, value: *mut Statement) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_Statement_ptr_id.p());
-        (*this).base.vptr = &raw const ParseResultHolder_Statement_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
+impl Construct_2<ImplicitParameters> for ParseResultHolderVtable<ImplicitParameters> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut ImplicitParameters) {
+        ParseResultHolderVtable::<ImplicitParameters>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_StructFieldExpression_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<StructFieldExpression>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_StructFieldExpression_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<StructFieldExpression, torque_ParseResultHolder_f5c2d<StructFieldExpression>> {
-        destroy: torque_ParseResultHolder_f5c2d::<StructFieldExpression>::torque_dtor_0bf00,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<StructFieldExpression>::torque_dtor_0bf00(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<StructFieldExpression> {
-    #[inline]
-    pub unsafe fn torque_dtor_0bf00(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_StructFieldExpression(this: *mut Self, value: StructFieldExpression) {
-        ParseResultHolderBase::ctor(
-            this as *mut ParseResultHolderBase,
-            *ParseResultHolder_StructFieldExpression_id.p(),
-        );
-        (*this).base.vptr = &raw const ParseResultHolder_StructFieldExpression_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
+impl Construct<IncrementDecrementOperator> for ParseResultHolderVtable_3<IncrementDecrementOperator> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: IncrementDecrementOperator) {
+        ParseResultHolderVtable_3::<IncrementDecrementOperator>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_TryHandler_ptr_VTABLE: rt::Const<
-    (rt::VTable<ParseResultHolder_vtable<*mut TryHandler>>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_TryHandler_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<*mut TryHandler, torque_ParseResultHolder_f5c2d<*mut TryHandler>> {
-        destroy: torque_ParseResultHolder_f5c2d::<*mut TryHandler>::torque_dtor_3d54e,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<*mut TryHandler>::torque_dtor_3d54e(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<*mut TryHandler> {
-    #[inline]
-    pub unsafe fn torque_dtor_3d54e(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_TryHandler_ptr(this: *mut Self, value: *mut TryHandler) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_TryHandler_ptr_id.p());
-        (*this).base.vptr = &raw const ParseResultHolder_TryHandler_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
+impl Construct_2<LabelAndTypes> for ParseResultHolderVtable<LabelAndTypes> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut LabelAndTypes) {
+        ParseResultHolderVtable::<LabelAndTypes>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_TypeExpression_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vtable<*mut TypeExpression>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ParseResultHolder_TypeExpression_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vtable::<*mut TypeExpression, torque_ParseResultHolder_f5c2d<*mut TypeExpression>> {
-        destroy: torque_ParseResultHolder_f5c2d::<*mut TypeExpression>::torque_dtor_18b60,
-        delete: |p0| unsafe {
-            torque_ParseResultHolder_f5c2d::<*mut TypeExpression>::torque_dtor_18b60(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        _of: std::marker::PhantomData,
-    },
-},));
-
-impl torque_ParseResultHolder_f5c2d<*mut TypeExpression> {
-    #[inline]
-    pub unsafe fn torque_dtor_18b60(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_TypeExpression_ptr(this: *mut Self, value: *mut TypeExpression) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_TypeExpression_ptr_id.p());
-        (*this).base.vptr = &raw const ParseResultHolder_TypeExpression_ptr_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
+impl Construct<NameAndExpression> for ParseResultHolderVtable<NameAndExpression> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: NameAndExpression) {
+        ParseResultHolderVtable::<NameAndExpression>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_TypeswitchCase_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<TypeswitchCase>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: ParseResultHolder_TypeswitchCase_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_vtable::<TypeswitchCase, torque_ParseResultHolder_f5c2d<TypeswitchCase>> {
-            destroy: torque_ParseResultHolder_f5c2d::<TypeswitchCase>::torque_dtor_8ae41,
-            delete: |p0| unsafe {
-                torque_ParseResultHolder_f5c2d::<TypeswitchCase>::torque_dtor_8ae41(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl torque_ParseResultHolder_f5c2d<TypeswitchCase> {
-    #[inline]
-    pub unsafe fn torque_dtor_8ae41(this: *mut Self) {
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_TypeswitchCase(this: *mut Self, value: TypeswitchCase) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_TypeswitchCase_id.p());
-        (*this).base.vptr = &raw const ParseResultHolder_TypeswitchCase_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_ = value;
+impl Construct<NameAndTypeExpression> for ParseResultHolderVtable<NameAndTypeExpression> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: NameAndTypeExpression) {
+        ParseResultHolderVtable::<NameAndTypeExpression>::construct(this, value)
     }
 }
 
-pub static ParseResultHolder_JsonValue_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<JsonValue>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: ParseResultHolder_JsonValue_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_vtable::<JsonValue, torque_ParseResultHolder_f5c2d<JsonValue>> {
-            destroy: torque_ParseResultHolder_f5c2d::<JsonValue>::torque_dtor_6182a,
-            delete: |p0| unsafe {
-                torque_ParseResultHolder_f5c2d::<JsonValue>::torque_dtor_6182a(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl torque_ParseResultHolder_f5c2d<JsonValue> {
-    #[inline]
-    pub unsafe fn torque_dtor_6182a(this: *mut Self) {
-        (*this).base.vptr = &raw const ParseResultHolder_JsonValue_VTABLE.0.0.slots as *const rt::Table;
-        JsonValue::dtor(&raw mut (*this).value_);
-        ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
+impl Construct_3<ParameterList> for ParseResultHolderVtable<ParameterList> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut ParameterList) {
+        ParseResultHolderVtable::<ParameterList>::construct(this, value)
     }
+}
 
-    #[inline]
-    pub unsafe fn ctor_JsonValue(this: *mut Self, value: *mut JsonValue) {
-        ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_JsonValue_id.p());
+impl Construct<*mut Statement> for ParseResultHolderVtable<*mut Statement> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut Statement) {
+        ParseResultHolderVtable::<*mut Statement>::construct(this, value)
+    }
+}
 
-        (*this).base.vptr = &raw const ParseResultHolder_JsonValue_VTABLE.0.0.slots as *const rt::Table;
-        JsonValue::ctor_JsonValue_ref(&raw mut (*this).value_, value);
+impl Construct<StructFieldExpression> for ParseResultHolderVtable<StructFieldExpression> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: StructFieldExpression) {
+        ParseResultHolderVtable::<StructFieldExpression>::construct(this, value)
+    }
+}
+
+impl Construct<*mut TryHandler> for ParseResultHolderVtable<*mut TryHandler> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut TryHandler) {
+        ParseResultHolderVtable::<*mut TryHandler>::construct(this, value)
+    }
+}
+
+impl Construct<*mut TypeExpression> for ParseResultHolderVtable<*mut TypeExpression> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut TypeExpression) {
+        ParseResultHolderVtable::<*mut TypeExpression>::construct(this, value)
+    }
+}
+
+impl Construct<TypeswitchCase> for ParseResultHolderVtable<TypeswitchCase> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: TypeswitchCase) {
+        ParseResultHolderVtable::<TypeswitchCase>::construct(this, value)
+    }
+}
+
+impl Construct_3<JsonValue> for ParseResultHolderVtable<JsonValue> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, value: *mut JsonValue) {
+        ParseResultHolderVtable::<JsonValue>::construct(this, value)
     }
 }
 
 impl ParseResultHolderBase {
-    pub unsafe fn Cast_bool(this: *mut Self) -> *mut bool {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_bool_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_96bfb<bool>)).value_
+    pub unsafe fn cast_2<T: Copy>(this: *mut Self) -> *mut T
+    where
+        ParseResultHolderVtable_3<T>: Id,
+    {
+        let _cmp: bool = cmp_eq_impl_type_id(*<ParseResultHolderVtable_3<T> as Id>::value().p(), (*this).type_id);
+        rt::check!(_cmp, v8_fatal, c"ParseResultHolder<T>::id == type_id_");
+        &raw mut (*(this as *mut ParseResultHolderVtable_3<T>)).value
     }
 
-    pub unsafe fn Cast_f64(this: *mut Self) -> *mut f64 {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_f64_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<f64>)).value_
-    }
-
-    pub unsafe fn Cast_i32(this: *mut Self) -> *mut i32 {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_i32_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_96bfb<i32>)).value_
-    }
-
-    pub unsafe fn Cast_optional_i32(this: *mut Self) -> *mut __Cr_optional_15d95<i32> {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_optional_i32_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_96bfb<__Cr_optional_15d95<i32>>)).value_
-    }
-
-    pub unsafe fn Cast_optional_string(this: *mut Self) -> *mut optional_string {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_optional_string_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<optional_string>)).value_
-    }
-
-    pub unsafe fn Cast_optional_AnnotationParameter(
-        this: *mut Self,
-    ) -> *mut __Cr_optional_695cf<AnnotationParameter, __optional_move_base_AnnotationParameter_0> {
+    pub unsafe fn cast<T: Copy>(this: *mut Self) -> *mut T
+    where
+        ParseResultHolderVtable<T>: json_parser::Id,
+    {
         let _cmp: bool =
-            CmpEQImpl_TypeId_TypeId(*ParseResultHolder_optional_AnnotationParameter_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut ParseResultHolder_optional_AnnotationParameter)).value_
-    }
-
-    pub unsafe fn Cast_optional_ClassBody_ptr(this: *mut Self) -> *mut __Cr_optional_15d95<*mut ClassBody> {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_optional_ClassBody_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut ClassBody>>)).value_
-    }
-
-    pub unsafe fn Cast_optional_Expression_ptr(this: *mut Self) -> *mut __Cr_optional_15d95<*mut Expression> {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_optional_Expression_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Expression>>)).value_
-    }
-
-    pub unsafe fn Cast_optional_Identifier_ptr(this: *mut Self) -> *mut __Cr_optional_15d95<*mut Identifier> {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_optional_Identifier_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Identifier>>)).value_
-    }
-
-    pub unsafe fn Cast_optional_ImplicitParameters(
-        this: *mut Self,
-    ) -> *mut __Cr_optional_695cf<ImplicitParameters, __optional_move_base_ImplicitParameters_0> {
-        let _cmp: bool =
-            CmpEQImpl_TypeId_TypeId(*ParseResultHolder_optional_ImplicitParameters_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut ParseResultHolder_optional_ImplicitParameters)).value_
-    }
-
-    pub unsafe fn Cast_optional_Statement_ptr(this: *mut Self) -> *mut __Cr_optional_15d95<*mut Statement> {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_optional_Statement_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Statement>>)).value_
-    }
-
-    pub unsafe fn Cast_optional_TypeExpression_ptr(this: *mut Self) -> *mut __Cr_optional_15d95<*mut TypeExpression> {
-        let _cmp: bool =
-            CmpEQImpl_TypeId_TypeId(*ParseResultHolder_optional_TypeExpression_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut TypeExpression>>)).value_
-    }
-
-    pub unsafe fn Cast_pair_string_JsonValue(this: *mut Self) -> *mut pair_const_string_JsonValue {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_pair_string_JsonValue_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<pair_const_string_JsonValue>)).value_
-    }
-
-    pub unsafe fn Cast_string(this: *mut Self) -> *mut basic_string<i8> {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_string_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<basic_string<i8>>)).value_
-    }
-
-    pub unsafe fn Cast_vector_pair_string_JsonValue(this: *mut Self) -> *mut __Cr_vector_pair_string_JsonValue_37168 {
-        let _cmp: bool =
-            CmpEQImpl_TypeId_TypeId(*ParseResultHolder_vector_pair_string_JsonValue_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<__Cr_vector_pair_string_JsonValue_37168>)).value_
-    }
-
-    pub unsafe fn Cast_vector_string(this: *mut Self) -> *mut vector_string {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_vector_string_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<vector_string>)).value_
-    }
-
-    pub unsafe fn Cast_vector_vector_Declaration_ptr(this: *mut Self) -> *mut vector_vector_Declaration_ptr {
-        let _cmp: bool =
-            CmpEQImpl_TypeId_TypeId(*ParseResultHolder_vector_vector_Declaration_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<vector_vector_Declaration_ptr>)).value_
-    }
-
-    pub unsafe fn Cast_vector_Annotation(this: *mut Self) -> *mut vector_Annotation {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_vector_Annotation_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<vector_Annotation>)).value_
-    }
-
-    pub unsafe fn Cast_vector_BitFieldDeclaration(this: *mut Self) -> *mut vector_BitFieldDeclaration {
-        let _cmp: bool =
-            CmpEQImpl_TypeId_TypeId(*ParseResultHolder_vector_BitFieldDeclaration_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<vector_BitFieldDeclaration>)).value_
-    }
-
-    pub unsafe fn Cast_vector_ClassFieldExpression(this: *mut Self) -> *mut vector_ClassFieldExpression {
-        let _cmp: bool =
-            CmpEQImpl_TypeId_TypeId(*ParseResultHolder_vector_ClassFieldExpression_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<vector_ClassFieldExpression>)).value_
-    }
-
-    pub unsafe fn Cast_vector_Declaration_ptr(this: *mut Self) -> *mut vector_Declaration_ptr {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_vector_Declaration_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<vector_Declaration_ptr>)).value_
-    }
-
-    pub unsafe fn Cast_vector_EnumEntry(this: *mut Self) -> *mut vector_EnumEntry {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_vector_EnumEntry_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<vector_EnumEntry>)).value_
-    }
-
-    pub unsafe fn Cast_vector_Expression_ptr(this: *mut Self) -> *mut __Cr_vector_Expression_ptr_8aae8 {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_vector_Expression_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<__Cr_vector_Expression_ptr_8aae8>)).value_
-    }
-
-    pub unsafe fn Cast_GenericParameters(this: *mut Self) -> *mut GenericParameters {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_GenericParameters_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<GenericParameters>)).value_
-    }
-
-    pub unsafe fn Cast_LabelAndTypesVector(this: *mut Self) -> *mut LabelAndTypesVector {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_LabelAndTypesVector_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<LabelAndTypesVector>)).value_
-    }
-
-    pub unsafe fn Cast_vector_NameAndExpression(this: *mut Self) -> *mut vector_NameAndExpression {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_vector_NameAndExpression_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<vector_NameAndExpression>)).value_
-    }
-
-    pub unsafe fn Cast_vector_NameAndTypeExpression(this: *mut Self) -> *mut vector_NameAndTypeExpression {
-        let _cmp: bool =
-            CmpEQImpl_TypeId_TypeId(*ParseResultHolder_vector_NameAndTypeExpression_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<vector_NameAndTypeExpression>)).value_
-    }
-
-    pub unsafe fn Cast_vector_Statement_ptr(this: *mut Self) -> *mut __Cr_vector_Statement_ptr_8e4f4 {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_vector_Statement_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<__Cr_vector_Statement_ptr_8e4f4>)).value_
-    }
-
-    pub unsafe fn Cast_vector_StructFieldExpression(this: *mut Self) -> *mut vector_StructFieldExpression {
-        let _cmp: bool =
-            CmpEQImpl_TypeId_TypeId(*ParseResultHolder_vector_StructFieldExpression_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<vector_StructFieldExpression>)).value_
-    }
-
-    pub unsafe fn Cast_vector_TryHandler_ptr(this: *mut Self) -> *mut vector_TryHandler_ptr {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_vector_TryHandler_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<vector_TryHandler_ptr>)).value_
-    }
-
-    pub unsafe fn Cast_vector_TypeExpression_ptr(this: *mut Self) -> *mut vector_TypeExpression_ptr {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_vector_TypeExpression_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<vector_TypeExpression_ptr>)).value_
-    }
-
-    pub unsafe fn Cast_vector_TypeswitchCase(this: *mut Self) -> *mut vector_TypeswitchCase {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_vector_TypeswitchCase_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<vector_TypeswitchCase>)).value_
-    }
-
-    pub unsafe fn Cast_JsonArray(this: *mut Self) -> *mut JsonArray {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_JsonArray_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<JsonArray>)).value_
-    }
-
-    pub unsafe fn Cast_IntegerLiteral(this: *mut Self) -> *mut IntegerLiteral {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_IntegerLiteral_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<IntegerLiteral>)).value_
-    }
-
-    pub unsafe fn Cast_Annotation(this: *mut Self) -> *mut Annotation {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_Annotation_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<Annotation>)).value_
-    }
-
-    pub unsafe fn Cast_AnnotationParameter(this: *mut Self) -> *mut AnnotationParameter {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_AnnotationParameter_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<AnnotationParameter>)).value_
-    }
-
-    pub unsafe fn Cast_BitFieldDeclaration(this: *mut Self) -> *mut BitFieldDeclaration {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_BitFieldDeclaration_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<BitFieldDeclaration>)).value_
-    }
-
-    pub unsafe fn Cast_ClassFieldExpression(this: *mut Self) -> *mut ClassFieldExpression {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_ClassFieldExpression_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<ClassFieldExpression>)).value_
-    }
-
-    pub unsafe fn Cast_Declaration_ptr(this: *mut Self) -> *mut *mut Declaration {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_Declaration_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<*mut Declaration>)).value_
-    }
-
-    pub unsafe fn Cast_EnumEntry(this: *mut Self) -> *mut EnumEntry {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_EnumEntry_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<EnumEntry>)).value_
-    }
-
-    pub unsafe fn Cast_Expression_ptr(this: *mut Self) -> *mut *mut Expression {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_Expression_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<*mut Expression>)).value_
-    }
-
-    pub unsafe fn Cast_ExpressionWithSource(this: *mut Self) -> *mut ExpressionWithSource {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_ExpressionWithSource_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<ExpressionWithSource>)).value_
-    }
-
-    pub unsafe fn Cast_GenericParameter(this: *mut Self) -> *mut GenericParameter {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_GenericParameter_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<GenericParameter>)).value_
-    }
-
-    pub unsafe fn Cast_Identifier_ptr(this: *mut Self) -> *mut *mut Identifier {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_Identifier_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<*mut Identifier>)).value_
-    }
-
-    pub unsafe fn Cast_ImplicitParameters(this: *mut Self) -> *mut ImplicitParameters {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_ImplicitParameters_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<ImplicitParameters>)).value_
-    }
-
-    pub unsafe fn Cast_IncrementDecrementOperator(this: *mut Self) -> *mut IncrementDecrementOperator {
-        let _cmp: bool =
-            CmpEQImpl_TypeId_TypeId(*ParseResultHolder_IncrementDecrementOperator_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_96bfb<i32>)).value_
-    }
-
-    pub unsafe fn Cast_LabelAndTypes(this: *mut Self) -> *mut LabelAndTypes {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_LabelAndTypes_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<LabelAndTypes>)).value_
-    }
-
-    pub unsafe fn Cast_NameAndExpression(this: *mut Self) -> *mut NameAndExpression {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_NameAndExpression_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<NameAndExpression>)).value_
-    }
-
-    pub unsafe fn Cast_NameAndTypeExpression(this: *mut Self) -> *mut NameAndTypeExpression {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_NameAndTypeExpression_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<NameAndTypeExpression>)).value_
-    }
-
-    pub unsafe fn Cast_ParameterList(this: *mut Self) -> *mut ParameterList {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_ParameterList_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<ParameterList>)).value_
-    }
-
-    pub unsafe fn Cast_Statement_ptr(this: *mut Self) -> *mut *mut Statement {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_Statement_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<*mut Statement>)).value_
-    }
-
-    pub unsafe fn Cast_StructFieldExpression(this: *mut Self) -> *mut StructFieldExpression {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_StructFieldExpression_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<StructFieldExpression>)).value_
-    }
-
-    pub unsafe fn Cast_TryHandler_ptr(this: *mut Self) -> *mut *mut TryHandler {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_TryHandler_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<*mut TryHandler>)).value_
-    }
-
-    pub unsafe fn Cast_TypeExpression_ptr(this: *mut Self) -> *mut *mut TypeExpression {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_TypeExpression_ptr_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<*mut TypeExpression>)).value_
-    }
-
-    pub unsafe fn Cast_TypeswitchCase(this: *mut Self) -> *mut TypeswitchCase {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_TypeswitchCase_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<TypeswitchCase>)).value_
-    }
-
-    pub unsafe fn Cast_JsonValue(this: *mut Self) -> *mut JsonValue {
-        let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_JsonValue_id.p(), (*this).type_id_);
-        rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<JsonValue>)).value_
+            cmp_eq_impl_type_id(*<ParseResultHolderVtable<T> as json_parser::Id>::value().p(), (*this).type_id);
+        rt::check!(_cmp, v8_fatal, c"ParseResultHolder<T>::id == type_id_");
+        &raw mut (*(this as *mut ParseResultHolderVtable<T>)).value
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParseResult {
-    pub value_: unique_ptr_ParseResultHolderBase,
-}
-
-impl rt::Destroy for ParseResult {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ParseResult) { ParseResult::dtor(this) }
+    pub value: UniquePtrParseResultHolderBase,
 }
 
 impl ParseResult {
     #[inline]
-    pub unsafe fn new(p1: *mut Self) -> Self {
-        Self { value_: unique_ptr_ParseResultHolderBase::new(&raw mut (*p1).value_) }
+    pub unsafe fn new_move(p1: *mut Self) -> Self {
+        Self { value: UniquePtrParseResultHolderBase::new_move(&raw mut (*p1).value) }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_ParseResultHolderBase::__Cr_dtor_51096(&raw mut (*this).value_); }
+    pub unsafe fn destroy(this: *mut Self) {
+        UniquePtrParseResultHolderBase::destroy::<(), (), ()>(&raw mut (*this).value);
+    }
+}
 
+impl New<*mut ParseResult, false, (), (), (), false> for ParseResult {
+    #[inline(always)]
+    unsafe fn new(p1: *mut Self) -> Self { ParseResult::new_move(p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for ParseResult {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ParseResult::destroy(this) }
+}
+
+impl ParseResult {
     #[inline]
-    pub unsafe fn new_bool(x: bool) -> Self {
+    pub unsafe fn new_2<T: Copy, U: Copy>(x: T) -> Self
+    where
+        U: Construct<T>,
+    {
         Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_96bfb<bool>>())
-                    as *mut torque_ParseResultHolder_96bfb<bool>;
+            value: UniquePtrParseResultHolderBase::with_p({
+                let p = rt::operator_new(size_of::<U>()) as *mut U;
 
-                torque_ParseResultHolder_96bfb::<bool>::ctor_bool(p_1, x);
-                p_1
+                <U as Construct<T>>::construct(p, x);
+                p
             } as *mut ParseResultHolderBase),
         }
     }
 
     #[inline]
-    pub unsafe fn new_f64(x: f64) -> Self {
+    pub unsafe fn from_optional<T: Copy>(
+        x: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
+    ) -> Self
+    where
+        optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>: rt::Destroy,
+        ParseResultHolderVtable<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>>: Construct_4<T>,
+        T: ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
         Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<f64>>())
-                    as *mut torque_ParseResultHolder_f5c2d<f64>;
-
-                torque_ParseResultHolder_f5c2d::<f64>::ctor(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_i32(x: i32) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_96bfb<i32>>())
-                    as *mut torque_ParseResultHolder_96bfb<i32>;
-
-                torque_ParseResultHolder_96bfb::<i32>::ctor(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_optional_i32(x: __Cr_optional_15d95<i32>) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_96bfb<__Cr_optional_15d95<i32>>>())
-                    as *mut torque_ParseResultHolder_96bfb<__Cr_optional_15d95<i32>>;
-
-                torque_ParseResultHolder_96bfb::<__Cr_optional_15d95<i32>>::ctor_optional_i32(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_optional_string(x: *mut optional_string) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, optional_string);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<optional_string>>())
-                        as *mut torque_ParseResultHolder_f5c2d<optional_string>;
-
-                    torque_ParseResultHolder_f5c2d::<optional_string>::ctor_optional_string(p_1, {
-                        optional_string::__Cr_ctor_optional_string_ref_aba3b(t_2.p(), x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_a46c(
-        x: *mut __Cr_optional_695cf<vector_TypeExpression_ptr, __optional_move_base_vector_TypeExpression_ptr_0>,
-    ) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, __Cr_optional_695cf<vector_TypeExpression_ptr, __optional_move_base_vector_TypeExpression_ptr_0>);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<ParseResultHolder_f7b6>()) as *mut ParseResultHolder_f7b6;
-
-                    ParseResultHolder_f7b6::ctor_optional_vector_TypeExpression_ptr(p_1, {
-                        __Cr_optional_695cf::<
-                            vector_TypeExpression_ptr,
-                            __optional_move_base_vector_TypeExpression_ptr_0,
-                        >::__Cr_ctor_T_bdea5(t_2.p(), x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_optional_AnnotationParameter(
-        x: *mut __Cr_optional_695cf<AnnotationParameter, __optional_move_base_AnnotationParameter_0>,
-    ) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, __Cr_optional_695cf<AnnotationParameter, __optional_move_base_AnnotationParameter_0>);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<ParseResultHolder_optional_AnnotationParameter>())
-                        as *mut ParseResultHolder_optional_AnnotationParameter;
-
-                    ParseResultHolder_optional_AnnotationParameter::ctor_optional_AnnotationParameter(p_1, {
-                        __Cr_optional_695cf::<AnnotationParameter, __optional_move_base_AnnotationParameter_0>::ctor_optional_AnnotationParameter_ref(t_2.p(), x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_optional_ClassBody_ptr(x: __Cr_optional_15d95<*mut ClassBody>) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 =
-                    rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut ClassBody>>>())
-                        as *mut torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut ClassBody>>;
-
-                torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut ClassBody>>::ctor_optional_ClassBody_ptr(
-                    p_1, x,
-                );
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_optional_Expression_ptr(x: __Cr_optional_15d95<*mut Expression>) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 =
-                    rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Expression>>>())
-                        as *mut torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Expression>>;
-
-                torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut Expression>>::ctor_optional_Expression_ptr(
-                    p_1, x,
-                );
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_optional_Identifier_ptr(x: __Cr_optional_15d95<*mut Identifier>) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 =
-                    rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Identifier>>>())
-                        as *mut torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Identifier>>;
-
-                torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut Identifier>>::ctor_optional_Identifier_ptr(
-                    p_1, x,
-                );
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_optional_ImplicitParameters(
-        x: *mut __Cr_optional_695cf<ImplicitParameters, __optional_move_base_ImplicitParameters_0>,
-    ) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, __Cr_optional_695cf<ImplicitParameters, __optional_move_base_ImplicitParameters_0>);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<ParseResultHolder_optional_ImplicitParameters>())
-                        as *mut ParseResultHolder_optional_ImplicitParameters;
-
-                    ParseResultHolder_optional_ImplicitParameters::ctor_optional_ImplicitParameters(p_1, {
-                        __Cr_optional_695cf::<ImplicitParameters, __optional_move_base_ImplicitParameters_0>::ctor_optional_ImplicitParameters_ref(t_2.p(), x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_optional_Statement_ptr(x: __Cr_optional_15d95<*mut Statement>) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 =
-                    rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Statement>>>())
-                        as *mut torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Statement>>;
-
-                torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut Statement>>::ctor_optional_Statement_ptr(
-                    p_1, x,
-                );
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_optional_TypeExpression_ptr(x: __Cr_optional_15d95<*mut TypeExpression>) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<
-                    torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut TypeExpression>>,
-                >())
-                    as *mut torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut TypeExpression>>;
-
-                torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut TypeExpression>>::ctor_optional_TypeExpression_ptr(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_pair_string_JsonValue(x: *mut pair_const_string_JsonValue) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, pair_const_string_JsonValue);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<pair_const_string_JsonValue>>())
-                        as *mut torque_ParseResultHolder_f5c2d<pair_const_string_JsonValue>;
-
-                    torque_ParseResultHolder_f5c2d::<pair_const_string_JsonValue>::ctor_pair_string_JsonValue(p_1, {
-                        pair_const_string_JsonValue::__Cr_ctor_pair_string_JsonValue_ref_eccc6(t_2.p(), x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_string(x: *mut basic_string<i8>) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, basic_string<i8>);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<basic_string<i8>>>())
-                        as *mut torque_ParseResultHolder_f5c2d<basic_string<i8>>;
-
-                    torque_ParseResultHolder_f5c2d::<basic_string<i8>>::ctor_string(p_1, {
-                        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_vector_pair_string_JsonValue(x: *mut __Cr_vector_pair_string_JsonValue_37168) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, __Cr_vector_pair_string_JsonValue_37168);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<
-                        torque_ParseResultHolder_f5c2d<__Cr_vector_pair_string_JsonValue_37168>,
+            value: {
+                rt::temp!(t, optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>);
+                UniquePtrParseResultHolderBase::with_p({
+                    let p = rt::operator_new(size_of::<
+                        ParseResultHolderVtable<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>>,
                     >())
-                        as *mut torque_ParseResultHolder_f5c2d<__Cr_vector_pair_string_JsonValue_37168>;
+                        as *mut ParseResultHolderVtable<
+                            optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
+                        >;
 
-                    torque_ParseResultHolder_f5c2d::<__Cr_vector_pair_string_JsonValue_37168>::ctor_vector_pair_string_JsonValue(p_1, {
-                    *t_2.p() = __Cr_vector_pair_string_JsonValue_37168::__Cr_new_T_8c437(x);
-                    t_2.live()
+                    <ParseResultHolderVtable<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>> as Construct_4<T>>::construct(p, {
+                    optional_2::<T, __optional_move_base<T, __optional_destruct_base<T>>>::construct_move(t.p(), x);
+                    t.live()
                 });
-                    p_1
+                    p
                 } as *mut ParseResultHolderBase)
             },
         }
     }
 
     #[inline]
-    pub unsafe fn new_vector_string(x: *mut vector_string) -> Self {
+    pub unsafe fn new_3<T: Copy>(x: *mut T) -> Self
+    where
+        T: rt::Destroy + ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        ParseResultHolderVtable<T>: Construct_3<T>,
+    {
         Self {
-            value_: {
-                rt::temp!(t_2, vector_string);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<vector_string>>())
-                        as *mut torque_ParseResultHolder_f5c2d<vector_string>;
+            value: {
+                rt::temp!(t, T);
+                UniquePtrParseResultHolderBase::with_p({
+                    let p =
+                        rt::operator_new(size_of::<ParseResultHolderVtable<T>>()) as *mut ParseResultHolderVtable<T>;
 
-                    torque_ParseResultHolder_f5c2d::<vector_string>::ctor_vector_string(p_1, {
-                        *t_2.p() = vector_string::__Cr_new_T_8c437(x);
-                        t_2.live()
+                    <ParseResultHolderVtable<T> as Construct_3<T>>::construct(p, {
+                        <T as ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(
+                            t.p(),
+                            x,
+                        );
+                        t.live()
                     });
-                    p_1
+                    p
                 } as *mut ParseResultHolderBase)
             },
         }
     }
 
     #[inline]
-    pub unsafe fn new_vector_vector_Declaration_ptr(x: *mut vector_vector_Declaration_ptr) -> Self {
+    pub unsafe fn new<T: Copy>(x: *mut T) -> Self
+    where
+        T: rt::Destroy + New<*mut T, false, (), (), (), false>,
+        ParseResultHolderVtable<T>: Construct_2<T>,
+    {
         Self {
-            value_: {
-                rt::temp!(t_2, vector_vector_Declaration_ptr);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 =
-                        rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<vector_vector_Declaration_ptr>>())
-                            as *mut torque_ParseResultHolder_f5c2d<vector_vector_Declaration_ptr>;
+            value: {
+                rt::temp!(t, T);
+                UniquePtrParseResultHolderBase::with_p({
+                    let p =
+                        rt::operator_new(size_of::<ParseResultHolderVtable<T>>()) as *mut ParseResultHolderVtable<T>;
 
-                    torque_ParseResultHolder_f5c2d::<vector_vector_Declaration_ptr>::ctor_vector_vector_Declaration_ptr(
-                        p_1,
-                        {
-                            *t_2.p() = vector_vector_Declaration_ptr::__Cr_new_T_8c437(x);
-                            t_2.live()
-                        },
-                    );
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_vector_Annotation(x: *mut vector_Annotation) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, vector_Annotation);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<vector_Annotation>>())
-                        as *mut torque_ParseResultHolder_f5c2d<vector_Annotation>;
-
-                    torque_ParseResultHolder_f5c2d::<vector_Annotation>::ctor_vector_Annotation(p_1, {
-                        *t_2.p() = vector_Annotation::__Cr_new_T_8c437(x);
-                        t_2.live()
+                    <ParseResultHolderVtable<T> as Construct_2<T>>::construct(p, {
+                        *t.p() = <T as New<*mut T, false, (), (), (), false>>::new(x);
+                        t.live()
                     });
-                    p_1
+                    p
                 } as *mut ParseResultHolderBase)
             },
         }
     }
 
     #[inline]
-    pub unsafe fn new_vector_BitFieldDeclaration(x: *mut vector_BitFieldDeclaration) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, vector_BitFieldDeclaration);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<vector_BitFieldDeclaration>>())
-                        as *mut torque_ParseResultHolder_f5c2d<vector_BitFieldDeclaration>;
-
-                    torque_ParseResultHolder_f5c2d::<vector_BitFieldDeclaration>::ctor_vector_BitFieldDeclaration(
-                        p_1,
-                        {
-                            *t_2.p() = vector_BitFieldDeclaration::__Cr_new_T_8c437(x);
-                            t_2.live()
-                        },
-                    );
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_vector_ClassFieldExpression(x: *mut vector_ClassFieldExpression) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, vector_ClassFieldExpression);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<vector_ClassFieldExpression>>())
-                        as *mut torque_ParseResultHolder_f5c2d<vector_ClassFieldExpression>;
-
-                    torque_ParseResultHolder_f5c2d::<vector_ClassFieldExpression>::ctor_vector_ClassFieldExpression(
-                        p_1,
-                        {
-                            *t_2.p() = vector_ClassFieldExpression::__Cr_new_T_8c437(x);
-                            t_2.live()
-                        },
-                    );
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_vector_Declaration_ptr(x: *mut vector_Declaration_ptr) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, vector_Declaration_ptr);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<vector_Declaration_ptr>>())
-                        as *mut torque_ParseResultHolder_f5c2d<vector_Declaration_ptr>;
-
-                    torque_ParseResultHolder_f5c2d::<vector_Declaration_ptr>::ctor_vector_Declaration_ptr(p_1, {
-                        *t_2.p() = vector_Declaration_ptr::__Cr_new_T_8c437(x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_vector_EnumEntry(x: *mut vector_EnumEntry) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, vector_EnumEntry);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<vector_EnumEntry>>())
-                        as *mut torque_ParseResultHolder_f5c2d<vector_EnumEntry>;
-
-                    torque_ParseResultHolder_f5c2d::<vector_EnumEntry>::ctor_vector_EnumEntry(p_1, {
-                        *t_2.p() = vector_EnumEntry::__Cr_new_T_8c437(x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_vector_Expression_ptr(x: *mut __Cr_vector_Expression_ptr_8aae8) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, __Cr_vector_Expression_ptr_8aae8);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 =
-                        rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<__Cr_vector_Expression_ptr_8aae8>>())
-                            as *mut torque_ParseResultHolder_f5c2d<__Cr_vector_Expression_ptr_8aae8>;
-
-                    torque_ParseResultHolder_f5c2d::<__Cr_vector_Expression_ptr_8aae8>::ctor_vector_Expression_ptr(
-                        p_1,
-                        {
-                            *t_2.p() = __Cr_vector_Expression_ptr_8aae8::__Cr_new_T_8c437(x);
-                            t_2.live()
-                        },
-                    );
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_GenericParameters(x: *mut GenericParameters) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, GenericParameters);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<GenericParameters>>())
-                        as *mut torque_ParseResultHolder_f5c2d<GenericParameters>;
-
-                    torque_ParseResultHolder_f5c2d::<GenericParameters>::ctor_GenericParameters(p_1, {
-                        *t_2.p() = GenericParameters::__Cr_new_T_8c437(x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_LabelAndTypesVector(x: *mut LabelAndTypesVector) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, LabelAndTypesVector);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<LabelAndTypesVector>>())
-                        as *mut torque_ParseResultHolder_f5c2d<LabelAndTypesVector>;
-
-                    torque_ParseResultHolder_f5c2d::<LabelAndTypesVector>::ctor_LabelAndTypesVector(p_1, {
-                        *t_2.p() = LabelAndTypesVector::__Cr_new_T_8c437(x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_vector_NameAndExpression(x: *mut vector_NameAndExpression) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, vector_NameAndExpression);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<vector_NameAndExpression>>())
-                        as *mut torque_ParseResultHolder_f5c2d<vector_NameAndExpression>;
-
-                    torque_ParseResultHolder_f5c2d::<vector_NameAndExpression>::ctor_vector_NameAndExpression(p_1, {
-                        *t_2.p() = vector_NameAndExpression::__Cr_new_T_8c437(x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_vector_NameAndTypeExpression(x: *mut vector_NameAndTypeExpression) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, vector_NameAndTypeExpression);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<vector_NameAndTypeExpression>>())
-                        as *mut torque_ParseResultHolder_f5c2d<vector_NameAndTypeExpression>;
-
-                    torque_ParseResultHolder_f5c2d::<vector_NameAndTypeExpression>::ctor_vector_NameAndTypeExpression(
-                        p_1,
-                        {
-                            *t_2.p() = vector_NameAndTypeExpression::__Cr_new_T_8c437(x);
-                            t_2.live()
-                        },
-                    );
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_vector_Statement_ptr(x: *mut __Cr_vector_Statement_ptr_8e4f4) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, __Cr_vector_Statement_ptr_8e4f4);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 =
-                        rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<__Cr_vector_Statement_ptr_8e4f4>>())
-                            as *mut torque_ParseResultHolder_f5c2d<__Cr_vector_Statement_ptr_8e4f4>;
-
-                    torque_ParseResultHolder_f5c2d::<__Cr_vector_Statement_ptr_8e4f4>::ctor_vector_Statement_ptr(
-                        p_1,
-                        {
-                            *t_2.p() = __Cr_vector_Statement_ptr_8e4f4::__Cr_new_T_8c437(x);
-                            t_2.live()
-                        },
-                    );
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_vector_StructFieldExpression(x: *mut vector_StructFieldExpression) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, vector_StructFieldExpression);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<vector_StructFieldExpression>>())
-                        as *mut torque_ParseResultHolder_f5c2d<vector_StructFieldExpression>;
-
-                    torque_ParseResultHolder_f5c2d::<vector_StructFieldExpression>::ctor_vector_StructFieldExpression(
-                        p_1,
-                        {
-                            *t_2.p() = vector_StructFieldExpression::__Cr_new_T_8c437(x);
-                            t_2.live()
-                        },
-                    );
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_vector_TryHandler_ptr(x: *mut vector_TryHandler_ptr) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, vector_TryHandler_ptr);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<vector_TryHandler_ptr>>())
-                        as *mut torque_ParseResultHolder_f5c2d<vector_TryHandler_ptr>;
-
-                    torque_ParseResultHolder_f5c2d::<vector_TryHandler_ptr>::ctor_vector_TryHandler_ptr(p_1, {
-                        *t_2.p() = vector_TryHandler_ptr::__Cr_new_T_8c437(x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_vector_TypeExpression_ptr(x: *mut vector_TypeExpression_ptr) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, vector_TypeExpression_ptr);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<vector_TypeExpression_ptr>>())
-                        as *mut torque_ParseResultHolder_f5c2d<vector_TypeExpression_ptr>;
-
-                    torque_ParseResultHolder_f5c2d::<vector_TypeExpression_ptr>::ctor_vector_TypeExpression_ptr(p_1, {
-                        *t_2.p() = vector_TypeExpression_ptr::__Cr_new_T_8c437(x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_vector_TypeswitchCase(x: *mut vector_TypeswitchCase) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, vector_TypeswitchCase);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<vector_TypeswitchCase>>())
-                        as *mut torque_ParseResultHolder_f5c2d<vector_TypeswitchCase>;
-
-                    torque_ParseResultHolder_f5c2d::<vector_TypeswitchCase>::ctor_vector_TypeswitchCase(p_1, {
-                        *t_2.p() = vector_TypeswitchCase::__Cr_new_T_8c437(x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_JsonArray(x: *mut JsonArray) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, JsonArray);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<JsonArray>>())
-                        as *mut torque_ParseResultHolder_f5c2d<JsonArray>;
-
-                    torque_ParseResultHolder_f5c2d::<JsonArray>::ctor_JsonArray(p_1, {
-                        *t_2.p() = JsonArray::__Cr_new_T_8c437(x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_IntegerLiteral(x: IntegerLiteral) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<IntegerLiteral>>())
-                    as *mut torque_ParseResultHolder_f5c2d<IntegerLiteral>;
-
-                torque_ParseResultHolder_f5c2d::<IntegerLiteral>::ctor_IntegerLiteral(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_Annotation(x: *mut Annotation) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, Annotation);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<Annotation>>())
-                        as *mut torque_ParseResultHolder_f5c2d<Annotation>;
-
-                    torque_ParseResultHolder_f5c2d::<Annotation>::ctor_Annotation(p_1, {
-                        Annotation::ctor(t_2.p(), x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_AnnotationParameter(x: *mut AnnotationParameter) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, AnnotationParameter);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<AnnotationParameter>>())
-                        as *mut torque_ParseResultHolder_f5c2d<AnnotationParameter>;
-
-                    torque_ParseResultHolder_f5c2d::<AnnotationParameter>::ctor_AnnotationParameter(p_1, {
-                        AnnotationParameter::torque_ctor_AnnotationParameter_ref_89cdd(t_2.p(), x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_BitFieldDeclaration(x: BitFieldDeclaration) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<BitFieldDeclaration>>())
-                    as *mut torque_ParseResultHolder_f5c2d<BitFieldDeclaration>;
-
-                torque_ParseResultHolder_f5c2d::<BitFieldDeclaration>::ctor_BitFieldDeclaration(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_ClassFieldExpression(x: *mut ClassFieldExpression) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, ClassFieldExpression);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<ClassFieldExpression>>())
-                        as *mut torque_ParseResultHolder_f5c2d<ClassFieldExpression>;
-
-                    torque_ParseResultHolder_f5c2d::<ClassFieldExpression>::ctor_ClassFieldExpression(p_1, {
-                        *t_2.p() = ClassFieldExpression::new(x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_Declaration_ptr(x: *mut Declaration) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<*mut Declaration>>())
-                    as *mut torque_ParseResultHolder_f5c2d<*mut Declaration>;
-
-                torque_ParseResultHolder_f5c2d::<*mut Declaration>::ctor_Declaration_ptr(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_EnumEntry(x: *mut EnumEntry) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, EnumEntry);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<EnumEntry>>())
-                        as *mut torque_ParseResultHolder_f5c2d<EnumEntry>;
-
-                    torque_ParseResultHolder_f5c2d::<EnumEntry>::ctor_EnumEntry(p_1, {
-                        EnumEntry::ctor(t_2.p(), x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_Expression_ptr(x: *mut Expression) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<*mut Expression>>())
-                    as *mut torque_ParseResultHolder_f5c2d<*mut Expression>;
-
-                torque_ParseResultHolder_f5c2d::<*mut Expression>::ctor_Expression_ptr(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_ExpressionWithSource(x: *mut ExpressionWithSource) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, ExpressionWithSource);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<ExpressionWithSource>>())
-                        as *mut torque_ParseResultHolder_f5c2d<ExpressionWithSource>;
-
-                    torque_ParseResultHolder_f5c2d::<ExpressionWithSource>::ctor_ExpressionWithSource(p_1, {
-                        ExpressionWithSource::ctor(t_2.p(), x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_GenericParameter(x: GenericParameter) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<GenericParameter>>())
-                    as *mut torque_ParseResultHolder_f5c2d<GenericParameter>;
-
-                torque_ParseResultHolder_f5c2d::<GenericParameter>::ctor_GenericParameter(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_Identifier_ptr(x: *mut Identifier) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<*mut Identifier>>())
-                    as *mut torque_ParseResultHolder_f5c2d<*mut Identifier>;
-
-                torque_ParseResultHolder_f5c2d::<*mut Identifier>::ctor_Identifier_ptr(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_ImplicitParameters(x: *mut ImplicitParameters) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, ImplicitParameters);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<ImplicitParameters>>())
-                        as *mut torque_ParseResultHolder_f5c2d<ImplicitParameters>;
-
-                    torque_ParseResultHolder_f5c2d::<ImplicitParameters>::ctor_ImplicitParameters(p_1, {
-                        *t_2.p() = ImplicitParameters::new(x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_IncrementDecrementOperator(x: IncrementDecrementOperator) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_96bfb<i32>>())
-                    as *mut torque_ParseResultHolder_96bfb<i32>;
-
-                torque_ParseResultHolder_96bfb::<i32>::ctor_IncrementDecrementOperator(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_LabelAndTypes(x: *mut LabelAndTypes) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, LabelAndTypes);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<LabelAndTypes>>())
-                        as *mut torque_ParseResultHolder_f5c2d<LabelAndTypes>;
-
-                    torque_ParseResultHolder_f5c2d::<LabelAndTypes>::ctor_LabelAndTypes(p_1, {
-                        *t_2.p() = LabelAndTypes::new(x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_NameAndExpression(x: NameAndExpression) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<NameAndExpression>>())
-                    as *mut torque_ParseResultHolder_f5c2d<NameAndExpression>;
-
-                torque_ParseResultHolder_f5c2d::<NameAndExpression>::ctor_NameAndExpression(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_NameAndTypeExpression(x: NameAndTypeExpression) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<NameAndTypeExpression>>())
-                    as *mut torque_ParseResultHolder_f5c2d<NameAndTypeExpression>;
-
-                torque_ParseResultHolder_f5c2d::<NameAndTypeExpression>::ctor_NameAndTypeExpression(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_ParameterList(x: *mut ParameterList) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, ParameterList);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<ParameterList>>())
-                        as *mut torque_ParseResultHolder_f5c2d<ParameterList>;
-
-                    torque_ParseResultHolder_f5c2d::<ParameterList>::ctor_ParameterList(p_1, {
-                        ParameterList::torque_ctor_ParameterList_ref_52ac9(t_2.p(), x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_Statement_ptr(x: *mut Statement) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<*mut Statement>>())
-                    as *mut torque_ParseResultHolder_f5c2d<*mut Statement>;
-
-                torque_ParseResultHolder_f5c2d::<*mut Statement>::ctor_Statement_ptr(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_StructFieldExpression(x: StructFieldExpression) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<StructFieldExpression>>())
-                    as *mut torque_ParseResultHolder_f5c2d<StructFieldExpression>;
-
-                torque_ParseResultHolder_f5c2d::<StructFieldExpression>::ctor_StructFieldExpression(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_TryHandler_ptr(x: *mut TryHandler) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<*mut TryHandler>>())
-                    as *mut torque_ParseResultHolder_f5c2d<*mut TryHandler>;
-
-                torque_ParseResultHolder_f5c2d::<*mut TryHandler>::ctor_TryHandler_ptr(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_TypeExpression_ptr(x: *mut TypeExpression) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<*mut TypeExpression>>())
-                    as *mut torque_ParseResultHolder_f5c2d<*mut TypeExpression>;
-
-                torque_ParseResultHolder_f5c2d::<*mut TypeExpression>::ctor_TypeExpression_ptr(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_TypeswitchCase(x: TypeswitchCase) -> Self {
-        Self {
-            value_: unique_ptr_ParseResultHolderBase::new_165({
-                let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<TypeswitchCase>>())
-                    as *mut torque_ParseResultHolder_f5c2d<TypeswitchCase>;
-
-                torque_ParseResultHolder_f5c2d::<TypeswitchCase>::ctor_TypeswitchCase(p_1, x);
-                p_1
-            } as *mut ParseResultHolderBase),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_JsonValue(x: *mut JsonValue) -> Self {
-        Self {
-            value_: {
-                rt::temp!(t_2, JsonValue);
-                unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<JsonValue>>())
-                        as *mut torque_ParseResultHolder_f5c2d<JsonValue>;
-
-                    torque_ParseResultHolder_f5c2d::<JsonValue>::ctor_JsonValue(p_1, {
-                        JsonValue::ctor_JsonValue_ref(t_2.p(), x);
-                        t_2.live()
-                    });
-                    p_1
-                } as *mut ParseResultHolderBase)
-            },
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Declaration_ptr(this: *mut Self) -> *mut *mut Declaration {
-        ParseResultHolderBase::Cast_Declaration_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_bool(this: *mut Self) -> *mut bool {
-        ParseResultHolderBase::Cast_bool((*this).value_.op_arrow())
+    pub unsafe fn cast<T: Copy>(this: *mut Self) -> *mut T
+    where
+        ParseResultHolderVtable<T>: json_parser::Id,
+    {
+        ParseResultHolderBase::cast::<T>((*this).value.arrow())
     }
 
     #[inline]
-    pub unsafe fn Cast_f64(this: *mut Self) -> *mut f64 { ParseResultHolderBase::Cast_f64((*this).value_.op_arrow()) }
-
-    #[inline]
-    pub unsafe fn Cast_i32(this: *mut Self) -> *mut i32 { ParseResultHolderBase::Cast_i32((*this).value_.op_arrow()) }
-
-    #[inline]
-    pub unsafe fn Cast_optional_i32(this: *mut Self) -> *mut __Cr_optional_15d95<i32> {
-        ParseResultHolderBase::Cast_optional_i32((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_optional_string(this: *mut Self) -> *mut optional_string {
-        ParseResultHolderBase::Cast_optional_string((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_optional_AnnotationParameter(
-        this: *mut Self,
-    ) -> *mut __Cr_optional_695cf<AnnotationParameter, __optional_move_base_AnnotationParameter_0> {
-        ParseResultHolderBase::Cast_optional_AnnotationParameter((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_optional_ClassBody_ptr(this: *mut Self) -> *mut __Cr_optional_15d95<*mut ClassBody> {
-        ParseResultHolderBase::Cast_optional_ClassBody_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_optional_Expression_ptr(this: *mut Self) -> *mut __Cr_optional_15d95<*mut Expression> {
-        ParseResultHolderBase::Cast_optional_Expression_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_optional_Identifier_ptr(this: *mut Self) -> *mut __Cr_optional_15d95<*mut Identifier> {
-        ParseResultHolderBase::Cast_optional_Identifier_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_optional_ImplicitParameters(
-        this: *mut Self,
-    ) -> *mut __Cr_optional_695cf<ImplicitParameters, __optional_move_base_ImplicitParameters_0> {
-        ParseResultHolderBase::Cast_optional_ImplicitParameters((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_optional_Statement_ptr(this: *mut Self) -> *mut __Cr_optional_15d95<*mut Statement> {
-        ParseResultHolderBase::Cast_optional_Statement_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_optional_TypeExpression_ptr(this: *mut Self) -> *mut __Cr_optional_15d95<*mut TypeExpression> {
-        ParseResultHolderBase::Cast_optional_TypeExpression_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_pair_string_JsonValue(this: *mut Self) -> *mut pair_const_string_JsonValue {
-        ParseResultHolderBase::Cast_pair_string_JsonValue((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_string_144(this: *mut Self) -> *mut basic_string<i8> {
-        ParseResultHolderBase::Cast_string((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_vector_pair_string_JsonValue(this: *mut Self) -> *mut __Cr_vector_pair_string_JsonValue_37168 {
-        ParseResultHolderBase::Cast_vector_pair_string_JsonValue((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_vector_string(this: *mut Self) -> *mut vector_string {
-        ParseResultHolderBase::Cast_vector_string((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_vector_vector_Declaration_ptr(this: *mut Self) -> *mut vector_vector_Declaration_ptr {
-        ParseResultHolderBase::Cast_vector_vector_Declaration_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_vector_Annotation(this: *mut Self) -> *mut vector_Annotation {
-        ParseResultHolderBase::Cast_vector_Annotation((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_vector_BitFieldDeclaration(this: *mut Self) -> *mut vector_BitFieldDeclaration {
-        ParseResultHolderBase::Cast_vector_BitFieldDeclaration((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_vector_ClassFieldExpression(this: *mut Self) -> *mut vector_ClassFieldExpression {
-        ParseResultHolderBase::Cast_vector_ClassFieldExpression((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_vector_Declaration_ptr(this: *mut Self) -> *mut vector_Declaration_ptr {
-        ParseResultHolderBase::Cast_vector_Declaration_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_vector_EnumEntry(this: *mut Self) -> *mut vector_EnumEntry {
-        ParseResultHolderBase::Cast_vector_EnumEntry((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_vector_Expression_ptr(this: *mut Self) -> *mut __Cr_vector_Expression_ptr_8aae8 {
-        ParseResultHolderBase::Cast_vector_Expression_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_GenericParameters(this: *mut Self) -> *mut GenericParameters {
-        ParseResultHolderBase::Cast_GenericParameters((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_LabelAndTypesVector(this: *mut Self) -> *mut LabelAndTypesVector {
-        ParseResultHolderBase::Cast_LabelAndTypesVector((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_vector_NameAndExpression(this: *mut Self) -> *mut vector_NameAndExpression {
-        ParseResultHolderBase::Cast_vector_NameAndExpression((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_vector_NameAndTypeExpression(this: *mut Self) -> *mut vector_NameAndTypeExpression {
-        ParseResultHolderBase::Cast_vector_NameAndTypeExpression((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_vector_Statement_ptr(this: *mut Self) -> *mut __Cr_vector_Statement_ptr_8e4f4 {
-        ParseResultHolderBase::Cast_vector_Statement_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_vector_StructFieldExpression(this: *mut Self) -> *mut vector_StructFieldExpression {
-        ParseResultHolderBase::Cast_vector_StructFieldExpression((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_vector_TryHandler_ptr(this: *mut Self) -> *mut vector_TryHandler_ptr {
-        ParseResultHolderBase::Cast_vector_TryHandler_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_vector_TypeExpression_ptr(this: *mut Self) -> *mut vector_TypeExpression_ptr {
-        ParseResultHolderBase::Cast_vector_TypeExpression_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_vector_TypeswitchCase(this: *mut Self) -> *mut vector_TypeswitchCase {
-        ParseResultHolderBase::Cast_vector_TypeswitchCase((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_JsonArray(this: *mut Self) -> *mut JsonArray {
-        ParseResultHolderBase::Cast_JsonArray((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_IntegerLiteral(this: *mut Self) -> *mut IntegerLiteral {
-        ParseResultHolderBase::Cast_IntegerLiteral((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Annotation(this: *mut Self) -> *mut Annotation {
-        ParseResultHolderBase::Cast_Annotation((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_AnnotationParameter(this: *mut Self) -> *mut AnnotationParameter {
-        ParseResultHolderBase::Cast_AnnotationParameter((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_BitFieldDeclaration(this: *mut Self) -> *mut BitFieldDeclaration {
-        ParseResultHolderBase::Cast_BitFieldDeclaration((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_ClassFieldExpression(this: *mut Self) -> *mut ClassFieldExpression {
-        ParseResultHolderBase::Cast_ClassFieldExpression((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Declaration_ptr_144(this: *mut Self) -> *mut *mut Declaration {
-        ParseResultHolderBase::Cast_Declaration_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_EnumEntry(this: *mut Self) -> *mut EnumEntry {
-        ParseResultHolderBase::Cast_EnumEntry((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Expression_ptr(this: *mut Self) -> *mut *mut Expression {
-        ParseResultHolderBase::Cast_Expression_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_ExpressionWithSource(this: *mut Self) -> *mut ExpressionWithSource {
-        ParseResultHolderBase::Cast_ExpressionWithSource((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_GenericParameter(this: *mut Self) -> *mut GenericParameter {
-        ParseResultHolderBase::Cast_GenericParameter((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Identifier_ptr(this: *mut Self) -> *mut *mut Identifier {
-        ParseResultHolderBase::Cast_Identifier_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_ImplicitParameters(this: *mut Self) -> *mut ImplicitParameters {
-        ParseResultHolderBase::Cast_ImplicitParameters((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_IncrementDecrementOperator(this: *mut Self) -> *mut IncrementDecrementOperator {
-        ParseResultHolderBase::Cast_IncrementDecrementOperator((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_LabelAndTypes(this: *mut Self) -> *mut LabelAndTypes {
-        ParseResultHolderBase::Cast_LabelAndTypes((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_NameAndExpression(this: *mut Self) -> *mut NameAndExpression {
-        ParseResultHolderBase::Cast_NameAndExpression((*this).value_.op_arrow())
+    pub unsafe fn cast_3<T: Copy>(this: *mut Self) -> *mut T
+    where
+        ParseResultHolderVtable_3<T>: Id,
+    {
+        ParseResultHolderBase::cast_2::<T>((*this).value.arrow())
     }
 
     #[inline]
-    pub unsafe fn Cast_NameAndTypeExpression(this: *mut Self) -> *mut NameAndTypeExpression {
-        ParseResultHolderBase::Cast_NameAndTypeExpression((*this).value_.op_arrow())
+    pub unsafe fn cast_2<T: Copy>(this: *mut Self) -> *mut T
+    where
+        ParseResultHolderVtable<T>: json_parser::Id,
+    {
+        ParseResultHolderBase::cast::<T>((*this).value.arrow())
     }
+}
 
-    #[inline]
-    pub unsafe fn Cast_ParameterList(this: *mut Self) -> *mut ParameterList {
-        ParseResultHolderBase::Cast_ParameterList((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_Statement_ptr(this: *mut Self) -> *mut *mut Statement {
-        ParseResultHolderBase::Cast_Statement_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_StructFieldExpression(this: *mut Self) -> *mut StructFieldExpression {
-        ParseResultHolderBase::Cast_StructFieldExpression((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_TryHandler_ptr(this: *mut Self) -> *mut *mut TryHandler {
-        ParseResultHolderBase::Cast_TryHandler_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_TypeExpression_ptr(this: *mut Self) -> *mut *mut TypeExpression {
-        ParseResultHolderBase::Cast_TypeExpression_ptr((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_TypeswitchCase(this: *mut Self) -> *mut TypeswitchCase {
-        ParseResultHolderBase::Cast_TypeswitchCase((*this).value_.op_arrow())
-    }
-
-    #[inline]
-    pub unsafe fn Cast_JsonValue(this: *mut Self) -> *mut JsonValue {
-        ParseResultHolderBase::Cast_JsonValue((*this).value_.op_arrow())
-    }
+impl rt::Destroy for ParseResult {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ParseResult) { ParseResult::destroy(this) }
 }
 
 #[repr(C)]
@@ -4859,673 +2941,340 @@ impl MatchedInput {
     pub unsafe fn new(begin: *const i8, end: *const i8, pos: SourcePosition) -> Self { Self { begin, end, pos } }
 
     #[inline]
-    pub unsafe fn ToString(ret: *mut basic_string<i8>, this: *const Self) {
-        <basic_string<i8>>::ctor_const_i8_ptr_0(ret, (*this).begin, (*this).end, rt::zeroed!(allocator<i8>));
+    pub unsafe fn to_string(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::construct_with_first_str(ret, (*this).begin, (*this).end, rt::zeroed!(allocator<i8>));
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParseResultIterator {
-    pub results_: vector_ParseResult,
-    pub i_: usize,
-    pub matched_input_: MatchedInput,
-}
-
-impl rt::Destroy for ParseResultIterator {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ParseResultIterator) { ParseResultIterator::dtor(this) }
+    pub results: VectorParseResult,
+    pub i: usize,
+    pub matched_input: MatchedInput,
 }
 
 impl ParseResultIterator {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_ParseResult::__Cr_dtor_4071e(&raw mut (*this).results_); }
+    pub unsafe fn destroy(this: *mut Self) { VectorParseResult::destroy_8(&raw mut (*this).results); }
 
     #[inline]
-    pub unsafe fn new(results: *mut vector_ParseResult, matched_input: MatchedInput) -> Self {
-        Self { results_: vector_ParseResult::__Cr_new_T_8c437(results), i_: 0, matched_input_: matched_input }
+    pub unsafe fn new(results: *mut VectorParseResult, matched_input: MatchedInput) -> Self {
+        Self { results: VectorParseResult::new_move(results), i: 0, matched_input }
     }
 
     #[inline]
-    pub unsafe fn Next(this: *mut Self) -> ParseResult {
-        let _cmp: bool = CmpLTImpl_usize_usize((*this).i_, vector_ParseResult::size(&raw const (*this).results_));
-        rt::check!(_cmp, V8_Fatal, c"i_ < results_.size()");
-        ParseResult::new(vector_ParseResult::op_index(&raw mut (*this).results_, {
-            let v_1 = (*this).i_;
-            (*this).i_ = v_1.wrapping_add(1);
-            v_1
+    pub unsafe fn next(this: *mut Self) -> ParseResult {
+        let _cmp: bool = cmp_lt_impl_usize((*this).i, VectorParseResult::size(&raw const (*this).results));
+        rt::check!(_cmp, v8_fatal, c"i_ < results_.size()");
+        ParseResult::new_move(VectorParseResult::index(&raw mut (*this).results, {
+            let v = (*this).i;
+            (*this).i = v.wrapping_add(1);
+            v
         }))
     }
 
     #[inline]
-    pub unsafe fn NextAs_bool(this: *mut Self) -> bool { *ParseResult::Cast_bool(&mut rt::scoped(Self::Next(this)).0) }
-
-    #[inline]
-    pub unsafe fn NextAs_f64(this: *mut Self) -> f64 { *ParseResult::Cast_f64(&mut rt::scoped(Self::Next(this)).0) }
-
-    #[inline]
-    pub unsafe fn NextAs_i32(this: *mut Self) -> i32 { *ParseResult::Cast_i32(&mut rt::scoped(Self::Next(this)).0) }
-
-    #[inline]
-    pub unsafe fn NextAs_optional_i32(this: *mut Self) -> __Cr_optional_15d95<i32> {
-        *ParseResult::Cast_optional_i32(&mut rt::scoped(Self::Next(this)).0)
+    pub unsafe fn next_as_2<T: Copy>(this: *mut Self) -> T
+    where
+        ParseResultHolderVtable_3<T>: Id,
+    {
+        *ParseResult::cast_3::<T>(&mut rt::scoped(Self::next(this)).0)
     }
 
     #[inline]
-    pub unsafe fn NextAs_optional_string(ret: *mut optional_string, this: *mut Self) {
-        optional_string::__Cr_ctor_optional_string_ref_aba3b(
-            ret,
-            ParseResult::Cast_optional_string(&mut rt::scoped(Self::Next(this)).0),
-        );
+    pub unsafe fn next_as<T: Copy>(this: *mut Self) -> T
+    where
+        ParseResultHolderVtable<T>: json_parser::Id,
+    {
+        *ParseResult::cast_2::<T>(&mut rt::scoped(Self::next(this)).0)
     }
 
     #[inline]
-    pub unsafe fn NextAs_optional_AnnotationParameter(
-        ret: *mut __Cr_optional_695cf<AnnotationParameter, __optional_move_base_AnnotationParameter_0>,
+    pub unsafe fn next_as_optional<T: Copy>(
+        ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
         this: *mut Self,
-    ) {
-        __Cr_optional_695cf::<AnnotationParameter, __optional_move_base_AnnotationParameter_0>::ctor_optional_AnnotationParameter_ref(ret, ParseResult::Cast_optional_AnnotationParameter(&mut rt::scoped(Self::Next(this)).0));
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_optional_ClassBody_ptr(this: *mut Self) -> __Cr_optional_15d95<*mut ClassBody> {
-        *ParseResult::Cast_optional_ClassBody_ptr(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_optional_Expression_ptr(this: *mut Self) -> __Cr_optional_15d95<*mut Expression> {
-        *ParseResult::Cast_optional_Expression_ptr(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_optional_Identifier_ptr(this: *mut Self) -> __Cr_optional_15d95<*mut Identifier> {
-        *ParseResult::Cast_optional_Identifier_ptr(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_optional_ImplicitParameters(
-        ret: *mut __Cr_optional_695cf<ImplicitParameters, __optional_move_base_ImplicitParameters_0>,
-        this: *mut Self,
-    ) {
-        __Cr_optional_695cf::<ImplicitParameters, __optional_move_base_ImplicitParameters_0>::ctor_optional_ImplicitParameters_ref(ret, ParseResult::Cast_optional_ImplicitParameters(&mut rt::scoped(Self::Next(this)).0));
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_optional_Statement_ptr(this: *mut Self) -> __Cr_optional_15d95<*mut Statement> {
-        *ParseResult::Cast_optional_Statement_ptr(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_optional_TypeExpression_ptr(this: *mut Self) -> __Cr_optional_15d95<*mut TypeExpression> {
-        *ParseResult::Cast_optional_TypeExpression_ptr(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_pair_string_JsonValue(ret: *mut pair_const_string_JsonValue, this: *mut Self) {
-        pair_const_string_JsonValue::__Cr_ctor_pair_string_JsonValue_ref_eccc6(
+    ) where
+        T: ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        ParseResultHolderVtable<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>>: json_parser::Id,
+    {
+        optional_2::<T, __optional_move_base<T, __optional_destruct_base<T>>>::construct_move(
             ret,
-            ParseResult::Cast_pair_string_JsonValue(&mut rt::scoped(Self::Next(this)).0),
+            ParseResult::cast_2::<optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>>(
+                &mut rt::scoped(Self::next(this)).0,
+            ),
         );
     }
 
     #[inline]
-    pub unsafe fn NextAs_string(ret: *mut basic_string<i8>, this: *mut Self) {
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
+    pub unsafe fn next_as_3<T: Copy>(ret: *mut T, this: *mut Self)
+    where
+        T: ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        ParseResultHolderVtable<T>: json_parser::Id,
+    {
+        <T as ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(
             ret,
-            ParseResult::Cast_string_144(&mut rt::scoped(Self::Next(this)).0),
+            ParseResult::cast_2::<T>(&mut rt::scoped(Self::next(this)).0),
         );
     }
 
     #[inline]
-    pub unsafe fn NextAs_vector_pair_string_JsonValue(
-        ret: *mut __Cr_vector_pair_string_JsonValue_37168,
-        this: *mut Self,
-    ) {
+    pub unsafe fn next_as_4<T: Copy>(ret: *mut T, this: *mut Self)
+    where
+        T: New<*mut T, false, (), (), (), false>,
+        ParseResultHolderVtable<T>: json_parser::Id,
+    {
         *ret = {
-            __Cr_vector_pair_string_JsonValue_37168::__Cr_new_T_8c437(ParseResult::Cast_vector_pair_string_JsonValue(
-                &mut rt::scoped(Self::Next(this)).0,
+            <T as New<*mut T, false, (), (), (), false>>::new(ParseResult::cast_2::<T>(
+                &mut rt::scoped(Self::next(this)).0,
             ))
         };
     }
 
     #[inline]
-    pub unsafe fn NextAs_vector_string(ret: *mut vector_string, this: *mut Self) {
-        *ret =
-            { vector_string::__Cr_new_T_8c437(ParseResult::Cast_vector_string(&mut rt::scoped(Self::Next(this)).0)) };
+    pub unsafe fn has_next(this: *const Self) -> bool {
+        (*this).i < VectorParseResult::size(&raw const (*this).results)
     }
 
     #[inline]
-    pub unsafe fn NextAs_vector_vector_Declaration_ptr(ret: *mut vector_vector_Declaration_ptr, this: *mut Self) {
-        *ret = {
-            vector_vector_Declaration_ptr::__Cr_new_T_8c437(ParseResult::Cast_vector_vector_Declaration_ptr(
-                &mut rt::scoped(Self::Next(this)).0,
-            ))
-        };
-    }
+    pub unsafe fn matched_input(this: *const Self) -> *const MatchedInput { &raw const (*this).matched_input }
+}
 
-    #[inline]
-    pub unsafe fn NextAs_vector_Annotation(ret: *mut vector_Annotation, this: *mut Self) {
-        *ret = {
-            vector_Annotation::__Cr_new_T_8c437(ParseResult::Cast_vector_Annotation(
-                &mut rt::scoped(Self::Next(this)).0,
-            ))
-        };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_vector_BitFieldDeclaration(ret: *mut vector_BitFieldDeclaration, this: *mut Self) {
-        *ret = {
-            vector_BitFieldDeclaration::__Cr_new_T_8c437(ParseResult::Cast_vector_BitFieldDeclaration(
-                &mut rt::scoped(Self::Next(this)).0,
-            ))
-        };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_vector_ClassFieldExpression(ret: *mut vector_ClassFieldExpression, this: *mut Self) {
-        *ret = {
-            vector_ClassFieldExpression::__Cr_new_T_8c437(ParseResult::Cast_vector_ClassFieldExpression(
-                &mut rt::scoped(Self::Next(this)).0,
-            ))
-        };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_vector_Declaration_ptr(ret: *mut vector_Declaration_ptr, this: *mut Self) {
-        *ret = {
-            vector_Declaration_ptr::__Cr_new_T_8c437(ParseResult::Cast_vector_Declaration_ptr(
-                &mut rt::scoped(Self::Next(this)).0,
-            ))
-        };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_vector_EnumEntry(ret: *mut vector_EnumEntry, this: *mut Self) {
-        *ret = {
-            vector_EnumEntry::__Cr_new_T_8c437(ParseResult::Cast_vector_EnumEntry(&mut rt::scoped(Self::Next(this)).0))
-        };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_vector_Expression_ptr(ret: *mut __Cr_vector_Expression_ptr_8aae8, this: *mut Self) {
-        *ret = {
-            __Cr_vector_Expression_ptr_8aae8::__Cr_new_T_8c437(ParseResult::Cast_vector_Expression_ptr(
-                &mut rt::scoped(Self::Next(this)).0,
-            ))
-        };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_GenericParameters(ret: *mut GenericParameters, this: *mut Self) {
-        *ret = {
-            GenericParameters::__Cr_new_T_8c437(ParseResult::Cast_GenericParameters(
-                &mut rt::scoped(Self::Next(this)).0,
-            ))
-        };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_LabelAndTypesVector(ret: *mut LabelAndTypesVector, this: *mut Self) {
-        *ret = {
-            LabelAndTypesVector::__Cr_new_T_8c437(ParseResult::Cast_LabelAndTypesVector(
-                &mut rt::scoped(Self::Next(this)).0,
-            ))
-        };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_vector_NameAndExpression(ret: *mut vector_NameAndExpression, this: *mut Self) {
-        *ret = {
-            vector_NameAndExpression::__Cr_new_T_8c437(ParseResult::Cast_vector_NameAndExpression(
-                &mut rt::scoped(Self::Next(this)).0,
-            ))
-        };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_vector_NameAndTypeExpression(ret: *mut vector_NameAndTypeExpression, this: *mut Self) {
-        *ret = {
-            vector_NameAndTypeExpression::__Cr_new_T_8c437(ParseResult::Cast_vector_NameAndTypeExpression(
-                &mut rt::scoped(Self::Next(this)).0,
-            ))
-        };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_vector_Statement_ptr(ret: *mut __Cr_vector_Statement_ptr_8e4f4, this: *mut Self) {
-        *ret = {
-            __Cr_vector_Statement_ptr_8e4f4::__Cr_new_T_8c437(ParseResult::Cast_vector_Statement_ptr(
-                &mut rt::scoped(Self::Next(this)).0,
-            ))
-        };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_vector_StructFieldExpression(ret: *mut vector_StructFieldExpression, this: *mut Self) {
-        *ret = {
-            vector_StructFieldExpression::__Cr_new_T_8c437(ParseResult::Cast_vector_StructFieldExpression(
-                &mut rt::scoped(Self::Next(this)).0,
-            ))
-        };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_vector_TryHandler_ptr(ret: *mut vector_TryHandler_ptr, this: *mut Self) {
-        *ret = {
-            vector_TryHandler_ptr::__Cr_new_T_8c437(ParseResult::Cast_vector_TryHandler_ptr(
-                &mut rt::scoped(Self::Next(this)).0,
-            ))
-        };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_vector_TypeExpression_ptr(ret: *mut vector_TypeExpression_ptr, this: *mut Self) {
-        *ret = {
-            vector_TypeExpression_ptr::__Cr_new_T_8c437(ParseResult::Cast_vector_TypeExpression_ptr(
-                &mut rt::scoped(Self::Next(this)).0,
-            ))
-        };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_vector_TypeswitchCase(ret: *mut vector_TypeswitchCase, this: *mut Self) {
-        *ret = {
-            vector_TypeswitchCase::__Cr_new_T_8c437(ParseResult::Cast_vector_TypeswitchCase(
-                &mut rt::scoped(Self::Next(this)).0,
-            ))
-        };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_JsonArray(ret: *mut JsonArray, this: *mut Self) {
-        *ret = { JsonArray::__Cr_new_T_8c437(ParseResult::Cast_JsonArray(&mut rt::scoped(Self::Next(this)).0)) };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_IntegerLiteral(this: *mut Self) -> IntegerLiteral {
-        *ParseResult::Cast_IntegerLiteral(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_Annotation(ret: *mut Annotation, this: *mut Self) {
-        Annotation::ctor(ret, ParseResult::Cast_Annotation(&mut rt::scoped(Self::Next(this)).0));
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_AnnotationParameter(ret: *mut AnnotationParameter, this: *mut Self) {
-        AnnotationParameter::torque_ctor_AnnotationParameter_ref_89cdd(
-            ret,
-            ParseResult::Cast_AnnotationParameter(&mut rt::scoped(Self::Next(this)).0),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_BitFieldDeclaration(this: *mut Self) -> BitFieldDeclaration {
-        *ParseResult::Cast_BitFieldDeclaration(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_ClassFieldExpression(ret: *mut ClassFieldExpression, this: *mut Self) {
-        *ret =
-            { ClassFieldExpression::new(ParseResult::Cast_ClassFieldExpression(&mut rt::scoped(Self::Next(this)).0)) };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_Declaration_ptr(this: *mut Self) -> *mut Declaration {
-        *ParseResult::Cast_Declaration_ptr_144(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_EnumEntry(ret: *mut EnumEntry, this: *mut Self) {
-        EnumEntry::ctor(ret, ParseResult::Cast_EnumEntry(&mut rt::scoped(Self::Next(this)).0));
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_Expression_ptr(this: *mut Self) -> *mut Expression {
-        *ParseResult::Cast_Expression_ptr(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_ExpressionWithSource(ret: *mut ExpressionWithSource, this: *mut Self) {
-        ExpressionWithSource::ctor(ret, ParseResult::Cast_ExpressionWithSource(&mut rt::scoped(Self::Next(this)).0));
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_GenericParameter(this: *mut Self) -> GenericParameter {
-        *ParseResult::Cast_GenericParameter(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_Identifier_ptr(this: *mut Self) -> *mut Identifier {
-        *ParseResult::Cast_Identifier_ptr(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_ImplicitParameters(ret: *mut ImplicitParameters, this: *mut Self) {
-        *ret = { ImplicitParameters::new(ParseResult::Cast_ImplicitParameters(&mut rt::scoped(Self::Next(this)).0)) };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_IncrementDecrementOperator(this: *mut Self) -> IncrementDecrementOperator {
-        *ParseResult::Cast_IncrementDecrementOperator(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_LabelAndTypes(ret: *mut LabelAndTypes, this: *mut Self) {
-        *ret = { LabelAndTypes::new(ParseResult::Cast_LabelAndTypes(&mut rt::scoped(Self::Next(this)).0)) };
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_NameAndExpression(this: *mut Self) -> NameAndExpression {
-        *ParseResult::Cast_NameAndExpression(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_NameAndTypeExpression(this: *mut Self) -> NameAndTypeExpression {
-        *ParseResult::Cast_NameAndTypeExpression(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_ParameterList(ret: *mut ParameterList, this: *mut Self) {
-        ParameterList::torque_ctor_ParameterList_ref_52ac9(
-            ret,
-            ParseResult::Cast_ParameterList(&mut rt::scoped(Self::Next(this)).0),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_Statement_ptr(this: *mut Self) -> *mut Statement {
-        *ParseResult::Cast_Statement_ptr(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_StructFieldExpression(this: *mut Self) -> StructFieldExpression {
-        *ParseResult::Cast_StructFieldExpression(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_TryHandler_ptr(this: *mut Self) -> *mut TryHandler {
-        *ParseResult::Cast_TryHandler_ptr(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_TypeExpression_ptr(this: *mut Self) -> *mut TypeExpression {
-        *ParseResult::Cast_TypeExpression_ptr(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_TypeswitchCase(this: *mut Self) -> TypeswitchCase {
-        *ParseResult::Cast_TypeswitchCase(&mut rt::scoped(Self::Next(this)).0)
-    }
-
-    #[inline]
-    pub unsafe fn NextAs_JsonValue(ret: *mut JsonValue, this: *mut Self) {
-        JsonValue::ctor_JsonValue_ref(ret, ParseResult::Cast_JsonValue(&mut rt::scoped(Self::Next(this)).0));
-    }
-
-    #[inline]
-    pub unsafe fn HasNext(this: *const Self) -> bool {
-        (*this).i_ < vector_ParseResult::size(&raw const (*this).results_)
-    }
-
-    #[inline]
-    pub unsafe fn matched_input(this: *const Self) -> *const MatchedInput { &raw const (*this).matched_input_ }
+impl rt::Destroy for ParseResultIterator {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ParseResultIterator) { ParseResultIterator::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LexerResult {
-    pub token_symbols: vector_Symbol_ptr,
-    pub token_contents: vector_MatchedInput,
-}
-
-impl rt::Destroy for LexerResult {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut LexerResult) { LexerResult::dtor(this) }
+    pub token_symbols: VectorSymbolPtrAllocator,
+    pub token_contents: VectorMatchedInput,
 }
 
 impl LexerResult {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { token_symbols: vector_Symbol_ptr::new(), token_contents: vector_MatchedInput::new() }
+        Self { token_symbols: VectorSymbolPtrAllocator::new(), token_contents: VectorMatchedInput::new() }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_MatchedInput::__Cr_dtor_29b11(&raw mut (*this).token_contents);
-        vector_Symbol_ptr::__Cr_dtor_29b11(&raw mut (*this).token_symbols);
+    pub unsafe fn destroy(this: *mut Self) {
+        VectorMatchedInput::destroy_3(&raw mut (*this).token_contents);
+        VectorSymbolPtrAllocator::destroy_3(&raw mut (*this).token_symbols);
     }
 }
 
+impl rt::Destroy for LexerResult {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut LexerResult) { LexerResult::destroy(this) }
+}
+
 #[inline]
-pub unsafe fn DefaultAction(
-    ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+pub unsafe fn default_action(
+    ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
     child_results: *mut ParseResultIterator,
 ) {
-    if !ParseResultIterator::HasNext(child_results) {
-        *ret =
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::__Cr_new_nullopt_t_77985(nullopt);
+    if !ParseResultIterator::has_next(child_results) {
+        *ret = optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_nullopt_t(NULLOPT);
         return;
     }
     *ret = {
-        __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-            &mut rt::scoped(ParseResultIterator::Next(child_results)).0,
+        optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+            &mut rt::scoped(ParseResultIterator::next(child_results)).0,
         )
     };
 }
 
 #[inline]
-pub unsafe fn AsSingletonVector_Declaration_ptr_9437() -> Option<
-    unsafe fn(*mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>, *mut ParseResultIterator),
-> {
-    AsSingletonVector_Lambda::torque_to_fn_const_a991c(&AsSingletonVector_Lambda { _empty: 0 })
+pub unsafe fn as_singleton_vector_make_bit_field_struct_declaration()
+-> Option<unsafe fn(*mut optional_2<ParseResult, OptionalMoveBaseParseResult>, *mut ParseResultIterator)> {
+    AsSingletonVectorClosure::to_fn_make_bit_field_struct_declaration(&AsSingletonVectorClosure { _empty: 0 })
 }
 
 #[inline]
-pub unsafe fn AsSingletonVector_Declaration_ptr_9706() -> Option<
-    unsafe fn(*mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>, *mut ParseResultIterator),
-> {
-    AsSingletonVector_Lambda::torque_to_fn_const_53ffb(&AsSingletonVector_Lambda { _empty: 0 })
+pub unsafe fn as_singleton_vector_make_cpp_include_declaration()
+-> Option<unsafe fn(*mut optional_2<ParseResult, OptionalMoveBaseParseResult>, *mut ParseResultIterator)> {
+    AsSingletonVectorClosure::to_fn_make_cpp_include_declaration(&AsSingletonVectorClosure { _empty: 0 })
 }
 
 #[inline]
-pub unsafe fn AsSingletonVector_Declaration_ptr_a44e() -> Option<
-    unsafe fn(*mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>, *mut ParseResultIterator),
-> {
-    AsSingletonVector_Lambda::torque_to_fn_const_c1ab9(&AsSingletonVector_Lambda { _empty: 0 })
+pub unsafe fn as_singleton_vector_make_extern_const_declaration()
+-> Option<unsafe fn(*mut optional_2<ParseResult, OptionalMoveBaseParseResult>, *mut ParseResultIterator)> {
+    AsSingletonVectorClosure::to_fn_make_extern_const_declaration(&AsSingletonVectorClosure { _empty: 0 })
 }
 
 #[inline]
-pub unsafe fn AsSingletonVector_Declaration_ptr_a709() -> Option<
-    unsafe fn(*mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>, *mut ParseResultIterator),
-> {
-    AsSingletonVector_Lambda::torque_to_fn_const_00b97(&AsSingletonVector_Lambda { _empty: 0 })
+pub unsafe fn as_singleton_vector_make_external_runtime()
+-> Option<unsafe fn(*mut optional_2<ParseResult, OptionalMoveBaseParseResult>, *mut ParseResultIterator)> {
+    AsSingletonVectorClosure::to_fn_make_external_runtime(&AsSingletonVectorClosure { _empty: 0 })
 }
 
 #[inline]
-pub unsafe fn AsSingletonVector_Declaration_ptr_9b49() -> Option<
-    unsafe fn(*mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>, *mut ParseResultIterator),
-> {
-    AsSingletonVector_Lambda::torque_to_fn_const_c2f20(&AsSingletonVector_Lambda { _empty: 0 })
+pub unsafe fn as_singleton_vector_make_intrinsic_declaration()
+-> Option<unsafe fn(*mut optional_2<ParseResult, OptionalMoveBaseParseResult>, *mut ParseResultIterator)> {
+    AsSingletonVectorClosure::to_fn_make_intrinsic_declaration(&AsSingletonVectorClosure { _empty: 0 })
 }
 
 #[inline]
-pub unsafe fn AsSingletonVector_Declaration_ptr_4c8c() -> Option<
-    unsafe fn(*mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>, *mut ParseResultIterator),
-> {
-    AsSingletonVector_Lambda::torque_to_fn_const_11253(&AsSingletonVector_Lambda { _empty: 0 })
+pub unsafe fn as_singleton_vector_make_namespace_declaration()
+-> Option<unsafe fn(*mut optional_2<ParseResult, OptionalMoveBaseParseResult>, *mut ParseResultIterator)> {
+    AsSingletonVectorClosure::to_fn_make_namespace_declaration(&AsSingletonVectorClosure { _empty: 0 })
 }
 
 #[inline]
-pub unsafe fn AsSingletonVector_Declaration_ptr_801d() -> Option<
-    unsafe fn(*mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>, *mut ParseResultIterator),
-> {
-    AsSingletonVector_Lambda::torque_to_fn_const_465fc(&AsSingletonVector_Lambda { _empty: 0 })
+pub unsafe fn as_singleton_vector_make_struct_declaration()
+-> Option<unsafe fn(*mut optional_2<ParseResult, OptionalMoveBaseParseResult>, *mut ParseResultIterator)> {
+    AsSingletonVectorClosure::to_fn_make_struct_declaration(&AsSingletonVectorClosure { _empty: 0 })
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AsSingletonVector_Lambda {
+pub struct AsSingletonVectorClosure {
     pub _empty: u8,
 }
 
-impl AsSingletonVector_Lambda {
+impl AsSingletonVectorClosure {
     #[inline]
-    pub unsafe fn torque___invoke_ParseResultIterator_ptr_c46fc(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn __invoke_make_intrinsic_declaration(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        Self::torque_call_ParseResultIterator_ptr_const_8979d(ret, std::ptr::null::<Self>(), child_results);
+        Self::call_make_intrinsic_declaration(ret, std::ptr::null::<Self>(), child_results);
     }
 
     #[inline]
-    pub unsafe fn torque___invoke_ParseResultIterator_ptr_9ce52(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn __invoke_make_extern_const_declaration(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        Self::torque_call_ParseResultIterator_ptr_const_5fca7(ret, std::ptr::null::<Self>(), child_results);
+        Self::call_make_extern_const_declaration(ret, std::ptr::null::<Self>(), child_results);
     }
 
     #[inline]
-    pub unsafe fn torque___invoke_ParseResultIterator_ptr_9f5d2(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn __invoke_make_struct_declaration(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        Self::torque_call_ParseResultIterator_ptr_const_a9ffb(ret, std::ptr::null::<Self>(), child_results);
+        Self::call_make_struct_declaration(ret, std::ptr::null::<Self>(), child_results);
     }
 
     #[inline]
-    pub unsafe fn torque___invoke_ParseResultIterator_ptr_8ba0d(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn __invoke_make_cpp_include_declaration(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        Self::torque_call_ParseResultIterator_ptr_const_12518(ret, std::ptr::null::<Self>(), child_results);
+        Self::call_make_cpp_include_declaration(ret, std::ptr::null::<Self>(), child_results);
     }
 
     #[inline]
-    pub unsafe fn torque___invoke_ParseResultIterator_ptr_92cb7(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn __invoke_make_bit_field_struct_declaration(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        Self::torque_call_ParseResultIterator_ptr_const_3283b(ret, std::ptr::null::<Self>(), child_results);
+        Self::call_make_bit_field_struct_declaration(ret, std::ptr::null::<Self>(), child_results);
     }
 
     #[inline]
-    pub unsafe fn torque___invoke_ParseResultIterator_ptr_7a217(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn __invoke_make_external_runtime(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        Self::torque_call_ParseResultIterator_ptr_const_5b798(ret, std::ptr::null::<Self>(), child_results);
+        Self::call_make_external_runtime(ret, std::ptr::null::<Self>(), child_results);
     }
 
     #[inline]
-    pub unsafe fn torque___invoke_ParseResultIterator_ptr_18315(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn __invoke_make_namespace_declaration(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        Self::torque_call_ParseResultIterator_ptr_const_22cab(ret, std::ptr::null::<Self>(), child_results);
+        Self::call_make_namespace_declaration(ret, std::ptr::null::<Self>(), child_results);
     }
 
     #[inline]
-    pub unsafe fn torque_to_fn_const_11253(
+    pub unsafe fn to_fn_make_namespace_declaration(
         this: *const Self,
-    ) -> Option<
-        unsafe fn(*mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>, *mut ParseResultIterator),
-    > {
-        Some(Self::torque___invoke_ParseResultIterator_ptr_18315)
+    ) -> Option<unsafe fn(*mut optional_2<ParseResult, OptionalMoveBaseParseResult>, *mut ParseResultIterator)> {
+        Some(Self::__invoke_make_namespace_declaration)
     }
 
     #[inline]
-    pub unsafe fn torque_to_fn_const_53ffb(
+    pub unsafe fn to_fn_make_cpp_include_declaration(
         this: *const Self,
-    ) -> Option<
-        unsafe fn(*mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>, *mut ParseResultIterator),
-    > {
-        Some(Self::torque___invoke_ParseResultIterator_ptr_8ba0d)
+    ) -> Option<unsafe fn(*mut optional_2<ParseResult, OptionalMoveBaseParseResult>, *mut ParseResultIterator)> {
+        Some(Self::__invoke_make_cpp_include_declaration)
     }
 
     #[inline]
-    pub unsafe fn torque_to_fn_const_a991c(
+    pub unsafe fn to_fn_make_bit_field_struct_declaration(
         this: *const Self,
-    ) -> Option<
-        unsafe fn(*mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>, *mut ParseResultIterator),
-    > {
-        Some(Self::torque___invoke_ParseResultIterator_ptr_92cb7)
+    ) -> Option<unsafe fn(*mut optional_2<ParseResult, OptionalMoveBaseParseResult>, *mut ParseResultIterator)> {
+        Some(Self::__invoke_make_bit_field_struct_declaration)
     }
 
     #[inline]
-    pub unsafe fn torque_to_fn_const_00b97(
+    pub unsafe fn to_fn_make_external_runtime(
         this: *const Self,
-    ) -> Option<
-        unsafe fn(*mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>, *mut ParseResultIterator),
-    > {
-        Some(Self::torque___invoke_ParseResultIterator_ptr_7a217)
+    ) -> Option<unsafe fn(*mut optional_2<ParseResult, OptionalMoveBaseParseResult>, *mut ParseResultIterator)> {
+        Some(Self::__invoke_make_external_runtime)
     }
 
     #[inline]
-    pub unsafe fn torque_to_fn_const_c2f20(
+    pub unsafe fn to_fn_make_intrinsic_declaration(
         this: *const Self,
-    ) -> Option<
-        unsafe fn(*mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>, *mut ParseResultIterator),
-    > {
-        Some(Self::torque___invoke_ParseResultIterator_ptr_c46fc)
+    ) -> Option<unsafe fn(*mut optional_2<ParseResult, OptionalMoveBaseParseResult>, *mut ParseResultIterator)> {
+        Some(Self::__invoke_make_intrinsic_declaration)
     }
 
     #[inline]
-    pub unsafe fn torque_to_fn_const_c1ab9(
+    pub unsafe fn to_fn_make_extern_const_declaration(
         this: *const Self,
-    ) -> Option<
-        unsafe fn(*mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>, *mut ParseResultIterator),
-    > {
-        Some(Self::torque___invoke_ParseResultIterator_ptr_9ce52)
+    ) -> Option<unsafe fn(*mut optional_2<ParseResult, OptionalMoveBaseParseResult>, *mut ParseResultIterator)> {
+        Some(Self::__invoke_make_extern_const_declaration)
     }
 
     #[inline]
-    pub unsafe fn torque_to_fn_const_465fc(
+    pub unsafe fn to_fn_make_struct_declaration(
         this: *const Self,
-    ) -> Option<
-        unsafe fn(*mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>, *mut ParseResultIterator),
-    > {
-        Some(Self::torque___invoke_ParseResultIterator_ptr_9f5d2)
+    ) -> Option<unsafe fn(*mut optional_2<ParseResult, OptionalMoveBaseParseResult>, *mut ParseResultIterator)> {
+        Some(Self::__invoke_make_struct_declaration)
     }
 
     #[inline]
-    pub unsafe fn torque_call_ParseResultIterator_ptr_const_22cab(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn call_make_namespace_declaration(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         this: *const Self,
         child_results: *mut ParseResultIterator,
     ) {
-        rt::local!(result, __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>);
-        MakeNamespaceDeclaration(result, child_results);
+        rt::local!(result, optional_2<ParseResult, OptionalMoveBaseParseResult>);
+        make_namespace_declaration(result, child_results);
         let _result = rt::guard(result);
-        if !__Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::__Cr_to_bool_const_a5a8d(result) {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::ctor_optional_ParseResult_ref(
-                ret, result,
-            );
+        if !optional_2::<ParseResult, OptionalMoveBaseParseResult>::to_bool(result) {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::construct_move_optional_move_3(ret, result);
             return;
         }
         *ret = {
-            let mut t_2 = rt::room!([*mut Declaration; 1]);
-            rt::temp!(t_1, vector_Declaration_ptr);
+            let mut t = rt::room!([*mut Declaration; 1]);
+            rt::temp!(t_2, VectorDeclarationPtrAllocator);
             rt::temp!(t_3, ParseResult);
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
-                *t_3.p() = ParseResult::new_vector_Declaration_ptr({
-                    vector_Declaration_ptr::__Cr_ctor_T_65955(
-                        t_1.p(),
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v({
+                *t_3.p() = ParseResult::new::<VectorDeclarationPtrAllocator>({
+                    VectorDeclarationPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                        t_2.p(),
                         initializer_list::<*mut Declaration> {
-                            __begin_: {
-                                t_2 = [*ParseResult::Cast_Declaration_ptr(__Cr_optional_695cf::<
+                            __begin: {
+                                t = [*ParseResult::cast::<*mut Declaration>(optional_2::<
                                     ParseResult,
-                                    __optional_move_base_ParseResult_0,
-                                >::__Cr_op_deref_6c06b(
+                                    OptionalMoveBaseParseResult,
+                                >::deref_mut(
                                     result
                                 ))];
-                                &raw const t_2
+                                &raw const t
                             } as *const *mut Declaration,
-                            __size_: 1,
+                            __size: 1,
                         },
                     );
-                    t_1.live()
+                    t_2.live()
                 });
                 t_3.live()
             })
@@ -5533,42 +3282,40 @@ impl AsSingletonVector_Lambda {
     }
 
     #[inline]
-    pub unsafe fn torque_call_ParseResultIterator_ptr_const_12518(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn call_make_cpp_include_declaration(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         this: *const Self,
         child_results: *mut ParseResultIterator,
     ) {
-        rt::local!(result, __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>);
-        MakeCppIncludeDeclaration(result, child_results);
+        rt::local!(result, optional_2<ParseResult, OptionalMoveBaseParseResult>);
+        make_cpp_include_declaration(result, child_results);
         let _result = rt::guard(result);
-        if !__Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::__Cr_to_bool_const_a5a8d(result) {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::ctor_optional_ParseResult_ref(
-                ret, result,
-            );
+        if !optional_2::<ParseResult, OptionalMoveBaseParseResult>::to_bool(result) {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::construct_move_optional_move_3(ret, result);
             return;
         }
         *ret = {
-            let mut t_2 = rt::room!([*mut Declaration; 1]);
-            rt::temp!(t_1, vector_Declaration_ptr);
+            let mut t = rt::room!([*mut Declaration; 1]);
+            rt::temp!(t_2, VectorDeclarationPtrAllocator);
             rt::temp!(t_3, ParseResult);
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
-                *t_3.p() = ParseResult::new_vector_Declaration_ptr({
-                    vector_Declaration_ptr::__Cr_ctor_T_65955(
-                        t_1.p(),
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v({
+                *t_3.p() = ParseResult::new::<VectorDeclarationPtrAllocator>({
+                    VectorDeclarationPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                        t_2.p(),
                         initializer_list::<*mut Declaration> {
-                            __begin_: {
-                                t_2 = [*ParseResult::Cast_Declaration_ptr(__Cr_optional_695cf::<
+                            __begin: {
+                                t = [*ParseResult::cast::<*mut Declaration>(optional_2::<
                                     ParseResult,
-                                    __optional_move_base_ParseResult_0,
-                                >::__Cr_op_deref_6c06b(
+                                    OptionalMoveBaseParseResult,
+                                >::deref_mut(
                                     result
                                 ))];
-                                &raw const t_2
+                                &raw const t
                             } as *const *mut Declaration,
-                            __size_: 1,
+                            __size: 1,
                         },
                     );
-                    t_1.live()
+                    t_2.live()
                 });
                 t_3.live()
             })
@@ -5576,42 +3323,40 @@ impl AsSingletonVector_Lambda {
     }
 
     #[inline]
-    pub unsafe fn torque_call_ParseResultIterator_ptr_const_3283b(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn call_make_bit_field_struct_declaration(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         this: *const Self,
         child_results: *mut ParseResultIterator,
     ) {
-        rt::local!(result, __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>);
-        MakeBitFieldStructDeclaration(result, child_results);
+        rt::local!(result, optional_2<ParseResult, OptionalMoveBaseParseResult>);
+        make_bit_field_struct_declaration(result, child_results);
         let _result = rt::guard(result);
-        if !__Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::__Cr_to_bool_const_a5a8d(result) {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::ctor_optional_ParseResult_ref(
-                ret, result,
-            );
+        if !optional_2::<ParseResult, OptionalMoveBaseParseResult>::to_bool(result) {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::construct_move_optional_move_3(ret, result);
             return;
         }
         *ret = {
-            let mut t_2 = rt::room!([*mut Declaration; 1]);
-            rt::temp!(t_1, vector_Declaration_ptr);
+            let mut t = rt::room!([*mut Declaration; 1]);
+            rt::temp!(t_2, VectorDeclarationPtrAllocator);
             rt::temp!(t_3, ParseResult);
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
-                *t_3.p() = ParseResult::new_vector_Declaration_ptr({
-                    vector_Declaration_ptr::__Cr_ctor_T_65955(
-                        t_1.p(),
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v({
+                *t_3.p() = ParseResult::new::<VectorDeclarationPtrAllocator>({
+                    VectorDeclarationPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                        t_2.p(),
                         initializer_list::<*mut Declaration> {
-                            __begin_: {
-                                t_2 = [*ParseResult::Cast_Declaration_ptr(__Cr_optional_695cf::<
+                            __begin: {
+                                t = [*ParseResult::cast::<*mut Declaration>(optional_2::<
                                     ParseResult,
-                                    __optional_move_base_ParseResult_0,
-                                >::__Cr_op_deref_6c06b(
+                                    OptionalMoveBaseParseResult,
+                                >::deref_mut(
                                     result
                                 ))];
-                                &raw const t_2
+                                &raw const t
                             } as *const *mut Declaration,
-                            __size_: 1,
+                            __size: 1,
                         },
                     );
-                    t_1.live()
+                    t_2.live()
                 });
                 t_3.live()
             })
@@ -5619,42 +3364,40 @@ impl AsSingletonVector_Lambda {
     }
 
     #[inline]
-    pub unsafe fn torque_call_ParseResultIterator_ptr_const_5b798(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn call_make_external_runtime(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         this: *const Self,
         child_results: *mut ParseResultIterator,
     ) {
-        rt::local!(result, __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>);
-        MakeExternalRuntime(result, child_results);
+        rt::local!(result, optional_2<ParseResult, OptionalMoveBaseParseResult>);
+        make_external_runtime(result, child_results);
         let _result = rt::guard(result);
-        if !__Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::__Cr_to_bool_const_a5a8d(result) {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::ctor_optional_ParseResult_ref(
-                ret, result,
-            );
+        if !optional_2::<ParseResult, OptionalMoveBaseParseResult>::to_bool(result) {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::construct_move_optional_move_3(ret, result);
             return;
         }
         *ret = {
-            let mut t_2 = rt::room!([*mut Declaration; 1]);
-            rt::temp!(t_1, vector_Declaration_ptr);
+            let mut t = rt::room!([*mut Declaration; 1]);
+            rt::temp!(t_2, VectorDeclarationPtrAllocator);
             rt::temp!(t_3, ParseResult);
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
-                *t_3.p() = ParseResult::new_vector_Declaration_ptr({
-                    vector_Declaration_ptr::__Cr_ctor_T_65955(
-                        t_1.p(),
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v({
+                *t_3.p() = ParseResult::new::<VectorDeclarationPtrAllocator>({
+                    VectorDeclarationPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                        t_2.p(),
                         initializer_list::<*mut Declaration> {
-                            __begin_: {
-                                t_2 = [*ParseResult::Cast_Declaration_ptr(__Cr_optional_695cf::<
+                            __begin: {
+                                t = [*ParseResult::cast::<*mut Declaration>(optional_2::<
                                     ParseResult,
-                                    __optional_move_base_ParseResult_0,
-                                >::__Cr_op_deref_6c06b(
+                                    OptionalMoveBaseParseResult,
+                                >::deref_mut(
                                     result
                                 ))];
-                                &raw const t_2
+                                &raw const t
                             } as *const *mut Declaration,
-                            __size_: 1,
+                            __size: 1,
                         },
                     );
-                    t_1.live()
+                    t_2.live()
                 });
                 t_3.live()
             })
@@ -5662,42 +3405,40 @@ impl AsSingletonVector_Lambda {
     }
 
     #[inline]
-    pub unsafe fn torque_call_ParseResultIterator_ptr_const_8979d(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn call_make_intrinsic_declaration(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         this: *const Self,
         child_results: *mut ParseResultIterator,
     ) {
-        rt::local!(result, __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>);
-        MakeIntrinsicDeclaration(result, child_results);
+        rt::local!(result, optional_2<ParseResult, OptionalMoveBaseParseResult>);
+        make_intrinsic_declaration(result, child_results);
         let _result = rt::guard(result);
-        if !__Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::__Cr_to_bool_const_a5a8d(result) {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::ctor_optional_ParseResult_ref(
-                ret, result,
-            );
+        if !optional_2::<ParseResult, OptionalMoveBaseParseResult>::to_bool(result) {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::construct_move_optional_move_3(ret, result);
             return;
         }
         *ret = {
-            let mut t_2 = rt::room!([*mut Declaration; 1]);
-            rt::temp!(t_1, vector_Declaration_ptr);
+            let mut t = rt::room!([*mut Declaration; 1]);
+            rt::temp!(t_2, VectorDeclarationPtrAllocator);
             rt::temp!(t_3, ParseResult);
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
-                *t_3.p() = ParseResult::new_vector_Declaration_ptr({
-                    vector_Declaration_ptr::__Cr_ctor_T_65955(
-                        t_1.p(),
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v({
+                *t_3.p() = ParseResult::new::<VectorDeclarationPtrAllocator>({
+                    VectorDeclarationPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                        t_2.p(),
                         initializer_list::<*mut Declaration> {
-                            __begin_: {
-                                t_2 = [*ParseResult::Cast_Declaration_ptr(__Cr_optional_695cf::<
+                            __begin: {
+                                t = [*ParseResult::cast::<*mut Declaration>(optional_2::<
                                     ParseResult,
-                                    __optional_move_base_ParseResult_0,
-                                >::__Cr_op_deref_6c06b(
+                                    OptionalMoveBaseParseResult,
+                                >::deref_mut(
                                     result
                                 ))];
-                                &raw const t_2
+                                &raw const t
                             } as *const *mut Declaration,
-                            __size_: 1,
+                            __size: 1,
                         },
                     );
-                    t_1.live()
+                    t_2.live()
                 });
                 t_3.live()
             })
@@ -5705,42 +3446,40 @@ impl AsSingletonVector_Lambda {
     }
 
     #[inline]
-    pub unsafe fn torque_call_ParseResultIterator_ptr_const_5fca7(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn call_make_extern_const_declaration(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         this: *const Self,
         child_results: *mut ParseResultIterator,
     ) {
-        rt::local!(result, __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>);
-        MakeExternConstDeclaration(result, child_results);
+        rt::local!(result, optional_2<ParseResult, OptionalMoveBaseParseResult>);
+        make_extern_const_declaration(result, child_results);
         let _result = rt::guard(result);
-        if !__Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::__Cr_to_bool_const_a5a8d(result) {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::ctor_optional_ParseResult_ref(
-                ret, result,
-            );
+        if !optional_2::<ParseResult, OptionalMoveBaseParseResult>::to_bool(result) {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::construct_move_optional_move_3(ret, result);
             return;
         }
         *ret = {
-            let mut t_2 = rt::room!([*mut Declaration; 1]);
-            rt::temp!(t_1, vector_Declaration_ptr);
+            let mut t = rt::room!([*mut Declaration; 1]);
+            rt::temp!(t_2, VectorDeclarationPtrAllocator);
             rt::temp!(t_3, ParseResult);
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
-                *t_3.p() = ParseResult::new_vector_Declaration_ptr({
-                    vector_Declaration_ptr::__Cr_ctor_T_65955(
-                        t_1.p(),
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v({
+                *t_3.p() = ParseResult::new::<VectorDeclarationPtrAllocator>({
+                    VectorDeclarationPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                        t_2.p(),
                         initializer_list::<*mut Declaration> {
-                            __begin_: {
-                                t_2 = [*ParseResult::Cast_Declaration_ptr(__Cr_optional_695cf::<
+                            __begin: {
+                                t = [*ParseResult::cast::<*mut Declaration>(optional_2::<
                                     ParseResult,
-                                    __optional_move_base_ParseResult_0,
-                                >::__Cr_op_deref_6c06b(
+                                    OptionalMoveBaseParseResult,
+                                >::deref_mut(
                                     result
                                 ))];
-                                &raw const t_2
+                                &raw const t
                             } as *const *mut Declaration,
-                            __size_: 1,
+                            __size: 1,
                         },
                     );
-                    t_1.live()
+                    t_2.live()
                 });
                 t_3.live()
             })
@@ -5748,42 +3487,40 @@ impl AsSingletonVector_Lambda {
     }
 
     #[inline]
-    pub unsafe fn torque_call_ParseResultIterator_ptr_const_a9ffb(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn call_make_struct_declaration(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         this: *const Self,
         child_results: *mut ParseResultIterator,
     ) {
-        rt::local!(result, __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>);
-        MakeStructDeclaration(result, child_results);
+        rt::local!(result, optional_2<ParseResult, OptionalMoveBaseParseResult>);
+        make_struct_declaration(result, child_results);
         let _result = rt::guard(result);
-        if !__Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::__Cr_to_bool_const_a5a8d(result) {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::ctor_optional_ParseResult_ref(
-                ret, result,
-            );
+        if !optional_2::<ParseResult, OptionalMoveBaseParseResult>::to_bool(result) {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::construct_move_optional_move_3(ret, result);
             return;
         }
         *ret = {
-            let mut t_2 = rt::room!([*mut Declaration; 1]);
-            rt::temp!(t_1, vector_Declaration_ptr);
+            let mut t = rt::room!([*mut Declaration; 1]);
+            rt::temp!(t_2, VectorDeclarationPtrAllocator);
             rt::temp!(t_3, ParseResult);
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
-                *t_3.p() = ParseResult::new_vector_Declaration_ptr({
-                    vector_Declaration_ptr::__Cr_ctor_T_65955(
-                        t_1.p(),
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v({
+                *t_3.p() = ParseResult::new::<VectorDeclarationPtrAllocator>({
+                    VectorDeclarationPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                        t_2.p(),
                         initializer_list::<*mut Declaration> {
-                            __begin_: {
-                                t_2 = [*ParseResult::Cast_Declaration_ptr(__Cr_optional_695cf::<
+                            __begin: {
+                                t = [*ParseResult::cast::<*mut Declaration>(optional_2::<
                                     ParseResult,
-                                    __optional_move_base_ParseResult_0,
-                                >::__Cr_op_deref_6c06b(
+                                    OptionalMoveBaseParseResult,
+                                >::deref_mut(
                                     result
                                 ))];
-                                &raw const t_2
+                                &raw const t
                             } as *const *mut Declaration,
-                            __size_: 1,
+                            __size: 1,
                         },
                     );
-                    t_1.live()
+                    t_2.live()
                 });
                 t_3.live()
             })
@@ -5796,56 +3533,61 @@ impl AsSingletonVector_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Rule {
-    pub left_hand_side_: *mut Symbol,
-    pub right_hand_side_: vector_Symbol_ptr,
-    pub action_: Option<
-        unsafe fn(*mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>, *mut ParseResultIterator),
-    >,
-}
-
-impl rt::Destroy for Rule {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Rule) { Rule::dtor(this) }
+    pub left_hand_side: *mut Symbol,
+    pub right_hand_side: VectorSymbolPtrAllocator,
+    pub action: Option<unsafe fn(*mut optional_2<ParseResult, OptionalMoveBaseParseResult>, *mut ParseResultIterator)>,
 }
 
 impl Rule {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        (*this).left_hand_side_ = (*p1).left_hand_side_;
-        vector_Symbol_ptr::__Cr_ctor_T_7b1d7(&raw mut (*this).right_hand_side_, &raw const (*p1).right_hand_side_);
-        (*this).action_ = (*p1).action_;
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        (*this).left_hand_side = (*p1).left_hand_side;
+        VectorSymbolPtrAllocator::construct_copy_2(&raw mut (*this).right_hand_side, &raw const (*p1).right_hand_side);
+        (*this).action = (*p1).action;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_Symbol_ptr::__Cr_dtor_29b11(&raw mut (*this).right_hand_side_); }
+    pub unsafe fn destroy(this: *mut Self) { VectorSymbolPtrAllocator::destroy_3(&raw mut (*this).right_hand_side); }
+}
 
+impl ConstructCopy<*const Rule, 0, (), (), (), (), (), (), (), (), (), (), 0> for Rule {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { Rule::construct_copy(this, p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for Rule {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Rule::destroy(this) }
+}
+
+impl Rule {
     #[inline]
     pub unsafe fn new(
-        right_hand_side: *mut vector_Symbol_ptr,
-        action: Option<
-            unsafe fn(
-                *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-                *mut ParseResultIterator,
-            ),
-        >,
+        right_hand_side: *mut VectorSymbolPtrAllocator,
+        action: Option<unsafe fn(*mut optional_2<ParseResult, OptionalMoveBaseParseResult>, *mut ParseResultIterator)>,
     ) -> Self {
         Self {
-            left_hand_side_: std::ptr::null_mut::<Symbol>(),
-            right_hand_side_: vector_Symbol_ptr::__Cr_new_T_8c437(right_hand_side),
-            action_: action,
+            left_hand_side: std::ptr::null_mut::<Symbol>(),
+            right_hand_side: VectorSymbolPtrAllocator::new_move(right_hand_side),
+            action,
         }
     }
 
     #[inline]
-    pub unsafe fn left(this: *const Self) -> *mut Symbol { (*this).left_hand_side_ }
+    pub unsafe fn left(this: *const Self) -> *mut Symbol { (*this).left_hand_side }
 
     #[inline]
-    pub unsafe fn right(this: *const Self) -> *const vector_Symbol_ptr { &raw const (*this).right_hand_side_ }
+    pub unsafe fn right(this: *const Self) -> *const VectorSymbolPtrAllocator { &raw const (*this).right_hand_side }
 
     #[inline]
-    pub unsafe fn SetLeftHandSide(this: *mut Self, left_hand_side: *mut Symbol) {
-        (*this).left_hand_side_ = left_hand_side;
+    pub unsafe fn set_left_hand_side(this: *mut Self, left_hand_side: *mut Symbol) {
+        (*this).left_hand_side = left_hand_side;
     }
+}
+
+impl rt::Destroy for Rule {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Rule) { Rule::destroy(this) }
 }
 
 /// A Symbol represents a terminal or a non-terminal of the grammar.
@@ -5858,47 +3600,68 @@ impl Rule {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Symbol {
-    pub rules_: vector_unique_ptr_Rule,
-}
-
-impl rt::Destroy for Symbol {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Symbol) { Symbol::dtor(this) }
+    pub rules: VectorRuleUniquePtrAllocator,
 }
 
 impl Symbol {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_unique_ptr_Rule::__Cr_dtor_73578(&raw mut (*this).rules_); }
+    pub unsafe fn destroy(this: *mut Self) { VectorRuleUniquePtrAllocator::destroy_15(&raw mut (*this).rules); }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for Symbol {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Symbol::destroy(this) }
+}
+
+impl Symbol {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { rules: VectorRuleUniquePtrAllocator::new() } }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { rules_: vector_unique_ptr_Rule::new() } }
+    pub unsafe fn construct(this: *mut Self, rules: initializer_list<Rule>) {
+        (*this).rules = VectorRuleUniquePtrAllocator::new();
 
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, rules: initializer_list<Rule>) {
-        (*this).rules_ = vector_unique_ptr_Rule::new();
-
-        Self::op_assign(this, rules);
+        Self::assign(this, rules);
     }
 
     #[inline]
-    pub unsafe fn IsTerminal(this: *const Self) -> bool { vector_unique_ptr_Rule::empty(&raw const (*this).rules_) }
+    pub unsafe fn is_terminal(this: *const Self) -> bool {
+        VectorRuleUniquePtrAllocator::empty(&raw const (*this).rules)
+    }
 
     #[inline]
     pub unsafe fn rule(this: *const Self, index: usize) -> *mut Rule {
-        (*vector_unique_ptr_Rule::op_index_const(&raw const (*this).rules_, index)).get()
+        (*VectorRuleUniquePtrAllocator::index_const(&raw const (*this).rules, index)).get()
     }
 
     #[inline]
-    pub unsafe fn rule_number(this: *const Self) -> usize { vector_unique_ptr_Rule::size(&raw const (*this).rules_) }
+    pub unsafe fn rule_number(this: *const Self) -> usize {
+        VectorRuleUniquePtrAllocator::size(&raw const (*this).rules)
+    }
 
     #[inline]
-    pub unsafe fn AddRule(this: *mut Self, rule: *const Rule) {
-        vector_unique_ptr_Rule::__Cr_push_back_T_356e9(
-            &raw mut (*this).rules_,
-            &mut rt::scoped(make_unique_Rule_Rule_ref_0(rule)).0,
+    pub unsafe fn add_rule(this: *mut Self, rule: *const Rule) {
+        VectorRuleUniquePtrAllocator::push_back_move_move_9(
+            &raw mut (*this).rules,
+            &mut rt::scoped(make_unique_with_args_3::<*const Rule, Rule>(rule)).0,
         );
-        Rule::SetLeftHandSide((*vector_unique_ptr_Rule::back(&raw mut (*this).rules_)).op_arrow(), this);
+        Rule::set_left_hand_side((*VectorRuleUniquePtrAllocator::back(&raw mut (*this).rules)).arrow(), this);
     }
+}
+
+impl rt::Destroy for Symbol {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Symbol) { Symbol::destroy(this) }
+}
+
+impl scope::New for Symbol {
+    #[inline(always)]
+    unsafe fn new() -> Self { Symbol::new() }
+}
+
+impl ConstructCopy<initializer_list<Rule>, 0, (), (), (), (), (), (), (), (), (), (), 0> for Symbol {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, rules: initializer_list<Rule>) { Symbol::construct(this, rules) }
 }
 
 /// Items are the core datastructure of Earley's algorithm.
@@ -5910,127 +3673,126 @@ impl Symbol {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Item {
-    pub rule_: *const Rule,
-    pub mark_: usize,
-    pub start_: usize,
-    pub pos_: usize,
-    pub prev_: *const Item,
-    pub child_: *const Item,
+    pub rule: *const Rule,
+    pub mark: usize,
+    pub start: usize,
+    pub pos: usize,
+    pub prev: *const Item,
+    pub child: *const Item,
 }
 
 impl Item {
     #[inline]
     pub unsafe fn new(rule: *const Rule, mark: usize, start: usize, pos: usize) -> Self {
-        Self {
-            rule_: rule,
-            mark_: mark,
-            start_: start,
-            pos_: pos,
-            prev_: std::ptr::null::<Self>(),
-            child_: std::ptr::null::<Self>(),
-        }
+        Self { rule, mark, start, pos, prev: std::ptr::null::<Self>(), child: std::ptr::null::<Self>() }
     }
 
     /// A complete item has the mark at the right end, which means the input range
     /// matches the complete rule.
     #[inline]
-    pub unsafe fn IsComplete(this: *const Self) -> bool { (*this).mark_ == vector_Symbol_ptr::size(Self::right(this)) }
+    pub unsafe fn is_complete(this: *const Self) -> bool {
+        (*this).mark == VectorSymbolPtrAllocator::size(Self::right(this))
+    }
 
     /// The symbol right after the mark is expected at {pos} for this item to
     /// advance.
     #[inline]
-    pub unsafe fn NextSymbol(this: *const Self) -> *mut Symbol {
-        *vector_Symbol_ptr::op_index_const(Self::right(this), (*this).mark_)
+    pub unsafe fn next_symbol(this: *const Self) -> *mut Symbol {
+        *VectorSymbolPtrAllocator::index_const(Self::right(this), (*this).mark)
     }
 
-    /// We successfully parsed NextSymbol() between {pos} and {new_pos}.
-    /// If NextSymbol() was a non-terminal, then {child} is a pointer to a
+    /// We successfully parsed next_symbol() between {pos} and {new_pos}.
+    /// If next_symbol() was a non-terminal, then {child} is a pointer to a
     /// completed item for this parse.
     /// We create a new item, which moves the mark one forward.
     #[inline]
-    pub unsafe fn Advance(this: *const Self, new_pos: usize, child: *const Self) -> Self {
+    pub unsafe fn advance(this: *const Self, new_pos: usize, child: *const Self) -> Self {
         if !child.is_null() {}
-        let mut result: Self = Self::new((*this).rule_, (*this).mark_.wrapping_add(1), (*this).start_, new_pos);
-        result.prev_ = this;
-        result.child_ = child;
+        let mut result: Self = Self::new((*this).rule, (*this).mark.wrapping_add(1), (*this).start, new_pos);
+        result.prev = this;
+        result.child = child;
         result
     }
 
     #[inline]
-    pub unsafe fn GetMatchedInput(this: *const Self, tokens: *const LexerResult) -> MatchedInput {
+    pub unsafe fn get_matched_input(this: *const Self, tokens: *const LexerResult) -> MatchedInput {
         let start: *const MatchedInput =
-            vector_MatchedInput::op_index_const(&raw const (*tokens).token_contents, (*this).start_);
-        let end: *const MatchedInput = if (*this).start_ == (*this).pos_ {
-            vector_MatchedInput::op_index_const(&raw const (*tokens).token_contents, (*this).start_)
+            VectorMatchedInput::index_const(&raw const (*tokens).token_contents, (*this).start);
+        let end: *const MatchedInput = if (*this).start == (*this).pos {
+            VectorMatchedInput::index_const(&raw const (*tokens).token_contents, (*this).start)
         } else {
-            vector_MatchedInput::op_index_const(&raw const (*tokens).token_contents, (*this).pos_.wrapping_sub(1))
+            VectorMatchedInput::index_const(&raw const (*tokens).token_contents, (*this).pos.wrapping_sub(1))
         };
-        let _cmp: bool = CmpEQImpl_SourceId_ref_SourceId_ref((*start).pos.source, (*end).pos.source);
-        rt::check!(_cmp, V8_Fatal, c"start.pos.source == end.pos.source");
+        let _cmp: bool = cmp_eq_impl_source_id((*start).pos.source, (*end).pos.source);
+        rt::check!(_cmp, v8_fatal, c"start.pos.source == end.pos.source");
         let combined = SourcePosition { source: (*start).pos.source, start: (*start).pos.start, end: (*end).pos.end };
         MatchedInput::new((*start).begin, (*end).end, combined)
     }
 
-    /// We exclude {prev_} and {child_} from equality and hash computations,
+    /// We exclude {prev} and {child} from equality and hash computations,
     /// because they are just globally unique data associated with an item.
     #[inline]
-    pub unsafe fn op_eq(this: *const Self, other: *const Self) -> bool {
-        (*this).rule_ == (*other).rule_
-            && (*this).mark_ == (*other).mark_
-            && (*this).start_ == (*other).start_
-            && (*this).pos_ == (*other).pos_
+    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
+        (*this).rule == (*other).rule
+            && (*this).mark == (*other).mark
+            && (*this).start == (*other).start
+            && (*this).pos == (*other).pos
     }
 }
 
 #[inline]
 pub unsafe fn hash_value(i: *const Item) -> usize {
-    hash_combine_const_Rule_ptr_usize_usize_usize(
-        (*i).rule_,
-        &raw const (*i).mark_,
-        &raw const (*i).start_,
-        &raw const (*i).pos_,
-    )
+    hash_combine_rule((*i).rule, &raw const (*i).mark, &raw const (*i).start, &raw const (*i).pos)
 }
 
 impl Item {
     #[inline]
-    pub unsafe fn rule(this: *const Self) -> *const Rule { (*this).rule_ }
+    pub unsafe fn rule(this: *const Self) -> *const Rule { (*this).rule }
 
     #[inline]
-    pub unsafe fn left(this: *const Self) -> *mut Symbol { Rule::left((*this).rule_) }
+    pub unsafe fn left(this: *const Self) -> *mut Symbol { Rule::left((*this).rule) }
 
     #[inline]
-    pub unsafe fn right(this: *const Self) -> *const vector_Symbol_ptr { Rule::right((*this).rule_) }
+    pub unsafe fn right(this: *const Self) -> *const VectorSymbolPtrAllocator { Rule::right((*this).rule) }
 
     #[inline]
-    pub unsafe fn pos(this: *const Self) -> usize { (*this).pos_ }
+    pub unsafe fn pos(this: *const Self) -> usize { (*this).pos }
 
     #[inline]
-    pub unsafe fn start(this: *const Self) -> usize { (*this).start_ }
+    pub unsafe fn start(this: *const Self) -> usize { (*this).start }
+}
+
+impl Eq for Item {
+    #[inline(always)]
+    unsafe fn eq(this: *const Self, other: *const Self) -> bool { Item::eq(this, other) }
+}
+
+impl HashValue for *const Item {
+    #[inline(always)]
+    unsafe fn hash_value(i: Self) -> usize { hash_value(i) }
 }
 
 impl Symbol {
     #[inline]
-    pub unsafe fn RunAction(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn run_action(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         this: *mut Self,
         item: *const Item,
         tokens: *const LexerResult,
     ) {
-        rt::ok!(Rule::RunAction(ret, Item::rule(item), item, tokens));
+        rt::ok!(Rule::run_action(ret, Item::rule(item), item, tokens));
     }
 }
 
 #[inline]
-pub unsafe fn ParseTokens(
-    ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+pub unsafe fn parse_tokens(
+    ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
     start: *mut Symbol,
     tokens: *const LexerResult,
 ) {
-    let mut table: node_hash_set_Item_hash_Item_3d6d = node_hash_set_Item_hash_Item_3d6d::new();
-    let _table = rt::guard(&raw mut table);
-    let final_item: *const Item = rt::ok!(RunEarleyAlgorithm(start, tokens, &raw mut table));
-    rt::ok!(Symbol::RunAction(ret, start, final_item, tokens));
+    rt::scoped!(node_hash_set, table = node_hash_set::new());
+    let final_item: *const Item = rt::ok!(run_earley_algorithm(start, tokens, &raw mut table));
+    rt::ok!(Symbol::run_action(ret, start, final_item, tokens));
 }
 
 /// The lexical syntax is dynamically defined while building the grammar by
@@ -6047,53 +3809,50 @@ pub unsafe fn ParseTokens(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Lexer {
-    pub match_whitespace_: Option<unsafe fn(*mut *const i8) -> bool>,
-    pub patterns_: map_fn_Symbol,
-    pub keywords_: map_string_Symbol,
-}
-
-impl rt::Destroy for Lexer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Lexer) { Lexer::dtor(this) }
+    pub match_whitespace: Option<unsafe fn(*mut *const i8) -> bool>,
+    pub patterns: MapSymbolFn,
+    pub keywords: MapSymbolString,
 }
 
 impl Lexer {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).match_whitespace_ = Lexer_Lambda::to_fn(&Lexer_Lambda { _empty: 0 });
-        map_fn_Symbol::ctor(&raw mut (*this).patterns_);
-        map_string_Symbol::ctor(&raw mut (*this).keywords_);
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).match_whitespace = LexerClosure::to_fn(&LexerClosure { _empty: 0 });
+        MapSymbolFn::construct(&raw mut (*this).patterns);
+        MapSymbolString::construct(&raw mut (*this).keywords);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        map_string_Symbol::__Cr_dtor_6be80(&raw mut (*this).keywords_);
-        map_fn_Symbol::__Cr_dtor_4d13f(&raw mut (*this).patterns_);
-    }
-
-    #[inline]
-    pub unsafe fn SetWhitespace(this: *mut Self, whitespace: Option<unsafe fn(*mut *const i8) -> bool>) {
-        (*this).match_whitespace_ = whitespace;
-    }
-
-    #[inline]
-    pub unsafe fn Pattern(this: *mut Self, pattern: Option<unsafe fn(*mut *const i8) -> bool>) -> *mut Symbol {
-        map_fn_Symbol::op_index(&raw mut (*this).patterns_, &raw const pattern)
-    }
-
-    #[inline]
-    pub unsafe fn Token(this: *mut Self, keyword: *const basic_string<i8>) -> *mut Symbol {
-        map_string_Symbol::__Cr_op_index_string_ref_0a4ad(&raw mut (*this).keywords_, keyword)
+    pub unsafe fn destroy(this: *mut Self) {
+        MapSymbolString::destroy_10(&raw mut (*this).keywords);
+        MapSymbolFn::destroy_2(&raw mut (*this).patterns);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Lexer_Lambda {
+pub struct LexerClosure {
     pub _empty: u8,
 }
 
-impl Lexer_Lambda {
+impl Lexer {
+    #[inline]
+    pub unsafe fn set_whitespace(this: *mut Self, whitespace: Option<unsafe fn(*mut *const i8) -> bool>) {
+        (*this).match_whitespace = whitespace;
+    }
+
+    #[inline]
+    pub unsafe fn pattern(this: *mut Self, pattern: Option<unsafe fn(*mut *const i8) -> bool>) -> *mut Symbol {
+        MapSymbolFn::index_2(&raw mut (*this).patterns, &raw const pattern)
+    }
+
+    #[inline]
+    pub unsafe fn token(this: *mut Self, keyword: *const basic_string<i8>) -> *mut Symbol {
+        MapSymbolString::index_string(&raw mut (*this).keywords, keyword)
+    }
+}
+
+impl LexerClosure {
     #[inline]
     pub unsafe fn __invoke(p1: *mut *const i8) -> bool { Self::call(std::ptr::null::<Self>(), p1) }
 
@@ -6104,103 +3863,102 @@ impl Lexer_Lambda {
     pub unsafe fn call(this: *const Self, p1: *mut *const i8) -> bool { false }
 }
 
+impl rt::Destroy for Lexer {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Lexer) { Lexer::destroy(this) }
+}
+
 /// A grammar can have a result, which is the results of the start symbol.
 /// Grammar is intended to be subclassed, with Symbol members forming the
 /// mutually recursive rules of the grammar.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Grammar {
-    pub lexer_: Lexer,
-    pub generated_symbols_: vector_unique_ptr_Symbol,
-    pub start_: *mut Symbol,
-}
-
-impl rt::Destroy for Grammar {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Grammar) { Grammar::dtor(this) }
+    pub lexer: Lexer,
+    pub generated_symbols: VectorSymbolUniquePtrAllocator,
+    pub start: *mut Symbol,
 }
 
 impl Grammar {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_unique_ptr_Symbol::__Cr_dtor_15ee5(&raw mut (*this).generated_symbols_);
-        Lexer::dtor(&raw mut (*this).lexer_);
+    pub unsafe fn destroy(this: *mut Self) {
+        VectorSymbolUniquePtrAllocator::destroy_15(&raw mut (*this).generated_symbols);
+        Lexer::destroy(&raw mut (*this).lexer);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, start: *mut Symbol) {
-        Lexer::ctor(&raw mut (*this).lexer_);
+    pub unsafe fn construct(this: *mut Self, start: *mut Symbol) {
+        Lexer::construct(&raw mut (*this).lexer);
 
-        (*this).generated_symbols_ = vector_unique_ptr_Symbol::new();
-        (*this).start_ = start;
+        (*this).generated_symbols = VectorSymbolUniquePtrAllocator::new();
+        (*this).start = start;
     }
 
     #[inline]
-    pub unsafe fn Parse(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn parse(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         this: *mut Self,
         input: *const basic_string<i8>,
     ) {
         rt::local!(tokens, LexerResult);
-        rt::ok!(Lexer::RunLexer(tokens, Self::lexer(this), input));
+        rt::ok!(Lexer::run_lexer(tokens, Self::lexer(this), input));
         let _tokens = rt::guard(tokens);
-        rt::ok!(ParseTokens(ret, (*this).start_, tokens));
+        rt::ok!(parse_tokens(ret, (*this).start, tokens));
     }
 
     #[inline]
-    pub unsafe fn Parse_Symbol_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn parse_symbol(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         this: *mut Self,
         start: *mut Symbol,
         input: *const basic_string<i8>,
         origin: SourcePosition,
     ) {
         rt::local!(tokens, LexerResult);
-        rt::ok!(Lexer::RunLexer_SourcePosition(tokens, Self::lexer(this), input, origin));
+        rt::ok!(Lexer::run_lexer_with_origin(tokens, Self::lexer(this), input, origin));
         let _tokens = rt::guard(tokens);
-        rt::ok!(ParseTokens(ret, start, tokens));
+        rt::ok!(parse_tokens(ret, start, tokens));
     }
 
     #[inline]
-    pub unsafe fn Token(this: *mut Self, s: *const basic_string<i8>) -> *mut Symbol {
-        Lexer::Token(&raw mut (*this).lexer_, s)
+    pub unsafe fn token(this: *mut Self, s: *const basic_string<i8>) -> *mut Symbol {
+        Lexer::token(&raw mut (*this).lexer, s)
     }
 
     #[inline]
-    pub unsafe fn Pattern(this: *mut Self, pattern: Option<unsafe fn(*mut *const i8) -> bool>) -> *mut Symbol {
-        Lexer::Pattern(&raw mut (*this).lexer_, pattern)
+    pub unsafe fn pattern(this: *mut Self, pattern: Option<unsafe fn(*mut *const i8) -> bool>) -> *mut Symbol {
+        Lexer::pattern(&raw mut (*this).lexer, pattern)
     }
 
     #[inline]
-    pub unsafe fn SetWhitespace(this: *mut Self, ws: Option<unsafe fn(*mut *const i8) -> bool>) {
-        Lexer::SetWhitespace(&raw mut (*this).lexer_, ws);
+    pub unsafe fn set_whitespace(this: *mut Self, ws: Option<unsafe fn(*mut *const i8) -> bool>) {
+        Lexer::set_whitespace(&raw mut (*this).lexer, ws);
     }
 
-    /// NewSymbol() allocates a fresh symbol and stores it in the current grammar.
+    /// new_symbol() allocates a fresh symbol and stores it in the current grammar.
     /// This is necessary to define helpers that create new symbols.
     #[inline]
-    pub unsafe fn NewSymbol(this: *mut Self, rules: initializer_list<Rule>) -> *mut Symbol {
-        let mut symbol: unique_ptr_Symbol = make_unique_Symbol_a787(rules);
-        let _symbol = rt::guard(&raw mut symbol);
+    pub unsafe fn new_symbol(this: *mut Self, rules: initializer_list<Rule>) -> *mut Symbol {
+        rt::scoped!(UniquePtrSymbol, symbol = make_unique_with_args_3::<initializer_list<Rule>, Symbol>(rules));
         let result: *mut Symbol = symbol.get();
-        vector_unique_ptr_Symbol::__Cr_push_back_T_356e9(&raw mut (*this).generated_symbols_, &raw mut symbol);
+        VectorSymbolUniquePtrAllocator::push_back_move_move_9(&raw mut (*this).generated_symbols, &raw mut symbol);
         result
     }
 
     /// The action MatchInput() produces the input matched by the rule as
     /// result.
     #[inline]
-    pub unsafe fn YieldMatchedInput(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_matched_input(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t, basic_string<i8>);
             rt::temp!(t_2, ParseResult);
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
-                *t_2.p() = ParseResult::new_string({
-                    MatchedInput::ToString(t_1.p(), ParseResultIterator::matched_input(child_results));
-                    t_1.live()
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v({
+                *t_2.p() = ParseResult::new_3::<basic_string<i8>>({
+                    MatchedInput::to_string(t.p(), ParseResultIterator::matched_input(child_results));
+                    t.live()
                 });
                 t_2.live()
             })
@@ -6210,106 +3968,85 @@ impl Grammar {
     /// Create a new symbol to parse the given sequence of symbols.
     /// At most one of the symbols can return a result.
     #[inline]
-    pub unsafe fn Sequence(this: *mut Self, symbols: *mut vector_Symbol_ptr) -> *mut Symbol {
-        Self::NewSymbol(
+    pub unsafe fn sequence(this: *mut Self, symbols: *mut VectorSymbolPtrAllocator) -> *mut Symbol {
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: &rt::scoped([Rule::new(
-                    &mut rt::scoped(vector_Symbol_ptr::__Cr_new_T_8c437(symbols)).0,
-                    Some(DefaultAction),
+                __begin: &rt::scoped([Rule::new(
+                    &mut rt::scoped(VectorSymbolPtrAllocator::new_move(symbols)).0,
+                    Some(default_action),
                 )])
                 .0 as *const [Rule; 1] as *const Rule,
-                __size_: 1,
+                __size: 1,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn YieldIntegralConstant_bool_0(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_integral_constant_no_value(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_bool(false)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new_2::<bool, ParseResultHolderVtable_3<bool>>(false)).0,
             )
         };
     }
 
     #[inline]
-    pub unsafe fn YieldIntegralConstant_bool_1(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_integral_constant_value(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_bool(true)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new_2::<bool, ParseResultHolderVtable_3<bool>>(true)).0,
             )
         };
     }
 
     #[inline]
-    pub unsafe fn YieldIntegralConstant_IncrementDecrementOperator_1(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_integral_constant_decrement(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_IncrementDecrementOperator(1)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new_2::<
+                    IncrementDecrementOperator,
+                    ParseResultHolderVtable_3<IncrementDecrementOperator>,
+                >(IncrementDecrementOperator::Decrement))
+                .0,
             )
         };
     }
 
     #[inline]
-    pub unsafe fn YieldIntegralConstant_IncrementDecrementOperator_0(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_integral_constant_increment(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_IncrementDecrementOperator(0)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new_2::<
+                    IncrementDecrementOperator,
+                    ParseResultHolderVtable_3<IncrementDecrementOperator>,
+                >(IncrementDecrementOperator::Increment))
+                .0,
             )
         };
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_optional_i32(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_i32(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_optional_i32(__Cr_optional_15d95::<i32>::__Cr_new_fc009())).0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn YieldDefaultValue_optional_string(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_optional_string(&mut rt::scoped(optional_string::__Cr_new_5e35f()).0))
-                    .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn YieldDefaultValue_3a95(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_a46c(
-                    &mut rt::scoped(__Cr_optional_695cf::<
-                        vector_TypeExpression_ptr,
-                        __optional_move_base_vector_TypeExpression_ptr_0,
-                    >::__Cr_new_5e35f())
-                    .0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new_2::<optional<i32>, ParseResultHolderVtable_3<optional<i32>>>(
+                    optional::<i32>::new_2(),
                 ))
                 .0,
             )
@@ -6317,18 +4054,14 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_optional_AnnotationParameter(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_string_optional(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_optional_AnnotationParameter(
-                    &mut rt::scoped(__Cr_optional_695cf::<
-                        AnnotationParameter,
-                        __optional_move_base_AnnotationParameter_0,
-                    >::__Cr_new_5e35f())
-                    .0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::from_optional::<basic_string<i8>>(
+                    &mut rt::scoped(OptionalStringBasicString::new()).0,
                 ))
                 .0,
             )
@@ -6336,79 +4069,144 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_optional_ClassBody_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_type_expression_ptr_vector_optional(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_optional_ClassBody_ptr(
-                    __Cr_optional_15d95::<*mut ClassBody>::__Cr_new_192e9(),
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn YieldDefaultValue_optional_Expression_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_optional_Expression_ptr(
-                    __Cr_optional_15d95::<*mut Expression>::__Cr_new_192e9(),
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn YieldDefaultValue_optional_Identifier_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_optional_Identifier_ptr(
-                    __Cr_optional_15d95::<*mut Identifier>::__Cr_new_192e9(),
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn YieldDefaultValue_optional_ImplicitParameters(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        *ret =
-            {
-                __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                    &mut rt::scoped(ParseResult::new_optional_ImplicitParameters(
-                        &mut rt::scoped(__Cr_optional_695cf::<
-                            ImplicitParameters,
-                            __optional_move_base_ImplicitParameters_0,
-                        >::__Cr_new_5e35f())
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new_3::<
+                    optional_2<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>,
+                >(
+                    &mut rt::scoped(optional_2::<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>::new())
                         .0,
-                    ))
-                    .0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn yield_default_value_annotation_parameter(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::from_optional::<AnnotationParameter>(
+                    &mut rt::scoped(optional_2::<AnnotationParameter, OptionalMoveBaseAnnotationParameter>::new()).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn yield_default_value_class_body(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new_2::<
+                    optional<*mut ClassBody>,
+                    ParseResultHolderVtable<optional<*mut ClassBody>>,
+                >(optional::<*mut ClassBody>::new_4()))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn yield_default_value_expression_ptr_optional(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new_2::<
+                    optional<*mut Expression>,
+                    ParseResultHolderVtable<optional<*mut Expression>>,
+                >(optional::<*mut Expression>::new_4()))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn yield_default_value_identifier(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new_2::<
+                    optional<*mut Identifier>,
+                    ParseResultHolderVtable<optional<*mut Identifier>>,
+                >(optional::<*mut Identifier>::new_4()))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn yield_default_value_implicit_parameters(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(
+                    ParseResult::new_3::<optional_2<ImplicitParameters, OptionalMoveBaseImplicitParameters>>(
+                        &mut rt::scoped(optional_2::<ImplicitParameters, OptionalMoveBaseImplicitParameters>::new()).0,
+                    ),
                 )
-            };
+                .0,
+            )
+        };
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_optional_Statement_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_statement_ptr_optional(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_optional_Statement_ptr(
-                    __Cr_optional_15d95::<*mut Statement>::__Cr_new_192e9(),
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new_2::<
+                    optional<*mut Statement>,
+                    ParseResultHolderVtable<optional<*mut Statement>>,
+                >(optional::<*mut Statement>::new_4()))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn yield_default_value_type_expression_ptr_optional(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new_2::<
+                    optional<*mut TypeExpression>,
+                    ParseResultHolderVtable<optional<*mut TypeExpression>>,
+                >(optional::<*mut TypeExpression>::new_4()))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn yield_default_value_string_pair_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorStringPairAllocatorJsonValue_2>(
+                    &mut rt::scoped(VectorStringPairAllocatorJsonValue_2::new()).0,
                 ))
                 .0,
             )
@@ -6416,14 +4214,14 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_optional_TypeExpression_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_string_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_optional_TypeExpression_ptr(
-                    __Cr_optional_15d95::<*mut TypeExpression>::__Cr_new_192e9(),
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorStringAllocator>(
+                    &mut rt::scoped(VectorStringAllocator::new()).0,
                 ))
                 .0,
             )
@@ -6431,14 +4229,14 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_vector_pair_string_JsonValue(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_declaration_ptr_vector_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_pair_string_JsonValue(
-                    &mut rt::scoped(__Cr_vector_pair_string_JsonValue_37168::new()).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorDeclarationPtrVectorAllocator>(
+                    &mut rt::scoped(VectorDeclarationPtrVectorAllocator::new()).0,
                 ))
                 .0,
             )
@@ -6446,26 +4244,26 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_vector_string(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_annotation(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_string(&mut rt::scoped(vector_string::new()).0)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorAnnotation>(&mut rt::scoped(VectorAnnotation::new()).0)).0,
             )
         };
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_vector_vector_Declaration_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_bit_field_declaration(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_vector_Declaration_ptr(
-                    &mut rt::scoped(vector_vector_Declaration_ptr::new()).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorBitFieldDeclaration>(
+                    &mut rt::scoped(VectorBitFieldDeclaration::new()).0,
                 ))
                 .0,
             )
@@ -6473,26 +4271,14 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_vector_Annotation(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_class_field_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_Annotation(&mut rt::scoped(vector_Annotation::new()).0)).0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn YieldDefaultValue_vector_BitFieldDeclaration(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_BitFieldDeclaration(
-                    &mut rt::scoped(vector_BitFieldDeclaration::new()).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorClassFieldExpression>(
+                    &mut rt::scoped(VectorClassFieldExpression::new()).0,
                 ))
                 .0,
             )
@@ -6500,14 +4286,14 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_vector_ClassFieldExpression(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_declaration_ptr_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_ClassFieldExpression(
-                    &mut rt::scoped(vector_ClassFieldExpression::new()).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorDeclarationPtrAllocator>(
+                    &mut rt::scoped(VectorDeclarationPtrAllocator::new()).0,
                 ))
                 .0,
             )
@@ -6515,14 +4301,14 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_vector_Declaration_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_expression_ptr_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_Declaration_ptr(
-                    &mut rt::scoped(vector_Declaration_ptr::new()).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorExpressionPtrAllocator_2>(
+                    &mut rt::scoped(VectorExpressionPtrAllocator_2::new()).0,
                 ))
                 .0,
             )
@@ -6530,14 +4316,14 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_vector_Expression_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_generic_parameters(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_Expression_ptr(
-                    &mut rt::scoped(__Cr_vector_Expression_ptr_8aae8::new()).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorGenericParameter>(
+                    &mut rt::scoped(VectorGenericParameter::new()).0,
                 ))
                 .0,
             )
@@ -6545,38 +4331,27 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_GenericParameters(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_label_and_types_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_GenericParameters(&mut rt::scoped(GenericParameters::new()).0)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorLabelAndTypes>(&mut rt::scoped(VectorLabelAndTypes::new()).0))
+                    .0,
             )
         };
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_LabelAndTypesVector(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_name_and_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_LabelAndTypesVector(&mut rt::scoped(LabelAndTypesVector::new()).0)).0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn YieldDefaultValue_vector_NameAndExpression(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_NameAndExpression(
-                    &mut rt::scoped(vector_NameAndExpression::new()).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorNameAndExpression>(
+                    &mut rt::scoped(VectorNameAndExpression::new()).0,
                 ))
                 .0,
             )
@@ -6584,14 +4359,14 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_vector_NameAndTypeExpression(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_name_and_type_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_NameAndTypeExpression(
-                    &mut rt::scoped(vector_NameAndTypeExpression::new()).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorNameAndTypeExpression>(
+                    &mut rt::scoped(VectorNameAndTypeExpression::new()).0,
                 ))
                 .0,
             )
@@ -6599,14 +4374,14 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_vector_Statement_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_statement_ptr_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_Statement_ptr(
-                    &mut rt::scoped(__Cr_vector_Statement_ptr_8e4f4::new()).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorStatementPtrAllocator_2>(
+                    &mut rt::scoped(VectorStatementPtrAllocator_2::new()).0,
                 ))
                 .0,
             )
@@ -6614,14 +4389,14 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_vector_StructFieldExpression(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_struct_field_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_StructFieldExpression(
-                    &mut rt::scoped(vector_StructFieldExpression::new()).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorStructFieldExpression>(
+                    &mut rt::scoped(VectorStructFieldExpression::new()).0,
                 ))
                 .0,
             )
@@ -6629,14 +4404,26 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_vector_TryHandler_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_try_handler(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_TryHandler_ptr(
-                    &mut rt::scoped(vector_TryHandler_ptr::new()).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorTryHandler>(&mut rt::scoped(VectorTryHandler::new()).0)).0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn yield_default_value_type_expression_ptr_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorTypeExpression>(
+                    &mut rt::scoped(VectorTypeExpression::new()).0,
                 ))
                 .0,
             )
@@ -6644,539 +4431,44 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_vector_TypeExpression_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_json_array(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_TypeExpression_ptr(
-                    &mut rt::scoped(vector_TypeExpression_ptr::new()).0,
-                ))
-                .0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorJsonValue_2>(&mut rt::scoped(VectorJsonValue_2::new()).0)).0,
             )
         };
     }
 
     #[inline]
-    pub unsafe fn YieldDefaultValue_JsonArray(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn yield_default_value_parameter_list(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_JsonArray(&mut rt::scoped(JsonArray::new()).0)).0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn YieldDefaultValue_ParameterList(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        *ret = {
-            rt::temp!(t_1, ParameterList);
-            rt::temp!(t_3, ParseResult);
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
-                *t_3.p() = ParseResult::new_ParameterList({
+            rt::temp!(t, ParameterList);
+            rt::temp!(t_2, ParseResult);
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v({
+                *t_2.p() = ParseResult::new_3::<ParameterList>({
                     {
-                        let v_2 = t_1.p();
-                        (*v_2).names = __Cr_vector_Identifier_ptr_91199::new();
+                        let v = t.p();
+                        (*v).names = VectorIdentifier_2::new();
 
-                        (*v_2).types = vector_TypeExpression_ptr::new();
+                        (*v).types = VectorTypeExpression::new();
 
-                        (*v_2).implicit_kind = implicit_kind::kNoImplicit;
-                        (*v_2).implicit_kind_pos = SourcePosition::Invalid();
-                        (*v_2).implicit_count = 0;
-                        (*v_2).has_varargs = false;
-                        <basic_string<i8>>::ctor_0(
-                            &raw mut (*v_2).arguments_variable,
+                        (*v).implicit_kind = ImplicitKind::NoImplicit;
+                        (*v).implicit_kind_pos = SourcePosition::invalid();
+                        (*v).implicit_count = 0;
+                        (*v).has_varargs = false;
+                        <basic_string<i8>>::construct_with_s(
+                            &raw mut (*v).arguments_variable,
                             rt::EMPTY.as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         );
                     }
-                    t_1.live()
-                });
-                t_3.live()
-            })
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_i32_optional_i32(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let result: __Cr_optional_15d95<i32> =
-            __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(ParseResultIterator::NextAs_i32(child_results));
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_optional_i32(result)).0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_string_optional_string(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        rt::local!(result, optional_string);
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            optional_string::__Cr_ctor_string_ref_389_f6363(result, {
-                ParseResultIterator::NextAs_string(t_1.p(), child_results);
-                t_1.live()
-            });
-        }
-        let _result = rt::guard(result);
-        *ret = {
-            rt::temp!(t_2, optional_string);
-            rt::temp!(t_3, ParseResult);
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
-                *t_3.p() = ParseResult::new_optional_string({
-                    optional_string::__Cr_ctor_optional_string_ref_aba3b(t_2.p(), result);
-                    t_2.live()
-                });
-                t_3.live()
-            })
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_af1f(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(__Cr_vector_pair_string_JsonValue_37168);
-        ParseResultIterator::NextAs_vector_pair_string_JsonValue(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_pair_string_JsonValue(
-                    &mut rt::scoped(__Cr_vector_pair_string_JsonValue_37168::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_vector_string_vector_string(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(vector_string);
-        ParseResultIterator::NextAs_vector_string(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_string(
-                    &mut rt::scoped(vector_string::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_1f8a(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(vector_vector_Declaration_ptr);
-        ParseResultIterator::NextAs_vector_vector_Declaration_ptr(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_vector_Declaration_ptr(
-                    &mut rt::scoped(vector_vector_Declaration_ptr::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_4246(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(vector_Annotation);
-        ParseResultIterator::NextAs_vector_Annotation(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_Annotation(
-                    &mut rt::scoped(vector_Annotation::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_edc2(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(vector_BitFieldDeclaration);
-        ParseResultIterator::NextAs_vector_BitFieldDeclaration(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_BitFieldDeclaration(
-                    &mut rt::scoped(vector_BitFieldDeclaration::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_a970(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(vector_ClassFieldExpression);
-        ParseResultIterator::NextAs_vector_ClassFieldExpression(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_ClassFieldExpression(
-                    &mut rt::scoped(vector_ClassFieldExpression::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_3ef6(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(vector_Declaration_ptr);
-        ParseResultIterator::NextAs_vector_Declaration_ptr(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_Declaration_ptr(
-                    &mut rt::scoped(vector_Declaration_ptr::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_73ec(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(__Cr_vector_Expression_ptr_8aae8);
-        ParseResultIterator::NextAs_vector_Expression_ptr(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_Expression_ptr(
-                    &mut rt::scoped(__Cr_vector_Expression_ptr_8aae8::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_8ad5(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(GenericParameters);
-        ParseResultIterator::NextAs_GenericParameters(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_GenericParameters(
-                    &mut rt::scoped(GenericParameters::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_aa4c(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(LabelAndTypesVector);
-        ParseResultIterator::NextAs_LabelAndTypesVector(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_LabelAndTypesVector(
-                    &mut rt::scoped(LabelAndTypesVector::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_b3a9(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(vector_NameAndExpression);
-        ParseResultIterator::NextAs_vector_NameAndExpression(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_NameAndExpression(
-                    &mut rt::scoped(vector_NameAndExpression::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_7200(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(vector_NameAndTypeExpression);
-        ParseResultIterator::NextAs_vector_NameAndTypeExpression(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_NameAndTypeExpression(
-                    &mut rt::scoped(vector_NameAndTypeExpression::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_6e26(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(__Cr_vector_Statement_ptr_8e4f4);
-        ParseResultIterator::NextAs_vector_Statement_ptr(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_Statement_ptr(
-                    &mut rt::scoped(__Cr_vector_Statement_ptr_8e4f4::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_ee9d(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(vector_StructFieldExpression);
-        ParseResultIterator::NextAs_vector_StructFieldExpression(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_StructFieldExpression(
-                    &mut rt::scoped(vector_StructFieldExpression::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_1bbe(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(vector_TryHandler_ptr);
-        ParseResultIterator::NextAs_vector_TryHandler_ptr(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_TryHandler_ptr(
-                    &mut rt::scoped(vector_TryHandler_ptr::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_a3dc(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result: __Cr_optional_695cf<
-            vector_TypeExpression_ptr,
-            __optional_move_base_vector_TypeExpression_ptr_0,
-        > = {
-            rt::temp!(t_1, vector_TypeExpression_ptr);
-            __Cr_optional_695cf::<vector_TypeExpression_ptr, __optional_move_base_vector_TypeExpression_ptr_0>::__Cr_new_T_389_1142f({
-                ParseResultIterator::NextAs_vector_TypeExpression_ptr(t_1.p(), child_results);
-                t_1.live()
-            })
-        };
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            rt::temp!(t_2, __Cr_optional_695cf<vector_TypeExpression_ptr, __optional_move_base_vector_TypeExpression_ptr_0>);
-            rt::temp!(t_3, ParseResult);
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
-                *t_3.p() = ParseResult::new_a46c({
-                    __Cr_optional_695cf::<vector_TypeExpression_ptr, __optional_move_base_vector_TypeExpression_ptr_0>::__Cr_ctor_T_bdea5(t_2.p(), &raw mut result);
-                    t_2.live()
-                });
-                t_3.live()
-            })
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_7f8b(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(vector_TypeExpression_ptr);
-        ParseResultIterator::NextAs_vector_TypeExpression_ptr(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_TypeExpression_ptr(
-                    &mut rt::scoped(vector_TypeExpression_ptr::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_JsonArray_JsonArray(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(JsonArray);
-        ParseResultIterator::NextAs_JsonArray(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_JsonArray(
-                    &mut rt::scoped(JsonArray::__Cr_new_T_8c437(&raw mut result)).0,
-                ))
-                .0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_0566(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        rt::local!(result, __Cr_optional_695cf<AnnotationParameter, __optional_move_base_AnnotationParameter_0>);
-        {
-            rt::temp!(t_1, AnnotationParameter);
-            __Cr_optional_695cf::<AnnotationParameter, __optional_move_base_AnnotationParameter_0>::ctor_AnnotationParameter_0(result, {
-                ParseResultIterator::NextAs_AnnotationParameter(t_1.p(), child_results);
-                t_1.live()
-            });
-        }
-        let _result = rt::guard(result);
-        *ret = {
-            rt::temp!(t_2, __Cr_optional_695cf<AnnotationParameter, __optional_move_base_AnnotationParameter_0>);
-            rt::temp!(t_3, ParseResult);
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
-                *t_3.p() = ParseResult::new_optional_AnnotationParameter({
-                    __Cr_optional_695cf::<AnnotationParameter, __optional_move_base_AnnotationParameter_0>::ctor_optional_AnnotationParameter_ref(t_2.p(), result);
-                    t_2.live()
-                });
-                t_3.live()
-            })
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_Expression_ptr_d90e(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let result: __Cr_optional_15d95<*mut Expression> = __Cr_optional_15d95::<*mut Expression>::__Cr_new_T_389_124fd(
-            ParseResultIterator::NextAs_Expression_ptr(child_results),
-        );
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_optional_Expression_ptr(result)).0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_Identifier_ptr_2066(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let result: __Cr_optional_15d95<*mut Identifier> = __Cr_optional_15d95::<*mut Identifier>::__Cr_new_T_389_124fd(
-            ParseResultIterator::NextAs_Identifier_ptr(child_results),
-        );
-        *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_optional_Identifier_ptr(result)).0,
-            )
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_cd01(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result: __Cr_optional_695cf<ImplicitParameters, __optional_move_base_ImplicitParameters_0> = {
-            rt::temp!(t_1, ImplicitParameters);
-            __Cr_optional_695cf::<ImplicitParameters, __optional_move_base_ImplicitParameters_0>::new_ImplicitParameters_0({
-                ParseResultIterator::NextAs_ImplicitParameters(t_1.p(), child_results);
-                t_1.live()
-            })
-        };
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            rt::temp!(t_2, __Cr_optional_695cf<ImplicitParameters, __optional_move_base_ImplicitParameters_0>);
-            rt::temp!(t_3, ParseResult);
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
-                *t_3.p() = ParseResult::new_optional_ImplicitParameters({
-                    __Cr_optional_695cf::<ImplicitParameters, __optional_move_base_ImplicitParameters_0>::ctor_optional_ImplicitParameters_ref(t_2.p(), &raw mut result);
-                    t_2.live()
-                });
-                t_3.live()
-            })
-        };
-    }
-
-    #[inline]
-    pub unsafe fn CastParseResult_ParameterList_ParameterList(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
-        child_results: *mut ParseResultIterator,
-    ) {
-        let mut result = rt::room!(ParameterList);
-        ParseResultIterator::NextAs_ParameterList(&raw mut result, child_results);
-        let _result = rt::guard(&raw mut result);
-        *ret = {
-            rt::temp!(t_1, ParameterList);
-            rt::temp!(t_2, ParseResult);
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
-                *t_2.p() = ParseResult::new_ParameterList({
-                    ParameterList::torque_ctor_ParameterList_ref_52ac9(t_1.p(), &raw mut result);
-                    t_1.live()
+                    t.live()
                 });
                 t_2.live()
             })
@@ -7184,32 +4476,523 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn CastParseResult_Statement_ptr_b4f3(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn cast_parse_result_i32(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let result: __Cr_optional_15d95<*mut Statement> = __Cr_optional_15d95::<*mut Statement>::__Cr_new_T_389_124fd(
-            ParseResultIterator::NextAs_Statement_ptr(child_results),
-        );
+        let result: optional<i32> = optional::<i32>::from_v(ParseResultIterator::next_as_2::<i32>(child_results));
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_optional_Statement_ptr(result)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new_2::<optional<i32>, ParseResultHolderVtable_3<optional<i32>>>(result))
+                    .0,
             )
         };
     }
 
     #[inline]
-    pub unsafe fn CastParseResult_9115(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn cast_parse_result_string_optional(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let result: __Cr_optional_15d95<*mut TypeExpression> =
-            __Cr_optional_15d95::<*mut TypeExpression>::__Cr_new_T_389_124fd(
-                ParseResultIterator::NextAs_TypeExpression_ptr(child_results),
-            );
+        rt::local!(result, OptionalStringBasicString);
+        {
+            rt::temp!(t, basic_string<i8>);
+            OptionalStringBasicString::construct_from_v(result, {
+                ParseResultIterator::next_as_3::<basic_string<i8>>(t.p(), child_results);
+                t.live()
+            });
+        }
+        let _result = rt::guard(result);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_optional_TypeExpression_ptr(result)).0,
+            rt::temp!(t, OptionalStringBasicString);
+            rt::temp!(t_2, ParseResult);
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v({
+                *t_2.p() = ParseResult::from_optional::<basic_string<i8>>({
+                    OptionalStringBasicString::construct_move(t.p(), result);
+                    t.live()
+                });
+                t_2.live()
+            })
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_string_pair_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorStringPairAllocatorJsonValue_2);
+        ParseResultIterator::next_as_4::<VectorStringPairAllocatorJsonValue_2>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorStringPairAllocatorJsonValue_2>(
+                    &mut rt::scoped(VectorStringPairAllocatorJsonValue_2::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_string_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorStringAllocator);
+        ParseResultIterator::next_as_4::<VectorStringAllocator>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorStringAllocator>(
+                    &mut rt::scoped(VectorStringAllocator::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_declaration_ptr_vector_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorDeclarationPtrVectorAllocator);
+        ParseResultIterator::next_as_4::<VectorDeclarationPtrVectorAllocator>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorDeclarationPtrVectorAllocator>(
+                    &mut rt::scoped(VectorDeclarationPtrVectorAllocator::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_annotation(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorAnnotation);
+        ParseResultIterator::next_as_4::<VectorAnnotation>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorAnnotation>(
+                    &mut rt::scoped(VectorAnnotation::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_bit_field_declaration(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorBitFieldDeclaration);
+        ParseResultIterator::next_as_4::<VectorBitFieldDeclaration>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorBitFieldDeclaration>(
+                    &mut rt::scoped(VectorBitFieldDeclaration::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_class_field_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorClassFieldExpression);
+        ParseResultIterator::next_as_4::<VectorClassFieldExpression>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorClassFieldExpression>(
+                    &mut rt::scoped(VectorClassFieldExpression::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_declaration_ptr_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorDeclarationPtrAllocator);
+        ParseResultIterator::next_as_4::<VectorDeclarationPtrAllocator>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorDeclarationPtrAllocator>(
+                    &mut rt::scoped(VectorDeclarationPtrAllocator::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_expression_ptr_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorExpressionPtrAllocator_2);
+        ParseResultIterator::next_as_4::<VectorExpressionPtrAllocator_2>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorExpressionPtrAllocator_2>(
+                    &mut rt::scoped(VectorExpressionPtrAllocator_2::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_generic_parameters(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorGenericParameter);
+        ParseResultIterator::next_as_4::<VectorGenericParameter>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorGenericParameter>(
+                    &mut rt::scoped(VectorGenericParameter::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_label_and_types_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorLabelAndTypes);
+        ParseResultIterator::next_as_4::<VectorLabelAndTypes>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorLabelAndTypes>(
+                    &mut rt::scoped(VectorLabelAndTypes::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_name_and_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorNameAndExpression);
+        ParseResultIterator::next_as_4::<VectorNameAndExpression>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorNameAndExpression>(
+                    &mut rt::scoped(VectorNameAndExpression::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_name_and_type_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorNameAndTypeExpression);
+        ParseResultIterator::next_as_4::<VectorNameAndTypeExpression>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorNameAndTypeExpression>(
+                    &mut rt::scoped(VectorNameAndTypeExpression::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_statement_ptr_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorStatementPtrAllocator_2);
+        ParseResultIterator::next_as_4::<VectorStatementPtrAllocator_2>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorStatementPtrAllocator_2>(
+                    &mut rt::scoped(VectorStatementPtrAllocator_2::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_struct_field_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorStructFieldExpression);
+        ParseResultIterator::next_as_4::<VectorStructFieldExpression>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorStructFieldExpression>(
+                    &mut rt::scoped(VectorStructFieldExpression::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_try_handler(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorTryHandler);
+        ParseResultIterator::next_as_4::<VectorTryHandler>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorTryHandler>(
+                    &mut rt::scoped(VectorTryHandler::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_type_expression_ptr_vector_optional(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        rt::scoped!(optional_2<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>, result = {
+            rt::temp!(t, VectorTypeExpression);
+            optional_2::<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>::from_v({
+                ParseResultIterator::next_as_4::<VectorTypeExpression>(t.p(), child_results);
+                t.live()
+            })
+        });
+        *ret = {
+            rt::temp!(t, optional_2<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>);
+            rt::temp!(t_2, ParseResult);
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v({
+                *t_2.p() = ParseResult::new_3::<
+                    optional_2<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>,
+                >({
+                    optional_2::<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>::construct_move_optional_move_3(t.p(), &raw mut result);
+                    t.live()
+                });
+                t_2.live()
+            })
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_type_expression_ptr_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorTypeExpression);
+        ParseResultIterator::next_as_4::<VectorTypeExpression>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorTypeExpression>(
+                    &mut rt::scoped(VectorTypeExpression::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_json_array(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(VectorJsonValue_2);
+        ParseResultIterator::next_as_4::<VectorJsonValue_2>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorJsonValue_2>(
+                    &mut rt::scoped(VectorJsonValue_2::new_move(&raw mut result)).0,
+                ))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_annotation_parameter(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        rt::local!(result, optional_2<AnnotationParameter, OptionalMoveBaseAnnotationParameter>);
+        {
+            rt::temp!(t, AnnotationParameter);
+            optional_2::<AnnotationParameter, OptionalMoveBaseAnnotationParameter>::construct_from_v(result, {
+                ParseResultIterator::next_as_3::<AnnotationParameter>(t.p(), child_results);
+                t.live()
+            });
+        }
+        let _result = rt::guard(result);
+        *ret = {
+            rt::temp!(t, optional_2<AnnotationParameter, OptionalMoveBaseAnnotationParameter>);
+            rt::temp!(t_2, ParseResult);
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v({
+                *t_2.p() = ParseResult::from_optional::<AnnotationParameter>({
+                    optional_2::<AnnotationParameter, OptionalMoveBaseAnnotationParameter>::construct_move(
+                        t.p(),
+                        result,
+                    );
+                    t.live()
+                });
+                t_2.live()
+            })
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_expression_ptr_optional(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let result: optional<*mut Expression> =
+            optional::<*mut Expression>::from_v(ParseResultIterator::next_as::<*mut Expression>(child_results));
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new_2::<
+                    optional<*mut Expression>,
+                    ParseResultHolderVtable<optional<*mut Expression>>,
+                >(result))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_identifier(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let result: optional<*mut Identifier> =
+            optional::<*mut Identifier>::from_v(ParseResultIterator::next_as::<*mut Identifier>(child_results));
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new_2::<
+                    optional<*mut Identifier>,
+                    ParseResultHolderVtable<optional<*mut Identifier>>,
+                >(result))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_implicit_parameters(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        rt::scoped!(optional_2<ImplicitParameters, OptionalMoveBaseImplicitParameters>, result = {
+            rt::temp!(t, ImplicitParameters);
+            optional_2::<ImplicitParameters, OptionalMoveBaseImplicitParameters>::from_v({
+                ParseResultIterator::next_as_4::<ImplicitParameters>(t.p(), child_results);
+                t.live()
+            })
+        });
+        *ret = {
+            rt::temp!(t, optional_2<ImplicitParameters, OptionalMoveBaseImplicitParameters>);
+            rt::temp!(t_2, ParseResult);
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v({
+                *t_2.p() = ParseResult::new_3::<optional_2<ImplicitParameters, OptionalMoveBaseImplicitParameters>>({
+                    optional_2::<ImplicitParameters, OptionalMoveBaseImplicitParameters>::construct_move_optional_move_3(t.p(), &raw mut result);
+                    t.live()
+                });
+                t_2.live()
+            })
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_parameter_list(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let mut result = rt::room!(ParameterList);
+        ParseResultIterator::next_as_3::<ParameterList>(&raw mut result, child_results);
+        let _result = rt::guard(&raw mut result);
+        *ret = {
+            rt::temp!(t, ParameterList);
+            rt::temp!(t_2, ParseResult);
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v({
+                *t_2.p() = ParseResult::new_3::<ParameterList>({
+                    ParameterList::construct_move(t.p(), &raw mut result);
+                    t.live()
+                });
+                t_2.live()
+            })
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_statement_ptr_optional(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let result: optional<*mut Statement> =
+            optional::<*mut Statement>::from_v(ParseResultIterator::next_as::<*mut Statement>(child_results));
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new_2::<
+                    optional<*mut Statement>,
+                    ParseResultHolderVtable<optional<*mut Statement>>,
+                >(result))
+                .0,
+            )
+        };
+    }
+
+    #[inline]
+    pub unsafe fn cast_parse_result_type_expression_ptr_optional(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        child_results: *mut ParseResultIterator,
+    ) {
+        let result: optional<*mut TypeExpression> =
+            optional::<*mut TypeExpression>::from_v(ParseResultIterator::next_as::<*mut TypeExpression>(child_results));
+        *ret = {
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new_2::<
+                    optional<*mut TypeExpression>,
+                    ParseResultHolderVtable<optional<*mut TypeExpression>>,
+                >(result))
+                .0,
             )
         };
     }
@@ -7217,1154 +5000,1153 @@ impl Grammar {
     /// Try to parse {s} and return the result of type {Result} casted to {T}.
     /// Otherwise, the result is a default-constructed {T}.
     #[inline]
-    pub unsafe fn TryOrDefault_optional_i32_i32(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_i32(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_i32_optional_i32),
+                            Some(Self::cast_parse_result_i32),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_optional_i32),
+                            Some(Self::yield_default_value_i32),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_optional_string_string(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_string_optional(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_string_optional_string),
+                            Some(Self::cast_parse_result_string_optional),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_optional_string),
+                            Some(Self::yield_default_value_string_optional),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_7bb1(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_type_expression_ptr_vector_optional(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_a3dc),
+                            Some(Self::cast_parse_result_type_expression_ptr_vector_optional),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_3a95),
+                            Some(Self::yield_default_value_type_expression_ptr_vector_optional),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_f0a0(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_annotation_parameter(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_0566),
+                            Some(Self::cast_parse_result_annotation_parameter),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_optional_AnnotationParameter),
+                            Some(Self::yield_default_value_annotation_parameter),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_7cbd(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_expression_ptr_optional(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_Expression_ptr_d90e),
+                            Some(Self::cast_parse_result_expression_ptr_optional),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_optional_Expression_ptr),
+                            Some(Self::yield_default_value_expression_ptr_optional),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_c22b(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_identifier(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_Identifier_ptr_2066),
+                            Some(Self::cast_parse_result_identifier),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_optional_Identifier_ptr),
+                            Some(Self::yield_default_value_identifier),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_0de8(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_implicit_parameters(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_cd01),
+                            Some(Self::cast_parse_result_implicit_parameters),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_optional_ImplicitParameters),
+                            Some(Self::yield_default_value_implicit_parameters),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_f600(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_statement_ptr_optional(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_Statement_ptr_b4f3),
+                            Some(Self::cast_parse_result_statement_ptr_optional),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_optional_Statement_ptr),
+                            Some(Self::yield_default_value_statement_ptr_optional),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_95d1(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_type_expression_ptr_optional(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_9115),
+                            Some(Self::cast_parse_result_type_expression_ptr_optional),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_optional_TypeExpression_ptr),
+                            Some(Self::yield_default_value_type_expression_ptr_optional),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_3118(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_string_pair_vector(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_af1f),
+                            Some(Self::cast_parse_result_string_pair_vector),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_vector_pair_string_JsonValue),
+                            Some(Self::yield_default_value_string_pair_vector),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_vector_string_vector_string(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_string_vector(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_vector_string_vector_string),
+                            Some(Self::cast_parse_result_string_vector),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_vector_string),
+                            Some(Self::yield_default_value_string_vector),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_6794(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_declaration_ptr_vector_vector(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_1f8a),
+                            Some(Self::cast_parse_result_declaration_ptr_vector_vector),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_vector_vector_Declaration_ptr),
+                            Some(Self::yield_default_value_declaration_ptr_vector_vector),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_875c(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_annotation(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_4246),
+                            Some(Self::cast_parse_result_annotation),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_vector_Annotation),
+                            Some(Self::yield_default_value_annotation),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_e561(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_bit_field_declaration(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_edc2),
+                            Some(Self::cast_parse_result_bit_field_declaration),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_vector_BitFieldDeclaration),
+                            Some(Self::yield_default_value_bit_field_declaration),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_3c45(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_class_field_expression(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_a970),
+                            Some(Self::cast_parse_result_class_field_expression),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_vector_ClassFieldExpression),
+                            Some(Self::yield_default_value_class_field_expression),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_0b88(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_declaration_ptr_vector(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_3ef6),
+                            Some(Self::cast_parse_result_declaration_ptr_vector),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_vector_Declaration_ptr),
+                            Some(Self::yield_default_value_declaration_ptr_vector),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_87ec(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_expression_ptr_vector(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_73ec),
+                            Some(Self::cast_parse_result_expression_ptr_vector),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_vector_Expression_ptr),
+                            Some(Self::yield_default_value_expression_ptr_vector),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_bc74(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_generic_parameters(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_8ad5),
+                            Some(Self::cast_parse_result_generic_parameters),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_GenericParameters),
+                            Some(Self::yield_default_value_generic_parameters),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_d8aa(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_label_and_types_vector(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_aa4c),
+                            Some(Self::cast_parse_result_label_and_types_vector),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_LabelAndTypesVector),
+                            Some(Self::yield_default_value_label_and_types_vector),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_1eda(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_name_and_expression(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_b3a9),
+                            Some(Self::cast_parse_result_name_and_expression),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_vector_NameAndExpression),
+                            Some(Self::yield_default_value_name_and_expression),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_6c32(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_name_and_type_expression(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_7200),
+                            Some(Self::cast_parse_result_name_and_type_expression),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_vector_NameAndTypeExpression),
+                            Some(Self::yield_default_value_name_and_type_expression),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_4d4b(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_statement_ptr_vector(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_6e26),
+                            Some(Self::cast_parse_result_statement_ptr_vector),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_vector_Statement_ptr),
+                            Some(Self::yield_default_value_statement_ptr_vector),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_27ed(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_struct_field_expression(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_ee9d),
+                            Some(Self::cast_parse_result_struct_field_expression),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_vector_StructFieldExpression),
+                            Some(Self::yield_default_value_struct_field_expression),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_96bf(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_try_handler(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_1bbe),
+                            Some(Self::cast_parse_result_try_handler),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_vector_TryHandler_ptr),
+                            Some(Self::yield_default_value_try_handler),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_83cd(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_type_expression_ptr_vector(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_7f8b),
+                            Some(Self::cast_parse_result_type_expression_ptr_vector),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_vector_TypeExpression_ptr),
+                            Some(Self::yield_default_value_type_expression_ptr_vector),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_JsonArray_JsonArray(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_json_array(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_JsonArray_JsonArray),
+                            Some(Self::cast_parse_result_json_array),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_JsonArray),
+                            Some(Self::yield_default_value_json_array),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn TryOrDefault_ParameterList_ParameterList(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn try_or_default_parameter_list(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [s];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [s];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::CastParseResult_ParameterList_ParameterList),
+                            Some(Self::cast_parse_result_parameter_list),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldDefaultValue_ParameterList),
+                            Some(Self::yield_default_value_parameter_list),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn MakeSingletonVector_pair_string_JsonValue(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_singleton_vector_string_pair(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut x = rt::room!(pair_const_string_JsonValue);
-        ParseResultIterator::NextAs_pair_string_JsonValue(&raw mut x, child_results);
+        let mut x = rt::room!(PairStringBasicStringConstJsonValue);
+        ParseResultIterator::next_as_3::<PairStringBasicStringConstJsonValue>(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        let mut result: __Cr_vector_pair_string_JsonValue_37168 = __Cr_vector_pair_string_JsonValue_37168::new();
-        let _result = rt::guard(&raw mut result);
-        __Cr_vector_pair_string_JsonValue_37168::push_back_pair_string_JsonValue_ref(&raw mut result, &raw mut x);
+        rt::scoped!(VectorStringPairAllocatorJsonValue_2, result = VectorStringPairAllocatorJsonValue_2::new());
+        VectorStringPairAllocatorJsonValue_2::push_back_move_string_pair(&raw mut result, &raw mut x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_pair_string_JsonValue(
-                    &mut rt::scoped(__Cr_vector_pair_string_JsonValue_37168::__Cr_new_T_8c437(&raw mut result)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorStringPairAllocatorJsonValue_2>(
+                    &mut rt::scoped(VectorStringPairAllocatorJsonValue_2::new_move(&raw mut result)).0,
                 ))
                 .0,
             )
@@ -8372,20 +6154,19 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeSingletonVector_string(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_singleton_vector_string_basic_string(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         let mut x = rt::room!(basic_string<i8>);
-        ParseResultIterator::NextAs_string(&raw mut x, child_results);
+        ParseResultIterator::next_as_3::<basic_string<i8>>(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        let mut result: vector_string = vector_string::new();
-        let _result = rt::guard(&raw mut result);
-        vector_string::__Cr_push_back_string_ref_dcb97(&raw mut result, &raw mut x);
+        rt::scoped!(VectorStringAllocator, result = VectorStringAllocator::new());
+        VectorStringAllocator::push_back_move_move_8(&raw mut result, &raw mut x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_string(
-                    &mut rt::scoped(vector_string::__Cr_new_T_8c437(&raw mut result)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorStringAllocator>(
+                    &mut rt::scoped(VectorStringAllocator::new_move(&raw mut result)).0,
                 ))
                 .0,
             )
@@ -8393,20 +6174,19 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeSingletonVector_vector_Declaration_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_singleton_vector_declaration_ptr_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut x = rt::room!(vector_Declaration_ptr);
-        ParseResultIterator::NextAs_vector_Declaration_ptr(&raw mut x, child_results);
+        let mut x = rt::room!(VectorDeclarationPtrAllocator);
+        ParseResultIterator::next_as_4::<VectorDeclarationPtrAllocator>(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        let mut result: vector_vector_Declaration_ptr = vector_vector_Declaration_ptr::new();
-        let _result = rt::guard(&raw mut result);
-        vector_vector_Declaration_ptr::__Cr_push_back_T_8c12b(&raw mut result, &raw mut x);
+        rt::scoped!(VectorDeclarationPtrVectorAllocator, result = VectorDeclarationPtrVectorAllocator::new());
+        VectorDeclarationPtrVectorAllocator::push_back_move_move_9(&raw mut result, &raw mut x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_vector_Declaration_ptr(
-                    &mut rt::scoped(vector_vector_Declaration_ptr::__Cr_new_T_8c437(&raw mut result)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorDeclarationPtrVectorAllocator>(
+                    &mut rt::scoped(VectorDeclarationPtrVectorAllocator::new_move(&raw mut result)).0,
                 ))
                 .0,
             )
@@ -8414,20 +6194,19 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeSingletonVector_Annotation(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_singleton_vector_annotation(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         let mut x = rt::room!(Annotation);
-        ParseResultIterator::NextAs_Annotation(&raw mut x, child_results);
+        ParseResultIterator::next_as_3::<Annotation>(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        let mut result: vector_Annotation = vector_Annotation::new();
-        let _result = rt::guard(&raw mut result);
-        vector_Annotation::push_back_Annotation_ref(&raw mut result, &raw mut x);
+        rt::scoped!(VectorAnnotation, result = VectorAnnotation::new());
+        VectorAnnotation::push_back_move_move_10(&raw mut result, &raw mut x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_Annotation(
-                    &mut rt::scoped(vector_Annotation::__Cr_new_T_8c437(&raw mut result)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorAnnotation>(
+                    &mut rt::scoped(VectorAnnotation::new_move(&raw mut result)).0,
                 ))
                 .0,
             )
@@ -8435,20 +6214,19 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeSingletonVector_ClassFieldExpression(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_singleton_vector_class_field_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         let mut x = rt::room!(ClassFieldExpression);
-        ParseResultIterator::NextAs_ClassFieldExpression(&raw mut x, child_results);
+        ParseResultIterator::next_as_4::<ClassFieldExpression>(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        let mut result: vector_ClassFieldExpression = vector_ClassFieldExpression::new();
-        let _result = rt::guard(&raw mut result);
-        vector_ClassFieldExpression::__Cr_push_back_ClassFieldExpression_ref_d8513(&raw mut result, &raw mut x);
+        rt::scoped!(VectorClassFieldExpression, result = VectorClassFieldExpression::new());
+        VectorClassFieldExpression::push_back_move_move_12(&raw mut result, &raw mut x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_ClassFieldExpression(
-                    &mut rt::scoped(vector_ClassFieldExpression::__Cr_new_T_8c437(&raw mut result)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorClassFieldExpression>(
+                    &mut rt::scoped(VectorClassFieldExpression::new_move(&raw mut result)).0,
                 ))
                 .0,
             )
@@ -8456,18 +6234,17 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeSingletonVector_Declaration_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_singleton_vector_declaration_ptr(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let x: *mut Declaration = ParseResultIterator::NextAs_Declaration_ptr(child_results);
-        let mut result: vector_Declaration_ptr = vector_Declaration_ptr::new();
-        let _result = rt::guard(&raw mut result);
-        vector_Declaration_ptr::__Cr_push_back_T_208ff(&raw mut result, x);
+        let x: *mut Declaration = ParseResultIterator::next_as::<*mut Declaration>(child_results);
+        rt::scoped!(VectorDeclarationPtrAllocator, result = VectorDeclarationPtrAllocator::new());
+        VectorDeclarationPtrAllocator::push_back_move_move_5(&raw mut result, x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_Declaration_ptr(
-                    &mut rt::scoped(vector_Declaration_ptr::__Cr_new_T_8c437(&raw mut result)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorDeclarationPtrAllocator>(
+                    &mut rt::scoped(VectorDeclarationPtrAllocator::new_move(&raw mut result)).0,
                 ))
                 .0,
             )
@@ -8475,18 +6252,17 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeSingletonVector_Expression_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_singleton_vector_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let x: *mut Expression = ParseResultIterator::NextAs_Expression_ptr(child_results);
-        let mut result: __Cr_vector_Expression_ptr_8aae8 = __Cr_vector_Expression_ptr_8aae8::new();
-        let _result = rt::guard(&raw mut result);
-        __Cr_vector_Expression_ptr_8aae8::__Cr_push_back_T_208ff(&raw mut result, x);
+        let x: *mut Expression = ParseResultIterator::next_as::<*mut Expression>(child_results);
+        rt::scoped!(VectorExpressionPtrAllocator_2, result = VectorExpressionPtrAllocator_2::new());
+        VectorExpressionPtrAllocator_2::push_back_move_move_5(&raw mut result, x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_Expression_ptr(
-                    &mut rt::scoped(__Cr_vector_Expression_ptr_8aae8::__Cr_new_T_8c437(&raw mut result)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorExpressionPtrAllocator_2>(
+                    &mut rt::scoped(VectorExpressionPtrAllocator_2::new_move(&raw mut result)).0,
                 ))
                 .0,
             )
@@ -8494,18 +6270,17 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeSingletonVector_GenericParameter(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_singleton_vector_generic_parameter(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut x: GenericParameter = ParseResultIterator::NextAs_GenericParameter(child_results);
-        let mut result: GenericParameters = GenericParameters::new();
-        let _result = rt::guard(&raw mut result);
-        GenericParameters::__Cr_push_back_T_55f55(&raw mut result, &raw mut x);
+        let mut x: GenericParameter = ParseResultIterator::next_as::<GenericParameter>(child_results);
+        rt::scoped!(VectorGenericParameter, result = VectorGenericParameter::new());
+        VectorGenericParameter::push_back_move_move_11(&raw mut result, &raw mut x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_GenericParameters(
-                    &mut rt::scoped(GenericParameters::__Cr_new_T_8c437(&raw mut result)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorGenericParameter>(
+                    &mut rt::scoped(VectorGenericParameter::new_move(&raw mut result)).0,
                 ))
                 .0,
             )
@@ -8513,20 +6288,19 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeSingletonVector_LabelAndTypes(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_singleton_vector_label_and_types(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         let mut x = rt::room!(LabelAndTypes);
-        ParseResultIterator::NextAs_LabelAndTypes(&raw mut x, child_results);
+        ParseResultIterator::next_as_4::<LabelAndTypes>(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        let mut result: LabelAndTypesVector = LabelAndTypesVector::new();
-        let _result = rt::guard(&raw mut result);
-        LabelAndTypesVector::push_back_LabelAndTypes_ref(&raw mut result, &raw mut x);
+        rt::scoped!(VectorLabelAndTypes, result = VectorLabelAndTypes::new());
+        VectorLabelAndTypes::push_back_move_move_12(&raw mut result, &raw mut x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_LabelAndTypesVector(
-                    &mut rt::scoped(LabelAndTypesVector::__Cr_new_T_8c437(&raw mut result)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorLabelAndTypes>(
+                    &mut rt::scoped(VectorLabelAndTypes::new_move(&raw mut result)).0,
                 ))
                 .0,
             )
@@ -8534,18 +6308,17 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeSingletonVector_NameAndExpression(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_singleton_vector_name_and_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let x: NameAndExpression = ParseResultIterator::NextAs_NameAndExpression(child_results);
-        let mut result: vector_NameAndExpression = vector_NameAndExpression::new();
-        let _result = rt::guard(&raw mut result);
-        vector_NameAndExpression::__Cr_push_back_T_208ff(&raw mut result, x);
+        let x: NameAndExpression = ParseResultIterator::next_as::<NameAndExpression>(child_results);
+        rt::scoped!(VectorNameAndExpression, result = VectorNameAndExpression::new());
+        VectorNameAndExpression::push_back_move_move_5(&raw mut result, x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_NameAndExpression(
-                    &mut rt::scoped(vector_NameAndExpression::__Cr_new_T_8c437(&raw mut result)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorNameAndExpression>(
+                    &mut rt::scoped(VectorNameAndExpression::new_move(&raw mut result)).0,
                 ))
                 .0,
             )
@@ -8553,18 +6326,17 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeSingletonVector_NameAndTypeExpression(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_singleton_vector_name_and_type_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let x: NameAndTypeExpression = ParseResultIterator::NextAs_NameAndTypeExpression(child_results);
-        let mut result: vector_NameAndTypeExpression = vector_NameAndTypeExpression::new();
-        let _result = rt::guard(&raw mut result);
-        vector_NameAndTypeExpression::__Cr_push_back_T_208ff(&raw mut result, x);
+        let x: NameAndTypeExpression = ParseResultIterator::next_as::<NameAndTypeExpression>(child_results);
+        rt::scoped!(VectorNameAndTypeExpression, result = VectorNameAndTypeExpression::new());
+        VectorNameAndTypeExpression::push_back_move_move_5(&raw mut result, x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_NameAndTypeExpression(
-                    &mut rt::scoped(vector_NameAndTypeExpression::__Cr_new_T_8c437(&raw mut result)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorNameAndTypeExpression>(
+                    &mut rt::scoped(VectorNameAndTypeExpression::new_move(&raw mut result)).0,
                 ))
                 .0,
             )
@@ -8572,18 +6344,17 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeSingletonVector_Statement_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_singleton_vector_statement(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let x: *mut Statement = ParseResultIterator::NextAs_Statement_ptr(child_results);
-        let mut result: __Cr_vector_Statement_ptr_8e4f4 = __Cr_vector_Statement_ptr_8e4f4::new();
-        let _result = rt::guard(&raw mut result);
-        __Cr_vector_Statement_ptr_8e4f4::__Cr_push_back_T_208ff(&raw mut result, x);
+        let x: *mut Statement = ParseResultIterator::next_as::<*mut Statement>(child_results);
+        rt::scoped!(VectorStatementPtrAllocator_2, result = VectorStatementPtrAllocator_2::new());
+        VectorStatementPtrAllocator_2::push_back_move_move_5(&raw mut result, x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_Statement_ptr(
-                    &mut rt::scoped(__Cr_vector_Statement_ptr_8e4f4::__Cr_new_T_8c437(&raw mut result)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorStatementPtrAllocator_2>(
+                    &mut rt::scoped(VectorStatementPtrAllocator_2::new_move(&raw mut result)).0,
                 ))
                 .0,
             )
@@ -8591,18 +6362,17 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeSingletonVector_TryHandler_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_singleton_vector_try_handler(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let x: *mut TryHandler = ParseResultIterator::NextAs_TryHandler_ptr(child_results);
-        let mut result: vector_TryHandler_ptr = vector_TryHandler_ptr::new();
-        let _result = rt::guard(&raw mut result);
-        vector_TryHandler_ptr::__Cr_push_back_T_208ff(&raw mut result, x);
+        let x: *mut TryHandler = ParseResultIterator::next_as::<*mut TryHandler>(child_results);
+        rt::scoped!(VectorTryHandler, result = VectorTryHandler::new());
+        VectorTryHandler::push_back_move_move_5(&raw mut result, x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_TryHandler_ptr(
-                    &mut rt::scoped(vector_TryHandler_ptr::__Cr_new_T_8c437(&raw mut result)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorTryHandler>(
+                    &mut rt::scoped(VectorTryHandler::new_move(&raw mut result)).0,
                 ))
                 .0,
             )
@@ -8610,18 +6380,17 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeSingletonVector_TypeExpression_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_singleton_vector_type_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let x: *mut TypeExpression = ParseResultIterator::NextAs_TypeExpression_ptr(child_results);
-        let mut result: vector_TypeExpression_ptr = vector_TypeExpression_ptr::new();
-        let _result = rt::guard(&raw mut result);
-        vector_TypeExpression_ptr::__Cr_push_back_T_208ff(&raw mut result, x);
+        let x: *mut TypeExpression = ParseResultIterator::next_as::<*mut TypeExpression>(child_results);
+        rt::scoped!(VectorTypeExpression, result = VectorTypeExpression::new());
+        VectorTypeExpression::push_back_move_move_5(&raw mut result, x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_TypeExpression_ptr(
-                    &mut rt::scoped(vector_TypeExpression_ptr::__Cr_new_T_8c437(&raw mut result)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorTypeExpression>(
+                    &mut rt::scoped(VectorTypeExpression::new_move(&raw mut result)).0,
                 ))
                 .0,
             )
@@ -8629,20 +6398,19 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeSingletonVector_JsonValue(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_singleton_vector_json_value(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
         let mut x = rt::room!(JsonValue);
-        ParseResultIterator::NextAs_JsonValue(&raw mut x, child_results);
+        ParseResultIterator::next_as_3::<JsonValue>(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        let mut result: JsonArray = JsonArray::new();
-        let _result = rt::guard(&raw mut result);
-        JsonArray::__Cr_push_back_JsonValue_ref_cce2d(&raw mut result, &raw mut x);
+        rt::scoped!(VectorJsonValue_2, result = VectorJsonValue_2::new());
+        VectorJsonValue_2::push_back_move_move_10(&raw mut result, &raw mut x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_JsonArray(
-                    &mut rt::scoped(JsonArray::__Cr_new_T_8c437(&raw mut result)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorJsonValue_2>(
+                    &mut rt::scoped(VectorJsonValue_2::new_move(&raw mut result)).0,
                 ))
                 .0,
             )
@@ -8650,21 +6418,21 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeExtendedVector_pair_string_JsonValue(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_extended_vector_string_pair(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut l = rt::room!(__Cr_vector_pair_string_JsonValue_37168);
-        ParseResultIterator::NextAs_vector_pair_string_JsonValue(&raw mut l, child_results);
+        let mut l = rt::room!(VectorStringPairAllocatorJsonValue_2);
+        ParseResultIterator::next_as_4::<VectorStringPairAllocatorJsonValue_2>(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
-        let mut x = rt::room!(pair_const_string_JsonValue);
-        ParseResultIterator::NextAs_pair_string_JsonValue(&raw mut x, child_results);
+        let mut x = rt::room!(PairStringBasicStringConstJsonValue);
+        ParseResultIterator::next_as_3::<PairStringBasicStringConstJsonValue>(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        __Cr_vector_pair_string_JsonValue_37168::push_back_pair_string_JsonValue_ref(&raw mut l, &raw mut x);
+        VectorStringPairAllocatorJsonValue_2::push_back_move_string_pair(&raw mut l, &raw mut x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_pair_string_JsonValue(
-                    &mut rt::scoped(__Cr_vector_pair_string_JsonValue_37168::__Cr_new_T_8c437(&raw mut l)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorStringPairAllocatorJsonValue_2>(
+                    &mut rt::scoped(VectorStringPairAllocatorJsonValue_2::new_move(&raw mut l)).0,
                 ))
                 .0,
             )
@@ -8672,21 +6440,21 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeExtendedVector_string(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_extended_vector_string_basic_string(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut l = rt::room!(vector_string);
-        ParseResultIterator::NextAs_vector_string(&raw mut l, child_results);
+        let mut l = rt::room!(VectorStringAllocator);
+        ParseResultIterator::next_as_4::<VectorStringAllocator>(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let mut x = rt::room!(basic_string<i8>);
-        ParseResultIterator::NextAs_string(&raw mut x, child_results);
+        ParseResultIterator::next_as_3::<basic_string<i8>>(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        vector_string::__Cr_push_back_string_ref_dcb97(&raw mut l, &raw mut x);
+        VectorStringAllocator::push_back_move_move_8(&raw mut l, &raw mut x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_string(
-                    &mut rt::scoped(vector_string::__Cr_new_T_8c437(&raw mut l)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorStringAllocator>(
+                    &mut rt::scoped(VectorStringAllocator::new_move(&raw mut l)).0,
                 ))
                 .0,
             )
@@ -8694,21 +6462,21 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeExtendedVector_vector_Declaration_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_extended_vector_declaration_ptr_vector(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut l = rt::room!(vector_vector_Declaration_ptr);
-        ParseResultIterator::NextAs_vector_vector_Declaration_ptr(&raw mut l, child_results);
+        let mut l = rt::room!(VectorDeclarationPtrVectorAllocator);
+        ParseResultIterator::next_as_4::<VectorDeclarationPtrVectorAllocator>(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
-        let mut x = rt::room!(vector_Declaration_ptr);
-        ParseResultIterator::NextAs_vector_Declaration_ptr(&raw mut x, child_results);
+        let mut x = rt::room!(VectorDeclarationPtrAllocator);
+        ParseResultIterator::next_as_4::<VectorDeclarationPtrAllocator>(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        vector_vector_Declaration_ptr::__Cr_push_back_T_8c12b(&raw mut l, &raw mut x);
+        VectorDeclarationPtrVectorAllocator::push_back_move_move_9(&raw mut l, &raw mut x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_vector_Declaration_ptr(
-                    &mut rt::scoped(vector_vector_Declaration_ptr::__Cr_new_T_8c437(&raw mut l)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorDeclarationPtrVectorAllocator>(
+                    &mut rt::scoped(VectorDeclarationPtrVectorAllocator::new_move(&raw mut l)).0,
                 ))
                 .0,
             )
@@ -8716,21 +6484,21 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeExtendedVector_Annotation(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_extended_vector_annotation(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut l = rt::room!(vector_Annotation);
-        ParseResultIterator::NextAs_vector_Annotation(&raw mut l, child_results);
+        let mut l = rt::room!(VectorAnnotation);
+        ParseResultIterator::next_as_4::<VectorAnnotation>(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let mut x = rt::room!(Annotation);
-        ParseResultIterator::NextAs_Annotation(&raw mut x, child_results);
+        ParseResultIterator::next_as_3::<Annotation>(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        vector_Annotation::push_back_Annotation_ref(&raw mut l, &raw mut x);
+        VectorAnnotation::push_back_move_move_10(&raw mut l, &raw mut x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_Annotation(
-                    &mut rt::scoped(vector_Annotation::__Cr_new_T_8c437(&raw mut l)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorAnnotation>(
+                    &mut rt::scoped(VectorAnnotation::new_move(&raw mut l)).0,
                 ))
                 .0,
             )
@@ -8738,21 +6506,21 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeExtendedVector_ClassFieldExpression(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_extended_vector_class_field_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut l = rt::room!(vector_ClassFieldExpression);
-        ParseResultIterator::NextAs_vector_ClassFieldExpression(&raw mut l, child_results);
+        let mut l = rt::room!(VectorClassFieldExpression);
+        ParseResultIterator::next_as_4::<VectorClassFieldExpression>(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let mut x = rt::room!(ClassFieldExpression);
-        ParseResultIterator::NextAs_ClassFieldExpression(&raw mut x, child_results);
+        ParseResultIterator::next_as_4::<ClassFieldExpression>(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        vector_ClassFieldExpression::__Cr_push_back_ClassFieldExpression_ref_d8513(&raw mut l, &raw mut x);
+        VectorClassFieldExpression::push_back_move_move_12(&raw mut l, &raw mut x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_ClassFieldExpression(
-                    &mut rt::scoped(vector_ClassFieldExpression::__Cr_new_T_8c437(&raw mut l)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorClassFieldExpression>(
+                    &mut rt::scoped(VectorClassFieldExpression::new_move(&raw mut l)).0,
                 ))
                 .0,
             )
@@ -8760,19 +6528,19 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeExtendedVector_Declaration_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_extended_vector_declaration_ptr(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut l = rt::room!(vector_Declaration_ptr);
-        ParseResultIterator::NextAs_vector_Declaration_ptr(&raw mut l, child_results);
+        let mut l = rt::room!(VectorDeclarationPtrAllocator);
+        ParseResultIterator::next_as_4::<VectorDeclarationPtrAllocator>(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
-        let x: *mut Declaration = ParseResultIterator::NextAs_Declaration_ptr(child_results);
-        vector_Declaration_ptr::__Cr_push_back_T_208ff(&raw mut l, x);
+        let x: *mut Declaration = ParseResultIterator::next_as::<*mut Declaration>(child_results);
+        VectorDeclarationPtrAllocator::push_back_move_move_5(&raw mut l, x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_Declaration_ptr(
-                    &mut rt::scoped(vector_Declaration_ptr::__Cr_new_T_8c437(&raw mut l)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorDeclarationPtrAllocator>(
+                    &mut rt::scoped(VectorDeclarationPtrAllocator::new_move(&raw mut l)).0,
                 ))
                 .0,
             )
@@ -8780,19 +6548,19 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeExtendedVector_Expression_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_extended_vector_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut l = rt::room!(__Cr_vector_Expression_ptr_8aae8);
-        ParseResultIterator::NextAs_vector_Expression_ptr(&raw mut l, child_results);
+        let mut l = rt::room!(VectorExpressionPtrAllocator_2);
+        ParseResultIterator::next_as_4::<VectorExpressionPtrAllocator_2>(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
-        let x: *mut Expression = ParseResultIterator::NextAs_Expression_ptr(child_results);
-        __Cr_vector_Expression_ptr_8aae8::__Cr_push_back_T_208ff(&raw mut l, x);
+        let x: *mut Expression = ParseResultIterator::next_as::<*mut Expression>(child_results);
+        VectorExpressionPtrAllocator_2::push_back_move_move_5(&raw mut l, x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_Expression_ptr(
-                    &mut rt::scoped(__Cr_vector_Expression_ptr_8aae8::__Cr_new_T_8c437(&raw mut l)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorExpressionPtrAllocator_2>(
+                    &mut rt::scoped(VectorExpressionPtrAllocator_2::new_move(&raw mut l)).0,
                 ))
                 .0,
             )
@@ -8800,19 +6568,19 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeExtendedVector_GenericParameter(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_extended_vector_generic_parameter(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut l = rt::room!(GenericParameters);
-        ParseResultIterator::NextAs_GenericParameters(&raw mut l, child_results);
+        let mut l = rt::room!(VectorGenericParameter);
+        ParseResultIterator::next_as_4::<VectorGenericParameter>(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
-        let mut x: GenericParameter = ParseResultIterator::NextAs_GenericParameter(child_results);
-        GenericParameters::__Cr_push_back_T_55f55(&raw mut l, &raw mut x);
+        let mut x: GenericParameter = ParseResultIterator::next_as::<GenericParameter>(child_results);
+        VectorGenericParameter::push_back_move_move_11(&raw mut l, &raw mut x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_GenericParameters(
-                    &mut rt::scoped(GenericParameters::__Cr_new_T_8c437(&raw mut l)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorGenericParameter>(
+                    &mut rt::scoped(VectorGenericParameter::new_move(&raw mut l)).0,
                 ))
                 .0,
             )
@@ -8820,21 +6588,21 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeExtendedVector_LabelAndTypes(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_extended_vector_label_and_types(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut l = rt::room!(LabelAndTypesVector);
-        ParseResultIterator::NextAs_LabelAndTypesVector(&raw mut l, child_results);
+        let mut l = rt::room!(VectorLabelAndTypes);
+        ParseResultIterator::next_as_4::<VectorLabelAndTypes>(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let mut x = rt::room!(LabelAndTypes);
-        ParseResultIterator::NextAs_LabelAndTypes(&raw mut x, child_results);
+        ParseResultIterator::next_as_4::<LabelAndTypes>(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        LabelAndTypesVector::push_back_LabelAndTypes_ref(&raw mut l, &raw mut x);
+        VectorLabelAndTypes::push_back_move_move_12(&raw mut l, &raw mut x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_LabelAndTypesVector(
-                    &mut rt::scoped(LabelAndTypesVector::__Cr_new_T_8c437(&raw mut l)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorLabelAndTypes>(
+                    &mut rt::scoped(VectorLabelAndTypes::new_move(&raw mut l)).0,
                 ))
                 .0,
             )
@@ -8842,19 +6610,19 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeExtendedVector_NameAndExpression(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_extended_vector_name_and_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut l = rt::room!(vector_NameAndExpression);
-        ParseResultIterator::NextAs_vector_NameAndExpression(&raw mut l, child_results);
+        let mut l = rt::room!(VectorNameAndExpression);
+        ParseResultIterator::next_as_4::<VectorNameAndExpression>(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
-        let x: NameAndExpression = ParseResultIterator::NextAs_NameAndExpression(child_results);
-        vector_NameAndExpression::__Cr_push_back_T_208ff(&raw mut l, x);
+        let x: NameAndExpression = ParseResultIterator::next_as::<NameAndExpression>(child_results);
+        VectorNameAndExpression::push_back_move_move_5(&raw mut l, x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_NameAndExpression(
-                    &mut rt::scoped(vector_NameAndExpression::__Cr_new_T_8c437(&raw mut l)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorNameAndExpression>(
+                    &mut rt::scoped(VectorNameAndExpression::new_move(&raw mut l)).0,
                 ))
                 .0,
             )
@@ -8862,19 +6630,19 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeExtendedVector_NameAndTypeExpression(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_extended_vector_name_and_type_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut l = rt::room!(vector_NameAndTypeExpression);
-        ParseResultIterator::NextAs_vector_NameAndTypeExpression(&raw mut l, child_results);
+        let mut l = rt::room!(VectorNameAndTypeExpression);
+        ParseResultIterator::next_as_4::<VectorNameAndTypeExpression>(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
-        let x: NameAndTypeExpression = ParseResultIterator::NextAs_NameAndTypeExpression(child_results);
-        vector_NameAndTypeExpression::__Cr_push_back_T_208ff(&raw mut l, x);
+        let x: NameAndTypeExpression = ParseResultIterator::next_as::<NameAndTypeExpression>(child_results);
+        VectorNameAndTypeExpression::push_back_move_move_5(&raw mut l, x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_NameAndTypeExpression(
-                    &mut rt::scoped(vector_NameAndTypeExpression::__Cr_new_T_8c437(&raw mut l)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorNameAndTypeExpression>(
+                    &mut rt::scoped(VectorNameAndTypeExpression::new_move(&raw mut l)).0,
                 ))
                 .0,
             )
@@ -8882,19 +6650,19 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeExtendedVector_Statement_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_extended_vector_statement(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut l = rt::room!(__Cr_vector_Statement_ptr_8e4f4);
-        ParseResultIterator::NextAs_vector_Statement_ptr(&raw mut l, child_results);
+        let mut l = rt::room!(VectorStatementPtrAllocator_2);
+        ParseResultIterator::next_as_4::<VectorStatementPtrAllocator_2>(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
-        let x: *mut Statement = ParseResultIterator::NextAs_Statement_ptr(child_results);
-        __Cr_vector_Statement_ptr_8e4f4::__Cr_push_back_T_208ff(&raw mut l, x);
+        let x: *mut Statement = ParseResultIterator::next_as::<*mut Statement>(child_results);
+        VectorStatementPtrAllocator_2::push_back_move_move_5(&raw mut l, x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_Statement_ptr(
-                    &mut rt::scoped(__Cr_vector_Statement_ptr_8e4f4::__Cr_new_T_8c437(&raw mut l)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorStatementPtrAllocator_2>(
+                    &mut rt::scoped(VectorStatementPtrAllocator_2::new_move(&raw mut l)).0,
                 ))
                 .0,
             )
@@ -8902,19 +6670,19 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeExtendedVector_TryHandler_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_extended_vector_try_handler(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut l = rt::room!(vector_TryHandler_ptr);
-        ParseResultIterator::NextAs_vector_TryHandler_ptr(&raw mut l, child_results);
+        let mut l = rt::room!(VectorTryHandler);
+        ParseResultIterator::next_as_4::<VectorTryHandler>(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
-        let x: *mut TryHandler = ParseResultIterator::NextAs_TryHandler_ptr(child_results);
-        vector_TryHandler_ptr::__Cr_push_back_T_208ff(&raw mut l, x);
+        let x: *mut TryHandler = ParseResultIterator::next_as::<*mut TryHandler>(child_results);
+        VectorTryHandler::push_back_move_move_5(&raw mut l, x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_TryHandler_ptr(
-                    &mut rt::scoped(vector_TryHandler_ptr::__Cr_new_T_8c437(&raw mut l)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorTryHandler>(
+                    &mut rt::scoped(VectorTryHandler::new_move(&raw mut l)).0,
                 ))
                 .0,
             )
@@ -8922,19 +6690,19 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeExtendedVector_TypeExpression_ptr(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_extended_vector_type_expression(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut l = rt::room!(vector_TypeExpression_ptr);
-        ParseResultIterator::NextAs_vector_TypeExpression_ptr(&raw mut l, child_results);
+        let mut l = rt::room!(VectorTypeExpression);
+        ParseResultIterator::next_as_4::<VectorTypeExpression>(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
-        let x: *mut TypeExpression = ParseResultIterator::NextAs_TypeExpression_ptr(child_results);
-        vector_TypeExpression_ptr::__Cr_push_back_T_208ff(&raw mut l, x);
+        let x: *mut TypeExpression = ParseResultIterator::next_as::<*mut TypeExpression>(child_results);
+        VectorTypeExpression::push_back_move_move_5(&raw mut l, x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_vector_TypeExpression_ptr(
-                    &mut rt::scoped(vector_TypeExpression_ptr::__Cr_new_T_8c437(&raw mut l)).0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorTypeExpression>(
+                    &mut rt::scoped(VectorTypeExpression::new_move(&raw mut l)).0,
                 ))
                 .0,
             )
@@ -8942,21 +6710,23 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn MakeExtendedVector_JsonValue(
-        ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
+    pub unsafe fn make_extended_vector_json_value(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut l = rt::room!(JsonArray);
-        ParseResultIterator::NextAs_JsonArray(&raw mut l, child_results);
+        let mut l = rt::room!(VectorJsonValue_2);
+        ParseResultIterator::next_as_4::<VectorJsonValue_2>(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
         let mut x = rt::room!(JsonValue);
-        ParseResultIterator::NextAs_JsonValue(&raw mut x, child_results);
+        ParseResultIterator::next_as_3::<JsonValue>(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
-        JsonArray::__Cr_push_back_JsonValue_ref_cce2d(&raw mut l, &raw mut x);
+        VectorJsonValue_2::push_back_move_move_10(&raw mut l, &raw mut x);
         *ret = {
-            __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_JsonArray(&mut rt::scoped(JsonArray::__Cr_new_T_8c437(&raw mut l)).0))
-                    .0,
+            optional_2::<ParseResult, OptionalMoveBaseParseResult>::from_v(
+                &mut rt::scoped(ParseResult::new::<VectorJsonValue_2>(
+                    &mut rt::scoped(VectorJsonValue_2::new_move(&raw mut l)).0,
+                ))
+                .0,
             )
         };
     }
@@ -8964,89 +6734,87 @@ impl Grammar {
     /// For example, NonemptyList(Token("A"), Token(",")) parses any of
     /// A or A,A or A,A,A and so on.
     #[inline]
-    pub unsafe fn NonemptyList_pair_string_JsonValue(
+    pub unsafe fn nonempty_list_string_pair(
         this: *mut Self,
         element: *mut Symbol,
-        mut separator: __Cr_optional_15d95<*mut Symbol>,
+        mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::NewSymbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
         {
-            let mut t_4 = rt::room!([*mut Symbol; 1]);
-            rt::temp!(t_1, vector_Symbol_ptr);
+            let mut t = rt::room!([*mut Symbol; 1]);
+            rt::temp!(t_4, VectorSymbolPtrAllocator);
             let mut t_5 = rt::room!([*mut Symbol; 3]);
-            rt::temp!(t_2, vector_Symbol_ptr);
+            rt::temp!(t_2, VectorSymbolPtrAllocator);
             let mut t_6 = rt::room!([*mut Symbol; 2]);
-            rt::temp!(t_3, vector_Symbol_ptr);
+            rt::temp!(t_3, VectorSymbolPtrAllocator);
             rt::temp!(t_7, [Rule; 2]);
-            Symbol::op_assign(
+            Symbol::assign(
                 list,
                 initializer_list::<Rule> {
-                    __begin_: {
+                    __begin: {
                         *t_7.p() = [
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                        t_1.p(),
+                                    VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                        t_4.p(),
                                         initializer_list::<*mut Symbol> {
-                                            __begin_: {
-                                                t_4 = [element];
-                                                &raw const t_4
+                                            __begin: {
+                                                t = [element];
+                                                &raw const t
                                             }
                                                 as *const *mut Symbol,
-                                            __size_: 1,
+                                            __size: 1,
                                         },
                                     );
-                                    t_1.live()
+                                    t_4.live()
                                 },
-                                Some(Self::MakeSingletonVector_pair_string_JsonValue),
+                                Some(Self::make_singleton_vector_string_pair),
                             ),
-                            if separator.__Cr_to_bool_const_b2e93() {
+                            if separator.to_bool() {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_2.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_5 = [
                                                         list,
-                                                        *__Cr_optional_15d95::<*mut Symbol>::__Cr_op_deref_67575(
-                                                            &raw mut separator,
-                                                        ),
+                                                        *optional::<*mut Symbol>::deref_mut(&raw mut separator),
                                                         element,
                                                     ];
                                                     &raw const t_5
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 3,
+                                                __size: 3,
                                             },
                                         );
                                         t_2.live()
                                     },
-                                    Some(Self::MakeExtendedVector_pair_string_JsonValue),
+                                    Some(Self::make_extended_vector_string_pair),
                                 )
                             } else {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_3.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_6 = [list, element];
                                                     &raw const t_6
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 2,
+                                                __size: 2,
                                             },
                                         );
                                         t_3.live()
                                     },
-                                    Some(Self::MakeExtendedVector_pair_string_JsonValue),
+                                    Some(Self::make_extended_vector_string_pair),
                                 )
                             },
                         ];
                         t_7.live()
                     } as *const [Rule; 2] as *const Rule,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
         }
@@ -9054,89 +6822,87 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn NonemptyList_string(
+    pub unsafe fn nonempty_list_string_basic_string(
         this: *mut Self,
         element: *mut Symbol,
-        mut separator: __Cr_optional_15d95<*mut Symbol>,
+        mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::NewSymbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
         {
-            let mut t_4 = rt::room!([*mut Symbol; 1]);
-            rt::temp!(t_1, vector_Symbol_ptr);
+            let mut t = rt::room!([*mut Symbol; 1]);
+            rt::temp!(t_4, VectorSymbolPtrAllocator);
             let mut t_5 = rt::room!([*mut Symbol; 3]);
-            rt::temp!(t_2, vector_Symbol_ptr);
+            rt::temp!(t_2, VectorSymbolPtrAllocator);
             let mut t_6 = rt::room!([*mut Symbol; 2]);
-            rt::temp!(t_3, vector_Symbol_ptr);
+            rt::temp!(t_3, VectorSymbolPtrAllocator);
             rt::temp!(t_7, [Rule; 2]);
-            Symbol::op_assign(
+            Symbol::assign(
                 list,
                 initializer_list::<Rule> {
-                    __begin_: {
+                    __begin: {
                         *t_7.p() = [
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                        t_1.p(),
+                                    VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                        t_4.p(),
                                         initializer_list::<*mut Symbol> {
-                                            __begin_: {
-                                                t_4 = [element];
-                                                &raw const t_4
+                                            __begin: {
+                                                t = [element];
+                                                &raw const t
                                             }
                                                 as *const *mut Symbol,
-                                            __size_: 1,
+                                            __size: 1,
                                         },
                                     );
-                                    t_1.live()
+                                    t_4.live()
                                 },
-                                Some(Self::MakeSingletonVector_string),
+                                Some(Self::make_singleton_vector_string_basic_string),
                             ),
-                            if separator.__Cr_to_bool_const_b2e93() {
+                            if separator.to_bool() {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_2.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_5 = [
                                                         list,
-                                                        *__Cr_optional_15d95::<*mut Symbol>::__Cr_op_deref_67575(
-                                                            &raw mut separator,
-                                                        ),
+                                                        *optional::<*mut Symbol>::deref_mut(&raw mut separator),
                                                         element,
                                                     ];
                                                     &raw const t_5
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 3,
+                                                __size: 3,
                                             },
                                         );
                                         t_2.live()
                                     },
-                                    Some(Self::MakeExtendedVector_string),
+                                    Some(Self::make_extended_vector_string_basic_string),
                                 )
                             } else {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_3.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_6 = [list, element];
                                                     &raw const t_6
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 2,
+                                                __size: 2,
                                             },
                                         );
                                         t_3.live()
                                     },
-                                    Some(Self::MakeExtendedVector_string),
+                                    Some(Self::make_extended_vector_string_basic_string),
                                 )
                             },
                         ];
                         t_7.live()
                     } as *const [Rule; 2] as *const Rule,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
         }
@@ -9144,89 +6910,87 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn NonemptyList_vector_Declaration_ptr(
+    pub unsafe fn nonempty_list_declaration_ptr_vector(
         this: *mut Self,
         element: *mut Symbol,
-        mut separator: __Cr_optional_15d95<*mut Symbol>,
+        mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::NewSymbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
         {
-            let mut t_4 = rt::room!([*mut Symbol; 1]);
-            rt::temp!(t_1, vector_Symbol_ptr);
+            let mut t = rt::room!([*mut Symbol; 1]);
+            rt::temp!(t_4, VectorSymbolPtrAllocator);
             let mut t_5 = rt::room!([*mut Symbol; 3]);
-            rt::temp!(t_2, vector_Symbol_ptr);
+            rt::temp!(t_2, VectorSymbolPtrAllocator);
             let mut t_6 = rt::room!([*mut Symbol; 2]);
-            rt::temp!(t_3, vector_Symbol_ptr);
+            rt::temp!(t_3, VectorSymbolPtrAllocator);
             rt::temp!(t_7, [Rule; 2]);
-            Symbol::op_assign(
+            Symbol::assign(
                 list,
                 initializer_list::<Rule> {
-                    __begin_: {
+                    __begin: {
                         *t_7.p() = [
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                        t_1.p(),
+                                    VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                        t_4.p(),
                                         initializer_list::<*mut Symbol> {
-                                            __begin_: {
-                                                t_4 = [element];
-                                                &raw const t_4
+                                            __begin: {
+                                                t = [element];
+                                                &raw const t
                                             }
                                                 as *const *mut Symbol,
-                                            __size_: 1,
+                                            __size: 1,
                                         },
                                     );
-                                    t_1.live()
+                                    t_4.live()
                                 },
-                                Some(Self::MakeSingletonVector_vector_Declaration_ptr),
+                                Some(Self::make_singleton_vector_declaration_ptr_vector),
                             ),
-                            if separator.__Cr_to_bool_const_b2e93() {
+                            if separator.to_bool() {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_2.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_5 = [
                                                         list,
-                                                        *__Cr_optional_15d95::<*mut Symbol>::__Cr_op_deref_67575(
-                                                            &raw mut separator,
-                                                        ),
+                                                        *optional::<*mut Symbol>::deref_mut(&raw mut separator),
                                                         element,
                                                     ];
                                                     &raw const t_5
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 3,
+                                                __size: 3,
                                             },
                                         );
                                         t_2.live()
                                     },
-                                    Some(Self::MakeExtendedVector_vector_Declaration_ptr),
+                                    Some(Self::make_extended_vector_declaration_ptr_vector),
                                 )
                             } else {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_3.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_6 = [list, element];
                                                     &raw const t_6
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 2,
+                                                __size: 2,
                                             },
                                         );
                                         t_3.live()
                                     },
-                                    Some(Self::MakeExtendedVector_vector_Declaration_ptr),
+                                    Some(Self::make_extended_vector_declaration_ptr_vector),
                                 )
                             },
                         ];
                         t_7.live()
                     } as *const [Rule; 2] as *const Rule,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
         }
@@ -9234,89 +6998,87 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn NonemptyList_Annotation(
+    pub unsafe fn nonempty_list_annotation(
         this: *mut Self,
         element: *mut Symbol,
-        mut separator: __Cr_optional_15d95<*mut Symbol>,
+        mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::NewSymbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
         {
-            let mut t_4 = rt::room!([*mut Symbol; 1]);
-            rt::temp!(t_1, vector_Symbol_ptr);
+            let mut t = rt::room!([*mut Symbol; 1]);
+            rt::temp!(t_4, VectorSymbolPtrAllocator);
             let mut t_5 = rt::room!([*mut Symbol; 3]);
-            rt::temp!(t_2, vector_Symbol_ptr);
+            rt::temp!(t_2, VectorSymbolPtrAllocator);
             let mut t_6 = rt::room!([*mut Symbol; 2]);
-            rt::temp!(t_3, vector_Symbol_ptr);
+            rt::temp!(t_3, VectorSymbolPtrAllocator);
             rt::temp!(t_7, [Rule; 2]);
-            Symbol::op_assign(
+            Symbol::assign(
                 list,
                 initializer_list::<Rule> {
-                    __begin_: {
+                    __begin: {
                         *t_7.p() = [
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                        t_1.p(),
+                                    VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                        t_4.p(),
                                         initializer_list::<*mut Symbol> {
-                                            __begin_: {
-                                                t_4 = [element];
-                                                &raw const t_4
+                                            __begin: {
+                                                t = [element];
+                                                &raw const t
                                             }
                                                 as *const *mut Symbol,
-                                            __size_: 1,
+                                            __size: 1,
                                         },
                                     );
-                                    t_1.live()
+                                    t_4.live()
                                 },
-                                Some(Self::MakeSingletonVector_Annotation),
+                                Some(Self::make_singleton_vector_annotation),
                             ),
-                            if separator.__Cr_to_bool_const_b2e93() {
+                            if separator.to_bool() {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_2.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_5 = [
                                                         list,
-                                                        *__Cr_optional_15d95::<*mut Symbol>::__Cr_op_deref_67575(
-                                                            &raw mut separator,
-                                                        ),
+                                                        *optional::<*mut Symbol>::deref_mut(&raw mut separator),
                                                         element,
                                                     ];
                                                     &raw const t_5
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 3,
+                                                __size: 3,
                                             },
                                         );
                                         t_2.live()
                                     },
-                                    Some(Self::MakeExtendedVector_Annotation),
+                                    Some(Self::make_extended_vector_annotation),
                                 )
                             } else {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_3.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_6 = [list, element];
                                                     &raw const t_6
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 2,
+                                                __size: 2,
                                             },
                                         );
                                         t_3.live()
                                     },
-                                    Some(Self::MakeExtendedVector_Annotation),
+                                    Some(Self::make_extended_vector_annotation),
                                 )
                             },
                         ];
                         t_7.live()
                     } as *const [Rule; 2] as *const Rule,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
         }
@@ -9324,89 +7086,87 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn NonemptyList_ClassFieldExpression(
+    pub unsafe fn nonempty_list_class_field_expression(
         this: *mut Self,
         element: *mut Symbol,
-        mut separator: __Cr_optional_15d95<*mut Symbol>,
+        mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::NewSymbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
         {
-            let mut t_4 = rt::room!([*mut Symbol; 1]);
-            rt::temp!(t_1, vector_Symbol_ptr);
+            let mut t = rt::room!([*mut Symbol; 1]);
+            rt::temp!(t_4, VectorSymbolPtrAllocator);
             let mut t_5 = rt::room!([*mut Symbol; 3]);
-            rt::temp!(t_2, vector_Symbol_ptr);
+            rt::temp!(t_2, VectorSymbolPtrAllocator);
             let mut t_6 = rt::room!([*mut Symbol; 2]);
-            rt::temp!(t_3, vector_Symbol_ptr);
+            rt::temp!(t_3, VectorSymbolPtrAllocator);
             rt::temp!(t_7, [Rule; 2]);
-            Symbol::op_assign(
+            Symbol::assign(
                 list,
                 initializer_list::<Rule> {
-                    __begin_: {
+                    __begin: {
                         *t_7.p() = [
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                        t_1.p(),
+                                    VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                        t_4.p(),
                                         initializer_list::<*mut Symbol> {
-                                            __begin_: {
-                                                t_4 = [element];
-                                                &raw const t_4
+                                            __begin: {
+                                                t = [element];
+                                                &raw const t
                                             }
                                                 as *const *mut Symbol,
-                                            __size_: 1,
+                                            __size: 1,
                                         },
                                     );
-                                    t_1.live()
+                                    t_4.live()
                                 },
-                                Some(Self::MakeSingletonVector_ClassFieldExpression),
+                                Some(Self::make_singleton_vector_class_field_expression),
                             ),
-                            if separator.__Cr_to_bool_const_b2e93() {
+                            if separator.to_bool() {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_2.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_5 = [
                                                         list,
-                                                        *__Cr_optional_15d95::<*mut Symbol>::__Cr_op_deref_67575(
-                                                            &raw mut separator,
-                                                        ),
+                                                        *optional::<*mut Symbol>::deref_mut(&raw mut separator),
                                                         element,
                                                     ];
                                                     &raw const t_5
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 3,
+                                                __size: 3,
                                             },
                                         );
                                         t_2.live()
                                     },
-                                    Some(Self::MakeExtendedVector_ClassFieldExpression),
+                                    Some(Self::make_extended_vector_class_field_expression),
                                 )
                             } else {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_3.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_6 = [list, element];
                                                     &raw const t_6
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 2,
+                                                __size: 2,
                                             },
                                         );
                                         t_3.live()
                                     },
-                                    Some(Self::MakeExtendedVector_ClassFieldExpression),
+                                    Some(Self::make_extended_vector_class_field_expression),
                                 )
                             },
                         ];
                         t_7.live()
                     } as *const [Rule; 2] as *const Rule,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
         }
@@ -9414,89 +7174,87 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn NonemptyList_Declaration_ptr(
+    pub unsafe fn nonempty_list_declaration_ptr(
         this: *mut Self,
         element: *mut Symbol,
-        mut separator: __Cr_optional_15d95<*mut Symbol>,
+        mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::NewSymbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
         {
-            let mut t_4 = rt::room!([*mut Symbol; 1]);
-            rt::temp!(t_1, vector_Symbol_ptr);
+            let mut t = rt::room!([*mut Symbol; 1]);
+            rt::temp!(t_4, VectorSymbolPtrAllocator);
             let mut t_5 = rt::room!([*mut Symbol; 3]);
-            rt::temp!(t_2, vector_Symbol_ptr);
+            rt::temp!(t_2, VectorSymbolPtrAllocator);
             let mut t_6 = rt::room!([*mut Symbol; 2]);
-            rt::temp!(t_3, vector_Symbol_ptr);
+            rt::temp!(t_3, VectorSymbolPtrAllocator);
             rt::temp!(t_7, [Rule; 2]);
-            Symbol::op_assign(
+            Symbol::assign(
                 list,
                 initializer_list::<Rule> {
-                    __begin_: {
+                    __begin: {
                         *t_7.p() = [
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                        t_1.p(),
+                                    VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                        t_4.p(),
                                         initializer_list::<*mut Symbol> {
-                                            __begin_: {
-                                                t_4 = [element];
-                                                &raw const t_4
+                                            __begin: {
+                                                t = [element];
+                                                &raw const t
                                             }
                                                 as *const *mut Symbol,
-                                            __size_: 1,
+                                            __size: 1,
                                         },
                                     );
-                                    t_1.live()
+                                    t_4.live()
                                 },
-                                Some(Self::MakeSingletonVector_Declaration_ptr),
+                                Some(Self::make_singleton_vector_declaration_ptr),
                             ),
-                            if separator.__Cr_to_bool_const_b2e93() {
+                            if separator.to_bool() {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_2.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_5 = [
                                                         list,
-                                                        *__Cr_optional_15d95::<*mut Symbol>::__Cr_op_deref_67575(
-                                                            &raw mut separator,
-                                                        ),
+                                                        *optional::<*mut Symbol>::deref_mut(&raw mut separator),
                                                         element,
                                                     ];
                                                     &raw const t_5
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 3,
+                                                __size: 3,
                                             },
                                         );
                                         t_2.live()
                                     },
-                                    Some(Self::MakeExtendedVector_Declaration_ptr),
+                                    Some(Self::make_extended_vector_declaration_ptr),
                                 )
                             } else {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_3.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_6 = [list, element];
                                                     &raw const t_6
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 2,
+                                                __size: 2,
                                             },
                                         );
                                         t_3.live()
                                     },
-                                    Some(Self::MakeExtendedVector_Declaration_ptr),
+                                    Some(Self::make_extended_vector_declaration_ptr),
                                 )
                             },
                         ];
                         t_7.live()
                     } as *const [Rule; 2] as *const Rule,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
         }
@@ -9504,89 +7262,87 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn NonemptyList_Expression_ptr(
+    pub unsafe fn nonempty_list_expression(
         this: *mut Self,
         element: *mut Symbol,
-        mut separator: __Cr_optional_15d95<*mut Symbol>,
+        mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::NewSymbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
         {
-            let mut t_4 = rt::room!([*mut Symbol; 1]);
-            rt::temp!(t_1, vector_Symbol_ptr);
+            let mut t = rt::room!([*mut Symbol; 1]);
+            rt::temp!(t_4, VectorSymbolPtrAllocator);
             let mut t_5 = rt::room!([*mut Symbol; 3]);
-            rt::temp!(t_2, vector_Symbol_ptr);
+            rt::temp!(t_2, VectorSymbolPtrAllocator);
             let mut t_6 = rt::room!([*mut Symbol; 2]);
-            rt::temp!(t_3, vector_Symbol_ptr);
+            rt::temp!(t_3, VectorSymbolPtrAllocator);
             rt::temp!(t_7, [Rule; 2]);
-            Symbol::op_assign(
+            Symbol::assign(
                 list,
                 initializer_list::<Rule> {
-                    __begin_: {
+                    __begin: {
                         *t_7.p() = [
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                        t_1.p(),
+                                    VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                        t_4.p(),
                                         initializer_list::<*mut Symbol> {
-                                            __begin_: {
-                                                t_4 = [element];
-                                                &raw const t_4
+                                            __begin: {
+                                                t = [element];
+                                                &raw const t
                                             }
                                                 as *const *mut Symbol,
-                                            __size_: 1,
+                                            __size: 1,
                                         },
                                     );
-                                    t_1.live()
+                                    t_4.live()
                                 },
-                                Some(Self::MakeSingletonVector_Expression_ptr),
+                                Some(Self::make_singleton_vector_expression),
                             ),
-                            if separator.__Cr_to_bool_const_b2e93() {
+                            if separator.to_bool() {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_2.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_5 = [
                                                         list,
-                                                        *__Cr_optional_15d95::<*mut Symbol>::__Cr_op_deref_67575(
-                                                            &raw mut separator,
-                                                        ),
+                                                        *optional::<*mut Symbol>::deref_mut(&raw mut separator),
                                                         element,
                                                     ];
                                                     &raw const t_5
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 3,
+                                                __size: 3,
                                             },
                                         );
                                         t_2.live()
                                     },
-                                    Some(Self::MakeExtendedVector_Expression_ptr),
+                                    Some(Self::make_extended_vector_expression),
                                 )
                             } else {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_3.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_6 = [list, element];
                                                     &raw const t_6
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 2,
+                                                __size: 2,
                                             },
                                         );
                                         t_3.live()
                                     },
-                                    Some(Self::MakeExtendedVector_Expression_ptr),
+                                    Some(Self::make_extended_vector_expression),
                                 )
                             },
                         ];
                         t_7.live()
                     } as *const [Rule; 2] as *const Rule,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
         }
@@ -9594,89 +7350,87 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn NonemptyList_GenericParameter(
+    pub unsafe fn nonempty_list_generic_parameter(
         this: *mut Self,
         element: *mut Symbol,
-        mut separator: __Cr_optional_15d95<*mut Symbol>,
+        mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::NewSymbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
         {
-            let mut t_4 = rt::room!([*mut Symbol; 1]);
-            rt::temp!(t_1, vector_Symbol_ptr);
+            let mut t = rt::room!([*mut Symbol; 1]);
+            rt::temp!(t_4, VectorSymbolPtrAllocator);
             let mut t_5 = rt::room!([*mut Symbol; 3]);
-            rt::temp!(t_2, vector_Symbol_ptr);
+            rt::temp!(t_2, VectorSymbolPtrAllocator);
             let mut t_6 = rt::room!([*mut Symbol; 2]);
-            rt::temp!(t_3, vector_Symbol_ptr);
+            rt::temp!(t_3, VectorSymbolPtrAllocator);
             rt::temp!(t_7, [Rule; 2]);
-            Symbol::op_assign(
+            Symbol::assign(
                 list,
                 initializer_list::<Rule> {
-                    __begin_: {
+                    __begin: {
                         *t_7.p() = [
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                        t_1.p(),
+                                    VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                        t_4.p(),
                                         initializer_list::<*mut Symbol> {
-                                            __begin_: {
-                                                t_4 = [element];
-                                                &raw const t_4
+                                            __begin: {
+                                                t = [element];
+                                                &raw const t
                                             }
                                                 as *const *mut Symbol,
-                                            __size_: 1,
+                                            __size: 1,
                                         },
                                     );
-                                    t_1.live()
+                                    t_4.live()
                                 },
-                                Some(Self::MakeSingletonVector_GenericParameter),
+                                Some(Self::make_singleton_vector_generic_parameter),
                             ),
-                            if separator.__Cr_to_bool_const_b2e93() {
+                            if separator.to_bool() {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_2.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_5 = [
                                                         list,
-                                                        *__Cr_optional_15d95::<*mut Symbol>::__Cr_op_deref_67575(
-                                                            &raw mut separator,
-                                                        ),
+                                                        *optional::<*mut Symbol>::deref_mut(&raw mut separator),
                                                         element,
                                                     ];
                                                     &raw const t_5
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 3,
+                                                __size: 3,
                                             },
                                         );
                                         t_2.live()
                                     },
-                                    Some(Self::MakeExtendedVector_GenericParameter),
+                                    Some(Self::make_extended_vector_generic_parameter),
                                 )
                             } else {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_3.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_6 = [list, element];
                                                     &raw const t_6
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 2,
+                                                __size: 2,
                                             },
                                         );
                                         t_3.live()
                                     },
-                                    Some(Self::MakeExtendedVector_GenericParameter),
+                                    Some(Self::make_extended_vector_generic_parameter),
                                 )
                             },
                         ];
                         t_7.live()
                     } as *const [Rule; 2] as *const Rule,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
         }
@@ -9684,89 +7438,87 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn NonemptyList_LabelAndTypes(
+    pub unsafe fn nonempty_list_label_and_types(
         this: *mut Self,
         element: *mut Symbol,
-        mut separator: __Cr_optional_15d95<*mut Symbol>,
+        mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::NewSymbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
         {
-            let mut t_4 = rt::room!([*mut Symbol; 1]);
-            rt::temp!(t_1, vector_Symbol_ptr);
+            let mut t = rt::room!([*mut Symbol; 1]);
+            rt::temp!(t_4, VectorSymbolPtrAllocator);
             let mut t_5 = rt::room!([*mut Symbol; 3]);
-            rt::temp!(t_2, vector_Symbol_ptr);
+            rt::temp!(t_2, VectorSymbolPtrAllocator);
             let mut t_6 = rt::room!([*mut Symbol; 2]);
-            rt::temp!(t_3, vector_Symbol_ptr);
+            rt::temp!(t_3, VectorSymbolPtrAllocator);
             rt::temp!(t_7, [Rule; 2]);
-            Symbol::op_assign(
+            Symbol::assign(
                 list,
                 initializer_list::<Rule> {
-                    __begin_: {
+                    __begin: {
                         *t_7.p() = [
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                        t_1.p(),
+                                    VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                        t_4.p(),
                                         initializer_list::<*mut Symbol> {
-                                            __begin_: {
-                                                t_4 = [element];
-                                                &raw const t_4
+                                            __begin: {
+                                                t = [element];
+                                                &raw const t
                                             }
                                                 as *const *mut Symbol,
-                                            __size_: 1,
+                                            __size: 1,
                                         },
                                     );
-                                    t_1.live()
+                                    t_4.live()
                                 },
-                                Some(Self::MakeSingletonVector_LabelAndTypes),
+                                Some(Self::make_singleton_vector_label_and_types),
                             ),
-                            if separator.__Cr_to_bool_const_b2e93() {
+                            if separator.to_bool() {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_2.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_5 = [
                                                         list,
-                                                        *__Cr_optional_15d95::<*mut Symbol>::__Cr_op_deref_67575(
-                                                            &raw mut separator,
-                                                        ),
+                                                        *optional::<*mut Symbol>::deref_mut(&raw mut separator),
                                                         element,
                                                     ];
                                                     &raw const t_5
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 3,
+                                                __size: 3,
                                             },
                                         );
                                         t_2.live()
                                     },
-                                    Some(Self::MakeExtendedVector_LabelAndTypes),
+                                    Some(Self::make_extended_vector_label_and_types),
                                 )
                             } else {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_3.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_6 = [list, element];
                                                     &raw const t_6
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 2,
+                                                __size: 2,
                                             },
                                         );
                                         t_3.live()
                                     },
-                                    Some(Self::MakeExtendedVector_LabelAndTypes),
+                                    Some(Self::make_extended_vector_label_and_types),
                                 )
                             },
                         ];
                         t_7.live()
                     } as *const [Rule; 2] as *const Rule,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
         }
@@ -9774,89 +7526,87 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn NonemptyList_NameAndExpression(
+    pub unsafe fn nonempty_list_name_and_expression(
         this: *mut Self,
         element: *mut Symbol,
-        mut separator: __Cr_optional_15d95<*mut Symbol>,
+        mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::NewSymbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
         {
-            let mut t_4 = rt::room!([*mut Symbol; 1]);
-            rt::temp!(t_1, vector_Symbol_ptr);
+            let mut t = rt::room!([*mut Symbol; 1]);
+            rt::temp!(t_4, VectorSymbolPtrAllocator);
             let mut t_5 = rt::room!([*mut Symbol; 3]);
-            rt::temp!(t_2, vector_Symbol_ptr);
+            rt::temp!(t_2, VectorSymbolPtrAllocator);
             let mut t_6 = rt::room!([*mut Symbol; 2]);
-            rt::temp!(t_3, vector_Symbol_ptr);
+            rt::temp!(t_3, VectorSymbolPtrAllocator);
             rt::temp!(t_7, [Rule; 2]);
-            Symbol::op_assign(
+            Symbol::assign(
                 list,
                 initializer_list::<Rule> {
-                    __begin_: {
+                    __begin: {
                         *t_7.p() = [
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                        t_1.p(),
+                                    VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                        t_4.p(),
                                         initializer_list::<*mut Symbol> {
-                                            __begin_: {
-                                                t_4 = [element];
-                                                &raw const t_4
+                                            __begin: {
+                                                t = [element];
+                                                &raw const t
                                             }
                                                 as *const *mut Symbol,
-                                            __size_: 1,
+                                            __size: 1,
                                         },
                                     );
-                                    t_1.live()
+                                    t_4.live()
                                 },
-                                Some(Self::MakeSingletonVector_NameAndExpression),
+                                Some(Self::make_singleton_vector_name_and_expression),
                             ),
-                            if separator.__Cr_to_bool_const_b2e93() {
+                            if separator.to_bool() {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_2.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_5 = [
                                                         list,
-                                                        *__Cr_optional_15d95::<*mut Symbol>::__Cr_op_deref_67575(
-                                                            &raw mut separator,
-                                                        ),
+                                                        *optional::<*mut Symbol>::deref_mut(&raw mut separator),
                                                         element,
                                                     ];
                                                     &raw const t_5
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 3,
+                                                __size: 3,
                                             },
                                         );
                                         t_2.live()
                                     },
-                                    Some(Self::MakeExtendedVector_NameAndExpression),
+                                    Some(Self::make_extended_vector_name_and_expression),
                                 )
                             } else {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_3.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_6 = [list, element];
                                                     &raw const t_6
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 2,
+                                                __size: 2,
                                             },
                                         );
                                         t_3.live()
                                     },
-                                    Some(Self::MakeExtendedVector_NameAndExpression),
+                                    Some(Self::make_extended_vector_name_and_expression),
                                 )
                             },
                         ];
                         t_7.live()
                     } as *const [Rule; 2] as *const Rule,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
         }
@@ -9864,89 +7614,87 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn NonemptyList_NameAndTypeExpression(
+    pub unsafe fn nonempty_list_name_and_type_expression(
         this: *mut Self,
         element: *mut Symbol,
-        mut separator: __Cr_optional_15d95<*mut Symbol>,
+        mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::NewSymbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
         {
-            let mut t_4 = rt::room!([*mut Symbol; 1]);
-            rt::temp!(t_1, vector_Symbol_ptr);
+            let mut t = rt::room!([*mut Symbol; 1]);
+            rt::temp!(t_4, VectorSymbolPtrAllocator);
             let mut t_5 = rt::room!([*mut Symbol; 3]);
-            rt::temp!(t_2, vector_Symbol_ptr);
+            rt::temp!(t_2, VectorSymbolPtrAllocator);
             let mut t_6 = rt::room!([*mut Symbol; 2]);
-            rt::temp!(t_3, vector_Symbol_ptr);
+            rt::temp!(t_3, VectorSymbolPtrAllocator);
             rt::temp!(t_7, [Rule; 2]);
-            Symbol::op_assign(
+            Symbol::assign(
                 list,
                 initializer_list::<Rule> {
-                    __begin_: {
+                    __begin: {
                         *t_7.p() = [
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                        t_1.p(),
+                                    VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                        t_4.p(),
                                         initializer_list::<*mut Symbol> {
-                                            __begin_: {
-                                                t_4 = [element];
-                                                &raw const t_4
+                                            __begin: {
+                                                t = [element];
+                                                &raw const t
                                             }
                                                 as *const *mut Symbol,
-                                            __size_: 1,
+                                            __size: 1,
                                         },
                                     );
-                                    t_1.live()
+                                    t_4.live()
                                 },
-                                Some(Self::MakeSingletonVector_NameAndTypeExpression),
+                                Some(Self::make_singleton_vector_name_and_type_expression),
                             ),
-                            if separator.__Cr_to_bool_const_b2e93() {
+                            if separator.to_bool() {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_2.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_5 = [
                                                         list,
-                                                        *__Cr_optional_15d95::<*mut Symbol>::__Cr_op_deref_67575(
-                                                            &raw mut separator,
-                                                        ),
+                                                        *optional::<*mut Symbol>::deref_mut(&raw mut separator),
                                                         element,
                                                     ];
                                                     &raw const t_5
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 3,
+                                                __size: 3,
                                             },
                                         );
                                         t_2.live()
                                     },
-                                    Some(Self::MakeExtendedVector_NameAndTypeExpression),
+                                    Some(Self::make_extended_vector_name_and_type_expression),
                                 )
                             } else {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_3.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_6 = [list, element];
                                                     &raw const t_6
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 2,
+                                                __size: 2,
                                             },
                                         );
                                         t_3.live()
                                     },
-                                    Some(Self::MakeExtendedVector_NameAndTypeExpression),
+                                    Some(Self::make_extended_vector_name_and_type_expression),
                                 )
                             },
                         ];
                         t_7.live()
                     } as *const [Rule; 2] as *const Rule,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
         }
@@ -9954,89 +7702,87 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn NonemptyList_Statement_ptr(
+    pub unsafe fn nonempty_list_statement(
         this: *mut Self,
         element: *mut Symbol,
-        mut separator: __Cr_optional_15d95<*mut Symbol>,
+        mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::NewSymbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
         {
-            let mut t_4 = rt::room!([*mut Symbol; 1]);
-            rt::temp!(t_1, vector_Symbol_ptr);
+            let mut t = rt::room!([*mut Symbol; 1]);
+            rt::temp!(t_4, VectorSymbolPtrAllocator);
             let mut t_5 = rt::room!([*mut Symbol; 3]);
-            rt::temp!(t_2, vector_Symbol_ptr);
+            rt::temp!(t_2, VectorSymbolPtrAllocator);
             let mut t_6 = rt::room!([*mut Symbol; 2]);
-            rt::temp!(t_3, vector_Symbol_ptr);
+            rt::temp!(t_3, VectorSymbolPtrAllocator);
             rt::temp!(t_7, [Rule; 2]);
-            Symbol::op_assign(
+            Symbol::assign(
                 list,
                 initializer_list::<Rule> {
-                    __begin_: {
+                    __begin: {
                         *t_7.p() = [
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                        t_1.p(),
+                                    VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                        t_4.p(),
                                         initializer_list::<*mut Symbol> {
-                                            __begin_: {
-                                                t_4 = [element];
-                                                &raw const t_4
+                                            __begin: {
+                                                t = [element];
+                                                &raw const t
                                             }
                                                 as *const *mut Symbol,
-                                            __size_: 1,
+                                            __size: 1,
                                         },
                                     );
-                                    t_1.live()
+                                    t_4.live()
                                 },
-                                Some(Self::MakeSingletonVector_Statement_ptr),
+                                Some(Self::make_singleton_vector_statement),
                             ),
-                            if separator.__Cr_to_bool_const_b2e93() {
+                            if separator.to_bool() {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_2.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_5 = [
                                                         list,
-                                                        *__Cr_optional_15d95::<*mut Symbol>::__Cr_op_deref_67575(
-                                                            &raw mut separator,
-                                                        ),
+                                                        *optional::<*mut Symbol>::deref_mut(&raw mut separator),
                                                         element,
                                                     ];
                                                     &raw const t_5
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 3,
+                                                __size: 3,
                                             },
                                         );
                                         t_2.live()
                                     },
-                                    Some(Self::MakeExtendedVector_Statement_ptr),
+                                    Some(Self::make_extended_vector_statement),
                                 )
                             } else {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_3.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_6 = [list, element];
                                                     &raw const t_6
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 2,
+                                                __size: 2,
                                             },
                                         );
                                         t_3.live()
                                     },
-                                    Some(Self::MakeExtendedVector_Statement_ptr),
+                                    Some(Self::make_extended_vector_statement),
                                 )
                             },
                         ];
                         t_7.live()
                     } as *const [Rule; 2] as *const Rule,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
         }
@@ -10044,89 +7790,87 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn NonemptyList_TryHandler_ptr(
+    pub unsafe fn nonempty_list_try_handler(
         this: *mut Self,
         element: *mut Symbol,
-        mut separator: __Cr_optional_15d95<*mut Symbol>,
+        mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::NewSymbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
         {
-            let mut t_4 = rt::room!([*mut Symbol; 1]);
-            rt::temp!(t_1, vector_Symbol_ptr);
+            let mut t = rt::room!([*mut Symbol; 1]);
+            rt::temp!(t_4, VectorSymbolPtrAllocator);
             let mut t_5 = rt::room!([*mut Symbol; 3]);
-            rt::temp!(t_2, vector_Symbol_ptr);
+            rt::temp!(t_2, VectorSymbolPtrAllocator);
             let mut t_6 = rt::room!([*mut Symbol; 2]);
-            rt::temp!(t_3, vector_Symbol_ptr);
+            rt::temp!(t_3, VectorSymbolPtrAllocator);
             rt::temp!(t_7, [Rule; 2]);
-            Symbol::op_assign(
+            Symbol::assign(
                 list,
                 initializer_list::<Rule> {
-                    __begin_: {
+                    __begin: {
                         *t_7.p() = [
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                        t_1.p(),
+                                    VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                        t_4.p(),
                                         initializer_list::<*mut Symbol> {
-                                            __begin_: {
-                                                t_4 = [element];
-                                                &raw const t_4
+                                            __begin: {
+                                                t = [element];
+                                                &raw const t
                                             }
                                                 as *const *mut Symbol,
-                                            __size_: 1,
+                                            __size: 1,
                                         },
                                     );
-                                    t_1.live()
+                                    t_4.live()
                                 },
-                                Some(Self::MakeSingletonVector_TryHandler_ptr),
+                                Some(Self::make_singleton_vector_try_handler),
                             ),
-                            if separator.__Cr_to_bool_const_b2e93() {
+                            if separator.to_bool() {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_2.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_5 = [
                                                         list,
-                                                        *__Cr_optional_15d95::<*mut Symbol>::__Cr_op_deref_67575(
-                                                            &raw mut separator,
-                                                        ),
+                                                        *optional::<*mut Symbol>::deref_mut(&raw mut separator),
                                                         element,
                                                     ];
                                                     &raw const t_5
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 3,
+                                                __size: 3,
                                             },
                                         );
                                         t_2.live()
                                     },
-                                    Some(Self::MakeExtendedVector_TryHandler_ptr),
+                                    Some(Self::make_extended_vector_try_handler),
                                 )
                             } else {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_3.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_6 = [list, element];
                                                     &raw const t_6
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 2,
+                                                __size: 2,
                                             },
                                         );
                                         t_3.live()
                                     },
-                                    Some(Self::MakeExtendedVector_TryHandler_ptr),
+                                    Some(Self::make_extended_vector_try_handler),
                                 )
                             },
                         ];
                         t_7.live()
                     } as *const [Rule; 2] as *const Rule,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
         }
@@ -10134,89 +7878,87 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn NonemptyList_TypeExpression_ptr(
+    pub unsafe fn nonempty_list_type_expression(
         this: *mut Self,
         element: *mut Symbol,
-        mut separator: __Cr_optional_15d95<*mut Symbol>,
+        mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::NewSymbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
         {
-            let mut t_4 = rt::room!([*mut Symbol; 1]);
-            rt::temp!(t_1, vector_Symbol_ptr);
+            let mut t = rt::room!([*mut Symbol; 1]);
+            rt::temp!(t_4, VectorSymbolPtrAllocator);
             let mut t_5 = rt::room!([*mut Symbol; 3]);
-            rt::temp!(t_2, vector_Symbol_ptr);
+            rt::temp!(t_2, VectorSymbolPtrAllocator);
             let mut t_6 = rt::room!([*mut Symbol; 2]);
-            rt::temp!(t_3, vector_Symbol_ptr);
+            rt::temp!(t_3, VectorSymbolPtrAllocator);
             rt::temp!(t_7, [Rule; 2]);
-            Symbol::op_assign(
+            Symbol::assign(
                 list,
                 initializer_list::<Rule> {
-                    __begin_: {
+                    __begin: {
                         *t_7.p() = [
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                        t_1.p(),
+                                    VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                        t_4.p(),
                                         initializer_list::<*mut Symbol> {
-                                            __begin_: {
-                                                t_4 = [element];
-                                                &raw const t_4
+                                            __begin: {
+                                                t = [element];
+                                                &raw const t
                                             }
                                                 as *const *mut Symbol,
-                                            __size_: 1,
+                                            __size: 1,
                                         },
                                     );
-                                    t_1.live()
+                                    t_4.live()
                                 },
-                                Some(Self::MakeSingletonVector_TypeExpression_ptr),
+                                Some(Self::make_singleton_vector_type_expression),
                             ),
-                            if separator.__Cr_to_bool_const_b2e93() {
+                            if separator.to_bool() {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_2.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_5 = [
                                                         list,
-                                                        *__Cr_optional_15d95::<*mut Symbol>::__Cr_op_deref_67575(
-                                                            &raw mut separator,
-                                                        ),
+                                                        *optional::<*mut Symbol>::deref_mut(&raw mut separator),
                                                         element,
                                                     ];
                                                     &raw const t_5
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 3,
+                                                __size: 3,
                                             },
                                         );
                                         t_2.live()
                                     },
-                                    Some(Self::MakeExtendedVector_TypeExpression_ptr),
+                                    Some(Self::make_extended_vector_type_expression),
                                 )
                             } else {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_3.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_6 = [list, element];
                                                     &raw const t_6
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 2,
+                                                __size: 2,
                                             },
                                         );
                                         t_3.live()
                                     },
-                                    Some(Self::MakeExtendedVector_TypeExpression_ptr),
+                                    Some(Self::make_extended_vector_type_expression),
                                 )
                             },
                         ];
                         t_7.live()
                     } as *const [Rule; 2] as *const Rule,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
         }
@@ -10224,89 +7966,87 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn NonemptyList_JsonValue(
+    pub unsafe fn nonempty_list_json_value(
         this: *mut Self,
         element: *mut Symbol,
-        mut separator: __Cr_optional_15d95<*mut Symbol>,
+        mut separator: optional<*mut Symbol>,
     ) -> *mut Symbol {
-        let list: *mut Symbol = Self::NewSymbol(this, initializer_list::<Rule>::new());
+        let list: *mut Symbol = Self::new_symbol(this, initializer_list::<Rule>::new());
         {
-            let mut t_4 = rt::room!([*mut Symbol; 1]);
-            rt::temp!(t_1, vector_Symbol_ptr);
+            let mut t = rt::room!([*mut Symbol; 1]);
+            rt::temp!(t_4, VectorSymbolPtrAllocator);
             let mut t_5 = rt::room!([*mut Symbol; 3]);
-            rt::temp!(t_2, vector_Symbol_ptr);
+            rt::temp!(t_2, VectorSymbolPtrAllocator);
             let mut t_6 = rt::room!([*mut Symbol; 2]);
-            rt::temp!(t_3, vector_Symbol_ptr);
+            rt::temp!(t_3, VectorSymbolPtrAllocator);
             rt::temp!(t_7, [Rule; 2]);
-            Symbol::op_assign(
+            Symbol::assign(
                 list,
                 initializer_list::<Rule> {
-                    __begin_: {
+                    __begin: {
                         *t_7.p() = [
                             Rule::new(
                                 {
-                                    vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                        t_1.p(),
+                                    VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                        t_4.p(),
                                         initializer_list::<*mut Symbol> {
-                                            __begin_: {
-                                                t_4 = [element];
-                                                &raw const t_4
+                                            __begin: {
+                                                t = [element];
+                                                &raw const t
                                             }
                                                 as *const *mut Symbol,
-                                            __size_: 1,
+                                            __size: 1,
                                         },
                                     );
-                                    t_1.live()
+                                    t_4.live()
                                 },
-                                Some(Self::MakeSingletonVector_JsonValue),
+                                Some(Self::make_singleton_vector_json_value),
                             ),
-                            if separator.__Cr_to_bool_const_b2e93() {
+                            if separator.to_bool() {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_2.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_5 = [
                                                         list,
-                                                        *__Cr_optional_15d95::<*mut Symbol>::__Cr_op_deref_67575(
-                                                            &raw mut separator,
-                                                        ),
+                                                        *optional::<*mut Symbol>::deref_mut(&raw mut separator),
                                                         element,
                                                     ];
                                                     &raw const t_5
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 3,
+                                                __size: 3,
                                             },
                                         );
                                         t_2.live()
                                     },
-                                    Some(Self::MakeExtendedVector_JsonValue),
+                                    Some(Self::make_extended_vector_json_value),
                                 )
                             } else {
                                 Rule::new(
                                     {
-                                        vector_Symbol_ptr::__Cr_ctor_T_65955(
+                                        VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
                                             t_3.p(),
                                             initializer_list::<*mut Symbol> {
-                                                __begin_: {
+                                                __begin: {
                                                     t_6 = [list, element];
                                                     &raw const t_6
                                                 }
                                                     as *const *mut Symbol,
-                                                __size_: 2,
+                                                __size: 2,
                                             },
                                         );
                                         t_3.live()
                                     },
-                                    Some(Self::MakeExtendedVector_JsonValue),
+                                    Some(Self::make_extended_vector_json_value),
                                 )
                             },
                         ];
                         t_7.live()
                     } as *const [Rule; 2] as *const Rule,
-                    __size_: 2,
+                    __size: 2,
                 },
             );
         }
@@ -10314,209 +8054,1043 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn List_pair_string_JsonValue(
-        this: *mut Self,
-        element: *mut Symbol,
-        separator: __Cr_optional_15d95<*mut Symbol>,
-    ) -> *mut Symbol {
-        Self::TryOrDefault_3118(this, Self::NonemptyList_pair_string_JsonValue(this, element, separator))
+    pub unsafe fn list<T: Copy>(this: *mut Self, element: *mut Symbol, separator: optional<*mut Symbol>) -> *mut Symbol
+    where
+        Self: TryOrDefault<vector<T, allocator<T>>> + NonemptyList<T>,
+    {
+        <Self as TryOrDefault<vector<T, allocator<T>>>>::try_or_default(
+            this,
+            <Self as NonemptyList<T>>::nonempty_list(this, element, separator),
+        )
     }
 
     #[inline]
-    pub unsafe fn List_string(
-        this: *mut Self,
-        element: *mut Symbol,
-        separator: __Cr_optional_15d95<*mut Symbol>,
-    ) -> *mut Symbol {
-        Self::TryOrDefault_vector_string_vector_string(this, Self::NonemptyList_string(this, element, separator))
+    pub unsafe fn optional<T: Copy, T_2: Copy>(this: *mut Self, x: *mut Symbol) -> *mut Symbol
+    where
+        Self: TryOrDefault_2<T, T_2>,
+    {
+        <Self as TryOrDefault_2<T, T_2>>::try_or_default(this, x)
     }
 
     #[inline]
-    pub unsafe fn List_vector_Declaration_ptr(
-        this: *mut Self,
-        element: *mut Symbol,
-        separator: __Cr_optional_15d95<*mut Symbol>,
-    ) -> *mut Symbol {
-        Self::TryOrDefault_6794(this, Self::NonemptyList_vector_Declaration_ptr(this, element, separator))
-    }
-
-    #[inline]
-    pub unsafe fn List_Annotation(
-        this: *mut Self,
-        element: *mut Symbol,
-        separator: __Cr_optional_15d95<*mut Symbol>,
-    ) -> *mut Symbol {
-        Self::TryOrDefault_875c(this, Self::NonemptyList_Annotation(this, element, separator))
-    }
-
-    #[inline]
-    pub unsafe fn List_ClassFieldExpression(
-        this: *mut Self,
-        element: *mut Symbol,
-        separator: __Cr_optional_15d95<*mut Symbol>,
-    ) -> *mut Symbol {
-        Self::TryOrDefault_3c45(this, Self::NonemptyList_ClassFieldExpression(this, element, separator))
-    }
-
-    #[inline]
-    pub unsafe fn List_Declaration_ptr(
-        this: *mut Self,
-        element: *mut Symbol,
-        separator: __Cr_optional_15d95<*mut Symbol>,
-    ) -> *mut Symbol {
-        Self::TryOrDefault_0b88(this, Self::NonemptyList_Declaration_ptr(this, element, separator))
-    }
-
-    #[inline]
-    pub unsafe fn List_Expression_ptr(
-        this: *mut Self,
-        element: *mut Symbol,
-        separator: __Cr_optional_15d95<*mut Symbol>,
-    ) -> *mut Symbol {
-        Self::TryOrDefault_87ec(this, Self::NonemptyList_Expression_ptr(this, element, separator))
-    }
-
-    #[inline]
-    pub unsafe fn List_GenericParameter(
-        this: *mut Self,
-        element: *mut Symbol,
-        separator: __Cr_optional_15d95<*mut Symbol>,
-    ) -> *mut Symbol {
-        Self::TryOrDefault_bc74(this, Self::NonemptyList_GenericParameter(this, element, separator))
-    }
-
-    #[inline]
-    pub unsafe fn List_NameAndExpression(
-        this: *mut Self,
-        element: *mut Symbol,
-        separator: __Cr_optional_15d95<*mut Symbol>,
-    ) -> *mut Symbol {
-        Self::TryOrDefault_1eda(this, Self::NonemptyList_NameAndExpression(this, element, separator))
-    }
-
-    #[inline]
-    pub unsafe fn List_NameAndTypeExpression(
-        this: *mut Self,
-        element: *mut Symbol,
-        separator: __Cr_optional_15d95<*mut Symbol>,
-    ) -> *mut Symbol {
-        Self::TryOrDefault_6c32(this, Self::NonemptyList_NameAndTypeExpression(this, element, separator))
-    }
-
-    #[inline]
-    pub unsafe fn List_TryHandler_ptr(
-        this: *mut Self,
-        element: *mut Symbol,
-        separator: __Cr_optional_15d95<*mut Symbol>,
-    ) -> *mut Symbol {
-        Self::TryOrDefault_96bf(this, Self::NonemptyList_TryHandler_ptr(this, element, separator))
-    }
-
-    #[inline]
-    pub unsafe fn List_TypeExpression_ptr(
-        this: *mut Self,
-        element: *mut Symbol,
-        separator: __Cr_optional_15d95<*mut Symbol>,
-    ) -> *mut Symbol {
-        Self::TryOrDefault_83cd(this, Self::NonemptyList_TypeExpression_ptr(this, element, separator))
-    }
-
-    #[inline]
-    pub unsafe fn List_JsonValue(
-        this: *mut Self,
-        element: *mut Symbol,
-        separator: __Cr_optional_15d95<*mut Symbol>,
-    ) -> *mut Symbol {
-        Self::TryOrDefault_JsonArray_JsonArray(this, Self::NonemptyList_JsonValue(this, element, separator))
-    }
-
-    #[inline]
-    pub unsafe fn Optional_i32(this: *mut Self, x: *mut Symbol) -> *mut Symbol {
-        Self::TryOrDefault_optional_i32_i32(this, x)
-    }
-
-    #[inline]
-    pub unsafe fn Optional_string(this: *mut Self, x: *mut Symbol) -> *mut Symbol {
-        Self::TryOrDefault_optional_string_string(this, x)
-    }
-
-    #[inline]
-    pub unsafe fn Optional_vector_TypeExpression_ptr(this: *mut Self, x: *mut Symbol) -> *mut Symbol {
-        Self::TryOrDefault_7bb1(this, x)
-    }
-
-    #[inline]
-    pub unsafe fn Optional_AnnotationParameter(this: *mut Self, x: *mut Symbol) -> *mut Symbol {
-        Self::TryOrDefault_f0a0(this, x)
-    }
-
-    #[inline]
-    pub unsafe fn Optional_Expression_ptr(this: *mut Self, x: *mut Symbol) -> *mut Symbol {
-        Self::TryOrDefault_7cbd(this, x)
-    }
-
-    #[inline]
-    pub unsafe fn Optional_Identifier_ptr(this: *mut Self, x: *mut Symbol) -> *mut Symbol {
-        Self::TryOrDefault_c22b(this, x)
-    }
-
-    #[inline]
-    pub unsafe fn Optional_ImplicitParameters(this: *mut Self, x: *mut Symbol) -> *mut Symbol {
-        Self::TryOrDefault_0de8(this, x)
-    }
-
-    #[inline]
-    pub unsafe fn Optional_Statement_ptr(this: *mut Self, x: *mut Symbol) -> *mut Symbol {
-        Self::TryOrDefault_f600(this, x)
-    }
-
-    #[inline]
-    pub unsafe fn Optional_TypeExpression_ptr(this: *mut Self, x: *mut Symbol) -> *mut Symbol {
-        Self::TryOrDefault_95d1(this, x)
-    }
-
-    #[inline]
-    pub unsafe fn CheckIf(this: *mut Self, x: *mut Symbol) -> *mut Symbol {
-        let mut t_2 = rt::room!([*mut Symbol; 1]);
-        rt::temp!(t_1, vector_Symbol_ptr);
-        rt::temp!(t_3, vector_Symbol_ptr);
+    pub unsafe fn check_if(this: *mut Self, x: *mut Symbol) -> *mut Symbol {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, VectorSymbolPtrAllocator);
         rt::temp!(t_4, [Rule; 2]);
-        Self::NewSymbol(
+        Self::new_symbol(
             this,
             initializer_list::<Rule> {
-                __begin_: {
+                __begin: {
                     *t_4.p() = [
                         Rule::new(
                             {
-                                vector_Symbol_ptr::__Cr_ctor_T_65955(
-                                    t_1.p(),
+                                VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                                    t_2.p(),
                                     initializer_list::<*mut Symbol> {
-                                        __begin_: {
-                                            t_2 = [x];
-                                            &raw const t_2
+                                        __begin: {
+                                            t = [x];
+                                            &raw const t
                                         } as *const *mut Symbol,
-                                        __size_: 1,
+                                        __size: 1,
                                     },
                                 );
-                                t_1.live()
+                                t_2.live()
                             },
-                            Some(Self::YieldIntegralConstant_bool_1),
+                            Some(Self::yield_integral_constant_value),
                         ),
                         Rule::new(
                             {
-                                *t_3.p() = vector_Symbol_ptr::new();
+                                *t_3.p() = VectorSymbolPtrAllocator::new();
                                 t_3.live()
                             },
-                            Some(Self::YieldIntegralConstant_bool_0),
+                            Some(Self::yield_integral_constant_no_value),
                         ),
                     ];
                     t_4.live()
                 } as *const [Rule; 2] as *const Rule,
-                __size_: 2,
+                __size: 2,
             },
         )
     }
 
     #[inline]
-    pub unsafe fn lexer(this: *mut Self) -> *mut Lexer { &raw mut (*this).lexer_ }
+    pub unsafe fn lexer(this: *mut Self) -> *mut Lexer { &raw mut (*this).lexer }
+}
+
+impl rt::Destroy for Grammar {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Grammar) { Grammar::destroy(this) }
+}
+
+pub trait TryOrDefault_2<T, Result_>: Sized {
+    unsafe fn try_or_default(this: *mut Grammar, s: *mut Symbol) -> *mut Symbol;
+}
+
+pub trait TryOrDefault<T>: Sized {
+    unsafe fn try_or_default(this: *mut Grammar, s: *mut Symbol) -> *mut Symbol;
+}
+
+impl TryOrDefault_2<optional<i32>, i32> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol { Grammar::try_or_default_i32(this, s) }
+}
+
+impl TryOrDefault_2<OptionalStringBasicString, basic_string<i8>> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_string_optional(this, s)
+    }
+}
+
+impl TryOrDefault_2<optional_2<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>, VectorTypeExpression>
+    for Grammar
+{
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_type_expression_ptr_vector_optional(this, s)
+    }
+}
+
+impl TryOrDefault_2<optional_2<AnnotationParameter, OptionalMoveBaseAnnotationParameter>, AnnotationParameter>
+    for Grammar
+{
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_annotation_parameter(this, s)
+    }
+}
+
+impl TryOrDefault_2<optional<*mut Expression>, *mut Expression> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_expression_ptr_optional(this, s)
+    }
+}
+
+impl TryOrDefault_2<optional<*mut Identifier>, *mut Identifier> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_identifier(this, s)
+    }
+}
+
+impl TryOrDefault_2<optional_2<ImplicitParameters, OptionalMoveBaseImplicitParameters>, ImplicitParameters>
+    for Grammar
+{
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_implicit_parameters(this, s)
+    }
+}
+
+impl TryOrDefault_2<optional<*mut Statement>, *mut Statement> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_statement_ptr_optional(this, s)
+    }
+}
+
+impl TryOrDefault_2<optional<*mut TypeExpression>, *mut TypeExpression> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_type_expression_ptr_optional(this, s)
+    }
+}
+
+impl TryOrDefault<VectorStringPairAllocatorJsonValue_2> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_string_pair_vector(this, s)
+    }
+}
+
+impl TryOrDefault<VectorStringAllocator> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_string_vector(this, s)
+    }
+}
+
+impl TryOrDefault<VectorDeclarationPtrVectorAllocator> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_declaration_ptr_vector_vector(this, s)
+    }
+}
+
+impl TryOrDefault<VectorAnnotation> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_annotation(this, s)
+    }
+}
+
+impl TryOrDefault<VectorBitFieldDeclaration> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_bit_field_declaration(this, s)
+    }
+}
+
+impl TryOrDefault<VectorClassFieldExpression> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_class_field_expression(this, s)
+    }
+}
+
+impl TryOrDefault<VectorDeclarationPtrAllocator> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_declaration_ptr_vector(this, s)
+    }
+}
+
+impl TryOrDefault<VectorExpressionPtrAllocator_2> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_expression_ptr_vector(this, s)
+    }
+}
+
+impl TryOrDefault<VectorGenericParameter> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_generic_parameters(this, s)
+    }
+}
+
+impl TryOrDefault<VectorNameAndExpression> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_name_and_expression(this, s)
+    }
+}
+
+impl TryOrDefault<VectorNameAndTypeExpression> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_name_and_type_expression(this, s)
+    }
+}
+
+impl TryOrDefault<VectorStatementPtrAllocator_2> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_statement_ptr_vector(this, s)
+    }
+}
+
+impl TryOrDefault<VectorStructFieldExpression> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_struct_field_expression(this, s)
+    }
+}
+
+impl TryOrDefault<VectorTryHandler> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_try_handler(this, s)
+    }
+}
+
+impl TryOrDefault<VectorTypeExpression> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_type_expression_ptr_vector(this, s)
+    }
+}
+
+impl TryOrDefault<VectorJsonValue_2> for Grammar {
+    #[inline(always)]
+    unsafe fn try_or_default(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
+        Grammar::try_or_default_json_array(this, s)
+    }
+}
+
+pub trait NonemptyList<T>: Sized {
+    unsafe fn nonempty_list(this: *mut Grammar, element: *mut Symbol, separator: optional<*mut Symbol>) -> *mut Symbol;
+}
+
+impl NonemptyList<PairStringBasicStringConstJsonValue> for Grammar {
+    #[inline(always)]
+    unsafe fn nonempty_list(this: *mut Self, element: *mut Symbol, separator: optional<*mut Symbol>) -> *mut Symbol {
+        Grammar::nonempty_list_string_pair(this, element, separator)
+    }
+}
+
+impl NonemptyList<basic_string<i8>> for Grammar {
+    #[inline(always)]
+    unsafe fn nonempty_list(this: *mut Self, element: *mut Symbol, separator: optional<*mut Symbol>) -> *mut Symbol {
+        Grammar::nonempty_list_string_basic_string(this, element, separator)
+    }
+}
+
+impl NonemptyList<VectorDeclarationPtrAllocator> for Grammar {
+    #[inline(always)]
+    unsafe fn nonempty_list(this: *mut Self, element: *mut Symbol, separator: optional<*mut Symbol>) -> *mut Symbol {
+        Grammar::nonempty_list_declaration_ptr_vector(this, element, separator)
+    }
+}
+
+impl NonemptyList<Annotation> for Grammar {
+    #[inline(always)]
+    unsafe fn nonempty_list(this: *mut Self, element: *mut Symbol, separator: optional<*mut Symbol>) -> *mut Symbol {
+        Grammar::nonempty_list_annotation(this, element, separator)
+    }
+}
+
+impl NonemptyList<ClassFieldExpression> for Grammar {
+    #[inline(always)]
+    unsafe fn nonempty_list(this: *mut Self, element: *mut Symbol, separator: optional<*mut Symbol>) -> *mut Symbol {
+        Grammar::nonempty_list_class_field_expression(this, element, separator)
+    }
+}
+
+impl NonemptyList<*mut Declaration> for Grammar {
+    #[inline(always)]
+    unsafe fn nonempty_list(this: *mut Self, element: *mut Symbol, separator: optional<*mut Symbol>) -> *mut Symbol {
+        Grammar::nonempty_list_declaration_ptr(this, element, separator)
+    }
+}
+
+impl NonemptyList<*mut Expression> for Grammar {
+    #[inline(always)]
+    unsafe fn nonempty_list(this: *mut Self, element: *mut Symbol, separator: optional<*mut Symbol>) -> *mut Symbol {
+        Grammar::nonempty_list_expression(this, element, separator)
+    }
+}
+
+impl NonemptyList<GenericParameter> for Grammar {
+    #[inline(always)]
+    unsafe fn nonempty_list(this: *mut Self, element: *mut Symbol, separator: optional<*mut Symbol>) -> *mut Symbol {
+        Grammar::nonempty_list_generic_parameter(this, element, separator)
+    }
+}
+
+impl NonemptyList<NameAndExpression> for Grammar {
+    #[inline(always)]
+    unsafe fn nonempty_list(this: *mut Self, element: *mut Symbol, separator: optional<*mut Symbol>) -> *mut Symbol {
+        Grammar::nonempty_list_name_and_expression(this, element, separator)
+    }
+}
+
+impl NonemptyList<NameAndTypeExpression> for Grammar {
+    #[inline(always)]
+    unsafe fn nonempty_list(this: *mut Self, element: *mut Symbol, separator: optional<*mut Symbol>) -> *mut Symbol {
+        Grammar::nonempty_list_name_and_type_expression(this, element, separator)
+    }
+}
+
+impl NonemptyList<*mut TryHandler> for Grammar {
+    #[inline(always)]
+    unsafe fn nonempty_list(this: *mut Self, element: *mut Symbol, separator: optional<*mut Symbol>) -> *mut Symbol {
+        Grammar::nonempty_list_try_handler(this, element, separator)
+    }
+}
+
+impl NonemptyList<*mut TypeExpression> for Grammar {
+    #[inline(always)]
+    unsafe fn nonempty_list(this: *mut Self, element: *mut Symbol, separator: optional<*mut Symbol>) -> *mut Symbol {
+        Grammar::nonempty_list_type_expression(this, element, separator)
+    }
+}
+
+impl NonemptyList<JsonValue> for Grammar {
+    #[inline(always)]
+    unsafe fn nonempty_list(this: *mut Self, element: *mut Symbol, separator: optional<*mut Symbol>) -> *mut Symbol {
+        Grammar::nonempty_list_json_value(this, element, separator)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LineAndColumnTracker {
+    pub source: SourceId,
+    pub previous: LineAndColumn,
+    pub current: LineAndColumn,
+}
+
+impl LineAndColumnTracker {
+    #[inline]
+    pub unsafe fn advance(this: *mut Self, mut from: *const i8, to: *const i8) {
+        (*this).previous = (*this).current;
+        (*this).current.offset = (*this).current.offset.wrapping_add(distance::<*const i8>(from, to) as i32);
+        while from != to {
+            if *from as u8 == b'\n' {
+                (*this).current.line = (*this).current.line.wrapping_add(1);
+                (*this).current.column = 0;
+            } else {
+                (*this).current.column = (*this).current.column.wrapping_add(1);
+            }
+            from = from.add(1);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn to_source_position(this: *mut Self) -> SourcePosition {
+        SourcePosition { source: (*this).source, start: (*this).previous, end: (*this).current }
+    }
+}
+
+impl Rule {
+    pub unsafe fn run_action(
+        ret: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>,
+        this: *const Self,
+        completed_item: *const Item,
+        tokens: *const LexerResult,
+    ) {
+        rt::scoped!(VectorParseResult, results = VectorParseResult::new());
+        {
+            rt::local!(range, VectorItemPtrAllocator);
+            Item::children(range, completed_item);
+            let _range = rt::guard(range);
+            for child in rt::values(VectorItemPtrAllocator::begin(range).__i, VectorItemPtrAllocator::end(range).__i) {
+                if child.is_null() {
+                    continue;
+                }
+                let mut child_result = rt::room!(optional_2<ParseResult, OptionalMoveBaseParseResult>);
+                rt::ok!(Symbol::run_action(&raw mut child_result, Item::left(child), child, tokens));
+                let _child_result = rt::guard(&raw mut child_result);
+                if optional_2::<ParseResult, OptionalMoveBaseParseResult>::to_bool(&raw const child_result) {
+                    VectorParseResult::push_back_move_move_12(
+                        &raw mut results,
+                        optional_2::<ParseResult, OptionalMoveBaseParseResult>::deref_mut(&raw mut child_result),
+                    );
+                }
+            }
+        }
+        let mut matched_input: MatchedInput = Item::get_matched_input(completed_item, tokens);
+        rt::local!(pos_scope, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
+        ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(
+            pos_scope,
+            &raw mut matched_input.pos,
+        );
+        let _pos_scope = rt::guard(pos_scope);
+        rt::scoped!(
+            ParseResultIterator,
+            iterator = ParseResultIterator::new(
+                &mut rt::scoped(VectorParseResult::new_move(&raw mut results)).0,
+                matched_input
+            )
+        );
+        rt::ok!(rt::known((*this).action)(ret, &raw mut iterator));
+        let _result = rt::guard(ret);
+        // Make sure the parse action consumed all the child results.
+        check!(!ParseResultIterator::has_next(&raw const iterator), c"!iterator.HasNext()");
+        core::mem::forget(_result);
+    }
+}
+
+impl Symbol {
+    pub unsafe fn assign(this: *mut Self, rules: initializer_list<Rule>) -> *mut Self {
+        VectorRuleUniquePtrAllocator::clear_14(&raw mut (*this).rules);
+        for rule in rt::each(rules.begin(), rules.end()) {
+            Self::add_rule(this, rule);
+        }
+        this
+    }
+}
+
+impl Item {
+    /// Collect the items representing the AST children of this completed item.
+    pub unsafe fn children(ret: *mut VectorItemPtrAllocator, this: *const Self) {
+        *ret = VectorItemPtrAllocator::new();
+        let _children = rt::guard(ret);
+        let mut current = this;
+        while !(*current).prev.is_null() {
+            VectorItemPtrAllocator::push_back_4(ret, (*current).child);
+            current = (*current).prev;
+        }
+        // The above loop collects the child nodes in reversed order.
+        reverse_ptr___wrap_iter::<*const Self>(VectorItemPtrAllocator::begin(ret), VectorItemPtrAllocator::end(ret));
+        core::mem::forget(_children);
+    }
+
+    /// The matched input separated according to the next branching AST level.
+    pub unsafe fn split_by_children(ret: *mut basic_string<i8>, this: *const Self, tokens: *const LexerResult) {
+        if VectorSymbolPtrAllocator::size(Self::right(this)) == 1 {
+            let child: *const Self = {
+                rt::temp!(t, VectorItemPtrAllocator);
+                *VectorItemPtrAllocator::index(
+                    {
+                        Self::children(t.p(), this);
+                        t.live()
+                    },
+                    0,
+                )
+            };
+            if !child.is_null() {
+                Self::split_by_children(ret, child, tokens);
+                return;
+            }
+        }
+        rt::local!(s, basic_stringstream);
+        basic_stringstream::construct(s);
+        let _s = rt::guard(s);
+        let mut first = true;
+        {
+            rt::local!(range, VectorItemPtrAllocator);
+            Self::children(range, this);
+            let _range = rt::guard(range);
+            for item in rt::values(VectorItemPtrAllocator::begin(range).__i, VectorItemPtrAllocator::end(range).__i) {
+                if item.is_null() {
+                    continue;
+                }
+                if !first {
+                    print_str(
+                        (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        c"  ".as_ptr(),
+                    );
+                }
+                {
+                    let mut t = rt::room!(MatchedInput);
+                    rt::temp!(t_2, basic_string<i8>);
+                    print_string((s as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream, {
+                        MatchedInput::to_string(t_2.p(), {
+                            t = Self::get_matched_input(item, tokens);
+                            &raw const t
+                        });
+                        t_2.live()
+                    });
+                }
+                first = false;
+            }
+        }
+        basic_stringstream::str(ret, s);
+    }
+
+    /// Check if {other} results in the same AST as this Item.
+    pub unsafe fn check_ambiguity(this: *const Self, other: *const Self, tokens: *const LexerResult) {
+        if (*this).child != (*other).child {
+            rt::local!(s, basic_stringstream);
+            basic_stringstream::construct(s);
+            let _s = rt::guard(s);
+            {
+                let mut t = rt::room!(MatchedInput);
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                print_string(
+                    print_str(
+                        print_string(
+                            print_str(
+                                print_string(
+                                    print_str(
+                                        (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
+                                            as *mut basic_ostream,
+                                        c"Ambiguous grammer rules for \"".as_ptr(),
+                                    ),
+                                    {
+                                        MatchedInput::to_string(t_4.p(), {
+                                            t = Self::get_matched_input((*this).child, tokens);
+                                            &raw const t
+                                        });
+                                        t_4.live()
+                                    },
+                                ),
+                                c"\":\n   ".as_ptr(),
+                            ),
+                            {
+                                Self::split_by_children(t_2.p(), (*this).child, tokens);
+                                t_2.live()
+                            },
+                        ),
+                        c"\nvs\n   ".as_ptr(),
+                    ),
+                    {
+                        Self::split_by_children(t_3.p(), (*other).child, tokens);
+                        t_3.live()
+                    },
+                );
+            }
+            {
+                rt::temp!(t, basic_string<i8>);
+                {
+                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
+                        basic_stringstream::str(t.p(), s);
+                        t.live()
+                    });
+                    return rt::nothing();
+                }
+            }
+        }
+        if (*this).prev != (*other).prev {
+            rt::local!(s, basic_stringstream);
+            basic_stringstream::construct(s);
+            let _s = rt::guard(s);
+            {
+                let mut t = rt::room!(MatchedInput);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_4, basic_string<i8>);
+                print_str(
+                    print_string(
+                        print_str(
+                            print_string(
+                                print_str(
+                                    print_string(
+                                        print_str(
+                                            (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
+                                                as *mut basic_ostream,
+                                            c"Ambiguous grammer rules for \"".as_ptr(),
+                                        ),
+                                        {
+                                            MatchedInput::to_string(t_2.p(), {
+                                                t = Self::get_matched_input(this, tokens);
+                                                &raw const t
+                                            });
+                                            t_2.live()
+                                        },
+                                    ),
+                                    c"\":\n   ".as_ptr(),
+                                ),
+                                {
+                                    Self::split_by_children(t_3.p(), this, tokens);
+                                    t_3.live()
+                                },
+                            ),
+                            c"  ...\nvs\n   ".as_ptr(),
+                        ),
+                        {
+                            Self::split_by_children(t_4.p(), other, tokens);
+                            t_4.live()
+                        },
+                    ),
+                    c"  ...".as_ptr(),
+                );
+            }
+            {
+                rt::temp!(t, basic_string<i8>);
+                {
+                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
+                        basic_stringstream::str(t.p(), s);
+                        t.live()
+                    });
+                    return rt::nothing();
+                }
+            }
+        }
+    }
+}
+
+impl Lexer {
+    pub unsafe fn run_lexer(ret: *mut LexerResult, this: *mut Self, input: *const basic_string<i8>) {
+        let zero = LineAndColumn { offset: 0, line: 0, column: 0 };
+        rt::ok!(Self::run_lexer_with_origin(
+            ret,
+            this,
+            input,
+            SourcePosition {
+                source: *ContextualVariable::<CurrentSourceFile, SourceId>::get(),
+                start: zero,
+                end: zero
+            }
+        ));
+    }
+
+    pub unsafe fn run_lexer_with_origin(
+        ret: *mut LexerResult,
+        this: *mut Self,
+        input: *const basic_string<i8>,
+        origin: SourcePosition,
+    ) {
+        *ret = LexerResult::new();
+        let _result = rt::guard(ret);
+        let begin: *const i8 = <basic_string<i8>>::c_str(input);
+        let end = begin.add(<basic_string<i8>>::size(input));
+        let mut pos = begin;
+        let mut token_start = pos;
+        let mut line_column_tracker =
+            LineAndColumnTracker { source: origin.source, previous: origin.start, current: origin.start };
+        rt::known((*this).match_whitespace)(&raw mut pos);
+        LineAndColumnTracker::advance(&raw mut line_column_tracker, token_start, pos);
+        while pos != end {
+            token_start = pos;
+            let symbol: *mut Symbol = Self::match_token(this, &raw mut pos, end);
+            let token_end = pos;
+            LineAndColumnTracker::advance(&raw mut line_column_tracker, token_start, token_end);
+            if symbol.is_null() {
+                rt::local!(pos_scope, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
+                ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(
+                    pos_scope,
+                    &mut LineAndColumnTracker::to_source_position(&raw mut line_column_tracker),
+                );
+                let _pos_scope = rt::guard(pos_scope);
+                {
+                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
+                    {
+                        report_error::<*mut basic_string<i8>, basic_string<i8>>({
+                            add_str_move(t_3.p(), c"Lexer Error: unknown token ".as_ptr(), {
+                                string_literal_quote(t_2.p(), {
+                                    <basic_string<i8>>::construct_with_first_str(
+                                        t.p(),
+                                        token_start,
+                                        token_start.offset(rt::ptr_diff(end, token_start).min(10)),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
+                                    t.live()
+                                });
+                                t_2.live()
+                            });
+                            t_3.live()
+                        });
+                        return rt::nothing();
+                    }
+                }
+            }
+            VectorSymbolPtrAllocator::push_back_4(&raw mut (*ret).token_symbols, symbol);
+            VectorMatchedInput::push_back_move_move_11(
+                &raw mut (*ret).token_contents,
+                &mut MatchedInput::new(
+                    token_start,
+                    pos,
+                    LineAndColumnTracker::to_source_position(&raw mut line_column_tracker),
+                ),
+            );
+            rt::known((*this).match_whitespace)(&raw mut pos);
+            LineAndColumnTracker::advance(&raw mut line_column_tracker, token_end, pos);
+        }
+        // Add an additional token position to simplify corner cases.
+        LineAndColumnTracker::advance(&raw mut line_column_tracker, token_start, pos);
+        VectorMatchedInput::push_back_move_move_11(
+            &raw mut (*ret).token_contents,
+            &mut MatchedInput::new(pos, pos, LineAndColumnTracker::to_source_position(&raw mut line_column_tracker)),
+        );
+        core::mem::forget(_result);
+    }
+
+    pub unsafe fn match_token(this: *mut Self, pos: *mut *const i8, end: *const i8) -> *mut Symbol {
+        let token_start = *pos;
+        let mut symbol: *mut Symbol = std::ptr::null_mut::<Symbol>();
+        // Find longest matching pattern.
+        let mut begin: __map_iterator<TreeIteratorSymbolFn> = MapSymbolFn::begin(&raw mut (*this).patterns);
+        let end_2: __map_iterator<TreeIteratorSymbolFn> = MapSymbolFn::end(&raw mut (*this).patterns);
+        while ne::<Option<unsafe fn(*mut *const i8) -> bool>, Symbol, __tree_node<ValueTypeSymbolFn, PairFnConst>>(
+            begin, end_2,
+        ) {
+            let pair: *mut PairFnConst = __map_iterator::<TreeIteratorSymbolFn>::deref(&raw const begin);
+            let mut token_end = token_start;
+            let match_pattern = (*pair).first;
+            if rt::known(match_pattern)(&raw mut token_end) && token_end > *pos {
+                *pos = token_end;
+                symbol = &raw mut (*pair).second;
+            }
+            __map_iterator::<TreeIteratorSymbolFn>::inc(&raw mut begin);
+        }
+        let pattern_size = rt::ptr_diff(*pos, token_start) as usize;
+        // Now check for keywords. Prefer keywords over patterns unless the pattern is
+        // longer. Iterate from the end to ensure that if one keyword is a prefix of
+        // another, we first try to match the longer one.
+        let range: IteratorRangeString = reversed::<
+            *mut MapSymbolString,
+            reverse_iterator<__map_iterator<TreeIteratorSymbolString>>,
+            MapSymbolString,
+        >(&raw mut (*this).keywords);
+        let mut begin_2: reverse_iterator<__map_iterator<TreeIteratorSymbolString>> = range.begin();
+        let end_3: reverse_iterator<__map_iterator<TreeIteratorSymbolString>> = range.end();
+        while iterator::ne(begin_2, end_3) {
+            'next: {
+                let parts: *mut PairStringBasicStringConstSymbol =
+                    begin_2.deref_3::<*mut PairStringBasicStringConstSymbol>();
+                let keyword = &raw const (*parts).first;
+                let keyword_symbol = &raw mut (*parts).second;
+                if (rt::ptr_diff(end, token_start) as usize) < <basic_string<i8>>::size(keyword) {
+                    break 'next;
+                }
+                if {
+                    rt::temp!(t, basic_string<i8>);
+                    <basic_string<i8>>::size(keyword) >= pattern_size
+                        && eq(keyword, {
+                            <basic_string<i8>>::construct_with_first_str(
+                                t.p(),
+                                token_start,
+                                token_start.add(<basic_string<i8>>::size(keyword)),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t.live()
+                        })
+                } {
+                    *pos = token_start.add(<basic_string<i8>>::size(keyword));
+                    return keyword_symbol;
+                }
+            }
+            reverse_iterator::<__map_iterator<TreeIteratorSymbolString>>::inc(&raw mut begin_2);
+        }
+        if pattern_size > 0 {
+            return symbol;
+        }
+        std::ptr::null_mut::<Symbol>()
+    }
+}
+
+/// This is an implementation of Earley's parsing algorithm
+/// (https://en.wikipedia.org/wiki/Earley_parser).
+pub unsafe fn run_earley_algorithm(
+    start: *mut Symbol,
+    tokens: *const LexerResult,
+    processed: *mut node_hash_set,
+) -> *const Item {
+    // Worklist for items at the current position.
+    rt::scoped!(VectorItemAllocator, worklist = VectorItemAllocator::new());
+    // Worklist for items at the next position.
+    rt::scoped!(VectorItemAllocator, future_items = VectorItemAllocator::new());
+    rt::local!(source_position, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
+    ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(
+        source_position,
+        &mut SourcePosition {
+            source: *ContextualVariable::<CurrentSourceFile, SourceId>::get(),
+            start: LineAndColumn::invalid(),
+            end: LineAndColumn::invalid(),
+        },
+    );
+    let _source_position = rt::guard(source_position);
+    let _completed_items = rt::scoped(VectorItemPtrAllocator::new());
+    rt::scoped!(node_hash_map, waiting = node_hash_map::new());
+    rt::scoped!(VectorItemPtrAllocator, debug_trace = VectorItemPtrAllocator::new());
+    // Start with one top_level symbol mapping to the start symbol of the grammar.
+    // This simplifies things because the start symbol might have several
+    // rules.
+    rt::scoped!(Symbol, top_level = Symbol::new());
+    {
+        let mut t = rt::room!([*mut Symbol; 1]);
+        rt::temp!(t_2, VectorSymbolPtrAllocator);
+        rt::temp!(t_3, Rule);
+        Symbol::add_rule(&raw mut top_level, {
+            *t_3.p() = Rule::new(
+                {
+                    VectorSymbolPtrAllocator::construct_from_initializer_list_ptr_initializer_list(
+                        t_2.p(),
+                        initializer_list::<*mut Symbol> {
+                            __begin: {
+                                t = [start];
+                                &raw const t
+                            } as *const *mut Symbol,
+                            __size: 1,
+                        },
+                    );
+                    t_2.live()
+                },
+                Some(default_action),
+            );
+            t_3.live()
+        });
+    }
+    VectorItemAllocator::push_back_move_move_11(
+        &raw mut worklist,
+        &mut Item::new(Symbol::rule(&raw const top_level, 0), 0, 0, 0),
+    );
+    let input_length: usize = VectorSymbolPtrAllocator::size(&raw const (*tokens).token_symbols);
+    let mut pos: usize = 0;
+    while pos <= input_length {
+        while !VectorItemAllocator::empty(&raw const worklist) {
+            let insert_result: pair<RawHashSetIteratorItem, bool> =
+                RawHashSetItem::insert(processed as *mut RawHashSetItem, VectorItemAllocator::back(&raw mut worklist));
+            let item: *const Item = RawHashSetIteratorItem::deref_item(&raw const insert_result.first);
+            let last_token = *VectorMatchedInput::index_const(&raw const (*tokens).token_contents, pos);
+            *ContextualVariable::<CurrentSourcePosition, SourcePosition>::get() = last_token.pos;
+            let is_new = insert_result.second;
+            if !is_new {
+                rt::ok!(Item::check_ambiguity(item, VectorItemAllocator::back(&raw mut worklist), tokens));
+            }
+            VectorItemAllocator::pop_back(&raw mut worklist);
+            if !is_new {
+                continue;
+            }
+            VectorItemPtrAllocator::push_back_move_move_5(&raw mut debug_trace, item);
+            if Item::is_complete(item) {
+                // 'Complete' phase: Advance all items that were waiting to match this
+                // symbol next.
+                let range: *mut SetItem = raw_hash_map_2::<NodeHashMapPolicy, HashUsizeSymbol>::index(
+                    &raw mut waiting.base,
+                    &mut pair::<usize, *mut Symbol>::with_u1(Item::start(item), Item::left(item)),
+                );
+                let mut begin: TreeConstIteratorItem = SetItem::begin(range);
+                let end: TreeConstIteratorItem = SetItem::end(range);
+                while ne_tree_const_iterator::<*const Item, __tree_node<*const Item, *const Item>>(begin, end) {
+                    let parent = *TreeConstIteratorItem::deref::<*const Item>(&raw const begin);
+                    VectorItemAllocator::push_back_move_move_11(
+                        &raw mut worklist,
+                        &mut Item::advance(parent, pos, item),
+                    );
+                    TreeConstIteratorItem::inc(&raw mut begin);
+                }
+            } else {
+                let next: *mut Symbol = Item::next_symbol(item);
+                // 'Scan' phase: Check if {next} is the next symbol in the input (this
+                // is never the case if {next} is a non-terminal).
+                if pos < VectorSymbolPtrAllocator::size(&raw const (*tokens).token_symbols)
+                    && *VectorSymbolPtrAllocator::index_const(&raw const (*tokens).token_symbols, pos) == next
+                {
+                    VectorItemAllocator::push_back_move_move_11(
+                        &raw mut future_items,
+                        &mut Item::advance(item, pos.wrapping_add(1), std::ptr::null::<Item>()),
+                    );
+                }
+                // 'Predict' phase: Add items for every rule of the non-terminal.
+                if !Symbol::is_terminal(next) {
+                    // Remember that this item is waiting for completion with {next}.
+                    SetItem::insert_move_ptr_move(
+                        raw_hash_map_2::<NodeHashMapPolicy, HashUsizeSymbol>::index(
+                            &raw mut waiting.base,
+                            &mut pair::<usize, *mut Symbol>::with_u1(pos, next),
+                        ),
+                        &mut { item },
+                    );
+                }
+                let mut i: usize = 0;
+                while i < Symbol::rule_number(next) {
+                    let rule: *mut Rule = Symbol::rule(next, i);
+                    let already_completed: RawHashSetIteratorItem = RawHashSetItem::find_item(
+                        processed as *mut RawHashSetItem,
+                        &Item::new(rule, VectorSymbolPtrAllocator::size(Rule::right(rule)), pos, pos),
+                    );
+                    // As discussed in section 3 of
+                    //    Aycock, John, and R. Nigel Horspool. "Practical earley
+                    //    parsing." The Computer Journal 45.6 (2002): 620-630.
+                    // Earley parsing has the following problem with epsilon rules:
+                    // When we complete an item that started at the current position
+                    // (that is, it matched zero tokens), we might not yet have
+                    // predicted all items it can complete with. Thus we check for the
+                    // existence of such items here and complete them immediately.
+                    if ne_2::<NodeHashSetPolicy, hash<Item>, *mut Item>(
+                        &raw const already_completed,
+                        &RawHashSetItem::end::<*mut Item>(processed as *mut RawHashSetItem),
+                    ) {
+                        VectorItemAllocator::push_back_move_move_11(
+                            &raw mut worklist,
+                            &mut Item::advance(
+                                item,
+                                pos,
+                                RawHashSetIteratorItem::deref_item(&raw const already_completed),
+                            ),
+                        );
+                    } else {
+                        VectorItemAllocator::push_back_move_move_11(
+                            &raw mut worklist,
+                            &mut Item::new(rule, 0, pos, pos),
+                        );
+                    }
+                    i += 1;
+                }
+            }
+        }
+        swap::<Item>(&raw mut worklist, &raw mut future_items);
+        pos = pos.wrapping_add(1);
+    }
+    let final_item: RawHashSetIteratorItem = RawHashSetItem::find_item(
+        processed as *mut RawHashSetItem,
+        &Item::new(Symbol::rule(&raw const top_level, 0), 1, 0, input_length),
+    );
+    if ne_2::<NodeHashSetPolicy, hash<Item>, *mut Item>(
+        &raw const final_item,
+        &RawHashSetItem::end::<*mut Item>(processed as *mut RawHashSetItem),
+    ) {
+        // Success: The {top_level} rule matches the complete input.
+        return {
+            rt::temp!(t, VectorItemPtrAllocator);
+            *VectorItemPtrAllocator::index(
+                {
+                    Item::children(t.p(), RawHashSetIteratorItem::arrow::<*const Item>(&raw const final_item));
+                    t.live()
+                },
+                0,
+            )
+        };
+    }
+    rt::local!(reason, basic_string<i8>);
+    <basic_string<i8>>::construct(reason);
+    let _reason = rt::guard(reason);
+    let last_item = *VectorItemPtrAllocator::back(&raw mut debug_trace);
+    if Item::pos(last_item) < VectorSymbolPtrAllocator::size(&raw const (*tokens).token_symbols) {
+        let mut next_token = rt::room!(basic_string<i8>);
+        MatchedInput::to_string(
+            &raw mut next_token,
+            VectorMatchedInput::index_const(&raw const (*tokens).token_contents, Item::pos(last_item)),
+        );
+        let _next_token = rt::guard(&raw mut next_token);
+        {
+            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::assign_move(reason, {
+                add_move_str(
+                    t_2.p(),
+                    {
+                        add_str(t.p(), c"unexpected token \"".as_ptr(), &raw const next_token);
+                        t.live()
+                    },
+                    c"\"".as_ptr(),
+                );
+                t_2.live()
+            });
+        }
+    } else {
+        <basic_string<i8>>::assign_str_2(reason, c"unexpected end of input".as_ptr());
+    }
+    {
+        rt::temp!(t, basic_string<i8>);
+        {
+            report_error::<*mut basic_string<i8>, basic_string<i8>>({
+                add_str(t.p(), c"Parser Error: ".as_ptr(), reason);
+                t.live()
+            });
+            return rt::nothing();
+        }
+    }
+}
+
+impl Grammar {
+    pub unsafe fn match_char(char_class: Option<unsafe fn(i32) -> i32>, pos: *mut *const i8) -> bool {
+        if **pos != 0 && rt::known(char_class)(**pos as u8 as i32) != 0 {
+            *pos = (*pos).add(1);
+            return true;
+        }
+        false
+    }
+
+    pub unsafe fn match_char_2(char_class: Option<unsafe fn(i8) -> bool>, pos: *mut *const i8) -> bool {
+        if **pos != 0 && rt::known(char_class)(**pos) {
+            *pos = (*pos).add(1);
+            return true;
+        }
+        false
+    }
+
+    pub unsafe fn match_string(mut s: *const i8, pos: *mut *const i8) -> bool {
+        let mut current = *pos;
+        while *s != 0 {
+            if *s != *current {
+                return false;
+            }
+            s = s.add(1);
+            current = current.add(1);
+        }
+        *pos = current;
+        true
+    }
+
+    pub unsafe fn match_any_char(pos: *mut *const i8) -> bool {
+        Self::match_char_2(MatchAnyCharClosure::to_fn(&MatchAnyCharClosure { _empty: 0 }), pos)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MatchAnyCharClosure {
+    pub _empty: u8,
+}
+
+impl MatchAnyCharClosure {
+    #[inline]
+    pub unsafe fn __invoke(c: i8) -> bool { Self::call(std::ptr::null::<Self>(), c) }
+
+    #[inline]
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(i8) -> bool> { Some(Self::__invoke) }
+
+    #[inline]
+    pub unsafe fn call(this: *const Self, c: i8) -> bool { true }
 }

@@ -4,284 +4,284 @@
 //
 // From src/debug/debug-frames.cc, src/debug/debug-frames.h
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::unique_ptr::unique_ptr_DeoptimizedFrameInfo;
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::lib::memory::UniquePtrDeoptimizedFrameInfo;
 use crate::opaque::AllowAllocationTag;
-use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_f7a63};
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::debug::debug::Debug;
-use crate::src::debug::debug_wasm_objects::GetWasmFunctionDebugName;
+use crate::src::debug::debug_wasm_objects::get_wasm_function_debug_name;
 use crate::src::deoptimizer::deoptimized_frame_info::DeoptimizedFrameInfo;
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
 use crate::src::execution::frames::{
-    CommonFrame, CommonFrameWithJSLinkage, CommonFrame_vtable, FrameSummary, FrameSummary_JavaScriptFrameSummary,
-    FrameSummary_WasmFrameSummary, InterpretedFrame, JavaScriptFrame, JavaScriptStackFrameIterator, StackFrame,
-    UnoptimizedJSFrame, WasmFrame, WasmFrame_vtable,
+    CommonFrame, CommonFrameVtable, CommonFrameWithJSLinkage, FrameSummary, InterpretedFrame, JavaScriptFrame,
+    JavaScriptFrameSummary, JavaScriptStackFrameIterator, StackFrame, UnoptimizedJSFrame, WasmFrame, WasmFrameSummary,
+    WasmFrameVtable,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::thread_local_top::ThreadLocalTop;
 use crate::src::execution::v8threads::ThreadVisitor;
-use crate::src::handles::handles::{DirectHandle, Handle, handle_Object, internal_handle_T_Isolate_ptr_72_3c72b};
-use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d4b93;
+use crate::src::handles::handles::{DirectHandle, Handle, handle};
+use crate::src::objects::casting::cast;
 use crate::src::objects::debug_objects::DebugInfo;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::Object;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::internal_Tagged_c3d49;
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::sandbox::check::sbxcheck_eq;
+use crate::src::utils::allocation::Malloced;
 use crate::src::wasm::wasm_objects::WasmTrustedInstanceData;
-
-impl FrameInspector {
-    pub unsafe fn ctor(this: *mut Self, frame: *mut CommonFrame, inlined_frame_index: i32, isolate: *mut Isolate) {
-        (*this).frame_ = frame;
-        (*this).inlined_frame_index_ = inlined_frame_index;
-        (*this).deoptimized_frame_ = unique_ptr_DeoptimizedFrameInfo::new_157();
-        (*this).isolate_ = isolate;
-        (*this).script_ = Handle::<Script>::new();
-        (*this).receiver_ = Handle::<Object>::new();
-        (*this).function_ = Handle::<JSFunction>::new();
-        (*this).source_position_ = -1;
-        (*this).is_optimized_ = false;
-        (*this).is_constructor_ = false;
-        // Extract the relevant information from the frame summary and discard it.
-        rt::local!(summary, FrameSummary);
-        FrameSummary::Get(summary, frame, inlined_frame_index);
-        let _summary = rt::guard(summary);
-        FrameSummary::EnsureSourcePositionsAvailable(summary);
-        (*this).is_constructor_ = FrameSummary::is_constructor(summary);
-        (*this).source_position_ = FrameSummary::SourcePosition(summary);
-        (*this).script_ = internal_Cast_T_SourceLocation_520_d4b93::<Object, Script>(
-            FrameSummary::script(summary),
-            SourceLocation::CurrentIfDebug(),
-        );
-        (*this).receiver_ = FrameSummary::receiver(summary);
-        if FrameSummary::IsJavaScript(summary) {
-            (*this).function_ = FrameSummary_JavaScriptFrameSummary::function(FrameSummary::AsJavaScript(summary));
-        }
-        let js_frame: *mut JavaScriptFrame = if StackFrame::is_javascript(frame as *const StackFrame) {
-            Self::javascript_frame(this)
-        } else {
-            std::ptr::null_mut::<JavaScriptFrame>()
-        };
-        (*this).is_optimized_ = !js_frame.is_null() && JavaScriptFrame::is_optimized(js_frame);
-        // Calculate the deoptimized frame.
-        if (*this).is_optimized_ {
-            unique_ptr_DeoptimizedFrameInfo::reset_DeoptimizedFrameInfo_ptr(
-                &raw mut (*this).deoptimized_frame_,
-                Deoptimizer::DebuggerInspectableFrame(js_frame, inlined_frame_index, isolate),
-            );
-        }
-    }
-
-    /// Destructor needs to be defined in the .cc file, because it instantiates
-    /// std::unique_ptr destructors but the types are not known in the header.
-    pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_DeoptimizedFrameInfo::__Cr_dtor_bed9e(&raw mut (*this).deoptimized_frame_);
-    }
-
-    pub unsafe fn javascript_frame(this: *mut Self) -> *mut JavaScriptFrame {
-        JavaScriptFrame::cast((*this).frame_ as *mut StackFrame)
-    }
-
-    pub unsafe fn GetParameter(this: *mut Self, index: i32) -> Handle<Object> {
-        if (*this).is_optimized_ {
-            return DeoptimizedFrameInfo::GetParameter((*this).deoptimized_frame_.op_arrow(), index);
-        }
-        let this_1 = Self::javascript_frame(this) as *const CommonFrameWithJSLinkage;
-        handle_Object(CommonFrameWithJSLinkage::GetParameter(this_1, index), (*this).isolate_)
-    }
-
-    pub unsafe fn GetExpression(this: *mut Self, index: i32) -> Handle<Object> {
-        if (*this).is_optimized_ {
-            DeoptimizedFrameInfo::GetExpression((*this).deoptimized_frame_.op_arrow(), index)
-        } else {
-            handle_Object(CommonFrame::GetExpression((*this).frame_, index), (*this).isolate_)
-        }
-    }
-
-    pub unsafe fn GetContext(this: *mut Self) -> Handle<Object> {
-        if (*this).deoptimized_frame_.to_bool() {
-            DeoptimizedFrameInfo::GetContext((*this).deoptimized_frame_.op_arrow())
-        } else {
-            handle_Object(
-                ((**((*this).frame_ as *const *const CommonFrame_vtable)).context)((*this).frame_),
-                (*this).isolate_,
-            )
-        }
-    }
-
-    pub unsafe fn GetFunctionName(this: *mut Self) -> DirectHandle<String_> {
-        if Self::IsWasm(this) {
-            let wasm_frame = WasmFrame::cast((*this).frame_ as *mut StackFrame);
-            let instance_data = internal_handle_T_Isolate_ptr_72_3c72b::<WasmTrustedInstanceData>(
-                ((**(wasm_frame as *const *const WasmFrame_vtable)).trusted_instance_data)(wasm_frame),
-                (*this).isolate_,
-            );
-            let top_func_index: i32 = {
-                rt::temp!(t_1, FrameSummary);
-                FrameSummary::Get(t_1.p(), wasm_frame as *const CommonFrame, (*this).inlined_frame_index_);
-                FrameSummary_WasmFrameSummary::function_index(FrameSummary::AsWasm(t_1.live())) as i32
-            };
-            return GetWasmFunctionDebugName(
-                (*this).isolate_,
-                DirectHandle::<WasmTrustedInstanceData>::internal_new_T_674_f08ef(instance_data),
-                top_func_index as u32,
-            );
-        }
-        JSFunction::GetDebugName(
-            (*this).isolate_,
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef((*this).function_),
-            StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true),
-        )
-    }
-
-    pub unsafe fn IsWasm(this: *mut Self) -> bool { StackFrame::is_wasm((*this).frame_ as *const StackFrame) }
-
-    pub unsafe fn IsJavaScript(this: *mut Self) -> bool {
-        StackFrame::is_javascript((*this).frame_ as *const StackFrame)
-    }
-
-    pub unsafe fn ParameterIsShadowedByContextLocal(
-        this: *mut Self,
-        info: DirectHandle<ScopeInfo>,
-        parameter_name: DirectHandle<String_>,
-    ) -> bool {
-        ScopeInfo::ContextSlotIndex(
-            info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            parameter_name.internal_op_deref_const_6bcd5(),
-        ) != -1
-    }
-}
-
-impl RedirectActiveFunctions {
-    pub unsafe fn ctor(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        shared: internal_Tagged_c3d49<SharedFunctionInfo>,
-        mode: RedirectActiveFunctions_Mode,
-    ) {
-        *(this as *mut ThreadVisitor) = ThreadVisitor::new();
-        (*this).base.vptr = &raw const RedirectActiveFunctions_VTABLE.0.0.slots as *const rt::Table;
-        (*this).shared_ = shared;
-        (*this).mode_ = mode;
-    }
-
-    pub unsafe fn VisitThread(this: *mut Self, isolate: *mut Isolate, top: *mut ThreadLocalTop) {
-        let debug_info = SharedFunctionInfo::GetDebugInfo((*this).shared_.op_arrow(), isolate);
-        let original_bytecode = DebugInfo::OriginalBytecodeArray(debug_info.op_arrow(), isolate);
-        let debug_bytecode = DebugInfo::DebugBytecodeArray(debug_info.op_arrow(), isolate);
-        {
-            rt::local!(it, JavaScriptStackFrameIterator);
-            JavaScriptStackFrameIterator::ctor_ThreadLocalTop_ptr(it, isolate, top);
-            while !JavaScriptStackFrameIterator::done(it) {
-                'next: {
-                    let frame = JavaScriptStackFrameIterator::frame(it);
-                    // Skip live-edited frames, they'll be restarted from scratch anyway.
-                    if Debug::ShouldRestartFrame(Isolate::debug(isolate), StackFrame::id(frame as *const StackFrame)) {
-                        break 'next;
-                    }
-                    let function: internal_Tagged_c3d49<JSFunction> = JavaScriptFrame::function(frame);
-                    if !StackFrame::is_interpreted(frame as *const StackFrame) {
-                        break 'next;
-                    }
-                    if JSFunction::shared(function.op_arrow()).base.base.op_ne::<1>((*this).shared_.base.base) {
-                        break 'next;
-                    }
-                    let interpreted_frame = frame as *mut InterpretedFrame;
-                    if (*this).mode_ == redirect_active_functions_mode::kUseDebugBytecode {
-                        let _cmp = base_CmpEQImpl_T_T_424_f7a63::<BytecodeArray, BytecodeArray>(
-                            UnoptimizedJSFrame::GetBytecodeArray(interpreted_frame as *const UnoptimizedJSFrame),
-                            original_bytecode,
-                        );
-                        rt::check!(_cmp, V8_Fatal, c"interpreted_frame->GetBytecodeArray() == original_bytecode");
-                        InterpretedFrame::PatchBytecodeArray(interpreted_frame, debug_bytecode);
-                    } else {
-                        let _cmp = base_CmpEQImpl_T_T_424_f7a63::<BytecodeArray, BytecodeArray>(
-                            UnoptimizedJSFrame::GetBytecodeArray(interpreted_frame as *const UnoptimizedJSFrame),
-                            debug_bytecode,
-                        );
-                        rt::check!(_cmp, V8_Fatal, c"interpreted_frame->GetBytecodeArray() == debug_bytecode");
-                        InterpretedFrame::PatchBytecodeArray(interpreted_frame, original_bytecode);
-                    }
-                }
-                JavaScriptStackFrameIterator::Advance(it);
-            }
-        }
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameInspector {
-    pub frame_: *mut CommonFrame,
-    pub inlined_frame_index_: i32,
-    pub deoptimized_frame_: unique_ptr_DeoptimizedFrameInfo,
-    pub isolate_: *mut Isolate,
-    pub script_: Handle<Script>,
-    pub receiver_: Handle<Object>,
-    pub function_: Handle<JSFunction>,
-    pub source_position_: i32,
-    pub is_optimized_: bool,
-    pub is_constructor_: bool,
+    pub frame: *mut CommonFrame,
+    pub inlined_frame_index: i32,
+    pub deoptimized_frame: UniquePtrDeoptimizedFrameInfo,
+    pub isolate: *mut Isolate,
+    pub script: Handle<Script>,
+    pub receiver: Handle<Object>,
+    pub function: Handle<JSFunction>,
+    pub source_position: i32,
+    pub is_optimized: bool,
+    pub is_constructor: bool,
 }
 
 impl FrameInspector {
     #[inline]
-    pub unsafe fn GetFunction(this: *const Self) -> Handle<JSFunction> { (*this).function_ }
+    pub unsafe fn get_function(this: *const Self) -> Handle<JSFunction> { (*this).function }
 
     #[inline]
-    pub unsafe fn GetScript(this: *mut Self) -> Handle<Script> { (*this).script_ }
+    pub unsafe fn get_script(this: *mut Self) -> Handle<Script> { (*this).script }
 
     #[inline]
-    pub unsafe fn GetSourcePosition(this: *mut Self) -> i32 { (*this).source_position_ }
+    pub unsafe fn get_source_position(this: *mut Self) -> i32 { (*this).source_position }
 
     #[inline]
-    pub unsafe fn GetReceiver(this: *mut Self) -> Handle<Object> { (*this).receiver_ }
+    pub unsafe fn get_receiver(this: *mut Self) -> Handle<Object> { (*this).receiver }
 
     #[inline]
-    pub unsafe fn inlined_frame_index(this: *const Self) -> i32 { (*this).inlined_frame_index_ }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RedirectActiveFunctions_vtable {
-    pub VisitThread: unsafe fn(*mut RedirectActiveFunctions, *mut Isolate, *mut ThreadLocalTop),
-    pub destroy: unsafe fn(*mut RedirectActiveFunctions),
-    pub delete: unsafe fn(*mut RedirectActiveFunctions),
+    pub unsafe fn inlined_frame_index(this: *const Self) -> i32 { (*this).inlined_frame_index }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedirectActiveFunctions {
     pub base: ThreadVisitor,
-    pub shared_: internal_Tagged_c3d49<SharedFunctionInfo>,
-    pub mode_: RedirectActiveFunctions_Mode,
+    pub shared: Tagged<SharedFunctionInfo>,
+    pub mode: RedirectActiveFunctionsMode,
 }
 
-pub static RedirectActiveFunctions_VTABLE: rt::Const<(rt::VTable<RedirectActiveFunctions_vtable>,)> =
+impl RedirectActiveFunctions {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ThreadVisitor::destroy(this as *mut ThreadVisitor); }
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum RedirectActiveFunctionsMode {
+    UseOriginalBytecode,
+    UseDebugBytecode,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RedirectActiveFunctionsVtable {
+    pub visit_thread: unsafe fn(*mut RedirectActiveFunctions, *mut Isolate, *mut ThreadLocalTop),
+    pub destroy: unsafe fn(*mut RedirectActiveFunctions),
+    pub delete: unsafe fn(*mut RedirectActiveFunctions),
+}
+
+pub static REDIRECT_ACTIVE_FUNCTIONS_VTABLE: rt::Const<(rt::VTable<RedirectActiveFunctionsVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: RedirectActiveFunctions_vtable {
-            VisitThread: RedirectActiveFunctions::VisitThread,
-            destroy: RedirectActiveFunctions::dtor,
+        slots: RedirectActiveFunctionsVtable {
+            visit_thread: RedirectActiveFunctions::visit_thread,
+            destroy: RedirectActiveFunctions::destroy,
             delete: |p0| unsafe {
-                RedirectActiveFunctions::dtor(p0);
+                RedirectActiveFunctions::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
         },
     },));
 
-impl RedirectActiveFunctions {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ThreadVisitor::dtor(this as *mut ThreadVisitor); }
+impl FrameInspector {
+    pub unsafe fn construct(this: *mut Self, frame: *mut CommonFrame, inlined_frame_index: i32, isolate: *mut Isolate) {
+        (*this).frame = frame;
+        (*this).inlined_frame_index = inlined_frame_index;
+        (*this).deoptimized_frame = UniquePtrDeoptimizedFrameInfo::new();
+        (*this).isolate = isolate;
+        (*this).script = Handle::<Script>::new();
+        (*this).receiver = Handle::<Object>::new();
+        (*this).function = Handle::<JSFunction>::new();
+        (*this).source_position = -1;
+        (*this).is_optimized = false;
+        (*this).is_constructor = false;
+        // Extract the relevant information from the frame summary and discard it.
+        rt::object!(summary = FrameSummary::get(frame, inlined_frame_index));
+        FrameSummary::ensure_source_positions_available(summary);
+        (*this).is_constructor = FrameSummary::is_constructor(summary);
+        (*this).source_position = FrameSummary::source_position(summary);
+        (*this).script = cast::<Handle<Object>, Handle<Script>, Script, Object>(FrameSummary::script(summary));
+        (*this).receiver = FrameSummary::receiver(summary);
+        if FrameSummary::is_java_script(summary) {
+            (*this).function = JavaScriptFrameSummary::function(FrameSummary::as_java_script(summary));
+        }
+        let js_frame: *mut JavaScriptFrame = if StackFrame::is_javascript(frame as *const StackFrame) {
+            Self::javascript_frame(this)
+        } else {
+            std::ptr::null_mut::<JavaScriptFrame>()
+        };
+        (*this).is_optimized = !js_frame.is_null() && JavaScriptFrame::is_optimized(js_frame);
+        // Calculate the deoptimized frame.
+        if (*this).is_optimized {
+            UniquePtrDeoptimizedFrameInfo::reset_ptr_6::<Malloced>(
+                &raw mut (*this).deoptimized_frame,
+                Deoptimizer::debugger_inspectable_frame(js_frame, inlined_frame_index, isolate),
+            );
+        }
+    }
+
+    /// Destructor needs to be defined in the .cc file, because it instantiates
+    /// std::unique_ptr destructors but the types are not known in the header.
+    pub unsafe fn destroy(this: *mut Self) {
+        UniquePtrDeoptimizedFrameInfo::destroy_8::<Malloced>(&raw mut (*this).deoptimized_frame);
+    }
 }
 
-pub type RedirectActiveFunctions_Mode = i32;
-pub mod redirect_active_functions_mode {
-    pub const kUseOriginalBytecode: i32 = 0;
-    pub const kUseDebugBytecode: i32 = 1;
+impl Destroy<(), (), (), 0, 0, 0> for FrameInspector {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { FrameInspector::destroy(this) }
+}
+
+impl FrameInspector {
+    pub unsafe fn javascript_frame(this: *mut Self) -> *mut JavaScriptFrame {
+        JavaScriptFrame::cast((*this).frame as *mut StackFrame)
+    }
+
+    pub unsafe fn get_parameter(this: *mut Self, index: i32) -> Handle<Object> {
+        if (*this).is_optimized {
+            return DeoptimizedFrameInfo::get_parameter((*this).deoptimized_frame.arrow(), index);
+        }
+        let object = Self::javascript_frame(this) as *const CommonFrameWithJSLinkage;
+        handle::<TaggedObject, Object>(CommonFrameWithJSLinkage::get_parameter(object, index), (*this).isolate)
+    }
+
+    pub unsafe fn get_expression(this: *mut Self, index: i32) -> Handle<Object> {
+        if (*this).is_optimized {
+            DeoptimizedFrameInfo::get_expression((*this).deoptimized_frame.arrow(), index)
+        } else {
+            handle::<TaggedObject, Object>(CommonFrame::get_expression((*this).frame, index), (*this).isolate)
+        }
+    }
+
+    pub unsafe fn get_context(this: *mut Self) -> Handle<Object> {
+        if (*this).deoptimized_frame.to_bool() {
+            DeoptimizedFrameInfo::get_context((*this).deoptimized_frame.arrow())
+        } else {
+            handle::<TaggedObject, Object>(
+                ((**((*this).frame as *const *const CommonFrameVtable)).context)((*this).frame),
+                (*this).isolate,
+            )
+        }
+    }
+
+    pub unsafe fn get_function_name(this: *mut Self) -> DirectHandle<String> {
+        if Self::is_wasm(this) {
+            let wasm_frame = WasmFrame::cast((*this).frame as *mut StackFrame);
+            let instance_data = handle::<Tagged<WasmTrustedInstanceData>, WasmTrustedInstanceData>(
+                ((**(wasm_frame as *const *const WasmFrameVtable)).trusted_instance_data)(wasm_frame),
+                (*this).isolate,
+            );
+            let top_func_index: i32 = {
+                rt::temp!(t, FrameSummary);
+                FrameSummary::get(t.p(), wasm_frame as *const CommonFrame, (*this).inlined_frame_index);
+                WasmFrameSummary::function_index(FrameSummary::as_wasm(t.live())) as i32
+            };
+            return get_wasm_function_debug_name(
+                (*this).isolate,
+                DirectHandle::<WasmTrustedInstanceData>::from_handle(instance_data),
+                top_func_index as u32,
+            );
+        }
+        JSFunction::get_debug_name(
+            (*this).isolate,
+            DirectHandle::<JSFunction>::from_handle((*this).function),
+            StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+        )
+    }
+
+    pub unsafe fn is_wasm(this: *mut Self) -> bool { StackFrame::is_wasm((*this).frame as *const StackFrame) }
+
+    pub unsafe fn is_java_script(this: *mut Self) -> bool {
+        StackFrame::is_javascript((*this).frame as *const StackFrame)
+    }
+
+    pub unsafe fn parameter_is_shadowed_by_context_local(
+        this: *mut Self,
+        info: DirectHandle<ScopeInfo>,
+        parameter_name: DirectHandle<String>,
+    ) -> bool {
+        ScopeInfo::context_slot_index(info.arrow().arrow().arrow(), parameter_name.deref()) != -1
+    }
+}
+
+impl RedirectActiveFunctions {
+    pub unsafe fn construct(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        shared: Tagged<SharedFunctionInfo>,
+        mode: RedirectActiveFunctionsMode,
+    ) {
+        *(this as *mut ThreadVisitor) = ThreadVisitor::new();
+        (*this).base.vptr = &raw const REDIRECT_ACTIVE_FUNCTIONS_VTABLE.0.0.slots as *const rt::Table;
+        (*this).shared = shared;
+        (*this).mode = mode;
+    }
+
+    pub unsafe fn visit_thread(this: *mut Self, isolate: *mut Isolate, top: *mut ThreadLocalTop) {
+        let debug_info = SharedFunctionInfo::get_debug_info((*this).shared.arrow(), isolate);
+        let original_bytecode = DebugInfo::original_bytecode_array_isolate(debug_info.arrow(), isolate);
+        let debug_bytecode = DebugInfo::debug_bytecode_array_with_isolate(debug_info.arrow(), isolate);
+        {
+            rt::local!(it = JavaScriptStackFrameIterator::construct_with_top(isolate, top));
+            while !JavaScriptStackFrameIterator::done(it) {
+                'next: {
+                    let frame = JavaScriptStackFrameIterator::frame(it);
+                    // Skip live-edited frames, they'll be restarted from scratch anyway.
+                    if Debug::should_restart_frame(Isolate::debug(isolate), StackFrame::id(frame as *const StackFrame))
+                    {
+                        break 'next;
+                    }
+                    let function: Tagged<JSFunction> = JavaScriptFrame::function(frame);
+                    if !StackFrame::is_interpreted(frame as *const StackFrame) {
+                        break 'next;
+                    }
+                    if JSFunction::shared(function.arrow()).base.base.ne((*this).shared.base.base) {
+                        break 'next;
+                    }
+                    let interpreted_frame = frame as *mut InterpretedFrame;
+                    if matches!((*this).mode, RedirectActiveFunctionsMode::UseDebugBytecode) {
+                        sbxcheck_eq!(
+                            UnoptimizedJSFrame::get_bytecode_array(interpreted_frame as *const UnoptimizedJSFrame),
+                            original_bytecode,
+                            c"interpreted_frame->GetBytecodeArray() == original_bytecode"
+                        );
+                        InterpretedFrame::patch_bytecode_array(interpreted_frame, debug_bytecode);
+                    } else {
+                        sbxcheck_eq!(
+                            UnoptimizedJSFrame::get_bytecode_array(interpreted_frame as *const UnoptimizedJSFrame),
+                            debug_bytecode,
+                            c"interpreted_frame->GetBytecodeArray() == debug_bytecode"
+                        );
+                        InterpretedFrame::patch_bytecode_array(interpreted_frame, original_bytecode);
+                    }
+                }
+                JavaScriptStackFrameIterator::advance(it);
+            }
+        }
+    }
 }

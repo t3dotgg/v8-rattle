@@ -12,5 +12,5 @@
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SlotStart {
-    pub address_: usize,
+    pub address: usize,
 }

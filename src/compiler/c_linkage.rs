@@ -5,19 +5,20 @@
 // From src/compiler/c-linkage.cc
 
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::{cmp_ge_impl_i32, v8_fatal};
+use crate::src::base::macros::{arraysize, arraysize_2};
 use crate::src::codegen::linkage_location::LinkageLocation;
-use crate::src::codegen::machine_type::{IsFloatingPoint, MachineType};
+use crate::src::codegen::machine_type::{MachineType, is_floating_point};
 use crate::src::codegen::reglist_base::RegListBase;
-use crate::src::codegen::signature::{Signature, SignatureBuilder_8166};
+use crate::src::codegen::signature::{Signature, SignatureBuilderLocationSignature};
 use crate::src::codegen::x64::register_x64::{
-    Register, XMMRegister, kReturnRegister0, kReturnRegister1, r8, r9, rcx, rdi, rdx, rsi, xmm0, xmm1, xmm2, xmm3,
-    xmm4, xmm5, xmm6, xmm7,
+    R8, R9, RCX, RDI, RDX, RETURN_REGISTER0, RETURN_REGISTER1, RSI, Register, XMM0, XMM1, XMM2, XMM3, XMM4, XMM5, XMM6,
+    XMM7, XMMRegister,
 };
-use crate::src::common::globals::{kDontAdaptArgumentsSentinel, kInvalidWasmSignatureHash};
-use crate::src::compiler::linkage::{CallDescriptor, Linkage};
-use crate::src::copies::base::logging::CmpGEImpl_i32_usize;
-use crate::src::sandbox::code_entrypoint_tag::kInvalidEntrypointTag;
+use crate::src::common::globals::{INVALID_WASM_SIGNATURE_HASH, kDontAdaptArgumentsSentinel};
+use crate::src::compiler::linkage::{CallDescriptor, CallDescriptorFlag, CallDescriptorKind, Linkage};
+use crate::src::compiler::operator::OperatorProperty;
+use crate::src::sandbox::code_entrypoint_tag::INVALID_ENTRYPOINT_TAG;
 use crate::src::zone::zone::Zone;
 
 /// As defined in https://www.agner.org/optimize/calling_conventions.pdf,
@@ -25,41 +26,41 @@ use crate::src::zone::zone::Zone;
 /// differentiating between GP and FP params. That's why we maintain two
 /// separate counters here. This also applies to Arm systems following
 /// the AAPCS and Windows on Arm.
-pub unsafe fn BuildParameterLocations(
+pub unsafe fn build_parameter_locations(
     msig: *const Signature<MachineType>,
-    kFPParamRegisterCount: usize,
-    kParamRegisterCount: usize,
-    kFPParamRegisters: *const XMMRegister,
-    kParamRegisters: *const Register,
-    out_locations: *mut SignatureBuilder_8166,
+    fp_param_register_count: usize,
+    param_register_count: usize,
+    fp_param_registers: *const XMMRegister,
+    param_registers: *const Register,
+    out_locations: *mut SignatureBuilderLocationSignature,
 ) {
     let mut stack_offset: i32 = 0;
     let mut num_params: usize = 0;
     let mut num_fp_params: usize = 0;
     let mut i: usize = 0;
     while i < Signature::<MachineType>::parameter_count(msig) {
-        let type_ = Signature::<MachineType>::GetParam(msig, i);
-        let spill: bool = if IsFloatingPoint(type_.representation()) {
-            num_fp_params >= kFPParamRegisterCount
+        let type_ = Signature::<MachineType>::get_param(msig, i);
+        let spill: bool = if is_floating_point(type_.representation()) {
+            num_fp_params >= fp_param_register_count
         } else {
-            num_params >= kParamRegisterCount
+            num_params >= param_register_count
         };
         if spill {
-            SignatureBuilder_8166::AddParam_LinkageLocation(
+            SignatureBuilderLocationSignature::add_param_location_signature(
                 out_locations,
-                LinkageLocation::ForCallerFrameSlot(-1 - stack_offset, type_),
+                LinkageLocation::for_caller_frame_slot(-1 - stack_offset, type_),
             );
             stack_offset = stack_offset.wrapping_add(1);
-        } else if IsFloatingPoint(type_.representation()) {
-            SignatureBuilder_8166::AddParam_LinkageLocation(
+        } else if is_floating_point(type_.representation()) {
+            SignatureBuilderLocationSignature::add_param_location_signature(
                 out_locations,
-                LinkageLocation::ForRegister((*kFPParamRegisters.add(num_fp_params)).base.code() as i32, type_),
+                LinkageLocation::for_register((*fp_param_registers.add(num_fp_params)).base.code() as i32, type_),
             );
             num_fp_params = num_fp_params.wrapping_add(1);
         } else {
-            SignatureBuilder_8166::AddParam_LinkageLocation(
+            SignatureBuilderLocationSignature::add_param_location_signature(
                 out_locations,
-                LinkageLocation::ForRegister((*kParamRegisters.add(num_params)).base.code() as i32, type_),
+                LinkageLocation::for_register((*param_registers.add(num_params)).base.code() as i32, type_),
             );
             num_params = num_params.wrapping_add(1);
         }
@@ -73,63 +74,63 @@ impl Linkage {
     /// integers and pointers of one word size each, i.e. no floating point,
     /// structs, pointers to members, etc.
     /// General code uses the above configuration data.
-    pub unsafe fn GetSimplifiedCDescriptor(
+    pub unsafe fn get_simplified_c_descriptor(
         zone: *mut Zone,
         msig: *const Signature<MachineType>,
-        mut flags: Flags<u32>,
-        properties: Flags<u8>,
+        mut flags: Flags<CallDescriptorFlag, u32>,
+        properties: Flags<OperatorProperty, u8>,
     ) -> *mut CallDescriptor {
-        let mut locations = SignatureBuilder_8166::new(
+        let mut locations = SignatureBuilderLocationSignature::new(
             zone,
             Signature::<MachineType>::return_count(msig),
             Signature::<MachineType>::parameter_count(msig),
         );
-        let _cmp = CmpGEImpl_i32_usize(2, locations.return_count_);
-        rt::check!(_cmp, V8_Fatal, c"2 >= locations.return_count_");
-        if locations.return_count_ > 0 {
-            let kFPReturnRegister = xmm0;
-            let reg: i8 = if IsFloatingPoint(Signature::<MachineType>::GetReturn(msig, 0).representation()) {
-                kFPReturnRegister.base.code()
+        let _cmp = cmp_ge_impl_i32::<usize>(2, locations.return_count);
+        rt::check!(_cmp, v8_fatal, c"2 >= locations.return_count_");
+        if locations.return_count > 0 {
+            let fp_return_register = XMM0;
+            let reg: i8 = if is_floating_point(Signature::<MachineType>::get_return(msig, 0).representation()) {
+                fp_return_register.base.code()
             } else {
-                kReturnRegister0.base.code()
+                RETURN_REGISTER0.base.code()
             };
             // TODO(chromium:1052746): Use the correctly sized register here (e.g. "al"
-            // if the return type is kBit), so we don't have to use a hacky bitwise AND
+            // if the return type is Bit), so we don't have to use a hacky bitwise AND
             // elsewhere.
-            SignatureBuilder_8166::AddReturn_LinkageLocation(
+            SignatureBuilderLocationSignature::add_return_location_signature(
                 &raw mut locations,
-                LinkageLocation::ForRegister(reg as i32, Signature::<MachineType>::GetReturn(msig, 0)),
+                LinkageLocation::for_register(reg as i32, Signature::<MachineType>::get_return(msig, 0)),
             );
         }
-        if locations.return_count_ > 1 {
-            SignatureBuilder_8166::AddReturn_LinkageLocation(
+        if locations.return_count > 1 {
+            SignatureBuilderLocationSignature::add_return_location_signature(
                 &raw mut locations,
-                LinkageLocation::ForRegister(
-                    kReturnRegister1.base.code() as i32,
-                    Signature::<MachineType>::GetReturn(msig, 1),
+                LinkageLocation::for_register(
+                    RETURN_REGISTER1.base.code() as i32,
+                    Signature::<MachineType>::get_return(msig, 1),
                 ),
             );
         }
-        let kParamRegisters: [Register; 6] = [rdi, rsi, rdx, rcx, r8, r9];
-        let kParamRegisterCount = rt::len(&raw const kParamRegisters) as i32;
-        let kFPParamRegisters: [XMMRegister; 8] = [xmm0, xmm1, xmm2, xmm3, xmm4, xmm5, xmm6, xmm7];
-        let kFPParamRegisterCount: usize = rt::len(&raw const kFPParamRegisters);
+        let param_registers: [Register; 6] = [RDI, RSI, RDX, RCX, R8, R9];
+        let param_register_count = arraysize_2!(param_registers);
+        let fp_param_registers: [XMMRegister; 8] = [XMM0, XMM1, XMM2, XMM3, XMM4, XMM5, XMM6, XMM7];
+        let fp_param_register_count: usize = arraysize!(fp_param_registers);
         // Add register and/or stack parameter(s).
-        BuildParameterLocations(
+        build_parameter_locations(
             msig,
-            kFPParamRegisterCount,
-            kParamRegisterCount as usize,
-            &raw const kFPParamRegisters as *const XMMRegister,
-            &raw const kParamRegisters as *const Register,
+            fp_param_register_count,
+            param_register_count as usize,
+            &raw const fp_param_registers as *const XMMRegister,
+            &raw const param_registers as *const Register,
             &raw mut locations,
         );
-        let kCalleeSaveRegisters = RegListBase::<Register> { regs_: 61448, _of: std::marker::PhantomData };
-        let kCalleeSaveFPRegisters = RegListBase::<XMMRegister>::new();
+        let callee_save_registers = RegListBase::<Register> { regs: 61448, _of: std::marker::PhantomData };
+        let callee_save_fp_registers = RegListBase::<XMMRegister>::new();
         // The target for C calls is always an address (i.e. machine pointer).
         let target_type = MachineType::Pointer();
-        let target_loc = LinkageLocation::ForAnyRegister(target_type);
-        <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kNoAllocate);
-        // Use kInvalidEntrypointTag since C call functions are never supposed
+        let target_loc = LinkageLocation::for_any_register(target_type);
+        <Flags<CallDescriptorFlag, u32>>::bitor_assign(&raw mut flags, CallDescriptorFlag::NoAllocate);
+        // Use INVALID_ENTRYPOINT_TAG since C call functions are never supposed
         // to be called indirectly through Code objects.
         // --
         // kind
@@ -141,22 +142,22 @@ impl Linkage {
         // properties
         // callee-saved registers
         // callee-saved fp regs
-        Zone::New_CallDescriptor(
+        Zone::make_call_descriptor_2(
             zone,
-            CallDescriptor::kCallAddress,
-            kInvalidEntrypointTag,
+            CallDescriptorKind::CallAddress,
+            INVALID_ENTRYPOINT_TAG,
             target_type,
             target_loc,
-            SignatureBuilder_8166::Get(&raw const locations),
+            SignatureBuilderLocationSignature::get(&raw const locations),
             0,
             properties,
-            kCalleeSaveRegisters,
-            kCalleeSaveFPRegisters,
+            callee_save_registers,
+            callee_save_fp_registers,
             flags,
             c"c-call".as_ptr(),
             RegListBase::<Register>::new(),
             0,
-            kInvalidWasmSignatureHash,
+            INVALID_WASM_SIGNATURE_HASH,
             kDontAdaptArgumentsSentinel,
         )
     }

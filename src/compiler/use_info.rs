@@ -4,197 +4,200 @@
 //
 // From src/compiler/use-info.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::src::base::logging::V8_Fatal;
-use crate::src::codegen::machine_type::{
-    MachineRepresentation, MachineType, machine_representation, op_shl_MachineRepresentation,
-};
-use crate::src::compiler::feedback_source::FeedbackSource;
-use crate::src::compiler::globals::{CheckForMinusZeroMode, check_for_minus_zero_mode};
-use crate::src::copies::base::hashing::{hash_combine_TruncationKind_IdentifyZeros, hash_combine_b58a};
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::src::base::address_region::PrintOpcode;
+use crate::src::base::hashing::{HashValue, hash_combine_4};
+use crate::src::codegen::external_reference::Eq;
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, print_machine_representation};
+use crate::src::compiler::{common_operator, feedback_source};
+use crate::src::compiler::feedback_source::{FeedbackSource, print_feedback_source};
+use crate::src::compiler::globals::CheckForMinusZeroMode;
+use crate::src::copies::base::hashing::hash_combine_identify_zeros;
 
 /// Enum to specify if `+0` and `-0` should be treated as the same value.
-pub type IdentifyZeros = u8;
-/// `+0` and `-0` should be treated as the same value.
-pub const kIdentifyZeros: IdentifyZeros = 0;
-/// `+0` and `-0` should be treated as different values.
-pub const kDistinguishZeros: IdentifyZeros = 1;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IdentifyZeros {
+    /// `+0` and `-0` should be treated as the same value.
+    IdentifyZeros,
+    /// `+0` and `-0` should be treated as different values.
+    DistinguishZeros,
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Truncation {
-    pub kind_: Truncation_TruncationKind,
-    pub identify_zeros_: IdentifyZeros,
-    pub check_safe_integer_: bool,
+    pub kind: TruncationKind,
+    pub identify_zeros: IdentifyZeros,
+    pub check_safe_integer: bool,
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TruncationKind {
+    None,
+    Bool,
+    Word32,
+    Word64,
+    OddballAndBigIntToNumber,
+    BooleanAndNullAndBigIntToNumber,
+    Any,
 }
 
 impl Truncation {
     /// Constructors.
     #[inline]
-    pub unsafe fn None_() -> Self { Self::new(truncation_truncation_kind::kNone, kIdentifyZeros, false) }
+    pub unsafe fn none() -> Self { Self::new(TruncationKind::None, IdentifyZeros::IdentifyZeros, false) }
 
     #[inline]
-    pub unsafe fn Bool() -> Self { Self::new(truncation_truncation_kind::kBool, kIdentifyZeros, false) }
+    pub unsafe fn bool() -> Self { Self::new(TruncationKind::Bool, IdentifyZeros::IdentifyZeros, false) }
 
     #[inline]
-    pub unsafe fn Word32() -> Self { Self::new(truncation_truncation_kind::kWord32, kIdentifyZeros, false) }
+    pub unsafe fn word32() -> Self { Self::new(TruncationKind::Word32, IdentifyZeros::IdentifyZeros, false) }
 
     #[inline]
-    pub unsafe fn Word32WithSafeIntCheck() -> Self {
-        Self::new(truncation_truncation_kind::kWord32, kIdentifyZeros, true)
+    pub unsafe fn word32_with_safe_int_check() -> Self {
+        Self::new(TruncationKind::Word32, IdentifyZeros::IdentifyZeros, true)
     }
 
     #[inline]
-    pub unsafe fn Word64() -> Self { Self::new(truncation_truncation_kind::kWord64, kIdentifyZeros, false) }
+    pub unsafe fn word64() -> Self { Self::new(TruncationKind::Word64, IdentifyZeros::IdentifyZeros, false) }
 
     #[inline]
-    pub unsafe fn BooleanAndNullAndBigIntToNumber(identify_zeros: IdentifyZeros) -> Self {
-        Self::new(truncation_truncation_kind::kBooleanAndNullAndBigIntToNumber, identify_zeros, false)
+    pub unsafe fn boolean_and_null_and_bigint_to_number(identify_zeros: IdentifyZeros) -> Self {
+        Self::new(TruncationKind::BooleanAndNullAndBigIntToNumber, identify_zeros, false)
     }
 
     #[inline]
-    pub unsafe fn OddballAndBigIntToNumber(identify_zeros: IdentifyZeros) -> Self {
-        Self::new(truncation_truncation_kind::kOddballAndBigIntToNumber, identify_zeros, false)
+    pub unsafe fn oddball_and_bigint_to_number(identify_zeros: IdentifyZeros) -> Self {
+        Self::new(TruncationKind::OddballAndBigIntToNumber, identify_zeros, false)
     }
 
     #[inline]
-    pub unsafe fn Any(identify_zeros: IdentifyZeros, check_safe_integer: bool) -> Self {
-        Self::new(truncation_truncation_kind::kAny, identify_zeros, check_safe_integer)
+    pub unsafe fn any(identify_zeros: IdentifyZeros, check_safe_integer: bool) -> Self {
+        Self::new(TruncationKind::Any, identify_zeros, check_safe_integer)
     }
 
     #[inline]
-    pub unsafe fn Generalize(t1: Self, t2: Self) -> Self {
+    pub unsafe fn generalize(t1: Self, t2: Self) -> Self {
         Self::new(
-            Self::Generalize_TruncationKind(t1.kind(), t2.kind()),
-            Self::GeneralizeIdentifyZeros(t1.identify_zeros(), t2.identify_zeros()),
+            Self::generalize_truncation_kind(t1.kind(), t2.kind()),
+            Self::generalize_identify_zeros(t1.identify_zeros(), t2.identify_zeros()),
             t1.check_safe_integer() || t2.check_safe_integer(),
         )
     }
 
     /// Queries.
     #[inline]
-    pub unsafe fn IsUnused(self) -> bool { self.kind_ == truncation_truncation_kind::kNone }
+    pub unsafe fn is_unused(self) -> bool { matches!(self.kind, TruncationKind::None) }
 
     #[inline]
-    pub unsafe fn IsUsedAsBool(self) -> bool { Self::LessGeneral(self.kind_, truncation_truncation_kind::kBool) }
+    pub unsafe fn is_used_as_bool(self) -> bool { Self::less_general(self.kind, TruncationKind::Bool) }
 
     #[inline]
-    pub unsafe fn IsUsedAsWord32(self) -> bool { Self::LessGeneral(self.kind_, truncation_truncation_kind::kWord32) }
+    pub unsafe fn is_used_as_word32(self) -> bool { Self::less_general(self.kind, TruncationKind::Word32) }
 
     #[inline]
-    pub unsafe fn IsUsedAsWord64(self) -> bool { Self::LessGeneral(self.kind_, truncation_truncation_kind::kWord64) }
+    pub unsafe fn is_used_as_word64(self) -> bool { Self::less_general(self.kind, TruncationKind::Word64) }
 
     #[inline]
-    pub unsafe fn TruncatesBooleanAndNullAndBigIntToNumber(self) -> bool {
-        Self::LessGeneral(self.kind_, truncation_truncation_kind::kBooleanAndNullAndBigIntToNumber)
+    pub unsafe fn truncates_boolean_and_null_and_bigint_to_number(self) -> bool {
+        Self::less_general(self.kind, TruncationKind::BooleanAndNullAndBigIntToNumber)
     }
 
     #[inline]
-    pub unsafe fn TruncatesOddballAndBigIntToNumber(self) -> bool {
-        Self::LessGeneral(self.kind_, truncation_truncation_kind::kOddballAndBigIntToNumber)
+    pub unsafe fn truncates_oddball_and_bigint_to_number(self) -> bool {
+        Self::less_general(self.kind, TruncationKind::OddballAndBigIntToNumber)
     }
 
     #[inline]
-    pub unsafe fn IdentifiesZeroAndMinusZero(self) -> bool { self.identify_zeros() == kIdentifyZeros }
+    pub unsafe fn identifies_zero_and_minus_zero(self) -> bool {
+        matches!(self.identify_zeros(), IdentifyZeros::IdentifyZeros)
+    }
 
     /// Operators.
     #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool {
+    pub unsafe fn eq(self, other: Self) -> bool {
         self.kind() == other.kind()
             && self.identify_zeros() == other.identify_zeros()
             && self.check_safe_integer() == other.check_safe_integer()
     }
 
     #[inline]
-    pub unsafe fn op_ne(self, other: Self) -> bool { !self.op_eq(other) }
+    pub unsafe fn ne(self, other: Self) -> bool { !self.eq(other) }
 
     #[inline]
-    pub unsafe fn IsLessGeneralThan(this: *const Self, other: Self) -> bool {
-        Self::LessGeneral((*this).kind(), other.kind())
-            && Self::LessGeneralIdentifyZeros((*this).identify_zeros(), other.identify_zeros())
+    pub unsafe fn is_less_general_than(this: *const Self, other: Self) -> bool {
+        Self::less_general((*this).kind(), other.kind())
+            && Self::less_general_identify_zeros((*this).identify_zeros(), other.identify_zeros())
             && (*this).check_safe_integer() <= other.check_safe_integer()
     }
 
     #[inline]
-    pub unsafe fn identify_zeros(self) -> IdentifyZeros { self.identify_zeros_ }
+    pub unsafe fn identify_zeros(self) -> IdentifyZeros { self.identify_zeros }
 
     #[inline]
-    pub unsafe fn check_safe_integer(self) -> bool { self.check_safe_integer_ }
-}
+    pub unsafe fn check_safe_integer(self) -> bool { self.check_safe_integer }
 
-pub type Truncation_TruncationKind = u8;
-pub mod truncation_truncation_kind {
-    pub const kNone: u8 = 0;
-    pub const kBool: u8 = 1;
-    pub const kWord32: u8 = 2;
-    pub const kWord64: u8 = 3;
-    pub const kOddballAndBigIntToNumber: u8 = 4;
-    pub const kBooleanAndNullAndBigIntToNumber: u8 = 5;
-    pub const kAny: u8 = 6;
-}
-
-impl Truncation {
     #[inline]
-    pub unsafe fn new(
-        kind: Truncation_TruncationKind,
-        identify_zeros: IdentifyZeros,
-        check_safe_integer: bool,
-    ) -> Self {
-        Self { kind_: kind, identify_zeros_: identify_zeros, check_safe_integer_: check_safe_integer }
+    pub unsafe fn new(kind: TruncationKind, identify_zeros: IdentifyZeros, check_safe_integer: bool) -> Self {
+        Self { kind, identify_zeros, check_safe_integer }
     }
 
     #[inline]
-    pub unsafe fn kind(self) -> Truncation_TruncationKind { self.kind_ }
+    pub unsafe fn kind(self) -> TruncationKind { self.kind }
 }
 
 #[inline]
-pub unsafe fn hash_value_Truncation_ref(truncation: Truncation) -> usize {
-    hash_combine_TruncationKind_IdentifyZeros(truncation.kind(), truncation.identify_zeros())
+pub unsafe fn hash_value(truncation: Truncation) -> usize {
+    hash_combine_identify_zeros(truncation.kind(), truncation.identify_zeros())
+}
+
+impl HashValue for Truncation {
+    #[inline(always)]
+    unsafe fn hash_value(truncation: Self) -> usize { hash_value(truncation) }
 }
 
 #[inline]
-pub unsafe fn op_shl_Truncation_ref(os: *mut ostream, truncation: *const Truncation) -> *mut ostream {
-    op_shl_char_traits_i8_i8_ptr(os, Truncation::description(truncation))
+pub unsafe fn print_truncation(os: *mut basic_ostream, truncation: *const Truncation) -> *mut basic_ostream {
+    print_str(os, Truncation::description(truncation))
 }
 
-pub type TypeCheckKind = u8;
-pub mod type_check_kind {
-    pub const kNone: u8 = 0;
-    pub const kSignedSmall: u8 = 1;
-    pub const kSigned32: u8 = 2;
-    pub const kSigned64: u8 = 3;
-    pub const kUnsigned64: u8 = 4;
-    pub const kAdditiveSafeInteger: u8 = 5;
-    pub const kNumber: u8 = 6;
-    pub const kNumberOrBoolean: u8 = 7;
-    pub const kNumberOrOddball: u8 = 8;
-    pub const kHeapObject: u8 = 9;
-    pub const kBigInt: u8 = 10;
-    pub const kBigInt64: u8 = 11;
-    pub const kArrayIndex: u8 = 12;
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TypeCheckKind {
+    None,
+    SignedSmall,
+    Signed32,
+    Signed64,
+    Unsigned64,
+    AdditiveSafeInteger,
+    Number,
+    NumberOrBoolean,
+    NumberOrOddball,
+    HeapObject,
+    BigInt,
+    BigInt64,
+    ArrayIndex,
 }
 
 #[inline]
-pub unsafe fn op_shl_TypeCheckKind(os: *mut ostream, type_check: TypeCheckKind) -> *mut ostream {
+pub unsafe fn print_type_check_kind(os: *mut basic_ostream, type_check: TypeCheckKind) -> *mut basic_ostream {
     match type_check {
-        type_check_kind::kNone => return op_shl_char_traits_i8_i8_ptr(os, c"None".as_ptr()),
-        type_check_kind::kSignedSmall => return op_shl_char_traits_i8_i8_ptr(os, c"SignedSmall".as_ptr()),
-        type_check_kind::kSigned32 => return op_shl_char_traits_i8_i8_ptr(os, c"Signed32".as_ptr()),
-        type_check_kind::kSigned64 => return op_shl_char_traits_i8_i8_ptr(os, c"Signed64".as_ptr()),
-        type_check_kind::kUnsigned64 => return op_shl_char_traits_i8_i8_ptr(os, c"Unsigned64".as_ptr()),
-        type_check_kind::kAdditiveSafeInteger => {
-            return op_shl_char_traits_i8_i8_ptr(os, c"AdditiveSafeInteger".as_ptr());
-        }
-        type_check_kind::kNumber => return op_shl_char_traits_i8_i8_ptr(os, c"Number".as_ptr()),
-        type_check_kind::kNumberOrBoolean => return op_shl_char_traits_i8_i8_ptr(os, c"NumberOrBoolean".as_ptr()),
-        type_check_kind::kNumberOrOddball => return op_shl_char_traits_i8_i8_ptr(os, c"NumberOrOddball".as_ptr()),
-        type_check_kind::kHeapObject => return op_shl_char_traits_i8_i8_ptr(os, c"HeapObject".as_ptr()),
-        type_check_kind::kBigInt => return op_shl_char_traits_i8_i8_ptr(os, c"BigInt".as_ptr()),
-        type_check_kind::kBigInt64 => return op_shl_char_traits_i8_i8_ptr(os, c"BigInt64".as_ptr()),
-        type_check_kind::kArrayIndex => return op_shl_char_traits_i8_i8_ptr(os, c"ArrayIndex".as_ptr()),
-        _ => {}
+        TypeCheckKind::None => print_str(os, c"None".as_ptr()),
+        TypeCheckKind::SignedSmall => print_str(os, c"SignedSmall".as_ptr()),
+        TypeCheckKind::Signed32 => print_str(os, c"Signed32".as_ptr()),
+        TypeCheckKind::Signed64 => print_str(os, c"Signed64".as_ptr()),
+        TypeCheckKind::Unsigned64 => print_str(os, c"Unsigned64".as_ptr()),
+        TypeCheckKind::AdditiveSafeInteger => print_str(os, c"AdditiveSafeInteger".as_ptr()),
+        TypeCheckKind::Number => print_str(os, c"Number".as_ptr()),
+        TypeCheckKind::NumberOrBoolean => print_str(os, c"NumberOrBoolean".as_ptr()),
+        TypeCheckKind::NumberOrOddball => print_str(os, c"NumberOrOddball".as_ptr()),
+        TypeCheckKind::HeapObject => print_str(os, c"HeapObject".as_ptr()),
+        TypeCheckKind::BigInt => print_str(os, c"BigInt".as_ptr()),
+        TypeCheckKind::BigInt64 => print_str(os, c"BigInt64".as_ptr()),
+        TypeCheckKind::ArrayIndex => print_str(os, c"ArrayIndex".as_ptr()),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
 /// The {UseInfo} class is used to describe a use of an input of a node.
@@ -216,10 +219,10 @@ pub unsafe fn op_shl_TypeCheckKind(os: *mut ostream, type_check: TypeCheckKind) 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UseInfo {
-    pub representation_: MachineRepresentation,
-    pub truncation_: Truncation,
-    pub type_check_: TypeCheckKind,
-    pub feedback_: FeedbackSource,
+    pub representation: MachineRepresentation,
+    pub truncation: Truncation,
+    pub type_check: TypeCheckKind,
+    pub feedback: FeedbackSource,
 }
 
 impl UseInfo {
@@ -230,338 +233,352 @@ impl UseInfo {
         type_check: TypeCheckKind,
         feedback: FeedbackSource,
     ) -> Self {
-        Self { representation_: representation, truncation_: truncation, type_check_: type_check, feedback_: feedback }
+        Self { representation, truncation, type_check, feedback }
     }
 
     #[inline]
-    pub unsafe fn TruncatingWord32() -> Self {
-        Self::new(machine_representation::kWord32, Truncation::Word32(), type_check_kind::kNone, FeedbackSource::new())
+    pub unsafe fn truncating_word32() -> Self {
+        Self::new(MachineRepresentation::Word32, Truncation::word32(), TypeCheckKind::None, FeedbackSource::new())
     }
 
     #[inline]
-    pub unsafe fn TruncatingWord64() -> Self {
-        Self::new(machine_representation::kWord64, Truncation::Word64(), type_check_kind::kNone, FeedbackSource::new())
+    pub unsafe fn truncating_word64() -> Self {
+        Self::new(MachineRepresentation::Word64, Truncation::word64(), TypeCheckKind::None, FeedbackSource::new())
     }
 
     #[inline]
-    pub unsafe fn CheckedBigIntTruncatingWord64(feedback: FeedbackSource) -> Self {
-        // Note that Trunction::Word64() can safely use kIdentifyZero, because
+    pub unsafe fn checked_bigint_truncating_word64(feedback: FeedbackSource) -> Self {
+        // Note that Trunction::word64() can safely use kIdentifyZero, because
         // TypeCheckKind::kBigInt will make sure we deopt for anything other than
         // type BigInt anyway.
-        Self::new(machine_representation::kWord64, Truncation::Word64(), type_check_kind::kBigInt, feedback)
+        Self::new(MachineRepresentation::Word64, Truncation::word64(), TypeCheckKind::BigInt, feedback)
     }
 
     #[inline]
-    pub unsafe fn CheckedBigInt64AsWord64(feedback: FeedbackSource) -> Self {
+    pub unsafe fn checked_bigint64_as_word64(feedback: FeedbackSource) -> Self {
         Self::new(
-            machine_representation::kWord64,
-            Truncation::Any(kDistinguishZeros, false),
-            type_check_kind::kBigInt64,
+            MachineRepresentation::Word64,
+            Truncation::any(IdentifyZeros::DistinguishZeros, false),
+            TypeCheckKind::BigInt64,
             feedback,
         )
     }
 
     #[inline]
-    pub unsafe fn Word64(identify_zeros: IdentifyZeros) -> Self {
+    pub unsafe fn word64(identify_zeros: IdentifyZeros) -> Self {
         Self::new(
-            machine_representation::kWord64,
-            Truncation::Any(identify_zeros, false),
-            type_check_kind::kNone,
+            MachineRepresentation::Word64,
+            Truncation::any(identify_zeros, false),
+            TypeCheckKind::None,
             FeedbackSource::new(),
         )
     }
 
     #[inline]
-    pub unsafe fn Word() -> Self {
+    pub unsafe fn word() -> Self {
         Self::new(
             MachineType::PointerRepresentation(),
-            Truncation::Any(kDistinguishZeros, false),
-            type_check_kind::kNone,
+            Truncation::any(IdentifyZeros::DistinguishZeros, false),
+            TypeCheckKind::None,
             FeedbackSource::new(),
         )
     }
 
     #[inline]
-    pub unsafe fn Bool() -> Self {
-        Self::new(machine_representation::kBit, Truncation::Bool(), type_check_kind::kNone, FeedbackSource::new())
+    pub unsafe fn bool() -> Self {
+        Self::new(MachineRepresentation::Bit, Truncation::bool(), TypeCheckKind::None, FeedbackSource::new())
     }
 
     #[inline]
-    pub unsafe fn Float32() -> Self {
+    pub unsafe fn float32() -> Self {
         Self::new(
-            machine_representation::kFloat32,
-            Truncation::Any(kDistinguishZeros, false),
-            type_check_kind::kNone,
+            MachineRepresentation::Float32,
+            Truncation::any(IdentifyZeros::DistinguishZeros, false),
+            TypeCheckKind::None,
             FeedbackSource::new(),
         )
     }
 
     #[inline]
-    pub unsafe fn Float16RawBits() -> Self {
+    pub unsafe fn float16_raw_bits() -> Self {
         Self::new(
-            machine_representation::kFloat16RawBits,
-            Truncation::Any(kDistinguishZeros, false),
-            type_check_kind::kNone,
+            MachineRepresentation::Float16RawBits,
+            Truncation::any(IdentifyZeros::DistinguishZeros, false),
+            TypeCheckKind::None,
             FeedbackSource::new(),
         )
     }
 
     #[inline]
-    pub unsafe fn Float64() -> Self {
+    pub unsafe fn float64() -> Self {
         Self::new(
-            machine_representation::kFloat64,
-            Truncation::Any(kDistinguishZeros, false),
-            type_check_kind::kNone,
+            MachineRepresentation::Float64,
+            Truncation::any(IdentifyZeros::DistinguishZeros, false),
+            TypeCheckKind::None,
             FeedbackSource::new(),
         )
     }
 
     #[inline]
-    pub unsafe fn TruncatingFloat64(identify_zeros: IdentifyZeros) -> Self {
+    pub unsafe fn truncating_float64(identify_zeros: IdentifyZeros) -> Self {
         Self::new(
-            machine_representation::kFloat64,
-            Truncation::OddballAndBigIntToNumber(identify_zeros),
-            type_check_kind::kNone,
+            MachineRepresentation::Float64,
+            Truncation::oddball_and_bigint_to_number(identify_zeros),
+            TypeCheckKind::None,
             FeedbackSource::new(),
         )
     }
 
     #[inline]
-    pub unsafe fn CheckedSafeIntTruncatingWord32(feedback: FeedbackSource) -> Self {
+    pub unsafe fn checked_safe_int_truncating_word32(feedback: FeedbackSource) -> Self {
         Self::new(
-            machine_representation::kWord32,
-            Truncation::Word32WithSafeIntCheck(),
-            type_check_kind::kAdditiveSafeInteger,
+            MachineRepresentation::Word32,
+            Truncation::word32_with_safe_int_check(),
+            TypeCheckKind::AdditiveSafeInteger,
             feedback,
         )
     }
 
     #[inline]
-    pub unsafe fn CheckedSafeIntAsWord64(feedback: FeedbackSource) -> Self {
+    pub unsafe fn checked_safe_int_as_word64(feedback: FeedbackSource) -> Self {
         Self::new(
-            machine_representation::kWord64,
-            Truncation::Any(kDistinguishZeros, true),
-            type_check_kind::kAdditiveSafeInteger,
+            MachineRepresentation::Word64,
+            Truncation::any(IdentifyZeros::DistinguishZeros, true),
+            TypeCheckKind::AdditiveSafeInteger,
             feedback,
         )
     }
 
     #[inline]
-    pub unsafe fn TruncatingFloat64OrUndefined(identify_zeros: IdentifyZeros) -> Self {
+    pub unsafe fn truncating_float64_or_undefined(identify_zeros: IdentifyZeros) -> Self {
         Self::new(
-            machine_representation::kFloat64,
-            Truncation::BooleanAndNullAndBigIntToNumber(identify_zeros),
-            type_check_kind::kNone,
+            MachineRepresentation::Float64,
+            Truncation::boolean_and_null_and_bigint_to_number(identify_zeros),
+            TypeCheckKind::None,
             FeedbackSource::new(),
         )
     }
 
     #[inline]
-    pub unsafe fn AnyTagged() -> Self {
+    pub unsafe fn any_tagged() -> Self {
         Self::new(
-            machine_representation::kTagged,
-            Truncation::Any(kDistinguishZeros, false),
-            type_check_kind::kNone,
+            MachineRepresentation::Tagged,
+            Truncation::any(IdentifyZeros::DistinguishZeros, false),
+            TypeCheckKind::None,
             FeedbackSource::new(),
         )
     }
 
     #[inline]
-    pub unsafe fn TaggedSigned() -> Self {
+    pub unsafe fn tagged_signed() -> Self {
         Self::new(
-            machine_representation::kTaggedSigned,
-            Truncation::Any(kDistinguishZeros, false),
-            type_check_kind::kNone,
+            MachineRepresentation::TaggedSigned,
+            Truncation::any(IdentifyZeros::DistinguishZeros, false),
+            TypeCheckKind::None,
             FeedbackSource::new(),
         )
     }
 
     #[inline]
-    pub unsafe fn TaggedPointer() -> Self {
+    pub unsafe fn tagged_pointer() -> Self {
         Self::new(
-            machine_representation::kTaggedPointer,
-            Truncation::Any(kDistinguishZeros, false),
-            type_check_kind::kNone,
+            MachineRepresentation::TaggedPointer,
+            Truncation::any(IdentifyZeros::DistinguishZeros, false),
+            TypeCheckKind::None,
             FeedbackSource::new(),
         )
     }
 
     /// Possibly deoptimizing conversions.
     #[inline]
-    pub unsafe fn CheckedTaggedAsArrayIndex(feedback: FeedbackSource) -> Self {
+    pub unsafe fn checked_tagged_as_array_index(feedback: FeedbackSource) -> Self {
         Self::new(
             MachineType::PointerRepresentation(),
-            Truncation::Any(kIdentifyZeros, false),
-            type_check_kind::kArrayIndex,
+            Truncation::any(IdentifyZeros::IdentifyZeros, false),
+            TypeCheckKind::ArrayIndex,
             feedback,
         )
     }
 
     #[inline]
-    pub unsafe fn CheckedHeapObjectAsTaggedPointer(feedback: FeedbackSource) -> Self {
+    pub unsafe fn checked_heap_object_as_tagged_pointer(feedback: FeedbackSource) -> Self {
         Self::new(
-            machine_representation::kTaggedPointer,
-            Truncation::Any(kDistinguishZeros, false),
-            type_check_kind::kHeapObject,
+            MachineRepresentation::TaggedPointer,
+            Truncation::any(IdentifyZeros::DistinguishZeros, false),
+            TypeCheckKind::HeapObject,
             feedback,
         )
     }
 
     #[inline]
-    pub unsafe fn CheckedBigIntAsTaggedPointer(feedback: FeedbackSource) -> Self {
+    pub unsafe fn checked_bigint_as_tagged_pointer(feedback: FeedbackSource) -> Self {
         Self::new(
-            machine_representation::kTaggedPointer,
-            Truncation::Any(kDistinguishZeros, false),
-            type_check_kind::kBigInt,
+            MachineRepresentation::TaggedPointer,
+            Truncation::any(IdentifyZeros::DistinguishZeros, false),
+            TypeCheckKind::BigInt,
             feedback,
         )
     }
 
     #[inline]
-    pub unsafe fn CheckedSignedSmallAsTaggedSigned(feedback: FeedbackSource, identify_zeros: IdentifyZeros) -> Self {
+    pub unsafe fn checked_signed_small_as_tagged_signed(
+        feedback: FeedbackSource,
+        identify_zeros: IdentifyZeros,
+    ) -> Self {
         Self::new(
-            machine_representation::kTaggedSigned,
-            Truncation::Any(identify_zeros, false),
-            type_check_kind::kSignedSmall,
+            MachineRepresentation::TaggedSigned,
+            Truncation::any(identify_zeros, false),
+            TypeCheckKind::SignedSmall,
             feedback,
         )
     }
 
     #[inline]
-    pub unsafe fn CheckedSignedSmallAsWord32(identify_zeros: IdentifyZeros, feedback: FeedbackSource) -> Self {
+    pub unsafe fn checked_signed_small_as_word32(identify_zeros: IdentifyZeros, feedback: FeedbackSource) -> Self {
         Self::new(
-            machine_representation::kWord32,
-            Truncation::Any(identify_zeros, false),
-            type_check_kind::kSignedSmall,
+            MachineRepresentation::Word32,
+            Truncation::any(identify_zeros, false),
+            TypeCheckKind::SignedSmall,
             feedback,
         )
     }
 
     #[inline]
-    pub unsafe fn CheckedSigned32AsWord32(identify_zeros: IdentifyZeros, feedback: FeedbackSource) -> Self {
+    pub unsafe fn checked_signed32_as_word32(identify_zeros: IdentifyZeros, feedback: FeedbackSource) -> Self {
         Self::new(
-            machine_representation::kWord32,
-            Truncation::Any(identify_zeros, false),
-            type_check_kind::kSigned32,
+            MachineRepresentation::Word32,
+            Truncation::any(identify_zeros, false),
+            TypeCheckKind::Signed32,
             feedback,
         )
     }
 
     #[inline]
-    pub unsafe fn CheckedSigned64AsWord64(identify_zeros: IdentifyZeros, feedback: FeedbackSource) -> Self {
+    pub unsafe fn checked_signed64_as_word64(identify_zeros: IdentifyZeros, feedback: FeedbackSource) -> Self {
         Self::new(
-            machine_representation::kWord64,
-            Truncation::Any(identify_zeros, false),
-            type_check_kind::kSigned64,
+            MachineRepresentation::Word64,
+            Truncation::any(identify_zeros, false),
+            TypeCheckKind::Signed64,
             feedback,
         )
     }
 
     #[inline]
-    pub unsafe fn CheckedUnsigned64AsWord64(identify_zeros: IdentifyZeros, feedback: FeedbackSource) -> Self {
+    pub unsafe fn checked_unsigned64_as_word64(identify_zeros: IdentifyZeros, feedback: FeedbackSource) -> Self {
         Self::new(
-            machine_representation::kWord64,
-            Truncation::Any(identify_zeros, false),
-            type_check_kind::kUnsigned64,
+            MachineRepresentation::Word64,
+            Truncation::any(identify_zeros, false),
+            TypeCheckKind::Unsigned64,
             feedback,
         )
     }
 
     #[inline]
-    pub unsafe fn CheckedNumberAsFloat64(identify_zeros: IdentifyZeros, feedback: FeedbackSource) -> Self {
+    pub unsafe fn checked_number_as_float64(identify_zeros: IdentifyZeros, feedback: FeedbackSource) -> Self {
         Self::new(
-            machine_representation::kFloat64,
-            Truncation::Any(identify_zeros, false),
-            type_check_kind::kNumber,
+            MachineRepresentation::Float64,
+            Truncation::any(identify_zeros, false),
+            TypeCheckKind::Number,
             feedback,
         )
     }
 
     #[inline]
-    pub unsafe fn CheckedNumberAsWord32(feedback: FeedbackSource) -> Self {
-        Self::new(machine_representation::kWord32, Truncation::Word32(), type_check_kind::kNumber, feedback)
+    pub unsafe fn checked_number_as_word32(feedback: FeedbackSource) -> Self {
+        Self::new(MachineRepresentation::Word32, Truncation::word32(), TypeCheckKind::Number, feedback)
     }
 
     #[inline]
-    pub unsafe fn CheckedNumberOrBooleanAsFloat64(identify_zeros: IdentifyZeros, feedback: FeedbackSource) -> Self {
+    pub unsafe fn checked_number_or_boolean_as_float64(
+        identify_zeros: IdentifyZeros,
+        feedback: FeedbackSource,
+    ) -> Self {
         Self::new(
-            machine_representation::kFloat64,
-            Truncation::Any(identify_zeros, false),
-            type_check_kind::kNumberOrBoolean,
+            MachineRepresentation::Float64,
+            Truncation::any(identify_zeros, false),
+            TypeCheckKind::NumberOrBoolean,
             feedback,
         )
     }
 
     #[inline]
-    pub unsafe fn CheckedNumberOrOddballAsFloat64(identify_zeros: IdentifyZeros, feedback: FeedbackSource) -> Self {
+    pub unsafe fn checked_number_or_oddball_as_float64(
+        identify_zeros: IdentifyZeros,
+        feedback: FeedbackSource,
+    ) -> Self {
         Self::new(
-            machine_representation::kFloat64,
-            Truncation::Any(identify_zeros, false),
-            type_check_kind::kNumberOrOddball,
+            MachineRepresentation::Float64,
+            Truncation::any(identify_zeros, false),
+            TypeCheckKind::NumberOrOddball,
             feedback,
         )
     }
 
     #[inline]
-    pub unsafe fn CheckedNumberOrOddballAsWord32(feedback: FeedbackSource) -> Self {
-        Self::new(machine_representation::kWord32, Truncation::Word32(), type_check_kind::kNumberOrOddball, feedback)
+    pub unsafe fn checked_number_or_oddball_as_word32(feedback: FeedbackSource) -> Self {
+        Self::new(MachineRepresentation::Word32, Truncation::word32(), TypeCheckKind::NumberOrOddball, feedback)
     }
 
     /// Undetermined representation.
     #[inline]
-    pub unsafe fn Any() -> Self {
+    pub unsafe fn any() -> Self {
         Self::new(
-            machine_representation::kNone,
-            Truncation::Any(kDistinguishZeros, false),
-            type_check_kind::kNone,
+            MachineRepresentation::None,
+            Truncation::any(IdentifyZeros::DistinguishZeros, false),
+            TypeCheckKind::None,
             FeedbackSource::new(),
         )
     }
 
     #[inline]
-    pub unsafe fn AnyTruncatingToBool() -> Self {
-        Self::new(machine_representation::kNone, Truncation::Bool(), type_check_kind::kNone, FeedbackSource::new())
+    pub unsafe fn any_truncating_to_bool() -> Self {
+        Self::new(MachineRepresentation::None, Truncation::bool(), TypeCheckKind::None, FeedbackSource::new())
     }
 
     /// Value not used.
     #[inline]
-    pub unsafe fn None_() -> Self {
-        Self::new(machine_representation::kNone, Truncation::None_(), type_check_kind::kNone, FeedbackSource::new())
+    pub unsafe fn none() -> Self {
+        Self::new(MachineRepresentation::None, Truncation::none(), TypeCheckKind::None, FeedbackSource::new())
     }
 
     #[inline]
-    pub unsafe fn representation(this: *const Self) -> MachineRepresentation { (*this).representation_ }
+    pub unsafe fn representation(this: *const Self) -> MachineRepresentation { (*this).representation }
 
     #[inline]
-    pub unsafe fn truncation(this: *const Self) -> Truncation { (*this).truncation_ }
+    pub unsafe fn truncation(this: *const Self) -> Truncation { (*this).truncation }
 
     #[inline]
-    pub unsafe fn type_check(this: *const Self) -> TypeCheckKind { (*this).type_check_ }
+    pub unsafe fn type_check(this: *const Self) -> TypeCheckKind { (*this).type_check }
 
     #[inline]
     pub unsafe fn minus_zero_check(this: *const Self) -> CheckForMinusZeroMode {
-        if Self::truncation(this).IdentifiesZeroAndMinusZero() {
-            check_for_minus_zero_mode::kDontCheckForMinusZero
+        if Self::truncation(this).identifies_zero_and_minus_zero() {
+            CheckForMinusZeroMode::DontCheckForMinusZero
         } else {
-            check_for_minus_zero_mode::kCheckForMinusZero
+            CheckForMinusZeroMode::CheckForMinusZero
         }
     }
 
     #[inline]
-    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback_ }
+    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
 }
 
 #[inline]
-pub unsafe fn op_eq(lhs: *const UseInfo, rhs: *const UseInfo) -> bool {
+pub unsafe fn eq(lhs: *const UseInfo, rhs: *const UseInfo) -> bool {
     UseInfo::representation(lhs) == UseInfo::representation(rhs)
-        && UseInfo::truncation(lhs).op_eq(UseInfo::truncation(rhs))
+        && UseInfo::truncation(lhs).eq(UseInfo::truncation(rhs))
         && UseInfo::type_check(lhs) == UseInfo::type_check(rhs)
-        && crate::src::compiler::feedback_source::op_eq(*UseInfo::feedback(lhs), *UseInfo::feedback(rhs))
+        && feedback_source::eq(*UseInfo::feedback(lhs), *UseInfo::feedback(rhs))
+}
+
+impl Eq for *const UseInfo {
+    #[inline(always)]
+    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq(lhs, rhs) }
 }
 
 #[inline]
-pub unsafe fn hash_value(use_info: *const UseInfo) -> usize {
-    hash_combine_b58a(
+pub unsafe fn hash_value_use_info(use_info: *const UseInfo) -> usize {
+    hash_combine_4::<MachineRepresentation, Truncation, TypeCheckKind, FeedbackSource, Truncation, TypeCheckKind>(
         UseInfo::representation(use_info),
         UseInfo::truncation(use_info),
         UseInfo::type_check(use_info),
@@ -569,17 +586,19 @@ pub unsafe fn hash_value(use_info: *const UseInfo) -> usize {
     )
 }
 
+impl common_operator::HashValue for *const UseInfo {
+    #[inline(always)]
+    unsafe fn hash_value(use_info: Self) -> usize { hash_value_use_info(use_info) }
+}
+
 #[inline]
-pub unsafe fn op_shl(os: *mut ostream, use_info: *const UseInfo) -> *mut ostream {
-    crate::src::compiler::feedback_source::op_shl(
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_TypeCheckKind(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_Truncation_ref(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_MachineRepresentation(os, UseInfo::representation(use_info)),
-                            c", ".as_ptr(),
-                        ),
+pub unsafe fn print_use_info(os: *mut basic_ostream, use_info: *const UseInfo) -> *mut basic_ostream {
+    print_feedback_source(
+        print_str(
+            print_type_check_kind(
+                print_str(
+                    print_truncation(
+                        print_str(print_machine_representation(os, UseInfo::representation(use_info)), c", ".as_ptr()),
                         &UseInfo::truncation(use_info),
                     ),
                     c", ".as_ptr(),
@@ -590,4 +609,9 @@ pub unsafe fn op_shl(os: *mut ostream, use_info: *const UseInfo) -> *mut ostream
         ),
         UseInfo::feedback(use_info),
     )
+}
+
+impl PrintOpcode<*const UseInfo> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, use_info: *const UseInfo) -> Self { print_use_info(os, use_info) }
 }

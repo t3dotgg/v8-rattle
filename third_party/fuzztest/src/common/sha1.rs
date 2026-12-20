@@ -14,15 +14,17 @@
 //
 // From third_party/fuzztest/src/common/sha1.cc, third_party/fuzztest/src/common/sha1.h
 
+pub const SHA_DIGEST_LENGTH: usize = 20;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct sha1nfo {
     pub buffer: [u32; 16],
     pub state: [u32; 5],
-    pub byteCount: u32,
-    pub bufferOffset: u8,
-    pub keyBuffer: [u8; 64],
-    pub innerHash: [u8; 20],
+    pub byte_count: u32,
+    pub buffer_offset: u8,
+    pub key_buffer: [u8; 64],
+    pub inner_hash: [u8; 20],
 }
 
 // public API - prototypes - TODO: doxygen
@@ -36,15 +38,15 @@ pub unsafe fn sha1_init(s: *mut sha1nfo) {
     (*s).state[2] = 0x98badcfe;
     (*s).state[3] = 0x10325476;
     (*s).state[4] = 0xc3d2e1f0;
-    (*s).byteCount = 0;
-    (*s).bufferOffset = 0;
+    (*s).byte_count = 0;
+    (*s).buffer_offset = 0;
 }
 
 pub unsafe fn sha1_rol32(number: u32, bits: u8) -> u32 {
     number.wrapping_shl(bits as u32) | number.wrapping_shr((32 - bits as i32) as u32)
 }
 
-pub unsafe fn sha1_hashBlock(s: *mut sha1nfo) {
+pub unsafe fn sha1_hash_block(s: *mut sha1nfo) {
     let mut t: u32 = 0;
     let mut a = (*s).state[0];
     let mut b = (*s).state[1];
@@ -81,8 +83,8 @@ pub unsafe fn sha1_hashBlock(s: *mut sha1nfo) {
         a = t;
         i += 1;
     }
-    let p_1 = &raw mut (*s).state[0];
-    *p_1 = (*p_1).wrapping_add(a);
+    let p = &raw mut (*s).state[0];
+    *p = (*p).wrapping_add(a);
     let p_2 = &raw mut (*s).state[1];
     *p_2 = (*p_2).wrapping_add(b);
     let p_3 = &raw mut (*s).state[2];
@@ -93,28 +95,28 @@ pub unsafe fn sha1_hashBlock(s: *mut sha1nfo) {
     *p_5 = (*p_5).wrapping_add(e);
 }
 
-pub unsafe fn sha1_addUncounted(s: *mut sha1nfo, data: u8) {
+pub unsafe fn sha1_add_uncounted(s: *mut sha1nfo, data: u8) {
     let b = &raw mut (*s).buffer as *mut u8;
-    *b.offset(((*s).bufferOffset ^ 3) as isize) = data;
-    (*s).bufferOffset = (*s).bufferOffset.wrapping_add(1);
-    if (*s).bufferOffset == 64 {
-        sha1_hashBlock(s);
-        (*s).bufferOffset = 0;
+    *b.offset(((*s).buffer_offset ^ 3) as isize) = data;
+    (*s).buffer_offset = (*s).buffer_offset.wrapping_add(1);
+    if (*s).buffer_offset == 64 {
+        sha1_hash_block(s);
+        (*s).buffer_offset = 0;
     }
 }
 
 /// *
 pub unsafe fn sha1_writebyte(s: *mut sha1nfo, data: u8) {
-    (*s).byteCount = (*s).byteCount.wrapping_add(1);
-    sha1_addUncounted(s, data);
+    (*s).byte_count = (*s).byte_count.wrapping_add(1);
+    sha1_add_uncounted(s, data);
 }
 
 /// *
 pub unsafe fn sha1_write(s: *mut sha1nfo, mut data: *const i8, mut len: usize) {
     while {
-        let v_1 = len;
-        len = v_1.wrapping_sub(1);
-        v_1
+        let v = len;
+        len = v.wrapping_sub(1);
+        v
     } != 0
     {
         sha1_writebyte(s, *data as u8);
@@ -126,19 +128,19 @@ pub unsafe fn sha1_pad(s: *mut sha1nfo) {
     // Implement SHA-1 padding (fips180-2 §5.1.1)
 
     // Pad with 0x80 followed by 0x00 until the end of the block
-    sha1_addUncounted(s, 0x80);
-    while (*s).bufferOffset != 56 {
-        sha1_addUncounted(s, 0);
+    sha1_add_uncounted(s, 0x80);
+    while (*s).buffer_offset != 56 {
+        sha1_add_uncounted(s, 0);
     }
     // Append length in the last 8 bytes
-    sha1_addUncounted(s, 0); // We're only using 32 bit lengths
-    sha1_addUncounted(s, 0); // But SHA-1 supports 64 bit lengths
-    sha1_addUncounted(s, 0); // So zero pad the top bits
-    sha1_addUncounted(s, ((*s).byteCount >> 29) as u8); // Shifting to multiply by 8
-    sha1_addUncounted(s, ((*s).byteCount >> 21) as u8); // as SHA-1 supports bitstreams as well as
-    sha1_addUncounted(s, ((*s).byteCount >> 13) as u8); // byte.
-    sha1_addUncounted(s, ((*s).byteCount >> 5) as u8);
-    sha1_addUncounted(s, ((*s).byteCount << 3) as u8);
+    sha1_add_uncounted(s, 0); // We're only using 32 bit lengths
+    sha1_add_uncounted(s, 0); // But SHA-1 supports 64 bit lengths
+    sha1_add_uncounted(s, 0); // So zero pad the top bits
+    sha1_add_uncounted(s, ((*s).byte_count >> 29) as u8); // Shifting to multiply by 8
+    sha1_add_uncounted(s, ((*s).byte_count >> 21) as u8); // as SHA-1 supports bitstreams as well as
+    sha1_add_uncounted(s, ((*s).byte_count >> 13) as u8); // byte.
+    sha1_add_uncounted(s, ((*s).byte_count >> 5) as u8);
+    sha1_add_uncounted(s, ((*s).byte_count << 3) as u8);
 }
 
 /// *
@@ -159,15 +161,12 @@ pub unsafe fn sha1_result(s: *mut sha1nfo) -> *mut u8 {
     &raw mut (*s).state as *mut u8
 }
 
-const _: () = assert!(kShaDigestLength == 20);
+const _: () = assert!(SHA_DIGEST_LENGTH == 20);
 
 /// Computes the SHA1 hash of the data given by `data` and `len`, and writes the
-/// result to `out`. `out` must have at least `kShaDigestLength` bytes of space.
-pub unsafe fn SHA1(data: *const u8, len: usize, out: *mut u8) {
-    rt::local!(s, sha1nfo);
-    sha1_init(s);
+/// result to `out`. `out` must have at least `SHA_DIGEST_LENGTH` bytes of space.
+pub unsafe fn sha1(data: *const u8, len: usize, out: *mut u8) {
+    rt::local!(sha1nfo, s = sha1_init());
     sha1_write(s, data as *const i8, len);
-    rt::memcpy_inline(out as *mut rt::c_void, sha1_result(s) as *const rt::c_void, kShaDigestLength);
+    rt::memcpy_inline(out as *mut rt::c_void, sha1_result(s) as *const rt::c_void, SHA_DIGEST_LENGTH);
 }
-
-pub const kShaDigestLength: usize = 20;

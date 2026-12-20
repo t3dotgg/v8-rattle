@@ -14,37 +14,45 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/hash_policy_traits.h
 
-use crate::lib::__functional::operations::__Cr_equal_to_7c429;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__utility::pair::pair;
-use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_JsType, vector_i32, vector_u16};
+use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::lib::absl::functional::function_ref::{FunctionRef_4, New};
 use crate::lib::string::basic_string;
+use crate::lib::utility::pair;
+use crate::lib::vector::{VectorI32Allocator, VectorU16Allocator, VectorWasmType};
 use crate::src::common::globals::WasmCodePointer;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{Apply, FlatHashMapPolicy, FlatHashMapPolicyBase};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement, EqualElement_i32_equal_to_i32, EqualElement_u32_equal_to_u32, EqualElement_usize_equal_to_usize,
-    HashElement, HashElement_Hash_i32_1_0, HashElement_Hash_u32_1_0, HashElement_Hash_usize_1_0,
+    Call, Call_2, Call_3, DecomposePair_2, HashElement, HashKey,
+};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    EqualTo, RawHashSetEmplaceDecomposable, Value, raw_hash_set, raw_hash_set_iterator,
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::ast::Node;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::scope::Scope;
+#[cfg(feature = "redline")]
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetStringView;
 #[cfg(feature = "unittests")]
-use crate::lib::__vector::vector::vector_ASTNode_ptr;
+use crate::lib::vector::VectorASTNodePtrAllocator;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::{SnapshotScopeId, SnapshotSourceScopeData};
 #[cfg(feature = "unittests")]
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::FindOrPrepareInsertSmall_2;
+#[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 #[cfg(feature = "unittests")]
-use crate::third_party::re2::src::re2::dfa::DFA_State;
+use crate::third_party::re2::src::re2::dfa::DFAState;
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::regexp::Regexp;
 #[cfg(feature = "v8")]
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 #[cfg(feature = "v8")]
-use crate::lib::__memory::unique_ptr::unique_ptr_TypedSlots;
+use crate::lib::memory::UniquePtrTypedSlots;
 #[cfg(feature = "v8")]
-use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory};
+use crate::lib::vector::{VectorPooledPage, VectorPooledVirtualMemory};
 #[cfg(feature = "v8")]
 use crate::src::ast::ast_value_factory::AstRawString;
 #[cfg(feature = "v8")]
@@ -60,9 +68,9 @@ use crate::src::compiler::turboshaft::late_load_elimination_reducer::{BaseData, 
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::AllocateOp;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::{Key, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776};
+use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTableKeyKeyDataOpIndex, SnapshotTableKeyObjectField};
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducer_6c3f_Deduplicator;
+use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducerDeduplicator;
 #[cfg(feature = "v8")]
 use crate::src::execution::isolate::Isolate;
 #[cfg(feature = "v8")]
@@ -70,46 +78,33 @@ use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 #[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 #[cfg(feature = "v8")]
-use crate::src::heap::cppgc_js::cpp_snapshot::CppGraphBuilderImpl_WrapperInfo;
+use crate::src::heap::cppgc_js::cpp_snapshot::WrapperInfo;
 #[cfg(feature = "v8")]
 use crate::src::heap::mutable_page::MutablePage;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_code_generator::ParallelMoveResolver_Register_1_GapMoveTargets;
+use crate::src::maglev::maglev_code_generator::GapMoveTargetsRegister;
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabeller_NodeInfo;
+use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabellerNodeInfo;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_ir::{InlinedAllocation, LoadTaggedField, NodeBase, Phi, ValueNode};
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_regalloc::RegallocBlockInfo_RegallocLoopInfo;
+use crate::src::maglev::maglev_regalloc::RegallocLoopInfo;
 #[cfg(feature = "v8")]
 use crate::src::maglev::turbolev_escape_analysis::{CandidateStatus, ObjectField};
 #[cfg(feature = "v8")]
-use crate::src::objects::objects::Object_KeyEqualSafe;
+use crate::src::objects::string::String;
 #[cfg(feature = "v8")]
-use crate::src::objects::string::String_;
+use crate::src::objects::tagged::{Tagged, TaggedUnion};
 #[cfg(feature = "v8")]
-use crate::src::objects::tagged::{internal_Tagged_351e1, internal_Tagged_c3d49};
-#[cfg(feature = "v8")]
-use crate::src::objects::union::Union_JSObject_bc8a;
+use crate::src::objects::union::UnionCppHeapExternalObject;
 #[cfg(feature = "v8")]
 use crate::src::profiler::heap_snapshot_generator::HeapEntry;
 #[cfg(feature = "v8")]
-use crate::src::wasm::turboshaft_graph_interface::TurboshaftGraphBuildingInterface_BlockPhis;
+use crate::src::wasm::turboshaft_graph_interface::BlockPhis;
 #[cfg(feature = "v8")]
-use crate::src::zone::zone_containers::ZoneVector_pair_Phi_ptr_Key;
-#[cfg(feature = "v8")]
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapPolicyBase};
-#[cfg(feature = "v8")]
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set_string_view_8258};
-#[cfg(feature = "v8")]
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement_OpIndex_equal_to_OpIndex, EqualElement_mutrtcvoid_Eq, EqualElement_string_view_StringEq,
-    HashElement_Hash_OpIndex_1_0, HashElement_StringHash_1_0,
-};
-#[cfg(feature = "v8")]
-use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEq_Eq, HashEq_Hash};
+use crate::src::zone::zone_containers::ZoneVectorPhi;
 
 /// Defines how slots are initialized/destroyed/moved.
 #[repr(C)]
@@ -120,162 +115,159 @@ pub struct hash_policy_traits<Policy> {
 }
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_84c8 = hash_policy_traits<FlatHashMapPolicy<*const HeapObjectHeader, TraceDescriptor>>;
+pub type HashPolicyTraitsTraceDescriptor =
+    hash_policy_traits<FlatHashMapPolicy<*const HeapObjectHeader, TraceDescriptor>>;
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_4b9c =
-    hash_policy_traits<FlatHashMapPolicy<*const HeapObjectHeader, CppGraphBuilderImpl_WrapperInfo>>;
+pub type HashPolicyTraitsWrapperInfo = hash_policy_traits<FlatHashMapPolicy<*const HeapObjectHeader, WrapperInfo>>;
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_dc60 = hash_policy_traits<FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>>;
+pub type HashPolicyTraitsHeapEntryHeapObjectHeader =
+    hash_policy_traits<FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>>;
 
 #[cfg(feature = "redline")]
-pub type hash_policy_traits_6670 = hash_policy_traits<FlatHashMapPolicy<*const Node, *mut Node>>;
+pub type HashPolicyTraitsNode = hash_policy_traits<FlatHashMapPolicy<*const Node, *mut Node>>;
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_38ac = hash_policy_traits<FlatHashMapPolicy<*const AstRawString, i32>>;
+pub type HashPolicyTraitsI32AstRawString = hash_policy_traits<FlatHashMapPolicy<*const AstRawString, i32>>;
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_e3f1 = hash_policy_traits<FlatHashMapPolicy<*const Instruction, SourcePosition>>;
+pub type HashPolicyTraitsSourcePosition = hash_policy_traits<FlatHashMapPolicy<*const Instruction, SourcePosition>>;
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_3761 = hash_policy_traits<FlatHashMapPolicy<*const AllocateOp, *const AllocateOp>>;
+pub type HashPolicyTraitsAllocateOp = hash_policy_traits<FlatHashMapPolicy<*const AllocateOp, *const AllocateOp>>;
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_3825 = hash_policy_traits<FlatHashMapPolicy<*const AllocateOp, u32>>;
+pub type HashPolicyTraitsU32AllocateOp = hash_policy_traits<FlatHashMapPolicy<*const AllocateOp, u32>>;
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_b4bb = hash_policy_traits<FlatHashMapPolicy<*const BasicBlock, *const BasicBlock>>;
+pub type HashPolicyTraitsBasicBlockBasicBlock =
+    hash_policy_traits<FlatHashMapPolicy<*const BasicBlock, *const BasicBlock>>;
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_32d4 = hash_policy_traits<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabeller_NodeInfo>>;
+pub type HashPolicyTraitsNodeInfo = hash_policy_traits<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>>;
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_28b8 = hash_policy_traits<FlatHashMapPolicy<*mut BasePage, isize>>;
+pub type HashPolicyTraitsIsizeBasePage = hash_policy_traits<FlatHashMapPolicy<*mut BasePage, isize>>;
+
+pub type HashPolicyTraitsI32I32 = hash_policy_traits<FlatHashMapPolicy<i32, i32>>;
 
 #[cfg(feature = "unittests")]
-pub type hash_policy_traits_FlatHashMapPolicy_i32_i32 = hash_policy_traits<FlatHashMapPolicy<i32, i32>>;
-
-#[cfg(feature = "unittests")]
-pub type hash_policy_traits_0f75 = hash_policy_traits<FlatHashMapPolicy<i32, vector_ASTNode_ptr>>;
+pub type HashPolicyTraitsASTNode = hash_policy_traits<FlatHashMapPolicy<i32, VectorASTNodePtrAllocator>>;
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_b779 = hash_policy_traits<FlatHashMapPolicy<i32, *mut HeapEntry>>;
+pub type HashPolicyTraitsHeapEntryI32 = hash_policy_traits<FlatHashMapPolicy<i32, *mut HeapEntry>>;
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_815f =
-    hash_policy_traits<FlatHashMapPolicy<i32, ParallelMoveResolver_Register_1_GapMoveTargets>>;
+pub type HashPolicyTraitsGapMoveTargets = hash_policy_traits<FlatHashMapPolicy<i32, GapMoveTargetsRegister>>;
 
 #[cfg(feature = "unittests")]
-pub type hash_policy_traits_FlatHashMapPolicy_State_ptr_i32 =
-    hash_policy_traits<FlatHashMapPolicy<*mut DFA_State, i32>>;
+pub type HashPolicyTraitsI32DFAState = hash_policy_traits<FlatHashMapPolicy<*mut DFAState, i32>>;
 
 #[cfg(feature = "unittests")]
-pub type hash_policy_traits_FlatHashMapPolicy_Regexp_ptr_i32 = hash_policy_traits<FlatHashMapPolicy<*mut Regexp, i32>>;
+pub type HashPolicyTraitsI32Regexp = hash_policy_traits<FlatHashMapPolicy<*mut Regexp, i32>>;
 
 #[cfg(feature = "redline")]
-pub type hash_policy_traits_28f1 = hash_policy_traits<FlatHashMapPolicy<*mut Scope, flat_hash_set_string_view_8258>>;
+pub type HashPolicyTraitsStringView = hash_policy_traits<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>>;
+
+pub type HashPolicyTraitsU32U32 = hash_policy_traits<FlatHashMapPolicy<u32, u32>>;
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_FlatHashMapPolicy_u32_u32 = hash_policy_traits<FlatHashMapPolicy<u32, u32>>;
+pub type HashPolicyTraitsHeapEntryU32 = hash_policy_traits<FlatHashMapPolicy<u32, *mut HeapEntry>>;
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_6732 = hash_policy_traits<FlatHashMapPolicy<u32, *mut HeapEntry>>;
+pub type HashPolicyTraitsRegallocLoopInfo = hash_policy_traits<FlatHashMapPolicy<u32, RegallocLoopInfo>>;
 
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_b36b = hash_policy_traits<FlatHashMapPolicy<u32, RegallocBlockInfo_RegallocLoopInfo>>;
+pub type HashPolicyTraitsI32Usize = hash_policy_traits<FlatHashMapPolicy<usize, i32>>;
 
 #[cfg(feature = "unittests")]
-pub type hash_policy_traits_FlatHashMapPolicy_usize_i32 = hash_policy_traits<FlatHashMapPolicy<usize, i32>>;
+pub type HashPolicyTraitsSnapshotSourceScopeData =
+    hash_policy_traits<FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsPooledVirtualMemory =
+    hash_policy_traits<FlatHashMapPolicy<*mut Isolate, VectorPooledVirtualMemory>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsPooledPage = hash_policy_traits<FlatHashMapPolicy<*mut Isolate, VectorPooledPage>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsTypedSlots = hash_policy_traits<FlatHashMapPolicy<*mut MutablePage, UniquePtrTypedSlots>>;
+
+pub type HashPolicyTraitsU32WasmCodePointer = hash_policy_traits<FlatHashMapPolicy<WasmCodePointer, u32>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsBlockPhis = hash_policy_traits<FlatHashMapPolicy<*mut Block, BlockPhis>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsOpIndex = hash_policy_traits<FlatHashMapPolicy<MemoryAddress, SnapshotTableKeyKeyDataOpIndex>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsBaseData = hash_policy_traits<FlatHashMapPolicy<OpIndex, BaseData>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsBlockIndex = hash_policy_traits<FlatHashMapPolicy<OpIndex, BlockIndex>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsStringEscapeAnalysisReducerDeduplicator =
+    hash_policy_traits<FlatHashMapPolicy<OpIndex, *mut StringEscapeAnalysisReducerDeduplicator>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsPhiPtrPairZoneVectorPtr =
+    hash_policy_traits<FlatHashMapPolicy<*mut BasicBlock, *mut ZoneVectorPhi>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsBasicBlockBasicBlock_2 =
+    hash_policy_traits<FlatHashMapPolicy<*mut BasicBlock, *mut BasicBlock>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsBasicBlockInlinedAllocation =
+    hash_policy_traits<FlatHashMapPolicy<*mut InlinedAllocation, *mut BasicBlock>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsCandidateStatus =
+    hash_policy_traits<FlatHashMapPolicy<*mut InlinedAllocation, CandidateStatus>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsValueNodeLoadTaggedField =
+    hash_policy_traits<FlatHashMapPolicy<*mut LoadTaggedField, *mut ValueNode>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsKey = hash_policy_traits<FlatHashMapPolicy<ObjectField, SnapshotTableKeyObjectField>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsPhiPtr = hash_policy_traits<FlatHashMapPolicy<*mut Phi, *mut Phi>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsIsizeValueNode = hash_policy_traits<FlatHashMapPolicy<*mut ValueNode, isize>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsBasicBlockValueNode = hash_policy_traits<FlatHashMapPolicy<*mut ValueNode, *mut BasicBlock>>;
+
+#[cfg(feature = "v8")]
+pub type HashPolicyTraitsValueNodeValueNode = hash_policy_traits<FlatHashMapPolicy<*mut ValueNode, *mut ValueNode>>;
 
 #[cfg(feature = "unittests")]
-pub type hash_policy_traits_357f = hash_policy_traits<FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_5583 = hash_policy_traits<FlatHashMapPolicy<*mut Isolate, vector_PooledVirtualMemory>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_27db = hash_policy_traits<FlatHashMapPolicy<*mut Isolate, vector_PooledPage>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_ac24 = hash_policy_traits<FlatHashMapPolicy<*mut MutablePage, unique_ptr_TypedSlots>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_6b5c = hash_policy_traits<FlatHashMapPolicy<WasmCodePointer, u32>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_491c =
-    hash_policy_traits<FlatHashMapPolicy<*mut Block, TurboshaftGraphBuildingInterface_BlockPhis>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_6817 =
-    hash_policy_traits<FlatHashMapPolicy<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_4288 = hash_policy_traits<FlatHashMapPolicy<OpIndex, BaseData>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_c186 = hash_policy_traits<FlatHashMapPolicy<OpIndex, BlockIndex>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_08b2 =
-    hash_policy_traits<FlatHashMapPolicy<OpIndex, *mut StringEscapeAnalysisReducer_6c3f_Deduplicator>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_62b5 =
-    hash_policy_traits<FlatHashMapPolicy<*mut BasicBlock, *mut ZoneVector_pair_Phi_ptr_Key>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_5f72 = hash_policy_traits<FlatHashMapPolicy<*mut BasicBlock, *mut BasicBlock>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_20d9 = hash_policy_traits<FlatHashMapPolicy<*mut InlinedAllocation, *mut BasicBlock>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_9a25 = hash_policy_traits<FlatHashMapPolicy<*mut InlinedAllocation, CandidateStatus>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_dbee = hash_policy_traits<FlatHashMapPolicy<*mut LoadTaggedField, *mut ValueNode>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_9039 = hash_policy_traits<FlatHashMapPolicy<ObjectField, Key>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_8f50 = hash_policy_traits<FlatHashMapPolicy<*mut Phi, *mut Phi>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_cd7b = hash_policy_traits<FlatHashMapPolicy<*mut ValueNode, isize>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_f58b = hash_policy_traits<FlatHashMapPolicy<*mut ValueNode, *mut BasicBlock>>;
-
-#[cfg(feature = "v8")]
-pub type hash_policy_traits_f2e5 = hash_policy_traits<FlatHashMapPolicy<*mut ValueNode, *mut ValueNode>>;
+pub type HashPolicyTraitsI32Vector = hash_policy_traits<FlatHashSetPolicy<DictionaryEntry<VectorI32Allocator>>>;
 
 #[cfg(feature = "unittests")]
-pub type hash_policy_traits_0297 = hash_policy_traits<FlatHashSetPolicy<DictionaryEntry<vector_i32>>>;
+pub type HashPolicyTraitsU8 = hash_policy_traits<FlatHashSetPolicy<DictionaryEntry<VectorWasmType>>>;
 
 #[cfg(feature = "unittests")]
-pub type hash_policy_traits_9e87 = hash_policy_traits<FlatHashSetPolicy<DictionaryEntry<vector_JsType>>>;
+pub type HashPolicyTraitsU16 = hash_policy_traits<FlatHashSetPolicy<DictionaryEntry<VectorU16Allocator>>>;
 
-#[cfg(feature = "unittests")]
-pub type hash_policy_traits_0bb6 = hash_policy_traits<FlatHashSetPolicy<DictionaryEntry<vector_u16>>>;
-
-#[cfg(feature = "unittests")]
-pub type hash_policy_traits_FlatHashSetPolicy_string = hash_policy_traits<FlatHashSetPolicy<basic_string<i8>>>;
+pub type HashPolicyTraitsI8 = hash_policy_traits<FlatHashSetPolicy<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_FlatHashSetPolicy_Tagged_String_ =
-    hash_policy_traits<FlatHashSetPolicy<internal_Tagged_c3d49<String_>>>;
+pub type HashPolicyTraitsString = hash_policy_traits<FlatHashSetPolicy<Tagged<String>>>;
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_2eed = hash_policy_traits<FlatHashSetPolicy<internal_Tagged_351e1<Union_JSObject_bc8a>>>;
+pub type HashPolicyTraitsJSObject = hash_policy_traits<FlatHashSetPolicy<TaggedUnion<UnionCppHeapExternalObject>>>;
 
 #[cfg(feature = "v8")]
-pub type hash_policy_traits_FlatHashSetPolicy_V_None_ = hash_policy_traits<FlatHashSetPolicy<V<None_>>>;
+pub type HashPolicyTraitsNone = hash_policy_traits<FlatHashSetPolicy<V<None_>>>;
 
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> hash_policy_traits<FlatHashMapPolicy<*const T, U>> {
+impl<Policy: Copy> hash_policy_traits<Policy> {
     /// Provides generalized access to the key for elements, both for elements in
     /// the table and for elements that have not yet been inserted (or even
     /// constructed).  We would like an API that allows us to say: `key(args...)`
@@ -306,234 +298,74 @@ impl<T: Copy, U: Copy> hash_policy_traits<FlatHashMapPolicy<*const T, U>> {
     /// If `Ts...` is `[cv] value_type[&]` or `[cv] init_type[&]`,
     /// `Policy::apply()` must work. A compile error is not allowed, SFINAE or not.
     #[inline]
-    pub unsafe fn container_internal_apply_T_T_130_6cb1b(
-        f: *mut EqualElement<*const T, HashEq_Eq<*const T>>,
-        ts: *mut pair<*const T, U>,
-    ) -> bool {
-        FlatHashMapPolicyBase::container_internal_apply_T_T_660_47221::<T, U>(f, ts)
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_apply_HashElement_Hash_1_0_ref_T_130_a234f(
-        f: *mut HashElement<HashEq_Hash<*const T>, true, 0>,
-        ts: *mut pair<*const T, U>,
-    ) -> usize {
-        FlatHashMapPolicyBase::container_internal_apply_HashElement_Hash_1_0_ref_T_660_07171::<T, U>(f, ts)
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_apply_T_T_130_90293(
-        f: *mut EqualElement<*mut T, HashEq_Eq<*const T>>,
-        ts: *mut pair<*const T, U>,
-    ) -> bool {
-        FlatHashMapPolicyBase::container_internal_apply_T_T_660_63345::<T, U>(f, ts)
+    pub unsafe fn apply<T: Copy, U: Copy, V: Copy, W: Copy, F: Copy, Ts0: Copy>(f: T, ts: U) -> V
+    where
+        W: Apply<T, U, V, F, Ts0>,
+    {
+        <W as Apply<T, U, V, F, Ts0>>::apply(f, ts)
     }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> hash_policy_traits<FlatHashMapPolicy<*mut T, U>> {
+impl<T: Copy, U: Copy> hash_policy_traits<FlatHashMapPolicy<T, U>> {
     #[inline]
-    pub unsafe fn container_internal_apply_T_T_130_9522d<V: Copy>(
-        f: *mut EqualElement<*mut V, HashEq_Eq<*mut T>>,
-        ts: *mut pair<*mut T, U>,
-    ) -> bool {
-        FlatHashMapPolicyBase::container_internal_apply_T_T_660_3f057::<V, T, U>(f, ts)
+    pub unsafe fn apply_emplace_decomposable<F: Copy, V: Copy, W: Copy, X: Copy, Ts0: Copy, Ts1: Copy>(
+        f: *mut F,
+        ts: V,
+        ts_3: *mut W,
+    ) -> pair<X, bool>
+    where
+        *mut F: DecomposePair_2<V, W, X, Ts0, Ts1>,
+    {
+        FlatHashMapPolicyBase::apply_emplace_decomposable::<F, V, W, X, Ts0, Ts1>(f, ts, ts_3)
     }
 
     #[inline]
-    pub unsafe fn container_internal_apply_HashElement_Hash_1_0_ref_T_130_a5fc7(
-        f: *mut HashElement<HashEq_Hash<*mut T>, true, 0>,
-        ts: *mut pair<*mut T, U>,
-    ) -> usize {
-        FlatHashMapPolicyBase::container_internal_apply_HashElement_Hash_1_0_ref_T_660_9a85d::<T, U>(f, ts)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> hash_policy_traits<FlatHashMapPolicy<i32, T>> {
-    #[inline]
-    pub unsafe fn apply_EqualElement_i32_equal_to_i32_ref(
-        f: *mut EqualElement_i32_equal_to_i32,
-        ts: *mut pair<i32, T>,
-    ) -> bool {
-        FlatHashMapPolicyBase::apply_EqualElement_i32_equal_to_i32_ref::<T>(f, ts)
-    }
-
-    #[inline]
-    pub unsafe fn apply_HashElement_Hash_i32_1_0_ref(f: *mut HashElement_Hash_i32_1_0, ts: *mut pair<i32, T>) -> usize {
-        FlatHashMapPolicyBase::apply_HashElement_Hash_i32_1_0_ref::<T>(f, ts)
-    }
-
-    /// Returns the "value" (as opposed to the "key") portion of the element. Used
-    /// by maps to implement `operator[]`, `at()` and `insert_or_assign()`.
-    #[inline]
-    pub unsafe fn value(elem: *mut pair<i32, T>) -> *mut T { FlatHashMapPolicyBase::value::<i32, T>(elem) }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> hash_policy_traits<FlatHashMapPolicy<basic_string<i8>, T>> {
-    #[inline]
-    pub unsafe fn apply_EqualElement_string_view_StringEq_ref(
-        f: EqualElement_string_view_StringEq,
-        ts: *mut pair<basic_string<i8>, T>,
-    ) -> bool {
-        FlatHashMapPolicyBase::apply_EqualElement_string_view_StringEq_ref::<T>(f, ts)
-    }
-
-    #[inline]
-    pub unsafe fn apply_HashElement_StringHash_1_0_ref(
-        f: *mut HashElement_StringHash_1_0,
-        ts: *mut pair<basic_string<i8>, T>,
-    ) -> usize {
-        FlatHashMapPolicyBase::apply_HashElement_StringHash_1_0_ref::<T>(f, ts)
+    pub unsafe fn apply_flat_hash_map_policy<F: Copy, V: Copy, W: Copy, X: Copy>(f: *mut F, ts: *mut pair<T, U>) -> V
+    where
+        F: Call_2<*const T, *const T, U, V, T, W, X>,
+    {
+        FlatHashMapPolicyBase::apply_2::<F, T, U, V, W, X>(f, ts)
     }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> hash_policy_traits<FlatHashMapPolicy<u32, T>> {
+impl<T: Copy> hash_policy_traits<FlatHashSetPolicy<T>> {
     #[inline]
-    pub unsafe fn apply_EqualElement_u32_equal_to_u32_ref(
-        f: *mut EqualElement_u32_equal_to_u32,
-        ts: *mut pair<u32, T>,
-    ) -> bool {
-        FlatHashMapPolicyBase::apply_EqualElement_u32_equal_to_u32_ref::<T>(f, ts)
-    }
-
-    #[inline]
-    pub unsafe fn apply_HashElement_Hash_u32_1_0_ref(f: *mut HashElement_Hash_u32_1_0, ts: *mut pair<u32, T>) -> usize {
-        FlatHashMapPolicyBase::apply_HashElement_Hash_u32_1_0_ref::<T>(f, ts)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> hash_policy_traits<FlatHashMapPolicy<usize, T>> {
-    #[inline]
-    pub unsafe fn apply_EqualElement_usize_equal_to_usize_ref(
-        f: *mut EqualElement_usize_equal_to_usize,
-        ts: *mut pair<usize, T>,
-    ) -> bool {
-        FlatHashMapPolicyBase::apply_EqualElement_usize_equal_to_usize_ref::<T>(f, ts)
-    }
-
-    #[inline]
-    pub unsafe fn apply_HashElement_Hash_usize_1_0_ref(
-        f: *mut HashElement_Hash_usize_1_0,
-        ts: *mut pair<usize, T>,
-    ) -> usize {
-        FlatHashMapPolicyBase::apply_HashElement_Hash_usize_1_0_ref::<T>(f, ts)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> hash_policy_traits<FlatHashMapPolicy<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>> {
-    #[inline]
-    pub unsafe fn apply_EqualElement_mutrtcvoid_Eq_ref(
-        f: *mut EqualElement_mutrtcvoid_Eq,
-        ts: *mut pair<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>,
-    ) -> bool {
-        FlatHashMapPolicyBase::apply_EqualElement_mutrtcvoid_Eq_ref::<T>(f, ts)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> hash_policy_traits<FlatHashMapPolicy<OpIndex, T>> {
-    #[inline]
-    pub unsafe fn apply_EqualElement_OpIndex_equal_to_OpIndex_ref(
-        f: *mut EqualElement_OpIndex_equal_to_OpIndex,
-        ts: *mut pair<OpIndex, T>,
-    ) -> bool {
-        FlatHashMapPolicyBase::apply_EqualElement_OpIndex_equal_to_OpIndex_ref::<T>(f, ts)
-    }
-
-    #[inline]
-    pub unsafe fn apply_HashElement_Hash_OpIndex_1_0_ref(
-        f: *mut HashElement_Hash_OpIndex_1_0,
-        ts: *mut pair<OpIndex, T>,
-    ) -> usize {
-        FlatHashMapPolicyBase::apply_HashElement_Hash_OpIndex_1_0_ref::<T>(f, ts)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> hash_policy_traits<FlatHashSetPolicy<*const T>> {
-    #[inline]
-    pub unsafe fn container_internal_apply_T_T_130_c9657(
-        f: *mut EqualElement<*const T, HashEq_Eq<*const T>>,
-        ts: *mut *const T,
-    ) -> bool {
-        FlatHashSetPolicy::<*const T>::container_internal_apply_T_T_585_f772f(f, ts)
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_apply_T_T_130_218a7(
-        f: *mut EqualElement<*mut T, HashEq_Eq<*const T>>,
-        ts: *mut *const T,
-    ) -> bool {
-        FlatHashSetPolicy::<*const T>::container_internal_apply_T_T_585_b734d(f, ts)
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_apply_HashElement_Hash_1_0_ref_T_130_67ee9(
-        f: *mut HashElement<HashEq_Hash<*const T>, true, 0>,
-        ts: *mut *const T,
-    ) -> usize {
-        FlatHashSetPolicy::<*const T>::container_internal_apply_HashElement_Hash_1_0_ref_T_585_f4835(f, ts)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> hash_policy_traits<FlatHashSetPolicy<*mut T>> {
-    #[inline]
-    pub unsafe fn container_internal_apply_T_T_130_e3761<U: Copy>(
-        f: *mut EqualElement<*mut U, HashEq_Eq<*mut T>>,
-        ts: *mut *mut T,
-    ) -> bool {
-        FlatHashSetPolicy::<*mut T>::container_internal_apply_T_T_585_5697b::<U>(f, ts)
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_apply_HashElement_Hash_1_0_ref_T_130_c985d(
-        f: *mut HashElement<HashEq_Hash<*mut T>, true, 0>,
-        ts: *mut *mut T,
-    ) -> usize {
-        FlatHashSetPolicy::<*mut T>::container_internal_apply_HashElement_Hash_1_0_ref_T_585_4ea85(f, ts)
+    pub unsafe fn apply_flat_hash_set_policy<F: Copy, U: Copy, Ts0: Copy, V: Copy, W: Copy, X: Copy>(
+        f: *mut F,
+        ts: *mut T,
+    ) -> U
+    where
+        F: Call_3<*const T, T, U, Ts0, X, W>,
+    {
+        FlatHashSetPolicy::<T>::apply_2::<F, U, Ts0, V, W, X>(f, ts)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> hash_policy_traits<FlatHashSetPolicy<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>> {
+impl<T: Copy> hash_policy_traits<FlatHashSetPolicy<DictionaryEntry<T>>> {
     #[inline]
-    pub unsafe fn container_internal_apply_T_T_130_e1f67(
-        f: *mut EqualElement<
-            DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-            __Cr_equal_to_7c429<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
-            *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-        >,
-        ts: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-    ) -> bool {
-        FlatHashSetPolicy::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>::container_internal_apply_T_T_585_aeaf3(
-            f, ts,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn container_internal_apply_T_T_130_d1dcf(
-        f: *mut HashElement<Hash<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>, true, 0>,
-        ts: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
-    ) -> usize {
-        FlatHashSetPolicy::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>::container_internal_apply_T_T_585_ec747(
-            f, ts,
-        )
+    pub unsafe fn apply_dictionary_entry_flat_hash_set_policy(
+        f: *mut RawHashSetEmplaceDecomposable<FlatHashSetPolicy<DictionaryEntry<T>>>,
+        ts: *const DictionaryEntry<T>,
+    ) -> pair<raw_hash_set_iterator<FlatHashSetPolicy<DictionaryEntry<T>>, DictionaryEntry<T>>, bool>
+    where
+        raw_hash_set<FlatHashSetPolicy<DictionaryEntry<T>>>: FindOrPrepareInsertSmall_2<T>
+            + EqualTo<*const DictionaryEntry<T>, DictionaryEntry<T>, DictionaryEntry<T>, (), ()>,
+        HashElement<Hash<DictionaryEntry<T>>, true, 0>: Call<*const DictionaryEntry<T>, DictionaryEntry<T>>,
+        FlatHashSetPolicy<DictionaryEntry<T>>: Value,
+        FunctionRef_4: New<
+                *mut HashKey<Hash<DictionaryEntry<T>>, DictionaryEntry<T>, true, 0, *const DictionaryEntry<T>>,
+                HashKey<Hash<DictionaryEntry<T>>, DictionaryEntry<T>, true, 0, *const DictionaryEntry<T>>,
+            >,
+        T: ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    {
+        FlatHashSetPolicy::<DictionaryEntry<T>>::apply_emplace_decomposable_dictionary_entry(f, ts)
     }
 }
 
-#[cfg(feature = "v8")]
-impl hash_policy_traits_2eed {
+impl<T: Copy> hash_policy_traits<FlatHashMapPolicy<i32, T>> {
+    /// Returns the "value" (as opposed to the "key") portion of the element. Used
+    /// by maps to implement `operator[]`, `at()` and `insert_or_assign()`.
     #[inline]
-    pub unsafe fn apply_Tagged_ea67_ref<T: Copy>(
-        f: EqualElement<internal_Tagged_c3d49<T>, Object_KeyEqualSafe>,
-        ts: *mut internal_Tagged_351e1<Union_JSObject_bc8a>,
-    ) -> bool {
-        FlatHashSetPolicy::<internal_Tagged_351e1<Union_JSObject_bc8a>>::apply_Tagged_ea67_ref::<T>(f, ts)
-    }
+    pub unsafe fn value(elem: *mut pair<i32, T>) -> *mut T { FlatHashMapPolicyBase::value::<i32, T>(elem) }
 }

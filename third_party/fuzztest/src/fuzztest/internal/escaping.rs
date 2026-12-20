@@ -14,38 +14,37 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/escaping.cc
 
-use crate::imports::{StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref, StrReplaceAll};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::pair_string_view_string_view;
+use crate::imports::{str_cat_with_c, str_replace_all};
+use crate::lib::absl::strings::str_cat::AlphaNum;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
+use crate::lib::utility::PairStringViewBasicStringViewStringView;
 
 /// Returns a Bourne shell string literal to be expanded into `s`
-pub unsafe fn ShellEscape(ret: *mut basic_string<i8>, s: basic_string_view<i8, char_traits_i8>) {
+pub unsafe fn shell_escape(ret: *mut basic_string<i8>, s: basic_string_view<i8, CharTraitsI8>) {
     {
-        let mut t_2 = rt::room!([pair_string_view_string_view; 1]);
-        rt::temp!(t_1, basic_string<i8>);
-        StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
+        let mut t = rt::room!([PairStringViewBasicStringViewStringView; 1]);
+        rt::temp!(t_2, basic_string<i8>);
+        str_cat_with_c(
             ret,
             &AlphaNum::new(c"'".as_ptr()),
-            &AlphaNum::new_allocator_i8({
-                StrReplaceAll(
-                    t_1.p(),
+            &AlphaNum::from_string({
+                str_replace_all(
+                    t_2.p(),
                     s,
-                    initializer_list::<pair_string_view_string_view> {
-                        __begin_: {
-                            t_2 = [pair_string_view_string_view::new_i8_array_ref_i8_array_ref_155::<2, 5>(
+                    initializer_list::<PairStringViewBasicStringViewStringView> {
+                        __begin: {
+                            t = [PairStringViewBasicStringViewStringView::with_u1_i8_2::<2, 5>(
                                 rt::literal(b"'\0"),
                                 rt::literal(b"'\\''\0"),
                             )];
-                            &raw const t_2
-                        } as *const pair_string_view_string_view,
-                        __size_: 1,
+                            &raw const t
+                        } as *const PairStringViewBasicStringViewStringView,
+                        __size: 1,
                     },
                 );
-                t_1.live()
+                t_2.live()
             }),
             &AlphaNum::new(c"'".as_ptr()),
         );

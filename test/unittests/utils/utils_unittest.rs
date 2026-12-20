@@ -5,822 +5,754 @@
 // From test/unittests/utils/utils-unittest.cc
 
 use crate::imports::strncmp;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_3863_93863, make_unique_T_712, unique_ptr_101d, unique_ptr_3c77, unique_ptr_6899, unique_ptr_6e77,
-    unique_ptr_a039, unique_ptr_bf99, unique_ptr_c129, unique_ptr_d7c3, unique_ptr_ed3c,
-};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{vector_i32, vector_string};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::basic_string;
-use crate::lib::string_view::basic_string_view;
-use crate::src::base::bit_field::{BitSetComputer_bool_1_31_u32, BitSetComputer_u8_2_8_u8};
-use crate::src::base::bounds::IsInBounds_usize;
-use crate::src::base::logging::{CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
-use crate::src::base::strings::SNPrintF;
-use crate::src::base::unique_array::UniqueArray;
-use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
-use crate::src::copies::base::logging::CmpEQImpl_i8_i8;
-use crate::src::numbers::conversions::{FastD2I, FastD2IChecked};
-use crate::src::utils::memcopy::MemMove;
-use crate::src::utils::utils::{PassesFilter, SaturateAdd_u16};
-use crate::test_::common::collector::{Collector, SequenceCollector};
-use crate::test_::shared::copies::src::base::logging::CmpEQImpl_i32_u8;
-use crate::test_::unittests::copies::src::base::unique_array::UniqueCopyOf_string_view;
-use crate::test_::unittests::copies::src::utils::utils::{
-    SaturateAdd_i16, SaturateAdd_i32, SaturateAdd_i64, SaturateAdd_i8, SaturateAdd_isize, SaturateAdd_u32,
-    SaturateAdd_u64, SaturateAdd_u8, SaturateAdd_usize, SaturateSub_i16, SaturateSub_i32, SaturateSub_i64,
-    SaturateSub_i8, SaturateSub_isize, SaturateSub_u16, SaturateSub_u32, SaturateSub_u64, SaturateSub_u8,
-    SaturateSub_usize,
+use crate::lib::memory::{
+    UniquePtrUtilsTestBitSetComputerTest, UniquePtrUtilsTestCPlusPlus11FeaturesTest, UniquePtrUtilsTestCollectorTest,
+    UniquePtrUtilsTestIsInBoundsTest, UniquePtrUtilsTestMemMoveTest, UniquePtrUtilsTestPassesFilterTestTest,
+    UniquePtrUtilsTestSNPrintFTest, UniquePtrUtilsTestSequenceCollectorRegressionTest,
+    UniquePtrUtilsTestSequenceCollectorTest, UniquePtrUtilsTestUtils1Test, allocator, make_unique,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GenerateNames_4621;
+use crate::lib::span::span;
+use crate::lib::string::{CharTraitsI8, basic_string};
+use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::{VectorI32Allocator, VectorStringAllocator};
+use crate::src::base::bit_field::{BitSetComputerBool, BitSetComputerU8};
+use crate::src::base::bounds::is_in_bounds_usize;
+use crate::src::base::logging::{check, check_eq, check_eq_3, cmp_eq_impl_i32_usize, fatal, v8_fatal};
+use crate::src::base::strings::sn_print_f;
+use crate::src::base::unique_array::{UniqueArray, unique_copy_of};
+use crate::src::base::vector::{ConstVector, Vector};
+use crate::src::copies::base::logging::cmp_eq_impl_i8;
+use crate::src::numbers::conversions::{fast_d2_i, fast_d2_i_checked};
+use crate::src::utils::memcopy::mem_move;
+use crate::src::utils::utils::{passes_filter, saturate_add};
+use crate::test_::common::collector::{Collector, SequenceCollectorVtable};
+use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_i32_2;
+use crate::test_::unittests::copies::src::utils::utils::{
+    saturate_add_i16, saturate_add_i32, saturate_add_i64, saturate_add_i8, saturate_add_isize, saturate_add_u32,
+    saturate_add_u64, saturate_add_u8, saturate_add_usize, saturate_sub_i16, saturate_sub_i32, saturate_sub_i64,
+    saturate_sub_i8, saturate_sub_isize, saturate_sub_u16, saturate_sub_u32, saturate_sub_u64, saturate_sub_u8,
+    saturate_sub_usize,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, internal_TypeParameterizedTest_97c4b,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, TypeParameterizedTest, generate_names_i8,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_type_util::Types_i8_u8_i16_u16_d9f0;
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_type_util::{
+    TypesI16I64, TypesI32I64, TypesI64, TypesIsizeI64, TypesU16I64, TypesU32I64, TypesU8I64, TypesUsizeI64,
+};
 use crate::third_party::googletest::src::googletest::src::gtest::{
-    GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
+    get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest<T> {
+pub struct UtilsTestVtable<T> {
     pub base: Test,
     pub _of: std::marker::PhantomData<T>,
 }
 
+impl UtilsTestVtable<i32> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_I32_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+impl UtilsTestVtable<i64> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_I64_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+impl UtilsTestVtable<isize> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_ISIZE_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+impl UtilsTestVtable<i16> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_I16_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+impl UtilsTestVtable<i8> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_I8_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+impl UtilsTestVtable<u8> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_U8_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+impl UtilsTestVtable<u32> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_U32_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+impl UtilsTestVtable<u64> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_U64_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+impl UtilsTestVtable<usize> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_USIZE_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+impl UtilsTestVtable<u16> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_U16_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_vtable<T> {
-    pub destroy: unsafe fn(*mut UtilsTest<T>),
-    pub delete: unsafe fn(*mut UtilsTest<T>),
-    pub SetUp: unsafe fn(*mut UtilsTest<T>),
-    pub TearDown: unsafe fn(*mut UtilsTest<T>),
-    pub TestBody: unsafe fn(*mut UtilsTest<T>),
-    pub Setup: unsafe fn(*mut UtilsTest<T>) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct UtilsTestVtable_2<T> {
+    pub destroy: unsafe fn(*mut UtilsTestVtable<T>),
+    pub delete: unsafe fn(*mut UtilsTestVtable<T>),
+    pub set_up: unsafe fn(*mut UtilsTestVtable<T>),
+    pub tear_down: unsafe fn(*mut UtilsTestVtable<T>),
+    pub test_body: unsafe fn(*mut UtilsTestVtable<T>),
+    pub setup: unsafe fn(*mut UtilsTestVtable<T>) -> *mut TestSetupShouldBeSpelledSetUp,
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub static UtilsTest_i32_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<i32>>,)> = rt::Const::new((rt::VTable {
+pub static UTILS_TEST_I32_VTABLE: rt::Const<(rt::VTable<UtilsTestVtable_2<i32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_vtable::<i32> {
-        destroy: UtilsTest::<i32>::utils_unittest_dtor_8e6b1,
+    slots: UtilsTestVtable_2::<i32> {
+        destroy: UtilsTestVtable::<i32>::destroy,
         delete: |p0| unsafe {
-            UtilsTest::<i32>::utils_unittest_dtor_8e6b1(p0);
+            UtilsTestVtable::<i32>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest<i32> {
-    #[inline]
-    pub unsafe fn utils_unittest_ctor_814cb(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_i32_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn utils_unittest_dtor_8e6b1(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
-pub static UtilsTest_i64_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<i64>>,)> = rt::Const::new((rt::VTable {
+pub static UTILS_TEST_I64_VTABLE: rt::Const<(rt::VTable<UtilsTestVtable_2<i64>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_vtable::<i64> {
-        destroy: UtilsTest::<i64>::utils_unittest_dtor_39ff9,
+    slots: UtilsTestVtable_2::<i64> {
+        destroy: UtilsTestVtable::<i64>::destroy,
         delete: |p0| unsafe {
-            UtilsTest::<i64>::utils_unittest_dtor_39ff9(p0);
+            UtilsTestVtable::<i64>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest<i64> {
-    #[inline]
-    pub unsafe fn utils_unittest_ctor_73620(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_i64_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn utils_unittest_dtor_39ff9(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
-pub static UtilsTest_isize_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<isize>>,)> = rt::Const::new((rt::VTable {
+pub static UTILS_TEST_ISIZE_VTABLE: rt::Const<(rt::VTable<UtilsTestVtable_2<isize>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_vtable::<isize> {
-        destroy: UtilsTest::<isize>::utils_unittest_dtor_12c06,
+    slots: UtilsTestVtable_2::<isize> {
+        destroy: UtilsTestVtable::<isize>::destroy,
         delete: |p0| unsafe {
-            UtilsTest::<isize>::utils_unittest_dtor_12c06(p0);
+            UtilsTestVtable::<isize>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest<isize> {
-    #[inline]
-    pub unsafe fn utils_unittest_ctor_5697b(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_isize_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn utils_unittest_dtor_12c06(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
-pub static UtilsTest_i16_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<i16>>,)> = rt::Const::new((rt::VTable {
+pub static UTILS_TEST_I16_VTABLE: rt::Const<(rt::VTable<UtilsTestVtable_2<i16>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_vtable::<i16> {
-        destroy: UtilsTest::<i16>::utils_unittest_dtor_9e17c,
+    slots: UtilsTestVtable_2::<i16> {
+        destroy: UtilsTestVtable::<i16>::destroy,
         delete: |p0| unsafe {
-            UtilsTest::<i16>::utils_unittest_dtor_9e17c(p0);
+            UtilsTestVtable::<i16>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest<i16> {
-    #[inline]
-    pub unsafe fn utils_unittest_ctor_dc7a0(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_i16_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn utils_unittest_dtor_9e17c(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
-pub static UtilsTest_i8_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<i8>>,)> = rt::Const::new((rt::VTable {
+pub static UTILS_TEST_I8_VTABLE: rt::Const<(rt::VTable<UtilsTestVtable_2<i8>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_vtable::<i8> {
-        destroy: UtilsTest::<i8>::utils_unittest_dtor_9aa5a,
+    slots: UtilsTestVtable_2::<i8> {
+        destroy: UtilsTestVtable::<i8>::destroy,
         delete: |p0| unsafe {
-            UtilsTest::<i8>::utils_unittest_dtor_9aa5a(p0);
+            UtilsTestVtable::<i8>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest<i8> {
-    #[inline]
-    pub unsafe fn utils_unittest_ctor_d96b8(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_i8_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn utils_unittest_dtor_9aa5a(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
-pub static UtilsTest_u8_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<u8>>,)> = rt::Const::new((rt::VTable {
+pub static UTILS_TEST_U8_VTABLE: rt::Const<(rt::VTable<UtilsTestVtable_2<u8>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_vtable::<u8> {
-        destroy: UtilsTest::<u8>::utils_unittest_dtor_15db8,
+    slots: UtilsTestVtable_2::<u8> {
+        destroy: UtilsTestVtable::<u8>::destroy,
         delete: |p0| unsafe {
-            UtilsTest::<u8>::utils_unittest_dtor_15db8(p0);
+            UtilsTestVtable::<u8>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest<u8> {
-    #[inline]
-    pub unsafe fn utils_unittest_ctor_72e51(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_u8_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn utils_unittest_dtor_15db8(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
-pub static UtilsTest_u32_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<u32>>,)> = rt::Const::new((rt::VTable {
+pub static UTILS_TEST_U32_VTABLE: rt::Const<(rt::VTable<UtilsTestVtable_2<u32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_vtable::<u32> {
-        destroy: UtilsTest::<u32>::utils_unittest_dtor_7b51f,
+    slots: UtilsTestVtable_2::<u32> {
+        destroy: UtilsTestVtable::<u32>::destroy,
         delete: |p0| unsafe {
-            UtilsTest::<u32>::utils_unittest_dtor_7b51f(p0);
+            UtilsTestVtable::<u32>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest<u32> {
-    #[inline]
-    pub unsafe fn utils_unittest_ctor_afda9(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_u32_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn utils_unittest_dtor_7b51f(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
-pub static UtilsTest_u64_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<u64>>,)> = rt::Const::new((rt::VTable {
+pub static UTILS_TEST_U64_VTABLE: rt::Const<(rt::VTable<UtilsTestVtable_2<u64>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_vtable::<u64> {
-        destroy: UtilsTest::<u64>::utils_unittest_dtor_b5672,
+    slots: UtilsTestVtable_2::<u64> {
+        destroy: UtilsTestVtable::<u64>::destroy,
         delete: |p0| unsafe {
-            UtilsTest::<u64>::utils_unittest_dtor_b5672(p0);
+            UtilsTestVtable::<u64>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest<u64> {
-    #[inline]
-    pub unsafe fn utils_unittest_ctor_43c33(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_u64_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn utils_unittest_dtor_b5672(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
-pub static UtilsTest_usize_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<usize>>,)> = rt::Const::new((rt::VTable {
+pub static UTILS_TEST_USIZE_VTABLE: rt::Const<(rt::VTable<UtilsTestVtable_2<usize>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_vtable::<usize> {
-        destroy: UtilsTest::<usize>::utils_unittest_dtor_9af61,
+    slots: UtilsTestVtable_2::<usize> {
+        destroy: UtilsTestVtable::<usize>::destroy,
         delete: |p0| unsafe {
-            UtilsTest::<usize>::utils_unittest_dtor_9af61(p0);
+            UtilsTestVtable::<usize>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest<usize> {
-    #[inline]
-    pub unsafe fn utils_unittest_ctor_ee28c(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_usize_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn utils_unittest_dtor_9af61(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
-pub static UtilsTest_u16_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<u16>>,)> = rt::Const::new((rt::VTable {
+pub static UTILS_TEST_U16_VTABLE: rt::Const<(rt::VTable<UtilsTestVtable_2<u16>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_vtable::<u16> {
-        destroy: UtilsTest::<u16>::utils_unittest_dtor_633ff,
+    slots: UtilsTestVtable_2::<u16> {
+        destroy: UtilsTestVtable::<u16>::destroy,
         delete: |p0| unsafe {
-            UtilsTest::<u16>::utils_unittest_dtor_633ff(p0);
+            UtilsTestVtable::<u16>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
-
-impl UtilsTest<u16> {
-    #[inline]
-    pub unsafe fn utils_unittest_ctor_e339c(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_u16_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn utils_unittest_dtor_633ff(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test<gtest_TypeParam_> {
-    pub base: UtilsTest<gtest_TypeParam_>,
+pub struct UtilsTestSaturateSubTestVtable<gtest_TypeParam_> {
+    pub base: UtilsTestVtable<gtest_TypeParam_>,
     pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_vtable<gtest_TypeParam_> {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateSub_Test<gtest_TypeParam_>),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateSub_Test<gtest_TypeParam_>),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateSub_Test<gtest_TypeParam_>),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateSub_Test<gtest_TypeParam_>),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateSub_Test<gtest_TypeParam_>),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateSub_Test<gtest_TypeParam_>) -> *mut Test_Setup_should_be_spelled_SetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
-}
-
-pub static UtilsTest_SaturateSub_Test_i32_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<i32>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_vtable::<i32> {
-            destroy: UtilsTest_SaturateSub_Test::<i32>::utils_unittest_dtor_388fa,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test::<i32>::utils_unittest_dtor_388fa(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test::<i32>::utils_unittest_TestBody_a155e,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateSub_Test<i32> {
-    pub unsafe fn utils_unittest_TestBody_a155e(this: *mut Self) {
+impl UtilsTestSaturateSubTestVtable<i32> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: i32 = i32::MIN;
         let max: i32 = i32::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, 0)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i32(min, 0),
+                &saturate_sub_i32(min, 0),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         49,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, 0)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i32(max, 0),
+                &saturate_sub_i32(max, 0),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         50,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i32(max, min),
+                &saturate_sub_i32(max, min),
                 &raw const max,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         51,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i32(min, max),
+                &saturate_sub_i32(min, max),
                 &raw const min,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         52,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i32(min, max / 3),
+                &saturate_sub_i32(min, max / 3),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         53,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min + 1, 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i32(min.wrapping_add(1), 2),
+                &saturate_sub_i32(min.wrapping_add(1), 2),
                 &raw const min,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         54,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, min)".as_ptr(),
                 c"static_cast<TypeParam>(0)".as_ptr(),
-                &SaturateSub_i32(min, min),
+                &saturate_sub_i32(min, min),
                 &0,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         56,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(0, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i32(0, min),
+                &saturate_sub_i32(0, min),
                 &raw const max,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         57,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i32(max / 3, min),
+                &saturate_sub_i32(max / 3, min),
                 &raw const max,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         58,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 5, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i32(max / 5, min),
+                &saturate_sub_i32(max / 5, min),
                 &raw const max,
             );
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         59,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
+        expect_eq!(
+            t,
+            &saturate_sub_i32(min / 3, max),
+            &raw const min,
+            c"SaturateSub<TypeParam>(min / 3, max)",
+            c"min",
+            c"../../test/unittests/utils/utils-unittest.cc"
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
-                &raw mut gtest_ar,
-                c"SaturateSub<TypeParam>(min / 3, max)".as_ptr(),
-                c"min".as_ptr(),
-                &SaturateSub_i32(min / 3, max),
-                &raw const min,
-            );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_33.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                        60,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_33.live(), a_32);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 9, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i32(min / 9, max),
+                &saturate_sub_i32(min / 9, max),
                 &raw const min,
             );
-            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_34, Message);
-                    rt::temp!(t_36, AssertHelper);
-                    Message::ctor(t_34.p());
-                    let a_35 = t_34.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_36.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         61,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_36.live(), a_35);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, min / 3)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i32(max, min / 3),
+                &saturate_sub_i32(max, min / 3),
                 &raw const max,
             );
-            let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         62,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_39.live(), a_38);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
+        expect_eq_2!(
+            t,
+            &saturate_sub_i32(min, max / 3),
+            &raw const min,
+            c"SaturateSub<TypeParam>(min, max / 3)",
+            c"min",
+            c"../../test/unittests/utils/utils-unittest.cc"
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
-                &raw mut gtest_ar,
-                c"SaturateSub<TypeParam>(min, max / 3)".as_ptr(),
-                c"min".as_ptr(),
-                &SaturateSub_i32(min, max / 3),
-                &raw const min,
-            );
-            let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_40, Message);
-                    rt::temp!(t_42, AssertHelper);
-                    Message::ctor(t_40.p());
-                    let a_41 = t_40.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_42.p(),
-                        TestPartResult::kNonFatalFailure,
-                        c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                        63,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::op_assign(t_42.live(), a_41);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3 * 2, min / 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i32(max / 3 * 2, min / 2),
+                &saturate_sub_i32(max / 3 * 2, min / 2),
                 &raw const max,
             );
-            let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_43, Message);
-                    rt::temp!(t_45, AssertHelper);
-                    Message::ctor(t_43.p());
-                    let a_44 = t_43.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_45.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         64,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_45.live(), a_44);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 3 * 2, max / 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i32(min / 3 * 2, max / 2),
+                &saturate_sub_i32(min / 3 * 2, max / 2),
                 &raw const min,
             );
-            let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_46, Message);
-                    rt::temp!(t_48, AssertHelper);
-                    Message::ctor(t_46.p());
-                    let a_47 = t_46.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_48.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         65,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_48.live(), a_47);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -829,19 +761,19 @@ impl UtilsTest_SaturateSub_Test<i32> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_86, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_49, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_86,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
-                            Message::op_shl_i32(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl::<i32>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_49.p());
-                                            t_49.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -851,25 +783,25 @@ impl UtilsTest_SaturateSub_Test<i32> {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_87, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_50, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_87,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
-                                            Message::op_shl_i32(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl::<i32>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_50.p());
-                                                            t_50.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -879,32 +811,32 @@ impl UtilsTest_SaturateSub_Test<i32> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_i32_i32(
+                                            EqHelper::compare::<i32, i32>(
                                                 &raw mut gtest_ar,
                                                 c"SaturateSub<TypeParam>(x, y)".as_ptr(),
                                                 c"x - y".as_ptr(),
-                                                &SaturateSub_i32(x, y),
+                                                &saturate_sub_i32(x, y),
                                                 &x.wrapping_sub(y),
                                             );
-                                            let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_51, Message);
-                                                    rt::temp!(t_53, AssertHelper);
-                                                    Message::ctor(t_51.p());
-                                                    let a_52 = t_51.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_53.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         89,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_53.live(), a_52);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -921,468 +853,448 @@ impl UtilsTest_SaturateSub_Test<i32> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_f68b0(this: *mut Self) {
-        UtilsTest::<i32>::utils_unittest_ctor_814cb(this as *mut UtilsTest<i32>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_i32_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<i32>::construct(this as *mut UtilsTestVtable<i32>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_SUB_TEST_I32_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_388fa(this: *mut Self) {
-        UtilsTest::<i32>::utils_unittest_dtor_8e6b1(this as *mut UtilsTest<i32>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<i32>::destroy(this as *mut UtilsTestVtable<i32>); }
 }
 
-pub static UtilsTest_SaturateSub_Test_i64_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<i64>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_vtable::<i64> {
-            destroy: UtilsTest_SaturateSub_Test::<i64>::utils_unittest_dtor_f27de,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test::<i64>::utils_unittest_dtor_f27de(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test::<i64>::utils_unittest_TestBody_4245a,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateSub_Test<i64> {
-    pub unsafe fn utils_unittest_TestBody_4245a(this: *mut Self) {
+impl UtilsTestSaturateSubTestVtable<i64> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: i64 = i64::MIN;
         let max: i64 = i64::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, 0)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i64(min, 0),
+                &saturate_sub_i64(min, 0),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         49,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, 0)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i64(max, 0),
+                &saturate_sub_i64(max, 0),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         50,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i64(max, min),
+                &saturate_sub_i64(max, min),
                 &raw const max,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         51,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i64(min, max),
+                &saturate_sub_i64(min, max),
                 &raw const min,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         52,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i64(min, max / 3),
+                &saturate_sub_i64(min, max / 3),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         53,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min + 1, 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i64(min.wrapping_add(1), 2),
+                &saturate_sub_i64(min.wrapping_add(1), 2),
                 &raw const min,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         54,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, min)".as_ptr(),
                 c"static_cast<TypeParam>(0)".as_ptr(),
-                &SaturateSub_i64(min, min),
+                &saturate_sub_i64(min, min),
                 &0,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         56,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(0, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i64(0, min),
+                &saturate_sub_i64(0, min),
                 &raw const max,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         57,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i64(max / 3, min),
+                &saturate_sub_i64(max / 3, min),
                 &raw const max,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         58,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 5, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i64(max / 5, min),
+                &saturate_sub_i64(max / 5, min),
                 &raw const max,
             );
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         59,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 3, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i64(min / 3, max),
+                &saturate_sub_i64(min / 3, max),
                 &raw const min,
             );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_33.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         60,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_33.live(), a_32);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 9, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i64(min / 9, max),
+                &saturate_sub_i64(min / 9, max),
                 &raw const min,
             );
-            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_34, Message);
-                    rt::temp!(t_36, AssertHelper);
-                    Message::ctor(t_34.p());
-                    let a_35 = t_34.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_36.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         61,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_36.live(), a_35);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, min / 3)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i64(max, min / 3),
+                &saturate_sub_i64(max, min / 3),
                 &raw const max,
             );
-            let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         62,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_39.live(), a_38);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i64(min, max / 3),
+                &saturate_sub_i64(min, max / 3),
                 &raw const min,
             );
-            let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_40, Message);
-                    rt::temp!(t_42, AssertHelper);
-                    Message::ctor(t_40.p());
-                    let a_41 = t_40.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_42.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         63,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_42.live(), a_41);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3 * 2, min / 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i64(max / 3 * 2, min / 2),
+                &saturate_sub_i64(max / 3 * 2, min / 2),
                 &raw const max,
             );
-            let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_43, Message);
-                    rt::temp!(t_45, AssertHelper);
-                    Message::ctor(t_43.p());
-                    let a_44 = t_43.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_45.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         64,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_45.live(), a_44);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 3 * 2, max / 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i64(min / 3 * 2, max / 2),
+                &saturate_sub_i64(min / 3 * 2, max / 2),
                 &raw const min,
             );
-            let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_46, Message);
-                    rt::temp!(t_48, AssertHelper);
-                    Message::ctor(t_46.p());
-                    let a_47 = t_46.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_48.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         65,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_48.live(), a_47);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -1391,19 +1303,19 @@ impl UtilsTest_SaturateSub_Test<i64> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_86, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_49, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_86,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
-                            Message::op_shl_i64(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl::<i64>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_49.p());
-                                            t_49.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -1413,25 +1325,25 @@ impl UtilsTest_SaturateSub_Test<i64> {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_87, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_50, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_87,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
-                                            Message::op_shl_i64(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl::<i64>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_50.p());
-                                                            t_50.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -1441,32 +1353,32 @@ impl UtilsTest_SaturateSub_Test<i64> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_i64_i64(
+                                            EqHelper::compare::<i64, i64>(
                                                 &raw mut gtest_ar,
                                                 c"SaturateSub<TypeParam>(x, y)".as_ptr(),
                                                 c"x - y".as_ptr(),
-                                                &SaturateSub_i64(x, y),
+                                                &saturate_sub_i64(x, y),
                                                 &x.wrapping_sub(y),
                                             );
-                                            let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_51, Message);
-                                                    rt::temp!(t_53, AssertHelper);
-                                                    Message::ctor(t_51.p());
-                                                    let a_52 = t_51.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_53.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         89,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_53.live(), a_52);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -1483,468 +1395,448 @@ impl UtilsTest_SaturateSub_Test<i64> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_8dc33(this: *mut Self) {
-        UtilsTest::<i64>::utils_unittest_ctor_73620(this as *mut UtilsTest<i64>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_i64_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<i64>::construct(this as *mut UtilsTestVtable<i64>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_SUB_TEST_I64_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_f27de(this: *mut Self) {
-        UtilsTest::<i64>::utils_unittest_dtor_39ff9(this as *mut UtilsTest<i64>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<i64>::destroy(this as *mut UtilsTestVtable<i64>); }
 }
 
-pub static UtilsTest_SaturateSub_Test_isize_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<isize>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_vtable::<isize> {
-            destroy: UtilsTest_SaturateSub_Test::<isize>::utils_unittest_dtor_850f7,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test::<isize>::utils_unittest_dtor_850f7(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test::<isize>::utils_unittest_TestBody_9e9e9,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateSub_Test<isize> {
-    pub unsafe fn utils_unittest_TestBody_9e9e9(this: *mut Self) {
+impl UtilsTestSaturateSubTestVtable<isize> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: isize = isize::MIN;
         let max: isize = isize::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, 0)".as_ptr(),
                 c"min".as_ptr(),
-                SaturateSub_isize(min, 0),
+                saturate_sub_isize(min, 0),
                 min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         49,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, 0)".as_ptr(),
                 c"max".as_ptr(),
-                SaturateSub_isize(max, 0),
+                saturate_sub_isize(max, 0),
                 max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         50,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, min)".as_ptr(),
                 c"max".as_ptr(),
-                SaturateSub_isize(max, min),
+                saturate_sub_isize(max, min),
                 max,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         51,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max)".as_ptr(),
                 c"min".as_ptr(),
-                SaturateSub_isize(min, max),
+                saturate_sub_isize(min, max),
                 min,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         52,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max / 3)".as_ptr(),
                 c"min".as_ptr(),
-                SaturateSub_isize(min, max / 3),
+                saturate_sub_isize(min, max / 3),
                 min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         53,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min + 1, 2)".as_ptr(),
                 c"min".as_ptr(),
-                SaturateSub_isize(min.wrapping_add(1), 2),
+                saturate_sub_isize(min.wrapping_add(1), 2),
                 min,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         54,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, min)".as_ptr(),
                 c"static_cast<TypeParam>(0)".as_ptr(),
-                SaturateSub_isize(min, min),
+                saturate_sub_isize(min, min),
                 0,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         56,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(0, min)".as_ptr(),
                 c"max".as_ptr(),
-                SaturateSub_isize(0, min),
+                saturate_sub_isize(0, min),
                 max,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         57,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3, min)".as_ptr(),
                 c"max".as_ptr(),
-                SaturateSub_isize(max / 3, min),
+                saturate_sub_isize(max / 3, min),
                 max,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         58,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 5, min)".as_ptr(),
                 c"max".as_ptr(),
-                SaturateSub_isize(max / 5, min),
+                saturate_sub_isize(max / 5, min),
                 max,
             );
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         59,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 3, max)".as_ptr(),
                 c"min".as_ptr(),
-                SaturateSub_isize(min / 3, max),
+                saturate_sub_isize(min / 3, max),
                 min,
             );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_33.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         60,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_33.live(), a_32);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 9, max)".as_ptr(),
                 c"min".as_ptr(),
-                SaturateSub_isize(min / 9, max),
+                saturate_sub_isize(min / 9, max),
                 min,
             );
-            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_34, Message);
-                    rt::temp!(t_36, AssertHelper);
-                    Message::ctor(t_34.p());
-                    let a_35 = t_34.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_36.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         61,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_36.live(), a_35);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, min / 3)".as_ptr(),
                 c"max".as_ptr(),
-                SaturateSub_isize(max, min / 3),
+                saturate_sub_isize(max, min / 3),
                 max,
             );
-            let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         62,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_39.live(), a_38);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max / 3)".as_ptr(),
                 c"min".as_ptr(),
-                SaturateSub_isize(min, max / 3),
+                saturate_sub_isize(min, max / 3),
                 min,
             );
-            let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_40, Message);
-                    rt::temp!(t_42, AssertHelper);
-                    Message::ctor(t_40.p());
-                    let a_41 = t_40.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_42.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         63,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_42.live(), a_41);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3 * 2, min / 2)".as_ptr(),
                 c"max".as_ptr(),
-                SaturateSub_isize(max / 3 * 2, min / 2),
+                saturate_sub_isize(max / 3 * 2, min / 2),
                 max,
             );
-            let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_43, Message);
-                    rt::temp!(t_45, AssertHelper);
-                    Message::ctor(t_43.p());
-                    let a_44 = t_43.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_45.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         64,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_45.live(), a_44);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 3 * 2, max / 2)".as_ptr(),
                 c"min".as_ptr(),
-                SaturateSub_isize(min / 3 * 2, max / 2),
+                saturate_sub_isize(min / 3 * 2, max / 2),
                 min,
             );
-            let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_46, Message);
-                    rt::temp!(t_48, AssertHelper);
-                    Message::ctor(t_46.p());
-                    let a_47 = t_46.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_48.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         65,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_48.live(), a_47);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -1953,19 +1845,19 @@ impl UtilsTest_SaturateSub_Test<isize> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_86, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_49, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_86,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
-                            Message::op_shl_isize(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl::<isize>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_49.p());
-                                            t_49.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -1975,25 +1867,25 @@ impl UtilsTest_SaturateSub_Test<isize> {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_87, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_50, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_87,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
-                                            Message::op_shl_isize(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl::<isize>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_50.p());
-                                                            t_50.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -2003,32 +1895,32 @@ impl UtilsTest_SaturateSub_Test<isize> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare(
+                                            EqHelper::compare_isize(
                                                 &raw mut gtest_ar,
                                                 c"SaturateSub<TypeParam>(x, y)".as_ptr(),
                                                 c"x - y".as_ptr(),
-                                                SaturateSub_isize(x, y),
+                                                saturate_sub_isize(x, y),
                                                 x.wrapping_sub(y),
                                             );
-                                            let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_51, Message);
-                                                    rt::temp!(t_53, AssertHelper);
-                                                    Message::ctor(t_51.p());
-                                                    let a_52 = t_51.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_53.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         89,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_53.live(), a_52);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -2045,468 +1937,448 @@ impl UtilsTest_SaturateSub_Test<isize> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_9b7de(this: *mut Self) {
-        UtilsTest::<isize>::utils_unittest_ctor_5697b(this as *mut UtilsTest<isize>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_isize_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<isize>::construct(this as *mut UtilsTestVtable<isize>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_SUB_TEST_ISIZE_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_850f7(this: *mut Self) {
-        UtilsTest::<isize>::utils_unittest_dtor_12c06(this as *mut UtilsTest<isize>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<isize>::destroy(this as *mut UtilsTestVtable<isize>); }
 }
 
-pub static UtilsTest_SaturateSub_Test_i16_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<i16>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_vtable::<i16> {
-            destroy: UtilsTest_SaturateSub_Test::<i16>::utils_unittest_dtor_f2cdb,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test::<i16>::utils_unittest_dtor_f2cdb(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test::<i16>::utils_unittest_TestBody_fd242,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateSub_Test<i16> {
-    pub unsafe fn utils_unittest_TestBody_fd242(this: *mut Self) {
+impl UtilsTestSaturateSubTestVtable<i16> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: i16 = i16::MIN;
         let max: i16 = i16::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, 0)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i16(min, 0),
+                &saturate_sub_i16(min, 0),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         49,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, 0)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i16(max, 0),
+                &saturate_sub_i16(max, 0),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         50,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i16(max, min),
+                &saturate_sub_i16(max, min),
                 &raw const max,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         51,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i16(min, max),
+                &saturate_sub_i16(min, max),
                 &raw const min,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         52,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i16(min, (max as i32 / 3) as i16),
+                &saturate_sub_i16(min, (max as i32 / 3) as i16),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         53,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min + 1, 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i16(min.wrapping_add(1), 2),
+                &saturate_sub_i16(min.wrapping_add(1), 2),
                 &raw const min,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         54,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, min)".as_ptr(),
                 c"static_cast<TypeParam>(0)".as_ptr(),
-                &SaturateSub_i16(min, min),
+                &saturate_sub_i16(min, min),
                 &0,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         56,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(0, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i16(0, min),
+                &saturate_sub_i16(0, min),
                 &raw const max,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         57,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i16((max as i32 / 3) as i16, min),
+                &saturate_sub_i16((max as i32 / 3) as i16, min),
                 &raw const max,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         58,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 5, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i16((max as i32 / 5) as i16, min),
+                &saturate_sub_i16((max as i32 / 5) as i16, min),
                 &raw const max,
             );
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         59,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 3, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i16((min as i32 / 3) as i16, max),
+                &saturate_sub_i16((min as i32 / 3) as i16, max),
                 &raw const min,
             );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_33.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         60,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_33.live(), a_32);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 9, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i16((min as i32 / 9) as i16, max),
+                &saturate_sub_i16((min as i32 / 9) as i16, max),
                 &raw const min,
             );
-            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_34, Message);
-                    rt::temp!(t_36, AssertHelper);
-                    Message::ctor(t_34.p());
-                    let a_35 = t_34.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_36.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         61,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_36.live(), a_35);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, min / 3)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i16(max, (min as i32 / 3) as i16),
+                &saturate_sub_i16(max, (min as i32 / 3) as i16),
                 &raw const max,
             );
-            let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         62,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_39.live(), a_38);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i16(min, (max as i32 / 3) as i16),
+                &saturate_sub_i16(min, (max as i32 / 3) as i16),
                 &raw const min,
             );
-            let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_40, Message);
-                    rt::temp!(t_42, AssertHelper);
-                    Message::ctor(t_40.p());
-                    let a_41 = t_40.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_42.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         63,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_42.live(), a_41);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3 * 2, min / 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i16((max as i32 / 3 * 2) as i16, (min as i32 / 2) as i16),
+                &saturate_sub_i16((max as i32 / 3 * 2) as i16, (min as i32 / 2) as i16),
                 &raw const max,
             );
-            let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_43, Message);
-                    rt::temp!(t_45, AssertHelper);
-                    Message::ctor(t_43.p());
-                    let a_44 = t_43.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_45.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         64,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_45.live(), a_44);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 3 * 2, max / 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i16((min as i32 / 3 * 2) as i16, (max as i32 / 2) as i16),
+                &saturate_sub_i16((min as i32 / 3 * 2) as i16, (max as i32 / 2) as i16),
                 &raw const min,
             );
-            let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_46, Message);
-                    rt::temp!(t_48, AssertHelper);
-                    Message::ctor(t_46.p());
-                    let a_47 = t_46.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_48.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         65,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_48.live(), a_47);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -2529,19 +2401,19 @@ impl UtilsTest_SaturateSub_Test<i16> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_86, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_49, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_86,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
-                            Message::op_shl_i16(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl::<i16>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_49.p());
-                                            t_49.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -2551,25 +2423,25 @@ impl UtilsTest_SaturateSub_Test<i16> {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_87, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_50, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_87,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
-                                            Message::op_shl_i16(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl::<i16>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_50.p());
-                                                            t_50.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -2579,32 +2451,32 @@ impl UtilsTest_SaturateSub_Test<i16> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_i16_i32(
+                                            EqHelper::compare::<i16, i32>(
                                                 &raw mut gtest_ar,
                                                 c"SaturateSub<TypeParam>(x, y)".as_ptr(),
                                                 c"x - y".as_ptr(),
-                                                &SaturateSub_i16(x, y),
+                                                &saturate_sub_i16(x, y),
                                                 &(x as i32 - y as i32),
                                             );
-                                            let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_51, Message);
-                                                    rt::temp!(t_53, AssertHelper);
-                                                    Message::ctor(t_51.p());
-                                                    let a_52 = t_51.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_53.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         89,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_53.live(), a_52);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -2621,468 +2493,448 @@ impl UtilsTest_SaturateSub_Test<i16> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_7ba2c(this: *mut Self) {
-        UtilsTest::<i16>::utils_unittest_ctor_dc7a0(this as *mut UtilsTest<i16>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_i16_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<i16>::construct(this as *mut UtilsTestVtable<i16>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_SUB_TEST_I16_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_f2cdb(this: *mut Self) {
-        UtilsTest::<i16>::utils_unittest_dtor_9e17c(this as *mut UtilsTest<i16>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<i16>::destroy(this as *mut UtilsTestVtable<i16>); }
 }
 
-pub static UtilsTest_SaturateSub_Test_i8_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<i8>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_vtable::<i8> {
-            destroy: UtilsTest_SaturateSub_Test::<i8>::utils_unittest_dtor_17722,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test::<i8>::utils_unittest_dtor_17722(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test::<i8>::utils_unittest_TestBody_9ac7a,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateSub_Test<i8> {
-    pub unsafe fn utils_unittest_TestBody_9ac7a(this: *mut Self) {
+impl UtilsTestSaturateSubTestVtable<i8> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: i8 = i8::MIN;
         let max: i8 = i8::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, 0)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i8(min, 0),
+                &saturate_sub_i8(min, 0),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         49,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, 0)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i8(max, 0),
+                &saturate_sub_i8(max, 0),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         50,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i8(max, min),
+                &saturate_sub_i8(max, min),
                 &raw const max,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         51,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i8(min, max),
+                &saturate_sub_i8(min, max),
                 &raw const min,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         52,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i8(min, (max as i32 / 3) as i8),
+                &saturate_sub_i8(min, (max as i32 / 3) as i8),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         53,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min + 1, 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i8(min.wrapping_add(1), 2),
+                &saturate_sub_i8(min.wrapping_add(1), 2),
                 &raw const min,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         54,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, min)".as_ptr(),
                 c"static_cast<TypeParam>(0)".as_ptr(),
-                &SaturateSub_i8(min, min),
+                &saturate_sub_i8(min, min),
                 &0,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         56,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(0, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i8(0, min),
+                &saturate_sub_i8(0, min),
                 &raw const max,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         57,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i8((max as i32 / 3) as i8, min),
+                &saturate_sub_i8((max as i32 / 3) as i8, min),
                 &raw const max,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         58,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 5, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i8((max as i32 / 5) as i8, min),
+                &saturate_sub_i8((max as i32 / 5) as i8, min),
                 &raw const max,
             );
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         59,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 3, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i8((min as i32 / 3) as i8, max),
+                &saturate_sub_i8((min as i32 / 3) as i8, max),
                 &raw const min,
             );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_33.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         60,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_33.live(), a_32);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 9, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i8((min as i32 / 9) as i8, max),
+                &saturate_sub_i8((min as i32 / 9) as i8, max),
                 &raw const min,
             );
-            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_34, Message);
-                    rt::temp!(t_36, AssertHelper);
-                    Message::ctor(t_34.p());
-                    let a_35 = t_34.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_36.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         61,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_36.live(), a_35);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, min / 3)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i8(max, (min as i32 / 3) as i8),
+                &saturate_sub_i8(max, (min as i32 / 3) as i8),
                 &raw const max,
             );
-            let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         62,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_39.live(), a_38);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i8(min, (max as i32 / 3) as i8),
+                &saturate_sub_i8(min, (max as i32 / 3) as i8),
                 &raw const min,
             );
-            let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_40, Message);
-                    rt::temp!(t_42, AssertHelper);
-                    Message::ctor(t_40.p());
-                    let a_41 = t_40.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_42.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         63,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_42.live(), a_41);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3 * 2, min / 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_i8((max as i32 / 3 * 2) as i8, (min as i32 / 2) as i8),
+                &saturate_sub_i8((max as i32 / 3 * 2) as i8, (min as i32 / 2) as i8),
                 &raw const max,
             );
-            let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_43, Message);
-                    rt::temp!(t_45, AssertHelper);
-                    Message::ctor(t_43.p());
-                    let a_44 = t_43.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_45.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         64,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_45.live(), a_44);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min / 3 * 2, max / 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_i8((min as i32 / 3 * 2) as i8, (max as i32 / 2) as i8),
+                &saturate_sub_i8((min as i32 / 3 * 2) as i8, (max as i32 / 2) as i8),
                 &raw const min,
             );
-            let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_46, Message);
-                    rt::temp!(t_48, AssertHelper);
-                    Message::ctor(t_46.p());
-                    let a_47 = t_46.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_48.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         65,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_48.live(), a_47);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -3105,19 +2957,19 @@ impl UtilsTest_SaturateSub_Test<i8> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_86, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_49, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_86,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
-                            Message::testing_op_shl_i8_i8_ref_132_79f97(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl_i8(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_49.p());
-                                            t_49.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -3127,25 +2979,25 @@ impl UtilsTest_SaturateSub_Test<i8> {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_87, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_50, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_87,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
-                                            Message::testing_op_shl_i8_i8_ref_132_79f97(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl_i8(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_50.p());
-                                                            t_50.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -3155,32 +3007,32 @@ impl UtilsTest_SaturateSub_Test<i8> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_i8_i32(
+                                            EqHelper::compare::<i8, i32>(
                                                 &raw mut gtest_ar,
                                                 c"SaturateSub<TypeParam>(x, y)".as_ptr(),
                                                 c"x - y".as_ptr(),
-                                                &SaturateSub_i8(x, y),
+                                                &saturate_sub_i8(x, y),
                                                 &(x as i32 - y as i32),
                                             );
-                                            let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_51, Message);
-                                                    rt::temp!(t_53, AssertHelper);
-                                                    Message::ctor(t_51.p());
-                                                    let a_52 = t_51.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_53.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         89,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_53.live(), a_52);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -3197,333 +3049,313 @@ impl UtilsTest_SaturateSub_Test<i8> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_2414e(this: *mut Self) {
-        UtilsTest::<i8>::utils_unittest_ctor_d96b8(this as *mut UtilsTest<i8>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_i8_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<i8>::construct(this as *mut UtilsTestVtable<i8>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_SUB_TEST_I8_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_17722(this: *mut Self) {
-        UtilsTest::<i8>::utils_unittest_dtor_9aa5a(this as *mut UtilsTest<i8>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<i8>::destroy(this as *mut UtilsTestVtable<i8>); }
 }
 
-pub static UtilsTest_SaturateSub_Test_u8_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<u8>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_vtable::<u8> {
-            destroy: UtilsTest_SaturateSub_Test::<u8>::utils_unittest_dtor_629bb,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test::<u8>::utils_unittest_dtor_629bb(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test::<u8>::utils_unittest_TestBody_cd25e,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateSub_Test<u8> {
-    pub unsafe fn utils_unittest_TestBody_cd25e(this: *mut Self) {
+impl UtilsTestSaturateSubTestVtable<u8> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: u8 = u8::MIN;
         let max: u8 = u8::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, 0)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u8(min, 0),
+                &saturate_sub_u8(min, 0),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         49,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, 0)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_u8(max, 0),
+                &saturate_sub_u8(max, 0),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         50,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_u8(max, min),
+                &saturate_sub_u8(max, min),
                 &raw const max,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         51,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u8(min, max),
+                &saturate_sub_u8(min, max),
                 &raw const min,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         52,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u8(min, (max as i32 / 3) as u8),
+                &saturate_sub_u8(min, (max as i32 / 3) as u8),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         53,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min + 1, 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u8(min.wrapping_add(1), 2),
+                &saturate_sub_u8(min.wrapping_add(1), 2),
                 &raw const min,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         54,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u8(min, min),
+                &saturate_sub_u8(min, min),
                 &raw const min,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         67,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(0, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u8(0, min),
+                &saturate_sub_u8(0, min),
                 &raw const min,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         68,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(0, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u8(0, max),
+                &saturate_sub_u8(0, max),
                 &raw const min,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         69,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u8((max as i32 / 3) as u8, max),
+                &saturate_sub_u8((max as i32 / 3) as u8, max),
                 &raw const min,
             );
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         70,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max - 3, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u8(max.wrapping_sub(3), max),
+                &saturate_sub_u8(max.wrapping_sub(3), max),
                 &raw const min,
             );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_33.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         71,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_33.live(), a_32);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -3546,19 +3378,19 @@ impl UtilsTest_SaturateSub_Test<u8> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_86, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_34, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_86,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
-                            Message::op_shl_u8(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl_2::<u8, CharTraitsI8>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_34.p());
-                                            t_34.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -3568,25 +3400,25 @@ impl UtilsTest_SaturateSub_Test<u8> {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_87, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_35, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_87,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
-                                            Message::op_shl_u8(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl_2::<u8, CharTraitsI8>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_35.p());
-                                                            t_35.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -3596,32 +3428,32 @@ impl UtilsTest_SaturateSub_Test<u8> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_u8_i32(
+                                            EqHelper::compare::<u8, i32>(
                                                 &raw mut gtest_ar,
                                                 c"SaturateSub<TypeParam>(x, y)".as_ptr(),
                                                 c"y > x ? min : x - y".as_ptr(),
-                                                &SaturateSub_u8(x, y),
+                                                &saturate_sub_u8(x, y),
                                                 &if y > x { min as i32 } else { x as i32 - y as i32 },
                                             );
-                                            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_36, Message);
-                                                    rt::temp!(t_38, AssertHelper);
-                                                    Message::ctor(t_36.p());
-                                                    let a_37 = t_36.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_38.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         91,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_38.live(), a_37);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -3638,333 +3470,313 @@ impl UtilsTest_SaturateSub_Test<u8> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_07cc3(this: *mut Self) {
-        UtilsTest::<u8>::utils_unittest_ctor_72e51(this as *mut UtilsTest<u8>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_u8_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<u8>::construct(this as *mut UtilsTestVtable<u8>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_SUB_TEST_U8_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_629bb(this: *mut Self) {
-        UtilsTest::<u8>::utils_unittest_dtor_15db8(this as *mut UtilsTest<u8>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<u8>::destroy(this as *mut UtilsTestVtable<u8>); }
 }
 
-pub static UtilsTest_SaturateSub_Test_u32_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<u32>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_vtable::<u32> {
-            destroy: UtilsTest_SaturateSub_Test::<u32>::utils_unittest_dtor_1b000,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test::<u32>::utils_unittest_dtor_1b000(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test::<u32>::utils_unittest_TestBody_4a857,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateSub_Test<u32> {
-    pub unsafe fn utils_unittest_TestBody_4a857(this: *mut Self) {
+impl UtilsTestSaturateSubTestVtable<u32> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: u32 = u32::MIN;
         let max: u32 = u32::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, 0)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u32(min, 0),
+                &saturate_sub_u32(min, 0),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         49,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, 0)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_u32(max, 0),
+                &saturate_sub_u32(max, 0),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         50,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_u32(max, min),
+                &saturate_sub_u32(max, min),
                 &raw const max,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         51,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u32(min, max),
+                &saturate_sub_u32(min, max),
                 &raw const min,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         52,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u32(min, max / 3),
+                &saturate_sub_u32(min, max / 3),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         53,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min + 1, 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u32(min.wrapping_add(1), 2),
+                &saturate_sub_u32(min.wrapping_add(1), 2),
                 &raw const min,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         54,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u32(min, min),
+                &saturate_sub_u32(min, min),
                 &raw const min,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         67,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(0, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u32(0, min),
+                &saturate_sub_u32(0, min),
                 &raw const min,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         68,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(0, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u32(0, max),
+                &saturate_sub_u32(0, max),
                 &raw const min,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         69,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u32(max / 3, max),
+                &saturate_sub_u32(max / 3, max),
                 &raw const min,
             );
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         70,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max - 3, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u32(max.wrapping_sub(3), max),
+                &saturate_sub_u32(max.wrapping_sub(3), max),
                 &raw const min,
             );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_33.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         71,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_33.live(), a_32);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -3973,19 +3785,19 @@ impl UtilsTest_SaturateSub_Test<u32> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_86, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_34, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_86,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
-                            Message::op_shl_u32(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl::<u32>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_34.p());
-                                            t_34.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -3995,25 +3807,25 @@ impl UtilsTest_SaturateSub_Test<u32> {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_87, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_35, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_87,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
-                                            Message::op_shl_u32(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl::<u32>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_35.p());
-                                                            t_35.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -4023,32 +3835,32 @@ impl UtilsTest_SaturateSub_Test<u32> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_u32_u32(
+                                            EqHelper::compare_u32(
                                                 &raw mut gtest_ar,
                                                 c"SaturateSub<TypeParam>(x, y)".as_ptr(),
                                                 c"y > x ? min : x - y".as_ptr(),
-                                                &SaturateSub_u32(x, y),
+                                                &saturate_sub_u32(x, y),
                                                 &if y > x { min } else { x.wrapping_sub(y) },
                                             );
-                                            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_36, Message);
-                                                    rt::temp!(t_38, AssertHelper);
-                                                    Message::ctor(t_36.p());
-                                                    let a_37 = t_36.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_38.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         91,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_38.live(), a_37);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -4065,333 +3877,313 @@ impl UtilsTest_SaturateSub_Test<u32> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_c26eb(this: *mut Self) {
-        UtilsTest::<u32>::utils_unittest_ctor_afda9(this as *mut UtilsTest<u32>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_u32_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<u32>::construct(this as *mut UtilsTestVtable<u32>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_SUB_TEST_U32_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_1b000(this: *mut Self) {
-        UtilsTest::<u32>::utils_unittest_dtor_7b51f(this as *mut UtilsTest<u32>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<u32>::destroy(this as *mut UtilsTestVtable<u32>); }
 }
 
-pub static UtilsTest_SaturateSub_Test_u64_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<u64>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_vtable::<u64> {
-            destroy: UtilsTest_SaturateSub_Test::<u64>::utils_unittest_dtor_05385,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test::<u64>::utils_unittest_dtor_05385(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test::<u64>::utils_unittest_TestBody_a55b3,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateSub_Test<u64> {
-    pub unsafe fn utils_unittest_TestBody_a55b3(this: *mut Self) {
+impl UtilsTestSaturateSubTestVtable<u64> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: u64 = u64::MIN;
         let max: u64 = u64::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, 0)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u64(min, 0),
+                &saturate_sub_u64(min, 0),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         49,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, 0)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_u64(max, 0),
+                &saturate_sub_u64(max, 0),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         50,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_u64(max, min),
+                &saturate_sub_u64(max, min),
                 &raw const max,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         51,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u64(min, max),
+                &saturate_sub_u64(min, max),
                 &raw const min,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         52,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u64(min, max / 3),
+                &saturate_sub_u64(min, max / 3),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         53,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min + 1, 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u64(min.wrapping_add(1), 2),
+                &saturate_sub_u64(min.wrapping_add(1), 2),
                 &raw const min,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         54,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u64(min, min),
+                &saturate_sub_u64(min, min),
                 &raw const min,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         67,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(0, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u64(0, min),
+                &saturate_sub_u64(0, min),
                 &raw const min,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         68,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(0, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u64(0, max),
+                &saturate_sub_u64(0, max),
                 &raw const min,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         69,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u64(max / 3, max),
+                &saturate_sub_u64(max / 3, max),
                 &raw const min,
             );
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         70,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max - 3, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u64(max.wrapping_sub(3), max),
+                &saturate_sub_u64(max.wrapping_sub(3), max),
                 &raw const min,
             );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_33.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         71,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_33.live(), a_32);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -4400,19 +4192,19 @@ impl UtilsTest_SaturateSub_Test<u64> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_86, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_34, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_86,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
-                            Message::op_shl_u64(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl::<u64>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_34.p());
-                                            t_34.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -4422,25 +4214,25 @@ impl UtilsTest_SaturateSub_Test<u64> {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_87, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_35, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_87,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
-                                            Message::op_shl_u64(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl::<u64>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_35.p());
-                                                            t_35.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -4450,32 +4242,32 @@ impl UtilsTest_SaturateSub_Test<u64> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_u64_u64(
+                                            EqHelper::compare::<u64, u64>(
                                                 &raw mut gtest_ar,
                                                 c"SaturateSub<TypeParam>(x, y)".as_ptr(),
                                                 c"y > x ? min : x - y".as_ptr(),
-                                                &SaturateSub_u64(x, y),
+                                                &saturate_sub_u64(x, y),
                                                 &if y > x { min } else { x.wrapping_sub(y) },
                                             );
-                                            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_36, Message);
-                                                    rt::temp!(t_38, AssertHelper);
-                                                    Message::ctor(t_36.p());
-                                                    let a_37 = t_36.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_38.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         91,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_38.live(), a_37);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -4492,333 +4284,313 @@ impl UtilsTest_SaturateSub_Test<u64> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_506d8(this: *mut Self) {
-        UtilsTest::<u64>::utils_unittest_ctor_43c33(this as *mut UtilsTest<u64>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_u64_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<u64>::construct(this as *mut UtilsTestVtable<u64>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_SUB_TEST_U64_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_05385(this: *mut Self) {
-        UtilsTest::<u64>::utils_unittest_dtor_b5672(this as *mut UtilsTest<u64>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<u64>::destroy(this as *mut UtilsTestVtable<u64>); }
 }
 
-pub static UtilsTest_SaturateSub_Test_usize_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<usize>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_vtable::<usize> {
-            destroy: UtilsTest_SaturateSub_Test::<usize>::utils_unittest_dtor_30d02,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test::<usize>::utils_unittest_dtor_30d02(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test::<usize>::utils_unittest_TestBody_c16b9,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateSub_Test<usize> {
-    pub unsafe fn utils_unittest_TestBody_c16b9(this: *mut Self) {
+impl UtilsTestSaturateSubTestVtable<usize> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: usize = usize::MIN;
         let max: usize = usize::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, 0)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_usize(min, 0),
+                &saturate_sub_usize(min, 0),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         49,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, 0)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_usize(max, 0),
+                &saturate_sub_usize(max, 0),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         50,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_usize(max, min),
+                &saturate_sub_usize(max, min),
                 &raw const max,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         51,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_usize(min, max),
+                &saturate_sub_usize(min, max),
                 &raw const min,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         52,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_usize(min, max / 3),
+                &saturate_sub_usize(min, max / 3),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         53,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min + 1, 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_usize(min.wrapping_add(1), 2),
+                &saturate_sub_usize(min.wrapping_add(1), 2),
                 &raw const min,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         54,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_usize(min, min),
+                &saturate_sub_usize(min, min),
                 &raw const min,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         67,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(0, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_usize(0, min),
+                &saturate_sub_usize(0, min),
                 &raw const min,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         68,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(0, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_usize(0, max),
+                &saturate_sub_usize(0, max),
                 &raw const min,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         69,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_usize(max / 3, max),
+                &saturate_sub_usize(max / 3, max),
                 &raw const min,
             );
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         70,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max - 3, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_usize(max.wrapping_sub(3), max),
+                &saturate_sub_usize(max.wrapping_sub(3), max),
                 &raw const min,
             );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_33.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         71,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_33.live(), a_32);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -4827,19 +4599,19 @@ impl UtilsTest_SaturateSub_Test<usize> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_86, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_34, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_86,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
-                            Message::op_shl_usize(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl::<usize>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_34.p());
-                                            t_34.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -4849,25 +4621,25 @@ impl UtilsTest_SaturateSub_Test<usize> {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_87, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_35, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_87,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
-                                            Message::op_shl_usize(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl::<usize>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_35.p());
-                                                            t_35.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -4877,32 +4649,32 @@ impl UtilsTest_SaturateSub_Test<usize> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_usize_usize(
+                                            EqHelper::compare::<usize, usize>(
                                                 &raw mut gtest_ar,
                                                 c"SaturateSub<TypeParam>(x, y)".as_ptr(),
                                                 c"y > x ? min : x - y".as_ptr(),
-                                                &SaturateSub_usize(x, y),
+                                                &saturate_sub_usize(x, y),
                                                 &if y > x { min } else { x.wrapping_sub(y) },
                                             );
-                                            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_36, Message);
-                                                    rt::temp!(t_38, AssertHelper);
-                                                    Message::ctor(t_36.p());
-                                                    let a_37 = t_36.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_38.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         91,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_38.live(), a_37);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -4919,333 +4691,313 @@ impl UtilsTest_SaturateSub_Test<usize> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_4e80b(this: *mut Self) {
-        UtilsTest::<usize>::utils_unittest_ctor_ee28c(this as *mut UtilsTest<usize>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_usize_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<usize>::construct(this as *mut UtilsTestVtable<usize>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_SUB_TEST_USIZE_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_30d02(this: *mut Self) {
-        UtilsTest::<usize>::utils_unittest_dtor_9af61(this as *mut UtilsTest<usize>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<usize>::destroy(this as *mut UtilsTestVtable<usize>); }
 }
 
-pub static UtilsTest_SaturateSub_Test_u16_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<u16>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_vtable::<u16> {
-            destroy: UtilsTest_SaturateSub_Test::<u16>::utils_unittest_dtor_bb75d,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test::<u16>::utils_unittest_dtor_bb75d(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test::<u16>::utils_unittest_TestBody_58b8e,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateSub_Test<u16> {
-    pub unsafe fn utils_unittest_TestBody_58b8e(this: *mut Self) {
+impl UtilsTestSaturateSubTestVtable<u16> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: u16 = u16::MIN;
         let max: u16 = u16::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, 0)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u16(min, 0),
+                &saturate_sub_u16(min, 0),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         49,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, 0)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_u16(max, 0),
+                &saturate_sub_u16(max, 0),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         50,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max, min)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateSub_u16(max, min),
+                &saturate_sub_u16(max, min),
                 &raw const max,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         51,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u16(min, max),
+                &saturate_sub_u16(min, max),
                 &raw const min,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         52,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, max / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u16(min, (max as i32 / 3) as u16),
+                &saturate_sub_u16(min, (max as i32 / 3) as u16),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         53,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min + 1, 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u16(min.wrapping_add(1), 2),
+                &saturate_sub_u16(min.wrapping_add(1), 2),
                 &raw const min,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         54,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(min, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u16(min, min),
+                &saturate_sub_u16(min, min),
                 &raw const min,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         67,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(0, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u16(0, min),
+                &saturate_sub_u16(0, min),
                 &raw const min,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         68,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(0, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u16(0, max),
+                &saturate_sub_u16(0, max),
                 &raw const min,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         69,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max / 3, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u16((max as i32 / 3) as u16, max),
+                &saturate_sub_u16((max as i32 / 3) as u16, max),
                 &raw const min,
             );
-            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_30.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         70,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateSub<TypeParam>(max - 3, max)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateSub_u16(max.wrapping_sub(3), max),
+                &saturate_sub_u16(max.wrapping_sub(3), max),
                 &raw const min,
             );
-            let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_31, Message);
-                    rt::temp!(t_33, AssertHelper);
-                    Message::ctor(t_31.p());
-                    let a_32 = t_31.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_33.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         71,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_33.live(), a_32);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -5268,19 +5020,19 @@ impl UtilsTest_SaturateSub_Test<u16> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_86, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_34, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_86,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
-                            Message::op_shl_u16(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl::<u16>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_34.p());
-                                            t_34.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -5290,25 +5042,25 @@ impl UtilsTest_SaturateSub_Test<u16> {
                             ),
                         );
                     }
-                    let _gtest_trace_86 = rt::guard(gtest_trace_86);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_87, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_35, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_87,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
-                                            Message::op_shl_u16(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl::<u16>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_35.p());
-                                                            t_35.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -5318,32 +5070,32 @@ impl UtilsTest_SaturateSub_Test<u16> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_87 = rt::guard(gtest_trace_87);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_u16_i32(
+                                            EqHelper::compare::<u16, i32>(
                                                 &raw mut gtest_ar,
                                                 c"SaturateSub<TypeParam>(x, y)".as_ptr(),
                                                 c"y > x ? min : x - y".as_ptr(),
-                                                &SaturateSub_u16(x, y),
+                                                &saturate_sub_u16(x, y),
                                                 &if y > x { min as i32 } else { x as i32 - y as i32 },
                                             );
-                                            let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_36, Message);
-                                                    rt::temp!(t_38, AssertHelper);
-                                                    Message::ctor(t_36.p());
-                                                    let a_37 = t_36.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_38.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         91,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_38.live(), a_37);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -5360,318 +5112,520 @@ impl UtilsTest_SaturateSub_Test<u16> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_8536f(this: *mut Self) {
-        UtilsTest::<u16>::utils_unittest_ctor_e339c(this as *mut UtilsTest<u16>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_u16_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<u16>::construct(this as *mut UtilsTestVtable<u16>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_SUB_TEST_U16_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_bb75d(this: *mut Self) {
-        UtilsTest::<u16>::utils_unittest_dtor_633ff(this as *mut UtilsTest<u16>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<u16>::destroy(this as *mut UtilsTestVtable<u16>); }
 }
 
-pub static gtest_UtilsTest_SaturateSub_registered_: rt::Global<bool> = rt::Global::zeroed();
+pub static GTEST_UTILS_TEST_SATURATE_SUB_REGISTERED: rt::Global<bool> = rt::Global::zeroed();
 
-pub unsafe fn start_gtest_UtilsTest_SaturateSub_registered_() {
-    *gtest_UtilsTest_SaturateSub_registered_.p() = {
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_1, CodeLocation);
-        rt::temp!(t_3, vector_string);
-        internal_TypeParameterizedTest_97c4b::<Types_i8_u8_i16_u16_d9f0>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_d6c4b(rt::EMPTY.as_ptr(), {
-            CodeLocation::ctor_string(t_1.p(), {
-                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+pub unsafe fn start_gtest_utils_test_saturate_sub_registered() {
+    *GTEST_UTILS_TEST_SATURATE_SUB_REGISTERED.p() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_3, VectorStringAllocator);
+        TypeParameterizedTest::<TypesU8I64>::register_str_12::<
+            UtilsTestSaturateSubTestVtable<i8>,
+            TypesI16I64,
+            UtilsTestSaturateSubTestVtable<u8>,
+            TypesU16I64,
+            UtilsTestSaturateSubTestVtable<i16>,
+            TypesI32I64,
+            UtilsTestSaturateSubTestVtable<u16>,
+            TypesU32I64,
+            UtilsTestSaturateSubTestVtable<i32>,
+            TypesIsizeI64,
+            UtilsTestSaturateSubTestVtable<u32>,
+            TypesUsizeI64,
+            UtilsTestSaturateSubTestVtable<isize>,
+            TypesI64,
+            UtilsTestSaturateSubTestVtable<usize>,
+            UtilsTestSaturateSubTestVtable<i64>,
+            UtilsTestSaturateSubTestVtable<u64>,
+            UtilsTestSaturateSubTestVtable<i8>,
+            UtilsTestSaturateSubTestVtable<u8>,
+            UtilsTestSaturateSubTestVtable<i16>,
+            UtilsTestSaturateSubTestVtable<u16>,
+            UtilsTestSaturateSubTestVtable<i32>,
+            UtilsTestSaturateSubTestVtable<u32>,
+            UtilsTestSaturateSubTestVtable<isize>,
+        >(
+            rt::EMPTY.as_ptr(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t.p(),
+                            c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t.live()
+                    },
+                    46,
+                );
                 t_2.live()
-            }, 46);
-            t_1.live()
-        }, c"UtilsTest".as_ptr(), c"SaturateSub".as_ptr(), 0, {
-            GenerateNames_4621(t_3.p());
-            t_3.live()
-        })
+            },
+            c"UtilsTest".as_ptr(),
+            c"SaturateSub".as_ptr(),
+            0,
+            {
+                generate_names_i8::<TypesU8I64, TypesI16I64>(t_3.p());
+                t_3.live()
+            },
+        )
     };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test<gtest_TypeParam_> {
-    pub base: UtilsTest<gtest_TypeParam_>,
+pub struct UtilsTestSaturateSubTestVtable_2<gtest_TypeParam_> {
+    pub destroy: unsafe fn(*mut UtilsTestSaturateSubTestVtable<gtest_TypeParam_>),
+    pub delete: unsafe fn(*mut UtilsTestSaturateSubTestVtable<gtest_TypeParam_>),
+    pub set_up: unsafe fn(*mut UtilsTestSaturateSubTestVtable<gtest_TypeParam_>),
+    pub tear_down: unsafe fn(*mut UtilsTestSaturateSubTestVtable<gtest_TypeParam_>),
+    pub test_body: unsafe fn(*mut UtilsTestSaturateSubTestVtable<gtest_TypeParam_>),
+    pub setup: unsafe fn(*mut UtilsTestSaturateSubTestVtable<gtest_TypeParam_>) -> *mut TestSetupShouldBeSpelledSetUp,
     pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_vtable<gtest_TypeParam_> {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateAdd_Test<gtest_TypeParam_>),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateAdd_Test<gtest_TypeParam_>),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateAdd_Test<gtest_TypeParam_>),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateAdd_Test<gtest_TypeParam_>),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateAdd_Test<gtest_TypeParam_>),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateAdd_Test<gtest_TypeParam_>) -> *mut Test_Setup_should_be_spelled_SetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
-}
-
-pub static UtilsTest_SaturateAdd_Test_i32_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<i32>>,)> =
+pub static UTILS_TEST_SATURATE_SUB_TEST_I32_VTABLE: rt::Const<(rt::VTable<UtilsTestSaturateSubTestVtable_2<i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_vtable::<i32> {
-            destroy: UtilsTest_SaturateAdd_Test::<i32>::utils_unittest_dtor_0250d,
+        slots: UtilsTestSaturateSubTestVtable_2::<i32> {
+            destroy: UtilsTestSaturateSubTestVtable::<i32>::destroy,
             delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test::<i32>::utils_unittest_dtor_0250d(p0);
+                UtilsTestSaturateSubTestVtable::<i32>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test::<i32>::utils_unittest_TestBody_cba05,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSaturateSubTestVtable::<i32>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateAdd_Test<i32> {
-    pub unsafe fn utils_unittest_TestBody_cba05(this: *mut Self) {
+pub static UTILS_TEST_SATURATE_SUB_TEST_I64_VTABLE: rt::Const<(rt::VTable<UtilsTestSaturateSubTestVtable_2<i64>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UtilsTestSaturateSubTestVtable_2::<i64> {
+            destroy: UtilsTestSaturateSubTestVtable::<i64>::destroy,
+            delete: |p0| unsafe {
+                UtilsTestSaturateSubTestVtable::<i64>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSaturateSubTestVtable::<i64>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static UTILS_TEST_SATURATE_SUB_TEST_ISIZE_VTABLE: rt::Const<
+    (rt::VTable<UtilsTestSaturateSubTestVtable_2<isize>>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: UtilsTestSaturateSubTestVtable_2::<isize> {
+        destroy: UtilsTestSaturateSubTestVtable::<isize>::destroy,
+        delete: |p0| unsafe {
+            UtilsTestSaturateSubTestVtable::<isize>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UtilsTestSaturateSubTestVtable::<isize>::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static UTILS_TEST_SATURATE_SUB_TEST_I16_VTABLE: rt::Const<(rt::VTable<UtilsTestSaturateSubTestVtable_2<i16>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UtilsTestSaturateSubTestVtable_2::<i16> {
+            destroy: UtilsTestSaturateSubTestVtable::<i16>::destroy,
+            delete: |p0| unsafe {
+                UtilsTestSaturateSubTestVtable::<i16>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSaturateSubTestVtable::<i16>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static UTILS_TEST_SATURATE_SUB_TEST_I8_VTABLE: rt::Const<(rt::VTable<UtilsTestSaturateSubTestVtable_2<i8>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UtilsTestSaturateSubTestVtable_2::<i8> {
+            destroy: UtilsTestSaturateSubTestVtable::<i8>::destroy,
+            delete: |p0| unsafe {
+                UtilsTestSaturateSubTestVtable::<i8>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSaturateSubTestVtable::<i8>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static UTILS_TEST_SATURATE_SUB_TEST_U8_VTABLE: rt::Const<(rt::VTable<UtilsTestSaturateSubTestVtable_2<u8>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UtilsTestSaturateSubTestVtable_2::<u8> {
+            destroy: UtilsTestSaturateSubTestVtable::<u8>::destroy,
+            delete: |p0| unsafe {
+                UtilsTestSaturateSubTestVtable::<u8>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSaturateSubTestVtable::<u8>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static UTILS_TEST_SATURATE_SUB_TEST_U32_VTABLE: rt::Const<(rt::VTable<UtilsTestSaturateSubTestVtable_2<u32>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UtilsTestSaturateSubTestVtable_2::<u32> {
+            destroy: UtilsTestSaturateSubTestVtable::<u32>::destroy,
+            delete: |p0| unsafe {
+                UtilsTestSaturateSubTestVtable::<u32>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSaturateSubTestVtable::<u32>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static UTILS_TEST_SATURATE_SUB_TEST_U64_VTABLE: rt::Const<(rt::VTable<UtilsTestSaturateSubTestVtable_2<u64>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UtilsTestSaturateSubTestVtable_2::<u64> {
+            destroy: UtilsTestSaturateSubTestVtable::<u64>::destroy,
+            delete: |p0| unsafe {
+                UtilsTestSaturateSubTestVtable::<u64>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSaturateSubTestVtable::<u64>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static UTILS_TEST_SATURATE_SUB_TEST_USIZE_VTABLE: rt::Const<
+    (rt::VTable<UtilsTestSaturateSubTestVtable_2<usize>>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: UtilsTestSaturateSubTestVtable_2::<usize> {
+        destroy: UtilsTestSaturateSubTestVtable::<usize>::destroy,
+        delete: |p0| unsafe {
+            UtilsTestSaturateSubTestVtable::<usize>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UtilsTestSaturateSubTestVtable::<usize>::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static UTILS_TEST_SATURATE_SUB_TEST_U16_VTABLE: rt::Const<(rt::VTable<UtilsTestSaturateSubTestVtable_2<u16>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UtilsTestSaturateSubTestVtable_2::<u16> {
+            destroy: UtilsTestSaturateSubTestVtable::<u16>::destroy,
+            delete: |p0| unsafe {
+                UtilsTestSaturateSubTestVtable::<u16>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSaturateSubTestVtable::<u16>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UtilsTestSaturateAddTestVtable<gtest_TypeParam_> {
+    pub base: UtilsTestVtable<gtest_TypeParam_>,
+    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+}
+
+impl UtilsTestSaturateAddTestVtable<i32> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: i32 = i32::MIN;
         let max: i32 = i32::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i32(min, min),
+                &saturate_add_i32(min, min),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         100,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max, max)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i32(max, max),
+                &saturate_add_i32(max, max),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         101,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i32(min, min / 3),
+                &saturate_add_i32(min, min / 3),
                 &raw const min,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         102,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i32(max / 8 * 7, max / 3 * 2),
+                &saturate_add_i32(max / 8 * 7, max / 3 * 2),
                 &raw const max,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         103,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i32(min / 3 * 2, min / 8 * 7),
+                &saturate_add_i32(min / 3 * 2, min / 8 * 7),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         104,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i32(max / 20 * 18, max / 25 * 18),
+                &saturate_add_i32(max / 20 * 18, max / 25 * 18),
                 &raw const max,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         105,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i32(min / 3 * 2, min / 3 * 2),
+                &saturate_add_i32(min / 3 * 2, min / 3 * 2),
                 &raw const min,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         106,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 1, 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i32(max.wrapping_sub(1), 2),
+                &saturate_add_i32(max.wrapping_sub(1), 2),
                 &raw const max,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         107,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(
+            EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 100, 101)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i32(max.wrapping_sub(100), 101),
+                &saturate_add_i32(max.wrapping_sub(100), 101),
                 &raw const max,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         108,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -5680,19 +5634,19 @@ impl UtilsTest_SaturateAdd_Test<i32> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_122, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_28, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_122,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
-                            Message::op_shl_i32(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl::<i32>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_28.p());
-                                            t_28.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -5702,25 +5656,25 @@ impl UtilsTest_SaturateAdd_Test<i32> {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_123, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_29, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_123,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
-                                            Message::op_shl_i32(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl::<i32>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_29.p());
-                                                            t_29.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -5730,32 +5684,32 @@ impl UtilsTest_SaturateAdd_Test<i32> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_i32_i32(
+                                            EqHelper::compare::<i32, i32>(
                                                 &raw mut gtest_ar,
                                                 c"SaturateAdd<TypeParam>(x, y)".as_ptr(),
                                                 c"x + y".as_ptr(),
-                                                &SaturateAdd_i32(x, y),
+                                                &saturate_add_i32(x, y),
                                                 &x.wrapping_add(y),
                                             );
-                                            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_30, Message);
-                                                    rt::temp!(t_32, AssertHelper);
-                                                    Message::ctor(t_30.p());
-                                                    let a_31 = t_30.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_32.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         124,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_32.live(), a_31);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -5772,279 +5726,259 @@ impl UtilsTest_SaturateAdd_Test<i32> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_321e5(this: *mut Self) {
-        UtilsTest::<i32>::utils_unittest_ctor_814cb(this as *mut UtilsTest<i32>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_i32_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<i32>::construct(this as *mut UtilsTestVtable<i32>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_ADD_TEST_I32_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_0250d(this: *mut Self) {
-        UtilsTest::<i32>::utils_unittest_dtor_8e6b1(this as *mut UtilsTest<i32>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<i32>::destroy(this as *mut UtilsTestVtable<i32>); }
 }
 
-pub static UtilsTest_SaturateAdd_Test_i64_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<i64>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_vtable::<i64> {
-            destroy: UtilsTest_SaturateAdd_Test::<i64>::utils_unittest_dtor_f3b18,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test::<i64>::utils_unittest_dtor_f3b18(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test::<i64>::utils_unittest_TestBody_87998,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateAdd_Test<i64> {
-    pub unsafe fn utils_unittest_TestBody_87998(this: *mut Self) {
+impl UtilsTestSaturateAddTestVtable<i64> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: i64 = i64::MIN;
         let max: i64 = i64::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i64(min, min),
+                &saturate_add_i64(min, min),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         100,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max, max)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i64(max, max),
+                &saturate_add_i64(max, max),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         101,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i64(min, min / 3),
+                &saturate_add_i64(min, min / 3),
                 &raw const min,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         102,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i64(max / 8 * 7, max / 3 * 2),
+                &saturate_add_i64(max / 8 * 7, max / 3 * 2),
                 &raw const max,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         103,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i64(min / 3 * 2, min / 8 * 7),
+                &saturate_add_i64(min / 3 * 2, min / 8 * 7),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         104,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i64(max / 20 * 18, max / 25 * 18),
+                &saturate_add_i64(max / 20 * 18, max / 25 * 18),
                 &raw const max,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         105,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i64(min / 3 * 2, min / 3 * 2),
+                &saturate_add_i64(min / 3 * 2, min / 3 * 2),
                 &raw const min,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         106,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 1, 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i64(max.wrapping_sub(1), 2),
+                &saturate_add_i64(max.wrapping_sub(1), 2),
                 &raw const max,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         107,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i64_i64(
+            EqHelper::compare::<i64, i64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 100, 101)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i64(max.wrapping_sub(100), 101),
+                &saturate_add_i64(max.wrapping_sub(100), 101),
                 &raw const max,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         108,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -6053,19 +5987,19 @@ impl UtilsTest_SaturateAdd_Test<i64> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_122, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_28, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_122,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
-                            Message::op_shl_i64(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl::<i64>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_28.p());
-                                            t_28.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -6075,25 +6009,25 @@ impl UtilsTest_SaturateAdd_Test<i64> {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_123, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_29, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_123,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
-                                            Message::op_shl_i64(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl::<i64>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_29.p());
-                                                            t_29.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -6103,32 +6037,32 @@ impl UtilsTest_SaturateAdd_Test<i64> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_i64_i64(
+                                            EqHelper::compare::<i64, i64>(
                                                 &raw mut gtest_ar,
                                                 c"SaturateAdd<TypeParam>(x, y)".as_ptr(),
                                                 c"x + y".as_ptr(),
-                                                &SaturateAdd_i64(x, y),
+                                                &saturate_add_i64(x, y),
                                                 &x.wrapping_add(y),
                                             );
-                                            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_30, Message);
-                                                    rt::temp!(t_32, AssertHelper);
-                                                    Message::ctor(t_30.p());
-                                                    let a_31 = t_30.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_32.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         124,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_32.live(), a_31);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -6145,279 +6079,259 @@ impl UtilsTest_SaturateAdd_Test<i64> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_7d1f1(this: *mut Self) {
-        UtilsTest::<i64>::utils_unittest_ctor_73620(this as *mut UtilsTest<i64>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_i64_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<i64>::construct(this as *mut UtilsTestVtable<i64>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_ADD_TEST_I64_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_f3b18(this: *mut Self) {
-        UtilsTest::<i64>::utils_unittest_dtor_39ff9(this as *mut UtilsTest<i64>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<i64>::destroy(this as *mut UtilsTestVtable<i64>); }
 }
 
-pub static UtilsTest_SaturateAdd_Test_isize_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<isize>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_vtable::<isize> {
-            destroy: UtilsTest_SaturateAdd_Test::<isize>::utils_unittest_dtor_55248,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test::<isize>::utils_unittest_dtor_55248(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test::<isize>::utils_unittest_TestBody_e78ad,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateAdd_Test<isize> {
-    pub unsafe fn utils_unittest_TestBody_e78ad(this: *mut Self) {
+impl UtilsTestSaturateAddTestVtable<isize> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: isize = isize::MIN;
         let max: isize = isize::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min)".as_ptr(),
                 c"min".as_ptr(),
-                SaturateAdd_isize(min, min),
+                saturate_add_isize(min, min),
                 min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         100,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max, max)".as_ptr(),
                 c"max".as_ptr(),
-                SaturateAdd_isize(max, max),
+                saturate_add_isize(max, max),
                 max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         101,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min / 3)".as_ptr(),
                 c"min".as_ptr(),
-                SaturateAdd_isize(min, min / 3),
+                saturate_add_isize(min, min / 3),
                 min,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         102,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                SaturateAdd_isize(max / 8 * 7, max / 3 * 2),
+                saturate_add_isize(max / 8 * 7, max / 3 * 2),
                 max,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         103,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                SaturateAdd_isize(min / 3 * 2, min / 8 * 7),
+                saturate_add_isize(min / 3 * 2, min / 8 * 7),
                 min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         104,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                SaturateAdd_isize(max / 20 * 18, max / 25 * 18),
+                saturate_add_isize(max / 20 * 18, max / 25 * 18),
                 max,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         105,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                SaturateAdd_isize(min / 3 * 2, min / 3 * 2),
+                saturate_add_isize(min / 3 * 2, min / 3 * 2),
                 min,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         106,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 1, 2)".as_ptr(),
                 c"max".as_ptr(),
-                SaturateAdd_isize(max.wrapping_sub(1), 2),
+                saturate_add_isize(max.wrapping_sub(1), 2),
                 max,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         107,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare(
+            EqHelper::compare_isize(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 100, 101)".as_ptr(),
                 c"max".as_ptr(),
-                SaturateAdd_isize(max.wrapping_sub(100), 101),
+                saturate_add_isize(max.wrapping_sub(100), 101),
                 max,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         108,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -6426,19 +6340,19 @@ impl UtilsTest_SaturateAdd_Test<isize> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_122, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_28, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_122,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
-                            Message::op_shl_isize(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl::<isize>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_28.p());
-                                            t_28.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -6448,25 +6362,25 @@ impl UtilsTest_SaturateAdd_Test<isize> {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_123, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_29, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_123,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
-                                            Message::op_shl_isize(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl::<isize>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_29.p());
-                                                            t_29.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -6476,32 +6390,32 @@ impl UtilsTest_SaturateAdd_Test<isize> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare(
+                                            EqHelper::compare_isize(
                                                 &raw mut gtest_ar,
                                                 c"SaturateAdd<TypeParam>(x, y)".as_ptr(),
                                                 c"x + y".as_ptr(),
-                                                SaturateAdd_isize(x, y),
+                                                saturate_add_isize(x, y),
                                                 x.wrapping_add(y),
                                             );
-                                            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_30, Message);
-                                                    rt::temp!(t_32, AssertHelper);
-                                                    Message::ctor(t_30.p());
-                                                    let a_31 = t_30.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_32.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         124,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_32.live(), a_31);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -6518,279 +6432,259 @@ impl UtilsTest_SaturateAdd_Test<isize> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_30f75(this: *mut Self) {
-        UtilsTest::<isize>::utils_unittest_ctor_5697b(this as *mut UtilsTest<isize>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_isize_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<isize>::construct(this as *mut UtilsTestVtable<isize>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_ADD_TEST_ISIZE_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_55248(this: *mut Self) {
-        UtilsTest::<isize>::utils_unittest_dtor_12c06(this as *mut UtilsTest<isize>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<isize>::destroy(this as *mut UtilsTestVtable<isize>); }
 }
 
-pub static UtilsTest_SaturateAdd_Test_i16_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<i16>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_vtable::<i16> {
-            destroy: UtilsTest_SaturateAdd_Test::<i16>::utils_unittest_dtor_067d7,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test::<i16>::utils_unittest_dtor_067d7(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test::<i16>::utils_unittest_TestBody_25612,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateAdd_Test<i16> {
-    pub unsafe fn utils_unittest_TestBody_25612(this: *mut Self) {
+impl UtilsTestSaturateAddTestVtable<i16> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: i16 = i16::MIN;
         let max: i16 = i16::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i16(min, min),
+                &saturate_add_i16(min, min),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         100,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max, max)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i16(max, max),
+                &saturate_add_i16(max, max),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         101,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i16(min, (min as i32 / 3) as i16),
+                &saturate_add_i16(min, (min as i32 / 3) as i16),
                 &raw const min,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         102,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i16((max as i32 / 8 * 7) as i16, (max as i32 / 3 * 2) as i16),
+                &saturate_add_i16((max as i32 / 8 * 7) as i16, (max as i32 / 3 * 2) as i16),
                 &raw const max,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         103,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i16((min as i32 / 3 * 2) as i16, (min as i32 / 8 * 7) as i16),
+                &saturate_add_i16((min as i32 / 3 * 2) as i16, (min as i32 / 8 * 7) as i16),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         104,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i16((max as i32 / 20 * 18) as i16, (max as i32 / 25 * 18) as i16),
+                &saturate_add_i16((max as i32 / 20 * 18) as i16, (max as i32 / 25 * 18) as i16),
                 &raw const max,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         105,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i16((min as i32 / 3 * 2) as i16, (min as i32 / 3 * 2) as i16),
+                &saturate_add_i16((min as i32 / 3 * 2) as i16, (min as i32 / 3 * 2) as i16),
                 &raw const min,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         106,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 1, 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i16(max.wrapping_sub(1), 2),
+                &saturate_add_i16(max.wrapping_sub(1), 2),
                 &raw const max,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         107,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i16_i16(
+            EqHelper::compare::<i16, i16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 100, 101)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i16(max.wrapping_sub(100), 101),
+                &saturate_add_i16(max.wrapping_sub(100), 101),
                 &raw const max,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         108,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -6813,19 +6707,19 @@ impl UtilsTest_SaturateAdd_Test<i16> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_122, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_28, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_122,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
-                            Message::op_shl_i16(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl::<i16>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_28.p());
-                                            t_28.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -6835,25 +6729,25 @@ impl UtilsTest_SaturateAdd_Test<i16> {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_123, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_29, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_123,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
-                                            Message::op_shl_i16(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl::<i16>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_29.p());
-                                                            t_29.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -6863,32 +6757,32 @@ impl UtilsTest_SaturateAdd_Test<i16> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_i16_i32(
+                                            EqHelper::compare::<i16, i32>(
                                                 &raw mut gtest_ar,
                                                 c"SaturateAdd<TypeParam>(x, y)".as_ptr(),
                                                 c"x + y".as_ptr(),
-                                                &SaturateAdd_i16(x, y),
+                                                &saturate_add_i16(x, y),
                                                 &(x as i32 + y as i32),
                                             );
-                                            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_30, Message);
-                                                    rt::temp!(t_32, AssertHelper);
-                                                    Message::ctor(t_30.p());
-                                                    let a_31 = t_30.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_32.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         124,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_32.live(), a_31);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -6905,279 +6799,259 @@ impl UtilsTest_SaturateAdd_Test<i16> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_da552(this: *mut Self) {
-        UtilsTest::<i16>::utils_unittest_ctor_dc7a0(this as *mut UtilsTest<i16>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_i16_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<i16>::construct(this as *mut UtilsTestVtable<i16>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_ADD_TEST_I16_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_067d7(this: *mut Self) {
-        UtilsTest::<i16>::utils_unittest_dtor_9e17c(this as *mut UtilsTest<i16>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<i16>::destroy(this as *mut UtilsTestVtable<i16>); }
 }
 
-pub static UtilsTest_SaturateAdd_Test_i8_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<i8>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_vtable::<i8> {
-            destroy: UtilsTest_SaturateAdd_Test::<i8>::utils_unittest_dtor_0e046,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test::<i8>::utils_unittest_dtor_0e046(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test::<i8>::utils_unittest_TestBody_2642e,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateAdd_Test<i8> {
-    pub unsafe fn utils_unittest_TestBody_2642e(this: *mut Self) {
+impl UtilsTestSaturateAddTestVtable<i8> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: i8 = i8::MIN;
         let max: i8 = i8::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i8(min, min),
+                &saturate_add_i8(min, min),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         100,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max, max)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i8(max, max),
+                &saturate_add_i8(max, max),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         101,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i8(min, (min as i32 / 3) as i8),
+                &saturate_add_i8(min, (min as i32 / 3) as i8),
                 &raw const min,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         102,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i8((max as i32 / 8 * 7) as i8, (max as i32 / 3 * 2) as i8),
+                &saturate_add_i8((max as i32 / 8 * 7) as i8, (max as i32 / 3 * 2) as i8),
                 &raw const max,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         103,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i8((min as i32 / 3 * 2) as i8, (min as i32 / 8 * 7) as i8),
+                &saturate_add_i8((min as i32 / 3 * 2) as i8, (min as i32 / 8 * 7) as i8),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         104,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i8((max as i32 / 20 * 18) as i8, (max as i32 / 25 * 18) as i8),
+                &saturate_add_i8((max as i32 / 20 * 18) as i8, (max as i32 / 25 * 18) as i8),
                 &raw const max,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         105,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_i8((min as i32 / 3 * 2) as i8, (min as i32 / 3 * 2) as i8),
+                &saturate_add_i8((min as i32 / 3 * 2) as i8, (min as i32 / 3 * 2) as i8),
                 &raw const min,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         106,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 1, 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i8(max.wrapping_sub(1), 2),
+                &saturate_add_i8(max.wrapping_sub(1), 2),
                 &raw const max,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         107,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_i8_i8_ptr_i8_ptr_i8_ref_i8_ref_1415_1811b(
+            EqHelper::compare_i8(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 100, 101)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_i8(max.wrapping_sub(100), 101),
+                &saturate_add_i8(max.wrapping_sub(100), 101),
                 &raw const max,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         108,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -7200,19 +7074,19 @@ impl UtilsTest_SaturateAdd_Test<i8> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_122, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_28, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_122,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
-                            Message::testing_op_shl_i8_i8_ref_132_79f97(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl_i8(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_28.p());
-                                            t_28.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -7222,25 +7096,25 @@ impl UtilsTest_SaturateAdd_Test<i8> {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_123, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_29, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_123,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
-                                            Message::testing_op_shl_i8_i8_ref_132_79f97(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl_i8(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_29.p());
-                                                            t_29.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -7250,32 +7124,32 @@ impl UtilsTest_SaturateAdd_Test<i8> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_i8_i32(
+                                            EqHelper::compare::<i8, i32>(
                                                 &raw mut gtest_ar,
                                                 c"SaturateAdd<TypeParam>(x, y)".as_ptr(),
                                                 c"x + y".as_ptr(),
-                                                &SaturateAdd_i8(x, y),
+                                                &saturate_add_i8(x, y),
                                                 &(x as i32 + y as i32),
                                             );
-                                            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_30, Message);
-                                                    rt::temp!(t_32, AssertHelper);
-                                                    Message::ctor(t_30.p());
-                                                    let a_31 = t_30.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_32.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         124,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_32.live(), a_31);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -7292,279 +7166,259 @@ impl UtilsTest_SaturateAdd_Test<i8> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_df192(this: *mut Self) {
-        UtilsTest::<i8>::utils_unittest_ctor_d96b8(this as *mut UtilsTest<i8>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_i8_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<i8>::construct(this as *mut UtilsTestVtable<i8>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_ADD_TEST_I8_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_0e046(this: *mut Self) {
-        UtilsTest::<i8>::utils_unittest_dtor_9aa5a(this as *mut UtilsTest<i8>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<i8>::destroy(this as *mut UtilsTestVtable<i8>); }
 }
 
-pub static UtilsTest_SaturateAdd_Test_u8_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<u8>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_vtable::<u8> {
-            destroy: UtilsTest_SaturateAdd_Test::<u8>::utils_unittest_dtor_674b1,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test::<u8>::utils_unittest_dtor_674b1(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test::<u8>::utils_unittest_TestBody_b8f4a,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateAdd_Test<u8> {
-    pub unsafe fn utils_unittest_TestBody_b8f4a(this: *mut Self) {
+impl UtilsTestSaturateAddTestVtable<u8> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: u8 = u8::MIN;
         let max: u8 = u8::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u8(min, min),
+                &saturate_add_u8(min, min),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         100,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max, max)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u8(max, max),
+                &saturate_add_u8(max, max),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         101,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u8(min, (min as i32 / 3) as u8),
+                &saturate_add_u8(min, (min as i32 / 3) as u8),
                 &raw const min,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         102,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u8((max as i32 / 8 * 7) as u8, (max as i32 / 3 * 2) as u8),
+                &saturate_add_u8((max as i32 / 8 * 7) as u8, (max as i32 / 3 * 2) as u8),
                 &raw const max,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         103,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u8((min as i32 / 3 * 2) as u8, (min as i32 / 8 * 7) as u8),
+                &saturate_add_u8((min as i32 / 3 * 2) as u8, (min as i32 / 8 * 7) as u8),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         104,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u8((max as i32 / 20 * 18) as u8, (max as i32 / 25 * 18) as u8),
+                &saturate_add_u8((max as i32 / 20 * 18) as u8, (max as i32 / 25 * 18) as u8),
                 &raw const max,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         105,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u8((min as i32 / 3 * 2) as u8, (min as i32 / 3 * 2) as u8),
+                &saturate_add_u8((min as i32 / 3 * 2) as u8, (min as i32 / 3 * 2) as u8),
                 &raw const min,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         106,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 1, 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u8(max.wrapping_sub(1), 2),
+                &saturate_add_u8(max.wrapping_sub(1), 2),
                 &raw const max,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         107,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u8_u8(
+            EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 100, 101)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u8(max.wrapping_sub(100), 101),
+                &saturate_add_u8(max.wrapping_sub(100), 101),
                 &raw const max,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         108,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -7587,19 +7441,19 @@ impl UtilsTest_SaturateAdd_Test<u8> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_122, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_28, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_122,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
-                            Message::op_shl_u8(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl_2::<u8, CharTraitsI8>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_28.p());
-                                            t_28.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -7609,25 +7463,25 @@ impl UtilsTest_SaturateAdd_Test<u8> {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_123, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_29, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_123,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
-                                            Message::op_shl_u8(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl_2::<u8, CharTraitsI8>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_29.p());
-                                                            t_29.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -7637,32 +7491,32 @@ impl UtilsTest_SaturateAdd_Test<u8> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_u8_i32(
+                                            EqHelper::compare::<u8, i32>(
                                                 &raw mut gtest_ar,
                                                 c"SaturateAdd<TypeParam>(x, y)".as_ptr(),
                                                 c"x + y".as_ptr(),
-                                                &SaturateAdd_u8(x, y),
+                                                &saturate_add_u8(x, y),
                                                 &(x as i32 + y as i32),
                                             );
-                                            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_30, Message);
-                                                    rt::temp!(t_32, AssertHelper);
-                                                    Message::ctor(t_30.p());
-                                                    let a_31 = t_30.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_32.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         124,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_32.live(), a_31);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -7679,279 +7533,259 @@ impl UtilsTest_SaturateAdd_Test<u8> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_93c32(this: *mut Self) {
-        UtilsTest::<u8>::utils_unittest_ctor_72e51(this as *mut UtilsTest<u8>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_u8_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<u8>::construct(this as *mut UtilsTestVtable<u8>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_ADD_TEST_U8_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_674b1(this: *mut Self) {
-        UtilsTest::<u8>::utils_unittest_dtor_15db8(this as *mut UtilsTest<u8>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<u8>::destroy(this as *mut UtilsTestVtable<u8>); }
 }
 
-pub static UtilsTest_SaturateAdd_Test_u32_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<u32>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_vtable::<u32> {
-            destroy: UtilsTest_SaturateAdd_Test::<u32>::utils_unittest_dtor_e6c28,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test::<u32>::utils_unittest_dtor_e6c28(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test::<u32>::utils_unittest_TestBody_8145f,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateAdd_Test<u32> {
-    pub unsafe fn utils_unittest_TestBody_8145f(this: *mut Self) {
+impl UtilsTestSaturateAddTestVtable<u32> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: u32 = u32::MIN;
         let max: u32 = u32::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u32(min, min),
+                &saturate_add_u32(min, min),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         100,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max, max)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u32(max, max),
+                &saturate_add_u32(max, max),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         101,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u32(min, min / 3),
+                &saturate_add_u32(min, min / 3),
                 &raw const min,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         102,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u32(max / 8 * 7, max / 3 * 2),
+                &saturate_add_u32(max / 8 * 7, max / 3 * 2),
                 &raw const max,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         103,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u32(min / 3 * 2, min / 8 * 7),
+                &saturate_add_u32(min / 3 * 2, min / 8 * 7),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         104,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u32(max / 20 * 18, max / 25 * 18),
+                &saturate_add_u32(max / 20 * 18, max / 25 * 18),
                 &raw const max,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         105,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u32(min / 3 * 2, min / 3 * 2),
+                &saturate_add_u32(min / 3 * 2, min / 3 * 2),
                 &raw const min,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         106,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 1, 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u32(max.wrapping_sub(1), 2),
+                &saturate_add_u32(max.wrapping_sub(1), 2),
                 &raw const max,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         107,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 100, 101)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u32(max.wrapping_sub(100), 101),
+                &saturate_add_u32(max.wrapping_sub(100), 101),
                 &raw const max,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         108,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -7960,19 +7794,19 @@ impl UtilsTest_SaturateAdd_Test<u32> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_122, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_28, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_122,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
-                            Message::op_shl_u32(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl::<u32>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_28.p());
-                                            t_28.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -7982,25 +7816,25 @@ impl UtilsTest_SaturateAdd_Test<u32> {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_123, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_29, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_123,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
-                                            Message::op_shl_u32(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl::<u32>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_29.p());
-                                                            t_29.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -8010,32 +7844,32 @@ impl UtilsTest_SaturateAdd_Test<u32> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_u32_u32(
+                                            EqHelper::compare_u32(
                                                 &raw mut gtest_ar,
                                                 c"SaturateAdd<TypeParam>(x, y)".as_ptr(),
                                                 c"x + y".as_ptr(),
-                                                &SaturateAdd_u32(x, y),
+                                                &saturate_add_u32(x, y),
                                                 &x.wrapping_add(y),
                                             );
-                                            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_30, Message);
-                                                    rt::temp!(t_32, AssertHelper);
-                                                    Message::ctor(t_30.p());
-                                                    let a_31 = t_30.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_32.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         124,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_32.live(), a_31);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -8052,279 +7886,259 @@ impl UtilsTest_SaturateAdd_Test<u32> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_a315f(this: *mut Self) {
-        UtilsTest::<u32>::utils_unittest_ctor_afda9(this as *mut UtilsTest<u32>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_u32_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<u32>::construct(this as *mut UtilsTestVtable<u32>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_ADD_TEST_U32_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_e6c28(this: *mut Self) {
-        UtilsTest::<u32>::utils_unittest_dtor_7b51f(this as *mut UtilsTest<u32>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<u32>::destroy(this as *mut UtilsTestVtable<u32>); }
 }
 
-pub static UtilsTest_SaturateAdd_Test_u64_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<u64>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_vtable::<u64> {
-            destroy: UtilsTest_SaturateAdd_Test::<u64>::utils_unittest_dtor_eb353,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test::<u64>::utils_unittest_dtor_eb353(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test::<u64>::utils_unittest_TestBody_54166,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateAdd_Test<u64> {
-    pub unsafe fn utils_unittest_TestBody_54166(this: *mut Self) {
+impl UtilsTestSaturateAddTestVtable<u64> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: u64 = u64::MIN;
         let max: u64 = u64::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u64(min, min),
+                &saturate_add_u64(min, min),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         100,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max, max)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u64(max, max),
+                &saturate_add_u64(max, max),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         101,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u64(min, min / 3),
+                &saturate_add_u64(min, min / 3),
                 &raw const min,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         102,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u64(max / 8 * 7, max / 3 * 2),
+                &saturate_add_u64(max / 8 * 7, max / 3 * 2),
                 &raw const max,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         103,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u64(min / 3 * 2, min / 8 * 7),
+                &saturate_add_u64(min / 3 * 2, min / 8 * 7),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         104,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u64(max / 20 * 18, max / 25 * 18),
+                &saturate_add_u64(max / 20 * 18, max / 25 * 18),
                 &raw const max,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         105,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u64(min / 3 * 2, min / 3 * 2),
+                &saturate_add_u64(min / 3 * 2, min / 3 * 2),
                 &raw const min,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         106,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 1, 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u64(max.wrapping_sub(1), 2),
+                &saturate_add_u64(max.wrapping_sub(1), 2),
                 &raw const max,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         107,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u64_u64(
+            EqHelper::compare::<u64, u64>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 100, 101)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u64(max.wrapping_sub(100), 101),
+                &saturate_add_u64(max.wrapping_sub(100), 101),
                 &raw const max,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         108,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -8333,19 +8147,19 @@ impl UtilsTest_SaturateAdd_Test<u64> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_122, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_28, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_122,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
-                            Message::op_shl_u64(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl::<u64>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_28.p());
-                                            t_28.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -8355,25 +8169,25 @@ impl UtilsTest_SaturateAdd_Test<u64> {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_123, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_29, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_123,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
-                                            Message::op_shl_u64(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl::<u64>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_29.p());
-                                                            t_29.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -8383,32 +8197,32 @@ impl UtilsTest_SaturateAdd_Test<u64> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_u64_u64(
+                                            EqHelper::compare::<u64, u64>(
                                                 &raw mut gtest_ar,
                                                 c"SaturateAdd<TypeParam>(x, y)".as_ptr(),
                                                 c"x + y".as_ptr(),
-                                                &SaturateAdd_u64(x, y),
+                                                &saturate_add_u64(x, y),
                                                 &x.wrapping_add(y),
                                             );
-                                            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_30, Message);
-                                                    rt::temp!(t_32, AssertHelper);
-                                                    Message::ctor(t_30.p());
-                                                    let a_31 = t_30.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_32.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         124,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_32.live(), a_31);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -8425,279 +8239,259 @@ impl UtilsTest_SaturateAdd_Test<u64> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_2b0ef(this: *mut Self) {
-        UtilsTest::<u64>::utils_unittest_ctor_43c33(this as *mut UtilsTest<u64>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_u64_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<u64>::construct(this as *mut UtilsTestVtable<u64>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_ADD_TEST_U64_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_eb353(this: *mut Self) {
-        UtilsTest::<u64>::utils_unittest_dtor_b5672(this as *mut UtilsTest<u64>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<u64>::destroy(this as *mut UtilsTestVtable<u64>); }
 }
 
-pub static UtilsTest_SaturateAdd_Test_usize_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<usize>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_vtable::<usize> {
-            destroy: UtilsTest_SaturateAdd_Test::<usize>::utils_unittest_dtor_6f5df,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test::<usize>::utils_unittest_dtor_6f5df(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test::<usize>::utils_unittest_TestBody_79061,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateAdd_Test<usize> {
-    pub unsafe fn utils_unittest_TestBody_79061(this: *mut Self) {
+impl UtilsTestSaturateAddTestVtable<usize> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: usize = usize::MIN;
         let max: usize = usize::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_usize(min, min),
+                &saturate_add_usize(min, min),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         100,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max, max)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_usize(max, max),
+                &saturate_add_usize(max, max),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         101,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_usize(min, min / 3),
+                &saturate_add_usize(min, min / 3),
                 &raw const min,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         102,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_usize(max / 8 * 7, max / 3 * 2),
+                &saturate_add_usize(max / 8 * 7, max / 3 * 2),
                 &raw const max,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         103,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_usize(min / 3 * 2, min / 8 * 7),
+                &saturate_add_usize(min / 3 * 2, min / 8 * 7),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         104,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_usize(max / 20 * 18, max / 25 * 18),
+                &saturate_add_usize(max / 20 * 18, max / 25 * 18),
                 &raw const max,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         105,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_usize(min / 3 * 2, min / 3 * 2),
+                &saturate_add_usize(min / 3 * 2, min / 3 * 2),
                 &raw const min,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         106,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 1, 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_usize(max.wrapping_sub(1), 2),
+                &saturate_add_usize(max.wrapping_sub(1), 2),
                 &raw const max,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         107,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 100, 101)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_usize(max.wrapping_sub(100), 101),
+                &saturate_add_usize(max.wrapping_sub(100), 101),
                 &raw const max,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         108,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -8706,19 +8500,19 @@ impl UtilsTest_SaturateAdd_Test<usize> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_122, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_28, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_122,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
-                            Message::op_shl_usize(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl::<usize>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_28.p());
-                                            t_28.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -8728,25 +8522,25 @@ impl UtilsTest_SaturateAdd_Test<usize> {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_123, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_29, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_123,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
-                                            Message::op_shl_usize(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl::<usize>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_29.p());
-                                                            t_29.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -8756,32 +8550,32 @@ impl UtilsTest_SaturateAdd_Test<usize> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_usize_usize(
+                                            EqHelper::compare::<usize, usize>(
                                                 &raw mut gtest_ar,
                                                 c"SaturateAdd<TypeParam>(x, y)".as_ptr(),
                                                 c"x + y".as_ptr(),
-                                                &SaturateAdd_usize(x, y),
+                                                &saturate_add_usize(x, y),
                                                 &x.wrapping_add(y),
                                             );
-                                            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_30, Message);
-                                                    rt::temp!(t_32, AssertHelper);
-                                                    Message::ctor(t_30.p());
-                                                    let a_31 = t_30.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_32.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         124,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_32.live(), a_31);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -8798,279 +8592,259 @@ impl UtilsTest_SaturateAdd_Test<usize> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_84358(this: *mut Self) {
-        UtilsTest::<usize>::utils_unittest_ctor_ee28c(this as *mut UtilsTest<usize>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_usize_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<usize>::construct(this as *mut UtilsTestVtable<usize>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_ADD_TEST_USIZE_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_6f5df(this: *mut Self) {
-        UtilsTest::<usize>::utils_unittest_dtor_9af61(this as *mut UtilsTest<usize>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<usize>::destroy(this as *mut UtilsTestVtable<usize>); }
 }
 
-pub static UtilsTest_SaturateAdd_Test_u16_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<u16>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_vtable::<u16> {
-            destroy: UtilsTest_SaturateAdd_Test::<u16>::utils_unittest_dtor_71e43,
-            delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test::<u16>::utils_unittest_dtor_71e43(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test::<u16>::utils_unittest_TestBody_5d640,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
-        },
-    },));
-
-impl UtilsTest_SaturateAdd_Test<u16> {
-    pub unsafe fn utils_unittest_TestBody_5d640(this: *mut Self) {
+impl UtilsTestSaturateAddTestVtable<u16> {
+    pub unsafe fn test_body(this: *mut Self) {
         let min: u16 = u16::MIN;
         let max: u16 = u16::MAX;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u16(min, min),
+                &saturate_add(min, min),
                 &raw const min,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         100,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max, max)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u16(max, max),
+                &saturate_add(max, max),
                 &raw const max,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         101,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min, min / 3)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u16(min, (min as i32 / 3) as u16),
+                &saturate_add(min, (min as i32 / 3) as u16),
                 &raw const min,
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         102,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 8 * 7, max / 3 * 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u16((max as i32 / 8 * 7) as u16, (max as i32 / 3 * 2) as u16),
+                &saturate_add((max as i32 / 8 * 7) as u16, (max as i32 / 3 * 2) as u16),
                 &raw const max,
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         103,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u16((min as i32 / 3 * 2) as u16, (min as i32 / 8 * 7) as u16),
+                &saturate_add((min as i32 / 3 * 2) as u16, (min as i32 / 8 * 7) as u16),
                 &raw const min,
             );
-            let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         104,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max / 20 * 18, max / 25 * 18)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u16((max as i32 / 20 * 18) as u16, (max as i32 / 25 * 18) as u16),
+                &saturate_add((max as i32 / 20 * 18) as u16, (max as i32 / 25 * 18) as u16),
                 &raw const max,
             );
-            let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         105,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(min / 3 * 2, min / 3 * 2)".as_ptr(),
                 c"min".as_ptr(),
-                &SaturateAdd_u16((min as i32 / 3 * 2) as u16, (min as i32 / 3 * 2) as u16),
+                &saturate_add((min as i32 / 3 * 2) as u16, (min as i32 / 3 * 2) as u16),
                 &raw const min,
             );
-            let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_19, Message);
-                    rt::temp!(t_21, AssertHelper);
-                    Message::ctor(t_19.p());
-                    let a_20 = t_19.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_21.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         106,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_21.live(), a_20);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 1, 2)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u16(max.wrapping_sub(1), 2),
+                &saturate_add(max.wrapping_sub(1), 2),
                 &raw const max,
             );
-            let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_22, Message);
-                    rt::temp!(t_24, AssertHelper);
-                    Message::ctor(t_22.p());
-                    let a_23 = t_22.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_24.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         107,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_24.live(), a_23);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u16_u16(
+            EqHelper::compare::<u16, u16>(
                 &raw mut gtest_ar,
                 c"SaturateAdd<TypeParam>(max - 100, 101)".as_ptr(),
                 c"max".as_ptr(),
-                &SaturateAdd_u16(max.wrapping_sub(100), 101),
+                &saturate_add(max.wrapping_sub(100), 101),
                 &raw const max,
             );
-            let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                         108,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
@@ -9093,19 +8867,19 @@ impl UtilsTest_SaturateAdd_Test<u16> {
             let mut x_done = false;
             while !x_done {
                 {
-                    rt::local!(gtest_trace_122, ScopedTrace);
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::temp!(t_28, Message);
-                        ScopedTrace::ctor_Message(
-                            gtest_trace_122,
+                        rt::temp!(t, Message);
+                        ScopedTrace::construct_message(
+                            gtest_trace,
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
-                            Message::op_shl_u16(
-                                Message::op_shl_i8_array_ref::<4>(
-                                    Message::op_shl_i8_array_ref::<2>(
+                            Message::shl::<u16>(
+                                Message::shl_i8_array::<4>(
+                                    Message::shl_i8_array::<2>(
                                         {
-                                            Message::ctor(t_28.p());
-                                            t_28.live()
+                                            Message::construct(t.p());
+                                            t.live()
                                         },
                                         rt::literal(b"x\0"),
                                     ),
@@ -9115,25 +8889,25 @@ impl UtilsTest_SaturateAdd_Test<u16> {
                             ),
                         );
                     }
-                    let _gtest_trace_122 = rt::guard(gtest_trace_122);
+                    let _gtest_trace = rt::guard(gtest_trace);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
                             let mut y_done = false;
                             while !y_done {
                                 {
-                                    rt::local!(gtest_trace_123, ScopedTrace);
+                                    rt::local!(gtest_trace_2, ScopedTrace);
                                     {
-                                        rt::temp!(t_29, Message);
-                                        ScopedTrace::ctor_Message(
-                                            gtest_trace_123,
+                                        rt::temp!(t, Message);
+                                        ScopedTrace::construct_message(
+                                            gtest_trace_2,
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
-                                            Message::op_shl_u16(
-                                                Message::op_shl_i8_array_ref::<4>(
-                                                    Message::op_shl_i8_array_ref::<2>(
+                                            Message::shl::<u16>(
+                                                Message::shl_i8_array::<4>(
+                                                    Message::shl_i8_array::<2>(
                                                         {
-                                                            Message::ctor(t_29.p());
-                                                            t_29.live()
+                                                            Message::construct(t.p());
+                                                            t.live()
                                                         },
                                                         rt::literal(b"y\0"),
                                                     ),
@@ -9143,32 +8917,32 @@ impl UtilsTest_SaturateAdd_Test<u16> {
                                             ),
                                         );
                                     }
-                                    let _gtest_trace_123 = rt::guard(gtest_trace_123);
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !y_done {
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_u16_i32(
+                                            EqHelper::compare::<u16, i32>(
                                                 &raw mut gtest_ar,
                                                 c"SaturateAdd<TypeParam>(x, y)".as_ptr(),
                                                 c"x + y".as_ptr(),
-                                                &SaturateAdd_u16(x, y),
+                                                &saturate_add(x, y),
                                                 &(x as i32 + y as i32),
                                             );
-                                            let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
+                                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
                                                 {
-                                                    rt::temp!(t_30, Message);
-                                                    rt::temp!(t_32, AssertHelper);
-                                                    Message::ctor(t_30.p());
-                                                    let a_31 = t_30.live() as *const Message;
-                                                    AssertHelper::ctor(
-                                                        t_32.p(),
-                                                        TestPartResult::kNonFatalFailure,
+                                                    rt::temp!(t, Message);
+                                                    rt::temp!(t_2, AssertHelper);
+                                                    Message::construct(t.p());
+                                                    let a = t.live() as *const Message;
+                                                    AssertHelper::construct(
+                                                        t_2.p(),
+                                                        TestPartResultType::NonFatalFailure,
                                                         c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                                         124,
                                                         AssertionResult::failure_message(&raw const gtest_ar),
                                                     );
-                                                    AssertHelper::op_assign(t_32.live(), a_31);
+                                                    AssertHelper::assign(t_2.live(), a);
                                                 }
                                             }
                                         }
@@ -9185,982 +8959,1224 @@ impl UtilsTest_SaturateAdd_Test<u16> {
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_ctor_0425e(this: *mut Self) {
-        UtilsTest::<u16>::utils_unittest_ctor_e339c(this as *mut UtilsTest<u16>);
-        (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_u16_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        UtilsTestVtable::<u16>::construct(this as *mut UtilsTestVtable<u16>);
+        (*this).base.base.vptr = &raw const UTILS_TEST_SATURATE_ADD_TEST_U16_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn utils_unittest_dtor_71e43(this: *mut Self) {
-        UtilsTest::<u16>::utils_unittest_dtor_633ff(this as *mut UtilsTest<u16>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UtilsTestVtable::<u16>::destroy(this as *mut UtilsTestVtable<u16>); }
 }
 
-pub static gtest_UtilsTest_SaturateAdd_registered_: rt::Global<bool> = rt::Global::zeroed();
+pub static GTEST_UTILS_TEST_SATURATE_ADD_REGISTERED: rt::Global<bool> = rt::Global::zeroed();
 
-pub unsafe fn start_gtest_UtilsTest_SaturateAdd_registered_() {
-    *gtest_UtilsTest_SaturateAdd_registered_.p() = {
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_1, CodeLocation);
-        rt::temp!(t_3, vector_string);
-        internal_TypeParameterizedTest_97c4b::<Types_i8_u8_i16_u16_d9f0>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_f16d8(rt::EMPTY.as_ptr(), {
-            CodeLocation::ctor_string(t_1.p(), {
-                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+pub unsafe fn start_gtest_utils_test_saturate_add_registered() {
+    *GTEST_UTILS_TEST_SATURATE_ADD_REGISTERED.p() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_3, VectorStringAllocator);
+        TypeParameterizedTest::<TypesU8I64>::register_str_12::<
+            UtilsTestSaturateAddTestVtable<i8>,
+            TypesI16I64,
+            UtilsTestSaturateAddTestVtable<u8>,
+            TypesU16I64,
+            UtilsTestSaturateAddTestVtable<i16>,
+            TypesI32I64,
+            UtilsTestSaturateAddTestVtable<u16>,
+            TypesU32I64,
+            UtilsTestSaturateAddTestVtable<i32>,
+            TypesIsizeI64,
+            UtilsTestSaturateAddTestVtable<u32>,
+            TypesUsizeI64,
+            UtilsTestSaturateAddTestVtable<isize>,
+            TypesI64,
+            UtilsTestSaturateAddTestVtable<usize>,
+            UtilsTestSaturateAddTestVtable<i64>,
+            UtilsTestSaturateAddTestVtable<u64>,
+            UtilsTestSaturateAddTestVtable<i8>,
+            UtilsTestSaturateAddTestVtable<u8>,
+            UtilsTestSaturateAddTestVtable<i16>,
+            UtilsTestSaturateAddTestVtable<u16>,
+            UtilsTestSaturateAddTestVtable<i32>,
+            UtilsTestSaturateAddTestVtable<u32>,
+            UtilsTestSaturateAddTestVtable<isize>,
+        >(
+            rt::EMPTY.as_ptr(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t.p(),
+                            c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t.live()
+                    },
+                    97,
+                );
                 t_2.live()
-            }, 97);
-            t_1.live()
-        }, c"UtilsTest".as_ptr(), c"SaturateAdd".as_ptr(), 0, {
-            GenerateNames_4621(t_3.p());
-            t_3.live()
-        })
+            },
+            c"UtilsTest".as_ptr(),
+            c"SaturateAdd".as_ptr(),
+            0,
+            {
+                generate_names_i8::<TypesU8I64, TypesI16I64>(t_3.p());
+                t_3.live()
+            },
+        )
     };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_PassesFilterTest_Test {
-    pub base: Test,
+pub struct UtilsTestSaturateAddTestVtable_2<gtest_TypeParam_> {
+    pub destroy: unsafe fn(*mut UtilsTestSaturateAddTestVtable<gtest_TypeParam_>),
+    pub delete: unsafe fn(*mut UtilsTestSaturateAddTestVtable<gtest_TypeParam_>),
+    pub set_up: unsafe fn(*mut UtilsTestSaturateAddTestVtable<gtest_TypeParam_>),
+    pub tear_down: unsafe fn(*mut UtilsTestSaturateAddTestVtable<gtest_TypeParam_>),
+    pub test_body: unsafe fn(*mut UtilsTestSaturateAddTestVtable<gtest_TypeParam_>),
+    pub setup: unsafe fn(*mut UtilsTestSaturateAddTestVtable<gtest_TypeParam_>) -> *mut TestSetupShouldBeSpelledSetUp,
+    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_PassesFilterTest_Test_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_PassesFilterTest_Test),
-    pub delete: unsafe fn(*mut UtilsTest_PassesFilterTest_Test),
-    pub SetUp: unsafe fn(*mut UtilsTest_PassesFilterTest_Test),
-    pub TearDown: unsafe fn(*mut UtilsTest_PassesFilterTest_Test),
-    pub TestBody: unsafe fn(*mut UtilsTest_PassesFilterTest_Test),
-    pub Setup: unsafe fn(*mut UtilsTest_PassesFilterTest_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_PassesFilterTest_Test_VTABLE: rt::Const<(rt::VTable<UtilsTest_PassesFilterTest_Test_vtable>,)> =
+pub static UTILS_TEST_SATURATE_ADD_TEST_I32_VTABLE: rt::Const<(rt::VTable<UtilsTestSaturateAddTestVtable_2<i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_PassesFilterTest_Test_vtable {
-            destroy: UtilsTest_PassesFilterTest_Test::dtor,
+        slots: UtilsTestSaturateAddTestVtable_2::<i32> {
+            destroy: UtilsTestSaturateAddTestVtable::<i32>::destroy,
             delete: |p0| unsafe {
-                UtilsTest_PassesFilterTest_Test::dtor(p0);
+                UtilsTestSaturateAddTestVtable::<i32>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_PassesFilterTest_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSaturateAddTestVtable::<i32>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_PassesFilterTest_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
+pub static UTILS_TEST_SATURATE_ADD_TEST_I64_VTABLE: rt::Const<(rt::VTable<UtilsTestSaturateAddTestVtable_2<i64>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UtilsTestSaturateAddTestVtable_2::<i64> {
+            destroy: UtilsTestSaturateAddTestVtable::<i64>::destroy,
+            delete: |p0| unsafe {
+                UtilsTestSaturateAddTestVtable::<i64>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSaturateAddTestVtable::<i64>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static UTILS_TEST_SATURATE_ADD_TEST_ISIZE_VTABLE: rt::Const<
+    (rt::VTable<UtilsTestSaturateAddTestVtable_2<isize>>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: UtilsTestSaturateAddTestVtable_2::<isize> {
+        destroy: UtilsTestSaturateAddTestVtable::<isize>::destroy,
+        delete: |p0| unsafe {
+            UtilsTestSaturateAddTestVtable::<isize>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UtilsTestSaturateAddTestVtable::<isize>::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static UTILS_TEST_SATURATE_ADD_TEST_I16_VTABLE: rt::Const<(rt::VTable<UtilsTestSaturateAddTestVtable_2<i16>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UtilsTestSaturateAddTestVtable_2::<i16> {
+            destroy: UtilsTestSaturateAddTestVtable::<i16>::destroy,
+            delete: |p0| unsafe {
+                UtilsTestSaturateAddTestVtable::<i16>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSaturateAddTestVtable::<i16>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static UTILS_TEST_SATURATE_ADD_TEST_I8_VTABLE: rt::Const<(rt::VTable<UtilsTestSaturateAddTestVtable_2<i8>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UtilsTestSaturateAddTestVtable_2::<i8> {
+            destroy: UtilsTestSaturateAddTestVtable::<i8>::destroy,
+            delete: |p0| unsafe {
+                UtilsTestSaturateAddTestVtable::<i8>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSaturateAddTestVtable::<i8>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static UTILS_TEST_SATURATE_ADD_TEST_U8_VTABLE: rt::Const<(rt::VTable<UtilsTestSaturateAddTestVtable_2<u8>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UtilsTestSaturateAddTestVtable_2::<u8> {
+            destroy: UtilsTestSaturateAddTestVtable::<u8>::destroy,
+            delete: |p0| unsafe {
+                UtilsTestSaturateAddTestVtable::<u8>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSaturateAddTestVtable::<u8>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static UTILS_TEST_SATURATE_ADD_TEST_U32_VTABLE: rt::Const<(rt::VTable<UtilsTestSaturateAddTestVtable_2<u32>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UtilsTestSaturateAddTestVtable_2::<u32> {
+            destroy: UtilsTestSaturateAddTestVtable::<u32>::destroy,
+            delete: |p0| unsafe {
+                UtilsTestSaturateAddTestVtable::<u32>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSaturateAddTestVtable::<u32>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static UTILS_TEST_SATURATE_ADD_TEST_U64_VTABLE: rt::Const<(rt::VTable<UtilsTestSaturateAddTestVtable_2<u64>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UtilsTestSaturateAddTestVtable_2::<u64> {
+            destroy: UtilsTestSaturateAddTestVtable::<u64>::destroy,
+            delete: |p0| unsafe {
+                UtilsTestSaturateAddTestVtable::<u64>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSaturateAddTestVtable::<u64>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+pub static UTILS_TEST_SATURATE_ADD_TEST_USIZE_VTABLE: rt::Const<
+    (rt::VTable<UtilsTestSaturateAddTestVtable_2<usize>>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: UtilsTestSaturateAddTestVtable_2::<usize> {
+        destroy: UtilsTestSaturateAddTestVtable::<usize>::destroy,
+        delete: |p0| unsafe {
+            UtilsTestSaturateAddTestVtable::<usize>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UtilsTestSaturateAddTestVtable::<usize>::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
+    },
+},));
+
+pub static UTILS_TEST_SATURATE_ADD_TEST_U16_VTABLE: rt::Const<(rt::VTable<UtilsTestSaturateAddTestVtable_2<u16>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UtilsTestSaturateAddTestVtable_2::<u16> {
+            destroy: UtilsTestSaturateAddTestVtable::<u16>::destroy,
+            delete: |p0| unsafe {
+                UtilsTestSaturateAddTestVtable::<u16>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSaturateAddTestVtable::<u16>::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UtilsTestPassesFilterTestTest {
+    pub base: Test,
+}
+
+impl UtilsTestPassesFilterTestTest {
+    pub unsafe fn test_body(this: *mut Self) {
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abcdefg".as_ptr(),
-                        __size_: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abcdefg".as_ptr(),
-                        __size_: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abcdefg".as_ptr(),
+                            __size: 7,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abcdefg".as_ptr(),
+                            __size: 7,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         130,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"abcdefg\", \"abcdefg\")".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abcdefg".as_ptr(),
-                        __size_: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abcdefg*".as_ptr(),
-                        __size_: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abcdefg".as_ptr(),
+                            __size: 7,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abcdefg*".as_ptr(),
+                            __size: 8,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         131,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"abcdefg\", \"abcdefg*\")".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abcdefg".as_ptr(),
-                        __size_: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abc*".as_ptr(),
-                        __size_: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abcdefg".as_ptr(),
+                            __size: 7,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abc*".as_ptr(),
+                            __size: 4,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_12, basic_string<i8>);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_11.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         132,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_12.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"abcdefg\", \"abc*\")".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_12.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abcdefg".as_ptr(),
-                        __size_: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"*".as_ptr(),
-                        __size_: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abcdefg".as_ptr(),
+                            __size: 7,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"*".as_ptr(),
+                            __size: 1,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_16, basic_string<i8>);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         133,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_16.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"abcdefg\", \"*\")".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_16.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abcdefg".as_ptr(),
-                        __size_: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"-~".as_ptr(),
-                        __size_: 2,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abcdefg".as_ptr(),
+                            __size: 7,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"-~".as_ptr(),
+                            __size: 2,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_20, basic_string<i8>);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         134,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_20.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"abcdefg\", \"-~\")".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_20.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abcdefg".as_ptr(),
-                        __size_: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"-abcdefgh".as_ptr(),
-                        __size_: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abcdefg".as_ptr(),
+                            __size: 7,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"-abcdefgh".as_ptr(),
+                            __size: 9,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_21, Message);
-                    rt::temp!(t_24, basic_string<i8>);
-                    rt::temp!(t_23, AssertHelper);
-                    Message::ctor(t_21.p());
-                    let a_22 = t_21.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_23.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         135,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_24.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"abcdefg\", \"-abcdefgh\")".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_24.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_23.live(), a_22);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abdefg".as_ptr(),
-                        __size_: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"-".as_ptr(),
-                        __size_: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abdefg".as_ptr(),
+                            __size: 6,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"-".as_ptr(),
+                            __size: 1,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_28, basic_string<i8>);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         136,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_28.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"abdefg\", \"-\")".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_28.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abcdefg".as_ptr(),
-                        __size_: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"-abcdefg".as_ptr(),
-                        __size_: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abcdefg".as_ptr(),
+                            __size: 7,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"-abcdefg".as_ptr(),
+                            __size: 8,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_29, Message);
-                    rt::temp!(t_32, basic_string<i8>);
-                    rt::temp!(t_31, AssertHelper);
-                    Message::ctor(t_29.p());
-                    let a_30 = t_29.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_31.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         137,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_32.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"abcdefg\", \"-abcdefg\")".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_32.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_31.live(), a_30);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abcdefg".as_ptr(),
-                        __size_: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"-abcdefg*".as_ptr(),
-                        __size_: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abcdefg".as_ptr(),
+                            __size: 7,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"-abcdefg*".as_ptr(),
+                            __size: 9,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_33, Message);
-                    rt::temp!(t_36, basic_string<i8>);
-                    rt::temp!(t_35, AssertHelper);
-                    Message::ctor(t_33.p());
-                    let a_34 = t_33.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_35.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         138,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_36.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"abcdefg\", \"-abcdefg*\")".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_36.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_35.live(), a_34);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abcdefg".as_ptr(),
-                        __size_: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"-abc*".as_ptr(),
-                        __size_: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abcdefg".as_ptr(),
+                            __size: 7,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"-abc*".as_ptr(),
+                            __size: 5,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_40, basic_string<i8>);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         139,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_40.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"abcdefg\", \"-abc*\")".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_40.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_39.live(), a_38);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abcdefg".as_ptr(),
-                        __size_: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"-*".as_ptr(),
-                        __size_: 2,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abcdefg".as_ptr(),
+                            __size: 7,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"-*".as_ptr(),
+                            __size: 2,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_41, Message);
-                    rt::temp!(t_44, basic_string<i8>);
-                    rt::temp!(t_43, AssertHelper);
-                    Message::ctor(t_41.p());
-                    let a_42 = t_41.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_43.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         140,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_44.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"abcdefg\", \"-*\")".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_44.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_43.live(), a_42);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abcdefg".as_ptr(),
-                        __size_: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"~".as_ptr(),
-                        __size_: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abcdefg".as_ptr(),
+                            __size: 7,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"~".as_ptr(),
+                            __size: 1,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_45, Message);
-                    rt::temp!(t_48, basic_string<i8>);
-                    rt::temp!(t_47, AssertHelper);
-                    Message::ctor(t_45.p());
-                    let a_46 = t_45.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_47.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         141,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_48.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"abcdefg\", \"~\")".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_48.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_47.live(), a_46);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abcdefg".as_ptr(),
-                        __size_: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: rt::EMPTY.as_ptr(),
-                        __size_: 0,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abcdefg".as_ptr(),
+                            __size: 7,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: rt::EMPTY.as_ptr(),
+                            __size: 0,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_49, Message);
-                    rt::temp!(t_52, basic_string<i8>);
-                    rt::temp!(t_51, AssertHelper);
-                    Message::ctor(t_49.p());
-                    let a_50 = t_49.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_51.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         142,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_52.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"abcdefg\", \"\")".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_52.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_51.live(), a_50);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abcdefg".as_ptr(),
-                        __size_: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"abcdefgh".as_ptr(),
-                        __size_: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abcdefg".as_ptr(),
+                            __size: 7,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"abcdefgh".as_ptr(),
+                            __size: 8,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_53, Message);
-                    rt::temp!(t_56, basic_string<i8>);
-                    rt::temp!(t_55, AssertHelper);
-                    Message::ctor(t_53.p());
-                    let a_54 = t_53.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_55.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         143,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_56.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"abcdefg\", \"abcdefgh\")".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_56.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_55.live(), a_54);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: rt::EMPTY.as_ptr(),
-                        __size_: 0,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: rt::EMPTY.as_ptr(),
-                        __size_: 0,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: rt::EMPTY.as_ptr(),
+                            __size: 0,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: rt::EMPTY.as_ptr(),
+                            __size: 0,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_57, Message);
-                    rt::temp!(t_60, basic_string<i8>);
-                    rt::temp!(t_59, AssertHelper);
-                    Message::ctor(t_57.p());
-                    let a_58 = t_57.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_59.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         145,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_60.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"\", \"\")".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_60.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_59.live(), a_58);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: rt::EMPTY.as_ptr(),
-                        __size_: 0,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"*".as_ptr(),
-                        __size_: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__16 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: rt::EMPTY.as_ptr(),
+                            __size: 0,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"*".as_ptr(),
+                            __size: 1,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_61, Message);
-                    rt::temp!(t_64, basic_string<i8>);
-                    rt::temp!(t_63, AssertHelper);
-                    Message::ctor(t_61.p());
-                    let a_62 = t_61.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_63.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         146,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_64.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"\", \"*\")".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_64.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_63.live(), a_62);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: rt::EMPTY.as_ptr(),
-                        __size_: 0,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"-".as_ptr(),
-                        __size_: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__17 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: rt::EMPTY.as_ptr(),
+                            __size: 0,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"-".as_ptr(),
+                            __size: 1,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_65, Message);
-                    rt::temp!(t_68, basic_string<i8>);
-                    rt::temp!(t_67, AssertHelper);
-                    Message::ctor(t_65.p());
-                    let a_66 = t_65.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_67.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         147,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_68.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"\", \"-\")".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_68.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_67.live(), a_66);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: rt::EMPTY.as_ptr(),
-                        __size_: 0,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"-*".as_ptr(),
-                        __size_: 2,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__18 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: rt::EMPTY.as_ptr(),
+                            __size: 0,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"-*".as_ptr(),
+                            __size: 2,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_69, Message);
-                    rt::temp!(t_72, basic_string<i8>);
-                    rt::temp!(t_71, AssertHelper);
-                    Message::ctor(t_69.p());
-                    let a_70 = t_69.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_71.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         148,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_72.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"\", \"-*\")".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_72.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_71.live(), a_70);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: rt::EMPTY.as_ptr(),
-                        __size_: 0,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"a".as_ptr(),
-                        __size_: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                )),
-                expected_result: false,
-            };
-            let _gtest_are__19 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: rt::EMPTY.as_ptr(),
+                            __size: 0,
+                            _of: std::marker::PhantomData
+                        },
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"a".as_ptr(),
+                            __size: 1,
+                            _of: std::marker::PhantomData
+                        }
+                    )),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_73, Message);
-                    rt::temp!(t_76, basic_string<i8>);
-                    rt::temp!(t_75, AssertHelper);
-                    Message::ctor(t_73.p());
-                    let a_74 = t_73.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_75.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         149,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_76.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter(\"\", \"a\")".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_76.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_75.live(), a_74);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
@@ -10169,106 +10185,102 @@ impl UtilsTest_PassesFilterTest_Test {
         // and hence always null-terminated.
         rt::local!(name, UniqueArray<i8, *const i8>);
         {
-            rt::temp!(t_77, UniqueArray<i8>);
-            UniqueCopyOf_string_view(
-                t_77.p(),
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"abcdefgh".as_ptr(),
-                    __size_: 8,
+            rt::temp!(t, UniqueArray<i8>);
+            unique_copy_of::<i8, basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
+                t.p(),
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"abcdefgh".as_ptr(),
+                    __size: 8,
                     _of: std::marker::PhantomData,
                 },
             );
-            UniqueArray::<i8, *const i8>::base_ctor_T_79_7626b(name, t_77.live());
+            UniqueArray::<i8, *const i8>::construct_2(name, t.live());
         }
         let _name = rt::guard(name);
         rt::local!(filter, UniqueArray<i8, *const i8>);
         {
-            rt::temp!(t_78, UniqueArray<i8>);
-            UniqueCopyOf_string_view(
-                t_78.p(),
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"abcdefgh*".as_ptr(),
-                    __size_: 9,
+            rt::temp!(t, UniqueArray<i8>);
+            unique_copy_of::<i8, basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
+                t.p(),
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"abcdefgh*".as_ptr(),
+                    __size: 9,
                     _of: std::marker::PhantomData,
                 },
             );
-            UniqueArray::<i8, *const i8>::base_ctor_T_79_7626b(filter, t_78.live());
+            UniqueArray::<i8, *const i8>::construct_2(filter, t.live());
         }
         let _filter = rt::guard(filter);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    basic_string_view::<i8, char_traits_i8>::new_T(
-                        UniqueArray::<i8, *const i8>::begin(name),
-                        UniqueArray::<i8, *const i8>::size(name),
-                    ),
-                    basic_string_view::<i8, char_traits_i8>::new_T(
-                        UniqueArray::<i8, *const i8>::begin(filter),
-                        UniqueArray::<i8, *const i8>::size(filter),
-                    ),
-                )),
-                expected_result: true,
-            };
-            let _gtest_are__20 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(passes_filter(
+                        basic_string_view::<i8, CharTraitsI8>::with_s(
+                            UniqueArray::<i8, *const i8>::begin(name),
+                            UniqueArray::<i8, *const i8>::size(name)
+                        ),
+                        basic_string_view::<i8, CharTraitsI8>::with_s(
+                            UniqueArray::<i8, *const i8>::begin(filter),
+                            UniqueArray::<i8, *const i8>::size(filter)
+                        )
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_79, Message);
-                    rt::temp!(t_82, basic_string<i8>);
-                    rt::temp!(t_81, AssertHelper);
-                    Message::ctor(t_79.p());
-                    let a_80 = t_79.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_81.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         159,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_82.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"PassesFilter({name.begin(), name.size()}, {filter.begin(), filter.size()})".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_82.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_81.live(), a_80);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_PassesFilterTest_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UtilsTest_PassesFilterTest_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_UtilsTest_PassesFilterTest_Test_test_info_() {
-    *UtilsTest_PassesFilterTest_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ed3c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUtilsTestPassesFilterTestTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"PassesFilterTest".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10279,695 +10291,734 @@ pub unsafe fn start_UtilsTest_PassesFilterTest_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 129,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 129,
             ),
-            unique_ptr_ed3c::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_PassesFilterTest_Test>>(TestFactoryImpl::<
-                    UtilsTest_PassesFilterTest_Test,
-                >::internal_new_5ae3e(
-                ));
+            UniquePtrUtilsTestPassesFilterTestTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UtilsTestPassesFilterTestTest>>(
+                    TestFactoryImplVtable::<UtilsTestPassesFilterTestTest>::new_utils_test_passes_filter_test_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UtilsTest_PassesFilterTest_Test {
+impl UtilsTestPassesFilterTestTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_PASSES_FILTER_TEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_IsInBounds_Test {
-    pub base: Test,
+pub struct UtilsTestPassesFilterTestTestVtable {
+    pub destroy: unsafe fn(*mut UtilsTestPassesFilterTestTest),
+    pub delete: unsafe fn(*mut UtilsTestPassesFilterTestTest),
+    pub set_up: unsafe fn(*mut UtilsTestPassesFilterTestTest),
+    pub tear_down: unsafe fn(*mut UtilsTestPassesFilterTestTest),
+    pub test_body: unsafe fn(*mut UtilsTestPassesFilterTestTest),
+    pub setup: unsafe fn(*mut UtilsTestPassesFilterTestTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_IsInBounds_Test_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_IsInBounds_Test),
-    pub delete: unsafe fn(*mut UtilsTest_IsInBounds_Test),
-    pub SetUp: unsafe fn(*mut UtilsTest_IsInBounds_Test),
-    pub TearDown: unsafe fn(*mut UtilsTest_IsInBounds_Test),
-    pub TestBody: unsafe fn(*mut UtilsTest_IsInBounds_Test),
-    pub Setup: unsafe fn(*mut UtilsTest_IsInBounds_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_IsInBounds_Test_VTABLE: rt::Const<(rt::VTable<UtilsTest_IsInBounds_Test_vtable>,)> =
+pub static UTILS_TEST_PASSES_FILTER_TEST_TEST_VTABLE: rt::Const<(rt::VTable<UtilsTestPassesFilterTestTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_IsInBounds_Test_vtable {
-            destroy: UtilsTest_IsInBounds_Test::dtor,
+        slots: UtilsTestPassesFilterTestTestVtable {
+            destroy: UtilsTestPassesFilterTestTest::destroy,
             delete: |p0| unsafe {
-                UtilsTest_IsInBounds_Test::dtor(p0);
+                UtilsTestPassesFilterTestTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_IsInBounds_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestPassesFilterTestTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl UtilsTest_IsInBounds_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UtilsTestIsInBoundsTest {
+    pub base: Test,
+}
+
+impl UtilsTestIsInBoundsTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // for column consistency and terseness
 
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, 0, 1)),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, 0, 1)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         166,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, 0, 1)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, 1, 1)),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, 1, 1)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         167,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, 1, 1)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(1, 0, 1)),
-                expected_result: true,
-            };
-            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(1, 0, 1)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_12, basic_string<i8>);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_11.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         168,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_12.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(1, 0, 1)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_12.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, 2, 1)),
-                expected_result: false,
-            };
-            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, 2, 1)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_16, basic_string<i8>);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_15.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         170,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_16.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, 2, 1)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_16.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(2, 0, 1)),
-                expected_result: false,
-            };
-            let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(2, 0, 1)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_20, basic_string<i8>);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_19.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         171,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_20.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(2, 0, 1)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_20.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, 0, 2)),
-                expected_result: true,
-            };
-            let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, 0, 2)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_21, Message);
-                    rt::temp!(t_24, basic_string<i8>);
-                    rt::temp!(t_23, AssertHelper);
-                    Message::ctor(t_21.p());
-                    let a_22 = t_21.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_23.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         173,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_24.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, 0, 2)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_24.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_23.live(), a_22);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, 1, 2)),
-                expected_result: true,
-            };
-            let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, 1, 2)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_28, basic_string<i8>);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_27.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         174,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_28.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, 1, 2)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_28.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, 2, 2)),
-                expected_result: true,
-            };
-            let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, 2, 2)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_29, Message);
-                    rt::temp!(t_32, basic_string<i8>);
-                    rt::temp!(t_31, AssertHelper);
-                    Message::ctor(t_29.p());
-                    let a_30 = t_29.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_31.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         175,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_32.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, 2, 2)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_32.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_31.live(), a_30);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, 0, 2)),
-                expected_result: true,
-            };
-            let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, 0, 2)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_33, Message);
-                    rt::temp!(t_36, basic_string<i8>);
-                    rt::temp!(t_35, AssertHelper);
-                    Message::ctor(t_33.p());
-                    let a_34 = t_33.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_35.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         177,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_36.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, 0, 2)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_36.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_35.live(), a_34);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(1, 0, 2)),
-                expected_result: true,
-            };
-            let _gtest_are__10 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(1, 0, 2)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_37, Message);
-                    rt::temp!(t_40, basic_string<i8>);
-                    rt::temp!(t_39, AssertHelper);
-                    Message::ctor(t_37.p());
-                    let a_38 = t_37.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_39.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         178,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_40.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(1, 0, 2)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_40.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_39.live(), a_38);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(2, 0, 2)),
-                expected_result: true,
-            };
-            let _gtest_are__11 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(2, 0, 2)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_41, Message);
-                    rt::temp!(t_44, basic_string<i8>);
-                    rt::temp!(t_43, AssertHelper);
-                    Message::ctor(t_41.p());
-                    let a_42 = t_41.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_43.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         179,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_44.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(2, 0, 2)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_44.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_43.live(), a_42);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, 3, 2)),
-                expected_result: false,
-            };
-            let _gtest_are__12 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, 3, 2)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_45, Message);
-                    rt::temp!(t_48, basic_string<i8>);
-                    rt::temp!(t_47, AssertHelper);
-                    Message::ctor(t_45.p());
-                    let a_46 = t_45.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_47.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         181,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_48.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, 3, 2)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_48.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_47.live(), a_46);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(3, 0, 2)),
-                expected_result: false,
-            };
-            let _gtest_are__13 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(3, 0, 2)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_49, Message);
-                    rt::temp!(t_52, basic_string<i8>);
-                    rt::temp!(t_51, AssertHelper);
-                    Message::ctor(t_49.p());
-                    let a_50 = t_49.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_51.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         182,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_52.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(3, 0, 2)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_52.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_51.live(), a_50);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, 1, 2)),
-                expected_result: true,
-            };
-            let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, 1, 2)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_53, Message);
-                    rt::temp!(t_56, basic_string<i8>);
-                    rt::temp!(t_55, AssertHelper);
-                    Message::ctor(t_53.p());
-                    let a_54 = t_53.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_55.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         184,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_56.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, 1, 2)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_56.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_55.live(), a_54);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(1, 1, 2)),
-                expected_result: true,
-            };
-            let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(1, 1, 2)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_57, Message);
-                    rt::temp!(t_60, basic_string<i8>);
-                    rt::temp!(t_59, AssertHelper);
-                    Message::ctor(t_57.p());
-                    let a_58 = t_57.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_59.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         185,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_60.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(1, 1, 2)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_60.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_59.live(), a_58);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(1, 2, 2)),
-                expected_result: false,
-            };
-            let _gtest_are__16 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(1, 2, 2)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_61, Message);
-                    rt::temp!(t_64, basic_string<i8>);
-                    rt::temp!(t_63, AssertHelper);
-                    Message::ctor(t_61.p());
-                    let a_62 = t_61.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_63.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         187,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_64.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(1, 2, 2)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_64.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_63.live(), a_62);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(2, 1, 2)),
-                expected_result: false,
-            };
-            let _gtest_are__17 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(2, 1, 2)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_65, Message);
-                    rt::temp!(t_68, basic_string<i8>);
-                    rt::temp!(t_67, AssertHelper);
-                    Message::ctor(t_65.p());
-                    let a_66 = t_65.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_67.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         188,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_68.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(2, 1, 2)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_68.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_67.live(), a_66);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
@@ -10975,996 +11026,1042 @@ impl UtilsTest_IsInBounds_Test {
         let half = max / 2;
         // limit cases.
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, 0, max)),
-                expected_result: true,
-            };
-            let _gtest_are__18 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, 0, max)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_69, Message);
-                    rt::temp!(t_72, basic_string<i8>);
-                    rt::temp!(t_71, AssertHelper);
-                    Message::ctor(t_69.p());
-                    let a_70 = t_69.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_71.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         194,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_72.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, 0, max)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_72.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_71.live(), a_70);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, 1, max)),
-                expected_result: true,
-            };
-            let _gtest_are__19 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, 1, max)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_73, Message);
-                    rt::temp!(t_76, basic_string<i8>);
-                    rt::temp!(t_75, AssertHelper);
-                    Message::ctor(t_73.p());
-                    let a_74 = t_73.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_75.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         195,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_76.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, 1, max)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_76.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_75.live(), a_74);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(1, 0, max)),
-                expected_result: true,
-            };
-            let _gtest_are__20 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(1, 0, max)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_77, Message);
-                    rt::temp!(t_80, basic_string<i8>);
-                    rt::temp!(t_79, AssertHelper);
-                    Message::ctor(t_77.p());
-                    let a_78 = t_77.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_79.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         196,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_80.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(1, 0, max)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_80.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_79.live(), a_78);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max, 0, max)),
-                expected_result: true,
-            };
-            let _gtest_are__21 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(max, 0, max)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_81, Message);
-                    rt::temp!(t_84, basic_string<i8>);
-                    rt::temp!(t_83, AssertHelper);
-                    Message::ctor(t_81.p());
-                    let a_82 = t_81.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_83.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         197,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_84.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(max, 0, max)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_84.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_83.live(), a_82);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, max, max)),
-                expected_result: true,
-            };
-            let _gtest_are__22 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, max, max)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_85, Message);
-                    rt::temp!(t_88, basic_string<i8>);
-                    rt::temp!(t_87, AssertHelper);
-                    Message::ctor(t_85.p());
-                    let a_86 = t_85.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_87.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         198,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_88.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, max, max)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_88.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_87.live(), a_86);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max - 1, 0, max)),
-                expected_result: true,
-            };
-            let _gtest_are__23 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(max - 1, 0, max)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_89, Message);
-                    rt::temp!(t_92, basic_string<i8>);
-                    rt::temp!(t_91, AssertHelper);
-                    Message::ctor(t_89.p());
-                    let a_90 = t_89.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_91.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         199,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_92.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(max - 1, 0, max)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_92.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_91.live(), a_90);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, max - 1, max)),
-                expected_result: true,
-            };
-            let _gtest_are__24 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, max - 1, max)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_93, Message);
-                    rt::temp!(t_96, basic_string<i8>);
-                    rt::temp!(t_95, AssertHelper);
-                    Message::ctor(t_93.p());
-                    let a_94 = t_93.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_95.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         200,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_96.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, max - 1, max)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_96.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_95.live(), a_94);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max - 1, 1, max)),
-                expected_result: true,
-            };
-            let _gtest_are__25 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(max - 1, 1, max)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_97, Message);
-                    rt::temp!(t_100, basic_string<i8>);
-                    rt::temp!(t_99, AssertHelper);
-                    Message::ctor(t_97.p());
-                    let a_98 = t_97.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_99.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         201,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_100.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(max - 1, 1, max)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_100.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_99.live(), a_98);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(1, max - 1, max)),
-                expected_result: true,
-            };
-            let _gtest_are__26 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(1, max - 1, max)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_101, Message);
-                    rt::temp!(t_104, basic_string<i8>);
-                    rt::temp!(t_103, AssertHelper);
-                    Message::ctor(t_101.p());
-                    let a_102 = t_101.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_103.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         202,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_104.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(1, max - 1, max)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_104.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_103.live(), a_102);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(half, half, max)),
-                expected_result: true,
-            };
-            let _gtest_are__27 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(half, half, max)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_105, Message);
-                    rt::temp!(t_108, basic_string<i8>);
-                    rt::temp!(t_107, AssertHelper);
-                    Message::ctor(t_105.p());
-                    let a_106 = t_105.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_107.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         204,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_108.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(half, half, max)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_108.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_107.live(), a_106);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(half + 1, half, max)),
-                expected_result: true,
-            };
-            let _gtest_are__28 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(half + 1, half, max)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_109, Message);
-                    rt::temp!(t_112, basic_string<i8>);
-                    rt::temp!(t_111, AssertHelper);
-                    Message::ctor(t_109.p());
-                    let a_110 = t_109.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_111.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         205,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_112.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(half + 1, half, max)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_112.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_111.live(), a_110);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(half, half + 1, max)),
-                expected_result: true,
-            };
-            let _gtest_are__29 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(half, half + 1, max)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_113, Message);
-                    rt::temp!(t_116, basic_string<i8>);
-                    rt::temp!(t_115, AssertHelper);
-                    Message::ctor(t_113.p());
-                    let a_114 = t_113.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_115.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         206,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_116.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(half, half + 1, max)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_116.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_115.live(), a_114);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max, 0, 0)),
-                expected_result: false,
-            };
-            let _gtest_are__30 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(max, 0, 0)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_117, Message);
-                    rt::temp!(t_120, basic_string<i8>);
-                    rt::temp!(t_119, AssertHelper);
-                    Message::ctor(t_117.p());
-                    let a_118 = t_117.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_119.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         208,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_120.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(max, 0, 0)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_120.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_119.live(), a_118);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, max, 0)),
-                expected_result: false,
-            };
-            let _gtest_are__31 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, max, 0)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_121, Message);
-                    rt::temp!(t_124, basic_string<i8>);
-                    rt::temp!(t_123, AssertHelper);
-                    Message::ctor(t_121.p());
-                    let a_122 = t_121.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_123.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         209,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_124.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, max, 0)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_124.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_123.live(), a_122);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max, 0, 1)),
-                expected_result: false,
-            };
-            let _gtest_are__32 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(max, 0, 1)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_125, Message);
-                    rt::temp!(t_128, basic_string<i8>);
-                    rt::temp!(t_127, AssertHelper);
-                    Message::ctor(t_125.p());
-                    let a_126 = t_125.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_127.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         210,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_128.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(max, 0, 1)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_128.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_127.live(), a_126);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, max, 1)),
-                expected_result: false,
-            };
-            let _gtest_are__33 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, max, 1)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_129, Message);
-                    rt::temp!(t_132, basic_string<i8>);
-                    rt::temp!(t_131, AssertHelper);
-                    Message::ctor(t_129.p());
-                    let a_130 = t_129.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_131.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         211,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_132.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, max, 1)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_132.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_131.live(), a_130);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max, 0, 2)),
-                expected_result: false,
-            };
-            let _gtest_are__34 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(max, 0, 2)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_133, Message);
-                    rt::temp!(t_136, basic_string<i8>);
-                    rt::temp!(t_135, AssertHelper);
-                    Message::ctor(t_133.p());
-                    let a_134 = t_133.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_135.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         212,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_136.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(max, 0, 2)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_136.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_135.live(), a_134);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, max, 2)),
-                expected_result: false,
-            };
-            let _gtest_are__35 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, max, 2)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_137, Message);
-                    rt::temp!(t_140, basic_string<i8>);
-                    rt::temp!(t_139, AssertHelper);
-                    Message::ctor(t_137.p());
-                    let a_138 = t_137.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_139.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         213,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_140.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, max, 2)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_140.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_139.live(), a_138);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max, 0, max - 1)),
-                expected_result: false,
-            };
-            let _gtest_are__36 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(max, 0, max - 1)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_141, Message);
-                    rt::temp!(t_144, basic_string<i8>);
-                    rt::temp!(t_143, AssertHelper);
-                    Message::ctor(t_141.p());
-                    let a_142 = t_141.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_143.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         215,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_144.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(max, 0, max - 1)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_144.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_143.live(), a_142);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, max, max - 1)),
-                expected_result: false,
-            };
-            let _gtest_are__37 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(0, max, max - 1)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_145, Message);
-                    rt::temp!(t_148, basic_string<i8>);
-                    rt::temp!(t_147, AssertHelper);
-                    Message::ctor(t_145.p());
-                    let a_146 = t_145.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_147.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         216,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_148.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(0, max, max - 1)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_148.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_147.live(), a_146);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         // wraparound cases.
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max, 1, max)),
-                expected_result: false,
-            };
-            let _gtest_are__38 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(max, 1, max)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_149, Message);
-                    rt::temp!(t_152, basic_string<i8>);
-                    rt::temp!(t_151, AssertHelper);
-                    Message::ctor(t_149.p());
-                    let a_150 = t_149.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_151.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         219,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_152.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(max, 1, max)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_152.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_151.live(), a_150);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(1, max, max)),
-                expected_result: false,
-            };
-            let _gtest_are__39 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(1, max, max)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_153, Message);
-                    rt::temp!(t_156, basic_string<i8>);
-                    rt::temp!(t_155, AssertHelper);
-                    Message::ctor(t_153.p());
-                    let a_154 = t_153.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_155.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         220,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_156.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(1, max, max)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_156.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_155.live(), a_154);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max - 1, 2, max)),
-                expected_result: false,
-            };
-            let _gtest_are__40 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(max - 1, 2, max)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_157, Message);
-                    rt::temp!(t_160, basic_string<i8>);
-                    rt::temp!(t_159, AssertHelper);
-                    Message::ctor(t_157.p());
-                    let a_158 = t_157.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_159.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         221,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_160.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(max - 1, 2, max)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_160.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_159.live(), a_158);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(2, max - 1, max)),
-                expected_result: false,
-            };
-            let _gtest_are__41 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(2, max - 1, max)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_161, Message);
-                    rt::temp!(t_164, basic_string<i8>);
-                    rt::temp!(t_163, AssertHelper);
-                    Message::ctor(t_161.p());
-                    let a_162 = t_161.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_163.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         222,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_164.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(2, max - 1, max)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_164.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_163.live(), a_162);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(half + 1, half + 1, max)),
-                expected_result: false,
-            };
-            let _gtest_are__42 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(half + 1, half + 1, max)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_165, Message);
-                    rt::temp!(t_168, basic_string<i8>);
-                    rt::temp!(t_167, AssertHelper);
-                    Message::ctor(t_165.p());
-                    let a_166 = t_165.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_167.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         223,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_168.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(half + 1, half + 1, max)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_168.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_167.live(), a_166);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(half + 1, half + 1, max)),
-                expected_result: false,
-            };
-            let _gtest_are__43 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_in_bounds_usize(half + 1, half + 1, max)),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_169, Message);
-                    rt::temp!(t_172, basic_string<i8>);
-                    rt::temp!(t_171, AssertHelper);
-                    Message::ctor(t_169.p());
-                    let a_170 = t_169.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_171.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            __size_: 44,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size: 44,
                             _of: std::marker::PhantomData,
                         },
                         224,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_172.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"base::IsInBounds<size_t>(half + 1, half + 1, max)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_172.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_171.live(), a_170);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_IsInBounds_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UtilsTest_IsInBounds_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UTILS_TEST_IS_IN_BOUNDS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_UtilsTest_IsInBounds_Test_test_info_() {
-    *UtilsTest_IsInBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_utils_test_is_in_bounds_test_test_info() {
+    *UTILS_TEST_IS_IN_BOUNDS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6e77);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUtilsTestIsInBoundsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"IsInBounds".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11975,39 +12072,74 @@ pub unsafe fn start_UtilsTest_IsInBounds_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 162,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 162,
             ),
-            unique_ptr_6e77::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_IsInBounds_Test>>(TestFactoryImpl::<
-                    UtilsTest_IsInBounds_Test,
-                >::internal_new_af971(
-                ));
+            UniquePtrUtilsTestIsInBoundsTest::release({
+                *t_4.p() =
+                    make_unique::<TestFactoryImplVtable<UtilsTestIsInBoundsTest>>(TestFactoryImplVtable::<
+                        UtilsTestIsInBoundsTest,
+                    >::new_utils_test_is_in_bounds_test(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UtilsTest_IsInBounds_Test {
+impl UtilsTestIsInBoundsTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_IS_IN_BOUNDS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
-pub const kAreaSize: i32 = 512;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UtilsTestIsInBoundsTestVtable {
+    pub destroy: unsafe fn(*mut UtilsTestIsInBoundsTest),
+    pub delete: unsafe fn(*mut UtilsTestIsInBoundsTest),
+    pub set_up: unsafe fn(*mut UtilsTestIsInBoundsTest),
+    pub tear_down: unsafe fn(*mut UtilsTestIsInBoundsTest),
+    pub test_body: unsafe fn(*mut UtilsTestIsInBoundsTest),
+    pub setup: unsafe fn(*mut UtilsTestIsInBoundsTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
 
-pub unsafe fn TestMemMove(area1: *mut u8, area2: *mut u8, src_offset: i32, dest_offset: i32, length: i32) {
-    for i in 0..kAreaSize {
+pub static UTILS_TEST_IS_IN_BOUNDS_TEST_VTABLE: rt::Const<(rt::VTable<UtilsTestIsInBoundsTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UtilsTestIsInBoundsTestVtable {
+            destroy: UtilsTestIsInBoundsTest::destroy,
+            delete: |p0| unsafe {
+                UtilsTestIsInBoundsTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestIsInBoundsTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+pub const AREA_SIZE: i32 = 512;
+
+pub unsafe fn test_mem_move(area1: *mut u8, area2: *mut u8, src_offset: i32, dest_offset: i32, length: i32) {
+    for i in 0..AREA_SIZE {
         *area1.offset(i as isize) = (i & 0xFF) as u8;
         *area2.offset(i as isize) = (i & 0xFF) as u8;
     }
-    MemMove(
+    mem_move(
         area1.offset(dest_offset as isize) as *mut rt::c_void,
         area1.offset(src_offset as isize) as *const rt::c_void,
         length as usize,
@@ -12017,12 +12149,12 @@ pub unsafe fn TestMemMove(area1: *mut u8, area2: *mut u8, src_offset: i32, dest_
         area2.offset(src_offset as isize) as *const rt::c_void,
         length as usize,
     );
-    if rt::memcmp(area1 as *const rt::c_void, area2 as *const rt::c_void, kAreaSize as usize) != 0 {
+    if rt::memcmp(area1 as *const rt::c_void, area2 as *const rt::c_void, AREA_SIZE as usize) != 0 {
         rt::printf(
             c"MemMove(): src_offset: %d, dest_offset: %d, length: %d\n".as_ptr(),
             rt::va!(src_offset, dest_offset, length),
         );
-        for i in 0..kAreaSize {
+        for i in 0..AREA_SIZE {
             if *area1.offset(i as isize) == *area2.offset(i as isize) {
                 continue;
             }
@@ -12036,130 +12168,74 @@ pub unsafe fn TestMemMove(area1: *mut u8, area2: *mut u8, src_offset: i32, dest_
                 ),
             );
         }
-        rt::fatal!(V8_Fatal, c"memmove error");
+        fatal!(c"memmove error");
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_Utils1_Test {
+pub struct UtilsTestUtils1Test {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_Utils1_Test_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_Utils1_Test),
-    pub delete: unsafe fn(*mut UtilsTest_Utils1_Test),
-    pub SetUp: unsafe fn(*mut UtilsTest_Utils1_Test),
-    pub TearDown: unsafe fn(*mut UtilsTest_Utils1_Test),
-    pub TestBody: unsafe fn(*mut UtilsTest_Utils1_Test),
-    pub Setup: unsafe fn(*mut UtilsTest_Utils1_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_Utils1_Test_VTABLE: rt::Const<(rt::VTable<UtilsTest_Utils1_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: UtilsTest_Utils1_Test_vtable {
-            destroy: UtilsTest_Utils1_Test::dtor,
-            delete: |p0| unsafe {
-                UtilsTest_Utils1_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_Utils1_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl UtilsTest_Utils1_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1000000, FastD2I(-1000000.0));
-        rt::check!(_cmp, V8_Fatal, c"-1000000 == FastD2I(-1000000.0)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1, FastD2I(-1.0));
-        rt::check!(_cmp, V8_Fatal, c"-1 == FastD2I(-1.0)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, FastD2I(0.0));
-        rt::check!(_cmp, V8_Fatal, c"0 == FastD2I(0.0)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, FastD2I(1.0));
-        rt::check!(_cmp, V8_Fatal, c"1 == FastD2I(1.0)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1000000, FastD2I(1000000.0));
-        rt::check!(_cmp, V8_Fatal, c"1000000 == FastD2I(1000000.0)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1000000, FastD2I(-1000000.123));
-        rt::check!(_cmp, V8_Fatal, c"-1000000 == FastD2I(-1000000.123)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1, FastD2I(-1.234));
-        rt::check!(_cmp, V8_Fatal, c"-1 == FastD2I(-1.234)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, FastD2I(0.345));
-        rt::check!(_cmp, V8_Fatal, c"0 == FastD2I(0.345)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, FastD2I(1.234));
-        rt::check!(_cmp, V8_Fatal, c"1 == FastD2I(1.234)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1000000, FastD2I(1000000.123));
-        rt::check!(_cmp, V8_Fatal, c"1000000 == FastD2I(1000000.123)");
+impl UtilsTestUtils1Test {
+    pub unsafe fn test_body(this: *mut Self) {
+        check_eq!(-1000000, fast_d2_i(-1000000.0), c"-1000000 == FastD2I(-1000000.0)");
+        check_eq!(-1, fast_d2_i(-1.0), c"-1 == FastD2I(-1.0)");
+        check_eq!(0, fast_d2_i(0.0), c"0 == FastD2I(0.0)");
+        check_eq!(1, fast_d2_i(1.0), c"1 == FastD2I(1.0)");
+        check_eq!(1000000, fast_d2_i(1000000.0), c"1000000 == FastD2I(1000000.0)");
+        check_eq!(-1000000, fast_d2_i(-1000000.123), c"-1000000 == FastD2I(-1000000.123)");
+        check_eq!(-1, fast_d2_i(-1.234), c"-1 == FastD2I(-1.234)");
+        check_eq!(0, fast_d2_i(0.345), c"0 == FastD2I(0.345)");
+        check_eq!(1, fast_d2_i(1.234), c"1 == FastD2I(1.234)");
+        check_eq!(1000000, fast_d2_i(1000000.123), c"1000000 == FastD2I(1000000.123)");
         // Check that >> is implemented as arithmetic shift right.
-        // If this is not true, then ArithmeticShiftRight() must be changed,
+        // If this is not true, then arithmetic_shift_right() must be changed,
         // There are also documented right shifts in assembler.cc of
         // int8_t and intptr_t signed integers.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-2, -8 >> 2);
-        rt::check!(_cmp, V8_Fatal, c"-2 == -8 >> 2");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-2, -8 >> 2);
-        rt::check!(_cmp, V8_Fatal, c"-2 == static_cast<int8_t>(-8) >> 2");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-2, (-8isize >> 2) as i32);
-        rt::check!(_cmp, V8_Fatal, c"-2 == static_cast<int>(static_cast<intptr_t>(-8) >> 2)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1000000, FastD2IChecked(-1000000.0));
-        rt::check!(_cmp, V8_Fatal, c"-1000000 == FastD2IChecked(-1000000.0)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1, FastD2IChecked(-1.0));
-        rt::check!(_cmp, V8_Fatal, c"-1 == FastD2IChecked(-1.0)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, FastD2IChecked(0.0));
-        rt::check!(_cmp, V8_Fatal, c"0 == FastD2IChecked(0.0)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, FastD2IChecked(1.0));
-        rt::check!(_cmp, V8_Fatal, c"1 == FastD2IChecked(1.0)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1000000, FastD2IChecked(1000000.0));
-        rt::check!(_cmp, V8_Fatal, c"1000000 == FastD2IChecked(1000000.0)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1000000, FastD2IChecked(-1000000.123));
-        rt::check!(_cmp, V8_Fatal, c"-1000000 == FastD2IChecked(-1000000.123)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1, FastD2IChecked(-1.234));
-        rt::check!(_cmp, V8_Fatal, c"-1 == FastD2IChecked(-1.234)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, FastD2IChecked(0.345));
-        rt::check!(_cmp, V8_Fatal, c"0 == FastD2IChecked(0.345)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, FastD2IChecked(1.234));
-        rt::check!(_cmp, V8_Fatal, c"1 == FastD2IChecked(1.234)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(1000000, FastD2IChecked(1000000.123));
-        rt::check!(_cmp, V8_Fatal, c"1000000 == FastD2IChecked(1000000.123)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(i32::MAX, FastD2IChecked(1.0e100));
-        rt::check!(_cmp, V8_Fatal, c"2147483647 == FastD2IChecked(1.0e100)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-2147483647 - 1, FastD2IChecked(-1.0e100));
-        rt::check!(_cmp, V8_Fatal, c"(-2147483647 -1) == FastD2IChecked(-1.0e100)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(-2147483647 - 1, FastD2IChecked(f64::NAN));
-        rt::check!(_cmp, V8_Fatal, c"(-2147483647 -1) == FastD2IChecked(std::numeric_limits<double>::quiet_NaN())");
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_Utils1_Test_VTABLE.0.0.slots as *const rt::Table;
+        check_eq!(-2, -8 >> 2, c"-2 == -8 >> 2");
+        check_eq!(-2, -8 >> 2, c"-2 == static_cast<int8_t>(-8) >> 2");
+        check_eq!(-2, (-8isize >> 2) as i32, c"-2 == static_cast<int>(static_cast<intptr_t>(-8) >> 2)");
+        check_eq!(-1000000, fast_d2_i_checked(-1000000.0), c"-1000000 == FastD2IChecked(-1000000.0)");
+        check_eq!(-1, fast_d2_i_checked(-1.0), c"-1 == FastD2IChecked(-1.0)");
+        check_eq!(0, fast_d2_i_checked(0.0), c"0 == FastD2IChecked(0.0)");
+        check_eq!(1, fast_d2_i_checked(1.0), c"1 == FastD2IChecked(1.0)");
+        check_eq!(1000000, fast_d2_i_checked(1000000.0), c"1000000 == FastD2IChecked(1000000.0)");
+        check_eq!(-1000000, fast_d2_i_checked(-1000000.123), c"-1000000 == FastD2IChecked(-1000000.123)");
+        check_eq!(-1, fast_d2_i_checked(-1.234), c"-1 == FastD2IChecked(-1.234)");
+        check_eq!(0, fast_d2_i_checked(0.345), c"0 == FastD2IChecked(0.345)");
+        check_eq!(1, fast_d2_i_checked(1.234), c"1 == FastD2IChecked(1.234)");
+        check_eq!(1000000, fast_d2_i_checked(1000000.123), c"1000000 == FastD2IChecked(1000000.123)");
+        check_eq!(i32::MAX, fast_d2_i_checked(1.0e100), c"2147483647 == FastD2IChecked(1.0e100)");
+        check_eq!(-2147483647 - 1, fast_d2_i_checked(-1.0e100), c"(-2147483647 -1) == FastD2IChecked(-1.0e100)");
+        check_eq!(
+            -2147483647 - 1,
+            fast_d2_i_checked(f64::NAN),
+            c"(-2147483647 -1) == FastD2IChecked(std::numeric_limits<double>::quiet_NaN())"
+        );
     }
 }
 
-pub static UtilsTest_Utils1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UTILS_TEST_UTILS1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_UtilsTest_Utils1_Test_test_info_() {
-    *UtilsTest_Utils1_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_utils_test_utils1_test_test_info() {
+    *UTILS_TEST_UTILS1_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d7c3);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUtilsTestUtils1Test);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Utils1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12170,19 +12246,19 @@ pub unsafe fn start_UtilsTest_Utils1_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 256,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 256,
             ),
-            unique_ptr_d7c3::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_Utils1_Test>>(TestFactoryImpl::<
-                    UtilsTest_Utils1_Test,
-                >::internal_new_22bcb(
+            UniquePtrUtilsTestUtils1Test::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UtilsTestUtils1Test>>(TestFactoryImplVtable::<
+                    UtilsTestUtils1Test,
+                >::new_utils_test_utils1_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -12190,159 +12266,137 @@ pub unsafe fn start_UtilsTest_Utils1_Test_test_info_() {
     };
 }
 
-impl UtilsTest_Utils1_Test {
+impl UtilsTestUtils1Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_UTILS1_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_BitSetComputer_Test {
-    pub base: Test,
+pub struct UtilsTestUtils1TestVtable {
+    pub destroy: unsafe fn(*mut UtilsTestUtils1Test),
+    pub delete: unsafe fn(*mut UtilsTestUtils1Test),
+    pub set_up: unsafe fn(*mut UtilsTestUtils1Test),
+    pub tear_down: unsafe fn(*mut UtilsTestUtils1Test),
+    pub test_body: unsafe fn(*mut UtilsTestUtils1Test),
+    pub setup: unsafe fn(*mut UtilsTestUtils1Test) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_BitSetComputer_Test_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_BitSetComputer_Test),
-    pub delete: unsafe fn(*mut UtilsTest_BitSetComputer_Test),
-    pub SetUp: unsafe fn(*mut UtilsTest_BitSetComputer_Test),
-    pub TearDown: unsafe fn(*mut UtilsTest_BitSetComputer_Test),
-    pub TestBody: unsafe fn(*mut UtilsTest_BitSetComputer_Test),
-    pub Setup: unsafe fn(*mut UtilsTest_BitSetComputer_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_BitSetComputer_Test_VTABLE: rt::Const<(rt::VTable<UtilsTest_BitSetComputer_Test_vtable>,)> =
+pub static UTILS_TEST_UTILS1_TEST_VTABLE: rt::Const<(rt::VTable<UtilsTestUtils1TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_BitSetComputer_Test_vtable {
-            destroy: UtilsTest_BitSetComputer_Test::dtor,
+        slots: UtilsTestUtils1TestVtable {
+            destroy: UtilsTestUtils1Test::destroy,
             delete: |p0| unsafe {
-                UtilsTest_BitSetComputer_Test::dtor(p0);
+                UtilsTestUtils1Test::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_BitSetComputer_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestUtils1Test::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl UtilsTest_BitSetComputer_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UtilsTestBitSetComputerTest {
+    pub base: Test,
+}
+
+impl UtilsTestBitSetComputerTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        check_eq!(
             0,
-            BitSetComputer_bool_1_31_u32::word_count::<{ BitSetComputer_bool_1_31_u32::base_kItemsPerWord_77970 }>(0),
+            BitSetComputerBool::word_count::<{ BitSetComputerBool::ITEMS_PER_WORD }>(0),
+            c"0 == BoolComputer::word_count(0)"
         );
-        rt::check!(_cmp, V8_Fatal, c"0 == BoolComputer::word_count(0)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             1,
-            BitSetComputer_bool_1_31_u32::word_count::<{ BitSetComputer_bool_1_31_u32::base_kItemsPerWord_77970 }>(8),
+            BitSetComputerBool::word_count::<{ BitSetComputerBool::ITEMS_PER_WORD }>(8),
+            c"1 == BoolComputer::word_count(8)"
         );
-        rt::check!(_cmp, V8_Fatal, c"1 == BoolComputer::word_count(8)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             2,
-            BitSetComputer_bool_1_31_u32::word_count::<{ BitSetComputer_bool_1_31_u32::base_kItemsPerWord_77970 }>(50),
+            BitSetComputerBool::word_count::<{ BitSetComputerBool::ITEMS_PER_WORD }>(50),
+            c"2 == BoolComputer::word_count(50)"
         );
-        rt::check!(_cmp, V8_Fatal, c"2 == BoolComputer::word_count(50)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             0,
-            BitSetComputer_bool_1_31_u32::index::<{ BitSetComputer_bool_1_31_u32::base_kItemsPerWord_77970 }>(0, 8),
+            BitSetComputerBool::index::<{ BitSetComputerBool::ITEMS_PER_WORD }>(0, 8),
+            c"0 == BoolComputer::index(0, 8)"
         );
-        rt::check!(_cmp, V8_Fatal, c"0 == BoolComputer::index(0, 8)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             100,
-            BitSetComputer_bool_1_31_u32::index::<{ BitSetComputer_bool_1_31_u32::base_kItemsPerWord_77970 }>(100, 8),
+            BitSetComputerBool::index::<{ BitSetComputerBool::ITEMS_PER_WORD }>(100, 8),
+            c"100 == BoolComputer::index(100, 8)"
         );
-        rt::check!(_cmp, V8_Fatal, c"100 == BoolComputer::index(100, 8)");
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             1,
-            BitSetComputer_bool_1_31_u32::index::<{ BitSetComputer_bool_1_31_u32::base_kItemsPerWord_77970 }>(0, 40),
+            BitSetComputerBool::index::<{ BitSetComputerBool::ITEMS_PER_WORD }>(0, 40),
+            c"1 == BoolComputer::index(0, 40)"
         );
-        rt::check!(_cmp, V8_Fatal, c"1 == BoolComputer::index(0, 40)");
         let mut data: u32 = 0;
-        data = BitSetComputer_bool_1_31_u32::encode_u32_i32_bool(data, 1, true);
-        data = BitSetComputer_bool_1_31_u32::encode_u32_i32_bool(data, 4, true);
-        rt::check!(
-            BitSetComputer_bool_1_31_u32::base_decode_u32_i32_dd6d0(data, 1),
-            V8_Fatal,
-            c"BoolComputer::decode(data, 1)"
-        );
-        rt::check!(
-            BitSetComputer_bool_1_31_u32::base_decode_u32_i32_dd6d0(data, 4),
-            V8_Fatal,
-            c"BoolComputer::decode(data, 4)"
-        );
-        rt::check!(
-            !BitSetComputer_bool_1_31_u32::base_decode_u32_i32_dd6d0(data, 0),
-            V8_Fatal,
-            c"!BoolComputer::decode(data, 0)"
-        );
-        rt::check!(
-            !BitSetComputer_bool_1_31_u32::base_decode_u32_i32_dd6d0(data, 2),
-            V8_Fatal,
-            c"!BoolComputer::decode(data, 2)"
-        );
-        rt::check!(
-            !BitSetComputer_bool_1_31_u32::base_decode_u32_i32_dd6d0(data, 3),
-            V8_Fatal,
-            c"!BoolComputer::decode(data, 3)"
-        );
+        data = BitSetComputerBool::encode(data, 1, true);
+        data = BitSetComputerBool::encode(data, 4, true);
+        check!(BitSetComputerBool::decode(data, 1), c"BoolComputer::decode(data, 1)");
+        check!(BitSetComputerBool::decode(data, 4), c"BoolComputer::decode(data, 4)");
+        check!(!BitSetComputerBool::decode(data, 0), c"!BoolComputer::decode(data, 0)");
+        check!(!BitSetComputerBool::decode(data, 2), c"!BoolComputer::decode(data, 2)");
+        check!(!BitSetComputerBool::decode(data, 3), c"!BoolComputer::decode(data, 3)");
         // Lets store 2 bits per item with 3000 items and verify the values are
         // correct.
         let words: i32 = 750;
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             words,
-            BitSetComputer_u8_2_8_u8::word_count::<{ BitSetComputer_u8_2_8_u8::base_kItemsPerWord_4df94 }>(3000),
+            BitSetComputerU8::word_count::<{ BitSetComputerU8::ITEMS_PER_WORD }>(3000),
+            c"words == TwoBits::word_count(3000)"
         );
-        rt::check!(_cmp, V8_Fatal, c"words == TwoBits::word_count(3000)");
         let offset: i32 = 10;
         let mut buffer = rt::room!(UniqueArray<u8>);
-        <UniqueArray<u8>>::base_New_usize_ecb4d(&raw mut buffer, (offset + words) as usize);
+        <UniqueArray<u8>>::make(&raw mut buffer, (offset + words) as usize);
         let _buffer = rt::guard(&raw mut buffer);
         for i in 0..words {
-            let index =
-                BitSetComputer_u8_2_8_u8::index::<{ BitSetComputer_u8_2_8_u8::base_kItemsPerWord_4df94 }>(offset, i);
-            let mut data = *<UniqueArray<u8>>::base_op_index_usize_const_9276d(&raw const buffer, index as usize);
-            data = BitSetComputer_u8_2_8_u8::encode(data, i, (i % 4) as u8);
-            *<UniqueArray<u8>>::base_op_index_usize_const_9276d(&raw const buffer, index as usize) = data;
+            let index = BitSetComputerU8::index::<{ BitSetComputerU8::ITEMS_PER_WORD }>(offset, i);
+            let mut data = *<UniqueArray<u8>>::index(&raw const buffer, index as usize);
+            data = BitSetComputerU8::encode(data, i, (i % 4) as u8);
+            *<UniqueArray<u8>>::index(&raw const buffer, index as usize) = data;
         }
         for i in 0..words {
-            let index =
-                BitSetComputer_u8_2_8_u8::index::<{ BitSetComputer_u8_2_8_u8::base_kItemsPerWord_4df94 }>(offset, i);
-            let mut data = *<UniqueArray<u8>>::base_op_index_usize_const_9276d(&raw const buffer, index as usize);
-            let _cmp = CmpEQImpl_i32_u8(i % 4, BitSetComputer_u8_2_8_u8::decode(data, i));
-            rt::check!(_cmp, V8_Fatal, c"i % 4 == TwoBits::decode(data, i)");
+            let index = BitSetComputerU8::index::<{ BitSetComputerU8::ITEMS_PER_WORD }>(offset, i);
+            let mut data = *<UniqueArray<u8>>::index(&raw const buffer, index as usize);
+            let _cmp = cmp_eq_impl_i32_2(i % 4, BitSetComputerU8::decode(data, i));
+            rt::check!(_cmp, v8_fatal, c"i % 4 == TwoBits::decode(data, i)");
         }
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_BitSetComputer_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-pub static UtilsTest_BitSetComputer_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UTILS_TEST_BIT_SET_COMPUTER_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_UtilsTest_BitSetComputer_Test_test_info_() {
-    *UtilsTest_BitSetComputer_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_utils_test_bit_set_computer_test_test_info() {
+    *UTILS_TEST_BIT_SET_COMPUTER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a039);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUtilsTestBitSetComputerTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"BitSetComputer".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12353,133 +12407,125 @@ pub unsafe fn start_UtilsTest_BitSetComputer_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 293,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 293,
             ),
-            unique_ptr_a039::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_BitSetComputer_Test>>(TestFactoryImpl::<
-                    UtilsTest_BitSetComputer_Test,
-                >::internal_new_b4a29(
-                ));
+            UniquePtrUtilsTestBitSetComputerTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UtilsTestBitSetComputerTest>>(
+                    TestFactoryImplVtable::<UtilsTestBitSetComputerTest>::new_utils_test_bit_set_computer_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UtilsTest_BitSetComputer_Test {
+impl UtilsTestBitSetComputerTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_BIT_SET_COMPUTER_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_SNPrintF_Test {
-    pub base: Test,
+pub struct UtilsTestBitSetComputerTestVtable {
+    pub destroy: unsafe fn(*mut UtilsTestBitSetComputerTest),
+    pub delete: unsafe fn(*mut UtilsTestBitSetComputerTest),
+    pub set_up: unsafe fn(*mut UtilsTestBitSetComputerTest),
+    pub tear_down: unsafe fn(*mut UtilsTestBitSetComputerTest),
+    pub test_body: unsafe fn(*mut UtilsTestBitSetComputerTest),
+    pub setup: unsafe fn(*mut UtilsTestBitSetComputerTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SNPrintF_Test_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SNPrintF_Test),
-    pub delete: unsafe fn(*mut UtilsTest_SNPrintF_Test),
-    pub SetUp: unsafe fn(*mut UtilsTest_SNPrintF_Test),
-    pub TearDown: unsafe fn(*mut UtilsTest_SNPrintF_Test),
-    pub TestBody: unsafe fn(*mut UtilsTest_SNPrintF_Test),
-    pub Setup: unsafe fn(*mut UtilsTest_SNPrintF_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SNPrintF_Test_VTABLE: rt::Const<(rt::VTable<UtilsTest_SNPrintF_Test_vtable>,)> =
+pub static UTILS_TEST_BIT_SET_COMPUTER_TEST_VTABLE: rt::Const<(rt::VTable<UtilsTestBitSetComputerTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SNPrintF_Test_vtable {
-            destroy: UtilsTest_SNPrintF_Test::dtor,
+        slots: UtilsTestBitSetComputerTestVtable {
+            destroy: UtilsTestBitSetComputerTest::destroy,
             delete: |p0| unsafe {
-                UtilsTest_SNPrintF_Test::dtor(p0);
+                UtilsTestBitSetComputerTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SNPrintF_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestBitSetComputerTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl UtilsTest_SNPrintF_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UtilsTestSNPrintFTest {
+    pub base: Test,
+}
+
+impl UtilsTestSNPrintFTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // Make sure that strings that are truncated because of too small
         // buffers are zero-terminated anyway.
         let s: *const i8 = c"the quick lazy .... oh forget it!".as_ptr();
         let length = rt::strlen(s) as i32;
         for i in 1..length.wrapping_mul(2) {
             let mut buffer = rt::room!(UniqueArray<i8>);
-            <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut buffer, (i + 1) as usize);
+            <UniqueArray<i8>>::new_for_overwrite(&raw mut buffer, (i + 1) as usize);
             let _buffer = rt::guard(&raw mut buffer);
-            *<UniqueArray<i8>>::base_op_index_usize_const_9276d(&raw const buffer, i as usize) =
-                UtilsTest_SNPrintF_Test_TestBody_kMarker;
-            let n = SNPrintF(
-                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(base_Vector_02473::<i8>::new_T_usize(
-                    <UniqueArray<i8>>::begin(&raw const buffer),
-                    i as usize,
-                )),
+            *<UniqueArray<i8>>::index(&raw const buffer, i as usize) = TEST_BODY_MARKER;
+            let n = sn_print_f(
+                <span<i8>>::from_r(Vector::<i8>::with_data(<UniqueArray<i8>>::begin(&raw const buffer), i as usize)),
                 c"%s".as_ptr(),
                 rt::va!(s),
             );
-            rt::check!(n <= i, V8_Fatal, c"n <= i");
-            rt::check!(n == length || n == -1, V8_Fatal, c"n == length || n == -1");
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            check!(n <= i, c"n <= i");
+            check!(n == length || n == -1, c"n == length || n == -1");
+            check_eq!(
                 0,
                 strncmp(<UniqueArray<i8>>::begin(&raw const buffer), s, (i - 1) as usize),
+                c"0 == strncmp(buffer.begin(), s, i - 1)"
             );
-            rt::check!(_cmp, V8_Fatal, c"0 == strncmp(buffer.begin(), s, i - 1)");
-            let _cmp = CmpEQImpl_i8_i8(
-                UtilsTest_SNPrintF_Test_TestBody_kMarker,
-                *<UniqueArray<i8>>::base_op_index_usize_const_9276d(&raw const buffer, i as usize),
-            );
-            rt::check!(_cmp, V8_Fatal, c"kMarker == buffer[i]");
+            let _cmp = cmp_eq_impl_i8(TEST_BODY_MARKER, *<UniqueArray<i8>>::index(&raw const buffer, i as usize));
+            rt::check!(_cmp, v8_fatal, c"kMarker == buffer[i]");
             if i <= length {
-                let _cmp = CmpEQImpl_i32_usize(i - 1, rt::strlen(<UniqueArray<i8>>::begin(&raw const buffer)));
-                rt::check!(_cmp, V8_Fatal, c"i - 1 == strlen(buffer.begin())");
+                let _cmp = cmp_eq_impl_i32_usize(i - 1, rt::strlen(<UniqueArray<i8>>::begin(&raw const buffer)));
+                rt::check!(_cmp, v8_fatal, c"i - 1 == strlen(buffer.begin())");
             } else {
-                let _cmp = CmpEQImpl_i32_usize(length, rt::strlen(<UniqueArray<i8>>::begin(&raw const buffer)));
-                rt::check!(_cmp, V8_Fatal, c"length == strlen(buffer.begin())");
+                let _cmp = cmp_eq_impl_i32_usize(length, rt::strlen(<UniqueArray<i8>>::begin(&raw const buffer)));
+                rt::check!(_cmp, v8_fatal, c"length == strlen(buffer.begin())");
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_SNPrintF_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UtilsTest_SNPrintF_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UTILS_TEST_SN_PRINT_F_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_UtilsTest_SNPrintF_Test_test_info_() {
-    *UtilsTest_SNPrintF_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_utils_test_sn_print_f_test_test_info() {
+    *UTILS_TEST_SN_PRINT_F_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_3863_93863);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUtilsTestSNPrintFTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SNPrintF".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12490,19 +12536,19 @@ pub unsafe fn start_UtilsTest_SNPrintF_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 335,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 335,
             ),
-            __Cr_unique_ptr_3863_93863::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_SNPrintF_Test>>(TestFactoryImpl::<
-                    UtilsTest_SNPrintF_Test,
-                >::internal_new_7c956(
+            UniquePtrUtilsTestSNPrintFTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UtilsTestSNPrintFTest>>(TestFactoryImplVtable::<
+                    UtilsTestSNPrintFTest,
+                >::new_utils_test_sn_print_f_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -12510,61 +12556,65 @@ pub unsafe fn start_UtilsTest_SNPrintF_Test_test_info_() {
     };
 }
 
-impl UtilsTest_SNPrintF_Test {
+pub const TEST_BODY_MARKER: i8 = 42;
+
+impl UtilsTestSNPrintFTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_SN_PRINT_F_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
 
-pub const UtilsTest_SNPrintF_Test_TestBody_kMarker: i8 = 42;
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_MemMove_Test {
-    pub base: Test,
+pub struct UtilsTestSNPrintFTestVtable {
+    pub destroy: unsafe fn(*mut UtilsTestSNPrintFTest),
+    pub delete: unsafe fn(*mut UtilsTestSNPrintFTest),
+    pub set_up: unsafe fn(*mut UtilsTestSNPrintFTest),
+    pub tear_down: unsafe fn(*mut UtilsTestSNPrintFTest),
+    pub test_body: unsafe fn(*mut UtilsTestSNPrintFTest),
+    pub setup: unsafe fn(*mut UtilsTestSNPrintFTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_MemMove_Test_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_MemMove_Test),
-    pub delete: unsafe fn(*mut UtilsTest_MemMove_Test),
-    pub SetUp: unsafe fn(*mut UtilsTest_MemMove_Test),
-    pub TearDown: unsafe fn(*mut UtilsTest_MemMove_Test),
-    pub TestBody: unsafe fn(*mut UtilsTest_MemMove_Test),
-    pub Setup: unsafe fn(*mut UtilsTest_MemMove_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_MemMove_Test_VTABLE: rt::Const<(rt::VTable<UtilsTest_MemMove_Test_vtable>,)> =
+pub static UTILS_TEST_SN_PRINT_F_TEST_VTABLE: rt::Const<(rt::VTable<UtilsTestSNPrintFTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_MemMove_Test_vtable {
-            destroy: UtilsTest_MemMove_Test::dtor,
+        slots: UtilsTestSNPrintFTestVtable {
+            destroy: UtilsTestSNPrintFTest::destroy,
             delete: |p0| unsafe {
-                UtilsTest_MemMove_Test::dtor(p0);
+                UtilsTestSNPrintFTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_MemMove_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSNPrintFTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl UtilsTest_MemMove_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UtilsTestMemMoveTest {
+    pub base: Test,
+}
+
+impl UtilsTestMemMoveTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let area1 = rt::operator_new(size_of::<[u8; 512]>()) as *mut u8;
         let area2 = rt::operator_new(size_of::<[u8; 512]>()) as *mut u8;
-        const {
-            assert!(UtilsTest_MemMove_Test_TestBody_kMaxOffset + UtilsTest_MemMove_Test_TestBody_kMaxLength < kAreaSize)
-        };
-        let mut src_offset = UtilsTest_MemMove_Test_TestBody_kMinOffset;
-        while src_offset <= UtilsTest_MemMove_Test_TestBody_kMaxOffset {
-            let mut dst_offset = UtilsTest_MemMove_Test_TestBody_kMinOffset;
-            while dst_offset <= UtilsTest_MemMove_Test_TestBody_kMaxOffset {
+        const { assert!(MAX_OFFSET + MAX_LENGTH < AREA_SIZE) };
+        let mut src_offset = MIN_OFFSET;
+        while src_offset <= MAX_OFFSET {
+            let mut dst_offset = MIN_OFFSET;
+            while dst_offset <= MAX_OFFSET {
                 let mut length: i32 = 0;
-                while length <= UtilsTest_MemMove_Test_TestBody_kMaxLength {
-                    TestMemMove(area1, area2, src_offset, dst_offset, length);
+                while length <= MAX_LENGTH {
+                    test_mem_move(area1, area2, src_offset, dst_offset, length);
                     length += 1;
                 }
                 dst_offset += 1;
@@ -12578,33 +12628,27 @@ impl UtilsTest_MemMove_Test {
             rt::operator_delete(area2 as *mut rt::c_void);
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_MemMove_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UtilsTest_MemMove_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UTILS_TEST_MEM_MOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_UtilsTest_MemMove_Test_test_info_() {
-    *UtilsTest_MemMove_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_utils_test_mem_move_test_test_info() {
+    *UTILS_TEST_MEM_MOVE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c129);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUtilsTestMemMoveTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"MemMove".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12615,19 +12659,19 @@ pub unsafe fn start_UtilsTest_MemMove_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 358,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 358,
             ),
-            unique_ptr_c129::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_MemMove_Test>>(TestFactoryImpl::<
-                    UtilsTest_MemMove_Test,
-                >::internal_new_30351(
+            UniquePtrUtilsTestMemMoveTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UtilsTestMemMoveTest>>(TestFactoryImplVtable::<
+                    UtilsTestMemMoveTest,
+                >::new_utils_test_mem_move_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -12635,129 +12679,122 @@ pub unsafe fn start_UtilsTest_MemMove_Test_test_info_() {
     };
 }
 
-impl UtilsTest_MemMove_Test {
+pub const MIN_OFFSET: i32 = 32;
+
+pub const MAX_OFFSET: i32 = 64;
+
+pub const MAX_LENGTH: i32 = 128;
+
+impl UtilsTestMemMoveTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_MEM_MOVE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
 
-pub const UtilsTest_MemMove_Test_TestBody_kMinOffset: i32 = 32;
-
-pub const UtilsTest_MemMove_Test_TestBody_kMaxOffset: i32 = 64;
-
-pub const UtilsTest_MemMove_Test_TestBody_kMaxLength: i32 = 128;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_Collector_Test {
-    pub base: Test,
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_Collector_Test_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_Collector_Test),
-    pub delete: unsafe fn(*mut UtilsTest_Collector_Test),
-    pub SetUp: unsafe fn(*mut UtilsTest_Collector_Test),
-    pub TearDown: unsafe fn(*mut UtilsTest_Collector_Test),
-    pub TestBody: unsafe fn(*mut UtilsTest_Collector_Test),
-    pub Setup: unsafe fn(*mut UtilsTest_Collector_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct UtilsTestMemMoveTestVtable {
+    pub destroy: unsafe fn(*mut UtilsTestMemMoveTest),
+    pub delete: unsafe fn(*mut UtilsTestMemMoveTest),
+    pub set_up: unsafe fn(*mut UtilsTestMemMoveTest),
+    pub tear_down: unsafe fn(*mut UtilsTestMemMoveTest),
+    pub test_body: unsafe fn(*mut UtilsTestMemMoveTest),
+    pub setup: unsafe fn(*mut UtilsTestMemMoveTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static UtilsTest_Collector_Test_VTABLE: rt::Const<(rt::VTable<UtilsTest_Collector_Test_vtable>,)> =
+pub static UTILS_TEST_MEM_MOVE_TEST_VTABLE: rt::Const<(rt::VTable<UtilsTestMemMoveTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_Collector_Test_vtable {
-            destroy: UtilsTest_Collector_Test::dtor,
+        slots: UtilsTestMemMoveTestVtable {
+            destroy: UtilsTestMemMoveTest::destroy,
             delete: |p0| unsafe {
-                UtilsTest_Collector_Test::dtor(p0);
+                UtilsTestMemMoveTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_Collector_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestMemMoveTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl UtilsTest_Collector_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut collector = Collector::<i32>::internal_new_i32_374e8(8);
-        let _collector = rt::guard(&raw mut collector);
-        let kLoops: i32 = 5;
-        let kSequentialSize: i32 = 1000;
-        let kBlockSize: i32 = 7;
-        for _ in 0..kLoops {
-            let block = Collector::<i32>::AddBlock_i32(&raw mut collector, 7, 0xBADCAFE);
-            for i in 0..kSequentialSize {
-                Collector::<i32>::Add(&raw mut collector, i);
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UtilsTestCollectorTest {
+    pub base: Test,
+}
+
+impl UtilsTestCollectorTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::scoped!(Collector<i32>, collector = Collector::<i32>::new(8));
+        let loops: i32 = 5;
+        let sequential_size: i32 = 1000;
+        let block_size: i32 = 7;
+        for _ in 0..loops {
+            let block = Collector::<i32>::add_block_i32(&raw mut collector, 7, 0xBADCAFE);
+            for i in 0..sequential_size {
+                Collector::<i32>::add(&raw mut collector, i);
             }
-            for i in 0..kBlockSize - 1 {
-                *block.op_index(i as usize) = i * 7;
+            for i in 0..block_size - 1 {
+                *block.index(i as usize) = i * 7;
             }
         }
         let mut result = rt::room!(UniqueArray<i32>);
-        Collector::<i32>::ToVector(&raw mut result, &raw mut collector);
+        Collector::<i32>::to_vector(&raw mut result, &raw mut collector);
         let _result = rt::guard(&raw mut result);
         let _cmp =
-            CmpEQImpl_i32_usize(kLoops * (kBlockSize + kSequentialSize), <UniqueArray<i32>>::size(&raw const result));
-        rt::check!(_cmp, V8_Fatal, c"kLoops * (kBlockSize + kSequentialSize) == result.size()");
-        for i in 0..kLoops {
-            let offset = i * (kSequentialSize + kBlockSize);
-            for j in 0..kBlockSize - 1 {
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            cmp_eq_impl_i32_usize(loops * (block_size + sequential_size), <UniqueArray<i32>>::size(&raw const result));
+        rt::check!(_cmp, v8_fatal, c"kLoops * (kBlockSize + kSequentialSize) == result.size()");
+        for i in 0..loops {
+            let offset = i * (sequential_size + block_size);
+            for j in 0..block_size - 1 {
+                check_eq!(
                     j * 7,
-                    *<UniqueArray<i32>>::base_op_index_usize_const_9276d(&raw const result, (offset + j) as usize),
+                    *<UniqueArray<i32>>::index(&raw const result, (offset + j) as usize),
+                    c"j * 7 == result[offset + j]"
                 );
-                rt::check!(_cmp, V8_Fatal, c"j * 7 == result[offset + j]");
             }
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            check_eq!(
                 0xBADCAFE,
-                *<UniqueArray<i32>>::base_op_index_usize_const_9276d(
-                    &raw const result,
-                    (offset + kBlockSize - 1) as usize,
-                ),
+                *<UniqueArray<i32>>::index(&raw const result, (offset + block_size - 1) as usize),
+                c"0xBADCAFE == result[offset + kBlockSize - 1]"
             );
-            rt::check!(_cmp, V8_Fatal, c"0xBADCAFE == result[offset + kBlockSize - 1]");
-            for j in 0..kSequentialSize {
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            for j in 0..sequential_size {
+                check_eq!(
                     j,
-                    *<UniqueArray<i32>>::base_op_index_usize_const_9276d(
-                        &raw const result,
-                        (offset + kBlockSize + j) as usize,
-                    ),
+                    *<UniqueArray<i32>>::index(&raw const result, (offset + block_size + j) as usize),
+                    c"j == result[offset + kBlockSize + j]"
                 );
-                rt::check!(_cmp, V8_Fatal, c"j == result[offset + kBlockSize + j]");
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_Collector_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UtilsTest_Collector_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UTILS_TEST_COLLECTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_UtilsTest_Collector_Test_test_info_() {
-    *UtilsTest_Collector_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_utils_test_collector_test_test_info() {
+    *UTILS_TEST_COLLECTOR_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_bf99);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUtilsTestCollectorTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Collector".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12768,19 +12805,19 @@ pub unsafe fn start_UtilsTest_Collector_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 378,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 378,
             ),
-            unique_ptr_bf99::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_Collector_Test>>(TestFactoryImpl::<
-                    UtilsTest_Collector_Test,
-                >::internal_new_69ebf(
+            UniquePtrUtilsTestCollectorTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UtilsTestCollectorTest>>(TestFactoryImplVtable::<
+                    UtilsTestCollectorTest,
+                >::new_utils_test_collector_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -12788,110 +12825,103 @@ pub unsafe fn start_UtilsTest_Collector_Test_test_info_() {
     };
 }
 
-impl UtilsTest_Collector_Test {
+impl UtilsTestCollectorTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_COLLECTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_SequenceCollector_Test {
-    pub base: Test,
+pub struct UtilsTestCollectorTestVtable {
+    pub destroy: unsafe fn(*mut UtilsTestCollectorTest),
+    pub delete: unsafe fn(*mut UtilsTestCollectorTest),
+    pub set_up: unsafe fn(*mut UtilsTestCollectorTest),
+    pub tear_down: unsafe fn(*mut UtilsTestCollectorTest),
+    pub test_body: unsafe fn(*mut UtilsTestCollectorTest),
+    pub setup: unsafe fn(*mut UtilsTestCollectorTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SequenceCollector_Test_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SequenceCollector_Test),
-    pub delete: unsafe fn(*mut UtilsTest_SequenceCollector_Test),
-    pub SetUp: unsafe fn(*mut UtilsTest_SequenceCollector_Test),
-    pub TearDown: unsafe fn(*mut UtilsTest_SequenceCollector_Test),
-    pub TestBody: unsafe fn(*mut UtilsTest_SequenceCollector_Test),
-    pub Setup: unsafe fn(*mut UtilsTest_SequenceCollector_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SequenceCollector_Test_VTABLE: rt::Const<(rt::VTable<UtilsTest_SequenceCollector_Test_vtable>,)> =
+pub static UTILS_TEST_COLLECTOR_TEST_VTABLE: rt::Const<(rt::VTable<UtilsTestCollectorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SequenceCollector_Test_vtable {
-            destroy: UtilsTest_SequenceCollector_Test::dtor,
+        slots: UtilsTestCollectorTestVtable {
+            destroy: UtilsTestCollectorTest::destroy,
             delete: |p0| unsafe {
-                UtilsTest_SequenceCollector_Test::dtor(p0);
+                UtilsTestCollectorTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SequenceCollector_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestCollectorTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl UtilsTest_SequenceCollector_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut collector = SequenceCollector::<i32>::internal_new_i32_6eeca(8);
-        let _collector = rt::guard(&raw mut collector);
-        let kLoops: i32 = 5000;
-        let kMaxSequenceSize: i32 = 13;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UtilsTestSequenceCollectorTest {
+    pub base: Test,
+}
+
+impl UtilsTestSequenceCollectorTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::scoped!(SequenceCollectorVtable<i32>, collector = SequenceCollectorVtable::<i32>::new(8));
+        let loops: i32 = 5000;
+        let max_sequence_size: i32 = 13;
         let mut total_length: usize = 0;
-        for loop_ in 0..kLoops {
-            let seq_length = loop_ % kMaxSequenceSize;
-            SequenceCollector::<i32>::StartSequence(&raw mut collector);
+        for loop_ in 0..loops {
+            let seq_length = loop_ % max_sequence_size;
+            SequenceCollectorVtable::<i32>::start_sequence(&raw mut collector);
             for j in 0..seq_length {
-                Collector::<i32>::Add(&raw mut collector.base, j);
+                Collector::<i32>::add(&raw mut collector.base, j);
             }
-            let sequence = SequenceCollector::<i32>::EndSequence(&raw mut collector);
+            let sequence = SequenceCollectorVtable::<i32>::end_sequence(&raw mut collector);
             for j in 0..seq_length {
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(j, *sequence.op_index(j as usize));
-                rt::check!(_cmp, V8_Fatal, c"j == sequence[j]");
+                check_eq!(j, *sequence.index(j as usize), c"j == sequence[j]");
             }
             total_length = total_length.wrapping_add(seq_length as usize);
         }
         let mut result = rt::room!(UniqueArray<i32>);
-        Collector::<i32>::ToVector(&raw mut result, &raw mut collector.base);
+        Collector::<i32>::to_vector(&raw mut result, &raw mut collector.base);
         let _result = rt::guard(&raw mut result);
-        let _cmp = CmpEQImpl_usize_usize(total_length, <UniqueArray<i32>>::size(&raw const result));
-        rt::check!(_cmp, V8_Fatal, c"total_length == result.size()");
+        check_eq_3!(total_length, <UniqueArray<i32>>::size(&raw const result), c"total_length == result.size()");
         let mut offset: i32 = 0;
-        for loop_ in 0..kLoops {
-            let seq_length = loop_ % kMaxSequenceSize;
+        for loop_ in 0..loops {
+            let seq_length = loop_ % max_sequence_size;
             for j in 0..seq_length {
-                let _cmp = base_CmpEQImpl_T_T_424_52daf(
-                    j,
-                    *<UniqueArray<i32>>::base_op_index_usize_const_9276d(&raw const result, offset as usize),
-                );
-                rt::check!(_cmp, V8_Fatal, c"j == result[offset]");
+                check_eq!(j, *<UniqueArray<i32>>::index(&raw const result, offset as usize), c"j == result[offset]");
                 offset = offset.wrapping_add(1);
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_SequenceCollector_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UtilsTest_SequenceCollector_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UTILS_TEST_SEQUENCE_COLLECTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_UtilsTest_SequenceCollector_Test_test_info_() {
-    *UtilsTest_SequenceCollector_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_utils_test_sequence_collector_test_test_info() {
+    *UTILS_TEST_SEQUENCE_COLLECTOR_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6899);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUtilsTestSequenceCollectorTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SequenceCollector".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12902,110 +12932,107 @@ pub unsafe fn start_UtilsTest_SequenceCollector_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 406,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 406,
             ),
-            unique_ptr_6899::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_SequenceCollector_Test>>(TestFactoryImpl::<
-                    UtilsTest_SequenceCollector_Test,
-                >::internal_new_56371(
-                ));
+            UniquePtrUtilsTestSequenceCollectorTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UtilsTestSequenceCollectorTest>>(
+                    TestFactoryImplVtable::<UtilsTestSequenceCollectorTest>::new_utils_test_sequence_collector_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UtilsTest_SequenceCollector_Test {
+impl UtilsTestSequenceCollectorTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_SEQUENCE_COLLECTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_SequenceCollectorRegression_Test {
+pub struct UtilsTestSequenceCollectorTestVtable {
+    pub destroy: unsafe fn(*mut UtilsTestSequenceCollectorTest),
+    pub delete: unsafe fn(*mut UtilsTestSequenceCollectorTest),
+    pub set_up: unsafe fn(*mut UtilsTestSequenceCollectorTest),
+    pub tear_down: unsafe fn(*mut UtilsTestSequenceCollectorTest),
+    pub test_body: unsafe fn(*mut UtilsTestSequenceCollectorTest),
+    pub setup: unsafe fn(*mut UtilsTestSequenceCollectorTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static UTILS_TEST_SEQUENCE_COLLECTOR_TEST_VTABLE: rt::Const<(rt::VTable<UtilsTestSequenceCollectorTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UtilsTestSequenceCollectorTestVtable {
+            destroy: UtilsTestSequenceCollectorTest::destroy,
+            delete: |p0| unsafe {
+                UtilsTestSequenceCollectorTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UtilsTestSequenceCollectorTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UtilsTestSequenceCollectorRegressionTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SequenceCollectorRegression_Test_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SequenceCollectorRegression_Test),
-    pub delete: unsafe fn(*mut UtilsTest_SequenceCollectorRegression_Test),
-    pub SetUp: unsafe fn(*mut UtilsTest_SequenceCollectorRegression_Test),
-    pub TearDown: unsafe fn(*mut UtilsTest_SequenceCollectorRegression_Test),
-    pub TestBody: unsafe fn(*mut UtilsTest_SequenceCollectorRegression_Test),
-    pub Setup: unsafe fn(*mut UtilsTest_SequenceCollectorRegression_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SequenceCollectorRegression_Test_VTABLE: rt::Const<(
-    rt::VTable<UtilsTest_SequenceCollectorRegression_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: UtilsTest_SequenceCollectorRegression_Test_vtable {
-        destroy: UtilsTest_SequenceCollectorRegression_Test::dtor,
-        delete: |p0| unsafe {
-            UtilsTest_SequenceCollectorRegression_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UtilsTest_SequenceCollectorRegression_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl UtilsTest_SequenceCollectorRegression_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut collector = SequenceCollector::<i8>::internal_new_i32_e0720(16);
-        let _collector = rt::guard(&raw mut collector);
-        SequenceCollector::<i8>::StartSequence(&raw mut collector);
-        Collector::<i8>::Add(&raw mut collector.base, b'0' as i8);
-        Collector::<i8>::AddBlock(
+impl UtilsTestSequenceCollectorRegressionTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::scoped!(SequenceCollectorVtable<i8>, collector = SequenceCollectorVtable::<i8>::new(16));
+        SequenceCollectorVtable::<i8>::start_sequence(&raw mut collector);
+        Collector::<i8>::add(&raw mut collector.base, b'0' as i8);
+        Collector::<i8>::add_block(
             &raw mut collector.base,
-            base_Vector_d161b::<i8>::new_T_usize(c"12345678901234567890123456789012".as_ptr(), 32),
+            ConstVector::<i8>::with_data(c"12345678901234567890123456789012".as_ptr(), 32),
         );
-        let seq = SequenceCollector::<i8>::EndSequence(&raw mut collector);
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        let seq = SequenceCollectorVtable::<i8>::end_sequence(&raw mut collector);
+        check_eq!(
             0,
             strncmp(c"0123456789012345678901234567890123".as_ptr(), seq.begin(), seq.length() as usize),
+            c"0 == strncmp(\"0123456789012345678901234567890123\", seq.begin(), seq.length())"
         );
-        rt::check!(_cmp, V8_Fatal, c"0 == strncmp(\"0123456789012345678901234567890123\", seq.begin(), seq.length())");
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_SequenceCollectorRegression_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-pub static UtilsTest_SequenceCollectorRegression_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UTILS_TEST_SEQUENCE_COLLECTOR_REGRESSION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_UtilsTest_SequenceCollectorRegression_Test_test_info_() {
-    *UtilsTest_SequenceCollectorRegression_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_utils_test_sequence_collector_regression_test_test_info() {
+    *UTILS_TEST_SEQUENCE_COLLECTOR_REGRESSION_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_101d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUtilsTestSequenceCollectorRegressionTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"SequenceCollectorRegression".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13016,118 +13043,112 @@ pub unsafe fn start_UtilsTest_SequenceCollectorRegression_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 435,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 435,
             ),
-            unique_ptr_101d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_SequenceCollectorRegression_Test>>(
-                    TestFactoryImpl::<UtilsTest_SequenceCollectorRegression_Test>::internal_new_db39a(),
-                );
+            UniquePtrUtilsTestSequenceCollectorRegressionTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UtilsTestSequenceCollectorRegressionTest>>(TestFactoryImplVtable::<UtilsTestSequenceCollectorRegressionTest>::new_utils_test_sequence_collector_regression_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UtilsTest_SequenceCollectorRegression_Test {
+impl UtilsTestSequenceCollectorRegressionTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr =
+            &raw const UTILS_TEST_SEQUENCE_COLLECTOR_REGRESSION_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_CPlusPlus11Features_Test {
-    pub base: Test,
+pub struct UtilsTestSequenceCollectorRegressionTestVtable {
+    pub destroy: unsafe fn(*mut UtilsTestSequenceCollectorRegressionTest),
+    pub delete: unsafe fn(*mut UtilsTestSequenceCollectorRegressionTest),
+    pub set_up: unsafe fn(*mut UtilsTestSequenceCollectorRegressionTest),
+    pub tear_down: unsafe fn(*mut UtilsTestSequenceCollectorRegressionTest),
+    pub test_body: unsafe fn(*mut UtilsTestSequenceCollectorRegressionTest),
+    pub setup: unsafe fn(*mut UtilsTestSequenceCollectorRegressionTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_CPlusPlus11Features_Test_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_CPlusPlus11Features_Test),
-    pub delete: unsafe fn(*mut UtilsTest_CPlusPlus11Features_Test),
-    pub SetUp: unsafe fn(*mut UtilsTest_CPlusPlus11Features_Test),
-    pub TearDown: unsafe fn(*mut UtilsTest_CPlusPlus11Features_Test),
-    pub TestBody: unsafe fn(*mut UtilsTest_CPlusPlus11Features_Test),
-    pub Setup: unsafe fn(*mut UtilsTest_CPlusPlus11Features_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_CPlusPlus11Features_Test_VTABLE: rt::Const<(
-    rt::VTable<UtilsTest_CPlusPlus11Features_Test_vtable>,
+pub static UTILS_TEST_SEQUENCE_COLLECTOR_REGRESSION_TEST_VTABLE: rt::Const<(
+    rt::VTable<UtilsTestSequenceCollectorRegressionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_CPlusPlus11Features_Test_vtable {
-        destroy: UtilsTest_CPlusPlus11Features_Test::dtor,
+    slots: UtilsTestSequenceCollectorRegressionTestVtable {
+        destroy: UtilsTestSequenceCollectorRegressionTest::destroy,
         delete: |p0| unsafe {
-            UtilsTest_CPlusPlus11Features_Test::dtor(p0);
+            UtilsTestSequenceCollectorRegressionTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UtilsTest_CPlusPlus11Features_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UtilsTestSequenceCollectorRegressionTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl UtilsTest_CPlusPlus11Features_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let s = UtilsTest_CPlusPlus11Features_Test_TestBody_S {
-            x: true,
-            t: UtilsTest_CPlusPlus11Features_Test_TestBody_S_T { y: 3.1415, z: [1, 2, 3] },
-        };
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(2, s.t.z[1]);
-        rt::check!(_cmp, V8_Fatal, c"2 == s.t.z[1]");
-        rt::local!(vec, vector_i32);
-        vector_i32::__Cr_ctor_T_494ed(
-            vec,
-            initializer_list::<i32> { __begin_: &[11i32, 22, 33, 44] as *const [i32; 4] as *const i32, __size_: 4 },
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UtilsTestCPlusPlus11FeaturesTest {
+    pub base: Test,
+}
+
+impl UtilsTestCPlusPlus11FeaturesTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let s = TestBodyS { x: true, t: ST { y: 3.1415, z: [1, 2, 3] } };
+        check_eq!(2, s.t.z[1], c"2 == s.t.z[1]");
+        rt::object!(
+            vec = VectorI32Allocator::construct_from_initializer_list(initializer_list::<i32> {
+                __begin: &[11i32, 22, 33, 44] as *const [i32; 4] as *const i32,
+                __size: 4
+            })
         );
-        let _vec = rt::guard(vec);
-        vector_i32::__Cr_push_back_T_780bf(vec, 55);
-        vector_i32::__Cr_push_back_T_780bf(vec, 66);
-        for i in rt::each(vector_i32::begin(vec).__i_, vector_i32::end(vec).__i_) {
+        VectorI32Allocator::push_back_move_move(vec, 55);
+        VectorI32Allocator::push_back_move_move(vec, 66);
+        for i in rt::each(VectorI32Allocator::begin(vec).__i, VectorI32Allocator::end(vec).__i) {
             *i = (*i).wrapping_add(1);
         }
         let mut j: i32 = 12;
-        for i in rt::values(vector_i32::begin(vec).__i_, vector_i32::end(vec).__i_) {
-            let _cmp = base_CmpEQImpl_T_T_424_52daf(j, i);
-            rt::check!(_cmp, V8_Fatal, c"j == i");
+        for i in rt::values(VectorI32Allocator::begin(vec).__i, VectorI32Allocator::end(vec).__i) {
+            check_eq!(j, i, c"j == i");
             j = j.wrapping_add(11);
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const UtilsTest_CPlusPlus11Features_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UtilsTest_CPlusPlus11Features_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UTILS_TEST_C_PLUS_PLUS11_FEATURES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_UtilsTest_CPlusPlus11Features_Test_test_info_() {
-    *UtilsTest_CPlusPlus11Features_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_utils_test_c_plus_plus11_features_test_test_info() {
+    *UTILS_TEST_C_PLUS_PLUS11_FEATURES_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3c77);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUtilsTestCPlusPlus11FeaturesTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CPlusPlus11Features".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13138,41 +13159,73 @@ pub unsafe fn start_UtilsTest_CPlusPlus11Features_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 446,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 446,
             ),
-            unique_ptr_3c77::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_CPlusPlus11Features_Test>>(TestFactoryImpl::<
-                    UtilsTest_CPlusPlus11Features_Test,
-                >::internal_new_91de6(
-                ));
+            UniquePtrUtilsTestCPlusPlus11FeaturesTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UtilsTestCPlusPlus11FeaturesTest>>(TestFactoryImplVtable::<UtilsTestCPlusPlus11FeaturesTest>::new_utils_test_c_plus_plus11_features_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UtilsTest_CPlusPlus11Features_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_CPlusPlus11Features_Test_TestBody_S {
+pub struct TestBodyS {
     pub x: bool,
-    pub t: UtilsTest_CPlusPlus11Features_Test_TestBody_S_T,
+    pub t: ST,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_CPlusPlus11Features_Test_TestBody_S_T {
+pub struct ST {
     pub y: f64,
     pub z: [i32; 3],
 }
+
+impl UtilsTestCPlusPlus11FeaturesTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const UTILS_TEST_C_PLUS_PLUS11_FEATURES_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UtilsTestCPlusPlus11FeaturesTestVtable {
+    pub destroy: unsafe fn(*mut UtilsTestCPlusPlus11FeaturesTest),
+    pub delete: unsafe fn(*mut UtilsTestCPlusPlus11FeaturesTest),
+    pub set_up: unsafe fn(*mut UtilsTestCPlusPlus11FeaturesTest),
+    pub tear_down: unsafe fn(*mut UtilsTestCPlusPlus11FeaturesTest),
+    pub test_body: unsafe fn(*mut UtilsTestCPlusPlus11FeaturesTest),
+    pub setup: unsafe fn(*mut UtilsTestCPlusPlus11FeaturesTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static UTILS_TEST_C_PLUS_PLUS11_FEATURES_TEST_VTABLE: rt::Const<(
+    rt::VTable<UtilsTestCPlusPlus11FeaturesTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: UtilsTestCPlusPlus11FeaturesTestVtable {
+        destroy: UtilsTestCPlusPlus11FeaturesTest::destroy,
+        delete: |p0| unsafe {
+            UtilsTestCPlusPlus11FeaturesTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UtilsTestCPlusPlus11FeaturesTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

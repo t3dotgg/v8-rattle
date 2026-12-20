@@ -5,7 +5,7 @@
 // From include/v8-unwinder.h
 
 use crate::include::v8_embedder_state_scope::EmbedderStateTag;
-use crate::lib::__memory::unique_ptr::unique_ptr_CalleeSavedRegisters;
+use crate::lib::memory::UniquePtrCalleeSavedRegisters;
 
 /// A RegisterState represents the current state of registers used
 /// by the sampling profiler API.
@@ -21,40 +21,54 @@ pub struct RegisterState {
     /// Link register (or nullptr on platforms without a link register).
     pub lr: *mut rt::c_void,
     /// Callee saved registers (or null if no callee saved registers were stored)
-    pub callee_saved: unique_ptr_CalleeSavedRegisters,
+    pub callee_saved: UniquePtrCalleeSavedRegisters,
 }
 
 impl rt::Destroy for RegisterState {
     #[inline(always)]
-    unsafe fn destroy(this: *mut RegisterState) { RegisterState::dtor(this) }
+    unsafe fn destroy(this: *mut RegisterState) { RegisterState::destroy(this) }
 }
 
 /// A StateTag represents a possible state of the VM.
 /// This enum is append-only to preserve compatibility with historical logs.
 /// Add new states only at the end and do not reorder or remove existing values.
 /// LINT.IfChange
-pub type StateTag = u16;
-pub const JS: StateTag = 0;
-pub const GC: StateTag = 1;
-pub const PARSER: StateTag = 2;
-pub const BYTECODE_COMPILER: StateTag = 3;
-pub const COMPILER: StateTag = 4;
-pub const OTHER: StateTag = 5;
-pub const EXTERNAL: StateTag = 6;
-pub const ATOMICS_WAIT: StateTag = 7;
-pub const IDLE: StateTag = 8;
-pub const LOGGING: StateTag = 9;
-pub const IDLE_EXTERNAL: StateTag = 10;
+#[repr(u16)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StateTag {
+    JS,
+    GC,
+    PARSER,
+    BYTECODE_COMPILER,
+    COMPILER,
+    OTHER,
+    EXTERNAL,
+    ATOMICS_WAIT,
+    IDLE,
+    LOGGING,
+    IDLE_EXTERNAL,
+}
+
+impl StateTag {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn state_tag(number: u16) -> Self {
+        if !matches!(number, 0..=10) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
 
 // LINT.ThenChange(../tools/profile.mjs, ../tools/tickprocessor.mjs)
 
 #[inline]
-pub unsafe fn IsExternal(state: StateTag) -> bool { state == EXTERNAL || state == IDLE_EXTERNAL }
+pub unsafe fn is_external(state: StateTag) -> bool { matches!(state, StateTag::EXTERNAL | StateTag::IDLE_EXTERNAL) }
 
 #[inline]
-pub unsafe fn IsIdle(state: StateTag) -> bool { state == IDLE || state == IDLE_EXTERNAL }
+pub unsafe fn is_idle(state: StateTag) -> bool { matches!(state, StateTag::IDLE | StateTag::IDLE_EXTERNAL) }
 
-/// The output structure filled up by GetStackSample API function.
+/// The output structure filled up by get_stack_sample API function.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SampleInfo {

@@ -8,10 +8,10 @@ use crate::include::v8_inspector::V8Inspector;
 use crate::src::inspector::v8_debugger::V8Debugger;
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
 
-pub unsafe fn SetMaxAsyncTaskStacksForTest(inspector: *mut V8Inspector, limit: i32) {
-    V8Debugger::setMaxAsyncTaskStacksForTest(V8InspectorImpl::debugger(inspector as *mut V8InspectorImpl), limit);
+pub unsafe fn set_max_async_task_stacks_for_test(inspector: *mut V8Inspector, limit: i32) {
+    V8Debugger::set_max_async_task_stacks_for_test(V8InspectorImpl::debugger(inspector as *mut V8InspectorImpl), limit);
 }
 
-pub unsafe fn DumpAsyncTaskStacksStateForTest(inspector: *mut V8Inspector) {
-    V8Debugger::dumpAsyncTaskStacksStateForTest(V8InspectorImpl::debugger(inspector as *mut V8InspectorImpl));
+pub unsafe fn dump_async_task_stacks_state_for_test(inspector: *mut V8Inspector) {
+    V8Debugger::dump_async_task_stacks_state_for_test(V8InspectorImpl::debugger(inspector as *mut V8InspectorImpl));
 }

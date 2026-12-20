@@ -5,396 +5,252 @@
 // From test/unittests/heap/cppgc-js/unified-heap-utils.cc, test/unittests/heap/cppgc-js/unified-heap-utils.h
 
 use crate::instance_types;
-use crate::include::cppgc::common::embedder_stack_state;
-use crate::include::cppgc::heap::{Heap_SweepingType, heap_sweeping_type};
+use crate::include::v8_isolate;
+use crate::include::cppgc::common::EmbedderStackState;
+use crate::include::cppgc::heap::HeapSweepingType;
 use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
-use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{EscapableHandleScope, Local, MaybeLocal};
-use crate::include::v8_object::{Object, side_effect_type};
-use crate::include::v8_primitive::{String_, new_string_type};
-use crate::include::v8_sandbox::kAnyCppHeapPointer;
-use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_template::{FunctionTemplate, Signature, constructor_behavior};
+use crate::include::v8_object::{Object, SideEffectType};
+use crate::include::v8_primitive::{NewStringType, String};
+use crate::include::v8_sandbox::ANY_CPP_HEAP_POINTER;
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{CmpEQImpl_void_ptr_void_ptr, V8_Fatal, base_CmpEQImpl_T_T_424_eb435};
+use crate::src::base::logging::{check, cmp_eq_impl, cmp_eq_impl_void, v8_fatal};
+use crate::src::execution::isolate;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
 use crate::src::heap::cppgc_internal::sweeper::Sweeper;
 use crate::src::heap::cppgc_js::cpp_heap::CppHeap;
-use crate::src::heap::heap::{EmbedderStackStateScope, Heap, embedder_stack_state_origin};
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d1ea1;
+use crate::src::heap::heap::{EmbedderStackStateOrigin, EmbedderStackStateScope, Heap};
+use crate::src::objects::casting::cast;
 use crate::src::objects::cpp_heap_object_wrapper::CppHeapObjectWrapper;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::map::Map;
-use crate::src::sandbox::cppheap_pointer_tag::kTagForTesting;
+use crate::src::objects::tagged::Tagged;
+use crate::src::sandbox::cppheap_pointer_tag::TAG_FOR_TESTING;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
-use crate::test_::unittests::heap::heap_utils::{TestWithHeapInternals, WithHeapInternals};
-use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithInternalIsolateMixin, WithInternalIsolateMixin_4ce3, WithInternalIsolateMixin_9c7e,
-    WithInternalIsolateMixin_b23e, WithIsolateMixin, WithIsolateScopeMixin,
+use crate::test_::unittests::heap::heap_utils::{
+    WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    WithHeapInternalsVtable,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
-
-impl WrapperHelper {
-    /// Sets up a V8 API object so that it points back to a C++ object. The setup
-    /// used is recognized by the GC and references will be followed for liveness
-    /// analysis (marking) as well as tooling (snapshot).
-    pub unsafe fn CreateWrapper(
-        context: Local<Context>,
-        wrappable_object: *mut rt::c_void,
-        class_name: *const i8,
-    ) -> Local<Object> {
-        let isolate = Isolate::GetCurrent();
-        rt::local!(scope, EscapableHandleScope);
-        EscapableHandleScope::ctor(scope, isolate);
-        let _scope = rt::guard(scope);
-        let function_t = FunctionTemplate::New(
-            isolate,
-            None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
-            0,
-            constructor_behavior::kAllow,
-            side_effect_type::kHasSideEffect,
-            std::ptr::null::<CFunction>(),
-            0,
-            0,
-            0,
-        );
-        if !class_name.is_null() && rt::strlen(class_name) != 0 {
-            FunctionTemplate::SetClassName(
-                Local::<FunctionTemplate>::op_arrow(&raw const function_t),
-                MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-                    isolate,
-                    class_name,
-                    new_string_type::kNormal,
-                    -1,
-                )),
-            );
-        }
-        let function = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local::<FunctionTemplate>::op_arrow(&raw const function_t),
-            context,
-        ));
-        let instance = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
-            Local::<Function>::op_arrow(&raw const function),
-            context,
-        ));
-        Self::SetWrappableConnection(isolate, instance, wrappable_object);
-        rt::check!(!instance.base.base.IsEmpty(), V8_Fatal, c"!instance.IsEmpty()");
-        let _cmp = CmpEQImpl_void_ptr_void_ptr(wrappable_object, Self::ReadWrappablePointer(isolate, instance));
-        rt::check!(_cmp, V8_Fatal, c"wrappable_object == ReadWrappablePointer(isolate, instance)");
-        let js_obj = Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const instance), false);
-        let _cmp = base_CmpEQImpl_T_T_424_eb435(
-            instance_types::JS_API_OBJECT_TYPE,
-            Map::instance_type(
-                HeapObject::map(js_obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
-                    .op_arrow(),
-            ),
-        );
-        rt::check!(_cmp, V8_Fatal, c"i::JS_API_OBJECT_TYPE == js_obj->map()->instance_type()");
-        EscapableHandleScope::Escape::<Object>(scope, instance)
-    }
-
-    /// Resets the connection of a wrapper (JS) to its wrappable (C++), meaning
-    /// that the wrappable object is not longer kept alive by the wrapper object.
-    pub unsafe fn ResetWrappableConnection(isolate: *mut Isolate, api_object: Local<Object>) {
-        let js_obj = Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const api_object), false);
-        CppHeapObjectWrapper::SetCppHeapWrappable(
-            &mut CppHeapObjectWrapper::new(internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
-                js_obj.internal_op_deref_const_6bcd5(),
-                SourceLocation::CurrentIfDebug(),
-            )),
-            IsolateForPointerCompression::new_Isolate(isolate as *mut crate::src::execution::isolate::Isolate),
-            std::ptr::null_mut::<rt::c_void>(),
-            kTagForTesting,
-        );
-    }
-
-    /// Sets up the connection of a wrapper (JS) to its wrappable (C++). Does not
-    /// emit any possibly needed write barrier.
-    pub unsafe fn SetWrappableConnection(isolate: *mut Isolate, api_object: Local<Object>, instance: *mut rt::c_void) {
-        let js_obj = Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const api_object), false);
-        CppHeapObjectWrapper::SetCppHeapWrappable(
-            &mut CppHeapObjectWrapper::new(internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
-                js_obj.internal_op_deref_const_6bcd5(),
-                SourceLocation::CurrentIfDebug(),
-            )),
-            IsolateForPointerCompression::new_Isolate(isolate as *mut crate::src::execution::isolate::Isolate),
-            instance,
-            kTagForTesting,
-        );
-    }
-
-    pub unsafe fn ReadWrappablePointer(isolate: *mut Isolate, api_object: Local<Object>) -> *mut rt::c_void {
-        let js_obj = Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const api_object), false);
-        CppHeapObjectWrapper::new(internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
-            js_obj.internal_op_deref_const_6bcd5(),
-            SourceLocation::CurrentIfDebug(),
-        ))
-        .GetCppHeapWrappable(
-            IsolateForPointerCompression::new_Isolate(isolate as *mut crate::src::execution::isolate::Isolate),
-            kAnyCppHeapPointer,
-        )
-    }
-}
+use crate::test_::unittests::test_utils::{
+    CountersMode, Isolate,
+    WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals,
+    WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals,
+    WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2,
+    WithContextMixinVtable, WithInternalIsolateMixin, WithIsolateMixin, WithIsolateScopeMixinVtable,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestSetupShouldBeSpelledSetUp};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithUnifiedHeap<TMixin> {
+pub struct WithUnifiedHeapVtable<TMixin> {
     pub base: TMixin,
 }
 
-pub type WithUnifiedHeap_2329 = WithUnifiedHeap<WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_9c7e>>>;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithUnifiedHeap_vtable<TMixin> {
-    pub destroy: unsafe fn(*mut WithUnifiedHeap<TMixin>),
-    pub delete: unsafe fn(*mut WithUnifiedHeap<TMixin>),
-    pub SetUp: unsafe fn(*mut WithUnifiedHeap<TMixin>),
-    pub TearDown: unsafe fn(*mut WithUnifiedHeap<TMixin>),
-    pub TestBody: unsafe fn(*mut WithUnifiedHeap<TMixin>),
-    pub Setup: unsafe fn(*mut WithUnifiedHeap<TMixin>) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub type WithUnifiedHeap_2329_vtable =
-    WithUnifiedHeap_vtable<WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_9c7e>>>;
-
-pub static WithUnifiedHeap_2329_VTABLE: rt::Const<(rt::VTable<WithUnifiedHeap_2329_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithUnifiedHeap_2329_vtable {
-            destroy: WithUnifiedHeap_2329::internal_dtor_8bba3,
-            delete: |p0| unsafe {
-                WithUnifiedHeap_2329::internal_dtor_8bba3(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-pub static UnifiedHeapTest_VTABLE: rt::Const<(
-    rt::VTable<WithUnifiedHeap_vtable<WithContextMixin<TestWithHeapInternals>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithUnifiedHeap_vtable::<WithContextMixin<TestWithHeapInternals>> {
-        destroy: WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71,
-        delete: |p0| unsafe {
-            WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-pub type WithUnifiedHeap_8bcf = WithUnifiedHeap<WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_4ce3>>>;
-
-pub type WithUnifiedHeap_8bcf_vtable =
-    WithUnifiedHeap_vtable<WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_4ce3>>>;
-
-pub static WithUnifiedHeap_8bcf_VTABLE: rt::Const<(rt::VTable<WithUnifiedHeap_8bcf_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithUnifiedHeap_8bcf_vtable {
-            destroy: WithUnifiedHeap_8bcf::internal_dtor_c6a4d,
-            delete: |p0| unsafe {
-                WithUnifiedHeap_8bcf::internal_dtor_c6a4d(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-pub type WithUnifiedHeap_89ff = WithUnifiedHeap<WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_b23e>>>;
-
-pub type WithUnifiedHeap_89ff_vtable =
-    WithUnifiedHeap_vtable<WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_b23e>>>;
-
-pub static WithUnifiedHeap_89ff_VTABLE: rt::Const<(rt::VTable<WithUnifiedHeap_89ff_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithUnifiedHeap_89ff_vtable {
-            destroy: WithUnifiedHeap_89ff::internal_dtor_3b2fa,
-            delete: |p0| unsafe {
-                WithUnifiedHeap_89ff::internal_dtor_3b2fa(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl WithUnifiedHeap_2329 {
+impl WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals> {
     #[inline]
-    pub unsafe fn internal_ctor_bb43b(this: *mut Self) {
-        WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_9c7e>>::v8_ctor_33ae9(
-            this as *mut WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_9c7e>>,
-        );
-        *(this as *mut *const rt::Table) = &raw const WithUnifiedHeap_2329_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals::construct(this as *mut WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals);
+        *(this as *mut *const rt::Table) = &raw const WITH_UNIFIED_HEAP_WITH_DEFAULT_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_WITH_CONTEXT_MIXIN_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn internal_dtor_8bba3(this: *mut Self) {
-        WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_9c7e>>::v8_dtor_45ab2(
-            this as *mut WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_9c7e>>,
-        );
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals::destroy(this as *mut WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals);
     }
 }
 
-impl WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>> {
+impl
+    WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >
+{
     #[inline]
-    pub unsafe fn internal_ctor_f1083(this: *mut Self) {
-        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
-        *(this as *mut *const rt::Table) = &raw const UnifiedHeapTest_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        *(this as *mut *const rt::Table) =
+            &raw const WITH_UNIFIED_HEAP_TEST_WITH_HEAP_INTERNALS_AND_CONTEXT_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn internal_dtor_17a71(this: *mut Self) {
-        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
     }
 
     #[inline]
-    pub unsafe fn CollectGarbageWithEmbedderStack(this: *mut Self, sweeping_type: Heap_SweepingType) {
-        rt::local!(stack_scope, EmbedderStackStateScope);
-        EmbedderStackStateScope::ctor(
-            stack_scope,
-            TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-            embedder_stack_state_origin::kExplicitInvocation,
-            embedder_stack_state::kMayContainHeapPointers,
-        );
-        let _stack_scope = rt::guard(stack_scope);
-        TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
-        if sweeping_type == heap_sweeping_type::kAtomic {
-            Sweeper::FinishIfRunning(HeapBase::sweeper(CppHeap::AsBase(Self::cpp_heap(this))));
+    pub unsafe fn collect_garbage_with_embedder_stack(this: *mut Self, sweeping_type: HeapSweepingType) {
+        rt::object!(stack_scope = EmbedderStackStateScope::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin), EmbedderStackStateOrigin::ExplicitInvocation, EmbedderStackState::MayContainHeapPointers));
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        if matches!(sweeping_type, HeapSweepingType::Atomic) {
+            Sweeper::finish_if_running(HeapBase::sweeper(CppHeap::as_base(Self::cpp_heap(this))));
         }
     }
 
     #[inline]
-    pub unsafe fn CollectYoungGarbageWithEmbedderStack(this: *mut Self, sweeping_type: Heap_SweepingType) {
-        rt::local!(stack_scope, EmbedderStackStateScope);
-        EmbedderStackStateScope::ctor(
-            stack_scope,
-            TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-            embedder_stack_state_origin::kExplicitInvocation,
-            embedder_stack_state::kMayContainHeapPointers,
-        );
-        let _stack_scope = rt::guard(stack_scope);
-        TestWithHeapInternals::InvokeMinorGC(this as *mut TestWithHeapInternals);
-        if sweeping_type == heap_sweeping_type::kAtomic {
-            Sweeper::FinishIfRunning(HeapBase::sweeper(CppHeap::AsBase(Self::cpp_heap(this))));
+    pub unsafe fn collect_young_garbage_with_embedder_stack(this: *mut Self, sweeping_type: HeapSweepingType) {
+        rt::object!(stack_scope = EmbedderStackStateScope::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin), EmbedderStackStateOrigin::ExplicitInvocation, EmbedderStackState::MayContainHeapPointers));
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_minor_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        if matches!(sweeping_type, HeapSweepingType::Atomic) {
+            Sweeper::finish_if_running(HeapBase::sweeper(CppHeap::as_base(Self::cpp_heap(this))));
         }
     }
 
     #[inline]
-    pub unsafe fn CollectYoungGarbageWithoutEmbedderStack(this: *mut Self, sweeping_type: Heap_SweepingType) {
-        rt::local!(stack_scope, EmbedderStackStateScope);
-        EmbedderStackStateScope::ctor(
-            stack_scope,
-            TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-            embedder_stack_state_origin::kExplicitInvocation,
-            embedder_stack_state::kNoHeapPointers,
-        );
-        let _stack_scope = rt::guard(stack_scope);
-        TestWithHeapInternals::InvokeMinorGC(this as *mut TestWithHeapInternals);
-        if sweeping_type == heap_sweeping_type::kAtomic {
-            Sweeper::FinishIfRunning(HeapBase::sweeper(CppHeap::AsBase(Self::cpp_heap(this))));
+    pub unsafe fn collect_young_garbage_without_embedder_stack(this: *mut Self, sweeping_type: HeapSweepingType) {
+        rt::object!(stack_scope = EmbedderStackStateScope::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin), EmbedderStackStateOrigin::ExplicitInvocation, EmbedderStackState::NoHeapPointers));
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_minor_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        if matches!(sweeping_type, HeapSweepingType::Atomic) {
+            Sweeper::finish_if_running(HeapBase::sweeper(CppHeap::as_base(Self::cpp_heap(this))));
         }
     }
 }
 
-impl WithUnifiedHeap_8bcf {
+impl WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals> {
     #[inline]
-    pub unsafe fn internal_ctor_28f31(this: *mut Self) {
-        WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_4ce3>>::v8_ctor_4c953(
-            this as *mut WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_4ce3>>,
-        );
-        *(this as *mut *const rt::Table) = &raw const WithUnifiedHeap_8bcf_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals::construct(this as *mut WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals);
+        *(this as *mut *const rt::Table) = &raw const WITH_UNIFIED_HEAP_WITH_DEFAULT_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_WITH_CONTEXT_MIXIN_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn internal_dtor_c6a4d(this: *mut Self) {
-        WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_4ce3>>::v8_dtor_5e00b(
-            this as *mut WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_4ce3>>,
-        );
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals::destroy(this as *mut WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals);
     }
 }
 
-impl WithUnifiedHeap_89ff {
+impl WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2> {
     #[inline]
-    pub unsafe fn internal_ctor_080dc(this: *mut Self) {
-        WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_b23e>>::v8_ctor_78271(
-            this as *mut WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_b23e>>,
-        );
-        *(this as *mut *const rt::Table) = &raw const WithUnifiedHeap_89ff_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2::construct(this as *mut WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2);
+        *(this as *mut *const rt::Table) = &raw const WITH_UNIFIED_HEAP_WITH_DEFAULT_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_WITH_CONTEXT_MIXIN_2_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn internal_dtor_3b2fa(this: *mut Self) {
-        WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_b23e>>::v8_dtor_61b0f(
-            this as *mut WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_b23e>>,
-        );
+    pub unsafe fn destroy(this: *mut Self) {
+        WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2::destroy(this as *mut WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2);
     }
 }
 
 impl<T: Copy>
-    WithUnifiedHeap<
-        WithContextMixin<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T>>>>>,
+    WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsVtable<
+                WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>,
+                >,
+            >,
+        >,
     >
 {
     #[inline]
-    pub unsafe fn CollectGarbageWithoutEmbedderStack(this: *mut Self, sweeping_type: Heap_SweepingType) {
-        rt::local!(stack_scope, EmbedderStackStateScope);
-        EmbedderStackStateScope::ctor(
-            stack_scope,
-            WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T>>>>::heap(
-                this as *const WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T>>>>,
-            ),
-            embedder_stack_state_origin::kExplicitInvocation,
-            embedder_stack_state::kNoHeapPointers,
+    pub unsafe fn collect_garbage_without_embedder_stack(this: *mut Self, sweeping_type: HeapSweepingType)
+    where
+        WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>>:
+            Isolate,
+    {
+        rt::object!(
+            stack_scope = EmbedderStackStateScope::construct(
+                WithHeapInternalsVtable::<
+                    WithInternalIsolateMixin<
+                        WithIsolateScopeMixinVtable<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>,
+                    >,
+                >::heap(
+                    this as *const WithHeapInternalsVtable<
+                        WithInternalIsolateMixin<
+                            WithIsolateScopeMixinVtable<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>,
+                        >,
+                    >
+                ),
+                EmbedderStackStateOrigin::ExplicitInvocation,
+                EmbedderStackState::NoHeapPointers
+            )
         );
-        let _stack_scope = rt::guard(stack_scope);
-        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T>>>>::InvokeMajorGC(
-            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T>>>>,
+        WithHeapInternalsVtable::<
+            WithInternalIsolateMixin<
+                WithIsolateScopeMixinVtable<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>,
+            >,
+        >::invoke_major_gc(
+            this as *mut WithHeapInternalsVtable<
+                WithInternalIsolateMixin<
+                    WithIsolateScopeMixinVtable<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>,
+                >,
+            >,
         );
-        if sweeping_type == heap_sweeping_type::kAtomic {
-            Sweeper::FinishIfRunning(HeapBase::sweeper(CppHeap::AsBase(Self::cpp_heap(this))));
+        if matches!(sweeping_type, HeapSweepingType::Atomic) {
+            Sweeper::finish_if_running(HeapBase::sweeper(CppHeap::as_base(Self::cpp_heap(this))));
         }
     }
 
     #[inline]
-    pub unsafe fn cpp_heap(this: *const Self) -> *mut CppHeap {
-        CppHeap::From(Heap::cpp_heap(crate::src::execution::isolate::Isolate::heap(WithInternalIsolateMixin::<
-            WithIsolateScopeMixin<WithIsolateMixin<T>>,
-        >::isolate::<T, 0>(
-            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T>>>,
+    pub unsafe fn cpp_heap(this: *const Self) -> *mut CppHeap
+    where
+        WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>>:
+            Isolate,
+    {
+        CppHeap::from(Heap::cpp_heap(isolate::Isolate::heap(<WithInternalIsolateMixin<
+            WithIsolateScopeMixinVtable<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>,
+        > as Isolate>::isolate(
+            this as *const WithInternalIsolateMixin<
+                WithIsolateScopeMixinVtable<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>,
+            >,
         ))))
     }
 
     #[inline]
-    pub unsafe fn allocation_handle(this: *mut Self) -> *mut AllocationHandle {
+    pub unsafe fn allocation_handle(this: *mut Self) -> *mut AllocationHandle
+    where
+        WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>>:
+            Isolate,
+    {
         HeapBase::object_allocator(Self::cpp_heap(this) as *mut HeapBase) as *mut AllocationHandle
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WithUnifiedHeapVtable_2<TMixin> {
+    pub destroy: unsafe fn(*mut WithUnifiedHeapVtable<TMixin>),
+    pub delete: unsafe fn(*mut WithUnifiedHeapVtable<TMixin>),
+    pub set_up: unsafe fn(*mut WithUnifiedHeapVtable<TMixin>),
+    pub tear_down: unsafe fn(*mut WithUnifiedHeapVtable<TMixin>),
+    pub test_body: unsafe fn(*mut WithUnifiedHeapVtable<TMixin>),
+    pub setup: unsafe fn(*mut WithUnifiedHeapVtable<TMixin>) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static WITH_UNIFIED_HEAP_WITH_DEFAULT_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_WITH_CONTEXT_MIXIN_VTABLE: rt::Const<(rt::VTable<WithUnifiedHeapVtable_2<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithUnifiedHeapVtable_2::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals> { destroy: WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::destroy, delete: |p0| unsafe {
+        WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::destroy(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
+
+pub static WITH_UNIFIED_HEAP_TEST_WITH_HEAP_INTERNALS_AND_CONTEXT_VTABLE: rt::Const<(rt::VTable<WithUnifiedHeapVtable_2<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithUnifiedHeapVtable_2::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>> { destroy: WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy, delete: |p0| unsafe {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
+
+pub static WITH_UNIFIED_HEAP_WITH_DEFAULT_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_WITH_CONTEXT_MIXIN_VTABLE: rt::Const<(rt::VTable<WithUnifiedHeapVtable_2<WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithUnifiedHeapVtable_2::<WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals> { destroy: WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::destroy, delete: |p0| unsafe {
+        WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::destroy(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
+
+pub static WITH_UNIFIED_HEAP_WITH_DEFAULT_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_WITH_CONTEXT_MIXIN_2_VTABLE: rt::Const<(rt::VTable<WithUnifiedHeapVtable_2<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithUnifiedHeapVtable_2::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2> { destroy: WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2>::destroy, delete: |p0| unsafe {
+        WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2>::destroy(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
 
 /// Helpers for managed wrappers using a single header field.
 #[repr(C)]
@@ -405,7 +261,108 @@ pub struct WrapperHelper {
 
 impl WrapperHelper {
     #[inline]
-    pub unsafe fn UnwrapAs<T: Copy>(isolate: *mut Isolate, api_object: Local<Object>) -> *mut T {
-        Self::ReadWrappablePointer(isolate, api_object) as *mut T
+    pub unsafe fn unwrap_as<T: Copy>(isolate: *mut v8_isolate::Isolate, api_object: Local<Object>) -> *mut T {
+        Self::read_wrappable_pointer(isolate, api_object) as *mut T
+    }
+
+    /// Sets up a V8 API object so that it points back to a C++ object. The setup
+    /// used is recognized by the GC and references will be followed for liveness
+    /// analysis (marking) as well as tooling (snapshot).
+    pub unsafe fn create_wrapper(
+        context: Local<Context>,
+        wrappable_object: *mut rt::c_void,
+        class_name: *const i8,
+    ) -> Local<Object> {
+        let isolate = v8_isolate::Isolate::get_current();
+        rt::object!(scope = EscapableHandleScope::construct(isolate));
+        let function_t = FunctionTemplate::make(
+            isolate,
+            None,
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
+            0,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
+            std::ptr::null::<CFunction>(),
+            0,
+            0,
+            0,
+        );
+        if !class_name.is_null() && rt::strlen(class_name) != 0 {
+            FunctionTemplate::set_class_name(
+                Local::<FunctionTemplate>::arrow(&raw const function_t),
+                MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+                    isolate,
+                    class_name,
+                    NewStringType::Normal,
+                    -1,
+                )),
+            );
+        }
+        let function = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::<FunctionTemplate>::arrow(&raw const function_t),
+            context,
+        ));
+        let instance = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
+            Local::<Function>::arrow(&raw const function),
+            context,
+        ));
+        Self::set_wrappable_connection(isolate, instance, wrappable_object);
+        check!(!instance.base.base.is_empty(), c"!instance.IsEmpty()");
+        let _cmp = cmp_eq_impl_void(wrappable_object, Self::read_wrappable_pointer(isolate, instance));
+        rt::check!(_cmp, v8_fatal, c"wrappable_object == ReadWrappablePointer(isolate, instance)");
+        let js_obj = Utils::open_direct_handle_object(Local::<Object>::deref(&raw const instance));
+        let _cmp = cmp_eq_impl(
+            instance_types::JS_API_OBJECT_TYPE,
+            Map::instance_type(HeapObject::map(js_obj.arrow().arrow().arrow() as *const HeapObject).arrow()),
+        );
+        rt::check!(_cmp, v8_fatal, c"i::JS_API_OBJECT_TYPE == js_obj->map()->instance_type()");
+        EscapableHandleScope::escape::<Object>(scope, instance)
+    }
+
+    /// Resets the connection of a wrapper (JS) to its wrappable (C++), meaning
+    /// that the wrappable object is not longer kept alive by the wrapper object.
+    pub unsafe fn reset_wrappable_connection(isolate: *mut v8_isolate::Isolate, api_object: Local<Object>) {
+        let js_obj = Utils::open_direct_handle_object(Local::<Object>::deref(&raw const api_object));
+        CppHeapObjectWrapper::set_cpp_heap_wrappable(
+            &mut CppHeapObjectWrapper::from_js_object(
+                cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(js_obj.deref()),
+            ),
+            IsolateForPointerCompression::new(isolate as *mut isolate::Isolate),
+            std::ptr::null_mut::<rt::c_void>(),
+            TAG_FOR_TESTING,
+        );
+    }
+
+    /// Sets up the connection of a wrapper (JS) to its wrappable (C++). Does not
+    /// emit any possibly needed write barrier.
+    pub unsafe fn set_wrappable_connection(
+        isolate: *mut v8_isolate::Isolate,
+        api_object: Local<Object>,
+        instance: *mut rt::c_void,
+    ) {
+        let js_obj = Utils::open_direct_handle_object(Local::<Object>::deref(&raw const api_object));
+        CppHeapObjectWrapper::set_cpp_heap_wrappable(
+            &mut CppHeapObjectWrapper::from_js_object(
+                cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(js_obj.deref()),
+            ),
+            IsolateForPointerCompression::new(isolate as *mut isolate::Isolate),
+            instance,
+            TAG_FOR_TESTING,
+        );
+    }
+
+    pub unsafe fn read_wrappable_pointer(
+        isolate: *mut v8_isolate::Isolate,
+        api_object: Local<Object>,
+    ) -> *mut rt::c_void {
+        let js_obj = Utils::open_direct_handle_object(Local::<Object>::deref(&raw const api_object));
+        CppHeapObjectWrapper::from_js_object(cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(
+            js_obj.deref(),
+        ))
+        .get_cpp_heap_wrappable(
+            IsolateForPointerCompression::new(isolate as *mut isolate::Isolate),
+            ANY_CPP_HEAP_POINTER,
+        )
     }
 }

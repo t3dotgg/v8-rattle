@@ -11,7 +11,7 @@ pub mod domains;
 pub mod escaping;
 #[cfg(feature = "unittests")]
 pub mod fixture_driver;
-#[cfg(feature = "unittests")]
+#[cfg(feature = "v8")]
 pub mod fuzzing_mock_stream;
 #[cfg(feature = "unittests")]
 pub mod googletest_adaptor;

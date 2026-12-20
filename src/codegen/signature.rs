@@ -4,909 +4,685 @@
 //
 // From src/codegen/signature.h
 
-use crate::lib::__algorithm::copy::{__Cr_copy_T_T_T_128_ab743, __Cr_copy_T_T_T_128_abaf9};
+use crate::experimental::redline::fast::scope;
+use crate::lib::algorithm::{copy, copy_ptr};
 use crate::lib::initializer_list::initializer_list;
-use crate::src::base::hashing::Hasher;
-use crate::src::base::logging::{CmpLTImpl_usize_usize, V8_Fatal};
-use crate::src::base::vector::base_Vector_d161b;
+use crate::src::base::logging::{cmp_lt_impl_usize, v8_fatal};
+#[cfg(feature = "v8")]
+use crate::src::base::vector::ConstVector;
+#[cfg(feature = "v8")]
 use crate::src::codegen::linkage_location::LinkageLocation;
+#[cfg(feature = "v8")]
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
-use crate::src::copies::lib::__algorithm::equal::equal_abf0;
-use crate::src::wasm::value_type::{CanonicalSig, CanonicalValueType, IndependentValueType, ValueKind, ValueType};
+#[cfg(feature = "v8")]
+use crate::src::wasm::value_type::{IndependentHeapType, IndependentValueType, ValueKind, ValueType};
+#[cfg(feature = "v8")]
 use crate::src::wasm::wasm_module::WasmModuleSignatureStorage;
+#[cfg(feature = "v8")]
 use crate::src::zone::zone::Zone;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SignatureBuilder<SigT, T> {
-    pub return_count_: usize,
-    pub parameter_count_: usize,
-    pub rcursor_: usize,
-    pub pcursor_: usize,
-    pub sig_: *mut SigT,
-    pub buffer_: *mut T,
+    pub return_count: usize,
+    pub parameter_count: usize,
+    pub rcursor: usize,
+    pub pcursor: usize,
+    pub sig: *mut SigT,
+    pub buffer: *mut T,
 }
 
-pub type SignatureBuilder_8166 = SignatureBuilder<Signature<LinkageLocation>, LinkageLocation>;
+#[cfg(feature = "v8")]
+pub type SignatureBuilderLocationSignature = SignatureBuilder<Signature<LinkageLocation>, LinkageLocation>;
 
-pub type SignatureBuilder_d60a = SignatureBuilder<Signature<u8>, MachineRepresentation>;
+#[cfg(feature = "v8")]
+pub type SignatureBuilderMachineRepresentation =
+    SignatureBuilder<Signature<MachineRepresentation>, MachineRepresentation>;
 
-pub type SignatureBuilder_MachineSignature_MachineType = SignatureBuilder<Signature<MachineType>, MachineType>;
+#[cfg(feature = "v8")]
+pub type SignatureBuilderMachineSignature = SignatureBuilder<Signature<MachineType>, MachineType>;
 
-pub type SignatureBuilder_FunctionSig_ValueType = SignatureBuilder<Signature<ValueType>, ValueType>;
+#[cfg(feature = "v8")]
+pub type SignatureBuilderFunctionSig = SignatureBuilder<Signature<ValueType>, ValueType>;
 
-impl<T: Copy> SignatureBuilder<Signature<T>, T> {
+impl<SigT: Copy, T: Copy> SignatureBuilder<SigT, T> {
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn new(storage: *mut Zone, return_count: usize, parameter_count: usize) -> Self {
+    pub unsafe fn new(storage: *mut Zone, return_count: usize, parameter_count: usize) -> Self
+    where
+        SigT: New<T>,
+    {
         let mut this = Self {
-            return_count_: return_count,
-            parameter_count_: parameter_count,
-            rcursor_: 0,
-            pcursor_: 0,
-            sig_: std::ptr::null_mut::<Signature<T>>(),
-            buffer_: std::ptr::null_mut::<T>(),
+            return_count,
+            parameter_count,
+            rcursor: 0,
+            pcursor: 0,
+            sig: std::ptr::null_mut::<SigT>(),
+            buffer: std::ptr::null_mut::<T>(),
         };
         // Allocate memory for the signature plus the array backing the
         // signature.
-        let padding: usize = size_of::<Signature<T>>() % align_of::<T>();
-        let allocated_bytes: usize = (size_of::<Signature<T>>() + size_of::<Signature<T>>() % align_of::<T>())
+        let padding: usize = size_of::<SigT>() % align_of::<T>();
+        let allocated_bytes: usize = (size_of::<SigT>() + size_of::<SigT>() % align_of::<T>())
             .wrapping_add(size_of::<T>().wrapping_mul(return_count.wrapping_add(parameter_count)));
-        let memory = Zone::Allocate(storage, allocated_bytes);
-        let rep_buffer = (memory as *mut u8).add(size_of::<Signature<T>>()).add(padding);
-        this.buffer_ = rep_buffer as *mut T;
-        this.sig_ =
-            rt::new_at(memory as *mut Signature<T>, Signature::<T>::new(return_count, parameter_count, this.buffer_));
+        let memory = Zone::allocate(storage, allocated_bytes);
+        let rep_buffer = (memory as *mut u8).add(size_of::<SigT>()).add(padding);
+        this.buffer = rep_buffer as *mut T;
+        this.sig = rt::new_at(memory as *mut SigT, <SigT as New<T>>::new(return_count, parameter_count, this.buffer));
         this
     }
 
     #[inline]
-    pub unsafe fn new_WasmModuleSignatureStorage_ptr(
+    pub unsafe fn add_return(this: *mut Self, val: T) {
+        *(*this).buffer.add({
+            let v = (*this).rcursor;
+            (*this).rcursor = v.wrapping_add(1);
+            v
+        }) = val;
+    }
+
+    #[inline]
+    pub unsafe fn add_param(this: *mut Self, val: T) {
+        *(*this).buffer.add((*this).return_count.wrapping_add({
+            let v = (*this).pcursor;
+            (*this).pcursor = v.wrapping_add(1);
+            v
+        })) = val;
+    }
+
+    #[inline]
+    pub unsafe fn get(this: *const Self) -> *mut SigT { (*this).sig }
+}
+
+impl<T: Copy> SignatureBuilder<Signature<T>, T> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn new_wasm_module_signature_storage(
         storage: *mut WasmModuleSignatureStorage,
         return_count: usize,
         parameter_count: usize,
     ) -> Self {
         let mut this = Self {
-            return_count_: return_count,
-            parameter_count_: parameter_count,
-            rcursor_: 0,
-            pcursor_: 0,
-            sig_: std::ptr::null_mut::<Signature<T>>(),
-            buffer_: std::ptr::null_mut::<T>(),
+            return_count,
+            parameter_count,
+            rcursor: 0,
+            pcursor: 0,
+            sig: std::ptr::null_mut::<Signature<T>>(),
+            buffer: std::ptr::null_mut::<T>(),
         };
         // Allocate memory for the signature plus the array backing the
         // signature.
         let padding: usize = size_of::<Signature<T>>() % align_of::<T>();
         let allocated_bytes: usize = (size_of::<Signature<T>>() + size_of::<Signature<T>>() % align_of::<T>())
             .wrapping_add(size_of::<T>().wrapping_mul(return_count.wrapping_add(parameter_count)));
-        let memory = WasmModuleSignatureStorage::Allocate(storage, allocated_bytes, align_of::<Signature<T>>())
+        let memory = WasmModuleSignatureStorage::allocate(storage, allocated_bytes, align_of::<Signature<T>>())
             as *mut rt::c_void;
         let rep_buffer = (memory as *mut u8).add(size_of::<Signature<T>>()).add(padding);
-        this.buffer_ = rep_buffer as *mut T;
-        this.sig_ =
-            rt::new_at(memory as *mut Signature<T>, Signature::<T>::new(return_count, parameter_count, this.buffer_));
+        this.buffer = rep_buffer as *mut T;
+        this.sig =
+            rt::new_at(memory as *mut Signature<T>, Signature::<T>::new(return_count, parameter_count, this.buffer));
         this
     }
 }
 
-impl SignatureBuilder_d60a {
-    #[inline]
-    pub unsafe fn internal_new_Zone_Zone_ptr_usize_usize_24_466b9(
-        storage: *mut Zone,
-        return_count: usize,
-        parameter_count: usize,
-    ) -> Self {
-        let mut this = Self {
-            return_count_: return_count,
-            parameter_count_: parameter_count,
-            rcursor_: 0,
-            pcursor_: 0,
-            sig_: std::ptr::null_mut::<Signature<u8>>(),
-            buffer_: std::ptr::null_mut::<MachineRepresentation>(),
-        };
-        // Allocate memory for the signature plus the array backing the
-        // signature.
-        let padding: usize = size_of::<Signature<u8>>() % align_of::<MachineRepresentation>();
-        let allocated_bytes: usize = (size_of::<Signature<u8>>()
-            + size_of::<Signature<u8>>() % align_of::<MachineRepresentation>())
-        .wrapping_add(size_of::<MachineRepresentation>() * return_count.wrapping_add(parameter_count));
-        let memory = Zone::Allocate(storage, allocated_bytes);
-        let rep_buffer = (memory as *mut u8).add(size_of::<Signature<u8>>()).add(padding);
-        this.buffer_ = rep_buffer as *mut MachineRepresentation;
-        this.sig_ =
-            rt::new_at(memory as *mut Signature<u8>, Signature::<u8>::new(return_count, parameter_count, this.buffer_));
-        this
+pub trait New_2<SignatureStorageOrZone>: Sized {
+    unsafe fn new(storage: *mut SignatureStorageOrZone, return_count: usize, parameter_count: usize) -> Self;
+}
+
+#[cfg(feature = "v8")]
+impl<SigT: Copy, T: Copy> New_2<Zone> for SignatureBuilder<SigT, T>
+where
+    SigT: New<T>,
+{
+    #[inline(always)]
+    unsafe fn new(storage: *mut Zone, return_count: usize, parameter_count: usize) -> Self {
+        SignatureBuilder::<SigT, T>::new(storage, return_count, parameter_count)
     }
 }
 
-impl SignatureBuilder<CanonicalSig, CanonicalValueType> {
-    #[inline]
-    pub unsafe fn internal_new_Zone_Zone_ptr_usize_usize_24_022aa(
-        storage: *mut Zone,
-        return_count: usize,
-        parameter_count: usize,
-    ) -> Self {
-        let mut this = Self {
-            return_count_: return_count,
-            parameter_count_: parameter_count,
-            rcursor_: 0,
-            pcursor_: 0,
-            sig_: std::ptr::null_mut::<CanonicalSig>(),
-            buffer_: std::ptr::null_mut::<CanonicalValueType>(),
-        };
-        // Allocate memory for the signature plus the array backing the
-        // signature.
-        let padding: usize = size_of::<CanonicalSig>() % align_of::<CanonicalValueType>();
-        let allocated_bytes: usize = (size_of::<CanonicalSig>()
-            + size_of::<CanonicalSig>() % align_of::<CanonicalValueType>())
-        .wrapping_add(size_of::<CanonicalValueType>().wrapping_mul(return_count.wrapping_add(parameter_count)));
-        let memory = Zone::Allocate(storage, allocated_bytes);
-        let rep_buffer = (memory as *mut u8).add(size_of::<CanonicalSig>()).add(padding);
-        this.buffer_ = rep_buffer as *mut CanonicalValueType;
-        this.sig_ =
-            rt::new_at(memory as *mut CanonicalSig, CanonicalSig::new(return_count, parameter_count, this.buffer_));
-        this
+#[cfg(feature = "v8")]
+impl<T: Copy> New_2<WasmModuleSignatureStorage> for SignatureBuilder<Signature<T>, T> {
+    #[inline(always)]
+    unsafe fn new(storage: *mut WasmModuleSignatureStorage, return_count: usize, parameter_count: usize) -> Self {
+        SignatureBuilder::<Signature<T>, T>::new_wasm_module_signature_storage(storage, return_count, parameter_count)
     }
 }
 
-impl SignatureBuilder_8166 {
-    #[inline]
-    pub unsafe fn AddReturn_LinkageLocation(this: *mut Self, val: LinkageLocation) {
-        LinkageLocation::op_assign(
-            (*this).buffer_.add({
-                let v_1 = (*this).rcursor_;
-                (*this).rcursor_ = v_1.wrapping_add(1);
-                v_1
-            }),
-            &raw const val,
-        );
-    }
+#[cfg(feature = "v8")]
+pub trait AddReturnAt: Sized {
+    unsafe fn add_return_at(this: *mut Self, index: usize, val: LinkageLocation);
+}
 
-    #[inline]
-    pub unsafe fn AddReturnAt(this: *mut Self, index: usize, val: LinkageLocation) {
-        LinkageLocation::op_assign((*this).buffer_.add(index), &raw const val);
-        (*this).rcursor_ = (*this).rcursor_.max(index.wrapping_add(1));
-    }
-
-    #[inline]
-    pub unsafe fn AddParam_LinkageLocation(this: *mut Self, val: LinkageLocation) {
-        LinkageLocation::op_assign(
-            (*this).buffer_.add((*this).return_count_.wrapping_add({
-                let v_1 = (*this).pcursor_;
-                (*this).pcursor_ = v_1.wrapping_add(1);
-                v_1
-            })),
-            &raw const val,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn AddParamAt(this: *mut Self, index: usize, val: LinkageLocation) {
-        LinkageLocation::op_assign((*this).buffer_.add((*this).return_count_.wrapping_add(index)), &raw const val);
-        (*this).pcursor_ = (*this).pcursor_.max(index.wrapping_add(1));
+#[cfg(feature = "v8")]
+impl AddReturnAt for SignatureBuilderLocationSignature {
+    #[inline(always)]
+    unsafe fn add_return_at(this: *mut Self, index: usize, val: LinkageLocation) {
+        SignatureBuilderLocationSignature::add_return_at(this, index, val)
     }
 }
 
-impl<SigT: Copy, T: Copy> SignatureBuilder<SigT, T> {
-    #[inline]
-    pub unsafe fn AddReturn(this: *mut Self, val: T) {
-        *(*this).buffer_.add({
-            let v_1 = (*this).rcursor_;
-            (*this).rcursor_ = v_1.wrapping_add(1);
-            v_1
-        }) = val;
-    }
+#[cfg(feature = "v8")]
+pub trait AddParamAt: Sized {
+    unsafe fn add_param_at(this: *mut Self, index: usize, val: LinkageLocation);
+}
 
-    #[inline]
-    pub unsafe fn AddParam(this: *mut Self, val: T) {
-        *(*this).buffer_.add((*this).return_count_.wrapping_add({
-            let v_1 = (*this).pcursor_;
-            (*this).pcursor_ = v_1.wrapping_add(1);
-            v_1
-        })) = val;
+#[cfg(feature = "v8")]
+impl AddParamAt for SignatureBuilderLocationSignature {
+    #[inline(always)]
+    unsafe fn add_param_at(this: *mut Self, index: usize, val: LinkageLocation) {
+        SignatureBuilderLocationSignature::add_param_at(this, index, val)
     }
-
-    #[inline]
-    pub unsafe fn Get(this: *const Self) -> *mut SigT { (*this).sig_ }
 }
 
 /// Describes the inputs and outputs of a function or call.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Signature<T> {
-    pub return_count_: usize,
-    pub parameter_count_: usize,
-    pub reps_: *const T,
+    pub return_count: usize,
+    pub parameter_count: usize,
+    pub reps: *const T,
 }
 
 impl<T: Copy> Signature<T> {
     #[inline]
     pub unsafe fn new(return_count: usize, parameter_count: usize, reps: *const T) -> Self {
-        Self { return_count_: return_count, parameter_count_: parameter_count, reps_: reps }
+        Self { return_count, parameter_count, reps }
     }
 
     #[inline]
-    pub unsafe fn return_count(this: *const Self) -> usize { (*this).return_count_ }
+    pub unsafe fn return_count(this: *const Self) -> usize { (*this).return_count }
 
     #[inline]
-    pub unsafe fn parameter_count(this: *const Self) -> usize { (*this).parameter_count_ }
+    pub unsafe fn parameter_count(this: *const Self) -> usize { (*this).parameter_count }
 
     #[inline]
-    pub unsafe fn GetParam(this: *const Self, index: usize) -> T {
+    pub unsafe fn get_param(this: *const Self, index: usize) -> T {
         // If heap memory is corrupted, we may get confused about the number of
         // parameters during compilation. These SBXCHECKs defend against that.
-        let _cmp = CmpLTImpl_usize_usize(index, (*this).parameter_count_);
-        rt::check!(_cmp, V8_Fatal, c"index < parameter_count_");
-        *(*this).reps_.add((*this).return_count_.wrapping_add(index))
+        let _cmp = cmp_lt_impl_usize(index, (*this).parameter_count);
+        rt::check!(_cmp, v8_fatal, c"index < parameter_count_");
+        *(*this).reps.add((*this).return_count.wrapping_add(index))
     }
 
     #[inline]
-    pub unsafe fn GetReturn(this: *const Self, index: usize) -> T {
-        let _cmp = CmpLTImpl_usize_usize(index, (*this).return_count_);
-        rt::check!(_cmp, V8_Fatal, c"index < return_count_");
-        *(*this).reps_.add(index)
+    pub unsafe fn get_return(this: *const Self, index: usize) -> T {
+        let _cmp = cmp_lt_impl_usize(index, (*this).return_count);
+        rt::check!(_cmp, v8_fatal, c"index < return_count_");
+        *(*this).reps.add(index)
     }
 
     /// Iteration support.
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn parameters(this: *const Self) -> base_Vector_d161b<T> {
-        base_Vector_d161b::<T>::new_T_usize((*this).reps_.add((*this).return_count_), (*this).parameter_count_)
+    pub unsafe fn parameters(this: *const Self) -> ConstVector<T> {
+        ConstVector::<T>::with_data((*this).reps.add((*this).return_count), (*this).parameter_count)
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn returns(this: *const Self) -> base_Vector_d161b<T> {
-        base_Vector_d161b::<T>::new_T_usize((*this).reps_, (*this).return_count_)
+    pub unsafe fn returns(this: *const Self) -> ConstVector<T> {
+        ConstVector::<T>::with_data((*this).reps, (*this).return_count)
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn all(this: *const Self) -> base_Vector_d161b<T> {
-        base_Vector_d161b::<T>::new_T_usize((*this).reps_, (*this).return_count_.wrapping_add((*this).parameter_count_))
+    pub unsafe fn all(this: *const Self) -> ConstVector<T> {
+        ConstVector::<T>::with_data((*this).reps, (*this).return_count.wrapping_add((*this).parameter_count))
     }
 }
 
+#[cfg(feature = "v8")]
 impl Signature<ValueType> {
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn op_eq(this: *const Self, other: *const Self) -> bool {
-        if this == other {
-            return true;
+    pub unsafe fn build<SignatureStorageOrZone: Copy>(
+        storage: *mut SignatureStorageOrZone,
+        returns: initializer_list<ValueType>,
+        params: initializer_list<ValueType>,
+    ) -> *mut Self
+    where
+        SignatureBuilderFunctionSig: New_2<SignatureStorageOrZone>,
+    {
+        let mut builder =
+            <SignatureBuilderFunctionSig as New_2<SignatureStorageOrZone>>::new(storage, returns.size(), params.size());
+        for ret_ in rt::values(returns.begin(), returns.end()) {
+            SignatureBuilderFunctionSig::add_return(&raw mut builder, ret_);
         }
-        if Self::parameter_count(this) != Self::parameter_count(other) {
-            return false;
+        for param in rt::values(params.begin(), params.end()) {
+            SignatureBuilderFunctionSig::add_param(&raw mut builder, param);
         }
-        if Self::return_count(this) != Self::return_count(other) {
-            return false;
-        }
-        equal_abf0(Self::all(this).begin(), Self::all(this).end(), Self::all(other).begin())
+        SignatureBuilderFunctionSig::get(&raw const builder)
     }
 }
 
-pub unsafe fn hash_value_ValueType(sig: *const Signature<ValueType>) -> usize {
-    // Hash over all contained representations, plus the parameter count to
-    // differentiate signatures with the same representation array but different
-    // parameter/return count.
-    (*Hasher::AddRange_Vector_const_ValueType(
-        Hasher::Add_usize(&mut Hasher::new(), Signature::<ValueType>::parameter_count(sig)),
-        Signature::<ValueType>::all(sig),
-    ))
-    .hash()
+pub trait New<T>: Sized {
+    unsafe fn new(return_count: usize, parameter_count: usize, reps: *const T) -> Self;
+}
+
+impl<T: Copy> New<T> for Signature<T> {
+    #[inline(always)]
+    unsafe fn new(return_count: usize, parameter_count: usize, reps: *const T) -> Self {
+        Signature::<T>::new(return_count, parameter_count, reps)
+    }
+}
+
+pub trait Eq: Sized {
+    unsafe fn eq(this: *const Self, other: *const Self) -> bool;
+}
+
+#[cfg(feature = "v8")]
+impl Eq for Signature<ValueType> {
+    #[inline(always)]
+    unsafe fn eq(this: *const Self, other: *const Self) -> bool { Signature::<ValueType>::eq(this, other) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_FixedSizeSignature_4f20b<T, const kNumReturns: usize, const kNumParams: usize, const N: usize> {
+pub struct FixedSizeSignature<T, const NUM_RETURNS: usize, const NUM_PARAMS: usize, const N: usize> {
     pub base: Signature<T>,
-    pub reps_: [T; N],
+    pub reps: [T; N],
 }
 
-pub type FixedSizeSignature_MachineType_0_2 = internal_FixedSizeSignature_4f20b<MachineType, 0, 2, 2>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature2MachineType0 = FixedSizeSignature<MachineType, 0, 2, 2>;
 
-pub type FixedSizeSignature_MachineType_0_4 = internal_FixedSizeSignature_4f20b<MachineType, 0, 4, 4>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature4_0MachineType = FixedSizeSignature<MachineType, 0, 4, 4>;
 
-pub type FixedSizeSignature_MachineType_1 = internal_FixedSizeSignature_4f20b<MachineType, 1, 0, 1>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature0MachineType = FixedSizeSignature<MachineType, 1, 0, 1>;
 
-pub type FixedSizeSignature_MachineType_1_1 = internal_FixedSizeSignature_4f20b<MachineType, 1, 1, 2>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature1MachineType = FixedSizeSignature<MachineType, 1, 1, 2>;
 
-pub type FixedSizeSignature_MachineType_1_2 = internal_FixedSizeSignature_4f20b<MachineType, 1, 2, 3>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature2MachineType1 = FixedSizeSignature<MachineType, 1, 2, 3>;
 
-pub type FixedSizeSignature_MachineType_1_3 = internal_FixedSizeSignature_4f20b<MachineType, 1, 3, 4>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature3MachineType = FixedSizeSignature<MachineType, 1, 3, 4>;
 
-pub type FixedSizeSignature_MachineType_1_6 = internal_FixedSizeSignature_4f20b<MachineType, 1, 6, 7>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature6_1 = FixedSizeSignature<MachineType, 1, 6, 7>;
 
-pub type FixedSizeSignature_ValueKind_0_1 = internal_FixedSizeSignature_4f20b<ValueKind, 0, 1, 1>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature1ValueKind0 = FixedSizeSignature<ValueKind, 0, 1, 1>;
 
-pub type FixedSizeSignature_ValueKind_0_2 = internal_FixedSizeSignature_4f20b<ValueKind, 0, 2, 2>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature2ValueKind0 = FixedSizeSignature<ValueKind, 0, 2, 2>;
 
-pub type FixedSizeSignature_ValueKind_0_3 = internal_FixedSizeSignature_4f20b<ValueKind, 0, 3, 3>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature3ValueKind0 = FixedSizeSignature<ValueKind, 0, 3, 3>;
 
-pub type FixedSizeSignature_ValueKind_0_4 = internal_FixedSizeSignature_4f20b<ValueKind, 0, 4, 4>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature4_0ValueKind = FixedSizeSignature<ValueKind, 0, 4, 4>;
 
-pub type FixedSizeSignature_ValueKind_0_5 = internal_FixedSizeSignature_4f20b<ValueKind, 0, 5, 5>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature5_0 = FixedSizeSignature<ValueKind, 0, 5, 5>;
 
-pub type FixedSizeSignature_ValueKind_0_6 = internal_FixedSizeSignature_4f20b<ValueKind, 0, 6, 6>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature6_0 = FixedSizeSignature<ValueKind, 0, 6, 6>;
 
-pub type FixedSizeSignature_ValueKind_1 = internal_FixedSizeSignature_4f20b<ValueKind, 1, 0, 1>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature0ValueKind1 = FixedSizeSignature<ValueKind, 1, 0, 1>;
 
-pub type FixedSizeSignature_ValueKind_1_1 = internal_FixedSizeSignature_4f20b<ValueKind, 1, 1, 2>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature1ValueKind1 = FixedSizeSignature<ValueKind, 1, 1, 2>;
 
-pub type FixedSizeSignature_ValueKind_1_2 = internal_FixedSizeSignature_4f20b<ValueKind, 1, 2, 3>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature2ValueKind1 = FixedSizeSignature<ValueKind, 1, 2, 3>;
 
-pub type FixedSizeSignature_ValueKind_1_3 = internal_FixedSizeSignature_4f20b<ValueKind, 1, 3, 4>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature3ValueKind1 = FixedSizeSignature<ValueKind, 1, 3, 4>;
 
-pub type FixedSizeSignature_ValueKind_1_4 = internal_FixedSizeSignature_4f20b<ValueKind, 1, 4, 5>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature4_1 = FixedSizeSignature<ValueKind, 1, 4, 5>;
 
-pub type FixedSizeSignature_ValueKind_1_5 = internal_FixedSizeSignature_4f20b<ValueKind, 1, 5, 6>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature5_1 = FixedSizeSignature<ValueKind, 1, 5, 6>;
 
-pub type FixedSizeSignature_ValueKind_2 = internal_FixedSizeSignature_4f20b<ValueKind, 2, 0, 2>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature0ValueKind2 = FixedSizeSignature<ValueKind, 2, 0, 2>;
 
-pub type FixedSizeSignature_ValueKind_2_3 = internal_FixedSizeSignature_4f20b<ValueKind, 2, 3, 5>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature3ValueKind2 = FixedSizeSignature<ValueKind, 2, 3, 5>;
 
-pub type FixedSizeSignature_ValueKind_2_4 = internal_FixedSizeSignature_4f20b<ValueKind, 2, 4, 6>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature4_2 = FixedSizeSignature<ValueKind, 2, 4, 6>;
 
-pub type FixedSizeSignature_ValueKind_2_6 = internal_FixedSizeSignature_4f20b<ValueKind, 2, 6, 8>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature6_2 = FixedSizeSignature<ValueKind, 2, 6, 8>;
 
-pub type FixedSizeSignature_ValueType_0_1 = internal_FixedSizeSignature_4f20b<ValueType, 0, 1, 1>;
+#[cfg(feature = "tests")]
+pub type FixedSizeSignature1ValueType0 = FixedSizeSignature<ValueType, 0, 1, 1>;
 
-pub type FixedSizeSignature_ValueType_0_2 = internal_FixedSizeSignature_4f20b<ValueType, 0, 2, 2>;
+#[cfg(feature = "tests")]
+pub type FixedSizeSignature2ValueType0 = FixedSizeSignature<ValueType, 0, 2, 2>;
 
-pub type FixedSizeSignature_ValueType_1 = internal_FixedSizeSignature_4f20b<ValueType, 1, 0, 1>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature0ValueType1 = FixedSizeSignature<ValueType, 1, 0, 1>;
 
-pub type FixedSizeSignature_ValueType_1_1 = internal_FixedSizeSignature_4f20b<ValueType, 1, 1, 2>;
+#[cfg(feature = "tests")]
+pub type FixedSizeSignature1ValueType1 = FixedSizeSignature<ValueType, 1, 1, 2>;
 
-pub type FixedSizeSignature_ValueType_1_2 = internal_FixedSizeSignature_4f20b<ValueType, 1, 2, 3>;
+#[cfg(feature = "tests")]
+pub type FixedSizeSignature2ValueType1 = FixedSizeSignature<ValueType, 1, 2, 3>;
 
-pub type FixedSizeSignature_ValueType_1_3 = internal_FixedSizeSignature_4f20b<ValueType, 1, 3, 4>;
+#[cfg(feature = "v8")]
+pub type FixedSizeSignature3ValueType = FixedSizeSignature<ValueType, 1, 3, 4>;
 
-pub type FixedSizeSignature_ValueType_2 = internal_FixedSizeSignature_4f20b<ValueType, 2, 0, 2>;
+#[cfg(feature = "unittests")]
+pub type FixedSizeSignature0ValueType2 = FixedSizeSignature<ValueType, 2, 0, 2>;
 
-pub type FixedSizeSignature_ValueType_3 = internal_FixedSizeSignature_4f20b<ValueType, 3, 0, 3>;
+#[cfg(feature = "unittests")]
+pub type FixedSizeSignature0ValueType3 = FixedSizeSignature<ValueType, 3, 0, 3>;
 
-impl FixedSizeSignature_ValueKind_0_5 {
+impl<T: Copy, const NUM_PARAMS: usize> FixedSizeSignature<T, 0, NUM_PARAMS, NUM_PARAMS> {
     /// Add return types to this signature (only allowed if there are none yet).
     #[inline]
-    pub unsafe fn Returns_ValueKind(
-        ret: *mut FixedSizeSignature_ValueKind_1_5,
+    pub unsafe fn returns<const N: usize>(
+        ret: *mut FixedSizeSignature<T, 1, NUM_PARAMS, N>,
         this: *const Self,
-        return_types: ValueKind,
-    ) {
-        FixedSizeSignature_ValueKind_1_5::ctor(
+        return_types: T,
+    ) where
+        FixedSizeSignature<T, 1, NUM_PARAMS, N>: Construct<T>,
+    {
+        <FixedSizeSignature<T, 1, NUM_PARAMS, N> as Construct<T>>::construct(
             ret,
-            initializer_list::<u8> {
-                __begin_: &[return_types] as *const [ValueKind; 1] as *const ValueKind,
-                __size_: 1,
-            }
-            .begin(),
-            &raw const (*this).reps_ as *const ValueKind,
+            initializer_list::<T> { __begin: &[return_types] as *const [T; 1] as *const T, __size: 1 }.begin(),
+            &raw const (*this).reps as *const T,
         );
     }
 }
 
-impl FixedSizeSignature_MachineType_1 {
+impl<T: Copy, const NUM_RETURNS: usize> FixedSizeSignature<T, NUM_RETURNS, 0, NUM_RETURNS> {
     /// Add parameters to this signature (only allowed if there are none yet).
     #[inline]
-    pub unsafe fn Params_MachineType_70d7(
-        ret: *mut FixedSizeSignature_MachineType_1_6,
+    pub unsafe fn params_2<const N: usize>(
+        ret: *mut FixedSizeSignature<T, NUM_RETURNS, 6, N>,
         this: *const Self,
-        param_types: MachineType,
-        param_types_2: MachineType,
-        param_types_3: MachineType,
-        param_types_4: MachineType,
-        param_types_5: MachineType,
-        param_types_6: MachineType,
-    ) {
-        FixedSizeSignature_MachineType_1_6::ctor_MachineType_ptr(
+        param_types: T,
+        param_types_2: T,
+        param_types_3: T,
+        param_types_4: T,
+        param_types_5: T,
+        param_types_6: T,
+    ) where
+        FixedSizeSignature<T, NUM_RETURNS, 6, N>: Construct<T>,
+    {
+        <FixedSizeSignature<T, NUM_RETURNS, 6, N> as Construct<T>>::construct(
             ret,
-            &raw const (*this).reps_ as *const MachineType,
-            initializer_list::<MachineType> {
-                __begin_: &[param_types, param_types_2, param_types_3, param_types_4, param_types_5, param_types_6]
-                    as *const [MachineType; 6] as *const MachineType,
-                __size_: 6,
+            &raw const (*this).reps as *const T,
+            initializer_list::<T> {
+                __begin: &[param_types, param_types_2, param_types_3, param_types_4, param_types_5, param_types_6]
+                    as *const [T; 6] as *const T,
+                __size: 6,
             }
             .begin(),
         );
     }
 
     #[inline]
-    pub unsafe fn Params_MachineType_472a(
-        ret: *mut FixedSizeSignature_MachineType_1_3,
+    pub unsafe fn params_3<const N: usize>(
+        ret: *mut FixedSizeSignature<T, NUM_RETURNS, 3, N>,
         this: *const Self,
-        param_types: MachineType,
-        param_types_2: MachineType,
-        param_types_3: MachineType,
-    ) {
-        FixedSizeSignature_MachineType_1_3::ctor_MachineType_ptr(
+        param_types: T,
+        param_types_2: T,
+        param_types_3: T,
+    ) where
+        FixedSizeSignature<T, NUM_RETURNS, 3, N>: Construct<T>,
+    {
+        <FixedSizeSignature<T, NUM_RETURNS, 3, N> as Construct<T>>::construct(
             ret,
-            &raw const (*this).reps_ as *const MachineType,
-            initializer_list::<MachineType> {
-                __begin_: &[param_types, param_types_2, param_types_3] as *const [MachineType; 3] as *const MachineType,
-                __size_: 3,
-            }
-            .begin(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Params_MachineType_MachineType(
-        ret: *mut FixedSizeSignature_MachineType_1_2,
-        this: *const Self,
-        param_types: MachineType,
-        param_types_2: MachineType,
-    ) {
-        FixedSizeSignature_MachineType_1_2::ctor_MachineType_ptr(
-            ret,
-            &raw const (*this).reps_ as *const MachineType,
-            initializer_list::<MachineType> {
-                __begin_: &[param_types, param_types_2] as *const [MachineType; 2] as *const MachineType,
-                __size_: 2,
-            }
-            .begin(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Params_MachineType(
-        ret: *mut FixedSizeSignature_MachineType_1_1,
-        this: *const Self,
-        param_types: MachineType,
-    ) {
-        FixedSizeSignature_MachineType_1_1::ctor_MachineType_ptr(
-            ret,
-            &raw const (*this).reps_ as *const MachineType,
-            initializer_list::<MachineType> {
-                __begin_: &[param_types] as *const [MachineType; 1] as *const MachineType,
-                __size_: 1,
+            &raw const (*this).reps as *const T,
+            initializer_list::<T> {
+                __begin: &[param_types, param_types_2, param_types_3] as *const [T; 3] as *const T,
+                __size: 3,
             }
             .begin(),
         );
     }
 }
 
-impl FixedSizeSignature_ValueKind_1 {
+impl<T: Copy> FixedSizeSignature<T, 1, 0, 1> {
     #[inline]
-    pub unsafe fn Params_ValueKind_8832(
-        ret: *mut FixedSizeSignature_ValueKind_1_5,
+    pub unsafe fn params_4(
+        ret: *mut FixedSizeSignature<T, 1, 2, 3>,
         this: *const Self,
-        param_types: ValueKind,
-        param_types_2: ValueKind,
-        param_types_3: ValueKind,
-        param_types_4: ValueKind,
-        param_types_5: ValueKind,
-    ) {
-        FixedSizeSignature_ValueKind_1_5::ctor(
+        param_types: T,
+        param_types_2: T,
+    ) where
+        FixedSizeSignature<T, 1, 2, 3>: Construct<T>,
+    {
+        <FixedSizeSignature<T, 1, 2, 3> as Construct<T>>::construct(
             ret,
-            &raw const (*this).reps_ as *const ValueKind,
-            initializer_list::<u8> {
-                __begin_: &[param_types, param_types_2, param_types_3, param_types_4, param_types_5]
-                    as *const [ValueKind; 5] as *const ValueKind,
-                __size_: 5,
-            }
-            .begin(),
+            &raw const (*this).reps as *const T,
+            initializer_list::<T> { __begin: &[param_types, param_types_2] as *const [T; 2] as *const T, __size: 2 }
+                .begin(),
         );
     }
 
     #[inline]
-    pub unsafe fn Params_ValueKind_ValueKind(
-        ret: *mut FixedSizeSignature_ValueKind_1_2,
-        this: *const Self,
-        param_types: ValueKind,
-        param_types_2: ValueKind,
-    ) {
-        FixedSizeSignature_ValueKind_1_2::ctor(
+    pub unsafe fn params(ret: *mut FixedSizeSignature<T, 1, 1, 2>, this: *const Self, param_types: T)
+    where
+        FixedSizeSignature<T, 1, 1, 2>: Construct<T>,
+    {
+        <FixedSizeSignature<T, 1, 1, 2> as Construct<T>>::construct(
             ret,
-            &raw const (*this).reps_ as *const ValueKind,
-            initializer_list::<u8> {
-                __begin_: &[param_types, param_types_2] as *const [ValueKind; 2] as *const ValueKind,
-                __size_: 2,
-            }
-            .begin(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Params_ValueKind_ValueKind_const_188(
-        ret: *mut FixedSizeSignature_ValueKind_1_1,
-        this: *const Self,
-        param_types: ValueKind,
-    ) {
-        FixedSizeSignature_ValueKind_1_1::ctor(
-            ret,
-            &raw const (*this).reps_ as *const ValueKind,
-            initializer_list::<u8> {
-                __begin_: &[param_types] as *const [ValueKind; 1] as *const ValueKind,
-                __size_: 1,
-            }
-            .begin(),
+            &raw const (*this).reps as *const T,
+            initializer_list::<T> { __begin: &[param_types] as *const [T; 1] as *const T, __size: 1 }.begin(),
         );
     }
 }
 
-impl<const kNumReturns: usize> internal_FixedSizeSignature_4f20b<ValueKind, kNumReturns, 0, kNumReturns> {
+#[cfg(feature = "v8")]
+impl<const NUM_RETURNS: usize> FixedSizeSignature<ValueKind, NUM_RETURNS, 0, NUM_RETURNS> {
     #[inline]
-    pub unsafe fn Params_ValueKind_ValueKind_ValueKind_ValueKind_const_1<const N: usize>(
-        ret: *mut internal_FixedSizeSignature_4f20b<ValueKind, kNumReturns, 4, N>,
+    pub unsafe fn params_value_kind_value_kind<const N: usize>(
+        ret: *mut FixedSizeSignature<ValueKind, NUM_RETURNS, 4, N>,
         this: *const Self,
         param_types: ValueKind,
         param_types_2: ValueKind,
         param_types_3: ValueKind,
         param_types_4: ValueKind,
     ) {
-        internal_FixedSizeSignature_4f20b::<ValueKind, kNumReturns, 4, N>::ctor(
+        FixedSizeSignature::<ValueKind, NUM_RETURNS, 4, N>::construct_value_kind(
             ret,
-            &raw const (*this).reps_ as *const ValueKind,
-            initializer_list::<u8> {
-                __begin_: &[param_types, param_types_2, param_types_3, param_types_4] as *const [ValueKind; 4]
+            &raw const (*this).reps as *const ValueKind,
+            initializer_list::<ValueKind> {
+                __begin: &[param_types, param_types_2, param_types_3, param_types_4] as *const [ValueKind; 4]
                     as *const ValueKind,
-                __size_: 4,
-            }
-            .begin(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Params_ValueKind_ValueKind_ValueKind_const_188<const N: usize>(
-        ret: *mut internal_FixedSizeSignature_4f20b<ValueKind, kNumReturns, 3, N>,
-        this: *const Self,
-        param_types: ValueKind,
-        param_types_2: ValueKind,
-        param_types_3: ValueKind,
-    ) {
-        internal_FixedSizeSignature_4f20b::<ValueKind, kNumReturns, 3, N>::ctor(
-            ret,
-            &raw const (*this).reps_ as *const ValueKind,
-            initializer_list::<u8> {
-                __begin_: &[param_types, param_types_2, param_types_3] as *const [ValueKind; 3] as *const ValueKind,
-                __size_: 3,
+                __size: 4,
             }
             .begin(),
         );
     }
 }
 
-impl FixedSizeSignature_ValueKind_2 {
-    #[inline]
-    pub unsafe fn Params_ValueKind_5813(
-        ret: *mut FixedSizeSignature_ValueKind_2_6,
-        this: *const Self,
-        param_types: ValueKind,
-        param_types_2: ValueKind,
-        param_types_3: ValueKind,
-        param_types_4: ValueKind,
-        param_types_5: ValueKind,
-        param_types_6: ValueKind,
-    ) {
-        FixedSizeSignature_ValueKind_2_6::ctor(
-            ret,
-            &raw const (*this).reps_ as *const ValueKind,
-            initializer_list::<u8> {
-                __begin_: &[param_types, param_types_2, param_types_3, param_types_4, param_types_5, param_types_6]
-                    as *const [ValueKind; 6] as *const ValueKind,
-                __size_: 6,
-            }
-            .begin(),
-        );
-    }
-}
-
-impl FixedSizeSignature_ValueType_1 {
-    #[inline]
-    pub unsafe fn Params_3008(
-        ret: *mut FixedSizeSignature_ValueType_1_3,
-        this: *const Self,
-        param_types: IndependentValueType,
-        param_types_2: IndependentValueType,
-        param_types_3: IndependentValueType,
-    ) {
-        FixedSizeSignature_ValueType_1_3::ctor_ValueType_ptr(
-            ret,
-            &raw const (*this).reps_ as *const ValueType,
-            initializer_list::<ValueType> {
-                __begin_: &[param_types.to_ValueType(), param_types_2.to_ValueType(), param_types_3.to_ValueType()]
-                    as *const [ValueType; 3] as *const ValueType,
-                __size_: 3,
-            }
-            .begin(),
-        );
-    }
-}
-
-impl<const kNumReturns: usize, const kNumParams: usize, const N: usize>
-    internal_FixedSizeSignature_4f20b<MachineType, kNumReturns, kNumParams, N>
+impl<T: Copy, const NUM_RETURNS: usize, const NUM_PARAMS: usize, const N: usize>
+    FixedSizeSignature<T, NUM_RETURNS, NUM_PARAMS, N>
 {
     #[inline]
-    pub unsafe fn ctor_MachineType_ptr(this: *mut Self, returns: *const MachineType, params: *const MachineType) {
-        *(this as *mut Signature<MachineType>) =
-            Signature::<MachineType>::new(kNumReturns, kNumParams, &raw mut (*this).reps_ as *const MachineType);
-        rt::construct_array(&raw mut (*this).reps_ as *mut MachineType, rt::len(&raw const (*this).reps_), |e_1| {
-            *e_1 = MachineType::new()
+    pub unsafe fn construct(this: *mut Self, returns: *const T, params: *const T)
+    where
+        T: scope::New,
+    {
+        *(this as *mut Signature<T>) = Signature::<T>::new(NUM_RETURNS, NUM_PARAMS, &raw mut (*this).reps as *const T);
+        rt::construct_array(&raw mut (*this).reps as *mut T, rt::len(&raw const (*this).reps), |e_1| {
+            *e_1 = <T as scope::New>::new()
         });
-        __Cr_copy_T_T_T_128_abaf9::<MachineType>(
-            returns,
-            returns.add(kNumReturns),
-            &raw mut (*this).reps_ as *mut MachineType,
-        );
-        __Cr_copy_T_T_T_128_abaf9::<MachineType>(
+        copy::<*const T, *mut T, *const T>(returns, returns.add(NUM_RETURNS), &raw mut (*this).reps as *mut T);
+        copy::<*const T, *mut T, *const T>(
             params,
-            params.add(kNumParams),
-            (&raw mut (*this).reps_ as *mut MachineType).add(kNumReturns),
+            params.add(NUM_PARAMS),
+            (&raw mut (*this).reps as *mut T).add(NUM_RETURNS),
         );
     }
 }
 
-impl<const kNumReturns: usize, const kNumParams: usize, const N: usize>
-    internal_FixedSizeSignature_4f20b<ValueKind, kNumReturns, kNumParams, N>
+#[cfg(feature = "v8")]
+impl<const NUM_RETURNS: usize, const NUM_PARAMS: usize, const N: usize>
+    FixedSizeSignature<ValueKind, NUM_RETURNS, NUM_PARAMS, N>
 {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, returns: *const ValueKind, params: *const ValueKind) {
-        *(this as *mut Signature<u8>) =
-            Signature::<u8>::new(kNumReturns, kNumParams, &raw mut (*this).reps_ as *const ValueKind);
-        __Cr_copy_T_T_T_128_ab743::<ValueKind>(
+    pub unsafe fn construct_value_kind(this: *mut Self, returns: *const ValueKind, params: *const ValueKind) {
+        *(this as *mut Signature<ValueKind>) =
+            Signature::<ValueKind>::new(NUM_RETURNS, NUM_PARAMS, &raw mut (*this).reps as *const ValueKind);
+        copy_ptr::<*const ValueKind, ValueKind>(
             returns,
-            returns.add(kNumReturns),
-            &raw mut (*this).reps_ as *mut ValueKind,
+            returns.add(NUM_RETURNS),
+            &raw mut (*this).reps as *mut ValueKind,
         );
-        __Cr_copy_T_T_T_128_ab743::<ValueKind>(
+        copy_ptr::<*const ValueKind, ValueKind>(
             params,
-            params.add(kNumParams),
-            (&raw mut (*this).reps_ as *mut ValueKind).add(kNumReturns),
+            params.add(NUM_PARAMS),
+            (&raw mut (*this).reps as *mut ValueKind).add(NUM_RETURNS),
         );
     }
 }
 
-impl<const kNumReturns: usize, const kNumParams: usize, const N: usize>
-    internal_FixedSizeSignature_4f20b<ValueType, kNumReturns, kNumParams, N>
+#[cfg(feature = "tests")]
+pub trait Params<ParamTypes0>: Sized {
+    unsafe fn params(
+        ret: *mut FixedSizeSignature1ValueType1,
+        this: *const FixedSizeSignature0ValueType1,
+        param_types: ParamTypes0,
+    );
+}
+
+#[cfg(feature = "tests")]
+impl Params<IndependentHeapType> for FixedSizeSignature0ValueType1 {
+    #[inline(always)]
+    unsafe fn params(ret: *mut FixedSizeSignature1ValueType1, this: *const Self, param_types: IndependentHeapType) {
+        FixedSizeSignature0ValueType1::params_1_independent_heap_type(ret, this, param_types)
+    }
+}
+
+#[cfg(feature = "tests")]
+impl Params<IndependentValueType> for FixedSizeSignature0ValueType1 {
+    #[inline(always)]
+    unsafe fn params(ret: *mut FixedSizeSignature1ValueType1, this: *const Self, param_types: IndependentValueType) {
+        FixedSizeSignature0ValueType1::params_1_independent_value_type(ret, this, param_types)
+    }
+}
+
+pub trait Construct<T>: Sized {
+    unsafe fn construct(this: *mut Self, returns: *const T, params: *const T);
+}
+
+#[cfg(feature = "v8")]
+impl<const N: usize, const M: usize, const K: usize> Construct<MachineType>
+    for FixedSizeSignature<MachineType, N, M, K>
 {
-    #[inline]
-    pub unsafe fn ctor_ValueType_ptr(this: *mut Self, returns: *const ValueType, params: *const ValueType) {
-        *(this as *mut Signature<ValueType>) =
-            Signature::<ValueType>::new(kNumReturns, kNumParams, &raw mut (*this).reps_ as *const ValueType);
-        rt::construct_array(&raw mut (*this).reps_ as *mut ValueType, rt::len(&raw const (*this).reps_), |e_1| {
-            *e_1 = ValueType::new()
-        });
-        __Cr_copy_T_T_T_128_abaf9::<ValueType>(
-            returns,
-            returns.add(kNumReturns),
-            &raw mut (*this).reps_ as *mut ValueType,
-        );
-        __Cr_copy_T_T_T_128_abaf9::<ValueType>(
-            params,
-            params.add(kNumParams),
-            (&raw mut (*this).reps_ as *mut ValueType).add(kNumReturns),
-        );
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, returns: *const MachineType, params: *const MachineType) {
+        FixedSizeSignature::<MachineType, N, M, K>::construct(this, returns, params)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<const N: usize, const M: usize, const K: usize> Construct<ValueType> for FixedSizeSignature<ValueType, N, M, K> {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, returns: *const ValueType, params: *const ValueType) {
+        FixedSizeSignature::<ValueType, N, M, K>::construct(this, returns, params)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<const NUM_RETURNS: usize, const NUM_PARAMS: usize, const N: usize> Construct<ValueKind>
+    for FixedSizeSignature<ValueKind, NUM_RETURNS, NUM_PARAMS, N>
+{
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, returns: *const ValueKind, params: *const ValueKind) {
+        FixedSizeSignature::<ValueKind, NUM_RETURNS, NUM_PARAMS, N>::construct_value_kind(this, returns, params)
     }
 }
 
 /// Specialization for zero-sized signatures.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_FixedSizeSignature_bf14f<T> {
+pub struct FixedSizeSignature0<T> {
     pub base: Signature<T>,
 }
 
-impl internal_FixedSizeSignature_bf14f<ValueKind> {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { base: Signature::<u8>::new(0, 0, std::ptr::null::<ValueKind>()) } }
-
+impl<T: Copy> FixedSizeSignature0<T> {
     /// Add return types.
     #[inline]
-    pub unsafe fn Returns_ValueKind_ValueKind(
-        ret: *mut FixedSizeSignature_ValueKind_2,
-        return_types: ValueKind,
-        return_types_2: ValueKind,
-    ) {
-        FixedSizeSignature_ValueKind_2::ctor(
+    pub unsafe fn returns(ret: *mut FixedSizeSignature<T, 1, 0, 1>, return_types: T)
+    where
+        FixedSizeSignature<T, 1, 0, 1>: Construct<T>,
+    {
+        <FixedSizeSignature<T, 1, 0, 1> as Construct<T>>::construct(
             ret,
-            initializer_list::<u8> {
-                __begin_: &[return_types, return_types_2] as *const [ValueKind; 2] as *const ValueKind,
-                __size_: 2,
-            }
-            .begin(),
-            std::ptr::null::<ValueKind>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Returns_ValueKind(ret: *mut FixedSizeSignature_ValueKind_1, return_types: ValueKind) {
-        FixedSizeSignature_ValueKind_1::ctor(
-            ret,
-            initializer_list::<u8> {
-                __begin_: &[return_types] as *const [ValueKind; 1] as *const ValueKind,
-                __size_: 1,
-            }
-            .begin(),
-            std::ptr::null::<ValueKind>(),
+            initializer_list::<T> { __begin: &[return_types] as *const [T; 1] as *const T, __size: 1 }.begin(),
+            std::ptr::null::<T>(),
         );
     }
 
     /// Add parameters.
     #[inline]
-    pub unsafe fn Params_ValueKind_4cfd(
-        ret: *mut FixedSizeSignature_ValueKind_0_6,
-        param_types: ValueKind,
-        param_types_2: ValueKind,
-        param_types_3: ValueKind,
-        param_types_4: ValueKind,
-        param_types_5: ValueKind,
-        param_types_6: ValueKind,
-    ) {
-        FixedSizeSignature_ValueKind_0_6::ctor(
+    pub unsafe fn params_2(
+        ret: *mut FixedSizeSignature<T, 0, 4, 4>,
+        param_types: T,
+        param_types_2: T,
+        param_types_3: T,
+        param_types_4: T,
+    ) where
+        FixedSizeSignature<T, 0, 4, 4>: Construct<T>,
+    {
+        <FixedSizeSignature<T, 0, 4, 4> as Construct<T>>::construct(
             ret,
-            std::ptr::null::<ValueKind>(),
-            initializer_list::<u8> {
-                __begin_: &[param_types, param_types_2, param_types_3, param_types_4, param_types_5, param_types_6]
-                    as *const [ValueKind; 6] as *const ValueKind,
-                __size_: 6,
+            std::ptr::null::<T>(),
+            initializer_list::<T> {
+                __begin: &[param_types, param_types_2, param_types_3, param_types_4] as *const [T; 4] as *const T,
+                __size: 4,
             }
             .begin(),
         );
     }
 
     #[inline]
-    pub unsafe fn Params_ValueKind_2bf9(
-        ret: *mut FixedSizeSignature_ValueKind_0_5,
-        param_types: ValueKind,
-        param_types_2: ValueKind,
-        param_types_3: ValueKind,
-        param_types_4: ValueKind,
-        param_types_5: ValueKind,
-    ) {
-        FixedSizeSignature_ValueKind_0_5::ctor(
+    pub unsafe fn params_3(ret: *mut FixedSizeSignature<T, 0, 2, 2>, param_types: T, param_types_2: T)
+    where
+        FixedSizeSignature<T, 0, 2, 2>: Construct<T>,
+    {
+        <FixedSizeSignature<T, 0, 2, 2> as Construct<T>>::construct(
             ret,
-            std::ptr::null::<ValueKind>(),
-            initializer_list::<u8> {
-                __begin_: &[param_types, param_types_2, param_types_3, param_types_4, param_types_5]
-                    as *const [ValueKind; 5] as *const ValueKind,
-                __size_: 5,
-            }
-            .begin(),
+            std::ptr::null::<T>(),
+            initializer_list::<T> { __begin: &[param_types, param_types_2] as *const [T; 2] as *const T, __size: 2 }
+                .begin(),
         );
     }
 
     #[inline]
-    pub unsafe fn Params_ValueKind_5cb7(
-        ret: *mut FixedSizeSignature_ValueKind_0_4,
-        param_types: ValueKind,
-        param_types_2: ValueKind,
-        param_types_3: ValueKind,
-        param_types_4: ValueKind,
-    ) {
-        FixedSizeSignature_ValueKind_0_4::ctor(
+    pub unsafe fn params(ret: *mut FixedSizeSignature<T, 0, 1, 1>, param_types: T)
+    where
+        FixedSizeSignature<T, 0, 1, 1>: Construct<T>,
+    {
+        <FixedSizeSignature<T, 0, 1, 1> as Construct<T>>::construct(
             ret,
-            std::ptr::null::<ValueKind>(),
-            initializer_list::<u8> {
-                __begin_: &[param_types, param_types_2, param_types_3, param_types_4] as *const [ValueKind; 4]
-                    as *const ValueKind,
-                __size_: 4,
-            }
-            .begin(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Params_ValueKind_ValueKind_ValueKind(
-        ret: *mut FixedSizeSignature_ValueKind_0_3,
-        param_types: ValueKind,
-        param_types_2: ValueKind,
-        param_types_3: ValueKind,
-    ) {
-        FixedSizeSignature_ValueKind_0_3::ctor(
-            ret,
-            std::ptr::null::<ValueKind>(),
-            initializer_list::<u8> {
-                __begin_: &[param_types, param_types_2, param_types_3] as *const [ValueKind; 3] as *const ValueKind,
-                __size_: 3,
-            }
-            .begin(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Params_ValueKind_ValueKind(
-        ret: *mut FixedSizeSignature_ValueKind_0_2,
-        param_types: ValueKind,
-        param_types_2: ValueKind,
-    ) {
-        FixedSizeSignature_ValueKind_0_2::ctor(
-            ret,
-            std::ptr::null::<ValueKind>(),
-            initializer_list::<u8> {
-                __begin_: &[param_types, param_types_2] as *const [ValueKind; 2] as *const ValueKind,
-                __size_: 2,
-            }
-            .begin(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Params_ValueKind(ret: *mut FixedSizeSignature_ValueKind_0_1, param_types: ValueKind) {
-        FixedSizeSignature_ValueKind_0_1::ctor(
-            ret,
-            std::ptr::null::<ValueKind>(),
-            initializer_list::<u8> {
-                __begin_: &[param_types] as *const [ValueKind; 1] as *const ValueKind,
-                __size_: 1,
-            }
-            .begin(),
+            std::ptr::null::<T>(),
+            initializer_list::<T> { __begin: &[param_types] as *const [T; 1] as *const T, __size: 1 }.begin(),
         );
     }
 }
 
-impl internal_FixedSizeSignature_bf14f<MachineType> {
-    #[inline]
-    pub unsafe fn Returns_MachineType(ret: *mut FixedSizeSignature_MachineType_1, return_types: MachineType) {
-        FixedSizeSignature_MachineType_1::ctor_MachineType_ptr(
-            ret,
-            initializer_list::<MachineType> {
-                __begin_: &[return_types] as *const [MachineType; 1] as *const MachineType,
-                __size_: 1,
-            }
-            .begin(),
-            std::ptr::null::<MachineType>(),
-        );
-    }
+#[cfg(feature = "tests")]
+pub trait Params_2<ParamTypes0>: Sized {
+    unsafe fn params(ret: *mut FixedSizeSignature1ValueType0, param_types: ParamTypes0);
+}
 
-    #[inline]
-    pub unsafe fn Params_MachineType_91b1(
-        ret: *mut FixedSizeSignature_MachineType_0_4,
-        param_types: MachineType,
-        param_types_2: MachineType,
-        param_types_3: MachineType,
-        param_types_4: MachineType,
-    ) {
-        FixedSizeSignature_MachineType_0_4::ctor_MachineType_ptr(
-            ret,
-            std::ptr::null::<MachineType>(),
-            initializer_list::<MachineType> {
-                __begin_: &[param_types, param_types_2, param_types_3, param_types_4] as *const [MachineType; 4]
-                    as *const MachineType,
-                __size_: 4,
-            }
-            .begin(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Params_MachineType_MachineType(
-        ret: *mut FixedSizeSignature_MachineType_0_2,
-        param_types: MachineType,
-        param_types_2: MachineType,
-    ) {
-        FixedSizeSignature_MachineType_0_2::ctor_MachineType_ptr(
-            ret,
-            std::ptr::null::<MachineType>(),
-            initializer_list::<MachineType> {
-                __begin_: &[param_types, param_types_2] as *const [MachineType; 2] as *const MachineType,
-                __size_: 2,
-            }
-            .begin(),
-        );
+#[cfg(feature = "unittests")]
+impl Params_2<IndependentHeapType> for FixedSizeSignature0<ValueType> {
+    #[inline(always)]
+    unsafe fn params(ret: *mut FixedSizeSignature1ValueType0, param_types: IndependentHeapType) {
+        FixedSizeSignature0::<ValueType>::params_0_independent_heap_type(ret, param_types)
     }
 }
 
-impl internal_FixedSizeSignature_bf14f<ValueType> {
-    #[inline]
-    pub unsafe fn Returns_IndependentValueType(
-        ret: *mut FixedSizeSignature_ValueType_1,
-        return_types: IndependentValueType,
-    ) {
-        FixedSizeSignature_ValueType_1::ctor_ValueType_ptr(
-            ret,
-            initializer_list::<ValueType> {
-                __begin_: &[return_types.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
-                __size_: 1,
-            }
-            .begin(),
-            std::ptr::null::<ValueType>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Returns_ValueType(ret: *mut FixedSizeSignature_ValueType_1, return_types: ValueType) {
-        FixedSizeSignature_ValueType_1::ctor_ValueType_ptr(
-            ret,
-            initializer_list::<ValueType> {
-                __begin_: &[return_types] as *const [ValueType; 1] as *const ValueType,
-                __size_: 1,
-            }
-            .begin(),
-            std::ptr::null::<ValueType>(),
-        );
+#[cfg(feature = "tests")]
+impl Params_2<IndependentValueType> for FixedSizeSignature0<ValueType> {
+    #[inline(always)]
+    unsafe fn params(ret: *mut FixedSizeSignature1ValueType0, param_types: IndependentValueType) {
+        FixedSizeSignature0::<ValueType>::params_0_independent_value_type(ret, param_types)
     }
 }

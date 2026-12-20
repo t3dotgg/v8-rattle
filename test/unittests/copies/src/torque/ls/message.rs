@@ -4,139 +4,129 @@
 //
 // From src/torque/ls/message.h
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::map::JsonObject;
+use crate::lib::map::MapJsonValue;
+use crate::lib::memory::allocator;
 use crate::lib::string::basic_string;
 use crate::src::torque::ls::json::JsonValue;
 use crate::src::torque::ls::message::{
-    BaseJsonAccessor, DocumentSymbolParams, DocumentSymbolRequest_VTABLE, DocumentSymbolResponse,
-    DocumentSymbolResponse_VTABLE, GotoDefinitionRequest_VTABLE, GotoDefinitionResponse_VTABLE, InitializeParams,
-    InitializeRequest_VTABLE, InitializeResponse_VTABLE, InitializeResult, Location, Message,
-    PublishDiagnosticsNotification_VTABLE, PublishDiagnosticsParams, RegistrationParams, RegistrationRequest_VTABLE,
-    Request, Request_bool_VTABLE, Response, TextDocumentPositionParams,
+    BaseJsonAccessor, DocumentSymbolParams, InitializeParams, InitializeResult, Location, Message,
+    PublishDiagnosticsParams, REQUEST_BOOL_VTABLE, REQUEST_DOCUMENT_SYMBOL_PARAMS_VTABLE,
+    REQUEST_INITIALIZE_PARAMS_VTABLE, REQUEST_PUBLISH_DIAGNOSTICS_PARAMS_VTABLE, REQUEST_REGISTRATION_PARAMS_VTABLE,
+    REQUEST_TEXT_DOCUMENT_POSITION_PARAMS_VTABLE, RESPONSE_ARRAY_RESULT_VTABLE, RESPONSE_INITIALIZE_RESULT_VTABLE,
+    RESPONSE_LOCATION_VTABLE, RegistrationParams, RequestVtable, Response, ResponseArrayResult,
+    TextDocumentPositionParams,
 };
 
-impl BaseJsonAccessor {
+impl RequestVtable<TextDocumentPositionParams> {
     #[inline]
-    pub unsafe fn GetObject_InitializeParams(
-        ret: *mut InitializeParams,
-        this: *mut Self,
-        property: *const basic_string<i8>,
-    ) {
-        *ret = InitializeParams::new(Self::GetObjectProperty(this, property));
-    }
-}
-
-impl Request<TextDocumentPositionParams> {
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        Message::op_assign(this as *mut Message, p1 as *mut Message);
+    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
+        Message::assign_move(this as *mut Message, p1 as *mut Message);
         this
     }
 
     #[inline]
-    pub unsafe fn ls_ctor_8cb69(this: *mut Self) {
-        Message::ctor(this as *mut Message);
-        (*this).base.base.vptr = &raw const GotoDefinitionRequest_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        Message::construct(this as *mut Message);
+        (*this).base.base.vptr = &raw const REQUEST_TEXT_DOCUMENT_POSITION_PARAMS_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-impl Request<PublishDiagnosticsParams> {
+impl RequestVtable<PublishDiagnosticsParams> {
     #[inline]
-    pub unsafe fn ls_ctor_JsonValue_6bad8(this: *mut Self, value: *mut JsonValue) {
+    pub unsafe fn construct_with_value(this: *mut Self, value: *mut JsonValue) {
         {
-            rt::temp!(t_1, JsonValue);
-            JsonValue::ctor_JsonValue_ref(t_1.p(), value);
-            Message::ctor_JsonValue(this as *mut Message, t_1.live());
+            rt::temp!(t, JsonValue);
+            JsonValue::construct_move(t.p(), value);
+            Message::construct_with_value(this as *mut Message, t.live());
         }
-        (*this).base.base.vptr = &raw const PublishDiagnosticsNotification_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = &raw const REQUEST_PUBLISH_DIAGNOSTICS_PARAMS_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-impl Request<RegistrationParams> {
+impl RequestVtable<RegistrationParams> {
     #[inline]
-    pub unsafe fn ls_ctor_JsonValue_768d9(this: *mut Self, value: *mut JsonValue) {
+    pub unsafe fn construct_with_value(this: *mut Self, value: *mut JsonValue) {
         {
-            rt::temp!(t_1, JsonValue);
-            JsonValue::ctor_JsonValue_ref(t_1.p(), value);
-            Message::ctor_JsonValue(this as *mut Message, t_1.live());
+            rt::temp!(t, JsonValue);
+            JsonValue::construct_move(t.p(), value);
+            Message::construct_with_value(this as *mut Message, t.live());
         }
-        (*this).base.base.vptr = &raw const RegistrationRequest_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = &raw const REQUEST_REGISTRATION_PARAMS_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-impl Request<bool> {
+impl RequestVtable<bool> {
     #[inline]
-    pub unsafe fn ls_ctor_9932e(this: *mut Self) {
-        Message::ctor(this as *mut Message);
-        (*this).base.base.vptr = &raw const Request_bool_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        Message::construct(this as *mut Message);
+        (*this).base.base.vptr = &raw const REQUEST_BOOL_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-impl Request<DocumentSymbolParams> {
+impl RequestVtable<DocumentSymbolParams> {
     #[inline]
-    pub unsafe fn ls_ctor_82f66(this: *mut Self) {
-        Message::ctor(this as *mut Message);
-        (*this).base.base.vptr = &raw const DocumentSymbolRequest_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        Message::construct(this as *mut Message);
+        (*this).base.base.vptr = &raw const REQUEST_DOCUMENT_SYMBOL_PARAMS_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-impl Request<InitializeParams> {
+impl RequestVtable<InitializeParams> {
     #[inline]
-    pub unsafe fn ls_ctor_e7686(this: *mut Self) {
-        Message::ctor(this as *mut Message);
-        (*this).base.base.vptr = &raw const InitializeRequest_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        Message::construct(this as *mut Message);
+        (*this).base.base.vptr = &raw const REQUEST_INITIALIZE_PARAMS_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn ls_params_0291b(ret: *mut InitializeParams, this: *mut Self) {
+    pub unsafe fn params_initialize_params(ret: *mut InitializeParams, this: *mut Self) {
         {
-            rt::temp!(t_1, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
-            BaseJsonAccessor::GetObject_InitializeParams(ret, this as *mut BaseJsonAccessor, t_1.live());
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
+            BaseJsonAccessor::get_object::<InitializeParams>(ret, this as *mut BaseJsonAccessor, t.live());
         }
     }
 }
 
 impl Response<InitializeResult> {
     #[inline]
-    pub unsafe fn ls_ctor_JsonValue_71776(this: *mut Self, value: *mut JsonValue) {
+    pub unsafe fn construct_with_value(this: *mut Self, value: *mut JsonValue) {
         {
-            rt::temp!(t_1, JsonValue);
-            JsonValue::ctor_JsonValue_ref(t_1.p(), value);
-            Message::ctor_JsonValue(this as *mut Message, t_1.live());
+            rt::temp!(t, JsonValue);
+            JsonValue::construct_move(t.p(), value);
+            Message::construct_with_value(this as *mut Message, t.live());
         }
-        (*this).base.base.vptr = &raw const InitializeResponse_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = &raw const RESPONSE_INITIALIZE_RESULT_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
 impl Response<Location> {
     #[inline]
-    pub unsafe fn ls_ctor_JsonValue_a67cd(this: *mut Self, value: *mut JsonValue) {
+    pub unsafe fn construct_with_value(this: *mut Self, value: *mut JsonValue) {
         {
-            rt::temp!(t_1, JsonValue);
-            JsonValue::ctor_JsonValue_ref(t_1.p(), value);
-            Message::ctor_JsonValue(this as *mut Message, t_1.live());
+            rt::temp!(t, JsonValue);
+            JsonValue::construct_move(t.p(), value);
+            Message::construct_with_value(this as *mut Message, t.live());
         }
-        (*this).base.base.vptr = &raw const GotoDefinitionResponse_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = &raw const RESPONSE_LOCATION_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-impl DocumentSymbolResponse {
+impl ResponseArrayResult {
     #[inline]
-    pub unsafe fn ctor_JsonValue(this: *mut Self, value: *mut JsonValue) {
+    pub unsafe fn construct_with_value(this: *mut Self, value: *mut JsonValue) {
         {
-            rt::temp!(t_1, JsonValue);
-            JsonValue::ctor_JsonValue_ref(t_1.p(), value);
-            Message::ctor_JsonValue(this as *mut Message, t_1.live());
+            rt::temp!(t, JsonValue);
+            JsonValue::construct_move(t.p(), value);
+            Message::construct_with_value(this as *mut Message, t.live());
         }
-        (*this).base.base.vptr = &raw const DocumentSymbolResponse_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = &raw const RESPONSE_ARRAY_RESULT_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn id(this: *const Self) -> i32 {
-        rt::f64_to_i32(JsonValue::ToNumber(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<3>(
-            Message::object_const(this as *const Message),
+        rt::f64_to_i32(JsonValue::to_number(MapJsonValue::at_i8::<3>(
+            Message::object(this as *const Message),
             rt::literal(b"id\0"),
         )))
     }

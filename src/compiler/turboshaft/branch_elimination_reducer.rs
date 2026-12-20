@@ -4,2658 +4,102 @@
 //
 // From src/compiler/turboshaft/branch-elimination-reducer.h
 
-use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_178e3, reverse_iterator};
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{
-    __Cr_optional_15d95, __Cr_optional_KnownCondition_05f84, __Cr_optional_KnownCondition_66e1f,
-    __Cr_optional_KnownCondition_99bd8,
-};
-use crate::src::base::iterator::{base_Reversed_T_104_473a1, iterator_range};
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ac348};
-use crate::src::base::vector::base_Vector_02473;
+use crate::lib::iterator::{ne_ptr, reverse_iterator};
+use crate::lib::optional::{NULLOPT, OptionalKnownCondition, OptionalKnownCondition_2, OptionalKnownCondition_3, optional};
+use crate::src::base::iterator::{iterate_without_last_t, iterator_range, reversed};
+use crate::src::base::logging::unreachable;
+use crate::src::base::small_vector::SmallVector;
+use crate::src::base::vector::Vector;
 use crate::src::common::globals::BranchHint;
 use crate::src::compiler::common_operator::{DeoptimizeParameters, TrapId};
+use crate::src::compiler::turboshaft::assembler;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerOpInterface, Assembler_GraphVisitor_0103, Assembler_GraphVisitor_0a00,
-    Assembler_GraphVisitor_9ab6, EmitProjectionReducer, GraphEmitter, GraphEmitter_3092, GraphEmitter_7f85,
-    GraphEmitter_fd6c, ReducerBase, StackBottom,
+    AssemblerData, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+    AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+    AssemblerMachineOptimizationReducerBranchEliminationReducer, AssemblerOpInterface, Construct, CurrentBlock,
+    Destroy, EmitProjectionReducer, GraphEmitter, GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer,
+    GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer,
+    GraphEmitterMachineOptimizationReducerBranchEliminationReducer, InputGraph, OutputGraph, PhaseZone, ReducerBase,
+    StackBottom,
 };
-use crate::src::compiler::turboshaft::copying_phase::{GraphVisitor, GraphVisitor_98b2};
-use crate::src::compiler::turboshaft::graph::{Block, Graph, Graph_OperationIterator, RandomAccessStackDominatorNode_Block};
+use crate::src::compiler::turboshaft::copying_phase::{
+    GraphVisitor,
+    GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer,
+};
+use crate::src::compiler::turboshaft::graph::{Block, Graph, OperationIterator, RandomAccessStackDominatorNode};
 use crate::src::compiler::turboshaft::index::{
-    Any, ConstOrV_Word32_u32, EagerFrameState, None_, OpIndex, OptionalV, V, V_AnyOrNone, WordWithBits,
+    Any, ConstOrVWord32, EagerFrameState, None_, OpIndex, OptionalV, V, VAnyOrNone, WordWithBits,
 };
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::{
-    LateLoadEliminationReducer_9dc1, turboshaft_LateLoadEliminationReducer_5058f,
+    LateLoadEliminationReducerGraphEmitter, LateLoadEliminationReducer_2,
 };
 use crate::src::compiler::turboshaft::layered_hash_map::{
-    LayeredHashMap, turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e,
-    turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a, turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f,
+    LayeredHashMap, LayeredHashMap_2, LayeredHashMap_3, LayeredHashMap_4,
 };
 use crate::src::compiler::turboshaft::loop_unrolling_reducer::LoopStackCheckElisionReducer;
-use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer_4207;
+use crate::src::compiler::turboshaft::machine_optimization_reducer::{
+    MachineOptimizationReducer, MachineOptimizationReducerBranchEliminationReducer,
+};
 use crate::src::compiler::turboshaft::operations::{
-    BranchOp, DeoptimizeIfOp, GotoOp, OpEffects, Operation, OperationT, PhiOp, ReturnOp, SelectOp_Implementation,
-    SwitchOp, SwitchOp_Case, opcode_,
+    BranchOp, DeoptimizeIfOp, GotoOp, OPERATION_T_OPCODE, OpEffects, Operation, OperationT, PhiOp, ReturnOp, SelectOp,
+    SelectOpImplementation, SwitchOp, SwitchOpCase,
 };
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
-use crate::src::compiler::turboshaft::utils::ShouldSkipOptimizationStep;
+use crate::src::compiler::turboshaft::utils::should_skip_optimization_step;
 use crate::src::compiler::turboshaft::value_numbering_reducer::{
-    ValueNumberingReducer, ValueNumberingReducer_60ea, ValueNumberingReducer_dc90, ValueNumberingReducer_eec5,
+    ValueNumberingReducer, ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+    ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+    ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer,
 };
-use crate::src::compiler::turboshaft::variable_reducer::{VariableReducer, VariableReducer_60fb};
-use crate::src::compiler::turboshaft::wasm_code_coverage_reducer::WasmCodeCoverageReducer_4963;
-use crate::src::copies::base::iterator::IterateWithoutLast_9368;
+use crate::src::compiler::turboshaft::variable_reducer::{
+    VariableReducer,
+    VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer,
+};
+use crate::src::compiler::turboshaft::wasm_code_coverage_reducer::WasmCodeCoverageReducer;
 use crate::src::zone::zone_containers::ZoneVector;
+#[cfg(feature = "unittests")]
+use crate::src::compiler::turboshaft::assembler::{
+    EmitProjectionReducerBranchEliminationReducerGraphVisitor,
+    EmitProjectionReducerBranchEliminationReducerMachineOptimizationReducer,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchEliminationReducer<Next> {
     pub base: Next,
-    /// TODO(dmercadier): use the SnapshotTable to replace {dominator_path_} and
-    /// {known_conditions_}, and to reuse the existing merging/replay logic of the
+    /// TODO(dmercadier): use the SnapshotTable to replace {dominator_path} and
+    /// {known_conditions}, and to reuse the existing merging/replay logic of the
     /// SnapshotTable.
-    pub dominator_path_: ZoneVector<*mut Block>,
-    pub known_conditions_: LayeredHashMap<BranchEliminationReducer_KnownCondition<Next>>,
-}
-
-impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_dc90>> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_66cdf(this: *mut Self) {
-        EmitProjectionReducer::<ValueNumberingReducer_dc90>::turboshaft_ctor_fe493(
-            this as *mut EmitProjectionReducer<ValueNumberingReducer_dc90>,
-        );
-        (*this).dominator_path_ =
-            ZoneVector::<*mut Block>::new(Assembler_GraphVisitor_0a00::phase_zone(Self::Asm::<
-                Assembler_GraphVisitor_0a00,
-            >(this)));
-        turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::ctor(
-            &raw mut (*this).known_conditions_,
-            Assembler_GraphVisitor_0a00::phase_zone(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
-            Graph::DominatorTreeDepth(Assembler_GraphVisitor_0a00::input_graph(
-                Self::Asm::<Assembler_GraphVisitor_0a00>(this),
-            ))
-            .wrapping_mul(2),
-        );
-    }
-
-    // TODO(dmercadier): Add static_assert that this is ran as part of a
-    // CopyingPhase.
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_0385a(this: *mut Self, new_block: *mut Block) {
-        ValueNumberingReducer_dc90::turboshaft_Bind_Block_ptr_57ab7(this as *mut ValueNumberingReducer_dc90, new_block);
-        if ShouldSkipOptimizationStep() {
-            // It's important to have a ShouldSkipOptimizationStep here, because
-            // {known_conditions_} assumes that we perform all branch elimination
-            // possible (which implies that we don't ever insert twice the same thing
-            // in {known_conditions_}). If we stop doing ReduceBranch because of
-            // ShouldSkipOptimizationStep, then this assumption doesn't hold anymore,
-            // and we should thus stop updating {known_conditions_} to not trigger
-            // some DCHECKs.
-            return;
-        }
-        // Update {known_conditions_} based on where {new_block} is in the dominator
-        // tree.
-        Self::ResetToBlock(this, new_block);
-        Self::turboshaft_ReplayMissingPredecessors_Block_ptr_88744(this, new_block);
-        Self::StartLayer(this, new_block);
-        if Block::IsBranchTarget(new_block) {
-            // The current block is a branch target, so we add the branch condition
-            // along with its value in {known_conditions_}.
-            let op = Block::turboshaft_LastOperation_Graph_ref_const_70277(
-                Block::LastPredecessor(new_block),
-                Assembler_GraphVisitor_0a00::output_graph(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
-            ) as *const Operation;
-            let branch = Operation::turboshaft_TryCast_const_1024_c504d::<
-                BranchOp,
-                { OperationT::<BranchOp>::turboshaft_opcode_5cf51 },
-            >(op);
-            if !branch.is_null() {
-                if turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::Contains(
-                    &raw mut (*this).known_conditions_,
-                    BranchOp::condition(branch),
-                ) {
-                    // We won't learn anything new about the condition here.
-                    return;
-                }
-                let condition_value: BranchEliminationReducer_KnownCondition<
-                    EmitProjectionReducer<ValueNumberingReducer_dc90>,
-                > = if (*branch).if_true == new_block {
-                    BranchEliminationReducer_KnownCondition::<EmitProjectionReducer<ValueNumberingReducer_dc90>>::NonZero()
-                } else {
-                    BranchEliminationReducer_KnownCondition::<EmitProjectionReducer<ValueNumberingReducer_dc90>>::Zero()
-                };
-                turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::InsertNewKey(
-                    &raw mut (*this).known_conditions_,
-                    BranchOp::condition(branch),
-                    condition_value,
-                );
-            } else {
-                let switch_op = Operation::turboshaft_TryCast_const_1024_c504d::<
-                    SwitchOp,
-                    { OperationT::<SwitchOp>::turboshaft_opcode_5ec9c },
-                >(op);
-                if !switch_op.is_null() {
-                    if turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::Contains(
-                        &raw mut (*this).known_conditions_,
-                        SwitchOp::input(switch_op),
-                    ) {
-                        // TODO(dmercadier): The LayeredHashMap doesn't support updating
-                        // existing entries. If it did, then we could here only skip Exact and
-                        // still update the entry in the AnyNonZero case. Switching to a
-                        // SnapshotTable would fix this issue.
-                        return;
-                    }
-                    for cas in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
-                        if (*cas).destination == new_block {
-                            turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::InsertNewKey(
-                                &raw mut (*this).known_conditions_,
-                                SwitchOp::input(switch_op),
-                                BranchEliminationReducer_KnownCondition::<
-                                    EmitProjectionReducer<ValueNumberingReducer_dc90>,
-                                >::Exact((*cas).value),
-                            );
-                            return;
-                        }
-                    }
-                    // We are in the default case, which means that we are not learning
-                    // anything about `switch_op->input()`.
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceSwitch_V_Word32_Vector_Case_Block_ptr_BranchHint_89990(
-        this: *mut Self,
-        input: V<WordWithBits<32>>,
-        cases: base_Vector_02473<SwitchOp_Case>,
-        default_case: *mut Block,
-        default_hint: BranchHint,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let mut cond_value = Self::GetExact(this, input.base);
-            if cond_value.__Cr_to_bool_const_b2e93() {
-                // We already know the value of {cond}. We thus remove this switch and
-                // just Goto to the right destination.
-                for cas in rt::each(cases.begin(), cases.end()) {
-                    if (*cas).value == *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut cond_value) {
-                        AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_Goto_Block_ptr_7b922(
-                            &raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this))
-                                .base_GraphVisitor_dc2a
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            (*cas).destination,
-                        );
-                        return V::<None_>::Invalid();
-                    }
-                }
-                // No case matched the current value of the input, which means that we'll
-                // end up in the default case.
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_Goto_Block_ptr_7b922(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this))
-                        .base_GraphVisitor_dc2a
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    default_case,
-                );
-                return V::<None_>::Invalid();
-            }
-            // We can't optimize this branch.
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_dc90>::ReduceSwitch_V_Word32_a8ab(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_dc90>,
-            input,
-            cases,
-            default_case,
-            default_hint,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceBranch_V_Word32_Block_ptr_Block_ptr_BranchHint_6a152(
-        this: *mut Self,
-        cond: V<WordWithBits<32>>,
-        if_true: *mut Block,
-        if_false: *mut Block,
-        hint: BranchHint,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let if_true_origin =
-                GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::OriginForBlockStart(
-                    &raw const (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a,
-                    if_true,
-                );
-            if !if_true_origin.is_null() {
-                let if_false_origin =
-                    GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::OriginForBlockStart(
-                        &raw const (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a,
-                        if_false,
-                    );
-                if !if_false_origin.is_null() {
-                    let first_op_true = Block::FirstOperation(
-                        if_true_origin,
-                        Assembler_GraphVisitor_0a00::input_graph(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
-                    );
-                    let first_op_false = Block::FirstOperation(
-                        if_false_origin,
-                        Assembler_GraphVisitor_0a00::input_graph(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
-                    );
-                    let true_goto = Operation::turboshaft_TryCast_const_1024_c504d::<
-                        GotoOp,
-                        { OperationT::<GotoOp>::turboshaft_opcode_ae64e },
-                    >(first_op_true);
-                    let false_goto = Operation::turboshaft_TryCast_const_1024_c504d::<
-                        GotoOp,
-                        { OperationT::<GotoOp>::turboshaft_opcode_ae64e },
-                    >(first_op_false);
-                    // We apply the fourth optimization, replacing empty braches with a
-                    // Goto to their destination (if it's the same block).
-                    if !true_goto.is_null()
-                        && !false_goto.is_null()
-                        && (*true_goto).destination == (*false_goto).destination
-                    {
-                        let merge_block = (*true_goto).destination;
-                        if !Block::HasPhis(
-                            merge_block,
-                            Assembler_GraphVisitor_0a00::input_graph(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
-                        ) {
-                            // Using `ReduceInputGraphGoto()` here enables more optimizations.
-                            AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_Goto_Block_ptr_7b922(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::MapToNewGraph(&raw const (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a, merge_block));
-                            return V::<None_>::Invalid();
-                        }
-                    }
-                }
-            }
-            let mut cond_value =
-                turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::Get(&raw mut (*this).known_conditions_, cond);
-            if cond_value.__Cr_to_bool_const_b2e93() {
-                // We already know the value of {cond}. We thus remove the branch (this is
-                // the "first" optimization in the documentation at the top of this
-                // module).
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_Goto_Block_ptr_7b922(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this))
-                        .base_GraphVisitor_dc2a
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    if (*__Cr_optional_KnownCondition_99bd8::__Cr_op_arrow_020a9(&raw mut cond_value)).IsZero() {
-                        if_false
-                    } else {
-                        if_true
-                    },
-                );
-                return V::<None_>::Invalid();
-            }
-            // We can't optimize this branch.
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_dc90>::ReduceBranch_V_Word32_1e8a(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_dc90>,
-            cond,
-            if_true,
-            if_false,
-            hint,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceSelect_V_Word32_V_Any_V_Any_RegisterRepresentation_Bra_22204(
-        this: *mut Self,
-        cond: V<WordWithBits<32>>,
-        vtrue: V<Any>,
-        vfalse: V<Any>,
-        rep: RegisterRepresentation,
-        hint: BranchHint,
-        implem: SelectOp_Implementation,
-    ) -> V<Any> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let mut cond_value =
-                turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::Get(&raw mut (*this).known_conditions_, cond);
-            if cond_value.__Cr_to_bool_const_b2e93() {
-                if (*__Cr_optional_KnownCondition_99bd8::__Cr_op_arrow_020a9(&raw mut cond_value)).IsZero() {
-                    return vfalse;
-                } else {
-                    return vtrue;
-                }
-            }
-        }
-        V::<Any>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_dc90>::ReduceSelect_V_Word32_V_Any_2148(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_dc90>,
-            cond,
-            vtrue,
-            vfalse,
-            rep,
-            hint,
-            implem,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_e3a30(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let destination_origin =
-                GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::OriginForBlockStart(
-                    &raw const (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a,
-                    destination,
-                );
-            if destination_origin.is_null() || !Block::IsMerge(destination_origin) {
-                break 'no_change;
-            }
-            // Maximum size up to which we allow cloning a block. Cloning too large
-            // blocks will lead to increasing the size of the graph too much, which will
-            // lead to slower compile time, and larger generated code.
-            // TODO(dmercadier): we might want to exclude Phis from this, since they are
-            // typically removed when we clone a block. However, computing the number of
-            // operations in a block excluding Phis is more costly (because we'd have to
-            // iterate all of the operations one by one).
-            // TODO(dmercadier): this "13" was selected fairly arbitrarily (= it sounded
-            // reasonable). It could be useful to run a few benchmarks to see if we can
-            // find a more optimal number.
-            let last_op = Block::turboshaft_LastOperation_Graph_ref_const_7c866(
-                destination_origin,
-                Assembler_GraphVisitor_0a00::input_graph(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
-            );
-            if Block::OpCountUpperBound(destination_origin) > BranchEliminationReducer_ReduceGoto_kMaxOpCountForCloning
-            {
-                break 'no_change;
-            }
-            if !VariableReducer::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::turboshaft_CanCreateNVariables_usize_3ec5f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base, Block::OpCountUpperBound(destination_origin) as usize) {
-                break 'no_change;
-            }
-            if PipelineData::is_wasm(Assembler_GraphVisitor_0a00::data(Self::Asm::<Assembler_GraphVisitor_0a00>(this)))
-            {
-                // Wasm cannot handle it if too many deoptimization exits are created
-                // (kTooManyDeoptimizationBailouts in the CodeGenerator). In Wasm,
-                // DeoptimizeIfOps are rare and cloning them is probably not worth the
-                // metadata overhead.
-                let range_1 = Graph::operations_const(
-                    Assembler_GraphVisitor_0a00::input_graph(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
-                    destination_origin,
-                );
-                let mut begin_1 =
-                    iterator_range::<Graph_OperationIterator<*const Graph>>::base_begin_const_1eae7(&raw const range_1);
-                let end_1 =
-                    iterator_range::<Graph_OperationIterator<*const Graph>>::base_end_const_5cd47(&raw const range_1);
-                while begin_1.op_ne(end_1) {
-                    let op = Graph_OperationIterator::<*const Graph>::turboshaft_op_deref_5e513(&raw mut begin_1);
-                    if Operation::turboshaft_Is_const_1005_d8ecd::<
-                        { OperationT::<DeoptimizeIfOp>::turboshaft_opcode_2ee64 },
-                    >(op)
-                    {
-                        break 'no_change;
-                    }
-                    Graph_OperationIterator::<*const Graph>::turboshaft_op_inc_fade3(&raw mut begin_1);
-                }
-            }
-            let branch = Operation::turboshaft_TryCast_const_1024_c504d::<
-                BranchOp,
-                { OperationT::<BranchOp>::turboshaft_opcode_5cf51 },
-            >(last_op);
-            if !branch.is_null() {
-                let condition = GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::turboshaft_MapToNewGraph_1_Word32_V_Word32_i32_263_b9ae5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a, BranchOp::condition(branch), -1);
-                if condition.base.valid() {
-                    if !turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::Contains(
-                        &raw mut (*this).known_conditions_,
-                        condition,
-                    ) {
-                        // We've already visited the subsequent block's Branch condition, but
-                        // we don't know its value right now.
-                        break 'no_change;
-                    }
-                    // The next block {new_dst} is a Merge, and ends with a Branch whose
-                    // condition is already known. As per the 2nd optimization, we'll
-                    // process {new_dst} right away, and we'll end it with a Goto instead of
-                    // its current Branch.
-                    GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::turboshaft_CloneBlockAndGoto_Block_ptr_c60df(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a, destination_origin);
-                    return V::<None_>::new();
-                } else {
-                    // Optimization 2bis:
-                    // {condition} hasn't been visited yet, and thus it doesn't have a
-                    // mapping to the new graph. However, if it's the result of a Phi whose
-                    // input is coming from the current block, then it still makes sense to
-                    // inline {destination_origin}: the condition will then be known.
-                    if Block::Contains(destination_origin, BranchOp::condition(branch).base) {
-                        if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(
-                            Graph::Get_const(
-                                Assembler_GraphVisitor_0a00::input_graph(Self::Asm::<Assembler_GraphVisitor_0a00>(
-                                    this,
-                                )),
-                                BranchOp::condition(branch).base,
-                            ),
-                        ) {
-                            GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::turboshaft_CloneBlockAndGoto_Block_ptr_c60df(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a, destination_origin);
-                            return V::<None_>::new();
-                        } else if Self::turboshaft_CanBeConstantFolded_OpIndex_Block_ptr_bool_i32_28737(
-                            this,
-                            BranchOp::condition(branch).base,
-                            destination_origin,
-                            false,
-                            0,
-                        ) {
-                            // If the {cond} only uses constant Phis that come from the current
-                            // block, it's probably worth it to clone the block in order to
-                            // constant-fold away the Branch.
-                            GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::turboshaft_CloneBlockAndGoto_Block_ptr_c60df(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a, destination_origin);
-                            return V::<None_>::new();
-                        } else {
-                            break 'no_change;
-                        }
-                    }
-                }
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<ReturnOp>::turboshaft_opcode_127d9 }>(
-                last_op,
-            ) {
-                // In case of the following pattern, the `Goto` is most likely going to be
-                // folded into a jump table, so duplicating Block 5 will only increase the
-                // amount of different targets within the jump table.
-                //
-                // Block 1:
-                // [...]
-                // SwitchOp()[2, 3, 4]
-                //
-                // Block 2:    Block 3:    Block 4:
-                // Goto  5     Goto  5     Goto  6
-                //
-                // Block 5:                Block 6:
-                // [...]                   [...]
-                // ReturnOp
-                if Block::PredecessorCount(Assembler_GraphVisitor_0a00::current_block(Self::Asm::<
-                    Assembler_GraphVisitor_0a00,
-                >(this)))
-                    == 1
-                    && Block::begin(Assembler_GraphVisitor_0a00::current_block(
-                        Self::Asm::<Assembler_GraphVisitor_0a00>(this),
-                    ))
-                    .op_eq(Graph::next_operation_index(
-                        Assembler_GraphVisitor_0a00::output_graph(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
-                    ))
-                {
-                    let prev_block = Block::LastPredecessor(Assembler_GraphVisitor_0a00::current_block(Self::Asm::<
-                        Assembler_GraphVisitor_0a00,
-                    >(
-                        this
-                    ))) as *const Block;
-                    if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<SwitchOp>::turboshaft_opcode_5ec9c }>(
-                        Block::turboshaft_LastOperation_Graph_ref_const_70277(
-                            prev_block,
-                            Assembler_GraphVisitor_0a00::output_graph(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
-                        ),
-                    ) {
-                        break 'no_change;
-                    }
-                }
-                // The destination block in the old graph ends with a Return
-                // and the old destination is a merge block, so we can directly
-                // inline the destination block in place of the Goto.
-                GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::turboshaft_CloneAndInlineBlock_Block_ptr_cfcb6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a, destination_origin);
-                return V::<None_>::new();
-            } else {
-                let goto_op = Operation::turboshaft_TryCast_const_1024_c504d::<
-                    GotoOp,
-                    { OperationT::<GotoOp>::turboshaft_opcode_ae64e },
-                >(last_op);
-                if !goto_op.is_null() {
-                    if Block::IsMerge((*goto_op).destination)
-                        && Block::PredecessorCount((*goto_op).destination) > 1
-                        && Self::turboshaft_ContainsOnlyPhisAndGoto_Block_ptr_3998b(this, destination_origin)
-                    {
-                        // The destination block in the old graph is a merge block that only
-                        // merges Phis and immediately jumps to another merge block, so we can
-                        // inline it into the current block and jump directly to the outer merge
-                        // block.
-                        GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::turboshaft_CloneAndInlineBlock_Block_ptr_cfcb6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a, destination_origin);
-                        return V::<None_>::new();
-                    }
-                }
-            }
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_dc90>::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_147_10fc9(this as *mut UniformReducerAdapter<ValueNumberingReducer_dc90>, destination, is_backedge))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceDeoptimizeIf_V_Word32_V_EagerFrameState_bool_DeoptimizeParam_3d23f(
-        this: *mut Self,
-        condition: V<WordWithBits<32>>,
-        frame_state: V<EagerFrameState>,
-        negated: bool,
-        parameters: *const DeoptimizeParameters,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let mut condition_value = turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::Get(
-                &raw mut (*this).known_conditions_,
-                condition,
-            );
-            if !condition_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::InsertNewKey(
-                    &raw mut (*this).known_conditions_,
-                    condition,
-                    if negated {
-                        BranchEliminationReducer_KnownCondition::<EmitProjectionReducer<ValueNumberingReducer_dc90>>::NonZero()
-                    } else {
-                        BranchEliminationReducer_KnownCondition::<EmitProjectionReducer<ValueNumberingReducer_dc90>>::Zero()
-                    },
-                );
-                break 'no_change;
-            }
-            if ((*__Cr_optional_KnownCondition_99bd8::__Cr_op_arrow_020a9(&raw mut condition_value)).IsNonZero()
-                && !negated)
-                || ((*__Cr_optional_KnownCondition_99bd8::__Cr_op_arrow_020a9(&raw mut condition_value)).IsZero()
-                    && negated)
-            {
-                // The condition is true, so we always deoptimize.
-                return V::<None_>::new_OpIndex(
-                    UniformReducerAdapter::<ValueNumberingReducer_dc90>::ReduceDeoptimize_78a5(
-                        this as *mut UniformReducerAdapter<ValueNumberingReducer_dc90>,
-                        frame_state,
-                        parameters,
-                    ),
-                );
-            } else {
-                // The condition is false, so we never deoptimize.
-                return V::<None_>::Invalid();
-            }
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_dc90>::ReduceDeoptimizeIf_V_Word32_200c(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_dc90>,
-            condition,
-            frame_state,
-            negated,
-            parameters,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceTrapIf_V_Word32_OptionalV_EagerFrameState_bool_TrapId_e5491(
-        this: *mut Self,
-        condition: V<WordWithBits<32>>,
-        frame_state: OptionalV<EagerFrameState>,
-        negated: bool,
-        trap_id: TrapId,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let mut condition_value = turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::Get(
-                &raw mut (*this).known_conditions_,
-                condition,
-            );
-            if !condition_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::InsertNewKey(
-                    &raw mut (*this).known_conditions_,
-                    condition,
-                    if negated {
-                        BranchEliminationReducer_KnownCondition::<EmitProjectionReducer<ValueNumberingReducer_dc90>>::NonZero()
-                    } else {
-                        BranchEliminationReducer_KnownCondition::<EmitProjectionReducer<ValueNumberingReducer_dc90>>::Zero()
-                    },
-                );
-                break 'no_change;
-            }
-            if (*AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::matcher(
-                &raw const (*Self::Asm::<Assembler_GraphVisitor_0a00>(this))
-                    .base_GraphVisitor_dc2a
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-            ))
-            .turboshaft_Is_V_AnyOrNone_const_95_d77a3::<{ opcode_ }>(V_AnyOrNone::new_T::<WordWithBits<32>>(condition))
-            {
-                break 'no_change;
-            }
-            let static_condition =
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_Word32Constant_i32_2fe6e(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this))
-                        .base_GraphVisitor_dc2a
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    if (*__Cr_optional_KnownCondition_99bd8::__Cr_op_arrow_020a9(&raw mut condition_value)).IsZero() {
-                        0
-                    } else {
-                        1
-                    },
-                );
-            if negated {
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_TrapIfNot_ConstOrV_Word32_u32_OptionalV_EagerFrameState_T_10357(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(static_condition), frame_state, trap_id);
-            } else {
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_TrapIf_ConstOrV_Word32_u32_OptionalV_EagerFrameState_T_922c3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(static_condition), frame_state, trap_id);
-            }
-            return V::<None_>::Invalid();
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_dc90>::ReduceTrapIf_V_Word32_dff3(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_dc90>,
-            condition,
-            frame_state,
-            negated,
-            trap_id,
-        ))
-    }
-
-    /// ReplayMissingPredecessors adds to {known_conditions_} and {dominator_path_}
-    /// the conditions/blocks that related to the dominators of {block} that are
-    /// not already present. This can happen when control-flow changes during the
-    /// CopyingPhase, which results in a block being visited not right after
-    /// its dominator. For instance, when optimizing a double-diamond like:
-    ///
-    ///                  B0
-    ///                 /  \
-    ///                /    \
-    ///               B1    B2
-    ///                \    /
-    ///                 \  /
-    ///                  B3
-    ///                 /  \
-    ///                /    \
-    ///               B4    B5
-    ///                \    /
-    ///                 \  /
-    ///                  B6
-    ///                 /  \
-    ///                /    \
-    ///               B7    B8
-    ///                \    /
-    ///                 \  /
-    ///                  B9
-    ///
-    /// In this example, where B0, B3 and B6 branch on the same condition, the
-    /// blocks are actually visited in the following order: B0 - B1 - B3/1 - B2 -
-    /// B3/2 - B4 - B5 - ... (note how B3 is duplicated and visited twice because
-    /// from B1/B2 its branch condition is already known; I've noted the duplicated
-    /// blocks as B3/1 and B3/2). In the new graph, the dominator of B4 is B3/1 and
-    /// the dominator of B5 is B3/2. Except that upon visiting B4, the last visited
-    /// block is not B3/1 but rather B3/2, so, we have to reset {known_conditions_}
-    /// to B0, and thus miss that we actually know branch condition of B0/B3/B6 and
-    /// we thus won't optimize the 3rd diamond.
-    ///
-    /// To overcome this issue, ReplayMissingPredecessors will add the information
-    /// of the missing predecessors of the current block to {known_conditions_}. In
-    /// the example above, this means that when visiting B4,
-    /// ReplayMissingPredecessors will add the information of B3/1 to
-    /// {known_conditions_}.
-    #[inline]
-    pub unsafe fn turboshaft_ReplayMissingPredecessors_Block_ptr_88744(this: *mut Self, new_block: *mut Block) {
-        // Collect blocks that need to be replayed.
-        rt::local!(missing_blocks, base_SmallVector_fb147<*mut Block, 32>);
-        <base_SmallVector_fb147<*mut Block, 32>>::ctor::<{ base_kInlineSize_ac348 }>(missing_blocks);
-        let _missing_blocks = rt::guard(missing_blocks);
-        let mut dom = RandomAccessStackDominatorNode_Block::GetDominator(
-            new_block as *const RandomAccessStackDominatorNode_Block,
-        );
-        while !dom.is_null() && dom != *ZoneVector::<*mut Block>::back(&raw mut (*this).dominator_path_) {
-            <base_SmallVector_fb147<*mut Block, 32>>::base_push_back_T_935c9(missing_blocks, dom);
-            dom =
-                RandomAccessStackDominatorNode_Block::GetDominator(dom as *const RandomAccessStackDominatorNode_Block);
-        }
-        // Actually does the replaying, starting from the oldest block and finishing
-        // with the newest one (so that they will later be removed in the correct
-        // order).
-        let range_1 = base_Reversed_T_104_473a1::<*mut Block, 32>(missing_blocks);
-        let mut begin_1 = range_1.base_begin_const_9c209();
-        let end_1 = range_1.base_end_const_3780d();
-        while __Cr_op_ne_T_T_222_178e3::<*mut Block>(begin_1, end_1) {
-            'next: {
-                let block = *begin_1.__Cr_op_deref_const_71233();
-                Self::StartLayer(this, block);
-                if Block::IsBranchTarget(block) {
-                    let op = Block::turboshaft_LastOperation_Graph_ref_const_70277(
-                        Block::LastPredecessor(block),
-                        Assembler_GraphVisitor_0a00::output_graph(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
-                    ) as *const Operation;
-                    let branch = Operation::turboshaft_TryCast_const_1024_c504d::<
-                        BranchOp,
-                        { OperationT::<BranchOp>::turboshaft_opcode_5cf51 },
-                    >(op);
-                    if !branch.is_null() {
-                        if turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::Contains(
-                            &raw mut (*this).known_conditions_,
-                            BranchOp::condition(branch),
-                        ) {
-                            // We won't learn anything new about the condition here.
-                            break 'next;
-                        }
-                        let condition_value: BranchEliminationReducer_KnownCondition<
-                            EmitProjectionReducer<ValueNumberingReducer_dc90>,
-                        > = if Block::index((*branch).if_true).valid() {
-                            if Block::index((*branch).if_true).op_eq(Block::index(block)) {
-                                BranchEliminationReducer_KnownCondition::<
-                                    EmitProjectionReducer<ValueNumberingReducer_dc90>,
-                                >::NonZero()
-                            } else {
-                                BranchEliminationReducer_KnownCondition::<
-                                    EmitProjectionReducer<ValueNumberingReducer_dc90>,
-                                >::Zero()
-                            }
-                        } else if Block::index((*branch).if_false).op_eq(Block::index(block)) {
-                            BranchEliminationReducer_KnownCondition::<EmitProjectionReducer<ValueNumberingReducer_dc90>>::Zero()
-                        } else {
-                            BranchEliminationReducer_KnownCondition::<EmitProjectionReducer<ValueNumberingReducer_dc90>>::NonZero()
-                        };
-                        turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::InsertNewKey(
-                            &raw mut (*this).known_conditions_,
-                            BranchOp::condition(branch),
-                            condition_value,
-                        );
-                    } else {
-                        let switch_op = Operation::turboshaft_TryCast_const_1024_c504d::<
-                            SwitchOp,
-                            { OperationT::<SwitchOp>::turboshaft_opcode_5ec9c },
-                        >(op);
-                        if !switch_op.is_null() {
-                            if turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::Contains(
-                                &raw mut (*this).known_conditions_,
-                                SwitchOp::input(switch_op),
-                            ) {
-                                // TODO(dmercadier): The LayeredHashMap doesn't support updating
-                                // existing entries. If it did, then we could here only skip Exact
-                                // and still update the entry in the AnyNonZero case. Switching to a
-                                // SnapshotTable would fix this issue.
-                                break 'next;
-                            }
-                            for cas in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
-                                if Block::index((*cas).destination).op_eq(Block::index(block)) {
-                                    turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::InsertNewKey(
-                                        &raw mut (*this).known_conditions_,
-                                        SwitchOp::input(switch_op),
-                                        BranchEliminationReducer_KnownCondition::<
-                                            EmitProjectionReducer<ValueNumberingReducer_dc90>,
-                                        >::Exact((*cas).value),
-                                    );
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            reverse_iterator::<*mut *mut Block>::__Cr_op_inc_a5871(&raw mut begin_1);
-        }
-    }
-
-    /// Checks that {idx} only depends on only on Constants or on Phi whose input
-    /// from the current block is a Constant, and on a least one Phi (whose input
-    /// from the current block is a Constant). If it is the case and {idx} is used
-    /// in a Branch, then the Branch's block could be cloned in the current block,
-    /// and {idx} could then be constant-folded away such that the Branch becomes a
-    /// Goto.
-    #[inline]
-    pub unsafe fn turboshaft_CanBeConstantFolded_OpIndex_Block_ptr_bool_i32_28737(
-        this: *mut Self,
-        idx: OpIndex,
-        cond_input_block: *const Block,
-        has_phi: bool,
-        depth: i32,
-    ) -> bool {
-        // We limit the depth of the search to {kMaxDepth} in order to avoid
-        // potentially visiting a lot of nodes.
-        if depth > BranchEliminationReducer_CanBeConstantFolded_kMaxDepth {
-            return false;
-        }
-        let op = Graph::Get_const(
-            Assembler_GraphVisitor_0a00::input_graph(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
-            idx,
-        );
-        if !Block::Contains(cond_input_block, idx) {
-            // If we reach a ConstantOp without having gone through a Phi, then the
-            // condition can be constant-folded without performing block cloning.
-            return has_phi && Operation::turboshaft_Is_const_1005_d8ecd::<{ opcode_ }>(op);
-        }
-        if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(op) {
-            let curr_block_pred_idx = Block::GetPredecessorIndex(
-                cond_input_block,
-                Block::OriginForBlockEnd(Assembler_GraphVisitor_0a00::current_block(Self::Asm::<
-                    Assembler_GraphVisitor_0a00,
-                >(this))),
-            );
-            // There is no need to increment {depth} on this recursive call, because
-            // it will anyways exit early because {idx} won't be in
-            // {cond_input_block}.
-            return Self::turboshaft_CanBeConstantFolded_OpIndex_Block_ptr_bool_i32_28737(
-                this,
-                Operation::input(op, curr_block_pred_idx as usize),
-                cond_input_block,
-                /* has_phi */ true,
-                depth,
-            );
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ opcode_ }>(op) {
-            return true;
-        } else if (*op).input_count == 0 {
-            // Any operation that has no input but is not a ConstantOp probably won't
-            // be able to be constant-folded away (eg, LoadRootRegister).
-            return false;
-        } else if !OpEffects::can_be_constant_folded(&Operation::Effects(op)) {
-            // Operations with side-effects won't be able to be constant-folded.
-            return false;
-        }
-        for i in 0..(*op).input_count as i32 {
-            if !Self::turboshaft_CanBeConstantFolded_OpIndex_Block_ptr_bool_i32_28737(
-                this,
-                Operation::input(op, i as usize),
-                cond_input_block,
-                has_phi,
-                depth + 1,
-            ) {
-                return false;
-            }
-        }
-        has_phi
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ContainsOnlyPhisAndGoto_Block_ptr_3998b(this: *mut Self, block: *const Block) -> bool {
-        let range_1 = IterateWithoutLast_9368(&Graph::operations_const(
-            Assembler_GraphVisitor_0a00::input_graph(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
-            block,
-        ));
-        let mut begin_1 =
-            iterator_range::<Graph_OperationIterator<*const Graph>>::base_begin_const_1eae7(&raw const range_1);
-        let end_1 = iterator_range::<Graph_OperationIterator<*const Graph>>::base_end_const_5cd47(&raw const range_1);
-        while begin_1.op_ne(end_1) {
-            let op = Graph_OperationIterator::<*const Graph>::turboshaft_op_deref_5e513(&raw mut begin_1);
-            if !Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(op) {
-                return false;
-            }
-            Graph_OperationIterator::<*const Graph>::turboshaft_op_inc_fade3(&raw mut begin_1);
-        }
-        true
-    }
-}
-
-impl<T: Copy, U: Copy>
-    BranchEliminationReducer<
-        EmitProjectionReducer<
-            ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>,
-        >,
-    >
-{
-    #[inline]
-    pub unsafe fn turboshaft_dtor_03c77(this: *mut Self) {
-        EmitProjectionReducer::<
-            ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>,
-        >::turboshaft_dtor_73c71(
-            this as *mut EmitProjectionReducer<
-                ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>,
-            >,
-        );
-    }
-}
-
-impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_eec5>> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_c15d8(this: *mut Self) {
-        EmitProjectionReducer::<ValueNumberingReducer_eec5>::turboshaft_ctor_61784(
-            this as *mut EmitProjectionReducer<ValueNumberingReducer_eec5>,
-        );
-        (*this).dominator_path_ =
-            ZoneVector::<*mut Block>::new(Assembler_GraphVisitor_9ab6::phase_zone(Self::Asm::<
-                Assembler_GraphVisitor_9ab6,
-            >(this)));
-        turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::ctor(
-            &raw mut (*this).known_conditions_,
-            Assembler_GraphVisitor_9ab6::phase_zone(Self::Asm::<Assembler_GraphVisitor_9ab6>(this)),
-            Graph::DominatorTreeDepth(Assembler_GraphVisitor_9ab6::input_graph(
-                Self::Asm::<Assembler_GraphVisitor_9ab6>(this),
-            ))
-            .wrapping_mul(2),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_55d2d(this: *mut Self, new_block: *mut Block) {
-        ValueNumberingReducer_eec5::turboshaft_Bind_Block_ptr_57ab7(this as *mut ValueNumberingReducer_eec5, new_block);
-        if ShouldSkipOptimizationStep() {
-            // It's important to have a ShouldSkipOptimizationStep here, because
-            // {known_conditions_} assumes that we perform all branch elimination
-            // possible (which implies that we don't ever insert twice the same thing
-            // in {known_conditions_}). If we stop doing ReduceBranch because of
-            // ShouldSkipOptimizationStep, then this assumption doesn't hold anymore,
-            // and we should thus stop updating {known_conditions_} to not trigger
-            // some DCHECKs.
-            return;
-        }
-        // Update {known_conditions_} based on where {new_block} is in the dominator
-        // tree.
-        Self::ResetToBlock(this, new_block);
-        Self::turboshaft_ReplayMissingPredecessors_Block_ptr_e3e7f(this, new_block);
-        Self::StartLayer(this, new_block);
-        if Block::IsBranchTarget(new_block) {
-            // The current block is a branch target, so we add the branch condition
-            // along with its value in {known_conditions_}.
-            let op = Block::turboshaft_LastOperation_Graph_ref_const_70277(
-                Block::LastPredecessor(new_block),
-                Assembler_GraphVisitor_9ab6::output_graph(Self::Asm::<Assembler_GraphVisitor_9ab6>(this)),
-            ) as *const Operation;
-            let branch = Operation::turboshaft_TryCast_const_1024_c504d::<
-                BranchOp,
-                { OperationT::<BranchOp>::turboshaft_opcode_5cf51 },
-            >(op);
-            if !branch.is_null() {
-                if turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::Contains(
-                    &raw mut (*this).known_conditions_,
-                    BranchOp::condition(branch),
-                ) {
-                    // We won't learn anything new about the condition here.
-                    return;
-                }
-                let condition_value: BranchEliminationReducer_KnownCondition<
-                    EmitProjectionReducer<ValueNumberingReducer_eec5>,
-                > = if (*branch).if_true == new_block {
-                    BranchEliminationReducer_KnownCondition::<EmitProjectionReducer<ValueNumberingReducer_eec5>>::NonZero()
-                } else {
-                    BranchEliminationReducer_KnownCondition::<EmitProjectionReducer<ValueNumberingReducer_eec5>>::Zero()
-                };
-                turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::InsertNewKey(
-                    &raw mut (*this).known_conditions_,
-                    BranchOp::condition(branch),
-                    condition_value,
-                );
-            } else {
-                let switch_op = Operation::turboshaft_TryCast_const_1024_c504d::<
-                    SwitchOp,
-                    { OperationT::<SwitchOp>::turboshaft_opcode_5ec9c },
-                >(op);
-                if !switch_op.is_null() {
-                    if turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::Contains(
-                        &raw mut (*this).known_conditions_,
-                        SwitchOp::input(switch_op),
-                    ) {
-                        // TODO(dmercadier): The LayeredHashMap doesn't support updating
-                        // existing entries. If it did, then we could here only skip Exact and
-                        // still update the entry in the AnyNonZero case. Switching to a
-                        // SnapshotTable would fix this issue.
-                        return;
-                    }
-                    for cas in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
-                        if (*cas).destination == new_block {
-                            turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::InsertNewKey(
-                                &raw mut (*this).known_conditions_,
-                                SwitchOp::input(switch_op),
-                                BranchEliminationReducer_KnownCondition::<
-                                    EmitProjectionReducer<ValueNumberingReducer_eec5>,
-                                >::Exact((*cas).value),
-                            );
-                            return;
-                        }
-                    }
-                    // We are in the default case, which means that we are not learning
-                    // anything about `switch_op->input()`.
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceSwitch_V_Word32_Vector_Case_Block_ptr_BranchHint_ccb70(
-        this: *mut Self,
-        input: V<WordWithBits<32>>,
-        cases: base_Vector_02473<SwitchOp_Case>,
-        default_case: *mut Block,
-        default_hint: BranchHint,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let mut cond_value = Self::GetExact(this, input.base);
-            if cond_value.__Cr_to_bool_const_b2e93() {
-                // We already know the value of {cond}. We thus remove this switch and
-                // just Goto to the right destination.
-                for cas in rt::each(cases.begin(), cases.end()) {
-                    if (*cas).value == *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut cond_value) {
-                        AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_Goto_Block_ptr_ae0d4(
-                            &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this))
-                                .base_GraphVisitor_2c35
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            (*cas).destination,
-                        );
-                        return V::<None_>::Invalid();
-                    }
-                }
-                // No case matched the current value of the input, which means that we'll
-                // end up in the default case.
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_Goto_Block_ptr_ae0d4(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this))
-                        .base_GraphVisitor_2c35
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    default_case,
-                );
-                return V::<None_>::Invalid();
-            }
-            // We can't optimize this branch.
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_eec5>::ReduceSwitch_V_Word32_83ce(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_eec5>,
-            input,
-            cases,
-            default_case,
-            default_hint,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceBranch_V_Word32_Block_ptr_Block_ptr_BranchHint_dff88(
-        this: *mut Self,
-        cond: V<WordWithBits<32>>,
-        if_true: *mut Block,
-        if_false: *mut Block,
-        hint: BranchHint,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let if_true_origin = GraphVisitor::<MachineOptimizationReducer_4207>::OriginForBlockStart(
-                &raw const (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35,
-                if_true,
-            );
-            if !if_true_origin.is_null() {
-                let if_false_origin = GraphVisitor::<MachineOptimizationReducer_4207>::OriginForBlockStart(
-                    &raw const (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35,
-                    if_false,
-                );
-                if !if_false_origin.is_null() {
-                    let first_op_true = Block::FirstOperation(
-                        if_true_origin,
-                        Assembler_GraphVisitor_9ab6::input_graph(Self::Asm::<Assembler_GraphVisitor_9ab6>(this)),
-                    );
-                    let first_op_false = Block::FirstOperation(
-                        if_false_origin,
-                        Assembler_GraphVisitor_9ab6::input_graph(Self::Asm::<Assembler_GraphVisitor_9ab6>(this)),
-                    );
-                    let true_goto = Operation::turboshaft_TryCast_const_1024_c504d::<
-                        GotoOp,
-                        { OperationT::<GotoOp>::turboshaft_opcode_ae64e },
-                    >(first_op_true);
-                    let false_goto = Operation::turboshaft_TryCast_const_1024_c504d::<
-                        GotoOp,
-                        { OperationT::<GotoOp>::turboshaft_opcode_ae64e },
-                    >(first_op_false);
-                    // We apply the fourth optimization, replacing empty braches with a
-                    // Goto to their destination (if it's the same block).
-                    if !true_goto.is_null()
-                        && !false_goto.is_null()
-                        && (*true_goto).destination == (*false_goto).destination
-                    {
-                        let merge_block = (*true_goto).destination;
-                        if !Block::HasPhis(
-                            merge_block,
-                            Assembler_GraphVisitor_9ab6::input_graph(Self::Asm::<Assembler_GraphVisitor_9ab6>(this)),
-                        ) {
-                            // Using `ReduceInputGraphGoto()` here enables more optimizations.
-                            AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_Goto_Block_ptr_ae0d4(
-                                &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this))
-                                    .base_GraphVisitor_2c35
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                GraphVisitor::<MachineOptimizationReducer_4207>::MapToNewGraph(
-                                    &raw const (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35,
-                                    merge_block,
-                                ),
-                            );
-                            return V::<None_>::Invalid();
-                        }
-                    }
-                }
-            }
-            let mut cond_value =
-                turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::Get(&raw mut (*this).known_conditions_, cond);
-            if cond_value.__Cr_to_bool_const_b2e93() {
-                // We already know the value of {cond}. We thus remove the branch (this is
-                // the "first" optimization in the documentation at the top of this
-                // module).
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_Goto_Block_ptr_ae0d4(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this))
-                        .base_GraphVisitor_2c35
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    if (*__Cr_optional_KnownCondition_05f84::__Cr_op_arrow_020a9(&raw mut cond_value)).IsZero() {
-                        if_false
-                    } else {
-                        if_true
-                    },
-                );
-                return V::<None_>::Invalid();
-            }
-            // We can't optimize this branch.
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_eec5>::ReduceBranch_V_Word32_aede(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_eec5>,
-            cond,
-            if_true,
-            if_false,
-            hint,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceSelect_V_Word32_V_Any_V_Any_RegisterRepresentation_Bra_a5b0e(
-        this: *mut Self,
-        cond: V<WordWithBits<32>>,
-        vtrue: V<Any>,
-        vfalse: V<Any>,
-        rep: RegisterRepresentation,
-        hint: BranchHint,
-        implem: SelectOp_Implementation,
-    ) -> V<Any> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let mut cond_value =
-                turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::Get(&raw mut (*this).known_conditions_, cond);
-            if cond_value.__Cr_to_bool_const_b2e93() {
-                if (*__Cr_optional_KnownCondition_05f84::__Cr_op_arrow_020a9(&raw mut cond_value)).IsZero() {
-                    return vfalse;
-                } else {
-                    return vtrue;
-                }
-            }
-        }
-        V::<Any>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_eec5>::ReduceSelect_V_Word32_V_Any_9470(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_eec5>,
-            cond,
-            vtrue,
-            vfalse,
-            rep,
-            hint,
-            implem,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_874bf(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let destination_origin = GraphVisitor::<MachineOptimizationReducer_4207>::OriginForBlockStart(
-                &raw const (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35,
-                destination,
-            );
-            if destination_origin.is_null() || !Block::IsMerge(destination_origin) {
-                break 'no_change;
-            }
-            // Maximum size up to which we allow cloning a block. Cloning too large
-            // blocks will lead to increasing the size of the graph too much, which will
-            // lead to slower compile time, and larger generated code.
-            // TODO(dmercadier): we might want to exclude Phis from this, since they are
-            // typically removed when we clone a block. However, computing the number of
-            // operations in a block excluding Phis is more costly (because we'd have to
-            // iterate all of the operations one by one).
-            // TODO(dmercadier): this "13" was selected fairly arbitrarily (= it sounded
-            // reasonable). It could be useful to run a few benchmarks to see if we can
-            // find a more optimal number.
-            let last_op = Block::turboshaft_LastOperation_Graph_ref_const_7c866(
-                destination_origin,
-                Assembler_GraphVisitor_9ab6::input_graph(Self::Asm::<Assembler_GraphVisitor_9ab6>(this)),
-            );
-            if Block::OpCountUpperBound(destination_origin) > BranchEliminationReducer_ReduceGoto_kMaxOpCountForCloning
-            {
-                break 'no_change;
-            }
-            if !VariableReducer::<MachineOptimizationReducer_4207>::turboshaft_CanCreateNVariables_usize_f8463(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base,
-                Block::OpCountUpperBound(destination_origin) as usize,
-            ) {
-                break 'no_change;
-            }
-            if PipelineData::is_wasm(Assembler_GraphVisitor_9ab6::data(Self::Asm::<Assembler_GraphVisitor_9ab6>(this)))
-            {
-                // Wasm cannot handle it if too many deoptimization exits are created
-                // (kTooManyDeoptimizationBailouts in the CodeGenerator). In Wasm,
-                // DeoptimizeIfOps are rare and cloning them is probably not worth the
-                // metadata overhead.
-                let range_1 = Graph::operations_const(
-                    Assembler_GraphVisitor_9ab6::input_graph(Self::Asm::<Assembler_GraphVisitor_9ab6>(this)),
-                    destination_origin,
-                );
-                let mut begin_1 =
-                    iterator_range::<Graph_OperationIterator<*const Graph>>::base_begin_const_1eae7(&raw const range_1);
-                let end_1 =
-                    iterator_range::<Graph_OperationIterator<*const Graph>>::base_end_const_5cd47(&raw const range_1);
-                while begin_1.op_ne(end_1) {
-                    let op = Graph_OperationIterator::<*const Graph>::turboshaft_op_deref_5e513(&raw mut begin_1);
-                    if Operation::turboshaft_Is_const_1005_d8ecd::<
-                        { OperationT::<DeoptimizeIfOp>::turboshaft_opcode_2ee64 },
-                    >(op)
-                    {
-                        break 'no_change;
-                    }
-                    Graph_OperationIterator::<*const Graph>::turboshaft_op_inc_fade3(&raw mut begin_1);
-                }
-            }
-            let branch = Operation::turboshaft_TryCast_const_1024_c504d::<
-                BranchOp,
-                { OperationT::<BranchOp>::turboshaft_opcode_5cf51 },
-            >(last_op);
-            if !branch.is_null() {
-                let condition = GraphVisitor::<MachineOptimizationReducer_4207>::turboshaft_MapToNewGraph_1_Word32_V_Word32_i32_263_6c6ff(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35, BranchOp::condition(branch), -1);
-                if condition.base.valid() {
-                    if !turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::Contains(
-                        &raw mut (*this).known_conditions_,
-                        condition,
-                    ) {
-                        // We've already visited the subsequent block's Branch condition, but
-                        // we don't know its value right now.
-                        break 'no_change;
-                    }
-                    // The next block {new_dst} is a Merge, and ends with a Branch whose
-                    // condition is already known. As per the 2nd optimization, we'll
-                    // process {new_dst} right away, and we'll end it with a Goto instead of
-                    // its current Branch.
-                    GraphVisitor::<MachineOptimizationReducer_4207>::turboshaft_CloneBlockAndGoto_Block_ptr_1fd8f(
-                        &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35,
-                        destination_origin,
-                    );
-                    return V::<None_>::new();
-                } else {
-                    // Optimization 2bis:
-                    // {condition} hasn't been visited yet, and thus it doesn't have a
-                    // mapping to the new graph. However, if it's the result of a Phi whose
-                    // input is coming from the current block, then it still makes sense to
-                    // inline {destination_origin}: the condition will then be known.
-                    if Block::Contains(destination_origin, BranchOp::condition(branch).base) {
-                        if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(
-                            Graph::Get_const(
-                                Assembler_GraphVisitor_9ab6::input_graph(Self::Asm::<Assembler_GraphVisitor_9ab6>(
-                                    this,
-                                )),
-                                BranchOp::condition(branch).base,
-                            ),
-                        ) {
-                            GraphVisitor::<MachineOptimizationReducer_4207>::turboshaft_CloneBlockAndGoto_Block_ptr_1fd8f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35, destination_origin);
-                            return V::<None_>::new();
-                        } else if Self::turboshaft_CanBeConstantFolded_OpIndex_Block_ptr_bool_i32_4e2d3(
-                            this,
-                            BranchOp::condition(branch).base,
-                            destination_origin,
-                            false,
-                            0,
-                        ) {
-                            // If the {cond} only uses constant Phis that come from the current
-                            // block, it's probably worth it to clone the block in order to
-                            // constant-fold away the Branch.
-                            GraphVisitor::<MachineOptimizationReducer_4207>::turboshaft_CloneBlockAndGoto_Block_ptr_1fd8f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35, destination_origin);
-                            return V::<None_>::new();
-                        } else {
-                            break 'no_change;
-                        }
-                    }
-                }
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<ReturnOp>::turboshaft_opcode_127d9 }>(
-                last_op,
-            ) {
-                // In case of the following pattern, the `Goto` is most likely going to be
-                // folded into a jump table, so duplicating Block 5 will only increase the
-                // amount of different targets within the jump table.
-                //
-                // Block 1:
-                // [...]
-                // SwitchOp()[2, 3, 4]
-                //
-                // Block 2:    Block 3:    Block 4:
-                // Goto  5     Goto  5     Goto  6
-                //
-                // Block 5:                Block 6:
-                // [...]                   [...]
-                // ReturnOp
-                if Block::PredecessorCount(Assembler_GraphVisitor_9ab6::current_block(Self::Asm::<
-                    Assembler_GraphVisitor_9ab6,
-                >(this)))
-                    == 1
-                    && Block::begin(Assembler_GraphVisitor_9ab6::current_block(
-                        Self::Asm::<Assembler_GraphVisitor_9ab6>(this),
-                    ))
-                    .op_eq(Graph::next_operation_index(
-                        Assembler_GraphVisitor_9ab6::output_graph(Self::Asm::<Assembler_GraphVisitor_9ab6>(this)),
-                    ))
-                {
-                    let prev_block = Block::LastPredecessor(Assembler_GraphVisitor_9ab6::current_block(Self::Asm::<
-                        Assembler_GraphVisitor_9ab6,
-                    >(
-                        this
-                    ))) as *const Block;
-                    if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<SwitchOp>::turboshaft_opcode_5ec9c }>(
-                        Block::turboshaft_LastOperation_Graph_ref_const_70277(
-                            prev_block,
-                            Assembler_GraphVisitor_9ab6::output_graph(Self::Asm::<Assembler_GraphVisitor_9ab6>(this)),
-                        ),
-                    ) {
-                        break 'no_change;
-                    }
-                }
-                // The destination block in the old graph ends with a Return
-                // and the old destination is a merge block, so we can directly
-                // inline the destination block in place of the Goto.
-                GraphVisitor::<MachineOptimizationReducer_4207>::turboshaft_CloneAndInlineBlock_Block_ptr_403ff(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35,
-                    destination_origin,
-                );
-                return V::<None_>::new();
-            } else {
-                let goto_op = Operation::turboshaft_TryCast_const_1024_c504d::<
-                    GotoOp,
-                    { OperationT::<GotoOp>::turboshaft_opcode_ae64e },
-                >(last_op);
-                if !goto_op.is_null() {
-                    if Block::IsMerge((*goto_op).destination)
-                        && Block::PredecessorCount((*goto_op).destination) > 1
-                        && Self::turboshaft_ContainsOnlyPhisAndGoto_Block_ptr_fe8ad(this, destination_origin)
-                    {
-                        // The destination block in the old graph is a merge block that only
-                        // merges Phis and immediately jumps to another merge block, so we can
-                        // inline it into the current block and jump directly to the outer merge
-                        // block.
-                        GraphVisitor::<MachineOptimizationReducer_4207>::turboshaft_CloneAndInlineBlock_Block_ptr_403ff(
-                            &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35,
-                            destination_origin,
-                        );
-                        return V::<None_>::new();
-                    }
-                }
-            }
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_eec5>::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_147_2695e(this as *mut UniformReducerAdapter<ValueNumberingReducer_eec5>, destination, is_backedge))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceDeoptimizeIf_V_Word32_V_EagerFrameState_bool_DeoptimizeParam_b7f09(
-        this: *mut Self,
-        condition: V<WordWithBits<32>>,
-        frame_state: V<EagerFrameState>,
-        negated: bool,
-        parameters: *const DeoptimizeParameters,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let mut condition_value = turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::Get(
-                &raw mut (*this).known_conditions_,
-                condition,
-            );
-            if !condition_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::InsertNewKey(
-                    &raw mut (*this).known_conditions_,
-                    condition,
-                    if negated {
-                        BranchEliminationReducer_KnownCondition::<EmitProjectionReducer<ValueNumberingReducer_eec5>>::NonZero()
-                    } else {
-                        BranchEliminationReducer_KnownCondition::<EmitProjectionReducer<ValueNumberingReducer_eec5>>::Zero()
-                    },
-                );
-                break 'no_change;
-            }
-            if ((*__Cr_optional_KnownCondition_05f84::__Cr_op_arrow_020a9(&raw mut condition_value)).IsNonZero()
-                && !negated)
-                || ((*__Cr_optional_KnownCondition_05f84::__Cr_op_arrow_020a9(&raw mut condition_value)).IsZero()
-                    && negated)
-            {
-                // The condition is true, so we always deoptimize.
-                return V::<None_>::new_OpIndex(
-                    UniformReducerAdapter::<ValueNumberingReducer_eec5>::ReduceDeoptimize_c732(
-                        this as *mut UniformReducerAdapter<ValueNumberingReducer_eec5>,
-                        frame_state,
-                        parameters,
-                    ),
-                );
-            } else {
-                // The condition is false, so we never deoptimize.
-                return V::<None_>::Invalid();
-            }
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_eec5>::ReduceDeoptimizeIf_V_Word32_ab58(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_eec5>,
-            condition,
-            frame_state,
-            negated,
-            parameters,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceTrapIf_V_Word32_OptionalV_EagerFrameState_bool_TrapId_cd1d7(
-        this: *mut Self,
-        condition: V<WordWithBits<32>>,
-        frame_state: OptionalV<EagerFrameState>,
-        negated: bool,
-        trap_id: TrapId,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let mut condition_value = turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::Get(
-                &raw mut (*this).known_conditions_,
-                condition,
-            );
-            if !condition_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::InsertNewKey(
-                    &raw mut (*this).known_conditions_,
-                    condition,
-                    if negated {
-                        BranchEliminationReducer_KnownCondition::<EmitProjectionReducer<ValueNumberingReducer_eec5>>::NonZero()
-                    } else {
-                        BranchEliminationReducer_KnownCondition::<EmitProjectionReducer<ValueNumberingReducer_eec5>>::Zero()
-                    },
-                );
-                break 'no_change;
-            }
-            if (*AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::matcher(
-                &raw const (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this))
-                    .base_GraphVisitor_2c35
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-            ))
-            .turboshaft_Is_V_AnyOrNone_const_95_d77a3::<{ opcode_ }>(V_AnyOrNone::new_T::<WordWithBits<32>>(condition))
-            {
-                break 'no_change;
-            }
-            let static_condition =
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_Word32Constant_i32_5d251(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this))
-                        .base_GraphVisitor_2c35
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    if (*__Cr_optional_KnownCondition_05f84::__Cr_op_arrow_020a9(&raw mut condition_value)).IsZero() {
-                        0
-                    } else {
-                        1
-                    },
-                );
-            if negated {
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_TrapIfNot_ConstOrV_Word32_u32_OptionalV_EagerFrameState_T_94c70(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(static_condition), frame_state, trap_id);
-            } else {
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_TrapIf_ConstOrV_Word32_u32_OptionalV_EagerFrameState_T_96732(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(static_condition), frame_state, trap_id);
-            }
-            return V::<None_>::Invalid();
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_eec5>::ReduceTrapIf_V_Word32_90dd(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_eec5>,
-            condition,
-            frame_state,
-            negated,
-            trap_id,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReplayMissingPredecessors_Block_ptr_e3e7f(this: *mut Self, new_block: *mut Block) {
-        // Collect blocks that need to be replayed.
-        rt::local!(missing_blocks, base_SmallVector_fb147<*mut Block, 32>);
-        <base_SmallVector_fb147<*mut Block, 32>>::ctor::<{ base_kInlineSize_ac348 }>(missing_blocks);
-        let _missing_blocks = rt::guard(missing_blocks);
-        let mut dom = RandomAccessStackDominatorNode_Block::GetDominator(
-            new_block as *const RandomAccessStackDominatorNode_Block,
-        );
-        while !dom.is_null() && dom != *ZoneVector::<*mut Block>::back(&raw mut (*this).dominator_path_) {
-            <base_SmallVector_fb147<*mut Block, 32>>::base_push_back_T_935c9(missing_blocks, dom);
-            dom =
-                RandomAccessStackDominatorNode_Block::GetDominator(dom as *const RandomAccessStackDominatorNode_Block);
-        }
-        // Actually does the replaying, starting from the oldest block and finishing
-        // with the newest one (so that they will later be removed in the correct
-        // order).
-        let range_1 = base_Reversed_T_104_473a1::<*mut Block, 32>(missing_blocks);
-        let mut begin_1 = range_1.base_begin_const_9c209();
-        let end_1 = range_1.base_end_const_3780d();
-        while __Cr_op_ne_T_T_222_178e3::<*mut Block>(begin_1, end_1) {
-            'next: {
-                let block = *begin_1.__Cr_op_deref_const_71233();
-                Self::StartLayer(this, block);
-                if Block::IsBranchTarget(block) {
-                    let op = Block::turboshaft_LastOperation_Graph_ref_const_70277(
-                        Block::LastPredecessor(block),
-                        Assembler_GraphVisitor_9ab6::output_graph(Self::Asm::<Assembler_GraphVisitor_9ab6>(this)),
-                    ) as *const Operation;
-                    let branch = Operation::turboshaft_TryCast_const_1024_c504d::<
-                        BranchOp,
-                        { OperationT::<BranchOp>::turboshaft_opcode_5cf51 },
-                    >(op);
-                    if !branch.is_null() {
-                        if turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::Contains(
-                            &raw mut (*this).known_conditions_,
-                            BranchOp::condition(branch),
-                        ) {
-                            // We won't learn anything new about the condition here.
-                            break 'next;
-                        }
-                        let condition_value: BranchEliminationReducer_KnownCondition<
-                            EmitProjectionReducer<ValueNumberingReducer_eec5>,
-                        > = if Block::index((*branch).if_true).valid() {
-                            if Block::index((*branch).if_true).op_eq(Block::index(block)) {
-                                BranchEliminationReducer_KnownCondition::<
-                                    EmitProjectionReducer<ValueNumberingReducer_eec5>,
-                                >::NonZero()
-                            } else {
-                                BranchEliminationReducer_KnownCondition::<
-                                    EmitProjectionReducer<ValueNumberingReducer_eec5>,
-                                >::Zero()
-                            }
-                        } else if Block::index((*branch).if_false).op_eq(Block::index(block)) {
-                            BranchEliminationReducer_KnownCondition::<EmitProjectionReducer<ValueNumberingReducer_eec5>>::Zero()
-                        } else {
-                            BranchEliminationReducer_KnownCondition::<EmitProjectionReducer<ValueNumberingReducer_eec5>>::NonZero()
-                        };
-                        turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::InsertNewKey(
-                            &raw mut (*this).known_conditions_,
-                            BranchOp::condition(branch),
-                            condition_value,
-                        );
-                    } else {
-                        let switch_op = Operation::turboshaft_TryCast_const_1024_c504d::<
-                            SwitchOp,
-                            { OperationT::<SwitchOp>::turboshaft_opcode_5ec9c },
-                        >(op);
-                        if !switch_op.is_null() {
-                            if turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::Contains(
-                                &raw mut (*this).known_conditions_,
-                                SwitchOp::input(switch_op),
-                            ) {
-                                // TODO(dmercadier): The LayeredHashMap doesn't support updating
-                                // existing entries. If it did, then we could here only skip Exact
-                                // and still update the entry in the AnyNonZero case. Switching to a
-                                // SnapshotTable would fix this issue.
-                                break 'next;
-                            }
-                            for cas in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
-                                if Block::index((*cas).destination).op_eq(Block::index(block)) {
-                                    turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::InsertNewKey(
-                                        &raw mut (*this).known_conditions_,
-                                        SwitchOp::input(switch_op),
-                                        BranchEliminationReducer_KnownCondition::<
-                                            EmitProjectionReducer<ValueNumberingReducer_eec5>,
-                                        >::Exact((*cas).value),
-                                    );
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            reverse_iterator::<*mut *mut Block>::__Cr_op_inc_a5871(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CanBeConstantFolded_OpIndex_Block_ptr_bool_i32_4e2d3(
-        this: *mut Self,
-        idx: OpIndex,
-        cond_input_block: *const Block,
-        has_phi: bool,
-        depth: i32,
-    ) -> bool {
-        // We limit the depth of the search to {kMaxDepth} in order to avoid
-        // potentially visiting a lot of nodes.
-        if depth > BranchEliminationReducer_CanBeConstantFolded_kMaxDepth {
-            return false;
-        }
-        let op = Graph::Get_const(
-            Assembler_GraphVisitor_9ab6::input_graph(Self::Asm::<Assembler_GraphVisitor_9ab6>(this)),
-            idx,
-        );
-        if !Block::Contains(cond_input_block, idx) {
-            // If we reach a ConstantOp without having gone through a Phi, then the
-            // condition can be constant-folded without performing block cloning.
-            return has_phi && Operation::turboshaft_Is_const_1005_d8ecd::<{ opcode_ }>(op);
-        }
-        if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(op) {
-            let curr_block_pred_idx = Block::GetPredecessorIndex(
-                cond_input_block,
-                Block::OriginForBlockEnd(Assembler_GraphVisitor_9ab6::current_block(Self::Asm::<
-                    Assembler_GraphVisitor_9ab6,
-                >(this))),
-            );
-            // There is no need to increment {depth} on this recursive call, because
-            // it will anyways exit early because {idx} won't be in
-            // {cond_input_block}.
-            return Self::turboshaft_CanBeConstantFolded_OpIndex_Block_ptr_bool_i32_4e2d3(
-                this,
-                Operation::input(op, curr_block_pred_idx as usize),
-                cond_input_block,
-                /* has_phi */ true,
-                depth,
-            );
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ opcode_ }>(op) {
-            return true;
-        } else if (*op).input_count == 0 {
-            // Any operation that has no input but is not a ConstantOp probably won't
-            // be able to be constant-folded away (eg, LoadRootRegister).
-            return false;
-        } else if !OpEffects::can_be_constant_folded(&Operation::Effects(op)) {
-            // Operations with side-effects won't be able to be constant-folded.
-            return false;
-        }
-        for i in 0..(*op).input_count as i32 {
-            if !Self::turboshaft_CanBeConstantFolded_OpIndex_Block_ptr_bool_i32_4e2d3(
-                this,
-                Operation::input(op, i as usize),
-                cond_input_block,
-                has_phi,
-                depth + 1,
-            ) {
-                return false;
-            }
-        }
-        has_phi
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ContainsOnlyPhisAndGoto_Block_ptr_fe8ad(this: *mut Self, block: *const Block) -> bool {
-        let range_1 = IterateWithoutLast_9368(&Graph::operations_const(
-            Assembler_GraphVisitor_9ab6::input_graph(Self::Asm::<Assembler_GraphVisitor_9ab6>(this)),
-            block,
-        ));
-        let mut begin_1 =
-            iterator_range::<Graph_OperationIterator<*const Graph>>::base_begin_const_1eae7(&raw const range_1);
-        let end_1 = iterator_range::<Graph_OperationIterator<*const Graph>>::base_end_const_5cd47(&raw const range_1);
-        while begin_1.op_ne(end_1) {
-            let op = Graph_OperationIterator::<*const Graph>::turboshaft_op_deref_5e513(&raw mut begin_1);
-            if !Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(op) {
-                return false;
-            }
-            Graph_OperationIterator::<*const Graph>::turboshaft_op_inc_fade3(&raw mut begin_1);
-        }
-        true
-    }
-}
-
-impl BranchEliminationReducer<turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_02309(this: *mut Self) {
-        turboshaft_LateLoadEliminationReducer_5058f::<WasmCodeCoverageReducer_4963>::turboshaft_ctor_3f40e(
-            this as *mut turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-        );
-        (*this).dominator_path_ =
-            ZoneVector::<*mut Block>::new(Assembler_GraphVisitor_0103::phase_zone(Self::Asm::<
-                Assembler_GraphVisitor_0103,
-            >(this)));
-        turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::ctor(
-            &raw mut (*this).known_conditions_,
-            Assembler_GraphVisitor_0103::phase_zone(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-            Graph::DominatorTreeDepth(Assembler_GraphVisitor_0103::input_graph(
-                Self::Asm::<Assembler_GraphVisitor_0103>(this),
-            ))
-            .wrapping_mul(2),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_dtor_86c7f(this: *mut Self) {
-        turboshaft_LateLoadEliminationReducer_5058f::<WasmCodeCoverageReducer_4963>::turboshaft_dtor_4a2f8(
-            this as *mut turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_a77a0(this: *mut Self, new_block: *mut Block) {
-        ValueNumberingReducer_60ea::turboshaft_Bind_Block_ptr_57ab7(this as *mut ValueNumberingReducer_60ea, new_block);
-        if ShouldSkipOptimizationStep() {
-            // It's important to have a ShouldSkipOptimizationStep here, because
-            // {known_conditions_} assumes that we perform all branch elimination
-            // possible (which implies that we don't ever insert twice the same thing
-            // in {known_conditions_}). If we stop doing ReduceBranch because of
-            // ShouldSkipOptimizationStep, then this assumption doesn't hold anymore,
-            // and we should thus stop updating {known_conditions_} to not trigger
-            // some DCHECKs.
-            return;
-        }
-        // Update {known_conditions_} based on where {new_block} is in the dominator
-        // tree.
-        Self::ResetToBlock(this, new_block);
-        Self::turboshaft_ReplayMissingPredecessors_Block_ptr_1495a(this, new_block);
-        Self::StartLayer(this, new_block);
-        if Block::IsBranchTarget(new_block) {
-            // The current block is a branch target, so we add the branch condition
-            // along with its value in {known_conditions_}.
-            let op = Block::turboshaft_LastOperation_Graph_ref_const_70277(
-                Block::LastPredecessor(new_block),
-                Assembler_GraphVisitor_0103::output_graph(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-            ) as *const Operation;
-            let branch = Operation::turboshaft_TryCast_const_1024_c504d::<
-                BranchOp,
-                { OperationT::<BranchOp>::turboshaft_opcode_5cf51 },
-            >(op);
-            if !branch.is_null() {
-                if turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::Contains(
-                    &raw mut (*this).known_conditions_,
-                    BranchOp::condition(branch),
-                ) {
-                    // We won't learn anything new about the condition here.
-                    return;
-                }
-                let condition_value: BranchEliminationReducer_KnownCondition<
-                    turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-                > = if (*branch).if_true == new_block {
-                    BranchEliminationReducer_KnownCondition::<
-                        turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-                    >::NonZero()
-                } else {
-                    BranchEliminationReducer_KnownCondition::<
-                        turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-                    >::Zero()
-                };
-                turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::InsertNewKey(
-                    &raw mut (*this).known_conditions_,
-                    BranchOp::condition(branch),
-                    condition_value,
-                );
-            } else {
-                let switch_op = Operation::turboshaft_TryCast_const_1024_c504d::<
-                    SwitchOp,
-                    { OperationT::<SwitchOp>::turboshaft_opcode_5ec9c },
-                >(op);
-                if !switch_op.is_null() {
-                    if turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::Contains(
-                        &raw mut (*this).known_conditions_,
-                        SwitchOp::input(switch_op),
-                    ) {
-                        // TODO(dmercadier): The LayeredHashMap doesn't support updating
-                        // existing entries. If it did, then we could here only skip Exact and
-                        // still update the entry in the AnyNonZero case. Switching to a
-                        // SnapshotTable would fix this issue.
-                        return;
-                    }
-                    for cas in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
-                        if (*cas).destination == new_block {
-                            turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::InsertNewKey(
-                                &raw mut (*this).known_conditions_,
-                                SwitchOp::input(switch_op),
-                                BranchEliminationReducer_KnownCondition::<
-                                    turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-                                >::Exact((*cas).value),
-                            );
-                            return;
-                        }
-                    }
-                    // We are in the default case, which means that we are not learning
-                    // anything about `switch_op->input()`.
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceSwitch_V_Word32_Vector_Case_Block_ptr_BranchHint_28184(
-        this: *mut Self,
-        input: V<WordWithBits<32>>,
-        cases: base_Vector_02473<SwitchOp_Case>,
-        default_case: *mut Block,
-        default_hint: BranchHint,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let mut cond_value = Self::GetExact(this, input.base);
-            if cond_value.__Cr_to_bool_const_b2e93() {
-                // We already know the value of {cond}. We thus remove this switch and
-                // just Goto to the right destination.
-                for cas in rt::each(cases.begin(), cases.end()) {
-                    if (*cas).value == *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut cond_value) {
-                        AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Goto_Block_ptr_2459e(
-                            &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                                .base_GraphVisitor_98b2
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            (*cas).destination,
-                        );
-                        return V::<None_>::Invalid();
-                    }
-                }
-                // No case matched the current value of the input, which means that we'll
-                // end up in the default case.
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Goto_Block_ptr_2459e(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                        .base_GraphVisitor_98b2
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    default_case,
-                );
-                return V::<None_>::Invalid();
-            }
-            // We can't optimize this branch.
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_60ea>::ReduceSwitch_V_Word32_1f29(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_60ea>,
-            input,
-            cases,
-            default_case,
-            default_hint,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceBranch_V_Word32_Block_ptr_Block_ptr_BranchHint_e367c(
-        this: *mut Self,
-        cond: V<WordWithBits<32>>,
-        if_true: *mut Block,
-        if_false: *mut Block,
-        hint: BranchHint,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let if_true_origin = GraphVisitor_98b2::OriginForBlockStart(
-                &raw const (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2,
-                if_true,
-            );
-            if !if_true_origin.is_null() {
-                let if_false_origin = GraphVisitor_98b2::OriginForBlockStart(
-                    &raw const (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2,
-                    if_false,
-                );
-                if !if_false_origin.is_null() {
-                    let first_op_true = Block::FirstOperation(
-                        if_true_origin,
-                        Assembler_GraphVisitor_0103::input_graph(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-                    );
-                    let first_op_false = Block::FirstOperation(
-                        if_false_origin,
-                        Assembler_GraphVisitor_0103::input_graph(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-                    );
-                    let true_goto = Operation::turboshaft_TryCast_const_1024_c504d::<
-                        GotoOp,
-                        { OperationT::<GotoOp>::turboshaft_opcode_ae64e },
-                    >(first_op_true);
-                    let false_goto = Operation::turboshaft_TryCast_const_1024_c504d::<
-                        GotoOp,
-                        { OperationT::<GotoOp>::turboshaft_opcode_ae64e },
-                    >(first_op_false);
-                    // We apply the fourth optimization, replacing empty braches with a
-                    // Goto to their destination (if it's the same block).
-                    if !true_goto.is_null()
-                        && !false_goto.is_null()
-                        && (*true_goto).destination == (*false_goto).destination
-                    {
-                        let merge_block = (*true_goto).destination;
-                        if !Block::HasPhis(
-                            merge_block,
-                            Assembler_GraphVisitor_0103::input_graph(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-                        ) {
-                            // Using `ReduceInputGraphGoto()` here enables more optimizations.
-                            AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Goto_Block_ptr_2459e(
-                                &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                                    .base_GraphVisitor_98b2
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                GraphVisitor_98b2::MapToNewGraph(
-                                    &raw const (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2,
-                                    merge_block,
-                                ),
-                            );
-                            return V::<None_>::Invalid();
-                        }
-                    }
-                }
-            }
-            let mut cond_value =
-                turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::Get(&raw mut (*this).known_conditions_, cond);
-            if cond_value.__Cr_to_bool_const_b2e93() {
-                // We already know the value of {cond}. We thus remove the branch (this is
-                // the "first" optimization in the documentation at the top of this
-                // module).
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Goto_Block_ptr_2459e(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                        .base_GraphVisitor_98b2
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    if (*__Cr_optional_KnownCondition_66e1f::__Cr_op_arrow_020a9(&raw mut cond_value)).IsZero() {
-                        if_false
-                    } else {
-                        if_true
-                    },
-                );
-                return V::<None_>::Invalid();
-            }
-            // We can't optimize this branch.
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_60ea>::ReduceBranch_V_Word32_f0f0(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_60ea>,
-            cond,
-            if_true,
-            if_false,
-            hint,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceSelect_V_Word32_V_Any_V_Any_RegisterRepresentation_Bra_e2d3a(
-        this: *mut Self,
-        cond: V<WordWithBits<32>>,
-        vtrue: V<Any>,
-        vfalse: V<Any>,
-        rep: RegisterRepresentation,
-        hint: BranchHint,
-        implem: SelectOp_Implementation,
-    ) -> V<Any> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let mut cond_value =
-                turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::Get(&raw mut (*this).known_conditions_, cond);
-            if cond_value.__Cr_to_bool_const_b2e93() {
-                if (*__Cr_optional_KnownCondition_66e1f::__Cr_op_arrow_020a9(&raw mut cond_value)).IsZero() {
-                    return vfalse;
-                } else {
-                    return vtrue;
-                }
-            }
-        }
-        V::<Any>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_60ea>::ReduceSelect_V_Word32_V_Any_48bc(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_60ea>,
-            cond,
-            vtrue,
-            vfalse,
-            rep,
-            hint,
-            implem,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_b7769(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let destination_origin = GraphVisitor_98b2::OriginForBlockStart(
-                &raw const (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2,
-                destination,
-            );
-            if destination_origin.is_null() || !Block::IsMerge(destination_origin) {
-                break 'no_change;
-            }
-            // Maximum size up to which we allow cloning a block. Cloning too large
-            // blocks will lead to increasing the size of the graph too much, which will
-            // lead to slower compile time, and larger generated code.
-            // TODO(dmercadier): we might want to exclude Phis from this, since they are
-            // typically removed when we clone a block. However, computing the number of
-            // operations in a block excluding Phis is more costly (because we'd have to
-            // iterate all of the operations one by one).
-            // TODO(dmercadier): this "13" was selected fairly arbitrarily (= it sounded
-            // reasonable). It could be useful to run a few benchmarks to see if we can
-            // find a more optimal number.
-            let last_op = Block::turboshaft_LastOperation_Graph_ref_const_7c866(
-                destination_origin,
-                Assembler_GraphVisitor_0103::input_graph(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-            );
-            if Block::OpCountUpperBound(destination_origin) > BranchEliminationReducer_ReduceGoto_kMaxOpCountForCloning
-            {
-                break 'no_change;
-            }
-            if !VariableReducer_60fb::turboshaft_CanCreateNVariables_usize_d0302(
-                &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base,
-                Block::OpCountUpperBound(destination_origin) as usize,
-            ) {
-                break 'no_change;
-            }
-            if PipelineData::is_wasm(Assembler_GraphVisitor_0103::data(Self::Asm::<Assembler_GraphVisitor_0103>(this)))
-            {
-                // Wasm cannot handle it if too many deoptimization exits are created
-                // (kTooManyDeoptimizationBailouts in the CodeGenerator). In Wasm,
-                // DeoptimizeIfOps are rare and cloning them is probably not worth the
-                // metadata overhead.
-                let range_1 = Graph::operations_const(
-                    Assembler_GraphVisitor_0103::input_graph(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-                    destination_origin,
-                );
-                let mut begin_1 =
-                    iterator_range::<Graph_OperationIterator<*const Graph>>::base_begin_const_1eae7(&raw const range_1);
-                let end_1 =
-                    iterator_range::<Graph_OperationIterator<*const Graph>>::base_end_const_5cd47(&raw const range_1);
-                while begin_1.op_ne(end_1) {
-                    let op = Graph_OperationIterator::<*const Graph>::turboshaft_op_deref_5e513(&raw mut begin_1);
-                    if Operation::turboshaft_Is_const_1005_d8ecd::<
-                        { OperationT::<DeoptimizeIfOp>::turboshaft_opcode_2ee64 },
-                    >(op)
-                    {
-                        break 'no_change;
-                    }
-                    Graph_OperationIterator::<*const Graph>::turboshaft_op_inc_fade3(&raw mut begin_1);
-                }
-            }
-            let branch = Operation::turboshaft_TryCast_const_1024_c504d::<
-                BranchOp,
-                { OperationT::<BranchOp>::turboshaft_opcode_5cf51 },
-            >(last_op);
-            if !branch.is_null() {
-                let condition = GraphVisitor_98b2::turboshaft_MapToNewGraph_1_Word32_V_Word32_i32_263_2b133(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2,
-                    BranchOp::condition(branch),
-                    -1,
-                );
-                if condition.base.valid() {
-                    if !turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::Contains(
-                        &raw mut (*this).known_conditions_,
-                        condition,
-                    ) {
-                        // We've already visited the subsequent block's Branch condition, but
-                        // we don't know its value right now.
-                        break 'no_change;
-                    }
-                    // The next block {new_dst} is a Merge, and ends with a Branch whose
-                    // condition is already known. As per the 2nd optimization, we'll
-                    // process {new_dst} right away, and we'll end it with a Goto instead of
-                    // its current Branch.
-                    GraphVisitor_98b2::turboshaft_CloneBlockAndGoto_Block_ptr_69a7d(
-                        &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2,
-                        destination_origin,
-                    );
-                    return V::<None_>::new();
-                } else {
-                    // Optimization 2bis:
-                    // {condition} hasn't been visited yet, and thus it doesn't have a
-                    // mapping to the new graph. However, if it's the result of a Phi whose
-                    // input is coming from the current block, then it still makes sense to
-                    // inline {destination_origin}: the condition will then be known.
-                    if Block::Contains(destination_origin, BranchOp::condition(branch).base) {
-                        if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(
-                            Graph::Get_const(
-                                Assembler_GraphVisitor_0103::input_graph(Self::Asm::<Assembler_GraphVisitor_0103>(
-                                    this,
-                                )),
-                                BranchOp::condition(branch).base,
-                            ),
-                        ) {
-                            GraphVisitor_98b2::turboshaft_CloneBlockAndGoto_Block_ptr_69a7d(
-                                &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2,
-                                destination_origin,
-                            );
-                            return V::<None_>::new();
-                        } else if Self::turboshaft_CanBeConstantFolded_OpIndex_Block_ptr_bool_i32_2b8fd(
-                            this,
-                            BranchOp::condition(branch).base,
-                            destination_origin,
-                            false,
-                            0,
-                        ) {
-                            // If the {cond} only uses constant Phis that come from the current
-                            // block, it's probably worth it to clone the block in order to
-                            // constant-fold away the Branch.
-                            GraphVisitor_98b2::turboshaft_CloneBlockAndGoto_Block_ptr_69a7d(
-                                &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2,
-                                destination_origin,
-                            );
-                            return V::<None_>::new();
-                        } else {
-                            break 'no_change;
-                        }
-                    }
-                }
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<ReturnOp>::turboshaft_opcode_127d9 }>(
-                last_op,
-            ) {
-                // In case of the following pattern, the `Goto` is most likely going to be
-                // folded into a jump table, so duplicating Block 5 will only increase the
-                // amount of different targets within the jump table.
-                //
-                // Block 1:
-                // [...]
-                // SwitchOp()[2, 3, 4]
-                //
-                // Block 2:    Block 3:    Block 4:
-                // Goto  5     Goto  5     Goto  6
-                //
-                // Block 5:                Block 6:
-                // [...]                   [...]
-                // ReturnOp
-                if Block::PredecessorCount(Assembler_GraphVisitor_0103::current_block(Self::Asm::<
-                    Assembler_GraphVisitor_0103,
-                >(this)))
-                    == 1
-                    && Block::begin(Assembler_GraphVisitor_0103::current_block(
-                        Self::Asm::<Assembler_GraphVisitor_0103>(this),
-                    ))
-                    .op_eq(Graph::next_operation_index(
-                        Assembler_GraphVisitor_0103::output_graph(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-                    ))
-                {
-                    let prev_block = Block::LastPredecessor(Assembler_GraphVisitor_0103::current_block(Self::Asm::<
-                        Assembler_GraphVisitor_0103,
-                    >(
-                        this
-                    ))) as *const Block;
-                    if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<SwitchOp>::turboshaft_opcode_5ec9c }>(
-                        Block::turboshaft_LastOperation_Graph_ref_const_70277(
-                            prev_block,
-                            Assembler_GraphVisitor_0103::output_graph(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-                        ),
-                    ) {
-                        break 'no_change;
-                    }
-                }
-                // The destination block in the old graph ends with a Return
-                // and the old destination is a merge block, so we can directly
-                // inline the destination block in place of the Goto.
-                GraphVisitor_98b2::turboshaft_CloneAndInlineBlock_Block_ptr_94a99(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2,
-                    destination_origin,
-                );
-                return V::<None_>::new();
-            } else {
-                let goto_op = Operation::turboshaft_TryCast_const_1024_c504d::<
-                    GotoOp,
-                    { OperationT::<GotoOp>::turboshaft_opcode_ae64e },
-                >(last_op);
-                if !goto_op.is_null() {
-                    if Block::IsMerge((*goto_op).destination)
-                        && Block::PredecessorCount((*goto_op).destination) > 1
-                        && Self::turboshaft_ContainsOnlyPhisAndGoto_Block_ptr_e3720(this, destination_origin)
-                    {
-                        // The destination block in the old graph is a merge block that only
-                        // merges Phis and immediately jumps to another merge block, so we can
-                        // inline it into the current block and jump directly to the outer merge
-                        // block.
-                        GraphVisitor_98b2::turboshaft_CloneAndInlineBlock_Block_ptr_94a99(
-                            &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2,
-                            destination_origin,
-                        );
-                        return V::<None_>::new();
-                    }
-                }
-            }
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_60ea>::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_147_9f049(this as *mut UniformReducerAdapter<ValueNumberingReducer_60ea>, destination, is_backedge))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceDeoptimizeIf_V_Word32_V_EagerFrameState_bool_DeoptimizeParam_7127e(
-        this: *mut Self,
-        condition: V<WordWithBits<32>>,
-        frame_state: V<EagerFrameState>,
-        negated: bool,
-        parameters: *const DeoptimizeParameters,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let mut condition_value = turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::Get(
-                &raw mut (*this).known_conditions_,
-                condition,
-            );
-            if !condition_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::InsertNewKey(
-                    &raw mut (*this).known_conditions_,
-                    condition,
-                    if negated {
-                        BranchEliminationReducer_KnownCondition::<
-                            turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-                        >::NonZero()
-                    } else {
-                        BranchEliminationReducer_KnownCondition::<
-                            turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-                        >::Zero()
-                    },
-                );
-                break 'no_change;
-            }
-            if ((*__Cr_optional_KnownCondition_66e1f::__Cr_op_arrow_020a9(&raw mut condition_value)).IsNonZero()
-                && !negated)
-                || ((*__Cr_optional_KnownCondition_66e1f::__Cr_op_arrow_020a9(&raw mut condition_value)).IsZero()
-                    && negated)
-            {
-                // The condition is true, so we always deoptimize.
-                return V::<None_>::new_OpIndex(
-                    UniformReducerAdapter::<ValueNumberingReducer_60ea>::ReduceDeoptimize_ed66(
-                        this as *mut UniformReducerAdapter<ValueNumberingReducer_60ea>,
-                        frame_state,
-                        parameters,
-                    ),
-                );
-            } else {
-                // The condition is false, so we never deoptimize.
-                return V::<None_>::Invalid();
-            }
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_60ea>::ReduceDeoptimizeIf_V_Word32_e739(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_60ea>,
-            condition,
-            frame_state,
-            negated,
-            parameters,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceTrapIf_V_Word32_OptionalV_EagerFrameState_bool_TrapId_93a81(
-        this: *mut Self,
-        condition: V<WordWithBits<32>>,
-        frame_state: OptionalV<EagerFrameState>,
-        negated: bool,
-        trap_id: TrapId,
-    ) -> V<None_> {
-        'no_change: {
-            if ShouldSkipOptimizationStep() {
-                break 'no_change;
-            }
-            let mut condition_value = turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::Get(
-                &raw mut (*this).known_conditions_,
-                condition,
-            );
-            if !condition_value.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::InsertNewKey(
-                    &raw mut (*this).known_conditions_,
-                    condition,
-                    if negated {
-                        BranchEliminationReducer_KnownCondition::<
-                            turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-                        >::NonZero()
-                    } else {
-                        BranchEliminationReducer_KnownCondition::<
-                            turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-                        >::Zero()
-                    },
-                );
-                break 'no_change;
-            }
-            if (*AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::matcher(
-                &raw const (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                    .base_GraphVisitor_98b2
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-            ))
-            .turboshaft_Is_V_AnyOrNone_const_95_d77a3::<{ opcode_ }>(V_AnyOrNone::new_T::<WordWithBits<32>>(condition))
-            {
-                break 'no_change;
-            }
-            let static_condition =
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Word32Constant_i32_473c7(
-                    &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
-                        .base_GraphVisitor_98b2
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    if (*__Cr_optional_KnownCondition_66e1f::__Cr_op_arrow_020a9(&raw mut condition_value)).IsZero() {
-                        0
-                    } else {
-                        1
-                    },
-                );
-            if negated {
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_TrapIfNot_ConstOrV_Word32_u32_OptionalV_EagerFrameState_T_cab02(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(static_condition), frame_state, trap_id);
-            } else {
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_TrapIf_ConstOrV_Word32_u32_OptionalV_EagerFrameState_T_9f399(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(static_condition), frame_state, trap_id);
-            }
-            return V::<None_>::Invalid();
-        }
-        V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_60ea>::ReduceTrapIf_V_Word32_f390(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer_60ea>,
-            condition,
-            frame_state,
-            negated,
-            trap_id,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReplayMissingPredecessors_Block_ptr_1495a(this: *mut Self, new_block: *mut Block) {
-        // Collect blocks that need to be replayed.
-        rt::local!(missing_blocks, base_SmallVector_fb147<*mut Block, 32>);
-        <base_SmallVector_fb147<*mut Block, 32>>::ctor::<{ base_kInlineSize_ac348 }>(missing_blocks);
-        let _missing_blocks = rt::guard(missing_blocks);
-        let mut dom = RandomAccessStackDominatorNode_Block::GetDominator(
-            new_block as *const RandomAccessStackDominatorNode_Block,
-        );
-        while !dom.is_null() && dom != *ZoneVector::<*mut Block>::back(&raw mut (*this).dominator_path_) {
-            <base_SmallVector_fb147<*mut Block, 32>>::base_push_back_T_935c9(missing_blocks, dom);
-            dom =
-                RandomAccessStackDominatorNode_Block::GetDominator(dom as *const RandomAccessStackDominatorNode_Block);
-        }
-        // Actually does the replaying, starting from the oldest block and finishing
-        // with the newest one (so that they will later be removed in the correct
-        // order).
-        let range_1 = base_Reversed_T_104_473a1::<*mut Block, 32>(missing_blocks);
-        let mut begin_1 = range_1.base_begin_const_9c209();
-        let end_1 = range_1.base_end_const_3780d();
-        while __Cr_op_ne_T_T_222_178e3::<*mut Block>(begin_1, end_1) {
-            'next: {
-                let block = *begin_1.__Cr_op_deref_const_71233();
-                Self::StartLayer(this, block);
-                if Block::IsBranchTarget(block) {
-                    let op = Block::turboshaft_LastOperation_Graph_ref_const_70277(
-                        Block::LastPredecessor(block),
-                        Assembler_GraphVisitor_0103::output_graph(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-                    ) as *const Operation;
-                    let branch = Operation::turboshaft_TryCast_const_1024_c504d::<
-                        BranchOp,
-                        { OperationT::<BranchOp>::turboshaft_opcode_5cf51 },
-                    >(op);
-                    if !branch.is_null() {
-                        if turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::Contains(
-                            &raw mut (*this).known_conditions_,
-                            BranchOp::condition(branch),
-                        ) {
-                            // We won't learn anything new about the condition here.
-                            break 'next;
-                        }
-                        let condition_value: BranchEliminationReducer_KnownCondition<
-                            turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-                        > = if Block::index((*branch).if_true).valid() {
-                            if Block::index((*branch).if_true).op_eq(Block::index(block)) {
-                                BranchEliminationReducer_KnownCondition::<
-                                    turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-                                >::NonZero()
-                            } else {
-                                BranchEliminationReducer_KnownCondition::<
-                                    turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-                                >::Zero()
-                            }
-                        } else if Block::index((*branch).if_false).op_eq(Block::index(block)) {
-                            BranchEliminationReducer_KnownCondition::<
-                                turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-                            >::Zero()
-                        } else {
-                            BranchEliminationReducer_KnownCondition::<
-                                turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-                            >::NonZero()
-                        };
-                        turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::InsertNewKey(
-                            &raw mut (*this).known_conditions_,
-                            BranchOp::condition(branch),
-                            condition_value,
-                        );
-                    } else {
-                        let switch_op = Operation::turboshaft_TryCast_const_1024_c504d::<
-                            SwitchOp,
-                            { OperationT::<SwitchOp>::turboshaft_opcode_5ec9c },
-                        >(op);
-                        if !switch_op.is_null() {
-                            if turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::Contains(
-                                &raw mut (*this).known_conditions_,
-                                SwitchOp::input(switch_op),
-                            ) {
-                                // TODO(dmercadier): The LayeredHashMap doesn't support updating
-                                // existing entries. If it did, then we could here only skip Exact
-                                // and still update the entry in the AnyNonZero case. Switching to a
-                                // SnapshotTable would fix this issue.
-                                break 'next;
-                            }
-                            for cas in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
-                                if Block::index((*cas).destination).op_eq(Block::index(block)) {
-                                    turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::InsertNewKey(
-                                        &raw mut (*this).known_conditions_,
-                                        SwitchOp::input(switch_op),
-                                        BranchEliminationReducer_KnownCondition::<
-                                            turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>,
-                                        >::Exact((*cas).value),
-                                    );
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            reverse_iterator::<*mut *mut Block>::__Cr_op_inc_a5871(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CanBeConstantFolded_OpIndex_Block_ptr_bool_i32_2b8fd(
-        this: *mut Self,
-        idx: OpIndex,
-        cond_input_block: *const Block,
-        has_phi: bool,
-        depth: i32,
-    ) -> bool {
-        // We limit the depth of the search to {kMaxDepth} in order to avoid
-        // potentially visiting a lot of nodes.
-        if depth > BranchEliminationReducer_CanBeConstantFolded_kMaxDepth {
-            return false;
-        }
-        let op = Graph::Get_const(
-            Assembler_GraphVisitor_0103::input_graph(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-            idx,
-        );
-        if !Block::Contains(cond_input_block, idx) {
-            // If we reach a ConstantOp without having gone through a Phi, then the
-            // condition can be constant-folded without performing block cloning.
-            return has_phi && Operation::turboshaft_Is_const_1005_d8ecd::<{ opcode_ }>(op);
-        }
-        if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(op) {
-            let curr_block_pred_idx = Block::GetPredecessorIndex(
-                cond_input_block,
-                Block::OriginForBlockEnd(Assembler_GraphVisitor_0103::current_block(Self::Asm::<
-                    Assembler_GraphVisitor_0103,
-                >(this))),
-            );
-            // There is no need to increment {depth} on this recursive call, because
-            // it will anyways exit early because {idx} won't be in
-            // {cond_input_block}.
-            return Self::turboshaft_CanBeConstantFolded_OpIndex_Block_ptr_bool_i32_2b8fd(
-                this,
-                Operation::input(op, curr_block_pred_idx as usize),
-                cond_input_block,
-                /* has_phi */ true,
-                depth,
-            );
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ opcode_ }>(op) {
-            return true;
-        } else if (*op).input_count == 0 {
-            // Any operation that has no input but is not a ConstantOp probably won't
-            // be able to be constant-folded away (eg, LoadRootRegister).
-            return false;
-        } else if !OpEffects::can_be_constant_folded(&Operation::Effects(op)) {
-            // Operations with side-effects won't be able to be constant-folded.
-            return false;
-        }
-        for i in 0..(*op).input_count as i32 {
-            if !Self::turboshaft_CanBeConstantFolded_OpIndex_Block_ptr_bool_i32_2b8fd(
-                this,
-                Operation::input(op, i as usize),
-                cond_input_block,
-                has_phi,
-                depth + 1,
-            ) {
-                return false;
-            }
-        }
-        has_phi
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ContainsOnlyPhisAndGoto_Block_ptr_e3720(this: *mut Self, block: *const Block) -> bool {
-        let range_1 = IterateWithoutLast_9368(&Graph::operations_const(
-            Assembler_GraphVisitor_0103::input_graph(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
-            block,
-        ));
-        let mut begin_1 =
-            iterator_range::<Graph_OperationIterator<*const Graph>>::base_begin_const_1eae7(&raw const range_1);
-        let end_1 = iterator_range::<Graph_OperationIterator<*const Graph>>::base_end_const_5cd47(&raw const range_1);
-        while begin_1.op_ne(end_1) {
-            let op = Graph_OperationIterator::<*const Graph>::turboshaft_op_deref_5e513(&raw mut begin_1);
-            if !Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(op) {
-                return false;
-            }
-            Graph_OperationIterator::<*const Graph>::turboshaft_op_inc_fade3(&raw mut begin_1);
-        }
-        true
-    }
+    pub dominator_path: ZoneVector<*mut Block>,
+    pub known_conditions: LayeredHashMap<KnownCondition<Next>>,
 }
 
 impl<Next: Copy> BranchEliminationReducer<Next> {
+    #[inline]
+    pub unsafe fn construct<T: Copy, U: Copy, V: Copy>(this: *mut Self)
+    where
+        Next: Construct<V, (), (), (), (), ()>,
+        T: PhaseZone + InputGraph,
+    {
+        <Next as Construct<V, (), (), (), (), ()>>::construct(this as *mut Next);
+        (*this).dominator_path = ZoneVector::<*mut Block>::new(<T as PhaseZone>::phase_zone(Self::asm::<T>(this)));
+        LayeredHashMap::<KnownCondition<Next>>::construct(
+            &raw mut (*this).known_conditions,
+            <T as PhaseZone>::phase_zone(Self::asm::<T>(this)),
+            Graph::dominator_tree_depth(<T as InputGraph>::input_graph(Self::asm::<T>(this))).wrapping_mul(2),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        Next: Destroy,
+    {
+        <Next as Destroy>::destroy(this as *mut Next);
+    }
+
     // # General overview
     //
     // BranchEliminationAssembler optimizes branches in a few ways:
@@ -2828,81 +272,2003 @@ impl<Next: Copy> BranchEliminationReducer<Next> {
     // optimization will replace its final Branch by a Goto when reaching it.
 
     #[inline]
-    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T {
+    pub unsafe fn asm<T: Copy>(this: *mut Self) -> *mut T {
         (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
     }
 
-    /// Resets {known_conditions_} and {dominator_path_} up to the 1st dominator of
-    /// {block} that they contain.
+    // TODO(dmercadier): Add static_assert that this is ran as part of a
+    // CopyingPhase.
+
     #[inline]
-    pub unsafe fn ResetToBlock(this: *mut Self, block: *mut Block) {
-        let mut target =
-            RandomAccessStackDominatorNode_Block::GetDominator(block as *const RandomAccessStackDominatorNode_Block);
-        while !ZoneVector::<*mut Block>::empty(&raw const (*this).dominator_path_)
-            && !target.is_null()
-            && *ZoneVector::<*mut Block>::back(&raw mut (*this).dominator_path_) != target
-        {
-            if RandomAccessStackDominatorNode_Block::Depth(*ZoneVector::<*mut Block>::back(
-                &raw mut (*this).dominator_path_,
-            ) as *const RandomAccessStackDominatorNode_Block)
-                > RandomAccessStackDominatorNode_Block::Depth(target as *const RandomAccessStackDominatorNode_Block)
-            {
-                Self::ClearCurrentEntries(this);
-            } else if RandomAccessStackDominatorNode_Block::Depth(*ZoneVector::<*mut Block>::back(
-                &raw mut (*this).dominator_path_,
-            )
-                as *const RandomAccessStackDominatorNode_Block)
-                < RandomAccessStackDominatorNode_Block::Depth(target as *const RandomAccessStackDominatorNode_Block)
-            {
-                target = RandomAccessStackDominatorNode_Block::GetDominator(
-                    target as *const RandomAccessStackDominatorNode_Block,
+    pub unsafe fn bind_2<T: Copy>(this: *mut Self, new_block: *mut Block)
+    where
+        T: OutputGraph,
+    {
+        if should_skip_optimization_step() {
+            // It's important to have a should_skip_optimization_step here, because
+            // {known_conditions} assumes that we perform all branch elimination
+            // possible (which implies that we don't ever insert twice the same thing
+            // in {known_conditions}). If we stop doing ReduceBranch because of
+            // should_skip_optimization_step, then this assumption doesn't hold anymore,
+            // and we should thus stop updating {known_conditions} to not trigger
+            // some DCHECKs.
+            return;
+        }
+        // Update {known_conditions} based on where {new_block} is in the dominator
+        // tree.
+        Self::reset_to_block(this, new_block);
+        Self::replay_missing_predecessors::<T>(this, new_block);
+        Self::start_layer(this, new_block);
+        if Block::is_branch_target(new_block) {
+            // The current block is a branch target, so we add the branch condition
+            // along with its value in {known_conditions}.
+            let op = Block::last_operation_ref(
+                Block::last_predecessor(new_block),
+                <T as OutputGraph>::output_graph(Self::asm::<T>(this)),
+            ) as *const Operation;
+            let branch = Operation::try_cast::<BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>(op);
+            if !branch.is_null() {
+                if LayeredHashMap::<KnownCondition<Next>>::contains(
+                    &raw mut (*this).known_conditions,
+                    BranchOp::condition(branch),
+                ) {
+                    // We won't learn anything new about the condition here.
+                    return;
+                }
+                let condition_value: KnownCondition<Next> = if (*branch).if_true == new_block {
+                    KnownCondition::<Next>::non_zero()
+                } else {
+                    KnownCondition::<Next>::zero()
+                };
+                LayeredHashMap::<KnownCondition<Next>>::insert_new_key(
+                    &raw mut (*this).known_conditions,
+                    BranchOp::condition(branch),
+                    condition_value,
                 );
             } else {
-                // {target} and {dominator_path.back} have the same depth but are not
-                // equal, so we go one level up for both.
-                Self::ClearCurrentEntries(this);
-                target = RandomAccessStackDominatorNode_Block::GetDominator(
-                    target as *const RandomAccessStackDominatorNode_Block,
-                );
+                let switch_op = Operation::try_cast::<SwitchOp, { OperationT::<SwitchOp>::OPCODE as u8 }>(op);
+                if !switch_op.is_null() {
+                    if LayeredHashMap::<KnownCondition<Next>>::contains(
+                        &raw mut (*this).known_conditions,
+                        SwitchOp::input(switch_op),
+                    ) {
+                        // TODO(dmercadier): The LayeredHashMap doesn't support updating
+                        // existing entries. If it did, then we could here only skip Exact and
+                        // still update the entry in the AnyNonZero case. Switching to a
+                        // SnapshotTable would fix this issue.
+                        return;
+                    }
+                    for cas in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
+                        if (*cas).destination == new_block {
+                            LayeredHashMap::<KnownCondition<Next>>::insert_new_key(
+                                &raw mut (*this).known_conditions,
+                                SwitchOp::input(switch_op),
+                                KnownCondition::<Next>::exact((*cas).value),
+                            );
+                            return;
+                        }
+                    }
+                    // We are in the default case, which means that we are not learning
+                    // anything about `switch_op->input()`.
+                }
             }
         }
     }
 
-    /// Removes the latest entry in {known_conditions_} and {dominator_path_}.
     #[inline]
-    pub unsafe fn ClearCurrentEntries(this: *mut Self) {
-        LayeredHashMap::<BranchEliminationReducer_KnownCondition<Next>>::DropLastLayer(
-            &raw mut (*this).known_conditions_,
+    pub unsafe fn bind<T: Copy, U: Copy>(this: *mut Self, new_block: *mut Block)
+    where
+        T: OutputGraph,
+    {
+        ValueNumberingReducer::<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>::bind(
+            this as *mut ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>>,
+            new_block,
         );
-        ZoneVector::<*mut Block>::internal_pop_back_25ff7(&raw mut (*this).dominator_path_);
-    }
-
-    #[inline]
-    pub unsafe fn StartLayer(this: *mut Self, block: *mut Block) {
-        LayeredHashMap::<BranchEliminationReducer_KnownCondition<Next>>::StartLayer(&raw mut (*this).known_conditions_);
-        ZoneVector::<*mut Block>::internal_push_back_T_8c5cf(&raw mut (*this).dominator_path_, &raw const block);
-    }
-
-    #[inline]
-    pub unsafe fn GetExact(this: *mut Self, index: OpIndex) -> __Cr_optional_15d95<i32> {
-        let mut cond_value = LayeredHashMap::<BranchEliminationReducer_KnownCondition<Next>>::Get(
-            &raw mut (*this).known_conditions_,
-            V::<WordWithBits<32>>::new_OpIndex(index),
-        );
-        if cond_value.base.base.base.base.base.__Cr_has_value_const_bef97()
-            && (*__Cr_optional_15d95::<BranchEliminationReducer_KnownCondition<Next>>::__Cr_op_arrow_020a9(
-                &raw mut cond_value,
-            ))
-            .IsExact()
-        {
-            return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
-                (*__Cr_optional_15d95::<BranchEliminationReducer_KnownCondition<Next>>::__Cr_op_arrow_020a9(
-                    &raw mut cond_value,
-                ))
-                .value(),
-            );
+        if should_skip_optimization_step() {
+            // It's important to have a should_skip_optimization_step here, because
+            // {known_conditions} assumes that we perform all branch elimination
+            // possible (which implies that we don't ever insert twice the same thing
+            // in {known_conditions}). If we stop doing ReduceBranch because of
+            // should_skip_optimization_step, then this assumption doesn't hold anymore,
+            // and we should thus stop updating {known_conditions} to not trigger
+            // some DCHECKs.
+            return;
         }
-        __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt)
+        // Update {known_conditions} based on where {new_block} is in the dominator
+        // tree.
+        Self::reset_to_block(this, new_block);
+        Self::replay_missing_predecessors::<T>(this, new_block);
+        Self::start_layer(this, new_block);
+        if Block::is_branch_target(new_block) {
+            // The current block is a branch target, so we add the branch condition
+            // along with its value in {known_conditions}.
+            let op = Block::last_operation_ref(
+                Block::last_predecessor(new_block),
+                <T as OutputGraph>::output_graph(Self::asm::<T>(this)),
+            ) as *const Operation;
+            let branch = Operation::try_cast::<BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>(op);
+            if !branch.is_null() {
+                if LayeredHashMap::<KnownCondition<Next>>::contains(
+                    &raw mut (*this).known_conditions,
+                    BranchOp::condition(branch),
+                ) {
+                    // We won't learn anything new about the condition here.
+                    return;
+                }
+                let condition_value: KnownCondition<Next> = if (*branch).if_true == new_block {
+                    KnownCondition::<Next>::non_zero()
+                } else {
+                    KnownCondition::<Next>::zero()
+                };
+                LayeredHashMap::<KnownCondition<Next>>::insert_new_key(
+                    &raw mut (*this).known_conditions,
+                    BranchOp::condition(branch),
+                    condition_value,
+                );
+            } else {
+                let switch_op = Operation::try_cast::<SwitchOp, { OperationT::<SwitchOp>::OPCODE as u8 }>(op);
+                if !switch_op.is_null() {
+                    if LayeredHashMap::<KnownCondition<Next>>::contains(
+                        &raw mut (*this).known_conditions,
+                        SwitchOp::input(switch_op),
+                    ) {
+                        // TODO(dmercadier): The LayeredHashMap doesn't support updating
+                        // existing entries. If it did, then we could here only skip Exact and
+                        // still update the entry in the AnyNonZero case. Switching to a
+                        // SnapshotTable would fix this issue.
+                        return;
+                    }
+                    for cas in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
+                        if (*cas).destination == new_block {
+                            LayeredHashMap::<KnownCondition<Next>>::insert_new_key(
+                                &raw mut (*this).known_conditions,
+                                SwitchOp::input(switch_op),
+                                KnownCondition::<Next>::exact((*cas).value),
+                            );
+                            return;
+                        }
+                    }
+                    // We are in the default case, which means that we are not learning
+                    // anything about `switch_op->input()`.
+                }
+            }
+        }
+    }
+
+    /// Resets {known_conditions} and {dominator_path} up to the 1st dominator of
+    /// {block} that they contain.
+    #[inline]
+    pub unsafe fn reset_to_block(this: *mut Self, block: *mut Block) {
+        let mut target = RandomAccessStackDominatorNode::get_dominator(block as *const RandomAccessStackDominatorNode);
+        while !ZoneVector::<*mut Block>::empty(&raw const (*this).dominator_path)
+            && !target.is_null()
+            && *ZoneVector::<*mut Block>::back(&raw mut (*this).dominator_path) != target
+        {
+            if RandomAccessStackDominatorNode::depth(*ZoneVector::<*mut Block>::back(&raw mut (*this).dominator_path)
+                as *const RandomAccessStackDominatorNode)
+                > RandomAccessStackDominatorNode::depth(target as *const RandomAccessStackDominatorNode)
+            {
+                Self::clear_current_entries(this);
+            } else if RandomAccessStackDominatorNode::depth(*ZoneVector::<*mut Block>::back(
+                &raw mut (*this).dominator_path,
+            ) as *const RandomAccessStackDominatorNode)
+                < RandomAccessStackDominatorNode::depth(target as *const RandomAccessStackDominatorNode)
+            {
+                target = RandomAccessStackDominatorNode::get_dominator(target as *const RandomAccessStackDominatorNode);
+            } else {
+                // {target} and {dominator_path.back} have the same depth but are not
+                // equal, so we go one level up for both.
+                Self::clear_current_entries(this);
+                target = RandomAccessStackDominatorNode::get_dominator(target as *const RandomAccessStackDominatorNode);
+            }
+        }
+    }
+
+    /// Removes the latest entry in {known_conditions} and {dominator_path}.
+    #[inline]
+    pub unsafe fn clear_current_entries(this: *mut Self) {
+        LayeredHashMap::<KnownCondition<Next>>::drop_last_layer(&raw mut (*this).known_conditions);
+        ZoneVector::<*mut Block>::pop_back(&raw mut (*this).dominator_path);
+    }
+
+    #[inline]
+    pub unsafe fn start_layer(this: *mut Self, block: *mut Block) {
+        LayeredHashMap::<KnownCondition<Next>>::start_layer(&raw mut (*this).known_conditions);
+        ZoneVector::<*mut Block>::push_back(&raw mut (*this).dominator_path, &raw const block);
+    }
+
+    /// replay_missing_predecessors adds to {known_conditions} and {dominator_path}
+    /// the conditions/blocks that related to the dominators of {block} that are
+    /// not already present. This can happen when control-flow changes during the
+    /// CopyingPhase, which results in a block being visited not right after
+    /// its dominator. For instance, when optimizing a double-diamond like:
+    ///
+    ///                  B0
+    ///                 /  \
+    ///                /    \
+    ///               B1    B2
+    ///                \    /
+    ///                 \  /
+    ///                  B3
+    ///                 /  \
+    ///                /    \
+    ///               B4    B5
+    ///                \    /
+    ///                 \  /
+    ///                  B6
+    ///                 /  \
+    ///                /    \
+    ///               B7    B8
+    ///                \    /
+    ///                 \  /
+    ///                  B9
+    ///
+    /// In this example, where B0, B3 and B6 branch on the same condition, the
+    /// blocks are actually visited in the following order: B0 - B1 - B3/1 - B2 -
+    /// B3/2 - B4 - B5 - ... (note how B3 is duplicated and visited twice because
+    /// from B1/B2 its branch condition is already known; I've noted the duplicated
+    /// blocks as B3/1 and B3/2). In the new graph, the dominator of B4 is B3/1 and
+    /// the dominator of B5 is B3/2. Except that upon visiting B4, the last visited
+    /// block is not B3/1 but rather B3/2, so, we have to reset {known_conditions}
+    /// to B0, and thus miss that we actually know branch condition of B0/B3/B6 and
+    /// we thus won't optimize the 3rd diamond.
+    ///
+    /// To overcome this issue, replay_missing_predecessors will add the information
+    /// of the missing predecessors of the current block to {known_conditions}. In
+    /// the example above, this means that when visiting B4,
+    /// replay_missing_predecessors will add the information of B3/1 to
+    /// {known_conditions}.
+    #[inline]
+    pub unsafe fn replay_missing_predecessors<T: Copy>(this: *mut Self, new_block: *mut Block)
+    where
+        T: OutputGraph,
+    {
+        // Collect blocks that need to be replayed.
+        rt::object!(SmallVector<*mut Block, 32>, missing_blocks = <SmallVector<*mut Block, 32>>::construct_6());
+        let mut dom = RandomAccessStackDominatorNode::get_dominator(new_block as *const RandomAccessStackDominatorNode);
+        while !dom.is_null() && dom != *ZoneVector::<*mut Block>::back(&raw mut (*this).dominator_path) {
+            <SmallVector<*mut Block, 32>>::push_back(missing_blocks, dom);
+            dom = RandomAccessStackDominatorNode::get_dominator(dom as *const RandomAccessStackDominatorNode);
+        }
+        // Actually does the replaying, starting from the oldest block and finishing
+        // with the newest one (so that they will later be removed in the correct
+        // order).
+        let range = reversed::<
+            *mut SmallVector<*mut Block, 32>,
+            reverse_iterator<*mut *mut Block>,
+            SmallVector<*mut Block, 32>,
+        >(missing_blocks);
+        let mut begin = range.begin();
+        let end = range.end();
+        while ne_ptr::<*mut Block>(begin, end) {
+            'next: {
+                let block = *begin.deref();
+                Self::start_layer(this, block);
+                if Block::is_branch_target(block) {
+                    let op = Block::last_operation_ref(
+                        Block::last_predecessor(block),
+                        <T as OutputGraph>::output_graph(Self::asm::<T>(this)),
+                    ) as *const Operation;
+                    let branch = Operation::try_cast::<BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>(op);
+                    if !branch.is_null() {
+                        if LayeredHashMap::<KnownCondition<Next>>::contains(
+                            &raw mut (*this).known_conditions,
+                            BranchOp::condition(branch),
+                        ) {
+                            // We won't learn anything new about the condition here.
+                            break 'next;
+                        }
+                        let condition_value: KnownCondition<Next> = if Block::index((*branch).if_true).valid() {
+                            if Block::index((*branch).if_true).eq(Block::index(block)) {
+                                KnownCondition::<Next>::non_zero()
+                            } else {
+                                KnownCondition::<Next>::zero()
+                            }
+                        } else if Block::index((*branch).if_false).eq(Block::index(block)) {
+                            KnownCondition::<Next>::zero()
+                        } else {
+                            KnownCondition::<Next>::non_zero()
+                        };
+                        LayeredHashMap::<KnownCondition<Next>>::insert_new_key(
+                            &raw mut (*this).known_conditions,
+                            BranchOp::condition(branch),
+                            condition_value,
+                        );
+                    } else {
+                        let switch_op = Operation::try_cast::<SwitchOp, { OperationT::<SwitchOp>::OPCODE as u8 }>(op);
+                        if !switch_op.is_null() {
+                            if LayeredHashMap::<KnownCondition<Next>>::contains(
+                                &raw mut (*this).known_conditions,
+                                SwitchOp::input(switch_op),
+                            ) {
+                                // TODO(dmercadier): The LayeredHashMap doesn't support updating
+                                // existing entries. If it did, then we could here only skip Exact
+                                // and still update the entry in the AnyNonZero case. Switching to a
+                                // SnapshotTable would fix this issue.
+                                break 'next;
+                            }
+                            for cas in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
+                                if Block::index((*cas).destination).eq(Block::index(block)) {
+                                    LayeredHashMap::<KnownCondition<Next>>::insert_new_key(
+                                        &raw mut (*this).known_conditions,
+                                        SwitchOp::input(switch_op),
+                                        KnownCondition::<Next>::exact((*cas).value),
+                                    );
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            reverse_iterator::<*mut *mut Block>::inc_3(&raw mut begin);
+        }
+    }
+
+    /// Checks that {idx} only depends on only on Constants or on Phi whose input
+    /// from the current block is a Constant, and on a least one Phi (whose input
+    /// from the current block is a Constant). If it is the case and {idx} is used
+    /// in a Branch, then the Branch's block could be cloned in the current block,
+    /// and {idx} could then be constant-folded away such that the Branch becomes a
+    /// Goto.
+    #[inline]
+    pub unsafe fn can_be_constant_folded<T: Copy>(
+        this: *mut Self,
+        idx: OpIndex,
+        cond_input_block: *const Block,
+        has_phi: bool,
+        depth: i32,
+    ) -> bool
+    where
+        T: InputGraph + CurrentBlock,
+    {
+        // We limit the depth of the search to {MAX_DEPTH} in order to avoid
+        // potentially visiting a lot of nodes.
+        if depth > MAX_DEPTH {
+            return false;
+        }
+        let op = Graph::get(<T as InputGraph>::input_graph(Self::asm::<T>(this)), idx);
+        if !Block::contains(cond_input_block, idx) {
+            // If we reach a ConstantOp without having gone through a Phi, then the
+            // condition can be constant-folded without performing block cloning.
+            return has_phi && Operation::is::<{ OPERATION_T_OPCODE as u8 }>(op);
+        }
+        if Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(op) {
+            let curr_block_pred_idx = Block::get_predecessor_index(
+                cond_input_block,
+                Block::origin_for_block_end(<T as CurrentBlock>::current_block(Self::asm::<T>(this))),
+            );
+            // There is no need to increment {depth} on this recursive call, because
+            // it will anyways exit early because {idx} won't be in
+            // {cond_input_block}.
+            return Self::can_be_constant_folded::<T>(
+                this,
+                Operation::input(op, curr_block_pred_idx as usize),
+                cond_input_block,
+                /* has_phi */ true,
+                depth,
+            );
+        } else if Operation::is::<{ OPERATION_T_OPCODE as u8 }>(op) {
+            return true;
+        } else if (*op).input_count == 0 {
+            // Any operation that has no input but is not a ConstantOp probably won't
+            // be able to be constant-folded away (eg, load_root_register).
+            return false;
+        } else if !OpEffects::can_be_constant_folded(&Operation::effects(op)) {
+            // Operations with side-effects won't be able to be constant-folded.
+            return false;
+        }
+        for i in 0..(*op).input_count as i32 {
+            if !Self::can_be_constant_folded::<T>(
+                this,
+                Operation::input(op, i as usize),
+                cond_input_block,
+                has_phi,
+                depth + 1,
+            ) {
+                return false;
+            }
+        }
+        has_phi
+    }
+
+    #[inline]
+    pub unsafe fn contains_only_phis_and_goto<T: Copy>(this: *mut Self, block: *const Block) -> bool
+    where
+        T: InputGraph,
+    {
+        let range = iterate_without_last_t::<OperationIterator<*const Graph>>(&Graph::operations_const(
+            <T as InputGraph>::input_graph(Self::asm::<T>(this)),
+            block,
+        ));
+        let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range);
+        let end = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range);
+        while begin.ne(end) {
+            let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
+            if !Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(op) {
+                return false;
+            }
+            OperationIterator::<*const Graph>::inc(&raw mut begin);
+        }
+        true
+    }
+
+    #[inline]
+    pub unsafe fn get_exact(this: *mut Self, index: OpIndex) -> optional<i32> {
+        let mut cond_value = LayeredHashMap::<KnownCondition<Next>>::get(
+            &raw mut (*this).known_conditions,
+            V::<WordWithBits<32>>::from_op_index(index),
+        );
+        if cond_value.base.base.base.base.base.has_value()
+            && (*optional::<KnownCondition<Next>>::arrow_mut_2(&raw mut cond_value)).is_exact()
+        {
+            return optional::from_v((*optional::<KnownCondition<Next>>::arrow_mut_2(&raw mut cond_value)).value());
+        }
+        optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT)
+    }
+}
+
+impl<Next: Copy, T: Copy, U: Copy, V: Copy> Construct<T, U, V, (), (), ()> for BranchEliminationReducer<Next>
+where
+    Next: Construct<V, (), (), (), (), ()>,
+    T: PhaseZone + InputGraph,
+{
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { BranchEliminationReducer::<Next>::construct::<T, U, V>(this) }
+}
+
+impl<Next: Copy> Destroy for BranchEliminationReducer<Next>
+where
+    Next: Destroy,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { BranchEliminationReducer::<Next>::destroy(this) }
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum KnownConditionType {
+    Invalid,
+    AnyNonZero,
+    Exact,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct KnownCondition<Next> {
+    pub type_: KnownConditionType,
+    /// Only set if {type} is Exact.
+    pub value: i32,
+    pub _of: std::marker::PhantomData<Next>,
+}
+
+impl<Next: Copy> KnownCondition<Next> {
+    /// TODO(dmercadier): remove this constructor once we've moved to using a
+    /// SnapshotTable instead of a LayeredHashMap.
+    #[inline]
+    pub unsafe fn new() -> Self { Self { type_: KnownConditionType::Invalid, value: 0, _of: std::marker::PhantomData } }
+
+    #[inline]
+    pub unsafe fn non_zero() -> Self { Self::with_type(KnownConditionType::AnyNonZero) }
+
+    #[inline]
+    pub unsafe fn zero() -> Self { Self::exact(0) }
+
+    #[inline]
+    pub unsafe fn exact(value: i32) -> Self { Self::with_type_and_value(KnownConditionType::Exact, value) }
+
+    #[inline]
+    pub unsafe fn is_exact(self) -> bool { matches!(self.type_, KnownConditionType::Exact) }
+
+    #[inline]
+    pub unsafe fn is_zero(self) -> bool {
+        match self.type_ {
+            KnownConditionType::Exact => self.value() == 0,
+            KnownConditionType::AnyNonZero => false,
+            KnownConditionType::Invalid => unreachable!(),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn is_non_zero(self) -> bool { !self.is_zero() }
+
+    #[inline]
+    pub unsafe fn value(self) -> i32 { self.value }
+
+    #[inline]
+    pub unsafe fn with_type_and_value(type_: KnownConditionType, value: i32) -> Self {
+        Self { type_, value, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn with_type(type_: KnownConditionType) -> Self {
+        Self { type_, value: 0, _of: std::marker::PhantomData }
+    }
+}
+
+impl
+    BranchEliminationReducer<
+        EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+    >
+{
+    #[inline]
+    pub unsafe fn reduce_switch(
+        this: *mut Self,
+        input: V<WordWithBits<32>>,
+        cases: Vector<SwitchOpCase>,
+        default_case: *mut Block,
+        default_hint: BranchHint,
+    ) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let mut cond_value = Self::get_exact(this, input.base);
+            if cond_value.to_bool() {
+                // We already know the value of {cond}. We thus remove this switch and
+                // just Goto to the right destination.
+                for cas in rt::each(cases.begin(), cases.end()) {
+                    if (*cas).value == *optional::<i32>::deref_mut(&raw mut cond_value) {
+                        AssemblerOpInterface::<
+                            ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+                        >::goto(
+                            &raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(
+                                this,
+                            ))
+                            .base_reducer_stack
+                                as *mut AssemblerOpInterface<
+                                    ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+                                >,
+                            (*cas).destination,
+                        );
+                        return V::invalid();
+                    }
+                }
+                // No case matched the current value of the input, which means that we'll
+                // end up in the default case.
+                AssemblerOpInterface::<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>::goto(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>, default_case);
+                return V::invalid();
+            }
+            // We can't optimize this branch.
+        }
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+        >::reduce_switch::<
+            V<WordWithBits<32>>,
+            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            >,
+            input,
+            cases,
+            default_case,
+            default_hint,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_branch(
+        this: *mut Self,
+        cond: V<WordWithBits<32>>,
+        if_true: *mut Block,
+        if_false: *mut Block,
+        hint: BranchHint,
+    ) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let if_true_origin = GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::origin_for_block_start(&raw const (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, if_true);
+            if !if_true_origin.is_null() {
+                let if_false_origin = GraphVisitor::<
+                    LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>,
+                >::origin_for_block_start(
+                    &raw const (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this))
+                        .base_reducer_stack,
+                    if_false,
+                );
+                if !if_false_origin.is_null() {
+                    let first_op_true = Block::first_operation(
+                        if_true_origin,
+                        AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer::input_graph(Self::asm::<
+                            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                        >(
+                            this
+                        )),
+                    );
+                    let first_op_false = Block::first_operation(
+                        if_false_origin,
+                        AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer::input_graph(Self::asm::<
+                            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                        >(
+                            this
+                        )),
+                    );
+                    let true_goto =
+                        Operation::try_cast::<GotoOp, { OperationT::<GotoOp>::OPCODE as u8 }>(first_op_true);
+                    let false_goto =
+                        Operation::try_cast::<GotoOp, { OperationT::<GotoOp>::OPCODE as u8 }>(first_op_false);
+                    // We apply the fourth optimization, replacing empty braches with a
+                    // Goto to their destination (if it's the same block).
+                    if !true_goto.is_null()
+                        && !false_goto.is_null()
+                        && (*true_goto).destination == (*false_goto).destination
+                    {
+                        let merge_block = (*true_goto).destination;
+                        if !Block::has_phis(
+                            merge_block,
+                            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer::input_graph(Self::asm::<
+                                AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                            >(
+                                this
+                            )),
+                        ) {
+                            // Using `ReduceInputGraphGoto()` here enables more optimizations.
+                            AssemblerOpInterface::<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>::goto(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>, GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::map_to_new_graph(&raw const (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, merge_block));
+                            return V::invalid();
+                        }
+                    }
+                }
+            }
+            let mut cond_value = LayeredHashMap_2::get(&raw mut (*this).known_conditions, cond);
+            if cond_value.to_bool() {
+                // We already know the value of {cond}. We thus remove the branch (this is
+                // the "first" optimization in the documentation at the top of this
+                // module).
+                AssemblerOpInterface::<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>::goto(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>, if (*OptionalKnownCondition::arrow_mut_2(&raw mut cond_value)).is_zero() { if_false } else { if_true });
+                return V::invalid();
+            }
+            // We can't optimize this branch.
+        }
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+        >::reduce_branch::<
+            V<WordWithBits<32>>,
+            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            >,
+            cond,
+            if_true,
+            if_false,
+            hint,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_select(
+        this: *mut Self,
+        cond: V<WordWithBits<32>>,
+        vtrue: V<Any>,
+        vfalse: V<Any>,
+        rep: RegisterRepresentation,
+        hint: BranchHint,
+        implem: SelectOpImplementation,
+    ) -> V<Any> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let mut cond_value = LayeredHashMap_2::get(&raw mut (*this).known_conditions, cond);
+            if cond_value.to_bool() {
+                if (*OptionalKnownCondition::arrow_mut_2(&raw mut cond_value)).is_zero() {
+                    return vfalse;
+                } else {
+                    return vtrue;
+                }
+            }
+        }
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+        >::reduce_select::<
+            V<WordWithBits<32>>,
+            V<Any>,
+            V<Any>,
+            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            (),
+            (),
+            (),
+            { OperationT::<SelectOp>::OPCODE as u8 },
+            ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            >,
+            cond,
+            vtrue,
+            vfalse,
+            rep,
+            hint,
+            implem,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let destination_origin = GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::origin_for_block_start(&raw const (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, destination);
+            if destination_origin.is_null() || !Block::is_merge(destination_origin) {
+                break 'no_change;
+            }
+            // Maximum size up to which we allow cloning a block. Cloning too large
+            // blocks will lead to increasing the size of the graph too much, which will
+            // lead to slower compile time, and larger generated code.
+            // TODO(dmercadier): we might want to exclude Phis from this, since they are
+            // typically removed when we clone a block. However, computing the number of
+            // operations in a block excluding Phis is more costly (because we'd have to
+            // iterate all of the operations one by one).
+            // TODO(dmercadier): this "13" was selected fairly arbitrarily (= it sounded
+            // reasonable). It could be useful to run a few benchmarks to see if we can
+            // find a more optimal number.
+            let last_op = Block::last_operation(
+                destination_origin,
+                AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer::input_graph(Self::asm::<
+                    AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                >(this)),
+            );
+            if Block::op_count_upper_bound(destination_origin) > MAX_OP_COUNT_FOR_CLONING {
+                break 'no_change;
+            }
+            if !VariableReducer::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::can_create_n_variables::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack as *mut VariableReducer<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>, Block::op_count_upper_bound(destination_origin) as usize) {
+                break 'no_change;
+            }
+            if PipelineData::is_wasm(AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer::data(
+                Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this),
+            )) {
+                // Wasm cannot handle it if too many deoptimization exits are created
+                // (TooManyDeoptimizationBailouts in the CodeGenerator). In Wasm,
+                // DeoptimizeIfOps are rare and cloning them is probably not worth the
+                // metadata overhead.
+                let range = Graph::operations_const(
+                    AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer::input_graph(Self::asm::<
+                        AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                    >(
+                        this
+                    )),
+                    destination_origin,
+                );
+                let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range);
+                let end = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range);
+                while begin.ne(end) {
+                    let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
+                    if Operation::is::<{ OperationT::<DeoptimizeIfOp>::OPCODE as u8 }>(op) {
+                        break 'no_change;
+                    }
+                    OperationIterator::<*const Graph>::inc(&raw mut begin);
+                }
+            }
+            let branch = Operation::try_cast::<BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>(last_op);
+            if !branch.is_null() {
+                let condition = GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::map_to_new_graph_v_assembler_op_interface(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, BranchOp::condition(branch), -1);
+                if condition.base.valid() {
+                    if !LayeredHashMap_2::contains(&raw mut (*this).known_conditions, condition) {
+                        // We've already visited the subsequent block's Branch condition, but
+                        // we don't know its value right now.
+                        break 'no_change;
+                    }
+                    // The next block {new_dst} is a Merge, and ends with a Branch whose
+                    // condition is already known. As per the 2nd optimization, we'll
+                    // process {new_dst} right away, and we'll end it with a Goto instead of
+                    // its current Branch.
+                    GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::clone_block_and_goto(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, destination_origin);
+                    return V::new();
+                } else {
+                    // Optimization 2bis:
+                    // {condition} hasn't been visited yet, and thus it doesn't have a
+                    // mapping to the new graph. However, if it's the result of a Phi whose
+                    // input is coming from the current block, then it still makes sense to
+                    // inline {destination_origin}: the condition will then be known.
+                    if Block::contains(destination_origin, BranchOp::condition(branch).base) {
+                        if Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(Graph::get(
+                            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer::input_graph(Self::asm::<
+                                AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                            >(
+                                this
+                            )),
+                            BranchOp::condition(branch).base,
+                        )) {
+                            GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::clone_block_and_goto(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, destination_origin);
+                            return V::new();
+                        } else if Self::can_be_constant_folded::<
+                            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                        >(
+                            this, BranchOp::condition(branch).base, destination_origin, false, 0
+                        ) {
+                            // If the {cond} only uses constant Phis that come from the current
+                            // block, it's probably worth it to clone the block in order to
+                            // constant-fold away the Branch.
+                            GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::clone_block_and_goto(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, destination_origin);
+                            return V::new();
+                        } else {
+                            break 'no_change;
+                        }
+                    }
+                }
+            } else if Operation::is::<{ OperationT::<ReturnOp>::OPCODE as u8 }>(last_op) {
+                // In case of the following pattern, the `Goto` is most likely going to be
+                // folded into a jump table, so duplicating Block 5 will only increase the
+                // amount of different targets within the jump table.
+                //
+                // Block 1:
+                // [...]
+                // SwitchOp()[2, 3, 4]
+                //
+                // Block 2:    Block 3:    Block 4:
+                // Goto  5     Goto  5     Goto  6
+                //
+                // Block 5:                Block 6:
+                // [...]                   [...]
+                // ReturnOp
+                if Block::predecessor_count(
+                    AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer::current_block(Self::asm::<
+                        AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                    >(
+                        this
+                    )),
+                ) == 1
+                    && Block::begin(AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer::current_block(
+                        Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this),
+                    ))
+                    .eq(Graph::next_operation_index(
+                        AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer::output_graph(Self::asm::<
+                            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                        >(
+                            this
+                        )),
+                    ))
+                {
+                    let prev_block =
+                        Block::last_predecessor(
+                            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer::current_block(
+                                Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this),
+                            ),
+                        ) as *const Block;
+                    if Operation::is::<{ OperationT::<SwitchOp>::OPCODE as u8 }>(Block::last_operation_ref(
+                        prev_block,
+                        AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer::output_graph(Self::asm::<
+                            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                        >(
+                            this
+                        )),
+                    )) {
+                        break 'no_change;
+                    }
+                }
+                // The destination block in the old graph ends with a Return
+                // and the old destination is a merge block, so we can directly
+                // inline the destination block in place of the Goto.
+                GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::clone_and_inline_block::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, destination_origin);
+                return V::new();
+            } else {
+                let goto_op = Operation::try_cast::<GotoOp, { OperationT::<GotoOp>::OPCODE as u8 }>(last_op);
+                if !goto_op.is_null() {
+                    if Block::is_merge((*goto_op).destination)
+                        && Block::predecessor_count((*goto_op).destination) > 1
+                        && Self::contains_only_phis_and_goto::<
+                            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                        >(this, destination_origin)
+                    {
+                        // The destination block in the old graph is a merge block that only
+                        // merges Phis and immediately jumps to another merge block, so we can
+                        // inline it into the current block and jump directly to the outer merge
+                        // block.
+                        GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::clone_and_inline_block::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, destination_origin);
+                        return V::new();
+                    }
+                }
+            }
+        }
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+        >::reduce_goto::<
+            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            >,
+            destination,
+            is_backedge,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_deoptimize_if(
+        this: *mut Self,
+        condition: V<WordWithBits<32>>,
+        frame_state: V<EagerFrameState>,
+        negated: bool,
+        parameters: *const DeoptimizeParameters,
+    ) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let mut condition_value = LayeredHashMap_2::get(&raw mut (*this).known_conditions, condition);
+            if !condition_value.base.base.base.base.base.has_value() {
+                LayeredHashMap_2::insert_new_key(
+                    &raw mut (*this).known_conditions,
+                    condition,
+                    if negated {
+                        KnownCondition::<
+                            EmitProjectionReducer<
+                                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                            >,
+                        >::non_zero()
+                    } else {
+                        KnownCondition::<
+                            EmitProjectionReducer<
+                                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                            >,
+                        >::zero()
+                    },
+                );
+                break 'no_change;
+            }
+            if ((*OptionalKnownCondition::arrow_mut_2(&raw mut condition_value)).is_non_zero() && !negated)
+                || ((*OptionalKnownCondition::arrow_mut_2(&raw mut condition_value)).is_zero() && negated)
+            {
+                // The condition is true, so we always deoptimize.
+                return V::from_op_index(UniformReducerAdapter::<
+                    ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                >::reduce_deoptimize::<
+                    V<EagerFrameState>,
+                    EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+                    AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                    GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                    (),
+                    (),
+                    (),
+                >(
+                    this as *mut UniformReducerAdapter<
+                        ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                    >,
+                    frame_state,
+                    parameters,
+                ));
+            } else {
+                // The condition is false, so we never deoptimize.
+                return V::invalid();
+            }
+        }
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+        >::reduce_deoptimize_if::<
+            V<WordWithBits<32>>,
+            V<EagerFrameState>,
+            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            (),
+            (),
+            (),
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            >,
+            condition,
+            frame_state,
+            negated,
+            parameters,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_trap_if(
+        this: *mut Self,
+        condition: V<WordWithBits<32>>,
+        frame_state: OptionalV<EagerFrameState>,
+        negated: bool,
+        trap_id: TrapId,
+    ) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let mut condition_value = LayeredHashMap_2::get(&raw mut (*this).known_conditions, condition);
+            if !condition_value.base.base.base.base.base.has_value() {
+                LayeredHashMap_2::insert_new_key(
+                    &raw mut (*this).known_conditions,
+                    condition,
+                    if negated {
+                        KnownCondition::<
+                            EmitProjectionReducer<
+                                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                            >,
+                        >::non_zero()
+                    } else {
+                        KnownCondition::<
+                            EmitProjectionReducer<
+                                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                            >,
+                        >::zero()
+                    },
+                );
+                break 'no_change;
+            }
+            if (*AssemblerOpInterface::<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>::matcher(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack as *const AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>)).is::<{ OPERATION_T_OPCODE as u8 }>(VAnyOrNone::from_v_word32_word_with_bits(condition)) {
+                break 'no_change;
+            }
+            let static_condition = AssemblerOpInterface::<
+                ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            >::word32_constant_i32(
+                &raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this))
+                    .base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+                    >,
+                if (*OptionalKnownCondition::arrow_mut_2(&raw mut condition_value)).is_zero() { 0 } else { 1 },
+            );
+            if negated {
+                AssemblerOpInterface::<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>::trap_if_not_eager_frame_state(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>, ConstOrVWord32::from_v(static_condition), frame_state, trap_id);
+            } else {
+                AssemblerOpInterface::<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>::trap_if_eager_frame_state(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>, ConstOrVWord32::from_v(static_condition), frame_state, trap_id);
+            }
+            return V::invalid();
+        }
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+        >::reduce_trap_if::<
+            V<WordWithBits<32>>,
+            OptionalV<EagerFrameState>,
+            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            (),
+            (),
+            (),
+            ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            >,
+            condition,
+            frame_state,
+            negated,
+            trap_id,
+        ))
+    }
+}
+
+impl
+    BranchEliminationReducer<
+        EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>,
+    >
+{
+    #[inline]
+    pub unsafe fn reduce_switch(
+        this: *mut Self,
+        input: V<WordWithBits<32>>,
+        cases: Vector<SwitchOpCase>,
+        default_case: *mut Block,
+        default_hint: BranchHint,
+    ) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let mut cond_value = Self::get_exact(this, input.base);
+            if cond_value.to_bool() {
+                // We already know the value of {cond}. We thus remove this switch and
+                // just Goto to the right destination.
+                for cas in rt::each(cases.begin(), cases.end()) {
+                    if (*cas).value == *optional::<i32>::deref_mut(&raw mut cond_value) {
+                        AssemblerOpInterface::<
+                            ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>,
+                        >::goto(
+                            &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
+                                .base_reducer_stack
+                                as *mut AssemblerOpInterface<
+                                    ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>,
+                                >,
+                            (*cas).destination,
+                        );
+                        return V::invalid();
+                    }
+                }
+                // No case matched the current value of the input, which means that we'll
+                // end up in the default case.
+                AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>::goto(&raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>, default_case);
+                return V::invalid();
+            }
+            // We can't optimize this branch.
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>::reduce_switch::<V<WordWithBits<32>>, EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, AssemblerMachineOptimizationReducerBranchEliminationReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, input, cases, default_case, default_hint))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_branch(
+        this: *mut Self,
+        cond: V<WordWithBits<32>>,
+        if_true: *mut Block,
+        if_false: *mut Block,
+        hint: BranchHint,
+    ) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let if_true_origin =
+                GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::origin_for_block_start(
+                    &raw const (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
+                        .base_reducer_stack,
+                    if_true,
+                );
+            if !if_true_origin.is_null() {
+                let if_false_origin =
+                    GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::origin_for_block_start(
+                        &raw const (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
+                            .base_reducer_stack,
+                        if_false,
+                    );
+                if !if_false_origin.is_null() {
+                    let first_op_true = Block::first_operation(
+                        if_true_origin,
+                        AssemblerMachineOptimizationReducerBranchEliminationReducer::input_graph(Self::asm::<
+                            AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                        >(
+                            this
+                        )),
+                    );
+                    let first_op_false = Block::first_operation(
+                        if_false_origin,
+                        AssemblerMachineOptimizationReducerBranchEliminationReducer::input_graph(Self::asm::<
+                            AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                        >(
+                            this
+                        )),
+                    );
+                    let true_goto =
+                        Operation::try_cast::<GotoOp, { OperationT::<GotoOp>::OPCODE as u8 }>(first_op_true);
+                    let false_goto =
+                        Operation::try_cast::<GotoOp, { OperationT::<GotoOp>::OPCODE as u8 }>(first_op_false);
+                    // We apply the fourth optimization, replacing empty braches with a
+                    // Goto to their destination (if it's the same block).
+                    if !true_goto.is_null()
+                        && !false_goto.is_null()
+                        && (*true_goto).destination == (*false_goto).destination
+                    {
+                        let merge_block = (*true_goto).destination;
+                        if !Block::has_phis(
+                            merge_block,
+                            AssemblerMachineOptimizationReducerBranchEliminationReducer::input_graph(Self::asm::<
+                                AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                            >(
+                                this
+                            )),
+                        ) {
+                            // Using `ReduceInputGraphGoto()` here enables more optimizations.
+                            AssemblerOpInterface::<
+                                ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>,
+                            >::goto(
+                                &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(
+                                    this,
+                                ))
+                                .base_reducer_stack
+                                    as *mut AssemblerOpInterface<
+                                        ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>,
+                                    >,
+                                GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::map_to_new_graph(
+                                    &raw const (*Self::asm::<
+                                        AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                                    >(this))
+                                    .base_reducer_stack,
+                                    merge_block,
+                                ),
+                            );
+                            return V::invalid();
+                        }
+                    }
+                }
+            }
+            let mut cond_value = LayeredHashMap_3::get(&raw mut (*this).known_conditions, cond);
+            if cond_value.to_bool() {
+                // We already know the value of {cond}. We thus remove the branch (this is
+                // the "first" optimization in the documentation at the top of this
+                // module).
+                AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>::goto(&raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>, if (*OptionalKnownCondition_2::arrow_mut_2(&raw mut cond_value)).is_zero() { if_false } else { if_true });
+                return V::invalid();
+            }
+            // We can't optimize this branch.
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>::reduce_branch::<V<WordWithBits<32>>, EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, AssemblerMachineOptimizationReducerBranchEliminationReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, cond, if_true, if_false, hint))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_select(
+        this: *mut Self,
+        cond: V<WordWithBits<32>>,
+        vtrue: V<Any>,
+        vfalse: V<Any>,
+        rep: RegisterRepresentation,
+        hint: BranchHint,
+        implem: SelectOpImplementation,
+    ) -> V<Any> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let mut cond_value = LayeredHashMap_3::get(&raw mut (*this).known_conditions, cond);
+            if cond_value.to_bool() {
+                if (*OptionalKnownCondition_2::arrow_mut_2(&raw mut cond_value)).is_zero() {
+                    return vfalse;
+                } else {
+                    return vtrue;
+                }
+            }
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>::reduce_select::<V<WordWithBits<32>>, V<Any>, V<Any>, EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, AssemblerMachineOptimizationReducerBranchEliminationReducer, GraphEmitterMachineOptimizationReducerBranchEliminationReducer, (), (), (), { OperationT::<SelectOp>::OPCODE as u8 }, ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>(this as *mut UniformReducerAdapter<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, cond, vtrue, vfalse, rep, hint, implem))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let destination_origin =
+                GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::origin_for_block_start(
+                    &raw const (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
+                        .base_reducer_stack,
+                    destination,
+                );
+            if destination_origin.is_null() || !Block::is_merge(destination_origin) {
+                break 'no_change;
+            }
+            // Maximum size up to which we allow cloning a block. Cloning too large
+            // blocks will lead to increasing the size of the graph too much, which will
+            // lead to slower compile time, and larger generated code.
+            // TODO(dmercadier): we might want to exclude Phis from this, since they are
+            // typically removed when we clone a block. However, computing the number of
+            // operations in a block excluding Phis is more costly (because we'd have to
+            // iterate all of the operations one by one).
+            // TODO(dmercadier): this "13" was selected fairly arbitrarily (= it sounded
+            // reasonable). It could be useful to run a few benchmarks to see if we can
+            // find a more optimal number.
+            let last_op = Block::last_operation(
+                destination_origin,
+                AssemblerMachineOptimizationReducerBranchEliminationReducer::input_graph(Self::asm::<
+                    AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                >(this)),
+            );
+            if Block::op_count_upper_bound(destination_origin) > MAX_OP_COUNT_FOR_CLONING {
+                break 'no_change;
+            }
+            if !VariableReducer::<MachineOptimizationReducerBranchEliminationReducer>::can_create_n_variables::<
+                AssemblerMachineOptimizationReducerBranchEliminationReducer,
+            >(
+                &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
+                    .base_reducer_stack
+                    as *mut VariableReducer<MachineOptimizationReducerBranchEliminationReducer>,
+                Block::op_count_upper_bound(destination_origin) as usize,
+            ) {
+                break 'no_change;
+            }
+            if PipelineData::is_wasm(AssemblerMachineOptimizationReducerBranchEliminationReducer::data(Self::asm::<
+                AssemblerMachineOptimizationReducerBranchEliminationReducer,
+            >(
+                this
+            ))) {
+                // Wasm cannot handle it if too many deoptimization exits are created
+                // (TooManyDeoptimizationBailouts in the CodeGenerator). In Wasm,
+                // DeoptimizeIfOps are rare and cloning them is probably not worth the
+                // metadata overhead.
+                let range = Graph::operations_const(
+                    AssemblerMachineOptimizationReducerBranchEliminationReducer::input_graph(Self::asm::<
+                        AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                    >(
+                        this
+                    )),
+                    destination_origin,
+                );
+                let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range);
+                let end = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range);
+                while begin.ne(end) {
+                    let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
+                    if Operation::is::<{ OperationT::<DeoptimizeIfOp>::OPCODE as u8 }>(op) {
+                        break 'no_change;
+                    }
+                    OperationIterator::<*const Graph>::inc(&raw mut begin);
+                }
+            }
+            let branch = Operation::try_cast::<BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>(last_op);
+            if !branch.is_null() {
+                let condition = GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::map_to_new_graph_v_graph_emitter_reducer_base_assembler_op_interface_value_numbering_reducer_emit_projection_reducer_branch_elimination_reducer_machine_optimization_reducer(&raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this)).base_reducer_stack, BranchOp::condition(branch), -1);
+                if condition.base.valid() {
+                    if !LayeredHashMap_3::contains(&raw mut (*this).known_conditions, condition) {
+                        // We've already visited the subsequent block's Branch condition, but
+                        // we don't know its value right now.
+                        break 'no_change;
+                    }
+                    // The next block {new_dst} is a Merge, and ends with a Branch whose
+                    // condition is already known. As per the 2nd optimization, we'll
+                    // process {new_dst} right away, and we'll end it with a Goto instead of
+                    // its current Branch.
+                    GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::clone_block_and_goto(
+                        &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
+                            .base_reducer_stack,
+                        destination_origin,
+                    );
+                    return V::new();
+                } else {
+                    // Optimization 2bis:
+                    // {condition} hasn't been visited yet, and thus it doesn't have a
+                    // mapping to the new graph. However, if it's the result of a Phi whose
+                    // input is coming from the current block, then it still makes sense to
+                    // inline {destination_origin}: the condition will then be known.
+                    if Block::contains(destination_origin, BranchOp::condition(branch).base) {
+                        if Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(Graph::get(
+                            AssemblerMachineOptimizationReducerBranchEliminationReducer::input_graph(Self::asm::<
+                                AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                            >(
+                                this
+                            )),
+                            BranchOp::condition(branch).base,
+                        )) {
+                            GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::clone_block_and_goto(
+                                &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(
+                                    this,
+                                ))
+                                .base_reducer_stack,
+                                destination_origin,
+                            );
+                            return V::new();
+                        } else if Self::can_be_constant_folded::<
+                            AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                        >(
+                            this, BranchOp::condition(branch).base, destination_origin, false, 0
+                        ) {
+                            // If the {cond} only uses constant Phis that come from the current
+                            // block, it's probably worth it to clone the block in order to
+                            // constant-fold away the Branch.
+                            GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::clone_block_and_goto(
+                                &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(
+                                    this,
+                                ))
+                                .base_reducer_stack,
+                                destination_origin,
+                            );
+                            return V::new();
+                        } else {
+                            break 'no_change;
+                        }
+                    }
+                }
+            } else if Operation::is::<{ OperationT::<ReturnOp>::OPCODE as u8 }>(last_op) {
+                // In case of the following pattern, the `Goto` is most likely going to be
+                // folded into a jump table, so duplicating Block 5 will only increase the
+                // amount of different targets within the jump table.
+                //
+                // Block 1:
+                // [...]
+                // SwitchOp()[2, 3, 4]
+                //
+                // Block 2:    Block 3:    Block 4:
+                // Goto  5     Goto  5     Goto  6
+                //
+                // Block 5:                Block 6:
+                // [...]                   [...]
+                // ReturnOp
+                if Block::predecessor_count(AssemblerMachineOptimizationReducerBranchEliminationReducer::current_block(
+                    Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this),
+                )) == 1
+                    && Block::begin(AssemblerMachineOptimizationReducerBranchEliminationReducer::current_block(
+                        Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this),
+                    ))
+                    .eq(Graph::next_operation_index(
+                        AssemblerMachineOptimizationReducerBranchEliminationReducer::output_graph(Self::asm::<
+                            AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                        >(
+                            this
+                        )),
+                    ))
+                {
+                    let prev_block = Block::last_predecessor(
+                        AssemblerMachineOptimizationReducerBranchEliminationReducer::current_block(Self::asm::<
+                            AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                        >(
+                            this
+                        )),
+                    ) as *const Block;
+                    if Operation::is::<{ OperationT::<SwitchOp>::OPCODE as u8 }>(Block::last_operation_ref(
+                        prev_block,
+                        AssemblerMachineOptimizationReducerBranchEliminationReducer::output_graph(Self::asm::<
+                            AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                        >(
+                            this
+                        )),
+                    )) {
+                        break 'no_change;
+                    }
+                }
+                // The destination block in the old graph ends with a Return
+                // and the old destination is a merge block, so we can directly
+                // inline the destination block in place of the Goto.
+                GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::clone_and_inline_block::<
+                    AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                >(
+                    &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
+                        .base_reducer_stack,
+                    destination_origin,
+                );
+                return V::new();
+            } else {
+                let goto_op = Operation::try_cast::<GotoOp, { OperationT::<GotoOp>::OPCODE as u8 }>(last_op);
+                if !goto_op.is_null() {
+                    if Block::is_merge((*goto_op).destination)
+                        && Block::predecessor_count((*goto_op).destination) > 1
+                        && Self::contains_only_phis_and_goto::<
+                            AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                        >(this, destination_origin)
+                    {
+                        // The destination block in the old graph is a merge block that only
+                        // merges Phis and immediately jumps to another merge block, so we can
+                        // inline it into the current block and jump directly to the outer merge
+                        // block.
+                        GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::clone_and_inline_block::<
+                            AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                        >(
+                            &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
+                                .base_reducer_stack,
+                            destination_origin,
+                        );
+                        return V::new();
+                    }
+                }
+            }
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>::reduce_goto::<EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, AssemblerMachineOptimizationReducerBranchEliminationReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, destination, is_backedge))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_deoptimize_if(
+        this: *mut Self,
+        condition: V<WordWithBits<32>>,
+        frame_state: V<EagerFrameState>,
+        negated: bool,
+        parameters: *const DeoptimizeParameters,
+    ) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let mut condition_value = LayeredHashMap_3::get(&raw mut (*this).known_conditions, condition);
+            if !condition_value.base.base.base.base.base.has_value() {
+                LayeredHashMap_3::insert_new_key(
+                    &raw mut (*this).known_conditions,
+                    condition,
+                    if negated {
+                        KnownCondition::<
+                            EmitProjectionReducer<
+                                ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer,
+                            >,
+                        >::non_zero()
+                    } else {
+                        KnownCondition::<
+                            EmitProjectionReducer<
+                                ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer,
+                            >,
+                        >::zero()
+                    },
+                );
+                break 'no_change;
+            }
+            if ((*OptionalKnownCondition_2::arrow_mut_2(&raw mut condition_value)).is_non_zero() && !negated)
+                || ((*OptionalKnownCondition_2::arrow_mut_2(&raw mut condition_value)).is_zero() && negated)
+            {
+                // The condition is true, so we always deoptimize.
+                return V::from_op_index(UniformReducerAdapter::<
+                    ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer,
+                >::reduce_deoptimize::<
+                    V<EagerFrameState>,
+                    EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>,
+                    AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                    GraphEmitterMachineOptimizationReducerBranchEliminationReducer,
+                    (),
+                    (),
+                    (),
+                >(
+                    this as *mut UniformReducerAdapter<
+                        ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer,
+                    >,
+                    frame_state,
+                    parameters,
+                ));
+            } else {
+                // The condition is false, so we never deoptimize.
+                return V::invalid();
+            }
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>::reduce_deoptimize_if::<V<WordWithBits<32>>, V<EagerFrameState>, EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, AssemblerMachineOptimizationReducerBranchEliminationReducer, GraphEmitterMachineOptimizationReducerBranchEliminationReducer, ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>, ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>, (), (), ()>(this as *mut UniformReducerAdapter<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, condition, frame_state, negated, parameters))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_trap_if(
+        this: *mut Self,
+        condition: V<WordWithBits<32>>,
+        frame_state: OptionalV<EagerFrameState>,
+        negated: bool,
+        trap_id: TrapId,
+    ) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let mut condition_value = LayeredHashMap_3::get(&raw mut (*this).known_conditions, condition);
+            if !condition_value.base.base.base.base.base.has_value() {
+                LayeredHashMap_3::insert_new_key(
+                    &raw mut (*this).known_conditions,
+                    condition,
+                    if negated {
+                        KnownCondition::<
+                            EmitProjectionReducer<
+                                ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer,
+                            >,
+                        >::non_zero()
+                    } else {
+                        KnownCondition::<
+                            EmitProjectionReducer<
+                                ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer,
+                            >,
+                        >::zero()
+                    },
+                );
+                break 'no_change;
+            }
+            if (*AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>::matcher(&raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this)).base_reducer_stack as *const AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>)).is::<{ OPERATION_T_OPCODE as u8 }>(VAnyOrNone::from_v_word32_word_with_bits(condition)) {
+                break 'no_change;
+            }
+            let static_condition = AssemblerOpInterface::<
+                ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>,
+            >::word32_constant_i32(
+                &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
+                    .base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>,
+                    >,
+                if (*OptionalKnownCondition_2::arrow_mut_2(&raw mut condition_value)).is_zero() { 0 } else { 1 },
+            );
+            if negated {
+                AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>::trap_if_not_eager_frame_state(&raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>, ConstOrVWord32::from_v(static_condition), frame_state, trap_id);
+            } else {
+                AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>::trap_if_eager_frame_state(&raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>, ConstOrVWord32::from_v(static_condition), frame_state, trap_id);
+            }
+            return V::invalid();
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>::reduce_trap_if::<V<WordWithBits<32>>, OptionalV<EagerFrameState>, EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, AssemblerMachineOptimizationReducerBranchEliminationReducer, GraphEmitterMachineOptimizationReducerBranchEliminationReducer, (), (), (), ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>(this as *mut UniformReducerAdapter<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, condition, frame_state, negated, trap_id))
+    }
+}
+
+impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>> {
+    #[inline]
+    pub unsafe fn reduce_switch(
+        this: *mut Self,
+        input: V<WordWithBits<32>>,
+        cases: Vector<SwitchOpCase>,
+        default_case: *mut Block,
+        default_hint: BranchHint,
+    ) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let mut cond_value = Self::get_exact(this, input.base);
+            if cond_value.to_bool() {
+                // We already know the value of {cond}. We thus remove this switch and
+                // just Goto to the right destination.
+                for cas in rt::each(cases.begin(), cases.end()) {
+                    if (*cas).value == *optional::<i32>::deref_mut(&raw mut cond_value) {
+                        AssemblerOpInterface::<
+                            ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                        >::goto(
+                            &raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this))
+                                .base_reducer_stack
+                                as *mut AssemblerOpInterface<
+                                    ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                                >,
+                            (*cas).destination,
+                        );
+                        return V::invalid();
+                    }
+                }
+                // No case matched the current value of the input, which means that we'll
+                // end up in the default case.
+                AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::goto(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, default_case);
+                return V::invalid();
+            }
+            // We can't optimize this branch.
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>::reduce_switch::<V<WordWithBits<32>>, EmitProjectionReducer<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, input, cases, default_case, default_hint))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_branch(
+        this: *mut Self,
+        cond: V<WordWithBits<32>>,
+        if_true: *mut Block,
+        if_false: *mut Block,
+        hint: BranchHint,
+    ) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let if_true_origin = GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::origin_for_block_start(&raw const (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, if_true);
+            if !if_true_origin.is_null() {
+                let if_false_origin = GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::origin_for_block_start(&raw const (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, if_false);
+                if !if_false_origin.is_null() {
+                    let first_op_true = Block::first_operation(
+                        if_true_origin,
+                        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::input_graph(Self::asm::<
+                            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                        >(
+                            this
+                        )),
+                    );
+                    let first_op_false = Block::first_operation(
+                        if_false_origin,
+                        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::input_graph(Self::asm::<
+                            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                        >(
+                            this
+                        )),
+                    );
+                    let true_goto =
+                        Operation::try_cast::<GotoOp, { OperationT::<GotoOp>::OPCODE as u8 }>(first_op_true);
+                    let false_goto =
+                        Operation::try_cast::<GotoOp, { OperationT::<GotoOp>::OPCODE as u8 }>(first_op_false);
+                    // We apply the fourth optimization, replacing empty braches with a
+                    // Goto to their destination (if it's the same block).
+                    if !true_goto.is_null()
+                        && !false_goto.is_null()
+                        && (*true_goto).destination == (*false_goto).destination
+                    {
+                        let merge_block = (*true_goto).destination;
+                        if !Block::has_phis(
+                            merge_block,
+                            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::input_graph(Self::asm::<
+                                AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                            >(
+                                this
+                            )),
+                        ) {
+                            // Using `ReduceInputGraphGoto()` here enables more optimizations.
+                            AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::goto(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::map_to_new_graph(&raw const (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, merge_block));
+                            return V::invalid();
+                        }
+                    }
+                }
+            }
+            let mut cond_value = LayeredHashMap_4::get(&raw mut (*this).known_conditions, cond);
+            if cond_value.to_bool() {
+                // We already know the value of {cond}. We thus remove the branch (this is
+                // the "first" optimization in the documentation at the top of this
+                // module).
+                AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::goto(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, if (*OptionalKnownCondition_3::arrow_mut_2(&raw mut cond_value)).is_zero() { if_false } else { if_true });
+                return V::invalid();
+            }
+            // We can't optimize this branch.
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>::reduce_branch::<V<WordWithBits<32>>, EmitProjectionReducer<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, cond, if_true, if_false, hint))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_select(
+        this: *mut Self,
+        cond: V<WordWithBits<32>>,
+        vtrue: V<Any>,
+        vfalse: V<Any>,
+        rep: RegisterRepresentation,
+        hint: BranchHint,
+        implem: SelectOpImplementation,
+    ) -> V<Any> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let mut cond_value = LayeredHashMap_4::get(&raw mut (*this).known_conditions, cond);
+            if cond_value.to_bool() {
+                if (*OptionalKnownCondition_3::arrow_mut_2(&raw mut cond_value)).is_zero() {
+                    return vfalse;
+                } else {
+                    return vtrue;
+                }
+            }
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>::reduce_select::<V<WordWithBits<32>>, V<Any>, V<Any>, EmitProjectionReducer<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer, (), (), (), { OperationT::<SelectOp>::OPCODE as u8 }, ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>(this as *mut UniformReducerAdapter<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, cond, vtrue, vfalse, rep, hint, implem))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let destination_origin = GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::origin_for_block_start(&raw const (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, destination);
+            if destination_origin.is_null() || !Block::is_merge(destination_origin) {
+                break 'no_change;
+            }
+            // Maximum size up to which we allow cloning a block. Cloning too large
+            // blocks will lead to increasing the size of the graph too much, which will
+            // lead to slower compile time, and larger generated code.
+            // TODO(dmercadier): we might want to exclude Phis from this, since they are
+            // typically removed when we clone a block. However, computing the number of
+            // operations in a block excluding Phis is more costly (because we'd have to
+            // iterate all of the operations one by one).
+            // TODO(dmercadier): this "13" was selected fairly arbitrarily (= it sounded
+            // reasonable). It could be useful to run a few benchmarks to see if we can
+            // find a more optimal number.
+            let last_op = Block::last_operation(
+                destination_origin,
+                AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::input_graph(Self::asm::<
+                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                >(this)),
+            );
+            if Block::op_count_upper_bound(destination_origin) > MAX_OP_COUNT_FOR_CLONING {
+                break 'no_change;
+            }
+            if !VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::can_create_n_variables::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, Block::op_count_upper_bound(destination_origin) as usize) {
+                break 'no_change;
+            }
+            if PipelineData::is_wasm(AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::data(Self::asm::<
+                AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+            >(
+                this
+            ))) {
+                // Wasm cannot handle it if too many deoptimization exits are created
+                // (TooManyDeoptimizationBailouts in the CodeGenerator). In Wasm,
+                // DeoptimizeIfOps are rare and cloning them is probably not worth the
+                // metadata overhead.
+                let range = Graph::operations_const(
+                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::input_graph(Self::asm::<
+                        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    >(
+                        this
+                    )),
+                    destination_origin,
+                );
+                let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range);
+                let end = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range);
+                while begin.ne(end) {
+                    let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
+                    if Operation::is::<{ OperationT::<DeoptimizeIfOp>::OPCODE as u8 }>(op) {
+                        break 'no_change;
+                    }
+                    OperationIterator::<*const Graph>::inc(&raw mut begin);
+                }
+            }
+            let branch = Operation::try_cast::<BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>(last_op);
+            if !branch.is_null() {
+                let condition = GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::map_to_new_graph_v_emit_projection_reducer(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, BranchOp::condition(branch), -1);
+                if condition.base.valid() {
+                    if !LayeredHashMap_4::contains(&raw mut (*this).known_conditions, condition) {
+                        // We've already visited the subsequent block's Branch condition, but
+                        // we don't know its value right now.
+                        break 'no_change;
+                    }
+                    // The next block {new_dst} is a Merge, and ends with a Branch whose
+                    // condition is already known. As per the 2nd optimization, we'll
+                    // process {new_dst} right away, and we'll end it with a Goto instead of
+                    // its current Branch.
+                    GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::clone_block_and_goto(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, destination_origin);
+                    return V::new();
+                } else {
+                    // Optimization 2bis:
+                    // {condition} hasn't been visited yet, and thus it doesn't have a
+                    // mapping to the new graph. However, if it's the result of a Phi whose
+                    // input is coming from the current block, then it still makes sense to
+                    // inline {destination_origin}: the condition will then be known.
+                    if Block::contains(destination_origin, BranchOp::condition(branch).base) {
+                        if Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(Graph::get(
+                            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::input_graph(Self::asm::<
+                                AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                            >(
+                                this
+                            )),
+                            BranchOp::condition(branch).base,
+                        )) {
+                            GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::clone_block_and_goto(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, destination_origin);
+                            return V::new();
+                        } else if Self::can_be_constant_folded::<
+                            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                        >(
+                            this, BranchOp::condition(branch).base, destination_origin, false, 0
+                        ) {
+                            // If the {cond} only uses constant Phis that come from the current
+                            // block, it's probably worth it to clone the block in order to
+                            // constant-fold away the Branch.
+                            GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::clone_block_and_goto(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, destination_origin);
+                            return V::new();
+                        } else {
+                            break 'no_change;
+                        }
+                    }
+                }
+            } else if Operation::is::<{ OperationT::<ReturnOp>::OPCODE as u8 }>(last_op) {
+                // In case of the following pattern, the `Goto` is most likely going to be
+                // folded into a jump table, so duplicating Block 5 will only increase the
+                // amount of different targets within the jump table.
+                //
+                // Block 1:
+                // [...]
+                // SwitchOp()[2, 3, 4]
+                //
+                // Block 2:    Block 3:    Block 4:
+                // Goto  5     Goto  5     Goto  6
+                //
+                // Block 5:                Block 6:
+                // [...]                   [...]
+                // ReturnOp
+                if Block::predecessor_count(AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::current_block(
+                    Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this),
+                )) == 1
+                    && Block::begin(AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::current_block(
+                        Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this),
+                    ))
+                    .eq(Graph::next_operation_index(
+                        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::output_graph(Self::asm::<
+                            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                        >(
+                            this
+                        )),
+                    ))
+                {
+                    let prev_block = Block::last_predecessor(
+                        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::current_block(Self::asm::<
+                            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                        >(
+                            this
+                        )),
+                    ) as *const Block;
+                    if Operation::is::<{ OperationT::<SwitchOp>::OPCODE as u8 }>(Block::last_operation_ref(
+                        prev_block,
+                        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::output_graph(Self::asm::<
+                            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                        >(
+                            this
+                        )),
+                    )) {
+                        break 'no_change;
+                    }
+                }
+                // The destination block in the old graph ends with a Return
+                // and the old destination is a merge block, so we can directly
+                // inline the destination block in place of the Goto.
+                GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::clone_and_inline_block::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, destination_origin);
+                return V::new();
+            } else {
+                let goto_op = Operation::try_cast::<GotoOp, { OperationT::<GotoOp>::OPCODE as u8 }>(last_op);
+                if !goto_op.is_null() {
+                    if Block::is_merge((*goto_op).destination)
+                        && Block::predecessor_count((*goto_op).destination) > 1
+                        && Self::contains_only_phis_and_goto::<
+                            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                        >(this, destination_origin)
+                    {
+                        // The destination block in the old graph is a merge block that only
+                        // merges Phis and immediately jumps to another merge block, so we can
+                        // inline it into the current block and jump directly to the outer merge
+                        // block.
+                        GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::clone_and_inline_block::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, destination_origin);
+                        return V::new();
+                    }
+                }
+            }
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>::reduce_goto::<EmitProjectionReducer<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, destination, is_backedge))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_deoptimize_if(
+        this: *mut Self,
+        condition: V<WordWithBits<32>>,
+        frame_state: V<EagerFrameState>,
+        negated: bool,
+        parameters: *const DeoptimizeParameters,
+    ) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let mut condition_value = LayeredHashMap_4::get(&raw mut (*this).known_conditions, condition);
+            if !condition_value.base.base.base.base.base.has_value() {
+                LayeredHashMap_4::insert_new_key(
+                    &raw mut (*this).known_conditions,
+                    condition,
+                    if negated {
+                        KnownCondition::<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>::non_zero()
+                    } else {
+                        KnownCondition::<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>::zero()
+                    },
+                );
+                break 'no_change;
+            }
+            if ((*OptionalKnownCondition_3::arrow_mut_2(&raw mut condition_value)).is_non_zero() && !negated)
+                || ((*OptionalKnownCondition_3::arrow_mut_2(&raw mut condition_value)).is_zero() && negated)
+            {
+                // The condition is true, so we always deoptimize.
+                return V::from_op_index(UniformReducerAdapter::<
+                    ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                >::reduce_deoptimize::<
+                    V<EagerFrameState>,
+                    EmitProjectionReducer<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    (),
+                    (),
+                    (),
+                >(
+                    this as *mut UniformReducerAdapter<
+                        ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    >,
+                    frame_state,
+                    parameters,
+                ));
+            } else {
+                // The condition is false, so we never deoptimize.
+                return V::invalid();
+            }
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>::reduce_deoptimize_if::<V<WordWithBits<32>>, V<EagerFrameState>, EmitProjectionReducer<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer, ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>, ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>, (), (), ()>(this as *mut UniformReducerAdapter<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, condition, frame_state, negated, parameters))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_trap_if(
+        this: *mut Self,
+        condition: V<WordWithBits<32>>,
+        frame_state: OptionalV<EagerFrameState>,
+        negated: bool,
+        trap_id: TrapId,
+    ) -> V<None_> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let mut condition_value = LayeredHashMap_4::get(&raw mut (*this).known_conditions, condition);
+            if !condition_value.base.base.base.base.base.has_value() {
+                LayeredHashMap_4::insert_new_key(
+                    &raw mut (*this).known_conditions,
+                    condition,
+                    if negated {
+                        KnownCondition::<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>::non_zero()
+                    } else {
+                        KnownCondition::<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>::zero()
+                    },
+                );
+                break 'no_change;
+            }
+            if (*AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::matcher(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack as *const AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>)).is::<{ OPERATION_T_OPCODE as u8 }>(VAnyOrNone::from_v_word32_word_with_bits(condition)) {
+                break 'no_change;
+            }
+            let static_condition = AssemblerOpInterface::<
+                ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >::word32_constant_i32_late_escape_analysis_reducer(
+                &raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this))
+                    .base_reducer_stack
+                    as *mut AssemblerOpInterface<
+                        ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    >,
+                if (*OptionalKnownCondition_3::arrow_mut_2(&raw mut condition_value)).is_zero() { 0 } else { 1 },
+            );
+            if negated {
+                AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::trap_if_not_eager_frame_state_assembler(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord32::from_v(static_condition), frame_state, trap_id);
+            } else {
+                AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::trap_if_eager_frame_state_assembler(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord32::from_v(static_condition), frame_state, trap_id);
+            }
+            return V::invalid();
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>::reduce_trap_if::<V<WordWithBits<32>>, OptionalV<EagerFrameState>, EmitProjectionReducer<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer, (), (), (), ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>(this as *mut UniformReducerAdapter<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, condition, frame_state, negated, trap_id))
     }
 }
 
@@ -2916,82 +2282,162 @@ impl<Next: Copy> BranchEliminationReducer<Next> {
 /// TODO(dmercadier): this "13" was selected fairly arbitrarily (= it sounded
 /// reasonable). It could be useful to run a few benchmarks to see if we can
 /// find a more optimal number.
-pub const BranchEliminationReducer_ReduceGoto_kMaxOpCountForCloning: i32 = 13;
+pub const MAX_OP_COUNT_FOR_CLONING: i32 = 13;
 
-/// We limit the depth of the search to {kMaxDepth} in order to avoid
+/// We limit the depth of the search to {MAX_DEPTH} in order to avoid
 /// potentially visiting a lot of nodes.
-pub const BranchEliminationReducer_CanBeConstantFolded_kMaxDepth: i32 = 4;
+pub const MAX_DEPTH: i32 = 4;
 
-pub type BranchEliminationReducer_KnownConditionType = u8;
-pub mod branch_elimination_reducer_known_condition_type {
-    pub const kInvalid: u8 = 0;
-    pub const kAnyNonZero: u8 = 1;
-    pub const kExact: u8 = 2;
+pub trait Bind<T, U>: Sized {
+    unsafe fn bind(this: *mut Self, block: *mut Block);
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BranchEliminationReducer_KnownCondition<Next> {
-    pub type_: BranchEliminationReducer_KnownConditionType,
-    /// Only set if {type} is kExact.
-    pub value_: i32,
-    pub _of: std::marker::PhantomData<Next>,
+impl<Next: Copy, T: Copy, U: Copy> Bind<T, U> for BranchEliminationReducer<Next>
+where
+    T: OutputGraph,
+{
+    #[inline(always)]
+    unsafe fn bind(this: *mut Self, new_block: *mut Block) {
+        BranchEliminationReducer::<Next>::bind::<T, U>(this, new_block)
+    }
 }
 
-impl<Next: Copy> BranchEliminationReducer_KnownCondition<Next> {
-    /// TODO(dmercadier): remove this constructor once we've moved to using a
-    /// SnapshotTable instead of a LayeredHashMap.
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            type_: branch_elimination_reducer_known_condition_type::kInvalid,
-            value_: 0,
-            _of: std::marker::PhantomData,
-        }
+pub trait ReduceSelect: Sized {
+    unsafe fn reduce_select(
+        this: *mut Self,
+        cond: V<WordWithBits<32>>,
+        vtrue: V<Any>,
+        vfalse: V<Any>,
+        rep: RegisterRepresentation,
+        hint: BranchHint,
+        implem: SelectOpImplementation,
+    ) -> V<Any>;
+}
+
+impl ReduceSelect
+    for BranchEliminationReducer<
+        EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+    >
+{
+    #[inline(always)]
+    unsafe fn reduce_select(
+        this: *mut Self,
+        cond: V<WordWithBits<32>>,
+        vtrue: V<Any>,
+        vfalse: V<Any>,
+        rep: RegisterRepresentation,
+        hint: BranchHint,
+        implem: SelectOpImplementation,
+    ) -> V<Any> {
+        BranchEliminationReducer::<
+            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+        >::reduce_select(this, cond, vtrue, vfalse, rep, hint, implem)
     }
+}
 
-    #[inline]
-    pub unsafe fn NonZero() -> Self {
-        Self::new_KnownConditionType(branch_elimination_reducer_known_condition_type::kAnyNonZero)
+impl ReduceSelect
+    for BranchEliminationReducer<
+        EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>,
+    >
+{
+    #[inline(always)]
+    unsafe fn reduce_select(
+        this: *mut Self,
+        cond: V<WordWithBits<32>>,
+        vtrue: V<Any>,
+        vfalse: V<Any>,
+        rep: RegisterRepresentation,
+        hint: BranchHint,
+        implem: SelectOpImplementation,
+    ) -> V<Any> {
+        BranchEliminationReducer::<
+            EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>,
+        >::reduce_select(this, cond, vtrue, vfalse, rep, hint, implem)
     }
+}
 
-    #[inline]
-    pub unsafe fn Zero() -> Self { Self::Exact(0) }
-
-    #[inline]
-    pub unsafe fn Exact(value: i32) -> Self {
-        Self::new_KnownConditionType_i32(branch_elimination_reducer_known_condition_type::kExact, value)
+impl ReduceSelect for BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>> {
+    #[inline(always)]
+    unsafe fn reduce_select(
+        this: *mut Self,
+        cond: V<WordWithBits<32>>,
+        vtrue: V<Any>,
+        vfalse: V<Any>,
+        rep: RegisterRepresentation,
+        hint: BranchHint,
+        implem: SelectOpImplementation,
+    ) -> V<Any> {
+        BranchEliminationReducer::<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>::reduce_select(
+            this, cond, vtrue, vfalse, rep, hint, implem,
+        )
     }
+}
 
-    #[inline]
-    pub unsafe fn IsExact(self) -> bool { self.type_ == branch_elimination_reducer_known_condition_type::kExact }
+pub trait ReduceGoto: Sized {
+    unsafe fn reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_>;
+}
 
-    #[inline]
-    pub unsafe fn IsZero(self) -> bool {
-        match self.type_ {
-            branch_elimination_reducer_known_condition_type::kExact => return self.value() == 0,
-            branch_elimination_reducer_known_condition_type::kAnyNonZero => return false,
-            branch_elimination_reducer_known_condition_type::kInvalid => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+#[cfg(feature = "unittests")]
+impl ReduceGoto for BranchEliminationReducer<EmitProjectionReducerBranchEliminationReducerGraphVisitor> {
+    #[inline(always)]
+    unsafe fn reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_> {
+        BranchEliminationReducer::<EmitProjectionReducerBranchEliminationReducerGraphVisitor>::reduce_goto(
+            this,
+            destination,
+            is_backedge,
+        )
     }
+}
 
-    #[inline]
-    pub unsafe fn IsNonZero(self) -> bool { !self.IsZero() }
-
-    #[inline]
-    pub unsafe fn value(self) -> i32 { self.value_ }
-
-    #[inline]
-    pub unsafe fn new_KnownConditionType_i32(type_: BranchEliminationReducer_KnownConditionType, value: i32) -> Self {
-        Self { type_, value_: value, _of: std::marker::PhantomData }
+impl assembler::ReduceGoto<(), (), (), ()>
+    for BranchEliminationReducer<
+        EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+    >
+{
+    #[inline(always)]
+    unsafe fn reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_> {
+        BranchEliminationReducer::<
+            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+        >::reduce_goto(this, destination, is_backedge)
     }
+}
 
-    #[inline]
-    pub unsafe fn new_KnownConditionType(type_: BranchEliminationReducer_KnownConditionType) -> Self {
-        Self { type_, value_: 0, _of: std::marker::PhantomData }
+impl assembler::ReduceGoto<(), (), (), ()>
+    for BranchEliminationReducer<
+        EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>,
+    >
+{
+    #[inline(always)]
+    unsafe fn reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_> {
+        BranchEliminationReducer::<
+            EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>,
+        >::reduce_goto(this, destination, is_backedge)
+    }
+}
+
+impl assembler::ReduceGoto<(), (), (), ()>
+    for BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>
+{
+    #[inline(always)]
+    unsafe fn reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_> {
+        BranchEliminationReducer::<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>::reduce_goto(
+            this,
+            destination,
+            is_backedge,
+        )
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl ReduceGoto
+    for BranchEliminationReducer<
+        MachineOptimizationReducer<EmitProjectionReducerBranchEliminationReducerMachineOptimizationReducer>,
+    >
+{
+    #[inline(always)]
+    unsafe fn reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_> {
+        BranchEliminationReducer::<
+            MachineOptimizationReducer<EmitProjectionReducerBranchEliminationReducerMachineOptimizationReducer>,
+        >::reduce_goto(this, destination, is_backedge)
     }
 }

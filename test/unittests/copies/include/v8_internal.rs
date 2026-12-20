@@ -15,7 +15,7 @@ impl ValueHelper {
     /// it is equivalent to `*handle`. The variadic parameters support handle
     /// types with extra type parameters, like `Persistent<T, M>`.
     #[inline(always)]
-    pub unsafe fn HandleAsValue_TracedReference_Object(handle: *const TracedReference<Object>) -> *mut Object {
+    pub unsafe fn handle_as_value_traced_reference(handle: *const TracedReference<Object>) -> *mut Object {
         IndirectHandleBase::value::<Object>(&raw const (*handle).base.base.base)
     }
 }
@@ -29,27 +29,27 @@ impl HandleHelper {
     /// If both handles refer to JS objects, this is the same as strict equality.
     /// For primitives, such as numbers or strings, a `false` return value does not
     /// indicate that the values aren't equal in the JavaScript sense.
-    /// Use `Value::StrictEquals()` to check primitives for equality.
+    /// Use `Value::strict_equals()` to check primitives for equality.
     #[inline(always)]
-    pub unsafe fn EqualHandles_TracedReferenceBase_Local_Object(
-        lhs: TracedReferenceBase,
-        rhs: *const Local<Object>,
-    ) -> bool {
-        if lhs.base.IsEmpty() {
-            return (*rhs).base.base.IsEmpty();
+    pub unsafe fn equal_handles_object(lhs: TracedReferenceBase, rhs: *const Local<Object>) -> bool {
+        if lhs.base.is_empty() {
+            return (*rhs).base.base.is_empty();
         }
-        if (*rhs).base.base.IsEmpty() {
+        if (*rhs).base.base.is_empty() {
             return false;
         }
         lhs.base.ptr() == (*rhs).base.base.ptr()
     }
 
     #[inline(always)]
-    pub unsafe fn EqualHandles_fc40(lhs: TracedReferenceBase, rhs: *const TracedReferenceBase) -> bool {
-        if lhs.base.IsEmpty() {
-            return (*rhs).base.IsEmpty();
+    pub unsafe fn equal_handles_traced_reference_base(
+        lhs: TracedReferenceBase,
+        rhs: *const TracedReferenceBase,
+    ) -> bool {
+        if lhs.base.is_empty() {
+            return (*rhs).base.is_empty();
         }
-        if (*rhs).base.IsEmpty() {
+        if (*rhs).base.is_empty() {
             return false;
         }
         lhs.base.ptr() == (*rhs).base.ptr()

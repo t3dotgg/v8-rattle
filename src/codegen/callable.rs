@@ -12,19 +12,17 @@ use crate::src::objects::code::Code;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Callable {
-    pub code_: Handle<Code>,
-    pub descriptor_: CallInterfaceDescriptor,
+    pub code: Handle<Code>,
+    pub descriptor: CallInterfaceDescriptor,
 }
 
 impl Callable {
     #[inline]
-    pub unsafe fn new(code: Handle<Code>, descriptor: CallInterfaceDescriptor) -> Self {
-        Self { code_: code, descriptor_: descriptor }
-    }
+    pub unsafe fn new(code: Handle<Code>, descriptor: CallInterfaceDescriptor) -> Self { Self { code, descriptor } }
 
     #[inline]
-    pub unsafe fn code(self) -> Handle<Code> { self.code_ }
+    pub unsafe fn code(self) -> Handle<Code> { self.code }
 
     #[inline]
-    pub unsafe fn descriptor(self) -> CallInterfaceDescriptor { self.descriptor_ }
+    pub unsafe fn descriptor(self) -> CallInterfaceDescriptor { self.descriptor }
 }

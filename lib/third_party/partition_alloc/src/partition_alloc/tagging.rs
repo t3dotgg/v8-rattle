@@ -11,12 +11,12 @@
 pub type TagViolationReportingMode = i32;
 pub mod tag_violation_reporting_mode {
     /// Default settings
-    pub const kUndefined: i32 = 0;
+    pub const UNDEFINED: i32 = 0;
     /// MTE explicitly disabled.
-    pub const kDisabled: i32 = 1;
+    pub const DISABLED: i32 = 1;
     /// Precise tag violation reports, higher overhead. Good for unittests
     /// and security critical threads.
-    pub const kSynchronous: i32 = 2;
+    pub const SYNCHRONOUS: i32 = 2;
     /// Imprecise tag violation reports (async mode). Lower overhead.
-    pub const kAsynchronous: i32 = 3;
+    pub const ASYNCHRONOUS: i32 = 3;
 }

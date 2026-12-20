@@ -4,346 +4,337 @@
 //
 // From src/maglev/maglev-range.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::lib::__algorithm::ranges_max_element::max_element;
-use crate::lib::__algorithm::ranges_min_element::min_element;
-use crate::lib::__functional::identity::identity;
-use crate::lib::__functional::ranges_operations::less;
-use crate::lib::__math::abs::abs_i32;
-use crate::lib::__math::traits::isfinite_f64;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::src::base::bits::SignedMulOverflow64;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::{kMaxSafeInteger, kMinSafeInteger};
+use crate::lib::algorithm::{MAX_ELEMENT, MIN_ELEMENT};
+use crate::lib::functional::{RangesLess, identity};
+use crate::lib::math::isfinite_f64;
+use crate::lib::optional::optional;
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::src::base::address_region::PrintOpcode;
+use crate::src::base::bits::signed_mul_overflow64;
+use crate::src::base::logging::unreachable;
+use crate::src::common::globals::{MAX_SAFE_INTEGER, MIN_SAFE_INTEGER};
+use crate::src::copies::lib::math::abs;
 use crate::src::objects::smi::Smi;
 
 #[inline]
-pub unsafe fn IsSafeInteger_isize(value: isize) -> bool {
-    value as f64 >= kMinSafeInteger && value as f64 <= kMaxSafeInteger
+pub unsafe fn is_safe_integer(value: isize) -> bool {
+    value as f64 >= MIN_SAFE_INTEGER && value as f64 <= MAX_SAFE_INTEGER
 }
 
 #[inline]
-pub unsafe fn IsSafeInteger(value: f64) -> bool {
+pub unsafe fn is_safe_integer_f64(value: f64) -> bool {
     if !isfinite_f64(value) {
         return false;
     }
     if value != rt::math::trunc(value) {
         return false;
     }
-    let max = kMaxSafeInteger;
-    let min = kMinSafeInteger;
+    let max = MAX_SAFE_INTEGER;
+    let min = MIN_SAFE_INTEGER;
     value >= min && value <= max
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Range {
-    /// These values are either in the safe integer range or they are kInfMin
-    /// and/or kInfMax.
-    pub min_: isize,
-    pub max_: isize,
+    /// These values are either in the safe integer range or they are INF_MIN
+    /// and/or INF_MAX.
+    pub min: isize,
+    pub max: isize,
 }
 
 impl Range {
-    pub const kInfMin: isize = isize::MIN;
+    pub const INF_MIN: isize = isize::MIN;
 
-    pub const kInfMax: isize = isize::MAX;
+    pub const INF_MAX: isize = isize::MAX;
 
     #[inline]
-    pub unsafe fn new_isize(min: isize, max: isize) -> Self {
-        let this = Self { min_: min, max_: max };
+    pub unsafe fn with_max(min: isize, max: isize) -> Self {
+        let this = Self { min, max };
         if !this.is_empty() {}
         this
     }
 
     #[inline]
-    pub unsafe fn new(value: isize) -> Self { Self::new_isize(value, value) }
+    pub unsafe fn new(value: isize) -> Self { Self::with_max(value, value) }
 
     #[inline]
-    pub unsafe fn min(this: *const Self) -> __Cr_optional_15d95<isize> {
-        if (*this).min_ == Self::kInfMin {
-            return __Cr_optional_15d95::<isize>::__Cr_new_9baca();
+    pub unsafe fn min(this: *const Self) -> optional<isize> {
+        if (*this).min == Self::INF_MIN {
+            return optional::<isize>::new_isize();
         }
-        __Cr_optional_15d95::<isize>::__Cr_new_T_389_124fd((*this).min_)
+        optional::from_v_2((*this).min)
     }
 
     #[inline]
-    pub unsafe fn max(this: *const Self) -> __Cr_optional_15d95<isize> {
-        if (*this).max_ == Self::kInfMax {
-            return __Cr_optional_15d95::<isize>::__Cr_new_9baca();
+    pub unsafe fn max(this: *const Self) -> optional<isize> {
+        if (*this).max == Self::INF_MAX {
+            return optional::<isize>::new_isize();
         }
-        __Cr_optional_15d95::<isize>::__Cr_new_T_389_124fd((*this).max_)
+        optional::from_v_2((*this).max)
     }
 
     #[inline]
-    pub unsafe fn All() -> Self { Self::new_isize(Self::kInfMin, Self::kInfMax) }
+    pub unsafe fn all() -> Self { Self::with_max(Self::INF_MIN, Self::INF_MAX) }
 
     #[inline]
-    pub unsafe fn Empty() -> Self { Self::new_isize(Self::kInfMax, Self::kInfMin) }
+    pub unsafe fn empty() -> Self { Self::with_max(Self::INF_MAX, Self::INF_MIN) }
 
     #[inline]
-    pub unsafe fn Int32() -> Self { Self::new_isize((-2147483647i32 - 1) as isize, 2147483647) }
+    pub unsafe fn int32() -> Self { Self::with_max((-2147483647i32 - 1) as isize, 2147483647) }
 
     #[inline]
-    pub unsafe fn IsInt32(self) -> bool { Self::Int32().contains(self) }
+    pub unsafe fn is_int32(self) -> bool { Self::int32().contains_range(self) }
 
     #[inline]
-    pub unsafe fn IsSafeInt(self) -> bool { Self::SafeInt().contains(self) }
+    pub unsafe fn is_safe_int(self) -> bool { Self::safe_int().contains_range(self) }
 
     #[inline]
-    pub unsafe fn IsSmi(self) -> bool { Self::Smi().contains(self) }
+    pub unsafe fn is_smi(self) -> bool { Self::smi().contains_range(self) }
 
     #[inline]
-    pub unsafe fn IsUint32(self) -> bool { Self::Uint32().contains(self) }
+    pub unsafe fn is_uint32(self) -> bool { Self::uint32().contains_range(self) }
 
     #[inline]
-    pub unsafe fn NonNegativeSmi() -> Self { Self::new_isize(0, Smi::kMaxValue as isize) }
+    pub unsafe fn non_negative_smi() -> Self { Self::with_max(0, Smi::MAX_VALUE as isize) }
 
     #[inline]
-    pub unsafe fn SafeInt() -> Self {
-        Self::new_isize(rt::f64_to_isize(kMinSafeInteger), rt::f64_to_isize(kMaxSafeInteger))
+    pub unsafe fn safe_int() -> Self {
+        Self::with_max(rt::f64_to_isize(MIN_SAFE_INTEGER), rt::f64_to_isize(MAX_SAFE_INTEGER))
     }
 
     #[inline]
-    pub unsafe fn Smi() -> Self { Self::new_isize(Smi::kMinValue as isize, Smi::kMaxValue as isize) }
+    pub unsafe fn smi() -> Self { Self::with_max(Smi::MIN_VALUE as isize, Smi::MAX_VALUE as isize) }
 
     #[inline]
-    pub unsafe fn Uint32() -> Self { Self::new_isize(0, 4294967295) }
+    pub unsafe fn uint32() -> Self { Self::with_max(0, 4294967295) }
 
     #[inline]
-    pub unsafe fn is_all(self) -> bool { self.min_ == Self::kInfMin && self.max_ == Self::kInfMax }
+    pub unsafe fn is_all(self) -> bool { self.min == Self::INF_MIN && self.max == Self::INF_MAX }
 
     #[inline]
-    pub unsafe fn is_empty(self) -> bool { self.max_ < self.min_ }
+    pub unsafe fn is_empty(self) -> bool { self.max < self.min }
 
     #[inline]
-    pub unsafe fn is_constant(self) -> bool { self.max_ == self.min_ && self.max_ != Self::kInfMax }
+    pub unsafe fn is_constant(self) -> bool { self.max == self.min && self.max != Self::INF_MAX }
 
     #[inline]
-    pub unsafe fn contains_isize(self, value: isize) -> bool { self.min_ <= value && value <= self.max_ }
+    pub unsafe fn contains(self, value: isize) -> bool { self.min <= value && value <= self.max }
 
     #[inline]
-    pub unsafe fn contains(self, other: Self) -> bool {
+    pub unsafe fn contains_range(self, other: Self) -> bool {
         if other.is_empty() {
             return false;
         }
         if self.is_empty() {
             return false;
         }
-        self.min_ <= other.min_ && other.max_ <= self.max_
+        self.min <= other.min && other.max <= self.max
     }
 
     #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.min_ == other.min_ && self.max_ == other.max_ }
+    pub unsafe fn eq(self, other: Self) -> bool { self.min == other.min && self.max == other.max }
 
     #[inline]
-    pub unsafe fn op_le(self, other: Self) -> bool { self.max_ <= other.min_ }
+    pub unsafe fn le(self, other: Self) -> bool { self.max <= other.min }
 
     #[inline]
-    pub unsafe fn op_lt(self, other: Self) -> bool { self.max_ < other.min_ }
+    pub unsafe fn lt(self, other: Self) -> bool { self.max < other.min }
 
     #[inline]
-    pub unsafe fn op_ge(self, other: Self) -> bool { self.min_ >= other.max_ }
+    pub unsafe fn ge(self, other: Self) -> bool { self.min >= other.max }
 
     #[inline]
-    pub unsafe fn op_gt(self, other: Self) -> bool { self.min_ > other.max_ }
+    pub unsafe fn gt(self, other: Self) -> bool { self.min > other.max }
 
     #[inline]
-    pub unsafe fn Union(r1: Self, r2: Self) -> Self {
+    pub unsafe fn union_(r1: Self, r2: Self) -> Self {
         if r1.is_empty() {
             return r2;
         }
         if r2.is_empty() {
             return r1;
         }
-        let min = r1.min_.min(r2.min_);
-        let max = r1.max_.max(r2.max_);
-        Self::new_isize(min, max)
+        let min = r1.min.min(r2.min);
+        let max = r1.max.max(r2.max);
+        Self::with_max(min, max)
     }
 
     #[inline]
-    pub unsafe fn Intersect(r1: Self, r2: Self) -> Self {
+    pub unsafe fn intersect(r1: Self, r2: Self) -> Self {
         if r1.is_empty() || r2.is_empty() {
-            return Self::Empty();
+            return Self::empty();
         }
-        let min = r1.min_.max(r2.min_);
-        let max = r1.max_.min(r2.max_);
+        let min = r1.min.max(r2.min);
+        let max = r1.max.min(r2.max);
         if min <= max {
-            return Self::new_isize(min, max);
+            return Self::with_max(min, max);
         }
-        Self::Empty()
+        Self::empty()
     }
 
     #[inline]
-    pub unsafe fn WidenUpperBound(value: isize) -> isize {
-        if value <= Smi::kMaxValue as isize {
-            return Smi::kMaxValue as isize;
+    pub unsafe fn widen_upper_bound(value: isize) -> isize {
+        if value <= Smi::MAX_VALUE as isize {
+            return Smi::MAX_VALUE as isize;
         }
         if value <= 2147483647 {
             return 2147483647;
         }
-        if value <= Self::kInfMax {
-            return Self::kInfMax;
+        if value <= Self::INF_MAX {
+            return Self::INF_MAX;
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
     #[inline]
-    pub unsafe fn WidenLowerBound(value: isize) -> isize {
-        if value >= Smi::kMinValue as isize {
-            return Smi::kMinValue as isize;
+    pub unsafe fn widen_lower_bound(value: isize) -> isize {
+        if value >= Smi::MIN_VALUE as isize {
+            return Smi::MIN_VALUE as isize;
         }
         if value >= (-2147483647i32 - 1) as isize {
             return (-2147483647i32 - 1) as isize;
         }
-        if value >= Self::kInfMin {
-            return Self::kInfMin;
+        if value >= Self::INF_MIN {
+            return Self::INF_MIN;
         }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+        unreachable!()
     }
 
     #[inline]
-    pub unsafe fn Widen(range: Self, new_range: Self) -> Self {
+    pub unsafe fn widen(range: Self, new_range: Self) -> Self {
         if range.is_empty() {
             return new_range;
         }
         if new_range.is_empty() {
             return range;
         }
-        let mut min = range.min_;
-        if new_range.min_ < range.min_ {
-            min = Self::WidenLowerBound(new_range.min_);
+        let mut min = range.min;
+        if new_range.min < range.min {
+            min = Self::widen_lower_bound(new_range.min);
         }
-        let mut max = range.max_;
-        if new_range.max_ > range.max_ {
-            max = Self::WidenUpperBound(new_range.max_);
+        let mut max = range.max;
+        if new_range.max > range.max {
+            max = Self::widen_upper_bound(new_range.max);
         }
-        let widened_range = Self::new_isize(min, max);
+        let widened_range = Self::with_max(min, max);
         // For soundness, widen operation must be an over-approximation.
         widened_range
     }
 
     #[inline]
-    pub unsafe fn Negate(r: Self) -> Self {
+    pub unsafe fn negate(r: Self) -> Self {
         if r.is_empty() {
-            return Self::Empty();
+            return Self::empty();
         }
-        let min: isize = if r.max_ == Self::kInfMax { Self::kInfMin } else { r.max_.wrapping_neg() };
-        let max: isize = if r.min_ == Self::kInfMin { Self::kInfMax } else { r.min_.wrapping_neg() };
-        Self::new_isize(min, max)
+        let min: isize = if r.max == Self::INF_MAX { Self::INF_MIN } else { r.max.wrapping_neg() };
+        let max: isize = if r.min == Self::INF_MIN { Self::INF_MAX } else { r.min.wrapping_neg() };
+        Self::with_max(min, max)
     }
 
     /// [a, b] + [c, d] = [a+c, b+d]
     #[inline]
-    pub unsafe fn Add(r1: Self, r2: Self) -> Self {
+    pub unsafe fn add(r1: Self, r2: Self) -> Self {
         if r1.is_empty() || r2.is_empty() {
-            return Self::Empty();
+            return Self::empty();
         }
-        let mut min = Self::kInfMin;
-        if r1.min_ != Self::kInfMin && r2.min_ != Self::kInfMin {
-            min = r1.min_.wrapping_add(r2.min_);
-            if !IsSafeInteger_isize(min) {
-                min = Self::kInfMin;
+        let mut min = Self::INF_MIN;
+        if r1.min != Self::INF_MIN && r2.min != Self::INF_MIN {
+            min = r1.min.wrapping_add(r2.min);
+            if !is_safe_integer(min) {
+                min = Self::INF_MIN;
             }
         }
-        let mut max = Self::kInfMax;
-        if r1.max_ != Self::kInfMax && r2.max_ != Self::kInfMax {
-            max = r1.max_.wrapping_add(r2.max_);
-            if !IsSafeInteger_isize(max) {
-                max = Self::kInfMax;
+        let mut max = Self::INF_MAX;
+        if r1.max != Self::INF_MAX && r2.max != Self::INF_MAX {
+            max = r1.max.wrapping_add(r2.max);
+            if !is_safe_integer(max) {
+                max = Self::INF_MAX;
             }
         }
-        Self::new_isize(min, max)
+        Self::with_max(min, max)
     }
 
     /// [a, b] - [c, d] = [a-c, b-d]
     #[inline]
-    pub unsafe fn Sub(r1: Self, r2: Self) -> Self { Self::Add(r1, Self::Negate(r2)) }
+    pub unsafe fn sub(r1: Self, r2: Self) -> Self { Self::add(r1, Self::negate(r2)) }
 
     /// [a, b] * [c, d] = [min(ac,ad,bc,bd), max(ac,ad,bc,bd)]
     #[inline]
-    pub unsafe fn Mul(r1: Self, r2: Self) -> Self {
+    pub unsafe fn mul(r1: Self, r2: Self) -> Self {
         if r1.is_empty() || r2.is_empty() {
-            return Self::Empty();
+            return Self::empty();
         }
         if r1.is_all() || r2.is_all() {
-            return Self::All();
+            return Self::all();
         }
         // Multiplication by infinity can produce NaN if the other operand can be 0.
-        if ((r1.min_ == Self::kInfMin || r1.max_ == Self::kInfMax) && r2.contains_isize(0))
-            || ((r2.min_ == Self::kInfMin || r2.max_ == Self::kInfMax) && r1.contains_isize(0))
+        if ((r1.min == Self::INF_MIN || r1.max == Self::INF_MAX) && r2.contains(0))
+            || ((r2.min == Self::INF_MIN || r2.max == Self::INF_MAX) && r1.contains(0))
         {
-            return Self::All();
+            return Self::all();
         }
         let mut results = rt::room!([isize; 4]);
-        if SignedMulOverflow64(r1.min_, r2.min_, &raw mut results[0]) {
-            return Self::All();
+        if signed_mul_overflow64(r1.min, r2.min, &raw mut results[0]) {
+            return Self::all();
         }
-        if SignedMulOverflow64(r1.min_, r2.max_, &raw mut results[1]) {
-            return Self::All();
+        if signed_mul_overflow64(r1.min, r2.max, &raw mut results[1]) {
+            return Self::all();
         }
-        if SignedMulOverflow64(r1.max_, r2.min_, &raw mut results[2]) {
-            return Self::All();
+        if signed_mul_overflow64(r1.max, r2.min, &raw mut results[2]) {
+            return Self::all();
         }
-        if SignedMulOverflow64(r1.max_, r2.max_, &raw mut results[3]) {
-            return Self::All();
+        if signed_mul_overflow64(r1.max, r2.max, &raw mut results[3]) {
+            return Self::all();
         }
-        let mut min = *min_element.call_isize_array_ref_identity_less(
-            &raw mut results,
-            less { _empty: 0 },
-            identity { _empty: 0 },
-        );
-        let mut max = *max_element.call_isize_array_ref_identity_less(
-            &raw mut results,
-            less { _empty: 0 },
-            identity { _empty: 0 },
-        );
-        if !IsSafeInteger_isize(min) {
-            min = Self::kInfMin;
+        let mut min = *MIN_ELEMENT.call(&raw mut results, RangesLess { _empty: 0 }, identity { _empty: 0 });
+        let mut max = *MAX_ELEMENT.call(&raw mut results, RangesLess { _empty: 0 }, identity { _empty: 0 });
+        if !is_safe_integer(min) {
+            min = Self::INF_MIN;
         }
-        if !IsSafeInteger_isize(max) {
-            max = Self::kInfMax;
+        if !is_safe_integer(max) {
+            max = Self::INF_MAX;
         }
-        Self::new_isize(min, max)
+        Self::with_max(min, max)
     }
 
     /// [a, b] % [c, d]: the result has the sign of the lhs and a magnitude
     /// strictly smaller than the largest divisor magnitude.
     #[inline]
-    pub unsafe fn Mod(r1: Self, r2: Self) -> Self {
+    pub unsafe fn mod_(r1: Self, r2: Self) -> Self {
         if r1.is_empty() || r2.is_empty() {
-            return Self::Empty();
+            return Self::empty();
         }
-        let mut bound = Self::kInfMax;
-        if r2.min_ != Self::kInfMin && r2.max_ != Self::kInfMax {
-            let divisor_max = abs_i32(r2.min_).max(abs_i32(r2.max_));
+        let mut bound = Self::INF_MAX;
+        if r2.min != Self::INF_MIN && r2.max != Self::INF_MAX {
+            let divisor_max = abs(r2.min).max(abs(r2.max));
             // A zero divisor deopts, so no value flows out of the node.
             if divisor_max == 0 {
-                return Self::Empty();
+                return Self::empty();
             }
             bound = divisor_max.wrapping_sub(1);
         }
-        let mut min: isize = if r1.min_ == Self::kInfMin { Self::kInfMin } else { r1.min_.min(0) };
-        let mut max: isize = if r1.max_ == Self::kInfMax { Self::kInfMax } else { r1.max_.max(0) };
-        if bound != Self::kInfMax {
+        let mut min: isize = if r1.min == Self::INF_MIN { Self::INF_MIN } else { r1.min.min(0) };
+        let mut max: isize = if r1.max == Self::INF_MAX { Self::INF_MAX } else { r1.max.max(0) };
+        if bound != Self::INF_MAX {
             min = min.max(bound.wrapping_neg());
             max = max.min(bound);
         }
-        Self::new_isize(min, max)
+        Self::with_max(min, max)
     }
 
     #[inline]
-    pub unsafe fn BitwiseAnd(r1: Self, r2: Self) -> Self {
-        // TODO(victorgomes): This is copying OperationTyper::NumberBitwiseAnd. Not
+    pub unsafe fn bitwise_and(r1: Self, r2: Self) -> Self {
+        // TODO(victorgomes): This is copying OperationTyper::number_bitwise_and. Not
         // sure if we need to force both sides to be int32s. I guess a safe int
         // would be enough.
-        if !r1.IsInt32() || !r2.IsInt32() {
-            return Self::All();
+        if !r1.is_int32() || !r2.is_int32() {
+            return Self::all();
         }
-        let lmin = r1.min_;
-        let rmin = r2.min_;
-        let lmax = r1.max_;
-        let rmax = r2.max_;
+        let lmin = r1.min;
+        let rmin = r2.min;
+        let lmax = r1.max;
+        let rmax = r2.max;
         let mut min = (-2147483647i32 - 1) as isize;
         // And-ing any two values results in a value no larger than their maximum.
         // Even no larger than their minimum if both values are non-negative.
@@ -358,18 +349,18 @@ impl Range {
             min = 0;
             max = max.min(rmax);
         }
-        Self::new_isize(min, max)
+        Self::with_max(min, max)
     }
 
     #[inline]
-    pub unsafe fn BitwiseOr(r1: Self, r2: Self) -> Self {
-        if !r1.IsInt32() || !r2.IsInt32() {
-            return Self::All();
+    pub unsafe fn bitwise_or(r1: Self, r2: Self) -> Self {
+        if !r1.is_int32() || !r2.is_int32() {
+            return Self::all();
         }
-        let lmin = r1.min_;
-        let rmin = r2.min_;
-        let lmax = r1.max_;
-        let rmax = r2.max_;
+        let lmin = r1.min;
+        let rmin = r2.min;
+        let lmax = r1.max;
+        let rmax = r2.max;
         // Or-ing any two values results in a value no smaller than their minimum.
         // Even no smaller than their maximum if both values are non-negative.
         let mut min: isize = if lmin >= 0 && rmin >= 0 { lmin.max(rmin) } else { lmin.min(rmin) };
@@ -388,41 +379,41 @@ impl Range {
             // negative value.
             max = max.min(-1);
         }
-        Self::new_isize(min, max)
+        Self::with_max(min, max)
     }
 
     #[inline]
-    pub unsafe fn BitwiseXor(r1: Self, r2: Self) -> Self {
+    pub unsafe fn bitwise_xor(r1: Self, r2: Self) -> Self {
         // TODO(victorgomes): Improve/refine this case.
-        if !r1.IsInt32() || !r2.IsInt32() {
-            return Self::All();
+        if !r1.is_int32() || !r2.is_int32() {
+            return Self::all();
         }
-        let lmin = r1.min_;
-        let rmin = r2.min_;
-        let lmax = r1.max_;
-        let rmax = r2.max_;
+        let lmin = r1.min;
+        let rmin = r2.min;
+        let lmax = r1.max;
+        let rmax = r2.max;
         if (lmin >= 0 && rmin >= 0) || (lmax < 0 && rmax < 0) {
             // Xor-ing negative or non-negative values results in a non-negative
             // value.
-            return Self::new_isize(0, 2147483647);
+            return Self::with_max(0, 2147483647);
         }
         if (lmax < 0 && rmin >= 0) || (lmin >= 0 && rmax < 0) {
             // Xor-ing a negative and a non-negative value results in a negative
             // value.
-            return Self::new_isize((-2147483647i32 - 1) as isize, -1);
+            return Self::with_max((-2147483647i32 - 1) as isize, -1);
         }
-        Self::Int32()
+        Self::int32()
     }
 
     #[inline]
-    pub unsafe fn ShiftLeft(r1: Self, r2: Self) -> Self {
-        if !r1.IsInt32() || !r2.IsUint32() {
-            return Self::All();
+    pub unsafe fn shift_left(r1: Self, r2: Self) -> Self {
+        if !r1.is_int32() || !r2.is_uint32() {
+            return Self::all();
         }
-        let min_lhs = r1.min_;
-        let max_lhs = r1.max_;
-        let mut min_rhs = r2.min_;
-        let mut max_rhs = r2.max_;
+        let min_lhs = r1.min;
+        let max_lhs = r1.max;
+        let mut min_rhs = r2.min;
+        let mut max_rhs = r2.max;
         if max_rhs > 31 {
             // rhs can be larger than the bitmask
             max_rhs = 31;
@@ -432,24 +423,24 @@ impl Range {
             || min_lhs < (-2147483647i32 - 1).wrapping_shr(max_rhs as u32) as isize
         {
             // overflow possible
-            return Self::All();
+            return Self::all();
         }
         let min = ((min_lhs as u32).wrapping_shl(min_rhs as u32) as i32)
             .min((min_lhs as u32).wrapping_shl(max_rhs as u32) as i32) as isize;
         let max = ((max_lhs as u32).wrapping_shl(min_rhs as u32) as i32)
             .max((max_lhs as u32).wrapping_shl(max_rhs as u32) as i32) as isize;
-        Self::new_isize(min, max)
+        Self::with_max(min, max)
     }
 
     #[inline]
-    pub unsafe fn ShiftRight(r1: Self, r2: Self) -> Self {
-        if !r1.IsInt32() || !r2.IsUint32() {
-            return Self::All();
+    pub unsafe fn shift_right(r1: Self, r2: Self) -> Self {
+        if !r1.is_int32() || !r2.is_uint32() {
+            return Self::all();
         }
-        let min_lhs = r1.min_;
-        let max_lhs = r1.max_;
-        let mut min_rhs = r2.min_;
-        let mut max_rhs = r2.max_;
+        let min_lhs = r1.min;
+        let max_lhs = r1.max;
+        let mut min_rhs = r2.min;
+        let mut max_rhs = r2.max;
         if max_rhs > 31 {
             // rhs can be larger than the bitmask
             max_rhs = 31;
@@ -457,18 +448,18 @@ impl Range {
         }
         let min = min_lhs.wrapping_shr(min_rhs as u32).min(min_lhs.wrapping_shr(max_rhs as u32));
         let max = max_lhs.wrapping_shr(min_rhs as u32).max(max_lhs.wrapping_shr(max_rhs as u32));
-        Self::new_isize(min, max)
+        Self::with_max(min, max)
     }
 
     #[inline]
-    pub unsafe fn ShiftRightLogical(r1: Self, r2: Self) -> Self {
-        if !r1.IsUint32() || !r2.IsUint32() {
-            return Self::All();
+    pub unsafe fn shift_right_logical(r1: Self, r2: Self) -> Self {
+        if !r1.is_uint32() || !r2.is_uint32() {
+            return Self::all();
         }
-        let min_lhs = r1.min_;
-        let max_lhs = r1.max_;
-        let mut min_rhs = r2.min_;
-        let mut max_rhs = r2.max_;
+        let min_lhs = r1.min;
+        let max_lhs = r1.max;
+        let mut min_rhs = r2.min;
+        let mut max_rhs = r2.max;
         if max_rhs > 31 {
             // rhs can be larger than the bitmask
             max_rhs = 31;
@@ -476,98 +467,103 @@ impl Range {
         }
         let min = min_lhs.wrapping_shr(max_rhs as u32);
         let max = max_lhs.wrapping_shr(min_rhs as u32);
-        Self::new_isize(min, max)
+        Self::with_max(min, max)
     }
 
     #[inline]
-    pub unsafe fn ConstrainLessThan(mut lhs: Self, rhs: Self) -> Self {
+    pub unsafe fn constrain_less_than(mut lhs: Self, rhs: Self) -> Self {
         if lhs.is_empty() || rhs.is_empty() {
-            return Self::Empty();
+            return Self::empty();
         }
-        if rhs.max_ == Self::kInfMax {
+        if rhs.max == Self::INF_MAX {
             return lhs;
         }
-        if rhs.max_ as f64 == kMinSafeInteger {
+        if rhs.max as f64 == MIN_SAFE_INTEGER {
             // TODO(victorgomes): The range should actually be then be greater than
-            // [kInfMin, kMinSafeInteger].
-            return Self::Empty();
+            // [INF_MIN, MIN_SAFE_INTEGER].
+            return Self::empty();
         }
-        if lhs.min_ >= rhs.max_ {
+        if lhs.min >= rhs.max {
             return lhs;
         }
-        lhs.max_ = lhs.max_.min(rhs.max_.wrapping_sub(1));
+        lhs.max = lhs.max.min(rhs.max.wrapping_sub(1));
         lhs
     }
 
     #[inline]
-    pub unsafe fn ConstrainLessThanOrEqual(mut lhs: Self, rhs: Self) -> Self {
+    pub unsafe fn constrain_less_than_or_equal(mut lhs: Self, rhs: Self) -> Self {
         if lhs.is_empty() || rhs.is_empty() {
-            return Self::Empty();
+            return Self::empty();
         }
         if rhs.is_all() {
             return lhs;
         }
-        if lhs.min_ >= rhs.max_ {
+        if lhs.min >= rhs.max {
             return lhs;
         }
-        lhs.max_ = lhs.max_.min(rhs.max_);
+        lhs.max = lhs.max.min(rhs.max);
         lhs
     }
 
     #[inline]
-    pub unsafe fn ConstrainGreaterThan(mut lhs: Self, rhs: Self) -> Self {
+    pub unsafe fn constrain_greater_than(mut lhs: Self, rhs: Self) -> Self {
         if lhs.is_empty() || rhs.is_empty() {
-            return Self::Empty();
+            return Self::empty();
         }
-        if rhs.min_ == Self::kInfMin {
+        if rhs.min == Self::INF_MIN {
             return lhs;
         }
-        if rhs.min_ as f64 == kMaxSafeInteger {
+        if rhs.min as f64 == MAX_SAFE_INTEGER {
             // TODO(victorgomes): The range should actually be then be greater than
-            // [kMaxSafeInteger, kInfMax].
-            return Self::Empty();
+            // [kMaxSafeInteger, INF_MAX].
+            return Self::empty();
         }
-        if lhs.max_ <= rhs.min_ {
+        if lhs.max <= rhs.min {
             return lhs;
         }
-        lhs.min_ = lhs.min_.max(rhs.min_.wrapping_add(1));
+        lhs.min = lhs.min.max(rhs.min.wrapping_add(1));
         lhs
     }
 
     #[inline]
-    pub unsafe fn ConstrainGreaterThanOrEqual(mut lhs: Self, rhs: Self) -> Self {
+    pub unsafe fn constrain_greater_than_or_equal(mut lhs: Self, rhs: Self) -> Self {
         if lhs.is_empty() || rhs.is_empty() {
-            return Self::Empty();
+            return Self::empty();
         }
         if rhs.is_all() {
             return lhs;
         }
-        if lhs.max_ <= rhs.min_ {
+        if lhs.max <= rhs.min {
             return lhs;
         }
-        lhs.min_ = lhs.min_.max(rhs.min_);
+        lhs.min = lhs.min.max(rhs.min);
         lhs
     }
 }
 
 #[inline]
-pub unsafe fn op_shl(os: *mut ostream, r: *const Range) -> *mut ostream {
+pub unsafe fn print_range(os: *mut basic_ostream, r: *const Range) -> *mut basic_ostream {
     if (*r).is_empty() {
-        op_shl_char_traits_i8_i8_ptr(os, c"[]".as_ptr());
+        print_str(os, c"[]".as_ptr());
         return os;
     }
-    op_shl_char_traits_i8_i8_ptr(os, c"[".as_ptr());
-    if (*r).min_ == Range::kInfMin {
-        op_shl_char_traits_i8_i8_ptr(os, c"-∞".as_ptr());
+    print_str(os, c"[".as_ptr());
+    if (*r).min == Range::INF_MIN {
+        print_str(os, c"-∞".as_ptr());
     } else {
-        ostream::op_shl_isize(os, (*r).min_);
+        basic_ostream::shl_isize(os, (*r).min);
     }
-    op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
-    if (*r).max_ == Range::kInfMax {
-        op_shl_char_traits_i8_i8_ptr(os, c"+∞".as_ptr());
+    print_str(os, c", ".as_ptr());
+    if (*r).max == Range::INF_MAX {
+        print_str(os, c"+∞".as_ptr());
     } else {
-        ostream::op_shl_isize(os, (*r).max_);
+        basic_ostream::shl_isize(os, (*r).max);
     }
-    op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
+    print_str(os, c"]".as_ptr());
     os
+}
+
+impl PrintOpcode<*const Range> for *mut basic_ostream {
+    #[inline(always)]
+    unsafe fn print_opcode(os: Self, r: *const Range) -> Self { print_range(os, r) }
 }

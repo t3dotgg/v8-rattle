@@ -9,48 +9,57 @@
 //
 // From third_party/libc++/src/include/set
 
-use crate::lib::__functional::operations::{__Cr_less_755af, __Cr_less_8c751, less_string_view};
-use crate::lib::__iterator::reverse_iterator::reverse_iterator;
-use crate::lib::__memory::allocator::{allocator, allocator_string_view};
-use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_b539b;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{
-    __Cr___tree_07227, __Cr___tree_16ad7, __Cr___tree_node_51565, __Cr___tree_node_c55ed, __tree_AddressRegion_e6d1,
-    __tree_Region_ptr_83a4, __tree_Region_ptr_aff2, __tree_const_iterator, __tree_const_iterator_Region_ptr_f53d,
-    __tree_const_iterator_string_3d7e, __tree_f32_less_f32_allocator_f32, __tree_f64_less_f64_allocator_f64,
-    __tree_i16_less_i16_allocator_i16, __tree_i32_less_i32_allocator_i32, __tree_i64_less_i64_allocator_i64,
-    __tree_i8_less_i8_allocator_i8, __tree_isize_less_isize_allocator_isize, __tree_node_destructor,
-    __tree_string_f36e, __tree_string_less_allocator_string, __tree_string_view_1a31,
-    __tree_u16_less_u16_allocator_u16, __tree_u32_less_u32_allocator_u32, __tree_u64_less_u64_allocator_u64,
-    __tree_u8_less_u8_allocator_u8, __tree_usize_less_usize_allocator_usize, __tree_void_ptr_60f7,
-};
-use crate::lib::__utility::pair::pair;
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::base::json_parser;
+use crate::lib::{tree, utility};
+use crate::lib::algorithm::{UnwrapIterImplFalse, __equal_to, equal};
+use crate::lib::functional::{LessStringView, LessVoid, less};
+use crate::lib::hash_table::Call_4;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::basic_string;
+use crate::lib::iterator::reverse_iterator;
+use crate::lib::memory::{AllocatorStringViewBasicStringView, allocator, shared_ptr, unique_ptr_2};
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::src::base::address_region::{AddressRegion, AddressRegion_StartAddressLess};
-use crate::src::base::region_allocator::{
-    RegionAllocator_AddressEndOrder, RegionAllocator_Region, RegionAllocator_SizeAddressOrder,
+use crate::lib::tree::{
+    Begin, Begin_2, Call, Construct, ConstructCopy, ConstructNode, Construct_6, CopyConstructTree, CountUnique,
+    EmplaceMulti_2, EmplaceUnique_2, EmplaceUnique_3, End, End_2, Erase, EraseUnique, Find, FindEqual, FindEqual_2,
+    Find_2, GetValue, InsertRangeUnique, Size, TreeAddressEndOrder, TreeConstIteratorRegionAllocatorRegion, TreeF32,
+    TreeF64F64, TreeI16, TreeI32I32Allocator, TreeI64, TreeI8, TreeI8CharTraitsString, TreeI8CharTraitsStringView,
+    TreeI8CharTraitsVoid, TreeInsertRangeUniqueClosure, TreeInsertRangeUniqueClosure_2, TreeIsize,
+    TreeSizeAddressOrder, TreeStartAddressLess, TreeU16, TreeU32U32Allocator, TreeU64, TreeU8U8,
+    TreeUsizeUsizeAllocator, TreeVoid, __tree, __tree_2, __tree_const_iterator, __tree_iterator, __tree_node,
+    __tree_node_2, __tree_node_destructor, __tree_tree_deleter, ne_tree_const_iterator,
 };
+use crate::lib::tuple::tuple_2;
+use crate::lib::type_traits::Invoke;
+use crate::lib::utility::{
+    Greater, Less, TryKeyExtraction, __default_three_way_comparator, __lazy_compare_result,
+    __lazy_synth_three_way_comparator, pair,
+};
+use crate::src::base::small_vector;
+use crate::src::base::address_region::{AddressRegion, StartAddressLess};
+use crate::src::base::region_allocator::{AddressEndOrder, RegionAllocatorRegion, SizeAddressOrder};
+use crate::src::base::small_vector::{Rbegin, Rend};
+use crate::src::handles::handles::Handle;
+use crate::src::sandbox::segmented_table::SegmentedTableSegment;
 #[cfg(feature = "shell")]
-use crate::lib::__tree::__tree_1433;
+use crate::lib::tree::TreeWorker;
 #[cfg(feature = "shell")]
 use crate::src::d8::d8::Worker;
 #[cfg(feature = "testing")]
-use crate::lib::__tree::{__tree_518b, __tree_Expectation_Less_709c};
+use crate::lib::tree::{TreeExpectationLess, TreeUntypedFunctionMockerBase};
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
-    Expectation, Expectation_Less, UntypedFunctionMockerBase,
+    Expectation, ExpectationLess, UntypedFunctionMockerBase,
 };
 #[cfg(feature = "torque_base")]
-use crate::lib::__functional::operations::less_pair_TorqueMacro_ptr_SourceId;
+use crate::lib::functional::LessTorqueMacro;
 #[cfg(feature = "torque_base")]
-use crate::lib::__memory::allocator::allocator_pair_TorqueMacro_ptr_SourceId;
+use crate::lib::memory::AllocatorTorqueMacro;
 #[cfg(feature = "torque_base")]
-use crate::lib::__tree::{
-    __tree_CppInclude_ab2b, __tree_SourceId_020c, __tree_SourcePosition_9a22, __tree_a362, __tree_const_Item_ptr_9199,
-    __tree_const_Type_ptr_5ef6,
+use crate::lib::tree::{
+    TreeCppInclude, TreeItem, TreeSourceIdSourceId, TreeSourceIdTorqueMacro, TreeSourcePositionSourcePosition,
+    TreeTypeLess,
 };
 #[cfg(feature = "torque_base")]
 use crate::src::torque::declarable::TorqueMacro;
@@ -63,43 +72,43 @@ use crate::src::torque::source_positions::{SourceId, SourcePosition};
 #[cfg(feature = "torque_base")]
 use crate::src::torque::types::{Type, TypeLess};
 #[cfg(feature = "unittests")]
-use crate::lib::__tree::{
-    __tree_3934, __tree_3cda, __tree_8dbe, __tree_BasePage_ptr_217d, __tree_Node_ptr_6ee6, __tree_NormalPage_ptr_d5d9,
-    __tree_OpIndex_6ba4, __tree_RuneRange_8d85, __tree_Tagged_Smi_480b, __tree_bb43, __tree_e354,
-    __tree_i32_less_i32_b11c, __tree_string_0721, __tree_usize_less_usize_b382,
+use crate::lib::tree::{
+    TreeBasePage, TreeCompareOperandModuloType, TreeCopyAssignable, TreeI32I32RecyclingZoneAllocator,
+    TreeI8CharTraitsLengthThenLex, TreeMoveAssignable, TreeNodePtrNodePtrAllocator_2, TreeNormalPage,
+    TreeNotAssignable, TreeOpIndexOpIndexAllocator, TreePositionTableEntryComparer, TreeRuneRangeLess, TreeSmi,
+    TreeUsizeUsizeStrongRootAllocator,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::interpreter::source_position_matcher::PositionTableEntryComparer;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::zone::zone_vector_unittest::{CopyAssignable, MoveAssignable, NotAssignable};
 #[cfg(feature = "unittests")]
-use crate::third_party::re2::src::re2::prefilter::Prefilter_LengthThenLex;
+use crate::third_party::re2::src::re2::prefilter::LengthThenLex;
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::regexp::{RuneRange, RuneRangeLess};
 #[cfg(feature = "v8")]
-use crate::lib::__functional::operations::{
-    __Cr_less_Segment_18351, __Cr_less_Segment_1d5d8, __Cr_less_Segment_8b330, __Cr_less_Segment_c03fa,
+use crate::lib::functional::{
+    LessSegmentedTableSegment, LessSegmentedTableSegment_2, LessSegmentedTableSegment_3, LessSegmentedTableSegment_4,
+    LessValueNode,
 };
 #[cfg(feature = "v8")]
-use crate::lib::__memory::allocator::{
-    __Cr_allocator_Segment_030b8, __Cr_allocator_Segment_15938, __Cr_allocator_Segment_396e8,
-    __Cr_allocator_Segment_87a5c,
+use crate::lib::memory::{
+    AllocatorSegmentedTableSegment, AllocatorSegmentedTableSegment_2, AllocatorSegmentedTableSegment_3,
+    AllocatorSegmentedTableSegment_4,
 };
 #[cfg(feature = "v8")]
-use crate::lib::__tree::{
-    __tree_165f, __tree_16d0, __tree_3e43, __tree_40f9, __tree_6cd1, __tree_9f6d, __tree_BasicBlock_ptr_8317,
-    __tree_Candidate_5708, __tree_Impl_ptr_1fa0, __tree_LiveRange_ptr_48db, __tree_Node_ptr_7bf9, __tree_Node_ptr_f7d2,
-    __tree_OpIndex_3013, __tree_PropertyKey_fe47, __tree_RpoNumber_b1c7, __tree_RpoNumber_ec60, __tree_Segment_50b2,
-    __tree_Segment_7d6c, __tree_Segment_c664, __tree_Segment_c8a3, __tree_String16_f71d, __tree_ValueNode_ptr_6a81,
-    __tree_Variable_ptr_6773, __tree_WeakCallbackItem_8269, __tree_c6c1, __tree_const_Block_ptr_46e2, __tree_d3a8,
-    __tree_f569, __tree_f9ff, __tree_i32_less_i32_ZoneIntAllocator, __tree_u32_less_u32_ZoneAllocator_u32,
+use crate::lib::tree::{
+    TreeAccessorPair, TreeBasicBlockBasicBlock, TreeBlockCmp, TreeCandidateCompare, TreeElementsKind,
+    TreeHeapObjectHeader, TreeI32ValueNode, TreeI32ZoneIntAllocator, TreeImplComparator, TreeInlinedAllocationPtr,
+    TreeMemoryChunk, TreeModuleRequestComparer, TreeNativeModuleSharedPtr, TreeNodePtrNodePtrAllocator,
+    TreeNodePtrNodePtrZoneAllocator, TreeOldToNewRememberedSetStruct, TreeOpIndexOpIndexZoneAllocator,
+    TreeOperandAsKeyLess, TreePropertyKey, TreeRpoNumberRpoNumberAllocator, TreeRpoNumberRpoNumberZoneAllocator,
+    TreeSegmentedTableSegment, TreeSegmentedTableSegment_2, TreeSegmentedTableSegment_3, TreeSegmentedTableSegment_4,
+    TreeSourceTextModule, TreeStoreOp, TreeString16, TreeU32U32ZoneAllocator, TreeUnhandledLiveRangeOrdering,
+    TreeValueNode, TreeVariable,
 };
 #[cfg(feature = "v8")]
-use crate::lib::tuple::tuple_ValueNode_ptr_i32;
-#[cfg(feature = "v8")]
-use crate::src::ast::modules::{
-    SourceTextModuleDescriptor_AstModuleRequest, SourceTextModuleDescriptor_ModuleRequestComparer,
-};
+use crate::src::ast::modules::{AstModuleRequest, ModuleRequestComparer};
 #[cfg(feature = "v8")]
 use crate::src::ast::variables::Variable;
 #[cfg(feature = "v8")]
@@ -107,13 +116,13 @@ use crate::src::codegen::source_position_table::PositionTableEntry;
 #[cfg(feature = "v8")]
 use crate::src::compiler::backend::instruction::{CompareOperandModuloType, InstructionOperand, RpoNumber};
 #[cfg(feature = "v8")]
-use crate::src::compiler::backend::register_allocator::{LinearScanAllocator_UnhandledLiveRangeOrdering, LiveRange};
+use crate::src::compiler::backend::register_allocator::{LiveRange, UnhandledLiveRangeOrdering};
 #[cfg(feature = "v8")]
 use crate::src::compiler::backend::register_allocator_verifier::OperandAsKeyLess;
 #[cfg(feature = "v8")]
-use crate::src::compiler::code_assembler::{CodeAssemblerVariable_Impl, CodeAssemblerVariable_ImplComparator};
+use crate::src::compiler::code_assembler::{CodeAssemblerVariableImpl, ImplComparator};
 #[cfg(feature = "v8")]
-use crate::src::compiler::js_inlining_heuristic::{JSInliningHeuristic_Candidate, JSInliningHeuristic_CandidateCompare};
+use crate::src::compiler::js_inlining_heuristic::{CandidateCompare, JSInliningHeuristicCandidate};
 #[cfg(feature = "v8")]
 use crate::src::compiler::node::Node;
 #[cfg(feature = "v8")]
@@ -121,23 +130,21 @@ use crate::src::compiler::turboshaft::graph::Block;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index::OpIndex;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::loop_finder::LoopFinder_BlockCmp;
+use crate::src::compiler::turboshaft::loop_finder::BlockCmp;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::StoreOp;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::wasm_revec_reducer::{StoreInfoCompare, StoreLoadInfo};
 #[cfg(feature = "v8")]
-use crate::src::handles::handles::Handle;
-#[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 #[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 #[cfg(feature = "v8")]
-use crate::src::heap::cppgc_internal::marking_worklists::MarkingWorklists_WeakCallbackItem;
+use crate::src::heap::cppgc_internal::marking_worklists::WeakCallbackItem;
 #[cfg(feature = "v8")]
-use crate::src::heap::cppgc_internal::remembered_set::OldToNewRememberedSet_Struct;
+use crate::src::heap::cppgc_internal::remembered_set::OldToNewRememberedSetStruct;
 #[cfg(feature = "v8")]
-use crate::src::heap::heap::StrongRootAllocator_usize;
+use crate::src::heap::heap::StrongRootAllocatorUsize;
 #[cfg(feature = "v8")]
 use crate::src::heap::memory_chunk::MemoryChunk;
 #[cfg(feature = "v8")]
@@ -149,11 +156,15 @@ use crate::src::maglev::maglev_basic_block::BasicBlock;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_ir::{InlinedAllocation, PropertyKey, ValueNode};
 #[cfg(feature = "v8")]
-use crate::src::objects::source_text_module::{SourceTextModule, SourceTextModule_AsyncEvaluationOrdinalCompare};
+use crate::src::objects::elements_kind::ElementsKind;
+#[cfg(feature = "v8")]
+use crate::src::objects::source_text_module::{AsyncEvaluationOrdinalCompare, SourceTextModule};
 #[cfg(feature = "v8")]
 use crate::src::objects::struct_::AccessorPair;
 #[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged, TaggedSmi};
+#[cfg(feature = "v8")]
+use crate::src::regexp::regexp_nodes;
 #[cfg(feature = "v8")]
 use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTableEntry;
 #[cfg(feature = "v8")]
@@ -161,572 +172,929 @@ use crate::src::sandbox::external_pointer_table::ExternalPointerTableEntry;
 #[cfg(feature = "v8")]
 use crate::src::sandbox::js_dispatch_table::JSDispatchEntry;
 #[cfg(feature = "v8")]
-use crate::src::sandbox::segmented_table::SegmentedTable_Segment;
-#[cfg(feature = "v8")]
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry;
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_code_manager::NativeModule;
 #[cfg(feature = "v8")]
-use crate::src::zone::zone_allocator::{RecyclingZoneAllocator, ZoneAllocator};
+use crate::src::zone::zone_allocator::{RecyclingZoneAllocator, ZoneAllocator, ZoneAllocatorValueNodePtrTuple};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct set<_Key, _Compare, _Allocator, T> {
-    pub __tree_: T,
+    pub __tree: T,
     pub _of: std::marker::PhantomData<(_Key, _Compare, _Allocator)>,
 }
 
-pub type set_u16 = set<u16, __Cr_less_755af<u16>, allocator<u16>, __tree_u16_less_u16_allocator_u16>;
+pub type SetU16 = set<u16, less<u16>, allocator<u16>, TreeU16>;
 
 #[cfg(feature = "unittests")]
-pub type set_const_CopyAssignable_ptr =
-    set<*const CopyAssignable, __Cr_less_755af<*const CopyAssignable>, allocator<*const CopyAssignable>, __tree_e354>;
+pub type SetCopyAssignable =
+    set<*const CopyAssignable, less<*const CopyAssignable>, allocator<*const CopyAssignable>, TreeCopyAssignable>;
 
 #[cfg(feature = "v8")]
-pub type set_const_MemoryChunk_ptr =
-    set<*const MemoryChunk, __Cr_less_755af<*const MemoryChunk>, allocator<*const MemoryChunk>, __tree_f569>;
+pub type SetMemoryChunk =
+    set<*const MemoryChunk, less<*const MemoryChunk>, allocator<*const MemoryChunk>, TreeMemoryChunk>;
 
 #[cfg(feature = "unittests")]
-pub type set_const_MoveAssignable_ptr =
-    set<*const MoveAssignable, __Cr_less_755af<*const MoveAssignable>, allocator<*const MoveAssignable>, __tree_bb43>;
+pub type SetMoveAssignable =
+    set<*const MoveAssignable, less<*const MoveAssignable>, allocator<*const MoveAssignable>, TreeMoveAssignable>;
 
 #[cfg(feature = "unittests")]
-pub type set_const_NotAssignable_ptr =
-    set<*const NotAssignable, __Cr_less_755af<*const NotAssignable>, allocator<*const NotAssignable>, __tree_3cda>;
+pub type SetNotAssignable =
+    set<*const NotAssignable, less<*const NotAssignable>, allocator<*const NotAssignable>, TreeNotAssignable>;
 
 #[cfg(feature = "v8")]
-pub type set_e53c = set<
-    *const SourceTextModuleDescriptor_AstModuleRequest,
-    SourceTextModuleDescriptor_ModuleRequestComparer,
-    ZoneAllocator<*const SourceTextModuleDescriptor_AstModuleRequest>,
-    __tree_3e43,
+pub type SetAstModuleRequest = set<
+    *const AstModuleRequest,
+    ModuleRequestComparer,
+    ZoneAllocator<*const AstModuleRequest>,
+    TreeModuleRequestComparer,
 >;
 
 #[cfg(feature = "v8")]
-pub type set_const_Block_ptr_0a45 =
-    set<*const Block, LoopFinder_BlockCmp, ZoneAllocator<*const Block>, __tree_const_Block_ptr_46e2>;
+pub type SetBlock = set<*const Block, BlockCmp, ZoneAllocator<*const Block>, TreeBlockCmp>;
 
 #[cfg(feature = "torque_base")]
-pub type set_const_Item_ptr =
-    set<*const Item, __Cr_less_755af<*const Item>, allocator<*const Item>, __tree_const_Item_ptr_9199>;
+pub type SetItem = set<*const Item, less<*const Item>, allocator<*const Item>, TreeItem>;
 
 #[cfg(feature = "torque_base")]
-pub type set_const_Type_ptr_TypeLess = set<*const Type, TypeLess, allocator<*const Type>, __tree_const_Type_ptr_5ef6>;
+pub type SetType = set<*const Type, TypeLess, allocator<*const Type>, TreeTypeLess>;
 
 #[cfg(feature = "unittests")]
-pub type set_BasePage_ptr =
-    set<*mut BasePage, __Cr_less_755af<*mut BasePage>, allocator<*mut BasePage>, __tree_BasePage_ptr_217d>;
+pub type SetBasePage = set<*mut BasePage, less<*mut BasePage>, allocator<*mut BasePage>, TreeBasePage>;
 
 #[cfg(feature = "v8")]
-pub type set_HeapObjectHeader_ptr =
-    set<*mut HeapObjectHeader, __Cr_less_755af<*mut HeapObjectHeader>, allocator<*mut HeapObjectHeader>, __tree_6cd1>;
+pub type SetHeapObjectHeader =
+    set<*mut HeapObjectHeader, less<*mut HeapObjectHeader>, allocator<*mut HeapObjectHeader>, TreeHeapObjectHeader>;
 
 #[cfg(feature = "v8")]
-pub type set_WeakCallbackItem_const_Struct = set<
-    MarkingWorklists_WeakCallbackItem,
-    OldToNewRememberedSet_Struct,
-    allocator<MarkingWorklists_WeakCallbackItem>,
-    __tree_WeakCallbackItem_8269,
->;
+pub type SetWeakCallbackItem =
+    set<WeakCallbackItem, OldToNewRememberedSetStruct, allocator<WeakCallbackItem>, TreeOldToNewRememberedSetStruct>;
 
-pub type set_f64 = set<f64, __Cr_less_755af<f64>, allocator<f64>, __tree_f64_less_f64_allocator_f64>;
+pub type SetF64 = set<f64, less<f64>, allocator<f64>, TreeF64F64>;
 
-pub type set_f32 = set<f32, __Cr_less_755af<f32>, allocator<f32>, __tree_f32_less_f32_allocator_f32>;
+pub type SetF32 = set<f32, less<f32>, allocator<f32>, TreeF32>;
 
-pub type set_i32 = set<i32, __Cr_less_755af<i32>, allocator<i32>, __tree_i32_less_i32_allocator_i32>;
+pub type SetI32Allocator = set<i32, less<i32>, allocator<i32>, TreeI32I32Allocator>;
 
 #[cfg(feature = "unittests")]
-pub type set_i32_less_i32_0a0e = set<i32, __Cr_less_755af<i32>, RecyclingZoneAllocator<i32>, __tree_i32_less_i32_b11c>;
+pub type SetI32RecyclingZoneAllocator =
+    set<i32, less<i32>, RecyclingZoneAllocator<i32>, TreeI32I32RecyclingZoneAllocator>;
 
 #[cfg(feature = "v8")]
-pub type set_i32_less_i32_ZoneIntAllocator =
-    set<i32, __Cr_less_755af<i32>, ZoneAllocator<i32>, __tree_i32_less_i32_ZoneIntAllocator>;
+pub type SetZoneIntAllocator = set<i32, less<i32>, ZoneAllocator<i32>, TreeI32ZoneIntAllocator>;
 
-pub type set_i64 = set<i64, __Cr_less_755af<i64>, allocator<i64>, __tree_i64_less_i64_allocator_i64>;
+pub type SetI64 = set<i64, less<i64>, allocator<i64>, TreeI64>;
 
-pub type set_isize = set<isize, __Cr_less_755af<isize>, allocator<isize>, __tree_isize_less_isize_allocator_isize>;
+pub type SetIsize = set<isize, less<isize>, allocator<isize>, TreeIsize>;
 
 #[cfg(feature = "unittests")]
-pub type RuneRangeSet = set<RuneRange, RuneRangeLess, allocator<RuneRange>, __tree_RuneRange_8d85>;
+pub type SetRuneRange = set<RuneRange, RuneRangeLess, allocator<RuneRange>, TreeRuneRangeLess>;
 
-pub type set_i16 = set<i16, __Cr_less_755af<i16>, allocator<i16>, __tree_i16_less_i16_allocator_i16>;
+pub type SetI16 = set<i16, less<i16>, allocator<i16>, TreeI16>;
 
-pub type set_i8 = set<i8, __Cr_less_755af<i8>, allocator<i8>, __tree_i8_less_i8_allocator_i8>;
+pub type SetI8 = set<i8, less<i8>, allocator<i8>, TreeI8>;
 
 #[cfg(feature = "torque_base")]
-pub type set_pair_TorqueMacro_ptr_SourceId = set<
-    pair<*mut TorqueMacro, SourceId>,
-    less_pair_TorqueMacro_ptr_SourceId,
-    allocator_pair_TorqueMacro_ptr_SourceId,
-    __tree_a362,
->;
+pub type SetTorqueMacro =
+    set<pair<*mut TorqueMacro, SourceId>, LessTorqueMacro, AllocatorTorqueMacro, TreeSourceIdTorqueMacro>;
 
 #[cfg(feature = "shell")]
-pub type set_shared_ptr_Worker =
-    set<shared_ptr<Worker>, __Cr_less_755af<shared_ptr<Worker>>, allocator<shared_ptr<Worker>>, __tree_1433>;
+pub type SetWorker = set<shared_ptr<Worker>, less<shared_ptr<Worker>>, allocator<shared_ptr<Worker>>, TreeWorker>;
 
 #[cfg(feature = "v8")]
-pub type set_shared_ptr_NativeModule = set<
+pub type SetNativeModule = set<
     shared_ptr<NativeModule>,
-    __Cr_less_755af<shared_ptr<NativeModule>>,
+    less<shared_ptr<NativeModule>>,
     allocator<shared_ptr<NativeModule>>,
-    __tree_9f6d,
+    TreeNativeModuleSharedPtr,
 >;
 
 #[cfg(feature = "unittests")]
-pub type set_string_LengthThenLex =
-    set<basic_string<i8>, Prefilter_LengthThenLex, allocator<basic_string<i8>>, __tree_string_0721>;
+pub type SetStringLengthThenLex =
+    set<basic_string<i8>, LengthThenLex, allocator<basic_string<i8>>, TreeI8CharTraitsLengthThenLex>;
 
-pub type set_string =
-    set<basic_string<i8>, __Cr_less_755af<basic_string<i8>>, allocator<basic_string<i8>>, __tree_string_f36e>;
+pub type SetStringString =
+    set<basic_string<i8>, less<basic_string<i8>>, allocator<basic_string<i8>>, TreeI8CharTraitsString>;
 
-impl rt::Destroy for set_string {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut set_string) { set_string::__Cr_dtor_c3e43(this) }
-}
+pub type SetStringVoid = set<basic_string<i8>, LessVoid, allocator<basic_string<i8>>, TreeI8CharTraitsVoid>;
 
-pub type set_string_less =
-    set<basic_string<i8>, __Cr_less_8c751, allocator<basic_string<i8>>, __tree_string_less_allocator_string>;
-
-pub type set_string_view =
-    set<basic_string_view<i8, char_traits_i8>, less_string_view, allocator_string_view, __tree_string_view_1a31>;
-
-#[cfg(feature = "v8")]
-pub type set_3e82 = set<
-    tuple_ValueNode_ptr_i32,
-    __Cr_less_755af<tuple_ValueNode_ptr_i32>,
-    ZoneAllocator<tuple_ValueNode_ptr_i32>,
-    __tree_40f9,
+pub type SetStringView = set<
+    basic_string_view<i8, CharTraitsI8>,
+    LessStringView,
+    AllocatorStringViewBasicStringView,
+    TreeI8CharTraitsStringView,
 >;
 
-#[cfg(feature = "testing")]
-pub type set_Expectation_Less =
-    set<Expectation, Expectation_Less, allocator<Expectation>, __tree_Expectation_Less_709c>;
+#[cfg(feature = "v8")]
+pub type SetValueNodePtrTupleZoneAllocator =
+    set<tuple_2<*mut ValueNode, i32>, LessValueNode, ZoneAllocatorValueNodePtrTuple, TreeI32ValueNode>;
 
 #[cfg(feature = "testing")]
-pub type set_UntypedFunctionMockerBase_ptr = set<
+pub type SetExpectation = set<Expectation, ExpectationLess, allocator<Expectation>, TreeExpectationLess>;
+
+#[cfg(feature = "testing")]
+pub type SetUntypedFunctionMockerBase = set<
     *mut UntypedFunctionMockerBase,
-    __Cr_less_755af<*mut UntypedFunctionMockerBase>,
+    less<*mut UntypedFunctionMockerBase>,
     allocator<*mut UntypedFunctionMockerBase>,
-    __tree_518b,
+    TreeUntypedFunctionMockerBase,
 >;
 
-pub type set_u8 = set<u8, __Cr_less_755af<u8>, allocator<u8>, __tree_u8_less_u8_allocator_u8>;
+pub type SetU8 = set<u8, less<u8>, allocator<u8>, TreeU8U8>;
 
-pub type set_u32 = set<u32, __Cr_less_755af<u32>, allocator<u32>, __tree_u32_less_u32_allocator_u32>;
+pub type SetU32Allocator = set<u32, less<u32>, allocator<u32>, TreeU32U32Allocator>;
 
 #[cfg(feature = "v8")]
-pub type set_u32_less_u32_ZoneAllocator_u32 =
-    set<u32, __Cr_less_755af<u32>, ZoneAllocator<u32>, __tree_u32_less_u32_ZoneAllocator_u32>;
+pub type SetU32ZoneAllocator = set<u32, less<u32>, ZoneAllocator<u32>, TreeU32U32ZoneAllocator>;
 
-pub type set_u64 = set<u64, __Cr_less_755af<u64>, allocator<u64>, __tree_u64_less_u64_allocator_u64>;
+pub type SetU64 = set<u64, less<u64>, allocator<u64>, TreeU64>;
 
-pub type set_usize = set<usize, __Cr_less_755af<usize>, allocator<usize>, __tree_usize_less_usize_allocator_usize>;
+pub type SetUsizeAllocator = set<usize, less<usize>, allocator<usize>, TreeUsizeUsizeAllocator>;
 
 #[cfg(feature = "unittests")]
-pub type set_usize_less_usize_85da =
-    set<usize, __Cr_less_755af<usize>, StrongRootAllocator_usize, __tree_usize_less_usize_b382>;
+pub type SetUsizeStrongRootAllocator =
+    set<usize, less<usize>, StrongRootAllocatorUsize, TreeUsizeUsizeStrongRootAllocator>;
 
-pub type set_AddressRegion_StartAddressLess =
-    set<AddressRegion, AddressRegion_StartAddressLess, allocator<AddressRegion>, __tree_AddressRegion_e6d1>;
+pub type SetAddressRegion = set<AddressRegion, StartAddressLess, allocator<AddressRegion>, TreeStartAddressLess>;
 
-pub type set_Region_ptr_AddressEndOrder = set<
-    *mut RegionAllocator_Region,
-    RegionAllocator_AddressEndOrder,
-    allocator<*mut RegionAllocator_Region>,
-    __tree_Region_ptr_aff2,
->;
+pub type SetRegionAllocatorRegionAddressEndOrder =
+    set<*mut RegionAllocatorRegion, AddressEndOrder, allocator<*mut RegionAllocatorRegion>, TreeAddressEndOrder>;
 
-pub type set_Region_ptr_SizeAddressOrder = set<
-    *mut RegionAllocator_Region,
-    RegionAllocator_SizeAddressOrder,
-    allocator<*mut RegionAllocator_Region>,
-    __tree_Region_ptr_83a4,
->;
+pub type SetRegionAllocatorRegionSizeAddressOrder =
+    set<*mut RegionAllocatorRegion, SizeAddressOrder, allocator<*mut RegionAllocatorRegion>, TreeSizeAddressOrder>;
 
 #[cfg(feature = "v8")]
-pub type set_bdbb = set<
+pub type SetElementsKind = set<ElementsKind, less<ElementsKind>, allocator<ElementsKind>, TreeElementsKind>;
+
+#[cfg(feature = "v8")]
+pub type SetSourceTextModule = set<
     Handle<SourceTextModule>,
-    SourceTextModule_AsyncEvaluationOrdinalCompare,
+    AsyncEvaluationOrdinalCompare,
     ZoneAllocator<Handle<SourceTextModule>>,
-    __tree_165f,
+    TreeSourceTextModule,
 >;
 
 #[cfg(feature = "unittests")]
-pub type set_NormalPage_ptr =
-    set<*mut NormalPage, __Cr_less_755af<*mut NormalPage>, allocator<*mut NormalPage>, __tree_NormalPage_ptr_d5d9>;
+pub type SetNormalPage = set<*mut NormalPage, less<*mut NormalPage>, allocator<*mut NormalPage>, TreeNormalPage>;
 
 #[cfg(feature = "unittests")]
-pub type set_3e78 = set<PositionTableEntry, PositionTableEntryComparer, allocator<PositionTableEntry>, __tree_3934>;
+pub type SetPositionTableEntry =
+    set<PositionTableEntry, PositionTableEntryComparer, allocator<PositionTableEntry>, TreePositionTableEntryComparer>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_set_Segment_bc791 = set<
-    SegmentedTable_Segment<CppHeapPointerTableEntry, 536870912>,
-    __Cr_less_Segment_1d5d8,
-    __Cr_allocator_Segment_396e8,
-    __tree_Segment_c664,
+pub type SetSegmentedTableSegment = set<
+    SegmentedTableSegment<CppHeapPointerTableEntry, 536870912>,
+    LessSegmentedTableSegment,
+    AllocatorSegmentedTableSegment,
+    TreeSegmentedTableSegment,
 >;
 
 #[cfg(feature = "v8")]
-pub type __Cr_set_Segment_6c00f = set<
-    SegmentedTable_Segment<ExternalPointerTableEntry, 536870912>,
-    __Cr_less_Segment_8b330,
-    __Cr_allocator_Segment_030b8,
-    __tree_Segment_7d6c,
+pub type SetSegmentedTableSegment_2 = set<
+    SegmentedTableSegment<ExternalPointerTableEntry, 536870912>,
+    LessSegmentedTableSegment_2,
+    AllocatorSegmentedTableSegment_2,
+    TreeSegmentedTableSegment_2,
 >;
 
 #[cfg(feature = "v8")]
-pub type __Cr_set_Segment_8024b = set<
-    SegmentedTable_Segment<JSDispatchEntry, 536870912>,
-    __Cr_less_Segment_c03fa,
-    __Cr_allocator_Segment_87a5c,
-    __tree_Segment_c8a3,
+pub type SetSegmentedTableSegment_3 = set<
+    SegmentedTableSegment<JSDispatchEntry, 536870912>,
+    LessSegmentedTableSegment_3,
+    AllocatorSegmentedTableSegment_3,
+    TreeSegmentedTableSegment_3,
 >;
 
 #[cfg(feature = "v8")]
-pub type __Cr_set_Segment_918ac = set<
-    SegmentedTable_Segment<TrustedPointerTableEntry, 67108864>,
-    __Cr_less_Segment_18351,
-    __Cr_allocator_Segment_15938,
-    __tree_Segment_50b2,
+pub type SetSegmentedTableSegment_4 = set<
+    SegmentedTableSegment<TrustedPointerTableEntry, 67108864>,
+    LessSegmentedTableSegment_4,
+    AllocatorSegmentedTableSegment_4,
+    TreeSegmentedTableSegment_4,
 >;
 
 #[cfg(feature = "v8")]
-pub type set_Tagged_AccessorPair = set<
-    internal_Tagged_c3d49<AccessorPair>,
-    __Cr_less_755af<internal_Tagged_c3d49<AccessorPair>>,
-    allocator<internal_Tagged_c3d49<AccessorPair>>,
-    __tree_16d0,
->;
+pub type SetAccessorPair =
+    set<Tagged<AccessorPair>, less<Tagged<AccessorPair>>, allocator<Tagged<AccessorPair>>, TreeAccessorPair>;
 
 #[cfg(feature = "unittests")]
-pub type set_Tagged_Smi = set<Tagged_Smi, __Cr_less_755af<Tagged_Smi>, allocator<Tagged_Smi>, __tree_Tagged_Smi_480b>;
+pub type SetSmi = set<TaggedSmi, less<TaggedSmi>, allocator<TaggedSmi>, TreeSmi>;
 
 #[cfg(feature = "v8")]
-pub type set_Variable_ptr =
-    set<*mut Variable, __Cr_less_755af<*mut Variable>, allocator<*mut Variable>, __tree_Variable_ptr_6773>;
+pub type SetVariable = set<*mut Variable, less<*mut Variable>, allocator<*mut Variable>, TreeVariable>;
 
 #[cfg(feature = "v8")]
-pub type set_Impl_ptr_7e4c = set<
-    *mut CodeAssemblerVariable_Impl,
-    CodeAssemblerVariable_ImplComparator,
-    ZoneAllocator<*mut CodeAssemblerVariable_Impl>,
-    __tree_Impl_ptr_1fa0,
+pub type SetCodeAssemblerVariableImpl = set<
+    *mut CodeAssemblerVariableImpl,
+    ImplComparator,
+    ZoneAllocator<*mut CodeAssemblerVariableImpl>,
+    TreeImplComparator,
 >;
 
 #[cfg(feature = "unittests")]
-pub type set_425b = set<InstructionOperand, CompareOperandModuloType, allocator<InstructionOperand>, __tree_8dbe>;
+pub type SetInstructionOperandAllocator =
+    set<InstructionOperand, CompareOperandModuloType, allocator<InstructionOperand>, TreeCompareOperandModuloType>;
 
 #[cfg(feature = "v8")]
-pub type set_84e0 = set<InstructionOperand, OperandAsKeyLess, ZoneAllocator<InstructionOperand>, __tree_d3a8>;
+pub type SetInstructionOperandZoneAllocator =
+    set<InstructionOperand, OperandAsKeyLess, ZoneAllocator<InstructionOperand>, TreeOperandAsKeyLess>;
 
 #[cfg(feature = "v8")]
-pub type set_Candidate_04dc = set<
-    JSInliningHeuristic_Candidate,
-    JSInliningHeuristic_CandidateCompare,
-    ZoneAllocator<JSInliningHeuristic_Candidate>,
-    __tree_Candidate_5708,
+pub type SetJSInliningHeuristicCandidate = set<
+    JSInliningHeuristicCandidate,
+    CandidateCompare,
+    ZoneAllocator<JSInliningHeuristicCandidate>,
+    TreeCandidateCompare,
 >;
 
 #[cfg(feature = "v8")]
-pub type __Cr_set_Node_ptr_b0570 =
-    set<*mut Node, __Cr_less_755af<*mut Node>, allocator<*mut Node>, __tree_Node_ptr_7bf9>;
+pub type SetNodePtrAllocator = set<*mut Node, less<*mut Node>, allocator<*mut Node>, TreeNodePtrNodePtrAllocator>;
 
 #[cfg(feature = "v8")]
-pub type set_Node_ptr_085b = set<*mut Node, __Cr_less_755af<*mut Node>, ZoneAllocator<*mut Node>, __tree_Node_ptr_f7d2>;
+pub type SetNodePtrZoneAllocator =
+    set<*mut Node, less<*mut Node>, ZoneAllocator<*mut Node>, TreeNodePtrNodePtrZoneAllocator>;
 
 #[cfg(feature = "v8")]
-pub type set_RpoNumber = set<RpoNumber, __Cr_less_755af<RpoNumber>, allocator<RpoNumber>, __tree_RpoNumber_ec60>;
+pub type SetRpoNumberAllocator = set<RpoNumber, less<RpoNumber>, allocator<RpoNumber>, TreeRpoNumberRpoNumberAllocator>;
 
 #[cfg(feature = "v8")]
-pub type set_RpoNumber_271b =
-    set<RpoNumber, __Cr_less_755af<RpoNumber>, ZoneAllocator<RpoNumber>, __tree_RpoNumber_b1c7>;
+pub type SetRpoNumberZoneAllocator =
+    set<RpoNumber, less<RpoNumber>, ZoneAllocator<RpoNumber>, TreeRpoNumberRpoNumberZoneAllocator>;
 
 #[cfg(feature = "unittests")]
-pub type set_OpIndex = set<OpIndex, __Cr_less_755af<OpIndex>, allocator<OpIndex>, __tree_OpIndex_6ba4>;
+pub type SetOpIndexAllocator = set<OpIndex, less<OpIndex>, allocator<OpIndex>, TreeOpIndexOpIndexAllocator>;
 
 #[cfg(feature = "v8")]
-pub type set_OpIndex_c1e0 = set<OpIndex, __Cr_less_755af<OpIndex>, ZoneAllocator<OpIndex>, __tree_OpIndex_3013>;
+pub type SetOpIndexZoneAllocator = set<OpIndex, less<OpIndex>, ZoneAllocator<OpIndex>, TreeOpIndexOpIndexZoneAllocator>;
 
 #[cfg(feature = "v8")]
-pub type set_9a49 = set<StoreLoadInfo<StoreOp>, StoreInfoCompare, ZoneAllocator<StoreLoadInfo<StoreOp>>, __tree_c6c1>;
+pub type SetStoreOp = set<StoreLoadInfo<StoreOp>, StoreInfoCompare, ZoneAllocator<StoreLoadInfo<StoreOp>>, TreeStoreOp>;
 
 #[cfg(feature = "v8")]
-pub type set_BasicBlock_ptr =
-    set<*mut BasicBlock, __Cr_less_755af<*mut BasicBlock>, allocator<*mut BasicBlock>, __tree_BasicBlock_ptr_8317>;
+pub type SetBasicBlock =
+    set<*mut BasicBlock, less<*mut BasicBlock>, allocator<*mut BasicBlock>, TreeBasicBlockBasicBlock>;
 
 #[cfg(feature = "v8")]
-pub type set_0747 = set<
+pub type SetInlinedAllocation = set<
     *mut InlinedAllocation,
-    __Cr_less_755af<*mut InlinedAllocation>,
+    less<*mut InlinedAllocation>,
     ZoneAllocator<*mut InlinedAllocation>,
-    __tree_f9ff,
+    TreeInlinedAllocationPtr,
 >;
 
 #[cfg(feature = "v8")]
-pub type set_PropertyKey_060a =
-    set<PropertyKey, __Cr_less_755af<PropertyKey>, ZoneAllocator<PropertyKey>, __tree_PropertyKey_fe47>;
+pub type SetPropertyKey = set<PropertyKey, less<PropertyKey>, ZoneAllocator<PropertyKey>, TreePropertyKey>;
 
 #[cfg(feature = "v8")]
-pub type set_ValueNode_ptr_02b1 =
-    set<*mut ValueNode, __Cr_less_755af<*mut ValueNode>, ZoneAllocator<*mut ValueNode>, __tree_ValueNode_ptr_6a81>;
+pub type SetValueNodePtrZoneAllocator =
+    set<*mut ValueNode, less<*mut ValueNode>, ZoneAllocator<*mut ValueNode>, TreeValueNode>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_set_Node_ptr_85d80 = set<
-    *mut crate::src::regexp::regexp_nodes::Node,
-    __Cr_less_755af<*mut crate::src::regexp::regexp_nodes::Node>,
-    allocator<*mut crate::src::regexp::regexp_nodes::Node>,
-    __tree_Node_ptr_6ee6,
+pub type SetNodePtrAllocator_2 = set<
+    *mut regexp_nodes::Node,
+    less<*mut regexp_nodes::Node>,
+    allocator<*mut regexp_nodes::Node>,
+    TreeNodePtrNodePtrAllocator_2,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type set_CppInclude = set<CppInclude, __Cr_less_755af<CppInclude>, allocator<CppInclude>, __tree_CppInclude_ab2b>;
+pub type SetCppInclude = set<CppInclude, less<CppInclude>, allocator<CppInclude>, TreeCppInclude>;
 
 #[cfg(feature = "torque_base")]
-pub type set_SourceId = set<SourceId, __Cr_less_755af<SourceId>, allocator<SourceId>, __tree_SourceId_020c>;
+pub type SetSourceId = set<SourceId, less<SourceId>, allocator<SourceId>, TreeSourceIdSourceId>;
 
 #[cfg(feature = "torque_base")]
-pub type set_SourcePosition =
-    set<SourcePosition, __Cr_less_755af<SourcePosition>, allocator<SourcePosition>, __tree_SourcePosition_9a22>;
+pub type SetSourcePosition =
+    set<SourcePosition, less<SourcePosition>, allocator<SourcePosition>, TreeSourcePositionSourcePosition>;
 
 #[cfg(feature = "v8")]
-pub type set_String16 = set<String16, __Cr_less_755af<String16>, allocator<String16>, __tree_String16_f71d>;
+pub type SetString16 = set<String16, less<String16>, allocator<String16>, TreeString16>;
 
-pub type set_void_ptr =
-    set<*mut rt::c_void, __Cr_less_755af<*mut rt::c_void>, allocator<*mut rt::c_void>, __tree_void_ptr_60f7>;
+pub type SetVoid = set<*mut rt::c_void, less<*mut rt::c_void>, allocator<*mut rt::c_void>, TreeVoid>;
 
-impl<_Key: Copy, _Compare: Copy>
-    set<_Key, _Compare, allocator<_Key>, __Cr___tree_16ad7<_Key, _Compare, allocator<_Key>>>
-{
+impl<_Key: Copy, _Compare: Copy> set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        __Cr___tree_16ad7::<_Key, _Compare, allocator<_Key>>::__Cr_ctor_T_fc3e7(
-            &raw mut (*this).__tree_,
-            rt::zeroed::<_Compare>(),
+    pub unsafe fn construct(this: *mut Self) {
+        __tree::<_Key, _Compare, allocator<_Key>>::construct(&raw mut (*this).__tree, rt::zeroed::<_Compare>());
+    }
+
+    #[inline]
+    pub unsafe fn construct_move(this: *mut Self, __s: *mut Self) {
+        __tree::<_Key, _Compare, allocator<_Key>>::construct_move(&raw mut (*this).__tree, &raw mut (*__s).__tree);
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct_with_il_2(this: *mut Self, __il: initializer_list<_Key>, __comp: _Compare)
+    where
+        unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<allocator<__tree_node<_Key, _Key>>>>: rt::Destroy,
+        __tree<_Key, _Compare, allocator<_Key>>: ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<allocator<__tree_node<_Key, _Key>>>>,
+                *const _Key,
+            >,
+        TreeInsertRangeUniqueClosure<
+            _Key,
+            _Compare,
+            allocator<_Key>,
+            *const _Key,
+            __tree<_Key, _Compare, allocator<_Key>>,
+            __tree_node<_Key, _Key>,
+        >: TryKeyExtraction<
+                _Key,
+                _Compare,
+                allocator<_Key>,
+                *const _Key,
+                __tree<_Key, _Compare, allocator<_Key>>,
+                __tree_node<_Key, _Key>,
+                *const _Key,
+                _Key,
+                TreeInsertRangeUniqueClosure_2<
+                    _Key,
+                    _Compare,
+                    allocator<_Key>,
+                    *const _Key,
+                    __tree<_Key, _Compare, allocator<_Key>>,
+                    __tree_node<_Key, _Key>,
+                >,
+            >,
+    {
+        __tree::<_Key, _Compare, allocator<_Key>>::construct(&raw mut (*this).__tree, __comp);
+        Self::insert_with_last::<*const _Key, __tree_node<_Key, _Key>, _Key>(this, __il.begin(), __il.end());
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        __tree::<_Key, _Compare, allocator<_Key>>::destroy_3::<_Key, allocator<__tree_node<_Key, _Key>>>(
+            &raw mut (*this).__tree,
         );
     }
 
     #[inline]
-    pub unsafe fn ctor_T(this: *mut Self, __s: *mut Self) {
-        __Cr___tree_16ad7::<_Key, _Compare, allocator<_Key>>::__Cr_ctor_T_6d7f5(
-            &raw mut (*this).__tree_,
-            &raw mut (*__s).__tree_,
-        );
+    pub unsafe fn destroy_4(this: *mut Self) {
+        __tree::<_Key, _Compare, allocator<_Key>>::destroy_4(&raw mut (*this).__tree);
     }
 
     #[inline]
-    pub unsafe fn __Cr_dtor_92975(this: *mut Self) {
-        __Cr___tree_16ad7::<_Key, _Compare, allocator<_Key>>::__Cr_dtor_d0fa1(&raw mut (*this).__tree_);
+    pub unsafe fn insert_2(
+        this: *mut Self,
+        __v: *const _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>
+    where
+        unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<allocator<__tree_node<_Key, _Key>>>>: rt::Destroy,
+        __tree<_Key, _Compare, allocator<_Key>>: FindEqual<_Key, (), ()>
+            + ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<allocator<__tree_node<_Key, _Key>>>>,
+                *const _Key,
+            >,
+    {
+        pair::<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>::from_pair_move::<
+            __tree_iterator<_Key, *mut __tree_node<_Key, _Key>>,
+        >(__tree::<_Key, _Compare, allocator<_Key>>::__emplace_unique_5::<__tree_node<_Key, _Key>, (), ()>(
+            &raw mut (*this).__tree,
+            __v,
+        ))
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn insert_3(
+        this: *mut Self,
+        __v: *const _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>
+    where
+        unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<allocator<__tree_node<_Key, _Key>>>>: rt::Destroy,
+        __tree<_Key, _Compare, allocator<_Key>>: FindEqual<_Key, (), ()>,
+    {
+        pair::<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>::from_pair_move::<
+            __tree_iterator<_Key, *mut __tree_node<_Key, _Key>>,
+        >(__tree::<_Key, _Compare, allocator<_Key>>::__emplace_unique_7(&raw mut (*this).__tree, __v))
     }
 
     #[inline]
-    pub unsafe fn __Cr_dtor_573f9(this: *mut Self) {
-        __Cr___tree_16ad7::<_Key, _Compare, allocator<_Key>>::__Cr_dtor_13655(&raw mut (*this).__tree_);
+    pub unsafe fn insert_5(
+        this: *mut Self,
+        __v: *const _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>
+    where
+        unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>: rt::Destroy,
+        __tree<_Key, _Compare, allocator<_Key>>: FindEqual<_Key, (), ()>
+            + ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>,
+                *const _Key,
+            >,
+    {
+        pair::<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>::from_pair_move::<
+            __tree_iterator<_Key, *mut __tree_node_2<_Key>>,
+        >(__tree::<_Key, _Compare, allocator<_Key>>::__emplace_unique_5::<__tree_node_2<_Key>, (), ()>(
+            &raw mut (*this).__tree,
+            __v,
+        ))
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_dtor_335df(this: *mut Self) {
-        __Cr___tree_16ad7::<_Key, _Compare, allocator<_Key>>::__Cr_dtor_f52cd(&raw mut (*this).__tree_);
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_begin_23251<T: Copy>(this: *mut Self) -> __tree_const_iterator<_Key, *mut T> {
-        __tree_const_iterator::<_Key, *mut T>::__Cr_new_T_f762f(
-            __Cr___tree_16ad7::<_Key, _Compare, allocator<_Key>>::begin::<T>(&raw mut (*this).__tree_),
+    pub unsafe fn insert_tree_const_iterator(
+        this: *mut Self,
+        __p: __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>,
+        __v: *const _Key,
+    ) -> __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>
+    where
+        unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<allocator<__tree_node<_Key, _Key>>>>: rt::Destroy,
+        __tree<_Key, _Compare, allocator<_Key>>: FindEqual_2<_Key, __tree_node<_Key, _Key>>,
+    {
+        __tree_const_iterator::<_Key, *mut __tree_node<_Key, _Key>>::from___tree_iterator(
+            __tree::<_Key, _Compare, allocator<_Key>>::__emplace_hint_unique(&raw mut (*this).__tree, __p, __v).first,
         )
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_begin_const_c3da7<T: Copy>(this: *const Self) -> __tree_const_iterator<_Key, *mut T> {
-        __Cr___tree_16ad7::<_Key, _Compare, allocator<_Key>>::begin_const::<T>(&raw const (*this).__tree_)
+    pub unsafe fn insert_move(
+        this: *mut Self,
+        __v: *mut _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>
+    where
+        unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<allocator<__tree_node<_Key, _Key>>>>: rt::Destroy,
+        __tree<_Key, _Compare, allocator<_Key>>: FindEqual<_Key, (), ()>
+            + ConstructNode<
+                *mut _Key,
+                unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<allocator<__tree_node<_Key, _Key>>>>,
+                _Key,
+            >,
+    {
+        pair::<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>::from_pair_move::<
+            __tree_iterator<_Key, *mut __tree_node<_Key, _Key>>,
+        >(__tree::<_Key, _Compare, allocator<_Key>>::__emplace_unique_move_2(&raw mut (*this).__tree, __v))
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_end_f4c17<T: Copy>(this: *mut Self) -> __tree_const_iterator<_Key, *mut T> {
-        __tree_const_iterator::<_Key, *mut T>::__Cr_new_T_f762f(
-            __Cr___tree_16ad7::<_Key, _Compare, allocator<_Key>>::end::<T>(&raw mut (*this).__tree_),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_end_const_3a711<T: Copy>(this: *const Self) -> __tree_const_iterator<_Key, *mut T> {
-        __Cr___tree_16ad7::<_Key, _Compare, allocator<_Key>>::end_const::<T>(&raw const (*this).__tree_)
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_empty_const_bcfa1(this: *const Self) -> bool {
-        __Cr___tree_16ad7::<_Key, _Compare, allocator<_Key>>::size(&raw const (*this).__tree_) == 0
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_size_const_35003(this: *const Self) -> usize {
-        __Cr___tree_16ad7::<_Key, _Compare, allocator<_Key>>::size(&raw const (*this).__tree_)
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_erase_T_56d1d<T: Copy>(
+    pub unsafe fn insert_tree_const_iterator_move<T: Copy>(
         this: *mut Self,
         __p: __tree_const_iterator<_Key, *mut T>,
-    ) -> __tree_const_iterator<_Key, *mut T> {
-        __tree_const_iterator::<_Key, *mut T>::__Cr_new_T_f762f(
-            __Cr___tree_16ad7::<_Key, _Compare, allocator<_Key>>::__Cr_erase_T_fe707::<T>(
-                &raw mut (*this).__tree_,
+        __v: *mut _Key,
+    ) -> __tree_const_iterator<_Key, *mut T>
+    where
+        unique_ptr_2<T, __tree_node_destructor<allocator<T>>>: rt::Destroy,
+        __tree<_Key, _Compare, allocator<_Key>>: FindEqual_2<_Key, T>,
+        T: Construct<allocator<T>, _Key, allocator<T>, _Key>,
+    {
+        __tree_const_iterator::<_Key, *mut T>::from___tree_iterator(
+            __tree::<_Key, _Compare, allocator<_Key>>::__emplace_hint_unique_move::<T>(
+                &raw mut (*this).__tree,
                 __p,
-            ),
+                __v,
+            )
+            .first,
         )
     }
 
     #[inline]
-    pub unsafe fn __Cr_clear_097b9(this: *mut Self) {
-        __Cr___tree_16ad7::<_Key, _Compare, allocator<_Key>>::__Cr_clear_48415(&raw mut (*this).__tree_);
+    pub unsafe fn clear_2(this: *mut Self) {
+        __tree::<_Key, _Compare, allocator<_Key>>::clear(&raw mut (*this).__tree);
     }
 
     #[inline]
-    pub unsafe fn __Cr_clear_28c37(this: *mut Self) {
-        __Cr___tree_16ad7::<_Key, _Compare, allocator<_Key>>::__Cr_clear_73883(&raw mut (*this).__tree_);
+    pub unsafe fn clear<T: Copy>(this: *mut Self)
+    where
+        __tree_tree_deleter<_Key, _Compare, allocator<_Key>, allocator<T>>: Call_4<T, ()>,
+    {
+        __tree::<_Key, _Compare, allocator<_Key>>::clear_2::<T>(&raw mut (*this).__tree);
+    }
+
+    #[inline]
+    pub unsafe fn lower_bound(
+        this: *mut Self,
+        __k: *const _Key,
+    ) -> __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>
+    where
+        __lazy_compare_result<_Compare, _Key>: Less + Greater,
+    {
+        __tree_const_iterator::<_Key, *mut __tree_node<_Key, _Key>>::from___tree_iterator(__tree::<
+            _Key,
+            _Compare,
+            allocator<_Key>,
+        >::__lower_bound_unique::<
+            _Key,
+            _Key,
+            __lazy_synth_three_way_comparator<_Compare, _Key>,
+            _Compare,
+        >(
+            &raw mut (*this).__tree,
+            __k,
+        ))
     }
 }
 
 #[cfg(feature = "v8")]
 impl<_Key: Copy, _Compare: Copy, T: Copy>
-    set<_Key, _Compare, ZoneAllocator<_Key>, __Cr___tree_07227<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<T>>>
+    set<_Key, _Compare, ZoneAllocator<_Key>, __tree_2<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<T>>>
 {
     #[inline]
-    pub unsafe fn __Cr_ctor_T_T_f3749(this: *mut Self, __comp: _Compare, __a: ZoneAllocator<_Key>) {
-        __Cr___tree_07227::<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<T>>::ctor_T_T(
-            &raw mut (*this).__tree_,
+    pub unsafe fn construct_with_comp_comp(this: *mut Self, __comp: _Compare, __a: ZoneAllocator<_Key>) {
+        __tree_2::<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<T>>::construct_with_a(
+            &raw mut (*this).__tree,
             __comp,
             __a,
         );
     }
 }
 
-impl<T: Copy>
-    set<
-        *mut T,
-        __Cr_less_755af<*mut T>,
-        allocator<*mut T>,
-        __Cr___tree_16ad7<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>,
-    >
-{
-    #[cfg(feature = "v8")]
+impl<_Key: Copy> set<_Key, less<_Key>, allocator<_Key>, __tree<_Key, less<_Key>, allocator<_Key>>> {
     #[inline]
-    pub unsafe fn __Cr_ctor_T_T_e1afd(this: *mut Self, __il: initializer_list<*mut T>, __comp: __Cr_less_755af<*mut T>)
+    pub unsafe fn construct_copy_2(this: *mut Self, __s: *const Self)
     where
-        __Cr_unique_ptr_b539b<
-            __Cr___tree_node_c55ed<*mut T, *mut T>,
-            __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
-        >: rt::Destroy,
+        __tree<_Key, less<_Key>, allocator<_Key>>: CopyConstructTree<__tree_node_2<_Key>, ()>,
     {
-        __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__Cr_ctor_T_fc3e7(
-            &raw mut (*this).__tree_,
-            __comp,
-        );
-        Self::__Cr_insert_T_T_783_29397(this, __il.begin(), __il.end());
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __Cr_insert_T_986d1(
-        this: *mut Self,
-        __v: *const *mut T,
-    ) -> pair<__tree_const_iterator<*mut T, *mut __Cr___tree_node_c55ed<*mut T, *mut T>>, bool>
-    where
-        __Cr_unique_ptr_b539b<
-            __Cr___tree_node_c55ed<*mut T, *mut T>,
-            __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
-        >: rt::Destroy,
-    {
-        pair::<__tree_const_iterator<*mut T, *mut __Cr___tree_node_c55ed<*mut T, *mut T>>, bool>::__Cr_new_T_185_989d9(
-            __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__Cr___emplace_unique_T_1076_b4b1b(
-                &raw mut (*this).__tree_,
-                __v,
-            ),
-        )
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __Cr_insert_T_T_783_29397(this: *mut Self, __first: *const *mut T, __last: *const *mut T)
-    where
-        __Cr_unique_ptr_b539b<
-            __Cr___tree_node_c55ed<*mut T, *mut T>,
-            __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
-        >: rt::Destroy,
-    {
-        __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__insert_range_unique(
-            &raw mut (*this).__tree_,
-            __first,
-            __last,
+        __tree::<_Key, less<_Key>, allocator<_Key>>::construct_copy_tree(
+            &raw mut (*this).__tree,
+            &raw const (*__s).__tree,
         );
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_insert_T_c100b(
-        this: *mut Self,
-        __v: *mut *mut T,
-    ) -> pair<__tree_const_iterator<*mut T, *mut __Cr___tree_node_c55ed<*mut T, *mut T>>, bool>
+    pub unsafe fn construct_with_il(this: *mut Self, __il: initializer_list<_Key>, __comp: less<_Key>)
     where
-        __Cr_unique_ptr_b539b<
-            __Cr___tree_node_c55ed<*mut T, *mut T>,
-            __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
-        >: rt::Destroy,
+        unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>: rt::Destroy,
+        __tree<_Key, less<_Key>, allocator<_Key>>: ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>,
+                *const _Key,
+            >,
+        TreeInsertRangeUniqueClosure<
+            _Key,
+            less<_Key>,
+            allocator<_Key>,
+            *const _Key,
+            __tree<_Key, less<_Key>, allocator<_Key>>,
+            __tree_node_2<_Key>,
+        >: Call<_Key>,
     {
-        pair::<__tree_const_iterator<*mut T, *mut __Cr___tree_node_c55ed<*mut T, *mut T>>, bool>::__Cr_new_T_185_989d9(
-            __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__Cr___emplace_unique_T_1076_6d19f(
-                &raw mut (*this).__tree_,
-                __v,
-            ),
-        )
+        __tree::<_Key, less<_Key>, allocator<_Key>>::construct(&raw mut (*this).__tree, __comp);
+        Self::insert_with_last::<*const _Key, __tree_node_2<_Key>, _Key>(this, __il.begin(), __il.end());
     }
 
     #[inline]
-    pub unsafe fn __Cr_erase_T_10817(this: *mut Self, __k: *const *mut T) -> usize {
-        __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__Cr___erase_unique_T_2222_1ed91(
-            &raw mut (*this).__tree_,
-            __k,
-        )
-    }
-
-    /// set operations:
-    #[inline]
-    pub unsafe fn __Cr_find_T_1d1a9(
-        this: *mut Self,
-        __k: *const *mut T,
-    ) -> __tree_const_iterator<*mut T, *mut __Cr___tree_node_c55ed<*mut T, *mut T>> {
-        __tree_const_iterator::<*mut T, *mut __Cr___tree_node_c55ed<*mut T, *mut T>>::__Cr_new_T_f762f(
-            __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__Cr_find_T_1259_d183d(
-                &raw mut (*this).__tree_,
-                __k,
-            ),
-        )
+    pub unsafe fn assign_move(this: *mut Self, __s: *mut Self) -> *mut Self {
+        __tree::<_Key, less<_Key>, allocator<_Key>>::assign_move(&raw mut (*this).__tree, &raw mut (*__s).__tree);
+        this
     }
 
     #[inline]
-    pub unsafe fn count(this: *const Self, __k: *const *mut T) -> usize {
-        __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__count_unique(
-            &raw const (*this).__tree_,
-            __k,
-        )
-    }
-}
-
-impl<_Key: Copy>
-    set<_Key, __Cr_less_755af<_Key>, allocator<_Key>, __Cr___tree_16ad7<_Key, __Cr_less_755af<_Key>, allocator<_Key>>>
-{
-    #[inline]
-    pub unsafe fn __Cr_op_assign_T_15021(this: *mut Self, __s: *mut Self) -> *mut Self {
-        __Cr___tree_16ad7::<_Key, __Cr_less_755af<_Key>, allocator<_Key>>::__Cr_op_assign_T_b4cdf(
-            &raw mut (*this).__tree_,
-            &raw mut (*__s).__tree_,
+    pub unsafe fn assign_move_set_move<T: Copy>(this: *mut Self, __s: *mut Self) -> *mut Self
+    where
+        __tree_tree_deleter<_Key, less<_Key>, allocator<_Key>, allocator<T>>: Call_4<T, ()>,
+    {
+        __tree::<_Key, less<_Key>, allocator<_Key>>::assign_move_tree_move::<T>(
+            &raw mut (*this).__tree,
+            &raw mut (*__s).__tree,
         );
         this
     }
 
     #[inline]
-    pub unsafe fn __Cr_dtor_e3105(this: *mut Self) {
-        __Cr___tree_16ad7::<_Key, __Cr_less_755af<_Key>, allocator<_Key>>::__Cr_dtor_a2117(&raw mut (*this).__tree_);
+    pub unsafe fn destroy_6(this: *mut Self)
+    where
+        _Key: Destroy<(), (), (), 0, 0, 0>,
+    {
+        __tree::<_Key, less<_Key>, allocator<_Key>>::destroy(&raw mut (*this).__tree);
+    }
+
+    #[inline]
+    pub unsafe fn destroy_7(this: *mut Self) {
+        __tree::<_Key, less<_Key>, allocator<_Key>>::destroy_15(&raw mut (*this).__tree);
+    }
+
+    #[inline]
+    pub unsafe fn begin_const_2(this: *const Self) -> __tree_const_iterator<_Key, *mut __tree_node_2<_Key>> {
+        __tree::<_Key, less<_Key>, allocator<_Key>>::begin_const::<__tree_node_2<_Key>>(&raw const (*this).__tree)
+    }
+
+    #[inline]
+    pub unsafe fn end_const_2(this: *const Self) -> __tree_const_iterator<_Key, *mut __tree_node_2<_Key>> {
+        __tree::<_Key, less<_Key>, allocator<_Key>>::end_const::<__tree_node_2<_Key>>(&raw const (*this).__tree)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert_4(
+        this: *mut Self,
+        __v: *const _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>
+    where
+        unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>: rt::Destroy,
+        __default_three_way_comparator<_Key>: utility::Call<_Key, _Key>,
+        __tree<_Key, less<_Key>, allocator<_Key>>: ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>,
+                *const _Key,
+            >,
+    {
+        pair::<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>::from_pair_move::<
+            __tree_iterator<_Key, *mut __tree_node_2<_Key>>,
+        >(__tree::<_Key, less<_Key>, allocator<_Key>>::__emplace_unique_8(&raw mut (*this).__tree, __v))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert_move_move(
+        this: *mut Self,
+        __v: *mut _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>
+    where
+        unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>: rt::Destroy,
+        __default_three_way_comparator<_Key>: utility::Call<_Key, _Key>,
+        __tree<_Key, less<_Key>, allocator<_Key>>: ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>,
+                _Key,
+            >,
+    {
+        pair::<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>::from_pair_move::<
+            __tree_iterator<_Key, *mut __tree_node_2<_Key>>,
+        >(__tree::<_Key, less<_Key>, allocator<_Key>>::__emplace_unique_4::<_Key>(&raw mut (*this).__tree, __v))
+    }
+
+    #[inline]
+    pub unsafe fn erase_k_2(this: *mut Self, __k: *const _Key) -> usize
+    where
+        __default_three_way_comparator<_Key>: utility::Call<_Key, _Key>,
+    {
+        __tree::<_Key, less<_Key>, allocator<_Key>>::__erase_unique_2(&raw mut (*this).__tree, __k)
+    }
+
+    /// set operations:
+    #[inline]
+    pub unsafe fn find_2(this: *mut Self, __k: *const _Key) -> __tree_const_iterator<_Key, *mut __tree_node_2<_Key>>
+    where
+        __default_three_way_comparator<_Key>: utility::Call<_Key, _Key>,
+    {
+        __tree_const_iterator::<_Key, *mut __tree_node_2<_Key>>::from___tree_iterator(__tree::<
+            _Key,
+            less<_Key>,
+            allocator<_Key>,
+        >::find_2(
+            &raw mut (*this).__tree, __k
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn find_const_2(
+        this: *const Self,
+        __k: *const _Key,
+    ) -> __tree_const_iterator<_Key, *mut __tree_node_2<_Key>>
+    where
+        __default_three_way_comparator<_Key>: utility::Call<_Key, _Key>,
+    {
+        __tree::<_Key, less<_Key>, allocator<_Key>>::find_const_2(&raw const (*this).__tree, __k)
+    }
+
+    #[inline]
+    pub unsafe fn count_2(this: *const Self, __k: *const _Key) -> usize
+    where
+        __default_three_way_comparator<_Key>: utility::Call<_Key, _Key>,
+    {
+        __tree::<_Key, less<_Key>, allocator<_Key>>::__count_unique(&raw const (*this).__tree, __k)
+    }
+}
+
+impl<_Key: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> set<_Key, _Compare, _Allocator, T> {
+    #[inline]
+    pub unsafe fn construct_copy(this: *mut Self, __s: *const Self)
+    where
+        T: ConstructCopy<()>,
+    {
+        <T as ConstructCopy<()>>::construct_copy(&raw mut (*this).__tree, &raw const (*__s).__tree);
+    }
+
+    #[inline]
+    pub unsafe fn destroy_2(this: *mut Self)
+    where
+        T: tree::Destroy<__tree_node_2<_Key>, ()>,
+    {
+        <T as tree::Destroy<__tree_node_2<_Key>, ()>>::destroy(&raw mut (*this).__tree);
+    }
+
+    #[inline]
+    pub unsafe fn destroy_3(this: *mut Self)
+    where
+        T: tree::Destroy<__tree_node<_Key, _Key>, ()>,
+    {
+        <T as tree::Destroy<__tree_node<_Key, _Key>, ()>>::destroy(&raw mut (*this).__tree);
+    }
+
+    #[inline]
+    pub unsafe fn begin_2(this: *mut Self) -> __tree_const_iterator<_Key, *mut __tree_node_2<_Key>>
+    where
+        T: Begin<_Key, __tree_node_2<_Key>>,
+    {
+        __tree_const_iterator::<_Key, *mut __tree_node_2<_Key>>::from___tree_iterator(<T as Begin<
+            _Key,
+            __tree_node_2<_Key>,
+        >>::begin(
+            &raw mut (*this).__tree
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn begin(this: *mut Self) -> __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>
+    where
+        T: Begin<_Key, __tree_node<_Key, _Key>>,
+    {
+        __tree_const_iterator::<_Key, *mut __tree_node<_Key, _Key>>::from___tree_iterator(<T as Begin<
+            _Key,
+            __tree_node<_Key, _Key>,
+        >>::begin(
+            &raw mut (*this).__tree
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn begin_const(this: *const Self) -> __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>
+    where
+        T: Begin_2<_Key, __tree_node<_Key, _Key>>,
+    {
+        <T as Begin_2<_Key, __tree_node<_Key, _Key>>>::begin(&raw const (*this).__tree)
+    }
+
+    #[inline]
+    pub unsafe fn end_2(this: *mut Self) -> __tree_const_iterator<_Key, *mut __tree_node_2<_Key>>
+    where
+        T: End<_Key, __tree_node_2<_Key>>,
+    {
+        __tree_const_iterator::<_Key, *mut __tree_node_2<_Key>>::from___tree_iterator(<T as End<
+            _Key,
+            __tree_node_2<_Key>,
+        >>::end(
+            &raw mut (*this).__tree
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn end(this: *mut Self) -> __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>
+    where
+        T: End<_Key, __tree_node<_Key, _Key>>,
+    {
+        __tree_const_iterator::<_Key, *mut __tree_node<_Key, _Key>>::from___tree_iterator(<T as End<
+            _Key,
+            __tree_node<_Key, _Key>,
+        >>::end(
+            &raw mut (*this).__tree
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn end_const(this: *const Self) -> __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>
+    where
+        T: End_2<_Key, __tree_node<_Key, _Key>>,
+    {
+        <T as End_2<_Key, __tree_node<_Key, _Key>>>::end(&raw const (*this).__tree)
+    }
+
+    #[inline]
+    pub unsafe fn cbegin<U: Copy>(this: *const Self) -> __tree_const_iterator<_Key, *mut U>
+    where
+        Self: small_vector::Begin<*const Self, __tree_const_iterator<_Key, *mut U>>,
+    {
+        <Self as small_vector::Begin<*const Self, __tree_const_iterator<_Key, *mut U>>>::begin(this)
+    }
+
+    #[inline]
+    pub unsafe fn empty(this: *const Self) -> bool
+    where
+        T: Size,
+    {
+        <T as Size>::size(&raw const (*this).__tree) == 0
+    }
+
+    #[inline]
+    pub unsafe fn size(this: *const Self) -> usize
+    where
+        T: Size,
+    {
+        <T as Size>::size(&raw const (*this).__tree)
+    }
+
+    #[inline]
+    pub unsafe fn insert<U: Copy, V: Copy, W: Copy, X: Copy>(
+        this: *mut Self,
+        __v: *const _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut U>, bool>
+    where
+        T: EmplaceUnique_3<*const _Key, _Key, U, *const _Key, V, X, (), ()>,
+    {
+        pair::<__tree_const_iterator<_Key, *mut U>, bool>::from_pair_move::<__tree_iterator<_Key, *mut U>>(
+            <T as EmplaceUnique_3<*const _Key, _Key, U, *const _Key, V, X, (), ()>>::__emplace_unique(
+                &raw mut (*this).__tree,
+                __v,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn insert_with_last<_InputIterator: Copy, U: Copy, V: Copy>(
+        this: *mut Self,
+        __first: _InputIterator,
+        __last: _InputIterator,
+    ) where
+        T: InsertRangeUnique<_InputIterator, U, V>,
+    {
+        <T as InsertRangeUnique<_InputIterator, U, V>>::__insert_range_unique(&raw mut (*this).__tree, __first, __last);
+    }
+
+    #[inline]
+    pub unsafe fn insert_move_move_2<U: Copy, V: Copy, W: Copy, X: Copy>(
+        this: *mut Self,
+        __v: *mut _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut U>, bool>
+    where
+        T: EmplaceUnique_2<_Key, U, _Key, V, W, X>,
+    {
+        pair::<__tree_const_iterator<_Key, *mut U>, bool>::from_pair_move::<__tree_iterator<_Key, *mut U>>(
+            <T as EmplaceUnique_2<_Key, U, _Key, V, W, X>>::__emplace_unique(&raw mut (*this).__tree, __v),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn erase<U: Copy, V: Copy>(
+        this: *mut Self,
+        __p: __tree_const_iterator<_Key, *mut U>,
+    ) -> __tree_const_iterator<_Key, *mut U>
+    where
+        T: Erase<_Key, U, V>,
+    {
+        __tree_const_iterator::<_Key, *mut U>::from___tree_iterator(<T as Erase<_Key, U, V>>::erase(
+            &raw mut (*this).__tree,
+            __p,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn erase_k<U: Copy, V: Copy>(this: *mut Self, __k: *const _Key) -> usize
+    where
+        T: EraseUnique<_Key, U, V>,
+    {
+        <T as EraseUnique<_Key, U, V>>::__erase_unique(&raw mut (*this).__tree, __k)
+    }
+
+    #[inline]
+    pub unsafe fn find<U: Copy, V: Copy, W: Copy>(
+        this: *mut Self,
+        __k: *const _Key,
+    ) -> __tree_const_iterator<_Key, *mut U>
+    where
+        T: Find_2<_Key, _Key, U, V, W>,
+    {
+        __tree_const_iterator::<_Key, *mut U>::from___tree_iterator(<T as Find_2<_Key, _Key, U, V, W>>::find(
+            &raw mut (*this).__tree,
+            __k,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn find_const<U: Copy, V: Copy, W: Copy>(
+        this: *const Self,
+        __k: *const _Key,
+    ) -> __tree_const_iterator<_Key, *mut U>
+    where
+        T: Find<_Key, _Key, U, V, W>,
+    {
+        <T as Find<_Key, _Key, U, V, W>>::find(&raw const (*this).__tree, __k)
+    }
+}
+
+impl<_Key: Copy, _Allocator: Copy, T: Copy> set<_Key, less<_Key>, _Allocator, T> {
+    #[inline]
+    pub unsafe fn construct_with_a<U: Copy>(this: *mut Self, __a: U)
+    where
+        T: Construct_6<U>,
+    {
+        <T as Construct_6<U>>::construct(&raw mut (*this).__tree, __a);
+    }
+
+    #[inline]
+    pub unsafe fn count<U: Copy>(this: *const Self, __k: *const _Key) -> usize
+    where
+        T: CountUnique<_Key, U>,
+    {
+        <T as CountUnique<_Key, U>>::__count_unique(&raw const (*this).__tree, __k)
+    }
+
+    #[inline]
+    pub unsafe fn contains<U: Copy, V: Copy, W: Copy>(this: *const Self, __k: *const _Key) -> bool
+    where
+        T: Find<_Key, _Key, U, V, W>,
+        Self: small_vector::End<*const Self, __tree_const_iterator<_Key, *mut U>>,
+    {
+        ne_tree_const_iterator::<_Key, U>(
+            Self::find_const::<U, V, W>(this, __k),
+            <Self as small_vector::End<*const Self, __tree_const_iterator<_Key, *mut U>>>::end(this),
+        )
     }
 }
 
@@ -735,34 +1103,64 @@ impl<_Compare: Copy>
         basic_string<i8>,
         _Compare,
         allocator<basic_string<i8>>,
-        __Cr___tree_16ad7<basic_string<i8>, _Compare, allocator<basic_string<i8>>>,
+        __tree<basic_string<i8>, _Compare, allocator<basic_string<i8>>>,
     >
 {
     #[inline]
-    pub unsafe fn __Cr_op_assign_T_027f1(this: *mut Self, __s: *mut Self) -> *mut Self {
-        __Cr___tree_16ad7::<basic_string<i8>, _Compare, allocator<basic_string<i8>>>::__Cr_op_assign_T_64923(
-            &raw mut (*this).__tree_,
-            &raw mut (*__s).__tree_,
+    pub unsafe fn assign_move_string(this: *mut Self, __s: *mut Self) -> *mut Self {
+        __tree::<basic_string<i8>, _Compare, allocator<basic_string<i8>>>::assign_move_string___tree_move(
+            &raw mut (*this).__tree,
+            &raw mut (*__s).__tree,
         );
         this
     }
+}
 
+#[cfg(feature = "v8")]
+impl<_Key: Copy>
+    set<
+        _Key,
+        less<_Key>,
+        ZoneAllocator<_Key>,
+        __tree_2<_Key, less<_Key>, ZoneAllocator<_Key>, ZoneAllocator<__tree_node_2<_Key>>>,
+    >
+{
     #[inline]
-    pub unsafe fn __Cr_dtor_f64a5(this: *mut Self) {
-        __Cr___tree_16ad7::<basic_string<i8>, _Compare, allocator<basic_string<i8>>>::__Cr_dtor_ebee7(
-            &raw mut (*this).__tree_,
+    pub unsafe fn destroy_5(this: *mut Self) {
+        __tree_2::<_Key, less<_Key>, ZoneAllocator<_Key>, ZoneAllocator<__tree_node_2<_Key>>>::destroy_2(
+            &raw mut (*this).__tree,
         );
+    }
+}
+
+impl<T: Copy, const N: usize>
+    set<
+        SegmentedTableSegment<T, N>,
+        less<SegmentedTableSegment<T, N>>,
+        allocator<SegmentedTableSegment<T, N>>,
+        __tree<SegmentedTableSegment<T, N>, less<SegmentedTableSegment<T, N>>, allocator<SegmentedTableSegment<T, N>>>,
+    >
+{
+    #[inline]
+    pub unsafe fn rbegin(
+        this: *mut Self,
+    ) -> reverse_iterator<
+        __tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>,
+    > {
+        reverse_iterator::<
+            __tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>,
+        >::new(Self::end_2(this))
     }
 
     #[inline]
-    pub unsafe fn find_string_ref(this: *mut Self, __k: *const basic_string<i8>) -> __tree_const_iterator_string_3d7e {
-        __tree_const_iterator_string_3d7e::__Cr_new_T_f762f(__Cr___tree_16ad7::<
-            basic_string<i8>,
-            _Compare,
-            allocator<basic_string<i8>>,
-        >::__Cr_find_string_ref_1259_ef441(
-            &raw mut (*this).__tree_, __k
-        ))
+    pub unsafe fn rend(
+        this: *mut Self,
+    ) -> reverse_iterator<
+        __tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>,
+    > {
+        reverse_iterator::<
+            __tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>,
+        >::new(Self::begin_2(this))
     }
 }
 
@@ -772,380 +1170,293 @@ impl<_Key: Copy, _Compare: Copy>
         _Key,
         _Compare,
         ZoneAllocator<_Key>,
-        __Cr___tree_07227<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<__Cr___tree_node_c55ed<_Key, _Key>>>,
+        __tree_2<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<__tree_node<_Key, _Key>>>,
     >
 {
     #[inline]
-    pub unsafe fn __Cr_dtor_b76b3(this: *mut Self) {
-        __Cr___tree_07227::<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<__Cr___tree_node_c55ed<_Key, _Key>>>::__Cr_dtor_e0539(&raw mut (*this).__tree_);
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_begin_const_02dad(
-        this: *const Self,
-    ) -> __tree_const_iterator<_Key, *mut __Cr___tree_node_c55ed<_Key, _Key>> {
-        __Cr___tree_07227::<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<__Cr___tree_node_c55ed<_Key, _Key>>>::begin_const(&raw const (*this).__tree_)
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_end_const_c1a97(
-        this: *const Self,
-    ) -> __tree_const_iterator<_Key, *mut __Cr___tree_node_c55ed<_Key, _Key>> {
-        __Cr___tree_07227::<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<__Cr___tree_node_c55ed<_Key, _Key>>>::end_const(&raw const (*this).__tree_)
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_cbegin_const_20719(
-        this: *const Self,
-    ) -> __tree_const_iterator<_Key, *mut __Cr___tree_node_c55ed<_Key, _Key>> {
-        Self::__Cr_begin_const_02dad(this)
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_empty_const_455a9(this: *const Self) -> bool {
-        __Cr___tree_07227::<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<__Cr___tree_node_c55ed<_Key, _Key>>>::size(&raw const (*this).__tree_) == 0
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_size_const_bb77d(this: *const Self) -> usize {
-        __Cr___tree_07227::<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<__Cr___tree_node_c55ed<_Key, _Key>>>::size(&raw const (*this).__tree_)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<_Key: Copy>
-    set<
-        _Key,
-        __Cr_less_755af<_Key>,
-        ZoneAllocator<_Key>,
-        __Cr___tree_07227<
-            _Key,
-            __Cr_less_755af<_Key>,
-            ZoneAllocator<_Key>,
-            ZoneAllocator<__Cr___tree_node_51565<_Key>>,
-        >,
-    >
-{
-    #[inline]
-    pub unsafe fn __Cr_dtor_8fd71(this: *mut Self) {
-        __Cr___tree_07227::<
-            _Key,
-            __Cr_less_755af<_Key>,
-            ZoneAllocator<_Key>,
-            ZoneAllocator<__Cr___tree_node_51565<_Key>>,
-        >::__Cr_dtor_db405(&raw mut (*this).__tree_);
-    }
-}
-
-impl<T: Copy>
-    set<
-        shared_ptr<T>,
-        __Cr_less_755af<shared_ptr<T>>,
-        allocator<shared_ptr<T>>,
-        __Cr___tree_16ad7<shared_ptr<T>, __Cr_less_755af<shared_ptr<T>>, allocator<shared_ptr<T>>>,
-    >
-{
-    #[inline]
-    pub unsafe fn __Cr_dtor_c13f5(this: *mut Self) {
-        __Cr___tree_16ad7::<shared_ptr<T>, __Cr_less_755af<shared_ptr<T>>, allocator<shared_ptr<T>>>::__Cr_dtor_5eed5(
-            &raw mut (*this).__tree_,
-        );
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __Cr_insert_T_b7615(
+    pub unsafe fn insert_6(
         this: *mut Self,
-        __v: *mut shared_ptr<T>,
-    ) -> pair<__tree_const_iterator<shared_ptr<T>, *mut __Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>, bool>
+        __v: *const _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>
     where
-        __Cr_unique_ptr_b539b<
-            __Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>,
-            __tree_node_destructor<allocator<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>>,
-        >: rt::Destroy,
+        unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<ZoneAllocator<__tree_node<_Key, _Key>>>>:
+            rt::Destroy,
+        __tree_2<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<__tree_node<_Key, _Key>>>: FindEqual<_Key, (), ()>,
     {
-        pair::<__tree_const_iterator<shared_ptr<T>, *mut __Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>, bool>::__Cr_new_T_185_989d9(__Cr___tree_16ad7::<shared_ptr<T>, __Cr_less_755af<shared_ptr<T>>, allocator<shared_ptr<T>>>::__Cr___emplace_unique_T_1076_7ecb9(&raw mut (*this).__tree_, __v))
-    }
-}
-
-impl set_string {
-    #[inline]
-    pub unsafe fn __Cr_dtor_c3e43(this: *mut Self) { __tree_string_f36e::__Cr_dtor_4c8de(&raw mut (*this).__tree_); }
-}
-
-impl<_Key: Copy, _Compare: Copy, _Allocator: Copy, T: Copy>
-    set<_Key, _Compare, _Allocator, __Cr___tree_07227<_Key, _Compare, _Allocator, T>>
-{
-    #[inline]
-    pub unsafe fn __Cr_begin_7a6e7<U: Copy>(this: *mut Self) -> __tree_const_iterator<_Key, *mut U> {
-        __tree_const_iterator::<_Key, *mut U>::__Cr_new_T_f762f(
-            __Cr___tree_07227::<_Key, _Compare, _Allocator, T>::begin::<U>(&raw mut (*this).__tree_),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_end_fab3b<U: Copy>(this: *mut Self) -> __tree_const_iterator<_Key, *mut U> {
-        __tree_const_iterator::<_Key, *mut U>::__Cr_new_T_f762f(
-            __Cr___tree_07227::<_Key, _Compare, _Allocator, T>::end::<U>(&raw mut (*this).__tree_),
+        pair::<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>::from_pair_move::<
+            __tree_iterator<_Key, *mut __tree_node<_Key, _Key>>,
+        >(
+            __tree_2::<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<__tree_node<_Key, _Key>>>::__emplace_unique::<
+                *const _Key,
+                *const _Key,
+                _Key,
+                unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<ZoneAllocator<__tree_node<_Key, _Key>>>>,
+                (),
+                (),
+            >(&raw mut (*this).__tree, __v),
         )
     }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy, const N: usize>
-    set<
-        SegmentedTable_Segment<T, N>,
-        __Cr_less_755af<SegmentedTable_Segment<T, N>>,
-        allocator<SegmentedTable_Segment<T, N>>,
-        __Cr___tree_16ad7<
-            SegmentedTable_Segment<T, N>,
-            __Cr_less_755af<SegmentedTable_Segment<T, N>>,
-            allocator<SegmentedTable_Segment<T, N>>,
-        >,
-    >
+impl<T: Copy, _Compare: Copy>
+    set<*const T, _Compare, allocator<*const T>, __tree<*const T, _Compare, allocator<*const T>>>
 {
+    #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn rbegin(
+    pub unsafe fn insert_move_ptr_move(
         this: *mut Self,
-    ) -> reverse_iterator<
-        __tree_const_iterator<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>,
-    > {
-        reverse_iterator::<
-            __tree_const_iterator<
-                SegmentedTable_Segment<T, N>,
-                *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>,
-            >,
-        >::new(Self::__Cr_end_f4c17::<__Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>(this))
-    }
-
-    #[inline]
-    pub unsafe fn rend(
-        this: *mut Self,
-    ) -> reverse_iterator<
-        __tree_const_iterator<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>,
-    > {
-        reverse_iterator::<
-            __tree_const_iterator<
-                SegmentedTable_Segment<T, N>,
-                *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>,
-            >,
-        >::new(Self::__Cr_begin_23251::<__Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>(this))
-    }
-
-    #[inline]
-    pub unsafe fn insert_Segment_ref(
-        this: *mut Self,
-        __v: *const SegmentedTable_Segment<T, N>,
-    ) -> pair<
-        __tree_const_iterator<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>,
-        bool,
-    >
+        __v: *mut *const T,
+    ) -> pair<__tree_const_iterator<*const T, *mut __tree_node<*const T, *const T>>, bool>
     where
-        __Cr_unique_ptr_b539b<
-            __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>,
-            __tree_node_destructor<allocator<__Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>>,
+        unique_ptr_2<
+            __tree_node<*const T, *const T>,
+            __tree_node_destructor<allocator<__tree_node<*const T, *const T>>>,
         >: rt::Destroy,
+        __tree<*const T, _Compare, allocator<*const T>>: FindEqual<*const T, (), ()>,
     {
-        pair::<
-            __tree_const_iterator<
-                SegmentedTable_Segment<T, N>,
-                *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>,
-            >,
-            bool,
-        >::__Cr_new_T_185_989d9(__Cr___tree_16ad7::<
-            SegmentedTable_Segment<T, N>,
-            __Cr_less_755af<SegmentedTable_Segment<T, N>>,
-            allocator<SegmentedTable_Segment<T, N>>,
-        >::__emplace_unique_Segment_ref(&raw mut (*this).__tree_, __v))
-    }
-
-    #[inline]
-    pub unsafe fn erase_Segment_ref(this: *mut Self, __k: *const SegmentedTable_Segment<T, N>) -> usize {
-        __Cr___tree_16ad7::<
-            SegmentedTable_Segment<T, N>,
-            __Cr_less_755af<SegmentedTable_Segment<T, N>>,
-            allocator<SegmentedTable_Segment<T, N>>,
-        >::__erase_unique_Segment_ref(&raw mut (*this).__tree_, __k)
+        pair::<__tree_const_iterator<*const T, *mut __tree_node<*const T, *const T>>, bool>::from_pair_move::<
+            __tree_iterator<*const T, *mut __tree_node<*const T, *const T>>,
+        >(__tree::<*const T, _Compare, allocator<*const T>>::__emplace_unique_ptr(&raw mut (*this).__tree, __v))
     }
 }
 
-impl<T: Copy>
-    set<
-        *const T,
-        __Cr_less_755af<*const T>,
-        allocator<*const T>,
-        __Cr___tree_16ad7<*const T, __Cr_less_755af<*const T>, allocator<*const T>>,
-    >
-{
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn __Cr_insert_T_710c3(
-        this: *mut Self,
-        __v: *const *const T,
-    ) -> pair<__tree_const_iterator<*const T, *mut __Cr___tree_node_c55ed<*const T, *const T>>, bool>
-    where
-        __Cr_unique_ptr_b539b<
-            __Cr___tree_node_c55ed<*const T, *const T>,
-            __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*const T, *const T>>>,
-        >: rt::Destroy,
-    {
-        pair::<__tree_const_iterator<*const T, *mut __Cr___tree_node_c55ed<*const T, *const T>>, bool>::__Cr_new_T_185_989d9(__Cr___tree_16ad7::<*const T, __Cr_less_755af<*const T>, allocator<*const T>>::__Cr___emplace_unique_T_1076_004dd(&raw mut (*this).__tree_, __v))
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_erase_T_49d91(this: *mut Self, __k: *const *const T) -> usize {
-        __Cr___tree_16ad7::<*const T, __Cr_less_755af<*const T>, allocator<*const T>>::__Cr___erase_unique_T_2222_10c4f(
-            &raw mut (*this).__tree_,
-            __k,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __Cr_find_T_88119(
-        this: *mut Self,
-        __k: *const *const T,
-    ) -> __tree_const_iterator<*const T, *mut __Cr___tree_node_c55ed<*const T, *const T>> {
-        __tree_const_iterator::<*const T, *mut __Cr___tree_node_c55ed<*const T, *const T>>::__Cr_new_T_f762f(
-            __Cr___tree_16ad7::<*const T, __Cr_less_755af<*const T>, allocator<*const T>>::__Cr_find_T_1259_7b101(
-                &raw mut (*this).__tree_,
-                __k,
-            ),
-        )
-    }
-}
-
-impl set_Region_ptr_AddressEndOrder {
-    #[inline]
-    pub unsafe fn __Cr_insert_Region_ptr_ref_66372(
-        this: *mut Self,
-        __v: *const *mut RegionAllocator_Region,
-    ) -> pair<__tree_const_iterator_Region_ptr_f53d, bool> {
-        pair::<__tree_const_iterator_Region_ptr_f53d, bool>::__Cr_new_T_185_989d9(
-            __tree_Region_ptr_aff2::__Cr___emplace_unique_Region_ptr_ref_Region_ptr_ref_1076_3ee80(
-                &raw mut (*this).__tree_,
-                __v,
-            ),
-        )
-    }
-
+impl SetRegionAllocatorRegionAddressEndOrder {
     #[inline]
     pub unsafe fn upper_bound(
         this: *mut Self,
-        __k: *const *mut RegionAllocator_Region,
-    ) -> __tree_const_iterator_Region_ptr_f53d {
-        __tree_const_iterator_Region_ptr_f53d::__Cr_new_T_f762f(
-            __tree_Region_ptr_aff2::__upper_bound_unique_Region_ptr(&raw mut (*this).__tree_, __k),
-        )
+        __k: *const *mut RegionAllocatorRegion,
+    ) -> TreeConstIteratorRegionAllocatorRegion {
+        TreeConstIteratorRegionAllocatorRegion::from___tree_iterator(TreeAddressEndOrder::__upper_bound_unique_ptr::<
+            *mut RegionAllocatorRegion,
+            __lazy_synth_three_way_comparator<AddressEndOrder, *mut RegionAllocatorRegion>,
+            AddressEndOrder,
+        >(&raw mut (*this).__tree, __k))
     }
 }
 
-impl set_Region_ptr_SizeAddressOrder {
-    #[inline]
-    pub unsafe fn __Cr_insert_Region_ptr_ref_e100e(
-        this: *mut Self,
-        __v: *const *mut RegionAllocator_Region,
-    ) -> pair<__tree_const_iterator_Region_ptr_f53d, bool> {
-        pair::<__tree_const_iterator_Region_ptr_f53d, bool>::__Cr_new_T_185_989d9(
-            __tree_Region_ptr_83a4::__Cr___emplace_unique_Region_ptr_ref_Region_ptr_ref_1076_920fe(
-                &raw mut (*this).__tree_,
-                __v,
-            ),
-        )
-    }
+impl rt::Destroy for SetStringString {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SetStringString) { SetStringString::destroy_6(this) }
+}
 
-    #[inline]
-    pub unsafe fn find_Region_ptr_ref(
-        this: *mut Self,
-        __k: *const *mut RegionAllocator_Region,
-    ) -> __tree_const_iterator_Region_ptr_f53d {
-        __tree_const_iterator_Region_ptr_f53d::__Cr_new_T_f762f(__tree_Region_ptr_83a4::find_Region_ptr(
-            &raw mut (*this).__tree_,
-            __k,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn lower_bound_Region_ptr_ref(
-        this: *mut Self,
-        __k: *const *mut RegionAllocator_Region,
-    ) -> __tree_const_iterator_Region_ptr_f53d {
-        __tree_const_iterator_Region_ptr_f53d::__Cr_new_T_f762f(
-            __tree_Region_ptr_83a4::__lower_bound_unique_Region_ptr(&raw mut (*this).__tree_, __k),
-        )
+impl<_Key: Copy, _Compare: Copy> json_parser::Construct
+    for set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>
+{
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) {
+        set::<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>::construct(this)
     }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy>
-    set<
-        *mut T,
-        __Cr_less_755af<*mut T>,
-        ZoneAllocator<*mut T>,
-        __Cr___tree_07227<
-            *mut T,
-            __Cr_less_755af<*mut T>,
-            ZoneAllocator<*mut T>,
-            ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>,
-        >,
+impl<_Key: Copy, _Compare: Copy>
+    json_parser::ConstructCopy<
+        *mut set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        0,
+    > for set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, __s: *mut Self) {
+        set::<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>::construct_move(this, __s)
+    }
+}
+
+impl<_Key: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> Destroy<(), (), (), 0, 0, 0>
+    for set<_Key, _Compare, _Allocator, T>
+where
+    T: tree::Destroy<__tree_node_2<_Key>, ()>,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { set::<_Key, _Compare, _Allocator, T>::destroy_2(this) }
+}
+
+impl<_Key: Copy>
+    small_vector::Begin<
+        *const set<_Key, less<_Key>, allocator<_Key>, __tree<_Key, less<_Key>, allocator<_Key>>>,
+        __tree_const_iterator<_Key, *mut __tree_node_2<_Key>>,
+    > for set<_Key, less<_Key>, allocator<_Key>, __tree<_Key, less<_Key>, allocator<_Key>>>
+{
+    #[inline(always)]
+    unsafe fn begin(this: *const Self) -> __tree_const_iterator<_Key, *mut __tree_node_2<_Key>> {
+        set::<_Key, less<_Key>, allocator<_Key>, __tree<_Key, less<_Key>, allocator<_Key>>>::begin_const_2(this)
+    }
+}
+
+impl<_Key: Copy, _Compare: Copy, _Allocator: Copy, T: Copy>
+    small_vector::Begin<
+        *const set<_Key, _Compare, _Allocator, T>,
+        __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>,
+    > for set<_Key, _Compare, _Allocator, T>
+where
+    T: Begin_2<_Key, __tree_node<_Key, _Key>>,
+{
+    #[inline(always)]
+    unsafe fn begin(this: *const Self) -> __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>> {
+        set::<_Key, _Compare, _Allocator, T>::begin_const(this)
+    }
+}
+
+impl<_Key: Copy>
+    small_vector::End<
+        *const set<_Key, less<_Key>, allocator<_Key>, __tree<_Key, less<_Key>, allocator<_Key>>>,
+        __tree_const_iterator<_Key, *mut __tree_node_2<_Key>>,
+    > for set<_Key, less<_Key>, allocator<_Key>, __tree<_Key, less<_Key>, allocator<_Key>>>
+{
+    #[inline(always)]
+    unsafe fn end(this: *const Self) -> __tree_const_iterator<_Key, *mut __tree_node_2<_Key>> {
+        set::<_Key, less<_Key>, allocator<_Key>, __tree<_Key, less<_Key>, allocator<_Key>>>::end_const_2(this)
+    }
+}
+
+impl<_Key: Copy, _Compare: Copy, _Allocator: Copy, T: Copy>
+    small_vector::End<
+        *const set<_Key, _Compare, _Allocator, T>,
+        __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>,
+    > for set<_Key, _Compare, _Allocator, T>
+where
+    T: End_2<_Key, __tree_node<_Key, _Key>>,
+{
+    #[inline(always)]
+    unsafe fn end(this: *const Self) -> __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>> {
+        set::<_Key, _Compare, _Allocator, T>::end_const(this)
+    }
+}
+
+impl<T: Copy, const N: usize>
+    Rbegin<__tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>>
+    for set<
+        SegmentedTableSegment<T, N>,
+        less<SegmentedTableSegment<T, N>>,
+        allocator<SegmentedTableSegment<T, N>>,
+        __tree<SegmentedTableSegment<T, N>, less<SegmentedTableSegment<T, N>>, allocator<SegmentedTableSegment<T, N>>>,
     >
 {
-    #[inline]
-    pub unsafe fn __Cr_insert_T_15317(
+    #[inline(always)]
+    unsafe fn rbegin(
         this: *mut Self,
-        __v: *const *mut T,
-    ) -> pair<__tree_const_iterator<*mut T, *mut __Cr___tree_node_c55ed<*mut T, *mut T>>, bool>
-    where
-        __Cr_unique_ptr_b539b<
-            __Cr___tree_node_c55ed<*mut T, *mut T>,
-            __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
-        >: rt::Destroy,
-    {
-        pair::<__tree_const_iterator<*mut T, *mut __Cr___tree_node_c55ed<*mut T, *mut T>>, bool>::__Cr_new_T_185_989d9(
-            __Cr___tree_07227::<
-                *mut T,
-                __Cr_less_755af<*mut T>,
-                ZoneAllocator<*mut T>,
-                ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>,
-            >::__Cr___emplace_unique_T_1076_9fa91(&raw mut (*this).__tree_, __v),
-        )
+    ) -> reverse_iterator<
+        __tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>,
+    > {
+        set::<
+            SegmentedTableSegment<T, N>,
+            less<SegmentedTableSegment<T, N>>,
+            allocator<SegmentedTableSegment<T, N>>,
+            __tree<
+                SegmentedTableSegment<T, N>,
+                less<SegmentedTableSegment<T, N>>,
+                allocator<SegmentedTableSegment<T, N>>,
+            >,
+        >::rbegin(this)
     }
+}
 
-    #[inline]
-    pub unsafe fn __Cr_insert_T_T_783_3ed4f(
+impl<T: Copy, const N: usize>
+    Rend<__tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>>
+    for set<
+        SegmentedTableSegment<T, N>,
+        less<SegmentedTableSegment<T, N>>,
+        allocator<SegmentedTableSegment<T, N>>,
+        __tree<SegmentedTableSegment<T, N>, less<SegmentedTableSegment<T, N>>, allocator<SegmentedTableSegment<T, N>>>,
+    >
+{
+    #[inline(always)]
+    unsafe fn rend(
         this: *mut Self,
-        __first: __tree_const_iterator<*mut T, *mut __Cr___tree_node_c55ed<*mut T, *mut T>>,
-        __last: __tree_const_iterator<*mut T, *mut __Cr___tree_node_c55ed<*mut T, *mut T>>,
-    ) where
-        __Cr_unique_ptr_b539b<
-            __Cr___tree_node_c55ed<*mut T, *mut T>,
-            __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
-        >: rt::Destroy,
-    {
-        __Cr___tree_07227::<
-            *mut T,
-            __Cr_less_755af<*mut T>,
-            ZoneAllocator<*mut T>,
-            ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>,
-        >::__insert_range_unique(&raw mut (*this).__tree_, __first, __last);
+    ) -> reverse_iterator<
+        __tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>,
+    > {
+        set::<
+            SegmentedTableSegment<T, N>,
+            less<SegmentedTableSegment<T, N>>,
+            allocator<SegmentedTableSegment<T, N>>,
+            __tree<
+                SegmentedTableSegment<T, N>,
+                less<SegmentedTableSegment<T, N>>,
+                allocator<SegmentedTableSegment<T, N>>,
+            >,
+        >::rend(this)
     }
+}
+
+#[inline]
+pub unsafe fn eq<_Key: Copy, _Compare: Copy, T: Copy>(
+    __x: *const set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>,
+    __y: *const set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>,
+) -> bool
+where
+    set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>: small_vector::Begin<
+            *const set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>,
+            __tree_const_iterator<_Key, *mut T>,
+        > + small_vector::End<
+            *const set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>,
+            __tree_const_iterator<_Key, *mut T>,
+        >,
+    __equal_to: Invoke<_Key, _Key, bool, *mut __equal_to, *const _Key, *const _Key, 0, 0, 0, 0, 0, 0>,
+    T: GetValue<_Key>,
+{
+    set::<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>::size(__x)
+        == set::<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>::size(__y)
+        && equal::<
+            __tree_const_iterator<_Key, *mut T>,
+            __tree_const_iterator<_Key, *mut T>,
+            __tree_const_iterator<_Key, *mut T>,
+            __tree_const_iterator<_Key, *mut T>,
+            UnwrapIterImplFalse<__tree_const_iterator<_Key, *mut T>>,
+            UnwrapIterImplFalse<__tree_const_iterator<_Key, *mut T>>,
+        >(
+            <set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>> as small_vector::Begin<
+                *const set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>,
+                __tree_const_iterator<_Key, *mut T>,
+            >>::begin(__x),
+            <set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>> as small_vector::End<
+                *const set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>,
+                __tree_const_iterator<_Key, *mut T>,
+            >>::end(__x),
+            <set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>> as small_vector::Begin<
+                *const set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>,
+                __tree_const_iterator<_Key, *mut T>,
+            >>::begin(__y),
+        )
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct multiset<
-    _Key,
-    _Compare = __Cr_less_755af<_Key>,
-    _Allocator = allocator<_Key>,
-    T = __Cr___tree_16ad7<_Key, _Compare, _Allocator>,
-> {
-    pub __tree_: T,
+pub struct multiset<_Key, _Compare = less<_Key>, _Allocator = allocator<_Key>, T = __tree<_Key, _Compare, _Allocator>> {
+    pub __tree: T,
     pub _of: std::marker::PhantomData<(_Key, _Compare, _Allocator)>,
 }
 
 #[cfg(feature = "v8")]
-pub type multiset_LiveRange_ptr_9b38 = multiset<
-    *mut LiveRange,
-    LinearScanAllocator_UnhandledLiveRangeOrdering,
-    ZoneAllocator<*mut LiveRange>,
-    __tree_LiveRange_ptr_48db,
->;
+pub type MultisetLiveRange =
+    multiset<*mut LiveRange, UnhandledLiveRangeOrdering, ZoneAllocator<*mut LiveRange>, TreeUnhandledLiveRangeOrdering>;
+
+impl<T: Copy, _Compare: Copy, _Allocator: Copy, U: Copy> multiset<*mut T, _Compare, _Allocator, U> {
+    #[inline]
+    pub unsafe fn insert<V: Copy>(
+        this: *mut Self,
+        __v: V,
+    ) -> __tree_const_iterator<*mut T, *mut __tree_node<*mut T, *mut T>>
+    where
+        U: EmplaceMulti_2<V, *mut T, *mut T, *const *mut T>,
+    {
+        __tree_const_iterator::<*mut T, *mut __tree_node<*mut T, *mut T>>::from___tree_iterator(<U as EmplaceMulti_2<
+            V,
+            *mut T,
+            *mut T,
+            *const *mut T,
+        >>::__emplace_multi(
+            &raw mut (*this).__tree,
+            __v,
+        ))
+    }
+}

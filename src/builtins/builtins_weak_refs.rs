@@ -4,23 +4,21 @@
 //
 // From src/builtins/builtins-weak-refs.cc
 
-use crate::include::v8_source_location::SourceLocation;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
-use crate::src::common::globals::allocation_type;
-use crate::src::common::message_template::message_template;
+use crate::src::common::globals::AllocationType;
+use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{DirectHandle, HandleScope};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d4b93;
-use crate::src::objects::heap_object::{HeapObject, IsJSFinalizationRegistry};
+use crate::src::objects::casting::cast;
+use crate::src::objects::heap_object::{HeapObject, is_js_finalization_registry};
 use crate::src::objects::js_weak_refs::JSFinalizationRegistry;
 use crate::src::objects::objects::Object;
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::Tagged_Object;
-use crate::src::objects::union::JSAny;
+use crate::src::objects::tagged::TaggedObject;
+use crate::src::objects::union::UnionHeapNumberBigInt;
 
 impl CppBuiltin {
     /// https://tc39.es/ecma262/#sec-finalization-registry.prototype.unregister
@@ -31,34 +29,34 @@ impl CppBuiltin {
     ) -> usize {
         // https://tc39.es/ecma262/#sec-finalization-registry.prototype.unregister
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_FinalizationRegistryUnregister(args, isolate).base.ptr()
+        builtin_impl_finalization_registry_unregister(args, isolate).base.ptr()
     }
 }
 
-pub unsafe fn Builtin_Impl_FinalizationRegistryUnregister(
+pub unsafe fn builtin_impl_finalization_registry_unregister(
     args: BuiltinArguments,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let method_name: *const i8 = c"FinalizationRegistry.prototype.unregister".as_ptr();
     // 1. Let finalizationGroup be the this value.
     //
     // 2. Perform ? RequireInternalSlot(finalizationRegistry, [[Cells]]).
-    if !IsJSFinalizationRegistry(args.receiver().internal_op_deref_const_fd519().base) {
-        return Isolate::Throw(
+    if !is_js_finalization_registry(args.receiver().deref_3().base) {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args_and_args_js_any(
                     Isolate::factory(isolate),
-                    message_template::kIncompatibleMethodReceiver,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    MessageTemplate::IncompatibleMethodReceiver,
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         method_name,
-                        allocation_type::kYoung,
+                        AllocationType::Young,
                     ),
                     args.receiver(),
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -66,23 +64,25 @@ pub unsafe fn Builtin_Impl_FinalizationRegistryUnregister(
             false,
         );
     }
-    let finalization_registry = internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSFinalizationRegistry>(
-        args.receiver(),
-        SourceLocation::CurrentIfDebug(),
-    );
-    let unregister_token = args.atOrUndefined(isolate, 1);
+    let finalization_registry = cast::<
+        Handle<UnionHeapNumberBigInt>,
+        Handle<JSFinalizationRegistry>,
+        JSFinalizationRegistry,
+        UnionHeapNumberBigInt,
+    >(args.receiver());
+    let unregister_token = args.at_or_undefined(isolate, 1);
     // 3. If CanBeHeldWeakly(unregisterToken) is false, throw a TypeError
     // exception.
-    if !Object::CanBeHeldWeakly(unregister_token.internal_op_deref_const_2e33d()) {
-        return Isolate::Throw(
+    if !Object::can_be_held_weakly(unregister_token.deref_object()) {
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_Object(
+            TaggedObject::from_tagged_impl(
+                Factory::new_type_error_with_args::<Handle<Object>, Object>(
                     Isolate::factory(isolate),
-                    message_template::kInvalidWeakRefsUnregisterToken,
+                    MessageTemplate::InvalidWeakRefsUnregisterToken,
                     unregister_token,
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -90,23 +90,17 @@ pub unsafe fn Builtin_Impl_FinalizationRegistryUnregister(
             false,
         );
     }
-    let success = JSFinalizationRegistry::Unregister(
-        DirectHandle::<JSFinalizationRegistry>::internal_new_T_674_f08ef(finalization_registry),
-        DirectHandle::<HeapObject>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
-            Object,
-            HeapObject,
-        >(
-            unregister_token, SourceLocation::CurrentIfDebug()
+    let success = JSFinalizationRegistry::unregister(
+        DirectHandle::<JSFinalizationRegistry>::from_handle(finalization_registry),
+        DirectHandle::<HeapObject>::from_handle(cast::<Handle<Object>, Handle<HeapObject>, HeapObject, Object>(
+            unregister_token,
         )),
         isolate,
     );
-    Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            success,
-        )
-        .internal_op_deref_const_a21ff()
-        .base
-        .base,
+    TaggedObject::from_tagged_impl(
+        FactoryBase::<Factory>::to_boolean(Isolate::factory(isolate) as *mut FactoryBase<Factory>, success)
+            .deref()
+            .base
+            .base,
     )
 }

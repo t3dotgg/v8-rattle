@@ -16,56 +16,56 @@
 ///   instantiated object.
 ///
 /// Depending on the build configuration, Oilpan may hide names, i.e., represent
-/// them with kHiddenName, of case b. to avoid exposing internal details.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameProvider_vtable {
-    pub destroy: unsafe fn(*mut NameProvider),
-    pub delete: unsafe fn(*mut NameProvider),
-    pub GetHumanReadableName: unsafe fn(*const NameProvider) -> *const i8,
-}
-
+/// them with HIDDEN_NAME, of case b. to avoid exposing internal details.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NameProvider {
     pub vptr: *const rt::Table,
 }
 
-pub static NameProvider_VTABLE: rt::Const<(rt::VTable<NameProvider_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: NameProvider_vtable {
-        destroy: NameProvider::dtor,
-        delete: |p0| unsafe {
-            NameProvider::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        GetHumanReadableName: |p0| rt::pure_virtual(),
-    },
-},));
-
 impl NameProvider {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const NameProvider_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: &raw const NAME_PROVIDER_VTABLE.0.0.slots as *const rt::Table } }
 }
 
 /// *
 /// Name that is used when hiding internals.
-pub static NameProvider_kHiddenName: rt::Const<[i8; 13]> = rt::Const::new(rt::chars(b"InternalNode"));
+pub static HIDDEN_NAME: rt::Const<[i8; 13]> = rt::Const::new(rt::chars(b"InternalNode"));
 
 /// *
 /// Name that is used in case compiler support is missing for composing a name
 /// from C++ types.
-pub static NameProvider_kNoNameDeducible: rt::Const<[i8; 10]> = rt::Const::new(rt::chars(b"<No name>"));
+pub static NO_NAME_DEDUCIBLE: rt::Const<[i8; 10]> = rt::Const::new(rt::chars(b"<No name>"));
 
 impl NameProvider {
     /// *
     /// Indicating whether the build supports extracting C++ names as object names.
     ///
-    /// @returns true if C++ names should be hidden and represented by kHiddenName.
+    /// @returns true if C++ names should be hidden and represented by HIDDEN_NAME.
     #[inline]
-    pub unsafe fn SupportsCppClassNamesAsObjectNames() -> bool { true }
+    pub unsafe fn supports_cpp_class_names_as_object_names() -> bool { true }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct NameProviderVtable {
+    pub destroy: unsafe fn(*mut NameProvider),
+    pub delete: unsafe fn(*mut NameProvider),
+    pub get_human_readable_name: unsafe fn(*const NameProvider) -> *const i8,
+}
+
+pub static NAME_PROVIDER_VTABLE: rt::Const<(rt::VTable<NameProviderVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: NameProviderVtable {
+        destroy: NameProvider::destroy,
+        delete: |p0| unsafe {
+            NameProvider::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        get_human_readable_name: |p0| rt::pure_virtual(),
+    },
+},));

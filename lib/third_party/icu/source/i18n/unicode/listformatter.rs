@@ -18,7 +18,7 @@
 //
 // From third_party/icu/source/i18n/unicode/listformatter.h
 
-use crate::imports::icu_78_dtor_89917;
+use crate::imports::destroy_23;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 use crate::lib::third_party::icu::source::i18n::unicode::formattedvalue::FormattedValue;
@@ -49,13 +49,13 @@ use crate::opaque::{FormattedListData, ListFormatInternal};
 #[derive(Clone, Copy)]
 pub struct FormattedList {
     pub base: FormattedValue,
-    pub fData: *mut FormattedListData,
-    pub fErrorCode: UErrorCode,
+    pub f_data: *mut FormattedListData,
+    pub f_error_code: UErrorCode,
 }
 
 impl rt::Destroy for FormattedList {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FormattedList) { icu_78_dtor_89917(this) }
+    unsafe fn destroy(this: *mut FormattedList) { destroy_23(this) }
 }
 
 /// *
@@ -77,8 +77,8 @@ pub struct ListFormatter {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ListFormatter_vtable {
+pub struct ListFormatterVtable {
     pub destroy: unsafe extern "C" fn(*mut ListFormatter),
     pub delete: unsafe extern "C" fn(*mut ListFormatter),
-    pub getDynamicClassID: unsafe extern "C" fn(*const ListFormatter) -> *mut rt::c_void,
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const ListFormatter) -> *mut rt::c_void,
 }

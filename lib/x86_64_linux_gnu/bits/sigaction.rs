@@ -18,15 +18,15 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/sigaction.h
 
-use crate::lib::x86_64_linux_gnu::bits::types::__sigset_t::__sigset_t;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
+use crate::lib::x86_64_linux_gnu::bits::types::sigset_t::__sigset_t;
 
 /// Structure describing the action to be taken when a signal arrives.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct sigaction {
     // Signal handler.
-    pub __sigaction_handler: sigaction_Union,
+    pub __sigaction_handler: SigactionUnion,
     /// Additional set of signals to be blocked.
     pub sa_mask: __sigset_t,
     /// Special flags.
@@ -39,12 +39,12 @@ pub struct sigaction {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct sigaction_Union {
+pub struct SigactionUnion {
     /// Used if SA_SIGINFO is not set.
     pub sa_handler: Option<unsafe extern "C" fn(i32)>,
 }
 
-impl sigaction_Union {
+impl SigactionUnion {
     /// Used if SA_SIGINFO is set.
     #[inline(always)]
     pub unsafe fn sa_sigaction(&self) -> *mut Option<unsafe extern "C" fn(i32, *mut siginfo_t, *mut rt::c_void)> {

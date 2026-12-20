@@ -6,7 +6,7 @@
 
 use crate::include::v8_data::Data;
 
-pub const kExternalPointerTypeTagDefault: u16 = 0;
+pub const EXTERNAL_POINTER_TYPE_TAG_DEFAULT: u16 = 0;
 
 /// *
 /// A JavaScript value that wraps a C++ void*. This type of value is mainly used
@@ -19,5 +19,5 @@ pub struct External {
 
 impl External {
     #[inline(always)]
-    pub unsafe fn Cast(value: *mut Data) -> *mut Self { value as *mut Self }
+    pub unsafe fn cast(value: *mut Data) -> *mut Self { value as *mut Self }
 }

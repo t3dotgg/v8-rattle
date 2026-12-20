@@ -4,6 +4,7 @@
 //
 // From src/maglev/maglev.cc, src/maglev/maglev.h
 
+use crate::lib::memory::UniquePtrMaglevCompilationInfo;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::Handle;
 use crate::src::handles::maybe_handles::MaybeHandle;
@@ -13,26 +14,25 @@ use crate::src::objects::code::Code;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::utils::utils::BytecodeOffset;
 
-impl Maglev {
-    /// TODO(v8:7700): This entry point is only used for testing. Consider
-    /// removing it once BenchMaglev runtime functions are no longer useful.
-    pub unsafe fn Compile(
-        isolate: *mut Isolate,
-        function: Handle<JSFunction>,
-        osr_offset: BytecodeOffset,
-    ) -> MaybeHandle<Code> {
-        let mut info = MaglevCompilationInfo::New(isolate, function, osr_offset);
-        let _info = rt::guard(&raw mut info);
-        if !MaglevCompiler::Compile(Isolate::main_thread_local_isolate(isolate), info.get()) {
-            return MaybeHandle::<Code>::new();
-        }
-        // TODO(olivf): Maybe return the BailoutReason too.
-        MaglevCompiler::GenerateCode(isolate, info.get()).first
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Maglev {
     pub _empty: u8,
+}
+
+impl Maglev {
+    /// TODO(v8:7700): This entry point is only used for testing. Consider
+    /// removing it once BenchMaglev runtime functions are no longer useful.
+    pub unsafe fn compile(
+        isolate: *mut Isolate,
+        function: Handle<JSFunction>,
+        osr_offset: BytecodeOffset,
+    ) -> MaybeHandle<Code> {
+        rt::scoped!(UniquePtrMaglevCompilationInfo, info = MaglevCompilationInfo::make(isolate, function, osr_offset));
+        if !MaglevCompiler::compile(Isolate::main_thread_local_isolate(isolate), info.get()) {
+            return MaybeHandle::new();
+        }
+        // TODO(olivf): Maybe return the BailoutReason too.
+        MaglevCompiler::generate_code(isolate, info.get()).first
+    }
 }

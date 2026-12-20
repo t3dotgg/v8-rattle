@@ -29,7 +29,7 @@
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
-use crate::lib::third_party::icu::source::i18n::unicode::numsys::kInternalNumSysNameCapacity;
+use crate::lib::third_party::icu::source::i18n::unicode::numsys::INTERNAL_NUM_SYS_NAME_CAPACITY;
 use crate::lib::third_party::icu::source::i18n::unicode::unum::UNUM_CURRENCY_SPACING_COUNT;
 
 /// *
@@ -83,10 +83,10 @@ pub struct DecimalFormatSymbols {
     /// to non-resource bundle strings,
     /// then regular UnicodeString copies must be used instead of fastCopyFrom().
     ///
-    pub fSymbols: [UnicodeString; DecimalFormatSymbols::kFormatSymbolCount as usize],
+    pub f_symbols: [UnicodeString; DecimalFormatSymbols::FORMAT_SYMBOL_COUNT as usize],
     /// *
     /// Non-symbol variable for getConstSymbol(). Always empty.
-    pub fNoSymbol: UnicodeString,
+    pub f_no_symbol: UnicodeString,
     /// *
     /// Dealing with code points is faster than dealing with strings when formatting. Because of
     /// this, we maintain a value containing the zero code point that is used whenever digitStrings
@@ -100,94 +100,93 @@ pub struct DecimalFormatSymbols {
     /// <p>It is assumed that codePointZero always shadows the value in digitStrings. codePointZero
     /// should never be set directly; rather, it should be updated only when digitStrings mutates.
     /// That is, the flow of information is digitStrings -> codePointZero, not the other way.
-    pub fCodePointZero: i32,
+    pub f_code_point_zero: i32,
     pub locale: Locale,
-    pub actualLocale: Locale,
-    pub validLocale: Locale,
-    pub currPattern: *const u16,
-    pub currencySpcBeforeSym: [UnicodeString; UNUM_CURRENCY_SPACING_COUNT as usize],
-    pub currencySpcAfterSym: [UnicodeString; UNUM_CURRENCY_SPACING_COUNT as usize],
-    pub fIsCustomCurrencySymbol: i8,
-    pub fIsCustomIntlCurrencySymbol: i8,
-    pub nsName: [i8; kInternalNumSysNameCapacity + 1],
+    pub actual_locale: Locale,
+    pub valid_locale: Locale,
+    pub curr_pattern: *const u16,
+    pub currency_spc_before_sym: [UnicodeString; UNUM_CURRENCY_SPACING_COUNT as usize],
+    pub currency_spc_after_sym: [UnicodeString; UNUM_CURRENCY_SPACING_COUNT as usize],
+    pub f_is_custom_currency_symbol: i8,
+    pub f_is_custom_intl_currency_symbol: i8,
+    pub ns_name: [i8; INTERNAL_NUM_SYS_NAME_CAPACITY + 1],
 }
 
 /// *
 /// Constants for specifying a number format symbol.
 /// @stable ICU 2.0
-pub type DecimalFormatSymbols_ENumberFormatSymbol = u32;
+pub type ENumberFormatSymbol = u32;
 impl DecimalFormatSymbols {
     /// * The decimal separator
-    pub const kDecimalSeparatorSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 0;
+    pub const DECIMAL_SEPARATOR_SYMBOL: ENumberFormatSymbol = 0;
     /// * The grouping separator
-    pub const kGroupingSeparatorSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 1;
+    pub const GROUPING_SEPARATOR_SYMBOL: ENumberFormatSymbol = 1;
     /// * The pattern separator
-    pub const kPatternSeparatorSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 2;
+    pub const PATTERN_SEPARATOR_SYMBOL: ENumberFormatSymbol = 2;
     /// * The percent sign
-    pub const kPercentSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 3;
+    pub const PERCENT_SYMBOL: ENumberFormatSymbol = 3;
     /// * Zero
-    pub const kZeroDigitSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 4;
+    pub const ZERO_DIGIT_SYMBOL: ENumberFormatSymbol = 4;
     /// * Character representing a digit in the pattern
-    pub const kDigitSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 5;
+    pub const DIGIT_SYMBOL: ENumberFormatSymbol = 5;
     /// * The minus sign
-    pub const kMinusSignSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 6;
+    pub const MINUS_SIGN_SYMBOL: ENumberFormatSymbol = 6;
     /// * The plus sign
-    pub const kPlusSignSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 7;
+    pub const PLUS_SIGN_SYMBOL: ENumberFormatSymbol = 7;
     /// * The currency symbol
-    pub const kCurrencySymbol: DecimalFormatSymbols_ENumberFormatSymbol = 8;
+    pub const CURRENCY_SYMBOL: ENumberFormatSymbol = 8;
     /// * The international currency symbol
-    pub const kIntlCurrencySymbol: DecimalFormatSymbols_ENumberFormatSymbol = 9;
+    pub const INTL_CURRENCY_SYMBOL: ENumberFormatSymbol = 9;
     /// * The monetary separator
-    pub const kMonetarySeparatorSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 10;
+    pub const MONETARY_SEPARATOR_SYMBOL: ENumberFormatSymbol = 10;
     /// * The exponential symbol
-    pub const kExponentialSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 11;
+    pub const EXPONENTIAL_SYMBOL: ENumberFormatSymbol = 11;
     /// * Per mill symbol - replaces kPermillSymbol
-    pub const kPerMillSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 12;
+    pub const PER_MILL_SYMBOL: ENumberFormatSymbol = 12;
     /// * Escape padding character
-    pub const kPadEscapeSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 13;
+    pub const PAD_ESCAPE_SYMBOL: ENumberFormatSymbol = 13;
     /// * Infinity symbol
-    pub const kInfinitySymbol: DecimalFormatSymbols_ENumberFormatSymbol = 14;
+    pub const INFINITY_SYMBOL: ENumberFormatSymbol = 14;
     /// * Nan symbol
-    pub const kNaNSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 15;
+    pub const NAN_SYMBOL: ENumberFormatSymbol = 15;
     /// * Significant digit symbol
     /// @stable ICU 3.0
-    pub const kSignificantDigitSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 16;
+    pub const SIGNIFICANT_DIGIT_SYMBOL: ENumberFormatSymbol = 16;
     /// * The monetary grouping separator
     /// @stable ICU 3.6
-    pub const kMonetaryGroupingSeparatorSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 17;
+    pub const MONETARY_GROUPING_SEPARATOR_SYMBOL: ENumberFormatSymbol = 17;
     /// * One
     /// @stable ICU 4.6
-    pub const kOneDigitSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 18;
+    pub const ONE_DIGIT_SYMBOL: ENumberFormatSymbol = 18;
     /// * Two
     /// @stable ICU 4.6
-    pub const kTwoDigitSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 19;
+    pub const TWO_DIGIT_SYMBOL: ENumberFormatSymbol = 19;
     /// * Three
     /// @stable ICU 4.6
-    pub const kThreeDigitSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 20;
+    pub const THREE_DIGIT_SYMBOL: ENumberFormatSymbol = 20;
     /// * Four
     /// @stable ICU 4.6
-    pub const kFourDigitSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 21;
+    pub const FOUR_DIGIT_SYMBOL: ENumberFormatSymbol = 21;
     /// * Five
     /// @stable ICU 4.6
-    pub const kFiveDigitSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 22;
+    pub const FIVE_DIGIT_SYMBOL: ENumberFormatSymbol = 22;
     /// * Six
     /// @stable ICU 4.6
-    pub const kSixDigitSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 23;
+    pub const SIX_DIGIT_SYMBOL: ENumberFormatSymbol = 23;
     /// * Seven
     /// @stable ICU 4.6
-    pub const kSevenDigitSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 24;
+    pub const SEVEN_DIGIT_SYMBOL: ENumberFormatSymbol = 24;
     /// * Eight
     /// @stable ICU 4.6
-    pub const kEightDigitSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 25;
+    pub const EIGHT_DIGIT_SYMBOL: ENumberFormatSymbol = 25;
     /// * Nine
     /// @stable ICU 4.6
-    pub const kNineDigitSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 26;
+    pub const NINE_DIGIT_SYMBOL: ENumberFormatSymbol = 26;
     /// * Multiplication sign.
     /// @stable ICU 54
-    pub const kExponentMultiplicationSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 27;
+    pub const EXPONENT_MULTIPLICATION_SYMBOL: ENumberFormatSymbol = 27;
     /// * Approximately sign.
     /// @internal
-    pub const kApproximatelySignSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 28;
-    pub const kFormatSymbolCount: DecimalFormatSymbols_ENumberFormatSymbol =
-        Self::kExponentMultiplicationSymbol.wrapping_add(2);
+    pub const APPROXIMATELY_SIGN_SYMBOL: ENumberFormatSymbol = 28;
+    pub const FORMAT_SYMBOL_COUNT: ENumberFormatSymbol = Self::EXPONENT_MULTIPLICATION_SYMBOL.wrapping_add(2);
 }

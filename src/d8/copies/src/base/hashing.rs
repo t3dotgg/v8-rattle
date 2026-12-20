@@ -4,40 +4,40 @@
 //
 // From src/base/hashing.h
 
-use crate::lib::__iterator::access::__Cr_begin_T_35_12849;
-use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::iterator::begin_ref_u8;
+use crate::lib::span::span;
 use crate::src::base::hashing::Hasher;
-use crate::src::base::vector::base_Vector_02473;
-use crate::src::d8::copies::lib::__iterator::access::{begin_Vector_u8, end_Vector_u8, end_span_const_u8, end_span_u8};
+use crate::src::base::vector::Vector;
+use crate::src::d8::copies::lib::iterator::{begin, end_u8_span, end_u8_span_2, end_u8_vector};
 
 impl Hasher {
     /// Hash a collection of values and combine the hashes into this hasher's hash.
     #[inline]
-    pub unsafe fn AddRange_span_const_u8(this: *mut Self, collection: __Cr_span_af3c9<u8, *const u8>) -> *mut Self {
-        Self::AddRange___wrap_iter_const_u8_ptr(
+    pub unsafe fn add_range_u8_span(this: *mut Self, collection: span<u8, *const u8>) -> *mut Self {
+        Self::add_range_with_last_str___wrap_iter(this, begin_ref_u8::<*const u8>(collection), end_u8_span(collection))
+    }
+
+    #[inline]
+    pub unsafe fn add_range_u8_span_2(this: *mut Self, collection: span<u8>) -> *mut Self {
+        Self::add_range_with_last_u8_ptr___wrap_iter(
             this,
-            __Cr_begin_T_35_12849::<*const u8>(collection),
-            end_span_const_u8(collection),
+            begin_ref_u8::<*mut u8>(collection),
+            end_u8_span_2(collection),
         )
     }
 
     #[inline]
-    pub unsafe fn AddRange_span_u8(this: *mut Self, collection: __Cr_span_af3c9<u8>) -> *mut Self {
-        Self::AddRange___wrap_iter_u8_ptr(this, __Cr_begin_T_35_12849::<*mut u8>(collection), end_span_u8(collection))
-    }
-
-    #[inline]
-    pub unsafe fn AddRange_Vector_u8(this: *mut Self, collection: base_Vector_02473<u8>) -> *mut Self {
-        Self::AddRange_u8_ptr(this, begin_Vector_u8(collection), end_Vector_u8(collection))
+    pub unsafe fn add_range_u8_vector_2(this: *mut Self, collection: Vector<u8>) -> *mut Self {
+        Self::add_range_with_last_u8_ptr(this, begin(collection), end_u8_vector(collection))
     }
 
     /// Hash multiple values and combine their hashes.
     #[inline]
-    pub unsafe fn Combine_i32_f64_f64(ts: i32, ts_2: *const f64, ts_3: *const f64) -> usize {
+    pub unsafe fn combine_f64(ts: i32, ts_2: *const f64, ts_3: *const f64) -> usize {
         let mut hasher = Self::new();
-        Self::Add_i32(&raw mut hasher, ts);
-        Self::Add_f64(&raw mut hasher, *ts_2);
-        Self::Add_f64(&raw mut hasher, *ts_3);
+        Self::add_i32(&raw mut hasher, ts);
+        Self::add::<f64>(&raw mut hasher, *ts_2);
+        Self::add::<f64>(&raw mut hasher, *ts_3);
         hasher.hash()
     }
 }
@@ -46,6 +46,4 @@ impl Hasher {
 /// pick {hash_combine(size_t, size_t)} instead. Thus remove this template and
 /// switch callers to {Hasher::Combine}.
 #[inline(always)]
-pub unsafe fn hash_combine_i32_f64_f64(vs: i32, vs_2: *const f64, vs_3: *const f64) -> usize {
-    Hasher::Combine_i32_f64_f64(vs, vs_2, vs_3)
-}
+pub unsafe fn hash_combine(vs: i32, vs_2: *const f64, vs_3: *const f64) -> usize { Hasher::combine_f64(vs, vs_2, vs_3) }

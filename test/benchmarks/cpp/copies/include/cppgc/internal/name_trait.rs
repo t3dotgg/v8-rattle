@@ -5,25 +5,16 @@
 // From include/cppgc/internal/name-trait.h
 
 use crate::include::cppgc::internal::name_trait::{HeapObjectName, HeapObjectNameForUnnamedObject, NameTrait};
-use crate::include::cppgc::name_provider::NameProvider;
 use crate::test_::benchmarks::cpp::bindings::{ManagedGlobalWrappable, ManagedWrappableValue};
 
 impl NameTrait<ManagedGlobalWrappable> {
-    #[inline]
-    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_508ef(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor_NameProvider_ptr(obj as *const NameProvider, name_retrieval_mode)
+    pub unsafe fn get_name_plain_managed_global_wrappable(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
+        Self::get_name_void(p0, HeapObjectNameForUnnamedObject::heap_object_name_for_unnamed_object(p1))
     }
 }
 
 impl NameTrait<ManagedWrappableValue> {
-    #[inline]
-    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_5398c(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor_NameProvider_ptr(obj as *const NameProvider, name_retrieval_mode)
+    pub unsafe fn get_name_plain_managed_wrappable_value(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
+        Self::get_name_void(p0, HeapObjectNameForUnnamedObject::heap_object_name_for_unnamed_object(p1))
     }
 }

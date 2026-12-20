@@ -4,56 +4,74 @@
 //
 // From src/execution/tiering-manager.cc, src/execution/tiering-manager.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::stdout;
-use crate::lib::__algorithm::max::max_FlagValue_i32;
-use crate::lib::__optional::comparison::__Cr_op_eq_T_T_206_ee55d;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::src::base::flags::base_op_and_T_T_10d27;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::numerics::safe_conversions::saturated_cast_i32_SaturationDefaultLimits_f64;
-use crate::src::baseline::baseline::CanCompileWithBaseline;
+use crate::lib::algorithm::max;
+use crate::lib::optional::optional;
+use crate::lib::ostream::{basic_ostream, print_str};
+use crate::src::base::flags::bitand_4;
+use crate::src::base::numerics::safe_conversions::{SATURATE_FAST_OP_IS_SUPPORTED, SaturateFastOpF64, saturated_cast};
+use crate::src::base::numerics::safe_conversions_impl::DstRangeRelationToSrcRangeImpl;
+use crate::src::baseline::baseline::can_compile_with_baseline;
 use crate::src::baseline::baseline_batch_compiler::BaselineBatchCompiler;
-use crate::src::codegen::compiler::{Compiler, IsMaglevEnabled, IsMaglevOsrEnabled};
+use crate::src::codegen::compiler::{ClearExceptionFlag, Compiler, is_maglev_enabled, is_maglev_osr_enabled};
 use crate::src::codegen::pending_optimization_table::ManualOptimizationTable;
-use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
+use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
 use crate::src::common::globals::{
-    CachedTieringDecision, ConcurrencyMode, ToString_ConcurrencyMode, cached_tiering_decision, concurrency_mode,
-    kInt32Size, kRelaxedLoad, kRelaxedStore,
+    CachedTieringDecision, ConcurrencyMode, HeapObjectReferenceType, INT32_SIZE, RELAXED_LOAD, RELAXED_STORE,
+    to_string_concurrency_mode,
 };
-use crate::src::diagnostics::code_tracer::CodeTracer_Scope;
+use crate::src::copies::lib::optional::eq_v_code_kind;
+use crate::src::diagnostics::code_tracer::CodeTracerScope;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::code_kind::{
-    CodeKind, CodeKindIsUnoptimizedJSFunction, CodeKindToString, code_kind, code_kind_flag,
+    CodeKind, CodeKindFlag, code_kind_flag, code_kind_is_unoptimized_js_function, code_kind_to_string,
 };
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
-use crate::src::objects::js_function::{JSFunction, budget_modification};
+use crate::src::objects::js_function::{BudgetModification, JSFunction};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::internal_Tagged_c3d49;
-use crate::src::objects::tagged_impl::ShortPrint__IO_FILE_ptr;
+use crate::src::objects::tagged::Tagged;
+use crate::src::objects::tagged_impl::short_print;
 use crate::src::sandbox::isolate::IsolateForSandbox;
-use crate::src::utils::utils::{PrintF, PrintF__IO_FILE_ptr};
+use crate::src::utils::utils::{print_f, print_f_io_file};
 
-pub type OptimizationReason = u8;
-pub mod optimization_reason {
-    pub const kDoNotOptimize: u8 = 0;
-    pub const kHotAndStable: u8 = 1;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TieringManager {
+    pub isolate: *mut Isolate,
 }
 
-pub unsafe fn OptimizationReasonToString(reason: OptimizationReason) -> *const i8 {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct OnInterruptTickScope {
+    pub no_gc: PerThreadAssertScopeEmpty<false>,
+}
+
+impl TieringManager {
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { isolate } }
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum OptimizationReason {
+    DoNotOptimize,
+    HotAndStable,
+}
+
+pub unsafe fn optimization_reason_to_string(reason: OptimizationReason) -> *const i8 {
     let index = reason as usize;
-    *(OptimizationReasonToString_reasons.p() as *mut *const i8).add(index)
+    *(OPTIMIZATION_REASON_TO_STRING_REASONS.p() as *mut *const i8).add(index)
 }
 
-pub static OptimizationReasonToString_reasons: rt::Global<[*const i8; 2]> =
+pub static OPTIMIZATION_REASON_TO_STRING_REASONS: rt::Global<[*const i8; 2]> =
     rt::Global::new([c"do not optimize".as_ptr(), c"hot and stable".as_ptr()]);
 
-pub unsafe fn op_shl(os: *mut ostream, reason: OptimizationReason) -> *mut ostream {
-    op_shl_char_traits_i8_i8_ptr(os, OptimizationReasonToString(reason))
+pub unsafe fn print_optimization_reason(os: *mut basic_ostream, reason: OptimizationReason) -> *mut basic_ostream {
+    print_str(os, optimization_reason_to_string(reason))
 }
 
 #[repr(C)]
@@ -66,24 +84,26 @@ pub struct OptimizationDecision {
 
 impl OptimizationDecision {
     #[inline]
-    pub unsafe fn Maglev() -> Self {
+    pub unsafe fn maglev() -> Self {
         // TODO(v8:7700): Consider using another reason here.
-        Self::new(optimization_reason::kHotAndStable, code_kind::MAGLEV, concurrency_mode::kConcurrent)
+        Self::new(OptimizationReason::HotAndStable, CodeKind::MAGLEV, ConcurrencyMode::Concurrent)
     }
 
     #[inline]
-    pub unsafe fn TurbofanHotAndStable() -> Self {
-        Self::new(optimization_reason::kHotAndStable, code_kind::TURBOFAN_JS, concurrency_mode::kConcurrent)
+    pub unsafe fn turbofan_hot_and_stable() -> Self {
+        Self::new(OptimizationReason::HotAndStable, CodeKind::TURBOFAN_JS, ConcurrencyMode::Concurrent)
     }
 
     #[inline]
-    pub unsafe fn DoNotOptimize() -> Self {
+    pub unsafe fn do_not_optimize() -> Self {
         // These values don't matter but we have to pass something.
-        Self::new(optimization_reason::kDoNotOptimize, code_kind::TURBOFAN_JS, concurrency_mode::kConcurrent)
+        Self::new(OptimizationReason::DoNotOptimize, CodeKind::TURBOFAN_JS, ConcurrencyMode::Concurrent)
     }
 
     #[inline]
-    pub unsafe fn should_optimize(self) -> bool { self.optimization_reason != optimization_reason::kDoNotOptimize }
+    pub unsafe fn should_optimize(self) -> bool {
+        !matches!(self.optimization_reason, OptimizationReason::DoNotOptimize)
+    }
 
     #[inline]
     pub unsafe fn new(
@@ -96,620 +116,624 @@ impl OptimizationDecision {
 }
 
 // Since we pass by value:
-const _: () = assert!(size_of::<OptimizationDecision>() <= kInt32Size as usize);
+const _: () = assert!(size_of::<OptimizationDecision>() <= INT32_SIZE as usize);
 
-pub unsafe fn TraceInOptimizationQueue(function: internal_Tagged_c3d49<JSFunction>, current_code_kind: CodeKind) {
-    if (*v8_flags.p()).trace_opt_verbose.to_bool() {
-        PrintF(
+pub unsafe fn trace_in_optimization_queue(function: Tagged<JSFunction>, current_code_kind: CodeKind) {
+    if (*V8_FLAGS.p()).trace_opt_verbose.to_bool() {
+        print_f(
             c"[not marking function %s (%s) for optimization: already queued]\n".as_ptr(),
             rt::va!(
-                rt::scoped(JSFunction::DebugNameCStr(function.op_arrow())).0.get(),
-                CodeKindToString(current_code_kind)
+                rt::scoped(JSFunction::debug_name_c_str(function.arrow())).0.get(),
+                code_kind_to_string(current_code_kind)
             ),
         );
     }
 }
 
-pub unsafe fn TraceHeuristicOptimizationDisallowed(function: internal_Tagged_c3d49<JSFunction>) {
-    if (*v8_flags.p()).trace_opt_verbose.to_bool() {
-        PrintF(c"[not marking function %s for optimization: marked with %%PrepareFunctionForOptimization for manual optimization]\n".as_ptr(), rt::va!(rt::scoped(JSFunction::DebugNameCStr(function.op_arrow())).0.get()));
+pub unsafe fn trace_heuristic_optimization_disallowed(function: Tagged<JSFunction>) {
+    if (*V8_FLAGS.p()).trace_opt_verbose.to_bool() {
+        print_f(c"[not marking function %s for optimization: marked with %%PrepareFunctionForOptimization for manual optimization]\n".as_ptr(), rt::va!(rt::scoped(JSFunction::debug_name_c_str(function.arrow())).0.get()));
     }
 }
 
-pub unsafe fn TraceRecompile(
-    isolate: *mut Isolate,
-    function: internal_Tagged_c3d49<JSFunction>,
-    d: OptimizationDecision,
-) {
-    if (*v8_flags.p()).trace_opt.to_bool() {
-        let mut scope = CodeTracer_Scope::new(Isolate::GetCodeTracer(isolate));
-        let _scope = rt::guard(&raw mut scope);
-        PrintF__IO_FILE_ptr(CodeTracer_Scope::file(&raw const scope), c"[marking ".as_ptr(), rt::va!());
-        ShortPrint__IO_FILE_ptr::<1>(function.base.base, CodeTracer_Scope::file(&raw const scope));
-        PrintF__IO_FILE_ptr(
-            CodeTracer_Scope::file(&raw const scope),
+pub unsafe fn trace_recompile(isolate: *mut Isolate, function: Tagged<JSFunction>, d: OptimizationDecision) {
+    if (*V8_FLAGS.p()).trace_opt.to_bool() {
+        rt::scoped!(CodeTracerScope, scope = CodeTracerScope::new(Isolate::get_code_tracer(isolate)));
+        print_f_io_file(CodeTracerScope::file(&raw const scope), c"[marking ".as_ptr(), rt::va!());
+        short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(
+            function.base.base,
+            CodeTracerScope::file(&raw const scope),
+        );
+        print_f_io_file(
+            CodeTracerScope::file(&raw const scope),
             c" for optimization to %s, %s, reason: %s".as_ptr(),
             rt::va!(
-                CodeKindToString(d.code_kind),
-                ToString_ConcurrencyMode(d.concurrency_mode),
-                OptimizationReasonToString(d.optimization_reason)
+                code_kind_to_string(d.code_kind),
+                to_string_concurrency_mode(d.concurrency_mode),
+                optimization_reason_to_string(d.optimization_reason)
             ),
         );
-        PrintF__IO_FILE_ptr(CodeTracer_Scope::file(&raw const scope), c"]\n".as_ptr(), rt::va!());
+        print_f_io_file(CodeTracerScope::file(&raw const scope), c"]\n".as_ptr(), rt::va!());
     }
 }
 
-pub unsafe fn TraceManualRecompile(
-    function: internal_Tagged_c3d49<JSFunction>,
+pub unsafe fn trace_manual_recompile(
+    function: Tagged<JSFunction>,
     code_kind: CodeKind,
     concurrency_mode: ConcurrencyMode,
 ) {
-    if (*v8_flags.p()).trace_opt.to_bool() {
-        PrintF(c"[manually marking ".as_ptr(), rt::va!());
-        ShortPrint__IO_FILE_ptr::<1>(function.base.base, *stdout.p());
-        PrintF(
+    if (*V8_FLAGS.p()).trace_opt.to_bool() {
+        print_f(c"[manually marking ".as_ptr(), rt::va!());
+        short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(function.base.base, *stdout.p());
+        print_f(
             c" for optimization to %s, %s]\n".as_ptr(),
-            rt::va!(CodeKindToString(code_kind), ToString_ConcurrencyMode(concurrency_mode)),
+            rt::va!(code_kind_to_string(code_kind), to_string_concurrency_mode(concurrency_mode)),
         );
     }
 }
 
 impl TieringManager {
-    pub unsafe fn Optimize(this: *mut Self, function: internal_Tagged_c3d49<JSFunction>, d: OptimizationDecision) {
-        TraceRecompile((*this).isolate_, function, d);
-        JSFunction::RequestOptimization(function.op_arrow(), (*this).isolate_, d.code_kind, d.concurrency_mode);
+    pub unsafe fn optimize(this: *mut Self, function: Tagged<JSFunction>, d: OptimizationDecision) {
+        trace_recompile((*this).isolate, function, d);
+        JSFunction::request_optimization(function.arrow(), (*this).isolate, d.code_kind, d.concurrency_mode);
     }
 
-    pub unsafe fn MarkForTurboFanOptimization(this: *mut Self, function: internal_Tagged_c3d49<JSFunction>) {
-        Self::Optimize(this, function, OptimizationDecision::TurbofanHotAndStable());
+    pub unsafe fn mark_for_turbo_fan_optimization(this: *mut Self, function: Tagged<JSFunction>) {
+        Self::optimize(this, function, OptimizationDecision::turbofan_hot_and_stable());
     }
 }
 
 /// Returns true when |function| should be enqueued for sparkplug compilation for
 /// the first time.
-pub unsafe fn FirstTimeTierUpToSparkplug(isolate: *mut Isolate, function: internal_Tagged_c3d49<JSFunction>) -> bool {
+pub unsafe fn first_time_tier_up_to_sparkplug(isolate: *mut Isolate, function: Tagged<JSFunction>) -> bool {
     // We request sparkplug even in the presence of a fbv, if we are
     // running ignition and haven't enqueued the function for sparkplug
     // batch compilation yet. This ensures we tier-up to sparkplug when the
     // feedback vector is allocated eagerly (e.g. for logging function
-    // events; see JSFunction::InitializeFeedbackCell()).
-    !JSFunction::has_feedback_vector(function.op_arrow())
-        || (JSFunction::ActiveTierIsIgnition(function.op_arrow(), IsolateForSandbox::new_Isolate(isolate))
-            && CanCompileWithBaseline(isolate, JSFunction::shared(function.op_arrow()))
-            && SharedFunctionInfo::cached_tiering_decision(JSFunction::shared(function.op_arrow()).op_arrow())
-                == cached_tiering_decision::kPending)
+    // events; see JSFunction::initialize_feedback_cell()).
+    !JSFunction::has_feedback_vector(function.arrow())
+        || (JSFunction::active_tier_is_ignition(function.arrow(), IsolateForSandbox::new::<Isolate>(isolate))
+            && can_compile_with_baseline(isolate, JSFunction::shared(function.arrow()))
+            && matches!(
+                SharedFunctionInfo::cached_tiering_decision(JSFunction::shared(function.arrow()).arrow()),
+                CachedTieringDecision::Pending
+            ))
 }
 
-pub unsafe fn TiersUpToMaglev(code_kind: CodeKind) -> bool {
-    IsMaglevEnabled() && CodeKindIsUnoptimizedJSFunction(code_kind)
+pub unsafe fn tiers_up_to_maglev(code_kind: CodeKind) -> bool {
+    is_maglev_enabled() && code_kind_is_unoptimized_js_function(code_kind)
 }
 
-pub unsafe fn TiersUpToMaglev_optional_CodeKind(mut code_kind: __Cr_optional_15d95<u8>) -> bool {
-    code_kind.base.base.base.base.base.__Cr_has_value_const_bef97()
-        && TiersUpToMaglev(*__Cr_optional_15d95::<u8>::__Cr_value_f7c19(&raw mut code_kind))
+pub unsafe fn tiers_up_to_maglev_optional(mut code_kind: optional<CodeKind>) -> bool {
+    code_kind.base.base.base.base.base.has_value()
+        && tiers_up_to_maglev(*optional::<CodeKind>::value_mut(&raw mut code_kind))
 }
 
 /// Decrease times of interrupt budget underflow, the reason of not setting
 /// to INT_MAX is the interrupt budget may overflow when doing add
 /// operation for forward jump.
-pub const kMaxInterruptBudget: i32 = i32::MAX / 2;
+pub const MAX_INTERRUPT_BUDGET: i32 = i32::MAX / 2;
 
-pub unsafe fn ScaleInterruptBudget_isize(invocations: isize, bytecode_length: i32) -> i32 {
+pub unsafe fn scale_interrupt_budget(invocations: isize, bytecode_length: i32) -> i32 {
     let budget = invocations.wrapping_mul(bytecode_length as isize);
-    rt::clamp(budget, 0isize, kMaxInterruptBudget as isize) as i32
+    rt::clamp(budget, 0isize, MAX_INTERRUPT_BUDGET as isize) as i32
 }
 
-pub unsafe fn ScaleInterruptBudget(invocations: f64, bytecode_length: i32) -> i32 {
+pub unsafe fn scale_interrupt_budget_f64(invocations: f64, bytecode_length: i32) -> i32 {
     let budget = invocations * bytecode_length as f64;
-    rt::clamp(saturated_cast_i32_SaturationDefaultLimits_f64(budget), 0i32, kMaxInterruptBudget)
+    rt::clamp(
+        saturated_cast::<
+            f64,
+            i32,
+            { SATURATE_FAST_OP_IS_SUPPORTED },
+            SaturateFastOpF64<i32>,
+            DstRangeRelationToSrcRangeImpl<i32, f64>,
+        >(budget),
+        0i32,
+        MAX_INTERRUPT_BUDGET,
+    )
 }
 
-pub unsafe fn InterruptBudgetFor(
+pub unsafe fn interrupt_budget_for(
     isolate: *mut Isolate,
-    mut code_kind: __Cr_optional_15d95<u8>,
-    function: internal_Tagged_c3d49<JSFunction>,
+    mut code_kind: optional<CodeKind>,
+    function: Tagged<JSFunction>,
     cached_tiering_decision: CachedTieringDecision,
     bytecode_length: i32,
 ) -> i32 {
     let existing_request =
-        JSFunction::GetRequestedOptimizationIfAny(function.op_arrow(), isolate, concurrency_mode::kConcurrent);
-    let maybe_ml_osr =
-        IsMaglevOsrEnabled() && __Cr_op_eq_T_T_206_ee55d(&raw const existing_request, &code_kind::MAGLEV);
-    let maybe_tf_osr = (*v8_flags.p()).use_osr.to_bool()
-        && (__Cr_op_eq_T_T_206_ee55d(&raw const existing_request, &code_kind::TURBOFAN_JS)
-            || (code_kind.base.base.base.base.base.__Cr_has_value_const_bef97()
-                && *__Cr_optional_15d95::<u8>::__Cr_value_f7c19(&raw mut code_kind) == code_kind::TURBOFAN_JS));
-    let tiering_in_progress = JSFunction::tiering_in_progress(function.op_arrow());
-    let osr_tiering_in_progress = JSFunction::osr_tiering_in_progress(function.op_arrow());
+        JSFunction::get_requested_optimization_if_any(function.arrow(), isolate, ConcurrencyMode::Concurrent);
+    let maybe_ml_osr = is_maglev_osr_enabled() && eq_v_code_kind(&raw const existing_request, &CodeKind::MAGLEV);
+    let maybe_tf_osr = (*V8_FLAGS.p()).use_osr.to_bool()
+        && (eq_v_code_kind(&raw const existing_request, &CodeKind::TURBOFAN_JS)
+            || (code_kind.base.base.base.base.base.has_value()
+                && matches!(*optional::<CodeKind>::value_mut(&raw mut code_kind), CodeKind::TURBOFAN_JS)));
+    let tiering_in_progress = JSFunction::tiering_in_progress(function.arrow());
+    let osr_tiering_in_progress = JSFunction::osr_tiering_in_progress(function.arrow());
     // Avoid interrupts while we're already tiering.
     if tiering_in_progress && !osr_tiering_in_progress {
-        return kMaxInterruptBudget;
+        return MAX_INTERRUPT_BUDGET;
     }
     // Stretch loop interrupts while tiering is already in progress.
     let osr_factor = if osr_tiering_in_progress {
-        rt::f64_to_i32((*v8_flags.p()).invocation_count_for_osr_factor_while_tiering_in_progress.to_f64())
+        rt::f64_to_i32((*V8_FLAGS.p()).invocation_count_for_osr_factor_while_tiering_in_progress.to_f64())
     } else {
         1i32
     } as f64;
     if maybe_tf_osr {
-        return ScaleInterruptBudget(
-            osr_factor * (*v8_flags.p()).invocation_count_for_osr.to_i32() as f64,
+        return scale_interrupt_budget_f64(
+            osr_factor * (*V8_FLAGS.p()).invocation_count_for_osr.to_i32() as f64,
             bytecode_length,
         );
     }
     if maybe_ml_osr {
-        return ScaleInterruptBudget(
-            osr_factor * (*v8_flags.p()).invocation_count_for_maglev_osr.to_i32() as f64,
+        return scale_interrupt_budget_f64(
+            osr_factor * (*V8_FLAGS.p()).invocation_count_for_maglev_osr.to_i32() as f64,
             bytecode_length,
         );
     }
-    if TiersUpToMaglev_optional_CodeKind(code_kind)
-        && !JSFunction::IsTieringRequestedOrInProgress(function.op_arrow(), isolate)
+    if tiers_up_to_maglev_optional(code_kind)
+        && !JSFunction::is_tiering_requested_or_in_progress(function.arrow(), isolate)
     {
-        if (*v8_flags.p()).profile_guided_optimization.to_bool() {
+        if (*V8_FLAGS.p()).profile_guided_optimization.to_bool() {
             match cached_tiering_decision {
-                cached_tiering_decision::kDelayMaglev => {
-                    return ScaleInterruptBudget_isize(
-                        ((*max_FlagValue_i32(
-                            &raw const (*v8_flags.p()).invocation_count_for_maglev,
-                            &raw const (*v8_flags.p()).minimum_invocations_after_ic_update,
+                CachedTieringDecision::DelayMaglev => {
+                    return scale_interrupt_budget(
+                        ((*max::<FlagValue<i32>>(
+                            &raw const (*V8_FLAGS.p()).invocation_count_for_maglev,
+                            &raw const (*V8_FLAGS.p()).minimum_invocations_after_ic_update,
                         ))
                         .to_i32() as isize)
-                            .wrapping_add((*v8_flags.p()).invocation_count_for_maglev_with_delay.to_i32() as isize),
+                            .wrapping_add((*V8_FLAGS.p()).invocation_count_for_maglev_with_delay.to_i32() as isize),
                         bytecode_length,
                     );
                 }
-                cached_tiering_decision::kEarlyMaglev | cached_tiering_decision::kEarlyTurbofan => {
-                    return ScaleInterruptBudget_isize(
-                        (*v8_flags.p()).invocation_count_for_early_optimization.to_i32() as isize,
+                CachedTieringDecision::EarlyMaglev | CachedTieringDecision::EarlyTurbofan => {
+                    return scale_interrupt_budget(
+                        (*V8_FLAGS.p()).invocation_count_for_early_optimization.to_i32() as isize,
                         bytecode_length,
                     );
                 }
-                cached_tiering_decision::kPending
-                | cached_tiering_decision::kEarlySparkplug
-                | cached_tiering_decision::kNormal => {
-                    return ScaleInterruptBudget_isize(
-                        (*v8_flags.p()).invocation_count_for_maglev.to_i32() as isize,
+                CachedTieringDecision::Pending
+                | CachedTieringDecision::EarlySparkplug
+                | CachedTieringDecision::Normal => {
+                    return scale_interrupt_budget(
+                        (*V8_FLAGS.p()).invocation_count_for_maglev.to_i32() as isize,
                         bytecode_length,
                     );
                 }
-                _ => {}
             }
-            // The enum value is coming from inside the sandbox and while the switch
-            // is exhaustive, it's not guaranteed that value is one of the declared
-            // values.
-            rt::fatal!(V8_Fatal, c"unreachable code");
         }
-        return ScaleInterruptBudget_isize(
-            (*v8_flags.p()).invocation_count_for_maglev.to_i32() as isize,
-            bytecode_length,
-        );
+        return scale_interrupt_budget((*V8_FLAGS.p()).invocation_count_for_maglev.to_i32() as isize, bytecode_length);
     }
-    ScaleInterruptBudget_isize((*v8_flags.p()).invocation_count_for_turbofan.to_i32() as isize, bytecode_length)
+    scale_interrupt_budget((*V8_FLAGS.p()).invocation_count_for_turbofan.to_i32() as isize, bytecode_length)
 }
 
 impl TieringManager {
     /// For use when a JSFunction is available.
-    pub unsafe fn InterruptBudgetFor(
+    pub unsafe fn interrupt_budget_for(
         isolate: *mut Isolate,
-        function: internal_Tagged_c3d49<JSFunction>,
-        override_active_tier: __Cr_optional_15d95<u8>,
+        function: Tagged<JSFunction>,
+        override_active_tier: optional<CodeKind>,
     ) -> i32 {
         let bytecode_length = BytecodeArray::length(
-            SharedFunctionInfo::GetBytecodeArray_Isolate(JSFunction::shared(function.op_arrow()).op_arrow(), isolate)
-                .op_arrow(),
+            SharedFunctionInfo::get_bytecode_array_isolate(JSFunction::shared(function.arrow()).arrow(), isolate)
+                .arrow(),
         );
-        if FirstTimeTierUpToSparkplug(isolate, function) {
-            return ScaleInterruptBudget_isize(
-                (*v8_flags.p()).invocation_count_for_feedback_allocation.to_i32() as isize,
+        if first_time_tier_up_to_sparkplug(isolate, function) {
+            return scale_interrupt_budget(
+                (*V8_FLAGS.p()).invocation_count_for_feedback_allocation.to_i32() as isize,
                 bytecode_length,
             );
         }
-        if bytecode_length > (*v8_flags.p()).max_optimized_bytecode_size.to_i32() {
-            return kMaxInterruptBudget;
+        if bytecode_length > (*V8_FLAGS.p()).max_optimized_bytecode_size.to_i32() {
+            return MAX_INTERRUPT_BUDGET;
         }
-        InterruptBudgetFor(
+        interrupt_budget_for(
             isolate,
-            if override_active_tier.__Cr_to_bool_const_b2e93() {
+            if override_active_tier.to_bool() {
                 override_active_tier
             } else {
-                JSFunction::GetActiveTier(function.op_arrow(), IsolateForSandbox::new_Isolate(isolate))
+                JSFunction::get_active_tier(function.arrow(), IsolateForSandbox::new::<Isolate>(isolate))
             },
             function,
-            SharedFunctionInfo::cached_tiering_decision(JSFunction::shared(function.op_arrow()).op_arrow()),
+            SharedFunctionInfo::cached_tiering_decision(JSFunction::shared(function.arrow()).arrow()),
             bytecode_length,
         )
     }
 }
 
-pub unsafe fn TrySetOsrUrgency(isolate: *mut Isolate, function: internal_Tagged_c3d49<JSFunction>, osr_urgency: i32) {
-    let shared = JSFunction::shared(function.op_arrow());
-    if !(*v8_flags.p()).use_osr.to_bool() {
+pub unsafe fn try_set_osr_urgency(isolate: *mut Isolate, function: Tagged<JSFunction>, osr_urgency: i32) {
+    let shared = JSFunction::shared(function.arrow());
+    if !(*V8_FLAGS.p()).use_osr.to_bool() {
         return;
     }
     if SharedFunctionInfo::optimization_disabled(
-        shared.op_arrow(),
-        if !(*v8_flags.p()).maglev.to_bool()
-            || ((*v8_flags.p()).turbofan.to_bool()
-                && JSFunction::ActiveTierIsMaglev(function.op_arrow(), IsolateForSandbox::new_Isolate(isolate)))
+        shared.arrow(),
+        if !(*V8_FLAGS.p()).maglev.to_bool()
+            || ((*V8_FLAGS.p()).turbofan.to_bool()
+                && JSFunction::active_tier_is_maglev(function.arrow(), IsolateForSandbox::new::<Isolate>(isolate)))
         {
-            code_kind::TURBOFAN_JS
+            CodeKind::TURBOFAN_JS
         } else {
-            code_kind::MAGLEV
+            CodeKind::MAGLEV
         },
     ) {
         return;
     }
     // We've passed all checks - bump the OSR urgency.
 
-    let fv = JSFunction::feedback_vector(function.op_arrow());
-    if (*v8_flags.p()).trace_osr.to_bool() {
-        let mut scope = CodeTracer_Scope::new(Isolate::GetCodeTracer(isolate));
-        let _scope = rt::guard(&raw mut scope);
-        PrintF__IO_FILE_ptr(
-            CodeTracer_Scope::file(&raw const scope),
+    let fv = JSFunction::feedback_vector(function.arrow());
+    if (*V8_FLAGS.p()).trace_osr.to_bool() {
+        rt::scoped!(CodeTracerScope, scope = CodeTracerScope::new(Isolate::get_code_tracer(isolate)));
+        print_f_io_file(
+            CodeTracerScope::file(&raw const scope),
             c"[OSR - setting osr urgency. function: %s, old urgency: %d, new urgency: %d]\n".as_ptr(),
             rt::va!(
-                rt::scoped(JSFunction::DebugNameCStr(function.op_arrow())).0.get(),
-                FeedbackVector::osr_urgency(fv.op_arrow()),
+                rt::scoped(JSFunction::debug_name_c_str(function.arrow())).0.get(),
+                FeedbackVector::osr_urgency(fv.arrow()),
                 osr_urgency
             ),
         );
     }
-    FeedbackVector::set_osr_urgency(fv.op_arrow(), osr_urgency);
+    FeedbackVector::set_osr_urgency(fv.arrow(), osr_urgency);
 }
 
-pub unsafe fn TryIncrementOsrUrgency(isolate: *mut Isolate, function: internal_Tagged_c3d49<JSFunction>) {
-    let old_urgency = FeedbackVector::osr_urgency(JSFunction::feedback_vector(function.op_arrow()).op_arrow());
-    let new_urgency = old_urgency.wrapping_add(1).min(FeedbackVector::kMaxOsrUrgency);
-    TrySetOsrUrgency(isolate, function, new_urgency);
+pub unsafe fn try_increment_osr_urgency(isolate: *mut Isolate, function: Tagged<JSFunction>) {
+    let old_urgency = FeedbackVector::osr_urgency(JSFunction::feedback_vector(function.arrow()).arrow());
+    let new_urgency = old_urgency.wrapping_add(1).min(FeedbackVector::MAX_OSR_URGENCY);
+    try_set_osr_urgency(isolate, function, new_urgency);
 }
 
-pub unsafe fn TryRequestOsrAtNextOpportunity(isolate: *mut Isolate, function: internal_Tagged_c3d49<JSFunction>) {
-    TrySetOsrUrgency(isolate, function, FeedbackVector::kMaxOsrUrgency);
+pub unsafe fn try_request_osr_at_next_opportunity(isolate: *mut Isolate, function: Tagged<JSFunction>) {
+    try_set_osr_urgency(isolate, function, FeedbackVector::MAX_OSR_URGENCY);
 }
 
 impl TieringManager {
     /// After this request, the next JumpLoop will perform OSR.
-    pub unsafe fn RequestOsrAtNextOpportunity(this: *mut Self, function: internal_Tagged_c3d49<JSFunction>) {
-        TryRequestOsrAtNextOpportunity((*this).isolate_, function);
+    pub unsafe fn request_osr_at_next_opportunity(this: *mut Self, function: Tagged<JSFunction>) {
+        try_request_osr_at_next_opportunity((*this).isolate, function);
     }
 
     /// Make the decision whether to optimize the given function, and mark it for
     /// optimization if the decision was 'yes'.
     /// This function is also responsible for bumping the OSR urgency.
-    pub unsafe fn MaybeOptimizeFrame(
-        this: *mut Self,
-        function: internal_Tagged_c3d49<JSFunction>,
-        current_code_kind: CodeKind,
-    ) {
-        let tiering_in_progress = JSFunction::tiering_in_progress(function.op_arrow());
+    pub unsafe fn maybe_optimize_frame(this: *mut Self, function: Tagged<JSFunction>, current_code_kind: CodeKind) {
+        let tiering_in_progress = JSFunction::tiering_in_progress(function.arrow());
         let osr_in_progress =
-            FeedbackVector::osr_tiering_in_progress(JSFunction::feedback_vector(function.op_arrow()).op_arrow());
+            FeedbackVector::osr_tiering_in_progress(JSFunction::feedback_vector(function.arrow()).arrow());
         // Attenzione! Update this constant in case the condition below changes.
         if tiering_in_progress || osr_in_progress {
-            if (*v8_flags.p()).concurrent_recompilation_front_running.to_bool()
+            if (*V8_FLAGS.p()).concurrent_recompilation_front_running.to_bool()
                 && ((tiering_in_progress
-                    && JSFunction::ActiveTierIsMaglev(
-                        function.op_arrow(),
-                        IsolateForSandbox::new_Isolate((*this).isolate_),
+                    && JSFunction::active_tier_is_maglev(
+                        function.arrow(),
+                        IsolateForSandbox::new::<Isolate>((*this).isolate),
                     ))
                     || (osr_in_progress
                         && FeedbackVector::maybe_has_optimized_osr_code(
-                            JSFunction::feedback_vector(function.op_arrow()).op_arrow(),
+                            JSFunction::feedback_vector(function.arrow()).arrow(),
                         )))
             {
                 // TODO(olivf): In the case of Maglev we tried a queue with two
                 // priorities, but it seems not actually beneficial. More
                 // investigation is needed.
-                Isolate::IncreaseConcurrentOptimizationPriority(
-                    (*this).isolate_,
-                    code_kind::TURBOFAN_JS,
-                    JSFunction::shared(function.op_arrow()),
+                Isolate::increase_concurrent_optimization_priority(
+                    (*this).isolate,
+                    CodeKind::TURBOFAN_JS,
+                    JSFunction::shared(function.arrow()),
                 );
             }
             // Note: This effectively disables further tiering actions (e.g. OSR, or
             // tiering up into Maglev) for the function while it is being compiled.
-            TraceInOptimizationQueue(function, current_code_kind);
+            trace_in_optimization_queue(function, current_code_kind);
             return;
         }
-        if (*v8_flags.p()).allow_natives_syntax.to_bool()
-            && ManualOptimizationTable::IsMarkedForManualOptimization((*this).isolate_, function)
+        if (*V8_FLAGS.p()).allow_natives_syntax.to_bool()
+            && ManualOptimizationTable::is_marked_for_manual_optimization((*this).isolate, function)
         {
-            TraceHeuristicOptimizationDisallowed(function);
+            trace_heuristic_optimization_disallowed(function);
             return;
         }
         if SharedFunctionInfo::optimization_disabled(
-            JSFunction::shared(function.op_arrow()).op_arrow(),
-            if current_code_kind == code_kind::MAGLEV { code_kind::TURBOFAN_JS } else { code_kind::MAGLEV },
+            JSFunction::shared(function.arrow()).arrow(),
+            if matches!(current_code_kind, CodeKind::MAGLEV) { CodeKind::TURBOFAN_JS } else { CodeKind::MAGLEV },
         ) {
             return;
         }
-        if (*v8_flags.p()).always_osr.to_bool() {
-            TryRequestOsrAtNextOpportunity((*this).isolate_, function);
+        if (*V8_FLAGS.p()).always_osr.to_bool() {
+            try_request_osr_at_next_opportunity((*this).isolate, function);
             // Continue below and do a normal optimized compile as well.
         }
-        let maglev_osr = IsMaglevOsrEnabled();
+        let maglev_osr = is_maglev_osr_enabled();
         let available_kinds =
-            JSFunction::GetAvailableCodeKinds(function.op_arrow(), IsolateForSandbox::new_Isolate((*this).isolate_));
-        let waiting_for_tierup = (current_code_kind < code_kind::TURBOFAN_JS
-            && base_op_and_T_T_10d27(available_kinds, code_kind_flag::TURBOFAN_JS).to_i32() != 0)
+            JSFunction::get_available_code_kinds(function.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate));
+        let waiting_for_tierup = ((current_code_kind as u8) < CodeKind::TURBOFAN_JS as u8
+            && bitand_4::<CodeKindFlag, i32>(available_kinds, code_kind_flag::TURBOFAN_JS).to_i32() != 0)
             || (maglev_osr
-                && current_code_kind < code_kind::MAGLEV
-                && base_op_and_T_T_10d27(available_kinds, code_kind_flag::MAGLEV).to_i32() != 0);
+                && (current_code_kind as u8) < CodeKind::MAGLEV as u8
+                && bitand_4::<CodeKindFlag, i32>(available_kinds, code_kind_flag::MAGLEV).to_i32() != 0);
         // Baseline OSR uses a separate mechanism and must not be considered here,
-        // therefore we limit to kOptimizedJSFunctionCodeKindsMask.
-        if JSFunction::IsOptimizationRequested(function.op_arrow(), (*this).isolate_) || waiting_for_tierup {
+        // therefore we limit to OPTIMIZED_JS_FUNCTION_CODE_KINDS_MASK.
+        if JSFunction::is_optimization_requested(function.arrow(), (*this).isolate) || waiting_for_tierup {
             if maglev_osr
-                && current_code_kind == code_kind::MAGLEV
-                && ((*v8_flags.p()).osr_from_maglev.to_i32() == 0
-                    || Isolate::EfficiencyModeEnabled((*this).isolate_)
-                    || Isolate::BatterySaverModeEnabled((*this).isolate_))
+                && matches!(current_code_kind, CodeKind::MAGLEV)
+                && ((*V8_FLAGS.p()).osr_from_maglev.to_i32() == 0
+                    || Isolate::efficiency_mode_enabled((*this).isolate)
+                    || Isolate::battery_saver_mode_enabled((*this).isolate))
             {
                 return;
             }
             // OSR kicks in only once we've previously decided to tier up, but we are
             // still in a lower-tier frame (this implies a long-running loop).
-            TryIncrementOsrUrgency((*this).isolate_, function);
+            try_increment_osr_urgency((*this).isolate, function);
             // Return unconditionally and don't run through the optimization decision
             // again; we've already decided to tier up previously.
             return;
         }
-        let existing_request = JSFunction::GetRequestedOptimizationIfAny(
-            function.op_arrow(),
-            (*this).isolate_,
-            concurrency_mode::kConcurrent,
+        let existing_request = JSFunction::get_requested_optimization_if_any(
+            function.arrow(),
+            (*this).isolate,
+            ConcurrencyMode::Concurrent,
         );
-        let mut d = Self::ShouldOptimize(this, JSFunction::feedback_vector(function.op_arrow()), current_code_kind);
+        let mut d = Self::should_optimize(this, JSFunction::feedback_vector(function.arrow()), current_code_kind);
         // We might be stuck in a baseline frame that wants to tier up to Maglev, but
         // is in a loop, and can't OSR, because Maglev doesn't have OSR. Allow it to
-        // skip over Maglev by re-checking ShouldOptimize as if we were in Maglev.
-        if !Isolate::EfficiencyModeEnabled((*this).isolate_)
+        // skip over Maglev by re-checking should_optimize as if we were in Maglev.
+        if !Isolate::efficiency_mode_enabled((*this).isolate)
             && !maglev_osr
             && d.should_optimize()
-            && d.code_kind == code_kind::MAGLEV
+            && matches!(d.code_kind, CodeKind::MAGLEV)
         {
-            let is_marked_for_maglev_optimization =
-                __Cr_op_eq_T_T_206_ee55d(&raw const existing_request, &code_kind::MAGLEV)
-                    || base_op_and_T_T_10d27(available_kinds, code_kind_flag::MAGLEV).to_i32() != 0;
+            let is_marked_for_maglev_optimization = eq_v_code_kind(&raw const existing_request, &CodeKind::MAGLEV)
+                || bitand_4::<CodeKindFlag, i32>(available_kinds, code_kind_flag::MAGLEV).to_i32() != 0;
             if is_marked_for_maglev_optimization {
-                d = Self::ShouldOptimize(this, JSFunction::feedback_vector(function.op_arrow()), code_kind::MAGLEV);
+                d = Self::should_optimize(this, JSFunction::feedback_vector(function.arrow()), CodeKind::MAGLEV);
             }
         }
-        if Isolate::EfficiencyModeEnabled((*this).isolate_) && d.code_kind != code_kind::TURBOFAN_JS {
-            d.concurrency_mode = concurrency_mode::kSynchronous;
+        if Isolate::efficiency_mode_enabled((*this).isolate) && !matches!(d.code_kind, CodeKind::TURBOFAN_JS) {
+            d.concurrency_mode = ConcurrencyMode::Synchronous;
         }
         if d.should_optimize() {
-            Self::Optimize(this, function, d);
+            Self::optimize(this, function, d);
         }
     }
 
     /// After next tick indicates whether we've precremented the ticks before
     /// calling this function, or whether we're pretending that we already got the
     /// tick.
-    pub unsafe fn ShouldOptimize(
+    pub unsafe fn should_optimize(
         this: *mut Self,
-        feedback_vector: internal_Tagged_c3d49<FeedbackVector>,
+        feedback_vector: Tagged<FeedbackVector>,
         current_code_kind: CodeKind,
     ) -> OptimizationDecision {
-        let shared = FeedbackVector::shared_function_info(feedback_vector.op_arrow());
-        if current_code_kind == code_kind::TURBOFAN_JS {
-            return OptimizationDecision::DoNotOptimize();
+        let shared = FeedbackVector::shared_function_info(feedback_vector.arrow());
+        if matches!(current_code_kind, CodeKind::TURBOFAN_JS) {
+            return OptimizationDecision::do_not_optimize();
         }
-        if TiersUpToMaglev(current_code_kind)
-            && SharedFunctionInfo::PassesFilter(shared.op_arrow(), (*v8_flags.p()).maglev_filter.to_i8_ptr())
-            && !SharedFunctionInfo::maglev_compilation_failed(shared.op_arrow())
+        if tiers_up_to_maglev(current_code_kind)
+            && SharedFunctionInfo::passes_filter(shared.arrow(), (*V8_FLAGS.p()).maglev_filter.to_str())
+            && !SharedFunctionInfo::maglev_compilation_failed(shared.arrow())
         {
-            if (*v8_flags.p()).profile_guided_optimization.to_bool()
-                && SharedFunctionInfo::cached_tiering_decision(shared.op_arrow())
-                    == cached_tiering_decision::kEarlyTurbofan
+            if (*V8_FLAGS.p()).profile_guided_optimization.to_bool()
+                && matches!(
+                    SharedFunctionInfo::cached_tiering_decision(shared.arrow()),
+                    CachedTieringDecision::EarlyTurbofan
+                )
             {
-                return OptimizationDecision::TurbofanHotAndStable();
+                return OptimizationDecision::turbofan_hot_and_stable();
             }
-            return OptimizationDecision::Maglev();
+            return OptimizationDecision::maglev();
         }
-        if !(*v8_flags.p()).turbofan.to_bool()
-            || !SharedFunctionInfo::PassesFilter(shared.op_arrow(), (*v8_flags.p()).turbo_filter.to_i8_ptr())
-            || ((*v8_flags.p()).efficiency_mode_disable_turbofan.to_bool()
-                && Isolate::EfficiencyModeEnabled((*this).isolate_))
-            || Isolate::BatterySaverModeEnabled((*this).isolate_)
+        if !(*V8_FLAGS.p()).turbofan.to_bool()
+            || !SharedFunctionInfo::passes_filter(shared.arrow(), (*V8_FLAGS.p()).turbo_filter.to_str())
+            || ((*V8_FLAGS.p()).efficiency_mode_disable_turbofan.to_bool()
+                && Isolate::efficiency_mode_enabled((*this).isolate))
+            || Isolate::battery_saver_mode_enabled((*this).isolate)
         {
-            return OptimizationDecision::DoNotOptimize();
+            return OptimizationDecision::do_not_optimize();
         }
-        if Isolate::EfficiencyModeEnabled((*this).isolate_)
-            && (*v8_flags.p()).efficiency_mode_delay_turbofan_multiply.to_i32() != 0
-            && (FeedbackVector::invocation_count(feedback_vector.op_arrow()) as isize)
-                < ((*v8_flags.p()).invocation_count_for_turbofan.to_i32() as isize)
-                    .wrapping_mul((*v8_flags.p()).efficiency_mode_delay_turbofan_multiply.to_i32() as isize)
+        if Isolate::efficiency_mode_enabled((*this).isolate)
+            && (*V8_FLAGS.p()).efficiency_mode_delay_turbofan_multiply.to_i32() != 0
+            && (FeedbackVector::invocation_count(feedback_vector.arrow()) as isize)
+                < ((*V8_FLAGS.p()).invocation_count_for_turbofan.to_i32() as isize)
+                    .wrapping_mul((*V8_FLAGS.p()).efficiency_mode_delay_turbofan_multiply.to_i32() as isize)
         {
-            return OptimizationDecision::DoNotOptimize();
+            return OptimizationDecision::do_not_optimize();
         }
-        let bytecode = SharedFunctionInfo::GetBytecodeArray_Isolate(shared.op_arrow(), (*this).isolate_);
-        if BytecodeArray::length(bytecode.op_arrow()) > (*v8_flags.p()).max_optimized_bytecode_size.to_i32() {
-            return OptimizationDecision::DoNotOptimize();
+        let bytecode = SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow(), (*this).isolate);
+        if BytecodeArray::length(bytecode.arrow()) > (*V8_FLAGS.p()).max_optimized_bytecode_size.to_i32() {
+            return OptimizationDecision::do_not_optimize();
         }
-        OptimizationDecision::TurbofanHotAndStable()
+        OptimizationDecision::turbofan_hot_and_stable()
     }
 }
 
-pub unsafe fn ShouldResetInterruptBudgetByICChange(cached_tiering_decision: CachedTieringDecision) -> bool {
+pub unsafe fn should_reset_interrupt_budget_by_ic_change(cached_tiering_decision: CachedTieringDecision) -> bool {
     match cached_tiering_decision {
-        cached_tiering_decision::kEarlyMaglev | cached_tiering_decision::kEarlyTurbofan => return false,
-        cached_tiering_decision::kPending
-        | cached_tiering_decision::kEarlySparkplug
-        | cached_tiering_decision::kDelayMaglev
-        | cached_tiering_decision::kNormal => return true,
-        _ => {}
+        CachedTieringDecision::EarlyMaglev | CachedTieringDecision::EarlyTurbofan => false,
+        CachedTieringDecision::Pending
+        | CachedTieringDecision::EarlySparkplug
+        | CachedTieringDecision::DelayMaglev
+        | CachedTieringDecision::Normal => true,
     }
-    // The enum value is coming from inside the sandbox and while the switch is
-    // exhaustive, it's not guaranteed that value is one of the declared values.
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
 impl TieringManager {
-    pub unsafe fn NotifyICChanged(this: *mut Self, vector: internal_Tagged_c3d49<FeedbackVector>) {
-        let code_kind: CodeKind = if SharedFunctionInfo::HasBaselineCode(
-            FeedbackVector::shared_function_info(vector.op_arrow()).op_arrow(),
-        ) {
-            code_kind::BASELINE
-        } else {
-            code_kind::INTERPRETED_FUNCTION
-        };
-        if code_kind == code_kind::INTERPRETED_FUNCTION
-            && CanCompileWithBaseline((*this).isolate_, FeedbackVector::shared_function_info(vector.op_arrow()))
-            && SharedFunctionInfo::cached_tiering_decision(
-                FeedbackVector::shared_function_info(vector.op_arrow()).op_arrow(),
-            ) == cached_tiering_decision::kPending
+    pub unsafe fn notify_ic_changed(this: *mut Self, vector: Tagged<FeedbackVector>) {
+        let code_kind: CodeKind =
+            if SharedFunctionInfo::has_baseline_code(FeedbackVector::shared_function_info(vector.arrow()).arrow()) {
+                CodeKind::BASELINE
+            } else {
+                CodeKind::INTERPRETED_FUNCTION
+            };
+        if matches!(code_kind, CodeKind::INTERPRETED_FUNCTION)
+            && can_compile_with_baseline((*this).isolate, FeedbackVector::shared_function_info(vector.arrow()))
+            && matches!(
+                SharedFunctionInfo::cached_tiering_decision(
+                    FeedbackVector::shared_function_info(vector.arrow()).arrow()
+                ),
+                CachedTieringDecision::Pending
+            )
         {
             // Don't delay tier-up if we haven't tiered up to baseline yet, but will --
             // baseline code is feedback independent.
             return;
         }
-        let decision = Self::ShouldOptimize(this, vector, code_kind);
+        let decision = Self::should_optimize(this, vector, code_kind);
         if decision.should_optimize() {
-            let shared = FeedbackVector::shared_function_info(vector.op_arrow());
+            let shared = FeedbackVector::shared_function_info(vector.arrow());
             let bytecode_length = BytecodeArray::length(
-                SharedFunctionInfo::GetBytecodeArray_Isolate(shared.op_arrow(), (*this).isolate_).op_arrow(),
+                SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow(), (*this).isolate).arrow(),
             );
-            let cell = FeedbackVector::parent_feedback_cell(vector.op_arrow());
-            let invocations = (*v8_flags.p()).minimum_invocations_after_ic_update.value().max(1);
-            let bytecodes = bytecode_length.min(rt::div(kMaxInterruptBudget, invocations)).max(1);
-            let new_budget = ScaleInterruptBudget_isize(invocations as isize, bytecodes);
-            let current_budget = FeedbackCell::interrupt_budget(cell.op_arrow());
-            if (*v8_flags.p()).profile_guided_optimization.to_bool()
-                && SharedFunctionInfo::cached_tiering_decision(shared.op_arrow())
-                    <= cached_tiering_decision::kEarlySparkplug
+            let cell = FeedbackVector::parent_feedback_cell(vector.arrow());
+            let invocations = (*V8_FLAGS.p()).minimum_invocations_after_ic_update.value().max(1);
+            let bytecodes = bytecode_length.min(rt::div(MAX_INTERRUPT_BUDGET, invocations)).max(1);
+            let new_budget = scale_interrupt_budget(invocations as isize, bytecodes);
+            let current_budget = FeedbackCell::interrupt_budget(cell.arrow());
+            if (*V8_FLAGS.p()).profile_guided_optimization.to_bool()
+                && SharedFunctionInfo::cached_tiering_decision(shared.arrow()) as i32
+                    <= CachedTieringDecision::EarlySparkplug as i32
             {
-                if (FeedbackVector::invocation_count_before_stable(vector.op_arrow()) as i32)
-                    < (*v8_flags.p()).invocation_count_for_early_optimization.to_i32()
+                if (FeedbackVector::invocation_count_before_stable(vector.arrow()) as i32)
+                    < (*V8_FLAGS.p()).invocation_count_for_early_optimization.to_i32()
                 {
                     // Record how many invocation count were consumed before the last IC
                     // change.
                     let new_invocation_count_before_stable: i32 =
-                        if FeedbackVector::interrupt_budget_reset_by_ic_change(vector.op_arrow()) {
+                        if FeedbackVector::interrupt_budget_reset_by_ic_change(vector.arrow()) {
                             // Initial interrupt budget is
                             // v8_flags.minimum_invocations_after_ic_update * bytecodes
                             let new_consumed_budget = (new_budget as isize).wrapping_sub(current_budget as isize);
-                            (FeedbackVector::invocation_count_before_stable_RelaxedLoadTag(
-                                vector.op_arrow(),
-                                kRelaxedLoad,
+                            (FeedbackVector::invocation_count_before_stable_with_relaxed_load_tag(
+                                vector.arrow(),
+                                RELAXED_LOAD,
                             ) as i32)
-                                .wrapping_add(saturated_cast_i32_SaturationDefaultLimits_f64(rt::math::ceil(
+                                .wrapping_add(saturated_cast::<
+                                    f64,
+                                    i32,
+                                    { SATURATE_FAST_OP_IS_SUPPORTED },
+                                    SaturateFastOpF64<i32>,
+                                    DstRangeRelationToSrcRangeImpl<i32, f64>,
+                                >(rt::math::ceil(
                                     new_consumed_budget as f64 / bytecodes as f64,
                                 )))
                         } else {
                             // Initial interrupt budget is
-                            // v8_flags.invocation_count_for_{maglev|turbofan} * bytecodes
-                            let total_consumed_budget = ((*if IsMaglevEnabled() {
-                                &raw mut (*v8_flags.p()).invocation_count_for_maglev
+                            // v8_flags.invocation_count_for{maglev|turbofan} * bytecodes
+                            let total_consumed_budget = ((*if is_maglev_enabled() {
+                                &raw mut (*V8_FLAGS.p()).invocation_count_for_maglev
                             } else {
-                                &raw mut (*v8_flags.p()).invocation_count_for_turbofan
+                                &raw mut (*V8_FLAGS.p()).invocation_count_for_turbofan
                             })
                             .to_i32() as isize)
                                 .wrapping_mul(bytecodes as isize)
                                 .wrapping_sub(current_budget as isize);
-                            saturated_cast_i32_SaturationDefaultLimits_f64(rt::math::ceil(
+                            saturated_cast::<
+                                f64,
+                                i32,
+                                { SATURATE_FAST_OP_IS_SUPPORTED },
+                                SaturateFastOpF64<i32>,
+                                DstRangeRelationToSrcRangeImpl<i32, f64>,
+                            >(rt::math::ceil(
                                 total_consumed_budget as f64 / bytecodes as f64,
                             ))
                         };
                     if new_invocation_count_before_stable
-                        >= (*v8_flags.p()).invocation_count_for_early_optimization.to_i32()
+                        >= (*V8_FLAGS.p()).invocation_count_for_early_optimization.to_i32()
                     {
                         FeedbackVector::set_invocation_count_before_stable(
-                            vector.op_arrow(),
-                            (*v8_flags.p()).invocation_count_for_early_optimization.to_i32() as u8,
-                            kRelaxedStore,
+                            vector.arrow(),
+                            (*V8_FLAGS.p()).invocation_count_for_early_optimization.to_i32() as u8,
+                            RELAXED_STORE,
                         );
-                        SharedFunctionInfo::set_cached_tiering_decision(
-                            shared.op_arrow(),
-                            cached_tiering_decision::kNormal,
-                        );
+                        SharedFunctionInfo::set_cached_tiering_decision(shared.arrow(), CachedTieringDecision::Normal);
                     } else {
                         FeedbackVector::set_invocation_count_before_stable(
-                            vector.op_arrow(),
+                            vector.arrow(),
                             new_invocation_count_before_stable as u8,
-                            kRelaxedStore,
+                            RELAXED_STORE,
                         );
                     }
                 } else {
-                    SharedFunctionInfo::set_cached_tiering_decision(
-                        shared.op_arrow(),
-                        cached_tiering_decision::kNormal,
-                    );
+                    SharedFunctionInfo::set_cached_tiering_decision(shared.arrow(), CachedTieringDecision::Normal);
                 }
             }
-            if !(*v8_flags.p()).profile_guided_optimization.to_bool()
-                || ShouldResetInterruptBudgetByICChange(SharedFunctionInfo::cached_tiering_decision(shared.op_arrow()))
+            if !(*V8_FLAGS.p()).profile_guided_optimization.to_bool()
+                || should_reset_interrupt_budget_by_ic_change(SharedFunctionInfo::cached_tiering_decision(
+                    shared.arrow(),
+                ))
             {
                 if new_budget > current_budget {
-                    if (*v8_flags.p()).trace_opt_verbose.to_bool() {
-                        PrintF(
+                    if (*V8_FLAGS.p()).trace_opt_verbose.to_bool() {
+                        print_f(
                             c"[delaying optimization of %s, IC changed]\n".as_ptr(),
-                            rt::va!(rt::scoped(SharedFunctionInfo::DebugNameCStr(shared.op_arrow())).0.get()),
+                            rt::va!(rt::scoped(SharedFunctionInfo::debug_name_c_str(shared.arrow())).0.get()),
                         );
                     }
-                    FeedbackVector::set_interrupt_budget_reset_by_ic_change(vector.op_arrow(), true);
-                    FeedbackCell::set_interrupt_budget(cell.op_arrow(), new_budget);
+                    FeedbackVector::set_interrupt_budget_reset_by_ic_change(vector.arrow(), true);
+                    FeedbackCell::set_interrupt_budget(cell.arrow(), new_budget);
                 }
             }
         }
     }
 }
 
-impl TieringManager_OnInterruptTickScope {
-    pub unsafe fn ctor(this: *mut Self) { _ = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new(); }
+impl OnInterruptTickScope {
+    pub unsafe fn construct(this: *mut Self) { _ = PerThreadAssertScopeEmpty::<false>::new(); }
 }
 
 impl TieringManager {
-    pub unsafe fn OnInterruptTick(this: *mut Self, function: DirectHandle<JSFunction>, code_kind: CodeKind) {
-        let mut is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-            JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-            (*this).isolate_,
+    pub unsafe fn on_interrupt_tick(this: *mut Self, function: DirectHandle<JSFunction>, code_kind: CodeKind) {
+        let mut is_compiled_scope = SharedFunctionInfo::is_compiled_scope_isolate(
+            JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
+            (*this).isolate,
         );
         // Remember whether the function had a vector at this point. This is
         // relevant later since the configuration 'Ignition without a vector' can be
         // considered a tier on its own. We begin tiering up to tiers higher than
         // Sparkplug only when reaching this point *with* a feedback vector.
-        let had_feedback_vector =
-            JSFunction::has_feedback_vector(function.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        let first_time_tiered_up_to_sparkplug =
-            FirstTimeTierUpToSparkplug((*this).isolate_, function.internal_op_deref_const_6bcd5());
+        let had_feedback_vector = JSFunction::has_feedback_vector(function.arrow().arrow().arrow());
+        let first_time_tiered_up_to_sparkplug = first_time_tier_up_to_sparkplug((*this).isolate, function.deref());
         // We don't want to trigger GC in the middle of OSR, so do not build a
         // baseline code for such case.
         let maybe_had_optimized_osr_code = had_feedback_vector
             && FeedbackVector::maybe_has_optimized_osr_code(
-                JSFunction::feedback_vector(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
+                JSFunction::feedback_vector(function.arrow().arrow().arrow()).arrow(),
             );
-        let compile_sparkplug = CanCompileWithBaseline(
-            (*this).isolate_,
-            JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-        ) && JSFunction::ActiveTierIsIgnition(
-            function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            IsolateForSandbox::new_Isolate((*this).isolate_),
-        ) && !maybe_had_optimized_osr_code;
+        let compile_sparkplug =
+            can_compile_with_baseline((*this).isolate, JSFunction::shared(function.arrow().arrow().arrow()))
+                && JSFunction::active_tier_is_ignition(
+                    function.arrow().arrow().arrow(),
+                    IsolateForSandbox::new::<Isolate>((*this).isolate),
+                )
+                && !maybe_had_optimized_osr_code;
         // Ensure that the feedback vector has been allocated.
         if !had_feedback_vector {
             if compile_sparkplug
-                && SharedFunctionInfo::cached_tiering_decision(
-                    JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-                ) == cached_tiering_decision::kPending
+                && matches!(
+                    SharedFunctionInfo::cached_tiering_decision(
+                        JSFunction::shared(function.arrow().arrow().arrow()).arrow()
+                    ),
+                    CachedTieringDecision::Pending
+                )
             {
                 // Mark the function as compiled with sparkplug before the feedback
                 // vector is created to initialize the interrupt budget for the next
                 // tier.
                 SharedFunctionInfo::set_cached_tiering_decision(
-                    JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-                    cached_tiering_decision::kEarlySparkplug,
+                    JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
+                    CachedTieringDecision::EarlySparkplug,
                 );
             }
-            JSFunction::CreateAndAttachFeedbackVector((*this).isolate_, function, &raw mut is_compiled_scope);
+            JSFunction::create_and_attach_feedback_vector((*this).isolate, function, &raw mut is_compiled_scope);
             // Also initialize the invocation count here. This is only really needed
             // for OSR. When we OSR functions with lazy feedback allocation we want to
             // have a non zero invocation count so we can inline functions.
             FeedbackVector::set_invocation_count(
-                JSFunction::feedback_vector(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
+                JSFunction::feedback_vector(function.arrow().arrow().arrow()).arrow(),
                 1,
-                kRelaxedStore,
+                RELAXED_STORE,
             );
         }
         // TODO(jgruber): Consider integrating this into a linear tiering system
@@ -721,17 +745,17 @@ impl TieringManager {
         // compile request and fulfillment, which doesn't work with strictly linear
         // tiering.
         if compile_sparkplug {
-            if (*v8_flags.p()).baseline_batch_compilation.to_bool() {
-                BaselineBatchCompiler::EnqueueFunction(Isolate::baseline_batch_compiler((*this).isolate_), function);
+            if (*V8_FLAGS.p()).baseline_batch_compilation.to_bool() {
+                BaselineBatchCompiler::enqueue_function(Isolate::baseline_batch_compiler((*this).isolate), function);
             } else {
-                let mut inner_is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                    JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-                    (*this).isolate_,
+                let mut inner_is_compiled_scope = SharedFunctionInfo::is_compiled_scope_isolate(
+                    JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
+                    (*this).isolate,
                 );
-                Compiler::CompileBaseline(
-                    (*this).isolate_,
+                Compiler::compile_baseline(
+                    (*this).isolate,
                     function,
-                    Compiler::CLEAR_EXCEPTION,
+                    ClearExceptionFlag::CLEAR_EXCEPTION,
                     &raw mut inner_is_compiled_scope,
                 );
             }
@@ -739,68 +763,52 @@ impl TieringManager {
         // We only tier up beyond sparkplug if we already had a feedback vector.
         if first_time_tiered_up_to_sparkplug {
             // If we didn't have a feedback vector, the interrupt budget has already
-            // been set by JSFunction::CreateAndAttachFeedbackVector, so no need to
+            // been set by JSFunction::create_and_attach_feedback_vector, so no need to
             // set it again.
             if had_feedback_vector {
-                if SharedFunctionInfo::cached_tiering_decision(
-                    JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-                ) == cached_tiering_decision::kPending
-                {
+                if matches!(
+                    SharedFunctionInfo::cached_tiering_decision(
+                        JSFunction::shared(function.arrow().arrow().arrow()).arrow()
+                    ),
+                    CachedTieringDecision::Pending
+                ) {
                     SharedFunctionInfo::set_cached_tiering_decision(
-                        JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-                        cached_tiering_decision::kEarlySparkplug,
+                        JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
+                        CachedTieringDecision::EarlySparkplug,
                     );
                 }
-                JSFunction::SetInterruptBudget(
-                    function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    (*this).isolate_,
-                    budget_modification::kRaise,
-                    __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
+                JSFunction::set_interrupt_budget(
+                    function.arrow().arrow().arrow(),
+                    (*this).isolate,
+                    BudgetModification::Raise,
+                    optional::<CodeKind>::new_code_kind(),
                 );
             }
             return;
         }
         // Don't tier up if Turbofan is disabled.
         // TODO(jgruber): Update this for a multi-tier world.
-        if !Isolate::use_optimizer((*this).isolate_) {
-            JSFunction::SetInterruptBudget(
-                function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                (*this).isolate_,
-                budget_modification::kRaise,
-                __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
+        if !Isolate::use_optimizer((*this).isolate) {
+            JSFunction::set_interrupt_budget(
+                function.arrow().arrow().arrow(),
+                (*this).isolate,
+                BudgetModification::Raise,
+                optional::<CodeKind>::new_code_kind(),
             );
             return;
         }
         // --- We've decided to proceed for now. ---
 
-        rt::local!(scope, TieringManager_OnInterruptTickScope);
-        TieringManager_OnInterruptTickScope::ctor(scope);
-        let function_obj = function.internal_op_deref_const_6bcd5();
-        Self::MaybeOptimizeFrame(this, function_obj, code_kind);
+        rt::local!(scope = OnInterruptTickScope::construct());
+        let function_obj = function.deref();
+        Self::maybe_optimize_frame(this, function_obj, code_kind);
         // Make sure to set the interrupt budget after maybe starting an optimization,
         // so that the interrupt budget size takes into account tiering state.
-        JSFunction::SetInterruptBudget(
-            function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            (*this).isolate_,
-            budget_modification::kRaise,
-            __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
+        JSFunction::set_interrupt_budget(
+            function.arrow().arrow().arrow(),
+            (*this).isolate,
+            BudgetModification::Raise,
+            optional::<CodeKind>::new_code_kind(),
         );
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TieringManager {
-    pub isolate_: *mut Isolate,
-}
-
-impl TieringManager {
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { isolate_: isolate } }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TieringManager_OnInterruptTickScope {
-    pub no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 }

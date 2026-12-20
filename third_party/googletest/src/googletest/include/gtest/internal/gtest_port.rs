@@ -29,68 +29,63 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/internal/gtest-port.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::imports;
 use crate::imports::{
-    __errno_location, abort, cerr, close, fclose, fdopen, fflush, fileno, fopen, getenv, isatty, pthread_getspecific,
+    __errno_location, cerr, fclose, fdopen, fflush, fileno, fopen, getenv, isatty, pthread_getspecific,
     pthread_key_create, pthread_key_delete, pthread_mutex_destroy, pthread_mutex_init, pthread_mutex_lock,
-    pthread_mutex_unlock, pthread_self, pthread_setspecific, strcasecmp, strerror, write,
+    pthread_mutex_unlock, pthread_self, pthread_setspecific, strcasecmp, strerror,
 };
-use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
-use crate::lib::__memory::unique_ptr::{
-    __Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, __Cr_unique_ptr_ValueHolderFactory_1bc62,
-    __Cr_unique_ptr_ValueHolderFactory_83256, __Cr_unique_ptr_ValueHolderFactory_ce79c,
-};
-use crate::lib::__vector::vector::vector_TraceInfo;
 use crate::lib::ctype::{isalnum, isalpha, isdigit, islower, isspace, isupper, isxdigit, tolower, toupper};
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
+use crate::lib::memory::{UniquePtrValueHolderFactory_3, default_delete, unique_ptr};
+use crate::lib::ostream::{basic_ostream, print_str};
 use crate::lib::pthread::pthread_equal;
-use crate::lib::regex::regex;
+use crate::lib::regex::basic_regex;
 use crate::lib::string::basic_string;
+use crate::lib::vector::VectorTraceInfo;
+use crate::lib::x86_64_linux_gnu::bits::unistd;
 use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::{pthread_mutex_t, pthread_mutexattr_t};
-use crate::lib::x86_64_linux_gnu::bits::stat::stat;
-use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
-use crate::lib::x86_64_linux_gnu::bits::unistd::read;
+use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::Sequence;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultReporterInterface;
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::ParamIteratorInterface;
-use crate::third_party::googletest::src::googletest::src::gtest::IsTrue;
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::ParamIteratorInterfaceVtable;
+use crate::third_party::googletest::src::googletest::src::gtest::is_true;
 
 /// A simple C++ wrapper for <regex.h> or <regex>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RE {
-    pub pattern_: basic_string<i8>,
-    pub is_valid_: bool,
-    pub regex_: regex,
+    pub pattern: basic_string<i8>,
+    pub is_valid: bool,
+    pub regex: basic_regex,
 }
 
 impl RE {
     /// Constructs an RE from a string.
     /// NOLINT
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, regex: *const basic_string<i8>) {
-        <basic_string<i8>>::ctor(&raw mut (*this).pattern_);
-        regex::ctor(&raw mut (*this).regex_);
-        Self::Init(this, <basic_string<i8>>::__Cr_c_str_const_e0295(regex));
+    pub unsafe fn construct(this: *mut Self, regex: *const basic_string<i8>) {
+        <basic_string<i8>>::construct(&raw mut (*this).pattern);
+        basic_regex::construct(&raw mut (*this).regex);
+        Self::init(this, <basic_string<i8>>::c_str(regex));
     }
 
     /// Returns the string representation of the regex.
     #[inline]
-    pub unsafe fn pattern(this: *const Self) -> *const i8 {
-        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).pattern_)
-    }
+    pub unsafe fn pattern(this: *const Self) -> *const i8 { <basic_string<i8>>::c_str(&raw const (*this).pattern) }
 
-    /// FullMatch(str, re) returns true if and only if regular expression re
+    /// full_match(str, re) returns true if and only if regular expression re
     /// matches the entire str.
-    /// PartialMatch(str, re) returns true if and only if regular expression re
+    /// partial_match(str, re) returns true if and only if regular expression re
     /// matches a substring of str (including str itself).
     #[inline]
-    pub unsafe fn FullMatch_string_ref(str_: *const basic_string<i8>, re: *const Self) -> bool {
-        Self::FullMatch(<basic_string<i8>>::__Cr_c_str_const_e0295(str_), re)
+    pub unsafe fn full_match(str_: *const basic_string<i8>, re: *const Self) -> bool {
+        Self::full_match_str(<basic_string<i8>>::c_str(str_), re)
     }
 
     #[inline]
-    pub unsafe fn PartialMatch_string_ref(str_: *const basic_string<i8>, re: *const Self) -> bool {
-        Self::PartialMatch(<basic_string<i8>>::__Cr_c_str_const_e0295(str_), re)
+    pub unsafe fn partial_match(str_: *const basic_string<i8>, re: *const Self) -> bool {
+        Self::partial_match_str(<basic_string<i8>>::c_str(str_), re)
     }
 }
 
@@ -98,13 +93,16 @@ impl RE {
 //   GTEST_LOG_(severity) - logs messages at the specified severity level. The
 //                          message itself is streamed into the macro.
 //   LogToStderr()  - directs all log messages to stderr.
-//   FlushInfoLog() - flushes informational log messages.
+//   flush_info_log() - flushes informational log messages.
 
-pub type GTestLogSeverity = u32;
-pub const GTEST_INFO: GTestLogSeverity = 0;
-pub const GTEST_WARNING: GTestLogSeverity = 1;
-pub const GTEST_ERROR: GTestLogSeverity = 2;
-pub const GTEST_FATAL: GTestLogSeverity = 3;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum GTestLogSeverity {
+    GTEST_INFO,
+    GTEST_WARNING,
+    GTEST_ERROR,
+    GTEST_FATAL,
+}
 
 /// Formats log entry severity, provides a stream object for streaming the
 /// log message, and terminates the message with a newline when going out of
@@ -112,36 +110,76 @@ pub const GTEST_FATAL: GTestLogSeverity = 3;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GTestLog {
-    pub severity_: GTestLogSeverity,
-}
-
-impl rt::Destroy for GTestLog {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GTestLog) { GTestLog::dtor(this) }
+    pub severity: GTestLogSeverity,
 }
 
 impl GTestLog {
     #[inline]
-    pub unsafe fn GetStream(this: *mut Self) -> *mut ostream { cerr.p() }
+    pub unsafe fn get_stream(this: *mut Self) -> *mut basic_ostream { cerr.p() }
+}
+
+impl rt::Destroy for GTestLog {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut GTestLog) { GTestLog::destroy(this) }
 }
 
 #[inline]
-pub unsafe fn FlushInfoLog() { fflush(std::ptr::null_mut::<_IO_FILE>()); }
+pub unsafe fn flush_info_log() { fflush(std::ptr::null_mut::<IOFILE>()); }
+
+// INTERNAL IMPLEMENTATION - DO NOT USE.
+//
+// GTEST_CHECK_ is an all-mode assert. It aborts the program if the condition
+// is not satisfied.
+//  Synopsis:
+//    GTEST_CHECK_(boolean_condition);
+//     or
+//    GTEST_CHECK_(boolean_condition) << "Additional message";
+//
+//    This checks the condition and if the condition is not satisfied
+//    it prints message about the condition violation, including the
+//    condition itself, plus additional message streamed into it, if any,
+//    and then it aborts the program. It aborts the program irrespective of
+//    whether it is built in the debug mode or not.
+macro_rules! gtest_check_ {
+    ($condition:expr) => {
+        if !crate::third_party::googletest::src::googletest::src::gtest::is_true($condition) {
+            {
+                rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::GTestLog);
+                crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::GTestLog::construct(t.p(), crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/gtest-matchers.h".as_ptr(), 240);
+                crate::lib::ostream::print_str(crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::GTestLog::get_stream(t.live()), c"Condition vtable_ != nullptr failed. ".as_ptr());
+            }
+        }
+    };
+}
+pub(crate) use gtest_check_;
+
+macro_rules! gtest_check__2 {
+    ($condition:expr) => {
+        if !crate::third_party::googletest::src::googletest::src::gtest::is_true($condition) {
+            {
+                rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::GTestLog);
+                crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::GTestLog::construct(t.p(), crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/gtest-matchers.h".as_ptr(), 246);
+                crate::lib::ostream::print_str(crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::GTestLog::get_stream(t.live()), c"Condition vtable_ != nullptr failed. ".as_ptr());
+            }
+        }
+    };
+}
+pub(crate) use gtest_check__2;
 
 /// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
 ///
-/// Use ImplicitCast_ as a safe version of static_cast for upcasting in
+/// Use implicit_cast_ as a safe version of static_cast for upcasting in
 /// the type hierarchy (e.g. casting a Foo* to a SuperclassOfFoo* or a
-/// const Foo*).  When you use ImplicitCast_, the compiler checks that
+/// const Foo*).  When you use implicit_cast_, the compiler checks that
 /// the cast is safe.  Such explicit ImplicitCast_s are necessary in
 /// surprisingly many situations where C++ demands an exact type match
 /// instead of an argument type convertible to a target type.
 ///
-/// The syntax for using ImplicitCast_ is the same as for static_cast:
+/// The syntax for using implicit_cast_ is the same as for static_cast:
 ///
-///   ImplicitCast_<ToType>(expr)
+///   implicit_cast_<ToType>(expr)
 ///
-/// ImplicitCast_ would have been part of the C++ standard library,
+/// implicit_cast_ would have been part of the C++ standard library,
 /// but the proposal was submitted too late.  It will probably make
 /// its way into the language in the future.
 ///
@@ -149,22 +187,20 @@ pub unsafe fn FlushInfoLog() { fflush(std::ptr::null_mut::<_IO_FILE>()); }
 /// similar functions users may have (e.g., implicit_cast). The internal
 /// namespace alone is not enough because the function can be found by ADL.
 #[inline]
-pub unsafe fn ImplicitCast_<To: Copy>(x: To) -> To { x }
+pub unsafe fn implicit_cast_<To: Copy>(x: To) -> To { x }
 
 /// Downcasts the pointer of type Base to Derived.
 /// Derived must be a subclass of Base. The parameter MUST
 /// point to a class of type Derived, not any subclass of it.
 /// When RTTI is available, the function performs a runtime
 /// check to enforce this.
-pub unsafe fn internal_CheckedDowncastToActualType_T_1186_9bc67<T: Copy, Derived: Copy>(
-    base: *const ParamIteratorInterface<T>,
+pub unsafe fn checked_downcast_to_actual_type_const<T: Copy, Derived: Copy>(
+    base: *const ParamIteratorInterfaceVtable<T>,
 ) -> *const Derived {
     base as *const Derived
 }
 
-pub unsafe fn internal_CheckedDowncastToActualType_T_1186_54393<Base: Copy, Derived: Copy>(
-    base: *mut Base,
-) -> *mut Derived {
+pub unsafe fn checked_downcast_to_actual_type<Base: Copy, Derived: Copy>(base: *mut Base) -> *mut Derived {
     base as *mut Derived
 }
 
@@ -178,72 +214,66 @@ pub struct MutexBase {
     // This means MutexBase has to be a POD and its member variables
     // have to be public.
     /// The underlying pthread mutex.
-    pub mutex_: pthread_mutex_t,
-    /// has_owner_ indicates whether the owner_ field below contains a valid thread
+    pub mutex: pthread_mutex_t,
+    /// has_owner indicates whether the owner field below contains a valid thread
     /// ID and is therefore safe to inspect (e.g., to use in pthread_equal()). All
-    /// accesses to the owner_ field should be protected by a check of this field.
-    /// An alternative might be to memset() owner_ to all zeros, but there's no
+    /// accesses to the owner field should be protected by a check of this field.
+    /// An alternative might be to memset() owner to all zeros, but there's no
     /// guarantee that a zero'd pthread_t is necessarily invalid or even different
     /// from pthread_self().
-    pub has_owner_: bool,
+    pub has_owner: bool,
     /// The thread holding the mutex.
-    pub owner_: usize,
+    pub owner: usize,
 }
 
 impl MutexBase {
     /// Acquires this mutex.
     #[inline]
     pub unsafe fn lock(this: *mut Self) {
-        let gtest_error = pthread_mutex_lock(&raw mut (*this).mutex_);
+        let gtest_error = pthread_mutex_lock(&raw mut (*this).mutex);
         if gtest_error != 0 {
             {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-port.h".as_ptr(),
                     1716,
                 );
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"pthread_mutex_lock(&mutex_)".as_ptr(),
-                        ),
+                basic_ostream::shl_i32(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"pthread_mutex_lock(&mutex_)".as_ptr()),
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
                 );
             }
         }
-        (*this).owner_ = pthread_self();
-        (*this).has_owner_ = true;
+        (*this).owner = pthread_self();
+        (*this).has_owner = true;
     }
 
     /// Releases this mutex.
     #[inline]
     pub unsafe fn unlock(this: *mut Self) {
-        // Since the lock is being released the owner_ field should no longer be
-        // considered valid. We don't protect writing to has_owner_ here, as it's
+        // Since the lock is being released the owner field should no longer be
+        // considered valid. We don't protect writing to has_owner here, as it's
         // the caller's responsibility to ensure that the current thread holds the
         // mutex when this is called.
-        (*this).has_owner_ = false;
-        let gtest_error = pthread_mutex_unlock(&raw mut (*this).mutex_);
+        (*this).has_owner = false;
+        let gtest_error = pthread_mutex_unlock(&raw mut (*this).mutex);
         if gtest_error != 0 {
             {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-port.h".as_ptr(),
                     1728,
                 );
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"pthread_mutex_unlock(&mutex_)".as_ptr(),
-                        ),
+                basic_ostream::shl_i32(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"pthread_mutex_unlock(&mutex_)".as_ptr()),
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
@@ -255,20 +285,20 @@ impl MutexBase {
     /// Does nothing if the current thread holds the mutex. Otherwise, crashes
     /// with high probability.
     #[inline]
-    pub unsafe fn AssertHeld(this: *const Self) {
-        if !IsTrue((*this).has_owner_ && pthread_equal((*this).owner_, pthread_self()) != 0) {
+    pub unsafe fn assert_held(this: *const Self) {
+        if !is_true((*this).has_owner && pthread_equal((*this).owner, pthread_self()) != 0) {
             {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-port.h".as_ptr(),
                     1734,
                 );
-                ostream::op_shl_void_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
+                basic_ostream::shl_void(
+                    print_str(
+                        print_str(
+                            GTestLog::get_stream(t.live()),
                             c"Condition has_owner_ && pthread_equal(owner_, pthread_self()) failed. ".as_ptr(),
                         ),
                         c"The current thread is not holding the mutex @".as_ptr(),
@@ -290,50 +320,44 @@ pub struct Mutex {
 
 impl Mutex {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        let gtest_error = pthread_mutex_init(&raw mut (*this).base.mutex_, std::ptr::null::<pthread_mutexattr_t>());
+    pub unsafe fn construct(this: *mut Self) {
+        let gtest_error = pthread_mutex_init(&raw mut (*this).base.mutex, std::ptr::null::<pthread_mutexattr_t>());
         if gtest_error != 0 {
             {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-port.h".as_ptr(),
                     1775,
                 );
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"pthread_mutex_init(&mutex_, nullptr)".as_ptr(),
-                        ),
+                basic_ostream::shl_i32(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"pthread_mutex_init(&mutex_, nullptr)".as_ptr()),
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
                 );
             }
         }
-        (*this).base.has_owner_ = false;
+        (*this).base.has_owner = false;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        let gtest_error = pthread_mutex_destroy(&raw mut (*this).base.mutex_);
+    pub unsafe fn destroy(this: *mut Self) {
+        let gtest_error = pthread_mutex_destroy(&raw mut (*this).base.mutex);
         if gtest_error != 0 {
             {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-port.h".as_ptr(),
                     1778,
                 );
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"pthread_mutex_destroy(&mutex_)".as_ptr(),
-                        ),
+                basic_ostream::shl_i32(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"pthread_mutex_destroy(&mutex_)".as_ptr()),
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
@@ -351,71 +375,71 @@ impl Mutex {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GTestMutexLock {
-    pub mutex_: *mut MutexBase,
-}
-
-impl rt::Destroy for GTestMutexLock {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GTestMutexLock) { GTestMutexLock::dtor(this) }
+    pub mutex: *mut MutexBase,
 }
 
 impl GTestMutexLock {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, mutex: *mut MutexBase) {
-        (*this).mutex_ = mutex;
-        MutexBase::lock((*this).mutex_);
+    pub unsafe fn construct(this: *mut Self, mutex: *mut MutexBase) {
+        (*this).mutex = mutex;
+        MutexBase::lock((*this).mutex);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MutexBase::unlock((*this).mutex_); }
+    pub unsafe fn destroy(this: *mut Self) { MutexBase::unlock((*this).mutex); }
+}
+
+impl rt::Destroy for GTestMutexLock {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut GTestMutexLock) { GTestMutexLock::destroy(this) }
 }
 
 // Helpers for ThreadLocal.
 
-/// pthread_key_create() requires DeleteThreadLocalValue() to have
+/// pthread_key_create() requires delete_thread_local_value() to have
 /// C-linkage.  Therefore it cannot be templatized to access
 /// ThreadLocal<T>.  Hence the need for class
 /// ThreadLocalValueHolderBase.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadLocalValueHolderBase_vtable {
-    pub destroy: unsafe fn(*mut ThreadLocalValueHolderBase),
-    pub delete: unsafe fn(*mut ThreadLocalValueHolderBase),
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadLocalValueHolderBase {
     pub vptr: *const rt::Table,
 }
 
-pub static ThreadLocalValueHolderBase_VTABLE: rt::Const<(rt::VTable<ThreadLocalValueHolderBase_vtable>,)> =
+impl ThreadLocalValueHolderBase {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self { vptr: &raw const THREAD_LOCAL_VALUE_HOLDER_BASE_VTABLE.0.0.slots as *const rt::Table }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {}
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ThreadLocalValueHolderBaseVtable {
+    pub destroy: unsafe fn(*mut ThreadLocalValueHolderBase),
+    pub delete: unsafe fn(*mut ThreadLocalValueHolderBase),
+}
+
+pub static THREAD_LOCAL_VALUE_HOLDER_BASE_VTABLE: rt::Const<(rt::VTable<ThreadLocalValueHolderBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ThreadLocalValueHolderBase_vtable {
-            destroy: ThreadLocalValueHolderBase::dtor,
+        slots: ThreadLocalValueHolderBaseVtable {
+            destroy: ThreadLocalValueHolderBase::destroy,
             delete: |p0| unsafe {
-                ThreadLocalValueHolderBase::dtor(p0);
+                ThreadLocalValueHolderBase::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
         },
     },));
 
-impl ThreadLocalValueHolderBase {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const ThreadLocalValueHolderBase_VTABLE.0.0.slots as *const rt::Table }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
 #[inline]
-pub unsafe fn DeleteThreadLocalValue(value_holder: *mut rt::c_void) {
+pub unsafe fn delete_thread_local_value(value_holder: *mut rt::c_void) {
     if !(value_holder as *mut ThreadLocalValueHolderBase).is_null() {
-        ((**(value_holder as *const *const ThreadLocalValueHolderBase_vtable)).delete)(
+        ((**(value_holder as *const *const ThreadLocalValueHolderBaseVtable)).delete)(
             value_holder as *mut ThreadLocalValueHolderBase,
         );
     }
@@ -426,301 +450,315 @@ pub unsafe fn DeleteThreadLocalValue(value_holder: *mut rt::c_void) {
 #[derive(Clone, Copy)]
 pub struct ThreadLocal<T> {
     /// A key pthreads uses for looking up per-thread values.
-    pub key_: u32,
-    pub default_factory_: __Cr_unique_ptr_3dab3<
-        ThreadLocal_ValueHolderFactory<T>,
-        __Cr_default_delete_b7b17<ThreadLocal_ValueHolderFactory<T>>,
-    >,
+    pub key: u32,
+    pub default_factory: unique_ptr<ValueHolderFactory<T>, default_delete<ValueHolderFactory<T>>>,
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl rt::Destroy for ThreadLocal<*mut Sequence> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ThreadLocal<*mut Sequence>) { ThreadLocal::<*mut Sequence>::dtor(this) }
+/// Holds a value of type T.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ThreadLocalValueHolder<T> {
+    pub base: ThreadLocalValueHolderBase,
+    pub value: T,
 }
 
-impl ThreadLocal<vector_TraceInfo> {
+impl ThreadLocalValueHolder<VectorTraceInfo> {
     #[inline]
-    pub unsafe fn internal_new_38ca7() -> Self {
+    pub unsafe fn new() -> Self {
+        let mut this = Self { base: ThreadLocalValueHolderBase::new(), value: VectorTraceInfo::new() };
+        this.base.vptr = &raw const VALUE_HOLDER_TRACE_INFO_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const VALUE_HOLDER_TRACE_INFO_VTABLE.0.0.slots as *const rt::Table;
+        VectorTraceInfo::destroy_2(&raw mut (*this).value);
+        ThreadLocalValueHolderBase::destroy(this as *mut ThreadLocalValueHolderBase);
+    }
+}
+
+impl ThreadLocalValueHolder<*mut Sequence> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        let mut this = Self { base: ThreadLocalValueHolderBase::new(), value: std::ptr::null_mut::<Sequence>() };
+        this.base.vptr = &raw const VALUE_HOLDER_SEQUENCE_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        ThreadLocalValueHolderBase::destroy(this as *mut ThreadLocalValueHolderBase);
+    }
+}
+
+impl ThreadLocalValueHolder<*mut TestPartResultReporterInterface> {
+    #[inline]
+    pub unsafe fn with_value(value: *mut TestPartResultReporterInterface) -> Self {
+        let mut this = Self { base: ThreadLocalValueHolderBase::new(), value };
+        this.base.vptr =
+            &raw const VALUE_HOLDER_TEST_PART_RESULT_REPORTER_INTERFACE_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        ThreadLocalValueHolderBase::destroy(this as *mut ThreadLocalValueHolderBase);
+    }
+}
+
+impl<T: Copy> ThreadLocalValueHolder<T> {
+    #[inline]
+    pub unsafe fn pointer(this: *mut Self) -> *mut T { &raw mut (*this).value }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ValueHolderVtable<T> {
+    pub destroy: unsafe fn(*mut ThreadLocalValueHolder<T>),
+    pub delete: unsafe fn(*mut ThreadLocalValueHolder<T>),
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ValueHolderFactory<T> {
+    pub vptr: *const rt::Table,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+impl ValueHolderFactory<VectorTraceInfo> {
+    #[inline]
+    pub unsafe fn new() -> Self {
         Self {
-            key_: Self::CreateKey(),
-            default_factory_: __Cr_unique_ptr_ValueHolderFactory_1bc62::new_165(rt::new_at(
-                rt::operator_new(size_of::<ThreadLocal_DefaultValueHolderFactory<vector_TraceInfo>>())
-                    as *mut ThreadLocal_DefaultValueHolderFactory<vector_TraceInfo>,
-                ThreadLocal_DefaultValueHolderFactory::<vector_TraceInfo>::internal_new_1ca9a(),
-            )
-                as *mut ThreadLocal_ValueHolderFactory<vector_TraceInfo>),
+            vptr: &raw const VALUE_HOLDER_FACTORY_TRACE_INFO_VTABLE.0.0.slots as *const rt::Table,
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn internal_pointer_0fa91(this: *mut Self) -> *mut vector_TraceInfo {
-        Self::internal_GetOrCreateValue_const_2d5b4(this)
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetOrCreateValue_const_2d5b4(this: *const Self) -> *mut vector_TraceInfo {
-        let holder = pthread_getspecific((*this).key_) as *mut ThreadLocalValueHolderBase;
-        if !holder.is_null() {
-            return ThreadLocal_ValueHolder::<vector_TraceInfo>::pointer(
-                internal_CheckedDowncastToActualType_T_1186_54393::<
-                    ThreadLocalValueHolderBase,
-                    ThreadLocal_ValueHolder<vector_TraceInfo>,
-                >(holder),
-            );
-        }
-        let this_1 = (*this).default_factory_.op_arrow() as *const ThreadLocal_ValueHolderFactory<vector_TraceInfo>;
-        let new_holder: *mut ThreadLocal_ValueHolder<vector_TraceInfo> =
-            ThreadLocal_DefaultValueHolderFactory::<vector_TraceInfo>::internal_MakeNewHolder_const_fa9e5(
-                this_1 as *const ThreadLocal_DefaultValueHolderFactory<vector_TraceInfo>,
-            );
-        let holder_base = new_holder as *mut ThreadLocalValueHolderBase;
-        let gtest_error = pthread_setspecific((*this).key_, holder_base as *const rt::c_void);
-        if gtest_error != 0 {
-            {
-                rt::temp!(t_2, GTestLog);
-                GTestLog::ctor(
-                    t_2.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-port.h".as_ptr(),
-                    1878,
-                );
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_2.live()),
-                            c"pthread_setspecific(key_, holder_base)".as_ptr(),
-                        ),
-                        c"failed with error ".as_ptr(),
-                    ),
-                    gtest_error,
-                );
-            }
-        }
-        ThreadLocal_ValueHolder::<vector_TraceInfo>::pointer(new_holder)
-    }
+    pub unsafe fn destroy(this: *mut Self) {}
 }
 
-impl ThreadLocal<*mut Sequence> {
+impl ValueHolderFactory<*mut Sequence> {
     #[inline]
-    pub unsafe fn internal_new_a1642() -> Self {
+    pub unsafe fn new() -> Self {
         Self {
-            key_: Self::CreateKey(),
-            default_factory_: __Cr_unique_ptr_ValueHolderFactory_ce79c::new_165(rt::new_at(
-                rt::operator_new(size_of::<ThreadLocal_DefaultValueHolderFactory<*mut Sequence>>())
-                    as *mut ThreadLocal_DefaultValueHolderFactory<*mut Sequence>,
-                ThreadLocal_DefaultValueHolderFactory::<*mut Sequence>::internal_new_5afa8(),
-            )
-                as *mut ThreadLocal_ValueHolderFactory<*mut Sequence>),
+            vptr: &raw const VALUE_HOLDER_FACTORY_SEQUENCE_VTABLE.0.0.slots as *const rt::Table,
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn internal_pointer_4323b(this: *mut Self) -> *mut *mut Sequence {
-        Self::internal_GetOrCreateValue_const_de96a(this)
-    }
-
-    #[inline]
-    pub unsafe fn internal_pointer_const_863e7(this: *const Self) -> *const *mut Sequence {
-        Self::internal_GetOrCreateValue_const_de96a(this)
-    }
-
-    #[inline]
-    pub unsafe fn internal_get_const_e4aa4(this: *const Self) -> *const *mut Sequence {
-        Self::internal_pointer_const_863e7(this)
-    }
-
-    #[inline]
-    pub unsafe fn set(this: *mut Self, value: *mut Sequence) { *Self::internal_pointer_4323b(this) = value; }
-
-    #[inline]
-    pub unsafe fn internal_GetOrCreateValue_const_de96a(this: *const Self) -> *mut *mut Sequence {
-        let holder = pthread_getspecific((*this).key_) as *mut ThreadLocalValueHolderBase;
-        if !holder.is_null() {
-            return ThreadLocal_ValueHolder::<*mut Sequence>::pointer(
-                internal_CheckedDowncastToActualType_T_1186_54393::<
-                    ThreadLocalValueHolderBase,
-                    ThreadLocal_ValueHolder<*mut Sequence>,
-                >(holder),
-            );
-        }
-        let this_1 = (*this).default_factory_.op_arrow() as *const ThreadLocal_ValueHolderFactory<*mut Sequence>;
-        let new_holder: *mut ThreadLocal_ValueHolder<*mut Sequence> =
-            ThreadLocal_DefaultValueHolderFactory::<*mut Sequence>::internal_MakeNewHolder_const_32f91(
-                this_1 as *const ThreadLocal_DefaultValueHolderFactory<*mut Sequence>,
-            );
-        let holder_base = new_holder as *mut ThreadLocalValueHolderBase;
-        let gtest_error = pthread_setspecific((*this).key_, holder_base as *const rt::c_void);
-        if gtest_error != 0 {
-            {
-                rt::temp!(t_2, GTestLog);
-                GTestLog::ctor(
-                    t_2.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-port.h".as_ptr(),
-                    1878,
-                );
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_2.live()),
-                            c"pthread_setspecific(key_, holder_base)".as_ptr(),
-                        ),
-                        c"failed with error ".as_ptr(),
-                    ),
-                    gtest_error,
-                );
-            }
-        }
-        ThreadLocal_ValueHolder::<*mut Sequence>::pointer(new_holder)
-    }
+    pub unsafe fn destroy(this: *mut Self) {}
 }
 
-impl ThreadLocal<*mut TestPartResultReporterInterface> {
+impl ValueHolderFactory<*mut TestPartResultReporterInterface> {
     #[inline]
-    pub unsafe fn new_TestPartResultReporterInterface_ptr_ref(
-        value: *const *mut TestPartResultReporterInterface,
-    ) -> Self {
+    pub unsafe fn new() -> Self {
         Self {
-            key_: Self::CreateKey(),
-            default_factory_: __Cr_unique_ptr_ValueHolderFactory_83256::new_165(rt::new_at(
-                rt::operator_new(size_of::<ThreadLocal_a690_InstanceValueHolderFactory>())
-                    as *mut ThreadLocal_a690_InstanceValueHolderFactory,
-                ThreadLocal_a690_InstanceValueHolderFactory::new(*value),
-            )
-                as *mut ThreadLocal_ValueHolderFactory<*mut TestPartResultReporterInterface>),
+            vptr: &raw const VALUE_HOLDER_FACTORY_TEST_PART_RESULT_REPORTER_INTERFACE_VTABLE.0.0.slots
+                as *const rt::Table,
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn internal_pointer_b54b1(this: *mut Self) -> *mut *mut TestPartResultReporterInterface {
-        Self::internal_GetOrCreateValue_const_08781(this)
+    pub unsafe fn destroy(this: *mut Self) {}
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ValueHolderFactoryVtable<T> {
+    pub destroy: unsafe fn(*mut ValueHolderFactory<T>),
+    pub delete: unsafe fn(*mut ValueHolderFactory<T>),
+    pub make_new_holder: unsafe fn(*const ValueHolderFactory<T>) -> *mut ThreadLocalValueHolder<T>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultValueHolderFactory<T> {
+    pub base: ValueHolderFactory<T>,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+impl DefaultValueHolderFactory<VectorTraceInfo> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        let mut this = Self { base: ValueHolderFactory::<VectorTraceInfo>::new(), _of: std::marker::PhantomData };
+        this.base.vptr = &raw const DEFAULT_VALUE_HOLDER_FACTORY_TRACE_INFO_VTABLE.0.0.slots as *const rt::Table;
+        this
     }
 
     #[inline]
-    pub unsafe fn internal_pointer_const_69c3c(this: *const Self) -> *const *mut TestPartResultReporterInterface {
-        Self::internal_GetOrCreateValue_const_08781(this)
+    pub unsafe fn make_new_holder(this: *const Self) -> *mut ThreadLocalValueHolder<VectorTraceInfo> {
+        rt::new_at(
+            rt::operator_new(size_of::<ThreadLocalValueHolder<VectorTraceInfo>>())
+                as *mut ThreadLocalValueHolder<VectorTraceInfo>,
+            ThreadLocalValueHolder::<VectorTraceInfo>::new(),
+        )
     }
 
     #[inline]
-    pub unsafe fn internal_get_const_dd890(this: *const Self) -> *const *mut TestPartResultReporterInterface {
-        Self::internal_pointer_const_69c3c(this)
+    pub unsafe fn destroy(this: *mut Self) {
+        ValueHolderFactory::<VectorTraceInfo>::destroy(this as *mut ValueHolderFactory<VectorTraceInfo>);
+    }
+}
+
+impl DefaultValueHolderFactory<*mut Sequence> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        let mut this = Self { base: ValueHolderFactory::<*mut Sequence>::new(), _of: std::marker::PhantomData };
+        this.base.vptr = &raw const DEFAULT_VALUE_HOLDER_FACTORY_SEQUENCE_VTABLE.0.0.slots as *const rt::Table;
+        this
     }
 
     #[inline]
-    pub unsafe fn set_TestPartResultReporterInterface_ptr_ref(
-        this: *mut Self,
-        value: *mut TestPartResultReporterInterface,
-    ) {
-        *Self::internal_pointer_b54b1(this) = value;
+    pub unsafe fn make_new_holder(this: *const Self) -> *mut ThreadLocalValueHolder<*mut Sequence> {
+        rt::new_at(
+            rt::operator_new(size_of::<ThreadLocalValueHolder<*mut Sequence>>())
+                as *mut ThreadLocalValueHolder<*mut Sequence>,
+            ThreadLocalValueHolder::<*mut Sequence>::new(),
+        )
     }
 
     #[inline]
-    pub unsafe fn internal_GetOrCreateValue_const_08781(
+    pub unsafe fn destroy(this: *mut Self) {
+        ValueHolderFactory::<*mut Sequence>::destroy(this as *mut ValueHolderFactory<*mut Sequence>);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DefaultValueHolderFactoryVtable<T> {
+    pub destroy: unsafe fn(*mut DefaultValueHolderFactory<T>),
+    pub delete: unsafe fn(*mut DefaultValueHolderFactory<T>),
+    pub make_new_holder: unsafe fn(*const DefaultValueHolderFactory<T>) -> *mut ThreadLocalValueHolder<T>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InstanceValueHolderFactory {
+    pub base: ValueHolderFactory<*mut TestPartResultReporterInterface>,
+    /// The value for each thread.
+    pub value: *mut TestPartResultReporterInterface,
+}
+
+impl InstanceValueHolderFactory {
+    #[inline]
+    pub unsafe fn new(value: *mut TestPartResultReporterInterface) -> Self {
+        let mut this = Self { base: ValueHolderFactory::<*mut TestPartResultReporterInterface>::new(), value };
+        this.base.vptr = &raw const INSTANCE_VALUE_HOLDER_FACTORY_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn make_new_holder(
         this: *const Self,
-    ) -> *mut *mut TestPartResultReporterInterface {
-        let holder = pthread_getspecific((*this).key_) as *mut ThreadLocalValueHolderBase;
-        if !holder.is_null() {
-            return ThreadLocal_ValueHolder::<*mut TestPartResultReporterInterface>::pointer(
-                internal_CheckedDowncastToActualType_T_1186_54393::<
-                    ThreadLocalValueHolderBase,
-                    ThreadLocal_ValueHolder<*mut TestPartResultReporterInterface>,
-                >(holder),
-            );
-        }
-        let this_1 = (*this).default_factory_.op_arrow()
-            as *const ThreadLocal_ValueHolderFactory<*mut TestPartResultReporterInterface>;
-        let new_holder: *mut ThreadLocal_ValueHolder<*mut TestPartResultReporterInterface> =
-            ThreadLocal_a690_InstanceValueHolderFactory::MakeNewHolder(
-                this_1 as *const ThreadLocal_a690_InstanceValueHolderFactory,
-            );
-        let holder_base = new_holder as *mut ThreadLocalValueHolderBase;
-        let gtest_error = pthread_setspecific((*this).key_, holder_base as *const rt::c_void);
-        if gtest_error != 0 {
-            {
-                rt::temp!(t_2, GTestLog);
-                GTestLog::ctor(
-                    t_2.p(),
-                    GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-port.h".as_ptr(),
-                    1878,
-                );
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_2.live()),
-                            c"pthread_setspecific(key_, holder_base)".as_ptr(),
-                        ),
-                        c"failed with error ".as_ptr(),
-                    ),
-                    gtest_error,
-                );
-            }
-        }
-        ThreadLocal_ValueHolder::<*mut TestPartResultReporterInterface>::pointer(new_holder)
+    ) -> *mut ThreadLocalValueHolder<*mut TestPartResultReporterInterface> {
+        rt::new_at(
+            rt::operator_new(size_of::<ThreadLocalValueHolder<*mut TestPartResultReporterInterface>>())
+                as *mut ThreadLocalValueHolder<*mut TestPartResultReporterInterface>,
+            ThreadLocalValueHolder::<*mut TestPartResultReporterInterface>::with_value((*this).value),
+        )
     }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        ValueHolderFactory::<*mut TestPartResultReporterInterface>::destroy(
+            this as *mut ValueHolderFactory<*mut TestPartResultReporterInterface>,
+        );
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InstanceValueHolderFactoryVtable {
+    pub destroy: unsafe fn(*mut InstanceValueHolderFactory),
+    pub delete: unsafe fn(*mut InstanceValueHolderFactory),
+    pub make_new_holder: unsafe fn(
+        *const InstanceValueHolderFactory,
+    ) -> *mut ThreadLocalValueHolder<*mut TestPartResultReporterInterface>,
 }
 
 impl<T: Copy> ThreadLocal<T> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn new() -> Self
+    where
+        DefaultValueHolderFactory<T>: New,
+    {
+        Self {
+            key: Self::create_key(),
+            default_factory: unique_ptr::<ValueHolderFactory<T>, default_delete<ValueHolderFactory<T>>>::with_p(
+                rt::new_at(
+                    rt::operator_new(size_of::<DefaultValueHolderFactory<T>>()) as *mut DefaultValueHolderFactory<T>,
+                    <DefaultValueHolderFactory<T> as New>::new(),
+                ) as *mut ValueHolderFactory<T>,
+            ),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
         // Destroys the managed object for the current thread, if any.
-        DeleteThreadLocalValue(pthread_getspecific((*this).key_));
+        delete_thread_local_value(pthread_getspecific((*this).key));
         // Releases resources associated with the key.  This will *not*
         // delete managed objects for other threads.
-        let gtest_error = pthread_key_delete((*this).key_);
+        let gtest_error = pthread_key_delete((*this).key);
         if gtest_error != 0 {
             {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-port.h".as_ptr(),
                     1837,
                 );
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
-                            c"pthread_key_delete(key_)".as_ptr(),
-                        ),
+                basic_ostream::shl_i32(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"pthread_key_delete(key_)".as_ptr()),
                         c"failed with error ".as_ptr(),
                     ),
                     gtest_error,
                 );
             }
         }
-        __Cr_unique_ptr_3dab3::<
-            ThreadLocal_ValueHolderFactory<T>,
-            __Cr_default_delete_b7b17<ThreadLocal_ValueHolderFactory<T>>,
-        >::__Cr_dtor_5110b(&raw mut (*this).default_factory_);
+        unique_ptr::<ValueHolderFactory<T>, default_delete<ValueHolderFactory<T>>>::destroy::<(), (), ()>(
+            &raw mut (*this).default_factory,
+        );
     }
 
     #[inline]
-    pub unsafe fn CreateKey() -> u32 {
+    pub unsafe fn pointer<U: Copy>(this: *mut Self) -> *mut T
+    where
+        U: MakeNewHolder<T>,
+    {
+        Self::get_or_create_value::<U>(this)
+    }
+
+    #[inline]
+    pub unsafe fn create_key() -> u32 {
         let mut key: u32 = 0;
-        // When a thread exits, DeleteThreadLocalValue() will be called on
+        // When a thread exits, delete_thread_local_value() will be called on
         // the object managed for that thread.
         let gtest_error = pthread_key_create(
             &raw mut key,
-            rt::c_callback(Some(DeleteThreadLocalValue as unsafe fn(*mut rt::c_void))),
+            rt::c_callback(Some(delete_thread_local_value as unsafe fn(*mut rt::c_void))),
         );
         if gtest_error != 0 {
             {
-                rt::temp!(t_1, GTestLog);
-                GTestLog::ctor(
-                    t_1.p(),
-                    GTEST_FATAL,
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
                     c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-port.h".as_ptr(),
                     1865,
                 );
-                ostream::op_shl_i32(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            GTestLog::GetStream(t_1.live()),
+                basic_ostream::shl_i32(
+                    print_str(
+                        print_str(
+                            GTestLog::get_stream(t.live()),
                             c"pthread_key_create(&key, &DeleteThreadLocalValue)".as_ptr(),
                         ),
                         c"failed with error ".as_ptr(),
@@ -731,374 +769,254 @@ impl<T: Copy> ThreadLocal<T> {
         }
         key
     }
-}
-
-/// Holds a value of type T.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadLocal_ValueHolder<T> {
-    pub base: ThreadLocalValueHolderBase,
-    pub value_: T,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadLocal_ValueHolder_vtable<T> {
-    pub destroy: unsafe fn(*mut ThreadLocal_ValueHolder<T>),
-    pub delete: unsafe fn(*mut ThreadLocal_ValueHolder<T>),
-}
-
-pub static ThreadLocal_vector_TraceInfo_ValueHolder_VTABLE: rt::Const<(
-    rt::VTable<ThreadLocal_ValueHolder_vtable<vector_TraceInfo>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ThreadLocal_ValueHolder_vtable::<vector_TraceInfo> {
-        destroy: ThreadLocal_ValueHolder::<vector_TraceInfo>::internal_dtor_02dfa,
-        delete: |p0| unsafe {
-            ThreadLocal_ValueHolder::<vector_TraceInfo>::internal_dtor_02dfa(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
-impl ThreadLocal_ValueHolder<vector_TraceInfo> {
-    #[inline]
-    pub unsafe fn internal_dtor_02dfa(this: *mut Self) {
-        (*this).base.vptr = &raw const ThreadLocal_vector_TraceInfo_ValueHolder_VTABLE.0.0.slots as *const rt::Table;
-        vector_TraceInfo::__Cr_dtor_d448f(&raw mut (*this).value_);
-        ThreadLocalValueHolderBase::dtor(this as *mut ThreadLocalValueHolderBase);
-    }
 
     #[inline]
-    pub unsafe fn internal_new_872bd() -> Self {
-        let mut this = Self { base: ThreadLocalValueHolderBase::new(), value_: vector_TraceInfo::new() };
-        this.base.vptr = &raw const ThreadLocal_vector_TraceInfo_ValueHolder_VTABLE.0.0.slots as *const rt::Table;
-        this
+    pub unsafe fn get_or_create_value<U: Copy>(this: *const Self) -> *mut T
+    where
+        U: MakeNewHolder<T>,
+    {
+        let holder = pthread_getspecific((*this).key) as *mut ThreadLocalValueHolderBase;
+        if !holder.is_null() {
+            return ThreadLocalValueHolder::<T>::pointer(checked_downcast_to_actual_type::<
+                ThreadLocalValueHolderBase,
+                ThreadLocalValueHolder<T>,
+            >(holder));
+        }
+        let object = (*this).default_factory.arrow() as *const ValueHolderFactory<T>;
+        let new_holder: *mut ThreadLocalValueHolder<T> = <U as MakeNewHolder<T>>::make_new_holder(object as *const U);
+        let holder_base = new_holder as *mut ThreadLocalValueHolderBase;
+        let gtest_error = pthread_setspecific((*this).key, holder_base as *const rt::c_void);
+        if gtest_error != 0 {
+            {
+                rt::temp!(t, GTestLog);
+                GTestLog::construct(
+                    t.p(),
+                    GTestLogSeverity::GTEST_FATAL,
+                    c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-port.h".as_ptr(),
+                    1878,
+                );
+                basic_ostream::shl_i32(
+                    print_str(
+                        print_str(GTestLog::get_stream(t.live()), c"pthread_setspecific(key_, holder_base)".as_ptr()),
+                        c"failed with error ".as_ptr(),
+                    ),
+                    gtest_error,
+                );
+            }
+        }
+        ThreadLocalValueHolder::<T>::pointer(new_holder)
     }
 }
 
-pub static ThreadLocal_Sequence_ptr_ValueHolder_VTABLE: rt::Const<(
-    rt::VTable<ThreadLocal_ValueHolder_vtable<*mut Sequence>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ThreadLocal_ValueHolder_vtable::<*mut Sequence> {
-        destroy: ThreadLocal_ValueHolder::<*mut Sequence>::internal_dtor_3091b,
-        delete: |p0| unsafe {
-            ThreadLocal_ValueHolder::<*mut Sequence>::internal_dtor_3091b(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
-impl ThreadLocal_ValueHolder<*mut Sequence> {
+impl ThreadLocal<*mut TestPartResultReporterInterface> {
     #[inline]
-    pub unsafe fn internal_dtor_3091b(this: *mut Self) {
-        ThreadLocalValueHolderBase::dtor(this as *mut ThreadLocalValueHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn internal_new_a743e() -> Self {
-        let mut this = Self { base: ThreadLocalValueHolderBase::new(), value_: std::ptr::null_mut::<Sequence>() };
-        this.base.vptr = &raw const ThreadLocal_Sequence_ptr_ValueHolder_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-}
-
-pub static ThreadLocal_a690_ValueHolder_VTABLE: rt::Const<(
-    rt::VTable<ThreadLocal_ValueHolder_vtable<*mut TestPartResultReporterInterface>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ThreadLocal_ValueHolder_vtable::<*mut TestPartResultReporterInterface> {
-        destroy: ThreadLocal_ValueHolder::<*mut TestPartResultReporterInterface>::internal_dtor_75c9a,
-        delete: |p0| unsafe {
-            ThreadLocal_ValueHolder::<*mut TestPartResultReporterInterface>::internal_dtor_75c9a(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-    },
-},));
-
-impl ThreadLocal_ValueHolder<*mut TestPartResultReporterInterface> {
-    #[inline]
-    pub unsafe fn internal_dtor_75c9a(this: *mut Self) {
-        ThreadLocalValueHolderBase::dtor(this as *mut ThreadLocalValueHolderBase);
-    }
-
-    #[inline]
-    pub unsafe fn new_TestPartResultReporterInterface_ptr_ref(value: *mut TestPartResultReporterInterface) -> Self {
-        let mut this = Self { base: ThreadLocalValueHolderBase::new(), value_: value };
-        this.base.vptr = &raw const ThreadLocal_a690_ValueHolder_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-}
-
-impl<T: Copy> ThreadLocal_ValueHolder<T> {
-    #[inline]
-    pub unsafe fn pointer(this: *mut Self) -> *mut T { &raw mut (*this).value_ }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadLocal_ValueHolderFactory_vtable<T> {
-    pub destroy: unsafe fn(*mut ThreadLocal_ValueHolderFactory<T>),
-    pub delete: unsafe fn(*mut ThreadLocal_ValueHolderFactory<T>),
-    pub MakeNewHolder: unsafe fn(*const ThreadLocal_ValueHolderFactory<T>) -> *mut ThreadLocal_ValueHolder<T>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadLocal_ValueHolderFactory<T> {
-    pub vptr: *const rt::Table,
-    pub _of: std::marker::PhantomData<T>,
-}
-
-pub static ThreadLocal_vector_TraceInfo_ValueHolderFactory_VTABLE: rt::Const<(
-    rt::VTable<ThreadLocal_ValueHolderFactory_vtable<vector_TraceInfo>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ThreadLocal_ValueHolderFactory_vtable::<vector_TraceInfo> {
-        destroy: ThreadLocal_ValueHolderFactory::<vector_TraceInfo>::internal_dtor_fb703,
-        delete: |p0| unsafe {
-            ThreadLocal_ValueHolderFactory::<vector_TraceInfo>::internal_dtor_fb703(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        MakeNewHolder: |p0| rt::pure_virtual(),
-    },
-},));
-
-pub static ThreadLocal_Sequence_ptr_ValueHolderFactory_VTABLE: rt::Const<(
-    rt::VTable<ThreadLocal_ValueHolderFactory_vtable<*mut Sequence>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ThreadLocal_ValueHolderFactory_vtable::<*mut Sequence> {
-        destroy: ThreadLocal_ValueHolderFactory::<*mut Sequence>::internal_dtor_56003,
-        delete: |p0| unsafe {
-            ThreadLocal_ValueHolderFactory::<*mut Sequence>::internal_dtor_56003(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        MakeNewHolder: |p0| rt::pure_virtual(),
-    },
-},));
-
-pub static ThreadLocal_a690_ValueHolderFactory_VTABLE: rt::Const<(
-    rt::VTable<ThreadLocal_ValueHolderFactory_vtable<*mut TestPartResultReporterInterface>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ThreadLocal_ValueHolderFactory_vtable::<*mut TestPartResultReporterInterface> {
-        destroy: ThreadLocal_ValueHolderFactory::<*mut TestPartResultReporterInterface>::internal_dtor_23a8e,
-        delete: |p0| unsafe {
-            ThreadLocal_ValueHolderFactory::<*mut TestPartResultReporterInterface>::internal_dtor_23a8e(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        MakeNewHolder: |p0| rt::pure_virtual(),
-    },
-},));
-
-impl ThreadLocal_ValueHolderFactory<vector_TraceInfo> {
-    #[inline]
-    pub unsafe fn internal_new_24733() -> Self {
+    pub unsafe fn with_value(value: *const *mut TestPartResultReporterInterface) -> Self {
         Self {
-            vptr: &raw const ThreadLocal_vector_TraceInfo_ValueHolderFactory_VTABLE.0.0.slots as *const rt::Table,
+            key: Self::create_key(),
+            default_factory: UniquePtrValueHolderFactory_3::with_p(rt::new_at(
+                rt::operator_new(size_of::<InstanceValueHolderFactory>()) as *mut InstanceValueHolderFactory,
+                InstanceValueHolderFactory::new(*value),
+            )
+                as *mut ValueHolderFactory<*mut TestPartResultReporterInterface>),
             _of: std::marker::PhantomData,
         }
     }
-
-    #[inline]
-    pub unsafe fn internal_dtor_fb703(this: *mut Self) {}
 }
 
-impl ThreadLocal_ValueHolderFactory<*mut Sequence> {
+impl<T: Copy> ThreadLocal<*mut T> {
     #[inline]
-    pub unsafe fn internal_new_778e7() -> Self {
-        Self {
-            vptr: &raw const ThreadLocal_Sequence_ptr_ValueHolderFactory_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
+    pub unsafe fn pointer_const<U: Copy>(this: *const Self) -> *const *mut T
+    where
+        U: MakeNewHolder<*mut T>,
+    {
+        Self::get_or_create_value::<U>(this)
     }
 
     #[inline]
-    pub unsafe fn internal_dtor_56003(this: *mut Self) {}
-}
-
-impl ThreadLocal_ValueHolderFactory<*mut TestPartResultReporterInterface> {
-    #[inline]
-    pub unsafe fn internal_new_d52b0() -> Self {
-        Self {
-            vptr: &raw const ThreadLocal_a690_ValueHolderFactory_VTABLE.0.0.slots as *const rt::Table,
-            _of: std::marker::PhantomData,
-        }
+    pub unsafe fn get<U: Copy>(this: *const Self) -> *const *mut T
+    where
+        U: MakeNewHolder<*mut T>,
+    {
+        Self::pointer_const::<U>(this)
     }
 
     #[inline]
-    pub unsafe fn internal_dtor_23a8e(this: *mut Self) {}
+    pub unsafe fn set<U: Copy>(this: *mut Self, value: *mut T)
+    where
+        U: MakeNewHolder<*mut T>,
+    {
+        *Self::pointer::<U>(this) = value;
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadLocal_DefaultValueHolderFactory<T> {
-    pub base: ThreadLocal_ValueHolderFactory<T>,
-    pub _of: std::marker::PhantomData<T>,
-}
+pub static VALUE_HOLDER_TRACE_INFO_VTABLE: rt::Const<(rt::VTable<ValueHolderVtable<VectorTraceInfo>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ValueHolderVtable::<VectorTraceInfo> {
+            destroy: ThreadLocalValueHolder::<VectorTraceInfo>::destroy,
+            delete: |p0| unsafe {
+                ThreadLocalValueHolder::<VectorTraceInfo>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+        },
+    },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadLocal_DefaultValueHolderFactory_vtable<T> {
-    pub destroy: unsafe fn(*mut ThreadLocal_DefaultValueHolderFactory<T>),
-    pub delete: unsafe fn(*mut ThreadLocal_DefaultValueHolderFactory<T>),
-    pub MakeNewHolder: unsafe fn(*const ThreadLocal_DefaultValueHolderFactory<T>) -> *mut ThreadLocal_ValueHolder<T>,
-}
+pub static VALUE_HOLDER_SEQUENCE_VTABLE: rt::Const<(rt::VTable<ValueHolderVtable<*mut Sequence>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ValueHolderVtable::<*mut Sequence> {
+            destroy: ThreadLocalValueHolder::<*mut Sequence>::destroy,
+            delete: |p0| unsafe {
+                ThreadLocalValueHolder::<*mut Sequence>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+        },
+    },));
 
-pub static ThreadLocal_vector_TraceInfo_DefaultValueHolderFactory_VTABLE: rt::Const<(
-    rt::VTable<ThreadLocal_DefaultValueHolderFactory_vtable<vector_TraceInfo>>,
+pub static VALUE_HOLDER_TEST_PART_RESULT_REPORTER_INTERFACE_VTABLE: rt::Const<(
+    rt::VTable<ValueHolderVtable<*mut TestPartResultReporterInterface>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ThreadLocal_DefaultValueHolderFactory_vtable::<vector_TraceInfo> {
-        destroy: ThreadLocal_DefaultValueHolderFactory::<vector_TraceInfo>::internal_dtor_18cc2,
+    slots: ValueHolderVtable::<*mut TestPartResultReporterInterface> {
+        destroy: ThreadLocalValueHolder::<*mut TestPartResultReporterInterface>::destroy,
         delete: |p0| unsafe {
-            ThreadLocal_DefaultValueHolderFactory::<vector_TraceInfo>::internal_dtor_18cc2(p0);
+            ThreadLocalValueHolder::<*mut TestPartResultReporterInterface>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        MakeNewHolder: ThreadLocal_DefaultValueHolderFactory::<vector_TraceInfo>::internal_MakeNewHolder_const_fa9e5,
     },
 },));
 
-impl ThreadLocal_DefaultValueHolderFactory<vector_TraceInfo> {
-    #[inline]
-    pub unsafe fn internal_dtor_18cc2(this: *mut Self) {
-        ThreadLocal_ValueHolderFactory::<vector_TraceInfo>::internal_dtor_fb703(
-            this as *mut ThreadLocal_ValueHolderFactory<vector_TraceInfo>,
-        );
-    }
+pub static VALUE_HOLDER_FACTORY_TRACE_INFO_VTABLE: rt::Const<(rt::VTable<ValueHolderFactoryVtable<VectorTraceInfo>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ValueHolderFactoryVtable::<VectorTraceInfo> {
+            destroy: ValueHolderFactory::<VectorTraceInfo>::destroy,
+            delete: |p0| unsafe {
+                ValueHolderFactory::<VectorTraceInfo>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            make_new_holder: |p0| rt::pure_virtual(),
+        },
+    },));
 
-    #[inline]
-    pub unsafe fn internal_new_1ca9a() -> Self {
-        let mut this = Self {
-            base: ThreadLocal_ValueHolderFactory::<vector_TraceInfo>::internal_new_24733(),
-            _of: std::marker::PhantomData,
-        };
-        this.base.vptr =
-            &raw const ThreadLocal_vector_TraceInfo_DefaultValueHolderFactory_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
+pub static VALUE_HOLDER_FACTORY_SEQUENCE_VTABLE: rt::Const<(rt::VTable<ValueHolderFactoryVtable<*mut Sequence>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ValueHolderFactoryVtable::<*mut Sequence> {
+            destroy: ValueHolderFactory::<*mut Sequence>::destroy,
+            delete: |p0| unsafe {
+                ValueHolderFactory::<*mut Sequence>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            make_new_holder: |p0| rt::pure_virtual(),
+        },
+    },));
 
-    #[inline]
-    pub unsafe fn internal_MakeNewHolder_const_fa9e5(
-        this: *const Self,
-    ) -> *mut ThreadLocal_ValueHolder<vector_TraceInfo> {
-        rt::new_at(
-            rt::operator_new(size_of::<ThreadLocal_ValueHolder<vector_TraceInfo>>())
-                as *mut ThreadLocal_ValueHolder<vector_TraceInfo>,
-            ThreadLocal_ValueHolder::<vector_TraceInfo>::internal_new_872bd(),
-        )
-    }
-}
-
-pub static ThreadLocal_Sequence_ptr_DefaultValueHolderFactory_VTABLE: rt::Const<(
-    rt::VTable<ThreadLocal_DefaultValueHolderFactory_vtable<*mut Sequence>>,
+pub static VALUE_HOLDER_FACTORY_TEST_PART_RESULT_REPORTER_INTERFACE_VTABLE: rt::Const<(
+    rt::VTable<ValueHolderFactoryVtable<*mut TestPartResultReporterInterface>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ThreadLocal_DefaultValueHolderFactory_vtable::<*mut Sequence> {
-        destroy: ThreadLocal_DefaultValueHolderFactory::<*mut Sequence>::internal_dtor_5d600,
+    slots: ValueHolderFactoryVtable::<*mut TestPartResultReporterInterface> {
+        destroy: ValueHolderFactory::<*mut TestPartResultReporterInterface>::destroy,
         delete: |p0| unsafe {
-            ThreadLocal_DefaultValueHolderFactory::<*mut Sequence>::internal_dtor_5d600(p0);
+            ValueHolderFactory::<*mut TestPartResultReporterInterface>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        MakeNewHolder: ThreadLocal_DefaultValueHolderFactory::<*mut Sequence>::internal_MakeNewHolder_const_32f91,
+        make_new_holder: |p0| rt::pure_virtual(),
     },
 },));
 
-impl ThreadLocal_DefaultValueHolderFactory<*mut Sequence> {
-    #[inline]
-    pub unsafe fn internal_dtor_5d600(this: *mut Self) {
-        ThreadLocal_ValueHolderFactory::<*mut Sequence>::internal_dtor_56003(
-            this as *mut ThreadLocal_ValueHolderFactory<*mut Sequence>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_new_5afa8() -> Self {
-        let mut this = Self {
-            base: ThreadLocal_ValueHolderFactory::<*mut Sequence>::internal_new_778e7(),
-            _of: std::marker::PhantomData,
-        };
-        this.base.vptr =
-            &raw const ThreadLocal_Sequence_ptr_DefaultValueHolderFactory_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn internal_MakeNewHolder_const_32f91(this: *const Self) -> *mut ThreadLocal_ValueHolder<*mut Sequence> {
-        rt::new_at(
-            rt::operator_new(size_of::<ThreadLocal_ValueHolder<*mut Sequence>>())
-                as *mut ThreadLocal_ValueHolder<*mut Sequence>,
-            ThreadLocal_ValueHolder::<*mut Sequence>::internal_new_a743e(),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadLocal_a690_InstanceValueHolderFactory {
-    pub base: ThreadLocal_ValueHolderFactory<*mut TestPartResultReporterInterface>,
-    /// The value for each thread.
-    pub value_: *mut TestPartResultReporterInterface,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadLocal_a690_InstanceValueHolderFactory_vtable {
-    pub destroy: unsafe fn(*mut ThreadLocal_a690_InstanceValueHolderFactory),
-    pub delete: unsafe fn(*mut ThreadLocal_a690_InstanceValueHolderFactory),
-    pub MakeNewHolder: unsafe fn(
-        *const ThreadLocal_a690_InstanceValueHolderFactory,
-    ) -> *mut ThreadLocal_ValueHolder<*mut TestPartResultReporterInterface>,
-}
-
-pub static ThreadLocal_a690_InstanceValueHolderFactory_VTABLE: rt::Const<(
-    rt::VTable<ThreadLocal_a690_InstanceValueHolderFactory_vtable>,
+pub static DEFAULT_VALUE_HOLDER_FACTORY_TRACE_INFO_VTABLE: rt::Const<(
+    rt::VTable<DefaultValueHolderFactoryVtable<VectorTraceInfo>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ThreadLocal_a690_InstanceValueHolderFactory_vtable {
-        destroy: ThreadLocal_a690_InstanceValueHolderFactory::dtor,
+    slots: DefaultValueHolderFactoryVtable::<VectorTraceInfo> {
+        destroy: DefaultValueHolderFactory::<VectorTraceInfo>::destroy,
         delete: |p0| unsafe {
-            ThreadLocal_a690_InstanceValueHolderFactory::dtor(p0);
+            DefaultValueHolderFactory::<VectorTraceInfo>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        MakeNewHolder: ThreadLocal_a690_InstanceValueHolderFactory::MakeNewHolder,
+        make_new_holder: DefaultValueHolderFactory::<VectorTraceInfo>::make_new_holder,
     },
 },));
 
-impl ThreadLocal_a690_InstanceValueHolderFactory {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        ThreadLocal_ValueHolderFactory::<*mut TestPartResultReporterInterface>::internal_dtor_23a8e(
-            this as *mut ThreadLocal_ValueHolderFactory<*mut TestPartResultReporterInterface>,
-        );
-    }
+pub static DEFAULT_VALUE_HOLDER_FACTORY_SEQUENCE_VTABLE: rt::Const<(
+    rt::VTable<DefaultValueHolderFactoryVtable<*mut Sequence>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DefaultValueHolderFactoryVtable::<*mut Sequence> {
+        destroy: DefaultValueHolderFactory::<*mut Sequence>::destroy,
+        delete: |p0| unsafe {
+            DefaultValueHolderFactory::<*mut Sequence>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        make_new_holder: DefaultValueHolderFactory::<*mut Sequence>::make_new_holder,
+    },
+},));
 
-    #[inline]
-    pub unsafe fn new(value: *mut TestPartResultReporterInterface) -> Self {
-        let mut this = Self {
-            base: ThreadLocal_ValueHolderFactory::<*mut TestPartResultReporterInterface>::internal_new_d52b0(),
-            value_: value,
-        };
-        this.base.vptr = &raw const ThreadLocal_a690_InstanceValueHolderFactory_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
+pub static INSTANCE_VALUE_HOLDER_FACTORY_VTABLE: rt::Const<(rt::VTable<InstanceValueHolderFactoryVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: InstanceValueHolderFactoryVtable {
+            destroy: InstanceValueHolderFactory::destroy,
+            delete: |p0| unsafe {
+                InstanceValueHolderFactory::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            make_new_holder: InstanceValueHolderFactory::make_new_holder,
+        },
+    },));
 
-    #[inline]
-    pub unsafe fn MakeNewHolder(
-        this: *const Self,
-    ) -> *mut ThreadLocal_ValueHolder<*mut TestPartResultReporterInterface> {
-        rt::new_at(rt::operator_new(size_of::<ThreadLocal_ValueHolder<*mut TestPartResultReporterInterface>>()) as *mut ThreadLocal_ValueHolder<*mut TestPartResultReporterInterface>, ThreadLocal_ValueHolder::<*mut TestPartResultReporterInterface>::new_TestPartResultReporterInterface_ptr_ref((*this).value_))
+impl rt::Destroy for ThreadLocal<*mut Sequence> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ThreadLocal<*mut Sequence>) { ThreadLocal::<*mut Sequence>::destroy(this) }
+}
+
+pub trait New: Sized {
+    unsafe fn new() -> Self;
+}
+
+impl New for DefaultValueHolderFactory<VectorTraceInfo> {
+    #[inline(always)]
+    unsafe fn new() -> Self { DefaultValueHolderFactory::<VectorTraceInfo>::new() }
+}
+
+impl New for DefaultValueHolderFactory<*mut Sequence> {
+    #[inline(always)]
+    unsafe fn new() -> Self { DefaultValueHolderFactory::<*mut Sequence>::new() }
+}
+
+pub trait MakeNewHolder<T>: Sized {
+    unsafe fn make_new_holder(this: *const Self) -> *mut ThreadLocalValueHolder<T>;
+}
+
+impl MakeNewHolder<VectorTraceInfo> for DefaultValueHolderFactory<VectorTraceInfo> {
+    #[inline(always)]
+    unsafe fn make_new_holder(this: *const Self) -> *mut ThreadLocalValueHolder<VectorTraceInfo> {
+        DefaultValueHolderFactory::<VectorTraceInfo>::make_new_holder(this)
+    }
+}
+
+impl MakeNewHolder<*mut Sequence> for DefaultValueHolderFactory<*mut Sequence> {
+    #[inline(always)]
+    unsafe fn make_new_holder(this: *const Self) -> *mut ThreadLocalValueHolder<*mut Sequence> {
+        DefaultValueHolderFactory::<*mut Sequence>::make_new_holder(this)
+    }
+}
+
+impl MakeNewHolder<*mut TestPartResultReporterInterface> for InstanceValueHolderFactory {
+    #[inline(always)]
+    unsafe fn make_new_holder(this: *const Self) -> *mut ThreadLocalValueHolder<*mut TestPartResultReporterInterface> {
+        InstanceValueHolderFactory::make_new_holder(this)
     }
 }
 
@@ -1110,113 +1028,119 @@ impl ThreadLocal_a690_InstanceValueHolderFactory {
 // isspace(), etc.
 
 #[inline]
-pub unsafe fn IsAlpha(ch: i8) -> bool { isalpha(ch as u8 as i32) != 0 }
+pub unsafe fn is_alpha(ch: i8) -> bool { isalpha(ch as u8 as i32) != 0 }
 
 #[inline]
-pub unsafe fn IsAlNum(ch: i8) -> bool { isalnum(ch as u8 as i32) != 0 }
+pub unsafe fn is_al_num(ch: i8) -> bool { isalnum(ch as u8 as i32) != 0 }
 
 #[inline]
-pub unsafe fn IsDigit(ch: i8) -> bool { isdigit(ch as u8 as i32) != 0 }
+pub unsafe fn is_digit(ch: i8) -> bool { isdigit(ch as u8 as i32) != 0 }
 
 #[inline]
-pub unsafe fn IsLower(ch: i8) -> bool { islower(ch as u8 as i32) != 0 }
+pub unsafe fn is_lower(ch: i8) -> bool { islower(ch as u8 as i32) != 0 }
 
 #[inline]
-pub unsafe fn IsSpace(ch: i8) -> bool { isspace(ch as u8 as i32) != 0 }
+pub unsafe fn is_space(ch: i8) -> bool { isspace(ch as u8 as i32) != 0 }
 
 #[inline]
-pub unsafe fn IsUpper(ch: i8) -> bool { isupper(ch as u8 as i32) != 0 }
+pub unsafe fn is_upper(ch: i8) -> bool { isupper(ch as u8 as i32) != 0 }
 
 #[inline]
-pub unsafe fn IsXDigit(ch: i8) -> bool { isxdigit(ch as u8 as i32) != 0 }
+pub unsafe fn is_x_digit(ch: i8) -> bool { isxdigit(ch as u8 as i32) != 0 }
 
 #[inline]
-pub unsafe fn IsXDigit_u8(ch: u8) -> bool { isxdigit(ch as i32) != 0 }
+pub unsafe fn is_x_digit_u8(ch: u8) -> bool { isxdigit(ch as i32) != 0 }
 
 #[inline]
-pub unsafe fn IsXDigit_u16(ch: u16) -> bool {
+pub unsafe fn is_x_digit_u16(ch: u16) -> bool {
     let low_byte = ch as u8;
     ch as i32 == low_byte as i32 && isxdigit(low_byte as i32) != 0
 }
 
 #[inline]
-pub unsafe fn IsXDigit_u32(ch: u32) -> bool {
+pub unsafe fn is_x_digit_u32(ch: u32) -> bool {
     let low_byte = ch as u8;
     ch == low_byte as u32 && isxdigit(low_byte as i32) != 0
 }
 
 #[inline]
-pub unsafe fn IsXDigit_i32(ch: i32) -> bool {
+pub unsafe fn is_x_digit_i32(ch: i32) -> bool {
     let low_byte = ch as u8;
     ch == low_byte as i32 && isxdigit(low_byte as i32) != 0
 }
 
 #[inline]
-pub unsafe fn ToLower(ch: i8) -> i8 { tolower(ch as u8 as i32) as i8 }
+pub unsafe fn to_lower(ch: i8) -> i8 { tolower(ch as u8 as i32) as i8 }
 
 #[inline]
-pub unsafe fn ToUpper(ch: i8) -> i8 { toupper(ch as u8 as i32) as i8 }
+pub unsafe fn to_upper(ch: i8) -> i8 { toupper(ch as u8 as i32) as i8 }
 
 #[inline]
-pub unsafe fn StripTrailingSpaces(ret: *mut basic_string<i8>, str_: *mut basic_string<i8>) {
+pub unsafe fn strip_trailing_spaces(ret: *mut basic_string<i8>, str_: *mut basic_string<i8>) {
     let mut it = <basic_string<i8>>::end(str_);
-    while !__Cr_op_eq_T_T_bc68b::<i8>(it, <basic_string<i8>>::__Cr_begin_97e26(str_))
-        && IsSpace(*(*__wrap_iter::<*mut i8>::__Cr_op_dec_62b7f(&raw mut it)).op_deref())
+    while !eq_wrap_iter::<i8>(it, <basic_string<i8>>::begin(str_))
+        && is_space(*(*__wrap_iter::<*mut i8>::dec(&raw mut it)).deref())
     {
-        it = <basic_string<i8>>::erase(str_, __wrap_iter::<*const i8>::new_T_56(it));
+        it = <basic_string<i8>>::erase(str_, __wrap_iter::<*const i8>::from_ptr(it));
     }
-    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, str_);
+    <basic_string<i8>>::construct_move(ret, str_);
 }
 
 #[inline]
-pub unsafe fn FileNo(file: *mut _IO_FILE) -> i32 { fileno(file) }
+pub unsafe fn file_no(file: *mut IOFILE) -> i32 { fileno(file) }
 
 #[inline]
-pub unsafe fn Stat(path: *const i8, buf: *mut stat) -> i32 { crate::lib::x86_64_linux_gnu::sys::stat::stat(path, buf) }
+pub unsafe fn stat(path: *const i8, buf: *mut crate::lib::x86_64_linux_gnu::bits::stat::stat) -> i32 {
+    crate::lib::x86_64_linux_gnu::sys::stat::stat(path, buf)
+}
 
 #[inline]
-pub unsafe fn IsDir(st: *const stat) -> bool { ((*st).st_mode & 0o170000) == 0o040000 }
+pub unsafe fn is_dir(st: *const crate::lib::x86_64_linux_gnu::bits::stat::stat) -> bool {
+    ((*st).st_mode & 0o170000) == 0o040000
+}
 
 #[inline]
-pub unsafe fn DoIsATTY(fd: i32) -> i32 { isatty(fd) }
+pub unsafe fn do_is_atty(fd: i32) -> i32 { isatty(fd) }
 
 #[inline]
-pub unsafe fn StrCaseCmp(s1: *const i8, s2: *const i8) -> i32 { strcasecmp(s1, s2) }
+pub unsafe fn str_case_cmp(s1: *const i8, s2: *const i8) -> i32 { strcasecmp(s1, s2) }
 
 #[inline]
-pub unsafe fn IsATTY(fd: i32) -> i32 {
-    // DoIsATTY might change errno (for example ENOTTY in case you redirect stdout
+pub unsafe fn is_atty(fd: i32) -> i32 {
+    // do_is_atty might change errno (for example ENOTTY in case you redirect stdout
     // to a file on Linux), which is unexpected, so save the previous value, and
     // restore it after the call.
-    let savedErrno = *__errno_location();
-    let isAttyValue = DoIsATTY(fd);
-    *__errno_location() = savedErrno;
-    isAttyValue
+    let saved_errno = *__errno_location();
+    let is_atty_value = do_is_atty(fd);
+    *__errno_location() = saved_errno;
+    is_atty_value
 }
 
 #[inline]
-pub unsafe fn FOpen(path: *const i8, mode: *const i8) -> *mut _IO_FILE { fopen(path, mode) }
+pub unsafe fn f_open(path: *const i8, mode: *const i8) -> *mut IOFILE { fopen(path, mode) }
 
 #[inline]
-pub unsafe fn FDOpen(fd: i32, mode: *const i8) -> *mut _IO_FILE { fdopen(fd, mode) }
+pub unsafe fn fd_open(fd: i32, mode: *const i8) -> *mut IOFILE { fdopen(fd, mode) }
 
 #[inline]
-pub unsafe fn FClose(fp: *mut _IO_FILE) -> i32 { fclose(fp) }
+pub unsafe fn f_close(fp: *mut IOFILE) -> i32 { fclose(fp) }
 
 #[inline]
-pub unsafe fn Read(fd: i32, buf: *mut rt::c_void, count: u32) -> i32 { read(fd, buf, count as usize) as i32 }
+pub unsafe fn read(fd: i32, buf: *mut rt::c_void, count: u32) -> i32 { unistd::read(fd, buf, count as usize) as i32 }
 
 #[inline]
-pub unsafe fn Write(fd: i32, buf: *const rt::c_void, count: u32) -> i32 { write(fd, buf, count as usize) as i32 }
+pub unsafe fn write(fd: i32, buf: *const rt::c_void, count: u32) -> i32 {
+    imports::write(fd, buf, count as usize) as i32
+}
 
 #[inline]
-pub unsafe fn Close(fd: i32) -> i32 { close(fd) }
+pub unsafe fn close(fd: i32) -> i32 { imports::close(fd) }
 
 #[inline]
-pub unsafe fn StrError(errnum: i32) -> *const i8 { strerror(errnum) }
+pub unsafe fn str_error(errnum: i32) -> *const i8 { strerror(errnum) }
 
 #[inline]
-pub unsafe fn GetEnv(name: *const i8) -> *const i8 { getenv(name) }
+pub unsafe fn get_env(name: *const i8) -> *const i8 { getenv(name) }
 
 #[inline]
-pub unsafe fn Abort() -> ! { abort() }
+pub unsafe fn abort() -> ! { imports::abort() }

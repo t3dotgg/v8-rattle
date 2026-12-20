@@ -4,36 +4,61 @@
 //
 // From src/wasm/wasm-tier.h
 
-use crate::src::base::logging::V8_Fatal;
-
 /// All the tiers of Wasm execution.
-pub type ExecutionTier = i8;
-pub mod execution_tier {
-    pub const kNone: i8 = 0;
-    pub const kLiftoff: i8 = 1;
-    pub const kTurbofan: i8 = 2;
+#[repr(i8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ExecutionTier {
+    None,
+    Liftoff,
+    Turbofan,
+}
+
+impl ExecutionTier {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn execution_tier(number: i8) -> Self {
+        if !matches!(number, 0..=2) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
 }
 
 #[inline]
-pub unsafe fn ExecutionTierToString(tier: ExecutionTier) -> *const i8 {
+pub unsafe fn execution_tier_to_string(tier: ExecutionTier) -> *const i8 {
     match tier {
-        execution_tier::kTurbofan => return c"turbofan".as_ptr(),
-        execution_tier::kLiftoff => return c"liftoff".as_ptr(),
-        execution_tier::kNone => return c"none".as_ptr(),
-        _ => {}
+        ExecutionTier::Turbofan => c"turbofan".as_ptr(),
+        ExecutionTier::Liftoff => c"liftoff".as_ptr(),
+        ExecutionTier::None => c"none".as_ptr(),
     }
-    rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-/// {kForDebugging} is used for default tiered-down code, {kWithBreakpoints} if
-/// the code also contains breakpoints, and {kForStepping} for code that is
+/// {ForDebugging} is used for default tiered-down code, {WithBreakpoints} if
+/// the code also contains breakpoints, and {ForStepping} for code that is
 /// flooded with breakpoints.
-pub type ForDebugging = i8;
-pub const kNotForDebugging: ForDebugging = 0;
-pub const kForDebugging: ForDebugging = 1;
-pub const kWithBreakpoints: ForDebugging = 2;
-pub const kForStepping: ForDebugging = 3;
+#[repr(i8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ForDebugging {
+    NotForDebugging = 0,
+    ForDebugging,
+    WithBreakpoints,
+    ForStepping,
+}
 
-pub type DebugState = bool;
-pub const kNotDebugging: DebugState = false;
-pub const kDebugging: DebugState = true;
+impl ForDebugging {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn for_debugging(number: i8) -> Self {
+        if !matches!(number, 0..=3) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum DebugState {
+    NotDebugging = 0,
+    Debugging = 1,
+}

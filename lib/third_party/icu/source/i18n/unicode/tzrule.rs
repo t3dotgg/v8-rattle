@@ -24,11 +24,11 @@ use crate::lib::third_party::icu::source::i18n::unicode::dtrule::DateTimeRule;
 pub struct TimeZoneRule {
     pub base: UObject,
     /// time name
-    pub fName: UnicodeString,
+    pub f_name: UnicodeString,
     /// UTC offset of the standard time in milliseconds
-    pub fRawOffset: i32,
+    pub f_raw_offset: i32,
     /// DST saving amount in milliseconds
-    pub fDSTSavings: i32,
+    pub f_dst_savings: i32,
 }
 
 /// *
@@ -52,7 +52,7 @@ pub struct InitialTimeZoneRule {
 #[derive(Clone, Copy)]
 pub struct AnnualTimeZoneRule {
     pub base: TimeZoneRule,
-    pub fDateTimeRule: *mut DateTimeRule,
-    pub fStartYear: i32,
-    pub fEndYear: i32,
+    pub f_date_time_rule: *mut DateTimeRule,
+    pub f_start_year: i32,
+    pub f_end_year: i32,
 }

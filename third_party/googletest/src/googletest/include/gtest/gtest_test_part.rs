@@ -29,11 +29,12 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-test-part.h
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::vector_TestPartResult;
-use crate::lib::string::basic_string;
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::lib::memory::allocator;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::VectorTestPartResult;
 
 /// A copyable object representing the result of a test part (i.e. an
 /// assertion or an explicit FAIL(), ADD_FAILURE(), or SUCCESS()).
@@ -42,129 +43,147 @@ use crate::lib::string_view::basic_string_view;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestPartResult {
-    pub type_: TestPartResult_Type,
+    pub type_: TestPartResultType,
     /// The name of the source file where the test part took place, or
     /// "" if the source file is unknown.
-    pub file_name_: basic_string<i8>,
+    pub file_name: basic_string<i8>,
     /// The line in the source file where the test part took place, or -1
     /// if the line number is unknown.
-    pub line_number_: i32,
+    pub line_number: i32,
     /// The test failure summary.
-    pub summary_: basic_string<i8>,
+    pub summary: basic_string<i8>,
     /// The test failure message.
-    pub message_: basic_string<i8>,
-}
-
-impl rt::Destroy for TestPartResult {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TestPartResult) { TestPartResult::dtor(this) }
+    pub message: basic_string<i8>,
 }
 
 impl TestPartResult {
     #[inline]
-    pub unsafe fn testing_ctor_TestPartResult_ref_57178(this: *mut Self, p1: *const Self) {
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
         (*this).type_ = (*p1).type_;
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).file_name_, &raw const (*p1).file_name_);
-        (*this).line_number_ = (*p1).line_number_;
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).summary_, &raw const (*p1).summary_);
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).message_, &raw const (*p1).message_);
+        <basic_string<i8>>::construct_copy(&raw mut (*this).file_name, &raw const (*p1).file_name);
+        (*this).line_number = (*p1).line_number;
+        <basic_string<i8>>::construct_copy(&raw mut (*this).summary, &raw const (*p1).summary);
+        <basic_string<i8>>::construct_copy(&raw mut (*this).message, &raw const (*p1).message);
     }
 
     #[inline]
-    pub unsafe fn testing_ctor_TestPartResult_ref_2ed4b(this: *mut Self, p1: *mut Self) {
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
         (*this).type_ = (*p1).type_;
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).file_name_, &raw mut (*p1).file_name_);
-        (*this).line_number_ = (*p1).line_number_;
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).summary_, &raw mut (*p1).summary_);
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).message_, &raw mut (*p1).message_);
+        <basic_string<i8>>::construct_move(&raw mut (*this).file_name, &raw mut (*p1).file_name);
+        (*this).line_number = (*p1).line_number;
+        <basic_string<i8>>::construct_move(&raw mut (*this).summary, &raw mut (*p1).summary);
+        <basic_string<i8>>::construct_move(&raw mut (*this).message, &raw mut (*p1).message);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).message_);
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).summary_);
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).file_name_);
+    pub unsafe fn destroy(this: *mut Self) {
+        <basic_string<i8>>::destroy(&raw mut (*this).message);
+        <basic_string<i8>>::destroy(&raw mut (*this).summary);
+        <basic_string<i8>>::destroy(&raw mut (*this).file_name);
     }
+}
+
+impl ConstructCopy<*const TestPartResult, 0, (), (), (), (), (), (), (), (), (), (), 0> for TestPartResult {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { TestPartResult::construct_copy(this, p1) }
+}
+
+impl ConstructCopy<*mut TestPartResult, 0, (), (), (), (), (), (), (), (), (), (), 0> for TestPartResult {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { TestPartResult::construct_move(this, p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for TestPartResult {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { TestPartResult::destroy(this) }
 }
 
 /// The possible outcomes of a test part (i.e. an assertion or an
 /// explicit SUCCEED(), FAIL(), or ADD_FAILURE()).
-pub type TestPartResult_Type = u32;
-impl TestPartResult {
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TestPartResultType {
     /// Succeeded.
-    pub const kSuccess: TestPartResult_Type = 0;
+    Success,
     /// Failed but the test can continue.
-    pub const kNonFatalFailure: TestPartResult_Type = 1;
+    NonFatalFailure,
     /// Failed and the test should be terminated.
-    pub const kFatalFailure: TestPartResult_Type = 2;
+    FatalFailure,
     /// Skipped.
-    pub const kSkip: TestPartResult_Type = 3;
+    Skip,
+}
 
+impl TestPartResult {
     /// C'tor.  TestPartResult does NOT have a default constructor.
     /// Always use this constructor (with parameters) to create a
     /// TestPartResult object.
     #[inline]
-    pub unsafe fn ctor_Type(
+    pub unsafe fn construct(
         this: *mut Self,
-        a_type: TestPartResult_Type,
-        a_file_name: basic_string_view<i8, char_traits_i8>,
+        a_type: TestPartResultType,
+        a_file_name: basic_string_view<i8, CharTraitsI8>,
         a_line_number: i32,
-        a_message: basic_string_view<i8, char_traits_i8>,
+        a_message: basic_string_view<i8, CharTraitsI8>,
     ) {
         (*this).type_ = a_type;
-        <basic_string<i8>>::ctor_string_view_0(&raw mut (*this).file_name_, a_file_name, rt::zeroed!(allocator<i8>));
-        (*this).line_number_ = a_line_number;
-        Self::ExtractSummary(&raw mut (*this).summary_, a_message);
-        <basic_string<i8>>::ctor_string_view_0(&raw mut (*this).message_, a_message, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::construct_with_t(&raw mut (*this).file_name, a_file_name, rt::zeroed!(allocator<i8>));
+        (*this).line_number = a_line_number;
+        Self::extract_summary(&raw mut (*this).summary, a_message);
+        <basic_string<i8>>::construct_with_t(&raw mut (*this).message, a_message, rt::zeroed!(allocator<i8>));
     }
 
     /// Gets the outcome of the test part.
     #[inline]
-    pub unsafe fn type_(this: *const Self) -> TestPartResult_Type { (*this).type_ }
+    pub unsafe fn type_(this: *const Self) -> TestPartResultType { (*this).type_ }
 
     /// Gets the name of the source file where the test part took place, or
     /// NULL if it's unknown.
     #[inline]
     pub unsafe fn file_name(this: *const Self) -> *const i8 {
-        if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).file_name_) {
+        if <basic_string<i8>>::empty(&raw const (*this).file_name) {
             std::ptr::null::<i8>()
         } else {
-            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).file_name_)
+            <basic_string<i8>>::c_str(&raw const (*this).file_name)
         }
     }
 
     /// Gets the line in the source file where the test part took place,
     /// or -1 if it's unknown.
     #[inline]
-    pub unsafe fn line_number(this: *const Self) -> i32 { (*this).line_number_ }
+    pub unsafe fn line_number(this: *const Self) -> i32 { (*this).line_number }
 
     /// Gets the summary of the failure message.
     #[inline]
-    pub unsafe fn summary(this: *const Self) -> *const i8 {
-        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).summary_)
-    }
+    pub unsafe fn summary(this: *const Self) -> *const i8 { <basic_string<i8>>::c_str(&raw const (*this).summary) }
 
     /// Gets the message associated with the test part.
     #[inline]
-    pub unsafe fn message(this: *const Self) -> *const i8 {
-        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).message_)
-    }
+    pub unsafe fn message(this: *const Self) -> *const i8 { <basic_string<i8>>::c_str(&raw const (*this).message) }
 
     /// Returns true if and only if the test part was skipped.
     #[inline]
-    pub unsafe fn skipped(this: *const Self) -> bool { (*this).type_ == Self::kSkip }
+    pub unsafe fn skipped(this: *const Self) -> bool { matches!((*this).type_, TestPartResultType::Skip) }
 
     /// Returns true if and only if the test part non-fatally failed.
     #[inline]
-    pub unsafe fn nonfatally_failed(this: *const Self) -> bool { (*this).type_ == Self::kNonFatalFailure }
+    pub unsafe fn nonfatally_failed(this: *const Self) -> bool {
+        matches!((*this).type_, TestPartResultType::NonFatalFailure)
+    }
 
     /// Returns true if and only if the test part fatally failed.
     #[inline]
-    pub unsafe fn fatally_failed(this: *const Self) -> bool { (*this).type_ == Self::kFatalFailure }
+    pub unsafe fn fatally_failed(this: *const Self) -> bool {
+        matches!((*this).type_, TestPartResultType::FatalFailure)
+    }
 
     /// Returns true if and only if the test part failed.
     #[inline]
     pub unsafe fn failed(this: *const Self) -> bool { Self::fatally_failed(this) || Self::nonfatally_failed(this) }
+}
+
+impl rt::Destroy for TestPartResult {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TestPartResult) { TestPartResult::destroy(this) }
 }
 
 /// An array of TestPartResult objects.
@@ -174,47 +193,47 @@ impl TestPartResult {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestPartResultArray {
-    pub array_: vector_TestPartResult,
+    pub array: VectorTestPartResult,
 }
 
 /// This interface knows how to report a test part result.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestPartResultReporterInterface_vtable {
-    pub destroy: unsafe fn(*mut TestPartResultReporterInterface),
-    pub delete: unsafe fn(*mut TestPartResultReporterInterface),
-    pub ReportTestPartResult: unsafe fn(*mut TestPartResultReporterInterface, *const TestPartResult),
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestPartResultReporterInterface {
     pub vptr: *const rt::Table,
 }
 
-pub static TestPartResultReporterInterface_VTABLE: rt::Const<(rt::VTable<TestPartResultReporterInterface_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestPartResultReporterInterface_vtable {
-            destroy: TestPartResultReporterInterface::dtor,
-            delete: |p0| unsafe {
-                TestPartResultReporterInterface::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            ReportTestPartResult: |p0, p1| rt::pure_virtual(),
-        },
-    },));
-
 impl TestPartResultReporterInterface {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: &raw const TestPartResultReporterInterface_VTABLE.0.0.slots as *const rt::Table }
+        Self { vptr: &raw const TEST_PART_RESULT_REPORTER_INTERFACE_VTABLE.0.0.slots as *const rt::Table }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TestPartResultReporterInterfaceVtable {
+    pub destroy: unsafe fn(*mut TestPartResultReporterInterface),
+    pub delete: unsafe fn(*mut TestPartResultReporterInterface),
+    pub report_test_part_result: unsafe fn(*mut TestPartResultReporterInterface, *const TestPartResult),
+}
+
+pub static TEST_PART_RESULT_REPORTER_INTERFACE_VTABLE: rt::Const<(rt::VTable<TestPartResultReporterInterfaceVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestPartResultReporterInterfaceVtable {
+            destroy: TestPartResultReporterInterface::destroy,
+            delete: |p0| unsafe {
+                TestPartResultReporterInterface::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            report_test_part_result: |p0, p1| rt::pure_virtual(),
+        },
+    },));
 
 /// This helper class is used by {ASSERT|EXPECT}_NO_FATAL_FAILURE to check if a
 /// statement generates new fatal failures. To do so it registers itself as the
@@ -226,28 +245,28 @@ impl TestPartResultReporterInterface {
 #[derive(Clone, Copy)]
 pub struct HasNewFatalFailureHelper {
     pub base: TestPartResultReporterInterface,
-    pub has_new_fatal_failure_: bool,
-    pub original_reporter_: *mut TestPartResultReporterInterface,
+    pub has_new_fatal_failure: bool,
+    pub original_reporter: *mut TestPartResultReporterInterface,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HasNewFatalFailureHelper_vtable {
+pub struct HasNewFatalFailureHelperVtable {
     pub destroy: unsafe fn(*mut HasNewFatalFailureHelper),
     pub delete: unsafe fn(*mut HasNewFatalFailureHelper),
-    pub ReportTestPartResult: unsafe fn(*mut HasNewFatalFailureHelper, *const TestPartResult),
+    pub report_test_part_result: unsafe fn(*mut HasNewFatalFailureHelper, *const TestPartResult),
 }
 
-pub static HasNewFatalFailureHelper_VTABLE: rt::Const<(rt::VTable<HasNewFatalFailureHelper_vtable>,)> =
+pub static HAS_NEW_FATAL_FAILURE_HELPER_VTABLE: rt::Const<(rt::VTable<HasNewFatalFailureHelperVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HasNewFatalFailureHelper_vtable {
-            destroy: HasNewFatalFailureHelper::dtor,
+        slots: HasNewFatalFailureHelperVtable {
+            destroy: HasNewFatalFailureHelper::destroy,
             delete: |p0| unsafe {
-                HasNewFatalFailureHelper::dtor(p0);
+                HasNewFatalFailureHelper::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            ReportTestPartResult: HasNewFatalFailureHelper::ReportTestPartResult,
+            report_test_part_result: HasNewFatalFailureHelper::report_test_part_result,
         },
     },));

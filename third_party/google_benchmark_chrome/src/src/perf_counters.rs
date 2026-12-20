@@ -15,42 +15,217 @@
 // From third_party/google_benchmark_chrome/src/src/perf_counters.cc, third_party/google_benchmark_chrome/src/src/perf_counters.h
 
 use crate::imports::{
-    __errno_location, close, closedir, ioctl, open64_a3272, opendir, pfm_get_os_event_encoding, pfm_initialize,
-    readdir, strerror,
+    __errno_location, close, closedir, ioctl, open64, opendir, pfm_get_os_event_encoding, pfm_initialize, readdir,
+    strerror,
 };
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_vector_usize_0};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::pair_const_string_f64;
-use crate::lib::__vector::vector::{vector_ElementOfImplCorpusType, vector_i32, vector_pair_string_f64, vector_string};
-use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::linux::perf_event::{PERF_COUNT_HW_MAX, PERF_FORMAT_GROUP, PERF_TYPE_HARDWARE, perf_event_attr};
-use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753};
-use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
+use crate::lib::memory::allocator;
+use crate::lib::optional::{NULLOPT, OptionalMoveBaseUsizeVector_2, optional_2};
+use crate::lib::string::{CharTraitsI8, add_move_str, basic_string};
+use crate::lib::string_view::{basic_string_view, eq};
+use crate::lib::utility::PairStringBasicStringConstF64;
+use crate::lib::vector::{
+    VectorElementOfImplCorpusTypeAllocator, VectorI32Allocator, VectorStringAllocator, VectorStringPairAllocatorF64,
+};
 use crate::lib::x86_64_linux_gnu::bits::dirent::dirent;
 use crate::lib::x86_64_linux_gnu::bits::stat::stat;
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::utils::ClobberMemory;
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::utils::clobber_memory;
 use crate::third_party::google_benchmark_chrome::src::src::log::{
-    GetErrorLogInstance, GetNullLogInstance, op_shl, op_shl_i32, op_shl_i8_ptr, op_shl_string, op_shl_usize,
+    get_error_log_instance, get_null_log_instance, shl, shl_i8_array, shl_i8_ptr, shl_string,
 };
 use crate::third_party::libpfm4::src::include::perfmon::perf_event::perf_event_open;
-use crate::third_party::libpfm4::src::include::perfmon::pfmlib::{PFM_OS_PERF_EVENT, PFM_OS_PERF_EVENT_EXT};
+use crate::third_party::libpfm4::src::include::perfmon::pfmlib::pfm_os_t;
 use crate::third_party::libpfm4::src::include::perfmon::pfmlib_perf_event::pfm_perf_encode_arg_t;
+
+// C4251: <symbol> needs to have dll-interface to be used by clients of class
+
+/// Typically, we can only read a small number of counters. There is also a
+/// padding preceding counter values, when reading multiple counters with one
+/// syscall (which is desirable). PerfCounterValues abstracts these details.
+/// The implementation ensures the storage is inlined, and allows 0-based
+/// indexing into the counter values.
+/// The object is used in conjunction with a PerfCounters object, by passing it
+/// to Snapshot(). The Read() method relocates individual reads, discarding
+/// the initial padding from each group leader in the values buffer such that
+/// all user accesses through the [] operator are correct.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PerfCounterValues {
+    pub values: array<usize, 34>,
+    pub nr_counters: usize,
+}
+
+impl PerfCounterValues {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, nr_counters: usize) {
+        (*this).nr_counters = nr_counters;
+        get_null_log_instance();
+    }
+
+    /// We are reading correctly now so the values don't need to skip padding
+    #[inline]
+    pub unsafe fn index(this: *const Self, pos: usize) -> usize {
+        *array::<usize, 34>::index_const(&raw const (*this).values, pos)
+    }
+
+    /// Increased the maximum to 32 only since the buffer
+    /// is std::array<> backed
+    pub const MAX_COUNTERS: usize = 32;
+}
+
+pub static MAX_COUNTERS_STATIC: rt::Const<usize> = rt::Const::new(PerfCounterValues::MAX_COUNTERS);
+
+/// Collect PMU counters. The object, once constructed, is ready to be used by
+/// calling read(). PMU counter collection is enabled from the time create() is
+/// called, to obtain the object, until the object's destructor is called.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PerfCounters {
+    pub counter_ids: VectorI32Allocator,
+    pub leader_ids: VectorI32Allocator,
+    pub counter_names: VectorStringAllocator,
+}
+
+impl PerfCounters {
+    /// Returns an empty object
+    #[inline]
+    pub unsafe fn no_counters(ret: *mut Self) { *ret = Self::new(); }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        Self::close_counters(this);
+        VectorStringAllocator::destroy_2(&raw mut (*this).counter_names);
+        VectorI32Allocator::destroy(&raw mut (*this).leader_ids);
+        VectorI32Allocator::destroy(&raw mut (*this).counter_ids);
+    }
+
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            counter_ids: VectorI32Allocator::new(),
+            leader_ids: VectorI32Allocator::new(),
+            counter_names: VectorStringAllocator::new(),
+        }
+    }
+
+    /// Take a snapshot of the current value of the counters into the provided
+    /// valid PerfCounterValues storage. The values are populated such that:
+    /// names()[i]'s value is (*values)[i]
+    #[inline(always)]
+    pub unsafe fn snapshot(this: *const Self, values: *mut PerfCounterValues) -> bool {
+        PerfCounterValues::read(values, &raw const (*this).leader_ids)
+            == VectorI32Allocator::size(&raw const (*this).counter_ids)
+    }
+
+    #[inline]
+    pub unsafe fn names(this: *const Self) -> *const VectorStringAllocator { &raw const (*this).counter_names }
+
+    #[inline]
+    pub unsafe fn num_counters(this: *const Self) -> usize {
+        VectorStringAllocator::size(&raw const (*this).counter_names)
+    }
+
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        counter_names: *const VectorStringAllocator,
+        counter_ids: *mut VectorI32Allocator,
+        leader_ids: *mut VectorI32Allocator,
+    ) {
+        (*this).counter_ids = VectorI32Allocator::new_move(counter_ids);
+        (*this).leader_ids = VectorI32Allocator::new_move(leader_ids);
+        VectorStringAllocator::construct_copy_string(&raw mut (*this).counter_names, counter_names);
+    }
+}
+
+impl rt::Destroy for PerfCounters {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut PerfCounters) { PerfCounters::destroy(this) }
+}
+
+/// Typical usage of the above primitives.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PerfCountersMeasurement {
+    pub counters: PerfCounters,
+    pub valid_read: bool,
+    pub start_values: PerfCounterValues,
+    pub end_values: PerfCounterValues,
+}
+
+impl PerfCountersMeasurement {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { PerfCounters::destroy(&raw mut (*this).counters); }
+
+    #[inline]
+    pub unsafe fn num_counters(this: *const Self) -> usize { PerfCounters::num_counters(&raw const (*this).counters) }
+
+    #[inline]
+    pub unsafe fn names(this: *const Self) -> *const VectorStringAllocator {
+        PerfCounters::names(&raw const (*this).counters)
+    }
+
+    #[inline(always)]
+    pub unsafe fn start(this: *mut Self) -> bool {
+        if Self::num_counters(this) == 0 {
+            return true;
+        }
+        // Tell the compiler to not move instructions above/below where we take
+        // the snapshot.
+        clobber_memory();
+        (*this).valid_read &= PerfCounters::snapshot(&raw const (*this).counters, &raw mut (*this).start_values);
+        clobber_memory();
+        (*this).valid_read
+    }
+
+    #[inline(always)]
+    pub unsafe fn stop(this: *mut Self, measurements: *mut VectorStringPairAllocatorF64) -> bool {
+        if Self::num_counters(this) == 0 {
+            return true;
+        }
+        // Tell the compiler to not move instructions above/below where we take
+        // the snapshot.
+        clobber_memory();
+        (*this).valid_read &= PerfCounters::snapshot(&raw const (*this).counters, &raw mut (*this).end_values);
+        clobber_memory();
+        let mut i: usize = 0;
+        while i < VectorStringAllocator::size(PerfCounters::names(&raw const (*this).counters)) {
+            let mut measurement = PerfCounterValues::index(&raw const (*this).end_values, i) as f64
+                - PerfCounterValues::index(&raw const (*this).start_values, i) as f64;
+            {
+                rt::temp!(t, PairStringBasicStringConstF64);
+                PairStringBasicStringConstF64::construct_with_u1_3::<*const basic_string<i8>>(
+                    t.p(),
+                    VectorStringAllocator::index_const(PerfCounters::names(&raw const (*this).counters), i),
+                    &raw mut measurement,
+                );
+                VectorStringPairAllocatorF64::push_back_move_move_7(measurements, t.live());
+            }
+            i += 1;
+        }
+        (*this).valid_read
+    }
+}
+
+impl rt::Destroy for PerfCountersMeasurement {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut PerfCountersMeasurement) { PerfCountersMeasurement::destroy(this) }
+}
 
 impl PerfCounterValues {
     /// This reading is complex and as the goal of this class is to
     /// abstract away the intrincacies of the reading process, this is
     /// a better place for it
-    pub unsafe fn Read(this: *mut Self, leaders: *const vector_i32) -> usize {
+    pub unsafe fn read(this: *mut Self, leaders: *const VectorI32Allocator) -> usize {
         // Create a pointer for multiple reads
-        let bufsize = __Cr_array_b7f31::<usize, 34>::__Cr_size_const_4e757(&raw const (*this).values_)
-            .wrapping_mul(size_of::<usize>());
-        let mut ptr = __Cr_array_b7f31::<usize, 34>::data(&raw mut (*this).values_) as *mut i8;
+        let bufsize = array::<usize, 34>::size_2(&raw const (*this).values).wrapping_mul(size_of::<usize>());
+        let mut ptr = array::<usize, 34>::data(&raw mut (*this).values) as *mut i8;
         let mut size = bufsize;
-        for lead in rt::values(vector_i32::begin_const(leaders).__i_, vector_i32::end_const(leaders).__i_) {
+        for lead in rt::values(VectorI32Allocator::begin_const(leaders).__i, VectorI32Allocator::end_const(leaders).__i)
+        {
             let read_bytes = read(lead, ptr as *mut rt::c_void, size);
             if read_bytes >= size_of::<usize>() as isize {
                 // Actual data bytes are all bytes minus initial padding
@@ -62,13 +237,16 @@ impl PerfCounterValues {
                 size = size.wrapping_sub(data_bytes);
             } else {
                 let err = *__errno_location();
-                op_shl::<2>(
-                    op_shl_i8_ptr(
-                        op_shl::<2>(
-                            op_shl_i32(
-                                op_shl::<8>(
-                                    op_shl_i32(
-                                        op_shl::<20>(GetErrorLogInstance(), rt::literal(b"Error reading lead \0")),
+                shl_i8_array::<2>(
+                    shl_i8_ptr(
+                        shl_i8_array::<2>(
+                            shl::<i32>(
+                                shl_i8_array::<8>(
+                                    shl::<i32>(
+                                        shl_i8_array::<20>(
+                                            get_error_log_instance(),
+                                            rt::literal(b"Error reading lead \0"),
+                                        ),
                                         &raw const lead,
                                     ),
                                     rt::literal(b" errno:\0"),
@@ -88,45 +266,45 @@ impl PerfCounterValues {
     }
 }
 
-pub static PerfCounters_kSupported: rt::Const<bool> = rt::Const::new(true);
+pub static PERF_COUNTERS_SUPPORTED: rt::Const<bool> = rt::Const::new(true);
 
 impl PerfCounters {
     /// Platform-specific implementations may choose to do some library
     /// initialization here.
     /// Initializes libpfm only on the first call.  Returns whether that single
     /// initialization was successful.
-    pub unsafe fn Initialize() -> bool {
+    pub unsafe fn initialize() -> bool {
         // Function-scope static gets initialized only once on first call.
-        if PerfCounters_Initialize_success_guard.begin() {
-            *PerfCounters_Initialize_success.start() =
-                PerfCounters_Initialize_Lambda::call(&PerfCounters_Initialize_Lambda { _empty: 0 });
-            PerfCounters_Initialize_success_guard.end();
+        if INITIALIZE_SUCCESS_GUARD.begin() {
+            *INITIALIZE_SUCCESS.start() =
+                PerfCountersInitializeClosure::call(&PerfCountersInitializeClosure { _empty: 0 });
+            INITIALIZE_SUCCESS_GUARD.end();
         }
-        *PerfCounters_Initialize_success.p()
+        *INITIALIZE_SUCCESS.p()
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PerfCounters_Initialize_Lambda {
+pub struct PerfCountersInitializeClosure {
     pub _empty: u8,
 }
 
-impl PerfCounters_Initialize_Lambda {
+impl PerfCountersInitializeClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> bool { pfm_initialize() == 0 }
 }
 
 /// Function-scope static gets initialized only once on first call.
-pub static PerfCounters_Initialize_success: rt::Late<bool> = rt::Late::zeroed();
+pub static INITIALIZE_SUCCESS: rt::Late<bool> = rt::Late::zeroed();
 
-pub static PerfCounters_Initialize_success_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static INITIALIZE_SUCCESS_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl PerfCounters {
     /// Check if the given counter is supported, if the app wants to
     /// check before passing
-    pub unsafe fn IsCounterSupported(name: *const basic_string<i8>) -> bool {
-        Self::Initialize();
+    pub unsafe fn is_counter_supported(name: *const basic_string<i8>) -> bool {
+        Self::initialize();
         let mut attr = rt::room!(perf_event_attr);
         rt::memset_inline(&raw mut attr as *mut rt::c_void, 0i32, size_of::<perf_event_attr>());
         let mut arg = rt::room!(pfm_perf_encode_arg_t);
@@ -134,23 +312,24 @@ impl PerfCounters {
         arg.attr = &raw mut attr;
         let mode: i32 = 8; // user mode only
         let ret_ = pfm_get_os_event_encoding(
-            <basic_string<i8>>::__Cr_c_str_const_e0295(name),
+            <basic_string<i8>>::c_str(name),
             mode,
-            PFM_OS_PERF_EVENT_EXT,
+            pfm_os_t::PFM_OS_PERF_EVENT_EXT,
             &raw mut arg as *mut rt::c_void,
         );
         ret_ == 0
     }
 }
 
-pub unsafe fn QueryCPUPMUTypes(
-    ret: *mut __Cr_optional_695cf<vector_ElementOfImplCorpusType, __optional_move_base_vector_usize_0>,
+pub unsafe fn query_cpupmu_types(
+    ret: *mut optional_2<VectorElementOfImplCorpusTypeAllocator, OptionalMoveBaseUsizeVector_2>,
 ) {
-    let mut types = vector_ElementOfImplCorpusType::new();
-    let _types = rt::guard(&raw mut types);
+    rt::scoped!(VectorElementOfImplCorpusTypeAllocator, types = VectorElementOfImplCorpusTypeAllocator::new());
     let dir = opendir(c"/sys/bus/event_source/devices".as_ptr());
     if dir.is_null() {
-        *ret = __Cr_optional_695cf::<vector_ElementOfImplCorpusType, __optional_move_base_vector_usize_0>::__Cr_new_nullopt_t_77985(nullopt);
+        *ret = optional_2::<VectorElementOfImplCorpusTypeAllocator, OptionalMoveBaseUsizeVector_2>::from_nullopt_t(
+            NULLOPT,
+        );
         return;
     }
     loop {
@@ -158,43 +337,45 @@ pub unsafe fn QueryCPUPMUTypes(
         if ent.is_null() {
             break;
         }
-        let name_str =
-            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(&raw mut (*ent).d_name as *const i8);
-        let node_path = QueryCPUPMUTypes_Lambda { ent: &raw mut ent };
+        let name_str = basic_string_view::<i8, CharTraitsI8>::from_s(&raw mut (*ent).d_name as *const i8);
+        let node_path = QueryCPUPMUTypesClosure { ent: &raw mut ent };
         rt::local!(st, stat);
         if {
-            rt::temp!(t_1, basic_string<i8>);
-            op_eq_i8_char_traits_i8_1(
+            rt::temp!(t, basic_string<i8>);
+            eq(
                 name_str,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"cpu".as_ptr(),
-                    __size_: 3,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"cpu".as_ptr(),
+                    __size: 3,
                     _of: std::marker::PhantomData,
                 },
-            ) || op_eq_i8_char_traits_i8_1(
+            ) || eq(
                 name_str,
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"cpum_cf".as_ptr(),
-                    __size_: 7,
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"cpum_cf".as_ptr(),
+                    __size: 7,
                     _of: std::marker::PhantomData,
                 },
             ) || crate::lib::x86_64_linux_gnu::sys::stat::stat(
-                <basic_string<i8>>::__Cr_c_str_const_e0295({
-                    QueryCPUPMUTypes_Lambda::call(t_1.p(), &raw const node_path, c"cpus".as_ptr());
-                    t_1.live()
+                <basic_string<i8>>::c_str({
+                    QueryCPUPMUTypesClosure::call(t.p(), &raw const node_path, c"cpus".as_ptr());
+                    t.live()
                 }),
                 st,
             ) == 0
                 || *__errno_location() != 2
         } {
             let type_fd: i32 = {
-                rt::temp!(t_2, basic_string<i8>);
-                QueryCPUPMUTypes_Lambda::call(t_2.p(), &raw const node_path, c"type".as_ptr());
-                open64_a3272(<basic_string<i8>>::__Cr_c_str_const_e0295(t_2.live()), 0)
+                rt::temp!(t, basic_string<i8>);
+                QueryCPUPMUTypesClosure::call(t.p(), &raw const node_path, c"type".as_ptr());
+                open64(<basic_string<i8>>::c_str(t.live()), 0)
             };
             if type_fd < 0 {
                 closedir(dir);
-                *ret = __Cr_optional_695cf::<vector_ElementOfImplCorpusType, __optional_move_base_vector_usize_0>::__Cr_new_nullopt_t_77985(nullopt);
+                *ret =
+                    optional_2::<VectorElementOfImplCorpusTypeAllocator, OptionalMoveBaseUsizeVector_2>::from_nullopt_t(
+                        NULLOPT,
+                    );
                 return;
             }
             let mut type_str: [i8; 32] = [0; 32];
@@ -202,47 +383,53 @@ pub unsafe fn QueryCPUPMUTypes(
             close(type_fd);
             if res < 0 {
                 closedir(dir);
-                *ret = __Cr_optional_695cf::<vector_ElementOfImplCorpusType, __optional_move_base_vector_usize_0>::__Cr_new_nullopt_t_77985(nullopt);
+                *ret =
+                    optional_2::<VectorElementOfImplCorpusTypeAllocator, OptionalMoveBaseUsizeVector_2>::from_nullopt_t(
+                        NULLOPT,
+                    );
                 return;
             }
             let mut type_: usize = 0;
             if rt::sscanf(&raw mut type_str as *const i8, c"%lu".as_ptr(), rt::va!(&raw mut type_)) != 1 {
                 closedir(dir);
-                *ret = __Cr_optional_695cf::<vector_ElementOfImplCorpusType, __optional_move_base_vector_usize_0>::__Cr_new_nullopt_t_77985(nullopt);
+                *ret =
+                    optional_2::<VectorElementOfImplCorpusTypeAllocator, OptionalMoveBaseUsizeVector_2>::from_nullopt_t(
+                        NULLOPT,
+                    );
                 return;
             }
-            vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dd770(&raw mut types, type_);
+            VectorElementOfImplCorpusTypeAllocator::push_back_usize_2(&raw mut types, type_);
         }
     }
     closedir(dir);
-    *ret = __Cr_optional_695cf::<vector_ElementOfImplCorpusType, __optional_move_base_vector_usize_0>::__Cr_new_T_389_1142f(&raw mut types);
+    *ret = optional_2::<VectorElementOfImplCorpusTypeAllocator, OptionalMoveBaseUsizeVector_2>::from_v(&raw mut types);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct QueryCPUPMUTypes_Lambda {
+pub struct QueryCPUPMUTypesClosure {
     pub ent: *mut *mut dirent,
 }
 
-impl QueryCPUPMUTypes_Lambda {
+impl QueryCPUPMUTypesClosure {
     #[inline]
     pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, node: *const i8) {
         {
-            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t, basic_string<i8>);
             rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_1, basic_string<i8>);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                t_1.p(),
+            rt::temp!(t_3, basic_string<i8>);
+            add_move_str(
+                t_3.p(),
                 {
-                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                    add_move_str(
                         t_2.p(),
                         {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
+                            <basic_string<i8>>::construct_with_s(
+                                t.p(),
                                 c"/sys/bus/event_source/devices/".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
-                            t_3.live()
+                            t.live()
                         },
                         &raw mut (**(*this).ent).d_name as *const i8,
                     );
@@ -250,27 +437,30 @@ impl QueryCPUPMUTypes_Lambda {
                 },
                 c"/".as_ptr(),
             );
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_1.live(), node);
+            add_move_str(ret, t_3.live(), node);
         }
     }
 }
 
-pub unsafe fn GetPMUTypesForEvent(ret: *mut vector_ElementOfImplCorpusType, attr: *const perf_event_attr) {
+pub unsafe fn get_pmu_types_for_event(ret: *mut VectorElementOfImplCorpusTypeAllocator, attr: *const perf_event_attr) {
     // Replicate generic hardware events on all CPU PMUs.
     if (*attr).type_ == PERF_TYPE_HARDWARE && (*attr).config < PERF_COUNT_HW_MAX as u64 {
         {
-            rt::local!(types, __Cr_optional_695cf<vector_ElementOfImplCorpusType, __optional_move_base_vector_usize_0>);
-            QueryCPUPMUTypes(types);
-            let _types = rt::guard(types);
-            if __Cr_optional_695cf::<vector_ElementOfImplCorpusType, __optional_move_base_vector_usize_0>::__Cr_to_bool_const_a5a8d(types) {
-                vector_ElementOfImplCorpusType::__Cr_ctor_T_b7b0f(ret, __Cr_optional_695cf::<vector_ElementOfImplCorpusType, __optional_move_base_vector_usize_0>::__Cr_op_deref_6c06b(types));
+            rt::object!(optional_2<VectorElementOfImplCorpusTypeAllocator, OptionalMoveBaseUsizeVector_2>, types = query_cpupmu_types());
+            if optional_2::<VectorElementOfImplCorpusTypeAllocator, OptionalMoveBaseUsizeVector_2>::to_bool(types) {
+                VectorElementOfImplCorpusTypeAllocator::construct_copy(
+                    ret,
+                    optional_2::<VectorElementOfImplCorpusTypeAllocator, OptionalMoveBaseUsizeVector_2>::deref_mut(
+                        types,
+                    ),
+                );
                 return;
             }
         }
     }
-    vector_ElementOfImplCorpusType::__Cr_ctor_T_494ed(
+    VectorElementOfImplCorpusTypeAllocator::construct_from_initializer_list(
         ret,
-        initializer_list::<usize> { __begin_: &[0usize] as *const [usize; 1] as *const usize, __size_: 1 },
+        initializer_list::<usize> { __begin: &[0usize] as *const [usize; 1] as *const usize, __size: 1 },
     );
 }
 
@@ -280,21 +470,18 @@ impl PerfCounters {
     /// implementation and OS specific.
     /// In case of failure, this method will in the worst case return an
     /// empty object whose state will still be valid.
-    pub unsafe fn Create(ret: *mut Self, counter_names: *const vector_string) {
-        if !vector_string::empty(counter_names) {
-            Self::Initialize();
+    pub unsafe fn create(ret: *mut Self, counter_names: *const VectorStringAllocator) {
+        if !VectorStringAllocator::empty(counter_names) {
+            Self::initialize();
         }
         // Valid counters will populate these arrays but we start empty
-        let mut valid_names = vector_string::new();
-        let _valid_names = rt::guard(&raw mut valid_names);
-        let mut counter_ids = vector_i32::new();
-        let _counter_ids = rt::guard(&raw mut counter_ids);
-        let mut leader_ids = vector_i32::new();
-        let _leader_ids = rt::guard(&raw mut leader_ids);
+        rt::scoped!(VectorStringAllocator, valid_names = VectorStringAllocator::new());
+        rt::scoped!(VectorI32Allocator, counter_ids = VectorI32Allocator::new());
+        rt::scoped!(VectorI32Allocator, leader_ids = VectorI32Allocator::new());
         // Resize to the maximum possible
-        vector_string::__Cr_reserve_usize_4df19(&raw mut valid_names, vector_string::size(counter_names));
-        vector_i32::__Cr_reserve_usize_4df19(&raw mut counter_ids, vector_string::size(counter_names));
-        let kCounterMode: i32 = 8; // user mode only
+        VectorStringAllocator::reserve(&raw mut valid_names, VectorStringAllocator::size(counter_names));
+        VectorI32Allocator::reserve(&raw mut counter_ids, VectorStringAllocator::size(counter_names));
+        let counter_mode: i32 = 8; // user mode only
         // Group leads will be assigned on demand. The idea is that once we cannot
         // create a counter descriptor, the reason is that this group has maxed out
         // so we set the group_id again to -1 and retry - giving the algorithm a
@@ -302,25 +489,28 @@ impl PerfCounters {
         let mut group_id: i32 = -1;
         // Loop through all performance counters
         let mut i: usize = 0;
-        'outer: while i < vector_string::size(counter_names) {
+        'outer: while i < VectorStringAllocator::size(counter_names) {
             'next: {
                 // we are about to push into the valid names vector
                 // check if we did not reach the maximum
-                if vector_string::size(&raw const valid_names) == PerfCounterValues::kMaxCounters {
+                if VectorStringAllocator::size(&raw const valid_names) == PerfCounterValues::MAX_COUNTERS {
                     // Log a message if we maxed out and stop adding
-                    op_shl::<61>(
-                        op_shl_usize(
-                            op_shl::<6>(
-                                op_shl_usize(
-                                    op_shl::<42>(
-                                        op_shl_usize(GetErrorLogInstance(), &vector_string::size(counter_names)),
+                    shl_i8_array::<61>(
+                        shl::<usize>(
+                            shl_i8_array::<6>(
+                                shl::<usize>(
+                                    shl_i8_array::<42>(
+                                        shl::<usize>(
+                                            get_error_log_instance(),
+                                            &VectorStringAllocator::size(counter_names),
+                                        ),
                                         rt::literal(b" counters were requested. The maximum is \0"),
                                     ),
-                                    PerfCounterValues_kMaxCounters_.p(),
+                                    MAX_COUNTERS_STATIC.p(),
                                 ),
                                 rt::literal(b" and \0"),
                             ),
-                            &vector_string::size(&raw const valid_names),
+                            &VectorStringAllocator::size(&raw const valid_names),
                         ),
                         rt::literal(b" were already added. All remaining counters will be ignored\n\0"),
                     );
@@ -328,10 +518,10 @@ impl PerfCounters {
                     break 'outer;
                 }
                 // Check if this name is empty
-                let name = vector_string::op_index_const(counter_names, i);
-                if <basic_string<i8>>::__Cr_empty_const_672c8(name) {
-                    op_shl::<49>(
-                        GetErrorLogInstance(),
+                let name = VectorStringAllocator::index_const(counter_names, i);
+                if <basic_string<i8>>::empty(name) {
+                    shl_i8_array::<49>(
+                        get_error_log_instance(),
                         rt::literal(b"A performance counter name was the empty string\n\0"),
                     );
                     break 'next;
@@ -378,15 +568,18 @@ impl PerfCounters {
                 };
                 arg.attr = &raw mut attr;
                 let pfm_get = pfm_get_os_event_encoding(
-                    <basic_string<i8>>::__Cr_c_str_const_e0295(name),
-                    kCounterMode,
-                    PFM_OS_PERF_EVENT,
+                    <basic_string<i8>>::c_str(name),
+                    counter_mode,
+                    pfm_os_t::PFM_OS_PERF_EVENT,
                     &raw mut arg as *mut rt::c_void,
                 );
                 if pfm_get != 0 {
-                    op_shl::<2>(
-                        op_shl_string(
-                            op_shl::<35>(GetErrorLogInstance(), rt::literal(b"Unknown performance counter name: \0")),
+                    shl_i8_array::<2>(
+                        shl_string(
+                            shl_i8_array::<35>(
+                                get_error_log_instance(),
+                                rt::literal(b"Unknown performance counter name: \0"),
+                            ),
                             name,
                         ),
                         rt::literal(b"\n\0"),
@@ -409,18 +602,19 @@ impl PerfCounters {
                 attr.read_format = PERF_FORMAT_GROUP as u64;
                 let base_config = attr.config as usize;
                 {
-                    rt::local!(range_1, vector_ElementOfImplCorpusType);
-                    GetPMUTypesForEvent(range_1, &raw const attr);
-                    let _range_1 = rt::guard(range_1);
+                    rt::object!(
+                        VectorElementOfImplCorpusTypeAllocator,
+                        range = get_pmu_types_for_event(&raw const attr)
+                    );
                     for pmu in rt::values(
-                        vector_ElementOfImplCorpusType::begin(range_1).__i_,
-                        vector_ElementOfImplCorpusType::end(range_1).__i_,
+                        VectorElementOfImplCorpusTypeAllocator::begin(range).__i,
+                        VectorElementOfImplCorpusTypeAllocator::end(range).__i,
                     ) {
                         attr.config = ((pmu << 32) | base_config) as u64;
                         let mut id: i32 = -1;
                         while id < 0 {
                             // Retry syscall as it was interrupted often (b/64774091).
-                            for _ in 0..PerfCounters_Create_kNrOfSyscallRetries {
+                            for _ in 0..NR_OF_SYSCALL_RETRIES {
                                 id = perf_event_open(&raw mut attr, 0, -1, group_id, 0);
                                 if id >= 0 || *__errno_location() != 4 {
                                     break;
@@ -442,10 +636,10 @@ impl PerfCounters {
                         // We failed to get a new file descriptor. We might have reached a hard
                         // hardware limit that cannot be resolved even with group multiplexing
                         if id < 0 {
-                            op_shl::<12>(
-                                op_shl_string(
-                                    op_shl::<70>(
-                                        GetErrorLogInstance(),
+                            shl_i8_array::<12>(
+                                shl_string(
+                                    shl_i8_array::<70>(
+                                        get_error_log_instance(),
                                         rt::literal(
                                             b"***WARNING** Failed to get a file descriptor for performance counter \0",
                                         ),
@@ -460,12 +654,12 @@ impl PerfCounters {
                         }
                         if group_id < 0 {
                             // This is a leader, store and assign it to the current file descriptor
-                            vector_i32::__Cr_push_back_T_7444b(&raw mut leader_ids, id);
+                            VectorI32Allocator::push_back(&raw mut leader_ids, id);
                             group_id = id;
                         }
                         // This is a valid counter, add it to our descriptor's list
-                        vector_i32::__Cr_push_back_T_7444b(&raw mut counter_ids, id);
-                        vector_string::__Cr_push_back_string_ref_ccded(&raw mut valid_names, name);
+                        VectorI32Allocator::push_back(&raw mut counter_ids, id);
+                        VectorStringAllocator::push_back_string_basic_string_2(&raw mut valid_names, name);
                     }
                 }
             }
@@ -476,7 +670,10 @@ impl PerfCounters {
         // that would be far reaching an intrusion. If the user is using PMCs
         // by themselves then this would have a side effect on them. It is
         // friendlier to loop through all groups individually.
-        for lead in rt::values(vector_i32::begin(&raw mut leader_ids).__i_, vector_i32::end(&raw mut leader_ids).__i_) {
+        for lead in rt::values(
+            VectorI32Allocator::begin(&raw mut leader_ids).__i,
+            VectorI32Allocator::end(&raw mut leader_ids).__i,
+        ) {
             if ioctl(
                 lead,
                 ((0 << (0i32 + 8 + 8 + 14))
@@ -487,36 +684,37 @@ impl PerfCounters {
             {
                 // This should never happen but if it does, we give up on the
                 // entire batch as recovery would be a mess.
-                op_shl::<68>(
-                    GetErrorLogInstance(),
+                shl_i8_array::<68>(
+                    get_error_log_instance(),
                     rt::literal(b"***WARNING*** Failed to start counters. Clearing out all counters.\n\0"),
                 );
                 // Close all performance counters
-                for id in
-                    rt::values(vector_i32::begin(&raw mut counter_ids).__i_, vector_i32::end(&raw mut counter_ids).__i_)
-                {
+                for id in rt::values(
+                    VectorI32Allocator::begin(&raw mut counter_ids).__i,
+                    VectorI32Allocator::end(&raw mut counter_ids).__i,
+                ) {
                     close(id);
                 }
                 // Return an empty object so our internal state is still good and
                 // the process can continue normally without impact
-                Self::NoCounters(ret);
+                Self::no_counters(ret);
                 return;
             }
         }
-        Self::ctor(ret, &raw const valid_names, &raw mut counter_ids, &raw mut leader_ids);
+        Self::construct(ret, &raw const valid_names, &raw mut counter_ids, &raw mut leader_ids);
     }
 }
 
-pub const PerfCounters_Create_kNrOfSyscallRetries: usize = 5;
+pub const NR_OF_SYSCALL_RETRIES: usize = 5;
 
 impl PerfCounters {
-    pub unsafe fn CloseCounters(this: *const Self) {
-        if vector_i32::empty(&raw const (*this).counter_ids_) {
+    pub unsafe fn close_counters(this: *const Self) {
+        if VectorI32Allocator::empty(&raw const (*this).counter_ids) {
             return;
         }
         for lead in rt::values(
-            vector_i32::begin_const(&raw const (*this).leader_ids_).__i_,
-            vector_i32::end_const(&raw const (*this).leader_ids_).__i_,
+            VectorI32Allocator::begin_const(&raw const (*this).leader_ids).__i,
+            VectorI32Allocator::end_const(&raw const (*this).leader_ids).__i,
         ) {
             ioctl(
                 lead,
@@ -527,8 +725,8 @@ impl PerfCounters {
             );
         }
         for fd in rt::values(
-            vector_i32::begin_const(&raw const (*this).counter_ids_).__i_,
-            vector_i32::end_const(&raw const (*this).counter_ids_).__i_,
+            VectorI32Allocator::begin_const(&raw const (*this).counter_ids).__i,
+            VectorI32Allocator::end_const(&raw const (*this).counter_ids).__i,
         ) {
             close(fd);
         }
@@ -536,197 +734,27 @@ impl PerfCounters {
 }
 
 impl PerfCountersMeasurement {
-    pub unsafe fn ctor(this: *mut Self, counter_names: *const vector_string) {
-        (*this).counters_ = PerfCounters::new();
-        (*this).valid_read_ = true;
-        PerfCounterValues::ctor(&raw mut (*this).start_values_, vector_string::size(counter_names));
-        PerfCounterValues::ctor(&raw mut (*this).end_values_, vector_string::size(counter_names));
+    pub unsafe fn construct(this: *mut Self, counter_names: *const VectorStringAllocator) {
+        (*this).counters = PerfCounters::new();
+        (*this).valid_read = true;
+        PerfCounterValues::construct(&raw mut (*this).start_values, VectorStringAllocator::size(counter_names));
+        PerfCounterValues::construct(&raw mut (*this).end_values, VectorStringAllocator::size(counter_names));
         {
-            rt::temp!(t_1, PerfCounters);
-            PerfCounters::Create(t_1.p(), counter_names);
-            PerfCounters::op_assign(&raw mut (*this).counters_, t_1.live());
+            rt::temp!(t, PerfCounters);
+            PerfCounters::create(t.p(), counter_names);
+            PerfCounters::assign_move(&raw mut (*this).counters, t.live());
         }
     }
 }
 
 impl PerfCounters {
-    pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
         if this != other {
-            Self::CloseCounters(this);
-            vector_i32::__Cr_op_assign_T_3184f(&raw mut (*this).counter_ids_, &raw mut (*other).counter_ids_);
-            vector_i32::__Cr_op_assign_T_3184f(&raw mut (*this).leader_ids_, &raw mut (*other).leader_ids_);
-            vector_string::__Cr_op_assign_vector_string_ref_03688(
-                &raw mut (*this).counter_names_,
-                &raw mut (*other).counter_names_,
-            );
+            Self::close_counters(this);
+            VectorI32Allocator::assign_move(&raw mut (*this).counter_ids, &raw mut (*other).counter_ids);
+            VectorI32Allocator::assign_move(&raw mut (*this).leader_ids, &raw mut (*other).leader_ids);
+            VectorStringAllocator::assign_move_move(&raw mut (*this).counter_names, &raw mut (*other).counter_names);
         }
         this
-    }
-}
-
-// C4251: <symbol> needs to have dll-interface to be used by clients of class
-
-/// Typically, we can only read a small number of counters. There is also a
-/// padding preceding counter values, when reading multiple counters with one
-/// syscall (which is desirable). PerfCounterValues abstracts these details.
-/// The implementation ensures the storage is inlined, and allows 0-based
-/// indexing into the counter values.
-/// The object is used in conjunction with a PerfCounters object, by passing it
-/// to Snapshot(). The Read() method relocates individual reads, discarding
-/// the initial padding from each group leader in the values buffer such that
-/// all user accesses through the [] operator are correct.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerfCounterValues {
-    pub values_: __Cr_array_b7f31<usize, 34>,
-    pub nr_counters_: usize,
-}
-
-impl PerfCounterValues {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, nr_counters: usize) {
-        (*this).nr_counters_ = nr_counters;
-        GetNullLogInstance();
-    }
-
-    /// We are reading correctly now so the values don't need to skip padding
-    #[inline]
-    pub unsafe fn op_index(this: *const Self, pos: usize) -> usize {
-        *__Cr_array_b7f31::<usize, 34>::op_index_const(&raw const (*this).values_, pos)
-    }
-
-    /// Increased the maximum to 32 only since the buffer
-    /// is std::array<> backed
-    pub const kMaxCounters: usize = 32;
-}
-
-pub static PerfCounterValues_kMaxCounters_: rt::Const<usize> = rt::Const::new(PerfCounterValues::kMaxCounters);
-
-/// Collect PMU counters. The object, once constructed, is ready to be used by
-/// calling read(). PMU counter collection is enabled from the time create() is
-/// called, to obtain the object, until the object's destructor is called.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerfCounters {
-    pub counter_ids_: vector_i32,
-    pub leader_ids_: vector_i32,
-    pub counter_names_: vector_string,
-}
-
-impl rt::Destroy for PerfCounters {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut PerfCounters) { PerfCounters::dtor(this) }
-}
-
-impl PerfCounters {
-    /// Returns an empty object
-    #[inline]
-    pub unsafe fn NoCounters(ret: *mut Self) { *ret = Self::new(); }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Self::CloseCounters(this);
-        vector_string::__Cr_dtor_617c0(&raw mut (*this).counter_names_);
-        vector_i32::__Cr_dtor_6810b(&raw mut (*this).leader_ids_);
-        vector_i32::__Cr_dtor_6810b(&raw mut (*this).counter_ids_);
-    }
-
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { counter_ids_: vector_i32::new(), leader_ids_: vector_i32::new(), counter_names_: vector_string::new() }
-    }
-
-    /// Take a snapshot of the current value of the counters into the provided
-    /// valid PerfCounterValues storage. The values are populated such that:
-    /// names()[i]'s value is (*values)[i]
-    #[inline(always)]
-    pub unsafe fn Snapshot(this: *const Self, values: *mut PerfCounterValues) -> bool {
-        PerfCounterValues::Read(values, &raw const (*this).leader_ids_)
-            == vector_i32::size(&raw const (*this).counter_ids_)
-    }
-
-    #[inline]
-    pub unsafe fn names(this: *const Self) -> *const vector_string { &raw const (*this).counter_names_ }
-
-    #[inline]
-    pub unsafe fn num_counters(this: *const Self) -> usize { vector_string::size(&raw const (*this).counter_names_) }
-
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        counter_names: *const vector_string,
-        counter_ids: *mut vector_i32,
-        leader_ids: *mut vector_i32,
-    ) {
-        (*this).counter_ids_ = vector_i32::__Cr_new_T_8c437(counter_ids);
-        (*this).leader_ids_ = vector_i32::__Cr_new_T_8c437(leader_ids);
-        vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut (*this).counter_names_, counter_names);
-    }
-}
-
-/// Typical usage of the above primitives.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PerfCountersMeasurement {
-    pub counters_: PerfCounters,
-    pub valid_read_: bool,
-    pub start_values_: PerfCounterValues,
-    pub end_values_: PerfCounterValues,
-}
-
-impl rt::Destroy for PerfCountersMeasurement {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut PerfCountersMeasurement) { PerfCountersMeasurement::dtor(this) }
-}
-
-impl PerfCountersMeasurement {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { PerfCounters::dtor(&raw mut (*this).counters_); }
-
-    #[inline]
-    pub unsafe fn num_counters(this: *const Self) -> usize { PerfCounters::num_counters(&raw const (*this).counters_) }
-
-    #[inline]
-    pub unsafe fn names(this: *const Self) -> *const vector_string { PerfCounters::names(&raw const (*this).counters_) }
-
-    #[inline(always)]
-    pub unsafe fn Start(this: *mut Self) -> bool {
-        if Self::num_counters(this) == 0 {
-            return true;
-        }
-        // Tell the compiler to not move instructions above/below where we take
-        // the snapshot.
-        ClobberMemory();
-        (*this).valid_read_ &= PerfCounters::Snapshot(&raw const (*this).counters_, &raw mut (*this).start_values_);
-        ClobberMemory();
-        (*this).valid_read_
-    }
-
-    #[inline(always)]
-    pub unsafe fn Stop(this: *mut Self, measurements: *mut vector_pair_string_f64) -> bool {
-        if Self::num_counters(this) == 0 {
-            return true;
-        }
-        // Tell the compiler to not move instructions above/below where we take
-        // the snapshot.
-        ClobberMemory();
-        (*this).valid_read_ &= PerfCounters::Snapshot(&raw const (*this).counters_, &raw mut (*this).end_values_);
-        ClobberMemory();
-        let mut i: usize = 0;
-        while i < vector_string::size(PerfCounters::names(&raw const (*this).counters_)) {
-            let mut measurement = PerfCounterValues::op_index(&raw const (*this).end_values_, i) as f64
-                - PerfCounterValues::op_index(&raw const (*this).start_values_, i) as f64;
-            {
-                rt::temp!(t_1, pair_const_string_f64);
-                pair_const_string_f64::__Cr_ctor_string_ref_T_155_d60c1(
-                    t_1.p(),
-                    vector_string::op_index_const(PerfCounters::names(&raw const (*this).counters_), i),
-                    &raw mut measurement,
-                );
-                vector_pair_string_f64::push_back_pair_string_f64_ref(measurements, t_1.live());
-            }
-            i += 1;
-        }
-        (*this).valid_read_
     }
 }

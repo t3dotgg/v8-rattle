@@ -45,10 +45,8 @@ struct Large {
 }
 
 unsafe extern "C" {
-    /// native/heap/heap.c: where the doors for C find the functions below. `begin` gives a thread that C started its thread locals.
-    fn rt_heap_functions(begin: extern "C" fn() -> usize) -> *mut usize;
-    /// native/thread.c. Threads that C starts get their thread locals as those that we start do, and this has to have been called before.
-    fn rt_look_at_runtime(begin: extern "C" fn() -> usize);
+    /// native/heap/heap.c: where the doors for C find the functions below.
+    fn rt_heap_functions() -> *mut usize;
 }
 
 #[inline(always)]
@@ -145,7 +143,7 @@ pub(crate) fn prepare() {
         if !*IS_READY.p() {
             *IS_READY.p() = true;
             check();
-            let functions = rt_heap_functions(crate::begin_thread);
+            let functions = rt_heap_functions();
             // The word before the place that a pointer to a function points to has the machine code's address.
             let code = |function: usize| *(function as *const usize).sub(1);
             *functions.add(1) = code(fn_address(free as unsafe fn(*mut c_void)));
@@ -155,7 +153,8 @@ pub(crate) fn prepare() {
             *functions.add(5) = code(fn_address(malloc_usable_size as unsafe fn(*mut c_void) -> usize));
             *functions = code(fn_address(malloc as unsafe fn(usize) -> *mut c_void));
             runs::prepare();
-            rt_look_at_runtime(crate::begin_thread);
+            // Threads that C starts get their thread locals as those that we start do, and this has to have been called before.
+            crate::thread::look_at_runtime();
         }
     }
 }
@@ -245,12 +244,16 @@ unsafe fn refused(size: usize, is_zeroed: bool) -> *mut c_void {
     trim();
     let layout = layout(size, ALIGN);
     let block = if is_zeroed { alloc::alloc_zeroed(layout) } else { alloc::alloc(layout) };
+    if !block.is_null() {
+        *mark_of(block.cast()) = 0;
+        return block.cast();
+    }
+    // That heap maps 2 MB at once. The shared store may still have a page.
+    let block = anywhere(size, ALIGN, is_zeroed);
     if block.is_null() {
         *errno() = libc::ENOMEM;
-        return core::ptr::null_mut();
     }
-    *mark_of(block.cast()) = 0;
-    block.cast()
+    block
 }
 
 /// Gives back what is free.

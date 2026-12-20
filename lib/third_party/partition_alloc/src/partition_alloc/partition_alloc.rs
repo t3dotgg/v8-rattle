@@ -9,10 +9,10 @@ use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_ro
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PartitionAllocator {
-    pub partition_root_: PartitionRoot,
+    pub partition_root: PartitionRoot,
 }
 
 impl PartitionAllocator {
     #[inline(always)]
-    pub unsafe fn root(this: *mut Self) -> *mut PartitionRoot { &raw mut (*this).partition_root_ }
+    pub unsafe fn root(this: *mut Self) -> *mut PartitionRoot { &raw mut (*this).partition_root }
 }

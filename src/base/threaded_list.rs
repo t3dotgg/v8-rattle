@@ -4,12 +4,10 @@
 //
 // From src/base/threaded-list.h
 
-use crate::src::ast::ast::{Declaration, SloppyBlockFunctionStatement, VariableProxy, VariableProxy_UnresolvedNext};
-use crate::src::ast::variables::Variable;
-use crate::src::maglev::maglev_interpreter_frame_state::MergePointInterpreterFrameState_Alternatives;
-use crate::src::maglev::maglev_ir::{InlinedAllocation, Phi};
+use crate::src::ast::ast::{Next, Next_2, UnresolvedNext, VariableProxy};
+use crate::src::base::logging::{cmp_eq_impl_ptr, cmp_eq_impl_ptr_2, v8_fatal};
 use crate::src::maglev::maglev_range_analysis::LessEqualConstraint;
-use crate::src::parsing::parser::ParserFormalParameters_Parameter;
+use crate::src::parsing::parser::ParserFormalParametersParameter;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::base::threaded_list_unittest::ThreadedListTestNode;
 
@@ -20,60 +18,22 @@ pub struct ThreadedListTraits<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl ThreadedListTraits<Declaration> {
+impl<T: Copy> ThreadedListTraits<T> {
     #[inline]
-    pub unsafe fn next_Declaration_ptr(t: *mut Declaration) -> *mut *mut Declaration { Declaration::next(t) }
-}
-
-impl ThreadedListTraits<ParserFormalParameters_Parameter> {
-    #[inline]
-    pub unsafe fn next_Parameter_ptr(
-        t: *mut ParserFormalParameters_Parameter,
-    ) -> *mut *mut ParserFormalParameters_Parameter {
-        ParserFormalParameters_Parameter::next(t)
+    pub unsafe fn next(t: *mut T) -> *mut *mut T
+    where
+        T: Next_2,
+    {
+        <T as Next_2>::next(t)
     }
 }
 
-impl ThreadedListTraits<SloppyBlockFunctionStatement> {
-    #[inline]
-    pub unsafe fn next_SloppyBlockFunctionStatement_ptr(
-        t: *mut SloppyBlockFunctionStatement,
-    ) -> *mut *mut SloppyBlockFunctionStatement {
-        SloppyBlockFunctionStatement::next(t)
-    }
-}
-
-impl ThreadedListTraits<Variable> {
-    #[inline]
-    pub unsafe fn next_Variable_ptr(t: *mut Variable) -> *mut *mut Variable { Variable::next(t) }
-}
-
-impl ThreadedListTraits<InlinedAllocation> {
-    #[inline]
-    pub unsafe fn next_InlinedAllocation_ptr(t: *mut InlinedAllocation) -> *mut *mut InlinedAllocation {
-        InlinedAllocation::next(t)
-    }
-}
-
-impl ThreadedListTraits<LessEqualConstraint> {
-    #[inline]
-    pub unsafe fn next_LessEqualConstraint_ptr(t: *mut LessEqualConstraint) -> *mut *mut LessEqualConstraint {
-        LessEqualConstraint::next(t)
-    }
-}
-
-impl ThreadedListTraits<MergePointInterpreterFrameState_Alternatives> {
-    #[inline]
-    pub unsafe fn next_Alternatives_ptr(
-        t: *mut MergePointInterpreterFrameState_Alternatives,
-    ) -> *mut *mut MergePointInterpreterFrameState_Alternatives {
-        MergePointInterpreterFrameState_Alternatives::next(t)
-    }
-}
-
-impl ThreadedListTraits<Phi> {
-    #[inline]
-    pub unsafe fn next(t: *mut Phi) -> *mut *mut Phi { Phi::next(t) }
+impl<T: Copy> Next<T> for ThreadedListTraits<T>
+where
+    T: Next_2,
+{
+    #[inline(always)]
+    unsafe fn next(t: *mut T) -> *mut *mut T { ThreadedListTraits::<T>::next(t) }
 }
 
 /// Represents a linked list that threads through the nodes in the linked list.
@@ -88,183 +48,164 @@ impl ThreadedListTraits<Phi> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadedListBase<T, TLTraits = ThreadedListTraits<T>> {
-    pub head_: *mut T,
-    /// We need to ensure a valid `tail_` even when using a
+    pub head: *mut T,
+    /// We need to ensure a valid `tail` even when using a
     /// const Iterator.
-    pub tail_: *mut *mut T,
+    pub tail: *mut *mut T,
     pub _of: std::marker::PhantomData<TLTraits>,
 }
 
 #[cfg(feature = "unittests")]
-pub type ThreadedListBase_ThreadedListTestNode_EmptyBase =
+pub type ThreadedListBaseThreadedListTestNode =
     ThreadedListBase<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>;
 
-pub type ThreadedListBase_Parameter_EmptyBase =
-    ThreadedListBase<ParserFormalParameters_Parameter, ThreadedListTraits<ParserFormalParameters_Parameter>>;
+pub type ThreadedListBaseParserFormalParametersParameter =
+    ThreadedListBase<ParserFormalParametersParameter, ThreadedListTraits<ParserFormalParametersParameter>>;
 
-pub type ThreadedListBase_LessEqualConstraint_EmptyBase =
+pub type ThreadedListBaseLessEqualConstraint =
     ThreadedListBase<LessEqualConstraint, ThreadedListTraits<LessEqualConstraint>>;
 
-impl<T: Copy, TLTraits: Copy> ThreadedListBase<T, TLTraits> {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).head_ = std::ptr::null_mut::<T>();
-        (*this).tail_ = &raw mut (*this).head_;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ThreadedListBaseIterator<T, TLTraits = ThreadedListTraits<T>> {
+    pub entry: *mut *mut T,
+    pub _of: std::marker::PhantomData<TLTraits>,
+}
 
+impl<T: Copy, TLTraits: Copy> ThreadedListBaseIterator<T, TLTraits> {
     #[inline]
-    pub unsafe fn Append(this: *mut Self, list: *mut Self) {
-        if Self::is_empty(list) {
-            return;
-        }
-        Self::EnsureValidTail(this);
-        *(*this).tail_ = (*list).head_;
-        (*this).tail_ = (*list).tail_;
-        Self::Clear(list);
-    }
-
-    #[inline]
-    pub unsafe fn Clear(this: *mut Self) {
-        (*this).head_ = std::ptr::null_mut::<T>();
-        (*this).tail_ = &raw mut (*this).head_;
-    }
-
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).head_ = (*other).head_;
-        (*this).tail_ = if !(*other).head_.is_null() { (*other).tail_ } else { &raw mut (*this).head_ };
+    pub unsafe fn inc(this: *mut Self) -> *mut Self
+    where
+        TLTraits: Next<T>,
+    {
+        (*this).entry = <TLTraits as Next<T>>::next(*(*this).entry);
         this
     }
 
     #[inline]
-    pub unsafe fn base_begin_1acd5(this: *mut Self) -> ThreadedListBase_Iterator_<T, TLTraits> {
-        ThreadedListBase_Iterator_::<T, TLTraits>::new_T(&raw mut (*this).head_)
+    pub unsafe fn eq(self, other: Self) -> bool { self.entry == other.entry }
+
+    #[inline]
+    pub unsafe fn deref(this: *mut Self) -> *mut *mut T { (*this).entry }
+
+    #[inline]
+    pub unsafe fn with_entry(entry: *mut *mut T) -> Self { Self { entry, _of: std::marker::PhantomData } }
+}
+
+impl<T: Copy> ThreadedListBaseIterator<T> {
+    #[inline]
+    pub unsafe fn arrow(this: *mut Self) -> *mut T { *(*this).entry }
+}
+
+impl ThreadedListBaseIterator<VariableProxy, UnresolvedNext> {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self { entry: std::ptr::null_mut::<*mut VariableProxy>(), _of: std::marker::PhantomData }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ThreadedListBaseConstIterator<T, TLTraits = ThreadedListTraits<T>> {
+    pub entry: *const *mut T,
+    pub _of: std::marker::PhantomData<TLTraits>,
+}
+
+impl<T: Copy, TLTraits: Copy> ThreadedListBaseConstIterator<T, TLTraits> {
+    #[inline]
+    pub unsafe fn inc(this: *mut Self) -> *mut Self
+    where
+        TLTraits: Next<T>,
+    {
+        (*this).entry = <TLTraits as Next<T>>::next(*(*this).entry);
+        this
     }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> ThreadedListBase_Iterator_<T, TLTraits> {
-        Self::EnsureValidTail(this);
-        ThreadedListBase_Iterator_::<T, TLTraits>::new_T((*this).tail_)
+    pub unsafe fn eq(self, other: Self) -> bool { self.entry == other.entry }
+
+    #[inline]
+    pub unsafe fn new(entry: *const *mut T) -> Self { Self { entry, _of: std::marker::PhantomData } }
+}
+
+impl ThreadedListBaseConstIterator<ParserFormalParametersParameter> {
+    #[inline]
+    pub unsafe fn deref(self) -> *const ParserFormalParametersParameter { *self.entry }
+}
+
+impl<T: Copy, TLTraits: Copy> ThreadedListBase<T, TLTraits> {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).head = std::ptr::null_mut::<T>();
+        (*this).tail = &raw mut (*this).head;
     }
 
     #[inline]
-    pub unsafe fn begin_const(this: *const Self) -> ThreadedListBase_ConstIterator<T, TLTraits> {
-        ThreadedListBase_ConstIterator::<T, TLTraits>::new(&raw const (*this).head_)
+    pub unsafe fn add(this: *mut Self, v: *mut T)
+    where
+        TLTraits: Next<T>,
+    {
+        Self::ensure_valid_tail(this);
+        *(*this).tail = v;
+        (*this).tail = <TLTraits as Next<T>>::next(v);
+        // Check that only one element was added (and that hasn't created a cycle).
     }
 
     #[inline]
-    pub unsafe fn end_const(this: *const Self) -> ThreadedListBase_ConstIterator<T, TLTraits> {
-        Self::EnsureValidTail(this);
-        ThreadedListBase_ConstIterator::<T, TLTraits>::new((*(this as *mut Self)).tail_)
-    }
-
-    /// Rewinds the list's tail to the reset point, i.e., cutting of the rest of
-    /// the list, including the reset_point.
-    #[inline]
-    pub unsafe fn Rewind(this: *mut Self, reset_point: ThreadedListBase_Iterator_<T, TLTraits>) {
-        (*this).tail_ = reset_point.entry_;
-        *(*this).tail_ = std::ptr::null_mut::<T>();
-    }
-
-    /// Moves the tail of the from_list, starting at the from_location, to the end
-    /// of this list.
-    #[inline]
-    pub unsafe fn MoveTail(
-        this: *mut Self,
-        from_list: *mut Self,
-        mut from_location: ThreadedListBase_Iterator_<T, TLTraits>,
-    ) {
-        if !Self::end(from_list).op_eq(from_location) {
-            *(*this).tail_ = *ThreadedListBase_Iterator_::<T, TLTraits>::op_deref(&raw mut from_location);
-            (*this).tail_ = (*from_list).tail_;
-            Self::Rewind(from_list, from_location);
+    pub unsafe fn drop_head(this: *mut Self)
+    where
+        TLTraits: Next<T>,
+    {
+        let old_head = (*this).head;
+        (*this).head = *<TLTraits as Next<T>>::next((*this).head);
+        if (*this).head.is_null() {
+            (*this).tail = &raw mut (*this).head;
         }
+        *<TLTraits as Next<T>>::next(old_head) = std::ptr::null_mut::<T>();
     }
 
     #[inline]
-    pub unsafe fn is_empty(this: *const Self) -> bool { (*this).head_.is_null() }
-
-    #[inline]
-    pub unsafe fn first(this: *const Self) -> *mut T { (*this).head_ }
-
-    #[inline]
-    pub unsafe fn EnsureValidTail(this: *const Self) {}
-}
-
-impl ThreadedListBase<Declaration> {
-    #[inline]
-    pub unsafe fn Add_Declaration_ptr(this: *mut Self, v: *mut Declaration) {
-        Self::EnsureValidTail(this);
-        *(*this).tail_ = v;
-        (*this).tail_ = ThreadedListTraits::<Declaration>::next_Declaration_ptr(v);
-        // Check that only one element was added (and that hasn't created a cycle).
-    }
-}
-
-impl ThreadedListBase_Parameter_EmptyBase {
-    #[inline]
-    pub unsafe fn Add_Parameter_ptr(this: *mut Self, v: *mut ParserFormalParameters_Parameter) {
-        Self::EnsureValidTail(this);
-        *(*this).tail_ = v;
-        (*this).tail_ = ThreadedListTraits::<ParserFormalParameters_Parameter>::next_Parameter_ptr(v);
-        // Check that only one element was added (and that hasn't created a cycle).
-    }
-}
-
-impl ThreadedListBase<SloppyBlockFunctionStatement> {
-    #[inline]
-    pub unsafe fn Add_SloppyBlockFunctionStatement_ptr(this: *mut Self, v: *mut SloppyBlockFunctionStatement) {
-        Self::EnsureValidTail(this);
-        *(*this).tail_ = v;
-        (*this).tail_ = ThreadedListTraits::<SloppyBlockFunctionStatement>::next_SloppyBlockFunctionStatement_ptr(v);
-        // Check that only one element was added (and that hasn't created a cycle).
-    }
-}
-
-impl ThreadedListBase<Variable> {
-    #[inline]
-    pub unsafe fn Add_Variable_ptr(this: *mut Self, v: *mut Variable) {
-        Self::EnsureValidTail(this);
-        *(*this).tail_ = v;
-        (*this).tail_ = ThreadedListTraits::<Variable>::next_Variable_ptr(v);
-        // Check that only one element was added (and that hasn't created a cycle).
-    }
-}
-
-impl ThreadedListBase<VariableProxy, VariableProxy_UnresolvedNext> {
-    #[inline]
-    pub unsafe fn Add_VariableProxy_ptr(this: *mut Self, v: *mut VariableProxy) {
-        Self::EnsureValidTail(this);
-        *(*this).tail_ = v;
-        (*this).tail_ = VariableProxy_UnresolvedNext::next(v);
-        // Check that only one element was added (and that hasn't created a cycle).
-    }
-
-    #[inline]
-    pub unsafe fn base_DropHead_a6cbe(this: *mut Self) {
-        let old_head = (*this).head_;
-        (*this).head_ = *VariableProxy_UnresolvedNext::next((*this).head_);
-        if (*this).head_.is_null() {
-            (*this).tail_ = &raw mut (*this).head_;
+    pub unsafe fn append(this: *mut Self, list: *mut Self) {
+        if Self::is_empty(list) {
+            return;
         }
-        *VariableProxy_UnresolvedNext::next(old_head) = std::ptr::null_mut::<VariableProxy>();
+        Self::ensure_valid_tail(this);
+        *(*this).tail = (*list).head;
+        (*this).tail = (*list).tail;
+        Self::clear(list);
     }
 
     #[inline]
-    pub unsafe fn Remove(this: *mut Self, v: *mut VariableProxy) -> bool {
+    pub unsafe fn clear(this: *mut Self) {
+        (*this).head = std::ptr::null_mut::<T>();
+        (*this).tail = &raw mut (*this).head;
+    }
+
+    #[inline]
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).head = (*other).head;
+        (*this).tail = if !(*other).head.is_null() { (*other).tail } else { &raw mut (*this).head };
+        this
+    }
+
+    #[inline]
+    pub unsafe fn remove(this: *mut Self, v: *mut T) -> bool
+    where
+        TLTraits: Next<T>,
+    {
         let mut current = Self::first(this);
         if current == v {
-            Self::base_DropHead_a6cbe(this);
+            Self::drop_head(this);
             return true;
         }
-        Self::EnsureValidTail(this);
+        Self::ensure_valid_tail(this);
         while !current.is_null() {
-            let next = *VariableProxy_UnresolvedNext::next(current);
+            let next = *<TLTraits as Next<T>>::next(current);
             if next == v {
-                *VariableProxy_UnresolvedNext::next(current) = *VariableProxy_UnresolvedNext::next(next);
-                *VariableProxy_UnresolvedNext::next(next) = std::ptr::null_mut::<VariableProxy>();
-                if VariableProxy_UnresolvedNext::next(next) == (*this).tail_ {
-                    (*this).tail_ = VariableProxy_UnresolvedNext::next(current);
+                *<TLTraits as Next<T>>::next(current) = *<TLTraits as Next<T>>::next(next);
+                *<TLTraits as Next<T>>::next(next) = std::ptr::null_mut::<T>();
+                if <TLTraits as Next<T>>::next(next) == (*this).tail {
+                    (*this).tail = <TLTraits as Next<T>>::next(current);
                 }
                 return true;
             }
@@ -274,62 +215,48 @@ impl ThreadedListBase<VariableProxy, VariableProxy_UnresolvedNext> {
     }
 
     #[inline]
-    pub unsafe fn base_begin_b5bb6(
+    pub unsafe fn begin(this: *mut Self) -> ThreadedListBaseIterator<T, TLTraits> {
+        ThreadedListBaseIterator::<T, TLTraits>::with_entry(&raw mut (*this).head)
+    }
+
+    #[inline]
+    pub unsafe fn end(this: *mut Self) -> ThreadedListBaseIterator<T, TLTraits> {
+        Self::ensure_valid_tail(this);
+        ThreadedListBaseIterator::with_entry((*this).tail)
+    }
+
+    #[inline]
+    pub unsafe fn begin_const(this: *const Self) -> ThreadedListBaseConstIterator<T, TLTraits> {
+        ThreadedListBaseConstIterator::<T, TLTraits>::new(&raw const (*this).head)
+    }
+
+    #[inline]
+    pub unsafe fn end_const(this: *const Self) -> ThreadedListBaseConstIterator<T, TLTraits> {
+        Self::ensure_valid_tail(this);
+        ThreadedListBaseConstIterator::new((*(this as *mut Self)).tail)
+    }
+
+    /// Rewinds the list's tail to the reset point, i.e., cutting of the rest of
+    /// the list, including the reset_point.
+    #[inline]
+    pub unsafe fn rewind(this: *mut Self, reset_point: ThreadedListBaseIterator<T, TLTraits>) {
+        (*this).tail = reset_point.entry;
+        *(*this).tail = std::ptr::null_mut::<T>();
+    }
+
+    /// Moves the tail of the from_list, starting at the from_location, to the end
+    /// of this list.
+    #[inline]
+    pub unsafe fn move_tail(
         this: *mut Self,
-    ) -> ThreadedListBase_Iterator_<VariableProxy, VariableProxy_UnresolvedNext> {
-        ThreadedListBase_Iterator_::<VariableProxy, VariableProxy_UnresolvedNext>::new_T(
-            VariableProxy_UnresolvedNext::start(&raw mut (*this).head_),
-        )
-    }
-}
-
-impl ThreadedListBase<InlinedAllocation> {
-    #[inline]
-    pub unsafe fn Add_InlinedAllocation_ptr(this: *mut Self, v: *mut InlinedAllocation) {
-        Self::EnsureValidTail(this);
-        *(*this).tail_ = v;
-        (*this).tail_ = ThreadedListTraits::<InlinedAllocation>::next_InlinedAllocation_ptr(v);
-        // Check that only one element was added (and that hasn't created a cycle).
-    }
-}
-
-impl ThreadedListBase_LessEqualConstraint_EmptyBase {
-    #[inline]
-    pub unsafe fn Add_LessEqualConstraint_ptr(this: *mut Self, v: *mut LessEqualConstraint) {
-        Self::EnsureValidTail(this);
-        *(*this).tail_ = v;
-        (*this).tail_ = ThreadedListTraits::<LessEqualConstraint>::next_LessEqualConstraint_ptr(v);
-        // Check that only one element was added (and that hasn't created a cycle).
-    }
-}
-
-impl ThreadedListBase<MergePointInterpreterFrameState_Alternatives> {
-    #[inline]
-    pub unsafe fn Add_Alternatives_ptr(this: *mut Self, v: *mut MergePointInterpreterFrameState_Alternatives) {
-        Self::EnsureValidTail(this);
-        *(*this).tail_ = v;
-        (*this).tail_ = ThreadedListTraits::<MergePointInterpreterFrameState_Alternatives>::next_Alternatives_ptr(v);
-        // Check that only one element was added (and that hasn't created a cycle).
-    }
-}
-
-impl ThreadedListBase<Phi> {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, v: *mut Phi) {
-        Self::EnsureValidTail(this);
-        *(*this).tail_ = v;
-        (*this).tail_ = ThreadedListTraits::<Phi>::next(v);
-        // Check that only one element was added (and that hasn't created a cycle).
-    }
-
-    #[inline]
-    pub unsafe fn base_DropHead_80346(this: *mut Self) {
-        let old_head = (*this).head_;
-        (*this).head_ = *ThreadedListTraits::<Phi>::next((*this).head_);
-        if (*this).head_.is_null() {
-            (*this).tail_ = &raw mut (*this).head_;
+        from_list: *mut Self,
+        mut from_location: ThreadedListBaseIterator<T, TLTraits>,
+    ) {
+        if !Self::end(from_list).eq(from_location) {
+            *(*this).tail = *ThreadedListBaseIterator::<T, TLTraits>::deref(&raw mut from_location);
+            (*this).tail = (*from_list).tail;
+            Self::rewind(from_list, from_location);
         }
-        *ThreadedListTraits::<Phi>::next(old_head) = std::ptr::null_mut::<Phi>();
     }
 
     /// Removes the element at `it`, and returns a new iterator pointing to the
@@ -339,154 +266,122 @@ impl ThreadedListBase<Phi> {
     /// `it` are invalidated. Other iterators are not affected. If the last element
     /// is removed, existing `end()` iterators will be invalidated.
     #[inline]
-    pub unsafe fn base_RemoveAt_Iterator__4ecb6(
+    pub unsafe fn remove_at(
         this: *mut Self,
-        it: ThreadedListBase_Iterator_<Phi>,
-    ) -> ThreadedListBase_Iterator_<Phi> {
-        if *it.entry_ == (*this).head_ {
-            Self::base_DropHead_80346(this);
-            Self::base_begin_1acd5(this)
-        } else if (*this).tail_ == ThreadedListTraits::<Phi>::next(*it.entry_) {
-            (*this).tail_ = it.entry_;
-            *it.entry_ = std::ptr::null_mut::<Phi>();
+        it: ThreadedListBaseIterator<T, TLTraits>,
+    ) -> ThreadedListBaseIterator<T, TLTraits>
+    where
+        TLTraits: Next<T>,
+    {
+        if *it.entry == (*this).head {
+            Self::drop_head(this);
+            Self::begin(this)
+        } else if (*this).tail == <TLTraits as Next<T>>::next(*it.entry) {
+            (*this).tail = it.entry;
+            *it.entry = std::ptr::null_mut::<T>();
             Self::end(this)
         } else {
-            let old_entry = *it.entry_;
-            *it.entry_ = *ThreadedListTraits::<Phi>::next(*it.entry_);
-            *ThreadedListTraits::<Phi>::next(old_entry) = std::ptr::null_mut::<Phi>();
-            <ThreadedListBase_Iterator_<Phi>>::new_T(it.entry_)
+            let old_entry = *it.entry;
+            *it.entry = *<TLTraits as Next<T>>::next(*it.entry);
+            *<TLTraits as Next<T>>::next(old_entry) = std::ptr::null_mut::<T>();
+            ThreadedListBaseIterator::<T, TLTraits>::with_entry(it.entry)
         }
     }
+
+    #[inline]
+    pub unsafe fn is_empty(this: *const Self) -> bool { (*this).head.is_null() }
+
+    #[inline]
+    pub unsafe fn first(this: *const Self) -> *mut T { (*this).head }
+
+    /// Slow. For testing purposes.
+    #[inline]
+    pub unsafe fn length_for_test(this: *mut Self) -> i32
+    where
+        TLTraits: Next<T>,
+    {
+        let mut result: i32 = 0;
+        let mut t = Self::begin(this);
+        while !{
+            let a = Self::end(this);
+            t.eq(a)
+        } {
+            result = result.wrapping_add(1);
+            ThreadedListBaseIterator::<T, TLTraits>::inc(&raw mut t);
+        }
+        result
+    }
+
+    #[inline]
+    pub unsafe fn at_for_test(this: *mut Self, mut i: i32) -> *mut T
+    where
+        TLTraits: Next<T>,
+    {
+        let mut t = Self::begin(this);
+        while {
+            let v = i;
+            i = v.wrapping_sub(1);
+            v
+        } > 0
+        {
+            ThreadedListBaseIterator::<T, TLTraits>::inc(&raw mut t);
+        }
+        *ThreadedListBaseIterator::<T, TLTraits>::deref(&raw mut t)
+    }
+
+    #[inline]
+    pub unsafe fn ensure_valid_tail(this: *const Self) {}
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadedListBase_Iterator_<T, TLTraits = ThreadedListTraits<T>> {
-    pub entry_: *mut *mut T,
-    pub _of: std::marker::PhantomData<TLTraits>,
+impl ThreadedListBase<VariableProxy, UnresolvedNext> {
+    #[inline]
+    pub unsafe fn begin_variable_proxy(this: *mut Self) -> ThreadedListBaseIterator<VariableProxy, UnresolvedNext> {
+        ThreadedListBaseIterator::<VariableProxy, UnresolvedNext>::with_entry(UnresolvedNext::start(
+            &raw mut (*this).head,
+        ))
+    }
 }
 
 #[cfg(feature = "unittests")]
-pub type ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_ =
-    ThreadedListBase_Iterator_<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>;
-
-impl ThreadedListBase_Iterator_<Declaration> {
+impl<TLTraits: Copy> ThreadedListBase<ThreadedListTestNode, TLTraits> {
     #[inline]
-    pub unsafe fn base_op_inc_7d594(this: *mut Self) -> *mut Self {
-        (*this).entry_ = ThreadedListTraits::<Declaration>::next_Declaration_ptr(*(*this).entry_);
-        this
+    pub unsafe fn verify(this: *const Self) -> bool
+    where
+        TLTraits: Next<ThreadedListTestNode>,
+    {
+        let mut last = Self::first(this);
+        if last.is_null() {
+            let _cmp = cmp_eq_impl_ptr::<*mut ThreadedListTestNode, *mut ThreadedListTestNode>(
+                &raw const (*this).head,
+                (*(this as *mut Self)).tail,
+            );
+            rt::check!(_cmp, v8_fatal, c"&head_ == tail_");
+        } else {
+            while !(*<TLTraits as Next<ThreadedListTestNode>>::next(last)).is_null() {
+                last = *<TLTraits as Next<ThreadedListTestNode>>::next(last);
+            }
+            let _cmp = cmp_eq_impl_ptr_2::<*mut ThreadedListTestNode>(
+                <TLTraits as Next<ThreadedListTestNode>>::next(last),
+                (*(this as *mut Self)).tail,
+            );
+            rt::check!(_cmp, v8_fatal, c"TLTraits::next(last) == tail_");
+        }
+        true
     }
 }
 
-impl ThreadedListBase_Iterator_<ParserFormalParameters_Parameter> {
-    #[inline]
-    pub unsafe fn base_op_inc_bd89a(this: *mut Self) -> *mut Self {
-        (*this).entry_ = ThreadedListTraits::<ParserFormalParameters_Parameter>::next_Parameter_ptr(*(*this).entry_);
-        this
-    }
+#[cfg(feature = "unittests")]
+pub type ThreadedListBaseIteratorThreadedListTestNode =
+    ThreadedListBaseIterator<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>;
+
+pub trait Inc: Sized {
+    unsafe fn inc(this: *mut Self) -> *mut Self;
 }
 
-impl ThreadedListBase_Iterator_<SloppyBlockFunctionStatement> {
-    #[inline]
-    pub unsafe fn base_op_inc_7ca80(this: *mut Self) -> *mut Self {
-        (*this).entry_ =
-            ThreadedListTraits::<SloppyBlockFunctionStatement>::next_SloppyBlockFunctionStatement_ptr(*(*this).entry_);
-        this
-    }
-}
-
-impl ThreadedListBase_Iterator_<Variable> {
-    #[inline]
-    pub unsafe fn base_op_inc_b3c1c(this: *mut Self) -> *mut Self {
-        (*this).entry_ = ThreadedListTraits::<Variable>::next_Variable_ptr(*(*this).entry_);
-        this
-    }
-}
-
-impl ThreadedListBase_Iterator_<VariableProxy, VariableProxy_UnresolvedNext> {
-    #[inline]
-    pub unsafe fn base_op_inc_9b730(this: *mut Self) -> *mut Self {
-        (*this).entry_ = VariableProxy_UnresolvedNext::next(*(*this).entry_);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { entry_: std::ptr::null_mut::<*mut VariableProxy>(), _of: std::marker::PhantomData }
-    }
-}
-
-impl ThreadedListBase_Iterator_<InlinedAllocation> {
-    #[inline]
-    pub unsafe fn base_op_inc_17788(this: *mut Self) -> *mut Self {
-        (*this).entry_ = ThreadedListTraits::<InlinedAllocation>::next_InlinedAllocation_ptr(*(*this).entry_);
-        this
-    }
-}
-
-impl ThreadedListBase_Iterator_<LessEqualConstraint> {
-    #[inline]
-    pub unsafe fn base_op_inc_86725(this: *mut Self) -> *mut Self {
-        (*this).entry_ = ThreadedListTraits::<LessEqualConstraint>::next_LessEqualConstraint_ptr(*(*this).entry_);
-        this
-    }
-}
-
-impl ThreadedListBase_Iterator_<MergePointInterpreterFrameState_Alternatives> {
-    #[inline]
-    pub unsafe fn base_op_inc_b0751(this: *mut Self) -> *mut Self {
-        (*this).entry_ =
-            ThreadedListTraits::<MergePointInterpreterFrameState_Alternatives>::next_Alternatives_ptr(*(*this).entry_);
-        this
-    }
-}
-
-impl ThreadedListBase_Iterator_<Phi> {
-    #[inline]
-    pub unsafe fn base_op_inc_d23b0(this: *mut Self) -> *mut Self {
-        (*this).entry_ = ThreadedListTraits::<Phi>::next(*(*this).entry_);
-        this
-    }
-}
-
-impl<T: Copy, TLTraits: Copy> ThreadedListBase_Iterator_<T, TLTraits> {
-    #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.entry_ == other.entry_ }
-
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut *mut T { (*this).entry_ }
-
-    #[inline]
-    pub unsafe fn new_T(entry: *mut *mut T) -> Self { Self { entry_: entry, _of: std::marker::PhantomData } }
-}
-
-impl<T: Copy> ThreadedListBase_Iterator_<T> {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut T { *(*this).entry_ }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadedListBase_ConstIterator<T, TLTraits = ThreadedListTraits<T>> {
-    pub entry_: *const *mut T,
-    pub _of: std::marker::PhantomData<TLTraits>,
-}
-
-impl ThreadedListBase_ConstIterator<ParserFormalParameters_Parameter> {
-    #[inline]
-    pub unsafe fn base_op_inc_b028b(this: *mut Self) -> *mut Self {
-        (*this).entry_ = ThreadedListTraits::<ParserFormalParameters_Parameter>::next_Parameter_ptr(*(*this).entry_);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn op_deref(self) -> *const ParserFormalParameters_Parameter { *self.entry_ }
-}
-
-impl<T: Copy, TLTraits: Copy> ThreadedListBase_ConstIterator<T, TLTraits> {
-    #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.entry_ == other.entry_ }
-
-    #[inline]
-    pub unsafe fn new(entry: *const *mut T) -> Self { Self { entry_: entry, _of: std::marker::PhantomData } }
+impl<T: Copy, TLTraits: Copy> Inc for ThreadedListBaseIterator<T, TLTraits>
+where
+    TLTraits: Next<T>,
+{
+    #[inline(always)]
+    unsafe fn inc(this: *mut Self) -> *mut Self { ThreadedListBaseIterator::<T, TLTraits>::inc(this) }
 }

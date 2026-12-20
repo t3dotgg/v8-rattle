@@ -11,9 +11,9 @@ use crate::src::sandbox::cppheap_pointer::CppHeapPointerMember;
 #[derive(Clone, Copy)]
 pub struct CppHeapExternalObject {
     pub base: HeapObject,
-    pub cpp_heap_wrappable_: CppHeapPointerMember,
+    pub cpp_heap_wrappable: CppHeapPointerMember,
 }
 
 impl CppHeapExternalObject {
-    pub const kHeaderSize: i32 = size_of::<Self>() as i32;
+    pub const HEADER_SIZE: i32 = size_of::<Self>() as i32;
 }

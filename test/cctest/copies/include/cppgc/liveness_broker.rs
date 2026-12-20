@@ -5,13 +5,13 @@
 // From include/cppgc/liveness-broker.h
 
 use crate::include::cppgc::liveness_broker::LivenessBroker;
-use crate::include::cppgc::sentinel_pointer::kSentinelPointer;
+use crate::include::cppgc::sentinel_pointer::SENTINEL_POINTER;
 use crate::include::cppgc::trace_trait::TraceTraitBase;
 use crate::test_::cctest::test_api::TestGarbagedCollectedData;
 
 impl LivenessBroker {
     #[inline]
-    pub unsafe fn IsHeapObjectAlive_TestGarbagedCollectedData(
+    pub unsafe fn is_heap_object_alive_test_garbaged_collected_data(
         this: *const Self,
         object: *const TestGarbagedCollectedData,
     ) -> bool {
@@ -21,13 +21,11 @@ impl LivenessBroker {
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
         object.is_null()
-            || object == kSentinelPointer.to_TestGarbagedCollectedData_ptr_const_TestGarbagedCollectedData()
-            || Self::IsHeapObjectAliveImpl(
+            || object == SENTINEL_POINTER.to_test_garbaged_collected_data_ptr()
+            || Self::is_heap_object_alive_impl(
                 this,
-                TraceTraitBase::<TestGarbagedCollectedData>::internal_GetTraceDescriptor_void_ptr_60dcc(
-                    object as *const rt::c_void,
-                )
-                .base_object_payload,
+                TraceTraitBase::<TestGarbagedCollectedData>::get_trace_descriptor(object as *const rt::c_void)
+                    .base_object_payload,
             )
     }
 }

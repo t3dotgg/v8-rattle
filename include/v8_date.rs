@@ -16,5 +16,5 @@ pub struct Date {
 
 impl Date {
     #[inline(always)]
-    pub unsafe fn Cast(value: *mut Value) -> *mut Self { value as *mut Self }
+    pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
 }

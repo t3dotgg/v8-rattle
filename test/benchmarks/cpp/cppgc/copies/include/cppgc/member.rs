@@ -4,10 +4,10 @@
 //
 // From include/cppgc/member.h
 
-use crate::include::cppgc::member::BasicMember_TreeNode_411a;
+use crate::include::cppgc::member::BasicMemberTreeNode;
 use crate::test_::benchmarks::cpp::cppgc::binary_trees_perf::TreeNode;
 
-impl BasicMember_TreeNode_411a {
+impl BasicMemberTreeNode {
     #[inline(always)]
-    pub unsafe fn to_TreeNode_ptr(this: *const Self) -> *mut TreeNode { Self::internal_Get_const_8bca7(this) }
+    pub unsafe fn to_tree_node_ptr(this: *const Self) -> *mut TreeNode { Self::get(this) }
 }

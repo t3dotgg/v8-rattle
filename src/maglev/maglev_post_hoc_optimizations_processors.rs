@@ -4,162 +4,85 @@
 //
 // From src/maglev/maglev-post-hoc-optimizations-processors.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::experimental::redline::commands::selftest_selection;
 use crate::imports::cout;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__ostream::basic_ostream::{
-    endl_i8_char_traits_i8, op_shl_StdoutStream_PrintNodeLabel_0, op_shl_StdoutStream_PrintNode_0,
-    op_shl_StdoutStream_e02d, op_shl_i8_array_ref,
-};
-use crate::lib::__ranges::transform_view::{op_eq, transform_view, transform_view___iterator};
-use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_00b2, __tree_iterator_3dda, __tree_node_daaa};
-use crate::lib::__utility::pair::{pair, pair_71cf, pair_DeoptFrame_ptr_pair_Register_i32};
-use crate::lib::__vector::vector::__Cr_vector_Node_ptr_0d15a;
-use crate::lib::array::{__Cr_array_92459, __Cr_array_b7f31};
+use crate::lib::array::{Array0_2, array};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::map::{__Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator, map_ValueNode_ptr_6f3b, map_f593};
-use crate::lib::tuple::{__Cr_apply_Lambda_ref_tuple_ref_1370_07213, __Cr_apply_Lambda_ref_tuple_ref_1370_bef5f};
-use crate::opaque::__value_type_bf72;
-use crate::src::base::enum_set::EnumSet;
-use crate::src::base::small_vector::{base_SmallVector_cb3a9, base_SmallVector_fb147, base_kInlineSize_ff5f3};
-use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
-use crate::src::codegen::bailout_reason::{AbortReason, abort_reason};
-use crate::src::common::globals::ExternalArrayType;
-use crate::src::common::operation::Operation;
-use crate::src::compiler::feedback_source::FeedbackSource;
-use crate::src::compiler::heap_refs::{HeapNumberRef, HeapObjectRef, InternalizedStringRef, NameRef, ObjectRef};
-use crate::src::copies::lib::tuple::{
-    __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_2a147,
-    __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_2a2a3,
-    __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_49284,
-    __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_51356,
-    __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_5cba1,
-    __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_745ec,
-    __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_8e98a,
-    __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_9b9d4,
-    __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_bf5db,
-    __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_ef75c,
-    __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_fca5c,
-    __Cr_apply_Lambda_tuple_Ieee754Function_Lambda_ref_tuple_Ieee754Function_ref_1370_0ecb6,
-    __Cr_apply_Lambda_tuple_Ieee754Function_Lambda_ref_tuple_Ieee754Function_ref_1370_7668c,
-    __Cr_apply_Lambda_tuple_Lambda_ref_tuple_ref_1370_05512, __Cr_apply_Lambda_tuple_Lambda_ref_tuple_ref_1370_e3245,
-    __Cr_apply_Lambda_tuple_NameRef_Lambda_ref_tuple_NameRef_ref_1370_91211,
-    __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_3b9b9,
-    __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_762ce,
-    __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_8e39a,
-    __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_9bbce,
-    __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_b4aea,
-    __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_c425a,
-    __Cr_apply_Lambda_tuple_Operation_Lambda_ref_tuple_Operation_ref_1370_3af76,
-    __Cr_apply_Lambda_tuple_Operation_Lambda_ref_tuple_Operation_ref_1370_632e1,
-    __Cr_apply_Lambda_tuple_Operation_Lambda_ref_tuple_Operation_ref_1370_9cec8,
-    __Cr_apply_Lambda_tuple_Operation_Lambda_ref_tuple_Operation_ref_1370_c9032,
-    __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_19b96,
-    __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_7b9ab,
-    __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_afa7d,
-    __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_b5124, apply_Lambda_355f, apply_Lambda_3c50,
-    apply_Lambda_436b, apply_Lambda_469e, apply_Lambda_4985, apply_Lambda_4b08, apply_Lambda_7d57, apply_Lambda_981f,
-    apply_Lambda_ac4d, apply_Lambda_ae1b, apply_Lambda_ed05, apply_Lambda_tuple_Conversion,
-    apply_Lambda_tuple_DeoptimizeReason, apply_Lambda_tuple_ExternalArrayType, apply_Lambda_tuple_Kind,
-    apply_Lambda_tuple_LiteralFlag,
+use crate::lib::map::{
+    LazySynthThreeWayComparatorBoundsCheckInfo, MapBoundsCheckInfo, MapInlinedAllocation,
+    MapValueCompareBoundsCheckInfoVoid, __map_iterator, eq, ne,
 };
-use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
-use crate::src::flags::flags::v8_flags;
-use crate::src::interpreter::bytecode_flags_and_tokens::TestTypeOfFlags_LiteralFlag;
+use crate::lib::optional::optional;
+use crate::lib::ostream::{basic_ostream, print_str, shl, shl_4, shl_stdout_stream};
+use crate::lib::ranges::{eq_iterator, transform_view, transform_view_iterator};
+use crate::lib::tree::{TreeIteratorBoundsCheckInfo, TreeIteratorInlinedAllocation, TreeNodeBoundsCheckInfo, __tree_node};
+use crate::lib::tuple::{Apply_2, Apply_3, Eq, apply_move_4, apply_tuple_3, tuple, tuple_2, tuple_5};
+use crate::lib::utility::{PairDeoptFramePtr, PairInlinedAllocationPtrConst, pair};
+use crate::lib::vector::VectorNodePtrAllocator_3;
+use crate::opaque::ValueTypeInlinedAllocation;
+use crate::src::base::enum_set::EnumSet;
+use crate::src::base::small_vector::{SmallVector, SmallVectorZoneAllocator};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
+use crate::src::codegen::bailout_reason::AbortReason;
+use crate::src::compiler::feedback_source::FeedbackSource;
+use crate::src::compiler::heap_refs::{HeapNumberRef, NameRef, ObjectRef};
+use crate::src::copies::base::small_vector::INLINE_SIZE_8;
+use crate::src::copies::lib::ostream::endl;
+use crate::src::copies::lib::tuple::apply_try_cse_closure_2;
+use crate::src::execution::isolate;
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::maglev::{maglev_graph_optimizer, maglev_inlining};
 use crate::src::maglev::maglev_basic_block::BasicBlock;
+use crate::src::maglev::maglev_code_generator::Call;
 use crate::src::maglev::maglev_cse::{
-    CanonicalizeCommutative, HashNode, HashNode_21b5, HashNode_AssertInt32, HashNode_AssertPeeled,
-    HashNode_BigIntBinaryOperation, HashNode_BigIntCompare, HashNode_CheckDetectableCallable,
-    HashNode_CheckDynamicValue, HashNode_CheckFloat64SameValue, HashNode_CheckInstanceType,
-    HashNode_CheckInt32Condition, HashNode_CheckJSDataViewBounds, HashNode_CheckJSReceiverOrNullOrUndefined,
-    HashNode_CheckNumber, HashNode_CheckString, HashNode_CheckStringOrOddball, HashNode_CheckStringOrStringWrapper,
-    HashNode_CheckSymbol, HashNode_CheckValue, HashNode_CheckValueEqualsInt32, HashNode_CheckValueEqualsString,
-    HashNode_CheckedInternalizedString, HashNode_CheckedNumberOrOddballToFloat64, HashNode_CheckedObjectToIndex,
-    HashNode_Float64Compare, HashNode_Float64Ieee754Binary, HashNode_Float64Ieee754Unary, HashNode_Float64Round,
-    HashNode_Float64ToBoolean, HashNode_Float64ToSilencedFloat64, HashNode_Float64ToTagged,
-    HashNode_HoleyFloat64ToTagged, HashNode_Int32Compare, HashNode_Int32ToBoolean, HashNode_Int32ToNumber,
-    HashNode_IntPtrToBoolean, HashNode_StringEqual, HashNode_TestTypeOf, HashNode_TestUndetectable,
-    HashNode_ThrowReferenceErrorIfTdzHole, HashNode_ToBoolean, HashNode_ToBooleanLogicalNot,
-    HashNode_UnsafeNumberOrOddballToFloat64, HashNode_a6e5, HashNode_array_ValueNode_ptr_0_ref, HashNode_c78b,
-    HashNode_cfbf,
+    Call_2, Call_3, FastHashCombine, HashNodeClosure, canonicalize_commutative, hash_node, hash_node_2,
+    hash_node_float64_to_silenced_float64, hash_node_throw_reference_error_if_tdz_hole,
 };
 use crate::src::maglev::maglev_graph::Graph;
-use crate::src::maglev::maglev_graph_labeller::{MaglevGraphLabeller, PrintNode, PrintNodeLabel, op_shl_PrintNodeLabel_ref};
-use crate::src::maglev::maglev_graph_processor::{
-    BlockProcessResult, ProcessResult, ProcessingState, block_process_result, process_result,
-};
+use crate::src::maglev::maglev_graph_labeller::{MaglevGraphLabeller, PrintNode, PrintNodeLabel, print_print_node_label};
+use crate::src::maglev::maglev_graph_processor::{BlockProcessResult, ProcessResult, ProcessingState};
+use crate::src::maglev::maglev_inlining::{PostProcessBasicBlock, PreProcessBasicBlock};
 use crate::src::maglev::maglev_ir::{
     AllocationBlock, AssertCondition, AssertInt32, AssertPeeled, AssumeType, BigIntBinaryOperation, BigIntCompare,
-    CheckConstructResult, CheckDetectableCallable, CheckDynamicValue, CheckFloat64SameValue, CheckInstanceType,
-    CheckInt32Condition, CheckInt32IsSmi, CheckJSDataViewBounds, CheckJSReceiverOrNullOrUndefined, CheckNumber,
-    CheckSmi, CheckString, CheckStringOrOddball, CheckStringOrStringWrapper, CheckSymbol, CheckType,
-    CheckTypedArrayBounds, CheckValue, CheckValueEqualsInt32, CheckValueEqualsString, CheckedInternalizedString,
-    CheckedNumberOrOddballToFloat64, CheckedNumberOrOddballToHoleyFloat64, CheckedObjectToIndex, CheckedSmiSizedInt32,
-    ConsStringMap, ConstantGapMove, Dead, DeoptFrame, EagerDeoptInfo, ExceptionHandlerInfo, Float64Add, Float64Compare,
-    Float64Constant, Float64Divide, Float64Exponentiate, Float64Ieee754Binary, Float64Ieee754Binary_Ieee754Function,
-    Float64Ieee754Unary, Float64Ieee754Unary_Ieee754Function, Float64Max, Float64Min, Float64Modulus, Float64Multiply,
-    Float64Round, Float64Round_Kind, Float64SameValue, Float64SpeculateSafeAdd, Float64Subtract, Float64ToBoolean,
-    Float64ToSilencedFloat64, Float64ToTagged, GapMove, HeapConstant, HoleyFloat64ToTagged, InitialValue,
-    InlinedAllocation, Input, Int32Add, Int32AddWithOverflow, Int32BitwiseAnd, Int32BitwiseOr, Int32BitwiseXor,
-    Int32Compare, Int32Constant, Int32Divide, Int32DivideWithOverflow, Int32ModulusWithOverflow, Int32Multiply,
-    Int32MultiplyOverflownBits, Int32MultiplyWithOverflow, Int32ShiftLeft, Int32ShiftRight, Int32ShiftRightLogical,
-    Int32Subtract, Int32SubtractWithOverflow, Int32ToBoolean, Int32ToNumber, IntPtrToBoolean, IsTruncatingToInt32,
-    JumpLoop, LazyDeoptInfo, LoadTaggedField, NewConsString, Node, NodeBase, NodeBase_inputs_Lambda_2206,
-    NumberConversionMode, Phi, SmiConstant, StringConcat, StringEqual, StringEqualInputMode, TaggedEqual,
-    TaggedNotEqual, TestTypeOf, TestUndetectable, ThrowIfNotSuperConstructor, ThrowReferenceErrorIfTdzHole, ToBoolean,
-    ToBooleanLogicalNot, Trap, TruncateCheckedNumberOrOddballToInt32, TruncateUnsafeNumberOrOddballToInt32,
-    Uint32Constant, UnconditionalControlNode, UnsafeNumberOrOddballToFloat64, UnsafeNumberOrOddballToHoleyFloat64,
-    UseRepresentation, ValueNode, ValueRepresentation, assert_condition, is_array_length, maglev_IsDead_T_12105_365db,
-    maglev_IsDead_T_12105_3b5fd, opcode, use_representation, value_representation,
+    CheckConstructResult, CheckDynamicValue, CheckInstanceType, CheckInt32Condition, CheckInt32IsSmi,
+    CheckJSDataViewBounds, CheckSmi, CheckType, CheckTypedArrayBounds, CheckedSmiSizedInt32, ConsStringMap,
+    ConstantGapMove, Dead, DeoptFrame, EagerDeoptInfo, ExceptionHandlerInfo, Float64Add, Float64Compare,
+    Float64Constant, Float64Divide, Float64Exponentiate, Float64Ieee754Binary, Float64Max, Float64Min, Float64Modulus,
+    Float64Multiply, Float64SameValue, Float64SpeculateSafeAdd, Float64Subtract, Float64ToSilencedFloat64, GapMove,
+    HeapConstant, InitialValue, InlinedAllocation, Input, Int32Add, Int32AddWithOverflow, Int32BitwiseAnd,
+    Int32BitwiseOr, Int32BitwiseXor, Int32Compare, Int32Constant, Int32Divide, Int32DivideWithOverflow,
+    Int32ModulusWithOverflow, Int32Multiply, Int32MultiplyOverflownBits, Int32MultiplyWithOverflow, Int32ShiftLeft,
+    Int32ShiftRight, Int32ShiftRightLogical, Int32Subtract, Int32SubtractWithOverflow, IsArrayLength, JumpLoop,
+    LazyDeoptInfo, LoadTaggedField, NewConsString, Node, NodeBase, NodeBaseInputsClosure, Opcode, Options, Phi,
+    SmiConstant, StringConcat, StringEqual, StringEqualInputMode, TaggedEqual, TaggedNotEqual,
+    ThrowIfNotSuperConstructor, ThrowReferenceErrorIfTdzHole, Trap, Uint32Constant, UnconditionalControlNode,
+    UseRepresentation, ValueNode, ValueRepresentation, is_dead, is_dead_2, is_truncating_to_int32,
 };
 use crate::src::maglev::maglev_kna_processor::RecomputeKnownNodeAspectsProcessor;
 use crate::src::maglev::maglev_known_node_aspects::{
-    KnownNodeAspects, KnownNodeAspects_AddExpression_04e8_op, KnownNodeAspects_AddExpression_39a3_op,
-    KnownNodeAspects_AddExpression_7fb3_op, KnownNodeAspects_AddExpression_AssertInt32_op,
-    KnownNodeAspects_AddExpression_AssertPeeled_op, KnownNodeAspects_AddExpression_BigIntBinaryOperation_op,
-    KnownNodeAspects_AddExpression_BigIntCompare_op, KnownNodeAspects_AddExpression_CheckDetectableCallable_op,
-    KnownNodeAspects_AddExpression_CheckDynamicValue_op, KnownNodeAspects_AddExpression_CheckFloat64SameValue_op,
-    KnownNodeAspects_AddExpression_CheckInstanceType_op, KnownNodeAspects_AddExpression_CheckInt32Condition_op,
-    KnownNodeAspects_AddExpression_CheckJSDataViewBounds_op,
-    KnownNodeAspects_AddExpression_CheckJSReceiverOrNullOrUndefined_op, KnownNodeAspects_AddExpression_CheckNumber_op,
-    KnownNodeAspects_AddExpression_CheckStringOrOddball_op,
-    KnownNodeAspects_AddExpression_CheckStringOrStringWrapper_op, KnownNodeAspects_AddExpression_CheckString_op,
-    KnownNodeAspects_AddExpression_CheckSymbol_op, KnownNodeAspects_AddExpression_CheckValueEqualsInt32_op,
-    KnownNodeAspects_AddExpression_CheckValueEqualsString_op, KnownNodeAspects_AddExpression_CheckValue_op,
-    KnownNodeAspects_AddExpression_CheckedInternalizedString_op,
-    KnownNodeAspects_AddExpression_CheckedNumberOrOddballToFloat64_op,
-    KnownNodeAspects_AddExpression_CheckedObjectToIndex_op, KnownNodeAspects_AddExpression_Float64Compare_op,
-    KnownNodeAspects_AddExpression_Float64Ieee754Binary_op, KnownNodeAspects_AddExpression_Float64Ieee754Unary_op,
-    KnownNodeAspects_AddExpression_Float64Round_op, KnownNodeAspects_AddExpression_Float64ToBoolean_op,
-    KnownNodeAspects_AddExpression_Float64ToSilencedFloat64_op, KnownNodeAspects_AddExpression_Float64ToTagged_op,
-    KnownNodeAspects_AddExpression_HoleyFloat64ToTagged_op, KnownNodeAspects_AddExpression_Int32Compare_op,
-    KnownNodeAspects_AddExpression_Int32ToBoolean_op, KnownNodeAspects_AddExpression_Int32ToNumber_op,
-    KnownNodeAspects_AddExpression_IntPtrToBoolean_op, KnownNodeAspects_AddExpression_NewConsString_op,
-    KnownNodeAspects_AddExpression_StringEqual_op, KnownNodeAspects_AddExpression_TestTypeOf_op,
-    KnownNodeAspects_AddExpression_TestUndetectable_op, KnownNodeAspects_AddExpression_ThrowReferenceErrorIfTdzHole_op,
-    KnownNodeAspects_AddExpression_ToBooleanLogicalNot_op, KnownNodeAspects_AddExpression_ToBoolean_op,
-    KnownNodeAspects_AddExpression_UnsafeNumberOrOddballToFloat64_op, KnownNodeAspects_AddExpression_fdc0_op,
+    ADD_EXPRESSION_OP_ASSERT_PEELED, ADD_EXPRESSION_OP_FLOAT64_TO_SILENCED_FLOAT64, ADD_EXPRESSION_OP_STRING_EQUAL,
+    ADD_EXPRESSION_OP_THROW_REFERENCE_ERROR_IF_TDZ_HOLE, FindExpression, FindExpression_2, KnownNodeAspects,
 };
-use crate::src::maglev::maglev_node_type::{NodeType, node_type};
-use crate::src::numbers::conversions::{FastD2I, IsInt32Double};
+use crate::src::maglev::maglev_node_type::node_type;
+use crate::src::numbers::conversions::{fast_d2_i, is_int32_double};
 use crate::src::objects::instance_type::InstanceType;
-use crate::src::objects::objects::Object_Conversion;
 use crate::src::objects::smi::Smi;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    SmallZoneVector, ZoneAbslFlatHashSet_BasicBlock_ptr_Hash_Eq, ZoneAbslFlatHashSet_Phi_ptr_Hash_Eq,
-    ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq, ZoneVector, internal_ZoneMap_b5bd3,
+    SmallZoneVector, ZoneAbslFlatHashSetBasicBlock, ZoneAbslFlatHashSetPhi, ZoneAbslFlatHashSetValueNode, ZoneMap,
+    ZoneVector,
 };
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicyRegister;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type_DeoptFrame_ptr_pair_Register_i32;
-use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEq_Eq, HashEq_Hash};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::MapSlotTypeRegister;
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_ne_const_iterator_ref_const_iterator_ref_646c5, raw_hash_set_4141,
-    raw_hash_set_4141_const_iterator, raw_hash_set_4215, raw_hash_set_687d, raw_hash_set_687d_const_iterator,
-    raw_hash_set_7646, raw_hash_set_80a2,
+    RawHashSetBasicBlockPtrZoneAllocator, RawHashSetConstIteratorDeoptFramePtrFlatHashMapPolicy,
+    RawHashSetConstIteratorDeoptFramePtrFlatHashSetPolicy, RawHashSetDeoptFramePtrPairZoneAllocator,
+    RawHashSetDeoptFramePtrZoneAllocator, RawHashSetPhiPtrZoneAllocator, RawHashSetValueNodePtrZoneAllocator,
+    ne_const_iterator,
 };
 
 /// Recomputes the use hints for all Phi nodes in the graph. This is
@@ -173,128 +96,126 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RecomputePhiUseHintsProcessor {
-    pub live_loop_phis_: ZoneAbslFlatHashSet_Phi_ptr_Hash_Eq,
-}
-
-impl rt::Destroy for RecomputePhiUseHintsProcessor {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut RecomputePhiUseHintsProcessor) { RecomputePhiUseHintsProcessor::dtor(this) }
+    pub live_loop_phis: ZoneAbslFlatHashSetPhi,
 }
 
 impl RecomputePhiUseHintsProcessor {
     #[inline]
-    pub unsafe fn new(p1: *mut Self) -> Self {
-        Self { live_loop_phis_: ZoneAbslFlatHashSet_Phi_ptr_Hash_Eq::new(&raw mut (*p1).live_loop_phis_) }
+    pub unsafe fn new_move(p1: *mut Self) -> Self {
+        Self { live_loop_phis: ZoneAbslFlatHashSetPhi::new_move(&raw mut (*p1).live_loop_phis) }
+    }
+}
+
+pub trait Destroy_2: Sized {
+    unsafe fn destroy(this: *mut Self);
+}
+
+impl RecomputePhiUseHintsProcessor {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { ZoneAbslFlatHashSetPhi::destroy(&raw mut (*this).live_loop_phis); }
+}
+
+impl Destroy_2 for RecomputePhiUseHintsProcessor {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { RecomputePhiUseHintsProcessor::destroy(this) }
+}
+
+impl RecomputePhiUseHintsProcessor {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
+        ZoneAbslFlatHashSetPhi::construct(&raw mut (*this).live_loop_phis, zone, 0);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        ZoneAbslFlatHashSet_Phi_ptr_Hash_Eq::internal_dtor_4916d(&raw mut (*this).live_loop_phis_);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
-        ZoneAbslFlatHashSet_Phi_ptr_Hash_Eq::internal_ctor_Zone_ptr_usize_173c8(
-            &raw mut (*this).live_loop_phis_,
-            zone,
-            0,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn PostProcessGraph(this: *mut Self, graph: *mut Graph) {
-        // Record kNonTruncated for Phis referenced by deopt frames, walking the
+    pub unsafe fn post_process_graph(this: *mut Self, graph: *mut Graph) {
+        // Record NonTruncated for Phis referenced by deopt frames, walking the
         // graph's deduplicated top-frame sets instead of every node's frame. This
         // uses the non-const ForEachInput, which also unwraps the frames and moves
-        // their deopt uses onto the unwrapped nodes, which UnwrapDeoptFrames relies
+        // their deopt uses onto the unwrapped nodes, which unwrap_deopt_frames relies
         // on. Relies on every live top frame being registered there (the loop
         // peeler registers its cloned frames).
-        let mut record_deopt_use = RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda { _empty: 0 };
-        let range_1 = Graph::eager_deopt_top_frames(graph);
-        let mut begin_1 = raw_hash_set_4141::begin_const::<*mut DeoptFrame>(&raw const (*range_1).base.base);
-        let end_1 = raw_hash_set_4141::end_const::<*mut DeoptFrame>(&raw const (*range_1).base.base);
-        while container_internal_op_ne_const_iterator_ref_const_iterator_ref_646c5::<
+        let mut record_deopt_use = PostProcessGraphClosure { _empty: 0 };
+        let range = Graph::eager_deopt_top_frames(graph);
+        let mut begin =
+            RawHashSetDeoptFramePtrZoneAllocator::begin_const::<*mut DeoptFrame>(&raw const (*range).base.base);
+        let end = RawHashSetDeoptFramePtrZoneAllocator::end_const::<*mut DeoptFrame>(&raw const (*range).base.base);
+        while ne_const_iterator::<
             FlatHashSetPolicy<*mut DeoptFrame>,
-            HashEq_Hash<*mut DeoptFrame>,
-            HashEq_Eq<*mut DeoptFrame>,
+            HashEqHash<*mut DeoptFrame>,
+            HashEqEq<*mut DeoptFrame>,
             *mut DeoptFrame,
             *mut DeoptFrame,
-        >(&raw const begin_1, &raw const end_1)
+        >(&raw const begin, &raw const end)
         {
             {
-                let top_frame =
-                    *raw_hash_set_4141_const_iterator::container_internal_op_deref_const_c9eb9(&raw const begin_1);
-                rt::local!(info, EagerDeoptInfo);
-                EagerDeoptInfo::ctor(info, Graph::zone(graph), top_frame, FeedbackSource::new());
-                EagerDeoptInfo::ForEachInput_Lambda_ref(info, &raw mut record_deopt_use);
+                let top_frame = *RawHashSetConstIteratorDeoptFramePtrFlatHashSetPolicy::deref_2(&raw const begin);
+                rt::local!(info = EagerDeoptInfo::construct(Graph::zone(graph), top_frame, FeedbackSource::new()));
+                EagerDeoptInfo::for_each_input::<PostProcessGraphClosure>(info, &raw mut record_deopt_use);
             }
-            raw_hash_set_4141_const_iterator::op_inc(&raw mut begin_1);
+            RawHashSetConstIteratorDeoptFramePtrFlatHashSetPolicy::inc(&raw mut begin);
         }
         let range_2 = Graph::lazy_deopt_top_frames(graph);
-        let mut begin_2 = raw_hash_set_687d::begin_const::<map_slot_type_DeoptFrame_ptr_pair_Register_i32>(
+        let mut begin_2 = RawHashSetDeoptFramePtrPairZoneAllocator::begin_const::<MapSlotTypeRegister>(
             &raw const (*range_2).base.base.base,
         );
-        let end_2 = raw_hash_set_687d::end_const::<map_slot_type_DeoptFrame_ptr_pair_Register_i32>(
+        let end_2 = RawHashSetDeoptFramePtrPairZoneAllocator::end_const::<MapSlotTypeRegister>(
             &raw const (*range_2).base.base.base,
         );
-        while container_internal_op_ne_const_iterator_ref_const_iterator_ref_646c5::<
-            FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32,
-            HashEq_Hash<*mut DeoptFrame>,
-            HashEq_Eq<*mut DeoptFrame>,
-            pair_DeoptFrame_ptr_pair_Register_i32,
-            map_slot_type_DeoptFrame_ptr_pair_Register_i32,
+        while ne_const_iterator::<
+            FlatHashMapPolicyRegister,
+            HashEqHash<*mut DeoptFrame>,
+            HashEqEq<*mut DeoptFrame>,
+            PairDeoptFramePtr,
+            MapSlotTypeRegister,
         >(&raw const begin_2, &raw const end_2)
         {
             {
-                let pair_DeoptFrame_ptr_pair_Register_i32 { first: top_frame, second: result_location } =
-                    *raw_hash_set_687d_const_iterator::container_internal_op_deref_const_8bf47(&raw const begin_2);
-                rt::local!(info, LazyDeoptInfo);
-                LazyDeoptInfo::ctor(
-                    info,
-                    Graph::zone(graph),
-                    top_frame,
-                    result_location.first,
-                    result_location.second,
-                    FeedbackSource::new(),
+                let PairDeoptFramePtr { first: top_frame, second: result_location } =
+                    *RawHashSetConstIteratorDeoptFramePtrFlatHashMapPolicy::deref(&raw const begin_2);
+                rt::local!(
+                    info = LazyDeoptInfo::construct(
+                        Graph::zone(graph),
+                        top_frame,
+                        result_location.first,
+                        result_location.second,
+                        FeedbackSource::new()
+                    )
                 );
-                LazyDeoptInfo::ForEachInput_Lambda_ref(info, &raw mut record_deopt_use);
+                LazyDeoptInfo::for_each_input::<PostProcessGraphClosure>(info, &raw mut record_deopt_use);
             }
-            raw_hash_set_687d_const_iterator::op_inc(&raw mut begin_2);
+            RawHashSetConstIteratorDeoptFramePtrFlatHashMapPolicy::inc(&raw mut begin_2);
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda {
+pub struct PostProcessGraphClosure {
     pub _empty: u8,
 }
 
-impl RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda {
+impl PostProcessGraphClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, input: *mut ValueNode) {
-        let phi = NodeBase::TryCast::<Phi, { NodeBase::opcode_of_Phi }>(&raw mut (*input).base.base);
+        let phi = NodeBase::try_cast::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>(&raw mut (*input).base.base);
         if phi.is_null() {
             return;
         }
-        Phi::RecordUseReprHint(
+        Phi::record_use_repr_hint(
             phi,
-            EnumSet::<u8, i8> { bits_: -128, _of: std::marker::PhantomData },
+            EnumSet::<UseRepresentation, i8> { bits: -128, _of: std::marker::PhantomData },
             /* force_same_loop= */ false,
         );
-        if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() {
+        if (*V8_FLAGS.p()).trace_maglev_phi_untagging.to_bool() {
             {
-                rt::temp!(t_1, StdoutStream);
-                StdoutStream::ctor(t_1.p());
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_StdoutStream_e02d(
-                        op_shl_i8_array_ref::<StdoutStream, 13>(
-                            op_shl_StdoutStream_PrintNodeLabel_0(
-                                op_shl_i8_array_ref::<StdoutStream, 36>(
-                                    op_shl_i8_array_ref::<StdoutStream, 17>(
-                                        t_1.live(),
-                                        rt::literal(b"[phi use hints] \0"),
-                                    ),
+                rt::temp!(t, StdoutStream);
+                StdoutStream::construct(t.p());
+                basic_ostream::shl(
+                    shl_stdout_stream::<EnumSet<UseRepresentation, i8>, UseRepresentation, i8>(
+                        shl::<StdoutStream, 13>(
+                            shl_4::<StdoutStream, *const PrintNodeLabel>(
+                                shl::<StdoutStream, 36>(
+                                    shl::<StdoutStream, 17>(t.live(), rt::literal(b"[phi use hints] \0")),
                                     rt::literal(b"updating deopt-frame use hints for \0"),
                                 ),
                                 &PrintNodeLabel::new(&raw const (*phi).base.base),
@@ -302,8 +223,8 @@ impl RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda {
                             rt::literal(b": use_reprs=\0"),
                         ),
                         Phi::use_repr_hints(phi),
-                    ) as *mut ostream,
-                    Some(endl_i8_char_traits_i8),
+                    ) as *mut basic_ostream,
+                    Some(endl),
                 );
             }
         }
@@ -312,115 +233,107 @@ impl RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda {
 
 impl RecomputePhiUseHintsProcessor {
     #[inline]
-    pub unsafe fn PostProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        block_process_result::kContinue
+    pub unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        BlockProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn PreProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+    pub unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
         if !BasicBlock::has_phi(block) {
-            return block_process_result::kContinue;
+            return BlockProcessResult::Continue;
         }
         let phis = BasicBlock::phis(block);
         let is_loop_header = BasicBlock::is_loop(block);
-        let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
+        let mut it = <ThreadedListBase<Phi>>::begin(phis);
         while !{
-            let a_1 = <ThreadedListBase<Phi>>::end(phis);
-            it.op_eq(a_1)
+            let a = <ThreadedListBase<Phi>>::end(phis);
+            it.eq(a)
         } {
-            if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() {
+            if (*V8_FLAGS.p()).trace_maglev_phi_untagging.to_bool() {
                 {
-                    rt::temp!(t_2, StdoutStream);
-                    StdoutStream::ctor(t_2.p());
-                    ostream::__Cr_op_shl_fn_54236(
-                        op_shl_StdoutStream_e02d(
-                            op_shl_i8_array_ref::<StdoutStream, 26>(
-                                op_shl_StdoutStream_e02d(
-                                    op_shl_i8_array_ref::<StdoutStream, 30>(
-                                        op_shl_StdoutStream_PrintNodeLabel_0(
-                                            op_shl_i8_array_ref::<StdoutStream, 24>(
-                                                op_shl_i8_array_ref::<StdoutStream, 17>(
-                                                    t_2.live(),
-                                                    rt::literal(b"[phi use hints] \0"),
-                                                ),
+                    rt::temp!(t, StdoutStream);
+                    StdoutStream::construct(t.p());
+                    basic_ostream::shl(
+                        shl_stdout_stream::<EnumSet<UseRepresentation, i8>, UseRepresentation, i8>(
+                            shl::<StdoutStream, 26>(
+                                shl_stdout_stream::<EnumSet<UseRepresentation, i8>, UseRepresentation, i8>(
+                                    shl::<StdoutStream, 30>(
+                                        shl_4::<StdoutStream, *const PrintNodeLabel>(
+                                            shl::<StdoutStream, 24>(
+                                                shl::<StdoutStream, 17>(t.live(), rt::literal(b"[phi use hints] \0")),
                                                 rt::literal(b"cleaning use hints for \0"),
                                             ),
-                                            &PrintNodeLabel::new(*<ThreadedListBase_Iterator_<Phi>>::op_deref(
-                                                &raw mut it,
-                                            )
-                                                as *const NodeBase),
+                                            &PrintNodeLabel::new(
+                                                *<ThreadedListBaseIterator<Phi>>::deref(&raw mut it) as *const NodeBase
+                                            ),
                                         ),
                                         rt::literal(b" previous values:  use_reprs=\0"),
                                     ),
-                                    Phi::use_repr_hints(*<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it)),
+                                    Phi::use_repr_hints(*<ThreadedListBaseIterator<Phi>>::deref(&raw mut it)),
                                 ),
                                 rt::literal(b" and same_loop_use_reprs=\0"),
                             ),
-                            Phi::same_loop_use_repr_hints(*<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it)),
-                        ) as *mut ostream,
-                        Some(endl_i8_char_traits_i8),
+                            Phi::same_loop_use_repr_hints(*<ThreadedListBaseIterator<Phi>>::deref(&raw mut it)),
+                        ) as *mut basic_ostream,
+                        Some(endl),
                     );
                 }
             }
-            Phi::ClearUseHints(<ThreadedListBase_Iterator_<Phi>>::op_arrow(&raw mut it));
+            Phi::clear_use_hints(<ThreadedListBaseIterator<Phi>>::arrow(&raw mut it));
             if is_loop_header {
-                raw_hash_set_7646::container_internal_insert_Phi_ptr_0_Phi_ptr_ref_3121_ae537(
-                    &raw mut (*this).live_loop_phis_.base.base,
-                    <ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it),
+                RawHashSetPhiPtrZoneAllocator::insert_value(
+                    &raw mut (*this).live_loop_phis.base.base,
+                    <ThreadedListBaseIterator<Phi>>::deref(&raw mut it),
                 );
             }
-            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
+            <ThreadedListBaseIterator<Phi>>::inc(&raw mut it);
         }
-        block_process_result::kContinue
+        BlockProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn Process_JumpLoop_ptr(
-        this: *mut Self,
-        node: *mut JumpLoop,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
+    pub unsafe fn process(this: *mut Self, node: *mut JumpLoop, state: *const ProcessingState) -> ProcessResult {
         let loop_header = UnconditionalControlNode::target(&raw const (*node).base.base.base.base);
         if !BasicBlock::has_phi(loop_header) {
-            return process_result::kContinue;
+            return ProcessResult::Continue;
         }
         let phis = BasicBlock::phis(loop_header);
-        let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
+        let mut it = <ThreadedListBase<Phi>>::begin(phis);
         while !{
-            let a_1 = <ThreadedListBase<Phi>>::end(phis);
-            it.op_eq(a_1)
+            let a = <ThreadedListBase<Phi>>::end(phis);
+            it.eq(a)
         } {
-            let mut range_1 =
-                NodeBase::inputs(<ThreadedListBase_Iterator_<Phi>>::op_arrow(&raw mut it) as *mut NodeBase);
-            let mut begin_1 = transform_view::<NodeBase_inputs_Lambda_2206>::begin(&raw mut range_1);
-            let end_1 = transform_view::<NodeBase_inputs_Lambda_2206>::end(&raw mut range_1);
-            while !op_eq::<NodeBase_inputs_Lambda_2206>(begin_1, end_1) {
+            let mut range = NodeBase::inputs(<ThreadedListBaseIterator<Phi>>::arrow(&raw mut it) as *mut NodeBase);
+            let mut begin = transform_view::<NodeBaseInputsClosure>::begin(&raw mut range);
+            let end = transform_view::<NodeBaseInputsClosure>::end(&raw mut range);
+            while !eq_iterator::<NodeBaseInputsClosure>(begin, end) {
                 'next: {
-                    let input = begin_1.ranges_op_deref_const_27c54();
+                    let input = begin.deref::<Input, 0>();
                     if input.node().is_null() {
                         break 'next;
                     }
-                    let input_phi =
-                        NodeBase::TryCast::<Phi, { NodeBase::opcode_of_Phi }>(&raw mut (*input.node()).base.base);
+                    let input_phi = NodeBase::try_cast::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>(
+                        &raw mut (*input.node()).base.base,
+                    );
                     if !input_phi.is_null() {
-                        Phi::RecordUseReprHint(
+                        Phi::record_use_repr_hint(
                             input_phi,
-                            Phi::use_repr_hints(*<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it)),
+                            Phi::use_repr_hints(*<ThreadedListBaseIterator<Phi>>::deref(&raw mut it)),
                             false,
                         );
-                        if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() {
+                        if (*V8_FLAGS.p()).trace_maglev_phi_untagging.to_bool() {
                             {
-                                rt::temp!(t_2, StdoutStream);
-                                StdoutStream::ctor(t_2.p());
-                                ostream::__Cr_op_shl_fn_54236(
-                                    op_shl_StdoutStream_e02d(
-                                        op_shl_i8_array_ref::<StdoutStream, 26>(
-                                            op_shl_StdoutStream_e02d(
-                                                op_shl_i8_array_ref::<StdoutStream, 13>(
-                                                    op_shl_StdoutStream_PrintNodeLabel_0(
-                                                        op_shl_i8_array_ref::<StdoutStream, 24>(
-                                                            op_shl_i8_array_ref::<StdoutStream, 17>(
-                                                                t_2.live(),
+                                rt::temp!(t, StdoutStream);
+                                StdoutStream::construct(t.p());
+                                basic_ostream::shl(
+                                    shl_stdout_stream::<EnumSet<UseRepresentation, i8>, UseRepresentation, i8>(
+                                        shl::<StdoutStream, 26>(
+                                            shl_stdout_stream::<EnumSet<UseRepresentation, i8>, UseRepresentation, i8>(
+                                                shl::<StdoutStream, 13>(
+                                                    shl_4::<StdoutStream, *const PrintNodeLabel>(
+                                                        shl::<StdoutStream, 24>(
+                                                            shl::<StdoutStream, 17>(
+                                                                t.live(),
                                                                 rt::literal(b"[phi use hints] \0"),
                                                             ),
                                                             rt::literal(b"updating use hints for \0"),
@@ -434,124 +347,136 @@ impl RecomputePhiUseHintsProcessor {
                                             rt::literal(b" and same_loop_use_reprs=\0"),
                                         ),
                                         Phi::same_loop_use_repr_hints(input_phi),
-                                    ) as *mut ostream,
-                                    Some(endl_i8_char_traits_i8),
+                                    ) as *mut basic_ostream,
+                                    Some(endl),
                                 );
                             }
                         }
                     }
                 }
-                transform_view___iterator::<NodeBase_inputs_Lambda_2206>::op_inc(&raw mut begin_1);
+                transform_view_iterator::<NodeBaseInputsClosure>::inc(&raw mut begin);
             }
-            raw_hash_set_7646::erase_Phi_ptr(
-                &raw mut (*this).live_loop_phis_.base.base,
-                <ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it),
+            RawHashSetPhiPtrZoneAllocator::erase::<*mut Phi, *mut Phi, FlatHashSetPolicy<*mut Phi>>(
+                &raw mut (*this).live_loop_phis.base.base,
+                <ThreadedListBaseIterator<Phi>>::deref(&raw mut it),
             );
-            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
+            <ThreadedListBaseIterator<Phi>>::inc(&raw mut it);
         }
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn Process(this: *mut Self, node: *mut Phi, state: *const ProcessingState) -> ProcessResult {
-        process_result::kContinue
+    pub unsafe fn process_phi(this: *mut Self, node: *mut Phi, state: *const ProcessingState) -> ProcessResult {
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn Process_CheckSmi_ptr(
+    pub unsafe fn process_check_smi(
         this: *mut Self,
         node: *mut CheckSmi,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn Process_AssumeType_ptr(
+    pub unsafe fn process_assume_type(
         this: *mut Self,
         node: *mut AssumeType,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn Process_NodeBase_ptr(
+    pub unsafe fn process_node_base(
         this: *mut Self,
         node: *mut NodeBase,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let value_node = NodeBase::TryCast_ValueNode(node);
+        let value_node = NodeBase::try_cast_value_node(node);
         if !value_node.is_null() {
             if ValueNode::use_count(value_node) == 0
                 && !NodeBase::properties(&raw const (*value_node).base.base).is_required_when_unused()
             {
-                return process_result::kContinue;
+                return ProcessResult::Continue;
             }
         }
-        let mut range_1 = NodeBase::inputs(node);
-        let mut begin_1 = transform_view::<NodeBase_inputs_Lambda_2206>::begin(&raw mut range_1);
-        let end_1 = transform_view::<NodeBase_inputs_Lambda_2206>::end(&raw mut range_1);
-        while !op_eq::<NodeBase_inputs_Lambda_2206>(begin_1, end_1) {
+        let mut range = NodeBase::inputs(node);
+        let mut begin = transform_view::<NodeBaseInputsClosure>::begin(&raw mut range);
+        let end = transform_view::<NodeBaseInputsClosure>::end(&raw mut range);
+        while !eq_iterator::<NodeBaseInputsClosure>(begin, end) {
             'next: {
-                let input = begin_1.ranges_op_deref_const_27c54();
+                let input = begin.deref::<Input, 0>();
                 if input.node().is_null() {
                     break 'next;
                 }
-                let phi = NodeBase::TryCast::<Phi, { NodeBase::opcode_of_Phi }>(&raw mut (*input.node()).base.base);
+                let phi =
+                    NodeBase::try_cast::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>(&raw mut (*input.node()).base.base);
                 if !phi.is_null() {
-                    let mut use_repr = use_representation::kTagged;
+                    let mut use_repr = UseRepresentation::Tagged;
                     if NodeBase::is_conversion(node) {
-                        use_repr = Self::UseRepresentationFromValue(
+                        use_repr = Self::use_representation_from_value(
                             this,
-                            ValueNode::value_representation(NodeBase::Cast::<ValueNode>(node)),
+                            ValueNode::value_representation(NodeBase::cast::<ValueNode>(node)),
                         );
-                    } else if NodeBase::Is::<{ NodeBase::opcode_of_ReturnedValue }>(node) {
-                        use_repr = Self::UseRepresentationFromValue(
+                    } else if NodeBase::is::<{ NodeBase::OPCODE_OF_RETURNED_VALUE as u16 }>(node) {
+                        use_repr = Self::use_representation_from_value(
                             this,
                             ValueNode::value_representation(phi as *const ValueNode),
                         );
-                    } else if IsTruncatingToInt32(NodeBase::opcode(node)) {
-                        use_repr = use_representation::kTruncatedInt32;
-                    } else if NodeBase::Is::<{ NodeBase::opcode_of_NumberToString }>(node) {
-                        use_repr = use_representation::kTaggedForNumberToString;
-                    } else if NodeBase::Is::<{ NodeBase::opcode_of_ae48 }>(node)
-                        || NodeBase::Is::<{ NodeBase::opcode_of_c34b }>(node)
-                        || NodeBase::Is::<{ NodeBase::opcode_of_ba20 }>(node)
+                    } else if is_truncating_to_int32(NodeBase::opcode(node)) {
+                        use_repr = UseRepresentation::TruncatedInt32;
+                    } else if NodeBase::is::<{ NodeBase::OPCODE_OF_NUMBER_TO_STRING as u16 }>(node) {
+                        use_repr = UseRepresentation::TaggedForNumberToString;
+                    } else if NodeBase::is::<{ NodeBase::OPCODE_OF_CHECKED_NUMBER_OR_ODDBALL_TO_UINT8_CLAMPED as u16 }>(
+                        node,
+                    ) || NodeBase::is::<
+                        { NodeBase::OPCODE_OF_CHECKED_NUMBER_OR_ODDBALL_TO_HOLEY_FLOAT64 as u16 },
+                    >(node)
+                        || NodeBase::is::<{ NodeBase::OPCODE_OF_UNSAFE_NUMBER_OR_ODDBALL_TO_HOLEY_FLOAT64 as u16 }>(
+                            node,
+                        )
                     {
                         // These consume their input tagged, so is_conversion() is false and
                         // the use would otherwise default to kTagged, pinning the phi boxed.
                         // The two unboxers are how a holey-double element store consumes its
-                        // value, so a phi feeding such a store can untag to HoleyFloat64 and
+                        // value, so a phi feeding such a store can untag to holey_float64 and
                         // be stored raw instead of being boxed into a HeapNumber.
-                        use_repr = use_representation::kHoleyFloat64;
+                        use_repr = UseRepresentation::HoleyFloat64;
                     }
-                    Phi::RecordUseReprHint(
+                    Phi::record_use_repr_hint(
                         phi,
-                        EnumSet::<u8, i8>::new_initializer_list_UseRepresentation(initializer_list::<u8> {
-                            __begin_: &[use_repr] as *const [UseRepresentation; 1] as *const UseRepresentation,
-                            __size_: 1,
-                        }),
-                        raw_hash_set_7646::container_internal_contains_T_const_3528_f9af7(
-                            &raw const (*this).live_loop_phis_.base.base,
+                        EnumSet::<UseRepresentation, i8>::from_initializer_list(
+                            initializer_list::<UseRepresentation> {
+                                __begin: &[use_repr] as *const [UseRepresentation; 1] as *const UseRepresentation,
+                                __size: 1,
+                            },
+                        ),
+                        RawHashSetPhiPtrZoneAllocator::contains::<*mut Phi, *mut Phi, FlatHashSetPolicy<*mut Phi>>(
+                            &raw const (*this).live_loop_phis.base.base,
                             &raw const phi,
                         ),
                     );
-                    if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() {
+                    if (*V8_FLAGS.p()).trace_maglev_phi_untagging.to_bool() {
                         {
-                            rt::temp!(t_1, StdoutStream);
-                            StdoutStream::ctor(t_1.p());
-                            ostream::__Cr_op_shl_fn_54236(
-                                op_shl_StdoutStream_PrintNode_0(
-                                    op_shl_i8_array_ref::<StdoutStream, 23>(
-                                        op_shl_StdoutStream_e02d(
-                                            op_shl_i8_array_ref::<StdoutStream, 26>(
-                                                op_shl_StdoutStream_e02d(
-                                                    op_shl_i8_array_ref::<StdoutStream, 13>(
-                                                        op_shl_StdoutStream_PrintNodeLabel_0(
-                                                            op_shl_i8_array_ref::<StdoutStream, 24>(
-                                                                op_shl_i8_array_ref::<StdoutStream, 17>(
-                                                                    t_1.live(),
+                            rt::temp!(t, StdoutStream);
+                            StdoutStream::construct(t.p());
+                            basic_ostream::shl(
+                                shl_4::<StdoutStream, *const PrintNode>(
+                                    shl::<StdoutStream, 23>(
+                                        shl_stdout_stream::<EnumSet<UseRepresentation, i8>, UseRepresentation, i8>(
+                                            shl::<StdoutStream, 26>(
+                                                shl_stdout_stream::<
+                                                    EnumSet<UseRepresentation, i8>,
+                                                    UseRepresentation,
+                                                    i8,
+                                                >(
+                                                    shl::<StdoutStream, 13>(
+                                                        shl_4::<StdoutStream, *const PrintNodeLabel>(
+                                                            shl::<StdoutStream, 24>(
+                                                                shl::<StdoutStream, 17>(
+                                                                    t.live(),
                                                                     rt::literal(b"[phi use hints] \0"),
                                                                 ),
                                                                 rt::literal(b"updating use hints for \0"),
@@ -569,177 +494,258 @@ impl RecomputePhiUseHintsProcessor {
                                         rt::literal(b" after visiting input \0"),
                                     ),
                                     &PrintNode::new(node, false, false),
-                                ) as *mut ostream,
-                                Some(endl_i8_char_traits_i8),
+                                ) as *mut basic_ostream,
+                                Some(endl),
                             );
                         }
                     }
                 }
             }
-            transform_view___iterator::<NodeBase_inputs_Lambda_2206>::op_inc(&raw mut begin_1);
+            transform_view_iterator::<NodeBaseInputsClosure>::inc(&raw mut begin);
         }
         // Deopt-frame uses are recorded in PostProcessGraph.
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn UseRepresentationFromValue(this: *mut Self, repr: ValueRepresentation) -> UseRepresentation {
+    pub unsafe fn use_representation_from_value(this: *mut Self, repr: ValueRepresentation) -> UseRepresentation {
         match repr {
-            value_representation::kInt32 => use_representation::kInt32,
-            value_representation::kUint32 => use_representation::kUint32,
-            value_representation::kFloat64 => use_representation::kFloat64,
-            value_representation::kHoleyFloat64 => use_representation::kHoleyFloat64,
-            _ => use_representation::kTagged,
+            ValueRepresentation::Int32 => UseRepresentation::Int32,
+            ValueRepresentation::Uint32 => UseRepresentation::Uint32,
+            ValueRepresentation::Float64 => UseRepresentation::Float64,
+            ValueRepresentation::HoleyFloat64 => UseRepresentation::HoleyFloat64,
+            _ => UseRepresentation::Tagged,
         }
+    }
+}
+
+impl rt::Destroy for RecomputePhiUseHintsProcessor {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut RecomputePhiUseHintsProcessor) { RecomputePhiUseHintsProcessor::destroy(this) }
+}
+
+pub trait PostProcessGraph: Sized {
+    unsafe fn post_process_graph(this: *mut Self, graph: *mut Graph);
+}
+
+impl PostProcessGraph for RecomputePhiUseHintsProcessor {
+    #[inline(always)]
+    unsafe fn post_process_graph(this: *mut Self, graph: *mut Graph) {
+        RecomputePhiUseHintsProcessor::post_process_graph(this, graph)
+    }
+}
+
+impl Call for PostProcessGraphClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, input: *mut ValueNode) { PostProcessGraphClosure::call(this, input) }
+}
+
+impl PostProcessBasicBlock for RecomputePhiUseHintsProcessor {
+    #[inline(always)]
+    unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        RecomputePhiUseHintsProcessor::post_process_basic_block(this, block)
+    }
+}
+
+impl PreProcessBasicBlock for RecomputePhiUseHintsProcessor {
+    #[inline(always)]
+    unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        RecomputePhiUseHintsProcessor::pre_process_basic_block(this, block)
+    }
+}
+
+impl maglev_inlining::Process<JumpLoop> for RecomputePhiUseHintsProcessor {
+    #[inline(always)]
+    unsafe fn process(this: *mut Self, node: *mut JumpLoop, state: *const ProcessingState) -> ProcessResult {
+        RecomputePhiUseHintsProcessor::process(this, node, state)
+    }
+}
+
+impl maglev_inlining::Process<Phi> for RecomputePhiUseHintsProcessor {
+    #[inline(always)]
+    unsafe fn process(this: *mut Self, node: *mut Phi, state: *const ProcessingState) -> ProcessResult {
+        RecomputePhiUseHintsProcessor::process_phi(this, node, state)
+    }
+}
+
+impl maglev_inlining::Process<CheckSmi> for RecomputePhiUseHintsProcessor {
+    #[inline(always)]
+    unsafe fn process(this: *mut Self, node: *mut CheckSmi, state: *const ProcessingState) -> ProcessResult {
+        RecomputePhiUseHintsProcessor::process_check_smi(this, node, state)
+    }
+}
+
+impl maglev_inlining::Process<AssumeType> for RecomputePhiUseHintsProcessor {
+    #[inline(always)]
+    unsafe fn process(this: *mut Self, node: *mut AssumeType, state: *const ProcessingState) -> ProcessResult {
+        RecomputePhiUseHintsProcessor::process_assume_type(this, node, state)
+    }
+}
+
+impl maglev_inlining::Process_2 for RecomputePhiUseHintsProcessor {
+    #[inline(always)]
+    unsafe fn process(this: *mut Self, node: *mut NodeBase, state: *const ProcessingState) -> ProcessResult {
+        RecomputePhiUseHintsProcessor::process_node_base(this, node, state)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AnyUseMarkingProcessor {
-    pub stores_to_allocations_: __Cr_vector_Node_ptr_0d15a,
-    pub drop_uses_stack_: base_SmallVector_fb147<*mut ValueNode, 8>,
-    pub run_maglev_escape_analysis_: bool,
+    pub stores_to_allocations: VectorNodePtrAllocator_3,
+    pub drop_uses_stack: SmallVector<*mut ValueNode, 8>,
+    pub run_maglev_escape_analysis: bool,
 }
 
-impl rt::Destroy for AnyUseMarkingProcessor {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut AnyUseMarkingProcessor) { AnyUseMarkingProcessor::dtor(this) }
+pub trait ConstructMove: Sized {
+    unsafe fn construct_move(this: *mut Self, p1: *mut Self);
 }
 
 impl AnyUseMarkingProcessor {
     #[inline]
-    pub unsafe fn ctor_AnyUseMarkingProcessor_ref(this: *mut Self, p1: *mut Self) {
-        (*this).stores_to_allocations_ =
-            __Cr_vector_Node_ptr_0d15a::__Cr_new_T_8c437(&raw mut (*p1).stores_to_allocations_);
-        <base_SmallVector_fb147<*mut ValueNode, 8>>::base_ctor_T_7725f::<{ base_kInlineSize_ff5f3 }>(
-            &raw mut (*this).drop_uses_stack_,
-            &raw mut (*p1).drop_uses_stack_,
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        (*this).stores_to_allocations = VectorNodePtrAllocator_3::new_move(&raw mut (*p1).stores_to_allocations);
+        <SmallVector<*mut ValueNode, 8>>::construct_move::<{ INLINE_SIZE_8 }, 0>(
+            &raw mut (*this).drop_uses_stack,
+            &raw mut (*p1).drop_uses_stack,
         );
-        (*this).run_maglev_escape_analysis_ = (*p1).run_maglev_escape_analysis_;
+        (*this).run_maglev_escape_analysis = (*p1).run_maglev_escape_analysis;
     }
+}
 
+pub trait Destroy: Sized {
+    unsafe fn destroy(this: *mut Self);
+}
+
+impl AnyUseMarkingProcessor {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        <base_SmallVector_fb147<*mut ValueNode, 8>>::base_dtor_3888b(&raw mut (*this).drop_uses_stack_);
-        __Cr_vector_Node_ptr_0d15a::__Cr_dtor_6810b(&raw mut (*this).stores_to_allocations_);
+    pub unsafe fn destroy(this: *mut Self) {
+        <SmallVector<*mut ValueNode, 8>>::destroy(&raw mut (*this).drop_uses_stack);
+        VectorNodePtrAllocator_3::destroy(&raw mut (*this).stores_to_allocations);
     }
+}
 
+impl ConstructMove for AnyUseMarkingProcessor {
+    #[inline(always)]
+    unsafe fn construct_move(this: *mut Self, p1: *mut Self) { AnyUseMarkingProcessor::construct_move(this, p1) }
+}
+
+impl Destroy for AnyUseMarkingProcessor {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { AnyUseMarkingProcessor::destroy(this) }
+}
+
+impl AnyUseMarkingProcessor {
     /// TODO(victorgomes): extract the escape analysis to a separate processor.
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, run_maglev_escape_analysis: bool) {
-        (*this).stores_to_allocations_ = __Cr_vector_Node_ptr_0d15a::new();
-        <base_SmallVector_fb147<*mut ValueNode, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(
-            &raw mut (*this).drop_uses_stack_,
-        );
-        (*this).run_maglev_escape_analysis_ = run_maglev_escape_analysis;
+    pub unsafe fn construct(this: *mut Self, run_maglev_escape_analysis: bool) {
+        (*this).stores_to_allocations = VectorNodePtrAllocator_3::new();
+        <SmallVector<*mut ValueNode, 8>>::construct_3(&raw mut (*this).drop_uses_stack);
+        (*this).run_maglev_escape_analysis = run_maglev_escape_analysis;
     }
 
     #[inline]
-    pub unsafe fn PostProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        block_process_result::kContinue
+    pub unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        BlockProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn PreProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        block_process_result::kContinue
+    pub unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        BlockProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn maglev_Process_T_ProcessingState_ref_250_58925<NodeT: Copy>(
+    pub unsafe fn process<NodeT: Copy>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn maglev_Process_T_ProcessingState_ref_250_6f029<NodeT: Copy>(
+    pub unsafe fn process_2<NodeT: Copy>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
     ) -> ProcessResult {
         if !ValueNode::is_used(node as *const ValueNode) {
             if !ValueNode::unused_inputs_were_visited(node as *const ValueNode) {
-                Self::DropInputUses_ValueNode_ptr(this, node as *mut ValueNode);
+                Self::drop_input_uses_value_node(this, node as *mut ValueNode);
             }
-            return process_result::kRemove;
+            return ProcessResult::Remove;
         }
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn maglev_Process_T_ProcessingState_ref_250_d10d1<NodeT: Copy>(
+    pub unsafe fn process_3<NodeT: Copy>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        if NodeBase::Is::<{ NodeBase::opcode_of_InlinedAllocation }>(
+        if NodeBase::is::<{ NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
             &raw const (*NodeBase::input(node as *mut NodeBase, 0).node()).base.base,
         ) {
-            __Cr_vector_Node_ptr_0d15a::__Cr_push_back_T_780bf(
-                &raw mut (*this).stores_to_allocations_,
-                node as *mut Node,
-            );
+            VectorNodePtrAllocator_3::push_back_move_move(&raw mut (*this).stores_to_allocations, node as *mut Node);
         }
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn Process_InitialValue(
+    pub unsafe fn process_initial_value(
         this: *mut Self,
         node: *mut InitialValue,
         state: *const ProcessingState,
     ) -> ProcessResult {
         if !ValueNode::is_used(node as *const ValueNode) {
             if !ValueNode::unused_inputs_were_visited(node as *const ValueNode) {
-                Self::DropInputUses_ValueNode_ptr(this, node as *mut ValueNode);
+                Self::drop_input_uses_value_node(this, node as *mut ValueNode);
             }
             InitialValue::mark_unused(node);
-            return process_result::kRemove;
+            return ProcessResult::Remove;
         }
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn Process(this: *mut Self, node: *mut Dead, state: *const ProcessingState) -> ProcessResult {
-        process_result::kRemove
+    pub unsafe fn process_dead(this: *mut Self, node: *mut Dead, state: *const ProcessingState) -> ProcessResult {
+        ProcessResult::Remove
     }
 
     #[inline]
-    pub unsafe fn PostProcessGraph(this: *mut Self, graph: *mut Graph) {
-        if (*this).run_maglev_escape_analysis_ {
-            Self::RunEscapeAnalysis(this, graph);
-            Self::DropUseOfValueInStoresToCapturedAllocations(this);
+    pub unsafe fn post_process_graph(this: *mut Self, graph: *mut Graph) {
+        if (*this).run_maglev_escape_analysis {
+            Self::run_escape_analysis(this, graph);
+            Self::drop_use_of_value_in_stores_to_captured_allocations(this);
         }
     }
 
     #[inline]
-    pub unsafe fn EscapeAllocation(
+    pub unsafe fn escape_allocation(
         this: *mut Self,
         graph: *mut Graph,
         alloc_: *mut InlinedAllocation,
         deps: *mut SmallZoneVector<*mut InlinedAllocation, 2>,
     ) {
-        if InlinedAllocation::HasBeenAnalysed(alloc_) && InlinedAllocation::HasEscaped(alloc_) {
+        if InlinedAllocation::has_been_analysed(alloc_) && InlinedAllocation::has_escaped(alloc_) {
             return;
         }
-        InlinedAllocation::SetEscaped(alloc_);
+        InlinedAllocation::set_escaped(alloc_);
         for dep in rt::values(
-            base_SmallVector_cb3a9::<*mut InlinedAllocation, 2>::begin(
-                deps as *mut base_SmallVector_cb3a9<*mut InlinedAllocation, 2>,
+            SmallVectorZoneAllocator::<*mut InlinedAllocation, 2>::begin(
+                deps as *mut SmallVectorZoneAllocator<*mut InlinedAllocation, 2>,
             ),
-            base_SmallVector_cb3a9::<*mut InlinedAllocation, 2>::end(
-                deps as *mut base_SmallVector_cb3a9<*mut InlinedAllocation, 2>,
+            SmallVectorZoneAllocator::<*mut InlinedAllocation, 2>::end(
+                deps as *mut SmallVectorZoneAllocator<*mut InlinedAllocation, 2>,
             ),
         ) {
-            Self::EscapeAllocation(
+            Self::escape_allocation(
                 this,
                 graph,
                 dep,
-                &raw mut (*__map_iterator::<__tree_iterator_3dda>::__Cr_op_arrow_const_f7497(&map_f593::find(
-                    Graph::allocations_escape_map(graph) as *mut map_f593,
+                &raw mut (*__map_iterator::<TreeIteratorInlinedAllocation>::arrow(&MapInlinedAllocation::find_ptr(
+                    Graph::allocations_escape_map(graph) as *mut MapInlinedAllocation,
                     &raw const dep,
                 )))
                 .second,
@@ -748,53 +754,53 @@ impl AnyUseMarkingProcessor {
     }
 
     #[inline]
-    pub unsafe fn RunEscapeAnalysis(this: *mut Self, graph: *mut Graph) {
-        let range_1 = Graph::allocations_escape_map(graph);
-        let mut begin_1 = map_f593::begin(range_1 as *mut map_f593);
-        let end_1 = map_f593::end(range_1 as *mut map_f593);
-        while __Cr_op_ne_T_T_c0603::<
+    pub unsafe fn run_escape_analysis(this: *mut Self, graph: *mut Graph) {
+        let range = Graph::allocations_escape_map(graph);
+        let mut begin = MapInlinedAllocation::begin(range as *mut MapInlinedAllocation);
+        let end = MapInlinedAllocation::end(range as *mut MapInlinedAllocation);
+        while ne::<
             *mut InlinedAllocation,
             SmallZoneVector<*mut InlinedAllocation, 2>,
-            __Cr___tree_node_c55ed<__value_type_bf72, pair_71cf>,
-        >(begin_1, end_1)
+            __tree_node<ValueTypeInlinedAllocation, PairInlinedAllocationPtrConst>,
+        >(begin, end)
         {
             'next: {
-                let it = __map_iterator::<__tree_iterator_3dda>::__Cr_op_deref_const_c8ca7(&raw const begin_1);
+                let it = __map_iterator::<TreeIteratorInlinedAllocation>::deref(&raw const begin);
                 let alloc_ = (*it).first;
-                if InlinedAllocation::HasBeenAnalysed(alloc_) {
+                if InlinedAllocation::has_been_analysed(alloc_) {
                     break 'next;
                 }
                 // Check if all its uses are non escaping.
-                if InlinedAllocation::HasEscapingUses(alloc_) {
+                if InlinedAllocation::has_escaping_uses(alloc_) {
                     // Escape this allocation and all its dependencies.
-                    Self::EscapeAllocation(this, graph, alloc_, &raw mut (*it).second);
+                    Self::escape_allocation(this, graph, alloc_, &raw mut (*it).second);
                 } else {
                     // Try to capture the allocation. This can still change if a escaped
                     // allocation has this value as one of its dependencies.
-                    InlinedAllocation::SetElided(alloc_);
+                    InlinedAllocation::set_elided(alloc_);
                 }
             }
-            __map_iterator::<__tree_iterator_3dda>::op_inc(&raw mut begin_1);
+            __map_iterator::<TreeIteratorInlinedAllocation>::inc(&raw mut begin);
         }
         // Check that we've reached a fixpoint.
     }
 
     #[inline]
-    pub unsafe fn DropUseOfValueInStoresToCapturedAllocations(this: *mut Self) {
+    pub unsafe fn drop_use_of_value_in_stores_to_captured_allocations(this: *mut Self) {
         for node in rt::values(
-            __Cr_vector_Node_ptr_0d15a::begin(&raw mut (*this).stores_to_allocations_).__i_,
-            __Cr_vector_Node_ptr_0d15a::end(&raw mut (*this).stores_to_allocations_).__i_,
+            VectorNodePtrAllocator_3::begin(&raw mut (*this).stores_to_allocations).__i,
+            VectorNodePtrAllocator_3::end(&raw mut (*this).stores_to_allocations).__i,
         ) {
-            let alloc_ = NodeBase::Cast::<InlinedAllocation>(
+            let alloc_ = NodeBase::cast::<InlinedAllocation>(
                 &raw mut (*NodeBase::input(node as *mut NodeBase, 0).node()).base.base,
             );
             // Since we don't analyze if allocations will escape until a fixpoint,
             // this could drop an use of an allocation and turn it non-escaping.
-            if InlinedAllocation::HasBeenAnalysed(alloc_) && InlinedAllocation::HasBeenElided(alloc_) {
+            if InlinedAllocation::has_been_analysed(alloc_) && InlinedAllocation::has_been_elided(alloc_) {
                 // Skip first input.
                 let mut i: i32 = 1;
                 while i < NodeBase::input_count(node as *const NodeBase) {
-                    Self::DropInputUses(this, NodeBase::input(node as *mut NodeBase, i));
+                    Self::drop_input_uses(this, NodeBase::input(node as *mut NodeBase, i));
                     i += 1;
                 }
             }
@@ -802,216 +808,256 @@ impl AnyUseMarkingProcessor {
     }
 
     #[inline]
-    pub unsafe fn RemoveUseAndPushIfUnused(this: *mut Self, input: Input) {
+    pub unsafe fn remove_use_and_push_if_unused(this: *mut Self, input: Input) {
         let input_node = input.node();
         if NodeBase::properties(&raw const (*input_node).base.base).is_required_when_unused()
-            && !NodeBase::Is::<{ NodeBase::opcode_of_ArgumentsElements }>(&raw const (*input_node).base.base)
+            && !NodeBase::is::<{ NodeBase::OPCODE_OF_ARGUMENTS_ELEMENTS as u16 }>(&raw const (*input_node).base.base)
         {
             return;
         }
         ValueNode::remove_use(input_node);
         if !ValueNode::is_used(input_node) && !ValueNode::unused_inputs_were_visited(input_node) {
             ValueNode::mark_unused_inputs_visited(input_node);
-            <base_SmallVector_fb147<*mut ValueNode, 8>>::base_push_back_T_935c9(
-                &raw mut (*this).drop_uses_stack_,
-                input_node,
-            );
+            <SmallVector<*mut ValueNode, 8>>::push_back(&raw mut (*this).drop_uses_stack, input_node);
         }
     }
 
     #[inline]
-    pub unsafe fn DrainDropUsesStack(this: *mut Self) {
-        while !<base_SmallVector_fb147<*mut ValueNode, 8>>::empty(&raw const (*this).drop_uses_stack_) {
-            let current = *<base_SmallVector_fb147<*mut ValueNode, 8>>::back(&raw mut (*this).drop_uses_stack_);
-            <base_SmallVector_fb147<*mut ValueNode, 8>>::base_pop_back_usize_7af63(
-                &raw mut (*this).drop_uses_stack_,
-                1,
-            );
-            let mut range_1 = NodeBase::inputs(&raw mut (*current).base.base);
-            let mut begin_1 = transform_view::<NodeBase_inputs_Lambda_2206>::begin(&raw mut range_1);
-            let end_1 = transform_view::<NodeBase_inputs_Lambda_2206>::end(&raw mut range_1);
-            while !op_eq::<NodeBase_inputs_Lambda_2206>(begin_1, end_1) {
-                let input = begin_1.ranges_op_deref_const_27c54();
-                Self::RemoveUseAndPushIfUnused(this, input);
-                transform_view___iterator::<NodeBase_inputs_Lambda_2206>::op_inc(&raw mut begin_1);
+    pub unsafe fn drain_drop_uses_stack(this: *mut Self) {
+        while !<SmallVector<*mut ValueNode, 8>>::empty(&raw const (*this).drop_uses_stack) {
+            let current = *<SmallVector<*mut ValueNode, 8>>::back(&raw mut (*this).drop_uses_stack);
+            <SmallVector<*mut ValueNode, 8>>::pop_back(&raw mut (*this).drop_uses_stack, 1);
+            let mut range = NodeBase::inputs(&raw mut (*current).base.base);
+            let mut begin = transform_view::<NodeBaseInputsClosure>::begin(&raw mut range);
+            let end = transform_view::<NodeBaseInputsClosure>::end(&raw mut range);
+            while !eq_iterator::<NodeBaseInputsClosure>(begin, end) {
+                let input = begin.deref::<Input, 0>();
+                Self::remove_use_and_push_if_unused(this, input);
+                transform_view_iterator::<NodeBaseInputsClosure>::inc(&raw mut begin);
             }
         }
     }
 
     #[inline]
-    pub unsafe fn DropInputUses(this: *mut Self, input: Input) {
-        Self::RemoveUseAndPushIfUnused(this, input);
-        Self::DrainDropUsesStack(this);
+    pub unsafe fn drop_input_uses(this: *mut Self, input: Input) {
+        Self::remove_use_and_push_if_unused(this, input);
+        Self::drain_drop_uses_stack(this);
     }
 
     #[inline]
-    pub unsafe fn DropInputUses_ValueNode_ptr(this: *mut Self, node: *mut ValueNode) {
-        <base_SmallVector_fb147<*mut ValueNode, 8>>::base_push_back_T_935c9(&raw mut (*this).drop_uses_stack_, node);
+    pub unsafe fn drop_input_uses_value_node(this: *mut Self, node: *mut ValueNode) {
+        <SmallVector<*mut ValueNode, 8>>::push_back(&raw mut (*this).drop_uses_stack, node);
         ValueNode::mark_unused_inputs_visited(node);
-        Self::DrainDropUsesStack(this);
+        Self::drain_drop_uses_stack(this);
+    }
+}
+
+impl rt::Destroy for AnyUseMarkingProcessor {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut AnyUseMarkingProcessor) { AnyUseMarkingProcessor::destroy(this) }
+}
+
+impl PostProcessBasicBlock for AnyUseMarkingProcessor {
+    #[inline(always)]
+    unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        AnyUseMarkingProcessor::post_process_basic_block(this, block)
+    }
+}
+
+impl PreProcessBasicBlock for AnyUseMarkingProcessor {
+    #[inline(always)]
+    unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        AnyUseMarkingProcessor::pre_process_basic_block(this, block)
+    }
+}
+
+pub trait Process<NodeT, T, U>: Sized {
+    unsafe fn process(this: *mut Self, node: *mut NodeT, state: *const ProcessingState) -> ProcessResult;
+}
+
+impl<NodeT: Copy> Process<NodeT, (), ()> for AnyUseMarkingProcessor {
+    #[inline(always)]
+    unsafe fn process(this: *mut Self, node: *mut NodeT, state: *const ProcessingState) -> ProcessResult {
+        AnyUseMarkingProcessor::process::<NodeT>(this, node, state)
+    }
+}
+
+pub trait Process_2<T>: Sized {
+    unsafe fn process(this: *mut Self, node: *mut T, p2: *const ProcessingState) -> ProcessResult;
+}
+
+impl Process_2<Dead> for AnyUseMarkingProcessor {
+    #[inline(always)]
+    unsafe fn process(this: *mut Self, node: *mut Dead, state: *const ProcessingState) -> ProcessResult {
+        AnyUseMarkingProcessor::process_dead(this, node, state)
+    }
+}
+
+impl PostProcessGraph for AnyUseMarkingProcessor {
+    #[inline(always)]
+    unsafe fn post_process_graph(this: *mut Self, graph: *mut Graph) {
+        AnyUseMarkingProcessor::post_process_graph(this, graph)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeadNodeSweepingProcessor {
-    pub labeller_: *mut MaglevGraphLabeller,
+    pub labeller: *mut MaglevGraphLabeller,
 }
 
 impl DeadNodeSweepingProcessor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { labeller_: std::ptr::null_mut::<MaglevGraphLabeller>() } }
+    pub unsafe fn new() -> Self { Self { labeller: std::ptr::null_mut::<MaglevGraphLabeller>() } }
 
     #[inline]
-    pub unsafe fn PreProcessGraph(this: *mut Self, graph: *mut Graph) {
+    pub unsafe fn pre_process_graph(this: *mut Self, graph: *mut Graph) {
         if Graph::has_graph_labeller(graph) {
-            (*this).labeller_ = Graph::graph_labeller(graph);
+            (*this).labeller = Graph::graph_labeller(graph);
         }
     }
 
     #[inline]
-    pub unsafe fn PostProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        block_process_result::kContinue
+    pub unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        BlockProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn PreProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        block_process_result::kContinue
+    pub unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        BlockProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn Process(this: *mut Self, node: *mut AllocationBlock, state: *const ProcessingState) -> ProcessResult {
+    pub unsafe fn process(this: *mut Self, node: *mut AllocationBlock, state: *const ProcessingState) -> ProcessResult {
         // Note: this need to be done before ValueLocationConstraintProcessor, since
         // it access the allocation offsets.
         let mut size: i32 = 0;
-        let range_1 = AllocationBlock::allocation_list(node);
-        let mut begin_1 = <ThreadedListBase<InlinedAllocation>>::base_begin_1acd5(range_1);
-        let end_1 = <ThreadedListBase<InlinedAllocation>>::end(range_1);
-        while !begin_1.op_eq(end_1) {
-            let alloc_ = *<ThreadedListBase_Iterator_<InlinedAllocation>>::op_deref(&raw mut begin_1);
-            if !InlinedAllocation::HasBeenAnalysed(alloc_) || InlinedAllocation::HasEscaped(alloc_) {
+        let range = AllocationBlock::allocation_list(node);
+        let mut begin = <ThreadedListBase<InlinedAllocation>>::begin(range);
+        let end = <ThreadedListBase<InlinedAllocation>>::end(range);
+        while !begin.eq(end) {
+            let alloc_ = *<ThreadedListBaseIterator<InlinedAllocation>>::deref(&raw mut begin);
+            if !InlinedAllocation::has_been_analysed(alloc_) || InlinedAllocation::has_escaped(alloc_) {
                 InlinedAllocation::set_offset(alloc_, size);
                 size = size.wrapping_add(InlinedAllocation::size(alloc_) as i32);
             }
-            <ThreadedListBase_Iterator_<InlinedAllocation>>::base_op_inc_17788(&raw mut begin_1);
+            <ThreadedListBaseIterator<InlinedAllocation>>::inc(&raw mut begin);
         }
         // ... and update its size.
         AllocationBlock::set_size(node, size);
         // If size is zero, then none of the inlined allocations have escaped, we
         // can remove the allocation block.
         if size == 0 {
-            return process_result::kRemove;
+            return ProcessResult::Remove;
         }
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn Process_InlinedAllocation_ptr(
+    pub unsafe fn process_inlined_allocation(
         this: *mut Self,
         node: *mut InlinedAllocation,
         state: *const ProcessingState,
     ) -> ProcessResult {
         // Remove inlined allocation that became non-escaping.
-        if InlinedAllocation::HasBeenAnalysed(node) && InlinedAllocation::HasBeenElided(node) {
-            if (*v8_flags.p()).trace_maglev_escape_analysis.to_bool() {
-                ostream::__Cr_op_shl_fn_54236(
-                    op_shl_PrintNodeLabel_ref(
-                        op_shl_char_traits_i8_i8_ptr(cout.p(), c"* Removing allocation node ".as_ptr()),
+        if InlinedAllocation::has_been_analysed(node) && InlinedAllocation::has_been_elided(node) {
+            if (*V8_FLAGS.p()).trace_maglev_escape_analysis.to_bool() {
+                basic_ostream::shl(
+                    print_print_node_label(
+                        print_str(cout.p(), c"* Removing allocation node ".as_ptr()),
                         &PrintNodeLabel::new(&raw const (*node).base.base.base.base.base.base),
                     ),
-                    Some(endl_i8_char_traits_i8),
+                    Some(endl),
                 );
             }
-            return process_result::kRemove;
+            return ProcessResult::Remove;
         }
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn maglev_Process_T_ProcessingState_ref_436_b9635<NodeT: Copy>(
+    pub unsafe fn process_node<NodeT: Copy>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        if Self::maglev_IsSweepableDeadNode_T_453_ff69d::<NodeT>(node) {
-            return process_result::kRemove;
+        if Self::is_sweepable_dead_node_2::<NodeT>(node) {
+            return ProcessResult::Remove;
         }
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn maglev_Process_T_ProcessingState_ref_436_4b619<NodeT: Copy>(
+    pub unsafe fn process_node_2<NodeT: Copy>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        if Self::maglev_IsSweepableDeadNode_T_453_9fe17::<NodeT>(node) {
-            return process_result::kRemove;
+        if Self::is_sweepable_dead_node_3::<NodeT>(node) {
+            return ProcessResult::Remove;
         }
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn maglev_Process_T_ProcessingState_ref_436_0c29f<NodeT: Copy>(
+    pub unsafe fn process_node_3<NodeT: Copy>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        if (*v8_flags.p()).trace_maglev_escape_analysis.to_bool()
-            && Self::maglev_IsSweepableDeadNode_T_453_2d88f::<NodeT>(node)
-        {
-            let object = NodeBase::Cast::<InlinedAllocation>(
+        if (*V8_FLAGS.p()).trace_maglev_escape_analysis.to_bool() && Self::is_sweepable_dead_node::<NodeT>(node) {
+            let object = NodeBase::cast::<InlinedAllocation>(
                 &raw mut (*NodeBase::input(node as *mut NodeBase, 0).node()).base.base,
             );
-            ostream::__Cr_op_shl_fn_54236(
-                op_shl_PrintNodeLabel_ref(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_PrintNodeLabel_ref(
-                            op_shl_char_traits_i8_i8_ptr(cout.p(), c"* Removing store node ".as_ptr()),
+            basic_ostream::shl(
+                print_print_node_label(
+                    print_str(
+                        print_print_node_label(
+                            print_str(cout.p(), c"* Removing store node ".as_ptr()),
                             &PrintNodeLabel::new(node as *const NodeBase),
                         ),
                         c" to allocation ".as_ptr(),
                     ),
                     &PrintNodeLabel::new(&raw const (*object).base.base.base.base.base.base),
                 ),
-                Some(endl_i8_char_traits_i8),
+                Some(endl),
             );
         }
-        if Self::maglev_IsSweepableDeadNode_T_453_2d88f::<NodeT>(node) {
-            return process_result::kRemove;
+        if Self::is_sweepable_dead_node::<NodeT>(node) {
+            return ProcessResult::Remove;
         }
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn maglev_IsSweepableDeadNode_T_453_ff69d<NodeT: Copy>(node: *mut NodeT) -> bool {
-        if maglev_IsDead_T_12105_3b5fd::<NodeT>(node) {
+    pub unsafe fn is_sweepable_dead_node_2<NodeT: Copy>(node: *mut NodeT) -> bool {
+        if is_dead_2::<NodeT>(node) {
             return true;
         }
         false
     }
 
     #[inline]
-    pub unsafe fn maglev_IsSweepableDeadNode_T_453_9fe17<NodeT: Copy>(node: *mut NodeT) -> bool {
-        if maglev_IsDead_T_12105_365db::<NodeT>(node) {
+    pub unsafe fn is_sweepable_dead_node_3<NodeT: Copy>(node: *mut NodeT) -> bool {
+        if is_dead::<NodeT>(node) {
             return true;
         }
         false
     }
 
     #[inline]
-    pub unsafe fn maglev_IsSweepableDeadNode_T_453_2d88f<NodeT: Copy>(node: *mut NodeT) -> bool {
-        if maglev_IsDead_T_12105_3b5fd::<NodeT>(node) {
+    pub unsafe fn is_sweepable_dead_node<NodeT: Copy>(node: *mut NodeT) -> bool {
+        if is_dead_2::<NodeT>(node) {
             return true;
         }
-        let object = NodeBase::TryCast::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
+        let object = NodeBase::try_cast::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
             &raw mut (*NodeBase::input(node as *mut NodeBase, 0).node()).base.base,
         );
         if !object.is_null() {
-            if !InlinedAllocation::HasBeenAnalysed(object) {
+            if !InlinedAllocation::has_been_analysed(object) {
                 return false;
             }
-            if !InlinedAllocation::HasEscaped(object) {
+            if !InlinedAllocation::has_escaped(object) {
                 return true;
             }
         }
@@ -1025,140 +1071,144 @@ impl DeadNodeSweepingProcessor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReachableExceptionHandlerTracker {
-    pub graph_: *mut Graph,
-    pub reachable_exception_handlers_: ZoneAbslFlatHashSet_BasicBlock_ptr_Hash_Eq,
-}
-
-impl rt::Destroy for ReachableExceptionHandlerTracker {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ReachableExceptionHandlerTracker) { ReachableExceptionHandlerTracker::dtor(this) }
+    pub graph: *mut Graph,
+    pub reachable_exception_handlers: ZoneAbslFlatHashSetBasicBlock,
 }
 
 impl ReachableExceptionHandlerTracker {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        ZoneAbslFlatHashSet_BasicBlock_ptr_Hash_Eq::internal_dtor_62a40(&raw mut (*this).reachable_exception_handlers_);
+    pub unsafe fn destroy(this: *mut Self) {
+        ZoneAbslFlatHashSetBasicBlock::destroy(&raw mut (*this).reachable_exception_handlers);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, graph: *mut Graph) {
-        (*this).graph_ = graph;
-        ZoneAbslFlatHashSet_BasicBlock_ptr_Hash_Eq::internal_ctor_Zone_ptr_usize_24cb3(
-            &raw mut (*this).reachable_exception_handlers_,
-            Graph::zone(graph),
-            0,
-        );
+    pub unsafe fn construct(this: *mut Self, graph: *mut Graph) {
+        (*this).graph = graph;
+        ZoneAbslFlatHashSetBasicBlock::construct(&raw mut (*this).reachable_exception_handlers, Graph::zone(graph), 0);
     }
 
     #[inline]
-    pub unsafe fn PostProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        block_process_result::kContinue
+    pub unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        BlockProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn MarkReachable(this: *mut Self, block: *mut BasicBlock) {
-        raw_hash_set_4215::insert_BasicBlock_ptr_0(
-            &raw mut (*this).reachable_exception_handlers_.base.base,
+    pub unsafe fn mark_reachable(this: *mut Self, block: *mut BasicBlock) {
+        RawHashSetBasicBlockPtrZoneAllocator::insert_value(
+            &raw mut (*this).reachable_exception_handlers.base.base,
             &raw const block,
         );
     }
 
     #[inline]
-    pub unsafe fn PreProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+    pub unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
         // TODO(victorgomes): Support removing the unreachable blocks instead of
         // just skipping it.
-        if BasicBlock::IsUnreachable(block) {
-            return Self::AbortBlock(this, block);
+        if BasicBlock::is_unreachable(block) {
+            return Self::abort_block(this, block);
         }
         if BasicBlock::is_exception_handler_block(block) {
-            if !Self::IsReachable(this, block) {
-                return Self::AbortBlock(this, block);
+            if !Self::is_reachable(this, block) {
+                return Self::abort_block(this, block);
             }
         }
-        block_process_result::kContinue
+        BlockProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn maglev_Process_T_ProcessingState_ref_506_2a9c1<NodeT: Copy>(
+    pub unsafe fn process<NodeT: Copy>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn maglev_Process_T_ProcessingState_ref_506_185a1<NodeT: Copy>(
+    pub unsafe fn process_2<NodeT: Copy>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        if ExceptionHandlerInfo::HasExceptionHandler(NodeBase::exception_handler_info(node as *mut NodeBase))
-            && !ExceptionHandlerInfo::ShouldLazyDeopt(NodeBase::exception_handler_info(node as *mut NodeBase))
+        if ExceptionHandlerInfo::has_exception_handler(NodeBase::exception_handler_info(node as *mut NodeBase))
+            && !ExceptionHandlerInfo::should_lazy_deopt(NodeBase::exception_handler_info(node as *mut NodeBase))
         {
-            Self::MarkReachable(
+            Self::mark_reachable(
                 this,
                 ExceptionHandlerInfo::catch_block(NodeBase::exception_handler_info(node as *mut NodeBase)),
             );
         }
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn AbortBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        BasicBlock::OverwriteControlWithAbort(block, abort_reason::kUnreachable);
+    pub unsafe fn abort_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        BasicBlock::overwrite_control_with_abort(block, AbortReason::Unreachable);
         BasicBlock::mark_dead(block);
-        Graph::set_may_have_unreachable_blocks((*this).graph_, true);
-        block_process_result::kSkip
+        Graph::set_may_have_unreachable_blocks((*this).graph, true);
+        BlockProcessResult::Skip
     }
 
     #[inline]
-    pub unsafe fn IsReachable(this: *const Self, block: *mut BasicBlock) -> bool {
-        raw_hash_set_4215::container_internal_contains_T_const_3528_f9af7(
-            &raw const (*this).reachable_exception_handlers_.base.base,
-            &raw const block,
-        )
+    pub unsafe fn is_reachable(this: *const Self, block: *mut BasicBlock) -> bool {
+        RawHashSetBasicBlockPtrZoneAllocator::contains::<
+            *mut BasicBlock,
+            *mut BasicBlock,
+            FlatHashSetPolicy<*mut BasicBlock>,
+        >(&raw const (*this).reachable_exception_handlers.base.base, &raw const block)
+    }
+}
+
+impl rt::Destroy for ReachableExceptionHandlerTracker {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ReachableExceptionHandlerTracker) { ReachableExceptionHandlerTracker::destroy(this) }
+}
+
+impl maglev_graph_optimizer::PostProcessBasicBlock for ReachableExceptionHandlerTracker {
+    #[inline(always)]
+    unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        ReachableExceptionHandlerTracker::post_process_basic_block(this, block)
+    }
+}
+
+impl maglev_graph_optimizer::PreProcessBasicBlock for ReachableExceptionHandlerTracker {
+    #[inline(always)]
+    unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        ReachableExceptionHandlerTracker::pre_process_basic_block(this, block)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonSubexpressionEliminationProcessor_f600 {
-    pub kna_provider_: *mut RecomputeKnownNodeAspectsProcessor,
+pub struct CommonSubexpressionEliminationProcessor {
+    pub kna_provider: *mut RecomputeKnownNodeAspectsProcessor,
 }
 
-impl CommonSubexpressionEliminationProcessor_f600 {
+impl CommonSubexpressionEliminationProcessor {
     #[inline]
-    pub unsafe fn new(kna_provider: *mut RecomputeKnownNodeAspectsProcessor) -> Self {
-        Self { kna_provider_: kna_provider }
+    pub unsafe fn new(kna_provider: *mut RecomputeKnownNodeAspectsProcessor) -> Self { Self { kna_provider } }
+
+    #[inline]
+    pub unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        BlockProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn PreProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        block_process_result::kContinue
+    pub unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        BlockProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn PostProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        block_process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn maglev_Process_T_ProcessingState_ref_549_c27b1<NodeT: Copy>(
+    pub unsafe fn process<NodeT: Copy>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn maglev_Process_T_ProcessingState_ref_549_1bc85<
-        NodeT: Copy,
-        const N: usize,
-        const M: u16,
-        const K: u16,
-    >(
+    pub unsafe fn process_2<NodeT: Copy, const N: usize, const M: u16, const K: u16>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
@@ -1168,25 +1218,31 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         // a zero-input value cannot be eliminated here. Checks produce no value
         // and are just removed, so they stay eligible regardless of input count.
         // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::maglev_TryCSE_T_575_178d1::<NodeT, N, M, K>(this, node)
+        Self::try_cse_2::<NodeT, N, M, K>(this, node)
     }
 
     #[inline]
-    pub unsafe fn Process_AssertInt32(
+    pub unsafe fn process_3<NodeT: Copy, const N: usize, T: Copy, const M: u16, const K: u16>(
         this: *mut Self,
-        node: *mut AssertInt32,
+        node: *mut NodeT,
         state: *const ProcessingState,
-    ) -> ProcessResult {
+    ) -> ProcessResult
+    where
+        *mut HashNodeClosure<NodeT>: Apply_3<T, usize, T, M>,
+        NodeT: Options<T>,
+        *mut CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, array<*mut ValueNode, N>>:
+            Apply_3<T, *mut NodeT, T, M>,
+    {
         // A value node is CSE'd by overwriting it in place with an Identity to
         // its equivalent. The Identity stores the equivalent in input slot 0, so
         // a zero-input value cannot be eliminated here. Checks produce no value
         // and are just removed, so they stay eligible regardless of input count.
         // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_AssertInt32(this, node)
+        Self::try_cse_3::<NodeT, N, T, M, K>(this, node)
     }
 
     #[inline]
-    pub unsafe fn Process_AssertPeeled(
+    pub unsafe fn process_assert_peeled(
         this: *mut Self,
         node: *mut AssertPeeled,
         state: *const ProcessingState,
@@ -1196,44 +1252,57 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         // a zero-input value cannot be eliminated here. Checks produce no value
         // and are just removed, so they stay eligible regardless of input count.
         // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_AssertPeeled(this, node)
+        Self::try_cse_assert_peeled(this, node)
     }
 
     #[inline]
-    pub unsafe fn Process_BigIntBinaryOperation(
+    pub unsafe fn process_4<NodeT: Copy, const N: usize, T: Copy, const M: u16, const K: u16>(
         this: *mut Self,
-        node: *mut BigIntBinaryOperation,
+        node: *mut NodeT,
         state: *const ProcessingState,
-    ) -> ProcessResult {
+    ) -> ProcessResult
+    where
+        usize: FastHashCombine<*const T, *const T>,
+        NodeT: Options<tuple<T>>,
+        *const tuple<T>: Eq<*const tuple<*const T>>,
+    {
         // A value node is CSE'd by overwriting it in place with an Identity to
         // its equivalent. The Identity stores the equivalent in input slot 0, so
         // a zero-input value cannot be eliminated here. Checks produce no value
         // and are just removed, so they stay eligible regardless of input count.
         // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_BigIntBinaryOperation(this, node)
+        Self::try_cse_4::<NodeT, N, T, M, K>(this, node)
     }
 
     #[inline]
-    pub unsafe fn Process_BigIntCompare(
+    pub unsafe fn process_5<NodeT: Copy, const N: usize, const M: u16, const K: u16, const L: u16>(
         this: *mut Self,
-        node: *mut BigIntCompare,
+        node: *mut NodeT,
         state: *const ProcessingState,
-    ) -> ProcessResult {
+    ) -> ProcessResult
+    where
+        *mut CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, array<*mut ValueNode, N>>: Apply_2<
+                tuple_5,
+                *mut NodeT,
+                CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, array<*mut ValueNode, N>>,
+                tuple_5,
+                (),
+                K,
+                0,
+                0,
+                0,
+            >,
+    {
         // A value node is CSE'd by overwriting it in place with an Identity to
         // its equivalent. The Identity stores the equivalent in input slot 0, so
         // a zero-input value cannot be eliminated here. Checks produce no value
         // and are just removed, so they stay eligible regardless of input count.
         // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_BigIntCompare(this, node)
+        Self::try_cse::<NodeT, N, M, K, L>(this, node)
     }
 
     #[inline]
-    pub unsafe fn maglev_Process_T_ProcessingState_ref_549_3ade5<
-        NodeT: Copy,
-        const N: usize,
-        const M: u16,
-        const K: u16,
-    >(
+    pub unsafe fn process_6<NodeT: Copy, const N: u16, const M: u16>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
@@ -1243,277 +1312,11 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         // a zero-input value cannot be eliminated here. Checks produce no value
         // and are just removed, so they stay eligible regardless of input count.
         // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::maglev_TryCSE_T_575_1fbc3::<NodeT, N, M, K>(this, node)
+        Self::try_cse_5::<NodeT, N, M>(this, node)
     }
 
     #[inline]
-    pub unsafe fn Process_CheckDetectableCallable(
-        this: *mut Self,
-        node: *mut CheckDetectableCallable,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckDetectableCallable(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckDynamicValue(
-        this: *mut Self,
-        node: *mut CheckDynamicValue,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckDynamicValue(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckFloat64SameValue(
-        this: *mut Self,
-        node: *mut CheckFloat64SameValue,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckFloat64SameValue(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckInstanceType(
-        this: *mut Self,
-        node: *mut CheckInstanceType,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckInstanceType(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckInt32Condition(
-        this: *mut Self,
-        node: *mut CheckInt32Condition,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckInt32Condition(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckJSDataViewBounds(
-        this: *mut Self,
-        node: *mut CheckJSDataViewBounds,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckJSDataViewBounds(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckJSReceiverOrNullOrUndefined(
-        this: *mut Self,
-        node: *mut CheckJSReceiverOrNullOrUndefined,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckJSReceiverOrNullOrUndefined(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckNumber(
-        this: *mut Self,
-        node: *mut CheckNumber,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckNumber(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckString(
-        this: *mut Self,
-        node: *mut CheckString,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckString(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckStringOrOddball(
-        this: *mut Self,
-        node: *mut CheckStringOrOddball,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckStringOrOddball(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckStringOrStringWrapper(
-        this: *mut Self,
-        node: *mut CheckStringOrStringWrapper,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckStringOrStringWrapper(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckSymbol(
-        this: *mut Self,
-        node: *mut CheckSymbol,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckSymbol(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckValue(
-        this: *mut Self,
-        node: *mut CheckValue,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckValue(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckValueEqualsInt32(
-        this: *mut Self,
-        node: *mut CheckValueEqualsInt32,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckValueEqualsInt32(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckValueEqualsString(
-        this: *mut Self,
-        node: *mut CheckValueEqualsString,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckValueEqualsString(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckedInternalizedString(
-        this: *mut Self,
-        node: *mut CheckedInternalizedString,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckedInternalizedString(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckedNumberOrOddballToFloat64(
-        this: *mut Self,
-        node: *mut CheckedNumberOrOddballToFloat64,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckedNumberOrOddballToFloat64(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_18c8(
-        this: *mut Self,
-        node: *mut CheckedNumberOrOddballToHoleyFloat64,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_67e9(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckedObjectToIndex(
-        this: *mut Self,
-        node: *mut CheckedObjectToIndex,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_CheckedObjectToIndex(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn maglev_Process_T_ProcessingState_ref_549_f1257<NodeT: Copy, const N: u16, const M: u16>(
+    pub unsafe fn process_7<NodeT: Copy, const N: u16, const M: u16>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
@@ -1523,95 +1326,11 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         // a zero-input value cannot be eliminated here. Checks produce no value
         // and are just removed, so they stay eligible regardless of input count.
         // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::maglev_TryCSE_T_575_ea72b::<NodeT, N, M>(this, node)
+        Self::try_cse_6::<NodeT, N, M>(this, node)
     }
 
     #[inline]
-    pub unsafe fn maglev_Process_T_ProcessingState_ref_549_eb11f<NodeT: Copy, const N: u16, const M: u16>(
-        this: *mut Self,
-        node: *mut NodeT,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::maglev_TryCSE_T_575_b588f::<NodeT, N, M>(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_Float64Compare(
-        this: *mut Self,
-        node: *mut Float64Compare,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_Float64Compare(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_Float64Ieee754Binary(
-        this: *mut Self,
-        node: *mut Float64Ieee754Binary,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_Float64Ieee754Binary(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_Float64Ieee754Unary(
-        this: *mut Self,
-        node: *mut Float64Ieee754Unary,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_Float64Ieee754Unary(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_Float64Round(
-        this: *mut Self,
-        node: *mut Float64Round,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_Float64Round(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_Float64ToBoolean(
-        this: *mut Self,
-        node: *mut Float64ToBoolean,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_Float64ToBoolean(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_Float64ToSilencedFloat64(
+    pub unsafe fn process_float64_to_silenced_float64(
         this: *mut Self,
         node: *mut Float64ToSilencedFloat64,
         state: *const ProcessingState,
@@ -1621,109 +1340,11 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         // a zero-input value cannot be eliminated here. Checks produce no value
         // and are just removed, so they stay eligible regardless of input count.
         // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_Float64ToSilencedFloat64(this, node)
+        Self::try_cse_float64_to_silenced_float64(this, node)
     }
 
     #[inline]
-    pub unsafe fn Process_Float64ToTagged(
-        this: *mut Self,
-        node: *mut Float64ToTagged,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_Float64ToTagged(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_HoleyFloat64ToTagged(
-        this: *mut Self,
-        node: *mut HoleyFloat64ToTagged,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_HoleyFloat64ToTagged(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_Int32Compare(
-        this: *mut Self,
-        node: *mut Int32Compare,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_Int32Compare(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_Int32ToBoolean(
-        this: *mut Self,
-        node: *mut Int32ToBoolean,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_Int32ToBoolean(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_Int32ToNumber(
-        this: *mut Self,
-        node: *mut Int32ToNumber,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_Int32ToNumber(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_IntPtrToBoolean(
-        this: *mut Self,
-        node: *mut IntPtrToBoolean,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_IntPtrToBoolean(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_NewConsString(
-        this: *mut Self,
-        node: *mut NewConsString,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_NewConsString(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_StringEqual(
+    pub unsafe fn process_string_equal(
         this: *mut Self,
         node: *mut StringEqual,
         state: *const ProcessingState,
@@ -1733,39 +1354,11 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         // a zero-input value cannot be eliminated here. Checks produce no value
         // and are just removed, so they stay eligible regardless of input count.
         // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_StringEqual(this, node)
+        Self::try_cse_string_equal(this, node)
     }
 
     #[inline]
-    pub unsafe fn Process_TestTypeOf(
-        this: *mut Self,
-        node: *mut TestTypeOf,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_TestTypeOf(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_TestUndetectable(
-        this: *mut Self,
-        node: *mut TestUndetectable,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_TestUndetectable(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_ThrowReferenceErrorIfTdzHole(
+    pub unsafe fn process_throw_reference_error_if_tdz_hole(
         this: *mut Self,
         node: *mut ThrowReferenceErrorIfTdzHole,
         state: *const ProcessingState,
@@ -1775,115 +1368,36 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         // a zero-input value cannot be eliminated here. Checks produce no value
         // and are just removed, so they stay eligible regardless of input count.
         // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_ThrowReferenceErrorIfTdzHole(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_ToBoolean(
-        this: *mut Self,
-        node: *mut ToBoolean,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_ToBoolean(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_ToBooleanLogicalNot(
-        this: *mut Self,
-        node: *mut ToBooleanLogicalNot,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_ToBooleanLogicalNot(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_cc8f(
-        this: *mut Self,
-        node: *mut TruncateCheckedNumberOrOddballToInt32,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_7d63(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_8894(
-        this: *mut Self,
-        node: *mut TruncateUnsafeNumberOrOddballToInt32,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_8785(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_UnsafeNumberOrOddballToFloat64(
-        this: *mut Self,
-        node: *mut UnsafeNumberOrOddballToFloat64,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_UnsafeNumberOrOddballToFloat64(this, node)
-    }
-
-    #[inline]
-    pub unsafe fn Process_a4a9(
-        this: *mut Self,
-        node: *mut UnsafeNumberOrOddballToHoleyFloat64,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
-        Self::TryCSE_e766(this, node)
+        Self::try_cse_throw_reference_error_if_tdz_hole(this, node)
     }
 
     #[inline]
     pub unsafe fn known_node_aspects(this: *mut Self) -> *mut KnownNodeAspects {
-        RecomputeKnownNodeAspectsProcessor::known_node_aspects((*this).kna_provider_)
+        RecomputeKnownNodeAspectsProcessor::known_node_aspects((*this).kna_provider)
     }
 
     #[inline]
-    pub unsafe fn maglev_TryCSE_T_575_178d1<NodeT: Copy, const N: usize, const M: u16, const K: u16>(
+    pub unsafe fn try_cse_2<NodeT: Copy, const N: usize, const M: u16, const K: u16>(
         this: *mut Self,
         node: *mut NodeT,
     ) -> ProcessResult {
-        let mut inputs = rt::room::<__Cr_array_b7f31<*mut ValueNode, N>>();
+        let mut inputs = rt::room::<array<*mut ValueNode, N>>();
         let mut i: i32 = 0;
         for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, N>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, N>::end(&raw mut inputs).__i_,
+            array::<*mut ValueNode, N>::begin(&raw mut inputs).__i,
+            array::<*mut ValueNode, N>::end(&raw mut inputs).__i,
         ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
+            *input = ValueNode::unwrap_identities(NodeBase::input_node(node as *mut NodeBase, i));
             i = i.wrapping_add(1);
         }
-        let mut hash = HashNode::<NodeT, N, K>(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_ref_tuple_ref_1370_bef5f::<NodeT, N, K>(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<NodeT, __Cr_array_b7f31<*mut ValueNode, N>> {
+        let mut hash = hash_node::<NodeT, array<*mut ValueNode, N>, M>(node, &raw mut inputs);
+        let equivalent = apply_tuple_3::<
+            *mut CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, array<*mut ValueNode, N>>,
+            *mut NodeT,
+            CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, array<*mut ValueNode, N>>,
+            M,
+        >(
+            &mut CommonSubexpressionEliminationProcessorTryCSEClosure::<NodeT, array<*mut ValueNode, N>> {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -1894,60 +1408,81 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         if !equivalent.is_null() {
             // Value nodes forward their uses to the equivalent via an Identity;
             // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
+            return ProcessResult::Remove;
         }
-        KnownNodeAspects::AddExpression::<NodeT, M>(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
+        KnownNodeAspects::add_expression::<NodeT, K>(Self::known_node_aspects(this), hash, node);
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn TryCSE_AssertInt32(this: *mut Self, node: *mut AssertInt32) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 2>);
+    pub unsafe fn try_cse_3<NodeT: Copy, const N: usize, T: Copy, const M: u16, const K: u16>(
+        this: *mut Self,
+        node: *mut NodeT,
+    ) -> ProcessResult
+    where
+        *mut HashNodeClosure<NodeT>: Apply_3<T, usize, T, M>,
+        NodeT: Options<T>,
+        *mut CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, array<*mut ValueNode, N>>:
+            Apply_3<T, *mut NodeT, T, M>,
+    {
+        let mut inputs = rt::room::<array<*mut ValueNode, N>>();
         let mut i: i32 = 0;
         for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 2>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 2>::end(&raw mut inputs).__i_,
+            array::<*mut ValueNode, N>::begin(&raw mut inputs).__i,
+            array::<*mut ValueNode, N>::end(&raw mut inputs).__i,
         ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
+            *input = ValueNode::unwrap_identities(NodeBase::input_node(node as *mut NodeBase, i));
             i = i.wrapping_add(1);
         }
-        let mut hash = HashNode_AssertInt32(node, &raw mut inputs);
-        let equivalent = apply_Lambda_981f(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_AssertInt32_Lambda {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut AssertInt32::options(node),
-        );
+        let mut hash = hash_node_2::<NodeT, array<*mut ValueNode, N>, T, M>(node, &raw mut inputs);
+        let equivalent =
+            <*mut CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, array<*mut ValueNode, N>> as Apply_3<
+                T,
+                *mut NodeT,
+                T,
+                M,
+            >>::apply(
+                &mut CommonSubexpressionEliminationProcessorTryCSEClosure::<NodeT, array<*mut ValueNode, N>> {
+                    this_: this,
+                    hash: &raw mut hash,
+                    inputs: &raw mut inputs,
+                    _of: std::marker::PhantomData,
+                },
+                &mut <NodeT as Options<T>>::options(node),
+            );
         if !equivalent.is_null() {
             // Value nodes forward their uses to the equivalent via an Identity;
             // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
+            return ProcessResult::Remove;
         }
-        KnownNodeAspects::AddExpression::<AssertInt32, { KnownNodeAspects_AddExpression_AssertInt32_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
+        KnownNodeAspects::add_expression::<NodeT, K>(Self::known_node_aspects(this), hash, node);
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn TryCSE_AssertPeeled(this: *mut Self, node: *mut AssertPeeled) -> ProcessResult {
-        rt::local!(inputs, __Cr_array_92459<*mut ValueNode>);
+    pub unsafe fn try_cse_assert_peeled(this: *mut Self, node: *mut AssertPeeled) -> ProcessResult {
+        rt::local!(inputs, Array0_2<*mut ValueNode>);
         let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_92459::<*mut ValueNode>::begin(inputs).__i_,
-            __Cr_array_92459::<*mut ValueNode>::end(inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
+        for input in
+            rt::each(Array0_2::<*mut ValueNode>::begin(inputs).__i, Array0_2::<*mut ValueNode>::end(inputs).__i)
+        {
+            *input = ValueNode::unwrap_identities(NodeBase::input_node(node as *mut NodeBase, i));
             i = i.wrapping_add(1);
         }
-        let mut hash = HashNode_AssertPeeled(node, inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_b5124(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_AssertPeeled_Lambda {
+        let mut hash = hash_node_2::<
+            AssertPeeled,
+            Array0_2<*mut ValueNode>,
+            tuple<bool>,
+            { NodeBase::OPCODE_OF_ASSERT_PEELED as u16 },
+        >(node, inputs);
+        let equivalent = apply_move_4::<
+            CommonSubexpressionEliminationProcessorTryCSEClosureAssertPeeled,
+            bool,
+            *mut AssertPeeled,
+            tuple<bool>,
+            { NodeBase::OPCODE_OF_ASSERT_PEELED as u16 },
+        >(
+            &mut CommonSubexpressionEliminationProcessorTryCSEClosureAssertPeeled {
                 this_: this,
                 hash: &raw mut hash,
                 inputs,
@@ -1958,834 +1493,140 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         if !equivalent.is_null() {
             // Value nodes forward their uses to the equivalent via an Identity;
             // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
+            return ProcessResult::Remove;
         }
-        KnownNodeAspects::AddExpression::<AssertPeeled, { KnownNodeAspects_AddExpression_AssertPeeled_op }>(
+        KnownNodeAspects::add_expression::<AssertPeeled, { ADD_EXPRESSION_OP_ASSERT_PEELED as u16 }>(
             Self::known_node_aspects(this),
             hash,
             node,
         );
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn TryCSE_BigIntBinaryOperation(this: *mut Self, node: *mut BigIntBinaryOperation) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 2>);
+    pub unsafe fn try_cse_4<NodeT: Copy, const N: usize, T: Copy, const M: u16, const K: u16>(
+        this: *mut Self,
+        node: *mut NodeT,
+    ) -> ProcessResult
+    where
+        usize: FastHashCombine<*const T, *const T>,
+        NodeT: Options<tuple<T>>,
+        *const tuple<T>: Eq<*const tuple<*const T>>,
+    {
+        let mut inputs = rt::room::<array<*mut ValueNode, N>>();
         let mut i: i32 = 0;
         for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 2>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 2>::end(&raw mut inputs).__i_,
+            array::<*mut ValueNode, N>::begin(&raw mut inputs).__i,
+            array::<*mut ValueNode, N>::end(&raw mut inputs).__i,
         ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
+            *input = ValueNode::unwrap_identities(NodeBase::input_node(node as *mut NodeBase, i));
             i = i.wrapping_add(1);
         }
-        let mut hash = HashNode_BigIntBinaryOperation(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_Operation_Lambda_ref_tuple_Operation_ref_1370_3af76(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_BigIntBinaryOperation_Lambda {
+        let mut hash = hash_node_2::<NodeT, array<*mut ValueNode, N>, tuple<T>, M>(node, &raw mut inputs);
+        let equivalent = apply_move_4::<
+            CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, array<*mut ValueNode, N>>,
+            T,
+            *mut NodeT,
+            tuple<T>,
+            M,
+        >(
+            &mut CommonSubexpressionEliminationProcessorTryCSEClosure::<NodeT, array<*mut ValueNode, N>> {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
                 _of: std::marker::PhantomData,
             },
-            &mut BigIntBinaryOperation::options(node),
+            &mut <NodeT as Options<tuple<T>>>::options(node),
         );
         if !equivalent.is_null() {
             // Value nodes forward their uses to the equivalent via an Identity;
             // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
+            NodeBase::overwrite_with_identity_to(node as *mut NodeBase, equivalent as *mut ValueNode);
+            return ProcessResult::Remove;
         }
-        KnownNodeAspects::AddExpression::<
-            BigIntBinaryOperation,
-            { KnownNodeAspects_AddExpression_BigIntBinaryOperation_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
+        KnownNodeAspects::add_expression::<NodeT, K>(Self::known_node_aspects(this), hash, node);
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn TryCSE_BigIntCompare(this: *mut Self, node: *mut BigIntCompare) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 2>);
+    pub unsafe fn try_cse<NodeT: Copy, const N: usize, const M: u16, const K: u16, const L: u16>(
+        this: *mut Self,
+        node: *mut NodeT,
+    ) -> ProcessResult
+    where
+        *mut CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, array<*mut ValueNode, N>>: Apply_2<
+                tuple_5,
+                *mut NodeT,
+                CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, array<*mut ValueNode, N>>,
+                tuple_5,
+                (),
+                K,
+                0,
+                0,
+                0,
+            >,
+    {
+        let mut inputs = rt::room::<array<*mut ValueNode, N>>();
         let mut i: i32 = 0;
         for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 2>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 2>::end(&raw mut inputs).__i_,
+            array::<*mut ValueNode, N>::begin(&raw mut inputs).__i,
+            array::<*mut ValueNode, N>::end(&raw mut inputs).__i,
         ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
+            *input = ValueNode::unwrap_identities(NodeBase::input_node(node as *mut NodeBase, i));
             i = i.wrapping_add(1);
         }
-        let mut hash = HashNode_BigIntCompare(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_Operation_Lambda_ref_tuple_Operation_ref_1370_c9032(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_BigIntCompare_Lambda {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut BigIntCompare::options(node),
-        );
+        let mut hash = hash_node::<NodeT, array<*mut ValueNode, N>, M>(node, &raw mut inputs);
+        let equivalent =
+            <*mut CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, array<*mut ValueNode, N>> as Apply_2<
+                tuple_5,
+                *mut NodeT,
+                CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, array<*mut ValueNode, N>>,
+                tuple_5,
+                (),
+                K,
+                0,
+                0,
+                0,
+            >>::apply(
+                &mut CommonSubexpressionEliminationProcessorTryCSEClosure::<NodeT, array<*mut ValueNode, N>> {
+                    this_: this,
+                    hash: &raw mut hash,
+                    inputs: &raw mut inputs,
+                    _of: std::marker::PhantomData,
+                },
+                NodeBase::options(node as *const NodeBase),
+            );
         if !equivalent.is_null() {
             // Value nodes forward their uses to the equivalent via an Identity;
             // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
+            NodeBase::overwrite_with_identity_to(node as *mut NodeBase, equivalent as *mut ValueNode);
+            return ProcessResult::Remove;
         }
-        KnownNodeAspects::AddExpression::<BigIntCompare, { KnownNodeAspects_AddExpression_BigIntCompare_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
+        KnownNodeAspects::add_expression::<NodeT, L>(Self::known_node_aspects(this), hash, node);
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn maglev_TryCSE_T_575_1fbc3<NodeT: Copy, const N: usize, const M: u16, const K: u16>(
+    pub unsafe fn try_cse_5<NodeT: Copy, const N: u16, const M: u16>(
         this: *mut Self,
         node: *mut NodeT,
     ) -> ProcessResult {
-        let mut inputs = rt::room::<__Cr_array_b7f31<*mut ValueNode, N>>();
+        rt::local!(inputs, Array0_2<*mut ValueNode>);
         let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, N>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, N>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
+        for input in
+            rt::each(Array0_2::<*mut ValueNode>::begin(inputs).__i, Array0_2::<*mut ValueNode>::end(inputs).__i)
+        {
+            *input = ValueNode::unwrap_identities(NodeBase::input_node(node as *mut NodeBase, i));
             i = i.wrapping_add(1);
         }
-        let mut hash = HashNode::<NodeT, N, K>(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_ref_tuple_ref_1370_bef5f::<NodeT, N, K>(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<NodeT, __Cr_array_b7f31<*mut ValueNode, N>> {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            NodeBase::options(node as *const NodeBase),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<NodeT, M>(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckDetectableCallable(this: *mut Self, node: *mut CheckDetectableCallable) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckDetectableCallable(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_745ec(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                CheckDetectableCallable,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckDetectableCallable::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            CheckDetectableCallable,
-            { KnownNodeAspects_AddExpression_CheckDetectableCallable_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckDynamicValue(this: *mut Self, node: *mut CheckDynamicValue) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 2>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 2>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 2>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckDynamicValue(node, &raw mut inputs);
-        let equivalent = apply_Lambda_tuple_DeoptimizeReason(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckDynamicValue_Lambda {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckDynamicValue::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<CheckDynamicValue, { KnownNodeAspects_AddExpression_CheckDynamicValue_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckFloat64SameValue(this: *mut Self, node: *mut CheckFloat64SameValue) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckFloat64SameValue(node, &raw mut inputs);
-        let equivalent = apply_Lambda_355f(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                CheckFloat64SameValue,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckFloat64SameValue::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            CheckFloat64SameValue,
-            { KnownNodeAspects_AddExpression_CheckFloat64SameValue_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckInstanceType(this: *mut Self, node: *mut CheckInstanceType) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckInstanceType(node, &raw mut inputs);
-        let equivalent = apply_Lambda_ed05(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                CheckInstanceType,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckInstanceType::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<CheckInstanceType, { KnownNodeAspects_AddExpression_CheckInstanceType_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckInt32Condition(this: *mut Self, node: *mut CheckInt32Condition) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 2>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 2>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 2>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckInt32Condition(node, &raw mut inputs);
-        let equivalent = apply_Lambda_4985(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckInt32Condition_Lambda {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckInt32Condition::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<CheckInt32Condition, { KnownNodeAspects_AddExpression_CheckInt32Condition_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckJSDataViewBounds(this: *mut Self, node: *mut CheckJSDataViewBounds) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 2>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 2>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 2>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckJSDataViewBounds(node, &raw mut inputs);
-        let equivalent = apply_Lambda_tuple_ExternalArrayType(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckJSDataViewBounds_Lambda {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckJSDataViewBounds::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            CheckJSDataViewBounds,
-            { KnownNodeAspects_AddExpression_CheckJSDataViewBounds_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckJSReceiverOrNullOrUndefined(
-        this: *mut Self,
-        node: *mut CheckJSReceiverOrNullOrUndefined,
-    ) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckJSReceiverOrNullOrUndefined(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_bf5db(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                CheckJSReceiverOrNullOrUndefined,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckJSReceiverOrNullOrUndefined::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            CheckJSReceiverOrNullOrUndefined,
-            { KnownNodeAspects_AddExpression_CheckJSReceiverOrNullOrUndefined_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckNumber(this: *mut Self, node: *mut CheckNumber) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckNumber(node, &raw mut inputs);
-        let equivalent = apply_Lambda_tuple_Conversion(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                CheckNumber,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckNumber::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<CheckNumber, { KnownNodeAspects_AddExpression_CheckNumber_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckString(this: *mut Self, node: *mut CheckString) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckString(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_51356(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                CheckString,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckString::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<CheckString, { KnownNodeAspects_AddExpression_CheckString_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckStringOrOddball(this: *mut Self, node: *mut CheckStringOrOddball) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckStringOrOddball(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_2a2a3(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                CheckStringOrOddball,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckStringOrOddball::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            CheckStringOrOddball,
-            { KnownNodeAspects_AddExpression_CheckStringOrOddball_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckStringOrStringWrapper(
-        this: *mut Self,
-        node: *mut CheckStringOrStringWrapper,
-    ) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckStringOrStringWrapper(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_5cba1(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                CheckStringOrStringWrapper,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckStringOrStringWrapper::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            CheckStringOrStringWrapper,
-            { KnownNodeAspects_AddExpression_CheckStringOrStringWrapper_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckSymbol(this: *mut Self, node: *mut CheckSymbol) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckSymbol(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_2a147(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                CheckSymbol,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckSymbol::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<CheckSymbol, { KnownNodeAspects_AddExpression_CheckSymbol_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckValue(this: *mut Self, node: *mut CheckValue) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckValue(node, &raw mut inputs);
-        let equivalent = apply_Lambda_469e(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                CheckValue,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckValue::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<CheckValue, { KnownNodeAspects_AddExpression_CheckValue_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckValueEqualsInt32(this: *mut Self, node: *mut CheckValueEqualsInt32) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckValueEqualsInt32(node, &raw mut inputs);
-        let equivalent = apply_Lambda_436b(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                CheckValueEqualsInt32,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckValueEqualsInt32::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            CheckValueEqualsInt32,
-            { KnownNodeAspects_AddExpression_CheckValueEqualsInt32_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckValueEqualsString(this: *mut Self, node: *mut CheckValueEqualsString) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckValueEqualsString(node, &raw mut inputs);
-        let equivalent = apply_Lambda_3c50(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                CheckValueEqualsString,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckValueEqualsString::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            CheckValueEqualsString,
-            { KnownNodeAspects_AddExpression_CheckValueEqualsString_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckedInternalizedString(
-        this: *mut Self,
-        node: *mut CheckedInternalizedString,
-    ) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckedInternalizedString(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_8e98a(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                CheckedInternalizedString,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckedInternalizedString::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            CheckedInternalizedString,
-            { KnownNodeAspects_AddExpression_CheckedInternalizedString_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckedNumberOrOddballToFloat64(
-        this: *mut Self,
-        node: *mut CheckedNumberOrOddballToFloat64,
-    ) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckedNumberOrOddballToFloat64(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_8e39a(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                CheckedNumberOrOddballToFloat64,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckedNumberOrOddballToFloat64::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            CheckedNumberOrOddballToFloat64,
-            { KnownNodeAspects_AddExpression_CheckedNumberOrOddballToFloat64_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_67e9(this: *mut Self, node: *mut CheckedNumberOrOddballToHoleyFloat64) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_a6e5(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_9bbce(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                CheckedNumberOrOddballToHoleyFloat64,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckedNumberOrOddballToHoleyFloat64::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            CheckedNumberOrOddballToHoleyFloat64,
-            { KnownNodeAspects_AddExpression_04e8_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_CheckedObjectToIndex(this: *mut Self, node: *mut CheckedObjectToIndex) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_CheckedObjectToIndex(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_ef75c(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                CheckedObjectToIndex,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut CheckedObjectToIndex::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            CheckedObjectToIndex,
-            { KnownNodeAspects_AddExpression_CheckedObjectToIndex_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn maglev_TryCSE_T_575_ea72b<NodeT: Copy, const N: u16, const M: u16>(
-        this: *mut Self,
-        node: *mut NodeT,
-    ) -> ProcessResult {
-        rt::local!(inputs, __Cr_array_92459<*mut ValueNode>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_92459::<*mut ValueNode>::begin(inputs).__i_,
-            __Cr_array_92459::<*mut ValueNode>::end(inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_array_ValueNode_ptr_0_ref::<NodeT, M>(node, inputs);
-        let equivalent = __Cr_apply_Lambda_ref_tuple_ref_1370_07213::<NodeT, M>(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<NodeT, __Cr_array_92459<*mut ValueNode>> {
+        let mut hash = hash_node::<NodeT, Array0_2<*mut ValueNode>, N>(node, inputs);
+        let equivalent = apply_tuple_3::<
+            *mut CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, Array0_2<*mut ValueNode>>,
+            *mut NodeT,
+            CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, Array0_2<*mut ValueNode>>,
+            N,
+        >(
+            &mut CommonSubexpressionEliminationProcessorTryCSEClosure::<NodeT, Array0_2<*mut ValueNode>> {
                 this_: this,
                 hash: &raw mut hash,
                 inputs,
@@ -2796,30 +1637,35 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         if !equivalent.is_null() {
             // Value nodes forward their uses to the equivalent via an Identity;
             // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
+            return ProcessResult::Remove;
         }
-        KnownNodeAspects::AddExpression::<NodeT, N>(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
+        KnownNodeAspects::add_expression::<NodeT, M>(Self::known_node_aspects(this), hash, node);
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn maglev_TryCSE_T_575_b588f<NodeT: Copy, const N: u16, const M: u16>(
+    pub unsafe fn try_cse_6<NodeT: Copy, const N: u16, const M: u16>(
         this: *mut Self,
         node: *mut NodeT,
     ) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 2>);
+        let mut inputs = rt::room!(array<*mut ValueNode, 2>);
         let mut i: i32 = 0;
         for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 2>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 2>::end(&raw mut inputs).__i_,
+            array::<*mut ValueNode, 2>::begin(&raw mut inputs).__i,
+            array::<*mut ValueNode, 2>::end(&raw mut inputs).__i,
         ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
+            *input = ValueNode::unwrap_identities(NodeBase::input_node(node as *mut NodeBase, i));
             i = i.wrapping_add(1);
         }
-        CanonicalizeCommutative(&raw mut inputs);
-        let mut hash = HashNode::<NodeT, 2, M>(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_ref_tuple_ref_1370_bef5f::<NodeT, 2, M>(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<NodeT, __Cr_array_b7f31<*mut ValueNode, 2>> {
+        canonicalize_commutative(&raw mut inputs);
+        let mut hash = hash_node::<NodeT, array<*mut ValueNode, 2>, N>(node, &raw mut inputs);
+        let equivalent = apply_tuple_3::<
+            *mut CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, array<*mut ValueNode, 2>>,
+            *mut NodeT,
+            CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, array<*mut ValueNode, 2>>,
+            N,
+        >(
+            &mut CommonSubexpressionEliminationProcessorTryCSEClosure::<NodeT, array<*mut ValueNode, 2>> {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -2830,215 +1676,32 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         if !equivalent.is_null() {
             // Value nodes forward their uses to the equivalent via an Identity;
             // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
+            NodeBase::overwrite_with_identity_to(node as *mut NodeBase, equivalent as *mut ValueNode);
+            return ProcessResult::Remove;
         }
-        KnownNodeAspects::AddExpression::<NodeT, N>(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
+        KnownNodeAspects::add_expression::<NodeT, M>(Self::known_node_aspects(this), hash, node);
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn TryCSE_Float64Compare(this: *mut Self, node: *mut Float64Compare) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 2>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 2>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 2>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_Float64Compare(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_Operation_Lambda_ref_tuple_Operation_ref_1370_632e1(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Compare_Lambda {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut Float64Compare::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<Float64Compare, { KnownNodeAspects_AddExpression_Float64Compare_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_Float64Ieee754Binary(this: *mut Self, node: *mut Float64Ieee754Binary) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 2>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 2>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 2>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_Float64Ieee754Binary(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_Ieee754Function_Lambda_ref_tuple_Ieee754Function_ref_1370_0ecb6(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Ieee754Binary_Lambda {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut Float64Ieee754Binary::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            Float64Ieee754Binary,
-            { KnownNodeAspects_AddExpression_Float64Ieee754Binary_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_Float64Ieee754Unary(this: *mut Self, node: *mut Float64Ieee754Unary) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_Float64Ieee754Unary(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_Ieee754Function_Lambda_ref_tuple_Ieee754Function_ref_1370_7668c(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                Float64Ieee754Unary,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut Float64Ieee754Unary::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<Float64Ieee754Unary, { KnownNodeAspects_AddExpression_Float64Ieee754Unary_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_Float64Round(this: *mut Self, node: *mut Float64Round) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_Float64Round(node, &raw mut inputs);
-        let equivalent = apply_Lambda_tuple_Kind(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                Float64Round,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut Float64Round::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<Float64Round, { KnownNodeAspects_AddExpression_Float64Round_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_Float64ToBoolean(this: *mut Self, node: *mut Float64ToBoolean) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_Float64ToBoolean(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_19b96(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                Float64ToBoolean,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut Float64ToBoolean::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<Float64ToBoolean, { KnownNodeAspects_AddExpression_Float64ToBoolean_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_Float64ToSilencedFloat64(
+    pub unsafe fn try_cse_float64_to_silenced_float64(
         this: *mut Self,
         node: *mut Float64ToSilencedFloat64,
     ) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
+        let mut inputs = rt::room!(array<*mut ValueNode, 1>);
         let mut i: i32 = 0;
         for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
+            array::<*mut ValueNode, 1>::begin(&raw mut inputs).__i,
+            array::<*mut ValueNode, 1>::end(&raw mut inputs).__i,
         ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
+            *input = ValueNode::unwrap_identities(NodeBase::input_node(node as *mut NodeBase, i));
             i = i.wrapping_add(1);
         }
-        let mut hash = HashNode_Float64ToSilencedFloat64(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_Lambda_ref_tuple_ref_1370_05512(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+        let mut hash = hash_node_float64_to_silenced_float64(node, &raw mut inputs);
+        let equivalent = apply_try_cse_closure_2(
+            &mut CommonSubexpressionEliminationProcessorTryCSEClosure::<
                 Float64ToSilencedFloat64,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
+                array<*mut ValueNode, 1>,
             > {
                 this_: this,
                 hash: &raw mut hash,
@@ -3050,290 +1713,42 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         if !equivalent.is_null() {
             // Value nodes forward their uses to the equivalent via an Identity;
             // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
+            NodeBase::overwrite_with_identity_to(node as *mut NodeBase, equivalent as *mut ValueNode);
+            return ProcessResult::Remove;
         }
-        KnownNodeAspects::AddExpression::<
+        KnownNodeAspects::add_expression::<
             Float64ToSilencedFloat64,
-            { KnownNodeAspects_AddExpression_Float64ToSilencedFloat64_op },
+            { ADD_EXPRESSION_OP_FLOAT64_TO_SILENCED_FLOAT64 as u16 },
         >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn TryCSE_Float64ToTagged(this: *mut Self, node: *mut Float64ToTagged) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
+    pub unsafe fn try_cse_string_equal(this: *mut Self, node: *mut StringEqual) -> ProcessResult {
+        let mut inputs = rt::room!(array<*mut ValueNode, 2>);
         let mut i: i32 = 0;
         for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
+            array::<*mut ValueNode, 2>::begin(&raw mut inputs).__i,
+            array::<*mut ValueNode, 2>::end(&raw mut inputs).__i,
         ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
+            *input = ValueNode::unwrap_identities(NodeBase::input_node(node as *mut NodeBase, i));
             i = i.wrapping_add(1);
         }
-        let mut hash = HashNode_Float64ToTagged(node, &raw mut inputs);
-        let equivalent = apply_Lambda_ac4d(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                Float64ToTagged,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut Float64ToTagged::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<Float64ToTagged, { KnownNodeAspects_AddExpression_Float64ToTagged_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_HoleyFloat64ToTagged(this: *mut Self, node: *mut HoleyFloat64ToTagged) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_HoleyFloat64ToTagged(node, &raw mut inputs);
-        let equivalent = apply_Lambda_ae1b(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                HoleyFloat64ToTagged,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut HoleyFloat64ToTagged::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            HoleyFloat64ToTagged,
-            { KnownNodeAspects_AddExpression_HoleyFloat64ToTagged_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_Int32Compare(this: *mut Self, node: *mut Int32Compare) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 2>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 2>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 2>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_Int32Compare(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_Operation_Lambda_ref_tuple_Operation_ref_1370_9cec8(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32Compare_Lambda {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut Int32Compare::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<Int32Compare, { KnownNodeAspects_AddExpression_Int32Compare_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_Int32ToBoolean(this: *mut Self, node: *mut Int32ToBoolean) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_Int32ToBoolean(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_7b9ab(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                Int32ToBoolean,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut Int32ToBoolean::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<Int32ToBoolean, { KnownNodeAspects_AddExpression_Int32ToBoolean_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_Int32ToNumber(this: *mut Self, node: *mut Int32ToNumber) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_Int32ToNumber(node, &raw mut inputs);
-        let equivalent = apply_Lambda_4b08(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                Int32ToNumber,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut Int32ToNumber::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<Int32ToNumber, { KnownNodeAspects_AddExpression_Int32ToNumber_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_IntPtrToBoolean(this: *mut Self, node: *mut IntPtrToBoolean) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_IntPtrToBoolean(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_afa7d(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                IntPtrToBoolean,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut IntPtrToBoolean::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<IntPtrToBoolean, { KnownNodeAspects_AddExpression_IntPtrToBoolean_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_NewConsString(this: *mut Self, node: *mut NewConsString) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 3>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 3>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 3>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode::<NewConsString, 3, { NodeBase::opcode_of_NewConsString }>(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_Lambda_ref_tuple_ref_1370_e3245(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_NewConsString_Lambda {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            NodeBase::options(node as *const NodeBase),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<NewConsString, { KnownNodeAspects_AddExpression_NewConsString_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_StringEqual(this: *mut Self, node: *mut StringEqual) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 2>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 2>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 2>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        CanonicalizeCommutative(&raw mut inputs);
-        let mut hash = HashNode_StringEqual(node, &raw mut inputs);
-        let equivalent = apply_Lambda_7d57(
-            &mut CommonSubexpressionEliminationProcessor_f600_TryCSE_StringEqual_Lambda {
+        canonicalize_commutative(&raw mut inputs);
+        let mut hash = hash_node_2::<
+            StringEqual,
+            array<*mut ValueNode, 2>,
+            tuple<StringEqualInputMode>,
+            { NodeBase::OPCODE_OF_STRING_EQUAL as u16 },
+        >(node, &raw mut inputs);
+        let equivalent = apply_move_4::<
+            CommonSubexpressionEliminationProcessorTryCSEClosureStringEqual,
+            StringEqualInputMode,
+            *mut StringEqual,
+            tuple<StringEqualInputMode>,
+            { NodeBase::OPCODE_OF_STRING_EQUAL as u16 },
+        >(
+            &mut CommonSubexpressionEliminationProcessorTryCSEClosureStringEqual {
                 this_: this,
                 hash: &raw mut hash,
                 inputs: &raw mut inputs,
@@ -3344,112 +1759,42 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         if !equivalent.is_null() {
             // Value nodes forward their uses to the equivalent via an Identity;
             // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
+            NodeBase::overwrite_with_identity_to(node as *mut NodeBase, equivalent as *mut ValueNode);
+            return ProcessResult::Remove;
         }
-        KnownNodeAspects::AddExpression::<StringEqual, { KnownNodeAspects_AddExpression_StringEqual_op }>(
+        KnownNodeAspects::add_expression::<StringEqual, { ADD_EXPRESSION_OP_STRING_EQUAL as u16 }>(
             Self::known_node_aspects(this),
             hash,
             node,
         );
-        process_result::kContinue
+        ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn TryCSE_TestTypeOf(this: *mut Self, node: *mut TestTypeOf) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_TestTypeOf(node, &raw mut inputs);
-        let equivalent = apply_Lambda_tuple_LiteralFlag(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                TestTypeOf,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut TestTypeOf::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<TestTypeOf, { KnownNodeAspects_AddExpression_TestTypeOf_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_TestUndetectable(this: *mut Self, node: *mut TestUndetectable) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_TestUndetectable(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_49284(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                TestUndetectable,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut TestUndetectable::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<TestUndetectable, { KnownNodeAspects_AddExpression_TestUndetectable_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_ThrowReferenceErrorIfTdzHole(
+    pub unsafe fn try_cse_throw_reference_error_if_tdz_hole(
         this: *mut Self,
         node: *mut ThrowReferenceErrorIfTdzHole,
     ) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
+        let mut inputs = rt::room!(array<*mut ValueNode, 1>);
         let mut i: i32 = 0;
         for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
+            array::<*mut ValueNode, 1>::begin(&raw mut inputs).__i,
+            array::<*mut ValueNode, 1>::end(&raw mut inputs).__i,
         ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
+            *input = ValueNode::unwrap_identities(NodeBase::input_node(node as *mut NodeBase, i));
             i = i.wrapping_add(1);
         }
-        let mut hash = HashNode_ThrowReferenceErrorIfTdzHole(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_NameRef_Lambda_ref_tuple_NameRef_ref_1370_91211(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
+        let mut hash = hash_node_throw_reference_error_if_tdz_hole(node, &raw mut inputs);
+        let equivalent = apply_move_4::<
+            CommonSubexpressionEliminationProcessorTryCSEClosure<ThrowReferenceErrorIfTdzHole>,
+            NameRef,
+            *mut ThrowReferenceErrorIfTdzHole,
+            tuple<NameRef>,
+            { NodeBase::OPCODE_OF_THROW_REFERENCE_ERROR_IF_TDZ_HOLE as u16 },
+        >(
+            &mut CommonSubexpressionEliminationProcessorTryCSEClosure::<
                 ThrowReferenceErrorIfTdzHole,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
+                array<*mut ValueNode, 1>,
             > {
                 this_: this,
                 hash: &raw mut hash,
@@ -3461,436 +1806,72 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         if !equivalent.is_null() {
             // Value nodes forward their uses to the equivalent via an Identity;
             // checks have no result, so a plain removal suffices.
-            return process_result::kRemove;
+            return ProcessResult::Remove;
         }
-        KnownNodeAspects::AddExpression::<
+        KnownNodeAspects::add_expression::<
             ThrowReferenceErrorIfTdzHole,
-            { KnownNodeAspects_AddExpression_ThrowReferenceErrorIfTdzHole_op },
+            { ADD_EXPRESSION_OP_THROW_REFERENCE_ERROR_IF_TDZ_HOLE as u16 },
         >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_ToBoolean(this: *mut Self, node: *mut ToBoolean) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_ToBoolean(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_9b9d4(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                ToBoolean,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut ToBoolean::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<ToBoolean, { KnownNodeAspects_AddExpression_ToBoolean_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_ToBooleanLogicalNot(this: *mut Self, node: *mut ToBooleanLogicalNot) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_ToBooleanLogicalNot(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_fca5c(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                ToBooleanLogicalNot,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut ToBooleanLogicalNot::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<ToBooleanLogicalNot, { KnownNodeAspects_AddExpression_ToBooleanLogicalNot_op }>(
-            Self::known_node_aspects(this),
-            hash,
-            node,
-        );
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_7d63(this: *mut Self, node: *mut TruncateCheckedNumberOrOddballToInt32) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_21b5(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_c425a(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                TruncateCheckedNumberOrOddballToInt32,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut TruncateCheckedNumberOrOddballToInt32::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            TruncateCheckedNumberOrOddballToInt32,
-            { KnownNodeAspects_AddExpression_7fb3_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_8785(this: *mut Self, node: *mut TruncateUnsafeNumberOrOddballToInt32) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_cfbf(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_3b9b9(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                TruncateUnsafeNumberOrOddballToInt32,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut TruncateUnsafeNumberOrOddballToInt32::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            TruncateUnsafeNumberOrOddballToInt32,
-            { KnownNodeAspects_AddExpression_39a3_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_UnsafeNumberOrOddballToFloat64(
-        this: *mut Self,
-        node: *mut UnsafeNumberOrOddballToFloat64,
-    ) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_UnsafeNumberOrOddballToFloat64(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_762ce(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                UnsafeNumberOrOddballToFloat64,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut UnsafeNumberOrOddballToFloat64::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            UnsafeNumberOrOddballToFloat64,
-            { KnownNodeAspects_AddExpression_UnsafeNumberOrOddballToFloat64_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn TryCSE_e766(this: *mut Self, node: *mut UnsafeNumberOrOddballToHoleyFloat64) -> ProcessResult {
-        let mut inputs = rt::room!(__Cr_array_b7f31<*mut ValueNode, 1>);
-        let mut i: i32 = 0;
-        for input in rt::each(
-            __Cr_array_b7f31::<*mut ValueNode, 1>::begin(&raw mut inputs).__i_,
-            __Cr_array_b7f31::<*mut ValueNode, 1>::end(&raw mut inputs).__i_,
-        ) {
-            *input = ValueNode::UnwrapIdentities(NodeBase::input_node(node as *mut NodeBase, i));
-            i = i.wrapping_add(1);
-        }
-        let mut hash = HashNode_c78b(node, &raw mut inputs);
-        let equivalent = __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_b4aea(
-            &mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda::<
-                UnsafeNumberOrOddballToHoleyFloat64,
-                __Cr_array_b7f31<*mut ValueNode, 1>,
-            > {
-                this_: this,
-                hash: &raw mut hash,
-                inputs: &raw mut inputs,
-                _of: std::marker::PhantomData,
-            },
-            &mut UnsafeNumberOrOddballToHoleyFloat64::options(node),
-        );
-        if !equivalent.is_null() {
-            // Value nodes forward their uses to the equivalent via an Identity;
-            // checks have no result, so a plain removal suffices.
-            NodeBase::OverwriteWithIdentityTo(node as *mut NodeBase, equivalent as *mut ValueNode);
-            return process_result::kRemove;
-        }
-        KnownNodeAspects::AddExpression::<
-            UnsafeNumberOrOddballToHoleyFloat64,
-            { KnownNodeAspects_AddExpression_fdc0_op },
-        >(Self::known_node_aspects(this), hash, node);
-        process_result::kContinue
+        ProcessResult::Continue
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonSubexpressionEliminationProcessor_TryCSE_Lambda<NodeT, T = __Cr_array_b7f31<*mut ValueNode, 1>> {
-    pub this_: *mut CommonSubexpressionEliminationProcessor_f600,
+pub struct CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, T = array<*mut ValueNode, 1>> {
+    pub this_: *mut CommonSubexpressionEliminationProcessor,
     pub hash: *mut u32,
     pub inputs: *mut T,
     pub _of: std::marker::PhantomData<NodeT>,
 }
 
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_NewConsString_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<NewConsString, __Cr_array_b7f31<*mut ValueNode, 3>>;
+impl<NodeT: Copy, T: Copy> CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, T> {
+    #[inline]
+    pub unsafe fn call<const N: u16>(this: *const Self) -> *mut NodeT
+    where
+        KnownNodeAspects: FindExpression<T, NodeT, N>,
+    {
+        <KnownNodeAspects as FindExpression<T, NodeT, N>>::find_expression(
+            CommonSubexpressionEliminationProcessor::known_node_aspects((*this).this_),
+            *(*this).hash,
+            (*this).inputs,
+        )
+    }
 
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Ieee754Binary_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Ieee754Binary, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32Divide_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32Divide, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_BigIntCompare_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<BigIntCompare, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Divide_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Divide, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_TaggedNotEqual_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TaggedNotEqual, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32BitwiseAnd_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32BitwiseAnd, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32SubtractWithOverflow_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        Int32SubtractWithOverflow,
-        __Cr_array_b7f31<*mut ValueNode, 2>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32Subtract_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32Subtract, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Exponentiate_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Exponentiate, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckJSDataViewBounds_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckJSDataViewBounds, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32DivideWithOverflow_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32DivideWithOverflow, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_StringEqual_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<StringEqual, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_TaggedEqual_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TaggedEqual, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Compare_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Compare, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckInt32Condition_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckInt32Condition, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Max_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Max, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32MultiplyOverflownBits_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        Int32MultiplyOverflownBits,
-        __Cr_array_b7f31<*mut ValueNode, 2>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32Compare_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32Compare, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_ConsStringMap_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ConsStringMap, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32Multiply_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32Multiply, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ShiftLeft_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ShiftLeft, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckTypedArrayBounds_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckTypedArrayBounds, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_ThrowIfNotSuperConstructor_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        ThrowIfNotSuperConstructor,
-        __Cr_array_b7f31<*mut ValueNode, 2>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ShiftRightLogical_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ShiftRightLogical, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32AddWithOverflow_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32AddWithOverflow, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ShiftRight_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ShiftRight, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Min_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Min, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_StringConcat_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<StringConcat, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_BigIntBinaryOperation_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<BigIntBinaryOperation, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32BitwiseXor_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32BitwiseXor, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32BitwiseOr_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32BitwiseOr, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Multiply_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Multiply, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Subtract_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Subtract, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckDynamicValue_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckDynamicValue, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64SpeculateSafeAdd_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64SpeculateSafeAdd, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32MultiplyWithOverflow_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        Int32MultiplyWithOverflow,
-        __Cr_array_b7f31<*mut ValueNode, 2>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64SameValue_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64SameValue, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ModulusWithOverflow_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<
-        Int32ModulusWithOverflow,
-        __Cr_array_b7f31<*mut ValueNode, 2>,
-    >;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_AssertInt32_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<AssertInt32, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckConstructResult_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckConstructResult, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32Add_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32Add, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Add_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Add, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Modulus_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Modulus, __Cr_array_b7f31<*mut ValueNode, 2>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Dead_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Dead, __Cr_array_92459<*mut ValueNode>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_ConstantGapMove_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ConstantGapMove, __Cr_array_92459<*mut ValueNode>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_GapMove_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<GapMove, __Cr_array_92459<*mut ValueNode>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_Trap_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Trap, __Cr_array_92459<*mut ValueNode>>;
-
-pub type CommonSubexpressionEliminationProcessor_f600_TryCSE_AssertPeeled_Lambda =
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<AssertPeeled, __Cr_array_92459<*mut ValueNode>>;
+    #[inline]
+    pub unsafe fn call_3<opts_auto0: Copy, const N: u16>(this: *const Self, opts: *const opts_auto0) -> *mut NodeT
+    where
+        KnownNodeAspects: FindExpression_2<T, *const opts_auto0, NodeT, *const opts_auto0, N, opts_auto0>,
+    {
+        <KnownNodeAspects as FindExpression_2<T, *const opts_auto0, NodeT, *const opts_auto0, N, opts_auto0>>::find_expression(CommonSubexpressionEliminationProcessor::known_node_aspects((*this).this_), *(*this).hash, (*this).inputs, opts)
+    }
+}
 
 impl<NodeT: Copy, const N: usize>
-    CommonSubexpressionEliminationProcessor_TryCSE_Lambda<NodeT, __Cr_array_b7f31<*mut ValueNode, N>>
+    CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, array<*mut ValueNode, N>>
 {
     #[inline]
-    pub unsafe fn maglev_call_const_587_48c01<const M: u16>(this: *const Self) -> *mut NodeT {
-        KnownNodeAspects::maglev_FindExpression_u32_T_693_fba23::<N, NodeT, M>(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_AssertInt32_Lambda {
-    #[inline]
-    pub unsafe fn call_AssertCondition_AbortReason(
+    pub unsafe fn call_2<opts_auto0: Copy, opts_auto1: Copy, const M: u16>(
         this: *const Self,
-        opts: *const AssertCondition,
-        opts_2: *const AbortReason,
-    ) -> *mut AssertInt32 {
-        KnownNodeAspects::FindExpression_AssertInt32_f766(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
+        opts: *const opts_auto0,
+        opts_2: *const opts_auto1,
+    ) -> *mut NodeT
+    where
+        *const tuple_2<opts_auto0, opts_auto1>: Eq<*const tuple_2<*const opts_auto0, *const opts_auto1>>,
+        NodeT: Options<tuple_2<opts_auto0, opts_auto1>>,
+    {
+        KnownNodeAspects::find_expression_2::<
+            N,
+            *const opts_auto0,
+            *const opts_auto1,
+            NodeT,
+            M,
+            opts_auto0,
+            opts_auto1,
+            *const opts_auto0,
+            *const opts_auto1,
+        >(
+            CommonSubexpressionEliminationProcessor::known_node_aspects((*this).this_),
             *(*this).hash,
             (*this).inputs,
             opts,
@@ -3899,97 +1880,16 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_AssertInt32_Lambda {
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_AssertPeeled_Lambda {
+impl CommonSubexpressionEliminationProcessorTryCSEClosure<CheckInstanceType> {
     #[inline]
-    pub unsafe fn maglev_call_bool_bool_ref_const_587_dbc62(this: *const Self, opts: *const bool) -> *mut AssertPeeled {
-        KnownNodeAspects::FindExpression_AssertPeeled_bool_ref(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_BigIntBinaryOperation_Lambda {
-    #[inline]
-    pub unsafe fn maglev_call_Operation_Operation_ref_const_587_4dbdd(
-        this: *const Self,
-        opts: *const Operation,
-    ) -> *mut BigIntBinaryOperation {
-        KnownNodeAspects::FindExpression_531e(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_BigIntCompare_Lambda {
-    #[inline]
-    pub unsafe fn maglev_call_Operation_Operation_ref_const_587_5fae3(
-        this: *const Self,
-        opts: *const Operation,
-    ) -> *mut BigIntCompare {
-        KnownNodeAspects::maglev_FindExpression_BigIntCompare_Operation_ref_u32_array_ValueNode_ptr_2_ref_Operation_ref_693_a2ff9(CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_), *(*this).hash, (*this).inputs, opts)
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckDetectableCallable> {
-    #[inline]
-    pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_561bb(
-        this: *const Self,
-        opts: *const CheckType,
-    ) -> *mut CheckDetectableCallable {
-        KnownNodeAspects::FindExpression_d341(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckDynamicValue_Lambda {
-    #[inline]
-    pub unsafe fn call_DeoptimizeReason(this: *const Self, opts: *const DeoptimizeReason) -> *mut CheckDynamicValue {
-        KnownNodeAspects::FindExpression_0e08(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckFloat64SameValue> {
-    #[inline]
-    pub unsafe fn call_Float64_DeoptimizeReason(
-        this: *const Self,
-        opts: *const Float64,
-        opts_2: *const DeoptimizeReason,
-    ) -> *mut CheckFloat64SameValue {
-        KnownNodeAspects::FindExpression_23a9(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-            opts_2,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckInstanceType> {
-    #[inline]
-    pub unsafe fn call_CheckType_2fcc(
+    pub unsafe fn call_check_type(
         this: *const Self,
         opts: *const CheckType,
         opts_2: *const InstanceType,
         opts_3: *const InstanceType,
     ) -> *mut CheckInstanceType {
-        KnownNodeAspects::FindExpression_e9c1(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
+        KnownNodeAspects::find_expression_check_instance_type::<*const CheckType, *const InstanceType, *const CheckType>(
+            CommonSubexpressionEliminationProcessor::known_node_aspects((*this).this_),
             *(*this).hash,
             (*this).inputs,
             opts,
@@ -3999,558 +1899,238 @@ impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckInstanceType> {
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckInt32Condition_Lambda {
+impl CommonSubexpressionEliminationProcessorTryCSEClosure<Float64ToSilencedFloat64> {
     #[inline]
-    pub unsafe fn call_AssertCondition_DeoptimizeReason(
-        this: *const Self,
-        opts: *const AssertCondition,
-        opts_2: *const DeoptimizeReason,
-    ) -> *mut CheckInt32Condition {
-        KnownNodeAspects::FindExpression_da3b(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-            opts_2,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckJSDataViewBounds_Lambda {
-    #[inline]
-    pub unsafe fn call_ExternalArrayType(
-        this: *const Self,
-        opts: *const ExternalArrayType,
-    ) -> *mut CheckJSDataViewBounds {
-        KnownNodeAspects::FindExpression_f816(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckJSReceiverOrNullOrUndefined> {
-    #[inline]
-    pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_4f287(
-        this: *const Self,
-        opts: *const CheckType,
-    ) -> *mut CheckJSReceiverOrNullOrUndefined {
-        KnownNodeAspects::FindExpression_0cb2(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckNumber> {
-    #[inline]
-    pub unsafe fn call_Conversion(this: *const Self, opts: *const Object_Conversion) -> *mut CheckNumber {
-        KnownNodeAspects::maglev_FindExpression_CheckNumber_Conversion_ref_u32_array_ValueNode_ptr_1_ref_Conversion_ref_69_e94a9(CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_), *(*this).hash, (*this).inputs, opts)
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckString> {
-    #[inline]
-    pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_2afe8(
-        this: *const Self,
-        opts: *const CheckType,
-    ) -> *mut CheckString {
-        KnownNodeAspects::FindExpression_CheckString_CheckType_ref(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckStringOrOddball> {
-    #[inline]
-    pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_489d6(
-        this: *const Self,
-        opts: *const CheckType,
-    ) -> *mut CheckStringOrOddball {
-        KnownNodeAspects::FindExpression_6c03(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckStringOrStringWrapper> {
-    #[inline]
-    pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_2af06(
-        this: *const Self,
-        opts: *const CheckType,
-    ) -> *mut CheckStringOrStringWrapper {
-        KnownNodeAspects::FindExpression_5956(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckSymbol> {
-    #[inline]
-    pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_d0317(
-        this: *const Self,
-        opts: *const CheckType,
-    ) -> *mut CheckSymbol {
-        KnownNodeAspects::FindExpression_CheckSymbol_CheckType_ref(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValue> {
-    #[inline]
-    pub unsafe fn call_HeapObjectRef_DeoptimizeReason(
-        this: *const Self,
-        opts: *const HeapObjectRef,
-        opts_2: *const DeoptimizeReason,
-    ) -> *mut CheckValue {
-        KnownNodeAspects::FindExpression_CheckValue_5993(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-            opts_2,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValueEqualsInt32> {
-    #[inline]
-    pub unsafe fn call_i32_DeoptimizeReason(
-        this: *const Self,
-        opts: *const i32,
-        opts_2: *const DeoptimizeReason,
-    ) -> *mut CheckValueEqualsInt32 {
-        KnownNodeAspects::FindExpression_8a7d(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-            opts_2,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValueEqualsString> {
-    #[inline]
-    pub unsafe fn call_e204(
-        this: *const Self,
-        opts: *const InternalizedStringRef,
-        opts_2: *const DeoptimizeReason,
-    ) -> *mut CheckValueEqualsString {
-        KnownNodeAspects::FindExpression_4b55(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-            opts_2,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedInternalizedString> {
-    #[inline]
-    pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_33367(
-        this: *const Self,
-        opts: *const CheckType,
-    ) -> *mut CheckedInternalizedString {
-        KnownNodeAspects::FindExpression_226b(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedNumberOrOddballToFloat64> {
-    #[inline]
-    pub unsafe fn maglev_call_NodeType_NodeType_ref_const_587_a7bed(
-        this: *const Self,
-        opts: *const NodeType,
-    ) -> *mut CheckedNumberOrOddballToFloat64 {
-        KnownNodeAspects::FindExpression_4be9(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedNumberOrOddballToHoleyFloat64> {
-    #[inline]
-    pub unsafe fn maglev_call_NodeType_NodeType_ref_const_587_0aa93(
-        this: *const Self,
-        opts: *const NodeType,
-    ) -> *mut CheckedNumberOrOddballToHoleyFloat64 {
-        KnownNodeAspects::FindExpression_020e(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedObjectToIndex> {
-    #[inline]
-    pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_ca255(
-        this: *const Self,
-        opts: *const CheckType,
-    ) -> *mut CheckedObjectToIndex {
-        KnownNodeAspects::FindExpression_5b5c(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl<NodeT: Copy> CommonSubexpressionEliminationProcessor_TryCSE_Lambda<NodeT, __Cr_array_92459<*mut ValueNode>> {
-    #[inline]
-    pub unsafe fn maglev_call_const_587_9a807<const N: u16>(this: *const Self) -> *mut NodeT {
-        KnownNodeAspects::FindExpression_array_ValueNode_ptr_0_ref::<NodeT, N>(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
+    pub unsafe fn call_float64_to_silenced_float64(this: *const Self) -> *mut Float64ToSilencedFloat64 {
+        KnownNodeAspects::find_expression_float64_to_silenced_float64(
+            CommonSubexpressionEliminationProcessor::known_node_aspects((*this).this_),
             *(*this).hash,
             (*this).inputs,
         )
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Compare_Lambda {
+impl CommonSubexpressionEliminationProcessorTryCSEClosureNewConsString {
     #[inline]
-    pub unsafe fn maglev_call_Operation_Operation_ref_const_587_3764e(
-        this: *const Self,
-        opts: *const Operation,
-    ) -> *mut Float64Compare {
-        KnownNodeAspects::FindExpression_Float64Compare_Operation_ref(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Ieee754Binary_Lambda {
-    #[inline]
-    pub unsafe fn maglev_call_Ieee754Function_Ieee754Function_ref_const_587_94b84(
-        this: *const Self,
-        opts: *const Float64Ieee754Binary_Ieee754Function,
-    ) -> *mut Float64Ieee754Binary {
-        KnownNodeAspects::FindExpression_027d(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Ieee754Unary> {
-    #[inline]
-    pub unsafe fn maglev_call_Ieee754Function_Ieee754Function_ref_const_587_c8c84(
-        this: *const Self,
-        opts: *const Float64Ieee754Unary_Ieee754Function,
-    ) -> *mut Float64Ieee754Unary {
-        KnownNodeAspects::FindExpression_b70b(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Round> {
-    #[inline]
-    pub unsafe fn call_Kind(this: *const Self, opts: *const Float64Round_Kind) -> *mut Float64Round {
-        KnownNodeAspects::maglev_FindExpression_Float64Round_Kind_ref_u32_array_ValueNode_ptr_1_ref_Kind_ref_693_84c2f(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToBoolean> {
-    #[inline]
-    pub unsafe fn maglev_call_bool_bool_ref_const_587_84297(
-        this: *const Self,
-        opts: *const bool,
-    ) -> *mut Float64ToBoolean {
-        KnownNodeAspects::FindExpression_Float64ToBoolean_bool_ref(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToSilencedFloat64> {
-    #[inline]
-    pub unsafe fn maglev_call_const_587_a1466(this: *const Self) -> *mut Float64ToSilencedFloat64 {
-        KnownNodeAspects::FindExpression_Float64ToSilencedFloat64(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
+    pub unsafe fn call_new_cons_string(this: *const Self) -> *mut NewConsString {
+        KnownNodeAspects::find_expression_new_cons_string(
+            CommonSubexpressionEliminationProcessor::known_node_aspects((*this).this_),
             *(*this).hash,
             (*this).inputs,
         )
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToTagged> {
-    #[inline]
-    pub unsafe fn maglev_call_NumberConversionMode_NumberConversionMode_ref_const_587_10414(
-        this: *const Self,
-        opts: *const NumberConversionMode,
-    ) -> *mut Float64ToTagged {
-        KnownNodeAspects::FindExpression_Float64ToTagged_6f35(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
+impl maglev_graph_optimizer::PreProcessBasicBlock for CommonSubexpressionEliminationProcessor {
+    #[inline(always)]
+    unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        CommonSubexpressionEliminationProcessor::pre_process_basic_block(this, block)
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<HoleyFloat64ToTagged> {
-    #[inline]
-    pub unsafe fn maglev_call_NumberConversionMode_NumberConversionMode_ref_const_587_0acc5(
-        this: *const Self,
-        opts: *const NumberConversionMode,
-    ) -> *mut HoleyFloat64ToTagged {
-        KnownNodeAspects::FindExpression_1739(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
+impl maglev_graph_optimizer::PostProcessBasicBlock for CommonSubexpressionEliminationProcessor {
+    #[inline(always)]
+    unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        CommonSubexpressionEliminationProcessor::post_process_basic_block(this, block)
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32Compare_Lambda {
-    #[inline]
-    pub unsafe fn maglev_call_Operation_Operation_ref_const_587_09fd1(
-        this: *const Self,
-        opts: *const Operation,
-    ) -> *mut Int32Compare {
-        KnownNodeAspects::FindExpression_Int32Compare_Operation_ref(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureNewConsString =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<NewConsString, array<*mut ValueNode, 3>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureFloat64Ieee754Binary =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Float64Ieee754Binary, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32Divide =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32Divide, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureBigIntCompare =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<BigIntCompare, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureFloat64Divide =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Float64Divide, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureTaggedNotEqual =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<TaggedNotEqual, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32BitwiseAnd =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32BitwiseAnd, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32SubtractWithOverflow =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32SubtractWithOverflow, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32Subtract =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32Subtract, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureFloat64Exponentiate =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Float64Exponentiate, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureCheckJSDataViewBounds =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<CheckJSDataViewBounds, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32DivideWithOverflow =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32DivideWithOverflow, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureStringEqual =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<StringEqual, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureTaggedEqual =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<TaggedEqual, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureFloat64Compare =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Float64Compare, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureCheckInt32Condition =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<CheckInt32Condition, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureFloat64Max =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Float64Max, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32MultiplyOverflownBits =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32MultiplyOverflownBits, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32Compare =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32Compare, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureConsStringMap =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<ConsStringMap, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32Multiply =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32Multiply, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32ShiftLeft =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32ShiftLeft, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureCheckTypedArrayBounds =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<CheckTypedArrayBounds, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureThrowIfNotSuperConstructor =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<ThrowIfNotSuperConstructor, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32ShiftRightLogical =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32ShiftRightLogical, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32AddWithOverflow =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32AddWithOverflow, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32ShiftRight =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32ShiftRight, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureFloat64Min =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Float64Min, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureStringConcat =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<StringConcat, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureBigIntBinaryOperation =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<BigIntBinaryOperation, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32BitwiseXor =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32BitwiseXor, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32BitwiseOr =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32BitwiseOr, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureFloat64Multiply =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Float64Multiply, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureFloat64Subtract =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Float64Subtract, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureCheckDynamicValue =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<CheckDynamicValue, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureFloat64SpeculateSafeAdd =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Float64SpeculateSafeAdd, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32MultiplyWithOverflow =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32MultiplyWithOverflow, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureFloat64SameValue =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Float64SameValue, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32ModulusWithOverflow =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32ModulusWithOverflow, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureAssertInt32 =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<AssertInt32, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureCheckConstructResult =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<CheckConstructResult, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureInt32Add =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Int32Add, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureFloat64Add =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Float64Add, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureFloat64Modulus =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Float64Modulus, array<*mut ValueNode, 2>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureDead =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Dead, Array0_2<*mut ValueNode>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureConstantGapMove =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<ConstantGapMove, Array0_2<*mut ValueNode>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureGapMove =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<GapMove, Array0_2<*mut ValueNode>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureTrap =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<Trap, Array0_2<*mut ValueNode>>;
+
+pub type CommonSubexpressionEliminationProcessorTryCSEClosureAssertPeeled =
+    CommonSubexpressionEliminationProcessorTryCSEClosure<AssertPeeled, Array0_2<*mut ValueNode>>;
+
+impl<NodeT: Copy, T: Copy, const N: u16> selftest_selection::Call<*mut NodeT, N>
+    for CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, T>
+where
+    KnownNodeAspects: FindExpression<T, NodeT, N>,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self) -> *mut NodeT {
+        CommonSubexpressionEliminationProcessorTryCSEClosure::<NodeT, T>::call::<N>(this)
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ToBoolean> {
-    #[inline]
-    pub unsafe fn maglev_call_bool_bool_ref_const_587_f1cc0(
-        this: *const Self,
-        opts: *const bool,
-    ) -> *mut Int32ToBoolean {
-        KnownNodeAspects::FindExpression_Int32ToBoolean_bool_ref(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
+impl<opts_auto0: Copy, opts_auto1: Copy, NodeT: Copy, const N: usize, const M: u16>
+    Call_2<opts_auto0, opts_auto1, *mut NodeT, M>
+    for CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, array<*mut ValueNode, N>>
+where
+    *const tuple_2<opts_auto0, opts_auto1>: Eq<*const tuple_2<*const opts_auto0, *const opts_auto1>>,
+    NodeT: Options<tuple_2<opts_auto0, opts_auto1>>,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, opts: *const opts_auto0, opts_2: *const opts_auto1) -> *mut NodeT {
+        CommonSubexpressionEliminationProcessorTryCSEClosure::<NodeT, array<*mut ValueNode, N>>::call_2::<
+            opts_auto0,
+            opts_auto1,
+            M,
+        >(this, opts, opts_2)
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ToNumber> {
-    #[inline]
-    pub unsafe fn maglev_call_NumberConversionMode_NumberConversionMode_ref_const_587_4d16f(
-        this: *const Self,
-        opts: *const NumberConversionMode,
-    ) -> *mut Int32ToNumber {
-        KnownNodeAspects::FindExpression_Int32ToNumber_6cca(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
+impl<opts_auto0: Copy, NodeT: Copy, T: Copy, const N: u16> isolate::Call<opts_auto0, *mut NodeT, N>
+    for CommonSubexpressionEliminationProcessorTryCSEClosure<NodeT, T>
+where
+    KnownNodeAspects: FindExpression_2<T, *const opts_auto0, NodeT, *const opts_auto0, N, opts_auto0>,
+{
+    #[inline(always)]
+    unsafe fn call(this: *const Self, opts: *const opts_auto0) -> *mut NodeT {
+        CommonSubexpressionEliminationProcessorTryCSEClosure::<NodeT, T>::call_3::<opts_auto0, N>(this, opts)
     }
 }
 
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<IntPtrToBoolean> {
-    #[inline]
-    pub unsafe fn maglev_call_bool_bool_ref_const_587_0b33b(
-        this: *const Self,
-        opts: *const bool,
-    ) -> *mut IntPtrToBoolean {
-        KnownNodeAspects::FindExpression_IntPtrToBoolean_bool_ref(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_NewConsString_Lambda {
-    #[inline]
-    pub unsafe fn maglev_call_const_587_496bb(this: *const Self) -> *mut NewConsString {
-        KnownNodeAspects::FindExpression_NewConsString(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_f600_TryCSE_StringEqual_Lambda {
-    #[inline]
-    pub unsafe fn call_StringEqualInputMode(this: *const Self, opts: *const StringEqualInputMode) -> *mut StringEqual {
-        KnownNodeAspects::FindExpression_StringEqual_66ca(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TestTypeOf> {
-    #[inline]
-    pub unsafe fn call_LiteralFlag(this: *const Self, opts: *const TestTypeOfFlags_LiteralFlag) -> *mut TestTypeOf {
-        KnownNodeAspects::FindExpression_TestTypeOf_LiteralFlag_ref(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TestUndetectable> {
-    #[inline]
-    pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_7fde0(
+impl Call_3<*mut CheckInstanceType> for CommonSubexpressionEliminationProcessorTryCSEClosure<CheckInstanceType> {
+    #[inline(always)]
+    unsafe fn call(
         this: *const Self,
         opts: *const CheckType,
-    ) -> *mut TestUndetectable {
-        KnownNodeAspects::maglev_FindExpression_TestUndetectable_CheckType_ref_u32_array_ValueNode_ptr_1_ref_CheckType_ref_693_8e49d(CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_), *(*this).hash, (*this).inputs, opts)
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ThrowReferenceErrorIfTdzHole> {
-    #[inline]
-    pub unsafe fn call_NameRef(this: *const Self, opts: *const NameRef) -> *mut ThrowReferenceErrorIfTdzHole {
-        KnownNodeAspects::FindExpression_0860(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ToBoolean> {
-    #[inline]
-    pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_8b428(
-        this: *const Self,
-        opts: *const CheckType,
-    ) -> *mut ToBoolean {
-        KnownNodeAspects::FindExpression_ToBoolean_CheckType_ref(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ToBooleanLogicalNot> {
-    #[inline]
-    pub unsafe fn maglev_call_CheckType_CheckType_ref_const_587_d45f2(
-        this: *const Self,
-        opts: *const CheckType,
-    ) -> *mut ToBooleanLogicalNot {
-        KnownNodeAspects::FindExpression_c56d(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TruncateCheckedNumberOrOddballToInt32> {
-    #[inline]
-    pub unsafe fn maglev_call_NodeType_NodeType_ref_const_587_9909e(
-        this: *const Self,
-        opts: *const NodeType,
-    ) -> *mut TruncateCheckedNumberOrOddballToInt32 {
-        KnownNodeAspects::FindExpression_1f9a(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TruncateUnsafeNumberOrOddballToInt32> {
-    #[inline]
-    pub unsafe fn maglev_call_NodeType_NodeType_ref_const_587_6c55d(
-        this: *const Self,
-        opts: *const NodeType,
-    ) -> *mut TruncateUnsafeNumberOrOddballToInt32 {
-        KnownNodeAspects::FindExpression_d182(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeNumberOrOddballToFloat64> {
-    #[inline]
-    pub unsafe fn maglev_call_NodeType_NodeType_ref_const_587_7efa1(
-        this: *const Self,
-        opts: *const NodeType,
-    ) -> *mut UnsafeNumberOrOddballToFloat64 {
-        KnownNodeAspects::FindExpression_71b6(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
-        )
-    }
-}
-
-impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeNumberOrOddballToHoleyFloat64> {
-    #[inline]
-    pub unsafe fn maglev_call_NodeType_NodeType_ref_const_587_22b22(
-        this: *const Self,
-        opts: *const NodeType,
-    ) -> *mut UnsafeNumberOrOddballToHoleyFloat64 {
-        KnownNodeAspects::FindExpression_23e7(
-            CommonSubexpressionEliminationProcessor_f600::known_node_aspects((*this).this_),
-            *(*this).hash,
-            (*this).inputs,
-            opts,
+        opts_2: *const InstanceType,
+        opts_3: *const InstanceType,
+    ) -> *mut CheckInstanceType {
+        <CommonSubexpressionEliminationProcessorTryCSEClosure<CheckInstanceType>>::call_check_type(
+            this, opts, opts_2, opts_3,
         )
     }
 }
@@ -4564,153 +2144,159 @@ impl CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeNumberOrOddball
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BoundsCheckEliminationProcessor {
-    pub graph_: *mut Graph,
-    pub current_block_: *mut BasicBlock,
-    pub current_block_bounds_checks_:
-        internal_ZoneMap_b5bd3<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo>,
-    pub current_block_smi_safe_: ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq,
-    pub scanned_current_block_: bool,
-}
-
-impl rt::Destroy for BoundsCheckEliminationProcessor {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut BoundsCheckEliminationProcessor) { BoundsCheckEliminationProcessor::dtor(this) }
+    pub graph: *mut Graph,
+    pub current_block: *mut BasicBlock,
+    pub current_block_bounds_checks: ZoneMap<*mut ValueNode, BoundsCheckInfo>,
+    pub current_block_smi_safe: ZoneAbslFlatHashSetValueNode,
+    pub scanned_current_block: bool,
 }
 
 impl BoundsCheckEliminationProcessor {
     #[inline]
-    pub unsafe fn ctor_BoundsCheckEliminationProcessor_ref(this: *mut Self, p1: *mut Self) {
-        (*this).graph_ = (*p1).graph_;
-        (*this).current_block_ = (*p1).current_block_;
-        <internal_ZoneMap_b5bd3<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo>>::ctor_ZoneMap_ValueNode_ptr_BoundsCheckInfo_ref(&raw mut (*this).current_block_bounds_checks_, &raw mut (*p1).current_block_bounds_checks_);
-        (*this).current_block_smi_safe_ =
-            ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq::new(&raw mut (*p1).current_block_smi_safe_);
-        (*this).scanned_current_block_ = (*p1).scanned_current_block_;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq::internal_dtor_5f7ec(&raw mut (*this).current_block_smi_safe_);
-        <internal_ZoneMap_b5bd3<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo>>::dtor(
-            &raw mut (*this).current_block_bounds_checks_,
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        (*this).graph = (*p1).graph;
+        (*this).current_block = (*p1).current_block;
+        <ZoneMap<*mut ValueNode, BoundsCheckInfo>>::construct_move(
+            &raw mut (*this).current_block_bounds_checks,
+            &raw mut (*p1).current_block_bounds_checks,
         );
+        (*this).current_block_smi_safe = ZoneAbslFlatHashSetValueNode::new_move(&raw mut (*p1).current_block_smi_safe);
+        (*this).scanned_current_block = (*p1).scanned_current_block;
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, graph: *mut Graph) {
-        (*this).graph_ = graph;
-        (*this).current_block_ = std::ptr::null_mut::<BasicBlock>();
-        <internal_ZoneMap_b5bd3<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo>>::ctor(
-            &raw mut (*this).current_block_bounds_checks_,
-            Graph::zone(graph),
-        );
-        ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq::internal_ctor_Zone_ptr_usize_b09a3(
-            &raw mut (*this).current_block_smi_safe_,
-            Graph::zone(graph),
-            0,
-        );
-        (*this).scanned_current_block_ = false;
+    pub unsafe fn destroy(this: *mut Self) {
+        ZoneAbslFlatHashSetValueNode::destroy(&raw mut (*this).current_block_smi_safe);
+        <ZoneMap<*mut ValueNode, BoundsCheckInfo>>::destroy(&raw mut (*this).current_block_bounds_checks);
     }
+}
 
-    #[inline]
-    pub unsafe fn PostProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        block_process_result::kContinue
+impl ConstructMove for BoundsCheckEliminationProcessor {
+    #[inline(always)]
+    unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        BoundsCheckEliminationProcessor::construct_move(this, p1)
     }
+}
 
-    #[inline]
-    pub unsafe fn PreProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        (*this).current_block_ = block;
-        map_ValueNode_ptr_6f3b::clear(&raw mut (*this).current_block_bounds_checks_.base);
-        raw_hash_set_80a2::container_internal_clear_7db5f(&raw mut (*this).current_block_smi_safe_.base.base);
-        (*this).scanned_current_block_ = false;
-        block_process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckTypedArrayBounds_ptr(
-        this: *mut Self,
-        node: *mut CheckTypedArrayBounds,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        if Self::TryElide(this, &raw mut (*node).base.base.base.base, state) {
-            return process_result::kRemove;
-        }
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckInt32Condition_ptr(
-        this: *mut Self,
-        node: *mut CheckInt32Condition,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        Self::RecordIfSmiSafeIndex(this, node);
-        if Self::TryElide(this, &raw mut (*node).base.base.base.base, state) {
-            return process_result::kRemove;
-        }
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn Process(this: *mut Self, node: *mut CheckInt32IsSmi, p2: *const ProcessingState) -> ProcessResult {
-        if Self::IsKnownSmiSafe(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base, 0)) {
-            return process_result::kRemove;
-        }
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn Process_CheckedSmiSizedInt32_ptr(
-        this: *mut Self,
-        node: *mut CheckedSmiSizedInt32,
-        p2: *const ProcessingState,
-    ) -> ProcessResult {
-        if Self::IsKnownSmiSafe(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0)) {
-            NodeBase::OverwriteWithIdentityTo(
-                &raw mut (*node).base.base.base.base.base.base,
-                NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0),
-            );
-            return process_result::kRemove;
-        }
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn Process_T<NodeT: Copy>(
-        this: *mut Self,
-        node: *mut NodeT,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        process_result::kContinue
-    }
+impl Destroy for BoundsCheckEliminationProcessor {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { BoundsCheckEliminationProcessor::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BoundsCheckEliminationProcessor_BoundsCheckInfo {
+pub struct BoundsCheckInfo {
     pub max_index: i32,
     pub emitted: bool,
 }
 
 impl BoundsCheckEliminationProcessor {
     #[inline]
-    pub unsafe fn TryElide(this: *mut Self, node: *mut Node, state: *const ProcessingState) -> bool {
+    pub unsafe fn construct(this: *mut Self, graph: *mut Graph) {
+        (*this).graph = graph;
+        (*this).current_block = std::ptr::null_mut::<BasicBlock>();
+        <ZoneMap<*mut ValueNode, BoundsCheckInfo>>::construct(
+            &raw mut (*this).current_block_bounds_checks,
+            Graph::zone(graph),
+        );
+        ZoneAbslFlatHashSetValueNode::construct(&raw mut (*this).current_block_smi_safe, Graph::zone(graph), 0);
+        (*this).scanned_current_block = false;
+    }
+
+    #[inline]
+    pub unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        BlockProcessResult::Continue
+    }
+
+    #[inline]
+    pub unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        (*this).current_block = block;
+        MapBoundsCheckInfo::clear(&raw mut (*this).current_block_bounds_checks.base);
+        RawHashSetValueNodePtrZoneAllocator::clear::<true>(&raw mut (*this).current_block_smi_safe.base.base);
+        (*this).scanned_current_block = false;
+        BlockProcessResult::Continue
+    }
+
+    #[inline]
+    pub unsafe fn process(
+        this: *mut Self,
+        node: *mut CheckTypedArrayBounds,
+        state: *const ProcessingState,
+    ) -> ProcessResult {
+        if Self::try_elide(this, &raw mut (*node).base.base.base.base, state) {
+            return ProcessResult::Remove;
+        }
+        ProcessResult::Continue
+    }
+
+    #[inline]
+    pub unsafe fn process_check_int32_condition(
+        this: *mut Self,
+        node: *mut CheckInt32Condition,
+        state: *const ProcessingState,
+    ) -> ProcessResult {
+        Self::record_if_smi_safe_index(this, node);
+        if Self::try_elide(this, &raw mut (*node).base.base.base.base, state) {
+            return ProcessResult::Remove;
+        }
+        ProcessResult::Continue
+    }
+
+    #[inline]
+    pub unsafe fn process_check_int32_is_smi(
+        this: *mut Self,
+        node: *mut CheckInt32IsSmi,
+        p2: *const ProcessingState,
+    ) -> ProcessResult {
+        if Self::is_known_smi_safe(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base, 0)) {
+            return ProcessResult::Remove;
+        }
+        ProcessResult::Continue
+    }
+
+    #[inline]
+    pub unsafe fn process_checked_smi_sized_int32(
+        this: *mut Self,
+        node: *mut CheckedSmiSizedInt32,
+        p2: *const ProcessingState,
+    ) -> ProcessResult {
+        if Self::is_known_smi_safe(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0)) {
+            NodeBase::overwrite_with_identity_to(
+                &raw mut (*node).base.base.base.base.base.base,
+                NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0),
+            );
+            return ProcessResult::Remove;
+        }
+        ProcessResult::Continue
+    }
+
+    #[inline]
+    pub unsafe fn process_node<NodeT: Copy>(
+        this: *mut Self,
+        node: *mut NodeT,
+        state: *const ProcessingState,
+    ) -> ProcessResult {
+        ProcessResult::Continue
+    }
+
+    #[inline]
+    pub unsafe fn try_elide(this: *mut Self, node: *mut Node, state: *const ProcessingState) -> bool {
         let mut index: i32 = 0;
         let mut length: *mut ValueNode = std::ptr::null_mut::<ValueNode>();
-        if !Self::TryGetConstantBoundsCheck(this, node, &raw mut index, &raw mut length) {
+        if !Self::try_get_constant_bounds_check(this, node, &raw mut index, &raw mut length) {
             return false;
         }
-        if !(*this).scanned_current_block_ {
-            Self::FindMaxConstantIndicesInBlock(this, ProcessingState::node_index(state), index, length);
+        if !(*this).scanned_current_block {
+            Self::find_max_constant_indices_in_block(this, ProcessingState::node_index(state), index, length);
         }
-        let it = map_ValueNode_ptr_6f3b::find(&raw mut (*this).current_block_bounds_checks_.base, &raw const length);
-        if __Cr_op_eq_T_T_414b9::<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo, __tree_node_daaa>(
+        let it = MapBoundsCheckInfo::find_ptr(&raw mut (*this).current_block_bounds_checks.base, &raw const length);
+        if eq::<*mut ValueNode, BoundsCheckInfo, TreeNodeBoundsCheckInfo>(
             it,
-            map_ValueNode_ptr_6f3b::end(&raw mut (*this).current_block_bounds_checks_.base),
+            MapBoundsCheckInfo::end(&raw mut (*this).current_block_bounds_checks.base),
         ) {
             return false;
         }
-        let parts = &raw mut (*__map_iterator::<__tree_iterator_00b2>::__Cr_op_arrow_const_f7497(&raw const it)).second;
+        let parts = &raw mut (*__map_iterator::<TreeIteratorBoundsCheckInfo>::arrow(&raw const it)).second;
         if !(*parts).emitted {
             // Rewrite the very first bounds check in the block to check the maximum
             // index.
@@ -4718,13 +2304,13 @@ impl BoundsCheckEliminationProcessor {
                 NodeBase::change_input(
                     node as *mut NodeBase,
                     0,
-                    Graph::GetInt32Constant((*this).graph_, (*parts).max_index) as *mut ValueNode,
+                    Graph::get_int32_constant((*this).graph, (*parts).max_index) as *mut ValueNode,
                 );
             }
             (*parts).emitted = true;
             return false;
         } else if index > (*parts).max_index {
-            // This bounds check did not exist when FindMaxConstantIndicesInBlock was
+            // This bounds check did not exist when find_max_constant_indices_in_block was
             // called. Its index is larger than the maximum we found then, so we have
             // to emit a bounds check.
 
@@ -4738,26 +2324,27 @@ impl BoundsCheckEliminationProcessor {
     }
 
     #[inline]
-    pub unsafe fn TryGetConstantBoundsCheck(
+    pub unsafe fn try_get_constant_bounds_check(
         this: *mut Self,
         node: *mut Node,
         index_val: *mut i32,
         length: *mut *mut ValueNode,
     ) -> bool {
-        let typed_bounds_check = NodeBase::TryCast::<
+        let typed_bounds_check = NodeBase::try_cast::<
             CheckTypedArrayBounds,
-            { NodeBase::opcode_of_CheckTypedArrayBounds },
+            { NodeBase::OPCODE_OF_CHECK_TYPED_ARRAY_BOUNDS as u16 },
         >(node as *mut NodeBase);
         let index: *mut ValueNode;
         if !typed_bounds_check.is_null() {
-            index = CheckTypedArrayBounds::IndexInput(typed_bounds_check).node();
-            *length = CheckTypedArrayBounds::LengthInput(typed_bounds_check).node();
+            index = CheckTypedArrayBounds::index_input(typed_bounds_check).node();
+            *length = CheckTypedArrayBounds::length_input(typed_bounds_check).node();
         } else {
-            let int_bounds_check = NodeBase::TryCast::<CheckInt32Condition, { NodeBase::opcode_of_CheckInt32Condition }>(
-                node as *mut NodeBase,
-            );
+            let int_bounds_check = NodeBase::try_cast::<
+                CheckInt32Condition,
+                { NodeBase::OPCODE_OF_CHECK_INT32_CONDITION as u16 },
+            >(node as *mut NodeBase);
             if !int_bounds_check.is_null() {
-                if CheckInt32Condition::condition(int_bounds_check) == assert_condition::kUnsignedLessThan {
+                if matches!(CheckInt32Condition::condition(int_bounds_check), AssertCondition::UnsignedLessThan) {
                     index = NodeBase::input_node(&raw mut (*int_bounds_check).base.base.base.base.base, 0);
                     *length = NodeBase::input_node(&raw mut (*int_bounds_check).base.base.base.base.base, 1);
                 } else {
@@ -4767,117 +2354,122 @@ impl BoundsCheckEliminationProcessor {
                 return false;
             }
         }
-        let mut const_index = Self::TryGetInt32Constant(this, index);
-        if const_index.__Cr_to_bool_const_b2e93() {
-            if *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut const_index) >= 0 {
-                *index_val = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut const_index);
+        let mut const_index = Self::try_get_int32_constant(this, index);
+        if const_index.to_bool() {
+            if *optional::<i32>::deref_mut(&raw mut const_index) >= 0 {
+                *index_val = *optional::<i32>::deref_mut(&raw mut const_index);
                 return true;
             }
         }
         false
     }
 
-    /// TODO(ahaas): This is a copy of MaglevReducer::TryGetInt32Constant. We
+    /// TODO(ahaas): This is a copy of MaglevReducer::try_get_int32_constant. We
     /// should share this logic.
     #[inline]
-    pub unsafe fn TryGetInt32Constant(this: *mut Self, value: *mut ValueNode) -> __Cr_optional_15d95<i32> {
+    pub unsafe fn try_get_int32_constant(this: *mut Self, value: *mut ValueNode) -> optional<i32> {
         match NodeBase::opcode(&raw const (*value).base.base) {
-            opcode::kHeapConstant => {
-                let object = HeapConstant::object(NodeBase::Cast::<HeapConstant>(&raw mut (*value).base.base)).base;
-                if ObjectRef::IsHeapNumber(&raw const object)
-                    && IsInt32Double(HeapNumberRef::value(&ObjectRef::AsHeapNumber(&raw const object)))
+            Opcode::HeapConstant => {
+                let object = HeapConstant::object(NodeBase::cast::<HeapConstant>(&raw mut (*value).base.base)).base;
+                if ObjectRef::is_heap_number(&raw const object)
+                    && is_int32_double(HeapNumberRef::value(&ObjectRef::as_heap_number(&raw const object)))
                 {
-                    return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(rt::f64_to_i32(HeapNumberRef::value(
-                        &ObjectRef::AsHeapNumber(&raw const object),
-                    )));
+                    return optional::from_v(rt::f64_to_i32(HeapNumberRef::value(&ObjectRef::as_heap_number(
+                        &raw const object,
+                    ))));
                 }
-                return __Cr_optional_15d95::<i32>::__Cr_new_fc009();
+                return optional::<i32>::new_2();
             }
-            opcode::kInt32Constant => {
-                return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(Int32Constant::value(NodeBase::Cast::<
-                    Int32Constant,
-                >(
+            Opcode::Int32Constant => {
+                return optional::<i32>::from_v(Int32Constant::value(NodeBase::cast::<Int32Constant>(
                     &raw mut (*value).base.base,
                 )));
             }
-            opcode::kUint32Constant => {
-                let uint32_value = Uint32Constant::value(NodeBase::Cast::<Uint32Constant>(&raw mut (*value).base.base));
+            Opcode::Uint32Constant => {
+                let uint32_value = Uint32Constant::value(NodeBase::cast::<Uint32Constant>(&raw mut (*value).base.base));
                 if uint32_value <= 2147483647 {
-                    return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(uint32_value as i32);
+                    return optional::from_v(uint32_value as i32);
                 }
-                return __Cr_optional_15d95::<i32>::__Cr_new_fc009();
+                return optional::<i32>::new_2();
             }
-            opcode::kSmiConstant => {
-                return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
-                    SmiConstant::value(NodeBase::Cast::<SmiConstant>(&raw mut (*value).base.base)).value(),
+            Opcode::SmiConstant => {
+                return optional::<i32>::from_v(
+                    SmiConstant::value(NodeBase::cast::<SmiConstant>(&raw mut (*value).base.base)).value(),
                 );
             }
-            opcode::kFloat64Constant => {
-                let double_value = Float64::get_scalar(&Float64Constant::value(NodeBase::Cast::<Float64Constant>(
+            Opcode::Float64Constant => {
+                let double_value = Float64::get_scalar(&Float64Constant::value(NodeBase::cast::<Float64Constant>(
                     &raw mut (*value).base.base,
                 )));
-                if !IsInt32Double(double_value) {
-                    return __Cr_optional_15d95::<i32>::__Cr_new_fc009();
+                if !is_int32_double(double_value) {
+                    return optional::<i32>::new_2();
                 }
-                return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(FastD2I(double_value));
+                return optional::from_v(fast_d2_i(double_value));
             }
             _ => {}
         }
-        __Cr_optional_15d95::<i32>::__Cr_new_fc009()
+        optional::<i32>::new_2()
     }
 
     #[inline]
-    pub unsafe fn FindMaxConstantIndicesInBlock(
+    pub unsafe fn find_max_constant_indices_in_block(
         this: *mut Self,
         start_index: i32,
         initial_index_val: i32,
         initial_length: *mut ValueNode,
     ) {
-        (*this).scanned_current_block_ = true;
+        (*this).scanned_current_block = true;
         // This function gets called when the first bounds check in the block with a
         // constant index is encountered. We can insert it directly into the map. We
         // then have to scan the rest of the block for other bounds checks with
         // constant indices.
         // emitted=
-        map_ValueNode_ptr_6f3b::__Cr_insert_T_4f065(
-            &raw mut (*this).current_block_bounds_checks_.base,
-            &mut pair::<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo>::__Cr_new_T_T_155_a811d(
+        MapBoundsCheckInfo::insert_pair_3::<
+            MapValueCompareBoundsCheckInfoVoid,
+            LazySynthThreeWayComparatorBoundsCheckInfo,
+        >(
+            &raw mut (*this).current_block_bounds_checks.base,
+            &mut pair::<*mut ValueNode, BoundsCheckInfo>::with_u1(
                 initial_length,
-                BoundsCheckEliminationProcessor_BoundsCheckInfo { max_index: initial_index_val, emitted: false },
+                BoundsCheckInfo { max_index: initial_index_val, emitted: false },
             ),
         );
-        let nodes = BasicBlock::nodes((*this).current_block_) as *const ZoneVector<*mut Node>;
+        let nodes = BasicBlock::nodes((*this).current_block) as *const ZoneVector<*mut Node>;
         let mut i = start_index.wrapping_add(1) as usize;
         while i < ZoneVector::<*mut Node>::size(nodes) {
             'next: {
-                let node = *ZoneVector::<*mut Node>::op_index_const(nodes, i);
+                let node = *ZoneVector::<*mut Node>::index_const(nodes, i);
                 if node.is_null() {
                     break 'next;
                 }
                 let mut index: i32 = 0;
                 let mut length: *mut ValueNode = std::ptr::null_mut::<ValueNode>();
-                if Self::TryGetConstantBoundsCheck(this, node, &raw mut index, &raw mut length) {
-                    let it = map_ValueNode_ptr_6f3b::find(
-                        &raw mut (*this).current_block_bounds_checks_.base,
+                if Self::try_get_constant_bounds_check(this, node, &raw mut index, &raw mut length) {
+                    let it = MapBoundsCheckInfo::find_ptr(
+                        &raw mut (*this).current_block_bounds_checks.base,
                         &raw const length,
                     );
-                    if __Cr_op_ne_T_T_c0603::<
-                        *mut ValueNode,
-                        BoundsCheckEliminationProcessor_BoundsCheckInfo,
-                        __tree_node_daaa,
-                    >(
-                        it, map_ValueNode_ptr_6f3b::end(&raw mut (*this).current_block_bounds_checks_.base)
+                    if ne::<*mut ValueNode, BoundsCheckInfo, TreeNodeBoundsCheckInfo>(
+                        it,
+                        MapBoundsCheckInfo::end(&raw mut (*this).current_block_bounds_checks.base),
                     ) {
-                        (*__map_iterator::<__tree_iterator_00b2>::__Cr_op_arrow_const_f7497(&raw const it))
-                            .second
-                            .max_index =
-                            (*__map_iterator::<__tree_iterator_00b2>::__Cr_op_arrow_const_f7497(&raw const it))
+                        (*__map_iterator::<TreeIteratorBoundsCheckInfo>::arrow(&raw const it)).second.max_index =
+                            (*__map_iterator::<TreeIteratorBoundsCheckInfo>::arrow(&raw const it))
                                 .second
                                 .max_index
                                 .max(index);
                     } else {
                         // emitted=
-                        map_ValueNode_ptr_6f3b::__Cr_insert_T_4f065(&raw mut (*this).current_block_bounds_checks_.base, &mut pair::<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo>::__Cr_new_T_T_155_a811d(length, BoundsCheckEliminationProcessor_BoundsCheckInfo { max_index: index, emitted: false }));
+                        MapBoundsCheckInfo::insert_pair_3::<
+                            MapValueCompareBoundsCheckInfoVoid,
+                            LazySynthThreeWayComparatorBoundsCheckInfo,
+                        >(
+                            &raw mut (*this).current_block_bounds_checks.base,
+                            &mut pair::<*mut ValueNode, BoundsCheckInfo>::with_u1(
+                                length,
+                                BoundsCheckInfo { max_index: index, emitted: false },
+                            ),
+                        );
                     }
                 }
             }
@@ -4886,46 +2478,105 @@ impl BoundsCheckEliminationProcessor {
     }
 
     #[inline]
-    pub unsafe fn RecordIfSmiSafeIndex(this: *mut Self, node: *mut CheckInt32Condition) {
-        if CheckInt32Condition::condition(node) != assert_condition::kUnsignedLessThan {
+    pub unsafe fn record_if_smi_safe_index(this: *mut Self, node: *mut CheckInt32Condition) {
+        if !matches!(CheckInt32Condition::condition(node), AssertCondition::UnsignedLessThan) {
             return;
         }
-        if !Self::IsSmiBoundedLength(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base, 1)) {
+        if !Self::is_smi_bounded_length(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base, 1)) {
             return;
         }
-        raw_hash_set_80a2::insert_ValueNode_ptr_ref(
-            &raw mut (*this).current_block_smi_safe_.base.base,
-            &mut ValueNode::UnwrapIdentities(NodeBase::input_node(&raw mut (*node).base.base.base.base.base, 0)),
+        RawHashSetValueNodePtrZoneAllocator::insert_move_move::<()>(
+            &raw mut (*this).current_block_smi_safe.base.base,
+            &mut ValueNode::unwrap_identities(NodeBase::input_node(&raw mut (*node).base.base.base.base.base, 0)),
         );
     }
 
     #[inline]
-    pub unsafe fn IsKnownSmiSafe(this: *mut Self, node: *mut ValueNode) -> bool {
-        raw_hash_set_80a2::container_internal_contains_T_const_3528_f9af7(
-            &raw const (*this).current_block_smi_safe_.base.base,
-            &ValueNode::UnwrapIdentities(node),
+    pub unsafe fn is_known_smi_safe(this: *mut Self, node: *mut ValueNode) -> bool {
+        RawHashSetValueNodePtrZoneAllocator::contains::<*mut ValueNode, *mut ValueNode, FlatHashSetPolicy<*mut ValueNode>>(
+            &raw const (*this).current_block_smi_safe.base.base,
+            &ValueNode::unwrap_identities(node),
         )
     }
 
     #[inline]
-    pub unsafe fn IsSmiBoundedLength(this: *mut Self, mut length: *mut ValueNode) -> bool {
-        length = ValueNode::UnwrapIdentities(length);
-        while NodeBase::Is::<{ NodeBase::opcode_of_CheckedSmiUntag }>(&raw const (*length).base.base)
-            || NodeBase::Is::<{ NodeBase::opcode_of_UnsafeSmiUntag }>(&raw const (*length).base.base)
+    pub unsafe fn is_smi_bounded_length(this: *mut Self, mut length: *mut ValueNode) -> bool {
+        length = ValueNode::unwrap_identities(length);
+        while NodeBase::is::<{ NodeBase::OPCODE_OF_CHECKED_SMI_UNTAG as u16 }>(&raw const (*length).base.base)
+            || NodeBase::is::<{ NodeBase::OPCODE_OF_UNSAFE_SMI_UNTAG as u16 }>(&raw const (*length).base.base)
         {
-            length = ValueNode::UnwrapIdentities(NodeBase::input_node(&raw mut (*length).base.base, 0));
+            length = ValueNode::unwrap_identities(NodeBase::input_node(&raw mut (*length).base.base, 0));
         }
-        let load =
-            NodeBase::TryCast::<LoadTaggedField, { NodeBase::opcode_of_LoadTaggedField }>(&raw mut (*length).base.base);
+        let load = NodeBase::try_cast::<LoadTaggedField, { NodeBase::OPCODE_OF_LOAD_TAGGED_FIELD as u16 }>(
+            &raw mut (*length).base.base,
+        );
         if !load.is_null() {
-            return LoadTaggedField::is_array_length(load) == is_array_length::kYes
-                && LoadTaggedField::type_(load) == node_type::kSmi;
+            return matches!(LoadTaggedField::is_array_length(load), IsArrayLength::Yes)
+                && LoadTaggedField::type_(load) == node_type::SMI;
         }
-        let mut c = Self::TryGetInt32Constant(this, length);
-        if c.__Cr_to_bool_const_b2e93() {
-            return *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut c) >= 0
-                && *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut c) <= Smi::kMaxValue;
+        let mut c = Self::try_get_int32_constant(this, length);
+        if c.to_bool() {
+            return *optional::<i32>::deref_mut(&raw mut c) >= 0
+                && *optional::<i32>::deref_mut(&raw mut c) <= Smi::MAX_VALUE;
         }
         false
+    }
+}
+
+impl rt::Destroy for BoundsCheckEliminationProcessor {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut BoundsCheckEliminationProcessor) { BoundsCheckEliminationProcessor::destroy(this) }
+}
+
+impl PostProcessBasicBlock for BoundsCheckEliminationProcessor {
+    #[inline(always)]
+    unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        BoundsCheckEliminationProcessor::post_process_basic_block(this, block)
+    }
+}
+
+impl PreProcessBasicBlock for BoundsCheckEliminationProcessor {
+    #[inline(always)]
+    unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        BoundsCheckEliminationProcessor::pre_process_basic_block(this, block)
+    }
+}
+
+impl Process_2<CheckTypedArrayBounds> for BoundsCheckEliminationProcessor {
+    #[inline(always)]
+    unsafe fn process(
+        this: *mut Self,
+        node: *mut CheckTypedArrayBounds,
+        state: *const ProcessingState,
+    ) -> ProcessResult {
+        BoundsCheckEliminationProcessor::process(this, node, state)
+    }
+}
+
+impl Process_2<CheckInt32Condition> for BoundsCheckEliminationProcessor {
+    #[inline(always)]
+    unsafe fn process(this: *mut Self, node: *mut CheckInt32Condition, state: *const ProcessingState) -> ProcessResult {
+        BoundsCheckEliminationProcessor::process_check_int32_condition(this, node, state)
+    }
+}
+
+impl Process_2<CheckInt32IsSmi> for BoundsCheckEliminationProcessor {
+    #[inline(always)]
+    unsafe fn process(this: *mut Self, node: *mut CheckInt32IsSmi, p2: *const ProcessingState) -> ProcessResult {
+        BoundsCheckEliminationProcessor::process_check_int32_is_smi(this, node, p2)
+    }
+}
+
+impl Process_2<CheckedSmiSizedInt32> for BoundsCheckEliminationProcessor {
+    #[inline(always)]
+    unsafe fn process(this: *mut Self, node: *mut CheckedSmiSizedInt32, p2: *const ProcessingState) -> ProcessResult {
+        BoundsCheckEliminationProcessor::process_checked_smi_sized_int32(this, node, p2)
+    }
+}
+
+impl<NodeT: Copy> Process<NodeT, (), ()> for BoundsCheckEliminationProcessor {
+    #[inline(always)]
+    unsafe fn process(this: *mut Self, node: *mut NodeT, state: *const ProcessingState) -> ProcessResult {
+        BoundsCheckEliminationProcessor::process_node::<NodeT>(this, node, state)
     }
 }

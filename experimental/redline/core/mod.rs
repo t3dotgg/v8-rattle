@@ -17,7 +17,6 @@ pub mod program;
 pub mod random;
 #[cfg(feature = "redline")]
 pub mod selection;
-#[cfg(feature = "redline")]
 pub mod tunable;
 #[cfg(feature = "redline")]
 pub mod weighted_selector;

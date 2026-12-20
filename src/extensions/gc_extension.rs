@@ -4,8 +4,11 @@
 //
 // From src/extensions/gc-extension.cc, src/extensions/gc-extension.h
 
-use crate::include::cppgc::common::embedder_stack_state;
-use crate::include::v8_callbacks::kGCCallbackFlagForced;
+use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy};
+use crate::experimental::redline::base::json_parser;
+use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::include::cppgc::common::EmbedderStackState;
+use crate::include::v8_callbacks::GC_CALLBACK_FLAG_FORCED;
 use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
@@ -14,649 +17,35 @@ use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::{Just_GCOptions, Just_GCOptions_148, Maybe, Nothing_GCOptions};
-use crate::include::v8_microtask_queue::MicrotasksScope;
-use crate::include::v8_object::{Object, side_effect_type};
+use crate::include::v8_maybe::{Maybe, just_2, just_move_2, nothing_4};
+use crate::include::v8_microtask_queue::{MicrotasksScope, MicrotasksScopeType};
+use crate::include::v8_object::{Object, SideEffectType};
 use crate::include::v8_persistent_handle::{Persistent, PersistentBase};
-use crate::include::v8_platform::{Platform, TaskRunner, TaskRunner_vtable, Task_vtable};
-use crate::include::v8_primitive::{
-    Primitive, String_, String__ExternalOneByteStringResource, String__WriteFlags, Undefined, new_string_type,
-};
-use crate::include::v8_promise::{Promise, Promise_Resolver};
+use crate::include::v8_platform::{Platform, TaskRunner, TaskRunnerVtable, TaskVtable};
+use crate::include::v8_primitive::{ExternalOneByteStringResource, NewStringType, String, WriteFlags, undefined};
+use crate::include::v8_promise::{Promise, PromiseResolver};
 use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_template::{FunctionTemplate, Signature, constructor_behavior};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, unique_ptr_i8_array};
-use crate::lib::source_location::{__Cr_source_location___impl_value_ad48a, source_location};
-use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::memory::{UniquePtrI8Array, UniquePtrTask, allocator, shared_ptr};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_638_VALUE, source_location};
+use crate::lib::span::span;
 use crate::lib::string::basic_string;
 use crate::opaque::{PerformHeapLimitCheckTag, PerformIneffectiveMarkCompactCheckTag};
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strings::SNPrintF;
+use crate::src::base::logging::{check, v8_fatal};
+use crate::src::base::strings::sn_print_f;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::globals::{NEW_SPACE, garbage_collection_reason};
-use crate::src::copies::lib::__memory::unique_ptr::make_unique_AsyncGC_54d8;
-use crate::src::flags::flags::v8_flags;
-use crate::src::heap::heap::{EmbedderStackStateScope, Heap, embedder_stack_state_origin, gc_flag};
+use crate::src::common::globals::{AllocationSpace, GarbageCollectionReason};
+use crate::src::copies::lib::memory::make_unique_async_gc;
+use crate::src::execution::isolate;
+use crate::src::extensions::cputracemark_extension::Construct;
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::heap::heap::{EmbedderStackStateOrigin, EmbedderStackStateScope, GCFlag, Heap};
 use crate::src::init::v8::V8;
 use crate::src::profiler::heap_profiler::HeapProfiler;
-use crate::src::tasks::cancelable_task::{Cancelable, CancelableTask, Cancelable_Status};
+use crate::src::tasks::cancelable_task::{Cancelable, CancelableStatus, CancelableTask};
 use rt::offset_of;
-
-pub static kDefaultHeapSnapshotFileName: rt::Const<[i8; 18]> = rt::Const::new(rt::chars(b"heap.heapsnapshot"));
-
-pub type GCType = i32;
-pub mod gc_type {
-    pub const kMinor: i32 = 0;
-    pub const kMajor: i32 = 1;
-    pub const kMajorWithSnapshot: i32 = 2;
-}
-
-pub type ExecutionType = i32;
-pub mod execution_type {
-    pub const kAsync: i32 = 0;
-    pub const kSync: i32 = 1;
-}
-
-pub type Flavor = i32;
-pub mod flavor {
-    pub const kRegular: i32 = 0;
-    pub const kLastResort: i32 = 1;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCOptions {
-    pub type_: GCType,
-    pub execution: ExecutionType,
-    pub flavor: Flavor,
-    pub filename: basic_string<i8>,
-}
-
-impl rt::Destroy for GCOptions {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut GCOptions) { GCOptions::dtor(this) }
-}
-
-impl GCOptions {
-    #[inline]
-    pub unsafe fn local_ctor_GCOptions_ref_336c7(this: *mut Self, p1: *const Self) {
-        (*this).type_ = (*p1).type_;
-        (*this).execution = (*p1).execution;
-        (*this).flavor = (*p1).flavor;
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).filename, &raw const (*p1).filename);
-    }
-
-    #[inline]
-    pub unsafe fn local_ctor_GCOptions_ref_cad57(this: *mut Self, p1: *mut Self) {
-        (*this).type_ = (*p1).type_;
-        (*this).execution = (*p1).execution;
-        (*this).flavor = (*p1).flavor;
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).filename, &raw mut (*p1).filename);
-    }
-
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).type_ = (*p1).type_;
-        (*this).execution = (*p1).execution;
-        (*this).flavor = (*p1).flavor;
-        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).filename, &raw const (*p1).filename);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).filename); }
-
-    #[inline]
-    pub unsafe fn GetDefault(ret: *mut Self) {
-        let filename: *const i8 = if !(*v8_flags.p()).heap_snapshot_path.to_i8_ptr().is_null() {
-            (*v8_flags.p()).heap_snapshot_path.to_i8_ptr()
-        } else {
-            kDefaultHeapSnapshotFileName.p() as *const i8
-        };
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_1.p(), filename, rt::zeroed!(allocator<i8>));
-            Self::ctor_GCType(ret, gc_type::kMajor, execution_type::kSync, flavor::kRegular, t_1.live());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn GetDefaultForTruthyWithoutOptionsBag(ret: *mut Self) {
-        let filename: *const i8 = if !(*v8_flags.p()).heap_snapshot_path.to_i8_ptr().is_null() {
-            (*v8_flags.p()).heap_snapshot_path.to_i8_ptr()
-        } else {
-            kDefaultHeapSnapshotFileName.p() as *const i8
-        };
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            <basic_string<i8>>::ctor_0(t_1.p(), filename, rt::zeroed!(allocator<i8>));
-            Self::ctor_GCType(ret, gc_type::kMinor, execution_type::kSync, flavor::kRegular, t_1.live());
-        }
-    }
-
-    /// Used with Nothing<GCOptions>.
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) { <basic_string<i8>>::ctor(&raw mut (*this).filename); }
-
-    #[inline]
-    pub unsafe fn ctor_GCType(
-        this: *mut Self,
-        type_: GCType,
-        execution: ExecutionType,
-        flavor: Flavor,
-        filename: *mut basic_string<i8>,
-    ) {
-        (*this).type_ = type_;
-        (*this).execution = execution;
-        (*this).flavor = flavor;
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).filename, filename);
-    }
-}
-
-pub unsafe fn ReadProperty(
-    isolate: *mut Isolate,
-    ctx: Local<Context>,
-    object: Local<Object>,
-    key: *const i8,
-) -> MaybeLocal<String_> {
-    let k =
-        MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(isolate, key, new_string_type::kNormal, -1));
-    let maybe_property = Object::Get_Local_Context_Local_Value(
-        Local::<Object>::op_arrow(&raw const object),
-        ctx,
-        Local::<Value>::new_T_373::<String_>(k),
-    );
-    let mut property = Local::<Value>::new();
-    if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(&raw const maybe_property, &raw mut property)
-        || !Value::IsString(Local::<Value>::op_arrow(&raw const property))
-    {
-        return MaybeLocal::<String_>::new();
-    }
-    MaybeLocal::<String_>::v8_new_T_741_65e77(property.v8_As_const_432_fa655::<String_>())
-}
-
-pub unsafe fn ParseType(
-    isolate: *mut Isolate,
-    mut maybe_type: MaybeLocal<String_>,
-    options: *mut GCOptions,
-    found_options_object: *mut bool,
-) {
-    if maybe_type.IsEmpty() {
-        return;
-    }
-    let type_ = MaybeLocal::<String_>::ToLocalChecked(&raw mut maybe_type);
-    if Value::StrictEquals(
-        Local::<String_>::op_arrow(&raw const type_) as *const Value,
-        Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-            isolate,
-            c"minor".as_ptr(),
-            new_string_type::kNormal,
-            -1,
-        ))),
-    ) {
-        *found_options_object = true;
-        (*options).type_ = gc_type::kMinor;
-    } else if Value::StrictEquals(
-        Local::<String_>::op_arrow(&raw const type_) as *const Value,
-        Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-            isolate,
-            c"major".as_ptr(),
-            new_string_type::kNormal,
-            -1,
-        ))),
-    ) {
-        *found_options_object = true;
-        (*options).type_ = gc_type::kMajor;
-    } else if Value::StrictEquals(
-        Local::<String_>::op_arrow(&raw const type_) as *const Value,
-        Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-            isolate,
-            c"major-snapshot".as_ptr(),
-            new_string_type::kNormal,
-            -1,
-        ))),
-    ) {
-        *found_options_object = true;
-        (*options).type_ = gc_type::kMajorWithSnapshot;
-    }
-}
-
-pub unsafe fn ParseExecution(
-    isolate: *mut Isolate,
-    mut maybe_execution: MaybeLocal<String_>,
-    options: *mut GCOptions,
-    found_options_object: *mut bool,
-) {
-    if maybe_execution.IsEmpty() {
-        return;
-    }
-    let type_ = MaybeLocal::<String_>::ToLocalChecked(&raw mut maybe_execution);
-    if Value::StrictEquals(
-        Local::<String_>::op_arrow(&raw const type_) as *const Value,
-        Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-            isolate,
-            c"async".as_ptr(),
-            new_string_type::kNormal,
-            -1,
-        ))),
-    ) {
-        *found_options_object = true;
-        (*options).execution = execution_type::kAsync;
-    } else if Value::StrictEquals(
-        Local::<String_>::op_arrow(&raw const type_) as *const Value,
-        Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-            isolate,
-            c"sync".as_ptr(),
-            new_string_type::kNormal,
-            -1,
-        ))),
-    ) {
-        *found_options_object = true;
-        (*options).execution = execution_type::kSync;
-    }
-}
-
-pub unsafe fn ParseFlavor(
-    isolate: *mut Isolate,
-    mut maybe_execution: MaybeLocal<String_>,
-    options: *mut GCOptions,
-    found_options_object: *mut bool,
-) {
-    if maybe_execution.IsEmpty() {
-        return;
-    }
-    let type_ = MaybeLocal::<String_>::ToLocalChecked(&raw mut maybe_execution);
-    if Value::StrictEquals(
-        Local::<String_>::op_arrow(&raw const type_) as *const Value,
-        Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-            isolate,
-            c"regular".as_ptr(),
-            new_string_type::kNormal,
-            -1,
-        ))),
-    ) {
-        *found_options_object = true;
-        (*options).flavor = flavor::kRegular;
-    } else if Value::StrictEquals(
-        Local::<String_>::op_arrow(&raw const type_) as *const Value,
-        Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-            isolate,
-            c"last-resort".as_ptr(),
-            new_string_type::kNormal,
-            -1,
-        ))),
-    ) {
-        *found_options_object = true;
-        (*options).flavor = flavor::kLastResort;
-    }
-}
-
-pub unsafe fn Parse(ret: *mut Maybe<GCOptions>, isolate: *mut Isolate, info: *const FunctionCallbackInfo<Value>) {
-    // Default values.
-    let mut options = rt::room!(GCOptions);
-    GCOptions::GetDefault(&raw mut options);
-    let _options = rt::guard(&raw mut options);
-    // This will only ever transition to true if one property is found. It will
-    // never toggle.
-    let mut found_options_object = false;
-    if Value::IsObject(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info, 0)))
-    {
-        let _scope = rt::scoped(HandleScope::new(isolate));
-        let ctx = Isolate::GetCurrentContext(isolate);
-        let param = Local::<Object>::v8_Cast_T_416_d5435::<Value>(FunctionCallbackInfo::<Value>::op_index::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info, 0));
-        rt::local!(catch_block, TryCatch);
-        TryCatch::ctor(catch_block, isolate);
-        let _catch_block = rt::guard(catch_block);
-        ParseType(
-            isolate,
-            ReadProperty(isolate, ctx, param, c"type".as_ptr()),
-            &raw mut options,
-            &raw mut found_options_object,
-        );
-        if TryCatch::HasCaught(catch_block) {
-            TryCatch::ReThrow(catch_block);
-            Nothing_GCOptions(ret);
-            return;
-        }
-        ParseExecution(
-            isolate,
-            ReadProperty(isolate, ctx, param, c"execution".as_ptr()),
-            &raw mut options,
-            &raw mut found_options_object,
-        );
-        if TryCatch::HasCaught(catch_block) {
-            TryCatch::ReThrow(catch_block);
-            Nothing_GCOptions(ret);
-            return;
-        }
-        ParseFlavor(
-            isolate,
-            ReadProperty(isolate, ctx, param, c"flavor".as_ptr()),
-            &raw mut options,
-            &raw mut found_options_object,
-        );
-        if TryCatch::HasCaught(catch_block) {
-            TryCatch::ReThrow(catch_block);
-            Nothing_GCOptions(ret);
-            return;
-        }
-        if options.type_ == gc_type::kMajorWithSnapshot {
-            let maybe_filename = ReadProperty(isolate, ctx, param, c"filename".as_ptr());
-            if TryCatch::HasCaught(catch_block) {
-                TryCatch::ReThrow(catch_block);
-                Nothing_GCOptions(ret);
-                return;
-            }
-            let mut filename = Local::<String_>::new();
-            if MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(&raw const maybe_filename, &raw mut filename) {
-                let buffer_size =
-                    String_::Utf8Length(Local::<String_>::op_arrow(&raw const filename), isolate).wrapping_add(1);
-                let mut buffer =
-                    unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(buffer_size, 0)) as *mut i8);
-                let _buffer = rt::guard(&raw mut buffer);
-                String_::WriteUtf8(
-                    Local::<String_>::op_arrow(&raw const filename),
-                    isolate,
-                    buffer.get(),
-                    buffer_size,
-                    String__WriteFlags::kNullTerminate as i32,
-                    std::ptr::null_mut::<usize>(),
-                );
-                {
-                    rt::temp!(t_2, basic_string<i8>);
-                    <basic_string<i8>>::ctor_0(t_2.p(), buffer.get(), rt::zeroed!(allocator<i8>));
-                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut options.filename, t_2.live());
-                }
-                // Not setting found_options_object as the option only makes sense with
-                // properly set type anyways.
-                rt::check!(found_options_object, V8_Fatal, c"found_options_object");
-            }
-        }
-    }
-    // If the parameter is not an object or if it does not define any relevant
-    // options, default to legacy behavior.
-    if !found_options_object {
-        {
-            rt::temp!(t_3, GCOptions);
-            GCOptions::GetDefaultForTruthyWithoutOptionsBag(t_3.p());
-            Just_GCOptions_148(ret, t_3.live());
-        }
-        return;
-    }
-    Just_GCOptions(ret, &raw const options);
-}
-
-pub unsafe fn InvokeGC(isolate: *mut Isolate, gc_options: *mut GCOptions) {
-    let heap = crate::src::execution::isolate::Isolate::heap(isolate as *mut crate::src::execution::isolate::Isolate);
-    rt::local!(stack_scope, EmbedderStackStateScope);
-    EmbedderStackStateScope::ctor(
-        stack_scope,
-        heap,
-        if (*gc_options).execution == execution_type::kAsync {
-            embedder_stack_state_origin::kImplicitThroughTask
-        } else {
-            embedder_stack_state_origin::kExplicitInvocation
-        },
-        if (*gc_options).execution == execution_type::kAsync {
-            embedder_stack_state::kNoHeapPointers
-        } else {
-            embedder_stack_state::kMayContainHeapPointers
-        },
-    );
-    let _stack_scope = rt::guard(stack_scope);
-    match (*gc_options).type_ {
-        gc_type::kMinor => {
-            Heap::CollectGarbage(
-                heap,
-                NEW_SPACE,
-                garbage_collection_reason::kTesting,
-                kGCCallbackFlagForced,
-                StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
-                StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
-            );
-        }
-        gc_type::kMajor => match (*gc_options).flavor {
-            flavor::kRegular => {
-                Heap::PreciseCollectAllGarbage(
-                    heap,
-                    <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
-                    garbage_collection_reason::kTesting,
-                    kGCCallbackFlagForced,
-                );
-            }
-            flavor::kLastResort => {
-                Heap::CollectAllAvailableGarbage(heap, garbage_collection_reason::kTesting);
-            }
-            _ => {}
-        },
-        gc_type::kMajorWithSnapshot => {
-            Heap::PreciseCollectAllGarbage(
-                heap,
-                <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
-                garbage_collection_reason::kTesting,
-                kGCCallbackFlagForced,
-            );
-            let heap_profiler = Heap::heap_profiler(heap);
-            {
-                rt::temp!(t_1, basic_string<i8>);
-                HeapProfiler::TakeSnapshotToFile(
-                    heap_profiler,
-                    HeapProfiler::GetDefaultHeapSnapshotOptionsForTestingUsage(),
-                    {
-                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*gc_options).filename);
-                        t_1.live()
-                    },
-                );
-            }
-        }
-        _ => {}
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AsyncGC {
-    pub base: CancelableTask,
-    pub isolate_: *mut Isolate,
-    /// We use Persistent and not Global here because d8 can terminate the main
-    /// thread prematurely (with `d8.terminate()`) while an AsyncGC task is still
-    /// scheduled. In such a case we must not destroy the Persistent below.
-    pub ctx_: Persistent<Context>,
-    pub resolver_: Persistent<Promise_Resolver>,
-    pub options_: GCOptions,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AsyncGC_vtable {
-    pub destroy: unsafe fn(*mut AsyncGC),
-    pub delete: unsafe fn(*mut AsyncGC),
-    pub Run: unsafe fn(*mut AsyncGC),
-    pub RunInternal: unsafe fn(*mut AsyncGC),
-}
-
-pub static AsyncGC_VTABLE: rt::Const<(rt::VTable<AsyncGC_vtable>, rt::VTable<Task_vtable>)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: AsyncGC_vtable {
-            destroy: AsyncGC::dtor,
-            delete: |p0| unsafe {
-                AsyncGC::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Run: |p0| unsafe { CancelableTask::Run(p0 as *mut CancelableTask) },
-            RunInternal: AsyncGC::RunInternal,
-        },
-    },
-    rt::VTable {
-        offset_to_top: -(offset_of!(AsyncGC, base.base_Task) as isize),
-        type_info: std::ptr::null(),
-        slots: Task_vtable {
-            destroy: |p0| unsafe {
-                AsyncGC::dtor((p0 as *mut u8).sub(offset_of!(AsyncGC, base.base_Task)) as *mut AsyncGC)
-            },
-            delete: |p0| unsafe {
-                AsyncGC::dtor((p0 as *mut u8).sub(offset_of!(AsyncGC, base.base_Task)) as *mut AsyncGC);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(AsyncGC, base.base_Task)) as *mut rt::c_void);
-            },
-            Run: |p0| unsafe {
-                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
-            },
-        },
-    },
-));
-
-impl AsyncGC {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        resolver: Local<Promise_Resolver>,
-        options: *mut GCOptions,
-    ) {
-        CancelableTask::ctor(this as *mut CancelableTask, isolate as *mut crate::src::execution::isolate::Isolate);
-        (*this).base.base_Cancelable.vptr = &raw const AsyncGC_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_Task.vptr = &raw const AsyncGC_VTABLE.0.1.slots as *const rt::Table;
-        (*this).isolate_ = isolate;
-        (*this).ctx_ = Persistent::<Context>::new_Isolate_ptr(isolate, Isolate::GetCurrentContext(isolate));
-        (*this).resolver_ = Persistent::<Promise_Resolver>::new_Isolate_ptr(isolate, resolver);
-        GCOptions::local_ctor_GCOptions_ref_336c7(&raw mut (*this).options_, options);
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        // Check if the task was running and not cancelled.
-        let mut previous: Cancelable_Status = 0;
-        if Cancelable::TryRun(this as *mut Cancelable, &raw mut previous) || previous == Cancelable::kRunning {
-            PersistentBase::<Context>::Reset(&raw mut (*this).ctx_.base);
-            PersistentBase::<Promise_Resolver>::Reset(&raw mut (*this).resolver_.base);
-        } else {
-            // The task is never cancelled manually but only on Isolate tear down
-            // which destroyes the handles unconditionally. As such, this doesn't
-            // create leaks.
-        }
-        GCOptions::dtor(&raw mut (*this).options_);
-        Persistent::<Promise_Resolver>::dtor(&raw mut (*this).resolver_);
-        Persistent::<Context>::dtor(&raw mut (*this).ctx_);
-        CancelableTask::dtor(this as *mut CancelableTask);
-    }
-
-    #[inline]
-    pub unsafe fn RunInternal(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new((*this).isolate_));
-        {
-            rt::temp!(t_1, GCOptions);
-            InvokeGC((*this).isolate_, {
-                GCOptions::local_ctor_GCOptions_ref_336c7(t_1.p(), &raw const (*this).options_);
-                t_1.live()
-            });
-        }
-        let resolver =
-            Local::<Promise_Resolver>::v8_New_Isolate_ptr_T_4951b((*this).isolate_, &raw const (*this).resolver_.base);
-        let ctx = Local::<Context>::v8_New_Isolate_ptr_T_4951b((*this).isolate_, &raw const (*this).ctx_.base);
-        rt::local!(microtasks_scope, MicrotasksScope);
-        MicrotasksScope::ctor(microtasks_scope, ctx, MicrotasksScope::kDoNotRunMicrotasks);
-        let _microtasks_scope = rt::guard(microtasks_scope);
-        Maybe::<bool>::v8_ToChecked_const_dd023(&Promise_Resolver::Resolve(
-            Local::<Promise_Resolver>::op_arrow(&raw const resolver),
-            ctx,
-            Local::<Value>::new_T_373::<Primitive>(Undefined((*this).isolate_)),
-        ));
-    }
-}
-
-impl GCExtension {
-    pub unsafe fn GetNativeFunctionTemplate(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        str_: Local<String_>,
-    ) -> Local<FunctionTemplate> {
-        FunctionTemplate::New(
-            isolate,
-            Some(Self::GC),
-            Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
-            Local::<Signature>::new(),
-            0,
-            constructor_behavior::kThrow,
-            side_effect_type::kHasSideEffect,
-            std::ptr::null::<CFunction>(),
-            0,
-            0,
-            0,
-        )
-    }
-
-    pub unsafe fn GC(info: *const FunctionCallbackInfo<Value>) {
-        let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
-            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-        >(info);
-        // Immediate bailout if no arguments are provided.
-        if FunctionCallbackInfo::<Value>::Length(info) == 0 {
-            {
-                rt::temp!(t_1, GCOptions);
-                GCOptions::GetDefault(t_1.p());
-                InvokeGC(isolate, t_1.live());
-            }
-            return;
-        }
-        rt::local!(options, GCOptions);
-        GCOptions::ctor(options);
-        let _options = rt::guard(options);
-        if {
-            rt::temp!(t_2, Maybe<GCOptions>);
-            Parse(t_2.p(), isolate, info);
-            !Maybe::<GCOptions>::To_GCOptions_ptr(t_2.live(), options)
-        } {
-            // Parsing ran into an exception. Just bail out without GC in this case.
-            return;
-        }
-        match (*options).execution {
-            execution_type::kSync => {
-                rt::temp!(t_3, GCOptions);
-                GCOptions::local_ctor_GCOptions_ref_336c7(t_3.p(), options);
-                InvokeGC(isolate, t_3.live());
-            }
-            execution_type::kAsync => {
-                let _scope = rt::scoped(HandleScope::new(isolate));
-                let resolver = MaybeLocal::<Promise_Resolver>::ToLocalChecked(&mut Promise_Resolver::New(
-                    Isolate::GetCurrentContext(isolate),
-                ));
-                ReturnValue::<Value>::Set_T::<Promise>(
-                    &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
-                    >(info),
-                    Promise_Resolver::GetPromise(Local::<Promise_Resolver>::op_arrow(&raw const resolver)),
-                );
-                let mut task_runner = Platform::GetForegroundTaskRunner(V8::GetCurrentPlatform(), isolate);
-                let _task_runner = rt::guard(&raw mut task_runner);
-                let this_4 = task_runner.op_arrow() as *const TaskRunner;
-                rt::check!(
-                    ((**(this_4 as *const *const TaskRunner_vtable)).NonNestableTasksEnabled)(this_4),
-                    V8_Fatal,
-                    c"task_runner->NonNestableTasksEnabled()"
-                );
-                TaskRunner::PostNonNestableTask(
-                    task_runner.op_arrow(),
-                    __Cr_unique_ptr_Task_abff1::new_AsyncGC_2c18(
-                        &mut rt::scoped(make_unique_AsyncGC_54d8(isolate, resolver, options)).0,
-                    ),
-                    SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ad48a.p() }),
-                );
-            }
-            _ => {}
-        }
-    }
-}
 
 /// Provides garbage collection on invoking |fun_name|(options), where
 /// - options is a dictionary like object. See supported properties below.
@@ -694,64 +83,688 @@ impl GCExtension {
 ///   `gc({type:'major',execution:'sync',flavor:'last-resort'})`
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GCExtension_vtable {
-    pub destroy: unsafe fn(*mut GCExtension),
-    pub delete: unsafe fn(*mut GCExtension),
-    pub GetNativeFunctionTemplate: unsafe fn(*mut GCExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct GCExtension {
     pub vptr: *const rt::Table,
-    pub name_: *const i8,
-    pub source_: *mut String__ExternalOneByteStringResource,
-    pub dep_count_: i32,
-    pub deps_: *mut *const i8,
-    pub auto_enable_: bool,
-    pub buffer_: [i8; 50],
+    pub name: *const i8,
+    pub source: *mut ExternalOneByteStringResource,
+    pub dep_count: i32,
+    pub deps: *mut *const i8,
+    pub auto_enable: bool,
+    pub buffer: [i8; 50],
 }
-
-pub static GCExtension_VTABLE: rt::Const<(rt::VTable<GCExtension_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: GCExtension_vtable {
-        destroy: GCExtension::dtor,
-        delete: |p0| unsafe {
-            GCExtension::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        GetNativeFunctionTemplate: |p0, p1, p2| unsafe {
-            GCExtension::GetNativeFunctionTemplate(p0, p1, rt::same_bytes(p2))
-        },
-    },
-},));
 
 impl GCExtension {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Extension::dtor(this as *mut Extension); }
+    pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, fun_name: *const i8) {
-        (*this).vptr = &raw const GCExtension_VTABLE.0.0.slots as *const rt::Table;
-        Extension::ctor(
+    pub unsafe fn construct(this: *mut Self, fun_name: *const i8) {
+        (*this).vptr = &raw const GC_EXTENSION_VTABLE.0.0.slots as *const rt::Table;
+        Extension::construct(
             this as *mut Extension,
             c"v8/gc".as_ptr(),
-            Self::BuildSource(&raw mut (*this).buffer_ as *mut i8, size_of::<[i8; 50]>(), fun_name),
+            Self::build_source(&raw mut (*this).buffer as *mut i8, size_of::<[i8; 50]>(), fun_name),
             0,
             std::ptr::null_mut::<*const i8>(),
             -1,
         );
-        (*this).vptr = &raw const GCExtension_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = &raw const GC_EXTENSION_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn BuildSource(buf: *mut i8, size: usize, fun_name: *const i8) -> *const i8 {
-        SNPrintF(
-            <__Cr_span_af3c9<i8>>::__Cr_new_T_usize_439_06eeb(buf, size),
-            c"native function %s();".as_ptr(),
-            rt::va!(fun_name),
-        );
+    pub unsafe fn build_source(buf: *mut i8, size: usize, fun_name: *const i8) -> *const i8 {
+        sn_print_f(<span<i8>>::with_first_ptr(buf, size), c"native function %s();".as_ptr(), rt::va!(fun_name));
         buf
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GCExtensionVtable {
+    pub destroy: unsafe fn(*mut GCExtension),
+    pub delete: unsafe fn(*mut GCExtension),
+    pub get_native_function_template: unsafe fn(*mut GCExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
+}
+
+pub static GC_EXTENSION_VTABLE: rt::Const<(rt::VTable<GCExtensionVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: GCExtensionVtable {
+        destroy: GCExtension::destroy,
+        delete: |p0| unsafe {
+            GCExtension::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        get_native_function_template: |p0, p1, p2| unsafe {
+            GCExtension::get_native_function_template(p0, p1, rt::same_bytes(p2))
+        },
+    },
+},));
+
+impl Construct for GCExtension {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, fun_name: *const i8) { GCExtension::construct(this, fun_name) }
+}
+
+pub static DEFAULT_HEAP_SNAPSHOT_FILE_NAME: rt::Const<[i8; 18]> = rt::Const::new(rt::chars(b"heap.heapsnapshot"));
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum GCType {
+    Minor,
+    Major,
+    MajorWithSnapshot,
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ExecutionType {
+    Async,
+    Sync,
+}
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Flavor {
+    Regular,
+    LastResort,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GCOptions {
+    pub type_: GCType,
+    pub execution: ExecutionType,
+    pub flavor: Flavor,
+    pub filename: basic_string<i8>,
+}
+
+impl GCOptions {
+    #[inline]
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        (*this).type_ = (*p1).type_;
+        (*this).execution = (*p1).execution;
+        (*this).flavor = (*p1).flavor;
+        <basic_string<i8>>::construct_copy(&raw mut (*this).filename, &raw const (*p1).filename);
+    }
+
+    #[inline]
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        (*this).type_ = (*p1).type_;
+        (*this).execution = (*p1).execution;
+        (*this).flavor = (*p1).flavor;
+        <basic_string<i8>>::construct_move(&raw mut (*this).filename, &raw mut (*p1).filename);
+    }
+
+    #[inline]
+    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
+        (*this).type_ = (*p1).type_;
+        (*this).execution = (*p1).execution;
+        (*this).flavor = (*p1).flavor;
+        <basic_string<i8>>::assign_str_str_2(&raw mut (*this).filename, &raw const (*p1).filename);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).filename); }
+}
+
+impl ConstructCopy<*const GCOptions, 0, (), (), (), (), (), (), (), (), (), (), 0> for GCOptions {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { GCOptions::construct_copy(this, p1) }
+}
+
+impl ConstructCopy<*mut GCOptions, 0, (), (), (), (), (), (), (), (), (), (), 0> for GCOptions {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { GCOptions::construct_move(this, p1) }
+}
+
+impl AssignMove<*const GCOptions, (), ()> for GCOptions {
+    #[inline(always)]
+    unsafe fn assign_move(this: *mut Self, p1: *const Self) -> *mut Self { GCOptions::assign(this, p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for GCOptions {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { GCOptions::destroy(this) }
+}
+
+impl GCOptions {
+    #[inline]
+    pub unsafe fn get_default(ret: *mut Self) {
+        let filename: *const i8 = if !(*V8_FLAGS.p()).heap_snapshot_path.to_str().is_null() {
+            (*V8_FLAGS.p()).heap_snapshot_path.to_str()
+        } else {
+            DEFAULT_HEAP_SNAPSHOT_FILE_NAME.p() as *const i8
+        };
+        {
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), filename, rt::zeroed!(allocator<i8>));
+            Self::construct_with_type(ret, GCType::Major, ExecutionType::Sync, Flavor::Regular, t.live());
+        }
+    }
+
+    #[inline]
+    pub unsafe fn get_default_for_truthy_without_options_bag(ret: *mut Self) {
+        let filename: *const i8 = if !(*V8_FLAGS.p()).heap_snapshot_path.to_str().is_null() {
+            (*V8_FLAGS.p()).heap_snapshot_path.to_str()
+        } else {
+            DEFAULT_HEAP_SNAPSHOT_FILE_NAME.p() as *const i8
+        };
+        {
+            rt::temp!(t, basic_string<i8>);
+            <basic_string<i8>>::construct_with_s(t.p(), filename, rt::zeroed!(allocator<i8>));
+            Self::construct_with_type(ret, GCType::Minor, ExecutionType::Sync, Flavor::Regular, t.live());
+        }
+    }
+
+    /// Used with Nothing<GCOptions>.
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) { <basic_string<i8>>::construct(&raw mut (*this).filename); }
+
+    #[inline]
+    pub unsafe fn construct_with_type(
+        this: *mut Self,
+        type_: GCType,
+        execution: ExecutionType,
+        flavor: Flavor,
+        filename: *mut basic_string<i8>,
+    ) {
+        (*this).type_ = type_;
+        (*this).execution = execution;
+        (*this).flavor = flavor;
+        <basic_string<i8>>::construct_copy(&raw mut (*this).filename, filename);
+    }
+}
+
+impl rt::Destroy for GCOptions {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut GCOptions) { GCOptions::destroy(this) }
+}
+
+impl json_parser::Construct for GCOptions {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { GCOptions::construct(this) }
+}
+
+pub unsafe fn read_property(
+    isolate: *mut Isolate,
+    ctx: Local<Context>,
+    object: Local<Object>,
+    key: *const i8,
+) -> MaybeLocal<String> {
+    let k = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(isolate, key, NewStringType::Normal, -1));
+    let maybe_property = Object::get(Local::<Object>::arrow(&raw const object), ctx, Local::<Value>::from_local(k));
+    let mut property = Local::<Value>::new();
+    if !MaybeLocal::<Value>::to_local(&raw const maybe_property, &raw mut property)
+        || !Value::is_string(Local::<Value>::arrow(&raw const property))
+    {
+        return MaybeLocal::new();
+    }
+    MaybeLocal::from_local(property.as_string())
+}
+
+pub unsafe fn parse_type(
+    isolate: *mut Isolate,
+    mut maybe_type: MaybeLocal<String>,
+    options: *mut GCOptions,
+    found_options_object: *mut bool,
+) {
+    if maybe_type.is_empty() {
+        return;
+    }
+    let type_ = MaybeLocal::<String>::to_local_checked(&raw mut maybe_type);
+    if Value::strict_equals(
+        Local::<String>::arrow(&raw const type_) as *const Value,
+        Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            isolate,
+            c"minor".as_ptr(),
+            NewStringType::Normal,
+            -1,
+        ))),
+    ) {
+        *found_options_object = true;
+        (*options).type_ = GCType::Minor;
+    } else if Value::strict_equals(
+        Local::<String>::arrow(&raw const type_) as *const Value,
+        Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            isolate,
+            c"major".as_ptr(),
+            NewStringType::Normal,
+            -1,
+        ))),
+    ) {
+        *found_options_object = true;
+        (*options).type_ = GCType::Major;
+    } else if Value::strict_equals(
+        Local::<String>::arrow(&raw const type_) as *const Value,
+        Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            isolate,
+            c"major-snapshot".as_ptr(),
+            NewStringType::Normal,
+            -1,
+        ))),
+    ) {
+        *found_options_object = true;
+        (*options).type_ = GCType::MajorWithSnapshot;
+    }
+}
+
+pub unsafe fn parse_execution(
+    isolate: *mut Isolate,
+    mut maybe_execution: MaybeLocal<String>,
+    options: *mut GCOptions,
+    found_options_object: *mut bool,
+) {
+    if maybe_execution.is_empty() {
+        return;
+    }
+    let type_ = MaybeLocal::<String>::to_local_checked(&raw mut maybe_execution);
+    if Value::strict_equals(
+        Local::<String>::arrow(&raw const type_) as *const Value,
+        Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            isolate,
+            c"async".as_ptr(),
+            NewStringType::Normal,
+            -1,
+        ))),
+    ) {
+        *found_options_object = true;
+        (*options).execution = ExecutionType::Async;
+    } else if Value::strict_equals(
+        Local::<String>::arrow(&raw const type_) as *const Value,
+        Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            isolate,
+            c"sync".as_ptr(),
+            NewStringType::Normal,
+            -1,
+        ))),
+    ) {
+        *found_options_object = true;
+        (*options).execution = ExecutionType::Sync;
+    }
+}
+
+pub unsafe fn parse_flavor(
+    isolate: *mut Isolate,
+    mut maybe_execution: MaybeLocal<String>,
+    options: *mut GCOptions,
+    found_options_object: *mut bool,
+) {
+    if maybe_execution.is_empty() {
+        return;
+    }
+    let type_ = MaybeLocal::<String>::to_local_checked(&raw mut maybe_execution);
+    if Value::strict_equals(
+        Local::<String>::arrow(&raw const type_) as *const Value,
+        Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            isolate,
+            c"regular".as_ptr(),
+            NewStringType::Normal,
+            -1,
+        ))),
+    ) {
+        *found_options_object = true;
+        (*options).flavor = Flavor::Regular;
+    } else if Value::strict_equals(
+        Local::<String>::arrow(&raw const type_) as *const Value,
+        Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            isolate,
+            c"last-resort".as_ptr(),
+            NewStringType::Normal,
+            -1,
+        ))),
+    ) {
+        *found_options_object = true;
+        (*options).flavor = Flavor::LastResort;
+    }
+}
+
+pub unsafe fn parse(ret: *mut Maybe<GCOptions>, isolate: *mut Isolate, info: *const FunctionCallbackInfo<Value>) {
+    // Default values.
+    let mut options = rt::room!(GCOptions);
+    GCOptions::get_default(&raw mut options);
+    let _options = rt::guard(&raw mut options);
+    // This will only ever transition to true if one property is found. It will
+    // never toggle.
+    let mut found_options_object = false;
+    if Value::is_object(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
+        let _scope = rt::scoped(HandleScope::new(isolate));
+        let ctx = Isolate::get_current_context(isolate);
+        let param = Local::<Object>::cast(FunctionCallbackInfo::<Value>::index(info, 0));
+        rt::object!(catch_block = TryCatch::construct(isolate));
+        parse_type(
+            isolate,
+            read_property(isolate, ctx, param, c"type".as_ptr()),
+            &raw mut options,
+            &raw mut found_options_object,
+        );
+        if TryCatch::has_caught(catch_block) {
+            TryCatch::re_throw(catch_block);
+            nothing_4::<GCOptions>(ret);
+            return;
+        }
+        parse_execution(
+            isolate,
+            read_property(isolate, ctx, param, c"execution".as_ptr()),
+            &raw mut options,
+            &raw mut found_options_object,
+        );
+        if TryCatch::has_caught(catch_block) {
+            TryCatch::re_throw(catch_block);
+            nothing_4::<GCOptions>(ret);
+            return;
+        }
+        parse_flavor(
+            isolate,
+            read_property(isolate, ctx, param, c"flavor".as_ptr()),
+            &raw mut options,
+            &raw mut found_options_object,
+        );
+        if TryCatch::has_caught(catch_block) {
+            TryCatch::re_throw(catch_block);
+            nothing_4::<GCOptions>(ret);
+            return;
+        }
+        if matches!(options.type_, GCType::MajorWithSnapshot) {
+            let maybe_filename = read_property(isolate, ctx, param, c"filename".as_ptr());
+            if TryCatch::has_caught(catch_block) {
+                TryCatch::re_throw(catch_block);
+                nothing_4::<GCOptions>(ret);
+                return;
+            }
+            let mut filename = Local::<String>::new();
+            if MaybeLocal::<String>::to_local(&raw const maybe_filename, &raw mut filename) {
+                let buffer_size =
+                    String::utf8_length(Local::<String>::arrow(&raw const filename), isolate).wrapping_add(1);
+                rt::scoped!(
+                    UniquePtrI8Array,
+                    buffer =
+                        UniquePtrI8Array::with_ptr(rt::operator_new(rt::array_size::<i8>(buffer_size, 0)) as *mut i8)
+                );
+                String::write_utf8(
+                    Local::<String>::arrow(&raw const filename),
+                    isolate,
+                    buffer.get(),
+                    buffer_size,
+                    WriteFlags::NULL_TERMINATE as i32,
+                    std::ptr::null_mut::<usize>(),
+                );
+                {
+                    rt::temp!(t, basic_string<i8>);
+                    <basic_string<i8>>::construct_with_s(t.p(), buffer.get(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::assign_move(&raw mut options.filename, t.live());
+                }
+                // Not setting found_options_object as the option only makes sense with
+                // properly set type anyways.
+                check!(found_options_object, c"found_options_object");
+            }
+        }
+    }
+    // If the parameter is not an object or if it does not define any relevant
+    // options, default to legacy behavior.
+    if !found_options_object {
+        {
+            rt::temp!(t, GCOptions);
+            GCOptions::get_default_for_truthy_without_options_bag(t.p());
+            just_move_2::<GCOptions>(ret, t.live());
+        }
+        return;
+    }
+    just_2::<GCOptions>(ret, &raw const options);
+}
+
+pub unsafe fn invoke_gc(isolate: *mut Isolate, gc_options: *mut GCOptions) {
+    let heap = isolate::Isolate::heap(isolate as *mut isolate::Isolate);
+    rt::object!(
+        stack_scope = EmbedderStackStateScope::construct(
+            heap,
+            if matches!((*gc_options).execution, ExecutionType::Async) {
+                EmbedderStackStateOrigin::ImplicitThroughTask
+            } else {
+                EmbedderStackStateOrigin::ExplicitInvocation
+            },
+            if matches!((*gc_options).execution, ExecutionType::Async) {
+                EmbedderStackState::NoHeapPointers
+            } else {
+                EmbedderStackState::MayContainHeapPointers
+            }
+        )
+    );
+    match (*gc_options).type_ {
+        GCType::Minor => {
+            Heap::collect_garbage(
+                heap,
+                AllocationSpace::NEW_SPACE,
+                GarbageCollectionReason::Testing,
+                GC_CALLBACK_FLAG_FORCED,
+                StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
+                StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::from_move(true),
+            );
+        }
+        GCType::Major => match (*gc_options).flavor {
+            Flavor::Regular => {
+                Heap::precise_collect_all_garbage(
+                    heap,
+                    <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::NoFlags),
+                    GarbageCollectionReason::Testing,
+                    GC_CALLBACK_FLAG_FORCED,
+                );
+            }
+            Flavor::LastResort => {
+                Heap::collect_all_available_garbage(heap, GarbageCollectionReason::Testing);
+            }
+        },
+        GCType::MajorWithSnapshot => {
+            Heap::precise_collect_all_garbage(
+                heap,
+                <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::NoFlags),
+                GarbageCollectionReason::Testing,
+                GC_CALLBACK_FLAG_FORCED,
+            );
+            let heap_profiler = Heap::heap_profiler(heap);
+            {
+                rt::temp!(t, basic_string<i8>);
+                HeapProfiler::take_snapshot_to_file(
+                    heap_profiler,
+                    HeapProfiler::get_default_heap_snapshot_options_for_testing_usage(),
+                    {
+                        <basic_string<i8>>::construct_copy(t.p(), &raw const (*gc_options).filename);
+                        t.live()
+                    },
+                );
+            }
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AsyncGC {
+    pub base: CancelableTask,
+    pub isolate: *mut Isolate,
+    /// We use Persistent and not Global here because d8 can terminate the main
+    /// thread prematurely (with `d8.terminate()`) while an AsyncGC task is still
+    /// scheduled. In such a case we must not destroy the Persistent below.
+    pub ctx: Persistent<Context>,
+    pub resolver: Persistent<PromiseResolver>,
+    pub options: GCOptions,
+}
+
+impl AsyncGC {
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        resolver: Local<PromiseResolver>,
+        options: *mut GCOptions,
+    ) {
+        CancelableTask::construct(this as *mut CancelableTask, isolate as *mut isolate::Isolate);
+        (*this).base.base_cancelable.vptr = &raw const ASYNC_GC_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base_task.vptr = &raw const ASYNC_GC_VTABLE.0.1.slots as *const rt::Table;
+        (*this).isolate = isolate;
+        (*this).ctx = Persistent::<Context>::with_isolate(isolate, Isolate::get_current_context(isolate));
+        (*this).resolver = Persistent::<PromiseResolver>::with_isolate(isolate, resolver);
+        GCOptions::construct_copy(&raw mut (*this).options, options);
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        // Check if the task was running and not cancelled.
+        let mut previous = CancelableStatus::Waiting;
+        if Cancelable::try_run(this as *mut Cancelable, &raw mut previous)
+            || matches!(previous, CancelableStatus::Running)
+        {
+            PersistentBase::<Context>::reset(&raw mut (*this).ctx.base);
+            PersistentBase::<PromiseResolver>::reset(&raw mut (*this).resolver.base);
+        } else {
+            // The task is never cancelled manually but only on Isolate tear down
+            // which destroyes the handles unconditionally. As such, this doesn't
+            // create leaks.
+        }
+        GCOptions::destroy(&raw mut (*this).options);
+        Persistent::<PromiseResolver>::destroy(&raw mut (*this).resolver);
+        Persistent::<Context>::destroy(&raw mut (*this).ctx);
+        CancelableTask::destroy(this as *mut CancelableTask);
+    }
+
+    #[inline]
+    pub unsafe fn run_internal(this: *mut Self) {
+        let _scope = rt::scoped(HandleScope::new((*this).isolate));
+        {
+            rt::temp!(t, GCOptions);
+            invoke_gc((*this).isolate, {
+                GCOptions::construct_copy(t.p(), &raw const (*this).options);
+                t.live()
+            });
+        }
+        let resolver =
+            Local::<PromiseResolver>::make_persistent_base((*this).isolate, &raw const (*this).resolver.base);
+        let ctx = Local::<Context>::make_persistent_base((*this).isolate, &raw const (*this).ctx.base);
+        rt::object!(microtasks_scope = MicrotasksScope::construct(ctx, MicrotasksScopeType::DoNotRunMicrotasks));
+        Maybe::<bool>::to_checked(&PromiseResolver::resolve(
+            Local::<PromiseResolver>::arrow(&raw const resolver),
+            ctx,
+            Local::<Value>::from_local_primitive(undefined((*this).isolate)),
+        ));
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AsyncGCVtable {
+    pub destroy: unsafe fn(*mut AsyncGC),
+    pub delete: unsafe fn(*mut AsyncGC),
+    pub run: unsafe fn(*mut AsyncGC),
+    pub run_internal: unsafe fn(*mut AsyncGC),
+}
+
+pub static ASYNC_GC_VTABLE: rt::Const<(rt::VTable<AsyncGCVtable>, rt::VTable<TaskVtable>)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: AsyncGCVtable {
+            destroy: AsyncGC::destroy,
+            delete: |p0| unsafe {
+                AsyncGC::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            run: |p0| unsafe { CancelableTask::run(p0 as *mut CancelableTask) },
+            run_internal: AsyncGC::run_internal,
+        },
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(AsyncGC, base.base_task) as isize),
+        type_info: std::ptr::null(),
+        slots: TaskVtable {
+            destroy: |p0| unsafe {
+                AsyncGC::destroy((p0 as *mut u8).sub(offset_of!(AsyncGC, base.base_task)) as *mut AsyncGC)
+            },
+            delete: |p0| unsafe {
+                AsyncGC::destroy((p0 as *mut u8).sub(offset_of!(AsyncGC, base.base_task)) as *mut AsyncGC);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(AsyncGC, base.base_task)) as *mut rt::c_void);
+            },
+            run: |p0| unsafe {
+                CancelableTask::run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask)
+            },
+        },
+    },
+));
+
+impl GCExtension {
+    pub unsafe fn get_native_function_template(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        str_: Local<String>,
+    ) -> Local<FunctionTemplate> {
+        FunctionTemplate::make(
+            isolate,
+            Some(Self::gc),
+            Local::<Data>::from_local_value(Local::<Value>::new()),
+            Local::<Signature>::new(),
+            0,
+            ConstructorBehavior::Throw,
+            SideEffectType::HasSideEffect,
+            std::ptr::null::<CFunction>(),
+            0,
+            0,
+            0,
+        )
+    }
+
+    pub unsafe fn gc(info: *const FunctionCallbackInfo<Value>) {
+        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+        // Immediate bailout if no arguments are provided.
+        if FunctionCallbackInfo::<Value>::length(info) == 0 {
+            {
+                rt::temp!(t, GCOptions);
+                GCOptions::get_default(t.p());
+                invoke_gc(isolate, t.live());
+            }
+            return;
+        }
+        rt::object!(options = GCOptions::construct());
+        if {
+            rt::temp!(t, Maybe<GCOptions>);
+            parse(t.p(), isolate, info);
+            !Maybe::<GCOptions>::to_ptr(t.live(), options)
+        } {
+            // Parsing ran into an exception. Just bail out without GC in this case.
+            return;
+        }
+        match (*options).execution {
+            ExecutionType::Sync => {
+                rt::temp!(t, GCOptions);
+                GCOptions::construct_copy(t.p(), options);
+                invoke_gc(isolate, t.live());
+            }
+            ExecutionType::Async => {
+                let _scope = rt::scoped(HandleScope::new(isolate));
+                let resolver = MaybeLocal::<PromiseResolver>::to_local_checked(&mut PromiseResolver::make(
+                    Isolate::get_current_context(isolate),
+                ));
+                ReturnValue::<Value>::set_local::<Promise>(
+                    &mut FunctionCallbackInfo::<Value>::get_return_value(info),
+                    PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const resolver)),
+                );
+                rt::scoped!(
+                    shared_ptr<TaskRunner>,
+                    task_runner = Platform::get_foreground_task_runner(V8::get_current_platform(), isolate)
+                );
+                let object = task_runner.arrow() as *const TaskRunner;
+                rt::check!(
+                    ((**(object as *const *const TaskRunnerVtable)).non_nestable_tasks_enabled)(object),
+                    v8_fatal,
+                    c"task_runner->NonNestableTasksEnabled()"
+                );
+                TaskRunner::post_non_nestable_task(
+                    task_runner.arrow(),
+                    UniquePtrTask::from_unique_ptr_async_gc(
+                        &mut rt::scoped(make_unique_async_gc(isolate, resolver, options)).0,
+                    ),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_638_VALUE.p() }),
+                );
+            }
+        }
     }
 }

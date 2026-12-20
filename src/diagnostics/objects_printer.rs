@@ -5,41 +5,48 @@
 // From src/diagnostics/objects-printer.cc
 
 use crate::instance_types;
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::imports::stdout;
-use crate::include::v8_internal::kNullAddress;
+use crate::include::v8_internal::NULL_ADDRESS;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__math::traits::isnan_f64;
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__vector::vector::{vector_StackTraceDebugDetails, vector_Tagged_Object, vector_Tagged_SharedFunctionInfo};
 use crate::lib::ios::{dec, hex};
-use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::sstream::stringstream;
+use crate::lib::math::isnan_f64;
+use crate::lib::memory::UniquePtrI8Array;
+use crate::lib::optional::optional;
+use crate::lib::ostream::{basic_ostream, print_i8, print_str};
+use crate::lib::span::span;
+use crate::lib::sstream::basic_stringstream;
 use crate::lib::string::basic_string;
+use crate::lib::vector::{
+    VectorObjectTaggedAllocator, VectorSharedFunctionInfoTaggedAllocator, VectorStackTraceDebugDetails,
+};
 use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag, JSDispatchHandleAliasTag};
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::unreachable;
 use crate::src::base::numbers::double::double_to_uint64;
-use crate::src::base::strings::SNPrintF;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strings::sn_print_f;
+use crate::src::base::strong_alias::{StrongAlias, print_gc_epoch};
 use crate::src::builtins::builtins::Builtins;
 use crate::src::common::globals::{
-    extended_map_kind, kAcquireLoad, kMaxSafeInteger, kMinSafeInteger, kRelaxedLoad, op_shl_ExtendedMapKind,
+    ACQUIRE_LOAD, ExtendedMapKind, HeapObjectReferenceType, MAX_SAFE_INTEGER, MIN_SAFE_INTEGER, RELAXED_LOAD,
+    print_extended_map_kind,
 };
 use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
 use crate::src::common::scoped_modification::ScopedModification;
-use crate::src::copies::base::macros::RoundDown_4294967296_usize;
+use crate::src::copies::base::macros::round_down_4294967296;
 use crate::src::debug::debug_wasm_objects::WasmValueObject;
 use crate::src::execution::frames::{
-    CommonFrame, JavaScriptFrame, JavaScriptFrame_vtable, StackFrame, StackFrameIterator, StackFrameIteratorBase,
-    StackFrame_Type, StackFrame_vtable,
+    CommonFrame, JavaScriptFrame, JavaScriptFrameVtable, StackFrame, StackFrameIterator, StackFrameIteratorBase,
+    StackFramePrintMode, StackFrameType, StackFrameVtable,
 };
-use crate::src::execution::isolate::Isolate;
-use crate::src::execution::isolate_utils::GetIsolateFromHeapObject;
+use crate::src::execution::isolate::{Isolate, PrintStackMode};
+use crate::src::execution::isolate_utils::get_isolate_from_heap_object;
 use crate::src::handles::handles::HandleScope;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::ic::handler_configuration::{LoadHandler, StoreHandler};
-use crate::src::numbers::conversions::{DoubleToInteger, IsMinusZero};
+use crate::src::numbers::conversions::{double_to_integer, is_minus_zero};
+use crate::src::objects::{objects, tagged_impl};
 use crate::src::objects::abstract_code::AbstractCode;
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::api_callbacks::{AccessCheckInfo, AccessorInfo, InterceptorInfo};
@@ -48,16 +55,15 @@ use crate::src::objects::bigint::{BigInt, BigIntBase};
 use crate::src::objects::bytecode_array::{BytecodeArray, BytecodeWrapper};
 use crate::src::objects::call_site_info::CallSiteInfo;
 use crate::src::objects::casting::{
-    Cast_569, Cast_HeapObject_ptr, Is_ExtendedMap, Is_False, Is_JSObject, Is_Null, Is_String_, Is_True, Is_Undefined,
-    TrustedCast_HeapObject_ptr, UncheckedCast_543, internal_Cast_T_SourceLocation_520_31341,
-    internal_Cast_Tagged_Object_SourceLocation_520_19179, internal_UncheckedCast_T_244_a746d,
-    internal_UncheckedCast_Tagged_Object_244_56155,
+    cast, cast_ptr, is_heap_object, trusted_cast_ptr, unchecked_cast, unchecked_cast_2, unchecked_cast_ptr,
 };
 use crate::src::objects::cell::Cell;
 use crate::src::objects::code::{Code, CodeWrapper, GcSafeCode};
-use crate::src::objects::code_kind::CodeKindToString;
+use crate::src::objects::code_kind::code_kind_to_string;
 use crate::src::objects::compilation_cache_table::CompilationCacheTable;
-use crate::src::objects::contexts::{Context, ContextCell, NativeContext, ScriptContextTable};
+use crate::src::objects::contexts::{
+    Context, ContextCell, ContextCellState, NativeContext, ScriptContextTable, print_context_cell_state,
+};
 use crate::src::objects::cpp_heap_external_object::CppHeapExternalObject;
 use crate::src::objects::data_handler::DataHandler;
 use crate::src::objects::debug_objects::{
@@ -70,14 +76,14 @@ use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache};
 use crate::src::objects::dictionary::{
     GlobalDictionary, NameDictionary, NumberDictionary, SimpleNameDictionary, SimpleNumberDictionary,
 };
-use crate::src::objects::elements_kind::ElementsKindToString;
+use crate::src::objects::elements_kind::elements_kind_to_string;
 use crate::src::objects::embedder_data_array::EmbedderDataArray;
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackMetadata, FeedbackVector};
 use crate::src::objects::field_type::FieldType;
 use crate::src::objects::fixed_array::{
     ArrayList, FixedArray, FixedArrayExact, ProtectedFixedArray, ProtectedWeakFixedArray, TaggedArrayBase,
-    TaggedArrayBase_442b, TrustedFixedArray, TrustedWeakFixedArray, WeakArrayList, WeakFixedArray,
+    TaggedArrayBaseScriptContextTable, TrustedFixedArray, TrustedWeakFixedArray, WeakArrayList, WeakFixedArray,
     WeakHomomorphicFixedArray,
 };
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
@@ -89,11 +95,13 @@ use crate::src::objects::hash_table::{
     EphemeronHashTable, NameToIndexHashTable, ObjectHashSet, ObjectHashTable, ObjectTwoHashTable, RegisteredSymbolTable,
 };
 use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
-use crate::src::objects::heap_object::{HeapObject, IsAccessorPair, IsMap, IsWasmCustomMap_Tagged_HeapObject};
+use crate::src::objects::heap_object::{
+    CastTraitsString, HeapObject, is_accessor_pair, is_map, is_wasm_custom_map_heap_object,
+};
 use crate::src::objects::hole::Hole;
-use crate::src::objects::instance_type::{IsAnyWasmObjectMap, IsContextMap, IsJSObjectMap, IsTrustedObject_InstanceType};
+use crate::src::objects::instance_type::{is_any_wasm_object_map, is_context_map, is_js_object_map, is_trusted_object};
 use crate::src::objects::instruction_stream::InstructionStream;
-use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
+use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::js_array::{JSArray, JSArrayIterator, TemplateLiteralObject};
 use crate::src::objects::js_array_buffer::{
     JSArrayBuffer, JSArrayBufferView, JSDataView, JSDataViewOrRabGsabDataView, JSDetachedTypedArray, JSRabGsabDataView,
@@ -150,23 +158,26 @@ use crate::src::objects::literal_objects::{
     RegExpBoilerplateDescription,
 };
 use crate::src::objects::managed::CppGCManagedBase;
-use crate::src::objects::map::{ExtendedMap, IsMetaMap, IsMetaMap_HeapObject_ptr, Map, NormalizedMapCache};
+use crate::src::objects::map::{
+    CastTraitsExtendedMap, ExtendedMap, Map, NormalizedMapCache, is_meta_map, is_meta_map_heap_object_ptr,
+};
 use crate::src::objects::megadom_handler::MegaDomHandler;
 use crate::src::objects::microtask::{AsyncResumeTask, CallableTask, CallbackTask, Microtask};
 use crate::src::objects::module::{JSDeferredModuleNamespace, JSModuleNamespace, Module, ScriptOrModule};
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::number_string_cache::DoubleStringCache;
 use crate::src::objects::objects::{
-    Brief, Object, OutsideSandboxOrInReadonlySpace, Print, Print_ostream_ref, kVariableSizeSentinel,
-    op_shl_InstanceType,
+    Brief, CastTraitsJSObject, Object, VARIABLE_SIZE_SENTINEL, outside_sandbox_or_in_readonly_space, print,
+    print_brief, print_instance_type, print_with_os,
 };
-use crate::src::objects::oddball::{Boolean, False, Null, Oddball, True, Undefined};
+use crate::src::objects::oddball::{
+    Boolean, CastTraitsFalse, CastTraitsNull, CastTraitsTrue, CastTraitsUndefined, False, Null, Oddball, True,
+    Undefined,
+};
 use crate::src::objects::oddball_predicates::{
-    IsArgumentsMarker_HeapObject_ptr, IsBasicBlockCountersMarker_HeapObject_ptr, IsExceptionHole_HeapObject_ptr,
-    IsHashTableHole_HeapObject_ptr, IsOptimizedOut_HeapObject_ptr, IsPromiseHole_HeapObject_ptr,
-    IsPropertyCellHole_HeapObject_ptr, IsSelfReferenceMarker_HeapObject_ptr, IsStaleRegister_HeapObject_ptr,
-    IsTdzHole_HeapObject_ptr, IsTerminationException_HeapObject_ptr, IsTheHole_HeapObject_ptr,
-    IsUndefined_Tagged_HeapObject, IsUninitializedHole_HeapObject_ptr, IsWasmNull_Tagged_HeapObject,
+    is_arguments_marker, is_basic_block_counters_marker, is_exception_hole, is_hash_table_hole, is_optimized_out,
+    is_promise_hole, is_property_cell_hole, is_self_reference_marker, is_stale_register, is_tdz_hole,
+    is_termination_exception, is_the_hole, is_undefined, is_uninitialized_hole, is_wasm_null_heap_object,
 };
 use crate::src::objects::ordered_hash_table::{
     OrderedHashMap, OrderedHashSet, OrderedNameDictionary, SmallOrderedHashMap, SmallOrderedHashSet,
@@ -181,11 +192,11 @@ use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::property_descriptor_object::PropertyDescriptorObject;
 use crate::src::objects::property_details::{
-    PropertyDetails, PropertyDetails_PrintMode, kInvalidEnumCacheSentinel, property_location,
+    INVALID_ENUM_CACHE_SENTINEL, PropertyDetails, PropertyDetailsPrintMode, PropertyLocation,
 };
 use crate::src::objects::prototype_info::PrototypeInfo;
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
-use crate::src::objects::scope_info::ScopeInfo;
+use crate::src::objects::scope_info::{ScopeInfo, print_scope_type};
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{
     InterpreterData, OnHeapBasicBlockProfilerData, PreparseData, SharedFunctionInfo, SharedFunctionInfoWrapper,
@@ -198,14 +209,14 @@ use crate::src::objects::source_text_module::{
 };
 use crate::src::objects::string::{
     ConsString, ExternalOneByteString, ExternalString, ExternalTwoByteString, InternalizedString, SeqOneByteString,
-    SeqString, SeqTwoByteString, SlicedString, String_, ThinString,
+    SeqString, SeqTwoByteString, SlicedString, String, ThinString,
 };
 use crate::src::objects::string_set::StringSet;
 use crate::src::objects::struct_::{AccessorPair, ClassPositions, ForInEnumeratorHolder, Struct, Tuple2};
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 use crate::src::objects::synthetic_module::SyntheticModule;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
-use crate::src::objects::tagged_impl::{Print_1_usize, ShortPrint, ShortPrint_StringStream_ptr, TaggedImpl};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedStringUnion};
+use crate::src::objects::tagged_impl::{short_print_ostream, short_print_string_stream};
 use crate::src::objects::template_objects::TemplateObjectDescription;
 use crate::src::objects::templates::{
     DictionaryTemplateInfo, FunctionTemplateInfo, FunctionTemplateRareData, ObjectTemplateInfo, TemplateInfo,
@@ -222,15 +233,15 @@ use crate::src::objects::turboshaft_types::{
     TurboshaftWord32RangeType, TurboshaftWord32SetType, TurboshaftWord32Type, TurboshaftWord64RangeType,
     TurboshaftWord64SetType, TurboshaftWord64Type,
 };
-use crate::src::objects::union::internal_Union_e13b5;
-use crate::src::roots::roots::GetReadOnlyRoots;
+use crate::src::objects::union::Union;
+use crate::src::roots::roots::get_read_only_roots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::sandbox::js_dispatch_table::JSDispatchTable;
-use crate::src::strings::string_stream::{HeapStringAllocator, StringAllocator, StringStream};
-use crate::src::utils::ostreams::{AsHex, StdoutStream, op_shl};
-use crate::src::utils::utils::PrintF;
+use crate::src::strings::string_stream::{HeapStringAllocator, ObjectPrintMode, StringAllocator, StringStream};
+use crate::src::utils::ostreams::{AsHex, StdoutStream, print_as_hex};
+use crate::src::utils::utils::print_f;
 use crate::src::wasm::wasm_code_manager::{WasmCode, WasmCodeManager};
-use crate::src::wasm::wasm_engine::GetWasmCodeManager;
+use crate::src::wasm::wasm_engine::get_wasm_code_manager;
 use crate::src::wasm::wasm_objects::{
     WasmArray, WasmCapiFunctionData, WasmContinuationObject, WasmCustomMap, WasmCustomMapWrapper, WasmDispatchTable,
     WasmDispatchTableForImports, WasmExceptionPackage, WasmExceptionTag, WasmExportedFunctionData, WasmFastApiCallData,
@@ -241,24 +252,21 @@ use crate::src::wasm::wasm_objects::{
 };
 use rt::offset_of;
 
-pub static kUnavailableString: rt::Const<[i8; 12]> = rt::Const::new(rt::chars(b"unavailable"));
+pub static UNAVAILABLE_STRING: rt::Const<[i8; 12]> = rt::Const::new(rt::chars(b"unavailable"));
 
-pub unsafe fn PrintDouble(os: *mut ostream, val: f64) {
-    if IsMinusZero(val) {
-        op_shl_char_traits_i8_i8_ptr(os, c"-0.0".as_ptr());
-    } else if val == DoubleToInteger(val) && val >= kMinSafeInteger && val <= kMaxSafeInteger {
+pub unsafe fn print_double(os: *mut basic_ostream, val: f64) {
+    if is_minus_zero(val) {
+        print_str(os, c"-0.0".as_ptr());
+    } else if val == double_to_integer(val) && val >= MIN_SAFE_INTEGER && val <= MAX_SAFE_INTEGER {
         // Print integer HeapNumbers in safe integer range with max precision: as
         // 9007199254740991.0 instead of 9.0072e+15
         let i: isize = rt::f64_to_isize(val);
-        op_shl_char_traits_i8_i8_ptr(ostream::op_shl_isize(os, i), c".0".as_ptr());
+        print_str(basic_ostream::shl_isize(os, i), c".0".as_ptr());
     } else if isnan_f64(val) {
-        op_shl_char_traits_i8_i8_ptr(
-            ostream::__Cr_op_shl_fn_912af(
-                ostream::op_shl_usize(
-                    ostream::__Cr_op_shl_fn_912af(
-                        op_shl_char_traits_i8_i8_ptr(ostream::op_shl_f64(os, val), c" (0x".as_ptr()),
-                        Some(hex),
-                    ),
+        print_str(
+            basic_ostream::shl_2(
+                basic_ostream::shl_usize(
+                    basic_ostream::shl_2(print_str(basic_ostream::shl_f64(os, val), c" (0x".as_ptr()), Some(hex)),
                     double_to_uint64(val),
                 ),
                 Some(dec),
@@ -266,232 +274,238 @@ pub unsafe fn PrintDouble(os: *mut ostream, val: f64) {
             c")".as_ptr(),
         );
     } else {
-        ostream::op_shl_f64(os, val);
+        basic_ostream::shl_f64(os, val);
     }
 }
 
 impl HeapObject {
-    pub unsafe fn Print(this: *mut Self) { Self::Print_Tagged_Object(Tagged_Object::new_HeapObject_ptr(this)); }
+    pub unsafe fn print(this: *mut Self) { Self::print_with_obj(TaggedObject::from_heap_object(this)); }
 
-    pub unsafe fn Print_Tagged_Object(obj: Tagged_Object) { Print(obj); }
+    pub unsafe fn print_with_obj(obj: TaggedObject) { print(obj); }
 
-    pub unsafe fn Print_Tagged_Object_ostream_ref(obj: Tagged_Object, os: *mut ostream) { Print_ostream_ref(obj, os); }
+    pub unsafe fn print_with_obj_and_os(obj: TaggedObject, os: *mut basic_ostream) { print_with_os(obj, os); }
 
     /// Dispatched behavior.
-    pub unsafe fn HeapObjectShortPrint(this: *mut Self, os: *mut ostream) {
-        op_shl_char_traits_i8_i8_ptr(op_shl(os, &AsHex::Address(Self::ptr(this))), c" ".as_ptr());
-        // ShortPrint of various object types (e.g. JSPrimitiveWrapper, Tuple2, Cell,
-        // PropertyCell, ContextCell, etc.) recursively calls ShortPrint on nested
+    pub unsafe fn heap_object_short_print(this: *mut Self, os: *mut basic_ostream) {
+        print_str(print_as_hex(os, &AsHex::address(Self::ptr(this))), c" ".as_ptr());
+        // short_print of various object types (e.g. JSPrimitiveWrapper, Tuple2, Cell,
+        // PropertyCell, ContextCell, etc.) recursively calls short_print on nested
         // tagged fields. With in-sandbox memory corruption, an attacker can construct
         // arbitrarily deep chains or cycles of such objects to exhaust the native
         // stack during diagnostic printing. Limit the recursion depth to prevent
         // stack overflows.
-        let kMaxShortPrintRecursionDepth: i32 = 4;
-        if *HeapObject_HeapObjectShortPrint_recursion_depth.p() >= kMaxShortPrintRecursionDepth {
-            op_shl_char_traits_i8_i8_ptr(os, c"<...>".as_ptr());
+        let max_short_print_recursion_depth: i32 = 4;
+        if *RECURSION_DEPTH.p() >= max_short_print_recursion_depth {
+            print_str(os, c"<...>".as_ptr());
             return;
         }
-        let _recursion_guard = rt::scoped(ScopedModification::<i32>::new(
-            HeapObject_HeapObjectShortPrint_recursion_depth.p(),
-            (*HeapObject_HeapObjectShortPrint_recursion_depth.p()).wrapping_add(1),
-        ));
-        if IsWasmNull_Tagged_HeapObject(Tagged_HeapObject::new_HeapObject_ptr(this)) {
-            op_shl_char_traits_i8_i8_ptr(os, c"WasmNull".as_ptr());
+        let _recursion_guard =
+            rt::scoped(ScopedModification::<i32>::new(RECURSION_DEPTH.p(), (*RECURSION_DEPTH.p()).wrapping_add(1)));
+        if is_wasm_null_heap_object(TaggedHeapObject::from_heap_object(this)) {
+            print_str(os, c"WasmNull".as_ptr());
             return;
         }
-        if Is_String_(this) {
-            let mut allocator = HeapStringAllocator::new();
-            let _allocator = rt::guard(&raw mut allocator);
+        if is_heap_object::<String, CastTraitsString>(this) {
+            rt::scoped!(HeapStringAllocator, allocator = HeapStringAllocator::new());
             let mut accumulator =
-                StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
-            String_::StringShortPrint(
-                Cast_HeapObject_ptr::<String_>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
+            String::string_short_print(
+                cast_ptr::<Self, String, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                 &raw mut accumulator,
             );
-            op_shl_char_traits_i8_i8_ptr(os, rt::scoped(StringStream::ToCString(&raw const accumulator)).0.get());
+            print_str(os, rt::scoped(StringStream::to_c_string(&raw const accumulator)).0.get());
             return;
         }
-        if Is_JSObject(this) {
-            let mut allocator = HeapStringAllocator::new();
-            let _allocator_2 = rt::guard(&raw mut allocator);
+        if is_heap_object::<JSObject, CastTraitsJSObject>(this) {
+            rt::scoped!(HeapStringAllocator, allocator = HeapStringAllocator::new());
             let mut accumulator =
-                StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
-            JSObject::JSObjectShortPrint(
-                Cast_HeapObject_ptr::<JSObject>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
+            JSObject::js_object_short_print(
+                cast_ptr::<Self, JSObject, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                 &raw mut accumulator,
             );
-            op_shl_char_traits_i8_i8_ptr(os, rt::scoped(StringStream::ToCString(&raw const accumulator)).0.get());
+            print_str(os, rt::scoped(StringStream::to_c_string(&raw const accumulator)).0.get());
             return;
         }
-        let instance_type = Map::instance_type(Self::map(this).op_arrow());
+        let instance_type = Map::instance_type(Self::map(this).arrow());
         // Skip invalid trusted objects. Technically it'd be fine to still handle
         // them below since we only print the objects, but such an object will
         // quickly lead to out-of-sandbox segfaults and so fuzzers will complain.
-        if IsTrustedObject_InstanceType(instance_type)
-            && !OutsideSandboxOrInReadonlySpace(Tagged_HeapObject::new_HeapObject_ptr(this))
+        if is_trusted_object(instance_type)
+            && !outside_sandbox_or_in_readonly_space(TaggedHeapObject::from_heap_object(this))
         {
-            op_shl_char_traits_i8_i8_ptr(os, c"<Invalid TrustedObject (outside trusted space)>\n".as_ptr());
+            print_str(os, c"<Invalid TrustedObject (outside trusted space)>\n".as_ptr());
             return;
         }
         match instance_type {
             instance_types::MAP_TYPE => {
-                let map = Cast_HeapObject_ptr::<Map>(this, SourceLocation::CurrentIfDebug());
-                if IsMetaMap(map) {
+                let map = cast_ptr::<Self, Map, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                if is_meta_map(map) {
                     // This is one of the meta maps, print only relevant fields.
-                    op_shl_char_traits_i8_i8_ptr(
-                        crate::src::objects::objects::op_shl(
-                            op_shl_char_traits_i8_i8_ptr(os, c"<MetaMap (".as_ptr()),
-                            &Brief::new::<1>(Map::native_context_or_null(map.op_arrow()).base),
+                    print_str(
+                        print_brief(
+                            print_str(os, c"<MetaMap (".as_ptr()),
+                            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
+                                Map::native_context_or_null(map.arrow()).base,
+                            ),
                         ),
                         c")>".as_ptr(),
                     );
                 } else {
-                    if Map::is_extended_map(map.op_arrow()) {
-                        op_shl_char_traits_i8_i8_ptr(os, c"<ExtendedMap".as_ptr());
+                    if Map::is_extended_map(map.arrow()) {
+                        print_str(os, c"<ExtendedMap".as_ptr());
                     } else {
-                        op_shl_char_traits_i8_i8_ptr(os, c"<Map".as_ptr());
+                        print_str(os, c"<Map".as_ptr());
                     }
-                    if Map::instance_size(map.op_arrow()) != kVariableSizeSentinel {
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_i32(
-                                op_shl_char_traits_i8_i8_ptr(os, c"[".as_ptr()),
-                                Map::instance_size(map.op_arrow()),
-                            ),
+                    if Map::instance_size(map.arrow()) != VARIABLE_SIZE_SENTINEL {
+                        print_str(
+                            basic_ostream::shl_i32(print_str(os, c"[".as_ptr()), Map::instance_size(map.arrow())),
                             c"]".as_ptr(),
                         );
                     }
-                    op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
-                    if IsJSObjectMap(map) {
-                        op_shl_char_traits_i8_i8_ptr(os, ElementsKindToString(Map::elements_kind(map.op_arrow())));
+                    print_str(os, c"(".as_ptr());
+                    if is_js_object_map(map) {
+                        print_str(os, elements_kind_to_string(Map::elements_kind(map.arrow())));
                     } else {
-                        op_shl_InstanceType(os, Map::instance_type(map.op_arrow()));
+                        print_instance_type(os, Map::instance_type(map.arrow()));
                     }
-                    op_shl_char_traits_i8_i8_ptr(os, c")>".as_ptr());
+                    print_str(os, c")>".as_ptr());
                 }
             }
             instance_types::AWAIT_CONTEXT_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<AwaitContext generator= ".as_ptr());
-                let mut allocator = HeapStringAllocator::new();
-                let _allocator_3 = rt::guard(&raw mut allocator);
+                print_str(os, c"<AwaitContext generator= ".as_ptr());
+                rt::scoped!(HeapStringAllocator, allocator = HeapStringAllocator::new());
                 let mut accumulator =
-                    StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
-                ShortPrint_StringStream_ptr::<1>(
+                    StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
+                short_print_string_stream::<{ HeapObjectReferenceType::STRONG as i32 }>(
                     Context::extension(
-                        Cast_HeapObject_ptr::<Context>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                        cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                     )
                     .base,
                     &raw mut accumulator,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, rt::scoped(StringStream::ToCString(&raw const accumulator)).0.get());
-                op_shl_char_traits_i8(os, b'>' as i8);
+                print_str(os, rt::scoped(StringStream::to_c_string(&raw const accumulator)).0.get());
+                print_i8(os, b'>' as i8);
             }
             instance_types::BLOCK_CONTEXT_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<BlockContext[".as_ptr()),
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(os, c"<BlockContext[".as_ptr()),
                         Context::length(
-                            Cast_HeapObject_ptr::<Context>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::CATCH_CONTEXT_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<CatchContext[".as_ptr()),
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(os, c"<CatchContext[".as_ptr()),
                         Context::length(
-                            Cast_HeapObject_ptr::<Context>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::DEBUG_EVALUATE_CONTEXT_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<DebugEvaluateContext[".as_ptr()),
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(os, c"<DebugEvaluateContext[".as_ptr()),
                         Context::length(
-                            Cast_HeapObject_ptr::<Context>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::EVAL_CONTEXT_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<EvalContext[".as_ptr()),
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(os, c"<EvalContext[".as_ptr()),
                         Context::length(
-                            Cast_HeapObject_ptr::<Context>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::FUNCTION_CONTEXT_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<FunctionContext[".as_ptr()),
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(os, c"<FunctionContext[".as_ptr()),
                         Context::length(
-                            Cast_HeapObject_ptr::<Context>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::MODULE_CONTEXT_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<ModuleContext[".as_ptr()),
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(os, c"<ModuleContext[".as_ptr()),
                         Context::length(
-                            Cast_HeapObject_ptr::<Context>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::NATIVE_CONTEXT_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<NativeContext[".as_ptr()),
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(os, c"<NativeContext[".as_ptr()),
                         Context::length(
-                            Cast_HeapObject_ptr::<Context>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::SCRIPT_CONTEXT_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<ScriptContext[".as_ptr()),
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(os, c"<ScriptContext[".as_ptr()),
                         Context::length(
-                            Cast_HeapObject_ptr::<Context>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::WITH_CONTEXT_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<WithContext[".as_ptr()),
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(os, c"<WithContext[".as_ptr()),
                         Context::length(
-                            Cast_HeapObject_ptr::<Context>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::SCRIPT_CONTEXT_TABLE_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_u32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<ScriptContextTable[".as_ptr()),
-                        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
-                            &mut TaggedArrayBase_442b::internal_capacity_const_4ef1a(
-                                Cast_HeapObject_ptr::<ScriptContextTable>(this, SourceLocation::CurrentIfDebug())
-                                    .op_arrow() as *const TaggedArrayBase_442b,
+                print_str(
+                    basic_ostream::shl_u32(
+                        print_str(os, c"<ScriptContextTable[".as_ptr()),
+                        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(
+                            &mut TaggedArrayBaseScriptContextTable::capacity(
+                                cast_ptr::<Self, ScriptContextTable, TaggedHeapObject>(
+                                    this,
+                                    SourceLocation::current_if_debug(),
+                                )
+                                .arrow() as *const TaggedArrayBaseScriptContextTable,
                             ),
                         ),
                     ),
@@ -499,132 +513,138 @@ impl HeapObject {
                 );
             }
             instance_types::HASH_TABLE_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<HashTable[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<HashTable[".as_ptr()),
                         &FixedArrayBase::length(
-                            Cast_HeapObject_ptr::<FixedArray>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                                as *const FixedArrayBase,
+                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow() as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::ORDERED_HASH_MAP_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<OrderedHashMap[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<OrderedHashMap[".as_ptr()),
                         &FixedArrayBase::length(
-                            Cast_HeapObject_ptr::<FixedArray>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                                as *const FixedArrayBase,
+                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow() as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::ORDERED_HASH_SET_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<OrderedHashSet[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<OrderedHashSet[".as_ptr()),
                         &FixedArrayBase::length(
-                            Cast_HeapObject_ptr::<FixedArray>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                                as *const FixedArrayBase,
+                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow() as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::ORDERED_NAME_DICTIONARY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<OrderedNameDictionary[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<OrderedNameDictionary[".as_ptr()),
                         &FixedArrayBase::length(
-                            Cast_HeapObject_ptr::<FixedArray>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                                as *const FixedArrayBase,
+                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow() as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::NAME_DICTIONARY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<NameDictionary[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<NameDictionary[".as_ptr()),
                         &FixedArrayBase::length(
-                            Cast_HeapObject_ptr::<FixedArray>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                                as *const FixedArrayBase,
+                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow() as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::SWISS_NAME_DICTIONARY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_u32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<SwissNameDictionary[".as_ptr()),
-                        SwissNameDictionary::Capacity(
-                            Cast_HeapObject_ptr::<SwissNameDictionary>(this, SourceLocation::CurrentIfDebug())
-                                .op_arrow(),
+                print_str(
+                    basic_ostream::shl_u32(
+                        print_str(os, c"<SwissNameDictionary[".as_ptr()),
+                        SwissNameDictionary::capacity(
+                            cast_ptr::<Self, SwissNameDictionary, TaggedHeapObject>(
+                                this,
+                                SourceLocation::current_if_debug(),
+                            )
+                            .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::GLOBAL_DICTIONARY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<GlobalDictionary[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<GlobalDictionary[".as_ptr()),
                         &FixedArrayBase::length(
-                            Cast_HeapObject_ptr::<FixedArray>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                                as *const FixedArrayBase,
+                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow() as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::NUMBER_DICTIONARY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<NumberDictionary[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<NumberDictionary[".as_ptr()),
                         &FixedArrayBase::length(
-                            Cast_HeapObject_ptr::<FixedArray>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                                as *const FixedArrayBase,
+                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow() as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<SimpleNumberDictionary[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<SimpleNumberDictionary[".as_ptr()),
                         &FixedArrayBase::length(
-                            Cast_HeapObject_ptr::<FixedArray>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                                as *const FixedArrayBase,
+                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow() as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::FIXED_ARRAY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<FixedArray[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<FixedArray[".as_ptr()),
                         &FixedArrayBase::length(
-                            Cast_HeapObject_ptr::<FixedArray>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                                as *const FixedArrayBase,
+                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow() as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<ObjectBoilerplateDescription[".as_ptr()),
-                        &<TaggedArrayBase<ObjectBoilerplateDescription, Object>>::internal_capacity_const_fcddd(
-                            Cast_HeapObject_ptr::<ObjectBoilerplateDescription>(this, SourceLocation::CurrentIfDebug())
-                                .op_arrow()
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<ObjectBoilerplateDescription[".as_ptr()),
+                        &<TaggedArrayBase<ObjectBoilerplateDescription, Object>>::capacity(
+                            cast_ptr::<Self, ObjectBoilerplateDescription, TaggedHeapObject>(
+                                this,
+                                SourceLocation::current_if_debug(),
+                            )
+                            .arrow()
                                 as *const TaggedArrayBase<ObjectBoilerplateDescription, Object>,
                         ),
                     ),
@@ -632,862 +652,921 @@ impl HeapObject {
                 );
             }
             instance_types::FIXED_DOUBLE_ARRAY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<FixedDoubleArray[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<FixedDoubleArray[".as_ptr()),
                         &FixedArrayBase::length(
-                            Cast_HeapObject_ptr::<FixedDoubleArray>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                                as *const FixedArrayBase,
+                            cast_ptr::<Self, FixedDoubleArray, TaggedHeapObject>(
+                                this,
+                                SourceLocation::current_if_debug(),
+                            )
+                            .arrow() as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::BYTE_ARRAY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<ByteArray[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<ByteArray[".as_ptr()),
                         &FixedArrayBase::length(
-                            Cast_HeapObject_ptr::<ByteArray>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                                as *const FixedArrayBase,
+                            cast_ptr::<Self, ByteArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow() as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::BYTECODE_ARRAY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<BytecodeArray[".as_ptr()),
-                        BytecodeArray::length(TrustedCast_HeapObject_ptr::<BytecodeArray>(this).op_arrow()),
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(os, c"<BytecodeArray[".as_ptr()),
+                        BytecodeArray::length(
+                            trusted_cast_ptr::<Self, Tagged<BytecodeArray>, TaggedHeapObject, BytecodeArray>(this)
+                                .arrow(),
+                        ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::DESCRIPTOR_ARRAY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i16(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<DescriptorArray[".as_ptr()),
+                print_str(
+                    basic_ostream::shl_i16(
+                        print_str(os, c"<DescriptorArray[".as_ptr()),
                         DescriptorArray::number_of_descriptors(
-                            Cast_HeapObject_ptr::<DescriptorArray>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                            cast_ptr::<Self, DescriptorArray, TaggedHeapObject>(
+                                this,
+                                SourceLocation::current_if_debug(),
+                            )
+                            .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::WEAK_FIXED_ARRAY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<WeakFixedArray[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<WeakFixedArray[".as_ptr()),
                         &FixedArrayBase::length(
-                            Cast_HeapObject_ptr::<WeakFixedArray>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                                as *const FixedArrayBase,
+                            cast_ptr::<Self, WeakFixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow() as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::TRUSTED_FIXED_ARRAY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<TrustedFixedArray[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<TrustedFixedArray[".as_ptr()),
                         &TrustedFixedArrayBase::length(
-                            TrustedCast_HeapObject_ptr::<TrustedFixedArray>(this).op_arrow()
-                                as *const TrustedFixedArrayBase,
+                            trusted_cast_ptr::<Self, Tagged<TrustedFixedArray>, TaggedHeapObject, TrustedFixedArray>(
+                                this,
+                            )
+                            .arrow() as *const TrustedFixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<TrustedWeakFixedArray[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<TrustedWeakFixedArray[".as_ptr()),
                         &TrustedFixedArrayBase::length(
-                            TrustedCast_HeapObject_ptr::<TrustedWeakFixedArray>(this).op_arrow()
-                                as *const TrustedFixedArrayBase,
+                            trusted_cast_ptr::<
+                                Self,
+                                Tagged<TrustedWeakFixedArray>,
+                                TaggedHeapObject,
+                                TrustedWeakFixedArray,
+                            >(this)
+                            .arrow() as *const TrustedFixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::PROTECTED_FIXED_ARRAY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<ProtectedFixedArray[".as_ptr()),
-                        &TrustedFixedArrayBase::length(
-                            TrustedCast_HeapObject_ptr::<ProtectedFixedArray>(this).op_arrow()
-                                as *const TrustedFixedArrayBase,
-                        ),
-                    ),
-                    c"]>".as_ptr(),
-                );
+                print_str(print_gc_epoch::<HeapObjectSizeTag>(print_str(os, c"<ProtectedFixedArray[".as_ptr()), &TrustedFixedArrayBase::length(trusted_cast_ptr::<Self, Tagged<ProtectedFixedArray>, TaggedHeapObject, ProtectedFixedArray>(this).arrow() as *const TrustedFixedArrayBase)), c"]>".as_ptr());
             }
             instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<ProtectedWeakFixedArray[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<ProtectedWeakFixedArray[".as_ptr()),
                         &TrustedFixedArrayBase::length(
-                            TrustedCast_HeapObject_ptr::<ProtectedWeakFixedArray>(this).op_arrow()
-                                as *const TrustedFixedArrayBase,
+                            trusted_cast_ptr::<
+                                Self,
+                                Tagged<ProtectedWeakFixedArray>,
+                                TaggedHeapObject,
+                                ProtectedWeakFixedArray,
+                            >(this)
+                            .arrow() as *const TrustedFixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::TRANSITION_ARRAY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<TransitionArray[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<TransitionArray[".as_ptr()),
                         &FixedArrayBase::length(
-                            Cast_HeapObject_ptr::<TransitionArray>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                                as *const FixedArrayBase,
+                            cast_ptr::<Self, TransitionArray, TaggedHeapObject>(
+                                this,
+                                SourceLocation::current_if_debug(),
+                            )
+                            .arrow() as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::PROPERTY_ARRAY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<PropertyArray[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<PropertyArray[".as_ptr()),
                         &PropertyArray::length(
-                            Cast_HeapObject_ptr::<PropertyArray>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                            cast_ptr::<Self, PropertyArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::CONTEXT_CELL_TYPE => {
-                let cell = Cast_HeapObject_ptr::<ContextCell>(this, SourceLocation::CurrentIfDebug());
-                crate::src::objects::contexts::op_shl(
-                    op_shl_char_traits_i8_i8_ptr(os, c"<ContextCell[".as_ptr()),
-                    ContextCell::state(cell.op_arrow()),
-                );
-                match ContextCell::state(cell.op_arrow()) {
-                    ContextCell::kConst | ContextCell::kSmi => {
-                        crate::src::objects::objects::op_shl(
-                            op_shl_char_traits_i8_i8_ptr(os, c"=".as_ptr()),
-                            &Brief::new::<1>(ContextCell::tagged_value(cell.op_arrow()).base.base),
+                let cell = cast_ptr::<Self, ContextCell, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                print_context_cell_state(print_str(os, c"<ContextCell[".as_ptr()), ContextCell::state(cell.arrow()));
+                match ContextCell::state(cell.arrow()) {
+                    ContextCellState::Const | ContextCellState::Smi => {
+                        print_brief(
+                            print_str(os, c"=".as_ptr()),
+                            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
+                                ContextCell::tagged_value(cell.arrow()).base.base,
+                            ),
                         );
                     }
-                    ContextCell::kInt32 => {
-                        ostream::op_shl_i32(
-                            op_shl_char_traits_i8_i8_ptr(os, c"=".as_ptr()),
-                            ContextCell::int32_value(cell.op_arrow()),
-                        );
+                    ContextCellState::Int32 => {
+                        basic_ostream::shl_i32(print_str(os, c"=".as_ptr()), ContextCell::int32_value(cell.arrow()));
                     }
-                    ContextCell::kFloat64 => {
-                        ostream::op_shl_f64(
-                            op_shl_char_traits_i8_i8_ptr(os, c"=".as_ptr()),
-                            ContextCell::float64_value(cell.op_arrow()),
-                        );
+                    ContextCellState::Float64 => {
+                        basic_ostream::shl_f64(print_str(os, c"=".as_ptr()), ContextCell::float64_value(cell.arrow()));
                     }
-                    ContextCell::kDetached => {}
-                    _ => {}
+                    ContextCellState::Detached => {}
                 }
-                op_shl_char_traits_i8_i8_ptr(os, c"]>".as_ptr());
+                print_str(os, c"]>".as_ptr());
             }
             instance_types::FEEDBACK_CELL_TYPE => {
-                let roots = GetReadOnlyRoots();
-                op_shl_char_traits_i8_i8_ptr(os, c"<FeedbackCell[".as_ptr());
-                if Self::map(this).base.base.op_eq::<1>(roots.no_closures_cell_map().base.base.base) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"no feedback".as_ptr());
-                } else if Self::map(this).base.base.op_eq::<1>(roots.one_closure_cell_map().base.base.base) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"one closure".as_ptr());
-                } else if Self::map(this).base.base.op_eq::<1>(roots.many_closures_cell_map().base.base.base) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"many closures".as_ptr());
+                let roots = get_read_only_roots();
+                print_str(os, c"<FeedbackCell[".as_ptr());
+                if Self::map(this).base.base.eq(roots.no_closures_cell_map().base.base.base) {
+                    print_str(os, c"no feedback".as_ptr());
+                } else if Self::map(this).base.base.eq(roots.one_closure_cell_map().base.base.base) {
+                    print_str(os, c"one closure".as_ptr());
+                } else if Self::map(this).base.base.eq(roots.many_closures_cell_map().base.base.base) {
+                    print_str(os, c"many closures".as_ptr());
                 } else {
-                    op_shl_char_traits_i8_i8_ptr(os, c"!!!INVALID MAP!!!".as_ptr());
+                    print_str(os, c"!!!INVALID MAP!!!".as_ptr());
                 }
-                op_shl_char_traits_i8_i8_ptr(os, c"]>".as_ptr());
+                print_str(os, c"]>".as_ptr());
             }
             instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<ClosureFeedbackCellArray[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<ClosureFeedbackCellArray[".as_ptr()),
                         &FixedArrayBase::length(
-                            Cast_HeapObject_ptr::<ClosureFeedbackCellArray>(this, SourceLocation::CurrentIfDebug())
-                                .op_arrow() as *const FixedArrayBase,
+                            cast_ptr::<Self, ClosureFeedbackCellArray, TaggedHeapObject>(
+                                this,
+                                SourceLocation::current_if_debug(),
+                            )
+                            .arrow() as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::FEEDBACK_VECTOR_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<FeedbackVector[".as_ptr()),
+                print_str(
+                    print_gc_epoch::<HeapObjectSizeTag>(
+                        print_str(os, c"<FeedbackVector[".as_ptr()),
                         &FeedbackVector::length(
-                            Cast_HeapObject_ptr::<FeedbackVector>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                            cast_ptr::<Self, FeedbackVector, TaggedHeapObject>(
+                                this,
+                                SourceLocation::current_if_debug(),
+                            )
+                            .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::FREE_SPACE_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<FreeSpace[".as_ptr()),
-                        FreeSpace::size(
-                            Cast_HeapObject_ptr::<FreeSpace>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
-                            kRelaxedLoad,
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(os, c"<FreeSpace[".as_ptr()),
+                        FreeSpace::size_with_relaxed_load_tag(
+                            cast_ptr::<Self, FreeSpace, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow(),
+                            RELAXED_LOAD,
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::PREPARSE_DATA_TYPE => {
-                let data = Cast_HeapObject_ptr::<PreparseData>(this, SourceLocation::CurrentIfDebug());
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_i32(
-                                op_shl_char_traits_i8_i8_ptr(os, c"<PreparseData[data=".as_ptr()),
-                                PreparseData::data_length(data.op_arrow()),
+                let data = cast_ptr::<Self, PreparseData, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(
+                            basic_ostream::shl_i32(
+                                print_str(os, c"<PreparseData[data=".as_ptr()),
+                                PreparseData::data_length(data.arrow()),
                             ),
                             c" children=".as_ptr(),
                         ),
-                        PreparseData::children_length(data.op_arrow()),
+                        PreparseData::children_length(data.arrow()),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE => {
-                let data = TrustedCast_HeapObject_ptr::<UncompiledDataWithoutPreparseData>(this);
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_i32(
-                                op_shl_char_traits_i8_i8_ptr(os, c"<UncompiledDataWithoutPreparseData (".as_ptr()),
-                                UncompiledData::start_position(data.op_arrow() as *const UncompiledData),
+                let data = trusted_cast_ptr::<
+                    Self,
+                    Tagged<UncompiledDataWithoutPreparseData>,
+                    TaggedHeapObject,
+                    UncompiledDataWithoutPreparseData,
+                >(this);
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(
+                            basic_ostream::shl_i32(
+                                print_str(os, c"<UncompiledDataWithoutPreparseData (".as_ptr()),
+                                UncompiledData::start_position(data.arrow() as *const UncompiledData),
                             ),
                             c", ".as_ptr(),
                         ),
-                        UncompiledData::end_position(data.op_arrow() as *const UncompiledData),
+                        UncompiledData::end_position(data.arrow() as *const UncompiledData),
                     ),
                     c")]>".as_ptr(),
                 );
             }
             instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE => {
-                let data = TrustedCast_HeapObject_ptr::<UncompiledDataWithPreparseData>(this);
-                op_shl_char_traits_i8_i8_ptr(
-                    crate::src::objects::objects::op_shl(
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_i32(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    ostream::op_shl_i32(
-                                        op_shl_char_traits_i8_i8_ptr(os, c"<UncompiledDataWithPreparseData (".as_ptr()),
-                                        UncompiledData::start_position(data.op_arrow() as *const UncompiledData),
+                let data = trusted_cast_ptr::<
+                    Self,
+                    Tagged<UncompiledDataWithPreparseData>,
+                    TaggedHeapObject,
+                    UncompiledDataWithPreparseData,
+                >(this);
+                print_str(
+                    print_brief(
+                        print_str(
+                            basic_ostream::shl_i32(
+                                print_str(
+                                    basic_ostream::shl_i32(
+                                        print_str(os, c"<UncompiledDataWithPreparseData (".as_ptr()),
+                                        UncompiledData::start_position(data.arrow() as *const UncompiledData),
                                     ),
                                     c", ".as_ptr(),
                                 ),
-                                UncompiledData::end_position(data.op_arrow() as *const UncompiledData),
+                                UncompiledData::end_position(data.arrow() as *const UncompiledData),
                             ),
                             c") preparsed=".as_ptr(),
                         ),
-                        &Brief::new::<1>(UncompiledDataWithPreparseData::preparse_data(data.op_arrow()).base.base),
+                        &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
+                            UncompiledDataWithPreparseData::preparse_data(data.arrow()).base.base,
+                        ),
                     ),
                     c">".as_ptr(),
                 );
             }
             instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<UninitializedHeapNumber>".as_ptr());
+                print_str(os, c"<UninitializedHeapNumber>".as_ptr());
             }
             instance_types::SHARED_FUNCTION_INFO_TYPE => {
-                let shared = Cast_HeapObject_ptr::<SharedFunctionInfo>(this, SourceLocation::CurrentIfDebug());
-                let mut debug_name = SharedFunctionInfo::DebugNameCStr(shared.op_arrow());
-                let _debug_name = rt::guard(&raw mut debug_name);
-                if *debug_name.__Cr_op_index_usize_const_49957(0) != 0 {
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_char_traits_i8_i8_ptr(os, c"<SharedFunctionInfo ".as_ptr()),
-                            debug_name.get(),
-                        ),
+                let shared =
+                    cast_ptr::<Self, SharedFunctionInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                rt::scoped!(UniquePtrI8Array, debug_name = SharedFunctionInfo::debug_name_c_str(shared.arrow()));
+                if *debug_name.index(0) != 0 {
+                    print_str(
+                        print_str(print_str(os, c"<SharedFunctionInfo ".as_ptr()), debug_name.get()),
                         c">".as_ptr(),
                     );
                 } else {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<SharedFunctionInfo>".as_ptr());
+                    print_str(os, c"<SharedFunctionInfo>".as_ptr());
                 }
             }
             instance_types::JS_MESSAGE_OBJECT_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<JSMessageObject>".as_ptr());
+                print_str(os, c"<JSMessageObject>".as_ptr());
             }
             instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<PromiseFulfillReactionJobTask".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<PromiseFulfillReactionJobTask>(this, SourceLocation::CurrentIfDebug())
-                        .op_arrow() as *mut Struct,
+                print_str(os, c"<PromiseFulfillReactionJobTask".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, PromiseFulfillReactionJobTask, TaggedHeapObject>(
+                        this,
+                        SourceLocation::current_if_debug(),
+                    )
+                    .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<PromiseRejectReactionJobTask".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<PromiseRejectReactionJobTask>(this, SourceLocation::CurrentIfDebug())
-                        .op_arrow() as *mut Struct,
+                print_str(os, c"<PromiseRejectReactionJobTask".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, PromiseRejectReactionJobTask, TaggedHeapObject>(
+                        this,
+                        SourceLocation::current_if_debug(),
+                    )
+                    .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::ASYNC_RESUME_TASK_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<AsyncResumeTask".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<AsyncResumeTask>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<AsyncResumeTask".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, AsyncResumeTask, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::CALLABLE_TASK_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<CallableTask".as_ptr());
-                CallableTask::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<CallableTask>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                print_str(os, c"<CallableTask".as_ptr());
+                CallableTask::brief_print_details(
+                    cast_ptr::<Self, CallableTask, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::CALLBACK_TASK_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<CallbackTask".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<CallbackTask>(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                print_str(os, c"<CallbackTask".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, CallbackTask, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<PromiseResolveThenableJobTask".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<PromiseResolveThenableJobTask>(this, SourceLocation::CurrentIfDebug())
-                        .op_arrow() as *mut Struct,
+                print_str(os, c"<PromiseResolveThenableJobTask".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, PromiseResolveThenableJobTask, TaggedHeapObject>(
+                        this,
+                        SourceLocation::current_if_debug(),
+                    )
+                    .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::ACCESS_CHECK_INFO_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<AccessCheckInfo".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<AccessCheckInfo>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<AccessCheckInfo".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, AccessCheckInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::ACCESSOR_PAIR_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<AccessorPair".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<AccessorPair>(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                print_str(os, c"<AccessorPair".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, AccessorPair, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<AliasedArgumentsEntry".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<AliasedArgumentsEntry>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<AliasedArgumentsEntry".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, AliasedArgumentsEntry, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<ArrayBoilerplateDescription".as_ptr());
-                ArrayBoilerplateDescription::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<ArrayBoilerplateDescription>(this, SourceLocation::CurrentIfDebug())
-                        .op_arrow(),
+                print_str(os, c"<ArrayBoilerplateDescription".as_ptr());
+                ArrayBoilerplateDescription::brief_print_details(
+                    cast_ptr::<Self, ArrayBoilerplateDescription, TaggedHeapObject>(
+                        this,
+                        SourceLocation::current_if_debug(),
+                    )
+                    .arrow(),
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::ASYNC_GENERATOR_REQUEST_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<AsyncGeneratorRequest".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<AsyncGeneratorRequest>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<AsyncGeneratorRequest".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, AsyncGeneratorRequest, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::BREAK_POINT_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<BreakPoint".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<BreakPoint>(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
+                print_str(os, c"<BreakPoint".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, BreakPoint, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                        as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::BREAK_POINT_INFO_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<BreakPointInfo".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<BreakPointInfo>(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                print_str(os, c"<BreakPointInfo".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, BreakPointInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::BYTECODE_WRAPPER_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<BytecodeWrapper".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<BytecodeWrapper>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<BytecodeWrapper".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, BytecodeWrapper, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::CALL_SITE_INFO_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<CallSiteInfo".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<CallSiteInfo>(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                print_str(os, c"<CallSiteInfo".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, CallSiteInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::CLASS_BOILERPLATE_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<ClassBoilerplate".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<ClassBoilerplate>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<ClassBoilerplate".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, ClassBoilerplate, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::CLASS_POSITIONS_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<ClassPositions".as_ptr());
-                ClassPositions::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<ClassPositions>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                print_str(os, c"<ClassPositions".as_ptr());
+                ClassPositions::brief_print_details(
+                    cast_ptr::<Self, ClassPositions, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow(),
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::CODE_WRAPPER_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<CodeWrapper".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<CodeWrapper>(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                print_str(os, c"<CodeWrapper".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, CodeWrapper, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<DebugScriptScopeInfo".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<DebugScriptScopeInfo>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<DebugScriptScopeInfo".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, DebugScriptScopeInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::ENUM_CACHE_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<EnumCache".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<EnumCache>(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
+                print_str(os, c"<EnumCache".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, EnumCache, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                        as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::ERROR_STACK_DATA_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<ErrorStackData".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<ErrorStackData>(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                print_str(os, c"<ErrorStackData".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, ErrorStackData, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<ForInEnumeratorHolder".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<ForInEnumeratorHolder>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<ForInEnumeratorHolder".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, ForInEnumeratorHolder, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<FunctionTemplateRareData".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<FunctionTemplateRareData>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<FunctionTemplateRareData".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, FunctionTemplateRareData, TaggedHeapObject>(
+                        this,
+                        SourceLocation::current_if_debug(),
+                    )
+                    .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::MODULE_REQUEST_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<ModuleRequest".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<ModuleRequest>(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                print_str(os, c"<ModuleRequest".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, ModuleRequest, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::PROMISE_CAPABILITY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<PromiseCapability".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<PromiseCapability>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<PromiseCapability".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, PromiseCapability, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::PROMISE_REACTION_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<PromiseReaction".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<PromiseReaction>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<PromiseReaction".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, PromiseReaction, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<PropertyDescriptorObject".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<PropertyDescriptorObject>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<PropertyDescriptorObject".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, PropertyDescriptorObject, TaggedHeapObject>(
+                        this,
+                        SourceLocation::current_if_debug(),
+                    )
+                    .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::PROTOTYPE_INFO_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<PrototypeInfo".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<PrototypeInfo>(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                print_str(os, c"<PrototypeInfo".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, PrototypeInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<PrototypeSharedClosureInfo".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<PrototypeSharedClosureInfo>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<PrototypeSharedClosureInfo".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, PrototypeSharedClosureInfo, TaggedHeapObject>(
+                        this,
+                        SourceLocation::current_if_debug(),
+                    )
+                    .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<RegExpBoilerplateDescription".as_ptr());
-                RegExpBoilerplateDescription::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<RegExpBoilerplateDescription>(this, SourceLocation::CurrentIfDebug())
-                        .op_arrow(),
+                print_str(os, c"<RegExpBoilerplateDescription".as_ptr());
+                RegExpBoilerplateDescription::brief_print_details(
+                    cast_ptr::<Self, RegExpBoilerplateDescription, TaggedHeapObject>(
+                        this,
+                        SourceLocation::current_if_debug(),
+                    )
+                    .arrow(),
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::REG_EXP_DATA_WRAPPER_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<RegExpDataWrapper".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<RegExpDataWrapper>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<RegExpDataWrapper".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, RegExpDataWrapper, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::SCRIPT_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<Script".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<Script>(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
+                print_str(os, c"<Script".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, Script, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                        as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::SCRIPT_OR_MODULE_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<ScriptOrModule".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<ScriptOrModule>(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                print_str(os, c"<ScriptOrModule".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, ScriptOrModule, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<SourceTextModuleInfoEntry".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<SourceTextModuleInfoEntry>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<SourceTextModuleInfoEntry".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, SourceTextModuleInfoEntry, TaggedHeapObject>(
+                        this,
+                        SourceLocation::current_if_debug(),
+                    )
+                    .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::STACK_FRAME_INFO_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<StackFrameInfo".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<StackFrameInfo>(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                print_str(os, c"<StackFrameInfo".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, StackFrameInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::STACK_TRACE_INFO_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<StackTraceInfo".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<StackTraceInfo>(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                print_str(os, c"<StackTraceInfo".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, StackTraceInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<TemplateObjectDescription".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<TemplateObjectDescription>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<TemplateObjectDescription".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, TemplateObjectDescription, TaggedHeapObject>(
+                        this,
+                        SourceLocation::current_if_debug(),
+                    )
+                    .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::TUPLE2_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<Tuple2".as_ptr());
-                Tuple2::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<Tuple2>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                print_str(os, c"<Tuple2".as_ptr());
+                Tuple2::brief_print_details(
+                    cast_ptr::<Self, Tuple2, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::WASM_EXCEPTION_TAG_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<WasmExceptionTag".as_ptr());
-                Struct::BriefPrintDetails(
-                    Cast_HeapObject_ptr::<WasmExceptionTag>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                        as *mut Struct,
+                print_str(os, c"<WasmExceptionTag".as_ptr());
+                Struct::brief_print_details(
+                    cast_ptr::<Self, WasmExceptionTag, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow() as *mut Struct,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::ALLOCATION_SITE_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<AllocationSite>".as_ptr());
+                print_str(os, c"<AllocationSite>".as_ptr());
             }
             instance_types::SCOPE_INFO_TYPE => {
-                let scope = Cast_HeapObject_ptr::<ScopeInfo>(this, SourceLocation::CurrentIfDebug());
-                op_shl_char_traits_i8_i8_ptr(os, c"<ScopeInfo".as_ptr());
-                if !ScopeInfo::IsEmpty(scope.op_arrow()) {
-                    crate::src::objects::scope_info::op_shl(
-                        op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr()),
-                        ScopeInfo::scope_type(scope.op_arrow()),
-                    );
+                let scope = cast_ptr::<Self, ScopeInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                print_str(os, c"<ScopeInfo".as_ptr());
+                if !ScopeInfo::is_empty(scope.arrow()) {
+                    print_scope_type(print_str(os, c" ".as_ptr()), ScopeInfo::scope_type(scope.arrow()));
                 }
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::CODE_TYPE => {
-                let code = TrustedCast_HeapObject_ptr::<Code>(this);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(os, c"<Code ".as_ptr()),
-                    CodeKindToString(Code::kind(code.op_arrow())),
-                );
-                if Code::is_builtin(code.op_arrow()) {
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr()),
-                        Builtins::name(Code::builtin_id(code.op_arrow())),
-                    );
+                let code = trusted_cast_ptr::<Self, Tagged<Code>, TaggedHeapObject, Code>(this);
+                print_str(print_str(os, c"<Code ".as_ptr()), code_kind_to_string(Code::kind(code.arrow())));
+                if Code::is_builtin(code.arrow()) {
+                    print_str(print_str(os, c" ".as_ptr()), Builtins::name(Code::builtin_id(code.arrow())));
                 }
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::HOLE_TYPE => 'switch: {
-                if IsTheHole_HeapObject_ptr(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<the_hole_value>".as_ptr());
+                if is_the_hole(this) {
+                    print_str(os, c"<the_hole_value>".as_ptr());
                     break 'switch;
                 }
-                if IsPropertyCellHole_HeapObject_ptr(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<property_cell_hole_value>".as_ptr());
+                if is_property_cell_hole(this) {
+                    print_str(os, c"<property_cell_hole_value>".as_ptr());
                     break 'switch;
                 }
-                if IsHashTableHole_HeapObject_ptr(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<hash_table_hole_value>".as_ptr());
+                if is_hash_table_hole(this) {
+                    print_str(os, c"<hash_table_hole_value>".as_ptr());
                     break 'switch;
                 }
-                if IsPromiseHole_HeapObject_ptr(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<promise_hole_value>".as_ptr());
+                if is_promise_hole(this) {
+                    print_str(os, c"<promise_hole_value>".as_ptr());
                     break 'switch;
                 }
-                if IsTdzHole_HeapObject_ptr(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<tdz_hole_value>".as_ptr());
+                if is_tdz_hole(this) {
+                    print_str(os, c"<tdz_hole_value>".as_ptr());
                     break 'switch;
                 }
-                if IsExceptionHole_HeapObject_ptr(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<exception>".as_ptr());
+                if is_exception_hole(this) {
+                    print_str(os, c"<exception>".as_ptr());
                     break 'switch;
                 }
-                if IsTerminationException_HeapObject_ptr(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<termination_exception>".as_ptr());
+                if is_termination_exception(this) {
+                    print_str(os, c"<termination_exception>".as_ptr());
                     break 'switch;
                 }
-                if IsUninitializedHole_HeapObject_ptr(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<uninitialized_value>".as_ptr());
+                if is_uninitialized_hole(this) {
+                    print_str(os, c"<uninitialized_value>".as_ptr());
                     break 'switch;
                 }
-                if IsArgumentsMarker_HeapObject_ptr(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<arguments_marker>".as_ptr());
+                if is_arguments_marker(this) {
+                    print_str(os, c"<arguments_marker>".as_ptr());
                     break 'switch;
                 }
-                if IsOptimizedOut_HeapObject_ptr(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<optimized_out>".as_ptr());
+                if is_optimized_out(this) {
+                    print_str(os, c"<optimized_out>".as_ptr());
                     break 'switch;
                 }
-                if IsStaleRegister_HeapObject_ptr(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<stale_register>".as_ptr());
+                if is_stale_register(this) {
+                    print_str(os, c"<stale_register>".as_ptr());
                     break 'switch;
                 }
-                if IsSelfReferenceMarker_HeapObject_ptr(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<self_reference_marker>".as_ptr());
+                if is_self_reference_marker(this) {
+                    print_str(os, c"<self_reference_marker>".as_ptr());
                     break 'switch;
                 }
-                if IsBasicBlockCountersMarker_HeapObject_ptr(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<basic_block_counters_marker>".as_ptr());
+                if is_basic_block_counters_marker(this) {
+                    print_str(os, c"<basic_block_counters_marker>".as_ptr());
                     break 'switch;
                 }
-                rt::fatal!(V8_Fatal, c"unreachable code");
+                unreachable!();
             }
             instance_types::INSTRUCTION_STREAM_TYPE => {
-                let istream = TrustedCast_HeapObject_ptr::<InstructionStream>(this);
-                let code = InstructionStream::code(istream.op_arrow(), kAcquireLoad);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(os, c"<InstructionStream ".as_ptr()),
-                    CodeKindToString(Code::kind(code.op_arrow())),
+                let istream =
+                    trusted_cast_ptr::<Self, Tagged<InstructionStream>, TaggedHeapObject, InstructionStream>(this);
+                let code = InstructionStream::code(istream.arrow(), ACQUIRE_LOAD);
+                print_str(
+                    print_str(os, c"<InstructionStream ".as_ptr()),
+                    code_kind_to_string(Code::kind(code.arrow())),
                 );
-                if Code::is_builtin(code.op_arrow()) {
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr()),
-                        Builtins::name(Code::builtin_id(code.op_arrow())),
-                    );
+                if Code::is_builtin(code.arrow()) {
+                    print_str(print_str(os, c" ".as_ptr()), Builtins::name(Code::builtin_id(code.arrow())));
                 }
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::ODDBALL_TYPE => {
-                if Is_Undefined(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<undefined>".as_ptr());
-                } else if Is_Null(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<null>".as_ptr());
-                } else if Is_True(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<true>".as_ptr());
-                } else if Is_False(this) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<false>".as_ptr());
+                if is_heap_object::<Undefined, CastTraitsUndefined>(this) {
+                    print_str(os, c"<undefined>".as_ptr());
+                } else if is_heap_object::<Null, CastTraitsNull>(this) {
+                    print_str(os, c"<null>".as_ptr());
+                } else if is_heap_object::<True, CastTraitsTrue>(this) {
+                    print_str(os, c"<true>".as_ptr());
+                } else if is_heap_object::<False, CastTraitsFalse>(this) {
+                    print_str(os, c"<false>".as_ptr());
                 } else {
-                    op_shl_char_traits_i8_i8_ptr(os, c"<Odd Oddball: ".as_ptr());
-                    op_shl_char_traits_i8_i8_ptr(
+                    print_str(os, c"<Odd Oddball: ".as_ptr());
+                    print_str(
                         os,
-                        rt::scoped(String_::ToCString(
+                        rt::scoped(String::to_c_string(
                             Oddball::to_string(
-                                Cast_HeapObject_ptr::<Oddball>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                                cast_ptr::<Self, Oddball, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                    .arrow(),
                             )
-                            .op_arrow(),
+                            .arrow(),
                             std::ptr::null_mut::<usize>(),
                         ))
                         .0
                         .get(),
                     );
-                    op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                    print_str(os, c">".as_ptr());
                 }
             }
             instance_types::SYMBOL_TYPE => {
-                let symbol = Cast_HeapObject_ptr::<Symbol>(this, SourceLocation::CurrentIfDebug());
-                Symbol::SymbolShortPrint(symbol.op_arrow(), os);
+                let symbol = cast_ptr::<Self, Symbol, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                Symbol::symbol_short_print(symbol.arrow(), os);
             }
             instance_types::HEAP_NUMBER_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<HeapNumber ".as_ptr());
-                HeapNumber::HeapNumberShortPrint(
-                    Cast_HeapObject_ptr::<HeapNumber>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                print_str(os, c"<HeapNumber ".as_ptr());
+                HeapNumber::heap_number_short_print(
+                    cast_ptr::<Self, HeapNumber, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::BIGINT_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<BigInt ".as_ptr());
-                BigIntBase::BigIntBaseShortPrint(
-                    Cast_HeapObject_ptr::<BigInt>(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut BigIntBase,
+                print_str(os, c"<BigInt ".as_ptr());
+                BigIntBase::bigint_base_short_print(
+                    cast_ptr::<Self, BigInt, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                        as *mut BigIntBase,
                     os,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::JS_PROXY_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<JSProxy>".as_ptr());
+                print_str(os, c"<JSProxy>".as_ptr());
             }
             instance_types::FOREIGN_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<Foreign>".as_ptr());
+                print_str(os, c"<Foreign>".as_ptr());
             }
             instance_types::CELL_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(os, c"<Cell value= ".as_ptr());
-                let mut allocator = HeapStringAllocator::new();
-                let _allocator_4 = rt::guard(&raw mut allocator);
+                print_str(os, c"<Cell value= ".as_ptr());
+                rt::scoped!(HeapStringAllocator, allocator = HeapStringAllocator::new());
                 let mut accumulator =
-                    StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
-                ShortPrint_StringStream_ptr::<0>(
-                    Cell::maybe_value(Cast_HeapObject_ptr::<Cell>(this, SourceLocation::CurrentIfDebug()).op_arrow())
-                        .base,
+                    StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
+                short_print_string_stream::<{ HeapObjectReferenceType::WEAK as i32 }>(
+                    Cell::maybe_value(
+                        cast_ptr::<Self, Cell, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
+                    )
+                    .base,
                     &raw mut accumulator,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, rt::scoped(StringStream::ToCString(&raw const accumulator)).0.get());
-                op_shl_char_traits_i8(os, b'>' as i8);
+                print_str(os, rt::scoped(StringStream::to_c_string(&raw const accumulator)).0.get());
+                print_i8(os, b'>' as i8);
             }
             instance_types::PROPERTY_CELL_TYPE => {
-                let cell = Cast_HeapObject_ptr::<PropertyCell>(this, SourceLocation::CurrentIfDebug());
-                op_shl_char_traits_i8_i8_ptr(os, c"<PropertyCell name=".as_ptr());
-                ShortPrint::<1>(PropertyCell::name(cell.op_arrow()).base.base, os);
-                op_shl_char_traits_i8_i8_ptr(os, c" value=".as_ptr());
-                let mut allocator = HeapStringAllocator::new();
-                let _allocator_5 = rt::guard(&raw mut allocator);
+                let cell = cast_ptr::<Self, PropertyCell, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                print_str(os, c"<PropertyCell name=".as_ptr());
+                short_print_ostream::<{ HeapObjectReferenceType::STRONG as i32 }>(
+                    PropertyCell::name(cell.arrow()).base.base,
+                    os,
+                );
+                print_str(os, c" value=".as_ptr());
+                rt::scoped!(HeapStringAllocator, allocator = HeapStringAllocator::new());
                 let mut accumulator =
-                    StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
-                crate::src::objects::objects::ShortPrint_StringStream_ptr(
-                    PropertyCell::value_AcquireLoadTag(cell.op_arrow(), kAcquireLoad),
+                    StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
+                objects::short_print_string_stream(
+                    PropertyCell::value_with_tag(cell.arrow(), ACQUIRE_LOAD),
                     &raw mut accumulator,
                 );
-                op_shl_char_traits_i8_i8_ptr(os, rt::scoped(StringStream::ToCString(&raw const accumulator)).0.get());
-                op_shl_char_traits_i8(os, b'>' as i8);
+                print_str(os, rt::scoped(StringStream::to_c_string(&raw const accumulator)).0.get());
+                print_i8(os, b'>' as i8);
             }
             instance_types::ACCESSOR_INFO_TYPE => {
-                let info = Cast_HeapObject_ptr::<AccessorInfo>(this, SourceLocation::CurrentIfDebug());
-                op_shl_char_traits_i8_i8_ptr(os, c"<AccessorInfo ".as_ptr());
-                crate::src::objects::objects::op_shl(
-                    op_shl_char_traits_i8_i8_ptr(os, c"name= ".as_ptr()),
-                    &Brief::new::<1>(AccessorInfo::name(info.op_arrow()).base.base),
+                let info = cast_ptr::<Self, AccessorInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                print_str(os, c"<AccessorInfo ".as_ptr());
+                print_brief(
+                    print_str(os, c"name= ".as_ptr()),
+                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
+                        AccessorInfo::name(info.arrow()).base.base,
+                    ),
                 );
-                crate::src::objects::objects::op_shl(
-                    op_shl_char_traits_i8_i8_ptr(os, c", data= ".as_ptr()),
-                    &Brief::new::<1>(AccessorInfo::data(info.op_arrow()).base),
+                print_brief(
+                    print_str(os, c", data= ".as_ptr()),
+                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(AccessorInfo::data(info.arrow()).base),
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+                print_str(os, c">".as_ptr());
             }
             instance_types::FUNCTION_TEMPLATE_INFO_TYPE => {
-                let info = Cast_HeapObject_ptr::<FunctionTemplateInfo>(this, SourceLocation::CurrentIfDebug());
-                op_shl_char_traits_i8_i8_ptr(os, c"<FunctionTemplateInfo ".as_ptr());
+                let info =
+                    cast_ptr::<Self, FunctionTemplateInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                print_str(os, c"<FunctionTemplateInfo ".as_ptr());
                 let mut isolate = std::ptr::null_mut::<Isolate>();
-                if GetIsolateFromHeapObject(Tagged_HeapObject::new_HeapObject_ptr(this), &raw mut isolate) {
-                    ostream::op_shl_void_ptr(
-                        op_shl_char_traits_i8_i8_ptr(os, c"callback= ".as_ptr()),
-                        FunctionTemplateInfo::callback(info.op_arrow(), IsolateForSandbox::new_Isolate(isolate))
+                if get_isolate_from_heap_object(TaggedHeapObject::from_heap_object(this), &raw mut isolate) {
+                    basic_ostream::shl_void(
+                        print_str(os, c"callback= ".as_ptr()),
+                        FunctionTemplateInfo::callback(info.arrow(), IsolateForSandbox::new::<Isolate>(isolate))
                             as *mut rt::c_void,
                     );
                 } else {
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(os, c"callback= ".as_ptr()),
-                        kUnavailableString.p() as *const i8,
-                    );
+                    print_str(print_str(os, c"callback= ".as_ptr()), UNAVAILABLE_STRING.p() as *const i8);
                 }
-                crate::src::objects::objects::op_shl(
-                    op_shl_char_traits_i8_i8_ptr(os, c", data= ".as_ptr()),
-                    &Brief::new::<1>(FunctionTemplateInfo::callback_data(info.op_arrow(), kAcquireLoad).base),
+                print_brief(
+                    print_str(os, c", data= ".as_ptr()),
+                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
+                        FunctionTemplateInfo::callback_data(info.arrow(), ACQUIRE_LOAD).base,
+                    ),
                 );
-                op_shl_char_traits_i8_i8_ptr(os, c", has_side_effects= ".as_ptr());
-                if FunctionTemplateInfo::has_side_effects(info.op_arrow()) {
-                    op_shl_char_traits_i8_i8_ptr(os, c"true>".as_ptr());
+                print_str(os, c", has_side_effects= ".as_ptr());
+                if FunctionTemplateInfo::has_side_effects(info.arrow()) {
+                    print_str(os, c"true>".as_ptr());
                 } else {
-                    op_shl_char_traits_i8_i8_ptr(os, c"false>".as_ptr());
+                    print_str(os, c"false>".as_ptr());
                 }
             }
             instance_types::WASM_CUSTOM_MAP_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_u32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<WasmCustomMap [canonical type ".as_ptr()),
+                print_str(
+                    basic_ostream::shl_u32(
+                        print_str(os, c"<WasmCustomMap [canonical type ".as_ptr()),
                         WasmTypeInfo::type_index(
                             Map::wasm_type_info(
-                                Cast_HeapObject_ptr::<WasmCustomMap>(this, SourceLocation::CurrentIfDebug()).op_arrow()
-                                    as *const Map,
+                                cast_ptr::<Self, WasmCustomMap, TaggedHeapObject>(
+                                    this,
+                                    SourceLocation::current_if_debug(),
+                                )
+                                .arrow() as *const Map,
                             )
-                            .op_arrow(),
+                            .arrow(),
                         )
                         .base
                         .index,
@@ -1496,30 +1575,41 @@ impl HeapObject {
                 );
             }
             instance_types::WASM_DISPATCH_TABLE_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<WasmDispatchTable[".as_ptr()),
-                        WasmDispatchTable::length(TrustedCast_HeapObject_ptr::<WasmDispatchTable>(this).op_arrow()),
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(os, c"<WasmDispatchTable[".as_ptr()),
+                        WasmDispatchTable::length(
+                            trusted_cast_ptr::<Self, Tagged<WasmDispatchTable>, TaggedHeapObject, WasmDispatchTable>(
+                                this,
+                            )
+                            .arrow(),
+                        ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<WasmDispatchTableForImports[".as_ptr()),
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(os, c"<WasmDispatchTableForImports[".as_ptr()),
                         WasmDispatchTableForImports::length(
-                            TrustedCast_HeapObject_ptr::<WasmDispatchTableForImports>(this).op_arrow(),
+                            trusted_cast_ptr::<
+                                Self,
+                                Tagged<WasmDispatchTableForImports>,
+                                TaggedHeapObject,
+                                WasmDispatchTableForImports,
+                            >(this)
+                            .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             _ => {
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_InstanceType(
-                        op_shl_char_traits_i8_i8_ptr(os, c"<Other heap object (".as_ptr()),
-                        Map::instance_type(Self::map(this).op_arrow()),
+                print_str(
+                    print_instance_type(
+                        print_str(os, c"<Other heap object (".as_ptr()),
+                        Map::instance_type(Self::map(this).arrow()),
                     ),
                     c")>".as_ptr(),
                 );
@@ -1528,27 +1618,29 @@ impl HeapObject {
     }
 }
 
-/// ShortPrint of various object types (e.g. JSPrimitiveWrapper, Tuple2, Cell,
-/// PropertyCell, ContextCell, etc.) recursively calls ShortPrint on nested
+/// short_print of various object types (e.g. JSPrimitiveWrapper, Tuple2, Cell,
+/// PropertyCell, ContextCell, etc.) recursively calls short_print on nested
 /// tagged fields. With in-sandbox memory corruption, an attacker can construct
 /// arbitrarily deep chains or cycles of such objects to exhaust the native
 /// stack during diagnostic printing. Limit the recursion depth to prevent
 /// stack overflows.
-rt::thread_local! { pub static HeapObject_HeapObjectShortPrint_recursion_depth: i32; }
+rt::thread_local! { pub static RECURSION_DEPTH: i32; }
 
 impl HeapNumber {
-    pub unsafe fn HeapNumberShortPrint(this: *mut Self, os: *mut ostream) { PrintDouble(os, Self::value(this)); }
+    pub unsafe fn heap_number_short_print(this: *mut Self, os: *mut basic_ostream) {
+        print_double(os, Self::value(this));
+    }
 }
 
 impl Name {
     /// TODO(cbruni): remove once the new maptracer is in place.
-    pub unsafe fn NameShortPrint(this: *mut Self) {
-        if Is_String_(&raw const (*this).base.base) {
-            PrintF(
+    pub unsafe fn name_short_print(this: *mut Self) {
+        if is_heap_object::<String, CastTraitsString>(&raw const (*this).base.base) {
+            print_f(
                 c"%s".as_ptr(),
                 rt::va!(
-                    rt::scoped(String_::ToCString(
-                        Cast_569::<Self, String_>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    rt::scoped(String::to_c_string(
+                        cast_ptr::<Self, String, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
                         std::ptr::null_mut::<usize>()
                     ))
                     .0
@@ -1556,25 +1648,20 @@ impl Name {
                 ),
             );
         } else {
-            let s = Cast_569::<Self, Symbol>(this, SourceLocation::CurrentIfDebug());
-            if IsUndefined_Tagged_HeapObject(Symbol::description(s.op_arrow()).base) {
-                PrintF(c"#<%s>".as_ptr(), rt::va!(Symbol::PrivateSymbolToName(s.op_arrow())));
+            let s = cast_ptr::<Self, Symbol, Tagged<Self>>(this, SourceLocation::current_if_debug());
+            if is_undefined(Symbol::description(s.arrow()).base) {
+                print_f(c"#<%s>".as_ptr(), rt::va!(Symbol::private_symbol_to_name(s.arrow())));
             } else {
-                PrintF(
+                print_f(
                     c"<%s>".as_ptr(),
                     rt::va!(
-                        rt::scoped(
-                            String_::ToCString(
-                                internal_Cast_T_SourceLocation_520_31341::<
-                                    internal_Union_e13b5<String_, Undefined>,
-                                    String_,
-                                >(
-                                    Symbol::description(s.op_arrow()), SourceLocation::CurrentIfDebug()
-                                )
-                                .op_arrow(),
-                                std::ptr::null_mut::<usize>()
+                        rt::scoped(String::to_c_string(
+                            cast::<TaggedStringUnion, Tagged<String>, String, Union<String, Undefined>>(
+                                Symbol::description(s.arrow())
                             )
-                        )
+                            .arrow(),
+                            std::ptr::null_mut::<usize>()
+                        ))
                         .0
                         .get()
                     ),
@@ -1584,14 +1671,14 @@ impl Name {
     }
 
     /// TODO(cbruni): remove once the new maptracer is in place.
-    pub unsafe fn NameShortPrint_span_i8(this: *mut Self, str_: __Cr_span_af3c9<i8>) -> i32 {
-        if Is_String_(&raw const (*this).base.base) {
-            SNPrintF(
+    pub unsafe fn name_short_print_with_str(this: *mut Self, str_: span<i8>) -> i32 {
+        if is_heap_object::<String, CastTraitsString>(&raw const (*this).base.base) {
+            sn_print_f(
                 str_,
                 c"%s".as_ptr(),
                 rt::va!(
-                    rt::scoped(String_::ToCString(
-                        Cast_569::<Self, String_>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    rt::scoped(String::to_c_string(
+                        cast_ptr::<Self, String, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
                         std::ptr::null_mut::<usize>()
                     ))
                     .0
@@ -1599,26 +1686,21 @@ impl Name {
                 ),
             )
         } else {
-            let s = Cast_569::<Self, Symbol>(this, SourceLocation::CurrentIfDebug());
-            if IsUndefined_Tagged_HeapObject(Symbol::description(s.op_arrow()).base) {
-                SNPrintF(str_, c"#<%s>".as_ptr(), rt::va!(Symbol::PrivateSymbolToName(s.op_arrow())))
+            let s = cast_ptr::<Self, Symbol, Tagged<Self>>(this, SourceLocation::current_if_debug());
+            if is_undefined(Symbol::description(s.arrow()).base) {
+                sn_print_f(str_, c"#<%s>".as_ptr(), rt::va!(Symbol::private_symbol_to_name(s.arrow())))
             } else {
-                SNPrintF(
+                sn_print_f(
                     str_,
                     c"<%s>".as_ptr(),
                     rt::va!(
-                        rt::scoped(
-                            String_::ToCString(
-                                internal_Cast_T_SourceLocation_520_31341::<
-                                    internal_Union_e13b5<String_, Undefined>,
-                                    String_,
-                                >(
-                                    Symbol::description(s.op_arrow()), SourceLocation::CurrentIfDebug()
-                                )
-                                .op_arrow(),
-                                std::ptr::null_mut::<usize>()
+                        rt::scoped(String::to_c_string(
+                            cast::<TaggedStringUnion, Tagged<String>, String, Union<String, Undefined>>(
+                                Symbol::description(s.arrow())
                             )
-                        )
+                            .arrow(),
+                            std::ptr::null_mut::<usize>()
+                        ))
                         .0
                         .get()
                     ),
@@ -1629,48 +1711,40 @@ impl Name {
 }
 
 impl Symbol {
-    pub unsafe fn SymbolShortPrint(this: *mut Self, os: *mut ostream) {
-        op_shl_char_traits_i8_i8_ptr(os, c"<Symbol:".as_ptr());
-        if !IsUndefined_Tagged_HeapObject(Self::description(this).base) {
-            op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr());
-            let description_as_string = internal_Cast_T_SourceLocation_520_31341::<
-                internal_Union_e13b5<String_, Undefined>,
-                String_,
-            >(Self::description(this), SourceLocation::CurrentIfDebug());
-            String_::PrintUC16(
-                description_as_string.op_arrow(),
+    pub unsafe fn symbol_short_print(this: *mut Self, os: *mut basic_ostream) {
+        print_str(os, c"<Symbol:".as_ptr());
+        if !is_undefined(Self::description(this).base) {
+            print_str(os, c" ".as_ptr());
+            let description_as_string =
+                cast::<TaggedStringUnion, Tagged<String>, String, Union<String, Undefined>>(Self::description(this));
+            String::print_uc16(
+                description_as_string.arrow(),
                 os,
                 0,
-                String_::length(description_as_string.op_arrow()) as i32,
+                String::length(description_as_string.arrow()) as i32,
             );
         } else {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(os, c" (".as_ptr()),
-                    Self::PrivateSymbolToName(this),
-                ),
-                c")".as_ptr(),
-            );
+            print_str(print_str(print_str(os, c" (".as_ptr()), Self::private_symbol_to_name(this)), c")".as_ptr());
         }
-        op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
+        print_str(os, c">".as_ptr());
     }
 }
 
 impl Map {
-    pub unsafe fn PrintMapDetails(this: *mut Self, os: *mut ostream) {
-        Self::MapPrint(this, os);
-        DescriptorArray::PrintDescriptors(Self::instance_descriptors(this).op_arrow(), os);
+    pub unsafe fn print_map_details(this: *mut Self, os: *mut basic_ostream) {
+        Self::map_print(this, os);
+        DescriptorArray::print_descriptors(Self::instance_descriptors(this).arrow(), os);
     }
 
     /// Dispatched behavior.
-    pub unsafe fn MapPrint(this: *mut Self, os: *mut ostream) {
-        let is_meta_map = IsMetaMap_HeapObject_ptr(this as *const HeapObject);
-        let is_extended_map = Is_ExtendedMap(this as *const HeapObject);
-        let is_wasm_map = IsAnyWasmObjectMap(<internal_Tagged_c3d49<Self>>::new_T(this));
+    pub unsafe fn map_print(this: *mut Self, os: *mut basic_ostream) {
+        let is_meta_map = is_meta_map_heap_object_ptr(this as *const HeapObject);
+        let is_extended_map = is_heap_object::<ExtendedMap, CastTraitsExtendedMap>(this as *const HeapObject);
+        let is_wasm_map = is_any_wasm_object_map(<Tagged<Self>>::from_ptr(this));
         let is_custom_map =
-            IsWasmCustomMap_Tagged_HeapObject(Tagged_HeapObject::new_HeapObject_ptr(this as *const HeapObject));
-        ostream::op_shl_void_ptr(
-            op_shl_char_traits_i8_i8_ptr(
+            is_wasm_custom_map_heap_object(TaggedHeapObject::from_heap_object(this as *const HeapObject));
+        basic_ostream::shl_void(
+            print_str(
                 os,
                 if is_meta_map {
                     c"MetaMap=".as_ptr()
@@ -1684,5681 +1758,5231 @@ impl Map {
             ),
             HeapObject::ptr(this as *const HeapObject) as *mut rt::c_void,
         );
-        op_shl_InstanceType(op_shl_char_traits_i8_i8_ptr(os, c"\n - type: ".as_ptr()), Self::instance_type(this));
+        print_instance_type(print_str(os, c"\n - type: ".as_ptr()), Self::instance_type(this));
         if is_meta_map {
             // This is one of the meta maps, print only relevant fields.
-            crate::src::objects::objects::op_shl(
-                op_shl_char_traits_i8_i8_ptr(os, c"\n - native_context: ".as_ptr()),
-                &Brief::new::<1>(Self::native_context_or_null(this).base),
+            print_brief(
+                print_str(os, c"\n - native_context: ".as_ptr()),
+                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::native_context_or_null(this).base),
             );
-            ostream::op_shl_i32(
-                op_shl_char_traits_i8_i8_ptr(os, c"\n - meta map size: ".as_ptr()),
-                Self::AllocatedSize(this),
-            );
-            op_shl_char_traits_i8_i8_ptr(os, c"\n".as_ptr());
+            basic_ostream::shl_i32(print_str(os, c"\n - meta map size: ".as_ptr()), Self::allocated_size(this));
+            print_str(os, c"\n".as_ptr());
             return;
         }
-        op_shl_char_traits_i8_i8_ptr(os, c"\n - instance size: ".as_ptr());
-        if Self::instance_size(this) == kVariableSizeSentinel {
-            op_shl_char_traits_i8_i8_ptr(os, c"variable".as_ptr());
+        print_str(os, c"\n - instance size: ".as_ptr());
+        if Self::instance_size(this) == VARIABLE_SIZE_SENTINEL {
+            print_str(os, c"variable".as_ptr());
         } else {
-            ostream::op_shl_i32(os, Self::instance_size(this));
+            basic_ostream::shl_i32(os, Self::instance_size(this));
         }
-        if IsJSObjectMap(<internal_Tagged_c3d49<Self>>::new_T(this)) {
-            ostream::op_shl_i32(
-                op_shl_char_traits_i8_i8_ptr(os, c"\n - inobject properties: ".as_ptr()),
-                Self::GetInObjectProperties(this),
+        if is_js_object_map(<Tagged<Self>>::from_ptr(this)) {
+            basic_ostream::shl_i32(
+                print_str(os, c"\n - inobject properties: ".as_ptr()),
+                Self::get_in_object_properties(this),
             );
-            ostream::op_shl_i32(
-                op_shl_char_traits_i8_i8_ptr(os, c"\n - unused property fields: ".as_ptr()),
-                Self::UnusedPropertyFields(this),
+            basic_ostream::shl_i32(
+                print_str(os, c"\n - unused property fields: ".as_ptr()),
+                Self::unused_property_fields(this),
             );
         }
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - elements kind: ".as_ptr()),
-            ElementsKindToString(Self::elements_kind(this)),
-        );
-        op_shl_char_traits_i8_i8_ptr(os, c"\n - enum length: ".as_ptr());
-        if Self::EnumLength(this) == kInvalidEnumCacheSentinel {
-            op_shl_char_traits_i8_i8_ptr(os, c"invalid".as_ptr());
+        print_str(print_str(os, c"\n - elements kind: ".as_ptr()), elements_kind_to_string(Self::elements_kind(this)));
+        print_str(os, c"\n - enum length: ".as_ptr());
+        if Self::enum_length(this) == INVALID_ENUM_CACHE_SENTINEL {
+            print_str(os, c"invalid".as_ptr());
         } else {
-            ostream::op_shl_i32(os, Self::EnumLength(this));
+            basic_ostream::shl_i32(os, Self::enum_length(this));
         }
         if Self::is_deprecated(this) {
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - deprecated_map".as_ptr());
+            print_str(os, c"\n - deprecated_map".as_ptr());
         }
         if Self::is_stable(this) {
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - stable_map".as_ptr());
+            print_str(os, c"\n - stable_map".as_ptr());
         }
         if Self::is_migration_target(this) {
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - migration_target".as_ptr());
+            print_str(os, c"\n - migration_target".as_ptr());
         }
         if Self::is_dictionary_map(this) {
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - dictionary_map".as_ptr());
+            print_str(os, c"\n - dictionary_map".as_ptr());
         }
         if Self::has_named_interceptor(this) {
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - named_interceptor".as_ptr());
+            print_str(os, c"\n - named_interceptor".as_ptr());
         }
         if Self::has_indexed_interceptor(this) {
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - indexed_interceptor".as_ptr());
+            print_str(os, c"\n - indexed_interceptor".as_ptr());
         }
         if Self::may_have_interesting_properties(this) {
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - may_have_interesting_properties".as_ptr());
+            print_str(os, c"\n - may_have_interesting_properties".as_ptr());
         }
         if Self::is_undetectable(this) {
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - undetectable".as_ptr());
+            print_str(os, c"\n - undetectable".as_ptr());
         }
         if Self::is_callable(this) {
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - callable".as_ptr());
+            print_str(os, c"\n - callable".as_ptr());
         }
         if Self::is_constructor(this) {
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - constructor".as_ptr());
+            print_str(os, c"\n - constructor".as_ptr());
         }
         if Self::is_access_check_needed(this) {
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - access_check_needed".as_ptr());
+            print_str(os, c"\n - access_check_needed".as_ptr());
         }
         if !Self::is_extensible(this) {
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - non-extensible".as_ptr());
+            print_str(os, c"\n - non-extensible".as_ptr());
         }
-        if IsContextMap(<internal_Tagged_c3d49<Self>>::new_T(this)) {
-            crate::src::objects::objects::op_shl(
-                op_shl_char_traits_i8_i8_ptr(os, c"\n - native context: ".as_ptr()),
-                &Brief::new::<1>(Self::native_context(this).base.base),
+        if is_context_map(<Tagged<Self>>::from_ptr(this)) {
+            print_brief(
+                print_str(os, c"\n - native context: ".as_ptr()),
+                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::native_context(this).base.base),
             );
         } else if Self::is_prototype_map(this) {
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - prototype_map".as_ptr());
-            crate::src::objects::objects::op_shl(
-                op_shl_char_traits_i8_i8_ptr(os, c"\n - prototype info: ".as_ptr()),
-                &Brief::new::<1>(Self::prototype_info(this).base.base),
+            print_str(os, c"\n - prototype_map".as_ptr());
+            print_brief(
+                print_str(os, c"\n - prototype info: ".as_ptr()),
+                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::prototype_info(this).base.base),
             );
         } else if is_wasm_map {
-            crate::src::objects::objects::op_shl(
-                op_shl_char_traits_i8_i8_ptr(os, c"\n - wasm_type_info: ".as_ptr()),
-                &Brief::new::<1>(Self::wasm_type_info(this).base.base),
+            print_brief(
+                print_str(os, c"\n - wasm_type_info: ".as_ptr()),
+                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::wasm_type_info(this).base.base),
             );
             let proto_info = Self::prototype_info(this).base;
-            if !HeapObject::IsSmi_Object(proto_info) {
-                crate::src::objects::objects::op_shl(
-                    op_shl_char_traits_i8_i8_ptr(os, c"\n - prototype info: ".as_ptr()),
-                    &Brief::new::<1>(proto_info.base),
+            if !HeapObject::is_smi_object(proto_info) {
+                print_brief(
+                    print_str(os, c"\n - prototype info: ".as_ptr()),
+                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(proto_info.base),
                 );
             }
         } else {
-            crate::src::objects::objects::op_shl(
-                op_shl_char_traits_i8_i8_ptr(os, c"\n - back pointer: ".as_ptr()),
-                &Brief::new::<1>(Self::GetBackPointer(this).base),
+            print_brief(
+                print_str(os, c"\n - back pointer: ".as_ptr()),
+                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::get_back_pointer(this).base),
             );
         }
-        crate::src::objects::objects::op_shl(
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - prototype_validity_cell: ".as_ptr()),
-            &Brief::new::<1>(Self::prototype_validity_cell(this, kRelaxedLoad).base.base),
+        print_brief(
+            print_str(os, c"\n - prototype_validity_cell: ".as_ptr()),
+            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
+                Self::prototype_validity_cell(this, RELAXED_LOAD).base.base,
+            ),
         );
         if !is_wasm_map {
-            crate::src::objects::objects::op_shl(
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_char_traits_i8_i8_ptr(
-                                op_shl_char_traits_i8_i8_ptr(os, c"\n - instance descriptors ".as_ptr()),
+            print_brief(
+                print_str(
+                    basic_ostream::shl_i32(
+                        print_str(
+                            print_str(
+                                print_str(os, c"\n - instance descriptors ".as_ptr()),
                                 if Self::owns_descriptors(this) { c"(own) ".as_ptr() } else { rt::EMPTY.as_ptr() },
                             ),
                             c"#".as_ptr(),
                         ),
-                        Self::NumberOfOwnDescriptors(this),
+                        Self::number_of_own_descriptors(this),
                     ),
                     c": ".as_ptr(),
                 ),
-                &Brief::new::<1>(Self::instance_descriptors(this).base.base),
+                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::instance_descriptors(this).base.base),
             );
         }
         // Read-only maps can't have transitions, which is fortunate because we need
         // the isolate to iterate over the transitions.
-        if !HeapLayout::InReadOnlySpace(Tagged_HeapObject::new_HeapObject_ptr(this as *const HeapObject)) {
-            let isolate: *mut Isolate = if HeapLayout::InWritableSharedSpace(Tagged_HeapObject::new_HeapObject_ptr(
+        if !HeapLayout::in_read_only_space(TaggedHeapObject::from_heap_object(this as *const HeapObject)) {
+            let isolate: *mut Isolate = if HeapLayout::in_writable_shared_space(TaggedHeapObject::from_heap_object(
                 this as *const HeapObject,
             )) {
                 Isolate::shared_space_isolate(Isolate::Current())
             } else {
                 Isolate::Current()
             };
-            let mut transitions = TransitionsAccessor::new(isolate, <internal_Tagged_c3d49<Self>>::new_T(this), false);
-            let nof_transitions = TransitionsAccessor::NumberOfTransitions(&raw mut transitions);
+            let mut transitions = TransitionsAccessor::new(isolate, <Tagged<Self>>::from_ptr(this), false);
+            let nof_transitions = TransitionsAccessor::number_of_transitions(&raw mut transitions);
             if nof_transitions > 0
-                || TransitionsAccessor::HasPrototypeTransitions(&raw mut transitions)
-                || TransitionsAccessor::HasSideStepTransitions(&raw mut transitions)
+                || TransitionsAccessor::has_prototype_transitions(&raw mut transitions)
+                || TransitionsAccessor::has_side_step_transitions(&raw mut transitions)
             {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_i32(
-                        op_shl_char_traits_i8_i8_ptr(os, c"\n - transitions #".as_ptr()),
-                        nof_transitions,
-                    ),
+                print_str(
+                    basic_ostream::shl_i32(print_str(os, c"\n - transitions #".as_ptr()), nof_transitions),
                     c": ".as_ptr(),
                 );
-                let mut heap_object = Tagged_HeapObject::new();
-                let mut smi = Tagged_Smi::new();
-                if Self::raw_transitions(this).base.ToSmi_Tagged_Smi_ptr(&raw mut smi) {
-                    crate::src::objects::objects::op_shl(os, &Brief::new::<1>(smi.base));
-                } else if Self::raw_transitions(this)
-                    .base
-                    .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
-                        &raw mut heap_object,
-                    )
-                {
-                    crate::src::objects::objects::op_shl(os, &Brief::new::<1>(heap_object.base));
+                let mut heap_object = TaggedHeapObject::new();
+                let mut smi = TaggedSmi::new();
+                if Self::raw_transitions(this).base.to_smi_with_value(&raw mut smi) {
+                    print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(smi.base));
+                } else if Self::raw_transitions(this).base.get_heap_object_with_result(&raw mut heap_object) {
+                    print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(heap_object.base));
                 }
             }
         }
-        crate::src::objects::objects::op_shl(
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - prototype: ".as_ptr()),
-            &Brief::new::<1>(Self::prototype(this).base.base),
+        print_brief(
+            print_str(os, c"\n - prototype: ".as_ptr()),
+            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::prototype(this).base.base),
         );
-        if !IsContextMap(<internal_Tagged_c3d49<Self>>::new_T(this)) {
-            crate::src::objects::objects::op_shl(
-                op_shl_char_traits_i8_i8_ptr(os, c"\n - constructor: ".as_ptr()),
-                &Brief::new::<1>(Self::GetConstructor(this).base),
+        if !is_context_map(<Tagged<Self>>::from_ptr(this)) {
+            print_brief(
+                print_str(os, c"\n - constructor: ".as_ptr()),
+                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::get_constructor(this).base),
             );
         }
-        crate::src::objects::objects::op_shl(
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - dependent code: ".as_ptr()),
-            &Brief::new::<1>(Self::dependent_code(this).base.base),
+        print_brief(
+            print_str(os, c"\n - dependent code: ".as_ptr()),
+            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::dependent_code(this).base.base),
         );
-        ostream::op_shl_i32(
-            op_shl_char_traits_i8_i8_ptr(os, c"\n - construction counter: ".as_ptr()),
+        basic_ostream::shl_i32(
+            print_str(os, c"\n - construction counter: ".as_ptr()),
             Self::construction_counter(this),
         );
         if is_extended_map {
-            let map_ex = UncheckedCast_543::<Self, ExtendedMap>(this);
-            op_shl_char_traits_i8_i8_ptr(os, c"\n -------".as_ptr());
-            op_shl_ExtendedMapKind(
-                op_shl_char_traits_i8_i8_ptr(os, c"\n - extended map kind: ".as_ptr()),
-                ExtendedMap::map_kind(map_ex.op_arrow()),
+            let map_ex = unchecked_cast_ptr::<Self, ExtendedMap, Tagged<Self>>(this);
+            print_str(os, c"\n -------".as_ptr());
+            print_extended_map_kind(
+                print_str(os, c"\n - extended map kind: ".as_ptr()),
+                ExtendedMap::map_kind(map_ex.arrow()),
             );
-            ostream::op_shl_i32(
-                op_shl_char_traits_i8_i8_ptr(os, c"\n - extended map size: ".as_ptr()),
-                ExtendedMap::map_size(map_ex.op_arrow()),
+            basic_ostream::shl_i32(
+                print_str(os, c"\n - extended map size: ".as_ptr()),
+                ExtendedMap::map_size(map_ex.arrow()),
             );
-            match ExtendedMap::map_kind(map_ex.op_arrow()) {
-                extended_map_kind::kJSInterceptorMap => {
-                    let js_interceptor_map =
-                        internal_UncheckedCast_T_244_a746d::<ExtendedMap, JSInterceptorMap>(map_ex);
-                    if JSInterceptorMap::supports_fast_iterable_to_list(js_interceptor_map.op_arrow()) {
-                        op_shl_char_traits_i8_i8_ptr(os, c"\n - supports_fast_iterable_to_list".as_ptr());
+            match ExtendedMap::map_kind(map_ex.arrow()) {
+                ExtendedMapKind::JSInterceptorMap => {
+                    let js_interceptor_map = unchecked_cast_2::<ExtendedMap, Tagged<JSInterceptorMap>>(map_ex);
+                    if JSInterceptorMap::supports_fast_iterable_to_list(js_interceptor_map.arrow()) {
+                        print_str(os, c"\n - supports_fast_iterable_to_list".as_ptr());
                     }
-                    crate::src::objects::objects::op_shl(
-                        op_shl_char_traits_i8_i8_ptr(os, c"\n - named_interceptor: ".as_ptr()),
-                        &Brief::new::<1>(JSInterceptorMap::named_interceptor(js_interceptor_map.op_arrow()).base.base),
-                    );
-                    crate::src::objects::objects::op_shl(
-                        op_shl_char_traits_i8_i8_ptr(os, c"\n - indexed_interceptor: ".as_ptr()),
-                        &Brief::new::<1>(
-                            JSInterceptorMap::indexed_interceptor(js_interceptor_map.op_arrow()).base.base,
+                    print_brief(
+                        print_str(os, c"\n - named_interceptor: ".as_ptr()),
+                        &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
+                            JSInterceptorMap::named_interceptor(js_interceptor_map.arrow()).base.base,
                         ),
                     );
-                    crate::src::objects::objects::op_shl(
-                        op_shl_char_traits_i8_i8_ptr(os, c"\n - fast_case_validity_cell: ".as_ptr()),
-                        &Brief::new::<1>(
-                            JSInterceptorMap::fast_case_validity_cell(js_interceptor_map.op_arrow()).base.base,
+                    print_brief(
+                        print_str(os, c"\n - indexed_interceptor: ".as_ptr()),
+                        &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
+                            JSInterceptorMap::indexed_interceptor(js_interceptor_map.arrow()).base.base,
+                        ),
+                    );
+                    print_brief(
+                        print_str(os, c"\n - fast_case_validity_cell: ".as_ptr()),
+                        &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
+                            JSInterceptorMap::fast_case_validity_cell(js_interceptor_map.arrow()).base.base,
                         ),
                     );
                 }
-                _ => {}
             }
         }
-        op_shl_char_traits_i8_i8_ptr(os, c"\n".as_ptr());
+        print_str(os, c"\n".as_ptr());
     }
 }
 
 impl DescriptorArray {
     /// Print all the descriptors.
-    pub unsafe fn PrintDescriptors(this: *mut Self, os: *mut ostream) {
-        let mut range_1 = InternalIndex_Range::new(Self::number_of_descriptors(this) as usize);
-        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
-        let end_1 = InternalIndex_Range::end(&raw mut range_1);
-        while begin_1.op_ne(end_1) {
-            let i = InternalIndex::op_deref(&raw mut begin_1);
-            let key = Self::GetKey(this, i);
-            op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c"\n  [".as_ptr()), i.as_int()),
-                c"]: ".as_ptr(),
-            );
-            ShortPrint::<1>(key.base.base, os);
-            op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr());
-            Self::PrintDescriptorDetails(this, os, i, PropertyDetails::kPrintFull);
-            InternalIndex::op_inc(&raw mut begin_1);
+    pub unsafe fn print_descriptors(this: *mut Self, os: *mut basic_ostream) {
+        let mut range = InternalIndexRange::new(Self::number_of_descriptors(this) as usize);
+        let mut begin = InternalIndexRange::begin(&raw mut range);
+        let end = InternalIndexRange::end(&raw mut range);
+        while begin.ne(end) {
+            let i = InternalIndex::deref(&raw mut begin);
+            let key = Self::get_key(this, i);
+            print_str(basic_ostream::shl_i32(print_str(os, c"\n  [".as_ptr()), i.as_int()), c"]: ".as_ptr());
+            short_print_ostream::<{ HeapObjectReferenceType::STRONG as i32 }>(key.base.base, os);
+            print_str(os, c" ".as_ptr());
+            Self::print_descriptor_details(this, os, i, PropertyDetails::PRINT_FULL);
+            InternalIndex::inc(&raw mut begin);
         }
-        op_shl_char_traits_i8_i8_ptr(os, c"\n".as_ptr());
+        print_str(os, c"\n".as_ptr());
     }
 
-    pub unsafe fn PrintDescriptorDetails(
+    pub unsafe fn print_descriptor_details(
         this: *mut Self,
-        os: *mut ostream,
+        os: *mut basic_ostream,
         descriptor: InternalIndex,
-        mode: PropertyDetails_PrintMode,
+        mode: PropertyDetailsPrintMode,
     ) {
-        let mut details = Self::GetDetails(this, descriptor);
-        PropertyDetails::PrintAsFastTo(&raw mut details, os, mode);
-        op_shl_char_traits_i8_i8_ptr(os, c" @ ".as_ptr());
+        let mut details = Self::get_details(this, descriptor);
+        PropertyDetails::print_as_fast_to(&raw mut details, os, mode);
+        print_str(os, c" @ ".as_ptr());
         match details.location() {
-            property_location::kField => {
-                let field_type = Self::GetFieldType(this, descriptor);
-                FieldType::PrintTo(field_type, os);
+            PropertyLocation::Field => {
+                let field_type = Self::get_field_type(this, descriptor);
+                FieldType::print_to(field_type, os);
             }
-            property_location::kDescriptor => {
-                let value = Self::GetStrongValue(this, descriptor);
-                crate::src::objects::objects::op_shl(os, &Brief::new::<1>(value.base));
-                if IsAccessorPair(value) {
-                    let pair = internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
-                        value,
-                        SourceLocation::CurrentIfDebug(),
-                    );
-                    op_shl_char_traits_i8_i8_ptr(
-                        crate::src::objects::objects::op_shl(
-                            op_shl_char_traits_i8_i8_ptr(
-                                crate::src::objects::objects::op_shl(
-                                    op_shl_char_traits_i8_i8_ptr(os, c"(get: ".as_ptr()),
-                                    &Brief::new::<1>(AccessorPair::getter(pair.op_arrow()).base),
+            PropertyLocation::Descriptor => {
+                let value = Self::get_strong_value(this, descriptor);
+                print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(value.base));
+                if is_accessor_pair(value) {
+                    let pair = cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(value);
+                    print_str(
+                        print_brief(
+                            print_str(
+                                print_brief(
+                                    print_str(os, c"(get: ".as_ptr()),
+                                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
+                                        AccessorPair::getter(pair.arrow()).base,
+                                    ),
                                 ),
                                 c", set: ".as_ptr(),
                             ),
-                            &Brief::new::<1>(AccessorPair::setter(pair.op_arrow()).base),
+                            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
+                                AccessorPair::setter(pair.arrow()).base,
+                            ),
                         ),
                         c")".as_ptr(),
                     );
                 }
             }
-            _ => {}
         }
     }
 }
 
 #[inline]
-pub unsafe fn GetObjectFromRaw(object: *mut rt::c_void) -> Tagged_Object {
+pub unsafe fn get_object_from_raw(object: *mut rt::c_void) -> TaggedObject {
     let mut object_ptr = object as usize;
-    if RoundDown_4294967296_usize(object_ptr) == kNullAddress {
+    if round_down_4294967296(object_ptr) == NULL_ADDRESS {
         // Try to decompress pointer.
-        let isolate = Isolate::TryGetCurrent();
+        let isolate = Isolate::try_get_current();
         if !isolate.is_null() {
-            object_ptr =
-                V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(object_ptr as u32);
+            object_ptr = V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(object_ptr as u32);
         } else {
-            object_ptr =
-                V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(object_ptr as u32);
+            object_ptr = V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(object_ptr as u32);
         }
     }
-    Tagged_Object::new_usize(object_ptr)
+    TaggedObject::with_o(object_ptr)
 }
 
 ///
 /// The following functions are used by our gdb macros.
 ///
-pub unsafe fn _v8_internal_Get_Object(object: *mut rt::c_void) -> Tagged_Object { GetObjectFromRaw(object) }
+pub unsafe fn _v8_internal_get_object(object: *mut rt::c_void) -> TaggedObject { get_object_from_raw(object) }
 
-pub unsafe fn _As_AbstractCode_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut AbstractCode {
-    _As_AbstractCode((*obj).base.ptr())
+pub unsafe fn _as_abstract_code_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut AbstractCode {
+    _as_abstract_code((*obj).base.ptr())
 }
 
-pub unsafe fn _As_AbstractCode(ptr: usize) -> *mut *mut AbstractCode {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<AbstractCode>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_AbstractCode_result_guard.begin() {
-        *_As_AbstractCode_result.p() = tagged.op_arrow();
-        _As_AbstractCode_result_guard.end();
+pub unsafe fn _as_abstract_code(ptr: usize) -> *mut *mut AbstractCode {
+    let tagged = unchecked_cast::<Tagged<AbstractCode>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_ABSTRACT_CODE_RESULT_GUARD.begin() {
+        *AS_ABSTRACT_CODE_RESULT.p() = tagged.arrow();
+        AS_ABSTRACT_CODE_RESULT_GUARD.end();
     }
-    *_As_AbstractCode_result.p() = tagged.op_arrow();
-    _As_AbstractCode_result.p()
+    *AS_ABSTRACT_CODE_RESULT.p() = tagged.arrow();
+    AS_ABSTRACT_CODE_RESULT.p()
 }
 
-pub unsafe fn _As_AccessorInfo_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut AccessorInfo {
-    _As_AccessorInfo((*obj).base.ptr())
+pub unsafe fn _as_accessor_info_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut AccessorInfo {
+    _as_accessor_info((*obj).base.ptr())
 }
 
-pub unsafe fn _As_AccessorInfo(ptr: usize) -> *mut *mut AccessorInfo {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<AccessorInfo>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_AccessorInfo_result_guard.begin() {
-        *_As_AccessorInfo_result.p() = tagged.op_arrow();
-        _As_AccessorInfo_result_guard.end();
+pub unsafe fn _as_accessor_info(ptr: usize) -> *mut *mut AccessorInfo {
+    let tagged = unchecked_cast::<Tagged<AccessorInfo>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_ACCESSOR_INFO_RESULT_GUARD.begin() {
+        *AS_ACCESSOR_INFO_RESULT.p() = tagged.arrow();
+        AS_ACCESSOR_INFO_RESULT_GUARD.end();
     }
-    *_As_AccessorInfo_result.p() = tagged.op_arrow();
-    _As_AccessorInfo_result.p()
+    *AS_ACCESSOR_INFO_RESULT.p() = tagged.arrow();
+    AS_ACCESSOR_INFO_RESULT.p()
 }
 
-pub unsafe fn _As_AllocationSite_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut AllocationSite {
-    _As_AllocationSite((*obj).base.ptr())
+pub unsafe fn _as_allocation_site_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut AllocationSite {
+    _as_allocation_site((*obj).base.ptr())
 }
 
-pub unsafe fn _As_AllocationSite(ptr: usize) -> *mut *mut AllocationSite {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<AllocationSite>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_AllocationSite_result_guard.begin() {
-        *_As_AllocationSite_result.p() = tagged.op_arrow();
-        _As_AllocationSite_result_guard.end();
+pub unsafe fn _as_allocation_site(ptr: usize) -> *mut *mut AllocationSite {
+    let tagged = unchecked_cast::<Tagged<AllocationSite>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_ALLOCATION_SITE_RESULT_GUARD.begin() {
+        *AS_ALLOCATION_SITE_RESULT.p() = tagged.arrow();
+        AS_ALLOCATION_SITE_RESULT_GUARD.end();
     }
-    *_As_AllocationSite_result.p() = tagged.op_arrow();
-    _As_AllocationSite_result.p()
+    *AS_ALLOCATION_SITE_RESULT.p() = tagged.arrow();
+    AS_ALLOCATION_SITE_RESULT.p()
 }
 
-pub unsafe fn _As_ArrayList_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut ArrayList {
-    _As_ArrayList((*obj).base.ptr())
+pub unsafe fn _as_array_list_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut ArrayList {
+    _as_array_list((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ArrayList(ptr: usize) -> *mut *mut ArrayList {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<ArrayList>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_ArrayList_result_guard.begin() {
-        *_As_ArrayList_result.p() = tagged.op_arrow();
-        _As_ArrayList_result_guard.end();
+pub unsafe fn _as_array_list(ptr: usize) -> *mut *mut ArrayList {
+    let tagged = unchecked_cast::<Tagged<ArrayList>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_ARRAY_LIST_RESULT_GUARD.begin() {
+        *AS_ARRAY_LIST_RESULT.p() = tagged.arrow();
+        AS_ARRAY_LIST_RESULT_GUARD.end();
     }
-    *_As_ArrayList_result.p() = tagged.op_arrow();
-    _As_ArrayList_result.p()
+    *AS_ARRAY_LIST_RESULT.p() = tagged.arrow();
+    AS_ARRAY_LIST_RESULT.p()
 }
 
-pub unsafe fn _As_BigInt_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut BigInt {
-    _As_BigInt((*obj).base.ptr())
-}
+pub unsafe fn _as_bigint_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut BigInt { _as_bigint((*obj).base.ptr()) }
 
-pub unsafe fn _As_BigInt(ptr: usize) -> *mut *mut BigInt {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<BigInt>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_BigInt_result_guard.begin() {
-        *_As_BigInt_result.p() = tagged.op_arrow();
-        _As_BigInt_result_guard.end();
+pub unsafe fn _as_bigint(ptr: usize) -> *mut *mut BigInt {
+    let tagged = unchecked_cast::<Tagged<BigInt>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_BIGINT_RESULT_GUARD.begin() {
+        *AS_BIGINT_RESULT.p() = tagged.arrow();
+        AS_BIGINT_RESULT_GUARD.end();
     }
-    *_As_BigInt_result.p() = tagged.op_arrow();
-    _As_BigInt_result.p()
+    *AS_BIGINT_RESULT.p() = tagged.arrow();
+    AS_BIGINT_RESULT.p()
 }
 
-pub unsafe fn _As_BigIntBase_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut BigIntBase {
-    _As_BigIntBase((*obj).base.ptr())
+pub unsafe fn _as_bigint_base_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut BigIntBase {
+    _as_bigint_base((*obj).base.ptr())
 }
 
-pub unsafe fn _As_BigIntBase(ptr: usize) -> *mut *mut BigIntBase {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<BigIntBase>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_BigIntBase_result_guard.begin() {
-        *_As_BigIntBase_result.p() = tagged.op_arrow();
-        _As_BigIntBase_result_guard.end();
+pub unsafe fn _as_bigint_base(ptr: usize) -> *mut *mut BigIntBase {
+    let tagged = unchecked_cast::<Tagged<BigIntBase>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_BIGINT_BASE_RESULT_GUARD.begin() {
+        *AS_BIGINT_BASE_RESULT.p() = tagged.arrow();
+        AS_BIGINT_BASE_RESULT_GUARD.end();
     }
-    *_As_BigIntBase_result.p() = tagged.op_arrow();
-    _As_BigIntBase_result.p()
+    *AS_BIGINT_BASE_RESULT.p() = tagged.arrow();
+    AS_BIGINT_BASE_RESULT.p()
 }
 
-pub unsafe fn _As_Boolean_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut Boolean {
-    _As_Boolean((*obj).base.ptr())
+pub unsafe fn _as_boolean_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut Boolean {
+    _as_boolean((*obj).base.ptr())
 }
 
-pub unsafe fn _As_Boolean(ptr: usize) -> *mut *mut Boolean {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<Boolean>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_Boolean_result_guard.begin() {
-        *_As_Boolean_result.p() = tagged.op_arrow();
-        _As_Boolean_result_guard.end();
+pub unsafe fn _as_boolean(ptr: usize) -> *mut *mut Boolean {
+    let tagged = unchecked_cast::<Tagged<Boolean>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_BOOLEAN_RESULT_GUARD.begin() {
+        *AS_BOOLEAN_RESULT.p() = tagged.arrow();
+        AS_BOOLEAN_RESULT_GUARD.end();
     }
-    *_As_Boolean_result.p() = tagged.op_arrow();
-    _As_Boolean_result.p()
+    *AS_BOOLEAN_RESULT.p() = tagged.arrow();
+    AS_BOOLEAN_RESULT.p()
 }
 
-pub unsafe fn _As_ByteArray_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut ByteArray {
-    _As_ByteArray((*obj).base.ptr())
+pub unsafe fn _as_byte_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut ByteArray {
+    _as_byte_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ByteArray(ptr: usize) -> *mut *mut ByteArray {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<ByteArray>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_ByteArray_result_guard.begin() {
-        *_As_ByteArray_result.p() = tagged.op_arrow();
-        _As_ByteArray_result_guard.end();
+pub unsafe fn _as_byte_array(ptr: usize) -> *mut *mut ByteArray {
+    let tagged = unchecked_cast::<Tagged<ByteArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_BYTE_ARRAY_RESULT_GUARD.begin() {
+        *AS_BYTE_ARRAY_RESULT.p() = tagged.arrow();
+        AS_BYTE_ARRAY_RESULT_GUARD.end();
     }
-    *_As_ByteArray_result.p() = tagged.op_arrow();
-    _As_ByteArray_result.p()
+    *AS_BYTE_ARRAY_RESULT.p() = tagged.arrow();
+    AS_BYTE_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_Cell_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut Cell {
-    _As_Cell((*obj).base.ptr())
-}
+pub unsafe fn _as_cell_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut Cell { _as_cell((*obj).base.ptr()) }
 
-pub unsafe fn _As_Cell(ptr: usize) -> *mut *mut Cell {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<Cell>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_Cell_result_guard.begin() {
-        *_As_Cell_result.p() = tagged.op_arrow();
-        _As_Cell_result_guard.end();
+pub unsafe fn _as_cell(ptr: usize) -> *mut *mut Cell {
+    let tagged = unchecked_cast::<Tagged<Cell>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_CELL_RESULT_GUARD.begin() {
+        *AS_CELL_RESULT.p() = tagged.arrow();
+        AS_CELL_RESULT_GUARD.end();
     }
-    *_As_Cell_result.p() = tagged.op_arrow();
-    _As_Cell_result.p()
+    *AS_CELL_RESULT.p() = tagged.arrow();
+    AS_CELL_RESULT.p()
 }
 
-pub unsafe fn _As_ClosureFeedbackCellArray_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_closure_feedback_cell_array_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut ClosureFeedbackCellArray {
-    _As_ClosureFeedbackCellArray((*obj).base.ptr())
+    _as_closure_feedback_cell_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ClosureFeedbackCellArray(ptr: usize) -> *mut *mut ClosureFeedbackCellArray {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<ClosureFeedbackCellArray>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_ClosureFeedbackCellArray_result_guard.begin() {
-        *_As_ClosureFeedbackCellArray_result.p() = tagged.op_arrow();
-        _As_ClosureFeedbackCellArray_result_guard.end();
+pub unsafe fn _as_closure_feedback_cell_array(ptr: usize) -> *mut *mut ClosureFeedbackCellArray {
+    let tagged = unchecked_cast::<Tagged<ClosureFeedbackCellArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_CLOSURE_FEEDBACK_CELL_ARRAY_RESULT_GUARD.begin() {
+        *AS_CLOSURE_FEEDBACK_CELL_ARRAY_RESULT.p() = tagged.arrow();
+        AS_CLOSURE_FEEDBACK_CELL_ARRAY_RESULT_GUARD.end();
     }
-    *_As_ClosureFeedbackCellArray_result.p() = tagged.op_arrow();
-    _As_ClosureFeedbackCellArray_result.p()
+    *AS_CLOSURE_FEEDBACK_CELL_ARRAY_RESULT.p() = tagged.arrow();
+    AS_CLOSURE_FEEDBACK_CELL_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_CompilationCacheTable_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut CompilationCacheTable {
-    _As_CompilationCacheTable((*obj).base.ptr())
+pub unsafe fn _as_compilation_cache_table_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut CompilationCacheTable {
+    _as_compilation_cache_table((*obj).base.ptr())
 }
 
-pub unsafe fn _As_CompilationCacheTable(ptr: usize) -> *mut *mut CompilationCacheTable {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<CompilationCacheTable>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_CompilationCacheTable_result_guard.begin() {
-        *_As_CompilationCacheTable_result.p() = tagged.op_arrow();
-        _As_CompilationCacheTable_result_guard.end();
+pub unsafe fn _as_compilation_cache_table(ptr: usize) -> *mut *mut CompilationCacheTable {
+    let tagged = unchecked_cast::<Tagged<CompilationCacheTable>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_COMPILATION_CACHE_TABLE_RESULT_GUARD.begin() {
+        *AS_COMPILATION_CACHE_TABLE_RESULT.p() = tagged.arrow();
+        AS_COMPILATION_CACHE_TABLE_RESULT_GUARD.end();
     }
-    *_As_CompilationCacheTable_result.p() = tagged.op_arrow();
-    _As_CompilationCacheTable_result.p()
+    *AS_COMPILATION_CACHE_TABLE_RESULT.p() = tagged.arrow();
+    AS_COMPILATION_CACHE_TABLE_RESULT.p()
 }
 
-pub unsafe fn _As_ConsString_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut ConsString {
-    _As_ConsString((*obj).base.ptr())
+pub unsafe fn _as_cons_string_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut ConsString {
+    _as_cons_string((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ConsString(ptr: usize) -> *mut *mut ConsString {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<ConsString>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_ConsString_result_guard.begin() {
-        *_As_ConsString_result.p() = tagged.op_arrow();
-        _As_ConsString_result_guard.end();
+pub unsafe fn _as_cons_string(ptr: usize) -> *mut *mut ConsString {
+    let tagged = unchecked_cast::<Tagged<ConsString>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_CONS_STRING_RESULT_GUARD.begin() {
+        *AS_CONS_STRING_RESULT.p() = tagged.arrow();
+        AS_CONS_STRING_RESULT_GUARD.end();
     }
-    *_As_ConsString_result.p() = tagged.op_arrow();
-    _As_ConsString_result.p()
+    *AS_CONS_STRING_RESULT.p() = tagged.arrow();
+    AS_CONS_STRING_RESULT.p()
 }
 
-pub unsafe fn _As_Context_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut Context {
-    _As_Context((*obj).base.ptr())
+pub unsafe fn _as_context_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut Context {
+    _as_context((*obj).base.ptr())
 }
 
-pub unsafe fn _As_Context(ptr: usize) -> *mut *mut Context {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<Context>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_Context_result_guard.begin() {
-        *_As_Context_result.p() = tagged.op_arrow();
-        _As_Context_result_guard.end();
+pub unsafe fn _as_context(ptr: usize) -> *mut *mut Context {
+    let tagged = unchecked_cast::<Tagged<Context>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_CONTEXT_RESULT_GUARD.begin() {
+        *AS_CONTEXT_RESULT.p() = tagged.arrow();
+        AS_CONTEXT_RESULT_GUARD.end();
     }
-    *_As_Context_result.p() = tagged.op_arrow();
-    _As_Context_result.p()
+    *AS_CONTEXT_RESULT.p() = tagged.arrow();
+    AS_CONTEXT_RESULT.p()
 }
 
-pub unsafe fn _As_ContextCell_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut ContextCell {
-    _As_ContextCell((*obj).base.ptr())
+pub unsafe fn _as_context_cell_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut ContextCell {
+    _as_context_cell((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ContextCell(ptr: usize) -> *mut *mut ContextCell {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<ContextCell>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_ContextCell_result_guard.begin() {
-        *_As_ContextCell_result.p() = tagged.op_arrow();
-        _As_ContextCell_result_guard.end();
+pub unsafe fn _as_context_cell(ptr: usize) -> *mut *mut ContextCell {
+    let tagged = unchecked_cast::<Tagged<ContextCell>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_CONTEXT_CELL_RESULT_GUARD.begin() {
+        *AS_CONTEXT_CELL_RESULT.p() = tagged.arrow();
+        AS_CONTEXT_CELL_RESULT_GUARD.end();
     }
-    *_As_ContextCell_result.p() = tagged.op_arrow();
-    _As_ContextCell_result.p()
+    *AS_CONTEXT_CELL_RESULT.p() = tagged.arrow();
+    AS_CONTEXT_CELL_RESULT.p()
 }
 
-pub unsafe fn _As_CoverageInfo_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut CoverageInfo {
-    _As_CoverageInfo((*obj).base.ptr())
+pub unsafe fn _as_coverage_info_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut CoverageInfo {
+    _as_coverage_info((*obj).base.ptr())
 }
 
-pub unsafe fn _As_CoverageInfo(ptr: usize) -> *mut *mut CoverageInfo {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<CoverageInfo>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_CoverageInfo_result_guard.begin() {
-        *_As_CoverageInfo_result.p() = tagged.op_arrow();
-        _As_CoverageInfo_result_guard.end();
+pub unsafe fn _as_coverage_info(ptr: usize) -> *mut *mut CoverageInfo {
+    let tagged = unchecked_cast::<Tagged<CoverageInfo>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_COVERAGE_INFO_RESULT_GUARD.begin() {
+        *AS_COVERAGE_INFO_RESULT.p() = tagged.arrow();
+        AS_COVERAGE_INFO_RESULT_GUARD.end();
     }
-    *_As_CoverageInfo_result.p() = tagged.op_arrow();
-    _As_CoverageInfo_result.p()
+    *AS_COVERAGE_INFO_RESULT.p() = tagged.arrow();
+    AS_COVERAGE_INFO_RESULT.p()
 }
 
-pub unsafe fn _As_CppGCManagedBase_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut CppGCManagedBase {
-    _As_CppGCManagedBase((*obj).base.ptr())
+pub unsafe fn _as_cpp_gc_managed_base_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut CppGCManagedBase {
+    _as_cpp_gc_managed_base((*obj).base.ptr())
 }
 
-pub unsafe fn _As_CppGCManagedBase(ptr: usize) -> *mut *mut CppGCManagedBase {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<CppGCManagedBase>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_CppGCManagedBase_result_guard.begin() {
-        *_As_CppGCManagedBase_result.p() = tagged.op_arrow();
-        _As_CppGCManagedBase_result_guard.end();
+pub unsafe fn _as_cpp_gc_managed_base(ptr: usize) -> *mut *mut CppGCManagedBase {
+    let tagged = unchecked_cast::<Tagged<CppGCManagedBase>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_CPP_GC_MANAGED_BASE_RESULT_GUARD.begin() {
+        *AS_CPP_GC_MANAGED_BASE_RESULT.p() = tagged.arrow();
+        AS_CPP_GC_MANAGED_BASE_RESULT_GUARD.end();
     }
-    *_As_CppGCManagedBase_result.p() = tagged.op_arrow();
-    _As_CppGCManagedBase_result.p()
+    *AS_CPP_GC_MANAGED_BASE_RESULT.p() = tagged.arrow();
+    AS_CPP_GC_MANAGED_BASE_RESULT.p()
 }
 
-pub unsafe fn _As_CppHeapExternalObject_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut CppHeapExternalObject {
-    _As_CppHeapExternalObject((*obj).base.ptr())
+pub unsafe fn _as_cpp_heap_external_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut CppHeapExternalObject {
+    _as_cpp_heap_external_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_CppHeapExternalObject(ptr: usize) -> *mut *mut CppHeapExternalObject {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<CppHeapExternalObject>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_CppHeapExternalObject_result_guard.begin() {
-        *_As_CppHeapExternalObject_result.p() = tagged.op_arrow();
-        _As_CppHeapExternalObject_result_guard.end();
+pub unsafe fn _as_cpp_heap_external_object(ptr: usize) -> *mut *mut CppHeapExternalObject {
+    let tagged = unchecked_cast::<Tagged<CppHeapExternalObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_CPP_HEAP_EXTERNAL_OBJECT_RESULT_GUARD.begin() {
+        *AS_CPP_HEAP_EXTERNAL_OBJECT_RESULT.p() = tagged.arrow();
+        AS_CPP_HEAP_EXTERNAL_OBJECT_RESULT_GUARD.end();
     }
-    *_As_CppHeapExternalObject_result.p() = tagged.op_arrow();
-    _As_CppHeapExternalObject_result.p()
+    *AS_CPP_HEAP_EXTERNAL_OBJECT_RESULT.p() = tagged.arrow();
+    AS_CPP_HEAP_EXTERNAL_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_DataHandler_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut DataHandler {
-    _As_DataHandler((*obj).base.ptr())
+pub unsafe fn _as_data_handler_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut DataHandler {
+    _as_data_handler((*obj).base.ptr())
 }
 
-pub unsafe fn _As_DataHandler(ptr: usize) -> *mut *mut DataHandler {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<DataHandler>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_DataHandler_result_guard.begin() {
-        *_As_DataHandler_result.p() = tagged.op_arrow();
-        _As_DataHandler_result_guard.end();
+pub unsafe fn _as_data_handler(ptr: usize) -> *mut *mut DataHandler {
+    let tagged = unchecked_cast::<Tagged<DataHandler>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_DATA_HANDLER_RESULT_GUARD.begin() {
+        *AS_DATA_HANDLER_RESULT.p() = tagged.arrow();
+        AS_DATA_HANDLER_RESULT_GUARD.end();
     }
-    *_As_DataHandler_result.p() = tagged.op_arrow();
-    _As_DataHandler_result.p()
+    *AS_DATA_HANDLER_RESULT.p() = tagged.arrow();
+    AS_DATA_HANDLER_RESULT.p()
 }
 
-pub unsafe fn _As_DeoptimizationData_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut DeoptimizationData {
-    _As_DeoptimizationData((*obj).base.ptr())
+pub unsafe fn _as_deoptimization_data_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut DeoptimizationData {
+    _as_deoptimization_data((*obj).base.ptr())
 }
 
-pub unsafe fn _As_DeoptimizationData(ptr: usize) -> *mut *mut DeoptimizationData {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<DeoptimizationData>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_DeoptimizationData_result_guard.begin() {
-        *_As_DeoptimizationData_result.p() = tagged.op_arrow();
-        _As_DeoptimizationData_result_guard.end();
+pub unsafe fn _as_deoptimization_data(ptr: usize) -> *mut *mut DeoptimizationData {
+    let tagged = unchecked_cast::<Tagged<DeoptimizationData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_DEOPTIMIZATION_DATA_RESULT_GUARD.begin() {
+        *AS_DEOPTIMIZATION_DATA_RESULT.p() = tagged.arrow();
+        AS_DEOPTIMIZATION_DATA_RESULT_GUARD.end();
     }
-    *_As_DeoptimizationData_result.p() = tagged.op_arrow();
-    _As_DeoptimizationData_result.p()
+    *AS_DEOPTIMIZATION_DATA_RESULT.p() = tagged.arrow();
+    AS_DEOPTIMIZATION_DATA_RESULT.p()
 }
 
-pub unsafe fn _As_DependentCode_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut DependentCode {
-    _As_DependentCode((*obj).base.ptr())
+pub unsafe fn _as_dependent_code_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut DependentCode {
+    _as_dependent_code((*obj).base.ptr())
 }
 
-pub unsafe fn _As_DependentCode(ptr: usize) -> *mut *mut DependentCode {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<DependentCode>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_DependentCode_result_guard.begin() {
-        *_As_DependentCode_result.p() = tagged.op_arrow();
-        _As_DependentCode_result_guard.end();
+pub unsafe fn _as_dependent_code(ptr: usize) -> *mut *mut DependentCode {
+    let tagged = unchecked_cast::<Tagged<DependentCode>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_DEPENDENT_CODE_RESULT_GUARD.begin() {
+        *AS_DEPENDENT_CODE_RESULT.p() = tagged.arrow();
+        AS_DEPENDENT_CODE_RESULT_GUARD.end();
     }
-    *_As_DependentCode_result.p() = tagged.op_arrow();
-    _As_DependentCode_result.p()
+    *AS_DEPENDENT_CODE_RESULT.p() = tagged.arrow();
+    AS_DEPENDENT_CODE_RESULT.p()
 }
 
-pub unsafe fn _As_DescriptorArray_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut DescriptorArray {
-    _As_DescriptorArray((*obj).base.ptr())
+pub unsafe fn _as_descriptor_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut DescriptorArray {
+    _as_descriptor_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_DescriptorArray(ptr: usize) -> *mut *mut DescriptorArray {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<DescriptorArray>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_DescriptorArray_result_guard.begin() {
-        *_As_DescriptorArray_result.p() = tagged.op_arrow();
-        _As_DescriptorArray_result_guard.end();
+pub unsafe fn _as_descriptor_array(ptr: usize) -> *mut *mut DescriptorArray {
+    let tagged = unchecked_cast::<Tagged<DescriptorArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_DESCRIPTOR_ARRAY_RESULT_GUARD.begin() {
+        *AS_DESCRIPTOR_ARRAY_RESULT.p() = tagged.arrow();
+        AS_DESCRIPTOR_ARRAY_RESULT_GUARD.end();
     }
-    *_As_DescriptorArray_result.p() = tagged.op_arrow();
-    _As_DescriptorArray_result.p()
+    *AS_DESCRIPTOR_ARRAY_RESULT.p() = tagged.arrow();
+    AS_DESCRIPTOR_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_DictionaryTemplateInfo_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut DictionaryTemplateInfo {
-    _As_DictionaryTemplateInfo((*obj).base.ptr())
+pub unsafe fn _as_dictionary_template_info_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut DictionaryTemplateInfo {
+    _as_dictionary_template_info((*obj).base.ptr())
 }
 
-pub unsafe fn _As_DictionaryTemplateInfo(ptr: usize) -> *mut *mut DictionaryTemplateInfo {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<DictionaryTemplateInfo>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_DictionaryTemplateInfo_result_guard.begin() {
-        *_As_DictionaryTemplateInfo_result.p() = tagged.op_arrow();
-        _As_DictionaryTemplateInfo_result_guard.end();
+pub unsafe fn _as_dictionary_template_info(ptr: usize) -> *mut *mut DictionaryTemplateInfo {
+    let tagged = unchecked_cast::<Tagged<DictionaryTemplateInfo>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_DICTIONARY_TEMPLATE_INFO_RESULT_GUARD.begin() {
+        *AS_DICTIONARY_TEMPLATE_INFO_RESULT.p() = tagged.arrow();
+        AS_DICTIONARY_TEMPLATE_INFO_RESULT_GUARD.end();
     }
-    *_As_DictionaryTemplateInfo_result.p() = tagged.op_arrow();
-    _As_DictionaryTemplateInfo_result.p()
+    *AS_DICTIONARY_TEMPLATE_INFO_RESULT.p() = tagged.arrow();
+    AS_DICTIONARY_TEMPLATE_INFO_RESULT.p()
 }
 
-pub unsafe fn _As_DoubleStringCache_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut DoubleStringCache {
-    _As_DoubleStringCache((*obj).base.ptr())
+pub unsafe fn _as_double_string_cache_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut DoubleStringCache {
+    _as_double_string_cache((*obj).base.ptr())
 }
 
-pub unsafe fn _As_DoubleStringCache(ptr: usize) -> *mut *mut DoubleStringCache {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<DoubleStringCache>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_DoubleStringCache_result_guard.begin() {
-        *_As_DoubleStringCache_result.p() = tagged.op_arrow();
-        _As_DoubleStringCache_result_guard.end();
+pub unsafe fn _as_double_string_cache(ptr: usize) -> *mut *mut DoubleStringCache {
+    let tagged = unchecked_cast::<Tagged<DoubleStringCache>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_DOUBLE_STRING_CACHE_RESULT_GUARD.begin() {
+        *AS_DOUBLE_STRING_CACHE_RESULT.p() = tagged.arrow();
+        AS_DOUBLE_STRING_CACHE_RESULT_GUARD.end();
     }
-    *_As_DoubleStringCache_result.p() = tagged.op_arrow();
-    _As_DoubleStringCache_result.p()
+    *AS_DOUBLE_STRING_CACHE_RESULT.p() = tagged.arrow();
+    AS_DOUBLE_STRING_CACHE_RESULT.p()
 }
 
-pub unsafe fn _As_EmbedderDataArray_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut EmbedderDataArray {
-    _As_EmbedderDataArray((*obj).base.ptr())
+pub unsafe fn _as_embedder_data_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut EmbedderDataArray {
+    _as_embedder_data_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_EmbedderDataArray(ptr: usize) -> *mut *mut EmbedderDataArray {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<EmbedderDataArray>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_EmbedderDataArray_result_guard.begin() {
-        *_As_EmbedderDataArray_result.p() = tagged.op_arrow();
-        _As_EmbedderDataArray_result_guard.end();
+pub unsafe fn _as_embedder_data_array(ptr: usize) -> *mut *mut EmbedderDataArray {
+    let tagged = unchecked_cast::<Tagged<EmbedderDataArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_EMBEDDER_DATA_ARRAY_RESULT_GUARD.begin() {
+        *AS_EMBEDDER_DATA_ARRAY_RESULT.p() = tagged.arrow();
+        AS_EMBEDDER_DATA_ARRAY_RESULT_GUARD.end();
     }
-    *_As_EmbedderDataArray_result.p() = tagged.op_arrow();
-    _As_EmbedderDataArray_result.p()
+    *AS_EMBEDDER_DATA_ARRAY_RESULT.p() = tagged.arrow();
+    AS_EMBEDDER_DATA_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_EphemeronHashTable_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut EphemeronHashTable {
-    _As_EphemeronHashTable((*obj).base.ptr())
+pub unsafe fn _as_ephemeron_hash_table_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut EphemeronHashTable {
+    _as_ephemeron_hash_table((*obj).base.ptr())
 }
 
-pub unsafe fn _As_EphemeronHashTable(ptr: usize) -> *mut *mut EphemeronHashTable {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<EphemeronHashTable>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_EphemeronHashTable_result_guard.begin() {
-        *_As_EphemeronHashTable_result.p() = tagged.op_arrow();
-        _As_EphemeronHashTable_result_guard.end();
+pub unsafe fn _as_ephemeron_hash_table(ptr: usize) -> *mut *mut EphemeronHashTable {
+    let tagged = unchecked_cast::<Tagged<EphemeronHashTable>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_EPHEMERON_HASH_TABLE_RESULT_GUARD.begin() {
+        *AS_EPHEMERON_HASH_TABLE_RESULT.p() = tagged.arrow();
+        AS_EPHEMERON_HASH_TABLE_RESULT_GUARD.end();
     }
-    *_As_EphemeronHashTable_result.p() = tagged.op_arrow();
-    _As_EphemeronHashTable_result.p()
+    *AS_EPHEMERON_HASH_TABLE_RESULT.p() = tagged.arrow();
+    AS_EPHEMERON_HASH_TABLE_RESULT.p()
 }
 
-pub unsafe fn _As_ExternalOneByteString_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut ExternalOneByteString {
-    _As_ExternalOneByteString((*obj).base.ptr())
+pub unsafe fn _as_external_one_byte_string_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut ExternalOneByteString {
+    _as_external_one_byte_string((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ExternalOneByteString(ptr: usize) -> *mut *mut ExternalOneByteString {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<ExternalOneByteString>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_ExternalOneByteString_result_guard.begin() {
-        *_As_ExternalOneByteString_result.p() = tagged.op_arrow();
-        _As_ExternalOneByteString_result_guard.end();
+pub unsafe fn _as_external_one_byte_string(ptr: usize) -> *mut *mut ExternalOneByteString {
+    let tagged = unchecked_cast::<Tagged<ExternalOneByteString>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_EXTERNAL_ONE_BYTE_STRING_RESULT_GUARD.begin() {
+        *AS_EXTERNAL_ONE_BYTE_STRING_RESULT.p() = tagged.arrow();
+        AS_EXTERNAL_ONE_BYTE_STRING_RESULT_GUARD.end();
     }
-    *_As_ExternalOneByteString_result.p() = tagged.op_arrow();
-    _As_ExternalOneByteString_result.p()
+    *AS_EXTERNAL_ONE_BYTE_STRING_RESULT.p() = tagged.arrow();
+    AS_EXTERNAL_ONE_BYTE_STRING_RESULT.p()
 }
 
-pub unsafe fn _As_ExternalString_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut ExternalString {
-    _As_ExternalString((*obj).base.ptr())
+pub unsafe fn _as_external_string_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut ExternalString {
+    _as_external_string((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ExternalString(ptr: usize) -> *mut *mut ExternalString {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<ExternalString>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_ExternalString_result_guard.begin() {
-        *_As_ExternalString_result.p() = tagged.op_arrow();
-        _As_ExternalString_result_guard.end();
+pub unsafe fn _as_external_string(ptr: usize) -> *mut *mut ExternalString {
+    let tagged = unchecked_cast::<Tagged<ExternalString>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_EXTERNAL_STRING_RESULT_GUARD.begin() {
+        *AS_EXTERNAL_STRING_RESULT.p() = tagged.arrow();
+        AS_EXTERNAL_STRING_RESULT_GUARD.end();
     }
-    *_As_ExternalString_result.p() = tagged.op_arrow();
-    _As_ExternalString_result.p()
+    *AS_EXTERNAL_STRING_RESULT.p() = tagged.arrow();
+    AS_EXTERNAL_STRING_RESULT.p()
 }
 
-pub unsafe fn _As_ExternalTwoByteString_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut ExternalTwoByteString {
-    _As_ExternalTwoByteString((*obj).base.ptr())
+pub unsafe fn _as_external_two_byte_string_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut ExternalTwoByteString {
+    _as_external_two_byte_string((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ExternalTwoByteString(ptr: usize) -> *mut *mut ExternalTwoByteString {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<ExternalTwoByteString>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_ExternalTwoByteString_result_guard.begin() {
-        *_As_ExternalTwoByteString_result.p() = tagged.op_arrow();
-        _As_ExternalTwoByteString_result_guard.end();
+pub unsafe fn _as_external_two_byte_string(ptr: usize) -> *mut *mut ExternalTwoByteString {
+    let tagged = unchecked_cast::<Tagged<ExternalTwoByteString>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_EXTERNAL_TWO_BYTE_STRING_RESULT_GUARD.begin() {
+        *AS_EXTERNAL_TWO_BYTE_STRING_RESULT.p() = tagged.arrow();
+        AS_EXTERNAL_TWO_BYTE_STRING_RESULT_GUARD.end();
     }
-    *_As_ExternalTwoByteString_result.p() = tagged.op_arrow();
-    _As_ExternalTwoByteString_result.p()
+    *AS_EXTERNAL_TWO_BYTE_STRING_RESULT.p() = tagged.arrow();
+    AS_EXTERNAL_TWO_BYTE_STRING_RESULT.p()
 }
 
-pub unsafe fn _As_FeedbackCell_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut FeedbackCell {
-    _As_FeedbackCell((*obj).base.ptr())
+pub unsafe fn _as_feedback_cell_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut FeedbackCell {
+    _as_feedback_cell((*obj).base.ptr())
 }
 
-pub unsafe fn _As_FeedbackCell(ptr: usize) -> *mut *mut FeedbackCell {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<FeedbackCell>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_FeedbackCell_result_guard.begin() {
-        *_As_FeedbackCell_result.p() = tagged.op_arrow();
-        _As_FeedbackCell_result_guard.end();
+pub unsafe fn _as_feedback_cell(ptr: usize) -> *mut *mut FeedbackCell {
+    let tagged = unchecked_cast::<Tagged<FeedbackCell>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_FEEDBACK_CELL_RESULT_GUARD.begin() {
+        *AS_FEEDBACK_CELL_RESULT.p() = tagged.arrow();
+        AS_FEEDBACK_CELL_RESULT_GUARD.end();
     }
-    *_As_FeedbackCell_result.p() = tagged.op_arrow();
-    _As_FeedbackCell_result.p()
+    *AS_FEEDBACK_CELL_RESULT.p() = tagged.arrow();
+    AS_FEEDBACK_CELL_RESULT.p()
 }
 
-pub unsafe fn _As_FeedbackMetadata_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut FeedbackMetadata {
-    _As_FeedbackMetadata((*obj).base.ptr())
+pub unsafe fn _as_feedback_metadata_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut FeedbackMetadata {
+    _as_feedback_metadata((*obj).base.ptr())
 }
 
-pub unsafe fn _As_FeedbackMetadata(ptr: usize) -> *mut *mut FeedbackMetadata {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<FeedbackMetadata>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_FeedbackMetadata_result_guard.begin() {
-        *_As_FeedbackMetadata_result.p() = tagged.op_arrow();
-        _As_FeedbackMetadata_result_guard.end();
+pub unsafe fn _as_feedback_metadata(ptr: usize) -> *mut *mut FeedbackMetadata {
+    let tagged = unchecked_cast::<Tagged<FeedbackMetadata>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_FEEDBACK_METADATA_RESULT_GUARD.begin() {
+        *AS_FEEDBACK_METADATA_RESULT.p() = tagged.arrow();
+        AS_FEEDBACK_METADATA_RESULT_GUARD.end();
     }
-    *_As_FeedbackMetadata_result.p() = tagged.op_arrow();
-    _As_FeedbackMetadata_result.p()
+    *AS_FEEDBACK_METADATA_RESULT.p() = tagged.arrow();
+    AS_FEEDBACK_METADATA_RESULT.p()
 }
 
-pub unsafe fn _As_FeedbackVector_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut FeedbackVector {
-    _As_FeedbackVector((*obj).base.ptr())
+pub unsafe fn _as_feedback_vector_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut FeedbackVector {
+    _as_feedback_vector((*obj).base.ptr())
 }
 
-pub unsafe fn _As_FeedbackVector(ptr: usize) -> *mut *mut FeedbackVector {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<FeedbackVector>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_FeedbackVector_result_guard.begin() {
-        *_As_FeedbackVector_result.p() = tagged.op_arrow();
-        _As_FeedbackVector_result_guard.end();
+pub unsafe fn _as_feedback_vector(ptr: usize) -> *mut *mut FeedbackVector {
+    let tagged = unchecked_cast::<Tagged<FeedbackVector>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_FEEDBACK_VECTOR_RESULT_GUARD.begin() {
+        *AS_FEEDBACK_VECTOR_RESULT.p() = tagged.arrow();
+        AS_FEEDBACK_VECTOR_RESULT_GUARD.end();
     }
-    *_As_FeedbackVector_result.p() = tagged.op_arrow();
-    _As_FeedbackVector_result.p()
+    *AS_FEEDBACK_VECTOR_RESULT.p() = tagged.arrow();
+    AS_FEEDBACK_VECTOR_RESULT.p()
 }
 
-pub unsafe fn _As_FixedArray_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut FixedArray {
-    _As_FixedArray((*obj).base.ptr())
+pub unsafe fn _as_fixed_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut FixedArray {
+    _as_fixed_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_FixedArray(ptr: usize) -> *mut *mut FixedArray {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<FixedArray>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_FixedArray_result_guard.begin() {
-        *_As_FixedArray_result.p() = tagged.op_arrow();
-        _As_FixedArray_result_guard.end();
+pub unsafe fn _as_fixed_array(ptr: usize) -> *mut *mut FixedArray {
+    let tagged = unchecked_cast::<Tagged<FixedArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_FIXED_ARRAY_RESULT_GUARD.begin() {
+        *AS_FIXED_ARRAY_RESULT.p() = tagged.arrow();
+        AS_FIXED_ARRAY_RESULT_GUARD.end();
     }
-    *_As_FixedArray_result.p() = tagged.op_arrow();
-    _As_FixedArray_result.p()
+    *AS_FIXED_ARRAY_RESULT.p() = tagged.arrow();
+    AS_FIXED_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_FixedArrayBase_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut FixedArrayBase {
-    _As_FixedArrayBase((*obj).base.ptr())
+pub unsafe fn _as_fixed_array_base_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut FixedArrayBase {
+    _as_fixed_array_base((*obj).base.ptr())
 }
 
-pub unsafe fn _As_FixedArrayBase(ptr: usize) -> *mut *mut FixedArrayBase {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<FixedArrayBase>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_FixedArrayBase_result_guard.begin() {
-        *_As_FixedArrayBase_result.p() = tagged.op_arrow();
-        _As_FixedArrayBase_result_guard.end();
+pub unsafe fn _as_fixed_array_base(ptr: usize) -> *mut *mut FixedArrayBase {
+    let tagged = unchecked_cast::<Tagged<FixedArrayBase>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_FIXED_ARRAY_BASE_RESULT_GUARD.begin() {
+        *AS_FIXED_ARRAY_BASE_RESULT.p() = tagged.arrow();
+        AS_FIXED_ARRAY_BASE_RESULT_GUARD.end();
     }
-    *_As_FixedArrayBase_result.p() = tagged.op_arrow();
-    _As_FixedArrayBase_result.p()
+    *AS_FIXED_ARRAY_BASE_RESULT.p() = tagged.arrow();
+    AS_FIXED_ARRAY_BASE_RESULT.p()
 }
 
-pub unsafe fn _As_FixedArrayExact_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut FixedArrayExact {
-    _As_FixedArrayExact((*obj).base.ptr())
+pub unsafe fn _as_fixed_array_exact_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut FixedArrayExact {
+    _as_fixed_array_exact((*obj).base.ptr())
 }
 
-pub unsafe fn _As_FixedArrayExact(ptr: usize) -> *mut *mut FixedArrayExact {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<FixedArrayExact>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_FixedArrayExact_result_guard.begin() {
-        *_As_FixedArrayExact_result.p() = tagged.op_arrow();
-        _As_FixedArrayExact_result_guard.end();
+pub unsafe fn _as_fixed_array_exact(ptr: usize) -> *mut *mut FixedArrayExact {
+    let tagged = unchecked_cast::<Tagged<FixedArrayExact>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_FIXED_ARRAY_EXACT_RESULT_GUARD.begin() {
+        *AS_FIXED_ARRAY_EXACT_RESULT.p() = tagged.arrow();
+        AS_FIXED_ARRAY_EXACT_RESULT_GUARD.end();
     }
-    *_As_FixedArrayExact_result.p() = tagged.op_arrow();
-    _As_FixedArrayExact_result.p()
+    *AS_FIXED_ARRAY_EXACT_RESULT.p() = tagged.arrow();
+    AS_FIXED_ARRAY_EXACT_RESULT.p()
 }
 
-pub unsafe fn _As_FixedDoubleArray_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut FixedDoubleArray {
-    _As_FixedDoubleArray((*obj).base.ptr())
+pub unsafe fn _as_fixed_double_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut FixedDoubleArray {
+    _as_fixed_double_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_FixedDoubleArray(ptr: usize) -> *mut *mut FixedDoubleArray {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<FixedDoubleArray>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_FixedDoubleArray_result_guard.begin() {
-        *_As_FixedDoubleArray_result.p() = tagged.op_arrow();
-        _As_FixedDoubleArray_result_guard.end();
+pub unsafe fn _as_fixed_double_array(ptr: usize) -> *mut *mut FixedDoubleArray {
+    let tagged = unchecked_cast::<Tagged<FixedDoubleArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_FIXED_DOUBLE_ARRAY_RESULT_GUARD.begin() {
+        *AS_FIXED_DOUBLE_ARRAY_RESULT.p() = tagged.arrow();
+        AS_FIXED_DOUBLE_ARRAY_RESULT_GUARD.end();
     }
-    *_As_FixedDoubleArray_result.p() = tagged.op_arrow();
-    _As_FixedDoubleArray_result.p()
+    *AS_FIXED_DOUBLE_ARRAY_RESULT.p() = tagged.arrow();
+    AS_FIXED_DOUBLE_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_Foreign_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut Foreign {
-    _As_Foreign((*obj).base.ptr())
+pub unsafe fn _as_foreign_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut Foreign {
+    _as_foreign((*obj).base.ptr())
 }
 
-pub unsafe fn _As_Foreign(ptr: usize) -> *mut *mut Foreign {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<Foreign>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_Foreign_result_guard.begin() {
-        *_As_Foreign_result.p() = tagged.op_arrow();
-        _As_Foreign_result_guard.end();
+pub unsafe fn _as_foreign(ptr: usize) -> *mut *mut Foreign {
+    let tagged = unchecked_cast::<Tagged<Foreign>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_FOREIGN_RESULT_GUARD.begin() {
+        *AS_FOREIGN_RESULT.p() = tagged.arrow();
+        AS_FOREIGN_RESULT_GUARD.end();
     }
-    *_As_Foreign_result.p() = tagged.op_arrow();
-    _As_Foreign_result.p()
+    *AS_FOREIGN_RESULT.p() = tagged.arrow();
+    AS_FOREIGN_RESULT.p()
 }
 
-pub unsafe fn _As_FreeSpace_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut FreeSpace {
-    _As_FreeSpace((*obj).base.ptr())
+pub unsafe fn _as_free_space_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut FreeSpace {
+    _as_free_space((*obj).base.ptr())
 }
 
-pub unsafe fn _As_FreeSpace(ptr: usize) -> *mut *mut FreeSpace {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<FreeSpace>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_FreeSpace_result_guard.begin() {
-        *_As_FreeSpace_result.p() = tagged.op_arrow();
-        _As_FreeSpace_result_guard.end();
+pub unsafe fn _as_free_space(ptr: usize) -> *mut *mut FreeSpace {
+    let tagged = unchecked_cast::<Tagged<FreeSpace>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_FREE_SPACE_RESULT_GUARD.begin() {
+        *AS_FREE_SPACE_RESULT.p() = tagged.arrow();
+        AS_FREE_SPACE_RESULT_GUARD.end();
     }
-    *_As_FreeSpace_result.p() = tagged.op_arrow();
-    _As_FreeSpace_result.p()
+    *AS_FREE_SPACE_RESULT.p() = tagged.arrow();
+    AS_FREE_SPACE_RESULT.p()
 }
 
-pub unsafe fn _As_FunctionTemplateInfo_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut FunctionTemplateInfo {
-    _As_FunctionTemplateInfo((*obj).base.ptr())
+pub unsafe fn _as_function_template_info_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut FunctionTemplateInfo {
+    _as_function_template_info((*obj).base.ptr())
 }
 
-pub unsafe fn _As_FunctionTemplateInfo(ptr: usize) -> *mut *mut FunctionTemplateInfo {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<FunctionTemplateInfo>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_FunctionTemplateInfo_result_guard.begin() {
-        *_As_FunctionTemplateInfo_result.p() = tagged.op_arrow();
-        _As_FunctionTemplateInfo_result_guard.end();
+pub unsafe fn _as_function_template_info(ptr: usize) -> *mut *mut FunctionTemplateInfo {
+    let tagged = unchecked_cast::<Tagged<FunctionTemplateInfo>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_FUNCTION_TEMPLATE_INFO_RESULT_GUARD.begin() {
+        *AS_FUNCTION_TEMPLATE_INFO_RESULT.p() = tagged.arrow();
+        AS_FUNCTION_TEMPLATE_INFO_RESULT_GUARD.end();
     }
-    *_As_FunctionTemplateInfo_result.p() = tagged.op_arrow();
-    _As_FunctionTemplateInfo_result.p()
+    *AS_FUNCTION_TEMPLATE_INFO_RESULT.p() = tagged.arrow();
+    AS_FUNCTION_TEMPLATE_INFO_RESULT.p()
 }
 
-pub unsafe fn _As_GcSafeCode_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut GcSafeCode {
-    _As_GcSafeCode((*obj).base.ptr())
+pub unsafe fn _as_gc_safe_code_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut GcSafeCode {
+    _as_gc_safe_code((*obj).base.ptr())
 }
 
-pub unsafe fn _As_GcSafeCode(ptr: usize) -> *mut *mut GcSafeCode {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<GcSafeCode>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_GcSafeCode_result_guard.begin() {
-        *_As_GcSafeCode_result.p() = tagged.op_arrow();
-        _As_GcSafeCode_result_guard.end();
+pub unsafe fn _as_gc_safe_code(ptr: usize) -> *mut *mut GcSafeCode {
+    let tagged = unchecked_cast::<Tagged<GcSafeCode>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_GC_SAFE_CODE_RESULT_GUARD.begin() {
+        *AS_GC_SAFE_CODE_RESULT.p() = tagged.arrow();
+        AS_GC_SAFE_CODE_RESULT_GUARD.end();
     }
-    *_As_GcSafeCode_result.p() = tagged.op_arrow();
-    _As_GcSafeCode_result.p()
+    *AS_GC_SAFE_CODE_RESULT.p() = tagged.arrow();
+    AS_GC_SAFE_CODE_RESULT.p()
 }
 
-pub unsafe fn _As_GlobalDictionary_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut GlobalDictionary {
-    _As_GlobalDictionary((*obj).base.ptr())
+pub unsafe fn _as_global_dictionary_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut GlobalDictionary {
+    _as_global_dictionary((*obj).base.ptr())
 }
 
-pub unsafe fn _As_GlobalDictionary(ptr: usize) -> *mut *mut GlobalDictionary {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<GlobalDictionary>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_GlobalDictionary_result_guard.begin() {
-        *_As_GlobalDictionary_result.p() = tagged.op_arrow();
-        _As_GlobalDictionary_result_guard.end();
+pub unsafe fn _as_global_dictionary(ptr: usize) -> *mut *mut GlobalDictionary {
+    let tagged = unchecked_cast::<Tagged<GlobalDictionary>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_GLOBAL_DICTIONARY_RESULT_GUARD.begin() {
+        *AS_GLOBAL_DICTIONARY_RESULT.p() = tagged.arrow();
+        AS_GLOBAL_DICTIONARY_RESULT_GUARD.end();
     }
-    *_As_GlobalDictionary_result.p() = tagged.op_arrow();
-    _As_GlobalDictionary_result.p()
+    *AS_GLOBAL_DICTIONARY_RESULT.p() = tagged.arrow();
+    AS_GLOBAL_DICTIONARY_RESULT.p()
 }
 
-pub unsafe fn _As_HashSeedWrapper_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut HashSeedWrapper {
-    _As_HashSeedWrapper((*obj).base.ptr())
+pub unsafe fn _as_hash_seed_wrapper_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut HashSeedWrapper {
+    _as_hash_seed_wrapper((*obj).base.ptr())
 }
 
-pub unsafe fn _As_HashSeedWrapper(ptr: usize) -> *mut *mut HashSeedWrapper {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<HashSeedWrapper>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_HashSeedWrapper_result_guard.begin() {
-        *_As_HashSeedWrapper_result.p() = tagged.op_arrow();
-        _As_HashSeedWrapper_result_guard.end();
+pub unsafe fn _as_hash_seed_wrapper(ptr: usize) -> *mut *mut HashSeedWrapper {
+    let tagged = unchecked_cast::<Tagged<HashSeedWrapper>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_HASH_SEED_WRAPPER_RESULT_GUARD.begin() {
+        *AS_HASH_SEED_WRAPPER_RESULT.p() = tagged.arrow();
+        AS_HASH_SEED_WRAPPER_RESULT_GUARD.end();
     }
-    *_As_HashSeedWrapper_result.p() = tagged.op_arrow();
-    _As_HashSeedWrapper_result.p()
+    *AS_HASH_SEED_WRAPPER_RESULT.p() = tagged.arrow();
+    AS_HASH_SEED_WRAPPER_RESULT.p()
 }
 
-pub unsafe fn _As_HeapNumber_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut HeapNumber {
-    _As_HeapNumber((*obj).base.ptr())
+pub unsafe fn _as_heap_number_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut HeapNumber {
+    _as_heap_number((*obj).base.ptr())
 }
 
-pub unsafe fn _As_HeapNumber(ptr: usize) -> *mut *mut HeapNumber {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<HeapNumber>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_HeapNumber_result_guard.begin() {
-        *_As_HeapNumber_result.p() = tagged.op_arrow();
-        _As_HeapNumber_result_guard.end();
+pub unsafe fn _as_heap_number(ptr: usize) -> *mut *mut HeapNumber {
+    let tagged = unchecked_cast::<Tagged<HeapNumber>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_HEAP_NUMBER_RESULT_GUARD.begin() {
+        *AS_HEAP_NUMBER_RESULT.p() = tagged.arrow();
+        AS_HEAP_NUMBER_RESULT_GUARD.end();
     }
-    *_As_HeapNumber_result.p() = tagged.op_arrow();
-    _As_HeapNumber_result.p()
+    *AS_HEAP_NUMBER_RESULT.p() = tagged.arrow();
+    AS_HEAP_NUMBER_RESULT.p()
 }
 
-pub unsafe fn _As_Hole_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut Hole {
-    _As_Hole((*obj).base.ptr())
-}
+pub unsafe fn _as_hole_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut Hole { _as_hole((*obj).base.ptr()) }
 
-pub unsafe fn _As_Hole(ptr: usize) -> *mut *mut Hole {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<Hole>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_Hole_result_guard.begin() {
-        *_As_Hole_result.p() = tagged.op_arrow();
-        _As_Hole_result_guard.end();
+pub unsafe fn _as_hole(ptr: usize) -> *mut *mut Hole {
+    let tagged = unchecked_cast::<Tagged<Hole>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_HOLE_RESULT_GUARD.begin() {
+        *AS_HOLE_RESULT.p() = tagged.arrow();
+        AS_HOLE_RESULT_GUARD.end();
     }
-    *_As_Hole_result.p() = tagged.op_arrow();
-    _As_Hole_result.p()
+    *AS_HOLE_RESULT.p() = tagged.arrow();
+    AS_HOLE_RESULT.p()
 }
 
-pub unsafe fn _As_InterceptorInfo_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut InterceptorInfo {
-    _As_InterceptorInfo((*obj).base.ptr())
+pub unsafe fn _as_interceptor_info_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut InterceptorInfo {
+    _as_interceptor_info((*obj).base.ptr())
 }
 
-pub unsafe fn _As_InterceptorInfo(ptr: usize) -> *mut *mut InterceptorInfo {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<InterceptorInfo>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_InterceptorInfo_result_guard.begin() {
-        *_As_InterceptorInfo_result.p() = tagged.op_arrow();
-        _As_InterceptorInfo_result_guard.end();
+pub unsafe fn _as_interceptor_info(ptr: usize) -> *mut *mut InterceptorInfo {
+    let tagged = unchecked_cast::<Tagged<InterceptorInfo>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_INTERCEPTOR_INFO_RESULT_GUARD.begin() {
+        *AS_INTERCEPTOR_INFO_RESULT.p() = tagged.arrow();
+        AS_INTERCEPTOR_INFO_RESULT_GUARD.end();
     }
-    *_As_InterceptorInfo_result.p() = tagged.op_arrow();
-    _As_InterceptorInfo_result.p()
+    *AS_INTERCEPTOR_INFO_RESULT.p() = tagged.arrow();
+    AS_INTERCEPTOR_INFO_RESULT.p()
 }
 
-pub unsafe fn _As_InternalizedString_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut InternalizedString {
-    _As_InternalizedString((*obj).base.ptr())
+pub unsafe fn _as_internalized_string_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut InternalizedString {
+    _as_internalized_string((*obj).base.ptr())
 }
 
-pub unsafe fn _As_InternalizedString(ptr: usize) -> *mut *mut InternalizedString {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<InternalizedString>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_InternalizedString_result_guard.begin() {
-        *_As_InternalizedString_result.p() = tagged.op_arrow();
-        _As_InternalizedString_result_guard.end();
+pub unsafe fn _as_internalized_string(ptr: usize) -> *mut *mut InternalizedString {
+    let tagged = unchecked_cast::<Tagged<InternalizedString>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_INTERNALIZED_STRING_RESULT_GUARD.begin() {
+        *AS_INTERNALIZED_STRING_RESULT.p() = tagged.arrow();
+        AS_INTERNALIZED_STRING_RESULT_GUARD.end();
     }
-    *_As_InternalizedString_result.p() = tagged.op_arrow();
-    _As_InternalizedString_result.p()
+    *AS_INTERNALIZED_STRING_RESULT.p() = tagged.arrow();
+    AS_INTERNALIZED_STRING_RESULT.p()
 }
 
-pub unsafe fn _As_JSAPIObjectWithEmbedderSlots_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_jsapi_object_with_embedder_slots_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSAPIObjectWithEmbedderSlots {
-    _As_JSAPIObjectWithEmbedderSlots((*obj).base.ptr())
+    _as_jsapi_object_with_embedder_slots((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSAPIObjectWithEmbedderSlots(ptr: usize) -> *mut *mut JSAPIObjectWithEmbedderSlots {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSAPIObjectWithEmbedderSlots>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSAPIObjectWithEmbedderSlots_result_guard.begin() {
-        *_As_JSAPIObjectWithEmbedderSlots_result.p() = tagged.op_arrow();
-        _As_JSAPIObjectWithEmbedderSlots_result_guard.end();
+pub unsafe fn _as_jsapi_object_with_embedder_slots(ptr: usize) -> *mut *mut JSAPIObjectWithEmbedderSlots {
+    let tagged = unchecked_cast::<Tagged<JSAPIObjectWithEmbedderSlots>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JSAPI_OBJECT_WITH_EMBEDDER_SLOTS_RESULT_GUARD.begin() {
+        *AS_JSAPI_OBJECT_WITH_EMBEDDER_SLOTS_RESULT.p() = tagged.arrow();
+        AS_JSAPI_OBJECT_WITH_EMBEDDER_SLOTS_RESULT_GUARD.end();
     }
-    *_As_JSAPIObjectWithEmbedderSlots_result.p() = tagged.op_arrow();
-    _As_JSAPIObjectWithEmbedderSlots_result.p()
+    *AS_JSAPI_OBJECT_WITH_EMBEDDER_SLOTS_RESULT.p() = tagged.arrow();
+    AS_JSAPI_OBJECT_WITH_EMBEDDER_SLOTS_RESULT.p()
 }
 
-pub unsafe fn _As_JSArgumentsObject_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSArgumentsObject {
-    _As_JSArgumentsObject((*obj).base.ptr())
+pub unsafe fn _as_js_arguments_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSArgumentsObject {
+    _as_js_arguments_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSArgumentsObject(ptr: usize) -> *mut *mut JSArgumentsObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSArgumentsObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSArgumentsObject_result_guard.begin() {
-        *_As_JSArgumentsObject_result.p() = tagged.op_arrow();
-        _As_JSArgumentsObject_result_guard.end();
+pub unsafe fn _as_js_arguments_object(ptr: usize) -> *mut *mut JSArgumentsObject {
+    let tagged = unchecked_cast::<Tagged<JSArgumentsObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ARGUMENTS_OBJECT_RESULT_GUARD.begin() {
+        *AS_JS_ARGUMENTS_OBJECT_RESULT.p() = tagged.arrow();
+        AS_JS_ARGUMENTS_OBJECT_RESULT_GUARD.end();
     }
-    *_As_JSArgumentsObject_result.p() = tagged.op_arrow();
-    _As_JSArgumentsObject_result.p()
+    *AS_JS_ARGUMENTS_OBJECT_RESULT.p() = tagged.arrow();
+    AS_JS_ARGUMENTS_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_JSArray_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSArray {
-    _As_JSArray((*obj).base.ptr())
+pub unsafe fn _as_js_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSArray {
+    _as_js_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSArray(ptr: usize) -> *mut *mut JSArray {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSArray>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSArray_result_guard.begin() {
-        *_As_JSArray_result.p() = tagged.op_arrow();
-        _As_JSArray_result_guard.end();
+pub unsafe fn _as_js_array(ptr: usize) -> *mut *mut JSArray {
+    let tagged = unchecked_cast::<Tagged<JSArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ARRAY_RESULT_GUARD.begin() {
+        *AS_JS_ARRAY_RESULT.p() = tagged.arrow();
+        AS_JS_ARRAY_RESULT_GUARD.end();
     }
-    *_As_JSArray_result.p() = tagged.op_arrow();
-    _As_JSArray_result.p()
+    *AS_JS_ARRAY_RESULT.p() = tagged.arrow();
+    AS_JS_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_JSArrayBuffer_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSArrayBuffer {
-    _As_JSArrayBuffer((*obj).base.ptr())
+pub unsafe fn _as_js_array_buffer_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSArrayBuffer {
+    _as_js_array_buffer((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSArrayBuffer(ptr: usize) -> *mut *mut JSArrayBuffer {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSArrayBuffer>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSArrayBuffer_result_guard.begin() {
-        *_As_JSArrayBuffer_result.p() = tagged.op_arrow();
-        _As_JSArrayBuffer_result_guard.end();
+pub unsafe fn _as_js_array_buffer(ptr: usize) -> *mut *mut JSArrayBuffer {
+    let tagged = unchecked_cast::<Tagged<JSArrayBuffer>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ARRAY_BUFFER_RESULT_GUARD.begin() {
+        *AS_JS_ARRAY_BUFFER_RESULT.p() = tagged.arrow();
+        AS_JS_ARRAY_BUFFER_RESULT_GUARD.end();
     }
-    *_As_JSArrayBuffer_result.p() = tagged.op_arrow();
-    _As_JSArrayBuffer_result.p()
+    *AS_JS_ARRAY_BUFFER_RESULT.p() = tagged.arrow();
+    AS_JS_ARRAY_BUFFER_RESULT.p()
 }
 
-pub unsafe fn _As_JSArrayBufferView_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSArrayBufferView {
-    _As_JSArrayBufferView((*obj).base.ptr())
+pub unsafe fn _as_js_array_buffer_view_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSArrayBufferView {
+    _as_js_array_buffer_view((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSArrayBufferView(ptr: usize) -> *mut *mut JSArrayBufferView {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSArrayBufferView>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSArrayBufferView_result_guard.begin() {
-        *_As_JSArrayBufferView_result.p() = tagged.op_arrow();
-        _As_JSArrayBufferView_result_guard.end();
+pub unsafe fn _as_js_array_buffer_view(ptr: usize) -> *mut *mut JSArrayBufferView {
+    let tagged = unchecked_cast::<Tagged<JSArrayBufferView>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ARRAY_BUFFER_VIEW_RESULT_GUARD.begin() {
+        *AS_JS_ARRAY_BUFFER_VIEW_RESULT.p() = tagged.arrow();
+        AS_JS_ARRAY_BUFFER_VIEW_RESULT_GUARD.end();
     }
-    *_As_JSArrayBufferView_result.p() = tagged.op_arrow();
-    _As_JSArrayBufferView_result.p()
+    *AS_JS_ARRAY_BUFFER_VIEW_RESULT.p() = tagged.arrow();
+    AS_JS_ARRAY_BUFFER_VIEW_RESULT.p()
 }
 
-pub unsafe fn _As_JSArrayIterator_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSArrayIterator {
-    _As_JSArrayIterator((*obj).base.ptr())
+pub unsafe fn _as_js_array_iterator_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSArrayIterator {
+    _as_js_array_iterator((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSArrayIterator(ptr: usize) -> *mut *mut JSArrayIterator {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSArrayIterator>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSArrayIterator_result_guard.begin() {
-        *_As_JSArrayIterator_result.p() = tagged.op_arrow();
-        _As_JSArrayIterator_result_guard.end();
+pub unsafe fn _as_js_array_iterator(ptr: usize) -> *mut *mut JSArrayIterator {
+    let tagged = unchecked_cast::<Tagged<JSArrayIterator>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ARRAY_ITERATOR_RESULT_GUARD.begin() {
+        *AS_JS_ARRAY_ITERATOR_RESULT.p() = tagged.arrow();
+        AS_JS_ARRAY_ITERATOR_RESULT_GUARD.end();
     }
-    *_As_JSArrayIterator_result.p() = tagged.op_arrow();
-    _As_JSArrayIterator_result.p()
+    *AS_JS_ARRAY_ITERATOR_RESULT.p() = tagged.arrow();
+    AS_JS_ARRAY_ITERATOR_RESULT.p()
 }
 
-pub unsafe fn _As_JSAsyncDisposableStack_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_async_disposable_stack_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSAsyncDisposableStack {
-    _As_JSAsyncDisposableStack((*obj).base.ptr())
+    _as_js_async_disposable_stack((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSAsyncDisposableStack(ptr: usize) -> *mut *mut JSAsyncDisposableStack {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSAsyncDisposableStack>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSAsyncDisposableStack_result_guard.begin() {
-        *_As_JSAsyncDisposableStack_result.p() = tagged.op_arrow();
-        _As_JSAsyncDisposableStack_result_guard.end();
+pub unsafe fn _as_js_async_disposable_stack(ptr: usize) -> *mut *mut JSAsyncDisposableStack {
+    let tagged = unchecked_cast::<Tagged<JSAsyncDisposableStack>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ASYNC_DISPOSABLE_STACK_RESULT_GUARD.begin() {
+        *AS_JS_ASYNC_DISPOSABLE_STACK_RESULT.p() = tagged.arrow();
+        AS_JS_ASYNC_DISPOSABLE_STACK_RESULT_GUARD.end();
     }
-    *_As_JSAsyncDisposableStack_result.p() = tagged.op_arrow();
-    _As_JSAsyncDisposableStack_result.p()
+    *AS_JS_ASYNC_DISPOSABLE_STACK_RESULT.p() = tagged.arrow();
+    AS_JS_ASYNC_DISPOSABLE_STACK_RESULT.p()
 }
 
-pub unsafe fn _As_JSAsyncFromSyncIterator_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_async_from_sync_iterator_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSAsyncFromSyncIterator {
-    _As_JSAsyncFromSyncIterator((*obj).base.ptr())
+    _as_js_async_from_sync_iterator((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSAsyncFromSyncIterator(ptr: usize) -> *mut *mut JSAsyncFromSyncIterator {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSAsyncFromSyncIterator>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSAsyncFromSyncIterator_result_guard.begin() {
-        *_As_JSAsyncFromSyncIterator_result.p() = tagged.op_arrow();
-        _As_JSAsyncFromSyncIterator_result_guard.end();
+pub unsafe fn _as_js_async_from_sync_iterator(ptr: usize) -> *mut *mut JSAsyncFromSyncIterator {
+    let tagged = unchecked_cast::<Tagged<JSAsyncFromSyncIterator>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ASYNC_FROM_SYNC_ITERATOR_RESULT_GUARD.begin() {
+        *AS_JS_ASYNC_FROM_SYNC_ITERATOR_RESULT.p() = tagged.arrow();
+        AS_JS_ASYNC_FROM_SYNC_ITERATOR_RESULT_GUARD.end();
     }
-    *_As_JSAsyncFromSyncIterator_result.p() = tagged.op_arrow();
-    _As_JSAsyncFromSyncIterator_result.p()
+    *AS_JS_ASYNC_FROM_SYNC_ITERATOR_RESULT.p() = tagged.arrow();
+    AS_JS_ASYNC_FROM_SYNC_ITERATOR_RESULT.p()
 }
 
-pub unsafe fn _As_JSAsyncFunctionObject_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut JSAsyncFunctionObject {
-    _As_JSAsyncFunctionObject((*obj).base.ptr())
+pub unsafe fn _as_js_async_function_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSAsyncFunctionObject {
+    _as_js_async_function_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSAsyncFunctionObject(ptr: usize) -> *mut *mut JSAsyncFunctionObject {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSAsyncFunctionObject>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSAsyncFunctionObject_result_guard.begin() {
-        *_As_JSAsyncFunctionObject_result.p() = tagged.op_arrow();
-        _As_JSAsyncFunctionObject_result_guard.end();
+pub unsafe fn _as_js_async_function_object(ptr: usize) -> *mut *mut JSAsyncFunctionObject {
+    let tagged = unchecked_cast::<Tagged<JSAsyncFunctionObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ASYNC_FUNCTION_OBJECT_RESULT_GUARD.begin() {
+        *AS_JS_ASYNC_FUNCTION_OBJECT_RESULT.p() = tagged.arrow();
+        AS_JS_ASYNC_FUNCTION_OBJECT_RESULT_GUARD.end();
     }
-    *_As_JSAsyncFunctionObject_result.p() = tagged.op_arrow();
-    _As_JSAsyncFunctionObject_result.p()
+    *AS_JS_ASYNC_FUNCTION_OBJECT_RESULT.p() = tagged.arrow();
+    AS_JS_ASYNC_FUNCTION_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_JSAsyncGeneratorObject_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_async_generator_object_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSAsyncGeneratorObject {
-    _As_JSAsyncGeneratorObject((*obj).base.ptr())
+    _as_js_async_generator_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSAsyncGeneratorObject(ptr: usize) -> *mut *mut JSAsyncGeneratorObject {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSAsyncGeneratorObject>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSAsyncGeneratorObject_result_guard.begin() {
-        *_As_JSAsyncGeneratorObject_result.p() = tagged.op_arrow();
-        _As_JSAsyncGeneratorObject_result_guard.end();
+pub unsafe fn _as_js_async_generator_object(ptr: usize) -> *mut *mut JSAsyncGeneratorObject {
+    let tagged = unchecked_cast::<Tagged<JSAsyncGeneratorObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ASYNC_GENERATOR_OBJECT_RESULT_GUARD.begin() {
+        *AS_JS_ASYNC_GENERATOR_OBJECT_RESULT.p() = tagged.arrow();
+        AS_JS_ASYNC_GENERATOR_OBJECT_RESULT_GUARD.end();
     }
-    *_As_JSAsyncGeneratorObject_result.p() = tagged.op_arrow();
-    _As_JSAsyncGeneratorObject_result.p()
+    *AS_JS_ASYNC_GENERATOR_OBJECT_RESULT.p() = tagged.arrow();
+    AS_JS_ASYNC_GENERATOR_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_JSBoundFunction_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSBoundFunction {
-    _As_JSBoundFunction((*obj).base.ptr())
+pub unsafe fn _as_js_bound_function_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSBoundFunction {
+    _as_js_bound_function((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSBoundFunction(ptr: usize) -> *mut *mut JSBoundFunction {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSBoundFunction>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSBoundFunction_result_guard.begin() {
-        *_As_JSBoundFunction_result.p() = tagged.op_arrow();
-        _As_JSBoundFunction_result_guard.end();
+pub unsafe fn _as_js_bound_function(ptr: usize) -> *mut *mut JSBoundFunction {
+    let tagged = unchecked_cast::<Tagged<JSBoundFunction>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_BOUND_FUNCTION_RESULT_GUARD.begin() {
+        *AS_JS_BOUND_FUNCTION_RESULT.p() = tagged.arrow();
+        AS_JS_BOUND_FUNCTION_RESULT_GUARD.end();
     }
-    *_As_JSBoundFunction_result.p() = tagged.op_arrow();
-    _As_JSBoundFunction_result.p()
+    *AS_JS_BOUND_FUNCTION_RESULT.p() = tagged.arrow();
+    AS_JS_BOUND_FUNCTION_RESULT.p()
 }
 
-pub unsafe fn _As_JSCollator_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSCollator {
-    _As_JSCollator((*obj).base.ptr())
+pub unsafe fn _as_js_collator_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSCollator {
+    _as_js_collator((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSCollator(ptr: usize) -> *mut *mut JSCollator {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSCollator>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSCollator_result_guard.begin() {
-        *_As_JSCollator_result.p() = tagged.op_arrow();
-        _As_JSCollator_result_guard.end();
+pub unsafe fn _as_js_collator(ptr: usize) -> *mut *mut JSCollator {
+    let tagged = unchecked_cast::<Tagged<JSCollator>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_COLLATOR_RESULT_GUARD.begin() {
+        *AS_JS_COLLATOR_RESULT.p() = tagged.arrow();
+        AS_JS_COLLATOR_RESULT_GUARD.end();
     }
-    *_As_JSCollator_result.p() = tagged.op_arrow();
-    _As_JSCollator_result.p()
+    *AS_JS_COLLATOR_RESULT.p() = tagged.arrow();
+    AS_JS_COLLATOR_RESULT.p()
 }
 
-pub unsafe fn _As_JSCollection_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSCollection {
-    _As_JSCollection((*obj).base.ptr())
+pub unsafe fn _as_js_collection_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSCollection {
+    _as_js_collection((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSCollection(ptr: usize) -> *mut *mut JSCollection {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSCollection>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSCollection_result_guard.begin() {
-        *_As_JSCollection_result.p() = tagged.op_arrow();
-        _As_JSCollection_result_guard.end();
+pub unsafe fn _as_js_collection(ptr: usize) -> *mut *mut JSCollection {
+    let tagged = unchecked_cast::<Tagged<JSCollection>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_COLLECTION_RESULT_GUARD.begin() {
+        *AS_JS_COLLECTION_RESULT.p() = tagged.arrow();
+        AS_JS_COLLECTION_RESULT_GUARD.end();
     }
-    *_As_JSCollection_result.p() = tagged.op_arrow();
-    _As_JSCollection_result.p()
+    *AS_JS_COLLECTION_RESULT.p() = tagged.arrow();
+    AS_JS_COLLECTION_RESULT.p()
 }
 
-pub unsafe fn _As_JSCollectionIterator_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut JSCollectionIterator {
-    _As_JSCollectionIterator((*obj).base.ptr())
+pub unsafe fn _as_js_collection_iterator_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSCollectionIterator {
+    _as_js_collection_iterator((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSCollectionIterator(ptr: usize) -> *mut *mut JSCollectionIterator {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSCollectionIterator>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSCollectionIterator_result_guard.begin() {
-        *_As_JSCollectionIterator_result.p() = tagged.op_arrow();
-        _As_JSCollectionIterator_result_guard.end();
+pub unsafe fn _as_js_collection_iterator(ptr: usize) -> *mut *mut JSCollectionIterator {
+    let tagged = unchecked_cast::<Tagged<JSCollectionIterator>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_COLLECTION_ITERATOR_RESULT_GUARD.begin() {
+        *AS_JS_COLLECTION_ITERATOR_RESULT.p() = tagged.arrow();
+        AS_JS_COLLECTION_ITERATOR_RESULT_GUARD.end();
     }
-    *_As_JSCollectionIterator_result.p() = tagged.op_arrow();
-    _As_JSCollectionIterator_result.p()
+    *AS_JS_COLLECTION_ITERATOR_RESULT.p() = tagged.arrow();
+    AS_JS_COLLECTION_ITERATOR_RESULT.p()
 }
 
-pub unsafe fn _As_JSCustomElementsObject_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_custom_elements_object_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSCustomElementsObject {
-    _As_JSCustomElementsObject((*obj).base.ptr())
+    _as_js_custom_elements_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSCustomElementsObject(ptr: usize) -> *mut *mut JSCustomElementsObject {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSCustomElementsObject>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSCustomElementsObject_result_guard.begin() {
-        *_As_JSCustomElementsObject_result.p() = tagged.op_arrow();
-        _As_JSCustomElementsObject_result_guard.end();
+pub unsafe fn _as_js_custom_elements_object(ptr: usize) -> *mut *mut JSCustomElementsObject {
+    let tagged = unchecked_cast::<Tagged<JSCustomElementsObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_CUSTOM_ELEMENTS_OBJECT_RESULT_GUARD.begin() {
+        *AS_JS_CUSTOM_ELEMENTS_OBJECT_RESULT.p() = tagged.arrow();
+        AS_JS_CUSTOM_ELEMENTS_OBJECT_RESULT_GUARD.end();
     }
-    *_As_JSCustomElementsObject_result.p() = tagged.op_arrow();
-    _As_JSCustomElementsObject_result.p()
+    *AS_JS_CUSTOM_ELEMENTS_OBJECT_RESULT.p() = tagged.arrow();
+    AS_JS_CUSTOM_ELEMENTS_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_JSDataView_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSDataView {
-    _As_JSDataView((*obj).base.ptr())
+pub unsafe fn _as_js_data_view_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSDataView {
+    _as_js_data_view((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSDataView(ptr: usize) -> *mut *mut JSDataView {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSDataView>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSDataView_result_guard.begin() {
-        *_As_JSDataView_result.p() = tagged.op_arrow();
-        _As_JSDataView_result_guard.end();
+pub unsafe fn _as_js_data_view(ptr: usize) -> *mut *mut JSDataView {
+    let tagged = unchecked_cast::<Tagged<JSDataView>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_DATA_VIEW_RESULT_GUARD.begin() {
+        *AS_JS_DATA_VIEW_RESULT.p() = tagged.arrow();
+        AS_JS_DATA_VIEW_RESULT_GUARD.end();
     }
-    *_As_JSDataView_result.p() = tagged.op_arrow();
-    _As_JSDataView_result.p()
+    *AS_JS_DATA_VIEW_RESULT.p() = tagged.arrow();
+    AS_JS_DATA_VIEW_RESULT.p()
 }
 
-pub unsafe fn _As_JSDataViewOrRabGsabDataView_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_data_view_or_rab_gsab_data_view_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSDataViewOrRabGsabDataView {
-    _As_JSDataViewOrRabGsabDataView((*obj).base.ptr())
+    _as_js_data_view_or_rab_gsab_data_view((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSDataViewOrRabGsabDataView(ptr: usize) -> *mut *mut JSDataViewOrRabGsabDataView {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSDataViewOrRabGsabDataView>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSDataViewOrRabGsabDataView_result_guard.begin() {
-        *_As_JSDataViewOrRabGsabDataView_result.p() = tagged.op_arrow();
-        _As_JSDataViewOrRabGsabDataView_result_guard.end();
+pub unsafe fn _as_js_data_view_or_rab_gsab_data_view(ptr: usize) -> *mut *mut JSDataViewOrRabGsabDataView {
+    let tagged = unchecked_cast::<Tagged<JSDataViewOrRabGsabDataView>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_DATA_VIEW_OR_RAB_GSAB_DATA_VIEW_RESULT_GUARD.begin() {
+        *AS_JS_DATA_VIEW_OR_RAB_GSAB_DATA_VIEW_RESULT.p() = tagged.arrow();
+        AS_JS_DATA_VIEW_OR_RAB_GSAB_DATA_VIEW_RESULT_GUARD.end();
     }
-    *_As_JSDataViewOrRabGsabDataView_result.p() = tagged.op_arrow();
-    _As_JSDataViewOrRabGsabDataView_result.p()
+    *AS_JS_DATA_VIEW_OR_RAB_GSAB_DATA_VIEW_RESULT.p() = tagged.arrow();
+    AS_JS_DATA_VIEW_OR_RAB_GSAB_DATA_VIEW_RESULT.p()
 }
 
-pub unsafe fn _As_JSDate_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSDate {
-    _As_JSDate((*obj).base.ptr())
-}
+pub unsafe fn _as_js_date_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSDate { _as_js_date((*obj).base.ptr()) }
 
-pub unsafe fn _As_JSDate(ptr: usize) -> *mut *mut JSDate {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSDate>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSDate_result_guard.begin() {
-        *_As_JSDate_result.p() = tagged.op_arrow();
-        _As_JSDate_result_guard.end();
+pub unsafe fn _as_js_date(ptr: usize) -> *mut *mut JSDate {
+    let tagged = unchecked_cast::<Tagged<JSDate>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_DATE_RESULT_GUARD.begin() {
+        *AS_JS_DATE_RESULT.p() = tagged.arrow();
+        AS_JS_DATE_RESULT_GUARD.end();
     }
-    *_As_JSDate_result.p() = tagged.op_arrow();
-    _As_JSDate_result.p()
+    *AS_JS_DATE_RESULT.p() = tagged.arrow();
+    AS_JS_DATE_RESULT.p()
 }
 
-pub unsafe fn _As_JSDateTimeFormat_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSDateTimeFormat {
-    _As_JSDateTimeFormat((*obj).base.ptr())
+pub unsafe fn _as_js_date_time_format_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSDateTimeFormat {
+    _as_js_date_time_format((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSDateTimeFormat(ptr: usize) -> *mut *mut JSDateTimeFormat {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSDateTimeFormat>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSDateTimeFormat_result_guard.begin() {
-        *_As_JSDateTimeFormat_result.p() = tagged.op_arrow();
-        _As_JSDateTimeFormat_result_guard.end();
+pub unsafe fn _as_js_date_time_format(ptr: usize) -> *mut *mut JSDateTimeFormat {
+    let tagged = unchecked_cast::<Tagged<JSDateTimeFormat>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_DATE_TIME_FORMAT_RESULT_GUARD.begin() {
+        *AS_JS_DATE_TIME_FORMAT_RESULT.p() = tagged.arrow();
+        AS_JS_DATE_TIME_FORMAT_RESULT_GUARD.end();
     }
-    *_As_JSDateTimeFormat_result.p() = tagged.op_arrow();
-    _As_JSDateTimeFormat_result.p()
+    *AS_JS_DATE_TIME_FORMAT_RESULT.p() = tagged.arrow();
+    AS_JS_DATE_TIME_FORMAT_RESULT.p()
 }
 
-pub unsafe fn _As_JSDeferredModuleNamespace_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_deferred_module_namespace_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSDeferredModuleNamespace {
-    _As_JSDeferredModuleNamespace((*obj).base.ptr())
+    _as_js_deferred_module_namespace((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSDeferredModuleNamespace(ptr: usize) -> *mut *mut JSDeferredModuleNamespace {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSDeferredModuleNamespace>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSDeferredModuleNamespace_result_guard.begin() {
-        *_As_JSDeferredModuleNamespace_result.p() = tagged.op_arrow();
-        _As_JSDeferredModuleNamespace_result_guard.end();
+pub unsafe fn _as_js_deferred_module_namespace(ptr: usize) -> *mut *mut JSDeferredModuleNamespace {
+    let tagged = unchecked_cast::<Tagged<JSDeferredModuleNamespace>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_DEFERRED_MODULE_NAMESPACE_RESULT_GUARD.begin() {
+        *AS_JS_DEFERRED_MODULE_NAMESPACE_RESULT.p() = tagged.arrow();
+        AS_JS_DEFERRED_MODULE_NAMESPACE_RESULT_GUARD.end();
     }
-    *_As_JSDeferredModuleNamespace_result.p() = tagged.op_arrow();
-    _As_JSDeferredModuleNamespace_result.p()
+    *AS_JS_DEFERRED_MODULE_NAMESPACE_RESULT.p() = tagged.arrow();
+    AS_JS_DEFERRED_MODULE_NAMESPACE_RESULT.p()
 }
 
-pub unsafe fn _As_JSDetachedTypedArray_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut JSDetachedTypedArray {
-    _As_JSDetachedTypedArray((*obj).base.ptr())
+pub unsafe fn _as_js_detached_typed_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSDetachedTypedArray {
+    _as_js_detached_typed_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSDetachedTypedArray(ptr: usize) -> *mut *mut JSDetachedTypedArray {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSDetachedTypedArray>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSDetachedTypedArray_result_guard.begin() {
-        *_As_JSDetachedTypedArray_result.p() = tagged.op_arrow();
-        _As_JSDetachedTypedArray_result_guard.end();
+pub unsafe fn _as_js_detached_typed_array(ptr: usize) -> *mut *mut JSDetachedTypedArray {
+    let tagged = unchecked_cast::<Tagged<JSDetachedTypedArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_DETACHED_TYPED_ARRAY_RESULT_GUARD.begin() {
+        *AS_JS_DETACHED_TYPED_ARRAY_RESULT.p() = tagged.arrow();
+        AS_JS_DETACHED_TYPED_ARRAY_RESULT_GUARD.end();
     }
-    *_As_JSDetachedTypedArray_result.p() = tagged.op_arrow();
-    _As_JSDetachedTypedArray_result.p()
+    *AS_JS_DETACHED_TYPED_ARRAY_RESULT.p() = tagged.arrow();
+    AS_JS_DETACHED_TYPED_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_JSDisplayNames_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSDisplayNames {
-    _As_JSDisplayNames((*obj).base.ptr())
+pub unsafe fn _as_js_display_names_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSDisplayNames {
+    _as_js_display_names((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSDisplayNames(ptr: usize) -> *mut *mut JSDisplayNames {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSDisplayNames>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSDisplayNames_result_guard.begin() {
-        *_As_JSDisplayNames_result.p() = tagged.op_arrow();
-        _As_JSDisplayNames_result_guard.end();
+pub unsafe fn _as_js_display_names(ptr: usize) -> *mut *mut JSDisplayNames {
+    let tagged = unchecked_cast::<Tagged<JSDisplayNames>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_DISPLAY_NAMES_RESULT_GUARD.begin() {
+        *AS_JS_DISPLAY_NAMES_RESULT.p() = tagged.arrow();
+        AS_JS_DISPLAY_NAMES_RESULT_GUARD.end();
     }
-    *_As_JSDisplayNames_result.p() = tagged.op_arrow();
-    _As_JSDisplayNames_result.p()
+    *AS_JS_DISPLAY_NAMES_RESULT.p() = tagged.arrow();
+    AS_JS_DISPLAY_NAMES_RESULT.p()
 }
 
-pub unsafe fn _As_JSDisposableStackBase_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut JSDisposableStackBase {
-    _As_JSDisposableStackBase((*obj).base.ptr())
+pub unsafe fn _as_js_disposable_stack_base_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSDisposableStackBase {
+    _as_js_disposable_stack_base((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSDisposableStackBase(ptr: usize) -> *mut *mut JSDisposableStackBase {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSDisposableStackBase>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSDisposableStackBase_result_guard.begin() {
-        *_As_JSDisposableStackBase_result.p() = tagged.op_arrow();
-        _As_JSDisposableStackBase_result_guard.end();
+pub unsafe fn _as_js_disposable_stack_base(ptr: usize) -> *mut *mut JSDisposableStackBase {
+    let tagged = unchecked_cast::<Tagged<JSDisposableStackBase>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_DISPOSABLE_STACK_BASE_RESULT_GUARD.begin() {
+        *AS_JS_DISPOSABLE_STACK_BASE_RESULT.p() = tagged.arrow();
+        AS_JS_DISPOSABLE_STACK_BASE_RESULT_GUARD.end();
     }
-    *_As_JSDisposableStackBase_result.p() = tagged.op_arrow();
-    _As_JSDisposableStackBase_result.p()
+    *AS_JS_DISPOSABLE_STACK_BASE_RESULT.p() = tagged.arrow();
+    AS_JS_DISPOSABLE_STACK_BASE_RESULT.p()
 }
 
-pub unsafe fn _As_JSDurationFormat_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSDurationFormat {
-    _As_JSDurationFormat((*obj).base.ptr())
+pub unsafe fn _as_js_duration_format_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSDurationFormat {
+    _as_js_duration_format((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSDurationFormat(ptr: usize) -> *mut *mut JSDurationFormat {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSDurationFormat>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSDurationFormat_result_guard.begin() {
-        *_As_JSDurationFormat_result.p() = tagged.op_arrow();
-        _As_JSDurationFormat_result_guard.end();
+pub unsafe fn _as_js_duration_format(ptr: usize) -> *mut *mut JSDurationFormat {
+    let tagged = unchecked_cast::<Tagged<JSDurationFormat>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_DURATION_FORMAT_RESULT_GUARD.begin() {
+        *AS_JS_DURATION_FORMAT_RESULT.p() = tagged.arrow();
+        AS_JS_DURATION_FORMAT_RESULT_GUARD.end();
     }
-    *_As_JSDurationFormat_result.p() = tagged.op_arrow();
-    _As_JSDurationFormat_result.p()
+    *AS_JS_DURATION_FORMAT_RESULT.p() = tagged.arrow();
+    AS_JS_DURATION_FORMAT_RESULT.p()
 }
 
-pub unsafe fn _As_JSExternalObject_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSExternalObject {
-    _As_JSExternalObject((*obj).base.ptr())
+pub unsafe fn _as_js_external_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSExternalObject {
+    _as_js_external_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSExternalObject(ptr: usize) -> *mut *mut JSExternalObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSExternalObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSExternalObject_result_guard.begin() {
-        *_As_JSExternalObject_result.p() = tagged.op_arrow();
-        _As_JSExternalObject_result_guard.end();
+pub unsafe fn _as_js_external_object(ptr: usize) -> *mut *mut JSExternalObject {
+    let tagged = unchecked_cast::<Tagged<JSExternalObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_EXTERNAL_OBJECT_RESULT_GUARD.begin() {
+        *AS_JS_EXTERNAL_OBJECT_RESULT.p() = tagged.arrow();
+        AS_JS_EXTERNAL_OBJECT_RESULT_GUARD.end();
     }
-    *_As_JSExternalObject_result.p() = tagged.op_arrow();
-    _As_JSExternalObject_result.p()
+    *AS_JS_EXTERNAL_OBJECT_RESULT.p() = tagged.arrow();
+    AS_JS_EXTERNAL_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_JSFinalizationRegistry_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut JSFinalizationRegistry {
-    _As_JSFinalizationRegistry((*obj).base.ptr())
+pub unsafe fn _as_js_finalization_registry_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSFinalizationRegistry {
+    _as_js_finalization_registry((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSFinalizationRegistry(ptr: usize) -> *mut *mut JSFinalizationRegistry {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSFinalizationRegistry>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSFinalizationRegistry_result_guard.begin() {
-        *_As_JSFinalizationRegistry_result.p() = tagged.op_arrow();
-        _As_JSFinalizationRegistry_result_guard.end();
+pub unsafe fn _as_js_finalization_registry(ptr: usize) -> *mut *mut JSFinalizationRegistry {
+    let tagged = unchecked_cast::<Tagged<JSFinalizationRegistry>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_FINALIZATION_REGISTRY_RESULT_GUARD.begin() {
+        *AS_JS_FINALIZATION_REGISTRY_RESULT.p() = tagged.arrow();
+        AS_JS_FINALIZATION_REGISTRY_RESULT_GUARD.end();
     }
-    *_As_JSFinalizationRegistry_result.p() = tagged.op_arrow();
-    _As_JSFinalizationRegistry_result.p()
+    *AS_JS_FINALIZATION_REGISTRY_RESULT.p() = tagged.arrow();
+    AS_JS_FINALIZATION_REGISTRY_RESULT.p()
 }
 
-pub unsafe fn _As_JSFunction_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSFunction {
-    _As_JSFunction((*obj).base.ptr())
+pub unsafe fn _as_js_function_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSFunction {
+    _as_js_function((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSFunction(ptr: usize) -> *mut *mut JSFunction {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSFunction>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSFunction_result_guard.begin() {
-        *_As_JSFunction_result.p() = tagged.op_arrow();
-        _As_JSFunction_result_guard.end();
+pub unsafe fn _as_js_function(ptr: usize) -> *mut *mut JSFunction {
+    let tagged = unchecked_cast::<Tagged<JSFunction>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_FUNCTION_RESULT_GUARD.begin() {
+        *AS_JS_FUNCTION_RESULT.p() = tagged.arrow();
+        AS_JS_FUNCTION_RESULT_GUARD.end();
     }
-    *_As_JSFunction_result.p() = tagged.op_arrow();
-    _As_JSFunction_result.p()
+    *AS_JS_FUNCTION_RESULT.p() = tagged.arrow();
+    AS_JS_FUNCTION_RESULT.p()
 }
 
-pub unsafe fn _As_JSFunctionOrBoundFunctionOrWrappedFunction_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_function_or_bound_function_or_wrapped_function_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSFunctionOrBoundFunctionOrWrappedFunction {
-    _As_JSFunctionOrBoundFunctionOrWrappedFunction((*obj).base.ptr())
+    _as_js_function_or_bound_function_or_wrapped_function((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSFunctionOrBoundFunctionOrWrappedFunction(
+pub unsafe fn _as_js_function_or_bound_function_or_wrapped_function(
     ptr: usize,
 ) -> *mut *mut JSFunctionOrBoundFunctionOrWrappedFunction {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSFunctionOrBoundFunctionOrWrappedFunction>(
-        GetObjectFromRaw(ptr as *mut rt::c_void),
-    );
-    if _As_JSFunctionOrBoundFunctionOrWrappedFunction_result_guard.begin() {
-        *_As_JSFunctionOrBoundFunctionOrWrappedFunction_result.p() = tagged.op_arrow();
-        _As_JSFunctionOrBoundFunctionOrWrappedFunction_result_guard.end();
+    let tagged = unchecked_cast::<Tagged<JSFunctionOrBoundFunctionOrWrappedFunction>>(get_object_from_raw(
+        ptr as *mut rt::c_void,
+    ));
+    if AS_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_RESULT_GUARD.begin() {
+        *AS_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_RESULT.p() = tagged.arrow();
+        AS_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_RESULT_GUARD.end();
     }
-    *_As_JSFunctionOrBoundFunctionOrWrappedFunction_result.p() = tagged.op_arrow();
-    _As_JSFunctionOrBoundFunctionOrWrappedFunction_result.p()
+    *AS_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_RESULT.p() = tagged.arrow();
+    AS_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_RESULT.p()
 }
 
-pub unsafe fn _As_JSFunctionWithPrototype_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_function_with_prototype_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSFunctionWithPrototype {
-    _As_JSFunctionWithPrototype((*obj).base.ptr())
+    _as_js_function_with_prototype((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSFunctionWithPrototype(ptr: usize) -> *mut *mut JSFunctionWithPrototype {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSFunctionWithPrototype>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSFunctionWithPrototype_result_guard.begin() {
-        *_As_JSFunctionWithPrototype_result.p() = tagged.op_arrow();
-        _As_JSFunctionWithPrototype_result_guard.end();
+pub unsafe fn _as_js_function_with_prototype(ptr: usize) -> *mut *mut JSFunctionWithPrototype {
+    let tagged = unchecked_cast::<Tagged<JSFunctionWithPrototype>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_FUNCTION_WITH_PROTOTYPE_RESULT_GUARD.begin() {
+        *AS_JS_FUNCTION_WITH_PROTOTYPE_RESULT.p() = tagged.arrow();
+        AS_JS_FUNCTION_WITH_PROTOTYPE_RESULT_GUARD.end();
     }
-    *_As_JSFunctionWithPrototype_result.p() = tagged.op_arrow();
-    _As_JSFunctionWithPrototype_result.p()
+    *AS_JS_FUNCTION_WITH_PROTOTYPE_RESULT.p() = tagged.arrow();
+    AS_JS_FUNCTION_WITH_PROTOTYPE_RESULT.p()
 }
 
-pub unsafe fn _As_JSFunctionWithoutPrototype_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_function_without_prototype_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSFunctionWithoutPrototype {
-    _As_JSFunctionWithoutPrototype((*obj).base.ptr())
+    _as_js_function_without_prototype((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSFunctionWithoutPrototype(ptr: usize) -> *mut *mut JSFunctionWithoutPrototype {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSFunctionWithoutPrototype>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSFunctionWithoutPrototype_result_guard.begin() {
-        *_As_JSFunctionWithoutPrototype_result.p() = tagged.op_arrow();
-        _As_JSFunctionWithoutPrototype_result_guard.end();
+pub unsafe fn _as_js_function_without_prototype(ptr: usize) -> *mut *mut JSFunctionWithoutPrototype {
+    let tagged = unchecked_cast::<Tagged<JSFunctionWithoutPrototype>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_FUNCTION_WITHOUT_PROTOTYPE_RESULT_GUARD.begin() {
+        *AS_JS_FUNCTION_WITHOUT_PROTOTYPE_RESULT.p() = tagged.arrow();
+        AS_JS_FUNCTION_WITHOUT_PROTOTYPE_RESULT_GUARD.end();
     }
-    *_As_JSFunctionWithoutPrototype_result.p() = tagged.op_arrow();
-    _As_JSFunctionWithoutPrototype_result.p()
+    *AS_JS_FUNCTION_WITHOUT_PROTOTYPE_RESULT.p() = tagged.arrow();
+    AS_JS_FUNCTION_WITHOUT_PROTOTYPE_RESULT.p()
 }
 
-pub unsafe fn _As_JSGeneratorObject_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSGeneratorObject {
-    _As_JSGeneratorObject((*obj).base.ptr())
+pub unsafe fn _as_js_generator_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSGeneratorObject {
+    _as_js_generator_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSGeneratorObject(ptr: usize) -> *mut *mut JSGeneratorObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSGeneratorObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSGeneratorObject_result_guard.begin() {
-        *_As_JSGeneratorObject_result.p() = tagged.op_arrow();
-        _As_JSGeneratorObject_result_guard.end();
+pub unsafe fn _as_js_generator_object(ptr: usize) -> *mut *mut JSGeneratorObject {
+    let tagged = unchecked_cast::<Tagged<JSGeneratorObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_GENERATOR_OBJECT_RESULT_GUARD.begin() {
+        *AS_JS_GENERATOR_OBJECT_RESULT.p() = tagged.arrow();
+        AS_JS_GENERATOR_OBJECT_RESULT_GUARD.end();
     }
-    *_As_JSGeneratorObject_result.p() = tagged.op_arrow();
-    _As_JSGeneratorObject_result.p()
+    *AS_JS_GENERATOR_OBJECT_RESULT.p() = tagged.arrow();
+    AS_JS_GENERATOR_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_JSGlobalObject_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSGlobalObject {
-    _As_JSGlobalObject((*obj).base.ptr())
+pub unsafe fn _as_js_global_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSGlobalObject {
+    _as_js_global_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSGlobalObject(ptr: usize) -> *mut *mut JSGlobalObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSGlobalObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSGlobalObject_result_guard.begin() {
-        *_As_JSGlobalObject_result.p() = tagged.op_arrow();
-        _As_JSGlobalObject_result_guard.end();
+pub unsafe fn _as_js_global_object(ptr: usize) -> *mut *mut JSGlobalObject {
+    let tagged = unchecked_cast::<Tagged<JSGlobalObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_GLOBAL_OBJECT_RESULT_GUARD.begin() {
+        *AS_JS_GLOBAL_OBJECT_RESULT.p() = tagged.arrow();
+        AS_JS_GLOBAL_OBJECT_RESULT_GUARD.end();
     }
-    *_As_JSGlobalObject_result.p() = tagged.op_arrow();
-    _As_JSGlobalObject_result.p()
+    *AS_JS_GLOBAL_OBJECT_RESULT.p() = tagged.arrow();
+    AS_JS_GLOBAL_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_JSGlobalProxy_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSGlobalProxy {
-    _As_JSGlobalProxy((*obj).base.ptr())
+pub unsafe fn _as_js_global_proxy_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSGlobalProxy {
+    _as_js_global_proxy((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSGlobalProxy(ptr: usize) -> *mut *mut JSGlobalProxy {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSGlobalProxy>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSGlobalProxy_result_guard.begin() {
-        *_As_JSGlobalProxy_result.p() = tagged.op_arrow();
-        _As_JSGlobalProxy_result_guard.end();
+pub unsafe fn _as_js_global_proxy(ptr: usize) -> *mut *mut JSGlobalProxy {
+    let tagged = unchecked_cast::<Tagged<JSGlobalProxy>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_GLOBAL_PROXY_RESULT_GUARD.begin() {
+        *AS_JS_GLOBAL_PROXY_RESULT.p() = tagged.arrow();
+        AS_JS_GLOBAL_PROXY_RESULT_GUARD.end();
     }
-    *_As_JSGlobalProxy_result.p() = tagged.op_arrow();
-    _As_JSGlobalProxy_result.p()
+    *AS_JS_GLOBAL_PROXY_RESULT.p() = tagged.arrow();
+    AS_JS_GLOBAL_PROXY_RESULT.p()
 }
 
-pub unsafe fn _As_JSIteratorConcatHelper_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_iterator_concat_helper_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSIteratorConcatHelper {
-    _As_JSIteratorConcatHelper((*obj).base.ptr())
+    _as_js_iterator_concat_helper((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSIteratorConcatHelper(ptr: usize) -> *mut *mut JSIteratorConcatHelper {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSIteratorConcatHelper>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSIteratorConcatHelper_result_guard.begin() {
-        *_As_JSIteratorConcatHelper_result.p() = tagged.op_arrow();
-        _As_JSIteratorConcatHelper_result_guard.end();
+pub unsafe fn _as_js_iterator_concat_helper(ptr: usize) -> *mut *mut JSIteratorConcatHelper {
+    let tagged = unchecked_cast::<Tagged<JSIteratorConcatHelper>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ITERATOR_CONCAT_HELPER_RESULT_GUARD.begin() {
+        *AS_JS_ITERATOR_CONCAT_HELPER_RESULT.p() = tagged.arrow();
+        AS_JS_ITERATOR_CONCAT_HELPER_RESULT_GUARD.end();
     }
-    *_As_JSIteratorConcatHelper_result.p() = tagged.op_arrow();
-    _As_JSIteratorConcatHelper_result.p()
+    *AS_JS_ITERATOR_CONCAT_HELPER_RESULT.p() = tagged.arrow();
+    AS_JS_ITERATOR_CONCAT_HELPER_RESULT.p()
 }
 
-pub unsafe fn _As_JSIteratorDropHelper_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut JSIteratorDropHelper {
-    _As_JSIteratorDropHelper((*obj).base.ptr())
+pub unsafe fn _as_js_iterator_drop_helper_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSIteratorDropHelper {
+    _as_js_iterator_drop_helper((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSIteratorDropHelper(ptr: usize) -> *mut *mut JSIteratorDropHelper {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSIteratorDropHelper>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSIteratorDropHelper_result_guard.begin() {
-        *_As_JSIteratorDropHelper_result.p() = tagged.op_arrow();
-        _As_JSIteratorDropHelper_result_guard.end();
+pub unsafe fn _as_js_iterator_drop_helper(ptr: usize) -> *mut *mut JSIteratorDropHelper {
+    let tagged = unchecked_cast::<Tagged<JSIteratorDropHelper>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ITERATOR_DROP_HELPER_RESULT_GUARD.begin() {
+        *AS_JS_ITERATOR_DROP_HELPER_RESULT.p() = tagged.arrow();
+        AS_JS_ITERATOR_DROP_HELPER_RESULT_GUARD.end();
     }
-    *_As_JSIteratorDropHelper_result.p() = tagged.op_arrow();
-    _As_JSIteratorDropHelper_result.p()
+    *AS_JS_ITERATOR_DROP_HELPER_RESULT.p() = tagged.arrow();
+    AS_JS_ITERATOR_DROP_HELPER_RESULT.p()
 }
 
-pub unsafe fn _As_JSIteratorFilterHelper_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_iterator_filter_helper_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSIteratorFilterHelper {
-    _As_JSIteratorFilterHelper((*obj).base.ptr())
+    _as_js_iterator_filter_helper((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSIteratorFilterHelper(ptr: usize) -> *mut *mut JSIteratorFilterHelper {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSIteratorFilterHelper>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSIteratorFilterHelper_result_guard.begin() {
-        *_As_JSIteratorFilterHelper_result.p() = tagged.op_arrow();
-        _As_JSIteratorFilterHelper_result_guard.end();
+pub unsafe fn _as_js_iterator_filter_helper(ptr: usize) -> *mut *mut JSIteratorFilterHelper {
+    let tagged = unchecked_cast::<Tagged<JSIteratorFilterHelper>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ITERATOR_FILTER_HELPER_RESULT_GUARD.begin() {
+        *AS_JS_ITERATOR_FILTER_HELPER_RESULT.p() = tagged.arrow();
+        AS_JS_ITERATOR_FILTER_HELPER_RESULT_GUARD.end();
     }
-    *_As_JSIteratorFilterHelper_result.p() = tagged.op_arrow();
-    _As_JSIteratorFilterHelper_result.p()
+    *AS_JS_ITERATOR_FILTER_HELPER_RESULT.p() = tagged.arrow();
+    AS_JS_ITERATOR_FILTER_HELPER_RESULT.p()
 }
 
-pub unsafe fn _As_JSIteratorFlatMapHelper_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_iterator_flat_map_helper_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSIteratorFlatMapHelper {
-    _As_JSIteratorFlatMapHelper((*obj).base.ptr())
+    _as_js_iterator_flat_map_helper((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSIteratorFlatMapHelper(ptr: usize) -> *mut *mut JSIteratorFlatMapHelper {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSIteratorFlatMapHelper>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSIteratorFlatMapHelper_result_guard.begin() {
-        *_As_JSIteratorFlatMapHelper_result.p() = tagged.op_arrow();
-        _As_JSIteratorFlatMapHelper_result_guard.end();
+pub unsafe fn _as_js_iterator_flat_map_helper(ptr: usize) -> *mut *mut JSIteratorFlatMapHelper {
+    let tagged = unchecked_cast::<Tagged<JSIteratorFlatMapHelper>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ITERATOR_FLAT_MAP_HELPER_RESULT_GUARD.begin() {
+        *AS_JS_ITERATOR_FLAT_MAP_HELPER_RESULT.p() = tagged.arrow();
+        AS_JS_ITERATOR_FLAT_MAP_HELPER_RESULT_GUARD.end();
     }
-    *_As_JSIteratorFlatMapHelper_result.p() = tagged.op_arrow();
-    _As_JSIteratorFlatMapHelper_result.p()
+    *AS_JS_ITERATOR_FLAT_MAP_HELPER_RESULT.p() = tagged.arrow();
+    AS_JS_ITERATOR_FLAT_MAP_HELPER_RESULT.p()
 }
 
-pub unsafe fn _As_JSIteratorHelper_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSIteratorHelper {
-    _As_JSIteratorHelper((*obj).base.ptr())
+pub unsafe fn _as_js_iterator_helper_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSIteratorHelper {
+    _as_js_iterator_helper((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSIteratorHelper(ptr: usize) -> *mut *mut JSIteratorHelper {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSIteratorHelper>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSIteratorHelper_result_guard.begin() {
-        *_As_JSIteratorHelper_result.p() = tagged.op_arrow();
-        _As_JSIteratorHelper_result_guard.end();
+pub unsafe fn _as_js_iterator_helper(ptr: usize) -> *mut *mut JSIteratorHelper {
+    let tagged = unchecked_cast::<Tagged<JSIteratorHelper>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ITERATOR_HELPER_RESULT_GUARD.begin() {
+        *AS_JS_ITERATOR_HELPER_RESULT.p() = tagged.arrow();
+        AS_JS_ITERATOR_HELPER_RESULT_GUARD.end();
     }
-    *_As_JSIteratorHelper_result.p() = tagged.op_arrow();
-    _As_JSIteratorHelper_result.p()
+    *AS_JS_ITERATOR_HELPER_RESULT.p() = tagged.arrow();
+    AS_JS_ITERATOR_HELPER_RESULT.p()
 }
 
-pub unsafe fn _As_JSIteratorHelperSimple_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_iterator_helper_simple_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSIteratorHelperSimple {
-    _As_JSIteratorHelperSimple((*obj).base.ptr())
+    _as_js_iterator_helper_simple((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSIteratorHelperSimple(ptr: usize) -> *mut *mut JSIteratorHelperSimple {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSIteratorHelperSimple>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSIteratorHelperSimple_result_guard.begin() {
-        *_As_JSIteratorHelperSimple_result.p() = tagged.op_arrow();
-        _As_JSIteratorHelperSimple_result_guard.end();
+pub unsafe fn _as_js_iterator_helper_simple(ptr: usize) -> *mut *mut JSIteratorHelperSimple {
+    let tagged = unchecked_cast::<Tagged<JSIteratorHelperSimple>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ITERATOR_HELPER_SIMPLE_RESULT_GUARD.begin() {
+        *AS_JS_ITERATOR_HELPER_SIMPLE_RESULT.p() = tagged.arrow();
+        AS_JS_ITERATOR_HELPER_SIMPLE_RESULT_GUARD.end();
     }
-    *_As_JSIteratorHelperSimple_result.p() = tagged.op_arrow();
-    _As_JSIteratorHelperSimple_result.p()
+    *AS_JS_ITERATOR_HELPER_SIMPLE_RESULT.p() = tagged.arrow();
+    AS_JS_ITERATOR_HELPER_SIMPLE_RESULT.p()
 }
 
-pub unsafe fn _As_JSIteratorMapHelper_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut JSIteratorMapHelper {
-    _As_JSIteratorMapHelper((*obj).base.ptr())
+pub unsafe fn _as_js_iterator_map_helper_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSIteratorMapHelper {
+    _as_js_iterator_map_helper((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSIteratorMapHelper(ptr: usize) -> *mut *mut JSIteratorMapHelper {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSIteratorMapHelper>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSIteratorMapHelper_result_guard.begin() {
-        *_As_JSIteratorMapHelper_result.p() = tagged.op_arrow();
-        _As_JSIteratorMapHelper_result_guard.end();
+pub unsafe fn _as_js_iterator_map_helper(ptr: usize) -> *mut *mut JSIteratorMapHelper {
+    let tagged = unchecked_cast::<Tagged<JSIteratorMapHelper>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ITERATOR_MAP_HELPER_RESULT_GUARD.begin() {
+        *AS_JS_ITERATOR_MAP_HELPER_RESULT.p() = tagged.arrow();
+        AS_JS_ITERATOR_MAP_HELPER_RESULT_GUARD.end();
     }
-    *_As_JSIteratorMapHelper_result.p() = tagged.op_arrow();
-    _As_JSIteratorMapHelper_result.p()
+    *AS_JS_ITERATOR_MAP_HELPER_RESULT.p() = tagged.arrow();
+    AS_JS_ITERATOR_MAP_HELPER_RESULT.p()
 }
 
-pub unsafe fn _As_JSIteratorTakeHelper_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut JSIteratorTakeHelper {
-    _As_JSIteratorTakeHelper((*obj).base.ptr())
+pub unsafe fn _as_js_iterator_take_helper_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSIteratorTakeHelper {
+    _as_js_iterator_take_helper((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSIteratorTakeHelper(ptr: usize) -> *mut *mut JSIteratorTakeHelper {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSIteratorTakeHelper>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSIteratorTakeHelper_result_guard.begin() {
-        *_As_JSIteratorTakeHelper_result.p() = tagged.op_arrow();
-        _As_JSIteratorTakeHelper_result_guard.end();
+pub unsafe fn _as_js_iterator_take_helper(ptr: usize) -> *mut *mut JSIteratorTakeHelper {
+    let tagged = unchecked_cast::<Tagged<JSIteratorTakeHelper>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ITERATOR_TAKE_HELPER_RESULT_GUARD.begin() {
+        *AS_JS_ITERATOR_TAKE_HELPER_RESULT.p() = tagged.arrow();
+        AS_JS_ITERATOR_TAKE_HELPER_RESULT_GUARD.end();
     }
-    *_As_JSIteratorTakeHelper_result.p() = tagged.op_arrow();
-    _As_JSIteratorTakeHelper_result.p()
+    *AS_JS_ITERATOR_TAKE_HELPER_RESULT.p() = tagged.arrow();
+    AS_JS_ITERATOR_TAKE_HELPER_RESULT.p()
 }
 
-pub unsafe fn _As_JSIteratorZipHelper_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut JSIteratorZipHelper {
-    _As_JSIteratorZipHelper((*obj).base.ptr())
+pub unsafe fn _as_js_iterator_zip_helper_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSIteratorZipHelper {
+    _as_js_iterator_zip_helper((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSIteratorZipHelper(ptr: usize) -> *mut *mut JSIteratorZipHelper {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSIteratorZipHelper>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSIteratorZipHelper_result_guard.begin() {
-        *_As_JSIteratorZipHelper_result.p() = tagged.op_arrow();
-        _As_JSIteratorZipHelper_result_guard.end();
+pub unsafe fn _as_js_iterator_zip_helper(ptr: usize) -> *mut *mut JSIteratorZipHelper {
+    let tagged = unchecked_cast::<Tagged<JSIteratorZipHelper>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ITERATOR_ZIP_HELPER_RESULT_GUARD.begin() {
+        *AS_JS_ITERATOR_ZIP_HELPER_RESULT.p() = tagged.arrow();
+        AS_JS_ITERATOR_ZIP_HELPER_RESULT_GUARD.end();
     }
-    *_As_JSIteratorZipHelper_result.p() = tagged.op_arrow();
-    _As_JSIteratorZipHelper_result.p()
+    *AS_JS_ITERATOR_ZIP_HELPER_RESULT.p() = tagged.arrow();
+    AS_JS_ITERATOR_ZIP_HELPER_RESULT.p()
 }
 
-pub unsafe fn _As_JSIteratorZipKeyedHelper_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_iterator_zip_keyed_helper_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSIteratorZipKeyedHelper {
-    _As_JSIteratorZipKeyedHelper((*obj).base.ptr())
+    _as_js_iterator_zip_keyed_helper((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSIteratorZipKeyedHelper(ptr: usize) -> *mut *mut JSIteratorZipKeyedHelper {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSIteratorZipKeyedHelper>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSIteratorZipKeyedHelper_result_guard.begin() {
-        *_As_JSIteratorZipKeyedHelper_result.p() = tagged.op_arrow();
-        _As_JSIteratorZipKeyedHelper_result_guard.end();
+pub unsafe fn _as_js_iterator_zip_keyed_helper(ptr: usize) -> *mut *mut JSIteratorZipKeyedHelper {
+    let tagged = unchecked_cast::<Tagged<JSIteratorZipKeyedHelper>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_ITERATOR_ZIP_KEYED_HELPER_RESULT_GUARD.begin() {
+        *AS_JS_ITERATOR_ZIP_KEYED_HELPER_RESULT.p() = tagged.arrow();
+        AS_JS_ITERATOR_ZIP_KEYED_HELPER_RESULT_GUARD.end();
     }
-    *_As_JSIteratorZipKeyedHelper_result.p() = tagged.op_arrow();
-    _As_JSIteratorZipKeyedHelper_result.p()
+    *AS_JS_ITERATOR_ZIP_KEYED_HELPER_RESULT.p() = tagged.arrow();
+    AS_JS_ITERATOR_ZIP_KEYED_HELPER_RESULT.p()
 }
 
-pub unsafe fn _As_JSListFormat_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSListFormat {
-    _As_JSListFormat((*obj).base.ptr())
+pub unsafe fn _as_js_list_format_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSListFormat {
+    _as_js_list_format((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSListFormat(ptr: usize) -> *mut *mut JSListFormat {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSListFormat>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSListFormat_result_guard.begin() {
-        *_As_JSListFormat_result.p() = tagged.op_arrow();
-        _As_JSListFormat_result_guard.end();
+pub unsafe fn _as_js_list_format(ptr: usize) -> *mut *mut JSListFormat {
+    let tagged = unchecked_cast::<Tagged<JSListFormat>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_LIST_FORMAT_RESULT_GUARD.begin() {
+        *AS_JS_LIST_FORMAT_RESULT.p() = tagged.arrow();
+        AS_JS_LIST_FORMAT_RESULT_GUARD.end();
     }
-    *_As_JSListFormat_result.p() = tagged.op_arrow();
-    _As_JSListFormat_result.p()
+    *AS_JS_LIST_FORMAT_RESULT.p() = tagged.arrow();
+    AS_JS_LIST_FORMAT_RESULT.p()
 }
 
-pub unsafe fn _As_JSLocale_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSLocale {
-    _As_JSLocale((*obj).base.ptr())
+pub unsafe fn _as_js_locale_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSLocale {
+    _as_js_locale((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSLocale(ptr: usize) -> *mut *mut JSLocale {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSLocale>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSLocale_result_guard.begin() {
-        *_As_JSLocale_result.p() = tagged.op_arrow();
-        _As_JSLocale_result_guard.end();
+pub unsafe fn _as_js_locale(ptr: usize) -> *mut *mut JSLocale {
+    let tagged = unchecked_cast::<Tagged<JSLocale>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_LOCALE_RESULT_GUARD.begin() {
+        *AS_JS_LOCALE_RESULT.p() = tagged.arrow();
+        AS_JS_LOCALE_RESULT_GUARD.end();
     }
-    *_As_JSLocale_result.p() = tagged.op_arrow();
-    _As_JSLocale_result.p()
+    *AS_JS_LOCALE_RESULT.p() = tagged.arrow();
+    AS_JS_LOCALE_RESULT.p()
 }
 
-pub unsafe fn _As_JSMap_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSMap {
-    _As_JSMap((*obj).base.ptr())
-}
+pub unsafe fn _as_js_map_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSMap { _as_js_map((*obj).base.ptr()) }
 
-pub unsafe fn _As_JSMap(ptr: usize) -> *mut *mut JSMap {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSMap>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSMap_result_guard.begin() {
-        *_As_JSMap_result.p() = tagged.op_arrow();
-        _As_JSMap_result_guard.end();
+pub unsafe fn _as_js_map(ptr: usize) -> *mut *mut JSMap {
+    let tagged = unchecked_cast::<Tagged<JSMap>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_MAP_RESULT_GUARD.begin() {
+        *AS_JS_MAP_RESULT.p() = tagged.arrow();
+        AS_JS_MAP_RESULT_GUARD.end();
     }
-    *_As_JSMap_result.p() = tagged.op_arrow();
-    _As_JSMap_result.p()
+    *AS_JS_MAP_RESULT.p() = tagged.arrow();
+    AS_JS_MAP_RESULT.p()
 }
 
-pub unsafe fn _As_JSMapIterator_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSMapIterator {
-    _As_JSMapIterator((*obj).base.ptr())
+pub unsafe fn _as_js_map_iterator_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSMapIterator {
+    _as_js_map_iterator((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSMapIterator(ptr: usize) -> *mut *mut JSMapIterator {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSMapIterator>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSMapIterator_result_guard.begin() {
-        *_As_JSMapIterator_result.p() = tagged.op_arrow();
-        _As_JSMapIterator_result_guard.end();
+pub unsafe fn _as_js_map_iterator(ptr: usize) -> *mut *mut JSMapIterator {
+    let tagged = unchecked_cast::<Tagged<JSMapIterator>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_MAP_ITERATOR_RESULT_GUARD.begin() {
+        *AS_JS_MAP_ITERATOR_RESULT.p() = tagged.arrow();
+        AS_JS_MAP_ITERATOR_RESULT_GUARD.end();
     }
-    *_As_JSMapIterator_result.p() = tagged.op_arrow();
-    _As_JSMapIterator_result.p()
+    *AS_JS_MAP_ITERATOR_RESULT.p() = tagged.arrow();
+    AS_JS_MAP_ITERATOR_RESULT.p()
 }
 
-pub unsafe fn _As_JSMessageObject_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSMessageObject {
-    _As_JSMessageObject((*obj).base.ptr())
+pub unsafe fn _as_js_message_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSMessageObject {
+    _as_js_message_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSMessageObject(ptr: usize) -> *mut *mut JSMessageObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSMessageObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSMessageObject_result_guard.begin() {
-        *_As_JSMessageObject_result.p() = tagged.op_arrow();
-        _As_JSMessageObject_result_guard.end();
+pub unsafe fn _as_js_message_object(ptr: usize) -> *mut *mut JSMessageObject {
+    let tagged = unchecked_cast::<Tagged<JSMessageObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_MESSAGE_OBJECT_RESULT_GUARD.begin() {
+        *AS_JS_MESSAGE_OBJECT_RESULT.p() = tagged.arrow();
+        AS_JS_MESSAGE_OBJECT_RESULT_GUARD.end();
     }
-    *_As_JSMessageObject_result.p() = tagged.op_arrow();
-    _As_JSMessageObject_result.p()
+    *AS_JS_MESSAGE_OBJECT_RESULT.p() = tagged.arrow();
+    AS_JS_MESSAGE_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_JSModuleNamespace_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSModuleNamespace {
-    _As_JSModuleNamespace((*obj).base.ptr())
+pub unsafe fn _as_js_module_namespace_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSModuleNamespace {
+    _as_js_module_namespace((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSModuleNamespace(ptr: usize) -> *mut *mut JSModuleNamespace {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSModuleNamespace>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSModuleNamespace_result_guard.begin() {
-        *_As_JSModuleNamespace_result.p() = tagged.op_arrow();
-        _As_JSModuleNamespace_result_guard.end();
+pub unsafe fn _as_js_module_namespace(ptr: usize) -> *mut *mut JSModuleNamespace {
+    let tagged = unchecked_cast::<Tagged<JSModuleNamespace>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_MODULE_NAMESPACE_RESULT_GUARD.begin() {
+        *AS_JS_MODULE_NAMESPACE_RESULT.p() = tagged.arrow();
+        AS_JS_MODULE_NAMESPACE_RESULT_GUARD.end();
     }
-    *_As_JSModuleNamespace_result.p() = tagged.op_arrow();
-    _As_JSModuleNamespace_result.p()
+    *AS_JS_MODULE_NAMESPACE_RESULT.p() = tagged.arrow();
+    AS_JS_MODULE_NAMESPACE_RESULT.p()
 }
 
-pub unsafe fn _As_JSNumberFormat_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSNumberFormat {
-    _As_JSNumberFormat((*obj).base.ptr())
+pub unsafe fn _as_js_number_format_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSNumberFormat {
+    _as_js_number_format((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSNumberFormat(ptr: usize) -> *mut *mut JSNumberFormat {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSNumberFormat>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSNumberFormat_result_guard.begin() {
-        *_As_JSNumberFormat_result.p() = tagged.op_arrow();
-        _As_JSNumberFormat_result_guard.end();
+pub unsafe fn _as_js_number_format(ptr: usize) -> *mut *mut JSNumberFormat {
+    let tagged = unchecked_cast::<Tagged<JSNumberFormat>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_NUMBER_FORMAT_RESULT_GUARD.begin() {
+        *AS_JS_NUMBER_FORMAT_RESULT.p() = tagged.arrow();
+        AS_JS_NUMBER_FORMAT_RESULT_GUARD.end();
     }
-    *_As_JSNumberFormat_result.p() = tagged.op_arrow();
-    _As_JSNumberFormat_result.p()
+    *AS_JS_NUMBER_FORMAT_RESULT.p() = tagged.arrow();
+    AS_JS_NUMBER_FORMAT_RESULT.p()
 }
 
-pub unsafe fn _As_JSObject_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSObject {
-    _As_JSObject((*obj).base.ptr())
+pub unsafe fn _as_js_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSObject {
+    _as_js_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSObject(ptr: usize) -> *mut *mut JSObject {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSObject_result_guard.begin() {
-        *_As_JSObject_result.p() = tagged.op_arrow();
-        _As_JSObject_result_guard.end();
+pub unsafe fn _as_js_object(ptr: usize) -> *mut *mut JSObject {
+    let tagged = unchecked_cast::<Tagged<JSObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_OBJECT_RESULT_GUARD.begin() {
+        *AS_JS_OBJECT_RESULT.p() = tagged.arrow();
+        AS_JS_OBJECT_RESULT_GUARD.end();
     }
-    *_As_JSObject_result.p() = tagged.op_arrow();
-    _As_JSObject_result.p()
+    *AS_JS_OBJECT_RESULT.p() = tagged.arrow();
+    AS_JS_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_JSObjectWithEmbedderSlots_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_object_with_embedder_slots_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSObjectWithEmbedderSlots {
-    _As_JSObjectWithEmbedderSlots((*obj).base.ptr())
+    _as_js_object_with_embedder_slots((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSObjectWithEmbedderSlots(ptr: usize) -> *mut *mut JSObjectWithEmbedderSlots {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSObjectWithEmbedderSlots>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSObjectWithEmbedderSlots_result_guard.begin() {
-        *_As_JSObjectWithEmbedderSlots_result.p() = tagged.op_arrow();
-        _As_JSObjectWithEmbedderSlots_result_guard.end();
+pub unsafe fn _as_js_object_with_embedder_slots(ptr: usize) -> *mut *mut JSObjectWithEmbedderSlots {
+    let tagged = unchecked_cast::<Tagged<JSObjectWithEmbedderSlots>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_OBJECT_WITH_EMBEDDER_SLOTS_RESULT_GUARD.begin() {
+        *AS_JS_OBJECT_WITH_EMBEDDER_SLOTS_RESULT.p() = tagged.arrow();
+        AS_JS_OBJECT_WITH_EMBEDDER_SLOTS_RESULT_GUARD.end();
     }
-    *_As_JSObjectWithEmbedderSlots_result.p() = tagged.op_arrow();
-    _As_JSObjectWithEmbedderSlots_result.p()
+    *AS_JS_OBJECT_WITH_EMBEDDER_SLOTS_RESULT.p() = tagged.arrow();
+    AS_JS_OBJECT_WITH_EMBEDDER_SLOTS_RESULT.p()
 }
 
-pub unsafe fn _As_JSPluralRules_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSPluralRules {
-    _As_JSPluralRules((*obj).base.ptr())
+pub unsafe fn _as_js_plural_rules_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSPluralRules {
+    _as_js_plural_rules((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSPluralRules(ptr: usize) -> *mut *mut JSPluralRules {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSPluralRules>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSPluralRules_result_guard.begin() {
-        *_As_JSPluralRules_result.p() = tagged.op_arrow();
-        _As_JSPluralRules_result_guard.end();
+pub unsafe fn _as_js_plural_rules(ptr: usize) -> *mut *mut JSPluralRules {
+    let tagged = unchecked_cast::<Tagged<JSPluralRules>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_PLURAL_RULES_RESULT_GUARD.begin() {
+        *AS_JS_PLURAL_RULES_RESULT.p() = tagged.arrow();
+        AS_JS_PLURAL_RULES_RESULT_GUARD.end();
     }
-    *_As_JSPluralRules_result.p() = tagged.op_arrow();
-    _As_JSPluralRules_result.p()
+    *AS_JS_PLURAL_RULES_RESULT.p() = tagged.arrow();
+    AS_JS_PLURAL_RULES_RESULT.p()
 }
 
-pub unsafe fn _As_JSPrimitiveWrapper_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut JSPrimitiveWrapper {
-    _As_JSPrimitiveWrapper((*obj).base.ptr())
+pub unsafe fn _as_js_primitive_wrapper_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSPrimitiveWrapper {
+    _as_js_primitive_wrapper((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSPrimitiveWrapper(ptr: usize) -> *mut *mut JSPrimitiveWrapper {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSPrimitiveWrapper>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSPrimitiveWrapper_result_guard.begin() {
-        *_As_JSPrimitiveWrapper_result.p() = tagged.op_arrow();
-        _As_JSPrimitiveWrapper_result_guard.end();
+pub unsafe fn _as_js_primitive_wrapper(ptr: usize) -> *mut *mut JSPrimitiveWrapper {
+    let tagged = unchecked_cast::<Tagged<JSPrimitiveWrapper>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_PRIMITIVE_WRAPPER_RESULT_GUARD.begin() {
+        *AS_JS_PRIMITIVE_WRAPPER_RESULT.p() = tagged.arrow();
+        AS_JS_PRIMITIVE_WRAPPER_RESULT_GUARD.end();
     }
-    *_As_JSPrimitiveWrapper_result.p() = tagged.op_arrow();
-    _As_JSPrimitiveWrapper_result.p()
+    *AS_JS_PRIMITIVE_WRAPPER_RESULT.p() = tagged.arrow();
+    AS_JS_PRIMITIVE_WRAPPER_RESULT.p()
 }
 
-pub unsafe fn _As_JSPromise_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSPromise {
-    _As_JSPromise((*obj).base.ptr())
+pub unsafe fn _as_js_promise_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSPromise {
+    _as_js_promise((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSPromise(ptr: usize) -> *mut *mut JSPromise {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSPromise>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSPromise_result_guard.begin() {
-        *_As_JSPromise_result.p() = tagged.op_arrow();
-        _As_JSPromise_result_guard.end();
+pub unsafe fn _as_js_promise(ptr: usize) -> *mut *mut JSPromise {
+    let tagged = unchecked_cast::<Tagged<JSPromise>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_PROMISE_RESULT_GUARD.begin() {
+        *AS_JS_PROMISE_RESULT.p() = tagged.arrow();
+        AS_JS_PROMISE_RESULT_GUARD.end();
     }
-    *_As_JSPromise_result.p() = tagged.op_arrow();
-    _As_JSPromise_result.p()
+    *AS_JS_PROMISE_RESULT.p() = tagged.arrow();
+    AS_JS_PROMISE_RESULT.p()
 }
 
-pub unsafe fn _As_JSProxy_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSProxy {
-    _As_JSProxy((*obj).base.ptr())
+pub unsafe fn _as_js_proxy_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSProxy {
+    _as_js_proxy((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSProxy(ptr: usize) -> *mut *mut JSProxy {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSProxy>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSProxy_result_guard.begin() {
-        *_As_JSProxy_result.p() = tagged.op_arrow();
-        _As_JSProxy_result_guard.end();
+pub unsafe fn _as_js_proxy(ptr: usize) -> *mut *mut JSProxy {
+    let tagged = unchecked_cast::<Tagged<JSProxy>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_PROXY_RESULT_GUARD.begin() {
+        *AS_JS_PROXY_RESULT.p() = tagged.arrow();
+        AS_JS_PROXY_RESULT_GUARD.end();
     }
-    *_As_JSProxy_result.p() = tagged.op_arrow();
-    _As_JSProxy_result.p()
+    *AS_JS_PROXY_RESULT.p() = tagged.arrow();
+    AS_JS_PROXY_RESULT.p()
 }
 
-pub unsafe fn _As_JSRabGsabDataView_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSRabGsabDataView {
-    _As_JSRabGsabDataView((*obj).base.ptr())
+pub unsafe fn _as_js_rab_gsab_data_view_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSRabGsabDataView {
+    _as_js_rab_gsab_data_view((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSRabGsabDataView(ptr: usize) -> *mut *mut JSRabGsabDataView {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSRabGsabDataView>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSRabGsabDataView_result_guard.begin() {
-        *_As_JSRabGsabDataView_result.p() = tagged.op_arrow();
-        _As_JSRabGsabDataView_result_guard.end();
+pub unsafe fn _as_js_rab_gsab_data_view(ptr: usize) -> *mut *mut JSRabGsabDataView {
+    let tagged = unchecked_cast::<Tagged<JSRabGsabDataView>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_RAB_GSAB_DATA_VIEW_RESULT_GUARD.begin() {
+        *AS_JS_RAB_GSAB_DATA_VIEW_RESULT.p() = tagged.arrow();
+        AS_JS_RAB_GSAB_DATA_VIEW_RESULT_GUARD.end();
     }
-    *_As_JSRabGsabDataView_result.p() = tagged.op_arrow();
-    _As_JSRabGsabDataView_result.p()
+    *AS_JS_RAB_GSAB_DATA_VIEW_RESULT.p() = tagged.arrow();
+    AS_JS_RAB_GSAB_DATA_VIEW_RESULT.p()
 }
 
-pub unsafe fn _As_JSRawJson_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSRawJson {
-    _As_JSRawJson((*obj).base.ptr())
+pub unsafe fn _as_js_raw_json_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSRawJson {
+    _as_js_raw_json((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSRawJson(ptr: usize) -> *mut *mut JSRawJson {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSRawJson>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSRawJson_result_guard.begin() {
-        *_As_JSRawJson_result.p() = tagged.op_arrow();
-        _As_JSRawJson_result_guard.end();
+pub unsafe fn _as_js_raw_json(ptr: usize) -> *mut *mut JSRawJson {
+    let tagged = unchecked_cast::<Tagged<JSRawJson>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_RAW_JSON_RESULT_GUARD.begin() {
+        *AS_JS_RAW_JSON_RESULT.p() = tagged.arrow();
+        AS_JS_RAW_JSON_RESULT_GUARD.end();
     }
-    *_As_JSRawJson_result.p() = tagged.op_arrow();
-    _As_JSRawJson_result.p()
+    *AS_JS_RAW_JSON_RESULT.p() = tagged.arrow();
+    AS_JS_RAW_JSON_RESULT.p()
 }
 
-pub unsafe fn _As_JSReceiver_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSReceiver {
-    _As_JSReceiver((*obj).base.ptr())
+pub unsafe fn _as_js_receiver_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSReceiver {
+    _as_js_receiver((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSReceiver(ptr: usize) -> *mut *mut JSReceiver {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSReceiver>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSReceiver_result_guard.begin() {
-        *_As_JSReceiver_result.p() = tagged.op_arrow();
-        _As_JSReceiver_result_guard.end();
+pub unsafe fn _as_js_receiver(ptr: usize) -> *mut *mut JSReceiver {
+    let tagged = unchecked_cast::<Tagged<JSReceiver>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_RECEIVER_RESULT_GUARD.begin() {
+        *AS_JS_RECEIVER_RESULT.p() = tagged.arrow();
+        AS_JS_RECEIVER_RESULT_GUARD.end();
     }
-    *_As_JSReceiver_result.p() = tagged.op_arrow();
-    _As_JSReceiver_result.p()
+    *AS_JS_RECEIVER_RESULT.p() = tagged.arrow();
+    AS_JS_RECEIVER_RESULT.p()
 }
 
-pub unsafe fn _As_JSRegExp_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSRegExp {
-    _As_JSRegExp((*obj).base.ptr())
+pub unsafe fn _as_js_regexp_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSRegExp {
+    _as_js_regexp((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSRegExp(ptr: usize) -> *mut *mut JSRegExp {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSRegExp>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSRegExp_result_guard.begin() {
-        *_As_JSRegExp_result.p() = tagged.op_arrow();
-        _As_JSRegExp_result_guard.end();
+pub unsafe fn _as_js_regexp(ptr: usize) -> *mut *mut JSRegExp {
+    let tagged = unchecked_cast::<Tagged<JSRegExp>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_REGEXP_RESULT_GUARD.begin() {
+        *AS_JS_REGEXP_RESULT.p() = tagged.arrow();
+        AS_JS_REGEXP_RESULT_GUARD.end();
     }
-    *_As_JSRegExp_result.p() = tagged.op_arrow();
-    _As_JSRegExp_result.p()
+    *AS_JS_REGEXP_RESULT.p() = tagged.arrow();
+    AS_JS_REGEXP_RESULT.p()
 }
 
-pub unsafe fn _As_JSRegExpStringIterator_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_regexp_string_iterator_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSRegExpStringIterator {
-    _As_JSRegExpStringIterator((*obj).base.ptr())
+    _as_js_regexp_string_iterator((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSRegExpStringIterator(ptr: usize) -> *mut *mut JSRegExpStringIterator {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSRegExpStringIterator>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSRegExpStringIterator_result_guard.begin() {
-        *_As_JSRegExpStringIterator_result.p() = tagged.op_arrow();
-        _As_JSRegExpStringIterator_result_guard.end();
+pub unsafe fn _as_js_regexp_string_iterator(ptr: usize) -> *mut *mut JSRegExpStringIterator {
+    let tagged = unchecked_cast::<Tagged<JSRegExpStringIterator>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_REGEXP_STRING_ITERATOR_RESULT_GUARD.begin() {
+        *AS_JS_REGEXP_STRING_ITERATOR_RESULT.p() = tagged.arrow();
+        AS_JS_REGEXP_STRING_ITERATOR_RESULT_GUARD.end();
     }
-    *_As_JSRegExpStringIterator_result.p() = tagged.op_arrow();
-    _As_JSRegExpStringIterator_result.p()
+    *AS_JS_REGEXP_STRING_ITERATOR_RESULT.p() = tagged.arrow();
+    AS_JS_REGEXP_STRING_ITERATOR_RESULT.p()
 }
 
-pub unsafe fn _As_JSRelativeTimeFormat_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut JSRelativeTimeFormat {
-    _As_JSRelativeTimeFormat((*obj).base.ptr())
+pub unsafe fn _as_js_relative_time_format_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSRelativeTimeFormat {
+    _as_js_relative_time_format((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSRelativeTimeFormat(ptr: usize) -> *mut *mut JSRelativeTimeFormat {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSRelativeTimeFormat>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSRelativeTimeFormat_result_guard.begin() {
-        *_As_JSRelativeTimeFormat_result.p() = tagged.op_arrow();
-        _As_JSRelativeTimeFormat_result_guard.end();
+pub unsafe fn _as_js_relative_time_format(ptr: usize) -> *mut *mut JSRelativeTimeFormat {
+    let tagged = unchecked_cast::<Tagged<JSRelativeTimeFormat>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_RELATIVE_TIME_FORMAT_RESULT_GUARD.begin() {
+        *AS_JS_RELATIVE_TIME_FORMAT_RESULT.p() = tagged.arrow();
+        AS_JS_RELATIVE_TIME_FORMAT_RESULT_GUARD.end();
     }
-    *_As_JSRelativeTimeFormat_result.p() = tagged.op_arrow();
-    _As_JSRelativeTimeFormat_result.p()
+    *AS_JS_RELATIVE_TIME_FORMAT_RESULT.p() = tagged.arrow();
+    AS_JS_RELATIVE_TIME_FORMAT_RESULT.p()
 }
 
-pub unsafe fn _As_JSSegmentDataObject_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut JSSegmentDataObject {
-    _As_JSSegmentDataObject((*obj).base.ptr())
+pub unsafe fn _as_js_segment_data_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSSegmentDataObject {
+    _as_js_segment_data_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSSegmentDataObject(ptr: usize) -> *mut *mut JSSegmentDataObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSSegmentDataObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSSegmentDataObject_result_guard.begin() {
-        *_As_JSSegmentDataObject_result.p() = tagged.op_arrow();
-        _As_JSSegmentDataObject_result_guard.end();
+pub unsafe fn _as_js_segment_data_object(ptr: usize) -> *mut *mut JSSegmentDataObject {
+    let tagged = unchecked_cast::<Tagged<JSSegmentDataObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_SEGMENT_DATA_OBJECT_RESULT_GUARD.begin() {
+        *AS_JS_SEGMENT_DATA_OBJECT_RESULT.p() = tagged.arrow();
+        AS_JS_SEGMENT_DATA_OBJECT_RESULT_GUARD.end();
     }
-    *_As_JSSegmentDataObject_result.p() = tagged.op_arrow();
-    _As_JSSegmentDataObject_result.p()
+    *AS_JS_SEGMENT_DATA_OBJECT_RESULT.p() = tagged.arrow();
+    AS_JS_SEGMENT_DATA_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_JSSegmentDataObjectWithIsWordLike_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_segment_data_object_with_is_word_like_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSSegmentDataObjectWithIsWordLike {
-    _As_JSSegmentDataObjectWithIsWordLike((*obj).base.ptr())
+    _as_js_segment_data_object_with_is_word_like((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSSegmentDataObjectWithIsWordLike(ptr: usize) -> *mut *mut JSSegmentDataObjectWithIsWordLike {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSSegmentDataObjectWithIsWordLike>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSSegmentDataObjectWithIsWordLike_result_guard.begin() {
-        *_As_JSSegmentDataObjectWithIsWordLike_result.p() = tagged.op_arrow();
-        _As_JSSegmentDataObjectWithIsWordLike_result_guard.end();
-    }
-    *_As_JSSegmentDataObjectWithIsWordLike_result.p() = tagged.op_arrow();
-    _As_JSSegmentDataObjectWithIsWordLike_result.p()
-}
-
-pub unsafe fn _As_JSSegmentIterator_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSSegmentIterator {
-    _As_JSSegmentIterator((*obj).base.ptr())
-}
-
-pub unsafe fn _As_JSSegmentIterator(ptr: usize) -> *mut *mut JSSegmentIterator {
+pub unsafe fn _as_js_segment_data_object_with_is_word_like(ptr: usize) -> *mut *mut JSSegmentDataObjectWithIsWordLike {
     let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSSegmentIterator>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSSegmentIterator_result_guard.begin() {
-        *_As_JSSegmentIterator_result.p() = tagged.op_arrow();
-        _As_JSSegmentIterator_result_guard.end();
+        unchecked_cast::<Tagged<JSSegmentDataObjectWithIsWordLike>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_SEGMENT_DATA_OBJECT_WITH_IS_WORD_LIKE_RESULT_GUARD.begin() {
+        *AS_JS_SEGMENT_DATA_OBJECT_WITH_IS_WORD_LIKE_RESULT.p() = tagged.arrow();
+        AS_JS_SEGMENT_DATA_OBJECT_WITH_IS_WORD_LIKE_RESULT_GUARD.end();
     }
-    *_As_JSSegmentIterator_result.p() = tagged.op_arrow();
-    _As_JSSegmentIterator_result.p()
+    *AS_JS_SEGMENT_DATA_OBJECT_WITH_IS_WORD_LIKE_RESULT.p() = tagged.arrow();
+    AS_JS_SEGMENT_DATA_OBJECT_WITH_IS_WORD_LIKE_RESULT.p()
 }
 
-pub unsafe fn _As_JSSegmenter_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSSegmenter {
-    _As_JSSegmenter((*obj).base.ptr())
+pub unsafe fn _as_js_segment_iterator_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSSegmentIterator {
+    _as_js_segment_iterator((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSSegmenter(ptr: usize) -> *mut *mut JSSegmenter {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSSegmenter>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSSegmenter_result_guard.begin() {
-        *_As_JSSegmenter_result.p() = tagged.op_arrow();
-        _As_JSSegmenter_result_guard.end();
+pub unsafe fn _as_js_segment_iterator(ptr: usize) -> *mut *mut JSSegmentIterator {
+    let tagged = unchecked_cast::<Tagged<JSSegmentIterator>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_SEGMENT_ITERATOR_RESULT_GUARD.begin() {
+        *AS_JS_SEGMENT_ITERATOR_RESULT.p() = tagged.arrow();
+        AS_JS_SEGMENT_ITERATOR_RESULT_GUARD.end();
     }
-    *_As_JSSegmenter_result.p() = tagged.op_arrow();
-    _As_JSSegmenter_result.p()
+    *AS_JS_SEGMENT_ITERATOR_RESULT.p() = tagged.arrow();
+    AS_JS_SEGMENT_ITERATOR_RESULT.p()
 }
 
-pub unsafe fn _As_JSSegments_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSSegments {
-    _As_JSSegments((*obj).base.ptr())
+pub unsafe fn _as_js_segmenter_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSSegmenter {
+    _as_js_segmenter((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSSegments(ptr: usize) -> *mut *mut JSSegments {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSSegments>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSSegments_result_guard.begin() {
-        *_As_JSSegments_result.p() = tagged.op_arrow();
-        _As_JSSegments_result_guard.end();
+pub unsafe fn _as_js_segmenter(ptr: usize) -> *mut *mut JSSegmenter {
+    let tagged = unchecked_cast::<Tagged<JSSegmenter>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_SEGMENTER_RESULT_GUARD.begin() {
+        *AS_JS_SEGMENTER_RESULT.p() = tagged.arrow();
+        AS_JS_SEGMENTER_RESULT_GUARD.end();
     }
-    *_As_JSSegments_result.p() = tagged.op_arrow();
-    _As_JSSegments_result.p()
+    *AS_JS_SEGMENTER_RESULT.p() = tagged.arrow();
+    AS_JS_SEGMENTER_RESULT.p()
 }
 
-pub unsafe fn _As_JSSet_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSSet {
-    _As_JSSet((*obj).base.ptr())
+pub unsafe fn _as_js_segments_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSSegments {
+    _as_js_segments((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSSet(ptr: usize) -> *mut *mut JSSet {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSSet>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSSet_result_guard.begin() {
-        *_As_JSSet_result.p() = tagged.op_arrow();
-        _As_JSSet_result_guard.end();
+pub unsafe fn _as_js_segments(ptr: usize) -> *mut *mut JSSegments {
+    let tagged = unchecked_cast::<Tagged<JSSegments>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_SEGMENTS_RESULT_GUARD.begin() {
+        *AS_JS_SEGMENTS_RESULT.p() = tagged.arrow();
+        AS_JS_SEGMENTS_RESULT_GUARD.end();
     }
-    *_As_JSSet_result.p() = tagged.op_arrow();
-    _As_JSSet_result.p()
+    *AS_JS_SEGMENTS_RESULT.p() = tagged.arrow();
+    AS_JS_SEGMENTS_RESULT.p()
 }
 
-pub unsafe fn _As_JSSetIterator_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSSetIterator {
-    _As_JSSetIterator((*obj).base.ptr())
-}
+pub unsafe fn _as_js_set_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSSet { _as_js_set((*obj).base.ptr()) }
 
-pub unsafe fn _As_JSSetIterator(ptr: usize) -> *mut *mut JSSetIterator {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSSetIterator>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSSetIterator_result_guard.begin() {
-        *_As_JSSetIterator_result.p() = tagged.op_arrow();
-        _As_JSSetIterator_result_guard.end();
+pub unsafe fn _as_js_set(ptr: usize) -> *mut *mut JSSet {
+    let tagged = unchecked_cast::<Tagged<JSSet>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_SET_RESULT_GUARD.begin() {
+        *AS_JS_SET_RESULT.p() = tagged.arrow();
+        AS_JS_SET_RESULT_GUARD.end();
     }
-    *_As_JSSetIterator_result.p() = tagged.op_arrow();
-    _As_JSSetIterator_result.p()
+    *AS_JS_SET_RESULT.p() = tagged.arrow();
+    AS_JS_SET_RESULT.p()
 }
 
-pub unsafe fn _As_JSShadowRealm_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSShadowRealm {
-    _As_JSShadowRealm((*obj).base.ptr())
+pub unsafe fn _as_js_set_iterator_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSSetIterator {
+    _as_js_set_iterator((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSShadowRealm(ptr: usize) -> *mut *mut JSShadowRealm {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSShadowRealm>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSShadowRealm_result_guard.begin() {
-        *_As_JSShadowRealm_result.p() = tagged.op_arrow();
-        _As_JSShadowRealm_result_guard.end();
+pub unsafe fn _as_js_set_iterator(ptr: usize) -> *mut *mut JSSetIterator {
+    let tagged = unchecked_cast::<Tagged<JSSetIterator>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_SET_ITERATOR_RESULT_GUARD.begin() {
+        *AS_JS_SET_ITERATOR_RESULT.p() = tagged.arrow();
+        AS_JS_SET_ITERATOR_RESULT_GUARD.end();
     }
-    *_As_JSShadowRealm_result.p() = tagged.op_arrow();
-    _As_JSShadowRealm_result.p()
+    *AS_JS_SET_ITERATOR_RESULT.p() = tagged.arrow();
+    AS_JS_SET_ITERATOR_RESULT.p()
 }
 
-pub unsafe fn _As_JSSpecialObject_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSSpecialObject {
-    _As_JSSpecialObject((*obj).base.ptr())
+pub unsafe fn _as_js_shadow_realm_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSShadowRealm {
+    _as_js_shadow_realm((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSSpecialObject(ptr: usize) -> *mut *mut JSSpecialObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSSpecialObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSSpecialObject_result_guard.begin() {
-        *_As_JSSpecialObject_result.p() = tagged.op_arrow();
-        _As_JSSpecialObject_result_guard.end();
+pub unsafe fn _as_js_shadow_realm(ptr: usize) -> *mut *mut JSShadowRealm {
+    let tagged = unchecked_cast::<Tagged<JSShadowRealm>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_SHADOW_REALM_RESULT_GUARD.begin() {
+        *AS_JS_SHADOW_REALM_RESULT.p() = tagged.arrow();
+        AS_JS_SHADOW_REALM_RESULT_GUARD.end();
     }
-    *_As_JSSpecialObject_result.p() = tagged.op_arrow();
-    _As_JSSpecialObject_result.p()
+    *AS_JS_SHADOW_REALM_RESULT.p() = tagged.arrow();
+    AS_JS_SHADOW_REALM_RESULT.p()
 }
 
-pub unsafe fn _As_JSStringIterator_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSStringIterator {
-    _As_JSStringIterator((*obj).base.ptr())
+pub unsafe fn _as_js_special_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSSpecialObject {
+    _as_js_special_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSStringIterator(ptr: usize) -> *mut *mut JSStringIterator {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSStringIterator>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSStringIterator_result_guard.begin() {
-        *_As_JSStringIterator_result.p() = tagged.op_arrow();
-        _As_JSStringIterator_result_guard.end();
+pub unsafe fn _as_js_special_object(ptr: usize) -> *mut *mut JSSpecialObject {
+    let tagged = unchecked_cast::<Tagged<JSSpecialObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_SPECIAL_OBJECT_RESULT_GUARD.begin() {
+        *AS_JS_SPECIAL_OBJECT_RESULT.p() = tagged.arrow();
+        AS_JS_SPECIAL_OBJECT_RESULT_GUARD.end();
     }
-    *_As_JSStringIterator_result.p() = tagged.op_arrow();
-    _As_JSStringIterator_result.p()
+    *AS_JS_SPECIAL_OBJECT_RESULT.p() = tagged.arrow();
+    AS_JS_SPECIAL_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_JSSyncDisposableStack_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut JSSyncDisposableStack {
-    _As_JSSyncDisposableStack((*obj).base.ptr())
+pub unsafe fn _as_js_string_iterator_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSStringIterator {
+    _as_js_string_iterator((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSSyncDisposableStack(ptr: usize) -> *mut *mut JSSyncDisposableStack {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSSyncDisposableStack>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSSyncDisposableStack_result_guard.begin() {
-        *_As_JSSyncDisposableStack_result.p() = tagged.op_arrow();
-        _As_JSSyncDisposableStack_result_guard.end();
+pub unsafe fn _as_js_string_iterator(ptr: usize) -> *mut *mut JSStringIterator {
+    let tagged = unchecked_cast::<Tagged<JSStringIterator>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_STRING_ITERATOR_RESULT_GUARD.begin() {
+        *AS_JS_STRING_ITERATOR_RESULT.p() = tagged.arrow();
+        AS_JS_STRING_ITERATOR_RESULT_GUARD.end();
     }
-    *_As_JSSyncDisposableStack_result.p() = tagged.op_arrow();
-    _As_JSSyncDisposableStack_result.p()
+    *AS_JS_STRING_ITERATOR_RESULT.p() = tagged.arrow();
+    AS_JS_STRING_ITERATOR_RESULT.p()
 }
 
-pub unsafe fn _As_JSTemporalDuration_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut JSTemporalDuration {
-    _As_JSTemporalDuration((*obj).base.ptr())
+pub unsafe fn _as_js_sync_disposable_stack_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSSyncDisposableStack {
+    _as_js_sync_disposable_stack((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSTemporalDuration(ptr: usize) -> *mut *mut JSTemporalDuration {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSTemporalDuration>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSTemporalDuration_result_guard.begin() {
-        *_As_JSTemporalDuration_result.p() = tagged.op_arrow();
-        _As_JSTemporalDuration_result_guard.end();
+pub unsafe fn _as_js_sync_disposable_stack(ptr: usize) -> *mut *mut JSSyncDisposableStack {
+    let tagged = unchecked_cast::<Tagged<JSSyncDisposableStack>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_SYNC_DISPOSABLE_STACK_RESULT_GUARD.begin() {
+        *AS_JS_SYNC_DISPOSABLE_STACK_RESULT.p() = tagged.arrow();
+        AS_JS_SYNC_DISPOSABLE_STACK_RESULT_GUARD.end();
     }
-    *_As_JSTemporalDuration_result.p() = tagged.op_arrow();
-    _As_JSTemporalDuration_result.p()
+    *AS_JS_SYNC_DISPOSABLE_STACK_RESULT.p() = tagged.arrow();
+    AS_JS_SYNC_DISPOSABLE_STACK_RESULT.p()
 }
 
-pub unsafe fn _As_JSTemporalInstant_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSTemporalInstant {
-    _As_JSTemporalInstant((*obj).base.ptr())
+pub unsafe fn _as_js_temporal_duration_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSTemporalDuration {
+    _as_js_temporal_duration((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSTemporalInstant(ptr: usize) -> *mut *mut JSTemporalInstant {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSTemporalInstant>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSTemporalInstant_result_guard.begin() {
-        *_As_JSTemporalInstant_result.p() = tagged.op_arrow();
-        _As_JSTemporalInstant_result_guard.end();
+pub unsafe fn _as_js_temporal_duration(ptr: usize) -> *mut *mut JSTemporalDuration {
+    let tagged = unchecked_cast::<Tagged<JSTemporalDuration>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_TEMPORAL_DURATION_RESULT_GUARD.begin() {
+        *AS_JS_TEMPORAL_DURATION_RESULT.p() = tagged.arrow();
+        AS_JS_TEMPORAL_DURATION_RESULT_GUARD.end();
     }
-    *_As_JSTemporalInstant_result.p() = tagged.op_arrow();
-    _As_JSTemporalInstant_result.p()
+    *AS_JS_TEMPORAL_DURATION_RESULT.p() = tagged.arrow();
+    AS_JS_TEMPORAL_DURATION_RESULT.p()
 }
 
-pub unsafe fn _As_JSTemporalPlainDate_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut JSTemporalPlainDate {
-    _As_JSTemporalPlainDate((*obj).base.ptr())
+pub unsafe fn _as_js_temporal_instant_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSTemporalInstant {
+    _as_js_temporal_instant((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSTemporalPlainDate(ptr: usize) -> *mut *mut JSTemporalPlainDate {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSTemporalPlainDate>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSTemporalPlainDate_result_guard.begin() {
-        *_As_JSTemporalPlainDate_result.p() = tagged.op_arrow();
-        _As_JSTemporalPlainDate_result_guard.end();
+pub unsafe fn _as_js_temporal_instant(ptr: usize) -> *mut *mut JSTemporalInstant {
+    let tagged = unchecked_cast::<Tagged<JSTemporalInstant>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_TEMPORAL_INSTANT_RESULT_GUARD.begin() {
+        *AS_JS_TEMPORAL_INSTANT_RESULT.p() = tagged.arrow();
+        AS_JS_TEMPORAL_INSTANT_RESULT_GUARD.end();
     }
-    *_As_JSTemporalPlainDate_result.p() = tagged.op_arrow();
-    _As_JSTemporalPlainDate_result.p()
+    *AS_JS_TEMPORAL_INSTANT_RESULT.p() = tagged.arrow();
+    AS_JS_TEMPORAL_INSTANT_RESULT.p()
 }
 
-pub unsafe fn _As_JSTemporalPlainDateTime_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_temporal_plain_date_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSTemporalPlainDate {
+    _as_js_temporal_plain_date((*obj).base.ptr())
+}
+
+pub unsafe fn _as_js_temporal_plain_date(ptr: usize) -> *mut *mut JSTemporalPlainDate {
+    let tagged = unchecked_cast::<Tagged<JSTemporalPlainDate>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_TEMPORAL_PLAIN_DATE_RESULT_GUARD.begin() {
+        *AS_JS_TEMPORAL_PLAIN_DATE_RESULT.p() = tagged.arrow();
+        AS_JS_TEMPORAL_PLAIN_DATE_RESULT_GUARD.end();
+    }
+    *AS_JS_TEMPORAL_PLAIN_DATE_RESULT.p() = tagged.arrow();
+    AS_JS_TEMPORAL_PLAIN_DATE_RESULT.p()
+}
+
+pub unsafe fn _as_js_temporal_plain_date_time_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSTemporalPlainDateTime {
-    _As_JSTemporalPlainDateTime((*obj).base.ptr())
+    _as_js_temporal_plain_date_time((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSTemporalPlainDateTime(ptr: usize) -> *mut *mut JSTemporalPlainDateTime {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSTemporalPlainDateTime>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSTemporalPlainDateTime_result_guard.begin() {
-        *_As_JSTemporalPlainDateTime_result.p() = tagged.op_arrow();
-        _As_JSTemporalPlainDateTime_result_guard.end();
+pub unsafe fn _as_js_temporal_plain_date_time(ptr: usize) -> *mut *mut JSTemporalPlainDateTime {
+    let tagged = unchecked_cast::<Tagged<JSTemporalPlainDateTime>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_TEMPORAL_PLAIN_DATE_TIME_RESULT_GUARD.begin() {
+        *AS_JS_TEMPORAL_PLAIN_DATE_TIME_RESULT.p() = tagged.arrow();
+        AS_JS_TEMPORAL_PLAIN_DATE_TIME_RESULT_GUARD.end();
     }
-    *_As_JSTemporalPlainDateTime_result.p() = tagged.op_arrow();
-    _As_JSTemporalPlainDateTime_result.p()
+    *AS_JS_TEMPORAL_PLAIN_DATE_TIME_RESULT.p() = tagged.arrow();
+    AS_JS_TEMPORAL_PLAIN_DATE_TIME_RESULT.p()
 }
 
-pub unsafe fn _As_JSTemporalPlainMonthDay_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_temporal_plain_month_day_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSTemporalPlainMonthDay {
-    _As_JSTemporalPlainMonthDay((*obj).base.ptr())
+    _as_js_temporal_plain_month_day((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSTemporalPlainMonthDay(ptr: usize) -> *mut *mut JSTemporalPlainMonthDay {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSTemporalPlainMonthDay>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSTemporalPlainMonthDay_result_guard.begin() {
-        *_As_JSTemporalPlainMonthDay_result.p() = tagged.op_arrow();
-        _As_JSTemporalPlainMonthDay_result_guard.end();
+pub unsafe fn _as_js_temporal_plain_month_day(ptr: usize) -> *mut *mut JSTemporalPlainMonthDay {
+    let tagged = unchecked_cast::<Tagged<JSTemporalPlainMonthDay>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_TEMPORAL_PLAIN_MONTH_DAY_RESULT_GUARD.begin() {
+        *AS_JS_TEMPORAL_PLAIN_MONTH_DAY_RESULT.p() = tagged.arrow();
+        AS_JS_TEMPORAL_PLAIN_MONTH_DAY_RESULT_GUARD.end();
     }
-    *_As_JSTemporalPlainMonthDay_result.p() = tagged.op_arrow();
-    _As_JSTemporalPlainMonthDay_result.p()
+    *AS_JS_TEMPORAL_PLAIN_MONTH_DAY_RESULT.p() = tagged.arrow();
+    AS_JS_TEMPORAL_PLAIN_MONTH_DAY_RESULT.p()
 }
 
-pub unsafe fn _As_JSTemporalPlainTime_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut JSTemporalPlainTime {
-    _As_JSTemporalPlainTime((*obj).base.ptr())
+pub unsafe fn _as_js_temporal_plain_time_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSTemporalPlainTime {
+    _as_js_temporal_plain_time((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSTemporalPlainTime(ptr: usize) -> *mut *mut JSTemporalPlainTime {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSTemporalPlainTime>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSTemporalPlainTime_result_guard.begin() {
-        *_As_JSTemporalPlainTime_result.p() = tagged.op_arrow();
-        _As_JSTemporalPlainTime_result_guard.end();
+pub unsafe fn _as_js_temporal_plain_time(ptr: usize) -> *mut *mut JSTemporalPlainTime {
+    let tagged = unchecked_cast::<Tagged<JSTemporalPlainTime>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_TEMPORAL_PLAIN_TIME_RESULT_GUARD.begin() {
+        *AS_JS_TEMPORAL_PLAIN_TIME_RESULT.p() = tagged.arrow();
+        AS_JS_TEMPORAL_PLAIN_TIME_RESULT_GUARD.end();
     }
-    *_As_JSTemporalPlainTime_result.p() = tagged.op_arrow();
-    _As_JSTemporalPlainTime_result.p()
+    *AS_JS_TEMPORAL_PLAIN_TIME_RESULT.p() = tagged.arrow();
+    AS_JS_TEMPORAL_PLAIN_TIME_RESULT.p()
 }
 
-pub unsafe fn _As_JSTemporalPlainYearMonth_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_temporal_plain_year_month_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSTemporalPlainYearMonth {
-    _As_JSTemporalPlainYearMonth((*obj).base.ptr())
+    _as_js_temporal_plain_year_month((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSTemporalPlainYearMonth(ptr: usize) -> *mut *mut JSTemporalPlainYearMonth {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSTemporalPlainYearMonth>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSTemporalPlainYearMonth_result_guard.begin() {
-        *_As_JSTemporalPlainYearMonth_result.p() = tagged.op_arrow();
-        _As_JSTemporalPlainYearMonth_result_guard.end();
+pub unsafe fn _as_js_temporal_plain_year_month(ptr: usize) -> *mut *mut JSTemporalPlainYearMonth {
+    let tagged = unchecked_cast::<Tagged<JSTemporalPlainYearMonth>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_TEMPORAL_PLAIN_YEAR_MONTH_RESULT_GUARD.begin() {
+        *AS_JS_TEMPORAL_PLAIN_YEAR_MONTH_RESULT.p() = tagged.arrow();
+        AS_JS_TEMPORAL_PLAIN_YEAR_MONTH_RESULT_GUARD.end();
     }
-    *_As_JSTemporalPlainYearMonth_result.p() = tagged.op_arrow();
-    _As_JSTemporalPlainYearMonth_result.p()
+    *AS_JS_TEMPORAL_PLAIN_YEAR_MONTH_RESULT.p() = tagged.arrow();
+    AS_JS_TEMPORAL_PLAIN_YEAR_MONTH_RESULT.p()
 }
 
-pub unsafe fn _As_JSTemporalZonedDateTime_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_temporal_zoned_date_time_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSTemporalZonedDateTime {
-    _As_JSTemporalZonedDateTime((*obj).base.ptr())
+    _as_js_temporal_zoned_date_time((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSTemporalZonedDateTime(ptr: usize) -> *mut *mut JSTemporalZonedDateTime {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSTemporalZonedDateTime>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSTemporalZonedDateTime_result_guard.begin() {
-        *_As_JSTemporalZonedDateTime_result.p() = tagged.op_arrow();
-        _As_JSTemporalZonedDateTime_result_guard.end();
+pub unsafe fn _as_js_temporal_zoned_date_time(ptr: usize) -> *mut *mut JSTemporalZonedDateTime {
+    let tagged = unchecked_cast::<Tagged<JSTemporalZonedDateTime>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_TEMPORAL_ZONED_DATE_TIME_RESULT_GUARD.begin() {
+        *AS_JS_TEMPORAL_ZONED_DATE_TIME_RESULT.p() = tagged.arrow();
+        AS_JS_TEMPORAL_ZONED_DATE_TIME_RESULT_GUARD.end();
     }
-    *_As_JSTemporalZonedDateTime_result.p() = tagged.op_arrow();
-    _As_JSTemporalZonedDateTime_result.p()
+    *AS_JS_TEMPORAL_ZONED_DATE_TIME_RESULT.p() = tagged.arrow();
+    AS_JS_TEMPORAL_ZONED_DATE_TIME_RESULT.p()
 }
 
-pub unsafe fn _As_JSTypedArray_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSTypedArray {
-    _As_JSTypedArray((*obj).base.ptr())
+pub unsafe fn _as_js_typed_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSTypedArray {
+    _as_js_typed_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSTypedArray(ptr: usize) -> *mut *mut JSTypedArray {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSTypedArray>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSTypedArray_result_guard.begin() {
-        *_As_JSTypedArray_result.p() = tagged.op_arrow();
-        _As_JSTypedArray_result_guard.end();
+pub unsafe fn _as_js_typed_array(ptr: usize) -> *mut *mut JSTypedArray {
+    let tagged = unchecked_cast::<Tagged<JSTypedArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_TYPED_ARRAY_RESULT_GUARD.begin() {
+        *AS_JS_TYPED_ARRAY_RESULT.p() = tagged.arrow();
+        AS_JS_TYPED_ARRAY_RESULT_GUARD.end();
     }
-    *_As_JSTypedArray_result.p() = tagged.op_arrow();
-    _As_JSTypedArray_result.p()
+    *AS_JS_TYPED_ARRAY_RESULT.p() = tagged.arrow();
+    AS_JS_TYPED_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_JSV8BreakIterator_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSV8BreakIterator {
-    _As_JSV8BreakIterator((*obj).base.ptr())
+pub unsafe fn _as_jsv8_break_iterator_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSV8BreakIterator {
+    _as_jsv8_break_iterator((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSV8BreakIterator(ptr: usize) -> *mut *mut JSV8BreakIterator {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSV8BreakIterator>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSV8BreakIterator_result_guard.begin() {
-        *_As_JSV8BreakIterator_result.p() = tagged.op_arrow();
-        _As_JSV8BreakIterator_result_guard.end();
+pub unsafe fn _as_jsv8_break_iterator(ptr: usize) -> *mut *mut JSV8BreakIterator {
+    let tagged = unchecked_cast::<Tagged<JSV8BreakIterator>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JSV8_BREAK_ITERATOR_RESULT_GUARD.begin() {
+        *AS_JSV8_BREAK_ITERATOR_RESULT.p() = tagged.arrow();
+        AS_JSV8_BREAK_ITERATOR_RESULT_GUARD.end();
     }
-    *_As_JSV8BreakIterator_result.p() = tagged.op_arrow();
-    _As_JSV8BreakIterator_result.p()
+    *AS_JSV8_BREAK_ITERATOR_RESULT.p() = tagged.arrow();
+    AS_JSV8_BREAK_ITERATOR_RESULT.p()
 }
 
-pub unsafe fn _As_JSValidIteratorWrapper_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_js_valid_iterator_wrapper_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut JSValidIteratorWrapper {
-    _As_JSValidIteratorWrapper((*obj).base.ptr())
+    _as_js_valid_iterator_wrapper((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSValidIteratorWrapper(ptr: usize) -> *mut *mut JSValidIteratorWrapper {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSValidIteratorWrapper>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_JSValidIteratorWrapper_result_guard.begin() {
-        *_As_JSValidIteratorWrapper_result.p() = tagged.op_arrow();
-        _As_JSValidIteratorWrapper_result_guard.end();
+pub unsafe fn _as_js_valid_iterator_wrapper(ptr: usize) -> *mut *mut JSValidIteratorWrapper {
+    let tagged = unchecked_cast::<Tagged<JSValidIteratorWrapper>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_VALID_ITERATOR_WRAPPER_RESULT_GUARD.begin() {
+        *AS_JS_VALID_ITERATOR_WRAPPER_RESULT.p() = tagged.arrow();
+        AS_JS_VALID_ITERATOR_WRAPPER_RESULT_GUARD.end();
     }
-    *_As_JSValidIteratorWrapper_result.p() = tagged.op_arrow();
-    _As_JSValidIteratorWrapper_result.p()
+    *AS_JS_VALID_ITERATOR_WRAPPER_RESULT.p() = tagged.arrow();
+    AS_JS_VALID_ITERATOR_WRAPPER_RESULT.p()
 }
 
-pub unsafe fn _As_JSWeakCollection_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSWeakCollection {
-    _As_JSWeakCollection((*obj).base.ptr())
+pub unsafe fn _as_js_weak_collection_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSWeakCollection {
+    _as_js_weak_collection((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSWeakCollection(ptr: usize) -> *mut *mut JSWeakCollection {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSWeakCollection>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSWeakCollection_result_guard.begin() {
-        *_As_JSWeakCollection_result.p() = tagged.op_arrow();
-        _As_JSWeakCollection_result_guard.end();
+pub unsafe fn _as_js_weak_collection(ptr: usize) -> *mut *mut JSWeakCollection {
+    let tagged = unchecked_cast::<Tagged<JSWeakCollection>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_WEAK_COLLECTION_RESULT_GUARD.begin() {
+        *AS_JS_WEAK_COLLECTION_RESULT.p() = tagged.arrow();
+        AS_JS_WEAK_COLLECTION_RESULT_GUARD.end();
     }
-    *_As_JSWeakCollection_result.p() = tagged.op_arrow();
-    _As_JSWeakCollection_result.p()
+    *AS_JS_WEAK_COLLECTION_RESULT.p() = tagged.arrow();
+    AS_JS_WEAK_COLLECTION_RESULT.p()
 }
 
-pub unsafe fn _As_JSWeakMap_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSWeakMap {
-    _As_JSWeakMap((*obj).base.ptr())
+pub unsafe fn _as_js_weak_map_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSWeakMap {
+    _as_js_weak_map((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSWeakMap(ptr: usize) -> *mut *mut JSWeakMap {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSWeakMap>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSWeakMap_result_guard.begin() {
-        *_As_JSWeakMap_result.p() = tagged.op_arrow();
-        _As_JSWeakMap_result_guard.end();
+pub unsafe fn _as_js_weak_map(ptr: usize) -> *mut *mut JSWeakMap {
+    let tagged = unchecked_cast::<Tagged<JSWeakMap>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_WEAK_MAP_RESULT_GUARD.begin() {
+        *AS_JS_WEAK_MAP_RESULT.p() = tagged.arrow();
+        AS_JS_WEAK_MAP_RESULT_GUARD.end();
     }
-    *_As_JSWeakMap_result.p() = tagged.op_arrow();
-    _As_JSWeakMap_result.p()
+    *AS_JS_WEAK_MAP_RESULT.p() = tagged.arrow();
+    AS_JS_WEAK_MAP_RESULT.p()
 }
 
-pub unsafe fn _As_JSWeakRef_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSWeakRef {
-    _As_JSWeakRef((*obj).base.ptr())
+pub unsafe fn _as_js_weak_ref_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSWeakRef {
+    _as_js_weak_ref((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSWeakRef(ptr: usize) -> *mut *mut JSWeakRef {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSWeakRef>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSWeakRef_result_guard.begin() {
-        *_As_JSWeakRef_result.p() = tagged.op_arrow();
-        _As_JSWeakRef_result_guard.end();
+pub unsafe fn _as_js_weak_ref(ptr: usize) -> *mut *mut JSWeakRef {
+    let tagged = unchecked_cast::<Tagged<JSWeakRef>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_WEAK_REF_RESULT_GUARD.begin() {
+        *AS_JS_WEAK_REF_RESULT.p() = tagged.arrow();
+        AS_JS_WEAK_REF_RESULT_GUARD.end();
     }
-    *_As_JSWeakRef_result.p() = tagged.op_arrow();
-    _As_JSWeakRef_result.p()
+    *AS_JS_WEAK_REF_RESULT.p() = tagged.arrow();
+    AS_JS_WEAK_REF_RESULT.p()
 }
 
-pub unsafe fn _As_JSWeakSet_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSWeakSet {
-    _As_JSWeakSet((*obj).base.ptr())
+pub unsafe fn _as_js_weak_set_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSWeakSet {
+    _as_js_weak_set((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSWeakSet(ptr: usize) -> *mut *mut JSWeakSet {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<JSWeakSet>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSWeakSet_result_guard.begin() {
-        *_As_JSWeakSet_result.p() = tagged.op_arrow();
-        _As_JSWeakSet_result_guard.end();
+pub unsafe fn _as_js_weak_set(ptr: usize) -> *mut *mut JSWeakSet {
+    let tagged = unchecked_cast::<Tagged<JSWeakSet>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_WEAK_SET_RESULT_GUARD.begin() {
+        *AS_JS_WEAK_SET_RESULT.p() = tagged.arrow();
+        AS_JS_WEAK_SET_RESULT_GUARD.end();
     }
-    *_As_JSWeakSet_result.p() = tagged.op_arrow();
-    _As_JSWeakSet_result.p()
+    *AS_JS_WEAK_SET_RESULT.p() = tagged.arrow();
+    AS_JS_WEAK_SET_RESULT.p()
 }
 
-pub unsafe fn _As_JSWrappedFunction_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut JSWrappedFunction {
-    _As_JSWrappedFunction((*obj).base.ptr())
+pub unsafe fn _as_js_wrapped_function_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut JSWrappedFunction {
+    _as_js_wrapped_function((*obj).base.ptr())
 }
 
-pub unsafe fn _As_JSWrappedFunction(ptr: usize) -> *mut *mut JSWrappedFunction {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<JSWrappedFunction>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_JSWrappedFunction_result_guard.begin() {
-        *_As_JSWrappedFunction_result.p() = tagged.op_arrow();
-        _As_JSWrappedFunction_result_guard.end();
+pub unsafe fn _as_js_wrapped_function(ptr: usize) -> *mut *mut JSWrappedFunction {
+    let tagged = unchecked_cast::<Tagged<JSWrappedFunction>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_JS_WRAPPED_FUNCTION_RESULT_GUARD.begin() {
+        *AS_JS_WRAPPED_FUNCTION_RESULT.p() = tagged.arrow();
+        AS_JS_WRAPPED_FUNCTION_RESULT_GUARD.end();
     }
-    *_As_JSWrappedFunction_result.p() = tagged.op_arrow();
-    _As_JSWrappedFunction_result.p()
+    *AS_JS_WRAPPED_FUNCTION_RESULT.p() = tagged.arrow();
+    AS_JS_WRAPPED_FUNCTION_RESULT.p()
 }
 
-pub unsafe fn _As_LoadHandler_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut LoadHandler {
-    _As_LoadHandler((*obj).base.ptr())
+pub unsafe fn _as_load_handler_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut LoadHandler {
+    _as_load_handler((*obj).base.ptr())
 }
 
-pub unsafe fn _As_LoadHandler(ptr: usize) -> *mut *mut LoadHandler {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<LoadHandler>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_LoadHandler_result_guard.begin() {
-        *_As_LoadHandler_result.p() = tagged.op_arrow();
-        _As_LoadHandler_result_guard.end();
+pub unsafe fn _as_load_handler(ptr: usize) -> *mut *mut LoadHandler {
+    let tagged = unchecked_cast::<Tagged<LoadHandler>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_LOAD_HANDLER_RESULT_GUARD.begin() {
+        *AS_LOAD_HANDLER_RESULT.p() = tagged.arrow();
+        AS_LOAD_HANDLER_RESULT_GUARD.end();
     }
-    *_As_LoadHandler_result.p() = tagged.op_arrow();
-    _As_LoadHandler_result.p()
+    *AS_LOAD_HANDLER_RESULT.p() = tagged.arrow();
+    AS_LOAD_HANDLER_RESULT.p()
 }
 
-pub unsafe fn _As_Map_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut Map { _As_Map((*obj).base.ptr()) }
+pub unsafe fn _as_map_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut Map { _as_map((*obj).base.ptr()) }
 
-pub unsafe fn _As_Map(ptr: usize) -> *mut *mut Map {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<Map>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_Map_result_guard.begin() {
-        *_As_Map_result.p() = tagged.op_arrow();
-        _As_Map_result_guard.end();
+pub unsafe fn _as_map(ptr: usize) -> *mut *mut Map {
+    let tagged = unchecked_cast::<Tagged<Map>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_MAP_RESULT_GUARD.begin() {
+        *AS_MAP_RESULT.p() = tagged.arrow();
+        AS_MAP_RESULT_GUARD.end();
     }
-    *_As_Map_result.p() = tagged.op_arrow();
-    _As_Map_result.p()
+    *AS_MAP_RESULT.p() = tagged.arrow();
+    AS_MAP_RESULT.p()
 }
 
-pub unsafe fn _As_MegaDomHandler_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut MegaDomHandler {
-    _As_MegaDomHandler((*obj).base.ptr())
+pub unsafe fn _as_mega_dom_handler_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut MegaDomHandler {
+    _as_mega_dom_handler((*obj).base.ptr())
 }
 
-pub unsafe fn _As_MegaDomHandler(ptr: usize) -> *mut *mut MegaDomHandler {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<MegaDomHandler>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_MegaDomHandler_result_guard.begin() {
-        *_As_MegaDomHandler_result.p() = tagged.op_arrow();
-        _As_MegaDomHandler_result_guard.end();
+pub unsafe fn _as_mega_dom_handler(ptr: usize) -> *mut *mut MegaDomHandler {
+    let tagged = unchecked_cast::<Tagged<MegaDomHandler>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_MEGA_DOM_HANDLER_RESULT_GUARD.begin() {
+        *AS_MEGA_DOM_HANDLER_RESULT.p() = tagged.arrow();
+        AS_MEGA_DOM_HANDLER_RESULT_GUARD.end();
     }
-    *_As_MegaDomHandler_result.p() = tagged.op_arrow();
-    _As_MegaDomHandler_result.p()
+    *AS_MEGA_DOM_HANDLER_RESULT.p() = tagged.arrow();
+    AS_MEGA_DOM_HANDLER_RESULT.p()
 }
 
-pub unsafe fn _As_Microtask_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut Microtask {
-    _As_Microtask((*obj).base.ptr())
+pub unsafe fn _as_microtask_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut Microtask {
+    _as_microtask((*obj).base.ptr())
 }
 
-pub unsafe fn _As_Microtask(ptr: usize) -> *mut *mut Microtask {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<Microtask>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_Microtask_result_guard.begin() {
-        *_As_Microtask_result.p() = tagged.op_arrow();
-        _As_Microtask_result_guard.end();
+pub unsafe fn _as_microtask(ptr: usize) -> *mut *mut Microtask {
+    let tagged = unchecked_cast::<Tagged<Microtask>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_MICROTASK_RESULT_GUARD.begin() {
+        *AS_MICROTASK_RESULT.p() = tagged.arrow();
+        AS_MICROTASK_RESULT_GUARD.end();
     }
-    *_As_Microtask_result.p() = tagged.op_arrow();
-    _As_Microtask_result.p()
+    *AS_MICROTASK_RESULT.p() = tagged.arrow();
+    AS_MICROTASK_RESULT.p()
 }
 
-pub unsafe fn _As_Module_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut Module {
-    _As_Module((*obj).base.ptr())
-}
+pub unsafe fn _as_module_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut Module { _as_module((*obj).base.ptr()) }
 
-pub unsafe fn _As_Module(ptr: usize) -> *mut *mut Module {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<Module>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_Module_result_guard.begin() {
-        *_As_Module_result.p() = tagged.op_arrow();
-        _As_Module_result_guard.end();
+pub unsafe fn _as_module(ptr: usize) -> *mut *mut Module {
+    let tagged = unchecked_cast::<Tagged<Module>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_MODULE_RESULT_GUARD.begin() {
+        *AS_MODULE_RESULT.p() = tagged.arrow();
+        AS_MODULE_RESULT_GUARD.end();
     }
-    *_As_Module_result.p() = tagged.op_arrow();
-    _As_Module_result.p()
+    *AS_MODULE_RESULT.p() = tagged.arrow();
+    AS_MODULE_RESULT.p()
 }
 
-pub unsafe fn _As_Name_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut Name {
-    _As_Name((*obj).base.ptr())
-}
+pub unsafe fn _as_name_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut Name { _as_name((*obj).base.ptr()) }
 
-pub unsafe fn _As_Name(ptr: usize) -> *mut *mut Name {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<Name>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_Name_result_guard.begin() {
-        *_As_Name_result.p() = tagged.op_arrow();
-        _As_Name_result_guard.end();
+pub unsafe fn _as_name(ptr: usize) -> *mut *mut Name {
+    let tagged = unchecked_cast::<Tagged<Name>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_NAME_RESULT_GUARD.begin() {
+        *AS_NAME_RESULT.p() = tagged.arrow();
+        AS_NAME_RESULT_GUARD.end();
     }
-    *_As_Name_result.p() = tagged.op_arrow();
-    _As_Name_result.p()
+    *AS_NAME_RESULT.p() = tagged.arrow();
+    AS_NAME_RESULT.p()
 }
 
-pub unsafe fn _As_NameDictionary_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut NameDictionary {
-    _As_NameDictionary((*obj).base.ptr())
+pub unsafe fn _as_name_dictionary_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut NameDictionary {
+    _as_name_dictionary((*obj).base.ptr())
 }
 
-pub unsafe fn _As_NameDictionary(ptr: usize) -> *mut *mut NameDictionary {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<NameDictionary>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_NameDictionary_result_guard.begin() {
-        *_As_NameDictionary_result.p() = tagged.op_arrow();
-        _As_NameDictionary_result_guard.end();
+pub unsafe fn _as_name_dictionary(ptr: usize) -> *mut *mut NameDictionary {
+    let tagged = unchecked_cast::<Tagged<NameDictionary>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_NAME_DICTIONARY_RESULT_GUARD.begin() {
+        *AS_NAME_DICTIONARY_RESULT.p() = tagged.arrow();
+        AS_NAME_DICTIONARY_RESULT_GUARD.end();
     }
-    *_As_NameDictionary_result.p() = tagged.op_arrow();
-    _As_NameDictionary_result.p()
+    *AS_NAME_DICTIONARY_RESULT.p() = tagged.arrow();
+    AS_NAME_DICTIONARY_RESULT.p()
 }
 
-pub unsafe fn _As_NameToIndexHashTable_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut NameToIndexHashTable {
-    _As_NameToIndexHashTable((*obj).base.ptr())
+pub unsafe fn _as_name_to_index_hash_table_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut NameToIndexHashTable {
+    _as_name_to_index_hash_table((*obj).base.ptr())
 }
 
-pub unsafe fn _As_NameToIndexHashTable(ptr: usize) -> *mut *mut NameToIndexHashTable {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<NameToIndexHashTable>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_NameToIndexHashTable_result_guard.begin() {
-        *_As_NameToIndexHashTable_result.p() = tagged.op_arrow();
-        _As_NameToIndexHashTable_result_guard.end();
+pub unsafe fn _as_name_to_index_hash_table(ptr: usize) -> *mut *mut NameToIndexHashTable {
+    let tagged = unchecked_cast::<Tagged<NameToIndexHashTable>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_NAME_TO_INDEX_HASH_TABLE_RESULT_GUARD.begin() {
+        *AS_NAME_TO_INDEX_HASH_TABLE_RESULT.p() = tagged.arrow();
+        AS_NAME_TO_INDEX_HASH_TABLE_RESULT_GUARD.end();
     }
-    *_As_NameToIndexHashTable_result.p() = tagged.op_arrow();
-    _As_NameToIndexHashTable_result.p()
+    *AS_NAME_TO_INDEX_HASH_TABLE_RESULT.p() = tagged.arrow();
+    AS_NAME_TO_INDEX_HASH_TABLE_RESULT.p()
 }
 
-pub unsafe fn _As_NativeContext_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut NativeContext {
-    _As_NativeContext((*obj).base.ptr())
+pub unsafe fn _as_native_context_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut NativeContext {
+    _as_native_context((*obj).base.ptr())
 }
 
-pub unsafe fn _As_NativeContext(ptr: usize) -> *mut *mut NativeContext {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<NativeContext>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_NativeContext_result_guard.begin() {
-        *_As_NativeContext_result.p() = tagged.op_arrow();
-        _As_NativeContext_result_guard.end();
+pub unsafe fn _as_native_context(ptr: usize) -> *mut *mut NativeContext {
+    let tagged = unchecked_cast::<Tagged<NativeContext>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_NATIVE_CONTEXT_RESULT_GUARD.begin() {
+        *AS_NATIVE_CONTEXT_RESULT.p() = tagged.arrow();
+        AS_NATIVE_CONTEXT_RESULT_GUARD.end();
     }
-    *_As_NativeContext_result.p() = tagged.op_arrow();
-    _As_NativeContext_result.p()
+    *AS_NATIVE_CONTEXT_RESULT.p() = tagged.arrow();
+    AS_NATIVE_CONTEXT_RESULT.p()
 }
 
-pub unsafe fn _As_NormalizedMapCache_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut NormalizedMapCache {
-    _As_NormalizedMapCache((*obj).base.ptr())
+pub unsafe fn _as_normalized_map_cache_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut NormalizedMapCache {
+    _as_normalized_map_cache((*obj).base.ptr())
 }
 
-pub unsafe fn _As_NormalizedMapCache(ptr: usize) -> *mut *mut NormalizedMapCache {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<NormalizedMapCache>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_NormalizedMapCache_result_guard.begin() {
-        *_As_NormalizedMapCache_result.p() = tagged.op_arrow();
-        _As_NormalizedMapCache_result_guard.end();
+pub unsafe fn _as_normalized_map_cache(ptr: usize) -> *mut *mut NormalizedMapCache {
+    let tagged = unchecked_cast::<Tagged<NormalizedMapCache>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_NORMALIZED_MAP_CACHE_RESULT_GUARD.begin() {
+        *AS_NORMALIZED_MAP_CACHE_RESULT.p() = tagged.arrow();
+        AS_NORMALIZED_MAP_CACHE_RESULT_GUARD.end();
     }
-    *_As_NormalizedMapCache_result.p() = tagged.op_arrow();
-    _As_NormalizedMapCache_result.p()
+    *AS_NORMALIZED_MAP_CACHE_RESULT.p() = tagged.arrow();
+    AS_NORMALIZED_MAP_CACHE_RESULT.p()
 }
 
-pub unsafe fn _As_NumberDictionary_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut NumberDictionary {
-    _As_NumberDictionary((*obj).base.ptr())
+pub unsafe fn _as_number_dictionary_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut NumberDictionary {
+    _as_number_dictionary((*obj).base.ptr())
 }
 
-pub unsafe fn _As_NumberDictionary(ptr: usize) -> *mut *mut NumberDictionary {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<NumberDictionary>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_NumberDictionary_result_guard.begin() {
-        *_As_NumberDictionary_result.p() = tagged.op_arrow();
-        _As_NumberDictionary_result_guard.end();
+pub unsafe fn _as_number_dictionary(ptr: usize) -> *mut *mut NumberDictionary {
+    let tagged = unchecked_cast::<Tagged<NumberDictionary>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_NUMBER_DICTIONARY_RESULT_GUARD.begin() {
+        *AS_NUMBER_DICTIONARY_RESULT.p() = tagged.arrow();
+        AS_NUMBER_DICTIONARY_RESULT_GUARD.end();
     }
-    *_As_NumberDictionary_result.p() = tagged.op_arrow();
-    _As_NumberDictionary_result.p()
+    *AS_NUMBER_DICTIONARY_RESULT.p() = tagged.arrow();
+    AS_NUMBER_DICTIONARY_RESULT.p()
 }
 
-pub unsafe fn _As_ObjectBoilerplateDescription_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_object_boilerplate_description_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut ObjectBoilerplateDescription {
-    _As_ObjectBoilerplateDescription((*obj).base.ptr())
+    _as_object_boilerplate_description((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ObjectBoilerplateDescription(ptr: usize) -> *mut *mut ObjectBoilerplateDescription {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<ObjectBoilerplateDescription>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_ObjectBoilerplateDescription_result_guard.begin() {
-        *_As_ObjectBoilerplateDescription_result.p() = tagged.op_arrow();
-        _As_ObjectBoilerplateDescription_result_guard.end();
+pub unsafe fn _as_object_boilerplate_description(ptr: usize) -> *mut *mut ObjectBoilerplateDescription {
+    let tagged = unchecked_cast::<Tagged<ObjectBoilerplateDescription>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_OBJECT_BOILERPLATE_DESCRIPTION_RESULT_GUARD.begin() {
+        *AS_OBJECT_BOILERPLATE_DESCRIPTION_RESULT.p() = tagged.arrow();
+        AS_OBJECT_BOILERPLATE_DESCRIPTION_RESULT_GUARD.end();
     }
-    *_As_ObjectBoilerplateDescription_result.p() = tagged.op_arrow();
-    _As_ObjectBoilerplateDescription_result.p()
+    *AS_OBJECT_BOILERPLATE_DESCRIPTION_RESULT.p() = tagged.arrow();
+    AS_OBJECT_BOILERPLATE_DESCRIPTION_RESULT.p()
 }
 
-pub unsafe fn _As_ObjectHashSet_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut ObjectHashSet {
-    _As_ObjectHashSet((*obj).base.ptr())
+pub unsafe fn _as_object_hash_set_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut ObjectHashSet {
+    _as_object_hash_set((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ObjectHashSet(ptr: usize) -> *mut *mut ObjectHashSet {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<ObjectHashSet>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_ObjectHashSet_result_guard.begin() {
-        *_As_ObjectHashSet_result.p() = tagged.op_arrow();
-        _As_ObjectHashSet_result_guard.end();
+pub unsafe fn _as_object_hash_set(ptr: usize) -> *mut *mut ObjectHashSet {
+    let tagged = unchecked_cast::<Tagged<ObjectHashSet>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_OBJECT_HASH_SET_RESULT_GUARD.begin() {
+        *AS_OBJECT_HASH_SET_RESULT.p() = tagged.arrow();
+        AS_OBJECT_HASH_SET_RESULT_GUARD.end();
     }
-    *_As_ObjectHashSet_result.p() = tagged.op_arrow();
-    _As_ObjectHashSet_result.p()
+    *AS_OBJECT_HASH_SET_RESULT.p() = tagged.arrow();
+    AS_OBJECT_HASH_SET_RESULT.p()
 }
 
-pub unsafe fn _As_ObjectHashTable_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut ObjectHashTable {
-    _As_ObjectHashTable((*obj).base.ptr())
+pub unsafe fn _as_object_hash_table_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut ObjectHashTable {
+    _as_object_hash_table((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ObjectHashTable(ptr: usize) -> *mut *mut ObjectHashTable {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<ObjectHashTable>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_ObjectHashTable_result_guard.begin() {
-        *_As_ObjectHashTable_result.p() = tagged.op_arrow();
-        _As_ObjectHashTable_result_guard.end();
+pub unsafe fn _as_object_hash_table(ptr: usize) -> *mut *mut ObjectHashTable {
+    let tagged = unchecked_cast::<Tagged<ObjectHashTable>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_OBJECT_HASH_TABLE_RESULT_GUARD.begin() {
+        *AS_OBJECT_HASH_TABLE_RESULT.p() = tagged.arrow();
+        AS_OBJECT_HASH_TABLE_RESULT_GUARD.end();
     }
-    *_As_ObjectHashTable_result.p() = tagged.op_arrow();
-    _As_ObjectHashTable_result.p()
+    *AS_OBJECT_HASH_TABLE_RESULT.p() = tagged.arrow();
+    AS_OBJECT_HASH_TABLE_RESULT.p()
 }
 
-pub unsafe fn _As_ObjectTemplateInfo_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut ObjectTemplateInfo {
-    _As_ObjectTemplateInfo((*obj).base.ptr())
+pub unsafe fn _as_object_template_info_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut ObjectTemplateInfo {
+    _as_object_template_info((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ObjectTemplateInfo(ptr: usize) -> *mut *mut ObjectTemplateInfo {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<ObjectTemplateInfo>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_ObjectTemplateInfo_result_guard.begin() {
-        *_As_ObjectTemplateInfo_result.p() = tagged.op_arrow();
-        _As_ObjectTemplateInfo_result_guard.end();
+pub unsafe fn _as_object_template_info(ptr: usize) -> *mut *mut ObjectTemplateInfo {
+    let tagged = unchecked_cast::<Tagged<ObjectTemplateInfo>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_OBJECT_TEMPLATE_INFO_RESULT_GUARD.begin() {
+        *AS_OBJECT_TEMPLATE_INFO_RESULT.p() = tagged.arrow();
+        AS_OBJECT_TEMPLATE_INFO_RESULT_GUARD.end();
     }
-    *_As_ObjectTemplateInfo_result.p() = tagged.op_arrow();
-    _As_ObjectTemplateInfo_result.p()
+    *AS_OBJECT_TEMPLATE_INFO_RESULT.p() = tagged.arrow();
+    AS_OBJECT_TEMPLATE_INFO_RESULT.p()
 }
 
-pub unsafe fn _As_ObjectTwoHashTable_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut ObjectTwoHashTable {
-    _As_ObjectTwoHashTable((*obj).base.ptr())
+pub unsafe fn _as_object_two_hash_table_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut ObjectTwoHashTable {
+    _as_object_two_hash_table((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ObjectTwoHashTable(ptr: usize) -> *mut *mut ObjectTwoHashTable {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<ObjectTwoHashTable>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_ObjectTwoHashTable_result_guard.begin() {
-        *_As_ObjectTwoHashTable_result.p() = tagged.op_arrow();
-        _As_ObjectTwoHashTable_result_guard.end();
+pub unsafe fn _as_object_two_hash_table(ptr: usize) -> *mut *mut ObjectTwoHashTable {
+    let tagged = unchecked_cast::<Tagged<ObjectTwoHashTable>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_OBJECT_TWO_HASH_TABLE_RESULT_GUARD.begin() {
+        *AS_OBJECT_TWO_HASH_TABLE_RESULT.p() = tagged.arrow();
+        AS_OBJECT_TWO_HASH_TABLE_RESULT_GUARD.end();
     }
-    *_As_ObjectTwoHashTable_result.p() = tagged.op_arrow();
-    _As_ObjectTwoHashTable_result.p()
+    *AS_OBJECT_TWO_HASH_TABLE_RESULT.p() = tagged.arrow();
+    AS_OBJECT_TWO_HASH_TABLE_RESULT.p()
 }
 
-pub unsafe fn _As_Oddball_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut Oddball {
-    _As_Oddball((*obj).base.ptr())
+pub unsafe fn _as_oddball_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut Oddball {
+    _as_oddball((*obj).base.ptr())
 }
 
-pub unsafe fn _As_Oddball(ptr: usize) -> *mut *mut Oddball {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<Oddball>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_Oddball_result_guard.begin() {
-        *_As_Oddball_result.p() = tagged.op_arrow();
-        _As_Oddball_result_guard.end();
+pub unsafe fn _as_oddball(ptr: usize) -> *mut *mut Oddball {
+    let tagged = unchecked_cast::<Tagged<Oddball>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_ODDBALL_RESULT_GUARD.begin() {
+        *AS_ODDBALL_RESULT.p() = tagged.arrow();
+        AS_ODDBALL_RESULT_GUARD.end();
     }
-    *_As_Oddball_result.p() = tagged.op_arrow();
-    _As_Oddball_result.p()
+    *AS_ODDBALL_RESULT.p() = tagged.arrow();
+    AS_ODDBALL_RESULT.p()
 }
 
-pub unsafe fn _As_OnHeapBasicBlockProfilerData_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_on_heap_basic_block_profiler_data_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut OnHeapBasicBlockProfilerData {
-    _As_OnHeapBasicBlockProfilerData((*obj).base.ptr())
+    _as_on_heap_basic_block_profiler_data((*obj).base.ptr())
 }
 
-pub unsafe fn _As_OnHeapBasicBlockProfilerData(ptr: usize) -> *mut *mut OnHeapBasicBlockProfilerData {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<OnHeapBasicBlockProfilerData>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_OnHeapBasicBlockProfilerData_result_guard.begin() {
-        *_As_OnHeapBasicBlockProfilerData_result.p() = tagged.op_arrow();
-        _As_OnHeapBasicBlockProfilerData_result_guard.end();
+pub unsafe fn _as_on_heap_basic_block_profiler_data(ptr: usize) -> *mut *mut OnHeapBasicBlockProfilerData {
+    let tagged = unchecked_cast::<Tagged<OnHeapBasicBlockProfilerData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_ON_HEAP_BASIC_BLOCK_PROFILER_DATA_RESULT_GUARD.begin() {
+        *AS_ON_HEAP_BASIC_BLOCK_PROFILER_DATA_RESULT.p() = tagged.arrow();
+        AS_ON_HEAP_BASIC_BLOCK_PROFILER_DATA_RESULT_GUARD.end();
     }
-    *_As_OnHeapBasicBlockProfilerData_result.p() = tagged.op_arrow();
-    _As_OnHeapBasicBlockProfilerData_result.p()
+    *AS_ON_HEAP_BASIC_BLOCK_PROFILER_DATA_RESULT.p() = tagged.arrow();
+    AS_ON_HEAP_BASIC_BLOCK_PROFILER_DATA_RESULT.p()
 }
 
-pub unsafe fn _As_OrderedHashMap_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut OrderedHashMap {
-    _As_OrderedHashMap((*obj).base.ptr())
+pub unsafe fn _as_ordered_hash_map_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut OrderedHashMap {
+    _as_ordered_hash_map((*obj).base.ptr())
 }
 
-pub unsafe fn _As_OrderedHashMap(ptr: usize) -> *mut *mut OrderedHashMap {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<OrderedHashMap>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_OrderedHashMap_result_guard.begin() {
-        *_As_OrderedHashMap_result.p() = tagged.op_arrow();
-        _As_OrderedHashMap_result_guard.end();
+pub unsafe fn _as_ordered_hash_map(ptr: usize) -> *mut *mut OrderedHashMap {
+    let tagged = unchecked_cast::<Tagged<OrderedHashMap>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_ORDERED_HASH_MAP_RESULT_GUARD.begin() {
+        *AS_ORDERED_HASH_MAP_RESULT.p() = tagged.arrow();
+        AS_ORDERED_HASH_MAP_RESULT_GUARD.end();
     }
-    *_As_OrderedHashMap_result.p() = tagged.op_arrow();
-    _As_OrderedHashMap_result.p()
+    *AS_ORDERED_HASH_MAP_RESULT.p() = tagged.arrow();
+    AS_ORDERED_HASH_MAP_RESULT.p()
 }
 
-pub unsafe fn _As_OrderedHashSet_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut OrderedHashSet {
-    _As_OrderedHashSet((*obj).base.ptr())
+pub unsafe fn _as_ordered_hash_set_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut OrderedHashSet {
+    _as_ordered_hash_set((*obj).base.ptr())
 }
 
-pub unsafe fn _As_OrderedHashSet(ptr: usize) -> *mut *mut OrderedHashSet {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<OrderedHashSet>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_OrderedHashSet_result_guard.begin() {
-        *_As_OrderedHashSet_result.p() = tagged.op_arrow();
-        _As_OrderedHashSet_result_guard.end();
+pub unsafe fn _as_ordered_hash_set(ptr: usize) -> *mut *mut OrderedHashSet {
+    let tagged = unchecked_cast::<Tagged<OrderedHashSet>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_ORDERED_HASH_SET_RESULT_GUARD.begin() {
+        *AS_ORDERED_HASH_SET_RESULT.p() = tagged.arrow();
+        AS_ORDERED_HASH_SET_RESULT_GUARD.end();
     }
-    *_As_OrderedHashSet_result.p() = tagged.op_arrow();
-    _As_OrderedHashSet_result.p()
+    *AS_ORDERED_HASH_SET_RESULT.p() = tagged.arrow();
+    AS_ORDERED_HASH_SET_RESULT.p()
 }
 
-pub unsafe fn _As_OrderedNameDictionary_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut OrderedNameDictionary {
-    _As_OrderedNameDictionary((*obj).base.ptr())
+pub unsafe fn _as_ordered_name_dictionary_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut OrderedNameDictionary {
+    _as_ordered_name_dictionary((*obj).base.ptr())
 }
 
-pub unsafe fn _As_OrderedNameDictionary(ptr: usize) -> *mut *mut OrderedNameDictionary {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<OrderedNameDictionary>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_OrderedNameDictionary_result_guard.begin() {
-        *_As_OrderedNameDictionary_result.p() = tagged.op_arrow();
-        _As_OrderedNameDictionary_result_guard.end();
+pub unsafe fn _as_ordered_name_dictionary(ptr: usize) -> *mut *mut OrderedNameDictionary {
+    let tagged = unchecked_cast::<Tagged<OrderedNameDictionary>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_ORDERED_NAME_DICTIONARY_RESULT_GUARD.begin() {
+        *AS_ORDERED_NAME_DICTIONARY_RESULT.p() = tagged.arrow();
+        AS_ORDERED_NAME_DICTIONARY_RESULT_GUARD.end();
     }
-    *_As_OrderedNameDictionary_result.p() = tagged.op_arrow();
-    _As_OrderedNameDictionary_result.p()
+    *AS_ORDERED_NAME_DICTIONARY_RESULT.p() = tagged.arrow();
+    AS_ORDERED_NAME_DICTIONARY_RESULT.p()
 }
 
-pub unsafe fn _As_PreparseData_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut PreparseData {
-    _As_PreparseData((*obj).base.ptr())
+pub unsafe fn _as_preparse_data_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut PreparseData {
+    _as_preparse_data((*obj).base.ptr())
 }
 
-pub unsafe fn _As_PreparseData(ptr: usize) -> *mut *mut PreparseData {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<PreparseData>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_PreparseData_result_guard.begin() {
-        *_As_PreparseData_result.p() = tagged.op_arrow();
-        _As_PreparseData_result_guard.end();
+pub unsafe fn _as_preparse_data(ptr: usize) -> *mut *mut PreparseData {
+    let tagged = unchecked_cast::<Tagged<PreparseData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_PREPARSE_DATA_RESULT_GUARD.begin() {
+        *AS_PREPARSE_DATA_RESULT.p() = tagged.arrow();
+        AS_PREPARSE_DATA_RESULT_GUARD.end();
     }
-    *_As_PreparseData_result.p() = tagged.op_arrow();
-    _As_PreparseData_result.p()
+    *AS_PREPARSE_DATA_RESULT.p() = tagged.arrow();
+    AS_PREPARSE_DATA_RESULT.p()
 }
 
-pub unsafe fn _As_PrimitiveHeapObject_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut PrimitiveHeapObject {
-    _As_PrimitiveHeapObject((*obj).base.ptr())
+pub unsafe fn _as_primitive_heap_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut PrimitiveHeapObject {
+    _as_primitive_heap_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_PrimitiveHeapObject(ptr: usize) -> *mut *mut PrimitiveHeapObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<PrimitiveHeapObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_PrimitiveHeapObject_result_guard.begin() {
-        *_As_PrimitiveHeapObject_result.p() = tagged.op_arrow();
-        _As_PrimitiveHeapObject_result_guard.end();
+pub unsafe fn _as_primitive_heap_object(ptr: usize) -> *mut *mut PrimitiveHeapObject {
+    let tagged = unchecked_cast::<Tagged<PrimitiveHeapObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_PRIMITIVE_HEAP_OBJECT_RESULT_GUARD.begin() {
+        *AS_PRIMITIVE_HEAP_OBJECT_RESULT.p() = tagged.arrow();
+        AS_PRIMITIVE_HEAP_OBJECT_RESULT_GUARD.end();
     }
-    *_As_PrimitiveHeapObject_result.p() = tagged.op_arrow();
-    _As_PrimitiveHeapObject_result.p()
+    *AS_PRIMITIVE_HEAP_OBJECT_RESULT.p() = tagged.arrow();
+    AS_PRIMITIVE_HEAP_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_PromiseReactionJobTask_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_promise_reaction_job_task_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut PromiseReactionJobTask {
-    _As_PromiseReactionJobTask((*obj).base.ptr())
+    _as_promise_reaction_job_task((*obj).base.ptr())
 }
 
-pub unsafe fn _As_PromiseReactionJobTask(ptr: usize) -> *mut *mut PromiseReactionJobTask {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<PromiseReactionJobTask>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_PromiseReactionJobTask_result_guard.begin() {
-        *_As_PromiseReactionJobTask_result.p() = tagged.op_arrow();
-        _As_PromiseReactionJobTask_result_guard.end();
+pub unsafe fn _as_promise_reaction_job_task(ptr: usize) -> *mut *mut PromiseReactionJobTask {
+    let tagged = unchecked_cast::<Tagged<PromiseReactionJobTask>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_PROMISE_REACTION_JOB_TASK_RESULT_GUARD.begin() {
+        *AS_PROMISE_REACTION_JOB_TASK_RESULT.p() = tagged.arrow();
+        AS_PROMISE_REACTION_JOB_TASK_RESULT_GUARD.end();
     }
-    *_As_PromiseReactionJobTask_result.p() = tagged.op_arrow();
-    _As_PromiseReactionJobTask_result.p()
+    *AS_PROMISE_REACTION_JOB_TASK_RESULT.p() = tagged.arrow();
+    AS_PROMISE_REACTION_JOB_TASK_RESULT.p()
 }
 
-pub unsafe fn _As_PropertyArray_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut PropertyArray {
-    _As_PropertyArray((*obj).base.ptr())
+pub unsafe fn _as_property_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut PropertyArray {
+    _as_property_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_PropertyArray(ptr: usize) -> *mut *mut PropertyArray {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyArray>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_PropertyArray_result_guard.begin() {
-        *_As_PropertyArray_result.p() = tagged.op_arrow();
-        _As_PropertyArray_result_guard.end();
+pub unsafe fn _as_property_array(ptr: usize) -> *mut *mut PropertyArray {
+    let tagged = unchecked_cast::<Tagged<PropertyArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_PROPERTY_ARRAY_RESULT_GUARD.begin() {
+        *AS_PROPERTY_ARRAY_RESULT.p() = tagged.arrow();
+        AS_PROPERTY_ARRAY_RESULT_GUARD.end();
     }
-    *_As_PropertyArray_result.p() = tagged.op_arrow();
-    _As_PropertyArray_result.p()
+    *AS_PROPERTY_ARRAY_RESULT.p() = tagged.arrow();
+    AS_PROPERTY_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_PropertyCell_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut PropertyCell {
-    _As_PropertyCell((*obj).base.ptr())
+pub unsafe fn _as_property_cell_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut PropertyCell {
+    _as_property_cell((*obj).base.ptr())
 }
 
-pub unsafe fn _As_PropertyCell(ptr: usize) -> *mut *mut PropertyCell {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<PropertyCell>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_PropertyCell_result_guard.begin() {
-        *_As_PropertyCell_result.p() = tagged.op_arrow();
-        _As_PropertyCell_result_guard.end();
+pub unsafe fn _as_property_cell(ptr: usize) -> *mut *mut PropertyCell {
+    let tagged = unchecked_cast::<Tagged<PropertyCell>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_PROPERTY_CELL_RESULT_GUARD.begin() {
+        *AS_PROPERTY_CELL_RESULT.p() = tagged.arrow();
+        AS_PROPERTY_CELL_RESULT_GUARD.end();
     }
-    *_As_PropertyCell_result.p() = tagged.op_arrow();
-    _As_PropertyCell_result.p()
+    *AS_PROPERTY_CELL_RESULT.p() = tagged.arrow();
+    AS_PROPERTY_CELL_RESULT.p()
 }
 
-pub unsafe fn _As_RegExpMatchInfo_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut RegExpMatchInfo {
-    _As_RegExpMatchInfo((*obj).base.ptr())
+pub unsafe fn _as_regexp_match_info_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut RegExpMatchInfo {
+    _as_regexp_match_info((*obj).base.ptr())
 }
 
-pub unsafe fn _As_RegExpMatchInfo(ptr: usize) -> *mut *mut RegExpMatchInfo {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<RegExpMatchInfo>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_RegExpMatchInfo_result_guard.begin() {
-        *_As_RegExpMatchInfo_result.p() = tagged.op_arrow();
-        _As_RegExpMatchInfo_result_guard.end();
+pub unsafe fn _as_regexp_match_info(ptr: usize) -> *mut *mut RegExpMatchInfo {
+    let tagged = unchecked_cast::<Tagged<RegExpMatchInfo>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_REGEXP_MATCH_INFO_RESULT_GUARD.begin() {
+        *AS_REGEXP_MATCH_INFO_RESULT.p() = tagged.arrow();
+        AS_REGEXP_MATCH_INFO_RESULT_GUARD.end();
     }
-    *_As_RegExpMatchInfo_result.p() = tagged.op_arrow();
-    _As_RegExpMatchInfo_result.p()
+    *AS_REGEXP_MATCH_INFO_RESULT.p() = tagged.arrow();
+    AS_REGEXP_MATCH_INFO_RESULT.p()
 }
 
-pub unsafe fn _As_RegisteredSymbolTable_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut RegisteredSymbolTable {
-    _As_RegisteredSymbolTable((*obj).base.ptr())
+pub unsafe fn _as_registered_symbol_table_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut RegisteredSymbolTable {
+    _as_registered_symbol_table((*obj).base.ptr())
 }
 
-pub unsafe fn _As_RegisteredSymbolTable(ptr: usize) -> *mut *mut RegisteredSymbolTable {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<RegisteredSymbolTable>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_RegisteredSymbolTable_result_guard.begin() {
-        *_As_RegisteredSymbolTable_result.p() = tagged.op_arrow();
-        _As_RegisteredSymbolTable_result_guard.end();
+pub unsafe fn _as_registered_symbol_table(ptr: usize) -> *mut *mut RegisteredSymbolTable {
+    let tagged = unchecked_cast::<Tagged<RegisteredSymbolTable>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_REGISTERED_SYMBOL_TABLE_RESULT_GUARD.begin() {
+        *AS_REGISTERED_SYMBOL_TABLE_RESULT.p() = tagged.arrow();
+        AS_REGISTERED_SYMBOL_TABLE_RESULT_GUARD.end();
     }
-    *_As_RegisteredSymbolTable_result.p() = tagged.op_arrow();
-    _As_RegisteredSymbolTable_result.p()
+    *AS_REGISTERED_SYMBOL_TABLE_RESULT.p() = tagged.arrow();
+    AS_REGISTERED_SYMBOL_TABLE_RESULT.p()
 }
 
-pub unsafe fn _As_ScopeInfo_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut ScopeInfo {
-    _As_ScopeInfo((*obj).base.ptr())
+pub unsafe fn _as_scope_info_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut ScopeInfo {
+    _as_scope_info((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ScopeInfo(ptr: usize) -> *mut *mut ScopeInfo {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<ScopeInfo>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_ScopeInfo_result_guard.begin() {
-        *_As_ScopeInfo_result.p() = tagged.op_arrow();
-        _As_ScopeInfo_result_guard.end();
+pub unsafe fn _as_scope_info(ptr: usize) -> *mut *mut ScopeInfo {
+    let tagged = unchecked_cast::<Tagged<ScopeInfo>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SCOPE_INFO_RESULT_GUARD.begin() {
+        *AS_SCOPE_INFO_RESULT.p() = tagged.arrow();
+        AS_SCOPE_INFO_RESULT_GUARD.end();
     }
-    *_As_ScopeInfo_result.p() = tagged.op_arrow();
-    _As_ScopeInfo_result.p()
+    *AS_SCOPE_INFO_RESULT.p() = tagged.arrow();
+    AS_SCOPE_INFO_RESULT.p()
 }
 
-pub unsafe fn _As_ScriptContextTable_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut ScriptContextTable {
-    _As_ScriptContextTable((*obj).base.ptr())
+pub unsafe fn _as_script_context_table_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut ScriptContextTable {
+    _as_script_context_table((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ScriptContextTable(ptr: usize) -> *mut *mut ScriptContextTable {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<ScriptContextTable>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_ScriptContextTable_result_guard.begin() {
-        *_As_ScriptContextTable_result.p() = tagged.op_arrow();
-        _As_ScriptContextTable_result_guard.end();
+pub unsafe fn _as_script_context_table(ptr: usize) -> *mut *mut ScriptContextTable {
+    let tagged = unchecked_cast::<Tagged<ScriptContextTable>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SCRIPT_CONTEXT_TABLE_RESULT_GUARD.begin() {
+        *AS_SCRIPT_CONTEXT_TABLE_RESULT.p() = tagged.arrow();
+        AS_SCRIPT_CONTEXT_TABLE_RESULT_GUARD.end();
     }
-    *_As_ScriptContextTable_result.p() = tagged.op_arrow();
-    _As_ScriptContextTable_result.p()
+    *AS_SCRIPT_CONTEXT_TABLE_RESULT.p() = tagged.arrow();
+    AS_SCRIPT_CONTEXT_TABLE_RESULT.p()
 }
 
-pub unsafe fn _As_SeqOneByteString_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut SeqOneByteString {
-    _As_SeqOneByteString((*obj).base.ptr())
+pub unsafe fn _as_seq_one_byte_string_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut SeqOneByteString {
+    _as_seq_one_byte_string((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SeqOneByteString(ptr: usize) -> *mut *mut SeqOneByteString {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<SeqOneByteString>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_SeqOneByteString_result_guard.begin() {
-        *_As_SeqOneByteString_result.p() = tagged.op_arrow();
-        _As_SeqOneByteString_result_guard.end();
+pub unsafe fn _as_seq_one_byte_string(ptr: usize) -> *mut *mut SeqOneByteString {
+    let tagged = unchecked_cast::<Tagged<SeqOneByteString>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SEQ_ONE_BYTE_STRING_RESULT_GUARD.begin() {
+        *AS_SEQ_ONE_BYTE_STRING_RESULT.p() = tagged.arrow();
+        AS_SEQ_ONE_BYTE_STRING_RESULT_GUARD.end();
     }
-    *_As_SeqOneByteString_result.p() = tagged.op_arrow();
-    _As_SeqOneByteString_result.p()
+    *AS_SEQ_ONE_BYTE_STRING_RESULT.p() = tagged.arrow();
+    AS_SEQ_ONE_BYTE_STRING_RESULT.p()
 }
 
-pub unsafe fn _As_SeqString_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut SeqString {
-    _As_SeqString((*obj).base.ptr())
+pub unsafe fn _as_seq_string_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut SeqString {
+    _as_seq_string((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SeqString(ptr: usize) -> *mut *mut SeqString {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<SeqString>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_SeqString_result_guard.begin() {
-        *_As_SeqString_result.p() = tagged.op_arrow();
-        _As_SeqString_result_guard.end();
+pub unsafe fn _as_seq_string(ptr: usize) -> *mut *mut SeqString {
+    let tagged = unchecked_cast::<Tagged<SeqString>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SEQ_STRING_RESULT_GUARD.begin() {
+        *AS_SEQ_STRING_RESULT.p() = tagged.arrow();
+        AS_SEQ_STRING_RESULT_GUARD.end();
     }
-    *_As_SeqString_result.p() = tagged.op_arrow();
-    _As_SeqString_result.p()
+    *AS_SEQ_STRING_RESULT.p() = tagged.arrow();
+    AS_SEQ_STRING_RESULT.p()
 }
 
-pub unsafe fn _As_SeqTwoByteString_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut SeqTwoByteString {
-    _As_SeqTwoByteString((*obj).base.ptr())
+pub unsafe fn _as_seq_two_byte_string_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut SeqTwoByteString {
+    _as_seq_two_byte_string((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SeqTwoByteString(ptr: usize) -> *mut *mut SeqTwoByteString {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<SeqTwoByteString>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_SeqTwoByteString_result_guard.begin() {
-        *_As_SeqTwoByteString_result.p() = tagged.op_arrow();
-        _As_SeqTwoByteString_result_guard.end();
+pub unsafe fn _as_seq_two_byte_string(ptr: usize) -> *mut *mut SeqTwoByteString {
+    let tagged = unchecked_cast::<Tagged<SeqTwoByteString>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SEQ_TWO_BYTE_STRING_RESULT_GUARD.begin() {
+        *AS_SEQ_TWO_BYTE_STRING_RESULT.p() = tagged.arrow();
+        AS_SEQ_TWO_BYTE_STRING_RESULT_GUARD.end();
     }
-    *_As_SeqTwoByteString_result.p() = tagged.op_arrow();
-    _As_SeqTwoByteString_result.p()
+    *AS_SEQ_TWO_BYTE_STRING_RESULT.p() = tagged.arrow();
+    AS_SEQ_TWO_BYTE_STRING_RESULT.p()
 }
 
-pub unsafe fn _As_SharedFunctionInfo_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut SharedFunctionInfo {
-    _As_SharedFunctionInfo((*obj).base.ptr())
+pub unsafe fn _as_shared_function_info_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut SharedFunctionInfo {
+    _as_shared_function_info((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SharedFunctionInfo(ptr: usize) -> *mut *mut SharedFunctionInfo {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfo>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_SharedFunctionInfo_result_guard.begin() {
-        *_As_SharedFunctionInfo_result.p() = tagged.op_arrow();
-        _As_SharedFunctionInfo_result_guard.end();
+pub unsafe fn _as_shared_function_info(ptr: usize) -> *mut *mut SharedFunctionInfo {
+    let tagged = unchecked_cast::<Tagged<SharedFunctionInfo>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SHARED_FUNCTION_INFO_RESULT_GUARD.begin() {
+        *AS_SHARED_FUNCTION_INFO_RESULT.p() = tagged.arrow();
+        AS_SHARED_FUNCTION_INFO_RESULT_GUARD.end();
     }
-    *_As_SharedFunctionInfo_result.p() = tagged.op_arrow();
-    _As_SharedFunctionInfo_result.p()
+    *AS_SHARED_FUNCTION_INFO_RESULT.p() = tagged.arrow();
+    AS_SHARED_FUNCTION_INFO_RESULT.p()
 }
 
-pub unsafe fn _As_SimpleNameDictionary_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut SimpleNameDictionary {
-    _As_SimpleNameDictionary((*obj).base.ptr())
+pub unsafe fn _as_simple_name_dictionary_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut SimpleNameDictionary {
+    _as_simple_name_dictionary((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SimpleNameDictionary(ptr: usize) -> *mut *mut SimpleNameDictionary {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<SimpleNameDictionary>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_SimpleNameDictionary_result_guard.begin() {
-        *_As_SimpleNameDictionary_result.p() = tagged.op_arrow();
-        _As_SimpleNameDictionary_result_guard.end();
+pub unsafe fn _as_simple_name_dictionary(ptr: usize) -> *mut *mut SimpleNameDictionary {
+    let tagged = unchecked_cast::<Tagged<SimpleNameDictionary>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SIMPLE_NAME_DICTIONARY_RESULT_GUARD.begin() {
+        *AS_SIMPLE_NAME_DICTIONARY_RESULT.p() = tagged.arrow();
+        AS_SIMPLE_NAME_DICTIONARY_RESULT_GUARD.end();
     }
-    *_As_SimpleNameDictionary_result.p() = tagged.op_arrow();
-    _As_SimpleNameDictionary_result.p()
+    *AS_SIMPLE_NAME_DICTIONARY_RESULT.p() = tagged.arrow();
+    AS_SIMPLE_NAME_DICTIONARY_RESULT.p()
 }
 
-pub unsafe fn _As_SimpleNumberDictionary_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut SimpleNumberDictionary {
-    _As_SimpleNumberDictionary((*obj).base.ptr())
+pub unsafe fn _as_simple_number_dictionary_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut SimpleNumberDictionary {
+    _as_simple_number_dictionary((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SimpleNumberDictionary(ptr: usize) -> *mut *mut SimpleNumberDictionary {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<SimpleNumberDictionary>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_SimpleNumberDictionary_result_guard.begin() {
-        *_As_SimpleNumberDictionary_result.p() = tagged.op_arrow();
-        _As_SimpleNumberDictionary_result_guard.end();
+pub unsafe fn _as_simple_number_dictionary(ptr: usize) -> *mut *mut SimpleNumberDictionary {
+    let tagged = unchecked_cast::<Tagged<SimpleNumberDictionary>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SIMPLE_NUMBER_DICTIONARY_RESULT_GUARD.begin() {
+        *AS_SIMPLE_NUMBER_DICTIONARY_RESULT.p() = tagged.arrow();
+        AS_SIMPLE_NUMBER_DICTIONARY_RESULT_GUARD.end();
     }
-    *_As_SimpleNumberDictionary_result.p() = tagged.op_arrow();
-    _As_SimpleNumberDictionary_result.p()
+    *AS_SIMPLE_NUMBER_DICTIONARY_RESULT.p() = tagged.arrow();
+    AS_SIMPLE_NUMBER_DICTIONARY_RESULT.p()
 }
 
-pub unsafe fn _As_SlicedString_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut SlicedString {
-    _As_SlicedString((*obj).base.ptr())
+pub unsafe fn _as_sliced_string_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut SlicedString {
+    _as_sliced_string((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SlicedString(ptr: usize) -> *mut *mut SlicedString {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<SlicedString>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_SlicedString_result_guard.begin() {
-        *_As_SlicedString_result.p() = tagged.op_arrow();
-        _As_SlicedString_result_guard.end();
+pub unsafe fn _as_sliced_string(ptr: usize) -> *mut *mut SlicedString {
+    let tagged = unchecked_cast::<Tagged<SlicedString>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SLICED_STRING_RESULT_GUARD.begin() {
+        *AS_SLICED_STRING_RESULT.p() = tagged.arrow();
+        AS_SLICED_STRING_RESULT_GUARD.end();
     }
-    *_As_SlicedString_result.p() = tagged.op_arrow();
-    _As_SlicedString_result.p()
+    *AS_SLICED_STRING_RESULT.p() = tagged.arrow();
+    AS_SLICED_STRING_RESULT.p()
 }
 
-pub unsafe fn _As_SloppyArgumentsElements_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_sloppy_arguments_elements_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut SloppyArgumentsElements {
-    _As_SloppyArgumentsElements((*obj).base.ptr())
+    _as_sloppy_arguments_elements((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SloppyArgumentsElements(ptr: usize) -> *mut *mut SloppyArgumentsElements {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<SloppyArgumentsElements>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_SloppyArgumentsElements_result_guard.begin() {
-        *_As_SloppyArgumentsElements_result.p() = tagged.op_arrow();
-        _As_SloppyArgumentsElements_result_guard.end();
+pub unsafe fn _as_sloppy_arguments_elements(ptr: usize) -> *mut *mut SloppyArgumentsElements {
+    let tagged = unchecked_cast::<Tagged<SloppyArgumentsElements>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SLOPPY_ARGUMENTS_ELEMENTS_RESULT_GUARD.begin() {
+        *AS_SLOPPY_ARGUMENTS_ELEMENTS_RESULT.p() = tagged.arrow();
+        AS_SLOPPY_ARGUMENTS_ELEMENTS_RESULT_GUARD.end();
     }
-    *_As_SloppyArgumentsElements_result.p() = tagged.op_arrow();
-    _As_SloppyArgumentsElements_result.p()
+    *AS_SLOPPY_ARGUMENTS_ELEMENTS_RESULT.p() = tagged.arrow();
+    AS_SLOPPY_ARGUMENTS_ELEMENTS_RESULT.p()
 }
 
-pub unsafe fn _As_SmallOrderedHashMap_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut SmallOrderedHashMap {
-    _As_SmallOrderedHashMap((*obj).base.ptr())
+pub unsafe fn _as_small_ordered_hash_map_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut SmallOrderedHashMap {
+    _as_small_ordered_hash_map((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SmallOrderedHashMap(ptr: usize) -> *mut *mut SmallOrderedHashMap {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<SmallOrderedHashMap>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_SmallOrderedHashMap_result_guard.begin() {
-        *_As_SmallOrderedHashMap_result.p() = tagged.op_arrow();
-        _As_SmallOrderedHashMap_result_guard.end();
+pub unsafe fn _as_small_ordered_hash_map(ptr: usize) -> *mut *mut SmallOrderedHashMap {
+    let tagged = unchecked_cast::<Tagged<SmallOrderedHashMap>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SMALL_ORDERED_HASH_MAP_RESULT_GUARD.begin() {
+        *AS_SMALL_ORDERED_HASH_MAP_RESULT.p() = tagged.arrow();
+        AS_SMALL_ORDERED_HASH_MAP_RESULT_GUARD.end();
     }
-    *_As_SmallOrderedHashMap_result.p() = tagged.op_arrow();
-    _As_SmallOrderedHashMap_result.p()
+    *AS_SMALL_ORDERED_HASH_MAP_RESULT.p() = tagged.arrow();
+    AS_SMALL_ORDERED_HASH_MAP_RESULT.p()
 }
 
-pub unsafe fn _As_SmallOrderedHashSet_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut SmallOrderedHashSet {
-    _As_SmallOrderedHashSet((*obj).base.ptr())
+pub unsafe fn _as_small_ordered_hash_set_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut SmallOrderedHashSet {
+    _as_small_ordered_hash_set((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SmallOrderedHashSet(ptr: usize) -> *mut *mut SmallOrderedHashSet {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<SmallOrderedHashSet>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_SmallOrderedHashSet_result_guard.begin() {
-        *_As_SmallOrderedHashSet_result.p() = tagged.op_arrow();
-        _As_SmallOrderedHashSet_result_guard.end();
+pub unsafe fn _as_small_ordered_hash_set(ptr: usize) -> *mut *mut SmallOrderedHashSet {
+    let tagged = unchecked_cast::<Tagged<SmallOrderedHashSet>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SMALL_ORDERED_HASH_SET_RESULT_GUARD.begin() {
+        *AS_SMALL_ORDERED_HASH_SET_RESULT.p() = tagged.arrow();
+        AS_SMALL_ORDERED_HASH_SET_RESULT_GUARD.end();
     }
-    *_As_SmallOrderedHashSet_result.p() = tagged.op_arrow();
-    _As_SmallOrderedHashSet_result.p()
+    *AS_SMALL_ORDERED_HASH_SET_RESULT.p() = tagged.arrow();
+    AS_SMALL_ORDERED_HASH_SET_RESULT.p()
 }
 
-pub unsafe fn _As_SmallOrderedNameDictionary_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_small_ordered_name_dictionary_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut SmallOrderedNameDictionary {
-    _As_SmallOrderedNameDictionary((*obj).base.ptr())
+    _as_small_ordered_name_dictionary((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SmallOrderedNameDictionary(ptr: usize) -> *mut *mut SmallOrderedNameDictionary {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<SmallOrderedNameDictionary>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_SmallOrderedNameDictionary_result_guard.begin() {
-        *_As_SmallOrderedNameDictionary_result.p() = tagged.op_arrow();
-        _As_SmallOrderedNameDictionary_result_guard.end();
+pub unsafe fn _as_small_ordered_name_dictionary(ptr: usize) -> *mut *mut SmallOrderedNameDictionary {
+    let tagged = unchecked_cast::<Tagged<SmallOrderedNameDictionary>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SMALL_ORDERED_NAME_DICTIONARY_RESULT_GUARD.begin() {
+        *AS_SMALL_ORDERED_NAME_DICTIONARY_RESULT.p() = tagged.arrow();
+        AS_SMALL_ORDERED_NAME_DICTIONARY_RESULT_GUARD.end();
     }
-    *_As_SmallOrderedNameDictionary_result.p() = tagged.op_arrow();
-    _As_SmallOrderedNameDictionary_result.p()
+    *AS_SMALL_ORDERED_NAME_DICTIONARY_RESULT.p() = tagged.arrow();
+    AS_SMALL_ORDERED_NAME_DICTIONARY_RESULT.p()
 }
 
-pub unsafe fn _As_SortState_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut SortState {
-    _As_SortState((*obj).base.ptr())
+pub unsafe fn _as_sort_state_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut SortState {
+    _as_sort_state((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SortState(ptr: usize) -> *mut *mut SortState {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<SortState>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_SortState_result_guard.begin() {
-        *_As_SortState_result.p() = tagged.op_arrow();
-        _As_SortState_result_guard.end();
+pub unsafe fn _as_sort_state(ptr: usize) -> *mut *mut SortState {
+    let tagged = unchecked_cast::<Tagged<SortState>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SORT_STATE_RESULT_GUARD.begin() {
+        *AS_SORT_STATE_RESULT.p() = tagged.arrow();
+        AS_SORT_STATE_RESULT_GUARD.end();
     }
-    *_As_SortState_result.p() = tagged.op_arrow();
-    _As_SortState_result.p()
+    *AS_SORT_STATE_RESULT.p() = tagged.arrow();
+    AS_SORT_STATE_RESULT.p()
 }
 
-pub unsafe fn _As_SourceTextModule_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut SourceTextModule {
-    _As_SourceTextModule((*obj).base.ptr())
+pub unsafe fn _as_source_text_module_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut SourceTextModule {
+    _as_source_text_module((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SourceTextModule(ptr: usize) -> *mut *mut SourceTextModule {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<SourceTextModule>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_SourceTextModule_result_guard.begin() {
-        *_As_SourceTextModule_result.p() = tagged.op_arrow();
-        _As_SourceTextModule_result_guard.end();
+pub unsafe fn _as_source_text_module(ptr: usize) -> *mut *mut SourceTextModule {
+    let tagged = unchecked_cast::<Tagged<SourceTextModule>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SOURCE_TEXT_MODULE_RESULT_GUARD.begin() {
+        *AS_SOURCE_TEXT_MODULE_RESULT.p() = tagged.arrow();
+        AS_SOURCE_TEXT_MODULE_RESULT_GUARD.end();
     }
-    *_As_SourceTextModule_result.p() = tagged.op_arrow();
-    _As_SourceTextModule_result.p()
+    *AS_SOURCE_TEXT_MODULE_RESULT.p() = tagged.arrow();
+    AS_SOURCE_TEXT_MODULE_RESULT.p()
 }
 
-pub unsafe fn _As_SourceTextModuleInfo_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut SourceTextModuleInfo {
-    _As_SourceTextModuleInfo((*obj).base.ptr())
+pub unsafe fn _as_source_text_module_info_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut SourceTextModuleInfo {
+    _as_source_text_module_info((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SourceTextModuleInfo(ptr: usize) -> *mut *mut SourceTextModuleInfo {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<SourceTextModuleInfo>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_SourceTextModuleInfo_result_guard.begin() {
-        *_As_SourceTextModuleInfo_result.p() = tagged.op_arrow();
-        _As_SourceTextModuleInfo_result_guard.end();
+pub unsafe fn _as_source_text_module_info(ptr: usize) -> *mut *mut SourceTextModuleInfo {
+    let tagged = unchecked_cast::<Tagged<SourceTextModuleInfo>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SOURCE_TEXT_MODULE_INFO_RESULT_GUARD.begin() {
+        *AS_SOURCE_TEXT_MODULE_INFO_RESULT.p() = tagged.arrow();
+        AS_SOURCE_TEXT_MODULE_INFO_RESULT_GUARD.end();
     }
-    *_As_SourceTextModuleInfo_result.p() = tagged.op_arrow();
-    _As_SourceTextModuleInfo_result.p()
+    *AS_SOURCE_TEXT_MODULE_INFO_RESULT.p() = tagged.arrow();
+    AS_SOURCE_TEXT_MODULE_INFO_RESULT.p()
 }
 
-pub unsafe fn _As_StoreHandler_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut StoreHandler {
-    _As_StoreHandler((*obj).base.ptr())
+pub unsafe fn _as_store_handler_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut StoreHandler {
+    _as_store_handler((*obj).base.ptr())
 }
 
-pub unsafe fn _As_StoreHandler(ptr: usize) -> *mut *mut StoreHandler {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<StoreHandler>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_StoreHandler_result_guard.begin() {
-        *_As_StoreHandler_result.p() = tagged.op_arrow();
-        _As_StoreHandler_result_guard.end();
+pub unsafe fn _as_store_handler(ptr: usize) -> *mut *mut StoreHandler {
+    let tagged = unchecked_cast::<Tagged<StoreHandler>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_STORE_HANDLER_RESULT_GUARD.begin() {
+        *AS_STORE_HANDLER_RESULT.p() = tagged.arrow();
+        AS_STORE_HANDLER_RESULT_GUARD.end();
     }
-    *_As_StoreHandler_result.p() = tagged.op_arrow();
-    _As_StoreHandler_result.p()
+    *AS_STORE_HANDLER_RESULT.p() = tagged.arrow();
+    AS_STORE_HANDLER_RESULT.p()
 }
 
-pub unsafe fn _As_String_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut String_ {
-    _As_String((*obj).base.ptr())
-}
+pub unsafe fn _as_string_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut String { _as_string((*obj).base.ptr()) }
 
-pub unsafe fn _As_String(ptr: usize) -> *mut *mut String_ {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<String_>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_String_result_guard.begin() {
-        *_As_String_result.p() = tagged.op_arrow();
-        _As_String_result_guard.end();
+pub unsafe fn _as_string(ptr: usize) -> *mut *mut String {
+    let tagged = unchecked_cast::<Tagged<String>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_STRING_RESULT_GUARD.begin() {
+        *AS_STRING_RESULT.p() = tagged.arrow();
+        AS_STRING_RESULT_GUARD.end();
     }
-    *_As_String_result.p() = tagged.op_arrow();
-    _As_String_result.p()
+    *AS_STRING_RESULT.p() = tagged.arrow();
+    AS_STRING_RESULT.p()
 }
 
-pub unsafe fn _As_StringSet_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut StringSet {
-    _As_StringSet((*obj).base.ptr())
+pub unsafe fn _as_string_set_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut StringSet {
+    _as_string_set((*obj).base.ptr())
 }
 
-pub unsafe fn _As_StringSet(ptr: usize) -> *mut *mut StringSet {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<StringSet>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_StringSet_result_guard.begin() {
-        *_As_StringSet_result.p() = tagged.op_arrow();
-        _As_StringSet_result_guard.end();
+pub unsafe fn _as_string_set(ptr: usize) -> *mut *mut StringSet {
+    let tagged = unchecked_cast::<Tagged<StringSet>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_STRING_SET_RESULT_GUARD.begin() {
+        *AS_STRING_SET_RESULT.p() = tagged.arrow();
+        AS_STRING_SET_RESULT_GUARD.end();
     }
-    *_As_StringSet_result.p() = tagged.op_arrow();
-    _As_StringSet_result.p()
+    *AS_STRING_SET_RESULT.p() = tagged.arrow();
+    AS_STRING_SET_RESULT.p()
 }
 
-pub unsafe fn _As_Struct_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut Struct {
-    _As_Struct((*obj).base.ptr())
-}
+pub unsafe fn _as_struct_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut Struct { _as_struct((*obj).base.ptr()) }
 
-pub unsafe fn _As_Struct(ptr: usize) -> *mut *mut Struct {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<Struct>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_Struct_result_guard.begin() {
-        *_As_Struct_result.p() = tagged.op_arrow();
-        _As_Struct_result_guard.end();
+pub unsafe fn _as_struct(ptr: usize) -> *mut *mut Struct {
+    let tagged = unchecked_cast::<Tagged<Struct>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_STRUCT_RESULT_GUARD.begin() {
+        *AS_STRUCT_RESULT.p() = tagged.arrow();
+        AS_STRUCT_RESULT_GUARD.end();
     }
-    *_As_Struct_result.p() = tagged.op_arrow();
-    _As_Struct_result.p()
+    *AS_STRUCT_RESULT.p() = tagged.arrow();
+    AS_STRUCT_RESULT.p()
 }
 
-pub unsafe fn _As_SwissNameDictionary_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut SwissNameDictionary {
-    _As_SwissNameDictionary((*obj).base.ptr())
+pub unsafe fn _as_swiss_name_dictionary_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut SwissNameDictionary {
+    _as_swiss_name_dictionary((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SwissNameDictionary(ptr: usize) -> *mut *mut SwissNameDictionary {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<SwissNameDictionary>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_SwissNameDictionary_result_guard.begin() {
-        *_As_SwissNameDictionary_result.p() = tagged.op_arrow();
-        _As_SwissNameDictionary_result_guard.end();
+pub unsafe fn _as_swiss_name_dictionary(ptr: usize) -> *mut *mut SwissNameDictionary {
+    let tagged = unchecked_cast::<Tagged<SwissNameDictionary>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SWISS_NAME_DICTIONARY_RESULT_GUARD.begin() {
+        *AS_SWISS_NAME_DICTIONARY_RESULT.p() = tagged.arrow();
+        AS_SWISS_NAME_DICTIONARY_RESULT_GUARD.end();
     }
-    *_As_SwissNameDictionary_result.p() = tagged.op_arrow();
-    _As_SwissNameDictionary_result.p()
+    *AS_SWISS_NAME_DICTIONARY_RESULT.p() = tagged.arrow();
+    AS_SWISS_NAME_DICTIONARY_RESULT.p()
 }
 
-pub unsafe fn _As_Symbol_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut Symbol {
-    _As_Symbol((*obj).base.ptr())
-}
+pub unsafe fn _as_symbol_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut Symbol { _as_symbol((*obj).base.ptr()) }
 
-pub unsafe fn _As_Symbol(ptr: usize) -> *mut *mut Symbol {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<Symbol>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_Symbol_result_guard.begin() {
-        *_As_Symbol_result.p() = tagged.op_arrow();
-        _As_Symbol_result_guard.end();
+pub unsafe fn _as_symbol(ptr: usize) -> *mut *mut Symbol {
+    let tagged = unchecked_cast::<Tagged<Symbol>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SYMBOL_RESULT_GUARD.begin() {
+        *AS_SYMBOL_RESULT.p() = tagged.arrow();
+        AS_SYMBOL_RESULT_GUARD.end();
     }
-    *_As_Symbol_result.p() = tagged.op_arrow();
-    _As_Symbol_result.p()
+    *AS_SYMBOL_RESULT.p() = tagged.arrow();
+    AS_SYMBOL_RESULT.p()
 }
 
-pub unsafe fn _As_SyntheticModule_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut SyntheticModule {
-    _As_SyntheticModule((*obj).base.ptr())
+pub unsafe fn _as_synthetic_module_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut SyntheticModule {
+    _as_synthetic_module((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SyntheticModule(ptr: usize) -> *mut *mut SyntheticModule {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<SyntheticModule>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_SyntheticModule_result_guard.begin() {
-        *_As_SyntheticModule_result.p() = tagged.op_arrow();
-        _As_SyntheticModule_result_guard.end();
+pub unsafe fn _as_synthetic_module(ptr: usize) -> *mut *mut SyntheticModule {
+    let tagged = unchecked_cast::<Tagged<SyntheticModule>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SYNTHETIC_MODULE_RESULT_GUARD.begin() {
+        *AS_SYNTHETIC_MODULE_RESULT.p() = tagged.arrow();
+        AS_SYNTHETIC_MODULE_RESULT_GUARD.end();
     }
-    *_As_SyntheticModule_result.p() = tagged.op_arrow();
-    _As_SyntheticModule_result.p()
+    *AS_SYNTHETIC_MODULE_RESULT.p() = tagged.arrow();
+    AS_SYNTHETIC_MODULE_RESULT.p()
 }
 
-pub unsafe fn _As_TemplateInfo_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut TemplateInfo {
-    _As_TemplateInfo((*obj).base.ptr())
+pub unsafe fn _as_template_info_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TemplateInfo {
+    _as_template_info((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TemplateInfo(ptr: usize) -> *mut *mut TemplateInfo {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<TemplateInfo>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_TemplateInfo_result_guard.begin() {
-        *_As_TemplateInfo_result.p() = tagged.op_arrow();
-        _As_TemplateInfo_result_guard.end();
+pub unsafe fn _as_template_info(ptr: usize) -> *mut *mut TemplateInfo {
+    let tagged = unchecked_cast::<Tagged<TemplateInfo>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TEMPLATE_INFO_RESULT_GUARD.begin() {
+        *AS_TEMPLATE_INFO_RESULT.p() = tagged.arrow();
+        AS_TEMPLATE_INFO_RESULT_GUARD.end();
     }
-    *_As_TemplateInfo_result.p() = tagged.op_arrow();
-    _As_TemplateInfo_result.p()
+    *AS_TEMPLATE_INFO_RESULT.p() = tagged.arrow();
+    AS_TEMPLATE_INFO_RESULT.p()
 }
 
-pub unsafe fn _As_TemplateInfoWithProperties_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_template_info_with_properties_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut TemplateInfoWithProperties {
-    _As_TemplateInfoWithProperties((*obj).base.ptr())
+    _as_template_info_with_properties((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TemplateInfoWithProperties(ptr: usize) -> *mut *mut TemplateInfoWithProperties {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<TemplateInfoWithProperties>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_TemplateInfoWithProperties_result_guard.begin() {
-        *_As_TemplateInfoWithProperties_result.p() = tagged.op_arrow();
-        _As_TemplateInfoWithProperties_result_guard.end();
+pub unsafe fn _as_template_info_with_properties(ptr: usize) -> *mut *mut TemplateInfoWithProperties {
+    let tagged = unchecked_cast::<Tagged<TemplateInfoWithProperties>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TEMPLATE_INFO_WITH_PROPERTIES_RESULT_GUARD.begin() {
+        *AS_TEMPLATE_INFO_WITH_PROPERTIES_RESULT.p() = tagged.arrow();
+        AS_TEMPLATE_INFO_WITH_PROPERTIES_RESULT_GUARD.end();
     }
-    *_As_TemplateInfoWithProperties_result.p() = tagged.op_arrow();
-    _As_TemplateInfoWithProperties_result.p()
+    *AS_TEMPLATE_INFO_WITH_PROPERTIES_RESULT.p() = tagged.arrow();
+    AS_TEMPLATE_INFO_WITH_PROPERTIES_RESULT.p()
 }
 
-pub unsafe fn _As_TemplateLiteralObject_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut TemplateLiteralObject {
-    _As_TemplateLiteralObject((*obj).base.ptr())
+pub unsafe fn _as_template_literal_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TemplateLiteralObject {
+    _as_template_literal_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TemplateLiteralObject(ptr: usize) -> *mut *mut TemplateLiteralObject {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<TemplateLiteralObject>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_TemplateLiteralObject_result_guard.begin() {
-        *_As_TemplateLiteralObject_result.p() = tagged.op_arrow();
-        _As_TemplateLiteralObject_result_guard.end();
+pub unsafe fn _as_template_literal_object(ptr: usize) -> *mut *mut TemplateLiteralObject {
+    let tagged = unchecked_cast::<Tagged<TemplateLiteralObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TEMPLATE_LITERAL_OBJECT_RESULT_GUARD.begin() {
+        *AS_TEMPLATE_LITERAL_OBJECT_RESULT.p() = tagged.arrow();
+        AS_TEMPLATE_LITERAL_OBJECT_RESULT_GUARD.end();
     }
-    *_As_TemplateLiteralObject_result.p() = tagged.op_arrow();
-    _As_TemplateLiteralObject_result.p()
+    *AS_TEMPLATE_LITERAL_OBJECT_RESULT.p() = tagged.arrow();
+    AS_TEMPLATE_LITERAL_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_ThinString_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut ThinString {
-    _As_ThinString((*obj).base.ptr())
+pub unsafe fn _as_thin_string_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut ThinString {
+    _as_thin_string((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ThinString(ptr: usize) -> *mut *mut ThinString {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<ThinString>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_ThinString_result_guard.begin() {
-        *_As_ThinString_result.p() = tagged.op_arrow();
-        _As_ThinString_result_guard.end();
+pub unsafe fn _as_thin_string(ptr: usize) -> *mut *mut ThinString {
+    let tagged = unchecked_cast::<Tagged<ThinString>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_THIN_STRING_RESULT_GUARD.begin() {
+        *AS_THIN_STRING_RESULT.p() = tagged.arrow();
+        AS_THIN_STRING_RESULT_GUARD.end();
     }
-    *_As_ThinString_result.p() = tagged.op_arrow();
-    _As_ThinString_result.p()
+    *AS_THIN_STRING_RESULT.p() = tagged.arrow();
+    AS_THIN_STRING_RESULT.p()
 }
 
-pub unsafe fn _As_TransitionArray_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut TransitionArray {
-    _As_TransitionArray((*obj).base.ptr())
+pub unsafe fn _as_transition_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TransitionArray {
+    _as_transition_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TransitionArray(ptr: usize) -> *mut *mut TransitionArray {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<TransitionArray>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_TransitionArray_result_guard.begin() {
-        *_As_TransitionArray_result.p() = tagged.op_arrow();
-        _As_TransitionArray_result_guard.end();
+pub unsafe fn _as_transition_array(ptr: usize) -> *mut *mut TransitionArray {
+    let tagged = unchecked_cast::<Tagged<TransitionArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TRANSITION_ARRAY_RESULT_GUARD.begin() {
+        *AS_TRANSITION_ARRAY_RESULT.p() = tagged.arrow();
+        AS_TRANSITION_ARRAY_RESULT_GUARD.end();
     }
-    *_As_TransitionArray_result.p() = tagged.op_arrow();
-    _As_TransitionArray_result.p()
+    *AS_TRANSITION_ARRAY_RESULT.p() = tagged.arrow();
+    AS_TRANSITION_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_TurbofanBitsetType_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut TurbofanBitsetType {
-    _As_TurbofanBitsetType((*obj).base.ptr())
+pub unsafe fn _as_turbofan_bitset_type_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TurbofanBitsetType {
+    _as_turbofan_bitset_type((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TurbofanBitsetType(ptr: usize) -> *mut *mut TurbofanBitsetType {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<TurbofanBitsetType>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_TurbofanBitsetType_result_guard.begin() {
-        *_As_TurbofanBitsetType_result.p() = tagged.op_arrow();
-        _As_TurbofanBitsetType_result_guard.end();
+pub unsafe fn _as_turbofan_bitset_type(ptr: usize) -> *mut *mut TurbofanBitsetType {
+    let tagged = unchecked_cast::<Tagged<TurbofanBitsetType>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TURBOFAN_BITSET_TYPE_RESULT_GUARD.begin() {
+        *AS_TURBOFAN_BITSET_TYPE_RESULT.p() = tagged.arrow();
+        AS_TURBOFAN_BITSET_TYPE_RESULT_GUARD.end();
     }
-    *_As_TurbofanBitsetType_result.p() = tagged.op_arrow();
-    _As_TurbofanBitsetType_result.p()
+    *AS_TURBOFAN_BITSET_TYPE_RESULT.p() = tagged.arrow();
+    AS_TURBOFAN_BITSET_TYPE_RESULT.p()
 }
 
-pub unsafe fn _As_TurbofanHeapConstantType_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_turbofan_heap_constant_type_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut TurbofanHeapConstantType {
-    _As_TurbofanHeapConstantType((*obj).base.ptr())
+    _as_turbofan_heap_constant_type((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TurbofanHeapConstantType(ptr: usize) -> *mut *mut TurbofanHeapConstantType {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<TurbofanHeapConstantType>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_TurbofanHeapConstantType_result_guard.begin() {
-        *_As_TurbofanHeapConstantType_result.p() = tagged.op_arrow();
-        _As_TurbofanHeapConstantType_result_guard.end();
+pub unsafe fn _as_turbofan_heap_constant_type(ptr: usize) -> *mut *mut TurbofanHeapConstantType {
+    let tagged = unchecked_cast::<Tagged<TurbofanHeapConstantType>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TURBOFAN_HEAP_CONSTANT_TYPE_RESULT_GUARD.begin() {
+        *AS_TURBOFAN_HEAP_CONSTANT_TYPE_RESULT.p() = tagged.arrow();
+        AS_TURBOFAN_HEAP_CONSTANT_TYPE_RESULT_GUARD.end();
     }
-    *_As_TurbofanHeapConstantType_result.p() = tagged.op_arrow();
-    _As_TurbofanHeapConstantType_result.p()
+    *AS_TURBOFAN_HEAP_CONSTANT_TYPE_RESULT.p() = tagged.arrow();
+    AS_TURBOFAN_HEAP_CONSTANT_TYPE_RESULT.p()
 }
 
-pub unsafe fn _As_TurbofanOtherNumberConstantType_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_turbofan_other_number_constant_type_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut TurbofanOtherNumberConstantType {
-    _As_TurbofanOtherNumberConstantType((*obj).base.ptr())
+    _as_turbofan_other_number_constant_type((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TurbofanOtherNumberConstantType(ptr: usize) -> *mut *mut TurbofanOtherNumberConstantType {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<TurbofanOtherNumberConstantType>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_TurbofanOtherNumberConstantType_result_guard.begin() {
-        *_As_TurbofanOtherNumberConstantType_result.p() = tagged.op_arrow();
-        _As_TurbofanOtherNumberConstantType_result_guard.end();
+pub unsafe fn _as_turbofan_other_number_constant_type(ptr: usize) -> *mut *mut TurbofanOtherNumberConstantType {
+    let tagged = unchecked_cast::<Tagged<TurbofanOtherNumberConstantType>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_RESULT_GUARD.begin() {
+        *AS_TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_RESULT.p() = tagged.arrow();
+        AS_TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_RESULT_GUARD.end();
     }
-    *_As_TurbofanOtherNumberConstantType_result.p() = tagged.op_arrow();
-    _As_TurbofanOtherNumberConstantType_result.p()
+    *AS_TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_RESULT.p() = tagged.arrow();
+    AS_TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_RESULT.p()
 }
 
-pub unsafe fn _As_TurbofanRangeType_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut TurbofanRangeType {
-    _As_TurbofanRangeType((*obj).base.ptr())
+pub unsafe fn _as_turbofan_range_type_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TurbofanRangeType {
+    _as_turbofan_range_type((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TurbofanRangeType(ptr: usize) -> *mut *mut TurbofanRangeType {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<TurbofanRangeType>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_TurbofanRangeType_result_guard.begin() {
-        *_As_TurbofanRangeType_result.p() = tagged.op_arrow();
-        _As_TurbofanRangeType_result_guard.end();
+pub unsafe fn _as_turbofan_range_type(ptr: usize) -> *mut *mut TurbofanRangeType {
+    let tagged = unchecked_cast::<Tagged<TurbofanRangeType>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TURBOFAN_RANGE_TYPE_RESULT_GUARD.begin() {
+        *AS_TURBOFAN_RANGE_TYPE_RESULT.p() = tagged.arrow();
+        AS_TURBOFAN_RANGE_TYPE_RESULT_GUARD.end();
     }
-    *_As_TurbofanRangeType_result.p() = tagged.op_arrow();
-    _As_TurbofanRangeType_result.p()
+    *AS_TURBOFAN_RANGE_TYPE_RESULT.p() = tagged.arrow();
+    AS_TURBOFAN_RANGE_TYPE_RESULT.p()
 }
 
-pub unsafe fn _As_TurbofanType_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut TurbofanType {
-    _As_TurbofanType((*obj).base.ptr())
+pub unsafe fn _as_turbofan_type_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TurbofanType {
+    _as_turbofan_type((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TurbofanType(ptr: usize) -> *mut *mut TurbofanType {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<TurbofanType>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_TurbofanType_result_guard.begin() {
-        *_As_TurbofanType_result.p() = tagged.op_arrow();
-        _As_TurbofanType_result_guard.end();
+pub unsafe fn _as_turbofan_type(ptr: usize) -> *mut *mut TurbofanType {
+    let tagged = unchecked_cast::<Tagged<TurbofanType>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TURBOFAN_TYPE_RESULT_GUARD.begin() {
+        *AS_TURBOFAN_TYPE_RESULT.p() = tagged.arrow();
+        AS_TURBOFAN_TYPE_RESULT_GUARD.end();
     }
-    *_As_TurbofanType_result.p() = tagged.op_arrow();
-    _As_TurbofanType_result.p()
+    *AS_TURBOFAN_TYPE_RESULT.p() = tagged.arrow();
+    AS_TURBOFAN_TYPE_RESULT.p()
 }
 
-pub unsafe fn _As_TurbofanUnionType_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut TurbofanUnionType {
-    _As_TurbofanUnionType((*obj).base.ptr())
+pub unsafe fn _as_turbofan_union_type_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TurbofanUnionType {
+    _as_turbofan_union_type((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TurbofanUnionType(ptr: usize) -> *mut *mut TurbofanUnionType {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<TurbofanUnionType>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_TurbofanUnionType_result_guard.begin() {
-        *_As_TurbofanUnionType_result.p() = tagged.op_arrow();
-        _As_TurbofanUnionType_result_guard.end();
+pub unsafe fn _as_turbofan_union_type(ptr: usize) -> *mut *mut TurbofanUnionType {
+    let tagged = unchecked_cast::<Tagged<TurbofanUnionType>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TURBOFAN_UNION_TYPE_RESULT_GUARD.begin() {
+        *AS_TURBOFAN_UNION_TYPE_RESULT.p() = tagged.arrow();
+        AS_TURBOFAN_UNION_TYPE_RESULT_GUARD.end();
     }
-    *_As_TurbofanUnionType_result.p() = tagged.op_arrow();
-    _As_TurbofanUnionType_result.p()
+    *AS_TURBOFAN_UNION_TYPE_RESULT.p() = tagged.arrow();
+    AS_TURBOFAN_UNION_TYPE_RESULT.p()
 }
 
-pub unsafe fn _As_TurboshaftFloat64RangeType_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_turboshaft_float64_range_type_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut TurboshaftFloat64RangeType {
-    _As_TurboshaftFloat64RangeType((*obj).base.ptr())
+    _as_turboshaft_float64_range_type((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TurboshaftFloat64RangeType(ptr: usize) -> *mut *mut TurboshaftFloat64RangeType {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<TurboshaftFloat64RangeType>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_TurboshaftFloat64RangeType_result_guard.begin() {
-        *_As_TurboshaftFloat64RangeType_result.p() = tagged.op_arrow();
-        _As_TurboshaftFloat64RangeType_result_guard.end();
+pub unsafe fn _as_turboshaft_float64_range_type(ptr: usize) -> *mut *mut TurboshaftFloat64RangeType {
+    let tagged = unchecked_cast::<Tagged<TurboshaftFloat64RangeType>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TURBOSHAFT_FLOAT64_RANGE_TYPE_RESULT_GUARD.begin() {
+        *AS_TURBOSHAFT_FLOAT64_RANGE_TYPE_RESULT.p() = tagged.arrow();
+        AS_TURBOSHAFT_FLOAT64_RANGE_TYPE_RESULT_GUARD.end();
     }
-    *_As_TurboshaftFloat64RangeType_result.p() = tagged.op_arrow();
-    _As_TurboshaftFloat64RangeType_result.p()
+    *AS_TURBOSHAFT_FLOAT64_RANGE_TYPE_RESULT.p() = tagged.arrow();
+    AS_TURBOSHAFT_FLOAT64_RANGE_TYPE_RESULT.p()
 }
 
-pub unsafe fn _As_TurboshaftFloat64SetType_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_turboshaft_float64_set_type_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut TurboshaftFloat64SetType {
-    _As_TurboshaftFloat64SetType((*obj).base.ptr())
+    _as_turboshaft_float64_set_type((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TurboshaftFloat64SetType(ptr: usize) -> *mut *mut TurboshaftFloat64SetType {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<TurboshaftFloat64SetType>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_TurboshaftFloat64SetType_result_guard.begin() {
-        *_As_TurboshaftFloat64SetType_result.p() = tagged.op_arrow();
-        _As_TurboshaftFloat64SetType_result_guard.end();
+pub unsafe fn _as_turboshaft_float64_set_type(ptr: usize) -> *mut *mut TurboshaftFloat64SetType {
+    let tagged = unchecked_cast::<Tagged<TurboshaftFloat64SetType>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TURBOSHAFT_FLOAT64_SET_TYPE_RESULT_GUARD.begin() {
+        *AS_TURBOSHAFT_FLOAT64_SET_TYPE_RESULT.p() = tagged.arrow();
+        AS_TURBOSHAFT_FLOAT64_SET_TYPE_RESULT_GUARD.end();
     }
-    *_As_TurboshaftFloat64SetType_result.p() = tagged.op_arrow();
-    _As_TurboshaftFloat64SetType_result.p()
+    *AS_TURBOSHAFT_FLOAT64_SET_TYPE_RESULT.p() = tagged.arrow();
+    AS_TURBOSHAFT_FLOAT64_SET_TYPE_RESULT.p()
 }
 
-pub unsafe fn _As_TurboshaftFloat64Type_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut TurboshaftFloat64Type {
-    _As_TurboshaftFloat64Type((*obj).base.ptr())
+pub unsafe fn _as_turboshaft_float64_type_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TurboshaftFloat64Type {
+    _as_turboshaft_float64_type((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TurboshaftFloat64Type(ptr: usize) -> *mut *mut TurboshaftFloat64Type {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<TurboshaftFloat64Type>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_TurboshaftFloat64Type_result_guard.begin() {
-        *_As_TurboshaftFloat64Type_result.p() = tagged.op_arrow();
-        _As_TurboshaftFloat64Type_result_guard.end();
+pub unsafe fn _as_turboshaft_float64_type(ptr: usize) -> *mut *mut TurboshaftFloat64Type {
+    let tagged = unchecked_cast::<Tagged<TurboshaftFloat64Type>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TURBOSHAFT_FLOAT64_TYPE_RESULT_GUARD.begin() {
+        *AS_TURBOSHAFT_FLOAT64_TYPE_RESULT.p() = tagged.arrow();
+        AS_TURBOSHAFT_FLOAT64_TYPE_RESULT_GUARD.end();
     }
-    *_As_TurboshaftFloat64Type_result.p() = tagged.op_arrow();
-    _As_TurboshaftFloat64Type_result.p()
+    *AS_TURBOSHAFT_FLOAT64_TYPE_RESULT.p() = tagged.arrow();
+    AS_TURBOSHAFT_FLOAT64_TYPE_RESULT.p()
 }
 
-pub unsafe fn _As_TurboshaftType_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut TurboshaftType {
-    _As_TurboshaftType((*obj).base.ptr())
+pub unsafe fn _as_turboshaft_type_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TurboshaftType {
+    _as_turboshaft_type((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TurboshaftType(ptr: usize) -> *mut *mut TurboshaftType {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<TurboshaftType>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_TurboshaftType_result_guard.begin() {
-        *_As_TurboshaftType_result.p() = tagged.op_arrow();
-        _As_TurboshaftType_result_guard.end();
+pub unsafe fn _as_turboshaft_type(ptr: usize) -> *mut *mut TurboshaftType {
+    let tagged = unchecked_cast::<Tagged<TurboshaftType>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TURBOSHAFT_TYPE_RESULT_GUARD.begin() {
+        *AS_TURBOSHAFT_TYPE_RESULT.p() = tagged.arrow();
+        AS_TURBOSHAFT_TYPE_RESULT_GUARD.end();
     }
-    *_As_TurboshaftType_result.p() = tagged.op_arrow();
-    _As_TurboshaftType_result.p()
+    *AS_TURBOSHAFT_TYPE_RESULT.p() = tagged.arrow();
+    AS_TURBOSHAFT_TYPE_RESULT.p()
 }
 
-pub unsafe fn _As_TurboshaftWord32RangeType_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_turboshaft_word32_range_type_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut TurboshaftWord32RangeType {
-    _As_TurboshaftWord32RangeType((*obj).base.ptr())
+    _as_turboshaft_word32_range_type((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TurboshaftWord32RangeType(ptr: usize) -> *mut *mut TurboshaftWord32RangeType {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<TurboshaftWord32RangeType>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_TurboshaftWord32RangeType_result_guard.begin() {
-        *_As_TurboshaftWord32RangeType_result.p() = tagged.op_arrow();
-        _As_TurboshaftWord32RangeType_result_guard.end();
+pub unsafe fn _as_turboshaft_word32_range_type(ptr: usize) -> *mut *mut TurboshaftWord32RangeType {
+    let tagged = unchecked_cast::<Tagged<TurboshaftWord32RangeType>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TURBOSHAFT_WORD32_RANGE_TYPE_RESULT_GUARD.begin() {
+        *AS_TURBOSHAFT_WORD32_RANGE_TYPE_RESULT.p() = tagged.arrow();
+        AS_TURBOSHAFT_WORD32_RANGE_TYPE_RESULT_GUARD.end();
     }
-    *_As_TurboshaftWord32RangeType_result.p() = tagged.op_arrow();
-    _As_TurboshaftWord32RangeType_result.p()
+    *AS_TURBOSHAFT_WORD32_RANGE_TYPE_RESULT.p() = tagged.arrow();
+    AS_TURBOSHAFT_WORD32_RANGE_TYPE_RESULT.p()
 }
 
-pub unsafe fn _As_TurboshaftWord32SetType_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_turboshaft_word32_set_type_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut TurboshaftWord32SetType {
-    _As_TurboshaftWord32SetType((*obj).base.ptr())
+    _as_turboshaft_word32_set_type((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TurboshaftWord32SetType(ptr: usize) -> *mut *mut TurboshaftWord32SetType {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<TurboshaftWord32SetType>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_TurboshaftWord32SetType_result_guard.begin() {
-        *_As_TurboshaftWord32SetType_result.p() = tagged.op_arrow();
-        _As_TurboshaftWord32SetType_result_guard.end();
+pub unsafe fn _as_turboshaft_word32_set_type(ptr: usize) -> *mut *mut TurboshaftWord32SetType {
+    let tagged = unchecked_cast::<Tagged<TurboshaftWord32SetType>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TURBOSHAFT_WORD32_SET_TYPE_RESULT_GUARD.begin() {
+        *AS_TURBOSHAFT_WORD32_SET_TYPE_RESULT.p() = tagged.arrow();
+        AS_TURBOSHAFT_WORD32_SET_TYPE_RESULT_GUARD.end();
     }
-    *_As_TurboshaftWord32SetType_result.p() = tagged.op_arrow();
-    _As_TurboshaftWord32SetType_result.p()
+    *AS_TURBOSHAFT_WORD32_SET_TYPE_RESULT.p() = tagged.arrow();
+    AS_TURBOSHAFT_WORD32_SET_TYPE_RESULT.p()
 }
 
-pub unsafe fn _As_TurboshaftWord32Type_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut TurboshaftWord32Type {
-    _As_TurboshaftWord32Type((*obj).base.ptr())
+pub unsafe fn _as_turboshaft_word32_type_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TurboshaftWord32Type {
+    _as_turboshaft_word32_type((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TurboshaftWord32Type(ptr: usize) -> *mut *mut TurboshaftWord32Type {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<TurboshaftWord32Type>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_TurboshaftWord32Type_result_guard.begin() {
-        *_As_TurboshaftWord32Type_result.p() = tagged.op_arrow();
-        _As_TurboshaftWord32Type_result_guard.end();
+pub unsafe fn _as_turboshaft_word32_type(ptr: usize) -> *mut *mut TurboshaftWord32Type {
+    let tagged = unchecked_cast::<Tagged<TurboshaftWord32Type>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TURBOSHAFT_WORD32_TYPE_RESULT_GUARD.begin() {
+        *AS_TURBOSHAFT_WORD32_TYPE_RESULT.p() = tagged.arrow();
+        AS_TURBOSHAFT_WORD32_TYPE_RESULT_GUARD.end();
     }
-    *_As_TurboshaftWord32Type_result.p() = tagged.op_arrow();
-    _As_TurboshaftWord32Type_result.p()
+    *AS_TURBOSHAFT_WORD32_TYPE_RESULT.p() = tagged.arrow();
+    AS_TURBOSHAFT_WORD32_TYPE_RESULT.p()
 }
 
-pub unsafe fn _As_TurboshaftWord64RangeType_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_turboshaft_word64_range_type_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut TurboshaftWord64RangeType {
-    _As_TurboshaftWord64RangeType((*obj).base.ptr())
+    _as_turboshaft_word64_range_type((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TurboshaftWord64RangeType(ptr: usize) -> *mut *mut TurboshaftWord64RangeType {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<TurboshaftWord64RangeType>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_TurboshaftWord64RangeType_result_guard.begin() {
-        *_As_TurboshaftWord64RangeType_result.p() = tagged.op_arrow();
-        _As_TurboshaftWord64RangeType_result_guard.end();
+pub unsafe fn _as_turboshaft_word64_range_type(ptr: usize) -> *mut *mut TurboshaftWord64RangeType {
+    let tagged = unchecked_cast::<Tagged<TurboshaftWord64RangeType>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TURBOSHAFT_WORD64_RANGE_TYPE_RESULT_GUARD.begin() {
+        *AS_TURBOSHAFT_WORD64_RANGE_TYPE_RESULT.p() = tagged.arrow();
+        AS_TURBOSHAFT_WORD64_RANGE_TYPE_RESULT_GUARD.end();
     }
-    *_As_TurboshaftWord64RangeType_result.p() = tagged.op_arrow();
-    _As_TurboshaftWord64RangeType_result.p()
+    *AS_TURBOSHAFT_WORD64_RANGE_TYPE_RESULT.p() = tagged.arrow();
+    AS_TURBOSHAFT_WORD64_RANGE_TYPE_RESULT.p()
 }
 
-pub unsafe fn _As_TurboshaftWord64SetType_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_turboshaft_word64_set_type_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut TurboshaftWord64SetType {
-    _As_TurboshaftWord64SetType((*obj).base.ptr())
+    _as_turboshaft_word64_set_type((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TurboshaftWord64SetType(ptr: usize) -> *mut *mut TurboshaftWord64SetType {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<TurboshaftWord64SetType>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_TurboshaftWord64SetType_result_guard.begin() {
-        *_As_TurboshaftWord64SetType_result.p() = tagged.op_arrow();
-        _As_TurboshaftWord64SetType_result_guard.end();
+pub unsafe fn _as_turboshaft_word64_set_type(ptr: usize) -> *mut *mut TurboshaftWord64SetType {
+    let tagged = unchecked_cast::<Tagged<TurboshaftWord64SetType>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TURBOSHAFT_WORD64_SET_TYPE_RESULT_GUARD.begin() {
+        *AS_TURBOSHAFT_WORD64_SET_TYPE_RESULT.p() = tagged.arrow();
+        AS_TURBOSHAFT_WORD64_SET_TYPE_RESULT_GUARD.end();
     }
-    *_As_TurboshaftWord64SetType_result.p() = tagged.op_arrow();
-    _As_TurboshaftWord64SetType_result.p()
+    *AS_TURBOSHAFT_WORD64_SET_TYPE_RESULT.p() = tagged.arrow();
+    AS_TURBOSHAFT_WORD64_SET_TYPE_RESULT.p()
 }
 
-pub unsafe fn _As_TurboshaftWord64Type_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut TurboshaftWord64Type {
-    _As_TurboshaftWord64Type((*obj).base.ptr())
+pub unsafe fn _as_turboshaft_word64_type_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TurboshaftWord64Type {
+    _as_turboshaft_word64_type((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TurboshaftWord64Type(ptr: usize) -> *mut *mut TurboshaftWord64Type {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<TurboshaftWord64Type>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_TurboshaftWord64Type_result_guard.begin() {
-        *_As_TurboshaftWord64Type_result.p() = tagged.op_arrow();
-        _As_TurboshaftWord64Type_result_guard.end();
+pub unsafe fn _as_turboshaft_word64_type(ptr: usize) -> *mut *mut TurboshaftWord64Type {
+    let tagged = unchecked_cast::<Tagged<TurboshaftWord64Type>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TURBOSHAFT_WORD64_TYPE_RESULT_GUARD.begin() {
+        *AS_TURBOSHAFT_WORD64_TYPE_RESULT.p() = tagged.arrow();
+        AS_TURBOSHAFT_WORD64_TYPE_RESULT_GUARD.end();
     }
-    *_As_TurboshaftWord64Type_result.p() = tagged.op_arrow();
-    _As_TurboshaftWord64Type_result.p()
+    *AS_TURBOSHAFT_WORD64_TYPE_RESULT.p() = tagged.arrow();
+    AS_TURBOSHAFT_WORD64_TYPE_RESULT.p()
 }
 
-pub unsafe fn _As_UninitializedHeapNumber_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_uninitialized_heap_number_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut UninitializedHeapNumber {
-    _As_UninitializedHeapNumber((*obj).base.ptr())
+    _as_uninitialized_heap_number((*obj).base.ptr())
 }
 
-pub unsafe fn _As_UninitializedHeapNumber(ptr: usize) -> *mut *mut UninitializedHeapNumber {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<UninitializedHeapNumber>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_UninitializedHeapNumber_result_guard.begin() {
-        *_As_UninitializedHeapNumber_result.p() = tagged.op_arrow();
-        _As_UninitializedHeapNumber_result_guard.end();
+pub unsafe fn _as_uninitialized_heap_number(ptr: usize) -> *mut *mut UninitializedHeapNumber {
+    let tagged = unchecked_cast::<Tagged<UninitializedHeapNumber>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_UNINITIALIZED_HEAP_NUMBER_RESULT_GUARD.begin() {
+        *AS_UNINITIALIZED_HEAP_NUMBER_RESULT.p() = tagged.arrow();
+        AS_UNINITIALIZED_HEAP_NUMBER_RESULT_GUARD.end();
     }
-    *_As_UninitializedHeapNumber_result.p() = tagged.op_arrow();
-    _As_UninitializedHeapNumber_result.p()
+    *AS_UNINITIALIZED_HEAP_NUMBER_RESULT.p() = tagged.arrow();
+    AS_UNINITIALIZED_HEAP_NUMBER_RESULT.p()
 }
 
-pub unsafe fn _As_WasmArray_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmArray {
-    _As_WasmArray((*obj).base.ptr())
+pub unsafe fn _as_wasm_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmArray {
+    _as_wasm_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmArray(ptr: usize) -> *mut *mut WasmArray {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<WasmArray>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmArray_result_guard.begin() {
-        *_As_WasmArray_result.p() = tagged.op_arrow();
-        _As_WasmArray_result_guard.end();
+pub unsafe fn _as_wasm_array(ptr: usize) -> *mut *mut WasmArray {
+    let tagged = unchecked_cast::<Tagged<WasmArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_ARRAY_RESULT_GUARD.begin() {
+        *AS_WASM_ARRAY_RESULT.p() = tagged.arrow();
+        AS_WASM_ARRAY_RESULT_GUARD.end();
     }
-    *_As_WasmArray_result.p() = tagged.op_arrow();
-    _As_WasmArray_result.p()
+    *AS_WASM_ARRAY_RESULT.p() = tagged.arrow();
+    AS_WASM_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_WasmContinuationObject_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut WasmContinuationObject {
-    _As_WasmContinuationObject((*obj).base.ptr())
+pub unsafe fn _as_wasm_continuation_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmContinuationObject {
+    _as_wasm_continuation_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmContinuationObject(ptr: usize) -> *mut *mut WasmContinuationObject {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<WasmContinuationObject>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_WasmContinuationObject_result_guard.begin() {
-        *_As_WasmContinuationObject_result.p() = tagged.op_arrow();
-        _As_WasmContinuationObject_result_guard.end();
+pub unsafe fn _as_wasm_continuation_object(ptr: usize) -> *mut *mut WasmContinuationObject {
+    let tagged = unchecked_cast::<Tagged<WasmContinuationObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_CONTINUATION_OBJECT_RESULT_GUARD.begin() {
+        *AS_WASM_CONTINUATION_OBJECT_RESULT.p() = tagged.arrow();
+        AS_WASM_CONTINUATION_OBJECT_RESULT_GUARD.end();
     }
-    *_As_WasmContinuationObject_result.p() = tagged.op_arrow();
-    _As_WasmContinuationObject_result.p()
+    *AS_WASM_CONTINUATION_OBJECT_RESULT.p() = tagged.arrow();
+    AS_WASM_CONTINUATION_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_WasmCustomMap_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmCustomMap {
-    _As_WasmCustomMap((*obj).base.ptr())
+pub unsafe fn _as_wasm_custom_map_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmCustomMap {
+    _as_wasm_custom_map((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmCustomMap(ptr: usize) -> *mut *mut WasmCustomMap {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmCustomMap>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmCustomMap_result_guard.begin() {
-        *_As_WasmCustomMap_result.p() = tagged.op_arrow();
-        _As_WasmCustomMap_result_guard.end();
+pub unsafe fn _as_wasm_custom_map(ptr: usize) -> *mut *mut WasmCustomMap {
+    let tagged = unchecked_cast::<Tagged<WasmCustomMap>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_CUSTOM_MAP_RESULT_GUARD.begin() {
+        *AS_WASM_CUSTOM_MAP_RESULT.p() = tagged.arrow();
+        AS_WASM_CUSTOM_MAP_RESULT_GUARD.end();
     }
-    *_As_WasmCustomMap_result.p() = tagged.op_arrow();
-    _As_WasmCustomMap_result.p()
+    *AS_WASM_CUSTOM_MAP_RESULT.p() = tagged.arrow();
+    AS_WASM_CUSTOM_MAP_RESULT.p()
 }
 
-pub unsafe fn _As_WasmCustomMapWrapper_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut WasmCustomMapWrapper {
-    _As_WasmCustomMapWrapper((*obj).base.ptr())
+pub unsafe fn _as_wasm_custom_map_wrapper_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmCustomMapWrapper {
+    _as_wasm_custom_map_wrapper((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmCustomMapWrapper(ptr: usize) -> *mut *mut WasmCustomMapWrapper {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<WasmCustomMapWrapper>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_WasmCustomMapWrapper_result_guard.begin() {
-        *_As_WasmCustomMapWrapper_result.p() = tagged.op_arrow();
-        _As_WasmCustomMapWrapper_result_guard.end();
+pub unsafe fn _as_wasm_custom_map_wrapper(ptr: usize) -> *mut *mut WasmCustomMapWrapper {
+    let tagged = unchecked_cast::<Tagged<WasmCustomMapWrapper>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_CUSTOM_MAP_WRAPPER_RESULT_GUARD.begin() {
+        *AS_WASM_CUSTOM_MAP_WRAPPER_RESULT.p() = tagged.arrow();
+        AS_WASM_CUSTOM_MAP_WRAPPER_RESULT_GUARD.end();
     }
-    *_As_WasmCustomMapWrapper_result.p() = tagged.op_arrow();
-    _As_WasmCustomMapWrapper_result.p()
+    *AS_WASM_CUSTOM_MAP_WRAPPER_RESULT.p() = tagged.arrow();
+    AS_WASM_CUSTOM_MAP_WRAPPER_RESULT.p()
 }
 
-pub unsafe fn _As_WasmExceptionPackage_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut WasmExceptionPackage {
-    _As_WasmExceptionPackage((*obj).base.ptr())
+pub unsafe fn _as_wasm_exception_package_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmExceptionPackage {
+    _as_wasm_exception_package((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmExceptionPackage(ptr: usize) -> *mut *mut WasmExceptionPackage {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<WasmExceptionPackage>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_WasmExceptionPackage_result_guard.begin() {
-        *_As_WasmExceptionPackage_result.p() = tagged.op_arrow();
-        _As_WasmExceptionPackage_result_guard.end();
+pub unsafe fn _as_wasm_exception_package(ptr: usize) -> *mut *mut WasmExceptionPackage {
+    let tagged = unchecked_cast::<Tagged<WasmExceptionPackage>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_EXCEPTION_PACKAGE_RESULT_GUARD.begin() {
+        *AS_WASM_EXCEPTION_PACKAGE_RESULT.p() = tagged.arrow();
+        AS_WASM_EXCEPTION_PACKAGE_RESULT_GUARD.end();
     }
-    *_As_WasmExceptionPackage_result.p() = tagged.op_arrow();
-    _As_WasmExceptionPackage_result.p()
+    *AS_WASM_EXCEPTION_PACKAGE_RESULT.p() = tagged.arrow();
+    AS_WASM_EXCEPTION_PACKAGE_RESULT.p()
 }
 
-pub unsafe fn _As_WasmFastApiCallData_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut WasmFastApiCallData {
-    _As_WasmFastApiCallData((*obj).base.ptr())
+pub unsafe fn _as_wasm_fast_api_call_data_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmFastApiCallData {
+    _as_wasm_fast_api_call_data((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmFastApiCallData(ptr: usize) -> *mut *mut WasmFastApiCallData {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmFastApiCallData>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmFastApiCallData_result_guard.begin() {
-        *_As_WasmFastApiCallData_result.p() = tagged.op_arrow();
-        _As_WasmFastApiCallData_result_guard.end();
+pub unsafe fn _as_wasm_fast_api_call_data(ptr: usize) -> *mut *mut WasmFastApiCallData {
+    let tagged = unchecked_cast::<Tagged<WasmFastApiCallData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_FAST_API_CALL_DATA_RESULT_GUARD.begin() {
+        *AS_WASM_FAST_API_CALL_DATA_RESULT.p() = tagged.arrow();
+        AS_WASM_FAST_API_CALL_DATA_RESULT_GUARD.end();
     }
-    *_As_WasmFastApiCallData_result.p() = tagged.op_arrow();
-    _As_WasmFastApiCallData_result.p()
+    *AS_WASM_FAST_API_CALL_DATA_RESULT.p() = tagged.arrow();
+    AS_WASM_FAST_API_CALL_DATA_RESULT.p()
 }
 
-pub unsafe fn _As_WasmFuncRef_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmFuncRef {
-    _As_WasmFuncRef((*obj).base.ptr())
+pub unsafe fn _as_wasm_func_ref_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmFuncRef {
+    _as_wasm_func_ref((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmFuncRef(ptr: usize) -> *mut *mut WasmFuncRef {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmFuncRef>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmFuncRef_result_guard.begin() {
-        *_As_WasmFuncRef_result.p() = tagged.op_arrow();
-        _As_WasmFuncRef_result_guard.end();
+pub unsafe fn _as_wasm_func_ref(ptr: usize) -> *mut *mut WasmFuncRef {
+    let tagged = unchecked_cast::<Tagged<WasmFuncRef>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_FUNC_REF_RESULT_GUARD.begin() {
+        *AS_WASM_FUNC_REF_RESULT.p() = tagged.arrow();
+        AS_WASM_FUNC_REF_RESULT_GUARD.end();
     }
-    *_As_WasmFuncRef_result.p() = tagged.op_arrow();
-    _As_WasmFuncRef_result.p()
+    *AS_WASM_FUNC_REF_RESULT.p() = tagged.arrow();
+    AS_WASM_FUNC_REF_RESULT.p()
 }
 
-pub unsafe fn _As_WasmGlobalObject_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmGlobalObject {
-    _As_WasmGlobalObject((*obj).base.ptr())
+pub unsafe fn _as_wasm_global_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmGlobalObject {
+    _as_wasm_global_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmGlobalObject(ptr: usize) -> *mut *mut WasmGlobalObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmGlobalObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmGlobalObject_result_guard.begin() {
-        *_As_WasmGlobalObject_result.p() = tagged.op_arrow();
-        _As_WasmGlobalObject_result_guard.end();
+pub unsafe fn _as_wasm_global_object(ptr: usize) -> *mut *mut WasmGlobalObject {
+    let tagged = unchecked_cast::<Tagged<WasmGlobalObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_GLOBAL_OBJECT_RESULT_GUARD.begin() {
+        *AS_WASM_GLOBAL_OBJECT_RESULT.p() = tagged.arrow();
+        AS_WASM_GLOBAL_OBJECT_RESULT_GUARD.end();
     }
-    *_As_WasmGlobalObject_result.p() = tagged.op_arrow();
-    _As_WasmGlobalObject_result.p()
+    *AS_WASM_GLOBAL_OBJECT_RESULT.p() = tagged.arrow();
+    AS_WASM_GLOBAL_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_WasmInstanceObject_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut WasmInstanceObject {
-    _As_WasmInstanceObject((*obj).base.ptr())
+pub unsafe fn _as_wasm_instance_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmInstanceObject {
+    _as_wasm_instance_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmInstanceObject(ptr: usize) -> *mut *mut WasmInstanceObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmInstanceObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmInstanceObject_result_guard.begin() {
-        *_As_WasmInstanceObject_result.p() = tagged.op_arrow();
-        _As_WasmInstanceObject_result_guard.end();
+pub unsafe fn _as_wasm_instance_object(ptr: usize) -> *mut *mut WasmInstanceObject {
+    let tagged = unchecked_cast::<Tagged<WasmInstanceObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_INSTANCE_OBJECT_RESULT_GUARD.begin() {
+        *AS_WASM_INSTANCE_OBJECT_RESULT.p() = tagged.arrow();
+        AS_WASM_INSTANCE_OBJECT_RESULT_GUARD.end();
     }
-    *_As_WasmInstanceObject_result.p() = tagged.op_arrow();
-    _As_WasmInstanceObject_result.p()
+    *AS_WASM_INSTANCE_OBJECT_RESULT.p() = tagged.arrow();
+    AS_WASM_INSTANCE_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_WasmMemoryObject_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmMemoryObject {
-    _As_WasmMemoryObject((*obj).base.ptr())
+pub unsafe fn _as_wasm_memory_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmMemoryObject {
+    _as_wasm_memory_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmMemoryObject(ptr: usize) -> *mut *mut WasmMemoryObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmMemoryObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmMemoryObject_result_guard.begin() {
-        *_As_WasmMemoryObject_result.p() = tagged.op_arrow();
-        _As_WasmMemoryObject_result_guard.end();
+pub unsafe fn _as_wasm_memory_object(ptr: usize) -> *mut *mut WasmMemoryObject {
+    let tagged = unchecked_cast::<Tagged<WasmMemoryObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_MEMORY_OBJECT_RESULT_GUARD.begin() {
+        *AS_WASM_MEMORY_OBJECT_RESULT.p() = tagged.arrow();
+        AS_WASM_MEMORY_OBJECT_RESULT_GUARD.end();
     }
-    *_As_WasmMemoryObject_result.p() = tagged.op_arrow();
-    _As_WasmMemoryObject_result.p()
+    *AS_WASM_MEMORY_OBJECT_RESULT.p() = tagged.arrow();
+    AS_WASM_MEMORY_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_WasmModuleObject_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmModuleObject {
-    _As_WasmModuleObject((*obj).base.ptr())
+pub unsafe fn _as_wasm_module_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmModuleObject {
+    _as_wasm_module_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmModuleObject(ptr: usize) -> *mut *mut WasmModuleObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmModuleObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmModuleObject_result_guard.begin() {
-        *_As_WasmModuleObject_result.p() = tagged.op_arrow();
-        _As_WasmModuleObject_result_guard.end();
+pub unsafe fn _as_wasm_module_object(ptr: usize) -> *mut *mut WasmModuleObject {
+    let tagged = unchecked_cast::<Tagged<WasmModuleObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_MODULE_OBJECT_RESULT_GUARD.begin() {
+        *AS_WASM_MODULE_OBJECT_RESULT.p() = tagged.arrow();
+        AS_WASM_MODULE_OBJECT_RESULT_GUARD.end();
     }
-    *_As_WasmModuleObject_result.p() = tagged.op_arrow();
-    _As_WasmModuleObject_result.p()
+    *AS_WASM_MODULE_OBJECT_RESULT.p() = tagged.arrow();
+    AS_WASM_MODULE_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_WasmNull_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmNull {
-    _As_WasmNull((*obj).base.ptr())
+pub unsafe fn _as_wasm_null_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmNull {
+    _as_wasm_null((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmNull(ptr: usize) -> *mut *mut WasmNull {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<WasmNull>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmNull_result_guard.begin() {
-        *_As_WasmNull_result.p() = tagged.op_arrow();
-        _As_WasmNull_result_guard.end();
+pub unsafe fn _as_wasm_null(ptr: usize) -> *mut *mut WasmNull {
+    let tagged = unchecked_cast::<Tagged<WasmNull>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_NULL_RESULT_GUARD.begin() {
+        *AS_WASM_NULL_RESULT.p() = tagged.arrow();
+        AS_WASM_NULL_RESULT_GUARD.end();
     }
-    *_As_WasmNull_result.p() = tagged.op_arrow();
-    _As_WasmNull_result.p()
+    *AS_WASM_NULL_RESULT.p() = tagged.arrow();
+    AS_WASM_NULL_RESULT.p()
 }
 
-pub unsafe fn _As_WasmObject_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmObject {
-    _As_WasmObject((*obj).base.ptr())
+pub unsafe fn _as_wasm_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmObject {
+    _as_wasm_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmObject(ptr: usize) -> *mut *mut WasmObject {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<WasmObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmObject_result_guard.begin() {
-        *_As_WasmObject_result.p() = tagged.op_arrow();
-        _As_WasmObject_result_guard.end();
+pub unsafe fn _as_wasm_object(ptr: usize) -> *mut *mut WasmObject {
+    let tagged = unchecked_cast::<Tagged<WasmObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_OBJECT_RESULT_GUARD.begin() {
+        *AS_WASM_OBJECT_RESULT.p() = tagged.arrow();
+        AS_WASM_OBJECT_RESULT_GUARD.end();
     }
-    *_As_WasmObject_result.p() = tagged.op_arrow();
-    _As_WasmObject_result.p()
+    *AS_WASM_OBJECT_RESULT.p() = tagged.arrow();
+    AS_WASM_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_WasmResumeData_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmResumeData {
-    _As_WasmResumeData((*obj).base.ptr())
+pub unsafe fn _as_wasm_resume_data_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmResumeData {
+    _as_wasm_resume_data((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmResumeData(ptr: usize) -> *mut *mut WasmResumeData {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmResumeData>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmResumeData_result_guard.begin() {
-        *_As_WasmResumeData_result.p() = tagged.op_arrow();
-        _As_WasmResumeData_result_guard.end();
+pub unsafe fn _as_wasm_resume_data(ptr: usize) -> *mut *mut WasmResumeData {
+    let tagged = unchecked_cast::<Tagged<WasmResumeData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_RESUME_DATA_RESULT_GUARD.begin() {
+        *AS_WASM_RESUME_DATA_RESULT.p() = tagged.arrow();
+        AS_WASM_RESUME_DATA_RESULT_GUARD.end();
     }
-    *_As_WasmResumeData_result.p() = tagged.op_arrow();
-    _As_WasmResumeData_result.p()
+    *AS_WASM_RESUME_DATA_RESULT.p() = tagged.arrow();
+    AS_WASM_RESUME_DATA_RESULT.p()
 }
 
-pub unsafe fn _As_WasmStackObject_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmStackObject {
-    _As_WasmStackObject((*obj).base.ptr())
+pub unsafe fn _as_wasm_stack_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmStackObject {
+    _as_wasm_stack_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmStackObject(ptr: usize) -> *mut *mut WasmStackObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmStackObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmStackObject_result_guard.begin() {
-        *_As_WasmStackObject_result.p() = tagged.op_arrow();
-        _As_WasmStackObject_result_guard.end();
+pub unsafe fn _as_wasm_stack_object(ptr: usize) -> *mut *mut WasmStackObject {
+    let tagged = unchecked_cast::<Tagged<WasmStackObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_STACK_OBJECT_RESULT_GUARD.begin() {
+        *AS_WASM_STACK_OBJECT_RESULT.p() = tagged.arrow();
+        AS_WASM_STACK_OBJECT_RESULT_GUARD.end();
     }
-    *_As_WasmStackObject_result.p() = tagged.op_arrow();
-    _As_WasmStackObject_result.p()
+    *AS_WASM_STACK_OBJECT_RESULT.p() = tagged.arrow();
+    AS_WASM_STACK_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_WasmStringViewIter_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut WasmStringViewIter {
-    _As_WasmStringViewIter((*obj).base.ptr())
+pub unsafe fn _as_wasm_string_view_iter_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmStringViewIter {
+    _as_wasm_string_view_iter((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmStringViewIter(ptr: usize) -> *mut *mut WasmStringViewIter {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmStringViewIter>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmStringViewIter_result_guard.begin() {
-        *_As_WasmStringViewIter_result.p() = tagged.op_arrow();
-        _As_WasmStringViewIter_result_guard.end();
+pub unsafe fn _as_wasm_string_view_iter(ptr: usize) -> *mut *mut WasmStringViewIter {
+    let tagged = unchecked_cast::<Tagged<WasmStringViewIter>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_STRING_VIEW_ITER_RESULT_GUARD.begin() {
+        *AS_WASM_STRING_VIEW_ITER_RESULT.p() = tagged.arrow();
+        AS_WASM_STRING_VIEW_ITER_RESULT_GUARD.end();
     }
-    *_As_WasmStringViewIter_result.p() = tagged.op_arrow();
-    _As_WasmStringViewIter_result.p()
+    *AS_WASM_STRING_VIEW_ITER_RESULT.p() = tagged.arrow();
+    AS_WASM_STRING_VIEW_ITER_RESULT.p()
 }
 
-pub unsafe fn _As_WasmStruct_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmStruct {
-    _As_WasmStruct((*obj).base.ptr())
+pub unsafe fn _as_wasm_struct_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmStruct {
+    _as_wasm_struct((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmStruct(ptr: usize) -> *mut *mut WasmStruct {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<WasmStruct>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmStruct_result_guard.begin() {
-        *_As_WasmStruct_result.p() = tagged.op_arrow();
-        _As_WasmStruct_result_guard.end();
+pub unsafe fn _as_wasm_struct(ptr: usize) -> *mut *mut WasmStruct {
+    let tagged = unchecked_cast::<Tagged<WasmStruct>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_STRUCT_RESULT_GUARD.begin() {
+        *AS_WASM_STRUCT_RESULT.p() = tagged.arrow();
+        AS_WASM_STRUCT_RESULT_GUARD.end();
     }
-    *_As_WasmStruct_result.p() = tagged.op_arrow();
-    _As_WasmStruct_result.p()
+    *AS_WASM_STRUCT_RESULT.p() = tagged.arrow();
+    AS_WASM_STRUCT_RESULT.p()
 }
 
-pub unsafe fn _As_WasmSuspendingObject_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut WasmSuspendingObject {
-    _As_WasmSuspendingObject((*obj).base.ptr())
+pub unsafe fn _as_wasm_suspending_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmSuspendingObject {
+    _as_wasm_suspending_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmSuspendingObject(ptr: usize) -> *mut *mut WasmSuspendingObject {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<WasmSuspendingObject>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_WasmSuspendingObject_result_guard.begin() {
-        *_As_WasmSuspendingObject_result.p() = tagged.op_arrow();
-        _As_WasmSuspendingObject_result_guard.end();
+pub unsafe fn _as_wasm_suspending_object(ptr: usize) -> *mut *mut WasmSuspendingObject {
+    let tagged = unchecked_cast::<Tagged<WasmSuspendingObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_SUSPENDING_OBJECT_RESULT_GUARD.begin() {
+        *AS_WASM_SUSPENDING_OBJECT_RESULT.p() = tagged.arrow();
+        AS_WASM_SUSPENDING_OBJECT_RESULT_GUARD.end();
     }
-    *_As_WasmSuspendingObject_result.p() = tagged.op_arrow();
-    _As_WasmSuspendingObject_result.p()
+    *AS_WASM_SUSPENDING_OBJECT_RESULT.p() = tagged.arrow();
+    AS_WASM_SUSPENDING_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_WasmTableObject_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmTableObject {
-    _As_WasmTableObject((*obj).base.ptr())
+pub unsafe fn _as_wasm_table_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmTableObject {
+    _as_wasm_table_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmTableObject(ptr: usize) -> *mut *mut WasmTableObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmTableObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmTableObject_result_guard.begin() {
-        *_As_WasmTableObject_result.p() = tagged.op_arrow();
-        _As_WasmTableObject_result_guard.end();
+pub unsafe fn _as_wasm_table_object(ptr: usize) -> *mut *mut WasmTableObject {
+    let tagged = unchecked_cast::<Tagged<WasmTableObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_TABLE_OBJECT_RESULT_GUARD.begin() {
+        *AS_WASM_TABLE_OBJECT_RESULT.p() = tagged.arrow();
+        AS_WASM_TABLE_OBJECT_RESULT_GUARD.end();
     }
-    *_As_WasmTableObject_result.p() = tagged.op_arrow();
-    _As_WasmTableObject_result.p()
+    *AS_WASM_TABLE_OBJECT_RESULT.p() = tagged.arrow();
+    AS_WASM_TABLE_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_WasmTagObject_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmTagObject {
-    _As_WasmTagObject((*obj).base.ptr())
+pub unsafe fn _as_wasm_tag_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmTagObject {
+    _as_wasm_tag_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmTagObject(ptr: usize) -> *mut *mut WasmTagObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmTagObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmTagObject_result_guard.begin() {
-        *_As_WasmTagObject_result.p() = tagged.op_arrow();
-        _As_WasmTagObject_result_guard.end();
+pub unsafe fn _as_wasm_tag_object(ptr: usize) -> *mut *mut WasmTagObject {
+    let tagged = unchecked_cast::<Tagged<WasmTagObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_TAG_OBJECT_RESULT_GUARD.begin() {
+        *AS_WASM_TAG_OBJECT_RESULT.p() = tagged.arrow();
+        AS_WASM_TAG_OBJECT_RESULT_GUARD.end();
     }
-    *_As_WasmTagObject_result.p() = tagged.op_arrow();
-    _As_WasmTagObject_result.p()
+    *AS_WASM_TAG_OBJECT_RESULT.p() = tagged.arrow();
+    AS_WASM_TAG_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_WasmTypeInfo_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmTypeInfo {
-    _As_WasmTypeInfo((*obj).base.ptr())
+pub unsafe fn _as_wasm_type_info_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmTypeInfo {
+    _as_wasm_type_info((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmTypeInfo(ptr: usize) -> *mut *mut WasmTypeInfo {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmTypeInfo>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmTypeInfo_result_guard.begin() {
-        *_As_WasmTypeInfo_result.p() = tagged.op_arrow();
-        _As_WasmTypeInfo_result_guard.end();
+pub unsafe fn _as_wasm_type_info(ptr: usize) -> *mut *mut WasmTypeInfo {
+    let tagged = unchecked_cast::<Tagged<WasmTypeInfo>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_TYPE_INFO_RESULT_GUARD.begin() {
+        *AS_WASM_TYPE_INFO_RESULT.p() = tagged.arrow();
+        AS_WASM_TYPE_INFO_RESULT_GUARD.end();
     }
-    *_As_WasmTypeInfo_result.p() = tagged.op_arrow();
-    _As_WasmTypeInfo_result.p()
+    *AS_WASM_TYPE_INFO_RESULT.p() = tagged.arrow();
+    AS_WASM_TYPE_INFO_RESULT.p()
 }
 
-pub unsafe fn _As_WasmValueObject_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmValueObject {
-    _As_WasmValueObject((*obj).base.ptr())
+pub unsafe fn _as_wasm_value_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmValueObject {
+    _as_wasm_value_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmValueObject(ptr: usize) -> *mut *mut WasmValueObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmValueObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmValueObject_result_guard.begin() {
-        *_As_WasmValueObject_result.p() = tagged.op_arrow();
-        _As_WasmValueObject_result_guard.end();
+pub unsafe fn _as_wasm_value_object(ptr: usize) -> *mut *mut WasmValueObject {
+    let tagged = unchecked_cast::<Tagged<WasmValueObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_VALUE_OBJECT_RESULT_GUARD.begin() {
+        *AS_WASM_VALUE_OBJECT_RESULT.p() = tagged.arrow();
+        AS_WASM_VALUE_OBJECT_RESULT_GUARD.end();
     }
-    *_As_WasmValueObject_result.p() = tagged.op_arrow();
-    _As_WasmValueObject_result.p()
+    *AS_WASM_VALUE_OBJECT_RESULT.p() = tagged.arrow();
+    AS_WASM_VALUE_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_WeakArrayList_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WeakArrayList {
-    _As_WeakArrayList((*obj).base.ptr())
+pub unsafe fn _as_weak_array_list_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WeakArrayList {
+    _as_weak_array_list((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WeakArrayList(ptr: usize) -> *mut *mut WeakArrayList {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WeakArrayList>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WeakArrayList_result_guard.begin() {
-        *_As_WeakArrayList_result.p() = tagged.op_arrow();
-        _As_WeakArrayList_result_guard.end();
+pub unsafe fn _as_weak_array_list(ptr: usize) -> *mut *mut WeakArrayList {
+    let tagged = unchecked_cast::<Tagged<WeakArrayList>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WEAK_ARRAY_LIST_RESULT_GUARD.begin() {
+        *AS_WEAK_ARRAY_LIST_RESULT.p() = tagged.arrow();
+        AS_WEAK_ARRAY_LIST_RESULT_GUARD.end();
     }
-    *_As_WeakArrayList_result.p() = tagged.op_arrow();
-    _As_WeakArrayList_result.p()
+    *AS_WEAK_ARRAY_LIST_RESULT.p() = tagged.arrow();
+    AS_WEAK_ARRAY_LIST_RESULT.p()
 }
 
-pub unsafe fn _As_WeakCell_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WeakCell {
-    _As_WeakCell((*obj).base.ptr())
+pub unsafe fn _as_weak_cell_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WeakCell {
+    _as_weak_cell((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WeakCell(ptr: usize) -> *mut *mut WeakCell {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<WeakCell>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WeakCell_result_guard.begin() {
-        *_As_WeakCell_result.p() = tagged.op_arrow();
-        _As_WeakCell_result_guard.end();
+pub unsafe fn _as_weak_cell(ptr: usize) -> *mut *mut WeakCell {
+    let tagged = unchecked_cast::<Tagged<WeakCell>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WEAK_CELL_RESULT_GUARD.begin() {
+        *AS_WEAK_CELL_RESULT.p() = tagged.arrow();
+        AS_WEAK_CELL_RESULT_GUARD.end();
     }
-    *_As_WeakCell_result.p() = tagged.op_arrow();
-    _As_WeakCell_result.p()
+    *AS_WEAK_CELL_RESULT.p() = tagged.arrow();
+    AS_WEAK_CELL_RESULT.p()
 }
 
-pub unsafe fn _As_WeakFixedArray_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WeakFixedArray {
-    _As_WeakFixedArray((*obj).base.ptr())
+pub unsafe fn _as_weak_fixed_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WeakFixedArray {
+    _as_weak_fixed_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WeakFixedArray(ptr: usize) -> *mut *mut WeakFixedArray {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WeakFixedArray>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WeakFixedArray_result_guard.begin() {
-        *_As_WeakFixedArray_result.p() = tagged.op_arrow();
-        _As_WeakFixedArray_result_guard.end();
+pub unsafe fn _as_weak_fixed_array(ptr: usize) -> *mut *mut WeakFixedArray {
+    let tagged = unchecked_cast::<Tagged<WeakFixedArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WEAK_FIXED_ARRAY_RESULT_GUARD.begin() {
+        *AS_WEAK_FIXED_ARRAY_RESULT.p() = tagged.arrow();
+        AS_WEAK_FIXED_ARRAY_RESULT_GUARD.end();
     }
-    *_As_WeakFixedArray_result.p() = tagged.op_arrow();
-    _As_WeakFixedArray_result.p()
+    *AS_WEAK_FIXED_ARRAY_RESULT.p() = tagged.arrow();
+    AS_WEAK_FIXED_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_WeakHomomorphicFixedArray_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_weak_homomorphic_fixed_array_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut WeakHomomorphicFixedArray {
-    _As_WeakHomomorphicFixedArray((*obj).base.ptr())
+    _as_weak_homomorphic_fixed_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WeakHomomorphicFixedArray(ptr: usize) -> *mut *mut WeakHomomorphicFixedArray {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<WeakHomomorphicFixedArray>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_WeakHomomorphicFixedArray_result_guard.begin() {
-        *_As_WeakHomomorphicFixedArray_result.p() = tagged.op_arrow();
-        _As_WeakHomomorphicFixedArray_result_guard.end();
+pub unsafe fn _as_weak_homomorphic_fixed_array(ptr: usize) -> *mut *mut WeakHomomorphicFixedArray {
+    let tagged = unchecked_cast::<Tagged<WeakHomomorphicFixedArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WEAK_HOMOMORPHIC_FIXED_ARRAY_RESULT_GUARD.begin() {
+        *AS_WEAK_HOMOMORPHIC_FIXED_ARRAY_RESULT.p() = tagged.arrow();
+        AS_WEAK_HOMOMORPHIC_FIXED_ARRAY_RESULT_GUARD.end();
     }
-    *_As_WeakHomomorphicFixedArray_result.p() = tagged.op_arrow();
-    _As_WeakHomomorphicFixedArray_result.p()
+    *AS_WEAK_HOMOMORPHIC_FIXED_ARRAY_RESULT.p() = tagged.arrow();
+    AS_WEAK_HOMOMORPHIC_FIXED_ARRAY_RESULT.p()
 }
 
-pub static _As_SeqOneByteString_result: rt::Global<*mut SeqOneByteString> = rt::Global::zeroed();
+pub static AS_SEQ_ONE_BYTE_STRING_RESULT: rt::Global<*mut SeqOneByteString> = rt::Global::zeroed();
 
-pub static _As_ClosureFeedbackCellArray_result: rt::Global<*mut ClosureFeedbackCellArray> = rt::Global::zeroed();
+pub static AS_CLOSURE_FEEDBACK_CELL_ARRAY_RESULT: rt::Global<*mut ClosureFeedbackCellArray> = rt::Global::zeroed();
 
-pub static _As_JSSyncDisposableStack_result: rt::Global<*mut JSSyncDisposableStack> = rt::Global::zeroed();
+pub static AS_JS_SYNC_DISPOSABLE_STACK_RESULT: rt::Global<*mut JSSyncDisposableStack> = rt::Global::zeroed();
 
-pub static _As_Oddball_result: rt::Global<*mut Oddball> = rt::Global::zeroed();
+pub static AS_ODDBALL_RESULT: rt::Global<*mut Oddball> = rt::Global::zeroed();
 
-pub static _As_JSWeakMap_result: rt::Global<*mut JSWeakMap> = rt::Global::zeroed();
+pub static AS_JS_WEAK_MAP_RESULT: rt::Global<*mut JSWeakMap> = rt::Global::zeroed();
 
-pub static _As_JSSegmentDataObjectWithIsWordLike_result: rt::Global<*mut JSSegmentDataObjectWithIsWordLike> =
+pub static AS_JS_SEGMENT_DATA_OBJECT_WITH_IS_WORD_LIKE_RESULT: rt::Global<*mut JSSegmentDataObjectWithIsWordLike> =
     rt::Global::zeroed();
 
-pub static _As_TemplateLiteralObject_result: rt::Global<*mut TemplateLiteralObject> = rt::Global::zeroed();
+pub static AS_TEMPLATE_LITERAL_OBJECT_RESULT: rt::Global<*mut TemplateLiteralObject> = rt::Global::zeroed();
 
-pub static _As_SeqTwoByteString_result: rt::Global<*mut SeqTwoByteString> = rt::Global::zeroed();
+pub static AS_SEQ_TWO_BYTE_STRING_RESULT: rt::Global<*mut SeqTwoByteString> = rt::Global::zeroed();
 
-pub static _As_Boolean_result: rt::Global<*mut Boolean> = rt::Global::zeroed();
+pub static AS_BOOLEAN_RESULT: rt::Global<*mut Boolean> = rt::Global::zeroed();
 
-pub static _As_JSExternalObject_result: rt::Global<*mut JSExternalObject> = rt::Global::zeroed();
+pub static AS_JS_EXTERNAL_OBJECT_RESULT: rt::Global<*mut JSExternalObject> = rt::Global::zeroed();
 
-pub static _As_FunctionTemplateInfo_result: rt::Global<*mut FunctionTemplateInfo> = rt::Global::zeroed();
+pub static AS_FUNCTION_TEMPLATE_INFO_RESULT: rt::Global<*mut FunctionTemplateInfo> = rt::Global::zeroed();
 
-pub static _As_SlicedString_result: rt::Global<*mut SlicedString> = rt::Global::zeroed();
+pub static AS_SLICED_STRING_RESULT: rt::Global<*mut SlicedString> = rt::Global::zeroed();
 
-pub static _As_CompilationCacheTable_result: rt::Global<*mut CompilationCacheTable> = rt::Global::zeroed();
+pub static AS_COMPILATION_CACHE_TABLE_RESULT: rt::Global<*mut CompilationCacheTable> = rt::Global::zeroed();
 
-pub static _As_PreparseData_result: rt::Global<*mut PreparseData> = rt::Global::zeroed();
+pub static AS_PREPARSE_DATA_RESULT: rt::Global<*mut PreparseData> = rt::Global::zeroed();
 
-pub static _As_TurboshaftWord32SetType_result: rt::Global<*mut TurboshaftWord32SetType> = rt::Global::zeroed();
+pub static AS_TURBOSHAFT_WORD32_SET_TYPE_RESULT: rt::Global<*mut TurboshaftWord32SetType> = rt::Global::zeroed();
 
-pub static _As_ArrayList_result: rt::Global<*mut ArrayList> = rt::Global::zeroed();
+pub static AS_ARRAY_LIST_RESULT: rt::Global<*mut ArrayList> = rt::Global::zeroed();
 
-pub static _As_Cell_result: rt::Global<*mut Cell> = rt::Global::zeroed();
+pub static AS_CELL_RESULT: rt::Global<*mut Cell> = rt::Global::zeroed();
 
-pub static _As_WasmTableObject_result: rt::Global<*mut WasmTableObject> = rt::Global::zeroed();
+pub static AS_WASM_TABLE_OBJECT_RESULT: rt::Global<*mut WasmTableObject> = rt::Global::zeroed();
 
-pub static _As_WasmTagObject_result: rt::Global<*mut WasmTagObject> = rt::Global::zeroed();
+pub static AS_WASM_TAG_OBJECT_RESULT: rt::Global<*mut WasmTagObject> = rt::Global::zeroed();
 
-pub static _As_WeakCell_result: rt::Global<*mut WeakCell> = rt::Global::zeroed();
+pub static AS_WEAK_CELL_RESULT: rt::Global<*mut WeakCell> = rt::Global::zeroed();
 
-pub static _As_ExternalString_result: rt::Global<*mut ExternalString> = rt::Global::zeroed();
+pub static AS_EXTERNAL_STRING_RESULT: rt::Global<*mut ExternalString> = rt::Global::zeroed();
 
-pub static _As_JSWrappedFunction_result: rt::Global<*mut JSWrappedFunction> = rt::Global::zeroed();
+pub static AS_JS_WRAPPED_FUNCTION_RESULT: rt::Global<*mut JSWrappedFunction> = rt::Global::zeroed();
 
-pub static _As_JSPrimitiveWrapper_result: rt::Global<*mut JSPrimitiveWrapper> = rt::Global::zeroed();
+pub static AS_JS_PRIMITIVE_WRAPPER_RESULT: rt::Global<*mut JSPrimitiveWrapper> = rt::Global::zeroed();
 
-pub static _As_HeapNumber_result: rt::Global<*mut HeapNumber> = rt::Global::zeroed();
+pub static AS_HEAP_NUMBER_RESULT: rt::Global<*mut HeapNumber> = rt::Global::zeroed();
 
-pub static _As_JSObject_result: rt::Global<*mut JSObject> = rt::Global::zeroed();
+pub static AS_JS_OBJECT_RESULT: rt::Global<*mut JSObject> = rt::Global::zeroed();
 
-pub static _As_JSLocale_result: rt::Global<*mut JSLocale> = rt::Global::zeroed();
+pub static AS_JS_LOCALE_RESULT: rt::Global<*mut JSLocale> = rt::Global::zeroed();
 
-pub static _As_JSProxy_result: rt::Global<*mut JSProxy> = rt::Global::zeroed();
+pub static AS_JS_PROXY_RESULT: rt::Global<*mut JSProxy> = rt::Global::zeroed();
 
-pub static _As_JSGeneratorObject_result: rt::Global<*mut JSGeneratorObject> = rt::Global::zeroed();
+pub static AS_JS_GENERATOR_OBJECT_RESULT: rt::Global<*mut JSGeneratorObject> = rt::Global::zeroed();
 
-pub static _As_JSShadowRealm_result: rt::Global<*mut JSShadowRealm> = rt::Global::zeroed();
+pub static AS_JS_SHADOW_REALM_RESULT: rt::Global<*mut JSShadowRealm> = rt::Global::zeroed();
 
-pub static _As_JSArrayIterator_result: rt::Global<*mut JSArrayIterator> = rt::Global::zeroed();
+pub static AS_JS_ARRAY_ITERATOR_RESULT: rt::Global<*mut JSArrayIterator> = rt::Global::zeroed();
 
-pub static _As_JSCustomElementsObject_result: rt::Global<*mut JSCustomElementsObject> = rt::Global::zeroed();
+pub static AS_JS_CUSTOM_ELEMENTS_OBJECT_RESULT: rt::Global<*mut JSCustomElementsObject> = rt::Global::zeroed();
 
-pub static _As_JSModuleNamespace_result: rt::Global<*mut JSModuleNamespace> = rt::Global::zeroed();
+pub static AS_JS_MODULE_NAMESPACE_RESULT: rt::Global<*mut JSModuleNamespace> = rt::Global::zeroed();
 
-pub static _As_ExternalOneByteString_result: rt::Global<*mut ExternalOneByteString> = rt::Global::zeroed();
+pub static AS_EXTERNAL_ONE_BYTE_STRING_RESULT: rt::Global<*mut ExternalOneByteString> = rt::Global::zeroed();
 
-pub static _As_JSArrayBufferView_result: rt::Global<*mut JSArrayBufferView> = rt::Global::zeroed();
+pub static AS_JS_ARRAY_BUFFER_VIEW_RESULT: rt::Global<*mut JSArrayBufferView> = rt::Global::zeroed();
 
-pub static _As_Map_result: rt::Global<*mut Map> = rt::Global::zeroed();
+pub static AS_MAP_RESULT: rt::Global<*mut Map> = rt::Global::zeroed();
 
-pub static _As_JSIteratorZipKeyedHelper_result: rt::Global<*mut JSIteratorZipKeyedHelper> = rt::Global::zeroed();
+pub static AS_JS_ITERATOR_ZIP_KEYED_HELPER_RESULT: rt::Global<*mut JSIteratorZipKeyedHelper> = rt::Global::zeroed();
 
-pub static _As_String_result: rt::Global<*mut String_> = rt::Global::zeroed();
+pub static AS_STRING_RESULT: rt::Global<*mut String> = rt::Global::zeroed();
 
-pub static _As_JSIteratorHelper_result: rt::Global<*mut JSIteratorHelper> = rt::Global::zeroed();
+pub static AS_JS_ITERATOR_HELPER_RESULT: rt::Global<*mut JSIteratorHelper> = rt::Global::zeroed();
 
-pub static _As_JSDateTimeFormat_result: rt::Global<*mut JSDateTimeFormat> = rt::Global::zeroed();
+pub static AS_JS_DATE_TIME_FORMAT_RESULT: rt::Global<*mut JSDateTimeFormat> = rt::Global::zeroed();
 
-pub static _As_TurbofanRangeType_result: rt::Global<*mut TurbofanRangeType> = rt::Global::zeroed();
+pub static AS_TURBOFAN_RANGE_TYPE_RESULT: rt::Global<*mut TurbofanRangeType> = rt::Global::zeroed();
 
-pub static _As_JSSegmenter_result: rt::Global<*mut JSSegmenter> = rt::Global::zeroed();
+pub static AS_JS_SEGMENTER_RESULT: rt::Global<*mut JSSegmenter> = rt::Global::zeroed();
 
-pub static _As_SmallOrderedHashSet_result: rt::Global<*mut SmallOrderedHashSet> = rt::Global::zeroed();
+pub static AS_SMALL_ORDERED_HASH_SET_RESULT: rt::Global<*mut SmallOrderedHashSet> = rt::Global::zeroed();
 
-pub static _As_DependentCode_result: rt::Global<*mut DependentCode> = rt::Global::zeroed();
+pub static AS_DEPENDENT_CODE_RESULT: rt::Global<*mut DependentCode> = rt::Global::zeroed();
 
-pub static _As_NativeContext_result: rt::Global<*mut NativeContext> = rt::Global::zeroed();
+pub static AS_NATIVE_CONTEXT_RESULT: rt::Global<*mut NativeContext> = rt::Global::zeroed();
 
-pub static _As_WasmStringViewIter_result: rt::Global<*mut WasmStringViewIter> = rt::Global::zeroed();
+pub static AS_WASM_STRING_VIEW_ITER_RESULT: rt::Global<*mut WasmStringViewIter> = rt::Global::zeroed();
 
-pub static _As_JSFunctionOrBoundFunctionOrWrappedFunction_result: rt::Global<
+pub static AS_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_RESULT: rt::Global<
     *mut JSFunctionOrBoundFunctionOrWrappedFunction,
 > = rt::Global::zeroed();
 
-pub static _As_SmallOrderedNameDictionary_result: rt::Global<*mut SmallOrderedNameDictionary> = rt::Global::zeroed();
+pub static AS_SMALL_ORDERED_NAME_DICTIONARY_RESULT: rt::Global<*mut SmallOrderedNameDictionary> = rt::Global::zeroed();
 
-pub static _As_JSTemporalPlainYearMonth_result: rt::Global<*mut JSTemporalPlainYearMonth> = rt::Global::zeroed();
+pub static AS_JS_TEMPORAL_PLAIN_YEAR_MONTH_RESULT: rt::Global<*mut JSTemporalPlainYearMonth> = rt::Global::zeroed();
 
-pub static _As_SortState_result: rt::Global<*mut SortState> = rt::Global::zeroed();
+pub static AS_SORT_STATE_RESULT: rt::Global<*mut SortState> = rt::Global::zeroed();
 
-pub static _As_DictionaryTemplateInfo_result: rt::Global<*mut DictionaryTemplateInfo> = rt::Global::zeroed();
+pub static AS_DICTIONARY_TEMPLATE_INFO_RESULT: rt::Global<*mut DictionaryTemplateInfo> = rt::Global::zeroed();
 
-pub static _As_JSMap_result: rt::Global<*mut JSMap> = rt::Global::zeroed();
+pub static AS_JS_MAP_RESULT: rt::Global<*mut JSMap> = rt::Global::zeroed();
 
-pub static _As_JSBoundFunction_result: rt::Global<*mut JSBoundFunction> = rt::Global::zeroed();
+pub static AS_JS_BOUND_FUNCTION_RESULT: rt::Global<*mut JSBoundFunction> = rt::Global::zeroed();
 
-pub static _As_JSRawJson_result: rt::Global<*mut JSRawJson> = rt::Global::zeroed();
+pub static AS_JS_RAW_JSON_RESULT: rt::Global<*mut JSRawJson> = rt::Global::zeroed();
 
-pub static _As_JSIteratorTakeHelper_result: rt::Global<*mut JSIteratorTakeHelper> = rt::Global::zeroed();
+pub static AS_JS_ITERATOR_TAKE_HELPER_RESULT: rt::Global<*mut JSIteratorTakeHelper> = rt::Global::zeroed();
 
-pub static _As_PropertyArray_result: rt::Global<*mut PropertyArray> = rt::Global::zeroed();
+pub static AS_PROPERTY_ARRAY_RESULT: rt::Global<*mut PropertyArray> = rt::Global::zeroed();
 
-pub static _As_JSSegmentDataObject_result: rt::Global<*mut JSSegmentDataObject> = rt::Global::zeroed();
+pub static AS_JS_SEGMENT_DATA_OBJECT_RESULT: rt::Global<*mut JSSegmentDataObject> = rt::Global::zeroed();
 
-pub static _As_UninitializedHeapNumber_result: rt::Global<*mut UninitializedHeapNumber> = rt::Global::zeroed();
+pub static AS_UNINITIALIZED_HEAP_NUMBER_RESULT: rt::Global<*mut UninitializedHeapNumber> = rt::Global::zeroed();
 
-pub static _As_JSDate_result: rt::Global<*mut JSDate> = rt::Global::zeroed();
+pub static AS_JS_DATE_RESULT: rt::Global<*mut JSDate> = rt::Global::zeroed();
 
-pub static _As_DeoptimizationData_result: rt::Global<*mut DeoptimizationData> = rt::Global::zeroed();
+pub static AS_DEOPTIMIZATION_DATA_RESULT: rt::Global<*mut DeoptimizationData> = rt::Global::zeroed();
 
-pub static _As_JSTemporalInstant_result: rt::Global<*mut JSTemporalInstant> = rt::Global::zeroed();
+pub static AS_JS_TEMPORAL_INSTANT_RESULT: rt::Global<*mut JSTemporalInstant> = rt::Global::zeroed();
 
-pub static _As_NumberDictionary_result: rt::Global<*mut NumberDictionary> = rt::Global::zeroed();
+pub static AS_NUMBER_DICTIONARY_RESULT: rt::Global<*mut NumberDictionary> = rt::Global::zeroed();
 
-pub static _As_WasmContinuationObject_result: rt::Global<*mut WasmContinuationObject> = rt::Global::zeroed();
+pub static AS_WASM_CONTINUATION_OBJECT_RESULT: rt::Global<*mut WasmContinuationObject> = rt::Global::zeroed();
 
-pub static _As_JSIteratorDropHelper_result: rt::Global<*mut JSIteratorDropHelper> = rt::Global::zeroed();
+pub static AS_JS_ITERATOR_DROP_HELPER_RESULT: rt::Global<*mut JSIteratorDropHelper> = rt::Global::zeroed();
 
-pub static _As_SeqString_result: rt::Global<*mut SeqString> = rt::Global::zeroed();
+pub static AS_SEQ_STRING_RESULT: rt::Global<*mut SeqString> = rt::Global::zeroed();
 
-pub static _As_ConsString_result: rt::Global<*mut ConsString> = rt::Global::zeroed();
+pub static AS_CONS_STRING_RESULT: rt::Global<*mut ConsString> = rt::Global::zeroed();
 
-pub static _As_Struct_result: rt::Global<*mut Struct> = rt::Global::zeroed();
+pub static AS_STRUCT_RESULT: rt::Global<*mut Struct> = rt::Global::zeroed();
 
-pub static _As_SourceTextModuleInfo_result: rt::Global<*mut SourceTextModuleInfo> = rt::Global::zeroed();
+pub static AS_SOURCE_TEXT_MODULE_INFO_RESULT: rt::Global<*mut SourceTextModuleInfo> = rt::Global::zeroed();
 
-pub static _As_StringSet_result: rt::Global<*mut StringSet> = rt::Global::zeroed();
+pub static AS_STRING_SET_RESULT: rt::Global<*mut StringSet> = rt::Global::zeroed();
 
-pub static _As_PromiseReactionJobTask_result: rt::Global<*mut PromiseReactionJobTask> = rt::Global::zeroed();
+pub static AS_PROMISE_REACTION_JOB_TASK_RESULT: rt::Global<*mut PromiseReactionJobTask> = rt::Global::zeroed();
 
-pub static _As_JSCollectionIterator_result: rt::Global<*mut JSCollectionIterator> = rt::Global::zeroed();
+pub static AS_JS_COLLECTION_ITERATOR_RESULT: rt::Global<*mut JSCollectionIterator> = rt::Global::zeroed();
 
-pub static _As_InterceptorInfo_result: rt::Global<*mut InterceptorInfo> = rt::Global::zeroed();
+pub static AS_INTERCEPTOR_INFO_RESULT: rt::Global<*mut InterceptorInfo> = rt::Global::zeroed();
 
-pub static _As_SmallOrderedHashMap_result: rt::Global<*mut SmallOrderedHashMap> = rt::Global::zeroed();
+pub static AS_SMALL_ORDERED_HASH_MAP_RESULT: rt::Global<*mut SmallOrderedHashMap> = rt::Global::zeroed();
 
-pub static _As_TurbofanType_result: rt::Global<*mut TurbofanType> = rt::Global::zeroed();
+pub static AS_TURBOFAN_TYPE_RESULT: rt::Global<*mut TurbofanType> = rt::Global::zeroed();
 
-pub static _As_JSArgumentsObject_result: rt::Global<*mut JSArgumentsObject> = rt::Global::zeroed();
+pub static AS_JS_ARGUMENTS_OBJECT_RESULT: rt::Global<*mut JSArgumentsObject> = rt::Global::zeroed();
 
-pub static _As_ThinString_result: rt::Global<*mut ThinString> = rt::Global::zeroed();
+pub static AS_THIN_STRING_RESULT: rt::Global<*mut ThinString> = rt::Global::zeroed();
 
-pub static _As_NameDictionary_result: rt::Global<*mut NameDictionary> = rt::Global::zeroed();
+pub static AS_NAME_DICTIONARY_RESULT: rt::Global<*mut NameDictionary> = rt::Global::zeroed();
 
-pub static _As_TemplateInfoWithProperties_result: rt::Global<*mut TemplateInfoWithProperties> = rt::Global::zeroed();
+pub static AS_TEMPLATE_INFO_WITH_PROPERTIES_RESULT: rt::Global<*mut TemplateInfoWithProperties> = rt::Global::zeroed();
 
-pub static _As_JSIteratorFlatMapHelper_result: rt::Global<*mut JSIteratorFlatMapHelper> = rt::Global::zeroed();
+pub static AS_JS_ITERATOR_FLAT_MAP_HELPER_RESULT: rt::Global<*mut JSIteratorFlatMapHelper> = rt::Global::zeroed();
 
-pub static _As_FeedbackVector_result: rt::Global<*mut FeedbackVector> = rt::Global::zeroed();
+pub static AS_FEEDBACK_VECTOR_RESULT: rt::Global<*mut FeedbackVector> = rt::Global::zeroed();
 
-pub static _As_JSAsyncDisposableStack_result: rt::Global<*mut JSAsyncDisposableStack> = rt::Global::zeroed();
+pub static AS_JS_ASYNC_DISPOSABLE_STACK_RESULT: rt::Global<*mut JSAsyncDisposableStack> = rt::Global::zeroed();
 
-pub static _As_JSPluralRules_result: rt::Global<*mut JSPluralRules> = rt::Global::zeroed();
+pub static AS_JS_PLURAL_RULES_RESULT: rt::Global<*mut JSPluralRules> = rt::Global::zeroed();
 
-pub static _As_JSGlobalObject_result: rt::Global<*mut JSGlobalObject> = rt::Global::zeroed();
+pub static AS_JS_GLOBAL_OBJECT_RESULT: rt::Global<*mut JSGlobalObject> = rt::Global::zeroed();
 
-pub static _As_JSFunction_result: rt::Global<*mut JSFunction> = rt::Global::zeroed();
+pub static AS_JS_FUNCTION_RESULT: rt::Global<*mut JSFunction> = rt::Global::zeroed();
 
-pub static _As_JSMessageObject_result: rt::Global<*mut JSMessageObject> = rt::Global::zeroed();
+pub static AS_JS_MESSAGE_OBJECT_RESULT: rt::Global<*mut JSMessageObject> = rt::Global::zeroed();
 
-pub static _As_SloppyArgumentsElements_result: rt::Global<*mut SloppyArgumentsElements> = rt::Global::zeroed();
+pub static AS_SLOPPY_ARGUMENTS_ELEMENTS_RESULT: rt::Global<*mut SloppyArgumentsElements> = rt::Global::zeroed();
 
-pub static _As_JSMapIterator_result: rt::Global<*mut JSMapIterator> = rt::Global::zeroed();
+pub static AS_JS_MAP_ITERATOR_RESULT: rt::Global<*mut JSMapIterator> = rt::Global::zeroed();
 
-pub static _As_DescriptorArray_result: rt::Global<*mut DescriptorArray> = rt::Global::zeroed();
+pub static AS_DESCRIPTOR_ARRAY_RESULT: rt::Global<*mut DescriptorArray> = rt::Global::zeroed();
 
-pub static _As_JSPromise_result: rt::Global<*mut JSPromise> = rt::Global::zeroed();
+pub static AS_JS_PROMISE_RESULT: rt::Global<*mut JSPromise> = rt::Global::zeroed();
 
-pub static _As_ScriptContextTable_result: rt::Global<*mut ScriptContextTable> = rt::Global::zeroed();
+pub static AS_SCRIPT_CONTEXT_TABLE_RESULT: rt::Global<*mut ScriptContextTable> = rt::Global::zeroed();
 
-pub static _As_ExternalTwoByteString_result: rt::Global<*mut ExternalTwoByteString> = rt::Global::zeroed();
+pub static AS_EXTERNAL_TWO_BYTE_STRING_RESULT: rt::Global<*mut ExternalTwoByteString> = rt::Global::zeroed();
 
-pub static _As_JSRabGsabDataView_result: rt::Global<*mut JSRabGsabDataView> = rt::Global::zeroed();
+pub static AS_JS_RAB_GSAB_DATA_VIEW_RESULT: rt::Global<*mut JSRabGsabDataView> = rt::Global::zeroed();
 
-pub static _As_EmbedderDataArray_result: rt::Global<*mut EmbedderDataArray> = rt::Global::zeroed();
+pub static AS_EMBEDDER_DATA_ARRAY_RESULT: rt::Global<*mut EmbedderDataArray> = rt::Global::zeroed();
 
-pub static _As_JSIteratorMapHelper_result: rt::Global<*mut JSIteratorMapHelper> = rt::Global::zeroed();
+pub static AS_JS_ITERATOR_MAP_HELPER_RESULT: rt::Global<*mut JSIteratorMapHelper> = rt::Global::zeroed();
 
-pub static _As_JSDetachedTypedArray_result: rt::Global<*mut JSDetachedTypedArray> = rt::Global::zeroed();
+pub static AS_JS_DETACHED_TYPED_ARRAY_RESULT: rt::Global<*mut JSDetachedTypedArray> = rt::Global::zeroed();
 
-pub static _As_AbstractCode_result: rt::Global<*mut AbstractCode> = rt::Global::zeroed();
+pub static AS_ABSTRACT_CODE_RESULT: rt::Global<*mut AbstractCode> = rt::Global::zeroed();
 
-pub static _As_WasmExceptionPackage_result: rt::Global<*mut WasmExceptionPackage> = rt::Global::zeroed();
+pub static AS_WASM_EXCEPTION_PACKAGE_RESULT: rt::Global<*mut WasmExceptionPackage> = rt::Global::zeroed();
 
-pub static _As_TurboshaftFloat64Type_result: rt::Global<*mut TurboshaftFloat64Type> = rt::Global::zeroed();
+pub static AS_TURBOSHAFT_FLOAT64_TYPE_RESULT: rt::Global<*mut TurboshaftFloat64Type> = rt::Global::zeroed();
 
-pub static _As_WasmArray_result: rt::Global<*mut WasmArray> = rt::Global::zeroed();
+pub static AS_WASM_ARRAY_RESULT: rt::Global<*mut WasmArray> = rt::Global::zeroed();
 
-pub static _As_ScopeInfo_result: rt::Global<*mut ScopeInfo> = rt::Global::zeroed();
+pub static AS_SCOPE_INFO_RESULT: rt::Global<*mut ScopeInfo> = rt::Global::zeroed();
 
-pub static _As_JSTemporalPlainMonthDay_result: rt::Global<*mut JSTemporalPlainMonthDay> = rt::Global::zeroed();
+pub static AS_JS_TEMPORAL_PLAIN_MONTH_DAY_RESULT: rt::Global<*mut JSTemporalPlainMonthDay> = rt::Global::zeroed();
 
-pub static _As_BigIntBase_result: rt::Global<*mut BigIntBase> = rt::Global::zeroed();
+pub static AS_BIGINT_BASE_RESULT: rt::Global<*mut BigIntBase> = rt::Global::zeroed();
 
-pub static _As_TemplateInfo_result: rt::Global<*mut TemplateInfo> = rt::Global::zeroed();
+pub static AS_TEMPLATE_INFO_RESULT: rt::Global<*mut TemplateInfo> = rt::Global::zeroed();
 
-pub static _As_WasmModuleObject_result: rt::Global<*mut WasmModuleObject> = rt::Global::zeroed();
+pub static AS_WASM_MODULE_OBJECT_RESULT: rt::Global<*mut WasmModuleObject> = rt::Global::zeroed();
 
-pub static _As_JSFunctionWithPrototype_result: rt::Global<*mut JSFunctionWithPrototype> = rt::Global::zeroed();
+pub static AS_JS_FUNCTION_WITH_PROTOTYPE_RESULT: rt::Global<*mut JSFunctionWithPrototype> = rt::Global::zeroed();
 
-pub static _As_BigInt_result: rt::Global<*mut BigInt> = rt::Global::zeroed();
+pub static AS_BIGINT_RESULT: rt::Global<*mut BigInt> = rt::Global::zeroed();
 
-pub static _As_StoreHandler_result: rt::Global<*mut StoreHandler> = rt::Global::zeroed();
+pub static AS_STORE_HANDLER_RESULT: rt::Global<*mut StoreHandler> = rt::Global::zeroed();
 
-pub static _As_JSRegExp_result: rt::Global<*mut JSRegExp> = rt::Global::zeroed();
+pub static AS_JS_REGEXP_RESULT: rt::Global<*mut JSRegExp> = rt::Global::zeroed();
 
-pub static _As_ObjectHashSet_result: rt::Global<*mut ObjectHashSet> = rt::Global::zeroed();
+pub static AS_OBJECT_HASH_SET_RESULT: rt::Global<*mut ObjectHashSet> = rt::Global::zeroed();
 
-pub static _As_EphemeronHashTable_result: rt::Global<*mut EphemeronHashTable> = rt::Global::zeroed();
+pub static AS_EPHEMERON_HASH_TABLE_RESULT: rt::Global<*mut EphemeronHashTable> = rt::Global::zeroed();
 
-pub static _As_JSFunctionWithoutPrototype_result: rt::Global<*mut JSFunctionWithoutPrototype> = rt::Global::zeroed();
+pub static AS_JS_FUNCTION_WITHOUT_PROTOTYPE_RESULT: rt::Global<*mut JSFunctionWithoutPrototype> = rt::Global::zeroed();
 
-pub static _As_OnHeapBasicBlockProfilerData_result: rt::Global<*mut OnHeapBasicBlockProfilerData> =
+pub static AS_ON_HEAP_BASIC_BLOCK_PROFILER_DATA_RESULT: rt::Global<*mut OnHeapBasicBlockProfilerData> =
     rt::Global::zeroed();
 
-pub static _As_TurboshaftFloat64SetType_result: rt::Global<*mut TurboshaftFloat64SetType> = rt::Global::zeroed();
+pub static AS_TURBOSHAFT_FLOAT64_SET_TYPE_RESULT: rt::Global<*mut TurboshaftFloat64SetType> = rt::Global::zeroed();
 
-pub static _As_OrderedNameDictionary_result: rt::Global<*mut OrderedNameDictionary> = rt::Global::zeroed();
+pub static AS_ORDERED_NAME_DICTIONARY_RESULT: rt::Global<*mut OrderedNameDictionary> = rt::Global::zeroed();
 
-pub static _As_OrderedHashSet_result: rt::Global<*mut OrderedHashSet> = rt::Global::zeroed();
+pub static AS_ORDERED_HASH_SET_RESULT: rt::Global<*mut OrderedHashSet> = rt::Global::zeroed();
 
-pub static _As_WasmCustomMap_result: rt::Global<*mut WasmCustomMap> = rt::Global::zeroed();
+pub static AS_WASM_CUSTOM_MAP_RESULT: rt::Global<*mut WasmCustomMap> = rt::Global::zeroed();
 
-pub static _As_ObjectTwoHashTable_result: rt::Global<*mut ObjectTwoHashTable> = rt::Global::zeroed();
+pub static AS_OBJECT_TWO_HASH_TABLE_RESULT: rt::Global<*mut ObjectTwoHashTable> = rt::Global::zeroed();
 
-pub static _As_FixedArrayBase_result: rt::Global<*mut FixedArrayBase> = rt::Global::zeroed();
+pub static AS_FIXED_ARRAY_BASE_RESULT: rt::Global<*mut FixedArrayBase> = rt::Global::zeroed();
 
-pub static _As_CppGCManagedBase_result: rt::Global<*mut CppGCManagedBase> = rt::Global::zeroed();
+pub static AS_CPP_GC_MANAGED_BASE_RESULT: rt::Global<*mut CppGCManagedBase> = rt::Global::zeroed();
 
-pub static _As_JSWeakSet_result: rt::Global<*mut JSWeakSet> = rt::Global::zeroed();
+pub static AS_JS_WEAK_SET_RESULT: rt::Global<*mut JSWeakSet> = rt::Global::zeroed();
 
-pub static _As_TurbofanUnionType_result: rt::Global<*mut TurbofanUnionType> = rt::Global::zeroed();
+pub static AS_TURBOFAN_UNION_TYPE_RESULT: rt::Global<*mut TurbofanUnionType> = rt::Global::zeroed();
 
-pub static _As_JSIteratorFilterHelper_result: rt::Global<*mut JSIteratorFilterHelper> = rt::Global::zeroed();
+pub static AS_JS_ITERATOR_FILTER_HELPER_RESULT: rt::Global<*mut JSIteratorFilterHelper> = rt::Global::zeroed();
 
-pub static _As_JSSet_result: rt::Global<*mut JSSet> = rt::Global::zeroed();
+pub static AS_JS_SET_RESULT: rt::Global<*mut JSSet> = rt::Global::zeroed();
 
-pub static _As_NormalizedMapCache_result: rt::Global<*mut NormalizedMapCache> = rt::Global::zeroed();
+pub static AS_NORMALIZED_MAP_CACHE_RESULT: rt::Global<*mut NormalizedMapCache> = rt::Global::zeroed();
 
-pub static _As_WasmFastApiCallData_result: rt::Global<*mut WasmFastApiCallData> = rt::Global::zeroed();
+pub static AS_WASM_FAST_API_CALL_DATA_RESULT: rt::Global<*mut WasmFastApiCallData> = rt::Global::zeroed();
 
-pub static _As_JSDisplayNames_result: rt::Global<*mut JSDisplayNames> = rt::Global::zeroed();
+pub static AS_JS_DISPLAY_NAMES_RESULT: rt::Global<*mut JSDisplayNames> = rt::Global::zeroed();
 
-pub static _As_ContextCell_result: rt::Global<*mut ContextCell> = rt::Global::zeroed();
+pub static AS_CONTEXT_CELL_RESULT: rt::Global<*mut ContextCell> = rt::Global::zeroed();
 
-pub static _As_JSValidIteratorWrapper_result: rt::Global<*mut JSValidIteratorWrapper> = rt::Global::zeroed();
+pub static AS_JS_VALID_ITERATOR_WRAPPER_RESULT: rt::Global<*mut JSValidIteratorWrapper> = rt::Global::zeroed();
 
-pub static _As_JSNumberFormat_result: rt::Global<*mut JSNumberFormat> = rt::Global::zeroed();
+pub static AS_JS_NUMBER_FORMAT_RESULT: rt::Global<*mut JSNumberFormat> = rt::Global::zeroed();
 
-pub static _As_FreeSpace_result: rt::Global<*mut FreeSpace> = rt::Global::zeroed();
+pub static AS_FREE_SPACE_RESULT: rt::Global<*mut FreeSpace> = rt::Global::zeroed();
 
-pub static _As_TurboshaftWord32RangeType_result: rt::Global<*mut TurboshaftWord32RangeType> = rt::Global::zeroed();
+pub static AS_TURBOSHAFT_WORD32_RANGE_TYPE_RESULT: rt::Global<*mut TurboshaftWord32RangeType> = rt::Global::zeroed();
 
-pub static _As_Name_result: rt::Global<*mut Name> = rt::Global::zeroed();
+pub static AS_NAME_RESULT: rt::Global<*mut Name> = rt::Global::zeroed();
 
-pub static _As_JSTemporalPlainDate_result: rt::Global<*mut JSTemporalPlainDate> = rt::Global::zeroed();
+pub static AS_JS_TEMPORAL_PLAIN_DATE_RESULT: rt::Global<*mut JSTemporalPlainDate> = rt::Global::zeroed();
 
-pub static _As_JSGlobalProxy_result: rt::Global<*mut JSGlobalProxy> = rt::Global::zeroed();
+pub static AS_JS_GLOBAL_PROXY_RESULT: rt::Global<*mut JSGlobalProxy> = rt::Global::zeroed();
 
-pub static _As_JSListFormat_result: rt::Global<*mut JSListFormat> = rt::Global::zeroed();
+pub static AS_JS_LIST_FORMAT_RESULT: rt::Global<*mut JSListFormat> = rt::Global::zeroed();
 
-pub static _As_TurbofanBitsetType_result: rt::Global<*mut TurbofanBitsetType> = rt::Global::zeroed();
+pub static AS_TURBOFAN_BITSET_TYPE_RESULT: rt::Global<*mut TurbofanBitsetType> = rt::Global::zeroed();
 
-pub static _As_Symbol_result: rt::Global<*mut Symbol> = rt::Global::zeroed();
+pub static AS_SYMBOL_RESULT: rt::Global<*mut Symbol> = rt::Global::zeroed();
 
-pub static _As_JSDataViewOrRabGsabDataView_result: rt::Global<*mut JSDataViewOrRabGsabDataView> = rt::Global::zeroed();
-
-pub static _As_ObjectHashTable_result: rt::Global<*mut ObjectHashTable> = rt::Global::zeroed();
-
-pub static _As_TurboshaftWord64RangeType_result: rt::Global<*mut TurboshaftWord64RangeType> = rt::Global::zeroed();
-
-pub static _As_Foreign_result: rt::Global<*mut Foreign> = rt::Global::zeroed();
-
-pub static _As_TransitionArray_result: rt::Global<*mut TransitionArray> = rt::Global::zeroed();
-
-pub static _As_JSSegments_result: rt::Global<*mut JSSegments> = rt::Global::zeroed();
-
-pub static _As_Context_result: rt::Global<*mut Context> = rt::Global::zeroed();
-
-pub static _As_GcSafeCode_result: rt::Global<*mut GcSafeCode> = rt::Global::zeroed();
-
-pub static _As_DoubleStringCache_result: rt::Global<*mut DoubleStringCache> = rt::Global::zeroed();
-
-pub static _As_PrimitiveHeapObject_result: rt::Global<*mut PrimitiveHeapObject> = rt::Global::zeroed();
-
-pub static _As_SyntheticModule_result: rt::Global<*mut SyntheticModule> = rt::Global::zeroed();
-
-pub static _As_JSFinalizationRegistry_result: rt::Global<*mut JSFinalizationRegistry> = rt::Global::zeroed();
-
-pub static _As_DataHandler_result: rt::Global<*mut DataHandler> = rt::Global::zeroed();
-
-pub static _As_WasmObject_result: rt::Global<*mut WasmObject> = rt::Global::zeroed();
-
-pub static _As_JSTemporalZonedDateTime_result: rt::Global<*mut JSTemporalZonedDateTime> = rt::Global::zeroed();
-
-pub static _As_LoadHandler_result: rt::Global<*mut LoadHandler> = rt::Global::zeroed();
-
-pub static _As_JSIteratorHelperSimple_result: rt::Global<*mut JSIteratorHelperSimple> = rt::Global::zeroed();
-
-pub static _As_SwissNameDictionary_result: rt::Global<*mut SwissNameDictionary> = rt::Global::zeroed();
-
-pub static _As_WasmTypeInfo_result: rt::Global<*mut WasmTypeInfo> = rt::Global::zeroed();
-
-pub static _As_RegExpMatchInfo_result: rt::Global<*mut RegExpMatchInfo> = rt::Global::zeroed();
-
-pub static _As_SimpleNameDictionary_result: rt::Global<*mut SimpleNameDictionary> = rt::Global::zeroed();
-
-pub static _As_PropertyCell_result: rt::Global<*mut PropertyCell> = rt::Global::zeroed();
-
-pub static _As_SourceTextModule_result: rt::Global<*mut SourceTextModule> = rt::Global::zeroed();
-
-pub static _As_FeedbackCell_result: rt::Global<*mut FeedbackCell> = rt::Global::zeroed();
-
-pub static _As_Module_result: rt::Global<*mut Module> = rt::Global::zeroed();
-
-pub static _As_TurboshaftWord64Type_result: rt::Global<*mut TurboshaftWord64Type> = rt::Global::zeroed();
-
-pub static _As_JSReceiver_result: rt::Global<*mut JSReceiver> = rt::Global::zeroed();
-
-pub static _As_JSWeakRef_result: rt::Global<*mut JSWeakRef> = rt::Global::zeroed();
-
-pub static _As_JSArrayBuffer_result: rt::Global<*mut JSArrayBuffer> = rt::Global::zeroed();
-
-pub static _As_FeedbackMetadata_result: rt::Global<*mut FeedbackMetadata> = rt::Global::zeroed();
-
-pub static _As_JSDisposableStackBase_result: rt::Global<*mut JSDisposableStackBase> = rt::Global::zeroed();
-
-pub static _As_TurboshaftWord32Type_result: rt::Global<*mut TurboshaftWord32Type> = rt::Global::zeroed();
-
-pub static _As_AccessorInfo_result: rt::Global<*mut AccessorInfo> = rt::Global::zeroed();
-
-pub static _As_WasmValueObject_result: rt::Global<*mut WasmValueObject> = rt::Global::zeroed();
-
-pub static _As_ObjectBoilerplateDescription_result: rt::Global<*mut ObjectBoilerplateDescription> =
+pub static AS_JS_DATA_VIEW_OR_RAB_GSAB_DATA_VIEW_RESULT: rt::Global<*mut JSDataViewOrRabGsabDataView> =
     rt::Global::zeroed();
 
-pub static _As_FixedArray_result: rt::Global<*mut FixedArray> = rt::Global::zeroed();
+pub static AS_OBJECT_HASH_TABLE_RESULT: rt::Global<*mut ObjectHashTable> = rt::Global::zeroed();
 
-pub static _As_OrderedHashMap_result: rt::Global<*mut OrderedHashMap> = rt::Global::zeroed();
+pub static AS_TURBOSHAFT_WORD64_RANGE_TYPE_RESULT: rt::Global<*mut TurboshaftWord64RangeType> = rt::Global::zeroed();
 
-pub static _As_Hole_result: rt::Global<*mut Hole> = rt::Global::zeroed();
+pub static AS_FOREIGN_RESULT: rt::Global<*mut Foreign> = rt::Global::zeroed();
 
-pub static _As_JSAsyncFunctionObject_result: rt::Global<*mut JSAsyncFunctionObject> = rt::Global::zeroed();
+pub static AS_TRANSITION_ARRAY_RESULT: rt::Global<*mut TransitionArray> = rt::Global::zeroed();
 
-pub static _As_JSTemporalPlainDateTime_result: rt::Global<*mut JSTemporalPlainDateTime> = rt::Global::zeroed();
+pub static AS_JS_SEGMENTS_RESULT: rt::Global<*mut JSSegments> = rt::Global::zeroed();
 
-pub static _As_WeakArrayList_result: rt::Global<*mut WeakArrayList> = rt::Global::zeroed();
+pub static AS_CONTEXT_RESULT: rt::Global<*mut Context> = rt::Global::zeroed();
 
-pub static _As_JSWeakCollection_result: rt::Global<*mut JSWeakCollection> = rt::Global::zeroed();
+pub static AS_GC_SAFE_CODE_RESULT: rt::Global<*mut GcSafeCode> = rt::Global::zeroed();
 
-pub static _As_MegaDomHandler_result: rt::Global<*mut MegaDomHandler> = rt::Global::zeroed();
+pub static AS_DOUBLE_STRING_CACHE_RESULT: rt::Global<*mut DoubleStringCache> = rt::Global::zeroed();
 
-pub static _As_JSArray_result: rt::Global<*mut JSArray> = rt::Global::zeroed();
+pub static AS_PRIMITIVE_HEAP_OBJECT_RESULT: rt::Global<*mut PrimitiveHeapObject> = rt::Global::zeroed();
 
-pub static _As_JSIteratorZipHelper_result: rt::Global<*mut JSIteratorZipHelper> = rt::Global::zeroed();
+pub static AS_SYNTHETIC_MODULE_RESULT: rt::Global<*mut SyntheticModule> = rt::Global::zeroed();
 
-pub static _As_WasmNull_result: rt::Global<*mut WasmNull> = rt::Global::zeroed();
+pub static AS_JS_FINALIZATION_REGISTRY_RESULT: rt::Global<*mut JSFinalizationRegistry> = rt::Global::zeroed();
 
-pub static _As_JSTemporalDuration_result: rt::Global<*mut JSTemporalDuration> = rt::Global::zeroed();
+pub static AS_DATA_HANDLER_RESULT: rt::Global<*mut DataHandler> = rt::Global::zeroed();
 
-pub static _As_AllocationSite_result: rt::Global<*mut AllocationSite> = rt::Global::zeroed();
+pub static AS_WASM_OBJECT_RESULT: rt::Global<*mut WasmObject> = rt::Global::zeroed();
 
-pub static _As_WasmGlobalObject_result: rt::Global<*mut WasmGlobalObject> = rt::Global::zeroed();
+pub static AS_JS_TEMPORAL_ZONED_DATE_TIME_RESULT: rt::Global<*mut JSTemporalZonedDateTime> = rt::Global::zeroed();
 
-pub static _As_TurboshaftFloat64RangeType_result: rt::Global<*mut TurboshaftFloat64RangeType> = rt::Global::zeroed();
+pub static AS_LOAD_HANDLER_RESULT: rt::Global<*mut LoadHandler> = rt::Global::zeroed();
 
-pub static _As_CoverageInfo_result: rt::Global<*mut CoverageInfo> = rt::Global::zeroed();
+pub static AS_JS_ITERATOR_HELPER_SIMPLE_RESULT: rt::Global<*mut JSIteratorHelperSimple> = rt::Global::zeroed();
 
-pub static _As_TurbofanHeapConstantType_result: rt::Global<*mut TurbofanHeapConstantType> = rt::Global::zeroed();
+pub static AS_SWISS_NAME_DICTIONARY_RESULT: rt::Global<*mut SwissNameDictionary> = rt::Global::zeroed();
 
-pub static _As_JSAsyncGeneratorObject_result: rt::Global<*mut JSAsyncGeneratorObject> = rt::Global::zeroed();
+pub static AS_WASM_TYPE_INFO_RESULT: rt::Global<*mut WasmTypeInfo> = rt::Global::zeroed();
 
-pub static _As_JSTemporalPlainTime_result: rt::Global<*mut JSTemporalPlainTime> = rt::Global::zeroed();
+pub static AS_REGEXP_MATCH_INFO_RESULT: rt::Global<*mut RegExpMatchInfo> = rt::Global::zeroed();
 
-pub static _As_CppHeapExternalObject_result: rt::Global<*mut CppHeapExternalObject> = rt::Global::zeroed();
+pub static AS_SIMPLE_NAME_DICTIONARY_RESULT: rt::Global<*mut SimpleNameDictionary> = rt::Global::zeroed();
 
-pub static _As_WasmMemoryObject_result: rt::Global<*mut WasmMemoryObject> = rt::Global::zeroed();
+pub static AS_PROPERTY_CELL_RESULT: rt::Global<*mut PropertyCell> = rt::Global::zeroed();
 
-pub static _As_WasmCustomMapWrapper_result: rt::Global<*mut WasmCustomMapWrapper> = rt::Global::zeroed();
+pub static AS_SOURCE_TEXT_MODULE_RESULT: rt::Global<*mut SourceTextModule> = rt::Global::zeroed();
 
-pub static _As_JSAsyncFromSyncIterator_result: rt::Global<*mut JSAsyncFromSyncIterator> = rt::Global::zeroed();
+pub static AS_FEEDBACK_CELL_RESULT: rt::Global<*mut FeedbackCell> = rt::Global::zeroed();
 
-pub static _As_TurbofanOtherNumberConstantType_result: rt::Global<*mut TurbofanOtherNumberConstantType> =
+pub static AS_MODULE_RESULT: rt::Global<*mut Module> = rt::Global::zeroed();
+
+pub static AS_TURBOSHAFT_WORD64_TYPE_RESULT: rt::Global<*mut TurboshaftWord64Type> = rt::Global::zeroed();
+
+pub static AS_JS_RECEIVER_RESULT: rt::Global<*mut JSReceiver> = rt::Global::zeroed();
+
+pub static AS_JS_WEAK_REF_RESULT: rt::Global<*mut JSWeakRef> = rt::Global::zeroed();
+
+pub static AS_JS_ARRAY_BUFFER_RESULT: rt::Global<*mut JSArrayBuffer> = rt::Global::zeroed();
+
+pub static AS_FEEDBACK_METADATA_RESULT: rt::Global<*mut FeedbackMetadata> = rt::Global::zeroed();
+
+pub static AS_JS_DISPOSABLE_STACK_BASE_RESULT: rt::Global<*mut JSDisposableStackBase> = rt::Global::zeroed();
+
+pub static AS_TURBOSHAFT_WORD32_TYPE_RESULT: rt::Global<*mut TurboshaftWord32Type> = rt::Global::zeroed();
+
+pub static AS_ACCESSOR_INFO_RESULT: rt::Global<*mut AccessorInfo> = rt::Global::zeroed();
+
+pub static AS_WASM_VALUE_OBJECT_RESULT: rt::Global<*mut WasmValueObject> = rt::Global::zeroed();
+
+pub static AS_OBJECT_BOILERPLATE_DESCRIPTION_RESULT: rt::Global<*mut ObjectBoilerplateDescription> =
     rt::Global::zeroed();
 
-pub static _As_RegisteredSymbolTable_result: rt::Global<*mut RegisteredSymbolTable> = rt::Global::zeroed();
+pub static AS_FIXED_ARRAY_RESULT: rt::Global<*mut FixedArray> = rt::Global::zeroed();
 
-pub static _As_JSSegmentIterator_result: rt::Global<*mut JSSegmentIterator> = rt::Global::zeroed();
+pub static AS_ORDERED_HASH_MAP_RESULT: rt::Global<*mut OrderedHashMap> = rt::Global::zeroed();
 
-pub static _As_WasmFuncRef_result: rt::Global<*mut WasmFuncRef> = rt::Global::zeroed();
+pub static AS_HOLE_RESULT: rt::Global<*mut Hole> = rt::Global::zeroed();
 
-pub static _As_JSDataView_result: rt::Global<*mut JSDataView> = rt::Global::zeroed();
+pub static AS_JS_ASYNC_FUNCTION_OBJECT_RESULT: rt::Global<*mut JSAsyncFunctionObject> = rt::Global::zeroed();
 
-pub static _As_JSObjectWithEmbedderSlots_result: rt::Global<*mut JSObjectWithEmbedderSlots> = rt::Global::zeroed();
+pub static AS_JS_TEMPORAL_PLAIN_DATE_TIME_RESULT: rt::Global<*mut JSTemporalPlainDateTime> = rt::Global::zeroed();
 
-pub static _As_JSRegExpStringIterator_result: rt::Global<*mut JSRegExpStringIterator> = rt::Global::zeroed();
+pub static AS_WEAK_ARRAY_LIST_RESULT: rt::Global<*mut WeakArrayList> = rt::Global::zeroed();
 
-pub static _As_WasmInstanceObject_result: rt::Global<*mut WasmInstanceObject> = rt::Global::zeroed();
+pub static AS_JS_WEAK_COLLECTION_RESULT: rt::Global<*mut JSWeakCollection> = rt::Global::zeroed();
 
-pub static _As_JSDeferredModuleNamespace_result: rt::Global<*mut JSDeferredModuleNamespace> = rt::Global::zeroed();
+pub static AS_MEGA_DOM_HANDLER_RESULT: rt::Global<*mut MegaDomHandler> = rt::Global::zeroed();
 
-pub static _As_HashSeedWrapper_result: rt::Global<*mut HashSeedWrapper> = rt::Global::zeroed();
+pub static AS_JS_ARRAY_RESULT: rt::Global<*mut JSArray> = rt::Global::zeroed();
 
-pub static _As_WasmStruct_result: rt::Global<*mut WasmStruct> = rt::Global::zeroed();
+pub static AS_JS_ITERATOR_ZIP_HELPER_RESULT: rt::Global<*mut JSIteratorZipHelper> = rt::Global::zeroed();
 
-pub static _As_JSCollator_result: rt::Global<*mut JSCollator> = rt::Global::zeroed();
+pub static AS_WASM_NULL_RESULT: rt::Global<*mut WasmNull> = rt::Global::zeroed();
 
-pub static _As_TurboshaftType_result: rt::Global<*mut TurboshaftType> = rt::Global::zeroed();
+pub static AS_JS_TEMPORAL_DURATION_RESULT: rt::Global<*mut JSTemporalDuration> = rt::Global::zeroed();
 
-pub static _As_JSRelativeTimeFormat_result: rt::Global<*mut JSRelativeTimeFormat> = rt::Global::zeroed();
+pub static AS_ALLOCATION_SITE_RESULT: rt::Global<*mut AllocationSite> = rt::Global::zeroed();
 
-pub static _As_JSAPIObjectWithEmbedderSlots_result: rt::Global<*mut JSAPIObjectWithEmbedderSlots> =
+pub static AS_WASM_GLOBAL_OBJECT_RESULT: rt::Global<*mut WasmGlobalObject> = rt::Global::zeroed();
+
+pub static AS_TURBOSHAFT_FLOAT64_RANGE_TYPE_RESULT: rt::Global<*mut TurboshaftFloat64RangeType> = rt::Global::zeroed();
+
+pub static AS_COVERAGE_INFO_RESULT: rt::Global<*mut CoverageInfo> = rt::Global::zeroed();
+
+pub static AS_TURBOFAN_HEAP_CONSTANT_TYPE_RESULT: rt::Global<*mut TurbofanHeapConstantType> = rt::Global::zeroed();
+
+pub static AS_JS_ASYNC_GENERATOR_OBJECT_RESULT: rt::Global<*mut JSAsyncGeneratorObject> = rt::Global::zeroed();
+
+pub static AS_JS_TEMPORAL_PLAIN_TIME_RESULT: rt::Global<*mut JSTemporalPlainTime> = rt::Global::zeroed();
+
+pub static AS_CPP_HEAP_EXTERNAL_OBJECT_RESULT: rt::Global<*mut CppHeapExternalObject> = rt::Global::zeroed();
+
+pub static AS_WASM_MEMORY_OBJECT_RESULT: rt::Global<*mut WasmMemoryObject> = rt::Global::zeroed();
+
+pub static AS_WASM_CUSTOM_MAP_WRAPPER_RESULT: rt::Global<*mut WasmCustomMapWrapper> = rt::Global::zeroed();
+
+pub static AS_JS_ASYNC_FROM_SYNC_ITERATOR_RESULT: rt::Global<*mut JSAsyncFromSyncIterator> = rt::Global::zeroed();
+
+pub static AS_TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_RESULT: rt::Global<*mut TurbofanOtherNumberConstantType> =
     rt::Global::zeroed();
 
-pub static _As_SharedFunctionInfo_result: rt::Global<*mut SharedFunctionInfo> = rt::Global::zeroed();
+pub static AS_REGISTERED_SYMBOL_TABLE_RESULT: rt::Global<*mut RegisteredSymbolTable> = rt::Global::zeroed();
 
-pub static _As_JSCollection_result: rt::Global<*mut JSCollection> = rt::Global::zeroed();
+pub static AS_JS_SEGMENT_ITERATOR_RESULT: rt::Global<*mut JSSegmentIterator> = rt::Global::zeroed();
 
-pub static _As_JSStringIterator_result: rt::Global<*mut JSStringIterator> = rt::Global::zeroed();
+pub static AS_WASM_FUNC_REF_RESULT: rt::Global<*mut WasmFuncRef> = rt::Global::zeroed();
 
-pub static _As_JSSpecialObject_result: rt::Global<*mut JSSpecialObject> = rt::Global::zeroed();
+pub static AS_JS_DATA_VIEW_RESULT: rt::Global<*mut JSDataView> = rt::Global::zeroed();
 
-pub static _As_InternalizedString_result: rt::Global<*mut InternalizedString> = rt::Global::zeroed();
+pub static AS_JS_OBJECT_WITH_EMBEDDER_SLOTS_RESULT: rt::Global<*mut JSObjectWithEmbedderSlots> = rt::Global::zeroed();
 
-pub static _As_Microtask_result: rt::Global<*mut Microtask> = rt::Global::zeroed();
+pub static AS_JS_REGEXP_STRING_ITERATOR_RESULT: rt::Global<*mut JSRegExpStringIterator> = rt::Global::zeroed();
 
-pub static _As_NameToIndexHashTable_result: rt::Global<*mut NameToIndexHashTable> = rt::Global::zeroed();
+pub static AS_WASM_INSTANCE_OBJECT_RESULT: rt::Global<*mut WasmInstanceObject> = rt::Global::zeroed();
 
-pub static _As_WeakFixedArray_result: rt::Global<*mut WeakFixedArray> = rt::Global::zeroed();
+pub static AS_JS_DEFERRED_MODULE_NAMESPACE_RESULT: rt::Global<*mut JSDeferredModuleNamespace> = rt::Global::zeroed();
 
-pub static _As_JSV8BreakIterator_result: rt::Global<*mut JSV8BreakIterator> = rt::Global::zeroed();
+pub static AS_HASH_SEED_WRAPPER_RESULT: rt::Global<*mut HashSeedWrapper> = rt::Global::zeroed();
 
-pub static _As_ByteArray_result: rt::Global<*mut ByteArray> = rt::Global::zeroed();
+pub static AS_WASM_STRUCT_RESULT: rt::Global<*mut WasmStruct> = rt::Global::zeroed();
 
-pub static _As_FixedDoubleArray_result: rt::Global<*mut FixedDoubleArray> = rt::Global::zeroed();
+pub static AS_JS_COLLATOR_RESULT: rt::Global<*mut JSCollator> = rt::Global::zeroed();
 
-pub static _As_FixedArrayExact_result: rt::Global<*mut FixedArrayExact> = rt::Global::zeroed();
+pub static AS_TURBOSHAFT_TYPE_RESULT: rt::Global<*mut TurboshaftType> = rt::Global::zeroed();
 
-pub static _As_TurboshaftWord64SetType_result: rt::Global<*mut TurboshaftWord64SetType> = rt::Global::zeroed();
+pub static AS_JS_RELATIVE_TIME_FORMAT_RESULT: rt::Global<*mut JSRelativeTimeFormat> = rt::Global::zeroed();
 
-pub static _As_WeakHomomorphicFixedArray_result: rt::Global<*mut WeakHomomorphicFixedArray> = rt::Global::zeroed();
+pub static AS_JSAPI_OBJECT_WITH_EMBEDDER_SLOTS_RESULT: rt::Global<*mut JSAPIObjectWithEmbedderSlots> =
+    rt::Global::zeroed();
 
-pub static _As_JSTypedArray_result: rt::Global<*mut JSTypedArray> = rt::Global::zeroed();
+pub static AS_SHARED_FUNCTION_INFO_RESULT: rt::Global<*mut SharedFunctionInfo> = rt::Global::zeroed();
 
-pub static _As_JSSetIterator_result: rt::Global<*mut JSSetIterator> = rt::Global::zeroed();
+pub static AS_JS_COLLECTION_RESULT: rt::Global<*mut JSCollection> = rt::Global::zeroed();
 
-pub static _As_SimpleNumberDictionary_result: rt::Global<*mut SimpleNumberDictionary> = rt::Global::zeroed();
+pub static AS_JS_STRING_ITERATOR_RESULT: rt::Global<*mut JSStringIterator> = rt::Global::zeroed();
 
-pub static _As_JSIteratorConcatHelper_result: rt::Global<*mut JSIteratorConcatHelper> = rt::Global::zeroed();
+pub static AS_JS_SPECIAL_OBJECT_RESULT: rt::Global<*mut JSSpecialObject> = rt::Global::zeroed();
 
-pub static _As_WasmResumeData_result: rt::Global<*mut WasmResumeData> = rt::Global::zeroed();
+pub static AS_INTERNALIZED_STRING_RESULT: rt::Global<*mut InternalizedString> = rt::Global::zeroed();
 
-pub static _As_WasmStackObject_result: rt::Global<*mut WasmStackObject> = rt::Global::zeroed();
+pub static AS_MICROTASK_RESULT: rt::Global<*mut Microtask> = rt::Global::zeroed();
 
-pub static _As_ObjectTemplateInfo_result: rt::Global<*mut ObjectTemplateInfo> = rt::Global::zeroed();
+pub static AS_NAME_TO_INDEX_HASH_TABLE_RESULT: rt::Global<*mut NameToIndexHashTable> = rt::Global::zeroed();
 
-pub static _As_WasmSuspendingObject_result: rt::Global<*mut WasmSuspendingObject> = rt::Global::zeroed();
+pub static AS_WEAK_FIXED_ARRAY_RESULT: rt::Global<*mut WeakFixedArray> = rt::Global::zeroed();
 
-pub static _As_GlobalDictionary_result: rt::Global<*mut GlobalDictionary> = rt::Global::zeroed();
+pub static AS_JSV8_BREAK_ITERATOR_RESULT: rt::Global<*mut JSV8BreakIterator> = rt::Global::zeroed();
 
-pub static _As_JSDurationFormat_result: rt::Global<*mut JSDurationFormat> = rt::Global::zeroed();
+pub static AS_BYTE_ARRAY_RESULT: rt::Global<*mut ByteArray> = rt::Global::zeroed();
 
-pub static _As_TemplateInfo_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_FIXED_DOUBLE_ARRAY_RESULT: rt::Global<*mut FixedDoubleArray> = rt::Global::zeroed();
 
-pub static _As_WasmFastApiCallData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_FIXED_ARRAY_EXACT_RESULT: rt::Global<*mut FixedArrayExact> = rt::Global::zeroed();
 
-pub static _As_UninitializedHeapNumber_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TURBOSHAFT_WORD64_SET_TYPE_RESULT: rt::Global<*mut TurboshaftWord64SetType> = rt::Global::zeroed();
 
-pub static _As_JSIteratorConcatHelper_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WEAK_HOMOMORPHIC_FIXED_ARRAY_RESULT: rt::Global<*mut WeakHomomorphicFixedArray> = rt::Global::zeroed();
 
-pub static _As_NumberDictionary_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_TYPED_ARRAY_RESULT: rt::Global<*mut JSTypedArray> = rt::Global::zeroed();
 
-pub static _As_JSTemporalPlainYearMonth_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_SET_ITERATOR_RESULT: rt::Global<*mut JSSetIterator> = rt::Global::zeroed();
 
-pub static _As_JSTemporalZonedDateTime_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SIMPLE_NUMBER_DICTIONARY_RESULT: rt::Global<*mut SimpleNumberDictionary> = rt::Global::zeroed();
 
-pub static _As_NameToIndexHashTable_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ITERATOR_CONCAT_HELPER_RESULT: rt::Global<*mut JSIteratorConcatHelper> = rt::Global::zeroed();
 
-pub static _As_SeqOneByteString_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_RESUME_DATA_RESULT: rt::Global<*mut WasmResumeData> = rt::Global::zeroed();
 
-pub static _As_DeoptimizationData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_STACK_OBJECT_RESULT: rt::Global<*mut WasmStackObject> = rt::Global::zeroed();
 
-pub static _As_JSWrappedFunction_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_OBJECT_TEMPLATE_INFO_RESULT: rt::Global<*mut ObjectTemplateInfo> = rt::Global::zeroed();
 
-pub static _As_JSPromise_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_SUSPENDING_OBJECT_RESULT: rt::Global<*mut WasmSuspendingObject> = rt::Global::zeroed();
 
-pub static _As_JSWeakRef_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_GLOBAL_DICTIONARY_RESULT: rt::Global<*mut GlobalDictionary> = rt::Global::zeroed();
 
-pub static _As_InterceptorInfo_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_DURATION_FORMAT_RESULT: rt::Global<*mut JSDurationFormat> = rt::Global::zeroed();
 
-pub static _As_SmallOrderedNameDictionary_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TEMPLATE_INFO_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSIteratorMapHelper_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_FAST_API_CALL_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_Foreign_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_UNINITIALIZED_HEAP_NUMBER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_Microtask_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ITERATOR_CONCAT_HELPER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSBoundFunction_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_NUMBER_DICTIONARY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_TEMPORAL_PLAIN_YEAR_MONTH_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_GlobalDictionary_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_TEMPORAL_ZONED_DATE_TIME_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_SortState_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_NAME_TO_INDEX_HASH_TABLE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSTemporalDuration_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SEQ_ONE_BYTE_STRING_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSDisposableStackBase_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_DEOPTIMIZATION_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ScopeInfo_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_WRAPPED_FUNCTION_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_NativeContext_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_PROMISE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmCustomMapWrapper_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_WEAK_REF_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TurboshaftFloat64Type_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_INTERCEPTOR_INFO_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_Symbol_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SMALL_ORDERED_NAME_DICTIONARY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_OnHeapBasicBlockProfilerData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ITERATOR_MAP_HELPER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_FixedDoubleArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_FOREIGN_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSRegExpStringIterator_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_MICROTASK_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmCustomMap_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_BOUND_FUNCTION_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TurbofanType_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_CppGCManagedBase_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_GLOBAL_DICTIONARY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmTagObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SORT_STATE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmGlobalObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_TEMPORAL_DURATION_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSDurationFormat_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_DISPOSABLE_STACK_BASE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ObjectHashTable_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SCOPE_INFO_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSTemporalPlainDate_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_NATIVE_CONTEXT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_FixedArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_CUSTOM_MAP_WRAPPER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_SeqTwoByteString_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TURBOSHAFT_FLOAT64_TYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SYMBOL_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSAPIObjectWithEmbedderSlots_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_ON_HEAP_BASIC_BLOCK_PROFILER_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSSyncDisposableStack_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_FIXED_DOUBLE_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_FixedArrayBase_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_REGEXP_STRING_ITERATOR_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_BigInt_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_CUSTOM_MAP_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSValidIteratorWrapper_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TURBOFAN_TYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSFunctionWithPrototype_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_CPP_GC_MANAGED_BASE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_DictionaryTemplateInfo_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_TAG_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_FeedbackMetadata_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_GLOBAL_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSIteratorFilterHelper_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_DURATION_FORMAT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TurbofanOtherNumberConstantType_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_OBJECT_HASH_TABLE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_DataHandler_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_TEMPORAL_PLAIN_DATE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_SeqString_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_FIXED_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ExternalTwoByteString_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SEQ_TWO_BYTE_STRING_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_PreparseData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_Context_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JSAPI_OBJECT_WITH_EMBEDDER_SLOTS_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_OrderedHashMap_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_SYNC_DISPOSABLE_STACK_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ByteArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_FIXED_ARRAY_BASE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSSpecialObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_BIGINT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSIteratorZipKeyedHelper_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_VALID_ITERATOR_WRAPPER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSTemporalPlainMonthDay_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_FUNCTION_WITH_PROTOTYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TransitionArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_DICTIONARY_TEMPLATE_INFO_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_Cell_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_FEEDBACK_METADATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_SimpleNameDictionary_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ITERATOR_FILTER_HELPER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_Boolean_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_SlicedString_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_DATA_HANDLER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmExceptionPackage_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SEQ_STRING_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmStackObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_EXTERNAL_TWO_BYTE_STRING_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TurboshaftWord32RangeType_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_PREPARSE_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSAsyncFromSyncIterator_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_CONTEXT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_AbstractCode_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_ORDERED_HASH_MAP_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSGlobalObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_BYTE_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_Oddball_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_SPECIAL_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_FixedArrayExact_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ITERATOR_ZIP_KEYED_HELPER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ClosureFeedbackCellArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_TEMPORAL_PLAIN_MONTH_DAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_Struct_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TRANSITION_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_StoreHandler_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_CELL_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_Name_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SIMPLE_NAME_DICTIONARY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_Module_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_BOOLEAN_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_CoverageInfo_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SLICED_STRING_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_GcSafeCode_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_EXCEPTION_PACKAGE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmStruct_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_STACK_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_PropertyCell_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TURBOSHAFT_WORD32_RANGE_TYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_NormalizedMapCache_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ASYNC_FROM_SYNC_ITERATOR_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSSegmentDataObjectWithIsWordLike_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_ABSTRACT_CODE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmStringViewIter_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_GLOBAL_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_InternalizedString_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_ODDBALL_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSCollection_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_FIXED_ARRAY_EXACT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ExternalString_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_CLOSURE_FEEDBACK_CELL_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_SmallOrderedHashMap_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_STRUCT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TurboshaftFloat64RangeType_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_STORE_HANDLER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSMapIterator_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_NAME_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_BigIntBase_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_MODULE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSModuleNamespace_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_COVERAGE_INFO_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_SharedFunctionInfo_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_GC_SAFE_CODE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSArrayIterator_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_STRUCT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_OrderedNameDictionary_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_PROPERTY_CELL_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_StringSet_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_NORMALIZED_MAP_CACHE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSRelativeTimeFormat_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_SEGMENT_DATA_OBJECT_WITH_IS_WORD_LIKE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmNull_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_STRING_VIEW_ITER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSProxy_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_INTERNALIZED_STRING_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_Map_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_COLLECTION_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TemplateLiteralObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_EXTERNAL_STRING_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SMALL_ORDERED_HASH_MAP_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmTypeInfo_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TURBOSHAFT_FLOAT64_RANGE_TYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_CppHeapExternalObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_MAP_ITERATOR_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSArrayBufferView_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_BIGINT_BASE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSV8BreakIterator_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_MODULE_NAMESPACE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSIteratorFlatMapHelper_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SHARED_FUNCTION_INFO_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TurboshaftWord64Type_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ARRAY_ITERATOR_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSStringIterator_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_ORDERED_NAME_DICTIONARY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSListFormat_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_STRING_SET_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSPluralRules_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_RELATIVE_TIME_FORMAT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSSegmentIterator_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_NULL_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmContinuationObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_PROXY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSDateTimeFormat_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_MAP_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ExternalOneByteString_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TEMPLATE_LITERAL_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSAsyncGeneratorObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSTemporalPlainDateTime_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_TYPE_INFO_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ArrayList_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_CPP_HEAP_EXTERNAL_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_DoubleStringCache_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ARRAY_BUFFER_VIEW_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_FreeSpace_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JSV8_BREAK_ITERATOR_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSIteratorHelper_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ITERATOR_FLAT_MAP_HELPER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_LoadHandler_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TURBOSHAFT_WORD64_TYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSDate_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_STRING_ITERATOR_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSNumberFormat_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_LIST_FORMAT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ObjectTemplateInfo_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_PLURAL_RULES_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmValueObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_SEGMENT_ITERATOR_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_Hole_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_CONTINUATION_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_NameDictionary_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_DATE_TIME_FORMAT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSDeferredModuleNamespace_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_EXTERNAL_ONE_BYTE_STRING_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSSet_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ASYNC_GENERATOR_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_SimpleNumberDictionary_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_TEMPORAL_PLAIN_DATE_TIME_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TurbofanUnionType_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_ARRAY_LIST_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmTableObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_DOUBLE_STRING_CACHE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_FeedbackVector_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_FREE_SPACE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WeakFixedArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ITERATOR_HELPER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSDetachedTypedArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_LOAD_HANDLER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSReceiver_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_DATE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSTemporalInstant_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_NUMBER_FORMAT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ObjectTwoHashTable_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_OBJECT_TEMPLATE_INFO_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TurboshaftWord64SetType_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_VALUE_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TurboshaftType_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_HOLE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_DescriptorArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_NAME_DICTIONARY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSCollectionIterator_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_DEFERRED_MODULE_NAMESPACE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSFunctionWithoutPrototype_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_SET_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSWeakSet_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SIMPLE_NUMBER_DICTIONARY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSAsyncFunctionObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TURBOFAN_UNION_TYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_TABLE_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSFunctionOrBoundFunctionOrWrappedFunction_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_FEEDBACK_VECTOR_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_SourceTextModule_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WEAK_FIXED_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_String_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_DETACHED_TYPED_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_PromiseReactionJobTask_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_RECEIVER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSFunction_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_TEMPORAL_INSTANT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_FunctionTemplateInfo_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_OBJECT_TWO_HASH_TABLE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSShadowRealm_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TURBOSHAFT_WORD64_SET_TYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSTemporalPlainTime_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TURBOSHAFT_TYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_MegaDomHandler_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_DESCRIPTOR_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_SmallOrderedHashSet_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_COLLECTION_ITERATOR_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TurboshaftFloat64SetType_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_FUNCTION_WITHOUT_PROTOTYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSWeakMap_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_WEAK_SET_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_EphemeronHashTable_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ASYNC_FUNCTION_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_OrderedHashSet_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmModuleObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSWeakCollection_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SOURCE_TEXT_MODULE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TurbofanHeapConstantType_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_STRING_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSAsyncDisposableStack_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_PROMISE_REACTION_JOB_TASK_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSIteratorDropHelper_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_FUNCTION_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_RegExpMatchInfo_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_FUNCTION_TEMPLATE_INFO_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_HashSeedWrapper_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_SHADOW_REALM_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_AccessorInfo_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_TEMPORAL_PLAIN_TIME_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSArrayBuffer_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_MEGA_DOM_HANDLER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TemplateInfoWithProperties_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SMALL_ORDERED_HASH_SET_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_PrimitiveHeapObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TURBOSHAFT_FLOAT64_SET_TYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_SwissNameDictionary_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_WEAK_MAP_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TurboshaftWord32Type_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_EPHEMERON_HASH_TABLE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmResumeData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_ORDERED_HASH_SET_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSSegmenter_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_MODULE_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmSuspendingObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_WEAK_COLLECTION_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSRawJson_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TURBOFAN_HEAP_CONSTANT_TYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSArgumentsObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ASYNC_DISPOSABLE_STACK_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSCustomElementsObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ITERATOR_DROP_HELPER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSMessageObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_REGEXP_MATCH_INFO_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_SourceTextModuleInfo_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_HASH_SEED_WRAPPER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSDisplayNames_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_ACCESSOR_INFO_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_DependentCode_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ARRAY_BUFFER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmFuncRef_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TEMPLATE_INFO_WITH_PROPERTIES_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSIteratorHelperSimple_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_PRIMITIVE_HEAP_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_SyntheticModule_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SWISS_NAME_DICTIONARY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WeakArrayList_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TURBOSHAFT_WORD32_TYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TurbofanRangeType_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_RESUME_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ScriptContextTable_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_SEGMENTER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ThinString_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_SUSPENDING_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSExternalObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_RAW_JSON_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSRabGsabDataView_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ARGUMENTS_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_SloppyArgumentsElements_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_CUSTOM_ELEMENTS_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmInstanceObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_MESSAGE_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSSetIterator_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SOURCE_TEXT_MODULE_INFO_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSRegExp_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_DISPLAY_NAMES_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSFinalizationRegistry_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_DEPENDENT_CODE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ObjectBoilerplateDescription_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_FUNC_REF_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ContextCell_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ITERATOR_HELPER_SIMPLE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSIteratorTakeHelper_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SYNTHETIC_MODULE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_AllocationSite_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WEAK_ARRAY_LIST_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_RegisteredSymbolTable_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TURBOFAN_RANGE_TYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSObjectWithEmbedderSlots_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SCRIPT_CONTEXT_TABLE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSMap_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_THIN_STRING_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSDataView_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_EXTERNAL_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TurboshaftWord32SetType_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_RAB_GSAB_DATA_VIEW_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSSegmentDataObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SLOPPY_ARGUMENTS_ELEMENTS_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmMemoryObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_INSTANCE_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TurboshaftWord64RangeType_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_SET_ITERATOR_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_HeapNumber_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_REGEXP_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSDataViewOrRabGsabDataView_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_FINALIZATION_REGISTRY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSCollator_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_OBJECT_BOILERPLATE_DESCRIPTION_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSTypedArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_CONTEXT_CELL_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSLocale_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_ITERATOR_TAKE_HELPER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WeakHomomorphicFixedArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_ALLOCATION_SITE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_PropertyArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_REGISTERED_SYMBOL_TABLE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WeakCell_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_OBJECT_WITH_EMBEDDER_SLOTS_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_FeedbackCell_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_MAP_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_CompilationCacheTable_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_DATA_VIEW_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSIteratorZipHelper_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TURBOSHAFT_WORD32_SET_TYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ConsString_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_SEGMENT_DATA_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSPrimitiveWrapper_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_MEMORY_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_EmbedderDataArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TURBOSHAFT_WORD64_RANGE_TYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ObjectHashSet_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_HEAP_NUMBER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSSegments_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_DATA_VIEW_OR_RAB_GSAB_DATA_VIEW_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSGeneratorObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_COLLATOR_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TurbofanBitsetType_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_TYPED_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_JSGlobalProxy_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_JS_LOCALE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub unsafe fn _As_AtomRegExpData_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut AtomRegExpData {
-    _As_AtomRegExpData((*obj).base.ptr())
+pub static AS_WEAK_HOMOMORPHIC_FIXED_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub static AS_PROPERTY_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub static AS_WEAK_CELL_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub static AS_FEEDBACK_CELL_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub static AS_COMPILATION_CACHE_TABLE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub static AS_JS_ITERATOR_ZIP_HELPER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub static AS_CONS_STRING_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub static AS_JS_PRIMITIVE_WRAPPER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub static AS_EMBEDDER_DATA_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub static AS_OBJECT_HASH_SET_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub static AS_JS_SEGMENTS_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub static AS_JS_GENERATOR_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub static AS_TURBOFAN_BITSET_TYPE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub static AS_JS_GLOBAL_PROXY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub unsafe fn _as_atom_regexp_data_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut AtomRegExpData {
+    _as_atom_regexp_data((*obj).base.ptr())
 }
 
-pub unsafe fn _As_AtomRegExpData(ptr: usize) -> *mut *mut AtomRegExpData {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<AtomRegExpData>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_AtomRegExpData_result_guard.begin() {
-        *_As_AtomRegExpData_result.p() = tagged.op_arrow();
-        _As_AtomRegExpData_result_guard.end();
+pub unsafe fn _as_atom_regexp_data(ptr: usize) -> *mut *mut AtomRegExpData {
+    let tagged = unchecked_cast::<Tagged<AtomRegExpData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_ATOM_REGEXP_DATA_RESULT_GUARD.begin() {
+        *AS_ATOM_REGEXP_DATA_RESULT.p() = tagged.arrow();
+        AS_ATOM_REGEXP_DATA_RESULT_GUARD.end();
     }
-    *_As_AtomRegExpData_result.p() = tagged.op_arrow();
-    _As_AtomRegExpData_result.p()
+    *AS_ATOM_REGEXP_DATA_RESULT.p() = tagged.arrow();
+    AS_ATOM_REGEXP_DATA_RESULT.p()
 }
 
-pub unsafe fn _As_BytecodeArray_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut BytecodeArray {
-    _As_BytecodeArray((*obj).base.ptr())
+pub unsafe fn _as_bytecode_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut BytecodeArray {
+    _as_bytecode_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_BytecodeArray(ptr: usize) -> *mut *mut BytecodeArray {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<BytecodeArray>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_BytecodeArray_result_guard.begin() {
-        *_As_BytecodeArray_result.p() = tagged.op_arrow();
-        _As_BytecodeArray_result_guard.end();
+pub unsafe fn _as_bytecode_array(ptr: usize) -> *mut *mut BytecodeArray {
+    let tagged = unchecked_cast::<Tagged<BytecodeArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_BYTECODE_ARRAY_RESULT_GUARD.begin() {
+        *AS_BYTECODE_ARRAY_RESULT.p() = tagged.arrow();
+        AS_BYTECODE_ARRAY_RESULT_GUARD.end();
     }
-    *_As_BytecodeArray_result.p() = tagged.op_arrow();
-    _As_BytecodeArray_result.p()
+    *AS_BYTECODE_ARRAY_RESULT.p() = tagged.arrow();
+    AS_BYTECODE_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_Code_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut Code {
-    _As_Code((*obj).base.ptr())
-}
+pub unsafe fn _as_code_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut Code { _as_code((*obj).base.ptr()) }
 
-pub unsafe fn _As_Code(ptr: usize) -> *mut *mut Code {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<Code>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_Code_result_guard.begin() {
-        *_As_Code_result.p() = tagged.op_arrow();
-        _As_Code_result_guard.end();
+pub unsafe fn _as_code(ptr: usize) -> *mut *mut Code {
+    let tagged = unchecked_cast::<Tagged<Code>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_CODE_RESULT_GUARD.begin() {
+        *AS_CODE_RESULT.p() = tagged.arrow();
+        AS_CODE_RESULT_GUARD.end();
     }
-    *_As_Code_result.p() = tagged.op_arrow();
-    _As_Code_result.p()
+    *AS_CODE_RESULT.p() = tagged.arrow();
+    AS_CODE_RESULT.p()
 }
 
-pub unsafe fn _As_DebugInfo_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut DebugInfo {
-    _As_DebugInfo((*obj).base.ptr())
+pub unsafe fn _as_debug_info_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut DebugInfo {
+    _as_debug_info((*obj).base.ptr())
 }
 
-pub unsafe fn _As_DebugInfo(ptr: usize) -> *mut *mut DebugInfo {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<DebugInfo>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_DebugInfo_result_guard.begin() {
-        *_As_DebugInfo_result.p() = tagged.op_arrow();
-        _As_DebugInfo_result_guard.end();
+pub unsafe fn _as_debug_info(ptr: usize) -> *mut *mut DebugInfo {
+    let tagged = unchecked_cast::<Tagged<DebugInfo>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_DEBUG_INFO_RESULT_GUARD.begin() {
+        *AS_DEBUG_INFO_RESULT.p() = tagged.arrow();
+        AS_DEBUG_INFO_RESULT_GUARD.end();
     }
-    *_As_DebugInfo_result.p() = tagged.op_arrow();
-    _As_DebugInfo_result.p()
+    *AS_DEBUG_INFO_RESULT.p() = tagged.arrow();
+    AS_DEBUG_INFO_RESULT.p()
 }
 
-pub unsafe fn _As_ExposedTrustedObject_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut ExposedTrustedObject {
-    _As_ExposedTrustedObject((*obj).base.ptr())
+pub unsafe fn _as_exposed_trusted_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut ExposedTrustedObject {
+    _as_exposed_trusted_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ExposedTrustedObject(ptr: usize) -> *mut *mut ExposedTrustedObject {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<ExposedTrustedObject>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_ExposedTrustedObject_result_guard.begin() {
-        *_As_ExposedTrustedObject_result.p() = tagged.op_arrow();
-        _As_ExposedTrustedObject_result_guard.end();
+pub unsafe fn _as_exposed_trusted_object(ptr: usize) -> *mut *mut ExposedTrustedObject {
+    let tagged = unchecked_cast::<Tagged<ExposedTrustedObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_EXPOSED_TRUSTED_OBJECT_RESULT_GUARD.begin() {
+        *AS_EXPOSED_TRUSTED_OBJECT_RESULT.p() = tagged.arrow();
+        AS_EXPOSED_TRUSTED_OBJECT_RESULT_GUARD.end();
     }
-    *_As_ExposedTrustedObject_result.p() = tagged.op_arrow();
-    _As_ExposedTrustedObject_result.p()
+    *AS_EXPOSED_TRUSTED_OBJECT_RESULT.p() = tagged.arrow();
+    AS_EXPOSED_TRUSTED_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_InstructionStream_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut InstructionStream {
-    _As_InstructionStream((*obj).base.ptr())
+pub unsafe fn _as_instruction_stream_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut InstructionStream {
+    _as_instruction_stream((*obj).base.ptr())
 }
 
-pub unsafe fn _As_InstructionStream(ptr: usize) -> *mut *mut InstructionStream {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<InstructionStream>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_InstructionStream_result_guard.begin() {
-        *_As_InstructionStream_result.p() = tagged.op_arrow();
-        _As_InstructionStream_result_guard.end();
+pub unsafe fn _as_instruction_stream(ptr: usize) -> *mut *mut InstructionStream {
+    let tagged = unchecked_cast::<Tagged<InstructionStream>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_INSTRUCTION_STREAM_RESULT_GUARD.begin() {
+        *AS_INSTRUCTION_STREAM_RESULT.p() = tagged.arrow();
+        AS_INSTRUCTION_STREAM_RESULT_GUARD.end();
     }
-    *_As_InstructionStream_result.p() = tagged.op_arrow();
-    _As_InstructionStream_result.p()
+    *AS_INSTRUCTION_STREAM_RESULT.p() = tagged.arrow();
+    AS_INSTRUCTION_STREAM_RESULT.p()
 }
 
-pub unsafe fn _As_InterpreterData_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut InterpreterData {
-    _As_InterpreterData((*obj).base.ptr())
+pub unsafe fn _as_interpreter_data_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut InterpreterData {
+    _as_interpreter_data((*obj).base.ptr())
 }
 
-pub unsafe fn _As_InterpreterData(ptr: usize) -> *mut *mut InterpreterData {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<InterpreterData>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_InterpreterData_result_guard.begin() {
-        *_As_InterpreterData_result.p() = tagged.op_arrow();
-        _As_InterpreterData_result_guard.end();
+pub unsafe fn _as_interpreter_data(ptr: usize) -> *mut *mut InterpreterData {
+    let tagged = unchecked_cast::<Tagged<InterpreterData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_INTERPRETER_DATA_RESULT_GUARD.begin() {
+        *AS_INTERPRETER_DATA_RESULT.p() = tagged.arrow();
+        AS_INTERPRETER_DATA_RESULT_GUARD.end();
     }
-    *_As_InterpreterData_result.p() = tagged.op_arrow();
-    _As_InterpreterData_result.p()
+    *AS_INTERPRETER_DATA_RESULT.p() = tagged.arrow();
+    AS_INTERPRETER_DATA_RESULT.p()
 }
 
-pub unsafe fn _As_IrRegExpData_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut IrRegExpData {
-    _As_IrRegExpData((*obj).base.ptr())
+pub unsafe fn _as_ir_regexp_data_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut IrRegExpData {
+    _as_ir_regexp_data((*obj).base.ptr())
 }
 
-pub unsafe fn _As_IrRegExpData(ptr: usize) -> *mut *mut IrRegExpData {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<IrRegExpData>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_IrRegExpData_result_guard.begin() {
-        *_As_IrRegExpData_result.p() = tagged.op_arrow();
-        _As_IrRegExpData_result_guard.end();
+pub unsafe fn _as_ir_regexp_data(ptr: usize) -> *mut *mut IrRegExpData {
+    let tagged = unchecked_cast::<Tagged<IrRegExpData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_IR_REGEXP_DATA_RESULT_GUARD.begin() {
+        *AS_IR_REGEXP_DATA_RESULT.p() = tagged.arrow();
+        AS_IR_REGEXP_DATA_RESULT_GUARD.end();
     }
-    *_As_IrRegExpData_result.p() = tagged.op_arrow();
-    _As_IrRegExpData_result.p()
+    *AS_IR_REGEXP_DATA_RESULT.p() = tagged.arrow();
+    AS_IR_REGEXP_DATA_RESULT.p()
 }
 
-pub unsafe fn _As_ProtectedFixedArray_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut ProtectedFixedArray {
-    _As_ProtectedFixedArray((*obj).base.ptr())
+pub unsafe fn _as_protected_fixed_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut ProtectedFixedArray {
+    _as_protected_fixed_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ProtectedFixedArray(ptr: usize) -> *mut *mut ProtectedFixedArray {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<ProtectedFixedArray>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_ProtectedFixedArray_result_guard.begin() {
-        *_As_ProtectedFixedArray_result.p() = tagged.op_arrow();
-        _As_ProtectedFixedArray_result_guard.end();
+pub unsafe fn _as_protected_fixed_array(ptr: usize) -> *mut *mut ProtectedFixedArray {
+    let tagged = unchecked_cast::<Tagged<ProtectedFixedArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_PROTECTED_FIXED_ARRAY_RESULT_GUARD.begin() {
+        *AS_PROTECTED_FIXED_ARRAY_RESULT.p() = tagged.arrow();
+        AS_PROTECTED_FIXED_ARRAY_RESULT_GUARD.end();
     }
-    *_As_ProtectedFixedArray_result.p() = tagged.op_arrow();
-    _As_ProtectedFixedArray_result.p()
+    *AS_PROTECTED_FIXED_ARRAY_RESULT.p() = tagged.arrow();
+    AS_PROTECTED_FIXED_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_ProtectedWeakFixedArray_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_protected_weak_fixed_array_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut ProtectedWeakFixedArray {
-    _As_ProtectedWeakFixedArray((*obj).base.ptr())
+    _as_protected_weak_fixed_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_ProtectedWeakFixedArray(ptr: usize) -> *mut *mut ProtectedWeakFixedArray {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<ProtectedWeakFixedArray>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_ProtectedWeakFixedArray_result_guard.begin() {
-        *_As_ProtectedWeakFixedArray_result.p() = tagged.op_arrow();
-        _As_ProtectedWeakFixedArray_result_guard.end();
+pub unsafe fn _as_protected_weak_fixed_array(ptr: usize) -> *mut *mut ProtectedWeakFixedArray {
+    let tagged = unchecked_cast::<Tagged<ProtectedWeakFixedArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_PROTECTED_WEAK_FIXED_ARRAY_RESULT_GUARD.begin() {
+        *AS_PROTECTED_WEAK_FIXED_ARRAY_RESULT.p() = tagged.arrow();
+        AS_PROTECTED_WEAK_FIXED_ARRAY_RESULT_GUARD.end();
     }
-    *_As_ProtectedWeakFixedArray_result.p() = tagged.op_arrow();
-    _As_ProtectedWeakFixedArray_result.p()
+    *AS_PROTECTED_WEAK_FIXED_ARRAY_RESULT.p() = tagged.arrow();
+    AS_PROTECTED_WEAK_FIXED_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_RegExpData_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut RegExpData {
-    _As_RegExpData((*obj).base.ptr())
+pub unsafe fn _as_regexp_data_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut RegExpData {
+    _as_regexp_data((*obj).base.ptr())
 }
 
-pub unsafe fn _As_RegExpData(ptr: usize) -> *mut *mut RegExpData {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<RegExpData>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_RegExpData_result_guard.begin() {
-        *_As_RegExpData_result.p() = tagged.op_arrow();
-        _As_RegExpData_result_guard.end();
+pub unsafe fn _as_regexp_data(ptr: usize) -> *mut *mut RegExpData {
+    let tagged = unchecked_cast::<Tagged<RegExpData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_REGEXP_DATA_RESULT_GUARD.begin() {
+        *AS_REGEXP_DATA_RESULT.p() = tagged.arrow();
+        AS_REGEXP_DATA_RESULT_GUARD.end();
     }
-    *_As_RegExpData_result.p() = tagged.op_arrow();
-    _As_RegExpData_result.p()
+    *AS_REGEXP_DATA_RESULT.p() = tagged.arrow();
+    AS_REGEXP_DATA_RESULT.p()
 }
 
-pub unsafe fn _As_SharedFunctionInfoWrapper_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_shared_function_info_wrapper_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut SharedFunctionInfoWrapper {
-    _As_SharedFunctionInfoWrapper((*obj).base.ptr())
+    _as_shared_function_info_wrapper((*obj).base.ptr())
 }
 
-pub unsafe fn _As_SharedFunctionInfoWrapper(ptr: usize) -> *mut *mut SharedFunctionInfoWrapper {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<SharedFunctionInfoWrapper>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_SharedFunctionInfoWrapper_result_guard.begin() {
-        *_As_SharedFunctionInfoWrapper_result.p() = tagged.op_arrow();
-        _As_SharedFunctionInfoWrapper_result_guard.end();
+pub unsafe fn _as_shared_function_info_wrapper(ptr: usize) -> *mut *mut SharedFunctionInfoWrapper {
+    let tagged = unchecked_cast::<Tagged<SharedFunctionInfoWrapper>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_SHARED_FUNCTION_INFO_WRAPPER_RESULT_GUARD.begin() {
+        *AS_SHARED_FUNCTION_INFO_WRAPPER_RESULT.p() = tagged.arrow();
+        AS_SHARED_FUNCTION_INFO_WRAPPER_RESULT_GUARD.end();
     }
-    *_As_SharedFunctionInfoWrapper_result.p() = tagged.op_arrow();
-    _As_SharedFunctionInfoWrapper_result.p()
+    *AS_SHARED_FUNCTION_INFO_WRAPPER_RESULT.p() = tagged.arrow();
+    AS_SHARED_FUNCTION_INFO_WRAPPER_RESULT.p()
 }
 
-pub unsafe fn _As_TrustedByteArray_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut TrustedByteArray {
-    _As_TrustedByteArray((*obj).base.ptr())
+pub unsafe fn _as_trusted_byte_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TrustedByteArray {
+    _as_trusted_byte_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TrustedByteArray(ptr: usize) -> *mut *mut TrustedByteArray {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<TrustedByteArray>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_TrustedByteArray_result_guard.begin() {
-        *_As_TrustedByteArray_result.p() = tagged.op_arrow();
-        _As_TrustedByteArray_result_guard.end();
+pub unsafe fn _as_trusted_byte_array(ptr: usize) -> *mut *mut TrustedByteArray {
+    let tagged = unchecked_cast::<Tagged<TrustedByteArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TRUSTED_BYTE_ARRAY_RESULT_GUARD.begin() {
+        *AS_TRUSTED_BYTE_ARRAY_RESULT.p() = tagged.arrow();
+        AS_TRUSTED_BYTE_ARRAY_RESULT_GUARD.end();
     }
-    *_As_TrustedByteArray_result.p() = tagged.op_arrow();
-    _As_TrustedByteArray_result.p()
+    *AS_TRUSTED_BYTE_ARRAY_RESULT.p() = tagged.arrow();
+    AS_TRUSTED_BYTE_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_TrustedFixedArray_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut TrustedFixedArray {
-    _As_TrustedFixedArray((*obj).base.ptr())
+pub unsafe fn _as_trusted_fixed_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TrustedFixedArray {
+    _as_trusted_fixed_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TrustedFixedArray(ptr: usize) -> *mut *mut TrustedFixedArray {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<TrustedFixedArray>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_TrustedFixedArray_result_guard.begin() {
-        *_As_TrustedFixedArray_result.p() = tagged.op_arrow();
-        _As_TrustedFixedArray_result_guard.end();
+pub unsafe fn _as_trusted_fixed_array(ptr: usize) -> *mut *mut TrustedFixedArray {
+    let tagged = unchecked_cast::<Tagged<TrustedFixedArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TRUSTED_FIXED_ARRAY_RESULT_GUARD.begin() {
+        *AS_TRUSTED_FIXED_ARRAY_RESULT.p() = tagged.arrow();
+        AS_TRUSTED_FIXED_ARRAY_RESULT_GUARD.end();
     }
-    *_As_TrustedFixedArray_result.p() = tagged.op_arrow();
-    _As_TrustedFixedArray_result.p()
+    *AS_TRUSTED_FIXED_ARRAY_RESULT.p() = tagged.arrow();
+    AS_TRUSTED_FIXED_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_TrustedFixedArrayBase_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut TrustedFixedArrayBase {
-    _As_TrustedFixedArrayBase((*obj).base.ptr())
+pub unsafe fn _as_trusted_fixed_array_base_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TrustedFixedArrayBase {
+    _as_trusted_fixed_array_base((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TrustedFixedArrayBase(ptr: usize) -> *mut *mut TrustedFixedArrayBase {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<TrustedFixedArrayBase>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_TrustedFixedArrayBase_result_guard.begin() {
-        *_As_TrustedFixedArrayBase_result.p() = tagged.op_arrow();
-        _As_TrustedFixedArrayBase_result_guard.end();
+pub unsafe fn _as_trusted_fixed_array_base(ptr: usize) -> *mut *mut TrustedFixedArrayBase {
+    let tagged = unchecked_cast::<Tagged<TrustedFixedArrayBase>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TRUSTED_FIXED_ARRAY_BASE_RESULT_GUARD.begin() {
+        *AS_TRUSTED_FIXED_ARRAY_BASE_RESULT.p() = tagged.arrow();
+        AS_TRUSTED_FIXED_ARRAY_BASE_RESULT_GUARD.end();
     }
-    *_As_TrustedFixedArrayBase_result.p() = tagged.op_arrow();
-    _As_TrustedFixedArrayBase_result.p()
+    *AS_TRUSTED_FIXED_ARRAY_BASE_RESULT.p() = tagged.arrow();
+    AS_TRUSTED_FIXED_ARRAY_BASE_RESULT.p()
 }
 
-pub unsafe fn _As_TrustedForeign_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut TrustedForeign {
-    _As_TrustedForeign((*obj).base.ptr())
+pub unsafe fn _as_trusted_foreign_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TrustedForeign {
+    _as_trusted_foreign((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TrustedForeign(ptr: usize) -> *mut *mut TrustedForeign {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<TrustedForeign>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_TrustedForeign_result_guard.begin() {
-        *_As_TrustedForeign_result.p() = tagged.op_arrow();
-        _As_TrustedForeign_result_guard.end();
+pub unsafe fn _as_trusted_foreign(ptr: usize) -> *mut *mut TrustedForeign {
+    let tagged = unchecked_cast::<Tagged<TrustedForeign>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TRUSTED_FOREIGN_RESULT_GUARD.begin() {
+        *AS_TRUSTED_FOREIGN_RESULT.p() = tagged.arrow();
+        AS_TRUSTED_FOREIGN_RESULT_GUARD.end();
     }
-    *_As_TrustedForeign_result.p() = tagged.op_arrow();
-    _As_TrustedForeign_result.p()
+    *AS_TRUSTED_FOREIGN_RESULT.p() = tagged.arrow();
+    AS_TRUSTED_FOREIGN_RESULT.p()
 }
 
-pub unsafe fn _As_TrustedObject_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut TrustedObject {
-    _As_TrustedObject((*obj).base.ptr())
+pub unsafe fn _as_trusted_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TrustedObject {
+    _as_trusted_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TrustedObject(ptr: usize) -> *mut *mut TrustedObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<TrustedObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_TrustedObject_result_guard.begin() {
-        *_As_TrustedObject_result.p() = tagged.op_arrow();
-        _As_TrustedObject_result_guard.end();
+pub unsafe fn _as_trusted_object(ptr: usize) -> *mut *mut TrustedObject {
+    let tagged = unchecked_cast::<Tagged<TrustedObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TRUSTED_OBJECT_RESULT_GUARD.begin() {
+        *AS_TRUSTED_OBJECT_RESULT.p() = tagged.arrow();
+        AS_TRUSTED_OBJECT_RESULT_GUARD.end();
     }
-    *_As_TrustedObject_result.p() = tagged.op_arrow();
-    _As_TrustedObject_result.p()
+    *AS_TRUSTED_OBJECT_RESULT.p() = tagged.arrow();
+    AS_TRUSTED_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_TrustedWeakFixedArray_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut TrustedWeakFixedArray {
-    _As_TrustedWeakFixedArray((*obj).base.ptr())
+pub unsafe fn _as_trusted_weak_fixed_array_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut TrustedWeakFixedArray {
+    _as_trusted_weak_fixed_array((*obj).base.ptr())
 }
 
-pub unsafe fn _As_TrustedWeakFixedArray(ptr: usize) -> *mut *mut TrustedWeakFixedArray {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<TrustedWeakFixedArray>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_TrustedWeakFixedArray_result_guard.begin() {
-        *_As_TrustedWeakFixedArray_result.p() = tagged.op_arrow();
-        _As_TrustedWeakFixedArray_result_guard.end();
+pub unsafe fn _as_trusted_weak_fixed_array(ptr: usize) -> *mut *mut TrustedWeakFixedArray {
+    let tagged = unchecked_cast::<Tagged<TrustedWeakFixedArray>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TRUSTED_WEAK_FIXED_ARRAY_RESULT_GUARD.begin() {
+        *AS_TRUSTED_WEAK_FIXED_ARRAY_RESULT.p() = tagged.arrow();
+        AS_TRUSTED_WEAK_FIXED_ARRAY_RESULT_GUARD.end();
     }
-    *_As_TrustedWeakFixedArray_result.p() = tagged.op_arrow();
-    _As_TrustedWeakFixedArray_result.p()
+    *AS_TRUSTED_WEAK_FIXED_ARRAY_RESULT.p() = tagged.arrow();
+    AS_TRUSTED_WEAK_FIXED_ARRAY_RESULT.p()
 }
 
-pub unsafe fn _As_UncompiledData_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut UncompiledData {
-    _As_UncompiledData((*obj).base.ptr())
+pub unsafe fn _as_uncompiled_data_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut UncompiledData {
+    _as_uncompiled_data((*obj).base.ptr())
 }
 
-pub unsafe fn _As_UncompiledData(ptr: usize) -> *mut *mut UncompiledData {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<UncompiledData>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_UncompiledData_result_guard.begin() {
-        *_As_UncompiledData_result.p() = tagged.op_arrow();
-        _As_UncompiledData_result_guard.end();
+pub unsafe fn _as_uncompiled_data(ptr: usize) -> *mut *mut UncompiledData {
+    let tagged = unchecked_cast::<Tagged<UncompiledData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_UNCOMPILED_DATA_RESULT_GUARD.begin() {
+        *AS_UNCOMPILED_DATA_RESULT.p() = tagged.arrow();
+        AS_UNCOMPILED_DATA_RESULT_GUARD.end();
     }
-    *_As_UncompiledData_result.p() = tagged.op_arrow();
-    _As_UncompiledData_result.p()
+    *AS_UNCOMPILED_DATA_RESULT.p() = tagged.arrow();
+    AS_UNCOMPILED_DATA_RESULT.p()
 }
 
-pub unsafe fn _As_UncompiledDataWithPreparseData_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_uncompiled_data_with_preparse_data_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut UncompiledDataWithPreparseData {
-    _As_UncompiledDataWithPreparseData((*obj).base.ptr())
+    _as_uncompiled_data_with_preparse_data((*obj).base.ptr())
 }
 
-pub unsafe fn _As_UncompiledDataWithPreparseData(ptr: usize) -> *mut *mut UncompiledDataWithPreparseData {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<UncompiledDataWithPreparseData>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_UncompiledDataWithPreparseData_result_guard.begin() {
-        *_As_UncompiledDataWithPreparseData_result.p() = tagged.op_arrow();
-        _As_UncompiledDataWithPreparseData_result_guard.end();
+pub unsafe fn _as_uncompiled_data_with_preparse_data(ptr: usize) -> *mut *mut UncompiledDataWithPreparseData {
+    let tagged = unchecked_cast::<Tagged<UncompiledDataWithPreparseData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_UNCOMPILED_DATA_WITH_PREPARSE_DATA_RESULT_GUARD.begin() {
+        *AS_UNCOMPILED_DATA_WITH_PREPARSE_DATA_RESULT.p() = tagged.arrow();
+        AS_UNCOMPILED_DATA_WITH_PREPARSE_DATA_RESULT_GUARD.end();
     }
-    *_As_UncompiledDataWithPreparseData_result.p() = tagged.op_arrow();
-    _As_UncompiledDataWithPreparseData_result.p()
+    *AS_UNCOMPILED_DATA_WITH_PREPARSE_DATA_RESULT.p() = tagged.arrow();
+    AS_UNCOMPILED_DATA_WITH_PREPARSE_DATA_RESULT.p()
 }
 
-pub unsafe fn _As_UncompiledDataWithPreparseDataAndJob_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_uncompiled_data_with_preparse_data_and_job_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut UncompiledDataWithPreparseDataAndJob {
-    _As_UncompiledDataWithPreparseDataAndJob((*obj).base.ptr())
+    _as_uncompiled_data_with_preparse_data_and_job((*obj).base.ptr())
 }
 
-pub unsafe fn _As_UncompiledDataWithPreparseDataAndJob(ptr: usize) -> *mut *mut UncompiledDataWithPreparseDataAndJob {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<UncompiledDataWithPreparseDataAndJob>(
-        GetObjectFromRaw(ptr as *mut rt::c_void),
-    );
-    if _As_UncompiledDataWithPreparseDataAndJob_result_guard.begin() {
-        *_As_UncompiledDataWithPreparseDataAndJob_result.p() = tagged.op_arrow();
-        _As_UncompiledDataWithPreparseDataAndJob_result_guard.end();
+pub unsafe fn _as_uncompiled_data_with_preparse_data_and_job(
+    ptr: usize,
+) -> *mut *mut UncompiledDataWithPreparseDataAndJob {
+    let tagged =
+        unchecked_cast::<Tagged<UncompiledDataWithPreparseDataAndJob>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_RESULT_GUARD.begin() {
+        *AS_UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_RESULT.p() = tagged.arrow();
+        AS_UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_RESULT_GUARD.end();
     }
-    *_As_UncompiledDataWithPreparseDataAndJob_result.p() = tagged.op_arrow();
-    _As_UncompiledDataWithPreparseDataAndJob_result.p()
+    *AS_UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_RESULT.p() = tagged.arrow();
+    AS_UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_RESULT.p()
 }
 
-pub unsafe fn _As_UncompiledDataWithoutPreparseData_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_uncompiled_data_without_preparse_data_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut UncompiledDataWithoutPreparseData {
-    _As_UncompiledDataWithoutPreparseData((*obj).base.ptr())
+    _as_uncompiled_data_without_preparse_data((*obj).base.ptr())
 }
 
-pub unsafe fn _As_UncompiledDataWithoutPreparseData(ptr: usize) -> *mut *mut UncompiledDataWithoutPreparseData {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<UncompiledDataWithoutPreparseData>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_UncompiledDataWithoutPreparseData_result_guard.begin() {
-        *_As_UncompiledDataWithoutPreparseData_result.p() = tagged.op_arrow();
-        _As_UncompiledDataWithoutPreparseData_result_guard.end();
+pub unsafe fn _as_uncompiled_data_without_preparse_data(ptr: usize) -> *mut *mut UncompiledDataWithoutPreparseData {
+    let tagged =
+        unchecked_cast::<Tagged<UncompiledDataWithoutPreparseData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_RESULT_GUARD.begin() {
+        *AS_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_RESULT.p() = tagged.arrow();
+        AS_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_RESULT_GUARD.end();
     }
-    *_As_UncompiledDataWithoutPreparseData_result.p() = tagged.op_arrow();
-    _As_UncompiledDataWithoutPreparseData_result.p()
+    *AS_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_RESULT.p() = tagged.arrow();
+    AS_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_RESULT.p()
 }
 
-pub unsafe fn _As_UncompiledDataWithoutPreparseDataWithJob_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_uncompiled_data_without_preparse_data_with_job_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut UncompiledDataWithoutPreparseDataWithJob {
-    _As_UncompiledDataWithoutPreparseDataWithJob((*obj).base.ptr())
+    _as_uncompiled_data_without_preparse_data_with_job((*obj).base.ptr())
 }
 
-pub unsafe fn _As_UncompiledDataWithoutPreparseDataWithJob(
+pub unsafe fn _as_uncompiled_data_without_preparse_data_with_job(
     ptr: usize,
 ) -> *mut *mut UncompiledDataWithoutPreparseDataWithJob {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<UncompiledDataWithoutPreparseDataWithJob>(
-        GetObjectFromRaw(ptr as *mut rt::c_void),
-    );
-    if _As_UncompiledDataWithoutPreparseDataWithJob_result_guard.begin() {
-        *_As_UncompiledDataWithoutPreparseDataWithJob_result.p() = tagged.op_arrow();
-        _As_UncompiledDataWithoutPreparseDataWithJob_result_guard.end();
-    }
-    *_As_UncompiledDataWithoutPreparseDataWithJob_result.p() = tagged.op_arrow();
-    _As_UncompiledDataWithoutPreparseDataWithJob_result.p()
-}
-
-pub unsafe fn _As_WasmCapiFunctionData_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut WasmCapiFunctionData {
-    _As_WasmCapiFunctionData((*obj).base.ptr())
-}
-
-pub unsafe fn _As_WasmCapiFunctionData(ptr: usize) -> *mut *mut WasmCapiFunctionData {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<WasmCapiFunctionData>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_WasmCapiFunctionData_result_guard.begin() {
-        *_As_WasmCapiFunctionData_result.p() = tagged.op_arrow();
-        _As_WasmCapiFunctionData_result_guard.end();
-    }
-    *_As_WasmCapiFunctionData_result.p() = tagged.op_arrow();
-    _As_WasmCapiFunctionData_result.p()
-}
-
-pub unsafe fn _As_WasmDispatchTable_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmDispatchTable {
-    _As_WasmDispatchTable((*obj).base.ptr())
-}
-
-pub unsafe fn _As_WasmDispatchTable(ptr: usize) -> *mut *mut WasmDispatchTable {
     let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmDispatchTable>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmDispatchTable_result_guard.begin() {
-        *_As_WasmDispatchTable_result.p() = tagged.op_arrow();
-        _As_WasmDispatchTable_result_guard.end();
+        unchecked_cast::<Tagged<UncompiledDataWithoutPreparseDataWithJob>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_RESULT_GUARD.begin() {
+        *AS_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_RESULT.p() = tagged.arrow();
+        AS_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_RESULT_GUARD.end();
     }
-    *_As_WasmDispatchTable_result.p() = tagged.op_arrow();
-    _As_WasmDispatchTable_result.p()
+    *AS_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_RESULT.p() = tagged.arrow();
+    AS_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_RESULT.p()
 }
 
-pub unsafe fn _As_WasmDispatchTableForImports_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_wasm_capi_function_data_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmCapiFunctionData {
+    _as_wasm_capi_function_data((*obj).base.ptr())
+}
+
+pub unsafe fn _as_wasm_capi_function_data(ptr: usize) -> *mut *mut WasmCapiFunctionData {
+    let tagged = unchecked_cast::<Tagged<WasmCapiFunctionData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_CAPI_FUNCTION_DATA_RESULT_GUARD.begin() {
+        *AS_WASM_CAPI_FUNCTION_DATA_RESULT.p() = tagged.arrow();
+        AS_WASM_CAPI_FUNCTION_DATA_RESULT_GUARD.end();
+    }
+    *AS_WASM_CAPI_FUNCTION_DATA_RESULT.p() = tagged.arrow();
+    AS_WASM_CAPI_FUNCTION_DATA_RESULT.p()
+}
+
+pub unsafe fn _as_wasm_dispatch_table_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmDispatchTable {
+    _as_wasm_dispatch_table((*obj).base.ptr())
+}
+
+pub unsafe fn _as_wasm_dispatch_table(ptr: usize) -> *mut *mut WasmDispatchTable {
+    let tagged = unchecked_cast::<Tagged<WasmDispatchTable>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_DISPATCH_TABLE_RESULT_GUARD.begin() {
+        *AS_WASM_DISPATCH_TABLE_RESULT.p() = tagged.arrow();
+        AS_WASM_DISPATCH_TABLE_RESULT_GUARD.end();
+    }
+    *AS_WASM_DISPATCH_TABLE_RESULT.p() = tagged.arrow();
+    AS_WASM_DISPATCH_TABLE_RESULT.p()
+}
+
+pub unsafe fn _as_wasm_dispatch_table_for_imports_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut WasmDispatchTableForImports {
-    _As_WasmDispatchTableForImports((*obj).base.ptr())
+    _as_wasm_dispatch_table_for_imports((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmDispatchTableForImports(ptr: usize) -> *mut *mut WasmDispatchTableForImports {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<WasmDispatchTableForImports>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_WasmDispatchTableForImports_result_guard.begin() {
-        *_As_WasmDispatchTableForImports_result.p() = tagged.op_arrow();
-        _As_WasmDispatchTableForImports_result_guard.end();
+pub unsafe fn _as_wasm_dispatch_table_for_imports(ptr: usize) -> *mut *mut WasmDispatchTableForImports {
+    let tagged = unchecked_cast::<Tagged<WasmDispatchTableForImports>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_DISPATCH_TABLE_FOR_IMPORTS_RESULT_GUARD.begin() {
+        *AS_WASM_DISPATCH_TABLE_FOR_IMPORTS_RESULT.p() = tagged.arrow();
+        AS_WASM_DISPATCH_TABLE_FOR_IMPORTS_RESULT_GUARD.end();
     }
-    *_As_WasmDispatchTableForImports_result.p() = tagged.op_arrow();
-    _As_WasmDispatchTableForImports_result.p()
+    *AS_WASM_DISPATCH_TABLE_FOR_IMPORTS_RESULT.p() = tagged.arrow();
+    AS_WASM_DISPATCH_TABLE_FOR_IMPORTS_RESULT.p()
 }
 
-pub unsafe fn _As_WasmExportedFunctionData_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_wasm_exported_function_data_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut WasmExportedFunctionData {
-    _As_WasmExportedFunctionData((*obj).base.ptr())
+    _as_wasm_exported_function_data((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmExportedFunctionData(ptr: usize) -> *mut *mut WasmExportedFunctionData {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<WasmExportedFunctionData>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_WasmExportedFunctionData_result_guard.begin() {
-        *_As_WasmExportedFunctionData_result.p() = tagged.op_arrow();
-        _As_WasmExportedFunctionData_result_guard.end();
+pub unsafe fn _as_wasm_exported_function_data(ptr: usize) -> *mut *mut WasmExportedFunctionData {
+    let tagged = unchecked_cast::<Tagged<WasmExportedFunctionData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_EXPORTED_FUNCTION_DATA_RESULT_GUARD.begin() {
+        *AS_WASM_EXPORTED_FUNCTION_DATA_RESULT.p() = tagged.arrow();
+        AS_WASM_EXPORTED_FUNCTION_DATA_RESULT_GUARD.end();
     }
-    *_As_WasmExportedFunctionData_result.p() = tagged.op_arrow();
-    _As_WasmExportedFunctionData_result.p()
+    *AS_WASM_EXPORTED_FUNCTION_DATA_RESULT.p() = tagged.arrow();
+    AS_WASM_EXPORTED_FUNCTION_DATA_RESULT.p()
 }
 
-pub unsafe fn _As_WasmFunctionData_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmFunctionData {
-    _As_WasmFunctionData((*obj).base.ptr())
+pub unsafe fn _as_wasm_function_data_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmFunctionData {
+    _as_wasm_function_data((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmFunctionData(ptr: usize) -> *mut *mut WasmFunctionData {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmFunctionData>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmFunctionData_result_guard.begin() {
-        *_As_WasmFunctionData_result.p() = tagged.op_arrow();
-        _As_WasmFunctionData_result_guard.end();
+pub unsafe fn _as_wasm_function_data(ptr: usize) -> *mut *mut WasmFunctionData {
+    let tagged = unchecked_cast::<Tagged<WasmFunctionData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_FUNCTION_DATA_RESULT_GUARD.begin() {
+        *AS_WASM_FUNCTION_DATA_RESULT.p() = tagged.arrow();
+        AS_WASM_FUNCTION_DATA_RESULT_GUARD.end();
     }
-    *_As_WasmFunctionData_result.p() = tagged.op_arrow();
-    _As_WasmFunctionData_result.p()
+    *AS_WASM_FUNCTION_DATA_RESULT.p() = tagged.arrow();
+    AS_WASM_FUNCTION_DATA_RESULT.p()
 }
 
-pub unsafe fn _As_WasmImportData_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut WasmImportData {
-    _As_WasmImportData((*obj).base.ptr())
+pub unsafe fn _as_wasm_import_data_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmImportData {
+    _as_wasm_import_data((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmImportData(ptr: usize) -> *mut *mut WasmImportData {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmImportData>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmImportData_result_guard.begin() {
-        *_As_WasmImportData_result.p() = tagged.op_arrow();
-        _As_WasmImportData_result_guard.end();
+pub unsafe fn _as_wasm_import_data(ptr: usize) -> *mut *mut WasmImportData {
+    let tagged = unchecked_cast::<Tagged<WasmImportData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_IMPORT_DATA_RESULT_GUARD.begin() {
+        *AS_WASM_IMPORT_DATA_RESULT.p() = tagged.arrow();
+        AS_WASM_IMPORT_DATA_RESULT_GUARD.end();
     }
-    *_As_WasmImportData_result.p() = tagged.op_arrow();
-    _As_WasmImportData_result.p()
+    *AS_WASM_IMPORT_DATA_RESULT.p() = tagged.arrow();
+    AS_WASM_IMPORT_DATA_RESULT.p()
 }
 
-pub unsafe fn _As_WasmInternalFunction_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut WasmInternalFunction {
-    _As_WasmInternalFunction((*obj).base.ptr())
+pub unsafe fn _as_wasm_internal_function_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmInternalFunction {
+    _as_wasm_internal_function((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmInternalFunction(ptr: usize) -> *mut *mut WasmInternalFunction {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<WasmInternalFunction>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_WasmInternalFunction_result_guard.begin() {
-        *_As_WasmInternalFunction_result.p() = tagged.op_arrow();
-        _As_WasmInternalFunction_result_guard.end();
+pub unsafe fn _as_wasm_internal_function(ptr: usize) -> *mut *mut WasmInternalFunction {
+    let tagged = unchecked_cast::<Tagged<WasmInternalFunction>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_INTERNAL_FUNCTION_RESULT_GUARD.begin() {
+        *AS_WASM_INTERNAL_FUNCTION_RESULT.p() = tagged.arrow();
+        AS_WASM_INTERNAL_FUNCTION_RESULT_GUARD.end();
     }
-    *_As_WasmInternalFunction_result.p() = tagged.op_arrow();
-    _As_WasmInternalFunction_result.p()
+    *AS_WASM_INTERNAL_FUNCTION_RESULT.p() = tagged.arrow();
+    AS_WASM_INTERNAL_FUNCTION_RESULT.p()
 }
 
-pub unsafe fn _As_WasmSuspenderObject_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
-) -> *mut *mut WasmSuspenderObject {
-    _As_WasmSuspenderObject((*obj).base.ptr())
+pub unsafe fn _as_wasm_suspender_object_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut WasmSuspenderObject {
+    _as_wasm_suspender_object((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmSuspenderObject(ptr: usize) -> *mut *mut WasmSuspenderObject {
-    let tagged =
-        internal_UncheckedCast_Tagged_Object_244_56155::<WasmSuspenderObject>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_WasmSuspenderObject_result_guard.begin() {
-        *_As_WasmSuspenderObject_result.p() = tagged.op_arrow();
-        _As_WasmSuspenderObject_result_guard.end();
+pub unsafe fn _as_wasm_suspender_object(ptr: usize) -> *mut *mut WasmSuspenderObject {
+    let tagged = unchecked_cast::<Tagged<WasmSuspenderObject>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_SUSPENDER_OBJECT_RESULT_GUARD.begin() {
+        *AS_WASM_SUSPENDER_OBJECT_RESULT.p() = tagged.arrow();
+        AS_WASM_SUSPENDER_OBJECT_RESULT_GUARD.end();
     }
-    *_As_WasmSuspenderObject_result.p() = tagged.op_arrow();
-    _As_WasmSuspenderObject_result.p()
+    *AS_WASM_SUSPENDER_OBJECT_RESULT.p() = tagged.arrow();
+    AS_WASM_SUSPENDER_OBJECT_RESULT.p()
 }
 
-pub unsafe fn _As_WasmTrustedInstanceData_Tagged_HeapObject_ref(
-    obj: *mut Tagged_HeapObject,
+pub unsafe fn _as_wasm_trusted_instance_data_heap_object(
+    obj: *mut TaggedHeapObject,
 ) -> *mut *mut WasmTrustedInstanceData {
-    _As_WasmTrustedInstanceData((*obj).base.ptr())
+    _as_wasm_trusted_instance_data((*obj).base.ptr())
 }
 
-pub unsafe fn _As_WasmTrustedInstanceData(ptr: usize) -> *mut *mut WasmTrustedInstanceData {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<WasmTrustedInstanceData>(GetObjectFromRaw(
-        ptr as *mut rt::c_void,
-    ));
-    if _As_WasmTrustedInstanceData_result_guard.begin() {
-        *_As_WasmTrustedInstanceData_result.p() = tagged.op_arrow();
-        _As_WasmTrustedInstanceData_result_guard.end();
+pub unsafe fn _as_wasm_trusted_instance_data(ptr: usize) -> *mut *mut WasmTrustedInstanceData {
+    let tagged = unchecked_cast::<Tagged<WasmTrustedInstanceData>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_WASM_TRUSTED_INSTANCE_DATA_RESULT_GUARD.begin() {
+        *AS_WASM_TRUSTED_INSTANCE_DATA_RESULT.p() = tagged.arrow();
+        AS_WASM_TRUSTED_INSTANCE_DATA_RESULT_GUARD.end();
     }
-    *_As_WasmTrustedInstanceData_result.p() = tagged.op_arrow();
-    _As_WasmTrustedInstanceData_result.p()
+    *AS_WASM_TRUSTED_INSTANCE_DATA_RESULT.p() = tagged.arrow();
+    AS_WASM_TRUSTED_INSTANCE_DATA_RESULT.p()
 }
 
-pub static _As_ProtectedFixedArray_result: rt::Global<*mut ProtectedFixedArray> = rt::Global::zeroed();
+pub static AS_PROTECTED_FIXED_ARRAY_RESULT: rt::Global<*mut ProtectedFixedArray> = rt::Global::zeroed();
 
-pub static _As_TrustedObject_result: rt::Global<*mut TrustedObject> = rt::Global::zeroed();
+pub static AS_TRUSTED_OBJECT_RESULT: rt::Global<*mut TrustedObject> = rt::Global::zeroed();
 
-pub static _As_UncompiledDataWithoutPreparseDataWithJob_result: rt::Global<
+pub static AS_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_RESULT: rt::Global<
     *mut UncompiledDataWithoutPreparseDataWithJob,
 > = rt::Global::zeroed();
 
-pub static _As_ExposedTrustedObject_result: rt::Global<*mut ExposedTrustedObject> = rt::Global::zeroed();
+pub static AS_EXPOSED_TRUSTED_OBJECT_RESULT: rt::Global<*mut ExposedTrustedObject> = rt::Global::zeroed();
 
-pub static _As_BytecodeArray_result: rt::Global<*mut BytecodeArray> = rt::Global::zeroed();
+pub static AS_BYTECODE_ARRAY_RESULT: rt::Global<*mut BytecodeArray> = rt::Global::zeroed();
 
-pub static _As_TrustedByteArray_result: rt::Global<*mut TrustedByteArray> = rt::Global::zeroed();
+pub static AS_TRUSTED_BYTE_ARRAY_RESULT: rt::Global<*mut TrustedByteArray> = rt::Global::zeroed();
 
-pub static _As_TrustedWeakFixedArray_result: rt::Global<*mut TrustedWeakFixedArray> = rt::Global::zeroed();
+pub static AS_TRUSTED_WEAK_FIXED_ARRAY_RESULT: rt::Global<*mut TrustedWeakFixedArray> = rt::Global::zeroed();
 
-pub static _As_IrRegExpData_result: rt::Global<*mut IrRegExpData> = rt::Global::zeroed();
+pub static AS_IR_REGEXP_DATA_RESULT: rt::Global<*mut IrRegExpData> = rt::Global::zeroed();
 
-pub static _As_SharedFunctionInfoWrapper_result: rt::Global<*mut SharedFunctionInfoWrapper> = rt::Global::zeroed();
+pub static AS_SHARED_FUNCTION_INFO_WRAPPER_RESULT: rt::Global<*mut SharedFunctionInfoWrapper> = rt::Global::zeroed();
 
-pub static _As_InterpreterData_result: rt::Global<*mut InterpreterData> = rt::Global::zeroed();
+pub static AS_INTERPRETER_DATA_RESULT: rt::Global<*mut InterpreterData> = rt::Global::zeroed();
 
-pub static _As_ProtectedWeakFixedArray_result: rt::Global<*mut ProtectedWeakFixedArray> = rt::Global::zeroed();
+pub static AS_PROTECTED_WEAK_FIXED_ARRAY_RESULT: rt::Global<*mut ProtectedWeakFixedArray> = rt::Global::zeroed();
 
-pub static _As_WasmDispatchTable_result: rt::Global<*mut WasmDispatchTable> = rt::Global::zeroed();
+pub static AS_WASM_DISPATCH_TABLE_RESULT: rt::Global<*mut WasmDispatchTable> = rt::Global::zeroed();
 
-pub static _As_DebugInfo_result: rt::Global<*mut DebugInfo> = rt::Global::zeroed();
+pub static AS_DEBUG_INFO_RESULT: rt::Global<*mut DebugInfo> = rt::Global::zeroed();
 
-pub static _As_Code_result: rt::Global<*mut Code> = rt::Global::zeroed();
+pub static AS_CODE_RESULT: rt::Global<*mut Code> = rt::Global::zeroed();
 
-pub static _As_UncompiledDataWithoutPreparseData_result: rt::Global<*mut UncompiledDataWithoutPreparseData> =
+pub static AS_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_RESULT: rt::Global<*mut UncompiledDataWithoutPreparseData> =
     rt::Global::zeroed();
 
-pub static _As_WasmSuspenderObject_result: rt::Global<*mut WasmSuspenderObject> = rt::Global::zeroed();
+pub static AS_WASM_SUSPENDER_OBJECT_RESULT: rt::Global<*mut WasmSuspenderObject> = rt::Global::zeroed();
 
-pub static _As_WasmInternalFunction_result: rt::Global<*mut WasmInternalFunction> = rt::Global::zeroed();
+pub static AS_WASM_INTERNAL_FUNCTION_RESULT: rt::Global<*mut WasmInternalFunction> = rt::Global::zeroed();
 
-pub static _As_UncompiledDataWithPreparseData_result: rt::Global<*mut UncompiledDataWithPreparseData> =
+pub static AS_UNCOMPILED_DATA_WITH_PREPARSE_DATA_RESULT: rt::Global<*mut UncompiledDataWithPreparseData> =
     rt::Global::zeroed();
 
-pub static _As_AtomRegExpData_result: rt::Global<*mut AtomRegExpData> = rt::Global::zeroed();
+pub static AS_ATOM_REGEXP_DATA_RESULT: rt::Global<*mut AtomRegExpData> = rt::Global::zeroed();
 
-pub static _As_UncompiledData_result: rt::Global<*mut UncompiledData> = rt::Global::zeroed();
+pub static AS_UNCOMPILED_DATA_RESULT: rt::Global<*mut UncompiledData> = rt::Global::zeroed();
 
-pub static _As_TrustedFixedArray_result: rt::Global<*mut TrustedFixedArray> = rt::Global::zeroed();
+pub static AS_TRUSTED_FIXED_ARRAY_RESULT: rt::Global<*mut TrustedFixedArray> = rt::Global::zeroed();
 
-pub static _As_WasmFunctionData_result: rt::Global<*mut WasmFunctionData> = rt::Global::zeroed();
+pub static AS_WASM_FUNCTION_DATA_RESULT: rt::Global<*mut WasmFunctionData> = rt::Global::zeroed();
 
-pub static _As_WasmImportData_result: rt::Global<*mut WasmImportData> = rt::Global::zeroed();
+pub static AS_WASM_IMPORT_DATA_RESULT: rt::Global<*mut WasmImportData> = rt::Global::zeroed();
 
-pub static _As_TrustedForeign_result: rt::Global<*mut TrustedForeign> = rt::Global::zeroed();
+pub static AS_TRUSTED_FOREIGN_RESULT: rt::Global<*mut TrustedForeign> = rt::Global::zeroed();
 
-pub static _As_InstructionStream_result: rt::Global<*mut InstructionStream> = rt::Global::zeroed();
+pub static AS_INSTRUCTION_STREAM_RESULT: rt::Global<*mut InstructionStream> = rt::Global::zeroed();
 
-pub static _As_WasmDispatchTableForImports_result: rt::Global<*mut WasmDispatchTableForImports> = rt::Global::zeroed();
-
-pub static _As_TrustedFixedArrayBase_result: rt::Global<*mut TrustedFixedArrayBase> = rt::Global::zeroed();
-
-pub static _As_WasmCapiFunctionData_result: rt::Global<*mut WasmCapiFunctionData> = rt::Global::zeroed();
-
-pub static _As_UncompiledDataWithPreparseDataAndJob_result: rt::Global<*mut UncompiledDataWithPreparseDataAndJob> =
+pub static AS_WASM_DISPATCH_TABLE_FOR_IMPORTS_RESULT: rt::Global<*mut WasmDispatchTableForImports> =
     rt::Global::zeroed();
 
-pub static _As_WasmExportedFunctionData_result: rt::Global<*mut WasmExportedFunctionData> = rt::Global::zeroed();
+pub static AS_TRUSTED_FIXED_ARRAY_BASE_RESULT: rt::Global<*mut TrustedFixedArrayBase> = rt::Global::zeroed();
 
-pub static _As_RegExpData_result: rt::Global<*mut RegExpData> = rt::Global::zeroed();
+pub static AS_WASM_CAPI_FUNCTION_DATA_RESULT: rt::Global<*mut WasmCapiFunctionData> = rt::Global::zeroed();
 
-pub static _As_WasmTrustedInstanceData_result: rt::Global<*mut WasmTrustedInstanceData> = rt::Global::zeroed();
+pub static AS_UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_RESULT: rt::Global<*mut UncompiledDataWithPreparseDataAndJob> =
+    rt::Global::zeroed();
 
-pub static _As_TrustedFixedArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_EXPORTED_FUNCTION_DATA_RESULT: rt::Global<*mut WasmExportedFunctionData> = rt::Global::zeroed();
 
-pub static _As_InstructionStream_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_REGEXP_DATA_RESULT: rt::Global<*mut RegExpData> = rt::Global::zeroed();
 
-pub static _As_RegExpData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_TRUSTED_INSTANCE_DATA_RESULT: rt::Global<*mut WasmTrustedInstanceData> = rt::Global::zeroed();
 
-pub static _As_TrustedByteArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TRUSTED_FIXED_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmDispatchTable_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_INSTRUCTION_STREAM_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ExposedTrustedObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_REGEXP_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TrustedForeign_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TRUSTED_BYTE_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TrustedFixedArrayBase_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_DISPATCH_TABLE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_UncompiledDataWithPreparseData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_EXPOSED_TRUSTED_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_DebugInfo_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TRUSTED_FOREIGN_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmCapiFunctionData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TRUSTED_FIXED_ARRAY_BASE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TrustedWeakFixedArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_UNCOMPILED_DATA_WITH_PREPARSE_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_TrustedObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_DEBUG_INFO_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_InterpreterData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_CAPI_FUNCTION_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_BytecodeArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TRUSTED_WEAK_FIXED_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmImportData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TRUSTED_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmFunctionData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_INTERPRETER_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmTrustedInstanceData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_BYTECODE_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmDispatchTableForImports_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_IMPORT_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_UncompiledData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_FUNCTION_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_UncompiledDataWithPreparseDataAndJob_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_TRUSTED_INSTANCE_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_SharedFunctionInfoWrapper_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_DISPATCH_TABLE_FOR_IMPORTS_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_UncompiledDataWithoutPreparseDataWithJob_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_UNCOMPILED_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_Code_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_AtomRegExpData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_SHARED_FUNCTION_INFO_WRAPPER_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_IrRegExpData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_UncompiledDataWithoutPreparseData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_CODE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmInternalFunction_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_ATOM_REGEXP_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ProtectedFixedArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_IR_REGEXP_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_ProtectedWeakFixedArray_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmSuspenderObject_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_WASM_INTERNAL_FUNCTION_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_WasmExportedFunctionData_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_PROTECTED_FIXED_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub unsafe fn _As_False_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut False {
-    _As_False((*obj).base.ptr())
-}
+pub static AS_PROTECTED_WEAK_FIXED_ARRAY_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub unsafe fn _As_False(ptr: usize) -> *mut *mut False {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<False>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_False_result_guard.begin() {
-        *_As_False_result.p() = tagged.op_arrow();
-        _As_False_result_guard.end();
+pub static AS_WASM_SUSPENDER_OBJECT_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub static AS_WASM_EXPORTED_FUNCTION_DATA_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
+
+pub unsafe fn _as_false_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut False { _as_false((*obj).base.ptr()) }
+
+pub unsafe fn _as_false(ptr: usize) -> *mut *mut False {
+    let tagged = unchecked_cast::<Tagged<False>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_FALSE_RESULT_GUARD.begin() {
+        *AS_FALSE_RESULT.p() = tagged.arrow();
+        AS_FALSE_RESULT_GUARD.end();
     }
-    *_As_False_result.p() = tagged.op_arrow();
-    _As_False_result.p()
+    *AS_FALSE_RESULT.p() = tagged.arrow();
+    AS_FALSE_RESULT.p()
 }
 
-pub unsafe fn _As_Null_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut Null {
-    _As_Null((*obj).base.ptr())
-}
+pub unsafe fn _as_null_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut Null { _as_null((*obj).base.ptr()) }
 
-pub unsafe fn _As_Null(ptr: usize) -> *mut *mut Null {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<Null>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_Null_result_guard.begin() {
-        *_As_Null_result.p() = tagged.op_arrow();
-        _As_Null_result_guard.end();
+pub unsafe fn _as_null(ptr: usize) -> *mut *mut Null {
+    let tagged = unchecked_cast::<Tagged<Null>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_NULL_RESULT_GUARD.begin() {
+        *AS_NULL_RESULT.p() = tagged.arrow();
+        AS_NULL_RESULT_GUARD.end();
     }
-    *_As_Null_result.p() = tagged.op_arrow();
-    _As_Null_result.p()
+    *AS_NULL_RESULT.p() = tagged.arrow();
+    AS_NULL_RESULT.p()
 }
 
-pub unsafe fn _As_True_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut True {
-    _As_True((*obj).base.ptr())
-}
+pub unsafe fn _as_true_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut True { _as_true((*obj).base.ptr()) }
 
-pub unsafe fn _As_True(ptr: usize) -> *mut *mut True {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<True>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_True_result_guard.begin() {
-        *_As_True_result.p() = tagged.op_arrow();
-        _As_True_result_guard.end();
+pub unsafe fn _as_true(ptr: usize) -> *mut *mut True {
+    let tagged = unchecked_cast::<Tagged<True>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_TRUE_RESULT_GUARD.begin() {
+        *AS_TRUE_RESULT.p() = tagged.arrow();
+        AS_TRUE_RESULT_GUARD.end();
     }
-    *_As_True_result.p() = tagged.op_arrow();
-    _As_True_result.p()
+    *AS_TRUE_RESULT.p() = tagged.arrow();
+    AS_TRUE_RESULT.p()
 }
 
-pub unsafe fn _As_Undefined_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut Undefined {
-    _As_Undefined((*obj).base.ptr())
+pub unsafe fn _as_undefined_heap_object(obj: *mut TaggedHeapObject) -> *mut *mut Undefined {
+    _as_undefined((*obj).base.ptr())
 }
 
-pub unsafe fn _As_Undefined(ptr: usize) -> *mut *mut Undefined {
-    let tagged = internal_UncheckedCast_Tagged_Object_244_56155::<Undefined>(GetObjectFromRaw(ptr as *mut rt::c_void));
-    if _As_Undefined_result_guard.begin() {
-        *_As_Undefined_result.p() = tagged.op_arrow();
-        _As_Undefined_result_guard.end();
+pub unsafe fn _as_undefined(ptr: usize) -> *mut *mut Undefined {
+    let tagged = unchecked_cast::<Tagged<Undefined>>(get_object_from_raw(ptr as *mut rt::c_void));
+    if AS_UNDEFINED_RESULT_GUARD.begin() {
+        *AS_UNDEFINED_RESULT.p() = tagged.arrow();
+        AS_UNDEFINED_RESULT_GUARD.end();
     }
-    *_As_Undefined_result.p() = tagged.op_arrow();
-    _As_Undefined_result.p()
+    *AS_UNDEFINED_RESULT.p() = tagged.arrow();
+    AS_UNDEFINED_RESULT.p()
 }
 
-pub static _As_True_result: rt::Global<*mut True> = rt::Global::zeroed();
+pub static AS_TRUE_RESULT: rt::Global<*mut True> = rt::Global::zeroed();
 
-pub static _As_Undefined_result: rt::Global<*mut Undefined> = rt::Global::zeroed();
+pub static AS_UNDEFINED_RESULT: rt::Global<*mut Undefined> = rt::Global::zeroed();
 
-pub static _As_Null_result: rt::Global<*mut Null> = rt::Global::zeroed();
+pub static AS_NULL_RESULT: rt::Global<*mut Null> = rt::Global::zeroed();
 
-pub static _As_False_result: rt::Global<*mut False> = rt::Global::zeroed();
+pub static AS_FALSE_RESULT: rt::Global<*mut False> = rt::Global::zeroed();
 
-pub static _As_Undefined_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_UNDEFINED_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_False_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_FALSE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_Null_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_NULL_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static _As_True_result_guard: rt::StaticGuard = rt::StaticGuard::new();
+pub static AS_TRUE_RESULT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 #[cfg(not(any(
     feature = "v8_heap_base_unittests",
@@ -7369,20 +6993,18 @@ pub static _As_True_result_guard: rt::StaticGuard = rt::StaticGuard::new();
     feature = "metagen"
 )))]
 #[unsafe(export_name = "_v8_internal_Print_Object")]
-pub unsafe extern "C" fn _v8_internal_Print_Object_c(p0: *mut rt::c_void) { _v8_internal_Print_Object(p0) }
+pub unsafe extern "C" fn _v8_internal_print_object_c(p0: *mut rt::c_void) { _v8_internal_print_object(p0) }
 
-pub unsafe fn _v8_internal_Print_Object(object: *mut rt::c_void) { Print(GetObjectFromRaw(object)); }
+pub unsafe fn _v8_internal_print_object(object: *mut rt::c_void) { print(get_object_from_raw(object)); }
 
 /// Used by lldb_visualizers.py to create a representation of a V8 object.
-pub unsafe fn _v8_internal_Print_Object_To_String(ret: *mut basic_string<i8>, object: *mut rt::c_void) {
-    rt::local!(strm, stringstream);
-    stringstream::ctor(strm);
-    let _strm = rt::guard(strm);
-    Print_ostream_ref(
-        GetObjectFromRaw(object),
-        (strm as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+pub unsafe fn _v8_internal_print_object_to_string(ret: *mut basic_string<i8>, object: *mut rt::c_void) {
+    rt::object!(strm = basic_stringstream::construct());
+    print_with_os(
+        get_object_from_raw(object),
+        (strm as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
     );
-    stringstream::str__const(ret, strm);
+    basic_stringstream::str(ret, strm);
 }
 
 #[cfg(not(any(
@@ -7394,9 +7016,9 @@ pub unsafe fn _v8_internal_Print_Object_To_String(ret: *mut basic_string<i8>, ob
     feature = "metagen"
 )))]
 #[unsafe(export_name = "_v8_internal_Print_LoadHandler")]
-pub unsafe extern "C" fn _v8_internal_Print_LoadHandler_c(p0: *mut rt::c_void) { _v8_internal_Print_LoadHandler(p0) }
+pub unsafe extern "C" fn _v8_internal_print_load_handler_c(p0: *mut rt::c_void) { _v8_internal_print_load_handler(p0) }
 
-pub unsafe fn _v8_internal_Print_LoadHandler(object: *mut rt::c_void) {}
+pub unsafe fn _v8_internal_print_load_handler(object: *mut rt::c_void) {}
 
 #[cfg(not(any(
     feature = "v8_heap_base_unittests",
@@ -7407,9 +7029,11 @@ pub unsafe fn _v8_internal_Print_LoadHandler(object: *mut rt::c_void) {}
     feature = "metagen"
 )))]
 #[unsafe(export_name = "_v8_internal_Print_StoreHandler")]
-pub unsafe extern "C" fn _v8_internal_Print_StoreHandler_c(p0: *mut rt::c_void) { _v8_internal_Print_StoreHandler(p0) }
+pub unsafe extern "C" fn _v8_internal_print_store_handler_c(p0: *mut rt::c_void) {
+    _v8_internal_print_store_handler(p0)
+}
 
-pub unsafe fn _v8_internal_Print_StoreHandler(object: *mut rt::c_void) {}
+pub unsafe fn _v8_internal_print_store_handler(object: *mut rt::c_void) {}
 
 #[cfg(not(any(
     feature = "v8_heap_base_unittests",
@@ -7420,27 +7044,23 @@ pub unsafe fn _v8_internal_Print_StoreHandler(object: *mut rt::c_void) {}
     feature = "metagen"
 )))]
 #[unsafe(export_name = "_v8_internal_Print_Code")]
-pub unsafe extern "C" fn _v8_internal_Print_Code_c(p0: *mut rt::c_void) { _v8_internal_Print_Code(p0) }
+pub unsafe extern "C" fn _v8_internal_print_code_c(p0: *mut rt::c_void) { _v8_internal_print_code(p0) }
 
-pub unsafe fn _v8_internal_Print_Code(object: *mut rt::c_void) {
+pub unsafe fn _v8_internal_print_code(object: *mut rt::c_void) {
     let address = object as usize;
     let isolate = Isolate::Current();
-    let wasm_code = WasmCodeManager::LookupCode_Isolate_ptr(GetWasmCodeManager(), isolate, address);
+    let wasm_code = WasmCodeManager::lookup_code_isolate(get_wasm_code_manager(), isolate, address);
     if !wasm_code.is_null() {
-        rt::local!(os, StdoutStream);
-        StdoutStream::ctor(os);
-        let _os = rt::guard(os);
-        WasmCode::Disassemble(wasm_code, std::ptr::null::<i8>(), os as *mut ostream, address);
+        rt::object!(os = StdoutStream::construct());
+        WasmCode::disassemble(wasm_code, std::ptr::null::<i8>(), os as *mut basic_ostream, address);
         return;
     }
-    let mut lookup_result = Heap::TryFindCodeForInnerPointerForPrinting(Isolate::heap(isolate), address);
-    if !lookup_result.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        PrintF(c"%p is not within the current isolate's code or embedded spaces\n".as_ptr(), rt::va!(object));
+    let mut lookup_result = Heap::try_find_code_for_inner_pointer_for_printing(Isolate::heap(isolate), address);
+    if !lookup_result.base.base.base.base.base.has_value() {
+        print_f(c"%p is not within the current isolate's code or embedded spaces\n".as_ptr(), rt::va!(object));
         return;
     }
-    Print_1_usize(
-        (*__Cr_optional_15d95::<internal_Tagged_c3d49<Code>>::__Cr_value_f7c19(&raw mut lookup_result)).base.base,
-    );
+    tagged_impl::print((*optional::<Tagged<Code>>::value_mut(&raw mut lookup_result)).base.base);
 }
 
 #[cfg(not(any(
@@ -7452,12 +7072,12 @@ pub unsafe fn _v8_internal_Print_Code(object: *mut rt::c_void) {
     feature = "metagen"
 )))]
 #[unsafe(export_name = "_v8_internal_Print_Dispatch_Handle")]
-pub unsafe extern "C" fn _v8_internal_Print_Dispatch_Handle_c(p0: u32) { _v8_internal_Print_Dispatch_Handle(p0) }
+pub unsafe extern "C" fn _v8_internal_print_dispatch_handle_c(p0: u32) { _v8_internal_print_dispatch_handle(p0) }
 
-pub unsafe fn _v8_internal_Print_Dispatch_Handle(handle: u32) {
-    JSDispatchTable::PrintEntry(
+pub unsafe fn _v8_internal_print_dispatch_handle(handle: u32) {
+    JSDispatchTable::print_entry(
         Isolate::js_dispatch_table(Isolate::Current()),
-        StrongAlias::<JSDispatchHandleAliasTag, u32>::base_new_T_feac3(handle),
+        StrongAlias::<JSDispatchHandleAliasTag, u32>::new(handle),
     );
 }
 
@@ -7470,20 +7090,20 @@ pub unsafe fn _v8_internal_Print_Dispatch_Handle(handle: u32) {
     feature = "metagen"
 )))]
 #[unsafe(export_name = "_v8_internal_Print_OnlyCode")]
-pub unsafe extern "C" fn _v8_internal_Print_OnlyCode_c(p0: *mut rt::c_void, p1: usize) {
-    _v8_internal_Print_OnlyCode(p0, p1)
+pub unsafe extern "C" fn _v8_internal_print_only_code_c(p0: *mut rt::c_void, p1: usize) {
+    _v8_internal_print_only_code(p0, p1)
 }
 
-pub unsafe fn _v8_internal_Print_OnlyCode(object: *mut rt::c_void, range_limit: usize) {
+pub unsafe fn _v8_internal_print_only_code(object: *mut rt::c_void, range_limit: usize) {
     let address = object as usize;
     let isolate = Isolate::Current();
-    if !WasmCodeManager::LookupCode_Isolate_ptr(GetWasmCodeManager(), isolate, address).is_null() {
-        PrintF(c"Not supported on wasm code".as_ptr(), rt::va!());
+    if !WasmCodeManager::lookup_code_isolate(get_wasm_code_manager(), isolate, address).is_null() {
+        print_f(c"Not supported on wasm code".as_ptr(), rt::va!());
         return;
     }
-    let lookup_result = Heap::TryFindCodeForInnerPointerForPrinting(Isolate::heap(isolate), address);
-    if !lookup_result.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        PrintF(c"%p is not within the current isolate's code or embedded spaces\n".as_ptr(), rt::va!(object));
+    let lookup_result = Heap::try_find_code_for_inner_pointer_for_printing(Isolate::heap(isolate), address);
+    if !lookup_result.base.base.base.base.base.has_value() {
+        print_f(c"%p is not within the current isolate's code or embedded spaces\n".as_ptr(), rt::va!(object));
     }
 }
 
@@ -7496,15 +7116,15 @@ pub unsafe fn _v8_internal_Print_OnlyCode(object: *mut rt::c_void, range_limit: 
     feature = "metagen"
 )))]
 #[unsafe(export_name = "_v8_internal_Print_StackTrace")]
-pub unsafe extern "C" fn _v8_internal_Print_StackTrace_c() { _v8_internal_Print_StackTrace() }
+pub unsafe extern "C" fn _v8_internal_print_stack_trace_c() { _v8_internal_print_stack_trace() }
 
-pub unsafe fn _v8_internal_Print_StackTrace() {
+pub unsafe fn _v8_internal_print_stack_trace() {
     let isolate = Isolate::Current();
-    Isolate::PrintStack(
+    Isolate::print_stack(
         isolate,
         *stdout.p(),
-        Isolate::kPrintStackVerbose,
-        StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true),
+        PrintStackMode::PrintStackVerbose,
+        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
     );
 }
 
@@ -7517,15 +7137,15 @@ pub unsafe fn _v8_internal_Print_StackTrace() {
     feature = "metagen"
 )))]
 #[unsafe(export_name = "_v8_internal_Print_StackTraceConcise")]
-pub unsafe extern "C" fn _v8_internal_Print_StackTraceConcise_c() { _v8_internal_Print_StackTraceConcise() }
+pub unsafe extern "C" fn _v8_internal_print_stack_trace_concise_c() { _v8_internal_print_stack_trace_concise() }
 
-pub unsafe fn _v8_internal_Print_StackTraceConcise() {
+pub unsafe fn _v8_internal_print_stack_trace_concise() {
     let isolate = Isolate::Current();
-    Isolate::PrintStack(
+    Isolate::print_stack(
         isolate,
         *stdout.p(),
-        Isolate::kPrintStackConcise,
-        StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true),
+        PrintStackMode::PrintStackConcise,
+        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
     );
 }
 
@@ -7534,92 +7154,99 @@ pub unsafe fn _v8_internal_Print_StackTraceConcise() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackTraceDebugDetails {
-    pub type_: StackFrame_Type,
+    pub type_: StackFrameType,
     pub summary: basic_string<i8>,
-    pub functions: vector_Tagged_SharedFunctionInfo,
-    pub expressions: vector_Tagged_Object,
-}
-
-impl rt::Destroy for StackTraceDebugDetails {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut StackTraceDebugDetails) { StackTraceDebugDetails::dtor(this) }
+    pub functions: VectorSharedFunctionInfoTaggedAllocator,
+    pub expressions: VectorObjectTaggedAllocator,
 }
 
 impl StackTraceDebugDetails {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        <basic_string<i8>>::ctor(&raw mut (*this).summary);
-        (*this).functions = vector_Tagged_SharedFunctionInfo::new();
-        (*this).expressions = vector_Tagged_Object::new();
+    pub unsafe fn construct(this: *mut Self) {
+        <basic_string<i8>>::construct(&raw mut (*this).summary);
+        (*this).functions = VectorSharedFunctionInfoTaggedAllocator::new();
+        (*this).expressions = VectorObjectTaggedAllocator::new();
     }
 
     #[inline]
-    pub unsafe fn ctor_StackTraceDebugDetails_ref(this: *mut Self, p1: *mut Self) {
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
         (*this).type_ = (*p1).type_;
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).summary, &raw mut (*p1).summary);
-        (*this).functions = vector_Tagged_SharedFunctionInfo::__Cr_new_T_8c437(&raw mut (*p1).functions);
-        (*this).expressions = vector_Tagged_Object::__Cr_new_T_8c437(&raw mut (*p1).expressions);
+        <basic_string<i8>>::construct_move(&raw mut (*this).summary, &raw mut (*p1).summary);
+        (*this).functions = VectorSharedFunctionInfoTaggedAllocator::new_move(&raw mut (*p1).functions);
+        (*this).expressions = VectorObjectTaggedAllocator::new_move(&raw mut (*p1).expressions);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_Tagged_Object::__Cr_dtor_6810b(&raw mut (*this).expressions);
-        vector_Tagged_SharedFunctionInfo::__Cr_dtor_6810b(&raw mut (*this).functions);
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).summary);
+    pub unsafe fn destroy(this: *mut Self) {
+        VectorObjectTaggedAllocator::destroy(&raw mut (*this).expressions);
+        VectorSharedFunctionInfoTaggedAllocator::destroy(&raw mut (*this).functions);
+        <basic_string<i8>>::destroy(&raw mut (*this).summary);
     }
 }
 
+impl ConstructCopy<*mut StackTraceDebugDetails, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    for StackTraceDebugDetails
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { StackTraceDebugDetails::construct_move(this, p1) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for StackTraceDebugDetails {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { StackTraceDebugDetails::destroy(this) }
+}
+
+impl rt::Destroy for StackTraceDebugDetails {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut StackTraceDebugDetails) { StackTraceDebugDetails::destroy(this) }
+}
+
 /// Used by lldb_visualizers.py to create a representation of the V8 stack.
-pub unsafe fn _v8_internal_Expand_StackTrace(ret: *mut vector_StackTraceDebugDetails, isolate: *mut Isolate) {
-    *ret = vector_StackTraceDebugDetails::new();
+pub unsafe fn _v8_internal_expand_stack_trace(ret: *mut VectorStackTraceDebugDetails, isolate: *mut Isolate) {
+    *ret = VectorStackTraceDebugDetails::new();
     let _stack = rt::guard(ret);
     let mut frame_index: i32 = 0;
     {
-        rt::local!(it, StackFrameIterator);
-        StackFrameIterator::ctor(it, isolate);
+        rt::local!(it = StackFrameIterator::construct(isolate));
         while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
             {
                 let frame = CommonFrame::cast(StackFrameIterator::frame(it));
-                rt::local!(details, StackTraceDebugDetails);
-                StackTraceDebugDetails::ctor(details);
-                let _details = rt::guard(details);
-                (*details).type_ = ((**(frame as *const *const StackFrame_vtable)).type_)(frame as *const StackFrame);
+                rt::object!(details = StackTraceDebugDetails::construct());
+                (*details).type_ = ((**(frame as *const *const StackFrameVtable)).type_)(frame as *const StackFrame);
                 if StackFrame::is_javascript(frame as *const StackFrame) {
-                    let this_1 = JavaScriptFrame::cast(frame as *mut StackFrame) as *const JavaScriptFrame;
-                    ((**(this_1 as *const *const JavaScriptFrame_vtable)).GetFunctions)(
-                        this_1,
+                    let object = JavaScriptFrame::cast(frame as *mut StackFrame) as *const JavaScriptFrame;
+                    ((**(object as *const *const JavaScriptFrameVtable)).get_functions)(
+                        object,
                         &raw mut (*details).functions,
                     );
                     if !StackFrame::is_optimized_js(frame as *const StackFrame) {
-                        let exprcount = CommonFrame::ComputeExpressionsCount(frame);
+                        let exprcount = CommonFrame::compute_expressions_count(frame);
                         for i in 0..exprcount {
-                            vector_Tagged_Object::__Cr_push_back_T_780bf(
+                            VectorObjectTaggedAllocator::push_back_move_move(
                                 &raw mut (*details).expressions,
-                                CommonFrame::GetExpression(frame, i),
+                                CommonFrame::get_expression(frame, i),
                             );
                         }
                     }
                 }
                 let _scope = rt::scoped(HandleScope::new(isolate));
-                StringStream::ClearMentionedObjectCache(isolate);
-                let mut allocator = HeapStringAllocator::new();
-                let _allocator = rt::guard(&raw mut allocator);
+                StringStream::clear_mentioned_object_cache(isolate);
+                rt::scoped!(HeapStringAllocator, allocator = HeapStringAllocator::new());
                 let mut accumulator =
-                    StringStream::new(&raw mut allocator as *mut StringAllocator, StringStream::kPrintObjectVerbose);
-                ((**(frame as *const *const StackFrame_vtable)).Print)(
+                    StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
+                ((**(frame as *const *const StackFrameVtable)).print)(
                     frame as *const StackFrame,
                     &raw mut accumulator,
-                    StackFrame::OVERVIEW,
+                    StackFramePrintMode::OVERVIEW as u32,
                     frame_index,
-                    rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
+                    rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::from_move(true)),
                 );
                 frame_index = frame_index.wrapping_add(1);
-                let mut overview = StringStream::ToCString(&raw const accumulator);
-                let _overview = rt::guard(&raw mut overview);
-                <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*details).summary, overview.get());
-                vector_StackTraceDebugDetails::push_back_StackTraceDebugDetails_ref(ret, details);
+                rt::scoped!(UniquePtrI8Array, overview = StringStream::to_c_string(&raw const accumulator));
+                <basic_string<i8>>::assign_str_2(&raw mut (*details).summary, overview.get());
+                VectorStackTraceDebugDetails::push_back_move_move_3(ret, details);
             }
-            StackFrameIterator::Advance(it);
+            StackFrameIterator::advance(it);
         }
     }
     core::mem::forget(_stack);
@@ -7634,13 +7261,13 @@ pub unsafe fn _v8_internal_Expand_StackTrace(ret: *mut vector_StackTraceDebugDet
     feature = "metagen"
 )))]
 #[unsafe(export_name = "_v8_internal_Print_TransitionTree")]
-pub unsafe extern "C" fn _v8_internal_Print_TransitionTree_c(p0: *mut rt::c_void, p1: bool) {
-    _v8_internal_Print_TransitionTree(p0, p1)
+pub unsafe extern "C" fn _v8_internal_print_transition_tree_c(p0: *mut rt::c_void, p1: bool) {
+    _v8_internal_print_transition_tree(p0, p1)
 }
 
-pub unsafe fn _v8_internal_Print_TransitionTree(object: *mut rt::c_void, start_at_root: bool) {
-    let o = GetObjectFromRaw(object);
-    if !IsMap(o) {
+pub unsafe fn _v8_internal_print_transition_tree(object: *mut rt::c_void, start_at_root: bool) {
+    let o = get_object_from_raw(object);
+    if !is_map(o) {
         rt::printf(c"Please provide a valid Map\n".as_ptr(), rt::va!());
     }
 }
@@ -7654,11 +7281,11 @@ pub unsafe fn _v8_internal_Print_TransitionTree(object: *mut rt::c_void, start_a
     feature = "metagen"
 )))]
 #[unsafe(export_name = "_v8_internal_Print_Object_MarkBit")]
-pub unsafe extern "C" fn _v8_internal_Print_Object_MarkBit_c(p0: *mut rt::c_void) {
-    _v8_internal_Print_Object_MarkBit(p0)
+pub unsafe extern "C" fn _v8_internal_print_object_mark_bit_c(p0: *mut rt::c_void) {
+    _v8_internal_print_object_mark_bit(p0)
 }
 
-pub unsafe fn _v8_internal_Print_Object_MarkBit(object: *mut rt::c_void) {}
+pub unsafe fn _v8_internal_print_object_mark_bit(object: *mut rt::c_void) {}
 
 #[cfg(not(any(
     feature = "v8_heap_base_unittests",
@@ -7669,11 +7296,11 @@ pub unsafe fn _v8_internal_Print_Object_MarkBit(object: *mut rt::c_void) {}
     feature = "metagen"
 )))]
 #[unsafe(export_name = "_v8_internal_Print_FunctionCallbackInfo")]
-pub unsafe extern "C" fn _v8_internal_Print_FunctionCallbackInfo_c(p0: *mut rt::c_void) {
-    _v8_internal_Print_FunctionCallbackInfo(p0)
+pub unsafe extern "C" fn _v8_internal_print_function_callback_info_c(p0: *mut rt::c_void) {
+    _v8_internal_print_function_callback_info(p0)
 }
 
-pub unsafe fn _v8_internal_Print_FunctionCallbackInfo(function_callback_info: *mut rt::c_void) {}
+pub unsafe fn _v8_internal_print_function_callback_info(function_callback_info: *mut rt::c_void) {}
 
 #[cfg(not(any(
     feature = "v8_heap_base_unittests",
@@ -7684,8 +7311,8 @@ pub unsafe fn _v8_internal_Print_FunctionCallbackInfo(function_callback_info: *m
     feature = "metagen"
 )))]
 #[unsafe(export_name = "_v8_internal_Print_PropertyCallbackInfo")]
-pub unsafe extern "C" fn _v8_internal_Print_PropertyCallbackInfo_c(p0: *mut rt::c_void) {
-    _v8_internal_Print_PropertyCallbackInfo(p0)
+pub unsafe extern "C" fn _v8_internal_print_property_callback_info_c(p0: *mut rt::c_void) {
+    _v8_internal_print_property_callback_info(p0)
 }
 
-pub unsafe fn _v8_internal_Print_PropertyCallbackInfo(property_callback_info: *mut rt::c_void) {}
+pub unsafe fn _v8_internal_print_property_callback_info(property_callback_info: *mut rt::c_void) {}

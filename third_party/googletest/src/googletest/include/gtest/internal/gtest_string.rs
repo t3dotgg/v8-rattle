@@ -46,6 +46,6 @@
 /// class String
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct String_ {
+pub struct String {
     pub _empty: u8,
 }

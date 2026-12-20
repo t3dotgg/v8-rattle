@@ -4,43 +4,39 @@
 //
 // From src/base/iterator.h
 
-use crate::lib::__iterator::wrap_iter::{__Cr_op_sub_T_T_218_d2053, __wrap_iter};
-use crate::lib::deque::{__Cr_op_eq_T_T_4611b, __Cr_op_sub_T_T_f510f, __deque_iterator_i32_i32_ptr_4e4a};
+use crate::lib::deque::{DequeIteratorI32Ref, eq, sub};
+use crate::lib::iterator::{__wrap_iter, sub_wrap_iter};
 use crate::src::base::iterator::iterator_range;
-use crate::src::wasm::wasm_debug::DebugSideTable_Entry;
+use crate::src::wasm::wasm_debug::DebugSideTableEntry;
 
 impl iterator_range<*mut i8> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { begin_: std::ptr::null_mut::<i8>(), end_: std::ptr::null_mut::<i8>() } }
+    pub unsafe fn new() -> Self { Self { begin: std::ptr::null_mut::<i8>(), end: std::ptr::null_mut::<i8>() } }
 }
 
-impl iterator_range<__deque_iterator_i32_i32_ptr_4e4a> {
+impl iterator_range<DequeIteratorI32Ref> {
     #[inline]
-    pub unsafe fn base_cbegin_const_54118(this: *const Self) -> __deque_iterator_i32_i32_ptr_4e4a { (*this).begin_ }
+    pub unsafe fn cbegin_i32(this: *const Self) -> DequeIteratorI32Ref { (*this).begin }
 
     #[inline]
-    pub unsafe fn base_cend_const_a925f(this: *const Self) -> __deque_iterator_i32_i32_ptr_4e4a { (*this).end_ }
+    pub unsafe fn cend_i32(this: *const Self) -> DequeIteratorI32Ref { (*this).end }
 
     #[inline]
-    pub unsafe fn base_empty_const_3096b(this: *const Self) -> bool {
-        __Cr_op_eq_T_T_4611b::<i32>(Self::base_cbegin_const_54118(this), Self::base_cend_const_a925f(this))
-    }
+    pub unsafe fn empty_i32(this: *const Self) -> bool { eq::<i32>(Self::cbegin_i32(this), Self::cend_i32(this)) }
 
     #[inline]
-    pub unsafe fn base_size_const_a3fd7(this: *const Self) -> isize {
-        __Cr_op_sub_T_T_f510f::<i32, 128>(Self::base_cend_const_a925f(this), Self::base_cbegin_const_54118(this))
-    }
+    pub unsafe fn size_i32(this: *const Self) -> isize { sub::<i32, 128>(Self::cend_i32(this), Self::cbegin_i32(this)) }
 }
 
 impl iterator_range<*mut i32> {
     /// Random Access iterators only.
     #[inline]
-    pub unsafe fn op_index(this: *mut Self, n: isize) -> *mut i32 { (*this).base_begin_const_9c209().offset(n) }
+    pub unsafe fn index(this: *mut Self, n: isize) -> *mut i32 { (*this).begin().offset(n) }
 }
 
-impl iterator_range<__wrap_iter<*const DebugSideTable_Entry>> {
+impl iterator_range<__wrap_iter<*const DebugSideTableEntry>> {
     #[inline]
-    pub unsafe fn base_size_const_75224(self) -> isize {
-        __Cr_op_sub_T_T_218_d2053::<DebugSideTable_Entry>(self.base_cend_const_67a27(), self.base_cbegin_const_e53cf())
+    pub unsafe fn size_debug_side_table_entry(self) -> isize {
+        sub_wrap_iter::<DebugSideTableEntry>(self.cend(), self.cbegin())
     }
 }

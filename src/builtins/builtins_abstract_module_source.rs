@@ -10,10 +10,9 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::heap_object::{IsJSReceiver, IsWasmModuleObject};
+use crate::src::objects::heap_object::{is_js_receiver, is_wasm_module_object};
 use crate::src::objects::objects::Object;
-use crate::src::objects::tagged::Tagged_Object;
-use crate::src::objects::union::JSAny;
+use crate::src::objects::tagged::TaggedObject;
 
 impl CppBuiltin {
     /// https://tc39.es/proposal-source-phase-imports/#sec-get-%abstractmodulesource%.prototype.@@tostringtag
@@ -24,26 +23,24 @@ impl CppBuiltin {
     ) -> usize {
         // https://tc39.es/proposal-source-phase-imports/#sec-get-%abstractmodulesource%.prototype.@@tostringtag
         let args = BuiltinArguments::new(args_length, args_object);
-        Builtin_Impl_AbstractModuleSourceToStringTag(args, isolate).base.ptr()
+        builtin_impl_abstract_module_source_to_string_tag(args, isolate).base.ptr()
     }
 }
 
-pub unsafe fn Builtin_Impl_AbstractModuleSourceToStringTag(
+pub unsafe fn builtin_impl_abstract_module_source_to_string_tag(
     args: BuiltinArguments,
     isolate: *mut Isolate,
-) -> Tagged_Object {
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. Let O be the this value.
-    let receiver = DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver());
+    let receiver = DirectHandle::<Object>::from_handle_js_any(args.receiver());
     // 2. If O is not an Object, return undefined.
-    if !IsJSReceiver(receiver.internal_op_deref_const_1a7e3()) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase::<Factory>::internal_undefined_value_cd139(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            )
-            .internal_op_deref_const_a21ff()
-            .base
-            .base,
+    if !is_js_receiver(receiver.deref_object()) {
+        return TaggedObject::from_tagged_impl(
+            FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
+                .deref()
+                .base
+                .base,
         );
     }
     // 3. Let sourceNameResult be Completion(HostGetModuleSourceName(O)).
@@ -55,20 +52,20 @@ pub unsafe fn Builtin_Impl_AbstractModuleSourceToStringTag(
     // https://webassembly.github.io/esm-integration/js-api/index.html#hostgetmodulesourcename
     // Whenever a WebAssembly Module object is provided with a [[Module]] internal
     // slot, the string "WebAssembly.Module" is always returned.
-    if IsWasmModuleObject(receiver.internal_op_deref_const_1a7e3()) {
-        return Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase::<Factory>::internal_WebAssemblyModule_string_76269(
+    if is_wasm_module_object(receiver.deref_object()) {
+        return TaggedObject::from_tagged_impl(
+            FactoryBase::<Factory>::web_assembly_module_string::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
             )
-            .internal_op_deref_const_a21ff()
+            .deref()
             .base
             .base,
         );
     }
     // TODO(42204365): Implement host hook.
-    Tagged_Object::new_TaggedImpl_1_usize(
-        FactoryBase::<Factory>::internal_undefined_value_cd139(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
-            .internal_op_deref_const_a21ff()
+    TaggedObject::from_tagged_impl(
+        FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
+            .deref()
             .base
             .base,
     )

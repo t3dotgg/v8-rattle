@@ -4,29 +4,27 @@
 //
 // From src/heap/memory-reducer.cc, src/heap/memory-reducer.h
 
-use crate::include::v8_callbacks::kGCCallbackFlagCollectAllExternalMemory;
+use crate::include::v8_callbacks::GC_CALLBACK_FLAG_COLLECT_ALL_EXTERNAL_MEMORY;
 use crate::include::v8_internal::MB;
-use crate::include::v8_platform::{TaskRunner, Task_vtable, task_priority};
+use crate::include::v8_platform::{TaskPriority, TaskRunner, TaskVtable};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185};
-use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, unique_ptr_MemoryReducerBase};
-use crate::lib::__optional::optional::{__Cr___optional_destruct_base_48189, __Cr_optional_15d95};
-use crate::lib::source_location::{
-    __Cr_source_location___impl_value_39b01, __Cr_source_location___impl_value_4c1cf, source_location,
+use crate::lib::compare::{CmpUnspecifiedParam, lt_strong_ordering_2};
+use crate::lib::memory::{
+    UniquePtrLimitBasedMemoryReducer, UniquePtrMemoryReducer, UniquePtrMemoryReducerBase, UniquePtrTask, make_unique_4,
+    make_unique_ptr, shared_ptr,
 };
+use crate::lib::optional::{OptionalDestructBaseTrue, optional};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_474_VALUE, SOURCE_LOCATION_IMPL_657_VALUE, source_location};
+use crate::lib::utility::pair;
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::{CmpLEImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::check_le_2;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::common::globals::{garbage_collection_reason, garbage_collector};
-use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_LimitBasedMemoryReducer_0, make_unique_MemoryReducer_0, make_unique_TimerTask_0,
-    make_unique_TimerTask_0_LimitBasedMemoryReducer_ptr,
-};
+use crate::src::common::globals::{GarbageCollectionReason, GarbageCollector};
 use crate::src::execution::isolate::{Isolate, SetCurrentIsolateScope};
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::heap::collection_barrier;
 use crate::src::heap::gc_tracer::GCTracer;
-use crate::src::heap::heap::{Heap, gc_flag, heap_incremental_marking_limit};
+use crate::src::heap::heap::{GCFlag, Heap, IncrementalMarkingLimit};
 use crate::src::heap::heap_allocator::HeapAllocator;
 use crate::src::heap::heap_controller::HeapLimits;
 use crate::src::heap::incremental_marking::IncrementalMarking;
@@ -35,506 +33,50 @@ use crate::src::heap::main_allocator::MainAllocator;
 use crate::src::tasks::cancelable_task::CancelableTask;
 use rt::offset_of;
 
-pub unsafe fn GetCommitedSize(heap: *mut Heap) -> usize {
-    Heap::CommittedOldGenerationMemory(heap)
-        .wrapping_add(Heap::EmbedderSizeOfObjects(heap))
-        .wrapping_add(Heap::external_memory(heap))
-}
-
-impl MemoryReducerBase {
-    pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
-        (*this).vptr = &raw const MemoryReducerBase_VTABLE.0.0.slots as *const rt::Table;
-        (*this).heap_ = heap;
-        (*this).task_runner_ = Heap::GetForegroundTaskRunner(heap, task_priority::kUserVisible);
-    }
-
-    pub unsafe fn Create(heap: *mut Heap) -> unique_ptr_MemoryReducerBase {
-        if (*v8_flags.p()).memory_reducer_limit_based.to_bool() {
-            unique_ptr_MemoryReducerBase::__Cr_new_T_192_5224d::<LimitBasedMemoryReducer>(
-                &mut rt::scoped(make_unique_LimitBasedMemoryReducer_0(heap)).0,
-            )
-        } else {
-            unique_ptr_MemoryReducerBase::__Cr_new_T_192_5224d::<MemoryReducer>(
-                &mut rt::scoped(make_unique_MemoryReducer_0(heap)).0,
-            )
-        }
-    }
-}
-
-pub static MemoryReducer_kShortDelayMs: rt::Const<i32> = rt::Const::new(500);
-
-pub static MemoryReducer_kWatchdogDelayMs: rt::Const<i32> = rt::Const::new(100000);
-
-pub static MemoryReducer_kCommittedMemoryFactor: rt::Const<f64> = rt::Const::new(1.1);
-
-pub static MemoryReducer_kCommittedMemoryDelta: rt::Const<usize> = rt::Const::new((10 * MB) as usize);
-
-impl MemoryReducer {
-    pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
-        MemoryReducerBase::ctor(this as *mut MemoryReducerBase, heap);
-        (*this).base.vptr = &raw const MemoryReducer_VTABLE.0.0.slots as *const rt::Table;
-        (*this).state_ = MemoryReducer_State::CreateUninitialized();
-        (*this).js_calls_counter_ = 0;
-        (*this).js_calls_sample_time_ms_ = 0.0;
-        (*this).start_delay_ms_ = false as i32;
-    }
-}
-
-impl MemoryReducer_TimerTask {
-    pub unsafe fn ctor(this: *mut Self, memory_reducer: *mut MemoryReducer) {
-        CancelableTask::ctor(
-            this as *mut CancelableTask,
-            Heap::isolate(MemoryReducerBase::heap(memory_reducer as *mut MemoryReducerBase)),
-        );
-        (*this).base.base_Cancelable.vptr = &raw const MemoryReducer_TimerTask_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_Task.vptr = &raw const MemoryReducer_TimerTask_VTABLE.0.1.slots as *const rt::Table;
-        (*this).memory_reducer_ = memory_reducer;
-    }
-
-    /// v8::internal::CancelableTask overrides.
-    pub unsafe fn RunInternal(this: *mut Self) {
-        let heap = MemoryReducerBase::heap((*this).memory_reducer_ as *mut MemoryReducerBase);
-        // Set the current isolate such that trusted pointer tables etc are
-        // available and the cage base is set correctly for multi-cage mode.
-        let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(heap)));
-        let _thread_local_scope = rt::scoped(SetCurrentLocalHeapScope::new(Heap::isolate(heap)));
-        let time_ms = Heap::MonotonicallyIncreasingTimeInMs(heap);
-        MainAllocator::FreeLinearAllocationArea(HeapAllocator::new_space_allocator(Heap::allocator(heap)));
-        GCTracer::SampleAllocation(
-            Heap::tracer(heap),
-            TimeTicks::Now(),
-            Heap::NewSpaceAllocationCounter(heap),
-            Heap::OldGenerationAllocationCounter(heap),
-            Heap::EmbedderAllocationCounter(heap),
-            Heap::ExternalAllocationCounter(heap),
-        );
-        let low_allocation_rate = Heap::HasLowAllocationRate(heap);
-        let optimize_for_memory = Heap::ShouldOptimizeForMemoryUsage(heap);
-        if (*v8_flags.p()).trace_memory_reducer.to_bool() {
-            Isolate::PrintWithTimestamp(
-                Heap::isolate(heap),
-                c"Memory reducer: %s, %s\n".as_ptr(),
-                rt::va!(
-                    if low_allocation_rate { c"low alloc".as_ptr() } else { c"high alloc".as_ptr() },
-                    if optimize_for_memory { rt::literal(b"background\0") } else { rt::literal(b"foreground\0") }
-                        as *const i8
-                ),
-            );
-        }
-        // The memory reducer will start incremental marking if
-        // 1) mutator is likely idle: js call rate is low and allocation rate is low.
-        // 2) mutator is in background: optimize for memory flag is set.
-        let event = MemoryReducer_Event {
-            type_: MemoryReducer::kTimer,
-            time_ms,
-            committed_memory: GetCommitedSize(heap),
-            next_gc_likely_to_collect_more: false,
-            should_start_incremental_gc: low_allocation_rate || optimize_for_memory,
-            can_start_incremental_gc: IncrementalMarking::IsStopped(Heap::incremental_marking(heap))
-                && IncrementalMarking::CanAndShouldBeStarted(Heap::incremental_marking(heap)),
-        };
-        MemoryReducer::NotifyTimer((*this).memory_reducer_, &raw const event);
-    }
-}
-
-impl MemoryReducer {
-    pub unsafe fn NotifyTimer(this: *mut Self, event: *const MemoryReducer_Event) {
-        if MemoryReducer_State::id(&raw const (*this).state_) != Self::kWait {
-            return;
-        }
-        (*this).state_ = Self::Step(&raw const (*this).state_, event);
-        if MemoryReducer_State::id(&raw const (*this).state_) == Self::kRun {
-            if (*v8_flags.p()).trace_memory_reducer.to_bool() {
-                Isolate::PrintWithTimestamp(
-                    Heap::isolate(MemoryReducerBase::heap(this as *mut MemoryReducerBase)),
-                    c"Memory reducer: started GC #%d\n".as_ptr(),
-                    rt::va!(MemoryReducer_State::started_gcs(&raw const (*this).state_)),
-                );
-            }
-            Heap::StartIncrementalMarking(
-                MemoryReducerBase::heap(this as *mut MemoryReducerBase),
-                <Flags<u8>>::base_new_T_a7beb(gc_flag::kReduceMemoryFootprint),
-                garbage_collection_reason::kMemoryReducer,
-                kGCCallbackFlagCollectAllExternalMemory,
-                garbage_collector::MARK_COMPACTOR,
-                c"missing reason".as_ptr(),
-            );
-        } else if MemoryReducer_State::id(&raw const (*this).state_) == Self::kWait {
-            // Re-schedule the timer.
-            Self::ScheduleTimer(
-                this,
-                MemoryReducer_State::next_gc_start_ms(&raw const (*this).state_) - (*event).time_ms,
-            );
-            if (*v8_flags.p()).trace_memory_reducer.to_bool() {
-                Isolate::PrintWithTimestamp(
-                    Heap::isolate(MemoryReducerBase::heap(this as *mut MemoryReducerBase)),
-                    c"Memory reducer: waiting for %.f ms\n".as_ptr(),
-                    rt::va!(MemoryReducer_State::next_gc_start_ms(&raw const (*this).state_) - (*event).time_ms),
-                );
-            }
-        }
-    }
-
-    /// Callbacks.
-    pub unsafe fn NotifyMarkCompact(this: *mut Self, committed_memory_before: usize) {
-        if !(*v8_flags.p()).incremental_marking.to_bool() {
-            return;
-        }
-        let committed_memory = GetCommitedSize(MemoryReducerBase::heap(this as *mut MemoryReducerBase));
-        // Trigger one more GC if
-        // - this GC decreased committed memory,
-        // - there is high fragmentation,
-        let event = MemoryReducer_Event {
-            type_: Self::kMarkCompact,
-            time_ms: Heap::MonotonicallyIncreasingTimeInMs(MemoryReducerBase::heap(this as *mut MemoryReducerBase)),
-            committed_memory,
-            next_gc_likely_to_collect_more: committed_memory_before > committed_memory.wrapping_add(MB as usize)
-                || Heap::HasHighFragmentation(MemoryReducerBase::heap(this as *mut MemoryReducerBase)),
-            should_start_incremental_gc: false,
-            can_start_incremental_gc: false,
-        };
-        let old_state = (*this).state_;
-        (*this).state_ = Self::Step(&raw const (*this).state_, &raw const event);
-        if MemoryReducer_State::id(&raw const old_state) != Self::kWait
-            && MemoryReducer_State::id(&raw const (*this).state_) == Self::kWait
-        {
-            // If we are transitioning to the WAIT state, start the timer.
-            Self::ScheduleTimer(this, MemoryReducer_State::next_gc_start_ms(&raw const (*this).state_) - event.time_ms);
-        }
-        if MemoryReducer_State::id(&raw const old_state) == Self::kRun && (*v8_flags.p()).trace_memory_reducer.to_bool()
-        {
-            Isolate::PrintWithTimestamp(
-                Heap::isolate(MemoryReducerBase::heap(this as *mut MemoryReducerBase)),
-                c"Memory reducer: finished GC #%d (%s)\n".as_ptr(),
-                rt::va!(
-                    MemoryReducer_State::started_gcs(&raw const old_state),
-                    if MemoryReducer_State::id(&raw const (*this).state_) == Self::kWait {
-                        c"will do more".as_ptr()
-                    } else {
-                        c"done".as_ptr()
-                    }
-                ),
-            );
-        }
-    }
-
-    pub unsafe fn NotifyPossibleGarbage(this: *mut Self) {
-        if !(*v8_flags.p()).incremental_marking.to_bool() {
-            return;
-        }
-        let event = MemoryReducer_Event {
-            type_: Self::kPossibleGarbage,
-            time_ms: Heap::MonotonicallyIncreasingTimeInMs(MemoryReducerBase::heap(this as *mut MemoryReducerBase)),
-            committed_memory: 0,
-            next_gc_likely_to_collect_more: false,
-            should_start_incremental_gc: false,
-            can_start_incremental_gc: false,
-        };
-        let old_action = MemoryReducer_State::id(&raw const (*this).state_);
-        (*this).state_ = Self::Step(&raw const (*this).state_, &raw const event);
-        if old_action != Self::kWait && MemoryReducer_State::id(&raw const (*this).state_) == Self::kWait {
-            // If we are transitioning to the WAIT state, start the timer.
-            Self::ScheduleTimer(this, MemoryReducer_State::next_gc_start_ms(&raw const (*this).state_) - event.time_ms);
-        }
-    }
-
-    pub unsafe fn WatchdogGC(state: *const MemoryReducer_State, event: *const MemoryReducer_Event) -> bool {
-        MemoryReducer_State::last_gc_time_ms(state) != 0.0
-            && (*event).time_ms
-                > MemoryReducer_State::last_gc_time_ms(state) + *MemoryReducer_kWatchdogDelayMs.p() as f64
-    }
-
-    /// The step function that computes the next state from the current state and
-    /// the incoming event.
-    /// For specification of this function see the comment for MemoryReducer
-    /// class.
-    pub unsafe fn Step(state: *const MemoryReducer_State, event: *const MemoryReducer_Event) -> MemoryReducer_State {
-        let on_1 = MemoryReducer_State::id(state);
-        match on_1 {
-            Self::kUninit | Self::kDone => {
-                if (*event).type_ == Self::kTimer {
-                    return *state;
-                } else if (*event).type_ == Self::kMarkCompact {
-                    if (*event).committed_memory
-                        < rt::f64_to_usize(
-                            MemoryReducer_State::committed_memory_at_last_run(state) as f64
-                                * *MemoryReducer_kCommittedMemoryFactor.p(),
-                        )
-                        .max(
-                            MemoryReducer_State::committed_memory_at_last_run(state)
-                                .wrapping_add(*MemoryReducer_kCommittedMemoryDelta.p()),
-                        )
-                    {
-                        return *state;
-                    } else {
-                        return MemoryReducer_State::CreateWait(
-                            0,
-                            (*event).time_ms + (*v8_flags.p()).memory_reducer_delay_ms.to_u32() as f64,
-                            (*event).time_ms,
-                        );
-                    }
-                } else {
-                    return MemoryReducer_State::CreateWait(
-                        0,
-                        (*event).time_ms + (*v8_flags.p()).gc_memory_reducer_start_delay_ms.to_u32() as f64,
-                        MemoryReducer_State::last_gc_time_ms(state),
-                    );
-                }
-            }
-            Self::kWait | Self::kRun => {
-                if on_1 == Self::kWait {
-                    let _cmp = CmpLEImpl_i32_i32(MemoryReducer_State::started_gcs(state), Self::MaxNumberOfGCs());
-                    rt::check!(_cmp, V8_Fatal, c"state.started_gcs() <= MaxNumberOfGCs()");
-                    match (*event).type_ {
-                        Self::kPossibleGarbage => return *state,
-                        Self::kTimer => {
-                            if MemoryReducer_State::started_gcs(state) >= Self::MaxNumberOfGCs() {
-                                return MemoryReducer_State::CreateDone(
-                                    MemoryReducer_State::last_gc_time_ms(state),
-                                    (*event).committed_memory,
-                                );
-                            } else if (*event).can_start_incremental_gc
-                                && ((*event).should_start_incremental_gc || Self::WatchdogGC(state, event))
-                            {
-                                if MemoryReducer_State::next_gc_start_ms(state) <= (*event).time_ms {
-                                    return MemoryReducer_State::CreateRun(
-                                        MemoryReducer_State::started_gcs(state).wrapping_add(1),
-                                    );
-                                } else {
-                                    return *state;
-                                }
-                            } else {
-                                return MemoryReducer_State::CreateWait(
-                                    MemoryReducer_State::started_gcs(state),
-                                    (*event).time_ms + (*v8_flags.p()).memory_reducer_delay_ms.to_u32() as f64,
-                                    MemoryReducer_State::last_gc_time_ms(state),
-                                );
-                            }
-                        }
-                        Self::kMarkCompact => {
-                            return MemoryReducer_State::CreateWait(
-                                MemoryReducer_State::started_gcs(state),
-                                (*event).time_ms + (*v8_flags.p()).memory_reducer_delay_ms.to_u32() as f64,
-                                (*event).time_ms,
-                            );
-                        }
-                        _ => {}
-                    }
-                }
-                let _cmp = CmpLEImpl_i32_i32(MemoryReducer_State::started_gcs(state), Self::MaxNumberOfGCs());
-                rt::check!(_cmp, V8_Fatal, c"state.started_gcs() <= MaxNumberOfGCs()");
-                if (*event).type_ == Self::kMarkCompact {
-                    if MemoryReducer_State::started_gcs(state) < Self::MaxNumberOfGCs()
-                        && ((*event).next_gc_likely_to_collect_more || MemoryReducer_State::started_gcs(state) == 1)
-                    {
-                        return MemoryReducer_State::CreateWait(
-                            MemoryReducer_State::started_gcs(state),
-                            (*event).time_ms + *MemoryReducer_kShortDelayMs.p() as f64,
-                            (*event).time_ms,
-                        );
-                    } else {
-                        return MemoryReducer_State::CreateDone((*event).time_ms, (*event).committed_memory);
-                    }
-                } else {
-                    return *state;
-                }
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-
-    /// Posts a timer task that will call NotifyTimer after the given delay.
-    pub unsafe fn ScheduleTimer(this: *mut Self, delay_ms: f64) {
-        if Heap::IsTearingDown(MemoryReducerBase::heap(this as *mut MemoryReducerBase)) {
-            return;
-        }
-        // Leave some room for precision error in task scheduler.
-        let kSlackMs: f64 = 1e02;
-        TaskRunner::PostDelayedTask(
-            (*this).base.task_runner_.op_arrow(),
-            __Cr_unique_ptr_Task_abff1::new_TimerTask_4d8e(&mut rt::scoped(make_unique_TimerTask_0(this)).0),
-            (delay_ms + kSlackMs) / 1000.0,
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_39b01.p() }),
-        );
-    }
-
-    pub unsafe fn MaxNumberOfGCs() -> i32 { (*v8_flags.p()).memory_reducer_gc_count.to_u32() as i32 }
-}
-
-impl LimitBasedMemoryReducer {
-    pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
-        MemoryReducerBase::ctor(this as *mut MemoryReducerBase, heap);
-        (*this).base.vptr = &raw const LimitBasedMemoryReducer_VTABLE.0.0.slots as *const rt::Table;
-        (*this).desired_run_time_ = __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043();
-    }
-
-    pub unsafe fn NotifyMarkCompact(this: *mut Self, committed_memory_before: usize) {
-        Self::ScheduleTimer(
-            this,
-            TimeDelta::FromMilliseconds((*v8_flags.p()).memory_reducer_delay_ms.to_u32() as isize),
-        );
-    }
-
-    pub unsafe fn NotifyPossibleGarbage(this: *mut Self) {
-        if !(*this).desired_run_time_.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            Self::ScheduleTimer(
-                this,
-                TimeDelta::FromMilliseconds((*v8_flags.p()).memory_reducer_delay_ms.to_u32() as isize),
-            );
-        }
-    }
-
-    pub unsafe fn ShouldGrowHeapSlowly(this: *mut Self) -> bool { false }
-
-    pub unsafe fn ScheduleTimer(this: *mut Self, delay: TimeDelta) {
-        if Heap::IsTearingDown((*this).base.heap_) {
-            return;
-        }
-        if !(*this).desired_run_time_.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            TaskRunner::PostDelayedTask(
-                (*this).base.task_runner_.op_arrow(),
-                __Cr_unique_ptr_Task_abff1::new_TimerTask_4aeb(
-                    &mut rt::scoped(make_unique_TimerTask_0_LimitBasedMemoryReducer_ptr(this)).0,
-                ),
-                TimeDelta::InSecondsF(&raw const delay),
-                SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4c1cf.p() }),
-            );
-        }
-        __Cr_optional_15d95::<TimeTicks>::__Cr_op_assign_T_444_1bbeb(
-            &raw mut (*this).desired_run_time_,
-            TimeTicks::Now().base.time_internal_op_add_TimeDelta_const_e8bf3(delay),
-        );
-    }
-}
-
-impl LimitBasedMemoryReducer_TimerTask {
-    pub unsafe fn ctor(this: *mut Self, memory_reducer: *mut LimitBasedMemoryReducer) {
-        CancelableTask::ctor(
-            this as *mut CancelableTask,
-            Heap::isolate(MemoryReducerBase::heap(memory_reducer as *mut MemoryReducerBase)),
-        );
-        (*this).base.base_Cancelable.vptr =
-            &raw const LimitBasedMemoryReducer_TimerTask_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_Task.vptr = &raw const LimitBasedMemoryReducer_TimerTask_VTABLE.0.1.slots as *const rt::Table;
-        (*this).memory_reducer_ = memory_reducer;
-    }
-
-    pub unsafe fn RunInternal(this: *mut Self) {
-        let desired_run_time = *__Cr_optional_15d95::<TimeTicks>::__Cr_op_deref_67575(
-            &raw mut (*(*this).memory_reducer_).desired_run_time_,
-        );
-        __Cr___optional_destruct_base_48189::<TimeTicks>::reset(
-            &raw mut (*(*this).memory_reducer_).desired_run_time_.base.base.base.base.base.base,
-        );
-        let now = TimeTicks::Now();
-        if __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
-            now.base.op_cmp(desired_run_time.base),
-            _CmpUnspecifiedParam { _empty: 0 },
-        ) {
-            // A GC since the task was posted may have pushed `desired_run_time_`
-            // forward without posting a new task. Reschedule for the remaining delay.
-            LimitBasedMemoryReducer::ScheduleTimer(
-                (*this).memory_reducer_,
-                desired_run_time.base.op_sub_TimeTicks(now),
-            );
-            return;
-        }
-        let heap = MemoryReducerBase::heap((*this).memory_reducer_ as *mut MemoryReducerBase);
-        let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(heap)));
-        let _thread_local_scope = rt::scoped(SetCurrentLocalHeapScope::new(Heap::isolate(heap)));
-        MainAllocator::FreeLinearAllocationArea(HeapAllocator::new_space_allocator(Heap::allocator(heap)));
-        GCTracer::SampleAllocation(
-            Heap::tracer(heap),
-            now,
-            Heap::NewSpaceAllocationCounter(heap),
-            Heap::OldGenerationAllocationCounter(heap),
-            Heap::EmbedderAllocationCounter(heap),
-            Heap::ExternalAllocationCounter(heap),
-        );
-        if !IncrementalMarking::CanAndShouldBeStarted(Heap::incremental_marking(heap))
-            || IncrementalMarking::IsMinorMarking(Heap::incremental_marking(heap))
-        {
-            LimitBasedMemoryReducer::NotifyPossibleGarbage((*this).memory_reducer_);
-            return;
-        }
-        if IncrementalMarking::IsMarking(Heap::incremental_marking(heap)) {
-            // The task will be rescheduled when the GC is finalized through
-            // NotifyMarkCompact().
-            return;
-        }
-        let mut reason: *const i8 = c"initial limit".as_ptr();
-        let should_start_marking: bool = if HeapLimits::using_initial_limit(Heap::limits(heap)) {
-            !IncrementalMarking::IsBelowActivationThresholds(Heap::incremental_marking(heap))
-        } else {
-            HeapLimits::UpdateAllocationLimits(
-                Heap::limits(heap),
-                Heap::CurrentHeapGrowingMode(heap),
-                &HeapLimits::AtMostCurrentLimits(Heap::limits(heap)),
-                c"MemoryReducer".as_ptr(),
-            );
-            let t_1 = Heap::IncrementalMarkingLimitReached(heap);
-            let limit = t_1.first;
-            reason = t_1.second;
-            limit != heap_incremental_marking_limit::kNoLimit
-        };
-        if should_start_marking {
-            Heap::StartIncrementalMarking(
-                heap,
-                <Flags<u8>>::base_new_T_a7beb(gc_flag::kReduceMemoryFootprint),
-                garbage_collection_reason::kMemoryReducer,
-                kGCCallbackFlagCollectAllExternalMemory,
-                garbage_collector::MARK_COMPACTOR,
-                reason,
-            );
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemoryReducerBase_vtable {
-    pub destroy: unsafe fn(*mut MemoryReducerBase),
-    pub delete: unsafe fn(*mut MemoryReducerBase),
-    pub NotifyMarkCompact: unsafe fn(*mut MemoryReducerBase, usize),
-    pub NotifyPossibleGarbage: unsafe fn(*mut MemoryReducerBase),
-    pub ShouldGrowHeapSlowly: unsafe fn(*mut MemoryReducerBase) -> bool,
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryReducerBase {
     pub vptr: *const rt::Table,
-    pub heap_: *mut Heap,
-    pub task_runner_: shared_ptr<TaskRunner>,
+    pub heap: *mut Heap,
+    pub task_runner: shared_ptr<TaskRunner>,
 }
-
-pub static MemoryReducerBase_VTABLE: rt::Const<(rt::VTable<MemoryReducerBase_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: MemoryReducerBase_vtable {
-            destroy: MemoryReducerBase::dtor,
-            delete: |p0| unsafe {
-                MemoryReducerBase::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            NotifyMarkCompact: |p0, p1| rt::pure_virtual(),
-            NotifyPossibleGarbage: |p0| rt::pure_virtual(),
-            ShouldGrowHeapSlowly: |p0| rt::pure_virtual(),
-        },
-    },));
 
 impl MemoryReducerBase {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).vptr = &raw const MemoryReducerBase_VTABLE.0.0.slots as *const rt::Table;
-        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).task_runner_);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).vptr = &raw const MEMORY_REDUCER_BASE_VTABLE.0.0.slots as *const rt::Table;
+        <shared_ptr<TaskRunner>>::destroy(&raw mut (*this).task_runner);
     }
 
     #[inline]
-    pub unsafe fn heap(this: *mut Self) -> *mut Heap { (*this).heap_ }
+    pub unsafe fn heap(this: *mut Self) -> *mut Heap { (*this).heap }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemoryReducerBaseVtable {
+    pub destroy: unsafe fn(*mut MemoryReducerBase),
+    pub delete: unsafe fn(*mut MemoryReducerBase),
+    pub notify_mark_compact: unsafe fn(*mut MemoryReducerBase, usize),
+    pub notify_possible_garbage: unsafe fn(*mut MemoryReducerBase),
+    pub should_grow_heap_slowly: unsafe fn(*mut MemoryReducerBase) -> bool,
+}
+
+pub static MEMORY_REDUCER_BASE_VTABLE: rt::Const<(rt::VTable<MemoryReducerBaseVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MemoryReducerBaseVtable {
+            destroy: MemoryReducerBase::destroy,
+            delete: |p0| unsafe {
+                MemoryReducerBase::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            notify_mark_compact: |p0, p1| rt::pure_virtual(),
+            notify_possible_garbage: |p0| rt::pure_virtual(),
+            should_grow_heap_slowly: |p0| rt::pure_virtual(),
+        },
+    },));
 
 /// The goal of the MemoryReducer class is to detect transition of the
 /// mutator from high allocation phase to low allocation phase and to collect
@@ -605,121 +147,92 @@ impl MemoryReducerBase {
 #[derive(Clone, Copy)]
 pub struct MemoryReducer {
     pub base: MemoryReducerBase,
-    pub state_: MemoryReducer_State,
-    pub js_calls_counter_: u32,
-    pub js_calls_sample_time_ms_: f64,
-    pub start_delay_ms_: i32,
+    pub state: MemoryReducerState,
+    pub js_calls_counter: u32,
+    pub js_calls_sample_time_ms: f64,
+    pub start_delay_ms: i32,
+}
+
+impl MemoryReducer {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MemoryReducerBase::destroy(this as *mut MemoryReducerBase); }
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MemoryReducerId {
+    Uninit,
+    Done,
+    Wait,
+    Run,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemoryReducer_vtable {
-    pub destroy: unsafe fn(*mut MemoryReducer),
-    pub delete: unsafe fn(*mut MemoryReducer),
-    pub NotifyMarkCompact: unsafe fn(*mut MemoryReducer, usize),
-    pub NotifyPossibleGarbage: unsafe fn(*mut MemoryReducer),
-    pub ShouldGrowHeapSlowly: unsafe fn(*mut MemoryReducer) -> bool,
+pub struct MemoryReducerState {
+    pub id: MemoryReducerId,
+    pub started_gcs: i32,
+    pub next_gc_start_ms: f64,
+    pub last_gc_time_ms: f64,
+    pub committed_memory_at_last_run: usize,
 }
 
-pub static MemoryReducer_VTABLE: rt::Const<(rt::VTable<MemoryReducer_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MemoryReducer_vtable {
-        destroy: MemoryReducer::dtor,
-        delete: |p0| unsafe {
-            MemoryReducer::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        NotifyMarkCompact: MemoryReducer::NotifyMarkCompact,
-        NotifyPossibleGarbage: MemoryReducer::NotifyPossibleGarbage,
-        ShouldGrowHeapSlowly: MemoryReducer::ShouldGrowHeapSlowly,
-    },
-},));
-
-impl MemoryReducer {
+impl MemoryReducerState {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemoryReducerBase::dtor(this as *mut MemoryReducerBase); }
-}
-
-pub type MemoryReducer_Id = u32;
-impl MemoryReducer {
-    pub const kUninit: MemoryReducer_Id = 0;
-    pub const kDone: MemoryReducer_Id = 1;
-    pub const kWait: MemoryReducer_Id = 2;
-    pub const kRun: MemoryReducer_Id = 3;
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemoryReducer_State {
-    pub id_: MemoryReducer_Id,
-    pub started_gcs_: i32,
-    pub next_gc_start_ms_: f64,
-    pub last_gc_time_ms_: f64,
-    pub committed_memory_at_last_run_: usize,
-}
-
-impl MemoryReducer_State {
-    #[inline]
-    pub unsafe fn CreateUninitialized() -> Self { Self::new(MemoryReducer::kUninit, 0, 0.0, 0.0, 0) }
+    pub unsafe fn create_uninitialized() -> Self { Self::new(MemoryReducerId::Uninit, 0, 0.0, 0.0, 0) }
 
     #[inline]
-    pub unsafe fn CreateDone(last_gc_time_ms: f64, committed_memory: usize) -> Self {
-        Self::new(MemoryReducer::kDone, 0, 0.0, last_gc_time_ms, committed_memory)
+    pub unsafe fn create_done(last_gc_time_ms: f64, committed_memory: usize) -> Self {
+        Self::new(MemoryReducerId::Done, 0, 0.0, last_gc_time_ms, committed_memory)
     }
 
     #[inline]
-    pub unsafe fn CreateWait(started_gcs: i32, next_gc_time_ms: f64, last_gc_time_ms: f64) -> Self {
-        Self::new(MemoryReducer::kWait, started_gcs, next_gc_time_ms, last_gc_time_ms, 0)
+    pub unsafe fn create_wait(started_gcs: i32, next_gc_time_ms: f64, last_gc_time_ms: f64) -> Self {
+        Self::new(MemoryReducerId::Wait, started_gcs, next_gc_time_ms, last_gc_time_ms, 0)
     }
 
     #[inline]
-    pub unsafe fn CreateRun(started_gcs: i32) -> Self { Self::new(MemoryReducer::kRun, started_gcs, 0.0, 0.0, 0) }
+    pub unsafe fn create_run(started_gcs: i32) -> Self { Self::new(MemoryReducerId::Run, started_gcs, 0.0, 0.0, 0) }
 
     #[inline]
-    pub unsafe fn id(this: *const Self) -> MemoryReducer_Id { (*this).id_ }
+    pub unsafe fn id(this: *const Self) -> MemoryReducerId { (*this).id }
 
     #[inline]
-    pub unsafe fn started_gcs(this: *const Self) -> i32 { (*this).started_gcs_ }
+    pub unsafe fn started_gcs(this: *const Self) -> i32 { (*this).started_gcs }
 
     #[inline]
-    pub unsafe fn next_gc_start_ms(this: *const Self) -> f64 { (*this).next_gc_start_ms_ }
+    pub unsafe fn next_gc_start_ms(this: *const Self) -> f64 { (*this).next_gc_start_ms }
 
     #[inline]
-    pub unsafe fn last_gc_time_ms(this: *const Self) -> f64 { (*this).last_gc_time_ms_ }
+    pub unsafe fn last_gc_time_ms(this: *const Self) -> f64 { (*this).last_gc_time_ms }
 
     #[inline]
-    pub unsafe fn committed_memory_at_last_run(this: *const Self) -> usize { (*this).committed_memory_at_last_run_ }
+    pub unsafe fn committed_memory_at_last_run(this: *const Self) -> usize { (*this).committed_memory_at_last_run }
 
     #[inline]
     pub unsafe fn new(
-        action: MemoryReducer_Id,
+        action: MemoryReducerId,
         started_gcs: i32,
         next_gc_start_ms: f64,
         last_gc_time_ms: f64,
         committed_memory_at_last_run: usize,
     ) -> Self {
-        Self {
-            id_: action,
-            started_gcs_: started_gcs,
-            next_gc_start_ms_: next_gc_start_ms,
-            last_gc_time_ms_: last_gc_time_ms,
-            committed_memory_at_last_run_: committed_memory_at_last_run,
-        }
+        Self { id: action, started_gcs, next_gc_start_ms, last_gc_time_ms, committed_memory_at_last_run }
     }
 }
 
-pub type MemoryReducer_EventType = u32;
-impl MemoryReducer {
-    pub const kTimer: MemoryReducer_EventType = 0;
-    pub const kMarkCompact: MemoryReducer_EventType = 1;
-    pub const kPossibleGarbage: MemoryReducer_EventType = 2;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MemoryReducerEventType {
+    Timer,
+    MarkCompact,
+    PossibleGarbage,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MemoryReducer_Event {
-    pub type_: MemoryReducer_EventType,
+pub struct MemoryReducerEvent {
+    pub type_: MemoryReducerEventType,
     pub time_ms: f64,
     pub committed_memory: usize,
     pub next_gc_likely_to_collect_more: bool,
@@ -727,175 +240,685 @@ pub struct MemoryReducer_Event {
     pub can_start_incremental_gc: bool,
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemoryReducerTimerTask {
+    pub base: CancelableTask,
+    pub memory_reducer: *mut MemoryReducer,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemoryReducerTimerTaskVtable {
+    pub destroy: unsafe fn(*mut MemoryReducerTimerTask),
+    pub delete: unsafe fn(*mut MemoryReducerTimerTask),
+    pub run: unsafe fn(*mut MemoryReducerTimerTask),
+    pub run_internal: unsafe fn(*mut MemoryReducerTimerTask),
+}
+
 impl MemoryReducer {
     #[inline]
-    pub unsafe fn ShouldGrowHeapSlowly(this: *mut Self) -> bool {
-        MemoryReducer_State::id(&raw const (*this).state_) == Self::kDone
+    pub unsafe fn should_grow_heap_slowly(this: *mut Self) -> bool {
+        matches!(MemoryReducerState::id(&raw const (*this).state), MemoryReducerId::Done)
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemoryReducer_TimerTask {
-    pub base: CancelableTask,
-    pub memory_reducer_: *mut MemoryReducer,
+impl MemoryReducerTimerTask {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { CancelableTask::destroy(this as *mut CancelableTask); }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemoryReducer_TimerTask_vtable {
-    pub destroy: unsafe fn(*mut MemoryReducer_TimerTask),
-    pub delete: unsafe fn(*mut MemoryReducer_TimerTask),
-    pub Run: unsafe fn(*mut MemoryReducer_TimerTask),
-    pub RunInternal: unsafe fn(*mut MemoryReducer_TimerTask),
-}
-
-pub static MemoryReducer_TimerTask_VTABLE: rt::Const<(
-    rt::VTable<MemoryReducer_TimerTask_vtable>,
-    rt::VTable<Task_vtable>,
+pub static MEMORY_REDUCER_TIMER_TASK_VTABLE: rt::Const<(
+    rt::VTable<MemoryReducerTimerTaskVtable>,
+    rt::VTable<TaskVtable>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: MemoryReducer_TimerTask_vtable {
-            destroy: MemoryReducer_TimerTask::dtor,
+        slots: MemoryReducerTimerTaskVtable {
+            destroy: MemoryReducerTimerTask::destroy,
             delete: |p0| unsafe {
-                MemoryReducer_TimerTask::dtor(p0);
+                MemoryReducerTimerTask::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            Run: |p0| unsafe { CancelableTask::Run(p0 as *mut CancelableTask) },
-            RunInternal: MemoryReducer_TimerTask::RunInternal,
+            run: |p0| unsafe { CancelableTask::run(p0 as *mut CancelableTask) },
+            run_internal: MemoryReducerTimerTask::run_internal,
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(MemoryReducer_TimerTask, base.base_Task) as isize),
+        offset_to_top: -(offset_of!(MemoryReducerTimerTask, base.base_task) as isize),
         type_info: std::ptr::null(),
-        slots: Task_vtable {
+        slots: TaskVtable {
             destroy: |p0| unsafe {
-                MemoryReducer_TimerTask::dtor((p0 as *mut u8).sub(offset_of!(MemoryReducer_TimerTask, base.base_Task))
-                    as *mut MemoryReducer_TimerTask)
+                MemoryReducerTimerTask::destroy((p0 as *mut u8).sub(offset_of!(MemoryReducerTimerTask, base.base_task))
+                    as *mut MemoryReducerTimerTask)
             },
             delete: |p0| unsafe {
-                MemoryReducer_TimerTask::dtor((p0 as *mut u8).sub(offset_of!(MemoryReducer_TimerTask, base.base_Task))
-                    as *mut MemoryReducer_TimerTask);
+                MemoryReducerTimerTask::destroy(
+                    (p0 as *mut u8).sub(offset_of!(MemoryReducerTimerTask, base.base_task))
+                        as *mut MemoryReducerTimerTask,
+                );
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(MemoryReducer_TimerTask, base.base_Task)) as *mut rt::c_void
+                    (p0 as *mut u8).sub(offset_of!(MemoryReducerTimerTask, base.base_task)) as *mut rt::c_void
                 );
             },
-            Run: |p0| unsafe {
-                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            run: |p0| unsafe {
+                CancelableTask::run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask)
             },
         },
     },
 ));
 
-impl MemoryReducer_TimerTask {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CancelableTask::dtor(this as *mut CancelableTask); }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemoryReducerVtable {
+    pub destroy: unsafe fn(*mut MemoryReducer),
+    pub delete: unsafe fn(*mut MemoryReducer),
+    pub notify_mark_compact: unsafe fn(*mut MemoryReducer, usize),
+    pub notify_possible_garbage: unsafe fn(*mut MemoryReducer),
+    pub should_grow_heap_slowly: unsafe fn(*mut MemoryReducer) -> bool,
 }
+
+pub static MEMORY_REDUCER_VTABLE: rt::Const<(rt::VTable<MemoryReducerVtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: MemoryReducerVtable {
+        destroy: MemoryReducer::destroy,
+        delete: |p0| unsafe {
+            MemoryReducer::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        notify_mark_compact: MemoryReducer::notify_mark_compact,
+        notify_possible_garbage: MemoryReducer::notify_possible_garbage,
+        should_grow_heap_slowly: MemoryReducer::should_grow_heap_slowly,
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LimitBasedMemoryReducer {
     pub base: MemoryReducerBase,
-    pub desired_run_time_: __Cr_optional_15d95<TimeTicks>,
+    pub desired_run_time: optional<TimeTicks>,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LimitBasedMemoryReducer_vtable {
-    pub destroy: unsafe fn(*mut LimitBasedMemoryReducer),
-    pub delete: unsafe fn(*mut LimitBasedMemoryReducer),
-    pub NotifyMarkCompact: unsafe fn(*mut LimitBasedMemoryReducer, usize),
-    pub NotifyPossibleGarbage: unsafe fn(*mut LimitBasedMemoryReducer),
-    pub ShouldGrowHeapSlowly: unsafe fn(*mut LimitBasedMemoryReducer) -> bool,
-}
-
-pub static LimitBasedMemoryReducer_VTABLE: rt::Const<(rt::VTable<LimitBasedMemoryReducer_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: LimitBasedMemoryReducer_vtable {
-            destroy: LimitBasedMemoryReducer::dtor,
-            delete: |p0| unsafe {
-                LimitBasedMemoryReducer::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            NotifyMarkCompact: LimitBasedMemoryReducer::NotifyMarkCompact,
-            NotifyPossibleGarbage: LimitBasedMemoryReducer::NotifyPossibleGarbage,
-            ShouldGrowHeapSlowly: LimitBasedMemoryReducer::ShouldGrowHeapSlowly,
-        },
-    },));
 
 impl LimitBasedMemoryReducer {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MemoryReducerBase::dtor(this as *mut MemoryReducerBase); }
+    pub unsafe fn destroy(this: *mut Self) { MemoryReducerBase::destroy(this as *mut MemoryReducerBase); }
+}
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LimitBasedMemoryReducerTimerTask {
+    pub base: CancelableTask,
+    pub memory_reducer: *mut LimitBasedMemoryReducer,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LimitBasedMemoryReducerTimerTaskVtable {
+    pub destroy: unsafe fn(*mut LimitBasedMemoryReducerTimerTask),
+    pub delete: unsafe fn(*mut LimitBasedMemoryReducerTimerTask),
+    pub run: unsafe fn(*mut LimitBasedMemoryReducerTimerTask),
+    pub run_internal: unsafe fn(*mut LimitBasedMemoryReducerTimerTask),
+}
+
+impl LimitBasedMemoryReducer {
     #[inline]
     pub unsafe fn is_scheduled(this: *const Self) -> bool {
-        (*this).desired_run_time_.base.base.base.base.base.__Cr_has_value_const_bef97()
+        (*this).desired_run_time.base.base.base.base.base.has_value()
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LimitBasedMemoryReducer_TimerTask {
-    pub base: CancelableTask,
-    pub memory_reducer_: *mut LimitBasedMemoryReducer,
+impl LimitBasedMemoryReducerTimerTask {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { CancelableTask::destroy(this as *mut CancelableTask); }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LimitBasedMemoryReducer_TimerTask_vtable {
-    pub destroy: unsafe fn(*mut LimitBasedMemoryReducer_TimerTask),
-    pub delete: unsafe fn(*mut LimitBasedMemoryReducer_TimerTask),
-    pub Run: unsafe fn(*mut LimitBasedMemoryReducer_TimerTask),
-    pub RunInternal: unsafe fn(*mut LimitBasedMemoryReducer_TimerTask),
-}
-
-pub static LimitBasedMemoryReducer_TimerTask_VTABLE: rt::Const<(
-    rt::VTable<LimitBasedMemoryReducer_TimerTask_vtable>,
-    rt::VTable<Task_vtable>,
+pub static LIMIT_BASED_MEMORY_REDUCER_TIMER_TASK_VTABLE: rt::Const<(
+    rt::VTable<LimitBasedMemoryReducerTimerTaskVtable>,
+    rt::VTable<TaskVtable>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: LimitBasedMemoryReducer_TimerTask_vtable {
-            destroy: LimitBasedMemoryReducer_TimerTask::dtor,
+        slots: LimitBasedMemoryReducerTimerTaskVtable {
+            destroy: LimitBasedMemoryReducerTimerTask::destroy,
             delete: |p0| unsafe {
-                LimitBasedMemoryReducer_TimerTask::dtor(p0);
+                LimitBasedMemoryReducerTimerTask::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            Run: |p0| unsafe { CancelableTask::Run(p0 as *mut CancelableTask) },
-            RunInternal: LimitBasedMemoryReducer_TimerTask::RunInternal,
+            run: |p0| unsafe { CancelableTask::run(p0 as *mut CancelableTask) },
+            run_internal: LimitBasedMemoryReducerTimerTask::run_internal,
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(LimitBasedMemoryReducer_TimerTask, base.base_Task) as isize),
+        offset_to_top: -(offset_of!(LimitBasedMemoryReducerTimerTask, base.base_task) as isize),
         type_info: std::ptr::null(),
-        slots: Task_vtable {
+        slots: TaskVtable {
             destroy: |p0| unsafe {
-                LimitBasedMemoryReducer_TimerTask::dtor(
-                    (p0 as *mut u8).sub(offset_of!(LimitBasedMemoryReducer_TimerTask, base.base_Task))
-                        as *mut LimitBasedMemoryReducer_TimerTask,
+                LimitBasedMemoryReducerTimerTask::destroy(
+                    (p0 as *mut u8).sub(offset_of!(LimitBasedMemoryReducerTimerTask, base.base_task))
+                        as *mut LimitBasedMemoryReducerTimerTask,
                 )
             },
             delete: |p0| unsafe {
-                LimitBasedMemoryReducer_TimerTask::dtor(
-                    (p0 as *mut u8).sub(offset_of!(LimitBasedMemoryReducer_TimerTask, base.base_Task))
-                        as *mut LimitBasedMemoryReducer_TimerTask,
+                LimitBasedMemoryReducerTimerTask::destroy(
+                    (p0 as *mut u8).sub(offset_of!(LimitBasedMemoryReducerTimerTask, base.base_task))
+                        as *mut LimitBasedMemoryReducerTimerTask,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(LimitBasedMemoryReducer_TimerTask, base.base_Task))
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(LimitBasedMemoryReducerTimerTask, base.base_task))
                     as *mut rt::c_void);
             },
-            Run: |p0| unsafe {
-                CancelableTask::Run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_Task)) as *mut CancelableTask)
+            run: |p0| unsafe {
+                CancelableTask::run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask)
             },
         },
     },
 ));
 
-impl LimitBasedMemoryReducer_TimerTask {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CancelableTask::dtor(this as *mut CancelableTask); }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LimitBasedMemoryReducerVtable {
+    pub destroy: unsafe fn(*mut LimitBasedMemoryReducer),
+    pub delete: unsafe fn(*mut LimitBasedMemoryReducer),
+    pub notify_mark_compact: unsafe fn(*mut LimitBasedMemoryReducer, usize),
+    pub notify_possible_garbage: unsafe fn(*mut LimitBasedMemoryReducer),
+    pub should_grow_heap_slowly: unsafe fn(*mut LimitBasedMemoryReducer) -> bool,
+}
+
+pub static LIMIT_BASED_MEMORY_REDUCER_VTABLE: rt::Const<(rt::VTable<LimitBasedMemoryReducerVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: LimitBasedMemoryReducerVtable {
+            destroy: LimitBasedMemoryReducer::destroy,
+            delete: |p0| unsafe {
+                LimitBasedMemoryReducer::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            notify_mark_compact: LimitBasedMemoryReducer::notify_mark_compact,
+            notify_possible_garbage: LimitBasedMemoryReducer::notify_possible_garbage,
+            should_grow_heap_slowly: LimitBasedMemoryReducer::should_grow_heap_slowly,
+        },
+    },));
+
+pub unsafe fn get_commited_size(heap: *mut Heap) -> usize {
+    Heap::committed_old_generation_memory(heap)
+        .wrapping_add(Heap::embedder_size_of_objects(heap))
+        .wrapping_add(Heap::external_memory(heap))
+}
+
+impl MemoryReducerBase {
+    pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
+        (*this).vptr = &raw const MEMORY_REDUCER_BASE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).heap = heap;
+        (*this).task_runner = Heap::get_foreground_task_runner(heap, TaskPriority::UserVisible);
+    }
+
+    pub unsafe fn create(heap: *mut Heap) -> UniquePtrMemoryReducerBase {
+        if (*V8_FLAGS.p()).memory_reducer_limit_based.to_bool() {
+            UniquePtrMemoryReducerBase::from_unique_ptr::<UniquePtrLimitBasedMemoryReducer, LimitBasedMemoryReducer>(
+                &mut rt::scoped(make_unique_4::<Heap, LimitBasedMemoryReducer>(heap)).0,
+            )
+        } else {
+            UniquePtrMemoryReducerBase::from_unique_ptr::<UniquePtrMemoryReducer, MemoryReducer>(
+                &mut rt::scoped(make_unique_4::<Heap, MemoryReducer>(heap)).0,
+            )
+        }
+    }
+}
+
+pub static SHORT_DELAY_MS: rt::Const<i32> = rt::Const::new(500);
+
+pub static WATCHDOG_DELAY_MS: rt::Const<i32> = rt::Const::new(100000);
+
+pub static COMMITTED_MEMORY_FACTOR: rt::Const<f64> = rt::Const::new(1.1);
+
+pub static COMMITTED_MEMORY_DELTA: rt::Const<usize> = rt::Const::new((10 * MB) as usize);
+
+impl MemoryReducer {
+    pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
+        MemoryReducerBase::construct(this as *mut MemoryReducerBase, heap);
+        (*this).base.vptr = &raw const MEMORY_REDUCER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).state = MemoryReducerState::create_uninitialized();
+        (*this).js_calls_counter = 0;
+        (*this).js_calls_sample_time_ms = 0.0;
+        (*this).start_delay_ms = false as i32;
+    }
+}
+
+impl collection_barrier::Construct<Heap> for MemoryReducer {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, heap: *mut Heap) { MemoryReducer::construct(this, heap) }
+}
+
+pub trait Construct<T>: Sized {
+    unsafe fn construct(this: *mut Self, memory_reducer: *mut T);
+}
+
+impl MemoryReducerTimerTask {
+    pub unsafe fn construct(this: *mut Self, memory_reducer: *mut MemoryReducer) {
+        CancelableTask::construct(
+            this as *mut CancelableTask,
+            Heap::isolate(MemoryReducerBase::heap(memory_reducer as *mut MemoryReducerBase)),
+        );
+        (*this).base.base_cancelable.vptr = &raw const MEMORY_REDUCER_TIMER_TASK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base_task.vptr = &raw const MEMORY_REDUCER_TIMER_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).memory_reducer = memory_reducer;
+    }
+}
+
+impl Construct<MemoryReducer> for MemoryReducerTimerTask {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, memory_reducer: *mut MemoryReducer) {
+        MemoryReducerTimerTask::construct(this, memory_reducer)
+    }
+}
+
+impl MemoryReducerTimerTask {
+    /// v8::internal::CancelableTask overrides.
+    pub unsafe fn run_internal(this: *mut Self) {
+        let heap = MemoryReducerBase::heap((*this).memory_reducer as *mut MemoryReducerBase);
+        // Set the current isolate such that trusted pointer tables etc are
+        // available and the cage base is set correctly for multi-cage mode.
+        let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(heap)));
+        let _thread_local_scope = rt::scoped(SetCurrentLocalHeapScope::new(Heap::isolate(heap)));
+        let time_ms = Heap::monotonically_increasing_time_in_ms(heap);
+        MainAllocator::free_linear_allocation_area(HeapAllocator::new_space_allocator(Heap::allocator(heap)));
+        GCTracer::sample_allocation(
+            Heap::tracer(heap),
+            TimeTicks::now(),
+            Heap::new_space_allocation_counter(heap),
+            Heap::old_generation_allocation_counter(heap),
+            Heap::embedder_allocation_counter(heap),
+            Heap::external_allocation_counter(heap),
+        );
+        let low_allocation_rate = Heap::has_low_allocation_rate(heap);
+        let optimize_for_memory = Heap::should_optimize_for_memory_usage(heap);
+        if (*V8_FLAGS.p()).trace_memory_reducer.to_bool() {
+            Isolate::print_with_timestamp(
+                Heap::isolate(heap),
+                c"Memory reducer: %s, %s\n".as_ptr(),
+                rt::va!(
+                    if low_allocation_rate { c"low alloc".as_ptr() } else { c"high alloc".as_ptr() },
+                    if optimize_for_memory { rt::literal(b"background\0") } else { rt::literal(b"foreground\0") }
+                        as *const i8
+                ),
+            );
+        }
+        // The memory reducer will start incremental marking if
+        // 1) mutator is likely idle: js call rate is low and allocation rate is low.
+        // 2) mutator is in background: optimize for memory flag is set.
+        let event = MemoryReducerEvent {
+            type_: MemoryReducerEventType::Timer,
+            time_ms,
+            committed_memory: get_commited_size(heap),
+            next_gc_likely_to_collect_more: false,
+            should_start_incremental_gc: low_allocation_rate || optimize_for_memory,
+            can_start_incremental_gc: IncrementalMarking::is_stopped(Heap::incremental_marking(heap))
+                && IncrementalMarking::can_and_should_be_started(Heap::incremental_marking(heap)),
+        };
+        MemoryReducer::notify_timer((*this).memory_reducer, &raw const event);
+    }
+}
+
+impl MemoryReducer {
+    pub unsafe fn notify_timer(this: *mut Self, event: *const MemoryReducerEvent) {
+        if !matches!(MemoryReducerState::id(&raw const (*this).state), MemoryReducerId::Wait) {
+            return;
+        }
+        (*this).state = Self::step(&raw const (*this).state, event);
+        if matches!(MemoryReducerState::id(&raw const (*this).state), MemoryReducerId::Run) {
+            if (*V8_FLAGS.p()).trace_memory_reducer.to_bool() {
+                Isolate::print_with_timestamp(
+                    Heap::isolate(MemoryReducerBase::heap(this as *mut MemoryReducerBase)),
+                    c"Memory reducer: started GC #%d\n".as_ptr(),
+                    rt::va!(MemoryReducerState::started_gcs(&raw const (*this).state)),
+                );
+            }
+            Heap::start_incremental_marking(
+                MemoryReducerBase::heap(this as *mut MemoryReducerBase),
+                <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::ReduceMemoryFootprint),
+                GarbageCollectionReason::MemoryReducer,
+                GC_CALLBACK_FLAG_COLLECT_ALL_EXTERNAL_MEMORY,
+                GarbageCollector::MARK_COMPACTOR,
+                c"missing reason".as_ptr(),
+            );
+        } else if matches!(MemoryReducerState::id(&raw const (*this).state), MemoryReducerId::Wait) {
+            // Re-schedule the timer.
+            Self::schedule_timer(
+                this,
+                MemoryReducerState::next_gc_start_ms(&raw const (*this).state) - (*event).time_ms,
+            );
+            if (*V8_FLAGS.p()).trace_memory_reducer.to_bool() {
+                Isolate::print_with_timestamp(
+                    Heap::isolate(MemoryReducerBase::heap(this as *mut MemoryReducerBase)),
+                    c"Memory reducer: waiting for %.f ms\n".as_ptr(),
+                    rt::va!(MemoryReducerState::next_gc_start_ms(&raw const (*this).state) - (*event).time_ms),
+                );
+            }
+        }
+    }
+
+    /// Callbacks.
+    pub unsafe fn notify_mark_compact(this: *mut Self, committed_memory_before: usize) {
+        if !(*V8_FLAGS.p()).incremental_marking.to_bool() {
+            return;
+        }
+        let committed_memory = get_commited_size(MemoryReducerBase::heap(this as *mut MemoryReducerBase));
+        // Trigger one more GC if
+        // - this GC decreased committed memory,
+        // - there is high fragmentation,
+        let event = MemoryReducerEvent {
+            type_: MemoryReducerEventType::MarkCompact,
+            time_ms: Heap::monotonically_increasing_time_in_ms(MemoryReducerBase::heap(this as *mut MemoryReducerBase)),
+            committed_memory,
+            next_gc_likely_to_collect_more: committed_memory_before > committed_memory.wrapping_add(MB as usize)
+                || Heap::has_high_fragmentation(MemoryReducerBase::heap(this as *mut MemoryReducerBase)),
+            should_start_incremental_gc: false,
+            can_start_incremental_gc: false,
+        };
+        let old_state = (*this).state;
+        (*this).state = Self::step(&raw const (*this).state, &raw const event);
+        if !matches!(MemoryReducerState::id(&raw const old_state), MemoryReducerId::Wait)
+            && matches!(MemoryReducerState::id(&raw const (*this).state), MemoryReducerId::Wait)
+        {
+            // If we are transitioning to the WAIT state, start the timer.
+            Self::schedule_timer(this, MemoryReducerState::next_gc_start_ms(&raw const (*this).state) - event.time_ms);
+        }
+        if matches!(MemoryReducerState::id(&raw const old_state), MemoryReducerId::Run)
+            && (*V8_FLAGS.p()).trace_memory_reducer.to_bool()
+        {
+            Isolate::print_with_timestamp(
+                Heap::isolate(MemoryReducerBase::heap(this as *mut MemoryReducerBase)),
+                c"Memory reducer: finished GC #%d (%s)\n".as_ptr(),
+                rt::va!(
+                    MemoryReducerState::started_gcs(&raw const old_state),
+                    if matches!(MemoryReducerState::id(&raw const (*this).state), MemoryReducerId::Wait) {
+                        c"will do more".as_ptr()
+                    } else {
+                        c"done".as_ptr()
+                    }
+                ),
+            );
+        }
+    }
+
+    pub unsafe fn notify_possible_garbage(this: *mut Self) {
+        if !(*V8_FLAGS.p()).incremental_marking.to_bool() {
+            return;
+        }
+        let event = MemoryReducerEvent {
+            type_: MemoryReducerEventType::PossibleGarbage,
+            time_ms: Heap::monotonically_increasing_time_in_ms(MemoryReducerBase::heap(this as *mut MemoryReducerBase)),
+            committed_memory: 0,
+            next_gc_likely_to_collect_more: false,
+            should_start_incremental_gc: false,
+            can_start_incremental_gc: false,
+        };
+        let old_action = MemoryReducerState::id(&raw const (*this).state);
+        (*this).state = Self::step(&raw const (*this).state, &raw const event);
+        if !matches!(old_action, MemoryReducerId::Wait)
+            && matches!(MemoryReducerState::id(&raw const (*this).state), MemoryReducerId::Wait)
+        {
+            // If we are transitioning to the WAIT state, start the timer.
+            Self::schedule_timer(this, MemoryReducerState::next_gc_start_ms(&raw const (*this).state) - event.time_ms);
+        }
+    }
+
+    pub unsafe fn watchdog_gc(state: *const MemoryReducerState, event: *const MemoryReducerEvent) -> bool {
+        MemoryReducerState::last_gc_time_ms(state) != 0.0
+            && (*event).time_ms > MemoryReducerState::last_gc_time_ms(state) + *WATCHDOG_DELAY_MS.p() as f64
+    }
+
+    /// The step function that computes the next state from the current state and
+    /// the incoming event.
+    /// For specification of this function see the comment for MemoryReducer
+    /// class.
+    pub unsafe fn step(state: *const MemoryReducerState, event: *const MemoryReducerEvent) -> MemoryReducerState {
+        match MemoryReducerState::id(state) {
+            MemoryReducerId::Uninit | MemoryReducerId::Done => {
+                if matches!((*event).type_, MemoryReducerEventType::Timer) {
+                    *state
+                } else if matches!((*event).type_, MemoryReducerEventType::MarkCompact) {
+                    if (*event).committed_memory
+                        < rt::f64_to_usize(
+                            MemoryReducerState::committed_memory_at_last_run(state) as f64
+                                * *COMMITTED_MEMORY_FACTOR.p(),
+                        )
+                        .max(
+                            MemoryReducerState::committed_memory_at_last_run(state)
+                                .wrapping_add(*COMMITTED_MEMORY_DELTA.p()),
+                        )
+                    {
+                        *state
+                    } else {
+                        MemoryReducerState::create_wait(
+                            0,
+                            (*event).time_ms + (*V8_FLAGS.p()).memory_reducer_delay_ms.to_u32() as f64,
+                            (*event).time_ms,
+                        )
+                    }
+                } else {
+                    MemoryReducerState::create_wait(
+                        0,
+                        (*event).time_ms + (*V8_FLAGS.p()).gc_memory_reducer_start_delay_ms.to_u32() as f64,
+                        MemoryReducerState::last_gc_time_ms(state),
+                    )
+                }
+            }
+            MemoryReducerId::Wait => {
+                check_le_2!(
+                    MemoryReducerState::started_gcs(state),
+                    Self::max_number_of_gcs(),
+                    c"state.started_gcs() <= MaxNumberOfGCs()"
+                );
+                match (*event).type_ {
+                    MemoryReducerEventType::PossibleGarbage => *state,
+                    MemoryReducerEventType::Timer => {
+                        if MemoryReducerState::started_gcs(state) >= Self::max_number_of_gcs() {
+                            MemoryReducerState::create_done(
+                                MemoryReducerState::last_gc_time_ms(state),
+                                (*event).committed_memory,
+                            )
+                        } else if (*event).can_start_incremental_gc
+                            && ((*event).should_start_incremental_gc || Self::watchdog_gc(state, event))
+                        {
+                            if MemoryReducerState::next_gc_start_ms(state) <= (*event).time_ms {
+                                MemoryReducerState::create_run(MemoryReducerState::started_gcs(state).wrapping_add(1))
+                            } else {
+                                *state
+                            }
+                        } else {
+                            MemoryReducerState::create_wait(
+                                MemoryReducerState::started_gcs(state),
+                                (*event).time_ms + (*V8_FLAGS.p()).memory_reducer_delay_ms.to_u32() as f64,
+                                MemoryReducerState::last_gc_time_ms(state),
+                            )
+                        }
+                    }
+                    MemoryReducerEventType::MarkCompact => MemoryReducerState::create_wait(
+                        MemoryReducerState::started_gcs(state),
+                        (*event).time_ms + (*V8_FLAGS.p()).memory_reducer_delay_ms.to_u32() as f64,
+                        (*event).time_ms,
+                    ),
+                }
+            }
+            MemoryReducerId::Run => {
+                check_le_2!(
+                    MemoryReducerState::started_gcs(state),
+                    Self::max_number_of_gcs(),
+                    c"state.started_gcs() <= MaxNumberOfGCs()"
+                );
+                if matches!((*event).type_, MemoryReducerEventType::MarkCompact) {
+                    if MemoryReducerState::started_gcs(state) < Self::max_number_of_gcs()
+                        && ((*event).next_gc_likely_to_collect_more || MemoryReducerState::started_gcs(state) == 1)
+                    {
+                        MemoryReducerState::create_wait(
+                            MemoryReducerState::started_gcs(state),
+                            (*event).time_ms + *SHORT_DELAY_MS.p() as f64,
+                            (*event).time_ms,
+                        )
+                    } else {
+                        MemoryReducerState::create_done((*event).time_ms, (*event).committed_memory)
+                    }
+                } else {
+                    *state
+                }
+            }
+        }
+    }
+
+    /// Posts a timer task that will call notify_timer after the given delay.
+    pub unsafe fn schedule_timer(this: *mut Self, delay_ms: f64) {
+        if Heap::is_tearing_down(MemoryReducerBase::heap(this as *mut MemoryReducerBase)) {
+            return;
+        }
+        // Leave some room for precision error in task scheduler.
+        let slack_ms: f64 = 1e02;
+        TaskRunner::post_delayed_task(
+            (*this).base.task_runner.arrow(),
+            UniquePtrTask::from_unique_ptr_timer_task_2(
+                &mut rt::scoped(make_unique_ptr::<Self, MemoryReducerTimerTask>(this)).0,
+            ),
+            (delay_ms + slack_ms) / 1000.0,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_474_VALUE.p() }),
+        );
+    }
+
+    pub unsafe fn max_number_of_gcs() -> i32 { (*V8_FLAGS.p()).memory_reducer_gc_count.to_u32() as i32 }
+}
+
+impl LimitBasedMemoryReducer {
+    pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
+        MemoryReducerBase::construct(this as *mut MemoryReducerBase, heap);
+        (*this).base.vptr = &raw const LIMIT_BASED_MEMORY_REDUCER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).desired_run_time = optional::<TimeTicks>::new();
+    }
+}
+
+impl collection_barrier::Construct<Heap> for LimitBasedMemoryReducer {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, heap: *mut Heap) { LimitBasedMemoryReducer::construct(this, heap) }
+}
+
+impl LimitBasedMemoryReducer {
+    pub unsafe fn notify_mark_compact(this: *mut Self, committed_memory_before: usize) {
+        Self::schedule_timer(
+            this,
+            TimeDelta::from_milliseconds((*V8_FLAGS.p()).memory_reducer_delay_ms.to_u32() as isize),
+        );
+    }
+
+    pub unsafe fn notify_possible_garbage(this: *mut Self) {
+        if !(*this).desired_run_time.base.base.base.base.base.has_value() {
+            Self::schedule_timer(
+                this,
+                TimeDelta::from_milliseconds((*V8_FLAGS.p()).memory_reducer_delay_ms.to_u32() as isize),
+            );
+        }
+    }
+
+    pub unsafe fn should_grow_heap_slowly(this: *mut Self) -> bool { false }
+
+    pub unsafe fn schedule_timer(this: *mut Self, delay: TimeDelta) {
+        if Heap::is_tearing_down((*this).base.heap) {
+            return;
+        }
+        if !(*this).desired_run_time.base.base.base.base.base.has_value() {
+            TaskRunner::post_delayed_task(
+                (*this).base.task_runner.arrow(),
+                UniquePtrTask::from_unique_ptr_timer_task(
+                    &mut rt::scoped(make_unique_ptr::<Self, LimitBasedMemoryReducerTimerTask>(this)).0,
+                ),
+                TimeDelta::in_seconds_f(&raw const delay),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_657_VALUE.p() }),
+            );
+        }
+        optional::<TimeTicks>::assign_v(&raw mut (*this).desired_run_time, TimeTicks::now().base.add(delay));
+    }
+}
+
+impl LimitBasedMemoryReducerTimerTask {
+    pub unsafe fn construct(this: *mut Self, memory_reducer: *mut LimitBasedMemoryReducer) {
+        CancelableTask::construct(
+            this as *mut CancelableTask,
+            Heap::isolate(MemoryReducerBase::heap(memory_reducer as *mut MemoryReducerBase)),
+        );
+        (*this).base.base_cancelable.vptr =
+            &raw const LIMIT_BASED_MEMORY_REDUCER_TIMER_TASK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base_task.vptr =
+            &raw const LIMIT_BASED_MEMORY_REDUCER_TIMER_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).memory_reducer = memory_reducer;
+    }
+}
+
+impl Construct<LimitBasedMemoryReducer> for LimitBasedMemoryReducerTimerTask {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, memory_reducer: *mut LimitBasedMemoryReducer) {
+        LimitBasedMemoryReducerTimerTask::construct(this, memory_reducer)
+    }
+}
+
+impl LimitBasedMemoryReducerTimerTask {
+    pub unsafe fn run_internal(this: *mut Self) {
+        let desired_run_time = *optional::<TimeTicks>::deref_mut(&raw mut (*(*this).memory_reducer).desired_run_time);
+        OptionalDestructBaseTrue::<TimeTicks>::reset(
+            &raw mut (*(*this).memory_reducer).desired_run_time.base.base.base.base.base.base,
+        );
+        let now = TimeTicks::now();
+        if lt_strong_ordering_2(now.base.cmp(desired_run_time.base), CmpUnspecifiedParam { _empty: 0 }) {
+            // A GC since the task was posted may have pushed `desired_run_time`
+            // forward without posting a new task. Reschedule for the remaining delay.
+            LimitBasedMemoryReducer::schedule_timer((*this).memory_reducer, desired_run_time.base.sub(now));
+            return;
+        }
+        let heap = MemoryReducerBase::heap((*this).memory_reducer as *mut MemoryReducerBase);
+        let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(heap)));
+        let _thread_local_scope = rt::scoped(SetCurrentLocalHeapScope::new(Heap::isolate(heap)));
+        MainAllocator::free_linear_allocation_area(HeapAllocator::new_space_allocator(Heap::allocator(heap)));
+        GCTracer::sample_allocation(
+            Heap::tracer(heap),
+            now,
+            Heap::new_space_allocation_counter(heap),
+            Heap::old_generation_allocation_counter(heap),
+            Heap::embedder_allocation_counter(heap),
+            Heap::external_allocation_counter(heap),
+        );
+        if !IncrementalMarking::can_and_should_be_started(Heap::incremental_marking(heap))
+            || IncrementalMarking::is_minor_marking(Heap::incremental_marking(heap))
+        {
+            LimitBasedMemoryReducer::notify_possible_garbage((*this).memory_reducer);
+            return;
+        }
+        if IncrementalMarking::is_marking(Heap::incremental_marking(heap)) {
+            // The task will be rescheduled when the GC is finalized through
+            // notify_mark_compact().
+            return;
+        }
+        let mut reason: *const i8 = c"initial limit".as_ptr();
+        let should_start_marking: bool = if HeapLimits::using_initial_limit(Heap::limits(heap)) {
+            !IncrementalMarking::is_below_activation_thresholds(Heap::incremental_marking(heap))
+        } else {
+            HeapLimits::update_allocation_limits(
+                Heap::limits(heap),
+                Heap::current_heap_growing_mode(heap),
+                &HeapLimits::at_most_current_limits(Heap::limits(heap)),
+                c"MemoryReducer".as_ptr(),
+            );
+            let mut limit = IncrementalMarkingLimit::NoLimit;
+            pair { first: limit, second: reason } = Heap::incremental_marking_limit_reached(heap);
+            !matches!(limit, IncrementalMarkingLimit::NoLimit)
+        };
+        if should_start_marking {
+            Heap::start_incremental_marking(
+                heap,
+                <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::ReduceMemoryFootprint),
+                GarbageCollectionReason::MemoryReducer,
+                GC_CALLBACK_FLAG_COLLECT_ALL_EXTERNAL_MEMORY,
+                GarbageCollector::MARK_COMPACTOR,
+                reason,
+            );
+        }
+    }
 }

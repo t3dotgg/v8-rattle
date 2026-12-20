@@ -4,17 +4,18 @@
 //
 // From test/unittests/parser/scope-test-helper.h
 
-use crate::lib::__vector::vector::vector_BigO;
+use crate::lib::vector::VectorU32Allocator;
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::ast::scopes::{DeclarationScope, Scope};
 use crate::src::ast::variables::Variable;
-use crate::src::base::logging::{
-    CmpGEImpl, V8_Fatal, base_CmpEQImpl_T_T_424_16181, base_CmpEQImpl_T_T_424_2e9a3, base_CmpEQImpl_T_T_424_3247d,
-    base_CmpEQImpl_T_T_424_52daf,
-};
-use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
-use crate::src::common::globals::{kMaybeAssigned, kNotAssigned, variable_mode};
+use crate::src::base::logging::{check_eq, check_implies, check_not_null, check_null, cmp_eq_impl_2, v8_fatal};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
+use crate::src::common::globals::{MaybeAssignedFlag, VariableMode};
+use crate::src::copies::base::logging::cmp_eq_impl_scope_type;
 use crate::src::parsing::preparse_data::PreparseDataBuilder;
+use crate::test_::unittests::copies::src::base::logging::{
+    cmp_eq_impl_maybe_assigned_flag, cmp_eq_impl_variable_location, cmp_ge_impl_maybe_assigned_flag,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -24,136 +25,145 @@ pub struct ScopeTestHelper {
 
 impl ScopeTestHelper {
     #[inline]
-    pub unsafe fn MustAllocateInContext(var: *mut Variable) -> bool {
-        Scope::MustAllocateInContext(Variable::scope(var), var)
+    pub unsafe fn must_allocate_in_context(var: *mut Variable) -> bool {
+        Scope::must_allocate_in_context(Variable::scope(var), var)
     }
 
     #[inline]
-    pub unsafe fn CompareScopes(baseline: *mut Scope, scope: *mut Scope, precise_maybe_assigned: bool) {
-        let _cmp = base_CmpEQImpl_T_T_424_3247d(Scope::scope_type(baseline), Scope::scope_type(scope));
-        rt::check!(_cmp, V8_Fatal, c"baseline->scope_type() == scope->scope_type()");
-        rt::check!(!Scope::is_declaration_scope(baseline) || DeclarationScope::function_kind(Scope::AsDeclarationScope(baseline)) == DeclarationScope::function_kind(Scope::AsDeclarationScope(scope)), V8_Fatal, c"baseline->is_declaration_scope() implies baseline->AsDeclarationScope()->function_kind() == scope->AsDeclarationScope()->function_kind()");
-        if !PreparseDataBuilder::ScopeNeedsData(baseline) {
+    pub unsafe fn compare_scopes(baseline: *mut Scope, scope: *mut Scope, precise_maybe_assigned: bool) {
+        let _cmp = cmp_eq_impl_scope_type(Scope::scope_type(baseline), Scope::scope_type(scope));
+        rt::check!(_cmp, v8_fatal, c"baseline->scope_type() == scope->scope_type()");
+        check_implies!(Scope::is_declaration_scope(baseline), DeclarationScope::function_kind(Scope::as_declaration_scope(baseline)) == DeclarationScope::function_kind(Scope::as_declaration_scope(scope)), c"baseline->is_declaration_scope() implies baseline->AsDeclarationScope()->function_kind() == scope->AsDeclarationScope()->function_kind()");
+        if !PreparseDataBuilder::scope_needs_data(baseline) {
             return;
         }
-        if Scope::is_declaration_scope(scope) && DeclarationScope::is_skipped_function(Scope::AsDeclarationScope(scope))
+        if Scope::is_declaration_scope(scope)
+            && DeclarationScope::is_skipped_function(Scope::as_declaration_scope(scope))
         {
             return;
         }
         if Scope::is_function_scope(baseline) {
-            let function = DeclarationScope::function_var(Scope::AsDeclarationScope(baseline));
+            let function = DeclarationScope::function_var(Scope::as_declaration_scope(baseline));
             if !function.is_null() {
-                Self::CompareVariables(
+                Self::compare_variables(
                     function,
-                    DeclarationScope::function_var(Scope::AsDeclarationScope(scope)),
+                    DeclarationScope::function_var(Scope::as_declaration_scope(scope)),
                     precise_maybe_assigned,
                 );
             } else {
-                rt::check!(
-                    DeclarationScope::function_var(Scope::AsDeclarationScope(scope)).is_null(),
-                    V8_Fatal,
+                check_null!(
+                    DeclarationScope::function_var(Scope::as_declaration_scope(scope)),
                     c"(scope->AsDeclarationScope()->function_var()) == nullptr"
                 );
             }
         }
-        let mut baseline_local = <ThreadedListBase<Variable>>::base_begin_1acd5(Scope::locals(baseline));
-        let mut scope_local = <ThreadedListBase<Variable>>::base_begin_1acd5(Scope::locals(scope));
+        let mut baseline_local = <ThreadedListBase<Variable>>::begin(Scope::locals(baseline));
+        let mut scope_local = <ThreadedListBase<Variable>>::begin(Scope::locals(scope));
         while !{
-            let a_1 = <ThreadedListBase<Variable>>::end(Scope::locals(baseline));
-            baseline_local.op_eq(a_1)
+            let a = <ThreadedListBase<Variable>>::end(Scope::locals(baseline));
+            baseline_local.eq(a)
         } {
-            if Variable::mode(<ThreadedListBase_Iterator_<Variable>>::op_arrow(&raw mut scope_local))
-                == variable_mode::kVar
-                || Variable::mode(<ThreadedListBase_Iterator_<Variable>>::op_arrow(&raw mut scope_local))
-                    == variable_mode::kLet
-                || Variable::mode(<ThreadedListBase_Iterator_<Variable>>::op_arrow(&raw mut scope_local))
-                    == variable_mode::kConst
-            {
-                Self::CompareVariables(
-                    *<ThreadedListBase_Iterator_<Variable>>::op_deref(&raw mut baseline_local),
-                    *<ThreadedListBase_Iterator_<Variable>>::op_deref(&raw mut scope_local),
+            if matches!(
+                Variable::mode(<ThreadedListBaseIterator<Variable>>::arrow(&raw mut scope_local)),
+                VariableMode::Var
+            ) || matches!(
+                Variable::mode(<ThreadedListBaseIterator<Variable>>::arrow(&raw mut scope_local)),
+                VariableMode::Let
+            ) || matches!(
+                Variable::mode(<ThreadedListBaseIterator<Variable>>::arrow(&raw mut scope_local)),
+                VariableMode::Const
+            ) {
+                Self::compare_variables(
+                    *<ThreadedListBaseIterator<Variable>>::deref(&raw mut baseline_local),
+                    *<ThreadedListBaseIterator<Variable>>::deref(&raw mut scope_local),
                     precise_maybe_assigned,
                 );
             }
-            <ThreadedListBase_Iterator_<Variable>>::base_op_inc_b3c1c(&raw mut baseline_local);
-            <ThreadedListBase_Iterator_<Variable>>::base_op_inc_b3c1c(&raw mut scope_local);
+            <ThreadedListBaseIterator<Variable>>::inc(&raw mut baseline_local);
+            <ThreadedListBaseIterator<Variable>>::inc(&raw mut scope_local);
         }
         let mut baseline_inner = Scope::inner_scope(baseline);
         let mut scope_inner = Scope::inner_scope(scope);
         while !scope_inner.is_null() {
-            Self::CompareScopes(baseline_inner, scope_inner, precise_maybe_assigned);
+            Self::compare_scopes(baseline_inner, scope_inner, precise_maybe_assigned);
             scope_inner = Scope::sibling(scope_inner);
             baseline_inner = Scope::sibling(baseline_inner);
         }
     }
 
     #[inline]
-    pub unsafe fn CompareVariables(
+    pub unsafe fn compare_variables(
         baseline_local: *mut Variable,
         scope_local: *mut Variable,
         precise_maybe_assigned: bool,
     ) {
         // Sanity check the variable name. If this fails, the variable order
         // is not deterministic.
-        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        check_eq!(
             AstRawString::length(Variable::raw_name(scope_local)),
             AstRawString::length(Variable::raw_name(baseline_local)),
+            c"scope_local->raw_name()->length() == baseline_local->raw_name()->length()"
         );
-        rt::check!(_cmp, V8_Fatal, c"scope_local->raw_name()->length() == baseline_local->raw_name()->length()");
         for i in 0..AstRawString::length(Variable::raw_name(scope_local)) {
-            let _cmp = base_CmpEQImpl_T_T_424_16181(
+            let _cmp = cmp_eq_impl_2(
                 *AstRawString::raw_data(Variable::raw_name(scope_local)).offset(i as isize),
                 *AstRawString::raw_data(Variable::raw_name(baseline_local)).offset(i as isize),
             );
             rt::check!(
                 _cmp,
-                V8_Fatal,
+                v8_fatal,
                 c"scope_local->raw_name()->raw_data()[i] == baseline_local->raw_name()->raw_data()[i]"
             );
         }
-        let _cmp = base_CmpEQImpl_T_T_424_2e9a3(Variable::location(scope_local), Variable::location(baseline_local));
-        rt::check!(_cmp, V8_Fatal, c"scope_local->location() == baseline_local->location()");
+        let _cmp = cmp_eq_impl_variable_location(Variable::location(scope_local), Variable::location(baseline_local));
+        rt::check!(_cmp, v8_fatal, c"scope_local->location() == baseline_local->location()");
         if precise_maybe_assigned {
-            let _cmp = base_CmpEQImpl_T_T_424_2e9a3(
+            let _cmp = cmp_eq_impl_maybe_assigned_flag(
                 Variable::maybe_assigned(scope_local),
                 Variable::maybe_assigned(baseline_local),
             );
-            rt::check!(_cmp, V8_Fatal, c"scope_local->maybe_assigned() == baseline_local->maybe_assigned()");
+            rt::check!(_cmp, v8_fatal, c"scope_local->maybe_assigned() == baseline_local->maybe_assigned()");
         } else {
-            const { assert!(kMaybeAssigned as i32 > kNotAssigned as i32) };
-            let _cmp = CmpGEImpl(Variable::maybe_assigned(scope_local), Variable::maybe_assigned(baseline_local));
-            rt::check!(_cmp, V8_Fatal, c"scope_local->maybe_assigned() >= baseline_local->maybe_assigned()");
+            const { assert!(MaybeAssignedFlag::MaybeAssigned as i32 > MaybeAssignedFlag::NotAssigned as i32) };
+            let _cmp = cmp_ge_impl_maybe_assigned_flag(
+                Variable::maybe_assigned(scope_local),
+                Variable::maybe_assigned(baseline_local),
+            );
+            rt::check!(_cmp, v8_fatal, c"scope_local->maybe_assigned() >= baseline_local->maybe_assigned()");
         }
     }
 
     /// Finds a scope given a start point and directions to it (which inner scope
     /// to pick).
     #[inline]
-    pub unsafe fn FindScope(mut scope: *mut Scope, location: *const vector_BigO) -> *mut Scope {
-        for mut n in rt::values(vector_BigO::begin_const(location).__i_, vector_BigO::end_const(location).__i_) {
+    pub unsafe fn find_scope(mut scope: *mut Scope, location: *const VectorU32Allocator) -> *mut Scope {
+        for mut n in
+            rt::values(VectorU32Allocator::begin_const(location).__i, VectorU32Allocator::end_const(location).__i)
+        {
             scope = Scope::inner_scope(scope);
-            rt::check!(!scope.is_null(), V8_Fatal, c"(scope) != nullptr");
+            check_not_null!(scope, c"(scope) != nullptr");
             while {
-                let v_1 = n;
-                n = v_1.wrapping_sub(1);
-                v_1
+                let v = n;
+                n = v.wrapping_sub(1);
+                v
             } > 0
             {
                 scope = Scope::sibling(scope);
-                rt::check!(!scope.is_null(), V8_Fatal, c"(scope) != nullptr");
+                check_not_null!(scope, c"(scope) != nullptr");
             }
         }
         scope
     }
 
     #[inline]
-    pub unsafe fn HasSkippedFunctionInside(scope: *mut Scope) -> bool {
-        if Scope::is_function_scope(scope) && DeclarationScope::is_skipped_function(Scope::AsDeclarationScope(scope)) {
+    pub unsafe fn has_skipped_function_inside(scope: *mut Scope) -> bool {
+        if Scope::is_function_scope(scope) && DeclarationScope::is_skipped_function(Scope::as_declaration_scope(scope))
+        {
             return true;
         }
         let mut inner = Scope::inner_scope(scope);
         while !inner.is_null() {
-            if Self::HasSkippedFunctionInside(inner) {
+            if Self::has_skipped_function_inside(inner) {
                 return true;
             }
             inner = Scope::sibling(inner);

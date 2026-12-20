@@ -4,92 +4,90 @@
 //
 // From src/libplatform/task-queue.cc, src/libplatform/task-queue.h
 
-use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
-use crate::lib::queue::queue_unique_ptr_Task;
+use crate::lib::memory::UniquePtrTask;
+use crate::lib::queue::QueueTask;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeDelta;
 
-impl TaskQueue {
-    pub unsafe fn ctor(this: *mut Self) {
-        Semaphore::ctor(&raw mut (*this).process_queue_semaphore_, 0);
-        Mutex::ctor(&raw mut (*this).lock_);
-        (*this).task_queue_ = queue_unique_ptr_Task::new();
-        (*this).terminated_ = false;
-    }
-
-    pub unsafe fn dtor(this: *mut Self) {
-        {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
-        }
-        queue_unique_ptr_Task::__Cr_dtor_85011(&raw mut (*this).task_queue_);
-        Mutex::dtor(&raw mut (*this).lock_);
-        Semaphore::dtor(&raw mut (*this).process_queue_semaphore_);
-    }
-
-    /// Appends a task to the queue. The queue takes ownership of |task|.
-    pub unsafe fn Append(this: *mut Self, mut task: __Cr_unique_ptr_Task_abff1) {
-        let _task = rt::guard(&raw mut task);
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
-        queue_unique_ptr_Task::__Cr_push_T_ea41d(&raw mut (*this).task_queue_, &raw mut task);
-        Semaphore::Signal(&raw mut (*this).process_queue_semaphore_);
-    }
-
-    /// Returns the next task to process. Blocks if no task is available. Returns
-    /// nullptr if the queue is terminated.
-    pub unsafe fn GetNext(this: *mut Self) -> __Cr_unique_ptr_Task_abff1 {
-        loop {
-            {
-                let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
-                if !queue_unique_ptr_Task::__Cr_empty_const_db18b(&raw const (*this).task_queue_) {
-                    let mut result = __Cr_unique_ptr_Task_abff1::new(queue_unique_ptr_Task::__Cr_front_b235f::<64>(
-                        &raw mut (*this).task_queue_,
-                    ));
-                    let _result = rt::guard(&raw mut result);
-                    queue_unique_ptr_Task::__Cr_pop_27120(&raw mut (*this).task_queue_);
-                    core::mem::forget(_result);
-                    return result;
-                }
-                if (*this).terminated_ {
-                    Semaphore::Signal(&raw mut (*this).process_queue_semaphore_);
-                    return __Cr_unique_ptr_Task_abff1::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
-                }
-            }
-            Semaphore::Wait(&raw mut (*this).process_queue_semaphore_);
-        }
-    }
-
-    /// Terminate the queue.
-    pub unsafe fn Terminate(this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
-        (*this).terminated_ = true;
-        Semaphore::Signal(&raw mut (*this).process_queue_semaphore_);
-    }
-
-    pub unsafe fn BlockUntilQueueEmptyForTesting(this: *mut Self) {
-        loop {
-            {
-                let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
-                if queue_unique_ptr_Task::__Cr_empty_const_db18b(&raw const (*this).task_queue_) {
-                    return;
-                }
-            }
-            OS::Sleep(TimeDelta::FromMilliseconds(5));
-        }
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TaskQueue {
-    pub process_queue_semaphore_: Semaphore,
-    pub lock_: Mutex,
-    pub task_queue_: queue_unique_ptr_Task,
-    pub terminated_: bool,
+    pub process_queue_semaphore: Semaphore,
+    pub lock: Mutex,
+    pub task_queue: QueueTask,
+    pub terminated: bool,
 }
 
 impl rt::Destroy for TaskQueue {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TaskQueue) { TaskQueue::dtor(this) }
+    unsafe fn destroy(this: *mut TaskQueue) { TaskQueue::destroy(this) }
+}
+
+impl TaskQueue {
+    pub unsafe fn construct(this: *mut Self) {
+        Semaphore::construct(&raw mut (*this).process_queue_semaphore, 0);
+        Mutex::construct(&raw mut (*this).lock);
+        (*this).task_queue = QueueTask::new();
+        (*this).terminated = false;
+    }
+
+    pub unsafe fn destroy(this: *mut Self) {
+        {
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
+        }
+        QueueTask::destroy(&raw mut (*this).task_queue);
+        Mutex::destroy(&raw mut (*this).lock);
+        Semaphore::destroy(&raw mut (*this).process_queue_semaphore);
+    }
+
+    /// Appends a task to the queue. The queue takes ownership of |task|.
+    pub unsafe fn append(this: *mut Self, mut task: UniquePtrTask) {
+        let _task = rt::guard(&raw mut task);
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
+        QueueTask::push_move(&raw mut (*this).task_queue, &raw mut task);
+        Semaphore::signal(&raw mut (*this).process_queue_semaphore);
+    }
+
+    /// Returns the next task to process. Blocks if no task is available. Returns
+    /// nullptr if the queue is terminated.
+    pub unsafe fn get_next(this: *mut Self) -> UniquePtrTask {
+        loop {
+            {
+                let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
+                if !QueueTask::empty(&raw const (*this).task_queue) {
+                    let mut result = UniquePtrTask::new_move(QueueTask::front::<64>(&raw mut (*this).task_queue));
+                    let _result = rt::guard(&raw mut result);
+                    QueueTask::pop_3(&raw mut (*this).task_queue);
+                    core::mem::forget(_result);
+                    return result;
+                }
+                if (*this).terminated {
+                    Semaphore::signal(&raw mut (*this).process_queue_semaphore);
+                    return UniquePtrTask::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+                }
+            }
+            Semaphore::wait(&raw mut (*this).process_queue_semaphore);
+        }
+    }
+
+    /// Terminate the queue.
+    pub unsafe fn terminate(this: *mut Self) {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
+        (*this).terminated = true;
+        Semaphore::signal(&raw mut (*this).process_queue_semaphore);
+    }
+
+    pub unsafe fn block_until_queue_empty_for_testing(this: *mut Self) {
+        loop {
+            {
+                let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
+                if QueueTask::empty(&raw const (*this).task_queue) {
+                    return;
+                }
+            }
+            OS::sleep(TimeDelta::from_milliseconds(5));
+        }
+    }
 }

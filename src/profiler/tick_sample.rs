@@ -4,42 +4,112 @@
 //
 // From src/profiler/tick-sample.cc, src/profiler/tick-sample.h
 
-use crate::include::v8_embedder_state_scope::{EmbedderStateTag, embedder_state_tag};
-use crate::include::v8_internal::{Internals, kHeapObjectTag, kHeapObjectTagMask, kNullAddress, kSmiTag, kSmiTagMask};
-use crate::include::v8_unwinder::{EXTERNAL, GC, IsExternal, OTHER, RegisterState, SampleInfo, StateTag};
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::src::base::memory::Memory;
+use crate::include::v8_embedder_state_scope::EmbedderStateTag;
+use crate::include::v8_internal::{HEAP_OBJECT_TAG, HEAP_OBJECT_TAG_MASK, Internals, NULL_ADDRESS};
+use crate::include::v8_unwinder::{RegisterState, SampleInfo, StateTag, is_external};
+use crate::lib::optional::optional;
+use crate::src::base::memory::memory;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::codegen::external_reference::ExternalReference;
-use crate::src::common::globals::kBitsPerByte;
+use crate::src::common::globals::{BITS_PER_BYTE, has_smi_tag};
 use crate::src::execution::embedder_state::EmbedderState;
 use crate::src::execution::frame_constants::{InterpreterFrameConstants, UnoptimizedFrameConstants};
 use crate::src::execution::frames::{InterpretedFrame, StackFrame, StackFrameIteratorBase, StackFrameIteratorForProfiler};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
-use crate::src::execution::vm_state::{ExternalCallbackScope, ToString};
+use crate::src::execution::vm_state::{ExternalCallbackScope, to_string};
 use crate::src::heap::heap::Heap;
 use crate::src::objects::contexts::Context;
-use crate::src::profiler::profiler_stats::ProfilerStats;
-use crate::src::utils::utils::PrintF;
+use crate::src::profiler::profiler_stats::{ProfilerStats, ProfilerStatsReason};
+use crate::src::utils::utils::print_f;
 use crate::src::wasm::stacks::StackMemory;
 
-pub unsafe fn IsSamePage(ptr1: usize, ptr2: usize) -> bool {
-    let kPageSize: u32 = 4096;
-    let mask = !((kPageSize - 1) as usize);
+/// TickSample captures the information collected for each sample.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TickSample {
+    /// Instruction pointer.
+    pub pc: *mut rt::c_void,
+    /// Top stack value (*sp).
+    pub tos: *mut rt::c_void,
+    /// Address of the incumbent native context.
+    pub context: *mut rt::c_void,
+    /// Address of the embedder native context.
+    pub embedder_context: *mut rt::c_void,
+    pub timestamp: TimeTicks,
+    /// Sampling interval used to capture.
+    pub sampling_interval: TimeDelta,
+    /// The state of the VM.
+    pub state: StateTag,
+    pub embedder_state: EmbedderStateTag,
+    /// Number of captured frames.
+    pub frames_count: u16,
+    pub has_external_callback: bool,
+    /// Whether the sample should update aggregated stats.
+    pub update_stats: bool,
+    /// An identifier to associate the sample with a trace event.
+    pub trace_id: optional<usize>,
+    /// Embedder-supplied opaque value captured by SampleContextExtractor.
+    pub sample_context: *mut rt::c_void,
+    /// Call stack.
+    pub stack: [*mut rt::c_void; TickSample::MAX_FRAMES_COUNT as usize],
+}
+
+impl TickSample {
+    #[inline(always)]
+    pub unsafe fn external_callback_entry(&self) -> *mut *mut rt::c_void { &raw const self.tos as *mut *mut rt::c_void }
+}
+const _: () = assert!(size_of::<u16>() * BITS_PER_BYTE as usize >= TickSample::MAX_FRAMES_COUNT_LOG2 as usize);
+
+/// Internal profiling (with --prof + tools/$OS-tick-processor) wants to
+/// include the runtime function we're calling. Externally exposed tick
+/// samples don't care.
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum RecordCEntryFrame {
+    IncludeCEntryFrame,
+    SkipCEntryFrame,
+}
+
+impl TickSample {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).pc = std::ptr::null_mut::<rt::c_void>();
+        *(*this).external_callback_entry() = std::ptr::null_mut::<rt::c_void>();
+        (*this).context = std::ptr::null_mut::<rt::c_void>();
+        (*this).embedder_context = std::ptr::null_mut::<rt::c_void>();
+        (*this).timestamp = TimeTicks::new();
+        (*this).sampling_interval = TimeDelta::new();
+        (*this).state = StateTag::OTHER;
+        (*this).embedder_state = EmbedderStateTag::EMPTY;
+        (*this).frames_count = 0;
+        (*this).has_external_callback = false;
+        (*this).update_stats = true;
+        (*this).trace_id = optional::<usize>::new_2();
+        (*this).sample_context = std::ptr::null_mut::<rt::c_void>();
+    }
+
+    pub const MAX_FRAMES_COUNT_LOG2: u32 = 8;
+
+    pub const MAX_FRAMES_COUNT: u32 = ((1i32 << Self::MAX_FRAMES_COUNT_LOG2) - 1) as u32;
+}
+
+pub unsafe fn is_same_page(ptr1: usize, ptr2: usize) -> bool {
+    let page_size: u32 = 4096;
+    let mask = !((page_size - 1) as usize);
     (ptr1 & mask) == (ptr2 & mask)
 }
 
 /// Check if the code at specified address could potentially be a
 /// frame setup code.
-pub unsafe fn IsNoFrameRegion(address: usize) -> bool {
+pub unsafe fn is_no_frame_region(address: usize) -> bool {
     let pc = address as *mut u8;
-    let mut pattern = IsNoFrameRegion_patterns.p() as *mut IsNoFrameRegion_Pattern;
+    let mut pattern = IS_NO_FRAME_REGION_PATTERNS.p() as *mut IsNoFrameRegionPattern;
     while (*pattern).bytes_count != 0 {
         let mut offset_ptr = &raw mut (*pattern).offsets as *mut i32;
         while *offset_ptr != -1 {
             let offset = *offset_ptr;
-            if offset == 0 || IsSamePage(address, address.wrapping_sub(offset as usize)) {
+            if offset == 0 || is_same_page(address, address.wrapping_sub(offset as usize)) {
                 if rt::memcmp(
                     pc.offset((offset as isize).wrapping_neg()) as *const rt::c_void,
                     &raw mut (*pattern).bytes as *const rt::c_void,
@@ -71,17 +141,17 @@ pub unsafe fn IsNoFrameRegion(address: usize) -> bool {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IsNoFrameRegion_Pattern {
+pub struct IsNoFrameRegionPattern {
     pub bytes_count: i32,
     pub bytes: [u8; 8],
     pub offsets: [i32; 4],
 }
 
-pub static IsNoFrameRegion_patterns: rt::Global<[IsNoFrameRegion_Pattern; 4]> = rt::Global::new([
-    IsNoFrameRegion_Pattern { bytes_count: 4, bytes: [0x55, 0x48, 0x89, 0xE5, 0, 0, 0, 0], offsets: [0, 1, -1, 0] },
-    IsNoFrameRegion_Pattern { bytes_count: 2, bytes: [0x5D, 0xC2, 0, 0, 0, 0, 0, 0], offsets: [0, 1, -1, 0] },
-    IsNoFrameRegion_Pattern { bytes_count: 2, bytes: [0x5D, 0xC3, 0, 0, 0, 0, 0, 0], offsets: [0, 1, -1, 0] },
-    IsNoFrameRegion_Pattern { bytes_count: 0, bytes: [0; 8], offsets: [0; 4] },
+pub static IS_NO_FRAME_REGION_PATTERNS: rt::Global<[IsNoFrameRegionPattern; 4]> = rt::Global::new([
+    IsNoFrameRegionPattern { bytes_count: 4, bytes: [0x55, 0x48, 0x89, 0xE5, 0, 0, 0, 0], offsets: [0, 1, -1, 0] },
+    IsNoFrameRegionPattern { bytes_count: 2, bytes: [0x5D, 0xC2, 0, 0, 0, 0, 0, 0], offsets: [0, 1, -1, 0] },
+    IsNoFrameRegionPattern { bytes_count: 2, bytes: [0x5D, 0xC3, 0, 0, 0, 0, 0, 0], offsets: [0, 1, -1, 0] },
+    IsNoFrameRegionPattern { bytes_count: 0, bytes: [0; 8], offsets: [0; 4] },
 ]);
 
 impl TickSample {
@@ -96,28 +166,26 @@ impl TickSample {
     ///                               register state rather than the one provided
     ///                               with |state| argument. Otherwise the method
     ///                               will use provided register |state| as is.
-    pub unsafe fn Init(
+    pub unsafe fn init(
         this: *mut Self,
         v8_isolate: *mut Isolate,
         reg_state: *const RegisterState,
-        record_c_entry_frame: TickSample_RecordCEntryFrame,
+        record_c_entry_frame: RecordCEntryFrame,
         update_stats: bool,
         use_simulator_reg_state: bool,
         sampling_interval: TimeDelta,
-        trace_id: __Cr_optional_15d95<usize>,
+        trace_id: optional<usize>,
         sample_context: *mut rt::c_void,
     ) {
-        (*this).update_stats_ = update_stats;
+        (*this).update_stats = update_stats;
         let mut info = rt::room!(SampleInfo);
-        rt::local!(regs, RegisterState);
-        RegisterState::ctor_RegisterState_ref(regs, reg_state);
-        let _regs = rt::guard(regs);
-        if !Self::GetStackSample(
+        rt::object!(regs = RegisterState::construct_copy(reg_state));
+        if !Self::get_stack_sample(
             v8_isolate,
             regs,
             record_c_entry_frame,
             &raw mut (*this).stack as *mut *mut rt::c_void,
-            Self::kMaxFramesCount as usize,
+            Self::MAX_FRAMES_COUNT as usize,
             &raw mut info,
             &raw mut (*this).state,
             use_simulator_reg_state,
@@ -127,7 +195,7 @@ impl TickSample {
             (*this).pc = std::ptr::null_mut::<rt::c_void>();
             return;
         }
-        if !IsExternal((*this).state) {
+        if !is_external((*this).state) {
             (*this).state = info.vm_state;
         }
         (*this).pc = (*regs).pc;
@@ -147,15 +215,15 @@ impl TickSample {
             // TODO(petermarshall): This read causes guard page violations on Windows.
             // Either fix this mechanism for frameless stubs or remove it.
             // tos =
-            // i::ReadUnalignedValue<void*>(reinterpret_cast<i::Address>(regs.sp));
+            // i::ReadUnalignedValue<void*>(reinterpret_cast<i::address>(regs.sp));
             (*this).tos = std::ptr::null_mut::<rt::c_void>();
         } else {
             (*this).tos = std::ptr::null_mut::<rt::c_void>();
         }
-        (*this).sampling_interval_ = sampling_interval;
-        (*this).trace_id_ = trace_id;
-        (*this).sample_context_ = sample_context;
-        (*this).timestamp = TimeTicks::Now();
+        (*this).sampling_interval = sampling_interval;
+        (*this).trace_id = trace_id;
+        (*this).sample_context = sample_context;
+        (*this).timestamp = TimeTicks::now();
     }
 
     /// *
@@ -181,17 +249,17 @@ impl TickSample {
     ///                               register state rather than the one provided
     ///                               with |state| argument. Otherwise the method
     ///                               will use provided register |state| as is.
-    /// \note GetStackSample is thread and signal safe and should only be called
+    /// \note get_stack_sample is thread and signal safe and should only be called
     ///                     when the JS thread is paused or interrupted.
     ///                     Otherwise the behavior is undefined.
     /// IMPORTANT: 'GetStackSample' is sensitive to stack overflows. For this reason
     /// we try not to use any function/method marked as V8_EXPORT_PRIVATE with their
     /// only use-site in 'GetStackSample': The resulting linker stub needs quite
     /// a bit of stack space and has caused stack overflow crashes in the past.
-    pub unsafe fn GetStackSample(
+    pub unsafe fn get_stack_sample(
         v8_isolate: *mut Isolate,
         regs: *mut RegisterState,
-        record_c_entry_frame: TickSample_RecordCEntryFrame,
+        record_c_entry_frame: RecordCEntryFrame,
         frames: *mut *mut rt::c_void,
         frames_limit: usize,
         sample_info: *mut SampleInfo,
@@ -202,12 +270,12 @@ impl TickSample {
         (*sample_info).frames_count = 0;
         (*sample_info).vm_state = Isolate::current_vm_state(isolate);
         (*sample_info).external_callback_entry = std::ptr::null_mut::<rt::c_void>();
-        (*sample_info).embedder_state = embedder_state_tag::EMPTY;
+        (*sample_info).embedder_state = EmbedderStateTag::EMPTY;
         (*sample_info).embedder_context = std::ptr::null_mut::<rt::c_void>();
         (*sample_info).context = std::ptr::null_mut::<rt::c_void>();
-        if (*sample_info).vm_state == GC || Heap::IsInGC(Isolate::heap(v8_isolate)) {
+        if matches!((*sample_info).vm_state, StateTag::GC) || Heap::is_in_gc(Isolate::heap(v8_isolate)) {
             // GC can happen any time, not directly caused by its caller. Don't collect
-            // stacks for it. We check for both GC VMState and IsInGC, since we can
+            // stacks for it. We check for both GC VMState and is_in_gc, since we can
             // observe LOGGING VM states during GC.
             // TODO(leszeks): We could still consider GC stacks (as long as this isn't a
             // moving GC), e.g. to surface if one particular function is triggering all
@@ -218,11 +286,11 @@ impl TickSample {
         let embedder_state = Isolate::current_embedder_state(isolate);
         if !embedder_state.is_null() {
             (*sample_info).embedder_context = EmbedderState::native_context_address(embedder_state) as *mut rt::c_void;
-            (*sample_info).embedder_state = EmbedderState::GetState(embedder_state);
+            (*sample_info).embedder_state = EmbedderState::get_state(embedder_state);
         }
         let top_context = Isolate::context(isolate);
-        if top_context.base.base.ptr() != Context::kNoContext as usize {
-            let top_native_context = Context::native_context(top_context.op_arrow());
+        if top_context.base.base.ptr() != Context::NO_CONTEXT as usize {
+            let top_native_context = Context::native_context(top_context.arrow());
             (*sample_info).context = top_native_context.base.base.ptr() as *mut rt::c_void;
         }
         let mut js_entry_sp = Isolate::js_entry_sp(isolate);
@@ -233,20 +301,20 @@ impl TickSample {
         // With stack-switching, the js_entry_sp and current sp may be in different
         // stacks. Use the active stack base instead as the upper bound to correctly
         // validate addresses in the stack frame iterator.
-        let stack = IsolateData::active_stack(Isolate::isolate_data(isolate));
+        let stack = IsolateData::active_stack(Isolate::isolate_data_mut(isolate));
         if !stack.is_null() && !(*StackMemory::jmpbuf(stack)).parent.is_null() {
             js_entry_sp = StackMemory::base(stack);
         }
         // Check whether we interrupted setup/teardown of a stack frame in JS code.
         // Avoid this check for C++ code, as that would trigger false positives.
         // TODO(petermarshall): Code range is always null on ia32 so this check for
-        // IsNoFrameRegion will never actually run there.
+        // is_no_frame_region will never actually run there.
         if !(*regs).pc.is_null()
             && (*Heap::code_region(Isolate::heap(isolate))).contains((*regs).pc as usize)
-            && IsNoFrameRegion((*regs).pc as usize)
+            && is_no_frame_region((*regs).pc as usize)
         {
             // The frame is not setup, so it'd be hard to iterate the stack. Bailout.
-            ProfilerStats::AddReason(ProfilerStats::Instance(), ProfilerStats::kNoFrameRegion);
+            ProfilerStats::add_reason(ProfilerStats::instance(), ProfilerStatsReason::NoFrameRegion);
             return false;
         }
         let scope = Isolate::external_callback_scope(isolate);
@@ -254,7 +322,7 @@ impl TickSample {
         // If there is a handler on top of the external callback scope then
         // we have already entered JavaScript again and the external callback
         // is not the top function.
-        if !scope.is_null() && ExternalCallbackScope::JSStackComparableAddress(scope) < handler {
+        if !scope.is_null() && ExternalCallbackScope::js_stack_comparable_address(scope) < handler {
             let external_callback_entry_ptr = ExternalCallbackScope::callback_entrypoint_address(scope);
             (*sample_info).external_callback_entry = if external_callback_entry_ptr.is_null() {
                 std::ptr::null_mut::<rt::c_void>()
@@ -269,37 +337,37 @@ impl TickSample {
         // optimized. When TurboFan optimizes the JS caller, the fast callback
         // gets executed instead of the default one, therefore we need to store
         // its address in the sample.
-        let isolate_data = Isolate::isolate_data(isolate);
+        let isolate_data = Isolate::isolate_data_mut(isolate);
         let fast_c_fp = IsolateData::fast_c_call_caller_fp(isolate_data);
-        if fast_c_fp != kNullAddress && IsolateData::fast_api_call_target(isolate_data) != kNullAddress {
+        if fast_c_fp != NULL_ADDRESS && IsolateData::fast_api_call_target(isolate_data) != NULL_ADDRESS {
             (*sample_info).external_callback_entry =
-                ExternalReference::UnwrapRedirection(IsolateData::fast_api_call_target(isolate_data))
+                ExternalReference::unwrap_redirection(IsolateData::fast_api_call_target(isolate_data))
                     as *mut rt::c_void;
             if !out_state.is_null() {
-                *out_state = EXTERNAL;
+                *out_state = StateTag::EXTERNAL;
             }
         }
-        rt::local!(it, StackFrameIteratorForProfiler);
-        StackFrameIteratorForProfiler::ctor(
-            it,
-            isolate,
-            (*regs).pc as usize,
-            (*regs).fp as usize,
-            (*regs).sp as usize,
-            (*regs).lr as usize,
-            js_entry_sp,
+        rt::local!(
+            it = StackFrameIteratorForProfiler::construct(
+                isolate,
+                (*regs).pc as usize,
+                (*regs).fp as usize,
+                (*regs).sp as usize,
+                (*regs).lr as usize,
+                js_entry_sp
+            )
         );
         if StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
             return true;
         }
         let mut i: usize = 0;
-        if record_c_entry_frame == Self::kIncludeCEntryFrame
+        if matches!(record_c_entry_frame, RecordCEntryFrame::IncludeCEntryFrame)
             && (StackFrameIteratorForProfiler::top_frame_type(it) == StackFrame::EXIT
                 || StackFrameIteratorForProfiler::top_frame_type(it) == StackFrame::BUILTIN_EXIT)
         {
-            let v_1 = i;
-            i = v_1.wrapping_add(1);
-            *frames.add(v_1) = ExternalReference::EntrypointOf(Isolate::c_function(isolate)) as *mut rt::c_void;
+            let v = i;
+            i = v.wrapping_add(1);
+            *frames.add(v) = ExternalReference::entrypoint_of(Isolate::c_function(isolate)) as *mut rt::c_void;
         }
         while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) && i < frames_limit {
             'next: {
@@ -310,22 +378,22 @@ impl TickSample {
                     // bytecode_array might be garbage, so don't actually dereference it. We
                     // avoid the frame->GetXXX functions since they call Cast<BytecodeArray>,
                     // which has a heap access in its DCHECK.
-                    let bytecode_array = *Memory::<usize>(
+                    let bytecode_array = *memory::<usize>(
                         StackFrame::fp(frame as *const StackFrame)
-                            .wrapping_add(UnoptimizedFrameConstants::kBytecodeArrayFromFp as usize),
+                            .wrapping_add(UnoptimizedFrameConstants::BYTECODE_ARRAY_FROM_FP as usize),
                     );
-                    let bytecode_offset = *Memory::<usize>(
+                    let bytecode_offset = *memory::<usize>(
                         StackFrame::fp(frame as *const StackFrame)
-                            .wrapping_add(InterpreterFrameConstants::kBytecodeOffsetFromFp as usize),
+                            .wrapping_add(InterpreterFrameConstants::BYTECODE_OFFSET_FROM_FP as usize),
                     );
                     // If the bytecode array is a heap object and the bytecode offset is a
                     // Smi, use those, otherwise fall back to using the frame's pc.
-                    if (bytecode_array as u32 as isize & kHeapObjectTagMask) == kHeapObjectTag as isize
-                        && (bytecode_offset as u32 as isize & kSmiTagMask) == kSmiTag as isize
+                    if (bytecode_array as u32 as isize & HEAP_OBJECT_TAG_MASK) == HEAP_OBJECT_TAG as isize
+                        && has_smi_tag!(bytecode_offset as u32)
                     {
-                        let v_2 = i;
+                        let v = i;
                         i += 1;
-                        *frames.add(v_2) = bytecode_array.wrapping_add(Internals::SmiValue(bytecode_offset) as usize)
+                        *frames.add(v) = bytecode_array.wrapping_add(Internals::smi_value(bytecode_offset) as usize)
                             as *mut rt::c_void;
                         break 'next;
                     }
@@ -333,110 +401,43 @@ impl TickSample {
                 // For arm64, the PC for the frame sometimes doesn't come from the stack,
                 // but from the link register instead. For this reason, we skip
                 // authenticating it.
-                let v_3 = i;
-                i = v_3.wrapping_add(1);
-                *frames.add(v_3) =
+                let v = i;
+                i = v.wrapping_add(1);
+                *frames.add(v) =
                     StackFrame::unauthenticated_pc(StackFrameIteratorForProfiler::frame(it)) as *mut rt::c_void;
             }
-            StackFrameIteratorForProfiler::Advance(it);
+            StackFrameIteratorForProfiler::advance(it);
         }
         (*sample_info).frames_count = i;
         true
     }
 
     pub unsafe fn print(this: *const Self) {
-        PrintF(c"TickSample: at %p\n".as_ptr(), rt::va!(this));
-        PrintF(c" - state: %s\n".as_ptr(), rt::va!(ToString((*this).state)));
-        PrintF(c" - pc: %p\n".as_ptr(), rt::va!((*this).pc));
-        PrintF(c" - stack: (%u frames)\n".as_ptr(), rt::va!((*this).frames_count as i32));
+        print_f(c"TickSample: at %p\n".as_ptr(), rt::va!(this));
+        print_f(c" - state: %s\n".as_ptr(), rt::va!(to_string((*this).state)));
+        print_f(c" - pc: %p\n".as_ptr(), rt::va!((*this).pc));
+        print_f(c" - stack: (%u frames)\n".as_ptr(), rt::va!((*this).frames_count as i32));
         let mut i: u32 = 0;
         while i < (*this).frames_count as u32 {
-            PrintF(
+            print_f(
                 c"    %p\n".as_ptr(),
                 rt::va!(*(&raw const (*this).stack as *const *mut rt::c_void).offset(i as isize)),
             );
             i += 1;
         }
-        PrintF(c" - has_external_callback: %d\n".as_ptr(), rt::va!((*this).has_external_callback as i32));
-        PrintF(
+        print_f(c" - has_external_callback: %d\n".as_ptr(), rt::va!((*this).has_external_callback as i32));
+        print_f(
             c" - %s: %p\n".as_ptr(),
             rt::va!(
                 if (*this).has_external_callback { c"external_callback_entry".as_ptr() } else { c"tos".as_ptr() },
                 (*this).tos
             ),
         );
-        PrintF(c" - update_stats: %d\n".as_ptr(), rt::va!((*this).update_stats_ as i32));
-        PrintF(
+        print_f(c" - update_stats: %d\n".as_ptr(), rt::va!((*this).update_stats as i32));
+        print_f(
             c" - sampling_interval: %ld\n".as_ptr(),
-            rt::va!(TimeDelta::InMicroseconds(&raw const (*this).sampling_interval_)),
+            rt::va!(TimeDelta::in_microseconds(&raw const (*this).sampling_interval)),
         );
-        PrintF(c"\n".as_ptr(), rt::va!());
+        print_f(c"\n".as_ptr(), rt::va!());
     }
-}
-
-/// TickSample captures the information collected for each sample.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TickSample {
-    /// Instruction pointer.
-    pub pc: *mut rt::c_void,
-    /// Top stack value (*sp).
-    pub tos: *mut rt::c_void,
-    /// Address of the incumbent native context.
-    pub context: *mut rt::c_void,
-    /// Address of the embedder native context.
-    pub embedder_context: *mut rt::c_void,
-    pub timestamp: TimeTicks,
-    /// Sampling interval used to capture.
-    pub sampling_interval_: TimeDelta,
-    /// The state of the VM.
-    pub state: StateTag,
-    pub embedder_state: EmbedderStateTag,
-    /// Number of captured frames.
-    pub frames_count: u16,
-    pub has_external_callback: bool,
-    /// Whether the sample should update aggregated stats.
-    pub update_stats_: bool,
-    /// An identifier to associate the sample with a trace event.
-    pub trace_id_: __Cr_optional_15d95<usize>,
-    /// Embedder-supplied opaque value captured by SampleContextExtractor.
-    pub sample_context_: *mut rt::c_void,
-    /// Call stack.
-    pub stack: [*mut rt::c_void; TickSample::kMaxFramesCount as usize],
-}
-
-impl TickSample {
-    #[inline(always)]
-    pub unsafe fn external_callback_entry(&self) -> *mut *mut rt::c_void { &raw const self.tos as *mut *mut rt::c_void }
-}
-const _: () = assert!(size_of::<u16>() * kBitsPerByte as usize >= TickSample::kMaxFramesCountLog2 as usize);
-
-/// Internal profiling (with --prof + tools/$OS-tick-processor) wants to
-/// include the runtime function we're calling. Externally exposed tick
-/// samples don't care.
-pub type TickSample_RecordCEntryFrame = u32;
-impl TickSample {
-    pub const kIncludeCEntryFrame: TickSample_RecordCEntryFrame = 0;
-    pub const kSkipCEntryFrame: TickSample_RecordCEntryFrame = 1;
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).pc = std::ptr::null_mut::<rt::c_void>();
-        *(*this).external_callback_entry() = std::ptr::null_mut::<rt::c_void>();
-        (*this).context = std::ptr::null_mut::<rt::c_void>();
-        (*this).embedder_context = std::ptr::null_mut::<rt::c_void>();
-        (*this).timestamp = TimeTicks::new();
-        (*this).sampling_interval_ = TimeDelta::new();
-        (*this).state = OTHER;
-        (*this).embedder_state = embedder_state_tag::EMPTY;
-        (*this).frames_count = 0;
-        (*this).has_external_callback = false;
-        (*this).update_stats_ = true;
-        (*this).trace_id_ = __Cr_optional_15d95::<usize>::__Cr_new_2e22f();
-        (*this).sample_context_ = std::ptr::null_mut::<rt::c_void>();
-    }
-
-    pub const kMaxFramesCountLog2: u32 = 8;
-
-    pub const kMaxFramesCount: u32 = ((1i32 << Self::kMaxFramesCountLog2) - 1) as u32;
 }

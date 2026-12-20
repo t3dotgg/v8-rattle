@@ -1,56 +1,62 @@
+use crate::experimental::fuzztests::modules_fuzztest::ExportSnapshot;
+use crate::experimental::redline::core_::builder::BindingInfo;
 use crate::include::v8_platform::TaskRunner;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
-use crate::lib::__memory::unique_ptr::{unique_ptr_SyncPointState, unique_ptr_vector_i32};
-use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{pair, pair_const_string_i32};
-use crate::lib::__vector::vector::vector_u16;
-use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::map::map_string_usize;
-use crate::lib::string::basic_string;
+use crate::lib::absl::types::source_location::SourceLocation;
+use crate::lib::array::array;
+use crate::lib::bit_reference::__bit_iterator;
+use crate::lib::map::MapUsizeString;
+use crate::lib::memory::{UniquePtrI32Vector, UniquePtrSyncPointState, allocator, shared_ptr, weak_ptr};
+use crate::lib::optional::optional;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::types::source_location::SourceLocation;
+use crate::lib::tuple::tuple_2;
+use crate::lib::utility::pair;
+use crate::lib::vector::VectorU16Allocator;
 use crate::src::base::platform::time::TimeTicks;
+use crate::src::base::small_vector::SmallVector;
+use crate::src::base::unique_array::UniqueArray;
+use crate::src::builtins::profile_data_reader::ProfileDataFromFileInternal;
+use crate::src::codegen::signature::Signature;
+use crate::src::handles::handles::Handle;
+use crate::src::torque::instructions::DefinitionLocation;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetI32Allocator;
 use crate::third_party::abseil_cpp::absl::status::internal::status_internal::Payload;
 #[cfg(feature = "benchmarks")]
 use crate::test_::benchmarks::cpp::bindings::WrapperTypeInfo;
 #[cfg(feature = "benchmarks")]
-use crate::third_party::google_benchmark_chrome::src::src::statistics::ComputeStats_CounterStat;
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter;
+#[cfg(feature = "benchmarks")]
+use crate::third_party::google_benchmark_chrome::src::src::statistics::CounterStat;
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::cctest::CcTest;
 #[cfg(feature = "cctest")]
-use crate::test_::cctest::test_disasm_regex_helper::RegexParser_SymbolInfo;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::core_::builder::BindingInfo;
+use crate::test_::cctest::test_disasm_regex_helper::SymbolInfo;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::core_::program::Program;
 #[cfg(feature = "redline")]
-use crate::experimental::redline::core_::selection::SelectorRegistry_Entry;
+use crate::experimental::redline::core_::selection::SelectorRegistryEntry;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::generators::generator::Generator;
 #[cfg(feature = "redline")]
-use crate::experimental::redline::mutators::explore::Action;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::mutators::mutator::Mutator;
 #[cfg(feature = "redline")]
-use crate::lib::__vector::vector::vector_Hit;
+use crate::lib::vector::VectorHit;
 #[cfg(feature = "shell")]
-use crate::lib::__utility::pair::pair_Global_Context_Global_Function;
+use crate::lib::utility::{PairContextGlobalFunction, PairStringBasicStringModuleType};
 #[cfg(feature = "shell")]
-use crate::src::d8::d8::{Counter, Worker};
+use crate::src::d8::d8::Worker;
 #[cfg(feature = "shell")]
-use crate::src::d8::d8_platforms::DelayedTasksPlatform_DelayedTaskRunner;
+use crate::src::d8::d8_platforms::DelayedTaskRunner;
 #[cfg(feature = "testing")]
 use crate::test_::inspector::devtools_session::DevToolsSession;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestSuite;
 #[cfg(feature = "testing")]
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo;
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::TypeParameterizedTestSuiteInfo;
 #[cfg(feature = "torque_base")]
-use crate::lib::__vector::vector::{vector_Declarable_ptr, vector_const_ExternMacro_ptr};
+use crate::lib::map::{MapJsonValue, MapSourcePosition};
 #[cfg(feature = "torque_base")]
-use crate::lib::map::{JsonObject, map_string_SourcePosition};
+use crate::lib::vector::{VectorDeclarablePtrAllocator, VectorExternMacro};
 #[cfg(feature = "torque_base")]
 use crate::src::torque::ast::{AnnotationParameter, BitFieldStructDeclaration};
 #[cfg(feature = "torque_base")]
@@ -60,23 +66,21 @@ use crate::src::torque::earley_parser::Symbol;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::implementation_visitor::{Binding, LocalLabel, LocalValue};
 #[cfg(feature = "torque_base")]
-use crate::src::torque::instructions::DefinitionLocation;
-#[cfg(feature = "torque_base")]
 use crate::src::torque::ls::json::JsonValue;
 #[cfg(feature = "torque_base")]
-use crate::src::torque::ls::message::{PublishDiagnosticsParams, Request};
+use crate::src::torque::ls::message::{PublishDiagnosticsParams, RequestVtable};
 #[cfg(feature = "torque_base")]
 use crate::src::torque::source_positions::{SourceId, SourcePosition};
 #[cfg(feature = "torque_base")]
 use crate::src::torque::types::{AggregateType, ClassType, VisitResult};
 #[cfg(feature = "unittests")]
-use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphTest_ExportSnapshot;
+use crate::lib::json::value;
 #[cfg(feature = "unittests")]
-use crate::lib::__memory::unique_ptr::{unique_ptr_Entry, unique_ptr_GcHistogram};
+use crate::lib::memory::{UniquePtrCrashKeyStoreEntry, UniquePtrGcHistogram};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::base::smallmap_unittest::MoveOnlyType;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::turboshaft::reducer_test::TestInstance_CapturedOperation;
+use crate::test_::unittests::compiler::turboshaft::reducer_test::CapturedOperation;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::objects::swiss_name_dictionary_infra::CachedKey;
 #[cfg(feature = "unittests")]
@@ -84,9 +88,15 @@ use crate::test_::unittests::wasm::run_wasm_simd_unittest::ShuffleKey;
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::onepass::InstCond;
 #[cfg(feature = "v8")]
+use crate::experimental::redline::mutators::explore::Action;
+#[cfg(feature = "v8")]
+use crate::include::v8_object;
+#[cfg(feature = "v8")]
 use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
 #[cfg(feature = "v8")]
 use crate::include::cppgc::persistent::BasicPersistent;
+#[cfg(feature = "v8")]
+use crate::include::v8_callbacks::CrashKeyId;
 #[cfg(feature = "v8")]
 use crate::include::v8_context::Context;
 #[cfg(feature = "v8")]
@@ -100,57 +110,41 @@ use crate::include::v8_template::ObjectTemplate;
 #[cfg(feature = "v8")]
 use crate::include::v8_value::Value;
 #[cfg(feature = "v8")]
-use crate::lib::__bit_reference::__bit_iterator;
+use crate::lib::absl::strings::internal::str_format::arg::FormatArgImpl;
 #[cfg(feature = "v8")]
-use crate::lib::__memory::unique_ptr::{
-    unique_ptr_Calendar, unique_ptr_DateTimePatternGenerator, unique_ptr_SimpleDateFormat,
-};
-#[cfg(feature = "v8")]
-use crate::lib::__vector::vector::vector_Flag_ptr;
-#[cfg(feature = "v8")]
-use crate::lib::__vector::vector_bool::vector_bool;
-#[cfg(feature = "v8")]
-use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::arg::FormatArgImpl;
+use crate::lib::memory::{UniquePtrCalendar, UniquePtrDateTimePatternGenerator, UniquePtrSimpleDateFormat};
 #[cfg(feature = "v8")]
 use crate::lib::third_party::icu::source::i18n::unicode::measunit::MeasureUnit;
+#[cfg(feature = "v8")]
+use crate::lib::vector::VectorFlagPtrAllocator;
 #[cfg(feature = "v8")]
 use crate::src::ast::ast_value_factory::AstRawString;
 #[cfg(feature = "v8")]
 use crate::src::base::doubly_threaded_list::DoublyThreadedList;
 #[cfg(feature = "v8")]
-use crate::src::base::small_vector::base_SmallVector_fb147;
-#[cfg(feature = "v8")]
 use crate::src::base::strong_alias::StrongAlias;
 #[cfg(feature = "v8")]
-use crate::src::base::unique_array::UniqueArray;
-#[cfg(feature = "v8")]
-use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
-#[cfg(feature = "v8")]
-use crate::src::builtins::profile_data_reader::ProfileDataFromFileInternal;
-#[cfg(feature = "v8")]
-use crate::src::codegen::signature::Signature;
+use crate::src::base::vector::{ConstVector, Vector};
 #[cfg(feature = "v8")]
 use crate::src::compiler::backend::instruction::{InstructionOperand, ParallelMove, RpoNumber};
 #[cfg(feature = "v8")]
-use crate::src::compiler::backend::jump_threading::GapJumpRecord_Record;
+use crate::src::compiler::backend::jump_threading::GapJumpRecordRecord;
 #[cfg(feature = "v8")]
 use crate::src::compiler::branch_elimination::BranchCondition;
 #[cfg(feature = "v8")]
-use crate::src::compiler::csa_load_elimination::CsaLoadElimination_FieldInfo;
+use crate::src::compiler::csa_load_elimination::CsaLoadEliminationFieldInfo;
 #[cfg(feature = "v8")]
 use crate::src::compiler::heap_refs::MapRef;
 #[cfg(feature = "v8")]
 use crate::src::compiler::node::Node;
 #[cfg(feature = "v8")]
-use crate::src::compiler::persistent_map::compiler_PersistentMap_7e2e3;
+use crate::src::compiler::persistent_map::PersistentMap;
 #[cfg(feature = "v8")]
 use crate::src::compiler::schedule::BasicBlock;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index::OpIndex;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::{
-    NoKeyData, SnapshotTableKey, turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-};
+use crate::src::compiler::turboshaft::snapshot_table::{NoKeyData, SnapshotTableKey, SnapshotTableKeyKeyDataOpIndex_2};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::OffsetListTraits;
 #[cfg(feature = "v8")]
@@ -158,15 +152,15 @@ use crate::src::compiler::turboshaft::wasm_revec_reducer::{PackNode, ShufflePack
 #[cfg(feature = "v8")]
 use crate::src::compiler::wasm_gc_operator_reducer::NodeWithType;
 #[cfg(feature = "v8")]
-use crate::src::compiler::wasm_load_elimination::WasmLoadElimination_FieldOrElementValue;
+use crate::src::compiler::wasm_load_elimination::FieldOrElementValue;
 #[cfg(feature = "v8")]
-use crate::src::diagnostics::compilation_statistics::{
-    CompilationStatistics_OrderedStats, CompilationStatistics_PhaseStats,
-};
+use crate::src::copies::lib::vector::VectorBoolAllocator;
 #[cfg(feature = "v8")]
-use crate::src::handles::handles::Handle;
+use crate::src::d8::d8::Counter;
 #[cfg(feature = "v8")]
-use crate::src::heap::object_stats::FieldStatsCollector_JSObjectFieldStats;
+use crate::src::diagnostics::compilation_statistics::{OrderedStats, PhaseStats};
+#[cfg(feature = "v8")]
+use crate::src::heap::object_stats::JSObjectFieldStats;
 #[cfg(feature = "v8")]
 use crate::src::inspector::injected_script::InjectedScript;
 #[cfg(feature = "v8")]
@@ -174,7 +168,7 @@ use crate::src::inspector::inspected_context::InspectedContext;
 #[cfg(feature = "v8")]
 use crate::src::inspector::string_16::String16;
 #[cfg(feature = "v8")]
-use crate::src::inspector::v8_debugger::V8Debugger_CachedStackFrameKey;
+use crate::src::inspector::v8_debugger::CachedStackFrameKey;
 #[cfg(feature = "v8")]
 use crate::src::inspector::v8_debugger_barrier::V8DebuggerBarrier;
 #[cfg(feature = "v8")]
@@ -184,7 +178,11 @@ use crate::src::inspector::v8_stack_trace_impl::{AsyncStackTrace, StackFrame};
 #[cfg(feature = "v8")]
 use crate::src::libplatform::default_foreground_task_runner::DefaultForegroundTaskRunner;
 #[cfg(feature = "v8")]
+use crate::src::maglev::maglev_ir;
+#[cfg(feature = "v8")]
 use crate::src::maglev::maglev_ir::{InlinedAllocation, ValueNode};
+#[cfg(feature = "v8")]
+use crate::src::objects::module;
 #[cfg(feature = "v8")]
 use crate::src::objects::backing_store::BackingStore;
 #[cfg(feature = "v8")]
@@ -204,11 +202,11 @@ use crate::src::objects::script::Script;
 #[cfg(feature = "v8")]
 use crate::src::objects::source_text_module::UnorderedStringSet;
 #[cfg(feature = "v8")]
-use crate::src::objects::string::String_;
+use crate::src::objects::string::String;
 #[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
 #[cfg(feature = "v8")]
-use crate::src::parsing::scanner::Scanner_Location;
+use crate::src::parsing::scanner::ScannerLocation;
 #[cfg(feature = "v8")]
 use crate::src::regexp::regexp_ast::{Capture, CharacterRange, Tree};
 #[cfg(feature = "v8")]
@@ -228,11 +226,9 @@ use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 #[cfg(feature = "v8")]
-use crate::src::zone::zone_containers::{SmallZoneVector, ZoneVector, internal_ZoneMap_b5bd3};
+use crate::src::zone::zone_containers::{SmallZoneVector, ZoneMap, ZoneVector};
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_list::ZoneList;
-#[cfg(feature = "v8")]
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::flat_hash_set_i32_Hash_i32_e113;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -254,31 +250,25 @@ pub struct UResourceBundle {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct _IO_codecvt {
+pub struct IOCodecvt {
     _unknown: [u8; 0],
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct _IO_marker {
+pub struct IOMarker {
     _unknown: [u8; 0],
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct _IO_wide_data {
+pub struct IOWideData {
     _unknown: [u8; 0],
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __dirstream {
-    _unknown: [u8; 0],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __spawn_action {
     _unknown: [u8; 0],
 }
 
@@ -296,7 +286,7 @@ pub struct SynchWaitParams {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StorageTag_checked_compare_88bc {
+pub struct StorageTagU32 {
     _unknown: [u8; 0],
 }
 
@@ -307,31 +297,25 @@ pub struct StorageTag<Ts0, Ts1> {
     pub _of: std::marker::PhantomData<(Ts0, Ts1)>,
 }
 
-pub type StorageTag_85cc = StorageTag<allocator<SourceLocation>, *mut SourceLocation>;
+pub type StorageTagSourceLocation = StorageTag<allocator<SourceLocation>, *mut SourceLocation>;
 
-pub type StorageTag_allocator_SourceLocation_usize = StorageTag<allocator<SourceLocation>, usize>;
+pub type StorageTagUsizeSourceLocation = StorageTag<allocator<SourceLocation>, usize>;
 
-pub type StorageTag_allocator_Payload_Payload_ptr = StorageTag<allocator<Payload>, *mut Payload>;
+pub type StorageTagPayload = StorageTag<allocator<Payload>, *mut Payload>;
 
-pub type StorageTag_allocator_Payload_usize = StorageTag<allocator<Payload>, usize>;
+pub type StorageTagUsizePayload = StorageTag<allocator<Payload>, usize>;
 
 #[cfg(feature = "v8")]
-pub type StorageTag_allocator_FormatArgImpl_usize = StorageTag<allocator<FormatArgImpl>, usize>;
+pub type StorageTagUsizeFormatArgImpl = StorageTag<allocator<FormatArgImpl>, usize>;
 
-pub type StorageTag_allocator_u8_u8_ptr = StorageTag<allocator<u8>, *mut u8>;
+pub type StorageTagU8 = StorageTag<allocator<u8>, *mut u8>;
 
-pub type StorageTag_allocator_u8_usize = StorageTag<allocator<u8>, usize>;
+pub type StorageTagUsizeU8 = StorageTag<allocator<u8>, usize>;
 
-pub type StorageTag_usize_allocator_i32 = StorageTag<usize, allocator<i32>>;
+pub type StorageTagI32 = StorageTag<usize, allocator<i32>>;
 
 #[cfg(feature = "unittests")]
-pub type StorageTag_usize_allocator_InstCond = StorageTag<usize, allocator<InstCond>>;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LogMessage_LogMessageData {
-    _unknown: [u8; 0],
-}
+pub type StorageTagInstCond = StorageTag<usize, allocator<InstCond>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -474,12 +458,6 @@ pub struct LikelySubtags {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ListFormatInternal {
-    _unknown: [u8; 0],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Locale_Heap_Alloc {
     _unknown: [u8; 0],
 }
 
@@ -659,180 +637,174 @@ pub struct __hash_value_type<_Key, _Tp> {
 }
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_a458 = __hash_value_type<*const WasmCode, UniqueArray<u8>>;
+pub type HashValueTypeU8 = __hash_value_type<*const WasmCode, UniqueArray<u8>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_const_void_ptr_38e5 = __hash_value_type<*const rt::c_void, weak_ptr<BackingStore>>;
+pub type HashValueTypeBackingStore = __hash_value_type<*const rt::c_void, weak_ptr<BackingStore>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_shared_ptr_WasmWrapperHandle = __hash_value_type<i32, shared_ptr<WasmWrapperHandle>>;
+pub type HashValueTypeWasmWrapperHandleSharedPtr = __hash_value_type<i32, shared_ptr<WasmWrapperHandle>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_shared_ptr_InjectedScript = __hash_value_type<i32, shared_ptr<InjectedScript>>;
+pub type HashValueTypeInjectedScript = __hash_value_type<i32, shared_ptr<InjectedScript>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_shared_ptr_InspectedContext = __hash_value_type<i32, shared_ptr<InspectedContext>>;
+pub type HashValueTypeInspectedContext = __hash_value_type<i32, shared_ptr<InspectedContext>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_weak_ptr_AsyncStackTrace = __hash_value_type<i32, weak_ptr<AsyncStackTrace>>;
+pub type HashValueTypeAsyncStackTraceI32 = __hash_value_type<i32, weak_ptr<AsyncStackTrace>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_weak_ptr_V8DebuggerBarrier = __hash_value_type<i32, weak_ptr<V8DebuggerBarrier>>;
+pub type HashValueTypeV8DebuggerBarrier = __hash_value_type<i32, weak_ptr<V8DebuggerBarrier>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_Global_Value = __hash_value_type<i32, Global<Value>>;
+pub type HashValueTypeValue = __hash_value_type<i32, Global<Value>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_948b =
-    __hash_value_type<i32, DoublyThreadedList<turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6, OffsetListTraits>>;
+pub type HashValueTypeOpIndex =
+    __hash_value_type<i32, DoublyThreadedList<SnapshotTableKeyKeyDataOpIndex_2, OffsetListTraits>>;
+
+pub type HashValueTypeI32SmallVector = __hash_value_type<i32, SmallVector<i32, 32>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_SmallVector_i32_32 = __hash_value_type<i32, base_SmallVector_fb147<i32, 32>>;
+pub type HashValueTypeObjectI32 = __hash_value_type<i32, Handle<Object>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_Handle_Object = __hash_value_type<i32, Handle<Object>>;
+pub type HashValueTypeScopeInfoHandle = __hash_value_type<i32, Handle<ScopeInfo>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_Handle_ScopeInfo = __hash_value_type<i32, Handle<ScopeInfo>>;
+pub type HashValueTypeScopeInfoTagged = __hash_value_type<i32, Tagged<ScopeInfo>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_Tagged_ScopeInfo = __hash_value_type<i32, internal_Tagged_c3d49<ScopeInfo>>;
+pub type HashValueTypeValueNode = __hash_value_type<i32, SnapshotTableKey<*const ValueNode, NoKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_i32_f312 = __hash_value_type<i32, SnapshotTableKey<*const ValueNode, NoKeyData>>;
+pub type HashValueTypeNodePtrI32 = __hash_value_type<pair<i32, i8>, *mut Node>;
+
+pub type HashValueTypeI32I32 = __hash_value_type<pair<i32, i32>, i32>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_pair_i32_i8_Node_ptr = __hash_value_type<pair<i32, i8>, *mut Node>;
-
-pub type __hash_value_type_pair_i32_i32_i32 = __hash_value_type<pair<i32, i32>, i32>;
-
-#[cfg(feature = "v8")]
-pub type __hash_value_type_pair_isize_i8_Node_ptr = __hash_value_type<pair<isize, i8>, *mut Node>;
+pub type HashValueTypeNodePtrIsize = __hash_value_type<pair<isize, i8>, *mut Node>;
 
 #[cfg(feature = "cctest")]
-pub type __hash_value_type_string_CcTest_ptr = __hash_value_type<basic_string<i8>, *mut CcTest>;
+pub type HashValueTypeCcTest = __hash_value_type<basic_string<i8>, *mut CcTest>;
 
-pub type __hash_value_type_string_bool = __hash_value_type<basic_string<i8>, bool>;
+pub type HashValueTypeBool = __hash_value_type<basic_string<i8>, bool>;
 
-pub type __hash_value_type_string_f64 = __hash_value_type<basic_string<i8>, f64>;
+pub type HashValueTypeF64 = __hash_value_type<basic_string<i8>, f64>;
 
-pub type __hash_value_type_string_i32 = __hash_value_type<basic_string<i8>, i32>;
+pub type HashValueTypeI32String = __hash_value_type<basic_string<i8>, i32>;
 
 #[cfg(feature = "redline")]
-pub type __hash_value_type_string_Action = __hash_value_type<basic_string<i8>, Action>;
+pub type HashValueTypeAction = __hash_value_type<basic_string<i8>, Action>;
 
 #[cfg(feature = "torque_base")]
-pub type __hash_value_type_string_9645 =
-    __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<LocalLabel>>>;
+pub type HashValueTypeLocalLabel = __hash_value_type<basic_string<i8>, optional<*mut Binding<LocalLabel>>>;
 
 #[cfg(feature = "torque_base")]
-pub type __hash_value_type_string_0be9 =
-    __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<LocalValue>>>;
+pub type HashValueTypeLocalValue = __hash_value_type<basic_string<i8>, optional<*mut Binding<LocalValue>>>;
 
-pub type __hash_value_type_string_string = __hash_value_type<basic_string<i8>, basic_string<i8>>;
+pub type HashValueTypeStringString = __hash_value_type<basic_string<i8>, basic_string<i8>>;
 
 #[cfg(feature = "unittests")]
-pub type __hash_value_type_string_unique_ptr_Entry = __hash_value_type<basic_string<i8>, unique_ptr_Entry>;
+pub type HashValueTypeCrashKeyStoreEntry = __hash_value_type<basic_string<i8>, UniquePtrCrashKeyStoreEntry>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_string_vector_Flag_ptr = __hash_value_type<basic_string<i8>, vector_Flag_ptr>;
+pub type HashValueTypeFlag = __hash_value_type<basic_string<i8>, VectorFlagPtrAllocator>;
 
 #[cfg(feature = "torque_base")]
-pub type __hash_value_type_string_vector_Declarable_ptr = __hash_value_type<basic_string<i8>, vector_Declarable_ptr>;
+pub type HashValueTypeDeclarable = __hash_value_type<basic_string<i8>, VectorDeclarablePtrAllocator>;
 
 #[cfg(feature = "testing")]
-pub type __hash_value_type_string_TestSuite_ptr = __hash_value_type<basic_string<i8>, *mut TestSuite>;
+pub type HashValueTypeTestSuite = __hash_value_type<basic_string<i8>, *mut TestSuite>;
 
-pub type __hash_value_type_string_usize = __hash_value_type<basic_string<i8>, usize>;
+pub type HashValueTypeUsizeString = __hash_value_type<basic_string<i8>, usize>;
 
 #[cfg(feature = "shell")]
-pub type __hash_value_type_string_Counter_ptr = __hash_value_type<basic_string<i8>, *mut Counter>;
+pub type HashValueTypeCounter = __hash_value_type<basic_string<i8>, *mut Counter>;
 
-#[cfg(feature = "builtins")]
-pub type __hash_value_type_string_67a5 = __hash_value_type<basic_string<i8>, ProfileDataFromFileInternal>;
+pub type HashValueTypeProfileDataFromFileInternal = __hash_value_type<basic_string<i8>, ProfileDataFromFileInternal>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_string_InstanceType = __hash_value_type<basic_string<i8>, InstanceType>;
+pub type HashValueTypeInstanceType = __hash_value_type<basic_string<i8>, InstanceType>;
 
 #[cfg(feature = "unittests")]
-pub type __hash_value_type_string_CachedKey = __hash_value_type<basic_string<i8>, CachedKey>;
+pub type HashValueTypeCachedKey = __hash_value_type<basic_string<i8>, CachedKey>;
 
-#[cfg(feature = "redline")]
-pub type __hash_value_type_string_view_BindingInfo =
-    __hash_value_type<basic_string_view<i8, char_traits_i8>, BindingInfo>;
+pub type HashValueTypeBindingInfo = __hash_value_type<basic_string_view<i8, CharTraitsI8>, BindingInfo>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_u32_ZoneList_CharacterRange_ptr = __hash_value_type<u32, *mut ZoneList<CharacterRange>>;
-
-pub type __hash_value_type_usize_string = __hash_value_type<usize, basic_string<i8>>;
+pub type HashValueTypeNodePtrValueNode = __hash_value_type<tuple_2<*mut ValueNode, i32>, *mut maglev_ir::Node>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_usize_weak_ptr_AsyncStackTrace = __hash_value_type<usize, weak_ptr<AsyncStackTrace>>;
+pub type HashValueTypeCharacterRange = __hash_value_type<u32, *mut ZoneList<CharacterRange>>;
+
+pub type HashValueTypeStringUsize = __hash_value_type<usize, basic_string<i8>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_usize_Global_Context = __hash_value_type<usize, Global<Context>>;
+pub type HashValueTypeAsyncStackTraceUsize = __hash_value_type<usize, weak_ptr<AsyncStackTrace>>;
+
+#[cfg(feature = "v8")]
+pub type HashValueTypeContext = __hash_value_type<usize, Global<Context>>;
 
 #[cfg(feature = "shell")]
-pub type __hash_value_type_Global_Module_string = __hash_value_type<Global<Module>, basic_string<i8>>;
+pub type HashValueTypeStringModule = __hash_value_type<Global<Module>, basic_string<i8>>;
 
 #[cfg(feature = "shell")]
-pub type __hash_value_type_TaskRunner_ptr_c9b3 =
-    __hash_value_type<*mut TaskRunner, weak_ptr<DelayedTasksPlatform_DelayedTaskRunner>>;
+pub type HashValueTypeDelayedTaskRunner = __hash_value_type<*mut TaskRunner, weak_ptr<DelayedTaskRunner>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_JSDispatchHandle_u32 = __hash_value_type<StrongAlias<JSDispatchHandleAliasTag, u32>, u32>;
+pub type HashValueTypeU32 = __hash_value_type<StrongAlias<JSDispatchHandleAliasTag, u32>, u32>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_Handle_HeapObject_usize = __hash_value_type<Handle<HeapObject>, usize>;
+pub type HashValueTypeUsizeHeapObject = __hash_value_type<Handle<HeapObject>, usize>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_Handle_Module_a137 =
-    __hash_value_type<Handle<crate::src::objects::module::Module>, *mut UnorderedStringSet>;
+pub type HashValueTypeUnorderedStringSet = __hash_value_type<Handle<module::Module>, *mut UnorderedStringSet>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_Handle_String__Handle_Object = __hash_value_type<Handle<String_>, Handle<Object>>;
+pub type HashValueTypeObjectString = __hash_value_type<Handle<String>, Handle<Object>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_FunctionSig_ModuleTypeIndex = __hash_value_type<Signature<ValueType>, ModuleTypeIndex>;
+pub type HashValueTypeModuleTypeIndex = __hash_value_type<Signature<ValueType>, ModuleTypeIndex>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_c768 =
-    __hash_value_type<internal_Tagged_c3d49<EphemeronHashTable>, flat_hash_set_i32_Hash_i32_e113>;
+pub type HashValueTypeI32FlatHashSet = __hash_value_type<Tagged<EphemeronHashTable>, FlatHashSetI32Allocator>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_Tagged_HeapObject_Tagged_Map =
-    __hash_value_type<Tagged_HeapObject, internal_Tagged_c3d49<Map>>;
+pub type HashValueTypeMap = __hash_value_type<TaggedHeapObject, Tagged<Map>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_Tagged_Map_JSObjectFieldStats =
-    __hash_value_type<internal_Tagged_c3d49<Map>, FieldStatsCollector_JSObjectFieldStats>;
+pub type HashValueTypeJSObjectFieldStats = __hash_value_type<Tagged<Map>, JSObjectFieldStats>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_Node_ptr_ZoneVector_Node_ptr = __hash_value_type<*mut Node, ZoneVector<*mut Node>>;
+pub type HashValueTypeNodePtrZoneVector = __hash_value_type<*mut Node, ZoneVector<*mut Node>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_RpoNumber_ZoneVector_Record = __hash_value_type<RpoNumber, ZoneVector<GapJumpRecord_Record>>;
+pub type HashValueTypeGapJumpRecordRecord = __hash_value_type<RpoNumber, ZoneVector<GapJumpRecordRecord>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_OpIndex_ZoneVector_PackNode_ptr = __hash_value_type<OpIndex, ZoneVector<*mut PackNode>>;
+pub type HashValueTypePackNode = __hash_value_type<OpIndex, ZoneVector<*mut PackNode>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_OpIndex_6812 = __hash_value_type<OpIndex, ZoneVector<*mut ShufflePackNode>>;
+pub type HashValueTypeShufflePackNode = __hash_value_type<OpIndex, ZoneVector<*mut ShufflePackNode>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_9ecf = __hash_value_type<ImportWrapperCacheKey, weak_ptr<WasmWrapperHandle>>;
+pub type HashValueTypeWasmWrapperHandleWeakPtrImportWrapperCacheKey =
+    __hash_value_type<ImportWrapperCacheKey, weak_ptr<WasmWrapperHandle>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_eca0 = __hash_value_type<StackEntryWrapperCacheKey, weak_ptr<WasmWrapperHandle>>;
+pub type HashValueTypeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey =
+    __hash_value_type<StackEntryWrapperCacheKey, weak_ptr<WasmWrapperHandle>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_String16_716b = __hash_value_type<String16, shared_ptr<V8DebuggerScript>>;
+pub type HashValueTypeV8DebuggerScript = __hash_value_type<String16, shared_ptr<V8DebuggerScript>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_ebdf = __hash_value_type<V8Debugger_CachedStackFrameKey, weak_ptr<StackFrame>>;
+pub type HashValueTypeStackFrame = __hash_value_type<CachedStackFrameKey, weak_ptr<StackFrame>>;
 
 #[cfg(feature = "v8")]
-pub type __hash_value_type_void_ptr_106d = __hash_value_type<*mut rt::c_void, weak_ptr<AsyncStackTrace>>;
+pub type HashValueTypeAsyncStackTraceVoid = __hash_value_type<*mut rt::c_void, weak_ptr<AsyncStackTrace>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -842,7 +814,7 @@ pub struct __iterator_pair<A0> {
 }
 
 #[cfg(feature = "unittests")]
-pub type __iterator_pair_24da = __iterator_pair<__bit_iterator<vector_bool, true>>;
+pub type IteratorPairBool = __iterator_pair<__bit_iterator<VectorBoolAllocator, true>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -865,265 +837,242 @@ pub struct __value_type<_Key, _Tp> {
 }
 
 #[cfg(feature = "benchmarks")]
-pub type __value_type_d5ee = __value_type<*mut WrapperTypeInfo, Global<ObjectTemplate>>;
+pub type ValueTypeObjectTemplate = __value_type<*mut WrapperTypeInfo, Global<ObjectTemplate>>;
 
 #[cfg(feature = "torque_base")]
-pub type __value_type_fn_Symbol = __value_type<Option<unsafe fn(*mut *const i8) -> bool>, Symbol>;
+pub type ValueTypeSymbolFn = __value_type<Option<unsafe fn(*mut *const i8) -> bool>, Symbol>;
 
-pub type __value_type_const_string_const_string = __value_type<basic_string<i8>, basic_string<i8>>;
-
-#[cfg(feature = "v8")]
-pub type __value_type_const_string_MeasureUnit = __value_type<basic_string<i8>, MeasureUnit>;
+pub type ValueTypeStringBasicStringConst = __value_type<basic_string<i8>, basic_string<i8>>;
 
 #[cfg(feature = "v8")]
-pub type __value_type_9c3c = __value_type<*const AstRawString, pair<*const AstRawString, Scanner_Location>>;
+pub type ValueTypeMeasureUnit = __value_type<basic_string<i8>, MeasureUnit>;
+
+#[cfg(feature = "v8")]
+pub type ValueTypeAstRawString = __value_type<*const AstRawString, pair<*const AstRawString, ScannerLocation>>;
 
 #[cfg(feature = "torque_base")]
-pub type __value_type_const_ExternMacro_ptr_string = __value_type<*const ExternMacro, basic_string<i8>>;
+pub type ValueTypeStringBasicStringExternMacro = __value_type<*const ExternMacro, basic_string<i8>>;
 
 #[cfg(feature = "testing")]
-pub type __value_type_i32_fd3b = __value_type<i32, BasicPersistent<DevToolsSession, StrongPersistentPolicy>>;
+pub type ValueTypeDevToolsSession = __value_type<i32, BasicPersistent<DevToolsSession, StrongPersistentPolicy>>;
 
-pub type __value_type_i32_string = __value_type<i32, basic_string<i8>>;
+pub type ValueTypeStringBasicStringI32 = __value_type<i32, basic_string<i8>>;
 
 #[cfg(feature = "unittests")]
-pub type __value_type_i32_MoveOnlyType_i32 = __value_type<i32, MoveOnlyType<i32>>;
+pub type ValueTypeI32MoveOnlyType = __value_type<i32, MoveOnlyType<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __value_type_i32_Handle_Script = __value_type<i32, Handle<Script>>;
+pub type ValueTypeScript = __value_type<i32, Handle<Script>>;
 
 #[cfg(feature = "v8")]
-pub type __value_type_i32_47e8 = __value_type<i32, *mut internal_ZoneMap_b5bd3<i32, *mut BasicBlock>>;
+pub type ValueTypeI32ZoneMapPtr = __value_type<i32, *mut ZoneMap<i32, *mut BasicBlock>>;
 
 #[cfg(feature = "v8")]
-pub type __value_type_i32_216e =
-    __value_type<i32, compiler_PersistentMap_7e2e3<*mut Node, WasmLoadElimination_FieldOrElementValue>>;
+pub type ValueTypeNodePtrPersistentMapI32 = __value_type<i32, PersistentMap<*mut Node, FieldOrElementValue>>;
 
 #[cfg(feature = "v8")]
-pub type __value_type_pair_i32_String16_f64 = __value_type<pair<i32, String16>, f64>;
+pub type ValueTypeF64 = __value_type<pair<i32, String16>, f64>;
 
 #[cfg(feature = "v8")]
-pub type __value_type_pair_i32_String16_i32 = __value_type<pair<i32, String16>, i32>;
+pub type ValueTypeI32I32 = __value_type<pair<i32, String16>, i32>;
 
-pub type __value_type_pair_isize_isize_i32 = __value_type<pair<isize, isize>, i32>;
+pub type ValueTypeI32Isize = __value_type<pair<isize, isize>, i32>;
 
 #[cfg(feature = "shell")]
-pub type __value_type_73d7 = __value_type<pair_const_string_i32, Global<Module>>;
+pub type ValueTypeModuleStringPair = __value_type<PairStringBasicStringModuleType, Global<Module>>;
 
 #[cfg(feature = "shell")]
-pub type __value_type_0e08 = __value_type<pair_const_string_i32, Global<crate::include::v8_object::Object>>;
+pub type ValueTypeObject = __value_type<PairStringBasicStringModuleType, Global<v8_object::Object>>;
 
-pub type __value_type_pair_usize_usize_bool = __value_type<pair<usize, usize>, bool>;
+pub type ValueTypeBool = __value_type<pair<usize, usize>, bool>;
 
-pub type __value_type_pair_usize_usize_u32 = __value_type<pair<usize, usize>, u32>;
-
-#[cfg(feature = "v8")]
-pub type __value_type_a3a9 = __value_type<pair<*mut Node, usize>, BranchCondition>;
+pub type ValueTypeU32 = __value_type<pair<usize, usize>, u32>;
 
 #[cfg(feature = "v8")]
-pub type __value_type_pair_Node_ptr_usize_NodeWithType = __value_type<pair<*mut Node, usize>, NodeWithType>;
+pub type ValueTypeBranchCondition = __value_type<pair<*mut Node, usize>, BranchCondition>;
 
 #[cfg(feature = "v8")]
-pub type __value_type_5775 = __value_type<pair<*mut ParallelMove, InstructionOperand>, InstructionOperand>;
+pub type ValueTypeNodeWithType = __value_type<pair<*mut Node, usize>, NodeWithType>;
+
+#[cfg(feature = "v8")]
+pub type ValueTypeInstructionOperand = __value_type<pair<*mut ParallelMove, InstructionOperand>, InstructionOperand>;
 
 #[cfg(feature = "shell")]
-pub type __value_type_1711 = __value_type<shared_ptr<Worker>, pair_Global_Context_Global_Function>;
+pub type ValueTypeContext = __value_type<shared_ptr<Worker>, PairContextGlobalFunction>;
 
 #[cfg(feature = "cctest")]
-pub type __value_type_string_CcTest_ptr = __value_type<basic_string<i8>, *mut CcTest>;
+pub type ValueTypeCcTest = __value_type<basic_string<i8>, *mut CcTest>;
 
 #[cfg(feature = "benchmarks")]
-pub type __value_type_string_CounterStat = __value_type<basic_string<i8>, ComputeStats_CounterStat>;
+pub type ValueTypeCounterStat = __value_type<basic_string<i8>, CounterStat>;
 
 #[cfg(feature = "unittests")]
-pub type __value_type_string_Value = __value_type<basic_string<i8>, crate::lib::json::value::Value>;
+pub type ValueTypeValue = __value_type<basic_string<i8>, value::Value>;
 
 #[cfg(feature = "benchmarks")]
-pub type __value_type_string_Counter = __value_type<
-    basic_string<i8>,
-    crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter,
->;
+pub type ValueTypeCounter = __value_type<basic_string<i8>, counter::Counter>;
 
 #[cfg(feature = "torque_base")]
-pub type __value_type_string_const_JsonObject_ptr = __value_type<basic_string<i8>, *const JsonObject>;
+pub type ValueTypeJsonObject = __value_type<basic_string<i8>, *const MapJsonValue>;
 
 #[cfg(feature = "torque_base")]
-pub type __value_type_string_const_AggregateType_ptr = __value_type<basic_string<i8>, *const AggregateType>;
+pub type ValueTypeAggregateType = __value_type<basic_string<i8>, *const AggregateType>;
 
 #[cfg(feature = "torque_base")]
-pub type __value_type_string_const_ClassType_ptr = __value_type<basic_string<i8>, *const ClassType>;
+pub type ValueTypeClassType = __value_type<basic_string<i8>, *const ClassType>;
 
-pub type __value_type_string_i32 = __value_type<basic_string<i8>, i32>;
+pub type ValueTypeI32String = __value_type<basic_string<i8>, i32>;
 
 #[cfg(feature = "redline")]
-pub type __Cr___value_type_string_Entry_b9584 = __value_type<basic_string<i8>, SelectorRegistry_Entry<Program>>;
+pub type ValueTypeSelectorRegistryEntry = __value_type<basic_string<i8>, SelectorRegistryEntry<Program>>;
 
 #[cfg(feature = "redline")]
-pub type __Cr___value_type_string_Entry_94c25 = __value_type<basic_string<i8>, SelectorRegistry_Entry<Generator>>;
+pub type ValueTypeSelectorRegistryEntry_2 = __value_type<basic_string<i8>, SelectorRegistryEntry<Generator>>;
 
 #[cfg(feature = "redline")]
-pub type __Cr___value_type_string_Entry_88e92 = __value_type<basic_string<i8>, SelectorRegistry_Entry<Mutator>>;
+pub type ValueTypeSelectorRegistryEntry_3 = __value_type<basic_string<i8>, SelectorRegistryEntry<Mutator>>;
 
-pub type __value_type_string_map_string_usize = __value_type<basic_string<i8>, map_string_usize>;
-
-#[cfg(feature = "torque_base")]
-pub type __value_type_string_map_string_SourcePosition = __value_type<basic_string<i8>, map_string_SourcePosition>;
-
-pub type __value_type_string_pair_usize_usize = __value_type<basic_string<i8>, pair<usize, usize>>;
+pub type ValueTypeStringMapUsize = __value_type<basic_string<i8>, MapUsizeString>;
 
 #[cfg(feature = "torque_base")]
-pub type __value_type_string_5731 = __value_type<basic_string<i8>, pair<AnnotationParameter, SourcePosition>>;
+pub type ValueTypeStringMapSourcePosition = __value_type<basic_string<i8>, MapSourcePosition>;
+
+pub type ValueTypeUsizePairString = __value_type<basic_string<i8>, pair<usize, usize>>;
+
+#[cfg(feature = "torque_base")]
+pub type ValueTypeAnnotationParameter = __value_type<basic_string<i8>, pair<AnnotationParameter, SourcePosition>>;
 
 #[cfg(feature = "v8")]
-pub type __value_type_string_unique_ptr_Calendar = __value_type<basic_string<i8>, unique_ptr_Calendar>;
+pub type ValueTypeCalendar = __value_type<basic_string<i8>, UniquePtrCalendar>;
 
 #[cfg(feature = "v8")]
-pub type __value_type_string_43e6 = __value_type<basic_string<i8>, unique_ptr_DateTimePatternGenerator>;
+pub type ValueTypeDateTimePatternGenerator = __value_type<basic_string<i8>, UniquePtrDateTimePatternGenerator>;
 
 #[cfg(feature = "v8")]
-pub type __value_type_string_800c = __value_type<basic_string<i8>, unique_ptr_SimpleDateFormat>;
+pub type ValueTypeSimpleDateFormat = __value_type<basic_string<i8>, UniquePtrSimpleDateFormat>;
 
-pub type __value_type_string_unique_ptr_vector_i32 = __value_type<basic_string<i8>, unique_ptr_vector_i32>;
+pub type ValueTypeI32VectorUniquePtr = __value_type<basic_string<i8>, UniquePtrI32Vector>;
 
-pub type __value_type_string_unique_ptr_SyncPointState = __value_type<basic_string<i8>, unique_ptr_SyncPointState>;
+pub type ValueTypeSyncPointState = __value_type<basic_string<i8>, UniquePtrSyncPointState>;
 
 #[cfg(feature = "unittests")]
-pub type __value_type_string_unique_ptr_GcHistogram = __value_type<basic_string<i8>, unique_ptr_GcHistogram>;
+pub type ValueTypeGcHistogram = __value_type<basic_string<i8>, UniquePtrGcHistogram>;
 
 #[cfg(feature = "torque_base")]
-pub type __value_type_string_3e33 = __value_type<basic_string<i8>, vector_const_ExternMacro_ptr>;
+pub type ValueTypeExternMacro = __value_type<basic_string<i8>, VectorExternMacro>;
 
 #[cfg(feature = "redline")]
-pub type __value_type_string_vector_Hit = __value_type<basic_string<i8>, vector_Hit>;
+pub type ValueTypeHit = __value_type<basic_string<i8>, VectorHit>;
 
 #[cfg(feature = "testing")]
-pub type __value_type_string_2407 =
-    __value_type<basic_string<i8>, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>;
+pub type ValueTypeTypeParameterizedTestSuiteInfo = __value_type<basic_string<i8>, TypeParameterizedTestSuiteInfo>;
 
-pub type __value_type_string_usize = __value_type<basic_string<i8>, usize>;
+pub type ValueTypeUsize = __value_type<basic_string<i8>, usize>;
 
-#[cfg(feature = "unittests")]
-pub type __value_type_string_ExportSnapshot = __value_type<basic_string<i8>, ModuleGraphTest_ExportSnapshot>;
+pub type ValueTypeExportSnapshot = __value_type<basic_string<i8>, ExportSnapshot>;
 
 #[cfg(feature = "unittests")]
-pub type __value_type_string_Global_Module = __value_type<basic_string<i8>, Global<Module>>;
+pub type ValueTypeModuleStringBasicString = __value_type<basic_string<i8>, Global<Module>>;
 
-pub type __value_type_string_TimeTicks = __value_type<basic_string<i8>, TimeTicks>;
-
-#[cfg(feature = "v8")]
-pub type __value_type_string_OrderedStats = __value_type<basic_string<i8>, CompilationStatistics_OrderedStats>;
+pub type ValueTypeTimeTicks = __value_type<basic_string<i8>, TimeTicks>;
 
 #[cfg(feature = "v8")]
-pub type __value_type_string_PhaseStats = __value_type<basic_string<i8>, CompilationStatistics_PhaseStats>;
+pub type ValueTypeOrderedStats = __value_type<basic_string<i8>, OrderedStats>;
+
+#[cfg(feature = "v8")]
+pub type ValueTypePhaseStats = __value_type<basic_string<i8>, PhaseStats>;
 
 #[cfg(feature = "cctest")]
-pub type __value_type_string_SymbolInfo = __value_type<basic_string<i8>, RegexParser_SymbolInfo>;
+pub type ValueTypeSymbolInfo = __value_type<basic_string<i8>, SymbolInfo>;
 
 #[cfg(feature = "unittests")]
-pub type __value_type_string_CapturedOperation = __value_type<basic_string<i8>, TestInstance_CapturedOperation>;
+pub type ValueTypeCapturedOperation = __value_type<basic_string<i8>, CapturedOperation>;
 
 #[cfg(feature = "torque_base")]
-pub type __value_type_string_2034 = __value_type<basic_string<i8>, *mut BitFieldStructDeclaration>;
+pub type ValueTypeBitFieldStructDeclaration = __value_type<basic_string<i8>, *mut BitFieldStructDeclaration>;
 
 #[cfg(feature = "torque_base")]
-pub type __value_type_string_LocalValue = __value_type<basic_string<i8>, LocalValue>;
+pub type ValueTypeLocalValue = __value_type<basic_string<i8>, LocalValue>;
 
 #[cfg(feature = "torque_base")]
-pub type __value_type_string_SourceId = __value_type<basic_string<i8>, SourceId>;
+pub type ValueTypeSourceId = __value_type<basic_string<i8>, SourceId>;
 
 #[cfg(feature = "torque_base")]
-pub type __value_type_string_SourcePosition = __value_type<basic_string<i8>, SourcePosition>;
+pub type ValueTypeSourcePosition = __value_type<basic_string<i8>, SourcePosition>;
 
 #[cfg(feature = "torque_base")]
-pub type __value_type_string_Symbol = __value_type<basic_string<i8>, Symbol>;
+pub type ValueTypeSymbolString = __value_type<basic_string<i8>, Symbol>;
 
 #[cfg(feature = "torque_base")]
-pub type __value_type_string_VisitResult = __value_type<basic_string<i8>, VisitResult>;
+pub type ValueTypeVisitResult = __value_type<basic_string<i8>, VisitResult>;
 
 #[cfg(feature = "torque_base")]
-pub type __value_type_string_JsonValue = __value_type<basic_string<i8>, JsonValue>;
+pub type ValueTypeJsonValue = __value_type<basic_string<i8>, JsonValue>;
 
 #[cfg(feature = "unittests")]
-pub type __value_type_string_CanonicalTypeIndex = __value_type<basic_string<i8>, CanonicalTypeIndex>;
+pub type ValueTypeCanonicalTypeIndex = __value_type<basic_string<i8>, CanonicalTypeIndex>;
 
-pub type __value_type_string_view_i32 = __value_type<basic_string_view<i8, char_traits_i8>, i32>;
+pub type ValueTypeI32StringView = __value_type<basic_string_view<i8, CharTraitsI8>, i32>;
 
 #[cfg(feature = "testing")]
-pub type __value_type_vector_u16_Global_Module = __value_type<vector_u16, Global<Module>>;
+pub type ValueTypeModuleU16 = __value_type<VectorU16Allocator, Global<Module>>;
 
-pub type __value_type_u32_string = __value_type<u32, basic_string<i8>>;
-
-#[cfg(feature = "v8")]
-pub type __value_type_u32_Vector_InliningTree_ptr = __value_type<u32, base_Vector_02473<*mut InliningTree>>;
+pub type ValueTypeStringBasicStringU32 = __value_type<u32, basic_string<i8>>;
 
 #[cfg(feature = "v8")]
-pub type __value_type_u32_f1ab =
-    __value_type<u32, compiler_PersistentMap_7e2e3<*mut Node, CsaLoadElimination_FieldInfo>>;
+pub type ValueTypeInliningTree = __value_type<u32, Vector<*mut InliningTree>>;
 
 #[cfg(feature = "v8")]
-pub type __value_type_u32_NameMap = __value_type<u32, AdaptiveMap<WireBytesRef>>;
+pub type ValueTypeNodePtrPersistentMapU32 = __value_type<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>;
 
 #[cfg(feature = "v8")]
-pub type __value_type_usize_f017 = __value_type<usize, pair<usize, *mut NativeModule>>;
+pub type ValueTypeNameMap = __value_type<u32, AdaptiveMap<WireBytesRef>>;
+
+#[cfg(feature = "v8")]
+pub type ValueTypeUsizePairUsize = __value_type<usize, pair<usize, *mut NativeModule>>;
 
 #[cfg(feature = "unittests")]
-pub type __value_type_usize_MoveOnlyType_usize = __value_type<usize, MoveOnlyType<usize>>;
-
-#[cfg(feature = "v8")]
-pub type __value_type_Isolate_ptr_b0c6 = __value_type<*mut Isolate, shared_ptr<DefaultForegroundTaskRunner>>;
-
-#[cfg(feature = "v8")]
-pub type __value_type_Vector_const_u32_Tree_ptr = __value_type<base_Vector_d161b<u32>, *mut Tree>;
-
-#[cfg(feature = "v8")]
-pub type __value_type_MapRef_ZoneVector_MapRef = __value_type<MapRef, ZoneVector<MapRef>>;
-
-#[cfg(feature = "v8")]
-pub type __value_type_Node_ptr_ZoneCompactSet_MapRef = __value_type<*mut Node, ZoneCompactSet<MapRef>>;
-
-#[cfg(feature = "v8")]
-pub type __value_type_Node_ptr_ZoneVector_Node_ptr = __value_type<*mut Node, ZoneVector<*mut Node>>;
-
-#[cfg(feature = "v8")]
-pub type __value_type_Node_ptr_1ca8 =
-    __value_type<*mut Node, compiler_PersistentMap_7e2e3<*mut Node, CsaLoadElimination_FieldInfo>>;
-
-#[cfg(feature = "v8")]
-pub type __value_type_Node_ptr_ebf7 =
-    __value_type<*mut Node, compiler_PersistentMap_7e2e3<*mut Node, WasmLoadElimination_FieldOrElementValue>>;
-
-#[cfg(feature = "v8")]
-pub type __value_type_bf72 = __value_type<*mut InlinedAllocation, SmallZoneVector<*mut InlinedAllocation, 2>>;
-
-#[cfg(feature = "v8")]
-pub type __value_type_Capture_ptr_ZoneList_i32_ptr = __value_type<*mut Capture, *mut ZoneList<i32>>;
-
-#[cfg(feature = "torque_base")]
-pub type __value_type_DefinitionLocation_string = __value_type<DefinitionLocation, basic_string<i8>>;
-
-#[cfg(feature = "torque_base")]
-pub type __value_type_SourceId_e699 = __value_type<SourceId, Request<PublishDiagnosticsParams>>;
+pub type ValueTypeUsizeMoveOnlyType = __value_type<usize, MoveOnlyType<usize>>;
 
 #[cfg(feature = "unittests")]
-pub type __value_type_ShuffleKey_const_array_i8_16 = __value_type<ShuffleKey, __Cr_array_b7f31<i8, 16>>;
+pub type ValueTypeStringBasicStringCrashKeyId = __value_type<CrashKeyId, basic_string<i8>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __dir_stream {
-    _unknown: [u8; 0],
-}
+#[cfg(feature = "v8")]
+pub type ValueTypeDefaultForegroundTaskRunner = __value_type<*mut Isolate, shared_ptr<DefaultForegroundTaskRunner>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct recursive_directory_iterator___shared_imp {
-    _unknown: [u8; 0],
-}
+#[cfg(feature = "v8")]
+pub type ValueTypeTree = __value_type<ConstVector<u32>, *mut Tree>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct locale___imp {
-    _unknown: [u8; 0],
-}
+#[cfg(feature = "v8")]
+pub type ValueTypeMapRefZoneVector = __value_type<MapRef, ZoneVector<MapRef>>;
+
+#[cfg(feature = "v8")]
+pub type ValueTypeMapRefZoneCompactSet = __value_type<*mut Node, ZoneCompactSet<MapRef>>;
+
+#[cfg(feature = "v8")]
+pub type ValueTypeNodePtrZoneVector = __value_type<*mut Node, ZoneVector<*mut Node>>;
+
+#[cfg(feature = "v8")]
+pub type ValueTypeNodePtrPersistentMapNodeFieldInfo =
+    __value_type<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>;
+
+#[cfg(feature = "v8")]
+pub type ValueTypeNodePtrPersistentMapNodeFieldOrElementValue =
+    __value_type<*mut Node, PersistentMap<*mut Node, FieldOrElementValue>>;
+
+#[cfg(feature = "v8")]
+pub type ValueTypeInlinedAllocation = __value_type<*mut InlinedAllocation, SmallZoneVector<*mut InlinedAllocation, 2>>;
+
+#[cfg(feature = "v8")]
+pub type ValueTypeI32ZoneListPtr = __value_type<*mut Capture, *mut ZoneList<i32>>;
+
+pub type ValueTypeStringBasicStringDefinitionLocation = __value_type<DefinitionLocation, basic_string<i8>>;
+
+#[cfg(feature = "torque_base")]
+pub type ValueTypePublishDiagnosticsNotification = __value_type<SourceId, RequestVtable<PublishDiagnosticsParams>>;
+
+#[cfg(feature = "unittests")]
+pub type ValueTypeI8 = __value_type<ShuffleKey, array<i8, 16>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1253,12 +1202,6 @@ pub struct CustomDeleterTag {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DestroySourceTag {
-    _unknown: [u8; 0],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct EmptyDeleterTag {
     _unknown: [u8; 0],
 }
@@ -1325,25 +1268,7 @@ pub struct InvalidateRecordedSlotsTag {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IsKnownTaggedPointerTag {
-    _unknown: [u8; 0],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IsNewGenerationTag {
-    _unknown: [u8; 0],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct JSDispatchHandleAliasTag {
-    _unknown: [u8; 0],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LoopUnrollingModeTag {
     _unknown: [u8; 0],
 }
 
@@ -1385,18 +1310,6 @@ pub struct UnicodeCache {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VerifyNoSlotsRecordedTag {
-    _unknown: [u8; 0],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkAsIndirectJumpTargetTag {
-    _unknown: [u8; 0],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct AlignmentCheckTag {
     _unknown: [u8; 0],
 }
@@ -1427,20 +1340,6 @@ pub struct PerIsolateCompilerCache {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_EagerDeoptFrameScope<BaseT> {
-    _unknown: [u8; 0],
-    pub _of: std::marker::PhantomData<BaseT>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MaglevReducer_LazyDeoptFrameScope<BaseT> {
-    _unknown: [u8; 0],
-    pub _of: std::marker::PhantomData<BaseT>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct Subgraph<BaseT> {
     _unknown: [u8; 0],
     pub _of: std::marker::PhantomData<BaseT>,
@@ -1466,12 +1365,98 @@ pub struct EmptyNamesTag {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct ValidationFlagTag {
+    _unknown: [u8; 0],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct __shared_imp {
+    _unknown: [u8; 0],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct __spawn_action {
+    _unknown: [u8; 0],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct __dir_stream {
+    _unknown: [u8; 0],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MarkAsIndirectJumpTargetTag {
+    _unknown: [u8; 0],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct locale_imp {
+    _unknown: [u8; 0],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LogMessageData {
+    _unknown: [u8; 0],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DestroySourceTag {
+    _unknown: [u8; 0],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IsKnownTaggedPointerTag {
+    _unknown: [u8; 0],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LoopUnrollingModeTag {
+    _unknown: [u8; 0],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IsNewGenerationTag {
+    _unknown: [u8; 0],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct UpdateResultTag {
     _unknown: [u8; 0],
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ValidationFlagTag {
+pub struct HeapAlloc {
     _unknown: [u8; 0],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct VerifyNoSlotsRecordedTag {
+    _unknown: [u8; 0],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MaglevReducerEagerDeoptFrameScope<BaseT> {
+    _unknown: [u8; 0],
+    pub _of: std::marker::PhantomData<BaseT>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MaglevReducerLazyDeoptFrameScope<BaseT> {
+    _unknown: [u8; 0],
+    pub _of: std::marker::PhantomData<BaseT>,
 }

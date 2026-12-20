@@ -4,81 +4,132 @@
 //
 // From src/snapshot/read-only-serializer-deserializer.h
 
-use crate::src::base::build_config::kPageSizeBits;
-use crate::src::common::globals::{kBitsPerByte, kUInt32Size};
-use crate::src::copies::base::macros::RoundUp_8_usize;
+use crate::src::base::build_config::PAGE_SIZE_BITS;
+use crate::src::base::macros::round_up;
+use crate::src::common::globals::{BITS_PER_BYTE, UINT32_SIZE, UINT8_SIZE};
 
 // Common functionality for RO serialization and deserialization.
 
-pub type Bytecode = u32;
-/// kAllocatePage parameters:
-///   Uint30 page_index
-///   Uint30 area_size_in_bytes
-pub const kAllocatePage: Bytecode = 0;
-/// kAllocatePageAt parameters:
-///   Uint30 page_index
-///   Uint30 area_size_in_bytes
-///   Uint32 compressed_page_address
-pub const kAllocatePageAt: Bytecode = 1;
-///
-/// kSegment parameters:
-///   Uint30 page_index
-///   Uint30 offset
-///   Uint30 size_in_bytes
-///   ... segment byte stream
-pub const kSegment: Bytecode = 2;
-///
-/// kRelocateSegment parameters:
-///   ... relocation byte stream
-pub const kRelocateSegment: Bytecode = 3;
-///
-/// kReadOnlyRootsTable parameters:
-///   IF_STATIC_ROOTS(... ro roots table slots)
-pub const kReadOnlyRootsTable: Bytecode = 4;
-///
-pub const kFinalizeReadOnlySpace: Bytecode = 5;
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Bytecode {
+    /// AllocatePage parameters:
+    ///   Uint30 page_index
+    ///   Uint30 area_size_in_bytes
+    AllocatePage,
+    /// AllocatePageAt parameters:
+    ///   Uint30 page_index
+    ///   Uint30 area_size_in_bytes
+    ///   Uint32 compressed_page_address
+    AllocatePageAt,
+    ///
+    /// Segment parameters:
+    ///   Uint30 page_index
+    ///   Uint30 offset
+    ///   Uint30 size_in_bytes
+    ///   ... segment byte stream
+    Segment,
+    ///
+    /// RelocateSegment parameters:
+    ///   ... relocation byte stream
+    RelocateSegment,
+    ///
+    /// ReadOnlyRootsTable parameters:
+    ///   IF_STATIC_ROOTS(... ro roots table slots)
+    ReadOnlyRootsTable,
+    ///
+    FinalizeReadOnlySpace,
+}
+
+impl Bytecode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn bytecode(number: u32) -> Self {
+        if !matches!(number, 0..=5) {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
 
 /// Like std::vector<bool> but with a known underlying encoding.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitSet {
-    pub size_in_bits_: usize,
-    pub data_: *mut u8,
-    pub owns_data_: bool,
+    pub size_in_bits: usize,
+    pub data: *mut u8,
+    pub owns_data: bool,
 }
 
 impl BitSet {
     #[inline]
     pub unsafe fn new(size_in_bits: usize) -> Self {
-        let mut this = Self { size_in_bits_: size_in_bits, data_: std::ptr::null_mut::<u8>(), owns_data_: false };
-        let n_1 = Self::size_in_bytes(&raw const this);
-        let p_2 = rt::operator_new(rt::array_size::<u8>(n_1, 0)) as *mut u8;
-        p_2.write_bytes(0, n_1);
-        this.data_ = p_2;
-        this.owns_data_ = true;
+        let mut this = Self { size_in_bits, data: std::ptr::null_mut::<u8>(), owns_data: false };
+        let n = Self::size_in_bytes(&raw const this);
+        let p = rt::operator_new(rt::array_size::<u8>(n, 0)) as *mut u8;
+        p.write_bytes(0, n);
+        this.data = p;
+        this.owns_data = true;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        if (*this).owns_data_ {
-            if !(*this).data_.is_null() {
-                rt::operator_delete((*this).data_ as *mut rt::c_void);
+    pub unsafe fn with_data(data: *mut u8, size_in_bits: usize) -> Self {
+        Self { size_in_bits, data, owns_data: false }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        if (*this).owns_data {
+            if !(*this).data.is_null() {
+                rt::operator_delete((*this).data as *mut rt::c_void);
             }
         }
     }
 
     #[inline]
-    pub unsafe fn size_in_bytes(this: *const Self) -> usize {
-        RoundUp_8_usize((*this).size_in_bits_) / kBitsPerByte as usize
+    pub unsafe fn contains(this: *const Self, i: i32) -> bool {
+        (*(*this).data.offset(Self::chunk_index(i) as isize) as u32 & Self::bit_mask(i)) != 0
     }
+
+    #[inline]
+    pub unsafe fn set(this: *mut Self, i: i32) {
+        *(*this).data.offset(Self::chunk_index(i) as isize) |= Self::bit_mask(i) as u8;
+    }
+
+    #[inline]
+    pub unsafe fn size_in_bits(this: *const Self) -> usize { (*this).size_in_bits }
+
+    #[inline]
+    pub unsafe fn size_in_bytes(this: *const Self) -> usize {
+        round_up::<8>((*this).size_in_bits) / BITS_PER_BYTE as usize
+    }
+
+    #[inline]
+    pub unsafe fn data(this: *const Self) -> *const u8 { (*this).data }
+
+    pub const BITS_PER_CHUNK: i32 = UINT8_SIZE * BITS_PER_BYTE;
+
+    #[inline]
+    pub unsafe fn chunk_index(i: i32) -> i32 { i / Self::BITS_PER_CHUNK }
+
+    #[inline]
+    pub unsafe fn bit_index(i: i32) -> i32 { i % Self::BITS_PER_CHUNK }
+
+    #[inline]
+    pub unsafe fn bit_mask(i: i32) -> u32 { 1i32.wrapping_shl(Self::bit_index(i) as u32) as u32 }
+}
+
+impl rt::Destroy for BitSet {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut BitSet) { BitSet::destroy(this) }
 }
 
 /// Tagged slots need relocation after deserialization when V8_STATIC_ROOTS is
 /// disabled.
 ///
 /// Note this encoding works for all remaining build configs, in particular for
-/// all supported kTaggedSize values.
+/// all supported TAGGED_SIZE values.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodedTagged {
@@ -92,7 +143,7 @@ impl EncodedTagged {
     #[inline(always)]
     pub unsafe fn set_page_index(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 0, 14, value as u32) }
 
-    /// Shifted by kTaggedSizeLog2.
+    /// Shifted by TAGGED_SIZE_LOG2.
     #[inline(always)]
     pub unsafe fn offset(&self) -> u32 { rt::bits_get(&raw const self.bits, 14, 18) as u32 }
 
@@ -101,15 +152,26 @@ impl EncodedTagged {
 }
 
 impl EncodedTagged {
-    pub const kOffsetBits: i32 = kPageSizeBits;
+    pub const OFFSET_BITS: i32 = PAGE_SIZE_BITS;
 
-    pub const kSize: i32 = kUInt32Size;
+    pub const SIZE: i32 = UINT32_SIZE;
 
     /// Determines max number of RO pages.
-    pub const kPageIndexBits: i32 = Self::kSize * 8 - Self::kOffsetBits;
+    pub const PAGE_INDEX_BITS: i32 = Self::SIZE * 8 - Self::OFFSET_BITS;
+
+    #[inline]
+    pub unsafe fn new(page_index: u32, offset: u32) -> Self {
+        let mut this = Self { bits: 0 };
+        this.set_page_index(page_index);
+        this.set_offset(offset);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn from_address(address: usize) -> Self { *(address as *mut Self) }
 }
 
-const _: () = assert!(EncodedTagged::kSize as usize == size_of::<EncodedTagged>());
+const _: () = assert!(EncodedTagged::SIZE as usize == size_of::<EncodedTagged>());
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -139,10 +201,10 @@ impl EncodedExternalReference {
 
 impl EncodedExternalReference {
     #[inline]
-    pub unsafe fn ToUint32(this: *const Self) -> u32 { *(this as *const u32) }
+    pub unsafe fn to_uint32(this: *const Self) -> u32 { *(this as *const u32) }
 
     #[inline]
-    pub unsafe fn FromUint32(mut v: u32) -> Self { *(&raw mut v as *mut Self) }
+    pub unsafe fn from_uint32(mut v: u32) -> Self { *(&raw mut v as *mut Self) }
 
     /// This ctor is needed to convert parameter types. We can't use bool/uint32_t
     /// as underlying member types since that messes with field packing on

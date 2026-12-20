@@ -4,176 +4,115 @@
 //
 // From src/snapshot/embedded/platform-embedded-file-writer-mac.cc, src/snapshot/embedded/platform-embedded-file-writer-mac.h
 
-use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::kCodeAlignment;
+use crate::src::common::globals::CODE_ALIGNMENT;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
+use crate::src::snapshot::embedded::platform_embedded_file_writer_aix::Construct;
 use crate::src::snapshot::embedded::platform_embedded_file_writer_base::{
-    DataDirective, EmbeddedTargetArch, EmbeddedTargetOs, PlatformEmbeddedFileWriterBase, kByte, kLong, kOcta, kQuad,
+    DataDirective, EmbeddedTargetArch, EmbeddedTargetOs, PlatformEmbeddedFileWriterBase,
 };
-
-pub unsafe fn DirectiveAsString(directive: DataDirective) -> *const i8 {
-    match directive {
-        kByte => return c".byte".as_ptr(),
-        kLong => return c".long".as_ptr(),
-        kQuad => return c".quad".as_ptr(),
-        kOcta => return c".octa".as_ptr(),
-        _ => {}
-    }
-    rt::fatal!(V8_Fatal, c"unreachable code")
-}
-
-impl PlatformEmbeddedFileWriterMac {
-    pub unsafe fn SectionText(this: *mut Self) { rt::fprintf((*this).base.fp_, c".text\n".as_ptr(), rt::va!()); }
-
-    pub unsafe fn SectionRoData(this: *mut Self) {
-        rt::fprintf((*this).base.fp_, c".const_data\n".as_ptr(), rt::va!());
-    }
-
-    pub unsafe fn DeclareUint32(this: *mut Self, name: *const i8, value: u32) {
-        Self::DeclareSymbolGlobal(this, name);
-        Self::DeclareLabel(this, name);
-        Self::IndentedDataDirective(this, kLong);
-        rt::fprintf((*this).base.fp_, c"%d".as_ptr(), rt::va!(value));
-        PlatformEmbeddedFileWriterBase::Newline(this as *mut PlatformEmbeddedFileWriterBase);
-    }
-
-    pub unsafe fn DeclareSymbolGlobal(this: *mut Self, name: *const i8) {
-        // TODO(jgruber): Investigate switching to .globl. Using .private_extern
-        // prevents something along the compilation chain from messing with the
-        // embedded blob. Using .global here causes embedded blob hash verification
-        // failures at runtime.
-        rt::fprintf((*this).base.fp_, c".private_extern _%s\n".as_ptr(), rt::va!(name));
-    }
-
-    pub unsafe fn AlignToCodeAlignment(this: *mut Self) {
-        rt::fprintf((*this).base.fp_, c".balign %d\n".as_ptr(), rt::va!(kCodeAlignment as i32));
-    }
-
-    pub unsafe fn AlignToPageSizeIfNeeded(this: *mut Self) {}
-
-    pub unsafe fn AlignToDataAlignment(this: *mut Self) {
-        const { assert!(8 >= InstructionStream::kMetadataAlignment) };
-        rt::fprintf((*this).base.fp_, c".balign 8\n".as_ptr(), rt::va!());
-    }
-
-    pub unsafe fn Comment(this: *mut Self, string: *const i8) {
-        rt::fprintf((*this).base.fp_, c"// %s\n".as_ptr(), rt::va!(string));
-    }
-
-    pub unsafe fn DeclareLabel(this: *mut Self, name: *const i8) {
-        rt::fprintf((*this).base.fp_, c"_%s:\n".as_ptr(), rt::va!(name));
-    }
-
-    pub unsafe fn SourceInfo(this: *mut Self, fileid: i32, filename: *const i8, line: i32) {
-        rt::fprintf((*this).base.fp_, c".loc %d %d\n".as_ptr(), rt::va!(fileid, line));
-    }
-
-    /// TODO(mmarchini): investigate emitting size annotations for OS X
-    pub unsafe fn DeclareFunctionBegin(this: *mut Self, name: *const i8, size: u32) {
-        Self::DeclareLabel(this, name);
-        // TODO(mvstanton): Investigate the proper incantations to mark the label as
-        // a function on OSX.
-    }
-
-    pub unsafe fn DeclareFunctionEnd(this: *mut Self, name: *const i8) {}
-
-    pub unsafe fn FilePrologue(this: *mut Self) {}
-
-    pub unsafe fn DeclareExternalFilename(this: *mut Self, fileid: i32, filename: *const i8) {
-        rt::fprintf((*this).base.fp_, c".file %d \"%s\"\n".as_ptr(), rt::va!(fileid, filename));
-    }
-
-    pub unsafe fn FileEpilogue(this: *mut Self) {}
-
-    pub unsafe fn IndentedDataDirective(this: *mut Self, directive: DataDirective) -> i32 {
-        rt::fprintf((*this).base.fp_, c"  %s ".as_ptr(), rt::va!(DirectiveAsString(directive)))
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PlatformEmbeddedFileWriterMac {
     pub base: PlatformEmbeddedFileWriterBase,
-    pub target_arch_: EmbeddedTargetArch,
-    pub target_os_: EmbeddedTargetOs,
+    pub target_arch: EmbeddedTargetArch,
+    pub target_os: EmbeddedTargetOs,
+}
+
+impl PlatformEmbeddedFileWriterMac {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        PlatformEmbeddedFileWriterBase::destroy(this as *mut PlatformEmbeddedFileWriterBase);
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) {
+        *(this as *mut PlatformEmbeddedFileWriterBase) = PlatformEmbeddedFileWriterBase::new();
+        (*this).base.vptr = &raw const PLATFORM_EMBEDDED_FILE_WRITER_MAC_VTABLE.0.0.slots as *const rt::Table;
+        (*this).target_arch = target_arch;
+        (*this).target_os = target_os;
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PlatformEmbeddedFileWriterMac_vtable {
+pub struct PlatformEmbeddedFileWriterMacVtable {
     pub destroy: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
     pub delete: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
-    pub SectionText: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
-    pub SectionRoData: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
-    pub AlignToCodeAlignment: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
-    pub AlignToPageSizeIfNeeded: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
-    pub AlignToDataAlignment: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
-    pub DeclareUint32: unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const i8, u32),
-    pub DeclareSymbolGlobal: unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const i8),
-    pub DeclareLabel: unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const i8),
-    pub DeclareLabelProlog: unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const i8),
-    pub DeclareLabelEpilogue: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
-    pub SourceInfo: unsafe fn(*mut PlatformEmbeddedFileWriterMac, i32, *const i8, i32),
-    pub DeclareFunctionBegin: unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const i8, u32),
-    pub DeclareFunctionEnd: unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const i8),
-    pub HexLiteral: unsafe fn(*mut PlatformEmbeddedFileWriterMac, usize) -> i32,
-    pub Comment: unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const i8),
-    pub Newline: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
-    pub FilePrologue: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
-    pub DeclareExternalFilename: unsafe fn(*mut PlatformEmbeddedFileWriterMac, i32, *const i8),
-    pub FileEpilogue: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
-    pub IndentedDataDirective: unsafe fn(*mut PlatformEmbeddedFileWriterMac, DataDirective) -> i32,
-    pub ByteChunkDataDirective: unsafe fn(*const PlatformEmbeddedFileWriterMac) -> DataDirective,
-    pub WriteByteChunk: unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const u8) -> i32,
-    pub MaybeEmitUnwindData:
+    pub section_text: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
+    pub section_ro_data: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
+    pub align_to_code_alignment: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
+    pub align_to_page_size_if_needed: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
+    pub align_to_data_alignment: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
+    pub declare_uint32: unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const i8, u32),
+    pub declare_symbol_global: unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const i8),
+    pub declare_label: unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const i8),
+    pub declare_label_prolog: unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const i8),
+    pub declare_label_epilogue: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
+    pub source_info: unsafe fn(*mut PlatformEmbeddedFileWriterMac, i32, *const i8, i32),
+    pub declare_function_begin: unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const i8, u32),
+    pub declare_function_end: unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const i8),
+    pub hex_literal: unsafe fn(*mut PlatformEmbeddedFileWriterMac, usize) -> i32,
+    pub comment: unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const i8),
+    pub newline: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
+    pub file_prologue: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
+    pub declare_external_filename: unsafe fn(*mut PlatformEmbeddedFileWriterMac, i32, *const i8),
+    pub file_epilogue: unsafe fn(*mut PlatformEmbeddedFileWriterMac),
+    pub indented_data_directive: unsafe fn(*mut PlatformEmbeddedFileWriterMac, u32) -> i32,
+    pub byte_chunk_data_directive: unsafe fn(*const PlatformEmbeddedFileWriterMac) -> u32,
+    pub write_byte_chunk: unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const u8) -> i32,
+    pub maybe_emit_unwind_data:
         unsafe fn(*mut PlatformEmbeddedFileWriterMac, *const i8, *const i8, *const EmbeddedData, *const rt::c_void),
 }
 
-pub static PlatformEmbeddedFileWriterMac_VTABLE: rt::Const<(rt::VTable<PlatformEmbeddedFileWriterMac_vtable>,)> =
+pub static PLATFORM_EMBEDDED_FILE_WRITER_MAC_VTABLE: rt::Const<(rt::VTable<PlatformEmbeddedFileWriterMacVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: PlatformEmbeddedFileWriterMac_vtable {
-            destroy: PlatformEmbeddedFileWriterMac::dtor,
+        slots: PlatformEmbeddedFileWriterMacVtable {
+            destroy: PlatformEmbeddedFileWriterMac::destroy,
             delete: |p0| unsafe {
-                PlatformEmbeddedFileWriterMac::dtor(p0);
+                PlatformEmbeddedFileWriterMac::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SectionText: PlatformEmbeddedFileWriterMac::SectionText,
-            SectionRoData: PlatformEmbeddedFileWriterMac::SectionRoData,
-            AlignToCodeAlignment: PlatformEmbeddedFileWriterMac::AlignToCodeAlignment,
-            AlignToPageSizeIfNeeded: PlatformEmbeddedFileWriterMac::AlignToPageSizeIfNeeded,
-            AlignToDataAlignment: PlatformEmbeddedFileWriterMac::AlignToDataAlignment,
-            DeclareUint32: PlatformEmbeddedFileWriterMac::DeclareUint32,
-            DeclareSymbolGlobal: PlatformEmbeddedFileWriterMac::DeclareSymbolGlobal,
-            DeclareLabel: PlatformEmbeddedFileWriterMac::DeclareLabel,
-            DeclareLabelProlog: |p0, p1| unsafe {
-                PlatformEmbeddedFileWriterBase::DeclareLabelProlog(p0 as *mut PlatformEmbeddedFileWriterBase, p1)
+            section_text: PlatformEmbeddedFileWriterMac::section_text,
+            section_ro_data: PlatformEmbeddedFileWriterMac::section_ro_data,
+            align_to_code_alignment: PlatformEmbeddedFileWriterMac::align_to_code_alignment,
+            align_to_page_size_if_needed: PlatformEmbeddedFileWriterMac::align_to_page_size_if_needed,
+            align_to_data_alignment: PlatformEmbeddedFileWriterMac::align_to_data_alignment,
+            declare_uint32: PlatformEmbeddedFileWriterMac::declare_uint32,
+            declare_symbol_global: PlatformEmbeddedFileWriterMac::declare_symbol_global,
+            declare_label: PlatformEmbeddedFileWriterMac::declare_label,
+            declare_label_prolog: |p0, p1| unsafe {
+                PlatformEmbeddedFileWriterBase::declare_label_prolog(p0 as *mut PlatformEmbeddedFileWriterBase, p1)
             },
-            DeclareLabelEpilogue: |p0| unsafe {
-                PlatformEmbeddedFileWriterBase::DeclareLabelEpilogue(p0 as *mut PlatformEmbeddedFileWriterBase)
+            declare_label_epilogue: |p0| unsafe {
+                PlatformEmbeddedFileWriterBase::declare_label_epilogue(p0 as *mut PlatformEmbeddedFileWriterBase)
             },
-            SourceInfo: PlatformEmbeddedFileWriterMac::SourceInfo,
-            DeclareFunctionBegin: PlatformEmbeddedFileWriterMac::DeclareFunctionBegin,
-            DeclareFunctionEnd: PlatformEmbeddedFileWriterMac::DeclareFunctionEnd,
-            HexLiteral: |p0, p1| unsafe {
-                PlatformEmbeddedFileWriterBase::HexLiteral(p0 as *mut PlatformEmbeddedFileWriterBase, p1)
+            source_info: PlatformEmbeddedFileWriterMac::source_info,
+            declare_function_begin: PlatformEmbeddedFileWriterMac::declare_function_begin,
+            declare_function_end: PlatformEmbeddedFileWriterMac::declare_function_end,
+            hex_literal: |p0, p1| unsafe {
+                PlatformEmbeddedFileWriterBase::hex_literal(p0 as *mut PlatformEmbeddedFileWriterBase, p1)
             },
-            Comment: PlatformEmbeddedFileWriterMac::Comment,
-            Newline: |p0| unsafe { PlatformEmbeddedFileWriterBase::Newline(p0 as *mut PlatformEmbeddedFileWriterBase) },
-            FilePrologue: PlatformEmbeddedFileWriterMac::FilePrologue,
-            DeclareExternalFilename: PlatformEmbeddedFileWriterMac::DeclareExternalFilename,
-            FileEpilogue: PlatformEmbeddedFileWriterMac::FileEpilogue,
-            IndentedDataDirective: PlatformEmbeddedFileWriterMac::IndentedDataDirective,
-            ByteChunkDataDirective: |p0| unsafe {
-                PlatformEmbeddedFileWriterBase::ByteChunkDataDirective(p0 as *const PlatformEmbeddedFileWriterBase)
+            comment: PlatformEmbeddedFileWriterMac::comment,
+            newline: |p0| unsafe { PlatformEmbeddedFileWriterBase::newline(p0 as *mut PlatformEmbeddedFileWriterBase) },
+            file_prologue: PlatformEmbeddedFileWriterMac::file_prologue,
+            declare_external_filename: PlatformEmbeddedFileWriterMac::declare_external_filename,
+            file_epilogue: PlatformEmbeddedFileWriterMac::file_epilogue,
+            indented_data_directive: |p0, p1| unsafe {
+                PlatformEmbeddedFileWriterMac::indented_data_directive(p0, DataDirective::data_directive(p1))
             },
-            WriteByteChunk: |p0, p1| unsafe {
-                PlatformEmbeddedFileWriterBase::WriteByteChunk(p0 as *mut PlatformEmbeddedFileWriterBase, p1)
+            byte_chunk_data_directive: |p0| unsafe {
+                PlatformEmbeddedFileWriterBase::byte_chunk_data_directive(p0 as *const PlatformEmbeddedFileWriterBase)
+                    as u32
             },
-            MaybeEmitUnwindData: |p0, p1, p2, p3, p4| unsafe {
-                PlatformEmbeddedFileWriterBase::MaybeEmitUnwindData(
+            write_byte_chunk: |p0, p1| unsafe {
+                PlatformEmbeddedFileWriterBase::write_byte_chunk(p0 as *mut PlatformEmbeddedFileWriterBase, p1)
+            },
+            maybe_emit_unwind_data: |p0, p1, p2, p3, p4| unsafe {
+                PlatformEmbeddedFileWriterBase::maybe_emit_unwind_data(
                     p0 as *mut PlatformEmbeddedFileWriterBase,
                     p1,
                     p2,
@@ -184,17 +123,86 @@ pub static PlatformEmbeddedFileWriterMac_VTABLE: rt::Const<(rt::VTable<PlatformE
         },
     },));
 
+impl Construct for PlatformEmbeddedFileWriterMac {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) {
+        PlatformEmbeddedFileWriterMac::construct(this, target_arch, target_os)
+    }
+}
+
+pub unsafe fn directive_as_string(directive: DataDirective) -> *const i8 {
+    match directive {
+        DataDirective::Byte => c".byte".as_ptr(),
+        DataDirective::Long => c".long".as_ptr(),
+        DataDirective::Quad => c".quad".as_ptr(),
+        DataDirective::Octa => c".octa".as_ptr(),
+    }
+}
+
 impl PlatformEmbeddedFileWriterMac {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        PlatformEmbeddedFileWriterBase::dtor(this as *mut PlatformEmbeddedFileWriterBase);
+    pub unsafe fn section_text(this: *mut Self) { rt::fprintf((*this).base.fp, c".text\n".as_ptr(), rt::va!()); }
+
+    pub unsafe fn section_ro_data(this: *mut Self) {
+        rt::fprintf((*this).base.fp, c".const_data\n".as_ptr(), rt::va!());
     }
 
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) {
-        *(this as *mut PlatformEmbeddedFileWriterBase) = PlatformEmbeddedFileWriterBase::new();
-        (*this).base.vptr = &raw const PlatformEmbeddedFileWriterMac_VTABLE.0.0.slots as *const rt::Table;
-        (*this).target_arch_ = target_arch;
-        (*this).target_os_ = target_os;
+    pub unsafe fn declare_uint32(this: *mut Self, name: *const i8, value: u32) {
+        Self::declare_symbol_global(this, name);
+        Self::declare_label(this, name);
+        Self::indented_data_directive(this, DataDirective::Long);
+        rt::fprintf((*this).base.fp, c"%d".as_ptr(), rt::va!(value));
+        PlatformEmbeddedFileWriterBase::newline(this as *mut PlatformEmbeddedFileWriterBase);
+    }
+
+    pub unsafe fn declare_symbol_global(this: *mut Self, name: *const i8) {
+        // TODO(jgruber): Investigate switching to .globl. Using .private_extern
+        // prevents something along the compilation chain from messing with the
+        // embedded blob. Using .global here causes embedded blob hash verification
+        // failures at runtime.
+        rt::fprintf((*this).base.fp, c".private_extern _%s\n".as_ptr(), rt::va!(name));
+    }
+
+    pub unsafe fn align_to_code_alignment(this: *mut Self) {
+        rt::fprintf((*this).base.fp, c".balign %d\n".as_ptr(), rt::va!(CODE_ALIGNMENT as i32));
+    }
+
+    pub unsafe fn align_to_page_size_if_needed(this: *mut Self) {}
+
+    pub unsafe fn align_to_data_alignment(this: *mut Self) {
+        const { assert!(8 >= InstructionStream::METADATA_ALIGNMENT) };
+        rt::fprintf((*this).base.fp, c".balign 8\n".as_ptr(), rt::va!());
+    }
+
+    pub unsafe fn comment(this: *mut Self, string: *const i8) {
+        rt::fprintf((*this).base.fp, c"// %s\n".as_ptr(), rt::va!(string));
+    }
+
+    pub unsafe fn declare_label(this: *mut Self, name: *const i8) {
+        rt::fprintf((*this).base.fp, c"_%s:\n".as_ptr(), rt::va!(name));
+    }
+
+    pub unsafe fn source_info(this: *mut Self, fileid: i32, filename: *const i8, line: i32) {
+        rt::fprintf((*this).base.fp, c".loc %d %d\n".as_ptr(), rt::va!(fileid, line));
+    }
+
+    /// TODO(mmarchini): investigate emitting size annotations for OS X
+    pub unsafe fn declare_function_begin(this: *mut Self, name: *const i8, size: u32) {
+        Self::declare_label(this, name);
+        // TODO(mvstanton): Investigate the proper incantations to mark the label as
+        // a function on OSX.
+    }
+
+    pub unsafe fn declare_function_end(this: *mut Self, name: *const i8) {}
+
+    pub unsafe fn file_prologue(this: *mut Self) {}
+
+    pub unsafe fn declare_external_filename(this: *mut Self, fileid: i32, filename: *const i8) {
+        rt::fprintf((*this).base.fp, c".file %d \"%s\"\n".as_ptr(), rt::va!(fileid, filename));
+    }
+
+    pub unsafe fn file_epilogue(this: *mut Self) {}
+
+    pub unsafe fn indented_data_directive(this: *mut Self, directive: DataDirective) -> i32 {
+        rt::fprintf((*this).base.fp, c"  %s ".as_ptr(), rt::va!(directive_as_string(directive)))
     }
 }

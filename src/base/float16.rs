@@ -4,41 +4,47 @@
 //
 // From src/base/float16.h
 
-use crate::src::base::memory::{base_ReadUnalignedValue_usize_28_77a81, base_WriteUnalignedValue_usize_T_53_e5471};
+use crate::experimental::redline::fast::scope::New;
+use crate::src::base::memory::{read_unaligned_value, write_unaligned_value};
 use crate::third_party::fp16::src::include::fp16::fp16::{fp16_ieee_from_fp32_value, fp16_ieee_to_fp32_value};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Float16 {
-    pub bits_: u16,
+    pub bits: u16,
 }
 
 impl Float16 {
     #[inline]
-    pub unsafe fn new() -> Self { Self { bits_: 0 } }
+    pub unsafe fn new() -> Self { Self { bits: 0 } }
 
     #[inline]
-    pub unsafe fn Read(source: usize) -> Self { Self::new_u16(base_ReadUnalignedValue_usize_28_77a81::<u16>(source)) }
+    pub unsafe fn read(source: usize) -> Self { Self::with_raw_bits(read_unaligned_value::<u16>(source)) }
 
     #[inline]
-    pub unsafe fn Write(this: *mut Self, destination: usize) {
-        base_WriteUnalignedValue_usize_T_53_e5471::<u16>(destination, (*this).bits_);
+    pub unsafe fn write(this: *mut Self, destination: usize) {
+        write_unaligned_value::<u16>(destination, (*this).bits);
     }
 
     #[inline]
-    pub unsafe fn FromFloat32(f32_: f32) -> Self { Self::new_u16(fp16_ieee_from_fp32_value(f32_)) }
+    pub unsafe fn from_float32(f32_: f32) -> Self { Self::with_raw_bits(fp16_ieee_from_fp32_value(f32_)) }
 
     #[inline]
-    pub unsafe fn FromBits(bits: u16) -> Self { Self::new_u16(bits) }
+    pub unsafe fn from_bits(bits: u16) -> Self { Self::with_raw_bits(bits) }
 
     #[inline]
-    pub unsafe fn get_bits(self) -> u16 { self.bits_ }
+    pub unsafe fn get_bits(self) -> u16 { self.bits }
 
     #[inline]
-    pub unsafe fn ToFloat32(self) -> f32 { fp16_ieee_to_fp32_value(self.bits_) }
+    pub unsafe fn to_float32(self) -> f32 { fp16_ieee_to_fp32_value(self.bits) }
 
     #[inline]
-    pub unsafe fn new_u16(raw_bits: u16) -> Self { Self { bits_: raw_bits } }
+    pub unsafe fn with_raw_bits(raw_bits: u16) -> Self { Self { bits: raw_bits } }
+}
+
+impl New for Float16 {
+    #[inline(always)]
+    unsafe fn new() -> Self { Float16::new() }
 }
 
 const _: () = assert!(size_of::<Float16>() == size_of::<u16>());

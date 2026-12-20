@@ -4,63 +4,52 @@
 //
 // From include/v8-maybe.h
 
-use crate::include::v8_local_handle::Local;
 use crate::include::v8_maybe::Maybe;
-use crate::include::v8_primitive::BigInt;
-use crate::src::api::api::FromJustIsNothing;
+use crate::src::api::api::from_just_is_nothing;
 
 impl Maybe<f32> {
     #[inline]
-    pub unsafe fn v8_new_e04ac() -> Self { Self { has_value_: false, value_: 0.0 } }
-}
-
-impl Maybe<Local<BigInt>> {
-    #[inline]
-    pub unsafe fn v8_new_ffdea() -> Self { Self { has_value_: false, value_: Local::<BigInt>::new() } }
+    pub unsafe fn new_f32() -> Self { Self { has_value: false, value: 0.0 } }
 }
 
 impl Maybe<*mut rt::c_void> {
     /// *
-    /// An alias for |FromJust|. Will crash if the Maybe<> is nothing.
+    /// An alias for |from_just|. Will crash if the Maybe<> is nothing.
     #[inline(always)]
-    pub unsafe fn v8_ToChecked_const_134c3(this: *const Self) -> *mut rt::c_void { Self::v8_FromJust_const_95d33(this) }
+    pub unsafe fn to_checked_mutrtcvoid(this: *const Self) -> *mut rt::c_void { Self::from_just_mutrtcvoid(this) }
 
     /// *
     /// Converts this Maybe<> to a value of type T. If this Maybe<> is
     /// nothing (empty), V8 will crash the process.
     #[inline(always)]
-    pub unsafe fn v8_FromJust_const_95d33(this: *const Self) -> *mut rt::c_void {
-        if !(*this).v8_IsJust_const_90e4f() {
-            FromJustIsNothing();
+    pub unsafe fn from_just_mutrtcvoid(this: *const Self) -> *mut rt::c_void {
+        if !(*this).is_just() {
+            from_just_is_nothing();
         }
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
-    pub unsafe fn new_mutrtcvoid_ref(t: *mut *mut rt::c_void) -> Self {
-        Self { has_value_: true, value_: std::ptr::null_mut::<rt::c_void>() }
+    pub unsafe fn with_t_move_mutrtcvoid(t: *mut *mut rt::c_void) -> Self {
+        Self { has_value: true, value: std::ptr::null_mut::<rt::c_void>() }
     }
 }
 
 impl Maybe<u32> {
     #[inline(always)]
-    pub unsafe fn op_eq_Maybe_PropertyAttribute_ref(this: *const Self, other: *const Self) -> bool {
-        (*this).v8_IsJust_const_90e4f() == (*other).v8_IsJust_const_90e4f()
-            && (!(*this).v8_IsJust_const_90e4f()
-                || Self::v8_FromJust_const_fc48b(this) == Self::v8_FromJust_const_fc48b(other))
+    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
+        (*this).is_just() == (*other).is_just()
+            && (!(*this).is_just() || Self::from_just(this) == Self::from_just(other))
     }
 }
 
 #[inline]
-pub unsafe fn Nothing_f32() -> Maybe<f32> { Maybe::<f32>::v8_new_e04ac() }
-
-#[inline]
-pub unsafe fn Nothing_Local_BigInt() -> Maybe<Local<BigInt>> { Maybe::<Local<BigInt>>::v8_new_ffdea() }
+pub unsafe fn nothing() -> Maybe<f32> { Maybe::<f32>::new_f32() }
 
 /// Don't use forwarding references here but instead use two overloads.
 /// Forwarding references only work when type deduction takes place, which is not
 /// the case for callsites such as Just<Type>(t).
 #[inline]
-pub unsafe fn Just_mutrtcvoid(t: *mut *mut rt::c_void) -> Maybe<*mut rt::c_void> {
-    Maybe::<*mut rt::c_void>::new_mutrtcvoid_ref(t)
+pub unsafe fn just(t: *mut *mut rt::c_void) -> Maybe<*mut rt::c_void> {
+    Maybe::<*mut rt::c_void>::with_t_move_mutrtcvoid(t)
 }

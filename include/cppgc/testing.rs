@@ -20,12 +20,12 @@ use crate::include::cppgc::heap_handle::HeapHandle;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OverrideEmbedderStackStateScope {
-    pub heap_handle_: *mut HeapHandle,
+    pub heap_handle: *mut HeapHandle,
 }
 
 impl rt::Destroy for OverrideEmbedderStackStateScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OverrideEmbedderStackStateScope) { OverrideEmbedderStackStateScope::dtor(this) }
+    unsafe fn destroy(this: *mut OverrideEmbedderStackStateScope) { OverrideEmbedderStackStateScope::destroy(this) }
 }
 
 /// *
@@ -35,5 +35,5 @@ impl rt::Destroy for OverrideEmbedderStackStateScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StandaloneTestingHeap {
-    pub heap_handle_: *mut HeapHandle,
+    pub heap_handle: *mut HeapHandle,
 }

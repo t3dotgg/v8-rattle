@@ -5,95 +5,71 @@
 // From test/unittests/heap/cppgc/logging-unittest.cc
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_36d5_d36d5, __Cr_unique_ptr_a684_9a684, make_unique_T_712, unique_ptr_79dd, unique_ptr_9a89,
-    unique_ptr_DeathTest,
+use crate::lib::memory::{
+    UniquePtrDeathTest, UniquePtrLoggingTestConstexprContextTest, UniquePtrLoggingTestDontReportUnusedTest,
+    UniquePtrLoggingTestFailTest, UniquePtrLoggingTestPassTest, allocator, make_unique,
 };
 use crate::lib::source_location::source_location;
 use crate::lib::string::basic_string;
-use crate::src::heap::cppgc_internal::logging::FatalImpl;
-use crate::test_::unittests::copies::lib::source_location::__Cr_source_location___impl_value_76df5;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+use crate::src::heap::cppgc_internal::logging::fatal_impl;
+use crate::test_::unittests::copies::lib::source_location::{
+    SOURCE_LOCATION_IMPL_276_VALUE, SOURCE_LOCATION_IMPL_415_VALUE,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher_string_ref;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MatcherString;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
+    DeathTest, DeathTestAbortReason, DeathTestVtable, ReturnSentinel, TestRole, make_death_test_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, GetTestTypeId, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    always_true, get_test_type_id, make_and_register_test_info,
+};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
-    DeathTestImpl, ExitedUnsuccessfully, ForkingDeathTest,
+    DeathTestImpl, ForkingDeathTest, exited_unsuccessfully,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LoggingTest_Pass_Test {
+pub struct LoggingTestPassTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LoggingTest_Pass_Test_vtable {
-    pub destroy: unsafe fn(*mut LoggingTest_Pass_Test),
-    pub delete: unsafe fn(*mut LoggingTest_Pass_Test),
-    pub SetUp: unsafe fn(*mut LoggingTest_Pass_Test),
-    pub TearDown: unsafe fn(*mut LoggingTest_Pass_Test),
-    pub TestBody: unsafe fn(*mut LoggingTest_Pass_Test),
-    pub Setup: unsafe fn(*mut LoggingTest_Pass_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LoggingTest_Pass_Test_VTABLE: rt::Const<(rt::VTable<LoggingTest_Pass_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: LoggingTest_Pass_Test_vtable {
-            destroy: LoggingTest_Pass_Test::dtor,
-            delete: |p0| unsafe {
-                LoggingTest_Pass_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: LoggingTest_Pass_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl LoggingTest_Pass_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const LoggingTest_Pass_Test_VTABLE.0.0.slots as *const rt::Table;
+impl LoggingTestPassTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if !true {
+            fatal_impl(
+                c"true".as_ptr(),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_415_VALUE.p() }),
+            );
+        }
     }
-
-    pub unsafe fn TestBody(this: *mut Self) {}
 }
 
-pub static LoggingTest_Pass_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LoggingTest_Pass_Test_test_info_() {
-    *LoggingTest_Pass_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_79dd);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrLoggingTestPassTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Pass".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -104,19 +80,19 @@ pub unsafe fn start_LoggingTest_Pass_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 29,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 29,
             ),
-            unique_ptr_79dd::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LoggingTest_Pass_Test>>(TestFactoryImpl::<
-                    LoggingTest_Pass_Test,
-                >::internal_new_8df41(
+            UniquePtrLoggingTestPassTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LoggingTestPassTest>>(TestFactoryImplVtable::<
+                    LoggingTestPassTest,
+                >::new_logging_test_pass_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -124,109 +100,113 @@ pub unsafe fn start_LoggingTest_Pass_Test_test_info_() {
     };
 }
 
-impl LoggingTest_Pass_Test {
+impl LoggingTestPassTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const LOGGING_TEST_PASS_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LoggingTest_Fail_Test {
-    pub base: Test,
+pub struct LoggingTestPassTestVtable {
+    pub destroy: unsafe fn(*mut LoggingTestPassTest),
+    pub delete: unsafe fn(*mut LoggingTestPassTest),
+    pub set_up: unsafe fn(*mut LoggingTestPassTest),
+    pub tear_down: unsafe fn(*mut LoggingTestPassTest),
+    pub test_body: unsafe fn(*mut LoggingTestPassTest),
+    pub setup: unsafe fn(*mut LoggingTestPassTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LoggingTest_Fail_Test_vtable {
-    pub destroy: unsafe fn(*mut LoggingTest_Fail_Test),
-    pub delete: unsafe fn(*mut LoggingTest_Fail_Test),
-    pub SetUp: unsafe fn(*mut LoggingTest_Fail_Test),
-    pub TearDown: unsafe fn(*mut LoggingTest_Fail_Test),
-    pub TestBody: unsafe fn(*mut LoggingTest_Fail_Test),
-    pub Setup: unsafe fn(*mut LoggingTest_Fail_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LoggingTest_Fail_Test_VTABLE: rt::Const<(rt::VTable<LoggingTest_Fail_Test_vtable>,)> =
+pub static LOGGING_TEST_PASS_TEST_VTABLE: rt::Const<(rt::VTable<LoggingTestPassTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: LoggingTest_Fail_Test_vtable {
-            destroy: LoggingTest_Fail_Test::dtor,
+        slots: LoggingTestPassTestVtable {
+            destroy: LoggingTestPassTest::destroy,
             delete: |p0| unsafe {
-                LoggingTest_Fail_Test::dtor(p0);
+                LoggingTestPassTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: LoggingTest_Fail_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: LoggingTestPassTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl LoggingTest_Fail_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const LoggingTest_Fail_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LoggingTestFailTest {
+    pub base: Test,
+}
 
-    pub unsafe fn TestBody(this: *mut Self) {
+impl LoggingTestFailTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
         loop {
-            if jump == 0 && AlwaysTrue() {
+            if jump == 0 && always_true() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
                 if {
-                    rt::temp!(t_1, Matcher_string_ref);
-                    !DeathTest::Create(c"do { if ((__builtin_expect(!!(!(false)), 0))) { ::cppgc::internal::FatalImpl(\"false\"); } } while (false)".as_ptr(), {
-                        MakeDeathTestMatcher(t_1.p(), rt::EMPTY.as_ptr());
-                        t_1.live()
+                    rt::temp!(t, MatcherString);
+                    !DeathTest::create(c"do { if ((__builtin_expect(!!(!(false)), 0))) { ::cppgc::internal::FatalImpl(\"false\"); } } while (false)".as_ptr(), {
+                        make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
+                        t.live()
                     }, c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(), 38, &raw mut gtest_dt)
                 } {
                     jump = 1;
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
-                    match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
-                        DeathTest::OVERSEE_TEST => {
-                            if !DeathTestImpl::Passed(
+                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
+                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                        TestRole::OVERSEE_TEST => {
+                            if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
-                                ExitedUnsuccessfully(ForkingDeathTest::Wait(gtest_dt as *mut ForkingDeathTest)),
+                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
                             ) {
                                 jump = 1;
                                 continue;
                             }
                         }
-                        DeathTest::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
-                            if AlwaysTrue() {
-                                FatalImpl(
-                                    c"false".as_ptr(),
-                                    SourceLocation::Current(source_location {
-                                        __ptr_: __Cr_source_location___impl_value_76df5.p(),
-                                    }),
-                                );
+                        TestRole::EXECUTE_TEST => {
+                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
+                            if always_true() {
+                                if !false {
+                                    fatal_impl(
+                                        c"false".as_ptr(),
+                                        SourceLocation::current(source_location {
+                                            __ptr: SOURCE_LOCATION_IMPL_276_VALUE.p(),
+                                        }),
+                                    );
+                                }
                             }
-                            DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
+                            DeathTestImpl::abort(
+                                gtest_dt as *mut DeathTestImpl,
+                                DeathTestAbortReason::TEST_DID_NOT_DIE,
+                            );
                         }
-                        _ => {}
                     }
                 }
             } else {
                 jump = 0;
                 {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::ctor(t_2.p());
-                    let a_3 = t_2.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_4.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                         38,
-                        DeathTest::LastMessage(),
+                        DeathTest::last_message(),
                     );
-                    AssertHelper::op_assign(t_4.live(), a_3);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
             break;
@@ -234,25 +214,25 @@ impl LoggingTest_Fail_Test {
     }
 }
 
-pub static LoggingTest_Fail_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LOGGING_TEST_FAIL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_LoggingTest_Fail_Test_test_info_() {
-    *LoggingTest_Fail_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_logging_test_fail_test_test_info() {
+    *LOGGING_TEST_FAIL_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9a89);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrLoggingTestFailTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"Fail".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -263,19 +243,19 @@ pub unsafe fn start_LoggingTest_Fail_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 34,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 34,
             ),
-            unique_ptr_9a89::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LoggingTest_Fail_Test>>(TestFactoryImpl::<
-                    LoggingTest_Fail_Test,
-                >::internal_new_2a0d9(
+            UniquePtrLoggingTestFailTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LoggingTestFailTest>>(TestFactoryImplVtable::<
+                    LoggingTestFailTest,
+                >::new_logging_test_fail_test(
                 ));
                 t_4.live()
             }) as *mut TestFactoryBase,
@@ -283,75 +263,74 @@ pub unsafe fn start_LoggingTest_Fail_Test_test_info_() {
     };
 }
 
-impl LoggingTest_Fail_Test {
+impl LoggingTestFailTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const LOGGING_TEST_FAIL_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LoggingTest_DontReportUnused_Test {
+pub struct LoggingTestFailTestVtable {
+    pub destroy: unsafe fn(*mut LoggingTestFailTest),
+    pub delete: unsafe fn(*mut LoggingTestFailTest),
+    pub set_up: unsafe fn(*mut LoggingTestFailTest),
+    pub tear_down: unsafe fn(*mut LoggingTestFailTest),
+    pub test_body: unsafe fn(*mut LoggingTestFailTest),
+    pub setup: unsafe fn(*mut LoggingTestFailTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static LOGGING_TEST_FAIL_TEST_VTABLE: rt::Const<(rt::VTable<LoggingTestFailTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: LoggingTestFailTestVtable {
+            destroy: LoggingTestFailTest::destroy,
+            delete: |p0| unsafe {
+                LoggingTestFailTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: LoggingTestFailTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LoggingTestDontReportUnusedTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LoggingTest_DontReportUnused_Test_vtable {
-    pub destroy: unsafe fn(*mut LoggingTest_DontReportUnused_Test),
-    pub delete: unsafe fn(*mut LoggingTest_DontReportUnused_Test),
-    pub SetUp: unsafe fn(*mut LoggingTest_DontReportUnused_Test),
-    pub TearDown: unsafe fn(*mut LoggingTest_DontReportUnused_Test),
-    pub TestBody: unsafe fn(*mut LoggingTest_DontReportUnused_Test),
-    pub Setup: unsafe fn(*mut LoggingTest_DontReportUnused_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+impl LoggingTestDontReportUnusedTest {
+    pub unsafe fn test_body(this: *mut Self) {}
 }
 
-pub static LoggingTest_DontReportUnused_Test_VTABLE: rt::Const<
-    (rt::VTable<LoggingTest_DontReportUnused_Test_vtable>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: LoggingTest_DontReportUnused_Test_vtable {
-        destroy: LoggingTest_DontReportUnused_Test::dtor,
-        delete: |p0| unsafe {
-            LoggingTest_DontReportUnused_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: LoggingTest_DontReportUnused_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
+pub static LOGGING_TEST_DONT_REPORT_UNUSED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-impl LoggingTest_DontReportUnused_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const LoggingTest_DontReportUnused_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {}
-}
-
-pub static LoggingTest_DontReportUnused_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
-
-pub unsafe fn start_LoggingTest_DontReportUnused_Test_test_info_() {
-    *LoggingTest_DontReportUnused_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_logging_test_dont_report_unused_test_test_info() {
+    *LOGGING_TEST_DONT_REPORT_UNUSED_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_36d5_d36d5);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrLoggingTestDontReportUnusedTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"DontReportUnused".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -362,95 +341,95 @@ pub unsafe fn start_LoggingTest_DontReportUnused_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 41,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 41,
             ),
-            __Cr_unique_ptr_36d5_d36d5::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LoggingTest_DontReportUnused_Test>>(TestFactoryImpl::<
-                    LoggingTest_DontReportUnused_Test,
-                >::internal_new_9878b(
-                ));
+            UniquePtrLoggingTestDontReportUnusedTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LoggingTestDontReportUnusedTest>>(
+                    TestFactoryImplVtable::<LoggingTestDontReportUnusedTest>::new_logging_test_dont_report_unused_test(
+                    ),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl LoggingTest_DontReportUnused_Test {
+impl LoggingTestDontReportUnusedTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const LOGGING_TEST_DONT_REPORT_UNUSED_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LoggingTest_ConstexprContext_Test {
-    pub base: Test,
+pub struct LoggingTestDontReportUnusedTestVtable {
+    pub destroy: unsafe fn(*mut LoggingTestDontReportUnusedTest),
+    pub delete: unsafe fn(*mut LoggingTestDontReportUnusedTest),
+    pub set_up: unsafe fn(*mut LoggingTestDontReportUnusedTest),
+    pub tear_down: unsafe fn(*mut LoggingTestDontReportUnusedTest),
+    pub test_body: unsafe fn(*mut LoggingTestDontReportUnusedTest),
+    pub setup: unsafe fn(*mut LoggingTestDontReportUnusedTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LoggingTest_ConstexprContext_Test_vtable {
-    pub destroy: unsafe fn(*mut LoggingTest_ConstexprContext_Test),
-    pub delete: unsafe fn(*mut LoggingTest_ConstexprContext_Test),
-    pub SetUp: unsafe fn(*mut LoggingTest_ConstexprContext_Test),
-    pub TearDown: unsafe fn(*mut LoggingTest_ConstexprContext_Test),
-    pub TestBody: unsafe fn(*mut LoggingTest_ConstexprContext_Test),
-    pub Setup: unsafe fn(*mut LoggingTest_ConstexprContext_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static LoggingTest_ConstexprContext_Test_VTABLE: rt::Const<
-    (rt::VTable<LoggingTest_ConstexprContext_Test_vtable>,),
+pub static LOGGING_TEST_DONT_REPORT_UNUSED_TEST_VTABLE: rt::Const<
+    (rt::VTable<LoggingTestDontReportUnusedTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: LoggingTest_ConstexprContext_Test_vtable {
-        destroy: LoggingTest_ConstexprContext_Test::dtor,
+    slots: LoggingTestDontReportUnusedTestVtable {
+        destroy: LoggingTestDontReportUnusedTest::destroy,
         delete: |p0| unsafe {
-            LoggingTest_ConstexprContext_Test::dtor(p0);
+            LoggingTestDontReportUnusedTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: LoggingTest_ConstexprContext_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: LoggingTestDontReportUnusedTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl LoggingTest_ConstexprContext_Test {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const LoggingTest_ConstexprContext_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    pub unsafe fn TestBody(this: *mut Self) {}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LoggingTestConstexprContextTest {
+    pub base: Test,
 }
 
-pub static LoggingTest_ConstexprContext_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+impl LoggingTestConstexprContextTest {
+    pub unsafe fn test_body(this: *mut Self) {}
+}
 
-pub unsafe fn start_LoggingTest_ConstexprContext_Test_test_info_() {
-    *LoggingTest_ConstexprContext_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub static LOGGING_TEST_CONSTEXPR_CONTEXT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_logging_test_constexpr_context_test_test_info() {
+    *LOGGING_TEST_CONSTEXPR_CONTEXT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_a684_9a684);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrLoggingTestConstexprContextTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ConstexprContext".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -461,27 +440,60 @@ pub unsafe fn start_LoggingTest_ConstexprContext_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 47,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 47,
             ),
-            __Cr_unique_ptr_a684_9a684::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LoggingTest_ConstexprContext_Test>>(TestFactoryImpl::<
-                    LoggingTest_ConstexprContext_Test,
-                >::internal_new_05c3b(
-                ));
+            UniquePtrLoggingTestConstexprContextTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<LoggingTestConstexprContextTest>>(
+                    TestFactoryImplVtable::<LoggingTestConstexprContextTest>::new_logging_test_constexpr_context_test(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl LoggingTest_ConstexprContext_Test {
+impl LoggingTestConstexprContextTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const LOGGING_TEST_CONSTEXPR_CONTEXT_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LoggingTestConstexprContextTestVtable {
+    pub destroy: unsafe fn(*mut LoggingTestConstexprContextTest),
+    pub delete: unsafe fn(*mut LoggingTestConstexprContextTest),
+    pub set_up: unsafe fn(*mut LoggingTestConstexprContextTest),
+    pub tear_down: unsafe fn(*mut LoggingTestConstexprContextTest),
+    pub test_body: unsafe fn(*mut LoggingTestConstexprContextTest),
+    pub setup: unsafe fn(*mut LoggingTestConstexprContextTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static LOGGING_TEST_CONSTEXPR_CONTEXT_TEST_VTABLE: rt::Const<(rt::VTable<LoggingTestConstexprContextTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: LoggingTestConstexprContextTestVtable {
+            destroy: LoggingTestConstexprContextTest::destroy,
+            delete: |p0| unsafe {
+                LoggingTestConstexprContextTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: LoggingTestConstexprContextTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));

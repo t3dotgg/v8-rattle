@@ -5,382 +5,34 @@
 // From src/objects/allocation-site-inl.h, src/objects/allocation-site.h
 
 use crate::instance_types;
-use crate::include::v8_internal::{kHeapObjectTag, kHeapObjectTagMask, kNullAddress};
-use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::bit_field::{BitField_NodeType_0_6, BitField_bool_6_1, base_kShift_185f4, base_kShift_1b599};
-use crate::src::base::flags::Flags;
-use crate::src::base::logging::{V8_Fatal, base_CmpNEImpl_T_T_425_e82cf};
-use crate::src::common::globals::{AcquireLoadTag, ReleaseStoreTag, allocation_site_update_mode, kSystemPointerSize};
+use crate::include::v8_internal::{HEAP_OBJECT_TAG, HEAP_OBJECT_TAG_MASK, NULL_ADDRESS};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_6, BitFieldBool6U32, BitFieldElementsKind0};
+use crate::src::base::flags::FlagsFooEnum;
+use crate::src::base::logging::{check, v8_fatal};
+use crate::src::common::globals::{AcquireLoadTag, AllocationSiteUpdateMode, ReleaseStoreTag, SYSTEM_POINTER_SIZE};
+use crate::src::copies::base::logging::cmp_ne_impl_elements_kind;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::DirectHandle;
-use crate::src::objects::casting::{
-    internal_Cast_T_SourceLocation_520_16ead, internal_Cast_T_SourceLocation_520_7b03b,
-    internal_Cast_T_SourceLocation_520_d1ea1, internal_Cast_Tagged_Object_SourceLocation_520_19179,
-};
-use crate::src::objects::dependent_code::DependentCode;
+use crate::src::objects::dependent_code;
+use crate::src::objects::casting::cast;
 use crate::src::objects::elements_kind::{
-    DICTIONARY_ELEMENTS, ElementsKind, ElementsKindToString, GetHoleyElementsKind, GetInitialFastElementsKind,
-    IsHoleyElementsKind, IsMoreGeneralElementsKindTransition, TERMINAL_FAST_ELEMENTS_KIND,
+    ElementsKind, elements_kind_to_string, get_holey_elements_kind, get_initial_fast_elements_kind,
+    is_holey_elements_kind, is_more_general_elements_kind_transition,
 };
-use crate::src::objects::heap_object::{HeapObject, IsJSArray_Tagged_HeapObject};
+use crate::src::objects::heap_object::{HeapObject, is_js_array_heap_object};
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::objects::{Object, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{
-    Tagged_Object, Tagged_Union_Smi_AllocationSite, Tagged_Union_Smi_JSObject, internal_Tagged_c3d49,
-};
-use crate::src::objects::tagged_field::{
-    TaggedMember, TaggedMember_Union_Smi_AllocationSite, TaggedMember_Union_Smi_JSObject,
-};
-use crate::src::objects::union::internal_Union_e13b5;
-use crate::src::roots::roots::GetReadOnlyRoots;
-use crate::src::utils::utils::PrintF;
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedSmiUnionAllocationSite, TaggedSmiUnionJSObject};
+use crate::src::objects::tagged_field::{TaggedMember, TaggedMemberSmiAllocationSite, TaggedMemberSmiJSObject};
+use crate::src::objects::union::Union;
+use crate::src::roots::roots::get_read_only_roots;
+use crate::src::sandbox::check::sbxcheck;
+use crate::src::utils::utils::print_f;
 use rt::offset_of;
-
-impl AllocationSite {
-    // Include the non-inl header before the rest of the headers.
-
-    // Has to be the last include (doesn't have include guards):
-
-    #[inline]
-    pub unsafe fn transition_info_or_boilerplate(this: *const Self) -> Tagged_Union_Smi_JSObject {
-        (*this).transition_info_or_boilerplate_.internal_load_const_8b84d()
-    }
-
-    /// nested_site threads a list of sites that represent nested literals
-    /// walked in a particular order. So [[1, 2], 1, 2] will have one
-    /// nested_site, but [[1, 2], 3, [4]] will have a list of two.
-    #[inline]
-    pub unsafe fn nested_site(this: *const Self) -> Tagged_Union_Smi_AllocationSite {
-        (*this).nested_site_.internal_load_const_8b84d()
-    }
-
-    #[inline]
-    pub unsafe fn set_nested_site(this: *mut Self, value: Tagged_Union_Smi_AllocationSite, mode: WriteBarrierMode) {
-        TaggedMember_Union_Smi_AllocationSite::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
-            &raw mut (*this).nested_site_,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn dependent_code(this: *const Self) -> internal_Tagged_c3d49<DependentCode> {
-        (*this).dependent_code_.internal_load_const_2c95f()
-    }
-
-    #[inline]
-    pub unsafe fn set_dependent_code(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<DependentCode>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<DependentCode>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
-            &raw mut (*this).dependent_code_,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn boilerplate(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
-        internal_Cast_T_SourceLocation_520_7b03b::<internal_Union_e13b5<Smi, JSObject>, JSObject>(
-            (*this).transition_info_or_boilerplate_.internal_load_const_8b84d(),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn boilerplate_AcquireLoadTag(
-        this: *const Self,
-        tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSObject> {
-        internal_Cast_T_SourceLocation_520_7b03b::<internal_Union_e13b5<Smi, JSObject>, JSObject>(
-            TaggedMember_Union_Smi_JSObject::internal_Acquire_Load_const_749db(
-                &raw const (*this).transition_info_or_boilerplate_,
-            ),
-            SourceLocation::CurrentIfDebug(),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn set_boilerplate(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject>,
-        tag: ReleaseStoreTag,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_Union_Smi_JSObject::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_b31c3(
-            &raw mut (*this).transition_info_or_boilerplate_,
-            this as *mut HeapObject,
-            Tagged_Union_Smi_JSObject::internal_new_T_674_97d97::<JSObject>(value),
-            mode,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn transition_info(this: *const Self) -> i32 {
-        internal_Cast_T_SourceLocation_520_16ead::<internal_Union_e13b5<Smi, JSObject>>(
-            TaggedMember_Union_Smi_JSObject::internal_Acquire_Load_const_749db(
-                &raw const (*this).transition_info_or_boilerplate_,
-            ),
-            SourceLocation::CurrentIfDebug(),
-        )
-        .value()
-    }
-
-    #[inline]
-    pub unsafe fn set_transition_info(this: *mut Self, value: i32) {
-        TaggedMember_Union_Smi_JSObject::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_b31c3(
-            &raw mut (*this).transition_info_or_boilerplate_,
-            this as *mut HeapObject,
-            Tagged_Union_Smi_JSObject::internal_new_Tagged_Smi_674_36c61(Smi::FromInt(value)),
-            SKIP_WRITE_BARRIER,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn Initialize(this: *mut Self) {
-        TaggedMember_Union_Smi_JSObject::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
-            &raw mut (*this).transition_info_or_boilerplate_,
-            this as *mut HeapObject,
-            Tagged_Union_Smi_JSObject::internal_new_Tagged_Smi_674_36c61(Smi::zero()),
-            SKIP_WRITE_BARRIER,
-        );
-        Self::SetElementsKind(this, GetInitialFastElementsKind());
-        Self::set_nested_site(
-            this,
-            Tagged_Union_Smi_AllocationSite::internal_new_Tagged_Smi_674_36c61(Smi::zero()),
-            UPDATE_WRITE_BARRIER,
-        );
-        Self::set_dependent_code(this, DependentCode::empty_dependent_code(&GetReadOnlyRoots()), SKIP_WRITE_BARRIER);
-    }
-
-    // Unused bits 7-30.
-
-    #[inline]
-    pub unsafe fn GetElementsKind(this: *const Self) -> ElementsKind {
-        BitField_NodeType_0_6::base_decode_u32_b9b77::<{ BitField_NodeType_0_6::base_kMask_11a0e }, { base_kShift_185f4 }>(
-            Self::transition_info(this) as u32,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn SetElementsKind(this: *mut Self, kind: ElementsKind) {
-        Self::set_transition_info(
-            this,
-            BitField_NodeType_0_6::base_update_u32_T_a3d73::<
-                { BitField_NodeType_0_6::base_kMask_11a0e },
-                { base_kShift_185f4 },
-            >(Self::transition_info(this) as u32, kind) as i32,
-        );
-    }
-
-    /// The IsSpeculationDisabled flag is only used for the Array constructor, and
-    /// protects against deopt loops due to speculative optimizations.
-    #[inline]
-    pub unsafe fn IsSpeculationDisabled(this: *const Self) -> bool {
-        BitField_bool_6_1::base_decode_u32_37bc9::<{ BitField_bool_6_1::base_kMask_f0941 }>(
-            Self::transition_info(this) as u32
-        ) as i32
-            == 1
-    }
-
-    #[inline]
-    pub unsafe fn SetSpeculationDisabled(this: *mut Self) {
-        Self::set_transition_info(
-            this,
-            BitField_bool_6_1::update_u32_bool::<{ BitField_bool_6_1::base_kMask_f0941 }, { base_kShift_1b599 }>(
-                Self::transition_info(this) as u32,
-                true,
-            ) as i32,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn PointsToLiteral(this: *const Self) -> bool {
-        let raw_value = TaggedMember_Union_Smi_JSObject::internal_Acquire_Load_const_749db(
-            &raw const (*this).transition_info_or_boilerplate_,
-        )
-        .base;
-        !HeapObject::IsSmi_Object(raw_value)
-    }
-
-    /// We only need to create allocation site info if the boilerplate elements kind
-    /// can transition to a more general fast elements kind.
-    #[inline]
-    pub unsafe fn ShouldTrack(boilerplate_elements_kind: ElementsKind) -> bool {
-        Self::ShouldTrack_ElementsKind(boilerplate_elements_kind, TERMINAL_FAST_ELEMENTS_KIND)
-    }
-
-    #[inline]
-    pub unsafe fn CanTrack(type_: InstanceType) -> bool { type_ == instance_types::JS_ARRAY_TYPE }
-
-    pub unsafe fn DigestTransitionFeedback<const UPDATE_OR_CHECK: i32>(
-        isolate: *mut Isolate,
-        site: DirectHandle<Self>,
-        mut to_kind: ElementsKind,
-    ) -> bool {
-        let mut result = false;
-        if Self::PointsToLiteral(site.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-            && IsJSArray_Tagged_HeapObject(
-                Self::boilerplate(site.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-            )
-        {
-            let boilerplate = DirectHandle::<JSArray>::internal_new_T_Isolate_ptr_439a9(
-                internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSArray>(
-                    Self::boilerplate(site.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-                    SourceLocation::CurrentIfDebug(),
-                ),
-                isolate,
-            );
-            let kind = JSObject::GetElementsKind(
-                boilerplate.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject
-            );
-            // if kind is holey ensure that to_kind is as well.
-            if IsHoleyElementsKind(kind) {
-                to_kind = GetHoleyElementsKind(to_kind);
-            }
-            if IsMoreGeneralElementsKindTransition(kind, to_kind) {
-                // If the array is huge, it's not likely to be defined in a local
-                // function, so we shouldn't make new instances of it very often.
-                let mut length: u32 = 0;
-                rt::check!(
-                    Object::ToArrayLength(
-                        JSArray::length(boilerplate.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
-                        &raw mut length
-                    ),
-                    V8_Fatal,
-                    c"Object::ToArrayLength(boilerplate->length(), &length)"
-                );
-                if length <= Self::kMaximumArrayBytesToPretransition {
-                    if UPDATE_OR_CHECK == allocation_site_update_mode::kCheckOnly {
-                        return true;
-                    }
-                    if (*v8_flags.p()).trace_track_allocation_sites.to_bool() {
-                        PrintF(
-                            c"AllocationSite: JSArray %p boilerplate updated %s->%s\n".as_ptr(),
-                            rt::va!(
-                                HeapObject::ptr(
-                                    site.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-                                ) as *mut rt::c_void,
-                                ElementsKindToString(kind),
-                                ElementsKindToString(to_kind)
-                            ),
-                        );
-                    }
-                    let _cmp = base_CmpNEImpl_T_T_425_e82cf(to_kind, DICTIONARY_ELEMENTS);
-                    rt::check!(_cmp, V8_Fatal, c"to_kind != DICTIONARY_ELEMENTS");
-                    JSObject::TransitionElementsKind(
-                        isolate,
-                        DirectHandle::<JSObject>::new_T_669::<JSArray>(boilerplate),
-                        to_kind,
-                    );
-                    DependentCode::DeoptimizeDependencyGroups_AllocationSite(
-                        isolate,
-                        site.internal_op_deref_const_6bcd5(),
-                        <Flags<u32>>::base_new_T_a7beb(DependentCode::kAllocationSiteTransitionChangedGroup),
-                    );
-                    result = true;
-                }
-            }
-        } else {
-            // The AllocationSite is for a constructed Array.
-            let kind = Self::GetElementsKind(site.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-            // if kind is holey ensure that to_kind is as well.
-            if IsHoleyElementsKind(kind) {
-                to_kind = GetHoleyElementsKind(to_kind);
-            }
-            if IsMoreGeneralElementsKindTransition(kind, to_kind) {
-                if UPDATE_OR_CHECK == allocation_site_update_mode::kCheckOnly {
-                    return true;
-                }
-                if (*v8_flags.p()).trace_track_allocation_sites.to_bool() {
-                    PrintF(
-                        c"AllocationSite: JSArray %p site updated %s->%s\n".as_ptr(),
-                        rt::va!(
-                            HeapObject::ptr(
-                                site.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
-                            ) as *mut rt::c_void,
-                            ElementsKindToString(kind),
-                            ElementsKindToString(to_kind)
-                        ),
-                    );
-                }
-                Self::SetElementsKind(site.op_arrow().internal_op_arrow_const_e867b().op_arrow(), to_kind);
-                DependentCode::DeoptimizeDependencyGroups_AllocationSite(
-                    isolate,
-                    site.internal_op_deref_const_6bcd5(),
-                    <Flags<u32>>::base_new_T_a7beb(DependentCode::kAllocationSiteTransitionChangedGroup),
-                );
-                result = true;
-            }
-        }
-        result
-    }
-}
-
-// LINT.IfChange(AllocationSiteCache)
-// The JSArray header must be at least as large as the low address bits that
-// the AllocationSiteCache index computation shifts away.
-const _: () = assert!(JSArray::kHeaderSize >= 1 << AllocationSiteCache::kShift1);
-
-impl AllocationSiteCache {
-    /// Maps a tagged JSArray address to a slot in [0, 255]:
-    /// - `>> 3` drops bits [2:0] (tag bit 0 and sub-8B offset bits [2:1];
-    ///   JSArray::kHeaderSize >= 16 even when kObjectAlignmentBits == 2), using
-    ///   bits [10:3] to index 8-byte words across a 2 KB window.
-    /// - `^ (addr >> 11)` XOR-folds bits [18:11] into [10:3] so 16-byte-strided
-    ///   allocations (e.g. 16B empty JSArrays under pointer compression) flip bit
-    ///   0 at 2 KB boundaries and populate odd as well as even slots, while
-    ///   breaking power-of-two stride aliasing across a 512 KB range.
-    /// - `& 0xff` masks to the 256-entry direct-mapped table.
-    #[inline]
-    pub unsafe fn ComputeIndex(object: internal_Tagged_c3d49<JSArray>) -> usize {
-        let addr = object.base.base.ptr();
-        ((addr >> Self::kShift1) ^ (addr >> Self::kShift2)) & Self::kMask as usize
-    }
-
-    #[inline]
-    pub unsafe fn Update(
-        this: *mut Self,
-        object: internal_Tagged_c3d49<JSArray>,
-        site: internal_Tagged_c3d49<AllocationSite>,
-    ) {
-        let index = Self::ComputeIndex(object);
-        *(&raw mut (*this).entries_ as *mut AllocationSiteCache_Entry).add(index) =
-            AllocationSiteCache_Entry { object: object.base.base.ptr(), site: site.base.base.ptr() };
-    }
-
-    #[inline]
-    pub unsafe fn Lookup(
-        this: *const Self,
-        object: internal_Tagged_c3d49<JSArray>,
-        site_out: *mut internal_Tagged_c3d49<AllocationSite>,
-    ) -> bool {
-        let index = Self::ComputeIndex(object);
-        let entry = (&raw const (*this).entries_ as *const AllocationSiteCache_Entry).add(index);
-        if (*entry).object != object.base.base.ptr() {
-            return false;
-        }
-        let site = (*entry).site;
-        rt::check!(
-            (site as u32 as isize & kHeapObjectTagMask) == kHeapObjectTag as isize,
-            V8_Fatal,
-            c"(((static_cast<i::Tagged_t>(site) & ::i::kHeapObjectTagMask) == ::i::kHeapObjectTag))"
-        );
-        *site_out = internal_Cast_Tagged_Object_SourceLocation_520_19179::<AllocationSite>(
-            Tagged_Object::new_usize(site),
-            SourceLocation::CurrentIfDebug(),
-        );
-        true
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -388,13 +40,13 @@ pub struct AllocationSite {
     pub base: HeapObject,
     /// Contains either a Smi-encoded bitfield or a boilerplate. If it's a Smi the
     /// AllocationSite is for a constructed Array.
-    pub transition_info_or_boilerplate_: TaggedMember_Union_Smi_JSObject,
-    pub nested_site_: TaggedMember_Union_Smi_AllocationSite,
-    pub dependent_code_: TaggedMember<DependentCode>,
+    pub transition_info_or_boilerplate: TaggedMemberSmiJSObject,
+    pub nested_site: TaggedMemberSmiAllocationSite,
+    pub dependent_code: TaggedMember<dependent_code::DependentCode>,
 }
 
 impl AllocationSite {
-    pub const kMaximumArrayBytesToPretransition: u32 = 8 * 1024;
+    pub const MAXIMUM_ARRAY_BYTES_TO_PRETRANSITION: u32 = 8 * 1024;
 }
 
 /// Direct-mapped cache of (JSArray address -> AllocationSite address) for
@@ -414,40 +66,371 @@ impl AllocationSite {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationSiteCache {
-    pub entries_: [AllocationSiteCache_Entry; AllocationSiteCache::kSize as usize],
+    pub entries: [AllocationSiteCacheEntry; AllocationSiteCache::SIZE as usize],
 }
-const _: () = assert!(size_of::<AllocationSiteCache_Entry>() == (2 * kSystemPointerSize) as usize);
-const _: () = assert!(offset_of!(AllocationSiteCache_Entry, object) == 0);
-const _: () = assert!(offset_of!(AllocationSiteCache_Entry, site) == kSystemPointerSize as usize);
+const _: () = assert!(size_of::<AllocationSiteCacheEntry>() == (2 * SYSTEM_POINTER_SIZE) as usize);
+const _: () = assert!(offset_of!(AllocationSiteCacheEntry, object) == 0);
+const _: () = assert!(offset_of!(AllocationSiteCacheEntry, site) == SYSTEM_POINTER_SIZE as usize);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AllocationSiteCache_Entry {
+pub struct AllocationSiteCacheEntry {
     pub object: usize,
     pub site: usize,
 }
 
 impl AllocationSiteCache {
-    pub const kSize: i32 = 256;
+    pub const SIZE: i32 = 256;
 
-    pub const kMask: i32 = Self::kSize - 1;
+    pub const MASK: i32 = Self::SIZE - 1;
 
-    pub const kShift1: i32 = 3;
+    pub const SHIFT1: i32 = 3;
 
-    pub const kShift2: i32 = 11;
+    pub const SHIFT2: i32 = 11;
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).entries_ =
-            [AllocationSiteCache_Entry { object: kNullAddress, site: kNullAddress }; Self::kSize as usize];
+    pub unsafe fn construct(this: *mut Self) {
+        (*this).entries = [AllocationSiteCacheEntry { object: NULL_ADDRESS, site: NULL_ADDRESS }; Self::SIZE as usize];
     }
 
     #[inline]
-    pub unsafe fn Clear(this: *mut Self) {
+    pub unsafe fn clear(this: *mut Self) {
         rt::memset_inline(
-            &raw mut (*this).entries_ as *mut rt::c_void,
+            &raw mut (*this).entries as *mut rt::c_void,
             0i32,
-            size_of::<[AllocationSiteCache_Entry; Self::kSize as usize]>(),
+            size_of::<[AllocationSiteCacheEntry; Self::SIZE as usize]>(),
         );
+    }
+}
+
+impl AllocationSite {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    #[inline]
+    pub unsafe fn transition_info_or_boilerplate(this: *const Self) -> TaggedSmiUnionJSObject {
+        (*this).transition_info_or_boilerplate.load_3()
+    }
+
+    /// nested_site threads a list of sites that represent nested literals
+    /// walked in a particular order. So [[1, 2], 1, 2] will have one
+    /// nested_site, but [[1, 2], 3, [4]] will have a list of two.
+    #[inline]
+    pub unsafe fn nested_site(this: *const Self) -> TaggedSmiUnionAllocationSite { (*this).nested_site.load_3() }
+
+    #[inline]
+    pub unsafe fn set_nested_site(this: *mut Self, value: TaggedSmiUnionAllocationSite, mode: WriteBarrierMode) {
+        TaggedMemberSmiAllocationSite::store_heap_object_ptr_2(
+            &raw mut (*this).nested_site,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
+    }
+}
+
+pub trait DependentCode: Sized {
+    unsafe fn dependent_code(this: *const Self) -> Tagged<dependent_code::DependentCode>;
+}
+
+impl AllocationSite {
+    #[inline]
+    pub unsafe fn dependent_code(this: *const Self) -> Tagged<dependent_code::DependentCode> {
+        (*this).dependent_code.load()
+    }
+}
+
+impl DependentCode for AllocationSite {
+    #[inline(always)]
+    unsafe fn dependent_code(this: *const Self) -> Tagged<dependent_code::DependentCode> {
+        AllocationSite::dependent_code(this)
+    }
+}
+
+impl AllocationSite {
+    #[inline]
+    pub unsafe fn set_dependent_code(
+        this: *mut Self,
+        value: Tagged<dependent_code::DependentCode>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<dependent_code::DependentCode>>::store(
+            &raw mut (*this).dependent_code,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn boilerplate(this: *const Self) -> Tagged<JSObject> {
+        cast::<TaggedSmiUnionJSObject, Tagged<JSObject>, JSObject, Union<Smi, JSObject>>(
+            (*this).transition_info_or_boilerplate.load_3(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn boilerplate_with_tag(this: *const Self, tag: AcquireLoadTag) -> Tagged<JSObject> {
+        cast::<TaggedSmiUnionJSObject, Tagged<JSObject>, JSObject, Union<Smi, JSObject>>(
+            TaggedMemberSmiJSObject::acquire_load::<TaggedSmiUnionJSObject>(
+                &raw const (*this).transition_info_or_boilerplate,
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set_boilerplate(
+        this: *mut Self,
+        value: Tagged<JSObject>,
+        tag: ReleaseStoreTag,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMemberSmiJSObject::release_store::<TaggedSmiUnionJSObject>(
+            &raw mut (*this).transition_info_or_boilerplate,
+            this as *mut HeapObject,
+            TaggedSmiUnionJSObject::from_tagged::<JSObject>(value),
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn transition_info(this: *const Self) -> i32 {
+        cast::<TaggedSmiUnionJSObject, TaggedSmi, Smi, Union<Smi, JSObject>>(TaggedMemberSmiJSObject::acquire_load::<
+            TaggedSmiUnionJSObject,
+        >(
+            &raw const (*this).transition_info_or_boilerplate,
+        ))
+        .value()
+    }
+
+    #[inline]
+    pub unsafe fn set_transition_info(this: *mut Self, value: i32) {
+        TaggedMemberSmiJSObject::release_store::<TaggedSmiUnionJSObject>(
+            &raw mut (*this).transition_info_or_boilerplate,
+            this as *mut HeapObject,
+            TaggedSmiUnionJSObject::from_tagged_smi(Smi::from_int(value)),
+            WriteBarrierMode::SKIP_WRITE_BARRIER,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn initialize(this: *mut Self) {
+        TaggedMemberSmiJSObject::store_heap_object_ptr_2(
+            &raw mut (*this).transition_info_or_boilerplate,
+            this as *mut HeapObject,
+            TaggedSmiUnionJSObject::from_tagged_smi(Smi::zero()),
+            WriteBarrierMode::SKIP_WRITE_BARRIER,
+        );
+        Self::set_elements_kind(this, get_initial_fast_elements_kind());
+        Self::set_nested_site(
+            this,
+            TaggedSmiUnionAllocationSite::from_tagged_smi(Smi::zero()),
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
+        );
+        Self::set_dependent_code(
+            this,
+            dependent_code::DependentCode::empty_dependent_code(&get_read_only_roots()),
+            WriteBarrierMode::SKIP_WRITE_BARRIER,
+        );
+    }
+
+    // Unused bits 7-30.
+
+    #[inline]
+    pub unsafe fn get_elements_kind(this: *const Self) -> ElementsKind {
+        BitFieldElementsKind0::decode_u32_8::<{ BitFieldElementsKind0::MASK_ELEMENTS_KIND }, { BIT_FIELD_SHIFT_0 }>(
+            Self::transition_info(this) as u32,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set_elements_kind(this: *mut Self, kind: ElementsKind) {
+        Self::set_transition_info(
+            this,
+            BitFieldElementsKind0::update_u32_elements_kind::<
+                { BitFieldElementsKind0::MASK_ELEMENTS_KIND },
+                { BIT_FIELD_SHIFT_0 },
+            >(Self::transition_info(this) as u32, kind) as i32,
+        );
+    }
+
+    /// The is_speculation_disabled flag is only used for the Array constructor, and
+    /// protects against deopt loops due to speculative optimizations.
+    #[inline]
+    pub unsafe fn is_speculation_disabled(this: *const Self) -> bool {
+        BitFieldBool6U32::decode::<{ BitFieldBool6U32::MASK_BOOL }>(Self::transition_info(this) as u32) as i32 == 1
+    }
+
+    #[inline]
+    pub unsafe fn set_speculation_disabled(this: *mut Self) {
+        Self::set_transition_info(
+            this,
+            BitFieldBool6U32::update::<{ BitFieldBool6U32::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0>(
+                Self::transition_info(this) as u32,
+                true,
+            ) as i32,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn points_to_literal(this: *const Self) -> bool {
+        let raw_value = TaggedMemberSmiJSObject::acquire_load::<TaggedSmiUnionJSObject>(
+            &raw const (*this).transition_info_or_boilerplate,
+        )
+        .base;
+        !HeapObject::is_smi_object(raw_value)
+    }
+
+    /// We only need to create allocation site info if the boilerplate elements kind
+    /// can transition to a more general fast elements kind.
+    #[inline]
+    pub unsafe fn should_track(boilerplate_elements_kind: ElementsKind) -> bool {
+        Self::should_track_with_to(boilerplate_elements_kind, ElementsKind::TERMINAL_FAST_ELEMENTS_KIND)
+    }
+
+    #[inline]
+    pub unsafe fn can_track(type_: InstanceType) -> bool {
+        if !true {
+            return false;
+        }
+        type_ == instance_types::JS_ARRAY_TYPE
+    }
+
+    pub unsafe fn digest_transition_feedback<const UPDATE_OR_CHECK: i32>(
+        isolate: *mut Isolate,
+        site: DirectHandle<Self>,
+        mut to_kind: ElementsKind,
+    ) -> bool {
+        let mut result = false;
+        if Self::points_to_literal(site.arrow().arrow().arrow())
+            && is_js_array_heap_object(Self::boilerplate(site.arrow().arrow().arrow()).base)
+        {
+            let boilerplate = DirectHandle::<JSArray>::with_object(
+                cast::<Tagged<JSObject>, Tagged<JSArray>, JSArray, JSObject>(Self::boilerplate(
+                    site.arrow().arrow().arrow(),
+                )),
+                isolate,
+            );
+            let kind = JSObject::get_elements_kind(boilerplate.arrow().arrow().arrow() as *const JSObject);
+            // if kind is holey ensure that to_kind is as well.
+            if is_holey_elements_kind(kind) {
+                to_kind = get_holey_elements_kind(to_kind);
+            }
+            if is_more_general_elements_kind_transition(kind, to_kind) {
+                // If the array is huge, it's not likely to be defined in a local
+                // function, so we shouldn't make new instances of it very often.
+                let mut length: u32 = 0;
+                check!(
+                    Object::to_array_length(JSArray::length(boilerplate.arrow().arrow().arrow()).base, &raw mut length),
+                    c"Object::ToArrayLength(boilerplate->length(), &length)"
+                );
+                if length <= Self::MAXIMUM_ARRAY_BYTES_TO_PRETRANSITION {
+                    if UPDATE_OR_CHECK == AllocationSiteUpdateMode::CheckOnly as i32 {
+                        return true;
+                    }
+                    if (*V8_FLAGS.p()).trace_track_allocation_sites.to_bool() {
+                        print_f(
+                            c"AllocationSite: JSArray %p boilerplate updated %s->%s\n".as_ptr(),
+                            rt::va!(
+                                HeapObject::ptr(site.arrow().arrow().arrow() as *const HeapObject) as *mut rt::c_void,
+                                elements_kind_to_string(kind),
+                                elements_kind_to_string(to_kind)
+                            ),
+                        );
+                    }
+                    let _cmp = cmp_ne_impl_elements_kind(to_kind, ElementsKind::DICTIONARY_ELEMENTS);
+                    rt::check!(_cmp, v8_fatal, c"to_kind != DICTIONARY_ELEMENTS");
+                    JSObject::transition_elements_kind(
+                        isolate,
+                        DirectHandle::<JSObject>::from_direct_handle_js_array(boilerplate),
+                        to_kind,
+                    );
+                    dependent_code::DependentCode::deoptimize_dependency_groups_tagged::<Self>(
+                        isolate,
+                        site.deref(),
+                        FlagsFooEnum::from_flag(
+                            dependent_code::DependentCode::ALLOCATION_SITE_TRANSITION_CHANGED_GROUP,
+                        ),
+                    );
+                    result = true;
+                }
+            }
+        } else {
+            // The AllocationSite is for a constructed Array.
+            let kind = Self::get_elements_kind(site.arrow().arrow().arrow());
+            // if kind is holey ensure that to_kind is as well.
+            if is_holey_elements_kind(kind) {
+                to_kind = get_holey_elements_kind(to_kind);
+            }
+            if is_more_general_elements_kind_transition(kind, to_kind) {
+                if UPDATE_OR_CHECK == AllocationSiteUpdateMode::CheckOnly as i32 {
+                    return true;
+                }
+                if (*V8_FLAGS.p()).trace_track_allocation_sites.to_bool() {
+                    print_f(
+                        c"AllocationSite: JSArray %p site updated %s->%s\n".as_ptr(),
+                        rt::va!(
+                            HeapObject::ptr(site.arrow().arrow().arrow() as *const HeapObject) as *mut rt::c_void,
+                            elements_kind_to_string(kind),
+                            elements_kind_to_string(to_kind)
+                        ),
+                    );
+                }
+                Self::set_elements_kind(site.arrow().arrow().arrow(), to_kind);
+                dependent_code::DependentCode::deoptimize_dependency_groups_tagged::<Self>(
+                    isolate,
+                    site.deref(),
+                    FlagsFooEnum::from_flag(dependent_code::DependentCode::ALLOCATION_SITE_TRANSITION_CHANGED_GROUP),
+                );
+                result = true;
+            }
+        }
+        result
+    }
+}
+
+// LINT.IfChange(AllocationSiteCache)
+// The JSArray header must be at least as large as the low address bits that
+// the AllocationSiteCache index computation shifts away.
+const _: () = assert!(JSArray::HEADER_SIZE >= 1 << AllocationSiteCache::SHIFT1);
+
+impl AllocationSiteCache {
+    /// Maps a tagged JSArray address to a slot in [0, 255]:
+    /// - `>> 3` drops bits [2:0] (tag bit 0 and sub-8B offset bits [2:1];
+    ///   JSArray::HEADER_SIZE >= 16 even when OBJECT_ALIGNMENT_BITS == 2), using
+    ///   bits [10:3] to index 8-byte words across a 2 KB window.
+    /// - `^ (addr >> 11)` XOR-folds bits [18:11] into [10:3] so 16-byte-strided
+    ///   allocations (e.g. 16B empty JSArrays under pointer compression) flip bit
+    ///   0 at 2 KB boundaries and populate odd as well as even slots, while
+    ///   breaking power-of-two stride aliasing across a 512 KB range.
+    /// - `& 0xff` masks to the 256-entry direct-mapped table.
+    #[inline]
+    pub unsafe fn compute_index(object: Tagged<JSArray>) -> usize {
+        let addr = object.base.base.ptr();
+        ((addr >> Self::SHIFT1) ^ (addr >> Self::SHIFT2)) & Self::MASK as usize
+    }
+
+    #[inline]
+    pub unsafe fn update(this: *mut Self, object: Tagged<JSArray>, site: Tagged<AllocationSite>) {
+        let index = Self::compute_index(object);
+        *(&raw mut (*this).entries as *mut AllocationSiteCacheEntry).add(index) =
+            AllocationSiteCacheEntry { object: object.base.base.ptr(), site: site.base.base.ptr() };
+    }
+
+    #[inline]
+    pub unsafe fn lookup(this: *const Self, object: Tagged<JSArray>, site_out: *mut Tagged<AllocationSite>) -> bool {
+        let index = Self::compute_index(object);
+        let entry = (&raw const (*this).entries as *const AllocationSiteCacheEntry).add(index);
+        if (*entry).object != object.base.base.ptr() {
+            return false;
+        }
+        let site = (*entry).site;
+        sbxcheck!(
+            (site as u32 as isize & HEAP_OBJECT_TAG_MASK) == HEAP_OBJECT_TAG as isize,
+            c"(((static_cast<i::Tagged_t>(site) & ::i::kHeapObjectTagMask) == ::i::kHeapObjectTag))"
+        );
+        *site_out = cast::<TaggedObject, Tagged<AllocationSite>, AllocationSite, Object>(TaggedObject::with_o(site));
+        true
     }
 }

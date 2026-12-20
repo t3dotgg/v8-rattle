@@ -8,42 +8,41 @@
 //
 // From third_party/llvm-libc/src/src/__support/big_int.h
 
+use crate::third_party::llvm_libc::src::src::__support::math_extras;
+use crate::third_party::llvm_libc::src::src::__support::CPP::bit;
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
-use crate::third_party::llvm_libc::src::src::__support::CPP::bit::{bit_cast, countl_zero_usize};
-use crate::third_party::llvm_libc::src::src::__support::CPP::limits::numeric_limits_impl_usize_1;
-use crate::third_party::llvm_libc::src::src::__support::math_extras::{add_with_carry_usize, sub_with_borrow_usize};
+use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast;
+use crate::third_party::llvm_libc::src::src::__support::CPP::limits::numeric_limits_impl;
 
 /// An array of two elements that can be used in multiword operations.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DoubleWide_usize {
+pub struct DoubleWide {
     pub base: array<2>,
 }
 
-impl DoubleWide_usize {
+impl DoubleWide {
     #[inline]
-    pub unsafe fn new(lo: usize, hi: usize) -> Self { Self { base: array::<2> { Data: [lo, hi] } } }
+    pub unsafe fn new(lo: usize, hi: usize) -> Self { Self { base: array::<2> { data: [lo, hi] } } }
 }
 
 /// Converts an unsigned value into a DoubleWide<half_width_t<T>>.
 #[inline(always)]
-pub unsafe fn split_u128(value: u128) -> DoubleWide_usize {
-    DoubleWide_usize::new(value as usize, (value >> numeric_limits_impl_usize_1::digits) as usize)
+pub unsafe fn split(value: u128) -> DoubleWide {
+    DoubleWide::new(value as usize, (value >> numeric_limits_impl::DIGITS) as usize)
 }
 
 /// The high part of a DoubleWide value.
 #[inline(always)]
-pub unsafe fn hi_usize(value: *const DoubleWide_usize) -> usize {
-    *array::<2>::op_index_const(value as *const array<2>, 1)
-}
+pub unsafe fn hi(value: *const DoubleWide) -> usize { *array::<2>::index_const(value as *const array<2>, 1) }
 
 /// The high part of an unsigned value.
 #[inline(always)]
-pub unsafe fn hi_u128(value: u128) -> usize { hi_usize(&split_u128(value)) }
+pub unsafe fn hi_u128(value: u128) -> usize { hi(&split(value)) }
 
 /// Returns 'a' times 'b' in a DoubleWide<word>. Cannot overflow by construction.
 #[inline]
-pub unsafe fn mul2_usize(a: usize, b: usize) -> DoubleWide_usize { split_u128((a as u128).wrapping_mul(b as u128)) }
+pub unsafe fn mul2(a: usize, b: usize) -> DoubleWide { split((a as u128).wrapping_mul(b as u128)) }
 
 /// In-place 'dst op= rhs' with operation with carry propagation. Returns carry.
 #[inline]
@@ -55,10 +54,10 @@ pub unsafe fn inplace_binop<const N: usize>(
     let mut carry_out: usize = 0;
     for i in 0..N {
         let has_rhs_value = i < N;
-        let rhs_value: usize = if has_rhs_value { *array::<N>::op_index_const(rhs, i) } else { 0 };
+        let rhs_value: usize = if has_rhs_value { *array::<N>::index_const(rhs, i) } else { 0 };
         let carry_in = carry_out;
-        *array::<N>::op_index(dst, i) =
-            rt::known(op_with_carry)(*array::<N>::op_index(dst, i), rhs_value, carry_in, &raw mut carry_out);
+        *array::<N>::index(dst, i) =
+            rt::known(op_with_carry)(*array::<N>::index(dst, i), rhs_value, carry_in, &raw mut carry_out);
         // stop early when rhs is over and no carry is to be propagated.
         if !has_rhs_value && carry_out == 0 {
             break;
@@ -70,33 +69,33 @@ pub unsafe fn inplace_binop<const N: usize>(
 /// In-place addition. Returns carry.
 #[inline]
 pub unsafe fn add_with_carry<const N: usize>(dst: *mut array<N>, rhs: *const array<N>) -> usize {
-    inplace_binop::<N>(Some(add_with_carry_usize), dst, rhs)
+    inplace_binop::<N>(Some(math_extras::add_with_carry), dst, rhs)
 }
 
 /// In-place subtraction. Returns borrow.
 #[inline]
 pub unsafe fn sub_with_borrow<const N: usize>(dst: *mut array<N>, rhs: *const array<N>) -> usize {
-    inplace_binop::<N>(Some(sub_with_borrow_usize), dst, rhs)
+    inplace_binop::<N>(Some(math_extras::sub_with_borrow), dst, rhs)
 }
 
 /// In-place multiply-add. Returns carry.
 /// i.e., 'dst += b * c'
 #[inline]
-pub unsafe fn mul_add_with_carry_usize_2(dst: *mut array<2>, b: usize, c: usize) -> usize {
-    add_with_carry::<2>(dst, &mul2_usize(b, c).base)
+pub unsafe fn mul_add_with_carry(dst: *mut array<2>, b: usize, c: usize) -> usize {
+    add_with_carry::<2>(dst, &mul2(b, c).base)
 }
 
 /// An array of two elements serving as an accumulator during multiword
 /// computations.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Accumulator_usize {
+pub struct Accumulator {
     pub base: array<2>,
 }
 
-impl Accumulator_usize {
+impl Accumulator {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: array::<2> { Data: [0, 0] } } }
+    pub unsafe fn new() -> Self { Self { base: array::<2> { data: [0, 0] } } }
 
     #[inline]
     pub unsafe fn advance(this: *mut Self, carry_in: usize) -> usize {
@@ -123,24 +122,24 @@ pub unsafe fn multiply_with_carry<const O: usize, const M: usize>(
     lhs: *const array<M>,
     rhs: *const array<1>,
 ) -> usize {
-    let mut acc = Accumulator_usize::new();
-    let step = multiply_with_carry_Lambda::<O, M> { acc: &raw mut acc, lhs, rhs, dst };
+    let mut acc = Accumulator::new();
+    let step = MultiplyWithCarryClosure::<O, M> { acc: &raw mut acc, lhs, rhs, dst };
     for i in 0..O {
-        multiply_with_carry_Lambda::<O, M>::call(&raw const step, i);
+        MultiplyWithCarryClosure::<O, M>::call(&raw const step, i);
     }
-    Accumulator_usize::carry(&raw const acc)
+    Accumulator::carry(&raw const acc)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct multiply_with_carry_Lambda<const O: usize, const M: usize> {
-    pub acc: *mut Accumulator_usize,
+pub struct MultiplyWithCarryClosure<const O: usize, const M: usize> {
+    pub acc: *mut Accumulator,
     pub lhs: *const array<M>,
     pub rhs: *const array<1>,
     pub dst: *mut array<O>,
 }
 
-impl<const O: usize, const M: usize> multiply_with_carry_Lambda<O, M> {
+impl<const O: usize, const M: usize> MultiplyWithCarryClosure<O, M> {
     #[inline]
     pub unsafe fn call(this: *const Self, i: usize) {
         let lower_idx: usize = if i < 1 { 0 } else { i - 1 + 1 };
@@ -148,24 +147,27 @@ impl<const O: usize, const M: usize> multiply_with_carry_Lambda<O, M> {
         let mut carry: usize = 0;
         let mut j = lower_idx;
         while j <= upper_idx {
-            carry = carry.wrapping_add(mul_add_with_carry_usize_2(
+            carry = carry.wrapping_add(mul_add_with_carry(
                 (*this).acc as *mut array<2>,
-                *array::<M>::op_index_const((*this).lhs, j),
-                *array::<1>::op_index_const((*this).rhs, i.wrapping_sub(j)),
+                *array::<M>::index_const((*this).lhs, j),
+                *array::<1>::index_const((*this).rhs, i.wrapping_sub(j)),
             ));
             j = j.wrapping_add(1);
         }
-        *array::<O>::op_index((*this).dst, i) = Accumulator_usize::advance((*this).acc, carry);
+        *array::<O>::index((*this).dst, i) = Accumulator::advance((*this).acc, carry);
     }
 }
 
+pub trait QuickMulHi<const N: usize>: Sized {
+    unsafe fn quick_mul_hi(dst: Self, lhs: *const array<N>, rhs: *const array<N>);
+}
+
 #[inline(always)]
-pub unsafe fn quick_mul_hi_usize_1(dst: *mut array<1>, lhs: *const array<1>, rhs: *const array<1>) {
+pub unsafe fn quick_mul_hi_1(dst: *mut array<1>, lhs: *const array<1>, rhs: *const array<1>) {
     // LIBC_TYPES_HAS_INT64
     // LIBC_TYPES_HAS_INT128
-    *array::<1>::op_index(dst, 0) = hi_u128(
-        (*array::<1>::op_index_const(lhs, 0) as u128).wrapping_mul(*array::<1>::op_index_const(rhs, 0) as u128),
-    );
+    *array::<1>::index(dst, 0) =
+        hi_u128((*array::<1>::index_const(lhs, 0) as u128).wrapping_mul(*array::<1>::index_const(rhs, 0) as u128));
 }
 
 #[inline(always)]
@@ -174,123 +176,176 @@ pub unsafe fn quick_mul_hi<const N: usize, const M: usize>(
     lhs: *const array<N>,
     rhs: *const array<N>,
 ) {
-    let mut acc = Accumulator_usize::new();
+    let mut acc = Accumulator::new();
     let mut carry: usize = 0;
     // First round of accumulation for those at N - 1 in the full product.
     for i in 0..N {
-        carry = carry.wrapping_add(mul_add_with_carry_usize_2(
+        carry = carry.wrapping_add(mul_add_with_carry(
             &raw mut acc.base,
-            *array::<N>::op_index_const(lhs, i),
-            *array::<N>::op_index_const(rhs, N - 1 - i),
+            *array::<N>::index_const(lhs, i),
+            *array::<N>::index_const(rhs, N - 1 - i),
         ));
     }
     for i in N..2usize * N - 1 {
-        Accumulator_usize::advance(&raw mut acc, carry);
+        Accumulator::advance(&raw mut acc, carry);
         carry = 0;
         for j in i - N + 1..N {
-            carry = carry.wrapping_add(mul_add_with_carry_usize_2(
+            carry = carry.wrapping_add(mul_add_with_carry(
                 &raw mut acc.base,
-                *array::<N>::op_index_const(lhs, j),
-                *array::<N>::op_index_const(rhs, i - j),
+                *array::<N>::index_const(lhs, j),
+                *array::<N>::index_const(rhs, i - j),
             ));
         }
-        *array::<N>::op_index(dst, i - N) = Accumulator_usize::sum(&raw const acc);
+        *array::<N>::index(dst, i - N) = Accumulator::sum(&raw const acc);
     }
-    *array::<N>::back::<M>(dst) = Accumulator_usize::carry(&raw const acc);
+    *array::<N>::back::<M>(dst) = Accumulator::carry(&raw const acc);
+}
+
+impl QuickMulHi<1> for *mut array<1> {
+    #[inline(always)]
+    unsafe fn quick_mul_hi(dst: Self, lhs: *const array<1>, rhs: *const array<1>) { quick_mul_hi_1(dst, lhs, rhs) }
+}
+
+impl QuickMulHi<2> for *mut array<2> {
+    #[inline(always)]
+    unsafe fn quick_mul_hi(dst: Self, lhs: *const array<2>, rhs: *const array<2>) {
+        quick_mul_hi::<2, 1>(dst, lhs, rhs)
+    }
+}
+
+impl QuickMulHi<4> for *mut array<4> {
+    #[inline(always)]
+    unsafe fn quick_mul_hi(dst: Self, lhs: *const array<4>, rhs: *const array<4>) {
+        quick_mul_hi::<4, 3>(dst, lhs, rhs)
+    }
+}
+
+/// An enum for the shift function below.
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Direction {
+    LEFT,
+    RIGHT,
+}
+
+pub trait Shift: Sized {
+    unsafe fn shift(array: Self, offset: usize) -> Self;
 }
 
 /// A bitwise shift on an array of elements.
 /// 'offset' must be less than TOTAL_BITS (i.e., sizeof(word) * CHAR_BIT * N)
 /// otherwise the behavior is undefined.
 #[inline]
-pub unsafe fn shift_0_0_usize_2(array: array<2>, offset: usize) -> array<2> {
+pub unsafe fn shift_left_2(array: array<2>, offset: usize) -> array<2> {
     let mut tmp = bit_cast::<array<2>, u128>(&raw const array);
     tmp = tmp.wrapping_shl(offset as u32);
     bit_cast::<u128, array<2>>(&raw const tmp)
 }
 
 #[inline]
-pub unsafe fn shift_0_0_usize_4(mut array: array<4>, offset: usize) -> array<4> {
-    let WORD_BITS = numeric_limits_impl_usize_1::digits as usize;
+pub unsafe fn shift_left_4(mut array: array<4>, offset: usize) -> array<4> {
+    let word_bits = numeric_limits_impl::DIGITS as usize;
     if offset == 0 {
         return array;
     }
-    let at = shift_Lambda_328::<0> { _empty: 0 };
-    let safe_get_at = shift_Lambda_334::<0> { at: &raw const at, array: &raw mut array };
-    let index_offset = offset / WORD_BITS;
-    let bit_offset = offset % WORD_BITS;
-    let mut out = array::<4> { Data: [0; 4] };
+    let at = ShiftClosure::<{ Direction::LEFT as u32 }> { _empty: 0 };
+    let safe_get_at = ShiftClosure_2::<{ Direction::LEFT as u32 }> { at: &raw const at, array: &raw mut array };
+    let index_offset = offset / word_bits;
+    let bit_offset = offset % word_bits;
+    let mut out = array::<4> { data: [0; 4] };
     for index in 0..4usize {
-        let part1 =
-            shift_Lambda_334::<0>::multiword_call_usize_const_90cb0(&raw const safe_get_at, index + index_offset);
+        let part1 = ShiftClosure_2::<{ Direction::LEFT as u32 }>::call(&raw const safe_get_at, index + index_offset);
         let part2 =
-            shift_Lambda_334::<0>::multiword_call_usize_const_90cb0(&raw const safe_get_at, index + index_offset + 1);
-        let dst = array::<4>::op_index(
+            ShiftClosure_2::<{ Direction::LEFT as u32 }>::call(&raw const safe_get_at, index + index_offset + 1);
+        let dst = array::<4>::index(
             &raw mut out,
-            shift_Lambda_328::<0>::multiword_call_usize_const_6bc60(&raw const at, index) as u32 as usize,
+            ShiftClosure::<{ Direction::LEFT as u32 }>::call(&raw const at, index) as u32 as usize,
         );
         if bit_offset == 0 {
             *dst = part1; // no crosstalk between parts.
         } else {
-            *dst = (part1 << bit_offset) | (part2 >> (WORD_BITS - bit_offset));
+            *dst = (part1 << bit_offset) | (part2 >> (word_bits - bit_offset));
         }
     }
     out
 }
 
+pub trait Shift_2: Sized {
+    unsafe fn shift(array: Self, offset: usize) -> Self;
+}
+
 #[inline]
-pub unsafe fn shift_1_0_usize_2(array: array<2>, offset: usize) -> array<2> {
+pub unsafe fn shift_right_2(array: array<2>, offset: usize) -> array<2> {
     let mut tmp = bit_cast::<array<2>, u128>(&raw const array);
     tmp = tmp.wrapping_shr(offset as u32);
     bit_cast::<u128, array<2>>(&raw const tmp)
 }
 
 #[inline]
-pub unsafe fn shift_1_0_usize_4(mut array: array<4>, offset: usize) -> array<4> {
-    let WORD_BITS = numeric_limits_impl_usize_1::digits as usize;
+pub unsafe fn shift_right_4(mut array: array<4>, offset: usize) -> array<4> {
+    let word_bits = numeric_limits_impl::DIGITS as usize;
     if offset == 0 {
         return array;
     }
-    let at = shift_Lambda_328::<1> { _empty: 0 };
-    let safe_get_at = shift_Lambda_334::<1> { at: &raw const at, array: &raw mut array };
-    let index_offset = offset / WORD_BITS;
-    let bit_offset = offset % WORD_BITS;
-    let mut out = array::<4> { Data: [0; 4] };
+    let at = ShiftClosure::<{ Direction::RIGHT as u32 }> { _empty: 0 };
+    let safe_get_at = ShiftClosure_2::<{ Direction::RIGHT as u32 }> { at: &raw const at, array: &raw mut array };
+    let index_offset = offset / word_bits;
+    let bit_offset = offset % word_bits;
+    let mut out = array::<4> { data: [0; 4] };
     for index in 0..4usize {
-        let part1 =
-            shift_Lambda_334::<1>::multiword_call_usize_const_a0081(&raw const safe_get_at, index + index_offset);
+        let part1 = ShiftClosure_2::<{ Direction::RIGHT as u32 }>::call(&raw const safe_get_at, index + index_offset);
         let part2 =
-            shift_Lambda_334::<1>::multiword_call_usize_const_a0081(&raw const safe_get_at, index + index_offset + 1);
-        let dst = array::<4>::op_index(
+            ShiftClosure_2::<{ Direction::RIGHT as u32 }>::call(&raw const safe_get_at, index + index_offset + 1);
+        let dst = array::<4>::index(
             &raw mut out,
-            shift_Lambda_328::<1>::multiword_call_usize_const_54350(&raw const at, index) as u32 as usize,
+            ShiftClosure::<{ Direction::RIGHT as u32 }>::call(&raw const at, index) as u32 as usize,
         );
         if bit_offset == 0 {
             *dst = part1; // no crosstalk between parts.
         } else {
-            *dst = (part1 >> bit_offset) | (part2 << (WORD_BITS - bit_offset));
+            *dst = (part1 >> bit_offset) | (part2 << (word_bits - bit_offset));
         }
     }
     out
 }
 
+impl Shift for array<2> {
+    #[inline(always)]
+    unsafe fn shift(array: Self, offset: usize) -> Self { shift_left_2(array, offset) }
+}
+
+impl Shift for array<4> {
+    #[inline(always)]
+    unsafe fn shift(array: Self, offset: usize) -> Self { shift_left_4(array, offset) }
+}
+
+impl Shift_2 for array<2> {
+    #[inline(always)]
+    unsafe fn shift(array: Self, offset: usize) -> Self { shift_right_2(array, offset) }
+}
+
+impl Shift_2 for array<4> {
+    #[inline(always)]
+    unsafe fn shift(array: Self, offset: usize) -> Self { shift_right_4(array, offset) }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct shift_Lambda_328<const DIRECTION: u32> {
+pub struct ShiftClosure<const DIRECTION: u32> {
     pub _empty: u8,
 }
 
-impl shift_Lambda_328<0> {
+impl ShiftClosure<{ Direction::LEFT as u32 }> {
     #[inline]
-    pub unsafe fn multiword_call_usize_const_6bc60(this: *const Self, index: usize) -> i32 {
+    pub unsafe fn call(this: *const Self, index: usize) -> i32 {
         // reverse iteration when direction == LEFT.
         4i32.wrapping_sub(index as i32).wrapping_sub(1)
     }
 }
 
-impl shift_Lambda_328<1> {
+impl ShiftClosure<{ Direction::RIGHT as u32 }> {
     #[inline]
-    pub unsafe fn multiword_call_usize_const_54350(this: *const Self, index: usize) -> i32 {
+    pub unsafe fn call(this: *const Self, index: usize) -> i32 {
         // reverse iteration when direction == LEFT.
         index as i32
     }
@@ -298,38 +353,44 @@ impl shift_Lambda_328<1> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct shift_Lambda_334<const DIRECTION: u32> {
-    pub at: *const shift_Lambda_328<DIRECTION>,
+pub struct ShiftClosure_2<const DIRECTION: u32> {
+    pub at: *const ShiftClosure<DIRECTION>,
     pub array: *mut array<4>,
 }
 
-impl shift_Lambda_334<1> {
+impl<const DIRECTION: u32> ShiftClosure_2<DIRECTION> {
     #[inline]
-    pub unsafe fn multiword_call_usize_const_a0081(this: *const Self, index: usize) -> usize {
+    pub unsafe fn call(this: *const Self, index: usize) -> usize
+    where
+        ShiftClosure<DIRECTION>: Call,
+    {
         // return appropriate value when accessing out of bound elements.
-        let i = shift_Lambda_328::<1>::multiword_call_usize_const_54350((*this).at, index);
+        let i = <ShiftClosure<DIRECTION> as Call>::call((*this).at, index);
         if i < 0 {
             return 0;
         }
         if i >= 4 {
             return 0;
         }
-        *array::<4>::op_index((*this).array, i as u32 as usize)
+        *array::<4>::index((*this).array, i as u32 as usize)
     }
 }
 
-impl shift_Lambda_334<0> {
-    #[inline]
-    pub unsafe fn multiword_call_usize_const_90cb0(this: *const Self, index: usize) -> usize {
-        // return appropriate value when accessing out of bound elements.
-        let i = shift_Lambda_328::<0>::multiword_call_usize_const_6bc60((*this).at, index);
-        if i < 0 {
-            return 0;
-        }
-        if i >= 4 {
-            return 0;
-        }
-        *array::<4>::op_index((*this).array, i as u32 as usize)
+pub trait Call: Sized {
+    unsafe fn call(this: *const Self, index: usize) -> i32;
+}
+
+impl Call for ShiftClosure<{ Direction::LEFT as u32 }> {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, index: usize) -> i32 {
+        ShiftClosure::<{ Direction::LEFT as u32 }>::call(this, index)
+    }
+}
+
+impl Call for ShiftClosure<{ Direction::RIGHT as u32 }> {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, index: usize) -> i32 {
+        ShiftClosure::<{ Direction::RIGHT as u32 }>::call(this, index)
     }
 }
 
@@ -339,9 +400,9 @@ pub unsafe fn countl_zero<const N: usize>(val: *const array<N>) -> i32 {
     // iterating backward
     let mut bit_count: i32 = 0;
     for i in 0..N {
-        let word_count = countl_zero_usize(*array::<N>::op_index_const(val, N - i - 1));
+        let word_count = bit::countl_zero(*array::<N>::index_const(val, N - i - 1));
         bit_count = bit_count.wrapping_add(word_count);
-        if word_count != numeric_limits_impl_usize_1::digits {
+        if word_count != numeric_limits_impl::DIGITS {
             break;
         }
     }
@@ -350,149 +411,216 @@ pub unsafe fn countl_zero<const N: usize>(val: *const array<N>) -> i32 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BigInt<const Bits: usize, const N: usize> {
+pub struct BigInt<const BITS: usize, const N: usize> {
     pub val: array<N>,
 }
 
 impl BigInt<128, 2> {
-    pub const __llvm_libc_cr_BITS_bc75d: usize = 128;
+    pub const BITS: usize = 128;
 
-    pub const __llvm_libc_cr_WORD_COUNT_20684: usize = 128 / WORD_SIZE;
+    pub const WORD_COUNT: usize = 128 / WORD_SIZE;
 
     /// Initialize the first word to |v| and the rest to 0.
     #[inline]
-    pub unsafe fn ctor_u128_void(this: *mut Self, mut v: u128) {
-        (*this).val = array::<2> { Data: [0; 2] };
+    pub unsafe fn construct_from_v_u128(this: *mut Self, mut v: u128) {
+        (*this).val = array::<2> { data: [0; 2] };
         let is_neg = v < 0;
-        for i in 0..Self::__llvm_libc_cr_WORD_COUNT_20684 {
+        for i in 0..Self::WORD_COUNT {
             if v == 0 {
-                Self::extend::<{ Self::__llvm_libc_cr_WORD_COUNT_20684 }>(this, i, is_neg);
+                Self::extend::<{ Self::WORD_COUNT }>(this, i, is_neg);
                 return;
             }
-            *array::<2>::op_index(&raw mut (*this).val, i) = v as usize;
+            *array::<2>::index(&raw mut (*this).val, i) = v as usize;
             v = v.wrapping_shr(WORD_SIZE as u32);
         }
     }
 
     #[inline]
-    pub unsafe fn ctor_u32_void(this: *mut Self, mut v: u32) {
-        (*this).val = array::<2> { Data: [0; 2] };
+    pub unsafe fn construct_from_v_u32(this: *mut Self, mut v: u32) {
+        (*this).val = array::<2> { data: [0; 2] };
         let is_neg = v < 0;
-        for i in 0..Self::__llvm_libc_cr_WORD_COUNT_20684 {
+        for i in 0..Self::WORD_COUNT {
             if v == 0 {
-                Self::extend::<{ Self::__llvm_libc_cr_WORD_COUNT_20684 }>(this, i, is_neg);
+                Self::extend::<{ Self::WORD_COUNT }>(this, i, is_neg);
                 return;
             }
-            *array::<2>::op_index(&raw mut (*this).val, i) = v as usize;
+            *array::<2>::index(&raw mut (*this).val, i) = v as usize;
             v = 0;
         }
     }
 
     #[inline]
-    pub unsafe fn op_add_assign(this: *mut Self, other: *const Self) -> *mut Self {
+    pub unsafe fn add_assign(this: *mut Self, other: *const Self) -> *mut Self {
         Self::add_overflow(this, other); // Returned carry value is ignored.
         this
     }
 
     #[inline]
-    pub unsafe fn __llvm_libc_cr_op_sub_BigInt_128_0_ref_const_37126(self, other: *const Self) -> Self {
+    pub unsafe fn sub(self, other: *const Self) -> Self {
         let mut result = self;
         Self::sub_overflow(&raw mut result, other); // Returned carry value is ignored.
         result
     }
 
     #[inline]
-    pub unsafe fn __llvm_libc_cr_op_sub_BigInt_128_0_ref_const_c1813(self, other: *mut Self) -> Self {
+    pub unsafe fn sub_move(self, other: *mut Self) -> Self {
         let mut result = self;
         Self::sub_overflow(&raw mut result, other); // Returned carry value is ignored.
         result
     }
 
     #[inline]
-    pub unsafe fn __llvm_libc_cr_op_shl_assign_usize_df13b(this: *mut Self, s: usize) -> *mut Self {
-        (*this).val = shift_0_0_usize_2((*this).val, s);
-        this
-    }
+    pub unsafe fn shl(self, s: usize) -> Self { Self::new(shift_left_2(self.val, s)) }
 
     #[inline]
-    pub unsafe fn __llvm_libc_cr_op_shl_usize_const_1f221(self, s: usize) -> Self {
-        Self::new(shift_0_0_usize_2(self.val, s))
-    }
+    pub unsafe fn shr(self, s: usize) -> Self { Self::new(shift_right_2(self.val, s)) }
 
     #[inline]
-    pub unsafe fn __llvm_libc_cr_op_shr_assign_usize_daffb(this: *mut Self, s: usize) -> *mut Self {
-        (*this).val = shift_1_0_usize_2((*this).val, s);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn __llvm_libc_cr_op_shr_usize_const_e7c8a(self, s: usize) -> Self {
-        Self::new(shift_1_0_usize_2(self.val, s))
-    }
-
-    #[inline]
-    pub unsafe fn op_not(this: *const Self) -> Self {
+    pub unsafe fn bitnot(this: *const Self) -> Self {
         let mut result: Self = rt::zeroed!(Self);
-        for i in 0..Self::__llvm_libc_cr_WORD_COUNT_20684 {
-            *Self::op_index(&raw mut result, i) = !*array::<2>::op_index_const(&raw const (*this).val, i);
+        for i in 0..Self::WORD_COUNT {
+            *Self::index_mut(&raw mut result, i) = !*array::<2>::index_const(&raw const (*this).val, i);
         }
         result
     }
 }
 
 impl BigInt<256, 4> {
-    pub const __llvm_libc_cr_BITS_6db32: usize = 256;
+    pub const BITS: usize = 256;
 
-    pub const __llvm_libc_cr_WORD_COUNT_d24bf: usize = 256 / WORD_SIZE;
+    pub const WORD_COUNT: usize = 256 / WORD_SIZE;
 
     #[inline]
-    pub unsafe fn new_array_usize_4_ref(words: *const array<4>) -> Self {
-        let mut this = Self { val: array::<4> { Data: [0; 4] } };
+    pub unsafe fn from_256(words: *const array<4>) -> Self {
+        let mut this = Self { val: array::<4> { data: [0; 4] } };
         this.val = *words;
         this
     }
 
     #[inline]
-    pub unsafe fn __llvm_libc_cr_op_sub_BigInt_256_0_ref_const_163ff(this: *const Self, other: *const Self) -> Self {
+    pub unsafe fn sub(this: *const Self, other: *const Self) -> Self {
         let mut result = *this;
         Self::sub_overflow(&raw mut result, other); // Returned carry value is ignored.
         result
     }
 
     #[inline]
-    pub unsafe fn __llvm_libc_cr_op_sub_BigInt_256_0_ref_const_5ee2d(this: *const Self, other: *mut Self) -> Self {
+    pub unsafe fn sub_move(this: *const Self, other: *mut Self) -> Self {
         let mut result = *this;
         Self::sub_overflow(&raw mut result, other); // Returned carry value is ignored.
         result
     }
 
     #[inline]
-    pub unsafe fn __llvm_libc_cr_op_shl_assign_usize_13f2b(this: *mut Self, s: usize) -> *mut Self {
-        (*this).val = shift_0_0_usize_4((*this).val, s);
-        this
-    }
+    pub unsafe fn shl(this: *const Self, s: usize) -> Self { Self::from_256(&shift_left_4((*this).val, s)) }
 
     #[inline]
-    pub unsafe fn __llvm_libc_cr_op_shl_usize_const_af6fc(this: *const Self, s: usize) -> Self {
-        Self::new_array_usize_4_ref(&shift_0_0_usize_4((*this).val, s))
-    }
-
-    #[inline]
-    pub unsafe fn __llvm_libc_cr_op_shr_assign_usize_ab2e7(this: *mut Self, s: usize) -> *mut Self {
-        (*this).val = shift_1_0_usize_4((*this).val, s);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn __llvm_libc_cr_op_shr_usize_const_6f452(this: *const Self, s: usize) -> Self {
-        Self::new_array_usize_4_ref(&shift_1_0_usize_4((*this).val, s))
-    }
+    pub unsafe fn shr(this: *const Self, s: usize) -> Self { Self::from_256(&shift_right_4((*this).val, s)) }
 }
 
 pub const WORD_SIZE: usize = size_of::<usize>() * 8;
 
 impl BigInt<64, 1> {
-    pub const __llvm_libc_cr_WORD_COUNT_a7428: usize = 64 / WORD_SIZE;
+    pub const WORD_COUNT: usize = 64 / WORD_SIZE;
+}
+
+impl<const BITS: usize, const N: usize> BigInt<BITS, N> {
+    /// Construct a BigInt from a C array.
+    #[inline]
+    pub unsafe fn construct<const M: usize>(this: *mut Self, nums: *const [usize; N]) {
+        (*this).val = array::<N> { data: [0; N] };
+        for i in 0..M {
+            *array::<N>::index(&raw mut (*this).val, i) = *(nums as *const usize).add(i);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn new(words: array<N>) -> Self {
+        let mut this = Self { val: array::<N> { data: [0; N] } };
+        this.val = words;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn construct_from_v<const M: usize>(this: *mut Self, mut v: i32) {
+        (*this).val = array::<N> { data: [0; N] };
+        let is_neg = v < 0;
+        for i in 0..M {
+            if v == 0 {
+                Self::extend::<M>(this, i, is_neg);
+                return;
+            }
+            *array::<N>::index(&raw mut (*this).val, i) = v as usize;
+            v = 0;
+        }
+    }
+
+    #[inline]
+    pub unsafe fn construct_from_v_usize<const M: usize>(this: *mut Self, mut v: usize) {
+        (*this).val = array::<N> { data: [0; N] };
+        let is_neg = v < 0;
+        for i in 0..M {
+            if v == 0 {
+                Self::extend::<M>(this, i, is_neg);
+                return;
+            }
+            *array::<N>::index(&raw mut (*this).val, i) = v;
+            v = 0;
+        }
+    }
+
+    #[inline]
+    pub unsafe fn to_usize(this: *const Self) -> usize { Self::to(this) }
+
+    #[inline]
+    pub unsafe fn to(this: *const Self) -> usize {
+        let lo = *array::<N>::index_const(&raw const (*this).val, 0);
+        lo
+    }
+
+    #[inline]
+    pub unsafe fn is_zero(this: *const Self) -> bool {
+        for part in rt::values(array::<N>::begin(&raw const (*this).val), array::<N>::end(&raw const (*this).val)) {
+            if part != 0 {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// Add 'rhs' to this number and store the result in this number.
+    /// Returns the carry value produced by the addition operation.
+    #[inline]
+    pub unsafe fn add_overflow(this: *mut Self, rhs: *const Self) -> usize {
+        add_with_carry::<N>(&raw mut (*this).val, &raw const (*rhs).val)
+    }
+
+    /// This will only apply when initializing a variable from constant values, so
+    /// it will always use the constexpr version of add_with_carry.
+    #[inline]
+    pub unsafe fn add(this: *const Self, other: *mut Self) -> Self {
+        // We use addition commutativity to reuse 'other' and prevent allocation.
+        Self::add_overflow(other, this); // Returned carry value is ignored.
+        *other
+    }
+
+    /// Subtract 'rhs' to this number and store the result in this number.
+    /// Returns the carry value produced by the subtraction operation.
+    #[inline]
+    pub unsafe fn sub_overflow(this: *mut Self, rhs: *const Self) -> usize {
+        sub_with_borrow::<N>(&raw mut (*this).val, &raw const (*rhs).val)
+    }
+
+    /// Return the full product.
+    #[inline]
+    pub unsafe fn ful_mul<const M: usize, const K: usize>(
+        this: *const Self,
+        other: *const BigInt<64, 1>,
+    ) -> BigInt<M, K> {
+        let mut result: BigInt<M, K> = rt::zeroed::<BigInt<M, K>>();
+        multiply_with_carry::<K, N>(&raw mut result.val, &raw const (*this).val, &raw const (*other).val);
+        result
+    }
 
     /// Fast hi part of the full product.  The normal product `operator*` returns
     /// `Bits` least significant bits of the full product, while this function will
@@ -521,208 +649,127 @@ impl BigInt<64, 1> {
     ///    256      4        16          10            3
     ///    512      8        64          36            7
     #[inline(always)]
-    pub unsafe fn quick_mul_hi_BigInt_64_0_ref(this: *const Self, other: *const Self) -> Self {
-        let mut result: Self = rt::zeroed!(Self);
-        quick_mul_hi_usize_1(&raw mut result.val, &raw const (*this).val, &raw const (*other).val);
+    pub unsafe fn quick_mul_hi(this: *const Self, other: *const Self) -> Self
+    where
+        *mut array<N>: QuickMulHi<N>,
+    {
+        let mut result: Self = rt::zeroed::<BigInt<BITS, N>>();
+        <*mut array<N> as QuickMulHi<N>>::quick_mul_hi(
+            &raw mut result.val,
+            &raw const (*this).val,
+            &raw const (*other).val,
+        );
         result
     }
-}
-
-impl<const Bits: usize, const N: usize> BigInt<Bits, N> {
-    /// Construct a BigInt from a C array.
-    #[inline]
-    pub unsafe fn ctor_usize_array_ref<const M: usize>(this: *mut Self, nums: *const [usize; N]) {
-        (*this).val = array::<N> { Data: [0; N] };
-        for i in 0..M {
-            *array::<N>::op_index(&raw mut (*this).val, i) = *(nums as *const usize).add(i);
-        }
-    }
 
     #[inline]
-    pub unsafe fn new(words: array<N>) -> Self {
-        let mut this = Self { val: array::<N> { Data: [0; N] } };
-        this.val = words;
+    pub unsafe fn shl_assign(this: *mut Self, s: usize) -> *mut Self
+    where
+        array<N>: Shift,
+    {
+        (*this).val = <array<N> as Shift>::shift((*this).val, s);
         this
     }
 
     #[inline]
-    pub unsafe fn ctor<const M: usize>(this: *mut Self, mut v: i32) {
-        (*this).val = array::<N> { Data: [0; N] };
-        let is_neg = v < 0;
-        for i in 0..M {
-            if v == 0 {
-                Self::extend::<M>(this, i, is_neg);
-                return;
-            }
-            *array::<N>::op_index(&raw mut (*this).val, i) = v as usize;
-            v = 0;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_usize<const M: usize>(this: *mut Self, mut v: usize) {
-        (*this).val = array::<N> { Data: [0; N] };
-        let is_neg = v < 0;
-        for i in 0..M {
-            if v == 0 {
-                Self::extend::<M>(this, i, is_neg);
-                return;
-            }
-            *array::<N>::op_index(&raw mut (*this).val, i) = v;
-            v = 0;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn to_usize(this: *const Self) -> usize { Self::to(this) }
-
-    #[inline]
-    pub unsafe fn to(this: *const Self) -> usize {
-        let lo = *array::<N>::op_index_const(&raw const (*this).val, 0);
-        lo
-    }
-
-    #[inline]
-    pub unsafe fn is_zero(this: *const Self) -> bool {
-        for part in rt::values(array::<N>::begin(&raw const (*this).val), array::<N>::end(&raw const (*this).val)) {
-            if part != 0 {
-                return false;
-            }
-        }
-        true
-    }
-
-    /// Add 'rhs' to this number and store the result in this number.
-    /// Returns the carry value produced by the addition operation.
-    #[inline]
-    pub unsafe fn add_overflow(this: *mut Self, rhs: *const Self) -> usize {
-        add_with_carry::<N>(&raw mut (*this).val, &raw const (*rhs).val)
-    }
-
-    /// This will only apply when initializing a variable from constant values, so
-    /// it will always use the constexpr version of add_with_carry.
-    #[inline]
-    pub unsafe fn op_add(this: *const Self, other: *mut Self) -> Self {
-        // We use addition commutativity to reuse 'other' and prevent allocation.
-        Self::add_overflow(other, this); // Returned carry value is ignored.
-        *other
-    }
-
-    /// Subtract 'rhs' to this number and store the result in this number.
-    /// Returns the carry value produced by the subtraction operation.
-    #[inline]
-    pub unsafe fn sub_overflow(this: *mut Self, rhs: *const Self) -> usize {
-        sub_with_borrow::<N>(&raw mut (*this).val, &raw const (*rhs).val)
-    }
-
-    /// Return the full product.
-    #[inline]
-    pub unsafe fn ful_mul<const M: usize, const K: usize>(
-        this: *const Self,
-        other: *const BigInt<64, 1>,
-    ) -> BigInt<M, K> {
-        let mut result: BigInt<M, K> = rt::zeroed::<BigInt<M, K>>();
-        multiply_with_carry::<K, N>(&raw mut result.val, &raw const (*this).val, &raw const (*other).val);
-        result
-    }
-
-    #[inline(always)]
-    pub unsafe fn quick_mul_hi<const M: usize>(this: *const Self, other: *const Self) -> Self {
-        let mut result: Self = rt::zeroed::<BigInt<Bits, N>>();
-        quick_mul_hi::<N, M>(&raw mut result.val, &raw const (*this).val, &raw const (*other).val);
-        result
+    pub unsafe fn shr_assign(this: *mut Self, s: usize) -> *mut Self
+    where
+        array<N>: Shift_2,
+    {
+        (*this).val = <array<N> as Shift_2>::shift((*this).val, s);
+        this
     }
 
     /// Return the i-th word of the number.
     #[inline]
-    pub unsafe fn op_index_const(this: *const Self, i: usize) -> *const usize {
-        array::<N>::op_index_const(&raw const (*this).val, i)
+    pub unsafe fn index(this: *const Self, i: usize) -> *const usize {
+        array::<N>::index_const(&raw const (*this).val, i)
     }
 
     /// Return the i-th word of the number.
     #[inline]
-    pub unsafe fn op_index(this: *mut Self, i: usize) -> *mut usize { array::<N>::op_index(&raw mut (*this).val, i) }
+    pub unsafe fn index_mut(this: *mut Self, i: usize) -> *mut usize { array::<N>::index(&raw mut (*this).val, i) }
 
     #[inline]
     pub unsafe fn extend<const M: usize>(this: *mut Self, index: usize, is_neg: bool) {
-        let value: usize = if is_neg { numeric_limits_impl_usize_1::max() } else { numeric_limits_impl_usize_1::min() };
+        let value: usize = if is_neg { numeric_limits_impl::max() } else { numeric_limits_impl::min() };
         for i in index..M {
-            *array::<N>::op_index(&raw mut (*this).val, i) = value;
+            *array::<N>::index(&raw mut (*this).val, i) = value;
         }
     }
 }
 
 /// & and &=
 #[inline]
-pub unsafe fn op_and<const Bits: usize, const N: usize, const M: usize>(
-    lhs: *const BigInt<Bits, N>,
-    rhs: *const BigInt<Bits, N>,
-) -> BigInt<Bits, N> {
+pub unsafe fn bitand<const BITS: usize, const N: usize, const M: usize>(
+    lhs: *const BigInt<BITS, N>,
+    rhs: *const BigInt<BITS, N>,
+) -> BigInt<BITS, N> {
     // & and &=
-    let mut result: BigInt<Bits, N> = rt::zeroed::<BigInt<Bits, N>>();
+    let mut result: BigInt<BITS, N> = rt::zeroed::<BigInt<BITS, N>>();
     for i in 0..M {
-        *BigInt::<Bits, N>::op_index(&raw mut result, i) =
-            *BigInt::<Bits, N>::op_index_const(lhs, i) & *BigInt::<Bits, N>::op_index_const(rhs, i);
+        *BigInt::<BITS, N>::index_mut(&raw mut result, i) =
+            *BigInt::<BITS, N>::index(lhs, i) & *BigInt::<BITS, N>::index(rhs, i);
     }
     result
 }
 
 #[inline]
-pub unsafe fn op_and_assign(lhs: *mut BigInt<128, 2>, rhs: *const BigInt<128, 2>) -> BigInt<128, 2> {
+pub unsafe fn bitand_assign(lhs: *mut BigInt<128, 2>, rhs: *const BigInt<128, 2>) -> BigInt<128, 2> {
     // & and &=
-    for i in 0..BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 {
-        *BigInt::<128, 2>::op_index(lhs, i) &= *BigInt::<128, 2>::op_index_const(rhs, i);
+    for i in 0..BigInt::<128, 2>::WORD_COUNT {
+        *BigInt::<128, 2>::index_mut(lhs, i) &= *BigInt::<128, 2>::index(rhs, i);
     }
     *lhs
 }
 
 /// | and |=
 #[inline]
-pub unsafe fn op_or(lhs: *const BigInt<128, 2>, rhs: *const BigInt<128, 2>) -> BigInt<128, 2> {
+pub unsafe fn bitor(lhs: *const BigInt<128, 2>, rhs: *const BigInt<128, 2>) -> BigInt<128, 2> {
     // | and |=
     let mut result: BigInt<128, 2> = rt::zeroed!(BigInt<128, 2>);
-    for i in 0..BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 {
-        *BigInt::<128, 2>::op_index(&raw mut result, i) =
-            *BigInt::<128, 2>::op_index_const(lhs, i) | *BigInt::<128, 2>::op_index_const(rhs, i);
+    for i in 0..BigInt::<128, 2>::WORD_COUNT {
+        *BigInt::<128, 2>::index_mut(&raw mut result, i) =
+            *BigInt::<128, 2>::index(lhs, i) | *BigInt::<128, 2>::index(rhs, i);
     }
     result
 }
 
 #[inline]
-pub unsafe fn op_ge<const Bits: usize, const N: usize, const M: usize>(
-    lhs: *const BigInt<Bits, N>,
-    rhs: *const BigInt<Bits, N>,
+pub unsafe fn ge<const BITS: usize, const N: usize, const M: usize>(
+    lhs: *const BigInt<BITS, N>,
+    rhs: *const BigInt<BITS, N>,
 ) -> bool {
-    cmp::<Bits, N, M>(lhs, rhs) >= 0
+    cmp::<BITS, N, M>(lhs, rhs) >= 0
 }
 
 #[inline]
-pub unsafe fn op_lt(lhs: *const BigInt<128, 2>, rhs: *const BigInt<128, 2>) -> bool {
-    cmp::<128, 2, { BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(lhs, rhs) < 0
+pub unsafe fn lt(lhs: *const BigInt<128, 2>, rhs: *const BigInt<128, 2>) -> bool {
+    cmp::<128, 2, { BigInt::<128, 2>::WORD_COUNT }>(lhs, rhs) < 0
 }
 
 #[inline]
-pub unsafe fn op_le(lhs: *const BigInt<128, 2>, rhs: *const BigInt<128, 2>) -> bool {
-    cmp::<128, 2, { BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(lhs, rhs) <= 0
+pub unsafe fn le(lhs: *const BigInt<128, 2>, rhs: *const BigInt<128, 2>) -> bool {
+    cmp::<128, 2, { BigInt::<128, 2>::WORD_COUNT }>(lhs, rhs) <= 0
 }
 
 #[inline]
-pub unsafe fn cmp<const Bits: usize, const N: usize, const M: usize>(
-    lhs: *const BigInt<Bits, N>,
-    rhs: *const BigInt<Bits, N>,
+pub unsafe fn cmp<const BITS: usize, const N: usize, const M: usize>(
+    lhs: *const BigInt<BITS, N>,
+    rhs: *const BigInt<BITS, N>,
 ) -> i32 {
-    let compare = cmp_Lambda::<Bits> { _empty: 0 };
+    let compare = CmpClosure::<BITS> { _empty: 0 };
     let mut i = M;
     while {
-        let v_1 = i;
-        i = v_1.wrapping_sub(1);
-        v_1
+        let v = i;
+        i = v.wrapping_sub(1);
+        v
     } > 0
     {
-        let cmp = cmp_Lambda::<Bits>::call(
+        let cmp = CmpClosure::<BITS>::call(
             &raw const compare,
-            *BigInt::<Bits, N>::op_index_const(lhs, i),
-            *BigInt::<Bits, N>::op_index_const(rhs, i),
+            *BigInt::<BITS, N>::index(lhs, i),
+            *BigInt::<BITS, N>::index(rhs, i),
         );
         if cmp != 0 {
             return cmp;
@@ -733,11 +780,11 @@ pub unsafe fn cmp<const Bits: usize, const N: usize, const M: usize>(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct cmp_Lambda<const Bits: usize> {
+pub struct CmpClosure<const BITS: usize> {
     pub _empty: u8,
 }
 
-impl<const Bits: usize> cmp_Lambda<Bits> {
+impl<const BITS: usize> CmpClosure<BITS> {
     #[inline]
     pub unsafe fn call(this: *const Self, a: usize, b: usize) -> i32 {
         if a == b {
@@ -752,6 +799,6 @@ impl<const Bits: usize> cmp_Lambda<Bits> {
 
 /// Specialization of cpp::countl_zero ('bit.h') for BigInt.
 #[inline]
-pub unsafe fn countl_zero_1281<const N: usize, const M: usize>(value: *const BigInt<N, M>) -> i32 {
+pub unsafe fn countl_zero_bigint<const N: usize, const M: usize>(value: *const BigInt<N, M>) -> i32 {
     countl_zero::<M>(&raw const (*value).val)
 }

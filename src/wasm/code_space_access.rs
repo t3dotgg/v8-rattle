@@ -5,11 +5,9 @@
 //
 // From src/wasm/code-space-access.cc, src/wasm/code-space-access.h
 
+use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::experimental::redline::base::json_parser::Construct;
 use crate::src::common::code_memory_access::RwxMemoryWriteScope;
-
-impl CodeSpaceWriteScope {
-    pub unsafe fn ctor(this: *mut Self) { _ = RwxMemoryWriteScope::new(c"For wasm::CodeSpaceWriteScope.".as_ptr()); }
-}
 
 /// Within the scope, the code space is writable (and for Apple M1 also not
 /// executable). After the last (nested) scope is destructed, the code space is
@@ -37,15 +35,31 @@ impl CodeSpaceWriteScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeSpaceWriteScope {
-    pub rwx_write_scope_: RwxMemoryWriteScope,
-}
-
-impl rt::Destroy for CodeSpaceWriteScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut CodeSpaceWriteScope) { CodeSpaceWriteScope::dtor(this) }
+    pub rwx_write_scope: RwxMemoryWriteScope,
 }
 
 impl CodeSpaceWriteScope {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { RwxMemoryWriteScope::dtor(&raw mut (*this).rwx_write_scope_); }
+    pub unsafe fn destroy(this: *mut Self) { RwxMemoryWriteScope::destroy(&raw mut (*this).rwx_write_scope); }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for CodeSpaceWriteScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { CodeSpaceWriteScope::destroy(this) }
+}
+
+impl rt::Destroy for CodeSpaceWriteScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut CodeSpaceWriteScope) { CodeSpaceWriteScope::destroy(this) }
+}
+
+impl CodeSpaceWriteScope {
+    pub unsafe fn construct(this: *mut Self) {
+        _ = RwxMemoryWriteScope::new(c"For wasm::CodeSpaceWriteScope.".as_ptr());
+    }
+}
+
+impl Construct for CodeSpaceWriteScope {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self) { CodeSpaceWriteScope::construct(this) }
 }

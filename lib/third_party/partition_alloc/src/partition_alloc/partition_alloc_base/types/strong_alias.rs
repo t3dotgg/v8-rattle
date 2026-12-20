@@ -68,16 +68,16 @@ use crate::opaque::EnableMemoryTaggingTag;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrongAlias<TagType> {
-    pub value_: bool,
+    pub value: bool,
     pub _of: std::marker::PhantomData<TagType>,
 }
 
 impl<TagType: Copy> StrongAlias<TagType> {
     #[inline]
-    pub unsafe fn new(v: bool) -> Self { Self { value_: v, _of: std::marker::PhantomData } }
+    pub unsafe fn new(v: bool) -> Self { Self { value: v, _of: std::marker::PhantomData } }
 }
 
 impl StrongAlias<EnableMemoryTaggingTag> {
     #[inline]
-    pub unsafe fn to_bool_ref(this: *const Self) -> *const bool { &raw const (*this).value_ }
+    pub unsafe fn to_bool(this: *const Self) -> *const bool { &raw const (*this).value }
 }

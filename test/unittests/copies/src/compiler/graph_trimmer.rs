@@ -11,14 +11,14 @@ impl GraphTrimmer {
     /// Trim nodes in the {graph} that are not reachable from either {graph->end()}
     /// or any of the roots in the sequence [{begin},{end}[.
     #[inline]
-    pub unsafe fn TrimGraph_const_Node_ptr_ptr(this: *mut Self, mut begin: *const *mut Node, end: *const *mut Node) {
+    pub unsafe fn trim_graph_with_begin_2(this: *mut Self, mut begin: *const *mut Node, end: *const *mut Node) {
         while begin != end {
             let node = *begin;
             begin = begin.add(1);
-            if !Node::IsDead(node) {
-                Self::MarkAsLive(this, node);
+            if !Node::is_dead(node) {
+                Self::mark_as_live(this, node);
             }
         }
-        Self::TrimGraph(this);
+        Self::trim_graph(this);
     }
 }

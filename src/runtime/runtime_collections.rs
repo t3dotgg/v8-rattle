@@ -4,57 +4,61 @@
 //
 // From src/runtime/runtime-collections.cc
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::src::common::globals::allocation_type;
-use crate::src::common::message_template::message_template;
+use crate::src::common::globals::{AllocationType, ArgumentsType};
+use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::arguments::Arguments;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
+use crate::src::objects::casting::cast;
 use crate::src::objects::js_collection::{JSCollection, JSMap, JSSet, JSWeakCollection};
-use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
+use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet, OrderedHashTable};
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::roots::roots::ReadOnlyRoots;
 
-pub unsafe fn Runtime_TheHole(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_TheHole(args, isolate).base.ptr()
+pub unsafe fn runtime_the_hole(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_the_hole_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_TheHole(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value().base.base.base)
+pub unsafe fn runtime_the_hole_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).the_hole_value().base.base.base)
 }
 
-pub unsafe fn Runtime_OrderedHashSetGrow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_OrderedHashSetGrow(args, isolate).base.ptr()
+pub unsafe fn runtime_ordered_hash_set_grow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_ordered_hash_set_grow_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_OrderedHashSetGrow(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_ordered_hash_set_grow_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut table = args.at::<OrderedHashSet>(0);
-    let method_name = args.at::<String_>(1);
-    let table_candidate =
-        OrderedHashTable::<OrderedHashSet, 1>::EnsureCapacityForAdding_Handle_Handle_OrderedHashSet(isolate, table);
-    if !table_candidate.internal_ToHandle_T_const_64_1503d(&raw mut table) {
-        // Replace generic RangeError exception with a more descriptive one.
+    let method_name = args.at::<String>(1);
+    let table_candidate = OrderedHashTable::<OrderedHashSet, 1>::ensure_capacity_for_adding(isolate, table);
+    if !table_candidate.to_handle(&raw mut table) {
+        // Replace generic range_error exception with a more descriptive one.
         Isolate::clear_exception(isolate);
-        return Isolate::Throw(
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_range_error_with_args_string(
                     Isolate::factory(isolate),
-                    message_template::kOutOfMemory,
+                    MessageTemplate::OutOfMemory,
                     method_name,
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -62,43 +66,44 @@ pub unsafe fn __RT_impl_Runtime_OrderedHashSetGrow(args: Arguments<0>, isolate: 
             false,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(table.internal_op_deref_const_a21ff().base.base)
+    TaggedObject::from_tagged_impl(table.deref().base.base)
 }
 
-pub unsafe fn Runtime_SetGrow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_SetGrow(args, isolate).base.ptr()
+pub unsafe fn runtime_set_grow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_set_grow_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_SetGrow(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_set_grow_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let holder = DirectHandle::<JSSet>::internal_new_T_674_f08ef(args.at::<JSSet>(0));
-    let mut table = Handle::<OrderedHashSet>::internal_new_T_Isolate_ptr_8d6f3(
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<OrderedHashSet>(
-            JSCollection::table(holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSCollection),
-            SourceLocation::CurrentIfDebug(),
-        ),
+    let holder = DirectHandle::<JSSet>::from_handle(args.at::<JSSet>(0));
+    let mut table = Handle::<OrderedHashSet>::with_object(
+        cast::<TaggedObject, Tagged<OrderedHashSet>, OrderedHashSet, Object>(JSCollection::table(
+            holder.arrow().arrow().arrow() as *const JSCollection,
+        )),
         isolate,
     );
-    let table_candidate =
-        OrderedHashTable::<OrderedHashSet, 1>::EnsureCapacityForAdding_Handle_Handle_OrderedHashSet(isolate, table);
-    if !table_candidate.internal_ToHandle_T_const_64_1503d(&raw mut table) {
-        // Replace generic RangeError exception with a more descriptive one.
+    let table_candidate = OrderedHashTable::<OrderedHashSet, 1>::ensure_capacity_for_adding(isolate, table);
+    if !table_candidate.to_handle(&raw mut table) {
+        // Replace generic range_error exception with a more descriptive one.
         Isolate::clear_exception(isolate);
-        return Isolate::Throw(
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_range_error_with_args_string(
                     Isolate::factory(isolate),
-                    message_template::kCollectionGrowFailed,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    MessageTemplate::CollectionGrowFailed,
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Set".as_ptr(),
-                        allocation_type::kYoung,
+                        AllocationType::Young,
                     ),
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -107,109 +112,122 @@ pub unsafe fn __RT_impl_Runtime_SetGrow(args: Arguments<0>, isolate: *mut Isolat
         );
     }
     JSCollection::set_table(
-        holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSCollection,
-        Tagged_Object::new_TaggedImpl_1_usize(table.internal_op_deref_const_a21ff().base.base),
-        UPDATE_WRITE_BARRIER,
+        holder.arrow().arrow().arrow() as *mut JSCollection,
+        TaggedObject::from_tagged_impl(table.deref().base.base),
+        WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn Runtime_SetShrink(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_SetShrink(args, isolate).base.ptr()
+pub unsafe fn runtime_set_shrink(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_set_shrink_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_SetShrink(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_set_shrink_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let holder = DirectHandle::<JSSet>::internal_new_T_674_f08ef(args.at::<JSSet>(0));
-    let mut table = Handle::<OrderedHashSet>::internal_new_T_Isolate_ptr_8d6f3(
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<OrderedHashSet>(
-            JSCollection::table(holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSCollection),
-            SourceLocation::CurrentIfDebug(),
-        ),
+    let holder = DirectHandle::<JSSet>::from_handle(args.at::<JSSet>(0));
+    let mut table = Handle::<OrderedHashSet>::with_object(
+        cast::<TaggedObject, Tagged<OrderedHashSet>, OrderedHashSet, Object>(JSCollection::table(
+            holder.arrow().arrow().arrow() as *const JSCollection,
+        )),
         isolate,
     );
-    table = OrderedHashTable::<OrderedHashSet, 1>::Shrink_Handle_Handle_OrderedHashSet(isolate, table);
+    table = OrderedHashTable::<OrderedHashSet, 1>::shrink(isolate, table);
     JSCollection::set_table(
-        holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSCollection,
-        Tagged_Object::new_TaggedImpl_1_usize(table.internal_op_deref_const_a21ff().base.base),
-        UPDATE_WRITE_BARRIER,
+        holder.arrow().arrow().arrow() as *mut JSCollection,
+        TaggedObject::from_tagged_impl(table.deref().base.base),
+        WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn Runtime_OrderedHashSetShrink(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_OrderedHashSetShrink(args, isolate).base.ptr()
+pub unsafe fn runtime_ordered_hash_set_shrink(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_ordered_hash_set_shrink_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_OrderedHashSetShrink(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_ordered_hash_set_shrink_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut table = args.at::<OrderedHashSet>(0);
-    table = OrderedHashTable::<OrderedHashSet, 1>::Shrink_Handle_Handle_OrderedHashSet(isolate, table);
-    Tagged_Object::new_TaggedImpl_1_usize(table.internal_op_deref_const_a21ff().base.base)
+    table = OrderedHashTable::<OrderedHashSet, 1>::shrink(isolate, table);
+    TaggedObject::from_tagged_impl(table.deref().base.base)
 }
 
-pub unsafe fn Runtime_MapShrink(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_MapShrink(args, isolate).base.ptr()
+pub unsafe fn runtime_map_shrink(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_map_shrink_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_MapShrink(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_map_shrink_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let holder = DirectHandle::<JSMap>::internal_new_T_674_f08ef(args.at::<JSMap>(0));
-    let mut table = Handle::<OrderedHashMap>::internal_new_T_Isolate_ptr_8d6f3(
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<OrderedHashMap>(
-            JSCollection::table(holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSCollection),
-            SourceLocation::CurrentIfDebug(),
-        ),
+    let holder = DirectHandle::<JSMap>::from_handle(args.at::<JSMap>(0));
+    let mut table = Handle::<OrderedHashMap>::with_object(
+        cast::<TaggedObject, Tagged<OrderedHashMap>, OrderedHashMap, Object>(JSCollection::table(
+            holder.arrow().arrow().arrow() as *const JSCollection,
+        )),
         isolate,
     );
-    table = OrderedHashTable::<OrderedHashMap, 2>::Shrink_Handle(isolate, table);
+    table = OrderedHashTable::<OrderedHashMap, 2>::shrink(isolate, table);
     JSCollection::set_table(
-        holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSCollection,
-        Tagged_Object::new_TaggedImpl_1_usize(table.internal_op_deref_const_a21ff().base.base),
-        UPDATE_WRITE_BARRIER,
+        holder.arrow().arrow().arrow() as *mut JSCollection,
+        TaggedObject::from_tagged_impl(table.deref().base.base),
+        WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn Runtime_MapGrow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_MapGrow(args, isolate).base.ptr()
+pub unsafe fn runtime_map_grow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_map_grow_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_MapGrow(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_map_grow_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let holder = DirectHandle::<JSMap>::internal_new_T_674_f08ef(args.at::<JSMap>(0));
-    let mut table = Handle::<OrderedHashMap>::internal_new_T_Isolate_ptr_8d6f3(
-        internal_Cast_Tagged_Object_SourceLocation_520_19179::<OrderedHashMap>(
-            JSCollection::table(holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSCollection),
-            SourceLocation::CurrentIfDebug(),
-        ),
+    let holder = DirectHandle::<JSMap>::from_handle(args.at::<JSMap>(0));
+    let mut table = Handle::<OrderedHashMap>::with_object(
+        cast::<TaggedObject, Tagged<OrderedHashMap>, OrderedHashMap, Object>(JSCollection::table(
+            holder.arrow().arrow().arrow() as *const JSCollection,
+        )),
         isolate,
     );
-    let table_candidate = OrderedHashTable::<OrderedHashMap, 2>::EnsureCapacityForAdding_Handle(isolate, table);
-    if !table_candidate.internal_ToHandle_T_const_64_1503d(&raw mut table) {
-        // Replace generic RangeError exception with a more descriptive one.
+    let table_candidate = OrderedHashTable::<OrderedHashMap, 2>::ensure_capacity_for_adding(isolate, table);
+    if !table_candidate.to_handle(&raw mut table) {
+        // Replace generic range_error exception with a more descriptive one.
         Isolate::clear_exception(isolate);
-        return Isolate::Throw(
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_range_error_with_args_string(
                     Isolate::factory(isolate),
-                    message_template::kCollectionGrowFailed,
-                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    MessageTemplate::CollectionGrowFailed,
+                    FactoryBase::<Factory>::new_string_from_ascii_checked(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"Map".as_ptr(),
-                        allocation_type::kYoung,
+                        AllocationType::Young,
                     ),
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -218,36 +236,39 @@ pub unsafe fn __RT_impl_Runtime_MapGrow(args: Arguments<0>, isolate: *mut Isolat
         );
     }
     JSCollection::set_table(
-        holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSCollection,
-        Tagged_Object::new_TaggedImpl_1_usize(table.internal_op_deref_const_a21ff().base.base),
-        UPDATE_WRITE_BARRIER,
+        holder.arrow().arrow().arrow() as *mut JSCollection,
+        TaggedObject::from_tagged_impl(table.deref().base.base),
+        WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
-    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn Runtime_OrderedHashMapGrow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_OrderedHashMapGrow(args, isolate).base.ptr()
+pub unsafe fn runtime_ordered_hash_map_grow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_ordered_hash_map_grow_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_OrderedHashMapGrow(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_ordered_hash_map_grow_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut table = args.at::<OrderedHashMap>(0);
-    let methodName = args.at::<String_>(1);
-    let table_candidate = OrderedHashTable::<OrderedHashMap, 2>::EnsureCapacityForAdding_Handle(isolate, table);
-    if !table_candidate.internal_ToHandle_T_const_64_1503d(&raw mut table) {
-        // Replace generic RangeError exception with a more descriptive one.
+    let method_name = args.at::<String>(1);
+    let table_candidate = OrderedHashTable::<OrderedHashMap, 2>::ensure_capacity_for_adding(isolate, table);
+    if !table_candidate.to_handle(&raw mut table) {
+        // Replace generic range_error exception with a more descriptive one.
         Isolate::clear_exception(isolate);
-        return Isolate::Throw(
+        return Isolate::throw(
             isolate,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
+            TaggedObject::from_tagged_impl(
+                Factory::new_range_error_with_args_string(
                     Isolate::factory(isolate),
-                    message_template::kOutOfMemory,
-                    methodName,
+                    MessageTemplate::OutOfMemory,
+                    method_name,
                 )
-                .internal_op_deref_const_a21ff()
+                .deref()
                 .base
                 .base,
             ),
@@ -255,38 +276,46 @@ pub unsafe fn __RT_impl_Runtime_OrderedHashMapGrow(args: Arguments<0>, isolate: 
             false,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(table.internal_op_deref_const_a21ff().base.base)
+    TaggedObject::from_tagged_impl(table.deref().base.base)
 }
 
-pub unsafe fn Runtime_WeakCollectionDelete(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_WeakCollectionDelete(args, isolate).base.ptr()
+pub unsafe fn runtime_weak_collection_delete(
+    args_length: i32,
+    args_object: *mut usize,
+    isolate: *mut Isolate,
+) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_weak_collection_delete_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_WeakCollectionDelete(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_weak_collection_delete_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let weak_collection = DirectHandle::<JSWeakCollection>::internal_new_T_674_f08ef(args.at::<JSWeakCollection>(0));
-    let key = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
+    let weak_collection = DirectHandle::<JSWeakCollection>::from_handle(args.at::<JSWeakCollection>(0));
+    let key = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
     let hash = args.smi_value_at(2);
-    let was_present = JSWeakCollection::Delete(weak_collection, key, hash);
-    Tagged_Object::new_TaggedImpl_1_usize(
-        ReadOnlyRoots::new_Isolate_ptr(isolate).boolean_value(was_present).base.base.base,
-    )
+    let was_present = JSWeakCollection::delete(weak_collection, key, hash);
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).boolean_value(was_present).base.base.base)
 }
 
-pub unsafe fn Runtime_WeakCollectionSet(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<0>::new(args_length, args_object);
-    __RT_impl_Runtime_WeakCollectionSet(args, isolate).base.ptr()
+pub unsafe fn runtime_weak_collection_set(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    runtime_weak_collection_set_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn __RT_impl_Runtime_WeakCollectionSet(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+pub unsafe fn runtime_weak_collection_set_impl(
+    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    isolate: *mut Isolate,
+) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let weak_collection = DirectHandle::<JSWeakCollection>::internal_new_T_674_f08ef(args.at::<JSWeakCollection>(0));
-    let key = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
-    let value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
+    let weak_collection = DirectHandle::<JSWeakCollection>::from_handle(args.at::<JSWeakCollection>(0));
+    let key = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
+    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
     let hash = args.smi_value_at(3);
-    JSWeakCollection::Set(weak_collection, key, value, hash);
-    Tagged_Object::new_TaggedImpl_1_usize(weak_collection.internal_op_deref_const_6bcd5().base.base)
+    JSWeakCollection::set(weak_collection, key, value, hash);
+    TaggedObject::from_tagged_impl(weak_collection.deref().base.base)
 }

@@ -4,13 +4,12 @@
 //
 // From src/objects/metagen.cc
 
-use crate::copies::lib::__ostream::basic_ostream::op_shl_char_traits_i8_i8_ptr;
 use crate::imports::cerr;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__ostream::basic_ostream::op_shl_i8_ptr_ref;
-use crate::lib::fstream::ofstream;
+use crate::lib::fstream::basic_ofstream;
 use crate::lib::ios::ios_base;
-use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690};
+use crate::lib::memory::allocator;
+use crate::lib::ostream::{print_str, shl_2};
+use crate::lib::string::{CharTraitsI8, add_str_string, basic_string};
 use crate::src::debug::debug_wasm_objects::WasmValueObject;
 use crate::src::ic::handler_configuration::{LoadHandler, StoreHandler};
 use crate::src::objects::abstract_code::AbstractCode;
@@ -168,7 +167,7 @@ use crate::src::objects::source_text_module::{
 };
 use crate::src::objects::string::{
     ConsString, ExternalOneByteString, ExternalString, ExternalTwoByteString, InternalizedString, SeqOneByteString,
-    SeqString, SeqTwoByteString, SlicedString, String_, ThinString, UncachedExternalString,
+    SeqString, SeqTwoByteString, SlicedString, String, ThinString, UncachedExternalString,
 };
 use crate::src::objects::string_set::StringSet;
 use crate::src::objects::struct_::{AccessorPair, ClassPositions, ForInEnumeratorHolder, Struct, Tuple2};
@@ -206,7 +205,7 @@ use rt::offset_of;
 // instance_types_of_classes.rs. Usage: metagen FOLDER
 
 /// Only Rust has these. C++ can't ask a class for its private fields.
-pub unsafe fn HeapObjectLayouts() -> *const i8 {
+pub unsafe fn heap_object_layouts() -> *const i8 {
     let config = [
         ("tagged_size", size_of::<u32>()),
         ("pointer_size", size_of::<usize>()),
@@ -228,7 +227,7 @@ pub unsafe fn HeapObjectLayouts() -> *const i8 {
     for_cpp(to)
 }
 
-pub unsafe fn HeapObjectInstanceTypes() -> *const i8 {
+pub unsafe fn heap_object_instance_types() -> *const i8 {
     let tree = Tree::new();
     let mut to = StdString::from(
         "\
@@ -360,7 +359,7 @@ pub unsafe fn HeapObjectInstanceTypes() -> *const i8 {
 }
 
 /// The numbers alone, as port/modules/instance_types_of_classes.rs has them.
-pub unsafe fn HeapObjectInstanceTypesInRust() -> *const i8 {
+pub unsafe fn heap_object_instance_types_in_rust() -> *const i8 {
     let to = core::cell::RefCell::new(StdString::from("\
 //! The instance types of the classes of heap objects, by inheritance. metagen gives them their numbers and writes this file. Its table is in
 //! `src/objects/metagen.rs`.
@@ -393,65 +392,51 @@ pub unsafe fn HeapObjectInstanceTypesInRust() -> *const i8 {
 
 pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
     if argc != 2 {
-        op_shl_char_traits_i8_i8_ptr(
-            op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Usage: ".as_ptr()), *argv.add(0)),
-            c" <output folder>\n".as_ptr(),
-        );
+        print_str(print_str(print_str(cerr.p(), c"Usage: ".as_ptr()), *argv.add(0)), c" <output folder>\n".as_ptr());
         return 1;
     }
-    rt::local!(folder, basic_string<i8>);
-    <basic_string<i8>>::ctor_0(folder, *argv.add(1), rt::zeroed!(allocator<i8>));
-    let _folder = rt::guard(folder);
+    rt::object!(
+        basic_string<i8>,
+        folder = <basic_string<i8>>::construct_with_s(*argv.add(1), rt::zeroed!(allocator<i8>))
+    );
     {
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_1, ofstream);
-        ofstream::ctor_string_ref(
-            t_1.p(),
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_2, basic_ofstream);
+        basic_ofstream::construct_with_s_string(
+            t_2.p(),
             {
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
-                    t_2.p(),
-                    folder,
-                    c"/layouts.json".as_ptr(),
-                );
-                t_2.live()
+                add_str_string(t.p(), folder, c"/layouts.json".as_ptr());
+                t.live()
             },
-            ios_base::out,
+            ios_base::OUT,
         );
-        op_shl_i8_ptr_ref::<ofstream>(t_1.live(), HeapObjectLayouts());
+        shl_2::<basic_ofstream, *const i8, CharTraitsI8>(t_2.live(), heap_object_layouts());
     }
     {
-        rt::temp!(t_4, basic_string<i8>);
-        rt::temp!(t_3, ofstream);
-        ofstream::ctor_string_ref(
-            t_3.p(),
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_2, basic_ofstream);
+        basic_ofstream::construct_with_s_string(
+            t_2.p(),
             {
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
-                    t_4.p(),
-                    folder,
-                    c"/instance-types.h".as_ptr(),
-                );
-                t_4.live()
+                add_str_string(t.p(), folder, c"/instance-types.h".as_ptr());
+                t.live()
             },
-            ios_base::out,
+            ios_base::OUT,
         );
-        op_shl_i8_ptr_ref::<ofstream>(t_3.live(), HeapObjectInstanceTypes());
+        shl_2::<basic_ofstream, *const i8, CharTraitsI8>(t_2.live(), heap_object_instance_types());
     }
     {
-        rt::temp!(t_6, basic_string<i8>);
-        rt::temp!(t_5, ofstream);
-        ofstream::ctor_string_ref(
-            t_5.p(),
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_2, basic_ofstream);
+        basic_ofstream::construct_with_s_string(
+            t_2.p(),
             {
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
-                    t_6.p(),
-                    folder,
-                    c"/instance_types_of_classes.rs".as_ptr(),
-                );
-                t_6.live()
+                add_str_string(t.p(), folder, c"/instance_types_of_classes.rs".as_ptr());
+                t.live()
             },
-            ios_base::out,
+            ios_base::OUT,
         );
-        op_shl_i8_ptr_ref::<ofstream>(t_5.live(), HeapObjectInstanceTypesInRust());
+        shl_2::<basic_ofstream, *const i8, CharTraitsI8>(t_2.live(), heap_object_instance_types_in_rust());
     }
     0
 }
@@ -488,9 +473,9 @@ struct Class {
     marks: &'static str,
 }
 
-fn size_of_field<C, F>(_: fn(*const C) -> *const F) -> usize { size_of::<F>() }
+fn size_of_field<C, F>(unused_: fn(*const C) -> *const F) -> usize { size_of::<F>() }
 
-fn size_of_element<C, F>(_: fn(*const C) -> *const [F; 0]) -> usize { size_of::<F>() }
+fn size_of_element<C, F>(unused_: fn(*const C) -> *const [F; 0]) -> usize { size_of::<F>() }
 
 /// The name at the end of a path.
 fn last_name(path: &'static str) -> &'static str {
@@ -1037,33 +1022,33 @@ const TEMPLATES: &[(&str, &str, &str)] = &[
 fn all_classes() -> Vec<Class> {
     vec![
         class!(HeapObject, (), "abstract", {
-            map_: "TaggedMember<Map>" # "CONST",
+            map: "TaggedMember<Map>" # "CONST",
         }),
         class!(AbstractCode, HeapObject, "no_type", {}),
         class!(AccessorInfo, HeapObject, "dispatch", {
-            data_: "TaggedMember<Object>",
-            name_: "TaggedMember<Name>",
-            getter_: "ExternalPointerMember<kAccessorInfoGetterTag>",
-            setter_: "ExternalPointerMember<kAccessorInfoSetterTag>",
-            flags_: "Flags" = "AccessorInfo::Flags {IsSloppyBit: bool 0 1, ReplaceOnAccessBit: bool 1 1, GetterSideEffectTypeBits: SideEffectType 2 2, \
+            data: "TaggedMember<Object>",
+            name: "TaggedMember<Name>",
+            getter: "ExternalPointerMember<kAccessorInfoGetterTag>",
+            setter: "ExternalPointerMember<kAccessorInfoSetterTag>",
+            flags: "Flags" = "AccessorInfo::Flags {IsSloppyBit: bool 0 1, ReplaceOnAccessBit: bool 1 1, GetterSideEffectTypeBits: SideEffectType 2 2, \
                 SetterSideEffectTypeBits: SideEffectType 4 2, InitialAttributesBits: PropertyAttributes 6 3}",
         }),
         class!(AllocationSite, HeapObject, "", {
-            transition_info_or_boilerplate_: "TaggedMember<UnionOf<Smi, JSObject>>",
-            nested_site_: "TaggedMember<UnionOf<Smi, AllocationSite>>",
-            dependent_code_: "TaggedMember<DependentCode>",
+            transition_info_or_boilerplate: "TaggedMember<UnionOf<Smi, JSObject>>",
+            nested_site: "TaggedMember<UnionOf<Smi, AllocationSite>>",
+            dependent_code: "TaggedMember<DependentCode>",
         }),
         class!(ArrayList, HeapObject, "dispatch" # "TAIL_LENGTH(capacity)", {
-            capacity_: "uint32_t" # "CONST",
-            length_: "uint32_t",
-            [.flexible_array_member_data_]: "TaggedMember<Object>" # "NAME(objects)",
+            capacity: "uint32_t" # "CONST",
+            length: "uint32_t",
+            [.flexible_array_member_data]: "TaggedMember<Object>" # "NAME(objects)",
         }),
         class!(Cell, HeapObject, "dispatch", {
-            maybe_value_: "TaggedMember<MaybeObject>",
+            maybe_value: "TaggedMember<MaybeObject>",
         }),
         class!(Context, HeapObject, "abstract" # "TAIL_LENGTH(length)", {
-            length_: "TaggedMember<Smi>" # "CONST",
-            [.flexible_array_member_data_]: "TaggedMember<Object>" # "NAME(elements)",
+            length: "TaggedMember<Smi>" # "CONST",
+            [.flexible_array_member_data]: "TaggedMember<Object>" # "NAME(elements)",
         }),
         class!(AwaitContext, Context, "", {}),
         class!(BlockContext, Context, "", {}),
@@ -1076,66 +1061,66 @@ fn all_classes() -> Vec<Class> {
         class!(ScriptContext, Context, "", {}),
         class!(WithContext, Context, "", {}),
         class!(ContextCell, HeapObject, "dispatch", {
-            tagged_value_: "TaggedMember<JSAny>",
-            dependent_code_: "TaggedMember<DependentCode>",
-            state_: "std::atomic<State>" = "enum State: int32_t" # "TYPE(int32)",
-            double_value_: "UnalignedDoubleMember",
+            tagged_value: "TaggedMember<JSAny>",
+            dependent_code: "TaggedMember<DependentCode>",
+            state: "std::atomic<State>" = "enum State: int32_t" # "TYPE(int32)",
+            double_value: "UnalignedDoubleMember",
         }),
         class!(CoverageInfo, HeapObject, "dispatch" # "TAIL_LENGTH(slot_count)", {
-            slot_count_: "const int32_t" # "CONST",
-            [.flexible_array_member_data_]: "CoverageInfoSlot" = "struct CoverageInfoSlot" # "NAME(slots)",
+            slot_count: "const int32_t" # "CONST",
+            [.flexible_array_member_data]: "CoverageInfoSlot" = "struct CoverageInfoSlot" # "NAME(slots)",
         }),
         class!(CppGCManagedBase, HeapObject, "dispatch", {
-            cpp_gc_wrapper_: "CppHeapPointerMember",
+            cpp_gc_wrapper: "CppHeapPointerMember",
         }),
         class!(CppHeapExternalObject, HeapObject, "dispatch", {
-            cpp_heap_wrappable_: "CppHeapPointerMember",
+            cpp_heap_wrappable: "CppHeapPointerMember",
         }),
         class!(DescriptorArray, HeapObject, "dispatch" # "TAIL_LENGTH(number_of_all_descriptors)", {
-            number_of_all_descriptors_: "std::atomic<uint16_t>" # "CONST",
-            number_of_descriptors_: "std::atomic<uint16_t>",
-            flags_: "std::atomic<Flags>" = "DescriptorArray::Flags {FastIterableBits: DescriptorArray::FastIterableState 0 2}",
-            enum_cache_: "TaggedMember<EnumCache>",
-            [.flexible_array_member_data_]: "Entry" = "struct Entry" # "NAME(entries)" # "TYPE(DescriptorEntry)",
+            number_of_all_descriptors: "std::atomic<uint16_t>" # "CONST",
+            number_of_descriptors: "std::atomic<uint16_t>",
+            flags: "std::atomic<Flags>" = "DescriptorArray::Flags {FastIterableBits: DescriptorArray::FastIterableState 0 2}",
+            enum_cache: "TaggedMember<EnumCache>",
+            [.flexible_array_member_data]: "Entry" = "struct Entry" # "NAME(entries)" # "TYPE(DescriptorEntry)",
         }),
         class!(DoubleStringCache, HeapObject, "", {
-            capacity_: "uint32_t",
-            [.flexible_array_member_data_]: "Entry" = "struct Entry" # "NAME(entries)",
+            capacity: "uint32_t",
+            [.flexible_array_member_data]: "Entry" = "struct Entry" # "NAME(entries)",
         }),
         class!(EmbedderDataArray, HeapObject, "dispatch" # "NO_TAIL", {
-            length_: "TaggedMember<Smi>",
-            [.flexible_array_member_data__bytes as usize]: "Address" # "NAME(slots)",
+            length: "TaggedMember<Smi>",
+            [.flexible_array_member_data_bytes as usize]: "Address" # "NAME(slots)",
         }),
         class!(FeedbackMetadata, HeapObject, "dispatch", {
-            slot_count_: "const int32_t",
-            create_closure_slot_count_: "const int32_t",
+            slot_count: "const int32_t",
+            create_closure_slot_count: "const int32_t",
         }),
         class!(FeedbackVector, HeapObject, "dispatch" # "TAIL_LENGTH(length)", {
-            length_: "const int32_t" # "CONST",
-            invocation_count_: "std::atomic<int32_t>",
-            invocation_count_before_stable_: "std::atomic<uint8_t>",
-            osr_state_: "OsrState" = "FeedbackVector::OsrState {OsrUrgencyBits: uint32_t 0 3, MaybeHasTurbofanOsrCodeBit: bool 3 1, \
+            length: "const int32_t" # "CONST",
+            invocation_count: "std::atomic<int32_t>",
+            invocation_count_before_stable: "std::atomic<uint8_t>",
+            osr_state: "OsrState" = "FeedbackVector::OsrState {OsrUrgencyBits: uint32_t 0 3, MaybeHasTurbofanOsrCodeBit: bool 3 1, \
                 MaybeHasMaglevOsrCodeBit: bool 4 1, DontUseTheseBitsUnlessBeneficialBits: uint32_t 5 3}",
-            flags_: "Flags" = "FeedbackVector::Flags {TieringInProgressBit: bool 0 1, OsrTieringInProgressBit: bool 1 1, \
+            flags: "Flags" = "FeedbackVector::Flags {TieringInProgressBit: bool 0 1, OsrTieringInProgressBit: bool 1 1, \
                 InterruptBudgetResetByIcChangeBit: bool 2 1, AllYourBitsAreBelongToJgruberBits: uint32_t 3 13}",
-            shared_function_info_: "const TaggedMember<SharedFunctionInfo>",
-            closure_feedback_cell_array_: "const TaggedMember<ClosureFeedbackCellArray>",
-            parent_feedback_cell_: "const TaggedMember<FeedbackCell>",
-            [.flexible_array_member_data_]: "TaggedMember<MaybeObject>" # "NAME(raw_feedback_slots)" # "RELAXED",
+            shared_function_info: "const TaggedMember<SharedFunctionInfo>",
+            closure_feedback_cell_array: "const TaggedMember<ClosureFeedbackCellArray>",
+            parent_feedback_cell: "const TaggedMember<FeedbackCell>",
+            [.flexible_array_member_data]: "TaggedMember<MaybeObject>" # "NAME(raw_feedback_slots)" # "RELAXED",
         }),
         class!(Filler, HeapObject, "", {}),
         class!(FixedArrayBase, HeapObject, "abstract", {
-            length_: "uint32_t" # "CONST",
+            length: "uint32_t" # "CONST",
         }),
         class!(ByteArray, FixedArrayBase, "dispatch" # "TAIL_LENGTH(length)", {
-            [.flexible_array_member_data_]: "uint8_t" # "NAME(values)",
+            [.flexible_array_member_data]: "uint8_t" # "NAME(values)",
         }),
         class!(DescriptorLookupTable, ByteArray, "reuse_parent under=LookupTable", {}),
         class!(ClosureFeedbackCellArray, FixedArrayBase, "dispatch" # "TAIL_LENGTH(length)", {
-            [.flexible_array_member_data_]: "typename Super::ElementMemberT" = "TaggedMember<FeedbackCell>" # "NAME(objects)",
+            [.flexible_array_member_data]: "typename Super::ElementMemberT" = "TaggedMember<FeedbackCell>" # "NAME(objects)",
         }),
         class!(FixedArray, FixedArrayBase, "dispatch" # "TAIL_LENGTH(length)", {
-            [.flexible_array_member_data_]: "TaggedMember<Object>" # "NAME(objects)",
+            [.flexible_array_member_data]: "TaggedMember<Object>" # "NAME(objects)",
         }),
         class!(FixedArrayExact, FixedArray, "no_type", {}),
         class!(HashTableBase, FixedArray, "no_type", {}),
@@ -1158,45 +1143,45 @@ fn all_classes() -> Vec<Class> {
         class!(SmiStringCache, FixedArray, "no_type", {}),
         class!(SourceTextModuleInfo, FixedArray, "no_type", {}),
         class!(FixedDoubleArray, FixedArrayBase, "dispatch" # "TAIL_LENGTH(length)", {
-            [.flexible_array_member_data_]: "ElementMemberT" = "UnalignedValueMember<double>" # "NAME(values)" # "TYPE(float64_or_undefined_or_hole)",
+            [.flexible_array_member_data]: "ElementMemberT" = "UnalignedValueMember<double>" # "NAME(values)" # "TYPE(float64_or_undefined_or_hole)",
         }),
         class!(ObjectBoilerplateDescription, FixedArrayBase, "dispatch" # "TAIL_LENGTH(length)", {
-            backing_store_size_: "TaggedMember<Smi>",
-            flags_: "TaggedMember<Smi>",
-            [.flexible_array_member_data_]: "typename Super::ElementMemberT" = "TaggedMember<Object>" # "NAME(objects)",
+            backing_store_size: "TaggedMember<Smi>",
+            flags: "TaggedMember<Smi>",
+            [.flexible_array_member_data]: "typename Super::ElementMemberT" = "TaggedMember<Object>" # "NAME(objects)",
         }),
         class!(RegExpMatchInfo, FixedArrayBase, "dispatch" # "TAIL_LENGTH(length)", {
-            number_of_capture_registers_: "TaggedMember<Smi>",
-            last_subject_: "TaggedMember<String>",
-            last_input_: "TaggedMember<Object>",
-            [.flexible_array_member_data_]: "typename Super::ElementMemberT" = "TaggedMember<Smi>" # "NAME(objects)",
+            number_of_capture_registers: "TaggedMember<Smi>",
+            last_subject: "TaggedMember<String>",
+            last_input: "TaggedMember<Object>",
+            [.flexible_array_member_data]: "typename Super::ElementMemberT" = "TaggedMember<Smi>" # "NAME(objects)",
         }),
         class!(SloppyArgumentsElements, FixedArrayBase, "dispatch" # "TAIL_LENGTH(length)", {
-            context_: "TaggedMember<Context>",
-            arguments_: "TaggedMember<UnionOf<FixedArray, NumberDictionary>>",
-            [.flexible_array_member_data_]: "typename Super::ElementMemberT" = "TaggedMember<UnionOf<Smi, Hole>>" # "NAME(objects)" # "TYPE(Smi | TheHole)",
+            context: "TaggedMember<Context>",
+            arguments: "TaggedMember<UnionOf<FixedArray, NumberDictionary>>",
+            [.flexible_array_member_data]: "typename Super::ElementMemberT" = "TaggedMember<UnionOf<Smi, Hole>>" # "NAME(objects)" # "TYPE(Smi | TheHole)",
         }),
         class!(WeakFixedArray, FixedArrayBase, "dispatch" # "TAIL_LENGTH(length)", {
-            [.flexible_array_member_data_]: "TaggedMember<MaybeObject>" # "NAME(objects)",
+            [.flexible_array_member_data]: "TaggedMember<MaybeObject>" # "NAME(objects)",
         }),
         class!(NormalizedMapCache, WeakFixedArray, "no_type", {}),
         class!(TransitionArray, WeakFixedArray, "", {}),
         class!(WeakHomomorphicFixedArray, FixedArrayBase, "dispatch" # "TAIL_LENGTH(length)", {
-            [.flexible_array_member_data_]: "TaggedMember<MaybeObject>" # "NAME(objects)",
+            [.flexible_array_member_data]: "TaggedMember<MaybeObject>" # "NAME(objects)",
         }),
         class!(Foreign, HeapObject, "value=204 dispatch", {
-            foreign_address_: "ExternalPointerMember<kAnyForeignExternalPointerTagRange>",
+            foreign_address: "ExternalPointerMember<kAnyForeignExternalPointerTagRange>",
         }),
         class!(FreeSpace, HeapObject, "", {
-            size_in_tagged_: "TaggedMember<Smi>",
-            next_: "TaggedMember<Smi>",
+            size_in_tagged: "TaggedMember<Smi>",
+            next: "TaggedMember<Smi>",
         }),
         class!(GcSafeCode, HeapObject, "no_type", {}),
         class!(HashSeedWrapper, HeapObject, "", {
-            data_: "UnalignedValueMember<HashSeed::Data>" = "UnalignedValueMember<Data>",
+            data: "UnalignedValueMember<HashSeed::Data>" = "UnalignedValueMember<Data>",
         }),
         class!(Hole, HeapObject, "", {
-            payload_: "char[65536]",
+            payload: "char[65536]",
         }),
         class!(ArgumentsMarker, Hole, "reuse_parent", {}),
         class!(BasicBlockCountersMarker, Hole, "reuse_parent", {}),
@@ -1212,54 +1197,54 @@ fn all_classes() -> Vec<Class> {
         class!(TheHole, Hole, "reuse_parent", {}),
         class!(UninitializedHole, Hole, "reuse_parent", {}),
         class!(InterceptorInfo, HeapObject, "dispatch", {
-            data_: "TaggedMember<Object>",
-            flags_: "Flags" = "InterceptorInfo::Flags {CanInterceptSymbolsBit: bool 0 1, NonMaskingBit: bool 1 1, NamedBit: bool 2 1, \
+            data: "TaggedMember<Object>",
+            flags: "Flags" = "InterceptorInfo::Flags {CanInterceptSymbolsBit: bool 0 1, NonMaskingBit: bool 1 1, NamedBit: bool 2 1, \
                 HasNoSideEffectBit: bool 3 1, HasNewCallbacksSignatureBit: bool 4 1, HasDontDeletePropertyBit: bool 5 1}",
-            getter_: "ExternalPointerMember<kApiNamedPropertyGetterCallbackTag>",
-            setter_: "ExternalPointerMember<kApiNamedPropertySetterCallbackTag>",
-            query_: "ExternalPointerMember<kApiNamedPropertyQueryCallbackTag>",
-            descriptor_: "ExternalPointerMember<kApiNamedPropertyDescriptorCallbackTag>",
-            deleter_: "ExternalPointerMember<kApiNamedPropertyDeleterCallbackTag>",
-            enumerator_: "ExternalPointerMember<kApiNamedPropertyEnumeratorCallbackTag>",
-            definer_: "ExternalPointerMember<kApiNamedPropertyDefinerCallbackTag>",
-            index_of_: "ExternalPointerMember<kApiIndexedPropertyIndexOfCallbackTag>",
-            iterable_to_list_: "ExternalPointerMember<kApiIndexedPropertyIterableToListCallbackTag>",
+            getter: "ExternalPointerMember<kApiNamedPropertyGetterCallbackTag>",
+            setter: "ExternalPointerMember<kApiNamedPropertySetterCallbackTag>",
+            query: "ExternalPointerMember<kApiNamedPropertyQueryCallbackTag>",
+            descriptor: "ExternalPointerMember<kApiNamedPropertyDescriptorCallbackTag>",
+            deleter: "ExternalPointerMember<kApiNamedPropertyDeleterCallbackTag>",
+            enumerator: "ExternalPointerMember<kApiNamedPropertyEnumeratorCallbackTag>",
+            definer: "ExternalPointerMember<kApiNamedPropertyDefinerCallbackTag>",
+            index_of: "ExternalPointerMember<kApiIndexedPropertyIndexOfCallbackTag>",
+            iterable_to_list: "ExternalPointerMember<kApiIndexedPropertyIterableToListCallbackTag>",
         }),
         class!(JSReceiver, HeapObject, "abstract last", {
-            properties_or_hash_: "TaggedMember<PropertiesOrHash>" = "TaggedMember<UnionOf<Smi, SwissNameDictionary, FixedArrayBase, PropertyArray>>",
+            properties_or_hash: "TaggedMember<PropertiesOrHash>" = "TaggedMember<UnionOf<Smi, SwissNameDictionary, FixedArrayBase, PropertyArray>>",
         }),
         class!(JSObject, JSReceiver, "last value=1057 dispatch", {
-            elements_: "TaggedMember<FixedArrayBase>",
+            elements: "TaggedMember<FixedArrayBase>",
         }),
         class!(JSAPIObjectWithEmbedderSlots, JSObject, "abstract", {
-            cpp_heap_wrappable_: "CppHeapPointerMember",
+            cpp_heap_wrappable: "CppHeapPointerMember",
         }),
         class!(JSApiObject, JSAPIObjectWithEmbedderSlots, "value=1058", {}),
         class!(JSLastDummyApiObject, JSApiObject, "last value=2058", {}),
         class!(JSArrayBuffer, JSAPIObjectWithEmbedderSlots, "dispatch", {
-            views_or_detach_key_: "TaggedMember<UnionOf<Cell, Smi, Weak<JSArrayBufferView>>>",
-            raw_byte_length_: "UnalignedValueMember<uintptr_t>",
-            raw_max_byte_length_: "UnalignedValueMember<uintptr_t>",
-            backing_store_: "UnalignedValueMember<Address>",
-            extension_: "ExternalPointerMember<kArrayBufferExtensionTag>",
-            bit_field_: "std::atomic<Bits>" = "JSArrayBuffer::Bits {IsExternalBit: bool 0 1, IsDetachableBit: bool 1 1, WasDetachedBit: bool 2 1, \
+            views_or_detach_key: "TaggedMember<UnionOf<Cell, Smi, Weak<JSArrayBufferView>>>",
+            raw_byte_length: "UnalignedValueMember<uintptr_t>",
+            raw_max_byte_length: "UnalignedValueMember<uintptr_t>",
+            backing_store: "UnalignedValueMember<Address>",
+            extension: "ExternalPointerMember<kArrayBufferExtensionTag>",
+            bit_field: "std::atomic<Bits>" = "JSArrayBuffer::Bits {IsExternalBit: bool 0 1, IsDetachableBit: bool 1 1, WasDetachedBit: bool 2 1, \
                 IsSharedBit: bool 3 1, IsResizableByJsBit: bool 4 1, IsImmutableBit: bool 5 1}",
         }),
         class!(JSArrayBufferView, JSAPIObjectWithEmbedderSlots, "abstract", {
-            buffer_: "TaggedMember<JSArrayBuffer>",
-            bit_field_: "std::atomic<Bits>" = "JSArrayBufferView::Bits {IsLengthTrackingBit: bool 0 1, IsBackedByRabBit: bool 1 1}",
-            raw_byte_offset_: "UnalignedValueMember<uintptr_t>",
-            raw_byte_length_: "UnalignedValueMember<uintptr_t>",
+            buffer: "TaggedMember<JSArrayBuffer>",
+            bit_field: "std::atomic<Bits>" = "JSArrayBufferView::Bits {IsLengthTrackingBit: bool 0 1, IsBackedByRabBit: bool 1 1}",
+            raw_byte_offset: "UnalignedValueMember<uintptr_t>",
+            raw_byte_length: "UnalignedValueMember<uintptr_t>",
         }),
         class!(JSDataViewOrRabGsabDataView, JSArrayBufferView, "abstract", {
-            data_pointer_: "UnalignedValueMember<Address>",
+            data_pointer: "UnalignedValueMember<Address>",
         }),
         class!(JSDataView, JSDataViewOrRabGsabDataView, "dispatch", {}),
         class!(JSRabGsabDataView, JSDataViewOrRabGsabDataView, "dispatch", {}),
         class!(JSTypedArray, JSArrayBufferView, "dispatch", {
-            raw_length_: "UnalignedValueMember<uintptr_t>",
-            external_pointer_: "UnalignedValueMember<Address>",
-            base_pointer_: "TaggedMember<UnionOf<ByteArray, Smi>>",
+            raw_length: "UnalignedValueMember<uintptr_t>",
+            external_pointer: "UnalignedValueMember<Address>",
+            base_pointer: "TaggedMember<UnionOf<ByteArray, Smi>>",
         }),
         class!(JSDetachedTypedArray, JSTypedArray, "dispatch", {}),
         class!(Uint8JSTypedArray, JSTypedArray, "no_type", {}),
@@ -1268,38 +1253,38 @@ fn all_classes() -> Vec<Class> {
         class!(JSSloppyArgumentsObject, JSArgumentsObject, "reuse_parent", {}),
         class!(JSStrictArgumentsObject, JSArgumentsObject, "reuse_parent", {}),
         class!(JSArray, JSObject, "dispatch", {
-            length_: "TaggedMember<Number>",
+            length: "TaggedMember<Number>",
         }),
         class!(JSRegExpResult, JSArray, "reuse_parent", {}),
         class!(JSRegExpResultWithIndices, JSRegExpResult, "reuse_parent", {}),
         class!(JSRegExpResultIndices, JSArray, "reuse_parent", {}),
         class!(TemplateLiteralObject, JSArray, "no_type", {
-            raw_: "TaggedMember<JSArray>",
-            function_literal_id_: "TaggedMember<Smi>",
-            slot_id_: "TaggedMember<Smi>",
+            raw: "TaggedMember<JSArray>",
+            function_literal_id: "TaggedMember<Smi>",
+            slot_id: "TaggedMember<Smi>",
         }),
         class!(JSArrayIterator, JSObject, "dispatch", {
-            iterated_object_: "TaggedMember<JSReceiver>",
-            next_index_: "TaggedMember<Number>",
-            kind_: "TaggedMember<Smi>" # "TYPE(SmiTagged<IterationKind>)",
+            iterated_object: "TaggedMember<JSReceiver>",
+            next_index: "TaggedMember<Number>",
+            kind: "TaggedMember<Smi>" # "TYPE(SmiTagged<IterationKind>)",
         }),
         class!(JSAsyncFromSyncIterator, JSObject, "dispatch", {
-            sync_iterator_: "TaggedMember<JSReceiver>",
-            next_: "TaggedMember<Object>",
+            sync_iterator: "TaggedMember<JSReceiver>",
+            next: "TaggedMember<Object>",
         }),
         class!(JSCollator, JSObject, "dispatch", {
-            icu_collator_: "TaggedMember<Foreign>",
-            bound_compare_: "TaggedMember<UnionOf<Undefined, JSFunction>>",
-            locale_: "TaggedMember<String>",
+            icu_collator: "TaggedMember<Foreign>",
+            bound_compare: "TaggedMember<UnionOf<Undefined, JSFunction>>",
+            locale: "TaggedMember<String>",
         }),
         class!(JSCollection, JSObject, "abstract", {
-            table_: "TaggedMember<Object>",
+            table: "TaggedMember<Object>",
         }),
         class!(JSMap, JSCollection, "dispatch", {}),
         class!(JSSet, JSCollection, "dispatch", {}),
         class!(JSCollectionIterator, JSObject, "abstract", {
-            table_: "TaggedMember<Object>",
-            index_: "TaggedMember<Object>",
+            table: "TaggedMember<Object>",
+            index: "TaggedMember<Object>",
         }),
         class!(JSMapIterator, JSCollectionIterator, "abstract", {}),
         class!(JSMapKeyIterator, JSMapIterator, "", {}),
@@ -1311,101 +1296,101 @@ fn all_classes() -> Vec<Class> {
         class!(JSContextExtensionObject, JSObject, "", {}),
         class!(JSCustomElementsObject, JSObject, "abstract first", {}),
         class!(JSPrimitiveWrapper, JSCustomElementsObject, "dispatch", {
-            value_: "TaggedMember<JSAny>",
+            value: "TaggedMember<JSAny>",
         }),
         class!(JSSpecialObject, JSCustomElementsObject, "abstract first", {
-            cpp_heap_wrappable_: "CppHeapPointerMember",
+            cpp_heap_wrappable: "CppHeapPointerMember",
         }),
         class!(JSGlobalObject, JSSpecialObject, "dispatch", {
-            global_proxy_: "TaggedMember<JSGlobalProxy>",
-            global_proxy_for_api_: "TaggedMember<JSGlobalProxy>",
+            global_proxy: "TaggedMember<JSGlobalProxy>",
+            global_proxy_for_api: "TaggedMember<JSGlobalProxy>",
         }),
         class!(JSGlobalProxy, JSSpecialObject, "dispatch", {}),
         class!(JSModuleNamespace, JSSpecialObject, "dispatch", {
-            module_: "TaggedMember<Module>",
+            module: "TaggedMember<Module>",
         }),
         class!(JSDeferredModuleNamespace, JSModuleNamespace, "dispatch", {}),
         class!(JSSpecialApiObject, JSSpecialObject, "value=1040", {}),
         class!(JSDataPropertyDescriptor, JSObject, "reuse_parent", {}),
         class!(JSDate, JSObject, "dispatch", {
-            value_: "UnalignedDoubleMember",
-            year_: "TaggedMember<UnionOf<Smi, NaN>>",
-            month_: "TaggedMember<UnionOf<Smi, NaN>>",
-            day_: "TaggedMember<UnionOf<Smi, NaN>>",
-            weekday_: "TaggedMember<UnionOf<Smi, NaN>>",
-            hour_: "TaggedMember<UnionOf<Smi, NaN>>",
-            min_: "TaggedMember<UnionOf<Smi, NaN>>",
-            sec_: "TaggedMember<UnionOf<Smi, NaN>>",
-            cache_stamp_: "TaggedMember<UnionOf<Smi, NaN>>",
+            value: "UnalignedDoubleMember",
+            year: "TaggedMember<UnionOf<Smi, NaN>>",
+            month: "TaggedMember<UnionOf<Smi, NaN>>",
+            day: "TaggedMember<UnionOf<Smi, NaN>>",
+            weekday: "TaggedMember<UnionOf<Smi, NaN>>",
+            hour: "TaggedMember<UnionOf<Smi, NaN>>",
+            min: "TaggedMember<UnionOf<Smi, NaN>>",
+            sec: "TaggedMember<UnionOf<Smi, NaN>>",
+            cache_stamp: "TaggedMember<UnionOf<Smi, NaN>>",
         }),
         class!(JSDateTimeFormat, JSObject, "dispatch", {
-            locale_: "TaggedMember<String>",
-            icu_locale_: "TaggedMember<Foreign>",
-            icu_simple_date_format_: "TaggedMember<Foreign>",
-            icu_date_interval_format_: "TaggedMember<Foreign>",
-            bound_format_: "TaggedMember<UnionOf<JSFunction, Undefined>>",
-            flags_: "SmiBitFieldMember<Flags>" = "JSDateTimeFormat::Flags {HourCycleBits: JSDateTimeFormat::HourCycle 0 3, \
+            locale: "TaggedMember<String>",
+            icu_locale: "TaggedMember<Foreign>",
+            icu_simple_date_format: "TaggedMember<Foreign>",
+            icu_date_interval_format: "TaggedMember<Foreign>",
+            bound_format: "TaggedMember<UnionOf<JSFunction, Undefined>>",
+            flags: "SmiBitFieldMember<Flags>" = "JSDateTimeFormat::Flags {HourCycleBits: JSDateTimeFormat::HourCycle 0 3, \
                 DateStyleBits: JSDateTimeFormat::DateTimeStyle 3 3, TimeStyleBits: JSDateTimeFormat::DateTimeStyle 6 3, \
                 HasToLocaleStringTimeZoneBit: bool 9 1, ExplicitComponentsInOptionsBits: int32_t 10 11}",
         }),
         class!(JSDisplayNames, JSObject, "dispatch", {
-            internal_: "TaggedMember<CppGCManaged<DisplayNamesInternal>>" = "TaggedMember<CppGCManaged<v8::internal::DisplayNamesInternal>>",
-            flags_: "SmiBitFieldMember<Flags>" = "JSDisplayNames::Flags {StyleBits: JSDisplayNames::Style 0 2, \
+            internal: "TaggedMember<CppGCManaged<DisplayNamesInternal>>" = "TaggedMember<CppGCManaged<v8::internal::DisplayNamesInternal>>",
+            flags: "SmiBitFieldMember<Flags>" = "JSDisplayNames::Flags {StyleBits: JSDisplayNames::Style 0 2, \
                 FallbackBit: JSDisplayNames::Fallback 2 1, LanguageDisplayBit: JSDisplayNames::LanguageDisplay 3 1}",
         }),
         class!(JSDisposableStackBase, JSObject, "dispatch", {
-            stack_: "TaggedMember<FixedArray>",
-            status_: "SmiBitFieldMember<Status>" = "JSDisposableStackBase::Status {StateBit: DisposableStackState 0 1, NeedsAwaitBit: bool 1 1, \
+            stack: "TaggedMember<FixedArray>",
+            status: "SmiBitFieldMember<Status>" = "JSDisposableStackBase::Status {StateBit: DisposableStackState 0 1, NeedsAwaitBit: bool 1 1, \
                 HasAwaitedBit: bool 2 1, SuppressedErrorCreatedBit: bool 3 1, LengthBits: int32_t 4 27}",
-            error_: "TaggedMember<UnionOf<Object, Hole>>",
-            error_message_: "TaggedMember<UnionOf<Object, Hole>>",
+            error: "TaggedMember<UnionOf<Object, Hole>>",
+            error_message: "TaggedMember<UnionOf<Object, Hole>>",
         }),
         class!(JSAsyncDisposableStack, JSDisposableStackBase, "dispatch", {}),
         class!(JSSyncDisposableStack, JSDisposableStackBase, "dispatch", {}),
         class!(JSDurationFormat, JSObject, "dispatch", {
-            style_flags_: "SmiBitFieldMember<StyleFlags>" = "JSDurationFormat::StyleFlags {StyleBits: JSDurationFormat::Style 0 2, \
+            style_flags: "SmiBitFieldMember<StyleFlags>" = "JSDurationFormat::StyleFlags {StyleBits: JSDurationFormat::Style 0 2, \
                 YearsStyleBits: JSDurationFormat::FieldStyle 2 2, MonthsStyleBits: JSDurationFormat::FieldStyle 4 2, \
                 WeeksStyleBits: JSDurationFormat::FieldStyle 6 2, DaysStyleBits: JSDurationFormat::FieldStyle 8 2, \
                 HoursStyleBits: JSDurationFormat::FieldStyle 10 3, MinutesStyleBits: JSDurationFormat::FieldStyle 13 3, \
                 SecondsStyleBits: JSDurationFormat::FieldStyle 16 3, MillisecondsStyleBits: JSDurationFormat::FieldStyle 19 3, \
                 MicrosecondsStyleBits: JSDurationFormat::FieldStyle 22 3, NanosecondsStyleBits: JSDurationFormat::FieldStyle 25 3, \
                 SeparatorBits: JSDurationFormat::Separator 28 2}",
-            display_flags_: "SmiBitFieldMember<DisplayFlags>" = "JSDurationFormat::DisplayFlags {YearsDisplayBit: JSDurationFormat::Display 0 1, \
+            display_flags: "SmiBitFieldMember<DisplayFlags>" = "JSDurationFormat::DisplayFlags {YearsDisplayBit: JSDurationFormat::Display 0 1, \
                 MonthsDisplayBit: JSDurationFormat::Display 1 1, WeeksDisplayBit: JSDurationFormat::Display 2 1, \
                 DaysDisplayBit: JSDurationFormat::Display 3 1, HoursDisplayBit: JSDurationFormat::Display 4 1, \
                 MinutesDisplayBit: JSDurationFormat::Display 5 1, SecondsDisplayBit: JSDurationFormat::Display 6 1, \
                 MillisecondsDisplayBit: JSDurationFormat::Display 7 1, MicrosecondsDisplayBit: JSDurationFormat::Display 8 1, \
                 NanosecondsDisplayBit: JSDurationFormat::Display 9 1, FractionalDigitsBits: int32_t 10 4}",
-            icu_locale_: "TaggedMember<Foreign>",
-            icu_number_formatter_: "TaggedMember<Foreign>",
+            icu_locale: "TaggedMember<Foreign>",
+            icu_number_formatter: "TaggedMember<Foreign>",
         }),
         class!(JSError, JSObject, "", {}),
         class!(JSExternalObject, JSObject, "dispatch", {
-            value_: "ExternalPointerMember<kExternalObjectValueTagRange>",
+            value: "ExternalPointerMember<kExternalObjectValueTagRange>",
         }),
         class!(JSFinalizationRegistry, JSObject, "dispatch", {
-            native_context_: "TaggedMember<NativeContext>",
-            cleanup_: "TaggedMember<JSCallable>",
-            active_cells_: "TaggedMember<UnionOf<WeakCell, Undefined>>",
-            cleared_cells_: "TaggedMember<UnionOf<WeakCell, Undefined>>",
-            key_map_: "TaggedMember<Object>",
-            next_dirty_: "TaggedMember<UnionOf<JSFinalizationRegistry, Undefined>>",
-            flags_: "SmiBitFieldMember<Flags>" = "JSFinalizationRegistry::Flags {ScheduledForCleanupBit: bool 0 1}",
+            native_context: "TaggedMember<NativeContext>",
+            cleanup: "TaggedMember<JSCallable>",
+            active_cells: "TaggedMember<UnionOf<WeakCell, Undefined>>",
+            cleared_cells: "TaggedMember<UnionOf<WeakCell, Undefined>>",
+            key_map: "TaggedMember<Object>",
+            next_dirty: "TaggedMember<UnionOf<JSFinalizationRegistry, Undefined>>",
+            flags: "SmiBitFieldMember<Flags>" = "JSFinalizationRegistry::Flags {ScheduledForCleanupBit: bool 0 1}",
         }),
         class!(JSFunctionOrBoundFunctionOrWrappedFunction, JSObject, "abstract", {}),
         class!(JSBoundFunction, JSFunctionOrBoundFunctionOrWrappedFunction, "dispatch", {
-            bound_target_function_: "TaggedMember<JSCallable>",
-            bound_this_: "TaggedMember<UnionOf<JSAny, SourceTextModule>>",
-            bound_arguments_: "TaggedMember<FixedArray>",
+            bound_target_function: "TaggedMember<JSCallable>",
+            bound_this: "TaggedMember<UnionOf<JSAny, SourceTextModule>>",
+            bound_arguments: "TaggedMember<FixedArray>",
         }),
         class!(JSFunction, JSFunctionOrBoundFunctionOrWrappedFunction, "abstract", {
-            dispatch_handle_: "JSDispatchHandleMember",
-            shared_function_info_: "TaggedMember<SharedFunctionInfo>",
-            context_: "TaggedMember<Context>",
-            feedback_cell_: "TaggedMember<FeedbackCell>",
+            dispatch_handle: "JSDispatchHandleMember",
+            shared_function_info: "TaggedMember<SharedFunctionInfo>",
+            context: "TaggedMember<Context>",
+            feedback_cell: "TaggedMember<FeedbackCell>",
         }),
         class!(JSFunctionWithPrototype, JSFunction, "last dispatch", {
-            prototype_or_initial_map_: "TaggedMember<UnionOf<JSReceiver, Map, Tuple2, TheHole>>",
+            prototype_or_initial_map: "TaggedMember<UnionOf<JSReceiver, Map, Tuple2, TheHole>>",
         }),
         class!(JSArrayConstructor, JSFunctionWithPrototype, "", {}),
         class!(JSClassConstructor, JSFunctionWithPrototype, "last", {}),
@@ -1429,26 +1414,26 @@ fn all_classes() -> Vec<Class> {
         class!(WasmExportedFunction, JSFunction, "reuse_parent", {}),
         class!(WasmExternalFunction, JSFunction, "reuse_parent", {}),
         class!(JSWrappedFunction, JSFunctionOrBoundFunctionOrWrappedFunction, "dispatch", {
-            wrapped_target_function_: "TaggedMember<JSCallable>",
-            context_: "TaggedMember<NativeContext>",
+            wrapped_target_function: "TaggedMember<JSCallable>",
+            context: "TaggedMember<NativeContext>",
         }),
         class!(JSGeneratorObject, JSObject, "dispatch", {
-            function_: "TaggedMember<JSFunction>",
-            context_: "TaggedMember<Context>",
-            receiver_: "TaggedMember<JSAny>",
-            input_or_debug_pos_: "TaggedMember<Object>",
-            resume_mode_: "TaggedMember<Smi>",
-            continuation_: "TaggedMember<Smi>",
-            parameters_and_registers_: "TaggedMember<FixedArray>",
+            function: "TaggedMember<JSFunction>",
+            context: "TaggedMember<Context>",
+            receiver: "TaggedMember<JSAny>",
+            input_or_debug_pos: "TaggedMember<Object>",
+            resume_mode: "TaggedMember<Smi>",
+            continuation: "TaggedMember<Smi>",
+            parameters_and_registers: "TaggedMember<FixedArray>",
         }),
         class!(JSAsyncFunctionObject, JSGeneratorObject, "dispatch", {
-            promise_: "TaggedMember<JSPromise>",
-            await_resolve_closure_: "TaggedMember<UnionOf<JSFunction, Undefined>>",
-            await_reject_closure_: "TaggedMember<UnionOf<JSFunction, Undefined>>",
+            promise: "TaggedMember<JSPromise>",
+            await_resolve_closure: "TaggedMember<UnionOf<JSFunction, Undefined>>",
+            await_reject_closure: "TaggedMember<UnionOf<JSFunction, Undefined>>",
         }),
         class!(JSAsyncGeneratorObject, JSGeneratorObject, "dispatch", {
-            queue_: "TaggedMember<UnionOf<AsyncGeneratorRequest, Undefined>>",
-            is_awaiting_: "TaggedMember<Smi>",
+            queue: "TaggedMember<UnionOf<AsyncGeneratorRequest, Undefined>>",
+            is_awaiting: "TaggedMember<Smi>",
         }),
         class!(JSInternalPrototypeBase, JSObject, "abstract", {}),
         class!(JSArrayIteratorPrototype, JSInternalPrototypeBase, "", {}),
@@ -1462,368 +1447,368 @@ fn all_classes() -> Vec<Class> {
         class!(JSStringIteratorPrototype, JSInternalPrototypeBase, "", {}),
         class!(JSTypedArrayPrototype, JSInternalPrototypeBase, "", {}),
         class!(JSIteratorHelper, JSObject, "abstract", {
-            state_: "TaggedMember<Smi>" # "TYPE(SmiTagged<JSIteratorHelperState>)",
+            state: "TaggedMember<Smi>" # "TYPE(SmiTagged<JSIteratorHelperState>)",
         }),
         class!(JSIteratorHelperSimple, JSIteratorHelper, "abstract", {
-            underlying_iterator_: "IteratorRecord" = "struct IteratorRecord",
+            underlying_iterator: "IteratorRecord" = "struct IteratorRecord",
         }),
         class!(JSIteratorConcatHelper, JSIteratorHelperSimple, "dispatch", {
-            iterables_: "TaggedMember<FixedArray>",
-            current_: "TaggedMember<Smi>",
+            iterables: "TaggedMember<FixedArray>",
+            current: "TaggedMember<Smi>",
         }),
         class!(JSIteratorDropHelper, JSIteratorHelperSimple, "dispatch", {
-            remaining_: "TaggedMember<Number>",
+            remaining: "TaggedMember<Number>",
         }),
         class!(JSIteratorFilterHelper, JSIteratorHelperSimple, "dispatch", {
-            predicate_: "TaggedMember<JSCallable>",
-            counter_: "TaggedMember<Number>",
+            predicate: "TaggedMember<JSCallable>",
+            counter: "TaggedMember<Number>",
         }),
         class!(JSIteratorFlatMapHelper, JSIteratorHelperSimple, "dispatch", {
-            mapper_: "TaggedMember<JSCallable>",
-            counter_: "TaggedMember<Number>",
-            inner_iterator_: "IteratorRecord" = "struct IteratorRecord",
+            mapper: "TaggedMember<JSCallable>",
+            counter: "TaggedMember<Number>",
+            inner_iterator: "IteratorRecord" = "struct IteratorRecord",
         }),
         class!(JSIteratorMapHelper, JSIteratorHelperSimple, "dispatch", {
-            mapper_: "TaggedMember<JSCallable>",
-            counter_: "TaggedMember<Number>",
+            mapper: "TaggedMember<JSCallable>",
+            counter: "TaggedMember<Number>",
         }),
         class!(JSIteratorTakeHelper, JSIteratorHelperSimple, "dispatch", {
-            remaining_: "TaggedMember<Number>",
+            remaining: "TaggedMember<Number>",
         }),
         class!(JSIteratorZipHelper, JSIteratorHelper, "dispatch", {
-            underlying_iterators_: "TaggedMember<FixedArray>",
-            mode_: "TaggedMember<Smi>" # "TYPE(SmiTagged<JSIteratorZipHelperMode>)",
-            active_count_: "TaggedMember<Smi>",
-            padding_: "TaggedMember<FixedArray>",
+            underlying_iterators: "TaggedMember<FixedArray>",
+            mode: "TaggedMember<Smi>" # "TYPE(SmiTagged<JSIteratorZipHelperMode>)",
+            active_count: "TaggedMember<Smi>",
+            padding: "TaggedMember<FixedArray>",
         }),
         class!(JSIteratorZipKeyedHelper, JSIteratorZipHelper, "dispatch", {
-            keys_: "TaggedMember<FixedArray>",
+            keys: "TaggedMember<FixedArray>",
         }),
         class!(JSIteratorResult, JSObject, "reuse_parent", {}),
         class!(JSListFormat, JSObject, "dispatch", {
-            locale_: "TaggedMember<String>",
-            icu_formatter_: "TaggedMember<Foreign>",
-            flags_: "SmiBitFieldMember<Flags>" = "JSListFormat::Flags {StyleBits: JSListFormat::Style 0 2, TypeBits: JSListFormat::Type 2 2}",
+            locale: "TaggedMember<String>",
+            icu_formatter: "TaggedMember<Foreign>",
+            flags: "SmiBitFieldMember<Flags>" = "JSListFormat::Flags {StyleBits: JSListFormat::Style 0 2, TypeBits: JSListFormat::Type 2 2}",
         }),
         class!(JSLocale, JSObject, "dispatch", {
-            icu_locale_: "TaggedMember<Foreign>",
+            icu_locale: "TaggedMember<Foreign>",
         }),
         class!(JSMessageObject, JSObject, "dispatch", {
-            message_type_: "TaggedMember<Smi>",
-            argument_: "TaggedMember<Object>",
-            script_: "TaggedMember<Script>",
-            stack_trace_: "TaggedMember<UnionOf<StackTraceInfo, TheHole>>",
-            shared_info_: "TaggedMember<UnionOf<SharedFunctionInfo, Smi>>",
-            bytecode_offset_: "TaggedMember<Smi>",
-            start_position_: "TaggedMember<Smi>",
-            end_position_: "TaggedMember<Smi>",
-            error_level_: "TaggedMember<Smi>",
+            message_type: "TaggedMember<Smi>",
+            argument: "TaggedMember<Object>",
+            script: "TaggedMember<Script>",
+            stack_trace: "TaggedMember<UnionOf<StackTraceInfo, TheHole>>",
+            shared_info: "TaggedMember<UnionOf<SharedFunctionInfo, Smi>>",
+            bytecode_offset: "TaggedMember<Smi>",
+            start_position: "TaggedMember<Smi>",
+            end_position: "TaggedMember<Smi>",
+            error_level: "TaggedMember<Smi>",
         }),
         class!(JSNumberFormat, JSObject, "dispatch", {
-            locale_: "TaggedMember<String>",
-            icu_number_formatter_: "TaggedMember<Foreign>",
-            bound_format_: "TaggedMember<UnionOf<JSFunction, Undefined>>",
+            locale: "TaggedMember<String>",
+            icu_number_formatter: "TaggedMember<Foreign>",
+            bound_format: "TaggedMember<UnionOf<JSFunction, Undefined>>",
         }),
         class!(JSObjectExact, JSObject, "no_type", {}),
         class!(JSObjectWithEmbedderSlots, JSObject, "dispatch", {}),
         class!(JSPromise, JSObjectWithEmbedderSlots, "dispatch", {
-            reactions_or_result_: "TaggedMember<UnionOf<PromiseReaction, JSAny>>",
-            flags_: "SmiBitFieldMember<Flags>" = "JSPromise::Flags {StatusBits: Promise::PromiseState 0 2, IsNativeResolverInvokedBit: bool 2 1, \
+            reactions_or_result: "TaggedMember<UnionOf<PromiseReaction, JSAny>>",
+            flags: "SmiBitFieldMember<Flags>" = "JSPromise::Flags {StatusBits: Promise::PromiseState 0 2, IsNativeResolverInvokedBit: bool 2 1, \
                 HasHandlerBit: bool 3 1, IsSilentBit: bool 4 1, AsyncTaskIdBits: uint32_t 5 26}",
         }),
         class!(JSPluralRules, JSObject, "dispatch", {
-            locale_: "TaggedMember<String>",
-            flags_: "SmiBitFieldMember<Flags>" = "JSPluralRules::Flags {TypeBit: JSPluralRules::Type 0 1}",
-            internal_: "TaggedMember<CppGCManaged<PluralRulesInternal>>" = "TaggedMember<CppGCManaged<v8::internal::PluralRulesInternal>>",
+            locale: "TaggedMember<String>",
+            flags: "SmiBitFieldMember<Flags>" = "JSPluralRules::Flags {TypeBit: JSPluralRules::Type 0 1}",
+            internal: "TaggedMember<CppGCManaged<PluralRulesInternal>>" = "TaggedMember<CppGCManaged<v8::internal::PluralRulesInternal>>",
         }),
         class!(JSPromiseWithResolversResult, JSObject, "reuse_parent", {}),
         class!(JSProxyRevocableResult, JSObject, "reuse_parent", {}),
         class!(JSRawJson, JSObject, "dispatch", {}),
         class!(JSRegExp, JSObject, "dispatch", {
-            data_: "TrustedPointerMember<RegExpData, kRegExpDataTrustedPointerTag>",
-            flags_: "TaggedMember<Object>" # "TYPE(SmiTagged<JSRegExpFlags> | Undefined)",
+            data: "TrustedPointerMember<RegExpData, kRegExpDataTrustedPointerTag>",
+            flags: "TaggedMember<Object>" # "TYPE(SmiTagged<JSRegExpFlags> | Undefined)",
         }),
         class!(JSRegExpStringIterator, JSObject, "dispatch", {
-            iterating_reg_exp_: "TaggedMember<JSReceiver>",
-            iterated_string_: "TaggedMember<String>",
-            flags_: "SmiBitFieldMember<Flags>" = "JSRegExpStringIterator::Flags {DoneBit: bool 0 1, GlobalBit: bool 1 1, UnicodeBit: bool 2 1}",
+            iterating_reg_exp: "TaggedMember<JSReceiver>",
+            iterated_string: "TaggedMember<String>",
+            flags: "SmiBitFieldMember<Flags>" = "JSRegExpStringIterator::Flags {DoneBit: bool 0 1, GlobalBit: bool 1 1, UnicodeBit: bool 2 1}",
         }),
         class!(JSRelativeTimeFormat, JSObject, "dispatch", {
-            locale_: "TaggedMember<String>",
-            numberingSystem_: "TaggedMember<String>",
-            icu_formatter_: "TaggedMember<Foreign>",
-            flags_: "SmiBitFieldMember<Flags>" = "JSRelativeTimeFormat::Flags {NumericBit: JSRelativeTimeFormat::Numeric 0 1}",
+            locale: "TaggedMember<String>",
+            numbering_system: "TaggedMember<String>",
+            icu_formatter: "TaggedMember<Foreign>",
+            flags: "SmiBitFieldMember<Flags>" = "JSRelativeTimeFormat::Flags {NumericBit: JSRelativeTimeFormat::Numeric 0 1}",
         }),
         class!(JSSegmentDataObject, JSObject, "no_type", {
-            segment_: "TaggedMember<String>",
-            index_: "TaggedMember<Number>",
-            input_: "TaggedMember<String>",
+            segment: "TaggedMember<String>",
+            index: "TaggedMember<Number>",
+            input: "TaggedMember<String>",
         }),
         class!(JSSegmentDataObjectWithIsWordLike, JSSegmentDataObject, "no_type", {
-            is_word_like_: "TaggedMember<Boolean>",
+            is_word_like: "TaggedMember<Boolean>",
         }),
         class!(JSSegmentIterator, JSObject, "dispatch", {
-            icu_iterator_with_text_: "TaggedMember<CppGCManaged<IcuBreakIteratorWithText>>" = "TaggedMember<CppGCManaged<v8::internal::IcuBreakIteratorWithText>>",
-            raw_string_: "TaggedMember<String>",
-            flags_: "SmiBitFieldMember<Flags>" = "JSSegmentIterator::Flags {GranularityBits: JSSegmenter::Granularity 0 2}",
+            icu_iterator_with_text: "TaggedMember<CppGCManaged<IcuBreakIteratorWithText>>" = "TaggedMember<CppGCManaged<v8::internal::IcuBreakIteratorWithText>>",
+            raw_string: "TaggedMember<String>",
+            flags: "SmiBitFieldMember<Flags>" = "JSSegmentIterator::Flags {GranularityBits: JSSegmenter::Granularity 0 2}",
         }),
         class!(JSSegmenter, JSObject, "dispatch", {
-            locale_: "TaggedMember<String>",
-            icu_break_iterator_: "TaggedMember<Foreign>",
-            flags_: "SmiBitFieldMember<Flags>" = "JSSegmenter::Flags {GranularityBits: JSSegmenter::Granularity 0 2}",
+            locale: "TaggedMember<String>",
+            icu_break_iterator: "TaggedMember<Foreign>",
+            flags: "SmiBitFieldMember<Flags>" = "JSSegmenter::Flags {GranularityBits: JSSegmenter::Granularity 0 2}",
         }),
         class!(JSSegments, JSObject, "dispatch", {
-            icu_iterator_with_text_: "TaggedMember<CppGCManaged<IcuBreakIteratorWithText>>" = "TaggedMember<CppGCManaged<v8::internal::IcuBreakIteratorWithText>>",
-            raw_string_: "TaggedMember<String>",
-            flags_: "SmiBitFieldMember<Flags>" = "JSSegments::Flags {GranularityBits: JSSegmenter::Granularity 0 2}",
+            icu_iterator_with_text: "TaggedMember<CppGCManaged<IcuBreakIteratorWithText>>" = "TaggedMember<CppGCManaged<v8::internal::IcuBreakIteratorWithText>>",
+            raw_string: "TaggedMember<String>",
+            flags: "SmiBitFieldMember<Flags>" = "JSSegments::Flags {GranularityBits: JSSegmenter::Granularity 0 2}",
         }),
         class!(JSShadowRealm, JSObject, "dispatch", {
-            native_context_: "TaggedMember<NativeContext>",
+            native_context: "TaggedMember<NativeContext>",
         }),
         class!(JSStringIterator, JSObject, "dispatch", {
-            string_: "TaggedMember<String>",
-            index_: "TaggedMember<Smi>",
+            string: "TaggedMember<String>",
+            index: "TaggedMember<Smi>",
         }),
         class!(JSTemporalDuration, JSObject, "dispatch", {
-            duration_: "TaggedMember<CppGCManaged<temporal_rs::Duration>>",
+            duration: "TaggedMember<CppGCManaged<temporal_rs::Duration>>",
         }),
         class!(JSTemporalInstant, JSObject, "dispatch", {
-            instant_: "TaggedMember<CppGCManaged<temporal_rs::Instant>>",
+            instant: "TaggedMember<CppGCManaged<temporal_rs::Instant>>",
         }),
         class!(JSTemporalPlainDate, JSObject, "dispatch", {
-            date_: "TaggedMember<CppGCManaged<temporal_rs::PlainDate>>",
+            date: "TaggedMember<CppGCManaged<temporal_rs::PlainDate>>",
         }),
         class!(JSTemporalPlainDateTime, JSObject, "dispatch", {
-            date_time_: "TaggedMember<CppGCManaged<temporal_rs::PlainDateTime>>",
+            date_time: "TaggedMember<CppGCManaged<temporal_rs::PlainDateTime>>",
         }),
         class!(JSTemporalPlainMonthDay, JSObject, "dispatch", {
-            month_day_: "TaggedMember<CppGCManaged<temporal_rs::PlainMonthDay>>",
+            month_day: "TaggedMember<CppGCManaged<temporal_rs::PlainMonthDay>>",
         }),
         class!(JSTemporalPlainTime, JSObject, "dispatch", {
-            time_: "TaggedMember<CppGCManaged<temporal_rs::PlainTime>>",
+            time: "TaggedMember<CppGCManaged<temporal_rs::PlainTime>>",
         }),
         class!(JSTemporalPlainYearMonth, JSObject, "dispatch", {
-            year_month_: "TaggedMember<CppGCManaged<temporal_rs::PlainYearMonth>>",
+            year_month: "TaggedMember<CppGCManaged<temporal_rs::PlainYearMonth>>",
         }),
         class!(JSTemporalZonedDateTime, JSObject, "dispatch", {
-            zoned_date_time_: "TaggedMember<CppGCManaged<temporal_rs::ZonedDateTime>>",
+            zoned_date_time: "TaggedMember<CppGCManaged<temporal_rs::ZonedDateTime>>",
         }),
         class!(JSUint8ArraySetFromResult, JSObject, "reuse_parent", {}),
         class!(JSV8BreakIterator, JSObject, "dispatch", {
-            locale_: "TaggedMember<String>",
-            icu_iterator_with_text_: "TaggedMember<CppGCManaged<IcuBreakIteratorWithText>>" = "TaggedMember<CppGCManaged<v8::internal::IcuBreakIteratorWithText>>",
-            bound_adopt_text_: "TaggedMember<UnionOf<Undefined, JSFunction>>",
-            bound_first_: "TaggedMember<UnionOf<Undefined, JSFunction>>",
-            bound_next_: "TaggedMember<UnionOf<Undefined, JSFunction>>",
-            bound_current_: "TaggedMember<UnionOf<Undefined, JSFunction>>",
-            bound_break_type_: "TaggedMember<UnionOf<Undefined, JSFunction>>",
+            locale: "TaggedMember<String>",
+            icu_iterator_with_text: "TaggedMember<CppGCManaged<IcuBreakIteratorWithText>>" = "TaggedMember<CppGCManaged<v8::internal::IcuBreakIteratorWithText>>",
+            bound_adopt_text: "TaggedMember<UnionOf<Undefined, JSFunction>>",
+            bound_first: "TaggedMember<UnionOf<Undefined, JSFunction>>",
+            bound_next: "TaggedMember<UnionOf<Undefined, JSFunction>>",
+            bound_current: "TaggedMember<UnionOf<Undefined, JSFunction>>",
+            bound_break_type: "TaggedMember<UnionOf<Undefined, JSFunction>>",
         }),
         class!(JSValidIteratorWrapper, JSObject, "dispatch", {
-            underlying_: "IteratorRecord" = "struct IteratorRecord",
+            underlying: "IteratorRecord" = "struct IteratorRecord",
         }),
         class!(JSWeakCollection, JSObject, "abstract", {
-            table_: "TaggedMember<Object>",
+            table: "TaggedMember<Object>",
         }),
         class!(JSWeakMap, JSWeakCollection, "dispatch", {}),
         class!(JSWeakSet, JSWeakCollection, "dispatch", {}),
         class!(JSWeakRef, JSObject, "dispatch", {
-            target_: "TaggedMember<UnionOf<Symbol, JSReceiver, Undefined>>",
+            target: "TaggedMember<UnionOf<Symbol, JSReceiver, Undefined>>",
         }),
         class!(WasmCustomMapWrapper, JSObject, "dispatch", {
-            wrapped_: "TaggedMember<WasmCustomMap>",
+            wrapped: "TaggedMember<WasmCustomMap>",
         }),
         class!(WasmExceptionPackage, JSObject, "", {}),
         class!(WasmGlobalObject, JSObject, "dispatch", {
-            trusted_data_: "TrustedPointerMember<WasmTrustedInstanceData, kWasmTrustedInstanceDataTrustedPointerTag>",
-            buffer_: "TaggedMember<BufferType>" = "TaggedMember<UnionOf<ByteArray, FixedArray>>",
-            offset_: "TaggedMember<Smi>",
-            raw_type_: "TaggedMember<Smi>",
-            is_mutable_: "TaggedMember<Smi>",
+            trusted_data: "TrustedPointerMember<WasmTrustedInstanceData, kWasmTrustedInstanceDataTrustedPointerTag>",
+            buffer: "TaggedMember<BufferType>" = "TaggedMember<UnionOf<ByteArray, FixedArray>>",
+            offset: "TaggedMember<Smi>",
+            raw_type: "TaggedMember<Smi>",
+            is_mutable: "TaggedMember<Smi>",
         }),
         class!(WasmInstanceObject, JSObject, "dispatch", {
-            trusted_data_: "TrustedPointerMember<WasmTrustedInstanceData, kWasmTrustedInstanceDataTrustedPointerTag>",
-            module_object_: "TaggedMember<WasmModuleObject>",
-            exports_object_: "TaggedMember<JSObject>",
+            trusted_data: "TrustedPointerMember<WasmTrustedInstanceData, kWasmTrustedInstanceDataTrustedPointerTag>",
+            module_object: "TaggedMember<WasmModuleObject>",
+            exports_object: "TaggedMember<JSObject>",
         }),
         class!(WasmMemoryObject, JSObject, "dispatch", {
-            array_buffer_: "TaggedMember<UnionOf<JSArrayBuffer, Undefined>>",
-            managed_backing_store_: "TaggedMember<CppGCManaged<BackingStore>>" = "TaggedMember<CppGCManaged<v8::internal::BackingStore>>",
-            maximum_pages_: "TaggedMember<Smi>",
-            instances_: "TaggedMember<WeakArrayList>",
-            address_type_: "uint8_t" # "TYPE(AddressType)",
-            padding_for_flags_0_: "uint8_t",
-            padding_for_flags_1_: "uint16_t",
+            array_buffer: "TaggedMember<UnionOf<JSArrayBuffer, Undefined>>",
+            managed_backing_store: "TaggedMember<CppGCManaged<BackingStore>>" = "TaggedMember<CppGCManaged<v8::internal::BackingStore>>",
+            maximum_pages: "TaggedMember<Smi>",
+            instances: "TaggedMember<WeakArrayList>",
+            address_type: "uint8_t" # "TYPE(AddressType)",
+            padding_for_flags_0: "uint8_t",
+            padding_for_flags_1: "uint16_t",
         }),
         class!(WasmModuleObject, JSObject, "dispatch", {
-            managed_native_module_: "TaggedMember<CppGCManaged<wasm::NativeModule>>" = "TaggedMember<CppGCManaged<v8::internal::wasm::NativeModule>>",
-            script_: "TaggedMember<Script>",
+            managed_native_module: "TaggedMember<CppGCManaged<wasm::NativeModule>>" = "TaggedMember<CppGCManaged<v8::internal::wasm::NativeModule>>",
+            script: "TaggedMember<Script>",
         }),
         class!(WasmSuspendingObject, JSObject, "dispatch", {
-            callable_: "TaggedMember<JSReceiver>",
+            callable: "TaggedMember<JSReceiver>",
         }),
         class!(WasmTableObject, JSObject, "dispatch", {
-            entries_: "TaggedMember<FixedArray>",
-            current_length_: "TaggedMember<Smi>",
-            maximum_length_: "TaggedMember<UnionOf<Smi, HeapNumber, BigInt, Undefined>>",
-            raw_type_: "TaggedMember<Smi>",
-            trusted_dispatch_table_: "TrustedPointerMember<WasmDispatchTable, kWasmDispatchTableTrustedPointerTag>",
-            trusted_data_: "TrustedPointerMember<WasmTrustedInstanceData, kWasmTrustedInstanceDataTrustedPointerTag>",
-            address_type_: "uint8_t" # "TYPE(AddressType)",
-            padding_for_address_type_0_: "uint8_t",
-            padding_for_address_type_1_: "uint16_t",
+            entries: "TaggedMember<FixedArray>",
+            current_length: "TaggedMember<Smi>",
+            maximum_length: "TaggedMember<UnionOf<Smi, HeapNumber, BigInt, Undefined>>",
+            raw_type: "TaggedMember<Smi>",
+            trusted_dispatch_table: "TrustedPointerMember<WasmDispatchTable, kWasmDispatchTableTrustedPointerTag>",
+            trusted_data: "TrustedPointerMember<WasmTrustedInstanceData, kWasmTrustedInstanceDataTrustedPointerTag>",
+            address_type: "uint8_t" # "TYPE(AddressType)",
+            padding_for_address_type_0: "uint8_t",
+            padding_for_address_type_1: "uint16_t",
         }),
         class!(WasmTagObject, JSObject, "dispatch", {
-            tag_: "TaggedMember<HeapObject>",
-            canonical_type_index_: "TaggedMember<Smi>",
-            trusted_data_: "TrustedPointerMember<WasmTrustedInstanceData, kWasmTrustedInstanceDataTrustedPointerTag>",
+            tag: "TaggedMember<HeapObject>",
+            canonical_type_index: "TaggedMember<Smi>",
+            trusted_data: "TrustedPointerMember<WasmTrustedInstanceData, kWasmTrustedInstanceDataTrustedPointerTag>",
         }),
         class!(WasmValueObject, JSObject, "", {}),
         class!(JSProxy, JSReceiver, "dispatch", {
-            target_: "TaggedMember<UnionOf<JSReceiver, Null>>",
-            handler_: "TaggedMember<UnionOf<JSReceiver, Null>>",
-            flags_: "int32_t",
+            target: "TaggedMember<UnionOf<JSReceiver, Null>>",
+            handler: "TaggedMember<UnionOf<JSReceiver, Null>>",
+            flags: "int32_t",
         }),
         class!(WasmObject, JSReceiver, "abstract", {}),
         class!(WasmArray, WasmObject, "first dispatch", {
-            length_: "uint32_t",
+            length: "uint32_t",
         }),
         class!(WasmStruct, WasmObject, "last dispatch", {}),
         class!(Map, HeapObject, "dispatch", {
-            instance_size_in_words_: "std::atomic<uint8_t>",
-            inobject_properties_start_or_constructor_function_index_: "std::atomic<uint8_t>",
-            used_or_unused_instance_size_in_words_: "std::atomic<uint8_t>",
-            visitor_id_: "std::atomic<uint8_t>",
-            instance_type_: "std::atomic<uint16_t>" # "TYPE(InstanceType)",
-            bit_field_: "std::atomic<Bits1>" = "Map::Bits1 {IsCallableBit: bool 0 1, IsUndetectableBit: bool 1 1, HasNamedInterceptorBit: bool 2 1, \
+            instance_size_in_words: "std::atomic<uint8_t>",
+            inobject_properties_start_or_constructor_function_index: "std::atomic<uint8_t>",
+            used_or_unused_instance_size_in_words: "std::atomic<uint8_t>",
+            visitor_id: "std::atomic<uint8_t>",
+            instance_type: "std::atomic<uint16_t>" # "TYPE(InstanceType)",
+            bit_field: "std::atomic<Bits1>" = "Map::Bits1 {IsCallableBit: bool 0 1, IsUndetectableBit: bool 1 1, HasNamedInterceptorBit: bool 2 1, \
                 IsAccessCheckNeededBit: bool 3 1, HasIndexedInterceptorBit: bool 4 1, IsConstructorBit: bool 5 1, IsExtendedMapBit: bool 6 1}",
-            bit_field2_: "Bits2" = "Map::Bits2 {NewTargetIsBaseBit: bool 0 1, IsImmutablePrototypeBit: bool 1 1, ElementsKindBits: ElementsKind 2 6}",
-            bit_field3_: "std::atomic<Bits3>" = "Map::Bits3 {EnumLengthBits: int32_t 0 10, NumberOfOwnDescriptorsBits: int32_t 10 10, \
+            bit_field2: "Bits2" = "Map::Bits2 {NewTargetIsBaseBit: bool 0 1, IsImmutablePrototypeBit: bool 1 1, ElementsKindBits: ElementsKind 2 6}",
+            bit_field3: "std::atomic<Bits3>" = "Map::Bits3 {EnumLengthBits: int32_t 0 10, NumberOfOwnDescriptorsBits: int32_t 10 10, \
                 IsPrototypeMapBit: bool 20 1, IsDictionaryMapBit: bool 21 1, OwnsDescriptorsBit: bool 22 1, IsInRetainedMapListBit: bool 23 1, \
                 IsDeprecatedBit: bool 24 1, IsUnstableBit: bool 25 1, IsMigrationTargetBit: bool 26 1, IsExtensibleBit: bool 27 1, \
                 MayHaveInterestingPropertiesBit: bool 28 1, ConstructionCounterBits: int32_t 29 3}",
-            prototype_: "TaggedMember<JSPrototype>",
-            constructor_or_back_pointer_or_native_context_: "TaggedMember<Object>",
-            instance_descriptors_: "TaggedMember<UnionOf<DescriptorArray, WasmStruct>>",
-            dependent_code_: "TaggedMember<UnionOf<DependentCode, Map>>",
-            prototype_validity_cell_: "TaggedMember<UnionOf<Zero, Cell>>",
-            transitions_or_prototype_info_: "TaggedMember<UnionOf<Zero, MaybeWeak<Map>, TransitionArray, PrototypeInfo, PrototypeSharedClosureInfo>>" = "TaggedMember<UnionOf<Zero, Map, Weak<Map>, TransitionArray, PrototypeInfo, PrototypeSharedClosureInfo>>",
+            prototype: "TaggedMember<JSPrototype>",
+            constructor_or_back_pointer_or_native_context: "TaggedMember<Object>",
+            instance_descriptors: "TaggedMember<UnionOf<DescriptorArray, WasmStruct>>",
+            dependent_code: "TaggedMember<UnionOf<DependentCode, Map>>",
+            prototype_validity_cell: "TaggedMember<UnionOf<Zero, Cell>>",
+            transitions_or_prototype_info: "TaggedMember<UnionOf<Zero, MaybeWeak<Map>, TransitionArray, PrototypeInfo, PrototypeSharedClosureInfo>>" = "TaggedMember<UnionOf<Zero, Map, Weak<Map>, TransitionArray, PrototypeInfo, PrototypeSharedClosureInfo>>",
         }),
         class!(ExtendedMap, Map, "reuse_parent", {
-            bit_field_ex_: "std::atomic<BitsEx>" = "ExtendedMap::BitsEx {MapKindBits: ExtendedMapKind 0 3, MapSizeInWordsBits: uint8_t 3 5}",
+            bit_field_ex: "std::atomic<BitsEx>" = "ExtendedMap::BitsEx {MapKindBits: ExtendedMapKind 0 3, MapSizeInWordsBits: uint8_t 3 5}",
         }),
         class!(JSInterceptorMap, ExtendedMap, "reuse_parent", {
-            flags_: "uint8_t",
-            extended_padding_: "uint8_t[2]",
-            named_interceptor_: "TaggedMember<InterceptorInfo>",
-            indexed_interceptor_: "TaggedMember<InterceptorInfo>",
-            fast_case_validity_cell_: "TaggedMember<Cell>",
+            flags: "uint8_t",
+            extended_padding: "uint8_t[2]",
+            named_interceptor: "TaggedMember<InterceptorInfo>",
+            indexed_interceptor: "TaggedMember<InterceptorInfo>",
+            fast_case_validity_cell: "TaggedMember<Cell>",
         }),
         class!(WasmCustomMap, Map, "dispatch", {
-            js_wrapper_: "TaggedMember<Union<WasmCustomMapWrapper, Null>>" = "TaggedMember<UnionOf<WasmCustomMapWrapper, Null>>",
-            native_context_for_wrapper_: "TaggedMember<NativeContext>",
+            js_wrapper: "TaggedMember<Union<WasmCustomMapWrapper, Null>>" = "TaggedMember<UnionOf<WasmCustomMapWrapper, Null>>",
+            native_context_for_wrapper: "TaggedMember<NativeContext>",
         }),
         class!(MegaDomHandler, HeapObject, "dispatch", {
-            accessor_: "TaggedMember<MaybeObject>",
-            context_: "TaggedMember<MaybeObject>",
+            accessor: "TaggedMember<MaybeObject>",
+            context: "TaggedMember<MaybeObject>",
         }),
         class!(Module, HeapObject, "abstract", {
-            exports_: "TaggedMember<ObjectHashTable>",
-            hash_: "TaggedMember<Smi>",
-            status_: "TaggedMember<Smi>",
-            module_namespace_: "TaggedMember<UnionOf<Cell, Undefined>>",
-            deferred_module_namespace_: "TaggedMember<UnionOf<Cell, Undefined>>",
-            exception_: "TaggedMember<Object>",
-            top_level_capability_: "TaggedMember<UnionOf<JSPromise, Undefined>>",
+            exports: "TaggedMember<ObjectHashTable>",
+            hash: "TaggedMember<Smi>",
+            status: "TaggedMember<Smi>",
+            module_namespace: "TaggedMember<UnionOf<Cell, Undefined>>",
+            deferred_module_namespace: "TaggedMember<UnionOf<Cell, Undefined>>",
+            exception: "TaggedMember<Object>",
+            top_level_capability: "TaggedMember<UnionOf<JSPromise, Undefined>>",
         }),
         class!(SourceTextModule, Module, "dispatch", {
-            code_: "TaggedMember<UnionOf<SharedFunctionInfo, JSFunction, JSGeneratorObject>>",
-            regular_exports_: "TaggedMember<FixedArray>",
-            regular_imports_: "TaggedMember<FixedArray>",
-            requested_modules_: "TaggedMember<FixedArray>",
-            import_meta_: "TaggedMember<UnionOf<TheHole, JSObject>>" # "ACQ_REL",
-            cycle_root_: "TaggedMember<UnionOf<SourceTextModule, TheHole>>",
-            async_parent_modules_: "TaggedMember<ArrayList>",
-            dfs_index_: "TaggedMember<Smi>",
-            dfs_ancestor_index_: "TaggedMember<Smi>",
-            pending_async_dependencies_: "TaggedMember<Smi>",
-            flags_: "SmiBitFieldMember<Flags>" = "SourceTextModule::Flags {HasToplevelAwaitBit: bool 0 1, AsyncEvaluationOrdinalBits: uint32_t 1 30}",
+            code: "TaggedMember<UnionOf<SharedFunctionInfo, JSFunction, JSGeneratorObject>>",
+            regular_exports: "TaggedMember<FixedArray>",
+            regular_imports: "TaggedMember<FixedArray>",
+            requested_modules: "TaggedMember<FixedArray>",
+            import_meta: "TaggedMember<UnionOf<TheHole, JSObject>>" # "ACQ_REL",
+            cycle_root: "TaggedMember<UnionOf<SourceTextModule, TheHole>>",
+            async_parent_modules: "TaggedMember<ArrayList>",
+            dfs_index: "TaggedMember<Smi>",
+            dfs_ancestor_index: "TaggedMember<Smi>",
+            pending_async_dependencies: "TaggedMember<Smi>",
+            flags: "SmiBitFieldMember<Flags>" = "SourceTextModule::Flags {HasToplevelAwaitBit: bool 0 1, AsyncEvaluationOrdinalBits: uint32_t 1 30}",
         }),
         class!(SyntheticModule, Module, "dispatch", {
-            name_: "TaggedMember<String>",
-            export_names_: "TaggedMember<FixedArray>",
-            evaluation_steps_: "TaggedMember<Foreign>",
-            host_defined_options_: "TaggedMember<Object>",
+            name: "TaggedMember<String>",
+            export_names: "TaggedMember<FixedArray>",
+            evaluation_steps: "TaggedMember<Foreign>",
+            host_defined_options: "TaggedMember<Object>",
         }),
         class!(OnHeapBasicBlockProfilerData, HeapObject, "dispatch", {
-            block_ids_: "TaggedMember<ByteArray>" # "TYPE(FixedInt32Array)",
-            counts_: "TaggedMember<ByteArray>" # "TYPE(FixedUInt32Array)",
-            branches_: "TaggedMember<ByteArray>" # "TYPE(PodArrayOfIntegerPairs)",
-            name_: "TaggedMember<String>",
-            schedule_: "TaggedMember<String>",
-            code_: "TaggedMember<String>",
-            hash_: "TaggedMember<Smi>",
+            block_ids: "TaggedMember<ByteArray>" # "TYPE(FixedInt32Array)",
+            counts: "TaggedMember<ByteArray>" # "TYPE(FixedUInt32Array)",
+            branches: "TaggedMember<ByteArray>" # "TYPE(PodArrayOfIntegerPairs)",
+            name: "TaggedMember<String>",
+            schedule: "TaggedMember<String>",
+            code: "TaggedMember<String>",
+            hash: "TaggedMember<Smi>",
         }),
         class!(PreparseData, HeapObject, "dispatch" # "NO_TAIL", {
-            data_length_: "const int32_t",
-            children_length_: "const int32_t",
-            [.flexible_array_member_data_]: "char" # "NAME(data_and_children)",
+            data_length: "const int32_t",
+            children_length: "const int32_t",
+            [.flexible_array_member_data]: "char" # "NAME(data_and_children)",
         }),
         class!(PrimitiveHeapObject, HeapObject, "abstract", {}),
         class!(BigIntBase, PrimitiveHeapObject, "", {
-            bitfield_: "std::atomic_uint32_t",
-            [.flexible_array_member_data_]: "UnalignedValueMember<digit_t>" = "UnalignedValueMember<uintptr_t>" # "NAME(raw_digits)",
+            bitfield: "std::atomic_uint32_t",
+            [.flexible_array_member_data]: "UnalignedValueMember<digit_t>" = "UnalignedValueMember<uintptr_t>" # "NAME(raw_digits)",
         }),
         class!(BigInt, BigIntBase, "no_type", {}),
         class!(FreshlyAllocatedBigInt, BigIntBase, "reuse_parent", {}),
         class!(HeapNumber, PrimitiveHeapObject, "dispatch", {
-            value_: "UnalignedDoubleMember",
+            value: "UnalignedDoubleMember",
         }),
         class!(Name, PrimitiveHeapObject, "abstract", {
-            raw_hash_field_: "std::atomic<Hash>" = "Name::Hash {HashFieldTypeBits: Name::HashFieldType 0 2, HashBits: uint32_t 2 30, \
+            raw_hash_field: "std::atomic<Hash>" = "Name::Hash {HashFieldTypeBits: Name::HashFieldType 0 2, HashBits: uint32_t 2 30, \
                 ArrayIndexValueBits: uint32_t 2 24, ArrayIndexLengthBits: uint32_t 26 6, IsInternalizedForwardingIndexBit: bool 2 1, \
                 IsExternalForwardingIndexBit: bool 3 1, ForwardingIndexValueBits: uint32_t 4 28}",
         }),
-        class!(String_, Name, "abstract flag_bits=7", {
-            length_: "uint32_t" # "CONST" # "TYPE(int32)",
+        class!(String, Name, "abstract flag_bits=7", {
+            length: "uint32_t" # "CONST" # "TYPE(int32)",
         }),
-        class!(ConsString, String_, "no_type", {
-            first_: "TaggedMember<String>",
-            second_: "TaggedMember<String>",
+        class!(ConsString, String, "no_type", {
+            first: "TaggedMember<String>",
+            second: "TaggedMember<String>",
         }),
-        class!(InternalizedString, String_, "no_type", {}),
-        class!(SeqString, String_, "no_type", {}),
+        class!(InternalizedString, String, "no_type", {}),
+        class!(SeqString, String, "no_type", {}),
         class!(SeqOneByteString, SeqString, "no_type" # "TAIL_LENGTH(length)", {
-            [.flexible_array_member_data_]: "Char" = "uint8_t" # "CONST" # "NAME(chars)" # "TYPE(char8)",
+            [.flexible_array_member_data]: "Char" = "uint8_t" # "CONST" # "NAME(chars)" # "TYPE(char8)",
         }),
         class!(SeqTwoByteString, SeqString, "no_type" # "TAIL_LENGTH(length)", {
-            [.flexible_array_member_data_]: "Char" = "uint16_t" # "CONST" # "NAME(chars)" # "TYPE(char16)",
+            [.flexible_array_member_data]: "Char" = "uint16_t" # "CONST" # "NAME(chars)" # "TYPE(char16)",
         }),
-        class!(SlicedString, String_, "no_type", {
-            parent_: "TaggedMember<String>",
-            offset_: "TaggedMember<Smi>",
+        class!(SlicedString, String, "no_type", {
+            parent: "TaggedMember<String>",
+            offset: "TaggedMember<Smi>",
         }),
-        class!(ThinString, String_, "no_type", {
-            actual_: "TaggedMember<InternalizedString>",
+        class!(ThinString, String, "no_type", {
+            actual: "TaggedMember<InternalizedString>",
         }),
-        class!(UncachedExternalString, String_, "reuse_parent", {
-            resource_: "CppHeapPointerMember",
+        class!(UncachedExternalString, String, "reuse_parent", {
+            resource: "CppHeapPointerMember",
         }),
         class!(ExternalString, UncachedExternalString, "no_type", {
-            resource_data_: "ExternalPointerMember<kExternalStringResourceDataTag>",
+            resource_data: "ExternalPointerMember<kExternalStringResourceDataTag>",
         }),
         class!(ExternalOneByteString, ExternalString, "no_type", {}),
         class!(ExternalTwoByteString, ExternalString, "no_type", {}),
         class!(Symbol, Name, "dispatch", {
-            flags_: "Flags" = "Symbol::Flags {PrivateSymbolKindBits: PrivateSymbolKind 0 2, IsWellKnownSymbolBit: bool 2 1, \
+            flags: "Flags" = "Symbol::Flags {PrivateSymbolKindBits: PrivateSymbolKind 0 2, IsWellKnownSymbolBit: bool 2 1, \
                 IsInPublicSymbolTableBit: bool 3 1, IsInterestingSymbolBit: bool 4 1}",
-            description_: "TaggedMember<UnionOf<String, Undefined>>",
+            description: "TaggedMember<UnionOf<String, Undefined>>",
         }),
         class!(Oddball, PrimitiveHeapObject, "last value=131 dispatch", {
-            to_number_raw_: "UnalignedDoubleMember",
-            to_string_: "TaggedMember<String>",
-            to_number_: "TaggedMember<Number>",
-            type_of_: "TaggedMember<String>",
-            kind_: "const TaggedMember<Smi>",
+            to_number_raw: "UnalignedDoubleMember",
+            to_string: "TaggedMember<String>",
+            to_number: "TaggedMember<Number>",
+            type_of: "TaggedMember<String>",
+            kind: "const TaggedMember<Smi>",
         }),
         class!(Boolean, Oddball, "no_type", {}),
         class!(False, Boolean, "reuse_parent under=Oddball", {}),
@@ -1831,17 +1816,17 @@ fn all_classes() -> Vec<Class> {
         class!(Null, Oddball, "reuse_parent", {}),
         class!(Undefined, Oddball, "reuse_parent", {}),
         class!(PropertyArray, HeapObject, "dispatch" # "NO_TAIL", {
-            length_and_hash_: "TaggedMember<Smi>",
-            [.flexible_array_member_data_]: "TaggedMember<Object>" # "NAME(objects)",
+            length_and_hash: "TaggedMember<Smi>",
+            [.flexible_array_member_data]: "TaggedMember<Object>" # "NAME(objects)",
         }),
         class!(PropertyCell, HeapObject, "dispatch", {
-            name_: "TaggedMember<Name>",
-            property_details_raw_: "TaggedMember<Smi>",
-            value_: "TaggedMember<Object>",
-            dependent_code_: "TaggedMember<DependentCode>",
+            name: "TaggedMember<Name>",
+            property_details_raw: "TaggedMember<Smi>",
+            value: "TaggedMember<Object>",
+            dependent_code: "TaggedMember<DependentCode>",
         }),
         class!(ScopeInfo, HeapObject, "dispatch" # "NO_TAIL", {
-            flags_: "std::atomic<Flags>" = "ScopeInfo::Flags {ScopeTypeBits: ScopeType 0 4, SloppyEvalCanExtendVarsBit: bool 4 1, \
+            flags: "std::atomic<Flags>" = "ScopeInfo::Flags {ScopeTypeBits: ScopeType 0 4, SloppyEvalCanExtendVarsBit: bool 4 1, \
                 LanguageModeBit: LanguageMode 5 1, DeclarationScopeBit: bool 6 1, ReceiverVariableBits: VariableAllocationInfo 7 2, \
                 ClassScopeHasPrivateBrandBit: bool 9 1, HasSavedClassVariableBit: bool 10 1, AllocatesArgumentsBit: bool 11 1, \
                 FunctionVariableBits: VariableAllocationInfo 12 2, HasInferredFunctionNameBit: bool 14 1, HasSimpleParametersBit: bool 15 1, \
@@ -1849,500 +1834,500 @@ fn all_classes() -> Vec<Class> {
                 ForceContextAllocationBit: bool 23 1, PrivateNameLookupSkipsOuterClassBit: bool 24 1, HasContextExtensionSlotBit: bool 25 1, \
                 SomeContextHasExtensionBit: bool 26 1, IsHiddenBit: bool 27 1, IsWrappedFunctionBit: bool 28 1, HasContextCellsBit: bool 29 1, \
                 IsHoistedInContextBit: bool 30 1}" # "CONST" # "RELAXED",
-            parameter_count_: "TaggedMember<Smi>",
-            context_local_count_: "TaggedMember<Smi>" # "CONST",
-            position_info_: "PositionInfo" = "struct PositionInfo",
-            [.flexible_array_member_data_]: "TaggedMember<Object>" # "NAME(data)",
+            parameter_count: "TaggedMember<Smi>",
+            context_local_count: "TaggedMember<Smi>" # "CONST",
+            position_info: "PositionInfo" = "struct PositionInfo",
+            [.flexible_array_member_data]: "TaggedMember<Object>" # "NAME(data)",
         }),
         class!(ScriptContextTable, HeapObject, "dispatch" # "TAIL_LENGTH(capacity)", {
-            capacity_: "uint32_t" # "CONST",
-            length_: "uint32_t",
-            names_to_context_index_: "TaggedMember<NameToIndexHashTable>",
-            [.flexible_array_member_data_]: "typename Super::ElementMemberT" = "TaggedMember<Context>" # "NAME(objects)",
+            capacity: "uint32_t" # "CONST",
+            length: "uint32_t",
+            names_to_context_index: "TaggedMember<NameToIndexHashTable>",
+            [.flexible_array_member_data]: "typename Super::ElementMemberT" = "TaggedMember<Context>" # "NAME(objects)",
         }),
         class!(SharedFunctionInfo, HeapObject, "dispatch", {
-            trusted_function_data_: "TrustedPointerMember<ExposedTrustedObject, kTrustedDataTrustedPointerRange>" # "CUSTOM_WEAK",
-            untrusted_function_data_: "TaggedMember<Object>",
-            name_or_scope_info_: "TaggedMember<UnionOf<Smi, String, ScopeInfo>>",
-            outer_scope_info_or_feedback_metadata_: "TaggedMember<UnionOf<ScopeInfo, FeedbackMetadata, TheHole>>",
-            script_: "TaggedMember<HeapObject>" # "TYPE(Script | Undefined)",
-            length_: "uint16_t",
-            formal_parameter_count_: "uint16_t",
-            function_token_offset_: "uint16_t",
-            expected_nof_properties_: "uint8_t",
-            flags2_: "Flags2" = "SharedFunctionInfo::Flags2 {ClassScopeHasPrivateBrandBit: bool 0 1, HasStaticPrivateMethodsOrAccessorsBit: bool 1 1, \
+            trusted_function_data: "TrustedPointerMember<ExposedTrustedObject, kTrustedDataTrustedPointerRange>" # "CUSTOM_WEAK",
+            untrusted_function_data: "TaggedMember<Object>",
+            name_or_scope_info: "TaggedMember<UnionOf<Smi, String, ScopeInfo>>",
+            outer_scope_info_or_feedback_metadata: "TaggedMember<UnionOf<ScopeInfo, FeedbackMetadata, TheHole>>",
+            script: "TaggedMember<HeapObject>" # "TYPE(Script | Undefined)",
+            length: "uint16_t",
+            formal_parameter_count: "uint16_t",
+            function_token_offset: "uint16_t",
+            expected_nof_properties: "uint8_t",
+            flags2: "Flags2" = "SharedFunctionInfo::Flags2 {ClassScopeHasPrivateBrandBit: bool 0 1, HasStaticPrivateMethodsOrAccessorsBit: bool 1 1, \
                 IsSparkplugCompilingBit: bool 2 1, MaglevCompilationFailedBit: bool 3 1, CachedTieringDecisionBits: CachedTieringDecision 4 3, \
                 FunctionContextIndependentCompiledBit: bool 7 1}",
-            flags_: "std::atomic<Flags>" = "SharedFunctionInfo::Flags {FunctionKindBits: FunctionKind 0 5, IsNativeBit: bool 5 1, \
+            flags: "std::atomic<Flags>" = "SharedFunctionInfo::Flags {FunctionKindBits: FunctionKind 0 5, IsNativeBit: bool 5 1, \
                 IsStrictBit: bool 6 1, FunctionSyntaxKindBits: FunctionSyntaxKind 7 3, IsClassConstructorBit: bool 10 1, \
                 HasDuplicateParametersBit: bool 11 1, AllowLazyCompilationBit: bool 12 1, FunctionMapIndexBits: uint32_t 13 5, \
                 DisabledOptimizationReasonBits: BailoutReason 18 4, RequiresInstanceMembersInitializerBit: bool 22 1, ConstructAsBuiltinBit: bool 23 1, \
                 NameShouldPrintAsAnonymousBit: bool 24 1, HasReportedBinaryCoverageBit: bool 25 1, IsTopLevelBit: bool 26 1, \
                 PropertiesAreFinalBit: bool 27 1, PrivateNameLookupSkipsOuterClassBit: bool 28 1, IsHoistedInContextBit: bool 29 1, \
                 ClassInitializerAllowsAwaitBit: bool 30 1}",
-            function_literal_id_: "std::atomic<int32_t>",
-            unique_id_: "int32_t",
-            age_: "std::atomic<uint16_t>",
-            feedback_slot_: "std::atomic<uint16_t>",
+            function_literal_id: "std::atomic<int32_t>",
+            unique_id: "int32_t",
+            age: "std::atomic<uint16_t>",
+            feedback_slot: "std::atomic<uint16_t>",
         }),
         class!(SmallOrderedHashTable, HeapObject, "abstract", {}),
         class!(SmallOrderedHashMap, SmallOrderedHashTable, "dispatch" # "NO_TAIL", {
-            number_of_elements_: "uint8_t",
-            number_of_deleted_elements_: "uint8_t",
-            number_of_buckets_: "uint8_t" # "CONST",
-            padding_: "uint8_t[1]",
-            [.flexible_array_member_data_]: "TaggedMember<Object>" # "NAME(data_table)",
+            number_of_elements: "uint8_t",
+            number_of_deleted_elements: "uint8_t",
+            number_of_buckets: "uint8_t" # "CONST",
+            padding: "uint8_t[1]",
+            [.flexible_array_member_data]: "TaggedMember<Object>" # "NAME(data_table)",
         }),
         class!(SmallOrderedHashSet, SmallOrderedHashTable, "dispatch" # "NO_TAIL", {
-            number_of_elements_: "uint8_t",
-            number_of_deleted_elements_: "uint8_t",
-            number_of_buckets_: "uint8_t" # "CONST",
-            padding_: "uint8_t[1]",
-            [.flexible_array_member_data_]: "TaggedMember<Object>" # "NAME(data_table)",
+            number_of_elements: "uint8_t",
+            number_of_deleted_elements: "uint8_t",
+            number_of_buckets: "uint8_t" # "CONST",
+            padding: "uint8_t[1]",
+            [.flexible_array_member_data]: "TaggedMember<Object>" # "NAME(data_table)",
         }),
         class!(SmallOrderedNameDictionary, SmallOrderedHashTable, "dispatch" # "NO_TAIL", {
-            hash_: "int32_t",
-            padding_0_: "char[0]",
-            number_of_elements_: "uint8_t",
-            number_of_deleted_elements_: "uint8_t",
-            number_of_buckets_: "uint8_t" # "CONST",
-            padding_1_: "uint8_t[1]",
-            [.flexible_array_member_data_]: "TaggedMember<Object>" # "NAME(data_table)",
+            hash: "int32_t",
+            padding_0: "char[0]",
+            number_of_elements: "uint8_t",
+            number_of_deleted_elements: "uint8_t",
+            number_of_buckets: "uint8_t" # "CONST",
+            padding_1: "uint8_t[1]",
+            [.flexible_array_member_data]: "TaggedMember<Object>" # "NAME(data_table)",
         }),
         class!(SortState, HeapObject, "dispatch", {
-            receiver_: "TaggedMember<JSReceiver>",
-            initial_receiver_map_: "TaggedMember<Map>",
-            initial_receiver_length_: "TaggedMember<Number>",
-            user_cmp_fn_: "TaggedMember<UnionOf<JSCallable, Undefined>>",
-            is_reset_to_generic_: "TaggedMember<Boolean>",
-            min_gallop_: "TaggedMember<Smi>",
-            pending_runs_size_: "TaggedMember<Smi>",
-            pending_runs_: "TaggedMember<FixedArray>",
-            pending_powers_: "TaggedMember<FixedArray>",
-            work_array_: "TaggedMember<FixedArray>",
-            temp_array_: "TaggedMember<FixedArray>",
-            sort_length_: "TaggedMember<Smi>",
-            number_of_undefined_: "TaggedMember<Smi>",
+            receiver: "TaggedMember<JSReceiver>",
+            initial_receiver_map: "TaggedMember<Map>",
+            initial_receiver_length: "TaggedMember<Number>",
+            user_cmp_fn: "TaggedMember<UnionOf<JSCallable, Undefined>>",
+            is_reset_to_generic: "TaggedMember<Boolean>",
+            min_gallop: "TaggedMember<Smi>",
+            pending_runs_size: "TaggedMember<Smi>",
+            pending_runs: "TaggedMember<FixedArray>",
+            pending_powers: "TaggedMember<FixedArray>",
+            work_array: "TaggedMember<FixedArray>",
+            temp_array: "TaggedMember<FixedArray>",
+            sort_length: "TaggedMember<Smi>",
+            number_of_undefined: "TaggedMember<Smi>",
         }),
         class!(Struct, HeapObject, "abstract", {}),
         class!(AccessCheckInfo, Struct, "dispatch", {
-            callback_: "TaggedMember<UnionOf<Foreign, Zero, Undefined>>",
-            named_interceptor_: "TaggedMember<UnionOf<InterceptorInfo, Zero, Undefined>>",
-            indexed_interceptor_: "TaggedMember<UnionOf<InterceptorInfo, Zero, Undefined>>",
-            data_: "TaggedMember<Object>",
+            callback: "TaggedMember<UnionOf<Foreign, Zero, Undefined>>",
+            named_interceptor: "TaggedMember<UnionOf<InterceptorInfo, Zero, Undefined>>",
+            indexed_interceptor: "TaggedMember<UnionOf<InterceptorInfo, Zero, Undefined>>",
+            data: "TaggedMember<Object>",
         }),
         class!(AccessorPair, Struct, "", {
-            getter_: "TaggedMember<Object>",
-            setter_: "TaggedMember<Object>",
+            getter: "TaggedMember<Object>",
+            setter: "TaggedMember<Object>",
         }),
         class!(AliasedArgumentsEntry, Struct, "dispatch", {
-            aliased_context_slot_: "const TaggedMember<Smi>",
+            aliased_context_slot: "const TaggedMember<Smi>",
         }),
         class!(ArrayBoilerplateDescription, Struct, "dispatch", {
-            flags_: "const TaggedMember<Smi>",
-            constant_elements_: "const TaggedMember<FixedArrayBase>",
+            flags: "const TaggedMember<Smi>",
+            constant_elements: "const TaggedMember<FixedArrayBase>",
         }),
         class!(AsyncGeneratorRequest, Struct, "dispatch", {
-            next_: "TaggedMember<UnionOf<AsyncGeneratorRequest, Undefined>>",
-            resume_mode_: "TaggedMember<Smi>",
-            value_: "TaggedMember<Object>",
-            promise_: "TaggedMember<JSPromise>",
+            next: "TaggedMember<UnionOf<AsyncGeneratorRequest, Undefined>>",
+            resume_mode: "TaggedMember<Smi>",
+            value: "TaggedMember<Object>",
+            promise: "TaggedMember<JSPromise>",
         }),
         class!(BreakPoint, Struct, "dispatch", {
-            id_: "const TaggedMember<Smi>",
-            condition_: "const TaggedMember<String>",
+            id: "const TaggedMember<Smi>",
+            condition: "const TaggedMember<String>",
         }),
         class!(BreakPointInfo, Struct, "dispatch", {
-            source_position_: "const TaggedMember<Smi>",
-            break_points_: "TaggedMember<UnionOf<FixedArray, BreakPoint, Undefined>>",
+            source_position: "const TaggedMember<Smi>",
+            break_points: "TaggedMember<UnionOf<FixedArray, BreakPoint, Undefined>>",
         }),
         class!(BytecodeWrapper, Struct, "dispatch", {
-            bytecode_: "TrustedPointerMember<BytecodeArray, kBytecodeArrayTrustedPointerTag>",
+            bytecode: "TrustedPointerMember<BytecodeArray, kBytecodeArrayTrustedPointerTag>",
         }),
         class!(CallSiteInfo, Struct, "dispatch", {
-            code_object_: "const TrustedPointerMember<Union<Code, BytecodeArray>, kCodeObjectTagRange>" = "TrustedPointerMember<UnionOf<Code, BytecodeArray>, kCodeObjectTagRange>",
-            receiver_or_instance_: "const TaggedMember<JSAny>",
-            function_: "const TaggedMember<Union<JSFunction, Smi>>" = "TaggedMember<UnionOf<JSFunction, Smi>>",
-            code_offset_or_source_position_: "TaggedMember<Smi>",
-            flags_: "SmiBitFieldMember<Flags>" = "CallSiteInfo::Flags {IsWasmBit: bool 0 1, IsStrictBit: bool 1 1, IsConstructorBit: bool 2 1, \
+            code_object: "const TrustedPointerMember<Union<Code, BytecodeArray>, kCodeObjectTagRange>" = "TrustedPointerMember<UnionOf<Code, BytecodeArray>, kCodeObjectTagRange>",
+            receiver_or_instance: "const TaggedMember<JSAny>",
+            function: "const TaggedMember<Union<JSFunction, Smi>>" = "TaggedMember<UnionOf<JSFunction, Smi>>",
+            code_offset_or_source_position: "TaggedMember<Smi>",
+            flags: "SmiBitFieldMember<Flags>" = "CallSiteInfo::Flags {IsWasmBit: bool 0 1, IsStrictBit: bool 1 1, IsConstructorBit: bool 2 1, \
                 IsAsyncBit: bool 3 1, IsBuiltinBit: bool 4 1, IsSourcePositionComputedBit: bool 5 1, IsDeferredBaselineFrameBit: bool 6 1}",
         }),
         class!(ClassBoilerplate, Struct, "dispatch", {
-            arguments_count_: "const TaggedMember<Smi>",
-            static_properties_template_: "const TaggedMember<Object>",
-            static_elements_template_: "const TaggedMember<Object>",
-            static_computed_properties_: "const TaggedMember<FixedArray>",
-            instance_properties_template_: "const TaggedMember<Object>",
-            instance_elements_template_: "const TaggedMember<Object>",
-            instance_computed_properties_: "const TaggedMember<FixedArray>",
+            arguments_count: "const TaggedMember<Smi>",
+            static_properties_template: "const TaggedMember<Object>",
+            static_elements_template: "const TaggedMember<Object>",
+            static_computed_properties: "const TaggedMember<FixedArray>",
+            instance_properties_template: "const TaggedMember<Object>",
+            instance_elements_template: "const TaggedMember<Object>",
+            instance_computed_properties: "const TaggedMember<FixedArray>",
         }),
         class!(ClassPositions, Struct, "", {
-            start_: "const TaggedMember<Smi>",
-            end_: "const TaggedMember<Smi>",
+            start: "const TaggedMember<Smi>",
+            end: "const TaggedMember<Smi>",
         }),
         class!(CodeWrapper, Struct, "", {
-            code_: "TrustedPointerMember<Code, kCodeTrustedPointerTag>",
+            code: "TrustedPointerMember<Code, kCodeTrustedPointerTag>",
         }),
         class!(DataHandler, Struct, "abstract" # "NO_TAIL", {
-            smi_handler_: "TaggedMember<UnionOf<Smi, Code>>",
-            validity_cell_: "TaggedMember<UnionOf<Smi, Cell>>",
-            [.flexible_array_member_data_]: "TaggedMember<MaybeObject>" # "NAME(data)",
+            smi_handler: "TaggedMember<UnionOf<Smi, Code>>",
+            validity_cell: "TaggedMember<UnionOf<Smi, Cell>>",
+            [.flexible_array_member_data]: "TaggedMember<MaybeObject>" # "NAME(data)",
         }),
         class!(LoadHandler, DataHandler, "", {}),
         class!(StoreHandler, DataHandler, "", {}),
         class!(DebugScriptScopeInfo, Struct, "dispatch", {
-            numeric_data_: "const TaggedMember<ByteArray>",
-            string_table_: "const TaggedMember<FixedArray>",
+            numeric_data: "const TaggedMember<ByteArray>",
+            string_table: "const TaggedMember<FixedArray>",
         }),
         class!(EnumCache, Struct, "dispatch", {
-            keys_: "TaggedMember<FixedArray>",
-            indices_: "TaggedMember<FixedArray>",
+            keys: "TaggedMember<FixedArray>",
+            indices: "TaggedMember<FixedArray>",
         }),
         class!(ErrorStackData, Struct, "dispatch", {
-            raw_data_for_call_site_infos_or_formatted_stack_: "TaggedMember<UnionOf<FixedArray, JSAny>>",
-            stack_trace_: "const TaggedMember<StackTraceInfo>",
+            raw_data_for_call_site_infos_or_formatted_stack: "TaggedMember<UnionOf<FixedArray, JSAny>>",
+            stack_trace: "const TaggedMember<StackTraceInfo>",
         }),
         class!(FeedbackCell, Struct, "dispatch", {
-            value_: "TaggedMember<Value>" = "TaggedMember<UnionOf<Undefined, FeedbackVector, ClosureFeedbackCellArray>>",
-            dispatch_handle_: "JSDispatchHandleMember",
-            interrupt_budget_: "int32_t",
+            value: "TaggedMember<Value>" = "TaggedMember<UnionOf<Undefined, FeedbackVector, ClosureFeedbackCellArray>>",
+            dispatch_handle: "JSDispatchHandleMember",
+            interrupt_budget: "int32_t",
         }),
         class!(ForInEnumeratorHolder, Struct, "dispatch", {
-            enum_cache_map_: "const TaggedMember<Map>",
-            named_keys_: "const TaggedMember<FixedArray>",
-            elements_length_: "const TaggedMember<Smi>",
-            cache_length_: "const TaggedMember<Smi>",
+            enum_cache_map: "const TaggedMember<Map>",
+            named_keys: "const TaggedMember<FixedArray>",
+            elements_length: "const TaggedMember<Smi>",
+            cache_length: "const TaggedMember<Smi>",
         }),
         class!(FunctionTemplateRareData, Struct, "dispatch", {
-            prototype_template_: "TaggedMember<UnionOf<Undefined, ObjectTemplateInfo>>",
-            prototype_provider_template_: "TaggedMember<UnionOf<Undefined, FunctionTemplateInfo>>",
-            parent_template_: "TaggedMember<UnionOf<Undefined, FunctionTemplateInfo>>",
-            named_property_handler_: "TaggedMember<UnionOf<Undefined, InterceptorInfo>>",
-            indexed_property_handler_: "TaggedMember<UnionOf<Undefined, InterceptorInfo>>",
-            instance_template_: "TaggedMember<UnionOf<Undefined, ObjectTemplateInfo>>",
-            instance_call_handler_: "TaggedMember<UnionOf<Undefined, FunctionTemplateInfo>>",
-            access_check_info_: "TaggedMember<UnionOf<Undefined, AccessCheckInfo>>",
-            c_function_overloads_: "TaggedMember<FixedArray>",
+            prototype_template: "TaggedMember<UnionOf<Undefined, ObjectTemplateInfo>>",
+            prototype_provider_template: "TaggedMember<UnionOf<Undefined, FunctionTemplateInfo>>",
+            parent_template: "TaggedMember<UnionOf<Undefined, FunctionTemplateInfo>>",
+            named_property_handler: "TaggedMember<UnionOf<Undefined, InterceptorInfo>>",
+            indexed_property_handler: "TaggedMember<UnionOf<Undefined, InterceptorInfo>>",
+            instance_template: "TaggedMember<UnionOf<Undefined, ObjectTemplateInfo>>",
+            instance_call_handler: "TaggedMember<UnionOf<Undefined, FunctionTemplateInfo>>",
+            access_check_info: "TaggedMember<UnionOf<Undefined, AccessCheckInfo>>",
+            c_function_overloads: "TaggedMember<FixedArray>",
         }),
         class!(Microtask, Struct, "abstract", {
-            continuation_preserved_embedder_data_: "const TaggedMember<Object>",
+            continuation_preserved_embedder_data: "const TaggedMember<Object>",
         }),
         class!(AsyncResumeTask, Microtask, "dispatch", {
-            generator_: "TaggedMember<JSGeneratorObject>",
-            value_: "TaggedMember<Object>",
-            kind_: "TaggedMember<Smi>",
+            generator: "TaggedMember<JSGeneratorObject>",
+            value: "TaggedMember<Object>",
+            kind: "TaggedMember<Smi>",
         }),
         class!(CallableTask, Microtask, "dispatch", {
-            callable_: "const TaggedMember<JSReceiver>",
-            context_: "const TaggedMember<NativeContext>",
+            callable: "const TaggedMember<JSReceiver>",
+            context: "const TaggedMember<NativeContext>",
         }),
         class!(CallbackTask, Microtask, "dispatch", {
-            callback_: "const TaggedMember<Foreign>",
-            data_: "const TaggedMember<Object>",
+            callback: "const TaggedMember<Foreign>",
+            data: "const TaggedMember<Object>",
         }),
         class!(PromiseReactionJobTask, Microtask, "abstract", {
-            argument_: "TaggedMember<Object>",
-            context_: "TaggedMember<Context>",
-            handler_: "TaggedMember<UnionOf<Undefined, JSGeneratorObject, JSCallable>>",
-            promise_or_capability_: "TaggedMember<UnionOf<JSPromise, PromiseCapability, Undefined>>",
+            argument: "TaggedMember<Object>",
+            context: "TaggedMember<Context>",
+            handler: "TaggedMember<UnionOf<Undefined, JSGeneratorObject, JSCallable>>",
+            promise_or_capability: "TaggedMember<UnionOf<JSPromise, PromiseCapability, Undefined>>",
         }),
         class!(PromiseFulfillReactionJobTask, PromiseReactionJobTask, "dispatch", {}),
         class!(PromiseRejectReactionJobTask, PromiseReactionJobTask, "dispatch", {}),
         class!(PromiseResolveThenableJobTask, Microtask, "dispatch", {
-            context_: "const TaggedMember<Context>",
-            promise_to_resolve_: "const TaggedMember<JSPromise>",
-            thenable_: "const TaggedMember<JSReceiver>",
-            then_: "const TaggedMember<JSReceiver>",
+            context: "const TaggedMember<Context>",
+            promise_to_resolve: "const TaggedMember<JSPromise>",
+            thenable: "const TaggedMember<JSReceiver>",
+            then: "const TaggedMember<JSReceiver>",
         }),
         class!(ModuleRequest, Struct, "dispatch", {
-            specifier_: "const TaggedMember<String>",
-            import_attributes_: "const TaggedMember<FixedArray>",
-            flags_: "const SmiBitFieldMember<Flags>" = "ModuleRequest::Flags {PhaseBits: ModuleImportPhase 0 2, PositionBits: uint32_t 2 29}",
+            specifier: "const TaggedMember<String>",
+            import_attributes: "const TaggedMember<FixedArray>",
+            flags: "const SmiBitFieldMember<Flags>" = "ModuleRequest::Flags {PhaseBits: ModuleImportPhase 0 2, PositionBits: uint32_t 2 29}",
         }),
         class!(PromiseCapability, Struct, "dispatch", {
-            promise_: "const TaggedMember<UnionOf<JSReceiver, Undefined>>",
-            resolve_: "const TaggedMember<JSAny>",
-            reject_: "const TaggedMember<JSAny>",
+            promise: "const TaggedMember<UnionOf<JSReceiver, Undefined>>",
+            resolve: "const TaggedMember<JSAny>",
+            reject: "const TaggedMember<JSAny>",
         }),
         class!(PromiseReaction, Struct, "dispatch", {
-            continuation_preserved_embedder_data_: "TaggedMember<Object>",
-            next_: "TaggedMember<UnionOf<PromiseReaction, Zero>>",
-            reject_handler_: "TaggedMember<UnionOf<Undefined, JSGeneratorObject, JSCallable>>",
-            fulfill_handler_: "TaggedMember<UnionOf<Undefined, JSGeneratorObject, JSCallable>>",
-            promise_or_capability_: "TaggedMember<UnionOf<JSPromise, PromiseCapability, Undefined>>",
+            continuation_preserved_embedder_data: "TaggedMember<Object>",
+            next: "TaggedMember<UnionOf<PromiseReaction, Zero>>",
+            reject_handler: "TaggedMember<UnionOf<Undefined, JSGeneratorObject, JSCallable>>",
+            fulfill_handler: "TaggedMember<UnionOf<Undefined, JSGeneratorObject, JSCallable>>",
+            promise_or_capability: "TaggedMember<UnionOf<JSPromise, PromiseCapability, Undefined>>",
         }),
         class!(PropertyDescriptorObject, Struct, "dispatch", {
-            flags_: "SmiBitFieldMember<Flags>" = "PropertyDescriptorObject::Flags {IsEnumerableBit: bool 0 1, HasEnumerableBit: bool 1 1, \
+            flags: "SmiBitFieldMember<Flags>" = "PropertyDescriptorObject::Flags {IsEnumerableBit: bool 0 1, HasEnumerableBit: bool 1 1, \
                 IsConfigurableBit: bool 2 1, HasConfigurableBit: bool 3 1, IsWritableBit: bool 4 1, HasWritableBit: bool 5 1, HasValueBit: bool 6 1, \
                 HasGetBit: bool 7 1, HasSetBit: bool 8 1}",
-            value_: "TaggedMember<UnionOf<JSAny, TheHole>>",
-            get_: "TaggedMember<UnionOf<FunctionTemplateInfo, JSAny, TheHole>>",
-            set_: "TaggedMember<UnionOf<FunctionTemplateInfo, JSAny, TheHole>>",
+            value: "TaggedMember<UnionOf<JSAny, TheHole>>",
+            get: "TaggedMember<UnionOf<FunctionTemplateInfo, JSAny, TheHole>>",
+            set: "TaggedMember<UnionOf<FunctionTemplateInfo, JSAny, TheHole>>",
         }),
         class!(PrototypeInfo, Struct, "dispatch", {
-            module_namespace_: "TaggedMember<UnionOf<JSModuleNamespace, Undefined>>",
-            prototype_users_: "TaggedMember<UnionOf<WeakArrayList, Zero>>",
-            prototype_chain_enum_cache_: "TaggedMember<UnionOf<FixedArray, Zero, Undefined>>",
-            registry_slot_: "TaggedMember<Smi>",
-            bit_field_: "SmiBitFieldMember<Flags>" = "PrototypeInfo::Flags {ShouldBeFastBit: bool 0 1}",
-            derived_maps_: "TaggedMember<UnionOf<WeakArrayList, Undefined>>",
-            prototype_shared_closure_info_: "TaggedMember<UnionOf<PrototypeSharedClosureInfo, Undefined>>",
-            cached_handler_: "TaggedMember<UnionOf<LoadHandler, Zero>>[2]" # "EXTENT_NAME(kPrototypeInfoCachedHandlerCount)",
+            module_namespace: "TaggedMember<UnionOf<JSModuleNamespace, Undefined>>",
+            prototype_users: "TaggedMember<UnionOf<WeakArrayList, Zero>>",
+            prototype_chain_enum_cache: "TaggedMember<UnionOf<FixedArray, Zero, Undefined>>",
+            registry_slot: "TaggedMember<Smi>",
+            bit_field: "SmiBitFieldMember<Flags>" = "PrototypeInfo::Flags {ShouldBeFastBit: bool 0 1}",
+            derived_maps: "TaggedMember<UnionOf<WeakArrayList, Undefined>>",
+            prototype_shared_closure_info: "TaggedMember<UnionOf<PrototypeSharedClosureInfo, Undefined>>",
+            cached_handler: "TaggedMember<UnionOf<LoadHandler, Zero>>[2]" # "EXTENT_NAME(kPrototypeInfoCachedHandlerCount)",
         }),
         class!(PrototypeSharedClosureInfo, Struct, "dispatch", {
-            boilerplate_description_: "const TaggedMember<ObjectBoilerplateDescription>",
-            closure_feedback_cell_array_: "const TaggedMember<ClosureFeedbackCellArray>",
-            context_: "const TaggedMember<Context>",
+            boilerplate_description: "const TaggedMember<ObjectBoilerplateDescription>",
+            closure_feedback_cell_array: "const TaggedMember<ClosureFeedbackCellArray>",
+            context: "const TaggedMember<Context>",
         }),
         class!(RegExpBoilerplateDescription, Struct, "dispatch", {
-            data_: "const TrustedPointerMember<RegExpData, kRegExpDataTrustedPointerTag>",
-            flags_: "const TaggedMember<Smi>" # "TYPE(SmiTagged<JSRegExpFlags>)",
+            data: "const TrustedPointerMember<RegExpData, kRegExpDataTrustedPointerTag>",
+            flags: "const TaggedMember<Smi>" # "TYPE(SmiTagged<JSRegExpFlags>)",
         }),
         class!(RegExpDataWrapper, Struct, "dispatch", {
-            data_: "TrustedPointerMember<RegExpData, kRegExpDataTrustedPointerTag>",
+            data: "TrustedPointerMember<RegExpData, kRegExpDataTrustedPointerTag>",
         }),
         class!(Script, Struct, "dispatch", {
-            source_: "TaggedMember<UnionOf<String, Undefined>>",
-            name_: "TaggedMember<Object>",
-            line_offset_: "TaggedMember<Smi>",
-            column_offset_: "TaggedMember<Smi>",
-            script_type_: "TaggedMember<Smi>",
-            line_ends_: "TaggedMember<UnionOf<FixedArray, Smi>>",
-            id_: "TaggedMember<Smi>",
-            eval_from_shared_or_wrapped_arguments_: "TaggedMember<UnionOf<FixedArray, SharedFunctionInfo, Undefined>>",
-            eval_from_position_: "TaggedMember<UnionOf<Smi, CppGCManagedBase>>",
-            eval_from_scope_info_: "TaggedMember<UnionOf<ScopeInfo, Undefined>>",
-            infos_: "TaggedMember<UnionOf<WeakFixedArray, WeakArrayList>>",
-            compiled_lazy_function_positions_: "TaggedMember<UnionOf<ArrayList, Undefined>>",
-            flags_: "SmiBitFieldMember<Flags>" = "Script::Flags {CompilationKindBits: Script::CompilationKind 0 3, \
+            source: "TaggedMember<UnionOf<String, Undefined>>",
+            name: "TaggedMember<Object>",
+            line_offset: "TaggedMember<Smi>",
+            column_offset: "TaggedMember<Smi>",
+            script_type: "TaggedMember<Smi>",
+            line_ends: "TaggedMember<UnionOf<FixedArray, Smi>>",
+            id: "TaggedMember<Smi>",
+            eval_from_shared_or_wrapped_arguments: "TaggedMember<UnionOf<FixedArray, SharedFunctionInfo, Undefined>>",
+            eval_from_position: "TaggedMember<UnionOf<Smi, CppGCManagedBase>>",
+            eval_from_scope_info: "TaggedMember<UnionOf<ScopeInfo, Undefined>>",
+            infos: "TaggedMember<UnionOf<WeakFixedArray, WeakArrayList>>",
+            compiled_lazy_function_positions: "TaggedMember<UnionOf<ArrayList, Undefined>>",
+            flags: "SmiBitFieldMember<Flags>" = "Script::Flags {CompilationKindBits: Script::CompilationKind 0 3, \
                 CompilationStateBit: Script::CompilationState 3 1, IsReplModeBit: bool 4 1, OriginOptionsBits: int32_t 5 4, BreakOnEntryBit: bool 9 1, \
                 ProduceCompileHintsBit: bool 10 1, DeserializedBit: bool 11 1, OuterLanguageModeBit: LanguageMode 12 1, IsEmbeddedBit: bool 13 1}",
-            source_url_: "TaggedMember<UnionOf<String, Undefined>>",
-            source_mapping_url_: "TaggedMember<Object>",
-            debug_id_: "TaggedMember<UnionOf<String, Undefined>>",
-            host_defined_options_: "TaggedMember<FixedArray>",
-            source_hash_: "TaggedMember<UnionOf<String, Undefined>>",
+            source_url: "TaggedMember<UnionOf<String, Undefined>>",
+            source_mapping_url: "TaggedMember<Object>",
+            debug_id: "TaggedMember<UnionOf<String, Undefined>>",
+            host_defined_options: "TaggedMember<FixedArray>",
+            source_hash: "TaggedMember<UnionOf<String, Undefined>>",
         }),
         class!(ScriptOrModule, Struct, "dispatch", {
-            resource_name_: "TaggedMember<Object>",
-            host_defined_options_: "TaggedMember<FixedArray>",
+            resource_name: "TaggedMember<Object>",
+            host_defined_options: "TaggedMember<FixedArray>",
         }),
         class!(SourceTextModuleInfoEntry, Struct, "dispatch", {
-            export_name_: "const TaggedMember<UnionOf<String, Undefined>>",
-            local_name_: "const TaggedMember<UnionOf<String, Undefined>>",
-            import_name_: "const TaggedMember<UnionOf<String, Undefined>>",
-            module_request_: "const TaggedMember<Smi>",
-            cell_index_: "const TaggedMember<Smi>",
-            beg_pos_: "const TaggedMember<Smi>",
-            end_pos_: "const TaggedMember<Smi>",
+            export_name: "const TaggedMember<UnionOf<String, Undefined>>",
+            local_name: "const TaggedMember<UnionOf<String, Undefined>>",
+            import_name: "const TaggedMember<UnionOf<String, Undefined>>",
+            module_request: "const TaggedMember<Smi>",
+            cell_index: "const TaggedMember<Smi>",
+            beg_pos: "const TaggedMember<Smi>",
+            end_pos: "const TaggedMember<Smi>",
         }),
         class!(StackFrameInfo, Struct, "dispatch", {
-            shared_or_script_: "TaggedMember<UnionOf<SharedFunctionInfo, Script>>",
-            function_name_: "const TaggedMember<String>",
-            flags_: "const SmiBitFieldMember<Flags>" = "StackFrameInfo::Flags {IsConstructorBit: bool 0 1}",
-            bytecode_offset_or_source_position_: "TaggedMember<Smi>",
+            shared_or_script: "TaggedMember<UnionOf<SharedFunctionInfo, Script>>",
+            function_name: "const TaggedMember<String>",
+            flags: "const SmiBitFieldMember<Flags>" = "StackFrameInfo::Flags {IsConstructorBit: bool 0 1}",
+            bytecode_offset_or_source_position: "TaggedMember<Smi>",
         }),
         class!(StackTraceInfo, Struct, "dispatch", {
-            id_: "const TaggedMember<Smi>",
-            frames_: "const TaggedMember<FixedArray>",
+            id: "const TaggedMember<Smi>",
+            frames: "const TaggedMember<FixedArray>",
         }),
         class!(TemplateObjectDescription, Struct, "dispatch", {
-            raw_strings_: "const TaggedMember<FixedArray>",
-            cooked_strings_: "const TaggedMember<FixedArray>",
+            raw_strings: "const TaggedMember<FixedArray>",
+            cooked_strings: "const TaggedMember<FixedArray>",
         }),
         class!(Tuple2, Struct, "", {
-            value1_: "TaggedMember<Object>",
-            value2_: "TaggedMember<Object>",
+            value1: "TaggedMember<Object>",
+            value2: "TaggedMember<Object>",
         }),
         class!(WasmExceptionTag, Struct, "dispatch", {
-            index_: "const TaggedMember<Smi>",
+            index: "const TaggedMember<Smi>",
         }),
         class!(SwissNameDictionary, HeapObject, "dispatch" # "NO_TAIL", {
-            hash_: "uint32_t",
-            capacity_: "uint32_t" # "CONST",
-            meta_table_: "TaggedMember<ByteArray>",
-            [.flexible_array_member_data_]: "TaggedMember<Object>" # "NAME(data_table)",
+            hash: "uint32_t",
+            capacity: "uint32_t" # "CONST",
+            meta_table: "TaggedMember<ByteArray>",
+            [.flexible_array_member_data]: "TaggedMember<Object>" # "NAME(data_table)",
         }),
         class!(TemplateInfo, HeapObject, "abstract", {
-            template_info_flags_: "SmiBitFieldMember<Flags>" = "TemplateInfo::Flags {IsCacheableBit: bool 0 1, ShouldPromoteToReadOnlyBit: bool 1 1, \
+            template_info_flags: "SmiBitFieldMember<Flags>" = "TemplateInfo::Flags {IsCacheableBit: bool 0 1, ShouldPromoteToReadOnlyBit: bool 1 1, \
                 SerialNumberBits: uint32_t 2 29}",
         }),
         class!(DictionaryTemplateInfo, TemplateInfo, "dispatch", {
-            property_names_: "TaggedMember<FixedArray>",
+            property_names: "TaggedMember<FixedArray>",
         }),
         class!(TemplateInfoWithProperties, TemplateInfo, "abstract", {
-            number_of_properties_: "TaggedMember<Smi>",
-            property_list_: "TaggedMember<UnionOf<ArrayList, Undefined>>",
-            property_accessors_: "TaggedMember<UnionOf<ArrayList, Undefined>>",
+            number_of_properties: "TaggedMember<Smi>",
+            property_list: "TaggedMember<UnionOf<ArrayList, Undefined>>",
+            property_accessors: "TaggedMember<UnionOf<ArrayList, Undefined>>",
         }),
         class!(FunctionTemplateInfo, TemplateInfoWithProperties, "dispatch", {
-            class_name_: "TaggedMember<UnionOf<String, Undefined>>",
-            interface_name_: "TaggedMember<UnionOf<String, Undefined>>",
-            signature_: "TaggedMember<UnionOf<FunctionTemplateInfo, Undefined>>",
-            rare_data_: "TaggedMember<UnionOf<FunctionTemplateRareData, Undefined>>" # "ACQ_REL",
-            shared_function_info_: "TaggedMember<UnionOf<SharedFunctionInfo, Undefined>>",
-            cached_property_name_: "TaggedMember<Object>",
-            callback_data_: "TaggedMember<Object>" # "ACQ_REL",
-            flag_: "std::atomic<Flags>" = "FunctionTemplateInfo::Flags {IsObjectTemplateCallHandlerBit: bool 0 1, HasSideEffectsBit: bool 1 1, \
+            class_name: "TaggedMember<UnionOf<String, Undefined>>",
+            interface_name: "TaggedMember<UnionOf<String, Undefined>>",
+            signature: "TaggedMember<UnionOf<FunctionTemplateInfo, Undefined>>",
+            rare_data: "TaggedMember<UnionOf<FunctionTemplateRareData, Undefined>>" # "ACQ_REL",
+            shared_function_info: "TaggedMember<UnionOf<SharedFunctionInfo, Undefined>>",
+            cached_property_name: "TaggedMember<Object>",
+            callback_data: "TaggedMember<Object>" # "ACQ_REL",
+            flag: "std::atomic<Flags>" = "FunctionTemplateInfo::Flags {IsObjectTemplateCallHandlerBit: bool 0 1, HasSideEffectsBit: bool 1 1, \
                 UndetectableBit: bool 2 1, NeedsAccessCheckBit: bool 3 1, ReadOnlyPrototypeBit: bool 4 1, RemovePrototypeBit: bool 5 1, \
                 AcceptAnyReceiverBit: bool 6 1, PublishedBit: bool 7 1, AllowedReceiverInstanceTypeRangeStartBits: InstanceType 8 12, \
                 AllowedReceiverInstanceTypeRangeEndBits: InstanceType 20 12}",
-            length_: "int16_t",
-            instance_type_: "InstanceType" = "enum InstanceType: uint16_t",
-            exception_context_: "uint32_t",
-            callback_: "ExternalPointerMember<kFunctionTemplateInfoCallbackTag>",
+            length: "int16_t",
+            instance_type: "InstanceType" = "enum InstanceType: uint16_t",
+            exception_context: "uint32_t",
+            callback: "ExternalPointerMember<kFunctionTemplateInfoCallbackTag>",
         }),
         class!(ObjectTemplateInfo, TemplateInfoWithProperties, "dispatch", {
-            constructor_: "TaggedMember<UnionOf<FunctionTemplateInfo, Undefined>>",
-            data_: "SmiBitFieldMember<Flags>" = "ObjectTemplateInfo::Flags {IsImmutablePrototypeBit: bool 0 1, IsCodeKindBit: bool 1 1, \
+            constructor: "TaggedMember<UnionOf<FunctionTemplateInfo, Undefined>>",
+            data: "SmiBitFieldMember<Flags>" = "ObjectTemplateInfo::Flags {IsImmutablePrototypeBit: bool 0 1, IsCodeKindBit: bool 1 1, \
                 EmbedderFieldCountBits: int32_t 2 28}",
         }),
         class!(TrustedObject, HeapObject, "abstract", {}),
         class!(ExposedTrustedObject, TrustedObject, "abstract", {
-            self_trusted_pointer_: "std::atomic<TrustedPointerHandle>",
+            self_trusted_pointer: "std::atomic<TrustedPointerHandle>",
         }),
         class!(BytecodeArray, ExposedTrustedObject, "dispatch" # "TAIL_LENGTH(length)", {
-            length_: "TaggedMember<Smi>" # "CONST",
-            wrapper_: "TaggedMember<BytecodeWrapper>",
-            source_position_table_: "ProtectedTaggedMember<UnionOf<TrustedByteArray, Smi>>",
-            handler_table_: "ProtectedTaggedMember<TrustedByteArray>",
-            constant_pool_: "ProtectedTaggedMember<TrustedFixedArray>",
-            frame_size_: "int32_t",
-            parameter_size_: "uint16_t",
-            max_arguments_: "uint16_t",
-            incoming_new_target_or_generator_register_: "int32_t",
-            [.flexible_array_member_data_]: "uint8_t" # "NAME(bytes)",
+            length: "TaggedMember<Smi>" # "CONST",
+            wrapper: "TaggedMember<BytecodeWrapper>",
+            source_position_table: "ProtectedTaggedMember<UnionOf<TrustedByteArray, Smi>>",
+            handler_table: "ProtectedTaggedMember<TrustedByteArray>",
+            constant_pool: "ProtectedTaggedMember<TrustedFixedArray>",
+            frame_size: "int32_t",
+            parameter_size: "uint16_t",
+            max_arguments: "uint16_t",
+            incoming_new_target_or_generator_register: "int32_t",
+            [.flexible_array_member_data]: "uint8_t" # "NAME(bytes)",
         }),
         class!(Code, ExposedTrustedObject, "", {}),
         class!(DebugInfo, ExposedTrustedObject, "dispatch", {
-            shared_: "TaggedMember<SharedFunctionInfo>",
-            debugger_hints_: "SmiBitFieldMember<DebuggerHints>" = "DebugInfo::DebuggerHints {SideEffectStateBits: int32_t 0 2, \
+            shared: "TaggedMember<SharedFunctionInfo>",
+            debugger_hints: "SmiBitFieldMember<DebuggerHints>" = "DebugInfo::DebuggerHints {SideEffectStateBits: int32_t 0 2, \
                 DebugIsBlackboxedBit: bool 2 1, ComputedDebugIsBlackboxedBit: bool 3 1, DebuggingIdBits: int32_t 4 20}",
-            break_points_: "TaggedMember<FixedArray>",
-            flags_: "SmiBitFieldMember<Flags>" = "DebugInfo::Flags {HasBreakInfoBit: bool 0 1, PreparedForDebugExecutionBit: bool 1 1, \
+            break_points: "TaggedMember<FixedArray>",
+            flags: "SmiBitFieldMember<Flags>" = "DebugInfo::Flags {HasBreakInfoBit: bool 0 1, PreparedForDebugExecutionBit: bool 1 1, \
                 HasCoverageInfoBit: bool 2 1, BreakAtEntryBit: bool 3 1, CanBreakAtEntryBit: bool 4 1, DebugExecutionModeBit: bool 5 1, \
                 DeoptimizedForBreakInfoBit: bool 6 1}" # "RELAXED",
-            coverage_info_: "TaggedMember<UnionOf<CoverageInfo, Undefined>>",
-            original_bytecode_array_: "ProtectedTaggedMember<UnionOf<BytecodeArray, Zero>>" # "TYPE(ProtectedPointer<BytecodeArray>)",
-            debug_bytecode_array_: "ProtectedTaggedMember<UnionOf<BytecodeArray, Zero>>" # "TYPE(ProtectedPointer<BytecodeArray>)",
+            coverage_info: "TaggedMember<UnionOf<CoverageInfo, Undefined>>",
+            original_bytecode_array: "ProtectedTaggedMember<UnionOf<BytecodeArray, Zero>>" # "TYPE(ProtectedPointer<BytecodeArray>)",
+            debug_bytecode_array: "ProtectedTaggedMember<UnionOf<BytecodeArray, Zero>>" # "TYPE(ProtectedPointer<BytecodeArray>)",
         }),
         class!(InterpreterData, ExposedTrustedObject, "dispatch", {
-            bytecode_array_: "ProtectedTaggedMember<BytecodeArray>",
-            interpreter_trampoline_: "ProtectedTaggedMember<Code>",
+            bytecode_array: "ProtectedTaggedMember<BytecodeArray>",
+            interpreter_trampoline: "ProtectedTaggedMember<Code>",
         }),
         class!(RegExpData, ExposedTrustedObject, "dispatch", {
-            type_tag_: "TaggedMember<Smi>",
-            original_source_: "TaggedMember<String>",
-            escaped_source_: "TaggedMember<String>",
-            flags_: "TaggedMember<Smi>",
-            wrapper_: "TaggedMember<RegExpDataWrapper>",
-            quick_check_mask_: "uint32_t",
-            quick_check_value_: "uint32_t",
-            quick_check_reject_bitset_: "uint32_t[8]",
-            internal_flags_: "uint32_t",
+            type_tag: "TaggedMember<Smi>",
+            original_source: "TaggedMember<String>",
+            escaped_source: "TaggedMember<String>",
+            flags: "TaggedMember<Smi>",
+            wrapper: "TaggedMember<RegExpDataWrapper>",
+            quick_check_mask: "uint32_t",
+            quick_check_value: "uint32_t",
+            quick_check_reject_bitset: "uint32_t[8]",
+            internal_flags: "uint32_t",
         }),
         class!(AtomRegExpData, RegExpData, "dispatch", {
-            pattern_: "TaggedMember<String>",
+            pattern: "TaggedMember<String>",
         }),
         class!(IrRegExpData, RegExpData, "dispatch", {
-            latin1_bytecode_: "ProtectedTaggedMember<TrustedByteArray>",
-            uc16_bytecode_: "ProtectedTaggedMember<TrustedByteArray>",
-            capture_name_map_: "ProtectedTaggedMember<TrustedFixedArray>",
-            latin1_code_: "CodePointerMember",
-            uc16_code_: "CodePointerMember",
-            max_register_count_: "TaggedMember<Smi>",
-            capture_count_: "TaggedMember<Smi>",
-            ticks_until_tier_up_: "TaggedMember<Smi>",
-            backtrack_limit_: "TaggedMember<Smi>",
-            bit_field_: "SmiBitFieldMember<Bits>" = "IrRegExpData::Bits {CanBeZeroLengthBit: bool 0 1, IsLinearExecutableBit: bool 1 1}",
+            latin1_bytecode: "ProtectedTaggedMember<TrustedByteArray>",
+            uc16_bytecode: "ProtectedTaggedMember<TrustedByteArray>",
+            capture_name_map: "ProtectedTaggedMember<TrustedFixedArray>",
+            latin1_code: "CodePointerMember",
+            uc16_code: "CodePointerMember",
+            max_register_count: "TaggedMember<Smi>",
+            capture_count: "TaggedMember<Smi>",
+            ticks_until_tier_up: "TaggedMember<Smi>",
+            backtrack_limit: "TaggedMember<Smi>",
+            bit_field: "SmiBitFieldMember<Bits>" = "IrRegExpData::Bits {CanBeZeroLengthBit: bool 0 1, IsLinearExecutableBit: bool 1 1}",
         }),
         class!(UncompiledData, ExposedTrustedObject, "abstract", {
-            inferred_name_: "TaggedMember<String>",
-            start_position_: "int32_t",
-            end_position_: "int32_t",
+            inferred_name: "TaggedMember<String>",
+            start_position: "int32_t",
+            end_position: "int32_t",
         }),
         class!(UncompiledDataWithPreparseData, UncompiledData, "dispatch", {
-            preparse_data_: "TaggedMember<PreparseData>",
+            preparse_data: "TaggedMember<PreparseData>",
         }),
         class!(UncompiledDataWithPreparseDataAndJob, UncompiledDataWithPreparseData, "dispatch", {
-            job__bytes: "Address",
+            job_bytes: "Address",
         }),
         class!(UncompiledDataWithoutPreparseData, UncompiledData, "dispatch", {}),
         class!(UncompiledDataWithoutPreparseDataWithJob, UncompiledDataWithoutPreparseData, "dispatch", {
-            job__bytes: "Address",
+            job_bytes: "Address",
         }),
         class!(WasmDispatchTable, ExposedTrustedObject, "", {}),
         class!(WasmFunctionData, ExposedTrustedObject, "dispatch", {
-            func_ref_: "TaggedMember<WasmFuncRef>",
-            js_promise_flags_: "TaggedMember<Smi>",
-            protected_internal_: "ProtectedTaggedMember<WasmInternalFunction>",
+            func_ref: "TaggedMember<WasmFuncRef>",
+            js_promise_flags: "TaggedMember<Smi>",
+            protected_internal: "ProtectedTaggedMember<WasmInternalFunction>",
         }),
         class!(WasmCapiFunctionData, WasmFunctionData, "dispatch", {
-            embedder_data_: "TaggedMember<CppGCManagedBase>",
+            embedder_data: "TaggedMember<CppGCManagedBase>",
         }),
         class!(WasmExportedFunctionData, WasmFunctionData, "dispatch", {
-            protected_instance_data_: "ProtectedTaggedMember<WasmTrustedInstanceData>",
-            function_index_: "TaggedMember<Smi>",
-            wrapper_budget_: "TaggedMember<Cell>",
-            packed_args_size_: "TaggedMember<Smi>",
-            c_wrapper_code_: "CodePointerMember",
+            protected_instance_data: "ProtectedTaggedMember<WasmTrustedInstanceData>",
+            function_index: "TaggedMember<Smi>",
+            wrapper_budget: "TaggedMember<Cell>",
+            packed_args_size: "TaggedMember<Smi>",
+            c_wrapper_code: "CodePointerMember",
         }),
         class!(WasmInternalFunction, ExposedTrustedObject, "dispatch", {
-            protected_implicit_arg_: "const ProtectedTaggedMember<UnionOf<WasmTrustedInstanceData, WasmImportData>>" # "CONST",
-            external_: "TaggedMember<UnionOf<JSFunction, Undefined>>",
-            function_index_: "const TaggedMember<Smi>" # "CONST",
-            call_target_: "const WasmCodePointer" = "struct WasmCodePointer" # "CONST",
-            sig_: "const UnalignedValueMember<Address>" # "CONST" # "TYPE(RawFunctionSigPtr)",
+            protected_implicit_arg: "const ProtectedTaggedMember<UnionOf<WasmTrustedInstanceData, WasmImportData>>" # "CONST",
+            external: "TaggedMember<UnionOf<JSFunction, Undefined>>",
+            function_index: "const TaggedMember<Smi>" # "CONST",
+            call_target: "const WasmCodePointer" = "struct WasmCodePointer" # "CONST",
+            sig: "const UnalignedValueMember<Address>" # "CONST" # "TYPE(RawFunctionSigPtr)",
         }),
         class!(WasmSuspenderObject, ExposedTrustedObject, "dispatch", {
-            stack_: "UnalignedValueMember<Address>",
-            parent_: "ProtectedTaggedMember<WasmSuspenderObject>",
-            promise_: "TaggedMember<UnionOf<JSPromise, Undefined>>",
-            resume_: "TaggedMember<UnionOf<JSObject, Undefined>>",
-            reject_: "TaggedMember<UnionOf<JSObject, Undefined>>",
+            stack: "UnalignedValueMember<Address>",
+            parent: "ProtectedTaggedMember<WasmSuspenderObject>",
+            promise: "TaggedMember<UnionOf<JSPromise, Undefined>>",
+            resume: "TaggedMember<UnionOf<JSObject, Undefined>>",
+            reject: "TaggedMember<UnionOf<JSObject, Undefined>>",
         }),
         class!(WasmTrustedInstanceData, ExposedTrustedObject, "", {}),
         class!(InstructionStream, TrustedObject, "", {}),
         class!(SharedFunctionInfoWrapper, TrustedObject, "dispatch", {
-            shared_info_: "TaggedMember<SharedFunctionInfo>",
+            shared_info: "TaggedMember<SharedFunctionInfo>",
         }),
         class!(TrustedFixedArrayBase, TrustedObject, "abstract", {
-            length_: "uint32_t" # "CONST",
+            length: "uint32_t" # "CONST",
         }),
         class!(ProtectedFixedArray, TrustedFixedArrayBase, "dispatch" # "TAIL_LENGTH(length)", {
-            [.flexible_array_member_data_]: "ElementMemberT" = "ProtectedTaggedMember<UnionOf<TrustedObject, Smi>>" # "NAME(objects)",
+            [.flexible_array_member_data]: "ElementMemberT" = "ProtectedTaggedMember<UnionOf<TrustedObject, Smi>>" # "NAME(objects)",
         }),
         class!(DeoptimizationData, ProtectedFixedArray, "no_type", {}),
         class!(ProtectedWeakFixedArray, TrustedFixedArrayBase, "dispatch" # "TAIL_LENGTH(length)", {
-            [.flexible_array_member_data_]: "ElementMemberT" = "ProtectedTaggedMember<UnionOf<TrustedObject, Weak<TrustedObject>, Smi>>" # "NAME(objects)",
+            [.flexible_array_member_data]: "ElementMemberT" = "ProtectedTaggedMember<UnionOf<TrustedObject, Weak<TrustedObject>, Smi>>" # "NAME(objects)",
         }),
         class!(TrustedByteArray, TrustedFixedArrayBase, "dispatch" # "TAIL_LENGTH(length)", {
-            [.flexible_array_member_data_]: "uint8_t" # "NAME(values)",
+            [.flexible_array_member_data]: "uint8_t" # "NAME(values)",
         }),
         class!(DeoptimizationFrameTranslation, TrustedByteArray, "no_type", {}),
         class!(TrustedFixedAddressArray, TrustedByteArray, "reuse_parent", {}),
         class!(TrustedFixedArray, TrustedFixedArrayBase, "dispatch" # "TAIL_LENGTH(length)", {
-            [.flexible_array_member_data_]: "TaggedMember<Object>" # "NAME(objects)",
+            [.flexible_array_member_data]: "TaggedMember<Object>" # "NAME(objects)",
         }),
         class!(TrustedWeakFixedArray, TrustedFixedArrayBase, "dispatch" # "TAIL_LENGTH(length)", {
-            [.flexible_array_member_data_]: "TaggedMember<MaybeObject>" # "NAME(objects)",
+            [.flexible_array_member_data]: "TaggedMember<MaybeObject>" # "NAME(objects)",
         }),
         class!(DeoptimizationLiteralArray, TrustedWeakFixedArray, "no_type", {}),
         class!(TrustedForeign, TrustedObject, "dispatch", {
-            foreign_address_: "UnalignedValueMember<Address>",
+            foreign_address: "UnalignedValueMember<Address>",
         }),
         class!(WasmDispatchTableForImports, TrustedObject, "", {}),
         class!(WasmImportData, TrustedObject, "dispatch", {
-            protected_importing_instance_data_: "ProtectedTaggedMember<WasmTrustedInstanceData>",
-            native_context_: "TaggedMember<NativeContext>",
-            callable_: "TaggedMember<UnionOf<JSReceiver, Undefined>>",
-            wrapper_budget_: "TaggedMember<Cell>",
-            sig_: "UnalignedValueMember<Address>" # "TYPE(RawFunctionSigPtr)",
-            bit_field_: "uint32_t",
+            protected_importing_instance_data: "ProtectedTaggedMember<WasmTrustedInstanceData>",
+            native_context: "TaggedMember<NativeContext>",
+            callable: "TaggedMember<UnionOf<JSReceiver, Undefined>>",
+            wrapper_budget: "TaggedMember<Cell>",
+            sig: "UnalignedValueMember<Address>" # "TYPE(RawFunctionSigPtr)",
+            bit_field: "uint32_t",
         }),
         class!(TurbofanType, HeapObject, "abstract", {}),
         class!(TurbofanBitsetType, TurbofanType, "dispatch", {
-            bitset_low_: "TurbofanTypeLowBits" = "TurbofanTypeLowBits {UnusedPaddingField1Bit: bool 0 1, OtherUnsigned31Bit: bool 1 1, \
+            bitset_low: "TurbofanTypeLowBits" = "TurbofanTypeLowBits {UnusedPaddingField1Bit: bool 0 1, OtherUnsigned31Bit: bool 1 1, \
                 OtherUnsigned32Bit: bool 2 1, OtherSigned32Bit: bool 3 1, OtherNumberBit: bool 4 1, OtherStringBit: bool 5 1, Negative31Bit: bool 6 1, \
                 NullBit: bool 7 1, UndefinedBit: bool 8 1, BooleanBit: bool 9 1, Unsigned30Bit: bool 10 1, MinusZeroBit: bool 11 1, NanBit: bool 12 1, \
                 SymbolBit: bool 13 1, InternalizedStringBit: bool 14 1, OtherCallableBit: bool 15 1, OtherObjectBit: bool 16 1, \
@@ -2350,105 +2335,105 @@ fn all_classes() -> Vec<Class> {
                 ClassConstructorBit: bool 21 1, BoundFunctionBit: bool 22 1, OtherInternalBit: bool 23 1, ExternalPointerBit: bool 24 1, \
                 ArrayBit: bool 25 1, UnsignedBigInt63Bit: bool 26 1, OtherUnsignedBigInt64Bit: bool 27 1, NegativeBigInt63Bit: bool 28 1, \
                 OtherBigIntBit: bool 29 1, WasmObjectBit: bool 30 1, SandboxedPointerBit: bool 31 1}",
-            bitset_high_: "TurbofanTypeHighBits" = "TurbofanTypeHighBits {MachineBit: bool 0 1, HoleBit: bool 1 1, StringWrapperBit: bool 2 1, \
+            bitset_high: "TurbofanTypeHighBits" = "TurbofanTypeHighBits {MachineBit: bool 0 1, HoleBit: bool 1 1, StringWrapperBit: bool 2 1, \
                 TypedArrayBit: bool 3 1}",
         }),
         class!(TurbofanHeapConstantType, TurbofanType, "dispatch", {
-            constant_: "TaggedMember<HeapObject>",
+            constant: "TaggedMember<HeapObject>",
         }),
         class!(TurbofanOtherNumberConstantType, TurbofanType, "dispatch", {
-            constant_: "UnalignedDoubleMember",
+            constant: "UnalignedDoubleMember",
         }),
         class!(TurbofanRangeType, TurbofanType, "dispatch", {
-            min_: "UnalignedDoubleMember",
-            max_: "UnalignedDoubleMember",
+            min: "UnalignedDoubleMember",
+            max: "UnalignedDoubleMember",
         }),
         class!(TurbofanUnionType, TurbofanType, "dispatch", {
-            type1_: "TaggedMember<TurbofanType>",
-            type2_: "TaggedMember<TurbofanType>",
+            type1: "TaggedMember<TurbofanType>",
+            type2: "TaggedMember<TurbofanType>",
         }),
         class!(TurboshaftType, HeapObject, "abstract", {}),
         class!(TurboshaftFloat64Type, TurboshaftType, "abstract", {
-            special_values_: "TurboshaftFloatSpecialValues" = "TurboshaftFloatSpecialValues {NanBit: bool 0 1, MinusZeroBit: bool 1 1, \
+            special_values: "TurboshaftFloatSpecialValues" = "TurboshaftFloatSpecialValues {NanBit: bool 0 1, MinusZeroBit: bool 1 1, \
                 UnusedBits: uint32_t 2 30}",
         }),
         class!(TurboshaftFloat64RangeType, TurboshaftFloat64Type, "dispatch", {
-            _padding_: "uint32_t",
-            min_: "UnalignedDoubleMember",
-            max_: "UnalignedDoubleMember",
+            _padding: "uint32_t",
+            min: "UnalignedDoubleMember",
+            max: "UnalignedDoubleMember",
         }),
         class!(TurboshaftFloat64SetType, TurboshaftFloat64Type, "dispatch" # "TAIL_LENGTH(set_size)", {
-            set_size_: "uint32_t" # "CONST",
-            [.flexible_array_member_data_]: "UnalignedDoubleMember" # "NAME(elements)",
+            set_size: "uint32_t" # "CONST",
+            [.flexible_array_member_data]: "UnalignedDoubleMember" # "NAME(elements)",
         }),
         class!(TurboshaftWord32Type, TurboshaftType, "abstract", {}),
         class!(TurboshaftWord32RangeType, TurboshaftWord32Type, "dispatch", {
-            from_: "uint32_t",
-            to_: "uint32_t",
+            from: "uint32_t",
+            to: "uint32_t",
         }),
         class!(TurboshaftWord32SetType, TurboshaftWord32Type, "dispatch" # "TAIL_LENGTH(set_size)", {
-            set_size_: "uint32_t" # "CONST",
-            [.flexible_array_member_data_]: "uint32_t" # "NAME(elements)",
+            set_size: "uint32_t" # "CONST",
+            [.flexible_array_member_data]: "uint32_t" # "NAME(elements)",
         }),
         class!(TurboshaftWord64Type, TurboshaftType, "abstract", {}),
         class!(TurboshaftWord64RangeType, TurboshaftWord64Type, "dispatch", {
-            from_high_: "uint32_t",
-            from_low_: "uint32_t",
-            to_high_: "uint32_t",
-            to_low_: "uint32_t",
+            from_high: "uint32_t",
+            from_low: "uint32_t",
+            to_high: "uint32_t",
+            to_low: "uint32_t",
         }),
         class!(TurboshaftWord64SetType, TurboshaftWord64Type, "dispatch" # "TAIL_LENGTH(Convert<intptr>(set_size) * 2)", {
-            set_size_: "uint32_t" # "CONST",
-            [.flexible_array_member_data_]: "uint32_t" # "NAME(elements)",
+            set_size: "uint32_t" # "CONST",
+            [.flexible_array_member_data]: "uint32_t" # "NAME(elements)",
         }),
         class!(UninitializedHeapNumber, HeapObject, "dispatch", {
-            value_: "UnalignedDoubleMember",
+            value: "UnalignedDoubleMember",
         }),
         class!(WasmContinuationObject, HeapObject, "dispatch", {
-            stack_obj_: "TaggedMember<WasmStackObject>",
+            stack_obj: "TaggedMember<WasmStackObject>",
         }),
         class!(WasmFastApiCallData, HeapObject, "dispatch", {
-            signature_: "TaggedMember<HeapObject>",
-            callback_data_: "TaggedMember<Object>",
-            cached_map_: "TaggedMember<UnionOf<Null, Weak<Map>>>",
+            signature: "TaggedMember<HeapObject>",
+            callback_data: "TaggedMember<Object>",
+            cached_map: "TaggedMember<UnionOf<Null, Weak<Map>>>",
         }),
         class!(WasmFuncRef, HeapObject, "dispatch", {
-            trusted_internal_: "TrustedPointerMember<WasmInternalFunction, kWasmInternalFunctionTrustedPointerTag>" # "CONST",
+            trusted_internal: "TrustedPointerMember<WasmInternalFunction, kWasmInternalFunctionTrustedPointerTag>" # "CONST",
         }),
         class!(WasmNull, HeapObject, "no_checker", {}),
         class!(WasmResumeData, HeapObject, "dispatch", {
-            trusted_suspender_: "TrustedPointerMember<WasmSuspenderObject, kWasmSuspenderTrustedPointerTag>",
-            on_resume_: "TaggedMember<Smi>",
+            trusted_suspender: "TrustedPointerMember<WasmSuspenderObject, kWasmSuspenderTrustedPointerTag>",
+            on_resume: "TaggedMember<Smi>",
         }),
         class!(WasmStackObject, HeapObject, "dispatch", {
-            stack_: "ExternalPointerMember<kWasmStackMemoryTag>",
+            stack: "ExternalPointerMember<kWasmStackMemoryTag>",
         }),
         class!(WasmStringViewIter, HeapObject, "dispatch", {
-            string_: "TaggedMember<String>",
-            offset_: "uint32_t",
+            string: "TaggedMember<String>",
+            offset: "uint32_t",
         }),
         class!(WasmTypeInfo, HeapObject, "dispatch" # "TAIL_LENGTH(supertypes_length)", {
-            canonical_type_: "uint32_t",
-            canonical_element_type_: "uint32_t",
-            supertypes_length_: "TaggedMember<Smi>" # "CONST",
-            [.flexible_array_member_data_]: "TaggedMember<Object>" # "NAME(supertypes)",
+            canonical_type: "uint32_t",
+            canonical_element_type: "uint32_t",
+            supertypes_length: "TaggedMember<Smi>" # "CONST",
+            [.flexible_array_member_data]: "TaggedMember<Object>" # "NAME(supertypes)",
         }),
         class!(WeakArrayList, HeapObject, "dispatch" # "TAIL_LENGTH(capacity)", {
-            capacity_: "uint32_t" # "CONST",
-            length_: "uint32_t",
-            [.flexible_array_member_data_]: "TaggedMember<MaybeObject>" # "NAME(objects)",
+            capacity: "uint32_t" # "CONST",
+            length: "uint32_t",
+            [.flexible_array_member_data]: "TaggedMember<MaybeObject>" # "NAME(objects)",
         }),
         class!(DependentCode, WeakArrayList, "no_type", {}),
         class!(PrototypeUsers, WeakArrayList, "reuse_parent", {}),
         class!(WeakCell, HeapObject, "dispatch", {
-            finalization_registry_: "TaggedMember<JSFinalizationRegistry>",
-            holdings_: "TaggedMember<JSAny>",
-            target_: "TaggedMember<UnionOf<Symbol, JSReceiver, Undefined>>",
-            unregister_token_: "TaggedMember<UnionOf<Symbol, JSReceiver, Undefined>>",
-            prev_: "TaggedMember<UnionOf<WeakCell, Undefined>>",
-            next_: "TaggedMember<UnionOf<WeakCell, Undefined>>",
-            key_list_prev_: "TaggedMember<UnionOf<WeakCell, Undefined>>",
-            key_list_next_: "TaggedMember<UnionOf<WeakCell, Undefined>>",
+            finalization_registry: "TaggedMember<JSFinalizationRegistry>",
+            holdings: "TaggedMember<JSAny>",
+            target: "TaggedMember<UnionOf<Symbol, JSReceiver, Undefined>>",
+            unregister_token: "TaggedMember<UnionOf<Symbol, JSReceiver, Undefined>>",
+            prev: "TaggedMember<UnionOf<WeakCell, Undefined>>",
+            next: "TaggedMember<UnionOf<WeakCell, Undefined>>",
+            key_list_prev: "TaggedMember<UnionOf<WeakCell, Undefined>>",
+            key_list_next: "TaggedMember<UnionOf<WeakCell, Undefined>>",
         }),
     ]
 }

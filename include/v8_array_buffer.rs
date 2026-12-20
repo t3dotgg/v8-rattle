@@ -4,20 +4,22 @@
 //
 // From include/v8-array-buffer.h
 
-use crate::include::v8_internal::kMaxSafeBufferSizeForSandbox;
+use crate::include::v8_internal::MAX_SAFE_BUFFER_SIZE_FOR_SANDBOX;
 use crate::include::v8_platform::PageAllocator;
 use crate::include::v8_value::Value;
 
-pub type BackingStoreInitializationMode = i32;
-pub mod backing_store_initialization_mode {
-    pub const kZeroInitialized: i32 = 0;
-    pub const kUninitialized: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BackingStoreInitializationMode {
+    ZeroInitialized,
+    Uninitialized,
 }
 
-pub type BackingStoreOnFailureMode = i32;
-pub mod backing_store_on_failure_mode {
-    pub const kReturnNull: i32 = 0;
-    pub const kOutOfMemory: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BackingStoreOnFailureMode {
+    ReturnNull,
+    OutOfMemory,
 }
 
 /// *
@@ -44,7 +46,16 @@ impl BackingStore {
     /// The size_t argument would be incorrect because ptr points to the
     /// internal BackingStore object.
     #[inline]
-    pub unsafe fn op_delete(ptr: *mut rt::c_void) { rt::operator_delete(ptr); }
+    pub unsafe fn operator_delete(ptr: *mut rt::c_void) { rt::operator_delete(ptr); }
+}
+
+pub trait OperatorDelete: Sized {
+    unsafe fn operator_delete(ptr: *mut rt::c_void);
+}
+
+impl OperatorDelete for BackingStore {
+    #[inline(always)]
+    unsafe fn operator_delete(ptr: *mut rt::c_void) { BackingStore::operator_delete(ptr) }
 }
 
 /// *
@@ -57,11 +68,11 @@ pub struct ArrayBufferBase {
 }
 
 impl ArrayBufferBase {
-    pub const kInternalFieldCount: i32 = 0;
+    pub const INTERNAL_FIELD_COUNT: i32 = 0;
 
-    pub const kEmbedderFieldCount: i32 = Self::kInternalFieldCount;
+    pub const EMBEDDER_FIELD_COUNT: i32 = Self::INTERNAL_FIELD_COUNT;
 
-    pub const kMaxByteLength: usize = kMaxSafeBufferSizeForSandbox;
+    pub const MAX_BYTE_LENGTH: usize = MAX_SAFE_BUFFER_SIZE_FOR_SANDBOX;
 }
 
 /// *
@@ -80,7 +91,7 @@ pub struct ArrayBuffer {
 /// Memory allocated through this allocator by V8 is accounted for as external
 /// memory by V8. Note that V8 keeps track of the memory for all internalized
 /// |ArrayBuffer|s. Responsibility for tracking external memory (using
-/// Isolate::AdjustAmountOfExternalAllocatedMemory) is handed over to the
+/// Isolate::adjust_amount_of_external_allocated_memory) is handed over to the
 /// embedder upon externalization and taken over upon internalization (creating
 /// an internalized buffer from an existing buffer).
 ///
@@ -88,55 +99,22 @@ pub struct ArrayBuffer {
 /// functions.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ArrayBuffer_Allocator_vtable {
-    pub destroy: unsafe fn(*mut ArrayBuffer_Allocator),
-    pub delete: unsafe fn(*mut ArrayBuffer_Allocator),
-    pub Allocate: unsafe fn(*mut ArrayBuffer_Allocator, usize) -> *mut rt::c_void,
-    pub AllocateUninitialized: unsafe fn(*mut ArrayBuffer_Allocator, usize) -> *mut rt::c_void,
-    pub Free: unsafe fn(*mut ArrayBuffer_Allocator, *mut rt::c_void, usize),
-    pub MaxAllocationSize: unsafe fn(*const ArrayBuffer_Allocator) -> usize,
-    pub GetPageAllocator: unsafe fn(*mut ArrayBuffer_Allocator) -> *mut PageAllocator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ArrayBuffer_Allocator {
+pub struct ArrayBufferAllocator {
     pub vptr: *const rt::Table,
 }
 
-pub static ArrayBuffer_Allocator_VTABLE: rt::Const<(rt::VTable<ArrayBuffer_Allocator_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ArrayBuffer_Allocator_vtable {
-            destroy: ArrayBuffer_Allocator::dtor,
-            delete: |p0| unsafe {
-                ArrayBuffer_Allocator::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Allocate: |p0, p1| rt::pure_virtual(),
-            AllocateUninitialized: |p0, p1| rt::pure_virtual(),
-            Free: |p0, p1, p2| rt::pure_virtual(),
-            MaxAllocationSize: ArrayBuffer_Allocator::MaxAllocationSize,
-            GetPageAllocator: ArrayBuffer_Allocator::GetPageAllocator,
-        },
-    },));
-
-impl ArrayBuffer_Allocator {
+impl ArrayBufferAllocator {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const ArrayBuffer_Allocator_VTABLE.0.0.slots as *const rt::Table } }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
+    pub unsafe fn destroy(this: *mut Self) {}
 
     /// *
     /// Returns a size_t that determines the largest ArrayBuffer that can be
     /// allocated.  Override if your Allocator is more restrictive than the
     /// default.  Will only be called once, and the value returned will be
     /// cached.
-    /// Should not return a value that is larger than kMaxByteLength.
+    /// Should not return a value that is larger than MAX_BYTE_LENGTH.
     #[inline]
-    pub unsafe fn MaxAllocationSize(this: *const Self) -> usize { ArrayBufferBase::kMaxByteLength }
+    pub unsafe fn max_allocation_size(this: *const Self) -> usize { ArrayBufferBase::MAX_BYTE_LENGTH }
 
     /// *
     /// Returns page allocator used by this Allocator instance.
@@ -145,12 +123,49 @@ impl ArrayBuffer_Allocator {
     /// sandbox's page allocator.
     /// Otherwise, it should return system page allocator.
     #[inline]
-    pub unsafe fn GetPageAllocator(this: *mut Self) -> *mut PageAllocator { std::ptr::null_mut::<PageAllocator>() }
+    pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator { std::ptr::null_mut::<PageAllocator>() }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ArrayBufferAllocatorVtable {
+    pub destroy: unsafe fn(*mut ArrayBufferAllocator),
+    pub delete: unsafe fn(*mut ArrayBufferAllocator),
+    pub allocate: unsafe fn(*mut ArrayBufferAllocator, usize) -> *mut rt::c_void,
+    pub allocate_uninitialized: unsafe fn(*mut ArrayBufferAllocator, usize) -> *mut rt::c_void,
+    pub free: unsafe fn(*mut ArrayBufferAllocator, *mut rt::c_void, usize),
+    pub max_allocation_size: unsafe fn(*const ArrayBufferAllocator) -> usize,
+    pub get_page_allocator: unsafe fn(*mut ArrayBufferAllocator) -> *mut PageAllocator,
+}
+
+impl ArrayBufferAllocator {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self { vptr: &raw const ARRAY_BUFFER_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table }
+    }
+}
+
+pub static ARRAY_BUFFER_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<ArrayBufferAllocatorVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ArrayBufferAllocatorVtable {
+            destroy: ArrayBufferAllocator::destroy,
+            delete: |p0| unsafe {
+                ArrayBufferAllocator::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            allocate: |p0, p1| rt::pure_virtual(),
+            allocate_uninitialized: |p0, p1| rt::pure_virtual(),
+            free: |p0, p1, p2| rt::pure_virtual(),
+            max_allocation_size: ArrayBufferAllocator::max_allocation_size,
+            get_page_allocator: ArrayBufferAllocator::get_page_allocator,
+        },
+    },));
 
 impl ArrayBuffer {
     #[inline(always)]
-    pub unsafe fn Cast(value: *mut Value) -> *mut Self { value as *mut Self }
+    pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
 }
 
 // Defined using gn arg `v8_array_buffer_view_internal_field_count`.
@@ -165,9 +180,9 @@ pub struct ArrayBufferView {
 }
 
 impl ArrayBufferView {
-    pub const kInternalFieldCount: i32 = 0;
+    pub const INTERNAL_FIELD_COUNT: i32 = 0;
 
-    pub const kEmbedderFieldCount: i32 = Self::kInternalFieldCount;
+    pub const EMBEDDER_FIELD_COUNT: i32 = Self::INTERNAL_FIELD_COUNT;
 }
 
 /// *
@@ -180,7 +195,7 @@ pub struct DataView {
 
 impl DataView {
     #[inline(always)]
-    pub unsafe fn Cast(value: *mut Value) -> *mut Self { value as *mut Self }
+    pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
 }
 
 /// *

@@ -4,461 +4,448 @@
 //
 // From test/unittests/heap/cppgc-js/unified-heap-unittest.cc
 
-use crate::include::cppgc::allocation::AdditionalBytes;
-use crate::include::cppgc::common::embedder_stack_state;
+use crate::include::cppgc::allocation::{
+    AdditionalBytes, CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher,
+    MakeGarbageCollectedTraitInternalAllocationDispatcher_2, make_garbage_collected, make_garbage_collected_5,
+    make_garbage_collected_allocation_handle, make_garbage_collected_allocation_handle_7,
+    make_garbage_collected_with_additional_bytes_2,
+};
+use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::custom_space::{CustomSpace, CustomSpaceIndex};
-use crate::include::cppgc::heap::heap_sweeping_type;
+use crate::include::cppgc::heap::HeapSweepingType;
 use crate::include::cppgc::internal::pointer_policies::{StrongPersistentPolicy, WeakPersistentPolicy};
 use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::testing::StandaloneTestingHeap;
 use crate::include::cppgc::visitor::Visitor;
-use crate::include::libplatform::libplatform::message_loop_behavior;
-use crate::include::v8_callbacks::kNoGCCallbackFlags;
-use crate::include::v8_cppgc::{CppHeap, CppHeapCreateParams, CustomSpaceStatisticsReceiver};
+use crate::include::libplatform::libplatform::MessageLoopBehavior;
+use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
+use crate::include::v8_cppgc::{CppHeap, CppHeapCreateParams, CustomSpaceStatisticsReceiver, TraceTrait};
 use crate::include::v8_internal::{KB, ValueHelper};
-use crate::include::v8_isolate::{Isolate, Isolate_Scope};
+use crate::include::v8_isolate::{Isolate, IsolateScope};
 use crate::include::v8_local_handle::{HandleScope, Local};
 use crate::include::v8_locker::Locker;
 use crate::include::v8_object::{Object, Private};
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_primitive::{Primitive, String_, Undefined, new_string_type};
+use crate::include::v8_primitive::{NewStringType, Primitive, String, undefined};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_traced_handle::{BasicTracedReference, TracedReference, TracedReferenceBase};
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_016d_8016d, __Cr_unique_ptr_2ed5_e2ed5, __Cr_unique_ptr_4138_b4138, __Cr_unique_ptr_57da_757da,
-    __Cr_unique_ptr_8378_d8378, __Cr_unique_ptr_CppHeap_ec652, __Cr_unique_ptr_b264_ab264, __Cr_unique_ptr_c033_6c033,
-    make_unique_T_712, unique_ptr_096c, unique_ptr_0a29, unique_ptr_0a5e, unique_ptr_0c4d, unique_ptr_26ca,
-    unique_ptr_2b97, unique_ptr_2c71, unique_ptr_469e, unique_ptr_91d6, unique_ptr_CustomSpaceStatisticsReceiver,
-    unique_ptr_StatisticsReceiver, unique_ptr_b94a, unique_ptr_c812, unique_ptr_d56c, unique_ptr_e7d9, unique_ptr_e99d,
-    unique_ptr_fa94,
-};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{vector_CustomSpaceIndex, vector_unique_ptr_CustomSpaceBase};
 use crate::lib::initializer_list::initializer_list;
+use crate::lib::memory::{
+    UniquePtrCppHeap, UniquePtrCustomSpaceStatisticsReceiver, UniquePtrStatisticsReceiver,
+    UniquePtrThreadUsingV8Locker, UniquePtrUnifiedHeapDetachedTestStandAloneCppGCTest,
+    UniquePtrUnifiedHeapDetachedTestStandaloneTestingHeapTest, UniquePtrUnifiedHeapMinimalTestUsingV8LockerTest,
+    UniquePtrUnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest,
+    UniquePtrUnifiedHeapTestFindingV8ToCppReferenceTest,
+    UniquePtrUnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest,
+    UniquePtrUnifiedHeapTestOnStackReferencesAreTemporaryTest, UniquePtrUnifiedHeapTestOnlyGCTest,
+    UniquePtrUnifiedHeapTestResetReferenceInDestructorTest, UniquePtrUnifiedHeapTestTracedReferenceCopyTest,
+    UniquePtrUnifiedHeapTestTracedReferenceHandlesDoNotLeakTest, UniquePtrUnifiedHeapTestTracedReferenceMoveTest,
+    UniquePtrUnifiedHeapTestTracedReferenceOnStackTest, UniquePtrUnifiedHeapTestTracedReferenceRetainsFromStackTest,
+    UniquePtrUnifiedHeapTestTracingInEphemeronsTest, UniquePtrUnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest,
+    UniquePtrUnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest,
+    UniquePtrUnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest,
+    UniquePtrUnifiedHeapTestWrappedWithConservativeGCInCtorTest,
+    UniquePtrUnifiedHeapTestWrapperWithTracedReferenceDataTest,
+    UniquePtrUnifiedHeapTestWriteBarrierV8ToCppReferenceTest,
+    UniquePtrUnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest, allocator, make_unique,
+};
 use crate::lib::source_location::source_location;
-use crate::lib::string::basic_string;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
+use crate::lib::vector::{VectorCustomSpaceBase, VectorCustomSpaceIndex};
 use crate::opaque::{PerformHeapLimitCheckTag, PerformIneffectiveMarkCompactCheckTag};
+use crate::samples::cppgc::hello_world::Destroy;
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{CmpNEImpl_usize_usize, V8_Fatal};
-use crate::src::base::platform::platform::{Thread, Thread_Options};
+use crate::src::base::logging::{check, cmp_ne_impl_usize, v8_fatal};
+use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::globals::{NEW_SPACE, OLD_SPACE, garbage_collection_reason, kGlobalHandleZapValue};
-use crate::src::flags::flags::{FlagValue, FlagValues, v8_flags};
-use crate::src::handles::handles::{DirectHandle, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
+use crate::src::common::globals::{AllocationSpace, GLOBAL_HANDLE_ZAP_VALUE, GarbageCollectionReason};
+use crate::src::execution::isolate;
+use crate::src::flags::flags::{FlagValue, FlagValues, V8_FLAGS};
+use crate::src::handles::handles::{DirectHandle, direct_handle_tagged};
 use crate::src::handles::traced_handles::TracedHandles;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::object_allocator::{AllocationHandle, ObjectAllocator};
 use crate::src::heap::cppgc_internal::sweeper::Sweeper;
+use crate::src::heap::cppgc_js::cpp_heap;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::gc_tracer::GCTracer;
 use crate::src::heap::heap::{
-    DisableConservativeStackScanningScopeForTesting, EmbedderStackStateScope, Heap, complete_sweeping_reason,
-    embedder_stack_state_origin, heap_sweeping_forced_finalization_mode,
+    CompleteSweepingReason, DisableConservativeStackScanningScopeForTesting, EmbedderStackStateOrigin,
+    EmbedderStackStateScope, Heap, SweepingForcedFinalizationMode,
 };
 use crate::src::heap::heap_controller::HeapLimits;
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::init::v8::V8;
-use crate::src::libplatform::default_platform::PumpMessageLoop;
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d1ea1;
+use crate::src::inspector::v8_console::Construct;
+use crate::src::libplatform::default_platform::pump_message_loop;
+use crate::src::objects::objects;
+use crate::src::objects::casting::cast;
 use crate::src::objects::js_collection::{JSWeakCollection, JSWeakMap};
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
-use crate::src::objects::tagged::Tagged_Object;
-use crate::test_::unittests::copies::include::cppgc::allocation::{
-    MakeGarbageCollected_39a8, MakeGarbageCollected_GCedWithHeapRef, MakeGarbageCollected_Wrappable_AdditionalBytes,
-    MakeGarbageCollected_WrappedData_7edf, MakeGarbageCollected_c19f, MakeGarbageCollected_f146,
-    cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_eef50,
-    cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_f124e,
-};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::make_unique_ThreadUsingV8Locker_0;
+use crate::src::objects::string::New;
+use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::test_::unittests::copies::lib::memory::make_unique_0_thread_using_v8_locker;
 use crate::test_::unittests::copies::lib::source_location::{
-    __Cr_source_location___impl_value_2624d, __Cr_source_location___impl_value_37657,
-    __Cr_source_location___impl_value_422cc, __Cr_source_location___impl_value_6e9a9,
-    __Cr_source_location___impl_value_816db, __Cr_source_location___impl_value_92882,
-    __Cr_source_location___impl_value_94a51, __Cr_source_location___impl_value_bc386,
-    __Cr_source_location___impl_value_d42f9, __Cr_source_location___impl_value_d4410,
-    __Cr_source_location___impl_value_fa169,
+    SOURCE_LOCATION_IMPL_168_VALUE, SOURCE_LOCATION_IMPL_317_VALUE, SOURCE_LOCATION_IMPL_336_VALUE,
+    SOURCE_LOCATION_IMPL_414_VALUE, SOURCE_LOCATION_IMPL_424_VALUE, SOURCE_LOCATION_IMPL_438_VALUE,
+    SOURCE_LOCATION_IMPL_448_VALUE, SOURCE_LOCATION_IMPL_553_VALUE, SOURCE_LOCATION_IMPL_557_VALUE,
+    SOURCE_LOCATION_IMPL_92_VALUE,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperGT_i32_i32;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_gt_i32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_0f11, GetTypeId_TestWithHeapInternals, GetTypeId_UnifiedHeapTest, GetTypeId_b163, GetTypeId_b605,
-    GetTypeId_f049,
+    get_type_id_test_with_heap_internals, get_type_id_test_with_platform_with_cpp_heap_with_isolate_mixin,
+    get_type_id_unified_heap_test, get_type_id_unified_heap_test_with_random_gc_interval,
+    get_type_id_with_cpp_heap_with_allocation_before_configure_heap, get_type_id_with_cpp_heap_with_custom_space,
 };
-use crate::test_::unittests::heap::cppgc_js::unified_heap_utils::{
-    WithUnifiedHeap, WithUnifiedHeap_2329, WithUnifiedHeap_8bcf, WrapperHelper,
-};
+use crate::test_::unittests::heap::cppgc_js::unified_heap_utils::{WithUnifiedHeapVtable, WrapperHelper};
 use crate::test_::unittests::heap::heap_utils::{
-    InvokeMajorGC, IsNewObjectInCorrectGeneration, ManualGCScope, TestWithHeapInternals, WithCppHeap, WithHeapInternals,
+    ManualGCScope,
+    WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    WithHeapInternalsVtable, invoke_major_gc, is_new_object_in_correct_generation,
 };
 use crate::test_::unittests::test_utils::{
-    IsolateWrapper, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
-    WithInternalIsolateMixin_4ce3, WithIsolateMixin, WithIsolateMixin_WithCppHeap_TestWithPlatform,
-    WithIsolateScopeMixin,
+    CountersMode, IsolateWrapper,
+    WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals,
+    WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals,
+    WithContextMixinVtable, WithDefaultPlatformMixinVtable, WithInternalIsolateMixin, WithIsolateMixin,
+    WithIsolateMixinTestWithPlatformWithCppHeap,
+    WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin,
+    WithIsolateScopeMixinVtable,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, SuiteApiResolver_UnifiedHeapTest, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, SuiteApiResolverUnifiedHeapTest, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    get_bool_assertion_failure_message, make_and_register_test_info,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Wrappable {
-    pub wrapper_: TracedReference<Object>,
+    pub wrapper: TracedReference<Object>,
 }
 
 impl Wrappable {
     #[inline]
-    pub unsafe fn new() -> Self { Self { wrapper_: TracedReference::<Object>::new() } }
+    pub unsafe fn new() -> Self { Self { wrapper: TracedReference::<Object>::new() } }
+}
+
+impl New for Wrappable {
+    #[inline(always)]
+    unsafe fn new() -> Self { Wrappable::new() }
+}
+
+impl Wrappable {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { *DESTRUCTOR_CALLCOUNT.p() = (*DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1); }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        *Wrappable_destructor_callcount.p() = (*Wrappable_destructor_callcount.p()).wrapping_add(1);
-    }
-
-    #[inline]
-    pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::Trace_172::<Object>(visitor, &raw const (*this).wrapper_);
+    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
+        Visitor::trace_object::<TracedReference<Object>, TraceTrait<TracedReference<Object>>>(
+            visitor,
+            &raw const (*this).wrapper,
+        );
     }
 }
 
-pub static Wrappable_destructor_callcount: rt::Global<usize> = rt::Global::new(0);
+impl Destroy for Wrappable {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { Wrappable::destroy(this) }
+}
+
+pub static DESTRUCTOR_CALLCOUNT: rt::Global<usize> = rt::Global::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_OnlyGC_Test {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
+pub struct UnifiedHeapTestOnlyGCTest {
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
+}
+
+impl UnifiedHeapTestOnlyGCTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::collect_garbage_with_embedder_stack(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>, HeapSweepingType::Atomic);
+    }
+}
+
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() =
+        {
+            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, UniquePtrUnifiedHeapTestOnlyGCTest);
+            <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            make_and_register_test_info(
+                t.live(),
+                c"OnlyGC".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::construct(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::construct_with_s(
+                                t_3.p(),
+                                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        61,
+                    );
+                    t_2.live()
+                },
+                get_type_id_unified_heap_test(),
+                SuiteApiResolverUnifiedHeapTest::get_set_up_case_or_suite(
+                    c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                    61,
+                ),
+                SuiteApiResolverUnifiedHeapTest::get_tear_down_case_or_suite(
+                    c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                    61,
+                ),
+                UniquePtrUnifiedHeapTestOnlyGCTest::release({
+                    *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestOnlyGCTest>>(
+                        TestFactoryImplVtable::<UnifiedHeapTestOnlyGCTest>::new_unified_heap_test_only_gc_test(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
+}
+
+impl UnifiedHeapTestOnlyGCTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_TEST_ONLY_GC_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_OnlyGC_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTest_OnlyGC_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTest_OnlyGC_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTest_OnlyGC_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTest_OnlyGC_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTest_OnlyGC_Test),
-    pub Setup: unsafe fn(*mut UnifiedHeapTest_OnlyGC_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct UnifiedHeapTestOnlyGCTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestOnlyGCTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestOnlyGCTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestOnlyGCTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestOnlyGCTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestOnlyGCTest),
+    pub setup: unsafe fn(*mut UnifiedHeapTestOnlyGCTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static UnifiedHeapTest_OnlyGC_Test_VTABLE: rt::Const<(rt::VTable<UnifiedHeapTest_OnlyGC_Test_vtable>,)> =
+pub static UNIFIED_HEAP_TEST_ONLY_GC_TEST_VTABLE: rt::Const<(rt::VTable<UnifiedHeapTestOnlyGCTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UnifiedHeapTest_OnlyGC_Test_vtable {
-            destroy: UnifiedHeapTest_OnlyGC_Test::dtor,
+        slots: UnifiedHeapTestOnlyGCTestVtable {
+            destroy: UnifiedHeapTestOnlyGCTest::destroy,
             delete: |p0| unsafe {
-                UnifiedHeapTest_OnlyGC_Test::dtor(p0);
+                UnifiedHeapTestOnlyGCTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UnifiedHeapTest_OnlyGC_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UnifiedHeapTestOnlyGCTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },));
 
-impl UnifiedHeapTest_OnlyGC_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::CollectGarbageWithEmbedderStack(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-            heap_sweeping_type::kAtomic,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-        *(this as *mut *const rt::Table) = &raw const UnifiedHeapTest_OnlyGC_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-pub static UnifiedHeapTest_OnlyGC_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
-
-pub unsafe fn start_UnifiedHeapTest_OnlyGC_Test_test_info_() {
-    *UnifiedHeapTest_OnlyGC_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_c033_6c033);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"OnlyGC".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    61,
-                );
-                t_2.live()
-            },
-            GetTypeId_UnifiedHeapTest(),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                61,
-            ),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                61,
-            ),
-            __Cr_unique_ptr_c033_6c033::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapTest_OnlyGC_Test>>(TestFactoryImpl::<
-                    UnifiedHeapTest_OnlyGC_Test,
-                >::internal_new_07acf(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
-}
-
-impl UnifiedHeapTest_OnlyGC_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_FindingV8ToCppReference_Test {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
+pub struct UnifiedHeapTestFindingV8ToCppReferenceTest {
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_FindingV8ToCppReference_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTest_FindingV8ToCppReference_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTest_FindingV8ToCppReference_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTest_FindingV8ToCppReference_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTest_FindingV8ToCppReference_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTest_FindingV8ToCppReference_Test),
-    pub Setup: unsafe fn(*mut UnifiedHeapTest_FindingV8ToCppReference_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTest_FindingV8ToCppReference_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTest_FindingV8ToCppReference_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: UnifiedHeapTest_FindingV8ToCppReference_Test_vtable {
-        destroy: UnifiedHeapTest_FindingV8ToCppReference_Test::dtor,
-        delete: |p0| unsafe {
-            UnifiedHeapTest_FindingV8ToCppReference_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTest_FindingV8ToCppReference_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl UnifiedHeapTest_FindingV8ToCppReference_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let wrappable_object = cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_f124e(WithUnifiedHeap::<
-            WithContextMixin<TestWithHeapInternals>,
-        >::allocation_handle(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        ));
-        let api_object = WrapperHelper::CreateWrapper(
-            Isolate::GetCurrentContext(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+impl UnifiedHeapTestFindingV8ToCppReferenceTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let wrappable_object = make_garbage_collected::<Wrappable, MakeGarbageCollectedTraitInternalAllocationDispatcher<Wrappable, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>));
+        let api_object = WrapperHelper::create_wrapper(
+            Isolate::get_current_context(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             )),
             wrappable_object as *mut rt::c_void,
             std::ptr::null::<i8>(),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(api_object.base.base.IsEmpty()),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(api_object.base.base.is_empty()),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         68,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"api_object.IsEmpty()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         // With direct locals, api_object may be invalid after a stackless GC.
-        let handle_api_object =
-            Utils::OpenIndirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const api_object), false);
-        *Wrappable_destructor_callcount.p() = 0;
+        let handle_api_object = Utils::open_indirect_handle_object(Local::<Object>::deref(&raw const api_object));
+        *DESTRUCTOR_CALLCOUNT.p() = 0;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"Wrappable::destructor_callcount".as_ptr(),
                 &0,
-                Wrappable_destructor_callcount.p(),
+                DESTRUCTOR_CALLCOUNT.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         72,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::CollectGarbageWithoutEmbedderStack(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-            heap_sweeping_type::kAtomic,
-        );
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::collect_garbage_without_embedder_stack(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>, HeapSweepingType::Atomic);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"Wrappable::destructor_callcount".as_ptr(),
                 &0,
-                Wrappable_destructor_callcount.p(),
+                DESTRUCTOR_CALLCOUNT.p(),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_10.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         74,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        WrapperHelper::ResetWrappableConnection(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+        WrapperHelper::reset_wrappable_connection(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             ),
-            Utils::ToLocal_Handle_JSReceiver(handle_api_object),
+            Utils::to_local::<JSReceiver, Object>(handle_api_object),
         );
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::CollectGarbageWithoutEmbedderStack(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-            heap_sweeping_type::kAtomic,
-        );
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::collect_garbage_without_embedder_stack(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>, HeapSweepingType::Atomic);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"Wrappable::destructor_callcount".as_ptr(),
                 &1,
-                Wrappable_destructor_callcount.p(),
+                DESTRUCTOR_CALLCOUNT.p(),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_13.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         78,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTest_FindingV8ToCppReference_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UnifiedHeapTest_FindingV8ToCppReference_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UNIFIED_HEAP_TEST_FINDING_V8_TO_CPP_REFERENCE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapTest_FindingV8ToCppReference_Test_test_info_() {
-    *UnifiedHeapTest_FindingV8ToCppReference_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_test_finding_v8_to_cpp_reference_test_test_info() {
+    *UNIFIED_HEAP_TEST_FINDING_V8_TO_CPP_REFERENCE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d56c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestFindingV8ToCppReferenceTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"FindingV8ToCppReference".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -469,212 +456,204 @@ pub unsafe fn start_UnifiedHeapTest_FindingV8ToCppReference_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_UnifiedHeapTest(),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_unified_heap_test(),
+            SuiteApiResolverUnifiedHeapTest::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 63,
             ),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverUnifiedHeapTest::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 63,
             ),
-            unique_ptr_d56c::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapTest_FindingV8ToCppReference_Test>>(
-                    TestFactoryImpl::<UnifiedHeapTest_FindingV8ToCppReference_Test>::internal_new_a1192(),
-                );
+            UniquePtrUnifiedHeapTestFindingV8ToCppReferenceTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestFindingV8ToCppReferenceTest>>(TestFactoryImplVtable::<UnifiedHeapTestFindingV8ToCppReferenceTest>::new_unified_heap_test_finding_v8_to_cpp_reference_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UnifiedHeapTest_FindingV8ToCppReference_Test {
+impl UnifiedHeapTestFindingV8ToCppReferenceTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_TEST_FINDING_V8_TO_CPP_REFERENCE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_WriteBarrierV8ToCppReference_Test {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
+pub struct UnifiedHeapTestFindingV8ToCppReferenceTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestFindingV8ToCppReferenceTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestFindingV8ToCppReferenceTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestFindingV8ToCppReferenceTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestFindingV8ToCppReferenceTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestFindingV8ToCppReferenceTest),
+    pub setup: unsafe fn(*mut UnifiedHeapTestFindingV8ToCppReferenceTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_WriteBarrierV8ToCppReference_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTest_WriteBarrierV8ToCppReference_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTest_WriteBarrierV8ToCppReference_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTest_WriteBarrierV8ToCppReference_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTest_WriteBarrierV8ToCppReference_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTest_WriteBarrierV8ToCppReference_Test),
-    pub Setup:
-        unsafe fn(*mut UnifiedHeapTest_WriteBarrierV8ToCppReference_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTest_WriteBarrierV8ToCppReference_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTest_WriteBarrierV8ToCppReference_Test_vtable>,
+pub static UNIFIED_HEAP_TEST_FINDING_V8_TO_CPP_REFERENCE_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestFindingV8ToCppReferenceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UnifiedHeapTest_WriteBarrierV8ToCppReference_Test_vtable {
-        destroy: UnifiedHeapTest_WriteBarrierV8ToCppReference_Test::dtor,
+    slots: UnifiedHeapTestFindingV8ToCppReferenceTestVtable {
+        destroy: UnifiedHeapTestFindingV8ToCppReferenceTest::destroy,
         delete: |p0| unsafe {
-            UnifiedHeapTest_WriteBarrierV8ToCppReference_Test::dtor(p0);
+            UnifiedHeapTestFindingV8ToCppReferenceTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTest_WriteBarrierV8ToCppReference_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapTestFindingV8ToCppReferenceTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl UnifiedHeapTest_WriteBarrierV8ToCppReference_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        if !(*v8_flags.p()).incremental_marking.to_bool() {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestWriteBarrierV8ToCppReferenceTest {
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
+}
+
+impl UnifiedHeapTestWriteBarrierV8ToCppReferenceTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if !(*V8_FLAGS.p()).incremental_marking.to_bool() {
             return;
         }
-        let wrappable = cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_f124e(WithUnifiedHeap::<
-            WithContextMixin<TestWithHeapInternals>,
-        >::allocation_handle(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        )) as *mut rt::c_void;
-        let api_object = WrapperHelper::CreateWrapper(
-            Isolate::GetCurrentContext(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+        let wrappable = make_garbage_collected::<Wrappable, MakeGarbageCollectedTraitInternalAllocationDispatcher<Wrappable, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)) as *mut rt::c_void;
+        let api_object = WrapperHelper::create_wrapper(
+            Isolate::get_current_context(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             )),
             std::ptr::null_mut::<rt::c_void>(),
             std::ptr::null::<i8>(),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(api_object.base.base.IsEmpty()),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(api_object.base.base.is_empty()),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         87,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"api_object.IsEmpty()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         // With direct locals, api_object may be invalid after a stackless GC.
-        let handle_api_object =
-            Utils::OpenIndirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const api_object), false);
+        let handle_api_object = Utils::open_indirect_handle_object(Local::<Object>::deref(&raw const api_object));
         // Create an additional Global that gets picked up by the incremetnal marker
         // as root.
-        let _global = rt::scoped(Global::<Object>::new_Isolate_ptr_T_367(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+        let _global = rt::scoped(Global::<Object>::with_isolate(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             ),
             api_object,
         ));
-        *Wrappable_destructor_callcount.p() = 0;
-        WrapperHelper::ResetWrappableConnection(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+        *DESTRUCTOR_CALLCOUNT.p() = 0;
+        WrapperHelper::reset_wrappable_connection(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             ),
             api_object,
         );
-        TestWithHeapInternals::SimulateIncrementalMarking(this as *mut TestWithHeapInternals, true);
-        WrapperHelper::SetWrappableConnection(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::simulate_incremental_marking(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, true);
+        WrapperHelper::set_wrappable_connection(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             ),
-            Utils::ToLocal_Handle_JSReceiver(handle_api_object),
+            Utils::to_local::<JSReceiver, Object>(handle_api_object),
             wrappable,
         );
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::CollectGarbageWithoutEmbedderStack(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-            heap_sweeping_type::kAtomic,
-        );
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::collect_garbage_without_embedder_stack(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>, HeapSweepingType::Atomic);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"Wrappable::destructor_callcount".as_ptr(),
                 &0,
-                Wrappable_destructor_callcount.p(),
+                DESTRUCTOR_CALLCOUNT.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         99,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTest_WriteBarrierV8ToCppReference_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UnifiedHeapTest_WriteBarrierV8ToCppReference_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UNIFIED_HEAP_TEST_WRITE_BARRIER_V8_TO_CPP_REFERENCE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapTest_WriteBarrierV8ToCppReference_Test_test_info_() {
-    *UnifiedHeapTest_WriteBarrierV8ToCppReference_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_test_write_barrier_v8_to_cpp_reference_test_test_info() {
+    *UNIFIED_HEAP_TEST_WRITE_BARRIER_V8_TO_CPP_REFERENCE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b94a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestWriteBarrierV8ToCppReferenceTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"WriteBarrierV8ToCppReference".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -685,210 +664,209 @@ pub unsafe fn start_UnifiedHeapTest_WriteBarrierV8ToCppReference_Test_test_info_
                 );
                 t_2.live()
             },
-            GetTypeId_UnifiedHeapTest(),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_unified_heap_test(),
+            SuiteApiResolverUnifiedHeapTest::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 81,
             ),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverUnifiedHeapTest::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 81,
             ),
-            unique_ptr_b94a::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapTest_WriteBarrierV8ToCppReference_Test>>(
-                    TestFactoryImpl::<UnifiedHeapTest_WriteBarrierV8ToCppReference_Test>::internal_new_406f8(),
-                );
+            UniquePtrUnifiedHeapTestWriteBarrierV8ToCppReferenceTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestWriteBarrierV8ToCppReferenceTest>>(TestFactoryImplVtable::<UnifiedHeapTestWriteBarrierV8ToCppReferenceTest>::new_unified_heap_test_write_barrier_v8_to_cpp_reference_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UnifiedHeapTest_WriteBarrierV8ToCppReference_Test {
+impl UnifiedHeapTestWriteBarrierV8ToCppReferenceTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_TEST_WRITE_BARRIER_V8_TO_CPP_REFERENCE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_TracedReferenceRetainsFromStack_Test {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
+pub struct UnifiedHeapTestWriteBarrierV8ToCppReferenceTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestWriteBarrierV8ToCppReferenceTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestWriteBarrierV8ToCppReferenceTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestWriteBarrierV8ToCppReferenceTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestWriteBarrierV8ToCppReferenceTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestWriteBarrierV8ToCppReferenceTest),
+    pub setup: unsafe fn(*mut UnifiedHeapTestWriteBarrierV8ToCppReferenceTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_TracedReferenceRetainsFromStack_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTest_TracedReferenceRetainsFromStack_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTest_TracedReferenceRetainsFromStack_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTest_TracedReferenceRetainsFromStack_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTest_TracedReferenceRetainsFromStack_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTest_TracedReferenceRetainsFromStack_Test),
-    pub Setup:
-        unsafe fn(*mut UnifiedHeapTest_TracedReferenceRetainsFromStack_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTest_TracedReferenceRetainsFromStack_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTest_TracedReferenceRetainsFromStack_Test_vtable>,
+pub static UNIFIED_HEAP_TEST_WRITE_BARRIER_V8_TO_CPP_REFERENCE_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestWriteBarrierV8ToCppReferenceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UnifiedHeapTest_TracedReferenceRetainsFromStack_Test_vtable {
-        destroy: UnifiedHeapTest_TracedReferenceRetainsFromStack_Test::dtor,
+    slots: UnifiedHeapTestWriteBarrierV8ToCppReferenceTestVtable {
+        destroy: UnifiedHeapTestWriteBarrierV8ToCppReferenceTest::destroy,
         delete: |p0| unsafe {
-            UnifiedHeapTest_TracedReferenceRetainsFromStack_Test::dtor(p0);
+            UnifiedHeapTestWriteBarrierV8ToCppReferenceTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTest_TracedReferenceRetainsFromStack_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapTestWriteBarrierV8ToCppReferenceTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl UnifiedHeapTest_TracedReferenceRetainsFromStack_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestTracedReferenceRetainsFromStackTest {
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
+}
+
+impl UnifiedHeapTestTracedReferenceRetainsFromStackTest {
+    pub unsafe fn test_body(this: *mut Self) {
         let mut holder = TracedReference::<Object>::new();
         {
             let _inner_handle_scope =
-                rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+                rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
                 )));
-            let local = Object::New(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            let local = Object::make(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             ));
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Value::IsObject(Local::<Object>::op_arrow(
-                        &raw const local,
-                    )
-                        as *const Value)),
-                    expected_result: true,
-                };
-                let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(Value::is_object(Local::<Object>::arrow(
+                            &raw const local
+                        )
+                            as *const Value)),
+                        expected_result: true
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_1, Message);
-                        rt::temp!(t_4, basic_string<i8>);
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
-                        Message::ctor(t_1.p());
-                        let a_2 = t_1.live() as *const Message;
-                        AssertHelper::ctor_string_view(
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
                             t_3.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                                __size_: 59,
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                                __size: 59,
                                 _of: std::marker::PhantomData,
                             },
                             141,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_4.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"local->IsObject()".as_ptr(),
                                     c"false".as_ptr(),
                                     c"true".as_ptr(),
                                 );
-                                t_4.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_3.live(), a_2);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
-            TracedReference::<Object>::v8_Reset_Isolate_ptr_T_358_bf12d(
+            TracedReference::<Object>::reset(
                 &raw mut holder,
-                WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
                 ),
                 &raw const local,
             );
         }
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::CollectGarbageWithEmbedderStack(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-            heap_sweeping_type::kAtomic,
-        );
-        let local = BasicTracedReference::<Object>::Get(
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::collect_garbage_with_embedder_stack(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>, HeapSweepingType::Atomic);
+        let local = BasicTracedReference::<Object>::get(
             &raw const holder.base,
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             ),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Value::IsObject(Local::<Object>::op_arrow(
-                    &raw const local,
-                ) as *const Value)),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Value::is_object(Local::<Object>::arrow(
+                        &raw const local
+                    )
+                        as *const Value)),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            __size_: 59,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         146,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"local->IsObject()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTest_TracedReferenceRetainsFromStack_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UnifiedHeapTest_TracedReferenceRetainsFromStack_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static UNIFIED_HEAP_TEST_TRACED_REFERENCE_RETAINS_FROM_STACK_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapTest_TracedReferenceRetainsFromStack_Test_test_info_() {
-    *UnifiedHeapTest_TracedReferenceRetainsFromStack_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_test_traced_reference_retains_from_stack_test_test_info() {
+    *UNIFIED_HEAP_TEST_TRACED_REFERENCE_RETAINS_FROM_STACK_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_4138_b4138);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestTracedReferenceRetainsFromStackTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"TracedReferenceRetainsFromStack".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -899,664 +877,611 @@ pub unsafe fn start_UnifiedHeapTest_TracedReferenceRetainsFromStack_Test_test_in
                 );
                 t_2.live()
             },
-            GetTypeId_UnifiedHeapTest(),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_unified_heap_test(),
+            SuiteApiResolverUnifiedHeapTest::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 136,
             ),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverUnifiedHeapTest::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 136,
             ),
-            __Cr_unique_ptr_4138_b4138::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapTest_TracedReferenceRetainsFromStack_Test>>(
-                    TestFactoryImpl::<UnifiedHeapTest_TracedReferenceRetainsFromStack_Test>::internal_new_b1145(),
-                );
+            UniquePtrUnifiedHeapTestTracedReferenceRetainsFromStackTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestTracedReferenceRetainsFromStackTest>>(TestFactoryImplVtable::<UnifiedHeapTestTracedReferenceRetainsFromStackTest>::new_unified_heap_test_traced_reference_retains_from_stack_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UnifiedHeapTest_TracedReferenceRetainsFromStack_Test {
+impl UnifiedHeapTestTracedReferenceRetainsFromStackTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_TEST_TRACED_REFERENCE_RETAINS_FROM_STACK_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform {
-    pub base: WithDefaultPlatformMixin<Test>,
-    pub weak_holder_: BasicPersistent<Wrappable, WeakPersistentPolicy>,
+pub struct UnifiedHeapTestTracedReferenceRetainsFromStackTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestTracedReferenceRetainsFromStackTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestTracedReferenceRetainsFromStackTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestTracedReferenceRetainsFromStackTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestTracedReferenceRetainsFromStackTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestTracedReferenceRetainsFromStackTest),
+    pub setup: unsafe fn(*mut UnifiedHeapTestTracedReferenceRetainsFromStackTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform_vtable {
-    pub destroy: unsafe fn(*mut WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform),
-    pub delete: unsafe fn(*mut WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform),
-    pub SetUp: unsafe fn(*mut WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform),
-    pub TearDown: unsafe fn(*mut WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform),
-    pub TestBody: unsafe fn(*mut WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform),
-    pub Setup: unsafe fn(
-        *mut WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform_VTABLE: rt::Const<(
-    rt::VTable<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform_vtable>,
+pub static UNIFIED_HEAP_TEST_TRACED_REFERENCE_RETAINS_FROM_STACK_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestTracedReferenceRetainsFromStackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform_vtable {
-        destroy: WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform::dtor,
+    slots: UnifiedHeapTestTracedReferenceRetainsFromStackTestVtable {
+        destroy: UnifiedHeapTestTracedReferenceRetainsFromStackTest::destroy,
         delete: |p0| unsafe {
-            WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform::dtor(p0);
+            UnifiedHeapTestTracedReferenceRetainsFromStackTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapTestTracedReferenceRetainsFromStackTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WithCppHeapWithAllocationBeforeConfigureHeap {
+    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub weak_holder: BasicPersistent<Wrappable, WeakPersistentPolicy>,
+}
+
+impl WithCppHeapWithAllocationBeforeConfigureHeap {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr =
-            &raw const WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform_VTABLE.0.0.slots
-                as *const rt::Table;
-        BasicPersistent::<Wrappable, WeakPersistentPolicy>::internal_dtor_04591(&raw mut (*this).weak_holder_);
-        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+            &raw const WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_VTABLE.0.0.slots as *const rt::Table;
+        BasicPersistent::<Wrappable, WeakPersistentPolicy>::destroy(&raw mut (*this).weak_holder);
+        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
+    pub unsafe fn construct(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
         (*this).base.base.vptr =
-            &raw const WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform_VTABLE.0.0.slots
-                as *const rt::Table;
-        (*this).weak_holder_ =
-            BasicPersistent::<Wrappable, WeakPersistentPolicy>::new(SourceLocation::Current(source_location {
-                __ptr_: __Cr_source_location___impl_value_816db.p(),
+            &raw const WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_VTABLE.0.0.slots as *const rt::Table;
+        (*this).weak_holder =
+            BasicPersistent::<Wrappable, WeakPersistentPolicy>::new(SourceLocation::current(source_location {
+                __ptr: SOURCE_LOCATION_IMPL_168_VALUE.p(),
             }));
-        let mut heap = CppHeap::Create(
-            V8::GetCurrentPlatform(),
-            &rt::scoped(CppHeapCreateParams::new(&mut rt::scoped(vector_unique_ptr_CustomSpaceBase::new()).0)).0,
+        rt::scoped!(
+            UniquePtrCppHeap,
+            heap = CppHeap::create(
+                V8::get_current_platform(),
+                &rt::scoped(CppHeapCreateParams::new(&mut rt::scoped(VectorCustomSpaceBase::new()).0)).0
+            )
         );
-        let _heap = rt::guard(&raw mut heap);
-        let object = cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_f124e(CppHeap::GetAllocationHandle(
-            heap.op_arrow(),
-        ));
+        let object = make_garbage_collected::<
+            Wrappable,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<Wrappable, { CanContainMixins::No as i32 }>,
+            0,
+        >(CppHeap::get_allocation_handle(heap.arrow()));
         {
-            rt::temp!(t_1, BasicPersistent<Wrappable, WeakPersistentPolicy>);
-            BasicPersistent::<Wrappable, WeakPersistentPolicy>::internal_ctor_Wrappable_ptr_SourceLocation_e7c1b(
-                t_1.p(),
+            rt::temp!(t, BasicPersistent<Wrappable, WeakPersistentPolicy>);
+            BasicPersistent::<Wrappable, WeakPersistentPolicy>::construct_wrappable(
+                t.p(),
                 object,
-                SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_92882.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_424_VALUE.p() }),
             );
-            BasicPersistent::<Wrappable, WeakPersistentPolicy>::internal_op_assign_T_4863d(
-                &raw mut (*this).weak_holder_,
-                t_1.live(),
-            );
+            BasicPersistent::<Wrappable, WeakPersistentPolicy>::assign_move(&raw mut (*this).weak_holder, t.live());
         }
-        IsolateWrapper::set_cpp_heap_for_next_isolate(__Cr_unique_ptr_CppHeap_ec652::new(&raw mut heap));
+        IsolateWrapper::set_cpp_heap_for_next_isolate(UniquePtrCppHeap::new_move(&raw mut heap));
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test {
-    pub base: WithUnifiedHeap_8bcf,
+pub struct WithCppHeapWithAllocationBeforeConfigureHeapVtable {
+    pub destroy: unsafe fn(*mut WithCppHeapWithAllocationBeforeConfigureHeap),
+    pub delete: unsafe fn(*mut WithCppHeapWithAllocationBeforeConfigureHeap),
+    pub set_up: unsafe fn(*mut WithCppHeapWithAllocationBeforeConfigureHeap),
+    pub tear_down: unsafe fn(*mut WithCppHeapWithAllocationBeforeConfigureHeap),
+    pub test_body: unsafe fn(*mut WithCppHeapWithAllocationBeforeConfigureHeap),
+    pub setup: unsafe fn(*mut WithCppHeapWithAllocationBeforeConfigureHeap) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test),
-    pub Setup: unsafe fn(
-        *mut UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test_vtable>,
+pub static WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_VTABLE: rt::Const<(
+    rt::VTable<WithCppHeapWithAllocationBeforeConfigureHeapVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test_vtable {
-        destroy: UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test::dtor,
+    slots: WithCppHeapWithAllocationBeforeConfigureHeapVtable {
+        destroy: WithCppHeapWithAllocationBeforeConfigureHeap::destroy,
         delete: |p0| unsafe {
-            UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test::dtor(p0);
+            WithCppHeapWithAllocationBeforeConfigureHeap::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let js_heap =
-            crate::src::execution::isolate::Isolate::heap(WithInternalIsolateMixin_4ce3::isolate::<
-                WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform,
-                0,
-            >(this as *const WithInternalIsolateMixin_4ce3));
-        let cpp_heap = crate::src::heap::cppgc_js::cpp_heap::CppHeap::From(Heap::cpp_heap(
-            crate::src::execution::isolate::Isolate::heap(WithInternalIsolateMixin_4ce3::isolate::<
-                WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform,
-                0,
-            >(this as *const WithInternalIsolateMixin_4ce3)),
-        ));
-        rt::local!(weak_holder, BasicPersistent<Wrappable, WeakPersistentPolicy>);
-        BasicPersistent::<Wrappable, WeakPersistentPolicy>::ctor(
-            weak_holder,
-            &raw mut (*(this as *mut WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform)).weak_holder_,
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_94a51.p() }),
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest {
+    pub base: WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>,
+}
+
+impl UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let js_heap = isolate::Isolate::heap(WithInternalIsolateMixin::<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin>::isolate_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin>));
+        let cpp_heap = cpp_heap::CppHeap::from(Heap::cpp_heap(isolate::Isolate::heap(WithInternalIsolateMixin::<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin>::isolate_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin>))));
+        rt::object!(
+            weak_holder = BasicPersistent::<Wrappable, WeakPersistentPolicy>::construct_move(
+                &raw mut (*(this as *mut WithCppHeapWithAllocationBeforeConfigureHeap)).weak_holder
+            )
         );
-        let _weak_holder = rt::guard(weak_holder);
-        WithHeapInternals::<WithInternalIsolateMixin_4ce3>::InvokeMajorGC(
-            this as *mut WithHeapInternals<WithInternalIsolateMixin_4ce3>,
+        WithHeapInternalsVtable::<
+            WithInternalIsolateMixin<
+                WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin,
+            >,
+        >::invoke_major_gc(
+            this as *mut WithHeapInternalsVtable<
+                WithInternalIsolateMixin<
+                    WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin,
+                >,
+            >,
         );
-        Sweeper::FinishIfRunning(HeapBase::sweeper(crate::src::heap::cppgc_js::cpp_heap::CppHeap::AsBase(cpp_heap)));
+        Sweeper::finish_if_running(HeapBase::sweeper(cpp_heap::CppHeap::as_base(cpp_heap)));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::testing_new_T_161_f3a39::<Wrappable, WeakPersistentPolicy>(
-                    weak_holder,
-                ),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::new::<BasicPersistent<Wrappable, WeakPersistentPolicy>>(
+                        weak_holder
+                    ),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         182,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"weak_holder".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
-            rt::local!(stack_scope, EmbedderStackStateScope);
-            EmbedderStackStateScope::ctor(
-                stack_scope,
-                js_heap,
-                embedder_stack_state_origin::kExplicitInvocation,
-                embedder_stack_state::kNoHeapPointers,
+            rt::object!(
+                stack_scope = EmbedderStackStateScope::construct(
+                    js_heap,
+                    EmbedderStackStateOrigin::ExplicitInvocation,
+                    EmbedderStackState::NoHeapPointers
+                )
             );
-            let _stack_scope = rt::guard(stack_scope);
-            WithHeapInternals::<WithInternalIsolateMixin_4ce3>::InvokeMajorGC(
-                this as *mut WithHeapInternals<WithInternalIsolateMixin_4ce3>,
-            );
-            Sweeper::FinishIfRunning(HeapBase::sweeper(crate::src::heap::cppgc_js::cpp_heap::CppHeap::AsBase(
-                cpp_heap,
-            )));
+            WithHeapInternalsVtable::<WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin>>::invoke_major_gc(this as *mut WithHeapInternalsVtable<WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin>>);
+            Sweeper::finish_if_running(HeapBase::sweeper(cpp_heap::CppHeap::as_base(cpp_heap)));
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::testing_new_T_161_f3a39::<Wrappable, WeakPersistentPolicy>(
-                        weak_holder,
-                    ),
-                    expected_result: false,
-                };
-                let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::new::<BasicPersistent<Wrappable, WeakPersistentPolicy>>(
+                            weak_holder
+                        ),
+                        expected_result: false
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_5, Message);
-                        rt::temp!(t_8, basic_string<i8>);
-                        rt::temp!(t_7, AssertHelper);
-                        Message::ctor(t_5.p());
-                        let a_6 = t_5.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_7.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                                __size_: 59,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                                __size: 59,
                                 _of: std::marker::PhantomData,
                             },
                             190,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_8.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"weak_holder".as_ptr(),
                                     c"true".as_ptr(),
                                     c"false".as_ptr(),
                                 );
-                                t_8.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_7.live(), a_6);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap_8bcf::internal_ctor_28f31(this as *mut WithUnifiedHeap_8bcf);
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
-    }
 }
 
-pub static UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test_test_info_: rt::Late<
-    *mut TestInfo,
-> = rt::Late::zeroed();
+pub static UNIFIED_HEAP_TEST_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_ALLOCATION_BEFORE_CONFIGURE_HEAP_TEST_TEST_INFO:
+    rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test_test_info_() {
-    *UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_test_with_allocation_before_configure_heap_allocation_before_configure_heap_test_test_info()
+ {
+    *UNIFIED_HEAP_TEST_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_ALLOCATION_BEFORE_CONFIGURE_HEAP_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_469e);
-        <basic_string<i8>>::ctor_0(
-            t_1.p(),
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
             c"UnifiedHeapTestWithAllocationBeforeConfigureHeap".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AllocationBeforeConfigureHeap".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    175,
-                );
-                t_2.live()
-            },
-            GetTypeId_b163(),
-            SuiteApiResolver::<WithUnifiedHeap_8bcf>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                175,
-            ),
-            SuiteApiResolver::<WithUnifiedHeap_8bcf>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                175,
-            ),
-            unique_ptr_469e::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<
-                        UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test,
-                    >,
-                >(TestFactoryImpl::<
-                    UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test,
-                >::internal_new_06d87());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(t.live(), c"AllocationBeforeConfigureHeap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::construct(t_2.p(), {
+                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 175);
+            t_2.live()
+        }, get_type_id_with_cpp_heap_with_allocation_before_configure_heap(), SuiteApiResolver::<WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), 175), SuiteApiResolver::<WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), 175), UniquePtrUnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest::release({
+            *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest>>(TestFactoryImplVtable::<UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest>::new_unified_heap_test_with_allocation_before_configure_heap_allocation_before_configure_heap_test());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
-impl UnifiedHeapTestWithAllocationBeforeConfigureHeap_AllocationBeforeConfigureHeap_Test {
+impl UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap_8bcf::internal_dtor_c6a4d(this as *mut WithUnifiedHeap_8bcf);
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>);
+        *(this as *mut *const rt::Table) = &raw const UNIFIED_HEAP_TEST_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_ALLOCATION_BEFORE_CONFIGURE_HEAP_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapDetachedTest_StandAloneCppGC_Test {
-    pub base: TestWithHeapInternals,
+pub struct UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest),
+    pub setup: unsafe fn(
+        *mut UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
 }
+
+pub static UNIFIED_HEAP_TEST_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_ALLOCATION_BEFORE_CONFIGURE_HEAP_TEST_VTABLE:
+    rt::Const<(rt::VTable<UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTestVtable {
+            destroy: UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest::destroy,
+            delete: |p0| unsafe {
+                UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: UnifiedHeapTestWithAllocationBeforeConfigureHeapAllocationBeforeConfigureHeapTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapDetachedTest_StandAloneCppGC_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapDetachedTest_StandAloneCppGC_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapDetachedTest_StandAloneCppGC_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapDetachedTest_StandAloneCppGC_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapDetachedTest_StandAloneCppGC_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapDetachedTest_StandAloneCppGC_Test),
-    pub Setup: unsafe fn(*mut UnifiedHeapDetachedTest_StandAloneCppGC_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct UnifiedHeapDetachedTestStandAloneCppGCTest {
+    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
 }
 
-pub static UnifiedHeapDetachedTest_StandAloneCppGC_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapDetachedTest_StandAloneCppGC_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: UnifiedHeapDetachedTest_StandAloneCppGC_Test_vtable {
-        destroy: UnifiedHeapDetachedTest_StandAloneCppGC_Test::dtor,
-        delete: |p0| unsafe {
-            UnifiedHeapDetachedTest_StandAloneCppGC_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapDetachedTest_StandAloneCppGC_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl UnifiedHeapDetachedTest_StandAloneCppGC_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UnifiedHeapDetachedTestStandAloneCppGCTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // Test ensures that stand-alone C++ GC are possible when using CppHeap. This
         // works even in the presence of wrappables using TracedReference as long
         // as the reference is empty.
-        let mut heap = CppHeap::Create(
-            V8::GetCurrentPlatform(),
-            &rt::scoped(CppHeapCreateParams::new(&mut rt::scoped(vector_unique_ptr_CustomSpaceBase::new()).0)).0,
+        rt::scoped!(
+            UniquePtrCppHeap,
+            heap = CppHeap::create(
+                V8::get_current_platform(),
+                &rt::scoped(CppHeapCreateParams::new(&mut rt::scoped(VectorCustomSpaceBase::new()).0)).0
+            )
         );
-        let _heap = rt::guard(&raw mut heap);
-        let object = cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_f124e(CppHeap::GetAllocationHandle(
-            heap.op_arrow(),
-        ));
-        rt::local!(weak_holder, BasicPersistent<Wrappable, WeakPersistentPolicy>);
-        BasicPersistent::<Wrappable, WeakPersistentPolicy>::internal_ctor_Wrappable_ptr_SourceLocation_e7c1b(
-            weak_holder,
-            object,
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_fa169.p() }),
+        let object = make_garbage_collected::<
+            Wrappable,
+            MakeGarbageCollectedTraitInternalAllocationDispatcher<Wrappable, { CanContainMixins::No as i32 }>,
+            0,
+        >(CppHeap::get_allocation_handle(heap.arrow()));
+        rt::object!(
+            weak_holder = BasicPersistent::<Wrappable, WeakPersistentPolicy>::construct_wrappable(
+                object,
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_336_VALUE.p() })
+            )
         );
-        let _weak_holder = rt::guard(weak_holder);
-        CppHeap::EnableDetachedGarbageCollectionsForTesting(heap.op_arrow());
-        CppHeap::CollectGarbageForTesting(heap.op_arrow(), embedder_stack_state::kMayContainHeapPointers);
+        CppHeap::enable_detached_garbage_collections_for_testing(heap.arrow());
+        CppHeap::collect_garbage_for_testing(heap.arrow(), EmbedderStackState::MayContainHeapPointers);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::testing_new_T_161_f3a39::<Wrappable, WeakPersistentPolicy>(
-                    weak_holder,
-                ),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::new::<BasicPersistent<Wrappable, WeakPersistentPolicy>>(
+                        weak_holder
+                    ),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         208,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"weak_holder".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        CppHeap::CollectGarbageForTesting(heap.op_arrow(), embedder_stack_state::kNoHeapPointers);
+        CppHeap::collect_garbage_for_testing(heap.arrow(), EmbedderStackState::NoHeapPointers);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::testing_new_T_161_f3a39::<Wrappable, WeakPersistentPolicy>(
-                    weak_holder,
-                ),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::new::<BasicPersistent<Wrappable, WeakPersistentPolicy>>(
+                        weak_holder
+                    ),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            __size_: 59,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         213,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"weak_holder".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeapInternals::internal_ctor_86710(this as *mut TestWithHeapInternals);
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapDetachedTest_StandAloneCppGC_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UnifiedHeapDetachedTest_StandAloneCppGC_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UNIFIED_HEAP_DETACHED_TEST_STAND_ALONE_CPP_GC_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapDetachedTest_StandAloneCppGC_Test_test_info_() {
-    *UnifiedHeapDetachedTest_StandAloneCppGC_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_detached_test_stand_alone_cpp_gc_test_test_info() {
+    *UNIFIED_HEAP_DETACHED_TEST_STAND_ALONE_CPP_GC_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_26ca);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapDetachedTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"StandAloneCppGC".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    194,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithHeapInternals(),
-            SuiteApiResolver::<TestWithHeapInternals>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                194,
-            ),
-            SuiteApiResolver::<TestWithHeapInternals>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                194,
-            ),
-            unique_ptr_26ca::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapDetachedTest_StandAloneCppGC_Test>>(
-                    TestFactoryImpl::<UnifiedHeapDetachedTest_StandAloneCppGC_Test>::internal_new_2f088(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        rt::temp!(t_4, UniquePtrUnifiedHeapDetachedTestStandAloneCppGCTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapDetachedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(t.live(), c"StandAloneCppGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::construct(t_2.p(), {
+                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 194);
+            t_2.live()
+        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), 194), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), 194), UniquePtrUnifiedHeapDetachedTestStandAloneCppGCTest::release({
+            *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapDetachedTestStandAloneCppGCTest>>(TestFactoryImplVtable::<UnifiedHeapDetachedTestStandAloneCppGCTest>::new_unified_heap_detached_test_stand_alone_cpp_gc_test());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
-impl UnifiedHeapDetachedTest_StandAloneCppGC_Test {
+impl UnifiedHeapDetachedTestStandAloneCppGCTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithHeapInternals::internal_dtor_21f86(this as *mut TestWithHeapInternals);
+    pub unsafe fn construct(this: *mut Self) {
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_DETACHED_TEST_STAND_ALONE_CPP_GC_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapDetachedTest_StandaloneTestingHeap_Test {
-    pub base: TestWithHeapInternals,
+pub struct UnifiedHeapDetachedTestStandAloneCppGCTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapDetachedTestStandAloneCppGCTest),
+    pub delete: unsafe fn(*mut UnifiedHeapDetachedTestStandAloneCppGCTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapDetachedTestStandAloneCppGCTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapDetachedTestStandAloneCppGCTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapDetachedTestStandAloneCppGCTest),
+    pub setup: unsafe fn(*mut UnifiedHeapDetachedTestStandAloneCppGCTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapDetachedTest_StandaloneTestingHeap_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapDetachedTest_StandaloneTestingHeap_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapDetachedTest_StandaloneTestingHeap_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapDetachedTest_StandaloneTestingHeap_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapDetachedTest_StandaloneTestingHeap_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapDetachedTest_StandaloneTestingHeap_Test),
-    pub Setup:
-        unsafe fn(*mut UnifiedHeapDetachedTest_StandaloneTestingHeap_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapDetachedTest_StandaloneTestingHeap_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapDetachedTest_StandaloneTestingHeap_Test_vtable>,
+pub static UNIFIED_HEAP_DETACHED_TEST_STAND_ALONE_CPP_GC_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapDetachedTestStandAloneCppGCTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UnifiedHeapDetachedTest_StandaloneTestingHeap_Test_vtable {
-        destroy: UnifiedHeapDetachedTest_StandaloneTestingHeap_Test::dtor,
+    slots: UnifiedHeapDetachedTestStandAloneCppGCTestVtable {
+        destroy: UnifiedHeapDetachedTestStandAloneCppGCTest::destroy,
         delete: |p0| unsafe {
-            UnifiedHeapDetachedTest_StandaloneTestingHeap_Test::dtor(p0);
+            UnifiedHeapDetachedTestStandAloneCppGCTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapDetachedTest_StandaloneTestingHeap_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapDetachedTestStandAloneCppGCTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl UnifiedHeapDetachedTest_StandaloneTestingHeap_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        // Perform garbage collection through the StandaloneTestingHeap API.
-        let mut cpp_heap = CppHeap::Create(
-            V8::GetCurrentPlatform(),
-            &rt::scoped(CppHeapCreateParams::new(&mut rt::scoped(vector_unique_ptr_CustomSpaceBase::new()).0)).0,
-        );
-        let _cpp_heap = rt::guard(&raw mut cpp_heap);
-        CppHeap::EnableDetachedGarbageCollectionsForTesting(cpp_heap.op_arrow());
-        rt::local!(heap, StandaloneTestingHeap);
-        StandaloneTestingHeap::ctor(heap, CppHeap::GetHeapHandle(cpp_heap.op_arrow()));
-        StandaloneTestingHeap::StartGarbageCollection(heap);
-        StandaloneTestingHeap::PerformMarkingStep(heap, embedder_stack_state::kNoHeapPointers);
-        StandaloneTestingHeap::FinalizeGarbageCollection(heap, embedder_stack_state::kNoHeapPointers);
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapDetachedTestStandaloneTestingHeapTest {
+    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+}
 
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeapInternals::internal_ctor_86710(this as *mut TestWithHeapInternals);
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapDetachedTest_StandaloneTestingHeap_Test_VTABLE.0.0.slots as *const rt::Table;
+impl UnifiedHeapDetachedTestStandaloneTestingHeapTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        // Perform garbage collection through the StandaloneTestingHeap API.
+        rt::scoped!(
+            UniquePtrCppHeap,
+            cpp_heap = CppHeap::create(
+                V8::get_current_platform(),
+                &rt::scoped(CppHeapCreateParams::new(&mut rt::scoped(VectorCustomSpaceBase::new()).0)).0
+            )
+        );
+        CppHeap::enable_detached_garbage_collections_for_testing(cpp_heap.arrow());
+        rt::local!(heap = StandaloneTestingHeap::construct(CppHeap::get_heap_handle(cpp_heap.arrow())));
+        StandaloneTestingHeap::start_garbage_collection(heap);
+        StandaloneTestingHeap::perform_marking_step(heap, EmbedderStackState::NoHeapPointers);
+        StandaloneTestingHeap::finalize_garbage_collection(heap, EmbedderStackState::NoHeapPointers);
     }
 }
 
-pub static UnifiedHeapDetachedTest_StandaloneTestingHeap_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UNIFIED_HEAP_DETACHED_TEST_STANDALONE_TESTING_HEAP_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapDetachedTest_StandaloneTestingHeap_Test_test_info_() {
-    *UnifiedHeapDetachedTest_StandaloneTestingHeap_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_detached_test_standalone_testing_heap_test_test_info() {
+    *UNIFIED_HEAP_DETACHED_TEST_STANDALONE_TESTING_HEAP_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e7d9);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapDetachedTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"StandaloneTestingHeap".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    217,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithHeapInternals(),
-            SuiteApiResolver::<TestWithHeapInternals>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                217,
-            ),
-            SuiteApiResolver::<TestWithHeapInternals>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                217,
-            ),
-            unique_ptr_e7d9::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapDetachedTest_StandaloneTestingHeap_Test>>(
-                    TestFactoryImpl::<UnifiedHeapDetachedTest_StandaloneTestingHeap_Test>::internal_new_50aba(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        rt::temp!(t_4, UniquePtrUnifiedHeapDetachedTestStandaloneTestingHeapTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapDetachedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(t.live(), c"StandaloneTestingHeap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::construct(t_2.p(), {
+                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 217);
+            t_2.live()
+        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), 217), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), 217), UniquePtrUnifiedHeapDetachedTestStandaloneTestingHeapTest::release({
+            *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapDetachedTestStandaloneTestingHeapTest>>(TestFactoryImplVtable::<UnifiedHeapDetachedTestStandaloneTestingHeapTest>::new_unified_heap_detached_test_standalone_testing_heap_test());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
-impl UnifiedHeapDetachedTest_StandaloneTestingHeap_Test {
+impl UnifiedHeapDetachedTestStandaloneTestingHeapTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithHeapInternals::internal_dtor_21f86(this as *mut TestWithHeapInternals);
+    pub unsafe fn construct(this: *mut Self) {
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_DETACHED_TEST_STANDALONE_TESTING_HEAP_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapDetachedTestStandaloneTestingHeapTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapDetachedTestStandaloneTestingHeapTest),
+    pub delete: unsafe fn(*mut UnifiedHeapDetachedTestStandaloneTestingHeapTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapDetachedTestStandaloneTestingHeapTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapDetachedTestStandaloneTestingHeapTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapDetachedTestStandaloneTestingHeapTest),
+    pub setup: unsafe fn(*mut UnifiedHeapDetachedTestStandaloneTestingHeapTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static UNIFIED_HEAP_DETACHED_TEST_STANDALONE_TESTING_HEAP_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapDetachedTestStandaloneTestingHeapTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: UnifiedHeapDetachedTestStandaloneTestingHeapTestVtable {
+        destroy: UnifiedHeapDetachedTestStandaloneTestingHeapTest::destroy,
+        delete: |p0| unsafe {
+            UnifiedHeapDetachedTestStandaloneTestingHeapTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapDetachedTestStandaloneTestingHeapTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1564,235 +1489,201 @@ pub struct CustomSpaceForTest {
     pub base: CustomSpace<CustomSpaceForTest>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CustomSpaceForTest_vtable {
-    pub destroy: unsafe fn(*mut CustomSpaceForTest),
-    pub delete: unsafe fn(*mut CustomSpaceForTest),
-    pub GetCustomSpaceIndex: unsafe fn(*const CustomSpaceForTest) -> CustomSpaceIndex,
-    pub IsCompactable: unsafe fn(*const CustomSpaceForTest) -> bool,
-}
-
-pub static CustomSpaceForTest_VTABLE: rt::Const<(rt::VTable<CustomSpaceForTest_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: CustomSpaceForTest_vtable {
-            destroy: CustomSpaceForTest::dtor,
-            delete: |p0| unsafe {
-                CustomSpaceForTest::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            GetCustomSpaceIndex: |p0| unsafe {
-                CustomSpace::<CustomSpaceForTest>::cppgc_GetCustomSpaceIndex_const_e5f32(
-                    p0 as *const CustomSpace<CustomSpaceForTest>,
-                )
-            },
-            IsCompactable: |p0| unsafe {
-                CustomSpace::<CustomSpaceForTest>::cppgc_IsCompactable_const_e2874(
-                    p0 as *const CustomSpace<CustomSpaceForTest>,
-                )
-            },
-        },
-    },));
-
 impl CustomSpaceForTest {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpace::<Self>::cppgc_new_11626() };
-        this.base.base.vptr = &raw const CustomSpaceForTest_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: CustomSpace::<Self>::new() };
+        this.base.base.vptr = &raw const CUSTOM_SPACE_FOR_TEST_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CustomSpace::<Self>::cppgc_dtor_02820(this as *mut CustomSpace<Self>); }
+    pub unsafe fn destroy(this: *mut Self) { CustomSpace::<Self>::destroy(this as *mut CustomSpace<Self>); }
 
-    pub const kSpaceIndex: usize = 0;
+    pub const SPACE_INDEX: usize = 0;
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CustomSpaceForTestVtable {
+    pub destroy: unsafe fn(*mut CustomSpaceForTest),
+    pub delete: unsafe fn(*mut CustomSpaceForTest),
+    pub get_custom_space_index: unsafe fn(*const CustomSpaceForTest) -> CustomSpaceIndex,
+    pub is_compactable: unsafe fn(*const CustomSpaceForTest) -> bool,
+}
+
+pub static CUSTOM_SPACE_FOR_TEST_VTABLE: rt::Const<(rt::VTable<CustomSpaceForTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: CustomSpaceForTestVtable {
+            destroy: CustomSpaceForTest::destroy,
+            delete: |p0| unsafe {
+                CustomSpaceForTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            get_custom_space_index: |p0| unsafe {
+                CustomSpace::<CustomSpaceForTest>::get_custom_space_index(p0 as *const CustomSpace<CustomSpaceForTest>)
+            },
+            is_compactable: |p0| unsafe {
+                CustomSpace::<CustomSpaceForTest>::is_compactable(p0 as *const CustomSpace<CustomSpaceForTest>)
+            },
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatisticsReceiver {
     pub base: CustomSpaceStatisticsReceiver,
-    pub expected_space_index_: CustomSpaceIndex,
-    pub expected_bytes_: usize,
+    pub expected_space_index: CustomSpaceIndex,
+    pub expected_bytes: usize,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StatisticsReceiver_vtable {
-    pub destroy: unsafe fn(*mut StatisticsReceiver),
-    pub delete: unsafe fn(*mut StatisticsReceiver),
-    pub AllocatedBytes: unsafe fn(*mut StatisticsReceiver, usize, usize),
-}
-
-pub static StatisticsReceiver_VTABLE: rt::Const<(rt::VTable<StatisticsReceiver_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: StatisticsReceiver_vtable {
-            destroy: StatisticsReceiver::dtor,
-            delete: |p0| unsafe {
-                StatisticsReceiver::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            AllocatedBytes: |p0, p1, p2| unsafe { StatisticsReceiver::AllocatedBytes(p0, rt::same_bytes(p1), p2) },
-        },
-    },));
 
 impl StatisticsReceiver {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        CustomSpaceStatisticsReceiver::dtor(this as *mut CustomSpaceStatisticsReceiver);
+    pub unsafe fn destroy(this: *mut Self) {
+        CustomSpaceStatisticsReceiver::destroy(this as *mut CustomSpaceStatisticsReceiver);
     }
 
     #[inline]
     pub unsafe fn new(space_index: CustomSpaceIndex, bytes: usize) -> Self {
         let mut this = Self {
             base: CustomSpaceStatisticsReceiver::new(),
-            expected_space_index_: space_index,
-            expected_bytes_: bytes,
+            expected_space_index: space_index,
+            expected_bytes: bytes,
         };
-        this.base.vptr = &raw const StatisticsReceiver_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = &raw const STATISTICS_RECEIVER_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn AllocatedBytes(this: *mut Self, space_index: CustomSpaceIndex, bytes: usize) {
+    pub unsafe fn allocated_bytes(this: *mut Self, space_index: CustomSpaceIndex, bytes: usize) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"expected_space_index_.value".as_ptr(),
                 c"space_index.value".as_ptr(),
-                &raw const (*this).expected_space_index_.value,
+                &raw const (*this).expected_space_index.value,
                 &raw const space_index.value,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         253,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"expected_bytes_".as_ptr(),
                 c"bytes".as_ptr(),
-                &raw const (*this).expected_bytes_,
+                &raw const (*this).expected_bytes,
                 &raw const bytes,
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         254,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
-        *StatisticsReceiver_num_calls_.p() = (*StatisticsReceiver_num_calls_.p()).wrapping_add(1);
+        *NUM_CALLS.p() = (*NUM_CALLS.p()).wrapping_add(1);
     }
 }
 
-pub static StatisticsReceiver_num_calls_: rt::Global<usize> = rt::Global::new(0);
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StatisticsReceiverVtable {
+    pub destroy: unsafe fn(*mut StatisticsReceiver),
+    pub delete: unsafe fn(*mut StatisticsReceiver),
+    pub allocated_bytes: unsafe fn(*mut StatisticsReceiver, usize, usize),
+}
+
+pub static STATISTICS_RECEIVER_VTABLE: rt::Const<(rt::VTable<StatisticsReceiverVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: StatisticsReceiverVtable {
+            destroy: StatisticsReceiver::destroy,
+            delete: |p0| unsafe {
+                StatisticsReceiver::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            allocated_bytes: |p0, p1, p2| unsafe { StatisticsReceiver::allocated_bytes(p0, rt::same_bytes(p1), p2) },
+        },
+    },));
+
+pub static NUM_CALLS: rt::Global<usize> = rt::Global::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCed {
-    pub data_: [i8; KB as usize],
+    pub data: [i8; KB as usize],
 }
 
 impl GCed {
     #[inline]
-    pub unsafe fn GetAllocatedSize() -> usize { size_of::<Self>() + size_of::<HeapObjectHeader>() }
+    pub unsafe fn get_allocated_size() -> usize { size_of::<Self>() + size_of::<HeapObjectHeader>() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithCppHeapWithCustomSpace_TestWithPlatform {
-    pub base: WithDefaultPlatformMixin<Test>,
+pub struct WithCppHeapWithCustomSpace {
+    pub base: WithDefaultPlatformMixinVtable<Test>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithCppHeapWithCustomSpace_TestWithPlatform_vtable {
-    pub destroy: unsafe fn(*mut WithCppHeapWithCustomSpace_TestWithPlatform),
-    pub delete: unsafe fn(*mut WithCppHeapWithCustomSpace_TestWithPlatform),
-    pub SetUp: unsafe fn(*mut WithCppHeapWithCustomSpace_TestWithPlatform),
-    pub TearDown: unsafe fn(*mut WithCppHeapWithCustomSpace_TestWithPlatform),
-    pub TestBody: unsafe fn(*mut WithCppHeapWithCustomSpace_TestWithPlatform),
-    pub Setup: unsafe fn(*mut WithCppHeapWithCustomSpace_TestWithPlatform) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WithCppHeapWithCustomSpace_TestWithPlatform_VTABLE: rt::Const<(
-    rt::VTable<WithCppHeapWithCustomSpace_TestWithPlatform_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithCppHeapWithCustomSpace_TestWithPlatform_vtable {
-        destroy: WithCppHeapWithCustomSpace_TestWithPlatform::dtor,
-        delete: |p0| unsafe {
-            WithCppHeapWithCustomSpace_TestWithPlatform::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl WithCppHeapWithCustomSpace_TestWithPlatform {
+impl WithCppHeapWithCustomSpace {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    pub unsafe fn destroy(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
     }
 
     #[inline]
-    pub unsafe fn GetCustomSpaces(ret: *mut vector_unique_ptr_CustomSpaceBase) {
-        *ret = vector_unique_ptr_CustomSpaceBase::new();
+    pub unsafe fn get_custom_spaces(ret: *mut VectorCustomSpaceBase) {
+        *ret = VectorCustomSpaceBase::new();
         let _custom_spaces = rt::guard(ret);
-        vector_unique_ptr_CustomSpaceBase::emplace_back_unique_ptr_CustomSpaceForTest(
+        VectorCustomSpaceBase::emplace_back_custom_space_for_test(
             ret,
-            &mut rt::scoped(make_unique_T_712::<CustomSpaceForTest>(CustomSpaceForTest::new())).0,
+            &mut rt::scoped(make_unique::<CustomSpaceForTest>(CustomSpaceForTest::new())).0,
         );
         core::mem::forget(_custom_spaces);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
-        (*this).base.base.vptr =
-            &raw const WithCppHeapWithCustomSpace_TestWithPlatform_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self) {
+        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        (*this).base.base.vptr = &raw const WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, vector_unique_ptr_CustomSpaceBase);
+            rt::temp!(t, VectorCustomSpaceBase);
             rt::temp!(t_2, CppHeapCreateParams);
-            IsolateWrapper::set_cpp_heap_for_next_isolate(CppHeap::Create(V8::GetCurrentPlatform(), {
-                Self::GetCustomSpaces(t_1.p());
-                *t_2.p() = CppHeapCreateParams::new(t_1.live());
+            IsolateWrapper::set_cpp_heap_for_next_isolate(CppHeap::create(V8::get_current_platform(), {
+                Self::get_custom_spaces(t.p());
+                *t_2.p() = CppHeapCreateParams::new(t.live());
                 t_2.live()
             }));
         }
@@ -1801,326 +1692,239 @@ impl WithCppHeapWithCustomSpace_TestWithPlatform {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
-    pub base: WithUnifiedHeap_2329,
+pub struct WithCppHeapWithCustomSpaceVtable {
+    pub destroy: unsafe fn(*mut WithCppHeapWithCustomSpace),
+    pub delete: unsafe fn(*mut WithCppHeapWithCustomSpace),
+    pub set_up: unsafe fn(*mut WithCppHeapWithCustomSpace),
+    pub tear_down: unsafe fn(*mut WithCppHeapWithCustomSpace),
+    pub test_body: unsafe fn(*mut WithCppHeapWithCustomSpace),
+    pub setup: unsafe fn(*mut WithCppHeapWithCustomSpace) -> *mut TestSetupShouldBeSpelledSetUp,
 }
+
+pub static WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE: rt::Const<(rt::VTable<WithCppHeapWithCustomSpaceVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithCppHeapWithCustomSpaceVtable {
+            destroy: WithCppHeapWithCustomSpace::destroy,
+            delete: |p0| unsafe {
+                WithCppHeapWithCustomSpace::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test),
-    pub Setup: unsafe fn(
-        *mut UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest {
+    pub base: WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>,
 }
 
-pub static UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test_vtable {
-        destroy: UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test::dtor,
-        delete: |p0| unsafe {
-            UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        *StatisticsReceiver_num_calls_.p() = 0;
+impl UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        *NUM_CALLS.p() = 0;
         // Initial state.
         {
-            let mut t_2 = rt::room!([CustomSpaceIndex; 1]);
-            rt::temp!(t_1, vector_CustomSpaceIndex);
-            rt::temp!(t_3, unique_ptr_StatisticsReceiver);
-            crate::src::heap::cppgc_js::cpp_heap::CppHeap::CollectCustomSpaceStatisticsAtLastGC(
-                WithUnifiedHeap_2329::cpp_heap(this as *const WithUnifiedHeap_2329),
-                {
-                    vector_CustomSpaceIndex::__Cr_ctor_T_494ed(
-                        t_1.p(),
-                        initializer_list::<CustomSpaceIndex> {
-                            __begin_: {
-                                t_2 = [CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex)];
-                                &raw const t_2
-                            } as *const CustomSpaceIndex,
-                            __size_: 1,
-                        },
-                    );
-                    t_1.live()
-                },
-                unique_ptr_CustomSpaceStatisticsReceiver::__Cr_new_T_192_5224d::<StatisticsReceiver>({
-                    *t_3.p() = make_unique_T_712::<StatisticsReceiver>(StatisticsReceiver::new(
-                        CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex),
-                        0,
-                    ));
-                    t_3.live()
-                }),
-            );
+            let mut t = rt::room!([CustomSpaceIndex; 1]);
+            rt::temp!(t_2, VectorCustomSpaceIndex);
+            rt::temp!(t_3, UniquePtrStatisticsReceiver);
+            cpp_heap::CppHeap::collect_custom_space_statistics_at_last_gc(WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::cpp_heap(this as *const WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>), {
+                VectorCustomSpaceIndex::construct_from_initializer_list(t_2.p(), initializer_list::<CustomSpaceIndex> { __begin: {
+                    t = [CustomSpaceIndex::new(CustomSpaceForTest::SPACE_INDEX)];
+                    &raw const t
+                } as *const CustomSpaceIndex, __size: 1 });
+                t_2.live()
+            }, UniquePtrCustomSpaceStatisticsReceiver::from_unique_ptr::<UniquePtrStatisticsReceiver, StatisticsReceiver>({
+                *t_3.p() = make_unique::<StatisticsReceiver>(StatisticsReceiver::new(CustomSpaceIndex::new(CustomSpaceForTest::SPACE_INDEX), 0));
+                t_3.live()
+            }));
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"StatisticsReceiver::num_calls_".as_ptr(),
                 &1,
-                StatisticsReceiver_num_calls_.p(),
+                NUM_CALLS.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         330,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // State unpdated only after GC.
-        rt::local!(live_obj, BasicPersistent<GCed, StrongPersistentPolicy>);
-        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_d86ed(
-            live_obj,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_eef50(WithUnifiedHeap_2329::allocation_handle(
-                this as *mut WithUnifiedHeap_2329,
-            )),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d4410.p() }),
-        );
-        let _live_obj = rt::guard(live_obj);
-        cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_eef50(WithUnifiedHeap_2329::allocation_handle(
-            this as *mut WithUnifiedHeap_2329,
-        ));
+        rt::object!(live_obj = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(make_garbage_collected_allocation_handle::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher_2<GCed, CustomSpaceForTest>, { CustomSpaceForTest::SPACE_INDEX }>(WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_92_VALUE.p() })));
+        make_garbage_collected_allocation_handle::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher_2<GCed, CustomSpaceForTest>, { CustomSpaceForTest::SPACE_INDEX }>(WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>));
         {
-            let mut t_8 = rt::room!([CustomSpaceIndex; 1]);
-            rt::temp!(t_7, vector_CustomSpaceIndex);
-            rt::temp!(t_9, unique_ptr_StatisticsReceiver);
-            crate::src::heap::cppgc_js::cpp_heap::CppHeap::CollectCustomSpaceStatisticsAtLastGC(
-                WithUnifiedHeap_2329::cpp_heap(this as *const WithUnifiedHeap_2329),
-                {
-                    vector_CustomSpaceIndex::__Cr_ctor_T_494ed(
-                        t_7.p(),
-                        initializer_list::<CustomSpaceIndex> {
-                            __begin_: {
-                                t_8 = [CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex)];
-                                &raw const t_8
-                            } as *const CustomSpaceIndex,
-                            __size_: 1,
-                        },
-                    );
-                    t_7.live()
-                },
-                unique_ptr_CustomSpaceStatisticsReceiver::__Cr_new_T_192_5224d::<StatisticsReceiver>({
-                    *t_9.p() = make_unique_T_712::<StatisticsReceiver>(StatisticsReceiver::new(
-                        CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex),
-                        0,
-                    ));
-                    t_9.live()
-                }),
-            );
+            let mut t = rt::room!([CustomSpaceIndex; 1]);
+            rt::temp!(t_2, VectorCustomSpaceIndex);
+            rt::temp!(t_3, UniquePtrStatisticsReceiver);
+            cpp_heap::CppHeap::collect_custom_space_statistics_at_last_gc(WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::cpp_heap(this as *const WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>), {
+                VectorCustomSpaceIndex::construct_from_initializer_list(t_2.p(), initializer_list::<CustomSpaceIndex> { __begin: {
+                    t = [CustomSpaceIndex::new(CustomSpaceForTest::SPACE_INDEX)];
+                    &raw const t
+                } as *const CustomSpaceIndex, __size: 1 });
+                t_2.live()
+            }, UniquePtrCustomSpaceStatisticsReceiver::from_unique_ptr::<UniquePtrStatisticsReceiver, StatisticsReceiver>({
+                *t_3.p() = make_unique::<StatisticsReceiver>(StatisticsReceiver::new(CustomSpaceIndex::new(CustomSpaceForTest::SPACE_INDEX), 0));
+                t_3.live()
+            }));
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"2u".as_ptr(),
                 c"StatisticsReceiver::num_calls_".as_ptr(),
                 &2,
-                StatisticsReceiver_num_calls_.p(),
+                NUM_CALLS.p(),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_12.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         339,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // Check state after GC.
-        WithUnifiedHeap_2329::CollectGarbageWithoutEmbedderStack(
-            this as *mut WithUnifiedHeap_2329,
-            heap_sweeping_type::kAtomic,
-        );
+        WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::collect_garbage_without_embedder_stack(this as *mut WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>, HeapSweepingType::Atomic);
         {
-            let mut t_14 = rt::room!([CustomSpaceIndex; 1]);
-            rt::temp!(t_13, vector_CustomSpaceIndex);
-            rt::temp!(t_15, unique_ptr_StatisticsReceiver);
-            crate::src::heap::cppgc_js::cpp_heap::CppHeap::CollectCustomSpaceStatisticsAtLastGC(
-                WithUnifiedHeap_2329::cpp_heap(this as *const WithUnifiedHeap_2329),
-                {
-                    vector_CustomSpaceIndex::__Cr_ctor_T_494ed(
-                        t_13.p(),
-                        initializer_list::<CustomSpaceIndex> {
-                            __begin_: {
-                                t_14 = [CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex)];
-                                &raw const t_14
-                            } as *const CustomSpaceIndex,
-                            __size_: 1,
-                        },
-                    );
-                    t_13.live()
-                },
-                unique_ptr_CustomSpaceStatisticsReceiver::__Cr_new_T_192_5224d::<StatisticsReceiver>({
-                    *t_15.p() = make_unique_T_712::<StatisticsReceiver>(StatisticsReceiver::new(
-                        CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex),
-                        GCed::GetAllocatedSize(),
-                    ));
-                    t_15.live()
-                }),
-            );
+            let mut t = rt::room!([CustomSpaceIndex; 1]);
+            rt::temp!(t_2, VectorCustomSpaceIndex);
+            rt::temp!(t_3, UniquePtrStatisticsReceiver);
+            cpp_heap::CppHeap::collect_custom_space_statistics_at_last_gc(WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::cpp_heap(this as *const WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>), {
+                VectorCustomSpaceIndex::construct_from_initializer_list(t_2.p(), initializer_list::<CustomSpaceIndex> { __begin: {
+                    t = [CustomSpaceIndex::new(CustomSpaceForTest::SPACE_INDEX)];
+                    &raw const t
+                } as *const CustomSpaceIndex, __size: 1 });
+                t_2.live()
+            }, UniquePtrCustomSpaceStatisticsReceiver::from_unique_ptr::<UniquePtrStatisticsReceiver, StatisticsReceiver>({
+                *t_3.p() = make_unique::<StatisticsReceiver>(StatisticsReceiver::new(CustomSpaceIndex::new(CustomSpaceForTest::SPACE_INDEX), GCed::get_allocated_size()));
+                t_3.live()
+            }));
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"3u".as_ptr(),
                 c"StatisticsReceiver::num_calls_".as_ptr(),
                 &3,
-                StatisticsReceiver_num_calls_.p(),
+                NUM_CALLS.p(),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_16, Message);
-                    rt::temp!(t_18, AssertHelper);
-                    Message::ctor(t_16.p());
-                    let a_17 = t_16.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_18.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         346,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_18.live(), a_17);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // State callback delayed during sweeping.
-        rt::local!(another_live_obj, BasicPersistent<GCed, StrongPersistentPolicy>);
-        BasicPersistent::<GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_d86ed(
-            another_live_obj,
-            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_eef50(WithUnifiedHeap_2329::allocation_handle(
-                this as *mut WithUnifiedHeap_2329,
-            )),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d42f9.p() }),
-        );
-        let _another_live_obj = rt::guard(another_live_obj);
-        while PumpMessageLoop(
-            V8::GetCurrentPlatform(),
-            <WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>,
+        rt::object!(another_live_obj = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(make_garbage_collected_allocation_handle::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher_2<GCed, CustomSpaceForTest>, { CustomSpaceForTest::SPACE_INDEX }>(WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_448_VALUE.p() })));
+        while pump_message_loop(
+            V8::get_current_platform(),
+            WithIsolateMixin::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
             ),
-            message_loop_behavior::kDoNotWait,
+            MessageLoopBehavior::DoNotWait,
         ) {
             // Empty the message loop to avoid finalizing garbage collections through
             // unrelated tasks.
         }
-        WithUnifiedHeap_2329::CollectGarbageWithoutEmbedderStack(
-            this as *mut WithUnifiedHeap_2329,
-            heap_sweeping_type::kIncrementalAndConcurrent,
-        );
+        WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::collect_garbage_without_embedder_stack(this as *mut WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>, HeapSweepingType::IncrementalAndConcurrent);
         {
-            let mut t_20 = rt::room!([CustomSpaceIndex; 1]);
-            rt::temp!(t_19, vector_CustomSpaceIndex);
-            rt::temp!(t_21, unique_ptr_StatisticsReceiver);
-            crate::src::heap::cppgc_js::cpp_heap::CppHeap::CollectCustomSpaceStatisticsAtLastGC(
-                WithUnifiedHeap_2329::cpp_heap(this as *const WithUnifiedHeap_2329),
-                {
-                    vector_CustomSpaceIndex::__Cr_ctor_T_494ed(
-                        t_19.p(),
-                        initializer_list::<CustomSpaceIndex> {
-                            __begin_: {
-                                t_20 = [CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex)];
-                                &raw const t_20
-                            } as *const CustomSpaceIndex,
-                            __size_: 1,
-                        },
-                    );
-                    t_19.live()
-                },
-                unique_ptr_CustomSpaceStatisticsReceiver::__Cr_new_T_192_5224d::<StatisticsReceiver>({
-                    *t_21.p() = make_unique_T_712::<StatisticsReceiver>(StatisticsReceiver::new(
-                        CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex),
-                        2usize.wrapping_mul(GCed::GetAllocatedSize()),
-                    ));
-                    t_21.live()
-                }),
-            );
+            let mut t = rt::room!([CustomSpaceIndex; 1]);
+            rt::temp!(t_2, VectorCustomSpaceIndex);
+            rt::temp!(t_3, UniquePtrStatisticsReceiver);
+            cpp_heap::CppHeap::collect_custom_space_statistics_at_last_gc(WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::cpp_heap(this as *const WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>), {
+                VectorCustomSpaceIndex::construct_from_initializer_list(t_2.p(), initializer_list::<CustomSpaceIndex> { __begin: {
+                    t = [CustomSpaceIndex::new(CustomSpaceForTest::SPACE_INDEX)];
+                    &raw const t
+                } as *const CustomSpaceIndex, __size: 1 });
+                t_2.live()
+            }, UniquePtrCustomSpaceStatisticsReceiver::from_unique_ptr::<UniquePtrStatisticsReceiver, StatisticsReceiver>({
+                *t_3.p() = make_unique::<StatisticsReceiver>(StatisticsReceiver::new(CustomSpaceIndex::new(CustomSpaceForTest::SPACE_INDEX), 2usize.wrapping_mul(GCed::get_allocated_size())));
+                t_3.live()
+            }));
         }
-        while PumpMessageLoop(
-            V8::GetCurrentPlatform(),
-            <WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>,
+        while pump_message_loop(
+            V8::get_current_platform(),
+            WithIsolateMixin::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
             ),
-            message_loop_behavior::kWaitForWork,
+            MessageLoopBehavior::WaitForWork,
         ) {
-            if 3 < *StatisticsReceiver_num_calls_.p() {
+            if 3 < *NUM_CALLS.p() {
                 {
-                    let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Sweeper::IsSweepingInProgress(
-                            HeapBase::sweeper(
-                                WithUnifiedHeap_2329::cpp_heap(this as *const WithUnifiedHeap_2329) as *mut HeapBase
-                            ),
-                        )),
-                        expected_result: false,
-                    };
-                    let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                    rt::scoped!(AssertionResultExpectation, gtest_are_ = AssertionResultExpectation { assertion_result: AssertionResult::from_bool(Sweeper::is_sweeping_in_progress(HeapBase::sweeper(WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::cpp_heap(this as *const WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>) as *mut HeapBase))), expected_result: false });
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_22, Message);
-                            rt::temp!(t_25, basic_string<i8>);
-                            rt::temp!(t_24, AssertHelper);
-                            Message::ctor(t_22.p());
-                            let a_23 = t_22.live() as *const Message;
-                            AssertHelper::ctor_string_view(
-                                t_24.p(),
-                                TestPartResult::kNonFatalFailure,
-                                basic_string_view::<i8, char_traits_i8> {
-                                    __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                                    __size_: 59,
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct_string_view(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                basic_string_view::<i8, CharTraitsI8> {
+                                    __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                                    __size: 59,
                                     _of: std::marker::PhantomData,
                                 },
                                 368,
                                 <basic_string<i8>>::to_string_view({
-                                    GetBoolAssertionFailureMessage(
-                                        t_25.p(),
+                                    get_bool_assertion_failure_message(
+                                        t_2.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"cpp_heap().sweeper().IsSweepingInProgress()".as_ptr(),
                                         c"true".as_ptr(),
                                         c"false".as_ptr(),
                                     );
-                                    t_25.live()
+                                    t_2.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_24.live(), a_23);
+                            AssertHelper::assign(t_3.live(), a);
                         }
                     }
                 }
@@ -2129,244 +1933,216 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_usize(
+            EqHelper::compare::<u32, usize>(
                 &raw mut gtest_ar,
                 c"4u".as_ptr(),
                 c"StatisticsReceiver::num_calls_".as_ptr(),
                 &4,
-                StatisticsReceiver_num_calls_.p(),
+                NUM_CALLS.p(),
             );
-            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_26, Message);
-                    rt::temp!(t_28, AssertHelper);
-                    Message::ctor(t_26.p());
-                    let a_27 = t_26.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_28.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         372,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_28.live(), a_27);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap_2329::internal_ctor_bb43b(this as *mut WithUnifiedHeap_2329);
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
 }
 
-pub static UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test_test_info_: rt::Late<
+pub static UNIFIED_HEAP_WITH_CUSTOM_SPACE_TEST_COLLECT_CUSTOM_SPACE_STATISTICS_AT_LAST_GC_TEST_TEST_INFO: rt::Late<
     *mut TestInfo,
 > = rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test_test_info_() {
-    *UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_with_custom_space_test_collect_custom_space_statistics_at_last_gc_test_test_info() {
+    *UNIFIED_HEAP_WITH_CUSTOM_SPACE_TEST_COLLECT_CUSTOM_SPACE_STATISTICS_AT_LAST_GC_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_fa94);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapWithCustomSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CollectCustomSpaceStatisticsAtLastGC".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    323,
-                );
-                t_2.live()
-            },
-            GetTypeId_b605(),
-            SuiteApiResolver::<WithUnifiedHeap_2329>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                323,
-            ),
-            SuiteApiResolver::<WithUnifiedHeap_2329>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                323,
-            ),
-            unique_ptr_fa94::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test>,
-                >(TestFactoryImpl::<
-                    UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test,
-                >::internal_new_56eeb());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        rt::temp!(t_4, UniquePtrUnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
+            c"UnifiedHeapWithCustomSpaceTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
+        make_and_register_test_info(t.live(), c"CollectCustomSpaceStatisticsAtLastGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::construct(t_2.p(), {
+                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 323);
+            t_2.live()
+        }, get_type_id_with_cpp_heap_with_custom_space(), SuiteApiResolver::<WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), 323), SuiteApiResolver::<WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), 323), UniquePtrUnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest::release({
+            *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest>>(TestFactoryImplVtable::<UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest>::new_unified_heap_with_custom_space_test_collect_custom_space_statistics_at_last_gc_test());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
-impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
+impl UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap_2329::internal_dtor_8bba3(this as *mut WithUnifiedHeap_2329);
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_WITH_CUSTOM_SPACE_TEST_COLLECT_CUSTOM_SPACE_STATISTICS_AT_LAST_GC_TEST_VTABLE
+                .0
+                .0
+                .slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest),
+    pub delete: unsafe fn(*mut UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest),
+    pub setup: unsafe fn(
+        *mut UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static UNIFIED_HEAP_WITH_CUSTOM_SPACE_TEST_COLLECT_CUSTOM_SPACE_STATISTICS_AT_LAST_GC_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTestVtable {
+        destroy: UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest::destroy,
+        delete: |p0| unsafe {
+            UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapWithCustomSpaceTestCollectCustomSpaceStatisticsAtLastGCTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InConstructionObjectReferringToGlobalHandle {
-    pub wrapper_: TracedReference<Object>,
+    pub wrapper: TracedReference<Object>,
 }
 
 impl InConstructionObjectReferringToGlobalHandle {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, heap: *mut Heap, wrapper: Local<Object>) {
-        TracedReference::<Object>::ctor_Isolate_ptr(
-            &raw mut (*this).wrapper_,
+    pub unsafe fn construct(this: *mut Self, heap: *mut Heap, wrapper: Local<Object>) {
+        TracedReference::<Object>::construct_with_isolate(
+            &raw mut (*this).wrapper,
             Heap::isolate(heap) as *mut Isolate,
             wrapper,
         );
-        Heap::CollectGarbage(
+        Heap::collect_garbage(
             heap,
-            OLD_SPACE,
-            garbage_collection_reason::kTesting,
-            kNoGCCallbackFlags,
-            StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
-            StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
+            AllocationSpace::OLD_SPACE,
+            GarbageCollectionReason::Testing,
+            NO_GC_CALLBACK_FLAGS,
+            StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
+            StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::from_move(true),
         );
-        Heap::CollectGarbage(
+        Heap::collect_garbage(
             heap,
-            OLD_SPACE,
-            garbage_collection_reason::kTesting,
-            kNoGCCallbackFlags,
-            StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
-            StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
+            AllocationSpace::OLD_SPACE,
+            GarbageCollectionReason::Testing,
+            NO_GC_CALLBACK_FLAGS,
+            StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
+            StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::from_move(true),
         );
     }
 
     #[inline]
-    pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::Trace_172::<Object>(visitor, &raw const (*this).wrapper_);
+    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
+        Visitor::trace_object::<TracedReference<Object>, TraceTrait<TracedReference<Object>>>(
+            visitor,
+            &raw const (*this).wrapper,
+        );
     }
 
     #[inline]
-    pub unsafe fn GetWrapper(this: *mut Self) -> *mut TracedReference<Object> { &raw mut (*this).wrapper_ }
+    pub unsafe fn get_wrapper(this: *mut Self) -> *mut TracedReference<Object> { &raw mut (*this).wrapper }
+}
+
+impl Construct<Heap, Local<Object>> for InConstructionObjectReferringToGlobalHandle {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, heap: *mut Heap, wrapper: Local<Object>) {
+        InConstructionObjectReferringToGlobalHandle::construct(this, heap, wrapper)
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
+pub struct UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest {
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test),
-    pub Setup: unsafe fn(
-        *mut UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test_vtable {
-        destroy: UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test::dtor,
-        delete: |p0| unsafe {
-            UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+impl UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
         )));
         {
             let _inner_handle_scope =
-                rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+                rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
                 )));
-            let mut local = Object::New(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            let mut local = Object::make(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             ));
-            let cpp_obj = MakeGarbageCollected_c19f(
-                WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::allocation_handle(
-                    this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-                ),
-                &mut crate::src::execution::isolate::Isolate::heap(
-                    WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                        this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-                    ) as *mut crate::src::execution::isolate::Isolate,
-                ),
-                &raw mut local,
-            );
-            let _cmp = CmpNEImpl_usize_usize(
-                kGlobalHandleZapValue,
-                ValueHelper::ValueAsAddress::<Object>(ValueHelper::HandleAsValue_TracedReference_Object(
-                    InConstructionObjectReferringToGlobalHandle::GetWrapper(cpp_obj),
+            let cpp_obj = make_garbage_collected_5::<*mut *mut Heap, *mut Local<Object>, InConstructionObjectReferringToGlobalHandle, *mut Heap, *mut Local<Object>>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>), &mut isolate::Isolate::heap(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap) as *mut isolate::Isolate), &raw mut local);
+            let _cmp = cmp_ne_impl_usize(
+                GLOBAL_HANDLE_ZAP_VALUE,
+                ValueHelper::value_as_address::<Object>(ValueHelper::handle_as_value_traced_reference(
+                    InConstructionObjectReferringToGlobalHandle::get_wrapper(cpp_obj),
                 )),
             );
-            rt::check!(_cmp, V8_Fatal, c"kGlobalHandleZapValue != ValueHelper::ValueAsAddress( ValueHelper::HandleAsValue(cpp_obj->GetWrapper()))");
+            rt::check!(_cmp, v8_fatal, c"kGlobalHandleZapValue != ValueHelper::ValueAsAddress( ValueHelper::HandleAsValue(cpp_obj->GetWrapper()))");
         }
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test_VTABLE.0.0.slots
-                as *const rt::Table;
     }
 }
 
-pub static UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static UNIFIED_HEAP_TEST_IN_CONSTRUCTION_OBJECT_REFERRING_TO_GLOBAL_HANDLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test_test_info_() {
-    *UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_test_in_construction_object_referring_to_global_handle_test_test_info() {
+    *UNIFIED_HEAP_TEST_IN_CONSTRUCTION_OBJECT_REFERRING_TO_GLOBAL_HANDLE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_096c);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"InConstructionObjectReferringToGlobalHandle".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2377,157 +2153,157 @@ pub unsafe fn start_UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_
                 );
                 t_2.live()
             },
-            GetTypeId_UnifiedHeapTest(),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_unified_heap_test(),
+            SuiteApiResolverUnifiedHeapTest::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 398,
             ),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverUnifiedHeapTest::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 398,
             ),
-            unique_ptr_096c::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test>,
-                >(TestFactoryImpl::<
-                    UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test,
-                >::internal_new_eaa98());
+            UniquePtrUnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest>>(TestFactoryImplVtable::<UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest>::new_unified_heap_test_in_construction_object_referring_to_global_handle_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UnifiedHeapTest_InConstructionObjectReferringToGlobalHandle_Test {
+impl UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_TEST_IN_CONSTRUCTION_OBJECT_REFERRING_TO_GLOBAL_HANDLE_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest),
+    pub setup: unsafe fn(
+        *mut UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest,
+    ) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static UNIFIED_HEAP_TEST_IN_CONSTRUCTION_OBJECT_REFERRING_TO_GLOBAL_HANDLE_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTestVtable {
+        destroy: UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest::destroy,
+        delete: |p0| unsafe {
+            UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapTestInConstructionObjectReferringToGlobalHandleTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct ResetReferenceInDestructorObject {
-    pub wrapper_: TracedReference<Object>,
+    pub wrapper: TracedReference<Object>,
 }
 
 impl ResetReferenceInDestructorObject {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, heap: *mut Heap, wrapper: Local<Object>) {
-        TracedReference::<Object>::ctor_Isolate_ptr(
-            &raw mut (*this).wrapper_,
+    pub unsafe fn construct(this: *mut Self, heap: *mut Heap, wrapper: Local<Object>) {
+        TracedReference::<Object>::construct_with_isolate(
+            &raw mut (*this).wrapper,
             Heap::isolate(heap) as *mut Isolate,
             wrapper,
         );
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TracedReferenceBase::Reset(&raw mut (*this).wrapper_.base.base); }
+    pub unsafe fn destroy(this: *mut Self) { TracedReferenceBase::reset(&raw mut (*this).wrapper.base.base); }
 
     #[inline]
-    pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::Trace_172::<Object>(visitor, &raw const (*this).wrapper_);
+    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
+        Visitor::trace_object::<TracedReference<Object>, TraceTrait<TracedReference<Object>>>(
+            visitor,
+            &raw const (*this).wrapper,
+        );
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_ResetReferenceInDestructor_Test {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
+impl Construct<Heap, Local<Object>> for ResetReferenceInDestructorObject {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, heap: *mut Heap, wrapper: Local<Object>) {
+        ResetReferenceInDestructorObject::construct(this, heap, wrapper)
+    }
+}
+
+impl Destroy for ResetReferenceInDestructorObject {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ResetReferenceInDestructorObject::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_ResetReferenceInDestructor_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTest_ResetReferenceInDestructor_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTest_ResetReferenceInDestructor_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTest_ResetReferenceInDestructor_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTest_ResetReferenceInDestructor_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTest_ResetReferenceInDestructor_Test),
-    pub Setup:
-        unsafe fn(*mut UnifiedHeapTest_ResetReferenceInDestructor_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct UnifiedHeapTestResetReferenceInDestructorTest {
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
 }
 
-pub static UnifiedHeapTest_ResetReferenceInDestructor_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTest_ResetReferenceInDestructor_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: UnifiedHeapTest_ResetReferenceInDestructor_Test_vtable {
-        destroy: UnifiedHeapTest_ResetReferenceInDestructor_Test::dtor,
-        delete: |p0| unsafe {
-            UnifiedHeapTest_ResetReferenceInDestructor_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTest_ResetReferenceInDestructor_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl UnifiedHeapTest_ResetReferenceInDestructor_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+impl UnifiedHeapTestResetReferenceInDestructorTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
         )));
         {
             let _inner_handle_scope =
-                rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+                rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
                 )));
-            let mut local = Object::New(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            let mut local = Object::make(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             ));
-            MakeGarbageCollected_f146(
-                WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::allocation_handle(
-                    this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-                ),
-                &mut crate::src::execution::isolate::Isolate::heap(
-                    WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                        this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-                    ) as *mut crate::src::execution::isolate::Isolate,
-                ),
-                &raw mut local,
-            );
+            make_garbage_collected_5::<*mut *mut Heap, *mut Local<Object>, ResetReferenceInDestructorObject, *mut Heap, *mut Local<Object>>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>), &mut isolate::Isolate::heap(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap) as *mut isolate::Isolate), &raw mut local);
         }
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::CollectGarbageWithoutEmbedderStack(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-            heap_sweeping_type::kAtomic,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTest_ResetReferenceInDestructor_Test_VTABLE.0.0.slots as *const rt::Table;
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::collect_garbage_without_embedder_stack(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>, HeapSweepingType::Atomic);
     }
 }
 
-pub static UnifiedHeapTest_ResetReferenceInDestructor_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UNIFIED_HEAP_TEST_RESET_REFERENCE_IN_DESTRUCTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapTest_ResetReferenceInDestructor_Test_test_info_() {
-    *UnifiedHeapTest_ResetReferenceInDestructor_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_test_reset_reference_in_destructor_test_test_info() {
+    *UNIFIED_HEAP_TEST_RESET_REFERENCE_IN_DESTRUCTOR_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_91d6);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestResetReferenceInDestructorTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"ResetReferenceInDestructor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2538,233 +2314,227 @@ pub unsafe fn start_UnifiedHeapTest_ResetReferenceInDestructor_Test_test_info_()
                 );
                 t_2.live()
             },
-            GetTypeId_UnifiedHeapTest(),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_unified_heap_test(),
+            SuiteApiResolverUnifiedHeapTest::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 430,
             ),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverUnifiedHeapTest::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 430,
             ),
-            unique_ptr_91d6::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapTest_ResetReferenceInDestructor_Test>>(
-                    TestFactoryImpl::<UnifiedHeapTest_ResetReferenceInDestructor_Test>::internal_new_ed733(),
-                );
+            UniquePtrUnifiedHeapTestResetReferenceInDestructorTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestResetReferenceInDestructorTest>>(TestFactoryImplVtable::<UnifiedHeapTestResetReferenceInDestructorTest>::new_unified_heap_test_reset_reference_in_destructor_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UnifiedHeapTest_ResetReferenceInDestructor_Test {
+impl UnifiedHeapTestResetReferenceInDestructorTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_TEST_RESET_REFERENCE_IN_DESTRUCTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_OnStackReferencesAreTemporary_Test {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
+pub struct UnifiedHeapTestResetReferenceInDestructorTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestResetReferenceInDestructorTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestResetReferenceInDestructorTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestResetReferenceInDestructorTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestResetReferenceInDestructorTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestResetReferenceInDestructorTest),
+    pub setup: unsafe fn(*mut UnifiedHeapTestResetReferenceInDestructorTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_OnStackReferencesAreTemporary_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTest_OnStackReferencesAreTemporary_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTest_OnStackReferencesAreTemporary_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTest_OnStackReferencesAreTemporary_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTest_OnStackReferencesAreTemporary_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTest_OnStackReferencesAreTemporary_Test),
-    pub Setup:
-        unsafe fn(*mut UnifiedHeapTest_OnStackReferencesAreTemporary_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTest_OnStackReferencesAreTemporary_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTest_OnStackReferencesAreTemporary_Test_vtable>,
+pub static UNIFIED_HEAP_TEST_RESET_REFERENCE_IN_DESTRUCTOR_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestResetReferenceInDestructorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UnifiedHeapTest_OnStackReferencesAreTemporary_Test_vtable {
-        destroy: UnifiedHeapTest_OnStackReferencesAreTemporary_Test::dtor,
+    slots: UnifiedHeapTestResetReferenceInDestructorTestVtable {
+        destroy: UnifiedHeapTestResetReferenceInDestructorTest::destroy,
         delete: |p0| unsafe {
-            UnifiedHeapTest_OnStackReferencesAreTemporary_Test::dtor(p0);
+            UnifiedHeapTestResetReferenceInDestructorTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTest_OnStackReferencesAreTemporary_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapTestResetReferenceInDestructorTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl UnifiedHeapTest_OnStackReferencesAreTemporary_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(manual_gc, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc,
-            WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-            ),
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestOnStackReferencesAreTemporaryTest {
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
+}
+
+impl UnifiedHeapTestOnStackReferencesAreTemporaryTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            manual_gc = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithCppHeap,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+            ))
         );
-        let _manual_gc = rt::guard(manual_gc);
-        let mut observer = Global::<Object>::new();
-        let _observer = rt::guard(&raw mut observer);
+        rt::scoped!(Global<Object>, observer = Global::<Object>::new());
         {
             let mut stack_ref = TracedReference::<Value>::new();
-            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             )));
-            let api_object = WrapperHelper::CreateWrapper(
-                Isolate::GetCurrentContext(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            let api_object = WrapperHelper::create_wrapper(
+                Isolate::get_current_context(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
                 )),
                 std::ptr::null_mut::<rt::c_void>(),
                 std::ptr::null::<i8>(),
             );
-            TracedReference::<Value>::v8_Reset_Isolate_ptr_T_358_86e21::<Object>(
+            TracedReference::<Value>::reset_2::<Object>(
                 &raw mut stack_ref,
-                WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
                 ),
                 &raw const api_object,
             );
-            PersistentBase::<Object>::v8_Reset_Isolate_ptr_T_465_379b9(
+            PersistentBase::<Object>::reset_with_isolate(
                 &raw mut observer.base,
-                WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
                 ),
                 &raw const api_object,
             );
-            PersistentBase::<Object>::SetWeak(&raw mut observer.base);
+            PersistentBase::<Object>::set_weak(&raw mut observer.base);
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(observer.base.base.IsEmpty()),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(observer.base.base.is_empty()),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         454,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"observer.IsEmpty()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
         {
             // Conservative scanning may find stale pointers to on-stack handles.
             // Disable scanning, assuming the slots are overwritten.
-            rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
-            DisableConservativeStackScanningScopeForTesting::ctor(
-                no_stack_scanning,
-                crate::src::execution::isolate::Isolate::heap(
-                    WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                        this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-                    ) as *mut crate::src::execution::isolate::Isolate,
-                ),
+            rt::object!(
+                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(isolate::Isolate::heap(
+                    WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                        this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+                    ) as *mut isolate::Isolate
+                ))
             );
-            let _no_stack_scanning = rt::guard(no_stack_scanning);
-            WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::CollectGarbageWithoutEmbedderStack(
-                this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-                heap_sweeping_type::kAtomic,
-            );
+            WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::collect_garbage_without_embedder_stack(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>, HeapSweepingType::Atomic);
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(observer.base.base.IsEmpty()),
-                expected_result: true,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(observer.base.base.is_empty()),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            __size_: 59,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         462,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"observer.IsEmpty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTest_OnStackReferencesAreTemporary_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UnifiedHeapTest_OnStackReferencesAreTemporary_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UNIFIED_HEAP_TEST_ON_STACK_REFERENCES_ARE_TEMPORARY_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapTest_OnStackReferencesAreTemporary_Test_test_info_() {
-    *UnifiedHeapTest_OnStackReferencesAreTemporary_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_test_on_stack_references_are_temporary_test_test_info() {
+    *UNIFIED_HEAP_TEST_ON_STACK_REFERENCES_ARE_TEMPORARY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0a5e);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestOnStackReferencesAreTemporaryTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"OnStackReferencesAreTemporary".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2775,215 +2545,215 @@ pub unsafe fn start_UnifiedHeapTest_OnStackReferencesAreTemporary_Test_test_info
                 );
                 t_2.live()
             },
-            GetTypeId_UnifiedHeapTest(),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_unified_heap_test(),
+            SuiteApiResolverUnifiedHeapTest::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 442,
             ),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverUnifiedHeapTest::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 442,
             ),
-            unique_ptr_0a5e::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapTest_OnStackReferencesAreTemporary_Test>>(
-                    TestFactoryImpl::<UnifiedHeapTest_OnStackReferencesAreTemporary_Test>::internal_new_601d2(),
-                );
+            UniquePtrUnifiedHeapTestOnStackReferencesAreTemporaryTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestOnStackReferencesAreTemporaryTest>>(TestFactoryImplVtable::<UnifiedHeapTestOnStackReferencesAreTemporaryTest>::new_unified_heap_test_on_stack_references_are_temporary_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UnifiedHeapTest_OnStackReferencesAreTemporary_Test {
+impl UnifiedHeapTestOnStackReferencesAreTemporaryTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_TEST_ON_STACK_REFERENCES_ARE_TEMPORARY_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_TracedReferenceOnStack_Test {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
+pub struct UnifiedHeapTestOnStackReferencesAreTemporaryTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestOnStackReferencesAreTemporaryTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestOnStackReferencesAreTemporaryTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestOnStackReferencesAreTemporaryTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestOnStackReferencesAreTemporaryTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestOnStackReferencesAreTemporaryTest),
+    pub setup: unsafe fn(*mut UnifiedHeapTestOnStackReferencesAreTemporaryTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_TracedReferenceOnStack_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTest_TracedReferenceOnStack_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTest_TracedReferenceOnStack_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTest_TracedReferenceOnStack_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTest_TracedReferenceOnStack_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTest_TracedReferenceOnStack_Test),
-    pub Setup: unsafe fn(*mut UnifiedHeapTest_TracedReferenceOnStack_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTest_TracedReferenceOnStack_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTest_TracedReferenceOnStack_Test_vtable>,
+pub static UNIFIED_HEAP_TEST_ON_STACK_REFERENCES_ARE_TEMPORARY_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestOnStackReferencesAreTemporaryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UnifiedHeapTest_TracedReferenceOnStack_Test_vtable {
-        destroy: UnifiedHeapTest_TracedReferenceOnStack_Test::dtor,
+    slots: UnifiedHeapTestOnStackReferencesAreTemporaryTestVtable {
+        destroy: UnifiedHeapTestOnStackReferencesAreTemporaryTest::destroy,
         delete: |p0| unsafe {
-            UnifiedHeapTest_TracedReferenceOnStack_Test::dtor(p0);
+            UnifiedHeapTestOnStackReferencesAreTemporaryTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTest_TracedReferenceOnStack_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapTestOnStackReferencesAreTemporaryTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl UnifiedHeapTest_TracedReferenceOnStack_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(manual_gc, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc,
-            WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-            ),
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestTracedReferenceOnStackTest {
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
+}
+
+impl UnifiedHeapTestTracedReferenceOnStackTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            manual_gc = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithCppHeap,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+            ))
         );
-        let _manual_gc = rt::guard(manual_gc);
-        let mut observer = Global::<Object>::new();
-        let _observer = rt::guard(&raw mut observer);
+        rt::scoped!(Global<Object>, observer = Global::<Object>::new());
         let mut stack_ref = TracedReference::<Value>::new();
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             )));
-            let object = WrapperHelper::CreateWrapper(
-                Isolate::GetCurrentContext(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            let object = WrapperHelper::create_wrapper(
+                Isolate::get_current_context(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
                 )),
                 std::ptr::null_mut::<rt::c_void>(),
                 std::ptr::null::<i8>(),
             );
-            TracedReference::<Value>::v8_Reset_Isolate_ptr_T_358_86e21::<Object>(
+            TracedReference::<Value>::reset_2::<Object>(
                 &raw mut stack_ref,
-                WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
                 ),
                 &raw const object,
             );
-            PersistentBase::<Object>::v8_Reset_Isolate_ptr_T_465_379b9(
+            PersistentBase::<Object>::reset_with_isolate(
                 &raw mut observer.base,
-                WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
                 ),
                 &raw const object,
             );
-            PersistentBase::<Object>::SetWeak(&raw mut observer.base);
+            PersistentBase::<Object>::set_weak(&raw mut observer.base);
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(observer.base.base.IsEmpty()),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(observer.base.base.is_empty()),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         477,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"observer.IsEmpty()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
+        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(observer.base.base.IsEmpty()),
-                expected_result: false,
-            };
-            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(observer.base.base.is_empty()),
+                    expected_result: false
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, basic_string<i8>);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            __size_: 59,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         479,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"observer.IsEmpty()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_8.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTest_TracedReferenceOnStack_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UnifiedHeapTest_TracedReferenceOnStack_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UNIFIED_HEAP_TEST_TRACED_REFERENCE_ON_STACK_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapTest_TracedReferenceOnStack_Test_test_info_() {
-    *UnifiedHeapTest_TracedReferenceOnStack_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_test_traced_reference_on_stack_test_test_info() {
+    *UNIFIED_HEAP_TEST_TRACED_REFERENCE_ON_STACK_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_8378_d8378);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestTracedReferenceOnStackTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"TracedReferenceOnStack".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2994,63 +2764,96 @@ pub unsafe fn start_UnifiedHeapTest_TracedReferenceOnStack_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTypeId_UnifiedHeapTest(),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_unified_heap_test(),
+            SuiteApiResolverUnifiedHeapTest::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 465,
             ),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverUnifiedHeapTest::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 465,
             ),
-            __Cr_unique_ptr_8378_d8378::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapTest_TracedReferenceOnStack_Test>>(
-                    TestFactoryImpl::<UnifiedHeapTest_TracedReferenceOnStack_Test>::internal_new_dc9b4(),
-                );
+            UniquePtrUnifiedHeapTestTracedReferenceOnStackTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestTracedReferenceOnStackTest>>(TestFactoryImplVtable::<UnifiedHeapTestTracedReferenceOnStackTest>::new_unified_heap_test_traced_reference_on_stack_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UnifiedHeapTest_TracedReferenceOnStack_Test {
+impl UnifiedHeapTestTracedReferenceOnStackTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_TEST_TRACED_REFERENCE_ON_STACK_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
     }
 }
 
-pub type Operation = i32;
-pub mod operation {
-    pub const kCopy: i32 = 0;
-    pub const kMove: i32 = 1;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestTracedReferenceOnStackTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestTracedReferenceOnStackTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestTracedReferenceOnStackTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestTracedReferenceOnStackTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestTracedReferenceOnStackTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestTracedReferenceOnStackTest),
+    pub setup: unsafe fn(*mut UnifiedHeapTestTracedReferenceOnStackTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static UNIFIED_HEAP_TEST_TRACED_REFERENCE_ON_STACK_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestTracedReferenceOnStackTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: UnifiedHeapTestTracedReferenceOnStackTestVtable {
+        destroy: UnifiedHeapTestTracedReferenceOnStackTest::destroy,
+        delete: |p0| unsafe {
+            UnifiedHeapTestTracedReferenceOnStackTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapTestTracedReferenceOnStackTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Operation {
+    Copy,
+    Move,
 }
 
 #[inline(never)]
-pub unsafe fn PerformOperation_TracedReference_Value(
+pub unsafe fn perform_operation(
     op: Operation,
     target: *mut TracedReference<Value>,
     source: *mut TracedReference<Value>,
 ) {
     match op {
-        operation::kMove => {
-            TracedReference::<Value>::v8_op_assign_T_fe425(target, source);
+        Operation::Move => {
+            TracedReference::<Value>::assign_move(target, source);
         }
-        operation::kCopy => {
-            TracedReference::<Value>::v8_op_assign_T_0fc3d(target, source);
-            TracedReferenceBase::Reset(source as *mut TracedReferenceBase);
+        Operation::Copy => {
+            TracedReference::<Value>::assign_rhs(target, source);
+            TracedReferenceBase::reset(source as *mut TracedReferenceBase);
         }
-        _ => {}
     }
 }
 
-pub type TargetHandling = i32;
-pub mod target_handling {
-    pub const kNonInitialized: i32 = 0;
-    pub const kInitializedYoungGen: i32 = 1;
-    pub const kInitializedOldGen: i32 = 2;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TargetHandling {
+    NonInitialized,
+    InitializedYoungGen,
+    InitializedOldGen,
 }
 
 #[repr(C)]
@@ -3062,312 +2865,320 @@ pub struct GCedWithHeapRef {
 impl GCedWithHeapRef {
     #[inline]
     pub unsafe fn new() -> Self { Self { heap_handle: TracedReference::<Value>::new() } }
+}
 
+impl New for GCedWithHeapRef {
+    #[inline(always)]
+    unsafe fn new() -> Self { GCedWithHeapRef::new() }
+}
+
+impl GCedWithHeapRef {
     #[inline]
-    pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::Trace_172::<Value>(visitor, &raw const (*this).heap_handle);
+    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
+        Visitor::trace_object::<TracedReference<Value>, TraceTrait<TracedReference<Value>>>(
+            visitor,
+            &raw const (*this).heap_handle,
+        );
     }
 }
 
 #[inline(never)]
-pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_handling: TargetHandling) {
-    let i_isolate = v8_isolate as *mut crate::src::execution::isolate::Isolate;
-    rt::local!(manual_gc_scope, ManualGCScope);
-    ManualGCScope::ctor(manual_gc_scope, i_isolate);
-    let _manual_gc_scope = rt::guard(manual_gc_scope);
-    let mut observer = Global::<Object>::new();
-    let _observer = rt::guard(&raw mut observer);
+pub unsafe fn stack_to_heap_test(v8_isolate: *mut Isolate, op: Operation, target_handling: TargetHandling) {
+    let i_isolate = v8_isolate as *mut isolate::Isolate;
+    rt::object!(manual_gc_scope = ManualGCScope::construct(i_isolate));
+    rt::scoped!(Global<Object>, observer = Global::<Object>::new());
     let mut stack_handle = TracedReference::<Value>::new();
-    let cpp_heap = Isolate::GetCppHeap(v8_isolate);
-    rt::local!(cpp_heap_obj, BasicPersistent<GCedWithHeapRef, StrongPersistentPolicy>);
-    BasicPersistent::<GCedWithHeapRef, StrongPersistentPolicy>::ctor_GCedWithHeapRef_ptr(
-        cpp_heap_obj,
-        MakeGarbageCollected_GCedWithHeapRef(CppHeap::GetAllocationHandle(cpp_heap)),
-        SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6e9a9.p() }),
+    let cpp_heap = Isolate::get_cpp_heap(v8_isolate);
+    rt::object!(
+        cpp_heap_obj = BasicPersistent::<GCedWithHeapRef, StrongPersistentPolicy>::construct_g_ced_with_heap_ref(
+            make_garbage_collected::<
+                GCedWithHeapRef,
+                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCedWithHeapRef, { CanContainMixins::No as i32 }>,
+                0,
+            >(CppHeap::get_allocation_handle(cpp_heap)),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_557_VALUE.p() })
+        )
     );
-    let _cpp_heap_obj = rt::guard(cpp_heap_obj);
-    if target_handling != target_handling::kNonInitialized {
+    if !matches!(target_handling, TargetHandling::NonInitialized) {
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
-        let to_object = WrapperHelper::CreateWrapper(
-            Isolate::GetCurrentContext(v8_isolate),
+        let to_object = WrapperHelper::create_wrapper(
+            Isolate::get_current_context(v8_isolate),
             std::ptr::null_mut::<rt::c_void>(),
             std::ptr::null::<i8>(),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsNewObjectInCorrectGeneration(
-                    Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const to_object), false)
-                        .internal_op_deref_const_6bcd5()
-                        .base,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_new_object_in_correct_generation(
+                        Utils::open_direct_handle_object(Local::<Object>::deref(&raw const to_object)).deref().base
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         530,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"IsNewObjectInCorrectGeneration( *v8::Utils::OpenDirectHandle(*to_object))".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        if !FlagValues::single_generation.to_bool() && target_handling == target_handling::kInitializedOldGen {
-            InvokeMajorGC(i_isolate);
+        if !FlagValues::SINGLE_GENERATION.to_bool() && matches!(target_handling, TargetHandling::InitializedOldGen) {
+            invoke_major_gc(i_isolate);
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(HeapLayout::InYoungGeneration_Tagged_HeapObject(
-                        Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const to_object), false)
-                            .internal_op_deref_const_6bcd5()
-                            .base,
-                    )),
-                    expected_result: false,
-                };
-                let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(HeapLayout::in_young_generation_heap_object(
+                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const to_object)).deref().base
+                        )),
+                        expected_result: false
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_5, Message);
-                        rt::temp!(t_8, basic_string<i8>);
-                        rt::temp!(t_7, AssertHelper);
-                        Message::ctor(t_5.p());
-                        let a_6 = t_5.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_7.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                                __size_: 59,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                                __size: 59,
                                 _of: std::marker::PhantomData,
                             },
                             535,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_8.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"i::HeapLayout::InYoungGeneration( *v8::Utils::OpenDirectHandle(*to_object))"
                                         .as_ptr(),
                                     c"true".as_ptr(),
                                     c"false".as_ptr(),
                                 );
-                                t_8.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_7.live(), a_6);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
         }
-        TracedReference::<Value>::v8_Reset_Isolate_ptr_T_358_86e21::<Object>(
-            &raw mut (*BasicPersistent::<GCedWithHeapRef, StrongPersistentPolicy>::op_arrow(cpp_heap_obj)).heap_handle,
+        TracedReference::<Value>::reset_2::<Object>(
+            &raw mut (*BasicPersistent::<GCedWithHeapRef, StrongPersistentPolicy>::arrow(cpp_heap_obj)).heap_handle,
             v8_isolate,
             &raw const to_object,
         );
     }
     {
-        let _scope_2 = rt::scoped(HandleScope::new(v8_isolate));
-        let object = WrapperHelper::CreateWrapper(
-            Isolate::GetCurrentContext(v8_isolate),
+        let _scope = rt::scoped(HandleScope::new(v8_isolate));
+        let object = WrapperHelper::create_wrapper(
+            Isolate::get_current_context(v8_isolate),
             std::ptr::null_mut::<rt::c_void>(),
             std::ptr::null::<i8>(),
         );
-        TracedReference::<Value>::v8_Reset_Isolate_ptr_T_358_86e21::<Object>(
-            &raw mut stack_handle,
-            v8_isolate,
-            &raw const object,
-        );
-        PersistentBase::<Object>::v8_Reset_Isolate_ptr_T_465_379b9(
-            &raw mut observer.base,
-            v8_isolate,
-            &raw const object,
-        );
-        PersistentBase::<Object>::SetWeak(&raw mut observer.base);
+        TracedReference::<Value>::reset_2::<Object>(&raw mut stack_handle, v8_isolate, &raw const object);
+        PersistentBase::<Object>::reset_with_isolate(&raw mut observer.base, v8_isolate, &raw const object);
+        PersistentBase::<Object>::set_weak(&raw mut observer.base);
     }
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(observer.base.base.IsEmpty()),
-            expected_result: false,
-        };
-        let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(observer.base.base.is_empty()),
+                expected_result: false
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_9, Message);
-                rt::temp!(t_12, basic_string<i8>);
-                rt::temp!(t_11, AssertHelper);
-                Message::ctor(t_9.p());
-                let a_10 = t_9.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_11.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                        __size_: 59,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                        __size: 59,
                         _of: std::marker::PhantomData,
                     },
                     547,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_12.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"observer.IsEmpty()".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_12.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_11.live(), a_10);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
-    InvokeMajorGC(i_isolate);
+    invoke_major_gc(i_isolate);
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(observer.base.base.IsEmpty()),
-            expected_result: false,
-        };
-        let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(observer.base.base.is_empty()),
+                expected_result: false
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_13, Message);
-                rt::temp!(t_16, basic_string<i8>);
-                rt::temp!(t_15, AssertHelper);
-                Message::ctor(t_13.p());
-                let a_14 = t_13.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_15.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                        __size_: 59,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                        __size: 59,
                         _of: std::marker::PhantomData,
                     },
                     549,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_16.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"observer.IsEmpty()".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_16.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_15.live(), a_14);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
-    PerformOperation_TracedReference_Value(
+    perform_operation(
         op,
-        &raw mut (*BasicPersistent::<GCedWithHeapRef, StrongPersistentPolicy>::op_arrow(cpp_heap_obj)).heap_handle,
+        &raw mut (*BasicPersistent::<GCedWithHeapRef, StrongPersistentPolicy>::arrow(cpp_heap_obj)).heap_handle,
         &raw mut stack_handle,
     );
-    InvokeMajorGC(i_isolate);
+    invoke_major_gc(i_isolate);
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(observer.base.base.IsEmpty()),
-            expected_result: false,
-        };
-        let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(observer.base.base.is_empty()),
+                expected_result: false
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_17, Message);
-                rt::temp!(t_20, basic_string<i8>);
-                rt::temp!(t_19, AssertHelper);
-                Message::ctor(t_17.p());
-                let a_18 = t_17.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_19.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                        __size_: 59,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                        __size: 59,
                         _of: std::marker::PhantomData,
                     },
                     552,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_20.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"observer.IsEmpty()".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_20.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_19.live(), a_18);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
-    BasicPersistent::<GCedWithHeapRef, StrongPersistentPolicy>::internal_Clear_c443d(cpp_heap_obj);
+    BasicPersistent::<GCedWithHeapRef, StrongPersistentPolicy>::clear(cpp_heap_obj);
     {
         // Conservative scanning may find stale pointers to on-stack handles.
         // Disable scanning, assuming the slots are overwritten.
-        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(
-            no_stack_scanning,
-            crate::src::execution::isolate::Isolate::heap(i_isolate),
+        rt::object!(
+            no_stack_scanning =
+                DisableConservativeStackScanningScopeForTesting::construct(isolate::Isolate::heap(i_isolate))
         );
-        let _no_stack_scanning = rt::guard(no_stack_scanning);
-        InvokeMajorGC(i_isolate);
+        invoke_major_gc(i_isolate);
     }
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(observer.base.base.IsEmpty()),
-            expected_result: true,
-        };
-        let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(observer.base.base.is_empty()),
+                expected_result: true
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_21, Message);
-                rt::temp!(t_24, basic_string<i8>);
-                rt::temp!(t_23, AssertHelper);
-                Message::ctor(t_21.p());
-                let a_22 = t_21.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_23.p(),
-                    TestPartResult::kFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                        __size_: 59,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::FatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                        __size: 59,
                         _of: std::marker::PhantomData,
                     },
                     561,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_24.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"observer.IsEmpty()".as_ptr(),
                             c"false".as_ptr(),
                             c"true".as_ptr(),
                         );
-                        t_24.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_23.live(), a_22);
+                AssertHelper::assign(t_3.live(), a);
             }
             return;
         }
@@ -3375,597 +3186,586 @@ pub unsafe fn StackToHeapTest(v8_isolate: *mut Isolate, op: Operation, target_ha
 }
 
 #[inline(never)]
-pub unsafe fn HeapToStackTest(v8_isolate: *mut Isolate, op: Operation, target_handling: TargetHandling) {
-    let i_isolate = v8_isolate as *mut crate::src::execution::isolate::Isolate;
-    rt::local!(manual_gc_scope, ManualGCScope);
-    ManualGCScope::ctor(manual_gc_scope, i_isolate);
-    let _manual_gc_scope = rt::guard(manual_gc_scope);
-    let mut observer = Global::<Object>::new();
-    let _observer = rt::guard(&raw mut observer);
+pub unsafe fn heap_to_stack_test(v8_isolate: *mut Isolate, op: Operation, target_handling: TargetHandling) {
+    let i_isolate = v8_isolate as *mut isolate::Isolate;
+    rt::object!(manual_gc_scope = ManualGCScope::construct(i_isolate));
+    rt::scoped!(Global<Object>, observer = Global::<Object>::new());
     let mut stack_handle = TracedReference::<Value>::new();
-    let cpp_heap = Isolate::GetCppHeap(v8_isolate);
-    rt::local!(cpp_heap_obj, BasicPersistent<GCedWithHeapRef, StrongPersistentPolicy>);
-    BasicPersistent::<GCedWithHeapRef, StrongPersistentPolicy>::ctor_GCedWithHeapRef_ptr(
-        cpp_heap_obj,
-        MakeGarbageCollected_GCedWithHeapRef(CppHeap::GetAllocationHandle(cpp_heap)),
-        SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_422cc.p() }),
+    let cpp_heap = Isolate::get_cpp_heap(v8_isolate);
+    rt::object!(
+        cpp_heap_obj = BasicPersistent::<GCedWithHeapRef, StrongPersistentPolicy>::construct_g_ced_with_heap_ref(
+            make_garbage_collected::<
+                GCedWithHeapRef,
+                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCedWithHeapRef, { CanContainMixins::No as i32 }>,
+                0,
+            >(CppHeap::get_allocation_handle(cpp_heap)),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_317_VALUE.p() })
+        )
     );
-    let _cpp_heap_obj = rt::guard(cpp_heap_obj);
-    if target_handling != target_handling::kNonInitialized {
+    if !matches!(target_handling, TargetHandling::NonInitialized) {
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
-        let to_object = WrapperHelper::CreateWrapper(
-            Isolate::GetCurrentContext(v8_isolate),
+        let to_object = WrapperHelper::create_wrapper(
+            Isolate::get_current_context(v8_isolate),
             std::ptr::null_mut::<rt::c_void>(),
             std::ptr::null::<i8>(),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsNewObjectInCorrectGeneration(
-                    Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const to_object), false)
-                        .internal_op_deref_const_6bcd5()
-                        .base,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_new_object_in_correct_generation(
+                        Utils::open_direct_handle_object(Local::<Object>::deref(&raw const to_object)).deref().base
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         579,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"IsNewObjectInCorrectGeneration( *v8::Utils::OpenDirectHandle(*to_object))".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        if !FlagValues::single_generation.to_bool() && target_handling == target_handling::kInitializedOldGen {
-            InvokeMajorGC(i_isolate);
+        if !FlagValues::SINGLE_GENERATION.to_bool() && matches!(target_handling, TargetHandling::InitializedOldGen) {
+            invoke_major_gc(i_isolate);
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(HeapLayout::InYoungGeneration_Tagged_HeapObject(
-                        Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const to_object), false)
-                            .internal_op_deref_const_6bcd5()
-                            .base,
-                    )),
-                    expected_result: false,
-                };
-                let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(HeapLayout::in_young_generation_heap_object(
+                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const to_object)).deref().base
+                        )),
+                        expected_result: false
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_5, Message);
-                        rt::temp!(t_8, basic_string<i8>);
-                        rt::temp!(t_7, AssertHelper);
-                        Message::ctor(t_5.p());
-                        let a_6 = t_5.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_7.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                                __size_: 59,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                                __size: 59,
                                 _of: std::marker::PhantomData,
                             },
                             584,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_8.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"i::HeapLayout::InYoungGeneration( *v8::Utils::OpenDirectHandle(*to_object))"
                                         .as_ptr(),
                                     c"true".as_ptr(),
                                     c"false".as_ptr(),
                                 );
-                                t_8.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_7.live(), a_6);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
         }
-        TracedReference::<Value>::v8_Reset_Isolate_ptr_T_358_86e21::<Object>(
-            &raw mut stack_handle,
-            v8_isolate,
-            &raw const to_object,
-        );
+        TracedReference::<Value>::reset_2::<Object>(&raw mut stack_handle, v8_isolate, &raw const to_object);
     }
     {
-        let _scope_2 = rt::scoped(HandleScope::new(v8_isolate));
-        let object = WrapperHelper::CreateWrapper(
-            Isolate::GetCurrentContext(v8_isolate),
+        let _scope = rt::scoped(HandleScope::new(v8_isolate));
+        let object = WrapperHelper::create_wrapper(
+            Isolate::get_current_context(v8_isolate),
             std::ptr::null_mut::<rt::c_void>(),
             std::ptr::null::<i8>(),
         );
-        TracedReference::<Value>::v8_Reset_Isolate_ptr_T_358_86e21::<Object>(
-            &raw mut (*BasicPersistent::<GCedWithHeapRef, StrongPersistentPolicy>::op_arrow(cpp_heap_obj)).heap_handle,
+        TracedReference::<Value>::reset_2::<Object>(
+            &raw mut (*BasicPersistent::<GCedWithHeapRef, StrongPersistentPolicy>::arrow(cpp_heap_obj)).heap_handle,
             v8_isolate,
             &raw const object,
         );
-        PersistentBase::<Object>::v8_Reset_Isolate_ptr_T_465_379b9(
-            &raw mut observer.base,
-            v8_isolate,
-            &raw const object,
-        );
-        PersistentBase::<Object>::SetWeak(&raw mut observer.base);
+        PersistentBase::<Object>::reset_with_isolate(&raw mut observer.base, v8_isolate, &raw const object);
+        PersistentBase::<Object>::set_weak(&raw mut observer.base);
     }
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(observer.base.base.IsEmpty()),
-            expected_result: false,
-        };
-        let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(observer.base.base.is_empty()),
+                expected_result: false
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_9, Message);
-                rt::temp!(t_12, basic_string<i8>);
-                rt::temp!(t_11, AssertHelper);
-                Message::ctor(t_9.p());
-                let a_10 = t_9.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_11.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                        __size_: 59,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                        __size: 59,
                         _of: std::marker::PhantomData,
                     },
                     596,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_12.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"observer.IsEmpty()".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_12.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_11.live(), a_10);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
-    InvokeMajorGC(i_isolate);
+    invoke_major_gc(i_isolate);
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(observer.base.base.IsEmpty()),
-            expected_result: false,
-        };
-        let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(observer.base.base.is_empty()),
+                expected_result: false
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_13, Message);
-                rt::temp!(t_16, basic_string<i8>);
-                rt::temp!(t_15, AssertHelper);
-                Message::ctor(t_13.p());
-                let a_14 = t_13.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_15.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                        __size_: 59,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                        __size: 59,
                         _of: std::marker::PhantomData,
                     },
                     598,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_16.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"observer.IsEmpty()".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_16.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_15.live(), a_14);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
-    PerformOperation_TracedReference_Value(
+    perform_operation(
         op,
         &raw mut stack_handle,
-        &raw mut (*BasicPersistent::<GCedWithHeapRef, StrongPersistentPolicy>::op_arrow(cpp_heap_obj)).heap_handle,
+        &raw mut (*BasicPersistent::<GCedWithHeapRef, StrongPersistentPolicy>::arrow(cpp_heap_obj)).heap_handle,
     );
-    InvokeMajorGC(i_isolate);
+    invoke_major_gc(i_isolate);
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(observer.base.base.IsEmpty()),
-            expected_result: false,
-        };
-        let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(observer.base.base.is_empty()),
+                expected_result: false
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_17, Message);
-                rt::temp!(t_20, basic_string<i8>);
-                rt::temp!(t_19, AssertHelper);
-                Message::ctor(t_17.p());
-                let a_18 = t_17.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_19.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                        __size_: 59,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                        __size: 59,
                         _of: std::marker::PhantomData,
                     },
                     601,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_20.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"observer.IsEmpty()".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_20.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_19.live(), a_18);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
-    TracedReferenceBase::Reset(&raw mut stack_handle.base.base);
+    TracedReferenceBase::reset(&raw mut stack_handle.base.base);
     {
         // Conservative scanning may find stale pointers to on-stack handles.
         // Disable scanning, assuming the slots are overwritten.
-        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(
-            no_stack_scanning,
-            crate::src::execution::isolate::Isolate::heap(i_isolate),
+        rt::object!(
+            no_stack_scanning =
+                DisableConservativeStackScanningScopeForTesting::construct(isolate::Isolate::heap(i_isolate))
         );
-        let _no_stack_scanning = rt::guard(no_stack_scanning);
-        InvokeMajorGC(i_isolate);
+        invoke_major_gc(i_isolate);
     }
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(observer.base.base.IsEmpty()),
-            expected_result: true,
-        };
-        let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(observer.base.base.is_empty()),
+                expected_result: true
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_21, Message);
-                rt::temp!(t_24, basic_string<i8>);
-                rt::temp!(t_23, AssertHelper);
-                Message::ctor(t_21.p());
-                let a_22 = t_21.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_23.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                        __size_: 59,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                        __size: 59,
                         _of: std::marker::PhantomData,
                     },
                     610,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_24.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"observer.IsEmpty()".as_ptr(),
                             c"false".as_ptr(),
                             c"true".as_ptr(),
                         );
-                        t_24.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_23.live(), a_22);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
 }
 
 #[inline(never)]
-pub unsafe fn StackToStackTest(v8_isolate: *mut Isolate, op: Operation, target_handling: TargetHandling) {
-    let i_isolate = v8_isolate as *mut crate::src::execution::isolate::Isolate;
-    rt::local!(manual_gc_scope, ManualGCScope);
-    ManualGCScope::ctor(manual_gc_scope, i_isolate);
-    let _manual_gc_scope = rt::guard(manual_gc_scope);
-    let mut observer = Global::<Object>::new();
-    let _observer = rt::guard(&raw mut observer);
+pub unsafe fn stack_to_stack_test(v8_isolate: *mut Isolate, op: Operation, target_handling: TargetHandling) {
+    let i_isolate = v8_isolate as *mut isolate::Isolate;
+    rt::object!(manual_gc_scope = ManualGCScope::construct(i_isolate));
+    rt::scoped!(Global<Object>, observer = Global::<Object>::new());
     let mut stack_handle1 = TracedReference::<Value>::new();
     let mut stack_handle2 = TracedReference::<Value>::new();
-    if target_handling != target_handling::kNonInitialized {
+    if !matches!(target_handling, TargetHandling::NonInitialized) {
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
-        let to_object = WrapperHelper::CreateWrapper(
-            Isolate::GetCurrentContext(v8_isolate),
+        let to_object = WrapperHelper::create_wrapper(
+            Isolate::get_current_context(v8_isolate),
             std::ptr::null_mut::<rt::c_void>(),
             std::ptr::null::<i8>(),
         );
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsNewObjectInCorrectGeneration(
-                    Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const to_object), false)
-                        .internal_op_deref_const_6bcd5()
-                        .base,
-                )),
-                expected_result: true,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(is_new_object_in_correct_generation(
+                        Utils::open_direct_handle_object(Local::<Object>::deref(&raw const to_object)).deref().base
+                    )),
+                    expected_result: true
+                }
+            );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
                         t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                            __size_: 59,
+                        TestPartResultType::NonFatalFailure,
+                        basic_string_view::<i8, CharTraitsI8> {
+                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            __size: 59,
                             _of: std::marker::PhantomData,
                         },
                         625,
                         <basic_string<i8>>::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"IsNewObjectInCorrectGeneration( *v8::Utils::OpenDirectHandle(*to_object))".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_4.live()
+                            t_2.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_3.live(), a);
                 }
             }
         }
-        if !FlagValues::single_generation.to_bool() && target_handling == target_handling::kInitializedOldGen {
-            InvokeMajorGC(i_isolate);
+        if !FlagValues::SINGLE_GENERATION.to_bool() && matches!(target_handling, TargetHandling::InitializedOldGen) {
+            invoke_major_gc(i_isolate);
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(HeapLayout::InYoungGeneration_Tagged_HeapObject(
-                        Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const to_object), false)
-                            .internal_op_deref_const_6bcd5()
-                            .base,
-                    )),
-                    expected_result: false,
-                };
-                let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(HeapLayout::in_young_generation_heap_object(
+                            Utils::open_direct_handle_object(Local::<Object>::deref(&raw const to_object)).deref().base
+                        )),
+                        expected_result: false
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_5, Message);
-                        rt::temp!(t_8, basic_string<i8>);
-                        rt::temp!(t_7, AssertHelper);
-                        Message::ctor(t_5.p());
-                        let a_6 = t_5.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_7.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                                __size_: 59,
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                                __size: 59,
                                 _of: std::marker::PhantomData,
                             },
                             630,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_8.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"i::HeapLayout::InYoungGeneration( *v8::Utils::OpenDirectHandle(*to_object))"
                                         .as_ptr(),
                                     c"true".as_ptr(),
                                     c"false".as_ptr(),
                                 );
-                                t_8.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_7.live(), a_6);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
         }
-        TracedReference::<Value>::v8_Reset_Isolate_ptr_T_358_86e21::<Object>(
-            &raw mut stack_handle2,
-            v8_isolate,
-            &raw const to_object,
-        );
+        TracedReference::<Value>::reset_2::<Object>(&raw mut stack_handle2, v8_isolate, &raw const to_object);
     }
     {
-        let _scope_2 = rt::scoped(HandleScope::new(v8_isolate));
-        let object = WrapperHelper::CreateWrapper(
-            Isolate::GetCurrentContext(v8_isolate),
+        let _scope = rt::scoped(HandleScope::new(v8_isolate));
+        let object = WrapperHelper::create_wrapper(
+            Isolate::get_current_context(v8_isolate),
             std::ptr::null_mut::<rt::c_void>(),
             std::ptr::null::<i8>(),
         );
-        TracedReference::<Value>::v8_Reset_Isolate_ptr_T_358_86e21::<Object>(
-            &raw mut stack_handle1,
-            v8_isolate,
-            &raw const object,
-        );
-        PersistentBase::<Object>::v8_Reset_Isolate_ptr_T_465_379b9(
-            &raw mut observer.base,
-            v8_isolate,
-            &raw const object,
-        );
-        PersistentBase::<Object>::SetWeak(&raw mut observer.base);
+        TracedReference::<Value>::reset_2::<Object>(&raw mut stack_handle1, v8_isolate, &raw const object);
+        PersistentBase::<Object>::reset_with_isolate(&raw mut observer.base, v8_isolate, &raw const object);
+        PersistentBase::<Object>::set_weak(&raw mut observer.base);
     }
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(observer.base.base.IsEmpty()),
-            expected_result: false,
-        };
-        let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(observer.base.base.is_empty()),
+                expected_result: false
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_9, Message);
-                rt::temp!(t_12, basic_string<i8>);
-                rt::temp!(t_11, AssertHelper);
-                Message::ctor(t_9.p());
-                let a_10 = t_9.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_11.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                        __size_: 59,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                        __size: 59,
                         _of: std::marker::PhantomData,
                     },
                     642,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_12.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"observer.IsEmpty()".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_12.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_11.live(), a_10);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
-    InvokeMajorGC(i_isolate);
+    invoke_major_gc(i_isolate);
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(observer.base.base.IsEmpty()),
-            expected_result: false,
-        };
-        let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(observer.base.base.is_empty()),
+                expected_result: false
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_13, Message);
-                rt::temp!(t_16, basic_string<i8>);
-                rt::temp!(t_15, AssertHelper);
-                Message::ctor(t_13.p());
-                let a_14 = t_13.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_15.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                        __size_: 59,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                        __size: 59,
                         _of: std::marker::PhantomData,
                     },
                     644,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_16.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"observer.IsEmpty()".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_16.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_15.live(), a_14);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
-    PerformOperation_TracedReference_Value(op, &raw mut stack_handle2, &raw mut stack_handle1);
-    InvokeMajorGC(i_isolate);
+    perform_operation(op, &raw mut stack_handle2, &raw mut stack_handle1);
+    invoke_major_gc(i_isolate);
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(observer.base.base.IsEmpty()),
-            expected_result: false,
-        };
-        let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(observer.base.base.is_empty()),
+                expected_result: false
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_17, Message);
-                rt::temp!(t_20, basic_string<i8>);
-                rt::temp!(t_19, AssertHelper);
-                Message::ctor(t_17.p());
-                let a_18 = t_17.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_19.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                        __size_: 59,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                        __size: 59,
                         _of: std::marker::PhantomData,
                     },
                     647,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_20.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"observer.IsEmpty()".as_ptr(),
                             c"true".as_ptr(),
                             c"false".as_ptr(),
                         );
-                        t_20.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_19.live(), a_18);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
-    TracedReferenceBase::Reset(&raw mut stack_handle2.base.base);
+    TracedReferenceBase::reset(&raw mut stack_handle2.base.base);
     {
         // Conservative scanning may find stale pointers to on-stack handles.
         // Disable scanning, assuming the slots are overwritten.
-        rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
-        DisableConservativeStackScanningScopeForTesting::ctor(
-            no_stack_scanning,
-            crate::src::execution::isolate::Isolate::heap(i_isolate),
+        rt::object!(
+            no_stack_scanning =
+                DisableConservativeStackScanningScopeForTesting::construct(isolate::Isolate::heap(i_isolate))
         );
-        let _no_stack_scanning = rt::guard(no_stack_scanning);
-        InvokeMajorGC(i_isolate);
+        invoke_major_gc(i_isolate);
     }
     {
-        let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(observer.base.base.IsEmpty()),
-            expected_result: true,
-        };
-        let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_bool(observer.base.base.is_empty()),
+                expected_result: true
+            }
+        );
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
-                rt::temp!(t_21, Message);
-                rt::temp!(t_24, basic_string<i8>);
-                rt::temp!(t_23, AssertHelper);
-                Message::ctor(t_21.p());
-                let a_22 = t_21.live() as *const Message;
-                AssertHelper::ctor_string_view(
-                    t_23.p(),
-                    TestPartResult::kNonFatalFailure,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                        __size_: 59,
+                rt::temp!(t, Message);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct_string_view(
+                    t_3.p(),
+                    TestPartResultType::NonFatalFailure,
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                        __size: 59,
                         _of: std::marker::PhantomData,
                     },
                     656,
                     <basic_string<i8>>::to_string_view({
-                        GetBoolAssertionFailureMessage(
-                            t_24.p(),
+                        get_bool_assertion_failure_message(
+                            t_2.p(),
                             &raw const gtest_are_.assertion_result,
                             c"observer.IsEmpty()".as_ptr(),
                             c"false".as_ptr(),
                             c"true".as_ptr(),
                         );
-                        t_24.live()
+                        t_2.live()
                     }),
                 );
-                AssertHelper::op_assign(t_23.live(), a_22);
+                AssertHelper::assign(t_3.live(), a);
             }
         }
     }
@@ -3973,680 +3773,625 @@ pub unsafe fn StackToStackTest(v8_isolate: *mut Isolate, op: Operation, target_h
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_TracedReferenceMove_Test {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
+pub struct UnifiedHeapTestTracedReferenceMoveTest {
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_TracedReferenceMove_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTest_TracedReferenceMove_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTest_TracedReferenceMove_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTest_TracedReferenceMove_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTest_TracedReferenceMove_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTest_TracedReferenceMove_Test),
-    pub Setup: unsafe fn(*mut UnifiedHeapTest_TracedReferenceMove_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTest_TracedReferenceMove_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTest_TracedReferenceMove_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: UnifiedHeapTest_TracedReferenceMove_Test_vtable {
-        destroy: UnifiedHeapTest_TracedReferenceMove_Test::dtor,
-        delete: |p0| unsafe {
-            UnifiedHeapTest_TracedReferenceMove_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTest_TracedReferenceMove_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl UnifiedHeapTest_TracedReferenceMove_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(manual_gc, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc,
-            WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-            ),
-        );
-        let _manual_gc = rt::guard(manual_gc);
-        StackToHeapTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kMove,
-            target_handling::kNonInitialized,
-        );
-        StackToHeapTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kMove,
-            target_handling::kInitializedYoungGen,
-        );
-        StackToHeapTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kMove,
-            target_handling::kInitializedOldGen,
-        );
-        HeapToStackTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kMove,
-            target_handling::kNonInitialized,
-        );
-        HeapToStackTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kMove,
-            target_handling::kInitializedYoungGen,
-        );
-        HeapToStackTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kMove,
-            target_handling::kInitializedOldGen,
-        );
-        StackToStackTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kMove,
-            target_handling::kNonInitialized,
-        );
-        StackToStackTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kMove,
-            target_handling::kInitializedYoungGen,
-        );
-        StackToStackTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kMove,
-            target_handling::kInitializedOldGen,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTest_TracedReferenceMove_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-pub static UnifiedHeapTest_TracedReferenceMove_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
-
-pub unsafe fn start_UnifiedHeapTest_TracedReferenceMove_Test_test_info_() {
-    *UnifiedHeapTest_TracedReferenceMove_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_2c71);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"TracedReferenceMove".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        661,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_UnifiedHeapTest(),
-                SuiteApiResolver_UnifiedHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                    661,
-                ),
-                SuiteApiResolver_UnifiedHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                    661,
-                ),
-                unique_ptr_2c71::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapTest_TracedReferenceMove_Test>>(
-                        TestFactoryImpl::<UnifiedHeapTest_TracedReferenceMove_Test>::internal_new_c324a(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
-}
-
-impl UnifiedHeapTest_TracedReferenceMove_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_TracedReferenceCopy_Test {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_TracedReferenceCopy_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTest_TracedReferenceCopy_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTest_TracedReferenceCopy_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTest_TracedReferenceCopy_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTest_TracedReferenceCopy_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTest_TracedReferenceCopy_Test),
-    pub Setup: unsafe fn(*mut UnifiedHeapTest_TracedReferenceCopy_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTest_TracedReferenceCopy_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTest_TracedReferenceCopy_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: UnifiedHeapTest_TracedReferenceCopy_Test_vtable {
-        destroy: UnifiedHeapTest_TracedReferenceCopy_Test::dtor,
-        delete: |p0| unsafe {
-            UnifiedHeapTest_TracedReferenceCopy_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTest_TracedReferenceCopy_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl UnifiedHeapTest_TracedReferenceCopy_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(manual_gc, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc,
-            WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-            ),
-        );
-        let _manual_gc = rt::guard(manual_gc);
-        StackToHeapTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kCopy,
-            target_handling::kNonInitialized,
-        );
-        StackToHeapTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kCopy,
-            target_handling::kInitializedYoungGen,
-        );
-        StackToHeapTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kCopy,
-            target_handling::kInitializedOldGen,
-        );
-        HeapToStackTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kCopy,
-            target_handling::kNonInitialized,
-        );
-        HeapToStackTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kCopy,
-            target_handling::kInitializedYoungGen,
-        );
-        HeapToStackTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kCopy,
-            target_handling::kInitializedOldGen,
-        );
-        StackToStackTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kCopy,
-            target_handling::kNonInitialized,
-        );
-        StackToStackTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kCopy,
-            target_handling::kInitializedYoungGen,
-        );
-        StackToStackTest(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            operation::kCopy,
-            target_handling::kInitializedOldGen,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTest_TracedReferenceCopy_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-pub static UnifiedHeapTest_TracedReferenceCopy_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
-
-pub unsafe fn start_UnifiedHeapTest_TracedReferenceCopy_Test_test_info_() {
-    *UnifiedHeapTest_TracedReferenceCopy_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_c812);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"TracedReferenceCopy".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        683,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_UnifiedHeapTest(),
-                SuiteApiResolver_UnifiedHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                    683,
-                ),
-                SuiteApiResolver_UnifiedHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                    683,
-                ),
-                unique_ptr_c812::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapTest_TracedReferenceCopy_Test>>(
-                        TestFactoryImpl::<UnifiedHeapTest_TracedReferenceCopy_Test>::internal_new_0f0e1(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
-}
-
-impl UnifiedHeapTest_TracedReferenceCopy_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_TracingInEphemerons_Test {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_TracingInEphemerons_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTest_TracingInEphemerons_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTest_TracingInEphemerons_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTest_TracingInEphemerons_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTest_TracingInEphemerons_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTest_TracingInEphemerons_Test),
-    pub Setup: unsafe fn(*mut UnifiedHeapTest_TracingInEphemerons_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTest_TracingInEphemerons_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTest_TracingInEphemerons_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: UnifiedHeapTest_TracingInEphemerons_Test_vtable {
-        destroy: UnifiedHeapTest_TracingInEphemerons_Test::dtor,
-        delete: |p0| unsafe {
-            UnifiedHeapTest_TracingInEphemerons_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTest_TracingInEphemerons_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl UnifiedHeapTest_TracingInEphemerons_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        // Tests that wrappers that are part of ephemerons are traced.
-        rt::local!(manual_gc, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc,
-            WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-            ),
-        );
-        let _manual_gc = rt::guard(manual_gc);
-        *Wrappable_destructor_callcount.p() = 0;
-        let key = Local::<Object>::v8_New_Isolate_ptr_T_bdcdd(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            Object::New(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            )),
-        );
-        let weak_map = DirectHandle::<JSWeakMap>::internal_new_T_674_f08ef(Factory::NewJSWeakMap(
-            crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-                WithIsolateMixin_WithCppHeap_TestWithPlatform,
+impl UnifiedHeapTestTracedReferenceMoveTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            manual_gc = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithCppHeap,
             >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+            ))
+        );
+        stack_to_heap_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Move,
+            TargetHandling::NonInitialized,
+        );
+        stack_to_heap_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Move,
+            TargetHandling::InitializedYoungGen,
+        );
+        stack_to_heap_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Move,
+            TargetHandling::InitializedOldGen,
+        );
+        heap_to_stack_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Move,
+            TargetHandling::NonInitialized,
+        );
+        heap_to_stack_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Move,
+            TargetHandling::InitializedYoungGen,
+        );
+        heap_to_stack_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Move,
+            TargetHandling::InitializedOldGen,
+        );
+        stack_to_stack_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Move,
+            TargetHandling::NonInitialized,
+        );
+        stack_to_stack_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Move,
+            TargetHandling::InitializedYoungGen,
+        );
+        stack_to_stack_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Move,
+            TargetHandling::InitializedOldGen,
+        );
+    }
+}
+
+pub static UNIFIED_HEAP_TEST_TRACED_REFERENCE_MOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_unified_heap_test_traced_reference_move_test_test_info() {
+    *UNIFIED_HEAP_TEST_TRACED_REFERENCE_MOVE_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestTracedReferenceMoveTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"TracedReferenceMove".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    661,
+                );
+                t_2.live()
+            },
+            get_type_id_unified_heap_test(),
+            SuiteApiResolverUnifiedHeapTest::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                661,
+            ),
+            SuiteApiResolverUnifiedHeapTest::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                661,
+            ),
+            UniquePtrUnifiedHeapTestTracedReferenceMoveTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestTracedReferenceMoveTest>>(TestFactoryImplVtable::<UnifiedHeapTestTracedReferenceMoveTest>::new_unified_heap_test_traced_reference_move_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl UnifiedHeapTestTracedReferenceMoveTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_TEST_TRACED_REFERENCE_MOVE_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestTracedReferenceMoveTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestTracedReferenceMoveTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestTracedReferenceMoveTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestTracedReferenceMoveTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestTracedReferenceMoveTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestTracedReferenceMoveTest),
+    pub setup: unsafe fn(*mut UnifiedHeapTestTracedReferenceMoveTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static UNIFIED_HEAP_TEST_TRACED_REFERENCE_MOVE_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestTracedReferenceMoveTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: UnifiedHeapTestTracedReferenceMoveTestVtable {
+        destroy: UnifiedHeapTestTracedReferenceMoveTest::destroy,
+        delete: |p0| unsafe {
+            UnifiedHeapTestTracedReferenceMoveTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapTestTracedReferenceMoveTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestTracedReferenceCopyTest {
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
+}
+
+impl UnifiedHeapTestTracedReferenceCopyTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(
+            manual_gc = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithCppHeap,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+            ))
+        );
+        stack_to_heap_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Copy,
+            TargetHandling::NonInitialized,
+        );
+        stack_to_heap_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Copy,
+            TargetHandling::InitializedYoungGen,
+        );
+        stack_to_heap_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Copy,
+            TargetHandling::InitializedOldGen,
+        );
+        heap_to_stack_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Copy,
+            TargetHandling::NonInitialized,
+        );
+        heap_to_stack_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Copy,
+            TargetHandling::InitializedYoungGen,
+        );
+        heap_to_stack_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Copy,
+            TargetHandling::InitializedOldGen,
+        );
+        stack_to_stack_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Copy,
+            TargetHandling::NonInitialized,
+        );
+        stack_to_stack_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Copy,
+            TargetHandling::InitializedYoungGen,
+        );
+        stack_to_stack_test(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Operation::Copy,
+            TargetHandling::InitializedOldGen,
+        );
+    }
+}
+
+pub static UNIFIED_HEAP_TEST_TRACED_REFERENCE_COPY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_unified_heap_test_traced_reference_copy_test_test_info() {
+    *UNIFIED_HEAP_TEST_TRACED_REFERENCE_COPY_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestTracedReferenceCopyTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"TracedReferenceCopy".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    683,
+                );
+                t_2.live()
+            },
+            get_type_id_unified_heap_test(),
+            SuiteApiResolverUnifiedHeapTest::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                683,
+            ),
+            SuiteApiResolverUnifiedHeapTest::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                683,
+            ),
+            UniquePtrUnifiedHeapTestTracedReferenceCopyTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestTracedReferenceCopyTest>>(TestFactoryImplVtable::<UnifiedHeapTestTracedReferenceCopyTest>::new_unified_heap_test_traced_reference_copy_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl UnifiedHeapTestTracedReferenceCopyTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_TEST_TRACED_REFERENCE_COPY_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestTracedReferenceCopyTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestTracedReferenceCopyTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestTracedReferenceCopyTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestTracedReferenceCopyTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestTracedReferenceCopyTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestTracedReferenceCopyTest),
+    pub setup: unsafe fn(*mut UnifiedHeapTestTracedReferenceCopyTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static UNIFIED_HEAP_TEST_TRACED_REFERENCE_COPY_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestTracedReferenceCopyTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: UnifiedHeapTestTracedReferenceCopyTestVtable {
+        destroy: UnifiedHeapTestTracedReferenceCopyTest::destroy,
+        delete: |p0| unsafe {
+            UnifiedHeapTestTracedReferenceCopyTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapTestTracedReferenceCopyTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestTracingInEphemeronsTest {
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
+}
+
+impl UnifiedHeapTestTracingInEphemeronsTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        // Tests that wrappers that are part of ephemerons are traced.
+        rt::object!(
+            manual_gc = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithCppHeap,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+            ))
+        );
+        *DESTRUCTOR_CALLCOUNT.p() = 0;
+        let key = Local::<Object>::make(
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            ),
+            Object::make(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             )),
-        ));
+        );
+        let weak_map = DirectHandle::<JSWeakMap>::from_handle(Factory::new_js_weak_map(isolate::Isolate::factory(
+            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+            ),
+        )));
         {
-            let _inner_scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            let _inner_scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             )));
             // C++ object that should be traced through ephemeron value.
-            let wrappable_object =
-                cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_f124e(WithUnifiedHeap::<
-                    WithContextMixin<TestWithHeapInternals>,
-                >::allocation_handle(
-                    this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-                ));
-            let value = WrapperHelper::CreateWrapper(
-                Isolate::GetCurrentContext(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            let wrappable_object = make_garbage_collected::<Wrappable, MakeGarbageCollectedTraitInternalAllocationDispatcher<Wrappable, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>));
+            let value = WrapperHelper::create_wrapper(
+                Isolate::get_current_context(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
                 )),
                 wrappable_object as *mut rt::c_void,
                 std::ptr::null::<i8>(),
             );
             {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(value.base.base.IsEmpty()),
-                    expected_result: false,
-                };
-                let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(value.base.base.is_empty()),
+                        expected_result: false
+                    }
+                );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_1, Message);
-                        rt::temp!(t_4, basic_string<i8>);
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
-                        Message::ctor(t_1.p());
-                        let a_2 = t_1.live() as *const Message;
-                        AssertHelper::ctor_string_view(
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct_string_view(
                             t_3.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                                __size_: 59,
+                            TestPartResultType::NonFatalFailure,
+                            basic_string_view::<i8, CharTraitsI8> {
+                                __data: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                                __size: 59,
                                 _of: std::marker::PhantomData,
                             },
                             721,
                             <basic_string<i8>>::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_4.p(),
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"value.IsEmpty()".as_ptr(),
                                     c"true".as_ptr(),
                                     c"false".as_ptr(),
                                 );
-                                t_4.live()
+                                t_2.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_3.live(), a_2);
+                        AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
-            let js_key = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSObject>(
-                internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
-                    Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const key), false)
-                        .internal_op_deref_const_6bcd5(),
-                    SourceLocation::CurrentIfDebug(),
+            let js_key = direct_handle_tagged::<Tagged<JSObject>, JSObject>(
+                cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(
+                    Utils::open_direct_handle_object(Local::<Object>::deref(&raw const key)).deref(),
                 ),
-                WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
+                    this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
                 ),
             );
-            let js_value = Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const value), false);
-            let hash = crate::src::objects::objects::Object::GetOrCreateHash(
-                Tagged_Object::new_TaggedImpl_1_usize(js_key.internal_op_deref_const_6bcd5().base.base),
-                WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            let js_value = Utils::open_direct_handle_object(Local::<Object>::deref(&raw const value));
+            let hash = objects::Object::get_or_create_hash(
+                TaggedObject::from_tagged_impl(js_key.deref().base.base),
+                WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
+                    this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
                 ),
             )
             .value();
-            JSWeakCollection::Set(
-                DirectHandle::<JSWeakCollection>::new_T_669::<JSWeakMap>(weak_map),
-                DirectHandle::<crate::src::objects::objects::Object>::new_T_669::<JSObject>(js_key),
-                DirectHandle::<crate::src::objects::objects::Object>::new_T_669::<JSReceiver>(js_value),
+            JSWeakCollection::set(
+                DirectHandle::<JSWeakCollection>::from_direct_handle_js_weak_map(weak_map),
+                DirectHandle::<objects::Object>::from_direct_handle_js_object(js_key),
+                DirectHandle::<objects::Object>::from_direct_handle_js_receiver(js_value),
                 hash,
             );
         }
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::CollectGarbageWithoutEmbedderStack(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-            heap_sweeping_type::kAtomic,
-        );
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::collect_garbage_without_embedder_stack(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>, HeapSweepingType::Atomic);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_u32(
+            EqHelper::compare::<usize, u32>(
                 &raw mut gtest_ar,
                 c"Wrappable::destructor_callcount".as_ptr(),
                 c"0u".as_ptr(),
-                Wrappable_destructor_callcount.p(),
+                DESTRUCTOR_CALLCOUNT.p(),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_7.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         729,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
+}
 
+pub static UNIFIED_HEAP_TEST_TRACING_IN_EPHEMERONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_unified_heap_test_tracing_in_ephemerons_test_test_info() {
+    *UNIFIED_HEAP_TEST_TRACING_IN_EPHEMERONS_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestTracingInEphemeronsTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"TracingInEphemerons".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    705,
+                );
+                t_2.live()
+            },
+            get_type_id_unified_heap_test(),
+            SuiteApiResolverUnifiedHeapTest::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                705,
+            ),
+            SuiteApiResolverUnifiedHeapTest::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                705,
+            ),
+            UniquePtrUnifiedHeapTestTracingInEphemeronsTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestTracingInEphemeronsTest>>(TestFactoryImplVtable::<UnifiedHeapTestTracingInEphemeronsTest>::new_unified_heap_test_tracing_in_ephemerons_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl UnifiedHeapTestTracingInEphemeronsTest {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
         *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTest_TracingInEphemerons_Test_VTABLE.0.0.slots as *const rt::Table;
+            &raw const UNIFIED_HEAP_TEST_TRACING_IN_EPHEMERONS_TEST_VTABLE.0.0.slots as *const rt::Table;
     }
-}
 
-pub static UnifiedHeapTest_TracingInEphemerons_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
-
-pub unsafe fn start_UnifiedHeapTest_TracingInEphemerons_Test_test_info_() {
-    *UnifiedHeapTest_TracingInEphemerons_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, __Cr_unique_ptr_016d_8016d);
-            <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"TracingInEphemerons".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        705,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_UnifiedHeapTest(),
-                SuiteApiResolver_UnifiedHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                    705,
-                ),
-                SuiteApiResolver_UnifiedHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
-                    705,
-                ),
-                __Cr_unique_ptr_016d_8016d::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapTest_TracingInEphemerons_Test>>(
-                        TestFactoryImpl::<UnifiedHeapTest_TracingInEphemerons_Test>::internal_new_f6a41(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
-}
-
-impl UnifiedHeapTest_TracingInEphemerons_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
+pub struct UnifiedHeapTestTracingInEphemeronsTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestTracingInEphemeronsTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestTracingInEphemeronsTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestTracingInEphemeronsTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestTracingInEphemeronsTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestTracingInEphemeronsTest),
+    pub setup: unsafe fn(*mut UnifiedHeapTestTracingInEphemeronsTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test),
-    pub Setup:
-        unsafe fn(*mut UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test_vtable>,
+pub static UNIFIED_HEAP_TEST_TRACING_IN_EPHEMERONS_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestTracingInEphemeronsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test_vtable {
-        destroy: UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test::dtor,
+    slots: UnifiedHeapTestTracingInEphemeronsTestVtable {
+        destroy: UnifiedHeapTestTracingInEphemeronsTest::destroy,
         delete: |p0| unsafe {
-            UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test::dtor(p0);
+            UnifiedHeapTestTracingInEphemeronsTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapTestTracingInEphemeronsTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestTracedReferenceHandlesDoNotLeakTest {
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
+}
+
+impl UnifiedHeapTestTracedReferenceHandlesDoNotLeakTest {
+    pub unsafe fn test_body(this: *mut Self) {
         // TracedReference handles are not cleared by the destructor of the embedder
         // object. To avoid leaks we need to mark these handles during GC.
         // This test checks that unmarked handles do not leak.
-        rt::local!(manual_gc, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc,
-            WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-            ),
+        rt::object!(
+            manual_gc = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
+                WithIsolateMixinTestWithPlatformWithCppHeap,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+            ))
         );
-        let _manual_gc = rt::guard(manual_gc);
         let mut ref_ = TracedReference::<Value>::new();
-        TracedReference::<Value>::v8_Reset_Isolate_ptr_T_358_86e21::<Primitive>(
+        TracedReference::<Value>::reset_2::<Primitive>(
             &raw mut ref_,
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             ),
-            &Undefined(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+            &undefined(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
             )),
         );
-        let traced_handles = crate::src::execution::isolate::Isolate::traced_handles(WithIsolateScopeMixin::<
-            WithIsolateMixin_WithCppHeap_TestWithPlatform,
+        let traced_handles = isolate::Isolate::traced_handles(WithIsolateScopeMixinVtable::<
+            WithIsolateMixinTestWithPlatformWithCppHeap,
         >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
         ));
         let initial_count = TracedHandles::used_node_count(traced_handles);
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::CollectGarbageWithoutEmbedderStack(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-            heap_sweeping_type::kAtomic,
-        );
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::CollectGarbageWithoutEmbedderStack(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-            heap_sweeping_type::kAtomic,
-        );
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::collect_garbage_without_embedder_stack(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>, HeapSweepingType::Atomic);
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::collect_garbage_without_embedder_stack(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>, HeapSweepingType::Atomic);
         let final_count = TracedHandles::used_node_count(traced_handles);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_usize_usize(
+            EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"initial_count".as_ptr(),
                 c"final_count + 1".as_ptr(),
@@ -4656,53 +4401,44 @@ impl UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         744,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static UNIFIED_HEAP_TEST_TRACED_REFERENCE_HANDLES_DO_NOT_LEAK_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test_test_info_() {
-    *UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_test_traced_reference_handles_do_not_leak_test_test_info() {
+    *UNIFIED_HEAP_TEST_TRACED_REFERENCE_HANDLES_DO_NOT_LEAK_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0a29);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestTracedReferenceHandlesDoNotLeakTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"TracedReferenceHandlesDoNotLeak".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4713,173 +4449,153 @@ pub unsafe fn start_UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test_test_in
                 );
                 t_2.live()
             },
-            GetTypeId_UnifiedHeapTest(),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_unified_heap_test(),
+            SuiteApiResolverUnifiedHeapTest::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 732,
             ),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverUnifiedHeapTest::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 732,
             ),
-            unique_ptr_0a29::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test>>(
-                    TestFactoryImpl::<UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test>::internal_new_48c1b(),
-                );
+            UniquePtrUnifiedHeapTestTracedReferenceHandlesDoNotLeakTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestTracedReferenceHandlesDoNotLeakTest>>(TestFactoryImplVtable::<UnifiedHeapTestTracedReferenceHandlesDoNotLeakTest>::new_unified_heap_test_traced_reference_handles_do_not_leak_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UnifiedHeapTest_TracedReferenceHandlesDoNotLeak_Test {
+impl UnifiedHeapTestTracedReferenceHandlesDoNotLeakTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_TEST_TRACED_REFERENCE_HANDLES_DO_NOT_LEAK_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestTracedReferenceHandlesDoNotLeakTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestTracedReferenceHandlesDoNotLeakTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestTracedReferenceHandlesDoNotLeakTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestTracedReferenceHandlesDoNotLeakTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestTracedReferenceHandlesDoNotLeakTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestTracedReferenceHandlesDoNotLeakTest),
+    pub setup: unsafe fn(*mut UnifiedHeapTestTracedReferenceHandlesDoNotLeakTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static UNIFIED_HEAP_TEST_TRACED_REFERENCE_HANDLES_DO_NOT_LEAK_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestTracedReferenceHandlesDoNotLeakTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: UnifiedHeapTestTracedReferenceHandlesDoNotLeakTestVtable {
+        destroy: UnifiedHeapTestTracedReferenceHandlesDoNotLeakTest::destroy,
+        delete: |p0| unsafe {
+            UnifiedHeapTestTracedReferenceHandlesDoNotLeakTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapTestTracedReferenceHandlesDoNotLeakTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WrappedData {
-    pub data_: TracedReference<Private>,
+    pub data: TracedReference<Private>,
 }
 
 impl WrappedData {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, data: Local<Private>) {
-        (*this).data_ = TracedReference::<Private>::new();
-        TracedReference::<Private>::v8_Reset_Isolate_ptr_T_358_bf12d(&raw mut (*this).data_, isolate, &raw const data);
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, data: Local<Private>) {
+        (*this).data = TracedReference::<Private>::new();
+        TracedReference::<Private>::reset(&raw mut (*this).data, isolate, &raw const data);
     }
 
     #[inline]
-    pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::Trace_172::<Private>(visitor, &raw const (*this).data_);
+    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
+        Visitor::trace_object::<TracedReference<Private>, TraceTrait<TracedReference<Private>>>(
+            visitor,
+            &raw const (*this).data,
+        );
     }
 
     #[inline]
     pub unsafe fn data(this: *mut Self, isolate: *mut Isolate) -> Local<Private> {
-        BasicTracedReference::<Private>::Get(&raw const (*this).data_.base, isolate)
+        BasicTracedReference::<Private>::get(&raw const (*this).data.base, isolate)
+    }
+}
+
+impl Construct<Isolate, Local<Private>> for WrappedData {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, isolate: *mut Isolate, data: Local<Private>) {
+        WrappedData::construct(this, isolate, data)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_WrapperWithTracedReferenceData_Test {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
+pub struct UnifiedHeapTestWrapperWithTracedReferenceDataTest {
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_WrapperWithTracedReferenceData_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTest_WrapperWithTracedReferenceData_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTest_WrapperWithTracedReferenceData_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTest_WrapperWithTracedReferenceData_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTest_WrapperWithTracedReferenceData_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTest_WrapperWithTracedReferenceData_Test),
-    pub Setup:
-        unsafe fn(*mut UnifiedHeapTest_WrapperWithTracedReferenceData_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTest_WrapperWithTracedReferenceData_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTest_WrapperWithTracedReferenceData_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: UnifiedHeapTest_WrapperWithTracedReferenceData_Test_vtable {
-        destroy: UnifiedHeapTest_WrapperWithTracedReferenceData_Test::dtor,
-        delete: |p0| unsafe {
-            UnifiedHeapTest_WrapperWithTracedReferenceData_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTest_WrapperWithTracedReferenceData_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl UnifiedHeapTest_WrapperWithTracedReferenceData_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+impl UnifiedHeapTestWrapperWithTracedReferenceDataTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let mut isolate = WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
         );
-        let mut live_wrap =
-            BasicPersistent::<WrappedData, StrongPersistentPolicy>::new(SourceLocation::Current(source_location {
-                __ptr_: __Cr_source_location___impl_value_bc386.p(),
-            }));
-        let _live_wrap = rt::guard(&raw mut live_wrap);
-        BasicPersistent::<WrappedData, StrongPersistentPolicy>::op_assign_WrappedData_ptr(
-            &raw mut live_wrap,
-            MakeGarbageCollected_WrappedData_7edf(
-                WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::allocation_handle(
-                    this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-                ),
-                &raw mut isolate,
-                &mut Private::New(
-                    isolate,
-                    String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
-                        isolate,
-                        rt::literal(b"test\0"),
-                        new_string_type::kNormal,
-                    ),
-                ),
-            ),
-        );
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::CollectGarbageWithoutEmbedderStack(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-            heap_sweeping_type::kAtomic,
-        );
-        let name = Private::Name(Local::<Private>::op_arrow(&WrappedData::data(
-            BasicPersistent::<WrappedData, StrongPersistentPolicy>::internal_Get_const_4bcfd(&raw const live_wrap),
+        rt::scoped!(BasicPersistent<WrappedData, StrongPersistentPolicy>, live_wrap = BasicPersistent::<WrappedData, StrongPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_553_VALUE.p() })));
+        BasicPersistent::<WrappedData, StrongPersistentPolicy>::assign_2(&raw mut live_wrap, make_garbage_collected_5::<*mut *mut Isolate, *mut Local<Private>, WrappedData, *mut *mut Isolate, Local<Private>>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>), &raw mut isolate, &mut Private::make(isolate, String::new_from_utf8_literal_with_type::<5, 5>(isolate, rt::literal(b"test\0"), NewStringType::Normal))));
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::collect_garbage_without_embedder_stack(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>, HeapSweepingType::Atomic);
+        let name = Private::name(Local::<Private>::arrow(&WrappedData::data(
+            BasicPersistent::<WrappedData, StrongPersistentPolicy>::get(&raw const live_wrap),
             isolate,
         )));
-        rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-        rt::check!(
-            String_::StringEquals(
-                Local::<String_>::op_arrow(&name.v8_As_const_432_fa655::<String_>()),
-                String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
-                    isolate,
-                    rt::literal(b"test\0"),
-                    new_string_type::kNormal
-                )
+        check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+        check!(
+            String::string_equals(
+                Local::<String>::arrow(&name.as_string()),
+                String::new_from_utf8_literal_with_type::<5, 5>(isolate, rt::literal(b"test\0"), NewStringType::Normal)
             ),
-            V8_Fatal,
             c"name.As<v8::String>()->StringEquals( v8::String::NewFromUtf8Literal(isolate, \"test\"))"
         );
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTest_WrapperWithTracedReferenceData_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UnifiedHeapTest_WrapperWithTracedReferenceData_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UNIFIED_HEAP_TEST_WRAPPER_WITH_TRACED_REFERENCE_DATA_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapTest_WrapperWithTracedReferenceData_Test_test_info_() {
-    *UnifiedHeapTest_WrapperWithTracedReferenceData_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_test_wrapper_with_traced_reference_data_test_test_info() {
+    *UNIFIED_HEAP_TEST_WRAPPER_WITH_TRACED_REFERENCE_DATA_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e99d);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestWrapperWithTracedReferenceDataTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"WrapperWithTracedReferenceData".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4890,196 +4606,165 @@ pub unsafe fn start_UnifiedHeapTest_WrapperWithTracedReferenceData_Test_test_inf
                 );
                 t_2.live()
             },
-            GetTypeId_UnifiedHeapTest(),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_unified_heap_test(),
+            SuiteApiResolverUnifiedHeapTest::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 776,
             ),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverUnifiedHeapTest::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 776,
             ),
-            unique_ptr_e99d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapTest_WrapperWithTracedReferenceData_Test>>(
-                    TestFactoryImpl::<UnifiedHeapTest_WrapperWithTracedReferenceData_Test>::internal_new_be14a(),
-                );
+            UniquePtrUnifiedHeapTestWrapperWithTracedReferenceDataTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestWrapperWithTracedReferenceDataTest>>(TestFactoryImplVtable::<UnifiedHeapTestWrapperWithTracedReferenceDataTest>::new_unified_heap_test_wrapper_with_traced_reference_data_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UnifiedHeapTest_WrapperWithTracedReferenceData_Test {
+impl UnifiedHeapTestWrapperWithTracedReferenceDataTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_TEST_WRAPPER_WITH_TRACED_REFERENCE_DATA_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
+pub struct UnifiedHeapTestWrapperWithTracedReferenceDataTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestWrapperWithTracedReferenceDataTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestWrapperWithTracedReferenceDataTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestWrapperWithTracedReferenceDataTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestWrapperWithTracedReferenceDataTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestWrapperWithTracedReferenceDataTest),
+    pub setup: unsafe fn(*mut UnifiedHeapTestWrapperWithTracedReferenceDataTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test),
-    pub Setup: unsafe fn(
-        *mut UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test_vtable>,
+pub static UNIFIED_HEAP_TEST_WRAPPER_WITH_TRACED_REFERENCE_DATA_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestWrapperWithTracedReferenceDataTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test_vtable {
-        destroy: UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test::dtor,
+    slots: UnifiedHeapTestWrapperWithTracedReferenceDataTestVtable {
+        destroy: UnifiedHeapTestWrapperWithTracedReferenceDataTest::destroy,
         delete: |p0| unsafe {
-            UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test::dtor(p0);
+            UnifiedHeapTestWrapperWithTracedReferenceDataTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapTestWrapperWithTracedReferenceDataTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        if !(*v8_flags.p()).minor_ms.to_bool() {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest {
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
+}
+
+impl UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if !(*V8_FLAGS.p()).minor_ms.to_bool() {
             return;
         }
-        if FlagValues::single_generation.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_bool() {
             return;
         }
         // Heap verification finalizes sweeping in the atomic pause.
-        if FlagValues::verify_heap.to_bool() {
+        if FlagValues::VERIFY_HEAP.to_bool() {
             return;
         }
-        let single_threaded_gc_flag = (*v8_flags.p()).single_threaded_gc.to_bool();
+        let single_threaded_gc_flag = (*V8_FLAGS.p()).single_threaded_gc.to_bool();
         // Single threaded gc force non-concurrent sweeping in cppgc, which makes
-        // CppHeap bail out of `FinishSweepingIfOutOfWork`.
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).single_threaded_gc, true);
-        rt::local!(manual_gc, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
-                WithCppHeap<WithDefaultPlatformMixin<Test>>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-                >,
-            ),
-        );
-        let _manual_gc = rt::guard(manual_gc);
-        let heap =
-            crate::src::execution::isolate::Isolate::heap(WithInternalIsolateMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-            >::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-                >,
-            ));
-        let cppheap = crate::src::heap::cppgc_js::cpp_heap::CppHeap::From(Heap::cpp_heap(heap));
-        crate::src::heap::cppgc_js::cpp_heap::CppHeap::UpdateGCCapabilitiesFromFlagsForTesting(cppheap);
-        Heap::CollectGarbage(
+        // CppHeap bail out of `finish_sweeping_if_out_of_work`.
+        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).single_threaded_gc, true);
+        rt::object!(manual_gc = ManualGCScope::construct(WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>)));
+        let heap = isolate::Isolate::heap(WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>));
+        let cppheap = cpp_heap::CppHeap::from(Heap::cpp_heap(heap));
+        cpp_heap::CppHeap::update_gc_capabilities_from_flags_for_testing(cppheap);
+        Heap::collect_garbage(
             heap,
-            OLD_SPACE,
-            garbage_collection_reason::kTesting,
-            kNoGCCallbackFlags,
-            StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
-            StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
+            AllocationSpace::OLD_SPACE,
+            GarbageCollectionReason::Testing,
+            NO_GC_CALLBACK_FLAGS,
+            StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
+            StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::from_move(true),
         );
-        rt::check!(Heap::sweeping_in_progress(heap), V8_Fatal, c"heap->sweeping_in_progress()");
-        rt::check!(
-            Sweeper::IsSweepingInProgress(HeapBase::sweeper(cppheap as *mut HeapBase)),
-            V8_Fatal,
+        check!(Heap::sweeping_in_progress(heap), c"heap->sweeping_in_progress()");
+        check!(
+            Sweeper::is_sweeping_in_progress(HeapBase::sweeper(cppheap as *mut HeapBase)),
             c"cppheap->sweeper().IsSweepingInProgress()"
         );
-        Heap::EnsureSweepingCompleted(
-            heap,
-            heap_sweeping_forced_finalization_mode::kV8Only,
-            complete_sweeping_reason::kTesting,
-        );
-        rt::check!(!Heap::sweeping_in_progress(heap), V8_Fatal, c"!heap->sweeping_in_progress()");
-        rt::check!(
-            Sweeper::IsSweepingInProgress(HeapBase::sweeper(cppheap as *mut HeapBase)),
-            V8_Fatal,
+        Heap::ensure_sweeping_completed(heap, SweepingForcedFinalizationMode::V8Only, CompleteSweepingReason::Testing);
+        check!(!Heap::sweeping_in_progress(heap), c"!heap->sweeping_in_progress()");
+        check!(
+            Sweeper::is_sweeping_in_progress(HeapBase::sweeper(cppheap as *mut HeapBase)),
             c"cppheap->sweeper().IsSweepingInProgress()"
         );
-        Heap::CollectGarbage(
+        Heap::collect_garbage(
             heap,
-            NEW_SPACE,
-            garbage_collection_reason::kTesting,
-            kNoGCCallbackFlags,
-            StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
-            StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
+            AllocationSpace::NEW_SPACE,
+            GarbageCollectionReason::Testing,
+            NO_GC_CALLBACK_FLAGS,
+            StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
+            StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::from_move(true),
         );
-        rt::check!(!Heap::major_sweeping_in_progress(heap), V8_Fatal, c"!heap->major_sweeping_in_progress()");
-        rt::check!(Heap::minor_sweeping_in_progress(heap), V8_Fatal, c"heap->minor_sweeping_in_progress()");
-        rt::check!(
-            Sweeper::IsSweepingInProgress(HeapBase::sweeper(cppheap as *mut HeapBase)),
-            V8_Fatal,
+        check!(!Heap::major_sweeping_in_progress(heap), c"!heap->major_sweeping_in_progress()");
+        check!(Heap::minor_sweeping_in_progress(heap), c"heap->minor_sweeping_in_progress()");
+        check!(
+            Sweeper::is_sweeping_in_progress(HeapBase::sweeper(cppheap as *mut HeapBase)),
             c"cppheap->sweeper().IsSweepingInProgress()"
         );
-        Sweeper::FinishIfRunning(HeapBase::sweeper(cppheap as *mut HeapBase));
-        rt::check!(!Heap::major_sweeping_in_progress(heap), V8_Fatal, c"!heap->major_sweeping_in_progress()");
-        rt::check!(Heap::minor_sweeping_in_progress(heap), V8_Fatal, c"heap->minor_sweeping_in_progress()");
-        rt::check!(
-            !Sweeper::IsSweepingInProgress(HeapBase::sweeper(cppheap as *mut HeapBase)),
-            V8_Fatal,
+        Sweeper::finish_if_running(HeapBase::sweeper(cppheap as *mut HeapBase));
+        check!(!Heap::major_sweeping_in_progress(heap), c"!heap->major_sweeping_in_progress()");
+        check!(Heap::minor_sweeping_in_progress(heap), c"heap->minor_sweeping_in_progress()");
+        check!(
+            !Sweeper::is_sweeping_in_progress(HeapBase::sweeper(cppheap as *mut HeapBase)),
             c"!cppheap->sweeper().IsSweepingInProgress()"
         );
-        Heap::EnsureSweepingCompleted(
+        Heap::ensure_sweeping_completed(
             heap,
-            heap_sweeping_forced_finalization_mode::kUnifiedHeap,
-            complete_sweeping_reason::kTesting,
+            SweepingForcedFinalizationMode::UnifiedHeap,
+            CompleteSweepingReason::Testing,
         );
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).single_threaded_gc, single_threaded_gc_flag);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test_VTABLE.0.0.slots as *const rt::Table;
+        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).single_threaded_gc, single_threaded_gc_flag);
     }
 }
 
-pub static UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static UNIFIED_HEAP_TEST_CPPGC_SWEEPING_DURING_MINOR_V8_SWEEPING_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test_test_info_() {
-    *UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_test_cppgc_sweeping_during_minor_v8_sweeping_test_test_info() {
+    *UNIFIED_HEAP_TEST_CPPGC_SWEEPING_DURING_MINOR_V8_SWEEPING_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_2ed5_e2ed5);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"CppgcSweepingDuringMinorV8Sweeping".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5090,33 +4775,67 @@ pub unsafe fn start_UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test_test
                 );
                 t_2.live()
             },
-            GetTypeId_UnifiedHeapTest(),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_unified_heap_test(),
+            SuiteApiResolverUnifiedHeapTest::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 795,
             ),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverUnifiedHeapTest::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 795,
             ),
-            __Cr_unique_ptr_2ed5_e2ed5::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test>>(
-                    TestFactoryImpl::<UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test>::internal_new_93aee(),
-                );
+            UniquePtrUnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest>>(TestFactoryImplVtable::<UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest>::new_unified_heap_test_cppgc_sweeping_during_minor_v8_sweeping_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UnifiedHeapTest_CppgcSweepingDuringMinorV8Sweeping_Test {
+impl UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_TEST_CPPGC_SWEEPING_DURING_MINOR_V8_SWEEPING_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest),
+    pub setup:
+        unsafe fn(*mut UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static UNIFIED_HEAP_TEST_CPPGC_SWEEPING_DURING_MINOR_V8_SWEEPING_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTestVtable {
+        destroy: UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest::destroy,
+        delete: |p0| unsafe {
+            UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapTestCppgcSweepingDuringMinorV8SweepingTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5128,137 +4847,111 @@ impl RandomGCIntervalTestSetter {
     #[inline]
     pub unsafe fn new() -> Self {
         let this = Self { _empty: 0 };
-        FlagValue::<i32>::Set_i32(
-            &raw mut (*v8_flags.p()).cppgc_random_gc_interval,
-            RandomGCIntervalTestSetter_new_kInterval,
+        FlagValue::<i32>::set(
+            &raw mut (*V8_FLAGS.p()).cppgc_random_gc_interval,
+            RANDOM_GC_INTERVAL_TEST_SETTER_INTERVAL,
         );
         this
     }
 }
 
-pub const RandomGCIntervalTestSetter_new_kInterval: i32 = 87;
+pub const RANDOM_GC_INTERVAL_TEST_SETTER_INTERVAL: i32 = 87;
 
 impl RandomGCIntervalTestSetter {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).cppgc_random_gc_interval, 0);
+    pub unsafe fn destroy(this: *mut Self) {
+        FlagValue::<i32>::set(&raw mut (*V8_FLAGS.p()).cppgc_random_gc_interval, 0);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapTestWithRandomGCInterval {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTestWithRandomGCInterval_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval),
-    pub delete: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval),
-    pub Setup: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTestWithRandomGCInterval_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTestWithRandomGCInterval_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: UnifiedHeapTestWithRandomGCInterval_vtable {
-        destroy: UnifiedHeapTestWithRandomGCInterval::dtor,
-        delete: |p0| unsafe {
-            UnifiedHeapTestWithRandomGCInterval::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
 
 impl UnifiedHeapTestWithRandomGCInterval {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn construct(this: *mut Self) {
         _ = RandomGCIntervalTestSetter::new();
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
         *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTestWithRandomGCInterval_VTABLE.0.0.slots as *const rt::Table;
+            &raw const UNIFIED_HEAP_TEST_WITH_RANDOM_GC_INTERVAL_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-        RandomGCIntervalTestSetter::dtor(this as *mut RandomGCIntervalTestSetter);
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        RandomGCIntervalTestSetter::destroy(this as *mut RandomGCIntervalTestSetter);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test {
-    pub base: UnifiedHeapTestWithRandomGCInterval,
+pub struct UnifiedHeapTestWithRandomGCIntervalVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval),
+    pub delete: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval),
+    pub setup: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test),
-    pub Setup: unsafe fn(
-        *mut UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test_vtable>,
+pub static UNIFIED_HEAP_TEST_WITH_RANDOM_GC_INTERVAL_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestWithRandomGCIntervalVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test_vtable {
-        destroy: UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test::dtor,
+    slots: UnifiedHeapTestWithRandomGCIntervalVtable {
+        destroy: UnifiedHeapTestWithRandomGCInterval::destroy,
         delete: |p0| unsafe {
-            UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test::dtor(p0);
+            UnifiedHeapTestWithRandomGCInterval::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        if (*v8_flags.p()).stress_incremental_marking.to_bool() {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest {
+    pub base: UnifiedHeapTestWithRandomGCInterval,
+}
+
+impl UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if (*V8_FLAGS.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        if (*v8_flags.p()).stress_concurrent_allocation.to_bool() {
+        if (*V8_FLAGS.p()).stress_concurrent_allocation.to_bool() {
             return;
         }
-        let cpp_heap = crate::src::heap::cppgc_js::cpp_heap::CppHeap::From(Heap::cpp_heap(
-            crate::src::execution::isolate::Isolate::heap(WithInternalIsolateMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-            >::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-                >,
-            )),
-        ));
+        let cpp_heap =
+            cpp_heap::CppHeap::from(
+                Heap::cpp_heap(
+                    isolate::Isolate::heap(
+                        WithInternalIsolateMixin::<
+                            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+                        >::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(
+                            this as *const WithInternalIsolateMixin<
+                                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+                            >,
+                        ),
+                    ),
+                ),
+            );
         let allocator = HeapBase::object_allocator(cpp_heap as *mut HeapBase);
         let initial_allocation_timeout = ObjectAllocator::get_allocation_timeout_for_testing(allocator);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGT_i32_i32(
+            cmp_helper_gt_i32(
                 &raw mut gtest_ar,
                 c"initial_allocation_timeout".as_ptr(),
                 c"0".as_ptr(),
@@ -5268,156 +4961,143 @@ impl UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::FatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         852,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
                 return;
             }
         }
-        let current_epoch = GCTracer::CurrentEpoch(Heap::tracer(crate::src::execution::isolate::Isolate::heap(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
-                WithCppHeap<WithDefaultPlatformMixin<Test>>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-                >,
-            ),
-        )));
+        let current_epoch =
+            GCTracer::current_epoch(
+                Heap::tracer(
+                    isolate::Isolate::heap(
+                        WithInternalIsolateMixin::<
+                            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+                        >::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(
+                            this as *const WithInternalIsolateMixin<
+                                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+                            >,
+                        ),
+                    ),
+                ),
+            );
         for _ in 0..initial_allocation_timeout.wrapping_sub(1) {
-            cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_f124e(WithUnifiedHeap::<
-                WithContextMixin<TestWithHeapInternals>,
-            >::allocation_handle(
-                this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-            ));
+            make_garbage_collected::<Wrappable, MakeGarbageCollectedTraitInternalAllocationDispatcher<Wrappable, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>));
         }
         // Expect no GC happened so far.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"current_epoch".as_ptr(),
                 c"isolate()->heap()->tracer()->CurrentEpoch()".as_ptr(),
                 &raw const current_epoch,
-                &GCTracer::CurrentEpoch(Heap::tracer(
-                    crate::src::execution::isolate::Isolate::heap(WithInternalIsolateMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-                    >::isolate::<
-                        WithCppHeap<WithDefaultPlatformMixin<Test>>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-                        >,
-                    )),
+                &GCTracer::current_epoch(Heap::tracer(
+                    isolate::Isolate::heap(
+                        WithInternalIsolateMixin::<
+                            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+                        >::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(
+                            this as *const WithInternalIsolateMixin<
+                                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+                            >,
+                        ),
+                    ),
                 )),
             );
-            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_4, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::ctor(t_4.p());
-                    let a_5 = t_4.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_6.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         858,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_6.live(), a_5);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
         // This allocation must cause a GC.
-        cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_f124e(WithUnifiedHeap::<
-            WithContextMixin<TestWithHeapInternals>,
-        >::allocation_handle(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        ));
+        make_garbage_collected::<Wrappable, MakeGarbageCollectedTraitInternalAllocationDispatcher<Wrappable, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_u32_u32(
+            EqHelper::compare_u32(
                 &raw mut gtest_ar,
                 c"current_epoch + 1".as_ptr(),
                 c"isolate()->heap()->tracer()->CurrentEpoch()".as_ptr(),
                 &current_epoch.wrapping_add(1),
-                &GCTracer::CurrentEpoch(Heap::tracer(
-                    crate::src::execution::isolate::Isolate::heap(WithInternalIsolateMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-                    >::isolate::<
-                        WithCppHeap<WithDefaultPlatformMixin<Test>>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
-                        >,
-                    )),
+                &GCTracer::current_epoch(Heap::tracer(
+                    isolate::Isolate::heap(
+                        WithInternalIsolateMixin::<
+                            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+                        >::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(
+                            this as *const WithInternalIsolateMixin<
+                                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+                            >,
+                        ),
+                    ),
                 )),
             );
-            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
-                    AssertHelper::ctor(
-                        t_9.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         861,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UnifiedHeapTestWithRandomGCInterval::ctor(this as *mut UnifiedHeapTestWithRandomGCInterval);
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static UNIFIED_HEAP_TEST_WITH_RANDOM_GC_INTERVAL_ALLOCATION_TIMEOUT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test_test_info_() {
-    *UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_test_with_random_gc_interval_allocation_timeout_test_test_info() {
+    *UNIFIED_HEAP_TEST_WITH_RANDOM_GC_INTERVAL_ALLOCATION_TIMEOUT_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0c4d);
-        <basic_string<i8>>::ctor_0(
-            t_1.p(),
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest);
+        <basic_string<i8>>::construct_with_s(
+            t.p(),
             c"UnifiedHeapTestWithRandomGCInterval".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        make_and_register_test_info(
+            t.live(),
             c"AllocationTimeout".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5428,375 +5108,375 @@ pub unsafe fn start_UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test_t
                 );
                 t_2.live()
             },
-            GetTypeId_f049(),
-            SuiteApiResolver::<UnifiedHeapTestWithRandomGCInterval>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_unified_heap_test_with_random_gc_interval(),
+            SuiteApiResolver::<UnifiedHeapTestWithRandomGCInterval>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 845,
             ),
-            SuiteApiResolver::<UnifiedHeapTestWithRandomGCInterval>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<UnifiedHeapTestWithRandomGCInterval>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 845,
             ),
-            unique_ptr_0c4d::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test>,
-                >(TestFactoryImpl::<
-                    UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test,
-                >::internal_new_ae8e1());
+            UniquePtrUnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest>>(TestFactoryImplVtable::<UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest>::new_unified_heap_test_with_random_gc_interval_allocation_timeout_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test {
+impl UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        UnifiedHeapTestWithRandomGCInterval::dtor(this as *mut UnifiedHeapTestWithRandomGCInterval);
+    pub unsafe fn construct(this: *mut Self) {
+        UnifiedHeapTestWithRandomGCInterval::construct(this as *mut UnifiedHeapTestWithRandomGCInterval);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_TEST_WITH_RANDOM_GC_INTERVAL_ALLOCATION_TIMEOUT_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        UnifiedHeapTestWithRandomGCInterval::destroy(this as *mut UnifiedHeapTestWithRandomGCInterval);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest),
+    pub setup:
+        unsafe fn(*mut UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static UNIFIED_HEAP_TEST_WITH_RANDOM_GC_INTERVAL_ALLOCATION_TIMEOUT_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTestVtable {
+        destroy: UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest::destroy,
+        delete: |p0| unsafe {
+            UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapTestWithRandomGCIntervalAllocationTimeoutTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadUsingV8Locker {
     pub base: Thread,
-    pub isolate_: *mut Isolate,
-    pub heap_: *mut crate::src::heap::cppgc_js::cpp_heap::CppHeap,
-    pub holder_: *mut BasicPersistent<Wrappable, StrongPersistentPolicy>,
+    pub isolate: *mut Isolate,
+    pub heap: *mut cpp_heap::CppHeap,
+    pub holder: *mut BasicPersistent<Wrappable, StrongPersistentPolicy>,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadUsingV8Locker_vtable {
-    pub destroy: unsafe fn(*mut ThreadUsingV8Locker),
-    pub delete: unsafe fn(*mut ThreadUsingV8Locker),
-    pub Run: unsafe fn(*mut ThreadUsingV8Locker),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut ThreadUsingV8Locker),
-    pub Dispatch: unsafe fn(*mut ThreadUsingV8Locker),
-}
-
-pub static ThreadUsingV8Locker_VTABLE: rt::Const<(rt::VTable<ThreadUsingV8Locker_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: ThreadUsingV8Locker_vtable {
-            destroy: ThreadUsingV8Locker::dtor,
-            delete: |p0| unsafe {
-                ThreadUsingV8Locker::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            Run: ThreadUsingV8Locker::Run,
-            NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-            Dispatch: |p0| unsafe { Thread::Dispatch(p0 as *mut Thread) },
-        },
-    },));
 
 impl ThreadUsingV8Locker {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
+    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
 
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn construct(
         this: *mut Self,
         isolate: *mut Isolate,
-        heap: *mut crate::src::heap::cppgc_js::cpp_heap::CppHeap,
+        heap: *mut cpp_heap::CppHeap,
         holder: *mut BasicPersistent<Wrappable, StrongPersistentPolicy>,
     ) {
-        Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"Thread using V8::Locker.".as_ptr(), 0));
-        (*this).base.vptr = &raw const ThreadUsingV8Locker_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_ = isolate;
-        (*this).heap_ = heap;
-        (*this).holder_ = holder;
+        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"Thread using V8::Locker.".as_ptr(), 0));
+        (*this).base.vptr = &raw const THREAD_USING_V8_LOCKER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).isolate = isolate;
+        (*this).heap = heap;
+        (*this).holder = holder;
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        rt::local!(locker, Locker);
-        Locker::ctor(locker, (*this).isolate_);
-        let _locker = rt::guard(locker);
-        let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
+    pub unsafe fn run(this: *mut Self) {
+        rt::object!(locker = Locker::construct((*this).isolate));
+        let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
         // This should not trigger a DCHECK (when allocating a persistent).
-        rt::local!(obj, BasicPersistent<Wrappable, StrongPersistentPolicy>);
-        BasicPersistent::<Wrappable, StrongPersistentPolicy>::internal_ctor_Wrappable_ptr_SourceLocation_e7e28(
-            obj,
-            cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_f124e(HeapBase::object_allocator(
-                (*this).heap_ as *mut HeapBase,
-            ) as *mut AllocationHandle),
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_37657.p() }),
+        rt::object!(
+            obj = BasicPersistent::<Wrappable, StrongPersistentPolicy>::construct_wrappable(
+                make_garbage_collected::<
+                    Wrappable,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<Wrappable, { CanContainMixins::No as i32 }>,
+                    0,
+                >(HeapBase::object_allocator((*this).heap as *mut HeapBase) as *mut AllocationHandle),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_438_VALUE.p() })
+            )
         );
-        let _obj = rt::guard(obj);
         // This should not trigger a DCHECK (when invoking prefinalizers).
-        InvokeMajorGC(crate::src::heap::cppgc_js::cpp_heap::CppHeap::isolate((*this).heap_));
+        invoke_major_gc(cpp_heap::CppHeap::isolate((*this).heap));
         // This should not trigger a DCHECK (upon assignment, due to pointer
         // policies).
-        BasicPersistent::<Wrappable, StrongPersistentPolicy>::op_assign_BasicPersistent_Wrappable_StrongPersistentPolicy_ref((*this).holder_, obj);
+        BasicPersistent::<Wrappable, StrongPersistentPolicy>::assign_basic_persistent((*this).holder, obj);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapMinimalTest_UsingV8Locker_Test {
-    pub base: WithIsolateMixin_WithCppHeap_TestWithPlatform,
+pub struct ThreadUsingV8LockerVtable {
+    pub destroy: unsafe fn(*mut ThreadUsingV8Locker),
+    pub delete: unsafe fn(*mut ThreadUsingV8Locker),
+    pub run: unsafe fn(*mut ThreadUsingV8Locker),
+    pub notify_started_and_dispatch: unsafe fn(*mut ThreadUsingV8Locker),
+    pub dispatch: unsafe fn(*mut ThreadUsingV8Locker),
 }
+
+pub static THREAD_USING_V8_LOCKER_VTABLE: rt::Const<(rt::VTable<ThreadUsingV8LockerVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ThreadUsingV8LockerVtable {
+            destroy: ThreadUsingV8Locker::destroy,
+            delete: |p0| unsafe {
+                ThreadUsingV8Locker::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            run: ThreadUsingV8Locker::run,
+            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
+            dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+        },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapMinimalTest_UsingV8Locker_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapMinimalTest_UsingV8Locker_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapMinimalTest_UsingV8Locker_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapMinimalTest_UsingV8Locker_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapMinimalTest_UsingV8Locker_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapMinimalTest_UsingV8Locker_Test),
-    pub Setup: unsafe fn(*mut UnifiedHeapMinimalTest_UsingV8Locker_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct UnifiedHeapMinimalTestUsingV8LockerTest {
+    pub base: WithIsolateMixinTestWithPlatformWithCppHeap,
 }
 
-pub static UnifiedHeapMinimalTest_UsingV8Locker_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapMinimalTest_UsingV8Locker_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: UnifiedHeapMinimalTest_UsingV8Locker_Test_vtable {
-        destroy: UnifiedHeapMinimalTest_UsingV8Locker_Test::dtor,
-        delete: |p0| unsafe {
-            UnifiedHeapMinimalTest_UsingV8Locker_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapMinimalTest_UsingV8Locker_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl UnifiedHeapMinimalTest_UsingV8Locker_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-        ) as *mut crate::src::execution::isolate::Isolate;
-        let cpp_heap = crate::src::heap::cppgc_js::cpp_heap::CppHeap::From(Heap::cpp_heap(
-            crate::src::execution::isolate::Isolate::heap(isolate),
-        ));
+impl UnifiedHeapMinimalTestUsingV8LockerTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let isolate = WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        ) as *mut isolate::Isolate;
+        let cpp_heap = cpp_heap::CppHeap::from(Heap::cpp_heap(isolate::Isolate::heap(isolate)));
         // The use of v8::Locker in this test should suppress DCHECKs and CHECKS
         // that enforce that the current thread is the creation thread of the heap
         // or of a persistent.
-        let mut obj =
-            BasicPersistent::<Wrappable, StrongPersistentPolicy>::new(SourceLocation::Current(source_location {
-                __ptr_: __Cr_source_location___impl_value_2624d.p(),
-            }));
-        let _obj = rt::guard(&raw mut obj);
+        rt::scoped!(BasicPersistent<Wrappable, StrongPersistentPolicy>, obj = BasicPersistent::<Wrappable, StrongPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_414_VALUE.p() })));
         {
-            rt::local!(locker, Locker);
-            Locker::ctor(
-                locker,
-                WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-                ),
+            rt::object!(
+                locker = Locker::construct(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+                ))
             );
-            let _locker = rt::guard(locker);
             let _isolate_scope =
-                rt::scoped(Isolate_Scope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+                rt::scoped(IsolateScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
                 )));
-            BasicPersistent::<Wrappable, StrongPersistentPolicy>::op_assign_Wrappable_ptr(
+            BasicPersistent::<Wrappable, StrongPersistentPolicy>::assign_2(
                 &raw mut obj,
-                cppgc_MakeGarbageCollected_Wrappable_AllocationHandle_ref_336_f124e(HeapBase::object_allocator(
-                    cpp_heap as *mut HeapBase,
-                )
-                    as *mut AllocationHandle),
+                make_garbage_collected::<
+                    Wrappable,
+                    MakeGarbageCollectedTraitInternalAllocationDispatcher<Wrappable, { CanContainMixins::No as i32 }>,
+                    0,
+                >(HeapBase::object_allocator(cpp_heap as *mut HeapBase) as *mut AllocationHandle),
             );
         }
         // Exit and unlock the isolate, allowing the thread to lock and enter.
-        let mut thread = make_unique_ThreadUsingV8Locker_0(
-            WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-            ),
-            cpp_heap,
-            &raw mut obj,
-        );
-        let _thread = rt::guard(&raw mut thread);
-        rt::check!(Thread::Start(thread.op_arrow() as *mut Thread), V8_Fatal, c"thread->Start()");
-        Thread::Join(thread.op_arrow() as *mut Thread);
-        {
-            rt::local!(locker, Locker);
-            Locker::ctor(
-                locker,
-                WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+        rt::scoped!(
+            UniquePtrThreadUsingV8Locker,
+            thread = make_unique_0_thread_using_v8_locker(
+                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap
                 ),
-            );
-            let _locker_2 = rt::guard(locker);
-            let _isolate_scope_2 =
-                rt::scoped(Isolate_Scope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-                    this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
-                )));
-            BasicPersistent::<Wrappable, StrongPersistentPolicy>::internal_Clear_c443d(&raw mut obj);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_ctor_964b7(
-            this as *mut WithIsolateMixin_WithCppHeap_TestWithPlatform,
+                cpp_heap,
+                &raw mut obj
+            )
         );
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapMinimalTest_UsingV8Locker_Test_VTABLE.0.0.slots as *const rt::Table;
+        check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
+        Thread::join(thread.arrow() as *mut Thread);
+        {
+            rt::object!(
+                locker = Locker::construct(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+                ))
+            );
+            let _isolate_scope =
+                rt::scoped(IsolateScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                )));
+            BasicPersistent::<Wrappable, StrongPersistentPolicy>::clear(&raw mut obj);
+        }
     }
 }
 
-pub static UnifiedHeapMinimalTest_UsingV8Locker_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UNIFIED_HEAP_MINIMAL_TEST_USING_V8_LOCKER_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapMinimalTest_UsingV8Locker_Test_test_info_() {
-    *UnifiedHeapMinimalTest_UsingV8Locker_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_minimal_test_using_v8_locker_test_test_info() {
+    *UNIFIED_HEAP_MINIMAL_TEST_USING_V8_LOCKER_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_57da_757da);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapMinimalTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"UsingV8Locker".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 900);
-            t_2.live()
-        }, GetTypeId_0f11(), SuiteApiResolver::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), 900), SuiteApiResolver::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(), 900), __Cr_unique_ptr_57da_757da::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapMinimalTest_UsingV8Locker_Test>>(TestFactoryImpl::<UnifiedHeapMinimalTest_UsingV8Locker_Test>::internal_new_585e0());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        rt::temp!(t_4, UniquePtrUnifiedHeapMinimalTestUsingV8LockerTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapMinimalTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
+            c"UsingV8Locker".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::construct(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::construct_with_s(
+                            t_3.p(),
+                            c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    900,
+                );
+                t_2.live()
+            },
+            get_type_id_test_with_platform_with_cpp_heap_with_isolate_mixin(),
+            SuiteApiResolver::<WithIsolateMixinTestWithPlatformWithCppHeap>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                900,
+            ),
+            SuiteApiResolver::<WithIsolateMixinTestWithPlatformWithCppHeap>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
+                900,
+            ),
+            UniquePtrUnifiedHeapMinimalTestUsingV8LockerTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapMinimalTestUsingV8LockerTest>>(TestFactoryImplVtable::<UnifiedHeapMinimalTestUsingV8LockerTest>::new_unified_heap_minimal_test_using_v8_locker_test());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
-impl UnifiedHeapMinimalTest_UsingV8Locker_Test {
+impl UnifiedHeapMinimalTestUsingV8LockerTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_dtor_c29bf(
-            this as *mut WithIsolateMixin_WithCppHeap_TestWithPlatform,
+    pub unsafe fn construct(this: *mut Self) {
+        WithIsolateMixinTestWithPlatformWithCppHeap::construct(
+            this as *mut WithIsolateMixinTestWithPlatformWithCppHeap,
         );
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_MINIMAL_TEST_USING_V8_LOCKER_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithIsolateMixinTestWithPlatformWithCppHeap::destroy(this as *mut WithIsolateMixinTestWithPlatformWithCppHeap);
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapMinimalTestUsingV8LockerTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapMinimalTestUsingV8LockerTest),
+    pub delete: unsafe fn(*mut UnifiedHeapMinimalTestUsingV8LockerTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapMinimalTestUsingV8LockerTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapMinimalTestUsingV8LockerTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapMinimalTestUsingV8LockerTest),
+    pub setup: unsafe fn(*mut UnifiedHeapMinimalTestUsingV8LockerTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static UNIFIED_HEAP_MINIMAL_TEST_USING_V8_LOCKER_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapMinimalTestUsingV8LockerTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: UnifiedHeapMinimalTestUsingV8LockerTestVtable {
+        destroy: UnifiedHeapMinimalTestUsingV8LockerTest::destroy,
+        delete: |p0| unsafe {
+            UnifiedHeapMinimalTestUsingV8LockerTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapMinimalTestUsingV8LockerTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WrappedWithConservativeGCInCtor {
-    pub data_: TracedReference<Private>,
+    pub data: TracedReference<Private>,
 }
 
 impl WrappedWithConservativeGCInCtor {
     #[inline]
-    pub unsafe fn ctor_Lambda(
+    pub unsafe fn construct(
         this: *mut Self,
         isolate: *mut Isolate,
         data: Local<Private>,
-        gc: UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_TestBody_Lambda,
+        gc: UnifiedHeapTestWrappedWithConservativeGCInCtorTestTestBodyClosure,
     ) {
-        TracedReference::<Private>::ctor_Isolate_ptr(&raw mut (*this).data_, isolate, data);
-        // A GC here means that the object is in construction and data_ will be
+        TracedReference::<Private>::construct_with_isolate(&raw mut (*this).data, isolate, data);
+        // A GC here means that the object is in construction and data will be
         // traced conservatively. If we miss out on handling the TracedReference it
         // will be zapped.
-        UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_TestBody_Lambda::call(&raw const gc);
+        UnifiedHeapTestWrappedWithConservativeGCInCtorTestTestBodyClosure::call(&raw const gc);
     }
 
     #[inline]
-    pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {
+    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
         // For completeness only as GC in ctor won't use the `Trace()` method.
-        Visitor::Trace_172::<Private>(visitor, &raw const (*this).data_);
+        Visitor::trace_object::<TracedReference<Private>, TraceTrait<TracedReference<Private>>>(
+            visitor,
+            &raw const (*this).data,
+        );
     }
 
     #[inline]
     pub unsafe fn data(this: *mut Self, isolate: *mut Isolate) -> Local<Private> {
-        BasicTracedReference::<Private>::Get(&raw const (*this).data_.base, isolate)
+        BasicTracedReference::<Private>::get(&raw const (*this).data.base, isolate)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
+pub struct UnifiedHeapTestWrappedWithConservativeGCInCtorTest {
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test),
-    pub Setup:
-        unsafe fn(*mut UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_vtable {
-        destroy: UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test::dtor,
-        delete: |p0| unsafe {
-            UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        let mut isolate = WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
+impl UnifiedHeapTestWrappedWithConservativeGCInCtorTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        let mut isolate = WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
+            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
         );
-        let object = MakeGarbageCollected_39a8(
-            WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::allocation_handle(
-                this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-            ),
-            &raw mut isolate,
-            &mut Private::New(
-                isolate,
-                String_::NewFromUtf8Literal_i8_array_ref::<5, 5>(
-                    isolate,
-                    rt::literal(b"test\0"),
-                    new_string_type::kNormal,
-                ),
-            ),
-            &mut UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_TestBody_Lambda { this_: this },
-        );
-        let name = Private::Name(Local::<Private>::op_arrow(&WrappedWithConservativeGCInCtor::data(object, isolate)));
-        rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_VTABLE.0.0.slots as *const rt::Table;
+        let object = make_garbage_collected_allocation_handle_7::<*mut Isolate, Local<Private>, UnifiedHeapTestWrappedWithConservativeGCInCtorTestTestBodyClosure, WrappedWithConservativeGCInCtor, Local<Private>, UnifiedHeapTestWrappedWithConservativeGCInCtorTestTestBodyClosure>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>), &raw mut isolate, &mut Private::make(isolate, String::new_from_utf8_literal_with_type::<5, 5>(isolate, rt::literal(b"test\0"), NewStringType::Normal)), &mut UnifiedHeapTestWrappedWithConservativeGCInCtorTestTestBodyClosure { this_: this });
+        let name = Private::name(Local::<Private>::arrow(&WrappedWithConservativeGCInCtor::data(object, isolate)));
+        check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
     }
 }
 
-pub static UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static UNIFIED_HEAP_TEST_WRAPPED_WITH_CONSERVATIVE_GC_IN_CTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_test_info_() {
-    *UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_test_wrapped_with_conservative_gc_in_ctor_test_test_info() {
+    *UNIFIED_HEAP_TEST_WRAPPED_WITH_CONSERVATIVE_GC_IN_CTOR_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2b97);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestWrappedWithConservativeGCInCtorTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"WrappedWithConservativeGCInCtor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5807,184 +5487,155 @@ pub unsafe fn start_UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_test_in
                 );
                 t_2.live()
             },
-            GetTypeId_UnifiedHeapTest(),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_unified_heap_test(),
+            SuiteApiResolverUnifiedHeapTest::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 954,
             ),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverUnifiedHeapTest::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 954,
             ),
-            unique_ptr_2b97::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test>>(
-                    TestFactoryImpl::<UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test>::internal_new_3d889(),
-                );
+            UniquePtrUnifiedHeapTestWrappedWithConservativeGCInCtorTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestWrappedWithConservativeGCInCtorTest>>(TestFactoryImplVtable::<UnifiedHeapTestWrappedWithConservativeGCInCtorTest>::new_unified_heap_test_wrapped_with_conservative_gc_in_ctor_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_TestBody_Lambda {
-    pub this_: *mut UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test,
+pub struct UnifiedHeapTestWrappedWithConservativeGCInCtorTestTestBodyClosure {
+    pub this_: *mut UnifiedHeapTestWrappedWithConservativeGCInCtorTest,
 }
 
-impl UnifiedHeapTest_WrappedWithConservativeGCInCtor_Test_TestBody_Lambda {
+impl UnifiedHeapTestWrappedWithConservativeGCInCtorTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::CollectGarbageWithEmbedderStack(
-            (*this).this_ as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-            heap_sweeping_type::kAtomic,
-        );
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::collect_garbage_with_embedder_stack((*this).this_ as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>, HeapSweepingType::Atomic);
+    }
+}
+
+impl UnifiedHeapTestWrappedWithConservativeGCInCtorTest {
+    #[inline]
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_TEST_WRAPPED_WITH_CONSERVATIVE_GC_IN_CTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test {
-    pub base: WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
+pub struct UnifiedHeapTestWrappedWithConservativeGCInCtorTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestWrappedWithConservativeGCInCtorTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestWrappedWithConservativeGCInCtorTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestWrappedWithConservativeGCInCtorTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestWrappedWithConservativeGCInCtorTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestWrappedWithConservativeGCInCtorTest),
+    pub setup: unsafe fn(*mut UnifiedHeapTestWrappedWithConservativeGCInCtorTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_vtable {
-    pub destroy: unsafe fn(*mut UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test),
-    pub delete: unsafe fn(*mut UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test),
-    pub SetUp: unsafe fn(*mut UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test),
-    pub TearDown: unsafe fn(*mut UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test),
-    pub TestBody: unsafe fn(*mut UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test),
-    pub Setup: unsafe fn(
-        *mut UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test,
-    ) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_VTABLE: rt::Const<(
-    rt::VTable<UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_vtable>,
+pub static UNIFIED_HEAP_TEST_WRAPPED_WITH_CONSERVATIVE_GC_IN_CTOR_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestWrappedWithConservativeGCInCtorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_vtable {
-        destroy: UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test::dtor,
+    slots: UnifiedHeapTestWrappedWithConservativeGCInCtorTestVtable {
+        destroy: UnifiedHeapTestWrappedWithConservativeGCInCtorTest::destroy,
         delete: |p0| unsafe {
-            UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test::dtor(p0);
+            UnifiedHeapTestWrappedWithConservativeGCInCtorTest::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapTestWrappedWithConservativeGCInCtorTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
 
-impl UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        if (*v8_flags.p()).stress_incremental_marking.to_bool() {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest {
+    pub base: WithUnifiedHeapVtable<
+        WithContextMixinVtable<
+            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+        >,
+    >,
+}
+
+impl UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        if (*V8_FLAGS.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        if (*v8_flags.p()).stress_concurrent_allocation.to_bool() {
+        if (*V8_FLAGS.p()).stress_concurrent_allocation.to_bool() {
             return;
         }
         // This test should ensure that we trigger GC on cppgc allocations even when
         // incremental marking is disabled.
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).incremental_marking, false);
-        let initial_gc_count = Heap::ms_count(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
+        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).incremental_marking, false);
+        let initial_gc_count = Heap::ms_count(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin));
         // Set the allocation limits close to current consumption to trigger GC
         // quickly.
-        let current_old =
-            Heap::OldGenerationConsumedBytes(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
-        let current_global =
-            Heap::GlobalConsumedBytes(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
-        HeapLimits::SetAllocationLimit(
-            Heap::limits(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
-            current_old.wrapping_add((512 * KB) as usize),
-            current_global.wrapping_add((512 * KB) as usize),
-            c"TestBody".as_ptr(),
-        );
+        let current_old = Heap::old_generation_consumed_bytes(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin));
+        let current_global = Heap::global_consumed_bytes(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin));
+        HeapLimits::set_allocation_limit(Heap::limits(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)), current_old.wrapping_add((512 * KB) as usize), current_global.wrapping_add((512 * KB) as usize), c"TestBody".as_ptr());
         let mut i: usize = 0;
-        while i < UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_TestBody_kMaxAllocations
-            && Heap::ms_count(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)) == initial_gc_count
-        {
-            MakeGarbageCollected_Wrappable_AdditionalBytes(
-                WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::allocation_handle(
-                    this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-                ),
-                AdditionalBytes::new(
-                    UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_TestBody_kAllocationSize as u32,
-                ),
-            );
+        while i < MAX_ALLOCATIONS && Heap::ms_count(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)) == initial_gc_count {
+            make_garbage_collected_with_additional_bytes_2::<Wrappable>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>), AdditionalBytes::new(ALLOCATION_SIZE as u32));
             i += 1;
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperGT_i32_i32(
-                &raw mut gtest_ar,
-                c"heap()->ms_count()".as_ptr(),
-                c"initial_gc_count".as_ptr(),
-                &Heap::ms_count(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
-                &raw const initial_gc_count,
-            );
+            cmp_helper_gt_i32(&raw mut gtest_ar, c"heap()->ms_count()".as_ptr(), c"initial_gc_count".as_ptr(), &Heap::ms_count(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)), &raw const initial_gc_count);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = Message::op_shl_i8_array_ref::<98>(t_1.live(), rt::literal(b"GC should have been triggered when allocation limits are reached even without incremental marking\0")) as *const Message;
-                    AssertHelper::ctor(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = Message::shl_i8_array::<98>(t.live(), rt::literal(b"GC should have been triggered when allocation limits are reached even without incremental marking\0")) as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         992,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_3.live(), a_2);
+                    AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_ctor_f1083(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_VTABLE.0.0.slots as *const rt::Table;
-    }
 }
 
-pub static UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_test_info_: rt::Late<*mut TestInfo> =
+pub static UNIFIED_HEAP_TEST_TRIGGER_GC_WITH_NO_INCREMENTAL_MARKING_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
     rt::Late::zeroed();
 
-pub unsafe fn start_UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_test_info_() {
-    *UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_unified_heap_test_trigger_gc_with_no_incremental_marking_test_test_info() {
+    *UNIFIED_HEAP_TEST_TRIGGER_GC_WITH_NO_INCREMENTAL_MARKING_TEST_TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_b264_ab264);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrUnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"TriggerGCWithNoIncrementalMarking".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5995,34 +5646,68 @@ pub unsafe fn start_UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_test_
                 );
                 t_2.live()
             },
-            GetTypeId_UnifiedHeapTest(),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_type_id_unified_heap_test(),
+            SuiteApiResolverUnifiedHeapTest::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 969,
             ),
-            SuiteApiResolver_UnifiedHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolverUnifiedHeapTest::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                 969,
             ),
-            __Cr_unique_ptr_b264_ab264::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test>>(
-                    TestFactoryImpl::<UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test>::internal_new_09aea(),
-                );
+            UniquePtrUnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest>>(TestFactoryImplVtable::<UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest>::new_unified_heap_test_trigger_gc_with_no_incremental_marking_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test {
+pub const ALLOCATION_SIZE: usize = (16 * KB) as usize;
+
+pub const MAX_ALLOCATIONS: usize = KB as usize;
+
+impl UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithUnifiedHeap::<WithContextMixin<TestWithHeapInternals>>::internal_dtor_17a71(
-            this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
-        );
+    pub unsafe fn construct(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        *(this as *mut *const rt::Table) =
+            &raw const UNIFIED_HEAP_TEST_TRIGGER_GC_WITH_NO_INCREMENTAL_MARKING_TEST_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
     }
 }
 
-pub const UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_TestBody_kAllocationSize: usize = (16 * KB) as usize;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest),
+    pub delete: unsafe fn(*mut UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest),
+    pub setup:
+        unsafe fn(*mut UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
 
-pub const UnifiedHeapTest_TriggerGCWithNoIncrementalMarking_Test_TestBody_kMaxAllocations: usize = KB as usize;
+pub static UNIFIED_HEAP_TEST_TRIGGER_GC_WITH_NO_INCREMENTAL_MARKING_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTestVtable {
+        destroy: UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest::destroy,
+        delete: |p0| unsafe {
+            UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: UnifiedHeapTestTriggerGCWithNoIncrementalMarkingTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));

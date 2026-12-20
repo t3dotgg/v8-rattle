@@ -4,7 +4,7 @@
 //
 // From src/wasm/baseline/liftoff-assembler-defs.h
 
-use crate::src::codegen::x64::register_x64::{Register, r12};
+use crate::src::codegen::x64::register_x64::{R12, Register};
 
 /// For the "WasmLiftoffFrameSetup" builtin.
-pub const kLiftoffFrameSetupFunctionReg: Register = r12;
+pub const LIFTOFF_FRAME_SETUP_FUNCTION_REG: Register = R12;

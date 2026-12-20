@@ -5,12 +5,13 @@
 // From test/unittests/libplatform/worker-thread-unittest.cc
 
 use crate::include::v8_platform::Task;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Task_abff1, make_unique_T_712, unique_ptr_0534, unique_ptr_StrictMock_MockTask, unique_ptr_c88a,
+use crate::lib::functional::function_6;
+use crate::lib::memory::{
+    UniquePtrMockTask, UniquePtrTask, UniquePtrWorkerThreadTestBasicTest, UniquePtrWorkerThreadTestPostSingleTaskTest,
+    allocator, make_unique,
 };
 use crate::lib::string::basic_string;
-use crate::lib::tuple::__Cr_tuple_ae173;
+use crate::lib::tuple::tuple_5;
 use crate::src::libplatform::task_queue::TaskQueue;
 use crate::src::libplatform::worker_thread::WorkerThread;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_nice_strict::StrictMock;
@@ -19,153 +20,115 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::WithoutMatchers;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
+use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MockTask {
     pub base: Task,
-    pub gmock00_Run_22: FunctionMocker,
-    pub gmock00_Die_23: FunctionMocker,
+    pub gmock00_run_22: FunctionMocker,
+    pub gmock00_die_23: FunctionMocker,
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MockTask_vtable {
-    pub destroy: unsafe fn(*mut MockTask),
-    pub delete: unsafe fn(*mut MockTask),
-    pub Run: unsafe fn(*mut MockTask),
-}
-
-pub static MockTask_VTABLE: rt::Const<(rt::VTable<MockTask_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: MockTask_vtable {
-        destroy: MockTask::dtor,
-        delete: |p0| unsafe {
-            MockTask::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: MockTask::Run,
-    },
-},));
 
 impl MockTask {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn construct(this: *mut Self) {
         *(this as *mut Task) = Task::new();
-        (*this).base.vptr = &raw const MockTask_VTABLE.0.0.slots as *const rt::Table;
-        FunctionMocker::internal_ctor_70130(&raw mut (*this).gmock00_Run_22);
-        FunctionMocker::internal_ctor_70130(&raw mut (*this).gmock00_Die_23);
+        (*this).base.vptr = &raw const MOCK_TASK_VTABLE.0.0.slots as *const rt::Table;
+        FunctionMocker::construct_12(&raw mut (*this).gmock00_run_22);
+        FunctionMocker::construct_12(&raw mut (*this).gmock00_die_23);
     }
 
     /// See issue v8:8185
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*this).base.vptr = &raw const MockTask_VTABLE.0.0.slots as *const rt::Table;
-        Self::Die(this);
-        FunctionMocker::internal_dtor_d488c(&raw mut (*this).gmock00_Die_23);
-        FunctionMocker::internal_dtor_d488c(&raw mut (*this).gmock00_Run_22);
-        Task::dtor(this as *mut Task);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = &raw const MOCK_TASK_VTABLE.0.0.slots as *const rt::Table;
+        Self::die(this);
+        FunctionMocker::destroy_12(&raw mut (*this).gmock00_die_23);
+        FunctionMocker::destroy_12(&raw mut (*this).gmock00_run_22);
+        Task::destroy(this as *mut Task);
     }
 
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        UntypedFunctionMockerBase::SetOwnerAndName(
-            &raw mut (*this).gmock00_Run_22.base,
+    pub unsafe fn run(this: *mut Self) {
+        UntypedFunctionMockerBase::set_owner_and_name(
+            &raw mut (*this).gmock00_run_22.base,
             this as *const rt::c_void,
             c"Run".as_ptr(),
         );
-        FunctionMocker::internal_Invoke_cc88f(&raw mut (*this).gmock00_Run_22);
+        FunctionMocker::invoke_fn(&raw mut (*this).gmock00_run_22);
     }
 
     #[inline]
-    pub unsafe fn gmock_Run(this: *mut Self) -> MockSpec<__Cr_tuple_ae173> {
-        UntypedFunctionMockerBase::RegisterOwner(&raw mut (*this).gmock00_Run_22.base, this as *const rt::c_void);
-        FunctionMocker::With(&raw mut (*this).gmock00_Run_22)
+    pub unsafe fn gmock_run(this: *mut Self) -> MockSpec<tuple_5> {
+        UntypedFunctionMockerBase::register_owner(&raw mut (*this).gmock00_run_22.base, this as *const rt::c_void);
+        FunctionMocker::with_2(&raw mut (*this).gmock00_run_22)
     }
 
     #[inline]
-    pub unsafe fn Die(this: *mut Self) {
-        UntypedFunctionMockerBase::SetOwnerAndName(
-            &raw mut (*this).gmock00_Die_23.base,
+    pub unsafe fn die(this: *mut Self) {
+        UntypedFunctionMockerBase::set_owner_and_name(
+            &raw mut (*this).gmock00_die_23.base,
             this as *const rt::c_void,
             c"Die".as_ptr(),
         );
-        FunctionMocker::internal_Invoke_cc88f(&raw mut (*this).gmock00_Die_23);
+        FunctionMocker::invoke_fn(&raw mut (*this).gmock00_die_23);
     }
 
     #[inline]
-    pub unsafe fn gmock_Die(this: *mut Self) -> MockSpec<__Cr_tuple_ae173> {
-        UntypedFunctionMockerBase::RegisterOwner(&raw mut (*this).gmock00_Die_23.base, this as *const rt::c_void);
-        FunctionMocker::With(&raw mut (*this).gmock00_Die_23)
+    pub unsafe fn gmock_die(this: *mut Self) -> MockSpec<tuple_5> {
+        UntypedFunctionMockerBase::register_owner(&raw mut (*this).gmock00_die_23.base, this as *const rt::c_void);
+        FunctionMocker::with_2(&raw mut (*this).gmock00_die_23)
     }
 }
 
-/// Needs to be in v8::platform due to BlockUntilQueueEmptyForTesting
-/// being private.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WorkerThreadTest_PostSingleTask_Test {
-    pub base: Test,
+pub struct MockTaskVtable {
+    pub destroy: unsafe fn(*mut MockTask),
+    pub delete: unsafe fn(*mut MockTask),
+    pub run: unsafe fn(*mut MockTask),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WorkerThreadTest_PostSingleTask_Test_vtable {
-    pub destroy: unsafe fn(*mut WorkerThreadTest_PostSingleTask_Test),
-    pub delete: unsafe fn(*mut WorkerThreadTest_PostSingleTask_Test),
-    pub SetUp: unsafe fn(*mut WorkerThreadTest_PostSingleTask_Test),
-    pub TearDown: unsafe fn(*mut WorkerThreadTest_PostSingleTask_Test),
-    pub TestBody: unsafe fn(*mut WorkerThreadTest_PostSingleTask_Test),
-    pub Setup: unsafe fn(*mut WorkerThreadTest_PostSingleTask_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WorkerThreadTest_PostSingleTask_Test_VTABLE: rt::Const<(
-    rt::VTable<WorkerThreadTest_PostSingleTask_Test_vtable>,
-)> = rt::Const::new((rt::VTable {
+pub static MOCK_TASK_VTABLE: rt::Const<(rt::VTable<MockTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WorkerThreadTest_PostSingleTask_Test_vtable {
-        destroy: WorkerThreadTest_PostSingleTask_Test::dtor,
+    slots: MockTaskVtable {
+        destroy: MockTask::destroy,
         delete: |p0| unsafe {
-            WorkerThreadTest_PostSingleTask_Test::dtor(p0);
+            MockTask::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: WorkerThreadTest_PostSingleTask_Test::TestBody,
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        run: MockTask::run,
     },
 },));
 
-impl WorkerThreadTest_PostSingleTask_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(queue, TaskQueue);
-        TaskQueue::ctor(queue);
-        let _queue = rt::guard(queue);
-        rt::local!(thread1, WorkerThread);
-        WorkerThread::ctor(thread1, queue);
-        let _thread1 = rt::guard(thread1);
-        rt::local!(thread2, WorkerThread);
-        WorkerThread::ctor(thread2, queue);
-        let _thread2 = rt::guard(thread2);
-        rt::local!(s, InSequence);
-        InSequence::ctor(s);
-        let _s = rt::guard(s);
-        let p_1 = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
-        StrictMock::<MockTask>::testing_ctor_62251(p_1);
-        let mut task = unique_ptr_StrictMock_MockTask::new_165(p_1);
-        let _task = rt::guard(&raw mut task);
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Run(task.get() as *mut MockTask),
-                WithoutMatchers::Get(),
+/// Needs to be in v8::platform due to block_until_queue_empty_for_testing
+/// being private.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WorkerThreadTestPostSingleTaskTest {
+    pub base: Test,
+}
+
+impl WorkerThreadTestPostSingleTaskTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(queue = TaskQueue::construct());
+        rt::object!(thread1 = WorkerThread::construct(queue));
+        rt::object!(thread2 = WorkerThread::construct(queue));
+        rt::object!(s = InSequence::construct());
+        let p = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
+        StrictMock::<MockTask>::construct(p);
+        rt::scoped!(UniquePtrMockTask, task = UniquePtrMockTask::with_p(p));
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_run(task.get() as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/worker-thread-unittest.cc".as_ptr(),
@@ -173,10 +136,10 @@ impl WorkerThreadTest_PostSingleTask_Test {
             c"*task.get()".as_ptr(),
             c"Run()".as_ptr(),
         );
-        MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-            MockSpec::<__Cr_tuple_ae173>::call(
-                &mut MockTask::gmock_Die(task.get() as *mut MockTask),
-                WithoutMatchers::Get(),
+        MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+            MockSpec::<tuple_5>::call(
+                &mut MockTask::gmock_die(task.get() as *mut MockTask),
+                WithoutMatchers::get(),
                 std::ptr::null_mut::<rt::c_void>(),
             ),
             c"../../test/unittests/libplatform/worker-thread-unittest.cc".as_ptr(),
@@ -184,43 +147,35 @@ impl WorkerThreadTest_PostSingleTask_Test {
             c"*task.get()".as_ptr(),
             c"Die()".as_ptr(),
         );
-        TaskQueue::Append(
+        TaskQueue::append(
             queue,
-            __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<StrictMock<MockTask>>(&raw mut task),
+            UniquePtrTask::from_unique_ptr::<UniquePtrMockTask, StrictMock<MockTask>>(&raw mut task),
         );
         // The next call should not time out.
-        TaskQueue::BlockUntilQueueEmptyForTesting(queue);
-        TaskQueue::Terminate(queue);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const WorkerThreadTest_PostSingleTask_Test_VTABLE.0.0.slots as *const rt::Table;
-        // Needs to be in v8::platform due to BlockUntilQueueEmptyForTesting
-        // being private.
+        TaskQueue::block_until_queue_empty_for_testing(queue);
+        TaskQueue::terminate(queue);
     }
 }
 
-pub static WorkerThreadTest_PostSingleTask_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_WorkerThreadTest_PostSingleTask_Test_test_info_() {
-    *WorkerThreadTest_PostSingleTask_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
+pub unsafe fn start_test_info() {
+    *TEST_INFO.start() = {
+        rt::temp!(t, basic_string<i8>);
         rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c88a);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkerThreadTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
+        rt::temp!(t_4, UniquePtrWorkerThreadTestPostSingleTaskTest);
+        <basic_string<i8>>::construct_with_s(t.p(), c"WorkerThreadTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        make_and_register_test_info(
+            t.live(),
             c"PostSingleTask".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
             {
-                CodeLocation::ctor_string(
+                CodeLocation::construct(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::ctor_0(
+                        <basic_string<i8>>::construct_with_s(
                             t_3.p(),
                             c"../../test/unittests/libplatform/worker-thread-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -231,83 +186,83 @@ pub unsafe fn start_WorkerThreadTest_PostSingleTask_Test_test_info_() {
                 );
                 t_2.live()
             },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/libplatform/worker-thread-unittest.cc".as_ptr(),
                 30,
             ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
                 c"../../test/unittests/libplatform/worker-thread-unittest.cc".as_ptr(),
                 30,
             ),
-            unique_ptr_c88a::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<WorkerThreadTest_PostSingleTask_Test>>(TestFactoryImpl::<
-                        WorkerThreadTest_PostSingleTask_Test,
-                    >::internal_new_71f76(
-                    ));
+            UniquePtrWorkerThreadTestPostSingleTaskTest::release({
+                *t_4.p() = make_unique::<TestFactoryImplVtable<WorkerThreadTestPostSingleTaskTest>>(TestFactoryImplVtable::<WorkerThreadTestPostSingleTaskTest>::new_worker_thread_test_post_single_task_test());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
     };
 }
 
-impl WorkerThreadTest_PostSingleTask_Test {
+impl WorkerThreadTestPostSingleTaskTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const WORKER_THREAD_TEST_POST_SINGLE_TASK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        // Needs to be in v8::platform due to block_until_queue_empty_for_testing
+        // being private.
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WorkerThreadTest_Basic_Test {
+pub struct WorkerThreadTestPostSingleTaskTestVtable {
+    pub destroy: unsafe fn(*mut WorkerThreadTestPostSingleTaskTest),
+    pub delete: unsafe fn(*mut WorkerThreadTestPostSingleTaskTest),
+    pub set_up: unsafe fn(*mut WorkerThreadTestPostSingleTaskTest),
+    pub tear_down: unsafe fn(*mut WorkerThreadTestPostSingleTaskTest),
+    pub test_body: unsafe fn(*mut WorkerThreadTestPostSingleTaskTest),
+    pub setup: unsafe fn(*mut WorkerThreadTestPostSingleTaskTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static WORKER_THREAD_TEST_POST_SINGLE_TASK_TEST_VTABLE: rt::Const<(
+    rt::VTable<WorkerThreadTestPostSingleTaskTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WorkerThreadTestPostSingleTaskTestVtable {
+        destroy: WorkerThreadTestPostSingleTaskTest::destroy,
+        delete: |p0| unsafe {
+            WorkerThreadTestPostSingleTaskTest::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: WorkerThreadTestPostSingleTaskTest::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WorkerThreadTestBasicTest {
     pub base: Test,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WorkerThreadTest_Basic_Test_vtable {
-    pub destroy: unsafe fn(*mut WorkerThreadTest_Basic_Test),
-    pub delete: unsafe fn(*mut WorkerThreadTest_Basic_Test),
-    pub SetUp: unsafe fn(*mut WorkerThreadTest_Basic_Test),
-    pub TearDown: unsafe fn(*mut WorkerThreadTest_Basic_Test),
-    pub TestBody: unsafe fn(*mut WorkerThreadTest_Basic_Test),
-    pub Setup: unsafe fn(*mut WorkerThreadTest_Basic_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WorkerThreadTest_Basic_Test_VTABLE: rt::Const<(rt::VTable<WorkerThreadTest_Basic_Test_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WorkerThreadTest_Basic_Test_vtable {
-            destroy: WorkerThreadTest_Basic_Test::dtor,
-            delete: |p0| unsafe {
-                WorkerThreadTest_Basic_Test::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: WorkerThreadTest_Basic_Test::TestBody,
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl WorkerThreadTest_Basic_Test {
-    pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(queue, TaskQueue);
-        TaskQueue::ctor(queue);
-        let _queue = rt::guard(queue);
-        for _ in 0..WorkerThreadTest_Basic_Test_TestBody_kNumTasks {
-            rt::local!(s, InSequence);
-            InSequence::ctor(s);
-            let _s = rt::guard(s);
-            let p_1 = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
-            StrictMock::<MockTask>::testing_ctor_62251(p_1);
-            let mut task = unique_ptr_StrictMock_MockTask::new_165(p_1);
-            let _task = rt::guard(&raw mut task);
-            MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-                MockSpec::<__Cr_tuple_ae173>::call(
-                    &mut MockTask::gmock_Run(task.get() as *mut MockTask),
-                    WithoutMatchers::Get(),
+impl WorkerThreadTestBasicTest {
+    pub unsafe fn test_body(this: *mut Self) {
+        rt::object!(queue = TaskQueue::construct());
+        for _ in 0..NUM_TASKS {
+            rt::object!(s = InSequence::construct());
+            let p = rt::operator_new(size_of::<StrictMock<MockTask>>()) as *mut StrictMock<MockTask>;
+            StrictMock::<MockTask>::construct(p);
+            rt::scoped!(UniquePtrMockTask, task = UniquePtrMockTask::with_p(p));
+            MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+                MockSpec::<tuple_5>::call(
+                    &mut MockTask::gmock_run(task.get() as *mut MockTask),
+                    WithoutMatchers::get(),
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
                 c"../../test/unittests/libplatform/worker-thread-unittest.cc".as_ptr(),
@@ -315,10 +270,10 @@ impl WorkerThreadTest_Basic_Test {
                 c"*task.get()".as_ptr(),
                 c"Run()".as_ptr(),
             );
-            MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
-                MockSpec::<__Cr_tuple_ae173>::call(
-                    &mut MockTask::gmock_Die(task.get() as *mut MockTask),
-                    WithoutMatchers::Get(),
+            MockSpec::<tuple_5>::internal_expected_at::<tuple_5, function_6>(
+                MockSpec::<tuple_5>::call(
+                    &mut MockTask::gmock_die(task.get() as *mut MockTask),
+                    WithoutMatchers::get(),
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
                 c"../../test/unittests/libplatform/worker-thread-unittest.cc".as_ptr(),
@@ -326,80 +281,104 @@ impl WorkerThreadTest_Basic_Test {
                 c"*task.get()".as_ptr(),
                 c"Die()".as_ptr(),
             );
-            TaskQueue::Append(
+            TaskQueue::append(
                 queue,
-                __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<StrictMock<MockTask>>(&raw mut task),
+                UniquePtrTask::from_unique_ptr::<UniquePtrMockTask, StrictMock<MockTask>>(&raw mut task),
             );
         }
-        rt::local!(thread1, WorkerThread);
-        WorkerThread::ctor(thread1, queue);
-        let _thread1 = rt::guard(thread1);
-        rt::local!(thread2, WorkerThread);
-        WorkerThread::ctor(thread2, queue);
-        let _thread2 = rt::guard(thread2);
+        rt::object!(thread1 = WorkerThread::construct(queue));
+        rt::object!(thread2 = WorkerThread::construct(queue));
         // TaskQueue DCHECKS that it's empty in its destructor.
-        TaskQueue::Terminate(queue);
-    }
-
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Test::ctor(this as *mut Test);
-        (*this).base.vptr = &raw const WorkerThreadTest_Basic_Test_VTABLE.0.0.slots as *const rt::Table;
+        TaskQueue::terminate(queue);
     }
 }
 
-pub static WorkerThreadTest_Basic_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WORKER_THREAD_TEST_BASIC_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
-pub unsafe fn start_WorkerThreadTest_Basic_Test_test_info_() {
-    *WorkerThreadTest_Basic_Test_test_info_.start() = {
-        rt::temp!(t_1, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0534);
-        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkerThreadTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Basic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/libplatform/worker-thread-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+pub unsafe fn start_worker_thread_test_basic_test_test_info() {
+    *WORKER_THREAD_TEST_BASIC_TEST_TEST_INFO.start() =
+        {
+            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, UniquePtrWorkerThreadTestBasicTest);
+            <basic_string<i8>>::construct_with_s(t.p(), c"WorkerThreadTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            make_and_register_test_info(
+                t.live(),
+                c"Basic".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::construct(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::construct_with_s(
+                                t_3.p(),
+                                c"../../test/unittests/libplatform/worker-thread-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        48,
+                    );
+                    t_2.live()
+                },
+                get_test_type_id(),
+                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                    c"../../test/unittests/libplatform/worker-thread-unittest.cc".as_ptr(),
                     48,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/libplatform/worker-thread-unittest.cc".as_ptr(),
-                48,
-            ),
-            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/libplatform/worker-thread-unittest.cc".as_ptr(),
-                48,
-            ),
-            unique_ptr_0534::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkerThreadTest_Basic_Test>>(TestFactoryImpl::<
-                    WorkerThreadTest_Basic_Test,
-                >::internal_new_34c62(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                    c"../../test/unittests/libplatform/worker-thread-unittest.cc".as_ptr(),
+                    48,
+                ),
+                UniquePtrWorkerThreadTestBasicTest::release({
+                    *t_4.p() = make_unique::<TestFactoryImplVtable<WorkerThreadTestBasicTest>>(
+                        TestFactoryImplVtable::<WorkerThreadTestBasicTest>::new_worker_thread_test_basic_test(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
-impl WorkerThreadTest_Basic_Test {
+pub const NUM_TASKS: usize = 10;
+
+impl WorkerThreadTestBasicTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn construct(this: *mut Self) {
+        Test::construct(this as *mut Test);
+        (*this).base.vptr = &raw const WORKER_THREAD_TEST_BASIC_TEST_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
-pub const WorkerThreadTest_Basic_Test_TestBody_kNumTasks: usize = 10;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WorkerThreadTestBasicTestVtable {
+    pub destroy: unsafe fn(*mut WorkerThreadTestBasicTest),
+    pub delete: unsafe fn(*mut WorkerThreadTestBasicTest),
+    pub set_up: unsafe fn(*mut WorkerThreadTestBasicTest),
+    pub tear_down: unsafe fn(*mut WorkerThreadTestBasicTest),
+    pub test_body: unsafe fn(*mut WorkerThreadTestBasicTest),
+    pub setup: unsafe fn(*mut WorkerThreadTestBasicTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static WORKER_THREAD_TEST_BASIC_TEST_VTABLE: rt::Const<(rt::VTable<WorkerThreadTestBasicTestVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WorkerThreadTestBasicTestVtable {
+            destroy: WorkerThreadTestBasicTest::destroy,
+            delete: |p0| unsafe {
+                WorkerThreadTestBasicTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: WorkerThreadTestBasicTest::test_body,
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));

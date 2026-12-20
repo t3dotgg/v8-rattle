@@ -6,20 +6,20 @@
 
 use crate::src::objects::bit_field_group::BitFieldGroup;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
-use crate::src::objects::string::String_;
+use crate::src::objects::string::String;
 use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSRegExpStringIterator {
     pub base: JSObject,
-    pub iterating_reg_exp_: TaggedMember<JSReceiver>,
-    pub iterated_string_: TaggedMember<String_>,
-    pub flags_: SmiBitFieldMember<JSRegExpStringIterator_Flags>,
+    pub iterating_reg_exp: TaggedMember<JSReceiver>,
+    pub iterated_string: TaggedMember<String>,
+    pub flags: SmiBitFieldMember<JSRegExpStringIteratorFlags>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct JSRegExpStringIterator_Flags {
-    pub base: BitFieldGroup<JSRegExpStringIterator_Flags, u32>,
+pub struct JSRegExpStringIteratorFlags {
+    pub base: BitFieldGroup<JSRegExpStringIteratorFlags, u32>,
 }

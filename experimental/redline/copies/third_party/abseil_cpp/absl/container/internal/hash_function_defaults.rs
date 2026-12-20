@@ -45,13 +45,13 @@
 // From third_party/abseil-cpp/absl/container/internal/hash_function_defaults.h
 
 use crate::experimental::redline::fast::ast::{Identifier, Node};
-use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEq_Eq, HashEq_Hash};
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashWithSeed};
 
-impl HashEq_Hash<*const Node> {
+impl HashEqHash<*const Node> {
     #[inline]
-    pub unsafe fn hash_with_seed_Identifier_ptr(self, ptr: *mut Identifier, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_internal_hash_T_T_usize_const_402_a2a17::<Node>(
+    pub unsafe fn hash_with_seed_identifier(self, ptr: *mut Identifier, seed: usize) -> usize {
+        rt::zeroed!(HashWithSeed).hash::<*const Node, *const Node>(
             Hash::<*const Node> { _empty: 0, _of: std::marker::PhantomData },
             &raw const (*ptr).base.base,
             seed,
@@ -59,9 +59,7 @@ impl HashEq_Hash<*const Node> {
     }
 }
 
-impl HashEq_Eq<*const Node> {
+impl HashEqEq<*const Node> {
     #[inline]
-    pub unsafe fn call_const_Node_ptr_Identifier_ptr(self, a: *const Node, b: *mut Identifier) -> bool {
-        a == &raw const (*b).base.base
-    }
+    pub unsafe fn call_identifier(self, a: *const Node, b: *mut Identifier) -> bool { a == &raw const (*b).base.base }
 }

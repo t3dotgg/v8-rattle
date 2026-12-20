@@ -7,5 +7,5 @@
 use crate::src::heap::base::basic_slot_set::BasicSlotSet;
 
 impl BasicSlotSet<4> {
-    pub const kCellSizeBytesLog2: i32 = 2;
+    pub const CELL_SIZE_BYTES_LOG2: i32 = 2;
 }

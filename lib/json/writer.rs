@@ -5,14 +5,14 @@
 //
 // From third_party/jsoncpp/source/include/json/writer.h
 
-use crate::imports::Json_dtor_3d640;
+use crate::imports::destroy_35;
 use crate::lib::json::value::Value;
 
 /// * \brief A simple abstract factory.
 /// Factory
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StreamWriter_Factory {
+pub struct StreamWriterFactory {
     pub vptr: *const rt::Table,
 }
 
@@ -33,7 +33,7 @@ pub struct StreamWriter_Factory {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamWriterBuilder {
-    pub base: StreamWriter_Factory,
+    pub base: StreamWriterFactory,
     /// Note: We use a Json::Value so that we can add data-members to this class
     /// without a major version bump.
     /// * Configuration of this builder.
@@ -59,14 +59,14 @@ pub struct StreamWriterBuilder {
     /// - "emitUTF8": false or true
     /// - If true, outputs raw UTF8 strings instead of escaping them.
     ///
-    /// You can examine `settings_` yourself
+    /// You can examine `settings` yourself
     /// to see the defaults. You can also write and read them just like any
     /// JSON Value.
     /// \sa setDefaults()
-    pub settings_: Value,
+    pub settings: Value,
 }
 
 impl rt::Destroy for StreamWriterBuilder {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StreamWriterBuilder) { Json_dtor_3d640(this) }
+    unsafe fn destroy(this: *mut StreamWriterBuilder) { destroy_35(this) }
 }

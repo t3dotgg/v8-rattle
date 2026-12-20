@@ -7,9 +7,10 @@
 //
 // From src/base/numerics/clamped_math.h
 
-use crate::src::base::numerics::clamped_math_impl::ClampedMulOp_i32_u32;
-use crate::src::base::numerics::safe_conversions::{
-    saturated_cast_i32_SaturationDefaultLimits_u32, saturated_cast_u32_SaturationDefaultLimits_u32,
+use crate::src::base::numerics::clamped_math_impl::ClampedMulOp;
+use crate::src::base::numerics::safe_conversions::{SATURATE_FAST_OP_IS_SUPPORTED_2, SaturateFastOp, saturated_cast};
+use crate::src::base::numerics::safe_conversions_impl::{
+    DstRangeRelationToSrcRangeImplSigned, DstRangeRelationToSrcRangeImpl_2, IntegerRepresentation,
 };
 
 // Slightly adapted for inclusion in V8.
@@ -17,35 +18,47 @@ use crate::src::base::numerics::safe_conversions::{
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ClampedNumeric_u32 {
-    pub value_: u32,
+pub struct ClampedNumeric {
+    pub value: u32,
 }
 
-impl ClampedNumeric_u32 {
+impl ClampedNumeric {
     /// This is not an explicit constructor because we implicitly upgrade regular
     /// numerics to ClampedNumerics to make them easier to use.
     #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self { Self { value_: saturated_cast_u32_SaturationDefaultLimits_u32(value) } }
+    pub unsafe fn new(value: u32) -> Self {
+        Self {
+            value: saturated_cast::<
+                u32,
+                u32,
+                { SATURATE_FAST_OP_IS_SUPPORTED_2 },
+                SaturateFastOp<u32, u32>,
+                DstRangeRelationToSrcRangeImpl_2<u32, { IntegerRepresentation::Unsigned as i32 }>,
+            >(value),
+        }
+    }
 
     /// These perform the actual math operations on the ClampedNumerics.
     /// Binary arithmetic operations.
     #[inline]
-    pub unsafe fn MathOp_ClampedMulOp_i32_u32(lhs: i32, rhs: u32) -> Self {
-        Self::new_u32(ClampedMulOp_i32_u32::Do_u32(lhs, rhs))
-    }
+    pub unsafe fn math_op(lhs: i32, rhs: u32) -> Self { Self::new(ClampedMulOp::do_(lhs, rhs)) }
 
     #[inline]
-    pub unsafe fn to_i32_i32(self) -> i32 {
+    pub unsafe fn to_i32(self) -> i32 {
         // NOLINT(runtime/explicit)
-        saturated_cast_i32_SaturationDefaultLimits_u32(self.value_)
+        saturated_cast::<
+            u32,
+            i32,
+            { SATURATE_FAST_OP_IS_SUPPORTED_2 },
+            SaturateFastOp<i32, u32>,
+            DstRangeRelationToSrcRangeImplSigned<i32, u32>,
+        >(self.value)
     }
 }
 
 /// These implement the variadic wrapper for the math operations.
 #[inline]
-pub unsafe fn ClampMathOp_ClampedMulOp_i32_u32(lhs: i32, rhs: u32) -> ClampedNumeric_u32 {
-    ClampedNumeric_u32::MathOp_ClampedMulOp_i32_u32(lhs, rhs)
-}
+pub unsafe fn clamp_math_op(lhs: i32, rhs: u32) -> ClampedNumeric { ClampedNumeric::math_op(lhs, rhs) }
 
 #[inline]
-pub unsafe fn ClampMul_i32_u32(lhs: i32, rhs: u32) -> ClampedNumeric_u32 { ClampMathOp_ClampedMulOp_i32_u32(lhs, rhs) }
+pub unsafe fn clamp_mul(lhs: i32, rhs: u32) -> ClampedNumeric { clamp_math_op(lhs, rhs) }

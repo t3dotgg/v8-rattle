@@ -6,32 +6,25 @@
 
 use crate::test_::cctest::cctest::CcTest;
 use crate::test_::common::wasm::wasm_run_utils::{
-    CommonWasmRunner_i32_i32_i32, ManuallyImportedJSFunction, TestExecutionTier, wasm_CommonWasmRunner_43501,
+    CommonWasmRunnerI32I32, CommonWasmRunner_3, ManuallyImportedJSFunction, TestExecutionTier,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmRunner_i32_i32_i32 {
-    pub base: CommonWasmRunner_i32_i32_i32,
+pub struct WasmRunnerI32 {
+    pub base: CommonWasmRunnerI32I32,
 }
 
-impl rt::Destroy for WasmRunner_i32_i32_i32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut WasmRunner_i32_i32_i32) { WasmRunner_i32_i32_i32::dtor(this) }
-}
-
-impl WasmRunner_i32_i32_i32 {
+impl WasmRunnerI32 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        CommonWasmRunner_i32_i32_i32::dtor(this as *mut CommonWasmRunner_i32_i32_i32);
-    }
+    pub unsafe fn destroy(this: *mut Self) { CommonWasmRunnerI32I32::destroy(this as *mut CommonWasmRunnerI32I32); }
 
     /// If the caller does not provide an isolate, use CcTest's main isolate.
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_i32_i32_i32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_85029(
-            this as *mut CommonWasmRunner_i32_i32_i32,
-            CcTest::InitIsolateOnce(),
+    pub unsafe fn construct(this: *mut Self, execution_tier: TestExecutionTier) {
+        CommonWasmRunnerI32I32::construct(
+            this as *mut CommonWasmRunnerI32I32,
+            CcTest::init_isolate_once(),
             execution_tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -41,29 +34,32 @@ impl WasmRunner_i32_i32_i32 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmRunner_i32 {
-    pub base: wasm_CommonWasmRunner_43501<i32>,
+pub struct WasmRunner {
+    pub base: CommonWasmRunner_3<i32>,
 }
 
-impl rt::Destroy for WasmRunner_i32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut WasmRunner_i32) { WasmRunner_i32::dtor(this) }
-}
-
-impl WasmRunner_i32 {
+impl WasmRunner {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        wasm_CommonWasmRunner_43501::<i32>::dtor(this as *mut wasm_CommonWasmRunner_43501<i32>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { CommonWasmRunner_3::<i32>::destroy(this as *mut CommonWasmRunner_3<i32>); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, execution_tier: TestExecutionTier) {
-        wasm_CommonWasmRunner_43501::<i32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_d8f09(
-            this as *mut wasm_CommonWasmRunner_43501<i32>,
-            CcTest::InitIsolateOnce(),
+    pub unsafe fn construct(this: *mut Self, execution_tier: TestExecutionTier) {
+        CommonWasmRunner_3::<i32>::construct(
+            this as *mut CommonWasmRunner_3<i32>,
+            CcTest::init_isolate_once(),
             execution_tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
         );
     }
+}
+
+impl rt::Destroy for WasmRunnerI32 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut WasmRunnerI32) { WasmRunnerI32::destroy(this) }
+}
+
+impl rt::Destroy for WasmRunner {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut WasmRunner) { WasmRunner::destroy(this) }
 }

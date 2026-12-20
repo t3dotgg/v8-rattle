@@ -4,30 +4,51 @@
 //
 // From src/objects/feedback-cell-inl.h, src/objects/feedback-cell.h
 
-use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__functional::function::__Cr_function_fn_667c0;
-use crate::lib::__optional::optional::{__Cr___optional_move_base_function_fn_0_1039c, __Cr_optional_695cf};
+use crate::lib::functional::function_106;
+use crate::lib::optional::{OptionalMoveBaseFnFunction_20, optional_2};
 use crate::opaque::JSDispatchHandleAliasTag;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::check;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::globals::{AcquireLoadTag, ReleaseStoreTag, kInt32Size, kReleaseStore, kTaggedSize};
+use crate::src::common::globals::{AcquireLoadTag, INT32_SIZE, RELEASE_STORE, ReleaseStoreTag, TAGGED_SIZE};
 use crate::src::execution::isolate::Isolate;
-use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_31341;
+use crate::src::objects::arguments::Construct;
+use crate::src::objects::casting::cast;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
+use crate::src::objects::debug_objects::Construct_2;
 use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackVector};
 use crate::src::objects::heap_object::{
-    AllocationWitness, HeapObject, IsClosureFeedbackCellArray, IsFeedbackVector_Tagged_HeapObject,
+    AllocationWitness, HeapObject, is_closure_feedback_cell_array, is_feedback_vector_heap_object,
 };
 use crate::src::objects::map::Map;
-use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::oddball::Undefined;
-use crate::src::objects::oddball_predicates::IsUndefined_Tagged_HeapObject;
+use crate::src::objects::oddball_predicates::is_undefined;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{Tagged_ReadOnly_Map, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged, TaggedMapReadOnly, TaggedUnion};
 use crate::src::objects::tagged_field::{JSDispatchHandleMember, TaggedMember};
-use crate::src::objects::union::Union_Undefined_b0bf;
+use crate::src::objects::union::UnionFeedbackVectorUndefined;
 use crate::src::roots::roots::ReadOnlyRoots;
 use rt::offset_of;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FeedbackCell {
+    pub base: Struct,
+    pub value: TaggedMember<UnionFeedbackVectorUndefined>,
+    pub dispatch_handle: JSDispatchHandleMember,
+    pub interrupt_budget: i32,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ClosureCountTransition {
+    NoneToOne,
+    OneToMany,
+    Many,
+}
+
+const _: () =
+    assert!(size_of::<FeedbackCell>() == size_of::<Struct>() + TAGGED_SIZE as usize + (2 * INT32_SIZE) as usize);
 
 impl FeedbackCell {
     // Include the non-inl header before the rest of the headers.
@@ -35,55 +56,74 @@ impl FeedbackCell {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, map: Tagged_ReadOnly_Map) {
-        Struct::ctor(this as *mut Struct, map);
-        <TaggedMember<Union_Undefined_b0bf>>::internal_ctor_T_77_b5e59::<Undefined>(
-            &raw mut (*this).value_,
-            AllocationWitness::roots(witness).undefined_value(),
-        );
-        (*this).dispatch_handle_ = JSDispatchHandleMember::new();
-        (*this).interrupt_budget_ = 0;
+    pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, map: TaggedMapReadOnly) {
+        Struct::construct(this as *mut Struct, map);
+        <TaggedMember<UnionFeedbackVectorUndefined>>::construct_from_read_only::<
+            Undefined,
+            TaggedUnion<UnionFeedbackVectorUndefined>,
+        >(&raw mut (*this).value, AllocationWitness::roots(witness).undefined_value());
+        (*this).dispatch_handle = JSDispatchHandleMember::new();
+        (*this).interrupt_budget = 0;
     }
+}
 
+impl Construct<TaggedMapReadOnly> for FeedbackCell {
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, map: TaggedMapReadOnly) {
+        FeedbackCell::construct(this, witness, map)
+    }
+}
+
+impl FeedbackCell {
     #[inline]
-    pub unsafe fn ctor_Tagged_ClosureFeedbackCellArray(
+    pub unsafe fn construct_with_value(
         this: *mut Self,
         witness: *const AllocationWitness,
-        map: Tagged_ReadOnly_Map,
-        value: internal_Tagged_c3d49<ClosureFeedbackCellArray>,
+        map: TaggedMapReadOnly,
+        value: Tagged<ClosureFeedbackCellArray>,
     ) {
-        Struct::ctor(this as *mut Struct, map);
-        <TaggedMember<Union_Undefined_b0bf>>::internal_ctor_AllocationWitness_ref_T_e5ded(
-            &raw mut (*this).value_,
+        Struct::construct(this as *mut Struct, map);
+        <TaggedMember<UnionFeedbackVectorUndefined>>::construct_with_witness::<TaggedUnion<UnionFeedbackVectorUndefined>>(
+            &raw mut (*this).value,
             witness,
-            <internal_Tagged_351e1<Union_Undefined_b0bf>>::internal_new_T_674_418ab::<ClosureFeedbackCellArray>(value),
+            <TaggedUnion<UnionFeedbackVectorUndefined>>::from_tagged::<ClosureFeedbackCellArray>(value),
         );
-        (*this).dispatch_handle_ = JSDispatchHandleMember::new();
-        (*this).interrupt_budget_ = 0;
+        (*this).dispatch_handle = JSDispatchHandleMember::new();
+        (*this).interrupt_budget = 0;
     }
+}
 
+impl Construct_2<TaggedMapReadOnly, ClosureFeedbackCellArray> for FeedbackCell {
+    #[inline(always)]
+    unsafe fn construct(
+        this: *mut Self,
+        witness: *const AllocationWitness,
+        map: TaggedMapReadOnly,
+        value: Tagged<ClosureFeedbackCellArray>,
+    ) {
+        FeedbackCell::construct_with_value(this, witness, map, value)
+    }
+}
+
+impl FeedbackCell {
     /// Accessors
     #[inline]
-    pub unsafe fn value(this: *const Self) -> internal_Tagged_351e1<Union_Undefined_b0bf> {
-        (*this).value_.internal_load_const_f543d()
-    }
+    pub unsafe fn value(this: *const Self) -> TaggedUnion<UnionFeedbackVectorUndefined> { (*this).value.load_2() }
 
     #[inline]
-    pub unsafe fn value_AcquireLoadTag(
+    pub unsafe fn value_with_acquire_load_tag(
         this: *const Self,
         p1: AcquireLoadTag,
-    ) -> internal_Tagged_351e1<Union_Undefined_b0bf> {
-        <TaggedMember<Union_Undefined_b0bf>>::internal_Acquire_Load_const_f16c1(&raw const (*this).value_)
+    ) -> TaggedUnion<UnionFeedbackVectorUndefined> {
+        <TaggedMember<UnionFeedbackVectorUndefined>>::acquire_load::<TaggedUnion<UnionFeedbackVectorUndefined>>(
+            &raw const (*this).value,
+        )
     }
 
     #[inline]
-    pub unsafe fn set_value(
-        this: *mut Self,
-        value: internal_Tagged_351e1<Union_Undefined_b0bf>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<Union_Undefined_b0bf>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
-            &raw mut (*this).value_,
+    pub unsafe fn set_value(this: *mut Self, value: TaggedUnion<UnionFeedbackVectorUndefined>, mode: WriteBarrierMode) {
+        <TaggedMember<UnionFeedbackVectorUndefined>>::store_heap_object_ptr(
+            &raw mut (*this).value,
             &raw mut (*this).base.base,
             value,
             mode,
@@ -91,14 +131,14 @@ impl FeedbackCell {
     }
 
     #[inline]
-    pub unsafe fn set_value_ReleaseStoreTag(
+    pub unsafe fn set_value_release_store_tag(
         this: *mut Self,
-        value: internal_Tagged_351e1<Union_Undefined_b0bf>,
+        value: TaggedUnion<UnionFeedbackVectorUndefined>,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union_Undefined_b0bf>>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_3a5b3(
-            &raw mut (*this).value_,
+        <TaggedMember<UnionFeedbackVectorUndefined>>::release_store::<TaggedUnion<UnionFeedbackVectorUndefined>>(
+            &raw mut (*this).value,
             &raw mut (*this).base.base,
             value,
             mode,
@@ -106,56 +146,62 @@ impl FeedbackCell {
     }
 
     #[inline]
-    pub unsafe fn interrupt_budget(this: *const Self) -> i32 { (*this).interrupt_budget_ }
+    pub unsafe fn interrupt_budget(this: *const Self) -> i32 { (*this).interrupt_budget }
 
     #[inline]
-    pub unsafe fn set_interrupt_budget(this: *mut Self, value: i32) { (*this).interrupt_budget_ = value; }
+    pub unsafe fn set_interrupt_budget(this: *mut Self, value: i32) { (*this).interrupt_budget = value; }
 
     #[inline]
     pub unsafe fn dispatch_handle(this: *const Self) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
-        JSDispatchHandleMember::Relaxed_Load(&raw const (*this).dispatch_handle_)
+        JSDispatchHandleMember::relaxed_load(&raw const (*this).dispatch_handle)
     }
 
     #[inline]
     pub unsafe fn set_dispatch_handle(this: *mut Self, new_handle: StrongAlias<JSDispatchHandleAliasTag, u32>) {
-        JSDispatchHandleMember::Release_Store(
-            &raw mut (*this).dispatch_handle_,
+        JSDispatchHandleMember::release_store(
+            &raw mut (*this).dispatch_handle,
             &raw mut (*this).base.base,
             new_handle,
-            UPDATE_WRITE_BARRIER,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
     #[inline]
     pub unsafe fn reset_feedback_vector(
         this: *mut Self,
-        gc_notify_updated_slot: *mut __Cr_optional_695cf<
-            __Cr_function_fn_667c0,
-            __Cr___optional_move_base_function_fn_0_1039c,
-        >,
+        gc_notify_updated_slot: *mut optional_2<function_106, OptionalMoveBaseFnFunction_20>,
     ) {
         Self::clear_interrupt_budget(this);
-        if IsUndefined_Tagged_HeapObject(Self::value(this).base) || IsClosureFeedbackCellArray(Self::value(this).base) {
+        if is_undefined(Self::value(this).base) || is_closure_feedback_cell_array(Self::value(this).base) {
             return;
         }
-        rt::check!(IsFeedbackVector_Tagged_HeapObject(Self::value(this).base), V8_Fatal, c"IsFeedbackVector(value())");
+        check!(is_feedback_vector_heap_object(Self::value(this).base), c"IsFeedbackVector(value())");
         let closure_feedback_cell_array = FeedbackVector::closure_feedback_cell_array(
-            internal_Cast_T_SourceLocation_520_31341::<Union_Undefined_b0bf, FeedbackVector>(
-                Self::value(this),
-                SourceLocation::CurrentIfDebug(),
-            )
-            .op_arrow(),
+            cast::<
+                TaggedUnion<UnionFeedbackVectorUndefined>,
+                Tagged<FeedbackVector>,
+                FeedbackVector,
+                UnionFeedbackVectorUndefined,
+            >(Self::value(this))
+            .arrow(),
         );
-        Self::set_value_ReleaseStoreTag(
+        Self::set_value_release_store_tag(
             this,
-            <internal_Tagged_351e1<Union_Undefined_b0bf>>::internal_new_T_674_418ab::<ClosureFeedbackCellArray>(
+            <TaggedUnion<UnionFeedbackVectorUndefined>>::from_tagged::<ClosureFeedbackCellArray>(
                 closure_feedback_cell_array,
             ),
-            kReleaseStore,
-            UPDATE_WRITE_BARRIER,
+            RELEASE_STORE,
+            WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        if __Cr_optional_695cf::<__Cr_function_fn_667c0, __Cr___optional_move_base_function_fn_0_1039c>::__Cr_to_bool_const_a5a8d(gc_notify_updated_slot) {
-            __Cr_function_fn_667c0::__Cr_call_T_T_T_const_7be6d(__Cr_optional_695cf::<__Cr_function_fn_667c0, __Cr___optional_move_base_function_fn_0_1039c>::__Cr_op_deref_6c06b(gc_notify_updated_slot), <internal_Tagged_c3d49<Self>>::new_T(this).base, CompressedObjectSlot::new(HeapObject::address(&raw const (*this).base.base).wrapping_add(offset_of!(Self, value_))), closure_feedback_cell_array.base);
+        if optional_2::<function_106, OptionalMoveBaseFnFunction_20>::to_bool(gc_notify_updated_slot) {
+            function_106::call_2(
+                optional_2::<function_106, OptionalMoveBaseFnFunction_20>::deref_mut(gc_notify_updated_slot),
+                <Tagged<Self>>::from_ptr(this).base,
+                CompressedObjectSlot::new(
+                    HeapObject::address(&raw const (*this).base.base).wrapping_add(offset_of!(Self, value)),
+                ),
+                closure_feedback_cell_array.base,
+            );
         }
     }
 
@@ -169,47 +215,24 @@ impl FeedbackCell {
     /// between zero, one, or many closures. This function records a new closure
     /// creation by updating the map.
     #[inline]
-    pub unsafe fn IncrementClosureCount(this: *mut Self, isolate: *mut Isolate) -> FeedbackCell_ClosureCountTransition {
-        let r = ReadOnlyRoots::new_Isolate_ptr(isolate);
-        if HeapObject::map(&raw const (*this).base.base).base.base.op_eq::<1>(r.no_closures_cell_map().base.base.base) {
+    pub unsafe fn increment_closure_count(this: *mut Self, isolate: *mut Isolate) -> ClosureCountTransition {
+        let r = ReadOnlyRoots::from_isolate(isolate);
+        if HeapObject::map(&raw const (*this).base.base).base.base.eq(r.no_closures_cell_map().base.base.base) {
             HeapObject::set_map(
                 &raw mut (*this).base.base,
                 isolate,
-                <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(r.one_closure_cell_map()),
+                <Tagged<Map>>::from_tagged_read_only(r.one_closure_cell_map()),
             );
-            Self::kNoneToOne
-        } else if HeapObject::map(&raw const (*this).base.base)
-            .base
-            .base
-            .op_eq::<1>(r.one_closure_cell_map().base.base.base)
-        {
+            ClosureCountTransition::NoneToOne
+        } else if HeapObject::map(&raw const (*this).base.base).base.base.eq(r.one_closure_cell_map().base.base.base) {
             HeapObject::set_map(
                 &raw mut (*this).base.base,
                 isolate,
-                <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(r.many_closures_cell_map()),
+                <Tagged<Map>>::from_tagged_read_only(r.many_closures_cell_map()),
             );
-            Self::kOneToMany
+            ClosureCountTransition::OneToMany
         } else {
-            Self::kMany
+            ClosureCountTransition::Many
         }
     }
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FeedbackCell {
-    pub base: Struct,
-    pub value_: TaggedMember<Union_Undefined_b0bf>,
-    pub dispatch_handle_: JSDispatchHandleMember,
-    pub interrupt_budget_: i32,
-}
-
-pub type FeedbackCell_ClosureCountTransition = u32;
-impl FeedbackCell {
-    pub const kNoneToOne: FeedbackCell_ClosureCountTransition = 0;
-    pub const kOneToMany: FeedbackCell_ClosureCountTransition = 1;
-    pub const kMany: FeedbackCell_ClosureCountTransition = 2;
-}
-
-const _: () =
-    assert!(size_of::<FeedbackCell>() == size_of::<Struct>() + kTaggedSize as usize + (2 * kInt32Size) as usize);

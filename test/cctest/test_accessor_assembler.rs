@@ -4,201 +4,181 @@
 //
 // From test/cctest/test-accessor-assembler.cc
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::include::v8_internal::kNullAddress;
+use crate::include::v8_internal::NULL_ADDRESS;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{vector_Handle_JSObject, vector_Handle_Name, vector_Handle_Object};
 use crate::lib::ios::{dec, hex};
+use crate::lib::ostream::{basic_ostream, print_str};
 use crate::lib::source_location::source_location;
-use crate::lib::sstream::stringstream;
-use crate::lib::string::basic_string;
+use crate::lib::sstream::basic_stringstream;
+use crate::lib::string::{CharTraitsI8, basic_string};
 use crate::lib::string_view::basic_string_view;
-use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
+use crate::lib::vector::{VectorJSObjectHandleAllocator, VectorNameHandleAllocator, VectorObjectHandleAllocator};
+use crate::src::base::logging::{check, check_eq_3, unreachable, v8_fatal};
+use crate::src::base::macros::arraysize;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-use crate::src::builtins::copies::src::codegen::tnode::PhiMachineRepresentationOf_MaybeObject;
+use crate::src::builtins::copies::src::codegen::tnode::PHI_MACHINE_REPRESENTATION_OF_MAYBE_OBJECT;
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
-use crate::src::codegen::tnode::{BoolT, IntPtrT, IntegralT, TNode};
-use crate::src::common::globals::{JSParameterCount, allocation_type, branch_hint, new_js_object_type};
-use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerLabel, TypedCodeAssemblerVariable};
+use crate::src::codegen::tnode::{IntPtrT, IntegralT, TNode};
+use crate::src::common::globals::{AllocationType, BranchHint, NewJSObjectType, js_parameter_count};
+use crate::src::compiler::code_assembler::{
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerLabelType, TypedCodeAssemblerVariable,
+};
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::v8_flags;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle, kNullMaybeHandle};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::ic::accessor_assembler::AccessorAssembler;
 use crate::src::ic::handler_configuration::LoadHandler;
-use crate::src::ic::stub_cache::{StubCache, StubCache_Table};
+use crate::src::ic::stub_cache::{StubCache, StubCacheTable};
 use crate::src::objects::allocation_site::AllocationSite;
-use crate::src::objects::casting::Cast_Smi_Object_Tagged;
+use crate::src::objects::casting::cast;
 use crate::src::objects::code::Code;
 use crate::src::objects::data_handler::DataHandler;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::{Name, Symbol};
-use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
-use crate::src::objects::oddball::Boolean;
+use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_MaybeObject, Tagged_Union_Smi_Cell};
-use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::{JSAny, MaybeObject, Union_Smi_Object_aab6};
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{TaggedMaybeObject, TaggedObject, TaggedSmi, TaggedSmiUnionCell};
+use crate::src::objects::union::{UnionHeapNumberBigInt, UnionHeapObject, UnionObject};
 use crate::test_::cctest::cctest::CcTest;
 use crate::test_::cctest::compiler::function_tester::FunctionTester;
 use crate::test_::cctest::copies::lib::source_location::{
-    __Cr_source_location___impl_value_0dd1c, __Cr_source_location___impl_value_2a480,
-    __Cr_source_location___impl_value_70143, __Cr_source_location___impl_value_99f31,
-    __Cr_source_location___impl_value_f618a, __Cr_source_location___impl_value_ff1f9,
+    SOURCE_LOCATION_IMPL_125_VALUE, SOURCE_LOCATION_IMPL_129_VALUE, SOURCE_LOCATION_IMPL_135_VALUE,
+    SOURCE_LOCATION_IMPL_51_VALUE, SOURCE_LOCATION_IMPL_69_VALUE, SOURCE_LOCATION_IMPL_75_VALUE,
 };
+use crate::test_::cctest::copies::src::base::logging::cmp_eq_impl_stub_cache_table;
 use crate::test_::common::code_assembler_tester::CodeAssemblerTester;
-use crate::test_::shared::copies::src::base::logging::CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref;
+use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_smi_smi;
 use rt::offset_of;
 
-pub unsafe fn TestStubCacheOffsetCalculation(table: StubCache_Table) {
-    let isolate = CcTest::InitIsolateOnce();
-    let kNumParams: i32 = 2;
-    rt::local!(data, CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(data, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _data = rt::guard(data);
-    rt::local!(m, AccessorAssembler);
-    AccessorAssembler::ctor(m, CodeAssemblerTester::state(data));
-    let _m = rt::guard(m);
-    let name = CodeAssembler::Parameter_Name(
-        &raw mut (*m).base.base_CodeAssembler,
+pub unsafe fn test_stub_cache_offset_calculation(table: StubCacheTable) {
+    let isolate = CcTest::init_isolate_once();
+    let num_params: i32 = 2;
+    rt::object!(
+        data = CodeAssemblerTester::construct_with_parameter_count(
+            isolate,
+            js_parameter_count(num_params),
+            c"test".as_ptr()
+        )
+    );
+    rt::object!(m = AccessorAssembler::construct(CodeAssemblerTester::state(data)));
+    let name = CodeAssembler::parameter_name(
+        &raw mut (*m).base.base_code_assembler,
         1,
-        SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0dd1c.p() }),
+        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_129_VALUE.p() }),
     );
-    let map = CodeAssembler::Parameter_Map(
-        &raw mut (*m).base.base_CodeAssembler,
+    let map = CodeAssembler::parameter_map(
+        &raw mut (*m).base.base_code_assembler,
         2,
-        SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_ff1f9.p() }),
+        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_75_VALUE.p() }),
     );
-    let primary_offset = AccessorAssembler::StubCachePrimaryOffsetForTesting(m, name, map);
-    let result: TNode<IntPtrT> = if table == StubCache::kPrimary {
+    let primary_offset = AccessorAssembler::stub_cache_primary_offset_for_testing(m, name, map);
+    let result: TNode<IntPtrT> = if matches!(table, StubCacheTable::Primary) {
         primary_offset
     } else {
-        let _cmp = base_CmpEQImpl_T_T_424_88ed3(StubCache::kSecondary, table);
-        rt::check!(_cmp, V8_Fatal, c"StubCache::kSecondary == table");
-        AccessorAssembler::StubCacheSecondaryOffsetForTesting(m, name, map)
+        let _cmp = cmp_eq_impl_stub_cache_table(StubCacheTable::Secondary, table);
+        rt::check!(_cmp, v8_fatal, c"StubCache::kSecondary == table");
+        AccessorAssembler::stub_cache_secondary_offset_for_testing(m, name, map)
     };
-    CodeAssembler::Return_TNode_Object(
-        &raw mut (*m).base.base_CodeAssembler,
-        TNode::<Object>::new_T::<Smi>(CodeStubAssembler::SmiTag(m as *mut CodeStubAssembler, result)),
+    CodeAssembler::return_(
+        &raw mut (*m).base.base_code_assembler,
+        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_tag(m as *mut CodeStubAssembler, result)),
     );
-    let code = DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(data));
-    rt::local!(ft, FunctionTester);
-    FunctionTester::ctor_DirectHandle_Code(ft, code, kNumParams);
-    let _ft = rt::guard(ft);
+    let code = DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(data));
+    rt::object!(ft = FunctionTester::construct_with_code(code, num_params));
     let factory = Isolate::factory(isolate);
     let mut names: [Handle<Name>; 10] = [
-        Handle::<Name>::new_T_172::<Symbol>(Factory::NewSymbol(factory, allocation_type::kOld)),
-        Handle::<Name>::new_T_172::<String_>(Factory::InternalizeUtf8String(
+        Handle::<Name>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"a".as_ptr(),
-                __size_: 1,
+            basic_string_view::<i8, CharTraitsI8> { __data: c"a".as_ptr(), __size: 1, _of: std::marker::PhantomData },
+        )),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
+            factory,
+            basic_string_view::<i8, CharTraitsI8> { __data: c"bb".as_ptr(), __size: 2, _of: std::marker::PhantomData },
+        )),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
+            factory,
+            basic_string_view::<i8, CharTraitsI8> { __data: c"ccc".as_ptr(), __size: 3, _of: std::marker::PhantomData },
+        )),
+        Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
+            factory,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"dddd".as_ptr(),
+                __size: 4,
                 _of: std::marker::PhantomData,
             },
         )),
-        Handle::<Name>::new_T_172::<String_>(Factory::InternalizeUtf8String(
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"bb".as_ptr(),
-                __size_: 2,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"eeeee".as_ptr(),
+                __size: 5,
                 _of: std::marker::PhantomData,
             },
         )),
-        Handle::<Name>::new_T_172::<String_>(Factory::InternalizeUtf8String(
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"ccc".as_ptr(),
-                __size_: 3,
+            basic_string_view::<i8, CharTraitsI8> {
+                __data: c"name".as_ptr(),
+                __size: 4,
                 _of: std::marker::PhantomData,
             },
         )),
-        Handle::<Name>::new_T_172::<Symbol>(Factory::NewPrivateSymbol(factory, allocation_type::kOld)),
-        Handle::<Name>::new_T_172::<String_>(Factory::InternalizeUtf8String(
-            factory,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"dddd".as_ptr(),
-                __size_: 4,
-                _of: std::marker::PhantomData,
-            },
-        )),
-        Handle::<Name>::new_T_172::<String_>(Factory::InternalizeUtf8String(
-            factory,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"eeeee".as_ptr(),
-                __size_: 5,
-                _of: std::marker::PhantomData,
-            },
-        )),
-        Handle::<Name>::new_T_172::<String_>(Factory::InternalizeUtf8String(
-            factory,
-            basic_string_view::<i8, char_traits_i8> {
-                __data_: c"name".as_ptr(),
-                __size_: 4,
-                _of: std::marker::PhantomData,
-            },
-        )),
-        Handle::<Name>::new_T_172::<Symbol>(Factory::NewSymbol(factory, allocation_type::kOld)),
-        Handle::<Name>::new_T_172::<Symbol>(Factory::NewPrivateSymbol(factory, allocation_type::kOld)),
+        Handle::<Name>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
+        Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
     ];
     let mut maps: [Handle<Map>; 10] = [
-        FactoryBase::<Factory>::internal_cell_map_80b55(factory as *mut FactoryBase<Factory>),
-        Map::Create(isolate, 0),
-        FactoryBase::<Factory>::internal_meta_map_46546(factory as *mut FactoryBase<Factory>),
-        FactoryBase::<Factory>::internal_instruction_stream_map_49ebe(factory as *mut FactoryBase<Factory>),
-        Map::Create(isolate, 0),
-        FactoryBase::<Factory>::internal_hash_table_map_5d6d9(factory as *mut FactoryBase<Factory>),
-        FactoryBase::<Factory>::internal_symbol_map_ef026(factory as *mut FactoryBase<Factory>),
-        FactoryBase::<Factory>::internal_seq_two_byte_string_map_9a0f4(factory as *mut FactoryBase<Factory>),
-        Map::Create(isolate, 0),
-        FactoryBase::<Factory>::internal_sloppy_arguments_elements_map_c43bb(factory as *mut FactoryBase<Factory>),
+        FactoryBase::<Factory>::cell_map::<Isolate>(factory as *mut FactoryBase<Factory>),
+        Map::create(isolate, 0),
+        FactoryBase::<Factory>::meta_map::<Isolate>(factory as *mut FactoryBase<Factory>),
+        FactoryBase::<Factory>::instruction_stream_map::<Isolate>(factory as *mut FactoryBase<Factory>),
+        Map::create(isolate, 0),
+        FactoryBase::<Factory>::hash_table_map::<Isolate>(factory as *mut FactoryBase<Factory>),
+        FactoryBase::<Factory>::symbol_map::<Isolate>(factory as *mut FactoryBase<Factory>),
+        FactoryBase::<Factory>::seq_two_byte_string_map::<Isolate>(factory as *mut FactoryBase<Factory>),
+        Map::create(isolate, 0),
+        FactoryBase::<Factory>::sloppy_arguments_elements_map::<Isolate>(factory as *mut FactoryBase<Factory>),
     ];
     let mut name_index: usize = 0;
-    while name_index < rt::len(&raw const names) {
+    while name_index < arraysize!(names) {
         let name = *(&raw mut names as *mut Handle<Name>).add(name_index);
         let mut map_index: usize = 0;
-        while map_index < rt::len(&raw const maps) {
+        while map_index < arraysize!(maps) {
             let map = *(&raw mut maps as *mut Handle<Map>).add(map_index);
-            let primary_offset = StubCache::PrimaryOffsetForTesting(
-                name.internal_op_deref_const_a21ff(),
-                map.internal_op_deref_const_a21ff(),
-            );
-            let expected_result: i32 = if table == StubCache::kPrimary {
+            let primary_offset = StubCache::primary_offset_for_testing(name.deref(), map.deref());
+            let expected_result: i32 = if matches!(table, StubCacheTable::Primary) {
                 primary_offset
             } else {
-                StubCache::SecondaryOffsetForTesting(
-                    name.internal_op_deref_const_a21ff(),
-                    map.internal_op_deref_const_a21ff(),
-                )
+                StubCache::secondary_offset_for_testing(name.deref(), map.deref())
             };
-            let result = DirectHandle::<Object>::internal_new_T_674_f08ef(
-                FunctionTester::Call_T_T_37::<Name, Map>(ft, name, map).ToHandleChecked(),
+            let result = DirectHandle::<Object>::from_handle(
+                FunctionTester::call_with_arg1_name(ft, name, map).to_handle_checked(),
             );
-            let expected = Smi::FromInt(expected_result & Smi::kMaxValue);
-            let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref(
-                expected,
-                Cast_Smi_Object_Tagged(result.internal_op_deref_const_1a7e3(), SourceLocation::CurrentIfDebug()),
-            );
-            rt::check!(_cmp, V8_Fatal, c"expected == Cast<Smi>(*result)");
+            let expected = Smi::from_int(expected_result & Smi::MAX_VALUE);
+            let _cmp =
+                cmp_eq_impl_smi_smi(expected, cast::<TaggedObject, TaggedSmi, Smi, Object>(result.deref_object()));
+            rt::check!(_cmp, v8_fatal, c"expected == Cast<Smi>(*result)");
             map_index += 1;
         }
         name_index += 1;
     }
 }
 
-pub unsafe fn TestStubCachePrimaryOffset() { TestStubCacheOffsetCalculation(StubCache::kPrimary); }
+pub unsafe fn test_stub_cache_primary_offset() { test_stub_cache_offset_calculation(StubCacheTable::Primary); }
 
-pub static register_test_StubCachePrimaryOffset: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_STUB_CACHE_PRIMARY_OFFSET: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_StubCachePrimaryOffset() {
-    CcTest::ctor(
-        register_test_StubCachePrimaryOffset.p(),
-        Some(TestStubCachePrimaryOffset),
+pub unsafe fn start_register_test_stub_cache_primary_offset() {
+    CcTest::construct(
+        REGISTER_TEST_STUB_CACHE_PRIMARY_OFFSET.p(),
+        Some(test_stub_cache_primary_offset),
         c"../../test/cctest/test-accessor-assembler.cc".as_ptr(),
         c"StubCachePrimaryOffset".as_ptr(),
         true,
@@ -206,17 +186,17 @@ pub unsafe fn start_register_test_StubCachePrimaryOffset() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit!(register_test_StubCachePrimaryOffset.p());
+    rt::at_exit!(REGISTER_TEST_STUB_CACHE_PRIMARY_OFFSET.p());
 }
 
-pub unsafe fn TestStubCacheSecondaryOffset() { TestStubCacheOffsetCalculation(StubCache::kSecondary); }
+pub unsafe fn test_stub_cache_secondary_offset() { test_stub_cache_offset_calculation(StubCacheTable::Secondary); }
 
-pub static register_test_StubCacheSecondaryOffset: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_STUB_CACHE_SECONDARY_OFFSET: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_StubCacheSecondaryOffset() {
-    CcTest::ctor(
-        register_test_StubCacheSecondaryOffset.p(),
-        Some(TestStubCacheSecondaryOffset),
+pub unsafe fn start_register_test_stub_cache_secondary_offset() {
+    CcTest::construct(
+        REGISTER_TEST_STUB_CACHE_SECONDARY_OFFSET.p(),
+        Some(test_stub_cache_secondary_offset),
         c"../../test/cctest/test-accessor-assembler.cc".as_ptr(),
         c"StubCacheSecondaryOffset".as_ptr(),
         true,
@@ -224,64 +204,62 @@ pub unsafe fn start_register_test_StubCacheSecondaryOffset() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit!(register_test_StubCacheSecondaryOffset.p());
+    rt::at_exit!(REGISTER_TEST_STUB_CACHE_SECONDARY_OFFSET.p());
 }
 
 /// Here we create a dummy handler object. With pointer compression, it is
 /// important that this lives in the regular cage (not the code cage), as
 /// we will store such objects to the StubCache which expects it to be so.
-pub unsafe fn CreateDummyHandler() -> Handle<DataHandler> {
-    let isolate = CcTest::InitIsolateOnce();
-    let result = Handle::<DataHandler>::new_T_172::<LoadHandler>(Factory::NewLoadHandler(
+pub unsafe fn create_dummy_handler() -> Handle<DataHandler> {
+    let isolate = CcTest::init_isolate_once();
+    let result = Handle::<DataHandler>::from_handle::<LoadHandler>(Factory::new_load_handler(
         Isolate::factory(isolate),
         1,
-        allocation_type::kOld,
+        AllocationType::Old,
     ));
-    DataHandler::set_smi_handler(result.internal_op_arrow_const_e867b().op_arrow(), Smi::zero());
+    DataHandler::set_smi_handler(result.arrow().arrow(), Smi::zero());
     DataHandler::set_validity_cell(
-        result.internal_op_arrow_const_e867b().op_arrow(),
-        Tagged_Union_Smi_Cell::internal_new_Tagged_Smi_674_36c61(Smi::zero()),
-        UPDATE_WRITE_BARRIER,
+        result.arrow().arrow(),
+        TaggedSmiUnionCell::from_tagged_smi(Smi::zero()),
+        WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     DataHandler::set_data1(
-        result.internal_op_arrow_const_e867b().op_arrow(),
-        Tagged_MaybeObject::internal_new_Tagged_Smi_674_269b3(Smi::zero()),
-        UPDATE_WRITE_BARRIER,
+        result.arrow().arrow(),
+        TaggedMaybeObject::from_tagged_smi(Smi::zero()),
+        WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     result
 }
 
-pub unsafe fn TestBasicStubCache() {
-    let isolate = CcTest::InitIsolateOnce();
+pub unsafe fn test_basic_stub_cache() {
+    let isolate = CcTest::init_isolate_once();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(stub_cache, StubCache);
-    StubCache::ctor(stub_cache, isolate);
-    StubCache::Clear(stub_cache);
-    let name = DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(Factory::InternalizeUtf8String(
+    rt::local!(stub_cache = StubCache::construct(isolate));
+    StubCache::clear(stub_cache);
+    let name = DirectHandle::<Name>::from_handle_string(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, char_traits_i8> { __data_: c"x".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+        basic_string_view::<i8, CharTraitsI8> { __data: c"x".as_ptr(), __size: 1, _of: std::marker::PhantomData },
     ));
-    let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Create(isolate, 0));
-    let handler = DirectHandle::<DataHandler>::internal_new_T_674_f08ef(CreateDummyHandler());
+    let map = DirectHandle::<Map>::from_handle(Map::create(isolate, 0));
+    let handler = DirectHandle::<DataHandler>::from_handle(create_dummy_handler());
     // Ensure that GC does not happen because from now on we are going to fill our
     // own stub cache instance with raw values.
-    StubCache::Set(
+    StubCache::set(
         stub_cache,
-        name.internal_op_deref_const_6bcd5(),
-        map.internal_op_deref_const_6bcd5(),
-        Tagged_MaybeObject::internal_new_T_674_e6ea9::<DataHandler>(handler.internal_op_deref_const_6bcd5()),
+        name.deref(),
+        map.deref(),
+        TaggedMaybeObject::from_tagged::<DataHandler>(handler.deref()),
     );
-    let result = StubCache::Get(stub_cache, name.internal_op_deref_const_6bcd5(), map.internal_op_deref_const_6bcd5());
-    let _cmp = CmpEQImpl_usize_usize(handler.internal_op_deref_const_6bcd5().base.base.ptr(), result.base.ptr());
-    rt::check!(_cmp, V8_Fatal, c"(*handler).ptr() == result.ptr()");
+    let result = StubCache::get(stub_cache, name.deref(), map.deref());
+    check_eq_3!(handler.deref().base.base.ptr(), result.base.ptr(), c"(*handler).ptr() == result.ptr()");
 }
 
-pub static register_test_BasicStubCache: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_BASIC_STUB_CACHE: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_BasicStubCache() {
-    CcTest::ctor(
-        register_test_BasicStubCache.p(),
-        Some(TestBasicStubCache),
+pub unsafe fn start_register_test_basic_stub_cache() {
+    CcTest::construct(
+        REGISTER_TEST_BASIC_STUB_CACHE.p(),
+        Some(test_basic_stub_cache),
         c"../../test/cctest/test-accessor-assembler.cc".as_ptr(),
         c"BasicStubCache".as_ptr(),
         true,
@@ -289,307 +267,297 @@ pub unsafe fn start_register_test_BasicStubCache() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit!(register_test_BasicStubCache.p());
+    rt::at_exit!(REGISTER_TEST_BASIC_STUB_CACHE.p());
 }
 
-pub unsafe fn TestTryProbeStubCache() {
-    let isolate = CcTest::InitIsolateOnce();
-    let kNumParams: i32 = 3;
-    rt::local!(data, CodeAssemblerTester);
-    CodeAssemblerTester::ctor_i32(data, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
-    let _data = rt::guard(data);
-    rt::local!(m, AccessorAssembler);
-    AccessorAssembler::ctor(m, CodeAssemblerTester::state(data));
-    let _m = rt::guard(m);
-    rt::local!(stub_cache, StubCache);
-    StubCache::ctor(stub_cache, isolate);
-    StubCache::Clear(stub_cache);
+pub unsafe fn test_try_probe_stub_cache() {
+    let isolate = CcTest::init_isolate_once();
+    let num_params: i32 = 3;
+    rt::object!(
+        data = CodeAssemblerTester::construct_with_parameter_count(
+            isolate,
+            js_parameter_count(num_params),
+            c"test".as_ptr()
+        )
+    );
+    rt::object!(m = AccessorAssembler::construct(CodeAssemblerTester::state(data)));
+    rt::local!(stub_cache = StubCache::construct(isolate));
+    StubCache::clear(stub_cache);
     {
-        let receiver = CodeAssembler::Parameter_JSObject(
-            &raw mut (*m).base.base_CodeAssembler,
+        let receiver = CodeAssembler::parameter_js_object(
+            &raw mut (*m).base.base_code_assembler,
             1,
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_99f31.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_135_VALUE.p() }),
         );
-        let name = CodeAssembler::Parameter_Name(
-            &raw mut (*m).base.base_CodeAssembler,
+        let name = CodeAssembler::parameter_name(
+            &raw mut (*m).base.base_code_assembler,
             2,
-            SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_70143.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_51_VALUE.p() }),
         );
         let expected_handler =
-            CodeAssembler::UncheckedParameter::<MaybeObject>(&raw mut (*m).base.base_CodeAssembler, 3);
-        rt::local!(passed, CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(passed, &raw mut (*m).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _passed = rt::guard(passed);
-        rt::local!(failed, CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(failed, &raw mut (*m).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _failed = rt::guard(failed);
-        rt::local!(var_handler, TypedCodeAssemblerVariable<MaybeObject>);
-        TypedCodeAssemblerVariable::<MaybeObject>::ctor::<{ PhiMachineRepresentationOf_MaybeObject }>(
-            var_handler,
-            &raw mut (*m).base.base_CodeAssembler,
+            CodeAssembler::unchecked_parameter::<UnionHeapObject>(&raw mut (*m).base.base_code_assembler, 3);
+        rt::object!(
+            passed = CodeAssemblerLabel::construct(
+                &raw mut (*m).base.base_code_assembler,
+                CodeAssemblerLabelType::NonDeferred
+            )
         );
-        let _var_handler = rt::guard(var_handler);
-        rt::local!(if_handler, CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(if_handler, &raw mut (*m).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_handler = rt::guard(if_handler);
-        rt::local!(if_miss, CodeAssemblerLabel);
-        CodeAssemblerLabel::ctor(if_miss, &raw mut (*m).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
-        let _if_miss = rt::guard(if_miss);
-        let receiver_map =
-            CodeStubAssembler::LoadMap(m as *mut CodeStubAssembler, TNode::<HeapObject>::new_T::<JSObject>(receiver));
-        AccessorAssembler::TryProbeStubCache(
+        rt::object!(
+            failed = CodeAssemblerLabel::construct(
+                &raw mut (*m).base.base_code_assembler,
+                CodeAssemblerLabelType::NonDeferred
+            )
+        );
+        rt::object!(
+            TypedCodeAssemblerVariable<UnionHeapObject>,
+            var_handler = TypedCodeAssemblerVariable::<UnionHeapObject>::construct::<
+                { PHI_MACHINE_REPRESENTATION_OF_MAYBE_OBJECT as u8 },
+            >(&raw mut (*m).base.base_code_assembler)
+        );
+        rt::object!(
+            if_handler = CodeAssemblerLabel::construct(
+                &raw mut (*m).base.base_code_assembler,
+                CodeAssemblerLabelType::NonDeferred
+            )
+        );
+        rt::object!(
+            if_miss = CodeAssemblerLabel::construct(
+                &raw mut (*m).base.base_code_assembler,
+                CodeAssemblerLabelType::NonDeferred
+            )
+        );
+        let receiver_map = CodeStubAssembler::load_map(
+            m as *mut CodeStubAssembler,
+            TNode::<HeapObject>::from_t_node_js_object(receiver),
+        );
+        AccessorAssembler::try_probe_stub_cache(
             m,
             stub_cache,
-            TNode::<JSAny>::new_T::<JSObject>(receiver),
+            TNode::<UnionHeapNumberBigInt>::from_t_node_js_object(receiver),
             receiver_map,
             name,
             if_handler,
             var_handler,
             if_miss,
         );
-        CodeStubAssembler::Bind(m as *mut CodeStubAssembler, if_handler);
-        CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut (*m).base.base_CodeAssembler,
-            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
+        CodeStubAssembler::bind(m as *mut CodeStubAssembler, if_handler);
+        CodeAssembler::branch_integral_t(
+            &raw mut (*m).base.base_code_assembler,
+            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 m as *mut CodeStubAssembler,
-                TNode::<Union_Smi_Object_aab6>::new_T::<MaybeObject>(expected_handler),
-                TNode::<Union_Smi_Object_aab6>::new_T::<MaybeObject>(TypedCodeAssemblerVariable::<MaybeObject>::value(
+                TNode::<UnionObject>::from_t_node_maybe_object(expected_handler),
+                TNode::<UnionObject>::from_t_node_maybe_object(TypedCodeAssemblerVariable::<UnionHeapObject>::value(
                     var_handler,
                 )),
-                SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_2a480.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_69_VALUE.p() }),
             )),
             passed,
             failed,
-            branch_hint::kNone,
+            BranchHint::None,
         );
-        CodeStubAssembler::Bind(m as *mut CodeStubAssembler, if_miss);
-        CodeAssembler::Branch_TNode_IntegralT(
-            &raw mut (*m).base.base_CodeAssembler,
-            TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
+        CodeStubAssembler::bind(m as *mut CodeStubAssembler, if_miss);
+        CodeAssembler::branch_integral_t(
+            &raw mut (*m).base.base_code_assembler,
+            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 m as *mut CodeStubAssembler,
-                TNode::<Union_Smi_Object_aab6>::new_T::<MaybeObject>(expected_handler),
-                TNode::<Union_Smi_Object_aab6>::new_T::<Smi>(CodeAssembler::SmiConstant(
-                    &raw mut (*m).base.base_CodeAssembler,
+                TNode::<UnionObject>::from_t_node_maybe_object(expected_handler),
+                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(
+                    &raw mut (*m).base.base_code_assembler,
                     0,
                 )),
-                SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f618a.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_125_VALUE.p() }),
             )),
             passed,
             failed,
-            branch_hint::kNone,
+            BranchHint::None,
         );
-        CodeStubAssembler::Bind(m as *mut CodeStubAssembler, passed);
-        CodeAssembler::Return_TNode_Object(
-            &raw mut (*m).base.base_CodeAssembler,
-            TNode::<Object>::new_T::<Boolean>(CodeAssembler::BooleanConstant(
-                &raw mut (*m).base.base_CodeAssembler,
+        CodeStubAssembler::bind(m as *mut CodeStubAssembler, passed);
+        CodeAssembler::return_(
+            &raw mut (*m).base.base_code_assembler,
+            TNode::<Object>::from_t_node_boolean(CodeAssembler::boolean_constant(
+                &raw mut (*m).base.base_code_assembler,
                 true,
             )),
         );
-        CodeStubAssembler::Bind(m as *mut CodeStubAssembler, failed);
-        CodeAssembler::Return_TNode_Object(
-            &raw mut (*m).base.base_CodeAssembler,
-            TNode::<Object>::new_T::<Boolean>(CodeAssembler::BooleanConstant(
-                &raw mut (*m).base.base_CodeAssembler,
+        CodeStubAssembler::bind(m as *mut CodeStubAssembler, failed);
+        CodeAssembler::return_(
+            &raw mut (*m).base.base_code_assembler,
+            TNode::<Object>::from_t_node_boolean(CodeAssembler::boolean_constant(
+                &raw mut (*m).base.base_code_assembler,
                 false,
             )),
         );
     }
-    let code = DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCode(data));
-    rt::local!(ft, FunctionTester);
-    FunctionTester::ctor_DirectHandle_Code(ft, code, kNumParams);
-    let _ft = rt::guard(ft);
-    let mut names = vector_Handle_Name::new();
-    let _names = rt::guard(&raw mut names);
-    let mut receivers = vector_Handle_JSObject::new();
-    let _receivers = rt::guard(&raw mut receivers);
-    let mut handlers = vector_Handle_Object::new();
-    let _handlers = rt::guard(&raw mut handlers);
-    rt::local!(rand_gen, RandomNumberGenerator);
-    RandomNumberGenerator::ctor_isize(rand_gen, (*v8_flags.p()).random_seed.to_i32() as isize);
+    let code = DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(data));
+    rt::object!(ft = FunctionTester::construct_with_code(code, num_params));
+    rt::scoped!(VectorNameHandleAllocator, names = VectorNameHandleAllocator::new());
+    rt::scoped!(VectorJSObjectHandleAllocator, receivers = VectorJSObjectHandleAllocator::new());
+    rt::scoped!(VectorObjectHandleAllocator, handlers = VectorObjectHandleAllocator::new());
+    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed((*V8_FLAGS.p()).random_seed.to_i32() as isize));
     let factory = Isolate::factory(isolate);
     // Generate some number of names.
-    for _ in 0..StubCache::kPrimaryTableSize / 7 {
-        let name: Handle<Name> = match RandomNumberGenerator::NextInt_i32(rand_gen, 3) {
+    for _ in 0..StubCache::PRIMARY_TABLE_SIZE / 7 {
+        let name: Handle<Name> = match RandomNumberGenerator::next_int_with_max(rand_gen, 3) {
             0 => {
                 // Generate string.
-                rt::local!(ss, stringstream);
-                stringstream::ctor(ss);
-                let _ss = rt::guard(ss);
-                ostream::__Cr_op_shl_fn_912af(
-                    ostream::op_shl_i32(
-                        ostream::__Cr_op_shl_fn_912af(
-                            op_shl_char_traits_i8_i8_ptr(
-                                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                rt::object!(ss = basic_stringstream::construct());
+                basic_ostream::shl_2(
+                    basic_ostream::shl_i32(
+                        basic_ostream::shl_2(
+                            print_str(
+                                (ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
                                 c"s".as_ptr(),
                             ),
                             Some(hex),
                         ),
-                        RandomNumberGenerator::NextInt_i32(rand_gen, Smi::kMaxValue) % StubCache::kPrimaryTableSize,
+                        RandomNumberGenerator::next_int_with_max(rand_gen, Smi::MAX_VALUE)
+                            % StubCache::PRIMARY_TABLE_SIZE,
                     ),
                     Some(dec),
                 );
                 {
-                    rt::temp!(t_1, basic_string<i8>);
-                    stringstream::str__const(t_1.p(), ss);
-                    Handle::<Name>::new_T_172::<String_>(Factory::InternalizeUtf8String(
+                    rt::temp!(t, basic_string<i8>);
+                    basic_stringstream::str(t.p(), ss);
+                    Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
                         factory,
-                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
-                            <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()),
-                        ),
+                        basic_string_view::<i8, CharTraitsI8>::from_s(<basic_string<i8>>::c_str(t.live())),
                     ))
                 }
             }
             1 => {
                 // Generate number string.
-                rt::local!(ss, stringstream);
-                stringstream::ctor(ss);
-                let _ss_2 = rt::guard(ss);
-                ostream::op_shl_i32(
-                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                    RandomNumberGenerator::NextInt_i32(rand_gen, Smi::kMaxValue) % StubCache::kPrimaryTableSize,
+                rt::object!(ss = basic_stringstream::construct());
+                basic_ostream::shl_i32(
+                    (ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    RandomNumberGenerator::next_int_with_max(rand_gen, Smi::MAX_VALUE) % StubCache::PRIMARY_TABLE_SIZE,
                 );
                 {
-                    rt::temp!(t_2, basic_string<i8>);
-                    stringstream::str__const(t_2.p(), ss);
-                    Handle::<Name>::new_T_172::<String_>(Factory::InternalizeUtf8String(
+                    rt::temp!(t, basic_string<i8>);
+                    basic_stringstream::str(t.p(), ss);
+                    Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
                         factory,
-                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
-                            <basic_string<i8>>::__Cr_c_str_const_e0295(t_2.live()),
-                        ),
+                        basic_string_view::<i8, CharTraitsI8>::from_s(<basic_string<i8>>::c_str(t.live())),
                     ))
                 }
             }
             2 => {
                 // Generate symbol.
-                Handle::<Name>::new_T_172::<Symbol>(Factory::NewSymbol(factory, allocation_type::kOld))
+                Handle::<Name>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old))
             }
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+            _ => unreachable!(),
         };
-        vector_Handle_Name::__Cr_push_back_T_7444b(&raw mut names, name);
+        VectorNameHandleAllocator::push_back(&raw mut names, name);
     }
     // Generate some number of receiver maps and receivers.
-    for _ in 0..StubCache::kSecondaryTableSize / 2 {
-        let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Create(isolate, 0));
-        vector_Handle_JSObject::__Cr_push_back_T_780bf(
+    for _ in 0..StubCache::SECONDARY_TABLE_SIZE / 2 {
+        let map = DirectHandle::<Map>::from_handle(Map::create(isolate, 0));
+        VectorJSObjectHandleAllocator::push_back_move_move(
             &raw mut receivers,
-            Factory::NewJSObjectFromMap(
+            Factory::new_js_object_from_map(
                 factory,
                 map,
-                allocation_type::kYoung,
-                MaybeDirectHandle::<AllocationSite>::new_NullMaybeHandleType(kNullMaybeHandle),
-                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+                AllocationType::Young,
+                MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
             ),
         );
     }
     // Generate some number of handlers.
     for _ in 0..30i32 {
-        vector_Handle_Object::__Cr_push_back_T_780bf(
+        VectorObjectHandleAllocator::push_back_move_move(
             &raw mut handlers,
-            Handle::<Object>::new_T_172::<DataHandler>(CreateDummyHandler()),
+            Handle::<Object>::from_handle::<DataHandler>(create_dummy_handler()),
         );
     }
     // Ensure that GC does not happen because from now on we are going to fill our
     // own stub cache instance with raw values.
     // Populate {stub_cache}.
-    let N = StubCache::kPrimaryTableSize + StubCache::kSecondaryTableSize;
-    for _ in 0..N {
-        let index = RandomNumberGenerator::NextInt(rand_gen);
-        let name = DirectHandle::<Name>::internal_new_T_674_f08ef(*vector_Handle_Name::op_index(
+    let n = StubCache::PRIMARY_TABLE_SIZE + StubCache::SECONDARY_TABLE_SIZE;
+    for _ in 0..n {
+        let index = RandomNumberGenerator::next_int(rand_gen);
+        let name = DirectHandle::<Name>::from_handle(*VectorNameHandleAllocator::index(
             &raw mut names,
-            rt::rem(index as usize, vector_Handle_Name::size(&raw const names)),
+            rt::rem(index as usize, VectorNameHandleAllocator::size(&raw const names)),
         ));
-        let receiver = DirectHandle::<JSObject>::internal_new_T_674_f08ef(*vector_Handle_JSObject::op_index(
+        let receiver = DirectHandle::<JSObject>::from_handle(*VectorJSObjectHandleAllocator::index(
             &raw mut receivers,
-            rt::rem(index as usize, vector_Handle_JSObject::size(&raw const receivers)),
+            rt::rem(index as usize, VectorJSObjectHandleAllocator::size(&raw const receivers)),
         ));
-        let handler = DirectHandle::<Object>::internal_new_T_674_f08ef(*vector_Handle_Object::op_index(
+        let handler = DirectHandle::<Object>::from_handle(*VectorObjectHandleAllocator::index(
             &raw mut handlers,
-            rt::rem(index as usize, vector_Handle_Object::size(&raw const handlers)),
+            rt::rem(index as usize, VectorObjectHandleAllocator::size(&raw const handlers)),
         ));
-        StubCache::Set(
+        StubCache::set(
             stub_cache,
-            name.internal_op_deref_const_6bcd5(),
-            HeapObject::map(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
-            Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(handler.internal_op_deref_const_1a7e3()),
+            name.deref(),
+            HeapObject::map(receiver.arrow().arrow().arrow() as *const HeapObject),
+            TaggedMaybeObject::from_tagged_object(handler.deref_object()),
         );
     }
     // Perform some queries.
     let mut queried_existing = false;
     let mut queried_non_existing = false;
-    for _ in 0..N {
-        let index = RandomNumberGenerator::NextInt(rand_gen);
-        let name = *vector_Handle_Name::op_index(
+    for _ in 0..n {
+        let index = RandomNumberGenerator::next_int(rand_gen);
+        let name = *VectorNameHandleAllocator::index(
             &raw mut names,
-            rt::rem(index as usize, vector_Handle_Name::size(&raw const names)),
+            rt::rem(index as usize, VectorNameHandleAllocator::size(&raw const names)),
         );
-        let receiver = *vector_Handle_JSObject::op_index(
+        let receiver = *VectorJSObjectHandleAllocator::index(
             &raw mut receivers,
-            rt::rem(index as usize, vector_Handle_JSObject::size(&raw const receivers)),
+            rt::rem(index as usize, VectorJSObjectHandleAllocator::size(&raw const receivers)),
         );
-        let handler = StubCache::Get(
-            stub_cache,
-            name.internal_op_deref_const_a21ff(),
-            HeapObject::map(receiver.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
-        );
-        if handler.base.ptr() == kNullAddress {
+        let handler =
+            StubCache::get(stub_cache, name.deref(), HeapObject::map(receiver.arrow().arrow() as *const HeapObject));
+        if handler.base.ptr() == NULL_ADDRESS {
             queried_non_existing = true;
         } else {
             queried_existing = true;
         }
-        let expected_handler = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
-            handler.base.GetHeapObjectOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
-            isolate,
-        );
-        FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
+        let expected_handler = Handle::<Object>::with_object_object(handler.base.get_heap_object_or_smi(), isolate);
+        FunctionTester::check_true_with_c(
             ft,
-            Handle::<Object>::new_T_172::<JSObject>(receiver),
-            Handle::<Object>::new_T_172::<Name>(name),
+            Handle::<Object>::from_handle::<JSObject>(receiver),
+            Handle::<Object>::from_handle::<Name>(name),
             expected_handler,
         );
     }
-    for _ in 0..N {
-        let index1 = RandomNumberGenerator::NextInt(rand_gen);
-        let index2 = RandomNumberGenerator::NextInt(rand_gen);
-        let name = *vector_Handle_Name::op_index(
+    for _ in 0..n {
+        let index1 = RandomNumberGenerator::next_int(rand_gen);
+        let index2 = RandomNumberGenerator::next_int(rand_gen);
+        let name = *VectorNameHandleAllocator::index(
             &raw mut names,
-            rt::rem(index1 as usize, vector_Handle_Name::size(&raw const names)),
+            rt::rem(index1 as usize, VectorNameHandleAllocator::size(&raw const names)),
         );
-        let receiver = *vector_Handle_JSObject::op_index(
+        let receiver = *VectorJSObjectHandleAllocator::index(
             &raw mut receivers,
-            rt::rem(index2 as usize, vector_Handle_JSObject::size(&raw const receivers)),
+            rt::rem(index2 as usize, VectorJSObjectHandleAllocator::size(&raw const receivers)),
         );
-        let handler = StubCache::Get(
-            stub_cache,
-            name.internal_op_deref_const_a21ff(),
-            HeapObject::map(receiver.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
-        );
-        if handler.base.ptr() == kNullAddress {
+        let handler =
+            StubCache::get(stub_cache, name.deref(), HeapObject::map(receiver.arrow().arrow() as *const HeapObject));
+        if handler.base.ptr() == NULL_ADDRESS {
             queried_non_existing = true;
         } else {
             queried_existing = true;
         }
-        let expected_handler = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
-            handler.base.GetHeapObjectOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
-            isolate,
-        );
-        FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
+        let expected_handler = Handle::<Object>::with_object_object(handler.base.get_heap_object_or_smi(), isolate);
+        FunctionTester::check_true_with_c(
             ft,
-            Handle::<Object>::new_T_172::<JSObject>(receiver),
-            Handle::<Object>::new_T_172::<Name>(name),
+            Handle::<Object>::from_handle::<JSObject>(receiver),
+            Handle::<Object>::from_handle::<Name>(name),
             expected_handler,
         );
     }
     // Ensure we performed both kind of queries.
-    rt::check!(queried_existing && queried_non_existing, V8_Fatal, c"queried_existing && queried_non_existing");
+    check!(queried_existing && queried_non_existing, c"queried_existing && queried_non_existing");
 }
 
-pub static register_test_TryProbeStubCache: rt::Global<CcTest> = rt::Global::zeroed();
+pub static REGISTER_TEST_TRY_PROBE_STUB_CACHE: rt::Global<CcTest> = rt::Global::zeroed();
 
-pub unsafe fn start_register_test_TryProbeStubCache() {
-    CcTest::ctor(
-        register_test_TryProbeStubCache.p(),
-        Some(TestTryProbeStubCache),
+pub unsafe fn start_register_test_try_probe_stub_cache() {
+    CcTest::construct(
+        REGISTER_TEST_TRY_PROBE_STUB_CACHE.p(),
+        Some(test_try_probe_stub_cache),
         c"../../test/cctest/test-accessor-assembler.cc".as_ptr(),
         c"TryProbeStubCache".as_ptr(),
         true,
@@ -597,5 +565,5 @@ pub unsafe fn start_register_test_TryProbeStubCache() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit!(register_test_TryProbeStubCache.p());
+    rt::at_exit!(REGISTER_TEST_TRY_PROBE_STUB_CACHE.p());
 }

@@ -76,19 +76,19 @@ pub struct Normalizer2 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Normalizer2_vtable {
+pub struct Normalizer2Vtable {
     pub destroy: unsafe extern "C" fn(*mut Normalizer2),
     pub delete: unsafe extern "C" fn(*mut Normalizer2),
-    pub getDynamicClassID: unsafe extern "C" fn(*const Normalizer2) -> *mut rt::c_void,
+    pub get_dynamic_class_id: unsafe extern "C" fn(*const Normalizer2) -> *mut rt::c_void,
     pub normalize: unsafe extern "C" fn(
         *const Normalizer2,
         *const UnicodeString,
         *mut UnicodeString,
         *mut UErrorCode,
     ) -> *mut UnicodeString,
-    pub normalizeUTF8:
+    pub normalize_utf8:
         unsafe extern "C" fn(*const Normalizer2, u32, StringPiece, *mut ByteSink, *mut Edits, *mut UErrorCode),
-    pub normalizeSecondAndAppend: unsafe extern "C" fn(
+    pub normalize_second_and_append: unsafe extern "C" fn(
         *const Normalizer2,
         *mut UnicodeString,
         *const UnicodeString,
@@ -100,16 +100,16 @@ pub struct Normalizer2_vtable {
         *const UnicodeString,
         *mut UErrorCode,
     ) -> *mut UnicodeString,
-    pub getDecomposition: unsafe extern "C" fn(*const Normalizer2, i32, *mut UnicodeString) -> i8,
-    pub getRawDecomposition: unsafe extern "C" fn(*const Normalizer2, i32, *mut UnicodeString) -> i8,
-    pub composePair: unsafe extern "C" fn(*const Normalizer2, i32, i32) -> i32,
-    pub getCombiningClass: unsafe extern "C" fn(*const Normalizer2, i32) -> u8,
-    pub isNormalized: unsafe extern "C" fn(*const Normalizer2, *const UnicodeString, *mut UErrorCode) -> i8,
-    pub isNormalizedUTF8: unsafe extern "C" fn(*const Normalizer2, StringPiece, *mut UErrorCode) -> i8,
-    pub quickCheck:
+    pub get_decomposition: unsafe extern "C" fn(*const Normalizer2, i32, *mut UnicodeString) -> i8,
+    pub get_raw_decomposition: unsafe extern "C" fn(*const Normalizer2, i32, *mut UnicodeString) -> i8,
+    pub compose_pair: unsafe extern "C" fn(*const Normalizer2, i32, i32) -> i32,
+    pub get_combining_class: unsafe extern "C" fn(*const Normalizer2, i32) -> u8,
+    pub is_normalized: unsafe extern "C" fn(*const Normalizer2, *const UnicodeString, *mut UErrorCode) -> i8,
+    pub is_normalized_utf8: unsafe extern "C" fn(*const Normalizer2, StringPiece, *mut UErrorCode) -> i8,
+    pub quick_check:
         unsafe extern "C" fn(*const Normalizer2, *const UnicodeString, *mut UErrorCode) -> UNormalizationCheckResult,
-    pub spanQuickCheckYes: unsafe extern "C" fn(*const Normalizer2, *const UnicodeString, *mut UErrorCode) -> i32,
-    pub hasBoundaryBefore: unsafe extern "C" fn(*const Normalizer2, i32) -> i8,
-    pub hasBoundaryAfter: unsafe extern "C" fn(*const Normalizer2, i32) -> i8,
-    pub isInert: unsafe extern "C" fn(*const Normalizer2, i32) -> i8,
+    pub span_quick_check_yes: unsafe extern "C" fn(*const Normalizer2, *const UnicodeString, *mut UErrorCode) -> i32,
+    pub has_boundary_before: unsafe extern "C" fn(*const Normalizer2, i32) -> i8,
+    pub has_boundary_after: unsafe extern "C" fn(*const Normalizer2, i32) -> i8,
+    pub is_inert: unsafe extern "C" fn(*const Normalizer2, i32) -> i8,
 }

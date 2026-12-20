@@ -4,3309 +4,1127 @@
 //
 // From src/compiler/turboshaft/variable-reducer.h
 
-use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::imports::cout;
-use crate::lib::__algorithm::reverse::__Cr_reverse_T_T_54_e3b37;
-use crate::lib::__functional::operations::__Cr_equal_to_7c429;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __Cr_optional_Snapshot_1e592, __optional_move_base_4c2e};
-use crate::lib::__utility::pair::{pair, pair_const_BlockIndex_035c};
-use crate::lib::initializer_list::initializer_list;
+use crate::lib::algorithm::reverse;
+use crate::lib::optional::{OptionalMoveBaseVariablePairZoneVector, OptionalSnapshotTableSnapshot, optional_2};
+use crate::lib::utility::pair;
 use crate::src::base::intrusive_set::{
-    IntrusiveSet, IntrusiveSet_Variable_14fb, IntrusiveSet_Variable_14fb_iterator, IntrusiveSet_Variable_229d,
-    IntrusiveSet_Variable_229d_iterator, IntrusiveSet_Variable_3c00, IntrusiveSet_Variable_3c00_iterator,
-    IntrusiveSet_Variable_43bc, IntrusiveSet_Variable_43bc_iterator, IntrusiveSet_Variable_4429,
-    IntrusiveSet_Variable_4429_iterator, IntrusiveSet_Variable_53cb, IntrusiveSet_Variable_53cb_iterator,
-    IntrusiveSet_Variable_5e5a, IntrusiveSet_Variable_5e5a_iterator, IntrusiveSet_Variable_92ed,
-    IntrusiveSet_Variable_92ed_iterator, IntrusiveSet_Variable_94b6, IntrusiveSet_Variable_94b6_iterator,
-    IntrusiveSet_Variable_989c, IntrusiveSet_Variable_989c_iterator, IntrusiveSet_Variable_999d,
-    IntrusiveSet_Variable_999d_iterator, IntrusiveSet_Variable_bb63, IntrusiveSet_Variable_bb63_iterator,
-    IntrusiveSet_Variable_c882, IntrusiveSet_Variable_c882_iterator, IntrusiveSet_Variable_ca20,
-    IntrusiveSet_Variable_ca20_iterator, IntrusiveSet_iterator,
+    IntrusiveSet, IntrusiveSetIterator, IntrusiveSetIteratorVariable_11, IntrusiveSetIteratorVariable_13,
+    IntrusiveSetIteratorVariable_15, IntrusiveSetIteratorVariable_17, IntrusiveSetIteratorVariable_18,
+    IntrusiveSetIteratorVariable_20, IntrusiveSetIteratorVariable_24, IntrusiveSetIteratorVariable_26,
+    IntrusiveSetIteratorVariable_29, IntrusiveSetIteratorVariable_3, IntrusiveSetIteratorVariable_31,
+    IntrusiveSetIteratorVariable_34, IntrusiveSetIteratorVariable_4, IntrusiveSetIteratorVariable_5,
+    IntrusiveSetVariable_11, IntrusiveSetVariable_13, IntrusiveSetVariable_15, IntrusiveSetVariable_17,
+    IntrusiveSetVariable_18, IntrusiveSetVariable_20, IntrusiveSetVariable_24, IntrusiveSetVariable_26,
+    IntrusiveSetVariable_29, IntrusiveSetVariable_3, IntrusiveSetVariable_31, IntrusiveSetVariable_34,
+    IntrusiveSetVariable_4, IntrusiveSetVariable_5,
 };
-use crate::src::base::small_vector::{base_SmallVector_fb147, base_kInlineSize_ac348};
-use crate::src::base::vector::{
-    VectorOf_265, VectorOf_Vector_const_OpIndex_ref, base_VectorOf_T_256_5c07f, base_VectorOf_T_256_de741,
-    base_Vector_d161b,
-};
+use crate::src::base::small_vector::SmallVector;
+use crate::src::base::vector::{ConstVector, vector_of, vector_of_op_index};
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, EmitProjectionReducer, EmitProjectionReducer_1d92, EmitProjectionReducer_2ea3,
-    EmitProjectionReducer_31bb, EmitProjectionReducer_3397, EmitProjectionReducer_4497, EmitProjectionReducer_5868,
-    EmitProjectionReducer_6235, EmitProjectionReducer_6aec, EmitProjectionReducer_89b7, EmitProjectionReducer_a2c5,
-    EmitProjectionReducer_a72d, EmitProjectionReducer_c39a, EmitProjectionReducer_dbf2, GraphEmitter_2364,
-    GraphEmitter_4d23, GraphEmitter_5b2e, GraphEmitter_6c60, GraphEmitter_9147, GraphEmitter_95e7, GraphEmitter_a5d8,
-    GraphEmitter_a94d, GraphEmitter_b0cf, GraphEmitter_b1b8, GraphEmitter_ba5e, GraphEmitter_c6a5, GraphEmitter_d201,
-    GraphEmitter_d273, GraphEmitter_dc67, ReducerBase,
+    AssemblerOpInterface, EmitProjectionReducer, EmitProjectionReducerBranchEliminationReducerGraphVisitor,
+    EmitProjectionReducerBranchEliminationReducerMachineOptimizationReducer,
+    EmitProjectionReducerDeadCodeEliminationReducer, EmitProjectionReducerDuplicationOptimizationReducer,
+    EmitProjectionReducerInstructionSelectionNormalizationReducerGraphVisitor,
+    EmitProjectionReducerLateLoadEliminationReducer, EmitProjectionReducerLoadStoreSimplificationReducerGraphVisitor,
+    EmitProjectionReducerMachineLoweringReducer, EmitProjectionReducerMachineOptimizationReducer,
+    EmitProjectionReducerSelectLoweringReducer, EmitProjectionReducerStoreStoreEliminationReducer,
+    EmitProjectionReducerVariableReducer, EmitProjectionReducerWasmLoadEliminationReducerGraphVisitor,
+    GraphEmitterBranchEliminationReducerGraphVisitor, GraphEmitterBranchEliminationReducerMachineOptimizationReducer,
+    GraphEmitterDeadCodeEliminationReducerGraphVisitor, GraphEmitterDuplicationOptimizationReducer,
+    GraphEmitterInstructionSelectionNormalizationReducerGraphVisitor,
+    GraphEmitterLateLoadEliminationReducerGraphVisitor, GraphEmitterLoadStoreSimplificationReducerGraphVisitor,
+    GraphEmitterLoopPeelingReducerGraphVisitor, GraphEmitterMachineLoweringReducer,
+    GraphEmitterMachineOptimizationReducerGraphVisitor, GraphEmitterSelectLoweringReducer,
+    GraphEmitterStoreStoreEliminationReducer, GraphEmitterValueNumberingReducer, GraphEmitterVariableReducer,
+    GraphEmitterWasmLoadEliminationReducerGraphVisitor, ReducerBase,
 };
 use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer;
 use crate::src::compiler::turboshaft::dead_code_elimination_reducer::DeadCodeEliminationReducer;
 use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, PredecessorIterator};
-use crate::src::compiler::turboshaft::index::{Any, BlockIndex, None_, OpIndex, V};
+use crate::src::compiler::turboshaft::index::{Any, BlockIndex, OpIndex, V};
 use crate::src::compiler::turboshaft::instruction_selection_normalization_reducer::InstructionSelectionNormalizationReducer;
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::turboshaft_LateLoadEliminationReducer_5058f;
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducer_2;
 use crate::src::compiler::turboshaft::load_store_simplification_reducer::LoadStoreSimplificationReducer;
 use crate::src::compiler::turboshaft::machine_lowering_reducer::MachineLoweringReducer;
 use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
-use crate::src::compiler::turboshaft::operations::{
-    FrameStateOp, LoadRootRegisterOp, Operation, OperationT, PendingLoopPhiOp, VariableData,
-};
-use crate::src::compiler::turboshaft::representations::{
-    MaybeRegisterRepresentation, RegisterRepresentation, op_ne_MaybeRegisterRepresentation,
-};
-use crate::src::compiler::turboshaft::required_optimization_reducer::{
-    RequiredOptimizationReducer, RequiredOptimizationReducer_475a,
-};
+use crate::src::compiler::turboshaft::operations::{FrameStateOp, LoadRootRegisterOp, Operation, OperationT, VariableData};
+use crate::src::compiler::turboshaft::representations::{MaybeRegisterRepresentation, RegisterRepresentation, ne};
 use crate::src::compiler::turboshaft::select_lowering_reducer::SelectLoweringReducer;
-use crate::src::compiler::turboshaft::sidetable::{GrowingBlockSidetable, GrowingSidetable};
+use crate::src::compiler::turboshaft::sidetable::GrowingSidetable;
 use crate::src::compiler::turboshaft::snapshot_table::{
-    ChangeTrackingSnapshotTable, ChangeTrackingSnapshotTable_VariableTable_02e0,
-    ChangeTrackingSnapshotTable_VariableTable_1d70, ChangeTrackingSnapshotTable_VariableTable_22e3,
-    ChangeTrackingSnapshotTable_VariableTable_5dca, ChangeTrackingSnapshotTable_VariableTable_80a0,
-    ChangeTrackingSnapshotTable_VariableTable_8625, ChangeTrackingSnapshotTable_VariableTable_913f,
-    ChangeTrackingSnapshotTable_VariableTable_a73b, ChangeTrackingSnapshotTable_VariableTable_b9b5,
-    ChangeTrackingSnapshotTable_VariableTable_bcb9, ChangeTrackingSnapshotTable_VariableTable_dede,
-    ChangeTrackingSnapshotTable_VariableTable_e49d, ChangeTrackingSnapshotTable_VariableTable_ee6a,
-    ChangeTrackingSnapshotTable_VariableTable_f1da, SnapshotTable_OpIndex_VariableData, SnapshotTable_Snapshot,
-    Variable,
+    ChangeTrackingSnapshotTable, ChangeTrackingSnapshotTableVariableTable_11,
+    ChangeTrackingSnapshotTableVariableTable_13, ChangeTrackingSnapshotTableVariableTable_15,
+    ChangeTrackingSnapshotTableVariableTable_17, ChangeTrackingSnapshotTableVariableTable_18,
+    ChangeTrackingSnapshotTableVariableTable_20, ChangeTrackingSnapshotTableVariableTable_24,
+    ChangeTrackingSnapshotTableVariableTable_26, ChangeTrackingSnapshotTableVariableTable_29,
+    ChangeTrackingSnapshotTableVariableTable_3, ChangeTrackingSnapshotTableVariableTable_31,
+    ChangeTrackingSnapshotTableVariableTable_34, ChangeTrackingSnapshotTableVariableTable_4,
+    ChangeTrackingSnapshotTableVariableTable_5, SnapshotTableKeyVariableData, SnapshotTableSnapshot,
+    SnapshotTableVariableData,
 };
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreStoreEliminationReducer;
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
-    UniformReducerAdapter, UniformReducerAdapter_0981, UniformReducerAdapter_09ef, UniformReducerAdapter_1313,
-    UniformReducerAdapter_1add, UniformReducerAdapter_1d3d, UniformReducerAdapter_81df, UniformReducerAdapter_898c,
-    UniformReducerAdapter_8c77, UniformReducerAdapter_97a1, UniformReducerAdapter_c8d0, UniformReducerAdapter_ef05,
-};
-use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_c194;
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducerValueNumberingReducer;
 use crate::src::compiler::turboshaft::variable_reducer::{
-    VariableReducer, VariableReducer_2c3b, VariableReducer_2c3b_Bind_Lambda,
-    VariableReducer_2c3b_GetActiveLoopVariablesIndex, VariableReducer_2c3b_VariableTable, VariableReducer_Bind_Lambda,
-    VariableReducer_VariableTable,
+    VariableReducer, VariableReducerBindClosure,
+    VariableReducerBindClosureStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer,
+    VariableReducerGetActiveLoopVariablesIndexStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer,
+    VariableReducerStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer,
+    VariableReducerVariableTableStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer,
 };
 use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::WasmLoadEliminationReducer;
-use crate::src::flags::flags::v8_flags;
-use crate::src::zone::zone_containers::{
-    ZoneAbslFlatHashMap_BlockIndex_780c, ZoneVector, ZoneVector_pair_Variable_OpIndex,
-    internal_ZoneVector_Snapshot_9a288,
-};
+use crate::src::zone::zone_containers::{ZoneVector, ZoneVectorSnapshotTableSnapshot_2, ZoneVectorVariable};
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
-    Assembler_GraphVisitor_01e4, Assembler_GraphVisitor_04bb, Assembler_GraphVisitor_1320, Assembler_GraphVisitor_4f84,
-    Assembler_GraphVisitor_79d5, Assembler_GraphVisitor_7f3a, Assembler_GraphVisitor_LoopPeelingReducer,
-    Assembler_GraphVisitor_accf, Assembler_GraphVisitor_d259, Assembler_GraphVisitor_d67f, Assembler_GraphVisitor_edd0,
-    Assembler_GraphVisitor_f472, Assembler_GraphVisitor_f4d1, Assembler_GraphVisitor_fe30, Assembler_VariableReducer,
+    AssemblerBranchEliminationReducer, AssemblerBranchEliminationReducerMachineOptimizationReducer,
+    AssemblerDeadCodeEliminationReducer, AssemblerDuplicationOptimizationReducer,
+    AssemblerInstructionSelectionNormalizationReducerGraphVisitor, AssemblerLateLoadEliminationReducer,
+    AssemblerLoadStoreSimplificationReducer, AssemblerLoopPeelingReducer, AssemblerMachineLoweringReducer,
+    AssemblerMachineOptimizationReducer, AssemblerSelectLoweringReducer, AssemblerStoreStoreEliminationReducer,
+    AssemblerValueNumberingReducer, AssemblerVariableReducer, AssemblerWasmLoadEliminationReducer,
 };
-use crate::test_::unittests::copies::src::compiler::turboshaft::loop_peeling_reducer::LoopPeelingReducer_ec23;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy_BlockIndex_6995;
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type_BlockIndex_f6c8;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_b5e4;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_ne_iterator_ref_iterator_ref_258f9, raw_hash_set_567d, raw_hash_set_567d_iterator,
-};
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+use crate::test_::unittests::copies::src::compiler::turboshaft::loop_peeling_reducer::LoopPeelingReducerAssembler;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::RawHashMapBlockIndex;
 
-impl VariableReducer<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
+impl VariableReducer<BranchEliminationReducer<EmitProjectionReducerBranchEliminationReducerGraphVisitor>> {
     #[inline]
-    pub unsafe fn turboshaft_ctor_b8eb6(this: *mut Self) {
-        RequiredOptimizationReducer::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::turboshaft_ctor_19afc(
-            this as *mut RequiredOptimizationReducer<BranchEliminationReducer<EmitProjectionReducer_a72d>>,
+    pub unsafe fn bind_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_branch_elimination_reducer(
+        this: *mut Self,
+        new_block: *mut Block,
+    ) {
+        BranchEliminationReducer::<EmitProjectionReducerBranchEliminationReducerGraphVisitor>::bind_2::<
+            AssemblerBranchEliminationReducer,
+        >(
+            this as *mut BranchEliminationReducer<EmitProjectionReducerBranchEliminationReducerGraphVisitor>, new_block
         );
-        VariableReducer_VariableTable::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::ctor(
-            &raw mut (*this).table_,
-            Assembler_GraphVisitor_d67f::phase_zone(Self::Asm::<Assembler_GraphVisitor_d67f>(this)),
+        Self::seal_and_save_variable_snapshot(this);
+        ZoneVectorSnapshotTableSnapshot_2::clear(&raw mut (*this).predecessors);
+        ZoneVectorSnapshotTableSnapshot_2::reserve(
+            &raw mut (*this).predecessors,
+            Block::predecessor_count(new_block) as usize,
         );
-        (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_1e592>::new_usize(
-            Graph::block_count(Assembler_GraphVisitor_d67f::input_graph(Self::Asm::<Assembler_GraphVisitor_d67f>(this)))
-                as usize,
-            __Cr_optional_Snapshot_1e592::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Assembler_GraphVisitor_d67f::phase_zone(Self::Asm::<Assembler_GraphVisitor_d67f>(this)),
+        let range = Block::predecessors_iterable(new_block);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let pred = begin.deref();
+            let mut pred_snapshot = *GrowingSidetable::<OptionalSnapshotTableSnapshot, BlockIndex>::index(
+                &raw mut (*this).block_to_snapshot_mapping.base,
+                Block::index(pred),
+            );
+            ZoneVectorSnapshotTableSnapshot_2::push_back(
+                &raw mut (*this).predecessors,
+                OptionalSnapshotTableSnapshot::value_mut(&raw mut pred_snapshot),
+            );
+            PredecessorIterator::inc(&raw mut begin);
+        }
+        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
+            ZoneVectorSnapshotTableSnapshot_2::begin(&raw mut (*this).predecessors),
+            ZoneVectorSnapshotTableSnapshot_2::end(&raw mut (*this).predecessors),
         );
-        (*this).is_temporary_ = false;
-        (*this).variable_count_ = 0;
-        (*this).too_many_variables_bailouts_count_ = 0;
-        (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_9a288::new(Assembler_GraphVisitor_d67f::phase_zone(Self::Asm::<
-                Assembler_GraphVisitor_d67f,
-            >(this)));
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_ctor_Zone_ptr_usize_e91cf(
-            &raw mut (*this).loop_pending_phis_,
-            Assembler_GraphVisitor_d67f::phase_zone(Self::Asm::<Assembler_GraphVisitor_d67f>(this)),
-            0,
+        let merge_variables = VariableReducerBindClosure::<
+            BranchEliminationReducer<EmitProjectionReducerBranchEliminationReducerGraphVisitor>,
+        > {
+            this_: this,
+        };
+        ChangeTrackingSnapshotTableVariableTable_3::start_new_snapshot_with_merge_fun::<
+            VariableReducerBindClosure<
+                BranchEliminationReducer<EmitProjectionReducerBranchEliminationReducerGraphVisitor>,
+            >,
+        >(
+            &raw mut (*this).table.base,
+            vector_of::<ZoneVectorSnapshotTableSnapshot_2, SnapshotTableSnapshot<OpIndex, VariableData>>(
+                &raw mut (*this).predecessors,
+            )
+            .to_snapshot_table_snapshot_vector(),
+            &raw const merge_variables,
         );
+        (*this).current_block = new_block;
+        if Block::is_loop(new_block) {
+            // When starting a loop, we need to create a pending_loop_phi for each
+            // currently active variable (except those that are marked as
+            // loop-invariant).
+            let active_loop_variables_begin =
+                IntrusiveSetVariable_3::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end =
+                IntrusiveSetVariable_3::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIteratorVariable_3::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
+                let mut pending_phis =
+                    ZoneVectorVariable::new(AssemblerBranchEliminationReducer::phase_zone(Self::asm::<
+                        AssemblerBranchEliminationReducer,
+                    >(this)));
+                let mut begin_2 = IntrusiveSetVariable_3::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSetVariable_3::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIteratorVariable_3::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIteratorVariable_3::deref(&raw mut begin_2);
+                    let rep = (*SnapshotTableKeyVariableData::data(&raw mut var)).rep;
+                    let pending_loop_phi = V::<Any>::from_op_index(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterBranchEliminationReducerGraphVisitor>,
+                    >::pending_loop_phi_op_index(
+                        &raw mut (*Self::asm::<AssemblerBranchEliminationReducer>(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBranchEliminationReducerGraphVisitor>>,
+                        *SnapshotTableVariableData::get_2(&raw const (*this).table.base.base, var),
+                        RegisterRepresentation::with_rep(rep),
+                    ));
+                    Self::set_variable::<AssemblerBranchEliminationReducer>(this, var, pending_loop_phi.base);
+                    ZoneVectorVariable::push_back_move_3(
+                        &raw mut pending_phis,
+                        &mut pair::<SnapshotTableKeyVariableData, OpIndex>::with_u1_any(var, pending_loop_phi),
+                    );
+                    IntrusiveSetIteratorVariable_3::inc(&raw mut begin_2);
+                }
+                optional_2::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::emplace_variable(
+                    RawHashMapBlockIndex::index(
+                        &raw mut (*this).loop_pending_phis.base.base,
+                        &mut Block::index(new_block),
+                    ),
+                    &raw mut pending_phis,
+                );
+            }
+        }
     }
 
     #[inline]
-    pub unsafe fn turboshaft_dtor_83a05(this: *mut Self) {
-        if (*this).too_many_variables_bailouts_count_ != 0 && (*v8_flags.p()).trace_turbo_bailouts.to_bool() {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_u32(
-                            op_shl_char_traits_i8_i8_ptr(cout.p(), c"Bailing out from block cloning ".as_ptr()),
-                            (*this).too_many_variables_bailouts_count_,
-                        ),
-                        c" time".as_ptr(),
-                    ),
-                    if (*this).too_many_variables_bailouts_count_ > 1 { c"s".as_ptr() } else { rt::EMPTY.as_ptr() },
-                ),
-                c"\n".as_ptr(),
+    pub unsafe fn merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_branch_elimination_reducer(
+        this: *mut Self,
+        inputs: ConstVector<OpIndex>,
+        maybe_rep: MaybeRegisterRepresentation,
+    ) -> OpIndex {
+        if ne(maybe_rep, MaybeRegisterRepresentation::none()) {
+            // Every Operation that has a RegisterRepresentation can be merged with a
+            // simple Phi.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterBranchEliminationReducerGraphVisitor>>::phi_op_index(
+                &raw mut (*Self::asm::<AssemblerBranchEliminationReducer>(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBranchEliminationReducerGraphVisitor>>,
+                vector_of_op_index(inputs),
+                RegisterRepresentation::with_rep(maybe_rep),
+            )
+        } else if Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get_mut(
+            AssemblerBranchEliminationReducer::output_graph(Self::asm::<AssemblerBranchEliminationReducer>(this)),
+            *inputs.index(0),
+        )) {
+            // Frame states need be be merged recursively, because they represent
+            // multiple scalar values that will lead to multiple phi nodes.
+            Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_branch_elimination_reducer(this, inputs)
+        } else {
+            OpIndex::invalid()
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_branch_elimination_reducer(
+        this: *mut Self,
+        frame_states_indices: ConstVector<OpIndex>,
+    ) -> OpIndex {
+        rt::object!(
+            SmallVector<*const FrameStateOp, 32>,
+            frame_states = <SmallVector<*const FrameStateOp, 32>>::construct_6()
+        );
+        <SmallVector<*const FrameStateOp, 32>>::reserve(frame_states, frame_states_indices.size());
+        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
+            <SmallVector<*const FrameStateOp, 32>>::push_back(
+                frame_states,
+                Operation::cast::<FrameStateOp>(Graph::get_mut(
+                    AssemblerBranchEliminationReducer::output_graph(Self::asm::<AssemblerBranchEliminationReducer>(
+                        this,
+                    )),
+                    idx,
+                )),
             );
         }
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_dtor_2716a(&raw mut (*this).loop_pending_phis_);
-        VariableReducer_VariableTable::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::dtor(
-            &raw mut (*this).table_,
-        );
-        RequiredOptimizationReducer::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::turboshaft_dtor_fae7e(
-            this as *mut RequiredOptimizationReducer<BranchEliminationReducer<EmitProjectionReducer_a72d>>,
-        );
+        let first_frame = *<SmallVector<*const FrameStateOp, 32>>::index(frame_states, 0);
+        rt::object!(SmallVector<OpIndex, 32>, new_inputs = <SmallVector<OpIndex, 32>>::construct_6());
+        // Merging the parent frame states.
+        if (*first_frame).inlined {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerBranchEliminationReducer::phase_zone(Self::asm::<
+                    AssemblerBranchEliminationReducer,
+                >(this)));
+            let mut all_parent_frame_states_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back_move(
+                    &raw mut indices_to_merge,
+                    &mut FrameStateOp::parent_frame_state(frame_state).base,
+                );
+                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
+                    && FrameStateOp::parent_frame_state(first_frame)
+                        .base
+                        .eq(FrameStateOp::parent_frame_state(frame_state).base);
+            }
+            if all_parent_frame_states_are_the_same {
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
+            } else {
+                let merged_parent_frame_state = Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_branch_elimination_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector());
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, merged_parent_frame_state);
+            }
+        }
+        // Merging the state values.
+        let mut i: i32 = 0;
+        while i < FrameStateOp::state_values_count(first_frame) as i32 {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerBranchEliminationReducer::phase_zone(Self::asm::<
+                    AssemblerBranchEliminationReducer,
+                >(this)));
+            let mut all_inputs_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back(
+                    &raw mut indices_to_merge,
+                    &FrameStateOp::state_value(frame_state, i as usize),
+                );
+                all_inputs_are_the_same = all_inputs_are_the_same
+                    && FrameStateOp::state_value(first_frame, i as usize)
+                        .eq(FrameStateOp::state_value(frame_state, i as usize));
+            }
+            if all_inputs_are_the_same {
+                // This input does not need to be merged, since its identical for all of
+                // the frame states.
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
+            } else {
+                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
+                let new_input = Self::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_branch_elimination_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(), rep.base);
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, new_input);
+            }
+            i += 1;
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitterBranchEliminationReducerGraphVisitor>>::frame_state(
+            &raw mut (*Self::asm::<AssemblerBranchEliminationReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBranchEliminationReducerGraphVisitor>>,
+            vector_of::<SmallVector<OpIndex, 32>, OpIndex>(new_inputs).to_op_index_vector(),
+            (*first_frame).inlined,
+            (*first_frame).data,
+        )
+        .base
+    }
+}
+
+impl VariableReducerStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer {
+    #[inline]
+    pub unsafe fn bind_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_optimization_reducer_branch_elimination_reducer(this: *mut Self, new_block: *mut Block) {
+        BranchEliminationReducer::<MachineOptimizationReducer<EmitProjectionReducerBranchEliminationReducerMachineOptimizationReducer>>::bind_2::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducerBranchEliminationReducerMachineOptimizationReducer>>, new_block);
+        Self::seal_and_save_variable_snapshot(this);
+        ZoneVectorSnapshotTableSnapshot_2::clear(&raw mut (*this).predecessors);
+        ZoneVectorSnapshotTableSnapshot_2::reserve(&raw mut (*this).predecessors, Block::predecessor_count(new_block) as usize);
+        let range = Block::predecessors_iterable(new_block);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let pred = begin.deref();
+            let mut pred_snapshot = *GrowingSidetable::<OptionalSnapshotTableSnapshot, BlockIndex>::index(&raw mut (*this).block_to_snapshot_mapping.base, Block::index(pred));
+            ZoneVectorSnapshotTableSnapshot_2::push_back(&raw mut (*this).predecessors, OptionalSnapshotTableSnapshot::value_mut(&raw mut pred_snapshot));
+            PredecessorIterator::inc(&raw mut begin);
+        }
+        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(ZoneVectorSnapshotTableSnapshot_2::begin(&raw mut (*this).predecessors), ZoneVectorSnapshotTableSnapshot_2::end(&raw mut (*this).predecessors));
+        let merge_variables = VariableReducerBindClosureStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer { this_: this };
+        <ChangeTrackingSnapshotTable<VariableReducerVariableTableStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer, OpIndex>>::start_new_snapshot_with_merge_fun::<VariableReducerBindClosureStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer>(&raw mut (*this).table.base, vector_of::<ZoneVectorSnapshotTableSnapshot_2, SnapshotTableSnapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors).to_snapshot_table_snapshot_vector(), &raw const merge_variables);
+        (*this).current_block = new_block;
+        if Block::is_loop(new_block) {
+            // When starting a loop, we need to create a pending_loop_phi for each
+            // currently active variable (except those that are marked as
+            // loop-invariant).
+            let active_loop_variables_begin = IntrusiveSet::<SnapshotTableKeyVariableData, VariableReducerGetActiveLoopVariablesIndexStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer>::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end = IntrusiveSet::<SnapshotTableKeyVariableData, VariableReducerGetActiveLoopVariablesIndexStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer>::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIterator::<SnapshotTableKeyVariableData, VariableReducerGetActiveLoopVariablesIndexStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer>::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
+                let mut pending_phis = ZoneVectorVariable::new(AssemblerBranchEliminationReducerMachineOptimizationReducer::phase_zone(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)));
+                let mut begin_2 = IntrusiveSet::<SnapshotTableKeyVariableData, VariableReducerGetActiveLoopVariablesIndexStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer>::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSet::<SnapshotTableKeyVariableData, VariableReducerGetActiveLoopVariablesIndexStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer>::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIterator::<SnapshotTableKeyVariableData, VariableReducerGetActiveLoopVariablesIndexStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer>::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIterator::<SnapshotTableKeyVariableData, VariableReducerGetActiveLoopVariablesIndexStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer>::deref(&raw mut begin_2);
+                    let rep = (*SnapshotTableKeyVariableData::data(&raw mut var)).rep;
+                    let pending_loop_phi = V::<Any>::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterBranchEliminationReducerMachineOptimizationReducer>>::pending_loop_phi_op_index(&raw mut (*Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBranchEliminationReducerMachineOptimizationReducer>>, *SnapshotTableVariableData::get_2(&raw const (*this).table.base.base, var), RegisterRepresentation::with_rep(rep)));
+                    Self::set_variable::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this, var, pending_loop_phi.base);
+                    ZoneVectorVariable::push_back_move_3(&raw mut pending_phis, &mut pair::<SnapshotTableKeyVariableData, OpIndex>::with_u1_any(var, pending_loop_phi));
+                    IntrusiveSetIterator::<SnapshotTableKeyVariableData, VariableReducerGetActiveLoopVariablesIndexStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer>::inc(&raw mut begin_2);
+                }
+                optional_2::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::emplace_variable(RawHashMapBlockIndex::index(&raw mut (*this).loop_pending_phis.base.base, &mut Block::index(new_block)), &raw mut pending_phis);
+            }
+        }
     }
 
     #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_7dd6a(this: *mut Self, new_block: *mut Block) {
-        BranchEliminationReducer::<EmitProjectionReducer_a72d>::turboshaft_Bind_Block_ptr_ffa3d(
-            this as *mut BranchEliminationReducer<EmitProjectionReducer_a72d>,
+    pub unsafe fn merge_op_indices_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_optimization_reducer_branch_elimination_reducer(this: *mut Self, inputs: ConstVector<OpIndex>, maybe_rep: MaybeRegisterRepresentation) -> OpIndex {
+        if ne(maybe_rep, MaybeRegisterRepresentation::none()) {
+            // Every Operation that has a RegisterRepresentation can be merged with a
+            // simple Phi.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterBranchEliminationReducerMachineOptimizationReducer>>::phi_op_index(&raw mut (*Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBranchEliminationReducerMachineOptimizationReducer>>, vector_of_op_index(inputs), RegisterRepresentation::with_rep(maybe_rep))
+        } else if Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get_mut(AssemblerBranchEliminationReducerMachineOptimizationReducer::output_graph(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), *inputs.index(0))) {
+            // Frame states need be be merged recursively, because they represent
+            // multiple scalar values that will lead to multiple phi nodes.
+            Self::merge_frame_state_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_optimization_reducer_branch_elimination_reducer(this, inputs)
+        } else { OpIndex::invalid() }
+    }
+
+    #[inline]
+    pub unsafe fn merge_frame_state_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_optimization_reducer_branch_elimination_reducer(this: *mut Self, frame_states_indices: ConstVector<OpIndex>) -> OpIndex {
+        rt::object!(SmallVector<*const FrameStateOp, 32>, frame_states = <SmallVector<*const FrameStateOp, 32>>::construct_6());
+        <SmallVector<*const FrameStateOp, 32>>::reserve(frame_states, frame_states_indices.size());
+        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
+            <SmallVector<*const FrameStateOp, 32>>::push_back(frame_states, Operation::cast::<FrameStateOp>(Graph::get_mut(AssemblerBranchEliminationReducerMachineOptimizationReducer::output_graph(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), idx)));
+        }
+        let first_frame = *<SmallVector<*const FrameStateOp, 32>>::index(frame_states, 0);
+        rt::object!(SmallVector<OpIndex, 32>, new_inputs = <SmallVector<OpIndex, 32>>::construct_6());
+        // Merging the parent frame states.
+        if (*first_frame).inlined {
+            let mut indices_to_merge = ZoneVector::<OpIndex>::new(AssemblerBranchEliminationReducerMachineOptimizationReducer::phase_zone(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)));
+            let mut all_parent_frame_states_are_the_same = true;
+            for frame_state in rt::values(<SmallVector<*const FrameStateOp, 32>>::begin(frame_states), <SmallVector<*const FrameStateOp, 32>>::end(frame_states)) {
+                ZoneVector::<OpIndex>::push_back_move(&raw mut indices_to_merge, &mut FrameStateOp::parent_frame_state(frame_state).base);
+                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same && FrameStateOp::parent_frame_state(first_frame).base.eq(FrameStateOp::parent_frame_state(frame_state).base);
+            }
+            if all_parent_frame_states_are_the_same {
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
+            } else {
+                let merged_parent_frame_state = Self::merge_frame_state_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_optimization_reducer_branch_elimination_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector());
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, merged_parent_frame_state);
+            }
+        }
+        // Merging the state values.
+        let mut i: i32 = 0;
+        while i < FrameStateOp::state_values_count(first_frame) as i32 {
+            let mut indices_to_merge = ZoneVector::<OpIndex>::new(AssemblerBranchEliminationReducerMachineOptimizationReducer::phase_zone(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)));
+            let mut all_inputs_are_the_same = true;
+            for frame_state in rt::values(<SmallVector<*const FrameStateOp, 32>>::begin(frame_states), <SmallVector<*const FrameStateOp, 32>>::end(frame_states)) {
+                ZoneVector::<OpIndex>::push_back(&raw mut indices_to_merge, &FrameStateOp::state_value(frame_state, i as usize));
+                all_inputs_are_the_same = all_inputs_are_the_same && FrameStateOp::state_value(first_frame, i as usize).eq(FrameStateOp::state_value(frame_state, i as usize));
+            }
+            if all_inputs_are_the_same {
+                // This input does not need to be merged, since its identical for all of
+                // the frame states.
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
+            } else {
+                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
+                let new_input = Self::merge_op_indices_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_optimization_reducer_branch_elimination_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(), rep.base);
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, new_input);
+            }
+            i += 1;
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitterBranchEliminationReducerMachineOptimizationReducer>>::frame_state(&raw mut (*Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBranchEliminationReducerMachineOptimizationReducer>>, vector_of::<SmallVector<OpIndex, 32>, OpIndex>(new_inputs).to_op_index_vector(), (*first_frame).inlined, (*first_frame).data).base
+    }
+}
+
+impl VariableReducer<DeadCodeEliminationReducer<EmitProjectionReducerDeadCodeEliminationReducer>> {
+    #[inline]
+    pub unsafe fn bind_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_dead_code_elimination_reducer(
+        this: *mut Self,
+        new_block: *mut Block,
+    ) {
+        Self::seal_and_save_variable_snapshot(this);
+        ZoneVectorSnapshotTableSnapshot_2::clear(&raw mut (*this).predecessors);
+        ZoneVectorSnapshotTableSnapshot_2::reserve(
+            &raw mut (*this).predecessors,
+            Block::predecessor_count(new_block) as usize,
+        );
+        let range = Block::predecessors_iterable(new_block);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let pred = begin.deref();
+            let mut pred_snapshot = *GrowingSidetable::<OptionalSnapshotTableSnapshot, BlockIndex>::index(
+                &raw mut (*this).block_to_snapshot_mapping.base,
+                Block::index(pred),
+            );
+            ZoneVectorSnapshotTableSnapshot_2::push_back(
+                &raw mut (*this).predecessors,
+                OptionalSnapshotTableSnapshot::value_mut(&raw mut pred_snapshot),
+            );
+            PredecessorIterator::inc(&raw mut begin);
+        }
+        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
+            ZoneVectorSnapshotTableSnapshot_2::begin(&raw mut (*this).predecessors),
+            ZoneVectorSnapshotTableSnapshot_2::end(&raw mut (*this).predecessors),
+        );
+        let merge_variables =
+            VariableReducerBindClosure::<DeadCodeEliminationReducer<EmitProjectionReducerDeadCodeEliminationReducer>> {
+                this_: this,
+            };
+        ChangeTrackingSnapshotTableVariableTable_4::start_new_snapshot_with_merge_fun::<
+            VariableReducerBindClosure<DeadCodeEliminationReducer<EmitProjectionReducerDeadCodeEliminationReducer>>,
+        >(
+            &raw mut (*this).table.base,
+            vector_of::<ZoneVectorSnapshotTableSnapshot_2, SnapshotTableSnapshot<OpIndex, VariableData>>(
+                &raw mut (*this).predecessors,
+            )
+            .to_snapshot_table_snapshot_vector(),
+            &raw const merge_variables,
+        );
+        (*this).current_block = new_block;
+        if Block::is_loop(new_block) {
+            // When starting a loop, we need to create a pending_loop_phi for each
+            // currently active variable (except those that are marked as
+            // loop-invariant).
+            let active_loop_variables_begin =
+                IntrusiveSetVariable_4::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end =
+                IntrusiveSetVariable_4::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIteratorVariable_4::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
+                let mut pending_phis =
+                    ZoneVectorVariable::new(AssemblerDeadCodeEliminationReducer::phase_zone(Self::asm::<
+                        AssemblerDeadCodeEliminationReducer,
+                    >(
+                        this
+                    )));
+                let mut begin_2 = IntrusiveSetVariable_4::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSetVariable_4::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIteratorVariable_4::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIteratorVariable_4::deref(&raw mut begin_2);
+                    let rep = (*SnapshotTableKeyVariableData::data(&raw mut var)).rep;
+                    let pending_loop_phi = V::<Any>::from_op_index(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterDeadCodeEliminationReducerGraphVisitor>,
+                    >::pending_loop_phi_op_index(
+                        &raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducer>(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<
+                                ReducerBase<GraphEmitterDeadCodeEliminationReducerGraphVisitor>,
+                            >,
+                        *SnapshotTableVariableData::get_2(&raw const (*this).table.base.base, var),
+                        RegisterRepresentation::with_rep(rep),
+                    ));
+                    Self::set_variable::<AssemblerDeadCodeEliminationReducer>(this, var, pending_loop_phi.base);
+                    ZoneVectorVariable::push_back_move_3(
+                        &raw mut pending_phis,
+                        &mut pair::<SnapshotTableKeyVariableData, OpIndex>::with_u1_any(var, pending_loop_phi),
+                    );
+                    IntrusiveSetIteratorVariable_4::inc(&raw mut begin_2);
+                }
+                optional_2::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::emplace_variable(
+                    RawHashMapBlockIndex::index(
+                        &raw mut (*this).loop_pending_phis.base.base,
+                        &mut Block::index(new_block),
+                    ),
+                    &raw mut pending_phis,
+                );
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_dead_code_elimination_reducer(
+        this: *mut Self,
+        inputs: ConstVector<OpIndex>,
+        maybe_rep: MaybeRegisterRepresentation,
+    ) -> OpIndex {
+        if ne(maybe_rep, MaybeRegisterRepresentation::none()) {
+            // Every Operation that has a RegisterRepresentation can be merged with a
+            // simple Phi.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterDeadCodeEliminationReducerGraphVisitor>>::phi_op_index(
+                &raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducer>(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerGraphVisitor>>,
+                vector_of_op_index(inputs),
+                RegisterRepresentation::with_rep(maybe_rep),
+            )
+        } else if Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get_mut(
+            AssemblerDeadCodeEliminationReducer::output_graph(Self::asm::<AssemblerDeadCodeEliminationReducer>(this)),
+            *inputs.index(0),
+        )) {
+            // Frame states need be be merged recursively, because they represent
+            // multiple scalar values that will lead to multiple phi nodes.
+            Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_dead_code_elimination_reducer(this, inputs)
+        } else {
+            OpIndex::invalid()
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_dead_code_elimination_reducer(
+        this: *mut Self,
+        frame_states_indices: ConstVector<OpIndex>,
+    ) -> OpIndex {
+        rt::object!(
+            SmallVector<*const FrameStateOp, 32>,
+            frame_states = <SmallVector<*const FrameStateOp, 32>>::construct_6()
+        );
+        <SmallVector<*const FrameStateOp, 32>>::reserve(frame_states, frame_states_indices.size());
+        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
+            <SmallVector<*const FrameStateOp, 32>>::push_back(
+                frame_states,
+                Operation::cast::<FrameStateOp>(Graph::get_mut(
+                    AssemblerDeadCodeEliminationReducer::output_graph(
+                        Self::asm::<AssemblerDeadCodeEliminationReducer>(this),
+                    ),
+                    idx,
+                )),
+            );
+        }
+        let first_frame = *<SmallVector<*const FrameStateOp, 32>>::index(frame_states, 0);
+        rt::object!(SmallVector<OpIndex, 32>, new_inputs = <SmallVector<OpIndex, 32>>::construct_6());
+        // Merging the parent frame states.
+        if (*first_frame).inlined {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerDeadCodeEliminationReducer::phase_zone(Self::asm::<
+                    AssemblerDeadCodeEliminationReducer,
+                >(this)));
+            let mut all_parent_frame_states_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back_move(
+                    &raw mut indices_to_merge,
+                    &mut FrameStateOp::parent_frame_state(frame_state).base,
+                );
+                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
+                    && FrameStateOp::parent_frame_state(first_frame)
+                        .base
+                        .eq(FrameStateOp::parent_frame_state(frame_state).base);
+            }
+            if all_parent_frame_states_are_the_same {
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
+            } else {
+                let merged_parent_frame_state = Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_dead_code_elimination_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector());
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, merged_parent_frame_state);
+            }
+        }
+        // Merging the state values.
+        let mut i: i32 = 0;
+        while i < FrameStateOp::state_values_count(first_frame) as i32 {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerDeadCodeEliminationReducer::phase_zone(Self::asm::<
+                    AssemblerDeadCodeEliminationReducer,
+                >(this)));
+            let mut all_inputs_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back(
+                    &raw mut indices_to_merge,
+                    &FrameStateOp::state_value(frame_state, i as usize),
+                );
+                all_inputs_are_the_same = all_inputs_are_the_same
+                    && FrameStateOp::state_value(first_frame, i as usize)
+                        .eq(FrameStateOp::state_value(frame_state, i as usize));
+            }
+            if all_inputs_are_the_same {
+                // This input does not need to be merged, since its identical for all of
+                // the frame states.
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
+            } else {
+                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
+                let new_input = Self::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_dead_code_elimination_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(), rep.base);
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, new_input);
+            }
+            i += 1;
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitterDeadCodeEliminationReducerGraphVisitor>>::frame_state(
+            &raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerGraphVisitor>>,
+            vector_of::<SmallVector<OpIndex, 32>, OpIndex>(new_inputs).to_op_index_vector(),
+            (*first_frame).inlined,
+            (*first_frame).data,
+        )
+        .base
+    }
+}
+
+impl VariableReducer<DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer>> {
+    #[inline]
+    pub unsafe fn bind_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_duplication_optimization_reducer(
+        this: *mut Self,
+        new_block: *mut Block,
+    ) {
+        Self::seal_and_save_variable_snapshot(this);
+        ZoneVectorSnapshotTableSnapshot_2::clear(&raw mut (*this).predecessors);
+        ZoneVectorSnapshotTableSnapshot_2::reserve(
+            &raw mut (*this).predecessors,
+            Block::predecessor_count(new_block) as usize,
+        );
+        let range = Block::predecessors_iterable(new_block);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let pred = begin.deref();
+            let mut pred_snapshot = *GrowingSidetable::<OptionalSnapshotTableSnapshot, BlockIndex>::index(
+                &raw mut (*this).block_to_snapshot_mapping.base,
+                Block::index(pred),
+            );
+            ZoneVectorSnapshotTableSnapshot_2::push_back(
+                &raw mut (*this).predecessors,
+                OptionalSnapshotTableSnapshot::value_mut(&raw mut pred_snapshot),
+            );
+            PredecessorIterator::inc(&raw mut begin);
+        }
+        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
+            ZoneVectorSnapshotTableSnapshot_2::begin(&raw mut (*this).predecessors),
+            ZoneVectorSnapshotTableSnapshot_2::end(&raw mut (*this).predecessors),
+        );
+        let merge_variables = VariableReducerBindClosure::<
+            DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer>,
+        > {
+            this_: this,
+        };
+        ChangeTrackingSnapshotTableVariableTable_5::start_new_snapshot_with_merge_fun::<
+            VariableReducerBindClosure<
+                DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer>,
+            >,
+        >(
+            &raw mut (*this).table.base,
+            vector_of::<ZoneVectorSnapshotTableSnapshot_2, SnapshotTableSnapshot<OpIndex, VariableData>>(
+                &raw mut (*this).predecessors,
+            )
+            .to_snapshot_table_snapshot_vector(),
+            &raw const merge_variables,
+        );
+        (*this).current_block = new_block;
+        if Block::is_loop(new_block) {
+            // When starting a loop, we need to create a pending_loop_phi for each
+            // currently active variable (except those that are marked as
+            // loop-invariant).
+            let active_loop_variables_begin =
+                IntrusiveSetVariable_5::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end =
+                IntrusiveSetVariable_5::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIteratorVariable_5::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
+                let mut pending_phis =
+                    ZoneVectorVariable::new(AssemblerDuplicationOptimizationReducer::phase_zone(Self::asm::<
+                        AssemblerDuplicationOptimizationReducer,
+                    >(
+                        this
+                    )));
+                let mut begin_2 = IntrusiveSetVariable_5::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSetVariable_5::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIteratorVariable_5::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIteratorVariable_5::deref(&raw mut begin_2);
+                    let rep = (*SnapshotTableKeyVariableData::data(&raw mut var)).rep;
+                    let pending_loop_phi = V::<Any>::from_op_index(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterDuplicationOptimizationReducer>,
+                    >::pending_loop_phi_op_index(
+                        &raw mut (*Self::asm::<AssemblerDuplicationOptimizationReducer>(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDuplicationOptimizationReducer>>,
+                        *SnapshotTableVariableData::get_2(&raw const (*this).table.base.base, var),
+                        RegisterRepresentation::with_rep(rep),
+                    ));
+                    Self::set_variable::<AssemblerDuplicationOptimizationReducer>(this, var, pending_loop_phi.base);
+                    ZoneVectorVariable::push_back_move_3(
+                        &raw mut pending_phis,
+                        &mut pair::<SnapshotTableKeyVariableData, OpIndex>::with_u1_any(var, pending_loop_phi),
+                    );
+                    IntrusiveSetIteratorVariable_5::inc(&raw mut begin_2);
+                }
+                optional_2::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::emplace_variable(
+                    RawHashMapBlockIndex::index(
+                        &raw mut (*this).loop_pending_phis.base.base,
+                        &mut Block::index(new_block),
+                    ),
+                    &raw mut pending_phis,
+                );
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_duplication_optimization_reducer(
+        this: *mut Self,
+        inputs: ConstVector<OpIndex>,
+        maybe_rep: MaybeRegisterRepresentation,
+    ) -> OpIndex {
+        if ne(maybe_rep, MaybeRegisterRepresentation::none()) {
+            // Every Operation that has a RegisterRepresentation can be merged with a
+            // simple Phi.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterDuplicationOptimizationReducer>>::phi_op_index(
+                &raw mut (*Self::asm::<AssemblerDuplicationOptimizationReducer>(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDuplicationOptimizationReducer>>,
+                vector_of_op_index(inputs),
+                RegisterRepresentation::with_rep(maybe_rep),
+            )
+        } else if Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get_mut(
+            AssemblerDuplicationOptimizationReducer::output_graph(
+                Self::asm::<AssemblerDuplicationOptimizationReducer>(this),
+            ),
+            *inputs.index(0),
+        )) {
+            // Frame states need be be merged recursively, because they represent
+            // multiple scalar values that will lead to multiple phi nodes.
+            Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_duplication_optimization_reducer(this, inputs)
+        } else {
+            OpIndex::invalid()
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_duplication_optimization_reducer(
+        this: *mut Self,
+        frame_states_indices: ConstVector<OpIndex>,
+    ) -> OpIndex {
+        rt::object!(
+            SmallVector<*const FrameStateOp, 32>,
+            frame_states = <SmallVector<*const FrameStateOp, 32>>::construct_6()
+        );
+        <SmallVector<*const FrameStateOp, 32>>::reserve(frame_states, frame_states_indices.size());
+        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
+            <SmallVector<*const FrameStateOp, 32>>::push_back(
+                frame_states,
+                Operation::cast::<FrameStateOp>(Graph::get_mut(
+                    AssemblerDuplicationOptimizationReducer::output_graph(Self::asm::<
+                        AssemblerDuplicationOptimizationReducer,
+                    >(this)),
+                    idx,
+                )),
+            );
+        }
+        let first_frame = *<SmallVector<*const FrameStateOp, 32>>::index(frame_states, 0);
+        rt::object!(SmallVector<OpIndex, 32>, new_inputs = <SmallVector<OpIndex, 32>>::construct_6());
+        // Merging the parent frame states.
+        if (*first_frame).inlined {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerDuplicationOptimizationReducer::phase_zone(Self::asm::<
+                    AssemblerDuplicationOptimizationReducer,
+                >(this)));
+            let mut all_parent_frame_states_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back_move(
+                    &raw mut indices_to_merge,
+                    &mut FrameStateOp::parent_frame_state(frame_state).base,
+                );
+                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
+                    && FrameStateOp::parent_frame_state(first_frame)
+                        .base
+                        .eq(FrameStateOp::parent_frame_state(frame_state).base);
+            }
+            if all_parent_frame_states_are_the_same {
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
+            } else {
+                let merged_parent_frame_state = Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_duplication_optimization_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector());
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, merged_parent_frame_state);
+            }
+        }
+        // Merging the state values.
+        let mut i: i32 = 0;
+        while i < FrameStateOp::state_values_count(first_frame) as i32 {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerDuplicationOptimizationReducer::phase_zone(Self::asm::<
+                    AssemblerDuplicationOptimizationReducer,
+                >(this)));
+            let mut all_inputs_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back(
+                    &raw mut indices_to_merge,
+                    &FrameStateOp::state_value(frame_state, i as usize),
+                );
+                all_inputs_are_the_same = all_inputs_are_the_same
+                    && FrameStateOp::state_value(first_frame, i as usize)
+                        .eq(FrameStateOp::state_value(frame_state, i as usize));
+            }
+            if all_inputs_are_the_same {
+                // This input does not need to be merged, since its identical for all of
+                // the frame states.
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
+            } else {
+                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
+                let new_input = Self::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_duplication_optimization_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(), rep.base);
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, new_input);
+            }
+            i += 1;
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitterDuplicationOptimizationReducer>>::frame_state(
+            &raw mut (*Self::asm::<AssemblerDuplicationOptimizationReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDuplicationOptimizationReducer>>,
+            vector_of::<SmallVector<OpIndex, 32>, OpIndex>(new_inputs).to_op_index_vector(),
+            (*first_frame).inlined,
+            (*first_frame).data,
+        )
+        .base
+    }
+}
+
+impl VariableReducer<EmitProjectionReducerVariableReducer> {
+    #[inline]
+    pub unsafe fn bind_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer(
+        this: *mut Self,
+        new_block: *mut Block,
+    ) {
+        Self::seal_and_save_variable_snapshot(this);
+        ZoneVectorSnapshotTableSnapshot_2::clear(&raw mut (*this).predecessors);
+        ZoneVectorSnapshotTableSnapshot_2::reserve(
+            &raw mut (*this).predecessors,
+            Block::predecessor_count(new_block) as usize,
+        );
+        let range = Block::predecessors_iterable(new_block);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let pred = begin.deref();
+            let mut pred_snapshot = *GrowingSidetable::<OptionalSnapshotTableSnapshot, BlockIndex>::index(
+                &raw mut (*this).block_to_snapshot_mapping.base,
+                Block::index(pred),
+            );
+            ZoneVectorSnapshotTableSnapshot_2::push_back(
+                &raw mut (*this).predecessors,
+                OptionalSnapshotTableSnapshot::value_mut(&raw mut pred_snapshot),
+            );
+            PredecessorIterator::inc(&raw mut begin);
+        }
+        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
+            ZoneVectorSnapshotTableSnapshot_2::begin(&raw mut (*this).predecessors),
+            ZoneVectorSnapshotTableSnapshot_2::end(&raw mut (*this).predecessors),
+        );
+        let merge_variables = VariableReducerBindClosure::<EmitProjectionReducerVariableReducer> { this_: this };
+        ChangeTrackingSnapshotTableVariableTable_11::start_new_snapshot_with_merge_fun::<
+            VariableReducerBindClosure<EmitProjectionReducerVariableReducer>,
+        >(
+            &raw mut (*this).table.base,
+            vector_of::<ZoneVectorSnapshotTableSnapshot_2, SnapshotTableSnapshot<OpIndex, VariableData>>(
+                &raw mut (*this).predecessors,
+            )
+            .to_snapshot_table_snapshot_vector(),
+            &raw const merge_variables,
+        );
+        (*this).current_block = new_block;
+        if Block::is_loop(new_block) {
+            // When starting a loop, we need to create a pending_loop_phi for each
+            // currently active variable (except those that are marked as
+            // loop-invariant).
+            let active_loop_variables_begin =
+                IntrusiveSetVariable_11::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end =
+                IntrusiveSetVariable_11::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIteratorVariable_11::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
+                let mut pending_phis =
+                    ZoneVectorVariable::new(AssemblerVariableReducer::phase_zone(
+                        Self::asm::<AssemblerVariableReducer>(this),
+                    ));
+                let mut begin_2 = IntrusiveSetVariable_11::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSetVariable_11::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIteratorVariable_11::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIteratorVariable_11::deref(&raw mut begin_2);
+                    let rep = (*SnapshotTableKeyVariableData::data(&raw mut var)).rep;
+                    let pending_loop_phi = V::<Any>::from_op_index(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterVariableReducer>,
+                    >::pending_loop_phi_op_index(
+                        &raw mut (*Self::asm::<AssemblerVariableReducer>(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                        *SnapshotTableVariableData::get_2(&raw const (*this).table.base.base, var),
+                        RegisterRepresentation::with_rep(rep),
+                    ));
+                    Self::set_variable::<AssemblerVariableReducer>(this, var, pending_loop_phi.base);
+                    ZoneVectorVariable::push_back_move_3(
+                        &raw mut pending_phis,
+                        &mut pair::<SnapshotTableKeyVariableData, OpIndex>::with_u1_any(var, pending_loop_phi),
+                    );
+                    IntrusiveSetIteratorVariable_11::inc(&raw mut begin_2);
+                }
+                optional_2::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::emplace_variable(
+                    RawHashMapBlockIndex::index(
+                        &raw mut (*this).loop_pending_phis.base.base,
+                        &mut Block::index(new_block),
+                    ),
+                    &raw mut pending_phis,
+                );
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer(
+        this: *mut Self,
+        inputs: ConstVector<OpIndex>,
+        maybe_rep: MaybeRegisterRepresentation,
+    ) -> OpIndex {
+        if ne(maybe_rep, MaybeRegisterRepresentation::none()) {
+            // Every Operation that has a RegisterRepresentation can be merged with a
+            // simple Phi.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::phi_op_index(
+                &raw mut (*Self::asm::<AssemblerVariableReducer>(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                vector_of_op_index(inputs),
+                RegisterRepresentation::with_rep(maybe_rep),
+            )
+        } else if Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get_mut(
+            AssemblerVariableReducer::output_graph(Self::asm::<AssemblerVariableReducer>(this)),
+            *inputs.index(0),
+        )) {
+            // Frame states need be be merged recursively, because they represent
+            // multiple scalar values that will lead to multiple phi nodes.
+            Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer(this, inputs)
+        } else {
+            OpIndex::invalid()
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer(
+        this: *mut Self,
+        frame_states_indices: ConstVector<OpIndex>,
+    ) -> OpIndex {
+        rt::object!(
+            SmallVector<*const FrameStateOp, 32>,
+            frame_states = <SmallVector<*const FrameStateOp, 32>>::construct_6()
+        );
+        <SmallVector<*const FrameStateOp, 32>>::reserve(frame_states, frame_states_indices.size());
+        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
+            <SmallVector<*const FrameStateOp, 32>>::push_back(
+                frame_states,
+                Operation::cast::<FrameStateOp>(Graph::get_mut(
+                    AssemblerVariableReducer::output_graph(Self::asm::<AssemblerVariableReducer>(this)),
+                    idx,
+                )),
+            );
+        }
+        let first_frame = *<SmallVector<*const FrameStateOp, 32>>::index(frame_states, 0);
+        rt::object!(SmallVector<OpIndex, 32>, new_inputs = <SmallVector<OpIndex, 32>>::construct_6());
+        // Merging the parent frame states.
+        if (*first_frame).inlined {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerVariableReducer::phase_zone(
+                    Self::asm::<AssemblerVariableReducer>(this),
+                ));
+            let mut all_parent_frame_states_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back_move(
+                    &raw mut indices_to_merge,
+                    &mut FrameStateOp::parent_frame_state(frame_state).base,
+                );
+                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
+                    && FrameStateOp::parent_frame_state(first_frame)
+                        .base
+                        .eq(FrameStateOp::parent_frame_state(frame_state).base);
+            }
+            if all_parent_frame_states_are_the_same {
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
+            } else {
+                let merged_parent_frame_state = Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector());
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, merged_parent_frame_state);
+            }
+        }
+        // Merging the state values.
+        let mut i: i32 = 0;
+        while i < FrameStateOp::state_values_count(first_frame) as i32 {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerVariableReducer::phase_zone(
+                    Self::asm::<AssemblerVariableReducer>(this),
+                ));
+            let mut all_inputs_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back(
+                    &raw mut indices_to_merge,
+                    &FrameStateOp::state_value(frame_state, i as usize),
+                );
+                all_inputs_are_the_same = all_inputs_are_the_same
+                    && FrameStateOp::state_value(first_frame, i as usize)
+                        .eq(FrameStateOp::state_value(frame_state, i as usize));
+            }
+            if all_inputs_are_the_same {
+                // This input does not need to be merged, since its identical for all of
+                // the frame states.
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
+            } else {
+                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
+                let new_input = Self::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(), rep.base);
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, new_input);
+            }
+            i += 1;
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::frame_state(
+            &raw mut (*Self::asm::<AssemblerVariableReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+            vector_of::<SmallVector<OpIndex, 32>, OpIndex>(new_inputs).to_op_index_vector(),
+            (*first_frame).inlined,
+            (*first_frame).data,
+        )
+        .base
+    }
+}
+
+impl VariableReducer<EmitProjectionReducer<ValueNumberingReducerValueNumberingReducer>> {
+    #[inline]
+    pub unsafe fn bind_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_value_numbering_reducer_emit_projection_reducer(
+        this: *mut Self,
+        new_block: *mut Block,
+    ) {
+        ValueNumberingReducerValueNumberingReducer::bind(
+            this as *mut ValueNumberingReducerValueNumberingReducer,
             new_block,
         );
-        Self::SealAndSaveVariableSnapshot(this);
-        internal_ZoneVector_Snapshot_9a288::internal_clear_b4641(&raw mut (*this).predecessors_);
-        internal_ZoneVector_Snapshot_9a288::internal_reserve_usize_5e1d3(
-            &raw mut (*this).predecessors_,
-            Block::PredecessorCount(new_block) as usize,
+        Self::seal_and_save_variable_snapshot(this);
+        ZoneVectorSnapshotTableSnapshot_2::clear(&raw mut (*this).predecessors);
+        ZoneVectorSnapshotTableSnapshot_2::reserve(
+            &raw mut (*this).predecessors,
+            Block::predecessor_count(new_block) as usize,
         );
-        let range_1 = Block::PredecessorsIterable(new_block);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_1e592, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_9a288::internal_push_back_T_8c5cf(
-                &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_1e592::__Cr_value_f7c19(&raw mut pred_snapshot),
+        let range = Block::predecessors_iterable(new_block);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let pred = begin.deref();
+            let mut pred_snapshot = *GrowingSidetable::<OptionalSnapshotTableSnapshot, BlockIndex>::index(
+                &raw mut (*this).block_to_snapshot_mapping.base,
+                Block::index(pred),
             );
-            PredecessorIterator::op_inc(&raw mut begin_1);
+            ZoneVectorSnapshotTableSnapshot_2::push_back(
+                &raw mut (*this).predecessors,
+                OptionalSnapshotTableSnapshot::value_mut(&raw mut pred_snapshot),
+            );
+            PredecessorIterator::inc(&raw mut begin);
         }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<OpIndex, VariableData>>(
-            internal_ZoneVector_Snapshot_9a288::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_9a288::end(&raw mut (*this).predecessors_),
+        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
+            ZoneVectorSnapshotTableSnapshot_2::begin(&raw mut (*this).predecessors),
+            ZoneVectorSnapshotTableSnapshot_2::end(&raw mut (*this).predecessors),
         );
         let merge_variables =
-            VariableReducer_Bind_Lambda::<BranchEliminationReducer<EmitProjectionReducer_a72d>> { this_: this };
-        ChangeTrackingSnapshotTable_VariableTable_f1da::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_298fa(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
-        (*this).current_block_ = new_block;
-        if Block::IsLoop(new_block) {
-            // When starting a loop, we need to create a PendingLoopPhi for each
-            // currently active variable (except those that are marked as
-            // loop-invariant).
-            let active_loop_variables_begin =
-                IntrusiveSet_Variable_999d::begin(&raw const (*this).table_.active_loop_variables.base);
-            let active_loop_variables_end =
-                IntrusiveSet_Variable_999d::end(&raw const (*this).table_.active_loop_variables.base);
-            if IntrusiveSet_Variable_999d_iterator::op_ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
-                let mut pending_phis =
-                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_d67f::phase_zone(Self::Asm::<
-                        Assembler_GraphVisitor_d67f,
-                    >(
-                        this
-                    )));
-                let mut begin_2 =
-                    IntrusiveSet_Variable_999d::begin(&raw const (*this).table_.active_loop_variables.base);
-                let end_2 = IntrusiveSet_Variable_999d::end(&raw const (*this).table_.active_loop_variables.base);
-                while IntrusiveSet_Variable_999d_iterator::op_ne(&raw const begin_2, end_2) {
-                    let mut var = IntrusiveSet_Variable_999d_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*Variable::data(&raw mut var)).rep;
-                    let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_ba5e>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_3f10c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_d67f>(this)).base_GraphVisitor_cea6.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
-                    Self::turboshaft_SetVariable_Variable_OpIndex_ed958(this, var, pending_loop_phi.base);
-                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
-                    );
-                    IntrusiveSet_Variable_999d_iterator::base_op_inc_f5863(&raw mut begin_2);
-                }
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
-                    raw_hash_map_b5e4::op_index_BlockIndex_44fc(
-                        &raw mut (*this).loop_pending_phis_.base.base,
-                        &mut Block::index(new_block),
-                    ),
-                    &raw mut pending_phis,
-                );
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_5c364(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        let result = BranchEliminationReducer::<EmitProjectionReducer_a72d>::turboshaft_ReduceGoto_Block_ptr_bool_9f35e(
-            this as *mut BranchEliminationReducer<EmitProjectionReducer_a72d>,
-            destination,
-            is_backedge,
-        );
-        if !Block::IsBound(destination) {
-            return result;
-        }
-        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
-        // regular loop phis).
-        let it = raw_hash_set_567d::find_BlockIndex(
-            &raw mut (*this).loop_pending_phis_.base.base.base,
-            &Block::index(destination),
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
-            FlatHashMapPolicy_BlockIndex_6995,
-            Hash<BlockIndex>,
-            __Cr_equal_to_7c429<BlockIndex>,
-            pair_const_BlockIndex_035c,
-            map_slot_type_BlockIndex_f6c8,
-        >(
-            &raw const it,
-            &raw_hash_set_567d::end::<map_slot_type_BlockIndex_f6c8>(
-                &raw mut (*this).loop_pending_phis_.base.base.base,
-            ),
-        ) {
-            let range_1 =
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
-                    &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
-                );
-            for at_1 in rt::each(
-                ZoneVector_pair_Variable_OpIndex::begin(range_1),
-                ZoneVector_pair_Variable_OpIndex::end(range_1),
-            ) {
-                let pair { first: var, second: pending_phi_idx } = *at_1;
-                let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_d67f::Get(
-                    Self::Asm::<Assembler_GraphVisitor_d67f>(this),
-                    pending_phi_idx,
-                ));
-                Graph::Replace_PhiOp_9800(
-                    Assembler_GraphVisitor_d67f::output_graph(Self::Asm::<Assembler_GraphVisitor_d67f>(this)),
-                    pending_phi_idx,
-                    VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, var)]
-                            as *const [OpIndex; 2] as *const OpIndex,
-                        __size_: 2,
-                    }),
-                    (*pending_phi).rep,
-                );
-            }
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CanCreateNVariables_usize_01afb(this: *mut Self, n: usize) -> bool {
-        // Merges with many predecessors combined with many variables can quickly
-        // blow up memory since the SnapshotTable needs to create a state whose
-        // size can be up to number_of_predecessor*variable_count (note: in
-        // practice, it's often not quite variable_count but less since only
-        // variables that are live in at least one predecessor are counted). To
-        // avoid OOM or otherwise huge memory consumption, we thus stop creating
-        // variables (and bail out on optimizations that need variables) when this
-        // number becomes too large. I somewhat arbitrarily selected 100K here,
-        // which sounds high, but in terms of memory, it's just 100K*8=800KB, which
-        // is less than 1MB, which isn't going to amount for much in a function
-        // that is probably very large if it managed to reach this limit.
-        let kMaxAllowedMergeStateSize: u32 = 100_000;
-        let can_create = (Graph::max_merge_pred_count(Assembler_GraphVisitor_d67f::input_graph(Self::Asm::<
-            Assembler_GraphVisitor_d67f,
-        >(this))) as usize)
-            .wrapping_mul(((*this).variable_count_ as usize).wrapping_add(n))
-            < kMaxAllowedMergeStateSize as usize;
-        if !can_create {
-            (*this).too_many_variables_bailouts_count_ = (*this).too_many_variables_bailouts_count_.wrapping_add(1);
-        }
-        can_create
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_ed958(this: *mut Self, var: Variable, new_index: OpIndex) {
-        if Assembler_GraphVisitor_d67f::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_d67f>(
-            this,
-        )) {
-            return;
-        }
-        ChangeTrackingSnapshotTable_VariableTable_f1da::Set(&raw mut (*this).table_.base, var, new_index);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_3aa3f(
-        this: *mut Self,
-        inputs: base_Vector_d161b<OpIndex>,
-        maybe_rep: MaybeRegisterRepresentation,
-    ) -> OpIndex {
-        if op_ne_MaybeRegisterRepresentation(maybe_rep, MaybeRegisterRepresentation::None_()) {
-            // Every Operation that has a RegisterRepresentation can be merged with a
-            // simple Phi.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_ba5e>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_30004(&raw mut (*Self::Asm::<Assembler_GraphVisitor_d67f>(this)).base_GraphVisitor_cea6.base.base.base.base.base.base.base, VectorOf_Vector_const_OpIndex_ref(inputs), RegisterRepresentation::new_MaybeRegisterRepresentation(maybe_rep))
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 }>(
-            Graph::Get(
-                Assembler_GraphVisitor_d67f::output_graph(Self::Asm::<Assembler_GraphVisitor_d67f>(this)),
-                *inputs.op_index(0),
-            ),
-        ) {
-            // Frame states need be be merged recursively, because they represent
-            // multiple scalar values that will lead to multiple phi nodes.
-            Self::turboshaft_MergeFrameState_Vector_const_OpIndex_f55aa(this, inputs)
-        } else {
-            OpIndex::Invalid()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeFrameState_Vector_const_OpIndex_f55aa(
-        this: *mut Self,
-        frame_states_indices: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        rt::local!(frame_states, base_SmallVector_fb147<*const FrameStateOp, 32>);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
-        let _frame_states = rt::guard(frame_states);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_reserve_usize_1a041(
-            frame_states,
-            frame_states_indices.size(),
-        );
-        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
-            <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_push_back_T_935c9(
-                frame_states,
-                Operation::Cast::<FrameStateOp>(Graph::Get(
-                    Assembler_GraphVisitor_d67f::output_graph(Self::Asm::<Assembler_GraphVisitor_d67f>(this)),
-                    idx,
-                )),
-            );
-        }
-        let first_frame = *<base_SmallVector_fb147<*const FrameStateOp, 32>>::op_index(frame_states, 0);
-        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 32>);
-        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
-        let _new_inputs = rt::guard(new_inputs);
-        // Merging the parent frame states.
-        if (*first_frame).inlined {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_d67f::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_d67f,
-                >(this)));
-            let mut all_parent_frame_states_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_ed28d(
-                    &raw mut indices_to_merge,
-                    &mut FrameStateOp::parent_frame_state(frame_state).base,
-                );
-                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
-                    && FrameStateOp::parent_frame_state(first_frame)
-                        .base
-                        .op_eq(FrameStateOp::parent_frame_state(frame_state).base);
-            }
-            if all_parent_frame_states_are_the_same {
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::parent_frame_state(first_frame).base,
-                );
-            } else {
-                let merged_parent_frame_state = Self::turboshaft_MergeFrameState_Vector_const_OpIndex_f55aa(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, merged_parent_frame_state);
-            }
-        }
-        // Merging the state values.
-        let mut i: i32 = 0;
-        while i < FrameStateOp::state_values_count(first_frame) as i32 {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_d67f::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_d67f,
-                >(this)));
-            let mut all_inputs_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(
-                    &raw mut indices_to_merge,
-                    &FrameStateOp::state_value(frame_state, i as usize),
-                );
-                all_inputs_are_the_same = all_inputs_are_the_same
-                    && FrameStateOp::state_value(first_frame, i as usize)
-                        .op_eq(FrameStateOp::state_value(frame_state, i as usize));
-            }
-            if all_inputs_are_the_same {
-                // This input does not need to be merged, since its identical for all of
-                // the frame states.
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::state_value(first_frame, i as usize),
-                );
-            } else {
-                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
-                let new_input = Self::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_3aa3f(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                    rep.base,
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, new_input);
-            }
-            i += 1;
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_ba5e>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_1e9f7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_d67f>(this)).base_GraphVisitor_cea6.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
-    }
-}
-
-impl VariableReducer_2c3b {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_d6c30(this: *mut Self) {
-        RequiredOptimizationReducer_475a::turboshaft_ctor_ee6e3(this as *mut RequiredOptimizationReducer_475a);
-        VariableReducer_2c3b_VariableTable::ctor(
-            &raw mut (*this).table_,
-            Assembler_GraphVisitor_edd0::phase_zone(Self::Asm::<Assembler_GraphVisitor_edd0>(this)),
-        );
-        (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_1e592>::new_usize(
-            Graph::block_count(Assembler_GraphVisitor_edd0::input_graph(Self::Asm::<Assembler_GraphVisitor_edd0>(this)))
-                as usize,
-            __Cr_optional_Snapshot_1e592::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Assembler_GraphVisitor_edd0::phase_zone(Self::Asm::<Assembler_GraphVisitor_edd0>(this)),
-        );
-        (*this).is_temporary_ = false;
-        (*this).variable_count_ = 0;
-        (*this).too_many_variables_bailouts_count_ = 0;
-        (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_9a288::new(Assembler_GraphVisitor_edd0::phase_zone(Self::Asm::<
-                Assembler_GraphVisitor_edd0,
-            >(this)));
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_ctor_Zone_ptr_usize_e91cf(
-            &raw mut (*this).loop_pending_phis_,
-            Assembler_GraphVisitor_edd0::phase_zone(Self::Asm::<Assembler_GraphVisitor_edd0>(this)),
-            0,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_dtor_7bb0c(this: *mut Self) {
-        if (*this).too_many_variables_bailouts_count_ != 0 && (*v8_flags.p()).trace_turbo_bailouts.to_bool() {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_u32(
-                            op_shl_char_traits_i8_i8_ptr(cout.p(), c"Bailing out from block cloning ".as_ptr()),
-                            (*this).too_many_variables_bailouts_count_,
-                        ),
-                        c" time".as_ptr(),
-                    ),
-                    if (*this).too_many_variables_bailouts_count_ > 1 { c"s".as_ptr() } else { rt::EMPTY.as_ptr() },
-                ),
-                c"\n".as_ptr(),
-            );
-        }
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_dtor_2716a(&raw mut (*this).loop_pending_phis_);
-        VariableReducer_2c3b_VariableTable::dtor(&raw mut (*this).table_);
-        RequiredOptimizationReducer_475a::turboshaft_dtor_f25a7(this as *mut RequiredOptimizationReducer_475a);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_b66af(this: *mut Self, new_block: *mut Block) {
-        BranchEliminationReducer::<MachineOptimizationReducer<EmitProjectionReducer_2ea3>>::turboshaft_Bind_Block_ptr_d129a(this as *mut BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer_2ea3>>, new_block);
-        Self::SealAndSaveVariableSnapshot(this);
-        internal_ZoneVector_Snapshot_9a288::internal_clear_b4641(&raw mut (*this).predecessors_);
-        internal_ZoneVector_Snapshot_9a288::internal_reserve_usize_5e1d3(
-            &raw mut (*this).predecessors_,
-            Block::PredecessorCount(new_block) as usize,
-        );
-        let range_1 = Block::PredecessorsIterable(new_block);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_1e592, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_9a288::internal_push_back_T_8c5cf(
-                &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_1e592::__Cr_value_f7c19(&raw mut pred_snapshot),
-            );
-            PredecessorIterator::op_inc(&raw mut begin_1);
-        }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<OpIndex, VariableData>>(
-            internal_ZoneVector_Snapshot_9a288::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_9a288::end(&raw mut (*this).predecessors_),
-        );
-        let merge_variables = VariableReducer_2c3b_Bind_Lambda { this_: this };
-        <ChangeTrackingSnapshotTable<VariableReducer_2c3b_VariableTable, OpIndex>>::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_985e0(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
-        (*this).current_block_ = new_block;
-        if Block::IsLoop(new_block) {
-            // When starting a loop, we need to create a PendingLoopPhi for each
-            // currently active variable (except those that are marked as
-            // loop-invariant).
-            let active_loop_variables_begin =
-                IntrusiveSet::<Variable, VariableReducer_2c3b_GetActiveLoopVariablesIndex>::begin(
-                    &raw const (*this).table_.active_loop_variables.base,
-                );
-            let active_loop_variables_end =
-                IntrusiveSet::<Variable, VariableReducer_2c3b_GetActiveLoopVariablesIndex>::end(
-                    &raw const (*this).table_.active_loop_variables.base,
-                );
-            if IntrusiveSet_iterator::<Variable, VariableReducer_2c3b_GetActiveLoopVariablesIndex>::op_ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
-                let mut pending_phis =
-                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_edd0::phase_zone(Self::Asm::<
-                        Assembler_GraphVisitor_edd0,
-                    >(
-                        this
-                    )));
-                let mut begin_2 = IntrusiveSet::<Variable, VariableReducer_2c3b_GetActiveLoopVariablesIndex>::begin(
-                    &raw const (*this).table_.active_loop_variables.base,
-                );
-                let end_2 = IntrusiveSet::<Variable, VariableReducer_2c3b_GetActiveLoopVariablesIndex>::end(
-                    &raw const (*this).table_.active_loop_variables.base,
-                );
-                while IntrusiveSet_iterator::<Variable, VariableReducer_2c3b_GetActiveLoopVariablesIndex>::op_ne(
-                    &raw const begin_2,
-                    end_2,
-                ) {
-                    let mut var = IntrusiveSet_iterator::<Variable, VariableReducer_2c3b_GetActiveLoopVariablesIndex>::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*Variable::data(&raw mut var)).rep;
-                    let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_2364>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_025bd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
-                    Self::turboshaft_SetVariable_Variable_OpIndex_5dfbb(this, var, pending_loop_phi.base);
-                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
-                    );
-                    IntrusiveSet_iterator::<Variable, VariableReducer_2c3b_GetActiveLoopVariablesIndex>::base_op_inc_f5863(&raw mut begin_2);
-                }
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
-                    raw_hash_map_b5e4::op_index_BlockIndex_44fc(
-                        &raw mut (*this).loop_pending_phis_.base.base,
-                        &mut Block::index(new_block),
-                    ),
-                    &raw mut pending_phis,
-                );
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_3591a(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        let result = BranchEliminationReducer::<MachineOptimizationReducer<EmitProjectionReducer_2ea3>>::turboshaft_ReduceGoto_Block_ptr_bool_4a7c3(this as *mut BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer_2ea3>>, destination, is_backedge);
-        if !Block::IsBound(destination) {
-            return result;
-        }
-        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
-        // regular loop phis).
-        let it = raw_hash_set_567d::find_BlockIndex(
-            &raw mut (*this).loop_pending_phis_.base.base.base,
-            &Block::index(destination),
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
-            FlatHashMapPolicy_BlockIndex_6995,
-            Hash<BlockIndex>,
-            __Cr_equal_to_7c429<BlockIndex>,
-            pair_const_BlockIndex_035c,
-            map_slot_type_BlockIndex_f6c8,
-        >(
-            &raw const it,
-            &raw_hash_set_567d::end::<map_slot_type_BlockIndex_f6c8>(
-                &raw mut (*this).loop_pending_phis_.base.base.base,
-            ),
-        ) {
-            let range_1 =
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
-                    &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
-                );
-            for at_1 in rt::each(
-                ZoneVector_pair_Variable_OpIndex::begin(range_1),
-                ZoneVector_pair_Variable_OpIndex::end(range_1),
-            ) {
-                let pair { first: var, second: pending_phi_idx } = *at_1;
-                let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_edd0::Get(
-                    Self::Asm::<Assembler_GraphVisitor_edd0>(this),
-                    pending_phi_idx,
-                ));
-                Graph::Replace_PhiOp_9800(
-                    Assembler_GraphVisitor_edd0::output_graph(Self::Asm::<Assembler_GraphVisitor_edd0>(this)),
-                    pending_phi_idx,
-                    VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, var)]
-                            as *const [OpIndex; 2] as *const OpIndex,
-                        __size_: 2,
-                    }),
-                    (*pending_phi).rep,
-                );
-            }
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CanCreateNVariables_usize_0b60d(this: *mut Self, n: usize) -> bool {
-        // Merges with many predecessors combined with many variables can quickly
-        // blow up memory since the SnapshotTable needs to create a state whose
-        // size can be up to number_of_predecessor*variable_count (note: in
-        // practice, it's often not quite variable_count but less since only
-        // variables that are live in at least one predecessor are counted). To
-        // avoid OOM or otherwise huge memory consumption, we thus stop creating
-        // variables (and bail out on optimizations that need variables) when this
-        // number becomes too large. I somewhat arbitrarily selected 100K here,
-        // which sounds high, but in terms of memory, it's just 100K*8=800KB, which
-        // is less than 1MB, which isn't going to amount for much in a function
-        // that is probably very large if it managed to reach this limit.
-        let kMaxAllowedMergeStateSize: u32 = 100_000;
-        let can_create = (Graph::max_merge_pred_count(Assembler_GraphVisitor_edd0::input_graph(Self::Asm::<
-            Assembler_GraphVisitor_edd0,
-        >(this))) as usize)
-            .wrapping_mul(((*this).variable_count_ as usize).wrapping_add(n))
-            < kMaxAllowedMergeStateSize as usize;
-        if !can_create {
-            (*this).too_many_variables_bailouts_count_ = (*this).too_many_variables_bailouts_count_.wrapping_add(1);
-        }
-        can_create
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_5dfbb(this: *mut Self, var: Variable, new_index: OpIndex) {
-        if Assembler_GraphVisitor_edd0::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_edd0>(
-            this,
-        )) {
-            return;
-        }
-        <ChangeTrackingSnapshotTable<VariableReducer_2c3b_VariableTable, OpIndex>>::Set(
-            &raw mut (*this).table_.base,
-            var,
-            new_index,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_7e514(
-        this: *mut Self,
-        inputs: base_Vector_d161b<OpIndex>,
-        maybe_rep: MaybeRegisterRepresentation,
-    ) -> OpIndex {
-        if op_ne_MaybeRegisterRepresentation(maybe_rep, MaybeRegisterRepresentation::None_()) {
-            // Every Operation that has a RegisterRepresentation can be merged with a
-            // simple Phi.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_2364>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_b8393(&raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base.base, VectorOf_Vector_const_OpIndex_ref(inputs), RegisterRepresentation::new_MaybeRegisterRepresentation(maybe_rep))
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 }>(
-            Graph::Get(
-                Assembler_GraphVisitor_edd0::output_graph(Self::Asm::<Assembler_GraphVisitor_edd0>(this)),
-                *inputs.op_index(0),
-            ),
-        ) {
-            // Frame states need be be merged recursively, because they represent
-            // multiple scalar values that will lead to multiple phi nodes.
-            Self::turboshaft_MergeFrameState_Vector_const_OpIndex_ea9d9(this, inputs)
-        } else {
-            OpIndex::Invalid()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeFrameState_Vector_const_OpIndex_ea9d9(
-        this: *mut Self,
-        frame_states_indices: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        rt::local!(frame_states, base_SmallVector_fb147<*const FrameStateOp, 32>);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
-        let _frame_states = rt::guard(frame_states);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_reserve_usize_1a041(
-            frame_states,
-            frame_states_indices.size(),
-        );
-        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
-            <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_push_back_T_935c9(
-                frame_states,
-                Operation::Cast::<FrameStateOp>(Graph::Get(
-                    Assembler_GraphVisitor_edd0::output_graph(Self::Asm::<Assembler_GraphVisitor_edd0>(this)),
-                    idx,
-                )),
-            );
-        }
-        let first_frame = *<base_SmallVector_fb147<*const FrameStateOp, 32>>::op_index(frame_states, 0);
-        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 32>);
-        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
-        let _new_inputs = rt::guard(new_inputs);
-        // Merging the parent frame states.
-        if (*first_frame).inlined {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_edd0::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_edd0,
-                >(this)));
-            let mut all_parent_frame_states_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_ed28d(
-                    &raw mut indices_to_merge,
-                    &mut FrameStateOp::parent_frame_state(frame_state).base,
-                );
-                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
-                    && FrameStateOp::parent_frame_state(first_frame)
-                        .base
-                        .op_eq(FrameStateOp::parent_frame_state(frame_state).base);
-            }
-            if all_parent_frame_states_are_the_same {
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::parent_frame_state(first_frame).base,
-                );
-            } else {
-                let merged_parent_frame_state = Self::turboshaft_MergeFrameState_Vector_const_OpIndex_ea9d9(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, merged_parent_frame_state);
-            }
-        }
-        // Merging the state values.
-        let mut i: i32 = 0;
-        while i < FrameStateOp::state_values_count(first_frame) as i32 {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_edd0::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_edd0,
-                >(this)));
-            let mut all_inputs_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(
-                    &raw mut indices_to_merge,
-                    &FrameStateOp::state_value(frame_state, i as usize),
-                );
-                all_inputs_are_the_same = all_inputs_are_the_same
-                    && FrameStateOp::state_value(first_frame, i as usize)
-                        .op_eq(FrameStateOp::state_value(frame_state, i as usize));
-            }
-            if all_inputs_are_the_same {
-                // This input does not need to be merged, since its identical for all of
-                // the frame states.
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::state_value(first_frame, i as usize),
-                );
-            } else {
-                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
-                let new_input = Self::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_7e514(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                    rep.base,
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, new_input);
-            }
-            i += 1;
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_2364>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_5bf14(&raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
-    }
-}
-
-impl VariableReducer<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_4b15d(this: *mut Self) {
-        RequiredOptimizationReducer::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::turboshaft_ctor_f6e85(
-            this as *mut RequiredOptimizationReducer<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>,
-        );
-        VariableReducer_VariableTable::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::ctor(
-            &raw mut (*this).table_,
-            Assembler_GraphVisitor_1320::phase_zone(Self::Asm::<Assembler_GraphVisitor_1320>(this)),
-        );
-        (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_1e592>::new_usize(
-            Graph::block_count(Assembler_GraphVisitor_1320::input_graph(Self::Asm::<Assembler_GraphVisitor_1320>(this)))
-                as usize,
-            __Cr_optional_Snapshot_1e592::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Assembler_GraphVisitor_1320::phase_zone(Self::Asm::<Assembler_GraphVisitor_1320>(this)),
-        );
-        (*this).is_temporary_ = false;
-        (*this).variable_count_ = 0;
-        (*this).too_many_variables_bailouts_count_ = 0;
-        (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_9a288::new(Assembler_GraphVisitor_1320::phase_zone(Self::Asm::<
-                Assembler_GraphVisitor_1320,
-            >(this)));
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_ctor_Zone_ptr_usize_e91cf(
-            &raw mut (*this).loop_pending_phis_,
-            Assembler_GraphVisitor_1320::phase_zone(Self::Asm::<Assembler_GraphVisitor_1320>(this)),
-            0,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_dtor_e4e48(this: *mut Self) {
-        if (*this).too_many_variables_bailouts_count_ != 0 && (*v8_flags.p()).trace_turbo_bailouts.to_bool() {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_u32(
-                            op_shl_char_traits_i8_i8_ptr(cout.p(), c"Bailing out from block cloning ".as_ptr()),
-                            (*this).too_many_variables_bailouts_count_,
-                        ),
-                        c" time".as_ptr(),
-                    ),
-                    if (*this).too_many_variables_bailouts_count_ > 1 { c"s".as_ptr() } else { rt::EMPTY.as_ptr() },
-                ),
-                c"\n".as_ptr(),
-            );
-        }
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_dtor_2716a(&raw mut (*this).loop_pending_phis_);
-        VariableReducer_VariableTable::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::dtor(
-            &raw mut (*this).table_,
-        );
-        RequiredOptimizationReducer::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::turboshaft_dtor_791de(
-            this as *mut RequiredOptimizationReducer<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_fc009(this: *mut Self, new_block: *mut Block) {
-        Self::SealAndSaveVariableSnapshot(this);
-        internal_ZoneVector_Snapshot_9a288::internal_clear_b4641(&raw mut (*this).predecessors_);
-        internal_ZoneVector_Snapshot_9a288::internal_reserve_usize_5e1d3(
-            &raw mut (*this).predecessors_,
-            Block::PredecessorCount(new_block) as usize,
-        );
-        let range_1 = Block::PredecessorsIterable(new_block);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_1e592, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_9a288::internal_push_back_T_8c5cf(
-                &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_1e592::__Cr_value_f7c19(&raw mut pred_snapshot),
-            );
-            PredecessorIterator::op_inc(&raw mut begin_1);
-        }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<OpIndex, VariableData>>(
-            internal_ZoneVector_Snapshot_9a288::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_9a288::end(&raw mut (*this).predecessors_),
-        );
-        let merge_variables =
-            VariableReducer_Bind_Lambda::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> { this_: this };
-        ChangeTrackingSnapshotTable_VariableTable_22e3::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_5b389(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
-        (*this).current_block_ = new_block;
-        if Block::IsLoop(new_block) {
-            // When starting a loop, we need to create a PendingLoopPhi for each
-            // currently active variable (except those that are marked as
-            // loop-invariant).
-            let active_loop_variables_begin =
-                IntrusiveSet_Variable_229d::begin(&raw const (*this).table_.active_loop_variables.base);
-            let active_loop_variables_end =
-                IntrusiveSet_Variable_229d::end(&raw const (*this).table_.active_loop_variables.base);
-            if IntrusiveSet_Variable_229d_iterator::op_ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
-                let mut pending_phis =
-                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_1320::phase_zone(Self::Asm::<
-                        Assembler_GraphVisitor_1320,
-                    >(
-                        this
-                    )));
-                let mut begin_2 =
-                    IntrusiveSet_Variable_229d::begin(&raw const (*this).table_.active_loop_variables.base);
-                let end_2 = IntrusiveSet_Variable_229d::end(&raw const (*this).table_.active_loop_variables.base);
-                while IntrusiveSet_Variable_229d_iterator::op_ne(&raw const begin_2, end_2) {
-                    let mut var = IntrusiveSet_Variable_229d_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*Variable::data(&raw mut var)).rep;
-                    let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_a5d8>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_85d94(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1320>(this)).base_GraphVisitor_a699.base.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
-                    Self::turboshaft_SetVariable_Variable_OpIndex_916ed(this, var, pending_loop_phi.base);
-                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
-                    );
-                    IntrusiveSet_Variable_229d_iterator::base_op_inc_f5863(&raw mut begin_2);
-                }
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
-                    raw_hash_map_b5e4::op_index_BlockIndex_44fc(
-                        &raw mut (*this).loop_pending_phis_.base.base,
-                        &mut Block::index(new_block),
-                    ),
-                    &raw mut pending_phis,
-                );
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_2fca6(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        let result = V::<None_>::new_OpIndex(UniformReducerAdapter::<EmitProjectionReducer_6aec>::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_147_7faec(this as *mut UniformReducerAdapter<EmitProjectionReducer_6aec>, destination, is_backedge));
-        if !Block::IsBound(destination) {
-            return result;
-        }
-        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
-        // regular loop phis).
-        let it = raw_hash_set_567d::find_BlockIndex(
-            &raw mut (*this).loop_pending_phis_.base.base.base,
-            &Block::index(destination),
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
-            FlatHashMapPolicy_BlockIndex_6995,
-            Hash<BlockIndex>,
-            __Cr_equal_to_7c429<BlockIndex>,
-            pair_const_BlockIndex_035c,
-            map_slot_type_BlockIndex_f6c8,
-        >(
-            &raw const it,
-            &raw_hash_set_567d::end::<map_slot_type_BlockIndex_f6c8>(
-                &raw mut (*this).loop_pending_phis_.base.base.base,
-            ),
-        ) {
-            let range_1 =
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
-                    &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
-                );
-            for at_1 in rt::each(
-                ZoneVector_pair_Variable_OpIndex::begin(range_1),
-                ZoneVector_pair_Variable_OpIndex::end(range_1),
-            ) {
-                let pair { first: var, second: pending_phi_idx } = *at_1;
-                let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_1320::Get(
-                    Self::Asm::<Assembler_GraphVisitor_1320>(this),
-                    pending_phi_idx,
-                ));
-                Graph::Replace_PhiOp_9800(
-                    Assembler_GraphVisitor_1320::output_graph(Self::Asm::<Assembler_GraphVisitor_1320>(this)),
-                    pending_phi_idx,
-                    VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, var)]
-                            as *const [OpIndex; 2] as *const OpIndex,
-                        __size_: 2,
-                    }),
-                    (*pending_phi).rep,
-                );
-            }
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CanCreateNVariables_usize_7d26a(this: *mut Self, n: usize) -> bool {
-        // Merges with many predecessors combined with many variables can quickly
-        // blow up memory since the SnapshotTable needs to create a state whose
-        // size can be up to number_of_predecessor*variable_count (note: in
-        // practice, it's often not quite variable_count but less since only
-        // variables that are live in at least one predecessor are counted). To
-        // avoid OOM or otherwise huge memory consumption, we thus stop creating
-        // variables (and bail out on optimizations that need variables) when this
-        // number becomes too large. I somewhat arbitrarily selected 100K here,
-        // which sounds high, but in terms of memory, it's just 100K*8=800KB, which
-        // is less than 1MB, which isn't going to amount for much in a function
-        // that is probably very large if it managed to reach this limit.
-        let kMaxAllowedMergeStateSize: u32 = 100_000;
-        let can_create = (Graph::max_merge_pred_count(Assembler_GraphVisitor_1320::input_graph(Self::Asm::<
-            Assembler_GraphVisitor_1320,
-        >(this))) as usize)
-            .wrapping_mul(((*this).variable_count_ as usize).wrapping_add(n))
-            < kMaxAllowedMergeStateSize as usize;
-        if !can_create {
-            (*this).too_many_variables_bailouts_count_ = (*this).too_many_variables_bailouts_count_.wrapping_add(1);
-        }
-        can_create
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_916ed(this: *mut Self, var: Variable, new_index: OpIndex) {
-        if Assembler_GraphVisitor_1320::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_1320>(
-            this,
-        )) {
-            return;
-        }
-        ChangeTrackingSnapshotTable_VariableTable_22e3::Set(&raw mut (*this).table_.base, var, new_index);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_bf9de(
-        this: *mut Self,
-        inputs: base_Vector_d161b<OpIndex>,
-        maybe_rep: MaybeRegisterRepresentation,
-    ) -> OpIndex {
-        if op_ne_MaybeRegisterRepresentation(maybe_rep, MaybeRegisterRepresentation::None_()) {
-            // Every Operation that has a RegisterRepresentation can be merged with a
-            // simple Phi.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_a5d8>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_37749(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1320>(this)).base_GraphVisitor_a699.base.base.base.base.base.base.base.base, VectorOf_Vector_const_OpIndex_ref(inputs), RegisterRepresentation::new_MaybeRegisterRepresentation(maybe_rep))
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 }>(
-            Graph::Get(
-                Assembler_GraphVisitor_1320::output_graph(Self::Asm::<Assembler_GraphVisitor_1320>(this)),
-                *inputs.op_index(0),
-            ),
-        ) {
-            // Frame states need be be merged recursively, because they represent
-            // multiple scalar values that will lead to multiple phi nodes.
-            Self::turboshaft_MergeFrameState_Vector_const_OpIndex_256d2(this, inputs)
-        } else {
-            OpIndex::Invalid()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeFrameState_Vector_const_OpIndex_256d2(
-        this: *mut Self,
-        frame_states_indices: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        rt::local!(frame_states, base_SmallVector_fb147<*const FrameStateOp, 32>);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
-        let _frame_states = rt::guard(frame_states);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_reserve_usize_1a041(
-            frame_states,
-            frame_states_indices.size(),
-        );
-        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
-            <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_push_back_T_935c9(
-                frame_states,
-                Operation::Cast::<FrameStateOp>(Graph::Get(
-                    Assembler_GraphVisitor_1320::output_graph(Self::Asm::<Assembler_GraphVisitor_1320>(this)),
-                    idx,
-                )),
-            );
-        }
-        let first_frame = *<base_SmallVector_fb147<*const FrameStateOp, 32>>::op_index(frame_states, 0);
-        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 32>);
-        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
-        let _new_inputs = rt::guard(new_inputs);
-        // Merging the parent frame states.
-        if (*first_frame).inlined {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_1320::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_1320,
-                >(this)));
-            let mut all_parent_frame_states_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_ed28d(
-                    &raw mut indices_to_merge,
-                    &mut FrameStateOp::parent_frame_state(frame_state).base,
-                );
-                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
-                    && FrameStateOp::parent_frame_state(first_frame)
-                        .base
-                        .op_eq(FrameStateOp::parent_frame_state(frame_state).base);
-            }
-            if all_parent_frame_states_are_the_same {
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::parent_frame_state(first_frame).base,
-                );
-            } else {
-                let merged_parent_frame_state = Self::turboshaft_MergeFrameState_Vector_const_OpIndex_256d2(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, merged_parent_frame_state);
-            }
-        }
-        // Merging the state values.
-        let mut i: i32 = 0;
-        while i < FrameStateOp::state_values_count(first_frame) as i32 {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_1320::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_1320,
-                >(this)));
-            let mut all_inputs_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(
-                    &raw mut indices_to_merge,
-                    &FrameStateOp::state_value(frame_state, i as usize),
-                );
-                all_inputs_are_the_same = all_inputs_are_the_same
-                    && FrameStateOp::state_value(first_frame, i as usize)
-                        .op_eq(FrameStateOp::state_value(frame_state, i as usize));
-            }
-            if all_inputs_are_the_same {
-                // This input does not need to be merged, since its identical for all of
-                // the frame states.
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::state_value(first_frame, i as usize),
-                );
-            } else {
-                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
-                let new_input = Self::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_bf9de(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                    rep.base,
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, new_input);
-            }
-            i += 1;
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_a5d8>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_2955d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1320>(this)).base_GraphVisitor_a699.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
-    }
-}
-
-impl VariableReducer<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_19bf1(this: *mut Self) {
-        RequiredOptimizationReducer::<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>::turboshaft_ctor_25d9e(this as *mut RequiredOptimizationReducer<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>);
-        VariableReducer_VariableTable::<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>::ctor(
-            &raw mut (*this).table_,
-            Assembler_GraphVisitor_7f3a::phase_zone(Self::Asm::<Assembler_GraphVisitor_7f3a>(this)),
-        );
-        (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_1e592>::new_usize(
-            Graph::block_count(Assembler_GraphVisitor_7f3a::input_graph(Self::Asm::<Assembler_GraphVisitor_7f3a>(this)))
-                as usize,
-            __Cr_optional_Snapshot_1e592::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Assembler_GraphVisitor_7f3a::phase_zone(Self::Asm::<Assembler_GraphVisitor_7f3a>(this)),
-        );
-        (*this).is_temporary_ = false;
-        (*this).variable_count_ = 0;
-        (*this).too_many_variables_bailouts_count_ = 0;
-        (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_9a288::new(Assembler_GraphVisitor_7f3a::phase_zone(Self::Asm::<
-                Assembler_GraphVisitor_7f3a,
-            >(this)));
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_ctor_Zone_ptr_usize_e91cf(
-            &raw mut (*this).loop_pending_phis_,
-            Assembler_GraphVisitor_7f3a::phase_zone(Self::Asm::<Assembler_GraphVisitor_7f3a>(this)),
-            0,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_dtor_9aacd(this: *mut Self) {
-        if (*this).too_many_variables_bailouts_count_ != 0 && (*v8_flags.p()).trace_turbo_bailouts.to_bool() {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_u32(
-                            op_shl_char_traits_i8_i8_ptr(cout.p(), c"Bailing out from block cloning ".as_ptr()),
-                            (*this).too_many_variables_bailouts_count_,
-                        ),
-                        c" time".as_ptr(),
-                    ),
-                    if (*this).too_many_variables_bailouts_count_ > 1 { c"s".as_ptr() } else { rt::EMPTY.as_ptr() },
-                ),
-                c"\n".as_ptr(),
-            );
-        }
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_dtor_2716a(&raw mut (*this).loop_pending_phis_);
-        VariableReducer_VariableTable::<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>::dtor(
-            &raw mut (*this).table_,
-        );
-        RequiredOptimizationReducer::<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>::turboshaft_dtor_3638e(this as *mut RequiredOptimizationReducer<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_bf272(this: *mut Self, new_block: *mut Block) {
-        Self::SealAndSaveVariableSnapshot(this);
-        internal_ZoneVector_Snapshot_9a288::internal_clear_b4641(&raw mut (*this).predecessors_);
-        internal_ZoneVector_Snapshot_9a288::internal_reserve_usize_5e1d3(
-            &raw mut (*this).predecessors_,
-            Block::PredecessorCount(new_block) as usize,
-        );
-        let range_1 = Block::PredecessorsIterable(new_block);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_1e592, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_9a288::internal_push_back_T_8c5cf(
-                &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_1e592::__Cr_value_f7c19(&raw mut pred_snapshot),
-            );
-            PredecessorIterator::op_inc(&raw mut begin_1);
-        }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<OpIndex, VariableData>>(
-            internal_ZoneVector_Snapshot_9a288::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_9a288::end(&raw mut (*this).predecessors_),
-        );
-        let merge_variables =
-            VariableReducer_Bind_Lambda::<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> { this_: this };
-        ChangeTrackingSnapshotTable_VariableTable_bcb9::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_5b6d3(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
-        (*this).current_block_ = new_block;
-        if Block::IsLoop(new_block) {
-            // When starting a loop, we need to create a PendingLoopPhi for each
-            // currently active variable (except those that are marked as
-            // loop-invariant).
-            let active_loop_variables_begin =
-                IntrusiveSet_Variable_94b6::begin(&raw const (*this).table_.active_loop_variables.base);
-            let active_loop_variables_end =
-                IntrusiveSet_Variable_94b6::end(&raw const (*this).table_.active_loop_variables.base);
-            if IntrusiveSet_Variable_94b6_iterator::op_ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
-                let mut pending_phis =
-                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_7f3a::phase_zone(Self::Asm::<
-                        Assembler_GraphVisitor_7f3a,
-                    >(
-                        this
-                    )));
-                let mut begin_2 =
-                    IntrusiveSet_Variable_94b6::begin(&raw const (*this).table_.active_loop_variables.base);
-                let end_2 = IntrusiveSet_Variable_94b6::end(&raw const (*this).table_.active_loop_variables.base);
-                while IntrusiveSet_Variable_94b6_iterator::op_ne(&raw const begin_2, end_2) {
-                    let mut var = IntrusiveSet_Variable_94b6_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*Variable::data(&raw mut var)).rep;
-                    let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_a94d>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_00bf6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7f3a>(this)).base_GraphVisitor_2609.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
-                    Self::turboshaft_SetVariable_Variable_OpIndex_11fd0(this, var, pending_loop_phi.base);
-                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
-                    );
-                    IntrusiveSet_Variable_94b6_iterator::base_op_inc_f5863(&raw mut begin_2);
-                }
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
-                    raw_hash_map_b5e4::op_index_BlockIndex_44fc(
-                        &raw mut (*this).loop_pending_phis_.base.base,
-                        &mut Block::index(new_block),
-                    ),
-                    &raw mut pending_phis,
-                );
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_18565(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        let result = V::<None_>::new_OpIndex(
-            UniformReducerAdapter_ef05::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_147_f5799(
-                this as *mut UniformReducerAdapter_ef05,
-                destination,
-                is_backedge,
-            ),
-        );
-        if !Block::IsBound(destination) {
-            return result;
-        }
-        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
-        // regular loop phis).
-        let it = raw_hash_set_567d::find_BlockIndex(
-            &raw mut (*this).loop_pending_phis_.base.base.base,
-            &Block::index(destination),
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
-            FlatHashMapPolicy_BlockIndex_6995,
-            Hash<BlockIndex>,
-            __Cr_equal_to_7c429<BlockIndex>,
-            pair_const_BlockIndex_035c,
-            map_slot_type_BlockIndex_f6c8,
-        >(
-            &raw const it,
-            &raw_hash_set_567d::end::<map_slot_type_BlockIndex_f6c8>(
-                &raw mut (*this).loop_pending_phis_.base.base.base,
-            ),
-        ) {
-            let range_1 =
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
-                    &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
-                );
-            for at_1 in rt::each(
-                ZoneVector_pair_Variable_OpIndex::begin(range_1),
-                ZoneVector_pair_Variable_OpIndex::end(range_1),
-            ) {
-                let pair { first: var, second: pending_phi_idx } = *at_1;
-                let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_7f3a::Get(
-                    Self::Asm::<Assembler_GraphVisitor_7f3a>(this),
-                    pending_phi_idx,
-                ));
-                Graph::Replace_PhiOp_9800(
-                    Assembler_GraphVisitor_7f3a::output_graph(Self::Asm::<Assembler_GraphVisitor_7f3a>(this)),
-                    pending_phi_idx,
-                    VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, var)]
-                            as *const [OpIndex; 2] as *const OpIndex,
-                        __size_: 2,
-                    }),
-                    (*pending_phi).rep,
-                );
-            }
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CanCreateNVariables_usize_6aee8(this: *mut Self, n: usize) -> bool {
-        // Merges with many predecessors combined with many variables can quickly
-        // blow up memory since the SnapshotTable needs to create a state whose
-        // size can be up to number_of_predecessor*variable_count (note: in
-        // practice, it's often not quite variable_count but less since only
-        // variables that are live in at least one predecessor are counted). To
-        // avoid OOM or otherwise huge memory consumption, we thus stop creating
-        // variables (and bail out on optimizations that need variables) when this
-        // number becomes too large. I somewhat arbitrarily selected 100K here,
-        // which sounds high, but in terms of memory, it's just 100K*8=800KB, which
-        // is less than 1MB, which isn't going to amount for much in a function
-        // that is probably very large if it managed to reach this limit.
-        let kMaxAllowedMergeStateSize: u32 = 100_000;
-        let can_create = (Graph::max_merge_pred_count(Assembler_GraphVisitor_7f3a::input_graph(Self::Asm::<
-            Assembler_GraphVisitor_7f3a,
-        >(this))) as usize)
-            .wrapping_mul(((*this).variable_count_ as usize).wrapping_add(n))
-            < kMaxAllowedMergeStateSize as usize;
-        if !can_create {
-            (*this).too_many_variables_bailouts_count_ = (*this).too_many_variables_bailouts_count_.wrapping_add(1);
-        }
-        can_create
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_11fd0(this: *mut Self, var: Variable, new_index: OpIndex) {
-        if Assembler_GraphVisitor_7f3a::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_7f3a>(
-            this,
-        )) {
-            return;
-        }
-        ChangeTrackingSnapshotTable_VariableTable_bcb9::Set(&raw mut (*this).table_.base, var, new_index);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_2dcd7(
-        this: *mut Self,
-        inputs: base_Vector_d161b<OpIndex>,
-        maybe_rep: MaybeRegisterRepresentation,
-    ) -> OpIndex {
-        if op_ne_MaybeRegisterRepresentation(maybe_rep, MaybeRegisterRepresentation::None_()) {
-            // Every Operation that has a RegisterRepresentation can be merged with a
-            // simple Phi.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_a94d>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_c7fe7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7f3a>(this)).base_GraphVisitor_2609.base.base.base.base.base.base.base, VectorOf_Vector_const_OpIndex_ref(inputs), RegisterRepresentation::new_MaybeRegisterRepresentation(maybe_rep))
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 }>(
-            Graph::Get(
-                Assembler_GraphVisitor_7f3a::output_graph(Self::Asm::<Assembler_GraphVisitor_7f3a>(this)),
-                *inputs.op_index(0),
-            ),
-        ) {
-            // Frame states need be be merged recursively, because they represent
-            // multiple scalar values that will lead to multiple phi nodes.
-            Self::turboshaft_MergeFrameState_Vector_const_OpIndex_e4aed(this, inputs)
-        } else {
-            OpIndex::Invalid()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeFrameState_Vector_const_OpIndex_e4aed(
-        this: *mut Self,
-        frame_states_indices: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        rt::local!(frame_states, base_SmallVector_fb147<*const FrameStateOp, 32>);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
-        let _frame_states = rt::guard(frame_states);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_reserve_usize_1a041(
-            frame_states,
-            frame_states_indices.size(),
-        );
-        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
-            <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_push_back_T_935c9(
-                frame_states,
-                Operation::Cast::<FrameStateOp>(Graph::Get(
-                    Assembler_GraphVisitor_7f3a::output_graph(Self::Asm::<Assembler_GraphVisitor_7f3a>(this)),
-                    idx,
-                )),
-            );
-        }
-        let first_frame = *<base_SmallVector_fb147<*const FrameStateOp, 32>>::op_index(frame_states, 0);
-        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 32>);
-        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
-        let _new_inputs = rt::guard(new_inputs);
-        // Merging the parent frame states.
-        if (*first_frame).inlined {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_7f3a::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_7f3a,
-                >(this)));
-            let mut all_parent_frame_states_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_ed28d(
-                    &raw mut indices_to_merge,
-                    &mut FrameStateOp::parent_frame_state(frame_state).base,
-                );
-                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
-                    && FrameStateOp::parent_frame_state(first_frame)
-                        .base
-                        .op_eq(FrameStateOp::parent_frame_state(frame_state).base);
-            }
-            if all_parent_frame_states_are_the_same {
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::parent_frame_state(first_frame).base,
-                );
-            } else {
-                let merged_parent_frame_state = Self::turboshaft_MergeFrameState_Vector_const_OpIndex_e4aed(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, merged_parent_frame_state);
-            }
-        }
-        // Merging the state values.
-        let mut i: i32 = 0;
-        while i < FrameStateOp::state_values_count(first_frame) as i32 {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_7f3a::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_7f3a,
-                >(this)));
-            let mut all_inputs_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(
-                    &raw mut indices_to_merge,
-                    &FrameStateOp::state_value(frame_state, i as usize),
-                );
-                all_inputs_are_the_same = all_inputs_are_the_same
-                    && FrameStateOp::state_value(first_frame, i as usize)
-                        .op_eq(FrameStateOp::state_value(frame_state, i as usize));
-            }
-            if all_inputs_are_the_same {
-                // This input does not need to be merged, since its identical for all of
-                // the frame states.
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::state_value(first_frame, i as usize),
-                );
-            } else {
-                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
-                let new_input = Self::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_2dcd7(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                    rep.base,
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, new_input);
-            }
-            i += 1;
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_a94d>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_89384(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7f3a>(this)).base_GraphVisitor_2609.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
-    }
-}
-
-impl VariableReducer<EmitProjectionReducer_dbf2> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_79b8d(this: *mut Self) {
-        RequiredOptimizationReducer::<EmitProjectionReducer_dbf2>::turboshaft_ctor_0a2de(
-            this as *mut RequiredOptimizationReducer<EmitProjectionReducer_dbf2>,
-        );
-        VariableReducer_VariableTable::<EmitProjectionReducer_dbf2>::ctor(
-            &raw mut (*this).table_,
-            Assembler_VariableReducer::phase_zone(Self::Asm::<Assembler_VariableReducer>(this)),
-        );
-        (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_1e592>::new_usize(
-            Graph::block_count(Assembler_VariableReducer::input_graph(Self::Asm::<Assembler_VariableReducer>(this)))
-                as usize,
-            __Cr_optional_Snapshot_1e592::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Assembler_VariableReducer::phase_zone(Self::Asm::<Assembler_VariableReducer>(this)),
-        );
-        (*this).is_temporary_ = false;
-        (*this).variable_count_ = 0;
-        (*this).too_many_variables_bailouts_count_ = 0;
-        (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_9a288::new(Assembler_VariableReducer::phase_zone(Self::Asm::<
-                Assembler_VariableReducer,
-            >(this)));
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_ctor_Zone_ptr_usize_e91cf(
-            &raw mut (*this).loop_pending_phis_,
-            Assembler_VariableReducer::phase_zone(Self::Asm::<Assembler_VariableReducer>(this)),
-            0,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_a8018(this: *mut Self, new_block: *mut Block) {
-        Self::SealAndSaveVariableSnapshot(this);
-        internal_ZoneVector_Snapshot_9a288::internal_clear_b4641(&raw mut (*this).predecessors_);
-        internal_ZoneVector_Snapshot_9a288::internal_reserve_usize_5e1d3(
-            &raw mut (*this).predecessors_,
-            Block::PredecessorCount(new_block) as usize,
-        );
-        let range_1 = Block::PredecessorsIterable(new_block);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_1e592, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_9a288::internal_push_back_T_8c5cf(
-                &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_1e592::__Cr_value_f7c19(&raw mut pred_snapshot),
-            );
-            PredecessorIterator::op_inc(&raw mut begin_1);
-        }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<OpIndex, VariableData>>(
-            internal_ZoneVector_Snapshot_9a288::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_9a288::end(&raw mut (*this).predecessors_),
-        );
-        let merge_variables = VariableReducer_Bind_Lambda::<EmitProjectionReducer_dbf2> { this_: this };
-        ChangeTrackingSnapshotTable_VariableTable_913f::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_7da7c(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
-        (*this).current_block_ = new_block;
-        if Block::IsLoop(new_block) {
-            // When starting a loop, we need to create a PendingLoopPhi for each
-            // currently active variable (except those that are marked as
-            // loop-invariant).
-            let active_loop_variables_begin =
-                IntrusiveSet_Variable_5e5a::begin(&raw const (*this).table_.active_loop_variables.base);
-            let active_loop_variables_end =
-                IntrusiveSet_Variable_5e5a::end(&raw const (*this).table_.active_loop_variables.base);
-            if IntrusiveSet_Variable_5e5a_iterator::op_ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
-                let mut pending_phis =
-                    ZoneVector_pair_Variable_OpIndex::new(Assembler_VariableReducer::phase_zone(Self::Asm::<
-                        Assembler_VariableReducer,
-                    >(
-                        this
-                    )));
-                let mut begin_2 =
-                    IntrusiveSet_Variable_5e5a::begin(&raw const (*this).table_.active_loop_variables.base);
-                let end_2 = IntrusiveSet_Variable_5e5a::end(&raw const (*this).table_.active_loop_variables.base);
-                while IntrusiveSet_Variable_5e5a_iterator::op_ne(&raw const begin_2, end_2) {
-                    let mut var = IntrusiveSet_Variable_5e5a_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*Variable::data(&raw mut var)).rep;
-                    let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_68956(&raw mut (*Self::Asm::<Assembler_VariableReducer>(this)).base_VariableReducer_c677.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
-                    Self::turboshaft_SetVariable_Variable_OpIndex_667c2(this, var, pending_loop_phi.base);
-                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
-                    );
-                    IntrusiveSet_Variable_5e5a_iterator::base_op_inc_f5863(&raw mut begin_2);
-                }
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
-                    raw_hash_map_b5e4::op_index_BlockIndex_44fc(
-                        &raw mut (*this).loop_pending_phis_.base.base,
-                        &mut Block::index(new_block),
-                    ),
-                    &raw mut pending_phis,
-                );
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_ac27c(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        let result = V::<None_>::new_OpIndex(
-            UniformReducerAdapter_0981::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_147_c1fbb(
-                this as *mut UniformReducerAdapter_0981,
-                destination,
-                is_backedge,
-            ),
-        );
-        if !Block::IsBound(destination) {
-            return result;
-        }
-        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
-        // regular loop phis).
-        let it = raw_hash_set_567d::find_BlockIndex(
-            &raw mut (*this).loop_pending_phis_.base.base.base,
-            &Block::index(destination),
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
-            FlatHashMapPolicy_BlockIndex_6995,
-            Hash<BlockIndex>,
-            __Cr_equal_to_7c429<BlockIndex>,
-            pair_const_BlockIndex_035c,
-            map_slot_type_BlockIndex_f6c8,
-        >(
-            &raw const it,
-            &raw_hash_set_567d::end::<map_slot_type_BlockIndex_f6c8>(
-                &raw mut (*this).loop_pending_phis_.base.base.base,
-            ),
-        ) {
-            let range_1 =
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
-                    &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
-                );
-            for at_1 in rt::each(
-                ZoneVector_pair_Variable_OpIndex::begin(range_1),
-                ZoneVector_pair_Variable_OpIndex::end(range_1),
-            ) {
-                let pair { first: var, second: pending_phi_idx } = *at_1;
-                let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_VariableReducer::Get(
-                    Self::Asm::<Assembler_VariableReducer>(this),
-                    pending_phi_idx,
-                ));
-                Graph::Replace_PhiOp_9800(
-                    Assembler_VariableReducer::output_graph(Self::Asm::<Assembler_VariableReducer>(this)),
-                    pending_phi_idx,
-                    VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, var)]
-                            as *const [OpIndex; 2] as *const OpIndex,
-                        __size_: 2,
-                    }),
-                    (*pending_phi).rep,
-                );
-            }
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_667c2(this: *mut Self, var: Variable, new_index: OpIndex) {
-        if Assembler_VariableReducer::generating_unreachable_operations(Self::Asm::<Assembler_VariableReducer>(this)) {
-            return;
-        }
-        ChangeTrackingSnapshotTable_VariableTable_913f::Set(&raw mut (*this).table_.base, var, new_index);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_eb07a(
-        this: *mut Self,
-        inputs: base_Vector_d161b<OpIndex>,
-        maybe_rep: MaybeRegisterRepresentation,
-    ) -> OpIndex {
-        if op_ne_MaybeRegisterRepresentation(maybe_rep, MaybeRegisterRepresentation::None_()) {
-            // Every Operation that has a RegisterRepresentation can be merged with a
-            // simple Phi.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_6165a(&raw mut (*Self::Asm::<Assembler_VariableReducer>(this)).base_VariableReducer_c677.base.base.base.base, VectorOf_Vector_const_OpIndex_ref(inputs), RegisterRepresentation::new_MaybeRegisterRepresentation(maybe_rep))
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 }>(
-            Graph::Get(
-                Assembler_VariableReducer::output_graph(Self::Asm::<Assembler_VariableReducer>(this)),
-                *inputs.op_index(0),
-            ),
-        ) {
-            // Frame states need be be merged recursively, because they represent
-            // multiple scalar values that will lead to multiple phi nodes.
-            Self::turboshaft_MergeFrameState_Vector_const_OpIndex_d3c68(this, inputs)
-        } else {
-            OpIndex::Invalid()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeFrameState_Vector_const_OpIndex_d3c68(
-        this: *mut Self,
-        frame_states_indices: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        rt::local!(frame_states, base_SmallVector_fb147<*const FrameStateOp, 32>);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
-        let _frame_states = rt::guard(frame_states);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_reserve_usize_1a041(
-            frame_states,
-            frame_states_indices.size(),
-        );
-        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
-            <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_push_back_T_935c9(
-                frame_states,
-                Operation::Cast::<FrameStateOp>(Graph::Get(
-                    Assembler_VariableReducer::output_graph(Self::Asm::<Assembler_VariableReducer>(this)),
-                    idx,
-                )),
-            );
-        }
-        let first_frame = *<base_SmallVector_fb147<*const FrameStateOp, 32>>::op_index(frame_states, 0);
-        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 32>);
-        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
-        let _new_inputs = rt::guard(new_inputs);
-        // Merging the parent frame states.
-        if (*first_frame).inlined {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_VariableReducer::phase_zone(
-                    Self::Asm::<Assembler_VariableReducer>(this),
-                ));
-            let mut all_parent_frame_states_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_ed28d(
-                    &raw mut indices_to_merge,
-                    &mut FrameStateOp::parent_frame_state(frame_state).base,
-                );
-                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
-                    && FrameStateOp::parent_frame_state(first_frame)
-                        .base
-                        .op_eq(FrameStateOp::parent_frame_state(frame_state).base);
-            }
-            if all_parent_frame_states_are_the_same {
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::parent_frame_state(first_frame).base,
-                );
-            } else {
-                let merged_parent_frame_state = Self::turboshaft_MergeFrameState_Vector_const_OpIndex_d3c68(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, merged_parent_frame_state);
-            }
-        }
-        // Merging the state values.
-        let mut i: i32 = 0;
-        while i < FrameStateOp::state_values_count(first_frame) as i32 {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_VariableReducer::phase_zone(
-                    Self::Asm::<Assembler_VariableReducer>(this),
-                ));
-            let mut all_inputs_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(
-                    &raw mut indices_to_merge,
-                    &FrameStateOp::state_value(frame_state, i as usize),
-                );
-                all_inputs_are_the_same = all_inputs_are_the_same
-                    && FrameStateOp::state_value(first_frame, i as usize)
-                        .op_eq(FrameStateOp::state_value(frame_state, i as usize));
-            }
-            if all_inputs_are_the_same {
-                // This input does not need to be merged, since its identical for all of
-                // the frame states.
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::state_value(first_frame, i as usize),
-                );
-            } else {
-                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
-                let new_input = Self::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_eb07a(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                    rep.base,
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, new_input);
-            }
-            i += 1;
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_10b81(&raw mut (*Self::Asm::<Assembler_VariableReducer>(this)).base_VariableReducer_c677.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
-    }
-}
-
-impl VariableReducer<EmitProjectionReducer<ValueNumberingReducer_c194>> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_4f060(this: *mut Self) {
-        RequiredOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer_c194>>::turboshaft_ctor_32c0d(
-            this as *mut RequiredOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_c194>>,
-        );
-        VariableReducer_VariableTable::<EmitProjectionReducer<ValueNumberingReducer_c194>>::ctor(
-            &raw mut (*this).table_,
-            Assembler_GraphVisitor_f4d1::phase_zone(Self::Asm::<Assembler_GraphVisitor_f4d1>(this)),
-        );
-        (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_1e592>::new_usize(
-            Graph::block_count(Assembler_GraphVisitor_f4d1::input_graph(Self::Asm::<Assembler_GraphVisitor_f4d1>(this)))
-                as usize,
-            __Cr_optional_Snapshot_1e592::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Assembler_GraphVisitor_f4d1::phase_zone(Self::Asm::<Assembler_GraphVisitor_f4d1>(this)),
-        );
-        (*this).is_temporary_ = false;
-        (*this).variable_count_ = 0;
-        (*this).too_many_variables_bailouts_count_ = 0;
-        (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_9a288::new(Assembler_GraphVisitor_f4d1::phase_zone(Self::Asm::<
-                Assembler_GraphVisitor_f4d1,
-            >(this)));
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_ctor_Zone_ptr_usize_e91cf(
-            &raw mut (*this).loop_pending_phis_,
-            Assembler_GraphVisitor_f4d1::phase_zone(Self::Asm::<Assembler_GraphVisitor_f4d1>(this)),
-            0,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_e9bcb(this: *mut Self, new_block: *mut Block) {
-        ValueNumberingReducer_c194::turboshaft_Bind_Block_ptr_57ab7(this as *mut ValueNumberingReducer_c194, new_block);
-        Self::SealAndSaveVariableSnapshot(this);
-        internal_ZoneVector_Snapshot_9a288::internal_clear_b4641(&raw mut (*this).predecessors_);
-        internal_ZoneVector_Snapshot_9a288::internal_reserve_usize_5e1d3(
-            &raw mut (*this).predecessors_,
-            Block::PredecessorCount(new_block) as usize,
-        );
-        let range_1 = Block::PredecessorsIterable(new_block);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_1e592, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_9a288::internal_push_back_T_8c5cf(
-                &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_1e592::__Cr_value_f7c19(&raw mut pred_snapshot),
-            );
-            PredecessorIterator::op_inc(&raw mut begin_1);
-        }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<OpIndex, VariableData>>(
-            internal_ZoneVector_Snapshot_9a288::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_9a288::end(&raw mut (*this).predecessors_),
-        );
-        let merge_variables =
-            VariableReducer_Bind_Lambda::<EmitProjectionReducer<ValueNumberingReducer_c194>> { this_: this };
-        ChangeTrackingSnapshotTable_VariableTable_1d70::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_53a3b(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
-        (*this).current_block_ = new_block;
-        if Block::IsLoop(new_block) {
-            // When starting a loop, we need to create a PendingLoopPhi for each
-            // currently active variable (except those that are marked as
-            // loop-invariant).
-            let active_loop_variables_begin =
-                IntrusiveSet_Variable_989c::begin(&raw const (*this).table_.active_loop_variables.base);
-            let active_loop_variables_end =
-                IntrusiveSet_Variable_989c::end(&raw const (*this).table_.active_loop_variables.base);
-            if IntrusiveSet_Variable_989c_iterator::op_ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
-                let mut pending_phis =
-                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_f4d1::phase_zone(Self::Asm::<
-                        Assembler_GraphVisitor_f4d1,
-                    >(
-                        this
-                    )));
-                let mut begin_2 =
-                    IntrusiveSet_Variable_989c::begin(&raw const (*this).table_.active_loop_variables.base);
-                let end_2 = IntrusiveSet_Variable_989c::end(&raw const (*this).table_.active_loop_variables.base);
-                while IntrusiveSet_Variable_989c_iterator::op_ne(&raw const begin_2, end_2) {
-                    let mut var = IntrusiveSet_Variable_989c_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*Variable::data(&raw mut var)).rep;
-                    let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc67>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_69b0f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_f4d1>(this)).base_GraphVisitor_4e79.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
-                    Self::turboshaft_SetVariable_Variable_OpIndex_2788b(this, var, pending_loop_phi.base);
-                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
-                    );
-                    IntrusiveSet_Variable_989c_iterator::base_op_inc_f5863(&raw mut begin_2);
-                }
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
-                    raw_hash_map_b5e4::op_index_BlockIndex_44fc(
-                        &raw mut (*this).loop_pending_phis_.base.base,
-                        &mut Block::index(new_block),
-                    ),
-                    &raw mut pending_phis,
-                );
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_9bda8(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        let result = V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_c194>::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_147_92ba4(this as *mut UniformReducerAdapter<ValueNumberingReducer_c194>, destination, is_backedge));
-        if !Block::IsBound(destination) {
-            return result;
-        }
-        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
-        // regular loop phis).
-        let it = raw_hash_set_567d::find_BlockIndex(
-            &raw mut (*this).loop_pending_phis_.base.base.base,
-            &Block::index(destination),
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
-            FlatHashMapPolicy_BlockIndex_6995,
-            Hash<BlockIndex>,
-            __Cr_equal_to_7c429<BlockIndex>,
-            pair_const_BlockIndex_035c,
-            map_slot_type_BlockIndex_f6c8,
-        >(
-            &raw const it,
-            &raw_hash_set_567d::end::<map_slot_type_BlockIndex_f6c8>(
-                &raw mut (*this).loop_pending_phis_.base.base.base,
-            ),
-        ) {
-            let range_1 =
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
-                    &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
-                );
-            for at_1 in rt::each(
-                ZoneVector_pair_Variable_OpIndex::begin(range_1),
-                ZoneVector_pair_Variable_OpIndex::end(range_1),
-            ) {
-                let pair { first: var, second: pending_phi_idx } = *at_1;
-                let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_f4d1::Get(
-                    Self::Asm::<Assembler_GraphVisitor_f4d1>(this),
-                    pending_phi_idx,
-                ));
-                Graph::Replace_PhiOp_9800(
-                    Assembler_GraphVisitor_f4d1::output_graph(Self::Asm::<Assembler_GraphVisitor_f4d1>(this)),
-                    pending_phi_idx,
-                    VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, var)]
-                            as *const [OpIndex; 2] as *const OpIndex,
-                        __size_: 2,
-                    }),
-                    (*pending_phi).rep,
-                );
-            }
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CanCreateNVariables_usize_d021a(this: *mut Self, n: usize) -> bool {
-        // Merges with many predecessors combined with many variables can quickly
-        // blow up memory since the SnapshotTable needs to create a state whose
-        // size can be up to number_of_predecessor*variable_count (note: in
-        // practice, it's often not quite variable_count but less since only
-        // variables that are live in at least one predecessor are counted). To
-        // avoid OOM or otherwise huge memory consumption, we thus stop creating
-        // variables (and bail out on optimizations that need variables) when this
-        // number becomes too large. I somewhat arbitrarily selected 100K here,
-        // which sounds high, but in terms of memory, it's just 100K*8=800KB, which
-        // is less than 1MB, which isn't going to amount for much in a function
-        // that is probably very large if it managed to reach this limit.
-        let kMaxAllowedMergeStateSize: u32 = 100_000;
-        let can_create = (Graph::max_merge_pred_count(Assembler_GraphVisitor_f4d1::input_graph(Self::Asm::<
-            Assembler_GraphVisitor_f4d1,
-        >(this))) as usize)
-            .wrapping_mul(((*this).variable_count_ as usize).wrapping_add(n))
-            < kMaxAllowedMergeStateSize as usize;
-        if !can_create {
-            (*this).too_many_variables_bailouts_count_ = (*this).too_many_variables_bailouts_count_.wrapping_add(1);
-        }
-        can_create
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_2788b(this: *mut Self, var: Variable, new_index: OpIndex) {
-        if Assembler_GraphVisitor_f4d1::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_f4d1>(
-            this,
-        )) {
-            return;
-        }
-        ChangeTrackingSnapshotTable_VariableTable_1d70::Set(&raw mut (*this).table_.base, var, new_index);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_528b1(
-        this: *mut Self,
-        inputs: base_Vector_d161b<OpIndex>,
-        maybe_rep: MaybeRegisterRepresentation,
-    ) -> OpIndex {
-        if op_ne_MaybeRegisterRepresentation(maybe_rep, MaybeRegisterRepresentation::None_()) {
-            // Every Operation that has a RegisterRepresentation can be merged with a
-            // simple Phi.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_dc67>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_ee26c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_f4d1>(this)).base_GraphVisitor_4e79.base.base.base.base.base.base.base, VectorOf_Vector_const_OpIndex_ref(inputs), RegisterRepresentation::new_MaybeRegisterRepresentation(maybe_rep))
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 }>(
-            Graph::Get(
-                Assembler_GraphVisitor_f4d1::output_graph(Self::Asm::<Assembler_GraphVisitor_f4d1>(this)),
-                *inputs.op_index(0),
-            ),
-        ) {
-            // Frame states need be be merged recursively, because they represent
-            // multiple scalar values that will lead to multiple phi nodes.
-            Self::turboshaft_MergeFrameState_Vector_const_OpIndex_6b740(this, inputs)
-        } else {
-            OpIndex::Invalid()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeFrameState_Vector_const_OpIndex_6b740(
-        this: *mut Self,
-        frame_states_indices: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        rt::local!(frame_states, base_SmallVector_fb147<*const FrameStateOp, 32>);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
-        let _frame_states = rt::guard(frame_states);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_reserve_usize_1a041(
-            frame_states,
-            frame_states_indices.size(),
-        );
-        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
-            <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_push_back_T_935c9(
-                frame_states,
-                Operation::Cast::<FrameStateOp>(Graph::Get(
-                    Assembler_GraphVisitor_f4d1::output_graph(Self::Asm::<Assembler_GraphVisitor_f4d1>(this)),
-                    idx,
-                )),
-            );
-        }
-        let first_frame = *<base_SmallVector_fb147<*const FrameStateOp, 32>>::op_index(frame_states, 0);
-        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 32>);
-        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
-        let _new_inputs = rt::guard(new_inputs);
-        // Merging the parent frame states.
-        if (*first_frame).inlined {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_f4d1::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_f4d1,
-                >(this)));
-            let mut all_parent_frame_states_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_ed28d(
-                    &raw mut indices_to_merge,
-                    &mut FrameStateOp::parent_frame_state(frame_state).base,
-                );
-                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
-                    && FrameStateOp::parent_frame_state(first_frame)
-                        .base
-                        .op_eq(FrameStateOp::parent_frame_state(frame_state).base);
-            }
-            if all_parent_frame_states_are_the_same {
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::parent_frame_state(first_frame).base,
-                );
-            } else {
-                let merged_parent_frame_state = Self::turboshaft_MergeFrameState_Vector_const_OpIndex_6b740(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, merged_parent_frame_state);
-            }
-        }
-        // Merging the state values.
-        let mut i: i32 = 0;
-        while i < FrameStateOp::state_values_count(first_frame) as i32 {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_f4d1::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_f4d1,
-                >(this)));
-            let mut all_inputs_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(
-                    &raw mut indices_to_merge,
-                    &FrameStateOp::state_value(frame_state, i as usize),
-                );
-                all_inputs_are_the_same = all_inputs_are_the_same
-                    && FrameStateOp::state_value(first_frame, i as usize)
-                        .op_eq(FrameStateOp::state_value(frame_state, i as usize));
-            }
-            if all_inputs_are_the_same {
-                // This input does not need to be merged, since its identical for all of
-                // the frame states.
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::state_value(first_frame, i as usize),
-                );
-            } else {
-                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
-                let new_input = Self::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_528b1(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                    rep.base,
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, new_input);
-            }
-            i += 1;
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc67>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_201b0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_f4d1>(this)).base_GraphVisitor_4e79.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
-    }
-}
-
-impl VariableReducer<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_8f1b6(this: *mut Self) {
-        RequiredOptimizationReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>::turboshaft_ctor_71471(this as *mut RequiredOptimizationReducer<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>);
-        VariableReducer_VariableTable::<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>::ctor(
-            &raw mut (*this).table_,
-            Assembler_GraphVisitor_f472::phase_zone(Self::Asm::<Assembler_GraphVisitor_f472>(this)),
-        );
-        (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_1e592>::new_usize(
-            Graph::block_count(Assembler_GraphVisitor_f472::input_graph(Self::Asm::<Assembler_GraphVisitor_f472>(this)))
-                as usize,
-            __Cr_optional_Snapshot_1e592::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Assembler_GraphVisitor_f472::phase_zone(Self::Asm::<Assembler_GraphVisitor_f472>(this)),
-        );
-        (*this).is_temporary_ = false;
-        (*this).variable_count_ = 0;
-        (*this).too_many_variables_bailouts_count_ = 0;
-        (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_9a288::new(Assembler_GraphVisitor_f472::phase_zone(Self::Asm::<
-                Assembler_GraphVisitor_f472,
-            >(this)));
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_ctor_Zone_ptr_usize_e91cf(
-            &raw mut (*this).loop_pending_phis_,
-            Assembler_GraphVisitor_f472::phase_zone(Self::Asm::<Assembler_GraphVisitor_f472>(this)),
-            0,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_dtor_87478(this: *mut Self) {
-        if (*this).too_many_variables_bailouts_count_ != 0 && (*v8_flags.p()).trace_turbo_bailouts.to_bool() {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_u32(
-                            op_shl_char_traits_i8_i8_ptr(cout.p(), c"Bailing out from block cloning ".as_ptr()),
-                            (*this).too_many_variables_bailouts_count_,
-                        ),
-                        c" time".as_ptr(),
-                    ),
-                    if (*this).too_many_variables_bailouts_count_ > 1 { c"s".as_ptr() } else { rt::EMPTY.as_ptr() },
-                ),
-                c"\n".as_ptr(),
-            );
-        }
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_dtor_2716a(&raw mut (*this).loop_pending_phis_);
-        VariableReducer_VariableTable::<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>::dtor(
-            &raw mut (*this).table_,
-        );
-        RequiredOptimizationReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>::turboshaft_dtor_d010e(this as *mut RequiredOptimizationReducer<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_7805e(this: *mut Self, new_block: *mut Block) {
-        Self::SealAndSaveVariableSnapshot(this);
-        internal_ZoneVector_Snapshot_9a288::internal_clear_b4641(&raw mut (*this).predecessors_);
-        internal_ZoneVector_Snapshot_9a288::internal_reserve_usize_5e1d3(
-            &raw mut (*this).predecessors_,
-            Block::PredecessorCount(new_block) as usize,
-        );
-        let range_1 = Block::PredecessorsIterable(new_block);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_1e592, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_9a288::internal_push_back_T_8c5cf(
-                &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_1e592::__Cr_value_f7c19(&raw mut pred_snapshot),
-            );
-            PredecessorIterator::op_inc(&raw mut begin_1);
-        }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<OpIndex, VariableData>>(
-            internal_ZoneVector_Snapshot_9a288::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_9a288::end(&raw mut (*this).predecessors_),
-        );
-        let merge_variables =
-            VariableReducer_Bind_Lambda::<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>> {
+            VariableReducerBindClosure::<EmitProjectionReducer<ValueNumberingReducerValueNumberingReducer>> {
                 this_: this,
             };
-        ChangeTrackingSnapshotTable_VariableTable_02e0::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_4b496(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
-        (*this).current_block_ = new_block;
-        if Block::IsLoop(new_block) {
-            // When starting a loop, we need to create a PendingLoopPhi for each
-            // currently active variable (except those that are marked as
-            // loop-invariant).
-            let active_loop_variables_begin =
-                IntrusiveSet_Variable_92ed::begin(&raw const (*this).table_.active_loop_variables.base);
-            let active_loop_variables_end =
-                IntrusiveSet_Variable_92ed::end(&raw const (*this).table_.active_loop_variables.base);
-            if IntrusiveSet_Variable_92ed_iterator::op_ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
-                let mut pending_phis =
-                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_f472::phase_zone(Self::Asm::<
-                        Assembler_GraphVisitor_f472,
-                    >(
-                        this
-                    )));
-                let mut begin_2 =
-                    IntrusiveSet_Variable_92ed::begin(&raw const (*this).table_.active_loop_variables.base);
-                let end_2 = IntrusiveSet_Variable_92ed::end(&raw const (*this).table_.active_loop_variables.base);
-                while IntrusiveSet_Variable_92ed_iterator::op_ne(&raw const begin_2, end_2) {
-                    let mut var = IntrusiveSet_Variable_92ed_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*Variable::data(&raw mut var)).rep;
-                    let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_d273>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_144a7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_f472>(this)).base_GraphVisitor_2a23.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
-                    Self::turboshaft_SetVariable_Variable_OpIndex_32978(this, var, pending_loop_phi.base);
-                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
-                    );
-                    IntrusiveSet_Variable_92ed_iterator::base_op_inc_f5863(&raw mut begin_2);
-                }
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
-                    raw_hash_map_b5e4::op_index_BlockIndex_44fc(
-                        &raw mut (*this).loop_pending_phis_.base.base,
-                        &mut Block::index(new_block),
-                    ),
-                    &raw mut pending_phis,
-                );
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_e2bd5(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        let result = V::<None_>::new_OpIndex(
-            UniformReducerAdapter_898c::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_147_66db3(
-                this as *mut UniformReducerAdapter_898c,
-                destination,
-                is_backedge,
-            ),
-        );
-        if !Block::IsBound(destination) {
-            return result;
-        }
-        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
-        // regular loop phis).
-        let it = raw_hash_set_567d::find_BlockIndex(
-            &raw mut (*this).loop_pending_phis_.base.base.base,
-            &Block::index(destination),
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
-            FlatHashMapPolicy_BlockIndex_6995,
-            Hash<BlockIndex>,
-            __Cr_equal_to_7c429<BlockIndex>,
-            pair_const_BlockIndex_035c,
-            map_slot_type_BlockIndex_f6c8,
+        ChangeTrackingSnapshotTableVariableTable_13::start_new_snapshot_with_merge_fun::<
+            VariableReducerBindClosure<EmitProjectionReducer<ValueNumberingReducerValueNumberingReducer>>,
         >(
-            &raw const it,
-            &raw_hash_set_567d::end::<map_slot_type_BlockIndex_f6c8>(
-                &raw mut (*this).loop_pending_phis_.base.base.base,
-            ),
-        ) {
-            let range_1 =
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
-                    &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
-                );
-            for at_1 in rt::each(
-                ZoneVector_pair_Variable_OpIndex::begin(range_1),
-                ZoneVector_pair_Variable_OpIndex::end(range_1),
-            ) {
-                let pair { first: var, second: pending_phi_idx } = *at_1;
-                let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_f472::Get(
-                    Self::Asm::<Assembler_GraphVisitor_f472>(this),
-                    pending_phi_idx,
-                ));
-                Graph::Replace_PhiOp_9800(
-                    Assembler_GraphVisitor_f472::output_graph(Self::Asm::<Assembler_GraphVisitor_f472>(this)),
-                    pending_phi_idx,
-                    VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, var)]
-                            as *const [OpIndex; 2] as *const OpIndex,
-                        __size_: 2,
-                    }),
-                    (*pending_phi).rep,
-                );
-            }
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CanCreateNVariables_usize_d90f8(this: *mut Self, n: usize) -> bool {
-        // Merges with many predecessors combined with many variables can quickly
-        // blow up memory since the SnapshotTable needs to create a state whose
-        // size can be up to number_of_predecessor*variable_count (note: in
-        // practice, it's often not quite variable_count but less since only
-        // variables that are live in at least one predecessor are counted). To
-        // avoid OOM or otherwise huge memory consumption, we thus stop creating
-        // variables (and bail out on optimizations that need variables) when this
-        // number becomes too large. I somewhat arbitrarily selected 100K here,
-        // which sounds high, but in terms of memory, it's just 100K*8=800KB, which
-        // is less than 1MB, which isn't going to amount for much in a function
-        // that is probably very large if it managed to reach this limit.
-        let kMaxAllowedMergeStateSize: u32 = 100_000;
-        let can_create = (Graph::max_merge_pred_count(Assembler_GraphVisitor_f472::input_graph(Self::Asm::<
-            Assembler_GraphVisitor_f472,
-        >(this))) as usize)
-            .wrapping_mul(((*this).variable_count_ as usize).wrapping_add(n))
-            < kMaxAllowedMergeStateSize as usize;
-        if !can_create {
-            (*this).too_many_variables_bailouts_count_ = (*this).too_many_variables_bailouts_count_.wrapping_add(1);
-        }
-        can_create
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_32978(this: *mut Self, var: Variable, new_index: OpIndex) {
-        if Assembler_GraphVisitor_f472::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_f472>(
-            this,
-        )) {
-            return;
-        }
-        ChangeTrackingSnapshotTable_VariableTable_02e0::Set(&raw mut (*this).table_.base, var, new_index);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_a92ea(
-        this: *mut Self,
-        inputs: base_Vector_d161b<OpIndex>,
-        maybe_rep: MaybeRegisterRepresentation,
-    ) -> OpIndex {
-        if op_ne_MaybeRegisterRepresentation(maybe_rep, MaybeRegisterRepresentation::None_()) {
-            // Every Operation that has a RegisterRepresentation can be merged with a
-            // simple Phi.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_d273>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_98df8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_f472>(this)).base_GraphVisitor_2a23.base.base.base.base.base.base.base, VectorOf_Vector_const_OpIndex_ref(inputs), RegisterRepresentation::new_MaybeRegisterRepresentation(maybe_rep))
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 }>(
-            Graph::Get(
-                Assembler_GraphVisitor_f472::output_graph(Self::Asm::<Assembler_GraphVisitor_f472>(this)),
-                *inputs.op_index(0),
-            ),
-        ) {
-            // Frame states need be be merged recursively, because they represent
-            // multiple scalar values that will lead to multiple phi nodes.
-            Self::turboshaft_MergeFrameState_Vector_const_OpIndex_9b320(this, inputs)
-        } else {
-            OpIndex::Invalid()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeFrameState_Vector_const_OpIndex_9b320(
-        this: *mut Self,
-        frame_states_indices: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        rt::local!(frame_states, base_SmallVector_fb147<*const FrameStateOp, 32>);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
-        let _frame_states = rt::guard(frame_states);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_reserve_usize_1a041(
-            frame_states,
-            frame_states_indices.size(),
+            &raw mut (*this).table.base,
+            vector_of::<ZoneVectorSnapshotTableSnapshot_2, SnapshotTableSnapshot<OpIndex, VariableData>>(
+                &raw mut (*this).predecessors,
+            )
+            .to_snapshot_table_snapshot_vector(),
+            &raw const merge_variables,
         );
-        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
-            <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_push_back_T_935c9(
-                frame_states,
-                Operation::Cast::<FrameStateOp>(Graph::Get(
-                    Assembler_GraphVisitor_f472::output_graph(Self::Asm::<Assembler_GraphVisitor_f472>(this)),
-                    idx,
-                )),
-            );
-        }
-        let first_frame = *<base_SmallVector_fb147<*const FrameStateOp, 32>>::op_index(frame_states, 0);
-        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 32>);
-        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
-        let _new_inputs = rt::guard(new_inputs);
-        // Merging the parent frame states.
-        if (*first_frame).inlined {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_f472::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_f472,
-                >(this)));
-            let mut all_parent_frame_states_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_ed28d(
-                    &raw mut indices_to_merge,
-                    &mut FrameStateOp::parent_frame_state(frame_state).base,
-                );
-                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
-                    && FrameStateOp::parent_frame_state(first_frame)
-                        .base
-                        .op_eq(FrameStateOp::parent_frame_state(frame_state).base);
-            }
-            if all_parent_frame_states_are_the_same {
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::parent_frame_state(first_frame).base,
-                );
-            } else {
-                let merged_parent_frame_state = Self::turboshaft_MergeFrameState_Vector_const_OpIndex_9b320(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, merged_parent_frame_state);
-            }
-        }
-        // Merging the state values.
-        let mut i: i32 = 0;
-        while i < FrameStateOp::state_values_count(first_frame) as i32 {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_f472::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_f472,
-                >(this)));
-            let mut all_inputs_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(
-                    &raw mut indices_to_merge,
-                    &FrameStateOp::state_value(frame_state, i as usize),
-                );
-                all_inputs_are_the_same = all_inputs_are_the_same
-                    && FrameStateOp::state_value(first_frame, i as usize)
-                        .op_eq(FrameStateOp::state_value(frame_state, i as usize));
-            }
-            if all_inputs_are_the_same {
-                // This input does not need to be merged, since its identical for all of
-                // the frame states.
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::state_value(first_frame, i as usize),
-                );
-            } else {
-                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
-                let new_input = Self::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_a92ea(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                    rep.base,
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, new_input);
-            }
-            i += 1;
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_d273>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_7ec62(&raw mut (*Self::Asm::<Assembler_GraphVisitor_f472>(this)).base_GraphVisitor_2a23.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
-    }
-}
-
-impl VariableReducer<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_9ec36(this: *mut Self) {
-        RequiredOptimizationReducer::<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>::turboshaft_ctor_11571(this as *mut RequiredOptimizationReducer<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>);
-        VariableReducer_VariableTable::<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>::ctor(
-            &raw mut (*this).table_,
-            Assembler_GraphVisitor_accf::phase_zone(Self::Asm::<Assembler_GraphVisitor_accf>(this)),
-        );
-        (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_1e592>::new_usize(
-            Graph::block_count(Assembler_GraphVisitor_accf::input_graph(Self::Asm::<Assembler_GraphVisitor_accf>(this)))
-                as usize,
-            __Cr_optional_Snapshot_1e592::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Assembler_GraphVisitor_accf::phase_zone(Self::Asm::<Assembler_GraphVisitor_accf>(this)),
-        );
-        (*this).is_temporary_ = false;
-        (*this).variable_count_ = 0;
-        (*this).too_many_variables_bailouts_count_ = 0;
-        (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_9a288::new(Assembler_GraphVisitor_accf::phase_zone(Self::Asm::<
-                Assembler_GraphVisitor_accf,
-            >(this)));
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_ctor_Zone_ptr_usize_e91cf(
-            &raw mut (*this).loop_pending_phis_,
-            Assembler_GraphVisitor_accf::phase_zone(Self::Asm::<Assembler_GraphVisitor_accf>(this)),
-            0,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_dtor_164aa(this: *mut Self) {
-        if (*this).too_many_variables_bailouts_count_ != 0 && (*v8_flags.p()).trace_turbo_bailouts.to_bool() {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_u32(
-                            op_shl_char_traits_i8_i8_ptr(cout.p(), c"Bailing out from block cloning ".as_ptr()),
-                            (*this).too_many_variables_bailouts_count_,
-                        ),
-                        c" time".as_ptr(),
-                    ),
-                    if (*this).too_many_variables_bailouts_count_ > 1 { c"s".as_ptr() } else { rt::EMPTY.as_ptr() },
-                ),
-                c"\n".as_ptr(),
-            );
-        }
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_dtor_2716a(&raw mut (*this).loop_pending_phis_);
-        VariableReducer_VariableTable::<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>::dtor(
-            &raw mut (*this).table_,
-        );
-        RequiredOptimizationReducer::<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>::turboshaft_dtor_980d3(this as *mut RequiredOptimizationReducer<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_4989f(this: *mut Self, new_block: *mut Block) {
-        Self::SealAndSaveVariableSnapshot(this);
-        internal_ZoneVector_Snapshot_9a288::internal_clear_b4641(&raw mut (*this).predecessors_);
-        internal_ZoneVector_Snapshot_9a288::internal_reserve_usize_5e1d3(
-            &raw mut (*this).predecessors_,
-            Block::PredecessorCount(new_block) as usize,
-        );
-        let range_1 = Block::PredecessorsIterable(new_block);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_1e592, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_9a288::internal_push_back_T_8c5cf(
-                &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_1e592::__Cr_value_f7c19(&raw mut pred_snapshot),
-            );
-            PredecessorIterator::op_inc(&raw mut begin_1);
-        }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<OpIndex, VariableData>>(
-            internal_ZoneVector_Snapshot_9a288::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_9a288::end(&raw mut (*this).predecessors_),
-        );
-        let merge_variables =
-            VariableReducer_Bind_Lambda::<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>> {
-                this_: this,
-            };
-        ChangeTrackingSnapshotTable_VariableTable_b9b5::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_50535(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
-        (*this).current_block_ = new_block;
-        if Block::IsLoop(new_block) {
-            // When starting a loop, we need to create a PendingLoopPhi for each
+        (*this).current_block = new_block;
+        if Block::is_loop(new_block) {
+            // When starting a loop, we need to create a pending_loop_phi for each
             // currently active variable (except those that are marked as
             // loop-invariant).
             let active_loop_variables_begin =
-                IntrusiveSet_Variable_3c00::begin(&raw const (*this).table_.active_loop_variables.base);
+                IntrusiveSetVariable_13::begin(&raw const (*this).table.active_loop_variables.base);
             let active_loop_variables_end =
-                IntrusiveSet_Variable_3c00::end(&raw const (*this).table_.active_loop_variables.base);
-            if IntrusiveSet_Variable_3c00_iterator::op_ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
+                IntrusiveSetVariable_13::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIteratorVariable_13::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
                 let mut pending_phis =
-                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_accf::phase_zone(Self::Asm::<
-                        Assembler_GraphVisitor_accf,
-                    >(
-                        this
-                    )));
-                let mut begin_2 =
-                    IntrusiveSet_Variable_3c00::begin(&raw const (*this).table_.active_loop_variables.base);
-                let end_2 = IntrusiveSet_Variable_3c00::end(&raw const (*this).table_.active_loop_variables.base);
-                while IntrusiveSet_Variable_3c00_iterator::op_ne(&raw const begin_2, end_2) {
-                    let mut var = IntrusiveSet_Variable_3c00_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*Variable::data(&raw mut var)).rep;
-                    let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_b1b8>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_b0f4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_accf>(this)).base_GraphVisitor_a230.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
-                    Self::turboshaft_SetVariable_Variable_OpIndex_46ada(this, var, pending_loop_phi.base);
-                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
-                    );
-                    IntrusiveSet_Variable_3c00_iterator::base_op_inc_f5863(&raw mut begin_2);
-                }
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
-                    raw_hash_map_b5e4::op_index_BlockIndex_44fc(
-                        &raw mut (*this).loop_pending_phis_.base.base,
-                        &mut Block::index(new_block),
-                    ),
-                    &raw mut pending_phis,
-                );
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_b3ac0(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        let result = V::<None_>::new_OpIndex(
-            UniformReducerAdapter_c8d0::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_147_090b5(
-                this as *mut UniformReducerAdapter_c8d0,
-                destination,
-                is_backedge,
-            ),
-        );
-        if !Block::IsBound(destination) {
-            return result;
-        }
-        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
-        // regular loop phis).
-        let it = raw_hash_set_567d::find_BlockIndex(
-            &raw mut (*this).loop_pending_phis_.base.base.base,
-            &Block::index(destination),
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
-            FlatHashMapPolicy_BlockIndex_6995,
-            Hash<BlockIndex>,
-            __Cr_equal_to_7c429<BlockIndex>,
-            pair_const_BlockIndex_035c,
-            map_slot_type_BlockIndex_f6c8,
-        >(
-            &raw const it,
-            &raw_hash_set_567d::end::<map_slot_type_BlockIndex_f6c8>(
-                &raw mut (*this).loop_pending_phis_.base.base.base,
-            ),
-        ) {
-            let range_1 =
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
-                    &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
-                );
-            for at_1 in rt::each(
-                ZoneVector_pair_Variable_OpIndex::begin(range_1),
-                ZoneVector_pair_Variable_OpIndex::end(range_1),
-            ) {
-                let pair { first: var, second: pending_phi_idx } = *at_1;
-                let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_accf::Get(
-                    Self::Asm::<Assembler_GraphVisitor_accf>(this),
-                    pending_phi_idx,
-                ));
-                Graph::Replace_PhiOp_9800(
-                    Assembler_GraphVisitor_accf::output_graph(Self::Asm::<Assembler_GraphVisitor_accf>(this)),
-                    pending_phi_idx,
-                    VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, var)]
-                            as *const [OpIndex; 2] as *const OpIndex,
-                        __size_: 2,
-                    }),
-                    (*pending_phi).rep,
-                );
-            }
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CanCreateNVariables_usize_8bd30(this: *mut Self, n: usize) -> bool {
-        // Merges with many predecessors combined with many variables can quickly
-        // blow up memory since the SnapshotTable needs to create a state whose
-        // size can be up to number_of_predecessor*variable_count (note: in
-        // practice, it's often not quite variable_count but less since only
-        // variables that are live in at least one predecessor are counted). To
-        // avoid OOM or otherwise huge memory consumption, we thus stop creating
-        // variables (and bail out on optimizations that need variables) when this
-        // number becomes too large. I somewhat arbitrarily selected 100K here,
-        // which sounds high, but in terms of memory, it's just 100K*8=800KB, which
-        // is less than 1MB, which isn't going to amount for much in a function
-        // that is probably very large if it managed to reach this limit.
-        let kMaxAllowedMergeStateSize: u32 = 100_000;
-        let can_create = (Graph::max_merge_pred_count(Assembler_GraphVisitor_accf::input_graph(Self::Asm::<
-            Assembler_GraphVisitor_accf,
-        >(this))) as usize)
-            .wrapping_mul(((*this).variable_count_ as usize).wrapping_add(n))
-            < kMaxAllowedMergeStateSize as usize;
-        if !can_create {
-            (*this).too_many_variables_bailouts_count_ = (*this).too_many_variables_bailouts_count_.wrapping_add(1);
-        }
-        can_create
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_46ada(this: *mut Self, var: Variable, new_index: OpIndex) {
-        if Assembler_GraphVisitor_accf::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_accf>(
-            this,
-        )) {
-            return;
-        }
-        ChangeTrackingSnapshotTable_VariableTable_b9b5::Set(&raw mut (*this).table_.base, var, new_index);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_6c37a(
-        this: *mut Self,
-        inputs: base_Vector_d161b<OpIndex>,
-        maybe_rep: MaybeRegisterRepresentation,
-    ) -> OpIndex {
-        if op_ne_MaybeRegisterRepresentation(maybe_rep, MaybeRegisterRepresentation::None_()) {
-            // Every Operation that has a RegisterRepresentation can be merged with a
-            // simple Phi.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_b1b8>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_3b95e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_accf>(this)).base_GraphVisitor_a230.base.base.base.base.base.base.base, VectorOf_Vector_const_OpIndex_ref(inputs), RegisterRepresentation::new_MaybeRegisterRepresentation(maybe_rep))
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 }>(
-            Graph::Get(
-                Assembler_GraphVisitor_accf::output_graph(Self::Asm::<Assembler_GraphVisitor_accf>(this)),
-                *inputs.op_index(0),
-            ),
-        ) {
-            // Frame states need be be merged recursively, because they represent
-            // multiple scalar values that will lead to multiple phi nodes.
-            Self::turboshaft_MergeFrameState_Vector_const_OpIndex_2de1a(this, inputs)
-        } else {
-            OpIndex::Invalid()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeFrameState_Vector_const_OpIndex_2de1a(
-        this: *mut Self,
-        frame_states_indices: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        rt::local!(frame_states, base_SmallVector_fb147<*const FrameStateOp, 32>);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
-        let _frame_states = rt::guard(frame_states);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_reserve_usize_1a041(
-            frame_states,
-            frame_states_indices.size(),
-        );
-        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
-            <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_push_back_T_935c9(
-                frame_states,
-                Operation::Cast::<FrameStateOp>(Graph::Get(
-                    Assembler_GraphVisitor_accf::output_graph(Self::Asm::<Assembler_GraphVisitor_accf>(this)),
-                    idx,
-                )),
-            );
-        }
-        let first_frame = *<base_SmallVector_fb147<*const FrameStateOp, 32>>::op_index(frame_states, 0);
-        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 32>);
-        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
-        let _new_inputs = rt::guard(new_inputs);
-        // Merging the parent frame states.
-        if (*first_frame).inlined {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_accf::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_accf,
-                >(this)));
-            let mut all_parent_frame_states_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_ed28d(
-                    &raw mut indices_to_merge,
-                    &mut FrameStateOp::parent_frame_state(frame_state).base,
-                );
-                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
-                    && FrameStateOp::parent_frame_state(first_frame)
-                        .base
-                        .op_eq(FrameStateOp::parent_frame_state(frame_state).base);
-            }
-            if all_parent_frame_states_are_the_same {
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::parent_frame_state(first_frame).base,
-                );
-            } else {
-                let merged_parent_frame_state = Self::turboshaft_MergeFrameState_Vector_const_OpIndex_2de1a(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, merged_parent_frame_state);
-            }
-        }
-        // Merging the state values.
-        let mut i: i32 = 0;
-        while i < FrameStateOp::state_values_count(first_frame) as i32 {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_accf::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_accf,
-                >(this)));
-            let mut all_inputs_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(
-                    &raw mut indices_to_merge,
-                    &FrameStateOp::state_value(frame_state, i as usize),
-                );
-                all_inputs_are_the_same = all_inputs_are_the_same
-                    && FrameStateOp::state_value(first_frame, i as usize)
-                        .op_eq(FrameStateOp::state_value(frame_state, i as usize));
-            }
-            if all_inputs_are_the_same {
-                // This input does not need to be merged, since its identical for all of
-                // the frame states.
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::state_value(first_frame, i as usize),
-                );
-            } else {
-                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
-                let new_input = Self::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_6c37a(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                    rep.base,
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, new_input);
-            }
-            i += 1;
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_b1b8>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_00d39(&raw mut (*Self::Asm::<Assembler_GraphVisitor_accf>(this)).base_GraphVisitor_a230.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
-    }
-}
-
-impl VariableReducer<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_6bc02(this: *mut Self) {
-        RequiredOptimizationReducer::<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>::turboshaft_ctor_51d5c(this as *mut RequiredOptimizationReducer<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>);
-        VariableReducer_VariableTable::<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>::ctor(
-            &raw mut (*this).table_,
-            Assembler_GraphVisitor_fe30::phase_zone(Self::Asm::<Assembler_GraphVisitor_fe30>(this)),
-        );
-        (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_1e592>::new_usize(
-            Graph::block_count(Assembler_GraphVisitor_fe30::input_graph(Self::Asm::<Assembler_GraphVisitor_fe30>(this)))
-                as usize,
-            __Cr_optional_Snapshot_1e592::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Assembler_GraphVisitor_fe30::phase_zone(Self::Asm::<Assembler_GraphVisitor_fe30>(this)),
-        );
-        (*this).is_temporary_ = false;
-        (*this).variable_count_ = 0;
-        (*this).too_many_variables_bailouts_count_ = 0;
-        (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_9a288::new(Assembler_GraphVisitor_fe30::phase_zone(Self::Asm::<
-                Assembler_GraphVisitor_fe30,
-            >(this)));
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_ctor_Zone_ptr_usize_e91cf(
-            &raw mut (*this).loop_pending_phis_,
-            Assembler_GraphVisitor_fe30::phase_zone(Self::Asm::<Assembler_GraphVisitor_fe30>(this)),
-            0,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_dtor_20d1e(this: *mut Self) {
-        if (*this).too_many_variables_bailouts_count_ != 0 && (*v8_flags.p()).trace_turbo_bailouts.to_bool() {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_u32(
-                            op_shl_char_traits_i8_i8_ptr(cout.p(), c"Bailing out from block cloning ".as_ptr()),
-                            (*this).too_many_variables_bailouts_count_,
-                        ),
-                        c" time".as_ptr(),
-                    ),
-                    if (*this).too_many_variables_bailouts_count_ > 1 { c"s".as_ptr() } else { rt::EMPTY.as_ptr() },
-                ),
-                c"\n".as_ptr(),
-            );
-        }
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_dtor_2716a(&raw mut (*this).loop_pending_phis_);
-        VariableReducer_VariableTable::<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>::dtor(
-            &raw mut (*this).table_,
-        );
-        RequiredOptimizationReducer::<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>::turboshaft_dtor_526e5(this as *mut RequiredOptimizationReducer<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_7cb5c(this: *mut Self, new_block: *mut Block) {
-        Self::SealAndSaveVariableSnapshot(this);
-        internal_ZoneVector_Snapshot_9a288::internal_clear_b4641(&raw mut (*this).predecessors_);
-        internal_ZoneVector_Snapshot_9a288::internal_reserve_usize_5e1d3(
-            &raw mut (*this).predecessors_,
-            Block::PredecessorCount(new_block) as usize,
-        );
-        let range_1 = Block::PredecessorsIterable(new_block);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_1e592, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_9a288::internal_push_back_T_8c5cf(
-                &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_1e592::__Cr_value_f7c19(&raw mut pred_snapshot),
-            );
-            PredecessorIterator::op_inc(&raw mut begin_1);
-        }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<OpIndex, VariableData>>(
-            internal_ZoneVector_Snapshot_9a288::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_9a288::end(&raw mut (*this).predecessors_),
-        );
-        let merge_variables =
-            VariableReducer_Bind_Lambda::<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> { this_: this };
-        ChangeTrackingSnapshotTable_VariableTable_dede::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_54e9f(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
-        (*this).current_block_ = new_block;
-        if Block::IsLoop(new_block) {
-            // When starting a loop, we need to create a PendingLoopPhi for each
-            // currently active variable (except those that are marked as
-            // loop-invariant).
-            let active_loop_variables_begin =
-                IntrusiveSet_Variable_4429::begin(&raw const (*this).table_.active_loop_variables.base);
-            let active_loop_variables_end =
-                IntrusiveSet_Variable_4429::end(&raw const (*this).table_.active_loop_variables.base);
-            if IntrusiveSet_Variable_4429_iterator::op_ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
-                let mut pending_phis =
-                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_fe30::phase_zone(Self::Asm::<
-                        Assembler_GraphVisitor_fe30,
-                    >(
-                        this
-                    )));
-                let mut begin_2 =
-                    IntrusiveSet_Variable_4429::begin(&raw const (*this).table_.active_loop_variables.base);
-                let end_2 = IntrusiveSet_Variable_4429::end(&raw const (*this).table_.active_loop_variables.base);
-                while IntrusiveSet_Variable_4429_iterator::op_ne(&raw const begin_2, end_2) {
-                    let mut var = IntrusiveSet_Variable_4429_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*Variable::data(&raw mut var)).rep;
-                    let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_6c60>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_9f653(&raw mut (*Self::Asm::<Assembler_GraphVisitor_fe30>(this)).base_GraphVisitor_3294.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
-                    Self::turboshaft_SetVariable_Variable_OpIndex_39e1c(this, var, pending_loop_phi.base);
-                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
-                    );
-                    IntrusiveSet_Variable_4429_iterator::base_op_inc_f5863(&raw mut begin_2);
-                }
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
-                    raw_hash_map_b5e4::op_index_BlockIndex_44fc(
-                        &raw mut (*this).loop_pending_phis_.base.base,
-                        &mut Block::index(new_block),
-                    ),
-                    &raw mut pending_phis,
-                );
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_edfe0(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        let result = V::<None_>::new_OpIndex(
-            UniformReducerAdapter_1313::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_147_8c4cd(
-                this as *mut UniformReducerAdapter_1313,
-                destination,
-                is_backedge,
-            ),
-        );
-        if !Block::IsBound(destination) {
-            return result;
-        }
-        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
-        // regular loop phis).
-        let it = raw_hash_set_567d::find_BlockIndex(
-            &raw mut (*this).loop_pending_phis_.base.base.base,
-            &Block::index(destination),
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
-            FlatHashMapPolicy_BlockIndex_6995,
-            Hash<BlockIndex>,
-            __Cr_equal_to_7c429<BlockIndex>,
-            pair_const_BlockIndex_035c,
-            map_slot_type_BlockIndex_f6c8,
-        >(
-            &raw const it,
-            &raw_hash_set_567d::end::<map_slot_type_BlockIndex_f6c8>(
-                &raw mut (*this).loop_pending_phis_.base.base.base,
-            ),
-        ) {
-            let range_1 =
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
-                    &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
-                );
-            for at_1 in rt::each(
-                ZoneVector_pair_Variable_OpIndex::begin(range_1),
-                ZoneVector_pair_Variable_OpIndex::end(range_1),
-            ) {
-                let pair { first: var, second: pending_phi_idx } = *at_1;
-                let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_fe30::Get(
-                    Self::Asm::<Assembler_GraphVisitor_fe30>(this),
-                    pending_phi_idx,
-                ));
-                Graph::Replace_PhiOp_9800(
-                    Assembler_GraphVisitor_fe30::output_graph(Self::Asm::<Assembler_GraphVisitor_fe30>(this)),
-                    pending_phi_idx,
-                    VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, var)]
-                            as *const [OpIndex; 2] as *const OpIndex,
-                        __size_: 2,
-                    }),
-                    (*pending_phi).rep,
-                );
-            }
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CanCreateNVariables_usize_5868f(this: *mut Self, n: usize) -> bool {
-        // Merges with many predecessors combined with many variables can quickly
-        // blow up memory since the SnapshotTable needs to create a state whose
-        // size can be up to number_of_predecessor*variable_count (note: in
-        // practice, it's often not quite variable_count but less since only
-        // variables that are live in at least one predecessor are counted). To
-        // avoid OOM or otherwise huge memory consumption, we thus stop creating
-        // variables (and bail out on optimizations that need variables) when this
-        // number becomes too large. I somewhat arbitrarily selected 100K here,
-        // which sounds high, but in terms of memory, it's just 100K*8=800KB, which
-        // is less than 1MB, which isn't going to amount for much in a function
-        // that is probably very large if it managed to reach this limit.
-        let kMaxAllowedMergeStateSize: u32 = 100_000;
-        let can_create = (Graph::max_merge_pred_count(Assembler_GraphVisitor_fe30::input_graph(Self::Asm::<
-            Assembler_GraphVisitor_fe30,
-        >(this))) as usize)
-            .wrapping_mul(((*this).variable_count_ as usize).wrapping_add(n))
-            < kMaxAllowedMergeStateSize as usize;
-        if !can_create {
-            (*this).too_many_variables_bailouts_count_ = (*this).too_many_variables_bailouts_count_.wrapping_add(1);
-        }
-        can_create
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_39e1c(this: *mut Self, var: Variable, new_index: OpIndex) {
-        if Assembler_GraphVisitor_fe30::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_fe30>(
-            this,
-        )) {
-            return;
-        }
-        ChangeTrackingSnapshotTable_VariableTable_dede::Set(&raw mut (*this).table_.base, var, new_index);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_66157(
-        this: *mut Self,
-        inputs: base_Vector_d161b<OpIndex>,
-        maybe_rep: MaybeRegisterRepresentation,
-    ) -> OpIndex {
-        if op_ne_MaybeRegisterRepresentation(maybe_rep, MaybeRegisterRepresentation::None_()) {
-            // Every Operation that has a RegisterRepresentation can be merged with a
-            // simple Phi.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_6c60>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_91294(&raw mut (*Self::Asm::<Assembler_GraphVisitor_fe30>(this)).base_GraphVisitor_3294.base.base.base.base.base.base.base, VectorOf_Vector_const_OpIndex_ref(inputs), RegisterRepresentation::new_MaybeRegisterRepresentation(maybe_rep))
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 }>(
-            Graph::Get(
-                Assembler_GraphVisitor_fe30::output_graph(Self::Asm::<Assembler_GraphVisitor_fe30>(this)),
-                *inputs.op_index(0),
-            ),
-        ) {
-            // Frame states need be be merged recursively, because they represent
-            // multiple scalar values that will lead to multiple phi nodes.
-            Self::turboshaft_MergeFrameState_Vector_const_OpIndex_386dd(this, inputs)
-        } else {
-            OpIndex::Invalid()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeFrameState_Vector_const_OpIndex_386dd(
-        this: *mut Self,
-        frame_states_indices: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        rt::local!(frame_states, base_SmallVector_fb147<*const FrameStateOp, 32>);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
-        let _frame_states = rt::guard(frame_states);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_reserve_usize_1a041(
-            frame_states,
-            frame_states_indices.size(),
-        );
-        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
-            <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_push_back_T_935c9(
-                frame_states,
-                Operation::Cast::<FrameStateOp>(Graph::Get(
-                    Assembler_GraphVisitor_fe30::output_graph(Self::Asm::<Assembler_GraphVisitor_fe30>(this)),
-                    idx,
-                )),
-            );
-        }
-        let first_frame = *<base_SmallVector_fb147<*const FrameStateOp, 32>>::op_index(frame_states, 0);
-        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 32>);
-        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
-        let _new_inputs = rt::guard(new_inputs);
-        // Merging the parent frame states.
-        if (*first_frame).inlined {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_fe30::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_fe30,
-                >(this)));
-            let mut all_parent_frame_states_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_ed28d(
-                    &raw mut indices_to_merge,
-                    &mut FrameStateOp::parent_frame_state(frame_state).base,
-                );
-                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
-                    && FrameStateOp::parent_frame_state(first_frame)
-                        .base
-                        .op_eq(FrameStateOp::parent_frame_state(frame_state).base);
-            }
-            if all_parent_frame_states_are_the_same {
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::parent_frame_state(first_frame).base,
-                );
-            } else {
-                let merged_parent_frame_state = Self::turboshaft_MergeFrameState_Vector_const_OpIndex_386dd(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, merged_parent_frame_state);
-            }
-        }
-        // Merging the state values.
-        let mut i: i32 = 0;
-        while i < FrameStateOp::state_values_count(first_frame) as i32 {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_fe30::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_fe30,
-                >(this)));
-            let mut all_inputs_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(
-                    &raw mut indices_to_merge,
-                    &FrameStateOp::state_value(frame_state, i as usize),
-                );
-                all_inputs_are_the_same = all_inputs_are_the_same
-                    && FrameStateOp::state_value(first_frame, i as usize)
-                        .op_eq(FrameStateOp::state_value(frame_state, i as usize));
-            }
-            if all_inputs_are_the_same {
-                // This input does not need to be merged, since its identical for all of
-                // the frame states.
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::state_value(first_frame, i as usize),
-                );
-            } else {
-                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
-                let new_input = Self::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_66157(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                    rep.base,
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, new_input);
-            }
-            i += 1;
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_6c60>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_ecb25(&raw mut (*Self::Asm::<Assembler_GraphVisitor_fe30>(this)).base_GraphVisitor_3294.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
-    }
-}
-
-impl VariableReducer<LoopPeelingReducer_ec23> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_6f65f(this: *mut Self) {
-        RequiredOptimizationReducer::<LoopPeelingReducer_ec23>::turboshaft_ctor_1094d(
-            this as *mut RequiredOptimizationReducer<LoopPeelingReducer_ec23>,
-        );
-        VariableReducer_VariableTable::<LoopPeelingReducer_ec23>::ctor(
-            &raw mut (*this).table_,
-            Assembler_GraphVisitor_LoopPeelingReducer::phase_zone(
-                Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this),
-            ),
-        );
-        (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_1e592>::new_usize(
-            Graph::block_count(Assembler_GraphVisitor_LoopPeelingReducer::input_graph(Self::Asm::<
-                Assembler_GraphVisitor_LoopPeelingReducer,
-            >(this))) as usize,
-            __Cr_optional_Snapshot_1e592::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Assembler_GraphVisitor_LoopPeelingReducer::phase_zone(
-                Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this),
-            ),
-        );
-        (*this).is_temporary_ = false;
-        (*this).variable_count_ = 0;
-        (*this).too_many_variables_bailouts_count_ = 0;
-        (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_9a288::new(Assembler_GraphVisitor_LoopPeelingReducer::phase_zone(
-                Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this),
-            ));
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_ctor_Zone_ptr_usize_e91cf(
-            &raw mut (*this).loop_pending_phis_,
-            Assembler_GraphVisitor_LoopPeelingReducer::phase_zone(
-                Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this),
-            ),
-            0,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_dtor_01ea4(this: *mut Self) {
-        if (*this).too_many_variables_bailouts_count_ != 0 && (*v8_flags.p()).trace_turbo_bailouts.to_bool() {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_u32(
-                            op_shl_char_traits_i8_i8_ptr(cout.p(), c"Bailing out from block cloning ".as_ptr()),
-                            (*this).too_many_variables_bailouts_count_,
-                        ),
-                        c" time".as_ptr(),
-                    ),
-                    if (*this).too_many_variables_bailouts_count_ > 1 { c"s".as_ptr() } else { rt::EMPTY.as_ptr() },
-                ),
-                c"\n".as_ptr(),
-            );
-        }
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_dtor_2716a(&raw mut (*this).loop_pending_phis_);
-        VariableReducer_VariableTable::<LoopPeelingReducer_ec23>::dtor(&raw mut (*this).table_);
-        RequiredOptimizationReducer::<LoopPeelingReducer_ec23>::turboshaft_dtor_a521b(
-            this as *mut RequiredOptimizationReducer<LoopPeelingReducer_ec23>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_b4288(this: *mut Self, new_block: *mut Block) {
-        Self::SealAndSaveVariableSnapshot(this);
-        internal_ZoneVector_Snapshot_9a288::internal_clear_b4641(&raw mut (*this).predecessors_);
-        internal_ZoneVector_Snapshot_9a288::internal_reserve_usize_5e1d3(
-            &raw mut (*this).predecessors_,
-            Block::PredecessorCount(new_block) as usize,
-        );
-        let range_1 = Block::PredecessorsIterable(new_block);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_1e592, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_9a288::internal_push_back_T_8c5cf(
-                &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_1e592::__Cr_value_f7c19(&raw mut pred_snapshot),
-            );
-            PredecessorIterator::op_inc(&raw mut begin_1);
-        }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<OpIndex, VariableData>>(
-            internal_ZoneVector_Snapshot_9a288::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_9a288::end(&raw mut (*this).predecessors_),
-        );
-        let merge_variables = VariableReducer_Bind_Lambda::<LoopPeelingReducer_ec23> { this_: this };
-        ChangeTrackingSnapshotTable_VariableTable_8625::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_998f1(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
-        (*this).current_block_ = new_block;
-        if Block::IsLoop(new_block) {
-            // When starting a loop, we need to create a PendingLoopPhi for each
-            // currently active variable (except those that are marked as
-            // loop-invariant).
-            let active_loop_variables_begin =
-                IntrusiveSet_Variable_ca20::begin(&raw const (*this).table_.active_loop_variables.base);
-            let active_loop_variables_end =
-                IntrusiveSet_Variable_ca20::end(&raw const (*this).table_.active_loop_variables.base);
-            if IntrusiveSet_Variable_ca20_iterator::op_ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
-                let mut pending_phis =
-                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_LoopPeelingReducer::phase_zone(
-                        Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this),
+                    ZoneVectorVariable::new(AssemblerValueNumberingReducer::phase_zone(Self::asm::<
+                        AssemblerValueNumberingReducer,
+                    >(this)));
+                let mut begin_2 = IntrusiveSetVariable_13::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSetVariable_13::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIteratorVariable_13::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIteratorVariable_13::deref(&raw mut begin_2);
+                    let rep = (*SnapshotTableKeyVariableData::data(&raw mut var)).rep;
+                    let pending_loop_phi = V::<Any>::from_op_index(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterValueNumberingReducer>,
+                    >::pending_loop_phi_op_index(
+                        &raw mut (*Self::asm::<AssemblerValueNumberingReducer>(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterValueNumberingReducer>>,
+                        *SnapshotTableVariableData::get_2(&raw const (*this).table.base.base, var),
+                        RegisterRepresentation::with_rep(rep),
                     ));
-                let mut begin_2 =
-                    IntrusiveSet_Variable_ca20::begin(&raw const (*this).table_.active_loop_variables.base);
-                let end_2 = IntrusiveSet_Variable_ca20::end(&raw const (*this).table_.active_loop_variables.base);
-                while IntrusiveSet_Variable_ca20_iterator::op_ne(&raw const begin_2, end_2) {
-                    let mut var = IntrusiveSet_Variable_ca20_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*Variable::data(&raw mut var)).rep;
-                    let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_9147>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_a2f97(&raw mut (*Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this)).base_GraphVisitor_d639.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
-                    Self::turboshaft_SetVariable_Variable_OpIndex_cbe2d(this, var, pending_loop_phi.base);
-                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
+                    Self::set_variable::<AssemblerValueNumberingReducer>(this, var, pending_loop_phi.base);
+                    ZoneVectorVariable::push_back_move_3(
                         &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
+                        &mut pair::<SnapshotTableKeyVariableData, OpIndex>::with_u1_any(var, pending_loop_phi),
                     );
-                    IntrusiveSet_Variable_ca20_iterator::base_op_inc_f5863(&raw mut begin_2);
+                    IntrusiveSetIteratorVariable_13::inc(&raw mut begin_2);
                 }
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
-                    raw_hash_map_b5e4::op_index_BlockIndex_44fc(
-                        &raw mut (*this).loop_pending_phis_.base.base,
+                optional_2::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::emplace_variable(
+                    RawHashMapBlockIndex::index(
+                        &raw mut (*this).loop_pending_phis.base.base,
                         &mut Block::index(new_block),
                     ),
                     &raw mut pending_phis,
@@ -3316,2630 +1134,2488 @@ impl VariableReducer<LoopPeelingReducer_ec23> {
     }
 
     #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_3cec0(
+    pub unsafe fn merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_value_numbering_reducer_emit_projection_reducer(
         this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        let result = V::<None_>::new_OpIndex(
-            UniformReducerAdapter_1add::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_147_d63ae(
-                this as *mut UniformReducerAdapter_1add,
-                destination,
-                is_backedge,
-            ),
-        );
-        if !Block::IsBound(destination) {
-            return result;
-        }
-        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
-        // regular loop phis).
-        let it = raw_hash_set_567d::find_BlockIndex(
-            &raw mut (*this).loop_pending_phis_.base.base.base,
-            &Block::index(destination),
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
-            FlatHashMapPolicy_BlockIndex_6995,
-            Hash<BlockIndex>,
-            __Cr_equal_to_7c429<BlockIndex>,
-            pair_const_BlockIndex_035c,
-            map_slot_type_BlockIndex_f6c8,
-        >(
-            &raw const it,
-            &raw_hash_set_567d::end::<map_slot_type_BlockIndex_f6c8>(
-                &raw mut (*this).loop_pending_phis_.base.base.base,
-            ),
-        ) {
-            let range_1 =
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
-                    &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
-                );
-            for at_1 in rt::each(
-                ZoneVector_pair_Variable_OpIndex::begin(range_1),
-                ZoneVector_pair_Variable_OpIndex::end(range_1),
-            ) {
-                let pair { first: var, second: pending_phi_idx } = *at_1;
-                let pending_phi =
-                    Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_LoopPeelingReducer::Get(
-                        Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this),
-                        pending_phi_idx,
-                    ));
-                Graph::Replace_PhiOp_9800(
-                    Assembler_GraphVisitor_LoopPeelingReducer::output_graph(Self::Asm::<
-                        Assembler_GraphVisitor_LoopPeelingReducer,
-                    >(this)),
-                    pending_phi_idx,
-                    VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, var)]
-                            as *const [OpIndex; 2] as *const OpIndex,
-                        __size_: 2,
-                    }),
-                    (*pending_phi).rep,
-                );
-            }
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CanCreateNVariables_usize_d94e5(this: *mut Self, n: usize) -> bool {
-        // Merges with many predecessors combined with many variables can quickly
-        // blow up memory since the SnapshotTable needs to create a state whose
-        // size can be up to number_of_predecessor*variable_count (note: in
-        // practice, it's often not quite variable_count but less since only
-        // variables that are live in at least one predecessor are counted). To
-        // avoid OOM or otherwise huge memory consumption, we thus stop creating
-        // variables (and bail out on optimizations that need variables) when this
-        // number becomes too large. I somewhat arbitrarily selected 100K here,
-        // which sounds high, but in terms of memory, it's just 100K*8=800KB, which
-        // is less than 1MB, which isn't going to amount for much in a function
-        // that is probably very large if it managed to reach this limit.
-        let kMaxAllowedMergeStateSize: u32 = 100_000;
-        let can_create =
-            (Graph::max_merge_pred_count(Assembler_GraphVisitor_LoopPeelingReducer::input_graph(Self::Asm::<
-                Assembler_GraphVisitor_LoopPeelingReducer,
-            >(this))) as usize)
-                .wrapping_mul(((*this).variable_count_ as usize).wrapping_add(n))
-                < kMaxAllowedMergeStateSize as usize;
-        if !can_create {
-            (*this).too_many_variables_bailouts_count_ = (*this).too_many_variables_bailouts_count_.wrapping_add(1);
-        }
-        can_create
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_cbe2d(this: *mut Self, var: Variable, new_index: OpIndex) {
-        if Assembler_GraphVisitor_LoopPeelingReducer::generating_unreachable_operations(Self::Asm::<
-            Assembler_GraphVisitor_LoopPeelingReducer,
-        >(this))
-        {
-            return;
-        }
-        ChangeTrackingSnapshotTable_VariableTable_8625::Set(&raw mut (*this).table_.base, var, new_index);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_e5eb1(
-        this: *mut Self,
-        inputs: base_Vector_d161b<OpIndex>,
+        inputs: ConstVector<OpIndex>,
         maybe_rep: MaybeRegisterRepresentation,
     ) -> OpIndex {
-        if op_ne_MaybeRegisterRepresentation(maybe_rep, MaybeRegisterRepresentation::None_()) {
+        if ne(maybe_rep, MaybeRegisterRepresentation::none()) {
             // Every Operation that has a RegisterRepresentation can be merged with a
             // simple Phi.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_9147>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_a4bc0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this)).base_GraphVisitor_d639.base.base.base.base.base.base.base, VectorOf_Vector_const_OpIndex_ref(inputs), RegisterRepresentation::new_MaybeRegisterRepresentation(maybe_rep))
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 }>(
-            Graph::Get(
-                Assembler_GraphVisitor_LoopPeelingReducer::output_graph(Self::Asm::<
-                    Assembler_GraphVisitor_LoopPeelingReducer,
-                >(this)),
-                *inputs.op_index(0),
-            ),
-        ) {
-            // Frame states need be be merged recursively, because they represent
-            // multiple scalar values that will lead to multiple phi nodes.
-            Self::turboshaft_MergeFrameState_Vector_const_OpIndex_fc91f(this, inputs)
-        } else {
-            OpIndex::Invalid()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeFrameState_Vector_const_OpIndex_fc91f(
-        this: *mut Self,
-        frame_states_indices: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        rt::local!(frame_states, base_SmallVector_fb147<*const FrameStateOp, 32>);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
-        let _frame_states = rt::guard(frame_states);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_reserve_usize_1a041(
-            frame_states,
-            frame_states_indices.size(),
-        );
-        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
-            <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_push_back_T_935c9(
-                frame_states,
-                Operation::Cast::<FrameStateOp>(Graph::Get(
-                    Assembler_GraphVisitor_LoopPeelingReducer::output_graph(Self::Asm::<
-                        Assembler_GraphVisitor_LoopPeelingReducer,
-                    >(this)),
-                    idx,
-                )),
-            );
-        }
-        let first_frame = *<base_SmallVector_fb147<*const FrameStateOp, 32>>::op_index(frame_states, 0);
-        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 32>);
-        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
-        let _new_inputs = rt::guard(new_inputs);
-        // Merging the parent frame states.
-        if (*first_frame).inlined {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_LoopPeelingReducer::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_LoopPeelingReducer,
-                >(
-                    this
-                )));
-            let mut all_parent_frame_states_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_ed28d(
-                    &raw mut indices_to_merge,
-                    &mut FrameStateOp::parent_frame_state(frame_state).base,
-                );
-                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
-                    && FrameStateOp::parent_frame_state(first_frame)
-                        .base
-                        .op_eq(FrameStateOp::parent_frame_state(frame_state).base);
-            }
-            if all_parent_frame_states_are_the_same {
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::parent_frame_state(first_frame).base,
-                );
-            } else {
-                let merged_parent_frame_state = Self::turboshaft_MergeFrameState_Vector_const_OpIndex_fc91f(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, merged_parent_frame_state);
-            }
-        }
-        // Merging the state values.
-        let mut i: i32 = 0;
-        while i < FrameStateOp::state_values_count(first_frame) as i32 {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_LoopPeelingReducer::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_LoopPeelingReducer,
-                >(
-                    this
-                )));
-            let mut all_inputs_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(
-                    &raw mut indices_to_merge,
-                    &FrameStateOp::state_value(frame_state, i as usize),
-                );
-                all_inputs_are_the_same = all_inputs_are_the_same
-                    && FrameStateOp::state_value(first_frame, i as usize)
-                        .op_eq(FrameStateOp::state_value(frame_state, i as usize));
-            }
-            if all_inputs_are_the_same {
-                // This input does not need to be merged, since its identical for all of
-                // the frame states.
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::state_value(first_frame, i as usize),
-                );
-            } else {
-                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
-                let new_input = Self::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_e5eb1(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                    rep.base,
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, new_input);
-            }
-            i += 1;
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_9147>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_8976d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(this)).base_GraphVisitor_d639.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
-    }
-}
-
-impl VariableReducer<MachineLoweringReducer<EmitProjectionReducer_4497>> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_d99d1(this: *mut Self) {
-        RequiredOptimizationReducer::<MachineLoweringReducer<EmitProjectionReducer_4497>>::turboshaft_ctor_c9169(
-            this as *mut RequiredOptimizationReducer<MachineLoweringReducer<EmitProjectionReducer_4497>>,
-        );
-        VariableReducer_VariableTable::<MachineLoweringReducer<EmitProjectionReducer_4497>>::ctor(
-            &raw mut (*this).table_,
-            Assembler_GraphVisitor_04bb::phase_zone(Self::Asm::<Assembler_GraphVisitor_04bb>(this)),
-        );
-        (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_1e592>::new_usize(
-            Graph::block_count(Assembler_GraphVisitor_04bb::input_graph(Self::Asm::<Assembler_GraphVisitor_04bb>(this)))
-                as usize,
-            __Cr_optional_Snapshot_1e592::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Assembler_GraphVisitor_04bb::phase_zone(Self::Asm::<Assembler_GraphVisitor_04bb>(this)),
-        );
-        (*this).is_temporary_ = false;
-        (*this).variable_count_ = 0;
-        (*this).too_many_variables_bailouts_count_ = 0;
-        (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_9a288::new(Assembler_GraphVisitor_04bb::phase_zone(Self::Asm::<
-                Assembler_GraphVisitor_04bb,
-            >(this)));
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_ctor_Zone_ptr_usize_e91cf(
-            &raw mut (*this).loop_pending_phis_,
-            Assembler_GraphVisitor_04bb::phase_zone(Self::Asm::<Assembler_GraphVisitor_04bb>(this)),
-            0,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_dtor_05e83(this: *mut Self) {
-        if (*this).too_many_variables_bailouts_count_ != 0 && (*v8_flags.p()).trace_turbo_bailouts.to_bool() {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_u32(
-                            op_shl_char_traits_i8_i8_ptr(cout.p(), c"Bailing out from block cloning ".as_ptr()),
-                            (*this).too_many_variables_bailouts_count_,
-                        ),
-                        c" time".as_ptr(),
-                    ),
-                    if (*this).too_many_variables_bailouts_count_ > 1 { c"s".as_ptr() } else { rt::EMPTY.as_ptr() },
-                ),
-                c"\n".as_ptr(),
-            );
-        }
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_dtor_2716a(&raw mut (*this).loop_pending_phis_);
-        VariableReducer_VariableTable::<MachineLoweringReducer<EmitProjectionReducer_4497>>::dtor(
-            &raw mut (*this).table_,
-        );
-        RequiredOptimizationReducer::<MachineLoweringReducer<EmitProjectionReducer_4497>>::turboshaft_dtor_18960(
-            this as *mut RequiredOptimizationReducer<MachineLoweringReducer<EmitProjectionReducer_4497>>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_e855c(this: *mut Self, new_block: *mut Block) {
-        Self::SealAndSaveVariableSnapshot(this);
-        internal_ZoneVector_Snapshot_9a288::internal_clear_b4641(&raw mut (*this).predecessors_);
-        internal_ZoneVector_Snapshot_9a288::internal_reserve_usize_5e1d3(
-            &raw mut (*this).predecessors_,
-            Block::PredecessorCount(new_block) as usize,
-        );
-        let range_1 = Block::PredecessorsIterable(new_block);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_1e592, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_9a288::internal_push_back_T_8c5cf(
-                &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_1e592::__Cr_value_f7c19(&raw mut pred_snapshot),
-            );
-            PredecessorIterator::op_inc(&raw mut begin_1);
-        }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<OpIndex, VariableData>>(
-            internal_ZoneVector_Snapshot_9a288::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_9a288::end(&raw mut (*this).predecessors_),
-        );
-        let merge_variables =
-            VariableReducer_Bind_Lambda::<MachineLoweringReducer<EmitProjectionReducer_4497>> { this_: this };
-        ChangeTrackingSnapshotTable_VariableTable_5dca::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_7b485(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
-        (*this).current_block_ = new_block;
-        if Block::IsLoop(new_block) {
-            // When starting a loop, we need to create a PendingLoopPhi for each
-            // currently active variable (except those that are marked as
-            // loop-invariant).
-            let active_loop_variables_begin =
-                IntrusiveSet_Variable_bb63::begin(&raw const (*this).table_.active_loop_variables.base);
-            let active_loop_variables_end =
-                IntrusiveSet_Variable_bb63::end(&raw const (*this).table_.active_loop_variables.base);
-            if IntrusiveSet_Variable_bb63_iterator::op_ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
-                let mut pending_phis =
-                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_04bb::phase_zone(Self::Asm::<
-                        Assembler_GraphVisitor_04bb,
-                    >(
-                        this
-                    )));
-                let mut begin_2 =
-                    IntrusiveSet_Variable_bb63::begin(&raw const (*this).table_.active_loop_variables.base);
-                let end_2 = IntrusiveSet_Variable_bb63::end(&raw const (*this).table_.active_loop_variables.base);
-                while IntrusiveSet_Variable_bb63_iterator::op_ne(&raw const begin_2, end_2) {
-                    let mut var = IntrusiveSet_Variable_bb63_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*Variable::data(&raw mut var)).rep;
-                    let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_496a0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
-                    Self::turboshaft_SetVariable_Variable_OpIndex_2f590(this, var, pending_loop_phi.base);
-                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
-                    );
-                    IntrusiveSet_Variable_bb63_iterator::base_op_inc_f5863(&raw mut begin_2);
-                }
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
-                    raw_hash_map_b5e4::op_index_BlockIndex_44fc(
-                        &raw mut (*this).loop_pending_phis_.base.base,
-                        &mut Block::index(new_block),
-                    ),
-                    &raw mut pending_phis,
-                );
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_288b0(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        let result = V::<None_>::new_OpIndex(
-            UniformReducerAdapter_97a1::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_147_dc30a(
-                this as *mut UniformReducerAdapter_97a1,
-                destination,
-                is_backedge,
-            ),
-        );
-        if !Block::IsBound(destination) {
-            return result;
-        }
-        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
-        // regular loop phis).
-        let it = raw_hash_set_567d::find_BlockIndex(
-            &raw mut (*this).loop_pending_phis_.base.base.base,
-            &Block::index(destination),
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
-            FlatHashMapPolicy_BlockIndex_6995,
-            Hash<BlockIndex>,
-            __Cr_equal_to_7c429<BlockIndex>,
-            pair_const_BlockIndex_035c,
-            map_slot_type_BlockIndex_f6c8,
-        >(
-            &raw const it,
-            &raw_hash_set_567d::end::<map_slot_type_BlockIndex_f6c8>(
-                &raw mut (*this).loop_pending_phis_.base.base.base,
-            ),
-        ) {
-            let range_1 =
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
-                    &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
-                );
-            for at_1 in rt::each(
-                ZoneVector_pair_Variable_OpIndex::begin(range_1),
-                ZoneVector_pair_Variable_OpIndex::end(range_1),
-            ) {
-                let pair { first: var, second: pending_phi_idx } = *at_1;
-                let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_04bb::Get(
-                    Self::Asm::<Assembler_GraphVisitor_04bb>(this),
-                    pending_phi_idx,
-                ));
-                Graph::Replace_PhiOp_9800(
-                    Assembler_GraphVisitor_04bb::output_graph(Self::Asm::<Assembler_GraphVisitor_04bb>(this)),
-                    pending_phi_idx,
-                    VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, var)]
-                            as *const [OpIndex; 2] as *const OpIndex,
-                        __size_: 2,
-                    }),
-                    (*pending_phi).rep,
-                );
-            }
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CanCreateNVariables_usize_877a1(this: *mut Self, n: usize) -> bool {
-        // Merges with many predecessors combined with many variables can quickly
-        // blow up memory since the SnapshotTable needs to create a state whose
-        // size can be up to number_of_predecessor*variable_count (note: in
-        // practice, it's often not quite variable_count but less since only
-        // variables that are live in at least one predecessor are counted). To
-        // avoid OOM or otherwise huge memory consumption, we thus stop creating
-        // variables (and bail out on optimizations that need variables) when this
-        // number becomes too large. I somewhat arbitrarily selected 100K here,
-        // which sounds high, but in terms of memory, it's just 100K*8=800KB, which
-        // is less than 1MB, which isn't going to amount for much in a function
-        // that is probably very large if it managed to reach this limit.
-        let kMaxAllowedMergeStateSize: u32 = 100_000;
-        let can_create = (Graph::max_merge_pred_count(Assembler_GraphVisitor_04bb::input_graph(Self::Asm::<
-            Assembler_GraphVisitor_04bb,
-        >(this))) as usize)
-            .wrapping_mul(((*this).variable_count_ as usize).wrapping_add(n))
-            < kMaxAllowedMergeStateSize as usize;
-        if !can_create {
-            (*this).too_many_variables_bailouts_count_ = (*this).too_many_variables_bailouts_count_.wrapping_add(1);
-        }
-        can_create
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_2f590(this: *mut Self, var: Variable, new_index: OpIndex) {
-        if Assembler_GraphVisitor_04bb::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_04bb>(
-            this,
+            AssemblerOpInterface::<ReducerBase<GraphEmitterValueNumberingReducer>>::phi_op_index(
+                &raw mut (*Self::asm::<AssemblerValueNumberingReducer>(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterValueNumberingReducer>>,
+                vector_of_op_index(inputs),
+                RegisterRepresentation::with_rep(maybe_rep),
+            )
+        } else if Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get_mut(
+            AssemblerValueNumberingReducer::output_graph(Self::asm::<AssemblerValueNumberingReducer>(this)),
+            *inputs.index(0),
         )) {
-            return;
-        }
-        ChangeTrackingSnapshotTable_VariableTable_5dca::Set(&raw mut (*this).table_.base, var, new_index);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_3d522(
-        this: *mut Self,
-        inputs: base_Vector_d161b<OpIndex>,
-        maybe_rep: MaybeRegisterRepresentation,
-    ) -> OpIndex {
-        if op_ne_MaybeRegisterRepresentation(maybe_rep, MaybeRegisterRepresentation::None_()) {
-            // Every Operation that has a RegisterRepresentation can be merged with a
-            // simple Phi.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_8395a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, VectorOf_Vector_const_OpIndex_ref(inputs), RegisterRepresentation::new_MaybeRegisterRepresentation(maybe_rep))
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 }>(
-            Graph::Get(
-                Assembler_GraphVisitor_04bb::output_graph(Self::Asm::<Assembler_GraphVisitor_04bb>(this)),
-                *inputs.op_index(0),
-            ),
-        ) {
             // Frame states need be be merged recursively, because they represent
             // multiple scalar values that will lead to multiple phi nodes.
-            Self::turboshaft_MergeFrameState_Vector_const_OpIndex_6aac0(this, inputs)
+            Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_value_numbering_reducer_emit_projection_reducer(this, inputs)
         } else {
-            OpIndex::Invalid()
+            OpIndex::invalid()
         }
     }
 
     #[inline]
-    pub unsafe fn turboshaft_MergeFrameState_Vector_const_OpIndex_6aac0(
+    pub unsafe fn merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_value_numbering_reducer_emit_projection_reducer(
         this: *mut Self,
-        frame_states_indices: base_Vector_d161b<OpIndex>,
+        frame_states_indices: ConstVector<OpIndex>,
     ) -> OpIndex {
-        rt::local!(frame_states, base_SmallVector_fb147<*const FrameStateOp, 32>);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
-        let _frame_states = rt::guard(frame_states);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_reserve_usize_1a041(
-            frame_states,
-            frame_states_indices.size(),
+        rt::object!(
+            SmallVector<*const FrameStateOp, 32>,
+            frame_states = <SmallVector<*const FrameStateOp, 32>>::construct_6()
         );
+        <SmallVector<*const FrameStateOp, 32>>::reserve(frame_states, frame_states_indices.size());
         for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
-            <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_push_back_T_935c9(
+            <SmallVector<*const FrameStateOp, 32>>::push_back(
                 frame_states,
-                Operation::Cast::<FrameStateOp>(Graph::Get(
-                    Assembler_GraphVisitor_04bb::output_graph(Self::Asm::<Assembler_GraphVisitor_04bb>(this)),
+                Operation::cast::<FrameStateOp>(Graph::get_mut(
+                    AssemblerValueNumberingReducer::output_graph(Self::asm::<AssemblerValueNumberingReducer>(this)),
                     idx,
                 )),
             );
         }
-        let first_frame = *<base_SmallVector_fb147<*const FrameStateOp, 32>>::op_index(frame_states, 0);
-        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 32>);
-        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
-        let _new_inputs = rt::guard(new_inputs);
+        let first_frame = *<SmallVector<*const FrameStateOp, 32>>::index(frame_states, 0);
+        rt::object!(SmallVector<OpIndex, 32>, new_inputs = <SmallVector<OpIndex, 32>>::construct_6());
         // Merging the parent frame states.
         if (*first_frame).inlined {
             let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_04bb::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_04bb,
+                ZoneVector::<OpIndex>::new(AssemblerValueNumberingReducer::phase_zone(Self::asm::<
+                    AssemblerValueNumberingReducer,
                 >(this)));
             let mut all_parent_frame_states_are_the_same = true;
             for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
             ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_ed28d(
+                ZoneVector::<OpIndex>::push_back_move(
                     &raw mut indices_to_merge,
                     &mut FrameStateOp::parent_frame_state(frame_state).base,
                 );
                 all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
                     && FrameStateOp::parent_frame_state(first_frame)
                         .base
-                        .op_eq(FrameStateOp::parent_frame_state(frame_state).base);
+                        .eq(FrameStateOp::parent_frame_state(frame_state).base);
             }
             if all_parent_frame_states_are_the_same {
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::parent_frame_state(first_frame).base,
-                );
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
             } else {
-                let merged_parent_frame_state = Self::turboshaft_MergeFrameState_Vector_const_OpIndex_6aac0(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, merged_parent_frame_state);
+                let merged_parent_frame_state = Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_value_numbering_reducer_emit_projection_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector());
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, merged_parent_frame_state);
             }
         }
         // Merging the state values.
         let mut i: i32 = 0;
         while i < FrameStateOp::state_values_count(first_frame) as i32 {
             let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_04bb::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_04bb,
+                ZoneVector::<OpIndex>::new(AssemblerValueNumberingReducer::phase_zone(Self::asm::<
+                    AssemblerValueNumberingReducer,
                 >(this)));
             let mut all_inputs_are_the_same = true;
             for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
             ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(
+                ZoneVector::<OpIndex>::push_back(
                     &raw mut indices_to_merge,
                     &FrameStateOp::state_value(frame_state, i as usize),
                 );
                 all_inputs_are_the_same = all_inputs_are_the_same
                     && FrameStateOp::state_value(first_frame, i as usize)
-                        .op_eq(FrameStateOp::state_value(frame_state, i as usize));
+                        .eq(FrameStateOp::state_value(frame_state, i as usize));
             }
             if all_inputs_are_the_same {
                 // This input does not need to be merged, since its identical for all of
                 // the frame states.
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::state_value(first_frame, i as usize),
-                );
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
             } else {
                 let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
-                let new_input = Self::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_3d522(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                    rep.base,
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, new_input);
+                let new_input = Self::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_value_numbering_reducer_emit_projection_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(), rep.base);
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, new_input);
             }
             i += 1;
         }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_f4dfc(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
-    }
-}
-
-impl VariableReducer<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_63a82(this: *mut Self) {
-        RequiredOptimizationReducer::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::turboshaft_ctor_d991e(
-            this as *mut RequiredOptimizationReducer<MachineOptimizationReducer<EmitProjectionReducer_c39a>>,
-        );
-        VariableReducer_VariableTable::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::ctor(
-            &raw mut (*this).table_,
-            Assembler_GraphVisitor_01e4::phase_zone(Self::Asm::<Assembler_GraphVisitor_01e4>(this)),
-        );
-        (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_1e592>::new_usize(
-            Graph::block_count(Assembler_GraphVisitor_01e4::input_graph(Self::Asm::<Assembler_GraphVisitor_01e4>(this)))
-                as usize,
-            __Cr_optional_Snapshot_1e592::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Assembler_GraphVisitor_01e4::phase_zone(Self::Asm::<Assembler_GraphVisitor_01e4>(this)),
-        );
-        (*this).is_temporary_ = false;
-        (*this).variable_count_ = 0;
-        (*this).too_many_variables_bailouts_count_ = 0;
-        (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_9a288::new(Assembler_GraphVisitor_01e4::phase_zone(Self::Asm::<
-                Assembler_GraphVisitor_01e4,
-            >(this)));
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_ctor_Zone_ptr_usize_e91cf(
-            &raw mut (*this).loop_pending_phis_,
-            Assembler_GraphVisitor_01e4::phase_zone(Self::Asm::<Assembler_GraphVisitor_01e4>(this)),
-            0,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_dtor_439fb(this: *mut Self) {
-        if (*this).too_many_variables_bailouts_count_ != 0 && (*v8_flags.p()).trace_turbo_bailouts.to_bool() {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_u32(
-                            op_shl_char_traits_i8_i8_ptr(cout.p(), c"Bailing out from block cloning ".as_ptr()),
-                            (*this).too_many_variables_bailouts_count_,
-                        ),
-                        c" time".as_ptr(),
-                    ),
-                    if (*this).too_many_variables_bailouts_count_ > 1 { c"s".as_ptr() } else { rt::EMPTY.as_ptr() },
-                ),
-                c"\n".as_ptr(),
-            );
-        }
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_dtor_2716a(&raw mut (*this).loop_pending_phis_);
-        VariableReducer_VariableTable::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::dtor(
-            &raw mut (*this).table_,
-        );
-        RequiredOptimizationReducer::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::turboshaft_dtor_cafe3(
-            this as *mut RequiredOptimizationReducer<MachineOptimizationReducer<EmitProjectionReducer_c39a>>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_99a8a(this: *mut Self, new_block: *mut Block) {
-        Self::SealAndSaveVariableSnapshot(this);
-        internal_ZoneVector_Snapshot_9a288::internal_clear_b4641(&raw mut (*this).predecessors_);
-        internal_ZoneVector_Snapshot_9a288::internal_reserve_usize_5e1d3(
-            &raw mut (*this).predecessors_,
-            Block::PredecessorCount(new_block) as usize,
-        );
-        let range_1 = Block::PredecessorsIterable(new_block);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_1e592, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_9a288::internal_push_back_T_8c5cf(
-                &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_1e592::__Cr_value_f7c19(&raw mut pred_snapshot),
-            );
-            PredecessorIterator::op_inc(&raw mut begin_1);
-        }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<OpIndex, VariableData>>(
-            internal_ZoneVector_Snapshot_9a288::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_9a288::end(&raw mut (*this).predecessors_),
-        );
-        let merge_variables =
-            VariableReducer_Bind_Lambda::<MachineOptimizationReducer<EmitProjectionReducer_c39a>> { this_: this };
-        ChangeTrackingSnapshotTable_VariableTable_a73b::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_8e895(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
-        (*this).current_block_ = new_block;
-        if Block::IsLoop(new_block) {
-            // When starting a loop, we need to create a PendingLoopPhi for each
-            // currently active variable (except those that are marked as
-            // loop-invariant).
-            let active_loop_variables_begin =
-                IntrusiveSet_Variable_14fb::begin(&raw const (*this).table_.active_loop_variables.base);
-            let active_loop_variables_end =
-                IntrusiveSet_Variable_14fb::end(&raw const (*this).table_.active_loop_variables.base);
-            if IntrusiveSet_Variable_14fb_iterator::op_ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
-                let mut pending_phis =
-                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_01e4::phase_zone(Self::Asm::<
-                        Assembler_GraphVisitor_01e4,
-                    >(
-                        this
-                    )));
-                let mut begin_2 =
-                    IntrusiveSet_Variable_14fb::begin(&raw const (*this).table_.active_loop_variables.base);
-                let end_2 = IntrusiveSet_Variable_14fb::end(&raw const (*this).table_.active_loop_variables.base);
-                while IntrusiveSet_Variable_14fb_iterator::op_ne(&raw const begin_2, end_2) {
-                    let mut var = IntrusiveSet_Variable_14fb_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*Variable::data(&raw mut var)).rep;
-                    let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_b0cf>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_53363(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
-                    Self::turboshaft_SetVariable_Variable_OpIndex_5ddc5(this, var, pending_loop_phi.base);
-                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
-                    );
-                    IntrusiveSet_Variable_14fb_iterator::base_op_inc_f5863(&raw mut begin_2);
-                }
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
-                    raw_hash_map_b5e4::op_index_BlockIndex_44fc(
-                        &raw mut (*this).loop_pending_phis_.base.base,
-                        &mut Block::index(new_block),
-                    ),
-                    &raw mut pending_phis,
-                );
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_bebe8(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        let result = V::<None_>::new_OpIndex(
-            UniformReducerAdapter_8c77::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_147_3347e(
-                this as *mut UniformReducerAdapter_8c77,
-                destination,
-                is_backedge,
-            ),
-        );
-        if !Block::IsBound(destination) {
-            return result;
-        }
-        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
-        // regular loop phis).
-        let it = raw_hash_set_567d::find_BlockIndex(
-            &raw mut (*this).loop_pending_phis_.base.base.base,
-            &Block::index(destination),
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
-            FlatHashMapPolicy_BlockIndex_6995,
-            Hash<BlockIndex>,
-            __Cr_equal_to_7c429<BlockIndex>,
-            pair_const_BlockIndex_035c,
-            map_slot_type_BlockIndex_f6c8,
-        >(
-            &raw const it,
-            &raw_hash_set_567d::end::<map_slot_type_BlockIndex_f6c8>(
-                &raw mut (*this).loop_pending_phis_.base.base.base,
-            ),
-        ) {
-            let range_1 =
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
-                    &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
-                );
-            for at_1 in rt::each(
-                ZoneVector_pair_Variable_OpIndex::begin(range_1),
-                ZoneVector_pair_Variable_OpIndex::end(range_1),
-            ) {
-                let pair { first: var, second: pending_phi_idx } = *at_1;
-                let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_01e4::Get(
-                    Self::Asm::<Assembler_GraphVisitor_01e4>(this),
-                    pending_phi_idx,
-                ));
-                Graph::Replace_PhiOp_9800(
-                    Assembler_GraphVisitor_01e4::output_graph(Self::Asm::<Assembler_GraphVisitor_01e4>(this)),
-                    pending_phi_idx,
-                    VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, var)]
-                            as *const [OpIndex; 2] as *const OpIndex,
-                        __size_: 2,
-                    }),
-                    (*pending_phi).rep,
-                );
-            }
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CanCreateNVariables_usize_5eba4(this: *mut Self, n: usize) -> bool {
-        // Merges with many predecessors combined with many variables can quickly
-        // blow up memory since the SnapshotTable needs to create a state whose
-        // size can be up to number_of_predecessor*variable_count (note: in
-        // practice, it's often not quite variable_count but less since only
-        // variables that are live in at least one predecessor are counted). To
-        // avoid OOM or otherwise huge memory consumption, we thus stop creating
-        // variables (and bail out on optimizations that need variables) when this
-        // number becomes too large. I somewhat arbitrarily selected 100K here,
-        // which sounds high, but in terms of memory, it's just 100K*8=800KB, which
-        // is less than 1MB, which isn't going to amount for much in a function
-        // that is probably very large if it managed to reach this limit.
-        let kMaxAllowedMergeStateSize: u32 = 100_000;
-        let can_create = (Graph::max_merge_pred_count(Assembler_GraphVisitor_01e4::input_graph(Self::Asm::<
-            Assembler_GraphVisitor_01e4,
-        >(this))) as usize)
-            .wrapping_mul(((*this).variable_count_ as usize).wrapping_add(n))
-            < kMaxAllowedMergeStateSize as usize;
-        if !can_create {
-            (*this).too_many_variables_bailouts_count_ = (*this).too_many_variables_bailouts_count_.wrapping_add(1);
-        }
-        can_create
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_5ddc5(this: *mut Self, var: Variable, new_index: OpIndex) {
-        if Assembler_GraphVisitor_01e4::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_01e4>(
-            this,
-        )) {
-            return;
-        }
-        ChangeTrackingSnapshotTable_VariableTable_a73b::Set(&raw mut (*this).table_.base, var, new_index);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_53d67(
-        this: *mut Self,
-        inputs: base_Vector_d161b<OpIndex>,
-        maybe_rep: MaybeRegisterRepresentation,
-    ) -> OpIndex {
-        if op_ne_MaybeRegisterRepresentation(maybe_rep, MaybeRegisterRepresentation::None_()) {
-            // Every Operation that has a RegisterRepresentation can be merged with a
-            // simple Phi.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_b0cf>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_3f28a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base.base.base.base.base, VectorOf_Vector_const_OpIndex_ref(inputs), RegisterRepresentation::new_MaybeRegisterRepresentation(maybe_rep))
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 }>(
-            Graph::Get(
-                Assembler_GraphVisitor_01e4::output_graph(Self::Asm::<Assembler_GraphVisitor_01e4>(this)),
-                *inputs.op_index(0),
-            ),
-        ) {
-            // Frame states need be be merged recursively, because they represent
-            // multiple scalar values that will lead to multiple phi nodes.
-            Self::turboshaft_MergeFrameState_Vector_const_OpIndex_c4333(this, inputs)
-        } else {
-            OpIndex::Invalid()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeFrameState_Vector_const_OpIndex_c4333(
-        this: *mut Self,
-        frame_states_indices: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        rt::local!(frame_states, base_SmallVector_fb147<*const FrameStateOp, 32>);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
-        let _frame_states = rt::guard(frame_states);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_reserve_usize_1a041(
-            frame_states,
-            frame_states_indices.size(),
-        );
-        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
-            <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_push_back_T_935c9(
-                frame_states,
-                Operation::Cast::<FrameStateOp>(Graph::Get(
-                    Assembler_GraphVisitor_01e4::output_graph(Self::Asm::<Assembler_GraphVisitor_01e4>(this)),
-                    idx,
-                )),
-            );
-        }
-        let first_frame = *<base_SmallVector_fb147<*const FrameStateOp, 32>>::op_index(frame_states, 0);
-        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 32>);
-        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
-        let _new_inputs = rt::guard(new_inputs);
-        // Merging the parent frame states.
-        if (*first_frame).inlined {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_01e4::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_01e4,
-                >(this)));
-            let mut all_parent_frame_states_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_ed28d(
-                    &raw mut indices_to_merge,
-                    &mut FrameStateOp::parent_frame_state(frame_state).base,
-                );
-                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
-                    && FrameStateOp::parent_frame_state(first_frame)
-                        .base
-                        .op_eq(FrameStateOp::parent_frame_state(frame_state).base);
-            }
-            if all_parent_frame_states_are_the_same {
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::parent_frame_state(first_frame).base,
-                );
-            } else {
-                let merged_parent_frame_state = Self::turboshaft_MergeFrameState_Vector_const_OpIndex_c4333(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, merged_parent_frame_state);
-            }
-        }
-        // Merging the state values.
-        let mut i: i32 = 0;
-        while i < FrameStateOp::state_values_count(first_frame) as i32 {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_01e4::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_01e4,
-                >(this)));
-            let mut all_inputs_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(
-                    &raw mut indices_to_merge,
-                    &FrameStateOp::state_value(frame_state, i as usize),
-                );
-                all_inputs_are_the_same = all_inputs_are_the_same
-                    && FrameStateOp::state_value(first_frame, i as usize)
-                        .op_eq(FrameStateOp::state_value(frame_state, i as usize));
-            }
-            if all_inputs_are_the_same {
-                // This input does not need to be merged, since its identical for all of
-                // the frame states.
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::state_value(first_frame, i as usize),
-                );
-            } else {
-                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
-                let new_input = Self::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_53d67(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                    rep.base,
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, new_input);
-            }
-            i += 1;
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_b0cf>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_575dc(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
-    }
-}
-
-impl VariableReducer<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_e876b(this: *mut Self) {
-        RequiredOptimizationReducer::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::turboshaft_ctor_f2cdb(
-            this as *mut RequiredOptimizationReducer<SelectLoweringReducer<EmitProjectionReducer_31bb>>,
-        );
-        VariableReducer_VariableTable::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::ctor(
-            &raw mut (*this).table_,
-            Assembler_GraphVisitor_4f84::phase_zone(Self::Asm::<Assembler_GraphVisitor_4f84>(this)),
-        );
-        (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_1e592>::new_usize(
-            Graph::block_count(Assembler_GraphVisitor_4f84::input_graph(Self::Asm::<Assembler_GraphVisitor_4f84>(this)))
-                as usize,
-            __Cr_optional_Snapshot_1e592::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Assembler_GraphVisitor_4f84::phase_zone(Self::Asm::<Assembler_GraphVisitor_4f84>(this)),
-        );
-        (*this).is_temporary_ = false;
-        (*this).variable_count_ = 0;
-        (*this).too_many_variables_bailouts_count_ = 0;
-        (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_9a288::new(Assembler_GraphVisitor_4f84::phase_zone(Self::Asm::<
-                Assembler_GraphVisitor_4f84,
-            >(this)));
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_ctor_Zone_ptr_usize_e91cf(
-            &raw mut (*this).loop_pending_phis_,
-            Assembler_GraphVisitor_4f84::phase_zone(Self::Asm::<Assembler_GraphVisitor_4f84>(this)),
-            0,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_dtor_fa46e(this: *mut Self) {
-        if (*this).too_many_variables_bailouts_count_ != 0 && (*v8_flags.p()).trace_turbo_bailouts.to_bool() {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_u32(
-                            op_shl_char_traits_i8_i8_ptr(cout.p(), c"Bailing out from block cloning ".as_ptr()),
-                            (*this).too_many_variables_bailouts_count_,
-                        ),
-                        c" time".as_ptr(),
-                    ),
-                    if (*this).too_many_variables_bailouts_count_ > 1 { c"s".as_ptr() } else { rt::EMPTY.as_ptr() },
-                ),
-                c"\n".as_ptr(),
-            );
-        }
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_dtor_2716a(&raw mut (*this).loop_pending_phis_);
-        VariableReducer_VariableTable::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::dtor(
-            &raw mut (*this).table_,
-        );
-        RequiredOptimizationReducer::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::turboshaft_dtor_94da8(
-            this as *mut RequiredOptimizationReducer<SelectLoweringReducer<EmitProjectionReducer_31bb>>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_bc57f(this: *mut Self, new_block: *mut Block) {
-        Self::SealAndSaveVariableSnapshot(this);
-        internal_ZoneVector_Snapshot_9a288::internal_clear_b4641(&raw mut (*this).predecessors_);
-        internal_ZoneVector_Snapshot_9a288::internal_reserve_usize_5e1d3(
-            &raw mut (*this).predecessors_,
-            Block::PredecessorCount(new_block) as usize,
-        );
-        let range_1 = Block::PredecessorsIterable(new_block);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_1e592, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_9a288::internal_push_back_T_8c5cf(
-                &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_1e592::__Cr_value_f7c19(&raw mut pred_snapshot),
-            );
-            PredecessorIterator::op_inc(&raw mut begin_1);
-        }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<OpIndex, VariableData>>(
-            internal_ZoneVector_Snapshot_9a288::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_9a288::end(&raw mut (*this).predecessors_),
-        );
-        let merge_variables =
-            VariableReducer_Bind_Lambda::<SelectLoweringReducer<EmitProjectionReducer_31bb>> { this_: this };
-        ChangeTrackingSnapshotTable_VariableTable_ee6a::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_9e11d(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
-        (*this).current_block_ = new_block;
-        if Block::IsLoop(new_block) {
-            // When starting a loop, we need to create a PendingLoopPhi for each
-            // currently active variable (except those that are marked as
-            // loop-invariant).
-            let active_loop_variables_begin =
-                IntrusiveSet_Variable_c882::begin(&raw const (*this).table_.active_loop_variables.base);
-            let active_loop_variables_end =
-                IntrusiveSet_Variable_c882::end(&raw const (*this).table_.active_loop_variables.base);
-            if IntrusiveSet_Variable_c882_iterator::op_ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
-                let mut pending_phis =
-                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_4f84::phase_zone(Self::Asm::<
-                        Assembler_GraphVisitor_4f84,
-                    >(
-                        this
-                    )));
-                let mut begin_2 =
-                    IntrusiveSet_Variable_c882::begin(&raw const (*this).table_.active_loop_variables.base);
-                let end_2 = IntrusiveSet_Variable_c882::end(&raw const (*this).table_.active_loop_variables.base);
-                while IntrusiveSet_Variable_c882_iterator::op_ne(&raw const begin_2, end_2) {
-                    let mut var = IntrusiveSet_Variable_c882_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*Variable::data(&raw mut var)).rep;
-                    let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_d201>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_d79ce(&raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
-                    Self::turboshaft_SetVariable_Variable_OpIndex_cd3c2(this, var, pending_loop_phi.base);
-                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
-                    );
-                    IntrusiveSet_Variable_c882_iterator::base_op_inc_f5863(&raw mut begin_2);
-                }
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
-                    raw_hash_map_b5e4::op_index_BlockIndex_44fc(
-                        &raw mut (*this).loop_pending_phis_.base.base,
-                        &mut Block::index(new_block),
-                    ),
-                    &raw mut pending_phis,
-                );
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_4dd86(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        let result = V::<None_>::new_OpIndex(
-            UniformReducerAdapter_1d3d::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_147_c8278(
-                this as *mut UniformReducerAdapter_1d3d,
-                destination,
-                is_backedge,
-            ),
-        );
-        if !Block::IsBound(destination) {
-            return result;
-        }
-        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
-        // regular loop phis).
-        let it = raw_hash_set_567d::find_BlockIndex(
-            &raw mut (*this).loop_pending_phis_.base.base.base,
-            &Block::index(destination),
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
-            FlatHashMapPolicy_BlockIndex_6995,
-            Hash<BlockIndex>,
-            __Cr_equal_to_7c429<BlockIndex>,
-            pair_const_BlockIndex_035c,
-            map_slot_type_BlockIndex_f6c8,
-        >(
-            &raw const it,
-            &raw_hash_set_567d::end::<map_slot_type_BlockIndex_f6c8>(
-                &raw mut (*this).loop_pending_phis_.base.base.base,
-            ),
-        ) {
-            let range_1 =
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
-                    &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
-                );
-            for at_1 in rt::each(
-                ZoneVector_pair_Variable_OpIndex::begin(range_1),
-                ZoneVector_pair_Variable_OpIndex::end(range_1),
-            ) {
-                let pair { first: var, second: pending_phi_idx } = *at_1;
-                let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_4f84::Get(
-                    Self::Asm::<Assembler_GraphVisitor_4f84>(this),
-                    pending_phi_idx,
-                ));
-                Graph::Replace_PhiOp_9800(
-                    Assembler_GraphVisitor_4f84::output_graph(Self::Asm::<Assembler_GraphVisitor_4f84>(this)),
-                    pending_phi_idx,
-                    VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, var)]
-                            as *const [OpIndex; 2] as *const OpIndex,
-                        __size_: 2,
-                    }),
-                    (*pending_phi).rep,
-                );
-            }
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CanCreateNVariables_usize_a6b0a(this: *mut Self, n: usize) -> bool {
-        // Merges with many predecessors combined with many variables can quickly
-        // blow up memory since the SnapshotTable needs to create a state whose
-        // size can be up to number_of_predecessor*variable_count (note: in
-        // practice, it's often not quite variable_count but less since only
-        // variables that are live in at least one predecessor are counted). To
-        // avoid OOM or otherwise huge memory consumption, we thus stop creating
-        // variables (and bail out on optimizations that need variables) when this
-        // number becomes too large. I somewhat arbitrarily selected 100K here,
-        // which sounds high, but in terms of memory, it's just 100K*8=800KB, which
-        // is less than 1MB, which isn't going to amount for much in a function
-        // that is probably very large if it managed to reach this limit.
-        let kMaxAllowedMergeStateSize: u32 = 100_000;
-        let can_create = (Graph::max_merge_pred_count(Assembler_GraphVisitor_4f84::input_graph(Self::Asm::<
-            Assembler_GraphVisitor_4f84,
-        >(this))) as usize)
-            .wrapping_mul(((*this).variable_count_ as usize).wrapping_add(n))
-            < kMaxAllowedMergeStateSize as usize;
-        if !can_create {
-            (*this).too_many_variables_bailouts_count_ = (*this).too_many_variables_bailouts_count_.wrapping_add(1);
-        }
-        can_create
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_cd3c2(this: *mut Self, var: Variable, new_index: OpIndex) {
-        if Assembler_GraphVisitor_4f84::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_4f84>(
-            this,
-        )) {
-            return;
-        }
-        ChangeTrackingSnapshotTable_VariableTable_ee6a::Set(&raw mut (*this).table_.base, var, new_index);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_0326c(
-        this: *mut Self,
-        inputs: base_Vector_d161b<OpIndex>,
-        maybe_rep: MaybeRegisterRepresentation,
-    ) -> OpIndex {
-        if op_ne_MaybeRegisterRepresentation(maybe_rep, MaybeRegisterRepresentation::None_()) {
-            // Every Operation that has a RegisterRepresentation can be merged with a
-            // simple Phi.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_d201>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_26312(&raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base.base, VectorOf_Vector_const_OpIndex_ref(inputs), RegisterRepresentation::new_MaybeRegisterRepresentation(maybe_rep))
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 }>(
-            Graph::Get(
-                Assembler_GraphVisitor_4f84::output_graph(Self::Asm::<Assembler_GraphVisitor_4f84>(this)),
-                *inputs.op_index(0),
-            ),
-        ) {
-            // Frame states need be be merged recursively, because they represent
-            // multiple scalar values that will lead to multiple phi nodes.
-            Self::turboshaft_MergeFrameState_Vector_const_OpIndex_bf10c(this, inputs)
-        } else {
-            OpIndex::Invalid()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeFrameState_Vector_const_OpIndex_bf10c(
-        this: *mut Self,
-        frame_states_indices: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        rt::local!(frame_states, base_SmallVector_fb147<*const FrameStateOp, 32>);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
-        let _frame_states = rt::guard(frame_states);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_reserve_usize_1a041(
-            frame_states,
-            frame_states_indices.size(),
-        );
-        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
-            <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_push_back_T_935c9(
-                frame_states,
-                Operation::Cast::<FrameStateOp>(Graph::Get(
-                    Assembler_GraphVisitor_4f84::output_graph(Self::Asm::<Assembler_GraphVisitor_4f84>(this)),
-                    idx,
-                )),
-            );
-        }
-        let first_frame = *<base_SmallVector_fb147<*const FrameStateOp, 32>>::op_index(frame_states, 0);
-        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 32>);
-        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
-        let _new_inputs = rt::guard(new_inputs);
-        // Merging the parent frame states.
-        if (*first_frame).inlined {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_4f84::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_4f84,
-                >(this)));
-            let mut all_parent_frame_states_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_ed28d(
-                    &raw mut indices_to_merge,
-                    &mut FrameStateOp::parent_frame_state(frame_state).base,
-                );
-                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
-                    && FrameStateOp::parent_frame_state(first_frame)
-                        .base
-                        .op_eq(FrameStateOp::parent_frame_state(frame_state).base);
-            }
-            if all_parent_frame_states_are_the_same {
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::parent_frame_state(first_frame).base,
-                );
-            } else {
-                let merged_parent_frame_state = Self::turboshaft_MergeFrameState_Vector_const_OpIndex_bf10c(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, merged_parent_frame_state);
-            }
-        }
-        // Merging the state values.
-        let mut i: i32 = 0;
-        while i < FrameStateOp::state_values_count(first_frame) as i32 {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_4f84::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_4f84,
-                >(this)));
-            let mut all_inputs_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(
-                    &raw mut indices_to_merge,
-                    &FrameStateOp::state_value(frame_state, i as usize),
-                );
-                all_inputs_are_the_same = all_inputs_are_the_same
-                    && FrameStateOp::state_value(first_frame, i as usize)
-                        .op_eq(FrameStateOp::state_value(frame_state, i as usize));
-            }
-            if all_inputs_are_the_same {
-                // This input does not need to be merged, since its identical for all of
-                // the frame states.
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::state_value(first_frame, i as usize),
-                );
-            } else {
-                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
-                let new_input = Self::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_0326c(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                    rep.base,
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, new_input);
-            }
-            i += 1;
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_d201>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_99377(&raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
-    }
-}
-
-impl VariableReducer<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_046ba(this: *mut Self) {
-        RequiredOptimizationReducer::<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>::turboshaft_ctor_0a77e(
-            this as *mut RequiredOptimizationReducer<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>,
-        );
-        VariableReducer_VariableTable::<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>::ctor(
-            &raw mut (*this).table_,
-            Assembler_GraphVisitor_79d5::phase_zone(Self::Asm::<Assembler_GraphVisitor_79d5>(this)),
-        );
-        (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_1e592>::new_usize(
-            Graph::block_count(Assembler_GraphVisitor_79d5::input_graph(Self::Asm::<Assembler_GraphVisitor_79d5>(this)))
-                as usize,
-            __Cr_optional_Snapshot_1e592::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Assembler_GraphVisitor_79d5::phase_zone(Self::Asm::<Assembler_GraphVisitor_79d5>(this)),
-        );
-        (*this).is_temporary_ = false;
-        (*this).variable_count_ = 0;
-        (*this).too_many_variables_bailouts_count_ = 0;
-        (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_9a288::new(Assembler_GraphVisitor_79d5::phase_zone(Self::Asm::<
-                Assembler_GraphVisitor_79d5,
-            >(this)));
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_ctor_Zone_ptr_usize_e91cf(
-            &raw mut (*this).loop_pending_phis_,
-            Assembler_GraphVisitor_79d5::phase_zone(Self::Asm::<Assembler_GraphVisitor_79d5>(this)),
-            0,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_dtor_89d88(this: *mut Self) {
-        if (*this).too_many_variables_bailouts_count_ != 0 && (*v8_flags.p()).trace_turbo_bailouts.to_bool() {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_u32(
-                            op_shl_char_traits_i8_i8_ptr(cout.p(), c"Bailing out from block cloning ".as_ptr()),
-                            (*this).too_many_variables_bailouts_count_,
-                        ),
-                        c" time".as_ptr(),
-                    ),
-                    if (*this).too_many_variables_bailouts_count_ > 1 { c"s".as_ptr() } else { rt::EMPTY.as_ptr() },
-                ),
-                c"\n".as_ptr(),
-            );
-        }
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_dtor_2716a(&raw mut (*this).loop_pending_phis_);
-        VariableReducer_VariableTable::<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>::dtor(
-            &raw mut (*this).table_,
-        );
-        RequiredOptimizationReducer::<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>::turboshaft_dtor_affa0(
-            this as *mut RequiredOptimizationReducer<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_7e83b(this: *mut Self, new_block: *mut Block) {
-        Self::SealAndSaveVariableSnapshot(this);
-        internal_ZoneVector_Snapshot_9a288::internal_clear_b4641(&raw mut (*this).predecessors_);
-        internal_ZoneVector_Snapshot_9a288::internal_reserve_usize_5e1d3(
-            &raw mut (*this).predecessors_,
-            Block::PredecessorCount(new_block) as usize,
-        );
-        let range_1 = Block::PredecessorsIterable(new_block);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_1e592, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_9a288::internal_push_back_T_8c5cf(
-                &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_1e592::__Cr_value_f7c19(&raw mut pred_snapshot),
-            );
-            PredecessorIterator::op_inc(&raw mut begin_1);
-        }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<OpIndex, VariableData>>(
-            internal_ZoneVector_Snapshot_9a288::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_9a288::end(&raw mut (*this).predecessors_),
-        );
-        let merge_variables =
-            VariableReducer_Bind_Lambda::<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> { this_: this };
-        ChangeTrackingSnapshotTable_VariableTable_80a0::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_d59e5(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
-        (*this).current_block_ = new_block;
-        if Block::IsLoop(new_block) {
-            // When starting a loop, we need to create a PendingLoopPhi for each
-            // currently active variable (except those that are marked as
-            // loop-invariant).
-            let active_loop_variables_begin =
-                IntrusiveSet_Variable_43bc::begin(&raw const (*this).table_.active_loop_variables.base);
-            let active_loop_variables_end =
-                IntrusiveSet_Variable_43bc::end(&raw const (*this).table_.active_loop_variables.base);
-            if IntrusiveSet_Variable_43bc_iterator::op_ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
-                let mut pending_phis =
-                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_79d5::phase_zone(Self::Asm::<
-                        Assembler_GraphVisitor_79d5,
-                    >(
-                        this
-                    )));
-                let mut begin_2 =
-                    IntrusiveSet_Variable_43bc::begin(&raw const (*this).table_.active_loop_variables.base);
-                let end_2 = IntrusiveSet_Variable_43bc::end(&raw const (*this).table_.active_loop_variables.base);
-                while IntrusiveSet_Variable_43bc_iterator::op_ne(&raw const begin_2, end_2) {
-                    let mut var = IntrusiveSet_Variable_43bc_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*Variable::data(&raw mut var)).rep;
-                    let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_95e7>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_1081d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_79d5>(this)).base_GraphVisitor_eef9.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
-                    Self::turboshaft_SetVariable_Variable_OpIndex_916f4(this, var, pending_loop_phi.base);
-                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
-                    );
-                    IntrusiveSet_Variable_43bc_iterator::base_op_inc_f5863(&raw mut begin_2);
-                }
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
-                    raw_hash_map_b5e4::op_index_BlockIndex_44fc(
-                        &raw mut (*this).loop_pending_phis_.base.base,
-                        &mut Block::index(new_block),
-                    ),
-                    &raw mut pending_phis,
-                );
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_958a4(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        let result = V::<None_>::new_OpIndex(
-            UniformReducerAdapter_81df::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_147_2d1bb(
-                this as *mut UniformReducerAdapter_81df,
-                destination,
-                is_backedge,
-            ),
-        );
-        if !Block::IsBound(destination) {
-            return result;
-        }
-        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
-        // regular loop phis).
-        let it = raw_hash_set_567d::find_BlockIndex(
-            &raw mut (*this).loop_pending_phis_.base.base.base,
-            &Block::index(destination),
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
-            FlatHashMapPolicy_BlockIndex_6995,
-            Hash<BlockIndex>,
-            __Cr_equal_to_7c429<BlockIndex>,
-            pair_const_BlockIndex_035c,
-            map_slot_type_BlockIndex_f6c8,
-        >(
-            &raw const it,
-            &raw_hash_set_567d::end::<map_slot_type_BlockIndex_f6c8>(
-                &raw mut (*this).loop_pending_phis_.base.base.base,
-            ),
-        ) {
-            let range_1 =
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
-                    &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
-                );
-            for at_1 in rt::each(
-                ZoneVector_pair_Variable_OpIndex::begin(range_1),
-                ZoneVector_pair_Variable_OpIndex::end(range_1),
-            ) {
-                let pair { first: var, second: pending_phi_idx } = *at_1;
-                let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_79d5::Get(
-                    Self::Asm::<Assembler_GraphVisitor_79d5>(this),
-                    pending_phi_idx,
-                ));
-                Graph::Replace_PhiOp_9800(
-                    Assembler_GraphVisitor_79d5::output_graph(Self::Asm::<Assembler_GraphVisitor_79d5>(this)),
-                    pending_phi_idx,
-                    VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, var)]
-                            as *const [OpIndex; 2] as *const OpIndex,
-                        __size_: 2,
-                    }),
-                    (*pending_phi).rep,
-                );
-            }
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CanCreateNVariables_usize_4d6be(this: *mut Self, n: usize) -> bool {
-        // Merges with many predecessors combined with many variables can quickly
-        // blow up memory since the SnapshotTable needs to create a state whose
-        // size can be up to number_of_predecessor*variable_count (note: in
-        // practice, it's often not quite variable_count but less since only
-        // variables that are live in at least one predecessor are counted). To
-        // avoid OOM or otherwise huge memory consumption, we thus stop creating
-        // variables (and bail out on optimizations that need variables) when this
-        // number becomes too large. I somewhat arbitrarily selected 100K here,
-        // which sounds high, but in terms of memory, it's just 100K*8=800KB, which
-        // is less than 1MB, which isn't going to amount for much in a function
-        // that is probably very large if it managed to reach this limit.
-        let kMaxAllowedMergeStateSize: u32 = 100_000;
-        let can_create = (Graph::max_merge_pred_count(Assembler_GraphVisitor_79d5::input_graph(Self::Asm::<
-            Assembler_GraphVisitor_79d5,
-        >(this))) as usize)
-            .wrapping_mul(((*this).variable_count_ as usize).wrapping_add(n))
-            < kMaxAllowedMergeStateSize as usize;
-        if !can_create {
-            (*this).too_many_variables_bailouts_count_ = (*this).too_many_variables_bailouts_count_.wrapping_add(1);
-        }
-        can_create
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_916f4(this: *mut Self, var: Variable, new_index: OpIndex) {
-        if Assembler_GraphVisitor_79d5::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_79d5>(
-            this,
-        )) {
-            return;
-        }
-        ChangeTrackingSnapshotTable_VariableTable_80a0::Set(&raw mut (*this).table_.base, var, new_index);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_61de6(
-        this: *mut Self,
-        inputs: base_Vector_d161b<OpIndex>,
-        maybe_rep: MaybeRegisterRepresentation,
-    ) -> OpIndex {
-        if op_ne_MaybeRegisterRepresentation(maybe_rep, MaybeRegisterRepresentation::None_()) {
-            // Every Operation that has a RegisterRepresentation can be merged with a
-            // simple Phi.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_95e7>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_5ddfc(&raw mut (*Self::Asm::<Assembler_GraphVisitor_79d5>(this)).base_GraphVisitor_eef9.base.base.base.base.base.base.base, VectorOf_Vector_const_OpIndex_ref(inputs), RegisterRepresentation::new_MaybeRegisterRepresentation(maybe_rep))
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 }>(
-            Graph::Get(
-                Assembler_GraphVisitor_79d5::output_graph(Self::Asm::<Assembler_GraphVisitor_79d5>(this)),
-                *inputs.op_index(0),
-            ),
-        ) {
-            // Frame states need be be merged recursively, because they represent
-            // multiple scalar values that will lead to multiple phi nodes.
-            Self::turboshaft_MergeFrameState_Vector_const_OpIndex_43d37(this, inputs)
-        } else {
-            OpIndex::Invalid()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeFrameState_Vector_const_OpIndex_43d37(
-        this: *mut Self,
-        frame_states_indices: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        rt::local!(frame_states, base_SmallVector_fb147<*const FrameStateOp, 32>);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
-        let _frame_states = rt::guard(frame_states);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_reserve_usize_1a041(
-            frame_states,
-            frame_states_indices.size(),
-        );
-        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
-            <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_push_back_T_935c9(
-                frame_states,
-                Operation::Cast::<FrameStateOp>(Graph::Get(
-                    Assembler_GraphVisitor_79d5::output_graph(Self::Asm::<Assembler_GraphVisitor_79d5>(this)),
-                    idx,
-                )),
-            );
-        }
-        let first_frame = *<base_SmallVector_fb147<*const FrameStateOp, 32>>::op_index(frame_states, 0);
-        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 32>);
-        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
-        let _new_inputs = rt::guard(new_inputs);
-        // Merging the parent frame states.
-        if (*first_frame).inlined {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_79d5::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_79d5,
-                >(this)));
-            let mut all_parent_frame_states_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_ed28d(
-                    &raw mut indices_to_merge,
-                    &mut FrameStateOp::parent_frame_state(frame_state).base,
-                );
-                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
-                    && FrameStateOp::parent_frame_state(first_frame)
-                        .base
-                        .op_eq(FrameStateOp::parent_frame_state(frame_state).base);
-            }
-            if all_parent_frame_states_are_the_same {
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::parent_frame_state(first_frame).base,
-                );
-            } else {
-                let merged_parent_frame_state = Self::turboshaft_MergeFrameState_Vector_const_OpIndex_43d37(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, merged_parent_frame_state);
-            }
-        }
-        // Merging the state values.
-        let mut i: i32 = 0;
-        while i < FrameStateOp::state_values_count(first_frame) as i32 {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_79d5::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_79d5,
-                >(this)));
-            let mut all_inputs_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(
-                    &raw mut indices_to_merge,
-                    &FrameStateOp::state_value(frame_state, i as usize),
-                );
-                all_inputs_are_the_same = all_inputs_are_the_same
-                    && FrameStateOp::state_value(first_frame, i as usize)
-                        .op_eq(FrameStateOp::state_value(frame_state, i as usize));
-            }
-            if all_inputs_are_the_same {
-                // This input does not need to be merged, since its identical for all of
-                // the frame states.
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::state_value(first_frame, i as usize),
-                );
-            } else {
-                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
-                let new_input = Self::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_61de6(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                    rep.base,
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, new_input);
-            }
-            i += 1;
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_95e7>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_ac15e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_79d5>(this)).base_GraphVisitor_eef9.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
-    }
-}
-
-impl VariableReducer<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
-    #[inline]
-    pub unsafe fn turboshaft_ctor_7db7f(this: *mut Self) {
-        RequiredOptimizationReducer::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::turboshaft_ctor_2f511(
-            this as *mut RequiredOptimizationReducer<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>,
-        );
-        VariableReducer_VariableTable::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::ctor(
-            &raw mut (*this).table_,
-            Assembler_GraphVisitor_d259::phase_zone(Self::Asm::<Assembler_GraphVisitor_d259>(this)),
-        );
-        (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_1e592>::new_usize(
-            Graph::block_count(Assembler_GraphVisitor_d259::input_graph(Self::Asm::<Assembler_GraphVisitor_d259>(this)))
-                as usize,
-            __Cr_optional_Snapshot_1e592::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Assembler_GraphVisitor_d259::phase_zone(Self::Asm::<Assembler_GraphVisitor_d259>(this)),
-        );
-        (*this).is_temporary_ = false;
-        (*this).variable_count_ = 0;
-        (*this).too_many_variables_bailouts_count_ = 0;
-        (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_9a288::new(Assembler_GraphVisitor_d259::phase_zone(Self::Asm::<
-                Assembler_GraphVisitor_d259,
-            >(this)));
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_ctor_Zone_ptr_usize_e91cf(
-            &raw mut (*this).loop_pending_phis_,
-            Assembler_GraphVisitor_d259::phase_zone(Self::Asm::<Assembler_GraphVisitor_d259>(this)),
-            0,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_dtor_bb1af(this: *mut Self) {
-        if (*this).too_many_variables_bailouts_count_ != 0 && (*v8_flags.p()).trace_turbo_bailouts.to_bool() {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        ostream::op_shl_u32(
-                            op_shl_char_traits_i8_i8_ptr(cout.p(), c"Bailing out from block cloning ".as_ptr()),
-                            (*this).too_many_variables_bailouts_count_,
-                        ),
-                        c" time".as_ptr(),
-                    ),
-                    if (*this).too_many_variables_bailouts_count_ > 1 { c"s".as_ptr() } else { rt::EMPTY.as_ptr() },
-                ),
-                c"\n".as_ptr(),
-            );
-        }
-        ZoneAbslFlatHashMap_BlockIndex_780c::internal_dtor_2716a(&raw mut (*this).loop_pending_phis_);
-        VariableReducer_VariableTable::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::dtor(
-            &raw mut (*this).table_,
-        );
-        RequiredOptimizationReducer::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::turboshaft_dtor_e41cf(
-            this as *mut RequiredOptimizationReducer<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_Bind_Block_ptr_51755(this: *mut Self, new_block: *mut Block) {
-        Self::SealAndSaveVariableSnapshot(this);
-        internal_ZoneVector_Snapshot_9a288::internal_clear_b4641(&raw mut (*this).predecessors_);
-        internal_ZoneVector_Snapshot_9a288::internal_reserve_usize_5e1d3(
-            &raw mut (*this).predecessors_,
-            Block::PredecessorCount(new_block) as usize,
-        );
-        let range_1 = Block::PredecessorsIterable(new_block);
-        let mut begin_1 = range_1.begin();
-        let end_1 = range_1.end();
-        while begin_1.op_ne(end_1) {
-            let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_1e592, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_9a288::internal_push_back_T_8c5cf(
-                &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_1e592::__Cr_value_f7c19(&raw mut pred_snapshot),
-            );
-            PredecessorIterator::op_inc(&raw mut begin_1);
-        }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<OpIndex, VariableData>>(
-            internal_ZoneVector_Snapshot_9a288::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_9a288::end(&raw mut (*this).predecessors_),
-        );
-        let merge_variables =
-            VariableReducer_Bind_Lambda::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> { this_: this };
-        ChangeTrackingSnapshotTable_VariableTable_e49d::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_d34ef(&raw mut (*this).table_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const merge_variables);
-        (*this).current_block_ = new_block;
-        if Block::IsLoop(new_block) {
-            // When starting a loop, we need to create a PendingLoopPhi for each
-            // currently active variable (except those that are marked as
-            // loop-invariant).
-            let active_loop_variables_begin =
-                IntrusiveSet_Variable_53cb::begin(&raw const (*this).table_.active_loop_variables.base);
-            let active_loop_variables_end =
-                IntrusiveSet_Variable_53cb::end(&raw const (*this).table_.active_loop_variables.base);
-            if IntrusiveSet_Variable_53cb_iterator::op_ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
-                let mut pending_phis =
-                    ZoneVector_pair_Variable_OpIndex::new(Assembler_GraphVisitor_d259::phase_zone(Self::Asm::<
-                        Assembler_GraphVisitor_d259,
-                    >(
-                        this
-                    )));
-                let mut begin_2 =
-                    IntrusiveSet_Variable_53cb::begin(&raw const (*this).table_.active_loop_variables.base);
-                let end_2 = IntrusiveSet_Variable_53cb::end(&raw const (*this).table_.active_loop_variables.base);
-                while IntrusiveSet_Variable_53cb_iterator::op_ne(&raw const begin_2, end_2) {
-                    let mut var = IntrusiveSet_Variable_53cb_iterator::base_op_deref_562dd(&raw mut begin_2);
-                    let rep = (*Variable::data(&raw mut var)).rep;
-                    let pending_loop_phi = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_4d23>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_b5166(&raw mut (*Self::Asm::<Assembler_GraphVisitor_d259>(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base.base, *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(&raw const (*this).table_.base.base, var), RegisterRepresentation::new_MaybeRegisterRepresentation(rep)));
-                    Self::turboshaft_SetVariable_Variable_OpIndex_e1a3d(this, var, pending_loop_phi.base);
-                    ZoneVector_pair_Variable_OpIndex::internal_push_back_T_687cb(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::new_V_Any_ref(var, pending_loop_phi),
-                    );
-                    IntrusiveSet_Variable_53cb_iterator::base_op_inc_f5863(&raw mut begin_2);
-                }
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::emplace_efc5(
-                    raw_hash_map_b5e4::op_index_BlockIndex_44fc(
-                        &raw mut (*this).loop_pending_phis_.base.base,
-                        &mut Block::index(new_block),
-                    ),
-                    &raw mut pending_phis,
-                );
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_ReduceGoto_Block_ptr_bool_e8566(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) -> V<None_> {
-        let result = V::<None_>::new_OpIndex(
-            UniformReducerAdapter_09ef::turboshaft_ReduceGoto_Block_ptr_bool_Block_ptr_bool_147_e6dc5(
-                this as *mut UniformReducerAdapter_09ef,
-                destination,
-                is_backedge,
-            ),
-        );
-        if !Block::IsBound(destination) {
-            return result;
-        }
-        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
-        // regular loop phis).
-        let it = raw_hash_set_567d::find_BlockIndex(
-            &raw mut (*this).loop_pending_phis_.base.base.base,
-            &Block::index(destination),
-        );
-        if container_internal_op_ne_iterator_ref_iterator_ref_258f9::<
-            FlatHashMapPolicy_BlockIndex_6995,
-            Hash<BlockIndex>,
-            __Cr_equal_to_7c429<BlockIndex>,
-            pair_const_BlockIndex_035c,
-            map_slot_type_BlockIndex_f6c8,
-        >(
-            &raw const it,
-            &raw_hash_set_567d::end::<map_slot_type_BlockIndex_f6c8>(
-                &raw mut (*this).loop_pending_phis_.base.base.base,
-            ),
-        ) {
-            let range_1 =
-                __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_value_cdb01(
-                    &raw mut (*raw_hash_set_567d_iterator::op_arrow(&raw const it)).second,
-                );
-            for at_1 in rt::each(
-                ZoneVector_pair_Variable_OpIndex::begin(range_1),
-                ZoneVector_pair_Variable_OpIndex::end(range_1),
-            ) {
-                let pair { first: var, second: pending_phi_idx } = *at_1;
-                let pending_phi = Operation::Cast_const::<PendingLoopPhiOp>(Assembler_GraphVisitor_d259::Get(
-                    Self::Asm::<Assembler_GraphVisitor_d259>(this),
-                    pending_phi_idx,
-                ));
-                Graph::Replace_PhiOp_9800(
-                    Assembler_GraphVisitor_d259::output_graph(Self::Asm::<Assembler_GraphVisitor_d259>(this)),
-                    pending_phi_idx,
-                    VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin_: &[PendingLoopPhiOp::first(pending_phi), Self::GetVariable(this, var)]
-                            as *const [OpIndex; 2] as *const OpIndex,
-                        __size_: 2,
-                    }),
-                    (*pending_phi).rep,
-                );
-            }
-        }
-        result
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_CanCreateNVariables_usize_abec2(this: *mut Self, n: usize) -> bool {
-        // Merges with many predecessors combined with many variables can quickly
-        // blow up memory since the SnapshotTable needs to create a state whose
-        // size can be up to number_of_predecessor*variable_count (note: in
-        // practice, it's often not quite variable_count but less since only
-        // variables that are live in at least one predecessor are counted). To
-        // avoid OOM or otherwise huge memory consumption, we thus stop creating
-        // variables (and bail out on optimizations that need variables) when this
-        // number becomes too large. I somewhat arbitrarily selected 100K here,
-        // which sounds high, but in terms of memory, it's just 100K*8=800KB, which
-        // is less than 1MB, which isn't going to amount for much in a function
-        // that is probably very large if it managed to reach this limit.
-        let kMaxAllowedMergeStateSize: u32 = 100_000;
-        let can_create = (Graph::max_merge_pred_count(Assembler_GraphVisitor_d259::input_graph(Self::Asm::<
-            Assembler_GraphVisitor_d259,
-        >(this))) as usize)
-            .wrapping_mul(((*this).variable_count_ as usize).wrapping_add(n))
-            < kMaxAllowedMergeStateSize as usize;
-        if !can_create {
-            (*this).too_many_variables_bailouts_count_ = (*this).too_many_variables_bailouts_count_.wrapping_add(1);
-        }
-        can_create
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_SetVariable_Variable_OpIndex_e1a3d(this: *mut Self, var: Variable, new_index: OpIndex) {
-        if Assembler_GraphVisitor_d259::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_d259>(
-            this,
-        )) {
-            return;
-        }
-        ChangeTrackingSnapshotTable_VariableTable_e49d::Set(&raw mut (*this).table_.base, var, new_index);
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_a7f86(
-        this: *mut Self,
-        inputs: base_Vector_d161b<OpIndex>,
-        maybe_rep: MaybeRegisterRepresentation,
-    ) -> OpIndex {
-        if op_ne_MaybeRegisterRepresentation(maybe_rep, MaybeRegisterRepresentation::None_()) {
-            // Every Operation that has a RegisterRepresentation can be merged with a
-            // simple Phi.
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_4d23>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_8544c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_d259>(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base.base, VectorOf_Vector_const_OpIndex_ref(inputs), RegisterRepresentation::new_MaybeRegisterRepresentation(maybe_rep))
-        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 }>(
-            Graph::Get(
-                Assembler_GraphVisitor_d259::output_graph(Self::Asm::<Assembler_GraphVisitor_d259>(this)),
-                *inputs.op_index(0),
-            ),
-        ) {
-            // Frame states need be be merged recursively, because they represent
-            // multiple scalar values that will lead to multiple phi nodes.
-            Self::turboshaft_MergeFrameState_Vector_const_OpIndex_ce9ee(this, inputs)
-        } else {
-            OpIndex::Invalid()
-        }
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_MergeFrameState_Vector_const_OpIndex_ce9ee(
-        this: *mut Self,
-        frame_states_indices: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        rt::local!(frame_states, base_SmallVector_fb147<*const FrameStateOp, 32>);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::ctor::<{ base_kInlineSize_ac348 }>(frame_states);
-        let _frame_states = rt::guard(frame_states);
-        <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_reserve_usize_1a041(
-            frame_states,
-            frame_states_indices.size(),
-        );
-        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
-            <base_SmallVector_fb147<*const FrameStateOp, 32>>::base_push_back_T_935c9(
-                frame_states,
-                Operation::Cast::<FrameStateOp>(Graph::Get(
-                    Assembler_GraphVisitor_d259::output_graph(Self::Asm::<Assembler_GraphVisitor_d259>(this)),
-                    idx,
-                )),
-            );
-        }
-        let first_frame = *<base_SmallVector_fb147<*const FrameStateOp, 32>>::op_index(frame_states, 0);
-        rt::local!(new_inputs, base_SmallVector_fb147<OpIndex, 32>);
-        <base_SmallVector_fb147<OpIndex, 32>>::ctor::<{ base_kInlineSize_ac348 }>(new_inputs);
-        let _new_inputs = rt::guard(new_inputs);
-        // Merging the parent frame states.
-        if (*first_frame).inlined {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_d259::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_d259,
-                >(this)));
-            let mut all_parent_frame_states_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_ed28d(
-                    &raw mut indices_to_merge,
-                    &mut FrameStateOp::parent_frame_state(frame_state).base,
-                );
-                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
-                    && FrameStateOp::parent_frame_state(first_frame)
-                        .base
-                        .op_eq(FrameStateOp::parent_frame_state(frame_state).base);
-            }
-            if all_parent_frame_states_are_the_same {
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::parent_frame_state(first_frame).base,
-                );
-            } else {
-                let merged_parent_frame_state = Self::turboshaft_MergeFrameState_Vector_const_OpIndex_ce9ee(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, merged_parent_frame_state);
-            }
-        }
-        // Merging the state values.
-        let mut i: i32 = 0;
-        while i < FrameStateOp::state_values_count(first_frame) as i32 {
-            let mut indices_to_merge =
-                ZoneVector::<OpIndex>::new(Assembler_GraphVisitor_d259::phase_zone(Self::Asm::<
-                    Assembler_GraphVisitor_d259,
-                >(this)));
-            let mut all_inputs_are_the_same = true;
-            for frame_state in rt::values(
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::begin(frame_states),
-                <base_SmallVector_fb147<*const FrameStateOp, 32>>::end(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(
-                    &raw mut indices_to_merge,
-                    &FrameStateOp::state_value(frame_state, i as usize),
-                );
-                all_inputs_are_the_same = all_inputs_are_the_same
-                    && FrameStateOp::state_value(first_frame, i as usize)
-                        .op_eq(FrameStateOp::state_value(frame_state, i as usize));
-            }
-            if all_inputs_are_the_same {
-                // This input does not need to be merged, since its identical for all of
-                // the frame states.
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(
-                    new_inputs,
-                    FrameStateOp::state_value(first_frame, i as usize),
-                );
-            } else {
-                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
-                let new_input = Self::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_a7f86(
-                    this,
-                    base_VectorOf_T_256_de741::<OpIndex>(&raw mut indices_to_merge).to_Vector_const_OpIndex_OpIndex(),
-                    rep.base,
-                );
-                <base_SmallVector_fb147<OpIndex, 32>>::base_push_back_T_935c9(new_inputs, new_input);
-            }
-            i += 1;
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_4d23>>::turboshaft_FrameState_AnyFrameState_Vector_const_OpIndex_bool_FrameStateData_ptr_42_a437c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_d259>(this)).base_GraphVisitor_4c4c.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 32>(new_inputs).to_Vector_const_OpIndex_OpIndex(), (*first_frame).inlined, (*first_frame).data).base
-    }
-}
-
-impl VariableReducer_Bind_Lambda<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
-    #[inline]
-    pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_eda91(
-        this: *const Self,
-        mut var: Variable,
-        predecessors: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        for idx in rt::values(predecessors.begin(), predecessors.end()) {
-            if !idx.valid() {
-                // If any of the predecessors' value is Invalid, then we shouldn't
-                // merge {var}.
-                return OpIndex::Invalid();
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<
-                { OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 },
-            >(Graph::Get(
-                Assembler_GraphVisitor_d67f::output_graph(VariableReducer::<
-                    BranchEliminationReducer<EmitProjectionReducer_a72d>,
-                >::Asm::<Assembler_GraphVisitor_d67f>(
-                    (*this).this_
-                )),
-                idx,
-            )) {
-                // Variables that once contain the root register never contain another
-                // value.
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_ba5e>>::turboshaft_LoadRootRegister_b509f(
-                    &raw mut (*VariableReducer::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::Asm::<
-                        Assembler_GraphVisitor_d67f,
-                    >((*this).this_))
-                    .base_GraphVisitor_cea6
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                );
-            }
-        }
-        VariableReducer::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_3aa3f((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
-    }
-}
-
-impl VariableReducer_2c3b_Bind_Lambda {
-    #[inline]
-    pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_24cfd(
-        this: *const Self,
-        mut var: Variable,
-        predecessors: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        for idx in rt::values(predecessors.begin(), predecessors.end()) {
-            if !idx.valid() {
-                // If any of the predecessors' value is Invalid, then we shouldn't
-                // merge {var}.
-                return OpIndex::Invalid();
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<
-                { OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 },
-            >(Graph::Get(
-                Assembler_GraphVisitor_edd0::output_graph(VariableReducer_2c3b::Asm::<Assembler_GraphVisitor_edd0>(
-                    (*this).this_,
-                )),
-                idx,
-            )) {
-                // Variables that once contain the root register never contain another
-                // value.
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_2364>>::turboshaft_LoadRootRegister_46985(
-                    &raw mut (*VariableReducer_2c3b::Asm::<Assembler_GraphVisitor_edd0>((*this).this_))
-                        .base_GraphVisitor_e067
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                );
-            }
-        }
-        VariableReducer_2c3b::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_7e514(
-            (*this).this_,
-            predecessors,
-            (*Variable::data(&raw mut var)).rep,
+        AssemblerOpInterface::<ReducerBase<GraphEmitterValueNumberingReducer>>::frame_state(
+            &raw mut (*Self::asm::<AssemblerValueNumberingReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterValueNumberingReducer>>,
+            vector_of::<SmallVector<OpIndex, 32>, OpIndex>(new_inputs).to_op_index_vector(),
+            (*first_frame).inlined,
+            (*first_frame).data,
         )
+        .base
     }
 }
 
-impl VariableReducer_Bind_Lambda<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
+impl
+    VariableReducer<
+        InstructionSelectionNormalizationReducer<
+            EmitProjectionReducerInstructionSelectionNormalizationReducerGraphVisitor,
+        >,
+    >
+{
     #[inline]
-    pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_f0f6c(
+    pub unsafe fn bind_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_instruction_selection_normalization_reducer(
+        this: *mut Self,
+        new_block: *mut Block,
+    ) {
+        Self::seal_and_save_variable_snapshot(this);
+        ZoneVectorSnapshotTableSnapshot_2::clear(&raw mut (*this).predecessors);
+        ZoneVectorSnapshotTableSnapshot_2::reserve(
+            &raw mut (*this).predecessors,
+            Block::predecessor_count(new_block) as usize,
+        );
+        let range = Block::predecessors_iterable(new_block);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let pred = begin.deref();
+            let mut pred_snapshot = *GrowingSidetable::<OptionalSnapshotTableSnapshot, BlockIndex>::index(
+                &raw mut (*this).block_to_snapshot_mapping.base,
+                Block::index(pred),
+            );
+            ZoneVectorSnapshotTableSnapshot_2::push_back(
+                &raw mut (*this).predecessors,
+                OptionalSnapshotTableSnapshot::value_mut(&raw mut pred_snapshot),
+            );
+            PredecessorIterator::inc(&raw mut begin);
+        }
+        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
+            ZoneVectorSnapshotTableSnapshot_2::begin(&raw mut (*this).predecessors),
+            ZoneVectorSnapshotTableSnapshot_2::end(&raw mut (*this).predecessors),
+        );
+        let merge_variables = VariableReducerBindClosure::<
+            InstructionSelectionNormalizationReducer<
+                EmitProjectionReducerInstructionSelectionNormalizationReducerGraphVisitor,
+            >,
+        > {
+            this_: this,
+        };
+        ChangeTrackingSnapshotTableVariableTable_15::start_new_snapshot_with_merge_fun::<
+            VariableReducerBindClosure<
+                InstructionSelectionNormalizationReducer<
+                    EmitProjectionReducerInstructionSelectionNormalizationReducerGraphVisitor,
+                >,
+            >,
+        >(
+            &raw mut (*this).table.base,
+            vector_of::<ZoneVectorSnapshotTableSnapshot_2, SnapshotTableSnapshot<OpIndex, VariableData>>(
+                &raw mut (*this).predecessors,
+            )
+            .to_snapshot_table_snapshot_vector(),
+            &raw const merge_variables,
+        );
+        (*this).current_block = new_block;
+        if Block::is_loop(new_block) {
+            // When starting a loop, we need to create a pending_loop_phi for each
+            // currently active variable (except those that are marked as
+            // loop-invariant).
+            let active_loop_variables_begin =
+                IntrusiveSetVariable_15::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end =
+                IntrusiveSetVariable_15::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIteratorVariable_15::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
+                let mut pending_phis =
+                    ZoneVectorVariable::new(AssemblerInstructionSelectionNormalizationReducerGraphVisitor::phase_zone(
+                        Self::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this),
+                    ));
+                let mut begin_2 = IntrusiveSetVariable_15::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSetVariable_15::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIteratorVariable_15::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIteratorVariable_15::deref(&raw mut begin_2);
+                    let rep = (*SnapshotTableKeyVariableData::data(&raw mut var)).rep;
+                    let pending_loop_phi = V::<Any>::from_op_index(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterInstructionSelectionNormalizationReducerGraphVisitor>,
+                    >::pending_loop_phi_op_index(
+                        &raw mut (*Self::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this))
+                            .base_reducer_stack
+                            as *mut AssemblerOpInterface<
+                                ReducerBase<GraphEmitterInstructionSelectionNormalizationReducerGraphVisitor>,
+                            >,
+                        *SnapshotTableVariableData::get_2(&raw const (*this).table.base.base, var),
+                        RegisterRepresentation::with_rep(rep),
+                    ));
+                    Self::set_variable::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(
+                        this,
+                        var,
+                        pending_loop_phi.base,
+                    );
+                    ZoneVectorVariable::push_back_move_3(
+                        &raw mut pending_phis,
+                        &mut pair::<SnapshotTableKeyVariableData, OpIndex>::with_u1_any(var, pending_loop_phi),
+                    );
+                    IntrusiveSetIteratorVariable_15::inc(&raw mut begin_2);
+                }
+                optional_2::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::emplace_variable(
+                    RawHashMapBlockIndex::index(
+                        &raw mut (*this).loop_pending_phis.base.base,
+                        &mut Block::index(new_block),
+                    ),
+                    &raw mut pending_phis,
+                );
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_instruction_selection_normalization_reducer(
+        this: *mut Self,
+        inputs: ConstVector<OpIndex>,
+        maybe_rep: MaybeRegisterRepresentation,
+    ) -> OpIndex {
+        if ne(maybe_rep, MaybeRegisterRepresentation::none()) {
+            // Every Operation that has a RegisterRepresentation can be merged with a
+            // simple Phi.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterInstructionSelectionNormalizationReducerGraphVisitor>>::phi_op_index(&raw mut (*Self::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterInstructionSelectionNormalizationReducerGraphVisitor>>, vector_of_op_index(inputs), RegisterRepresentation::with_rep(maybe_rep))
+        } else if Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get_mut(
+            AssemblerInstructionSelectionNormalizationReducerGraphVisitor::output_graph(Self::asm::<
+                AssemblerInstructionSelectionNormalizationReducerGraphVisitor,
+            >(this)),
+            *inputs.index(0),
+        )) {
+            // Frame states need be be merged recursively, because they represent
+            // multiple scalar values that will lead to multiple phi nodes.
+            Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_instruction_selection_normalization_reducer(this, inputs)
+        } else {
+            OpIndex::invalid()
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_instruction_selection_normalization_reducer(
+        this: *mut Self,
+        frame_states_indices: ConstVector<OpIndex>,
+    ) -> OpIndex {
+        rt::object!(
+            SmallVector<*const FrameStateOp, 32>,
+            frame_states = <SmallVector<*const FrameStateOp, 32>>::construct_6()
+        );
+        <SmallVector<*const FrameStateOp, 32>>::reserve(frame_states, frame_states_indices.size());
+        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
+            <SmallVector<*const FrameStateOp, 32>>::push_back(
+                frame_states,
+                Operation::cast::<FrameStateOp>(Graph::get_mut(
+                    AssemblerInstructionSelectionNormalizationReducerGraphVisitor::output_graph(Self::asm::<
+                        AssemblerInstructionSelectionNormalizationReducerGraphVisitor,
+                    >(
+                        this
+                    )),
+                    idx,
+                )),
+            );
+        }
+        let first_frame = *<SmallVector<*const FrameStateOp, 32>>::index(frame_states, 0);
+        rt::object!(SmallVector<OpIndex, 32>, new_inputs = <SmallVector<OpIndex, 32>>::construct_6());
+        // Merging the parent frame states.
+        if (*first_frame).inlined {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerInstructionSelectionNormalizationReducerGraphVisitor::phase_zone(
+                    Self::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this),
+                ));
+            let mut all_parent_frame_states_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back_move(
+                    &raw mut indices_to_merge,
+                    &mut FrameStateOp::parent_frame_state(frame_state).base,
+                );
+                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
+                    && FrameStateOp::parent_frame_state(first_frame)
+                        .base
+                        .eq(FrameStateOp::parent_frame_state(frame_state).base);
+            }
+            if all_parent_frame_states_are_the_same {
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
+            } else {
+                let merged_parent_frame_state = Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_instruction_selection_normalization_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector());
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, merged_parent_frame_state);
+            }
+        }
+        // Merging the state values.
+        let mut i: i32 = 0;
+        while i < FrameStateOp::state_values_count(first_frame) as i32 {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerInstructionSelectionNormalizationReducerGraphVisitor::phase_zone(
+                    Self::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this),
+                ));
+            let mut all_inputs_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back(
+                    &raw mut indices_to_merge,
+                    &FrameStateOp::state_value(frame_state, i as usize),
+                );
+                all_inputs_are_the_same = all_inputs_are_the_same
+                    && FrameStateOp::state_value(first_frame, i as usize)
+                        .eq(FrameStateOp::state_value(frame_state, i as usize));
+            }
+            if all_inputs_are_the_same {
+                // This input does not need to be merged, since its identical for all of
+                // the frame states.
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
+            } else {
+                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
+                let new_input = Self::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_instruction_selection_normalization_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(), rep.base);
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, new_input);
+            }
+            i += 1;
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitterInstructionSelectionNormalizationReducerGraphVisitor>>::frame_state(&raw mut (*Self::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterInstructionSelectionNormalizationReducerGraphVisitor>>, vector_of::<SmallVector<OpIndex, 32>, OpIndex>(new_inputs).to_op_index_vector(), (*first_frame).inlined, (*first_frame).data).base
+    }
+}
+
+impl VariableReducer<LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>> {
+    #[inline]
+    pub unsafe fn bind_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_late_load_elimination_reducer(
+        this: *mut Self,
+        new_block: *mut Block,
+    ) {
+        Self::seal_and_save_variable_snapshot(this);
+        ZoneVectorSnapshotTableSnapshot_2::clear(&raw mut (*this).predecessors);
+        ZoneVectorSnapshotTableSnapshot_2::reserve(
+            &raw mut (*this).predecessors,
+            Block::predecessor_count(new_block) as usize,
+        );
+        let range = Block::predecessors_iterable(new_block);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let pred = begin.deref();
+            let mut pred_snapshot = *GrowingSidetable::<OptionalSnapshotTableSnapshot, BlockIndex>::index(
+                &raw mut (*this).block_to_snapshot_mapping.base,
+                Block::index(pred),
+            );
+            ZoneVectorSnapshotTableSnapshot_2::push_back(
+                &raw mut (*this).predecessors,
+                OptionalSnapshotTableSnapshot::value_mut(&raw mut pred_snapshot),
+            );
+            PredecessorIterator::inc(&raw mut begin);
+        }
+        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
+            ZoneVectorSnapshotTableSnapshot_2::begin(&raw mut (*this).predecessors),
+            ZoneVectorSnapshotTableSnapshot_2::end(&raw mut (*this).predecessors),
+        );
+        let merge_variables = VariableReducerBindClosure::<
+            LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>,
+        > {
+            this_: this,
+        };
+        ChangeTrackingSnapshotTableVariableTable_17::start_new_snapshot_with_merge_fun::<
+            VariableReducerBindClosure<LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>>,
+        >(
+            &raw mut (*this).table.base,
+            vector_of::<ZoneVectorSnapshotTableSnapshot_2, SnapshotTableSnapshot<OpIndex, VariableData>>(
+                &raw mut (*this).predecessors,
+            )
+            .to_snapshot_table_snapshot_vector(),
+            &raw const merge_variables,
+        );
+        (*this).current_block = new_block;
+        if Block::is_loop(new_block) {
+            // When starting a loop, we need to create a pending_loop_phi for each
+            // currently active variable (except those that are marked as
+            // loop-invariant).
+            let active_loop_variables_begin =
+                IntrusiveSetVariable_17::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end =
+                IntrusiveSetVariable_17::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIteratorVariable_17::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
+                let mut pending_phis =
+                    ZoneVectorVariable::new(AssemblerLateLoadEliminationReducer::phase_zone(Self::asm::<
+                        AssemblerLateLoadEliminationReducer,
+                    >(
+                        this
+                    )));
+                let mut begin_2 = IntrusiveSetVariable_17::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSetVariable_17::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIteratorVariable_17::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIteratorVariable_17::deref(&raw mut begin_2);
+                    let rep = (*SnapshotTableKeyVariableData::data(&raw mut var)).rep;
+                    let pending_loop_phi = V::<Any>::from_op_index(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterLateLoadEliminationReducerGraphVisitor>,
+                    >::pending_loop_phi_op_index(
+                        &raw mut (*Self::asm::<AssemblerLateLoadEliminationReducer>(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<
+                                ReducerBase<GraphEmitterLateLoadEliminationReducerGraphVisitor>,
+                            >,
+                        *SnapshotTableVariableData::get_2(&raw const (*this).table.base.base, var),
+                        RegisterRepresentation::with_rep(rep),
+                    ));
+                    Self::set_variable::<AssemblerLateLoadEliminationReducer>(this, var, pending_loop_phi.base);
+                    ZoneVectorVariable::push_back_move_3(
+                        &raw mut pending_phis,
+                        &mut pair::<SnapshotTableKeyVariableData, OpIndex>::with_u1_any(var, pending_loop_phi),
+                    );
+                    IntrusiveSetIteratorVariable_17::inc(&raw mut begin_2);
+                }
+                optional_2::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::emplace_variable(
+                    RawHashMapBlockIndex::index(
+                        &raw mut (*this).loop_pending_phis.base.base,
+                        &mut Block::index(new_block),
+                    ),
+                    &raw mut pending_phis,
+                );
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_late_load_elimination_reducer(
+        this: *mut Self,
+        inputs: ConstVector<OpIndex>,
+        maybe_rep: MaybeRegisterRepresentation,
+    ) -> OpIndex {
+        if ne(maybe_rep, MaybeRegisterRepresentation::none()) {
+            // Every Operation that has a RegisterRepresentation can be merged with a
+            // simple Phi.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterLateLoadEliminationReducerGraphVisitor>>::phi_op_index(
+                &raw mut (*Self::asm::<AssemblerLateLoadEliminationReducer>(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateLoadEliminationReducerGraphVisitor>>,
+                vector_of_op_index(inputs),
+                RegisterRepresentation::with_rep(maybe_rep),
+            )
+        } else if Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get_mut(
+            AssemblerLateLoadEliminationReducer::output_graph(Self::asm::<AssemblerLateLoadEliminationReducer>(this)),
+            *inputs.index(0),
+        )) {
+            // Frame states need be be merged recursively, because they represent
+            // multiple scalar values that will lead to multiple phi nodes.
+            Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_late_load_elimination_reducer(this, inputs)
+        } else {
+            OpIndex::invalid()
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_late_load_elimination_reducer(
+        this: *mut Self,
+        frame_states_indices: ConstVector<OpIndex>,
+    ) -> OpIndex {
+        rt::object!(
+            SmallVector<*const FrameStateOp, 32>,
+            frame_states = <SmallVector<*const FrameStateOp, 32>>::construct_6()
+        );
+        <SmallVector<*const FrameStateOp, 32>>::reserve(frame_states, frame_states_indices.size());
+        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
+            <SmallVector<*const FrameStateOp, 32>>::push_back(
+                frame_states,
+                Operation::cast::<FrameStateOp>(Graph::get_mut(
+                    AssemblerLateLoadEliminationReducer::output_graph(
+                        Self::asm::<AssemblerLateLoadEliminationReducer>(this),
+                    ),
+                    idx,
+                )),
+            );
+        }
+        let first_frame = *<SmallVector<*const FrameStateOp, 32>>::index(frame_states, 0);
+        rt::object!(SmallVector<OpIndex, 32>, new_inputs = <SmallVector<OpIndex, 32>>::construct_6());
+        // Merging the parent frame states.
+        if (*first_frame).inlined {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerLateLoadEliminationReducer::phase_zone(Self::asm::<
+                    AssemblerLateLoadEliminationReducer,
+                >(this)));
+            let mut all_parent_frame_states_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back_move(
+                    &raw mut indices_to_merge,
+                    &mut FrameStateOp::parent_frame_state(frame_state).base,
+                );
+                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
+                    && FrameStateOp::parent_frame_state(first_frame)
+                        .base
+                        .eq(FrameStateOp::parent_frame_state(frame_state).base);
+            }
+            if all_parent_frame_states_are_the_same {
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
+            } else {
+                let merged_parent_frame_state = Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_late_load_elimination_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector());
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, merged_parent_frame_state);
+            }
+        }
+        // Merging the state values.
+        let mut i: i32 = 0;
+        while i < FrameStateOp::state_values_count(first_frame) as i32 {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerLateLoadEliminationReducer::phase_zone(Self::asm::<
+                    AssemblerLateLoadEliminationReducer,
+                >(this)));
+            let mut all_inputs_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back(
+                    &raw mut indices_to_merge,
+                    &FrameStateOp::state_value(frame_state, i as usize),
+                );
+                all_inputs_are_the_same = all_inputs_are_the_same
+                    && FrameStateOp::state_value(first_frame, i as usize)
+                        .eq(FrameStateOp::state_value(frame_state, i as usize));
+            }
+            if all_inputs_are_the_same {
+                // This input does not need to be merged, since its identical for all of
+                // the frame states.
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
+            } else {
+                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
+                let new_input = Self::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_late_load_elimination_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(), rep.base);
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, new_input);
+            }
+            i += 1;
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitterLateLoadEliminationReducerGraphVisitor>>::frame_state(
+            &raw mut (*Self::asm::<AssemblerLateLoadEliminationReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateLoadEliminationReducerGraphVisitor>>,
+            vector_of::<SmallVector<OpIndex, 32>, OpIndex>(new_inputs).to_op_index_vector(),
+            (*first_frame).inlined,
+            (*first_frame).data,
+        )
+        .base
+    }
+}
+
+impl VariableReducer<LoadStoreSimplificationReducer<EmitProjectionReducerLoadStoreSimplificationReducerGraphVisitor>> {
+    #[inline]
+    pub unsafe fn bind_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_load_store_simplification_reducer(
+        this: *mut Self,
+        new_block: *mut Block,
+    ) {
+        Self::seal_and_save_variable_snapshot(this);
+        ZoneVectorSnapshotTableSnapshot_2::clear(&raw mut (*this).predecessors);
+        ZoneVectorSnapshotTableSnapshot_2::reserve(
+            &raw mut (*this).predecessors,
+            Block::predecessor_count(new_block) as usize,
+        );
+        let range = Block::predecessors_iterable(new_block);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let pred = begin.deref();
+            let mut pred_snapshot = *GrowingSidetable::<OptionalSnapshotTableSnapshot, BlockIndex>::index(
+                &raw mut (*this).block_to_snapshot_mapping.base,
+                Block::index(pred),
+            );
+            ZoneVectorSnapshotTableSnapshot_2::push_back(
+                &raw mut (*this).predecessors,
+                OptionalSnapshotTableSnapshot::value_mut(&raw mut pred_snapshot),
+            );
+            PredecessorIterator::inc(&raw mut begin);
+        }
+        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
+            ZoneVectorSnapshotTableSnapshot_2::begin(&raw mut (*this).predecessors),
+            ZoneVectorSnapshotTableSnapshot_2::end(&raw mut (*this).predecessors),
+        );
+        let merge_variables = VariableReducerBindClosure::<
+            LoadStoreSimplificationReducer<EmitProjectionReducerLoadStoreSimplificationReducerGraphVisitor>,
+        > {
+            this_: this,
+        };
+        ChangeTrackingSnapshotTableVariableTable_18::start_new_snapshot_with_merge_fun::<
+            VariableReducerBindClosure<
+                LoadStoreSimplificationReducer<EmitProjectionReducerLoadStoreSimplificationReducerGraphVisitor>,
+            >,
+        >(
+            &raw mut (*this).table.base,
+            vector_of::<ZoneVectorSnapshotTableSnapshot_2, SnapshotTableSnapshot<OpIndex, VariableData>>(
+                &raw mut (*this).predecessors,
+            )
+            .to_snapshot_table_snapshot_vector(),
+            &raw const merge_variables,
+        );
+        (*this).current_block = new_block;
+        if Block::is_loop(new_block) {
+            // When starting a loop, we need to create a pending_loop_phi for each
+            // currently active variable (except those that are marked as
+            // loop-invariant).
+            let active_loop_variables_begin =
+                IntrusiveSetVariable_18::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end =
+                IntrusiveSetVariable_18::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIteratorVariable_18::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
+                let mut pending_phis =
+                    ZoneVectorVariable::new(AssemblerLoadStoreSimplificationReducer::phase_zone(Self::asm::<
+                        AssemblerLoadStoreSimplificationReducer,
+                    >(
+                        this
+                    )));
+                let mut begin_2 = IntrusiveSetVariable_18::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSetVariable_18::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIteratorVariable_18::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIteratorVariable_18::deref(&raw mut begin_2);
+                    let rep = (*SnapshotTableKeyVariableData::data(&raw mut var)).rep;
+                    let pending_loop_phi = V::<Any>::from_op_index(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterLoadStoreSimplificationReducerGraphVisitor>,
+                    >::pending_loop_phi_op_index(
+                        &raw mut (*Self::asm::<AssemblerLoadStoreSimplificationReducer>(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<
+                                ReducerBase<GraphEmitterLoadStoreSimplificationReducerGraphVisitor>,
+                            >,
+                        *SnapshotTableVariableData::get_2(&raw const (*this).table.base.base, var),
+                        RegisterRepresentation::with_rep(rep),
+                    ));
+                    Self::set_variable::<AssemblerLoadStoreSimplificationReducer>(this, var, pending_loop_phi.base);
+                    ZoneVectorVariable::push_back_move_3(
+                        &raw mut pending_phis,
+                        &mut pair::<SnapshotTableKeyVariableData, OpIndex>::with_u1_any(var, pending_loop_phi),
+                    );
+                    IntrusiveSetIteratorVariable_18::inc(&raw mut begin_2);
+                }
+                optional_2::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::emplace_variable(
+                    RawHashMapBlockIndex::index(
+                        &raw mut (*this).loop_pending_phis.base.base,
+                        &mut Block::index(new_block),
+                    ),
+                    &raw mut pending_phis,
+                );
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_load_store_simplification_reducer(
+        this: *mut Self,
+        inputs: ConstVector<OpIndex>,
+        maybe_rep: MaybeRegisterRepresentation,
+    ) -> OpIndex {
+        if ne(maybe_rep, MaybeRegisterRepresentation::none()) {
+            // Every Operation that has a RegisterRepresentation can be merged with a
+            // simple Phi.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterLoadStoreSimplificationReducerGraphVisitor>>::phi_op_index(
+                &raw mut (*Self::asm::<AssemblerLoadStoreSimplificationReducer>(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoadStoreSimplificationReducerGraphVisitor>>,
+                vector_of_op_index(inputs),
+                RegisterRepresentation::with_rep(maybe_rep),
+            )
+        } else if Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get_mut(
+            AssemblerLoadStoreSimplificationReducer::output_graph(
+                Self::asm::<AssemblerLoadStoreSimplificationReducer>(this),
+            ),
+            *inputs.index(0),
+        )) {
+            // Frame states need be be merged recursively, because they represent
+            // multiple scalar values that will lead to multiple phi nodes.
+            Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_load_store_simplification_reducer(this, inputs)
+        } else {
+            OpIndex::invalid()
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_load_store_simplification_reducer(
+        this: *mut Self,
+        frame_states_indices: ConstVector<OpIndex>,
+    ) -> OpIndex {
+        rt::object!(
+            SmallVector<*const FrameStateOp, 32>,
+            frame_states = <SmallVector<*const FrameStateOp, 32>>::construct_6()
+        );
+        <SmallVector<*const FrameStateOp, 32>>::reserve(frame_states, frame_states_indices.size());
+        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
+            <SmallVector<*const FrameStateOp, 32>>::push_back(
+                frame_states,
+                Operation::cast::<FrameStateOp>(Graph::get_mut(
+                    AssemblerLoadStoreSimplificationReducer::output_graph(Self::asm::<
+                        AssemblerLoadStoreSimplificationReducer,
+                    >(this)),
+                    idx,
+                )),
+            );
+        }
+        let first_frame = *<SmallVector<*const FrameStateOp, 32>>::index(frame_states, 0);
+        rt::object!(SmallVector<OpIndex, 32>, new_inputs = <SmallVector<OpIndex, 32>>::construct_6());
+        // Merging the parent frame states.
+        if (*first_frame).inlined {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerLoadStoreSimplificationReducer::phase_zone(Self::asm::<
+                    AssemblerLoadStoreSimplificationReducer,
+                >(this)));
+            let mut all_parent_frame_states_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back_move(
+                    &raw mut indices_to_merge,
+                    &mut FrameStateOp::parent_frame_state(frame_state).base,
+                );
+                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
+                    && FrameStateOp::parent_frame_state(first_frame)
+                        .base
+                        .eq(FrameStateOp::parent_frame_state(frame_state).base);
+            }
+            if all_parent_frame_states_are_the_same {
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
+            } else {
+                let merged_parent_frame_state = Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_load_store_simplification_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector());
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, merged_parent_frame_state);
+            }
+        }
+        // Merging the state values.
+        let mut i: i32 = 0;
+        while i < FrameStateOp::state_values_count(first_frame) as i32 {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerLoadStoreSimplificationReducer::phase_zone(Self::asm::<
+                    AssemblerLoadStoreSimplificationReducer,
+                >(this)));
+            let mut all_inputs_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back(
+                    &raw mut indices_to_merge,
+                    &FrameStateOp::state_value(frame_state, i as usize),
+                );
+                all_inputs_are_the_same = all_inputs_are_the_same
+                    && FrameStateOp::state_value(first_frame, i as usize)
+                        .eq(FrameStateOp::state_value(frame_state, i as usize));
+            }
+            if all_inputs_are_the_same {
+                // This input does not need to be merged, since its identical for all of
+                // the frame states.
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
+            } else {
+                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
+                let new_input = Self::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_load_store_simplification_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(), rep.base);
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, new_input);
+            }
+            i += 1;
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitterLoadStoreSimplificationReducerGraphVisitor>>::frame_state(
+            &raw mut (*Self::asm::<AssemblerLoadStoreSimplificationReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoadStoreSimplificationReducerGraphVisitor>>,
+            vector_of::<SmallVector<OpIndex, 32>, OpIndex>(new_inputs).to_op_index_vector(),
+            (*first_frame).inlined,
+            (*first_frame).data,
+        )
+        .base
+    }
+}
+
+impl VariableReducer<LoopPeelingReducerAssembler> {
+    #[inline]
+    pub unsafe fn bind_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_loop_peeling_reducer(
+        this: *mut Self,
+        new_block: *mut Block,
+    ) {
+        Self::seal_and_save_variable_snapshot(this);
+        ZoneVectorSnapshotTableSnapshot_2::clear(&raw mut (*this).predecessors);
+        ZoneVectorSnapshotTableSnapshot_2::reserve(
+            &raw mut (*this).predecessors,
+            Block::predecessor_count(new_block) as usize,
+        );
+        let range = Block::predecessors_iterable(new_block);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let pred = begin.deref();
+            let mut pred_snapshot = *GrowingSidetable::<OptionalSnapshotTableSnapshot, BlockIndex>::index(
+                &raw mut (*this).block_to_snapshot_mapping.base,
+                Block::index(pred),
+            );
+            ZoneVectorSnapshotTableSnapshot_2::push_back(
+                &raw mut (*this).predecessors,
+                OptionalSnapshotTableSnapshot::value_mut(&raw mut pred_snapshot),
+            );
+            PredecessorIterator::inc(&raw mut begin);
+        }
+        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
+            ZoneVectorSnapshotTableSnapshot_2::begin(&raw mut (*this).predecessors),
+            ZoneVectorSnapshotTableSnapshot_2::end(&raw mut (*this).predecessors),
+        );
+        let merge_variables = VariableReducerBindClosure::<LoopPeelingReducerAssembler> { this_: this };
+        ChangeTrackingSnapshotTableVariableTable_20::start_new_snapshot_with_merge_fun::<
+            VariableReducerBindClosure<LoopPeelingReducerAssembler>,
+        >(
+            &raw mut (*this).table.base,
+            vector_of::<ZoneVectorSnapshotTableSnapshot_2, SnapshotTableSnapshot<OpIndex, VariableData>>(
+                &raw mut (*this).predecessors,
+            )
+            .to_snapshot_table_snapshot_vector(),
+            &raw const merge_variables,
+        );
+        (*this).current_block = new_block;
+        if Block::is_loop(new_block) {
+            // When starting a loop, we need to create a pending_loop_phi for each
+            // currently active variable (except those that are marked as
+            // loop-invariant).
+            let active_loop_variables_begin =
+                IntrusiveSetVariable_20::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end =
+                IntrusiveSetVariable_20::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIteratorVariable_20::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
+                let mut pending_phis =
+                    ZoneVectorVariable::new(AssemblerLoopPeelingReducer::phase_zone(Self::asm::<
+                        AssemblerLoopPeelingReducer,
+                    >(this)));
+                let mut begin_2 = IntrusiveSetVariable_20::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSetVariable_20::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIteratorVariable_20::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIteratorVariable_20::deref(&raw mut begin_2);
+                    let rep = (*SnapshotTableKeyVariableData::data(&raw mut var)).rep;
+                    let pending_loop_phi = V::<Any>::from_op_index(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterLoopPeelingReducerGraphVisitor>,
+                    >::pending_loop_phi_op_index(
+                        &raw mut (*Self::asm::<AssemblerLoopPeelingReducer>(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoopPeelingReducerGraphVisitor>>,
+                        *SnapshotTableVariableData::get_2(&raw const (*this).table.base.base, var),
+                        RegisterRepresentation::with_rep(rep),
+                    ));
+                    Self::set_variable::<AssemblerLoopPeelingReducer>(this, var, pending_loop_phi.base);
+                    ZoneVectorVariable::push_back_move_3(
+                        &raw mut pending_phis,
+                        &mut pair::<SnapshotTableKeyVariableData, OpIndex>::with_u1_any(var, pending_loop_phi),
+                    );
+                    IntrusiveSetIteratorVariable_20::inc(&raw mut begin_2);
+                }
+                optional_2::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::emplace_variable(
+                    RawHashMapBlockIndex::index(
+                        &raw mut (*this).loop_pending_phis.base.base,
+                        &mut Block::index(new_block),
+                    ),
+                    &raw mut pending_phis,
+                );
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_loop_peeling_reducer(
+        this: *mut Self,
+        inputs: ConstVector<OpIndex>,
+        maybe_rep: MaybeRegisterRepresentation,
+    ) -> OpIndex {
+        if ne(maybe_rep, MaybeRegisterRepresentation::none()) {
+            // Every Operation that has a RegisterRepresentation can be merged with a
+            // simple Phi.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterLoopPeelingReducerGraphVisitor>>::phi_op_index(
+                &raw mut (*Self::asm::<AssemblerLoopPeelingReducer>(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoopPeelingReducerGraphVisitor>>,
+                vector_of_op_index(inputs),
+                RegisterRepresentation::with_rep(maybe_rep),
+            )
+        } else if Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get_mut(
+            AssemblerLoopPeelingReducer::output_graph(Self::asm::<AssemblerLoopPeelingReducer>(this)),
+            *inputs.index(0),
+        )) {
+            // Frame states need be be merged recursively, because they represent
+            // multiple scalar values that will lead to multiple phi nodes.
+            Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_loop_peeling_reducer(this, inputs)
+        } else {
+            OpIndex::invalid()
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_loop_peeling_reducer(
+        this: *mut Self,
+        frame_states_indices: ConstVector<OpIndex>,
+    ) -> OpIndex {
+        rt::object!(
+            SmallVector<*const FrameStateOp, 32>,
+            frame_states = <SmallVector<*const FrameStateOp, 32>>::construct_6()
+        );
+        <SmallVector<*const FrameStateOp, 32>>::reserve(frame_states, frame_states_indices.size());
+        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
+            <SmallVector<*const FrameStateOp, 32>>::push_back(
+                frame_states,
+                Operation::cast::<FrameStateOp>(Graph::get_mut(
+                    AssemblerLoopPeelingReducer::output_graph(Self::asm::<AssemblerLoopPeelingReducer>(this)),
+                    idx,
+                )),
+            );
+        }
+        let first_frame = *<SmallVector<*const FrameStateOp, 32>>::index(frame_states, 0);
+        rt::object!(SmallVector<OpIndex, 32>, new_inputs = <SmallVector<OpIndex, 32>>::construct_6());
+        // Merging the parent frame states.
+        if (*first_frame).inlined {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerLoopPeelingReducer::phase_zone(Self::asm::<
+                    AssemblerLoopPeelingReducer,
+                >(this)));
+            let mut all_parent_frame_states_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back_move(
+                    &raw mut indices_to_merge,
+                    &mut FrameStateOp::parent_frame_state(frame_state).base,
+                );
+                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
+                    && FrameStateOp::parent_frame_state(first_frame)
+                        .base
+                        .eq(FrameStateOp::parent_frame_state(frame_state).base);
+            }
+            if all_parent_frame_states_are_the_same {
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
+            } else {
+                let merged_parent_frame_state = Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_loop_peeling_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector());
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, merged_parent_frame_state);
+            }
+        }
+        // Merging the state values.
+        let mut i: i32 = 0;
+        while i < FrameStateOp::state_values_count(first_frame) as i32 {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerLoopPeelingReducer::phase_zone(Self::asm::<
+                    AssemblerLoopPeelingReducer,
+                >(this)));
+            let mut all_inputs_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back(
+                    &raw mut indices_to_merge,
+                    &FrameStateOp::state_value(frame_state, i as usize),
+                );
+                all_inputs_are_the_same = all_inputs_are_the_same
+                    && FrameStateOp::state_value(first_frame, i as usize)
+                        .eq(FrameStateOp::state_value(frame_state, i as usize));
+            }
+            if all_inputs_are_the_same {
+                // This input does not need to be merged, since its identical for all of
+                // the frame states.
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
+            } else {
+                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
+                let new_input = Self::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_loop_peeling_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(), rep.base);
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, new_input);
+            }
+            i += 1;
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitterLoopPeelingReducerGraphVisitor>>::frame_state(
+            &raw mut (*Self::asm::<AssemblerLoopPeelingReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoopPeelingReducerGraphVisitor>>,
+            vector_of::<SmallVector<OpIndex, 32>, OpIndex>(new_inputs).to_op_index_vector(),
+            (*first_frame).inlined,
+            (*first_frame).data,
+        )
+        .base
+    }
+}
+
+impl VariableReducer<MachineLoweringReducer<EmitProjectionReducerMachineLoweringReducer>> {
+    #[inline]
+    pub unsafe fn bind_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_lowering_reducer(
+        this: *mut Self,
+        new_block: *mut Block,
+    ) {
+        Self::seal_and_save_variable_snapshot(this);
+        ZoneVectorSnapshotTableSnapshot_2::clear(&raw mut (*this).predecessors);
+        ZoneVectorSnapshotTableSnapshot_2::reserve(
+            &raw mut (*this).predecessors,
+            Block::predecessor_count(new_block) as usize,
+        );
+        let range = Block::predecessors_iterable(new_block);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let pred = begin.deref();
+            let mut pred_snapshot = *GrowingSidetable::<OptionalSnapshotTableSnapshot, BlockIndex>::index(
+                &raw mut (*this).block_to_snapshot_mapping.base,
+                Block::index(pred),
+            );
+            ZoneVectorSnapshotTableSnapshot_2::push_back(
+                &raw mut (*this).predecessors,
+                OptionalSnapshotTableSnapshot::value_mut(&raw mut pred_snapshot),
+            );
+            PredecessorIterator::inc(&raw mut begin);
+        }
+        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
+            ZoneVectorSnapshotTableSnapshot_2::begin(&raw mut (*this).predecessors),
+            ZoneVectorSnapshotTableSnapshot_2::end(&raw mut (*this).predecessors),
+        );
+        let merge_variables =
+            VariableReducerBindClosure::<MachineLoweringReducer<EmitProjectionReducerMachineLoweringReducer>> {
+                this_: this,
+            };
+        ChangeTrackingSnapshotTableVariableTable_24::start_new_snapshot_with_merge_fun::<
+            VariableReducerBindClosure<MachineLoweringReducer<EmitProjectionReducerMachineLoweringReducer>>,
+        >(
+            &raw mut (*this).table.base,
+            vector_of::<ZoneVectorSnapshotTableSnapshot_2, SnapshotTableSnapshot<OpIndex, VariableData>>(
+                &raw mut (*this).predecessors,
+            )
+            .to_snapshot_table_snapshot_vector(),
+            &raw const merge_variables,
+        );
+        (*this).current_block = new_block;
+        if Block::is_loop(new_block) {
+            // When starting a loop, we need to create a pending_loop_phi for each
+            // currently active variable (except those that are marked as
+            // loop-invariant).
+            let active_loop_variables_begin =
+                IntrusiveSetVariable_24::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end =
+                IntrusiveSetVariable_24::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIteratorVariable_24::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
+                let mut pending_phis =
+                    ZoneVectorVariable::new(AssemblerMachineLoweringReducer::phase_zone(Self::asm::<
+                        AssemblerMachineLoweringReducer,
+                    >(this)));
+                let mut begin_2 = IntrusiveSetVariable_24::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSetVariable_24::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIteratorVariable_24::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIteratorVariable_24::deref(&raw mut begin_2);
+                    let rep = (*SnapshotTableKeyVariableData::data(&raw mut var)).rep;
+                    let pending_loop_phi = V::<Any>::from_op_index(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterMachineLoweringReducer>,
+                    >::pending_loop_phi_op_index(
+                        &raw mut (*Self::asm::<AssemblerMachineLoweringReducer>(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineLoweringReducer>>,
+                        *SnapshotTableVariableData::get_2(&raw const (*this).table.base.base, var),
+                        RegisterRepresentation::with_rep(rep),
+                    ));
+                    Self::set_variable::<AssemblerMachineLoweringReducer>(this, var, pending_loop_phi.base);
+                    ZoneVectorVariable::push_back_move_3(
+                        &raw mut pending_phis,
+                        &mut pair::<SnapshotTableKeyVariableData, OpIndex>::with_u1_any(var, pending_loop_phi),
+                    );
+                    IntrusiveSetIteratorVariable_24::inc(&raw mut begin_2);
+                }
+                optional_2::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::emplace_variable(
+                    RawHashMapBlockIndex::index(
+                        &raw mut (*this).loop_pending_phis.base.base,
+                        &mut Block::index(new_block),
+                    ),
+                    &raw mut pending_phis,
+                );
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_lowering_reducer(
+        this: *mut Self,
+        inputs: ConstVector<OpIndex>,
+        maybe_rep: MaybeRegisterRepresentation,
+    ) -> OpIndex {
+        if ne(maybe_rep, MaybeRegisterRepresentation::none()) {
+            // Every Operation that has a RegisterRepresentation can be merged with a
+            // simple Phi.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterMachineLoweringReducer>>::phi_op_index(
+                &raw mut (*Self::asm::<AssemblerMachineLoweringReducer>(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineLoweringReducer>>,
+                vector_of_op_index(inputs),
+                RegisterRepresentation::with_rep(maybe_rep),
+            )
+        } else if Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get_mut(
+            AssemblerMachineLoweringReducer::output_graph(Self::asm::<AssemblerMachineLoweringReducer>(this)),
+            *inputs.index(0),
+        )) {
+            // Frame states need be be merged recursively, because they represent
+            // multiple scalar values that will lead to multiple phi nodes.
+            Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_lowering_reducer(this, inputs)
+        } else {
+            OpIndex::invalid()
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_lowering_reducer(
+        this: *mut Self,
+        frame_states_indices: ConstVector<OpIndex>,
+    ) -> OpIndex {
+        rt::object!(
+            SmallVector<*const FrameStateOp, 32>,
+            frame_states = <SmallVector<*const FrameStateOp, 32>>::construct_6()
+        );
+        <SmallVector<*const FrameStateOp, 32>>::reserve(frame_states, frame_states_indices.size());
+        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
+            <SmallVector<*const FrameStateOp, 32>>::push_back(
+                frame_states,
+                Operation::cast::<FrameStateOp>(Graph::get_mut(
+                    AssemblerMachineLoweringReducer::output_graph(Self::asm::<AssemblerMachineLoweringReducer>(this)),
+                    idx,
+                )),
+            );
+        }
+        let first_frame = *<SmallVector<*const FrameStateOp, 32>>::index(frame_states, 0);
+        rt::object!(SmallVector<OpIndex, 32>, new_inputs = <SmallVector<OpIndex, 32>>::construct_6());
+        // Merging the parent frame states.
+        if (*first_frame).inlined {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerMachineLoweringReducer::phase_zone(Self::asm::<
+                    AssemblerMachineLoweringReducer,
+                >(this)));
+            let mut all_parent_frame_states_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back_move(
+                    &raw mut indices_to_merge,
+                    &mut FrameStateOp::parent_frame_state(frame_state).base,
+                );
+                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
+                    && FrameStateOp::parent_frame_state(first_frame)
+                        .base
+                        .eq(FrameStateOp::parent_frame_state(frame_state).base);
+            }
+            if all_parent_frame_states_are_the_same {
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
+            } else {
+                let merged_parent_frame_state = Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_lowering_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector());
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, merged_parent_frame_state);
+            }
+        }
+        // Merging the state values.
+        let mut i: i32 = 0;
+        while i < FrameStateOp::state_values_count(first_frame) as i32 {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerMachineLoweringReducer::phase_zone(Self::asm::<
+                    AssemblerMachineLoweringReducer,
+                >(this)));
+            let mut all_inputs_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back(
+                    &raw mut indices_to_merge,
+                    &FrameStateOp::state_value(frame_state, i as usize),
+                );
+                all_inputs_are_the_same = all_inputs_are_the_same
+                    && FrameStateOp::state_value(first_frame, i as usize)
+                        .eq(FrameStateOp::state_value(frame_state, i as usize));
+            }
+            if all_inputs_are_the_same {
+                // This input does not need to be merged, since its identical for all of
+                // the frame states.
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
+            } else {
+                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
+                let new_input = Self::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_lowering_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(), rep.base);
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, new_input);
+            }
+            i += 1;
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitterMachineLoweringReducer>>::frame_state(
+            &raw mut (*Self::asm::<AssemblerMachineLoweringReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineLoweringReducer>>,
+            vector_of::<SmallVector<OpIndex, 32>, OpIndex>(new_inputs).to_op_index_vector(),
+            (*first_frame).inlined,
+            (*first_frame).data,
+        )
+        .base
+    }
+}
+
+impl VariableReducer<MachineOptimizationReducer<EmitProjectionReducerMachineOptimizationReducer>> {
+    #[inline]
+    pub unsafe fn bind_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_optimization_reducer(
+        this: *mut Self,
+        new_block: *mut Block,
+    ) {
+        Self::seal_and_save_variable_snapshot(this);
+        ZoneVectorSnapshotTableSnapshot_2::clear(&raw mut (*this).predecessors);
+        ZoneVectorSnapshotTableSnapshot_2::reserve(
+            &raw mut (*this).predecessors,
+            Block::predecessor_count(new_block) as usize,
+        );
+        let range = Block::predecessors_iterable(new_block);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let pred = begin.deref();
+            let mut pred_snapshot = *GrowingSidetable::<OptionalSnapshotTableSnapshot, BlockIndex>::index(
+                &raw mut (*this).block_to_snapshot_mapping.base,
+                Block::index(pred),
+            );
+            ZoneVectorSnapshotTableSnapshot_2::push_back(
+                &raw mut (*this).predecessors,
+                OptionalSnapshotTableSnapshot::value_mut(&raw mut pred_snapshot),
+            );
+            PredecessorIterator::inc(&raw mut begin);
+        }
+        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
+            ZoneVectorSnapshotTableSnapshot_2::begin(&raw mut (*this).predecessors),
+            ZoneVectorSnapshotTableSnapshot_2::end(&raw mut (*this).predecessors),
+        );
+        let merge_variables =
+            VariableReducerBindClosure::<MachineOptimizationReducer<EmitProjectionReducerMachineOptimizationReducer>> {
+                this_: this,
+            };
+        ChangeTrackingSnapshotTableVariableTable_26::start_new_snapshot_with_merge_fun::<
+            VariableReducerBindClosure<MachineOptimizationReducer<EmitProjectionReducerMachineOptimizationReducer>>,
+        >(
+            &raw mut (*this).table.base,
+            vector_of::<ZoneVectorSnapshotTableSnapshot_2, SnapshotTableSnapshot<OpIndex, VariableData>>(
+                &raw mut (*this).predecessors,
+            )
+            .to_snapshot_table_snapshot_vector(),
+            &raw const merge_variables,
+        );
+        (*this).current_block = new_block;
+        if Block::is_loop(new_block) {
+            // When starting a loop, we need to create a pending_loop_phi for each
+            // currently active variable (except those that are marked as
+            // loop-invariant).
+            let active_loop_variables_begin =
+                IntrusiveSetVariable_26::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end =
+                IntrusiveSetVariable_26::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIteratorVariable_26::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
+                let mut pending_phis =
+                    ZoneVectorVariable::new(AssemblerMachineOptimizationReducer::phase_zone(Self::asm::<
+                        AssemblerMachineOptimizationReducer,
+                    >(
+                        this
+                    )));
+                let mut begin_2 = IntrusiveSetVariable_26::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSetVariable_26::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIteratorVariable_26::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIteratorVariable_26::deref(&raw mut begin_2);
+                    let rep = (*SnapshotTableKeyVariableData::data(&raw mut var)).rep;
+                    let pending_loop_phi = V::<Any>::from_op_index(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterMachineOptimizationReducerGraphVisitor>,
+                    >::pending_loop_phi_op_index(
+                        &raw mut (*Self::asm::<AssemblerMachineOptimizationReducer>(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<
+                                ReducerBase<GraphEmitterMachineOptimizationReducerGraphVisitor>,
+                            >,
+                        *SnapshotTableVariableData::get_2(&raw const (*this).table.base.base, var),
+                        RegisterRepresentation::with_rep(rep),
+                    ));
+                    Self::set_variable::<AssemblerMachineOptimizationReducer>(this, var, pending_loop_phi.base);
+                    ZoneVectorVariable::push_back_move_3(
+                        &raw mut pending_phis,
+                        &mut pair::<SnapshotTableKeyVariableData, OpIndex>::with_u1_any(var, pending_loop_phi),
+                    );
+                    IntrusiveSetIteratorVariable_26::inc(&raw mut begin_2);
+                }
+                optional_2::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::emplace_variable(
+                    RawHashMapBlockIndex::index(
+                        &raw mut (*this).loop_pending_phis.base.base,
+                        &mut Block::index(new_block),
+                    ),
+                    &raw mut pending_phis,
+                );
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_optimization_reducer(
+        this: *mut Self,
+        inputs: ConstVector<OpIndex>,
+        maybe_rep: MaybeRegisterRepresentation,
+    ) -> OpIndex {
+        if ne(maybe_rep, MaybeRegisterRepresentation::none()) {
+            // Every Operation that has a RegisterRepresentation can be merged with a
+            // simple Phi.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerGraphVisitor>>::phi_op_index(
+                &raw mut (*Self::asm::<AssemblerMachineOptimizationReducer>(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerGraphVisitor>>,
+                vector_of_op_index(inputs),
+                RegisterRepresentation::with_rep(maybe_rep),
+            )
+        } else if Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get_mut(
+            AssemblerMachineOptimizationReducer::output_graph(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+            *inputs.index(0),
+        )) {
+            // Frame states need be be merged recursively, because they represent
+            // multiple scalar values that will lead to multiple phi nodes.
+            Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_optimization_reducer(this, inputs)
+        } else {
+            OpIndex::invalid()
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_optimization_reducer(
+        this: *mut Self,
+        frame_states_indices: ConstVector<OpIndex>,
+    ) -> OpIndex {
+        rt::object!(
+            SmallVector<*const FrameStateOp, 32>,
+            frame_states = <SmallVector<*const FrameStateOp, 32>>::construct_6()
+        );
+        <SmallVector<*const FrameStateOp, 32>>::reserve(frame_states, frame_states_indices.size());
+        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
+            <SmallVector<*const FrameStateOp, 32>>::push_back(
+                frame_states,
+                Operation::cast::<FrameStateOp>(Graph::get_mut(
+                    AssemblerMachineOptimizationReducer::output_graph(
+                        Self::asm::<AssemblerMachineOptimizationReducer>(this),
+                    ),
+                    idx,
+                )),
+            );
+        }
+        let first_frame = *<SmallVector<*const FrameStateOp, 32>>::index(frame_states, 0);
+        rt::object!(SmallVector<OpIndex, 32>, new_inputs = <SmallVector<OpIndex, 32>>::construct_6());
+        // Merging the parent frame states.
+        if (*first_frame).inlined {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerMachineOptimizationReducer::phase_zone(Self::asm::<
+                    AssemblerMachineOptimizationReducer,
+                >(this)));
+            let mut all_parent_frame_states_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back_move(
+                    &raw mut indices_to_merge,
+                    &mut FrameStateOp::parent_frame_state(frame_state).base,
+                );
+                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
+                    && FrameStateOp::parent_frame_state(first_frame)
+                        .base
+                        .eq(FrameStateOp::parent_frame_state(frame_state).base);
+            }
+            if all_parent_frame_states_are_the_same {
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
+            } else {
+                let merged_parent_frame_state = Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_optimization_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector());
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, merged_parent_frame_state);
+            }
+        }
+        // Merging the state values.
+        let mut i: i32 = 0;
+        while i < FrameStateOp::state_values_count(first_frame) as i32 {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerMachineOptimizationReducer::phase_zone(Self::asm::<
+                    AssemblerMachineOptimizationReducer,
+                >(this)));
+            let mut all_inputs_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back(
+                    &raw mut indices_to_merge,
+                    &FrameStateOp::state_value(frame_state, i as usize),
+                );
+                all_inputs_are_the_same = all_inputs_are_the_same
+                    && FrameStateOp::state_value(first_frame, i as usize)
+                        .eq(FrameStateOp::state_value(frame_state, i as usize));
+            }
+            if all_inputs_are_the_same {
+                // This input does not need to be merged, since its identical for all of
+                // the frame states.
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
+            } else {
+                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
+                let new_input = Self::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_optimization_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(), rep.base);
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, new_input);
+            }
+            i += 1;
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerGraphVisitor>>::frame_state(
+            &raw mut (*Self::asm::<AssemblerMachineOptimizationReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerGraphVisitor>>,
+            vector_of::<SmallVector<OpIndex, 32>, OpIndex>(new_inputs).to_op_index_vector(),
+            (*first_frame).inlined,
+            (*first_frame).data,
+        )
+        .base
+    }
+}
+
+impl VariableReducer<SelectLoweringReducer<EmitProjectionReducerSelectLoweringReducer>> {
+    #[inline]
+    pub unsafe fn bind_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_select_lowering_reducer(
+        this: *mut Self,
+        new_block: *mut Block,
+    ) {
+        Self::seal_and_save_variable_snapshot(this);
+        ZoneVectorSnapshotTableSnapshot_2::clear(&raw mut (*this).predecessors);
+        ZoneVectorSnapshotTableSnapshot_2::reserve(
+            &raw mut (*this).predecessors,
+            Block::predecessor_count(new_block) as usize,
+        );
+        let range = Block::predecessors_iterable(new_block);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let pred = begin.deref();
+            let mut pred_snapshot = *GrowingSidetable::<OptionalSnapshotTableSnapshot, BlockIndex>::index(
+                &raw mut (*this).block_to_snapshot_mapping.base,
+                Block::index(pred),
+            );
+            ZoneVectorSnapshotTableSnapshot_2::push_back(
+                &raw mut (*this).predecessors,
+                OptionalSnapshotTableSnapshot::value_mut(&raw mut pred_snapshot),
+            );
+            PredecessorIterator::inc(&raw mut begin);
+        }
+        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
+            ZoneVectorSnapshotTableSnapshot_2::begin(&raw mut (*this).predecessors),
+            ZoneVectorSnapshotTableSnapshot_2::end(&raw mut (*this).predecessors),
+        );
+        let merge_variables =
+            VariableReducerBindClosure::<SelectLoweringReducer<EmitProjectionReducerSelectLoweringReducer>> {
+                this_: this,
+            };
+        ChangeTrackingSnapshotTableVariableTable_29::start_new_snapshot_with_merge_fun::<
+            VariableReducerBindClosure<SelectLoweringReducer<EmitProjectionReducerSelectLoweringReducer>>,
+        >(
+            &raw mut (*this).table.base,
+            vector_of::<ZoneVectorSnapshotTableSnapshot_2, SnapshotTableSnapshot<OpIndex, VariableData>>(
+                &raw mut (*this).predecessors,
+            )
+            .to_snapshot_table_snapshot_vector(),
+            &raw const merge_variables,
+        );
+        (*this).current_block = new_block;
+        if Block::is_loop(new_block) {
+            // When starting a loop, we need to create a pending_loop_phi for each
+            // currently active variable (except those that are marked as
+            // loop-invariant).
+            let active_loop_variables_begin =
+                IntrusiveSetVariable_29::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end =
+                IntrusiveSetVariable_29::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIteratorVariable_29::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
+                let mut pending_phis =
+                    ZoneVectorVariable::new(AssemblerSelectLoweringReducer::phase_zone(Self::asm::<
+                        AssemblerSelectLoweringReducer,
+                    >(this)));
+                let mut begin_2 = IntrusiveSetVariable_29::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSetVariable_29::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIteratorVariable_29::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIteratorVariable_29::deref(&raw mut begin_2);
+                    let rep = (*SnapshotTableKeyVariableData::data(&raw mut var)).rep;
+                    let pending_loop_phi = V::<Any>::from_op_index(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterSelectLoweringReducer>,
+                    >::pending_loop_phi_op_index(
+                        &raw mut (*Self::asm::<AssemblerSelectLoweringReducer>(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterSelectLoweringReducer>>,
+                        *SnapshotTableVariableData::get_2(&raw const (*this).table.base.base, var),
+                        RegisterRepresentation::with_rep(rep),
+                    ));
+                    Self::set_variable::<AssemblerSelectLoweringReducer>(this, var, pending_loop_phi.base);
+                    ZoneVectorVariable::push_back_move_3(
+                        &raw mut pending_phis,
+                        &mut pair::<SnapshotTableKeyVariableData, OpIndex>::with_u1_any(var, pending_loop_phi),
+                    );
+                    IntrusiveSetIteratorVariable_29::inc(&raw mut begin_2);
+                }
+                optional_2::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::emplace_variable(
+                    RawHashMapBlockIndex::index(
+                        &raw mut (*this).loop_pending_phis.base.base,
+                        &mut Block::index(new_block),
+                    ),
+                    &raw mut pending_phis,
+                );
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_select_lowering_reducer(
+        this: *mut Self,
+        inputs: ConstVector<OpIndex>,
+        maybe_rep: MaybeRegisterRepresentation,
+    ) -> OpIndex {
+        if ne(maybe_rep, MaybeRegisterRepresentation::none()) {
+            // Every Operation that has a RegisterRepresentation can be merged with a
+            // simple Phi.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterSelectLoweringReducer>>::phi_op_index(
+                &raw mut (*Self::asm::<AssemblerSelectLoweringReducer>(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterSelectLoweringReducer>>,
+                vector_of_op_index(inputs),
+                RegisterRepresentation::with_rep(maybe_rep),
+            )
+        } else if Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get_mut(
+            AssemblerSelectLoweringReducer::output_graph(Self::asm::<AssemblerSelectLoweringReducer>(this)),
+            *inputs.index(0),
+        )) {
+            // Frame states need be be merged recursively, because they represent
+            // multiple scalar values that will lead to multiple phi nodes.
+            Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_select_lowering_reducer(this, inputs)
+        } else {
+            OpIndex::invalid()
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_select_lowering_reducer(
+        this: *mut Self,
+        frame_states_indices: ConstVector<OpIndex>,
+    ) -> OpIndex {
+        rt::object!(
+            SmallVector<*const FrameStateOp, 32>,
+            frame_states = <SmallVector<*const FrameStateOp, 32>>::construct_6()
+        );
+        <SmallVector<*const FrameStateOp, 32>>::reserve(frame_states, frame_states_indices.size());
+        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
+            <SmallVector<*const FrameStateOp, 32>>::push_back(
+                frame_states,
+                Operation::cast::<FrameStateOp>(Graph::get_mut(
+                    AssemblerSelectLoweringReducer::output_graph(Self::asm::<AssemblerSelectLoweringReducer>(this)),
+                    idx,
+                )),
+            );
+        }
+        let first_frame = *<SmallVector<*const FrameStateOp, 32>>::index(frame_states, 0);
+        rt::object!(SmallVector<OpIndex, 32>, new_inputs = <SmallVector<OpIndex, 32>>::construct_6());
+        // Merging the parent frame states.
+        if (*first_frame).inlined {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerSelectLoweringReducer::phase_zone(Self::asm::<
+                    AssemblerSelectLoweringReducer,
+                >(this)));
+            let mut all_parent_frame_states_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back_move(
+                    &raw mut indices_to_merge,
+                    &mut FrameStateOp::parent_frame_state(frame_state).base,
+                );
+                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
+                    && FrameStateOp::parent_frame_state(first_frame)
+                        .base
+                        .eq(FrameStateOp::parent_frame_state(frame_state).base);
+            }
+            if all_parent_frame_states_are_the_same {
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
+            } else {
+                let merged_parent_frame_state = Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_select_lowering_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector());
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, merged_parent_frame_state);
+            }
+        }
+        // Merging the state values.
+        let mut i: i32 = 0;
+        while i < FrameStateOp::state_values_count(first_frame) as i32 {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerSelectLoweringReducer::phase_zone(Self::asm::<
+                    AssemblerSelectLoweringReducer,
+                >(this)));
+            let mut all_inputs_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back(
+                    &raw mut indices_to_merge,
+                    &FrameStateOp::state_value(frame_state, i as usize),
+                );
+                all_inputs_are_the_same = all_inputs_are_the_same
+                    && FrameStateOp::state_value(first_frame, i as usize)
+                        .eq(FrameStateOp::state_value(frame_state, i as usize));
+            }
+            if all_inputs_are_the_same {
+                // This input does not need to be merged, since its identical for all of
+                // the frame states.
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
+            } else {
+                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
+                let new_input = Self::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_select_lowering_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(), rep.base);
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, new_input);
+            }
+            i += 1;
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitterSelectLoweringReducer>>::frame_state(
+            &raw mut (*Self::asm::<AssemblerSelectLoweringReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterSelectLoweringReducer>>,
+            vector_of::<SmallVector<OpIndex, 32>, OpIndex>(new_inputs).to_op_index_vector(),
+            (*first_frame).inlined,
+            (*first_frame).data,
+        )
+        .base
+    }
+}
+
+impl VariableReducer<StoreStoreEliminationReducer<EmitProjectionReducerStoreStoreEliminationReducer>> {
+    #[inline]
+    pub unsafe fn bind_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_store_store_elimination_reducer(
+        this: *mut Self,
+        new_block: *mut Block,
+    ) {
+        Self::seal_and_save_variable_snapshot(this);
+        ZoneVectorSnapshotTableSnapshot_2::clear(&raw mut (*this).predecessors);
+        ZoneVectorSnapshotTableSnapshot_2::reserve(
+            &raw mut (*this).predecessors,
+            Block::predecessor_count(new_block) as usize,
+        );
+        let range = Block::predecessors_iterable(new_block);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let pred = begin.deref();
+            let mut pred_snapshot = *GrowingSidetable::<OptionalSnapshotTableSnapshot, BlockIndex>::index(
+                &raw mut (*this).block_to_snapshot_mapping.base,
+                Block::index(pred),
+            );
+            ZoneVectorSnapshotTableSnapshot_2::push_back(
+                &raw mut (*this).predecessors,
+                OptionalSnapshotTableSnapshot::value_mut(&raw mut pred_snapshot),
+            );
+            PredecessorIterator::inc(&raw mut begin);
+        }
+        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
+            ZoneVectorSnapshotTableSnapshot_2::begin(&raw mut (*this).predecessors),
+            ZoneVectorSnapshotTableSnapshot_2::end(&raw mut (*this).predecessors),
+        );
+        let merge_variables = VariableReducerBindClosure::<
+            StoreStoreEliminationReducer<EmitProjectionReducerStoreStoreEliminationReducer>,
+        > {
+            this_: this,
+        };
+        ChangeTrackingSnapshotTableVariableTable_31::start_new_snapshot_with_merge_fun::<
+            VariableReducerBindClosure<StoreStoreEliminationReducer<EmitProjectionReducerStoreStoreEliminationReducer>>,
+        >(
+            &raw mut (*this).table.base,
+            vector_of::<ZoneVectorSnapshotTableSnapshot_2, SnapshotTableSnapshot<OpIndex, VariableData>>(
+                &raw mut (*this).predecessors,
+            )
+            .to_snapshot_table_snapshot_vector(),
+            &raw const merge_variables,
+        );
+        (*this).current_block = new_block;
+        if Block::is_loop(new_block) {
+            // When starting a loop, we need to create a pending_loop_phi for each
+            // currently active variable (except those that are marked as
+            // loop-invariant).
+            let active_loop_variables_begin =
+                IntrusiveSetVariable_31::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end =
+                IntrusiveSetVariable_31::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIteratorVariable_31::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
+                let mut pending_phis =
+                    ZoneVectorVariable::new(AssemblerStoreStoreEliminationReducer::phase_zone(Self::asm::<
+                        AssemblerStoreStoreEliminationReducer,
+                    >(
+                        this
+                    )));
+                let mut begin_2 = IntrusiveSetVariable_31::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSetVariable_31::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIteratorVariable_31::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIteratorVariable_31::deref(&raw mut begin_2);
+                    let rep = (*SnapshotTableKeyVariableData::data(&raw mut var)).rep;
+                    let pending_loop_phi = V::<Any>::from_op_index(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterStoreStoreEliminationReducer>,
+                    >::pending_loop_phi_op_index(
+                        &raw mut (*Self::asm::<AssemblerStoreStoreEliminationReducer>(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterStoreStoreEliminationReducer>>,
+                        *SnapshotTableVariableData::get_2(&raw const (*this).table.base.base, var),
+                        RegisterRepresentation::with_rep(rep),
+                    ));
+                    Self::set_variable::<AssemblerStoreStoreEliminationReducer>(this, var, pending_loop_phi.base);
+                    ZoneVectorVariable::push_back_move_3(
+                        &raw mut pending_phis,
+                        &mut pair::<SnapshotTableKeyVariableData, OpIndex>::with_u1_any(var, pending_loop_phi),
+                    );
+                    IntrusiveSetIteratorVariable_31::inc(&raw mut begin_2);
+                }
+                optional_2::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::emplace_variable(
+                    RawHashMapBlockIndex::index(
+                        &raw mut (*this).loop_pending_phis.base.base,
+                        &mut Block::index(new_block),
+                    ),
+                    &raw mut pending_phis,
+                );
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_store_store_elimination_reducer(
+        this: *mut Self,
+        inputs: ConstVector<OpIndex>,
+        maybe_rep: MaybeRegisterRepresentation,
+    ) -> OpIndex {
+        if ne(maybe_rep, MaybeRegisterRepresentation::none()) {
+            // Every Operation that has a RegisterRepresentation can be merged with a
+            // simple Phi.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterStoreStoreEliminationReducer>>::phi_op_index(
+                &raw mut (*Self::asm::<AssemblerStoreStoreEliminationReducer>(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterStoreStoreEliminationReducer>>,
+                vector_of_op_index(inputs),
+                RegisterRepresentation::with_rep(maybe_rep),
+            )
+        } else if Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get_mut(
+            AssemblerStoreStoreEliminationReducer::output_graph(Self::asm::<AssemblerStoreStoreEliminationReducer>(
+                this,
+            )),
+            *inputs.index(0),
+        )) {
+            // Frame states need be be merged recursively, because they represent
+            // multiple scalar values that will lead to multiple phi nodes.
+            Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_store_store_elimination_reducer(this, inputs)
+        } else {
+            OpIndex::invalid()
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_store_store_elimination_reducer(
+        this: *mut Self,
+        frame_states_indices: ConstVector<OpIndex>,
+    ) -> OpIndex {
+        rt::object!(
+            SmallVector<*const FrameStateOp, 32>,
+            frame_states = <SmallVector<*const FrameStateOp, 32>>::construct_6()
+        );
+        <SmallVector<*const FrameStateOp, 32>>::reserve(frame_states, frame_states_indices.size());
+        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
+            <SmallVector<*const FrameStateOp, 32>>::push_back(
+                frame_states,
+                Operation::cast::<FrameStateOp>(Graph::get_mut(
+                    AssemblerStoreStoreEliminationReducer::output_graph(Self::asm::<
+                        AssemblerStoreStoreEliminationReducer,
+                    >(this)),
+                    idx,
+                )),
+            );
+        }
+        let first_frame = *<SmallVector<*const FrameStateOp, 32>>::index(frame_states, 0);
+        rt::object!(SmallVector<OpIndex, 32>, new_inputs = <SmallVector<OpIndex, 32>>::construct_6());
+        // Merging the parent frame states.
+        if (*first_frame).inlined {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerStoreStoreEliminationReducer::phase_zone(Self::asm::<
+                    AssemblerStoreStoreEliminationReducer,
+                >(this)));
+            let mut all_parent_frame_states_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back_move(
+                    &raw mut indices_to_merge,
+                    &mut FrameStateOp::parent_frame_state(frame_state).base,
+                );
+                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
+                    && FrameStateOp::parent_frame_state(first_frame)
+                        .base
+                        .eq(FrameStateOp::parent_frame_state(frame_state).base);
+            }
+            if all_parent_frame_states_are_the_same {
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
+            } else {
+                let merged_parent_frame_state = Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_store_store_elimination_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector());
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, merged_parent_frame_state);
+            }
+        }
+        // Merging the state values.
+        let mut i: i32 = 0;
+        while i < FrameStateOp::state_values_count(first_frame) as i32 {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerStoreStoreEliminationReducer::phase_zone(Self::asm::<
+                    AssemblerStoreStoreEliminationReducer,
+                >(this)));
+            let mut all_inputs_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back(
+                    &raw mut indices_to_merge,
+                    &FrameStateOp::state_value(frame_state, i as usize),
+                );
+                all_inputs_are_the_same = all_inputs_are_the_same
+                    && FrameStateOp::state_value(first_frame, i as usize)
+                        .eq(FrameStateOp::state_value(frame_state, i as usize));
+            }
+            if all_inputs_are_the_same {
+                // This input does not need to be merged, since its identical for all of
+                // the frame states.
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
+            } else {
+                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
+                let new_input = Self::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_store_store_elimination_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(), rep.base);
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, new_input);
+            }
+            i += 1;
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitterStoreStoreEliminationReducer>>::frame_state(
+            &raw mut (*Self::asm::<AssemblerStoreStoreEliminationReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterStoreStoreEliminationReducer>>,
+            vector_of::<SmallVector<OpIndex, 32>, OpIndex>(new_inputs).to_op_index_vector(),
+            (*first_frame).inlined,
+            (*first_frame).data,
+        )
+        .base
+    }
+}
+
+impl VariableReducer<WasmLoadEliminationReducer<EmitProjectionReducerWasmLoadEliminationReducerGraphVisitor>> {
+    #[inline]
+    pub unsafe fn bind_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_load_elimination_reducer(
+        this: *mut Self,
+        new_block: *mut Block,
+    ) {
+        Self::seal_and_save_variable_snapshot(this);
+        ZoneVectorSnapshotTableSnapshot_2::clear(&raw mut (*this).predecessors);
+        ZoneVectorSnapshotTableSnapshot_2::reserve(
+            &raw mut (*this).predecessors,
+            Block::predecessor_count(new_block) as usize,
+        );
+        let range = Block::predecessors_iterable(new_block);
+        let mut begin = range.begin();
+        let end = range.end();
+        while begin.ne(end) {
+            let pred = begin.deref();
+            let mut pred_snapshot = *GrowingSidetable::<OptionalSnapshotTableSnapshot, BlockIndex>::index(
+                &raw mut (*this).block_to_snapshot_mapping.base,
+                Block::index(pred),
+            );
+            ZoneVectorSnapshotTableSnapshot_2::push_back(
+                &raw mut (*this).predecessors,
+                OptionalSnapshotTableSnapshot::value_mut(&raw mut pred_snapshot),
+            );
+            PredecessorIterator::inc(&raw mut begin);
+        }
+        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
+            ZoneVectorSnapshotTableSnapshot_2::begin(&raw mut (*this).predecessors),
+            ZoneVectorSnapshotTableSnapshot_2::end(&raw mut (*this).predecessors),
+        );
+        let merge_variables = VariableReducerBindClosure::<
+            WasmLoadEliminationReducer<EmitProjectionReducerWasmLoadEliminationReducerGraphVisitor>,
+        > {
+            this_: this,
+        };
+        ChangeTrackingSnapshotTableVariableTable_34::start_new_snapshot_with_merge_fun::<
+            VariableReducerBindClosure<
+                WasmLoadEliminationReducer<EmitProjectionReducerWasmLoadEliminationReducerGraphVisitor>,
+            >,
+        >(
+            &raw mut (*this).table.base,
+            vector_of::<ZoneVectorSnapshotTableSnapshot_2, SnapshotTableSnapshot<OpIndex, VariableData>>(
+                &raw mut (*this).predecessors,
+            )
+            .to_snapshot_table_snapshot_vector(),
+            &raw const merge_variables,
+        );
+        (*this).current_block = new_block;
+        if Block::is_loop(new_block) {
+            // When starting a loop, we need to create a pending_loop_phi for each
+            // currently active variable (except those that are marked as
+            // loop-invariant).
+            let active_loop_variables_begin =
+                IntrusiveSetVariable_34::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end =
+                IntrusiveSetVariable_34::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIteratorVariable_34::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
+                let mut pending_phis =
+                    ZoneVectorVariable::new(AssemblerWasmLoadEliminationReducer::phase_zone(Self::asm::<
+                        AssemblerWasmLoadEliminationReducer,
+                    >(
+                        this
+                    )));
+                let mut begin_2 = IntrusiveSetVariable_34::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSetVariable_34::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIteratorVariable_34::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIteratorVariable_34::deref(&raw mut begin_2);
+                    let rep = (*SnapshotTableKeyVariableData::data(&raw mut var)).rep;
+                    let pending_loop_phi = V::<Any>::from_op_index(AssemblerOpInterface::<
+                        ReducerBase<GraphEmitterWasmLoadEliminationReducerGraphVisitor>,
+                    >::pending_loop_phi_op_index(
+                        &raw mut (*Self::asm::<AssemblerWasmLoadEliminationReducer>(this)).base_reducer_stack
+                            as *mut AssemblerOpInterface<
+                                ReducerBase<GraphEmitterWasmLoadEliminationReducerGraphVisitor>,
+                            >,
+                        *SnapshotTableVariableData::get_2(&raw const (*this).table.base.base, var),
+                        RegisterRepresentation::with_rep(rep),
+                    ));
+                    Self::set_variable::<AssemblerWasmLoadEliminationReducer>(this, var, pending_loop_phi.base);
+                    ZoneVectorVariable::push_back_move_3(
+                        &raw mut pending_phis,
+                        &mut pair::<SnapshotTableKeyVariableData, OpIndex>::with_u1_any(var, pending_loop_phi),
+                    );
+                    IntrusiveSetIteratorVariable_34::inc(&raw mut begin_2);
+                }
+                optional_2::<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>::emplace_variable(
+                    RawHashMapBlockIndex::index(
+                        &raw mut (*this).loop_pending_phis.base.base,
+                        &mut Block::index(new_block),
+                    ),
+                    &raw mut pending_phis,
+                );
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_load_elimination_reducer(
+        this: *mut Self,
+        inputs: ConstVector<OpIndex>,
+        maybe_rep: MaybeRegisterRepresentation,
+    ) -> OpIndex {
+        if ne(maybe_rep, MaybeRegisterRepresentation::none()) {
+            // Every Operation that has a RegisterRepresentation can be merged with a
+            // simple Phi.
+            AssemblerOpInterface::<ReducerBase<GraphEmitterWasmLoadEliminationReducerGraphVisitor>>::phi_op_index(
+                &raw mut (*Self::asm::<AssemblerWasmLoadEliminationReducer>(this)).base_reducer_stack
+                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoadEliminationReducerGraphVisitor>>,
+                vector_of_op_index(inputs),
+                RegisterRepresentation::with_rep(maybe_rep),
+            )
+        } else if Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get_mut(
+            AssemblerWasmLoadEliminationReducer::output_graph(Self::asm::<AssemblerWasmLoadEliminationReducer>(this)),
+            *inputs.index(0),
+        )) {
+            // Frame states need be be merged recursively, because they represent
+            // multiple scalar values that will lead to multiple phi nodes.
+            Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_load_elimination_reducer(this, inputs)
+        } else {
+            OpIndex::invalid()
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_load_elimination_reducer(
+        this: *mut Self,
+        frame_states_indices: ConstVector<OpIndex>,
+    ) -> OpIndex {
+        rt::object!(
+            SmallVector<*const FrameStateOp, 32>,
+            frame_states = <SmallVector<*const FrameStateOp, 32>>::construct_6()
+        );
+        <SmallVector<*const FrameStateOp, 32>>::reserve(frame_states, frame_states_indices.size());
+        for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
+            <SmallVector<*const FrameStateOp, 32>>::push_back(
+                frame_states,
+                Operation::cast::<FrameStateOp>(Graph::get_mut(
+                    AssemblerWasmLoadEliminationReducer::output_graph(
+                        Self::asm::<AssemblerWasmLoadEliminationReducer>(this),
+                    ),
+                    idx,
+                )),
+            );
+        }
+        let first_frame = *<SmallVector<*const FrameStateOp, 32>>::index(frame_states, 0);
+        rt::object!(SmallVector<OpIndex, 32>, new_inputs = <SmallVector<OpIndex, 32>>::construct_6());
+        // Merging the parent frame states.
+        if (*first_frame).inlined {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerWasmLoadEliminationReducer::phase_zone(Self::asm::<
+                    AssemblerWasmLoadEliminationReducer,
+                >(this)));
+            let mut all_parent_frame_states_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back_move(
+                    &raw mut indices_to_merge,
+                    &mut FrameStateOp::parent_frame_state(frame_state).base,
+                );
+                all_parent_frame_states_are_the_same = all_parent_frame_states_are_the_same
+                    && FrameStateOp::parent_frame_state(first_frame)
+                        .base
+                        .eq(FrameStateOp::parent_frame_state(frame_state).base);
+            }
+            if all_parent_frame_states_are_the_same {
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
+            } else {
+                let merged_parent_frame_state = Self::merge_frame_state_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_load_elimination_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector());
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, merged_parent_frame_state);
+            }
+        }
+        // Merging the state values.
+        let mut i: i32 = 0;
+        while i < FrameStateOp::state_values_count(first_frame) as i32 {
+            let mut indices_to_merge =
+                ZoneVector::<OpIndex>::new(AssemblerWasmLoadEliminationReducer::phase_zone(Self::asm::<
+                    AssemblerWasmLoadEliminationReducer,
+                >(this)));
+            let mut all_inputs_are_the_same = true;
+            for frame_state in rt::values(
+                <SmallVector<*const FrameStateOp, 32>>::begin(frame_states),
+                <SmallVector<*const FrameStateOp, 32>>::end(frame_states),
+            ) {
+                ZoneVector::<OpIndex>::push_back(
+                    &raw mut indices_to_merge,
+                    &FrameStateOp::state_value(frame_state, i as usize),
+                );
+                all_inputs_are_the_same = all_inputs_are_the_same
+                    && FrameStateOp::state_value(first_frame, i as usize)
+                        .eq(FrameStateOp::state_value(frame_state, i as usize));
+            }
+            if all_inputs_are_the_same {
+                // This input does not need to be merged, since its identical for all of
+                // the frame states.
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
+            } else {
+                let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
+                let new_input = Self::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_load_elimination_reducer(this, vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(), rep.base);
+                <SmallVector<OpIndex, 32>>::push_back(new_inputs, new_input);
+            }
+            i += 1;
+        }
+        AssemblerOpInterface::<ReducerBase<GraphEmitterWasmLoadEliminationReducerGraphVisitor>>::frame_state(
+            &raw mut (*Self::asm::<AssemblerWasmLoadEliminationReducer>(this)).base_reducer_stack
+                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoadEliminationReducerGraphVisitor>>,
+            vector_of::<SmallVector<OpIndex, 32>, OpIndex>(new_inputs).to_op_index_vector(),
+            (*first_frame).inlined,
+            (*first_frame).data,
+        )
+        .base
+    }
+}
+
+impl VariableReducerBindClosure<BranchEliminationReducer<EmitProjectionReducerBranchEliminationReducerGraphVisitor>> {
+    #[inline]
+    pub unsafe fn call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_branch_elimination_reducer(
         this: *const Self,
-        mut var: Variable,
-        predecessors: base_Vector_d161b<OpIndex>,
+        mut var: SnapshotTableKeyVariableData,
+        predecessors: ConstVector<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
             if !idx.valid() {
                 // If any of the predecessors' value is Invalid, then we shouldn't
                 // merge {var}.
-                return OpIndex::Invalid();
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<
-                { OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 },
-            >(Graph::Get(
-                Assembler_GraphVisitor_1320::output_graph(VariableReducer::<
-                    DeadCodeEliminationReducer<EmitProjectionReducer_6aec>,
-                >::Asm::<Assembler_GraphVisitor_1320>(
+                return OpIndex::invalid();
+            } else if Operation::is::<{ OperationT::<LoadRootRegisterOp>::OPCODE as u8 }>(Graph::get_mut(
+                AssemblerBranchEliminationReducer::output_graph(VariableReducer::<
+                    BranchEliminationReducer<EmitProjectionReducerBranchEliminationReducerGraphVisitor>,
+                >::asm::<AssemblerBranchEliminationReducer>(
                     (*this).this_
                 )),
                 idx,
             )) {
                 // Variables that once contain the root register never contain another
                 // value.
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_a5d8>>::turboshaft_LoadRootRegister_293cd(
-                    &raw mut (*VariableReducer::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::Asm::<
-                        Assembler_GraphVisitor_1320,
-                    >((*this).this_))
-                    .base_GraphVisitor_a699
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                );
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterBranchEliminationReducerGraphVisitor>>::load_root_register(&raw mut (*VariableReducer::<BranchEliminationReducer<EmitProjectionReducerBranchEliminationReducerGraphVisitor>>::asm::<AssemblerBranchEliminationReducer>((*this).this_)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBranchEliminationReducerGraphVisitor>>);
             }
         }
-        VariableReducer::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_bf9de((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
+        VariableReducer::<BranchEliminationReducer<EmitProjectionReducerBranchEliminationReducerGraphVisitor>>::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_branch_elimination_reducer((*this).this_, predecessors, (*SnapshotTableKeyVariableData::data(&raw mut var)).rep)
     }
 }
 
-impl VariableReducer_Bind_Lambda<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
+impl VariableReducerBindClosureStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer {
     #[inline]
-    pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_c5da2(
+    pub unsafe fn call_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_optimization_reducer_branch_elimination_reducer(this: *const Self, mut var: SnapshotTableKeyVariableData, predecessors: ConstVector<OpIndex>) -> OpIndex {
+        for idx in rt::values(predecessors.begin(), predecessors.end()) {
+            if !idx.valid() {
+                // If any of the predecessors' value is Invalid, then we shouldn't
+                // merge {var}.
+                return OpIndex::invalid();
+            } else if Operation::is::<{ OperationT::<LoadRootRegisterOp>::OPCODE as u8 }>(Graph::get_mut(AssemblerBranchEliminationReducerMachineOptimizationReducer::output_graph(VariableReducerStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>((*this).this_)), idx)) {
+                // Variables that once contain the root register never contain another
+                // value.
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterBranchEliminationReducerMachineOptimizationReducer>>::load_root_register(&raw mut (*VariableReducerStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>((*this).this_)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBranchEliminationReducerMachineOptimizationReducer>>);
+            }
+        }
+        VariableReducerStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer::merge_op_indices_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_optimization_reducer_branch_elimination_reducer((*this).this_, predecessors, (*SnapshotTableKeyVariableData::data(&raw mut var)).rep)
+    }
+}
+
+impl VariableReducerBindClosure<DeadCodeEliminationReducer<EmitProjectionReducerDeadCodeEliminationReducer>> {
+    #[inline]
+    pub unsafe fn call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_dead_code_elimination_reducer(
         this: *const Self,
-        mut var: Variable,
-        predecessors: base_Vector_d161b<OpIndex>,
+        mut var: SnapshotTableKeyVariableData,
+        predecessors: ConstVector<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
             if !idx.valid() {
                 // If any of the predecessors' value is Invalid, then we shouldn't
                 // merge {var}.
-                return OpIndex::Invalid();
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<
-                { OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 },
-            >(Graph::Get(
-                Assembler_GraphVisitor_7f3a::output_graph(VariableReducer::<
-                    DuplicationOptimizationReducer<EmitProjectionReducer_1d92>,
-                >::Asm::<Assembler_GraphVisitor_7f3a>(
+                return OpIndex::invalid();
+            } else if Operation::is::<{ OperationT::<LoadRootRegisterOp>::OPCODE as u8 }>(Graph::get_mut(
+                AssemblerDeadCodeEliminationReducer::output_graph(VariableReducer::<
+                    DeadCodeEliminationReducer<EmitProjectionReducerDeadCodeEliminationReducer>,
+                >::asm::<AssemblerDeadCodeEliminationReducer>(
                     (*this).this_
                 )),
                 idx,
             )) {
                 // Variables that once contain the root register never contain another
                 // value.
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_a94d>>::turboshaft_LoadRootRegister_6ec00(
-                    &raw mut (*VariableReducer::<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>::Asm::<
-                        Assembler_GraphVisitor_7f3a,
-                    >((*this).this_))
-                    .base_GraphVisitor_2609
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                );
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterDeadCodeEliminationReducerGraphVisitor>>::load_root_register(&raw mut (*VariableReducer::<DeadCodeEliminationReducer<EmitProjectionReducerDeadCodeEliminationReducer>>::asm::<AssemblerDeadCodeEliminationReducer>((*this).this_)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerGraphVisitor>>);
             }
         }
-        VariableReducer::<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_2dcd7((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
+        VariableReducer::<DeadCodeEliminationReducer<EmitProjectionReducerDeadCodeEliminationReducer>>::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_dead_code_elimination_reducer((*this).this_, predecessors, (*SnapshotTableKeyVariableData::data(&raw mut var)).rep)
     }
 }
 
-impl VariableReducer_Bind_Lambda<EmitProjectionReducer_dbf2> {
+impl VariableReducerBindClosure<DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer>> {
     #[inline]
-    pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_d7a2d(
+    pub unsafe fn call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_duplication_optimization_reducer(
         this: *const Self,
-        mut var: Variable,
-        predecessors: base_Vector_d161b<OpIndex>,
+        mut var: SnapshotTableKeyVariableData,
+        predecessors: ConstVector<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
             if !idx.valid() {
                 // If any of the predecessors' value is Invalid, then we shouldn't
                 // merge {var}.
-                return OpIndex::Invalid();
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<
-                { OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 },
-            >(Graph::Get(
-                Assembler_VariableReducer::output_graph(VariableReducer::<EmitProjectionReducer_dbf2>::Asm::<
-                    Assembler_VariableReducer,
+                return OpIndex::invalid();
+            } else if Operation::is::<{ OperationT::<LoadRootRegisterOp>::OPCODE as u8 }>(Graph::get_mut(
+                AssemblerDuplicationOptimizationReducer::output_graph(VariableReducer::<
+                    DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer>,
+                >::asm::<AssemblerDuplicationOptimizationReducer>(
+                    (*this).this_
+                )),
+                idx,
+            )) {
+                // Variables that once contain the root register never contain another
+                // value.
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterDuplicationOptimizationReducer>>::load_root_register(&raw mut (*VariableReducer::<DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer>>::asm::<AssemblerDuplicationOptimizationReducer>((*this).this_)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDuplicationOptimizationReducer>>);
+            }
+        }
+        VariableReducer::<DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer>>::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_duplication_optimization_reducer((*this).this_, predecessors, (*SnapshotTableKeyVariableData::data(&raw mut var)).rep)
+    }
+}
+
+impl VariableReducerBindClosure<EmitProjectionReducerVariableReducer> {
+    #[inline]
+    pub unsafe fn call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer(
+        this: *const Self,
+        mut var: SnapshotTableKeyVariableData,
+        predecessors: ConstVector<OpIndex>,
+    ) -> OpIndex {
+        for idx in rt::values(predecessors.begin(), predecessors.end()) {
+            if !idx.valid() {
+                // If any of the predecessors' value is Invalid, then we shouldn't
+                // merge {var}.
+                return OpIndex::invalid();
+            } else if Operation::is::<{ OperationT::<LoadRootRegisterOp>::OPCODE as u8 }>(Graph::get_mut(
+                AssemblerVariableReducer::output_graph(VariableReducer::<EmitProjectionReducerVariableReducer>::asm::<
+                    AssemblerVariableReducer,
                 >((*this).this_)),
                 idx,
             )) {
                 // Variables that once contain the root register never contain another
                 // value.
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_LoadRootRegister_48bf3(
-                    &raw mut (*VariableReducer::<EmitProjectionReducer_dbf2>::Asm::<Assembler_VariableReducer>(
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_root_register(
+                    &raw mut (*VariableReducer::<EmitProjectionReducerVariableReducer>::asm::<AssemblerVariableReducer>(
                         (*this).this_,
                     ))
-                    .base_VariableReducer_c677
-                    .base
-                    .base
-                    .base
-                    .base,
+                    .base_reducer_stack
+                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
                 );
             }
         }
-        VariableReducer::<EmitProjectionReducer_dbf2>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_eb07a((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
+        VariableReducer::<EmitProjectionReducerVariableReducer>::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer((*this).this_, predecessors, (*SnapshotTableKeyVariableData::data(&raw mut var)).rep)
     }
 }
 
-impl VariableReducer_Bind_Lambda<EmitProjectionReducer<ValueNumberingReducer_c194>> {
+impl VariableReducerBindClosure<EmitProjectionReducer<ValueNumberingReducerValueNumberingReducer>> {
     #[inline]
-    pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_2a295(
+    pub unsafe fn call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_value_numbering_reducer_emit_projection_reducer(
         this: *const Self,
-        mut var: Variable,
-        predecessors: base_Vector_d161b<OpIndex>,
+        mut var: SnapshotTableKeyVariableData,
+        predecessors: ConstVector<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
             if !idx.valid() {
                 // If any of the predecessors' value is Invalid, then we shouldn't
                 // merge {var}.
-                return OpIndex::Invalid();
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<
-                { OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 },
-            >(Graph::Get(
-                Assembler_GraphVisitor_f4d1::output_graph(VariableReducer::<
-                    EmitProjectionReducer<ValueNumberingReducer_c194>,
-                >::Asm::<Assembler_GraphVisitor_f4d1>(
+                return OpIndex::invalid();
+            } else if Operation::is::<{ OperationT::<LoadRootRegisterOp>::OPCODE as u8 }>(Graph::get_mut(
+                AssemblerValueNumberingReducer::output_graph(VariableReducer::<
+                    EmitProjectionReducer<ValueNumberingReducerValueNumberingReducer>,
+                >::asm::<AssemblerValueNumberingReducer>(
                     (*this).this_
                 )),
                 idx,
             )) {
                 // Variables that once contain the root register never contain another
                 // value.
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_dc67>>::turboshaft_LoadRootRegister_c91f9(
-                    &raw mut (*VariableReducer::<EmitProjectionReducer<ValueNumberingReducer_c194>>::Asm::<
-                        Assembler_GraphVisitor_f4d1,
-                    >((*this).this_))
-                    .base_GraphVisitor_4e79
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                );
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterValueNumberingReducer>>::load_root_register(&raw mut (*VariableReducer::<EmitProjectionReducer<ValueNumberingReducerValueNumberingReducer>>::asm::<AssemblerValueNumberingReducer>((*this).this_)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterValueNumberingReducer>>);
             }
         }
-        VariableReducer::<EmitProjectionReducer<ValueNumberingReducer_c194>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_528b1((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
+        VariableReducer::<EmitProjectionReducer<ValueNumberingReducerValueNumberingReducer>>::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_value_numbering_reducer_emit_projection_reducer((*this).this_, predecessors, (*SnapshotTableKeyVariableData::data(&raw mut var)).rep)
     }
 }
 
-impl VariableReducer_Bind_Lambda<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>> {
+impl
+    VariableReducerBindClosure<
+        InstructionSelectionNormalizationReducer<
+            EmitProjectionReducerInstructionSelectionNormalizationReducerGraphVisitor,
+        >,
+    >
+{
     #[inline]
-    pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_a5799(
+    pub unsafe fn call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_instruction_selection_normalization_reducer(
         this: *const Self,
-        mut var: Variable,
-        predecessors: base_Vector_d161b<OpIndex>,
+        mut var: SnapshotTableKeyVariableData,
+        predecessors: ConstVector<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
             if !idx.valid() {
                 // If any of the predecessors' value is Invalid, then we shouldn't
                 // merge {var}.
-                return OpIndex::Invalid();
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<
-                { OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 },
-            >(Graph::Get(
-                Assembler_GraphVisitor_f472::output_graph(VariableReducer::<
-                    InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>,
-                >::Asm::<Assembler_GraphVisitor_f472>(
+                return OpIndex::invalid();
+            } else if Operation::is::<{ OperationT::<LoadRootRegisterOp>::OPCODE as u8 }>(Graph::get_mut(
+                AssemblerInstructionSelectionNormalizationReducerGraphVisitor::output_graph(VariableReducer::<
+                    InstructionSelectionNormalizationReducer<
+                        EmitProjectionReducerInstructionSelectionNormalizationReducerGraphVisitor,
+                    >,
+                >::asm::<
+                    AssemblerInstructionSelectionNormalizationReducerGraphVisitor,
+                >(
                     (*this).this_
                 )),
                 idx,
             )) {
                 // Variables that once contain the root register never contain another
                 // value.
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_d273>>::turboshaft_LoadRootRegister_39932(&raw mut (*VariableReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>::Asm::<Assembler_GraphVisitor_f472>((*this).this_)).base_GraphVisitor_2a23.base.base.base.base.base.base.base);
-            }
-        }
-        VariableReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_a92ea((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
-    }
-}
-
-impl VariableReducer_Bind_Lambda<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>> {
-    #[inline]
-    pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_e7851(
-        this: *const Self,
-        mut var: Variable,
-        predecessors: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        for idx in rt::values(predecessors.begin(), predecessors.end()) {
-            if !idx.valid() {
-                // If any of the predecessors' value is Invalid, then we shouldn't
-                // merge {var}.
-                return OpIndex::Invalid();
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<
-                { OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 },
-            >(Graph::Get(
-                Assembler_GraphVisitor_accf::output_graph(VariableReducer::<
-                    turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>,
-                >::Asm::<Assembler_GraphVisitor_accf>(
-                    (*this).this_
-                )),
-                idx,
-            )) {
-                // Variables that once contain the root register never contain another
-                // value.
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_b1b8>>::turboshaft_LoadRootRegister_9a895(
+                return AssemblerOpInterface::<
+                    ReducerBase<GraphEmitterInstructionSelectionNormalizationReducerGraphVisitor>,
+                >::load_root_register(
                     &raw mut (*VariableReducer::<
-                        turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>,
-                    >::Asm::<Assembler_GraphVisitor_accf>((*this).this_))
-                    .base_GraphVisitor_a230
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
+                        InstructionSelectionNormalizationReducer<
+                            EmitProjectionReducerInstructionSelectionNormalizationReducerGraphVisitor,
+                        >,
+                    >::asm::<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>(
+                        (*this).this_
+                    ))
+                    .base_reducer_stack
+                        as *mut AssemblerOpInterface<
+                            ReducerBase<GraphEmitterInstructionSelectionNormalizationReducerGraphVisitor>,
+                        >,
                 );
             }
         }
-        VariableReducer::<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_6c37a((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
+        VariableReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducerInstructionSelectionNormalizationReducerGraphVisitor>>::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_instruction_selection_normalization_reducer((*this).this_, predecessors, (*SnapshotTableKeyVariableData::data(&raw mut var)).rep)
     }
 }
 
-impl VariableReducer_Bind_Lambda<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
+impl VariableReducerBindClosure<LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>> {
     #[inline]
-    pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_33ebb(
+    pub unsafe fn call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_late_load_elimination_reducer(
         this: *const Self,
-        mut var: Variable,
-        predecessors: base_Vector_d161b<OpIndex>,
+        mut var: SnapshotTableKeyVariableData,
+        predecessors: ConstVector<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
             if !idx.valid() {
                 // If any of the predecessors' value is Invalid, then we shouldn't
                 // merge {var}.
-                return OpIndex::Invalid();
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<
-                { OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 },
-            >(Graph::Get(
-                Assembler_GraphVisitor_fe30::output_graph(VariableReducer::<
-                    LoadStoreSimplificationReducer<EmitProjectionReducer_5868>,
-                >::Asm::<Assembler_GraphVisitor_fe30>(
+                return OpIndex::invalid();
+            } else if Operation::is::<{ OperationT::<LoadRootRegisterOp>::OPCODE as u8 }>(Graph::get_mut(
+                AssemblerLateLoadEliminationReducer::output_graph(VariableReducer::<
+                    LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>,
+                >::asm::<AssemblerLateLoadEliminationReducer>(
                     (*this).this_
                 )),
                 idx,
             )) {
                 // Variables that once contain the root register never contain another
                 // value.
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_6c60>>::turboshaft_LoadRootRegister_d9354(
-                    &raw mut (*VariableReducer::<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>::Asm::<
-                        Assembler_GraphVisitor_fe30,
-                    >((*this).this_))
-                    .base_GraphVisitor_3294
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                );
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterLateLoadEliminationReducerGraphVisitor>>::load_root_register(&raw mut (*VariableReducer::<LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>>::asm::<AssemblerLateLoadEliminationReducer>((*this).this_)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateLoadEliminationReducerGraphVisitor>>);
             }
         }
-        VariableReducer::<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_66157((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
+        VariableReducer::<LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>>::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_late_load_elimination_reducer((*this).this_, predecessors, (*SnapshotTableKeyVariableData::data(&raw mut var)).rep)
     }
 }
 
-impl VariableReducer_Bind_Lambda<LoopPeelingReducer_ec23> {
+impl
+    VariableReducerBindClosure<
+        LoadStoreSimplificationReducer<EmitProjectionReducerLoadStoreSimplificationReducerGraphVisitor>,
+    >
+{
     #[inline]
-    pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_8fe4d(
+    pub unsafe fn call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_load_store_simplification_reducer(
         this: *const Self,
-        mut var: Variable,
-        predecessors: base_Vector_d161b<OpIndex>,
+        mut var: SnapshotTableKeyVariableData,
+        predecessors: ConstVector<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
             if !idx.valid() {
                 // If any of the predecessors' value is Invalid, then we shouldn't
                 // merge {var}.
-                return OpIndex::Invalid();
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<
-                { OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 },
-            >(Graph::Get(
-                Assembler_GraphVisitor_LoopPeelingReducer::output_graph(
-                    VariableReducer::<LoopPeelingReducer_ec23>::Asm::<Assembler_GraphVisitor_LoopPeelingReducer>(
-                        (*this).this_,
-                    ),
-                ),
-                idx,
-            )) {
-                // Variables that once contain the root register never contain another
-                // value.
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_9147>>::turboshaft_LoadRootRegister_eeba8(
-                    &raw mut (*VariableReducer::<LoopPeelingReducer_ec23>::Asm::<
-                        Assembler_GraphVisitor_LoopPeelingReducer,
-                    >((*this).this_))
-                    .base_GraphVisitor_d639
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                );
-            }
-        }
-        VariableReducer::<LoopPeelingReducer_ec23>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_e5eb1((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
-    }
-}
-
-impl VariableReducer_Bind_Lambda<MachineLoweringReducer<EmitProjectionReducer_4497>> {
-    #[inline]
-    pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_2c688(
-        this: *const Self,
-        mut var: Variable,
-        predecessors: base_Vector_d161b<OpIndex>,
-    ) -> OpIndex {
-        for idx in rt::values(predecessors.begin(), predecessors.end()) {
-            if !idx.valid() {
-                // If any of the predecessors' value is Invalid, then we shouldn't
-                // merge {var}.
-                return OpIndex::Invalid();
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<
-                { OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 },
-            >(Graph::Get(
-                Assembler_GraphVisitor_04bb::output_graph(VariableReducer::<
-                    MachineLoweringReducer<EmitProjectionReducer_4497>,
-                >::Asm::<Assembler_GraphVisitor_04bb>(
+                return OpIndex::invalid();
+            } else if Operation::is::<{ OperationT::<LoadRootRegisterOp>::OPCODE as u8 }>(Graph::get_mut(
+                AssemblerLoadStoreSimplificationReducer::output_graph(VariableReducer::<
+                    LoadStoreSimplificationReducer<EmitProjectionReducerLoadStoreSimplificationReducerGraphVisitor>,
+                >::asm::<AssemblerLoadStoreSimplificationReducer>(
                     (*this).this_
                 )),
                 idx,
             )) {
                 // Variables that once contain the root register never contain another
                 // value.
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_LoadRootRegister_5876c(
-                    &raw mut (*VariableReducer::<MachineLoweringReducer<EmitProjectionReducer_4497>>::Asm::<
-                        Assembler_GraphVisitor_04bb,
-                    >((*this).this_))
-                    .base_GraphVisitor_24f2
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                );
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterLoadStoreSimplificationReducerGraphVisitor>>::load_root_register(&raw mut (*VariableReducer::<LoadStoreSimplificationReducer<EmitProjectionReducerLoadStoreSimplificationReducerGraphVisitor>>::asm::<AssemblerLoadStoreSimplificationReducer>((*this).this_)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoadStoreSimplificationReducerGraphVisitor>>);
             }
         }
-        VariableReducer::<MachineLoweringReducer<EmitProjectionReducer_4497>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_3d522((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
+        VariableReducer::<LoadStoreSimplificationReducer<EmitProjectionReducerLoadStoreSimplificationReducerGraphVisitor>>::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_load_store_simplification_reducer((*this).this_, predecessors, (*SnapshotTableKeyVariableData::data(&raw mut var)).rep)
     }
 }
 
-impl VariableReducer_Bind_Lambda<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
+impl VariableReducerBindClosure<LoopPeelingReducerAssembler> {
     #[inline]
-    pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_90514(
+    pub unsafe fn call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_loop_peeling_reducer(
         this: *const Self,
-        mut var: Variable,
-        predecessors: base_Vector_d161b<OpIndex>,
+        mut var: SnapshotTableKeyVariableData,
+        predecessors: ConstVector<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
             if !idx.valid() {
                 // If any of the predecessors' value is Invalid, then we shouldn't
                 // merge {var}.
-                return OpIndex::Invalid();
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<
-                { OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 },
-            >(Graph::Get(
-                Assembler_GraphVisitor_01e4::output_graph(VariableReducer::<
-                    MachineOptimizationReducer<EmitProjectionReducer_c39a>,
-                >::Asm::<Assembler_GraphVisitor_01e4>(
+                return OpIndex::invalid();
+            } else if Operation::is::<{ OperationT::<LoadRootRegisterOp>::OPCODE as u8 }>(Graph::get_mut(
+                AssemblerLoopPeelingReducer::output_graph(VariableReducer::<LoopPeelingReducerAssembler>::asm::<
+                    AssemblerLoopPeelingReducer,
+                >((*this).this_)),
+                idx,
+            )) {
+                // Variables that once contain the root register never contain another
+                // value.
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterLoopPeelingReducerGraphVisitor>>::load_root_register(&raw mut (*VariableReducer::<LoopPeelingReducerAssembler>::asm::<AssemblerLoopPeelingReducer>((*this).this_)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoopPeelingReducerGraphVisitor>>);
+            }
+        }
+        VariableReducer::<LoopPeelingReducerAssembler>::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_loop_peeling_reducer((*this).this_, predecessors, (*SnapshotTableKeyVariableData::data(&raw mut var)).rep)
+    }
+}
+
+impl VariableReducerBindClosure<MachineLoweringReducer<EmitProjectionReducerMachineLoweringReducer>> {
+    #[inline]
+    pub unsafe fn call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_lowering_reducer(
+        this: *const Self,
+        mut var: SnapshotTableKeyVariableData,
+        predecessors: ConstVector<OpIndex>,
+    ) -> OpIndex {
+        for idx in rt::values(predecessors.begin(), predecessors.end()) {
+            if !idx.valid() {
+                // If any of the predecessors' value is Invalid, then we shouldn't
+                // merge {var}.
+                return OpIndex::invalid();
+            } else if Operation::is::<{ OperationT::<LoadRootRegisterOp>::OPCODE as u8 }>(Graph::get_mut(
+                AssemblerMachineLoweringReducer::output_graph(VariableReducer::<
+                    MachineLoweringReducer<EmitProjectionReducerMachineLoweringReducer>,
+                >::asm::<AssemblerMachineLoweringReducer>(
                     (*this).this_
                 )),
                 idx,
             )) {
                 // Variables that once contain the root register never contain another
                 // value.
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_b0cf>>::turboshaft_LoadRootRegister_43093(
-                    &raw mut (*VariableReducer::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::Asm::<
-                        Assembler_GraphVisitor_01e4,
-                    >((*this).this_))
-                    .base_GraphVisitor_161e
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                );
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterMachineLoweringReducer>>::load_root_register(&raw mut (*VariableReducer::<MachineLoweringReducer<EmitProjectionReducerMachineLoweringReducer>>::asm::<AssemblerMachineLoweringReducer>((*this).this_)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineLoweringReducer>>);
             }
         }
-        VariableReducer::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_53d67((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
+        VariableReducer::<MachineLoweringReducer<EmitProjectionReducerMachineLoweringReducer>>::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_lowering_reducer((*this).this_, predecessors, (*SnapshotTableKeyVariableData::data(&raw mut var)).rep)
     }
 }
 
-impl VariableReducer_Bind_Lambda<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
+impl VariableReducerBindClosure<MachineOptimizationReducer<EmitProjectionReducerMachineOptimizationReducer>> {
     #[inline]
-    pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_8655d(
+    pub unsafe fn call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_optimization_reducer(
         this: *const Self,
-        mut var: Variable,
-        predecessors: base_Vector_d161b<OpIndex>,
+        mut var: SnapshotTableKeyVariableData,
+        predecessors: ConstVector<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
             if !idx.valid() {
                 // If any of the predecessors' value is Invalid, then we shouldn't
                 // merge {var}.
-                return OpIndex::Invalid();
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<
-                { OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 },
-            >(Graph::Get(
-                Assembler_GraphVisitor_4f84::output_graph(VariableReducer::<
-                    SelectLoweringReducer<EmitProjectionReducer_31bb>,
-                >::Asm::<Assembler_GraphVisitor_4f84>(
+                return OpIndex::invalid();
+            } else if Operation::is::<{ OperationT::<LoadRootRegisterOp>::OPCODE as u8 }>(Graph::get_mut(
+                AssemblerMachineOptimizationReducer::output_graph(VariableReducer::<
+                    MachineOptimizationReducer<EmitProjectionReducerMachineOptimizationReducer>,
+                >::asm::<AssemblerMachineOptimizationReducer>(
                     (*this).this_
                 )),
                 idx,
             )) {
                 // Variables that once contain the root register never contain another
                 // value.
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_d201>>::turboshaft_LoadRootRegister_bf511(
-                    &raw mut (*VariableReducer::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::Asm::<
-                        Assembler_GraphVisitor_4f84,
-                    >((*this).this_))
-                    .base_GraphVisitor_f4f1
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                );
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerGraphVisitor>>::load_root_register(&raw mut (*VariableReducer::<MachineOptimizationReducer<EmitProjectionReducerMachineOptimizationReducer>>::asm::<AssemblerMachineOptimizationReducer>((*this).this_)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerGraphVisitor>>);
             }
         }
-        VariableReducer::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_0326c((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
+        VariableReducer::<MachineOptimizationReducer<EmitProjectionReducerMachineOptimizationReducer>>::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_machine_optimization_reducer((*this).this_, predecessors, (*SnapshotTableKeyVariableData::data(&raw mut var)).rep)
     }
 }
 
-impl VariableReducer_Bind_Lambda<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
+impl VariableReducerBindClosure<SelectLoweringReducer<EmitProjectionReducerSelectLoweringReducer>> {
     #[inline]
-    pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_db98f(
+    pub unsafe fn call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_select_lowering_reducer(
         this: *const Self,
-        mut var: Variable,
-        predecessors: base_Vector_d161b<OpIndex>,
+        mut var: SnapshotTableKeyVariableData,
+        predecessors: ConstVector<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
             if !idx.valid() {
                 // If any of the predecessors' value is Invalid, then we shouldn't
                 // merge {var}.
-                return OpIndex::Invalid();
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<
-                { OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 },
-            >(Graph::Get(
-                Assembler_GraphVisitor_79d5::output_graph(VariableReducer::<
-                    StoreStoreEliminationReducer<EmitProjectionReducer_89b7>,
-                >::Asm::<Assembler_GraphVisitor_79d5>(
+                return OpIndex::invalid();
+            } else if Operation::is::<{ OperationT::<LoadRootRegisterOp>::OPCODE as u8 }>(Graph::get_mut(
+                AssemblerSelectLoweringReducer::output_graph(VariableReducer::<
+                    SelectLoweringReducer<EmitProjectionReducerSelectLoweringReducer>,
+                >::asm::<AssemblerSelectLoweringReducer>(
                     (*this).this_
                 )),
                 idx,
             )) {
                 // Variables that once contain the root register never contain another
                 // value.
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_95e7>>::turboshaft_LoadRootRegister_37002(
-                    &raw mut (*VariableReducer::<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>::Asm::<
-                        Assembler_GraphVisitor_79d5,
-                    >((*this).this_))
-                    .base_GraphVisitor_eef9
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                );
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterSelectLoweringReducer>>::load_root_register(&raw mut (*VariableReducer::<SelectLoweringReducer<EmitProjectionReducerSelectLoweringReducer>>::asm::<AssemblerSelectLoweringReducer>((*this).this_)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterSelectLoweringReducer>>);
             }
         }
-        VariableReducer::<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_61de6((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
+        VariableReducer::<SelectLoweringReducer<EmitProjectionReducerSelectLoweringReducer>>::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_select_lowering_reducer((*this).this_, predecessors, (*SnapshotTableKeyVariableData::data(&raw mut var)).rep)
     }
 }
 
-impl VariableReducer_Bind_Lambda<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
+impl VariableReducerBindClosure<StoreStoreEliminationReducer<EmitProjectionReducerStoreStoreEliminationReducer>> {
     #[inline]
-    pub unsafe fn turboshaft_call_Variable_Vector_const_OpIndex_const_01147(
+    pub unsafe fn call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_store_store_elimination_reducer(
         this: *const Self,
-        mut var: Variable,
-        predecessors: base_Vector_d161b<OpIndex>,
+        mut var: SnapshotTableKeyVariableData,
+        predecessors: ConstVector<OpIndex>,
     ) -> OpIndex {
         for idx in rt::values(predecessors.begin(), predecessors.end()) {
             if !idx.valid() {
                 // If any of the predecessors' value is Invalid, then we shouldn't
                 // merge {var}.
-                return OpIndex::Invalid();
-            } else if Operation::turboshaft_Is_const_1005_d8ecd::<
-                { OperationT::<LoadRootRegisterOp>::turboshaft_opcode_35b16 },
-            >(Graph::Get(
-                Assembler_GraphVisitor_d259::output_graph(VariableReducer::<
-                    WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>,
-                >::Asm::<Assembler_GraphVisitor_d259>(
+                return OpIndex::invalid();
+            } else if Operation::is::<{ OperationT::<LoadRootRegisterOp>::OPCODE as u8 }>(Graph::get_mut(
+                AssemblerStoreStoreEliminationReducer::output_graph(VariableReducer::<
+                    StoreStoreEliminationReducer<EmitProjectionReducerStoreStoreEliminationReducer>,
+                >::asm::<AssemblerStoreStoreEliminationReducer>(
                     (*this).this_
                 )),
                 idx,
             )) {
                 // Variables that once contain the root register never contain another
                 // value.
-                return AssemblerOpInterface::<ReducerBase<GraphEmitter_4d23>>::turboshaft_LoadRootRegister_e8aaa(
-                    &raw mut (*VariableReducer::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::Asm::<
-                        Assembler_GraphVisitor_d259,
-                    >((*this).this_))
-                    .base_GraphVisitor_4c4c
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                );
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterStoreStoreEliminationReducer>>::load_root_register(&raw mut (*VariableReducer::<StoreStoreEliminationReducer<EmitProjectionReducerStoreStoreEliminationReducer>>::asm::<AssemblerStoreStoreEliminationReducer>((*this).this_)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterStoreStoreEliminationReducer>>);
             }
         }
-        VariableReducer::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::turboshaft_MergeOpIndices_Vector_const_OpIndex_MaybeRegisterRepresentatio_a7f86((*this).this_, predecessors, (*Variable::data(&raw mut var)).rep)
+        VariableReducer::<StoreStoreEliminationReducer<EmitProjectionReducerStoreStoreEliminationReducer>>::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_store_store_elimination_reducer((*this).this_, predecessors, (*SnapshotTableKeyVariableData::data(&raw mut var)).rep)
+    }
+}
+
+impl
+    VariableReducerBindClosure<WasmLoadEliminationReducer<EmitProjectionReducerWasmLoadEliminationReducerGraphVisitor>>
+{
+    #[inline]
+    pub unsafe fn call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_load_elimination_reducer(
+        this: *const Self,
+        mut var: SnapshotTableKeyVariableData,
+        predecessors: ConstVector<OpIndex>,
+    ) -> OpIndex {
+        for idx in rt::values(predecessors.begin(), predecessors.end()) {
+            if !idx.valid() {
+                // If any of the predecessors' value is Invalid, then we shouldn't
+                // merge {var}.
+                return OpIndex::invalid();
+            } else if Operation::is::<{ OperationT::<LoadRootRegisterOp>::OPCODE as u8 }>(Graph::get_mut(
+                AssemblerWasmLoadEliminationReducer::output_graph(VariableReducer::<
+                    WasmLoadEliminationReducer<EmitProjectionReducerWasmLoadEliminationReducerGraphVisitor>,
+                >::asm::<AssemblerWasmLoadEliminationReducer>(
+                    (*this).this_
+                )),
+                idx,
+            )) {
+                // Variables that once contain the root register never contain another
+                // value.
+                return AssemblerOpInterface::<ReducerBase<GraphEmitterWasmLoadEliminationReducerGraphVisitor>>::load_root_register(&raw mut (*VariableReducer::<WasmLoadEliminationReducer<EmitProjectionReducerWasmLoadEliminationReducerGraphVisitor>>::asm::<AssemblerWasmLoadEliminationReducer>((*this).this_)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterWasmLoadEliminationReducerGraphVisitor>>);
+            }
+        }
+        VariableReducer::<WasmLoadEliminationReducer<EmitProjectionReducerWasmLoadEliminationReducerGraphVisitor>>::merge_op_indices_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface_emit_projection_reducer_wasm_load_elimination_reducer((*this).this_, predecessors, (*SnapshotTableKeyVariableData::data(&raw mut var)).rep)
     }
 }

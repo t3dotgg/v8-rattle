@@ -4,116 +4,112 @@
 //
 // From src/inspector/search-util.cc
 
-use crate::gen_::src::inspector::protocol::Debugger::{SearchMatch, SearchMatch_SearchMatchBuilder};
-use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_SearchMatch_f5056, unique_ptr_V8Regex, unique_ptr_vector_usize};
-use crate::lib::__utility::pair::pair;
-use crate::lib::__vector::vector::{
-    __Cr_vector_unique_ptr_SearchMatch_c7530, vector_ElementOfImplCorpusType, vector_pair_i32_String16,
-};
+use crate::gen_::src::inspector::protocol::Debugger::{SearchMatch, SearchMatchBuilder};
+use crate::lib::memory::{UniquePtrSearchMatch_2, UniquePtrUsizeVector, UniquePtrV8Regex};
+use crate::lib::utility::pair;
+use crate::lib::vector::{VectorElementOfImplCorpusTypeAllocator, VectorI32PairAllocatorString16, VectorSearchMatch_2};
 use crate::src::inspector::string_16::{String16, String16Builder};
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
 use crate::src::inspector::v8_regex::V8Regex;
 
-pub unsafe fn findMagicComment(ret: *mut String16, content: *const String16, name: *const String16, multiline: bool) {
+pub unsafe fn find_magic_comment(ret: *mut String16, content: *const String16, name: *const String16, multiline: bool) {
     let length = String16::length(content);
-    let nameLength = String16::length(name);
+    let name_length = String16::length(name);
     let mut pos = length;
-    let mut equalSignPos: usize = 0;
-    let mut closingCommentPos: usize = 0;
+    let mut equal_sign_pos: usize = 0;
+    let mut closing_comment_pos: usize = 0;
     loop {
-        pos = String16::reverseFind(content, name, pos);
-        if pos == String16::kNotFound {
-            String16::ctor(ret);
+        pos = String16::reverse_find(content, name, pos);
+        if pos == String16::NOT_FOUND {
+            String16::construct(ret);
             return;
         }
         // Check for a /\/[\/*][@#][ \t]/ regexp (length of 4) before found name.
         if pos < 4 {
-            String16::ctor(ret);
+            String16::construct(ret);
             return;
         }
         pos -= 4;
-        if String16::op_index(content, pos) != b'/' as u16 {
+        if String16::index(content, pos) != b'/' as u16 {
             continue;
         }
-        if (String16::op_index(content, pos.wrapping_add(1)) != b'/' as u16 || multiline)
-            && (String16::op_index(content, pos.wrapping_add(1)) != b'*' as u16 || !multiline)
+        if (String16::index(content, pos.wrapping_add(1)) != b'/' as u16 || multiline)
+            && (String16::index(content, pos.wrapping_add(1)) != b'*' as u16 || !multiline)
         {
             continue;
         }
-        if String16::op_index(content, pos.wrapping_add(2)) != b'#' as u16
-            && String16::op_index(content, pos.wrapping_add(2)) != b'@' as u16
+        if String16::index(content, pos.wrapping_add(2)) != b'#' as u16
+            && String16::index(content, pos.wrapping_add(2)) != b'@' as u16
         {
             continue;
         }
-        if String16::op_index(content, pos.wrapping_add(3)) != b' ' as u16
-            && String16::op_index(content, pos.wrapping_add(3)) != 9
+        if String16::index(content, pos.wrapping_add(3)) != b' ' as u16
+            && String16::index(content, pos.wrapping_add(3)) != 9
         {
             continue;
         }
-        equalSignPos = pos.wrapping_add(4).wrapping_add(nameLength);
-        if equalSignPos >= length {
+        equal_sign_pos = pos.wrapping_add(4).wrapping_add(name_length);
+        if equal_sign_pos >= length {
             continue;
         }
-        if String16::op_index(content, equalSignPos) != b'=' as u16 {
+        if String16::index(content, equal_sign_pos) != b'=' as u16 {
             continue;
         }
         if multiline {
             {
-                rt::temp!(t_1, String16);
-                String16::ctor_i8_ptr(t_1.p(), c"*/".as_ptr());
-                closingCommentPos = String16::find_String16_ref(content, t_1.live(), equalSignPos + 1);
+                rt::temp!(t, String16);
+                String16::construct_from_str(t.p(), c"*/".as_ptr());
+                closing_comment_pos = String16::find(content, t.live(), equal_sign_pos + 1);
             }
-            if closingCommentPos == String16::kNotFound {
-                String16::ctor(ret);
+            if closing_comment_pos == String16::NOT_FOUND {
+                String16::construct(ret);
                 return;
             }
         }
         break;
     }
-    let urlPos = equalSignPos.wrapping_add(1);
+    let url_pos = equal_sign_pos.wrapping_add(1);
     let mut match_ = rt::room!(String16);
     if multiline {
-        String16::substring(&raw mut match_, content, urlPos, closingCommentPos.wrapping_sub(urlPos));
+        String16::substring(&raw mut match_, content, url_pos, closing_comment_pos.wrapping_sub(url_pos));
     } else {
-        String16::substring(&raw mut match_, content, urlPos, (2147483647u32 * 2 + 1) as usize);
+        String16::substring(&raw mut match_, content, url_pos, (2147483647u32 * 2 + 1) as usize);
     }
     let _match = rt::guard(&raw mut match_);
-    let newLine: usize = {
-        rt::temp!(t_2, String16);
-        String16::ctor_i8_ptr(t_2.p(), c"\n".as_ptr());
-        String16::find_String16_ref(&raw const match_, t_2.live(), 0)
+    let new_line: usize = {
+        rt::temp!(t, String16);
+        String16::construct_from_str(t.p(), c"\n".as_ptr());
+        String16::find(&raw const match_, t.live(), 0)
     };
-    if newLine != String16::kNotFound {
+    if new_line != String16::NOT_FOUND {
         {
-            rt::temp!(t_3, String16);
-            String16::substring(t_3.p(), &raw const match_, 0, newLine);
-            String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut match_, t_3.live());
+            rt::temp!(t, String16);
+            String16::substring(t.p(), &raw const match_, 0, new_line);
+            String16::assign_move(&raw mut match_, t.live());
         }
     }
     {
-        rt::temp!(t_4, String16);
-        String16::stripWhiteSpace(t_4.p(), &raw const match_);
-        String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut match_, t_4.live());
+        rt::temp!(t, String16);
+        String16::strip_white_space(t.p(), &raw const match_);
+        String16::assign_move(&raw mut match_, t.live());
     }
     let mut i: usize = 0;
     while i < String16::length(&raw const match_) {
-        let c = String16::op_index(&raw const match_, i);
+        let c = String16::index(&raw const match_, i);
         if c == b'"' as u16 || c == 39 || c == b' ' as u16 || c == 9 {
-            String16::ctor_i8_ptr(ret, rt::EMPTY.as_ptr());
+            String16::construct_from_str(ret, rt::EMPTY.as_ptr());
             return;
         }
         i += 1;
     }
-    String16::v8_inspector_ctor_String16_ref_63135(ret, &raw mut match_);
+    String16::construct_move(ret, &raw mut match_);
 }
 
-pub unsafe fn createSearchRegexSource(ret: *mut String16, text: *const String16) {
-    rt::local!(result, String16Builder);
-    String16Builder::ctor(result);
-    let _result = rt::guard(result);
+pub unsafe fn create_search_regex_source(ret: *mut String16, text: *const String16) {
+    rt::object!(result = String16Builder::construct());
     let mut i: usize = 0;
     while i < String16::length(text) {
-        let c = String16::op_index(text, i);
+        let c = String16::index(text, i);
         if c == b'[' as u16
             || c == b']' as u16
             || c == b'(' as u16
@@ -131,156 +127,150 @@ pub unsafe fn createSearchRegexSource(ret: *mut String16, text: *const String16)
             || c == b'$' as u16
             || c == b'|' as u16
         {
-            String16Builder::append(result, 92);
+            String16Builder::append_i8(result, 92);
         }
         String16Builder::append_u16(result, c);
         i += 1;
     }
-    String16Builder::toString(ret, result);
+    String16Builder::to_string(ret, result);
 }
 
-pub unsafe fn lineEndings(text: *const String16) -> unique_ptr_vector_usize {
-    let mut result = unique_ptr_vector_usize::new_165(rt::new_at(
-        rt::operator_new(size_of::<vector_ElementOfImplCorpusType>()) as *mut vector_ElementOfImplCorpusType,
-        vector_ElementOfImplCorpusType::new(),
+pub unsafe fn line_endings(text: *const String16) -> UniquePtrUsizeVector {
+    let mut result = UniquePtrUsizeVector::with_p(rt::new_at(
+        rt::operator_new(size_of::<VectorElementOfImplCorpusTypeAllocator>())
+            as *mut VectorElementOfImplCorpusTypeAllocator,
+        VectorElementOfImplCorpusTypeAllocator::new(),
     ));
     let _result = rt::guard(&raw mut result);
-    rt::local!(lineEndString, String16);
-    String16::ctor_i8_ptr(lineEndString, c"\n".as_ptr());
-    let _lineEndString = rt::guard(lineEndString);
+    rt::object!(line_end_string = String16::construct_from_str(c"\n".as_ptr()));
     let mut start: usize = 0;
     while start < String16::length(text) {
-        let lineEnd = String16::find_String16_ref(text, lineEndString, start);
-        if lineEnd == String16::kNotFound {
+        let line_end = String16::find(text, line_end_string, start);
+        if line_end == String16::NOT_FOUND {
             break;
         }
-        vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dd770(result.op_arrow(), lineEnd);
-        start = lineEnd.wrapping_add(1);
+        VectorElementOfImplCorpusTypeAllocator::push_back_usize_2(result.arrow(), line_end);
+        start = line_end.wrapping_add(1);
     }
-    vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dc848(result.op_arrow(), String16::length(text));
+    VectorElementOfImplCorpusTypeAllocator::push_back_move_usize(result.arrow(), String16::length(text));
     core::mem::forget(_result);
     result
 }
 
-pub unsafe fn scriptRegexpMatchesByLines(
-    ret: *mut vector_pair_i32_String16,
+pub unsafe fn script_regexp_matches_by_lines(
+    ret: *mut VectorI32PairAllocatorString16,
     regex: *const V8Regex,
     text: *const String16,
 ) {
-    *ret = vector_pair_i32_String16::new();
+    *ret = VectorI32PairAllocatorString16::new();
     let _result = rt::guard(ret);
-    if String16::isEmpty(text) {
+    if String16::is_empty(text) {
         core::mem::forget(_result);
         return;
     }
-    let mut endings = lineEndings(text);
-    let _endings = rt::guard(&raw mut endings);
-    let size = vector_ElementOfImplCorpusType::size(endings.op_arrow());
+    rt::scoped!(UniquePtrUsizeVector, endings = line_endings(text));
+    let size = VectorElementOfImplCorpusTypeAllocator::size(endings.arrow());
     let mut start: usize = 0;
-    let mut lineNumber: usize = 0;
-    while lineNumber < size {
+    let mut line_number: usize = 0;
+    while line_number < size {
         {
-            let lineEnd = *vector_ElementOfImplCorpusType::__Cr_at_usize_ca7ed(endings.op_arrow(), lineNumber);
+            let line_end = *VectorElementOfImplCorpusTypeAllocator::at(endings.arrow(), line_number);
             let mut line = rt::room!(String16);
-            String16::substring(&raw mut line, text, start, lineEnd.wrapping_sub(start));
+            String16::substring(&raw mut line, text, start, line_end.wrapping_sub(start));
             let _line = rt::guard(&raw mut line);
             if String16::length(&raw const line) != 0
-                && String16::op_index(&raw const line, String16::length(&raw const line).wrapping_sub(1)) == 13
+                && String16::index(&raw const line, String16::length(&raw const line).wrapping_sub(1)) == 13
             {
                 {
-                    rt::temp!(t_1, String16);
-                    String16::substring(t_1.p(), &raw const line, 0, String16::length(&raw const line).wrapping_sub(1));
-                    String16::v8_inspector_op_assign_String16_ref_3cee2(&raw mut line, t_1.live());
+                    rt::temp!(t, String16);
+                    String16::substring(t.p(), &raw const line, 0, String16::length(&raw const line).wrapping_sub(1));
+                    String16::assign_move(&raw mut line, t.live());
                 }
             }
-            let mut matchLength: i32 = 0;
-            if V8Regex::match_(regex, &raw const line, 0, &raw mut matchLength) != -1 {
+            let mut match_length: i32 = 0;
+            if V8Regex::match_(regex, &raw const line, 0, &raw mut match_length) != -1 {
                 {
-                    rt::temp!(t_2, pair<i32, String16>);
-                    pair::<i32, String16>::ctor_usize_ref_String16_ref_0(t_2.p(), lineNumber, &raw mut line);
-                    vector_pair_i32_String16::push_back_pair_i32_String16_ref(ret, t_2.live());
+                    rt::temp!(t, pair<i32, String16>);
+                    pair::<i32, String16>::construct_with_u1_string16(t.p(), line_number, &raw mut line);
+                    VectorI32PairAllocatorString16::push_back_move_move_3(ret, t.live());
                 }
             }
-            start = lineEnd.wrapping_add(1);
+            start = line_end.wrapping_add(1);
         }
-        lineNumber = lineNumber.wrapping_add(1);
+        line_number = line_number.wrapping_add(1);
     }
     core::mem::forget(_result);
 }
 
-pub unsafe fn buildObjectForSearchMatch(
-    lineNumber: i32,
-    lineContent: *const String16,
-) -> __Cr_unique_ptr_SearchMatch_f5056 {
-    SearchMatch_SearchMatchBuilder::<6>::build(SearchMatch_SearchMatchBuilder::<2>::setLineContent(
-        SearchMatch_SearchMatchBuilder::<0>::setLineNumber(&mut rt::scoped(SearchMatch::create()).0, lineNumber as f64),
-        lineContent,
+pub unsafe fn build_object_for_search_match(line_number: i32, line_content: *const String16) -> UniquePtrSearchMatch_2 {
+    SearchMatchBuilder::<6>::build(SearchMatchBuilder::<2>::set_line_content(
+        SearchMatchBuilder::<0>::set_line_number(&mut rt::scoped(SearchMatch::create()).0, line_number as f64),
+        line_content,
     ))
 }
 
-pub unsafe fn createSearchRegex(
+pub unsafe fn create_search_regex(
     inspector: *mut V8InspectorImpl,
     query: *const String16,
-    caseSensitive: bool,
-    isRegex: bool,
-) -> unique_ptr_V8Regex {
-    let mut regexSource = rt::room!(String16);
-    if isRegex {
-        String16::v8_inspector_ctor_String16_ref_58ce5(&raw mut regexSource, query);
+    case_sensitive: bool,
+    is_regex: bool,
+) -> UniquePtrV8Regex {
+    let mut regex_source = rt::room!(String16);
+    if is_regex {
+        String16::construct_copy(&raw mut regex_source, query);
     } else {
-        createSearchRegexSource(&raw mut regexSource, query);
+        create_search_regex_source(&raw mut regex_source, query);
     }
-    let _regexSource = rt::guard(&raw mut regexSource);
-    let p_1 = rt::operator_new(size_of::<V8Regex>()) as *mut V8Regex;
-    V8Regex::ctor(p_1, inspector, &raw const regexSource, caseSensitive, false);
-    unique_ptr_V8Regex::new_165(p_1)
+    let _regex_source = rt::guard(&raw mut regex_source);
+    let p = rt::operator_new(size_of::<V8Regex>()) as *mut V8Regex;
+    V8Regex::construct(p, inspector, &raw const regex_source, case_sensitive, false);
+    UniquePtrV8Regex::with_p(p)
 }
 
-pub unsafe fn searchInTextByLinesImpl(
-    ret: *mut __Cr_vector_unique_ptr_SearchMatch_c7530,
+pub unsafe fn search_in_text_by_lines_impl(
+    ret: *mut VectorSearchMatch_2,
     inspector: *mut V8InspectorImpl,
     text: *const String16,
     query: *const String16,
-    caseSensitive: bool,
-    isRegex: bool,
+    case_sensitive: bool,
+    is_regex: bool,
 ) {
-    let mut regex = createSearchRegex(inspector, query, caseSensitive, isRegex);
-    let _regex = rt::guard(&raw mut regex);
-    rt::local!(matches, vector_pair_i32_String16);
-    scriptRegexpMatchesByLines(matches, regex.op_deref(), text);
-    let _matches = rt::guard(matches);
-    *ret = __Cr_vector_unique_ptr_SearchMatch_c7530::new();
+    rt::scoped!(UniquePtrV8Regex, regex = create_search_regex(inspector, query, case_sensitive, is_regex));
+    rt::object!(VectorI32PairAllocatorString16, matches = script_regexp_matches_by_lines(regex.deref(), text));
+    *ret = VectorSearchMatch_2::new();
     let _result = rt::guard(ret);
-    __Cr_vector_unique_ptr_SearchMatch_c7530::__Cr_reserve_usize_4df19(ret, vector_pair_i32_String16::size(matches));
-    for match_ in rt::each(vector_pair_i32_String16::begin(matches).__i_, vector_pair_i32_String16::end(matches).__i_) {
-        __Cr_vector_unique_ptr_SearchMatch_c7530::__Cr_push_back_T_73067(
+    VectorSearchMatch_2::reserve(ret, VectorI32PairAllocatorString16::size(matches));
+    for match_ in
+        rt::each(VectorI32PairAllocatorString16::begin(matches).__i, VectorI32PairAllocatorString16::end(matches).__i)
+    {
+        VectorSearchMatch_2::push_back_move(
             ret,
-            &mut rt::scoped(buildObjectForSearchMatch((*match_).first, &raw const (*match_).second)).0,
+            &mut rt::scoped(build_object_for_search_match((*match_).first, &raw const (*match_).second)).0,
         );
     }
     core::mem::forget(_result);
 }
 
-pub unsafe fn findSourceURL(ret: *mut String16, content: *const String16, multiline: bool) {
+pub unsafe fn find_source_url(ret: *mut String16, content: *const String16, multiline: bool) {
     {
-        rt::temp!(t_1, String16);
-        String16::ctor_i8_ptr(t_1.p(), c"sourceURL".as_ptr());
-        findMagicComment(ret, content, t_1.live(), multiline);
+        rt::temp!(t, String16);
+        String16::construct_from_str(t.p(), c"sourceURL".as_ptr());
+        find_magic_comment(ret, content, t.live(), multiline);
     }
 }
 
-pub unsafe fn findSourceMapURL(ret: *mut String16, content: *const String16, multiline: bool) {
+pub unsafe fn find_source_map_url(ret: *mut String16, content: *const String16, multiline: bool) {
     {
-        rt::temp!(t_1, String16);
-        String16::ctor_i8_ptr(t_1.p(), c"sourceMappingURL".as_ptr());
-        findMagicComment(ret, content, t_1.live(), multiline);
+        rt::temp!(t, String16);
+        String16::construct_from_str(t.p(), c"sourceMappingURL".as_ptr());
+        find_magic_comment(ret, content, t.live(), multiline);
     }
 }
 
-pub unsafe fn findDebugId(ret: *mut String16, content: *const String16, multiline: bool) {
+pub unsafe fn find_debug_id(ret: *mut String16, content: *const String16, multiline: bool) {
     {
-        rt::temp!(t_1, String16);
-        String16::ctor_i8_ptr(t_1.p(), c"debugId".as_ptr());
-        findMagicComment(ret, content, t_1.live(), multiline);
+        rt::temp!(t, String16);
+        String16::construct_from_str(t.p(), c"debugId".as_ptr());
+        find_magic_comment(ret, content, t.live(), multiline);
     }
 }

@@ -14,1104 +14,32 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/configuration.cc, third_party/fuzztest/src/fuzztest/internal/configuration.h
 
-use crate::imports::{FormatDuration, ctor_i8_ptr_i32_i8_ptr};
-use crate::lib::__functional::function::__Cr_function_fn_d0930;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{__optional_storage_base_string, optional_string};
-use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::vector_string;
-use crate::lib::string::basic_string;
-use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
-use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::{
-    Check_EQImpl_usize_usize, Check_GEImpl_usize_usize,
-};
-use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
-use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
-use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::{AlphaNum, StrCat};
-use crate::lib::third_party::abseil_cpp::absl::time::time::{Duration, InfiniteDuration};
-use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::time::time::op_div_usize;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::status::InvalidArgumentError_string_void;
+use crate::imports;
+use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::imports::{construct_with_file_and_failure_msg, format_duration, str_cat};
+use crate::lib::absl::log::internal::check_op::{check_eq_impl_usize, check_ge_impl};
+use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
+use crate::lib::absl::log::internal::voidify::Voidify;
+use crate::lib::absl::strings::str_cat::AlphaNum;
+use crate::lib::absl::time::time::Duration;
+use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
+use crate::lib::functional::function_6;
+use crate::lib::memory::allocator;
+use crate::lib::optional::{NULLOPT, OptionalStorageBaseStringBasicString, OptionalStringBasicString};
+use crate::lib::string::{CharTraitsI8, basic_string};
+use crate::lib::string_view::{basic_string_view, eq};
+use crate::lib::vector::VectorStringAllocator;
+use crate::test_::unittests::copies::lib::absl::time::time::div;
+use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::status;
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::OperatorBase;
-use crate::third_party::abseil_cpp::absl::status::status::{InvalidArgumentError, Status};
-use crate::third_party::abseil_cpp::absl::status::statusor::{StatusOr, StatusOr_bool};
+use crate::third_party::abseil_cpp::absl::status::status::{Status, invalid_argument_error};
+use crate::third_party::abseil_cpp::absl::status::statusor::{StatusOr, StatusOrBool};
 
-/// To be used by ABSL_FLAG for parsing TimeBudgetType.
-pub unsafe fn AbslParseFlag(
-    text: basic_string_view<i8, char_traits_i8>,
-    mode: *mut TimeBudgetType,
-    error: *mut basic_string<i8>,
-) -> bool {
-    if op_eq_i8_char_traits_i8_1(
-        text,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"per-test".as_ptr(),
-            __size_: 8,
-            _of: std::marker::PhantomData,
-        },
-    ) {
-        *mode = time_budget_type::kPerTest;
-        return true;
-    }
-    if op_eq_i8_char_traits_i8_1(
-        text,
-        basic_string_view::<i8, char_traits_i8> {
-            __data_: c"total".as_ptr(),
-            __size_: 5,
-            _of: std::marker::PhantomData,
-        },
-    ) {
-        *mode = time_budget_type::kTotal;
-        return true;
-    }
-    <basic_string<i8>>::op_assign_i8_ptr(error, c"unknown value for enumeration".as_ptr());
-    false
-}
-
-/// Returns the TimeBudgetType from flag string values. Returns an error if the
-/// string is not representing a valid TimeBudgetType.
-pub unsafe fn ParseTimeBudgetType(ret: *mut StatusOr<i32>, text: basic_string_view<i8, char_traits_i8>) {
-    let mut mode: TimeBudgetType = 0;
-    rt::local!(error, basic_string<i8>);
-    <basic_string<i8>>::ctor(error);
-    let _error = rt::guard(error);
-    if !AbslParseFlag(text, &raw mut mode, error) {
-        {
-            rt::temp!(t_1, Status);
-            InvalidArgumentError(
-                t_1.p(),
-                <basic_string<i8>>::to_string_view(error),
-                SourceLocation::current(
-                    rt::zeroed!(SourceLocation_PrivateTag),
-                    52,
-                    c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
-                ),
-            );
-            <StatusOr<i32>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
-        }
-        return;
-    }
-    <StatusOr<i32>>::absl_ctor_T_442_15f49(ret, mode);
-}
-
-/// To be used by ABSL_FLAG for stringifying TimeBudgetType.
-pub unsafe fn AbslUnparseFlag(ret: *mut basic_string<i8>, mode: TimeBudgetType) {
-    match mode {
-        time_budget_type::kPerTest => {
-            <basic_string<i8>>::ctor_0(ret, c"per-test".as_ptr(), rt::zeroed!(allocator<i8>));
-        }
-        time_budget_type::kTotal => {
-            <basic_string<i8>>::ctor_0(ret, c"total".as_ptr(), rt::zeroed!(allocator<i8>));
-        }
-        _ => {
-            rt::local!(t_1, AlphaNum);
-            AlphaNum::ctor_TimeBudgetType(t_1, mode);
-            StrCat(ret, t_1);
-        }
-    }
-}
-
-pub unsafe fn SpaceFor<T: Copy>(p1: *const T) -> usize { size_of::<T>() }
-
-pub unsafe fn SpaceFor_string_view(str_: basic_string_view<i8, char_traits_i8>) -> usize {
-    SpaceFor::<usize>(&str_.size()).wrapping_add(str_.size())
-}
-
-pub unsafe fn SpaceFor_string(str_: *const basic_string<i8>) -> usize {
-    SpaceFor_string_view(<basic_string<i8>>::to_string_view(str_))
-}
-
-pub unsafe fn SpaceFor_optional_string(obj: *const optional_string) -> usize {
-    SpaceFor::<bool>(&__optional_storage_base_string::__Cr_has_value_const_c7ad7(
-        &raw const (*obj).base.base.base.base.base,
-    ))
-    .wrapping_add(
-        if __optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*obj).base.base.base.base.base) {
-            SpaceFor_string(optional_string::__Cr_op_deref_const_09ebd(obj))
-        } else {
-            0
-        },
-    )
-}
-
-pub unsafe fn SpaceFor_vector_string(vec: *const vector_string) -> usize {
-    let mut space_for_strings: usize = 0;
-    for str_ in rt::each(vector_string::begin_const(vec).__i_, vector_string::end_const(vec).__i_) {
-        space_for_strings = space_for_strings.wrapping_add(SpaceFor_string(str_));
-    }
-    SpaceFor::<usize>(&vector_string::size(vec)).wrapping_add(space_for_strings)
-}
-
-pub unsafe fn WriteIntegral<IntT: Copy>(out: *mut basic_string<i8>, mut offset: usize, mut val: IntT) -> usize {
-    loop {
-        let absl_log_internal_check_op_result = Check_GEImpl_usize_usize(
-            &<basic_string<i8>>::__Cr_size_const_a6eef(out),
-            &offset.wrapping_add(SpaceFor::<IntT>(&raw const val)),
-            c"out.size() >= offset + SpaceFor(val)".as_ptr(),
-        );
-        if absl_log_internal_check_op_result.is_null() {
-            break;
-        }
-        {
-            rt::temp!(t_1, LogMessageFatal);
-            ctor_i8_ptr_i32_i8_ptr(
-                t_1.p(),
-                c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
-                102,
-                absl_log_internal_check_op_result,
-            );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-        }
-    }
-    rt::memcpy(
-        <basic_string<i8>>::__Cr_data_2ff9e(out).add(offset) as *mut rt::c_void,
-        &raw mut val as *const rt::c_void,
-        SpaceFor::<IntT>(&raw const val),
-    );
-    offset = offset.wrapping_add(SpaceFor::<IntT>(&raw const val));
-    offset
-}
-
-pub unsafe fn WriteString(
-    out: *mut basic_string<i8>,
-    mut offset: usize,
-    str_: basic_string_view<i8, char_traits_i8>,
-) -> usize {
-    loop {
-        let absl_log_internal_check_op_result = Check_GEImpl_usize_usize(
-            &<basic_string<i8>>::__Cr_size_const_a6eef(out),
-            &offset.wrapping_add(SpaceFor_string_view(str_)),
-            c"out.size() >= offset + SpaceFor(str)".as_ptr(),
-        );
-        if absl_log_internal_check_op_result.is_null() {
-            break;
-        }
-        {
-            rt::temp!(t_1, LogMessageFatal);
-            ctor_i8_ptr_i32_i8_ptr(
-                t_1.p(),
-                c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
-                109,
-                absl_log_internal_check_op_result,
-            );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-        }
-    }
-    offset = WriteIntegral::<usize>(out, offset, str_.size());
-    rt::memcpy(
-        <basic_string<i8>>::__Cr_data_2ff9e(out).add(offset) as *mut rt::c_void,
-        str_.data() as *const rt::c_void,
-        str_.size(),
-    );
-    offset = offset.wrapping_add(str_.size());
-    offset
-}
-
-pub unsafe fn WriteOptionalString(
-    out: *mut basic_string<i8>,
-    mut offset: usize,
-    str_: *const optional_string,
-) -> usize {
-    loop {
-        let absl_log_internal_check_op_result = Check_GEImpl_usize_usize(
-            &<basic_string<i8>>::__Cr_size_const_a6eef(out),
-            &offset.wrapping_add(SpaceFor_optional_string(str_)),
-            c"out.size() >= offset + SpaceFor(str)".as_ptr(),
-        );
-        if absl_log_internal_check_op_result.is_null() {
-            break;
-        }
-        {
-            rt::temp!(t_1, LogMessageFatal);
-            ctor_i8_ptr_i32_i8_ptr(
-                t_1.p(),
-                c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
-                118,
-                absl_log_internal_check_op_result,
-            );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-        }
-    }
-    offset = WriteIntegral::<bool>(
-        out,
-        offset,
-        __optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*str_).base.base.base.base.base),
-    );
-    if __optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*str_).base.base.base.base.base) {
-        offset = WriteString(
-            out,
-            offset,
-            <basic_string<i8>>::to_string_view(optional_string::__Cr_op_deref_const_09ebd(str_)),
-        );
-    }
-    offset
-}
-
-pub unsafe fn WriteVectorOfStrings(out: *mut basic_string<i8>, mut offset: usize, vec: *const vector_string) -> usize {
-    loop {
-        let absl_log_internal_check_op_result = Check_GEImpl_usize_usize(
-            &<basic_string<i8>>::__Cr_size_const_a6eef(out),
-            &offset.wrapping_add(SpaceFor_vector_string(vec)),
-            c"out.size() >= offset + SpaceFor(vec)".as_ptr(),
-        );
-        if absl_log_internal_check_op_result.is_null() {
-            break;
-        }
-        {
-            rt::temp!(t_1, LogMessageFatal);
-            ctor_i8_ptr_i32_i8_ptr(
-                t_1.p(),
-                c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
-                128,
-                absl_log_internal_check_op_result,
-            );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-        }
-    }
-    offset = WriteIntegral::<usize>(out, offset, vector_string::size(vec));
-    for str_ in rt::each(vector_string::begin_const(vec).__i_, vector_string::end_const(vec).__i_) {
-        offset = WriteString(out, offset, <basic_string<i8>>::to_string_view(str_));
-    }
-    offset
-}
-
-pub unsafe fn Consume_bool_void(ret: *mut StatusOr_bool, buffer: *mut basic_string_view<i8, char_traits_i8>) {
-    let mut val = false;
-    if (*buffer).size() < SpaceFor::<bool>(&raw const val) {
-        {
-            rt::temp!(t_1, Status);
-            InvalidArgumentError(
-                t_1.p(),
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"Couldn't consume a value from a buffer.".as_ptr(),
-                    __size_: 39,
-                    _of: std::marker::PhantomData,
-                },
-                SourceLocation::current(
-                    rt::zeroed!(SourceLocation_PrivateTag),
-                    146,
-                    c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
-                ),
-            );
-            StatusOr_bool::ctor_Status_0(ret, t_1.live());
-        }
-        return;
-    }
-    rt::memcpy(
-        &raw mut val as *mut rt::c_void,
-        (*buffer).data() as *const rt::c_void,
-        SpaceFor::<bool>(&raw const val),
-    );
-    basic_string_view::<i8, char_traits_i8>::remove_prefix(buffer, SpaceFor::<bool>(&raw const val));
-    StatusOr_bool::absl_ctor_T_442_07089(ret, val);
-}
-
-pub unsafe fn Consume_usize_void(ret: *mut StatusOr<usize>, buffer: *mut basic_string_view<i8, char_traits_i8>) {
-    let mut val: usize = 0;
-    if (*buffer).size() < SpaceFor::<usize>(&raw const val) {
-        {
-            rt::temp!(t_1, Status);
-            InvalidArgumentError(
-                t_1.p(),
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"Couldn't consume a value from a buffer.".as_ptr(),
-                    __size_: 39,
-                    _of: std::marker::PhantomData,
-                },
-                SourceLocation::current(
-                    rt::zeroed!(SourceLocation_PrivateTag),
-                    146,
-                    c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
-                ),
-            );
-            <StatusOr<usize>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
-        }
-        return;
-    }
-    rt::memcpy(
-        &raw mut val as *mut rt::c_void,
-        (*buffer).data() as *const rt::c_void,
-        SpaceFor::<usize>(&raw const val),
-    );
-    basic_string_view::<i8, char_traits_i8>::remove_prefix(buffer, SpaceFor::<usize>(&raw const val));
-    <StatusOr<usize>>::absl_ctor_T_442_15f49(ret, val);
-}
-
-pub unsafe fn ConsumeString(ret: *mut StatusOr<basic_string<i8>>, buffer: *mut basic_string_view<i8, char_traits_i8>) {
-    let mut size = rt::room!(StatusOr<usize>);
-    Consume_usize_void(&raw mut size, buffer);
-    let _size = rt::guard(&raw mut size);
-    if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const size) {
-        {
-            rt::temp!(t_1, Status);
-            <StatusOr<usize>>::absl_status_97f4b(t_1.p(), &raw mut size);
-            <StatusOr<basic_string<i8>>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
-        }
-        return;
-    }
-    if (*buffer).size()
-        < *OperatorBase::<usize>::internal_statusor_op_deref_a93c3(&raw mut size as *mut OperatorBase<usize>)
-    {
-        {
-            rt::temp!(t_2, Status);
-            InvalidArgumentError(
-                t_2.p(),
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"Couldn't consume a value from a buffer.".as_ptr(),
-                    __size_: 39,
-                    _of: std::marker::PhantomData,
-                },
-                SourceLocation::current(
-                    rt::zeroed!(SourceLocation_PrivateTag),
-                    157,
-                    c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
-                ),
-            );
-            <StatusOr<basic_string<i8>>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
-        }
-        return;
-    }
-    rt::local!(str_, basic_string<i8>);
-    <basic_string<i8>>::ctor_i8_ptr(
-        str_,
-        (*buffer).data(),
-        *OperatorBase::<usize>::internal_statusor_op_deref_a93c3(&raw mut size as *mut OperatorBase<usize>),
-        rt::zeroed!(allocator<i8>),
-    );
-    let _str = rt::guard(str_);
-    basic_string_view::<i8, char_traits_i8>::remove_prefix(
-        buffer,
-        *OperatorBase::<usize>::internal_statusor_op_deref_a93c3(&raw mut size as *mut OperatorBase<usize>),
-    );
-    <StatusOr<basic_string<i8>>>::ctor_string_0(ret, str_);
-}
-
-pub unsafe fn ConsumeOptionalString(
-    ret: *mut StatusOr<optional_string>,
-    buffer: *mut basic_string_view<i8, char_traits_i8>,
-) {
-    let mut has_value = rt::room!(StatusOr_bool);
-    Consume_bool_void(&raw mut has_value, buffer);
-    let _has_value = rt::guard(&raw mut has_value);
-    if !StatusOr_bool::absl_ok_const_85209(&raw const has_value) {
-        {
-            rt::temp!(t_1, Status);
-            StatusOr_bool::absl_status_667df(t_1.p(), &raw mut has_value);
-            <StatusOr<optional_string>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
-        }
-        return;
-    }
-    if !*OperatorBase::<bool>::internal_statusor_op_deref_24ce3(&raw mut has_value as *mut OperatorBase<bool>) {
-        <StatusOr<optional_string>>::ctor_nullopt_t_ref_0(ret, nullopt);
-        return;
-    }
-    {
-        rt::temp!(t_2, StatusOr<basic_string<i8>>);
-        ConsumeString(t_2.p(), buffer);
-        <StatusOr<optional_string>>::ctor_string_0_StatusOr_string_ref(ret, t_2.live());
-    }
-}
-
-pub unsafe fn ConsumeVectorOfStrings(
-    ret: *mut StatusOr<vector_string>,
-    buffer: *mut basic_string_view<i8, char_traits_i8>,
-) {
-    let mut size = rt::room!(StatusOr<usize>);
-    Consume_usize_void(&raw mut size, buffer);
-    let _size = rt::guard(&raw mut size);
-    if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const size) {
-        {
-            rt::temp!(t_1, Status);
-            <StatusOr<usize>>::absl_status_97f4b(t_1.p(), &raw mut size);
-            <StatusOr<vector_string>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
-        }
-        return;
-    }
-    if (*buffer).size()
-        < *OperatorBase::<usize>::internal_statusor_op_deref_a93c3(&raw mut size as *mut OperatorBase<usize>)
-    {
-        {
-            rt::temp!(t_2, Status);
-            InvalidArgumentError(
-                t_2.p(),
-                basic_string_view::<i8, char_traits_i8> {
-                    __data_: c"Couldn't consume a value from a buffer.".as_ptr(),
-                    __size_: 39,
-                    _of: std::marker::PhantomData,
-                },
-                SourceLocation::current(
-                    rt::zeroed!(SourceLocation_PrivateTag),
-                    176,
-                    c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
-                ),
-            );
-            <StatusOr<vector_string>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
-        }
-        return;
-    }
-    let mut vec = vector_string::new();
-    let _vec = rt::guard(&raw mut vec);
-    vector_string::__Cr_reserve_usize_4df19(
-        &raw mut vec,
-        *OperatorBase::<usize>::internal_statusor_op_deref_a93c3(&raw mut size as *mut OperatorBase<usize>),
-    );
-    let mut i: usize = 0;
-    while i < *OperatorBase::<usize>::internal_statusor_op_deref_a93c3(&raw mut size as *mut OperatorBase<usize>) {
-        {
-            rt::local!(str_, StatusOr<basic_string<i8>>);
-            ConsumeString(str_, buffer);
-            let _str = rt::guard(str_);
-            if !<StatusOr<basic_string<i8>>>::absl_ok_const_2a577(str_) {
-                {
-                    rt::temp!(t_3, Status);
-                    <StatusOr<basic_string<i8>>>::absl_status_97f4b(t_3.p(), str_);
-                    <StatusOr<vector_string>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
-                }
-                return;
-            }
-            vector_string::__Cr_push_back_string_ref_206d1(
-                &raw mut vec,
-                OperatorBase::<basic_string<i8>>::internal_statusor_op_deref_8e5cd(
-                    str_ as *mut OperatorBase<basic_string<i8>>,
-                ),
-            );
-        }
-        i += 1;
-    }
-    <StatusOr<vector_string>>::absl_ctor_T_442_8166d(ret, &raw mut vec);
-}
-
-pub unsafe fn ParseDuration(ret: *mut StatusOr<Duration>, duration: basic_string_view<i8, char_traits_i8>) {
-    rt::local!(result, Duration);
-    Duration::ctor(result);
-    if !crate::imports::ParseDuration(duration, result) {
-        {
-            let mut t_3 = rt::room!(AlphaNum);
-            let mut t_4 = rt::room!(AlphaNum);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_1, Status);
-            InvalidArgumentError_string_void(
-                t_1.p(),
-                {
-                    crate::imports::StrCat(
-                        t_2.p(),
-                        {
-                            t_3 = AlphaNum::new(c"Couldn't parse a duration: ".as_ptr());
-                            &raw const t_3
-                        },
-                        {
-                            t_4 = AlphaNum::new_string_view(duration);
-                            &raw const t_4
-                        },
-                    );
-                    t_2.live()
-                },
-                SourceLocation::current(
-                    rt::zeroed!(SourceLocation_PrivateTag),
-                    191,
-                    c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
-                ),
-            );
-            <StatusOr<Duration>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
-        }
-        return;
-    }
-    <StatusOr<Duration>>::absl_ctor_T_442_15f49(ret, *result);
-}
-
-impl Configuration {
-    pub unsafe fn Serialize(ret: *mut basic_string<i8>, this: *const Self) {
-        rt::local!(subprocess_cleanup_timeout_str, basic_string<i8>);
-        FormatDuration(subprocess_cleanup_timeout_str, (*this).subprocess_cleanup_timeout);
-        let _subprocess_cleanup_timeout_str = rt::guard(subprocess_cleanup_timeout_str);
-        rt::local!(time_limit_per_input_str, basic_string<i8>);
-        FormatDuration(time_limit_per_input_str, (*this).time_limit_per_input);
-        let _time_limit_per_input_str = rt::guard(time_limit_per_input_str);
-        rt::local!(time_limit_str, basic_string<i8>);
-        FormatDuration(time_limit_str, (*this).time_limit);
-        let _time_limit_str = rt::guard(time_limit_str);
-        rt::local!(time_budget_type_str, basic_string<i8>);
-        AbslUnparseFlag(time_budget_type_str, (*this).time_budget_type);
-        let _time_budget_type_str = rt::guard(time_budget_type_str);
-        <basic_string<i8>>::ctor(ret);
-        let _out = rt::guard(ret);
-        <basic_string<i8>>::__Cr_resize_usize_e5ae4(
-            ret,
-            SpaceFor_string(&raw const (*this).corpus_database)
-                .wrapping_add(SpaceFor_string(&raw const (*this).stats_root))
-                .wrapping_add(SpaceFor_string(&raw const (*this).workdir_root))
-                .wrapping_add(SpaceFor_string(&raw const (*this).binary_identifier))
-                .wrapping_add(SpaceFor_vector_string(&raw const (*this).fuzz_tests))
-                .wrapping_add(SpaceFor_vector_string(&raw const (*this).fuzz_tests_in_current_shard))
-                .wrapping_add(SpaceFor::<bool>(&raw const (*this).continue_after_crash))
-                .wrapping_add(SpaceFor::<bool>(&raw const (*this).reproduce_findings_as_separate_tests))
-                .wrapping_add(SpaceFor::<bool>(&raw const (*this).replay_coverage_inputs))
-                .wrapping_add(SpaceFor::<bool>(&raw const (*this).only_replay))
-                .wrapping_add(SpaceFor::<bool>(&raw const (*this).update_corpus_database))
-                .wrapping_add(SpaceFor::<bool>(&raw const (*this).replay_in_single_process))
-                .wrapping_add(SpaceFor_optional_string(&raw const (*this).execution_id))
-                .wrapping_add(SpaceFor::<bool>(&raw const (*this).print_subprocess_log))
-                .wrapping_add(SpaceFor_string(subprocess_cleanup_timeout_str))
-                .wrapping_add(SpaceFor::<usize>(&raw const (*this).stack_limit))
-                .wrapping_add(SpaceFor::<usize>(&raw const (*this).rss_limit))
-                .wrapping_add(SpaceFor_string(time_limit_per_input_str))
-                .wrapping_add(SpaceFor_string(time_limit_str))
-                .wrapping_add(SpaceFor_string(time_budget_type_str))
-                .wrapping_add(SpaceFor::<usize>(&raw const (*this).jobs))
-                .wrapping_add(SpaceFor_optional_string(&raw const (*this).centipede_command))
-                .wrapping_add(SpaceFor_optional_string(&raw const (*this).crashing_input_to_reproduce))
-                .wrapping_add(SpaceFor::<usize>(&raw const (*this).replay_crash_attempts))
-                .wrapping_add(SpaceFor_optional_string(&raw const (*this).reproduction_command_template)),
-        );
-        let mut offset: usize = 0;
-        offset = WriteString(ret, offset, <basic_string<i8>>::to_string_view(&raw const (*this).corpus_database));
-        offset = WriteString(ret, offset, <basic_string<i8>>::to_string_view(&raw const (*this).stats_root));
-        offset = WriteString(ret, offset, <basic_string<i8>>::to_string_view(&raw const (*this).workdir_root));
-        offset = WriteString(ret, offset, <basic_string<i8>>::to_string_view(&raw const (*this).binary_identifier));
-        offset = WriteVectorOfStrings(ret, offset, &raw const (*this).fuzz_tests);
-        offset = WriteVectorOfStrings(ret, offset, &raw const (*this).fuzz_tests_in_current_shard);
-        offset = WriteIntegral::<bool>(ret, offset, (*this).continue_after_crash);
-        offset = WriteIntegral::<bool>(ret, offset, (*this).reproduce_findings_as_separate_tests);
-        offset = WriteIntegral::<bool>(ret, offset, (*this).replay_coverage_inputs);
-        offset = WriteIntegral::<bool>(ret, offset, (*this).only_replay);
-        offset = WriteIntegral::<bool>(ret, offset, (*this).update_corpus_database);
-        offset = WriteIntegral::<bool>(ret, offset, (*this).replay_in_single_process);
-        offset = WriteOptionalString(ret, offset, &raw const (*this).execution_id);
-        offset = WriteIntegral::<bool>(ret, offset, (*this).print_subprocess_log);
-        offset = WriteString(ret, offset, <basic_string<i8>>::to_string_view(subprocess_cleanup_timeout_str));
-        offset = WriteIntegral::<usize>(ret, offset, (*this).stack_limit);
-        offset = WriteIntegral::<usize>(ret, offset, (*this).rss_limit);
-        offset = WriteString(ret, offset, <basic_string<i8>>::to_string_view(time_limit_per_input_str));
-        offset = WriteString(ret, offset, <basic_string<i8>>::to_string_view(time_limit_str));
-        offset = WriteString(ret, offset, <basic_string<i8>>::to_string_view(time_budget_type_str));
-        offset = WriteIntegral::<usize>(ret, offset, (*this).jobs);
-        offset = WriteOptionalString(ret, offset, &raw const (*this).centipede_command);
-        offset = WriteOptionalString(ret, offset, &raw const (*this).crashing_input_to_reproduce);
-        offset = WriteIntegral::<usize>(ret, offset, (*this).replay_crash_attempts);
-        offset = WriteOptionalString(ret, offset, &raw const (*this).reproduction_command_template);
-        loop {
-            let absl_log_internal_check_op_result = Check_EQImpl_usize_usize(
-                &{ offset },
-                &<basic_string<i8>>::__Cr_size_const_a6eef(ret),
-                c"offset == out.size()".as_ptr(),
-            );
-            if absl_log_internal_check_op_result.is_null() {
-                break;
-            }
-            {
-                rt::temp!(t_1, LogMessageFatal);
-                ctor_i8_ptr_i32_i8_ptr(
-                    t_1.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
-                    248,
-                    absl_log_internal_check_op_result,
-                );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::InternalStream(t_1.live() as *mut LogMessage));
-            }
-        }
-        core::mem::forget(_out);
-    }
-
-    pub unsafe fn Deserialize(ret: *mut StatusOr<Self>, serialized: basic_string_view<i8, char_traits_i8>) {
-        Configuration_Deserialize_Lambda::call(ret, &mut Configuration_Deserialize_Lambda { serialized });
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Configuration_Deserialize_Lambda {
-    pub serialized: basic_string_view<i8, char_traits_i8>,
-}
-
-impl Configuration_Deserialize_Lambda {
-    #[inline]
-    pub unsafe fn call(ret: *mut StatusOr<Configuration>, this: *mut Self) {
-        rt::local!(corpus_database, StatusOr<basic_string<i8>>);
-        ConsumeString(corpus_database, &raw mut (*this).serialized);
-        let _corpus_database = rt::guard(corpus_database);
-        if !<StatusOr<basic_string<i8>>>::absl_ok_const_2a577(corpus_database) {
-            {
-                rt::temp!(t_1, Status);
-                <StatusOr<basic_string<i8>>>::absl_status_97f4b(t_1.p(), corpus_database);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
-            }
-            return;
-        }
-        rt::local!(stats_root, StatusOr<basic_string<i8>>);
-        ConsumeString(stats_root, &raw mut (*this).serialized);
-        let _stats_root = rt::guard(stats_root);
-        if !<StatusOr<basic_string<i8>>>::absl_ok_const_2a577(stats_root) {
-            {
-                rt::temp!(t_2, Status);
-                <StatusOr<basic_string<i8>>>::absl_status_97f4b(t_2.p(), stats_root);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
-            }
-            return;
-        }
-        rt::local!(workdir_root, StatusOr<basic_string<i8>>);
-        ConsumeString(workdir_root, &raw mut (*this).serialized);
-        let _workdir_root = rt::guard(workdir_root);
-        if !<StatusOr<basic_string<i8>>>::absl_ok_const_2a577(workdir_root) {
-            {
-                rt::temp!(t_3, Status);
-                <StatusOr<basic_string<i8>>>::absl_status_97f4b(t_3.p(), workdir_root);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
-            }
-            return;
-        }
-        rt::local!(binary_identifier, StatusOr<basic_string<i8>>);
-        ConsumeString(binary_identifier, &raw mut (*this).serialized);
-        let _binary_identifier = rt::guard(binary_identifier);
-        if !<StatusOr<basic_string<i8>>>::absl_ok_const_2a577(binary_identifier) {
-            {
-                rt::temp!(t_4, Status);
-                <StatusOr<basic_string<i8>>>::absl_status_97f4b(t_4.p(), binary_identifier);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_4.live());
-            }
-            return;
-        }
-        rt::local!(fuzz_tests, StatusOr<vector_string>);
-        ConsumeVectorOfStrings(fuzz_tests, &raw mut (*this).serialized);
-        let _fuzz_tests = rt::guard(fuzz_tests);
-        if !<StatusOr<vector_string>>::absl_ok_const_2a577(fuzz_tests) {
-            {
-                rt::temp!(t_5, Status);
-                <StatusOr<vector_string>>::absl_status_97f4b(t_5.p(), fuzz_tests);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_5.live());
-            }
-            return;
-        }
-        rt::local!(fuzz_tests_in_current_shard, StatusOr<vector_string>);
-        ConsumeVectorOfStrings(fuzz_tests_in_current_shard, &raw mut (*this).serialized);
-        let _fuzz_tests_in_current_shard = rt::guard(fuzz_tests_in_current_shard);
-        if !<StatusOr<vector_string>>::absl_ok_const_2a577(fuzz_tests_in_current_shard) {
-            {
-                rt::temp!(t_6, Status);
-                <StatusOr<vector_string>>::absl_status_97f4b(t_6.p(), fuzz_tests_in_current_shard);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_6.live());
-            }
-            return;
-        }
-        let mut continue_after_crash = rt::room!(StatusOr_bool);
-        Consume_bool_void(&raw mut continue_after_crash, &raw mut (*this).serialized);
-        let _continue_after_crash = rt::guard(&raw mut continue_after_crash);
-        if !StatusOr_bool::absl_ok_const_85209(&raw const continue_after_crash) {
-            {
-                rt::temp!(t_7, Status);
-                StatusOr_bool::absl_status_667df(t_7.p(), &raw mut continue_after_crash);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_7.live());
-            }
-            return;
-        }
-        let mut reproduce_findings_as_separate_tests = rt::room!(StatusOr_bool);
-        Consume_bool_void(&raw mut reproduce_findings_as_separate_tests, &raw mut (*this).serialized);
-        let _reproduce_findings_as_separate_tests = rt::guard(&raw mut reproduce_findings_as_separate_tests);
-        if !StatusOr_bool::absl_ok_const_85209(&raw const reproduce_findings_as_separate_tests) {
-            {
-                rt::temp!(t_8, Status);
-                StatusOr_bool::absl_status_667df(t_8.p(), &raw mut reproduce_findings_as_separate_tests);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_8.live());
-            }
-            return;
-        }
-        let mut replay_coverage_inputs = rt::room!(StatusOr_bool);
-        Consume_bool_void(&raw mut replay_coverage_inputs, &raw mut (*this).serialized);
-        let _replay_coverage_inputs = rt::guard(&raw mut replay_coverage_inputs);
-        if !StatusOr_bool::absl_ok_const_85209(&raw const replay_coverage_inputs) {
-            {
-                rt::temp!(t_9, Status);
-                StatusOr_bool::absl_status_667df(t_9.p(), &raw mut replay_coverage_inputs);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_9.live());
-            }
-            return;
-        }
-        let mut only_replay = rt::room!(StatusOr_bool);
-        Consume_bool_void(&raw mut only_replay, &raw mut (*this).serialized);
-        let _only_replay = rt::guard(&raw mut only_replay);
-        if !StatusOr_bool::absl_ok_const_85209(&raw const only_replay) {
-            {
-                rt::temp!(t_10, Status);
-                StatusOr_bool::absl_status_667df(t_10.p(), &raw mut only_replay);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_10.live());
-            }
-            return;
-        }
-        let mut update_corpus_database = rt::room!(StatusOr_bool);
-        Consume_bool_void(&raw mut update_corpus_database, &raw mut (*this).serialized);
-        let _update_corpus_database = rt::guard(&raw mut update_corpus_database);
-        if !StatusOr_bool::absl_ok_const_85209(&raw const update_corpus_database) {
-            {
-                rt::temp!(t_11, Status);
-                StatusOr_bool::absl_status_667df(t_11.p(), &raw mut update_corpus_database);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_11.live());
-            }
-            return;
-        }
-        let mut replay_in_single_process = rt::room!(StatusOr_bool);
-        Consume_bool_void(&raw mut replay_in_single_process, &raw mut (*this).serialized);
-        let _replay_in_single_process = rt::guard(&raw mut replay_in_single_process);
-        if !StatusOr_bool::absl_ok_const_85209(&raw const replay_in_single_process) {
-            {
-                rt::temp!(t_12, Status);
-                StatusOr_bool::absl_status_667df(t_12.p(), &raw mut replay_in_single_process);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_12.live());
-            }
-            return;
-        }
-        rt::local!(execution_id, StatusOr<optional_string>);
-        ConsumeOptionalString(execution_id, &raw mut (*this).serialized);
-        let _execution_id = rt::guard(execution_id);
-        if !<StatusOr<optional_string>>::absl_ok_const_2a577(execution_id) {
-            {
-                rt::temp!(t_13, Status);
-                <StatusOr<optional_string>>::absl_status_97f4b(t_13.p(), execution_id);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_13.live());
-            }
-            return;
-        }
-        let mut print_subprocess_log = rt::room!(StatusOr_bool);
-        Consume_bool_void(&raw mut print_subprocess_log, &raw mut (*this).serialized);
-        let _print_subprocess_log = rt::guard(&raw mut print_subprocess_log);
-        if !StatusOr_bool::absl_ok_const_85209(&raw const print_subprocess_log) {
-            {
-                rt::temp!(t_14, Status);
-                StatusOr_bool::absl_status_667df(t_14.p(), &raw mut print_subprocess_log);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_14.live());
-            }
-            return;
-        }
-        rt::local!(subprocess_cleanup_timeout_str, StatusOr<basic_string<i8>>);
-        ConsumeString(subprocess_cleanup_timeout_str, &raw mut (*this).serialized);
-        let _subprocess_cleanup_timeout_str = rt::guard(subprocess_cleanup_timeout_str);
-        if !<StatusOr<basic_string<i8>>>::absl_ok_const_2a577(subprocess_cleanup_timeout_str) {
-            {
-                rt::temp!(t_15, Status);
-                <StatusOr<basic_string<i8>>>::absl_status_97f4b(t_15.p(), subprocess_cleanup_timeout_str);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_15.live());
-            }
-            return;
-        }
-        let mut stack_limit = rt::room!(StatusOr<usize>);
-        Consume_usize_void(&raw mut stack_limit, &raw mut (*this).serialized);
-        let _stack_limit = rt::guard(&raw mut stack_limit);
-        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const stack_limit) {
-            {
-                rt::temp!(t_16, Status);
-                <StatusOr<usize>>::absl_status_97f4b(t_16.p(), &raw mut stack_limit);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_16.live());
-            }
-            return;
-        }
-        let mut rss_limit = rt::room!(StatusOr<usize>);
-        Consume_usize_void(&raw mut rss_limit, &raw mut (*this).serialized);
-        let _rss_limit = rt::guard(&raw mut rss_limit);
-        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const rss_limit) {
-            {
-                rt::temp!(t_17, Status);
-                <StatusOr<usize>>::absl_status_97f4b(t_17.p(), &raw mut rss_limit);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_17.live());
-            }
-            return;
-        }
-        rt::local!(time_limit_per_input_str, StatusOr<basic_string<i8>>);
-        ConsumeString(time_limit_per_input_str, &raw mut (*this).serialized);
-        let _time_limit_per_input_str = rt::guard(time_limit_per_input_str);
-        if !<StatusOr<basic_string<i8>>>::absl_ok_const_2a577(time_limit_per_input_str) {
-            {
-                rt::temp!(t_18, Status);
-                <StatusOr<basic_string<i8>>>::absl_status_97f4b(t_18.p(), time_limit_per_input_str);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_18.live());
-            }
-            return;
-        }
-        rt::local!(time_limit_str, StatusOr<basic_string<i8>>);
-        ConsumeString(time_limit_str, &raw mut (*this).serialized);
-        let _time_limit_str = rt::guard(time_limit_str);
-        if !<StatusOr<basic_string<i8>>>::absl_ok_const_2a577(time_limit_str) {
-            {
-                rt::temp!(t_19, Status);
-                <StatusOr<basic_string<i8>>>::absl_status_97f4b(t_19.p(), time_limit_str);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_19.live());
-            }
-            return;
-        }
-        rt::local!(time_budget_type_str, StatusOr<basic_string<i8>>);
-        ConsumeString(time_budget_type_str, &raw mut (*this).serialized);
-        let _time_budget_type_str = rt::guard(time_budget_type_str);
-        if !<StatusOr<basic_string<i8>>>::absl_ok_const_2a577(time_budget_type_str) {
-            {
-                rt::temp!(t_20, Status);
-                <StatusOr<basic_string<i8>>>::absl_status_97f4b(t_20.p(), time_budget_type_str);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_20.live());
-            }
-            return;
-        }
-        let mut jobs = rt::room!(StatusOr<usize>);
-        Consume_usize_void(&raw mut jobs, &raw mut (*this).serialized);
-        let _jobs = rt::guard(&raw mut jobs);
-        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const jobs) {
-            {
-                rt::temp!(t_21, Status);
-                <StatusOr<usize>>::absl_status_97f4b(t_21.p(), &raw mut jobs);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_21.live());
-            }
-            return;
-        }
-        rt::local!(centipede_command, StatusOr<optional_string>);
-        ConsumeOptionalString(centipede_command, &raw mut (*this).serialized);
-        let _centipede_command = rt::guard(centipede_command);
-        if !<StatusOr<optional_string>>::absl_ok_const_2a577(centipede_command) {
-            {
-                rt::temp!(t_22, Status);
-                <StatusOr<optional_string>>::absl_status_97f4b(t_22.p(), centipede_command);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_22.live());
-            }
-            return;
-        }
-        rt::local!(crashing_input_to_reproduce, StatusOr<optional_string>);
-        ConsumeOptionalString(crashing_input_to_reproduce, &raw mut (*this).serialized);
-        let _crashing_input_to_reproduce = rt::guard(crashing_input_to_reproduce);
-        if !<StatusOr<optional_string>>::absl_ok_const_2a577(crashing_input_to_reproduce) {
-            {
-                rt::temp!(t_23, Status);
-                <StatusOr<optional_string>>::absl_status_97f4b(t_23.p(), crashing_input_to_reproduce);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_23.live());
-            }
-            return;
-        }
-        let mut replay_crash_attempts = rt::room!(StatusOr<usize>);
-        Consume_usize_void(&raw mut replay_crash_attempts, &raw mut (*this).serialized);
-        let _replay_crash_attempts = rt::guard(&raw mut replay_crash_attempts);
-        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const replay_crash_attempts) {
-            {
-                rt::temp!(t_24, Status);
-                <StatusOr<usize>>::absl_status_97f4b(t_24.p(), &raw mut replay_crash_attempts);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_24.live());
-            }
-            return;
-        }
-        rt::local!(reproduction_command_template, StatusOr<optional_string>);
-        ConsumeOptionalString(reproduction_command_template, &raw mut (*this).serialized);
-        let _reproduction_command_template = rt::guard(reproduction_command_template);
-        if !<StatusOr<optional_string>>::absl_ok_const_2a577(reproduction_command_template) {
-            {
-                rt::temp!(t_25, Status);
-                <StatusOr<optional_string>>::absl_status_97f4b(t_25.p(), reproduction_command_template);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_25.live());
-            }
-            return;
-        }
-        if !(*this).serialized.empty() {
-            {
-                rt::temp!(t_26, Status);
-                InvalidArgumentError(
-                    t_26.p(),
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"Buffer is not empty after consuming a serialized configuration.".as_ptr(),
-                        __size_: 63,
-                        _of: std::marker::PhantomData,
-                    },
-                    SourceLocation::current(
-                        rt::zeroed!(SourceLocation_PrivateTag),
-                        285,
-                        c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
-                    ),
-                );
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_26.live());
-            }
-            return;
-        }
-        rt::local!(subprocess_cleanup_timeout, StatusOr<Duration>);
-        ParseDuration(
-            subprocess_cleanup_timeout,
-            <basic_string<i8>>::to_string_view(OperatorBase::<basic_string<i8>>::internal_statusor_op_deref_a93c3(
-                subprocess_cleanup_timeout_str as *mut OperatorBase<basic_string<i8>>,
-            )),
-        );
-        let _subprocess_cleanup_timeout = rt::guard(subprocess_cleanup_timeout);
-        if !<StatusOr<Duration>>::absl_ok_const_2a577(subprocess_cleanup_timeout) {
-            {
-                rt::temp!(t_27, Status);
-                <StatusOr<Duration>>::absl_status_97f4b(t_27.p(), subprocess_cleanup_timeout);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_27.live());
-            }
-            return;
-        }
-        rt::local!(time_limit_per_input, StatusOr<Duration>);
-        ParseDuration(
-            time_limit_per_input,
-            <basic_string<i8>>::to_string_view(OperatorBase::<basic_string<i8>>::internal_statusor_op_deref_a93c3(
-                time_limit_per_input_str as *mut OperatorBase<basic_string<i8>>,
-            )),
-        );
-        let _time_limit_per_input = rt::guard(time_limit_per_input);
-        if !<StatusOr<Duration>>::absl_ok_const_2a577(time_limit_per_input) {
-            {
-                rt::temp!(t_28, Status);
-                <StatusOr<Duration>>::absl_status_97f4b(t_28.p(), time_limit_per_input);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_28.live());
-            }
-            return;
-        }
-        rt::local!(time_limit, StatusOr<Duration>);
-        ParseDuration(
-            time_limit,
-            <basic_string<i8>>::to_string_view(OperatorBase::<basic_string<i8>>::internal_statusor_op_deref_a93c3(
-                time_limit_str as *mut OperatorBase<basic_string<i8>>,
-            )),
-        );
-        let _time_limit = rt::guard(time_limit);
-        if !<StatusOr<Duration>>::absl_ok_const_2a577(time_limit) {
-            {
-                rt::temp!(t_29, Status);
-                <StatusOr<Duration>>::absl_status_97f4b(t_29.p(), time_limit);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_29.live());
-            }
-            return;
-        }
-        rt::local!(time_budget_type, StatusOr<i32>);
-        ParseTimeBudgetType(
-            time_budget_type,
-            <basic_string<i8>>::to_string_view(OperatorBase::<basic_string<i8>>::internal_statusor_op_deref_a93c3(
-                time_budget_type_str as *mut OperatorBase<basic_string<i8>>,
-            )),
-        );
-        let _time_budget_type = rt::guard(time_budget_type);
-        if !<StatusOr<i32>>::absl_ok_const_2a577(time_budget_type) {
-            {
-                rt::temp!(t_30, Status);
-                <StatusOr<i32>>::absl_status_97f4b(t_30.p(), time_budget_type);
-                <StatusOr<Configuration>>::absl_ctor_Status_ref_374_99855(ret, t_30.live());
-            }
-            return;
-        }
-        {
-            rt::temp!(t_31, Configuration);
-            let v_32 = t_31.p();
-            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
-                &raw mut (*v_32).corpus_database,
-                OperatorBase::<basic_string<i8>>::internal_statusor_op_deref_8e5cd(
-                    corpus_database as *mut OperatorBase<basic_string<i8>>,
-                ),
-            );
-            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
-                &raw mut (*v_32).stats_root,
-                OperatorBase::<basic_string<i8>>::internal_statusor_op_deref_8e5cd(
-                    stats_root as *mut OperatorBase<basic_string<i8>>,
-                ),
-            );
-            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
-                &raw mut (*v_32).workdir_root,
-                OperatorBase::<basic_string<i8>>::internal_statusor_op_deref_8e5cd(
-                    workdir_root as *mut OperatorBase<basic_string<i8>>,
-                ),
-            );
-            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
-                &raw mut (*v_32).binary_identifier,
-                OperatorBase::<basic_string<i8>>::internal_statusor_op_deref_8e5cd(
-                    binary_identifier as *mut OperatorBase<basic_string<i8>>,
-                ),
-            );
-            (*v_32).fuzz_tests =
-                vector_string::__Cr_new_T_8c437(OperatorBase::<vector_string>::internal_statusor_op_deref_8e5cd(
-                    fuzz_tests as *mut OperatorBase<vector_string>,
-                ));
-            (*v_32).fuzz_tests_in_current_shard =
-                vector_string::__Cr_new_T_8c437(OperatorBase::<vector_string>::internal_statusor_op_deref_8e5cd(
-                    fuzz_tests_in_current_shard as *mut OperatorBase<vector_string>,
-                ));
-            (*v_32).continue_after_crash = *OperatorBase::<bool>::internal_statusor_op_deref_24ce3(
-                &raw mut continue_after_crash as *mut OperatorBase<bool>,
-            );
-            (*v_32).reproduce_findings_as_separate_tests = *OperatorBase::<bool>::internal_statusor_op_deref_24ce3(
-                &raw mut reproduce_findings_as_separate_tests as *mut OperatorBase<bool>,
-            );
-            (*v_32).replay_coverage_inputs = *OperatorBase::<bool>::internal_statusor_op_deref_24ce3(
-                &raw mut replay_coverage_inputs as *mut OperatorBase<bool>,
-            );
-            (*v_32).only_replay = *OperatorBase::<bool>::internal_statusor_op_deref_24ce3(
-                &raw mut only_replay as *mut OperatorBase<bool>,
-            );
-            (*v_32).update_corpus_database = *OperatorBase::<bool>::internal_statusor_op_deref_24ce3(
-                &raw mut update_corpus_database as *mut OperatorBase<bool>,
-            );
-            (*v_32).replay_in_single_process = *OperatorBase::<bool>::internal_statusor_op_deref_24ce3(
-                &raw mut replay_in_single_process as *mut OperatorBase<bool>,
-            );
-            optional_string::__Cr_ctor_optional_string_ref_861b4(
-                &raw mut (*v_32).execution_id,
-                OperatorBase::<optional_string>::internal_statusor_op_deref_8e5cd(
-                    execution_id as *mut OperatorBase<optional_string>,
-                ),
-            );
-            (*v_32).print_subprocess_log = *OperatorBase::<bool>::internal_statusor_op_deref_24ce3(
-                &raw mut print_subprocess_log as *mut OperatorBase<bool>,
-            );
-            (*v_32).subprocess_cleanup_timeout = *OperatorBase::<Duration>::internal_statusor_op_deref_a93c3(
-                subprocess_cleanup_timeout as *mut OperatorBase<Duration>,
-            );
-            (*v_32).stack_limit = *OperatorBase::<usize>::internal_statusor_op_deref_a93c3(
-                &raw mut stack_limit as *mut OperatorBase<usize>,
-            );
-            (*v_32).rss_limit = *OperatorBase::<usize>::internal_statusor_op_deref_a93c3(
-                &raw mut rss_limit as *mut OperatorBase<usize>,
-            );
-            (*v_32).time_limit_per_input = *OperatorBase::<Duration>::internal_statusor_op_deref_a93c3(
-                time_limit_per_input as *mut OperatorBase<Duration>,
-            );
-            (*v_32).time_limit =
-                *OperatorBase::<Duration>::internal_statusor_op_deref_a93c3(time_limit as *mut OperatorBase<Duration>);
-            (*v_32).time_budget_type =
-                *OperatorBase::<i32>::internal_statusor_op_deref_a93c3(time_budget_type as *mut OperatorBase<i32>);
-            (*v_32).jobs =
-                *OperatorBase::<usize>::internal_statusor_op_deref_a93c3(&raw mut jobs as *mut OperatorBase<usize>);
-            optional_string::__Cr_ctor_optional_string_ref_861b4(
-                &raw mut (*v_32).centipede_command,
-                OperatorBase::<optional_string>::internal_statusor_op_deref_8e5cd(
-                    centipede_command as *mut OperatorBase<optional_string>,
-                ),
-            );
-            optional_string::__Cr_ctor_optional_string_ref_861b4(
-                &raw mut (*v_32).crashing_input_to_reproduce,
-                OperatorBase::<optional_string>::internal_statusor_op_deref_8e5cd(
-                    crashing_input_to_reproduce as *mut OperatorBase<optional_string>,
-                ),
-            );
-            (*v_32).replay_crash_attempts = *OperatorBase::<usize>::internal_statusor_op_deref_a93c3(
-                &raw mut replay_crash_attempts as *mut OperatorBase<usize>,
-            );
-            optional_string::__Cr_ctor_optional_string_ref_861b4(
-                &raw mut (*v_32).reproduction_command_template,
-                OperatorBase::<optional_string>::internal_statusor_op_deref_8e5cd(
-                    reproduction_command_template as *mut OperatorBase<optional_string>,
-                ),
-            );
-            __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_5058e(
-                &raw mut (*v_32).preprocess_crash_reproducing,
-                Configuration_Lambda { _empty: 0 },
-            );
-            <StatusOr<Configuration>>::ctor_Configuration_0(ret, t_31.live());
-        }
-    }
-}
-
-impl Configuration {
-    pub unsafe fn GetTimeLimitPerTest(this: *const Self) -> Duration {
-        match (*this).time_budget_type {
-            time_budget_type::kPerTest => (*this).time_limit,
-            time_budget_type::kTotal => {
-                op_div_usize((*this).time_limit, vector_string::size(&raw const (*this).fuzz_tests_in_current_shard))
-            }
-            _ => InfiniteDuration(),
-        }
-    }
-}
-
-pub type TimeBudgetType = i32;
-pub mod time_budget_type {
-    pub const kPerTest: i32 = 0;
-    pub const kTotal: i32 = 1;
+#[repr(i32)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum TimeBudgetType {
+    PerTest,
+    Total,
 }
 
 /// The configuration of a fuzz test.
@@ -1132,9 +60,9 @@ pub struct Configuration {
     /// relative/path/to/binary).
     pub binary_identifier: basic_string<i8>,
     /// The fuzz tests in the test binary.
-    pub fuzz_tests: vector_string,
+    pub fuzz_tests: VectorStringAllocator,
     /// The fuzz tests in the current shard.
-    pub fuzz_tests_in_current_shard: vector_string,
+    pub fuzz_tests_in_current_shard: VectorStringAllocator,
     /// If set, continue after a crashing input is found.
     pub continue_after_crash: bool,
     /// Generate separate TESTs that replay crashing inputs for the selected fuzz
@@ -1159,7 +87,7 @@ pub struct Configuration {
     pub replay_in_single_process: bool,
     /// If set, will be used when working on a corpus database to resume
     /// the progress in case the execution got interrupted.
-    pub execution_id: optional_string,
+    pub execution_id: OptionalStringBasicString,
     /// If set, print log from subprocesses spawned by FuzzTest.
     pub print_subprocess_log: bool,
     /// The timeout for cleaning up subprocesses spawned by FuzzTest.
@@ -1179,41 +107,30 @@ pub struct Configuration {
     pub jobs: usize,
     /// If set, the Centipede command to run in separate processes as the fuzzing
     /// engine.
-    pub centipede_command: optional_string,
+    pub centipede_command: OptionalStringBasicString,
     /// When set, `FuzzTestFuzzer` replays only one input (no fuzzing is done).
-    pub crashing_input_to_reproduce: optional_string,
+    pub crashing_input_to_reproduce: OptionalStringBasicString,
     /// Number of attempts to replay a crash input.
     pub replay_crash_attempts: usize,
     /// A command template that could be used to replay a crashing input.
     /// The reproduction command template must have the following place holders:
     /// - $TEST_FILTER: for replaying only a subset of the tests in a binary.
-    pub reproduction_command_template: optional_string,
+    pub reproduction_command_template: OptionalStringBasicString,
     /// Preprocessing step for reproducing crashing input.
     /// Note: This field is not serialized and deserialized.
     /// TODO(b/329709054): Consider eliminating the field.
-    pub preprocess_crash_reproducing: __Cr_function_fn_d0930,
-}
-
-impl rt::Destroy for Configuration {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Configuration) { Configuration::dtor(this) }
+    pub preprocess_crash_reproducing: function_6,
 }
 
 impl Configuration {
     #[inline]
-    pub unsafe fn internal_ctor_Configuration_ref_01bc5(this: *mut Self, p1: *const Self) {
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
-            &raw mut (*this).corpus_database,
-            &raw const (*p1).corpus_database,
-        );
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).stats_root, &raw const (*p1).stats_root);
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).workdir_root, &raw const (*p1).workdir_root);
-        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
-            &raw mut (*this).binary_identifier,
-            &raw const (*p1).binary_identifier,
-        );
-        vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut (*this).fuzz_tests, &raw const (*p1).fuzz_tests);
-        vector_string::__Cr_ctor_vector_string_ref_80f08(
+    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
+        <basic_string<i8>>::construct_copy(&raw mut (*this).corpus_database, &raw const (*p1).corpus_database);
+        <basic_string<i8>>::construct_copy(&raw mut (*this).stats_root, &raw const (*p1).stats_root);
+        <basic_string<i8>>::construct_copy(&raw mut (*this).workdir_root, &raw const (*p1).workdir_root);
+        <basic_string<i8>>::construct_copy(&raw mut (*this).binary_identifier, &raw const (*p1).binary_identifier);
+        VectorStringAllocator::construct_copy_string(&raw mut (*this).fuzz_tests, &raw const (*p1).fuzz_tests);
+        VectorStringAllocator::construct_copy_string(
             &raw mut (*this).fuzz_tests_in_current_shard,
             &raw const (*p1).fuzz_tests_in_current_shard,
         );
@@ -1223,7 +140,7 @@ impl Configuration {
         (*this).only_replay = (*p1).only_replay;
         (*this).update_corpus_database = (*p1).update_corpus_database;
         (*this).replay_in_single_process = (*p1).replay_in_single_process;
-        optional_string::__Cr_ctor_optional_string_ref_430f6(
+        OptionalStringBasicString::construct_copy_optional(
             &raw mut (*this).execution_id,
             &raw const (*p1).execution_id,
         );
@@ -1235,48 +152,38 @@ impl Configuration {
         (*this).time_limit = (*p1).time_limit;
         (*this).time_budget_type = (*p1).time_budget_type;
         (*this).jobs = (*p1).jobs;
-        optional_string::__Cr_ctor_optional_string_ref_430f6(
+        OptionalStringBasicString::construct_copy_optional(
             &raw mut (*this).centipede_command,
             &raw const (*p1).centipede_command,
         );
-        optional_string::__Cr_ctor_optional_string_ref_430f6(
+        OptionalStringBasicString::construct_copy_optional(
             &raw mut (*this).crashing_input_to_reproduce,
             &raw const (*p1).crashing_input_to_reproduce,
         );
         (*this).replay_crash_attempts = (*p1).replay_crash_attempts;
-        optional_string::__Cr_ctor_optional_string_ref_430f6(
+        OptionalStringBasicString::construct_copy_optional(
             &raw mut (*this).reproduction_command_template,
             &raw const (*p1).reproduction_command_template,
         );
-        (*this).preprocess_crash_reproducing =
-            __Cr_function_fn_d0930::__Cr_new_function_fn_ref_31904(&raw const (*p1).preprocess_crash_reproducing);
+        (*this).preprocess_crash_reproducing = function_6::new_copy(&raw const (*p1).preprocess_crash_reproducing);
     }
 
     #[inline]
-    pub unsafe fn internal_ctor_Configuration_ref_77277(this: *mut Self, p1: *mut Self) {
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
-            &raw mut (*this).corpus_database,
-            &raw mut (*p1).corpus_database,
-        );
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).stats_root, &raw mut (*p1).stats_root);
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).workdir_root, &raw mut (*p1).workdir_root);
-        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
-            &raw mut (*this).binary_identifier,
-            &raw mut (*p1).binary_identifier,
-        );
-        (*this).fuzz_tests = vector_string::__Cr_new_T_8c437(&raw mut (*p1).fuzz_tests);
+    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+        <basic_string<i8>>::construct_move(&raw mut (*this).corpus_database, &raw mut (*p1).corpus_database);
+        <basic_string<i8>>::construct_move(&raw mut (*this).stats_root, &raw mut (*p1).stats_root);
+        <basic_string<i8>>::construct_move(&raw mut (*this).workdir_root, &raw mut (*p1).workdir_root);
+        <basic_string<i8>>::construct_move(&raw mut (*this).binary_identifier, &raw mut (*p1).binary_identifier);
+        (*this).fuzz_tests = VectorStringAllocator::new_move(&raw mut (*p1).fuzz_tests);
         (*this).fuzz_tests_in_current_shard =
-            vector_string::__Cr_new_T_8c437(&raw mut (*p1).fuzz_tests_in_current_shard);
+            VectorStringAllocator::new_move(&raw mut (*p1).fuzz_tests_in_current_shard);
         (*this).continue_after_crash = (*p1).continue_after_crash;
         (*this).reproduce_findings_as_separate_tests = (*p1).reproduce_findings_as_separate_tests;
         (*this).replay_coverage_inputs = (*p1).replay_coverage_inputs;
         (*this).only_replay = (*p1).only_replay;
         (*this).update_corpus_database = (*p1).update_corpus_database;
         (*this).replay_in_single_process = (*p1).replay_in_single_process;
-        optional_string::__Cr_ctor_optional_string_ref_861b4(
-            &raw mut (*this).execution_id,
-            &raw mut (*p1).execution_id,
-        );
+        OptionalStringBasicString::construct_move_string(&raw mut (*this).execution_id, &raw mut (*p1).execution_id);
         (*this).print_subprocess_log = (*p1).print_subprocess_log;
         (*this).subprocess_cleanup_timeout = (*p1).subprocess_cleanup_timeout;
         (*this).stack_limit = (*p1).stack_limit;
@@ -1285,41 +192,1053 @@ impl Configuration {
         (*this).time_limit = (*p1).time_limit;
         (*this).time_budget_type = (*p1).time_budget_type;
         (*this).jobs = (*p1).jobs;
-        optional_string::__Cr_ctor_optional_string_ref_861b4(
+        OptionalStringBasicString::construct_move_string(
             &raw mut (*this).centipede_command,
             &raw mut (*p1).centipede_command,
         );
-        optional_string::__Cr_ctor_optional_string_ref_861b4(
+        OptionalStringBasicString::construct_move_string(
             &raw mut (*this).crashing_input_to_reproduce,
             &raw mut (*p1).crashing_input_to_reproduce,
         );
         (*this).replay_crash_attempts = (*p1).replay_crash_attempts;
-        optional_string::__Cr_ctor_optional_string_ref_861b4(
+        OptionalStringBasicString::construct_move_string(
             &raw mut (*this).reproduction_command_template,
             &raw mut (*p1).reproduction_command_template,
         );
-        (*this).preprocess_crash_reproducing =
-            __Cr_function_fn_d0930::__Cr_new_function_fn_ref_12d81(&raw mut (*p1).preprocess_crash_reproducing);
+        (*this).preprocess_crash_reproducing = function_6::new_move(&raw mut (*p1).preprocess_crash_reproducing);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_function_fn_d0930::dtor(&raw mut (*this).preprocess_crash_reproducing);
-        optional_string::__Cr_dtor_32709(&raw mut (*this).reproduction_command_template);
-        optional_string::__Cr_dtor_32709(&raw mut (*this).crashing_input_to_reproduce);
-        optional_string::__Cr_dtor_32709(&raw mut (*this).centipede_command);
-        optional_string::__Cr_dtor_32709(&raw mut (*this).execution_id);
-        vector_string::__Cr_dtor_617c0(&raw mut (*this).fuzz_tests_in_current_shard);
-        vector_string::__Cr_dtor_617c0(&raw mut (*this).fuzz_tests);
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).binary_identifier);
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).workdir_root);
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).stats_root);
-        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).corpus_database);
+    pub unsafe fn destroy(this: *mut Self) {
+        function_6::destroy(&raw mut (*this).preprocess_crash_reproducing);
+        OptionalStringBasicString::destroy(&raw mut (*this).reproduction_command_template);
+        OptionalStringBasicString::destroy(&raw mut (*this).crashing_input_to_reproduce);
+        OptionalStringBasicString::destroy(&raw mut (*this).centipede_command);
+        OptionalStringBasicString::destroy(&raw mut (*this).execution_id);
+        VectorStringAllocator::destroy_2(&raw mut (*this).fuzz_tests_in_current_shard);
+        VectorStringAllocator::destroy_2(&raw mut (*this).fuzz_tests);
+        <basic_string<i8>>::destroy(&raw mut (*this).binary_identifier);
+        <basic_string<i8>>::destroy(&raw mut (*this).workdir_root);
+        <basic_string<i8>>::destroy(&raw mut (*this).stats_root);
+        <basic_string<i8>>::destroy(&raw mut (*this).corpus_database);
+    }
+}
+
+impl ConstructCopy<*mut Configuration, 0, (), (), (), (), (), (), (), (), (), (), 0> for Configuration {
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { Configuration::construct_move(this, p1) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ConfigurationClosure {
+    pub _empty: u8,
+}
+
+impl rt::Destroy for Configuration {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Configuration) { Configuration::destroy(this) }
+}
+
+/// To be used by ABSL_FLAG for parsing TimeBudgetType.
+pub unsafe fn absl_parse_flag(
+    text: basic_string_view<i8, CharTraitsI8>,
+    mode: *mut TimeBudgetType,
+    error: *mut basic_string<i8>,
+) -> bool {
+    if eq(
+        text,
+        basic_string_view::<i8, CharTraitsI8> {
+            __data: c"per-test".as_ptr(),
+            __size: 8,
+            _of: std::marker::PhantomData,
+        },
+    ) {
+        *mode = TimeBudgetType::PerTest;
+        return true;
+    }
+    if eq(
+        text,
+        basic_string_view::<i8, CharTraitsI8> { __data: c"total".as_ptr(), __size: 5, _of: std::marker::PhantomData },
+    ) {
+        *mode = TimeBudgetType::Total;
+        return true;
+    }
+    <basic_string<i8>>::assign_str_2(error, c"unknown value for enumeration".as_ptr());
+    false
+}
+
+/// Returns the TimeBudgetType from flag string values. Returns an error if the
+/// string is not representing a valid TimeBudgetType.
+pub unsafe fn parse_time_budget_type(ret: *mut StatusOr<TimeBudgetType>, text: basic_string_view<i8, CharTraitsI8>) {
+    let mut mode = TimeBudgetType::PerTest;
+    rt::object!(basic_string<i8>, error = <basic_string<i8>>::construct());
+    if !absl_parse_flag(text, &raw mut mode, error) {
+        {
+            rt::temp!(t, Status);
+            invalid_argument_error(
+                t.p(),
+                <basic_string<i8>>::to_string_view(error),
+                SourceLocation::current(
+                    rt::zeroed!(PrivateTag),
+                    52,
+                    c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
+                ),
+            );
+            <StatusOr<TimeBudgetType>>::construct_from_status(ret, t.live());
+        }
+        return;
+    }
+    <StatusOr<TimeBudgetType>>::construct_from_u_2(ret, mode);
+}
+
+/// To be used by ABSL_FLAG for stringifying TimeBudgetType.
+pub unsafe fn absl_unparse_flag(ret: *mut basic_string<i8>, mode: TimeBudgetType) {
+    match mode {
+        TimeBudgetType::PerTest => {
+            <basic_string<i8>>::construct_with_s(ret, c"per-test".as_ptr(), rt::zeroed!(allocator<i8>));
+        }
+        TimeBudgetType::Total => {
+            <basic_string<i8>>::construct_with_s(ret, c"total".as_ptr(), rt::zeroed!(allocator<i8>));
+        }
+    }
+}
+
+pub unsafe fn space_for<T: Copy>(p1: *const T) -> usize { size_of::<T>() }
+
+pub unsafe fn space_for_string_view(str_: basic_string_view<i8, CharTraitsI8>) -> usize {
+    space_for::<usize>(&str_.size()).wrapping_add(str_.size())
+}
+
+pub unsafe fn space_for_string(str_: *const basic_string<i8>) -> usize {
+    space_for_string_view(<basic_string<i8>>::to_string_view(str_))
+}
+
+pub unsafe fn space_for_string_optional(obj: *const OptionalStringBasicString) -> usize {
+    space_for::<bool>(&OptionalStorageBaseStringBasicString::has_value_2(&raw const (*obj).base.base.base.base.base))
+        .wrapping_add(
+            if OptionalStorageBaseStringBasicString::has_value_2(&raw const (*obj).base.base.base.base.base) {
+                space_for_string(OptionalStringBasicString::deref(obj))
+            } else {
+                0
+            },
+        )
+}
+
+pub unsafe fn space_for_string_vector(vec: *const VectorStringAllocator) -> usize {
+    let mut space_for_strings: usize = 0;
+    for str_ in rt::each(VectorStringAllocator::begin_const(vec).__i, VectorStringAllocator::end_const(vec).__i) {
+        space_for_strings = space_for_strings.wrapping_add(space_for_string(str_));
+    }
+    space_for::<usize>(&VectorStringAllocator::size(vec)).wrapping_add(space_for_strings)
+}
+
+pub unsafe fn write_integral<IntT: Copy>(out: *mut basic_string<i8>, mut offset: usize, mut val: IntT) -> usize {
+    loop {
+        let absl_log_internal_check_op_result = check_ge_impl(
+            &<basic_string<i8>>::size(out),
+            &offset.wrapping_add(space_for::<IntT>(&raw const val)),
+            c"out.size() >= offset + SpaceFor(val)".as_ptr(),
+        );
+        if absl_log_internal_check_op_result.is_null() {
+            break;
+        }
+        {
+            rt::temp!(t, LogMessageFatal);
+            construct_with_file_and_failure_msg(
+                t.p(),
+                c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
+                102,
+                absl_log_internal_check_op_result,
+            );
+            rt::zeroed!(Voidify).and(LogMessage::internal_stream(t.live() as *mut LogMessage));
+        }
+    }
+    rt::memcpy(
+        <basic_string<i8>>::data_mut(out).add(offset) as *mut rt::c_void,
+        &raw mut val as *const rt::c_void,
+        space_for::<IntT>(&raw const val),
+    );
+    offset = offset.wrapping_add(space_for::<IntT>(&raw const val));
+    offset
+}
+
+pub unsafe fn write_string(
+    out: *mut basic_string<i8>,
+    mut offset: usize,
+    str_: basic_string_view<i8, CharTraitsI8>,
+) -> usize {
+    loop {
+        let absl_log_internal_check_op_result = check_ge_impl(
+            &<basic_string<i8>>::size(out),
+            &offset.wrapping_add(space_for_string_view(str_)),
+            c"out.size() >= offset + SpaceFor(str)".as_ptr(),
+        );
+        if absl_log_internal_check_op_result.is_null() {
+            break;
+        }
+        {
+            rt::temp!(t, LogMessageFatal);
+            construct_with_file_and_failure_msg(
+                t.p(),
+                c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
+                109,
+                absl_log_internal_check_op_result,
+            );
+            rt::zeroed!(Voidify).and(LogMessage::internal_stream(t.live() as *mut LogMessage));
+        }
+    }
+    offset = write_integral::<usize>(out, offset, str_.size());
+    rt::memcpy(
+        <basic_string<i8>>::data_mut(out).add(offset) as *mut rt::c_void,
+        str_.data() as *const rt::c_void,
+        str_.size(),
+    );
+    offset = offset.wrapping_add(str_.size());
+    offset
+}
+
+pub unsafe fn write_optional_string(
+    out: *mut basic_string<i8>,
+    mut offset: usize,
+    str_: *const OptionalStringBasicString,
+) -> usize {
+    loop {
+        let absl_log_internal_check_op_result = check_ge_impl(
+            &<basic_string<i8>>::size(out),
+            &offset.wrapping_add(space_for_string_optional(str_)),
+            c"out.size() >= offset + SpaceFor(str)".as_ptr(),
+        );
+        if absl_log_internal_check_op_result.is_null() {
+            break;
+        }
+        {
+            rt::temp!(t, LogMessageFatal);
+            construct_with_file_and_failure_msg(
+                t.p(),
+                c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
+                118,
+                absl_log_internal_check_op_result,
+            );
+            rt::zeroed!(Voidify).and(LogMessage::internal_stream(t.live() as *mut LogMessage));
+        }
+    }
+    offset = write_integral::<bool>(
+        out,
+        offset,
+        OptionalStorageBaseStringBasicString::has_value_2(&raw const (*str_).base.base.base.base.base),
+    );
+    if OptionalStorageBaseStringBasicString::has_value_2(&raw const (*str_).base.base.base.base.base) {
+        offset = write_string(out, offset, <basic_string<i8>>::to_string_view(OptionalStringBasicString::deref(str_)));
+    }
+    offset
+}
+
+pub unsafe fn write_vector_of_strings(
+    out: *mut basic_string<i8>,
+    mut offset: usize,
+    vec: *const VectorStringAllocator,
+) -> usize {
+    loop {
+        let absl_log_internal_check_op_result = check_ge_impl(
+            &<basic_string<i8>>::size(out),
+            &offset.wrapping_add(space_for_string_vector(vec)),
+            c"out.size() >= offset + SpaceFor(vec)".as_ptr(),
+        );
+        if absl_log_internal_check_op_result.is_null() {
+            break;
+        }
+        {
+            rt::temp!(t, LogMessageFatal);
+            construct_with_file_and_failure_msg(
+                t.p(),
+                c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
+                128,
+                absl_log_internal_check_op_result,
+            );
+            rt::zeroed!(Voidify).and(LogMessage::internal_stream(t.live() as *mut LogMessage));
+        }
+    }
+    offset = write_integral::<usize>(out, offset, VectorStringAllocator::size(vec));
+    for str_ in rt::each(VectorStringAllocator::begin_const(vec).__i, VectorStringAllocator::end_const(vec).__i) {
+        offset = write_string(out, offset, <basic_string<i8>>::to_string_view(str_));
+    }
+    offset
+}
+
+pub unsafe fn consume_bool(ret: *mut StatusOrBool, buffer: *mut basic_string_view<i8, CharTraitsI8>) {
+    let mut val = false;
+    if (*buffer).size() < space_for::<bool>(&raw const val) {
+        {
+            rt::temp!(t, Status);
+            invalid_argument_error(
+                t.p(),
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"Couldn't consume a value from a buffer.".as_ptr(),
+                    __size: 39,
+                    _of: std::marker::PhantomData,
+                },
+                SourceLocation::current(
+                    rt::zeroed!(PrivateTag),
+                    146,
+                    c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
+                ),
+            );
+            StatusOrBool::construct_from_status(ret, t.live());
+        }
+        return;
+    }
+    rt::memcpy(
+        &raw mut val as *mut rt::c_void,
+        (*buffer).data() as *const rt::c_void,
+        space_for::<bool>(&raw const val),
+    );
+    basic_string_view::<i8, CharTraitsI8>::remove_prefix(buffer, space_for::<bool>(&raw const val));
+    StatusOrBool::construct_from_u_3::<bool, bool>(ret, val);
+}
+
+pub unsafe fn consume_usize(ret: *mut StatusOr<usize>, buffer: *mut basic_string_view<i8, CharTraitsI8>) {
+    let mut val: usize = 0;
+    if (*buffer).size() < space_for::<usize>(&raw const val) {
+        {
+            rt::temp!(t, Status);
+            invalid_argument_error(
+                t.p(),
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"Couldn't consume a value from a buffer.".as_ptr(),
+                    __size: 39,
+                    _of: std::marker::PhantomData,
+                },
+                SourceLocation::current(
+                    rt::zeroed!(PrivateTag),
+                    146,
+                    c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
+                ),
+            );
+            <StatusOr<usize>>::construct_from_status(ret, t.live());
+        }
+        return;
+    }
+    rt::memcpy(
+        &raw mut val as *mut rt::c_void,
+        (*buffer).data() as *const rt::c_void,
+        space_for::<usize>(&raw const val),
+    );
+    basic_string_view::<i8, CharTraitsI8>::remove_prefix(buffer, space_for::<usize>(&raw const val));
+    <StatusOr<usize>>::construct_from_u_2(ret, val);
+}
+
+pub unsafe fn consume_string(ret: *mut StatusOr<basic_string<i8>>, buffer: *mut basic_string_view<i8, CharTraitsI8>) {
+    let mut size = rt::room!(StatusOr<usize>);
+    consume_usize(&raw mut size, buffer);
+    let _size = rt::guard(&raw mut size);
+    if !<StatusOr<usize>>::ok(&raw const size) {
+        {
+            rt::temp!(t, Status);
+            <StatusOr<usize>>::status_mut(t.p(), &raw mut size);
+            <StatusOr<basic_string<i8>>>::construct_from_status(ret, t.live());
+        }
+        return;
+    }
+    if (*buffer).size() < *OperatorBase::<usize>::deref_mut(&raw mut size as *mut OperatorBase<usize>) {
+        {
+            rt::temp!(t, Status);
+            invalid_argument_error(
+                t.p(),
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"Couldn't consume a value from a buffer.".as_ptr(),
+                    __size: 39,
+                    _of: std::marker::PhantomData,
+                },
+                SourceLocation::current(
+                    rt::zeroed!(PrivateTag),
+                    157,
+                    c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
+                ),
+            );
+            <StatusOr<basic_string<i8>>>::construct_from_status(ret, t.live());
+        }
+        return;
+    }
+    rt::object!(
+        basic_string<i8>,
+        str_ = <basic_string<i8>>::construct_with_s_and_n(
+            (*buffer).data(),
+            *OperatorBase::<usize>::deref_mut(&raw mut size as *mut OperatorBase<usize>),
+            rt::zeroed!(allocator<i8>)
+        )
+    );
+    basic_string_view::<i8, CharTraitsI8>::remove_prefix(
+        buffer,
+        *OperatorBase::<usize>::deref_mut(&raw mut size as *mut OperatorBase<usize>),
+    );
+    <StatusOr<basic_string<i8>>>::construct_from_u_3::<*mut basic_string<i8>, basic_string<i8>>(ret, str_);
+}
+
+pub unsafe fn consume_optional_string(
+    ret: *mut StatusOr<OptionalStringBasicString>,
+    buffer: *mut basic_string_view<i8, CharTraitsI8>,
+) {
+    let mut has_value = rt::room!(StatusOrBool);
+    consume_bool(&raw mut has_value, buffer);
+    let _has_value = rt::guard(&raw mut has_value);
+    if !StatusOrBool::ok_2(&raw const has_value) {
+        {
+            rt::temp!(t, Status);
+            StatusOrBool::status_mut_2(t.p(), &raw mut has_value);
+            <StatusOr<OptionalStringBasicString>>::construct_from_status(ret, t.live());
+        }
+        return;
+    }
+    if !*OperatorBase::<bool>::deref_mut_bool(&raw mut has_value as *mut OperatorBase<bool>) {
+        <StatusOr<OptionalStringBasicString>>::construct_from_u_string(ret, NULLOPT);
+        return;
+    }
+    {
+        rt::temp!(t, StatusOr<basic_string<i8>>);
+        consume_string(t.p(), buffer);
+        <StatusOr<OptionalStringBasicString>>::construct::<basic_string<i8>>(ret, t.live());
+    }
+}
+
+pub unsafe fn consume_vector_of_strings(
+    ret: *mut StatusOr<VectorStringAllocator>,
+    buffer: *mut basic_string_view<i8, CharTraitsI8>,
+) {
+    let mut size = rt::room!(StatusOr<usize>);
+    consume_usize(&raw mut size, buffer);
+    let _size = rt::guard(&raw mut size);
+    if !<StatusOr<usize>>::ok(&raw const size) {
+        {
+            rt::temp!(t, Status);
+            <StatusOr<usize>>::status_mut(t.p(), &raw mut size);
+            <StatusOr<VectorStringAllocator>>::construct_from_status(ret, t.live());
+        }
+        return;
+    }
+    if (*buffer).size() < *OperatorBase::<usize>::deref_mut(&raw mut size as *mut OperatorBase<usize>) {
+        {
+            rt::temp!(t, Status);
+            invalid_argument_error(
+                t.p(),
+                basic_string_view::<i8, CharTraitsI8> {
+                    __data: c"Couldn't consume a value from a buffer.".as_ptr(),
+                    __size: 39,
+                    _of: std::marker::PhantomData,
+                },
+                SourceLocation::current(
+                    rt::zeroed!(PrivateTag),
+                    176,
+                    c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
+                ),
+            );
+            <StatusOr<VectorStringAllocator>>::construct_from_status(ret, t.live());
+        }
+        return;
+    }
+    rt::scoped!(VectorStringAllocator, vec = VectorStringAllocator::new());
+    VectorStringAllocator::reserve(
+        &raw mut vec,
+        *OperatorBase::<usize>::deref_mut(&raw mut size as *mut OperatorBase<usize>),
+    );
+    let mut i: usize = 0;
+    while i < *OperatorBase::<usize>::deref_mut(&raw mut size as *mut OperatorBase<usize>) {
+        {
+            rt::object!(StatusOr<basic_string<i8>>, str_ = consume_string(buffer));
+            if !<StatusOr<basic_string<i8>>>::ok(str_) {
+                {
+                    rt::temp!(t, Status);
+                    <StatusOr<basic_string<i8>>>::status_mut(t.p(), str_);
+                    <StatusOr<VectorStringAllocator>>::construct_from_status(ret, t.live());
+                }
+                return;
+            }
+            VectorStringAllocator::push_back_move_string_basic_string(
+                &raw mut vec,
+                OperatorBase::<basic_string<i8>>::deref_mut_2(str_ as *mut OperatorBase<basic_string<i8>>),
+            );
+        }
+        i += 1;
+    }
+    <StatusOr<VectorStringAllocator>>::construct_from_u(ret, &raw mut vec);
+}
+
+pub unsafe fn parse_duration(ret: *mut StatusOr<Duration>, duration: basic_string_view<i8, CharTraitsI8>) {
+    rt::local!(result = Duration::construct());
+    if !imports::parse_duration(duration, result) {
+        {
+            let mut t = rt::room!(AlphaNum);
+            let mut t_3 = rt::room!(AlphaNum);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_4, Status);
+            status::invalid_argument_error(
+                t_4.p(),
+                {
+                    str_cat(
+                        t_2.p(),
+                        {
+                            t = AlphaNum::new(c"Couldn't parse a duration: ".as_ptr());
+                            &raw const t
+                        },
+                        {
+                            t_3 = AlphaNum::from_string_view(duration);
+                            &raw const t_3
+                        },
+                    );
+                    t_2.live()
+                },
+                SourceLocation::current(
+                    rt::zeroed!(PrivateTag),
+                    191,
+                    c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
+                ),
+            );
+            <StatusOr<Duration>>::construct_from_status(ret, t_4.live());
+        }
+        return;
+    }
+    <StatusOr<Duration>>::construct_from_u_2(ret, *result);
+}
+
+impl Configuration {
+    pub unsafe fn serialize(ret: *mut basic_string<i8>, this: *const Self) {
+        rt::object!(
+            basic_string<i8>,
+            subprocess_cleanup_timeout_str = format_duration((*this).subprocess_cleanup_timeout)
+        );
+        rt::object!(basic_string<i8>, time_limit_per_input_str = format_duration((*this).time_limit_per_input));
+        rt::object!(basic_string<i8>, time_limit_str = format_duration((*this).time_limit));
+        rt::object!(basic_string<i8>, time_budget_type_str = absl_unparse_flag((*this).time_budget_type));
+        <basic_string<i8>>::construct(ret);
+        let _out = rt::guard(ret);
+        <basic_string<i8>>::resize(
+            ret,
+            space_for_string(&raw const (*this).corpus_database)
+                .wrapping_add(space_for_string(&raw const (*this).stats_root))
+                .wrapping_add(space_for_string(&raw const (*this).workdir_root))
+                .wrapping_add(space_for_string(&raw const (*this).binary_identifier))
+                .wrapping_add(space_for_string_vector(&raw const (*this).fuzz_tests))
+                .wrapping_add(space_for_string_vector(&raw const (*this).fuzz_tests_in_current_shard))
+                .wrapping_add(space_for::<bool>(&raw const (*this).continue_after_crash))
+                .wrapping_add(space_for::<bool>(&raw const (*this).reproduce_findings_as_separate_tests))
+                .wrapping_add(space_for::<bool>(&raw const (*this).replay_coverage_inputs))
+                .wrapping_add(space_for::<bool>(&raw const (*this).only_replay))
+                .wrapping_add(space_for::<bool>(&raw const (*this).update_corpus_database))
+                .wrapping_add(space_for::<bool>(&raw const (*this).replay_in_single_process))
+                .wrapping_add(space_for_string_optional(&raw const (*this).execution_id))
+                .wrapping_add(space_for::<bool>(&raw const (*this).print_subprocess_log))
+                .wrapping_add(space_for_string(subprocess_cleanup_timeout_str))
+                .wrapping_add(space_for::<usize>(&raw const (*this).stack_limit))
+                .wrapping_add(space_for::<usize>(&raw const (*this).rss_limit))
+                .wrapping_add(space_for_string(time_limit_per_input_str))
+                .wrapping_add(space_for_string(time_limit_str))
+                .wrapping_add(space_for_string(time_budget_type_str))
+                .wrapping_add(space_for::<usize>(&raw const (*this).jobs))
+                .wrapping_add(space_for_string_optional(&raw const (*this).centipede_command))
+                .wrapping_add(space_for_string_optional(&raw const (*this).crashing_input_to_reproduce))
+                .wrapping_add(space_for::<usize>(&raw const (*this).replay_crash_attempts))
+                .wrapping_add(space_for_string_optional(&raw const (*this).reproduction_command_template)),
+        );
+        let mut offset: usize = 0;
+        offset = write_string(ret, offset, <basic_string<i8>>::to_string_view(&raw const (*this).corpus_database));
+        offset = write_string(ret, offset, <basic_string<i8>>::to_string_view(&raw const (*this).stats_root));
+        offset = write_string(ret, offset, <basic_string<i8>>::to_string_view(&raw const (*this).workdir_root));
+        offset = write_string(ret, offset, <basic_string<i8>>::to_string_view(&raw const (*this).binary_identifier));
+        offset = write_vector_of_strings(ret, offset, &raw const (*this).fuzz_tests);
+        offset = write_vector_of_strings(ret, offset, &raw const (*this).fuzz_tests_in_current_shard);
+        offset = write_integral::<bool>(ret, offset, (*this).continue_after_crash);
+        offset = write_integral::<bool>(ret, offset, (*this).reproduce_findings_as_separate_tests);
+        offset = write_integral::<bool>(ret, offset, (*this).replay_coverage_inputs);
+        offset = write_integral::<bool>(ret, offset, (*this).only_replay);
+        offset = write_integral::<bool>(ret, offset, (*this).update_corpus_database);
+        offset = write_integral::<bool>(ret, offset, (*this).replay_in_single_process);
+        offset = write_optional_string(ret, offset, &raw const (*this).execution_id);
+        offset = write_integral::<bool>(ret, offset, (*this).print_subprocess_log);
+        offset = write_string(ret, offset, <basic_string<i8>>::to_string_view(subprocess_cleanup_timeout_str));
+        offset = write_integral::<usize>(ret, offset, (*this).stack_limit);
+        offset = write_integral::<usize>(ret, offset, (*this).rss_limit);
+        offset = write_string(ret, offset, <basic_string<i8>>::to_string_view(time_limit_per_input_str));
+        offset = write_string(ret, offset, <basic_string<i8>>::to_string_view(time_limit_str));
+        offset = write_string(ret, offset, <basic_string<i8>>::to_string_view(time_budget_type_str));
+        offset = write_integral::<usize>(ret, offset, (*this).jobs);
+        offset = write_optional_string(ret, offset, &raw const (*this).centipede_command);
+        offset = write_optional_string(ret, offset, &raw const (*this).crashing_input_to_reproduce);
+        offset = write_integral::<usize>(ret, offset, (*this).replay_crash_attempts);
+        offset = write_optional_string(ret, offset, &raw const (*this).reproduction_command_template);
+        loop {
+            let absl_log_internal_check_op_result =
+                check_eq_impl_usize(&{ offset }, &<basic_string<i8>>::size(ret), c"offset == out.size()".as_ptr());
+            if absl_log_internal_check_op_result.is_null() {
+                break;
+            }
+            {
+                rt::temp!(t, LogMessageFatal);
+                construct_with_file_and_failure_msg(
+                    t.p(),
+                    c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
+                    248,
+                    absl_log_internal_check_op_result,
+                );
+                rt::zeroed!(Voidify).and(LogMessage::internal_stream(t.live() as *mut LogMessage));
+            }
+        }
+        core::mem::forget(_out);
+    }
+
+    pub unsafe fn deserialize(ret: *mut StatusOr<Self>, serialized: basic_string_view<i8, CharTraitsI8>) {
+        DeserializeClosure::call(ret, &mut DeserializeClosure { serialized });
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Configuration_Lambda {
-    pub _empty: u8,
+pub struct DeserializeClosure {
+    pub serialized: basic_string_view<i8, CharTraitsI8>,
+}
+
+impl DeserializeClosure {
+    #[inline]
+    pub unsafe fn call(ret: *mut StatusOr<Configuration>, this: *mut Self) {
+        rt::object!(StatusOr<basic_string<i8>>, corpus_database = consume_string(&raw mut (*this).serialized));
+        if !<StatusOr<basic_string<i8>>>::ok(corpus_database) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<basic_string<i8>>>::status_mut(t.p(), corpus_database);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(StatusOr<basic_string<i8>>, stats_root = consume_string(&raw mut (*this).serialized));
+        if !<StatusOr<basic_string<i8>>>::ok(stats_root) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<basic_string<i8>>>::status_mut(t.p(), stats_root);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(StatusOr<basic_string<i8>>, workdir_root = consume_string(&raw mut (*this).serialized));
+        if !<StatusOr<basic_string<i8>>>::ok(workdir_root) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<basic_string<i8>>>::status_mut(t.p(), workdir_root);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(StatusOr<basic_string<i8>>, binary_identifier = consume_string(&raw mut (*this).serialized));
+        if !<StatusOr<basic_string<i8>>>::ok(binary_identifier) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<basic_string<i8>>>::status_mut(t.p(), binary_identifier);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(
+            StatusOr<VectorStringAllocator>,
+            fuzz_tests = consume_vector_of_strings(&raw mut (*this).serialized)
+        );
+        if !<StatusOr<VectorStringAllocator>>::ok(fuzz_tests) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<VectorStringAllocator>>::status_mut(t.p(), fuzz_tests);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(
+            StatusOr<VectorStringAllocator>,
+            fuzz_tests_in_current_shard = consume_vector_of_strings(&raw mut (*this).serialized)
+        );
+        if !<StatusOr<VectorStringAllocator>>::ok(fuzz_tests_in_current_shard) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<VectorStringAllocator>>::status_mut(t.p(), fuzz_tests_in_current_shard);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        let mut continue_after_crash = rt::room!(StatusOrBool);
+        consume_bool(&raw mut continue_after_crash, &raw mut (*this).serialized);
+        let _continue_after_crash = rt::guard(&raw mut continue_after_crash);
+        if !StatusOrBool::ok_2(&raw const continue_after_crash) {
+            {
+                rt::temp!(t, Status);
+                StatusOrBool::status_mut_2(t.p(), &raw mut continue_after_crash);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        let mut reproduce_findings_as_separate_tests = rt::room!(StatusOrBool);
+        consume_bool(&raw mut reproduce_findings_as_separate_tests, &raw mut (*this).serialized);
+        let _reproduce_findings_as_separate_tests = rt::guard(&raw mut reproduce_findings_as_separate_tests);
+        if !StatusOrBool::ok_2(&raw const reproduce_findings_as_separate_tests) {
+            {
+                rt::temp!(t, Status);
+                StatusOrBool::status_mut_2(t.p(), &raw mut reproduce_findings_as_separate_tests);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        let mut replay_coverage_inputs = rt::room!(StatusOrBool);
+        consume_bool(&raw mut replay_coverage_inputs, &raw mut (*this).serialized);
+        let _replay_coverage_inputs = rt::guard(&raw mut replay_coverage_inputs);
+        if !StatusOrBool::ok_2(&raw const replay_coverage_inputs) {
+            {
+                rt::temp!(t, Status);
+                StatusOrBool::status_mut_2(t.p(), &raw mut replay_coverage_inputs);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        let mut only_replay = rt::room!(StatusOrBool);
+        consume_bool(&raw mut only_replay, &raw mut (*this).serialized);
+        let _only_replay = rt::guard(&raw mut only_replay);
+        if !StatusOrBool::ok_2(&raw const only_replay) {
+            {
+                rt::temp!(t, Status);
+                StatusOrBool::status_mut_2(t.p(), &raw mut only_replay);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        let mut update_corpus_database = rt::room!(StatusOrBool);
+        consume_bool(&raw mut update_corpus_database, &raw mut (*this).serialized);
+        let _update_corpus_database = rt::guard(&raw mut update_corpus_database);
+        if !StatusOrBool::ok_2(&raw const update_corpus_database) {
+            {
+                rt::temp!(t, Status);
+                StatusOrBool::status_mut_2(t.p(), &raw mut update_corpus_database);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        let mut replay_in_single_process = rt::room!(StatusOrBool);
+        consume_bool(&raw mut replay_in_single_process, &raw mut (*this).serialized);
+        let _replay_in_single_process = rt::guard(&raw mut replay_in_single_process);
+        if !StatusOrBool::ok_2(&raw const replay_in_single_process) {
+            {
+                rt::temp!(t, Status);
+                StatusOrBool::status_mut_2(t.p(), &raw mut replay_in_single_process);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(
+            StatusOr<OptionalStringBasicString>,
+            execution_id = consume_optional_string(&raw mut (*this).serialized)
+        );
+        if !<StatusOr<OptionalStringBasicString>>::ok(execution_id) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<OptionalStringBasicString>>::status_mut(t.p(), execution_id);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        let mut print_subprocess_log = rt::room!(StatusOrBool);
+        consume_bool(&raw mut print_subprocess_log, &raw mut (*this).serialized);
+        let _print_subprocess_log = rt::guard(&raw mut print_subprocess_log);
+        if !StatusOrBool::ok_2(&raw const print_subprocess_log) {
+            {
+                rt::temp!(t, Status);
+                StatusOrBool::status_mut_2(t.p(), &raw mut print_subprocess_log);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(
+            StatusOr<basic_string<i8>>,
+            subprocess_cleanup_timeout_str = consume_string(&raw mut (*this).serialized)
+        );
+        if !<StatusOr<basic_string<i8>>>::ok(subprocess_cleanup_timeout_str) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<basic_string<i8>>>::status_mut(t.p(), subprocess_cleanup_timeout_str);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        let mut stack_limit = rt::room!(StatusOr<usize>);
+        consume_usize(&raw mut stack_limit, &raw mut (*this).serialized);
+        let _stack_limit = rt::guard(&raw mut stack_limit);
+        if !<StatusOr<usize>>::ok(&raw const stack_limit) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<usize>>::status_mut(t.p(), &raw mut stack_limit);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        let mut rss_limit = rt::room!(StatusOr<usize>);
+        consume_usize(&raw mut rss_limit, &raw mut (*this).serialized);
+        let _rss_limit = rt::guard(&raw mut rss_limit);
+        if !<StatusOr<usize>>::ok(&raw const rss_limit) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<usize>>::status_mut(t.p(), &raw mut rss_limit);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(StatusOr<basic_string<i8>>, time_limit_per_input_str = consume_string(&raw mut (*this).serialized));
+        if !<StatusOr<basic_string<i8>>>::ok(time_limit_per_input_str) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<basic_string<i8>>>::status_mut(t.p(), time_limit_per_input_str);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(StatusOr<basic_string<i8>>, time_limit_str = consume_string(&raw mut (*this).serialized));
+        if !<StatusOr<basic_string<i8>>>::ok(time_limit_str) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<basic_string<i8>>>::status_mut(t.p(), time_limit_str);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(StatusOr<basic_string<i8>>, time_budget_type_str = consume_string(&raw mut (*this).serialized));
+        if !<StatusOr<basic_string<i8>>>::ok(time_budget_type_str) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<basic_string<i8>>>::status_mut(t.p(), time_budget_type_str);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        let mut jobs = rt::room!(StatusOr<usize>);
+        consume_usize(&raw mut jobs, &raw mut (*this).serialized);
+        let _jobs = rt::guard(&raw mut jobs);
+        if !<StatusOr<usize>>::ok(&raw const jobs) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<usize>>::status_mut(t.p(), &raw mut jobs);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(
+            StatusOr<OptionalStringBasicString>,
+            centipede_command = consume_optional_string(&raw mut (*this).serialized)
+        );
+        if !<StatusOr<OptionalStringBasicString>>::ok(centipede_command) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<OptionalStringBasicString>>::status_mut(t.p(), centipede_command);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(
+            StatusOr<OptionalStringBasicString>,
+            crashing_input_to_reproduce = consume_optional_string(&raw mut (*this).serialized)
+        );
+        if !<StatusOr<OptionalStringBasicString>>::ok(crashing_input_to_reproduce) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<OptionalStringBasicString>>::status_mut(t.p(), crashing_input_to_reproduce);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        let mut replay_crash_attempts = rt::room!(StatusOr<usize>);
+        consume_usize(&raw mut replay_crash_attempts, &raw mut (*this).serialized);
+        let _replay_crash_attempts = rt::guard(&raw mut replay_crash_attempts);
+        if !<StatusOr<usize>>::ok(&raw const replay_crash_attempts) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<usize>>::status_mut(t.p(), &raw mut replay_crash_attempts);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(
+            StatusOr<OptionalStringBasicString>,
+            reproduction_command_template = consume_optional_string(&raw mut (*this).serialized)
+        );
+        if !<StatusOr<OptionalStringBasicString>>::ok(reproduction_command_template) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<OptionalStringBasicString>>::status_mut(t.p(), reproduction_command_template);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        if !(*this).serialized.empty() {
+            {
+                rt::temp!(t, Status);
+                invalid_argument_error(
+                    t.p(),
+                    basic_string_view::<i8, CharTraitsI8> {
+                        __data: c"Buffer is not empty after consuming a serialized configuration.".as_ptr(),
+                        __size: 63,
+                        _of: std::marker::PhantomData,
+                    },
+                    SourceLocation::current(
+                        rt::zeroed!(PrivateTag),
+                        285,
+                        c"../../third_party/fuzztest/src/fuzztest/internal/configuration.cc".as_ptr(),
+                    ),
+                );
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(
+            StatusOr<Duration>,
+            subprocess_cleanup_timeout =
+                parse_duration(<basic_string<i8>>::to_string_view(OperatorBase::<basic_string<i8>>::deref_mut(
+                    subprocess_cleanup_timeout_str as *mut OperatorBase<basic_string<i8>>
+                )))
+        );
+        if !<StatusOr<Duration>>::ok(subprocess_cleanup_timeout) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<Duration>>::status_mut(t.p(), subprocess_cleanup_timeout);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(
+            StatusOr<Duration>,
+            time_limit_per_input =
+                parse_duration(<basic_string<i8>>::to_string_view(OperatorBase::<basic_string<i8>>::deref_mut(
+                    time_limit_per_input_str as *mut OperatorBase<basic_string<i8>>
+                )))
+        );
+        if !<StatusOr<Duration>>::ok(time_limit_per_input) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<Duration>>::status_mut(t.p(), time_limit_per_input);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(
+            StatusOr<Duration>,
+            time_limit = parse_duration(<basic_string<i8>>::to_string_view(
+                OperatorBase::<basic_string<i8>>::deref_mut(time_limit_str as *mut OperatorBase<basic_string<i8>>)
+            ))
+        );
+        if !<StatusOr<Duration>>::ok(time_limit) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<Duration>>::status_mut(t.p(), time_limit);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        rt::object!(
+            StatusOr<TimeBudgetType>,
+            time_budget_type = parse_time_budget_type(<basic_string<i8>>::to_string_view(OperatorBase::<
+                basic_string<i8>,
+            >::deref_mut(
+                time_budget_type_str as *mut OperatorBase<basic_string<i8>>
+            )))
+        );
+        if !<StatusOr<TimeBudgetType>>::ok(time_budget_type) {
+            {
+                rt::temp!(t, Status);
+                <StatusOr<TimeBudgetType>>::status_mut(t.p(), time_budget_type);
+                <StatusOr<Configuration>>::construct_from_status(ret, t.live());
+            }
+            return;
+        }
+        {
+            rt::temp!(t, Configuration);
+            let v = t.p();
+            <basic_string<i8>>::construct_move(
+                &raw mut (*v).corpus_database,
+                OperatorBase::<basic_string<i8>>::deref_mut_2(corpus_database as *mut OperatorBase<basic_string<i8>>),
+            );
+            <basic_string<i8>>::construct_move(
+                &raw mut (*v).stats_root,
+                OperatorBase::<basic_string<i8>>::deref_mut_2(stats_root as *mut OperatorBase<basic_string<i8>>),
+            );
+            <basic_string<i8>>::construct_move(
+                &raw mut (*v).workdir_root,
+                OperatorBase::<basic_string<i8>>::deref_mut_2(workdir_root as *mut OperatorBase<basic_string<i8>>),
+            );
+            <basic_string<i8>>::construct_move(
+                &raw mut (*v).binary_identifier,
+                OperatorBase::<basic_string<i8>>::deref_mut_2(binary_identifier as *mut OperatorBase<basic_string<i8>>),
+            );
+            (*v).fuzz_tests = VectorStringAllocator::new_move(OperatorBase::<VectorStringAllocator>::deref_mut_2(
+                fuzz_tests as *mut OperatorBase<VectorStringAllocator>,
+            ));
+            (*v).fuzz_tests_in_current_shard =
+                VectorStringAllocator::new_move(OperatorBase::<VectorStringAllocator>::deref_mut_2(
+                    fuzz_tests_in_current_shard as *mut OperatorBase<VectorStringAllocator>,
+                ));
+            (*v).continue_after_crash =
+                *OperatorBase::<bool>::deref_mut_bool(&raw mut continue_after_crash as *mut OperatorBase<bool>);
+            (*v).reproduce_findings_as_separate_tests = *OperatorBase::<bool>::deref_mut_bool(
+                &raw mut reproduce_findings_as_separate_tests as *mut OperatorBase<bool>,
+            );
+            (*v).replay_coverage_inputs =
+                *OperatorBase::<bool>::deref_mut_bool(&raw mut replay_coverage_inputs as *mut OperatorBase<bool>);
+            (*v).only_replay = *OperatorBase::<bool>::deref_mut_bool(&raw mut only_replay as *mut OperatorBase<bool>);
+            (*v).update_corpus_database =
+                *OperatorBase::<bool>::deref_mut_bool(&raw mut update_corpus_database as *mut OperatorBase<bool>);
+            (*v).replay_in_single_process =
+                *OperatorBase::<bool>::deref_mut_bool(&raw mut replay_in_single_process as *mut OperatorBase<bool>);
+            OptionalStringBasicString::construct_move_string(
+                &raw mut (*v).execution_id,
+                OperatorBase::<OptionalStringBasicString>::deref_mut_2(
+                    execution_id as *mut OperatorBase<OptionalStringBasicString>,
+                ),
+            );
+            (*v).print_subprocess_log =
+                *OperatorBase::<bool>::deref_mut_bool(&raw mut print_subprocess_log as *mut OperatorBase<bool>);
+            (*v).subprocess_cleanup_timeout =
+                *OperatorBase::<Duration>::deref_mut(subprocess_cleanup_timeout as *mut OperatorBase<Duration>);
+            (*v).stack_limit = *OperatorBase::<usize>::deref_mut(&raw mut stack_limit as *mut OperatorBase<usize>);
+            (*v).rss_limit = *OperatorBase::<usize>::deref_mut(&raw mut rss_limit as *mut OperatorBase<usize>);
+            (*v).time_limit_per_input =
+                *OperatorBase::<Duration>::deref_mut(time_limit_per_input as *mut OperatorBase<Duration>);
+            (*v).time_limit = *OperatorBase::<Duration>::deref_mut(time_limit as *mut OperatorBase<Duration>);
+            (*v).time_budget_type =
+                *OperatorBase::<TimeBudgetType>::deref_mut(time_budget_type as *mut OperatorBase<TimeBudgetType>);
+            (*v).jobs = *OperatorBase::<usize>::deref_mut(&raw mut jobs as *mut OperatorBase<usize>);
+            OptionalStringBasicString::construct_move_string(
+                &raw mut (*v).centipede_command,
+                OperatorBase::<OptionalStringBasicString>::deref_mut_2(
+                    centipede_command as *mut OperatorBase<OptionalStringBasicString>,
+                ),
+            );
+            OptionalStringBasicString::construct_move_string(
+                &raw mut (*v).crashing_input_to_reproduce,
+                OperatorBase::<OptionalStringBasicString>::deref_mut_2(
+                    crashing_input_to_reproduce as *mut OperatorBase<OptionalStringBasicString>,
+                ),
+            );
+            (*v).replay_crash_attempts =
+                *OperatorBase::<usize>::deref_mut(&raw mut replay_crash_attempts as *mut OperatorBase<usize>);
+            OptionalStringBasicString::construct_move_string(
+                &raw mut (*v).reproduction_command_template,
+                OperatorBase::<OptionalStringBasicString>::deref_mut_2(
+                    reproduction_command_template as *mut OperatorBase<OptionalStringBasicString>,
+                ),
+            );
+            function_6::construct::<ConfigurationClosure>(
+                &raw mut (*v).preprocess_crash_reproducing,
+                ConfigurationClosure { _empty: 0 },
+            );
+            <StatusOr<Configuration>>::construct_from_u_3::<*mut Configuration, Configuration>(ret, t.live());
+        }
+    }
+}
+
+impl Configuration {
+    pub unsafe fn get_time_limit_per_test(this: *const Self) -> Duration {
+        match (*this).time_budget_type {
+            TimeBudgetType::PerTest => (*this).time_limit,
+            TimeBudgetType::Total => {
+                div((*this).time_limit, VectorStringAllocator::size(&raw const (*this).fuzz_tests_in_current_shard))
+            }
+        }
+    }
 }

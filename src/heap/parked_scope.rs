@@ -5,190 +5,52 @@
 //
 // From src/heap/parked-scope-inl.h, src/heap/parked-scope.h
 
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3};
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_UnparkedScope_0};
-use crate::lib::__vector::vector::__Cr_vector_a38e9;
+use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::optional::{OptionalMoveBaseUnparkedScope, optional_2};
+use crate::lib::vector::vector;
 use crate::src::base::platform::mutex::Mutex;
-use crate::src::base::platform::platform::{Thread, Thread_Options};
+use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::base::platform::semaphore::Semaphore;
+use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::Call_2;
+use crate::src::d8::d8::Call;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::heap::local_heap::LocalHeap;
+use crate::src::heap::base::stack::{SetMarkerAndCallback_2, SetMarkerForBackgroundThreadAndCallback, Stack};
+use crate::src::heap::local_heap::{ExecuteWhileParkedClosure, LocalHeap};
 use crate::src::sandbox::sandboxable_thread::SandboxableThread;
-
-impl ParkedMutexGuard {
-    // Include the non-inl header before the rest of the headers.
-
-    #[inline(always)]
-    pub unsafe fn ctor_LocalIsolate_ptr(this: *mut Self, local_isolate: *mut LocalIsolate, mutex: *mut Mutex) {
-        Self::ctor(this, LocalIsolate::heap(local_isolate), mutex);
-    }
-
-    #[inline(always)]
-    pub unsafe fn ctor(this: *mut Self, local_heap: *mut LocalHeap, mutex: *mut Mutex) {
-        (*this).mutex_ = mutex;
-        if !Mutex::TryLock((*this).mutex_) {
-            LocalHeap::internal_ExecuteWhileParked_Lambda_Lambda_87_e9ba3(
-                local_heap,
-                ParkedMutexGuard_ctor_Lambda { this_: this },
-            );
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ParkedMutexGuard_ctor_Lambda {
-    pub this_: *mut ParkedMutexGuard,
-}
-
-impl ParkedMutexGuard_ctor_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self) { Mutex::Lock((*(*this).this_).mutex_); }
-}
-
-impl ParkedMutexGuardIf {
-    #[inline(always)]
-    pub unsafe fn ctor_LocalIsolate_ptr(
-        this: *mut Self,
-        local_isolate: *mut LocalIsolate,
-        mutex: *mut Mutex,
-        enable_mutex: bool,
-    ) {
-        Self::ctor(this, LocalIsolate::heap(local_isolate), mutex, enable_mutex);
-    }
-
-    #[inline(always)]
-    pub unsafe fn ctor(this: *mut Self, local_heap: *mut LocalHeap, mutex: *mut Mutex, enable_mutex: bool) {
-        (*this).mutex_ = std::ptr::null_mut::<Mutex>();
-        if !enable_mutex {
-            return;
-        }
-        (*this).mutex_ = mutex;
-        if !Mutex::TryLock((*this).mutex_) {
-            LocalHeap::internal_ExecuteWhileParked_Lambda_Lambda_87_ddb53(
-                local_heap,
-                ParkedMutexGuardIf_ctor_Lambda { this_: this },
-            );
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ParkedMutexGuardIf_ctor_Lambda {
-    pub this_: *mut ParkedMutexGuardIf,
-}
-
-impl ParkedMutexGuardIf_ctor_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self) { Mutex::Lock((*(*this).this_).mutex_); }
-}
-
-impl ParkingSemaphore {
-    #[inline(always)]
-    pub unsafe fn ParkedWait_LocalIsolate_ptr(this: *mut Self, local_isolate: *mut LocalIsolate) {
-        Self::ParkedWait(this, LocalIsolate::heap(local_isolate));
-    }
-
-    #[inline(always)]
-    pub unsafe fn ParkedWait(this: *mut Self, local_heap: *mut LocalHeap) {
-        LocalHeap::internal_ExecuteWhileParked_Lambda_Lambda_87_0cdff(
-            local_heap,
-            ParkingSemaphore_ParkedWait_Lambda { this_: this },
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ParkingSemaphore_ParkedWait_Lambda {
-    pub this_: *mut ParkingSemaphore,
-}
-
-impl ParkingSemaphore_ParkedWait_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, parked: *const ParkedScope) {
-        ParkingSemaphore::ParkedWait_ParkedScope_ref((*this).this_, parked);
-    }
-}
-
-impl ParkingThread {
-    #[inline(always)]
-    pub unsafe fn ParkedJoin_LocalIsolate_ptr(this: *mut Self, local_isolate: *mut LocalIsolate) {
-        Self::ParkedJoin(this, LocalIsolate::heap(local_isolate));
-    }
-
-    #[inline(always)]
-    pub unsafe fn ParkedJoin(this: *mut Self, local_heap: *mut LocalHeap) {
-        LocalHeap::internal_ExecuteWhileParked_Lambda_Lambda_87_f9b9d(
-            local_heap,
-            ParkingThread_ParkedJoin_Lambda { this_: this },
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ParkingThread_ParkedJoin_Lambda {
-    pub this_: *mut ParkingThread,
-}
-
-impl ParkingThread_ParkedJoin_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, parked: *const ParkedScope) {
-        ParkingThread::ParkedJoin_ParkedScope_ref((*this).this_, parked);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ParkingThread_ParkedJoinAll_Lambda<ThreadCollection> {
-    pub threads: *const ThreadCollection,
-}
-
-impl<T: Copy>
-    ParkingThread_ParkedJoinAll_Lambda<
-        __Cr_vector_a38e9<
-            __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-            allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-        >,
-    >
-{
-    #[inline]
-    pub unsafe fn internal_call_ParkedScope_ref_const_99d9b(this: *const Self, parked: *const ParkedScope) {
-        ParkingThread::ParkedJoinAll::<T>(parked, (*this).threads);
-    }
-}
+#[cfg(feature = "unittests")]
+use crate::lib::vector::{
+    VectorIdentityMapOnClientThread, VectorInfiniteLooperThread, VectorTrustedToSharedTrustedPointerOnClient,
+};
 
 /// Scope that explicitly parks a thread, prohibiting access to the heap and the
 /// creation of handles. Do not use this directly! Use the family of
-/// ExecuteWhileParked methods, instead.
+/// execute_while_parked methods, instead.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParkedScope {
-    pub local_heap_: *mut LocalHeap,
-}
-
-impl rt::Destroy for ParkedScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ParkedScope) { ParkedScope::dtor(this) }
+    pub local_heap: *mut LocalHeap,
 }
 
 impl ParkedScope {
     #[inline]
     pub unsafe fn new(local_heap: *mut LocalHeap) -> Self {
-        let this = Self { local_heap_: local_heap };
-        (*this.local_heap_).nested_parked_scopes_ = (*this.local_heap_).nested_parked_scopes_.wrapping_add(1);
-        LocalHeap::Park(this.local_heap_);
+        let this = Self { local_heap };
+        (*this.local_heap).nested_parked_scopes = (*this.local_heap).nested_parked_scopes.wrapping_add(1);
+        LocalHeap::park(this.local_heap);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        (*(*this).local_heap_).nested_parked_scopes_ = (*(*this).local_heap_).nested_parked_scopes_.wrapping_sub(1);
-        LocalHeap::Unpark((*this).local_heap_);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*(*this).local_heap).nested_parked_scopes = (*(*this).local_heap).nested_parked_scopes.wrapping_sub(1);
+        LocalHeap::unpark((*this).local_heap);
     }
+}
+
+impl rt::Destroy for ParkedScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ParkedScope) { ParkedScope::destroy(this) }
 }
 
 /// Scope that explicitly unparks a thread, allowing access to the heap and the
@@ -196,29 +58,44 @@ impl ParkedScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnparkedScope {
-    pub local_heap_: *mut LocalHeap,
-}
-
-impl rt::Destroy for UnparkedScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UnparkedScope) { UnparkedScope::dtor(this) }
+    pub local_heap: *mut LocalHeap,
 }
 
 impl UnparkedScope {
     #[inline]
-    pub unsafe fn new_LocalIsolate_ptr(local_isolate: *mut LocalIsolate) -> Self {
-        Self::new(LocalIsolate::heap(local_isolate))
+    pub unsafe fn new(local_isolate: *mut LocalIsolate) -> Self {
+        Self::from_local_heap(LocalIsolate::heap(local_isolate))
     }
 
     #[inline]
-    pub unsafe fn new(local_heap: *mut LocalHeap) -> Self {
-        let this = Self { local_heap_: local_heap };
-        LocalHeap::Unpark(this.local_heap_);
+    pub unsafe fn from_local_heap(local_heap: *mut LocalHeap) -> Self {
+        let this = Self { local_heap };
+        LocalHeap::unpark(this.local_heap);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { LocalHeap::Park((*this).local_heap_); }
+    pub unsafe fn destroy(this: *mut Self) { LocalHeap::park((*this).local_heap); }
+}
+
+impl rt::Destroy for UnparkedScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut UnparkedScope) { UnparkedScope::destroy(this) }
+}
+
+impl New<*mut LocalIsolate, false, (), (), (), false> for UnparkedScope {
+    #[inline(always)]
+    unsafe fn new(local_isolate: *mut LocalIsolate) -> Self { UnparkedScope::new(local_isolate) }
+}
+
+impl New<*mut LocalHeap, false, (), (), (), false> for UnparkedScope {
+    #[inline(always)]
+    unsafe fn new(local_heap: *mut LocalHeap) -> Self { UnparkedScope::from_local_heap(local_heap) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for UnparkedScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { UnparkedScope::destroy(this) }
 }
 
 /// Scope that explicitly unparks a background thread, allowing access to the
@@ -226,37 +103,35 @@ impl UnparkedScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnparkedScopeIfOnBackground {
-    pub scope_: __Cr_optional_695cf<UnparkedScope, __optional_move_base_UnparkedScope_0>,
-}
-
-impl rt::Destroy for UnparkedScopeIfOnBackground {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UnparkedScopeIfOnBackground) { UnparkedScopeIfOnBackground::dtor(this) }
+    pub scope: optional_2<UnparkedScope, OptionalMoveBaseUnparkedScope>,
 }
 
 impl UnparkedScopeIfOnBackground {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_optional_695cf::<UnparkedScope, __optional_move_base_UnparkedScope_0>::__Cr_dtor_cf899(
-            &raw mut (*this).scope_,
-        );
+    pub unsafe fn destroy(this: *mut Self) {
+        optional_2::<UnparkedScope, OptionalMoveBaseUnparkedScope>::destroy(&raw mut (*this).scope);
     }
 
     #[inline]
-    pub unsafe fn ctor_LocalIsolate_ptr(this: *mut Self, local_isolate: *mut LocalIsolate) {
-        Self::ctor(this, LocalIsolate::heap(local_isolate));
+    pub unsafe fn construct(this: *mut Self, local_isolate: *mut LocalIsolate) {
+        Self::construct_from_local_heap(this, LocalIsolate::heap(local_isolate));
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, mut local_heap: *mut LocalHeap) {
-        (*this).scope_ = __Cr_optional_695cf::<UnparkedScope, __optional_move_base_UnparkedScope_0>::__Cr_new_5e35f();
+    pub unsafe fn construct_from_local_heap(this: *mut Self, mut local_heap: *mut LocalHeap) {
+        (*this).scope = optional_2::<UnparkedScope, OptionalMoveBaseUnparkedScope>::new();
         if !LocalHeap::is_main_thread(local_heap) {
-            __Cr_optional_695cf::<UnparkedScope, __optional_move_base_UnparkedScope_0>::emplace_LocalHeap_ptr_ref_467(
-                &raw mut (*this).scope_,
+            optional_2::<UnparkedScope, OptionalMoveBaseUnparkedScope>::emplace::<LocalHeap>(
+                &raw mut (*this).scope,
                 &raw mut local_heap,
             );
         }
     }
+}
+
+impl rt::Destroy for UnparkedScopeIfOnBackground {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut UnparkedScopeIfOnBackground) { UnparkedScopeIfOnBackground::destroy(this) }
 }
 
 /// Scope that automatically parks the thread while blocking on the given
@@ -264,38 +139,43 @@ impl UnparkedScopeIfOnBackground {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParkedMutexGuard {
-    pub mutex_: *mut Mutex,
-}
-
-impl rt::Destroy for ParkedMutexGuard {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ParkedMutexGuard) { ParkedMutexGuard::dtor(this) }
+    pub mutex: *mut Mutex,
 }
 
 impl ParkedMutexGuard {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Mutex::Unlock((*this).mutex_); }
+    pub unsafe fn destroy(this: *mut Self) { Mutex::unlock((*this).mutex); }
+}
+
+impl rt::Destroy for ParkedMutexGuard {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ParkedMutexGuard) { ParkedMutexGuard::destroy(this) }
+}
+
+impl Destroy<(), (), (), 0, 0, 0> for ParkedMutexGuard {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Self) { ParkedMutexGuard::destroy(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParkedMutexGuardIf {
-    pub mutex_: *mut Mutex,
-}
-
-impl rt::Destroy for ParkedMutexGuardIf {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ParkedMutexGuardIf) { ParkedMutexGuardIf::dtor(this) }
+    pub mutex: *mut Mutex,
 }
 
 impl ParkedMutexGuardIf {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        if (*this).mutex_.is_null() {
+    pub unsafe fn destroy(this: *mut Self) {
+        if (*this).mutex.is_null() {
             return;
         }
-        Mutex::Unlock((*this).mutex_);
+        Mutex::unlock((*this).mutex);
     }
+}
+
+impl rt::Destroy for ParkedMutexGuardIf {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ParkedMutexGuardIf) { ParkedMutexGuardIf::destroy(this) }
 }
 
 /// A subclass of base::Semaphore that automatically parks the thread while
@@ -306,22 +186,20 @@ pub struct ParkingSemaphore {
     pub base: Semaphore,
 }
 
-impl rt::Destroy for ParkingSemaphore {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ParkingSemaphore) { ParkingSemaphore::dtor(this) }
-}
-
 impl ParkingSemaphore {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Semaphore::dtor(this as *mut Semaphore); }
+    pub unsafe fn destroy(this: *mut Self) { Semaphore::destroy(this as *mut Semaphore); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, count: i32) { Semaphore::ctor(this as *mut Semaphore, count); }
+    pub unsafe fn construct(this: *mut Self, count: i32) { Semaphore::construct(this as *mut Semaphore, count); }
 
     #[inline]
-    pub unsafe fn ParkedWait_ParkedScope_ref(this: *mut Self, scope: *const ParkedScope) {
-        Semaphore::Wait(this as *mut Semaphore);
-    }
+    pub unsafe fn parked_wait(this: *mut Self, scope: *const ParkedScope) { Semaphore::wait(this as *mut Semaphore); }
+}
+
+impl rt::Destroy for ParkingSemaphore {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ParkingSemaphore) { ParkingSemaphore::destroy(this) }
 }
 
 #[repr(C)]
@@ -330,67 +208,289 @@ pub struct ParkingThread {
     pub base: SandboxableThread,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ParkingThread_vtable {
-    pub destroy: unsafe fn(*mut ParkingThread),
-    pub delete: unsafe fn(*mut ParkingThread),
-    pub Run: unsafe fn(*mut ParkingThread),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut ParkingThread),
-    pub Dispatch: unsafe fn(*mut ParkingThread),
+impl ParkingThread {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { SandboxableThread::destroy(this as *mut SandboxableThread); }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, options: *const ThreadOptions) {
+        SandboxableThread::construct(this as *mut SandboxableThread, options);
+        (*this).base.base.vptr = &raw const PARKING_THREAD_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn parked_join(this: *mut Self, scope: *const ParkedScope) { Thread::join(&raw mut (*this).base.base); }
+
+    #[inline]
+    pub unsafe fn parked_join_all<T: Copy>(
+        scope: *const ParkedScope,
+        threads: *const vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
+    ) {
+        for thread in rt::each(
+            vector::<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>::begin_const(
+                threads,
+            )
+            .__i,
+            vector::<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>::end_const(threads)
+                .__i,
+        ) {
+            Thread::join((*thread).arrow() as *mut Thread);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn parked_join_all_local_isolate<T: Copy>(
+        local_isolate: *mut LocalIsolate,
+        threads: *const vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
+    ) where
+        Stack: SetMarkerAndCallback_2<
+                ExecuteWhileParkedClosure<
+                    ParkedJoinAllClosure<
+                        vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
+                    >,
+                >,
+            > + SetMarkerForBackgroundThreadAndCallback<
+                ExecuteWhileParkedClosure<
+                    ParkedJoinAllClosure<
+                        vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
+                    >,
+                >,
+            >,
+    {
+        Self::parked_join_all_local_heap::<T>(LocalIsolate::heap(local_isolate), threads);
+    }
+
+    #[inline(always)]
+    pub unsafe fn parked_join_all_local_heap<T: Copy>(
+        local_heap: *mut LocalHeap,
+        threads: *const vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
+    ) where
+        Stack: SetMarkerAndCallback_2<
+                ExecuteWhileParkedClosure<
+                    ParkedJoinAllClosure<
+                        vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
+                    >,
+                >,
+            > + SetMarkerForBackgroundThreadAndCallback<
+                ExecuteWhileParkedClosure<
+                    ParkedJoinAllClosure<
+                        vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
+                    >,
+                >,
+            >,
+    {
+        LocalHeap::execute_while_parked::<
+            ParkedJoinAllClosure<vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>>,
+        >(
+            local_heap,
+            ParkedJoinAllClosure::<
+                vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
+            > {
+                threads,
+            },
+        );
+    }
 }
 
-pub static ParkingThread_VTABLE: rt::Const<(rt::VTable<ParkingThread_vtable>,)> = rt::Const::new((rt::VTable {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ParkingThreadVtable {
+    pub destroy: unsafe fn(*mut ParkingThread),
+    pub delete: unsafe fn(*mut ParkingThread),
+    pub run: unsafe fn(*mut ParkingThread),
+    pub notify_started_and_dispatch: unsafe fn(*mut ParkingThread),
+    pub dispatch: unsafe fn(*mut ParkingThread),
+}
+
+pub static PARKING_THREAD_VTABLE: rt::Const<(rt::VTable<ParkingThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ParkingThread_vtable {
-        destroy: ParkingThread::dtor,
+    slots: ParkingThreadVtable {
+        destroy: ParkingThread::destroy,
         delete: |p0| unsafe {
-            ParkingThread::dtor(p0);
+            ParkingThread::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Run: |p0| rt::pure_virtual(),
-        NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-        Dispatch: |p0| unsafe { SandboxableThread::Dispatch(p0 as *mut SandboxableThread) },
+        run: |p0| rt::pure_virtual(),
+        notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
+        dispatch: |p0| unsafe { SandboxableThread::dispatch(p0 as *mut SandboxableThread) },
     },
 },));
 
-impl ParkingThread {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { SandboxableThread::dtor(this as *mut SandboxableThread); }
+impl ParkedMutexGuard {
+    // Include the non-inl header before the rest of the headers.
 
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, options: *const Thread_Options) {
-        SandboxableThread::ctor(this as *mut SandboxableThread, options);
-        (*this).base.base.vptr = &raw const ParkingThread_VTABLE.0.0.slots as *const rt::Table;
+    #[inline(always)]
+    pub unsafe fn construct(this: *mut Self, local_isolate: *mut LocalIsolate, mutex: *mut Mutex) {
+        Self::construct_with_local_heap(this, LocalIsolate::heap(local_isolate), mutex);
     }
 
-    #[inline]
-    pub unsafe fn ParkedJoin_ParkedScope_ref(this: *mut Self, scope: *const ParkedScope) {
-        Thread::Join(&raw mut (*this).base.base);
-    }
-
-    #[inline]
-    pub unsafe fn ParkedJoinAll<T: Copy>(
-        scope: *const ParkedScope,
-        threads: *const __Cr_vector_a38e9<
-            __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-            allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-        >,
-    ) {
-        for thread in rt::each(
-            __Cr_vector_a38e9::<
-                __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-                allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            >::begin_const(threads)
-            .__i_,
-            __Cr_vector_a38e9::<
-                __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-                allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            >::end_const(threads)
-            .__i_,
-        ) {
-            Thread::Join((*thread).op_arrow() as *mut Thread);
+    #[inline(always)]
+    pub unsafe fn construct_with_local_heap(this: *mut Self, local_heap: *mut LocalHeap, mutex: *mut Mutex) {
+        (*this).mutex = mutex;
+        if !Mutex::try_lock((*this).mutex) {
+            LocalHeap::execute_while_parked::<ParkedMutexGuardClosure>(
+                local_heap,
+                ParkedMutexGuardClosure { this_: this },
+            );
         }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ParkedMutexGuardClosure {
+    pub this_: *mut ParkedMutexGuard,
+}
+
+impl ParkedMutexGuardClosure {
+    #[inline]
+    pub unsafe fn call(this: *const Self) { Mutex::lock((*(*this).this_).mutex); }
+}
+
+impl Call_2 for ParkedMutexGuardClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) { ParkedMutexGuardClosure::call(this) }
+}
+
+impl ParkedMutexGuardIf {
+    #[inline(always)]
+    pub unsafe fn construct(this: *mut Self, local_isolate: *mut LocalIsolate, mutex: *mut Mutex, enable_mutex: bool) {
+        Self::construct_with_local_heap(this, LocalIsolate::heap(local_isolate), mutex, enable_mutex);
+    }
+
+    #[inline(always)]
+    pub unsafe fn construct_with_local_heap(
+        this: *mut Self,
+        local_heap: *mut LocalHeap,
+        mutex: *mut Mutex,
+        enable_mutex: bool,
+    ) {
+        (*this).mutex = std::ptr::null_mut::<Mutex>();
+        if !enable_mutex {
+            return;
+        }
+        (*this).mutex = mutex;
+        if !Mutex::try_lock((*this).mutex) {
+            LocalHeap::execute_while_parked::<ParkedMutexGuardIfClosure>(
+                local_heap,
+                ParkedMutexGuardIfClosure { this_: this },
+            );
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ParkedMutexGuardIfClosure {
+    pub this_: *mut ParkedMutexGuardIf,
+}
+
+impl ParkedMutexGuardIfClosure {
+    #[inline]
+    pub unsafe fn call(this: *const Self) { Mutex::lock((*(*this).this_).mutex); }
+}
+
+impl Call_2 for ParkedMutexGuardIfClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self) { ParkedMutexGuardIfClosure::call(this) }
+}
+
+impl ParkingSemaphore {
+    #[inline(always)]
+    pub unsafe fn parked_wait_local_isolate(this: *mut Self, local_isolate: *mut LocalIsolate) {
+        Self::parked_wait_local_heap(this, LocalIsolate::heap(local_isolate));
+    }
+
+    #[inline(always)]
+    pub unsafe fn parked_wait_local_heap(this: *mut Self, local_heap: *mut LocalHeap) {
+        LocalHeap::execute_while_parked::<ParkedWaitClosure>(local_heap, ParkedWaitClosure { this_: this });
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ParkedWaitClosure {
+    pub this_: *mut ParkingSemaphore,
+}
+
+impl ParkedWaitClosure {
+    #[inline]
+    pub unsafe fn call(this: *const Self, parked: *const ParkedScope) {
+        ParkingSemaphore::parked_wait((*this).this_, parked);
+    }
+}
+
+impl Call for ParkedWaitClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, parked: *const ParkedScope) { ParkedWaitClosure::call(this, parked) }
+}
+
+impl ParkingThread {
+    #[inline(always)]
+    pub unsafe fn parked_join_local_isolate(this: *mut Self, local_isolate: *mut LocalIsolate) {
+        Self::parked_join_local_heap(this, LocalIsolate::heap(local_isolate));
+    }
+
+    #[inline(always)]
+    pub unsafe fn parked_join_local_heap(this: *mut Self, local_heap: *mut LocalHeap) {
+        LocalHeap::execute_while_parked::<ParkedJoinClosure>(local_heap, ParkedJoinClosure { this_: this });
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ParkedJoinClosure {
+    pub this_: *mut ParkingThread,
+}
+
+impl ParkedJoinClosure {
+    #[inline]
+    pub unsafe fn call(this: *const Self, parked: *const ParkedScope) {
+        ParkingThread::parked_join((*this).this_, parked);
+    }
+}
+
+impl Call for ParkedJoinClosure {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, parked: *const ParkedScope) { ParkedJoinClosure::call(this, parked) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ParkedJoinAllClosure<ThreadCollection> {
+    pub threads: *const ThreadCollection,
+}
+
+impl<T: Copy>
+    ParkedJoinAllClosure<vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>>
+{
+    #[inline]
+    pub unsafe fn call(this: *const Self, parked: *const ParkedScope) {
+        ParkingThread::parked_join_all::<T>(parked, (*this).threads);
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl Call for ParkedJoinAllClosure<VectorIdentityMapOnClientThread> {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, parked: *const ParkedScope) {
+        ParkedJoinAllClosure::<VectorIdentityMapOnClientThread>::call(this, parked)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl Call for ParkedJoinAllClosure<VectorInfiniteLooperThread> {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, parked: *const ParkedScope) {
+        ParkedJoinAllClosure::<VectorInfiniteLooperThread>::call(this, parked)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl Call for ParkedJoinAllClosure<VectorTrustedToSharedTrustedPointerOnClient> {
+    #[inline(always)]
+    unsafe fn call(this: *const Self, parked: *const ParkedScope) {
+        ParkedJoinAllClosure::<VectorTrustedToSharedTrustedPointerOnClient>::call_trusted_to_shared_trusted_pointer_on_client(this, parked)
     }
 }

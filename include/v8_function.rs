@@ -19,10 +19,10 @@ pub struct Function {
 
 impl Function {
     #[inline]
-    pub unsafe fn NewInstance(this: *const Self, context: Local<Context>) -> MaybeLocal<Object> {
-        Self::NewInstance_i32(this, context, 0, std::ptr::null_mut::<Local<Value>>())
+    pub unsafe fn new_instance(this: *const Self, context: Local<Context>) -> MaybeLocal<Object> {
+        Self::new_instance_with_argc(this, context, 0, std::ptr::null_mut::<Local<Value>>())
     }
 
     #[inline(always)]
-    pub unsafe fn Cast(value: *mut Value) -> *mut Self { value as *mut Self }
+    pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
 }

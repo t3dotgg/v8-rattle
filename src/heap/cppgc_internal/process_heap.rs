@@ -4,59 +4,13 @@
 //
 // From src/heap/cppgc-internal/process-heap.cc, src/heap/cppgc-internal/process-heap.h
 
-use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_a6d55;
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::__vector::vector::vector_HeapBase_ptr;
-use crate::src::base::lazy_instance::{LazyInstanceImpl_ae3c, LazyMutex};
+use crate::lib::algorithm::find_ptr___wrap_iter_2;
+use crate::lib::iterator::__wrap_iter;
+use crate::lib::vector::VectorHeapBase;
+use crate::src::base::lazy_instance::{LazyInstanceImplHeapBase, LazyInstanceImplMutex};
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::page_memory::PageBackend;
-
-pub static ProcessGlobalLock_process_mutex_: rt::Global<LazyMutex> = rt::Global::zeroed();
-
-pub static g_heap_registry_mutex: rt::Global<LazyMutex> = rt::Global::zeroed();
-
-pub unsafe fn GetHeapRegistryStorage() -> *mut vector_HeapBase_ptr {
-    LazyInstanceImpl_ae3c::base_Pointer_5457b(GetHeapRegistryStorage_heap_registry.p())
-}
-
-pub static GetHeapRegistryStorage_heap_registry: rt::Global<LazyInstanceImpl_ae3c> = rt::Global::zeroed();
-
-impl HeapRegistry {
-    pub unsafe fn RegisterHeap(heap: *mut HeapBase) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(LazyMutex::base_Pointer_929a2(g_heap_registry_mutex.p())));
-        let storage = GetHeapRegistryStorage();
-        vector_HeapBase_ptr::__Cr_push_back_T_780bf(storage, heap);
-    }
-
-    pub unsafe fn UnregisterHeap(heap: *mut HeapBase) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(LazyMutex::base_Pointer_929a2(g_heap_registry_mutex.p())));
-        // HeapRegistry requires access to PageBackend which means it must still
-        // be present by the time a heap is removed from the registry.
-        let storage = GetHeapRegistryStorage();
-        let pos = __Cr_find_T_T_T_232_a6d55::<HeapBase>(
-            vector_HeapBase_ptr::begin(storage),
-            vector_HeapBase_ptr::end(storage),
-            &{ heap },
-        );
-        vector_HeapBase_ptr::__Cr_erase_T_95407(storage, __wrap_iter::<*const *mut HeapBase>::new_T_56(pos));
-    }
-
-    pub unsafe fn TryFromManagedPointer(needle: *const rt::c_void) -> *mut HeapBase {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(LazyMutex::base_Pointer_929a2(g_heap_registry_mutex.p())));
-        let range_1 = GetHeapRegistryStorage();
-        for heap in rt::values(vector_HeapBase_ptr::begin(range_1).__i_, vector_HeapBase_ptr::end(range_1).__i_) {
-            let address = PageBackend::Lookup(HeapBase::page_backend(heap), needle as *const u8);
-            if !address.is_null() {
-                return heap;
-            }
-        }
-        std::ptr::null_mut::<HeapBase>()
-    }
-
-    /// Does not take the registry mutex and is thus only useful for testing.
-    pub unsafe fn GetRegisteredHeapsForTesting() -> *const vector_HeapBase_ptr { GetHeapRegistryStorage() }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -66,15 +20,13 @@ pub struct ProcessGlobalLock {
 
 impl ProcessGlobalLock {
     #[inline(always)]
-    pub unsafe fn Lock() { Mutex::Lock(LazyMutex::base_Pointer_929a2(ProcessGlobalLock_process_mutex_.p())); }
+    pub unsafe fn lock() { Mutex::lock(LazyInstanceImplMutex::pointer::<8>(PROCESS_MUTEX.p())); }
 
     #[inline(always)]
-    pub unsafe fn Unlock() { Mutex::Unlock(LazyMutex::base_Pointer_929a2(ProcessGlobalLock_process_mutex_.p())); }
+    pub unsafe fn unlock() { Mutex::unlock(LazyInstanceImplMutex::pointer::<8>(PROCESS_MUTEX.p())); }
 
     #[inline(always)]
-    pub unsafe fn AssertHeld() {
-        Mutex::AssertHeld(LazyMutex::base_Pointer_929a2(ProcessGlobalLock_process_mutex_.p()));
-    }
+    pub unsafe fn assert_held() { Mutex::assert_held(LazyInstanceImplMutex::pointer::<8>(PROCESS_MUTEX.p())); }
 }
 
 #[repr(C)]
@@ -85,17 +37,66 @@ pub struct HeapRegistry {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HeapRegistry_Subscription {
-    pub heap_: *mut HeapBase,
+pub struct HeapRegistrySubscription {
+    pub heap: *mut HeapBase,
 }
 
-impl HeapRegistry_Subscription {
+impl HeapRegistrySubscription {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, heap: *mut HeapBase) {
-        (*this).heap_ = heap;
-        HeapRegistry::RegisterHeap((*this).heap_);
+    pub unsafe fn construct(this: *mut Self, heap: *mut HeapBase) {
+        (*this).heap = heap;
+        HeapRegistry::register_heap((*this).heap);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { HeapRegistry::UnregisterHeap((*this).heap_); }
+    pub unsafe fn destroy(this: *mut Self) { HeapRegistry::unregister_heap((*this).heap); }
+}
+
+pub static PROCESS_MUTEX: rt::Global<LazyInstanceImplMutex> = rt::Global::zeroed();
+
+pub static G_HEAP_REGISTRY_MUTEX: rt::Global<LazyInstanceImplMutex> = rt::Global::zeroed();
+
+pub unsafe fn get_heap_registry_storage() -> *mut VectorHeapBase {
+    LazyInstanceImplHeapBase::pointer::<24>(HEAP_REGISTRY.p())
+}
+
+pub static HEAP_REGISTRY: rt::Global<LazyInstanceImplHeapBase> = rt::Global::zeroed();
+
+impl HeapRegistry {
+    pub unsafe fn register_heap(heap: *mut HeapBase) {
+        let _guard =
+            rt::scoped(LockGuard::<Mutex>::new(LazyInstanceImplMutex::pointer::<8>(G_HEAP_REGISTRY_MUTEX.p())));
+        let storage = get_heap_registry_storage();
+        VectorHeapBase::push_back_move_move(storage, heap);
+    }
+
+    pub unsafe fn unregister_heap(heap: *mut HeapBase) {
+        let _guard =
+            rt::scoped(LockGuard::<Mutex>::new(LazyInstanceImplMutex::pointer::<8>(G_HEAP_REGISTRY_MUTEX.p())));
+        // HeapRegistry requires access to PageBackend which means it must still
+        // be present by the time a heap is removed from the registry.
+        let storage = get_heap_registry_storage();
+        let pos = find_ptr___wrap_iter_2::<*mut *mut HeapBase, *mut HeapBase, *mut HeapBase>(
+            VectorHeapBase::begin(storage),
+            VectorHeapBase::end(storage),
+            &{ heap },
+        );
+        VectorHeapBase::erase_ptr___wrap_iter(storage, __wrap_iter::<*const *mut HeapBase>::from_ptr(pos));
+    }
+
+    pub unsafe fn try_from_managed_pointer(needle: *const rt::c_void) -> *mut HeapBase {
+        let _guard =
+            rt::scoped(LockGuard::<Mutex>::new(LazyInstanceImplMutex::pointer::<8>(G_HEAP_REGISTRY_MUTEX.p())));
+        let range = get_heap_registry_storage();
+        for heap in rt::values(VectorHeapBase::begin(range).__i, VectorHeapBase::end(range).__i) {
+            let address = PageBackend::lookup(HeapBase::page_backend(heap), needle as *const u8);
+            if !address.is_null() {
+                return heap;
+            }
+        }
+        std::ptr::null_mut::<HeapBase>()
+    }
+
+    /// Does not take the registry mutex and is thus only useful for testing.
+    pub unsafe fn get_registered_heaps_for_testing() -> *const VectorHeapBase { get_heap_registry_storage() }
 }
